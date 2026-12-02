@@ -29,7 +29,7 @@ function edgeQuads(rings, camera, minY, maxY) {
   })).sort((a,b)=>a.depth-b.depth);
 }
 
-function drawBlock(ctx, item, camera, dusk, bridge) {
+function drawBlock(ctx, item, camera, dusk, bridge, water) {
   const minY = bridge ? item.deckY - 1.15 : item.baseY;
   const maxY = bridge ? item.deckY : item.baseY + item.heightM;
   const palette = bridge ? { facade:'#8e8d7c', roof:'#858477', trim:'#c7b78e' } : districtPalette[buildingStyle(item)];
@@ -59,7 +59,7 @@ function drawBlock(ctx, item, camera, dusk, bridge) {
   polygonPath(ctx,item,camera.project,()=>maxY);
   ctx.fillStyle=pixelFace(palette.roof,.9,dusk);ctx.fill('evenodd');
   ctx.strokeStyle=pixelFace(palette.trim,.6,dusk);ctx.lineWidth=bridge?1.4:.75;ctx.stroke();
-  if (bridge) pixelBridge(ctx, item, camera, dusk);
+  if (bridge) pixelBridge(ctx, item, camera, dusk, water);
 }
 
 const atlas=new Map();
@@ -115,6 +115,6 @@ export function pixelObjects(ctx, data, camera, ground, dusk) {
   }
   for (const { feature, kind } of shapes) {
     if(kind==='tree') tree(ctx,feature,camera,dusk);
-    else drawBlock(ctx,feature,camera,dusk,kind==='bridge');
+    else drawBlock(ctx,feature,camera,dusk,kind==='bridge',data.surface.water);
   }
 }

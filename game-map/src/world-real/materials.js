@@ -62,6 +62,7 @@ export async function mappedMaterials(renderer, data, compact) {
   const groundReceiver = options => receiveContact(material(options), controls);
   return {
     terrain: ground,
+    wetBank: material({ ...land, color: '#716553', roughness: .53, side: THREE.DoubleSide }),
     detail,
     riverbed: land.map,
     street:groundReceiver({ ...concrete,color:'#747875',roughness:.94 }),
@@ -69,6 +70,7 @@ export async function mappedMaterials(renderer, data, compact) {
     bike:groundReceiver({ ...concrete,color:'#a88e75',roughness:.87,side:THREE.DoubleSide }),
     paint:material({color:'#d2c38f',roughness:.86,side:THREE.DoubleSide}),
     bridge:material({ ...concrete,color:'#afb3aa',roughness:.7,side:THREE.DoubleSide }),
+    deck: material({ ...concrete, color:'#827b6e', roughness:.87 }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
     roofs,facades,
   };

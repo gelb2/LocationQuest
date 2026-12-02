@@ -1,3 +1,4 @@
+import { containsPoint } from './polygon-coverage.js';
 import { treeForm } from './spatial.js';
 
 export const contactBands = [
@@ -5,16 +6,6 @@ export const contactBands = [
   { reach: .64, shade: .43 },
   { reach: .31, shade: .71 },
 ];
-
-function insideRing(point, ring) {
-  const [x, z] = point;
-  let inside = false;
-  for (let i = 1; i < ring.length; i++) {
-    const [ax, az] = ring[i - 1], [bx, bz] = ring[i];
-    if ((az > z) !== (bz > z) && x < ax + (bx - ax) * (z - az) / (bz - az)) inside = !inside;
-  }
-  return inside;
-}
 
 function bridgeEnds(bridge) {
   if (bridge.endpoints?.length === 2) return bridge.endpoints;
@@ -40,9 +31,7 @@ export function objectContacts(data) {
   const points = data.vegetation.trees.map(tree => ({
     sourceId: tree.id, point: tree.point, radius: treeForm(tree).radius * .91, strength: .69,
   }));
-  const inWater = point => data.surface.water.some(water =>
-    insideRing(point, water.ring) && !water.holes.some(hole => insideRing(point, hole))
-  );
+  const inWater = point => data.surface.water.some(water => containsPoint(water, point));
   for (const bridge of data.mobility.bridges) {
     for (const point of bridgeEnds(bridge)) {
       if (inWater(point)) continue;

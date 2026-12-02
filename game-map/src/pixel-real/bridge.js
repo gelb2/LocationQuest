@@ -11,10 +11,10 @@ function line(ctx, start, end, color, width) {
   ctx.stroke();
 }
 
-export function pixelBridge(ctx, bridge, camera, dusk) {
+export function pixelBridge(ctx, bridge, camera, dusk, water) {
   const { project, scale } = camera;
   const y = bridge.deckY;
-  const rails = bridgeRails(bridge).sort((a, b) => depth(a.start) + depth(a.end) - depth(b.start) - depth(b.end));
+  const rails = bridgeRails(bridge, water).sort((a, b) => depth(a.start) + depth(a.end) - depth(b.start) - depth(b.end));
   polygonPath(ctx, bridge, project, () => y);
   ctx.save();
   ctx.clip('evenodd');

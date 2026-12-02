@@ -158,3 +158,23 @@ test('object contacts preserve courtyards, tree bases and dry bridge approaches'
     vegetation: { trees: [] }, mobility: { bridges: [bridge] } };
   assert.deepEqual(objectContacts(synthetic).points.map(item => item.point), [[14, 4]]);
 });
+
+test('Songjeong Bridge rails follow its crossing even though the official deck is wide', async () => {
+  const { bridgeRails } = await import('./mapped/bridge-details.js');
+  const view = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const bridge = view.mobility.bridges.find(item => item.sourceId === 'bridges/9');
+  const rails = bridgeRails(bridge, view.surface.water);
+  assert.ok(rails.length >= 2);
+  assert.ok(rails.every(rail => Number.isFinite(rail.normal[0]) && rail.posts.length > 1));
+});
+
+test('the bank material spans the actual edge from submerged to terrain height', async () => {
+  const { bankStations } = await import('./world-real/bank-join.js');
+  const stations = bankStations([0, 0], [13, 0], (x, z) => z + 5, 0);
+  assert.equal(stations.length, 6);
+  for (const { wet, edge, land } of stations) {
+    assert.ok(wet[1] < 0 && wet[2] > 0);
+    assert.equal(edge[2], 0);
+    assert.ok(land[1] >= land[2] + 5 && land[2] < 0);
+  }
+});

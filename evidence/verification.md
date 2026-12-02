@@ -48,3 +48,7 @@
 ### 접촉 음영과 재질 사이층
 
 2D 지면에 건물 외곽의 먼지·접촉층과 가로수 발밑의 짧은 음영을 그렸다. Three.js 지면과 길은 같은 접촉 마스크를 읽는다. 지도 검사 21개가 통과했다. 맥미니 Safari에서 송정교 3D 근접과 2D 저녁 전환을 실행했다. 3D 송정교 아래에 수면과 제방 사이의 흰 틈이 보였다. [접촉 위치](../game-map/src/mapped/contact-shapes.js) · [그래픽 작업 스킬](../.agents/skills/render-locationquest-environments/SKILL.md)
+
+### 송정교 제방과 난간
+
+맥미니 Safari에서 송정교를 선택해 3D 가까이 보기와 2D 전환을 실행했다. 3D에서는 수면과 둔치 사이의 흰 틈이 젖은 제방층으로 채워졌고, 양쪽 난간과 콘크리트 측면이 보였다. 2D에서도 교량 위치가 유지되고 같은 외곽에 난간이 그려졌다. 상판과 둔치의 진입 연결은 지면에 가까운 각도에서 일부 각이 두드러진다. 지도 검사 23개와 Next.js 빌드를 통과했다. [제방층](../game-map/src/world-real/bank-join.js) · [난간 위치](../game-map/src/mapped/bridge-details.js)

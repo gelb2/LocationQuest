@@ -4,6 +4,7 @@ import { riverSky } from './sky.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { assembleShoreDetails } from './shore-detail.js';
+import { assembleBankJoin } from './bank-join.js';
 import { assembleLand } from './land.js';
 import { assembleStructures, assembleVegetation } from './structures.js';
 import { mappedMaterials } from './materials.js';
@@ -49,6 +50,7 @@ export async function makeMappedWorld(stage,data,select,signal) {
     assembleVegetation(world,data.vegetation.trees);
     const ground = groundSampler(data.elevation);
     assembleShoreDetails(world, shoreDetails(data), ground);
+    assembleBankJoin(world, data, ground, mats.wetBank);
     signal?.throwIfAborted();
     const view=new URLSearchParams(location.search);
     const reflection=view.get('reflection')==='plane'||(!compact&&view.get('reflection')!=='sky');
