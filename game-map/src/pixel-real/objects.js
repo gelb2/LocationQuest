@@ -50,8 +50,13 @@ function drawBlock(ctx, item, camera, dusk, bridge, water) {
         const start=segment(a,d,y), end=segment(b,c,y);
         for(let col=0;col<columns;col++){
           const [x,py]=segment(start,end,(col+.5)/columns);
-          ctx.fillStyle=dusk && (col+floor)%3===0?'#dfb67d':'#414f4e';
+          const lit = dusk && (col + floor) % 3 === 0;
+          ctx.fillStyle=lit?'#dfb67d':'#414f4e';
           ctx.fillRect(Math.floor(x),Math.floor(py),camera.scale>.55?2:1,Math.max(1,Math.round(camera.scale*2)));
+          if (camera.scale > .48 && (lit || (light > .15 && (col + floor * 3) % 4 === 0))) {
+            ctx.fillStyle = lit ? '#f0ce94' : pixelFace('#8ea9a4', light, dusk);
+            ctx.fillRect(Math.floor(x), Math.floor(py), 1, 1);
+          }
         }
       }
     }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { buildingStyle, treeForm } from '../mapped/spatial.js';
 import { bridgeRails } from '../mapped/bridge-details.js';
+import { facadeSkirt, railTop } from '../mapped/object-reflections.js';
 import { crownShape, treeSurfaces } from './tree-materials.js';
 
 function boxesBetween(group, positions, material) {
@@ -26,7 +27,7 @@ export function assembleStructures(group, data, mats) {
   for(const item of data.structures.buildings){
     const style=buildingStyle(item), roofY=item.baseY+item.heightM;
     roofs[style].floor(item,()=>roofY);
-    walls[style].walls(item,item.baseY-1.2,roofY,true);
+    walls[style].walls(item,item.baseY-facadeSkirt,roofY,true);
   }
   roofs.forEach((batch,i)=>addBatch(group,batch,mats.roofs[i],{cast:true}));
   walls.forEach((batch,i)=>addBatch(group,batch,mats.facades[i],{cast:true}));
@@ -38,7 +39,7 @@ export function assembleStructures(group, data, mats) {
     const at = ([x, z], height) => [x, y + height, z];
     for (const { start, end, posts } of bridgeRails(item, data.surface.water)) {
       curbs.push([at(start, .045), at(end, .045), .38, .19]);
-      rails.push([at(start, 1.1), at(end, 1.1), .18, .11]);
+      rails.push([at(start, railTop - .055), at(end, railTop - .055), .18, .11]);
       rails.push([at(start, .56), at(end, .56), .12, .09]);
       for (const point of posts) rails.push([at(point, 0), at(point, 1.14), .15, .16]);
     }

@@ -178,3 +178,43 @@ test('the bank material spans the actual edge from submerged to terrain height',
     assert.ok(land[1] >= land[2] + 5 && land[2] < 0);
   }
 });
+
+test('sparse specular points stay on window glass or the exposed top of bridge rails', async () => {
+  const { objectReflections, facadeSkirt, railTop } = await import('./mapped/object-reflections.js');
+  const { facadeGrid, facadeWindow } = await import('./mapped/facade-grid.js');
+  const { bridgeRails } = await import('./mapped/bridge-details.js');
+  const scene = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const points = objectReflections(scene, false);
+  const buildings = new Map(scene.structures.buildings.map(item => [item.id, item]));
+  const bridges = new Map(scene.mobility.bridges.map(item => [item.id, item]));
+  assert.ok(points.length > 100 && points.length <= 1600);
+  assert.ok(objectReflections(scene, true).length <= 640);
+  assert.deepEqual(points, objectReflections(scene, false));
+  for (const { point: [x, y, z], normal: [nx, ny, nz], id, kind } of points) {
+    assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-9);
+    if (kind === 'metal') {
+      const bridge = bridges.get(id);
+      assert.equal(y, bridge.deckY + railTop + .019);
+      assert.equal(ny, 1);
+      assert.ok(bridgeRails(bridge, scene.surface.water).some(({ posts }) =>
+        posts.some(([px, pz]) => px === x && pz === z)));
+      continue;
+    }
+    const { ring, baseY, heightM } = buildings.get(id);
+    assert.ok(y > baseY && y < baseY + heightM);
+    const atlasY = (1 - (y - baseY + facadeSkirt) / facadeGrid.height) * facadeGrid.size;
+    const row = Math.round((atlasY - 11) / 42);
+    assert.ok(ring.slice(1).some(([u, v], index) => {
+      const [a, b] = ring[index], dx = u - a, dz = v - b;
+      const length = Math.hypot(dx, dz);
+      if (length < 3.5 || Math.abs(nx - dz / length) + Math.abs(nz + dx / length) > 1e-9) return false;
+      const across = (x - a) * nx + (z - b) * nz;
+      const along = ((x - a) * dx + (z - b) * dz) / length;
+      const atlasX = along / facadeGrid.width * facadeGrid.size;
+      const column = Math.round((atlasX - 10) / 25);
+      const window = facadeWindow(row, column);
+      return Math.abs(across - .055) < 1e-9 && along > 0 && along < length
+        && Math.abs(atlasX - window.x - 6) < 1e-8 && Math.abs(atlasY - window.y - 5) < 1e-8;
+    }));
+  }
+});

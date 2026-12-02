@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { facadeGrid } from '../mapped/facade-grid.js';
 
 export function triangulate(item) {
   const ring = values => values.slice(0,-1).map(([x,z]) => new THREE.Vector2(x,z));
@@ -50,8 +51,8 @@ export class GeometryBatch {
         const span=Math.hypot(x-u,z-v);
         if(span<.08)continue;
         const a=[x,lower,z],b=[u,lower,v],c=[u,upper,v],d=[x,upper,z];
-        const horiz=facade ? span/12 : span/5;
-        const vert=facade ? (upper-lower)/9.6 : (upper-lower)/5;
+        const horiz=facade ? span/facadeGrid.width : span/5;
+        const vert=facade ? (upper-lower)/facadeGrid.height : (upper-lower)/5;
         const faceUV=[[0,0],[horiz,0],[horiz,vert],[0,vert]];
         // The outer ring and hole rings already carry opposite winding.
         this.triangle(a,d,c,[faceUV[0],faceUV[3],faceUV[2]]);

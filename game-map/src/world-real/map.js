@@ -13,6 +13,8 @@ import { makeShoreHighlights } from './shore.js';
 import { mappedLighting } from './lighting.js';
 import { makeMarkers } from './markers.js';
 import { measureRendering } from '../render-measure.js';
+import { makeObjectReflections } from './object-reflections.js';
+import { profiles } from '../lighting.js';
 
 function releaseResources(renderer,scene){
   const geometry=new Set(),materials=new Set(),textures=new Set();
@@ -57,9 +59,11 @@ export async function makeMappedWorld(stage,data,select,signal) {
     const water=makeMappedWater(data, { reflection, compact, resolution:compact?320:640, bedColor:mats.riverbed, materialLayers:mats.detail });
     const shore=makeShoreHighlights(data.surface.water, data.manifest.bounds, data.elevation.waterY);
     const sky = riverSky();
-    scene.add(water.mesh, shore.mesh, sky.mesh);
+    const shines = makeObjectReflections(data, compact, renderer.getPixelRatio());
+    scene.add(water.mesh, shore.mesh, sky.mesh, shines.mesh);
     const lighting=mappedLighting(scene,renderer,data.manifest.bounds,compact);
     lighting.apply(false, mats, water, sky);
+    shines.light(profiles.day);
     stage.append(renderer.domElement);
     const markers=makeMarkers(stage,data.places.landmarks,select);
     const measure=view.get('measure')==='1' ? measureRendering(stage,renderer,reflection?'평면 반사':'하늘 반사') : null;
@@ -93,6 +97,9 @@ export async function makeMappedWorld(stage,data,select,signal) {
       });
     };
     sky.follow(cameras.camera);
+    shines.mesh.visible = true;
+    renderer.compile(scene, cameras.camera);
+    shines.mesh.visible = false;
     renderer.render(scene, cameras.camera);
     renderer.debug.onShaderError = null;
     if (shaderError) throw shaderError;
@@ -105,6 +112,7 @@ export async function makeMappedWorld(stage,data,select,signal) {
       if(!dirty&&(reduced||now-last<30))return;
       water.tick(reduced?0:now*.001,camera.zoom);
       if(!reduced)shore.tick(now*.001);
+      shines.tick(reduced ? 0 : now * .001, camera);
       measure?.before();
       sky.follow(camera);
       renderer.render(scene,camera);
@@ -118,7 +126,12 @@ export async function makeMappedWorld(stage,data,select,signal) {
       reset: cameras.reset,
       zoom: cameras.zoom,
       detailView: cameras.detailView,
-      light(dusk){lighting.apply(dusk, mats, water, sky);shore.light(dusk);dirty=true;},
+      light(dusk) {
+        lighting.apply(dusk, mats, water, sky);
+        shines.light(dusk ? profiles.dusk : profiles.day);
+        shore.light(dusk);
+        dirty = true;
+      },
       destroy,
     };
   }catch(error){

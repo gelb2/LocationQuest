@@ -1,5 +1,5 @@
 import { bridgeRails } from '../mapped/bridge-details.js';
-import { pixelFace } from '../lighting.js';
+import { pixelFace, profiles } from '../lighting.js';
 import { depth, polygonPath } from './projection.js';
 
 function line(ctx, start, end, color, width) {
@@ -32,9 +32,18 @@ export function pixelBridge(ctx, bridge, camera, dusk, water) {
   }
   ctx.restore();
   if (scale < .22) return;
-  for (const { start, end, posts } of rails) {
+  const sun = profiles[dusk ? 'dusk' : 'day'].sun.position;
+  for (const { start, end, posts, normal } of rails) {
     line(ctx, project(...start, y + 1.1), project(...end, y + 1.1), '#434e46', 1.4);
     line(ctx, project(...start, y + 1.45), project(...end, y + 1.45), dusk ? '#91876c' : '#c3bf99', .75);
-    for (const point of posts) line(ctx, project(...point, y), project(...point, y + 1.45), '#414940', .85);
+    const light = (normal[0] * sun[0] + normal[1] * sun[2]) / Math.hypot(sun[0], sun[2]);
+    for (const [index, point] of posts.entries()) {
+      const head = project(...point, y + 1.45);
+      line(ctx, project(...point, y), head, '#414940', .85);
+      if (scale > .4 && index % 2 === 0 && light > .25) {
+        ctx.fillStyle = dusk ? '#d6ac76' : '#d5dbc1';
+        ctx.fillRect(Math.floor(head[0]), Math.floor(head[1]), 1, 1);
+      }
+    }
   }
 }

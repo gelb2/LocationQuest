@@ -1,41 +1,11 @@
 import * as THREE from 'three';
-import { imageTexture, surfaceMaps } from '../surfaces.js';
-import { districtPalette, hashId } from '../mapped/spatial.js';
+import { surfaceMaps } from '../surfaces.js';
+import { districtPalette } from '../mapped/spatial.js';
+import { facadeMaterial } from './facade-material.js';
 import { terrainControlTexture } from './terrain-mask.js';
 import { detailTexture } from './surface-texture.js';
 import { receiveContact } from './contact-receiver.js';
 import { composeTerrain } from './terrain-shader.js';
-
-function canvasTile(paint) {
-  const texture=imageTexture(128,paint);
-  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
-  return texture;
-}
-function facadeTile(palette,index,night=false){
-  return canvasTile((ctx,size)=>{
-    ctx.fillStyle=night?'#111419':palette.facade;ctx.fillRect(0,0,size,size);
-    if(!night)for(let i=0;i<850;i++){
-      const h=hashId(String(index)+','+i);ctx.fillStyle=h%3===0?'#efdfb031':'#322d261d';
-      ctx.fillRect(h%128,(h>>>14)%128,h%3+1,1);
-    }
-    for(let row=0;row<3;row++){
-      const y=row*42+6;
-      if(!night){ctx.fillStyle=palette.trim;ctx.fillRect(0,y+23,128,3);}
-      for(let col=0;col<5;col++){
-        const x=col*25+4;
-        if(night){
-          if((row+col+index)%4!==0)continue;
-          ctx.fillStyle='#d1a266';ctx.fillRect(x+2,y+2,14,18);
-        }else{
-          ctx.fillStyle='#262f30';ctx.fillRect(x,y,18,22);
-          ctx.fillStyle='#5c7978';ctx.fillRect(x+2,y+2,14,16);
-          ctx.fillStyle='#93a79b';ctx.fillRect(x+3,y+3,12,3);
-          ctx.fillStyle='#343f3d';ctx.fillRect(x+8,y+2,2,17);
-        }
-      }
-    }
-  });
-}
 
 const material=options=>new THREE.MeshStandardMaterial(options);
 export async function mappedMaterials(renderer, data, compact) {
@@ -50,11 +20,7 @@ export async function mappedMaterials(renderer, data, compact) {
   }
   const [land,concrete,turf]=results.map(result=>result.value);
   const roofs = districtPalette.map(palette=>material({ color:palette.roof,roughness:.85,...concrete }));
-  const facades = districtPalette.map((palette,index)=>material({
-    map:facadeTile(palette,index),roughness:.78,normalMap:concrete.normalMap,
-    normalScale:new THREE.Vector2(.22,.22),emissiveMap:facadeTile(palette,index,true),
-    emissive:'#fff1bf',emissiveIntensity:0,side:THREE.DoubleSide,
-  }));
+  const facades = districtPalette.map((palette,index)=>facadeMaterial(palette,index,concrete.normalMap));
   const ground = material({ ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true });
   const detail = detailTexture(renderer);
   const controls = terrainControlTexture(data, compact ? 768 : 1280);

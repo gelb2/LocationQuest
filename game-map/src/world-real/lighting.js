@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { profiles } from '../lighting.js';
+import { environmentLight } from './environment-light.js';
 
 export function mappedLighting(scene,renderer,bounds,compact) {
   const hemisphere=new THREE.HemisphereLight();
@@ -16,8 +17,12 @@ export function mappedLighting(scene,renderer,bounds,compact) {
   scene.background=new THREE.Color();
   scene.fog=new THREE.Fog(scene.background,300,2500);
   const target=new THREE.Vector3((x0+x1)/2,0,(z0+z1)/2);
+  const environments = new Map();
   function apply(dusk,materials,water,sky) {
     const p=profiles[dusk?'dusk':'day'];
+    if (!environments.has(dusk)) environments.set(dusk, environmentLight(p));
+    scene.environment = environments.get(dusk);
+    scene.environmentIntensity = dusk ? .38 : .43;
     sun.target.position.copy(target);
     sun.position.set(...p.sun.position).normalize().multiplyScalar(900).add(target);
     sun.color.set(p.sun.color);sun.intensity=dusk?1.7:2.72;
@@ -32,5 +37,11 @@ export function mappedLighting(scene,renderer,bounds,compact) {
     water.light(p);
     sky.light(p, dusk);
   }
-  return {apply,dispose(){sun.shadow.dispose();}};
+  return {
+    apply,
+    dispose() {
+      sun.shadow.dispose();
+      for (const texture of environments.values()) texture.dispose();
+    },
+  };
 }
