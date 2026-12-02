@@ -1,4 +1,5 @@
 import { mapCredit, points, routeEnd, routeLengths, routePosition } from './layout.js';
+import { runFrames } from './mapped/frame-loop.js';
 
 const host=document.getElementById('scene');
 const overlay=document.getElementById('overlay');
@@ -51,15 +52,17 @@ async function choose(mode) {
   benchmark.textContent='지도를 불러옵니다.';
   overlay.hidden=false;overlay.replaceChildren(label);
   const stage=document.createElement('div');stage.className='surface';host.replaceChildren(stage);
+  let renderer;
   try {
-    const renderer=mode==='2d'
+    renderer=mode==='2d'
       ? (await import('./pixel-map.js')).makePixelMap(stage,select,releaseFollow)
       : await (await import('./world-3d.js')).makeWorld3D(stage,select,releaseFollow);
     if(ticket!==generation){renderer.destroy();return;}
-    state.renderer=renderer;state.mode=mode;state.loading=null;
     renderer.light(state.dusk);
+    state.renderer=renderer;state.mode=mode;state.loading=null;
     detailButton.hidden=!renderer.detailView;
-    stage.addEventListener('webglcontextlost',()=>{
+    stage.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();
       if(ticket!==generation)return;
       renderer.destroy();
       state.renderer=null;state.mode=null;
@@ -75,7 +78,8 @@ async function choose(mode) {
   } catch(error) {
     if(ticket!==generation)return;
     showFailure(mode,typeof error?.message==='string'&&error.message.includes('열 수')?error.message:'지도 환경을 열 수 없습니다.');
-    state.loading=null;
+    state.renderer=null;state.mode=null;state.loading=null;
+    renderer?.destroy();
     console.error(error);
   }
 }
@@ -101,11 +105,10 @@ followButton.addEventListener('click',()=>{
 });
 const compactMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let last=0;
-document.addEventListener('visibilitychange',()=>{last=0;});
 function frame(now) {
   const dt=last?Math.min(.05,(now-last)/1000):0;
   last=now;
-  if(state.renderer&&!document.hidden){
+  if(state.renderer){
     const gap=state.target-state.current;
     const step=dt*37;
     if(gap && (compactMotion || Math.abs(gap)<=step)){
@@ -117,9 +120,8 @@ function frame(now) {
     state.renderer.update(routePosition(state.current),state.selected,state.follow);
     state.renderer.frame(dt);
   }
-  requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+runFrames(frame);
 
 const requestedMode=new URLSearchParams(location.search).get('view');
 if(requestedMode==='2d'||requestedMode==='3d')choose(requestedMode);

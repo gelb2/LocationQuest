@@ -34,8 +34,9 @@ export function sceneResources(scene) {
       externalMaterials.add(material);
     },
     release() {
-      const geometries = new Set(), textures = new Set();
+      const geometries = new Set(), textures = new Set(), skeletons = new Set();
       scene.traverse(object => {
+        if (object.skeleton) skeletons.add(object.skeleton);
         if (object.geometry) geometries.add(object.geometry);
         if (object.material) useMaterials([object.material]);
         if (object.isInstancedMesh) object.dispose();
@@ -48,6 +49,7 @@ export function sceneResources(scene) {
       }
       for (const texture of textures) texture.dispose();
       for (const geometry of geometries) geometry.dispose();
+      for (const skeleton of skeletons) skeleton.dispose();
       ownedMaterials.clear();
       externalMaterials.clear();
     },

@@ -8,7 +8,7 @@ import { assembleLand } from './land.js';
 import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
-import { sceneResources } from './scene-resources.js';
+import { sceneResources } from '../webgl-resources.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';

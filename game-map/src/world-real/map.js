@@ -5,7 +5,7 @@ import { runFrames } from '../mapped/frame-loop.js';
 import { makeMarkers } from './markers.js';
 import { measureRendering } from '../render-measure.js';
 import { buildScene } from './scene.js';
-import { sceneLifetime } from './scene-resources.js';
+import { sceneLifetime } from '../webgl-resources.js';
 
 function firstFrame(renderer, world, camera) {
   let shaderError;

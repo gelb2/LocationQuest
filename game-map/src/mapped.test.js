@@ -276,7 +276,7 @@ test('3D tree branches stay attached to each sourced position and vary their cro
 });
 
 test('renderer lifetime releases every owner in reverse order after partial construction', async () => {
-  const { sceneLifetime, sceneResources } = await import('./world-real/scene-resources.js');
+  const { sceneLifetime, sceneResources } = await import('./webgl-resources.js');
   const seen = [];
   const lifetime = sceneLifetime();
   const item = (name, properties = {}) => ({ dispose: () => seen.push(name), ...properties });
