@@ -323,3 +323,25 @@ test('render scheduling suspends while hidden and preserves active animation tim
   assert.equal(frames.size, 0);
   assert.deepEqual(times, [0, 33, 33, 66]);
 });
+
+test('2D input distinguishes picking from panning and detaches on close', async () => {
+  const { pixelPointer } = await import('./pixel-real/pointer.js');
+  const canvas = Object.assign(new EventTarget(), { setPointerCapture() {} });
+  const moves = [];
+  const picks = [];
+  const close = pixelPointer(canvas, (...value) => moves.push(value), (...value) => picks.push(value));
+  const event = (name, x, y) => canvas.dispatchEvent(
+    Object.assign(new Event(name), { pointerId: 1, clientX: x, clientY: y }),
+  );
+  event('pointerdown', 10, 10);
+  event('pointermove', 11, 10);
+  event('pointerup', 11, 11);
+  event('pointerdown', 10, 10);
+  event('pointermove', 16, 11);
+  event('pointerup', 16, 11);
+  event('pointerdown', 20, 20);
+  close();
+  event('pointerup', 20, 20);
+  assert.deepEqual(picks, [[11, 11]]);
+  assert.deepEqual(moves, [[6, 1]]);
+});

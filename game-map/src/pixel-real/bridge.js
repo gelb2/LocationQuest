@@ -1,6 +1,7 @@
 import { bridgeRails } from '../mapped/bridge-details.js';
 import { pixelFace, profiles } from '../lighting.js';
 import { depth, polygonPath } from './projection.js';
+import { edgeQuads, lightOnEdge, paintRoof, paintWall } from './block-shape.js';
 
 function line(ctx, start, end, color, width) {
   ctx.strokeStyle = color;
@@ -11,7 +12,7 @@ function line(ctx, start, end, color, width) {
   ctx.stroke();
 }
 
-export function pixelBridge(ctx, bridge, camera, dusk, water) {
+function paintBridgeDeck(ctx, bridge, camera, dusk, water) {
   const { project, scale } = camera;
   const y = bridge.deckY;
   const rails = bridgeRails(bridge, water).sort((a, b) => depth(a.start) + depth(a.end) - depth(b.start) - depth(b.end));
@@ -34,7 +35,7 @@ export function pixelBridge(ctx, bridge, camera, dusk, water) {
   if (scale < .22) return;
   const sun = profiles[dusk ? 'dusk' : 'day'].sun.position;
   for (const { start, end, posts, normal } of rails) {
-    const light = (normal[0] * sun[0] + normal[1] * sun[2]) / Math.hypot(sun[0], sun[2]);
+    const light = lightOnEdge(normal, sun);
     line(ctx, project(...start, y + 1.1), project(...end, y + 1.1), '#434e46', 1.4);
     line(ctx, project(...start, y + 1.45), project(...end, y + 1.45), pixelFace(dusk ? '#897c66' : '#a7a58b', Math.max(.12, light), dusk), .75);
     for (const [index, point] of posts.entries()) {
@@ -46,4 +47,16 @@ export function pixelBridge(ctx, bridge, camera, dusk, water) {
       }
     }
   }
+}
+
+const deckPalette = { facade: '#8e8d7c', roof: '#858477', trim: '#c7b78e' };
+
+export function drawBridge(ctx, bridge, camera, dusk, water) {
+  const sun = profiles[dusk ? 'dusk' : 'day'].sun.position;
+  const top = bridge.deckY;
+  for (const edge of edgeQuads([bridge.ring, ...bridge.holes], camera, top - 1.15, top)) {
+    paintWall(ctx, edge, deckPalette, sun, dusk);
+  }
+  paintRoof(ctx, bridge, camera, top, deckPalette, sun, dusk, 1.4);
+  paintBridgeDeck(ctx, bridge, camera, dusk, water);
 }
