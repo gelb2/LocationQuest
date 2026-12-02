@@ -345,3 +345,42 @@ test('2D input distinguishes picking from panning and detaches on close', async 
   assert.deepEqual(picks, [[11, 11]]);
   assert.deepEqual(moves, [[6, 1]]);
 });
+
+test('the first Songjeong approach meets road and deck without changing the wet shore', async () => {
+  const { songjeongApproach, roadLift } = await import('./world-real/bridge-approach.js');
+  const { approachMesh } = await import('./world-real/approach-mesh.js');
+  const { containsPoint } = await import('./mapped/polygon-coverage.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const raw = groundSampler(data.elevation);
+  const approach = songjeongApproach(data, raw);
+  const deck = data.mobility.bridges.find(item => item.id === approach.bridgeId);
+  const road = data.mobility.roads.find(item => item.id === approach.roadId);
+  const first = approach.frames[0], last = approach.frames.at(-1);
+  assert.ok(raw(...road.centerlines[0][0]) + roadLift - deck.deckY > 1.5);
+  for (const [x, y, z] of first) {
+    assert.ok(road.ring.some(([rx, rz]) => x === rx && z === rz));
+    assert.ok(Math.abs(y - approach.surface(x, z) - roadLift) < 1e-9);
+  }
+  const deckBatch = new GeometryBatch();
+  deckBatch.floor({ ...deck, ring: approach.deckRing }, () => deck.deckY);
+  for (const p of last) {
+    assert.equal(p[1], deck.deckY);
+    assert.ok(deckBatch.vertices.some((x, i) => i % 3 === 0 && [x, deckBatch.vertices[i+1], deckBatch.vertices[i+2]]
+      .every((v, k) => v === p[k])));
+  }
+  for (let z = -237; z < -204; z += .4) {
+    for (let x = -28; x < 4; x += .4) {
+      if (data.surface.water.some(body => containsPoint(body, [x, z]))) assert.equal(approach.surface(x, z), raw(x, z));
+    }
+  }
+  assert.equal(approach.surface(23, -214), raw(23, -214));
+  const mesh = approachMesh(approach);
+  const normals = mesh.geometry.getAttribute('normal').array;
+  assert.ok(normals.every((value, i) => i % 3 !== 1 || value > .7));
+  mesh.geometry.dispose();
+
+  const middle = first[0].map((value, i) => (value + last[1][i]) / 2);
+  const [x, , z] = middle;
+  const pool = { ring: [[x-.1,z-.1],[x+.1,z-.1],[x+.1,z+.1],[x-.1,z+.1],[x-.1,z-.1]], holes: [] };
+  assert.equal(songjeongApproach({ ...data, surface: { water: [pool] } }, raw), undefined);
+});

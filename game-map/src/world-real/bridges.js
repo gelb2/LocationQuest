@@ -18,12 +18,13 @@ function boxesBetween(group, positions, material) {
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
 }
 
-export function assembleBridges(group, bridges, water, mats) {
+export function assembleBridges(group, bridges, water, mats, approach) {
   const decks = new GeometryBatch(), sides = new GeometryBatch(), rails = [], curbs = [];
   for(const item of bridges){
     const y=item.deckY;
-    decks.floor(item,()=>y);
-    sides.walls(item,y-.82,y);
+    const outline = item.id === approach?.bridgeId ? { ...item, ring: approach.deckRing } : item;
+    decks.floor(outline,()=>y);
+    sides.walls(outline,y-.82,y);
     const at = ([x, z], height) => [x, y + height, z];
     for (const { start, end, posts } of bridgeRails(item, water)) {
       curbs.push([at(start, .045), at(end, .045), .38, .19]);

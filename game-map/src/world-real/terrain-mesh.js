@@ -1,28 +1,56 @@
 import * as THREE from 'three';
+import { groundSampler } from '../mapped/spatial.js';
 
-export function terrainMesh(grid, material) {
-  const vertices=[], uv=[], indexes=[], colors=[];
-  for(let row=0;row<grid.rows;row++){
-    for(let col=0;col<grid.cols;col++){
-      const index=row*grid.cols+col;
-      const y=grid.heights[index],x=grid.origin[0]+col*grid.pitch,z=grid.origin[1]+row*grid.pitch;
-      vertices.push(x,y,z);uv.push(x/21,z/21);
-      const mix=THREE.MathUtils.clamp((y-4)/65,0,1);
-      const tint=new THREE.Color('#b1a991').lerp(new THREE.Color('#809172'),mix);
-      const variation=.94+(Math.sin(x*.033+z*.02)*Math.cos(z*.041-x*.01)+1)*.047;
-      colors.push(tint.r*variation,tint.g*variation,tint.b*variation);
-      if(col&&row){
-        const north=index-grid.cols, west=index-1, northWest=north-1;
-        indexes.push(northWest,west,north,north,west,index);
+export function terrainMesh(grid, material, approach) {
+  const vertices = [], uv = [], indexes = [], colors = [];
+  const vertexByGridPosition = new Map();
+  const ground = approach?.surface ?? groundSampler(grid);
+  const [left, top, right, bottom] = approach?.box ?? [Infinity, Infinity, -Infinity, -Infinity];
+  const [originX, originZ] = grid.origin;
+  const division = 16;
+  const pitch = grid.pitch / division;
+  const soil = new THREE.Color('#b1a991');
+  const grass = new THREE.Color('#809172');
+  const tint = new THREE.Color();
+
+  function vertex(col, row) {
+    const key = col + row * ((grid.cols - 1) * division + 1);
+    if (vertexByGridPosition.has(key)) return vertexByGridPosition.get(key);
+    const x = originX + col * pitch, z = originZ + row * pitch;
+    const y = ground(x, z);
+    const index = vertices.length / 3;
+    vertexByGridPosition.set(key, index);
+    vertices.push(x, y, z);
+    uv.push(x / 21, z / 21);
+    tint.copy(soil).lerp(grass, THREE.MathUtils.clamp((y - 4) / 65, 0, 1));
+    const variation = .94 + (Math.sin(x * .033 + z * .02) * Math.cos(z * .041 - x * .01) + 1) * .047;
+    colors.push(tint.r * variation, tint.g * variation, tint.b * variation);
+    return index;
+  }
+
+  for (let row = 0; row < grid.rows - 1; row++) {
+    for (let col = 0; col < grid.cols - 1; col++) {
+      const x = originX + col * grid.pitch, z = originZ + row * grid.pitch;
+      const inPatch = x < right && x + grid.pitch > left && z < bottom && z + grid.pitch > top;
+      const step = inPatch ? 1 : division;
+      for (let v = 0; v < division; v += step) {
+        for (let u = 0; u < division; u += step) {
+          const xx = col * division + u, zz = row * division + v;
+          const nw = vertex(xx, zz), sw = vertex(xx, zz + step);
+          const ne = vertex(xx + step, zz), se = vertex(xx + step, zz + step);
+          indexes.push(nw, sw, ne, ne, sw, se);
+        }
       }
     }
   }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  geo.setIndex(indexes);geo.computeVertexNormals();
-  const terrain=new THREE.Mesh(geo,material);
-  terrain.receiveShadow=true;
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indexes);
+  geometry.computeVertexNormals();
+  const terrain = new THREE.Mesh(geometry, material);
+  terrain.receiveShadow = true;
   return terrain;
 }

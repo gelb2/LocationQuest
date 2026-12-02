@@ -1,13 +1,14 @@
 import { GeometryBatch, addBatch } from './geometry.js';
+import { roadLift } from './bridge-approach.js';
 
-export function assembleRoads(group, { roads, bikePaths }, ground, mats) {
+export function assembleRoads(group, { roads, bikePaths }, ground, mats, approach) {
   const streets=new GeometryBatch();
   const trails=new GeometryBatch();
   const bike=new GeometryBatch();
   const markings=new GeometryBatch();
   for(const item of roads){
     const narrow=['cycleway','footway','steps','path','pedestrian'].includes(item.role);
-    (narrow?trails:streets).floor(item,(x,z)=>ground(x,z)+.52,18);
+    (narrow?trails:streets).floor(item,(x,z)=>ground(x,z)+roadLift,item.id === approach?.roadId ? 3 : 18);
     if(item.widthM>=8)for(const line of item.centerlines??[]) streetMarks(markings,line,ground);
   }
   for(const item of bikePaths)bike.floor(item,(x,z)=>ground(x,z)+.64,18);

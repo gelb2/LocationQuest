@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { profiles } from '../lighting.js';
 import { shoreDetails } from '../mapped/shore-details.js';
+import { songjeongApproach } from './bridge-approach.js';
+import { approachMesh } from './approach-mesh.js';
 import { assembleBankJoin } from './bank-join.js';
 import { assembleBridges } from './bridges.js';
 import { assembleBuildings } from './buildings.js';
@@ -26,13 +28,16 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
 
   const world = new THREE.Group();
   scene.add(world);
-  world.add(terrainMesh(data.elevation, mats.terrain));
-  assembleRoads(world, data.mobility, ground, mats);
+  const approach = songjeongApproach(data, ground);
+  const terrainAt = approach?.surface ?? ground;
+  world.add(terrainMesh(data.elevation, mats.terrain, approach));
+  assembleRoads(world, data.mobility, terrainAt, mats, approach);
+  if (approach) world.add(approachMesh(approach, mats.street));
   assembleBuildings(world, data.structures.buildings, mats);
-  assembleBridges(world, data.mobility.bridges, data.surface.water, mats);
+  assembleBridges(world, data.mobility.bridges, data.surface.water, mats, approach);
   const leaves = assembleVegetation(world, data.vegetation.trees, compact);
-  assembleShoreDetails(world, shoreDetails(data), ground);
-  assembleBankJoin(world, data, ground, mats.wetBank);
+  assembleShoreDetails(world, shoreDetails(data), terrainAt);
+  assembleBankJoin(world, data, terrainAt, mats.wetBank);
 
   const water = makeMappedWater(data, {
     reflection, compact, resolution: compact ? 320 : 640, bedColor: mats.riverbed, materialLayers: mats.detail,
