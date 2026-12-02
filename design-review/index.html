@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocationQuest 디자인 검토</title>
+<style>
+:root{--canvas:#e8efeb;--paper:#f6f9f6;--ink:#172c31;--muted:#4b5f5b;--line:#748176;--current:#fac84d;--hover:#eab435;--water:#377d8d;--land:#d6e1d8;--park:#b6cbae;--building:#a8b7ae;--link:#245d70;--focus:#1f596e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:1rem/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+a{color:var(--link);text-underline-offset:.22em;text-decoration-thickness:1px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px var(--paper)}
+header{background:var(--ink);color:var(--paper)}
+.wrap{width:min(calc(100% - 40px),1080px);margin-inline:auto}
+header .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 24px;padding:9px 0}
+.brand{display:inline-flex;align-items:center;gap:13px;font-weight:800;min-height:44px}
+.diamond{width:14px;height:14px;border:2px solid var(--current);transform:rotate(45deg);display:inline-block}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+nav a{color:var(--paper);font-size:.875rem;min-height:40px;display:flex;align-items:center}
+main{padding:48px 0 72px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.2rem,5.5vw,4rem);line-height:1.12;letter-spacing:-.065em;font-weight:900}
+h2{font-size:1.65rem;letter-spacing:-.04em;line-height:1.25}
+h3{font-size:1.125rem;line-height:1.35;letter-spacing:-.02em}
+p+ p{margin-top:10px}
+.lead{font-size:1.1rem;margin:12px 0 28px;max-width:35em;color:var(--muted)}
+.decision{display:grid;grid-template-columns:minmax(0,3fr) minmax(160px,1fr);gap:20px;background:var(--ink);color:var(--paper);border-inline-start:6px solid var(--current);padding:24px;margin:24px 0}
+.decision p{margin-top:9px;max-width:37em}
+.decision a{color:var(--current)}
+.decision dl{margin:0;padding:0 0 0 20px;border-inline-start:1px solid #b6cbae;align-self:center}
+.decision dt{font-size:.875rem}
+.decision dd{margin:4px 0 0;font-size:1.15rem;font-weight:800;color:var(--current)}
+.demo{margin-top:22px}
+.demo summary{min-height:48px;display:list-item;align-content:center;cursor:pointer;font-weight:750;text-decoration:underline;text-underline-offset:4px}
+.demo .showcase{margin-top:8px}
+.showcase{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:24px;align-items:start}
+figure{margin:0}
+.map{display:block;width:100%;height:auto;background:var(--land)}
+.map-frame{border:1px solid var(--ink);background:var(--paper)}
+.map-tools{display:flex;gap:4px 17px;align-items:center;flex-wrap:wrap;padding:8px 13px}
+.map-tools label{display:inline-flex;gap:6px;align-items:center;min-height:40px;font-size:.875rem;cursor:pointer}
+.map-tools input{accent-color:var(--link);width:17px;height:17px}
+figcaption,.sub{font-size:.875rem;color:var(--muted)}
+figcaption{margin-top:10px}
+.preview{border:1px solid var(--ink);background:var(--paper)}
+.switches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--ink)}
+.switches button{min-height:45px;background:var(--paper);border:0;border-inline-end:1px solid var(--line);font-size:.86rem;padding:5px}
+.switches button:last-child{border:0}
+.switches button[aria-pressed=true]{background:var(--current);font-weight:800}
+.phone{min-height:260px;display:flex;flex-direction:column}
+.phone header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;min-height:52px}
+.clock{font:750 1.48rem/1 system-ui;font-variant-numeric:tabular-nums;color:var(--current)}
+.phone-body{padding:15px 16px;flex:1}
+.phone-body h3{margin:2px 0 8px;font-size:1.33rem}
+.phone footer{padding:0 16px 14px}
+.primary{min-height:52px;border:1px solid var(--ink);border-radius:6px;background:var(--current);padding:0 16px;width:100%;font-weight:800}
+.primary:hover{background:var(--hover)}
+.outcome{display:inline-block;background:#dfebef;color:#245d70;padding:3px 8px;margin-bottom:12px;font-size:.875rem;font-weight:700}
+.viewfinder{min-height:70px;display:grid;place-items:center;margin-top:10px;background:var(--land);border:1px dashed var(--line);color:var(--muted);font-size:.875rem}
+section.block{border-top:2px solid var(--ink);margin-top:56px;padding-top:19px}
+section.block>h2{margin-bottom:10px}
+section.block>p{max-width:44rem}
+.specs{margin:12px 0 0}
+.specs div{display:grid;grid-template-columns:minmax(155px,1fr) minmax(0,2fr);gap:8px 20px;border-bottom:1px solid var(--line);padding:12px 0}
+.specs dt{font-weight:800}
+.specs dd{margin:0}
+.specs a{font-weight:800}
+.swatches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:17px;gap:1px;background:var(--line);border:1px solid var(--line)}
+.swatch{min-height:74px;display:grid;align-content:end;padding:8px;background:var(--swatch);font-variant-numeric:tabular-nums;font-size:.875rem;font-weight:750}
+.swatch.dark{color:var(--paper)}
+@media(max-width:680px){.decision{grid-template-columns:minmax(0,1fr);padding:18px}.decision dl{border-inline-start:0;border-top:1px solid #b6cbae;padding:10px 0 0}.showcase{grid-template-columns:minmax(0,1fr);gap:18px}main{padding-top:32px}section.block{margin-top:42px}.specs div{grid-template-columns:minmax(0,1fr);gap:2px}.swatches{grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:12px}}
+@media(max-width:359px){.wrap{width:calc(100% - 32px)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<span class="brand"><span class="diamond" aria-hidden="true"></span>LocationQuest</span>
+<nav aria-label="검토 항목"><a href="#canon">정본</a><a href="#delivery">산출물</a><a href="#sources">참고 자료</a><a href="#preview">UI 시안</a></nav>
+</div></header>
+<main class="wrap">
+<h1>LocationQuest<br>디자인 검토</h1>
+<p class="lead">경안천 코스의 모바일 웹, 게임 지도, 3D 제작 파일과 검수 결과의 범위를 정했다.</p>
+<section class="decision" aria-labelledby="quality">
+<div>
+<h2 id="quality">2D는 헤비멕 시리즈, 3D는 OPEN CRAB</h2>
+<p>두 방식의 지도와 환경을 각각 제작하고 해당 원본과 비교한다. 품질이 미달했거나 검증되지 않은 방식은 채택을 보류한다.</p>
+<p><a href="../THREEJS-ART-PRODUCTION-CANON.md">채택 정본</a> · <a href="../references/GameDevResearch/research/analysis/open-crab-graphics-20261109.md">원본 그래픽 분석</a></p>
+</div>
+<dl><dt>지도·환경 품질 판정</dt><dd>채택 검수 중</dd></dl>
+</section>
+<details class="demo" id="preview">
+<summary>UI 흐름 시안과 지도 도식 보기</summary>
+<div class="showcase">
+<figure>
+  <div class="map-frame">
+    <canvas id="map" class="map" width="700" height="340" role="img" aria-label="시장과 공원 사이의 수면, 교량과 노란 경로를 그린 지도 도식">경안시장과 청석공원 사이를 그린 지도 시안</canvas>
+    <div class="map-tools" role="group" aria-label="지도 레이어">
+      <label><input type="checkbox" checked data-layer="water">수면</label>
+      <label><input type="checkbox" checked data-layer="buildings">구조물</label>
+      <label><input type="checkbox" checked data-layer="route">경로</label>
+    </div>
+  </div>
+  <figcaption>경안천 코스 도식. 핀과 이동 경로는 시험 데이터다.</figcaption>
+</figure>
+<div>
+  <div class="preview">
+    <div class="switches" role="group" aria-label="모바일 화면 시안">
+      <button data-screen="home" aria-pressed="true">코스</button>
+      <button data-screen="quest" aria-pressed="false">퀘스트</button>
+      <button data-screen="capture" aria-pressed="false">촬영</button>
+      <button data-screen="result" aria-pressed="false">접수</button>
+    </div>
+    <article class="phone" id="phone" aria-label="코스 화면 시안">
+      <header><strong>경안천 코스</strong><span>코스 보기</span></header>
+      <div class="phone-body"><h3>경안시장 입구</h3><p>시장 입구에서 출발해 청석공원 쪽으로 걷는다.</p></div>
+      <footer><button class="primary" data-go="quest">코스 시작</button></footer>
+    </article>
+  </div>
+  <p class="sub" style="margin-top:10px">화면 시안에서 버튼을 눌러 다음 단계를 볼 수 있다.</p>
+</div>
+</div>
+</details>
+<section class="block" id="canon">
+<h2>정본 다섯 편</h2>
+<dl class="specs">
+<div><dt><a href="../design/UI-CANON.md">UI</a></dt><dd>코스·지도·촬영·결과·운영 화면, 버튼·글자·터치와 상태.</dd></div>
+<div><dt><a href="../design/GRAPHICS-RENDERING-CANON.md">그래픽 렌더링</a></dt><dd>2D 레이어·핀, Three.js 정사영·수면·조명과 모바일 측정.</dd></div>
+<div><dt><a href="../design/ASSET-BUILD-CANON.md">3D 에셋 생성·적층·조립</a></dt><dd>지형·교량·건물, UV·텍스처·PBR, 장면 조립과 입구 앵커.</dd></div>
+<div><dt><a href="../design/RIGGING-CANON.md">리깅 절차</a></dt><dd>본과 웨이트, 파츠 피벗·셰이더·클립, Blender와 웹 재생 확인.</dd></div>
+<div><dt><a href="../design/COLOR-TONE-CANON.md">컬러 톤 앤 매너</a></dt><dd>수계와 지면, 노란 경로, 상태색과 대비.</dd></div>
+</dl>
+<div class="swatches" aria-label="주요 컬러">
+<div class="swatch dark" style="--swatch:#377D8D">수면<br>#377D8D</div>
+<div class="swatch" style="--swatch:#D6E1D8">지도 바탕<br>#D6E1D8</div>
+<div class="swatch" style="--swatch:#F6F9F6">글자판<br>#F6F9F6</div>
+<div class="swatch dark" style="--swatch:#172C31">잉크<br>#172C31</div>
+<div class="swatch" style="--swatch:#FAC84D">진행 경로<br>#FAC84D</div>
+</div>
+</section>
+<section class="block" id="delivery">
+<h2>최종 산출물</h2>
+<p>제작과 검수 뒤 인계할 웹, 그래픽 파일과 실행 근거.</p>
+<dl class="specs">
+<div><dt>모바일 웹</dt><dd>Next.js 화면. 코스 선택·실제 입구 안내·타이머·사진 접수와 운영자 심사. <a href="../WEB-ARCHITECTURE-CANON.md">웹 구조</a></dd></div>
+<div><dt>게임 지도</dt><dd>시장 쪽 입구에서 교량과 잔디마당까지 이동하는 2D와 3D 장면. <a href="http://127.0.0.1:43934/?view=2d">2D 지도 열기</a> · <a href="http://127.0.0.1:43934/?view=3d">3D 지도 열기</a> · <a href="../game-map/README.md">제작 파일과 실행 방법</a></dd></div>
+<div><dt>제작 파일</dt><dd>Blender 원본, 지리·변환 기록, UV·베이크·텍스처, GLB·KTX2, 리깅 클립과 자산 연결표.</dd></div>
+<div><dt>검수 자료</dt><dd>같은 시점의 기준 캡처, 휴대폰 로딩·터치·프레임 결과와 미해결 항목.</dd></div>
+</dl>
+</section>
+<section class="block" id="sources">
+<h2>참고 자료</h2>
+<dl class="specs">
+<div><dt><a href="../research/PLACE-DATA-REVIEW.md">경안천·거지맵</a></dt><dd>첫 지역 후보와 실제 입구·보행 연결 확인. 거지맵은 장소·제보 운영 참고.</dd></div>
+<div><dt><a href="../PROJECT-REVIEW.md">HeavyMach 1·2 · MachDefense</a></dt><dd>2D 그래픽 품질 하한. 도트·레이어·가림·HUD의 실제 게임 화면을 비교.</dd></div>
+<div><dt><a href="../references/GameDevResearch/research/analysis/open-crab-graphics-20261109.md">OPEN CRAB</a></dt><dd>자체 수변 장면의 품질 하한. 물·빛·표면·파츠 움직임과 스킨을 비교한다. <a href="https://open-crab-canyon.vercel.app">원본 열기</a></dd></div>
+<div><dt><a href="../references/GameDevResearch/research/analysis/sakura-crossing-20261114.md">Sakura Crossing</a> · <a href="../references/GameDevResearch/prototypes/harbor-scene/src/main.ts">harbor-scene</a></dt><dd>공용 건물·소품과 고정 카메라, 재진입 시 자원 정리와 GLB 로드 경로.</dd></div>
+<div><dt><a href="../references/Unity/docs/art-production.md">Unity 아트 제작</a></dt><dd>Blender 원본, UV·베이크, 피벗과 실제 카메라의 가독성 검수.</dd></div>
+<div><dt><a href="../sass/SOURCES.md#디자인과-글쓰기-출처">문구와 접근성</a></dt><dd>Candidate·SaaS·HeavyMach의 글쓰기 기준. 글자·컨트롤 대비는 <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">W3C WCAG</a> 참조.</dd></div>
+</dl>
+</section>
+</main>
+<script>
+const diagram = document.getElementById('map');
+const context = diagram.getContext('2d');
+const layers = Object.fromEntries(Array.from(document.querySelectorAll('[data-layer]'), field => [field.dataset.layer, field]));
+function renderMap() {
+  if (!context) return;
+  const ctx = context;
+  const ink = '#172C31';
+  const paper = '#F6F9F6';
+  const yellow = '#FAC84D';
+  function outline(points) {
+    ctx.beginPath();
+    points.forEach(([x,y], index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  }
+  function band(y, color, width) {
+    ctx.beginPath();ctx.moveTo(-40, y+78);ctx.bezierCurveTo(184,y+105,235,y-38,404,y-21);
+    ctx.bezierCurveTo(558,y-1,590,y+60,740,y-17);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  }
+  function route(points,color,width) {
+    outline(points);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+  }
+  function label(text,x,y) {
+    ctx.font='700 18px system-ui, sans-serif';
+    ctx.fillStyle=paper;ctx.fillRect(x-9,y-21,ctx.measureText(text).width+18,30);
+    ctx.fillStyle=ink;ctx.fillText(text,x,y);
+  }
+  ctx.fillStyle='#D6E1D8';ctx.fillRect(0,0,700,340);
+  ctx.fillStyle='#B6CBAE';
+  outline([[15,231],[165,245],[230,287],[214,340],[0,340],[0,259]]);ctx.fill();
+  outline([[430,188],[587,229],[700,222],[700,340],[441,340],[417,276]]);ctx.fill();
+  if (layers.water.checked) {
+    band(120,paper,127);band(120,'#377D8D',105);
+    band(103,'#86AAB0',1);band(129,'#86AAB0',1);band(149,'#86AAB0',1);
+    label('경안천',324,113);
+  }
+  if (layers.buildings.checked) {
+    const blocks=[[56,45,66,40],[128,47,53,36],[47,97,53,29],[115,94,65,27],[199,31,58,38],[192,84,44,27],[510,17,54,25],[583,25,53,29],[624,242,45,35],[533,293,47,28],[591,291,72,27]];
+    for (const [x,y,w,h] of blocks) {
+      ctx.fillStyle='#748176';ctx.fillRect(x+3,y+4,w,h);
+      ctx.fillStyle='#A8B7AE';ctx.fillRect(x,y,w,h);
+      ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);
+    }
+    route([[256,71],[283,133],[316,233]],ink,25);
+    route([[256,71],[283,133],[316,233]],paper,21);
+  }
+  if (layers.route.checked) {
+    const path=[[106,110],[166,112],[223,98],[257,78],[282,134],[313,230],[430,243],[518,262]];
+    route(path,ink,11);route(path,yellow,6);
+    ctx.fillStyle=ink;ctx.beginPath();ctx.arc(106,110,9,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=yellow;ctx.beginPath();ctx.arc(106,110,4,0,Math.PI*2);ctx.fill();
+    outline([[518,248],[532,262],[518,276],[504,262],[518,248]]);
+    ctx.fillStyle=yellow;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=ink;ctx.stroke();
+    ctx.fillStyle=ink;ctx.beginPath();ctx.arc(518,262,3,0,Math.PI*2);ctx.fill();
+  }
+  label('경안시장',61,160);label('청석공원',547,272);
+}
+for (const field of Object.values(layers)) field.addEventListener('change',renderMap);
+renderMap();
+const screens = {
+  home:{name:'코스',tag:'코스 보기',title:'경안시장 입구',body:'시장 입구에서 출발해 청석공원 쪽으로 걷는다.',action:'코스 시작',next:'quest'},
+  quest:{name:'퀘스트',tag:'08:42',title:'시장 입구 표지 찾기',body:'입구 이름과 표지판 전체가 나오게 찍으세요.',action:'사진 찍기',next:'capture'},
+  capture:{name:'촬영',tag:'촬영 시안',title:'표지판 전체를 담으세요',body:'프레임 안에 표지판의 이름과 가장자리를 넣으세요.',action:'사진 제출',next:'result'},
+  result:{name:'접수',tag:'접수 시안',title:'사진 접수 완료',body:'심사 결과는 이 화면에서 확인할 수 있습니다.',action:'코스 보기',next:'home'}
+};
+const article = document.getElementById('phone');
+function showScreen(key, moveFocus) {
+  const screen = screens[key];
+  document.querySelectorAll('[data-screen]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.screen===key)));
+  article.setAttribute('aria-label',screen.name+' 화면 시안');
+  const timer = key==='quest' ? ' class="clock"':'';
+  const outcome = key==='result' ? '<span class="outcome">심사 대기</span>':'';
+  const viewfinder = key==='capture' ? '<div class="viewfinder">사진 미리보기 영역</div>':'';
+  article.innerHTML = '<header><strong>경안천 코스</strong><span'+timer+'>'+screen.tag+'</span></header>'
+    +'<div class="phone-body">'+outcome+'<h3 tabindex="-1">'+screen.title+'</h3><p>'+screen.body+'</p>'+viewfinder+'</div>'
+    +'<footer><button class="primary" data-go="'+screen.next+'">'+screen.action+'</button></footer>';
+  if (moveFocus) article.querySelector('h3').focus();
+}
+document.querySelector('.switches').addEventListener('click',event=>{
+  const button=event.target.closest('[data-screen]');
+  if (button) showScreen(button.dataset.screen,false);
+});
+article.addEventListener('click',event=>{
+  const button=event.target.closest('[data-go]');
+  if (button) showScreen(button.dataset.go,true);
+});
+</script>
+</body>
+</html>

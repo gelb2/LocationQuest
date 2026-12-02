@@ -1,0 +1,14 @@
+{
+  "observed_date": "2026-12-02",
+  "path": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest",
+  "initial_entries": [
+    ".git"
+  ],
+  "initial_tracked_files": [],
+  "initial_commit": "e16796aa4bf5ce5c3e09c4aba2d991959e1ffb09",
+  "initial_branch": "develop",
+  "work_branch": "research/feasibility-inventory-20261202",
+  "codex_du_kib": 55627996,
+  "codex_allocated_bytes": 56963067904,
+  "cleanup": "No files created by this session in Codex; existing owners and active use unconfirmed; preserved."
+}

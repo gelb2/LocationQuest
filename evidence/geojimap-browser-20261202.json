@@ -1,0 +1,642 @@
+{
+  "date": "2026-12-02",
+  "url": "https://xn--v69ak0xskm.com/",
+  "method": "REA capture_browser_scenario in isolated headless Chromium. Evidence summarizes unauthenticated public UI only; no captured credential, visitor identifier, or complete payload stored here.",
+  "initial": {
+    "id": "ev_5bc624bb380f09316c8e8b0ac8593b853145ae7af675e5d1fa652780f6dd86d7",
+    "browser": {
+      "mode": "launch",
+      "process_ownership": "provider-owned",
+      "cleanup": "terminated-owned-process",
+      "product": "Chromium",
+      "version": "158.0.8127.89"
+    },
+    "retained": 100,
+    "dropped": 429
+  },
+  "search": {
+    "id": "ev_e94a942061ccf0dab151cd94c30a0efe7f7f15a2531fb8efeb3fea4eb3e8fddc",
+    "browser": {
+      "mode": "launch",
+      "process_ownership": "provider-owned",
+      "cleanup": "terminated-owned-process",
+      "product": "Chromium",
+      "version": "158.0.8127.89"
+    },
+    "retained": 533,
+    "dropped": 0,
+    "steps": [
+      {
+        "id": "scenario_start",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "wait-search",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "search-name",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "submit-search",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "wait-results",
+        "status": "completed",
+        "error": null
+      }
+    ],
+    "limitations": [
+      "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+      "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+      "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+      "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+      "Captured response-body bytes are the result of Playwright's Response.body() API. Playwright may satisfy that API with a credentialed follow-up load of the request URL when CDP has no body, so transaction and event links do not verify that retained bytes came from the original network transaction.",
+      "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+      "Storage values are hashed only after declared-secret redaction."
+    ]
+  },
+  "settled_map": {
+    "id": "ev_9de9d2493dfe32c6d1cf5047b9d738515044c3f0049bc41811e3739ab38f79bf",
+    "browser": {
+      "mode": "launch",
+      "process_ownership": "provider-owned",
+      "cleanup": "terminated-owned-process",
+      "product": "Chromium",
+      "version": "158.0.8127.89"
+    },
+    "retained": 675,
+    "dropped": 54,
+    "steps": [
+      {
+        "id": "scenario_start",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "map-first",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "let-map-settle",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "open-observed-map-pin",
+        "status": "failed",
+        "error": "Analysis operation timed out after 6500ms: capture_browser_scenario"
+      },
+      {
+        "id": "settle-detail",
+        "status": "cancelled",
+        "error": "not executed after an earlier action failure"
+      }
+    ],
+    "limitations": [
+      "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+      "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+      "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+      "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+      "Captured response-body bytes are the result of Playwright's Response.body() API. Playwright may satisfy that API with a credentialed follow-up load of the request URL when CDP has no body, so transaction and event links do not verify that retained bytes came from the original network transaction.",
+      "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+      "Storage values are hashed only after declared-secret redaction."
+    ]
+  },
+  "naver": {
+    "https://oapi.map.naver.com": {
+      "count": 5,
+      "examples": [
+        {
+          "seq": 64,
+          "path": "/openapi/v3/maps.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "seq": 82,
+          "path": "/openapi/v3/maps-geocoder.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "seq": 99,
+          "path": "/openapi/v3/maps-gl.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "seq": 176,
+          "path": "/v3/auth",
+          "status": 200,
+          "type": "script"
+        }
+      ]
+    },
+    "https://nrbe.pstatic.net": {
+      "count": 3,
+      "examples": [
+        {
+          "seq": 182,
+          "path": "/styles/basic.json",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "seq": 186,
+          "path": "/styles/terrain.json",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "seq": 188,
+          "path": "/styles/satellite.json",
+          "status": 200,
+          "type": "script"
+        }
+      ]
+    },
+    "https://ssl.pstatic.net": {
+      "count": 5,
+      "examples": [
+        {
+          "seq": 184,
+          "path": "/static/maps/mantle/1x/openhand.cur",
+          "status": 200,
+          "type": "image"
+        },
+        {
+          "seq": 214,
+          "path": "/static/maps/mantle/1x/new-scale-normal-l.png",
+          "status": 200,
+          "type": "image"
+        },
+        {
+          "seq": 216,
+          "path": "/static/maps/mantle/1x/new-scale-normal-b.png",
+          "status": 200,
+          "type": "image"
+        },
+        {
+          "seq": 218,
+          "path": "/static/maps/mantle/1x/new-scale-normal-r.png",
+          "status": 200,
+          "type": "image"
+        }
+      ]
+    },
+    "https://mape.pstatic.net": {
+      "count": 39,
+      "examples": [
+        {
+          "seq": 243,
+          "path": "/styler/api/v1/style/2aebe3d9-309f-49b0-87ec-9f76b99ade3d/deployed/20261130124651/style.json",
+          "status": 200,
+          "type": "xhr"
+        },
+        {
+          "seq": 268,
+          "path": "/styler/api/v1/style/2aebe3d9-309f-49b0-87ec-9f76b99ade3d/sprite/20260616110256.json",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "seq": 269,
+          "path": "/styler/api/v1/style/2aebe3d9-309f-49b0-87ec-9f76b99ade3d/sprite/20260616110256.png",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "seq": 359,
+          "path": "/styler/api/v1/font/sdf/NotoSansCJKkr-Medium/44032-44287.pbf",
+          "status": 200,
+          "type": "fetch"
+        }
+      ]
+    },
+    "https://map.pstatic.net": {
+      "count": 15,
+      "examples": [
+        {
+          "seq": 277,
+          "path": "/nvbpc/wmts/standard_schema_local/getMetadata",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "seq": 279,
+          "path": "/nvbpc/wmts/standard_schema_poi_local/getMetadata",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "seq": 280,
+          "path": "/nvbpc/wmts/bus/getMetadata",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "seq": 297,
+          "path": "/nvbpc/wmts/standard_schema_local/bd49eff7-edb0-4079-a9c4-78920b42f88c/getTile/27942/12688/15/pbf",
+          "status": 200,
+          "type": "fetch"
+        }
+      ]
+    }
+  },
+  "search_transactions": [
+    {
+      "id": "request-15",
+      "method": "POST",
+      "url": "https://api.hobos.studio/v1/restaurants/pricing/policy",
+      "request_sequence": 41,
+      "response_sequence": 71,
+      "status": 200,
+      "failure": null,
+      "details": [
+        {
+          "phase": "request",
+          "sequence": 42,
+          "source_event_sequence": 41,
+          "state": "captured",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "keys": []
+        },
+        {
+          "phase": "response",
+          "sequence": 80,
+          "source_event_sequence": 71,
+          "state": "captured",
+          "bytes": 4096,
+          "sha256": "81138520c6a1183034d5d2fe1b7d1010b4a3edfabd03848abc73a90be0953f2e",
+          "keys": [
+            "minSubmissionPriceKrw",
+            "priceCapStepKrw",
+            "regionalAllowanceBaselineKrw",
+            "instantTteokbokkiBaseCapKrw",
+            "updatedAt",
+            "categories",
+            "regionRules"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "request-16",
+      "method": "POST",
+      "url": "https://api.hobos.studio/v1/restaurants/submissions/policy",
+      "request_sequence": 43,
+      "response_sequence": 81,
+      "status": 200,
+      "failure": null,
+      "details": [
+        {
+          "phase": "request",
+          "sequence": 44,
+          "source_event_sequence": 43,
+          "state": "captured",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "keys": []
+        },
+        {
+          "phase": "response",
+          "sequence": 87,
+          "source_event_sequence": 81,
+          "state": "captured",
+          "bytes": 130,
+          "sha256": "d1997ebbbaadb58b084a22a36bb61e848c8892bd150471f9d18e704a26286277",
+          "keys": [
+            "min_create_image_count",
+            "max_image_count",
+            "max_image_size_bytes",
+            "updated_at"
+          ],
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "id": "request-21",
+      "method": "POST",
+      "url": "https://api.hobos.studio/v2/map/viewport/search",
+      "request_sequence": 54,
+      "status": null,
+      "failure": "net::ERR_ABORTED",
+      "details": [
+        {
+          "phase": "request",
+          "sequence": 55,
+          "source_event_sequence": 54,
+          "state": "captured",
+          "bytes": 840,
+          "sha256": "354d9da9655854b21865e5f0734c6d984924dc6d929ab4abcbdc43123490a048",
+          "keys": [
+            "rankedRestaurantIds",
+            "bounds",
+            "zoom",
+            "layers",
+            "restaurantFilters",
+            "placeFilters",
+            "discountServiceDay",
+            "clusterMaxZoom",
+            "limits",
+            "language"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "request-22",
+      "method": "POST",
+      "url": "https://api.hobos.studio/v1/restaurants/search",
+      "request_sequence": 56,
+      "response_sequence": 104,
+      "status": 200,
+      "failure": null,
+      "details": [
+        {
+          "phase": "request",
+          "sequence": 57,
+          "source_event_sequence": 56,
+          "state": "captured",
+          "bytes": 421,
+          "sha256": "4d6e2fe2f5782c6368267f86dc46f4d7f1cee15b4596f70c4cee570a0da7c9a2",
+          "keys": [
+            "minLatitude",
+            "minLongitude",
+            "maxLatitude",
+            "maxLongitude",
+            "minPriceKrw",
+            "maxPriceKrw",
+            "categoryKeys",
+            "tags",
+            "limit",
+            "offset"
+          ]
+        },
+        {
+          "phase": "response",
+          "sequence": 140,
+          "source_event_sequence": 104,
+          "state": "captured",
+          "bytes": 13530,
+          "sha256": "8009087bace50168f535abfdf32539a1edd5421670c3ec5c8bc10dd666ac7a88",
+          "keys": [
+            "id",
+            "name",
+            "address",
+            "category_key",
+            "lat",
+            "lng",
+            "latest_menu_name",
+            "latest_price_krw",
+            "updated_at",
+            "created_at",
+            "value_score",
+            "price_perception_vote_count",
+            "rating_average",
+            "rating_count"
+          ],
+          "rows": 30
+        }
+      ]
+    },
+    {
+      "id": "request-31",
+      "method": "POST",
+      "url": "https://api.hobos.studio/v1/restaurants/text-search",
+      "request_sequence": 121,
+      "response_sequence": 175,
+      "status": 200,
+      "failure": null,
+      "details": [
+        {
+          "phase": "request",
+          "sequence": 122,
+          "source_event_sequence": 121,
+          "state": "captured",
+          "bytes": 139,
+          "sha256": "5250a6209898ec327e16d2f52b9d853597a0e8c0e75e3fa24ad4d1119c3117b8",
+          "keys": [
+            "keyword",
+            "limit",
+            "offset",
+            "minPriceKrw",
+            "maxPriceKrw",
+            "categoryKeys",
+            "tags",
+            "matchMode"
+          ]
+        },
+        {
+          "phase": "response",
+          "sequence": 193,
+          "source_event_sequence": 175,
+          "state": "captured",
+          "bytes": 396,
+          "sha256": "5dc20b8fdc29bcf33df63fd32c5c892dcf3a1b1c19ce54d5d485f6767611795c",
+          "keys": [
+            "id",
+            "name",
+            "address",
+            "category_key",
+            "lat",
+            "lng",
+            "latest_menu_name",
+            "latest_price_krw",
+            "updated_at",
+            "created_at",
+            "rating_average",
+            "rating_count"
+          ],
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "id": "request-49",
+      "method": "POST",
+      "url": "https://api.hobos.studio/v1/restaurants/images/search",
+      "request_sequence": 212,
+      "response_sequence": 231,
+      "status": 200,
+      "failure": null,
+      "details": [
+        {
+          "phase": "request",
+          "sequence": 213,
+          "source_event_sequence": 212,
+          "state": "captured",
+          "bytes": 301,
+          "sha256": "e8106c3cb32769592f52de98d8e0c8b1f44b38708cc420be8addb6157c26d01d",
+          "keys": [
+            "anyOf",
+            "count",
+            "filters",
+            "head",
+            "order",
+            "projection",
+            "single"
+          ]
+        },
+        {
+          "phase": "response",
+          "sequence": 234,
+          "source_event_sequence": 231,
+          "state": "captured",
+          "bytes": 1111,
+          "sha256": "8e881d3123049a20a848c24a7b20efc577c036a4f9d65807b66c68ef54fd55f8",
+          "keys": [
+            "restaurant_id",
+            "image_url"
+          ],
+          "rows": 5
+        }
+      ]
+    }
+  ],
+  "viewport_transaction": {
+    "id": "request-115",
+    "method": "POST",
+    "url": "https://api.hobos.studio/v2/map/viewport/search",
+    "request_sequence": 565,
+    "response_sequence": 569,
+    "status": 200,
+    "failure": null,
+    "details": [
+      {
+        "phase": "request",
+        "sequence": 566,
+        "source_event_sequence": 565,
+        "state": "captured",
+        "bytes": 4759,
+        "sha256": "beca453cf724b03dfc51677a583e61a99e046caf158fe0de46cecc7c0cf6cb66",
+        "keys": [
+          "rankedRestaurantIds",
+          "bounds",
+          "zoom",
+          "layers",
+          "restaurantFilters",
+          "placeFilters",
+          "discountServiceDay",
+          "clusterMaxZoom",
+          "limits",
+          "language"
+        ]
+      },
+      {
+        "phase": "response",
+        "sequence": 571,
+        "source_event_sequence": 569,
+        "state": "captured",
+        "bytes": 12990,
+        "sha256": "86bdcc0fc72d8ccabba1a4713add7e67d73158834a8a4712d2072c967c303dba",
+        "keys": [
+          "schemaVersion",
+          "serverNow",
+          "bounds",
+          "zoom",
+          "restaurants",
+          "places",
+          "discounts",
+          "truncated"
+        ]
+      }
+    ]
+  },
+  "viewport_shape": {
+    "body_fields": [
+      "schemaVersion",
+      "serverNow",
+      "bounds",
+      "zoom",
+      "restaurants",
+      "places",
+      "discounts",
+      "truncated"
+    ],
+    "groups": {
+      "restaurants": {
+        "markers": {
+          "count": 22,
+          "keys": [
+            "id",
+            "categoryKey",
+            "lat",
+            "lng",
+            "latestPriceKrw",
+            "latestMenuName",
+            "name",
+            "address",
+            "createdAt",
+            "updatedAt",
+            "imageUrl",
+            "valueScore",
+            "pricePerceptionVoteCount",
+            "ratingAverage",
+            "ratingCount",
+            "likeCount"
+          ]
+        },
+        "clusters": {
+          "count": 0,
+          "keys": []
+        },
+        "rankedMarkers": {
+          "count": 0,
+          "keys": []
+        }
+      },
+      "places": {
+        "markers": {
+          "count": 0,
+          "keys": []
+        },
+        "clusters": {
+          "count": 0,
+          "keys": []
+        }
+      },
+      "discounts": {
+        "markers": {
+          "count": 0,
+          "keys": []
+        }
+      }
+    }
+  },
+  "search_ui": {
+    "keyword": "불백당",
+    "results": 1,
+    "displayed_menu": "고추장불백",
+    "displayed_price_krw": 6000,
+    "api_contains_coordinates": true,
+    "dom_sha256": "0eff3dfda9264166fba78d7d5fb75ffe20c7850e61aee1bec60c0a58805f39f2"
+  },
+  "public_bundle": {
+    "url": "https://xn--v69ak0xskm.com/assets/index-CvWTV9YD.js",
+    "status": 200,
+    "bytes": 3809817,
+    "sha256": "9301133c0d5f1d400a2c84f886e3382d07f21be771273466eed378c99d24076a",
+    "utf8_byte_offsets": {
+      "/v2/map/viewport/search": 1449939,
+      "/v1/restaurants/search": 1460719,
+      "/v1/restaurants/submissions/policy": 1459502
+    }
+  },
+  "unknowns": [
+    "Original store-list and coordinate suppliers before ingestion; server-to-server calls",
+    "Restaurant detail pin click timed out; no detail-page claims",
+    "Native apps and other user modes",
+    "Whether displayed sample price is currently valid on site"
+  ]
+}

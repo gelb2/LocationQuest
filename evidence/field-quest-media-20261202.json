@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-02",
+  "scope": "Source JPEG read directly. Video contact sheets sampled every 4, 2, and 3 seconds for clips 01, 02, and 03. Selected frames inspected at 00:00 and 00:28 in 01, and 00:14, 00:25, 00:26, 00:28 and 00:35 in 03. All source files remain in Downloads.",
+  "sources": [
+    {
+      "path": "/Users/sokol/Downloads/Screenshot_20261202_140917_ChatGPT_UDPBYBHJGCAJJAEBAICDBEHEBI.JPG",
+      "bytes": 1018027,
+      "sha256": "9f47cbc92ad9dad18afa6995c3c2da5e3c490a2299551e7cae9c7779123f80d1",
+      "width": 1440,
+      "height": 3120
+    },
+    {
+      "path": "/Users/sokol/Downloads/XRecorder_20261202_01.MP4",
+      "bytes": 95963602,
+      "sha256": "d9f09a8b2aaf0856af9a7b574ec9b5799f8bf866b3e70feca939f78bc32007c0",
+      "width": 1440,
+      "height": 3120,
+      "duration_sec": 50.8545,
+      "audio": "ffmpeg volumedetect reported peak -91.0 dB"
+    },
+    {
+      "path": "/Users/sokol/Downloads/XRecorder_20261202_02.MP4",
+      "bytes": 42404842,
+      "sha256": "bb66105b2f7622a2f3ae90bc6f40eb00023edb2f357d4778984fcabf21b2a89a",
+      "width": 1440,
+      "height": 3120,
+      "duration_sec": 12.436733,
+      "audio": "ffmpeg volumedetect reported peak -91.0 dB"
+    },
+    {
+      "path": "/Users/sokol/Downloads/XRecorder_20261202_03.MP4",
+      "bytes": 43240170,
+      "sha256": "95880b21378ff5ea2506fcec85640b5bc8a1dfbf798b3c612ab8f753cbd4fcb5",
+      "width": 1440,
+      "height": 3120,
+      "duration_sec": 36.641065,
+      "audio": "ffmpeg volumedetect reported peak -91.0 dB"
+    }
+  ],
+  "verification": {
+    "source_hashes": 4,
+    "document_links": "passed",
+    "temporary_frame_directory": "/var/folders/w5/dh6_wm4552x60gkzvmmv3vd40000gn/T/locationquest-media-76r21eic",
+    "temporary_frame_bytes_removed": 1084047,
+    "temporary_frames_remaining": false
+  }
+}

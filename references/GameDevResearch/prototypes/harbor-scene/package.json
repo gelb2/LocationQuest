@@ -1,0 +1,15 @@
+{
+  "name": "gamedev-harbor-scene",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.19.0"},
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 43872 --strictPort",
+    "check": "tsc --noEmit && node --experimental-strip-types --test tests/*.test.ts",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 43872 --strictPort"
+  },
+  "dependencies": {"three": "0.187.0"},
+  "devDependencies": {"@types/three": "0.187.0", "typescript": "7.0.2", "vite": "8.3.6"}
+}
