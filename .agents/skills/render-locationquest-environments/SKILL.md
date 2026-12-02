@@ -18,3 +18,5 @@ description: LocationQuest의 2D 픽셀 지도와 Three.js 환경에서 표면 �
 벽·창틀·유리의 색과 거칠기는 같은 UV로 맞춘다. 저녁 창의 실내광은 환경 반사와 같이 동작하는 재질층으로 분리한다. 법선과 시야에 맞는 반사점은 유리나 난간 윗면의 실제 좌표에 붙인다. 2D는 가림 순서 안에서 하이라이트 픽셀을 찍고, 3D는 깊이 검사를 켠 Points 한 묶음으로 그린다. 면에서 벗어나거나 햇빛 반대쪽에서 반복해 반짝이면 법선과 깊이 편차를 확인한다. [표준 재질](https://threejs.org/docs/pages/MeshStandardMaterial.html) · [환경맵 필터](https://threejs.org/docs/pages/PMREMGenerator.html) · [포인트](https://threejs.org/docs/pages/PointsMaterial.html)
 
 기본 카메라에서 지면의 광원 방향과 태양의 높은 위치를 각각 투영한다. 둘 다 좌상단에 놓이면 건물·나무 그림자 끝은 우하단으로 간다. 2D 수목은 밝은 좌상단과 그늘진 우하단의 픽셀 덩어리를 구분하고, 바닥 그림자와 물체의 가림을 따로 합성한다. 3D는 한 방향광의 그림자 맵을 PBR과 수면·반사점이 공유한다. 카메라를 돌려 물체의 그림자 방향은 월드에 고정되고 반사가 움직이는지 확인한다. [Godot 2D 조명](https://docs.godotengine.org/en/stable/tutorials/2d/2d_lights_and_shadows.html) · [Three.js 그림자](https://threejs.org/manual/pages/shadows.html)
+
+대표 건물은 [외관 제작 절차](../../../design/ASSET-BUILD-CANON.md#실제-건물-외관-제작-투두)에 따라 동별 원본, 현장 사진·도면, 입구 앵커를 연결한다. 거리지도로 촬영 위치와 사각을 찾고 확인한 사진 사용 범위를 적는다. 입구와 정면을 확인한 자산만 대표 모델로 바꾼다.
