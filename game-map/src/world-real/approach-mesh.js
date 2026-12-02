@@ -9,6 +9,6 @@ export function approachMesh(approach, material) {
     batch.triangle(b, c, d);
   }
   const mesh = batch.mesh(material, { cast: true });
-  mesh.name = 'Songjeong south approach';
+  mesh.name = 'Songjeong approach ' + approach.roadId;
   return mesh;
 }

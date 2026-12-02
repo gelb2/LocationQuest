@@ -40,11 +40,27 @@ function touchesWater(start, end, water) {
       })));
 }
 
-export function songjeongApproach(data, ground) {
-  const road = data.mobility.roads.find(item => item.id === 'osm/way/278682543:0');
-  const bridge = data.mobility.bridges.find(item => item.sourceId === 'bridges/9');
-  if (!road || !bridge || !road.centerlines?.[0]?.[1]) return undefined;
-  const [origin, behind] = road.centerlines[0];
+function trimRoad(ring, along, limit) {
+  const outline = [], ends = [];
+  for (let i = 1; i < ring.length; i++) {
+    const a = ring[i - 1], b = ring[i];
+    const sa = along(a), sb = along(b);
+    if (sa <= limit) outline.push(a);
+    if ((sa <= limit) !== (sb <= limit)) {
+      const t = (limit - sa) / (sb - sa);
+      const point = a.map((value, index) => lerp(value, b[index], t));
+      outline.push(point);
+      ends.push(point);
+    }
+  }
+  if (outline.length) outline.push(outline[0]);
+  return { outline, ends };
+}
+
+function connection(road, bridge, ground, water, atEnd) {
+  if (!road?.centerlines?.[0]?.[1] || road.holes.length) return undefined;
+  const line = road.centerlines[0];
+  const [origin, behind] = atEnd ? [line.at(-1), line.at(-2)] : line;
   const inward = offset(behind, origin);
   const length = Math.hypot(...inward);
   if (length <= 0) return undefined;
@@ -52,19 +68,20 @@ export function songjeongApproach(data, ground) {
   const sideways = [axis[1], -axis[0]];
   const along = point => dot(offset(origin, point), axis);
   const across = point => dot(offset(origin, point), sideways);
-  const start = road.ring.slice(0, -1)
-    .filter(point => Math.abs(along(point)) < .08 && Math.abs(across(point)) >= road.widthM * .45)
+  const clipped = atEnd ? trimRoad(road.ring, along, -2) : undefined;
+  const start = (clipped?.ends ?? road.ring.slice(0, -1)
+    .filter(point => Math.abs(along(point)) < .08 && Math.abs(across(point)) >= road.widthM * .45))
     .sort((a, b) => across(a) - across(b));
   if (start.length !== 2 || across(start[0]) >= 0 || across(start[1]) <= 0) return undefined;
   const hits = start.map(point => firstIntersection(point, axis, bridge.ring));
   if (hits.some(hit => !hit || hit.along > 12 || hit.along < .12 || hit.fraction === 0 || hit.fraction === 1)) return undefined;
   const end = hits.map(hit => hit.point);
-  const deckRing = bridge.ring.flatMap((point, edge) => [
-    ...hits.filter(hit => hit.edge === edge).sort((a, b) => a.fraction - b.fraction).map(hit => hit.point),
-    point,
-  ]);
+  const halfWidth = Math.max(road.widthM / 2, ...start.map(point => Math.abs(across(point))));
   const near = s => origin.map((value, i) => value + axis[i] * s);
-  const finalStation = Math.min(...end.map(along));
+  const [leftStation, rightStation] = end.map(along);
+  const [leftWidth, rightWidth] = end.map(across);
+  const finalStation = Math.min(leftStation, rightStation);
+  const farStation = Math.max(leftStation, rightStation);
   const parentHeight = ground(...near(startOfGrade));
   const parentSlope = (ground(...near(startOfGrade + 1)) - ground(...near(startOfGrade - 1))) / 2;
 
@@ -82,7 +99,6 @@ export function songjeongApproach(data, ground) {
       return [location[0], grade(along(location)), location[1]];
     });
   });
-  const water = data.surface.water;
   if (touchesWater(start, end, water)) return undefined;
 
   const extent = [near(startOfGrade), ...start, ...end];
@@ -94,14 +110,41 @@ export function songjeongApproach(data, ground) {
     const point = [x, z];
     const original = ground(x, z);
     const s = along(point);
-    const width = Math.abs(across(point));
-    if (s < startOfGrade || s > finalStation + 4 || width >= road.widthM / 2 + shoulder) return original;
+    const lateral = across(point);
+    const width = Math.abs(lateral);
+    if (s < startOfGrade || s > farStation + 4 || width >= halfWidth + shoulder) return original;
     if (water.some(body => containsPoint(body, point))) return original;
-    const edge = 1 - smooth((width - road.widthM / 2) / shoulder);
-    const terminal = 1 - smooth((s - finalStation) / 4);
+    const edge = 1 - smooth((width - halfWidth) / shoulder);
+    const acrossDeck = Math.max(0, Math.min(1, (lateral - leftWidth) / (rightWidth - leftWidth)));
+    const deckStation = lerp(leftStation, rightStation, acrossDeck);
+    const terminal = 1 - smooth((s - deckStation) / 4);
     const entrance = smooth((s - startOfGrade) / 3);
     return lerp(original, grade(s) - roadLift, edge * terminal * entrance);
   }
 
-  return { box, bridgeId: bridge.id, roadId: road.id, deckRing, frames, surface };
+  return { box, roadId: road.id, roadRing: clipped?.outline ?? road.ring, hits, frames, surface };
+}
+
+export function songjeongApproaches(data, ground) {
+  const bridge = data.mobility.bridges.find(item => item.sourceId === 'bridges/9');
+  if (!bridge) return undefined;
+  const water = data.surface.water;
+  const roads = data.mobility.roads;
+  const links = [
+    connection(roads.find(item => item.id === 'osm/way/278682543:0'), bridge, ground, water, false),
+    connection(roads.find(item => item.id === 'osm/way/278682536:0'), bridge, ground, water, true),
+  ].filter(Boolean);
+  if (!links.length) return undefined;
+  const hits = links.flatMap(item => item.hits);
+  const deckRing = bridge.ring.flatMap((point, edge) => [
+    ...hits.filter(hit => hit.edge === edge).sort((a, b) => a.fraction - b.fraction).map(hit => hit.point),
+    point,
+  ]);
+  const inBox = ([left, top, right, bottom], x, z) => x >= left && x <= right && z >= top && z <= bottom;
+  return {
+    bridgeId: bridge.id, deckRing, links, boxes: links.map(item => item.box),
+    surface(x, z) {
+      return links.find(item => inBox(item.box, x, z))?.surface(x, z) ?? ground(x, z);
+    },
+  };
 }

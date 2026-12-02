@@ -347,13 +347,14 @@ test('2D input distinguishes picking from panning and detaches on close', async 
 });
 
 test('the first Songjeong approach meets road and deck without changing the wet shore', async () => {
-  const { songjeongApproach, roadLift } = await import('./world-real/bridge-approach.js');
+  const { songjeongApproaches, roadLift } = await import('./world-real/bridge-approach.js');
   const { approachMesh } = await import('./world-real/approach-mesh.js');
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
   const raw = groundSampler(data.elevation);
-  const approach = songjeongApproach(data, raw);
-  const deck = data.mobility.bridges.find(item => item.id === approach.bridgeId);
+  const joined = songjeongApproaches(data, raw);
+  const [approach] = joined.links;
+  const deck = data.mobility.bridges.find(item => item.id === joined.bridgeId);
   const road = data.mobility.roads.find(item => item.id === approach.roadId);
   const first = approach.frames[0], last = approach.frames.at(-1);
   assert.ok(raw(...road.centerlines[0][0]) + roadLift - deck.deckY > 1.5);
@@ -362,7 +363,7 @@ test('the first Songjeong approach meets road and deck without changing the wet 
     assert.ok(Math.abs(y - approach.surface(x, z) - roadLift) < 1e-9);
   }
   const deckBatch = new GeometryBatch();
-  deckBatch.floor({ ...deck, ring: approach.deckRing }, () => deck.deckY);
+  deckBatch.floor({ ...deck, ring: joined.deckRing }, () => deck.deckY);
   for (const p of last) {
     assert.equal(p[1], deck.deckY);
     assert.ok(deckBatch.vertices.some((x, i) => i % 3 === 0 && [x, deckBatch.vertices[i+1], deckBatch.vertices[i+2]]
@@ -382,5 +383,74 @@ test('the first Songjeong approach meets road and deck without changing the wet 
   const middle = first[0].map((value, i) => (value + last[1][i]) / 2);
   const [x, , z] = middle;
   const pool = { ring: [[x-.1,z-.1],[x+.1,z-.1],[x+.1,z+.1],[x-.1,z+.1],[x-.1,z-.1]], holes: [] };
-  assert.equal(songjeongApproach({ ...data, surface: { water: [pool] } }, raw), undefined);
+  const rejected = songjeongApproaches({ ...data, surface: { water: [pool] } }, raw);
+  assert.ok(!rejected.links.some(link => link.roadId === approach.roadId));
+});
+
+
+test('the north Songjeong road is trimmed before the shore and shares deck vertices', async () => {
+  const { songjeongApproaches, roadLift } = await import('./world-real/bridge-approach.js');
+  const { approachMesh } = await import('./world-real/approach-mesh.js');
+  const { containsPoint } = await import('./mapped/polygon-coverage.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const joined = songjeongApproaches(data, groundSampler(data.elevation));
+  const link = joined.links.find(item => item.roadId === 'osm/way/278682536:0');
+  const road = data.mobility.roads.find(item => item.id === link.roadId);
+  const deck = data.mobility.bridges.find(item => item.id === joined.bridgeId);
+  assert.ok(road.ring.some(point => containsPoint(deck, point)));
+  assert.ok(link.roadRing.every(point => !containsPoint(deck, point)));
+  for (const [x, y, z] of link.frames[0]) {
+    assert.ok(link.roadRing.some(([px, pz]) => px === x && pz === z));
+    assert.ok(Math.abs(y - joined.surface(x, z) - roadLift) < 1e-10);
+  }
+  const inner = new GeometryBatch();
+  inner.floor({ ...deck, ring: joined.deckRing }, () => deck.deckY);
+  for (const [x, y, z] of link.frames.at(-1)) {
+    assert.equal(y, deck.deckY);
+    assert.ok(inner.vertices.some((px, i) => i % 3 === 0 && px === x && inner.vertices[i+1] === y && inner.vertices[i+2] === z));
+  }
+  const mesh = approachMesh(link);
+  assert.ok(mesh.geometry.getAttribute('normal').array.every((value, i) => i % 3 !== 1 || value > .7));
+  mesh.geometry.dispose();
+});
+
+test('refined terrain stays below both Songjeong approaches, including the skewed north deck edge', async () => {
+  const { MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
+  const { songjeongApproaches } = await import('./world-real/bridge-approach.js');
+  const { approachMesh } = await import('./world-real/approach-mesh.js');
+  const { terrainMesh } = await import('./world-real/terrain-mesh.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const joined = songjeongApproaches(data, groundSampler(data.elevation));
+  const material = new MeshBasicMaterial();
+  const land = terrainMesh(data.elevation, material, joined);
+  const ray = new Raycaster();
+  const down = new Vector3(0, -1, 0);
+  try {
+    assert.equal(joined.links.length, 2);
+    for (const link of joined.links) {
+      const road = approachMesh(link, material);
+      try {
+        const edges = [link.frames[0], link.frames.at(-1)].flat();
+        const xs = edges.map(point => point[0]), zs = edges.map(point => point[2]);
+        let samples = 0;
+        for (let x = Math.min(...xs) + .1; x < Math.max(...xs); x += .25) {
+          for (let z = Math.min(...zs) + .1; z < Math.max(...zs); z += .25) {
+            ray.set(new Vector3(x, 100, z), down);
+            const pavement = ray.intersectObject(road)[0];
+            if (!pavement) continue;
+            const terrain = ray.intersectObject(land)[0];
+            assert.ok(terrain);
+            assert.ok(pavement.point.y > terrain.point.y, `${link.roadId}: ground covers pavement at ${x}, ${z}`);
+            samples++;
+          }
+        }
+        assert.ok(samples > 100);
+      } finally {
+        road.geometry.dispose();
+      }
+    }
+  } finally {
+    land.geometry.dispose();
+    material.dispose();
+  }
 });

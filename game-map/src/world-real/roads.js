@@ -1,5 +1,6 @@
 import { GeometryBatch, addBatch } from './geometry.js';
 import { roadLift } from './bridge-approach.js';
+import { containsPoint } from '../mapped/polygon-coverage.js';
 
 export function assembleRoads(group, { roads, bikePaths }, ground, mats, approach) {
   const streets=new GeometryBatch();
@@ -8,17 +9,20 @@ export function assembleRoads(group, { roads, bikePaths }, ground, mats, approac
   const markings=new GeometryBatch();
   for(const item of roads){
     const narrow=['cycleway','footway','steps','path','pedestrian'].includes(item.role);
-    (narrow?trails:streets).floor(item,(x,z)=>ground(x,z)+roadLift,item.id === approach?.roadId ? 3 : 18);
-    if(item.widthM>=8)for(const line of item.centerlines??[]) streetMarks(markings,line,ground);
+    const link = approach?.links.find(join => join.roadId === item.id);
+    const outline = link ? { ...item, ring: link.roadRing } : item;
+    const elevation = (x, z) => ground(x, z) + roadLift;
+    (narrow ? trails : streets).floor(outline, elevation, link ? 3 : 18);
+    if(item.widthM>=8)for(const line of item.centerlines??[]) streetMarks(markings,line,ground,link ? outline : undefined);
   }
-  for(const item of bikePaths)bike.floor(item,(x,z)=>ground(x,z)+.64,18);
+  for (const item of bikePaths) bike.floor(item, (x,z)=>ground(x,z)+.64, 18);
   addBatch(group,streets,mats.street);
   addBatch(group,trails,mats.trail);
   addBatch(group,bike,mats.bike);
   addBatch(group,markings,mats.paint);
 }
 
-function streetMarks(batch,path,ground) {
+function streetMarks(batch,path,ground,outline) {
   for(let i=1;i<path.length;i++) {
     const [ax,az]=path[i-1], [bx,bz]=path[i];
     const length=Math.hypot(bx-ax,bz-az);
@@ -32,6 +36,7 @@ function streetMarks(batch,path,ground) {
         return [x,ground(x,z)+.65,z];
       };
       const a=point(from,-1),b=point(from,1),c=point(to,-1),d=point(to,1);
+      if (outline && ![a, b, c, d].every(([x, , z]) => containsPoint(outline, [x, z]))) continue;
       batch.triangle(a,b,c);batch.triangle(b,d,c);
     }
   }

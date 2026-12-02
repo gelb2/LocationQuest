@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { profiles } from '../lighting.js';
 import { shoreDetails } from '../mapped/shore-details.js';
-import { songjeongApproach } from './bridge-approach.js';
+import { songjeongApproaches } from './bridge-approach.js';
 import { approachMesh } from './approach-mesh.js';
 import { assembleBankJoin } from './bank-join.js';
 import { assembleBridges } from './bridges.js';
@@ -28,11 +28,11 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
 
   const world = new THREE.Group();
   scene.add(world);
-  const approach = songjeongApproach(data, ground);
+  const approach = songjeongApproaches(data, ground);
   const terrainAt = approach?.surface ?? ground;
   world.add(terrainMesh(data.elevation, mats.terrain, approach));
   assembleRoads(world, data.mobility, terrainAt, mats, approach);
-  if (approach) world.add(approachMesh(approach, mats.street));
+  for (const link of approach?.links ?? []) world.add(approachMesh(link, mats.street));
   assembleBuildings(world, data.structures.buildings, mats);
   assembleBridges(world, data.mobility.bridges, data.surface.water, mats, approach);
   const leaves = assembleVegetation(world, data.vegetation.trees, compact);
