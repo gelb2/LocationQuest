@@ -21,9 +21,9 @@ export function composeTerrain(material, controls, detail, turf) {
       #ifdef USE_MAP
         vec2 meters = vMapUv * 21.;
         vec2 controlUv = (meters - terrainArea.xy) / terrainArea.zw;
-        vec3 layer = vec3(0.);
+        vec4 layer = vec4(0.);
         if (all(greaterThanEqual(controlUv,vec2(0.))) && all(lessThanEqual(controlUv,vec2(1.)))) {
-          layer = texture2D(terrainControl,controlUv).rgb;
+          layer = texture2D(terrainControl,controlUv);
         }
         if (layer.r > .68 && terrainHeight > .02) discard;
 
@@ -49,6 +49,10 @@ export function composeTerrain(material, controls, detail, turf) {
         albedo = mix(albedo,grass,green * (.80+.20*fineGrain.b));
         albedo = mix(albedo,dampSilt,wet*.83);
         albedo *= mix(vec3(.91),groundLight*1.60+vec3(.43),(.59*closeDetail+.20)*(1.-green*.68));
+        float contact = layer.a * (1.-layer.r);
+        vec3 contactDust = mix(gravel, dampSilt, .26+.44*wet);
+        albedo = mix(albedo,contactDust,smoothstep(.02,.42,contact)*.43);
+        albedo *= mix(vec3(1.),vec3(.32,.38,.33),contact*.74);
         diffuseColor.rgb *= albedo * 2.18;
       #endif
     `);

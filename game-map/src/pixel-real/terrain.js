@@ -1,11 +1,12 @@
 import { hashId } from '../mapped/spatial.js';
 import { pixelFace } from '../lighting.js';
 import { polygonPath } from './projection.js';
+import { paintPixelContacts } from './contact-layer.js';
 import { fillSurface, worldPattern } from './surfaces.js';
 import { paintDampShore, projectedBank } from './shore-material.js';
 
 const plus = 0.28;
-export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks) {
+export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, contacts) {
   const { project, canvas } = camera;
   const grid = data.elevation;
   const texture = name => worldPattern(ctx, materials[name], camera);
@@ -93,6 +94,7 @@ export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks) 
       ctx.setLineDash([]);
     }
   }
+  paintPixelContacts(ctx, contacts, camera, ground, dusk, texture('stones'));
 }
 
 function inFrame(points, canvas) {

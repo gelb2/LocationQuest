@@ -3,6 +3,7 @@ import { imageTexture, surfaceMaps } from '../surfaces.js';
 import { districtPalette, hashId } from '../mapped/spatial.js';
 import { terrainControlTexture } from './terrain-mask.js';
 import { detailTexture } from './surface-texture.js';
+import { receiveContact } from './contact-receiver.js';
 import { composeTerrain } from './terrain-shader.js';
 
 function canvasTile(paint) {
@@ -56,14 +57,16 @@ export async function mappedMaterials(renderer, data, compact) {
   }));
   const ground = material({ ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true });
   const detail = detailTexture(renderer);
-  composeTerrain(ground, terrainControlTexture(data, compact ? 768 : 1280), detail, turf);
+  const controls = terrainControlTexture(data, compact ? 768 : 1280);
+  composeTerrain(ground, controls, detail, turf);
+  const groundReceiver = options => receiveContact(material(options), controls);
   return {
     terrain: ground,
     detail,
     riverbed: land.map,
-    street:material({ ...concrete,color:'#747875',roughness:.94 }),
-    trail:material({ ...concrete,color:'#c3ad89',roughness:.87,side:THREE.DoubleSide }),
-    bike:material({ ...concrete,color:'#a88e75',roughness:.87,side:THREE.DoubleSide }),
+    street:groundReceiver({ ...concrete,color:'#747875',roughness:.94 }),
+    trail:groundReceiver({ ...concrete,color:'#c3ad89',roughness:.87,side:THREE.DoubleSide }),
+    bike:groundReceiver({ ...concrete,color:'#a88e75',roughness:.87,side:THREE.DoubleSide }),
     paint:material({color:'#d2c38f',roughness:.86,side:THREE.DoubleSide}),
     bridge:material({ ...concrete,color:'#afb3aa',roughness:.7,side:THREE.DoubleSide }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),

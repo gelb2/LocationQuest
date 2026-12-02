@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { shoreline } from '../mapped/shoreline.js';
 import { bankBands } from '../mapped/surface-detail.js';
+import { paintContactMask } from './contact-mask.js';
 
 function drawPolygon(ctx, feature) {
   ctx.beginPath();
@@ -68,7 +69,7 @@ export function terrainControlTexture(data, width) {
       ctx.fill('evenodd');
     }
   });
-  for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
+  collect(3, () => paintContactMask(ctx, data));
 
   const texture = new THREE.DataTexture(pixels, width, height);
   texture.magFilter = texture.minFilter = THREE.LinearFilter;

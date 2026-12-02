@@ -1,3 +1,4 @@
+import { objectContacts } from '../mapped/contact-shapes.js';
 import { shoreline } from '../mapped/shoreline.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { pixelShoreDetails } from './shore-detail.js';
@@ -21,6 +22,7 @@ export async function makePixelScene(stage, data, select, signal) {
   const ground=groundSampler(data.elevation);
   const places=data.places.landmarks;
   const shore = shoreDetails(data);
+  const contacts = objectContacts(data);
   const banks = shoreline(data.surface.water, data.manifest.bounds);
   const paintWater = makePixelWater(data.surface.water, banks, data.manifest.bounds, data.elevation.waterY, materials);
   const [x0,z0,x1,z1]=data.manifest.bounds;
@@ -64,7 +66,7 @@ export async function makePixelScene(stage, data, select, signal) {
     const groundCtx=base.getContext('2d',{alpha:false});
     const objects=foreground.getContext('2d');
     objects.clearRect(0,0,foreground.width,foreground.height);
-    pixelTerrain(groundCtx, data, camera, ground, dusk, materials, banks);
+    pixelTerrain(groundCtx, data, camera, ground, dusk, materials, banks, contacts);
     paintWater(groundCtx,camera,0,dusk,false);
     pixelShoreDetails(objects,shore,ground,camera,dusk);
     pixelObjects(objects,data,camera,ground,dusk);

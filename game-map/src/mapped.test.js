@@ -141,3 +141,20 @@ test('terrain materials keep separate repeatable fields for soil, stones, grass 
     assert.ok(bankBands[i].value > bankBands[i - 1].value);
   }
 });
+
+test('object contacts preserve courtyards, tree bases and dry bridge approaches', async () => {
+  const { objectContacts } = await import('./mapped/contact-shapes.js');
+  const load = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const contacts = objectContacts(load);
+  assert.equal(contacts.outlines.length, load.structures.buildings.length);
+  assert.ok(contacts.outlines.every(({ reach }) => reach > 0 && reach <= 4));
+  for (const tree of load.vegetation.trees) {
+    assert.deepEqual(contacts.points.find(item => item.sourceId === tree.id)?.point, tree.point);
+  }
+  assert.ok(contacts.points.every(item => item.radius > 0 && item.radius <= 4.6));
+  const water = { ring: [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]], holes: [] };
+  const bridge = { id: 'crossing', endpoints: [[4, 4], [14, 4]], widthM: 3 };
+  const synthetic = { surface: { water: [water] }, structures: { buildings: [] },
+    vegetation: { trees: [] }, mobility: { bridges: [bridge] } };
+  assert.deepEqual(objectContacts(synthetic).points.map(item => item.point), [[14, 4]]);
+});

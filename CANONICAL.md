@@ -29,7 +29,7 @@ flowchart TD
 | LQ-05 웹 | [웹 구조](WEB-ARCHITECTURE-CANON.md) | [Next.js 페이지와 API](src/app/) · [의존성 검사](verification/check-fsd.mjs) |
 | LQ-05 시각·지도 | [시각 디자인](VISUAL-DESIGN-CANON.md) | [디자인 검토](design-review/index.html) · [두 지도 제작·실행 기록](game-map/README.md) |
 | LQ-05 실제 지형·지물 | [지형 데이터와 렌더러 인계](design/TERRAIN-DATA-CANON.md) | [수집 목록](game-map/geodata/gyeongan.json) · [지도 제작·실행 기록](game-map/README.md) · [인계 검사](verification/check-map-data.mjs) |
-| LQ-05 세부 미술 | [UI](design/UI-CANON.md) · [색](design/COLOR-TONE-CANON.md) · [렌더링](design/GRAPHICS-RENDERING-CANON.md) · [광원·효과](design/LIGHTING-EFFECTS-CANON.md) · [에셋](design/ASSET-BUILD-CANON.md) · [리깅](design/RIGGING-CANON.md) · [Three.js 제작·검수](THREEJS-ART-PRODUCTION-CANON.md) | [지도 소스](game-map/src/) · [원본과 계측](research/RENDERING-LIGHT-AND-FX-20261203.md) |
+| LQ-05 세부 미술 | [UI](design/UI-CANON.md) · [색](design/COLOR-TONE-CANON.md) · [렌더링](design/GRAPHICS-RENDERING-CANON.md) · [광원·효과](design/LIGHTING-EFFECTS-CANON.md) · [에셋](design/ASSET-BUILD-CANON.md) · [리깅](design/RIGGING-CANON.md) · [Three.js 제작·검수](THREEJS-ART-PRODUCTION-CANON.md) | [지도 소스](game-map/src/) · [그래픽 작업 스킬](.agents/skills/render-locationquest-environments/SKILL.md) · [원본과 계측](research/RENDERING-LIGHT-AND-FX-20261203.md) |
 | LQ-06 로컬 및 운영 | [인프라·마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md) | [로컬 웹 시험](verification/check-web.py) · [사진 처리 실행기](scripts/process-evidence-jobs.mjs) |
 | 작업과 릴리스 | [작업 진입](AGENTS.md) · [브랜치 관리](BRANCH-MANAGEMENT.md) · [루비얀카 실행 절차](LUBYANKA-ORACLE.md) · [자아비판문](LUBYANKA-SELF-CRITIQUE.md) · [글쓰기 스킬](.agents/skills/write-locationquest-text/SKILL.md) | [실행 정답지](lubyanka-oracle.json) · [Git 후보 검사](verification/verify-tree.mjs) |
 
