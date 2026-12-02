@@ -61,8 +61,12 @@ export function startMappedExplorer(configuration) {
     if(!renderer||!place)return;
     selected=index;
     renderer.focus(place);
-    stopButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
-    status.textContent=place.title+' 위치를 표시합니다.';
+    highlightSelected();
+  }
+
+  function highlightSelected() {
+    stopButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
+    status.textContent=data.places.landmarks[selected].title+' 위치를 표시합니다.';
   }
 
   function newOverlay(title, next){
@@ -89,17 +93,19 @@ export function startMappedExplorer(configuration) {
     newOverlay((next==='2d'?'2D':'3D')+' 지도 여는 중');
     const mount=document.createElement('div');mount.className='surface';
     host.replaceChildren(mount);
+    let candidate;
     try {
       data ??=await sceneData();
       if(signal.aborted)return;
       const module=next==='2d'?await import('../pixel-real/map.js'):await import('../world-real/map.js');
       if(signal.aborted)return;
-      const candidate=await (next==='2d' ? module.makePixelScene(mount,data,select,signal) : module.makeMappedWorld(mount,data,select,signal));
+      candidate=await (next==='2d' ? module.makePixelScene(mount,data,select,signal) : module.makeMappedWorld(mount,data,select,signal));
       if(signal.aborted){candidate.destroy();return;}
-      renderer=candidate;loading=null;mode=next;
-      printStops();
       candidate.light(dusk);
-      if(selected>=0)select(selected);
+      if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
+      printStops();
+      renderer=candidate;loading=null;mode=next;
+      if(selected>=0)highlightSelected();
       controls.hidden=false;detail.hidden=false;
       stopButtons.forEach(button=>button.disabled=false);
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===next)));
@@ -117,7 +123,12 @@ export function startMappedExplorer(configuration) {
       },{capture:true,once:true});
     }catch(error){
       if(signal.aborted)return;
-      loading=null;
+      renderer=null;mode=null;loading=null;
+      try {
+        candidate?.destroy();
+      } catch (cleanupError) {
+        console.error(cleanupError);
+      }
       delete host.dataset.mode;
       newOverlay('지도 자료를 열 수 없습니다.',next);
       console.error(error);

@@ -1,5 +1,7 @@
 import { containsPoint } from './polygon-coverage.js';
 
+export const railTop = 1.155;
+
 const pointAt = (a, b, fraction) => [
   a[0] + (b[0] - a[0]) * fraction,
   a[1] + (b[1] - a[1]) * fraction,

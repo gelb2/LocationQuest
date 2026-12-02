@@ -180,9 +180,9 @@ test('the bank material spans the actual edge from submerged to terrain height',
 });
 
 test('sparse specular points stay on window glass or the exposed top of bridge rails', async () => {
-  const { objectReflections, facadeSkirt, railTop } = await import('./mapped/object-reflections.js');
-  const { facadeGrid, facadeWindow } = await import('./mapped/facade-grid.js');
-  const { bridgeRails } = await import('./mapped/bridge-details.js');
+  const { objectReflections } = await import('./mapped/object-reflections.js');
+  const { facadeGrid, facadeSkirt, facadeWindow } = await import('./mapped/facade-grid.js');
+  const { bridgeRails, railTop } = await import('./mapped/bridge-details.js');
   const scene = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
   const points = objectReflections(scene, false);
   const buildings = new Map(scene.structures.buildings.map(item => [item.id, item]));
@@ -273,4 +273,53 @@ test('3D tree branches stay attached to each sourced position and vary their cro
       assert.ok(tip.y < base.y + height && Math.hypot(tip.x - base.x, tip.z - base.z) <= spread);
     }
   }
+});
+
+test('renderer lifetime releases every owner in reverse order after partial construction', async () => {
+  const { sceneLifetime, sceneResources } = await import('./world-real/scene-resources.js');
+  const seen = [];
+  const lifetime = sceneLifetime();
+  const item = (name, properties = {}) => ({ dispose: () => seen.push(name), ...properties });
+  const texture = item('texture', { isTexture: true });
+  const material = item('material', { map: texture, userData: { extraTextures: [texture] } });
+  const reflector = item('reflector material', { userData: {} });
+  const geometry = item('geometry');
+  const spare = item('unattached material', { userData: {} });
+  const root = { traverse: visit => [{ geometry, material: [material, reflector] }, { geometry, material }].forEach(visit) };
+  const resources = sceneResources(root);
+  resources.useMaterials([spare]);
+  resources.externalMaterial(reflector);
+  lifetime.defer(() => seen.push('context'));
+  lifetime.defer(() => resources.release());
+  lifetime.defer(() => { seen.push('target'); throw Error('simulated failure'); });
+  assert.throws(() => lifetime.close(), AggregateError);
+  lifetime.close();
+  assert.deepEqual(seen, ['target', 'unattached material', 'material', 'texture', 'geometry', 'context']);
+});
+
+test('render scheduling suspends while hidden and preserves active animation time', async () => {
+  const { runFrames } = await import('./mapped/frame-loop.js');
+  const page = Object.assign(new EventTarget(), { hidden: false });
+  const frames = new Map();
+  const times = [];
+  let ticket = 0;
+  const stop = runFrames(now => times.push(now), page,
+    callback => { frames.set(++ticket, callback); return ticket; }, id => frames.delete(id));
+  function deliver(timestamp) {
+    const [id, callback] = frames.entries().next().value;
+    frames.delete(id);
+    callback(timestamp);
+  }
+  deliver(200);
+  deliver(233);
+  page.hidden = true;
+  page.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(frames.size, 0);
+  page.hidden = false;
+  page.dispatchEvent(new Event('visibilitychange'));
+  deliver(9000);
+  deliver(9033);
+  stop();
+  assert.equal(frames.size, 0);
+  assert.deepEqual(times, [0, 33, 33, 66]);
 });

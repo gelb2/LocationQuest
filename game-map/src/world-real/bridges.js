@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
-import { buildingStyle } from '../mapped/spatial.js';
-import { bridgeRails } from '../mapped/bridge-details.js';
-import { facadeSkirt, railTop } from '../mapped/object-reflections.js';
+import { bridgeRails, railTop } from '../mapped/bridge-details.js';
 
 function boxesBetween(group, positions, material) {
   if (!positions.length)return;
@@ -20,23 +18,14 @@ function boxesBetween(group, positions, material) {
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
 }
 
-export function assembleStructures(group, data, mats) {
-  const roofs=mats.roofs.map(()=>new GeometryBatch());
-  const walls=mats.facades.map(()=>new GeometryBatch());
-  for(const item of data.structures.buildings){
-    const style=buildingStyle(item), roofY=item.baseY+item.heightM;
-    roofs[style].floor(item,()=>roofY);
-    walls[style].walls(item,item.baseY-facadeSkirt,roofY,true);
-  }
-  roofs.forEach((batch,i)=>addBatch(group,batch,mats.roofs[i],{cast:true}));
-  walls.forEach((batch,i)=>addBatch(group,batch,mats.facades[i],{cast:true}));
+export function assembleBridges(group, bridges, water, mats) {
   const decks = new GeometryBatch(), sides = new GeometryBatch(), rails = [], curbs = [];
-  for(const item of data.mobility.bridges){
+  for(const item of bridges){
     const y=item.deckY;
     decks.floor(item,()=>y);
     sides.walls(item,y-.82,y);
     const at = ([x, z], height) => [x, y + height, z];
-    for (const { start, end, posts } of bridgeRails(item, data.surface.water)) {
+    for (const { start, end, posts } of bridgeRails(item, water)) {
       curbs.push([at(start, .045), at(end, .045), .38, .19]);
       rails.push([at(start, railTop - .055), at(end, railTop - .055), .18, .11]);
       rails.push([at(start, .56), at(end, .56), .12, .09]);

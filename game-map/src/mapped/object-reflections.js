@@ -1,9 +1,6 @@
-import { bridgeRails } from './bridge-details.js';
-import { facadeGrid, facadeWindow } from './facade-grid.js';
+import { bridgeRails, railTop } from './bridge-details.js';
+import { facadeGrid, facadeSkirt, facadeWindow } from './facade-grid.js';
 import { hashId } from './spatial.js';
-
-export const facadeSkirt = 1.2;
-export const railTop = 1.155;
 
 function glazing(building) {
   const { ring, baseY, heightM, id } = building;
