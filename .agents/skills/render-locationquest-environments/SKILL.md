@@ -20,3 +20,5 @@ description: LocationQuest의 2D 픽셀 지도와 Three.js 환경에서 표면 �
 기본 카메라에서 지면의 광원 방향과 태양의 높은 위치를 각각 투영한다. 둘 다 좌상단에 놓이면 건물·나무 그림자 끝은 우하단으로 간다. 2D 수목은 밝은 좌상단과 그늘진 우하단의 픽셀 덩어리를 구분하고, 바닥 그림자와 물체의 가림을 따로 합성한다. 3D는 한 방향광의 그림자 맵을 PBR과 수면·반사점이 공유한다. 카메라를 돌려 물체의 그림자 방향은 월드에 고정되고 반사가 움직이는지 확인한다. [Godot 2D 조명](https://docs.godotengine.org/en/stable/tutorials/2d/2d_lights_and_shadows.html) · [Three.js 그림자](https://threejs.org/manual/pages/shadows.html)
 
 대표 건물은 [외관 제작 절차](../../../design/ASSET-BUILD-CANON.md#실제-건물-외관-제작-투두)에 따라 동별 원본, 현장 사진·도면, 입구 앵커를 연결한다. 거리지도로 촬영 위치와 사각을 찾고 확인한 사진 사용 범위를 적는다. 입구와 정면을 확인한 자산만 대표 모델로 바꾼다.
+
+3D 수목은 굵은 줄기·가지와 중경 덩어리 위에 잎 카드 형태를 둘러 배치한다. 가까이에서 카드의 투명 영역과 깊이 가림을 확인한다. 같은 아틀라스를 인스턴싱하고 원경의 잎 카드는 줄인다. 수목 원본에 수종·높이가 없으면 표현용 설정으로 기록한다. [GPU Gems SpeedTree](https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-4-next-generation-speedtree-rendering)

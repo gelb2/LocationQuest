@@ -6,7 +6,8 @@ import { shoreDetails } from '../mapped/shore-details.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { assembleBankJoin } from './bank-join.js';
 import { assembleLand } from './land.js';
-import { assembleStructures, assembleVegetation } from './structures.js';
+import { assembleStructures } from './structures.js';
+import { assembleVegetation } from './vegetation.js';
 import { mappedMaterials } from './materials.js';
 import { makeMappedWater } from './water.js';
 import { makeShoreHighlights } from './shore.js';
@@ -49,7 +50,7 @@ export async function makeMappedWorld(stage,data,select,signal) {
     const world=new THREE.Group();scene.add(world);
     assembleLand(world,data,mats);
     assembleStructures(world,data,mats);
-    assembleVegetation(world,data.vegetation.trees);
+    const leaves = assembleVegetation(world, data.vegetation.trees, compact);
     const ground = groundSampler(data.elevation);
     assembleShoreDetails(world, shoreDetails(data), ground);
     assembleBankJoin(world, data, ground, mats.wetBank);
@@ -98,8 +99,10 @@ export async function makeMappedWorld(stage,data,select,signal) {
     };
     sky.follow(cameras.camera);
     shines.mesh.visible = true;
+    if (leaves) leaves.visible = true;
     renderer.compile(scene, cameras.camera);
     shines.mesh.visible = false;
+    if (leaves) leaves.visible = false;
     renderer.render(scene, cameras.camera);
     renderer.debug.onShaderError = null;
     if (shaderError) throw shaderError;
@@ -113,6 +116,7 @@ export async function makeMappedWorld(stage,data,select,signal) {
       water.tick(reduced?0:now*.001,camera.zoom);
       if(!reduced)shore.tick(now*.001);
       shines.tick(reduced ? 0 : now * .001, camera);
+      if (leaves) leaves.visible = camera.isPerspectiveCamera;
       measure?.before();
       sky.follow(camera);
       renderer.render(scene,camera);

@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
-import { buildingStyle, treeForm } from '../mapped/spatial.js';
+import { buildingStyle } from '../mapped/spatial.js';
 import { bridgeRails } from '../mapped/bridge-details.js';
 import { facadeSkirt, railTop } from '../mapped/object-reflections.js';
-import { crownShape, treeSurfaces } from './tree-materials.js';
 
 function boxesBetween(group, positions, material) {
   if (!positions.length)return;
@@ -48,30 +47,4 @@ export function assembleStructures(group, data, mats) {
   addBatch(group, sides, mats.bridge, { cast: true });
   boxesBetween(group, curbs, mats.bridge);
   boxesBetween(group, rails, mats.darkMetal);
-}
-
-export function assembleVegetation(group, trees) {
-  const materials = treeSurfaces();
-  const crowns = new THREE.InstancedMesh(crownShape(), materials.crown, trees.length * 3);
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.15, .24, 1, 6),
-    materials.trunk, trees.length);
-  const transform=new THREE.Object3D();
-  const greens=['#457755','#577d53','#759155','#74835d'];
-  for (const [index,tree] of trees.entries()){
-    const [x,z]=tree.point, info=treeForm(tree), y=tree.baseY;
-    transform.rotation.set(0,0,0);
-    transform.position.set(x,y+info.height*.31,z);transform.scale.set(1,info.height*.61,1);transform.updateMatrix();
-    trunks.setMatrixAt(index,transform.matrix);
-    for(let piece=0;piece<3;piece++){
-      transform.position.set(x+(piece===1?-info.radius*.55:piece===2?info.radius*.57:0),
-        y+info.height*(piece===0?.77:.63),z+(piece===2?info.radius*.35:0));
-      transform.scale.set(info.radius*(piece===0?1:.72),info.height*.25,info.radius*.82);
-      transform.rotation.set(piece*.22,info.variant+piece*.45,Math.sin(index)*.21);transform.updateMatrix();
-      crowns.setMatrixAt(index*3+piece,transform.matrix);
-      crowns.setColorAt(index*3+piece,new THREE.Color(greens[info.variant]).multiplyScalar(piece===0?1.12:.86));
-    }
-  }
-  crowns.instanceMatrix.needsUpdate=trunks.instanceMatrix.needsUpdate=true;
-  crowns.castShadow=trunks.castShadow=true;crowns.receiveShadow=trunks.receiveShadow=true;
-  group.add(crowns,trunks);
 }

@@ -255,3 +255,22 @@ test('sunlight projects from upper left in 2D and the default 3D cameras', async
     cameras.dispose();
   }
 });
+
+test('3D tree branches stay attached to each sourced position and vary their crowns', async () => {
+  const { treeAssembly } = await import('./world-real/vegetation.js');
+  const scene = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const forms = scene.vegetation.trees.map(treeAssembly);
+  assert.ok(new Set(forms.map(tree => tree.variant)).size >= 4);
+  assert.deepEqual(treeAssembly(scene.vegetation.trees[0]), forms[0]);
+  for (const [index, { base, trunk, top, height, spread, branches }] of forms.entries()) {
+    const tree = scene.vegetation.trees[index];
+    assert.deepEqual(base.toArray(), [tree.point[0], tree.baseY, tree.point[1]]);
+    assert.ok(trunk.y > base.y && top.y > trunk.y);
+    for (const { root, tip } of branches) {
+      assert.equal(root.x, base.x);
+      assert.equal(root.z, base.z);
+      assert.ok(root.y > base.y && root.y < trunk.y && tip.y > root.y);
+      assert.ok(tip.y < base.y + height && Math.hypot(tip.x - base.x, tip.z - base.z) <= spread);
+    }
+  }
+});
