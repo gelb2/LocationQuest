@@ -2,6 +2,8 @@
 
 2026-12-02 · LocationQuest 첫 웹 구현 기준
 
+[PRD LQ-05](PRD.md#첫-시험-범위) · [정본 안내](CANONICAL.md)
+
 **Next.js App Router와 TypeScript로 웹·API를 한 앱에 둔다. React는 약식 FSD의 네 계층을 쓴다.** 서버에서 퀘스트·접수·심사 상태를 읽고, 카메라·위치·타이머·업로드만 브라우저에서 처리한다. 첫 구현은 [시간 제한 퀘스트·사진 인증 구현 정본](TIMED-QUEST-EVIDENCE-CANON.md)을 따른다. 로컬·Vercel·Neon·GCP 배치는 [인프라·마이그레이션 정본](INFRASTRUCTURE-MIGRATION-CANON.md)에 있다.
 
 페이지 배치·색·버튼·반응형 구현은 [시각 디자인 정본](VISUAL-DESIGN-CANON.md)을 따른다. 코스 홈·퀘스트·탐색 지도·사진 제출의 첫 화면과 그래픽 비교는 [모바일 웹과 게임 지도 제작 검토](research/WEB-GAME-SCREEN-REVIEW.md)에 있다.
@@ -76,6 +78,10 @@ scripts/
 
 경로는 이 기능에 필요한 기준이다. 소규모 코드는 한 파일에 유지하고, 역할이 생긴 파일부터 만든다. `*.tsx` UI와 공개 DTO·스키마에 DB 연결, 파일 토큰, 원본 위치를 포함하지 않는다. `web.server.ts`와 Next 전용 인증·서버 모듈에 `import 'server-only'`를 둔다. 페이지와 Route Handler는 이 진입점을 사용한다. 일반 Node 실행기가 사용하는 백그라운드 검사 모듈은 Next 전용 import 없이 동작하게 두고, 의존성 검사에서 클라이언트의 `server/` 및 `*.server.ts` 참조를 차단한다. 파일 이름만으로 브라우저 의존이 차단되지는 않는다. [Next.js 서버·클라이언트 구성](https://nextjs.org/docs/app/getting-started/server-and-client-components) · [Next.js 데이터 보안](https://nextjs.org/docs/app/guides/data-security)
 
+## 탐색 지도
+
+웹 홈과 코스 화면의 **경안천 지도**에서 브라우저 렌더러를 연다. Next.js 프로덕션 빌드는 지도 번들을 같은 서비스의 `/game-map/`에 함께 배치한다. 지도 번들은 2D·3D 조립과 조작을 맡고, Next.js는 링크와 정적 파일 제공을 맡는다. 코스·촬영 인증 API와 분리하며 지도만 열어 볼 때 인증, DB, LLM이 필요하지 않다. 장면 출처와 미터 좌표 형식은 [지형 정본](design/TERRAIN-DATA-CANON.md)에 있다.
+
 ## Next.js 요청과 저장 코드
 
 Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용자 ID를 얻고, 쓰기 요청의 허용 Origin과 경로·본문·요청 키를 검증한다. 기능 서버 코드는 리소스 소유권과 역할을 확인한 뒤 트랜잭션을 시작하거나 비공개 파일을 요청한다. 저장소는 SQL·제약·잠금을 담당한다. 응답에는 화면이 쓰는 DTO와 정해진 사유만 포함한다. 요청이 없는 렌더에서는 발급·접수 같은 쓰기를 실행하지 않는다. 비공개 페이지와 API의 응답을 공유 캐시에 넣지 않는다. [Next.js Route Handler](https://nextjs.org/docs/app/api-reference/file-conventions/route) · [Next.js 데이터 보안](https://nextjs.org/docs/app/guides/data-security)
@@ -118,4 +124,6 @@ export async function POST(
 
 ## 구현 검사
 
-제품 import 그래프에서 상향 import·기능 간 직접 참조·순환·클라이언트의 DB와 서버 접근을 검사한다. Next 빌드로 서버·클라이언트 경계를 확인하고, 로컬 웹의 시작→촬영→접수→심사→조회 흐름을 DB와 함께 검사한다. 모바일 카메라·위치 권한은 [로컬 HTTPS 시험 방법](INFRASTRUCTURE-MIGRATION-CANON.md#1-환경별-구성과-검증-범위)에 따라 실기기에서 확인한다. 현재는 코드 경로·예제·검사 계획의 정본 단계다.
+`npm run check:fsd`는 TypeScript 소스에서 정적·동적 import와 재수출을 읽고 약식 FSD와 클라이언트 의존성을 확인한다. `npm run build`는 Next 번들과 타입을 검사한다. 로컬 검사의 접속은 루프백, 임시 PostgreSQL, 시험 계정으로 제한한다. 현행 시험 코스는 합성 자료다.
+
+제품 import 그래프에서 상향 import·기능 간 직접 참조·순환·클라이언트의 DB와 서버 접근을 검사한다. Next 빌드로 서버·클라이언트 경계를 확인하고, 로컬 웹의 시작→촬영→접수→심사→조회 흐름을 DB와 함께 검사한다. 모바일 카메라·위치 권한은 [로컬 HTTPS 시험 방법](INFRASTRUCTURE-MIGRATION-CANON.md#1-환경별-구성과-검증-범위)에 따라 실기기에서 확인한다. 로컬 제품 동선으로 코스 시작, 조회와 타이머, 카메라 미리보기·JPEG 제출·접수 상태를 시험했다. 이미지 검사는 한 번에 네 작업까지 처리하는 별도 실행기가 맡는다. 운영 계정과 휴대폰 동선은 별도 검증이 필요하다. [후속 실행 기록](AUDIT-FOLLOWUP.md)

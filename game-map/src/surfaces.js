@@ -60,7 +60,7 @@ export function shopSign(name,palette) {
 
 export async function surfaceMaps(renderer, name, roles, repeat=[1,1]) {
   const loader=new THREE.TextureLoader();
-  const names={map:'diff',normalMap:'nor_gl',roughnessMap:'rough'};
+  const names={map:'diff',normalMap:'nor_gl',roughnessMap:'rough',aoMap:'ao'};
   const loaded=await Promise.allSettled(roles.map(role=>
     loader.loadAsync(import.meta.env.BASE_URL+'assets/surfaces/'+name+'-'+names[role]+'.webp'),
   ));

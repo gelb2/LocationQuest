@@ -1,0 +1,24 @@
+import { notFound } from 'next/navigation'
+import Link from 'next/link'
+import { ReviewForm } from '@/features/review-evidence'
+import { reviewState } from '@/features/review-evidence/web.server'
+import { requireUuid } from '@/shared/http/response'
+import { readActor } from '@/shared/server/auth'
+
+export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
+  const actor = await readActor()
+  if (!actor) notFound()
+  const id = await params.then(row => row.id).then(requireUuid).catch(() => notFound())
+  const item = await reviewState(actor.accountId, id)
+  if (!item) notFound()
+  return <section className="sheet">
+    <Link href="/admin/submissions">사진 접수 목록</Link>
+    <h1>사진 심사</h1>
+    <p>{item.instructions}</p>
+    {item.inspection === 'ready' && <img className="review-image" src={'/api/evidence/' + item.fileId + '/preview'} alt="접수 사진" />}
+    {item.state === 'in_review' && item.inspection === 'queued' && <p>파일 검사 중</p>}
+    {item.state === 'in_review' && item.inspection !== 'queued' &&
+      <ReviewForm id={id} version={item.version} valid={item.inspection === 'ready'} />}
+    {item.state !== 'in_review' && <p>판정이 저장됐습니다.</p>}
+  </section>
+}

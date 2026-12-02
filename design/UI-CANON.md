@@ -1,5 +1,7 @@
 # UI 정본
 
+[LocationQuest PRD](../PRD.md)
+
 2026-12-03 · [시각 디자인 정본](../VISUAL-DESIGN-CANON.md)
 
 코스 홈, 지도, 퀘스트, 촬영, 결과와 운영 화면의 조작·배치를 정의한다. 색은 [컬러 톤 앤 매너 정본](COLOR-TONE-CANON.md)을 쓴다.

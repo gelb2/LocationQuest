@@ -1,0 +1,142 @@
+import { loadMappedScene } from './load-scene.js';
+
+function element(id) { return document.getElementById(id); }
+
+function showCredit(panel) {
+  for (const [text,url] of [
+    ['경기도 광주시 공간정보','https://www.data.go.kr/data/15120675/fileData.do'],
+    ['© OpenStreetMap 기여자 · ODbL','https://www.openstreetmap.org/copyright'],
+    ['Overture 건물 데이터 · ODbL','https://docs.overturemaps.org/attribution/'],
+    ['동아시아 건물 외곽 · Qian Shi 외 · CC BY 4.0','https://zenodo.org/records/8174931'],
+    ['Copernicus GLO-30 출처','https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM'],
+  ]) {
+    const link=document.createElement('a');link.className='attribution';link.textContent=text;link.href=url;panel.append(link);
+  }
+  const notice=document.createElement('small');
+  notice.className='geo-credit';
+  notice.textContent='produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved';
+  panel.append(notice);
+}
+
+export function startMappedExplorer(configuration) {
+  const host=element('scene'), overlay=element('overlay'), controls=document.querySelector('.tools');
+  const benchmark=element('benchmark'), status=element('walk-status'), stops=element('stops');
+  const stageNote=document.querySelector('.stage-note');
+  const heading=document.querySelector('.panel-head h2');
+  const panel=document.querySelector('.panel-foot');
+  const light=element('light'), detail=element('close-view'), station=element('follow');
+  const buttons=[...document.querySelectorAll('.modes button')];
+  let data, loaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
+  let dusk=false;
+  heading.textContent='지도에서 보기';
+  status.textContent='볼 장소를 고르세요.';
+  stageNote.textContent='공개 자료로 그린 지도 · 현장 길 안내 별도';
+  overlay.querySelector('p').textContent='경안천, 교량, 청석공원과 주변 건물을 봅니다.';
+  panel.querySelector('p').textContent='드래그하거나 확대해 지형을 보세요.';
+  station.hidden=true;
+  showCredit(panel);
+
+  async function sceneData() {
+    loaded ??= loadMappedScene(import.meta.env.BASE_URL+'data/gyeongan/').catch(error=>{
+      loaded=undefined;throw error;
+    });
+    return await loaded;
+  }
+
+  function printStops() {
+    if (stopButtons.length) return;
+    stopButtons=data.places.landmarks.map((place,index)=>{
+      const button=document.createElement('button');
+      button.type='button';button.className='stop';button.dataset.landmark=place.id;
+      const icon=document.createElement('span');icon.className='node';icon.setAttribute('aria-hidden','true');
+      const labels=document.createElement('span');labels.textContent=place.title;
+      const source=document.createElement('small');source.textContent=data.manifest.sources[place.source].publisher;
+      labels.append(source);button.append(icon,labels);stops.append(button);
+      button.addEventListener('click',()=>select(index));return button;
+    });
+  }
+
+  function select(index) {
+    const place=data?.places.landmarks[index];
+    if(!renderer||!place)return;
+    selected=index;
+    renderer.focus(place);
+    stopButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+    status.textContent=place.title+' 위치를 표시합니다.';
+  }
+
+  function newOverlay(title, next){
+    const heading=document.createElement('h2');heading.textContent=title;
+    overlay.replaceChildren(heading);
+    if(next){
+      const retry=document.createElement('button');
+      retry.type='button';retry.textContent='다시 열기';retry.dataset.mode=next;
+      overlay.append(retry);
+    }
+    overlay.hidden=false;
+  }
+
+  async function choose(next) {
+    if(!['2d','3d'].includes(next)||loading===next||(mode===next&&renderer))return;
+    const ticket=++generation;
+    controller?.abort();
+    controller=new AbortController();
+    const signal=controller.signal;
+    renderer?.destroy();renderer=null;mode=null;loading=next;
+    controls.hidden=true;
+    stopButtons.forEach(button=>button.disabled=true);
+    buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
+    newOverlay((next==='2d'?'2D':'3D')+' 지도 여는 중');
+    const mount=document.createElement('div');mount.className='surface';
+    host.replaceChildren(mount);
+    try {
+      data ??=await sceneData();
+      if(signal.aborted)return;
+      const module=next==='2d'?await import('../pixel-real/map.js'):await import('../world-real/map.js');
+      if(signal.aborted)return;
+      const candidate=await (next==='2d' ? module.makePixelScene(mount,data,select,signal) : module.makeMappedWorld(mount,data,select,signal));
+      if(signal.aborted){candidate.destroy();return;}
+      renderer=candidate;loading=null;mode=next;
+      printStops();
+      candidate.light(dusk);
+      if(selected>=0)select(selected);
+      controls.hidden=false;detail.hidden=false;
+      stopButtons.forEach(button=>button.disabled=false);
+      buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===next)));
+      benchmark.textContent=(next==='2d'?'2D 지형':'3D 지형')+' · 광주시 경안천';
+      host.dataset.revision=data.manifest.revision;
+      host.dataset.mode=next;
+      overlay.hidden=true;
+      mount.addEventListener('webglcontextlost',event=>{
+        event.preventDefault();
+        if(ticket!==generation)return;
+        renderer=null;mode=null;controls.hidden=true;
+        candidate.destroy();stopButtons.forEach(button=>button.disabled=true);
+        buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
+        newOverlay('3D 지도가 중단됐습니다.',next);
+      },{capture:true,once:true});
+    }catch(error){
+      if(signal.aborted)return;
+      loading=null;
+      delete host.dataset.mode;
+      newOverlay('지도 자료를 열 수 없습니다.',next);
+      console.error(error);
+    }
+  }
+
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-mode]');
+    if(button)choose(button.dataset.mode);
+  });
+  element('zoom-in').addEventListener('click',()=>renderer?.zoom(1.2));
+  element('zoom-out').addEventListener('click',()=>renderer?.zoom(1/1.2));
+  element('reset').addEventListener('click',()=>renderer?.reset());
+  detail.addEventListener('click',()=>renderer?.detailView());
+  light.addEventListener('click',()=>{
+    dusk=!dusk;renderer?.light(dusk);
+    light.setAttribute('aria-pressed',String(dusk));
+    light.textContent=dusk?'낮':'저녁';
+  });
+  const first=configuration.get('view');
+  if(first==='2d'||first==='3d')choose(first);
+}

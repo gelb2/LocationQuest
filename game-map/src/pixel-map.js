@@ -1,8 +1,10 @@
 import {
   benches, bridge, bridgeHeight, buildings, lanes, lights, northWalk,
-  parkPath, parks, points, river, riverZ, seeded, southWalk, terrace, trail, trees, width,
+  parkPath, parks, points, river, riverZ, routeProfile, seeded, southWalk, terrace, trail, trees, width,
 } from './layout.js';
-import { paintGround } from './pixel-land.js';
+import { paintGround, pixelFootY, projectPixel as XY } from './pixel-land.js';
+import { pixelFace, profiles, projectShadow } from './lighting.js';
+import { foamCount, sampleFoam } from './river-foam.js';
 
 const ART_WIDTH=780;
 const ART_HEIGHT=480;
@@ -17,7 +19,7 @@ const treeColors=[['#263e36','#435345','#6a7250'],['#303e36','#536352','#81865b'
 const visibleRiver=[
   [-235,river[0][1]-5],...river,[235,river.at(-1)[1]+15],
 ];
-const XY=(x,z,y=0)=>[Math.round(399+1.98*x+.69*z),Math.round(254+1.55*z-.35*x-y*1.08)];
+const routePixels=routeProfile.map(([x,z,height])=>XY(x,z,height+1));
 
 function shape(ctx,points,fill,stroke) {
   ctx.beginPath();
@@ -36,12 +38,13 @@ function rectAt(ctx,x,z,w,d,fill) {
 function deckPoints(x,z,w,d,y=0) {
   return [[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]].map(([px,pz])=>XY(px,pz,y));
 }
-function box(ctx,b,y0=0) {
+function box(ctx,b,skyNormal,dusk) {
+  const y0=0;
   const ground=deckPoints(b.x,b.z,b.w,b.d,y0);
   const roof=deckPoints(b.x,b.z,b.w,b.d,b.h+y0);
-  shape(ctx,[ground[1],ground[2],roof[2],roof[1]],'#53594f',palette.edge);
-  shape(ctx,[ground[2],ground[3],roof[3],roof[2]],b.color,palette.edge);
-  shape(ctx,roof,'#636d62',palette.edge);
+  shape(ctx,[ground[1],ground[2],roof[2],roof[1]],pixelFace(b.color,skyNormal[0],dusk),palette.edge);
+  shape(ctx,[ground[2],ground[3],roof[3],roof[2]],pixelFace(b.color,skyNormal[2],dusk),palette.edge);
+  shape(ctx,roof,pixelFace('#636d62',skyNormal[1],dusk),palette.edge);
   const trim=deckPoints(b.x,b.z,b.w-1.2,b.d-1.2,b.h+y0+.2);
   line(ctx,[...trim,trim[0]],'#a49c80',1);
   ctx.save();
@@ -104,7 +107,6 @@ function tree(ctx,t) {
   const [x,y]=XY(t.x,t.z);
   const s=Math.max(7,Math.round(t.size*2.65));
   const [dark,mid,light]=treeColors[t.tint];
-  shape(ctx,[[x-6,y-3],[x+1,y-5],[x+16,y+2],[x+13,y+5],[x+3,y+4]],'#404943');
   ctx.fillStyle='#493e32';ctx.fillRect(x-1,y-s+2,3,s-1);ctx.fillStyle='#827356';ctx.fillRect(x,y-s+5,1,s-4);
   const cy=y-s-1;
   shape(ctx,[[x-s,cy+2],[x-s,cy-3],[x-s+3,cy-3],[x-4,cy-8],[x+2,cy-10],[x+6,cy-6],[x+s-2,cy-5],[x+s,cy+2],[x+s-4,cy+6],[x+1,cy+9],[x-5,cy+8],[x-s+2,cy+5]],dark);
@@ -122,11 +124,84 @@ function lamp(ctx,x,z) {
   ctx.fillStyle='#343f3b';ctx.fillRect(px,py-12,2,12);
   ctx.fillRect(px,py-12,5,2);ctx.fillStyle='#f1c57d';ctx.fillRect(px+2,py-11,4,2);
 }
-function riverLayer(ctx,w,color) {
+function riverContour(w) {
   const north=visibleRiver.map(([x,z])=>XY(x,z-w));
   const south=visibleRiver.slice().reverse().map(([x,z])=>XY(x,z+w));
-  shape(ctx,[...north,...south],color);
+  return [...north,...south];
 }
+
+function drawWaterReflection(ctx,profile,dusk){
+  const contour=riverContour(width);
+  ctx.save();
+  ctx.beginPath();
+  contour.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.closePath();ctx.clip();
+  ctx.globalCompositeOperation='lighter';
+  const rng=seeded(82703);
+  ctx.fillStyle=profile.pixels.reflection;
+  const sunX=profile.sun.position[0]*.54;
+  for(let i=0;i<104;i++){
+    const x=sunX+(rng()-.5)*(i<44?40:75);
+    const z=riverZ(x)+(rng()-.5)*width*1.83;
+    const [px,py]=XY(x,z);
+    ctx.globalAlpha=.034+rng()*(dusk?.17:.10);
+    ctx.fillRect(px,py,1+Math.floor(rng()*8),1);
+  }
+  if(dusk){
+    ctx.fillStyle=profiles.localLight.color;
+    for(const [x,,originZ] of profiles.localLights){
+      const center=riverZ(x);
+      const bank=Math.sign(originZ-center);
+      const distance=Math.abs(originZ-center)-width;
+      if(distance>15)continue;
+      for(let j=0;j<12;j++){
+        const [px,py]=XY(x+(rng()-.5)*7,center+bank*(width-1-j*1.25));
+        ctx.globalAlpha=(1-j/12)*.22;
+        ctx.fillRect(px,py,1+Math.floor(rng()*5),1);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function castMapShadows(ctx,profile){
+  ctx.save();
+  const land=new Path2D();
+  land.rect(0,0,ART_WIDTH,ART_HEIGHT);
+  riverContour(width).forEach(([x,y],i)=>i?land.lineTo(x,y):land.moveTo(x,y));
+  land.closePath();ctx.clip(land,'evenodd');
+  for(const b of buildings){
+    const ground=deckPoints(b.x,b.z,b.w,b.d);
+    const [x,z]=projectShadow(b.x,b.z,b.h,profile.sun.position);
+    const peak=deckPoints(x,z,b.w,b.d);
+    const [lightX,,lightZ]=profile.sun.position;
+    const leading=[lightZ>0,lightX<0,lightZ<0,lightX>0];
+    ctx.beginPath();
+    const outline=polygon=>{
+      polygon.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));
+      ctx.closePath();
+    };
+    outline(peak);
+    leading.forEach((casts,i)=>{
+      if(!casts)return;
+      const j=(i+1)%4;
+      outline([ground[i],peak[i],peak[j],ground[j]]);
+    });
+    ctx.fillStyle=profile.pixels.cast;ctx.fill();
+  }
+  for(const t of trees){
+    const [x,z]=projectShadow(t.x,t.z,t.size*1.32,profile.sun.position);
+    const [nearX,nearY]=XY(t.x,t.z);
+    const [farX,farY]=XY(x,z);
+    const spread=Math.round(t.size*1.16);
+    shape(ctx,[[nearX-2,nearY],[nearX+2,nearY+2],[farX+spread,farY+1],
+      [farX+spread,farY-3],[farX-spread,farY-4],[farX-spread,farY]],profile.pixels.cast);
+    ctx.fillStyle=profile.pixels.contact;
+    ctx.fillRect(nearX-3,nearY-1,7,3);
+  }
+  ctx.restore();
+}
+
 function bridgeLayer(ctx) {
   const x=bridge.x,min=bridge.z-bridge.length/2,max=bridge.z+bridge.length/2;
   const left=x-bridge.width/2,right=x+bridge.width/2;
@@ -149,6 +224,9 @@ function bridgeLayer(ctx) {
   ctx.restore();
 }
 function drawLandscape(ctx,dusk) {
+  const profile=dusk?profiles.dusk:profiles.day;
+  const length=Math.hypot(...profile.sun.position);
+  const skyNormal=profile.sun.position.map(v=>v/length);
   ctx.imageSmoothingEnabled=false;
   paintGround(ctx,ART_WIDTH,ART_HEIGHT);
   const sidings=[
@@ -195,10 +273,11 @@ function drawLandscape(ctx,dusk) {
     const [px,py]=XY(p.x+(earth()-.5)*p.w,p.z+(earth()-.5)*p.h);
     ctx.fillStyle=earth()>.5?'#697857':'#879067';ctx.fillRect(px,py,2,1);
   }
-  riverLayer(ctx,width+6,palette.bank);
-  riverLayer(ctx,width+3,palette.shore);
-  riverLayer(ctx,width+1,'#536963');
-  riverLayer(ctx,width,palette.water);
+  shape(ctx,riverContour(width+6),palette.bank);
+  shape(ctx,riverContour(width+3),palette.shore);
+  shape(ctx,riverContour(width+1),'#536963');
+  shape(ctx,riverContour(width),profile.pixels.water);
+  drawWaterReflection(ctx,profile,dusk);
   for(let i=0;i<480;i++){
     const x=(earth()-.5)*300,z=riverZ(x)+(earth()-.5)*(width-2)*2;
     const [px,py]=XY(x,z);
@@ -232,6 +311,7 @@ function drawLandscape(ctx,dusk) {
       ctx.fillStyle='#b6a587';ctx.fillRect(px,py,angle?1:4,angle?5:1);
     }
   }
+  castMapShadows(ctx,profile);
   bridgeLayer(ctx);
   const [entryX,entryY]=XY(-102,-45,3.8);
   ctx.fillStyle='#263b36';ctx.fillRect(entryX-6,entryY-5,13,5);
@@ -249,19 +329,24 @@ function drawLandscape(ctx,dusk) {
     line(ctx,[cap[3],cap[2]],'#bca77c',1);
   };
   const objects=[
-    ...buildings.map(item=>({z:item.z+item.d/2,draw:()=>box(ctx,item)})),
-    ...trees.map(item=>({z:item.z,draw:()=>tree(ctx,item)})),
-    ...lights.map(([x,z])=>({z,draw:()=>lamp(ctx,x,z)})),
-    {z:83.8,draw:()=>shelter(67,80)},
-    ...benches.map(([x,z])=>({z,draw:()=>{
+    ...buildings.map(item=>({y:pixelFootY(item.x-item.w/2,item.z+item.d/2),draw:()=>box(ctx,item,skyNormal,dusk)})),
+    ...trees.map(item=>({y:pixelFootY(item.x,item.z),draw:()=>tree(ctx,item)})),
+    ...lights.map(([x,z])=>({y:pixelFootY(x,z),draw:()=>lamp(ctx,x,z)})),
+    {y:pixelFootY(61.2,83.8),draw:()=>shelter(67,80)},
+    ...benches.map(([x,z])=>({y:pixelFootY(x,z),draw:()=>{
       const [px,py]=XY(x,z);ctx.fillStyle='#3d3e36';ctx.fillRect(px-5,py-1,11,2);
       ctx.fillStyle='#947956';ctx.fillRect(px-5,py-4,11,3);
       ctx.fillStyle='#bc9c6b';ctx.fillRect(px-4,py-4,9,1);
     }}))
-  ].sort((a,b)=>a.z-b.z);
+  ].sort((a,b)=>a.y-b.y);
   objects.forEach(item=>item.draw());
   if(dusk){
-    ctx.fillStyle='#1017316d';ctx.fillRect(0,0,ART_WIDTH,ART_HEIGHT);
+    ctx.fillStyle=profile.pixels.veil;ctx.fillRect(0,0,ART_WIDTH,ART_HEIGHT);
+    for(const [x,,z] of profiles.localLights){
+      const [pX,pY]=XY(x,z);
+      ctx.fillStyle='#e2b76c26';ctx.fillRect(pX-10,pY-2,21,5);
+      ctx.fillStyle='#e2b76c1b';ctx.fillRect(pX-7,pY-4,15,9);
+    }
     for(const [x,z] of lights){
       const [px,py]=XY(x,z);
       ctx.fillStyle='#f3c68343';ctx.fillRect(px-4,py-13,13,10);
@@ -286,6 +371,11 @@ export function makePixelMap(host,pick,releaseFollow) {
   const listen=(event,fn,options={})=>canvas.addEventListener(event,fn,{...options,signal:subscriptions.signal});
   let scale=1, baseX=0, baseY=0, dirty=true;
   let stride=0;
+  let dusk=false,foamTime=0,foamStep=0;
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const foamPositions=new Float32Array(foamCount*3);
+  const foamAlphas=new Float32Array(foamCount);
+  if(!reduceMotion)sampleFoam(0,foamPositions,foamAlphas);
   const markers=points.map(({at})=>{const [x,z]=trail[at];return XY(x,z,bridgeHeight(x,z)+4);});
   drawLandscape(artCtx,false);
   const fit=()=>{
@@ -293,8 +383,17 @@ export function makePixelMap(host,pick,releaseFollow) {
     const fullHeight=canvas.height/ART_HEIGHT;
     return Math.max(.28,Math.min(fullWidth*1.1,fullHeight*1.09));
   };
-  function frame(){
-    if(destroyed||!dirty)return;
+  function frame(dt=0){
+    if(destroyed)return;
+    if(!reduceMotion && dt){
+      foamTime+=dt;foamStep+=dt;
+      if(foamStep>=1/30){
+        sampleFoam(foamTime,foamPositions,foamAlphas);
+        foamStep%=1/30;
+        dirty=true;
+      }
+    }
+    if(!dirty)return;
     dirty=false;
     scale=fit()*zoom;
     const [px,py]=XY(...player,bridgeHeight(...player));
@@ -304,15 +403,23 @@ export function makePixelMap(host,pick,releaseFollow) {
     ctx.fillStyle=palette.map;ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.save();ctx.translate(Math.round(baseX),Math.round(baseY));ctx.scale(scale,scale);
     ctx.imageSmoothingEnabled=false;ctx.drawImage(art,0,0);
+    if(!reduceMotion){
+      ctx.save();ctx.fillStyle=dusk?'#a1b3a9':'#c9d6bd';
+      for(let i=0;i<foamCount;i++){
+        const [x,y]=XY(foamPositions[i*3],foamPositions[i*3+2]);
+        ctx.globalAlpha=foamAlphas[i];
+        ctx.fillRect(x,y,2+i%4,1);
+      }
+      ctx.restore();
+    }
     ctx.save();ctx.setLineDash([7,4]);
-    const pixels=trail.map(([x,z])=>XY(x,z,bridgeHeight(x,z)+1));
-    line(ctx,pixels,'#27363a',3);line(ctx,pixels,'#c5a767',1);ctx.restore();
+    line(ctx,routePixels,'#27363a',6);line(ctx,routePixels,'#c5a767',3);ctx.restore();
     markers.forEach(([x,y],i)=>{
       const r=i===selected?7:6;
       shape(ctx,[[x,y-r],[x+r,y],[x,y+r],[x-r,y]],i===selected?'#fac84d':'#d0c194',palette.edge);
       ctx.fillStyle=palette.edge;ctx.fillRect(x-1,y-1,2,2);
     });
-    ctx.fillStyle='#33433d';ctx.fillRect(px-4,py-1,8,3);
+    ctx.fillStyle=(dusk?profiles.dusk:profiles.day).pixels.contact;ctx.fillRect(px-4,py-1,8,3);
     ctx.fillStyle='#2a3338';ctx.fillRect(px-3,py-12,6,7);
     const swing=Math.round(Math.sin(stride*1.02)*2);
     ctx.fillRect(px-3,py-4+swing,2,4);ctx.fillRect(px+1,py-4-swing,2,4);
@@ -393,7 +500,7 @@ export function makePixelMap(host,pick,releaseFollow) {
       else if(stride){stride=0;dirty=true;}
       player=position;selected=index;follow=shouldFollow;
     },
-    light(dusk){drawLandscape(artCtx,dusk);dirty=true;frame();},
+    light(isDusk){dusk=isDusk;drawLandscape(artCtx,dusk);dirty=true;frame();},
     destroy(){destroyed=true;resize.disconnect();subscriptions.abort();canvas.remove();},
   };
 }

@@ -1,0 +1,171 @@
+"""Convert source features into renderer-friendly scene elements."""
+import math
+from statistics import median
+
+from shapely.geometry import Point
+
+from geometry import coordinates, parts, polygon_data, polygon_parts, union_or_empty
+from vector_sources import official_records
+
+ROAD_WIDTHS = {
+    "primary": 17, "secondary": 12, "tertiary": 9, "unclassified": 6, "residential": 6,
+    "living_street": 4.2, "service": 4, "pedestrian": 4, "footway": 2.2, "cycleway": 2.8,
+    "path": 1.7, "steps": 1.8,
+}
+GREEN_TYPES = {("natural", "wood"), ("natural", "scrub"), ("landuse", "forest"),
+               ("landuse", "grass"), ("landuse", "meadow"), ("leisure", "park"),
+               ("leisure", "garden"), ("landuse", "recreation_ground"), ("leisure", "pitch")}
+
+
+def polygons(source, source_id, geometry, clip, *, name=None, version=None, **properties):
+    for index, polygon in enumerate(polygon_parts(geometry, clip)):
+        shell, holes = polygon_data(polygon)
+        point = polygon.representative_point()
+        yield {
+            "id": f"{source_id}:{index}", "source": source, "sourceId": source_id,
+            "sourceVersion": version, "name": name, "ring": shell, "holes": holes,
+            "point": [round(point.x, 2), round(point.y, 2)], **properties,
+        }
+
+
+def quality_height(tags, area):
+    height = tags.get("height", "").lower().removesuffix("m").strip()
+    try:
+        measured = float(height)
+    except ValueError:
+        measured = 0
+    if math.isfinite(measured) and 2 < measured < 180:
+        return round(measured, 2), "source_height"
+    try:
+        levels = float(tags.get("building:levels", "0"))
+    except ValueError:
+        levels = 0
+    if math.isfinite(levels) and 0 < levels <= 55:
+        return round(levels * 3.1 + 0.6, 2), "levels_estimate"
+    base = {"apartments": 22, "commercial": 11, "retail": 8, "hospital": 16, "school": 10,
+            "parking": 11, "industrial": 6, "house": 5, "shed": 3}
+    return base.get(tags.get("building"), 8 if area > 240 else 5.6), "display_estimate"
+
+
+def base_layers(osm, official, frame):
+    water_items = [(sid, geom, tags, version) for sid, geom, tags, version in osm
+                   if geom.geom_type in ("Polygon", "MultiPolygon") and tags.get("natural") == "water"]
+    water_geom = union_or_empty([geom for _, geom, _, _ in water_items]).intersection(frame.extent)
+    if water_geom.is_empty:
+        raise ValueError("No mapped water surface in the scene extent")
+    water = [item for sid, geom, tags, version in water_items for item in polygons(
+        "osm", sid, geom, frame.extent, name=tags.get("name"), version=version, role="surface")]
+    river_zone = [item for sid, geom, props in official["river_zone"] for item in polygons(
+        "river_zone", f"river_zone/{sid}", geom, frame.extent, name=props.get("REMARK"), role="legal_boundary")]
+    if water_geom.intersection(union_or_empty([geom for _, geom, _ in official["river_zone"]])).area < water_geom.area/2:
+        raise ValueError("Mapped water and official river zones do not line up")
+    green = [item for sid, geom, tags, version in osm if any(tags.get(key) == value for key, value in GREEN_TYPES)
+             for item in polygons("osm", sid, geom.difference(water_geom), frame.extent,
+                                  name=tags.get("name"), version=version, role=tags.get("leisure", tags.get("natural", "green")))]
+    return water_geom, {"water": water, "green": green, "riverZone": river_zone}
+
+
+def base_at(elevation, polygon):
+    samples = polygon["ring"][:-1]
+    return round(median(elevation.ground_at(x, z) for x,z in samples), 2)
+
+
+def build_mobility(osm, official, frame, elevation, water):
+    bike = [item for sid, geom, props in official["bike_paths"] for item in polygons(
+        "bike_paths", f"bike_paths/{sid}", geom.difference(water), frame.extent, name=props["BYC_NAM"], role="cycleway")]
+    roads = []
+    mapped_bridges = []
+    for sid, geom, tags, version in osm:
+        road = tags.get("highway")
+        if road not in ROAD_WIDTHS or geom.geom_type != "LineString":
+            continue
+        width = ROAD_WIDTHS[road]
+        crossing = tags.get("bridge", "no") not in ("no", "false")
+        shape = geom.buffer(width / 2, cap_style="flat", join_style="round")
+        if crossing:
+            for item in polygons("osm", sid, shape, frame.extent, name=tags.get("name"),
+                                 version=version, role=road, widthM=width):
+                item["endpoints"] = coordinates([geom.coords[0], geom.coords[-1]])
+                mapped_bridges.append(item)
+        else:
+            for item in polygons("osm", sid, shape.difference(water), frame.extent,
+                                 name=tags.get("name"), version=version, role=road, widthM=width):
+                item["centerlines"] = [coordinates(line.coords) for line in parts(
+                    geom.intersection(frame.extent).difference(water), "LineString")]
+                roads.append(item)
+    bridges = []
+    official_geometry = union_or_empty([geom for _, geom, _ in official["bridges"]])
+    for sid, geom, props in official["bridges"]:
+        for item in polygons("bridges", f"bridges/{sid}", geom, frame.extent, name=props["BRG_NAM"],
+                             role="official_deck_outline", widthM=props["ALL_WID"] or None, lengthM=props["TOT_LEN"] or None):
+            item["deckY"] = round(max(2.8, base_at(elevation, item) + 0.85), 2)
+            item["deckQuality"] = "display_estimate"
+            item["crossesWater"] = geom.intersection(water).area > 1
+            bridges.append(item)
+    for item in mapped_bridges:
+        if official_geometry.distance(Point(*item["point"])) <= 4:
+            continue
+        item["deckY"] = round(max(2.4, base_at(elevation, item) + 0.6), 2)
+        item["deckQuality"] = "display_estimate"
+        item["crossesWater"] = water.distance(Point(*item["point"])) < 4
+        bridges.append(item)
+    return {"roads": roads, "bikePaths": bike, "bridges": bridges}
+
+
+def build_structures(osm, supplemental, frame, elevation, water):
+    buildings = []
+    merged = [(sid, geom, tags, version, [], "osm") for sid, geom, tags, version in osm]
+    merged.extend((*entry, "building_coverage") for entry in supplemental)
+    for sid, geom, tags, version, origins, source in merged:
+        if tags.get("building", "no") in ("no", "construction") or geom.geom_type not in ("Polygon", "MultiPolygon"):
+            continue
+        height, quality = quality_height(tags, geom.area)
+        for item in polygons(source, sid, geom.difference(water), frame.extent, name=tags.get("name"),
+                             version=version, role=tags["building"], heightM=height, heightQuality=quality):
+            item["baseY"] = base_at(elevation, item)
+            if origins:
+                item["upstream"] = origins
+            item["roof"] = "pitched" if tags.get("roof:shape") in ("gabled", "hipped") else "flat"
+            buildings.append(item)
+    return {"buildings": buildings}
+
+
+def build_vegetation(official, extent, elevation, water):
+    trees = []
+    for source_id, point, props in official["street_trees"]:
+        if point.geom_type != "Point" or not extent.covers(point) or water.covers(point):
+            continue
+        trees.append({
+            "id": f"street_trees/{source_id}", "source": "street_trees", "sourceId": source_id,
+            "point": [round(point.x, 2), round(point.y, 2)], "baseY": round(elevation.ground_at(point.x, point.y), 2),
+            "speciesCode": props["TRE_CDE"] or None, "sizeQuality": "display_estimate",
+        })
+    return {"trees": trees}
+
+
+def build_places(osm, official, spec, frame, elevation):
+    geometry = {sid:(geom,tags,"osm") for sid,geom,tags,_ in osm}
+    geometry.update({f"bridges/{sid}":(geom,props,"bridges") for sid,geom,props in official["bridges"]})
+    result = []
+    for item in spec["featured"]:
+        shape, _, source = geometry[item["ref"]]
+        point = shape.intersection(frame.extent).representative_point()
+        if point.is_empty:
+            raise ValueError(f"{item['id']}: named feature outside the map")
+        x, z = point.x, point.y
+        result.append({
+            **item, "source": source, "point": [round(x, 2), round(z, 2)],
+            "wgs84": [round(value, 7) for value in frame.geo(x, z)], "baseY": round(elevation.ground_at(x, z), 2),
+            "use": "map_landmark", "fieldValidated": False,
+        })
+    return {"landmarks": result}
+
+
+def official_layers(sources, registry, frame):
+    return {
+        key: list(official_records(sources[key], registry[key], frame, key_field))
+        for key, key_field in (
+            ("river_zone", "MNUM"), ("bridges", "FTR_IDN"),
+            ("bike_paths", "FTR_IDN"), ("street_trees", "FTR_IDN"),
+        )
+    }

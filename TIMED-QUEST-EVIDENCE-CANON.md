@@ -2,6 +2,8 @@
 
 2026-12-02 · LocationQuest 첫 웹판의 API·상태·DB 기준
 
+[PRD LQ-03·LQ-04](PRD.md#첫-시험-범위) · [정본 안내](CANONICAL.md)
+
 **참가자가 시작을 누르면 서버에서 발급과 마감을 기록한다. 사진은 비공개 저장소에 올리고, 서버가 마감 안에 접수 영수증을 저장하면 제출이 성립한다.** 파일 검사와 운영자 심사는 마감 뒤에도 가능하다. 장소·상품 버전, 중복 규칙, 위치 정책과 보상 원칙은 [퀘스트 발급·사진 인증 정본](QUEST-SYSTEM-CANON.md)에 따른다. 소스 구조는 [Next.js·React 웹 구조 정본](WEB-ARCHITECTURE-CANON.md)에 있다.
 
 ## 1. 사용자 흐름과 마감
@@ -42,7 +44,7 @@ FOR UPDATE SKIP LOCKED;
 
 | 메서드와 경로 | 요청과 응답 |
 | --- | --- |
-| `POST /api/runs/[runId]/quests` | 명시적 시작 또는 다음 퀘스트 요청. `Idempotency-Key` 헤더를 보낸다. 첫 발급은 `201`, 재전송은 `200`과 기존 퀘스트다. 열린 퀘스트를 안내한 요청도 그 발급에 연결해, 나중에 같은 요청을 재전송하면 같은 발급을 반환한다. |
+| `POST /api/runs/[runId]/quests` | 명시적 시작 또는 다음 퀘스트 요청. `Idempotency-Key` 헤더를 보낸다. 첫 발급은 `201`, 재전송은 `200`과 기존 퀘스트다. 후보가 없으면 `200`과 `no_candidate`를 반환한다. 요청 키는 같은 프로그램의 참여 행 안에서 유일하다. 요청 해시에 URL의 코스 실행 ID와 검증한 입력을 포함한다. 같은 키·같은 입력은 기존 발급을 반환하고 같은 키·다른 입력은 충돌로 처리한다. 열린 퀘스트를 안내한 요청도 반환한 발급에 연결한다. |
 | `GET /api/quests/[issueId]` | 본인 퀘스트의 `issueId`, 상태·버전, `serverNow`, `deadlineAt`, 행동·촬영 조건, 최근 접수 영수증과 공개 사유를 반환한다. 만료 작업이 늦어도 현재 DB 시각을 반영해 새 제출 가능 여부를 알려 준다. |
 | `POST /api/quests/[issueId]/capture-sessions` | 촬영 세션을 요청한다. 재시도에는 같은 요청 키를 쓴다. 서버는 세션 ID·만료 시각과 지정 파일에만 쓸 수 있는 짧은 업로드 권한을 돌려준다. 필요 시 아직 유효한 동일 세션의 권한만 다시 발급한다. 위치·사진 파일은 이 요청의 본문에 넣지 않는다. |
 | `POST /api/quests/[issueId]/submissions` | `Idempotency-Key`, 촬영 세션 ID, 필요한 경우 기기 위치·정확도·측정 시각을 보낸다. 서버는 촬영 세션에 등록된 객체를 확인한다. 첫 접수는 `201`, 같은 내용의 재전송은 `200`과 같은 `submissionId`·`acceptedAt`을 반환한다. |
@@ -55,7 +57,7 @@ FOR UPDATE SKIP LOCKED;
 
 | 테이블 | 첫 구현 필드와 제약 |
 | --- | --- |
-| `quest_issues` | `issue_id`, `participation_id`, `run_id`, `quest_identity_id`, 버전 고정 참조·표시 문구, `started_at timestamptz`, `deadline_at timestamptz`, `state`, `state_version`. `deadline_at > started_at`. 프로그램 범위의 참여자와 의미 ID를 유일하게 관리한다. |
+| `quest_issues` | `issue_id`, `participation_id`, `run_id`, `quest_identity_id`, 버전 고정 참조·표시 문구, `started_at timestamptz`, `deadline_at timestamptz`, `state`, `state_version`. `deadline_at > started_at`. 발급 중복 범위는 [퀘스트 정본](QUEST-SYSTEM-CANON.md#2-퀘스트-중복과-동일-코스-재현)을 따른다. |
 | `quest_start_requests` | `participation_id`, `request_key`, `request_digest`, 반환할 `issue_id`. `UNIQUE(participation_id, request_key)`. 참여 행을 잠근 발급 트랜잭션에서 저장한다. |
 | `capture_sessions` | `capture_session_id`, `issue_id`, `created_at`, `expires_at`, 예상 객체 키, `state`, 요청 키·해시. 외부 경로는 서버가 결정하고 세션 만료는 퀘스트 마감 이내로 제한한다. 한 발급에 현재 사용 가능한 촬영 세션은 하나다. |
 | `quest_submissions` | `submission_id`, `issue_id`, `capture_session_id`, `attempt_no`, `request_key`, `request_digest`, `accepted_at timestamptz`, `status`. `UNIQUE(issue_id, request_key)`, `UNIQUE(issue_id, attempt_no)`, `UNIQUE(capture_session_id)`. 제출의 세션이 같은 발급에 속하도록 복합 외래 키를 둔다. |
@@ -75,6 +77,8 @@ WHERE state IN ('issued', 'in_review', 'needs_resubmission');
 첫 MVP에서 심사 대기는 열린 발급에 포함된다. 같은 참여에서 다른 퀘스트를 동시에 시작하면 서버가 기존 발급을 안내한다. 심사가 끝나야 다음 발급을 진행한다. 기존 만료가 저장되지 않은 경우 다음 발급이 참여 행→발급 행 순으로 잠근 뒤 만료를 기록할 수 있다. 저장과 조회 모두 이 규칙을 적용한다.
 
 ## 4. 제출 확정 트랜잭션
+
+로컬 저장 함수는 참여 계정과 발급 ID를 확인한 뒤 서버에서 검증한 객체 키·버전·SHA-256·크기·형식만 받는다. 이 값은 참가자 요청에서 직접 넘기지 않는다. 촬영 세션 유효기간은 촬영 세션당 최대 120초이며 퀘스트 마감 이내다. 접수의 비교 기준은 두 행을 잠근 직후 읽은 PostgreSQL 시각이다. 로컬 웹의 업로드 권한은 같은 서버에서 시험 계정·촬영 세션을 확인하는 지정 PUT 경로다. 파일은 앱 밖 전용 경로에 둔다. 로컬 시험에는 JPEG·PNG·WebP와 파일당 5 MiB 상한을 적용한다. 브라우저가 보낸 위치·파일 정보는 촬영의 사실 여부를 확정하지 않는다. 운영 저장은 [인프라 정본](INFRASTRUCTURE-MIGRATION-CANON.md)의 별도 비공개 객체 저장소를 사용한다.
 
 `finalize-submission.ts`가 조합하고 저장소가 같은 PostgreSQL 연결에서 실행한다. 업로드 검증과 DB 권한·마감 검사를 모두 통과해야 접수한다.
 
@@ -96,6 +100,12 @@ JOIN capture_sessions s ON s.issue_id = q.issue_id AND s.capture_session_id = $2
 
 시각 비교를 앱의 `Date` 변환으로 수행하면 DB보다 낮은 정밀도로 비교할 수 있다. 결정 시각과 기한 비교는 DB 안에서 한 번 수행한다. 파일 검사 전 접수 영수증은 수신 확인을 의미하며 성공 판정은 운영자가 남긴다.
 
+### 작업 임대와 시험 보상
+
+작업 실행기는 유효한 시각·시도 한도 안에서 `FOR UPDATE SKIP LOCKED`로 작업을 가져온다. 각 작업 임대에 별도 토큰을 부여한다. 토큰이 바뀌거나 임대가 만료되면 이전 실행자는 파일 판정과 상태를 확정할 수 없다. 사진을 읽고 변환하는 동안 DB 락을 유지하지 않는다.
+
+심사와 시험 보상은 역할을 분리한다. 심사는 파일 검사를 거친 접수의 상태·버전과 요청 키를 확인한다. 승인된 발급에 시험 포인트 자격을 연결하고, 자격의 참여 행을 DB 외래 키로 묶는다. 수령은 해당 참가자의 요청 한 건에만 저장한다. 지급 서비스와 현금을 연결할 수 있는 동작은 별도 운영 결정 뒤 정의한다.
+
 ## 5. 첫 구현에서 확인할 결과
 
 | 경계 | 확인 결과 |
@@ -111,4 +121,4 @@ JOIN capture_sessions s ON s.issue_id = q.issue_id AND s.capture_session_id = $2
 
 같은 로컬 PostgreSQL에서 발급 합성 행 121,200건으로 만료 배치 조회를 검사했다. 실행 계획은 마감 부분 인덱스를 사용했다. 조회 한도 100건을 지켰고 다른 연결이 잠근 첫 행을 건너뛰어 다음 100건을 반환했다. 임시 DB는 정리했다. 이 검사는 배치 조회에 한정되며 실제 서비스의 처리량은 측정하지 않았다.
 
-[기존 동시 발급·수령 검사](evidence/quest-concurrency-probe-20261202.json)는 별도 합성 실험이다. 실제 Next.js 코드, 잠금 대기 중 마감 경과, 파일 전송·심사, 휴대폰 시험은 검증 전이다.
+[기존 동시 발급·수령 검사](evidence/quest-concurrency-probe-20261202.json)는 별도 합성 실험이다. Next.js 발급·기존 상태 조회와 데스크톱 Chrome의 390px 화면 타이머를 실행했다. 초 표시 4초 동안 브라우저 API·문서 요청이 0건이었다. 실제 PostgreSQL 접수 함수에서 동시 확정, 파일 제약 실패의 롤백, 마감 뒤 기존 영수증과 새 요청의 시간 초과를 확인했다. Chrome 시험 카메라와 비공개 저장 폴더로 접수·미리보기 실행기를 검증했다. PostgreSQL에서 심사·시험 보상과 임대 만료를 시험했다. 실제 휴대폰과 운영 저장소는 별도 검증이 필요하다. [후속 기록](AUDIT-FOLLOWUP.md)

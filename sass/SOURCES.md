@@ -1,5 +1,7 @@
 # LocationQuest 출처와 원문
 
+[LocationQuest PRD](../PRD.md)
+
 ## 사용자 후속 발언
 
 2026-12-02 사용자 제공 원문.

@@ -1,3 +1,11 @@
+export function projectPixel(x,z,y=0) {
+  return [Math.round(399+1.98*x+.69*z),pixelFootY(x,z,y)];
+}
+
+export function pixelFootY(x,z,y=0) {
+  return Math.round(254+1.55*z-.35*x-y*1.08);
+}
+
 // Value noise is quantized to keep the painted terrain on the sprite's pixel grid.
 function hash(x,z) {
   let n=Math.imul(x,0x45d9f3b)^Math.imul(z,0x27d4eb2d);

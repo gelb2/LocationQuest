@@ -1,5 +1,7 @@
 # Three.js 채택 기준과 참고작
 
+[LocationQuest PRD](PRD.md)
+
 2026-12-03 · LocationQuest
 
 **3D 그래픽 품질 하한은 GameDevResearch가 분석한 OPEN CRAB 원본이다. LocationQuest의 실제 Three.js 장면이 원본 수준에 못 미치거나 아직 그 수준을 확인하지 못했으면 제품에 Three.js를 쓰지 않는다.** `harbor-scene` 준비 시제품과 검토 사이트의 지도 도식에는 채택 판정 근거가 없다. [OPEN CRAB 원본](https://open-crab-canyon.vercel.app) · [원본 그래픽 분석](references/GameDevResearch/research/analysis/open-crab-graphics-20261109.md)

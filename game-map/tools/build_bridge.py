@@ -1,11 +1,25 @@
 """Build the LocationQuest footbridge and a skinned route pennant in Blender."""
+import argparse
 from math import pi, sin
 from pathlib import Path
+import sys
 
 import bpy
 from mathutils import Vector
 
-ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--output-dir", required=True, type=Path)
+options = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+if bpy.data.filepath:
+    raise RuntimeError("Start with --factory-startup and an unnamed scene.")
+output = options.output_dir.resolve()
+atlas = output / "atlas" / "footbridge.blend"
+web = output / "public" / "assets" / "footbridge.glb"
+if atlas.exists() or web.exists():
+    raise FileExistsError("Choose a new output directory for the bridge build.")
+atlas.parent.mkdir(parents=True, exist_ok=True)
+web.parent.mkdir(parents=True, exist_ok=True)
+
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
@@ -141,7 +155,6 @@ for groupname, influence in (("FlagRoot", lambda u: max(0,min(1,1.4-u/4))),
     for u in range(7): group.add([u*3+v for v in range(3)],influence(u),"REPLACE")
 deform = object.modifiers.new("Wind deformation","ARMATURE")
 deform.object = rig
-object.parent = rig
 for bone_name, amount, offset in (("FlagRoot",.20,0),("FlagTip",.52,1)):
     pose=rig.pose.bones[bone_name]
     pose.rotation_mode="XYZ"
@@ -154,6 +167,6 @@ rig.animation_data.action.name="River breeze"
 scene=bpy.context.scene
 scene.frame_start,scene.frame_end=1,73
 scene.frame_set(1)
-bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "atlas" / "footbridge.blend"))
-bpy.ops.export_scene.gltf(filepath=str(ROOT / "public" / "assets" / "footbridge.glb"),
+bpy.ops.wm.save_as_mainfile(filepath=str(atlas))
+bpy.ops.export_scene.gltf(filepath=str(web),
                           export_format="GLB",export_animations=True)

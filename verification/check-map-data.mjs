@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const featureTypes = {
+  surface: { water: ['osm'], green: ['osm'], riverZone: ['river_zone'] },
+  mobility: { roads: ['osm'], bikePaths: ['bike_paths'], bridges: ['bridges', 'osm'] },
+  structures: { buildings: ['osm', 'building_coverage'] },
+  vegetation: { trees: ['street_trees'] },
+  places: { landmarks: ['osm', 'bridges'] },
+};
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const digestPattern = /^[a-f0-9]{64}$/;
+
+export function isTerrainArtifact(path) {
+  return path === 'game-map/geodata/gyeongan.json' ||
+    /^game-map\/geodata\/source\/[a-z0-9.-]+\.(?:osm|geojson)\.gz$/.test(path) ||
+    /^game-map\/public\/data\/gyeongan\/[^/]+$/.test(path);
+}
+
+export function inspectTerrain(root) {
+  const catalogRoot = join(root, 'game-map/geodata');
+  const outputRoot = join(root, 'game-map/public/data/gyeongan');
+  const catalog = JSON.parse(readFileSync(join(catalogRoot, 'gyeongan.json')));
+  const manifest = JSON.parse(readFileSync(join(outputRoot, 'manifest.json')));
+  assert.equal(manifest.id, 'gyeongan');
+  assert.equal(manifest.schemaVersion, 1);
+  assert.equal(manifest.projection, 'EPSG:5186');
+  assert.equal(manifest.units, 'm');
+  assert.deepEqual(manifest.bboxWgs84, catalog.bbox);
+  assert.deepEqual(manifest.originWgs84, catalog.origin);
+  assert.deepEqual(manifest.axes, { x: 'east', y: 'up', z: 'south' });
+  assert.deepEqual(manifest.sources, catalog.sources);
+
+  const official = { bridges: '15120675', river_zone: '15121086', bike_paths: '15121070', street_trees: '15120830' };
+  for (const [key, id] of Object.entries(official)) {
+    const source = catalog.sources[key];
+    assert.equal(source.catalog, `https://www.data.go.kr/data/${id}/fileData.do`);
+    assert.equal(source.publisher, '경기도 광주시');
+    assert.equal(source.crs, 'EPSG:5186');
+  }
+  for (const source of Object.values(catalog.sources)) {
+    assert.match(source.sha256, digestPattern);
+    if (!source.archive) continue;
+    assert.match(source.archive, /^source\/[a-z0-9.-]+\.(?:osm|geojson)\.gz$/);
+    assert.equal(hash(readFileSync(join(catalogRoot, source.archive))), source.sha256);
+  }
+
+  const layers = {}, checks = {};
+  const layerNames = ['elevation', ...Object.keys(featureTypes)];
+  assert.deepEqual(Object.keys(manifest.layers), layerNames);
+  assert.deepEqual(readdirSync(outputRoot).sort(), ['manifest.json', ...Object.values(manifest.layers).map(layer => layer.file)].sort());
+  for (const name of layerNames) {
+    const entry = manifest.layers[name];
+    assert.match(entry.sha256, digestPattern);
+    assert.equal(entry.file, name + '-' + entry.sha256.slice(0, 12) + '.json');
+    const buffer = readFileSync(join(outputRoot, entry.file));
+    assert.equal(buffer.length, entry.bytes);
+    assert.equal(hash(buffer), entry.sha256);
+    const layer = JSON.parse(buffer);
+    assert.equal(layer.layer, name);
+    assert.equal(layer.schemaVersion, 1);
+    checks[name] = entry.sha256;
+    layers[name] = layer.data;
+  }
+  assert.equal(manifest.revision, hash(JSON.stringify({ catalog, layers: checks }) + '\n'));
+
+  const grid = layers.elevation;
+  assert.equal(grid.verticalReference, 'EGM2008');
+  assert.equal(grid.kind, 'dsm');
+  assert.equal(grid.source, 'elevation');
+  assert.ok(grid.datumM > 31 && grid.datumM < 36 && grid.pitch === catalog.elevationPitch);
+  assert.equal(grid.heights.length, grid.rows * grid.cols);
+  assert.ok(grid.heights.every(Number.isFinite));
+  const [west, north, east, south] = manifest.bounds;
+  assert.ok(grid.origin[0] < west && grid.origin[1] < north);
+  assert.ok(grid.origin[0] + (grid.cols - 1) * grid.pitch > east);
+  assert.ok(grid.origin[1] + (grid.rows - 1) * grid.pitch > south);
+
+  const seen = new Set();
+  for (const [name, categories] of Object.entries(featureTypes)) {
+    for (const [type, providers] of Object.entries(categories)) {
+      const features = layers[name][type];
+      assert.ok(features.length > 0);
+      assert.equal(features.length, manifest.counts[type]);
+      for (const feature of features) {
+        assert.ok(feature.id && !seen.has(feature.id), feature.id);
+        seen.add(feature.id);
+        assert.ok(providers.includes(feature.source), feature.id);
+        assert.ok(inside(feature.point, manifest.bounds), feature.id);
+        if ('ring' in feature) {
+          for (const ring of [feature.ring, ...feature.holes]) {
+            assert.ok(ring.length >= 4 && ring.every(point => inside(point, manifest.bounds)), feature.id);
+            assert.deepEqual(ring[0], ring.at(-1), feature.id);
+          }
+        }
+      }
+    }
+  }
+  const bridge = layers.places.landmarks.find(item => item.id === 'songjeong');
+  const outline = layers.mobility.bridges.find(item => item.source === 'bridges' && item.sourceId === bridge.ref);
+  assert.equal(bridge.title, '송정교');
+  assert.equal(bridge.ref, 'bridges/9');
+  assert.ok(outline);
+  assert.deepEqual(bridge.point, outline.point);
+  assert.ok(inside(bridge.wgs84, [127.25997, 37.41354, 127.26047, 37.41404], 0));
+  for (const place of layers.places.landmarks) {
+    assert.ok(inside(place.wgs84, manifest.bboxWgs84, 0));
+    assert.equal(place.use, 'map_landmark');
+    assert.equal(place.fieldValidated, false);
+  }
+  return { revision: manifest.revision, features: seen.size };
+}
+
+function inside(point, bounds, rounding = .03) {
+  return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite) &&
+    point[0] >= bounds[0] - rounding && point[1] >= bounds[1] - rounding &&
+    point[0] <= bounds[2] + rounding && point[1] <= bounds[3] + rounding;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  console.log(JSON.stringify(inspectTerrain(process.argv[2] ?? process.cwd())));
+}

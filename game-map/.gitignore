@@ -1,2 +1,5 @@
 node_modules/
 dist/
+
+/.terrain-cache/
+__pycache__/

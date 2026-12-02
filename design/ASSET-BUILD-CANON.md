@@ -1,6 +1,11 @@
 # 3D 에셋 생성·적층·조립 정본
 
+[LocationQuest PRD](../PRD.md)
+
 2026-12-03 · [시각 디자인 정본](../VISUAL-DESIGN-CANON.md)
+
+
+두 장면의 공통 입력은 [지형 데이터와 렌더러 인계](TERRAIN-DATA-CANON.md)를 따른다.
 
 ## 지형과 모델 제작
 
@@ -40,3 +45,7 @@
 ## 인계
 
 제작 원본 .blend, 지리 데이터 버전·변환 기준점, 원본 텍스처와 UV·베이크 설정, 웹용 .glb와 .ktx2, 파일 해시·재질 슬롯·자산 ID·피벗을 남긴다. 장면 조립본에는 장소 ID와 앵커를 연결한다.
+
+현재 경안천의 교량은 새 출력 폴더에서 Blender 원본과 GLB를 함께 생성한다. 표면은 Poly Haven 입력의 SHA-256, 변환 크기·품질, 출력 SHA-256을 기록한다. 인물 접지는 GLB 상판을 읽어 확인한다. 콘크리트 타일의 AO와 조립본의 베이크 UV 및 실시간 그림자의 역할은 [광원·효과 정본](LIGHTING-EFFECTS-CANON.md)에서 대조한다. [경안천 생성 명령과 산출물](../game-map/README.md#제작-파일-다시-만들기)
+
+경안천 녹지는 Poly Haven CC0 잔디의 색·GL 노멀·거칠기 맵을 사용한다. 바위 흙과 같은 재질 합성에서 녹지 마스크로 섞는다. 2D는 같은 잔디 원본의 저해상도 색을 사용한다. [Grass Ground 원본](https://polyhaven.com/a/grass_ground) · [변환 해시와 해상도](../game-map/atlas/surface-sources.json)

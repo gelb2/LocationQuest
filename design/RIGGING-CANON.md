@@ -1,5 +1,7 @@
 # 리깅 절차 정본
 
+[LocationQuest PRD](../PRD.md)
+
 2026-12-03 · [시각 디자인 정본](../VISUAL-DESIGN-CANON.md)
 
 움직임에 따라 피벗·셰이더·스킨을 고른다. OPEN CRAB은 선원에 파츠 회전, 깃발에 셰이더, 일반 갈매기에 스킨을 썼다. [원본 그래픽 분석](../references/GameDevResearch/research/analysis/open-crab-graphics-20261109.md)

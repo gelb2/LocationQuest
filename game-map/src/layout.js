@@ -19,7 +19,10 @@ export function riverZ(x) {
   return z0 + (z1 - z0) * (x - x0) / (x1 - x0);
 }
 
-export const bridge = { x: -27, z: -9, length: 62, width: 8 };
+export const bridge = { x: -27, z: -9, length: 62, width: 8, ramp: 12 };
+const halfSpan=bridge.length/2;
+const riseStart=halfSpan-bridge.ramp;
+const rampBreaks=[-halfSpan,-riseStart,riseStart,halfSpan].map(offset=>bridge.z+offset);
 export const points = [
   { id:'market', title:'시장 쪽 입구', note:'차양 아래 표지에서 출발한다.', at:0 },
   { id:'bridge', title:'수변 보행교', note:'교량 중앙에서 수면과 양쪽 제방을 본다.', at:3 },
@@ -104,6 +107,19 @@ export function routePosition(distance) {
   ];
 }
 export function bridgeHeight(x,z) {
-  if (Math.abs(x-bridge.x)>4.2 || Math.abs(z-bridge.z)>31) return 0.28;
-  return .28 + 4.2 * Math.max(0,Math.min(1,(31-Math.abs(z-bridge.z))/12));
+  if (Math.abs(x-bridge.x)>bridge.width/2+.2) return .28;
+  const edgeDistance=halfSpan-Math.abs(z-bridge.z);
+  return .28+4.2*Math.max(0,Math.min(1,edgeDistance/bridge.ramp));
 }
+
+export const routeProfile=[trail[0],...trail.slice(1).flatMap(([x1,z1],index)=>{
+  const [x0,z0]=trail[index];
+  if(z0===z1)return [[x1,z1]];
+  const breaks=rampBreaks
+    .map(z=>({z,at:(z-z0)/(z1-z0)}))
+    .filter(({at})=>at>0&&at<1)
+    .map(({at,z})=>[x0+(x1-x0)*at,z])
+    .filter(([x])=>Math.abs(x-bridge.x)<=bridge.width/2);
+  if(z1<z0)breaks.reverse();
+  return [...breaks,[x1,z1]];
+})].map(([x,z])=>[x,z,bridgeHeight(x,z)]);

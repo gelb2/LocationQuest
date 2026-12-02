@@ -3,11 +3,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
-  benches, bridge, bridgeHeight, buildings, lanes, lights, northWalk, parkPath,
+  benches, bridge, buildings, lanes, lights, northWalk, parkPath,
   points, riverZ, routeEnd, routePosition, seeded, southWalk, terrace, trail, trees, width,
 } from './layout.js';
 import { buildSurfaces, imageTexture, shopSign, surfaceMaps } from './surfaces.js';
-import { landscapeRiver, makeTerrain } from './terrain.js';
+import { landscapeRiver, makeRiverSurface, makeTerrain } from './terrain.js';
+import { sampleBridgeDeck } from './bridge-surface.js';
+import { profiles } from './lighting.js';
+import { makeFoamPoints } from './foam-points.js';
+import { measureRendering } from './render-measure.js';
 
 function material(color, roughness=.73, metalness=.02) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -29,14 +33,18 @@ function strip(path, offsetA, offsetB, surfaceY, mat) {
   return new THREE.Mesh(geo,mat);
 }
 
-function makeWater() {
-  const geometry=strip(landscapeRiver,-width,width,0,null).geometry;
+function makeWater(reflectScene) {
+  const geometry=makeRiverSurface();
   geometry.rotateX(Math.PI/2);
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere.radius+=.18;
   const shader={
     name:'GyeonganRiver',
     uniforms:{
       tDiffuse:{value:null},textureMatrix:{value:new THREE.Matrix4()},color:{value:null},
-      t:{value:0}, lightMix:{value:0}, base:{value:new THREE.Color('#3c6771')},
+      t:{value:0}, lightMix:{value:0}, sunDirection:{value:new THREE.Vector3()},
+      skyTop:{value:new THREE.Color()}, skyHorizon:{value:new THREE.Color()}, bankTint:{value:new THREE.Color()},
+      base:{value:new THREE.Color('#3c6771')},
       gleam:{value:new THREE.Color('#f5dcc2')}, dark:{value:new THREE.Color('#254455')},
     },
     vertexShader:`
@@ -44,15 +52,25 @@ function makeWater() {
       varying vec4 projected;
       varying float bank;
       uniform mat4 textureMatrix;
+      uniform float t;
       void main() {
         bank=uv.y;
         projected=textureMatrix*vec4(position,1.);
-        vPosition=(modelMatrix*vec4(position,1.)).xyz;
-        gl_Position=projectionMatrix * modelViewMatrix * vec4(position,1.);
+        vec4 world=modelMatrix*vec4(position,1.);
+        float shore=smoothstep(0.,.17,min(bank,1.-bank));
+        float flow=sin(world.x*.333+world.z*.211-t*.84);
+        float crossflow=sin(world.x*.49-world.z*.44+t*.55);
+        world.y+=shore*(flow*.115+crossflow*.052);
+        vPosition=world.xyz;
+        gl_Position=projectionMatrix * viewMatrix * world;
       }`,
     fragmentShader:`
       uniform float t;
       uniform float lightMix;
+      uniform vec3 sunDirection;
+      uniform vec3 skyTop;
+      uniform vec3 skyHorizon;
+      uniform vec3 bankTint;
       uniform vec3 base;
       uniform vec3 gleam;
       uniform vec3 dark;
@@ -74,15 +92,21 @@ function makeWater() {
         vec3 view=normalize(cameraPosition-vPosition);
         float grazing=pow(1.-max(0.,dot(n,view)),2.);
         vec3 reflected=reflect(-view,n);
-        vec3 sun=normalize(mix(vec3(-.61,.63,.40),vec3(-.79,.25,.37),lightMix));
-        float solar=max(0.,dot(reflected,sun));
+        float solar=max(0.,dot(reflected,sunDirection));
         float spec=pow(solar,160.)*1.2+pow(solar,37.)*.14;
-        vec2 reflectUV=projected.xy/projected.w;
-        reflectUV=clamp(reflectUV+slope*(.11+grazing*.065),0.001,0.999);
-        vec2 blur=vec2(.0009,.0015)*(1.+grazing);
-        vec3 reflection=texture2D(tDiffuse,reflectUV).rgb*.70;
-        reflection+=texture2D(tDiffuse,reflectUV+blur).rgb*.15;
-        reflection+=texture2D(tDiffuse,reflectUV-blur).rgb*.15;
+        vec3 reflection;
+        ${reflectScene?`
+          vec2 reflectUV=projected.xy/projected.w;
+          reflectUV=clamp(reflectUV+slope*(.11+grazing*.065),0.001,0.999);
+          vec2 blur=vec2(.0009,.0015)*(1.+grazing);
+          reflection=texture2D(tDiffuse,reflectUV).rgb*.70;
+          reflection+=texture2D(tDiffuse,reflectUV+blur).rgb*.15;
+          reflection+=texture2D(tDiffuse,reflectUV-blur).rgb*.15;
+        `:`
+          float up=max(reflected.y,0.);
+          reflection=mix(skyHorizon,skyTop,smoothstep(.09,.95,up));
+          reflection=mix(bankTint,reflection,smoothstep(.01,.22,up));
+        `}
         float shore=min(bank,1.-bank);
         float glint=smoothstep(.74,.98,w1*.43+w2*.36+w3*.21);
         float edges=(1.-smoothstep(.005,.046,shore+sin(x*.58-t*.27)*.006))*glint;
@@ -97,9 +121,12 @@ function makeWater() {
         #include <colorspace_fragment>
       }`,
   };
-  const resolution=matchMedia('(max-width: 760px)').matches?384:640;
-  const water=new Reflector(geometry,{shader,textureWidth:resolution,textureHeight:resolution,multisample:0,clipBias:.002});
-  water.position.y=-.72;
+  const targets=profiles.water.reflectionTarget;
+  const resolution=matchMedia('(max-width: 760px)').matches?targets.narrow:targets.wide;
+  const water=reflectScene
+    ? new Reflector(geometry,{shader,textureWidth:resolution,textureHeight:resolution,multisample:0,clipBias:.002})
+    : new THREE.Mesh(geometry,new THREE.ShaderMaterial(shader));
+  water.position.y=profiles.water.height;
   water.rotation.x=-Math.PI/2;
   return water;
 }
@@ -118,24 +145,21 @@ export async function makeWorld3D(host,pick,releaseFollow) {
   const camera=new THREE.PerspectiveCamera(48,1,.5,1100);
   const controls=new OrbitControls(camera,renderer.domElement);
   controls.minDistance=12;controls.maxDistance=590;controls.maxPolarAngle=Math.PI*.45;
-  controls.enableDamping=true;controls.dampingFactor=.14;
+  controls.enableDamping=!reduceMotion;controls.dampingFactor=.14;
   controls.panSpeed=.7;controls.zoomSpeed=1.15;
 
-  const light=new THREE.DirectionalLight('#ffe4b3',3.4);
-  light.position.set(-84,127,72);light.castShadow=true;
+  const light=new THREE.DirectionalLight();
+  light.castShadow=true;
   Object.assign(light.shadow.camera,{left:-167,right:167,top:135,bottom:-135,near:3,far:335});
   light.shadow.mapSize.set(2048,2048);light.shadow.bias=-.0002;light.shadow.normalBias=.18;
-  const skyLight=new THREE.HemisphereLight('#c6e0ec','#666047',2.1);
+  const skyLight=new THREE.HemisphereLight();
   scene.add(light,skyLight);
-  const gradient=(night)=>imageTexture(512,(ctx,n)=>{
+  const gradient=(colors)=>imageTexture(512,(ctx,n)=>{
     const stops=ctx.createLinearGradient(0,0,0,n);
-    stops.addColorStop(0,night?'#23394e':'#547c94');
-    stops.addColorStop(.5,night?'#ac7662':'#a0b9bf');
-    stops.addColorStop(.64,night?'#665e68':'#d7d6af');
-    stops.addColorStop(1,night?'#222b32':'#626c57');
+    [0,.5,.64,1].forEach((offset,i)=>stops.addColorStop(offset,colors[i]));
     ctx.fillStyle=stops;ctx.fillRect(0,0,n,n);
   });
-  const skies=[gradient(false),gradient(true)];
+  const skies=[profiles.day,profiles.dusk].map(({sky})=>gradient(sky.gradient));
   const pmrem=new THREE.PMREMGenerator(renderer);
   const envs=skies.map(sky=>{
     sky.mapping=THREE.EquirectangularReflectionMapping;
@@ -144,7 +168,9 @@ export async function makeWorld3D(host,pick,releaseFollow) {
   scene.environmentIntensity=.67;
 
   const surfaces=buildSurfaces(renderer);
-  const water=makeWater();
+  const parameters=new URLSearchParams(location.search);
+  const reflectScene=parameters.get('reflection')!=='sky';
+  const water=makeWater(reflectScene);
   scene.add(water);
   for(const [offsetA,offsetB,mat,y] of [
     [-width-3,-width,surfaces.retaining,-.16], [width,width+3,surfaces.retaining,-.16],
@@ -162,14 +188,14 @@ export async function makeWorld3D(host,pick,releaseFollow) {
   };
   const pbr=['map','normalMap','roughnessMap'];
   const assets=await Promise.allSettled([
-    surfaceMaps(renderer,'concrete',pbr,[3,2]),
+    surfaceMaps(renderer,'concrete',[...pbr,'aoMap'],[3,2]),
     surfaceMaps(renderer,'land',['map','normalMap']),
     surfaceMaps(renderer,'metal',pbr,[1.5,1]),
     new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'assets/footbridge.glb'),
   ]);
   const missing=assets.find(result=>result.status==='rejected');
   if(missing){
-    controls.dispose();water.dispose();
+    controls.dispose();water.dispose?.();water.material.dispose();
     for(const child of scene.children)child.geometry?.dispose();
     cube.dispose();
     Object.values(surfaces).forEach(mat=>{mat.map.dispose();mat.dispose();});
@@ -181,7 +207,7 @@ export async function makeWorld3D(host,pick,releaseFollow) {
   }
   const [concrete,land,metal,bridgeAsset]=assets.map(result=>result.value);
   const cement=(color,roughness)=>new THREE.MeshStandardMaterial({
-    color,roughness,...concrete,
+    color,roughness,...concrete,aoMapIntensity:.52,
     normalScale:new THREE.Vector2(.52,.52),
   });
   const terrainSurface=new THREE.MeshStandardMaterial({
@@ -202,8 +228,9 @@ export async function makeWorld3D(host,pick,releaseFollow) {
   const litGlass=new THREE.MeshStandardMaterial({
     color:'#617270',roughness:.38,metalness:.34,emissive:'#ffc777',emissiveIntensity:0,
   });
-  const accentLights=[[-102,-43,2.6],[-29,-31,5],[-25,4,7.2],[65,80,4.1]].map(([x,z,y])=>{
-    const lamp=new THREE.PointLight('#ffc278',0,15,2);
+  const accentLights=profiles.localLights.map(([x,y,z])=>{
+    const {color,distance,decay}=profiles.localLight;
+    const lamp=new THREE.PointLight(color,0,distance,decay);
     lamp.position.set(x,y,z);scene.add(lamp);
     return lamp;
   });
@@ -400,23 +427,33 @@ export async function makeWorld3D(host,pick,releaseFollow) {
     group.forEach((item,index)=>{item.updateMatrix();model.setMatrixAt(index,item.matrix);item.removeFromParent();});
     sceneObjects.add(model);
   }
+  const gltfMaps=maps=>Object.fromEntries(Object.entries(maps).map(([slot,texture])=>{
+    const map=texture.clone();
+    map.flipY=false;
+    map.needsUpdate=true;
+    return [slot,map];
+  }));
+  const bridgeConcrete=gltfMaps(concrete);
+  const bridgeMetal=gltfMaps(metal);
   let mixer;
   const bridgeMesh=bridgeAsset.scene;
   bridgeMesh.position.set(bridge.x,0,bridge.z);
   bridgeMesh.traverse(node=>{
     if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}
     if(/Weathered concrete|Concrete deck/.test(node.material?.name)){
-      Object.assign(node.material,concrete);
+      Object.assign(node.material,bridgeConcrete);
+      node.material.aoMapIntensity=.52;
       node.material.normalScale.set(.54,.54);
     }
     if(node.material?.name==='River patinated steel'){
-      Object.assign(node.material,metal);
+      Object.assign(node.material,bridgeMetal);
       node.material.color.set('#62b2a1');
       node.material.normalScale.set(.32,.32);
       node.material.roughness=.76;
     }
   });
   scene.add(bridgeMesh);
+  const deckHeight=sampleBridgeDeck(bridgeMesh);
   if(bridgeAsset.animations.length){
     mixer=new THREE.AnimationMixer(bridgeMesh);
     mixer.clipAction(bridgeAsset.animations[0]).play();
@@ -425,7 +462,7 @@ export async function makeWorld3D(host,pick,releaseFollow) {
   for(let distance=2;distance<routeEnd;distance+=3.6){
     const [x,z]=routePosition(distance);
     const [nextX,nextZ]=routePosition(distance+1.34);
-    const height=bridgeHeight(x,z)+(Math.abs(x-bridge.x)<4.2 && Math.abs(z-bridge.z)<31?.105:.009);
+    const height=deckHeight(x,z)+.022;
     route.push([x,height,z,Math.atan2(nextX-x,nextZ-z)]);
   }
   const routeColor=new THREE.MeshBasicMaterial({color:'#f5c664',toneMapped:false});
@@ -440,7 +477,7 @@ export async function makeWorld3D(host,pick,releaseFollow) {
   points.forEach(({at},index)=>{
     const [x,z]=trail[at];
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(2.33,2.33,.38),new THREE.MeshBasicMaterial({color:'#e7ce78',toneMapped:false}));
-    mesh.position.set(x,bridgeHeight(x,z)+3.8,z);
+    mesh.position.set(x,deckHeight(x,z)+3.8,z);
     mesh.rotation.z=Math.PI/4;
     mesh.userData.pointIndex=index;
     pinMeshes.push(mesh);pinRoot.add(mesh);
@@ -507,17 +544,27 @@ export async function makeWorld3D(host,pick,releaseFollow) {
   },{signal:signal.signal});
   renderer.domElement.addEventListener('pointercancel',()=>{down=null;},{signal:signal.signal});
 
+  const foam=reduceMotion?null:makeFoamPoints(renderer);
+  if(foam){scene.add(foam.object);foam.update(0);}
   function lightMode(dusk){
+    const profile=dusk?profiles.dusk:profiles.day;
     const n=dusk?1:0;
     scene.background=skies[n];scene.environment=envs[n].texture;
-    scene.fog=new THREE.Fog(dusk?'#989296':'#b4c6c7',185,545);
+    scene.fog=new THREE.Fog(profile.fog,185,545);
     water.material.uniforms.lightMix.value=n;
-    light.color.set(dusk?'#ffad6d':'#ffe3b6');light.intensity=dusk?1.65:3.35;
-    skyLight.color.set(dusk?'#9aaec8':'#c3dfec');skyLight.intensity=dusk?1.68:1.95;
-    lampMat.emissiveIntensity=dusk?2.0:.18;
-    litGlass.emissiveIntensity=dusk?.73:0;
-    accentLights.forEach(lamp=>lamp.intensity=dusk?28:0);
-    renderer.toneMappingExposure=dusk?1.01:1.14;
+    light.position.set(...profile.sun.position);
+    light.color.set(profile.sun.color);light.intensity=profile.sun.intensity;
+    water.material.uniforms.sunDirection.value.copy(light.position).normalize();
+    water.material.uniforms.skyTop.value.set(profile.sky.gradient[0]);
+    water.material.uniforms.skyHorizon.value.set(profile.sky.gradient[2]);
+    water.material.uniforms.bankTint.value.set(profile.sky.ground);
+    skyLight.color.set(profile.sky.color);skyLight.groundColor.set(profile.sky.ground);
+    skyLight.intensity=profile.sky.intensity;
+    lampMat.emissiveIntensity=profile.lamps.emissive;
+    litGlass.emissiveIntensity=profile.lamps.windows;
+    accentLights.forEach(lamp=>lamp.intensity=profile.lamps.intensity);
+    renderer.toneMappingExposure=profile.exposure;
+    foam?.light(dusk);
   }
   function reset(){
     controls.target.set(-31,3,-7);
@@ -533,10 +580,12 @@ export async function makeWorld3D(host,pick,releaseFollow) {
   }
   const observer=new ResizeObserver(resize);
   host.append(renderer.domElement);observer.observe(host);resize();
+  const measure=parameters.get('measure')==='1'
+    ? measureRendering(host,renderer,reflectScene?'평면 반사':'계산 반사') : null;
   let at=trail[0], previous=trail[0], selected=0, following=false, stride=0;
   function detailView() {
     const [x,z]=at;
-    const height=bridgeHeight(x,z);
+    const height=deckHeight(x,z);
     controls.target.set(x,height+1.75,z-4);
     camera.position.set(x+12,height+7,z+21);
     controls.update();
@@ -550,8 +599,12 @@ export async function makeWorld3D(host,pick,releaseFollow) {
     },
     frame(dt){
       const step=Math.hypot(at[0]-previous[0],at[1]-previous[1]);
-      if(!reduceMotion){water.material.uniforms.t.value+=dt;mixer?.update(dt);}
-      actor.position.set(at[0],bridgeHeight(...at)+.19,at[1]);
+      if(!reduceMotion){
+        water.material.uniforms.t.value+=dt;
+        foam?.update(water.material.uniforms.t.value);
+        mixer?.update(dt);
+      }
+      actor.position.set(at[0],deckHeight(...at),at[1]);
       if(step>.01){
         actor.rotation.y=Math.atan2(at[0]-previous[0],at[1]-previous[1]);
         stride+=step;
@@ -564,8 +617,9 @@ export async function makeWorld3D(host,pick,releaseFollow) {
         for(const joint of [...legs,...arms])joint.rotation.x*=.84;
       }
       if(following){
-        const nextX=(at[0]-controls.target.x)*.045;
-        const nextZ=(at[1]-controls.target.z)*.045;
+        const followRate=reduceMotion?1:.045;
+        const nextX=(at[0]-controls.target.x)*followRate;
+        const nextZ=(at[1]-controls.target.z)*followRate;
         controls.target.x+=nextX;controls.target.z+=nextZ;camera.position.x+=nextX;camera.position.z+=nextZ;
       }
       previous=at;
@@ -576,10 +630,10 @@ export async function makeWorld3D(host,pick,releaseFollow) {
         pin.quaternion.copy(camera.quaternion);
         pin.rotateZ(Math.PI/4);
       });
-      renderer.render(scene,camera);
+      measure?.before();renderer.render(scene,camera);measure?.after();
     },
     destroy(){
-      signal.abort();observer.disconnect();controls.dispose();mixer?.stopAllAction();mixer?.uncacheRoot(bridgeMesh);
+      measure?.destroy();signal.abort();observer.disconnect();controls.dispose();mixer?.stopAllAction();mixer?.uncacheRoot(bridgeMesh);
       const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
       scene.traverse(node=>{
         if(node.isInstancedMesh)node.dispose();
@@ -589,8 +643,9 @@ export async function makeWorld3D(host,pick,releaseFollow) {
       });
       geometries.forEach(g=>g.dispose());skeletons.forEach(s=>s.dispose());
       materials.forEach(m=>{for(const value of Object.values(m))if(value?.isTexture)textures.add(value);m.dispose();});
+      textures.add(metal.map);textures.add(metal.normalMap);textures.add(metal.roughnessMap);
       textures.forEach(t=>t.dispose());envs.forEach(target=>target.dispose());skies.forEach(t=>t.dispose());
-      water.dispose();light.shadow.dispose();pmrem.dispose();renderer.dispose();renderer.domElement.remove();
+      water.dispose?.();light.shadow.dispose();pmrem.dispose();renderer.dispose();renderer.domElement.remove();
     },
   };
 }

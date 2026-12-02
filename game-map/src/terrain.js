@@ -63,3 +63,30 @@ export function makeTerrain(side,material) {
   mesh.receiveShadow=true;
   return mesh;
 }
+
+export function makeRiverSurface() {
+  const stations=[landscapeRiver[0]];
+  for(const [index,[x,z]] of landscapeRiver.slice(1).entries()){
+    const [a,b]=landscapeRiver[index];
+    const steps=Math.ceil(Math.hypot(x-a,z-b)/3.5);
+    for(let step=1;step<=steps;step++)stations.push([a+(x-a)*step/steps,b+(z-b)*step/steps]);
+  }
+  const across=12;
+  const positions=[],uv=[],indices=[];
+  for(const [row,[x,z]] of stations.entries()){
+    for(let column=0;column<=across;column++){
+      const bank=column/across;
+      positions.push(x,0,z+(2*bank-1)*width);
+      uv.push(row/(stations.length-1),bank);
+      if(row===0||column===0)continue;
+      const end=row*(across+1)+column;
+      const previous=end-across-1;
+      indices.push(previous-1,previous,end-1,previous,end,end-1);
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geometry.setIndex(indices);
+  return geometry;
+}

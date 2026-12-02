@@ -55,3 +55,20 @@ h1,h2,p{margin:0}
   .modes button{min-height:44px;padding-inline:9px;font-size:.82rem}
   .stage-title{max-width:calc(100% - 120px)}
 }
+
+.render-measure{position:absolute;right:12px;bottom:44px;background:#172c31;color:#f6f9f6;padding:5px 9px;font-size:.75rem;font-variant-numeric:tabular-nums;pointer-events:none}
+
+.modes button { min-height:48px }
+.tools button { min-width:48px;min-height:48px }
+.real-pixel { image-rendering:pixelated }
+.map-markers { position:absolute;inset:0;pointer-events:none }
+.real-marker { position:absolute;transform:translate(-50%,-50%);min-width:48px;min-height:48px;background:transparent;border:0;pointer-events:auto;display:grid;place-items:center }
+.real-marker::before { content:"";width:14px;height:14px;background:#eaddab;border:2px solid #172c31;box-shadow:0 1px 3px #172c316a;transform:rotate(45deg) }
+.real-marker span { display:none;position:absolute;left:50%;bottom:40px;transform:translateX(-50%);width:max-content;max-width:10rem;padding:3px 7px;background:var(--ink);color:var(--paper);font-size:.75rem;border-left:3px solid var(--current) }
+.real-marker.chosen::before { background:var(--current);width:17px;height:17px }
+.real-marker.chosen span { display:block }
+.geo-credit { display:block;margin-top:12px;color:var(--muted);font-size:.67rem;line-height:1.45 }
+@media(max-width:768px){
+  main { grid-template-columns:minmax(0,1fr) }
+  .bar { padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right)) }
+}

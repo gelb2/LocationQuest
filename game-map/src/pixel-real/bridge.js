@@ -1,0 +1,40 @@
+import { bridgeRails } from '../mapped/bridge-details.js';
+import { pixelFace } from '../lighting.js';
+import { depth, polygonPath } from './projection.js';
+
+function line(ctx, start, end, color, width) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(...start);
+  ctx.lineTo(...end);
+  ctx.stroke();
+}
+
+export function pixelBridge(ctx, bridge, camera, dusk) {
+  const { project, scale } = camera;
+  const y = bridge.deckY;
+  const rails = bridgeRails(bridge).sort((a, b) => depth(a.start) + depth(a.end) - depth(b.start) - depth(b.end));
+  polygonPath(ctx, bridge, project, () => y);
+  ctx.save();
+  ctx.clip('evenodd');
+  ctx.fillStyle = pixelFace(bridge.widthM >= 7 ? '#71736b' : '#a99976', .82, dusk);
+  ctx.fill('evenodd');
+  if (bridge.widthM >= 7 && scale > .27 && rails.length === 2) {
+    const a = rails[0], b = rails[1];
+    const midpoint = (first, second) => [(first[0] + second[0]) / 2, (first[1] + second[1]) / 2];
+    const direct = Math.hypot(a.start[0] - b.start[0], a.start[1] - b.start[1]);
+    const crossed = Math.hypot(a.start[0] - b.end[0], a.start[1] - b.end[1]);
+    const start = midpoint(a.start, direct < crossed ? b.start : b.end);
+    const end = midpoint(a.end, direct < crossed ? b.end : b.start);
+    ctx.setLineDash([2.5, 2]);
+    line(ctx, project(...start, y), project(...end, y), dusk ? '#d9be86' : '#ded4ab', .8);
+  }
+  ctx.restore();
+  if (scale < .22) return;
+  for (const { start, end, posts } of rails) {
+    line(ctx, project(...start, y + 1.1), project(...end, y + 1.1), '#434e46', 1.4);
+    line(ctx, project(...start, y + 1.45), project(...end, y + 1.45), dusk ? '#91876c' : '#c3bf99', .75);
+    for (const point of posts) line(ctx, project(...point, y), project(...point, y + 1.45), '#414940', .85);
+  }
+}

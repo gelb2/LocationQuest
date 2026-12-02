@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { groundSampler } from './mapped/spatial.js';
+import { loadMappedScene } from './mapped/load-scene.js';
+import { GeometryBatch } from './world-real/geometry.js';
+import { waterGeometry } from './world-real/water-mesh.js';
+
+const base = new URL('../public/data/gyeongan/', import.meta.url);
+const hash = bytes => createHash('sha256').update(Buffer.from(bytes)).digest('hex');
+
+function fileFetcher(transform = (_, bytes) => bytes) {
+  return async url => new Response(transform(url, await readFile(new URL(url))));
+}
+
+test('the scene loader checks the bytes and keeps the display point bound to its sourced bridge', async () => {
+  const scene = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const bridge = scene.places.landmarks.find(item => item.id === 'songjeong');
+  const outline = scene.mobility.bridges.find(item => item.sourceId === bridge.ref);
+  assert.deepEqual(bridge.point, outline.point);
+  assert.equal(bridge.fieldValidated, false);
+  assert.ok(scene.vegetation.trees.every(tree => tree.source === 'street_trees'));
+  assert.ok(scene.structures.buildings.some(building => building.source === 'building_coverage'));
+});
+
+test('the loader rejects a layer changed in transit, even when the length is unchanged', async () => {
+  const fetcher = fileFetcher((url, bytes) => {
+    if (url.includes('/surface-')) bytes[bytes.length - 1] = 32;
+    return bytes;
+  });
+  await assert.rejects(loadMappedScene(base.href, { fetcher, hash }), /해시/);
+});
+
+test('the loader also rejects a layer that is one byte too large', async () => {
+  const fetcher = fileFetcher((url, bytes) => url.includes('/mobility-')
+    ? Buffer.concat([bytes, Buffer.from(' ')])
+    : bytes);
+  await assert.rejects(loadMappedScene(base.href, { fetcher, hash }), /자료 크기/);
+});
+
+test('elevation is sampled on the same two planes as the Three.js ground grid', () => {
+  const height = groundSampler({ cols: 2, rows: 2, origin: [0, 0], pitch: 20, heights: [0, 20, 40, 100] });
+  assert.equal(height(5, 10), 25);
+  assert.equal(height(15, 10), 45);
+  assert.equal(height(100, 100), 100);
+  assert.equal(height(-1, -1), 0);
+});
+
+test('both water and land meshes exclude holes and face upward', () => {
+  const shape = {
+    ring: [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]],
+    holes: [[[3, 3], [3, 7], [7, 7], [7, 3], [3, 3]]],
+  };
+  const terrain = new GeometryBatch();
+  terrain.floor(shape, () => 0, 3);
+  const water = waterGeometry([shape], 3);
+  const waterVertices = water.getAttribute('position').array;
+  try {
+    assert.equal(areaFacingUp(terrain.vertices), 84);
+    assert.equal(areaFacingUp(waterVertices, true), 84);
+    const distance = water.getAttribute('bankDistance').array;
+    assert.ok(distance.some(value => value > .5));
+    assert.ok(distance.some(value => value === 0));
+  } finally {
+    water.dispose();
+  }
+});
+
+function areaFacingUp(vertices, horizontal = false) {
+  let area = 0;
+  for (let i = 0; i < vertices.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = vertices.slice(i, i + 9);
+    const normal = horizontal ? (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+      : (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+    assert.ok(normal > 0);
+    area += normal / 2;
+  }
+  return area;
+}
+
+test('water shore effects omit shared water boundaries and the crop line', async () => {
+  const { shoreline } = await import('./mapped/shoreline.js');
+  const m = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const banks = shoreline(m.surface.water, m.manifest.bounds);
+  assert.ok(banks.length < m.surface.water.reduce((count, item) => count + item.ring.length - 1, 0));
+  const join = new Set(['295.04,-210.91', '307.21,-140.14']);
+  assert.ok(!banks.some(({ a, b }) => join.has(a.join(',')) && join.has(b.join(','))));
+  assert.ok(!banks.some(({ a, b }) => a[0] < -558 && b[0] < -558));
+  const { shoreDetails } = await import('./mapped/shore-details.js');
+  const detail = shoreDetails(m);
+  assert.ok(detail.length > 50 && detail.length < 400);
+  assert.ok(detail.some(item => item.reed) && detail.some(item => !item.reed));
+  assert.deepEqual(detail, shoreDetails(m));
+});
+
+test('changing place after a close view preserves the overview angle and clears terrain', async () => {
+  const { mappedCamera } = await import('./world-real/camera.js');
+  const canvas = new EventTarget();
+  canvas.ownerDocument = new EventTarget();
+  canvas.style = {};
+  const view = mappedCamera(canvas, [-500, -400, 500, 400], {
+    compact: false, reduced: true, ground: () => 35, changed() {},
+  });
+  try {
+    view.reset();
+    view.focus({ point: [120, 85], baseY: 3 });
+    const initial = view.camera.position.clone();
+    view.detailView();
+    assert.equal(view.camera.isPerspectiveCamera, true);
+    assert.ok(view.camera.position.y >= 42);
+    view.focus({ point: [-60, 155], baseY: 5 });
+    assert.equal(view.camera.isOrthographicCamera, true);
+    const delta = view.camera.position.clone().sub(initial);
+    assert.ok(Math.hypot(delta.x + 180, delta.y - 2, delta.z - 70) < .000001);
+  } finally {
+    view.dispose();
+  }
+});
+
+test('terrain materials keep separate repeatable fields for soil, stones, grass and current', async () => {
+  const { surfaceFields, bankBands } = await import('./mapped/surface-detail.js');
+  const size = 128;
+  const fields = surfaceFields(size);
+  assert.equal(fields.length, size * size * 4);
+  assert.deepEqual(fields, surfaceFields(size));
+  for (let channel = 0; channel < 4; channel++) {
+    const shades = new Set();
+    let seam = 0;
+    for (let i = channel; i < fields.length; i += 4) shades.add(fields[i]);
+    for (let row = 0; row < size; row++) {
+      const start = row * size * 4 + channel;
+      seam += Math.abs(fields[start] - fields[start + (size - 1) * 4]);
+    }
+    assert.ok(shades.size > 100);
+    assert.ok(seam / size < 19);
+  }
+  assert.ok(fields.some((value, i) => i % 4 === 0 && value !== fields[i + 3]));
+  for (let i = 1; i < bankBands.length; i++) {
+    assert.ok(bankBands[i].width < bankBands[i - 1].width);
+    assert.ok(bankBands[i].value > bankBands[i - 1].value);
+  }
+});
