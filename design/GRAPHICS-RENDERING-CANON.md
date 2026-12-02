@@ -61,3 +61,22 @@ iOS Safari와 Android Chrome에서 첫 열기, 확대·회전, 복귀, 자원 �
 지물 데이터는 원본 지물 ID·좌표·속성을 인계한다. 건물·교량·식생·수면·제방은 각 유형의 모듈에서 메시, 스프라이트, 재질과 배치 규칙을 조립한다. 실제 정면처럼 별도로 제작한 지물은 지물 ID로 연결한 개별 자산에 둔다. 단순 반복 건물과 식생은 같은 재질을 공유하고 배치로 그린다. 대표 자산 교체는 해당 조립 모듈에서 처리한다.
 
 장면 진입점은 카메라·입력·프레임과 지물 조립 결과를 연결한다. 각 지물 모듈에서 DOM 입력이나 프레임 스케줄을 등록하지 않는다. 화면을 여는 동안 받은 GPU 자원, 반사 타깃, 이벤트와 렌더 루프는 각 생성 지점에서 해제 경로와 짝을 맞춘다. 로드 실패, 모드 전환, 숨김, 컨텍스트 손실과 재진입을 각각 검사한다. [렌더러 구조 전수진단](../research/RENDERER-ARCHITECTURE-AUDIT.md)
+
+
+## 송정교 진입부 개선 계획
+
+현재 지도에서 송정교 양쪽의 도로 중심선 끝을 샘플링했다. 화면에 그리는 도로 높이는 9.62m와 8.48m이고, 일정하게 쓰는 상판 높이는 6.92m다. 차이는 2.70m와 1.56m다. 이 값은 장면 좌표의 차이다. 길 끝과 상판 경계가 서로 다른 좌표에 있으며, 상판 높이는 현장 측량 전의 표현값이다. [도로 메시](../game-map/src/world-real/roads.js) · [상판 조립](../game-map/src/world-real/bridges.js)
+
+| 외부 사례 | 송정교에 적용할 부분 |
+| --- | --- |
+| Fortnite의 도로 제작과 Unreal Engine Landscape Splines는 같은 중심선으로 길 메시와 지형을 맞추고, 길 폭 밖에서 표고 변형 폭을 줄인다. | 육지의 양쪽 접속 구간에만 도로와 지형을 함께 맞춘다. 길 가장자리에서 주변 지표까지 높이 보정이 줄어들게 한다. 수체 위는 상판으로 이어간다. [Fortnite 도로 제작](https://dev.epicgames.com/documentation/fortnite/creating-roads-and-pathways-in-unreal-editor-for-fortnite) · [Unreal Landscape Splines](https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-splines-in-unreal-engine) |
+| ASAM OpenDRIVE는 종단 높이와 도로 폭 방향의 횡단 형상을 따로 표현한다. | 도로·상판 경계에서 같은 횡단 단면을 사용한다. 경계의 좌우 높이와 폭을 같게 두고, 연결 경사와 양옆 둔치의 변화를 각 축으로 계산한다. [OpenDRIVE 도로 고도](https://publications.pages.asam.net/standards/ASAM_OpenDRIVE/ASAM_OpenDRIVE_Specification/1.8.0/specification/10_roads/10_05_elevation.html) |
+| Unreal Engine의 정적 메시 소켓은 부품을 지정한 위치와 방향에 붙인다. | 교량 에셋에는 양 끝의 연결 기준점과 방향을 남긴다. 단면의 좌우 정점은 조립 코드에서 읽는다. 난간의 끝과 연석은 해당 기준점으로 배치하며, 바닥면도 같은 단면을 읽어 위치를 맞춘다. [Unreal 정적 메시 소켓](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-sockets-with-static-meshes-in-unreal-engine) |
+| Cesium은 지형 타일 아래로 내린 메시로 틈을 가린다. | 위에서 보이는 도로·상판 접점을 맞춘 뒤, 아래에서 노출되는 가장자리의 미세 틈에 한해 측면 연결을 검토한다. [Cesium 지형 이음](https://cesium.com/learn/cesium-native/ref-doc/structCesiumGltfContent_1_1SkirtMeshMetadata.html) |
+
+1. 양쪽 도로의 중심선 끝, 상판 외곽과 만나는 위치, 물 경계를 같은 미터 좌표로 대조한다. 도로 중심선과 상판의 종단 높이를 그려 현재 단차를 재현한다.
+2. 한쪽 접속부의 도로·상판·둔치에서 공유할 횡단 단면을 만든다. 양 끝의 높이와 경사를 잇는 곡선을 만들고 지형 보정 범위를 육지에 제한한다. 추정 높이와 원본 값을 별도로 적는다.
+3. 생성한 단면을 도로·상판·난간의 조립에 넘긴다. 공유 경계 정점이 일치하고 겹친 면·빈 삼각형이 없으며 수면 경계가 유지되는지 검사한다. 필요하면 반대쪽에 같은 규칙을 적용한다.
+4. 맥미니 Safari의 양쪽 진입·측면·교량 아래 구도에서 틈, 튀어나온 상판, 표면 깜박임과 난간 단절을 비교한다. 먼저 재질이 단순한 상태에서 형상을 확인한 뒤 콘크리트·아스팔트·젖은 흙의 이음과 낮·저녁을 본다. 같은 구도의 프레임 간격과 드로콜을 기록한다.
+
+진입부 이후에는 수면·제방 경계에서 물결, 흐림 정도와 그늘이 수심 표현에 따라 달라지도록 비교한다. 청석공원에서 원경의 명암을 낮추고 전경의 풀·자갈·젖은 가장자리와 보행로가 먼저 읽히게 한다. [수면과 광원](LIGHTING-EFFECTS-CANON.md) · [OPEN CRAB 비교 기준](../THREEJS-ART-PRODUCTION-CANON.md)
