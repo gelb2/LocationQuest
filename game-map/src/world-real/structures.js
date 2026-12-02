@@ -72,6 +72,6 @@ export function assembleVegetation(group, trees) {
     }
   }
   crowns.instanceMatrix.needsUpdate=trunks.instanceMatrix.needsUpdate=true;
-  crowns.castShadow=trunks.castShadow=true;crowns.receiveShadow=true;
+  crowns.castShadow=trunks.castShadow=true;crowns.receiveShadow=trunks.receiveShadow=true;
   group.add(crowns,trunks);
 }

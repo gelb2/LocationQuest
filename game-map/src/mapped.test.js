@@ -218,3 +218,40 @@ test('sparse specular points stay on window glass or the exposed top of bridge r
     }));
   }
 });
+
+test('sunlight projects from upper left in 2D and the default 3D cameras', async () => {
+  const { Vector3 } = await import('three');
+  const { profiles, projectShadow } = await import('./lighting.js');
+  const { pixelProjection } = await import('./pixel-real/projection.js');
+  const { mappedCamera } = await import('./world-real/camera.js');
+  const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
+  const cameras = mappedCamera(canvas, [-150, -150, 150, 150], {
+    compact: false, reduced: true, ground: () => 0, changed() {},
+  });
+  const pixel = pixelProjection(900, 600, [0, 0], 1);
+  const [cx, cy] = pixel(0, 0);
+  try {
+    cameras.resize(900, 600);
+    const assertProjectedSun = camera => {
+      camera.updateMatrixWorld();
+      const target = new Vector3(0, 2, 0);
+      const center = target.clone().project(camera);
+      for (const { sun } of [profiles.day, profiles.dusk]) {
+        const visible = target.clone().addScaledVector(new Vector3(...sun.position).normalize(), 12).project(camera);
+        assert.ok(visible.x < center.x && visible.y > center.y);
+        const [x, z] = projectShadow(0, 0, 8, sun.position);
+        const shadow = new Vector3(x, 2, z).project(camera);
+        assert.ok(shadow.x > center.x && shadow.y < center.y);
+        const [px, py] = pixel(x, z);
+        assert.ok(px > cx && py > cy);
+      }
+    };
+    cameras.reset();
+    assertProjectedSun(cameras.camera);
+    cameras.focus({ point: [0, 0], baseY: 0 });
+    cameras.detailView();
+    assertProjectedSun(cameras.camera);
+  } finally {
+    cameras.dispose();
+  }
+});

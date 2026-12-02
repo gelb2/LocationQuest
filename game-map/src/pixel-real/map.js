@@ -8,6 +8,7 @@ import { pixelTerrain } from './terrain.js';
 import { loadPixelSurfaces } from './surfaces.js';
 import { makePixelWater } from './water.js';
 import { pixelObjects } from './objects.js';
+import { paintCastShadows } from './cast-shadows.js';
 
 export async function makePixelScene(stage, data, select, signal) {
   const materials = await loadPixelSurfaces();
@@ -19,6 +20,7 @@ export async function makePixelScene(stage, data, select, signal) {
   const ctx=canvas.getContext('2d',{alpha:false});
   const base=document.createElement('canvas');
   const foreground=document.createElement('canvas');
+  const shadowMask=document.createElement('canvas');
   const ground=groundSampler(data.elevation);
   const places=data.places.landmarks;
   const shore = shoreDetails(data);
@@ -34,8 +36,8 @@ export async function makePixelScene(stage, data, select, signal) {
   function resize(){
     const box=stage.getBoundingClientRect();
     const ratio=Math.min(1,Math.max(.5,650/Math.max(box.width,1)));
-    canvas.width=base.width=foreground.width=Math.max(2,Math.round(box.width*ratio));
-    canvas.height=base.height=foreground.height=Math.max(2,Math.round(box.height*ratio));
+    canvas.width=base.width=foreground.width=shadowMask.width=Math.max(2,Math.round(box.width*ratio));
+    canvas.height=base.height=foreground.height=shadowMask.height=Math.max(2,Math.round(box.height*ratio));
     dirty=true;
   }
   const observer=new ResizeObserver(resize);
@@ -67,9 +69,10 @@ export async function makePixelScene(stage, data, select, signal) {
     const objects=foreground.getContext('2d');
     objects.clearRect(0,0,foreground.width,foreground.height);
     pixelTerrain(groundCtx, data, camera, ground, dusk, materials, banks, contacts);
+    paintCastShadows(groundCtx, shadowMask.getContext('2d'), data, camera, ground, dusk);
     paintWater(groundCtx,camera,0,dusk,false);
     pixelShoreDetails(objects,shore,ground,camera,dusk);
-    pixelObjects(objects,data,camera,ground,dusk);
+    pixelObjects(objects,data,camera,dusk);
     dirty=false;
   }
   function frame(now){

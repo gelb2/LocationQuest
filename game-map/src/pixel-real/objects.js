@@ -1,5 +1,5 @@
 import { buildingStyle, districtPalette, treeForm } from '../mapped/spatial.js';
-import { pixelFace, profiles, projectShadow } from '../lighting.js';
+import { pixelFace, profiles } from '../lighting.js';
 import { depth, polygonPath } from './projection.js';
 import { pixelBridge } from './bridge.js';
 
@@ -62,9 +62,22 @@ function drawBlock(ctx, item, camera, dusk, bridge, water) {
     }
   }
   polygonPath(ctx,item,camera.project,()=>maxY);
-  ctx.fillStyle=pixelFace(palette.roof,.9,dusk);ctx.fill('evenodd');
+  ctx.fillStyle = pixelFace(palette.roof, Math.max(.55, sun[1] / Math.hypot(...sun)), dusk);
+  ctx.fill('evenodd');
   ctx.strokeStyle=pixelFace(palette.trim,.6,dusk);ctx.lineWidth=bridge?1.4:.75;ctx.stroke();
   if (bridge) pixelBridge(ctx, item, camera, dusk, water);
+  else if (camera.scale > .30) {
+    for (const { a, b, normal } of edgeQuads([item.ring], camera, minY, maxY)) {
+      const direct = (normal[0] * sun[0] + normal[1] * sun[2]) / Math.hypot(sun[0], sun[2]);
+      if (direct < .3) continue;
+      ctx.beginPath();
+      ctx.moveTo(...camera.project(...a, maxY));
+      ctx.lineTo(...camera.project(...b, maxY));
+      ctx.lineWidth = .85;
+      ctx.strokeStyle = pixelFace(palette.trim, direct, dusk);
+      ctx.stroke();
+    }
+  }
 }
 
 const atlas=new Map();
@@ -73,10 +86,13 @@ function treeCel(variant,dusk){
   if(atlas.has(key))return atlas.get(key);
   const canvas=document.createElement('canvas');canvas.width=9;canvas.height=12;
   const context=canvas.getContext('2d');
-  const hues=['','#36483c',canopy[variant],'#78925c','#a0a578','','','#665849'];
+  const hues=['','#344638',canopy[variant],'#738d5c','#a4ab73','','','#665849'];
+  const sun = profiles[dusk ? 'dusk' : 'day'].sun.position;
   for(const [row,cel] of treeCels.entries())for(const [col,shade] of [...cel].entries()){
     if(shade==='0')continue;
-    const hue=hues[Number(shade)];context.fillStyle=dusk?pixelFace(hue,.24,true):hue;
+    const side = (4 - col) * .15 + (5 - row) * .096;
+    const direct = Math.max(0, Math.min(1, .33 + side * (sun[1] / 115 + .26)));
+    context.fillStyle = pixelFace(hues[Number(shade)], direct, dusk);
     context.fillRect(col,row,1,1);
   }
   atlas.set(key,canvas);
@@ -91,33 +107,13 @@ function tree(ctx, feature, camera, dusk) {
   ctx.drawImage(treeCel(form.variant,dusk),Math.round(px-width/2),Math.round(py-height),width,height);
 }
 
-export function pixelObjects(ctx, data, camera, ground, dusk) {
-  const light=profiles[dusk?'dusk':'day'];
+export function pixelObjects(ctx, data, camera, dusk) {
   const shapes = [
     ...data.structures.buildings.map(feature=>({ feature, kind:'building' })),
     ...data.mobility.bridges.map(feature=>({ feature, kind:'bridge' })),
     ...data.vegetation.trees.map(feature=>({ feature, kind:'tree' })),
   ];
   shapes.sort((a,b)=>depth(a.feature.point)-depth(b.feature.point));
-  ctx.fillStyle=light.pixels.cast;
-  for (const { feature, kind } of shapes) {
-    if (kind === 'bridge') continue;
-    if (kind === 'tree') {
-      const [x,z]=feature.point;
-      const form=treeForm(feature);
-      const [tx,tz]=projectShadow(x,z,form.height*.65,light.sun.position);
-      const [px,py]=camera.project(tx,tz,ground(tx,tz)+.16);
-      ctx.beginPath();
-      ctx.ellipse(px,py,Math.max(1,form.radius*camera.scale*1.55),Math.max(.6,form.radius*camera.scale*.75),.2,0,Math.PI*2);
-      ctx.fill();
-    } else {
-      polygonPath(ctx,feature,(x,z)=>{
-        const [sx,sz]=projectShadow(x,z,feature.heightM*.72,light.sun.position);
-        return camera.project(sx,sz,ground(sx,sz)+.12);
-      },()=>0);
-      ctx.fill('evenodd');
-    }
-  }
   for (const { feature, kind } of shapes) {
     if(kind==='tree') tree(ctx,feature,camera,dusk);
     else drawBlock(ctx,feature,camera,dusk,kind==='bridge',data.surface.water);

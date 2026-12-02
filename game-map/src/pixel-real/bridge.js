@@ -34,9 +34,9 @@ export function pixelBridge(ctx, bridge, camera, dusk, water) {
   if (scale < .22) return;
   const sun = profiles[dusk ? 'dusk' : 'day'].sun.position;
   for (const { start, end, posts, normal } of rails) {
-    line(ctx, project(...start, y + 1.1), project(...end, y + 1.1), '#434e46', 1.4);
-    line(ctx, project(...start, y + 1.45), project(...end, y + 1.45), dusk ? '#91876c' : '#c3bf99', .75);
     const light = (normal[0] * sun[0] + normal[1] * sun[2]) / Math.hypot(sun[0], sun[2]);
+    line(ctx, project(...start, y + 1.1), project(...end, y + 1.1), '#434e46', 1.4);
+    line(ctx, project(...start, y + 1.45), project(...end, y + 1.45), pixelFace(dusk ? '#897c66' : '#a7a58b', Math.max(.12, light), dusk), .75);
     for (const [index, point] of posts.entries()) {
       const head = project(...point, y + 1.45);
       line(ctx, project(...point, y), head, '#414940', .85);

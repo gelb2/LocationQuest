@@ -1,5 +1,10 @@
 export function waterFragment(reflection) {
   return `
+      #include <common>
+      #include <bsdfs>
+      #include <lights_pars_begin>
+      #include <shadowmap_pars_fragment>
+      #include <shadowmask_pars_fragment>
       varying vec3 point;
       varying float shore;
       varying vec4 reflectionUv;
@@ -48,13 +53,14 @@ export function waterFragment(reflection) {
         vec3 bed = mix(silt,stones,smoothstep(.29,.64,bedGrain.g)) * (.65+.35*sunColor);
         bed += vec3(.045,.047,.022) * smoothstep(.56,.90,flow*.55+curl*.45) * fine;
         vec3 body = color * (.57+.48*basin.r+.24*flow) + vec3(.008,.024,.017)*basin.b;
-        vec3 water = mix(bed,body,coverage);
+        float sunlight = getShadowMask();
+        vec3 water = mix(bed, body, coverage) * mix(.64, 1., sunlight);
         water = mix(water, mix(body,sky,.69), fresnel*(.35+.26*coverage));
 
         float alignment = max(0.,dot(bounce,sun));
         float glint = pow(alignment,170.)*.94 + pow(alignment,40.)*.085;
         float glimmer = smoothstep(.58,.9,flow*.57 + curl*.37 + chop.y*.26);
-        water += sunColor * (glint*1.44 + glimmer*(.027+.052*fine)*(.35+.65*coverage));
+        water += sunColor * (glint*1.44*sunlight + glimmer*(.027+.052*fine)*(.35+.65*coverage)*mix(.28, 1., sunlight));
         float foam = (1. - smoothstep(.10, 2.15, shore)) * smoothstep(.57,.79,flow*.54+curl*.59);
         water = mix(water, mix(sunColor, skyLow, .46) * .64, foam * .46);
         float fog=1.-exp(-distanceToEye*distanceToEye/(fogDistance*fogDistance));

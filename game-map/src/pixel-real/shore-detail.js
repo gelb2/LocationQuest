@@ -8,6 +8,6 @@ export function pixelShoreDetails(ctx, details, ground, camera, dusk) {
     ctx.fillStyle = dusk ? '#47544b' : '#64744a';
     ctx.fillRect(px - n, py - 1, 3 * n, 2);
     ctx.fillStyle = reed ? (dusk ? '#8e8c58' : '#aaa261') : (dusk ? '#8a846c' : '#cac3a0');
-    ctx.fillRect(px, py - n - 1, n, n + 1);
+    ctx.fillRect(px - n, py - n - 1, n, n + 1);
   }
 }

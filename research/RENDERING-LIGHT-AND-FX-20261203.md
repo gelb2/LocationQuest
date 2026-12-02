@@ -41,3 +41,10 @@ macOS Chrome 세로 창에서 Vite 압축 빌드 `index-D5B63uyu.js`를 열었�
 평면 반사에서는 건물과 교량이 구부러져 비쳤다. 계산 반사는 하늘과 둔치색의 변화가 남고 건물 실루엣이 비치지 않았다. 이 표본에서는 계산 반사가 그림 제출량을 줄였고 p95 차이는 0.1ms였다. 짧은 데스크톱 표본이므로 휴대폰 성능은 실기기에서 별도로 확인한다. [평면 반사 계측](http://127.0.0.1:43934/?view=3d&measure=1) · [계산 반사 계측](http://127.0.0.1:43934/?view=3d&reflection=sky&measure=1) · [계측 코드](../game-map/src/render-measure.js)
 
 Chrome에서 2D 저녁의 나무 접지·건물 그림자·가로등과 수면 픽셀, 3D 저녁의 교량 상판 점광원·창 발광을 직접 확인했다. Node 검사는 두 시간대의 그림자 방향, 밝은 면과 수치 상한, 90초 표본의 물거품 경계와 결정적 재생을 포함한다. [회귀 검사](../game-map/src/lighting.test.js)
+
+
+## 좌상단 햇빛 적용 근거
+
+Derek Yu는 단순한 입체로 빛과 그늘의 덩어리를 잡고 근접한 색을 줄여 픽셀의 형태를 읽게 한다. Godot의 2D 문서는 같은 방향의 평행광을 가림과 함께 사용하고, 물체에 붙은 노멀·정반사 정보와 픽셀 격자를 분리하는 방법을 설명한다. 경안천 2D의 고정 시점에서는 그림자 투영을 저해상도 캔버스에서 계산하고, 수목과 창의 색은 밝은 쪽 몇 픽셀에 집중한다. [Derek Yu 픽셀 아트](https://derekyu.com/makegames/pixelart2.html) · [Godot 2D 광원과 정반사](https://docs.godotengine.org/en/stable/tutorials/2d/2d_lights_and_shadows.html)
+
+Three.js는 방향광의 위치와 목표로 평행광을 정하고 그 방향의 직교 카메라에서 가림 깊이를 구한다. 경안천은 이 깊이를 물체와 수면에 공유한다. 표준 PBR은 노멀·거칠기와 시선으로 광택의 방향과 폭을 계산한다. 수면은 파면 노멀에서 반사한 시선과 태양 방향을 비교해 직접 반짝임을 더한다. [Three.js 방향광](https://threejs.org/docs/pages/DirectionalLight.html) · [Three.js 그림자](https://threejs.org/manual/pages/shadows.html) · [Three.js 표준 재질](https://threejs.org/docs/pages/MeshStandardMaterial.html)

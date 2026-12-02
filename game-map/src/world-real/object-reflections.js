@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { objectReflections } from '../mapped/object-reflections.js';
 
 const vertexShader = /* glsl */ `
+  #include <common>
+  #include <shadowmap_pars_vertex>
   uniform vec3 sunDirection;
   uniform float time;
   uniform float pixelRatio;
@@ -9,6 +11,7 @@ const vertexShader = /* glsl */ `
   attribute float phase;
   attribute float isMetal;
   varying float strength;
+  varying float direct;
   varying float metal;
 
   void main() {
@@ -22,25 +25,35 @@ const vertexShader = /* glsl */ `
     float wetGleam = pow(mirror, mix(15., 29., isMetal)) * sunlight;
     float skyGleam = pow(1. - facing, 3.) * mix(.40, .18, isMetal);
     float pulse = .76 + .24 * sin(time * .61 + phase * 54.);
-    strength = smoothstep(.03, .27, facing) * (1. - smoothstep(28., 96., range))
-      * (wetGleam + skyGleam) * pulse;
+    float attenuation = smoothstep(.03, .27, facing) * (1. - smoothstep(28., 96., range)) * pulse;
+    strength = attenuation * skyGleam;
+    direct = attenuation * wetGleam;
     metal = isMetal;
-    gl_Position = projectionMatrix * viewMatrix * worldPosition;
+    vec4 mvPosition = viewMatrix * worldPosition;
+    #include <shadowmap_vertex>
+    gl_Position = projectionMatrix * mvPosition;
     gl_PointSize = pixelRatio * mix(1.7, 4.8, 1. - smoothstep(12., 82., range));
   }
 `;
 
 const fragmentShader = /* glsl */ `
+  #include <common>
+  #include <bsdfs>
+  #include <lights_pars_begin>
+  #include <shadowmap_pars_fragment>
+  #include <shadowmask_pars_fragment>
   uniform vec3 lightColor;
   uniform vec3 skyColor;
   varying float strength;
+  varying float direct;
   varying float metal;
 
   void main() {
     vec2 p = abs(gl_PointCoord - .5);
     float shape = 1. - smoothstep(.10, .48, length(p * vec2(mix(.83, .67, metal), 1.9)));
-    if (strength * shape < .014) discard;
-    gl_FragColor = vec4(mix(skyColor, lightColor, metal * .63 + .15), strength * shape);
+    float alpha = (strength + direct * getShadowMask()) * shape;
+    if (alpha < .014) discard;
+    gl_FragColor = vec4(mix(skyColor, lightColor, metal * .63 + .15), alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -54,6 +67,7 @@ export function makeObjectReflections(data, compact, pixelRatio) {
   geometry.setAttribute('phase', new THREE.Float32BufferAttribute(points.map(item => item.phase), 1));
   geometry.setAttribute('isMetal', new THREE.Float32BufferAttribute(points.map(item => Number(item.kind === 'metal')), 1));
   const uniforms = {
+    ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
     sunDirection: { value: new THREE.Vector3() },
     lightColor: { value: new THREE.Color() },
     skyColor: { value: new THREE.Color() },
@@ -61,11 +75,12 @@ export function makeObjectReflections(data, compact, pixelRatio) {
     pixelRatio: { value: pixelRatio },
   };
   const material = new THREE.ShaderMaterial({
-    uniforms, vertexShader, fragmentShader,
+    uniforms, vertexShader, fragmentShader, lights: true,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   const mesh = new THREE.Points(geometry, material);
   mesh.visible = false;
+  mesh.receiveShadow = true;
   return {
     mesh,
     tick(time, camera) {

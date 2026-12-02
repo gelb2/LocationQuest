@@ -38,3 +38,12 @@
 건물 벽체, 창틀, 유리의 색과 거칠기를 각각 그린다. 한 창의 색·거칠기·저녁 실내광은 같은 UV를 읽는다. 콘크리트 노멀은 약하게 쓰고 유리 쪽에서는 영향이 줄도록 한다. 태양 방향과 높이별 하늘색으로 만든 환경은 표면이 거칠수록 흐리게 반사한다. 하늘 반사와 실내 발광은 별도 층이다. [Three.js 표준 재질](https://threejs.org/docs/pages/MeshStandardMaterial.html) · [Three.js 환경맵 필터](https://threejs.org/docs/pages/PMREMGenerator.html)
 
 창의 반사점은 벽면 UV의 유리 칸 위에 놓는다. 난간은 상부 금속이 드러난 지점에서만 반짝인다. 3D는 면 법선, 태양, 시선의 방향으로 밝기를 정하고 거리와 장면 깊이로 가린다. 여러 지점은 Points 한 묶음으로 처리한다. 낮·저녁에 같은 표면 위치를 쓰며 모션 감소 설정에서는 밝기 변화를 멈춘다. 2D는 앞면 창과 난간 내부에 1픽셀 색을 더한다. 2D 효과는 조명 전환 시 재생성하는 기존 지도 캐시에서 그린다. [Three.js 포인트](https://threejs.org/docs/pages/PointsMaterial.html)
+
+
+## 좌상단 햇빛
+
+낮과 저녁의 태양은 기본 2D 투영과 3D 기본·근접 카메라에서 화면 좌상단에 온다. 3D 카메라를 돌려도 햇빛은 월드 좌표에 고정한다. 카메라를 돌리면 정반사의 위치가 시선에 따라 달라지고 지면에 떨어지는 그림자의 월드 방향은 유지된다.
+
+2D 창·지붕·나무·난간의 밝은 면은 같은 태양 방향을 읽는다. 건물 옆면과 나무 줄기의 투사 그림자는 발밑에서 우하단으로 이어진다. 바닥 그림자는 한 층에 모아 한 번 합성하고 수면 범위를 뺀다. 지붕의 윗면은 면 자체의 명암과 광원 쪽 가장자리 색을 분리한다. 유리·금속의 반사는 각 재질의 안쪽에 제한한다. [Godot 2D 광원과 그림자](https://docs.godotengine.org/en/stable/tutorials/2d/2d_lights_and_shadows.html) · [Derek Yu의 픽셀 아트 명암](https://derekyu.com/makegames/pixelart2.html)
+
+3D는 한 방향광의 PCF 그림자 맵을 지면·교량·벽체·나무·수면에 나누어 읽힌다. 수면의 직사광 반짝임과 유리·난간의 직접 반사점도 같은 그림자 맵을 읽는다. 그늘 안에서는 직사광이 줄고 하늘 반사와 재질색은 남는다. [Three.js 방향광](https://threejs.org/docs/pages/DirectionalLight.html) · [Three.js 그림자](https://threejs.org/manual/pages/shadows.html)
