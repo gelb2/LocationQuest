@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { groundSampler } from '../mapped/spatial.js';
 
-export function terrainMesh(grid, material, approach) {
+export function terrainMesh(grid, material, approach, clearance) {
   const vertices = [], uv = [], indexes = [], colors = [];
   const vertexByGridPosition = new Map();
-  const ground = approach?.surface ?? groundSampler(grid);
-  const patches = approach?.boxes ?? [];
+  const ground = clearance?.surface ?? approach?.surface ?? groundSampler(grid);
+  const patches = [...(approach?.boxes ?? []), ...(clearance ? [clearance.box] : [])];
   const [originX, originZ] = grid.origin;
   const division = 16;
   const pitch = grid.pitch / division;

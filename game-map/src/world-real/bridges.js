@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
-import { bridgeRails, railTop } from '../mapped/bridge-details.js';
+import { bridgeRails, deckThickness, railTop } from '../mapped/bridge-details.js';
 
 function boxesBetween(group, positions, material) {
   if (!positions.length)return;
@@ -24,7 +24,7 @@ export function assembleBridges(group, bridges, water, mats, approach) {
     const y=item.deckY;
     const outline = item.id === approach?.bridgeId ? { ...item, ring: approach.deckRing } : item;
     decks.floor(outline,()=>y);
-    sides.walls(outline,y-.82,y);
+    sides.walls(outline,y-deckThickness,y);
     const at = ([x, z], height) => [x, y + height, z];
     for (const { start, end, posts } of bridgeRails(item, water)) {
       curbs.push([at(start, .045), at(end, .045), .38, .19]);

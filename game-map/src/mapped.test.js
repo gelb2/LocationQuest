@@ -454,3 +454,52 @@ test('refined terrain stays below both Songjeong approaches, including the skewe
     material.dispose();
   }
 });
+
+test('the Songjeong deck stays above nearby terrain and foot and bicycle paths', async () => {
+  const { Group, MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
+  const { songjeongApproaches } = await import('./world-real/bridge-approach.js');
+  const { deckClearance } = await import('./world-real/deck-clearance.js');
+  const { terrainMesh } = await import('./world-real/terrain-mesh.js');
+  const { assembleRoads } = await import('./world-real/roads.js');
+  const { containsPoint } = await import('./mapped/polygon-coverage.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const original = groundSampler(data.elevation);
+  const join = songjeongApproaches(data, original);
+  const deck = data.mobility.bridges.find(bridge => bridge.id === join.bridgeId);
+  const clearance = deckClearance(deck, data.surface.water, join.surface);
+  const mats = Object.fromEntries(['ground', 'street', 'trail', 'bike', 'paint']
+    .map(name => [name, new MeshBasicMaterial({ name })]));
+  const land = terrainMesh(data.elevation, mats.ground, join, clearance);
+  const roads = new Group();
+  assembleRoads(roads, data.mobility, join.surface, mats, join, clearance);
+  const surfaces = [land, ...roads.children.filter(mesh => [mats.trail, mats.bike].includes(mesh.material))];
+  const ray = new Raycaster();
+  const down = new Vector3(0, -1, 0);
+  let drySamples = 0, wetSamples = 0;
+  const pathHits = new Set();
+  try {
+    const [left, top, right, bottom] = clearance.box;
+    for (let x = left + .5; x < right; x++) {
+      for (let z = top + .5; z < bottom; z++) {
+        if (!containsPoint(deck, [x, z])) continue;
+        if (data.surface.water.some(body => containsPoint(body, [x, z]))) {
+          assert.equal(clearance.surface(x, z), original(x, z));
+          wetSamples++;
+        } else drySamples++;
+        ray.set(new Vector3(x, 100, z), down);
+        for (const mesh of surfaces) {
+          const hit = ray.intersectObject(mesh)[0];
+          if (!hit) continue;
+          pathHits.add(mesh.material.name);
+          assert.ok(hit.point.y < deck.deckY, `${mesh.material.name}: overlaps deck at ${x}, ${z} (height ${hit.point.y})`);
+        }
+      }
+    }
+    assert.ok(wetSamples > 100 && drySamples > 100);
+    assert.deepEqual(pathHits, new Set(['ground', 'trail', 'bike']));
+    assert.equal(clearance.surface(left - 1, top), join.surface(left - 1, top));
+  } finally {
+    for (const mesh of [land, ...roads.children]) mesh.geometry.dispose();
+    Object.values(mats).forEach(material => material.dispose());
+  }
+});

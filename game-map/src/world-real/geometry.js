@@ -33,7 +33,8 @@ export class GeometryBatch {
   drape([a,b,c],sample,spacing,depth=0) {
     const lengths=[[a,b,c],[b,c,a],[c,a,b]].map(([p,q,r])=>({p,q,r,d:Math.hypot(p[0]-q[0],p[1]-q[1])}));
     const {p,q,r,d}=lengths.reduce((max,next)=>next.d>max.d?next:max);
-    if(d>spacing && depth<9){
+    const limit = typeof spacing === 'function' ? spacing([a, b, c]) : spacing;
+    if(d>limit && depth<9){
       const middle=[(p[0]+q[0])/2,(p[1]+q[1])/2];
       this.drape([p,middle,r],sample,spacing,depth+1);
       this.drape([middle,q,r],sample,spacing,depth+1);

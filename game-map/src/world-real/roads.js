@@ -1,21 +1,24 @@
 import { GeometryBatch, addBatch } from './geometry.js';
 import { roadLift } from './bridge-approach.js';
+import { bikeLift, nearDeckSpacing } from './deck-clearance.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 
-export function assembleRoads(group, { roads, bikePaths }, ground, mats, approach) {
+export function assembleRoads(group, { roads, bikePaths }, ground, mats, approach, clearance) {
   const streets=new GeometryBatch();
   const trails=new GeometryBatch();
   const bike=new GeometryBatch();
   const markings=new GeometryBatch();
+  const pathsAt = clearance?.surface ?? ground;
+  const pathSpacing = nearDeckSpacing(clearance?.box);
   for(const item of roads){
     const narrow=['cycleway','footway','steps','path','pedestrian'].includes(item.role);
     const link = approach?.links.find(join => join.roadId === item.id);
     const outline = link ? { ...item, ring: link.roadRing } : item;
-    const elevation = (x, z) => ground(x, z) + roadLift;
-    (narrow ? trails : streets).floor(outline, elevation, link ? 3 : 18);
+    if (narrow) trails.floor(outline, (x, z) => pathsAt(x, z) + roadLift, pathSpacing);
+    else streets.floor(outline, (x, z) => ground(x, z) + roadLift, link ? 3 : 18);
     if(item.widthM>=8)for(const line of item.centerlines??[]) streetMarks(markings,line,ground,link ? outline : undefined);
   }
-  for (const item of bikePaths) bike.floor(item, (x,z)=>ground(x,z)+.64, 18);
+  for (const item of bikePaths) bike.floor(item, (x, z) => pathsAt(x, z) + bikeLift, pathSpacing);
   addBatch(group,streets,mats.street);
   addBatch(group,trails,mats.trail);
   addBatch(group,bike,mats.bike);
