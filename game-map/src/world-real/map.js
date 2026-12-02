@@ -34,7 +34,7 @@ export async function makeMappedWorld(stage, data, select, signal) {
   const lifetime = sceneLifetime();
   lifetime.defer(() => {
     renderer.dispose();
-    renderer.forceContextLoss();
+    if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
     renderer.domElement.remove();
   });
 

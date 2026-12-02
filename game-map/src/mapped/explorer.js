@@ -80,13 +80,21 @@ export function startMappedExplorer(configuration) {
     overlay.hidden=false;
   }
 
+  function dispose(rendered) {
+    try {
+      rendered?.destroy();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   async function choose(next) {
     if(!['2d','3d'].includes(next)||loading===next||(mode===next&&renderer))return;
     const ticket=++generation;
     controller?.abort();
     controller=new AbortController();
     const signal=controller.signal;
-    renderer?.destroy();renderer=null;mode=null;loading=next;
+    dispose(renderer);renderer=null;mode=null;loading=next;
     controls.hidden=true;
     stopButtons.forEach(button=>button.disabled=true);
     buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
@@ -100,7 +108,7 @@ export function startMappedExplorer(configuration) {
       const module=next==='2d'?await import('../pixel-real/map.js'):await import('../world-real/map.js');
       if(signal.aborted)return;
       candidate=await (next==='2d' ? module.makePixelScene(mount,data,select,signal) : module.makeMappedWorld(mount,data,select,signal));
-      if(signal.aborted){candidate.destroy();return;}
+      if(signal.aborted){dispose(candidate);return;}
       candidate.light(dusk);
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
       printStops();
@@ -117,18 +125,14 @@ export function startMappedExplorer(configuration) {
         event.preventDefault();
         if(ticket!==generation)return;
         renderer=null;mode=null;controls.hidden=true;
-        candidate.destroy();stopButtons.forEach(button=>button.disabled=true);
+        dispose(candidate);stopButtons.forEach(button=>button.disabled=true);
         buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
         newOverlay('3D 지도가 중단됐습니다.',next);
       },{capture:true,once:true});
     }catch(error){
       if(signal.aborted)return;
       renderer=null;mode=null;loading=null;
-      try {
-        candidate?.destroy();
-      } catch (cleanupError) {
-        console.error(cleanupError);
-      }
+      dispose(candidate);
       delete host.dataset.mode;
       newOverlay('지도 자료를 열 수 없습니다.',next);
       console.error(error);

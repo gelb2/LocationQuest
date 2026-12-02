@@ -4,7 +4,8 @@ import { shoreDetails } from '../mapped/shore-details.js';
 import { assembleBankJoin } from './bank-join.js';
 import { assembleBridges } from './bridges.js';
 import { assembleBuildings } from './buildings.js';
-import { assembleLand } from './land.js';
+import { assembleRoads } from './roads.js';
+import { terrainMesh } from './terrain-mesh.js';
 import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
@@ -25,7 +26,8 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
 
   const world = new THREE.Group();
   scene.add(world);
-  assembleLand(world, data, mats);
+  world.add(terrainMesh(data.elevation, mats.terrain));
+  assembleRoads(world, data.mobility, ground, mats);
   assembleBuildings(world, data.structures.buildings, mats);
   assembleBridges(world, data.mobility.bridges, data.surface.water, mats);
   const leaves = assembleVegetation(world, data.vegetation.trees, compact);
