@@ -1,5 +1,6 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Vector2 } from 'three';
 import { lettering } from './exterior-signs.js';
+import { towerBoardMaterial } from './ga-tower-boards.js';
 
 function storefrontMetal() {
   const grays = [116, 138, 162, 170, 163, 147, 127, 112];
@@ -44,11 +45,14 @@ export function gaTowerMaterials({ map, normalMap }) {
   return {
     stone: material('GA Tower pale stone', { color: '#c2c8c9', normalMap,
       normalScale: new Vector2(.27, .27), roughness: .85 }),
+    plinth: material('GA Tower charcoal stone podium', { color: '#4f5355', normalMap,
+      normalScale: new Vector2(.22, .22), roughness: .61 }),
     roofSurface: material('GA Tower roof', { map, color: '#777b74', roughness: .88 }),
     frames: material('GA Tower charcoal frames and spandrels', { color: '#2e3940', roughness: .56, metalness: .20 }),
-    glass: material('GA Tower blue curtain wall', { color: '#678e9e', roughness: .24, metalness: .32 }),
-    reflectiveGlass: material('GA Tower dark blue panes', { color: '#487180', roughness: .18, metalness: .36 }),
+    glass: material('GA Tower blue curtain wall', { color: '#80adbf', roughness: .22, metalness: .27 }),
+    reflectiveGlass: material('GA Tower dark blue panes', { color: '#648fa5', roughness: .17, metalness: .34 }),
     ribbedMetal: material('GA Tower corrugated fascia', { map: storefrontMetal(), roughness: .57, metalness: .28 }),
     shopName: storefrontName(),
+    tenantBoards: towerBoardMaterial(),
   };
 }

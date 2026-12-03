@@ -623,7 +623,7 @@ test('GA Tower uses the confirmed footprint, thirteen floor levels, and a layere
   assert.equal(floors.length - 1, 13);
   assert.deepEqual(floors.slice(0, 4), [0, 6, 11, 16]);
 
-  const names = ['stone', 'roofSurface', 'frames', 'glass', 'reflectiveGlass', 'ribbedMetal', 'shopName'];
+  const names = ['stone', 'plinth', 'roofSurface', 'frames', 'glass', 'reflectiveGlass', 'ribbedMetal', 'shopName', 'tenantBoards'];
   const materials = Object.fromEntries(names.map(name => [name, new MeshBasicMaterial({ name })]));
   const group = new Group();
   try {
@@ -641,9 +641,18 @@ test('GA Tower uses the confirmed footprint, thirteen floor levels, and a layere
     assert.equal(corrugation.object.material.name, 'ribbedMetal');
     assert.equal(lettering.object.material.name, 'shopName');
     assert.ok(lettering.distance < corrugation.distance && corrugation.distance < shopWindow.distance);
-    for (const level of floors.slice(1, -1)) {
-      assert.match(shoot(sides.corner, 7, floor + level + 1.3).object.material.name, /glass/i);
+    for (let index = 1; index < floors.length - 1; index++) {
+      const nearTop = floor + floors[index + 1] - .53;
+      assert.match(shoot(sides.corner, 7, nearTop).object.material.name, /glass/i);
     }
+    const boardY = floor + floors[5] + 1.6;
+    const eastBoard = shoot(sides.east, sides.east.length - .08, boardY);
+    const cornerBoard = shoot(sides.corner, .08, boardY);
+    assert.equal(eastBoard.object.material.name, 'tenantBoards');
+    assert.equal(cornerBoard.object.material.name, 'tenantBoards');
+    assert.ok(Math.abs(eastBoard.uv.x - cornerBoard.uv.x) < .01);
+    assert.ok(Math.abs(eastBoard.uv.y - cornerBoard.uv.y) < .0001);
+    assert.equal(shoot(sides.south, 5, floor + 20).object.material.name, 'stone');
 
     const camera = new PerspectiveCamera(47, 1.6, .8, 2050);
     camera.position.fromArray(views.ga.eye);
