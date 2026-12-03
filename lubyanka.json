@@ -10,7 +10,7 @@
   "intakeScout": [
     "node",
     "-e",
-    "const fs=require('node:fs');JSON.parse(fs.readFileSync(0));console.log(JSON.stringify({axes:{boundary:[],compatibility:[],ownership:[],method:[],acceptance:[]},questions:[],documents:{}}));"
+    "\nconst fs=require('node:fs');\nconst {documentTargets}=JSON.parse(fs.readFileSync(0));\nconst documents=Object.fromEntries(Object.entries(documentTargets).map(([task,targets])=>[task,targets.map(target=>{\n    const paragraph=target.current.split('\\n').find(line=>line.startsWith('송정교 3D 상판의 난간 접촉 음영은'));\n    if(!paragraph) throw Error('송정교 접촉 음영 정본 문단을 확인하세요.');\n    return {path:target.path,old_text:paragraph,new_text:paragraph};\n})]));\nconsole.log(JSON.stringify({axes:{boundary:[],compatibility:[],ownership:[],method:[],acceptance:[]},questions:[],documents}));"
   ],
   "reviewPlan": [
     "node",
@@ -58,5 +58,13 @@
       "game-map/src/mapped/bridge-details.js",
       "game-map/src/mapped/polygon-coverage.js"
     ]
-  }
+  },
+  "productDocuments": [
+    {
+      "path": "design/GRAPHICS-RENDERING-CANON.md",
+      "governs": [
+        "game-map/src/world-real/bridges.js"
+      ]
+    }
+  ]
 }
