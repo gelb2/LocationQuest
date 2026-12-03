@@ -25,12 +25,14 @@ flowchart TD
 | --- | --- | --- |
 | LQ-01 장소 등록과 공개 | [장소 데이터](PLACE-DATA-CANON.md) | [공개 트랜잭션](db/migrations/005_place_publication.sql) · [장소 HTTP 검사](verification/check_place_api.py) |
 | LQ-02 퀘스트 제안과 수락 | [퀘스트 발급](QUEST-SYSTEM-CANON.md) | [제안과 수락 함수](db/migrations/009_quest_offers.sql) · [서버 기능](src/features/start-quest/web.server.ts) · [마감 오류 차단 시험](verification/test-git-workflow.py) |
+| LQ-02 참가자 AI 안내 | [참가자 AI](USER-LLM-CANON.md) | [안내 기능](src/features/quest-hint/) · [로컬 HTTP 시험](verification/check-web.py) |
 | LQ-03 시간·사진, LQ-04 심사·보상 | [시간 제한·사진 접수](TIMED-QUEST-EVIDENCE-CANON.md) | [촬영·접수](db/migrations/003_evidence_receipts.sql) · [사진 검사 대기열](db/migrations/007_skip_exhausted_evidence_jobs.sql) · [검사 한도 소진](db/migrations/008_record_exhausted_inspections.sql) · [만료 처리와 공개 판정 사유](db/migrations/009_quest_offers.sql) · [심사·시험 보상 수령 함수](db/migrations/006_committed_quest_replays.sql) · [PostgreSQL 시험](verification/check-postgres.py) · [HTTP·브라우저 시험](verification/check-web.py) |
 | LQ-05 웹 | [웹 구조](WEB-ARCHITECTURE-CANON.md) | [Next.js 페이지와 API](src/app/) · [의존성 검사](verification/check-fsd.mjs) |
 | LQ-05 시각·지도 | [시각 디자인](VISUAL-DESIGN-CANON.md) | [디자인 검토](design-review/index.html) · [두 지도 제작·실행 기록](game-map/README.md) |
 | LQ-05 실제 지형·지물 | [지형 데이터와 렌더러 인계](design/TERRAIN-DATA-CANON.md) | [수집 목록](game-map/geodata/gyeongan.json) · [지도 제작·실행 기록](game-map/README.md) · [인계 검사](verification/check-map-data.mjs) |
 | LQ-05 세부 미술 | [UI](design/UI-CANON.md) · [색](design/COLOR-TONE-CANON.md) · [렌더링](design/GRAPHICS-RENDERING-CANON.md) · [광원·효과](design/LIGHTING-EFFECTS-CANON.md) · [에셋](design/ASSET-BUILD-CANON.md) · [리깅](design/RIGGING-CANON.md) · [Three.js 제작·검수](THREEJS-ART-PRODUCTION-CANON.md) | [지도 소스](game-map/src/) · [그래픽 작업 스킬](.agents/skills/render-locationquest-environments/SKILL.md) · [원본과 계측](research/RENDERING-LIGHT-AND-FX-20261203.md) |
 | LQ-06 로컬 및 운영 | [인프라·마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md) | [로컬 웹 시험](verification/check-web.py) · [사진 처리 실행기](scripts/process-evidence-jobs.mjs) |
+| LQ-06 LLM 키 관리 | [LLM 키 관리](LLM-SECRET-CANON.md) | [참가자 키 처리](src/features/quest-hint/server/openrouter.ts) · [HTTP 검사](verification/check-web.py) |
 | 작업과 릴리스 | [작업 진입](AGENTS.md) · [브랜치 관리](BRANCH-MANAGEMENT.md) · [루비얀카 실행 절차](LUBYANKA-ORACLE.md) · [자아비판문](LUBYANKA-SELF-CRITIQUE.md) · [글쓰기 스킬](.agents/skills/write-locationquest-text/SKILL.md) | [실행 정답지](lubyanka-oracle.json) · [Git 후보 검사](verification/verify-tree.mjs) |
 
 ## 기획 근거와 실행 기록

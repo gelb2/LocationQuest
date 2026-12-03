@@ -120,12 +120,56 @@ def check_photo_reuse(request, query, cookie):
     print("운영 심사에서 같은 프로그램의 이전 검사 완료 파일과 일치할 때 중복 표시를 확인했습니다.")
 
 
+def check_personal_guide(request, query, writes, origin, cookie, issue, other_issue, guide_log):
+    page = "/quests/" + issue
+    endpoint = "/api" + page + "/hint"
+    action = "공원 입구 표지판 전체를 찍으세요."
+    status, _, html = request("GET", page, Cookie=cookie)
+    assert status == 200 and "내 AI에 물어보기" in html and action in html
+    assert 'type="password"' in html and 'name="guideKey"' not in html
+
+    def ask(suffix=None, path=endpoint, **extra):
+        headers = {"Cookie": cookie, "Origin": origin, **extra}
+        if suffix:
+            headers["Authorization"] = "Bearer sk-or-v1-fixture-" + suffix
+        status, response_headers, body = request("POST", path, **headers)
+        assert any(name.lower() == "cache-control" and value == "private, no-store"
+                   for name, value in response_headers.items())
+        assert "sk-or-v1-" not in body
+        return status, json.loads(body)
+
+    before = writes()
+    snapshot = query(f"SELECT row_to_json(q) FROM quest_issues q WHERE issue_id = '{issue}'")
+    assert ask("valid", Origin="http://outside.invalid")[0] == 403
+    assert ask("valid", Cookie="")[0] == 401
+    assert ask("valid", path="/api/quests/" + other_issue + "/hint")[0] == 404
+    assert ask() == (400, {"code": "GUIDE_KEY_REQUIRED"})
+    assert not guide_log.exists()
+
+    for suffix, status, code in (
+        ("unlimited", 422, "GUIDE_KEY_LIMIT"),
+        ("spent", 402, "GUIDE_CREDIT"),
+        ("admin", 422, "GUIDE_KEY_INVALID"),
+        ("invalid", 422, "GUIDE_KEY_INVALID"),
+    ):
+        assert ask(suffix) == (status, {"code": code})
+    assert guide_log.read_text().splitlines() == ["key"] * 4
+    assert ask("busy") == (429, {"code": "GUIDE_BUSY"})
+    assert ask("empty") == (503, {"code": "GUIDE_UNAVAILABLE"})
+    assert ask("valid") == (200, {"explanation": "공원 입구에서 표지판 전체가 나오도록 찍으세요."})
+    assert guide_log.read_text().splitlines() == ["key"] * 4 + ["key", "chat"] * 3
+    assert writes() == before
+    assert query(f"SELECT row_to_json(q) FROM quest_issues q WHERE issue_id = '{issue}'") == snapshot
+    print("참가자 AI의 소유권·키 한도·오류와 외부 입력 필드, DB 쓰기 0건을 확인했습니다.")
+
+
 def verify(port):
     origin = f"http://127.0.0.1:{port}"
     secret = secrets.token_hex(32)
     with PG["disposable_database"](trace_sql=True) as pg_socket:
         db_log = Path(pg_socket).resolve() / "pg.log"
         egress_log = Path(pg_socket).resolve() / "egress.log"
+        guide_log = Path(pg_socket).resolve() / "guide.log"
         guarded_node = ["node", "--require", str(ROOT / "verification/loopback-only.cjs")]
         psql = ["psql", "-XqAt", "-h", str(pg_socket), "-d", "postgres", "-v", "ON_ERROR_STOP=1"]
 
@@ -145,11 +189,16 @@ def verify(port):
                 "LOCATIONQUEST_LOCAL_ACCOUNT": fixture_id("player"),
                 "LOCATIONQUEST_LOCAL_FILES": str(Path(pg_socket).resolve() / "objects"),
                 "NEXT_TELEMETRY_DISABLED": "1",
+                "LOCATIONQUEST_OPENROUTER_GUIDE": "1",
+                "LOCATIONQUEST_OPENROUTER_MODEL": "fixture/model",
+                "OPENROUTER_API_KEY": "sk-or-v1-test-company-never-use",
+                "LOCATIONQUEST_TEST_GUIDE_LOG": str(guide_log),
                 "LOCATIONQUEST_TEST_DB_SOCKET": str(pg_socket / ".s.PGSQL.5432"),
                 "LOCATIONQUEST_TEST_EGRESS_LOG": str(egress_log),
         }
         app = subprocess.Popen(
-            [*guarded_node, str(ROOT / "node_modules/.bin/next"), "start", "--hostname", "127.0.0.1", "--port", str(port)],
+            [*guarded_node, "--require", str(ROOT / "verification/openrouter-fixture.cjs"),
+             str(ROOT / "node_modules/.bin/next"), "start", "--hostname", "127.0.0.1", "--port", str(port)],
             cwd=ROOT, stdout=subprocess.DEVNULL, env=app_env,
         )
 
@@ -246,6 +295,16 @@ def verify(port):
             assert json.loads(response)["deadlineAt"] == first_quest["deadlineAt"]
             status, _, html = request("GET", "/quests/" + issue, Cookie=cookie)
             assert status == 200 and "남은 시간" in html and "공원 입구 표지판 전체" in html
+            # Roll back the ownership fixture immediately after the provider checks.
+            query("INSERT INTO accounts (account_id) VALUES (md5('guide-other')::uuid)")
+            query("UPDATE program_participations SET account_id = md5('guide-other')::uuid "
+                  "WHERE account_id = md5('player')::uuid")
+            denied = request("POST", "/api/quests/" + issue + "/hint", Origin=origin, Cookie=cookie,
+                             Authorization="Bearer sk-or-v1-fixture-valid")
+            assert denied[0] == 404 and not guide_log.exists()
+            query("UPDATE program_participations SET account_id = md5('player')::uuid "
+                  "WHERE account_id = md5('guide-other')::uuid")
+            check_personal_guide(request, query, writes, origin, cookie, issue, fixture_id("missing"), guide_log)
             if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
                 def browser_phase(phase, browser_issue):
                     subprocess.run(["node", "verification/check-browser.mjs"], cwd=ROOT, env={
