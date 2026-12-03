@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
+import { formatQuestTime } from '@/shared/ui/quest-time'
 
 export function CaptureAndSubmit({ issueId }: { issueId: string }) {
   const router = useRouter()
@@ -46,18 +47,23 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
     setPending(true)
     setMessage('')
     try {
-      if (!session.current) {
-        startKey.current ??= crypto.randomUUID()
-        const response = await fetch(endpoint + '/capture-sessions', {
-          method: 'POST', headers: { 'Idempotency-Key': startKey.current },
-        })
-        if (!response.ok) {
-          const body = await response.json()
-          setMessage(body.code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : '촬영 요청을 다시 시도하세요.')
-          return
-        }
-        session.current = await response.json() as CaptureView
+      startKey.current ??= crypto.randomUUID()
+      const response = await fetch(endpoint + '/capture-sessions', {
+        method: 'POST', headers: { 'Idempotency-Key': startKey.current },
+      })
+      if (!response.ok) {
+        const body = await response.json()
+        setMessage(body.code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : '촬영 요청을 다시 시도하세요.')
+        return
       }
+      const current = await response.json() as CaptureView
+      if (!current.uploadPath) {
+        session.current = null
+        startKey.current = null
+        setMessage('촬영 시간이 지났습니다. 카메라를 다시 여세요.')
+        return
+      }
+      session.current = current
       const media = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } })
       if (!active.current) {
         media.getTracks().forEach(track => track.stop())
@@ -134,7 +140,9 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
     }
   }
 
-  if (receipt) return <p role="status">사진 접수 완료</p>
+  if (receipt) return <p role="status">
+    사진 접수 완료 · <time dateTime={receipt.acceptedAt}>{formatQuestTime(receipt.acceptedAt)}</time>
+  </p>
   return <section className="capture" aria-label="사진 인증">
     <video ref={source} hidden={!camera} muted playsInline />
     {photo && preview && <img src={preview} alt="찍은 사진" />}

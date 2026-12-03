@@ -103,8 +103,7 @@ def check_places(request, query, origin, cookie, fixture_id, issue):
     assert post(reports, "close-park", closure)[0] == 201
     assert get("/api/places/" + park, None)[0] == 404
     # The second season uses the same place, with no prior issue to suppress the result.
-    status, _, body = request("POST", f'/api/runs/{fixture_id("later season")}/quests', Origin=origin,
-                              Cookie=cookie, **{"Idempotency-Key": "closed-run"})
+    status, _, body = request("GET", f'/api/runs/{fixture_id("later season")}/quests', Cookie=cookie)
     assert status == 200 and json.loads(body)["outcome"] == "no_candidate"
     assert query(f"""
         SELECT definition.place_version_id FROM quest_issues issue

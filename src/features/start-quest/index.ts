@@ -1,1 +1,1 @@
-export { StartQuestButton } from './ui/StartQuestButton'
+export { QuestOfferPanel } from './ui/QuestOfferPanel'

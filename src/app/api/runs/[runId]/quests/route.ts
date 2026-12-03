@@ -1,19 +1,32 @@
-import { issueNextQuest } from '@/features/start-quest/web.server'
+import { acceptQuestOffer, questOfferForRun } from '@/features/start-quest/web.server'
+import { parseJsonBody } from '@/shared/http/json-body.server'
 import { errorResponse, HttpError, json, requireUuid } from '@/shared/http/response'
 import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
 
 export const runtime = 'nodejs'
 
-export async function POST(request: Request, { params }: { params: Promise<{ runId: string }> }) {
+type Context = { params: Promise<{ runId: string }> }
+
+export async function GET(_request: Request, { params }: Context) {
+  try {
+    const actor = await requireActor()
+    const result = await questOfferForRun(actor.accountId, requireUuid((await params).runId))
+    if (!result) throw new HttpError(404, 'NOT_FOUND')
+    return json(result)
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
+
+export async function POST(request: Request, { params }: Context) {
   try {
     requireWriteOrigin(request)
     const actor = await requireActor()
-    const length = request.headers.get('content-length')
-    if ((length && length !== '0') || request.headers.has('transfer-encoding')) {
-      throw new HttpError(400, 'UNEXPECTED_BODY')
-    }
     const { runId } = await params
-    const result = await issueNextQuest(actor.accountId, requireUuid(runId), request.headers.get('idempotency-key'))
+    if (!request.body || request.headers.get('content-length') === '0') throw new HttpError(400, 'OFFER_REQUIRED')
+    const body = await parseJsonBody(request, 1024)
+    if (Object.keys(body).length !== 1) throw new HttpError(400, 'OFFER_REQUIRED')
+    const result = await acceptQuestOffer(actor.accountId, requireUuid(runId), request.headers.get('idempotency-key'), body.offerToken)
     return json(result.body, result.status)
   } catch (error) {
     return errorResponse(error)

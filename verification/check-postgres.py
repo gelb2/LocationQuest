@@ -85,6 +85,8 @@ def run_checks(socket):
     verify_resubmission(query, issued_other.split(":", 1)[1])
     verify_queue_progress(query)
     verify_inspection_exhaustion(query)
+    offer_deadline_stored = verify_offer_acceptance(query)
+    observations["QUEST-DEADLINE-STORED"] &= offer_deadline_stored
     query("INSERT INTO program_participations (program_id, account_id) VALUES "
           "(md5('season one')::uuid, md5('outsider')::uuid)")
     expired = query(issue_query("outsider", "repeat", "before-expiry")).split(":", 1)[1]
@@ -335,6 +337,62 @@ def verify_inspection_exhaustion(query):
             assert review("needs_resubmission") == "deadline_passed"
             assert review("failed") == "reviewed"
         assert query(f"SELECT count(*) FROM test_reward_awards WHERE issue_id = '{issue}'") == "0"
+
+
+def verify_offer_acceptance(query):
+    query("""
+        INSERT INTO accounts SELECT md5(name)::uuid FROM unnest(ARRAY['offer-a', 'offer-b']) name;
+        INSERT INTO program_participations (program_id, account_id)
+        SELECT md5('season one')::uuid, md5(name)::uuid FROM unnest(ARRAY['offer-a', 'offer-b']) name;
+        INSERT INTO place_sources (source_id, provider, reuse_scope)
+        VALUES (md5('offer-source')::uuid, 'fixture', 'test');
+        INSERT INTO place_items (item_id, place_id, name)
+        VALUES (md5('offer-item')::uuid, md5('market')::uuid, 'fixture');
+        INSERT INTO place_observations (
+          observation_id, place_id, place_version_id, item_id, source_id, value_krw, unit, observed_at, valid_until
+        ) VALUES (
+          md5('offer-observation')::uuid, md5('market')::uuid, md5('market v1')::uuid,
+          md5('offer-item')::uuid, md5('offer-source')::uuid,
+          1000, '1개', clock_timestamp() - INTERVAL '1 day', clock_timestamp() + INTERVAL '1 day'
+        );
+        UPDATE quest_definitions SET item_id = md5('offer-item')::uuid, observation_id = md5('offer-observation')::uuid
+        WHERE definition_id = md5('definition market')::uuid;
+    """)
+    def offer(actor):
+        return query(f"""
+            BEGIN READ ONLY;
+            SELECT encode(offer_digest, 'hex') FROM quest_offer_for_run(md5('{actor}')::uuid, md5('other')::uuid);
+            ROLLBACK;
+        """)
+
+    def accept(actor, key, digest):
+        return query(f"""
+            SELECT outcome || ':' || coalesce(issue_id::text, '')
+            FROM issue_next_quest(md5('{actor}')::uuid, md5('other')::uuid, '{key}', decode('{digest}', 'hex'))
+        """)
+
+    proposal = offer("offer-a")
+    assert len(proposal) == 64 and offer("offer-b") == proposal
+    before = query("SELECT count(*) FROM quest_issues")
+    query("UPDATE place_items SET active = false WHERE item_id = md5('offer-item')::uuid")
+    assert offer("offer-a") == ""
+    assert accept("offer-a", "inactive", proposal) == "offer_changed:"
+    query("UPDATE place_items SET active = true WHERE item_id = md5('offer-item')::uuid")
+    query("UPDATE place_observations SET value_krw = 1200 WHERE observation_id = md5('offer-observation')::uuid")
+    assert accept("offer-a", "old-price", proposal) == "offer_changed:"
+    assert query("SELECT count(*) FROM quest_issues") == before
+
+    latest = offer("offer-a")
+    assert latest != proposal and offer("offer-b") == latest
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(lambda key: accept("offer-a", key, latest), ("concurrent-a", "concurrent-b")))
+    assert sorted(result.split(":")[0] for result in results) == ["issued", "open"]
+    issue = results[0].split(":")[1]
+    assert results[1].endswith(issue)
+    assert accept("offer-a", "concurrent-a", latest) == "replay:" + issue
+    assert accept("offer-a", "concurrent-a", proposal) == "idempotency_conflict:"
+    assert accept("offer-b", "concurrent-a", latest).startswith("issued:")
+    return query(f"SELECT deadline_at - started_at FROM quest_issues WHERE issue_id = '{issue}'") == "00:05:00"
 
 
 @contextmanager

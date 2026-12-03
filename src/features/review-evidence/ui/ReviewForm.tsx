@@ -40,7 +40,7 @@ export function ReviewForm({ id, version, valid }: { id: string; version: number
         <option value="failed">실패</option>
       </select>
     </label>
-    <label>판정 사유<textarea name="reason" required maxLength={600} rows={3} /></label>
+    <label>참가자에게 표시할 판정 사유<textarea name="reason" required maxLength={600} rows={3} /></label>
     <button type="submit" disabled={busy}>{busy ? '저장 확인 중' : '판정 저장'}</button>
     {message && <p role="status">{message}</p>}
   </form>

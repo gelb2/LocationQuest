@@ -24,10 +24,10 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 ```text
 src/
   app/
-    (play)/runs/[runId]/page.tsx                 # 코스·현재 발급 조회와 시작 화면
+    (play)/runs/[runId]/page.tsx                 # 코스·현재 발급 조회와 제안 화면
     (play)/quests/[issueId]/page.tsx              # 안내·타이머·사진·접수 결과 조립
     (admin)/admin/submissions/[id]/page.tsx       # 운영자 심사 화면
-    api/runs/[runId]/quests/route.ts              # POST 시작과 발급
+    api/runs/[runId]/quests/route.ts              # GET 제안과 POST 수락
     api/quests/[issueId]/route.ts                 # GET 현재 상태와 서버 시간
     api/quests/[issueId]/capture-sessions/route.ts
     api/quests/[issueId]/submissions/route.ts
@@ -35,8 +35,8 @@ src/
     api/evidence/[fileId]/preview/route.ts        # 소유자·심사 권한 확인 후 열람
   features/
     start-quest/
-      ui/StartQuestButton.tsx
-      server/issue-next-quest.ts
+      ui/QuestOfferPanel.tsx
+      server/quest-offer.ts
       index.ts                                  # UI 공개 진입점
       web.server.ts                             # Next 서버용 진입점
     submit-evidence/
@@ -118,7 +118,7 @@ export async function POST(
 ## React 화면과 상태
 
 - **서버 컴포넌트**는 첫 상태를 서버 조회 함수에서 바로 읽는다. 내부 API에 자기 요청을 보내지 않는다. 권한 확인한 DTO를 브라우저 컴포넌트에 넘긴다.
-- **클라이언트 컴포넌트**는 `StartQuestButton`, `QuestTimer`, `CaptureAndSubmit`, `ReviewForm`처럼 브라우저 이벤트가 필요한 곳에 둔다. 촬영·업로드·접수 진행은 화면 모델에서 다루고 최종 상태는 API를 다시 읽어 표시한다. 타이머는 서버 시각과 마감을 받아 브라우저에서 계산한다. 초가 바뀔 때마다 API를 부르거나 위치·남은 시간을 전송하지 않는다. 화면 복귀·재연결·마감 도달에만 상태를 다시 확인하고, 겹친 요청은 한 번으로 합친다.
+- **클라이언트 컴포넌트**는 `QuestOfferPanel`, `QuestTimer`, `CaptureAndSubmit`, `ReviewForm`처럼 브라우저 이벤트가 필요한 곳에 둔다. 촬영·업로드·접수 진행은 화면 모델에서 다루고 최종 상태는 API를 다시 읽어 표시한다. 타이머는 서버 시각과 마감을 받아 브라우저에서 계산한다. 초가 바뀔 때마다 API를 부르거나 위치·남은 시간을 전송하지 않는다. 화면 복귀·재연결·마감 도달에만 상태를 다시 확인하고, 겹친 요청은 한 번으로 합친다.
 - **사진 처리**는 권한 요청, 직접 촬영, 미리보기, 직접 업로드, 제출 확정을 단계별로 표시한다. 촬영 화면을 닫거나 재진입할 때 카메라 스트림과 이미지 미리보기 URL을 해제한다. 새로고침 뒤 기존 발급과 접수 상태를 다시 읽고, 사진·좌표는 브라우저 영구 저장소에 남기지 않는다.
 - **심사**는 지정 조건, 파일 처리 상태, 권한이 있는 사진 미리보기와 위치 분류를 표시한다. 판정 요청에는 읽어 온 발급 버전과 심사 사유를 담는다. 이미 다른 운영자가 판단을 저장했다면 최신 상태를 불러온다.
 

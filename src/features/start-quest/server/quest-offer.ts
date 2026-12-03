@@ -1,0 +1,53 @@
+import 'server-only'
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import { db } from '@/shared/server/postgres'
+import { HttpError } from '@/shared/http/response'
+import { ownedQuest } from '@/entities/quest/web.server'
+import type { QuestOfferResult } from '@/entities/quest/contract'
+
+function signOffer(accountId: string, runId: string, digest: string) {
+  const secret = process.env.LOCATIONQUEST_LOCAL_SECRET
+  if (!secret) throw new Error('Quest offer signing is unavailable')
+  return createHmac('sha256', secret).update(`quest-offer:v1:${accountId}:${runId}:${digest}`).digest('hex')
+}
+
+export async function questOfferForRun(accountId: string, runId: string): Promise<QuestOfferResult | undefined> {
+  const { rows: [row] } = await db().query<{
+    issue_id: string | null; action: string; place_name: string; entrance_label: string
+    duration_seconds: number; offer_digest: Buffer | null
+  }>('SELECT * FROM quest_offer_for_run($1, $2)', [accountId, runId])
+  if (!row) return undefined
+  if (row.issue_id) return { outcome: 'open', issueId: row.issue_id }
+  if (!row.offer_digest) return { outcome: 'no_candidate' }
+  const digest = row.offer_digest.toString('hex')
+  return {
+    outcome: 'offer',
+    offer: {
+      action: row.action, place: row.place_name, entrance: row.entrance_label,
+      durationSeconds: row.duration_seconds, offerToken: digest + '.' + signOffer(accountId, runId, digest),
+    },
+  }
+}
+
+export async function acceptQuestOffer(accountId: string, runId: string, requestKey: string | null, offerToken: unknown) {
+  if (!requestKey || !/^[A-Za-z0-9._-]{1,128}$/u.test(requestKey)) throw new HttpError(400, 'INVALID_REQUEST_KEY')
+  if (typeof offerToken !== 'string' || !/^[a-f0-9]{64}\.[a-f0-9]{64}$/u.test(offerToken)) {
+    throw new HttpError(400, 'OFFER_REQUIRED')
+  }
+  const [digest, signature] = offerToken.split('.')
+  if (!timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(signOffer(accountId, runId, digest), 'hex'))) {
+    throw new HttpError(409, 'OFFER_CHANGED')
+  }
+
+  const { rows: [result] } = await db().query<{ outcome: string; issue_id: string | null }>(
+    'SELECT outcome, issue_id FROM issue_next_quest($1, $2, $3, $4)',
+    [accountId, runId, requestKey, Buffer.from(digest, 'hex')],
+  )
+  if (result.outcome === 'not_found') throw new HttpError(404, 'NOT_FOUND')
+  if (result.outcome === 'idempotency_conflict') throw new HttpError(409, 'IDEMPOTENCY_CONFLICT')
+  if (result.outcome === 'invalid_request') throw new HttpError(400, 'INVALID_REQUEST')
+  if (!result.issue_id) throw new HttpError(409, 'OFFER_CHANGED')
+  const quest = await ownedQuest(accountId, result.issue_id)
+  if (!quest) throw new Error('Accepted quest not found')
+  return { status: result.outcome === 'issued' ? 201 : 200, body: { outcome: result.outcome, quest } }
+}
