@@ -24,8 +24,8 @@ flowchart TD
 | PRD 범위 | 담당 정본 | 소비 코드와 검증 위치 |
 | --- | --- | --- |
 | LQ-01 장소 등록과 공개 | [장소 데이터](PLACE-DATA-CANON.md) | [공개 트랜잭션](db/migrations/005_place_publication.sql) · [장소 HTTP 검사](verification/check_place_api.py) |
-| LQ-02 코스와 발급 | [퀘스트 발급](QUEST-SYSTEM-CANON.md) | [현재 발급 함수](db/migrations/006_committed_quest_replays.sql) · [시작 기능](src/features/start-quest/web.server.ts) · [마감 오류 차단 시험](verification/test-git-workflow.py) |
-| LQ-03 시간·사진, LQ-04 심사·보상 | [시간 제한·사진 접수](TIMED-QUEST-EVIDENCE-CANON.md) | [촬영·접수](db/migrations/003_evidence_receipts.sql) · [사진 검사 대기열](db/migrations/007_skip_exhausted_evidence_jobs.sql) · [검사 한도 소진](db/migrations/008_record_exhausted_inspections.sql) · [현재 심사·시험 보상 수령 함수](db/migrations/006_committed_quest_replays.sql) · [PostgreSQL 시험](verification/check-postgres.py) · [HTTP·브라우저 시험](verification/check-web.py) |
+| LQ-02 퀘스트 제안과 수락 | [퀘스트 발급](QUEST-SYSTEM-CANON.md) | [제안과 수락 함수](db/migrations/009_quest_offers.sql) · [서버 기능](src/features/start-quest/web.server.ts) · [마감 오류 차단 시험](verification/test-git-workflow.py) |
+| LQ-03 시간·사진, LQ-04 심사·보상 | [시간 제한·사진 접수](TIMED-QUEST-EVIDENCE-CANON.md) | [촬영·접수](db/migrations/003_evidence_receipts.sql) · [사진 검사 대기열](db/migrations/007_skip_exhausted_evidence_jobs.sql) · [검사 한도 소진](db/migrations/008_record_exhausted_inspections.sql) · [만료 처리와 공개 판정 사유](db/migrations/009_quest_offers.sql) · [심사·시험 보상 수령 함수](db/migrations/006_committed_quest_replays.sql) · [PostgreSQL 시험](verification/check-postgres.py) · [HTTP·브라우저 시험](verification/check-web.py) |
 | LQ-05 웹 | [웹 구조](WEB-ARCHITECTURE-CANON.md) | [Next.js 페이지와 API](src/app/) · [의존성 검사](verification/check-fsd.mjs) |
 | LQ-05 시각·지도 | [시각 디자인](VISUAL-DESIGN-CANON.md) | [디자인 검토](design-review/index.html) · [두 지도 제작·실행 기록](game-map/README.md) |
 | LQ-05 실제 지형·지물 | [지형 데이터와 렌더러 인계](design/TERRAIN-DATA-CANON.md) | [수집 목록](game-map/geodata/gyeongan.json) · [지도 제작·실행 기록](game-map/README.md) · [인계 검사](verification/check-map-data.mjs) |
