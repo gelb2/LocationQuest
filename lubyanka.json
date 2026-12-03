@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "integrationBranch": "develop",
-  "image": "locationquest-bridge-qa:three-0.187",
+  "image": "locationquest-bridge-qa:three-0.187-hashes",
   "contract": "PRD.md",
   "oracle": "verification/qa-bridge-oracle.json",
   "selfCritique": "LUBYANKA-SELF-CRITIQUE.md",
