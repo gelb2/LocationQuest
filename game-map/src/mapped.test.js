@@ -169,7 +169,7 @@ test('Songjeong Bridge rails follow its crossing even though the official deck i
 });
 
 test('Songjeong rail contact shadows cover each post and stay on the rendered deck', async () => {
-  const { Group, MeshStandardMaterial, Raycaster, Vector3 } = await import('three');
+  const { Group, MeshStandardMaterial, Raycaster, Texture, Vector3 } = await import('three');
   const { bridgeRails } = await import('./mapped/bridge-details.js');
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
   const { songjeongApproaches } = await import('./world-real/bridge-approach.js');
@@ -189,7 +189,8 @@ test('Songjeong rail contact shadows cover each post and stay on the rendered de
   const opaque = new MeshStandardMaterial();
   const resources = sceneResources(group);
   try {
-    assembleBridges(group, [bridge], data.surface.water, { deck: opaque, bridge: opaque, darkMetal: opaque }, approach);
+    assembleBridges(group, [bridge], data.surface.water,
+      { deck: opaque, bridge: opaque, darkMetal: opaque, detail: new Texture() }, approach);
     group.updateMatrixWorld(true);
     const patches = group.children.filter(child => child.isMesh && child.material.transparent);
     assert.equal(patches.length, 1);
@@ -220,6 +221,54 @@ test('Songjeong rail contact shadows cover each post and stay on the rendered de
       const x = (position.getX(i) + position.getX(i + 1) + position.getX(i + 2)) / 3;
       const z = (position.getZ(i) + position.getZ(i + 1) + position.getZ(i + 2)) / 3;
       assert.ok(containsPoint(deck, [x, z]));
+    }
+  } finally {
+    resources.release();
+  }
+});
+
+test('Songjeong paving binds both approach edges and the finite rail runs to the opaque deck', async () => {
+  const { Group, MeshStandardMaterial, ShaderLib, Texture } = await import('three');
+  const { bridgeRails } = await import('./mapped/bridge-details.js');
+  const { songjeongApproaches } = await import('./world-real/bridge-approach.js');
+  const { assembleBridges } = await import('./world-real/bridges.js');
+  const { sceneResources } = await import('./webgl-resources.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const bridge = data.mobility.bridges.find(item => item.sourceId === 'bridges/9');
+  const approach = songjeongApproaches(data, groundSampler(data.elevation));
+  assert.equal(approach.links.length, 2);
+  const group = new Group();
+  const deck = new MeshStandardMaterial();
+  const concrete = new MeshStandardMaterial();
+  const detail = new Texture();
+  const resources = sceneResources(group);
+  try {
+    assembleBridges(group, [bridge, data.mobility.bridges.find(item => item !== bridge)],
+      data.surface.water, { deck, bridge: concrete, darkMetal: concrete, detail }, approach);
+    const paved = group.children.find(child => child.material === deck);
+    assert.ok(paved);
+    assert.equal(group.children.filter(child => child.material === deck).length, 1);
+    const { position, pavingMask } = paved.geometry.attributes;
+    assert.equal(pavingMask.count, position.count);
+    const expected = Array.from({ length: position.count }, (_, index) =>
+      Number(Math.abs(position.getY(index) - bridge.deckY) < 1e-5));
+    assert.ok(expected.includes(0) && expected.includes(1));
+    assert.deepEqual(Array.from(pavingMask.array), expected);
+    assert.equal(paved.material.transparent, false);
+    assert.equal(paved.material.depthWrite, true);
+    assert.equal(paved.receiveShadow, true);
+    const shader = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
+    paved.material.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.pavingDetail.value, detail);
+    assert.deepEqual(shader.uniforms.pavingJoints.value.map(line => line.toArray()),
+      approach.links.map(link => link.hits.flatMap(hit => hit.point)));
+    assert.deepEqual(shader.uniforms.pavingRails.value.map(line => line.toArray()),
+      bridgeRails(bridge, data.surface.water).map(({ start, end }) => [...start, ...end]));
+    const lane = shader.uniforms.pavingLane.value.map(line => line.toArray());
+    assert.equal(lane.length, 4);
+    for (const [ax, az, bx, bz] of shader.uniforms.pavingJoints.value.map(line => line.toArray())) {
+      assert.ok(lane.some(edge => [edge.join(','), [...edge.slice(2), ...edge.slice(0, 2)].join(',')]
+        .includes([ax, az, bx, bz].join(','))));
     }
   } finally {
     resources.release();
