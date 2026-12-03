@@ -1,6 +1,8 @@
 import { notFound, redirect } from 'next/navigation'
 import { ClaimReward } from '@/features/claim-reward'
 import { rewardForQuest } from '@/features/claim-reward/web.server'
+import { QuestHint } from '@/features/quest-hint'
+import { configuredGuideModel } from '@/features/quest-hint/web.server'
 import { ownedQuest } from '@/entities/quest/web.server'
 import { CaptureAndSubmit, QuestTimer } from '@/features/submit-evidence'
 import { requireUuid } from '@/shared/http/response'
@@ -29,6 +31,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     <p>{quest.action}</p>
     <h2>촬영 지점</h2>
     <p>{quest.entrance}</p>
+    {canSubmit && <QuestHint issueId={id} action={quest.action} directGuide={Boolean(configuredGuideModel())} />}
     {quest.latestReceiptAt && <p>기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
     {quest.reviewReason && <p>판정 사유 · {quest.reviewReason}</p>}
     {canSubmit && <CaptureAndSubmit key={quest.stateVersion} issueId={id} />}

@@ -6,6 +6,8 @@
 
 **Next.js App Router와 TypeScript로 웹·API를 한 앱에 둔다. React는 약식 FSD의 네 계층을 쓴다.** 서버에서 퀘스트·접수·심사 상태를 읽고, 카메라·위치·타이머·업로드만 브라우저에서 처리하도록 설계한다. 현재 웹판의 위치 채집은 후속 범위다. 첫 구현은 [시간 제한 퀘스트·사진 인증 구현 정본](TIMED-QUEST-EVIDENCE-CANON.md)을 따른다. 로컬·Vercel·Neon·GCP 배치는 [인프라·마이그레이션 정본](INFRASTRUCTURE-MIGRATION-CANON.md)에 있다.
 
+수락한 미션 화면의 참가자 AI 안내는 복사용 지시와 선택 가능한 로컬 API 호출을 제공한다. 미션·촬영·보상 상태는 각 기존 경로가 관리한다. [참가자 AI 정본](USER-LLM-CANON.md)
+
 페이지 배치·색·버튼·반응형 구현은 [시각 디자인 정본](VISUAL-DESIGN-CANON.md)을 따른다. 코스 홈·퀘스트·탐색 지도·사진 제출의 첫 화면과 그래픽 비교는 [모바일 웹과 게임 지도 제작 검토](research/WEB-GAME-SCREEN-REVIEW.md)에 있다.
 
 ## 약식 FSD와 의존성
