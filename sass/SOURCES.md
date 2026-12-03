@@ -24,7 +24,7 @@
 
 ## 무작위 퀘스트와 인프라
 
-사용자는 LLM 연동 전에 규칙과 무작위 선택으로 챌린지 다양성을 시험하고, 로컬 검증 뒤 Vercel·Neon으로 첫 운영을 하며 필요할 때 GCP로 이전하는 방향을 제시했다. 현재 확인한 결과는 로컬 합성 DB의 동시성 검사와 덤프·복원이다. 참가자 체감, 호스팅과 이전은 정본에서 정한 시험 항목이다. [퀘스트 선택 기준](../QUEST-SYSTEM-CANON.md#llm-없이-다양한-퀘스트를-제공하는-방법) · [인프라 정본](../INFRASTRUCTURE-MIGRATION-CANON.md)
+사용자는 LLM 연동 전에 규칙과 무작위 선택으로 챌린지 다양성을 시험하고, 로컬 검증 뒤 Vercel·Neon으로 첫 운영을 하며 필요할 때 GCP로 이전하는 방향을 제시했다. 로컬에서는 HTTP 동시 요청, 브라우저 타이머, 사진·보상, DB 덤프·복원을 실행했다. 참가자 체감, Vercel·Neon 운영과 GCP 이전은 정본에서 정한 시험 항목이다. [로컬 실행 결과](../AUDIT-FOLLOWUP.md#퀘스트-서버-로컬-검증) [퀘스트 선택 기준](../QUEST-SYSTEM-CANON.md#llm-없이-다양한-퀘스트를-제공하는-방법) · [인프라 정본](../INFRASTRUCTURE-MIGRATION-CANON.md)
 
 ## HeavyMach 집필 자료
 

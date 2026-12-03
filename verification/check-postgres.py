@@ -82,6 +82,18 @@ def run_checks(socket):
     ) == "t"
     late_run = query("SELECT issue_id FROM quest_issues WHERE run_id = md5('later season')::uuid")
     observations.update(verify_evidence(query, late_run))
+    verify_resubmission(query, issued_other.split(":", 1)[1])
+    query("INSERT INTO program_participations (program_id, account_id) VALUES "
+          "(md5('season one')::uuid, md5('outsider')::uuid)")
+    expired = query(issue_query("outsider", "repeat", "before-expiry")).split(":", 1)[1]
+    assert expired
+    query(f"""
+        UPDATE quest_issues SET started_at = clock_timestamp() - INTERVAL '10 seconds',
+                                deadline_at = clock_timestamp() - INTERVAL '1 second'
+        WHERE issue_id = '{expired}'
+    """)
+    assert query(issue_query("outsider", "repeat", "after-expiry")) == "no_candidate:"
+    assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{expired}'") == "expired"
     print(json.dumps(observations))
 
 
@@ -185,8 +197,52 @@ def verify_review_and_reward(query, submission):
     }
 
 
+def verify_resubmission(query, issue):
+    query("INSERT INTO account_roles VALUES (md5('outsider')::uuid, 'quest_reviewer')")
+
+    def submit(number):
+        session, key = query(f"""
+            SELECT session_id || ':' || upload_object
+            FROM open_capture(md5('visitor')::uuid, '{issue}', 'session-{number}')
+        """).split(":")
+        return query(f"""
+            SELECT receipt_id FROM finalize_evidence(md5('visitor')::uuid, '{issue}', '{session}',
+              'submit-{number}', sha256('attempt-{number}'::bytea), '{key}', 'v1',
+              sha256('fixture image'::bytea), 12, 'image/jpeg')
+        """)
+
+    def inspect(submission, inspection_state):
+        job, lease, leased_submission = query(
+            "SELECT job_id || ':' || leased.lease_token || ':' || job.submission_id "
+            "FROM take_evidence_job() leased JOIN evidence_jobs job USING (job_id)"
+        ).split(":")
+        assert leased_submission == submission
+        preview = "'fixture-preview'" if inspection_state == "ready" else "NULL"
+        assert query(f"SELECT finish_evidence_job('{job}', '{lease}', '{inspection_state}', {preview})") == "t"
+
+    def review(submission, version, decision):
+        return query(f"""
+            SELECT outcome FROM review_evidence(md5('outsider')::uuid, '{submission}', {version},
+              '{decision}', '시험 판정', '{decision}')
+        """)
+
+    first = submit(1)
+    inspect(first, 'ready')
+    assert review(first, 2, 'needs_resubmission') == "reviewed"
+    assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{issue}'") == "needs_resubmission"
+    second = submit(2)
+    inspect(second, 'bad_file')
+    assert review(second, 4, 'approved') == "inspection_required"
+    assert review(second, 4, 'failed') == "reviewed"
+    assert query(f"""
+        SELECT string_agg(attempt_no || ':' || status, ',' ORDER BY attempt_no)
+        FROM quest_submissions WHERE issue_id = '{issue}'
+    """) == "1:needs_resubmission,2:failed"
+    assert query(f"SELECT count(*) FROM test_reward_awards WHERE issue_id = '{issue}'") == "0"
+
+
 @contextmanager
-def disposable_database():
+def disposable_database(trace_sql=False):
     with tempfile.TemporaryDirectory(prefix="lq-db-") as path:
         root = Path(path)
         # Use a short socket path on macOS, where TMPDIR is deeply nested.
@@ -196,10 +252,14 @@ def disposable_database():
             socket.symlink_to(root, target_is_directory=True)
         data = root / "pg"
         control = ["pg_ctl", "-D", str(data)]
+        options = f"-h '' -k {socket}"
         try:
             subprocess.run(["initdb", "-D", str(data), "-A", "trust", "--no-locale", "-E", "UTF8"],
                            env=ENV, check=True, capture_output=True, timeout=30)
-            subprocess.run([*control, "-l", str(root / "pg.log"), "-o", f"-h '' -k {socket}", "-w", "start"],
+            if trace_sql:
+                with (data / "postgresql.conf").open("a") as config:
+                    config.write("\nlog_statement = 'all'\nlog_line_prefix = '[%a] '\n")
+            subprocess.run([*control, "-l", str(root / "pg.log"), "-o", options, "-w", "start"],
                            env=ENV, check=True, capture_output=True, timeout=25)
             yield socket
         finally:

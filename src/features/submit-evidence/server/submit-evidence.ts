@@ -33,14 +33,20 @@ export async function openSession(accountId: string, issueId: string, key: strin
   return { status: result.outcome === 'issued' ? 201 : 200, view }
 }
 
-async function ownedCapture(accountId: string, issueId: string, sessionId: string) {
-  const { rows: [result] } = await db().query<{ object_key: string; can_upload: boolean }>(
-    `SELECT session.object_key, (session.state = 'open' AND session.expires_at >= clock_timestamp()
+async function ownedCapture(accountId: string, issueId: string, sessionId: string, key: string | null = null) {
+  const { rows: [result] } = await db().query<{
+    object_key: string; can_upload: boolean; receipt_id: string | null; receipt_at: Date | null
+    receipt_session_id: string | null; receipt_digest: Buffer | null
+  }>(
+    `SELECT receipt.submission_id AS receipt_id, receipt.accepted_at AS receipt_at,
+           receipt.capture_session_id AS receipt_session_id, receipt.request_digest AS receipt_digest,
+           session.object_key, (session.state = 'open' AND session.expires_at >= clock_timestamp()
            AND issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at >= clock_timestamp()) AS can_upload
      FROM capture_sessions session JOIN quest_issues issue USING (issue_id)
      JOIN program_participations participant USING (participation_id)
+     LEFT JOIN quest_submissions receipt ON receipt.issue_id = issue.issue_id AND receipt.request_key = $4
      WHERE session.capture_session_id = $1 AND issue.issue_id = $2 AND participant.account_id = $3`,
-    [sessionId, issueId, accountId],
+    [sessionId, issueId, accountId, key],
   )
   if (!result) throw new HttpError(404, 'NOT_FOUND')
   return result
@@ -54,12 +60,18 @@ export async function uploadPhoto(request: Request, accountId: string, issueId: 
 }
 
 export async function finalizePhoto(accountId: string, issueId: string, sessionId: string, key: string) {
-  const { object_key } = await ownedCapture(accountId, issueId, sessionId)
-  const object = await readEvidence(object_key)
+  const capture = await ownedCapture(accountId, issueId, sessionId, key)
   const digest = createHash('sha256').update(sessionId).digest()
+  if (capture.receipt_id && capture.receipt_at) {
+    if (capture.receipt_session_id !== sessionId || !capture.receipt_digest?.equals(digest)) {
+      throw new HttpError(409, 'IDEMPOTENCY_CONFLICT')
+    }
+    return { status: 200, receipt: { receiptId: capture.receipt_id, acceptedAt: capture.receipt_at.toISOString() } }
+  }
+  const object = await readEvidence(capture.object_key)
   const { rows: [result] } = await db().query<{ outcome: string; receipt_id: string; receipt_at: Date }>(
     'SELECT * FROM finalize_evidence($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
-    [accountId, issueId, sessionId, key, digest, object_key, object?.version ?? null,
+    [accountId, issueId, sessionId, key, digest, capture.object_key, object?.version ?? null,
       object?.digest ?? null, object?.size ?? null, object?.type ?? null],
   )
   enforce(result.outcome)

@@ -5,3 +5,4 @@
 /.env*
 !/.env.example
 /public/game-map/
+/verification/__pycache__/

@@ -47,7 +47,7 @@ FOR UPDATE SKIP LOCKED;
 | `POST /api/runs/[runId]/quests` | 명시적 시작 또는 다음 퀘스트 요청. `Idempotency-Key` 헤더를 보낸다. 첫 발급은 `201`, 재전송은 `200`과 기존 퀘스트다. 후보가 없으면 `200`과 `no_candidate`를 반환한다. 요청 키는 같은 프로그램의 참여 행 안에서 유일하다. 요청 해시에 URL의 코스 실행 ID와 검증한 입력을 포함한다. 같은 키·같은 입력은 기존 발급을 반환하고 같은 키·다른 입력은 충돌로 처리한다. 열린 퀘스트를 안내한 요청도 반환한 발급에 연결한다. |
 | `GET /api/quests/[issueId]` | 본인 퀘스트의 `issueId`, 상태·버전, `serverNow`, `deadlineAt`, 행동·촬영 조건, 최근 접수 영수증과 공개 사유를 반환한다. 만료 작업이 늦어도 현재 DB 시각을 반영해 새 제출 가능 여부를 알려 준다. |
 | `POST /api/quests/[issueId]/capture-sessions` | 촬영 세션을 요청한다. 재시도에는 같은 요청 키를 쓴다. 서버는 세션 ID·만료 시각과 지정 파일에만 쓸 수 있는 짧은 업로드 권한을 돌려준다. 필요 시 아직 유효한 동일 세션의 권한만 다시 발급한다. 위치·사진 파일은 이 요청의 본문에 넣지 않는다. |
-| `POST /api/quests/[issueId]/submissions` | `Idempotency-Key`, 촬영 세션 ID, 필요한 경우 기기 위치·정확도·측정 시각을 보낸다. 서버는 촬영 세션에 등록된 객체를 확인한다. 첫 접수는 `201`, 같은 내용의 재전송은 `200`과 같은 `submissionId`·`acceptedAt`을 반환한다. |
+| `POST /api/quests/[issueId]/submissions` | `Idempotency-Key`, 촬영 세션 ID, 필요한 경우 기기 위치·정확도·측정 시각을 보낸다. 서버는 촬영 세션에 등록된 객체를 확인한다. 첫 접수는 `201`, 같은 내용의 재전송은 `200`과 같은 `receiptId`·`acceptedAt`을 반환한다. 이미 접수한 영수증은 사진 저장소 조회 없이 반환한다. |
 | `POST /api/admin/submissions/[id]/review` | 운영자 인증, 심사 대상 ID, 기대하는 발급 상태 버전, 판정·사유와 요청 키를 확인한다. 새 판정과 변경 이력을 한 트랜잭션에 저장한다. |
 | `GET /api/evidence/[fileId]/preview` | 본인의 증빙 또는 심사 권한이 있는 항목으로 제한한다. 파일 원본이나 저장소 전역 읽기 권한은 내려주지 않는다. |
 
