@@ -22,7 +22,8 @@ export function pixelLayers(data, materials) {
   const contacts = objectContacts(data);
   const banks = shoreline(data.surface.water, data.manifest.bounds);
   const paintWater = makePixelWater(data.surface.water, banks, data.manifest.bounds, data.elevation.waterY, materials);
-  const paintObjects = objectLayer(data, songjeongApproaches(data, ground));
+  const approach = songjeongApproaches(data, ground);
+  const paintObjects = objectLayer(data, approach);
   return {
     resize(width, height) {
       for (const canvas of [base, foreground, shadow]) {
@@ -32,7 +33,7 @@ export function pixelLayers(data, materials) {
     },
     rebuild(camera, dusk) {
       objectContext.clearRect(0, 0, foreground.width, foreground.height);
-      pixelTerrain(groundContext, data, camera, ground, dusk, materials, banks, contacts);
+      pixelTerrain(groundContext, data, camera, ground, dusk, materials, banks, contacts, approach);
       paintCastShadows(groundContext, shadowContext, data, camera, ground, dusk);
       paintWater(groundContext, camera, 0, dusk, false);
       pixelShoreDetails(objectContext, shore, ground, camera, dusk);
