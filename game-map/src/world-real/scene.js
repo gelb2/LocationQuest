@@ -22,7 +22,7 @@ import { terminalPlan } from './street-buildings/terminal-plan.js';
 import { terminalGrade } from './street-buildings/terminal-grade.js';
 import { terminalMaterials } from './street-buildings/terminal-materials.js';
 import { terminalMeshes } from './street-buildings/terminal-mesh.js';
-import { streetReflection } from './street-buildings/street-reflection.js';
+import { streetReflection, updateStreetReflections } from './street-buildings/street-reflection.js';
 import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
 import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
@@ -61,15 +61,19 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     resources.useMaterials(Object.values(exterior));
     hospitalMeshes(surroundingBuildings, hospital, exterior);
   }
+  const towerBlock = new THREE.Group();
+  const towerExterior = gaTower ? gaTowerMaterials(mats.street) : undefined;
   if (gaTower) {
-    const exterior = gaTowerMaterials(mats.street);
-    resources.useMaterials(Object.values(exterior));
-    gaTowerMeshes(surroundingBuildings, gaTower, exterior);
+    resources.useMaterials(Object.values(towerExterior));
+    gaTowerMeshes(towerBlock, gaTower, towerExterior);
+    world.add(towerBlock);
   }
+  const terminalBlock = new THREE.Group();
   const exterior = terminal ? terminalMaterials({ concrete: mats.street.map }) : undefined;
   if (terminal) {
     resources.useMaterials(Object.values(exterior));
-    terminalMeshes(world, terminal, exterior);
+    terminalMeshes(terminalBlock, terminal, exterior);
+    world.add(terminalBlock);
   }
   assembleBridges(world, data.mobility.bridges, data.surface.water, mats, approach);
   const trees = frontage ? data.vegetation.trees.map(frontage.treeAt) : data.vegetation.trees;
@@ -88,8 +92,24 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   scene.add(shore.mesh);
   const sky = riverSky();
   scene.add(sky.mesh);
-  const reflections = terminal ? streetReflection(renderer, surroundingBuildings, sky.mesh, terminal, exterior.glass, compact) : undefined;
-  if (reflections) lifetime.defer(reflections.dispose);
+  const reflections = [];
+  if (terminal) {
+    const { west } = terminal.sides;
+    reflections.push(streetReflection(renderer, [surroundingBuildings, towerBlock], sky.mesh, {
+      point: west.at(west.length * .62, terminal.floor + 10, .8),
+      groundY: terminal.floor - .6,
+      glazing: [exterior.glass],
+    }, compact));
+  }
+  if (gaTower) {
+    const { east } = gaTower.sides;
+    reflections.push(streetReflection(renderer, [surroundingBuildings, terminalBlock], sky.mesh, {
+      point: east.at(east.length * .52, gaTower.floor + 12, .8),
+      groundY: gaTower.floor - .4,
+      glazing: [towerExterior.glass, towerExterior.reflectiveGlass],
+    }, compact));
+  }
+  lifetime.defer(() => reflections.forEach(probe => probe.dispose()));
   const shines = makeObjectReflections(data, compact, renderer.getPixelRatio(), replaced);
   scene.add(shines.mesh);
   const lighting = mappedLighting(scene, renderer, data.manifest.bounds, compact);
@@ -99,7 +119,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     const profile = profiles[dusk ? 'dusk' : 'day'];
     lighting.apply(dusk, mats, water, sky);
     if (exterior) exterior.shop.emissiveIntensity = dusk ? .4 : 0;
-    reflections?.light(profile, dusk);
+    for (const probe of reflections) probe.light(profile, dusk);
     shines.light(profile);
     shore.light(dusk);
   }
@@ -120,12 +140,13 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       }
     },
     update(seconds, camera, reduced) {
-      reflections?.update(camera);
+      const reflectionUpdated = updateStreetReflections(reflections, camera);
       water.tick(reduced ? 0 : seconds, camera.zoom);
       if (!reduced) shore.tick(seconds);
       shines.tick(reduced ? 0 : seconds, camera);
       if (leaves) leaves.visible = camera.isPerspectiveCamera;
       sky.follow(camera);
+      return reflectionUpdated;
     },
     light,
   };

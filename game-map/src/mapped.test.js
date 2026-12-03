@@ -658,3 +658,54 @@ test('GA Tower uses the confirmed footprint, thirteen floor levels, and a layere
     Object.values(materials).forEach(material => material.dispose());
   }
 });
+
+test('street glass captures facing buildings once per frame and reuses the result until the light changes', async context => {
+  const { CubeCamera, Group, Mesh, MeshStandardMaterial, OrthographicCamera, PerspectiveCamera } = await import('three');
+  const { profiles } = await import('./lighting.js');
+  const { streetReflection, updateStreetReflections } = await import('./world-real/street-buildings/street-reflection.js');
+  const captures = [];
+  context.mock.method(CubeCamera.prototype, 'update', function (_, scene) {
+    captures.push({ x: this.position.x, names: scene.children.map(child => child.name) });
+  });
+  const sky = new Mesh();
+  const terminal = new Group();
+  terminal.name = 'terminal';
+  const tower = new Group();
+  tower.name = 'tower';
+  const terminalGlass = new MeshStandardMaterial();
+  const towerGlass = new MeshStandardMaterial();
+  const towerDarkGlass = new MeshStandardMaterial();
+  const probes = [
+    streetReflection({}, [tower], sky, { point: [12, 0, -25], groundY: -8, glazing: [terminalGlass] }, true),
+    streetReflection({}, [terminal], sky, { point: [-5, 0, -15], groundY: -8, glazing: [towerGlass, towerDarkGlass] }, true),
+  ];
+  const camera = new PerspectiveCamera(60, 1.5, .8, 2000);
+  try {
+    assert.equal(updateStreetReflections(probes, new OrthographicCamera()), false);
+    camera.lookAt(0, 0, 20);
+    assert.equal(updateStreetReflections(probes, camera), false);
+    camera.lookAt(0, 0, -20);
+    assert.equal(updateStreetReflections(probes, camera), true);
+    assert.deepEqual(captures.map(view => view.x), [-5]);
+    assert.ok(captures[0].names.includes('terminal') && !captures[0].names.includes('tower'));
+    assert.ok(towerGlass.envMap?.isCubeTexture);
+    assert.equal(towerGlass.envMap, towerDarkGlass.envMap);
+    assert.equal(terminalGlass.envMap, null);
+    assert.equal(updateStreetReflections(probes, camera), true);
+    assert.deepEqual(captures.map(view => view.x), [-5, 12]);
+    assert.ok(captures[1].names.includes('tower') && !captures[1].names.includes('terminal'));
+    assert.equal(updateStreetReflections(probes, camera), false);
+    const previous = towerGlass.envMap;
+    for (const probe of probes) probe.light(profiles.dusk, true);
+    assert.equal(updateStreetReflections(probes, camera), true);
+    assert.equal(towerGlass.envMap, previous);
+    assert.equal(towerGlass.envMapIntensity, .77);
+  } finally {
+    for (const probe of probes) probe.dispose();
+    sky.geometry.dispose();
+    sky.material.dispose();
+    for (const material of [terminalGlass, towerGlass, towerDarkGlass]) material.dispose();
+  }
+  assert.equal(terminalGlass.envMap, null);
+  assert.equal(towerGlass.envMap, null);
+});
