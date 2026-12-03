@@ -304,6 +304,9 @@ def verify(port):
                 decision = json.loads(request("GET", "/api/quests/" + issue, Cookie=cookie)[2])
                 assert decision["state"] == "approved" and decision["reviewReason"] == "시험 사진 조건 확인"
                 assert decision["latestReceiptAt"] == accepted["time"]
+                html = request("GET", "/quests/" + issue, Cookie=cookie)[2]
+                assert "기한 내 사진 접수" in html and "미션 성공" in html
+                assert "시험 보상 받기" in html and "다음 미션 확인" in html
                 award = query("SELECT award_id FROM test_reward_awards")
                 before_writes = writes()
                 with ThreadPoolExecutor(2) as pool:

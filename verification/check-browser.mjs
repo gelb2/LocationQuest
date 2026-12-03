@@ -29,6 +29,8 @@ try {
   if (phase === 'next') {
     await page.goto(origin + '/quests/' + issue);
     await page.getByText('시험 포인트 10점 수령').waitFor();
+    await page.getByText('기한 내 사진 접수').waitFor();
+    await page.getByText('미션 성공', { exact: true }).waitFor();
     await page.getByRole('link', { name: '다음 미션 확인' }).click();
     await page.getByText('시장 입구 표지판 전체를 찍으세요.').waitFor();
     assert.equal(await page.locator('time').count(), 0);
@@ -40,12 +42,13 @@ try {
   } else if (phase === 'expiry') {
     const expirations = [];
     page.on('request', request => {
-      if (request.url().endsWith('/expire')) expirations.push(request);
+      if (request.url().endsWith('/expire')) expirations.push(request.method());
     });
     await page.goto(origin + '/quests/' + issue);
     await page.getByText('시간 초과', { exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: '카메라 열기' }).count(), 0);
-    assert.equal(expirations.length, 1);
+    assert.equal(await page.getByText('기한 내 사진 접수').count(), 0);
+    assert.deepEqual(expirations, ['POST']);
     console.log('Chrome 마감 도달 후 만료 확인 요청 1건, 촬영 버튼 종료 확인.');
   } else {
     await page.goto(origin + '/runs/' + run, { waitUntil: 'networkidle' });
@@ -83,9 +86,10 @@ try {
     const stored = page.waitForResponse(response => response.url().endsWith('/submissions') && response.request().method() === 'POST');
     await page.getByRole('button', { name: '사진 제출' }).click();
     assert.equal((await stored).status(), 201);
-    await page.getByText('사진 접수 완료').waitFor();
+    await page.getByText('기한 내 사진 접수').waitFor();
     await page.reload();
-    await page.getByText('사진 접수 완료').waitFor();
+    await page.getByText('기한 내 사진 접수').waitFor();
+    await page.getByText('사진 심사 중', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     assert.deepEqual(external, []);
     console.log('Chrome 시험 카메라로 촬영·미리보기·JPEG 제출·서버 영수증·새로고침을 확인했습니다.');

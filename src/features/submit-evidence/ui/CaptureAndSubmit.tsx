@@ -141,7 +141,7 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
   }
 
   if (receipt) return <p role="status">
-    사진 접수 완료 · <time dateTime={receipt.acceptedAt}>{formatQuestTime(receipt.acceptedAt)}</time>
+    기한 내 사진 접수 · <time dateTime={receipt.acceptedAt}>{formatQuestTime(receipt.acceptedAt)}</time>
   </p>
   return <section className="capture" aria-label="사진 인증">
     <video ref={source} hidden={!camera} muted playsInline />
