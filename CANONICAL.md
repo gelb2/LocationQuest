@@ -23,7 +23,7 @@ flowchart TD
 
 | PRD 범위 | 담당 정본 | 소비 코드와 검증 위치 |
 | --- | --- | --- |
-| LQ-01 장소 등록과 공개 | [장소 데이터](PLACE-DATA-CANON.md) | [장소·퀘스트 마이그레이션](db/migrations/001_places_and_quests.sql) · [DB 검사](verification/check-postgres.py) |
+| LQ-01 장소 등록과 공개 | [장소 데이터](PLACE-DATA-CANON.md) | [공개 트랜잭션](db/migrations/005_place_publication.sql) · [장소 HTTP 검사](verification/check_place_api.py) |
 | LQ-02 코스와 발급 | [퀘스트 발급](QUEST-SYSTEM-CANON.md) | [발급 함수](db/migrations/002_issue_next_quest.sql) · [시작 기능](src/features/start-quest/web.server.ts) |
 | LQ-03 시간·사진, LQ-04 심사·보상 | [시간 제한·사진 접수](TIMED-QUEST-EVIDENCE-CANON.md) | [촬영·접수](db/migrations/003_evidence_receipts.sql) · [심사·시험 보상](db/migrations/004_review_and_test_rewards.sql) · [HTTP·브라우저 시험](verification/check-web.py) |
 | LQ-05 웹 | [웹 구조](WEB-ARCHITECTURE-CANON.md) | [Next.js 페이지와 API](src/app/) · [의존성 검사](verification/check-fsd.mjs) |

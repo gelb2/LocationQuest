@@ -3,7 +3,6 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import hashlib
 from http.client import HTTPConnection
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,6 +12,8 @@ import socket
 import subprocess
 import time
 from uuid import UUID
+
+from check_place_api import check_places
 
 ROOT = Path(__file__).resolve().parent.parent
 PG = runpy.run_path(str(ROOT / "verification/check-postgres.py"))
@@ -153,6 +154,7 @@ def verify(port):
                 assert query("SELECT count(*) FROM test_reward_claims") == "1"
                 assert "시험 포인트" in request("GET", "/quests/" + issue, Cookie=cookie)[2]
                 print("비공개 미리보기·운영자 심사 권한·판정 재전송·시험 보상 수령을 실제 HTTP로 확인했습니다.")
+            check_places(request, query, origin, cookie, fixture_id, issue)
             print("Next.js 발급·재전송·동시 시작·키 충돌·인증과 Origin·퀘스트 GET·서버 렌더 통과.")
         finally:
             app.terminate()
