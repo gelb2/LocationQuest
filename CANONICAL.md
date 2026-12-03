@@ -41,6 +41,7 @@ flowchart TD
 | [개발 가능성 검토](FEASIBILITY-PLAN-20261202.md) · [PRD 전 기술 진단](PRE-PRD-TECHNICAL-REVIEW-20261202.md) · [구현 방식 비교](IMPLEMENTATION-OPTIONS.md) · [평가 기준](ASSESSMENT-GUIDE.md) | 기획을 만든 근거와 당시 검토한 대안 |
 | [게임 프로젝트 조사](PROJECT-REVIEW.md) · [자료 색인](SOURCE-INDEX.md) · [연구](research/) | 게임·거지맵·공공데이터·화면과 그래픽의 출처 |
 | [전수진단](REPOSITORY-AUDIT-20261203.md) · [후속 기록](AUDIT-FOLLOWUP.md) · [검사 기록](evidence/verification.md) | 판본별 차이, 실제 관측, 남은 검증 |
+| [실행 과제 100개](AUDIT-BACKLOG.md) | 지역 데이터와 퀘스트 수량, 사진·위치·LLM·그래픽·운영의 실행 순서와 과제별 통과 조건 |
 | [SaaS 집필 자료](sass/README.md) · [진척](sass/PROGRESS.md) · [원문·출처](sass/SOURCES.md) | 대외 보고와 제안서에 인용할 실행 근거 |
 
 문서 체계는 Grimoire의 `PLANNING_GRIMOIRE.md`와 `docs/AGENTS.md`에서 기획→규칙→명세→구현의 관계와 주제별 원본 위치를, Zenith의 `project-zenith-brief.md`와 `.claude/knowledge/doc-pyramid.md`·`doc-registry.md`에서 상위부터 변경하는 순서와 문서별 책임 목록을 참고했다.
