@@ -8,9 +8,7 @@
     "verification/qa-bridge-oracle.json",
     "verification/qa-bridge-order.txt",
     "game-map/public/data/gyeongan/manifest.json",
-    "PRD.md",
-    "game-map/src/mapped/bridge-details.js",
-    "game-map/src/world-real/geometry.js"
+    "PRD.md"
   ],
   "ssot_docs": [],
   "verify_commands": [

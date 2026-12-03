@@ -13,3 +13,5 @@
 <!-- lubyanka-managed -->
 ## 루비얀카
 작업 지시와 [PRD](PRD.md), 관련 하위 정본, [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [실행 정답지](lubyanka-oracle.json)를 먼저 읽는다. [실행 절차](LUBYANKA-ORACLE.md)에서 계획 검사, 기능·통합 후보 판정과 결과 기록 방법을 확인한다.
+
+격리된 송정교 QA의 관리 세션에서는 예심의 `basis.contract`를 `PRD.md`, `intake.kind`를 `change`로 둔다. `TASK-01`의 쓰기는 `game-map/src/world-real/bridges.js`만 등록한다. 워커의 읽기는 `game-map/src/world-real/geometry.js`, `game-map/src/mapped/bridge-details.js`, `game-map/src/mapped/polygon-coverage.js`를 등록한다. 관리 세션은 정본을 `inspect`로 읽고 워커 읽기 목록에는 시험과 정답지를 넣지 않는다. `BRIDGE-QA-HOST` 계획 결정과 반증 조건에는 실제 난간 기둥 16곳의 고정 측정을 적는다.

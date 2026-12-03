@@ -59,7 +59,7 @@ def verify(repo):
     git("commit", "-m", "Document linked to the PRD")
     passing = git("rev-parse", "HEAD")
 
-    migration = repo / "db/migrations/002_issue_next_quest.sql"
+    migration = repo / "db/migrations/006_committed_quest_replays.sql"
     valid = migration.read_text()
     mutation = valid.replace("v_definition.duration_seconds * INTERVAL '1 second'",
                              "(v_definition.duration_seconds + 1) * INTERVAL '1 second'")

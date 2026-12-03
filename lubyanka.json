@@ -10,7 +10,7 @@
   "intakeScout": [
     "node",
     "-e",
-    "const fs=require('node:fs');JSON.parse(fs.readFileSync(0));console.log(JSON.stringify({axes:{boundary:[],compatibility:[],ownership:[],method:[],acceptance:[]},questions:[]}));"
+    "const fs=require('node:fs');JSON.parse(fs.readFileSync(0));console.log(JSON.stringify({axes:{boundary:[],compatibility:[],ownership:[],method:[],acceptance:[]},questions:[],documents:{}}));"
   ],
   "reviewPlan": [
     "node",
@@ -49,15 +49,14 @@
     "verification/qa-bridge-controls.mjs",
     "verification/qa-bridge-contact.mjs",
     "verification/qa-bridge-oracle.json",
-    "verification/qa-bridge-order.txt",
-    "game-map/public/data/gyeongan/manifest.json",
-    "PRD.md",
-    "game-map/src/mapped/bridge-details.js",
-    "game-map/src/world-real/geometry.js"
+    "verification/qa-bridge-order.txt"
   ],
   "containment": {
     "source_paths": [
-      "game-map/src/world-real/bridges.js"
+      "game-map/src/world-real/bridges.js",
+      "game-map/src/world-real/geometry.js",
+      "game-map/src/mapped/bridge-details.js",
+      "game-map/src/mapped/polygon-coverage.js"
     ]
   }
 }
