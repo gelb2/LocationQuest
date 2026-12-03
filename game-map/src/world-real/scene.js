@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { profiles } from '../lighting.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { songjeongApproaches } from '../mapped/bridge-approach.js';
-import { approachMesh } from './approach-mesh.js';
+import { approachMesh, assembleApproachEdges } from './approach-mesh.js';
 import { assembleBankJoin } from './bank-join.js';
 import { assembleBridges } from './bridges.js';
 import { assembleBuildings } from './buildings.js';
@@ -59,6 +59,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   world.add(terrainMesh(data.elevation, mats.terrain, { surface: terrainAt, boxes, streetPatches }));
   assembleRoads(world, data.mobility, roadAt, mats, { approach, clearance, frontage });
   for (const link of approach?.links ?? []) world.add(approachMesh(link, mats.street));
+  if (approach) assembleApproachEdges(world, approach.links, mats.bridge);
   const surroundingBuildings = new THREE.Group();
   world.add(surroundingBuildings);
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);

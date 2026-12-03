@@ -510,6 +510,34 @@ test('the Songjeong approaches share the projected deck corners in 2D', async ()
   }
 });
 
+test('both Songjeong approaches have side faces within the deck depth and road outline', async () => {
+  const { Group, MeshStandardMaterial } = await import('three');
+  const { songjeongApproaches } = await import('./mapped/bridge-approach.js');
+  const { deckThickness } = await import('./mapped/bridge-details.js');
+  const { assembleApproachEdges } = await import('./world-real/approach-mesh.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const approach = songjeongApproaches(data, groundSampler(data.elevation));
+  const corners = approach.links.flatMap(link => link.frames.flat());
+  const group = new Group();
+  const material = new MeshStandardMaterial();
+  const mesh = assembleApproachEdges(group, approach.links, material);
+  try {
+    assert.equal(group.children.length, 1);
+    assert.equal(mesh.geometry.index.count / 3, 48);
+    const positions = mesh.geometry.attributes.position;
+    for (const [x, y, z] of corners) {
+      const atCorner = Array.from({ length: positions.count }, (_, i) => i)
+        .filter(i => Math.abs(positions.getX(i) - x) < .00002 && Math.abs(positions.getZ(i) - z) < .00002)
+        .map(i => positions.getY(i));
+      assert.ok(Math.abs(Math.max(...atCorner) - y) < .00002);
+      assert.ok(Math.abs(Math.min(...atCorner) - (y - deckThickness)) < .00002);
+    }
+  } finally {
+    mesh.geometry.dispose();
+    material.dispose();
+  }
+});
+
 test('the first Songjeong approach meets road and deck without changing the wet shore', async () => {
   const { songjeongApproaches, roadLift } = await import('./mapped/bridge-approach.js');
   const { approachMesh } = await import('./world-real/approach-mesh.js');
