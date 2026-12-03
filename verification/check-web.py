@@ -69,6 +69,30 @@ def check_restore(query, pg_socket):
     print(f"로컬 pg_dump·pg_restore 뒤 핵심 테이블 {len(tables)}개의 행 해시가 일치했습니다.")
 
 
+def check_exhausted_review(request, query, origin, cookie):
+    _, submission, job = PG["create_inspection_fixture"](query, "web-exhausted")
+    query("INSERT INTO account_roles VALUES (md5('player')::uuid, 'quest_reviewer') ON CONFLICT DO NOTHING")
+    page = "/admin/submissions/" + submission
+    status, _, pending = request("GET", page, Cookie=cookie)
+    assert status == 200 and "파일 검사 중" in pending
+
+    PG["exhaust_inspection"](query, job, "io")
+    status, _, available = request("GET", page, Cookie=cookie)
+    assert status == 200 and "재시도 한도까지 사진 검사를 완료하지 못했습니다." in available
+    assert "파일 검사 중" not in available and '<option value="needs_resubmission"' in available
+    assert '<option value="approved"' not in available
+
+    def review(decision):
+        body = json.dumps({"stateVersion": 2, "decision": decision, "reason": "검사 재시도 소진"})
+        return request("POST", "/api" + page + "/review", body=body, Cookie=cookie, Origin=origin,
+                       **{"Content-Type": "application/json", "Idempotency-Key": "exhausted-" + decision})
+
+    status, _, denied = review("approved")
+    assert status == 409 and json.loads(denied)["code"] == "INSPECTION_REQUIRED"
+    assert review("needs_resubmission")[0] == 201
+    print("검사 소진 표시·승인 차단·재촬영 요청을 합성 데이터로 확인했습니다.")
+
+
 def verify(port):
     origin = f"http://127.0.0.1:{port}"
     secret = secrets.token_hex(32)
@@ -258,6 +282,7 @@ def verify(port):
                 assert "시험 포인트" in request("GET", "/quests/" + issue, Cookie=cookie)[2]
                 print("쓰기 행 수: 발급 동시 2건 3행, 열린 발급 요청 1행, 촬영 세션 2행, 사진 접수 6행, 승인 5행, 동시 수령 1행. 같은 키 재전송 0행.")
             check_places(request, query, origin, cookie, fixture_id, issue)
+            check_exhausted_review(request, query, origin, cookie)
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_restore(query, pg_socket)
             assert not egress_log.exists(), "An external connection was attempted"

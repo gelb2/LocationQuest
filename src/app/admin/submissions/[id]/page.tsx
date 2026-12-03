@@ -17,6 +17,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     <p>{item.instructions}</p>
     {item.inspection === 'ready' && <img className="review-image" src={'/api/evidence/' + item.fileId + '/preview'} alt="접수 사진" />}
     {item.state === 'in_review' && item.inspection === 'queued' && <p>파일 검사 중</p>}
+    {item.state === 'in_review' && item.inspection === 'inspection_failed' && <p>재시도 한도까지 사진 검사를 완료하지 못했습니다.</p>}
     {item.state === 'in_review' && item.inspection !== 'queued' &&
       <ReviewForm id={id} version={item.version} valid={item.inspection === 'ready'} />}
     {item.state !== 'in_review' && <p>판정이 저장됐습니다.</p>}

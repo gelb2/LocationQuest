@@ -72,7 +72,7 @@ FOR UPDATE SKIP LOCKED;
 | `evidence_jobs` | `job_id`, `submission_id`, `kind`, `state`, 시도 횟수·예약/임대 시각, 오류 종류. `UNIQUE(submission_id, kind)`로 같은 검사 작업을 중복 등록하지 않는다. |
 | `quest_reviews`, `quest_events` | 담당자와 대상 제출, 요청 키, 판정·사유·시각, 상태 변경 전후와 버전. 새 심사·재심은 행을 추가해 이력을 보존한다. |
 
-발급 상태는 `issued → in_review → approved | failed | needs_resubmission`으로 관리한다. 센서 신호가 불확실하고 사진을 더 볼 필요가 있으면 `in_review`에 둔다. 공개 사유 표시는 설계에 남아 있다. `needs_resubmission → in_review`는 기한 안에 새 촬영 세션으로 다시 접수했을 때만 허용한다. 기존 영수증과 파일은 남기고 최신 접수만 심사 대상으로 삼는다. 제출이 없는 발급은 `expired`, 진행 불가 장소 등 운영자 중지는 `cancelled`를 기록한다. 이미 받은 파일이 명확히 부적합하고 재촬영 기한이 지났다면 기존 접수 이력을 남기고 `failed`로 기록한다. 재시도 가능한 작업 오류는 파일 오류와 구분해 처리 중으로 남긴다.
+발급 상태는 `issued → in_review → approved | failed | needs_resubmission`으로 관리한다. 센서 신호가 불확실하고 사진을 더 볼 필요가 있으면 `in_review`에 둔다. 공개 사유 표시는 설계에 남아 있다. `needs_resubmission → in_review`는 기한 안에 새 촬영 세션으로 다시 접수했을 때만 허용한다. 기존 영수증과 파일은 남기고 최신 접수만 심사 대상으로 삼는다. 제출이 없는 발급은 `expired`, 진행 불가 장소 등 운영자 중지는 `cancelled`를 기록한다. 이미 받은 파일이 명확히 부적합하고 재촬영 기한이 지났다면 기존 접수 이력을 남기고 `failed`로 기록한다. 재시도가 남은 I/O 오류는 검사 대기로 남긴다. 횟수를 모두 쓰면 `inspection_failed`를 기록한다. 파일 검증에서 발견한 불량은 `bad_file`로 기록한다.
 
 ```sql
 CREATE UNIQUE INDEX quest_issues_one_open_per_participation
@@ -109,6 +109,8 @@ JOIN capture_sessions s ON s.issue_id = q.issue_id AND s.capture_session_id = $2
 ### 작업 임대와 시험 보상
 
 작업 실행기는 유효한 시각·시도 한도 안에서 `FOR UPDATE SKIP LOCKED`로 작업을 가져온다. 각 작업 임대에 별도 토큰을 부여한다. 토큰이 바뀌거나 임대가 만료되면 이전 실행자는 파일 판정과 상태를 확정할 수 없다. 임대가 끝났거나 재시도할 수 있는 작업 중 4회 한도에 도달한 작업은 호출당 한 건까지 실패로 기록한다. 같은 호출에서 처리 가능한 다음 작업을 임대한다. 사진을 읽고 변환하는 동안 DB 락을 유지하지 않는다. [작업 임대 함수](db/migrations/007_skip_exhausted_evidence_jobs.sql)
+
+임대 만료 또는 I/O 오류로 4회를 모두 쓰면 작업 실패와 사진의 `inspection_failed`를 같은 트랜잭션에서 기록한다. 운영자 화면은 검사 소진을 표시한다. 담당자는 마감 안에 재촬영을 요청할 수 있고, 실패를 결정할 수 있다. 승인은 검사 결과가 `ready`인 사진에만 허용한다. 검사 소진만으로 참가자의 판정이나 보상을 바꾸지 않는다. [검사 소진 마이그레이션](db/migrations/008_record_exhausted_inspections.sql)
 
 심사와 시험 보상은 역할을 분리한다. 심사는 파일 검사를 거친 접수의 상태·버전과 요청 키를 확인한다. 승인된 발급에 시험 포인트 자격을 연결하고, 자격의 참여 행을 DB 외래 키로 묶는다. 수령은 해당 참가자의 요청 한 건에만 저장한다. 지급 서비스와 현금을 연결할 수 있는 동작은 별도 운영 결정 뒤 정의한다.
 

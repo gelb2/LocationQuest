@@ -84,6 +84,7 @@ def run_checks(socket):
     observations.update(verify_evidence(query, late_run))
     verify_resubmission(query, issued_other.split(":", 1)[1])
     verify_queue_progress(query)
+    verify_inspection_exhaustion(query)
     query("INSERT INTO program_participations (program_id, account_id) VALUES "
           "(md5('season one')::uuid, md5('outsider')::uuid)")
     expired = query(issue_query("outsider", "repeat", "before-expiry")).split(":", 1)[1]
@@ -267,6 +268,73 @@ def verify_queue_progress(query):
         SELECT state = 'leased' AND attempt = 1 AND lease_token IS NOT NULL
         FROM evidence_jobs WHERE job_id = '{available}'
     """) == "t"
+
+
+def create_inspection_fixture(query, account):
+    actor = f"md5('{account}')::uuid"
+    query(f"""
+        INSERT INTO accounts VALUES ({actor});
+        INSERT INTO program_participations (program_id, account_id) VALUES (md5('season one')::uuid, {actor});
+    """)
+    issue = query(f"SELECT issue_id FROM issue_next_quest({actor}, md5('morning')::uuid, 'start')")
+    session, key = query(f"SELECT session_id, upload_object FROM open_capture({actor}, '{issue}', 'capture')").split("|")
+    receipt = query(f"""
+        SELECT receipt_id FROM finalize_evidence({actor}, '{issue}', '{session}', 'submit',
+          sha256('fixture'::bytea), '{key}', 'v1', sha256('fixture photo'::bytea), 10, 'image/jpeg')
+    """)
+    job = query(f"SELECT job_id FROM evidence_jobs WHERE submission_id = '{receipt}'")
+    return issue, receipt, job
+
+
+def exhaust_inspection(query, job, mode):
+    for attempt in range(1, 5):
+        leased, token = query("SELECT job_id, lease_token FROM take_evidence_job()").split("|")
+        assert leased == job and query(f"SELECT attempt FROM evidence_jobs WHERE job_id = '{job}'") == str(attempt)
+        if mode == "lease":
+            query(f"UPDATE evidence_jobs SET lease_until = clock_timestamp() - INTERVAL '1 second' WHERE job_id = '{job}'")
+        else:
+            assert query(f"SELECT finish_evidence_job('{job}', '{token}', 'retry', NULL)") == "t"
+            if attempt < 4:
+                query(f"UPDATE evidence_jobs SET scheduled_at = clock_timestamp() WHERE job_id = '{job}'")
+        if attempt < 4:
+            assert query(f"""
+                SELECT inspection_state FROM evidence_files JOIN evidence_jobs USING (submission_id)
+                WHERE job_id = '{job}'
+            """) == "queued"
+    if mode == "lease":
+        assert query("SELECT count(*) FROM take_evidence_job()") == "0"
+        assert query(f"SELECT finish_evidence_job('{job}', '{token}', 'ready', 'stale-preview')") == "f"
+
+
+def verify_inspection_exhaustion(query):
+    for mode, error_code in (("lease", "attempt_limit"), ("io", "retryable_io")):
+        account = f"fixture-exhausted-{mode}"
+        issue, receipt, job = create_inspection_fixture(query, account)
+        exhaust_inspection(query, job, mode)
+        assert query(f"""
+            SELECT job.state, job.error_code, file.inspection_state, file.preview_version IS NULL
+            FROM evidence_jobs job JOIN evidence_files file USING (submission_id)
+            WHERE job.job_id = '{job}'
+        """) == f"failed|{error_code}|inspection_failed|t"
+
+        def review(decision):
+            return query(f"""
+                SELECT outcome FROM review_evidence(md5('outsider')::uuid, '{receipt}', 2,
+                  '{decision}', '검사 재시도 소진', '{decision}')
+            """)
+
+        assert review("approved") == "inspection_required"
+        if mode == "lease":
+            assert review("needs_resubmission") == "reviewed"
+            assert query(f"SELECT outcome FROM open_capture(md5('{account}')::uuid, '{issue}', 'new-capture')") == "issued"
+        else:
+            query(f"""
+                UPDATE quest_issues SET started_at = clock_timestamp() - INTERVAL '2 minutes',
+                  deadline_at = clock_timestamp() - INTERVAL '1 second' WHERE issue_id = '{issue}'
+            """)
+            assert review("needs_resubmission") == "deadline_passed"
+            assert review("failed") == "reviewed"
+        assert query(f"SELECT count(*) FROM test_reward_awards WHERE issue_id = '{issue}'") == "0"
 
 
 @contextmanager
