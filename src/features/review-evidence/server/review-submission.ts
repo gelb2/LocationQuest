@@ -24,8 +24,18 @@ export async function reviewSubmission(reviewer: string, submissionId: string, b
 export async function reviewState(reviewer: string, submissionId: string) {
   const { rows: [row] } = await db().query<{
     state: string; version: number; instructions: string; fileId: string; inspection: 'queued' | 'ready' | 'bad_file' | 'inspection_failed'
+    hasEarlierIdenticalPhoto: boolean
   }>(`SELECT issue.state, issue.state_version AS version, issue.published_copy AS instructions,
-              file.file_id AS "fileId", file.inspection_state AS inspection
+              file.file_id AS "fileId", file.inspection_state AS inspection,
+              file.inspection_state = 'ready' AND EXISTS (
+                SELECT 1 FROM evidence_files previous_file
+                JOIN quest_submissions previous_submission USING (submission_id)
+                JOIN quest_issues previous_issue USING (issue_id)
+                WHERE previous_file.inspection_state = 'ready' AND previous_file.sha256 = file.sha256
+                  AND previous_issue.program_id = issue.program_id
+                  AND (previous_submission.accepted_at, previous_submission.submission_id)
+                      < (submission.accepted_at, submission.submission_id)
+              ) AS "hasEarlierIdenticalPhoto"
        FROM quest_submissions submission JOIN quest_issues issue USING (issue_id)
        JOIN evidence_files file USING (submission_id)
        WHERE submission.submission_id = $1 AND EXISTS (

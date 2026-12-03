@@ -93,6 +93,33 @@ def check_exhausted_review(request, query, origin, cookie):
     print("검사 소진 표시·승인 차단·재촬영 요청을 합성 데이터로 확인했습니다.")
 
 
+def check_photo_reuse(request, query, cookie):
+    notice = "이 프로그램의 이전 제출에 같은 사진 파일이 있습니다."
+
+    def inspected_photo(account, *, inspection="ready", **fixture):
+        _, submission, job = PG["create_inspection_fixture"](query, account, **fixture)
+        leased, token = query("SELECT job_id, lease_token FROM take_evidence_job()").split("|")
+        assert leased == job
+        preview = "'fixture-preview'" if inspection == "ready" else "NULL"
+        assert query(f"SELECT finish_evidence_job('{job}', '{token}', '{inspection}', {preview})") == "t"
+        return "/admin/submissions/" + submission
+
+    earlier = inspected_photo("web-photo-first")
+    duplicate = inspected_photo("web-photo-duplicate", run="other")
+    different = inspected_photo("web-photo-different", photo="different fixture photo")
+    other_program = inspected_photo("web-photo-other-program", program="season two", run="later season")
+    inspected_photo("web-photo-bad-prior", photo="unverified photo", inspection="bad_file")
+    unverified_prior = inspected_photo("web-photo-after-bad", photo="unverified photo")
+    for page, expected in ((duplicate, True), (earlier, False), (different, False),
+                           (other_program, False), (unverified_prior, False)):
+        status, _, html = request("GET", page, Cookie=cookie)
+        assert status == 200
+        assert (notice in html) == expected, f"Photo reuse notice expected={expected} for {page}"
+        assert '<option value="approved"' in html
+    assert request("GET", duplicate)[0] == 404
+    print("운영 심사에서 같은 프로그램의 이전 검사 완료 파일과 일치할 때 중복 표시를 확인했습니다.")
+
+
 def verify(port):
     origin = f"http://127.0.0.1:{port}"
     secret = secrets.token_hex(32)
@@ -328,9 +355,12 @@ def verify(port):
                 browser_phase("expiry", following)
                 assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{following}'") == "expired"
                 assert query(f"SELECT count(*) FROM quest_submissions WHERE issue_id = '{following}'") == "0"
+                status, _, exhausted = request("GET", path, Cookie=cookie)
+                assert status == 200 and json.loads(exhausted)["outcome"] == "no_candidate"
                 print("쓰기 행 수. 수락 동시 2건 3행, 촬영 세션 2행, 사진 접수 6행, 승인 5행, 동시 수령 1행.")
-            check_places(request, query, origin, cookie, fixture_id, issue)
             check_exhausted_review(request, query, origin, cookie)
+            check_photo_reuse(request, query, cookie)
+            check_places(request, query, origin, cookie, fixture_id, issue)
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_restore(query, pg_socket)
             assert not egress_log.exists(), "An external connection was attempted"
