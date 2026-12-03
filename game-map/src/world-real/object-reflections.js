@@ -59,8 +59,8 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-export function makeObjectReflections(data, compact, pixelRatio) {
-  const points = objectReflections(data, compact);
+export function makeObjectReflections(data, compact, pixelRatio, replacedId) {
+  const points = objectReflections(data, compact, replacedId);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points.flatMap(item => item.point), 3));
   geometry.setAttribute('surfaceNormal', new THREE.Float32BufferAttribute(points.flatMap(item => item.normal), 3));

@@ -38,12 +38,3 @@ export function deckClearance(deck, water, ground) {
     },
   };
 }
-
-export function nearDeckSpacing(box) {
-  return box ? triangle => {
-    const xs = triangle.map(point => point[0]);
-    const zs = triangle.map(point => point[1]);
-    return Math.min(...xs) < box[2] && Math.max(...xs) > box[0]
-      && Math.min(...zs) < box[3] && Math.max(...zs) > box[1] ? 2.5 : 18;
-  } : 18;
-}

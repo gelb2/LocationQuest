@@ -471,7 +471,7 @@ test('the Songjeong deck stays above nearby terrain and foot and bicycle paths',
     .map(name => [name, new MeshBasicMaterial({ name })]));
   const land = terrainMesh(data.elevation, mats.ground, join, clearance);
   const roads = new Group();
-  assembleRoads(roads, data.mobility, join.surface, mats, join, clearance);
+  assembleRoads(roads, data.mobility, join.surface, mats, { approach: join, clearance });
   const surfaces = [land, ...roads.children.filter(mesh => [mats.trail, mats.bike].includes(mesh.material))];
   const ray = new Raycaster();
   const down = new Vector3(0, -1, 0);
@@ -501,5 +501,81 @@ test('the Songjeong deck stays above nearby terrain and foot and bicycle paths',
   } finally {
     for (const mesh of [land, ...roads.children]) mesh.geometry.dispose();
     Object.values(mats).forEach(material => material.dispose());
+  }
+});
+
+test('terminal meshes keep the mapped footprint and present the raised sign on the street side', async () => {
+  const { Group, MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
+  const { terminalPlan } = await import('./world-real/street-buildings/terminal-plan.js');
+  const { terminalMeshes } = await import('./world-real/street-buildings/terminal-mesh.js');
+  const { assembleBuildings } = await import('./world-real/buildings.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const plan = terminalPlan(data.structures.buildings);
+  assert.ok(plan);
+  const { item, sides: { west }, floor, eave } = plan;
+  assert.equal(item.id, data.places.landmarks.find(place => place.id === 'terminal').ref + ':0');
+  assert.equal(terminalPlan([{ ...item, sourceVersion: item.sourceVersion + 1 }]), undefined);
+  const names = ['slab', 'roof', 'liner', 'glass', 'shop', 'frame', 'louver', 'white', 'board', 'yellow',
+    'southSign', 'northSign', 'plazaSign', 'paleBanner', 'shopSigns'];
+  const material = Object.fromEntries(names.map(name => [name, new MeshBasicMaterial({ name })]));
+  const group = new Group();
+  try {
+    assembleBuildings(group, [item],
+      { roofs: names.map(name => material[name]), facades: names.map(name => material[name]) }, item.id);
+    assert.equal(group.children.length, 0);
+    terminalMeshes(group, plan, material);
+    const roof = group.children.find(mesh => mesh.material === material.roof);
+    const glass = group.children.find(mesh => mesh.material === material.glass);
+    const positions = roof.geometry.getAttribute('position');
+    for (const [x, z] of item.ring) {
+      assert.ok(Array.from({ length: positions.count }, (_, index) => index).some(i =>
+        Math.abs(positions.getX(i) - x) < .001 && Math.abs(positions.getZ(i) - z) < .001
+        && Math.abs(positions.getY(i) - (floor + eave)) < .001));
+    }
+    assert.equal(glass.geometry.getAttribute('color').count, glass.geometry.getAttribute('position').count);
+    const from = new Vector3(...west.at(10, floor + eave + 3, 12));
+    const inward = new Vector3(...west.at(10, floor + eave + 3)).sub(from).normalize();
+    const hits = new Raycaster(from, inward).intersectObjects(group.children, false);
+    assert.equal(hits[0]?.object.material.name, 'southSign');
+  } finally {
+    for (const mesh of group.children) mesh.geometry.dispose();
+    Object.values(material).forEach(entry => entry.dispose());
+  }
+});
+
+test('street camera and trees use the terminal frontage without changing the regional data', async () => {
+  const { terminalPlan } = await import('./world-real/street-buildings/terminal-plan.js');
+  const { terminalGrade } = await import('./world-real/street-buildings/terminal-grade.js');
+  const { mappedCamera } = await import('./world-real/camera.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const ground = groundSampler(data.elevation);
+  const plan = terminalPlan(data.structures.buildings);
+  const grade = terminalGrade(plan, ground);
+  const adjusted = data.vegetation.trees.filter(tree => grade.treeAt(tree) !== tree);
+  assert.ok(adjusted.length > 3);
+  for (const tree of adjusted) assert.equal(grade.treeAt(tree).point, tree.point);
+  const [x, , z] = plan.sides.west.at(100, 0, 10);
+  const example = { point: [x, z], baseY: ground(x, z) };
+  assert.ok(example.baseY - grade.surface(x, z) > 2);
+  assert.equal(grade.treeAt(example).baseY, plan.pavement.y);
+  assert.equal(grade.surface(-200, 0), ground(-200, 0));
+
+  const canvas = new EventTarget();
+  canvas.ownerDocument = new EventTarget();
+  canvas.style = {};
+  const view = mappedCamera(canvas, data.manifest.bounds, {
+    compact: false, reduced: true, ground, changed() {},
+  });
+  try {
+    const place = data.places.landmarks.find(item => item.id === 'terminal');
+    view.reset();
+    view.focus(place, plan.views.corner);
+    view.detailView();
+    assert.ok(view.camera.position.toArray().every((value, index) => Math.abs(value - plan.views.corner.eye[index]) < .001));
+    view.focus(data.places.landmarks.find(item => item.id === 'songjeong'));
+    view.detailView();
+    assert.ok(view.camera.position.distanceTo({ x, y: plan.floor, z }) > 150);
+  } finally {
+    view.dispose();
   }
 });

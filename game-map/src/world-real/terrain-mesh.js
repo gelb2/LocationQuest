@@ -6,6 +6,7 @@ export function terrainMesh(grid, material, approach, clearance) {
   const vertexByGridPosition = new Map();
   const ground = clearance?.surface ?? approach?.surface ?? groundSampler(grid);
   const patches = [...(approach?.boxes ?? []), ...(clearance ? [clearance.box] : [])];
+  const streetPatches = approach?.streetPatches ?? [];
   const [originX, originZ] = grid.origin;
   const division = 16;
   const pitch = grid.pitch / division;
@@ -31,9 +32,9 @@ export function terrainMesh(grid, material, approach, clearance) {
   for (let row = 0; row < grid.rows - 1; row++) {
     for (let col = 0; col < grid.cols - 1; col++) {
       const x = originX + col * grid.pitch, z = originZ + row * grid.pitch;
-      const inPatch = patches.some(([left, top, right, bottom]) =>
-        x < right && x + grid.pitch > left && z < bottom && z + grid.pitch > top);
-      const step = inPatch ? 1 : division;
+      const intersects = ([left, top, right, bottom]) =>
+        x < right && x + grid.pitch > left && z < bottom && z + grid.pitch > top;
+      const step = patches.some(intersects) ? 1 : streetPatches.some(intersects) ? 2 : division;
       for (let v = 0; v < division; v += step) {
         for (let u = 0; u < division; u += step) {
           const xx = col * division + u, zz = row * division + v;

@@ -26,7 +26,7 @@ function glazing(building) {
   }).slice(0, 3);
 }
 
-export function objectReflections(data, compact) {
+export function objectReflections(data, compact, replacedId) {
   const rail = data.mobility.bridges.flatMap(bridge => bridgeRails(bridge, data.surface.water).flatMap(({ posts }) =>
     posts.filter((_, index) => index % (compact ? 3 : 2) === 0).map(([x, z], index) => ({
       point: [x, bridge.deckY + railTop + .019, z],
@@ -34,7 +34,7 @@ export function objectReflections(data, compact) {
       kind: 'metal', id: bridge.id,
     })),
   ));
-  const glass = data.structures.buildings.flatMap(glazing);
+  const glass = data.structures.buildings.filter(building => building.id !== replacedId).flatMap(glazing);
   glass.sort((a, b) => a.phase - b.phase);
   return [...rail, ...glass].slice(0, compact ? 640 : 1600);
 }

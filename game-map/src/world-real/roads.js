@@ -1,21 +1,32 @@
 import { GeometryBatch, addBatch } from './geometry.js';
 import { roadLift } from './bridge-approach.js';
-import { bikeLift, nearDeckSpacing } from './deck-clearance.js';
+import { bikeLift } from './deck-clearance.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 
-export function assembleRoads(group, { roads, bikePaths }, ground, mats, approach, clearance) {
+function detailedNear(boxes) {
+  if (!boxes.length) return 18;
+  return ([a, b, c]) => {
+    const west = Math.min(a[0], b[0], c[0]), east = Math.max(a[0], b[0], c[0]);
+    const north = Math.min(a[1], b[1], c[1]), south = Math.max(a[1], b[1], c[1]);
+    return boxes.some(([left, top, right, bottom]) =>
+      west < right && east > left && north < bottom && south > top) ? 2.5 : 18;
+  };
+}
+
+export function assembleRoads(group, { roads, bikePaths }, ground, mats, { approach, clearance, frontage } = {}) {
   const streets=new GeometryBatch();
   const trails=new GeometryBatch();
   const bike=new GeometryBatch();
   const markings=new GeometryBatch();
   const pathsAt = clearance?.surface ?? ground;
-  const pathSpacing = nearDeckSpacing(clearance?.box);
+  const pathSpacing = detailedNear([clearance?.box, frontage?.box].filter(Boolean));
+  const streetSpacing = detailedNear(frontage ? [frontage.box] : []);
   for(const item of roads){
     const narrow=['cycleway','footway','steps','path','pedestrian'].includes(item.role);
     const link = approach?.links.find(join => join.roadId === item.id);
     const outline = link ? { ...item, ring: link.roadRing } : item;
     if (narrow) trails.floor(outline, (x, z) => pathsAt(x, z) + roadLift, pathSpacing);
-    else streets.floor(outline, (x, z) => ground(x, z) + roadLift, link ? 3 : 18);
+    else streets.floor(outline, (x, z) => ground(x, z) + roadLift, link ? 3 : streetSpacing);
     if(item.widthM>=8)for(const line of item.centerlines??[]) streetMarks(markings,line,ground,link ? outline : undefined);
   }
   for (const item of bikePaths) bike.floor(item, (x, z) => pathsAt(x, z) + bikeLift, pathSpacing);
