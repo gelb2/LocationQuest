@@ -1,5 +1,5 @@
 import { GeometryBatch, addBatch } from './geometry.js';
-import { roadLift } from './bridge-approach.js';
+import { roadLift } from '../mapped/bridge-approach.js';
 import { bikeLift } from './deck-clearance.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { assembleStreetDetails, sidewalkLift, streetCurb } from './street-details.js';

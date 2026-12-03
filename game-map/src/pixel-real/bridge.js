@@ -1,4 +1,4 @@
-import { bridgeRails } from '../mapped/bridge-details.js';
+import { bridgePavingRing, bridgeRails } from '../mapped/bridge-details.js';
 import { pixelFace, profiles } from '../lighting.js';
 import { depth, polygonPath } from './projection.js';
 import { edgeQuads, lightOnEdge, paintRoof, paintWall } from './block-shape.js';
@@ -12,7 +12,7 @@ function line(ctx, start, end, color, width) {
   ctx.stroke();
 }
 
-function paintBridgeDeck(ctx, bridge, camera, dusk, water) {
+function paintBridgeDeck(ctx, bridge, camera, dusk, water, links) {
   const { project, scale } = camera;
   const y = bridge.deckY;
   const rails = bridgeRails(bridge, water).sort((a, b) => depth(a.start) + depth(a.end) - depth(b.start) - depth(b.end));
@@ -21,7 +21,15 @@ function paintBridgeDeck(ctx, bridge, camera, dusk, water) {
   ctx.clip('evenodd');
   ctx.fillStyle = pixelFace(bridge.widthM >= 7 ? '#71736b' : '#a99976', .82, dusk);
   ctx.fill('evenodd');
-  if (bridge.widthM >= 7 && scale > .27 && rails.length === 2) {
+  const paving = bridgePavingRing(links);
+  if (paving.length) {
+    polygonPath(ctx, { ring: paving, holes: [] }, project, () => y);
+    ctx.fillStyle = pixelFace('#545954', .72, dusk);
+    ctx.fill();
+    if (scale > .27) for (const { hits: [a, b] } of links) {
+      line(ctx, project(...a.point, y), project(...b.point, y), pixelFace('#3c453e', .68, dusk), .85);
+    }
+  } else if (bridge.widthM >= 7 && scale > .27 && rails.length === 2) {
     const a = rails[0], b = rails[1];
     const midpoint = (first, second) => [(first[0] + second[0]) / 2, (first[1] + second[1]) / 2];
     const direct = Math.hypot(a.start[0] - b.start[0], a.start[1] - b.start[1]);
@@ -51,12 +59,12 @@ function paintBridgeDeck(ctx, bridge, camera, dusk, water) {
 
 const deckPalette = { facade: '#8e8d7c', roof: '#858477', trim: '#c7b78e' };
 
-export function drawBridge(ctx, bridge, camera, dusk, water) {
+export function drawBridge(ctx, bridge, camera, dusk, water, links = []) {
   const sun = profiles[dusk ? 'dusk' : 'day'].sun.position;
   const top = bridge.deckY;
   for (const edge of edgeQuads([bridge.ring, ...bridge.holes], camera, top - 1.15, top)) {
     paintWall(ctx, edge, deckPalette, sun, dusk);
   }
   paintRoof(ctx, bridge, camera, top, deckPalette, sun, dusk, 1.4);
-  paintBridgeDeck(ctx, bridge, camera, dusk, water);
+  paintBridgeDeck(ctx, bridge, camera, dusk, water, links);
 }

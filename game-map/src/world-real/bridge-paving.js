@@ -1,24 +1,13 @@
 import { Vector4 } from 'three';
+import { bridgePavingRing } from '../mapped/bridge-details.js';
 
 const segment = ([ax, az], [bx, bz]) => new Vector4(ax, az, bx, bz);
-
-function pavingSides(links) {
-  if (links.length !== 2) return [];
-  const [[a, b], [c, d]] = links.map(({ hits }) => hits.map(hit => hit.point));
-  const distance = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
-  const ring = distance(a, c) + distance(b, d) < distance(a, d) + distance(b, c) ? [a, b, d, c] : [a, b, c, d];
-  const area = ring.reduce((sum, [x, z], i) => {
-    const [nextX, nextZ] = ring[(i + 1) % ring.length];
-    return sum + x * nextZ - nextX * z;
-  }, 0);
-  if (area < 0) ring.reverse();
-  return ring.map((point, index) => segment(point, ring[(index + 1) % ring.length]));
-}
 
 export function bridgePaving(material, detail, links, rails) {
   const joints = links.map(({ hits: [a, b] }) => segment(a.point, b.point));
   const edges = rails.map(({ start, end }) => segment(start, end));
-  const lane = pavingSides(links);
+  const ring = bridgePavingRing(links);
+  const lane = ring.slice(1).map((point, index) => segment(ring[index], point));
   material.customProgramCacheKey = () => 'songjeong-paving-' + [joints.length, edges.length, lane.length].join('-');
   material.userData.extraTextures = [detail];
   material.onBeforeCompile = shader => {

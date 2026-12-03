@@ -172,7 +172,7 @@ test('Songjeong rail contact shadows cover each post and stay on the rendered de
   const { Group, MeshStandardMaterial, Raycaster, Texture, Vector3 } = await import('three');
   const { bridgeRails } = await import('./mapped/bridge-details.js');
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
-  const { songjeongApproaches } = await import('./world-real/bridge-approach.js');
+  const { songjeongApproaches } = await import('./mapped/bridge-approach.js');
   const { assembleBridges } = await import('./world-real/bridges.js');
   const { terminalGrade } = await import('./world-real/street-buildings/terminal-grade.js');
   const { terminalPlan } = await import('./world-real/street-buildings/terminal-plan.js');
@@ -227,12 +227,13 @@ test('Songjeong rail contact shadows cover each post and stay on the rendered de
   }
 });
 
-test('Songjeong paving binds both approach edges and the finite rail runs to the opaque deck', async () => {
+test('both Songjeong renderers connect the same approach edges across the deck', async () => {
   const { Group, MeshStandardMaterial, ShaderLib, Texture } = await import('three');
   const { bridgeRails } = await import('./mapped/bridge-details.js');
-  const { songjeongApproaches } = await import('./world-real/bridge-approach.js');
+  const { songjeongApproaches } = await import('./mapped/bridge-approach.js');
   const { assembleBridges } = await import('./world-real/bridges.js');
   const { sceneResources } = await import('./webgl-resources.js');
+  const { drawBridge } = await import('./pixel-real/bridge.js');
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
   const bridge = data.mobility.bridges.find(item => item.sourceId === 'bridges/9');
   const approach = songjeongApproaches(data, groundSampler(data.elevation));
@@ -270,6 +271,18 @@ test('Songjeong paving binds both approach edges and the finite rail runs to the
       assert.ok(lane.some(edge => [edge.join(','), [...edge.slice(2), ...edge.slice(0, 2)].join(',')]
         .includes([ax, az, bx, bz].join(','))));
     }
+    const fills = [];
+    let path;
+    const context = {
+      beginPath() { path = []; },
+      moveTo(x, y) { path.push([x, y]); },
+      lineTo(x, y) { path.push([x, y]); },
+      fill() { fills.push(path); },
+      closePath() {}, save() {}, restore() {}, clip() {}, stroke() {}, setLineDash() {}, fillRect() {},
+    };
+    drawBridge(context, bridge, { project: (x, z) => [x, z], scale: .5 }, false, data.surface.water, approach.links);
+    const ring = [...lane.map(edge => edge.slice(0, 2)), lane[0].slice(0, 2)];
+    assert.deepEqual(fills.at(-1), ring);
   } finally {
     resources.release();
   }
@@ -478,7 +491,7 @@ test('2D input distinguishes picking from panning and detaches on close', async 
 });
 
 test('the first Songjeong approach meets road and deck without changing the wet shore', async () => {
-  const { songjeongApproaches, roadLift } = await import('./world-real/bridge-approach.js');
+  const { songjeongApproaches, roadLift } = await import('./mapped/bridge-approach.js');
   const { approachMesh } = await import('./world-real/approach-mesh.js');
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
@@ -520,7 +533,7 @@ test('the first Songjeong approach meets road and deck without changing the wet 
 
 
 test('the north Songjeong road is trimmed before the shore and shares deck vertices', async () => {
-  const { songjeongApproaches, roadLift } = await import('./world-real/bridge-approach.js');
+  const { songjeongApproaches, roadLift } = await import('./mapped/bridge-approach.js');
   const { approachMesh } = await import('./world-real/approach-mesh.js');
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
@@ -547,7 +560,7 @@ test('the north Songjeong road is trimmed before the shore and shares deck verti
 
 test('refined terrain stays below both Songjeong approaches, including the skewed north deck edge', async () => {
   const { MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
-  const { songjeongApproaches } = await import('./world-real/bridge-approach.js');
+  const { songjeongApproaches } = await import('./mapped/bridge-approach.js');
   const { approachMesh } = await import('./world-real/approach-mesh.js');
   const { terrainMesh } = await import('./world-real/terrain-mesh.js');
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
@@ -588,7 +601,7 @@ test('refined terrain stays below both Songjeong approaches, including the skewe
 
 test('the Songjeong deck stays above nearby terrain and foot and bicycle paths', async () => {
   const { Group, MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
-  const { songjeongApproaches } = await import('./world-real/bridge-approach.js');
+  const { songjeongApproaches } = await import('./mapped/bridge-approach.js');
   const { deckClearance } = await import('./world-real/deck-clearance.js');
   const { terrainMesh } = await import('./world-real/terrain-mesh.js');
   const { assembleRoads } = await import('./world-real/roads.js');
@@ -854,7 +867,7 @@ test('Gwangjudaero uses the city curb positions, continuous sidewalks and six la
   const { Group, MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
   const { assembleRoads } = await import('./world-real/roads.js');
-  const { roadLift } = await import('./world-real/bridge-approach.js');
+  const { roadLift } = await import('./mapped/bridge-approach.js');
   const { sidewalkLift } = await import('./world-real/street-details.js');
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
   const roads = data.mobility.roads;
