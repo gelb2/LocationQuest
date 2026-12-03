@@ -59,17 +59,28 @@ def verify(repo):
     git("commit", "-m", "Document linked to the PRD")
     passing = git("rev-parse", "HEAD")
 
-    migration = repo / "db/migrations/002_issue_next_quest.sql"
-    valid = migration.read_text()
-    mutation = valid.replace("v_definition.duration_seconds * INTERVAL '1 second'",
-                             "(v_definition.duration_seconds + 1) * INTERVAL '1 second'")
-    assert mutation != valid
-    migration.write_text(mutation)
-    git("add", "--", str(migration))
+    # Run the mutation after every product migration, against the active definition.
+    migration_dir = repo / "db/migrations"
+    number = max(int(path.name[:3]) for path in migration_dir.glob("[0-9][0-9][0-9]_*.sql")) + 1
+    mutation = migration_dir / f"{number:03}_fixture_invalid_deadline.sql"
+    mutation.write_text("""
+DO $mutation$
+DECLARE
+  active_definition text := pg_get_functiondef('issue_next_quest(uuid, uuid, text)'::regprocedure);
+  deadline_interval text := format('v_definition.duration_seconds * INTERVAL %L', '1 second');
+BEGIN
+  IF strpos(active_definition, deadline_interval) = 0 THEN
+    RAISE EXCEPTION 'Deadline fixture does not match the active issuance function';
+  END IF;
+  EXECUTE replace(active_definition, deadline_interval, deadline_interval || ' + INTERVAL ' || quote_literal('1 second'));
+END;
+$mutation$;
+""")
+    git("add", "--", str(mutation))
     git("commit", "--no-verify", "-m", "Invalid deadline", rejected="QUEST-DEADLINE-STORED fail")
     assert git("rev-parse", "HEAD") == passing
-    migration.write_text(valid)
-    git("add", "--", str(migration))
+    mutation.unlink()
+    git("add", "--", str(mutation))
 
     terrain = repo / "game-map/public/data/gyeongan"
     surface = terrain / json.loads((terrain / "manifest.json").read_text())["layers"]["surface"]["file"]
