@@ -1,4 +1,4 @@
-import { containsPoint } from '../mapped/polygon-coverage.js';
+import { containsPoint } from './polygon-coverage.js';
 
 export const roadLift = .52;
 

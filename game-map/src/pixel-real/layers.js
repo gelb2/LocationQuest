@@ -2,6 +2,7 @@ import { objectContacts } from '../mapped/contact-shapes.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { shoreline } from '../mapped/shoreline.js';
 import { groundSampler } from '../mapped/spatial.js';
+import { songjeongApproaches } from '../mapped/bridge-approach.js';
 import { paintCastShadows } from './cast-shadows.js';
 import { objectLayer } from './objects.js';
 import { pixelShoreDetails } from './shore-detail.js';
@@ -21,7 +22,7 @@ export function pixelLayers(data, materials) {
   const contacts = objectContacts(data);
   const banks = shoreline(data.surface.water, data.manifest.bounds);
   const paintWater = makePixelWater(data.surface.water, banks, data.manifest.bounds, data.elevation.waterY, materials);
-  const paintObjects = objectLayer(data);
+  const paintObjects = objectLayer(data, songjeongApproaches(data, ground));
   return {
     resize(width, height) {
       for (const canvas of [base, foreground, shadow]) {

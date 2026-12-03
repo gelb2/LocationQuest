@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { profiles } from '../lighting.js';
 import { shoreDetails } from '../mapped/shore-details.js';
-import { songjeongApproaches } from './bridge-approach.js';
+import { songjeongApproaches } from '../mapped/bridge-approach.js';
 import { approachMesh } from './approach-mesh.js';
 import { assembleBankJoin } from './bank-join.js';
 import { assembleBridges } from './bridges.js';

@@ -45,9 +45,8 @@ figure{margin:0}
 figcaption,.sub{font-size:.875rem;color:var(--muted)}
 figcaption{margin-top:10px}
 .preview{border:1px solid var(--ink);background:var(--paper)}
-.switches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--ink)}
-.switches button{min-height:45px;background:var(--paper);border:0;border-inline-end:1px solid var(--line);font-size:.86rem;padding:5px}
-.switches button:last-child{border:0}
+.switches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--ink)}
+.switches button{min-height:48px;background:var(--paper);border:0;font-size:.86rem;padding:5px}
 .switches button[aria-pressed=true]{background:var(--current);font-weight:800}
 .phone{min-height:260px;display:flex;flex-direction:column}
 .phone header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;min-height:52px}
@@ -108,14 +107,16 @@ section.block>p{max-width:44rem}
   <div class="preview">
     <div class="switches" role="group" aria-label="모바일 화면 시안">
       <button data-screen="home" aria-pressed="true">코스</button>
+      <button data-screen="offer" aria-pressed="false">제안</button>
       <button data-screen="quest" aria-pressed="false">퀘스트</button>
       <button data-screen="capture" aria-pressed="false">촬영</button>
-      <button data-screen="result" aria-pressed="false">접수</button>
+      <button data-screen="result" aria-pressed="false">판정</button>
+      <button data-screen="reward" aria-pressed="false">보상</button>
     </div>
     <article class="phone" id="phone" aria-label="코스 화면 시안">
       <header><strong>경안천 코스</strong><span>코스 보기</span></header>
       <div class="phone-body"><h3>경안시장 입구</h3><p>시장 입구에서 출발해 청석공원 쪽으로 걷는다.</p></div>
-      <footer><button class="primary" data-go="quest">코스 시작</button></footer>
+      <footer><button class="primary" data-go="offer">다음 미션 확인</button></footer>
     </article>
   </div>
   <p class="sub" style="margin-top:10px">화면 시안에서 버튼을 눌러 다음 단계를 볼 수 있다.</p>
@@ -143,7 +144,7 @@ section.block>p{max-width:44rem}
 <h2>최종 산출물</h2>
 <p>제작과 검수 뒤 인계할 웹, 그래픽 파일과 실행 근거.</p>
 <dl class="specs">
-<div><dt>모바일 웹</dt><dd>Next.js 화면. 코스 선택·실제 입구 안내·타이머·사진 접수와 운영자 심사. <a href="../WEB-ARCHITECTURE-CANON.md">웹 구조</a></dd></div>
+<div><dt>모바일 웹</dt><dd>미션 제안과 수락, 타이머, 사진 접수, 운영자 심사와 참가자의 시험 보상 수령. <a href="../WEB-ARCHITECTURE-CANON.md">웹 구조</a></dd></div>
 <div><dt>게임 지도</dt><dd>같은 경안천 수계·교량·공원·건물 자료로 그린 2D·3D 환경. <a href="http://127.0.0.1:43944/game-map/index.html?view=2d">2D 지도 열기</a> · <a href="http://127.0.0.1:43944/game-map/index.html?view=3d">3D 지도 열기</a> · <a href="../game-map/README.md">제작 파일과 실행 방법</a> · <a href="../design/TERRAIN-DATA-CANON.md">지형과 지물 출처</a></dd></div>
 <div><dt>제작 파일</dt><dd>Blender 원본, 지리·변환 기록, UV·베이크·텍스처, GLB·KTX2, 리깅 클립과 자산 연결표.</dd></div>
 <div><dt>검수 자료</dt><dd>같은 시점의 기준 캡처, 휴대폰 로딩·터치·프레임 결과와 미해결 항목.</dd></div>
@@ -220,18 +221,21 @@ function renderMap() {
 for (const field of Object.values(layers)) field.addEventListener('change',renderMap);
 renderMap();
 const screens = {
-  home:{name:'코스',tag:'코스 보기',title:'경안시장 입구',body:'시장 입구에서 출발해 청석공원 쪽으로 걷는다.',action:'코스 시작',next:'quest'},
+  home:{name:'코스',tag:'코스 보기',title:'경안시장 입구',body:'시장 입구에서 출발해 청석공원 쪽으로 걷는다.',action:'다음 미션 확인',next:'offer'},
+  offer:{name:'제안',tag:'제한 시간 10분',title:'시장 입구 표지 찾기',body:'경안시장 입구에서 이름과 표지판 전체가 나오게 찍으세요.',action:'이 미션 수락',next:'quest'},
   quest:{name:'퀘스트',tag:'08:42',title:'시장 입구 표지 찾기',body:'입구 이름과 표지판 전체가 나오게 찍으세요.',action:'사진 찍기',next:'capture'},
   capture:{name:'촬영',tag:'촬영 시안',title:'표지판 전체를 담으세요',body:'프레임 안에 표지판의 이름과 가장자리를 넣으세요.',action:'사진 제출',next:'result'},
-  result:{name:'접수',tag:'접수 시안',title:'사진 접수 완료',body:'심사 결과는 이 화면에서 확인할 수 있습니다.',action:'코스 보기',next:'home'}
+  result:{name:'판정',tag:'서버 접수 14:07',title:'기한 내 사진 접수',body:'운영자가 표지판과 미션 조건을 확인하고 있습니다.',action:'심사 결과 확인',next:'reward'},
+  reward:{name:'보상',tag:'사진 조건 확인',title:'미션 성공',body:'시험 보상 10점을 받을 수 있습니다.',action:'시험 보상 받기',next:'claimed'},
+  claimed:{name:'보상',tag:'시험 보상',title:'10점 수령',body:'다음 미션을 확인하세요.',action:'다음 미션 확인',next:'offer'}
 };
 const article = document.getElementById('phone');
 function showScreen(key, moveFocus) {
   const screen = screens[key];
-  document.querySelectorAll('[data-screen]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.screen===key)));
+  document.querySelectorAll('[data-screen]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.screen===(key==='claimed'?'reward':key))));
   article.setAttribute('aria-label',screen.name+' 화면 시안');
   const timer = key==='quest' ? ' class="clock"':'';
-  const outcome = key==='result' ? '<span class="outcome">심사 대기</span>':'';
+  const outcome = key==='result' ? '<span class="outcome">심사 중</span>':'';
   const viewfinder = key==='capture' ? '<div class="viewfinder">사진 미리보기 영역</div>':'';
   article.innerHTML = '<header><strong>경안천 코스</strong><span'+timer+'>'+screen.tag+'</span></header>'
     +'<div class="phone-body">'+outcome+'<h3 tabindex="-1">'+screen.title+'</h3><p>'+screen.body+'</p>'+viewfinder+'</div>'

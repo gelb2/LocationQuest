@@ -8,6 +8,19 @@ const pointAt = (a, b, fraction) => [
   a[1] + (b[1] - a[1]) * fraction,
 ];
 
+export function bridgePavingRing(links) {
+  if (links.length !== 2) return [];
+  const [[a, b], [c, d]] = links.map(({ hits }) => hits.map(hit => hit.point));
+  const distance = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+  const ring = distance(a, c) + distance(b, d) < distance(a, d) + distance(b, c) ? [a, b, d, c] : [a, b, c, d];
+  const area = ring.reduce((sum, [x, z], i) => {
+    const [nextX, nextZ] = ring[(i + 1) % ring.length];
+    return sum + x * nextZ - nextX * z;
+  }, 0);
+  if (area < 0) ring.reverse();
+  return [...ring, ring[0]];
+}
+
 export function bridgeRails(bridge, water = []) {
   const edges = bridge.ring.slice(1).map((b, index) => {
     const a = bridge.ring[index];

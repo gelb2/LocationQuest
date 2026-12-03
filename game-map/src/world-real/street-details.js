@@ -1,6 +1,6 @@
 import { GeometryBatch, addBatch } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
-import { roadLift } from './bridge-approach.js';
+import { roadLift } from '../mapped/bridge-approach.js';
 
 export const sidewalkLift = roadLift + .17;
 
