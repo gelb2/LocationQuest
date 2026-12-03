@@ -169,14 +169,38 @@ test('Songjeong Bridge rails follow its crossing even though the official deck i
 });
 
 test('the bank material spans the actual edge from submerged to terrain height', async () => {
-  const { bankStations } = await import('./world-real/bank-join.js');
-  const stations = bankStations([0, 0], [13, 0], (x, z) => z + 5, 0);
+  const { Color, Group, MeshStandardMaterial } = await import('three');
+  const { assembleBankJoin, bankStations } = await import('./world-real/bank-join.js');
+  const { groundTextureSpan, groundTint } = await import('./world-real/ground-surface.js');
+  const ground = (x, z) => z + 5;
+  const stations = bankStations([0, 0], [13, 0], ground, 0);
   assert.equal(stations.length, 6);
   for (const { wet, edge, land } of stations) {
     assert.ok(wet[1] < 0 && wet[2] > 0);
     assert.equal(edge[2], 0);
     assert.ok(land[1] >= land[2] + 5 && land[2] < 0);
   }
+  const data = {
+    manifest: { bounds: [-30, -30, 30, 30] },
+    elevation: { waterY: 0 },
+    surface: { water: [{ ring: [[0, 0], [13, 0], [13, 7], [0, 7], [0, 0]], holes: [] }] },
+  };
+  const material = new MeshStandardMaterial({ vertexColors: true });
+  const { geometry } = assembleBankJoin(new Group(), data, ground, material);
+  const { position, uv, color, bankMoisture } = geometry.attributes;
+  assert.equal(bankMoisture.count, position.count);
+  assert.deepEqual([...new Set(bankMoisture.array)].sort(), [0, Math.fround(.65), 1]);
+  const expectedTint = new Color();
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i);
+    assert.ok(Math.abs(uv.getX(i) * groundTextureSpan - x) < 1e-5);
+    assert.ok(Math.abs(uv.getY(i) * groundTextureSpan - z) < 1e-5);
+    groundTint(expectedTint, x, ground(x, z), z);
+    assert.ok(Math.abs(color.getX(i) - expectedTint.r) < 1e-6);
+    if (bankMoisture.getX(i) === 1) assert.ok(position.getY(i) < data.elevation.waterY);
+  }
+  geometry.dispose();
+  material.dispose();
 });
 
 test('sparse specular points stay on window glass or the exposed top of bridge rails', async () => {

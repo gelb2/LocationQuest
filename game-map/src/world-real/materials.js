@@ -21,14 +21,17 @@ export async function mappedMaterials(renderer, data, compact) {
   const [land,concrete,turf]=results.map(result=>result.value);
   const roofs = districtPalette.map(palette=>material({ color:palette.roof,roughness:.85,...concrete }));
   const facades = districtPalette.map((palette,index)=>facadeMaterial(palette,index,concrete.normalMap));
-  const ground = material({ ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true });
+  const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
+  const ground = material(groundOptions);
+  const wetBank = material({ ...groundOptions, side: THREE.DoubleSide });
   const detail = detailTexture(renderer);
   const controls = terrainControlTexture(data, compact ? 768 : 1280);
   composeTerrain(ground, controls, detail, turf);
+  composeTerrain(wetBank, controls, detail, turf, { bank: true });
   const groundReceiver = options => receiveContact(material(options), controls);
   return {
     terrain: ground,
-    wetBank: material({ ...land, color: '#716553', roughness: .53, side: THREE.DoubleSide }),
+    wetBank,
     detail,
     riverbed: land.map,
     street:groundReceiver({ ...concrete,color:'#747875',roughness:.94 }),

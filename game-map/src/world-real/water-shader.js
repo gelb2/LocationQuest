@@ -23,12 +23,14 @@ export function waterFragment(reflection) {
           sin(position.x*.031+position.y*.026)+sin(position.y*.083)*.47,
           cos(position.y*.048-position.x*.033)+sin(position.x*.053)*.71
         );
-        float fine=1.-smoothstep(65.,590.,distanceToEye);
+        float meterPerPixel=max(length(dFdx(position)),length(dFdy(position)));
+        float fine=(1.-smoothstep(80.,340.,distanceToEye))*(1.-smoothstep(.15,1.1,meterPerPixel));
+        float bankSwell=smoothstep(.25,6.8,shore);
         vec2 uvA=turn(.43)*(position*.034+bend*.24+vec2(timeAt*.102,-timeAt*.016));
         vec2 uvB=turn(-.69)*(position*.127-bend*.59+vec2(-timeAt*.19,timeAt*.068));
         vec2 swell=texture2D(detailNormals,uvA).rg*2.-1.;
         vec2 chop=texture2D(detailNormals,uvB).rg*2.-1.;
-        vec2 drift=vec2(cos(a)*.012,cos(b)*.018)+swell*.073+chop*.053*fine;
+        vec2 drift=vec2(cos(a)*.012,cos(b)*.018)+swell*mix(.035,.078,bankSwell)+chop*mix(.07,.11,bankSwell)*fine;
         vec3 normal=normalize(vec3(drift.x,1.,drift.y));
         vec3 bounce=reflect(-view,normal);
         float fresnel=.11+.56*pow(1.-max(0.,dot(view,normal)),3.6);
@@ -59,8 +61,8 @@ export function waterFragment(reflection) {
 
         float alignment = max(0.,dot(bounce,sun));
         float glint = pow(alignment,170.)*.94 + pow(alignment,40.)*.085;
-        float glimmer = smoothstep(.58,.9,flow*.57 + curl*.37 + chop.y*.26);
-        water += sunColor * (glint*1.44*sunlight + glimmer*(.027+.052*fine)*(.35+.65*coverage)*mix(.28, 1., sunlight));
+        float glimmer = smoothstep(.55,.85,flow*.57 + curl*.39 + chop.y*.29);
+        water += sunColor * (glint*1.44*sunlight + glimmer*.085*fine*(.35+.65*coverage)*mix(.28, 1., sunlight));
         float foam = (1. - smoothstep(.10, 2.15, shore)) * smoothstep(.57,.79,flow*.54+curl*.59);
         water = mix(water, mix(sunColor, skyLow, .46) * .64, foam * .46);
         float fog=1.-exp(-distanceToEye*distanceToEye/(fogDistance*fogDistance));
