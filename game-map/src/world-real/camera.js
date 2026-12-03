@@ -1,0 +1,92 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const overviewOffset = new THREE.Vector3(540, 650, 600);
+const closeOffset = new THREE.Vector3(34, 14, 49);
+
+export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed }) {
+  const [west, north, east, south] = bounds;
+  const center = new THREE.Vector3((west + east) / 2, 11, (north + south) / 2);
+  const lower = new THREE.Vector3(west, -3, north);
+  const upper = new THREE.Vector3(east, 90, south);
+  const clamped = new THREE.Vector3();
+  const overviewTarget = center.clone();
+  const span = Math.max(east - west, south - north);
+  const overview = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 3200);
+  const close = new THREE.PerspectiveCamera(47, 1, .8, 2050);
+  let streetView;
+  const orbit = new OrbitControls(overview, canvas);
+  orbit.enableDamping = !reduced;
+  orbit.dampingFactor = .125;
+  orbit.minZoom = .75;
+  orbit.maxZoom = 7;
+  orbit.minDistance = 24;
+  orbit.maxDistance = 440;
+  orbit.addEventListener('change', () => {
+    clamped.copy(orbit.target).clamp(lower, upper).sub(orbit.target);
+    orbit.target.add(clamped);
+    orbit.object.position.add(clamped);
+    if (orbit.object === overview) overviewTarget.copy(orbit.target);
+    changed();
+  });
+
+  function view(camera, target, offset, zoom, street = false) {
+    orbit.object = camera;
+    orbit.maxPolarAngle = Math.PI * (street ? .63 : camera === close ? .485 : .42);
+    orbit.minPolarAngle = Math.PI * .08;
+    orbit.target.copy(target);
+    camera.position.copy(target).add(offset);
+    if (camera === close && !street) {
+      const { x, y, z } = camera.position;
+      camera.position.y = Math.max(y, ground(x, z) + 7);
+    } else if (camera === overview) {
+      overviewTarget.copy(target);
+    }
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+    orbit.update();
+    changed();
+  }
+
+  function reset() {
+    streetView = undefined;
+    view(overview, center, overviewOffset, compact ? 1.12 : 1);
+  }
+
+  return {
+    get camera() { return orbit.object; },
+    update() { orbit.update(); },
+    dispose() { orbit.dispose(); },
+    reset,
+    resize(width, height) {
+      const aspect = width / height;
+      const size = span * (aspect < 1 ? .56 : .48);
+      Object.assign(overview, { left: -size * aspect, right: size * aspect, top: size, bottom: -size });
+      close.aspect = aspect;
+      close.fov = aspect < 1 ? 57 : 47;
+      overview.updateProjectionMatrix();
+      close.updateProjectionMatrix();
+      changed();
+    },
+    focus(place, preset) {
+      streetView = preset;
+      const offset = overview.position.clone().sub(overviewTarget);
+      const target = new THREE.Vector3(place.point[0], place.baseY + 2, place.point[1]);
+      view(overview, target, offset, Math.max(overview.zoom, compact ? 2.05 : 2.35));
+    },
+    zoom(factor) {
+      const camera = orbit.object;
+      const limits = camera === close ? [.8, 2.5] : [orbit.minZoom, orbit.maxZoom];
+      camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, ...limits);
+      camera.updateProjectionMatrix();
+      changed();
+    },
+    detailView() {
+      if (streetView) {
+        const target = new THREE.Vector3(...streetView.target);
+        const offset = new THREE.Vector3(...streetView.eye).sub(target);
+        view(close, target, offset, 1, true);
+      } else view(close, orbit.target.clone(), closeOffset, 1);
+    },
+  };
+}

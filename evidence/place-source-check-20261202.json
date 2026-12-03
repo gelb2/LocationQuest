@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-02",
+  "checks": [
+    {
+      "dataset": "전국전통시장표준데이터",
+      "catalog": "https://www.data.go.kr/data/15012894/standard.do",
+      "metadata_url": "https://www.data.go.kr/download/columList.json?pk=15012894&ext=csv",
+      "metadata_count": 1403,
+      "metadata_table": "tn_pubr_public_trdit_mrkt_svc",
+      "coordinate_fields": ["LATITUDE", "LONGITUDE"],
+      "data_download": "HTTP 200 with no body on initial request and browser-header/session retry"
+    },
+    {
+      "dataset": "전국도시공원정보표준데이터",
+      "catalog": "https://www.data.go.kr/data/15012890/standard.do",
+      "metadata_url": "https://www.data.go.kr/download/columList.json?pk=15012890&ext=csv",
+      "metadata_count": 18558,
+      "metadata_table": "tn_pubr_public_cty_park_info_svc",
+      "coordinate_fields": ["LATITUDE", "LONGITUDE"],
+      "data_download": "HTTP 200 with no body on either requested page"
+    },
+    {
+      "provider": "광주시",
+      "sources": [
+        "https://cyberoff.gjcity.go.kr/portal/contents.do?mId=0410120000",
+        "https://www.gjcity.go.kr/gjvision/apps/webzine/view/2010"
+      ],
+      "observed": ["경안시장과 청석공원 명칭", "광주시 파발로 38", "경안천 수변 산책길 설명"]
+    }
+  ],
+  "coordinates_verified_on_site": false,
+  "terrain_or_shop_files_saved": false
+}

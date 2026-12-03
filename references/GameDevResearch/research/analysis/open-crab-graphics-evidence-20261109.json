@@ -1,0 +1,2815 @@
+{
+  "target": "https://open-crab-canyon.vercel.app",
+  "date": "2026-11-09",
+  "provenance": {
+    "original_sha256": "72c4ee86658a28e107df801c0feced448f8b6a337c44cb6189b61dc859b97ea4",
+    "instrumented_sha256": "593935ccf59ac5776751a9bb51ce9e30e04a541c42d0d97df7aea8657b2f9084",
+    "change": "append __auditSetup; preload WebGL API counter; local asset URLs; no original file edits",
+    "limitations": [
+      "API resource counts and logical buffer sizes are not resident GPU memory",
+      "Instrumentation affects timings",
+      "No audio loaded in these scenarios"
+    ],
+    "probe_sha256": "c03d34a2625e2922d502437e0d909ef34c7ffad2c3d70a8e6e9d2bb2b781de8b"
+  },
+  "assets": [
+    {
+      "file": "open_crab.glb",
+      "sha256": "5e5074ce65eace40fc2fe6d3987ad4db944ed821364dd4e628dd17324f31c725",
+      "encodedBytes": 8175572,
+      "meshCount": 205,
+      "primitiveCount": 287,
+      "meshNodeCount": 442,
+      "primitiveTriangles": 174388,
+      "nodeReferencedTriangles": 442672,
+      "uniqueAccessorLogicalBytes": 7330022,
+      "attributeKinds": [
+        "NORMAL",
+        "POSITION",
+        "TEXCOORD_0",
+        "TEXCOORD_1",
+        "TEXCOORD_2"
+      ],
+      "images": [
+        {
+          "index": 0,
+          "name": "Image_2",
+          "format": "WEBP",
+          "width": 2048,
+          "height": 2048,
+          "encodedBytes": 10668,
+          "rgba8BaseBytes": 16777216,
+          "rgba8FullMipBytes": 22369620
+        },
+        {
+          "index": 1,
+          "name": "Image_1",
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 25930,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        },
+        {
+          "index": 2,
+          "name": "Image_0",
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 164922,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        },
+        {
+          "index": 3,
+          "name": "net",
+          "format": "WEBP",
+          "width": 512,
+          "height": 512,
+          "encodedBytes": 4654,
+          "rgba8BaseBytes": 1048576,
+          "rgba8FullMipBytes": 1398100
+        },
+        {
+          "index": 4,
+          "name": "tex_rust_steel",
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 15776,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        },
+        {
+          "index": 5,
+          "name": "tex_red_worn",
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 15544,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        },
+        {
+          "index": 6,
+          "name": "flag",
+          "format": "WEBP",
+          "width": 1024,
+          "height": 640,
+          "encodedBytes": 8880,
+          "rgba8BaseBytes": 2621440,
+          "rgba8FullMipBytes": 3495244
+        },
+        {
+          "index": 7,
+          "name": "tex_white_worn",
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 16772,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        },
+        {
+          "index": 8,
+          "name": "tex_rope",
+          "format": "WEBP",
+          "width": 256,
+          "height": 256,
+          "encodedBytes": 1436,
+          "rgba8BaseBytes": 262144,
+          "rgba8FullMipBytes": 349524
+        },
+        {
+          "index": 9,
+          "name": "name_side",
+          "format": "WEBP",
+          "width": 4096,
+          "height": 768,
+          "encodedBytes": 258588,
+          "rgba8BaseBytes": 12582912,
+          "rgba8FullMipBytes": 16777212
+        },
+        {
+          "index": 10,
+          "name": "crab_logo",
+          "format": "WEBP",
+          "width": 452,
+          "height": 267,
+          "encodedBytes": 28926,
+          "rgba8BaseBytes": 482736,
+          "rgba8FullMipBytes": 642572
+        }
+      ],
+      "rgba8BaseBytes": 54746544,
+      "rgba8FullMipBytes": 72994292,
+      "materials": [
+        {
+          "index": 0,
+          "name": "Default",
+          "pbr": {
+            "baseColorTexture": {
+              "index": 2
+            },
+            "metallicFactor": 0,
+            "metallicRoughnessTexture": {
+              "index": 1
+            },
+            "roughnessFactor": 0.9161902070045471
+          },
+          "normalTexture": null,
+          "occlusionTexture": {
+            "index": 1
+          },
+          "emissiveTexture": {
+            "index": 0
+          },
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 1,
+          "name": "NET_mesh",
+          "pbr": {
+            "baseColorTexture": {
+              "index": 3
+            },
+            "metallicFactor": 0,
+            "roughnessFactor": 0.8999999761581421
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "BLEND",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 2,
+          "name": "rust_steel",
+          "pbr": {
+            "baseColorTexture": {
+              "index": 4
+            },
+            "metallicFactor": 0.30000001192092896,
+            "roughnessFactor": 0.8500000238418579
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 3,
+          "name": "crab_red_paint",
+          "pbr": {
+            "baseColorTexture": {
+              "index": 5
+            },
+            "metallicFactor": 0,
+            "roughnessFactor": 0.6000000238418579
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 4,
+          "name": "bamboo",
+          "pbr": {
+            "baseColorFactor": [
+              0.41999998688697815,
+              0.36000001430511475,
+              0.23999999463558197,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.800000011920929
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 5,
+          "name": "FLAG_crab",
+          "pbr": {
+            "baseColorTexture": {
+              "index": 6
+            },
+            "metallicFactor": 0,
+            "roughnessFactor": 0.8999999761581421
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 6,
+          "name": "paint_white",
+          "pbr": {
+            "baseColorTexture": {
+              "index": 7
+            },
+            "metallicFactor": 0,
+            "roughnessFactor": 0.75
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 7,
+          "name": "rope",
+          "pbr": {
+            "baseColorTexture": {
+              "index": 8
+            },
+            "metallicFactor": 0,
+            "roughnessFactor": 0.949999988079071
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 8,
+          "name": "CRAB_shell",
+          "pbr": {
+            "baseColorFactor": [
+              0.6200000047683716,
+              0.07000000029802322,
+              0.029999999329447746,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.3499999940395355
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 9,
+          "name": "crab_dark",
+          "pbr": {
+            "baseColorFactor": [
+              0.019999999552965164,
+              0.019999999552965164,
+              0.019999999552965164,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.30000001192092896
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 10,
+          "name": "crate_blue",
+          "pbr": {
+            "baseColorFactor": [
+              0.07999999821186066,
+              0.20000000298023224,
+              0.41999998688697815,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.550000011920929
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 11,
+          "name": "BUNT_0",
+          "pbr": {
+            "baseColorFactor": [
+              0.800000011920929,
+              0.07999999821186066,
+              0.05999999865889549,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.8500000238418579
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 12,
+          "name": "BUNT_1",
+          "pbr": {
+            "baseColorFactor": [
+              0.949999988079071,
+              0.75,
+              0.10000000149011612,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.8500000238418579
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 13,
+          "name": "BUNT_2",
+          "pbr": {
+            "baseColorFactor": [
+              0.10000000149011612,
+              0.30000001192092896,
+              0.75,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.8500000238418579
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 14,
+          "name": "BUNT_3",
+          "pbr": {
+            "baseColorFactor": [
+              0.10000000149011612,
+              0.550000011920929,
+              0.25,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.8500000238418579
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 15,
+          "name": "BUNT_4",
+          "pbr": {
+            "baseColorFactor": [
+              0.9200000166893005,
+              0.9200000166893005,
+              0.8999999761581421,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.8500000238418579
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 16,
+          "name": "DECAL_name",
+          "pbr": {
+            "baseColorTexture": {
+              "index": 9
+            },
+            "metallicFactor": 0,
+            "roughnessFactor": 0.699999988079071
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "BLEND",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 17,
+          "name": "DECAL_crab",
+          "pbr": {
+            "baseColorTexture": {
+              "index": 10
+            },
+            "metallicFactor": 0,
+            "roughnessFactor": 0.699999988079071
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "BLEND",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 18,
+          "name": "MASCOT_red",
+          "pbr": {
+            "baseColorFactor": [
+              0.8600000143051147,
+              0.1599999964237213,
+              0.10000000149011612,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.5
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 19,
+          "name": "MASCOT_belly",
+          "pbr": {
+            "baseColorFactor": [
+              0.9800000190734863,
+              0.44999998807907104,
+              0.33000001311302185,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.550000011920929
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 20,
+          "name": "MASCOT_eye",
+          "pbr": {
+            "baseColorFactor": [
+              0.949999988079071,
+              0.949999988079071,
+              0.9300000071525574,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.25
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 21,
+          "name": "MASCOT_pupil",
+          "pbr": {
+            "baseColorFactor": [
+              0.009999999776482582,
+              0.009999999776482582,
+              0.009999999776482582,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.20000000298023224
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        }
+      ],
+      "textures": [
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 0
+            }
+          },
+          "sampler": 0
+        },
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 1
+            }
+          },
+          "sampler": 0
+        },
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 2
+            }
+          },
+          "sampler": 0
+        },
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 3
+            }
+          },
+          "sampler": 1
+        },
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 4
+            }
+          },
+          "sampler": 0
+        },
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 5
+            }
+          },
+          "sampler": 0
+        },
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 6
+            }
+          },
+          "sampler": 0
+        },
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 7
+            }
+          },
+          "sampler": 0
+        },
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 8
+            }
+          },
+          "sampler": 0
+        },
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 9
+            }
+          },
+          "sampler": 1
+        },
+        {
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 10
+            }
+          },
+          "sampler": 1
+        }
+      ],
+      "samplers": [
+        {
+          "magFilter": 9729,
+          "minFilter": 9987
+        },
+        {
+          "magFilter": 9729,
+          "minFilter": 9987,
+          "wrapS": 33071,
+          "wrapT": 33071
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    {
+      "file": "gull.glb",
+      "sha256": "5d5e5b6897b54db20280603eff57fc0aa2c816957349eec5231d5419747143af",
+      "encodedBytes": 519256,
+      "meshCount": 1,
+      "primitiveCount": 1,
+      "meshNodeCount": 1,
+      "primitiveTriangles": 4352,
+      "nodeReferencedTriangles": 4352,
+      "uniqueAccessorLogicalBytes": 236520,
+      "attributeKinds": [
+        "JOINTS_0",
+        "NORMAL",
+        "POSITION",
+        "TEXCOORD_0",
+        "WEIGHTS_0"
+      ],
+      "images": [
+        {
+          "index": 0,
+          "name": null,
+          "format": "PNG",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 152326,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        }
+      ],
+      "rgba8BaseBytes": 4194304,
+      "rgba8FullMipBytes": 5592404,
+      "materials": [
+        {
+          "index": 0,
+          "name": "Material",
+          "pbr": {
+            "baseColorTexture": {
+              "index": 0
+            },
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.726425
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        }
+      ],
+      "textures": [
+        {
+          "sampler": 0,
+          "source": 0
+        }
+      ],
+      "samplers": [
+        {
+          "magFilter": 9729,
+          "minFilter": 9987,
+          "wrapS": 10497,
+          "wrapT": 10497
+        }
+      ],
+      "skins": [
+        {
+          "joints": 15,
+          "jointNames": [
+            "GLTF_created_0_rootJoint",
+            "Bn-Back-1_15",
+            "Bn-Back-2_13",
+            "Bn-Back-3_4",
+            "Bn-Neck_3",
+            "Bn-Head_2",
+            "Bn-L-Wing-1_8",
+            "Bn-L-Wing-2_7",
+            "Bn-L-Wing-3_6",
+            "Bn-L-Wing-4_5",
+            "Bn-R-Wing-1_12",
+            "Bn-R-Wing-2_11",
+            "Bn-R-Wing-3_10",
+            "Bn-R-Wing-4_9",
+            "Bn-Tail_14"
+          ],
+          "inverseBindMatrices": 4
+        }
+      ],
+      "animations": [
+        {
+          "name": "ArmatureAction.006",
+          "channels": 36,
+          "targets": [
+            "rotation",
+            "scale",
+            "translation"
+          ],
+          "inputTimeRanges": [
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            },
+            {
+              "min": [
+                0.0833333358168602
+              ],
+              "max": [
+                9.458333015441895
+              ],
+              "interpolation": "LINEAR"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "gull_hero.glb",
+      "sha256": "81706c0c528f5dc20872e2763a8faeb2758a43f9da88e58627a563c26e0cb86a",
+      "encodedBytes": 1397248,
+      "meshCount": 6,
+      "primitiveCount": 6,
+      "meshNodeCount": 6,
+      "primitiveTriangles": 58205,
+      "nodeReferencedTriangles": 58205,
+      "uniqueAccessorLogicalBytes": 891323,
+      "attributeKinds": [
+        "NORMAL",
+        "POSITION",
+        "TEXCOORD_0"
+      ],
+      "images": [
+        {
+          "index": 0,
+          "name": null,
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 112200,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        },
+        {
+          "index": 1,
+          "name": null,
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 153298,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        },
+        {
+          "index": 2,
+          "name": null,
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 238128,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        },
+        {
+          "index": 3,
+          "name": null,
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 212590,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        },
+        {
+          "index": 4,
+          "name": null,
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 145268,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        },
+        {
+          "index": 5,
+          "name": null,
+          "format": "WEBP",
+          "width": 1024,
+          "height": 1024,
+          "encodedBytes": 60966,
+          "rgba8BaseBytes": 4194304,
+          "rgba8FullMipBytes": 5592404
+        }
+      ],
+      "rgba8BaseBytes": 25165824,
+      "rgba8FullMipBytes": 33554424,
+      "materials": [
+        {
+          "index": 0,
+          "name": "feeathers",
+          "pbr": {
+            "roughnessFactor": 0.2926829268292683,
+            "metallicFactor": 0,
+            "baseColorTexture": {
+              "index": 0
+            }
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "BLEND",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 1,
+          "name": "head",
+          "pbr": {
+            "roughnessFactor": 0.4329268292682927,
+            "metallicFactor": 0,
+            "baseColorTexture": {
+              "index": 1
+            }
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 2,
+          "name": "wing",
+          "pbr": {
+            "roughnessFactor": 0.6402439024390244,
+            "metallicFactor": 0,
+            "baseColorTexture": {
+              "index": 2
+            }
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "BLEND",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 3,
+          "name": "body",
+          "pbr": {
+            "roughnessFactor": 0.43902439024390244,
+            "metallicFactor": 0,
+            "baseColorTexture": {
+              "index": 3
+            }
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "BLEND",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 4,
+          "name": "feet1",
+          "pbr": {
+            "roughnessFactor": 0.47560975609756095,
+            "metallicFactor": 0,
+            "baseColorTexture": {
+              "index": 4
+            }
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        },
+        {
+          "index": 5,
+          "name": "eye1",
+          "pbr": {
+            "roughnessFactor": 0.03048780487804878,
+            "metallicFactor": 0,
+            "baseColorTexture": {
+              "index": 5
+            }
+          },
+          "normalTexture": null,
+          "occlusionTexture": null,
+          "emissiveTexture": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": 0.5,
+          "doubleSided": true
+        }
+      ],
+      "textures": [
+        {
+          "sampler": 0,
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 0
+            }
+          }
+        },
+        {
+          "sampler": 0,
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 1
+            }
+          }
+        },
+        {
+          "sampler": 0,
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 2
+            }
+          }
+        },
+        {
+          "sampler": 0,
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 3
+            }
+          }
+        },
+        {
+          "sampler": 0,
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 4
+            }
+          }
+        },
+        {
+          "sampler": 0,
+          "extensions": {
+            "EXT_texture_webp": {
+              "source": 5
+            }
+          }
+        }
+      ],
+      "samplers": [
+        {
+          "magFilter": 9729,
+          "minFilter": 9987,
+          "wrapS": 10497,
+          "wrapT": 10497
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  ],
+  "skin_validation": {
+    "vertices": 3291,
+    "weightSumMin": 0.9999998845160007,
+    "weightSumMax": 1.0000001154839993,
+    "maxSumDeviation": 1.1548399925231934e-07,
+    "jointIndexMin": 1,
+    "jointIndexMax": 14,
+    "skinJoints": 15,
+    "negativeWeights": 0
+  },
+  "runtime": {
+    "evidence_id": "ev_cb85734881e4012de446daeed3ab78ab256be6e19f557b8a72a906f42323b44f",
+    "browser": {
+      "mode": "launch",
+      "process_ownership": "provider-owned",
+      "cleanup": "terminated-owned-process",
+      "product": "Chromium",
+      "version": "156.0.8078.80"
+    },
+    "events": {
+      "retained": 0,
+      "dropped": 0,
+      "items": [],
+      "omissions": {
+        "by_kind": [],
+        "network_transactions": [],
+        "network_transaction_range": null
+      }
+    },
+    "steps": [
+      {
+        "step_id": "scenario_start",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "step_id": "warmup_and_steady",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "step_id": "gulls_off",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "step_id": "crew_off",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "step_id": "hidden_steady",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "step_id": "gulls_on",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "step_id": "crew_on",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "step_id": "visible_again",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "step_id": "resize",
+        "status": "completed",
+        "error": null
+      },
+      {
+        "step_id": "resized",
+        "status": "completed",
+        "error": null
+      }
+    ],
+    "snapshots": [
+      {
+        "label": "initialized",
+        "timeMs": 512.3000001907349,
+        "counts": {
+          "Buffer": {
+            "created": 41,
+            "deleted": 4
+          },
+          "Texture": {
+            "created": 6,
+            "deleted": 0
+          },
+          "Framebuffer": {
+            "created": 2,
+            "deleted": 0
+          },
+          "Renderbuffer": {
+            "created": 1,
+            "deleted": 0
+          },
+          "Program": {
+            "created": 3,
+            "deleted": 1
+          },
+          "Shader": {
+            "created": 6,
+            "deleted": 6
+          },
+          "VertexArray": {
+            "created": 13,
+            "deleted": 1
+          }
+        },
+        "calls": {
+          "createTexture": 6,
+          "texImage2D": 9,
+          "createFramebuffer": 2,
+          "createRenderbuffer": 1,
+          "renderbufferStorage": 1,
+          "createBuffer": 41,
+          "bindBuffer": 78,
+          "bufferData": 41,
+          "createProgram": 3,
+          "createShader": 6,
+          "shaderSource": 6,
+          "compileShader": 6,
+          "linkProgram": 3,
+          "deleteShader": 6,
+          "createVertexArray": 13,
+          "drawElements": 12,
+          "deleteBuffer": 4,
+          "deleteVertexArray": 1,
+          "deleteProgram": 1,
+          "drawArrays": 22
+        },
+        "liveBufferStorageBytes": 33216,
+        "renderer": {
+          "memory": {
+            "geometries": 12,
+            "textures": 2
+          },
+          "programs": 2,
+          "canvas": [
+            1280,
+            720
+          ]
+        },
+        "scene": {
+          "meshes": 828,
+          "skinnedMeshes": 16,
+          "instances": 520,
+          "uniqueGeometry": 335,
+          "uniqueMaterials": 104,
+          "uniqueTextureReferences": 24,
+          "attributeArrayBytes": 37181552
+        },
+        "frames": {
+          "count": 0,
+          "draws": null,
+          "triangles": null,
+          "bufferUploadBytes": null,
+          "cpuSubmitMs": null
+        },
+        "heap": {
+          "usedJSHeapSize": 84435601,
+          "totalJSHeapSize": 110377893
+        },
+        "passes": [
+          {
+            "name": "RenderPass",
+            "enabled": true
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "GodRaysEffect",
+              "BloomEffect"
+            ]
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "SMAAEffect",
+              "ToneMappingEffect",
+              "GradeEffect",
+              "VignetteEffect",
+              "NoiseEffect"
+            ]
+          }
+        ],
+        "targets": {
+          "input": [
+            1280,
+            720,
+            1016
+          ],
+          "output": [
+            1280,
+            720,
+            1016
+          ]
+        },
+        "spray": {
+          "max": 5000,
+          "arrayBytes": 200000
+        },
+        "wake": {
+          "width": 512,
+          "height": 512
+        },
+        "gullsVisible": 18
+      },
+      {
+        "label": "warmup-5s",
+        "timeMs": 5514,
+        "counts": {
+          "Buffer": {
+            "created": 1187,
+            "deleted": 4
+          },
+          "Texture": {
+            "created": 76,
+            "deleted": 0
+          },
+          "Framebuffer": {
+            "created": 28,
+            "deleted": 0
+          },
+          "Renderbuffer": {
+            "created": 3,
+            "deleted": 0
+          },
+          "Program": {
+            "created": 31,
+            "deleted": 1
+          },
+          "Shader": {
+            "created": 62,
+            "deleted": 62
+          },
+          "VertexArray": {
+            "created": 645,
+            "deleted": 1
+          }
+        },
+        "calls": {
+          "createTexture": 76,
+          "texImage2D": 35,
+          "createFramebuffer": 28,
+          "createRenderbuffer": 3,
+          "renderbufferStorage": 3,
+          "createBuffer": 1187,
+          "bindBuffer": 4526,
+          "bufferData": 1187,
+          "createProgram": 31,
+          "createShader": 62,
+          "shaderSource": 62,
+          "compileShader": 62,
+          "linkProgram": 31,
+          "deleteShader": 62,
+          "createVertexArray": 645,
+          "drawElements": 473968,
+          "deleteBuffer": 4,
+          "deleteVertexArray": 1,
+          "deleteProgram": 1,
+          "drawArrays": 8030,
+          "texStorage2D": 44,
+          "texSubImage2D": 4887,
+          "generateMipmap": 309,
+          "drawArraysInstanced": 286,
+          "bufferSubData": 1140
+        },
+        "liveBufferStorageBytes": 37254348,
+        "renderer": {
+          "memory": {
+            "geometries": 348,
+            "textures": 72
+          },
+          "programs": 30,
+          "canvas": [
+            1280,
+            720
+          ]
+        },
+        "scene": {
+          "meshes": 828,
+          "skinnedMeshes": 16,
+          "instances": 520,
+          "uniqueGeometry": 335,
+          "uniqueMaterials": 104,
+          "uniqueTextureReferences": 24,
+          "attributeArrayBytes": 37181552
+        },
+        "frames": {
+          "count": 120,
+          "draws": {
+            "min": 1685,
+            "max": 1686,
+            "mean": 1685.4583333333333
+          },
+          "triangles": {
+            "min": 2253367,
+            "max": 2253369,
+            "mean": 2253367.9166666665
+          },
+          "bufferUploadBytes": {
+            "min": 120000,
+            "max": 120000,
+            "mean": 120000
+          },
+          "cpuSubmitMs": {
+            "min": 2,
+            "max": 3.5,
+            "mean": 2.4475000341733297
+          }
+        },
+        "heap": {
+          "usedJSHeapSize": 58044871,
+          "totalJSHeapSize": 85883731
+        },
+        "passes": [
+          {
+            "name": "RenderPass",
+            "enabled": true
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "GodRaysEffect",
+              "BloomEffect"
+            ]
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "SMAAEffect",
+              "ToneMappingEffect",
+              "GradeEffect",
+              "VignetteEffect",
+              "NoiseEffect"
+            ]
+          }
+        ],
+        "targets": {
+          "input": [
+            1280,
+            720,
+            1016
+          ],
+          "output": [
+            1280,
+            720,
+            1016
+          ]
+        },
+        "spray": {
+          "max": 5000,
+          "arrayBytes": 200000
+        },
+        "wake": {
+          "width": 512,
+          "height": 512
+        },
+        "gullsVisible": 18
+      },
+      {
+        "label": "steady-20s",
+        "timeMs": 20515.099999904633,
+        "counts": {
+          "Buffer": {
+            "created": 1187,
+            "deleted": 4
+          },
+          "Texture": {
+            "created": 76,
+            "deleted": 0
+          },
+          "Framebuffer": {
+            "created": 28,
+            "deleted": 0
+          },
+          "Renderbuffer": {
+            "created": 3,
+            "deleted": 0
+          },
+          "Program": {
+            "created": 31,
+            "deleted": 1
+          },
+          "Shader": {
+            "created": 62,
+            "deleted": 62
+          },
+          "VertexArray": {
+            "created": 645,
+            "deleted": 1
+          }
+        },
+        "calls": {
+          "createTexture": 76,
+          "texImage2D": 35,
+          "createFramebuffer": 28,
+          "createRenderbuffer": 3,
+          "renderbufferStorage": 3,
+          "createBuffer": 1187,
+          "bindBuffer": 8126,
+          "bufferData": 1187,
+          "createProgram": 31,
+          "createShader": 62,
+          "shaderSource": 62,
+          "compileShader": 62,
+          "linkProgram": 31,
+          "deleteShader": 62,
+          "createVertexArray": 645,
+          "drawElements": 1960636,
+          "deleteBuffer": 4,
+          "deleteVertexArray": 1,
+          "deleteProgram": 1,
+          "drawArrays": 33230,
+          "texStorage2D": 44,
+          "texSubImage2D": 20187,
+          "generateMipmap": 1209,
+          "drawArraysInstanced": 1186,
+          "bufferSubData": 4740
+        },
+        "liveBufferStorageBytes": 37254348,
+        "renderer": {
+          "memory": {
+            "geometries": 348,
+            "textures": 72
+          },
+          "programs": 30,
+          "canvas": [
+            1280,
+            720
+          ]
+        },
+        "scene": {
+          "meshes": 828,
+          "skinnedMeshes": 16,
+          "instances": 520,
+          "uniqueGeometry": 335,
+          "uniqueMaterials": 104,
+          "uniqueTextureReferences": 24,
+          "attributeArrayBytes": 37181552
+        },
+        "frames": {
+          "count": 120,
+          "draws": {
+            "min": 1667,
+            "max": 1675,
+            "mean": 1670.1333333333334
+          },
+          "triangles": {
+            "min": 1854427,
+            "max": 2074403,
+            "mean": 1934066.9333333333
+          },
+          "bufferUploadBytes": {
+            "min": 120000,
+            "max": 120000,
+            "mean": 120000
+          },
+          "cpuSubmitMs": {
+            "min": 2.5,
+            "max": 3.8000001907348633,
+            "mean": 2.8699999849001565
+          }
+        },
+        "heap": {
+          "usedJSHeapSize": 56063159,
+          "totalJSHeapSize": 89029459
+        },
+        "passes": [
+          {
+            "name": "RenderPass",
+            "enabled": true
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "GodRaysEffect",
+              "BloomEffect"
+            ]
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "SMAAEffect",
+              "ToneMappingEffect",
+              "GradeEffect",
+              "VignetteEffect",
+              "NoiseEffect"
+            ]
+          }
+        ],
+        "targets": {
+          "input": [
+            1280,
+            720,
+            1016
+          ],
+          "output": [
+            1280,
+            720,
+            1016
+          ]
+        },
+        "spray": {
+          "max": 5000,
+          "arrayBytes": 200000
+        },
+        "wake": {
+          "width": 512,
+          "height": 512
+        },
+        "gullsVisible": 18
+      },
+      {
+        "label": "tgl-gulls",
+        "timeMs": 23654.099999904633,
+        "counts": {
+          "Buffer": {
+            "created": 1187,
+            "deleted": 4
+          },
+          "Texture": {
+            "created": 76,
+            "deleted": 0
+          },
+          "Framebuffer": {
+            "created": 28,
+            "deleted": 0
+          },
+          "Renderbuffer": {
+            "created": 3,
+            "deleted": 0
+          },
+          "Program": {
+            "created": 31,
+            "deleted": 1
+          },
+          "Shader": {
+            "created": 62,
+            "deleted": 62
+          },
+          "VertexArray": {
+            "created": 645,
+            "deleted": 1
+          }
+        },
+        "calls": {
+          "createTexture": 76,
+          "texImage2D": 35,
+          "createFramebuffer": 28,
+          "createRenderbuffer": 3,
+          "renderbufferStorage": 3,
+          "createBuffer": 1187,
+          "bindBuffer": 8878,
+          "bufferData": 1187,
+          "createProgram": 31,
+          "createShader": 62,
+          "shaderSource": 62,
+          "compileShader": 62,
+          "linkProgram": 31,
+          "deleteShader": 62,
+          "createVertexArray": 645,
+          "drawElements": 2261662,
+          "deleteBuffer": 4,
+          "deleteVertexArray": 1,
+          "deleteProgram": 1,
+          "drawArrays": 38494,
+          "texStorage2D": 44,
+          "texSubImage2D": 22231,
+          "generateMipmap": 1397,
+          "drawArraysInstanced": 1374,
+          "bufferSubData": 5492
+        },
+        "liveBufferStorageBytes": 37254348,
+        "renderer": {
+          "memory": {
+            "geometries": 348,
+            "textures": 72
+          },
+          "programs": 30,
+          "canvas": [
+            1280,
+            720
+          ]
+        },
+        "scene": {
+          "meshes": 828,
+          "skinnedMeshes": 16,
+          "instances": 520,
+          "uniqueGeometry": 335,
+          "uniqueMaterials": 104,
+          "uniqueTextureReferences": 24,
+          "attributeArrayBytes": 37181552
+        },
+        "frames": {
+          "count": 120,
+          "draws": {
+            "min": 1568,
+            "max": 1667,
+            "mean": 1609.1583333333333
+          },
+          "triangles": {
+            "min": 1448377,
+            "max": 1829987,
+            "mean": 1620739.1833333333
+          },
+          "bufferUploadBytes": {
+            "min": 120000,
+            "max": 120000,
+            "mean": 120000
+          },
+          "cpuSubmitMs": {
+            "min": 2.1999998092651367,
+            "max": 3.9000000953674316,
+            "mean": 3.1749999642372133
+          }
+        },
+        "heap": {
+          "usedJSHeapSize": 56643850,
+          "totalJSHeapSize": 90652070
+        },
+        "passes": [
+          {
+            "name": "RenderPass",
+            "enabled": true
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "GodRaysEffect",
+              "BloomEffect"
+            ]
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "SMAAEffect",
+              "ToneMappingEffect",
+              "GradeEffect",
+              "VignetteEffect",
+              "NoiseEffect"
+            ]
+          }
+        ],
+        "targets": {
+          "input": [
+            1280,
+            720,
+            1016
+          ],
+          "output": [
+            1280,
+            720,
+            1016
+          ]
+        },
+        "spray": {
+          "max": 5000,
+          "arrayBytes": 200000
+        },
+        "wake": {
+          "width": 512,
+          "height": 512
+        },
+        "gullsVisible": 0
+      },
+      {
+        "label": "tgl-crew",
+        "timeMs": 23683,
+        "counts": {
+          "Buffer": {
+            "created": 1187,
+            "deleted": 4
+          },
+          "Texture": {
+            "created": 76,
+            "deleted": 0
+          },
+          "Framebuffer": {
+            "created": 28,
+            "deleted": 0
+          },
+          "Renderbuffer": {
+            "created": 3,
+            "deleted": 0
+          },
+          "Program": {
+            "created": 31,
+            "deleted": 1
+          },
+          "Shader": {
+            "created": 62,
+            "deleted": 62
+          },
+          "VertexArray": {
+            "created": 645,
+            "deleted": 1
+          }
+        },
+        "calls": {
+          "createTexture": 76,
+          "texImage2D": 35,
+          "createFramebuffer": 28,
+          "createRenderbuffer": 3,
+          "renderbufferStorage": 3,
+          "createBuffer": 1187,
+          "bindBuffer": 8886,
+          "bufferData": 1187,
+          "createProgram": 31,
+          "createShader": 62,
+          "shaderSource": 62,
+          "compileShader": 62,
+          "linkProgram": 31,
+          "deleteShader": 62,
+          "createVertexArray": 645,
+          "drawElements": 2264742,
+          "deleteBuffer": 4,
+          "deleteVertexArray": 1,
+          "deleteProgram": 1,
+          "drawArrays": 38550,
+          "texStorage2D": 44,
+          "texSubImage2D": 22233,
+          "generateMipmap": 1399,
+          "drawArraysInstanced": 1376,
+          "bufferSubData": 5500
+        },
+        "liveBufferStorageBytes": 37254348,
+        "renderer": {
+          "memory": {
+            "geometries": 348,
+            "textures": 72
+          },
+          "programs": 30,
+          "canvas": [
+            1280,
+            720
+          ]
+        },
+        "scene": {
+          "meshes": 828,
+          "skinnedMeshes": 16,
+          "instances": 520,
+          "uniqueGeometry": 335,
+          "uniqueMaterials": 104,
+          "uniqueTextureReferences": 24,
+          "attributeArrayBytes": 37181552
+        },
+        "frames": {
+          "count": 120,
+          "draws": {
+            "min": 1568,
+            "max": 1667,
+            "mean": 1607.525
+          },
+          "triangles": {
+            "min": 1448377,
+            "max": 1829987,
+            "mean": 1614379.05
+          },
+          "bufferUploadBytes": {
+            "min": 120000,
+            "max": 120000,
+            "mean": 120000
+          },
+          "cpuSubmitMs": {
+            "min": 2.1999998092651367,
+            "max": 3.9000000953674316,
+            "mean": 3.1766666372617087
+          }
+        },
+        "heap": {
+          "usedJSHeapSize": 56643850,
+          "totalJSHeapSize": 90652070
+        },
+        "passes": [
+          {
+            "name": "RenderPass",
+            "enabled": true
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "GodRaysEffect",
+              "BloomEffect"
+            ]
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "SMAAEffect",
+              "ToneMappingEffect",
+              "GradeEffect",
+              "VignetteEffect",
+              "NoiseEffect"
+            ]
+          }
+        ],
+        "targets": {
+          "input": [
+            1280,
+            720,
+            1016
+          ],
+          "output": [
+            1280,
+            720,
+            1016
+          ]
+        },
+        "spray": {
+          "max": 5000,
+          "arrayBytes": 200000
+        },
+        "wake": {
+          "width": 512,
+          "height": 512
+        },
+        "gullsVisible": 0
+      },
+      {
+        "label": "steady-35s",
+        "timeMs": 35513.40000009537,
+        "counts": {
+          "Buffer": {
+            "created": 1187,
+            "deleted": 4
+          },
+          "Texture": {
+            "created": 76,
+            "deleted": 0
+          },
+          "Framebuffer": {
+            "created": 28,
+            "deleted": 0
+          },
+          "Renderbuffer": {
+            "created": 3,
+            "deleted": 0
+          },
+          "Program": {
+            "created": 31,
+            "deleted": 1
+          },
+          "Shader": {
+            "created": 62,
+            "deleted": 62
+          },
+          "VertexArray": {
+            "created": 645,
+            "deleted": 1
+          }
+        },
+        "calls": {
+          "createTexture": 76,
+          "texImage2D": 35,
+          "createFramebuffer": 28,
+          "createRenderbuffer": 3,
+          "renderbufferStorage": 3,
+          "createBuffer": 1187,
+          "bindBuffer": 11726,
+          "bufferData": 1187,
+          "createProgram": 31,
+          "createShader": 62,
+          "shaderSource": 62,
+          "compileShader": 62,
+          "linkProgram": 31,
+          "deleteShader": 62,
+          "createVertexArray": 645,
+          "drawElements": 3355706,
+          "deleteBuffer": 4,
+          "deleteVertexArray": 1,
+          "deleteProgram": 1,
+          "drawArrays": 58430,
+          "texStorage2D": 44,
+          "texSubImage2D": 22943,
+          "generateMipmap": 2109,
+          "drawArraysInstanced": 2086,
+          "bufferSubData": 8340
+        },
+        "liveBufferStorageBytes": 37254348,
+        "renderer": {
+          "memory": {
+            "geometries": 348,
+            "textures": 72
+          },
+          "programs": 30,
+          "canvas": [
+            1280,
+            720
+          ]
+        },
+        "scene": {
+          "meshes": 828,
+          "skinnedMeshes": 16,
+          "instances": 520,
+          "uniqueGeometry": 335,
+          "uniqueMaterials": 104,
+          "uniqueTextureReferences": 24,
+          "attributeArrayBytes": 37181552
+        },
+        "frames": {
+          "count": 120,
+          "draws": {
+            "min": 1559,
+            "max": 1563,
+            "mean": 1560.725
+          },
+          "triangles": {
+            "min": 1350599,
+            "max": 1350607,
+            "mean": 1350602.45
+          },
+          "bufferUploadBytes": {
+            "min": 120000,
+            "max": 120000,
+            "mean": 120000
+          },
+          "cpuSubmitMs": {
+            "min": 2.1999998092651367,
+            "max": 4.400000095367432,
+            "mean": 3.040833306312561
+          }
+        },
+        "heap": {
+          "usedJSHeapSize": 71697438,
+          "totalJSHeapSize": 92749222
+        },
+        "passes": [
+          {
+            "name": "RenderPass",
+            "enabled": true
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "GodRaysEffect",
+              "BloomEffect"
+            ]
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "SMAAEffect",
+              "ToneMappingEffect",
+              "GradeEffect",
+              "VignetteEffect",
+              "NoiseEffect"
+            ]
+          }
+        ],
+        "targets": {
+          "input": [
+            1280,
+            720,
+            1016
+          ],
+          "output": [
+            1280,
+            720,
+            1016
+          ]
+        },
+        "spray": {
+          "max": 5000,
+          "arrayBytes": 200000
+        },
+        "wake": {
+          "width": 512,
+          "height": 512
+        },
+        "gullsVisible": 0
+      },
+      {
+        "label": "tgl-gulls",
+        "timeMs": 37714.2000002861,
+        "counts": {
+          "Buffer": {
+            "created": 1187,
+            "deleted": 4
+          },
+          "Texture": {
+            "created": 76,
+            "deleted": 0
+          },
+          "Framebuffer": {
+            "created": 28,
+            "deleted": 0
+          },
+          "Renderbuffer": {
+            "created": 3,
+            "deleted": 0
+          },
+          "Program": {
+            "created": 31,
+            "deleted": 1
+          },
+          "Shader": {
+            "created": 62,
+            "deleted": 62
+          },
+          "VertexArray": {
+            "created": 645,
+            "deleted": 1
+          }
+        },
+        "calls": {
+          "createTexture": 76,
+          "texImage2D": 35,
+          "createFramebuffer": 28,
+          "createRenderbuffer": 3,
+          "renderbufferStorage": 3,
+          "createBuffer": 1187,
+          "bindBuffer": 12254,
+          "bufferData": 1187,
+          "createProgram": 31,
+          "createShader": 62,
+          "shaderSource": 62,
+          "compileShader": 62,
+          "linkProgram": 31,
+          "deleteShader": 62,
+          "createVertexArray": 645,
+          "drawElements": 3564146,
+          "deleteBuffer": 4,
+          "deleteVertexArray": 1,
+          "deleteProgram": 1,
+          "drawArrays": 62126,
+          "texStorage2D": 44,
+          "texSubImage2D": 24227,
+          "generateMipmap": 2241,
+          "drawArraysInstanced": 2218,
+          "bufferSubData": 8868
+        },
+        "liveBufferStorageBytes": 37254348,
+        "renderer": {
+          "memory": {
+            "geometries": 348,
+            "textures": 72
+          },
+          "programs": 30,
+          "canvas": [
+            1280,
+            720
+          ]
+        },
+        "scene": {
+          "meshes": 828,
+          "skinnedMeshes": 16,
+          "instances": 520,
+          "uniqueGeometry": 335,
+          "uniqueMaterials": 104,
+          "uniqueTextureReferences": 24,
+          "attributeArrayBytes": 37181552
+        },
+        "frames": {
+          "count": 120,
+          "draws": {
+            "min": 1558,
+            "max": 1652,
+            "mean": 1613.075
+          },
+          "triangles": {
+            "min": 1350597,
+            "max": 1632471,
+            "mean": 1518340.75
+          },
+          "bufferUploadBytes": {
+            "min": 120000,
+            "max": 120000,
+            "mean": 120000
+          },
+          "cpuSubmitMs": {
+            "min": 2.3000001907348633,
+            "max": 11.600000381469727,
+            "mean": 3.1974999984105428
+          }
+        },
+        "heap": {
+          "usedJSHeapSize": 61572948,
+          "totalJSHeapSize": 93797840
+        },
+        "passes": [
+          {
+            "name": "RenderPass",
+            "enabled": true
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "GodRaysEffect",
+              "BloomEffect"
+            ]
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "SMAAEffect",
+              "ToneMappingEffect",
+              "GradeEffect",
+              "VignetteEffect",
+              "NoiseEffect"
+            ]
+          }
+        ],
+        "targets": {
+          "input": [
+            1280,
+            720,
+            1016
+          ],
+          "output": [
+            1280,
+            720,
+            1016
+          ]
+        },
+        "spray": {
+          "max": 5000,
+          "arrayBytes": 200000
+        },
+        "wake": {
+          "width": 512,
+          "height": 512
+        },
+        "gullsVisible": 18
+      },
+      {
+        "label": "tgl-crew",
+        "timeMs": 37749.2000002861,
+        "counts": {
+          "Buffer": {
+            "created": 1187,
+            "deleted": 4
+          },
+          "Texture": {
+            "created": 76,
+            "deleted": 0
+          },
+          "Framebuffer": {
+            "created": 28,
+            "deleted": 0
+          },
+          "Renderbuffer": {
+            "created": 3,
+            "deleted": 0
+          },
+          "Program": {
+            "created": 31,
+            "deleted": 1
+          },
+          "Shader": {
+            "created": 62,
+            "deleted": 62
+          },
+          "VertexArray": {
+            "created": 645,
+            "deleted": 1
+          }
+        },
+        "calls": {
+          "createTexture": 76,
+          "texImage2D": 35,
+          "createFramebuffer": 28,
+          "createRenderbuffer": 3,
+          "renderbufferStorage": 3,
+          "createBuffer": 1187,
+          "bindBuffer": 12262,
+          "bufferData": 1187,
+          "createProgram": 31,
+          "createShader": 62,
+          "shaderSource": 62,
+          "compileShader": 62,
+          "linkProgram": 31,
+          "deleteShader": 62,
+          "createVertexArray": 645,
+          "drawElements": 3567390,
+          "deleteBuffer": 4,
+          "deleteVertexArray": 1,
+          "deleteProgram": 1,
+          "drawArrays": 62182,
+          "texStorage2D": 44,
+          "texSubImage2D": 24261,
+          "generateMipmap": 2243,
+          "drawArraysInstanced": 2220,
+          "bufferSubData": 8876
+        },
+        "liveBufferStorageBytes": 37254348,
+        "renderer": {
+          "memory": {
+            "geometries": 348,
+            "textures": 72
+          },
+          "programs": 30,
+          "canvas": [
+            1280,
+            720
+          ]
+        },
+        "scene": {
+          "meshes": 828,
+          "skinnedMeshes": 16,
+          "instances": 520,
+          "uniqueGeometry": 335,
+          "uniqueMaterials": 104,
+          "uniqueTextureReferences": 24,
+          "attributeArrayBytes": 37181552
+        },
+        "frames": {
+          "count": 120,
+          "draws": {
+            "min": 1558,
+            "max": 1652,
+            "mean": 1614.625
+          },
+          "triangles": {
+            "min": 1350597,
+            "max": 1632471,
+            "mean": 1523038.6166666667
+          },
+          "bufferUploadBytes": {
+            "min": 120000,
+            "max": 120000,
+            "mean": 120000
+          },
+          "cpuSubmitMs": {
+            "min": 2.3000001907348633,
+            "max": 11.600000381469727,
+            "mean": 3.2083333333333335
+          }
+        },
+        "heap": {
+          "usedJSHeapSize": 61572948,
+          "totalJSHeapSize": 93797840
+        },
+        "passes": [
+          {
+            "name": "RenderPass",
+            "enabled": true
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "GodRaysEffect",
+              "BloomEffect"
+            ]
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "SMAAEffect",
+              "ToneMappingEffect",
+              "GradeEffect",
+              "VignetteEffect",
+              "NoiseEffect"
+            ]
+          }
+        ],
+        "targets": {
+          "input": [
+            1280,
+            720,
+            1016
+          ],
+          "output": [
+            1280,
+            720,
+            1016
+          ]
+        },
+        "spray": {
+          "max": 5000,
+          "arrayBytes": 200000
+        },
+        "wake": {
+          "width": 512,
+          "height": 512
+        },
+        "gullsVisible": 18
+      },
+      {
+        "label": "resize-640x360",
+        "timeMs": 39785.40000009537,
+        "counts": {
+          "Buffer": {
+            "created": 1187,
+            "deleted": 4
+          },
+          "Texture": {
+            "created": 103,
+            "deleted": 27
+          },
+          "Framebuffer": {
+            "created": 53,
+            "deleted": 25
+          },
+          "Renderbuffer": {
+            "created": 4,
+            "deleted": 1
+          },
+          "Program": {
+            "created": 31,
+            "deleted": 1
+          },
+          "Shader": {
+            "created": 62,
+            "deleted": 62
+          },
+          "VertexArray": {
+            "created": 645,
+            "deleted": 1
+          }
+        },
+        "calls": {
+          "createTexture": 103,
+          "texImage2D": 60,
+          "createFramebuffer": 53,
+          "createRenderbuffer": 4,
+          "renderbufferStorage": 4,
+          "createBuffer": 1187,
+          "bindBuffer": 12750,
+          "bufferData": 1187,
+          "createProgram": 31,
+          "createShader": 62,
+          "shaderSource": 62,
+          "compileShader": 62,
+          "linkProgram": 31,
+          "deleteShader": 62,
+          "createVertexArray": 645,
+          "drawElements": 3765047,
+          "deleteBuffer": 4,
+          "deleteVertexArray": 1,
+          "deleteProgram": 1,
+          "drawArrays": 65598,
+          "texStorage2D": 46,
+          "texSubImage2D": 26335,
+          "generateMipmap": 2365,
+          "drawArraysInstanced": 2342,
+          "bufferSubData": 9364,
+          "deleteTexture": 27,
+          "deleteFramebuffer": 25,
+          "deleteRenderbuffer": 1
+        },
+        "liveBufferStorageBytes": 37254348,
+        "renderer": {
+          "memory": {
+            "geometries": 348,
+            "textures": 72
+          },
+          "programs": 30,
+          "canvas": [
+            640,
+            360
+          ]
+        },
+        "scene": {
+          "meshes": 828,
+          "skinnedMeshes": 16,
+          "instances": 520,
+          "uniqueGeometry": 335,
+          "uniqueMaterials": 104,
+          "uniqueTextureReferences": 24,
+          "attributeArrayBytes": 37181552
+        },
+        "frames": {
+          "count": 120,
+          "draws": {
+            "min": 1648,
+            "max": 1650,
+            "mean": 1649.1166666666666
+          },
+          "triangles": {
+            "min": 1632463,
+            "max": 1632467,
+            "mean": 1632465.2333333334
+          },
+          "bufferUploadBytes": {
+            "min": 120000,
+            "max": 120000,
+            "mean": 120000
+          },
+          "cpuSubmitMs": {
+            "min": 2.4000000953674316,
+            "max": 4,
+            "mean": 2.9399999896685283
+          }
+        },
+        "heap": {
+          "usedJSHeapSize": 65942598,
+          "totalJSHeapSize": 93797942
+        },
+        "passes": [
+          {
+            "name": "RenderPass",
+            "enabled": true
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "GodRaysEffect",
+              "BloomEffect"
+            ]
+          },
+          {
+            "name": "EffectPass",
+            "enabled": true,
+            "effects": [
+              "SMAAEffect",
+              "ToneMappingEffect",
+              "GradeEffect",
+              "VignetteEffect",
+              "NoiseEffect"
+            ]
+          }
+        ],
+        "targets": {
+          "input": [
+            640,
+            360,
+            1016
+          ],
+          "output": [
+            640,
+            360,
+            1016
+          ]
+        },
+        "spray": {
+          "max": 5000,
+          "arrayBytes": 200000
+        },
+        "wake": {
+          "width": 512,
+          "height": 512
+        },
+        "gullsVisible": 18
+      }
+    ],
+    "limitations": [
+      "Artifact identity is unavailable for this observation.",
+      "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+      "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+      "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+      "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+      "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+      "Storage values are hashed only after declared-secret redaction.",
+      "Browser host platform and architecture were not observed."
+    ]
+  }
+}

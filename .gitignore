@@ -1,0 +1,8 @@
+/node_modules/
+/.next/
+/next-env.d.ts
+/*.tsbuildinfo
+/.env*
+!/.env.example
+/public/game-map/
+/verification/__pycache__/

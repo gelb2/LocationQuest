@@ -1,0 +1,49 @@
+[
+  {
+    "name": "HeavyMach",
+    "path": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "snapshot_ref": "main",
+    "snapshot_commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "checkout_head": "df603d01e909ad46d1187147d21565176cb919dd",
+    "branch": "feat/ground-aa",
+    "status": " M AGENTS.md\n M CHANGELOG.md\n M README.md\n M docs/README.md\n M docs/RESTORATION.md\n M docs/current-status.md\n M docs/developer-background.md\n M docs/ground-aa-expansion.md\n M docs/public/development-history.md\n M docs/public/features.md\n M docs/public/github-documentation-plan-20261027.md\n M docs/public/ground-aa-art-20261028.md\n M docs/public/ground-units-research-20261028.md\n M docs/public/implementation-status.md\n M docs/public/publication-inventory.md\n M docs/public/report-overview-20261025.md\n M docs/public/troubleshooting.md\n M docs/public/validation.md\n M docs/public/vtol-art-and-loadout-20261027.md\n M docs/references/developer-background/source-manifest.json\n M docs/report-site.md\n M docs/usability-todo.md\n M tools/build_report_site.py\n M tools/check_publication.py\n?? docs/drafts/\n?? docs/evidence/lux-lunae-intent-update-20261028.json\n?? docs/public/lux-lunae-intent-20261028.md\n?? docs/references/developer-background/death-stranding-community-story-20261028.md\n?? docs/references/developer-background/user-lux-lunae-intent-20261028.md\n",
+    "worktrees": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach                                                   df603d01 [feat/ground-aa]\n/Users/sokol/Git/ProjectGameDev-Hub/.local/evidence/pwa-release.qiufHo/HeavyMach/source         fe05ff87 [fix/pwa-release-verification]\n/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach/.local/worktrees/ground-aa-refinement-work        2f82c852 [docs/pr24-review-20261031]\n/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach/.local/worktrees/kamov-lux-eurofighter-20261109   c5cc2531 [docs/kamov-placement-result]\n/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach/.local/worktrees/new-unit-hotfix-20261109         60178296 [docs/new-unit-procedure-followup]\n/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach/.local/worktrees/pr24-review                      e73a7739 [docs/threads-materials]\n/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach/.local/worktrees/test-method-material-20261107    e85819e2 [docs/test-method-material-20261107]\n/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach/.local/worktrees/vtol-world-distribution-20261107 22e3d76c [docs/vtol-release-record-20261107]\n"
+  },
+  {
+    "name": "HeavyMach2",
+    "path": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "snapshot_ref": "main",
+    "snapshot_commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "checkout_head": "10ff06603f7c131677518b8cdf6006b1dfb41a9e",
+    "branch": "docs/state-the-readme-rewrite-directly",
+    "status": " M AGENTS.md\n M Desktop/Tauri/scripts/prepare.py\n M Web/tests/browser-smoke.mjs\n M docs/todo.md\n M tools/prepare_build_resources.py\n?? Web/tests/profile-cleanup.mjs\n?? Web/tests/profile-cleanup.test.mjs\n?? docs/development-self-review-cases.md\n?? docs/development-self-review.md\n?? docs/local-artifact-lifecycle.md\n?? tests/test_temporary_workspace.py\n?? tools/temporary_workspace.py\n",
+    "worktrees": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2                                                           10ff066 [docs/state-the-readme-rewrite-directly]\n/Users/sokol/Documents/Codex/HeavyMach2/ipad-tap-to-play-image                                           66b6588 [docs/trilogy-restoration-reflection]\n/Users/sokol/Documents/Codex/HeavyMach2/public-doc-audit-fixes                                           e4aef6f [docs/pwa-gameplay-verification-plan]\n/Users/sokol/Documents/Codex/HeavyMach2/readme-badges                                                    226d6a9 [docs/complete-white-mountain-evidence]\n/Users/sokol/Documents/Codex/HeavyMach2/trilogy-restoration-readme                                       4a3acc2 [docs/trilogy-restoration-readme]\n/Users/sokol/Git/ProjectGameDev-Hub/.local/evidence/pwa-release.qiufHo/HeavyMach2/source                 6467307 [fix/pwa-release-verification]\n/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2/.local/evidence/ipad-pwa-hotfix.BdRMxq/self-review-source 992e10e [docs/mandatory-self-review]\n/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2/.local/evidence/shop-paging-regression.K9mxeX/source      0b69513 [fix/phone-shop-contiguous-pages]\n/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2/.local/worktrees/windows-11-web-feedback                  8e54668 [docs/windows-11-web-feedback]\n"
+  },
+  {
+    "name": "MachDefense",
+    "path": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "snapshot_ref": "main",
+    "snapshot_commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "checkout_head": "410fdb869063e962718ffe87ea84f970a268187d",
+    "branch": "fix/hud-title-presentation",
+    "status": " M AGENTS.md\n M Apple/iOS/MachDefense.xcodeproj/xcshareddata/xcschemes/MachDefense.xcscheme\n M HANDOVER-CURRENT.md\n M README.md\n M Resources/README.md\n M Tests/README.md\n M docs/README.md\n M docs/canonical.md\n M docs/coordinate-policy.md\n M docs/current-status.md\n M docs/design.md\n M docs/document-governance.md\n M docs/document-map.json\n M docs/editorial/machdefense-report.md\n M docs/emergency-resupply-plan.md\n M docs/evidence/hud-title-20261105.md\n M docs/game-design.md\n M docs/module-audit-20261105.md\n M docs/rendering-policy.md\n M docs/report-site.md\n M docs/restoration-contract.md\n M docs/restoration-plan.md\n M docs/source-reimplementation-plan.md\n M docs/stage-transition-contract.md\n M docs/troubleshooting.md\n M docs/usability-todo.md\n M docs/validation-plan.md\n M docs/weapon-validation-procedure.md\n M tools/document_contract.py\n?? Tests/tools/test_document_contract.py\n?? docs/android-readiness-20261106.md\n?? docs/code-document-map.md\n?? docs/editorial/assets/machdefense/feedback-production-dim.webp\n?? docs/editorial/assets/machdefense/feedback-skill-pressed.webp\n?? docs/editorial/assets/machdefense/feedback-stage-illustration.webp\n?? docs/editorial/assets/machdefense/feedback-turret-prompt.webp\n?? docs/evidence/android-readiness-20261106.json\n?? docs/evidence/project-hygiene-20261106.md\n",
+    "worktrees": "/Users/sokol/Git/ProjectGameDev-Hub/.git/modules/MachDefense                                410fdb8 [fix/hud-title-presentation]\n/Users/sokol/Documents/Codex/MachDefense/trilogy-restoration-readme                         29aa650 [docs/trilogy-restoration-readme]\n/Users/sokol/Git/ProjectGameDev-Hub/.local/evidence/pwa-release.qiufHo/MachDefense/reviewed e190ede [fix/pwa-release-reviewed]\n/Users/sokol/Git/ProjectGameDev-Hub/.local/evidence/pwa-release.qiufHo/MachDefense/source   0152747 [fix/pwa-release-verification]\n/Users/sokol/Git/ProjectGameDev-Hub/MachDefense/.local/worktrees/crossfire-lockon-next      0d3042e [docs/crossfire-lockon-next]\n/Users/sokol/Git/ProjectGameDev-Hub/MachDefense/.local/worktrees/enemy-airstrike            8d54723 [feat/enemy-airstrike-20261127]\n/Users/sokol/Git/ProjectGameDev-Hub/MachDefense/.local/worktrees/enemy-airstrike-art        17a3506 [docs/enemy-airstrike-art-20261127]\n"
+  },
+  {
+    "name": "GameDevResearch",
+    "path": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "snapshot_ref": "HEAD",
+    "snapshot_commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "checkout_head": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "branch": "docs/sakura-crossing-analysis-20261114",
+    "status": "",
+    "worktrees": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch ff3ee8a [docs/sakura-crossing-analysis-20261114]\n"
+  },
+  {
+    "name": "Unity",
+    "path": "/Users/sokol/Documents/Codex/2026-11-27/unity-recovery/ProjectGameDevUnity.git",
+    "snapshot_commit": "e7e5f57d16a562451c0af1867da031ad78e4b304",
+    "working_checkout_present": false,
+    "lfs_payloads_verified": false
+  }
+]

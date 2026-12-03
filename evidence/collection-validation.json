@@ -1,0 +1,43 @@
+{
+  "snapshot_files": 66,
+  "snapshot_bytes": 1380142,
+  "hash_and_git_blob_check": "passed",
+  "authored_document_links": "passed",
+  "errors": [],
+  "source_repository_status": {
+    "HeavyMach": {
+      "status_unchanged": true,
+      "head_unchanged": true
+    },
+    "HeavyMach2": {
+      "status_unchanged": true,
+      "head_unchanged": true
+    },
+    "MachDefense": {
+      "status_unchanged": true,
+      "head_unchanged": true
+    },
+    "GameDevResearch": {
+      "status_unchanged": true,
+      "head_unchanged": true
+    }
+  },
+  "scope": "Source status equality is not a full filesystem hash audit.",
+  "tests": {
+    "command": "npm run check",
+    "cwd": "GameDevResearch",
+    "exit_code": 0,
+    "research_files": 57,
+    "typescript": "passed",
+    "behavior_tests_passed": 4
+  },
+  "generated_payload_bytes": 4280068,
+  "end_storage": {
+    "codex_du_kib": 55627996,
+    "codex_bytes": 56963067904,
+    "locationquest_du_kib": 4468,
+    "cleanup_deleted_bytes": 0,
+    "deferred_path": "/Users/sokol/Documents/Codex",
+    "reason": "Other sessions ownership, completion and current use unconfirmed; Unity recovery input preserved. This session created no files there."
+  }
+}

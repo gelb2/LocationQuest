@@ -1,0 +1,4 @@
+interface:
+  display_name: "LocationQuest 글쓰기"
+  short_description: "LocationQuest 화면 문구와 근거가 있는 보고서·제안서 작성"
+  default_prompt: "Use $write-locationquest-text to write or edit the requested LocationQuest text."

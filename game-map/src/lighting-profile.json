@@ -1,0 +1,22 @@
+{
+  "day": {
+    "sun": { "position": [-125, 110, 48], "color": "#ffe3b6", "intensity": 3.35 },
+    "sky": { "color": "#c3dfec", "ground": "#666047", "intensity": 1.95, "gradient": ["#547c94", "#a0b9bf", "#d7d6af", "#626c57"] },
+    "exposure": 1.14,
+    "fog": "#b4c6c7",
+    "lamps": { "intensity": 0, "emissive": 0.18, "windows": 0 },
+    "pixels": { "veil": "#00000000", "cast": "#23312c56", "contact": "#252e2992", "water": "#274950", "reflection": "#b4af84" }
+  },
+  "dusk": {
+    "sun": { "position": [-125, 58, 42], "color": "#ffad6d", "intensity": 1.65 },
+    "sky": { "color": "#9aaec8", "ground": "#66554b", "intensity": 1.68, "gradient": ["#23394e", "#ac7662", "#665e68", "#222b32"] },
+    "exposure": 1.01,
+    "fog": "#989296",
+    "lamps": { "intensity": 28, "emissive": 2, "windows": 0.73 },
+    "pixels": { "veil": "#1017315c", "cast": "#20273553", "contact": "#181f2977", "water": "#2d4b62", "reflection": "#c39167" }
+  },
+  "localLights": [[-102, 2.6, -43], [-29, 5, -31], [-25, 7.2, 4], [65, 4.1, 80]],
+  "localLight": { "color": "#ffc278", "distance": 15, "decay": 2 },
+  "water": { "height": -0.72, "reflectionTarget": { "narrow": 384, "wide": 640 } },
+  "foam": { "capacity": 54, "seed": 720319, "length": 3.6, "opacity": 0.62 }
+}

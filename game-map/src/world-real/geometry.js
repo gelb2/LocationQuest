@@ -1,0 +1,82 @@
+import * as THREE from 'three';
+import { facadeGrid } from '../mapped/facade-grid.js';
+
+export function triangulate(item) {
+  const ring = values => values.slice(0,-1).map(([x,z]) => new THREE.Vector2(x,z));
+  const outer = ring(item.ring);
+  const holes = item.holes.map(ring);
+  const points = [...outer,...holes.flat()];
+  const faces = THREE.ShapeUtils.triangulateShape(outer,holes);
+  return { points,faces };
+}
+
+export class GeometryBatch {
+  vertices=[];
+  texcoords=[];
+  indices=[];
+
+  triangle(a,b,c, uv = [a,b,c].map(point => [point[0]/10,point[2]/10])) {
+    const start=this.vertices.length/3;
+    this.vertices.push(...a,...b,...c);
+    this.texcoords.push(...uv.flat());
+    this.indices.push(start,start+1,start+2);
+  }
+
+  floor(item, sample, spacing = Infinity) {
+    const { points, faces }=triangulate(item);
+    for (const face of faces) {
+      const triangle = face.map(i => [points[i].x,points[i].y]);
+      this.drape(triangle,sample,spacing);
+    }
+  }
+
+  drape([a,b,c],sample,spacing,depth=0) {
+    const lengths=[[a,b,c],[b,c,a],[c,a,b]].map(([p,q,r])=>({p,q,r,d:Math.hypot(p[0]-q[0],p[1]-q[1])}));
+    const {p,q,r,d}=lengths.reduce((max,next)=>next.d>max.d?next:max);
+    const limit = typeof spacing === 'function' ? spacing([a, b, c]) : spacing;
+    if(d>limit && depth<9){
+      const middle=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+      this.drape([p,middle,r],sample,spacing,depth+1);
+      this.drape([middle,q,r],sample,spacing,depth+1);
+      return;
+    }
+    const sign=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+    const oriented=sign>0?[a,c,b]:[a,b,c];
+    this.triangle(...oriented.map(([x,z])=>[x,sample(x,z),z]));
+  }
+
+  walls(item,lower,upper, facade=false) {
+    for(const ring of [item.ring,...item.holes]){
+      for(let i=1;i<ring.length;i++){
+        const [x,z]=ring[i-1], [u,v]=ring[i];
+        const span=Math.hypot(x-u,z-v);
+        if(span<.08)continue;
+        const a=[x,lower,z],b=[u,lower,v],c=[u,upper,v],d=[x,upper,z];
+        const horiz=facade ? span/facadeGrid.width : span/5;
+        const vert=facade ? (upper-lower)/facadeGrid.height : (upper-lower)/5;
+        const faceUV=[[0,0],[horiz,0],[horiz,vert],[0,vert]];
+        // The outer ring and hole rings already carry opposite winding.
+        this.triangle(a,d,c,[faceUV[0],faceUV[3],faceUV[2]]);
+        this.triangle(a,c,b,[faceUV[0],faceUV[2],faceUV[1]]);
+      }
+    }
+  }
+
+  mesh(material, { cast=false, receive=true }={}) {
+    if(!this.vertices.length)return undefined;
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(this.vertices,3));
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(this.texcoords,2));
+    geometry.setIndex(this.indices);
+    geometry.computeVertexNormals();geometry.computeBoundingSphere();
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.castShadow=cast;mesh.receiveShadow=receive;
+    return mesh;
+  }
+}
+
+export function addBatch(group,batch,material,options){
+  const mesh=batch.mesh(material,options);
+  if(mesh)group.add(mesh);
+  return mesh;
+}

@@ -1,0 +1,410 @@
+{
+  "schemaVersion": 1,
+  "requirements": [
+    {
+      "requirementId": "WORKFLOW-PACKAGE",
+      "source": "사용자 지시의 루비얀카 설치·업무 흐름 강제 및 BRANCH-MANAGEMENT.md",
+      "scope": "공식 패키지 고정 버전, develop 통합 및 main으로 한 방향 릴리스",
+      "inputs": "package-lock.json, lubyanka.json, BRANCH-MANAGEMENT.md의 선언값",
+      "comparator": "exact",
+      "assertion": {
+        "expected": {
+          "version": "0.12.2",
+          "integration": "develop",
+          "releaseDirection": true,
+          "contract": "PRD.md"
+        }
+      },
+      "expectedOrRule": "0.12.2, PRD.md 최상위 계약, develop 통합, develop에서 main으로 릴리스",
+      "requiredEvidence": [
+        "잠금 파일의 버전과 Git 소유 문서"
+      ],
+      "reportCases": {
+        "bindings": [
+          "source"
+        ]
+      },
+      "phases": [
+        "plan",
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "WORKFLOW-CANON",
+      "source": "사용자 지시의 문서·코드 동시 변경 및 정본 충돌 방지",
+      "scope": "계획과 후보가 읽을 핵심 정본 진입",
+      "inputs": "후보 PRD.md, lubyanka.json, LocationQuest의 모든 Markdown 및 HTML 문서",
+      "comparator": "invariant",
+      "expectedOrRule": "최상위 PRD를 모든 프로젝트 문서가 직접 참조하고 변경 순서와 담당 정본의 양방향 관계를 유지한다.",
+      "requiredEvidence": [
+        "PRD와 정본 안내의 양방향 링크",
+        "소유 문서의 연결"
+      ],
+      "reportCases": {
+        "ownership": [
+          "source"
+        ]
+      },
+      "phases": [
+        "plan",
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "QUEST-ONE-OPEN",
+      "expectedOrRule": "동시 발급은 같은 기존 발급을 안내하고 발급 행은 한 건이다.",
+      "source": "QUEST-SYSTEM-CANON.md §1–2",
+      "scope": "실제 PostgreSQL 마이그레이션과 발급 함수",
+      "inputs": "verification/fixtures/quest-courses.sql 및 verification/check-postgres.py의 두 연결",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "PostgreSQL 응답, 발급/요청 이력 및 잠금 확인"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "QUEST-KEY-REPLAY",
+      "expectedOrRule": "같은 요청 키·경로는 같은 발급을 반환하고 다른 코스 실행을 같은 키로 요청하면 충돌한다.",
+      "source": "QUEST-SYSTEM-CANON.md §1–2",
+      "scope": "실제 PostgreSQL 마이그레이션과 발급 함수",
+      "inputs": "verification/fixtures/quest-courses.sql 및 verification/check-postgres.py의 두 연결",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "PostgreSQL 응답, 발급/요청 이력 및 잠금 확인"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "QUEST-PARTICIPANT-OWNERSHIP",
+      "expectedOrRule": "프로그램에 참여하지 않은 계정은 발급받지 못한다.",
+      "source": "QUEST-SYSTEM-CANON.md §1–2",
+      "scope": "실제 PostgreSQL 마이그레이션과 발급 함수",
+      "inputs": "verification/fixtures/quest-courses.sql 및 verification/check-postgres.py의 두 연결",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "PostgreSQL 응답, 발급/요청 이력 및 잠금 확인"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "QUEST-FIXED-COURSE",
+      "expectedOrRule": "두 참가자가 같은 고정 코스를 시작하면 같은 정의와 서로 다른 발급을 받는다.",
+      "source": "QUEST-SYSTEM-CANON.md §1–2",
+      "scope": "실제 PostgreSQL 마이그레이션과 발급 함수",
+      "inputs": "verification/fixtures/quest-courses.sql 및 verification/check-postgres.py의 두 연결",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "PostgreSQL 응답, 발급/요청 이력 및 잠금 확인"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "QUEST-PROGRAM-DEDUP",
+      "expectedOrRule": "실패한 미션도 같은 프로그램의 다른 코스에서 다시 발급되지 않는다.",
+      "source": "QUEST-SYSTEM-CANON.md §1–2",
+      "scope": "실제 PostgreSQL 마이그레이션과 발급 함수",
+      "inputs": "verification/fixtures/quest-courses.sql 및 verification/check-postgres.py의 두 연결",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "PostgreSQL 응답, 발급/요청 이력 및 잠금 확인"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "QUEST-MERGED-DEDUP",
+      "expectedOrRule": "대표 ID에 편입된 미션은 병합 전 이력과 중복 발급하지 않는다.",
+      "source": "QUEST-SYSTEM-CANON.md §1–2",
+      "scope": "실제 PostgreSQL 마이그레이션과 발급 함수",
+      "inputs": "verification/fixtures/quest-courses.sql 및 verification/check-postgres.py의 두 연결",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "PostgreSQL 응답, 발급/요청 이력 및 잠금 확인"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "QUEST-SEASON-SCOPE",
+      "expectedOrRule": "별도 프로그램에서 같은 키와 미션을 사용할 수 있다.",
+      "source": "QUEST-SYSTEM-CANON.md §1–2",
+      "scope": "실제 PostgreSQL 마이그레이션과 발급 함수",
+      "inputs": "verification/fixtures/quest-courses.sql 및 verification/check-postgres.py의 두 연결",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "PostgreSQL 응답, 발급/요청 이력 및 잠금 확인"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "QUEST-DEADLINE-STORED",
+      "expectedOrRule": "DB가 저장한 시각은 버전의 제한 시간만큼 차이 난다.",
+      "source": "TIMED-QUEST-EVIDENCE-CANON.md §1",
+      "scope": "실제 PostgreSQL 마이그레이션과 발급 함수",
+      "inputs": "verification/fixtures/quest-courses.sql 및 verification/check-postgres.py의 두 연결",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "PostgreSQL 응답, 발급/요청 이력 및 잠금 확인"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "EVIDENCE-ACCESS",
+      "expectedOrRule": "다른 계정과 다른 저장 키에서 접수를 거부하고 본인 세션만 연다.",
+      "source": "PRD.md LQ-03, TIMED-QUEST-EVIDENCE-CANON.md §4",
+      "scope": "PostgreSQL 촬영 세션과 접수 트랜잭션",
+      "inputs": "verification/check-postgres.py verify_evidence",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "두 접수 응답과 커밋 후 조회한 세션·파일·작업·이력"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "EVIDENCE-ATOMIC",
+      "expectedOrRule": "동시에 두 번 보내도 영수증·파일 참조·작업·상태 이력이 각 한 건이다.",
+      "source": "PRD.md LQ-03, TIMED-QUEST-EVIDENCE-CANON.md §4",
+      "scope": "PostgreSQL 촬영 세션과 접수 트랜잭션",
+      "inputs": "verification/check-postgres.py verify_evidence",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "두 접수 응답과 커밋 후 조회한 세션·파일·작업·이력"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "EVIDENCE-ROLLBACK",
+      "expectedOrRule": "파일 저장 제약에 걸리면 영수증·작업을 남기지 않고 촬영 세션을 보존한다.",
+      "source": "PRD.md LQ-03, TIMED-QUEST-EVIDENCE-CANON.md §4",
+      "scope": "PostgreSQL 촬영 세션과 접수 트랜잭션",
+      "inputs": "verification/check-postgres.py verify_evidence",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "두 접수 응답과 커밋 후 조회한 세션·파일·작업·이력"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "EVIDENCE-LATE-REPLAY",
+      "expectedOrRule": "마감 뒤 재전송은 같은 영수증과 시각을, 새 요청은 시간 초과를 반환한다.",
+      "source": "PRD.md LQ-03, TIMED-QUEST-EVIDENCE-CANON.md §4",
+      "scope": "PostgreSQL 촬영 세션과 접수 트랜잭션",
+      "inputs": "verification/check-postgres.py verify_evidence",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "두 접수 응답과 커밋 후 조회한 세션·파일·작업·이력"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "EVIDENCE-LEASE",
+      "expectedOrRule": "재임대한 작업은 이전 실행자의 판정을 받지 않는다.",
+      "source": "PRD.md LQ-03·LQ-04",
+      "scope": "실제 PostgreSQL 검측·심사·시험 보상 함수",
+      "inputs": "verification/check-postgres.py verify_review_and_reward",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "작업 토큰 비교와 심사·수령을 통한 실제 DB 상태"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "EVIDENCE-REVIEW",
+      "expectedOrRule": "운영자 권한·파일 상태·발급 버전을 확인하고 같은 심사 요청에 같은 응답을 돌려준다.",
+      "source": "PRD.md LQ-03·LQ-04",
+      "scope": "실제 PostgreSQL 검측·심사·시험 보상 함수",
+      "inputs": "verification/check-postgres.py verify_review_and_reward",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "작업 토큰 비교와 심사·수령을 통한 실제 DB 상태"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "REWARD-ONCE",
+      "expectedOrRule": "시험 보상은 소유자만 수령하고 동시 요청에서 한 건만 기록한다.",
+      "source": "PRD.md LQ-03·LQ-04",
+      "scope": "실제 PostgreSQL 검측·심사·시험 보상 함수",
+      "inputs": "verification/check-postgres.py verify_review_and_reward",
+      "comparator": "invariant",
+      "requiredEvidence": [
+        "작업 토큰 비교와 심사·수령을 통한 실제 DB 상태"
+      ],
+      "reportCases": {
+        "scenario": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    },
+    {
+      "requirementId": "MAP-SCENE-DATA",
+      "source": "PRD.md LQ-05, design/TERRAIN-DATA-CANON.md",
+      "scope": "경안천 지도에 공급하는 원천 목록과 2D·3D 공통 인계본",
+      "inputs": "공식 출처 목록, 원본 공개 벡터 파일, 매니페스트와 레이어 6종",
+      "comparator": "invariant",
+      "expectedOrRule": "레이어 바이트와 해시, 원본 출처와 좌표 범위가 맞고 송정교 표시점과 교량 형상의 위치가 일치한다.",
+      "requiredEvidence": [
+        "Git 후보 파일의 레이어 해시와 송정교 위치 대조"
+      ],
+      "reportCases": {
+        "scene": [
+          "measurement",
+          "source"
+        ]
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "unresolved": []
+    }
+  ]
+}

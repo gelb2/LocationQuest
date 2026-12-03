@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const { LOCATIONQUEST_TEST_ORIGIN: origin, LOCATIONQUEST_TEST_SECRET: secret, LOCATIONQUEST_TEST_RUN: run,
+  LOCATIONQUEST_TEST_DB_LOG: dbLog } = process.env;
+if (!origin || !secret || !run || !dbLog) throw new Error('Disposable web test inputs are required.');
+
+const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const executablePath = process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined);
+const browser = await chromium.launch({
+  executablePath, headless: true,
+  args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+});
+try {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const session = await context.request.post(origin + '/api/local-session', {
+    headers: { Origin: origin, Authorization: 'Bearer ' + secret },
+  });
+  assert.equal(session.status(), 200);
+  const page = await context.newPage();
+  const errors = [];
+  const external = [];
+  page.on('request', request => {
+    if (/^https?:/u.test(request.url()) && new URL(request.url()).origin !== origin) external.push(request.url());
+  });
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(origin + '/runs/' + run, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: '코스 시작' }).click();
+  await page.waitForURL('**/quests/**');
+  await page.waitForLoadState('networkidle');
+
+  const timer = page.locator('time');
+  await timer.waitFor();
+  const first = await timer.textContent();
+  const requests = [];
+  page.on('request', request => {
+    if (['fetch', 'xhr', 'document'].includes(request.resourceType())) requests.push(new URL(request.url()).pathname);
+  });
+  const dbBefore = readFileSync(dbLog).length;
+  await page.waitForFunction(previous => document.querySelector('time')?.textContent !== previous, first);
+  await page.waitForFunction(previous => {
+    const seconds = text => text.split(':').reduce((total, value) => total * 60 + Number(value), 0);
+    const current = document.querySelector('time')?.textContent;
+    return current && seconds(previous) - seconds(current) >= 4;
+  }, first);
+  assert.deepEqual(requests, []);
+  const statements = readFileSync(dbLog).subarray(dbBefore).toString()
+    .split('\n').filter(line => line.startsWith('[locationquest-web]'));
+  assert.deepEqual(statements, []);
+  assert.deepEqual(external, []);
+  assert.deepEqual(errors, []);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  console.log('390px Chrome 코스 시작과 타이머 4초 관측. 브라우저 API·문서 요청과 PostgreSQL 문장 각각 0건.');
+
+  await page.getByRole('button', { name: '카메라 열기' }).click();
+  await page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0);
+  await page.getByRole('button', { name: '사진 찍기' }).click();
+  await page.getByAltText('찍은 사진').waitFor();
+  const stored = page.waitForResponse(response => response.url().endsWith('/submissions') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: '사진 제출' }).click();
+  assert.equal((await stored).status(), 201);
+  await page.getByText('사진 접수 완료').waitFor();
+  await page.reload();
+  await page.getByText('사진 접수 완료').waitFor();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(external, []);
+  console.log('Chrome 시험 카메라로 촬영·미리보기·JPEG 제출·서버 영수증·새로고침을 확인했습니다.');
+} finally {
+  await browser.close();
+}

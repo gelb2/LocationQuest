@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+
+const base = process.env.LOCATIONQUEST_MAP_URL ?? 'http://127.0.0.1:43934/';
+const output = process.env.LOCATIONQUEST_MAP_CAPTURE_DIR;
+if (output) mkdirSync(output, { recursive: true });
+const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const executablePath = process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined);
+const browser = await chromium.launch({ executablePath, headless: true, args:['--enable-unsafe-swiftshader'] });
+try {
+  for (const [name, viewport] of [
+    ['desktop', { width: 1440, height: 900 }],
+    ['compact', { width: 390, height: 844 }],
+  ]) {
+    const context=await browser.newContext({ viewport, reducedMotion:'reduce', deviceScaleFactor:1 });
+    const page=await context.newPage();
+    const errors=[], layers=[];
+    page.on('pageerror', error=>errors.push(error.message));
+    page.on('console', message=>{if(message.type()==='error')errors.push(message.text());});
+    page.on('request', request=>{if(request.url().includes('/data/gyeongan/'))layers.push(request.url());});
+    await page.goto(base+'?view=2d');
+    const host=page.locator('#scene');
+    await page.waitForFunction(()=>document.getElementById('scene')?.dataset.mode==='2d');
+    await page.waitForFunction(()=>document.querySelector('#scene canvas')?.width>100);
+    const revision=await host.getAttribute('data-revision');
+    assert.match(revision,/^[a-f0-9]{64}$/);
+    assert.equal(await page.locator('.stop').count(),4);
+    await page.locator('[data-landmark="cheongseok"]').click();
+    assert.equal(await page.locator('[data-landmark="cheongseok"]').getAttribute('aria-pressed'),'true');
+    await page.getByRole('button',{name:'가까이 보기'}).click();
+    await page.getByRole('button',{name:'저녁'}).click();
+    if(output)await page.screenshot({path:join(output,name+'-2d-dusk.png')});
+    await page.getByRole('button',{name:'낮'}).click();
+    await page.evaluate(()=>scrollTo(0,0));
+    if(output)await page.screenshot({path:join(output,name+'-2d.png')});
+
+    await page.getByRole('button',{name:'3D 환경',exact:true}).first().click();
+    await page.waitForFunction(()=>document.getElementById('scene')?.dataset.mode==='3d', { timeout:25_000 });
+    assert.equal(await host.getAttribute('data-revision'),revision);
+    assert.equal(await page.locator('[data-landmark="cheongseok"]').getAttribute('aria-pressed'),'true');
+    await page.getByRole('button',{name:'가까이 보기'}).click();
+    await page.evaluate(()=>scrollTo(0,0));
+    if(output)await page.screenshot({path:join(output,name+'-3d.png')});
+    await page.getByRole('button',{name:'저녁'}).click();
+    if(output)await page.screenshot({path:join(output,name+'-3d-dusk.png')});
+    await page.getByRole('button',{name:'2D 환경',exact:true}).first().click();
+    await page.waitForFunction(()=>document.getElementById('scene')?.dataset.mode==='2d');
+    assert.equal(await page.locator('#scene canvas').count(),1);
+    assert.equal(layers.length,7);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
+    assert.deepEqual(errors,[]);
+    console.log(name+' '+revision.slice(0,12)+' · 2D/3D 전환, 같은 장소·조명, 레이어 7요청, 캔버스 1개 확인');
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}
