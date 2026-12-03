@@ -5,6 +5,7 @@ function element(id) { return document.getElementById(id); }
 function showCredit(panel) {
   for (const [text,url] of [
     ['경기도 광주시 공간정보','https://www.data.go.kr/data/15120675/fileData.do'],
+    ['광주시 도로경계선','https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y'],
     ['© OpenStreetMap 기여자 · ODbL','https://www.openstreetmap.org/copyright'],
     ['Overture 건물 데이터 · ODbL','https://docs.overturemaps.org/attribution/'],
     ['동아시아 건물 외곽 · Qian Shi 외 · CC BY 4.0','https://zenodo.org/records/8174931'],

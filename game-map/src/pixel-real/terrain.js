@@ -74,14 +74,24 @@ export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, 
   paintDampShore(ctx, damp, camera.scale, texture('dampSoil'), dusk);
   const trail = texture('path'), street = texture('street');
   for (const feature of [...data.mobility.roads, ...data.mobility.bikePaths]) {
-    const isTrail = ['footway','cycleway','pedestrian','path','steps'].includes(feature.role);
+    const isTrail = ['footway','cycleway','pedestrian','path','steps','west_sidewalk','east_sidewalk','terminal_paving'].includes(feature.role);
     polygonPath(ctx,feature,project,(x,z) => ground(x,z)+plus+0.08);
     ctx.fillStyle = isTrail ? (dusk ? '#7f756b' : '#c1a882') : (dusk ? '#576061' : '#969582');
     ctx.fill('evenodd');
     if (camera.scale > .21) {
       fillSurface(ctx, isTrail ? trail : street, opacity);
     }
-    if (feature.widthM >= 6 && camera.scale > .28) {
+    if (feature.markings && camera.scale > .28) {
+      for (const { type, points } of feature.markings) {
+        ctx.beginPath();
+        points.forEach(([x, z], index) => ctx[index ? 'lineTo' : 'moveTo'](...project(x, z, ground(x,z) + .52)));
+        ctx.strokeStyle = type === 'median' ? (dusk ? '#a08b62' : '#c6bb90') : (dusk ? '#b7b4a5' : '#dfdcc9');
+        ctx.lineWidth = .58;
+        ctx.setLineDash(type === 'median' ? [] : [2.5, 3.5]);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    } else if (feature.widthM >= 6 && camera.scale > .28) {
       ctx.beginPath();
       for (const line of feature.centerlines ?? []) for (const [index,[x,z]] of line.entries()) {
         const p = project(x,z,ground(x,z)+.52);

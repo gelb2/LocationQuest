@@ -2,7 +2,7 @@
 import math
 from statistics import median
 
-from shapely.geometry import Point
+from shapely.geometry import Point, Polygon
 
 from geometry import coordinates, parts, polygon_data, polygon_parts, union_or_empty
 from vector_sources import official_records
@@ -17,8 +17,8 @@ GREEN_TYPES = {("natural", "wood"), ("natural", "scrub"), ("landuse", "forest"),
                ("leisure", "garden"), ("landuse", "recreation_ground"), ("leisure", "pitch")}
 
 
-def polygons(source, source_id, geometry, clip, *, name=None, version=None, **properties):
-    for index, polygon in enumerate(polygon_parts(geometry, clip)):
+def polygons(source, source_id, geometry, clip, *, name=None, version=None, tolerance=.35, **properties):
+    for index, polygon in enumerate(polygon_parts(geometry, clip, tolerance)):
         shell, holes = polygon_data(polygon)
         point = polygon.representative_point()
         yield {
@@ -70,7 +70,11 @@ def base_at(elevation, polygon):
     return round(median(elevation.ground_at(x, z) for x,z in samples), 2)
 
 
-def build_mobility(osm, official, frame, elevation, water):
+def road_buffer(geometry, role):
+    return geometry.buffer(ROAD_WIDTHS[role] / 2, cap_style="flat", join_style="round")
+
+
+def build_mobility(osm, official, frame, elevation, water, surveyed_street=None):
     bike = [item for sid, geom, props in official["bike_paths"] for item in polygons(
         "bike_paths", f"bike_paths/{sid}", geom.difference(water), frame.extent, name=props["BYC_NAM"], role="cycleway")]
     roads = []
@@ -81,18 +85,30 @@ def build_mobility(osm, official, frame, elevation, water):
             continue
         width = ROAD_WIDTHS[road]
         crossing = tags.get("bridge", "no") not in ("no", "false")
-        shape = geom.buffer(width / 2, cap_style="flat", join_style="round")
+        shape = road_buffer(geom, road)
         if crossing:
             for item in polygons("osm", sid, shape, frame.extent, name=tags.get("name"),
                                  version=version, role=road, widthM=width):
                 item["endpoints"] = coordinates([geom.coords[0], geom.coords[-1]])
                 mapped_bridges.append(item)
         else:
+            is_surveyed = surveyed_street and sid == surveyed_street[0]
+            if is_surveyed:
+                cut = surveyed_street[1]
+                shape = shape.difference(cut)
+                geom = geom.difference(cut)
             for item in polygons("osm", sid, shape.difference(water), frame.extent,
                                  name=tags.get("name"), version=version, role=road, widthM=width):
+                region = frame.extent
+                if is_surveyed:
+                    region = Polygon(item["ring"], item["holes"]).buffer(.01)
                 item["centerlines"] = [coordinates(line.coords) for line in parts(
-                    geom.intersection(frame.extent).difference(water), "LineString")]
+                    geom.intersection(region).difference(water), "LineString")]
                 roads.append(item)
+    if surveyed_street:
+        for role, geometry, properties in surveyed_street[2]:
+            roads.extend(polygons("road_edges", f"road_edges/{role}", geometry.difference(water), frame.extent,
+                                  name="광주대로", version="2025-11-20", role=role, tolerance=.02, **properties))
     bridges = []
     official_geometry = union_or_empty([geom for _, geom, _ in official["bridges"]])
     for sid, geom, props in official["bridges"]:

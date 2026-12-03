@@ -6,16 +6,18 @@ import { pathToFileURL } from 'node:url';
 
 const featureTypes = {
   surface: { water: ['osm'], green: ['osm'], riverZone: ['river_zone'] },
-  mobility: { roads: ['osm'], bikePaths: ['bike_paths'], bridges: ['bridges', 'osm'] },
+  mobility: { roads: ['osm', 'road_edges'], bikePaths: ['bike_paths'], bridges: ['bridges', 'osm'] },
   structures: { buildings: ['osm', 'building_coverage'] },
   vegetation: { trees: ['street_trees'] },
   places: { landmarks: ['osm', 'bridges'] },
 };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const digestPattern = /^[a-f0-9]{64}$/;
+const roadArchive = 'source/gwangjudaero-20251120.json';
 
 export function isTerrainArtifact(path) {
   return path === 'game-map/geodata/gyeongan.json' ||
+    path === `game-map/geodata/${roadArchive}` ||
     /^game-map\/geodata\/source\/[a-z0-9.-]+\.(?:osm|geojson)\.gz$/.test(path) ||
     /^game-map\/public\/data\/gyeongan\/[^/]+$/.test(path);
 }
@@ -44,7 +46,7 @@ export function inspectTerrain(root) {
   for (const source of Object.values(catalog.sources)) {
     assert.match(source.sha256, digestPattern);
     if (!source.archive) continue;
-    assert.match(source.archive, /^source\/[a-z0-9.-]+\.(?:osm|geojson)\.gz$/);
+    if (source.archive !== roadArchive) assert.match(source.archive, /^source\/[a-z0-9.-]+\.(?:osm|geojson)\.gz$/);
     assert.equal(hash(readFileSync(join(catalogRoot, source.archive))), source.sha256);
   }
 
@@ -88,7 +90,7 @@ export function inspectTerrain(root) {
       for (const feature of features) {
         assert.ok(feature.id && !seen.has(feature.id), feature.id);
         seen.add(feature.id);
-        assert.ok(providers.includes(feature.source), feature.id);
+        assert.ok(providers.includes(feature.source) && Object.hasOwn(catalog.sources, feature.source), feature.id);
         assert.ok(inside(feature.point, manifest.bounds), feature.id);
         if ('ring' in feature) {
           for (const ring of [feature.ring, ...feature.holes]) {
@@ -98,6 +100,25 @@ export function inspectTerrain(root) {
         }
       }
     }
+  }
+  if (catalog.sources.road_edges) {
+    const source = catalog.sources.road_edges;
+    assert.equal(source.archive, roadArchive);
+    assert.equal(source.catalog, 'https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y');
+    assert.equal(source.publisher, '경기도 광주시');
+    assert.equal(source.crs, 'EPSG:5186');
+    const archived = JSON.parse(readFileSync(join(catalogRoot, roadArchive)));
+    assert.equal(archived.sourceSha256, 'c451794ab053099744c6ecbc0492eb313902b123f70967b7ff162c1017cad774');
+    const surveyed = layers.mobility.roads.filter(road => road.source === 'road_edges');
+    assert.deepEqual(surveyed.map(road => road.role).sort(), ['carriageway', 'east_sidewalk', 'terminal_paving', 'west_sidewalk']);
+    for (const road of surveyed) {
+      assert.equal(road.sourceVersion, source.edition);
+      assert.ok(road.boundaryRows.every(row => Object.hasOwn(archived.rows, row)), road.id);
+    }
+    const carriageway = surveyed.find(road => road.role === 'carriageway');
+    assert.ok(carriageway.widthM > 29 && carriageway.widthM < 31);
+    assert.equal(carriageway.laneCount, 6);
+    assert.equal(carriageway.markings.length, 6);
   }
   const bridge = layers.places.landmarks.find(item => item.id === 'songjeong');
   const outline = layers.mobility.bridges.find(item => item.source === 'bridges' && item.sourceId === bridge.ref);

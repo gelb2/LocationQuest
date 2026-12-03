@@ -718,3 +718,48 @@ test('street glass captures facing buildings once per frame and reuses the resul
   assert.equal(terminalGlass.envMap, null);
   assert.equal(towerGlass.envMap, null);
 });
+
+test('Gwangjudaero uses the city curb positions, continuous sidewalks and six lanes in the street scene', async () => {
+  const { Group, MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
+  const { containsPoint } = await import('./mapped/polygon-coverage.js');
+  const { assembleRoads } = await import('./world-real/roads.js');
+  const { roadLift } = await import('./world-real/bridge-approach.js');
+  const { sidewalkLift } = await import('./world-real/street-details.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const roads = data.mobility.roads;
+  const { carriageway, west_sidewalk: west, east_sidewalk: east, terminal_paving: apron } =
+    Object.fromEntries(roads.filter(road => road.source === 'road_edges').map(road => [road.role, road]));
+  assert.ok(Math.abs(carriageway.widthM - 29.72) < .04);
+  assert.deepEqual(carriageway.boundaryRows, [988, 2806]);
+  assert.equal(carriageway.laneCount, 6);
+  assert.equal(carriageway.markings.filter(mark => mark.type === 'separator').length, 4);
+  assert.equal(carriageway.markings.filter(mark => mark.type === 'median').length, 2);
+  assert.ok(carriageway.markings.every(mark => mark.points.every(point => containsPoint(carriageway, point))));
+  assert.ok(carriageway.divider.every(point => containsPoint(carriageway, point)));
+  assert.ok(data.vegetation.trees.every(tree => !containsPoint(carriageway, tree.point)));
+  const original = roads.filter(road => road.sourceId === 'osm/way/278682543');
+  assert.ok(original.every(road => !containsPoint(road, [25, 240])));
+  for (const [z, rampEnd] of [[179.4, original[0]], [304, original[1]]]) {
+    const shared = carriageway.ring.filter(point => point[1] === z);
+    const end = rampEnd.ring.filter(point => point[1] === z);
+    assert.ok(end.length >= 2 && end.every(point => shared.some(v => Math.abs(point[0] - v[0]) < .04)));
+  }
+  const mats = Object.fromEntries(['street', 'arterial', 'sidewalk', 'curb', 'laneWhite', 'laneYellow', 'darkMetal']
+    .map(name => [name, new MeshBasicMaterial({ name })]));
+  const group = new Group();
+  try {
+    assembleRoads(group, { roads: [carriageway, west, east, apron], bikePaths: [] }, () => 10, mats);
+    const at = x => new Raycaster(new Vector3(x, 20, 240), new Vector3(0, -1, 0))
+      .intersectObjects(group.children, false)[0];
+    const roadHit = at(25), westHit = at(9), eastHit = at(43), apronHit = at(52);
+    assert.equal(roadHit.object.material.name, 'arterial');
+    assert.ok(Math.abs(roadHit.point.y - (10 + roadLift)) < .0001);
+    for (const hit of [westHit, eastHit, apronHit]) {
+      assert.equal(hit.object.material.name, 'sidewalk');
+      assert.ok(Math.abs(hit.point.y - (10 + sidewalkLift)) < .0001);
+    }
+  } finally {
+    for (const mesh of group.children) mesh.geometry.dispose();
+    Object.values(mats).forEach(material => material.dispose());
+  }
+});

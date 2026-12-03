@@ -7,9 +7,10 @@ from pathlib import Path
 from acquire import encoded, get_input, publish
 from elevation import Elevation
 from building_source import supplied_buildings
-from layers import base_layers, build_mobility, build_places, build_structures, build_vegetation, official_layers
+from layers import base_layers, build_mobility, build_places, build_structures, build_vegetation, official_layers, road_buffer
 from projection import LocalFrame
 from vector_sources import OsmRegion
+from gwangjudaero import compile_frontage
 
 PROJECT = Path(__file__).resolve().parents[2]
 LAYER_NAMES = ("elevation", "surface", "mobility", "structures", "vegetation", "places")
@@ -32,11 +33,12 @@ def compile_scene(catalog, cache, fetch):
         and geom.geom_type in ("Polygon", "MultiPolygon")
     ]
     supplemental = list(supplied_buildings(inputs["building_coverage"], frame, osm_footprints))
+    surveyed_street = compile_frontage(inputs["road_edges"], frame, osm, road_buffer) if "road_edges" in inputs else None
 
     layers = {
         "elevation": elevation.document(),
         "surface": surface,
-        "mobility": build_mobility(osm, official, frame, elevation, water),
+        "mobility": build_mobility(osm, official, frame, elevation, water, surveyed_street),
         "structures": build_structures(osm, supplemental, frame, elevation, water),
         "vegetation": build_vegetation(official, frame.extent, elevation, water),
         "places": build_places(osm, official, spec, frame, elevation),

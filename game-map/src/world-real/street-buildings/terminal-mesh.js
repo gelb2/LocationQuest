@@ -89,7 +89,7 @@ function upperParts(batches, plan) {
   relief(white, west, 0, west.length, top - .17, top + .15, -.08, .23);
 }
 
-export function terminalMeshes(group, plan, materials) {
+export function terminalMeshes(group, plan, materials, surveyedApronSpan) {
   const batches = Object.fromEntries(Object.keys(materials).map(name => [name, new GeometryBatch()]));
   const { item, sides: { west, south, north }, floor, podium, eave, pavement } = plan;
   const top = floor + eave;
@@ -106,8 +106,18 @@ export function terminalMeshes(group, plan, materials) {
   louverBand(batches, south, .35, south.length * .86, floor + 2.7, floor + 8.4);
   relief(batches.slab, south, .05, south.length * .84, floor - .25, floor + 3.13, -.11, .25);
   upperParts(batches, plan);
-  relief(batches.slab, west, .5, west.length - .5, floor - .65, pavement.y, .04, pavement.width);
-  relief(batches.liner, west, .5, west.length - .5, floor - .66, pavement.y + .03, pavement.width - .19, pavement.width + .11);
+  const start = .5, end = west.length - .5;
+  let apronRuns = [[start, end]];
+  if (surveyedApronSpan) {
+    const originZ = west.at(0, 0)[2], unitZ = west.at(1, 0)[2] - originZ;
+    const cuts = surveyedApronSpan.map(z => (z - originZ) / unitZ);
+    apronRuns = [[start, Math.min(...cuts, end)], [Math.max(...cuts, start), end]];
+  }
+  for (const [from, to] of apronRuns) {
+    if (to - from < .08) continue;
+    relief(batches.slab, west, from, to, floor - .65, pavement.y, .04, pavement.width);
+    relief(batches.liner, west, from, to, floor - .66, pavement.y + .03, pavement.width - .19, pavement.width + .11);
+  }
   for (const [name, batch] of Object.entries(batches)) {
     const mesh = addBatch(group, batch, materials[name], { cast: name !== 'glass' && name !== 'shop' });
     if (name === 'glass') mesh?.geometry.setAttribute('color', new Float32BufferAttribute(tint, 3));
