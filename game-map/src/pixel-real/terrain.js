@@ -4,9 +4,11 @@ import { polygonPath } from './projection.js';
 import { paintPixelContacts } from './contact-layer.js';
 import { fillSurface, worldPattern } from './surfaces.js';
 import { paintDampShore, projectedBank } from './shore-material.js';
+import { roadLift } from '../mapped/bridge-approach.js';
+import { traceRoadApproach } from './road-approach.js';
 
 const plus = 0.28;
-export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, contacts) {
+export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, contacts, approach) {
   const { project, canvas } = camera;
   const grid = data.elevation;
   const texture = name => worldPattern(ctx, materials[name], camera);
@@ -73,18 +75,26 @@ export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, 
   const damp = projectedBank(banks, project, ground);
   paintDampShore(ctx, damp, camera.scale, texture('dampSoil'), dusk);
   const trail = texture('path'), street = texture('street');
+  const streetColor = dusk ? '#576061' : '#969582';
   for (const feature of [...data.mobility.roads, ...data.mobility.bikePaths]) {
     const isTrail = ['footway','cycleway','pedestrian','path','steps','west_sidewalk','east_sidewalk','terminal_paving'].includes(feature.role);
-    polygonPath(ctx,feature,project,(x,z) => ground(x,z)+plus+0.08);
-    ctx.fillStyle = isTrail ? (dusk ? '#7f756b' : '#c1a882') : (dusk ? '#576061' : '#969582');
+    const link = approach?.links.find(item => item.roadId === feature.id);
+    const outline = link ? { ...feature, ring: link.roadRing } : feature;
+    const roadHeight = link ? (x, z) => approach.surface(x, z) + roadLift : (x, z) => ground(x, z) + plus + .08;
+    polygonPath(ctx, outline, project, roadHeight);
+    ctx.fillStyle = isTrail ? (dusk ? '#7f756b' : '#c1a882') : streetColor;
     ctx.fill('evenodd');
     if (camera.scale > .21) {
       fillSurface(ctx, isTrail ? trail : street, opacity);
     }
+    if (link) {
+      ctx.save();
+      ctx.clip('evenodd');
+    }
     if (feature.markings && camera.scale > .28) {
       for (const { type, points } of feature.markings) {
         ctx.beginPath();
-        points.forEach(([x, z], index) => ctx[index ? 'lineTo' : 'moveTo'](...project(x, z, ground(x,z) + .52)));
+        points.forEach(([x, z], index) => ctx[index ? 'lineTo' : 'moveTo'](...project(x, z, roadHeight(x, z) + .16)));
         ctx.strokeStyle = type === 'median' ? (dusk ? '#a08b62' : '#c6bb90') : (dusk ? '#b7b4a5' : '#dfdcc9');
         ctx.lineWidth = .58;
         ctx.setLineDash(type === 'median' ? [] : [2.5, 3.5]);
@@ -94,7 +104,7 @@ export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, 
     } else if (feature.widthM >= 6 && camera.scale > .28) {
       ctx.beginPath();
       for (const line of feature.centerlines ?? []) for (const [index,[x,z]] of line.entries()) {
-        const p = project(x,z,ground(x,z)+.52);
+        const p = project(x, z, roadHeight(x, z) + .16);
         ctx[index ? 'lineTo' : 'moveTo'](...p);
       }
       ctx.strokeStyle = dusk ? '#a08b62' : '#c6bb90';
@@ -103,6 +113,13 @@ export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, 
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    if (link) ctx.restore();
+  }
+  for (const link of approach?.links ?? []) {
+    traceRoadApproach(ctx, link, project);
+    ctx.fillStyle = streetColor;
+    ctx.fill();
+    if (camera.scale > .21) fillSurface(ctx, street, opacity);
   }
   paintPixelContacts(ctx, contacts, camera, ground, dusk, texture('stones'));
 }

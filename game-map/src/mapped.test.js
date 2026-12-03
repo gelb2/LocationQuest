@@ -490,6 +490,26 @@ test('2D input distinguishes picking from panning and detaches on close', async 
   assert.deepEqual(moves, [[6, 1]]);
 });
 
+test('the Songjeong approaches share the projected deck corners in 2D', async () => {
+  const { songjeongApproaches, roadLift } = await import('./mapped/bridge-approach.js');
+  const { pixelProjection } = await import('./pixel-real/projection.js');
+  const { traceRoadApproach } = await import('./pixel-real/road-approach.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const approach = songjeongApproaches(data, groundSampler(data.elevation));
+  const bridge = data.mobility.bridges.find(item => item.id === approach.bridgeId);
+  const project = pixelProjection(800, 600, bridge.point, 1);
+  assert.equal(approach.links.length, 2);
+  for (const link of approach.links) {
+    const points = [];
+    const add = (x, y) => points.push([x, y]);
+    traceRoadApproach({ beginPath() {}, moveTo: add, lineTo: add, closePath() {} }, link, project);
+    assert.equal(points.length, link.frames.length * 2);
+    assert.deepEqual(points.slice(link.frames.length - 1, link.frames.length + 1),
+      link.hits.map(({ point }) => project(...point, bridge.deckY)));
+    assert.deepEqual([points[0], points.at(-1)], link.frames[0].map(([x, , z]) => project(x, z, approach.surface(x, z) + roadLift)));
+  }
+});
+
 test('the first Songjeong approach meets road and deck without changing the wet shore', async () => {
   const { songjeongApproaches, roadLift } = await import('./mapped/bridge-approach.js');
   const { approachMesh } = await import('./world-real/approach-mesh.js');
