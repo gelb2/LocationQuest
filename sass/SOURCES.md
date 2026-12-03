@@ -28,6 +28,10 @@
 
 [퀘스트 DB 부하 시험](../AUDIT-FOLLOWUP.md#퀘스트-db-부하-시험)은 PostgreSQL 16.13에서 동시 요청 1·4·16건의 쓰기 행 수와 연결 풀·SQL·잠금 대기를 측정했다. 동일 재전송의 추가 쓰기 0행과, 의도적으로 잠금을 보유한 조건에서 발급·심사·수령의 이전·수정 후 값을 인용할 수 있다. Safari 화면이나 행사 규모의 처리량은 이 자료에서 확인할 수 없다.
 
+## 사진 인증과 플랫폼 선택
+
+[사진 인증 조사](../research/PHOTO-EVIDENCE-REVIEW-20261203.md)는 Chrome 합성 카메라와 파일 입력, Canvas JPEG, Sharp 변환의 EXIF 차이를 기록한다. 제품의 서버 접수 시각·세션·수동 심사와 실기기에서 추가로 확인할 항목이 연결돼 있다. Apple·Google 공식 문서의 스토어 등록비는 인용할 수 있다. 개발비와 현장 심사 비용은 제품 실측으로 산정한다. [시험 원시값](../evidence/photo-evidence-probe-20261203.json)
+
 ## HeavyMach 집필 자료
 
 로컬 HeavyMach main `1e220c1a14218254ef3b7d7615c2b7e6c7324ebd`에서 다음 파일을 읽었다.

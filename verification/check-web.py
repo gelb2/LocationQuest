@@ -181,6 +181,13 @@ def verify(port):
                 assert query("SELECT count(*) FROM evidence_jobs WHERE state = 'queued'") == "1"
                 files = list((Path(pg_socket).resolve() / "objects").iterdir())
                 assert len(files) == 1 and files[0].read_bytes().startswith(b'\xff\xd8\xff')
+                metadata = subprocess.check_output([*guarded_node, "--input-type=module", "-e", """
+                    import sharp from 'sharp';
+                    const { format, exif } = await sharp(process.argv[1]).metadata();
+                    console.log(JSON.stringify({ format, hasExif: Boolean(exif) }));
+                """, str(files[0])], cwd=ROOT, env=app_env, text=True, timeout=10)
+                assert json.loads(metadata) == {"format": "jpeg", "hasExif": False}
+                print("EXIF 없는 브라우저 직접 촬영 JPEG를 제품 API가 접수했습니다.")
                 assert "[locationquest-web]" in db_log.read_text()
                 counts = """
                     SELECT (SELECT count(*) FROM quest_submissions), (SELECT count(*) FROM evidence_files),
