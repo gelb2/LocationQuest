@@ -26,6 +26,8 @@ import { streetReflection, updateStreetReflections } from './street-buildings/st
 import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
 import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
+import { containsPoint } from '../mapped/polygon-coverage.js';
+import { sidewalkLift } from './street-details.js';
 
 export async function buildScene(renderer, data, { compact, reflection, ground, lifetime, signal }) {
   const scene = new THREE.Scene();
@@ -48,6 +50,10 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const deck = data.mobility.bridges.find(item => item.id === approach?.bridgeId);
   const clearance = deck ? deckClearance(deck, data.surface.water, roadAt) : undefined;
   const terrainAt = clearance?.surface ?? roadAt;
+  const streetPaving = data.mobility.roads.filter(road => road.source === 'road_edges' && road.role !== 'carriageway');
+  const apron = streetPaving.find(road => road.role === 'terminal_paving');
+  const apronZ = apron?.ring.map(([, z]) => z);
+  const apronSpan = apronZ && [Math.min(...apronZ), Math.max(...apronZ)];
   const boxes = [...(approach?.boxes ?? []), clearance?.box].filter(Boolean);
   const streetPatches = frontage ? [frontage.box] : [];
   world.add(terrainMesh(data.elevation, mats.terrain, { surface: terrainAt, boxes, streetPatches }));
@@ -72,11 +78,16 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const exterior = terminal ? terminalMaterials({ concrete: mats.street.map }) : undefined;
   if (terminal) {
     resources.useMaterials(Object.values(exterior));
-    terminalMeshes(terminalBlock, terminal, exterior);
+    terminalMeshes(terminalBlock, terminal, exterior, apronSpan);
     world.add(terminalBlock);
   }
   assembleBridges(world, data.mobility.bridges, data.surface.water, mats, approach);
-  const trees = frontage ? data.vegetation.trees.map(frontage.treeAt) : data.vegetation.trees;
+  const trees = data.vegetation.trees.map(tree => {
+    if (streetPaving.some(surface => containsPoint(surface, tree.point))) {
+      return { ...tree, baseY: roadAt(...tree.point) + sidewalkLift };
+    }
+    return frontage?.treeAt(tree) ?? tree;
+  });
   const leaves = assembleVegetation(world, trees, compact);
   assembleShoreDetails(world, shoreDetails(data), terrainAt);
   assembleBankJoin(world, data, terrainAt, mats.wetBank);

@@ -56,6 +56,7 @@ export function validateScene(manifest, layers) {
         if (category !== 'trees' && category !== 'landmarks') validateRings(item);
         if (category === 'buildings' && ![item.baseY, item.heightM].every(Number.isFinite)) throw new Error('건물 높이 데이터 오류');
         if (category === 'bridges' && !Number.isFinite(item.deckY)) throw new Error('교량 바닥 데이터 오류');
+        if (category === 'roads' && item.source === 'road_edges') validateSurveyedRoad(item);
         if (category === 'landmarks' && (!pointIsFinite(item.wgs84) || item.use !== 'map_landmark' || item.fieldValidated !== false)) {
           throw new Error('지도 표시점은 현장 인증점과 분리합니다.');
         }
@@ -63,6 +64,19 @@ export function validateScene(manifest, layers) {
     }
   }
   return { manifest, ...layers };
+}
+
+function validateSurveyedRoad(road) {
+  const path = points => Array.isArray(points) && points.length >= 2 && points.every(pointIsFinite);
+  if (!['carriageway', 'west_sidewalk', 'east_sidewalk', 'terminal_paving'].includes(road.role) ||
+      !Array.isArray(road.boundaryRows) || !road.boundaryRows.length || !road.boundaryRows.every(Number.isInteger)) {
+    throw new Error('공공 도로 경계와 포장 용도를 확인할 수 없습니다.');
+  }
+  if (road.role === 'carriageway' && (!Number.isFinite(road.widthM) || road.widthM <= 0 ||
+      !Number.isInteger(road.laneCount) || road.laneCount < 2 || !Array.isArray(road.markings) ||
+      !road.markings.every(item => ['median', 'separator'].includes(item.type) && path(item.points)) || !path(road.divider))) {
+    throw new Error('광주대로 차선과 중앙 난간의 위치를 확인할 수 없습니다.');
+  }
 }
 
 function validateRings(item) {

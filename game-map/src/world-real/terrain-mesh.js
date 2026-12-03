@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { groundSampler } from '../mapped/spatial.js';
+import { groundTextureSpan, groundTint } from './ground-surface.js';
 
 export function terrainMesh(grid, material, approach, clearance) {
   const vertices = [], uv = [], indexes = [], colors = [];
@@ -10,8 +11,6 @@ export function terrainMesh(grid, material, approach, clearance) {
   const [originX, originZ] = grid.origin;
   const division = 16;
   const pitch = grid.pitch / division;
-  const soil = new THREE.Color('#b1a991');
-  const grass = new THREE.Color('#809172');
   const tint = new THREE.Color();
 
   function vertex(col, row) {
@@ -22,10 +21,8 @@ export function terrainMesh(grid, material, approach, clearance) {
     const index = vertices.length / 3;
     vertexByGridPosition.set(key, index);
     vertices.push(x, y, z);
-    uv.push(x / 21, z / 21);
-    tint.copy(soil).lerp(grass, THREE.MathUtils.clamp((y - 4) / 65, 0, 1));
-    const variation = .94 + (Math.sin(x * .033 + z * .02) * Math.cos(z * .041 - x * .01) + 1) * .047;
-    colors.push(tint.r * variation, tint.g * variation, tint.b * variation);
+    uv.push(x / groundTextureSpan, z / groundTextureSpan);
+    groundTint(tint, x, y, z).toArray(colors, index * 3);
     return index;
   }
 

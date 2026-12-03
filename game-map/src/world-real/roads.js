@@ -2,6 +2,7 @@ import { GeometryBatch, addBatch } from './geometry.js';
 import { roadLift } from './bridge-approach.js';
 import { bikeLift } from './deck-clearance.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
+import { assembleStreetDetails, sidewalkLift, streetCurb } from './street-details.js';
 
 function detailedNear(boxes) {
   if (!boxes.length) return 18;
@@ -18,10 +19,21 @@ export function assembleRoads(group, { roads, bikePaths }, ground, mats, { appro
   const trails=new GeometryBatch();
   const bike=new GeometryBatch();
   const markings=new GeometryBatch();
+  const arterial = new GeometryBatch(), sidewalks = new GeometryBatch(), curbs = new GeometryBatch();
   const pathsAt = clearance?.surface ?? ground;
   const pathSpacing = detailedNear([clearance?.box, frontage?.box].filter(Boolean));
   const streetSpacing = detailedNear(frontage ? [frontage.box] : []);
   for(const item of roads){
+    if (item.role === 'carriageway') {
+      arterial.floor(item, (x, z) => ground(x, z) + roadLift, 3);
+      assembleStreetDetails(group, item, ground, mats);
+      continue;
+    }
+    if (item.role === 'west_sidewalk' || item.role === 'east_sidewalk' || item.role === 'terminal_paving') {
+      sidewalks.floor(item, (x, z) => ground(x, z) + sidewalkLift, 3);
+      if (item.role === 'west_sidewalk' || item.role === 'east_sidewalk') streetCurb(curbs, item.ring, ground);
+      continue;
+    }
     const narrow=['cycleway','footway','steps','path','pedestrian'].includes(item.role);
     const link = approach?.links.find(join => join.roadId === item.id);
     const outline = link ? { ...item, ring: link.roadRing } : item;
@@ -34,6 +46,9 @@ export function assembleRoads(group, { roads, bikePaths }, ground, mats, { appro
   addBatch(group,trails,mats.trail);
   addBatch(group,bike,mats.bike);
   addBatch(group,markings,mats.paint);
+  addBatch(group, arterial, mats.arterial ?? mats.street);
+  addBatch(group, sidewalks, mats.sidewalk ?? mats.trail);
+  addBatch(group, curbs, mats.curb ?? mats.street);
 }
 
 function streetMarks(batch,path,ground,outline) {

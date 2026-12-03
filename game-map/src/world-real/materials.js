@@ -21,20 +21,28 @@ export async function mappedMaterials(renderer, data, compact) {
   const [land,concrete,turf]=results.map(result=>result.value);
   const roofs = districtPalette.map(palette=>material({ color:palette.roof,roughness:.85,...concrete }));
   const facades = districtPalette.map((palette,index)=>facadeMaterial(palette,index,concrete.normalMap));
-  const ground = material({ ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true });
+  const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
+  const ground = material(groundOptions);
+  const wetBank = material({ ...groundOptions, side: THREE.DoubleSide });
   const detail = detailTexture(renderer);
   const controls = terrainControlTexture(data, compact ? 768 : 1280);
   composeTerrain(ground, controls, detail, turf);
+  composeTerrain(wetBank, controls, detail, turf, { bank: true });
   const groundReceiver = options => receiveContact(material(options), controls);
   return {
     terrain: ground,
-    wetBank: material({ ...land, color: '#716553', roughness: .53, side: THREE.DoubleSide }),
+    wetBank,
     detail,
     riverbed: land.map,
     street:groundReceiver({ ...concrete,color:'#747875',roughness:.94 }),
+    arterial: groundReceiver({ ...concrete, color: '#747676', roughness: .88 }),
+    sidewalk: groundReceiver({ ...concrete, color: '#b7b3a6', roughness: .82 }),
+    curb: material({ ...concrete, color: '#aca89b', roughness: .82 }),
     trail:groundReceiver({ ...concrete,color:'#c3ad89',roughness:.87,side:THREE.DoubleSide }),
     bike:groundReceiver({ ...concrete,color:'#a88e75',roughness:.87,side:THREE.DoubleSide }),
     paint:material({color:'#d2c38f',roughness:.86,side:THREE.DoubleSide}),
+    laneWhite: material({ color: '#dad9cf', roughness: .85, side: THREE.DoubleSide }),
+    laneYellow: material({ color: '#d5ab44', roughness: .78, side: THREE.DoubleSide }),
     bridge:material({ ...concrete,color:'#afb3aa',roughness:.7,side:THREE.DoubleSide }),
     deck: material({ ...concrete, color:'#827b6e', roughness:.87 }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),

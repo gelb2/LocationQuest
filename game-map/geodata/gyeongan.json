@@ -61,6 +61,18 @@
       "crs": "EPSG:5186",
       "sha256": "a430048c325d12526067410c5358d0ccbf6272b29cac3fc9b6557ba3910631c9"
     },
+    "road_edges": {
+      "file": "gwangjudaero-20251120.json",
+      "archive": "source/gwangjudaero-20251120.json",
+      "catalog": "https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile-row-snapshot",
+      "layer": "RDL_RBLN_LS",
+      "crs": "EPSG:5186",
+      "sha256": "67f7807056bd6f3eb3b06bd94d8e35e149007fa0cf208d0406b1cb7ae7c470c0"
+    },
     "elevation": {
       "file": "copernicus.tif",
       "catalog": "https://registry.opendata.aws/copernicus-dem/",
