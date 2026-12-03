@@ -83,6 +83,7 @@ def run_checks(socket):
     late_run = query("SELECT issue_id FROM quest_issues WHERE run_id = md5('later season')::uuid")
     observations.update(verify_evidence(query, late_run))
     verify_resubmission(query, issued_other.split(":", 1)[1])
+    verify_queue_progress(query)
     query("INSERT INTO program_participations (program_id, account_id) VALUES "
           "(md5('season one')::uuid, md5('outsider')::uuid)")
     expired = query(issue_query("outsider", "repeat", "before-expiry")).split(":", 1)[1]
@@ -239,6 +240,33 @@ def verify_resubmission(query, issue):
         FROM quest_submissions WHERE issue_id = '{issue}'
     """) == "1:needs_resubmission,2:failed"
     assert query(f"SELECT count(*) FROM test_reward_awards WHERE issue_id = '{issue}'") == "0"
+
+
+def verify_queue_progress(query):
+    exhausted, available = query("""
+        SELECT job_id FROM evidence_jobs WHERE state = 'done' ORDER BY job_id LIMIT 2
+    """).splitlines()
+    query(f"""
+        UPDATE evidence_jobs SET state = 'leased', attempt = 4,
+          scheduled_at = clock_timestamp() - INTERVAL '2 minutes',
+          lease_until = clock_timestamp() - INTERVAL '1 second', lease_token = gen_random_uuid()
+        WHERE job_id = '{exhausted}';
+        UPDATE evidence_jobs SET state = 'queued', attempt = 0,
+          scheduled_at = clock_timestamp() - INTERVAL '1 minute'
+        WHERE job_id = '{available}';
+    """)
+    assert query("SELECT job_id FROM take_evidence_job()") == available, (
+        "An exhausted lease stopped a later eligible job from being taken"
+    )
+    assert query(f"""
+        SELECT state = 'failed' AND attempt = 4 AND error_code = 'attempt_limit'
+          AND lease_token IS NULL AND lease_until IS NULL
+        FROM evidence_jobs WHERE job_id = '{exhausted}'
+    """) == "t"
+    assert query(f"""
+        SELECT state = 'leased' AND attempt = 1 AND lease_token IS NOT NULL
+        FROM evidence_jobs WHERE job_id = '{available}'
+    """) == "t"
 
 
 @contextmanager
