@@ -35,7 +35,7 @@ PRD의 직접 촬영, 서버 마감과 운영자 심사 조건을 유지한다. 
 
 **현재 구현.** 카메라 권한을 요청하기 전에 계정과 발급에 묶인 촬영 세션을 만든다. 세션은 최초 생성 후 최대 120초이며 퀘스트 마감을 넘지 않는다. 업로드는 그 세션의 객체 키로 제한된다. 서버는 바이트·형식·크기를 확인하고 접수 시 발급·세션의 소유권, 상태, 기한을 다시 확인한다. 이미 저장한 요청 키로 접수하면 마감 뒤에도 같은 영수증을 돌려준다. 사진 한 장과 검수용 미리보기·심사 이력이 남는다. [촬영 세션과 접수 SQL](../db/migrations/003_evidence_receipts.sql) · [접수 서버](../src/features/submit-evidence/server/submit-evidence.ts) · [심사 서버](../src/features/review-evidence/server/review-submission.ts)
 
-현재 제출 본문은 `sessionId`만 받는다. 위치 채집, 원본 EXIF 필드 추출, 다른 제출과의 해시 대조, 출처 서명 검사와 AI 자동 판정은 제품에 연결되지 않았다. 현재 저장하는 해시는 파일 무결성과 객체 버전 확인에 사용한다. 운영자는 사진 미리보기와 미션 문구를 보고 사유를 기록한다. [제출 API](../src/app/api/quests/%5BissueId%5D/submissions/route.ts) · [파일 스키마](../db/migrations/003_evidence_receipts.sql) · [운영 심사 조회](../src/features/review-evidence/server/review-submission.ts)
+현재 제출 본문은 `sessionId`만 받는다. 위치 채집, 원본 EXIF 필드 추출, 출처 서명 검사와 AI 자동 판정은 후속 범위다. 서버가 저장하는 원본 해시는 파일 무결성과 객체 버전 확인에 사용한다. 12월 4일 후속 구현에서 운영 심사 화면에 같은 프로그램의 이전 검사 완료 파일과 해시가 일치하는지 추가했다. 운영자는 이 표시를 사진 미리보기와 미션 문구와 함께 확인한다. [제출 API](../src/app/api/quests/%5BissueId%5D/submissions/route.ts) · [파일 스키마](../db/migrations/003_evidence_receipts.sql) · [운영 심사 조회](../src/features/review-evidence/server/review-submission.ts)
 
 **보완 범위.** 촬영 전후에 전경에서 위치를 요청하고, 접수에 사용할 보고값만 세션과 묶는다. 좌표·정확도·취득 시각을 입력으로 검증하고 서버 수신 시각과 함께 비교한다. 조회만 하는 타이머 틱과 위치 요청에 DB 쓰기를 붙이지 않는다. 위치 값이 필요하면 최초 접수 트랜잭션에서 한 번 저장하고 재전송은 같은 영수증을 조회한다. 운영자에게는 정책 버전·거리 구간·정확도·누락 사유·재촬영 가능 여부를 먼저 표시한다. 원시 좌표·원본 파일은 권한을 제한하고 정해진 기한에 삭제한다. 현재 야외 시험값인 반경 30m·정확도 20m·최근 30초는 실측 후 조정한다. [위치 정책](../QUEST-SYSTEM-CANON.md#촬영-반경과-메타데이터) · [Geolocation 개인정보 고려 사항](https://www.w3.org/TR/geolocation/#privacy)
 

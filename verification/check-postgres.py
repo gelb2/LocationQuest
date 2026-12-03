@@ -272,17 +272,20 @@ def verify_queue_progress(query):
     """) == "t"
 
 
-def create_inspection_fixture(query, account):
+def create_inspection_fixture(query, account, *, program='season one', run='morning', photo='fixture photo'):
     actor = f"md5('{account}')::uuid"
     query(f"""
         INSERT INTO accounts VALUES ({actor});
-        INSERT INTO program_participations (program_id, account_id) VALUES (md5('season one')::uuid, {actor});
+        INSERT INTO program_participations (program_id, account_id) VALUES (md5('{program}')::uuid, {actor});
     """)
-    issue = query(f"SELECT issue_id FROM issue_next_quest({actor}, md5('morning')::uuid, 'start')")
+    outcome, issue = query(f"""
+        SELECT outcome, coalesce(issue_id::text, '') FROM issue_next_quest({actor}, md5('{run}')::uuid, 'start')
+    """).split("|")
+    assert outcome == "issued" and issue, f"Could not issue fixture for {account} in {run}: {outcome}"
     session, key = query(f"SELECT session_id, upload_object FROM open_capture({actor}, '{issue}', 'capture')").split("|")
     receipt = query(f"""
         SELECT receipt_id FROM finalize_evidence({actor}, '{issue}', '{session}', 'submit',
-          sha256('fixture'::bytea), '{key}', 'v1', sha256('fixture photo'::bytea), 10, 'image/jpeg')
+          sha256('fixture'::bytea), '{key}', 'v1', sha256('{photo}'::bytea), 10, 'image/jpeg')
     """)
     job = query(f"SELECT job_id FROM evidence_jobs WHERE submission_id = '{receipt}'")
     return issue, receipt, job
