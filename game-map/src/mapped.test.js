@@ -521,7 +521,7 @@ test('terminal meshes keep the mapped footprint and present the raised sign on t
   const group = new Group();
   try {
     assembleBuildings(group, [item],
-      { roofs: names.map(name => material[name]), facades: names.map(name => material[name]) }, item.id);
+      { roofs: names.map(name => material[name]), facades: names.map(name => material[name]) }, new Set([item.id]));
     assert.equal(group.children.length, 0);
     terminalMeshes(group, plan, material);
     const roof = group.children.find(mesh => mesh.material === material.roof);
@@ -577,5 +577,35 @@ test('street camera and trees use the terminal frontage without changing the reg
     assert.ok(view.camera.position.distanceTo({ x, y: plan.floor, z }) > 150);
   } finally {
     view.dispose();
+  }
+});
+
+test('hospital frontage keeps its source boundary and the glazed upper block steps back', async () => {
+  const { Group, MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
+  const { hospitalPlan, hospitalMeshes } = await import('./world-real/street-buildings/chamjoeun-hospital.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const plan = hospitalPlan(data.structures.buildings);
+  const { item, east, south, floor, lowerRoof, upperRoof } = plan;
+  assert.equal(item.name, '참조은병원');
+  assert.equal(upperRoof - floor, item.heightM);
+  assert.equal(hospitalPlan([{ ...item, sourceVersion: item.sourceVersion + 1 }]), undefined);
+  const names = ['stone', 'tower', 'roof', 'frame', 'glass', 'darkGlass', 'fins', 'name', 'cross'];
+  const materials = Object.fromEntries(names.map(name => [name, new MeshBasicMaterial({ name })]));
+  const group = new Group();
+  try {
+    hospitalMeshes(group, plan, materials);
+    const shoot = (wall, along, y) => {
+      const eye = new Vector3(...wall.at(along, y, 15));
+      const direction = new Vector3(...wall.at(along, y)).sub(eye).normalize();
+      return new Raycaster(eye, direction).intersectObjects(group.children, false)[0];
+    };
+    const lower = shoot(east, 14, floor + 13);
+    const upper = shoot(east, 14, lowerRoof + 3);
+    assert.ok(upper.distance - lower.distance > 6.5);
+    assert.equal(shoot(south, 5, lowerRoof - 4).object.material.name, 'cross');
+    assert.ok(group.children.every(mesh => mesh.geometry.getAttribute('position').array.every(Number.isFinite)));
+  } finally {
+    for (const mesh of group.children) mesh.geometry.dispose();
+    Object.values(materials).forEach(material => material.dispose());
   }
 });

@@ -32,7 +32,7 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
 
   function view(camera, target, offset, zoom, street = false) {
     orbit.object = camera;
-    orbit.maxPolarAngle = Math.PI * (street ? .57 : camera === close ? .485 : .42);
+    orbit.maxPolarAngle = Math.PI * (street ? .63 : camera === close ? .485 : .42);
     orbit.minPolarAngle = Math.PI * .08;
     orbit.target.copy(target);
     camera.position.copy(target).add(offset);

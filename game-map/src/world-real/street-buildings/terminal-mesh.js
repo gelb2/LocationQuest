@@ -1,29 +1,11 @@
 import { Color, Float32BufferAttribute } from 'three';
 import { GeometryBatch, addBatch } from '../geometry.js';
+import { face, relief } from './exterior-geometry.js';
 import { shopSignUV } from './terminal-materials.js';
 
 const streetBays = [1.02, .78, 1.15, 1.36, .92, 1.13, .71, .77, 1.02, 1.09, .8, 1.2,
   1.18, .8, .75, 1.18, .93, 1.13, .64, 1.42, .87, .93, 1.2, .8, 1.26, .81];
 const shopSignsByBay = new Map([[3, 0], [5, 1], [18, 2], [24, 3]]);
-
-function face(batch, wall, from, to, bottom, top, offset, uv) {
-  const a = wall.at(from, bottom, offset), b = wall.at(to, bottom, offset);
-  const c = wall.at(to, top, offset), d = wall.at(from, top, offset);
-  const tex = uv ?? [[1, 0], [0, 0], [0, 1], [1, 1]];
-  batch.triangle(a, d, c, [tex[0], tex[3], tex[2]]);
-  batch.triangle(a, c, b, [tex[0], tex[2], tex[1]]);
-}
-
-function relief(batch, wall, from, to, bottom, top, back, front) {
-  const corners = [[from, front], [to, front], [to, back], [from, back]];
-  const ring = [...corners, corners[0]].map(([along, offset]) => {
-    const [x, , z] = wall.at(along, 0, offset);
-    return [x, z];
-  });
-  const shape = { ring, holes: [] };
-  batch.walls(shape, bottom, top);
-  batch.floor(shape, () => top);
-}
 
 function glazedWall(batches, tint, wall, low, high, shade) {
   const { frame, glass } = batches;

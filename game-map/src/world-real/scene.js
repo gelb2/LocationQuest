@@ -23,6 +23,7 @@ import { terminalGrade } from './street-buildings/terminal-grade.js';
 import { terminalMaterials } from './street-buildings/terminal-materials.js';
 import { terminalMeshes } from './street-buildings/terminal-mesh.js';
 import { streetReflection } from './street-buildings/street-reflection.js';
+import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
 
 export async function buildScene(renderer, data, { compact, reflection, ground, lifetime, signal }) {
   const scene = new THREE.Scene();
@@ -35,6 +36,8 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const world = new THREE.Group();
   scene.add(world);
   const terminal = terminalPlan(data.structures.buildings);
+  const hospital = hospitalPlan(data.structures.buildings);
+  const replaced = new Set([terminal, hospital].filter(Boolean).map(plan => plan.item.id));
   const frontage = terminal ? terminalGrade(terminal, ground) : undefined;
   const base = frontage?.surface ?? ground;
   const approach = songjeongApproaches(data, base);
@@ -49,7 +52,12 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   for (const link of approach?.links ?? []) world.add(approachMesh(link, mats.street));
   const surroundingBuildings = new THREE.Group();
   world.add(surroundingBuildings);
-  assembleBuildings(surroundingBuildings, data.structures.buildings, mats, terminal?.item.id);
+  assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
+  if (hospital) {
+    const exterior = hospitalMaterials(mats.street);
+    resources.useMaterials(Object.values(exterior));
+    hospitalMeshes(surroundingBuildings, hospital, exterior);
+  }
   const exterior = terminal ? terminalMaterials({ concrete: mats.street.map }) : undefined;
   if (terminal) {
     resources.useMaterials(Object.values(exterior));
@@ -74,7 +82,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   scene.add(sky.mesh);
   const reflections = terminal ? streetReflection(renderer, surroundingBuildings, sky.mesh, terminal, exterior.glass, compact) : undefined;
   if (reflections) lifetime.defer(reflections.dispose);
-  const shines = makeObjectReflections(data, compact, renderer.getPixelRatio(), terminal?.item.id);
+  const shines = makeObjectReflections(data, compact, renderer.getPixelRatio(), replaced);
   scene.add(shines.mesh);
   const lighting = mappedLighting(scene, renderer, data.manifest.bounds, compact);
   lifetime.defer(() => lighting.dispose());
@@ -91,7 +99,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
 
   return {
     scene,
-    streetViews: terminal?.views,
+    streetViews: { ...terminal?.views, hospital: hospital?.view },
     compile(camera) {
       sky.follow(camera);
       shines.mesh.visible = true;
