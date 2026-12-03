@@ -15,6 +15,9 @@
       "assertion": {
         "expected": true
       },
+      "reportCases": {
+        "reference": ["source"]
+      },
       "phases": [
         "plan"
       ]

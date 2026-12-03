@@ -20,11 +20,16 @@ if (action === 'plan-check') {
     coverage: accepted ? [{ quote: plan.instruction, ids: ['BRIDGE-QA-HOST'] }] : [] }));
 } else if (action === 'report') {
   const report = JSON.parse(readFileSync(0, 'utf8'));
+  const referencePinned = report.verdict?.results?.some(item => item.id === 'BRIDGE-QA-HOST' && item.observed === true);
   const value = report.verdict?.results?.find(item => item.id === 'BRIDGE-FOOT-CONTACT')?.observed;
-  console.log(JSON.stringify(report.claims.map(claim => ({
-    id: claim.id, case: claim.case,
-    accepted: value === 16 && claim.id === 'BRIDGE-FOOT-CONTACT' &&
-      claim.evidence.some(item => item.kind === 'source' && item.path === 'game-map/src/world-real/bridges.js'),
-    reason: '동일 후보의 렌더 조립에서 상판에 놓인 접촉층 16곳을 확인한다.',
-  }))));
+  const sourceMatches = (claim, path) => claim.evidence.some(item => item.kind === 'source' && item.path === path);
+  console.log(JSON.stringify(report.claims.map(claim => {
+    const isPlan = claim.id === 'BRIDGE-QA-HOST';
+    const accepted = isPlan
+      ? referencePinned && sourceMatches(claim, 'gost.json')
+      : value === 16 && claim.id === 'BRIDGE-FOOT-CONTACT' && sourceMatches(claim, 'game-map/src/world-real/bridges.js');
+    const reason = isPlan ? '고정한 송정교 원본과 계획의 측정 지점 수를 확인한다.'
+      : '동일 후보의 렌더 조립에서 상판에 놓인 접촉층 16곳을 확인한다.';
+    return { id: claim.id, case: claim.case, accepted, reason };
+  })));
 }
