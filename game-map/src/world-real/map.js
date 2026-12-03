@@ -76,18 +76,19 @@ export async function makeMappedWorld(stage, data, select, signal) {
       cameras.update();
       if (!dirty && (reduced || now - last < 30)) return;
       const camera = cameras.camera;
-      world.update(now * .001, camera, reduced);
+      const reflectionUpdated = world.update(now * .001, camera, reduced);
       measure?.before();
       renderer.render(world.scene, camera);
       markers.draw(camera, active);
       measure?.after();
-      dirty = false;
+      dirty = reflectionUpdated;
       last = now;
     }));
     return {
       focus(place) {
         active = place.id;
-        const preset = ['front', 'hospital'].includes(street) ? world.streetViews[street] : world.streetViews.corner;
+        const requested = Object.hasOwn(world.streetViews, street) && world.streetViews[street];
+        const preset = requested || world.streetViews.corner;
         cameras.focus(place, place.id === 'terminal' ? preset : undefined);
       },
       reset: cameras.reset,

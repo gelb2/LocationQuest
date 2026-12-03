@@ -96,7 +96,15 @@ Blender를 쓰면 .blend와 웹용 .glb를 남긴다. 코드에서 조립하는 
 | 대상 | 원본 대조와 제작 범위 |
 | --- | --- |
 | 참조은병원 본관 · 광주대로 45 | 광주시 주소와 병원 안내를 대조했다. 병원은 지상 11층으로 안내한다. 현재 OSM 원본 `750882342` 판본 3은 10층과 높이 52m로 기록한다. 52m는 3D 배치에 쓴 원본 값이다. 거리 사진에서 확인한 낮은 흰색 몸체, 긴 청록 띠창, 뒤로 물러난 유리 상부, 남쪽 면 붉은 표지를 모델링한다. 앞·뒤 몸체의 높이 차와 깊이는 추정으로 둔다. 남쪽 사선과 길 건너 정면에서 두 몸체가 구분되는지 본다. [광주시 주소](https://m.gjcity.go.kr/depart/contents.do?mId=0806100000) · [병원 시설 안내](https://chamhosp.co.kr/?p=76) · [정면](https://map.kakao.com/?panoid=1203107937&pan=278&tilt=-24&zoom=0&map_type=TYPE_MAP&map_attribute=ROADVIEW&urlX=557676.0&urlY=1086623.0) · [남쪽 사선](https://map.kakao.com/?panoid=1203107907&pan=319&tilt=-16&zoom=0&map_type=TYPE_MAP&map_attribute=ROADVIEW&urlX=557686.0&urlY=1086499.0) |
-| 지에이타워 · 광주대로 31 | 광주시 의료기관 목록에서 건물명과 주소를 대조했다. 터미널 맞은편의 이름 없는 OSM 건물 `1574990981`에는 18층·62m가 기록돼 있다. 공식 건물 정보에서 주소, 외곽, 층수의 대응을 확인한 뒤 교체한다. [광주시 의료기관 목록](https://m.gjcity.go.kr/depart/saeolMediInfo/list.do?mId=0806010000) |
+| 지에이타워 · 광주대로 31 | 입주사 안내와 우리자산신탁 공매 공고에서 건물명과 경안동 20-16을 대조했다. 관광에 쓰이는 1층 매장 좌표 `[127.26023257, 37.40935224]`는 지도 좌표 `[-14.13, 249.51]`로 환산되며 OSM 외곽 `1574990981` 안에 있다. 설계 실적의 2023년 사용승인과 지상 13층을 적용한다. OSM의 62m는 실측을 확보할 때까지 렌더 높이로 쓴다. [입주사 주소](https://gwangjuwellness.co.kr/bbs/content.php?co_id=info_06) · [수탁사 공고](https://www.wooriat.com/item/vendue/detail/23646) · [매장 위치](https://www.ktravelmate.com/ko/gwangju-gyeonggi/market/4008053) · [설계 실적](https://jootek.com/folio/1007959) |
+
+### 지에이타워 입면 제작
+
+PRD LQ-05의 실제 건물 외관 우선순위를 적용한다. 한국관광공사 사진에서 밝은 석재 기둥, 검은 창틀, 회색 세로 골이 있는 간판 배경과 1층 매장 전면을 확인했다. 분양 조감도와 2025년 11월 카카오 로드뷰의 남·북 사선을 대조했다. 실제 전면은 남동쪽에 모서리를 감는 푸른 유리, 북쪽에 밝은 띠창과 짙은 세로 이음, 남쪽에 흰 벽과 좁은 창이 이어지는 수직 구획이 있다. 지붕 가까이에는 밝은 보와 어두운 개구부가 보인다. 층마다 빨강·청록·노랑·흰색 간판이 유리와 띠창 앞에 붙어 있고 일부는 모서리를 돌아간다. [한국관광공사 매장 사진](https://tong.visitkorea.or.kr/cms/resource/17/4027517_image2_1.jpg) · [분양 조감도와 층고](https://www.chosun.com/special/special_section/2022/06/21/MSGNJMAY2JG5JJU2LJZL56I5PY/) · [남쪽 사선](https://map.kakao.com/?panoid=1203107817&pan=305&tilt=-25&zoom=0&map_type=TYPE_MAP&map_attribute=ROADVIEW&urlX=557723.0&urlY=1086127.0) · [북쪽 사선](https://map.kakao.com/?panoid=1203107865&pan=230&tilt=-28&zoom=0&map_type=TYPE_MAP&map_attribute=ROADVIEW&urlX=557706.0&urlY=1086326.0)
+
+[지에이타워 모델](../game-map/src/world-real/street-buildings/ga-tower.js)은 원본 외곽에 높이가 서로 다른 저층 3개와 상층 10개를 나눈다. 지면에 묻히던 1층은 원본 외곽의 바닥 값보다 1.1m 올려 인접 보도의 표고 표본에 맞췄다. 광주대로 입면과 남동쪽 모서리에서 유리와 불투명 패널이 돌아가고, 1층의 석재·창틀·금속 골판·글자는 서로 다른 깊이에 놓인다. 근접 사선에서 창과 간판의 깊이를, 높인 사선에서 상층 띠창과 지붕선을 확인한다. 도로 건너 터미널과 기존 지도에서도 같은 외곽과 높이로 보이는지 확인한다. [검사 기록](../evidence/verification.md#광주대로-지에이타워-외관)
+
+로드뷰에서 확인한 층별 상호와 색을 한 장의 간판 텍스처에 직접 그려 유리 앞에 놓는다. 같은 간판이 모서리를 돌면 배경색은 이어지고 상호는 각 면에서 읽힌다. 남동쪽 저층은 짙은 석재 띠를 두고 북쪽 매장의 밝은 기둥과 구분한다. 정확한 실측, 옥상 뒤편, 사진에서 읽히지 않는 간판과 출입구 용도는 추가 확인 항목이다.
 
 ### 건물별 제작 방법 비교
 

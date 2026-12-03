@@ -609,3 +609,112 @@ test('hospital frontage keeps its source boundary and the glazed upper block ste
     Object.values(materials).forEach(material => material.dispose());
   }
 });
+
+test('GA Tower uses the confirmed footprint, thirteen floor levels, and a layered storefront', async () => {
+  const { Group, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } = await import('three');
+  const { containsPoint } = await import('./mapped/polygon-coverage.js');
+  const { gaTowerPlan, gaTowerMeshes } = await import('./world-real/street-buildings/ga-tower.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const plan = gaTowerPlan(data.structures.buildings);
+  const { item, sides, floor, floors, roof, views } = plan;
+  assert.ok(containsPoint(item, [-14.13, 249.51]));
+  assert.equal(gaTowerPlan([{ ...item, sourceVersion: 2 }]), undefined);
+  assert.equal(roof - floor, 62);
+  assert.equal(floors.length - 1, 13);
+  assert.deepEqual(floors.slice(0, 4), [0, 6, 11, 16]);
+
+  const names = ['stone', 'plinth', 'roofSurface', 'frames', 'glass', 'reflectiveGlass', 'ribbedMetal', 'shopName', 'tenantBoards'];
+  const materials = Object.fromEntries(names.map(name => [name, new MeshBasicMaterial({ name })]));
+  const group = new Group();
+  try {
+    gaTowerMeshes(group, plan, materials);
+    assert.equal(group.children.length, names.length);
+    function shoot(wall, along, y) {
+      const eye = new Vector3(...wall.at(along, y, 14));
+      const direction = new Vector3(...wall.at(along, y)).sub(eye).normalize();
+      return new Raycaster(eye, direction).intersectObjects(group.children, false)[0];
+    }
+    const shopWindow = shoot(sides.east, 5.8, floor + 2);
+    const corrugation = shoot(sides.east, 3, floor + 4.5);
+    const lettering = shoot(sides.east, 8, floor + 4.5);
+    assert.match(shopWindow.object.material.name, /glass/i);
+    assert.equal(corrugation.object.material.name, 'ribbedMetal');
+    assert.equal(lettering.object.material.name, 'shopName');
+    assert.ok(lettering.distance < corrugation.distance && corrugation.distance < shopWindow.distance);
+    for (let index = 1; index < floors.length - 1; index++) {
+      const nearTop = floor + floors[index + 1] - .53;
+      assert.match(shoot(sides.corner, 7, nearTop).object.material.name, /glass/i);
+    }
+    const boardY = floor + floors[5] + 1.6;
+    const eastBoard = shoot(sides.east, sides.east.length - .08, boardY);
+    const cornerBoard = shoot(sides.corner, .08, boardY);
+    assert.equal(eastBoard.object.material.name, 'tenantBoards');
+    assert.equal(cornerBoard.object.material.name, 'tenantBoards');
+    assert.ok(Math.abs(eastBoard.uv.x - cornerBoard.uv.x) < .01);
+    assert.ok(Math.abs(eastBoard.uv.y - cornerBoard.uv.y) < .0001);
+    assert.equal(shoot(sides.south, 5, floor + 20).object.material.name, 'stone');
+
+    const camera = new PerspectiveCamera(47, 1.6, .8, 2050);
+    camera.position.fromArray(views.ga.eye);
+    camera.lookAt(new Vector3(...views.ga.target));
+    camera.updateMatrixWorld();
+    for (const [x, z] of item.ring) for (const y of [floor, roof]) {
+      const projected = new Vector3(x, y, z).project(camera);
+      assert.ok(Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1);
+    }
+  } finally {
+    for (const mesh of group.children) mesh.geometry.dispose();
+    Object.values(materials).forEach(material => material.dispose());
+  }
+});
+
+test('street glass captures facing buildings once per frame and reuses the result until the light changes', async context => {
+  const { CubeCamera, Group, Mesh, MeshStandardMaterial, OrthographicCamera, PerspectiveCamera } = await import('three');
+  const { profiles } = await import('./lighting.js');
+  const { streetReflection, updateStreetReflections } = await import('./world-real/street-buildings/street-reflection.js');
+  const captures = [];
+  context.mock.method(CubeCamera.prototype, 'update', function (_, scene) {
+    captures.push({ x: this.position.x, names: scene.children.map(child => child.name) });
+  });
+  const sky = new Mesh();
+  const terminal = new Group();
+  terminal.name = 'terminal';
+  const tower = new Group();
+  tower.name = 'tower';
+  const terminalGlass = new MeshStandardMaterial();
+  const towerGlass = new MeshStandardMaterial();
+  const towerDarkGlass = new MeshStandardMaterial();
+  const probes = [
+    streetReflection({}, [tower], sky, { point: [12, 0, -25], groundY: -8, glazing: [terminalGlass] }, true),
+    streetReflection({}, [terminal], sky, { point: [-5, 0, -15], groundY: -8, glazing: [towerGlass, towerDarkGlass] }, true),
+  ];
+  const camera = new PerspectiveCamera(60, 1.5, .8, 2000);
+  try {
+    assert.equal(updateStreetReflections(probes, new OrthographicCamera()), false);
+    camera.lookAt(0, 0, 20);
+    assert.equal(updateStreetReflections(probes, camera), false);
+    camera.lookAt(0, 0, -20);
+    assert.equal(updateStreetReflections(probes, camera), true);
+    assert.deepEqual(captures.map(view => view.x), [-5]);
+    assert.ok(captures[0].names.includes('terminal') && !captures[0].names.includes('tower'));
+    assert.ok(towerGlass.envMap?.isCubeTexture);
+    assert.equal(towerGlass.envMap, towerDarkGlass.envMap);
+    assert.equal(terminalGlass.envMap, null);
+    assert.equal(updateStreetReflections(probes, camera), true);
+    assert.deepEqual(captures.map(view => view.x), [-5, 12]);
+    assert.ok(captures[1].names.includes('tower') && !captures[1].names.includes('terminal'));
+    assert.equal(updateStreetReflections(probes, camera), false);
+    const previous = towerGlass.envMap;
+    for (const probe of probes) probe.light(profiles.dusk, true);
+    assert.equal(updateStreetReflections(probes, camera), true);
+    assert.equal(towerGlass.envMap, previous);
+    assert.equal(towerGlass.envMapIntensity, .77);
+  } finally {
+    for (const probe of probes) probe.dispose();
+    sky.geometry.dispose();
+    sky.material.dispose();
+    for (const material of [terminalGlass, towerGlass, towerDarkGlass]) material.dispose();
+  }
+  assert.equal(terminalGlass.envMap, null);
+  assert.equal(towerGlass.envMap, null);
+});
