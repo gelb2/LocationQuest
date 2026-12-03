@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "requirements": [
+    {
+      "source": "PRD.md LQ-05, 광원·그림자·반사·환경 효과 정본",
+      "comparator": "exact",
+      "inputs": "광주시 지도 인계본, 원본 난간 지점, 동일 실제 렌더 조립",
+      "unresolved": [],
+      "requiredEvidence": [
+        "후보 셰이더·메시와 독립 검측"
+      ],
+      "requirementId": "BRIDGE-QA-HOST",
+      "scope": "송정교 기둥 16개의 고정 검측 계획",
+      "expectedOrRule": "원본 SHA-256과 기둥 16개 기준 일치",
+      "assertion": {
+        "expected": true
+      },
+      "phases": [
+        "plan"
+      ]
+    },
+    {
+      "source": "PRD.md LQ-05, 광원·그림자·반사·환경 효과 정본",
+      "comparator": "exact",
+      "inputs": "광주시 지도 인계본, 원본 난간 지점, 동일 실제 렌더 조립",
+      "unresolved": [],
+      "requiredEvidence": [
+        "후보 셰이더·메시와 독립 검측"
+      ],
+      "requirementId": "BRIDGE-FOOT-CONTACT",
+      "scope": "실제 송정교 렌더러 상판의 난간 접점",
+      "expectedOrRule": "안쪽 표본 16곳에 반투명 접촉면",
+      "assertion": {
+        "expected": 16
+      },
+      "phases": [
+        "feature",
+        "merge"
+      ],
+      "reportCases": {
+        "contact": [
+          "source"
+        ]
+      }
+    }
+  ]
+}

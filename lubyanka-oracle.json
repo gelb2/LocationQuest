@@ -9,13 +9,13 @@
       "comparator": "exact",
       "assertion": {
         "expected": {
-          "version": "0.12.2",
+          "version": "0.13.0",
           "integration": "develop",
           "releaseDirection": true,
           "contract": "PRD.md"
         }
       },
-      "expectedOrRule": "0.12.2, PRD.md 최상위 계약, develop 통합, develop에서 main으로 릴리스",
+      "expectedOrRule": "0.13.0, PRD.md 최상위 계약, develop 통합, develop에서 main으로 릴리스",
       "requiredEvidence": [
         "잠금 파일의 버전과 Git 소유 문서"
       ],
