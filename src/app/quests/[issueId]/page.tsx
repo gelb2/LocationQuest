@@ -29,7 +29,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     <p>{quest.action}</p>
     <h2>촬영 지점</h2>
     <p>{quest.entrance}</p>
-    {quest.latestReceiptAt && <p>사진 접수 완료 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
+    {quest.latestReceiptAt && <p>기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
     {quest.reviewReason && <p>판정 사유 · {quest.reviewReason}</p>}
     {canSubmit && <CaptureAndSubmit key={quest.stateVersion} issueId={id} />}
     {quest.state === 'in_review' && <p><a href={'/quests/' + id}>심사 결과 다시 확인</a></p>}
