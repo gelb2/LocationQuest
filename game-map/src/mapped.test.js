@@ -168,6 +168,64 @@ test('Songjeong Bridge rails follow its crossing even though the official deck i
   assert.ok(rails.every(rail => Number.isFinite(rail.normal[0]) && rail.posts.length > 1));
 });
 
+test('Songjeong rail contact shadows cover each post and stay on the rendered deck', async () => {
+  const { Group, MeshStandardMaterial, Raycaster, Vector3 } = await import('three');
+  const { bridgeRails } = await import('./mapped/bridge-details.js');
+  const { containsPoint } = await import('./mapped/polygon-coverage.js');
+  const { songjeongApproaches } = await import('./world-real/bridge-approach.js');
+  const { assembleBridges } = await import('./world-real/bridges.js');
+  const { terminalGrade } = await import('./world-real/street-buildings/terminal-grade.js');
+  const { terminalPlan } = await import('./world-real/street-buildings/terminal-plan.js');
+  const { sceneResources } = await import('./webgl-resources.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const ground = groundSampler(data.elevation);
+  const terminal = terminalPlan(data.structures.buildings);
+  const approach = songjeongApproaches(data, terminal ? terminalGrade(terminal, ground).surface : ground);
+  const bridge = data.mobility.bridges.find(item => item.sourceId === 'bridges/9');
+  assert.equal(approach.bridgeId, bridge.id);
+  const deck = { ...bridge, ring: approach.deckRing };
+  const rails = bridgeRails(bridge, data.surface.water);
+  const group = new Group();
+  const opaque = new MeshStandardMaterial();
+  const resources = sceneResources(group);
+  try {
+    assembleBridges(group, [bridge], data.surface.water, { deck: opaque, bridge: opaque, darkMetal: opaque }, approach);
+    group.updateMatrixWorld(true);
+    const patches = group.children.filter(child => child.isMesh && child.material.transparent);
+    assert.equal(patches.length, 1);
+    const [patch] = patches;
+    assert.equal(patch.material.depthWrite, false);
+    assert.equal(patch.material.depthTest, true);
+    const { position, color } = patch.geometry.attributes;
+    assert.equal(color.itemSize, 4);
+    assert.equal(color.count, position.count);
+    assert.ok(Array.from({ length: color.count }, (_, i) => color.getW(i)).some(alpha => alpha === 0));
+    let measured = 0;
+    for (const { posts, normal: [nx, nz] } of rails) {
+      for (const [x, z] of posts) {
+        const point = [1, -1].map(sign => [x + sign * nx * .32, z + sign * nz * .32])
+          .find(sample => containsPoint(deck, sample));
+        assert.ok(point);
+        const ray = new Raycaster(new Vector3(point[0], bridge.deckY + .08, point[1]), new Vector3(0, -1, 0));
+        const hit = ray.intersectObject(patch)[0];
+        assert.ok(hit);
+        assert.ok(Math.abs(hit.point.y - bridge.deckY - .012) < 1e-5);
+        const { face: { a, b, c }, barycoord: { x: u, y: v, z: w } } = hit;
+        assert.ok(color.getW(a) * u + color.getW(b) * v + color.getW(c) * w > .9);
+        measured++;
+      }
+    }
+    assert.equal(measured, 16);
+    for (let i = 0; i < position.count; i += 3) {
+      const x = (position.getX(i) + position.getX(i + 1) + position.getX(i + 2)) / 3;
+      const z = (position.getZ(i) + position.getZ(i + 1) + position.getZ(i + 2)) / 3;
+      assert.ok(containsPoint(deck, [x, z]));
+    }
+  } finally {
+    resources.release();
+  }
+});
+
 test('the bank material spans the actual edge from submerged to terrain height', async () => {
   const { Color, Group, MeshStandardMaterial } = await import('three');
   const { assembleBankJoin, bankStations } = await import('./world-real/bank-join.js');

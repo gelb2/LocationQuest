@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { bridgeRails, deckThickness, railTop } from '../mapped/bridge-details.js';
+import { addRailContacts } from './bridge-contacts.js';
 
 function boxesBetween(group, positions, material) {
   if (!positions.length)return;
@@ -22,16 +23,19 @@ export function assembleBridges(group, bridges, water, mats, approach) {
   const decks = new GeometryBatch(), sides = new GeometryBatch(), rails = [], curbs = [];
   for(const item of bridges){
     const y=item.deckY;
-    const outline = item.id === approach?.bridgeId ? { ...item, ring: approach.deckRing } : item;
+    const hasApproach = item.id === approach?.bridgeId;
+    const outline = hasApproach ? { ...item, ring: approach.deckRing } : item;
     decks.floor(outline,()=>y);
     sides.walls(outline,y-deckThickness,y);
     const at = ([x, z], height) => [x, y + height, z];
-    for (const { start, end, posts } of bridgeRails(item, water)) {
+    const railRuns = bridgeRails(item, water);
+    for (const { start, end, posts } of railRuns) {
       curbs.push([at(start, .045), at(end, .045), .38, .19]);
       rails.push([at(start, railTop - .055), at(end, railTop - .055), .18, .11]);
       rails.push([at(start, .56), at(end, .56), .12, .09]);
       for (const point of posts) rails.push([at(point, 0), at(point, 1.14), .15, .16]);
     }
+    if (hasApproach) addRailContacts(group, outline, railRuns);
   }
   addBatch(group, decks, mats.deck, { cast: true });
   addBatch(group, sides, mats.bridge, { cast: true });
