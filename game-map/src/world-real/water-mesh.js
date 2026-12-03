@@ -1,0 +1,42 @@
+import * as THREE from 'three';
+import { shoreline } from '../mapped/shoreline.js';
+import { triangulate } from './geometry.js';
+
+function distanceToSegment(x,z,a,b) {
+  const dx=b[0]-a[0],dz=b[1]-a[1];
+  const den=dx*dx+dz*dz;
+  const v=den?THREE.MathUtils.clamp(((x-a[0])*dx+(z-a[1])*dz)/den,0,1):0;
+  return Math.hypot(x-a[0]-dx*v,z-a[1]-dz*v);
+}
+
+export function waterGeometry(polygons,pitch,bounds) {
+  const positions=[], bank=[];
+  const edges = shoreline(polygons, bounds);
+  const shoreDistance = ([x, z]) => {
+    let nearest = 11;
+    for (const { a, b } of edges) nearest = Math.min(nearest, distanceToSegment(x,z,a,b));
+    return nearest;
+  };
+  for(const polygon of polygons){
+    const {points,faces}=triangulate(polygon);
+    function subdivide(a,b,c,depth){
+      const options=[[a,b,c],[b,c,a],[c,a,b]].map(([p,q,r])=>({p,q,r,d:Math.hypot(p[0]-q[0],p[1]-q[1])}));
+      const {p,q,r,d}=options.reduce((max,next)=>next.d>max.d?next:max);
+      if(d>pitch&&depth<13){
+        const center=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+        subdivide(p,center,r,depth+1);subdivide(center,q,r,depth+1);
+        return;
+      }
+      const clockwise=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0;
+      for(const point of (clockwise?[a,c,b]:[a,b,c])){
+        positions.push(point[0],-point[1],0);bank.push(shoreDistance(point));
+      }
+    }
+    for(const face of faces)subdivide(...face.map(i=>[points[i].x,points[i].y]),0);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('bankDistance',new THREE.Float32BufferAttribute(bank,1));
+  geo.computeBoundingSphere();
+  return geo;
+}

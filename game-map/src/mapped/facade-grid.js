@@ -1,0 +1,6 @@
+export const facadeSkirt = 1.2;
+export const facadeGrid = { size: 128, width: 12, height: 9.6, rows: 3, columns: 5 };
+
+export function facadeWindow(row, column) {
+  return { x: column * 25 + 4, y: row * 42 + 6 };
+}

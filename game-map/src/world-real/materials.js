@@ -1,0 +1,43 @@
+import * as THREE from 'three';
+import { surfaceMaps } from '../surfaces.js';
+import { districtPalette } from '../mapped/spatial.js';
+import { facadeMaterial } from './facade-material.js';
+import { terrainControlTexture } from './terrain-mask.js';
+import { detailTexture } from './surface-texture.js';
+import { receiveContact } from './contact-receiver.js';
+import { composeTerrain } from './terrain-shader.js';
+
+const material=options=>new THREE.MeshStandardMaterial(options);
+export async function mappedMaterials(renderer, data, compact) {
+  const results=await Promise.allSettled([
+    surfaceMaps(renderer,'land',['map','normalMap'],[1,1]),
+    surfaceMaps(renderer,'concrete',['map','normalMap','roughnessMap'],[1,1]),
+    surfaceMaps(renderer,'grass',['map','normalMap','roughnessMap'],[1,1]),
+  ]);
+  if (results.some(result=>result.status==='rejected')) {
+    for(const result of results)if(result.status==='fulfilled')for(const texture of Object.values(result.value))texture.dispose();
+    throw new Error('경안천 표면 재질을 열 수 없습니다.');
+  }
+  const [land,concrete,turf]=results.map(result=>result.value);
+  const roofs = districtPalette.map(palette=>material({ color:palette.roof,roughness:.85,...concrete }));
+  const facades = districtPalette.map((palette,index)=>facadeMaterial(palette,index,concrete.normalMap));
+  const ground = material({ ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true });
+  const detail = detailTexture(renderer);
+  const controls = terrainControlTexture(data, compact ? 768 : 1280);
+  composeTerrain(ground, controls, detail, turf);
+  const groundReceiver = options => receiveContact(material(options), controls);
+  return {
+    terrain: ground,
+    wetBank: material({ ...land, color: '#716553', roughness: .53, side: THREE.DoubleSide }),
+    detail,
+    riverbed: land.map,
+    street:groundReceiver({ ...concrete,color:'#747875',roughness:.94 }),
+    trail:groundReceiver({ ...concrete,color:'#c3ad89',roughness:.87,side:THREE.DoubleSide }),
+    bike:groundReceiver({ ...concrete,color:'#a88e75',roughness:.87,side:THREE.DoubleSide }),
+    paint:material({color:'#d2c38f',roughness:.86,side:THREE.DoubleSide}),
+    bridge:material({ ...concrete,color:'#afb3aa',roughness:.7,side:THREE.DoubleSide }),
+    deck: material({ ...concrete, color:'#827b6e', roughness:.87 }),
+    darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
+    roofs,facades,
+  };
+}

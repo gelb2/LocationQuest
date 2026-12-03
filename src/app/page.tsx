@@ -1,0 +1,15 @@
+import { createHash } from 'node:crypto'
+import Link from 'next/link'
+import { readActor } from '@/shared/server/auth'
+
+export default async function Home() {
+  const actor = await readActor()
+  const run = createHash('md5').update('morning').digest('hex').replace(
+    /^(........)(....)(....)(....)(............)$/u, '$1-$2-$3-$4-$5',
+  )
+  return <section className="sheet">
+    <h1>로컬 시험 코스</h1>
+    {actor ? <p><Link href={'/runs/' + run}>코스 열기</Link></p> : <p>시험 계정으로 세션을 연 뒤 코스를 시작하세요.</p>}
+    <p><a href="/game-map/index.html">경안천 지도</a></p>
+  </section>
+}

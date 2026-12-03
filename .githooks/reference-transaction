@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Protect local LocationQuest branches before Git updates their refs."""
+
+import subprocess
+import sys
+
+MAIN = "refs/heads/main"
+DEVELOP = "refs/heads/develop"
+WORK_PREFIXES = ("refs/heads/feat/", "refs/heads/fix/", "refs/heads/docs/", "refs/heads/research/")
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], text=True).strip()
+
+
+def is_zero(oid):
+    return oid == "0" * len(oid)
+
+
+def merge_chain(old, new):
+    commits = git("rev-list", "--first-parent", "--reverse", new, f"^{old}").splitlines()
+    expected_parent = old
+    for commit in commits:
+        parents = git("rev-list", "--parents", "-n", "1", commit).split()[1:]
+        if len(parents) != 2 or parents[0] != expected_parent:
+            raise ValueError("보호 브랜치에는 병합 커밋만 추가할 수 있습니다.")
+        expected_parent = commit
+        yield parents[1]
+    if expected_parent != new:
+        raise ValueError("보호 브랜치의 이력을 삭제하거나 되돌릴 수 없습니다.")
+
+
+def check(updates):
+    by_ref = {ref: new for _, new, ref in updates}
+    for old, new, ref in updates:
+        protected = ref in (MAIN, DEVELOP)
+        work_branch = ref.startswith(WORK_PREFIXES)
+        if not protected and not work_branch:
+            continue
+        if is_zero(old) and not is_zero(new):
+            # Git can omit an expected old ID on an unconditional ref update.
+            current = subprocess.run(
+                ["git", "rev-parse", "--verify", "--quiet", ref],
+                text=True, capture_output=True, check=False,
+            )
+            if current.returncode == 0:
+                old = current.stdout.strip()
+        if protected and (is_zero(new) or is_zero(old)):
+            raise ValueError(f"{ref}의 생성·삭제는 기존 보호 브랜치 검사를 통과할 수 없습니다.")
+        if new == old:
+            continue
+        if protected:
+            source_commits = list(merge_chain(old, new))
+            if ref == MAIN:
+                develop = by_ref.get(DEVELOP) or git("rev-parse", DEVELOP)
+                integrations = set(git("rev-list", "--first-parent", develop).splitlines())
+                if any(source not in integrations for source in source_commits):
+                    raise ValueError("main에는 develop의 통합 커밋만 병합할 수 있습니다.")
+            else:
+                main = by_ref.get(MAIN) or git("rev-parse", MAIN)
+                release_only = git("rev-list", "--first-parent", main, f"^{old}").splitlines()
+                introduced = set(git("rev-list", new, f"^{old}").splitlines())
+                if introduced.intersection(release_only):
+                    raise ValueError("main의 릴리스 커밋을 develop으로 가져올 수 없습니다.")
+        elif is_zero(old) and not is_zero(new):
+            if new != git("rev-parse", DEVELOP):
+                raise ValueError("새 작업 브랜치는 현재 develop에서 시작해야 합니다.")
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["prepared"]:
+    try:
+        check([line.split() for line in sys.stdin if line.strip()])
+    except (ValueError, subprocess.CalledProcessError) as error:
+        print(f"LocationQuest 브랜치 검사 실패 — {error}", file=sys.stderr)
+        sys.exit(1)
