@@ -1,0 +1,450 @@
+{
+  "migrationsSha256": {
+    "001_places_and_quests.sql": "6a86899b93d43440a4ecd03c6943fe5d155a403144e1d16f030be5dd72f99060",
+    "002_issue_next_quest.sql": "a75a0b7f8e54b1393eaa3a08cad9192b5c30bc544f5fa259afc60e3f1a4dae89",
+    "003_evidence_receipts.sql": "fdf527739f748a3eea94da79ce3d99fe9b8823af0e828ea3ab364ccdefb468a7",
+    "004_review_and_test_rewards.sql": "0c4282d6dda3f89fa97fb171a43d1497866743904cb9037e681b1bc4bc77b781",
+    "005_place_publication.sql": "4e57b3db027e0ec9dab6fc4d505bde09277fba21022779fe7996988578fbf715",
+    "006_committed_quest_replays.sql": "0039f5206ce7d16f5c9c646512c2aab448bc9f7917262caf8f00f25f677ca2e0"
+  },
+  "fixtureSha256": "58bc600fb61f22c4d190ffa87c420d18f62c394f29518621fd8d069da77f0cc2",
+  "poolSize": 4,
+  "samplesPerPhase": 48,
+  "heldRowMsAtLeast": 100,
+  "settings": {
+    "version": "PostgreSQL 16.13 (Homebrew) on aarch64-apple-darwin25.2.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit",
+    "locklogthreshold": "1ms",
+    "locklog": "on"
+  },
+  "results": [
+    {
+      "parallel": 1,
+      "phases": [
+        {
+          "phase": "issue",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 2,
+          "poolP95Ms": 0.026,
+          "sqlP95Ms": 1.063,
+          "totalP95Ms": 1.077,
+          "wallMs": 13.97,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "issue",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.011,
+          "sqlP95Ms": 0.058,
+          "totalP95Ms": 0.071,
+          "wallMs": 3.37,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "photo",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 6,
+          "poolP95Ms": 0.013,
+          "sqlP95Ms": 0.499,
+          "totalP95Ms": 0.508,
+          "wallMs": 12.16,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "photo",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.006,
+          "sqlP95Ms": 0.176,
+          "totalP95Ms": 0.181,
+          "wallMs": 6.55,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "review",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 5,
+          "poolP95Ms": 0.009,
+          "sqlP95Ms": 0.34,
+          "totalP95Ms": 0.348,
+          "wallMs": 9.89,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "review",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.008,
+          "sqlP95Ms": 0.091,
+          "totalP95Ms": 0.104,
+          "wallMs": 3.07,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "reward",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 1,
+          "poolP95Ms": 0.008,
+          "sqlP95Ms": 0.2,
+          "totalP95Ms": 0.207,
+          "wallMs": 5.69,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "reward",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.007,
+          "sqlP95Ms": 0.078,
+          "totalP95Ms": 0.085,
+          "wallMs": 2.87,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        }
+      ]
+    },
+    {
+      "parallel": 4,
+      "phases": [
+        {
+          "phase": "issue",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 2,
+          "poolP95Ms": 0.058,
+          "sqlP95Ms": 5.333,
+          "totalP95Ms": 5.377,
+          "wallMs": 13.89,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "issue",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.052,
+          "sqlP95Ms": 0.087,
+          "totalP95Ms": 0.131,
+          "wallMs": 1.51,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "photo",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 6,
+          "poolP95Ms": 0.061,
+          "sqlP95Ms": 0.654,
+          "totalP95Ms": 0.685,
+          "wallMs": 6.69,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "photo",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.051,
+          "sqlP95Ms": 0.211,
+          "totalP95Ms": 0.248,
+          "wallMs": 2.85,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "review",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 5,
+          "poolP95Ms": 0.062,
+          "sqlP95Ms": 0.493,
+          "totalP95Ms": 0.528,
+          "wallMs": 6.07,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "review",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.047,
+          "sqlP95Ms": 0.146,
+          "totalP95Ms": 0.186,
+          "wallMs": 1.74,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "reward",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 1,
+          "poolP95Ms": 0.05,
+          "sqlP95Ms": 0.299,
+          "totalP95Ms": 0.317,
+          "wallMs": 3.47,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "reward",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.042,
+          "sqlP95Ms": 0.539,
+          "totalP95Ms": 0.621,
+          "wallMs": 1.81,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        }
+      ]
+    },
+    {
+      "parallel": 16,
+      "phases": [
+        {
+          "phase": "issue",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 2,
+          "poolP95Ms": 0.83,
+          "sqlP95Ms": 0.32,
+          "totalP95Ms": 1.055,
+          "wallMs": 3.24,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "issue",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.222,
+          "sqlP95Ms": 0.079,
+          "totalP95Ms": 0.277,
+          "wallMs": 1,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "photo",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 6,
+          "poolP95Ms": 1.087,
+          "sqlP95Ms": 0.495,
+          "totalP95Ms": 1.515,
+          "wallMs": 5.06,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "photo",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.556,
+          "sqlP95Ms": 0.214,
+          "totalP95Ms": 0.677,
+          "wallMs": 2.23,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "review",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 5,
+          "poolP95Ms": 1.04,
+          "sqlP95Ms": 0.436,
+          "totalP95Ms": 1.237,
+          "wallMs": 3.84,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "review",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.298,
+          "sqlP95Ms": 0.117,
+          "totalP95Ms": 0.352,
+          "wallMs": 1.31,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "reward",
+          "attempt": "first",
+          "requests": 48,
+          "rowsPerRequest": 1,
+          "poolP95Ms": 1.884,
+          "sqlP95Ms": 0.974,
+          "totalP95Ms": 2.116,
+          "wallMs": 4.69,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        },
+        {
+          "phase": "reward",
+          "attempt": "replay",
+          "requests": 48,
+          "rowsPerRequest": 0,
+          "poolP95Ms": 0.422,
+          "sqlP95Ms": 0.183,
+          "totalP95Ms": 0.501,
+          "wallMs": 1.6,
+          "locksAtLeast1Ms": 0,
+          "lockP95Ms": null,
+          "errors": 0
+        }
+      ]
+    }
+  ],
+  "races": [
+    {
+      "phase": "issue",
+      "requests": 16,
+      "firstSuccesses": 1,
+      "replays": 15,
+      "poolP95Ms": 0.664,
+      "sqlP95Ms": 0.624,
+      "totalP95Ms": 0.743,
+      "locksAtLeast1Ms": 0,
+      "lockP95Ms": null
+    },
+    {
+      "phase": "photo",
+      "requests": 16,
+      "firstSuccesses": 1,
+      "replays": 15,
+      "poolP95Ms": 1.072,
+      "sqlP95Ms": 0.518,
+      "totalP95Ms": 1.255,
+      "locksAtLeast1Ms": 0,
+      "lockP95Ms": null
+    },
+    {
+      "phase": "review",
+      "requests": 16,
+      "firstSuccesses": 1,
+      "replays": 15,
+      "poolP95Ms": 0.619,
+      "sqlP95Ms": 0.543,
+      "totalP95Ms": 0.674,
+      "locksAtLeast1Ms": 0,
+      "lockP95Ms": null
+    },
+    {
+      "phase": "reward",
+      "requests": 16,
+      "firstSuccesses": 1,
+      "replays": 15,
+      "poolP95Ms": 1.178,
+      "sqlP95Ms": 1.043,
+      "totalP95Ms": 1.242,
+      "locksAtLeast1Ms": 0,
+      "lockP95Ms": null
+    }
+  ],
+  "held": [
+    {
+      "phase": "issue",
+      "requests": 16,
+      "maxWaitingConnections": 0,
+      "finishedWhileHeld": 16,
+      "poolP95Ms": 0.476,
+      "sqlP95Ms": 0.178,
+      "totalP95Ms": 0.571,
+      "lockP95Ms": null,
+      "locksAtLeast1Ms": 0
+    },
+    {
+      "phase": "photo",
+      "requests": 16,
+      "maxWaitingConnections": 0,
+      "finishedWhileHeld": 16,
+      "poolP95Ms": 0.683,
+      "sqlP95Ms": 0.235,
+      "totalP95Ms": 0.81,
+      "lockP95Ms": null,
+      "locksAtLeast1Ms": 0
+    },
+    {
+      "phase": "review",
+      "requests": 16,
+      "maxWaitingConnections": 0,
+      "finishedWhileHeld": 16,
+      "poolP95Ms": 0.297,
+      "sqlP95Ms": 0.123,
+      "totalP95Ms": 0.342,
+      "lockP95Ms": null,
+      "locksAtLeast1Ms": 0
+    },
+    {
+      "phase": "reward",
+      "requests": 16,
+      "maxWaitingConnections": 0,
+      "finishedWhileHeld": 16,
+      "poolP95Ms": 0.403,
+      "sqlP95Ms": 0.161,
+      "totalP95Ms": 0.451,
+      "lockP95Ms": null,
+      "locksAtLeast1Ms": 0
+    }
+  ],
+  "distinctStartKeys": {
+    "requests": 16,
+    "insertedIssueRows": 1,
+    "insertedRequestRows": 16,
+    "poolP95Ms": 1.603,
+    "sqlP95Ms": 0.95,
+    "totalP95Ms": 1.881,
+    "locksAtLeast1Ms": 0,
+    "lockP95Ms": null
+  }
+}

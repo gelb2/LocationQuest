@@ -242,7 +242,7 @@ def verify_resubmission(query, issue):
 
 
 @contextmanager
-def disposable_database(trace_sql=False):
+def disposable_database(trace_sql=False, trace_locks=False):
     with tempfile.TemporaryDirectory(prefix="lq-db-") as path:
         root = Path(path)
         # Use a short socket path on macOS, where TMPDIR is deeply nested.
@@ -256,9 +256,13 @@ def disposable_database(trace_sql=False):
         try:
             subprocess.run(["initdb", "-D", str(data), "-A", "trust", "--no-locale", "-E", "UTF8"],
                            env=ENV, check=True, capture_output=True, timeout=30)
-            if trace_sql:
+            if trace_sql or trace_locks:
                 with (data / "postgresql.conf").open("a") as config:
-                    config.write("\nlog_statement = 'all'\nlog_line_prefix = '[%a] '\n")
+                    config.write("\nlog_line_prefix = '[%a] '\n")
+                    if trace_sql:
+                        config.write("log_statement = 'all'\n")
+                    if trace_locks:
+                        config.write("log_lock_waits = on\ndeadlock_timeout = '1ms'\n")
             subprocess.run([*control, "-l", str(root / "pg.log"), "-o", options, "-w", "start"],
                            env=ENV, check=True, capture_output=True, timeout=25)
             yield socket
