@@ -24,6 +24,8 @@ import { terminalMaterials } from './street-buildings/terminal-materials.js';
 import { terminalMeshes } from './street-buildings/terminal-mesh.js';
 import { streetReflection } from './street-buildings/street-reflection.js';
 import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
+import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
+import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
 
 export async function buildScene(renderer, data, { compact, reflection, ground, lifetime, signal }) {
   const scene = new THREE.Scene();
@@ -37,7 +39,8 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   scene.add(world);
   const terminal = terminalPlan(data.structures.buildings);
   const hospital = hospitalPlan(data.structures.buildings);
-  const replaced = new Set([terminal, hospital].filter(Boolean).map(plan => plan.item.id));
+  const gaTower = gaTowerPlan(data.structures.buildings);
+  const replaced = new Set([terminal, hospital, gaTower].filter(Boolean).map(plan => plan.item.id));
   const frontage = terminal ? terminalGrade(terminal, ground) : undefined;
   const base = frontage?.surface ?? ground;
   const approach = songjeongApproaches(data, base);
@@ -57,6 +60,11 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     const exterior = hospitalMaterials(mats.street);
     resources.useMaterials(Object.values(exterior));
     hospitalMeshes(surroundingBuildings, hospital, exterior);
+  }
+  if (gaTower) {
+    const exterior = gaTowerMaterials(mats.street);
+    resources.useMaterials(Object.values(exterior));
+    gaTowerMeshes(surroundingBuildings, gaTower, exterior);
   }
   const exterior = terminal ? terminalMaterials({ concrete: mats.street.map }) : undefined;
   if (terminal) {
@@ -99,7 +107,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
 
   return {
     scene,
-    streetViews: { ...terminal?.views, hospital: hospital?.view },
+    streetViews: { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views },
     compile(camera) {
       sky.follow(camera);
       shines.mesh.visible = true;

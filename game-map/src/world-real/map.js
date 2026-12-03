@@ -87,7 +87,8 @@ export async function makeMappedWorld(stage, data, select, signal) {
     return {
       focus(place) {
         active = place.id;
-        const preset = ['front', 'hospital'].includes(street) ? world.streetViews[street] : world.streetViews.corner;
+        const requested = Object.hasOwn(world.streetViews, street) && world.streetViews[street];
+        const preset = requested || world.streetViews.corner;
         cameras.focus(place, place.id === 'terminal' ? preset : undefined);
       },
       reset: cameras.reset,

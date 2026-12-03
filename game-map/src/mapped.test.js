@@ -609,3 +609,52 @@ test('hospital frontage keeps its source boundary and the glazed upper block ste
     Object.values(materials).forEach(material => material.dispose());
   }
 });
+
+test('GA Tower uses the confirmed footprint, thirteen floor levels, and a layered storefront', async () => {
+  const { Group, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } = await import('three');
+  const { containsPoint } = await import('./mapped/polygon-coverage.js');
+  const { gaTowerPlan, gaTowerMeshes } = await import('./world-real/street-buildings/ga-tower.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const plan = gaTowerPlan(data.structures.buildings);
+  const { item, sides, floor, floors, roof, views } = plan;
+  assert.ok(containsPoint(item, [-14.13, 249.51]));
+  assert.equal(gaTowerPlan([{ ...item, sourceVersion: 2 }]), undefined);
+  assert.equal(roof - floor, 62);
+  assert.equal(floors.length - 1, 13);
+  assert.deepEqual(floors.slice(0, 4), [0, 6, 11, 16]);
+
+  const names = ['stone', 'roofSurface', 'frames', 'glass', 'reflectiveGlass', 'ribbedMetal', 'shopName'];
+  const materials = Object.fromEntries(names.map(name => [name, new MeshBasicMaterial({ name })]));
+  const group = new Group();
+  try {
+    gaTowerMeshes(group, plan, materials);
+    assert.equal(group.children.length, names.length);
+    function shoot(wall, along, y) {
+      const eye = new Vector3(...wall.at(along, y, 14));
+      const direction = new Vector3(...wall.at(along, y)).sub(eye).normalize();
+      return new Raycaster(eye, direction).intersectObjects(group.children, false)[0];
+    }
+    const shopWindow = shoot(sides.east, 5.8, floor + 2);
+    const corrugation = shoot(sides.east, 3, floor + 4.5);
+    const lettering = shoot(sides.east, 8, floor + 4.5);
+    assert.match(shopWindow.object.material.name, /glass/i);
+    assert.equal(corrugation.object.material.name, 'ribbedMetal');
+    assert.equal(lettering.object.material.name, 'shopName');
+    assert.ok(lettering.distance < corrugation.distance && corrugation.distance < shopWindow.distance);
+    for (const level of floors.slice(1, -1)) {
+      assert.match(shoot(sides.corner, 7, floor + level + 1.3).object.material.name, /glass/i);
+    }
+
+    const camera = new PerspectiveCamera(47, 1.6, .8, 2050);
+    camera.position.fromArray(views.ga.eye);
+    camera.lookAt(new Vector3(...views.ga.target));
+    camera.updateMatrixWorld();
+    for (const [x, z] of item.ring) for (const y of [floor, roof]) {
+      const projected = new Vector3(x, y, z).project(camera);
+      assert.ok(Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1);
+    }
+  } finally {
+    for (const mesh of group.children) mesh.geometry.dispose();
+    Object.values(materials).forEach(material => material.dispose());
+  }
+});
