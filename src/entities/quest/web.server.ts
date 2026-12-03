@@ -1,2 +1,2 @@
 import 'server-only'
-export { ownedQuest } from './server/quest-repository'
+export { expireOwnedQuest, ownedQuest } from './server/quest-repository'

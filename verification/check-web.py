@@ -164,17 +164,46 @@ def verify(port):
             assert status == 200
             cookie = next(value.split(";", 1)[0] for name, value in headers.items() if name.lower() == "set-cookie")
 
-            def start(key, run="morning"):
+            assert request("GET", path)[0] == 401
+            before_writes = writes()
+            status, _, proposed = request("GET", path, Cookie=cookie)
+            assert status == 200
+            proposal = json.loads(proposed)
+            assert proposal["outcome"] == "offer" and proposal["offer"]["durationSeconds"] == 300
+            assert proposal["offer"]["action"] == "공원 입구 표지판 전체를 찍으세요."
+            token = proposal["offer"]["offerToken"]
+            status, _, html = request("GET", "/runs/" + fixture_id("morning"), Cookie=cookie)
+            assert status == 200 and "이 미션 수락" in html and "<time " not in html
+            assert request("GET", path, Cookie=cookie)[0] == 200
+            assert writes() - before_writes == 0
+            assert query("SELECT count(*) FROM quest_issues") == "0"
+
+            def start(key, run="morning", offered=token):
                 return request("POST", "/api/runs/" + fixture_id(run) + "/quests",
-                               Origin=origin, Cookie=cookie, **{"Idempotency-Key": key})
+                               json.dumps({"offerToken": offered}), Origin=origin, Cookie=cookie,
+                               **{"Idempotency-Key": key, "Content-Type": "application/json"})
 
             assert request("POST", path, Origin="http://outside.invalid", Cookie=cookie)[0] == 403
+            status, _, body = request("POST", path, Origin=origin, Cookie=cookie, **{"Idempotency-Key": "no-offer"})
+            assert status == 400 and json.loads(body)["code"] == "OFFER_REQUIRED"
+            changed = ("0" if token[0] != "0" else "1") + token[1:]
+            status, _, body = start("tampered", offered=changed)
+            assert status == 409 and json.loads(body)["code"] == "OFFER_CHANGED"
+            query("UPDATE places SET status = 'paused' WHERE place_id = md5('park')::uuid")
+            status, _, body = start("stale")
+            assert status == 409 and json.loads(body)["code"] == "OFFER_CHANGED"
+            replacement = json.loads(request("GET", path, Cookie=cookie)[2])
+            assert replacement["offer"]["place"] == "market"
+            assert writes() - before_writes == 0
+            assert query("SELECT count(*) FROM quest_issues") == "0"
+            query("UPDATE places SET status = 'active' WHERE place_id = md5('park')::uuid")
             before_writes = writes()
             with ThreadPoolExecutor(2) as pool:
                 first, other = pool.map(start, ["start-a", "start-b"])
             assert sorted([first[0], other[0]]) == [200, 201], (first[2], other[2])
             first_quest = json.loads(first[2])["quest"]
             assert json.loads(other[2])["quest"]["issueId"] == first_quest["issueId"]
+            assert first_quest["action"] == proposal["offer"]["action"]
             assert writes() - before_writes == 3  # issue and one request row per distinct key
             before_writes = writes()
             assert start("start-a")[0] == 200
@@ -191,14 +220,17 @@ def verify(port):
             status, _, html = request("GET", "/quests/" + issue, Cookie=cookie)
             assert status == 200 and "남은 시간" in html and "공원 입구 표지판 전체" in html
             if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
-                before = query("SELECT count(*) FROM quest_start_requests")
+                def browser_phase(phase, browser_issue):
+                    subprocess.run(["node", "verification/check-browser.mjs"], cwd=ROOT, env={
+                        **os.environ, "LOCATIONQUEST_TEST_ORIGIN": origin, "LOCATIONQUEST_TEST_SECRET": secret,
+                        "LOCATIONQUEST_TEST_RUN": fixture_id("morning"), "LOCATIONQUEST_TEST_DB_LOG": str(db_log),
+                        "LOCATIONQUEST_TEST_PHASE": phase, "LOCATIONQUEST_TEST_ISSUE": browser_issue,
+                    }, check=True, timeout=45)
+
                 before_writes = writes()
-                subprocess.run(["node", "verification/check-browser.mjs"], cwd=ROOT, env={
-                    **os.environ, "LOCATIONQUEST_TEST_ORIGIN": origin, "LOCATIONQUEST_TEST_SECRET": secret,
-                    "LOCATIONQUEST_TEST_RUN": fixture_id("morning"), "LOCATIONQUEST_TEST_DB_LOG": str(db_log),
-                }, check=True, timeout=45)
-                assert writes() - before_writes == 9  # start key, session and key, then six receipt writes
-                assert int(query("SELECT count(*) FROM quest_start_requests")) == int(before) + 1
+                browser_phase("camera", issue)
+                assert writes() - before_writes == 8  # session and key, then six receipt writes
+                assert query("SELECT count(*) FROM quest_start_requests") == "2"
                 assert query("SELECT count(*) FROM quest_issues") == "1"
                 assert query("SELECT count(*) FROM quest_submissions") == "1"
                 assert query("SELECT count(*) FROM evidence_files WHERE media_type = 'image/jpeg' AND byte_count > 0") == "1"
@@ -269,7 +301,9 @@ def verify(port):
                 replayed = request("POST", endpoint + "/review", body=review_body, Origin=origin, Cookie=cookie, **review_headers)
                 assert writes() == before_writes
                 assert saved[0] == 201 and replayed[0] == 200 and saved[2] == replayed[2]
-                assert json.loads(request("GET", "/api/quests/" + issue, Cookie=cookie)[2])["state"] == "approved"
+                decision = json.loads(request("GET", "/api/quests/" + issue, Cookie=cookie)[2])
+                assert decision["state"] == "approved" and decision["reviewReason"] == "시험 사진 조건 확인"
+                assert decision["latestReceiptAt"] == accepted["time"]
                 award = query("SELECT award_id FROM test_reward_awards")
                 before_writes = writes()
                 with ThreadPoolExecutor(2) as pool:
@@ -279,8 +313,19 @@ def verify(port):
                 assert claims[0][2] == claims[1][2]
                 assert writes() - before_writes == 1
                 assert query("SELECT count(*) FROM test_reward_claims") == "1"
-                assert "시험 포인트" in request("GET", "/quests/" + issue, Cookie=cookie)[2]
-                print("쓰기 행 수: 발급 동시 2건 3행, 열린 발급 요청 1행, 촬영 세션 2행, 사진 접수 6행, 승인 5행, 동시 수령 1행. 같은 키 재전송 0행.")
+                html = request("GET", "/quests/" + issue, Cookie=cookie)[2]
+                assert "시험 포인트" in html and "수령 시각" in html and "다음 미션 확인" in html
+                browser_phase("next", issue)
+                following = query("SELECT issue_id FROM quest_issues WHERE state = 'issued'")
+                query(f"""
+                    UPDATE quest_issues SET started_at = clock_timestamp(),
+                      deadline_at = clock_timestamp() + INTERVAL '4 seconds'
+                    WHERE issue_id = '{following}'
+                """)
+                browser_phase("expiry", following)
+                assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{following}'") == "expired"
+                assert query(f"SELECT count(*) FROM quest_submissions WHERE issue_id = '{following}'") == "0"
+                print("쓰기 행 수. 수락 동시 2건 3행, 촬영 세션 2행, 사진 접수 6행, 승인 5행, 동시 수령 1행.")
             check_places(request, query, origin, cookie, fixture_id, issue)
             check_exhausted_review(request, query, origin, cookie)
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")

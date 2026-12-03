@@ -11,8 +11,8 @@ export async function claimReward(accountId: string, awardId: string) {
 }
 
 export async function rewardForQuest(accountId: string, issueId: string) {
-  const { rows: [row] } = await db().query<{ id: string; points: number; claimed: boolean }>(
-    `SELECT award.award_id AS id, award.amount AS points, claim.award_id IS NOT NULL AS claimed
+  const { rows: [row] } = await db().query<{ id: string; points: number; claimedAt: Date | null }>(
+    `SELECT award.award_id AS id, award.amount AS points, claim.claimed_at AS "claimedAt"
      FROM test_reward_awards award JOIN program_participations p USING (participation_id)
      LEFT JOIN test_reward_claims claim ON claim.award_id = award.award_id
      WHERE award.issue_id = $1 AND p.account_id = $2`,

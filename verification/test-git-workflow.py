@@ -66,8 +66,8 @@ def verify(repo):
     mutation.write_text("""
 DO $mutation$
 DECLARE
-  active_definition text := pg_get_functiondef('issue_next_quest(uuid, uuid, text)'::regprocedure);
-  deadline_interval text := format('v_definition.duration_seconds * INTERVAL %L', '1 second');
+  active_definition text := pg_get_functiondef('issue_next_quest(uuid, uuid, text, bytea)'::regprocedure);
+  deadline_interval text := format('v_offer.duration_seconds * INTERVAL %L', '1 second');
 BEGIN
   IF strpos(active_definition, deadline_interval) = 0 THEN
     RAISE EXCEPTION 'Deadline fixture does not match the active issuance function';

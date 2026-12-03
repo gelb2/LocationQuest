@@ -38,6 +38,7 @@ async function inspect(job) {
 
 const outcomes = { ready: 0, bad_file: 0, retry: 0, stale: 0 };
 try {
+  await pool.query('SELECT expire_due_quests(100)');
   for (let count = 0; count < 4; count += 1) {
     const { rows: [job] } = await pool.query('SELECT * FROM take_evidence_job()');
     if (!job) break;
