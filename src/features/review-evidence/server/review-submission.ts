@@ -23,7 +23,7 @@ export async function reviewSubmission(reviewer: string, submissionId: string, b
 
 export async function reviewState(reviewer: string, submissionId: string) {
   const { rows: [row] } = await db().query<{
-    state: string; version: number; instructions: string; fileId: string; inspection: string
+    state: string; version: number; instructions: string; fileId: string; inspection: 'queued' | 'ready' | 'bad_file' | 'inspection_failed'
   }>(`SELECT issue.state, issue.state_version AS version, issue.published_copy AS instructions,
               file.file_id AS "fileId", file.inspection_state AS inspection
        FROM quest_submissions submission JOIN quest_issues issue USING (issue_id)
