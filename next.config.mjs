@@ -9,9 +9,12 @@ const operatorHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
 ];
 
+// Korean time, the same for every process of one build.
+process.env.LQ_BUILD ??= new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 16);
+
 export default {
   poweredByHeader: false,
-  env: { LQ_SCHEMA_VERSION: String(schemaVersion) },
+  env: { LQ_SCHEMA_VERSION: String(schemaVersion), LQ_BUILD: process.env.LQ_BUILD },
   async headers() {
     return [
       { source: '/:path*', headers: [
