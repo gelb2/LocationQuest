@@ -70,6 +70,7 @@ def check_places(request, query, origin, cookie, fixture_id, issue):
     assert public["entrances"][0]["label"] == "정문" and public["items"][0]["priceKrw"] == 1200
     assert public["sources"][0]["id"] == public["items"][0]["sourceId"]
     assert "submittedBy" not in public
+    assert fixture_id("player") not in json.dumps(published), "a report names the operator's account"
 
     for page, text in (("/admin/places", "시험 상점"), ("/admin/places/" + public["placeId"], "장소 수정"),
                        ("/admin/place-submissions/" + report, "보완 요청"), ("/places/report", "고쳐서 다시 제보"),

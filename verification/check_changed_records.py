@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import re
+import shutil
 
 from check_web_oidc import HOST, ORIGIN
 
@@ -114,6 +115,14 @@ def check_changed_records(request, query, inspect, photo, storage, origin, revie
     outside, changed = (re.search(label + r"</th><td>(\d+)</td><td>(\d+)%", page) for label in ("촬영 지점 밖, 위치 오차", "자동 승인을 바꿈"))
     assert int(outside[1]) > 0 and int(changed[1]) > 0 and "전에 낸 파일</th>" in page
 
+    # A photo the storage cannot remove stays in the record, and the others go.
+    stuck = storage / query(f"SELECT object_key FROM evidence_files JOIN quest_submissions USING (submission_id) WHERE issue_id = '{first}'")
+    stuck.rename(aside := stuck.with_suffix(".aside"))
+    (stuck / "stuck").mkdir(parents=True)
+    assert call("DELETE", mine, cookie=walker)[0] == 503 and json.loads(call("GET", mine, cookie=walker)[1]) == {"photos": 1, "inReview": 0}
+    assert query(f"SELECT inspection_state FROM evidence_files WHERE object_key = '{stuck.name}'") == "ready"
+    shutil.rmtree(stuck)
+    aside.rename(stuck)
     assert json.loads(call("DELETE", mine, cookie=walker)[1]) == {"photos": 0, "inReview": 0} and score(walker) == (3, 10)
     assert query(f"""SELECT count(*), count(distance_m), count(removed_at) FROM program_participations JOIN quest_issues USING (participation_id)
       JOIN quest_submissions USING (issue_id) JOIN capture_sessions USING (capture_session_id) JOIN evidence_files USING (submission_id)

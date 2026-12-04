@@ -74,6 +74,12 @@ def check_photo_holds(request, query, inspect, photo, used_elsewhere, reviewer_c
     assert play(cheat, area, image=photo(None))[0] == "blank"
     assert play(cheat, area, offset=0)[0] == "" and play(cheat, area, offset=0)[0] == "exact_point"
 
+    # Removing the photo and its distance does not reset the travel time.
+    cheat = join(area)
+    assert play(cheat, area)[0] == ""
+    assert [call("PUT", "/api/me/location", {"agreed": agreed}, cheat)[0] for agreed in (False, True)] == [200, 200]
+    assert call("DELETE", "/api/me/photos", cookie=cheat)[0] == 200 and play(cheat, area, pace=40)[0] == "too_fast"
+
     # Every phone of one network joins until the limit, and another network is not affected.
     near, far = {"X-Forwarded-For": "2001:db8:1:2:a::1"}, {"X-Forwarded-For": "2001:db8:1:3::1"}
     login = {"nickname": "없는사람", "password": "wrong-password"}

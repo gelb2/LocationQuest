@@ -3,7 +3,7 @@ import type { Runner } from './server/race-repository'
 
 /** Friends on one course. The time since the first mission says something from the second place on. */
 export function Race({ runners, places }: { runners: Runner[]; places: number }) {
-  return <ol className="ranking race">{runners.map(({ code, name, me, finds }) => <li key={code} className={me ? 'me' : undefined}>
+  return <ol className="ranking race">{runners.map(({ name, me, finds }, index) => <li key={index} className={me ? 'me' : undefined}>
     <span>{name}{me && ' (나)'}</span>
     <strong>{finds.length > 1 ? `${finds.length}곳 · ${durationLabel(finds.at(-1)!)}` : finds.length ? '1곳' : '시작 전'}</strong>
     <progress max={places || 1} value={finds.length} aria-label={name + ' 진행'} />
