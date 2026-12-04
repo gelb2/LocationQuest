@@ -110,7 +110,7 @@ function fences(group, rows, ground, material) {
 /** Everything here stands where the city records it. Colours and the shape of each fixture are drawn. */
 export function assembleStreetObjects(group, data, ground, mats) {
   const { street } = data, surfaces = new GeometryBatch(), white = new GeometryBatch(), yellow = new GeometryBatch();
-  for (const item of street.roadSurfaces) surfaces.floor(item, (x, z) => ground(x, z) + surfaceLift, 6);
+  for (const item of street.roadSurfaces) surfaces.floor(item, (x, z) => ground(x, z) + surfaceLift, 12);
   const road = addBatch(group, surfaces, mats.street);
   if (road) road.name = 'City road surfaces';
   for (const crossing of street.crosswalks) zebra(white, ground, crossing);

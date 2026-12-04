@@ -1076,3 +1076,31 @@ test('street fixtures keep the recorded positions and carry no staff or phone da
   assert.ok([...street.lamps, ...street.stops, ...street.signals].every(item => Math.abs(Math.hypot(...item.toRoad) - 1) < .01 || Math.hypot(...item.toRoad) === 0));
   assert.ok(!/\d{2,3}-\d{3,4}-\d{4}/.test(JSON.stringify(street)));
 });
+
+test('cutting a merged mesh into squares keeps every triangle and gives each piece its own bounds', async () => {
+  const { cutIntoSquares } = await import('./world-real/detail-range.js');
+  const { GeometryBatch } = await import('./world-real/geometry.js');
+  const { MeshBasicMaterial } = await import('three');
+  const batch = new GeometryBatch();
+  for (let i = 0; i < 6000; i++) batch.triangle([i % 100 * 9, 0, Math.floor(i / 100) * 9], [i % 100 * 9 + 5, 0, Math.floor(i / 100) * 9], [i % 100 * 9, 2, Math.floor(i / 100) * 9 + 5]);
+  const pieces = cutIntoSquares(batch.mesh(new MeshBasicMaterial()));
+  assert.ok(pieces.length > 10);
+  assert.equal(pieces.reduce((sum, piece) => sum + piece.geometry.index.count / 3, 0), 6000);
+  assert.ok(pieces.every(piece => piece.geometry.boundingSphere.radius < 110));
+});
+
+test('the drawing resolution drops for a device that keeps missing frames and comes back when that does not help', async () => {
+  const { frameBudget } = await import('./world-real/frame-budget.js');
+  const run = (gapAt, count = 400) => {
+    const ratios = [];
+    let ratio = 1.25;
+    const budget = frameBudget(ratio, value => { ratio = value; ratios.push(value); });
+    for (let i = 0; i < count; i++) budget.frame(gapAt(ratio, i));
+    return ratios;
+  };
+  assert.deepEqual(run(() => 34), []);
+  assert.deepEqual(run((_, i) => i % 9 ? 34 : 900), []);
+  assert.deepEqual(run(() => 70), [1, 1.25]);
+  const pixelBound = run(ratio => 90 * ratio * ratio / 1.5625);
+  assert.ok(pixelBound[0] === 1 && pixelBound.every((value, i) => !i || value < pixelBound[i - 1]));
+});

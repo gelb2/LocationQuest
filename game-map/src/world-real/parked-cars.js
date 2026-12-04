@@ -81,6 +81,8 @@ export function assembleParking(group, data, ground, paint, compact) {
     dark.setMatrixAt(index, model.matrix);
     body.setColorAt(index, paints[color]);
   }
+  body.name = body.material.name;
+  dark.name = dark.material.name;
   body.castShadow = body.receiveShadow = true;
   group.add(body, dark);
 }
