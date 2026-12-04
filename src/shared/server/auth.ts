@@ -30,8 +30,9 @@ function same(left: string, right: string) {
 }
 
 function matchesOrigin(request: Request, expected?: string) {
+  const fetchSite = request.headers.get('sec-fetch-site')
   return expected && request.headers.get('origin') === expected &&
-    request.headers.get('host') === new URL(expected).host
+    request.headers.get('host') === new URL(expected).host && (fetchSite === null || fetchSite === 'same-origin')
 }
 
 export function requireWriteOrigin(request: Request) {
