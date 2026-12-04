@@ -9,6 +9,7 @@ import { followPosition, positionNow } from '@/entities/quest/position'
 import { cameraProblem, openBackCamera, photoFrom } from '@/entities/evidence/camera'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 import { formatQuestTime } from '@/shared/ui/quest-time'
+import { reportFailure } from '@/shared/ui/report-failure'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
 
@@ -67,8 +68,11 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { iss
   function locate() {
     stopLocating()
     if (answer.current === 'no') return setPlace(unlocated)
-    stopFollowing.current = followPosition(reading => setPlace(reading === 'denied' ? '위치 권한이 꺼져 있습니다. 이대로 제출하면 운영자가 확인합니다.'
-      : reading === 'lost' ? '위치를 찾지 못했습니다. 하늘이 보이는 곳에서 기다리세요.' : approach(reading.coords, spot)))
+    stopFollowing.current = followPosition(reading => {
+      if (reading === 'denied') reportFailure('location_denied')
+      setPlace(reading === 'denied' ? '위치 권한이 꺼져 있습니다. 이대로 제출하면 운영자가 확인합니다.'
+        : reading === 'lost' ? '위치를 찾지 못했습니다. 하늘이 보이는 곳에서 기다리세요.' : approach(reading.coords, spot))
+    })
   }
 
   function stopLocating() {
@@ -81,7 +85,10 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { iss
     setPlace('위치를 확인하는 중입니다.')
     const coords = await (location.current = positionNow())
     stopLocating()
-    if (!coords) return setPlace('위치를 확인하지 못했습니다. 사진을 제출하면 운영자가 확인합니다.')
+    if (!coords) {
+      reportFailure('location_missing')
+      return setPlace('위치를 확인하지 못했습니다. 사진을 제출하면 운영자가 확인합니다.')
+    }
     const distance = metersBetween(coords, spot)
     setPlace(distance <= approvalRadius ? '촬영 지점 안에서 찍었습니다.'
       : `촬영 지점까지 약 ${Math.round(distance).toLocaleString('ko-KR')}m입니다. ${approvalRadius}m 안에서 찍으면 바로 확인됩니다.`)
@@ -221,7 +228,10 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { iss
         setPreview(null)
         closeCamera()
         setMessage('촬영 시간이 지났습니다. 다시 찍으세요.')
-      } else setMessage('제출 상태를 확인하지 못했습니다. 다시 시도하세요.')
+      } else {
+        reportFailure('photo_failed')
+        setMessage('제출 상태를 확인하지 못했습니다. 다시 시도하세요.')
+      }
     } finally {
       setPending(false)
     }

@@ -63,7 +63,7 @@ GRANT SELECT ON
   places, place_versions, place_entrance_versions, place_items, place_observations,
   place_sources, place_version_sources, place_submissions, programs, program_participations,
   quest_issues, quest_missed_attempts, capture_sessions, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
-  course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, race_friends, schema_migrations
+  course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, race_friends, screen_failures, schema_migrations
 TO :"lq_web_role";
 
 GRANT SELECT (account_id, nickname, operator_ready) ON account_credentials TO :"lq_web_role";
@@ -76,7 +76,7 @@ GRANT UPDATE (title, missions, state, revision, published_run_id, updated_by, up
 
 GRANT EXECUTE ON FUNCTION
   quest_offer_for_run(uuid,uuid), quest_retry_left(quest_issues,timestamptz), issue_next_quest(uuid,uuid,text,bytea), expire_owned_quest(uuid,uuid),
-  count_request(bytea,integer), open_capture(uuid,uuid,text), discard_capture(uuid,uuid,uuid),
+  count_request(bytea,integer), count_failures(jsonb), open_capture(uuid,uuid,text), discard_capture(uuid,uuid,uuid),
   locate_capture(uuid,uuid,uuid,double precision,double precision,real), finalize_evidence(uuid,uuid,uuid,text,bytea,uuid,text,bytea,integer,text),
   review_evidence(uuid,uuid,integer,text,text,text), claim_test_reward(uuid,uuid), remove_own_photos(uuid,uuid[]),
   answer_location(uuid,boolean), close_account(uuid),
