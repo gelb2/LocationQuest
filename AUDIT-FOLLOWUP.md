@@ -108,3 +108,7 @@ LocationQuest의 읽기 전용 SDK 서버와 합성 OAuth 인가 서버를 루�
 ## Android 배포 후보
 
 독립 Android Gradle 모듈로 시험 서명 APK를 만들었다. 검사 명령은 APK의 시작 주소·App Links 자동 검증·서명과 입력한 패키지·출처가 일치할 때만 디지털 연결 파일을 생성한다. 다른 패키지와 다른 도메인에서 각각 거절했다. 갤럭시 SM-S731N에서 설치 및 런처의 Chrome Custom Tab 진입을 확인했다. 시험 도메인의 실제 App Links 상태는 `none`이었다. [Android 배포 정본](ANDROID-DELIVERY-CANON.md)
+
+## MCP 운영 후보 사전검사
+
+운영 검사 명령을 만들고 격리 HTTPS 서버에서 공개 메타데이터 조회, 무인증 401 안내, 공식 MCP SDK의 읽기 도구 조회와 철회 토큰 거절을 확인했다. 공개하지 않은 시험 토큰과 미션 본문이 CLI 출력에 남지 않았다. 응답에 다른 계정 ID나 좌표가 추가되거나 인가 주소·PKCE가 어긋날 때 검사에 실패한다. 실제 LocationQuest 도메인과 운영 인가 서버는 저장소에 연결돼 있지 않다. [운영 후보 검사](scripts/check-mcp-deployment.mjs) · [사전검사 회귀 시험](verification/check-mcp-deployment.mjs)
