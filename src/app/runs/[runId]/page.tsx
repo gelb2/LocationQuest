@@ -1,22 +1,30 @@
 import Link from 'next/link'
+import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
+import { JoinButton } from '@/features/anonymous-account'
+import { openCourses } from '@/features/anonymous-account/web.server'
 import { QuestOfferPanel } from '@/features/start-quest'
+import { CourseFacts, CourseMap, courseName, HowTo } from '@/entities/quest/course'
 import { questStateLabel } from '@/entities/quest/contract'
 import { courseJourney, offeredSpot } from '@/entities/quest/journey.server'
 import { FoundPhoto } from '@/entities/quest/place-still'
+import { Ranking } from '@/entities/quest/ranking'
+import { questRanking } from '@/entities/quest/web.server'
 import { questOfferForRun } from '@/features/start-quest/web.server'
 import { requireUuid } from '@/shared/http/response'
 import { readActor } from '@/shared/server/auth'
 import { signInPage } from '@/shared/server/web-session/return-path'
+import { webOrigin } from '@/shared/server/web-session/origin'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
+import { ShareButton } from '@/shared/ui/ShareButton'
 import { durationLabel } from '@/shared/ui/quest-time'
 
 export default async function RunPage({ params }: { params: Promise<{ runId: string }> }) {
   const actor = await readActor()
   const runId = await params.then(item => item.runId).then(requireUuid).catch(() => notFound())
-  if (!actor) redirect(signInPage('/runs/' + runId))
-  const [offer, journey] = await Promise.all([questOfferForRun(actor.accountId, runId), courseJourney(actor.accountId, runId)])
-  if (!offer || !journey) notFound()
+  const [offer, journey, ranking] = actor ? await Promise.all([questOfferForRun(actor.accountId, runId),
+    courseJourney(actor.accountId, runId), questRanking(actor.accountId, runId)]) : []
+  if (!actor || !offer || !journey) return intro(runId, actor?.accountId ?? null)
   const { title, places, steps, found } = journey
   const spot = offer.outcome === 'offer' ? await offeredSpot(offer.offer.action, offer.offer.place) : undefined
   const reviewing = steps.filter(step => step.state === 'in_review').length
@@ -34,6 +42,7 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
           : <p>{found.length}곳을 찾았습니다.{reviewing > 0 && ` 사진 ${reviewing}장을 심사하고 있습니다.`}{missed > 0 && ` ${missed}곳은 놓쳤습니다.`}</p>}
       </div> : <QuestOfferPanel key={offer.outcome === 'offer' ? offer.offer.offerToken : offer.issueId} runId={runId} initial={offer} spot={spot}
         place={offer.outcome === 'open' ? steps.find(step => step.issueId === offer.issueId)?.place : undefined} />}
+      {complete && <ShareButton path={'/runs/' + runId} text={`${title} ${places}곳 완주`}>완주 공유</ShareButton>}
       {(complete || offer.outcome === 'no_candidate') && <ButtonLink href="/">다른 코스 보기</ButtonLink>}
     </div>
     <div className="rest">
@@ -46,6 +55,29 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
         {Array.from({ length: Math.max(0, places - steps.length) }, (_, index) => <li key={index} className="unseen" aria-label="아직 받지 않은 장소">?</li>)}
       </ul>
       {found.length > 0 && <p><a href="/game-map/index.html?view=3d">다녀온 곳을 지도에서 보기</a></p>}
+      {ranking && ranking.length > 0 && <><h2>코스 순위</h2><Ranking entries={ranking.filter(entry => entry.rank <= 5 || entry.me)} /></>}
+    </div>
+  </section>
+}
+
+/** An open course before joining. Anything else asks for a sign-in or is not shown. */
+async function intro(runId: string, accountId: string | null) {
+  const origin = webOrigin()
+  const hosted = origin && (await headers()).get('host') === new URL(origin).host
+  const course = accountId || hosted ? (await openCourses(accountId)).find(item => item.id === runId) : undefined
+  if (!course && !accountId) redirect(signInPage('/runs/' + runId))
+  if (!course) notFound()
+  const name = courseName(course)
+  return <section className="sheet run">
+    <div className="lead">
+      <CourseMap title={course.title} />
+      <h1>{name}</h1>
+      <CourseFacts title={course.title} places={course.places} />
+      <JoinButton programId={course.programId} runId={runId} />
+    </div>
+    <div className="rest">
+      <HowTo />
+      <p className="back"><ShareButton path={'/runs/' + runId} text={name}>코스 공유</ShareButton></p>
     </div>
   </section>
 }

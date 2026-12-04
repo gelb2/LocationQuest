@@ -8,10 +8,9 @@ export default async function ReviewQueuePage() {
   const actor = await readActor()
   if (!actor?.operatorVerified || !await hasRole(actor.accountId, 'quest_reviewer')) notFound()
   const rows = await reviewQueue(actor.accountId)
-  return <section className="sheet">
-    <nav aria-label="운영 경로"><Link href="/admin">운영 관리</Link></nav>
+  return <section className="sheet operator-sheet">
     <h1>사진 심사</h1>
-    {rows.length ? <ul className="operator-list">{rows.map(row => <li key={row.id}>
+    {rows.length ? <ul className="operator-list review-list">{rows.map(row => <li key={row.id}>
       <Link className="review-row" href={'/admin/submissions/' + row.id}>
         {row.fileId ? <img src={'/api/evidence/' + row.fileId + '/preview'} alt="" width={96} height={72} loading="lazy" /> : <span className="pending-photo">검사 중</span>}
         <span><strong>{row.place}</strong><br />

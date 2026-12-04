@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { programLabel } from '@/entities/program/contract'
 import { listPrograms } from '@/entities/program/web.server'
@@ -14,7 +13,6 @@ export default async function OperatorPrograms() {
   if (!canCreate && !canRegister) notFound()
   const programs = await listPrograms()
   return <section className="sheet operator-sheet">
-    <nav aria-label="운영 경로"><Link href="/admin">운영 관리</Link></nav>
     <h1>프로그램과 참가자</h1>
     <div className="quest-workspace">
       <section>

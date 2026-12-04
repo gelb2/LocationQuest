@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { accountProfile } from '@/entities/account/web.server'
 import { questStateLabel } from '@/entities/quest/contract'
-import { claimedPoints, finishedPlaces, participantQuests } from '@/entities/quest/web.server'
+import { RecordCard } from '@/entities/quest/record'
+import { claimedPoints, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { AccountForm } from '@/features/anonymous-account'
 import { readActor } from '@/shared/server/auth'
 import { webSignInConfig } from '@/shared/server/web-session/config'
@@ -10,15 +11,15 @@ const snsNames: Record<string, string> = { google: 'Google', kakao: '카카오' 
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ sns?: string }> }) {
   const actor = await readActor()
-  const [profile, points, places, quests] = actor ? await Promise.all([accountProfile(actor.accountId),
-    claimedPoints(actor.accountId), finishedPlaces(actor.accountId), participantQuests(actor.accountId)]) : [null, 0, [], []]
+  const [profile, points, record, quests] = actor ? await Promise.all([accountProfile(actor.accountId),
+    claimedPoints(actor.accountId), participantRecord(actor.accountId), participantQuests(actor.accountId)]) : [null, 0, undefined, []]
   const config = webSignInConfig()
   const { sns } = await searchParams
   const provider = config && (snsNames[config.snsType] ?? 'SNS')
   return <section className="sheet account">
     <h1>{profile?.nickname ?? (profile ? '내 기록' : '로그인')}</h1>
     {profile && <>
-      <p className="score"><span>찾은 장소 {places.length}곳</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>
+      {record && <RecordCard record={record} points={points} />}
       {quests.length > 0 ? <><h2>받은 미션</h2>
         <ul className="rows">{quests.map(quest => <li key={quest.id}>
           <Link href={'/quests/' + quest.id}>{quest.place}</Link><span>{questStateLabel[quest.state]}</span>

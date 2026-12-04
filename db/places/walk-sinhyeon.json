@@ -1,0 +1,107 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "ab100bec-64a6-5c73-af0e-3f662783817e",
+    "name": "신현동 걷기"
+  },
+  "course": {
+    "runId": "70fc648f-73a3-5ad1-92d3-7e9ba36b00e9",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
+  "places": [
+    {
+      "name": "현대모닝사이드1차아파트앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "38004번 승차장",
+      "record": "bus/38004",
+      "latitude": 37.360759,
+      "longitude": 127.154555,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "새말길입구 정류장",
+      "kind": "버스정류장",
+      "entrance": "38005번 승차장",
+      "record": "bus/38005",
+      "latitude": 37.360124,
+      "longitude": 127.157503,
+      "address": "경기도 광주시",
+      "walkMeters": 310,
+      "durationSeconds": 600
+    },
+    {
+      "name": "신현동·대호빌리지 정류장",
+      "kind": "버스정류장",
+      "entrance": "38008번 승차장",
+      "record": "bus/38008",
+      "latitude": 37.362609,
+      "longitude": 127.158453,
+      "address": "경기도 광주시",
+      "walkMeters": 340,
+      "durationSeconds": 660
+    },
+    {
+      "name": "신현행정문화체육센터 정류장",
+      "kind": "버스정류장",
+      "entrance": "54246번 승차장",
+      "record": "bus/54246",
+      "latitude": 37.364707,
+      "longitude": 127.158286,
+      "address": "경기도 광주시",
+      "walkMeters": 570,
+      "durationSeconds": 900
+    },
+    {
+      "name": "신현행정문화체육센터·지엔지 정류장",
+      "kind": "버스정류장",
+      "entrance": "38010번 승차장",
+      "record": "bus/38010",
+      "latitude": 37.365724,
+      "longitude": 127.159926,
+      "address": "경기도 광주시",
+      "walkMeters": 440,
+      "durationSeconds": 720
+    },
+    {
+      "name": "현대모닝사이드2차아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "38017번 승차장",
+      "record": "bus/38017",
+      "latitude": 37.36702,
+      "longitude": 127.161049,
+      "address": "경기도 광주시",
+      "walkMeters": 200,
+      "durationSeconds": 600
+    },
+    {
+      "name": "동심8차빌라 정류장",
+      "kind": "버스정류장",
+      "entrance": "38031번 승차장",
+      "record": "bus/38031",
+      "latitude": 37.363615,
+      "longitude": 127.164194,
+      "address": "경기도 광주시",
+      "walkMeters": 830,
+      "durationSeconds": 1140
+    },
+    {
+      "name": "신일기업 정류장",
+      "kind": "버스정류장",
+      "entrance": "38028번 승차장",
+      "record": "bus/38028",
+      "latitude": 37.362132,
+      "longitude": 127.163606,
+      "address": "경기도 광주시",
+      "walkMeters": 190,
+      "durationSeconds": 600
+    }
+  ]
+}

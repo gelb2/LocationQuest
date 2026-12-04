@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { courseName } from '@/entities/quest/course'
 import { AvailabilityForm, CreateDraftForm } from '@/features/manage-quests'
 import { listQuestWork } from '@/features/manage-quests/web.server'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
@@ -14,8 +15,7 @@ export default async function AdminQuests() {
   const work = await listQuestWork()
 
   return <section className="sheet operator-sheet">
-    <nav aria-label="운영 경로"><Link href="/admin">운영 관리</Link></nav>
-    <h1>퀘스트 관리</h1>
+    <h1>코스 관리</h1>
     <div className="quest-workspace">
       <section>
         <h2>편집 중인 코스</h2>
@@ -31,7 +31,7 @@ export default async function AdminQuests() {
       <section className="quest-preview">
         <h2>게시한 코스</h2>
         {work.courses.length ? <ul className="operator-list">{work.courses.map(course => <li key={course.id}>
-          <strong>{course.title ?? '기존 코스'} · 판본 {course.version}</strong>
+          <strong>{courseName(course)} · 판본 {course.version}</strong>
           <div>{course.paused ? '새 발급 중지' : '새 발급 가능'}</div>
           <Link href={'/runs/' + course.id}>참가자 화면</Link>
           {canPublish && <AvailabilityForm id={course.id} paused={course.paused} version={course.distributionVersion} />}

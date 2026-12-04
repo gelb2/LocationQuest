@@ -1,0 +1,96 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "1df7cb61-da7e-5a98-b6c9-a9148ba14ed1",
+    "name": "태전 힐스테이트 걷기"
+  },
+  "course": {
+    "runId": "22820be7-aa3e-5989-9138-9ee3d452aef2",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
+  "places": [
+    {
+      "name": "더샵센트럴포레 정류장",
+      "kind": "버스정류장",
+      "entrance": "54274번 승차장",
+      "record": "bus/54274",
+      "latitude": 37.376285,
+      "longitude": 127.230254,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "태전힐스테이트6지구 정류장",
+      "kind": "버스정류장",
+      "entrance": "54193번 승차장",
+      "record": "bus/54193",
+      "latitude": 37.377855,
+      "longitude": 127.229452,
+      "address": "경기도 광주시",
+      "walkMeters": 310,
+      "durationSeconds": 600
+    },
+    {
+      "name": "더샵센트럴포레서측 정류장",
+      "kind": "버스정류장",
+      "entrance": "54275번 승차장",
+      "record": "bus/54275",
+      "latitude": 37.376384,
+      "longitude": 127.227525,
+      "address": "경기도 광주시",
+      "walkMeters": 300,
+      "durationSeconds": 600
+    },
+    {
+      "name": "태전힐스테이트7·9단지 정류장",
+      "kind": "버스정류장",
+      "entrance": "54232번 승차장",
+      "record": "bus/54232",
+      "latitude": 37.379681,
+      "longitude": 127.228297,
+      "address": "경기도 광주시",
+      "walkMeters": 390,
+      "durationSeconds": 720
+    },
+    {
+      "name": "태전힐스테이트7지구 정류장",
+      "kind": "버스정류장",
+      "entrance": "54194번 승차장",
+      "record": "bus/54194",
+      "latitude": 37.378888,
+      "longitude": 127.230948,
+      "address": "경기도 광주시",
+      "walkMeters": 300,
+      "durationSeconds": 600
+    },
+    {
+      "name": "e편한세상1차·태전파크자이·힐스테이트 정류장",
+      "kind": "버스정류장",
+      "entrance": "54181번 승차장",
+      "record": "bus/54181",
+      "latitude": 37.382875,
+      "longitude": 127.232615,
+      "address": "경기도 광주시",
+      "walkMeters": 530,
+      "durationSeconds": 840
+    },
+    {
+      "name": "태전큰별공원 정류장",
+      "kind": "버스정류장",
+      "entrance": "54119번 승차장",
+      "record": "bus/54119",
+      "latitude": 37.383522,
+      "longitude": 127.234561,
+      "address": "경기도 광주시",
+      "walkMeters": 200,
+      "durationSeconds": 600
+    }
+  ]
+}

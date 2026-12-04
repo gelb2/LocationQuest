@@ -1,0 +1,118 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "aeadd748-e0e7-53f2-9c2a-be7c041717b7",
+    "name": "초월읍 걷기"
+  },
+  "course": {
+    "runId": "de55c4f9-72e7-55f1-ab91-5777beb220a6",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
+  "places": [
+    {
+      "name": "신일아파트입구 정류장",
+      "kind": "버스정류장",
+      "entrance": "38336번 승차장",
+      "record": "bus/38336",
+      "latitude": 37.38757,
+      "longitude": 127.294792,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "신일아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "54283번 승차장",
+      "record": "bus/54283",
+      "latitude": 37.390049,
+      "longitude": 127.295381,
+      "address": "경기도 광주시",
+      "walkMeters": 340,
+      "durationSeconds": 660
+    },
+    {
+      "name": "쌍용더플레티넘 정류장",
+      "kind": "버스정류장",
+      "entrance": "54234번 승차장",
+      "record": "bus/54234",
+      "latitude": 37.390697,
+      "longitude": 127.29056,
+      "address": "경기도 광주시",
+      "walkMeters": 530,
+      "durationSeconds": 840
+    },
+    {
+      "name": "선린마을 정류장",
+      "kind": "버스정류장",
+      "entrance": "38865번 승차장",
+      "record": "bus/38865",
+      "latitude": 37.38991,
+      "longitude": 127.2878,
+      "address": "경기도 광주시",
+      "walkMeters": 310,
+      "durationSeconds": 600
+    },
+    {
+      "name": "초월읍행정복지센터·초월도서관입구 정류장",
+      "kind": "버스정류장",
+      "entrance": "38329번 승차장",
+      "record": "bus/38329",
+      "latitude": 37.387003,
+      "longitude": 127.287683,
+      "address": "경기도 광주시",
+      "walkMeters": 430,
+      "durationSeconds": 720
+    },
+    {
+      "name": "도평리·우림·신일·대주아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "38489번 승차장",
+      "record": "bus/38489",
+      "latitude": 37.391367,
+      "longitude": 127.284532,
+      "address": "경기도 광주시",
+      "walkMeters": 600,
+      "durationSeconds": 900
+    },
+    {
+      "name": "대주피오래아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "38802번 승차장",
+      "record": "bus/38802",
+      "latitude": 37.393502,
+      "longitude": 127.290648,
+      "address": "경기도 광주시",
+      "walkMeters": 720,
+      "durationSeconds": 1020
+    },
+    {
+      "name": "도평우림아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "38588번 승차장",
+      "record": "bus/38588",
+      "latitude": 37.39648,
+      "longitude": 127.291936,
+      "address": "경기도 광주시",
+      "walkMeters": 410,
+      "durationSeconds": 720
+    },
+    {
+      "name": "도평구판장 정류장",
+      "kind": "버스정류장",
+      "entrance": "38902번 승차장",
+      "record": "bus/38902",
+      "latitude": 37.395042,
+      "longitude": 127.295139,
+      "address": "경기도 광주시",
+      "walkMeters": 490,
+      "durationSeconds": 780
+    }
+  ]
+}

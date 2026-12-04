@@ -1,0 +1,96 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "f3a043fe-b61d-5ba6-ae3b-88a322d86366",
+    "name": "지월리 걷기"
+  },
+  "course": {
+    "runId": "a2747e33-b71c-511a-8ef9-88119b685874",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
+  "places": [
+    {
+      "name": "지월농협 정류장",
+      "kind": "버스정류장",
+      "entrance": "38849번 승차장",
+      "record": "bus/38849",
+      "latitude": 37.417076,
+      "longitude": 127.287313,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "지월마을회관 정류장",
+      "kind": "버스정류장",
+      "entrance": "38861번 승차장",
+      "record": "bus/38861",
+      "latitude": 37.413665,
+      "longitude": 127.290551,
+      "address": "경기도 광주시",
+      "walkMeters": 500,
+      "durationSeconds": 780
+    },
+    {
+      "name": "지월교 정류장",
+      "kind": "버스정류장",
+      "entrance": "38970번 승차장",
+      "record": "bus/38970",
+      "latitude": 37.412888,
+      "longitude": 127.292733,
+      "address": "경기도 광주시",
+      "walkMeters": 270,
+      "durationSeconds": 600
+    },
+    {
+      "name": "청목가든 정류장",
+      "kind": "버스정류장",
+      "entrance": "38755번 승차장",
+      "record": "bus/38755",
+      "latitude": 37.414248,
+      "longitude": 127.295933,
+      "address": "경기도 광주시",
+      "walkMeters": 470,
+      "durationSeconds": 780
+    },
+    {
+      "name": "금강아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "38594번 승차장",
+      "record": "bus/38594",
+      "latitude": 37.415585,
+      "longitude": 127.294981,
+      "address": "경기도 광주시",
+      "walkMeters": 190,
+      "durationSeconds": 600
+    },
+    {
+      "name": "지월2리 정류장",
+      "kind": "버스정류장",
+      "entrance": "38593번 승차장",
+      "record": "bus/38593",
+      "latitude": 37.418548,
+      "longitude": 127.292908,
+      "address": "경기도 광주시",
+      "walkMeters": 420,
+      "durationSeconds": 720
+    },
+    {
+      "name": "경수마을고개 정류장",
+      "kind": "버스정류장",
+      "entrance": "54056번 승차장",
+      "record": "bus/54056",
+      "latitude": 37.41842,
+      "longitude": 127.290493,
+      "address": "경기도 광주시",
+      "walkMeters": 290,
+      "durationSeconds": 600
+    }
+  ]
+}

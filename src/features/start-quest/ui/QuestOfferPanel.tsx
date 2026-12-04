@@ -68,7 +68,7 @@ export function QuestOfferPanel({ runId, initial, spot, place }: {
       <PlaceStill place={current.offer.place} />
       <h2>{current.offer.place}</h2>
       <p className="order">{current.offer.action}</p>
-      <p>촬영 지점 · {current.offer.entrance}<br />제한 시간 · {durationLabel(current.offer.durationSeconds)}</p>
+      <p>제한 시간 · {durationLabel(current.offer.durationSeconds)}</p>
       {spot && current === initial && <DistanceNote spot={spot} limitSeconds={current.offer.durationSeconds} />}
       <button type="button" disabled={pending} onClick={accept}>{pending ? '수락 확인 중' : '미션 수락'}</button>
     </section>}

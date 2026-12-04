@@ -19,6 +19,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Link className="logo" href="/">LocationQuest</Link>
         <nav aria-label="주요 화면">
           <a href="/game-map/index.html?view=3d">지도</a>
+          <Link href="/ranking">순위</Link>
           <Link href="/account">내 기록</Link>
         </nav>
       </header>
