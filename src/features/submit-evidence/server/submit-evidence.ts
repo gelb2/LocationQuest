@@ -1,7 +1,7 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
-import { maxEvidenceBytes, putEvidence, readBoundedBody, readEvidence } from '@/shared/server/object-storage'
+import { maxEvidenceBytes, putEvidence, readBoundedBody, readEvidence, removeEvidence } from '@/shared/server/object-storage'
 import { db } from '@/shared/server/postgres'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 
@@ -31,6 +31,14 @@ export async function openSession(accountId: string, issueId: string, key: strin
   const view: CaptureView = { sessionId: result.session_id, expiresAt: result.session_expires_at.toISOString() }
   if (result.upload_object) view.uploadPath = '/api/quests/' + issueId + '/capture-sessions/' + result.session_id + '/file'
   return { status: result.outcome === 'issued' ? 201 : 200, view }
+}
+
+export async function discardSession(accountId: string, issueId: string, sessionId: string) {
+  const { rows: [result] } = await db().query<{ outcome: string; object_key: string | null }>(
+    'SELECT * FROM discard_capture($1, $2, $3)', [accountId, issueId, sessionId],
+  )
+  enforce(result.outcome)
+  if (result.object_key) await removeEvidence(result.object_key)
 }
 
 async function ownedCapture(accountId: string, issueId: string, sessionId: string, key: string | null = null) {

@@ -95,21 +95,41 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
     closeCamera()
   }
 
+  async function uploadPhoto(file: Blob) {
+    const path = session.current?.uploadPath
+    if (!path) throw new Error('Capture expired')
+    const response = await fetch(path, { method: 'PUT', body: file })
+    if (!response.ok) throw new Error((await response.json()).code)
+  }
+
+  async function replaceSession(sessionId: string) {
+    const discarded = await fetch(endpoint + '/capture-sessions/' + sessionId, { method: 'DELETE' })
+    if (!discarded.ok) throw new Error((await discarded.json()).code)
+    startKey.current = crypto.randomUUID()
+    const response = await fetch(endpoint + '/capture-sessions', {
+      method: 'POST', headers: { 'Idempotency-Key': startKey.current },
+    })
+    const body = await response.json()
+    if (!response.ok) throw new Error(body.code)
+    session.current = body as CaptureView
+  }
+
   async function submit() {
     if (!photo || !session.current) return
     setPending(true)
     setMessage('')
     try {
-      const { sessionId, uploadPath } = session.current
-      if (!uploadPath) throw new Error('Capture expired')
       if (!sentFile.current) {
-        const upload = await fetch(uploadPath, { method: 'PUT', body: photo })
-        if (!upload.ok) {
-          const body = await upload.json()
-          throw new Error(body.code)
+        try {
+          await uploadPhoto(photo)
+        } catch (error) {
+          if (!(error instanceof Error) || error.message !== 'OBJECT_ALREADY_UPLOADED') throw error
+          await replaceSession(session.current.sessionId)
+          await uploadPhoto(photo)
         }
         sentFile.current = true
       }
+      const { sessionId } = session.current
       submitKey.current ??= crypto.randomUUID()
       const response = await fetch(endpoint + '/submissions', {
         method: 'POST',

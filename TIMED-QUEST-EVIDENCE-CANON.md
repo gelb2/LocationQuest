@@ -53,6 +53,7 @@ FOR UPDATE SKIP LOCKED;
 | `POST /api/quests/[issueId]/expire` | 본인의 촬영 가능 발급을 마감 경계에서 한 번 확인한다. DB 시각이 마감보다 늦고 촬영 상태인 경우만 만료를 저장한다. 접수한 심사 대기는 유지한다. |
 | `GET /api/quests/[issueId]` | 본인 퀘스트의 `issueId`, 상태·버전, `serverNow`, `deadlineAt`, 행동·촬영점, 최근 서버 접수 시각과 새 공개 판정 사유를 반환한다. 공개 안내 전에 저장한 판정 사유는 기존 심사 이력에 보존한다. 만료 작업이 늦어도 현재 DB 시각을 반영해 새 제출 가능 여부를 알려 준다. |
 | `POST /api/quests/[issueId]/capture-sessions` | 촬영 세션을 요청한다. 재시도에는 같은 요청 키를 쓴다. 서버는 세션 ID·만료 시각과 지정 파일에만 쓸 수 있는 짧은 업로드 권한을 돌려준다. 필요 시 아직 유효한 동일 세션의 권한만 다시 발급한다. 위치·사진 파일은 이 요청의 본문에 넣지 않는다. |
+| `DELETE /api/quests/[issueId]/capture-sessions/[sessionId]` | 접수 전의 촬영 세션과 그 세션에 올린 사진을 본인이 폐기한다. 업로드 응답을 잃은 뒤 다시 찍은 사진은 새 세션으로 보낸다. 이미 접수한 사진은 바뀌지 않는다. 같은 요청을 다시 보내도 결과는 같다. |
 | `POST /api/quests/[issueId]/submissions` | `Idempotency-Key`와 촬영 세션 ID를 보낸다. 기기 위치·정확도·측정 시각은 위치 수집을 연결할 때 추가한다. 서버는 촬영 세션에 등록된 객체를 확인한다. 첫 접수는 `201`, 같은 내용의 재전송은 `200`과 같은 `receiptId`·`acceptedAt`을 반환한다. 이미 접수한 영수증은 사진 저장소 조회 없이 반환한다. |
 | `POST /api/admin/submissions/[id]/review` | 운영자 인증, 심사 대상 ID, 기대하는 발급 상태 버전, 판정·사유와 요청 키를 확인한다. 새 판정과 변경 이력을 한 트랜잭션에 저장한다. |
 | `GET /api/evidence/[fileId]/preview` | 본인의 증빙 또는 심사 권한이 있는 항목으로 제한한다. 파일 원본이나 저장소 전역 읽기 권한은 내려주지 않는다. |

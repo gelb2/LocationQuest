@@ -189,3 +189,7 @@ HTTPS 시험 인가 서버에서 일반 참가자 세션의 계정 화면·API�
 맥미니 Safari에서 `/admin`에 폼을 만들어 같은 출처로 POST하자 서버가 `ORIGIN_DENIED`로 거절했다. 홈에서 보낸 같은 폼은 통과했다. 운영 화면의 `no-referrer` 정책 때문에 브라우저가 `Origin: null`을 보냈고, 운영 로그인 버튼도 같은 방식의 폼이다. 정책을 `same-origin`으로 바꾼 뒤 같은 폼이 통과했다. 실제 인가 서버로 이동하는 운영 로그인은 HTTPS 운영 후보에서 확인한다. [운영 정책](OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답)
 
 미션 제안 서명은 로컬 시험 로그인의 비밀을 썼다. 정본의 운영 설정대로 배포하면 제안을 열 수 없는 상태였다. 서명을 `LOCATIONQUEST_OFFER_KEY`로 분리하고, 로컬 시험 설정을 모두 뺀 서버에서 참가자 로그인 세션으로 같은 제안을 열었다. 브라우저 전달 파일 50개에서 이 값을 포함한 서버 전용 합성 값 8개는 검출되지 않았다. [제안 검사](verification/check_hosted_offer.py) · [운영 설정](INFRASTRUCTURE-MIGRATION-CANON.md)
+
+## 업로드 응답 유실 뒤 재촬영
+
+사진 업로드는 저장됐지만 브라우저가 응답을 잃은 상태를 Chrome 시험 카메라로 재현했다. 다시 찍은 사진을 보내면 같은 촬영 세션에 다른 사진이 있다는 409가 세션이 끝날 때까지, 최대 120초 동안 반복되는 문제였다. 지금은 접수 전의 세션과 그 사진을 폐기하고 새 세션으로 다시 찍은 사진을 접수한다. 시험에서 접수는 한 건이었고 저장소에는 마지막 사진 한 개만 남았다. 다른 참가자의 폐기 요청은 404, 다른 출처의 요청은 403이었다. 접수를 마친 세션에 폐기를 요청해도 접수 상태가 유지됐다. [브라우저 시험](verification/check-browser.mjs) · [HTTP 검사](verification/check_participant_evidence.py) · [접수 API](TIMED-QUEST-EVIDENCE-CANON.md)

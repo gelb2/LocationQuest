@@ -1,2 +1,2 @@
 import 'server-only'
-export { openSession, submissionKey, uploadPhoto, finalizePhoto } from './server/submit-evidence'
+export { openSession, discardSession, submissionKey, uploadPhoto, finalizePhoto } from './server/submit-evidence'
