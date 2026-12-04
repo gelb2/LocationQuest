@@ -127,3 +127,9 @@ ChatGPT 로그인으로 실행한 격리 Codex CLI가 합성 미션 읽기 도�
 ## 맥미니 네이티브 후보 검사
 
 macOS 27.0.1에서 Homebrew PostgreSQL 16.13과 기존 Python 3·Node.js를 사용했다. 일회용 Unix 소켓에서 PostgreSQL 검사를 실행하고 고정된 루비얀카 패키지의 판정으로 연결했다. 임시 Git에서 정상 작업 커밋·develop 통합·main 릴리스를 통과시켰고 실행 이미지 설정을 추가한 후보와 마감·수면 판본을 깨뜨린 후보는 거절했다. 제한한 프로세스에서 시험 디렉터리 밖 파일 읽기·쓰기, TCP 접속, 다른 Unix 소켓 접속이 거절됐다. [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md) · [격리 검사](verification/check-native-postgres.test.mjs)
+
+## 참가자 계정 재연결과 읽기 범위
+
+합성 인가 서버 두 곳에 같은 외부 식별자를 서로 다른 참가자로 연결했다. MCP는 해당 발급자에 등록한 참가자의 미션만 조회했다. 읽기와 쓰기를 함께 담은 토큰에는 403을 반환했다. HTTPS 로그인 시험에서는 쿠키 두 개 중 한 세션만 로그아웃했고, 중복 승인 응답은 기존 쿠키를 덮지 않았다. 같은 인가 계정을 다른 참가자에게 다시 연결하자 이전 쿠키가 거절됐고 새 로그인은 새 참가자의 세션을 발급했다. [MCP 검사](verification/check_mcp_lab.py) · [웹 로그인 검사](verification/check_web_oidc.py)
+
+합성 회사 키, OIDC 비밀·쿠키 키, MCP 서버 비밀과 로컬 로그인 비밀을 빌드 환경에 주입했다. Next.js 정적 파일과 공개 지도 파일, 사전 렌더 응답을 합친 47개에서 다섯 합성 값이 검출되지 않았다. [빌드 검사](verification/check-private-build.mjs)

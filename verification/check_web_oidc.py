@@ -100,9 +100,24 @@ def check_web_oidc(request, query, course, fixture, logs):
         assert "fixture-access-ignored" not in response[2]
         return response[1], response[2]
 
+    def session_cookie(headers):
+        cookie = next(value for key, value in headers if key.lower() == "set-cookie"
+                      and value.startswith("__Host-lq-session="))
+        assert "HttpOnly" in cookie and "Secure" in cookie and "SameSite=lax" in cookie
+        return cookie.split(";", 1)[0]
+
+    def sign_in():
+        challenge, setup = begin()
+        entries, body = finish(authorize(setup, "valid"), challenge)
+        assert "?signin=" not in body
+        return session_cookie(entries)
+
+    def offers(cookie=""):
+        return call("GET", "/api/runs/" + course + "/quests", cookie)[0]
+
     assert call("POST", "/api/session/start", Origin="https://outside.invalid")[0] == 403
     assert call("POST", "/api/session/start", Origin=ORIGIN, Host="outside.invalid")[0] == 403
-    assert call("GET", "/api/runs/" + course + "/quests")[0] == 401
+    assert offers() == 401
     assert "로그인" in call("GET", "/")[2]
     assert query("SELECT count(*) FROM participant_web_sessions") == "0"
 
@@ -114,35 +129,47 @@ def check_web_oidc(request, query, course, fixture, logs):
     assert json.loads(fixture["request"]("/proof")[2])["exchange"] == 0
     headers, html = finish(full_callback, pending)
     assert "?signin=" not in html, json.loads(fixture["request"]("/proof")[2])
-    cookie = next(value for key, value in headers if key.lower() == "set-cookie"
-                  and value.startswith("__Host-lq-session="))
-    assert "HttpOnly" in cookie and "Secure" in cookie and "SameSite=lax" in cookie
-    live_cookie = cookie.split(";", 1)[0]
+    live_cookie = session_cookie(headers)
     raw = live_cookie.split("=", 1)[1]
     assert query("SELECT count(*) FROM participant_web_sessions") == "1"
     assert raw not in query("SELECT row_to_json(s) FROM participant_web_sessions s")
-    assert call("GET", "/api/runs/" + course + "/quests", live_cookie)[0] == 200
+    assert offers(live_cookie) == 200
     assert 'href="/runs/' + course + '"' in call("GET", "/", live_cookie)[2]
-    assert "?signin=retry" in finish(full_callback, pending)[1]
+    replay_headers, replay_body = finish(full_callback, pending + "; " + live_cookie)
+    assert "?signin=retry" in replay_body
+    assert not any(name.lower() == "set-cookie" and value.startswith("__Host-lq-session=")
+                   for name, value in replay_headers)
+    assert offers(live_cookie) == 200
     for mode in ("signature", "nonce", "deny", "unlinked"):
         different, setup = begin()
         _, failure = finish(authorize(setup, mode), different)
         assert ('?signin=unlinked' if mode == "unlinked" else '?signin=retry') in failure
     assert query("SELECT count(*) FROM participant_web_sessions") == "1"
+    second_cookie = sign_in()
+    assert live_cookie != second_cookie and offers(second_cookie) == 200
+    assert query("SELECT count(*) FROM participant_web_sessions") == "2"
     assert call("POST", "/api/session/end", live_cookie, Origin="https://outside.invalid")[0] == 403
     assert call("POST", "/api/session/end", live_cookie, Origin=ORIGIN)[0] == 303
-    assert call("GET", "/api/runs/" + course + "/quests", live_cookie)[0] == 401
-    assert query("SELECT count(*) FROM participant_web_sessions") == "0"
-    new_challenge, new_params = begin()
-    issued_headers, _ = finish(authorize(new_params, "valid"), new_challenge)
-    linked_cookie = next(value.split(";", 1)[0] for key, value in issued_headers
-                         if key.lower() == "set-cookie" and value.startswith("__Host-lq-session="))
-    query("DELETE FROM participant_web_identities WHERE subject = 'enrolled-player'")
-    assert call("GET", "/api/runs/" + course + "/quests", linked_cookie)[0] == 401
+    assert offers(live_cookie) == 401 and offers(second_cookie) == 200
+    assert query("SELECT count(*) FROM participant_web_sessions") == "1"
+
+    issuer = fixture["settings"]["LOCATIONQUEST_OIDC_ISSUER"]
+    query(f"""BEGIN;
+              DELETE FROM participant_web_identities WHERE issuer = '{issuer}' AND subject = 'enrolled-player';
+              INSERT INTO participant_web_identities (issuer, subject, account_id)
+              VALUES ('{issuer}', 'enrolled-player', md5('visitor')::uuid);
+              COMMIT;""")
+    assert offers(second_cookie) == 401
+    transferred = sign_in()
+    assert offers(transferred) == 200
+    assert query("SELECT account_id = md5('visitor')::uuid FROM participant_web_sessions") == "t"
+    query(f"DELETE FROM participant_web_identities WHERE issuer = '{issuer}' AND subject = 'enrolled-player'")
+    assert offers(transferred) == 401
     assert query("SELECT count(*) FROM participant_web_sessions") == "0"
     for path in logs:
         contents = path.read_text()
-        for value in (raw, pending.split("=", 1)[1], *params.values()):
+        for value in (raw, pending.split("=", 1)[1], second_cookie.split("=", 1)[1],
+                      transferred.split("=", 1)[1], *params.values()):
             if len(value) >= 24 and not value.startswith("https://"):
                 assert value not in contents
-    print("HTTPS OIDC 서명·PKCE·nonce·계정 연결·세션 위조 차단과 서버 로그아웃을 확인했습니다.")
+    print("HTTPS OIDC 서명·PKCE·nonce, 승인 재전송의 세션 보존, 개별 로그아웃과 계정 재연결을 확인했습니다.")
