@@ -27,6 +27,10 @@ export function treeForm(tree) {
 
 export function buildingStyle(building) {
   const row = hashId(building.id) % 5;
+  // Registered structure: brick and block walls, then steel and panel.
+  if (/벽돌|연와|조적|블[럭록]|브[럭록]|목조/.test(building.structure ?? '')) return [0, 2, 3][row % 3];
+  if (/철골|판넬|파이프/.test(building.structure ?? '')) return 4;
+  if (/철근/.test(building.structure ?? '')) return [1, 4, 0][row % 3];
   if (building.role === 'parking') return 1;
   if (building.role === 'hospital') return 4;
   return row;

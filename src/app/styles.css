@@ -134,3 +134,10 @@ progress::-moz-progress-bar { background: #fac84d; }
 .shooting .actions { margin: 0; }
 .shooting .actions button { flex: 1 1 40%; }
 .sheet:has(.shooting) .clock { position: fixed; inset: 0 0 auto; z-index: 11; margin: 0; padding: calc(12px + env(safe-area-inset-top)) 20px 12px; border-block-end: 1px solid #748176; }
+
+.qr { display: block; width: 220px; height: 220px; }
+.operator-menu li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.operator-menu strong { padding: 2px 10px; background: #f4e8c9; color: #735114; }
+.review-row { display: flex; gap: 12px; align-items: center; text-decoration: none; }
+.review-row :is(img, .pending-photo) { flex: none; width: 96px; height: 72px; object-fit: cover; background: #172c31; }
+.review-row .pending-photo { display: grid; place-items: center; color: #f6f9f6; font-size: 14px; }

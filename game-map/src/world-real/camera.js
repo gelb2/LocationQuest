@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const overviewOffset = new THREE.Vector3(540, 650, 600);
+const roofClearance = 3.6;
 const closeOffset = new THREE.Vector3(34, 14, 49);
 
 export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed, roofAt = () => -Infinity }) {
@@ -25,11 +26,11 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
   // A place marked inside a building is seen through that building's own roof.
   function hidden(position) {
     const { x: ownX, y: ownY, z: ownZ } = position;
-    if ([[2, 2], [2, -2], [-2, 2], [-2, -2]].some(([dx, dz]) => ownY < roofAt(ownX + dx, ownZ + dz) + 1)) return true;
+    if ([[2, 2], [2, -2], [-2, 2], [-2, -2]].some(([dx, dz]) => ownY < roofAt(ownX + dx, ownZ + dz) + roofClearance)) return true;
     let outside = false;
     for (let part = .1; part <= 1; part += .02) {
       const [x, y, z] = ['x', 'y', 'z'].map(key => orbit.target[key] + (position[key] - orbit.target[key]) * part);
-      const below = y < roofAt(x, z) + 1;
+      const below = y < roofAt(x, z) + (part > .6 ? roofClearance : 1);
       if (below && outside) return true;
       outside ||= !below;
     }

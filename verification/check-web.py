@@ -200,7 +200,7 @@ def check_generated_course(request, query, writes, origin, cookie, path, guarded
         return json.loads(result.stdout)
 
     regional = inventory("gyeongan")
-    assert regional["terrain"]["total"] == 1134
+    assert regional["terrain"]["total"] == 1332
     assert regional["publishedPlaces"] == regional["validMissionsNow"] == 0
     unpublished = inventory("test", run)
     assert not unpublished["runExists"] and unpublished["terrain"] is None

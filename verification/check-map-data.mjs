@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const featureTypes = {
   surface: { water: ['osm'], green: ['osm'], riverZone: ['river_zone'] },
   mobility: { roads: ['osm', 'road_edges'], bikePaths: ['bike_paths'], bridges: ['bridges', 'osm'] },
-  structures: { buildings: ['osm', 'building_coverage'] },
+  structures: { buildings: ['osm', 'building_coverage', 'building_register'] },
   vegetation: { trees: ['street_trees'] },
   places: { landmarks: ['osm', 'bridges'] },
 };
