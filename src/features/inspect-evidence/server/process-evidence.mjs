@@ -7,38 +7,49 @@ async function inspect(job, store) {
   const file = await store.read(job.object_key);
   if (!file) throw new Error('Evidence object is not available');
   if (file.length !== job.byte_count || sha256(file) !== job.object_version) return { result: 'bad_file' };
-  const { result, exifStatus, preview } = await prepareEvidencePreview(file);
+  const { result, exifStatus, preview, blank } = await prepareEvidencePreview(file);
   if (result !== 'ready') return { result, exifStatus };
   const digest = sha256(preview);
   if (!await store.create('previews/' + job.object_key + '.' + digest, preview, 'image/jpeg')) {
     throw new Error('Preview path holds different bytes');
   }
-  return { result, digest, exifStatus };
+  return { result, digest, exifStatus, blank };
+}
+
+async function finish(job, pool, store) {
+  let inspection;
+  try {
+    inspection = await inspect(job, store);
+  } catch {
+    inspection = { result: 'retry' };
+  }
+  if (inspection.blank) await pool.query('SELECT hold_blank_photo($1, $2)', [job.job_id, job.lease_token]);
+  const { rows: [updated] } = await pool.query(
+    'SELECT finish_evidence_job($1, $2, $3, $4, $5) AS saved',
+    [job.job_id, job.lease_token, inspection.result, inspection.digest ?? null, inspection.exifStatus ?? null],
+  );
+  return updated.saved ? inspection.result : 'stale';
 }
 
 /**
+ * Inspects every waiting photo, 12 at a time because most of the time goes to the photo storage.
  * @param {import('pg').Pool} pool
  * @param {import('../../../shared/server/evidence-store.mjs').EvidenceStore} store
  */
 export async function processEvidence(pool, store) {
   const outcomes = { ready: 0, bad_file: 0, retry: 0, stale: 0 };
   await pool.query('SELECT expire_due_quests(100)');
-  for (let count = 0; count < 4; count += 1) {
-    const { rows: [job] } = await pool.query('SELECT * FROM take_evidence_job()');
-    if (!job) break;
-    let inspection;
-    try {
-      inspection = await inspect(job, store);
-    } catch {
-      inspection = { result: 'retry' };
+  let jobs;
+  do {
+    jobs = [];
+    while (jobs.length < 12) {
+      const { rows: [job] } = await pool.query('SELECT * FROM take_evidence_job()');
+      if (!job) break;
+      jobs.push(job);
     }
-    const { rows: [updated] } = await pool.query(
-      'SELECT finish_evidence_job($1, $2, $3, $4, $5) AS saved',
-      [job.job_id, job.lease_token, inspection.result, inspection.digest ?? null, inspection.exifStatus ?? null],
-    );
-    outcomes[updated.saved ? inspection.result : 'stale'] += 1;
-  }
-  await pool.query('SELECT approve_located_evidence(50)');
+    for (const result of await Promise.all(jobs.map(job => finish(job, pool, store)))) outcomes[result] += 1;
+    await pool.query('SELECT approve_located_evidence(50)');
+  } while (jobs.length === 12);
   return outcomes;
 }
 

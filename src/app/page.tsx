@@ -1,18 +1,21 @@
 import Link from 'next/link'
 import { headers } from 'next/headers'
+import type { ReactNode } from 'react'
 import { questStateLabel } from '@/entities/quest/contract'
-import { byListing, CourseCover, CourseFacts, CourseMap, courseName, courseStart, HowTo } from '@/entities/quest/course'
+import { byListing, CourseCover, CourseFacts, CourseMap, courseMinutes, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
+import { CoursePicker, type ListedCourse } from '@/entities/quest/course-picker'
 import { walkedCourses } from '@/entities/quest/journey.server'
-import { NearestFirst } from '@/entities/quest/nearest-first'
 import { PlaceStill } from '@/entities/quest/place-still'
-import { claimedPoints, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
+import { claimedPoints, ownedQuest, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
+import { QuestTimer } from '@/features/submit-evidence'
 import { readActor } from '@/shared/server/auth'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { returnPath } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
+import { InstallButton } from '@/shared/ui/InstallButton'
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string }> }) {
   const actor = await readActor()
@@ -25,26 +28,43 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     participantRecord(actor.accountId)]) : [[], [], 0, [] as string[], undefined]
   const open = actor || hosted ? (await openCourses(actor?.accountId ?? null)).sort(byListing) : []
   const missions = quests.filter(quest => quest.state === 'issued' || quest.state === 'needs_resubmission')
+  const reviewing = quests.filter(quest => quest.state === 'in_review').length
   const rewards = quests.filter(quest => quest.unclaimed)
   const courses = joined.sort((a, b) => Number(walked.includes(a.id)) - Number(walked.includes(b.id)) || byListing(a, b))
   const [mission] = missions
+  const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
+  const streak = record && record.days.at(-1)?.date !== today ? record.currentStreak : 0
+  const running = mission && actor ? await ownedQuest(actor.accountId, mission.id) : undefined
   const course = mission ? undefined : courses.find(item => !walked.includes(item.id))
-  const first = mission || course ? undefined : open[0]
+  const daily = courseOfTheDay(open, today)
+  const first = mission || course ? undefined : quests.length ? daily : open[0]
+  const listed: ListedCourse[] = [...courses.filter(item => item !== course).map(item => {
+    const complete = item.done >= item.places, ended = walked.includes(item.id)
+    return { ...listedCourse(item), state: complete ? 'done' as const : ended ? 'ended' as const : 'started' as const, card: <CourseCard course={item}>
+      <Progress name={courseName(item)} done={item.done} places={item.places} />
+    </CourseCard> }
+  }), ...open.filter(item => item !== first).map(item => ({ ...listedCourse(item), state: 'new' as const, card: <CourseCard course={item}>
+    <CourseFacts title={item.title} places={item.places} />
+    {item === daily && <p className="facts">오늘의 코스</p>}
+  </CourseCard> }))]
   return <section className="sheet home">
     <div className="lead">
       {mission ? <PlaceStill place={mission.place} /> : <CourseCover title={(course ?? first)?.title} />}
       {mission && <>
         <h1>{mission.place}</h1>
-        <p role="status" className={'state ' + mission.state}>{questStateLabel[mission.state]}</p>
+        {mission.state !== 'issued' && <p role="status" className={'state ' + mission.state}>{questStateLabel[mission.state]}</p>}
+        {running && <QuestTimer issueId={running.issueId} serverNow={running.serverNow} deadlineAt={running.deadlineAt} />}
         <ButtonLink href={'/quests/' + mission.id}>미션 열기</ButtonLink>
       </>}
       {course && <>
         <h1>{courseName(course)}</h1>
         <Progress name={courseName(course)} done={course.done} places={course.places} />
+        {streak > 0 && <p>오늘 한 곳을 찾으면 연속 {streak + 1}일입니다.</p>}
         <ButtonLink href={'/runs/' + course.id}>다음 미션 받기</ButtonLink>
       </>}
       {first && <>
         <h1>{courseName(first)}</h1>
+        {quests.length > 0 && <p className="state">오늘의 코스</p>}
         <CourseFacts title={first.title} places={first.places} />
         <JoinButton programId={first.programId} runId={first.id} />
       </>}
@@ -55,19 +75,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {(points > 0 || rewards.length > 0) && <p className="score"><span>모은 시험 점수{record && record.currentStreak > 1 && ` · 연속 ${record.currentStreak}일`}</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
       {rewards.length > 0 && <><h2>받지 않은 보상</h2>
         <ul className="rows">{rewards.map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
+      {reviewing > 0 && <p><Link href="/account">심사 중인 사진 {reviewing}장</Link></p>}
       {missions.length > 1 && <><h2>진행 중인 다른 미션</h2>
         <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
-      {courses.some(item => item !== course) && <><h2>참가한 코스</h2>
-        <ul className="courses">{courses.filter(item => item !== course).map(item => <li key={item.id}>
-          <CourseMap small title={item.title} />
-          <div><h3>{courseName(item)}</h3><Progress name={courseName(item)} done={item.done} places={item.places} /></div>
-          <ButtonLink secondary href={'/runs/' + item.id}>{item.done < item.places ? '코스 보기' : '완주 기록 보기'}</ButtonLink>
-        </li>)}</ul></>}
-      {open.some(item => item !== first) && <><h2>{first || courses.length ? '다른 코스' : '코스'}</h2>
-        <NearestFirst courses={open.filter(item => item !== first).map(item => ({ id: item.id, start: courseStart(item.title), card: <>
-          <CourseMap small title={item.title} />
-          <div><h3><Link className="cover" href={'/runs/' + item.id}>{courseName(item)}</Link></h3><CourseFacts title={item.title} places={item.places} /></div>
-        </> }))} /></>}
+      {listed.length > 0 && <><h2>{mission || course || first ? '다른 코스' : '코스'}</h2><CoursePicker courses={listed} /></>}
+      {quests.length > 0 && <InstallButton />}
       <nav className="links" aria-label="다른 화면">
         {actor && <Link href="/places/report">장소 제보</Link>}
         {!actor && hosted && <Link href="/account">로그인</Link>}
@@ -78,7 +90,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       </form>}
       {!actor && !hosted && <p>시험 계정으로 세션을 연 뒤 코스를 시작하세요.</p>}
       {!actor && hosted && signin === 'unlinked' && <p role="status">연동된 계정이 없습니다. 참가한 뒤 내 기록에서 SNS를 연동하세요.</p>}
-      {!actor && hosted && signin === 'retry' && <p role="status">로그인을 마치지 못했습니다. 다시 시도해 주세요.</p>}
+      {!actor && hosted && signin === 'retry' && <p role="status">로그인을 마치지 못했습니다. 다시 시도하세요.</p>}
       {actor && !hosted && <form method="post" action="/api/local-session/end">
         <button className="secondary" type="submit">시험 세션 종료</button>
       </form>}
@@ -86,9 +98,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   </section>
 }
 
+function listedCourse(course: { id: string; title: string | null; places: number }) {
+  return { id: course.id, ...courseSpot(course.title), minutes: courseMinutes(course.title, course.places) }
+}
+
+function CourseCard({ course, children }: { course: { id: string; title: string | null }; children: ReactNode }) {
+  return <>
+    <CourseMap small title={course.title} />
+    <div><h3><Link className="cover" href={'/runs/' + course.id}>{courseName(course)}</Link></h3>{children}</div>
+  </>
+}
+
 function Progress({ name, done, places }: { name: string; done: number; places: number }) {
   return <>
-    <p className="facts">장소 {places}곳 중 {done}곳 완료</p>
+    <p className="facts">장소 {places}곳 중 {done}곳 찾음</p>
     <progress max={places || 1} value={done} aria-label={name + ' 진행'} />
   </>
 }

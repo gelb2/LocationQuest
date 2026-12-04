@@ -24,6 +24,9 @@ def check_journey(request, query, fixture_id, area):
         CASE position WHEN 1 THEN 'expired' ELSE 'approved' END
       FROM program_participations JOIN course_runs USING (program_id) JOIN course_slots USING (run_id) JOIN quest_definitions USING (definition_id)
       WHERE account_id = '{account}' AND run_id = '{run}'""")
+    assert "미션 수락" in call("GET", "/runs/" + run, cookie)[1]
+    query(f"""INSERT INTO quest_missed_attempts SELECT issue_id, run_id, definition_id, published_copy, started_at, deadline_at
+      FROM quest_issues JOIN program_participations USING (participation_id) WHERE account_id = '{account}' AND state = 'expired'""")
     page = call("GET", "/runs/" + run, cookie)[1]
     assert "남은 미션 없음" in page and f"{places - 1}곳을 찾았습니다. 1곳은 놓쳤습니다." in page and "코스 완주" not in page
     assert "다음 미션 받기" not in call("GET", "/", cookie)[1]

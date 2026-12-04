@@ -1,4 +1,8 @@
+import { tooMany } from '@/shared/ui/too-many'
+import { within } from '@/shared/ui/within'
+
 const errors: Record<string, string> = {
+  TOO_MANY_REQUESTS: tooMany,
   INVALID_NICKNAME: '닉네임은 글자와 숫자로 2~20자를 쓰세요.',
   INVALID_PASSWORD: '비밀번호는 8자 이상으로 정하세요.',
   NICKNAME_TAKEN: '이미 쓰는 닉네임입니다.',
@@ -12,9 +16,9 @@ const errors: Record<string, string> = {
 export async function sessionRequest(path: string, value: object = {}): Promise<{ recoveryCode?: string }> {
   let response
   try {
-    response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
+    response = await fetch(path, { method: 'POST', signal: within(15), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
   } catch {
-    throw new Error('연결을 확인하고 다시 시도하세요.')
+    throw new Error('인터넷 연결을 확인하고 다시 누르세요.')
   }
   const result = await response.json()
   if (!response.ok) throw new Error(errors[result.code] ?? '요청을 처리하지 못했습니다. 다시 시도하세요.')

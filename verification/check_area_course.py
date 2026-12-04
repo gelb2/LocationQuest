@@ -22,6 +22,31 @@ def check_area_course(query, guarded_node, owner_env, actor):
         assert result.returncode == 0, result.stderr
         return [json.loads(line) for line in result.stdout.splitlines()]
 
+    def script(*arguments):
+        return subprocess.check_output([*guarded_node, "scripts/register-area-course.mjs", *map(str, arguments)], cwd=ROOT, env=owner_env, text=True,
+                                       stderr=subprocess.DEVNULL, timeout=40)
+
+    def paste(path):
+        """What an operator does in an SQL console: read, save the page, preview, publish, until nothing is left."""
+        with TemporaryDirectory() as temporary:
+            page, transactions = Path(temporary) / "page.txt", 0
+            while True:
+                page.write_text("SQL Editor\n" + query(script(path, "--sql")) + "\n")
+                preview = script(path, "--state", page)
+                if not preview:
+                    return transactions
+                total = "SELECT count(*), (SELECT count(*) FROM course_runs), (SELECT count(*) FROM place_availability_audit) FROM place_versions"
+                saved = query(total)
+                assert "미리 보기를 마치고 되돌렸습니다" in refusal(preview) and query(total) == saved
+                approved = script(path, "--state", page, "--publish")
+                query(approved)
+                assert "다시 조회하세요" in refusal(approved)
+                transactions += 1
+
+    def refusal(sql):
+        return query("DO $outer$ BEGIN EXECUTE $inner$" + sql + "$inner$; EXCEPTION WHEN OTHERS THEN PERFORM set_config('check.refusal', SQLERRM, false);"
+                     " END $outer$; SELECT current_setting('check.refusal', true)")
+
     count = "SELECT count(*) FROM places JOIN place_versions ON place_version_id = current_public_version_id WHERE area_code = 'gyeongan'"
     folder, publish = ROOT / "db/places", False
     areas = [json.loads(path.read_text()) for path in sorted(folder.glob("*.json"))]
@@ -30,7 +55,7 @@ def check_area_course(query, guarded_node, owner_env, actor):
     assert len(preview) == len(areas) and sum(item["places"]["created"] for item in preview) == total and query(count) == "0"
     publish = True
     assert [item["outcome"] for item in register(source)] == ["published"] and query(count) == str(len(area["places"]))
-    assert {item["outcome"] for item in register(folder)} <= {"published", "existing"} and query(count) == str(total)
+    assert paste(folder) == 2 and query(count) == str(total)
     assert all(item["outcome"] == "existing" and item["places"]["kept"] == item["missions"] for item in register(folder))
     assert query(f"SELECT open_join FROM programs WHERE program_id = '{area['program']['id']}'") == "t"
 
@@ -57,10 +82,18 @@ def check_area_course(query, guarded_node, owner_env, actor):
         edited["places"][1]["paused"] = "입구 공사"
         paused = save()
         assert paused["outcome"] == "existing" and paused["places"]["paused"] == 1 and paused["missions"] == len(edited["places"]) - 1
+        edited["places"][1]["latitude"] += 0.0001
+        del edited["places"][1]["paused"]
+        path.write_text(json.dumps(edited))
+        stopped = "SELECT count(*) FROM places JOIN place_versions ON place_version_id = current_public_version_id WHERE area_code = 'edited' AND status = 'paused'"
+        assert paste(path) == 1 and query(stopped) == "1", "a corrected place stays paused"
         edited["places"][1]["paused"] = False
-        assert save()["places"]["resumed"] == 1 and save()["outcome"] == "existing"
+        path.write_text(json.dumps(edited))
+        assert paste(path) == 2 and query(stopped) == "0"
+        opened = save()
+        assert opened["outcome"] == "existing" and query(runs) == "false,false,true"
         edited["course"]["paused"] = "행사 종료"
-        assert save()["runPath"] == moved["runPath"] and query(runs) == "false,false"
+        assert save()["runPath"] == opened["runPath"] and query(runs) == "false,false,false"
         # An operator's correction outranks the file, whoever runs the command.
         query("UPDATE place_submissions SET request_key = 'operator' || request_key WHERE request_key LIKE 'area.%' AND published_version_id IN "
               "(SELECT current_public_version_id FROM places JOIN place_versions ON place_version_id = current_public_version_id WHERE area_code = 'edited')")
@@ -89,4 +122,4 @@ def check_area_course(query, guarded_node, owner_env, actor):
     query(f"UPDATE quest_issues SET state = 'needs_resubmission' WHERE issue_id = '{first}'")
     assert accept("area-4") == ["open", second]
     query(f"DELETE FROM account_roles WHERE account_id = '{actor}' AND role IN ('place_admin', 'quest_publisher')")
-    print(f"경안천 공개 장소 {total}곳과 코스 {len(areas)}개를 한 번에 등록했고 다시 실행해도 늘지 않았습니다. 좌표 변경·일시 중지·재개·운영자 수정 보존과 심사 중 다음 미션을 확인했습니다.")
+    print(f"경안천 공개 장소 {total}곳과 코스 {len(areas)}개를 한 번에 등록했고 다시 실행해도 늘지 않았습니다. 좌표 변경·일시 중지·재개·운영자 수정 보존, SQL 편집기 등록과 심사 중 다음 미션을 확인했습니다.")

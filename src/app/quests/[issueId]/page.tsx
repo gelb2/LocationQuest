@@ -4,10 +4,12 @@ import { rewardForQuest } from '@/features/claim-reward/web.server'
 import { questStateLabel } from '@/entities/quest/contract'
 import { onGameMap } from '@/entities/quest/distance'
 import { DistanceNote } from '@/entities/quest/distance-note'
-import { courseJourney, missionPlace } from '@/entities/quest/journey.server'
+import { checkingPhoto, courseJourney, missionPlace } from '@/entities/quest/journey.server'
 import { FoundPhoto, PlaceStill } from '@/entities/quest/place-still'
+import { WayThere } from '@/entities/quest/way-there'
 import { ownedQuest } from '@/entities/quest/web.server'
 import { CaptureAndSubmit, QuestTimer, ReviewRefresh } from '@/features/submit-evidence'
+import { questOfferForRun } from '@/features/start-quest/web.server'
 import { requireUuid } from '@/shared/http/response'
 import { readActor } from '@/shared/server/auth'
 import { signInPage } from '@/shared/server/web-session/return-path'
@@ -18,8 +20,9 @@ const ended: Record<string, string> = {
   expired: '사진을 내기 전에 제한 시간이 끝났습니다.',
   failed: '사진이 미션 조건과 맞지 않았습니다.',
   cancelled: '운영자가 이 미션을 멈췄습니다.',
-  in_review: '결과를 기다리지 않고 다음 미션을 받을 수 있습니다.',
 }
+
+export const metadata = { title: '미션' }
 
 export default async function QuestPage({ params }: { params: Promise<{ issueId: string }> }) {
   const actor = await readActor()
@@ -30,6 +33,9 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const canSubmit = quest.state === 'issued' || quest.state === 'needs_resubmission'
   const [reward, journey] = quest.state === 'approved'
     ? await Promise.all([rewardForQuest(actor.accountId, id), courseJourney(actor.accountId, quest.runId)]) : []
+  const checking = quest.state === 'in_review' && await checkingPhoto(id)
+  const offer = quest.canRetry ? await questOfferForRun(actor.accountId, quest.runId) : undefined
+  const again = offer?.outcome === 'offer' && [offer.offer, offer.missed].some(item => item?.retry && item.place === quest.place)
   const placeId = canSubmit ? await missionPlace(id) : undefined
   const step = journey?.steps.find(item => item.issueId === id)
   const complete = journey && journey.found.length >= journey.places
@@ -47,21 +53,23 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
       <progress max={journey.places || 1} value={journey.found.length} aria-label="코스 진행" />
     </div>}
     {quest.state !== 'approved' && <p className="order">{quest.action}</p>}
-    {ended[quest.state] && !quest.reviewReason && <p>{ended[quest.state]}</p>}
+    {ended[quest.state] && !quest.reviewReason && <p>{ended[quest.state]}{again && ' 한 번 더 할 수 있습니다.'}</p>}
+    {quest.state === 'in_review' && <p>{checking ? '사진을 확인하고 있습니다. 기다리지 않고 다음 미션을 할 수 있습니다.'
+      : '운영자가 사진을 확인하고 있습니다. 그동안 다음 미션을 하세요. 결과는 내 기록에서 볼 수 있습니다.'}</p>}
     {quest.reviewReason && quest.state !== 'approved' && <p>{quest.state === 'cancelled' ? '중지 사유' : '판정 사유'} · {quest.reviewReason}</p>}
     {canSubmit && <>
       <DistanceNote spot={quest.spot} />
       <p className="pair">
         {onGameMap(quest.spot) && <a className="button secondary" href={'/game-map/index.html?' + new URLSearchParams({ view: '3d', spot: quest.spot.latitude + ',' + quest.spot.longitude, name: quest.place })}>게임 지도</a>}
-        <a className="button secondary" href={`https://map.kakao.com/link/to/${encodeURIComponent(quest.place.replace(/,/gu, ' '))},${quest.spot.latitude},${quest.spot.longitude}`}
-          target="_blank" rel="noreferrer">길 찾기</a>
+        <WayThere secondary place={quest.place} spot={quest.spot} />
       </p>
       <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} />
     </>}
     {reward && <ClaimReward awardId={reward.id} points={reward.points} initialReceipt={reward.claimedAt
       ? { points: reward.points, claimedAt: reward.claimedAt.toISOString() } : undefined} />}
     {canSubmit ? <p className="back links"><a href={'/runs/' + quest.runId}>미션 목록</a><a href={'/places/report?place=' + placeId}>표지판이 없거나 다릅니다</a></p>
-      : <ButtonLink secondary={!!reward && !reward.claimedAt} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 확인'}</ButtonLink>}
+      : <>{again && <ButtonLink href={'/runs/' + quest.runId + '?retry=1'}>한 번 더 하기</ButtonLink>}
+        <ButtonLink secondary={again || !!reward && !reward.claimedAt} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 확인'}</ButtonLink></>}
     {quest.state === 'in_review' && <><ReviewRefresh /><p className="back"><a href={'/quests/' + id}>심사 결과 다시 확인</a></p></>}
     {quest.latestReceiptAt && <p className="fine">기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
   </article>

@@ -42,7 +42,7 @@ async function verifySnapshot(connectionString, storage, after) {
     const { rows } = await client.query(`
       SELECT file_id, object_key, object_version, encode(sha256, 'hex') AS original_hash,
              byte_count, preview_version, inspection_state
-      FROM evidence_files WHERE ($1::uuid IS NULL OR file_id > $1) AND object_version ~ '^[a-f0-9]{64}$'
+      FROM evidence_files WHERE ($1::uuid IS NULL OR file_id > $1) AND object_version ~ '^[a-f0-9]{64}$' AND inspection_state <> 'removed'
       ORDER BY file_id LIMIT $2`, [after, batchLimit + 1]);
     await client.query('COMMIT');
 

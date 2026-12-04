@@ -6,6 +6,8 @@ import { approvalRadius, metersBetween, type Spot } from '@/entities/quest/dista
 import { followPosition, positionNow } from '@/entities/quest/position'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 import { formatQuestTime } from '@/shared/ui/quest-time'
+import { tooMany } from '@/shared/ui/too-many'
+import { within } from '@/shared/ui/within'
 
 const widestError = 30
 
@@ -16,7 +18,7 @@ function approach(coords: GeolocationCoordinates, spot: Spot) {
 }
 
 function cameraProblem(error: unknown) {
-  if (!navigator.onLine || error instanceof TypeError && navigator.mediaDevices) return '인터넷 연결을 확인하고 다시 누르세요.'
+  if (!navigator.onLine || error instanceof TypeError && navigator.mediaDevices || error instanceof DOMException && error.name === 'TimeoutError') return '인터넷 연결을 확인하고 다시 누르세요.'
   if (error instanceof DOMException && error.name === 'NotAllowedError') return '카메라 권한이 꺼져 있습니다. 브라우저 설정에서 카메라를 켜세요.'
   if (!navigator.mediaDevices) return '이 브라우저에서는 카메라를 열 수 없습니다. Safari나 Chrome에서 여세요.'
   return '카메라를 열 수 없습니다. 카메라를 쓰는 다른 앱을 닫고 다시 누르세요.'
@@ -44,6 +46,10 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
 
   useEffect(() => {
     active.current = true
+    if (window.location.hash === '#camera') {
+      window.history.replaceState(null, '', window.location.pathname)
+      void openCamera()
+    }
     return () => {
       active.current = false
       stopLocating()
@@ -97,11 +103,11 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
     try {
       startKey.current ??= crypto.randomUUID()
       const response = await fetch(endpoint + '/capture-sessions', {
-        method: 'POST', headers: { 'Idempotency-Key': startKey.current },
+        method: 'POST', headers: { 'Idempotency-Key': startKey.current }, signal: within(15),
       })
       if (!response.ok) {
         const body = await response.json()
-        setMessage(body.code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : '촬영 요청을 다시 시도하세요.')
+        setMessage(body.code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : response.status === 429 ? tooMany : '카메라를 준비하지 못했습니다. 다시 누르세요.')
         return
       }
       const current = await response.json() as CaptureView
@@ -157,7 +163,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
   async function uploadPhoto(file: Blob) {
     const path = session.current?.uploadPath
     if (!path) throw new Error('Capture expired')
-    const response = await fetch(path, { method: 'PUT', body: file })
+    const response = await fetch(path, { method: 'PUT', body: file, signal: within(60) })
     if (!response.ok) throw new Error((await response.json()).code)
   }
 
@@ -193,6 +199,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
       submitKey.current ??= crypto.randomUUID()
       const response = await fetch(endpoint + '/submissions', {
         method: 'POST',
+        signal: within(15),
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submitKey.current },
         body: JSON.stringify({ sessionId, location: coords ? { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy } : undefined }),
       })
@@ -207,6 +214,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
     } catch (error) {
       const code = error instanceof Error ? error.message : ''
       if (code === 'DEADLINE_PASSED') setMessage('제출 시간이 지났습니다.')
+      else if (code === 'TOO_MANY_REQUESTS') setMessage(tooMany)
       else if (code === 'CAPTURE_EXPIRED' || code === 'Capture expired') {
         session.current = null
         startKey.current = null

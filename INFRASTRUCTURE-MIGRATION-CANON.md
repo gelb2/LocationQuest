@@ -46,7 +46,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs -
 ## 2. 첫 운영 방식과 공급사 의존성
 
 - **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 예약 실행은 만료 상태 정리·수입·백로그 처리에 사용한다. Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
-- **DB.** 앱의 짧은 요청은 트랜잭션을 지원하는 Neon 풀 연결을 사용한다. 다단계 검사는 같은 트랜잭션 안에서 실행한다. 마이그레이션·논리 백업·복원은 직접 연결과 별도 관리 역할을 쓴다. 웹 실행 역할과 사진 검사 역할의 허용·거절 범위는 [운영 DB 권한](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)을 따른다. 로컬과 첫 운영에서 같은 PostgreSQL 메이저 버전을 맞추고 버전 변경은 복원 검사 뒤 채택한다. API와 DB는 선택 가능한 인접 리전에서 실제 왕복 지연을 측정한다. [Neon 연결 풀과 직접 연결](https://neon.com/docs/connect/connection-pooling)
+- **DB.** 앱의 짧은 요청은 트랜잭션을 지원하는 Neon 풀 연결을 사용한다. 다단계 검사는 같은 트랜잭션 안에서 실행한다. DB가 끊은 연결로 보낸 단일 쿼리는 새 연결로 다시 보낸다. 쓰기 쿼리는 같은 내용을 두 번 받아도 결과가 한 건이어야 한다. 마이그레이션·논리 백업·복원은 직접 연결과 별도 관리 역할을 쓴다. 웹 실행 역할과 사진 검사 역할의 허용·거절 범위는 [운영 DB 권한](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)을 따른다. 로컬과 첫 운영에서 같은 PostgreSQL 메이저 버전을 맞추고 버전 변경은 복원 검사 뒤 채택한다. API와 DB는 선택 가능한 인접 리전에서 실제 왕복 지연을 측정한다. [Neon 연결 풀과 직접 연결](https://neon.com/docs/connect/connection-pooling)
 - **권한 적용.** 전용 데이터베이스에 마이그레이션과 역할 권한을 적용한다. 로컬 통합 시험에서도 웹 실행 계정과 사진 검사 계정으로 각각 접속한다. 사진 검사기는 `LOCATIONQUEST_EVIDENCE_DATABASE_URL`을 사용한다. 사진을 접수하면 응답을 보낸 뒤 검사를 시작한다. 실패한 검사는 매시 한 번 예약 실행이 다시 처리하며 `CRON_SECRET`이 맞는 요청만 받는다. DB 제한 시간은 연결 옵션 대신 실행 역할에 저장해 Neon 풀 연결에서도 적용한다. [DB 권한 적용 SQL](db/runtime-grants.sql)
 - **증빙 사진.** 브라우저가 같은 출처의 웹 서버로 사진을 보내고 서버가 소유권을 확인한 뒤 Vercel Blob 비공개 저장소(싱가포르)에 저장한다. 촬영본은 긴 변 1920px의 JPEG이고 파일당 4 MiB까지 받으므로 Vercel 요청 한도 4.5MB 안에 있다. 같은 경로에 다른 파일을 덮어쓰지 않는다. 더 큰 원본을 받게 되면 브라우저 직접 업로드로 바꾼다. 로컬에서는 `LOCATIONQUEST_LOCAL_FILES` 폴더를 쓴다. 검수 화면은 권한 검사 후 작은 미리보기를 제공한다. 큰 원본을 열람해야 하면 인증된 전송 경로와 Vercel 응답 한도를 함께 검증한다. DB에는 논리 객체 키, 실제 버전 또는 불변 파일 키, 해시와 접근 정책을 기록한다. 저장소 주소나 토큰은 서버가 필요할 때 만든다. 클라우드마다 다른 업로드·열람·삭제는 저장소 연결부에서 처리한다. [Vercel Blob 비공개 저장소](https://vercel.com/docs/vercel-blob/private-storage) · [Vercel 파일 전송 한도](https://vercel.com/docs/errors/function_payload_too_large)
 - **환경과 배포.** 로컬·미리보기·운영은 서로 다른 연결·인증 비밀·저장 범위를 쓴다. 미리보기에는 합성 데이터를 사용한다. 스키마 변경은 버전이 붙은 SQL로 관리하고 Vercel 인스턴스 시작 때마다 실행하지 않는다. 운영 배포 전에 백업과 복원 경로를 확인한다. 배포를 되돌릴 때 직전 앱이 새 스키마를 읽고 쓸 수 있는지도 확인한다. 삭제가 필요한 스키마 정리는 이전 앱의 사용을 끝낸 뒤 실행한다.
@@ -72,7 +72,15 @@ PostgreSQL 16.13에서 완주 데이터의 논리 백업을 별도 로컬 DB에 
 
 ### 로컬 사진 백업과 복원
 
-쓰기와 검사 큐 소비를 멈추고 `pg_dump -Fc`로 DB 판본을 보관한다. 같은 시점의 비공개 사진 디렉터리를 보관한다. `pg_dump`의 일관성 범위는 DB이며 파일 복사 시점은 별도로 기록한다. 두 백업 중 하나가 오래되면 행이 정상이어도 사진이 없을 수 있다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html)
+DB를 먼저 백업하고 사진을 복사한다. 접수한 사진은 바뀌지 않으므로 서비스를 멈추지 않아도 백업한 행의 사진이 모두 남는다. 두 명령 모두 DB 소유자의 직접 연결을 `DATABASE_URL`로 받는다.
+
+| 할 일 | 명령 | 확인하는 값 |
+| --- | --- | --- |
+| DB 백업 | `python3 scripts/backup-database.py <저장소 밖의 파일.dump>` | 백업한 시점의 행 수와 내용, 제약·인덱스·함수를 일회용 PostgreSQL에 복원해 대조한다. 같은 이름의 백업은 덮어쓰지 않는다. `DATABASE_URL` 없이 실행하면 있는 백업만 다시 복원해 본다. |
+| 사진 백업 | `node scripts/copy-evidence.mjs save <백업 폴더>` | 접수한 원본과 미리보기를 해시로 확인하며 없는 파일만 복사한다. |
+| 사진 복원 | `node scripts/copy-evidence.mjs restore <백업 폴더>` | 복원한 DB가 가리키는 파일을 서비스 저장소에 되돌린다. |
+
+DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소유자만 읽을 수 있게 저장한다. 참가자가 지운 사진은 다음 백업부터 빠진다. 이전 백업을 복원하면 그 뒤에 지운 사진이 다시 나타나므로 원본 DB의 `evidence_files.removed_at`을 보고 먼저 지운다. `pg_dump`의 주 판본은 서버와 같거나 높아야 한다. 복원한 DB에는 실행 역할을 만들고 `db/runtime-grants.sql`을 적용한다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html)
 
 복원 후보의 `DATABASE_URL`, 절대 경로 `LOCATIONQUEST_LOCAL_FILES`를 유지보수 프로세스에 주입하고 `node scripts/check-evidence-integrity.mjs`를 실행한다. 로컬 SHA-256 버전을 사용하는 원본과 준비된 미리보기를 한 번에 최대 200건씩 검사한다. 다음 조회는 출력의 `nextAfter`를 `--after`로 넘긴다. 원본 누락·크기나 해시 불일치, 미리보기 누락·해시 불일치를 분리한다. 파일을 보완한 뒤 읽기 전용 검사를 다시 실행한다. 외부 저장소 포맷과 파일 권한은 각 운영 호스팅에서 별도로 확인한다.
 

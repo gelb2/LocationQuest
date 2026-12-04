@@ -14,16 +14,22 @@ import subprocess
 import time
 from uuid import UUID
 
+from check_access import check_access
 from check_anonymous_accounts import check_anonymous_accounts
 from check_area_course import check_area_course
+from check_changed_records import check_changed_records
+from check_backup import check_backup
 from check_evidence_review import check_evidence_review
 from check_evidence_snapshot import check_evidence_snapshot
 from check_operator_headers import check_operator_headers
+from check_photo_holds import check_photo_holds
 from check_place_api import check_places
 from check_program_admin import check_program_admin
+from check_course_edition import check_course_edition
 from check_journey import check_journey
 from check_ranking import check_ranking
 from check_quest_cms import check_quest_cms
+from check_second_chance import check_second_chance
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
 from check_hosted_offer import check_hosted_offer
 from check_location_approval import check_location_approval
@@ -502,6 +508,8 @@ def verify(port):
                 assert request("GET", preview)[0] == 401
                 status, _, image = request("GET", preview, raw=True, Cookie=cookie)
                 assert status == 200 and image == previews[0].read_bytes()
+                status, _, small = request("GET", preview + "?size=small", raw=True, Cookie=cookie)
+                assert status == 200 and small[8:12] == b"WEBP" and len(small) < len(image)
                 page = "/admin/submissions/" + submission
                 endpoint = "/api" + page
                 review_body = json.dumps({"stateVersion": 2, "decision": "approved", "reason": "시험 사진 조건 확인"})
@@ -537,6 +545,7 @@ def verify(port):
                 assert "받지 않은 보상" not in request("GET", "/", Cookie=cookie)[2]
                 html = request("GET", "/quests/" + issue, Cookie=cookie)[2]
                 assert "시험 포인트" in html and "수령 시각" in html and "다음 미션 확인" in html
+                subprocess.run(["node", "verification/check-far-offer.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 browser_phase("next", issue)
                 following = query("SELECT issue_id FROM quest_issues WHERE state = 'issued'")
                 query(f"""
@@ -548,7 +557,7 @@ def verify(port):
                 assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{following}'") == "expired"
                 assert query(f"SELECT count(*) FROM quest_submissions WHERE issue_id = '{following}'") == "0"
                 status, _, exhausted = request("GET", path, Cookie=cookie)
-                assert status == 200 and json.loads(exhausted)["outcome"] == "no_candidate"
+                assert status == 200 and json.loads(exhausted)["offer"]["retry"]
                 print("쓰기 행 수. 수락 동시 2건 3행, 재촬영을 포함한 촬영 세션 5행, 사진 접수 6행, 승인 5행, 동시 수령 1행.")
             check_exhausted_review(request, query, origin, cookie)
             check_photo_reuse(request, query, cookie)
@@ -569,14 +578,25 @@ def verify(port):
                                                           env=worker_env, text=True, timeout=12))
 
             image = (Path(pg_socket).resolve() / "evidence-fixtures/plain").read_bytes()
-            photos = [subprocess.check_output([*guarded_node, "--input-type=module", "-e", """
+            def test_photo(tone):
+                """One shot per tone. None is a covered lens."""
+                return subprocess.check_output([*guarded_node, "--input-type=module", "-e", """
                 import sharp from 'sharp';
-                const tone = Number(process.argv[1]);
-                process.stdout.write(await sharp({ create: { width: 64, height: 48, channels: 3, background: { r: tone, g: 90, b: 60 } } }).jpeg().toBuffer());
-            """, str(tone)], cwd=ROOT, env=app_env, timeout=10) for tone in (20, 60, 100, 140, 180)]
+                const tone = Number(process.argv[1]) || 0;
+                const scene = sharp({ create: { width: 64, height: 48, channels: 3, background: { r: tone % 200, g: 90 + Math.floor(tone / 200), b: 60 } } });
+                const sign = { input: { create: { width: 20, height: 16, channels: 3, background: 'white' } }, left: 8, top: 8 };
+                process.stdout.write(await (process.argv[1] === 'None' ? scene : scene.composite([sign])).png().toBuffer());
+                """, str(tone)], cwd=ROOT, env=app_env, timeout=10)
+
+            photos = [test_photo(tone) for tone in (1020, 1060, 1100, 1140, 1180)]
             check_location_approval(request, query, inspect_oidc_photo, photos, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
             check_ranking(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()), cookie)
             check_journey(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
+            check_course_edition(request, query, origin, cookie, guarded_node, owner_env, fixture_id("player"))
+            check_photo_holds(request, query, inspect_oidc_photo, test_photo, photos[0], cookie)
+            check_second_chance(request, query, inspect_oidc_photo, test_photo)
+            check_access(request, query, photos[0])
+            check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"
@@ -585,6 +605,7 @@ def verify(port):
                            inspect_oidc_photo, writes)
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_restore(query, pg_socket)
+            check_backup(query, local_database_url(PG["ENV"].get("USER", "postgres")))
             restored_url = local_database_url(PG["ENV"].get("USER", "postgres"), "restored")
             check_evidence_snapshot(older_snapshot, storage, query, restored_url, guarded_node, worker_env)
             assert request("POST", "/api/local-session/end", Cookie=cookie, Origin="http://other.invalid")[0] == 403

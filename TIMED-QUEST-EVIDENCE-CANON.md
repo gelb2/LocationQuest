@@ -8,7 +8,7 @@
 
 ## 현재 구현과 사진 출처
 
-웹판은 브라우저 카메라 영상의 한 프레임을 캔버스에서 JPEG로 인코딩한다. 현재 화면에는 파일 선택이 없고, 접수 API는 요청 본문에서 촬영 세션 ID만 받는다. 서버는 사진 바이트 해시, 크기와 형식을 기록한다. 검사기는 원본 EXIF 컨테이너 상태를 `present`, `absent`, `unreadable`, `not_applicable` 가운데 하나로 기록한다. EXIF 블록이 없는 JPEG는 `absent`, 블록이 없는 PNG·WebP는 `not_applicable`이다. EXIF 헤더를 읽지 못하면 `unreadable`을 기록한다. 이전 검사에는 상태가 비어 있을 수 있다. 운영 심사에 상태를 표시하고 사진 방향을 맞춘 미리보기에서 원본 메타데이터를 제거한다. 위치 채집과 EXIF의 좌표·시각 추출은 후속 설계에 있다. [사진 인증 조사](research/PHOTO-EVIDENCE-REVIEW-20261203.md) · [Sharp 메타데이터 읽기](https://sharp.pixelplumbing.com/api-input/#metadata) · [Sharp 방향 적용](https://sharp.pixelplumbing.com/api-operation/#autoorient)
+웹판은 브라우저 카메라 영상의 한 프레임을 캔버스에서 JPEG로 인코딩한다. 현재 화면에는 파일 선택이 없고, 접수 API는 요청 본문에서 촬영 세션 ID와 위치만 받는다. 서버는 사진 바이트 해시, 크기와 형식을 기록한다. 검사기는 원본 EXIF 컨테이너 상태를 `present`, `absent`, `unreadable`, `not_applicable` 가운데 하나로 기록한다. EXIF 블록이 없는 JPEG는 `absent`, 블록이 없는 PNG·WebP는 `not_applicable`이다. EXIF 헤더를 읽지 못하면 `unreadable`을 기록한다. 이전 검사에는 상태가 비어 있을 수 있다. 운영 심사에 상태를 표시하고 사진 방향을 맞춘 미리보기에서 원본 메타데이터를 제거한다. EXIF의 좌표·시각 추출은 후속 설계에 있다. [사진 인증 조사](research/PHOTO-EVIDENCE-REVIEW-20261203.md) · [Sharp 메타데이터 읽기](https://sharp.pixelplumbing.com/api-input/#metadata) · [Sharp 방향 적용](https://sharp.pixelplumbing.com/api-operation/#autoorient)
 
 ## 1. 사용자 흐름과 마감
 
@@ -16,7 +16,7 @@
 2. **수락.** 참가자가 제안을 수락하면 서버는 서명과 소유권을 확인하고 현재 조건을 다시 검사한다. 제안이 바뀌면 수락을 저장하지 않고 새 제안을 보여 준다. 같은 수락의 재전송은 기존 발급을 돌려준다. 실제 수락 한 건의 발급·시작·마감은 같은 트랜잭션에서 저장한다.
 3. **촬영.** 발급이 열려 있을 때 서버가 사용자·발급에 속한 촬영 세션을 만든다. 브라우저가 카메라 권한을 요청한다. 위치 권한·재측정 안내는 위치 채집을 연결할 때 제공한다. 위치와 EXIF는 현장 방문과 사진을 살펴보는 보조 신호로 사용한다.
 4. **파일 전송과 접수.** 브라우저가 사진 한 장을 촬영 세션의 업로드 경로로 보내고 서버가 지정된 비공개 객체 키에 저장한다. 서버가 완료된 객체를 확인하고 마감 안에 제출 확정을 기록한다. 업로드가 끝나도 접수 영수증을 받기 전에는 화면에 제출 완료를 표시하지 않는다. 접수 뒤 연결이 끊기면 같은 요청 키로 재시도하거나 현재 상태를 다시 읽는다.
-5. **검사와 심사.** 서버는 접수할 때 파일의 형식·크기·SHA-256을 기록한다. 검사 작업은 크기와 해시를 다시 비교하고, 픽셀 수를 제한해 파일을 디코딩한 뒤 메타데이터를 뺀 미리보기를 만든다. 이번 파일과 같은 프로그램의 이전 파일이 모두 검사를 통과하고 원본 해시가 일치하면 운영자 화면에 같은 파일이 있었다고 표시한다. 운영자는 사진의 장소·행동·미션 조건과 함께 이 단서를 확인해 승인, 실패 또는 재촬영을 판정한다. 마감 전에만 재촬영을 허용한다. 조건 불일치 또는 증빙을 바꾼 AI 편집이 확인되면 실패를 기록한다.
+5. **검사와 심사.** 서버는 접수할 때 파일의 형식·크기·SHA-256을 기록한다. 검사 작업은 크기와 해시를 다시 비교하고, 픽셀 수를 제한해 파일을 디코딩한 뒤 메타데이터를 뺀 미리보기를 만든다. [자동 승인하지 않는 사진](QUEST-SYSTEM-CANON.md#촬영-반경과-메타데이터)은 운영자 화면에 사유를 표시한다. 운영자는 사진의 장소·행동·미션 조건과 함께 이 단서를 확인해 승인, 실패 또는 재촬영을 판정한다. 마감 전에만 재촬영을 허용한다. 조건 불일치 또는 증빙을 바꾼 AI 편집이 확인되면 실패를 기록한다.
 
 화면은 서버 응답의 `serverNow`와 `deadlineAt`에 맞춰 남은 시간을 표시한다. `performance.now()`로 경과 시간을 계산한다. 화면 복귀나 네트워크 재연결 시 남은 시간이 있으면 현재 상태를 읽는다. 표시가 0에 도달하면 만료 확인을 요청한다. 네트워크 지연으로 화면 표시와 서버 시각에 차이가 날 수 있다. 이미 접수한 영수증은 마감 뒤에도 다시 받을 수 있다.
 
@@ -48,15 +48,16 @@ FOR UPDATE SKIP LOCKED;
 
 | 메서드와 경로 | 요청과 응답 |
 | --- | --- |
-| `GET /api/runs/[runId]/quests` | 현재 열린 발급 또는 수락 가능한 제안을 읽는다. 제안에는 장소·촬영점·행동과 사진 조건·제한 시간, 계정·코스·제안에 묶인 서명이 있다. 조회는 DB에 기록하지 않는다. |
+| `GET /api/runs/[runId]/quests` | 현재 열린 발급 또는 수락 가능한 제안을 읽는다. 제안에는 장소·촬영점·행동과 사진 조건·제한 시간, 계정·코스·제안에 묶인 서명이 있다. 시간을 넘긴 미션을 다시 받을 수 있으면 `missed`에 같은 형식으로 함께 준다. 조회는 DB에 기록하지 않는다. |
 | `POST /api/runs/[runId]/quests` | 표시한 제안의 `offerToken`과 `Idempotency-Key`로 수락한다. 새 발급은 `201`, 기존 발급은 `200`이다. 제안이 바뀌면 `409 OFFER_CHANGED`를 반환한다. 같은 키의 다른 수락은 충돌로 처리한다. |
 | `POST /api/quests/[issueId]/expire` | 본인의 촬영 가능 발급을 마감 경계에서 한 번 확인한다. DB 시각이 마감보다 늦고 촬영 상태인 경우만 만료를 저장한다. 접수한 심사 대기는 유지한다. |
 | `GET /api/quests/[issueId]` | 본인 퀘스트의 `issueId`, 상태·버전, `serverNow`, `deadlineAt`, 행동·촬영점, 최근 서버 접수 시각과 새 공개 판정 사유를 반환한다. 공개 안내 전에 저장한 판정 사유는 기존 심사 이력에 보존한다. 만료 작업이 늦어도 현재 DB 시각을 반영해 새 제출 가능 여부를 알려 준다. |
 | `POST /api/quests/[issueId]/capture-sessions` | 촬영 세션을 요청한다. 재시도에는 같은 요청 키를 쓴다. 서버는 세션 ID·만료 시각과 지정 파일에만 쓸 수 있는 짧은 업로드 권한을 돌려준다. 필요 시 아직 유효한 동일 세션의 권한만 다시 발급한다. 위치·사진 파일은 이 요청의 본문에 넣지 않는다. |
 | `DELETE /api/quests/[issueId]/capture-sessions/[sessionId]` | 접수 전의 촬영 세션과 그 세션에 올린 사진을 본인이 폐기한다. 업로드 응답을 잃은 뒤 다시 찍은 사진은 새 세션으로 보낸다. 이미 접수한 사진은 바뀌지 않는다. 같은 요청을 다시 보내도 결과는 같다. |
 | `POST /api/quests/[issueId]/submissions` | `Idempotency-Key`와 촬영 세션 ID를 보낸다. 브라우저가 위치를 얻었으면 `location`에 위도·경도·정확도를 함께 보낸다. 서버는 촬영점까지의 거리만 저장한다. 서버는 촬영 세션에 등록된 객체를 확인한다. 첫 접수는 `201`, 같은 내용의 재전송은 `200`과 같은 `receiptId`·`acceptedAt`을 반환한다. 이미 접수한 영수증은 사진 저장소 조회 없이 반환한다. |
-| `POST /api/admin/submissions/[id]/review` | 운영자 인증, 심사 대상 ID, 기대하는 발급 상태 버전, 판정·사유와 요청 키를 확인한다. 새 판정과 변경 이력을 한 트랜잭션에 저장한다. |
-| `GET /api/evidence/[fileId]/preview` | 본인의 증빙 또는 심사 권한이 있는 항목으로 제한한다. 파일 원본이나 저장소 전역 읽기 권한은 내려주지 않는다. |
+| `POST /api/admin/submissions/[id]/review` | 운영자 인증, 심사 대상 ID, 기대하는 발급 상태 버전, 판정·사유와 요청 키를 확인한다. 새 판정과 변경 이력을 한 트랜잭션에 저장한다. 판정이 끝난 사진은 최신 접수일 때 승인과 실패를 서로 바꿀 수 있다. 기한이 지난 재촬영 요청도 승인할 수 있다. 지운 사진은 승인할 수 없다. |
+| `GET`·`DELETE /api/me/photos` | 본인이 낸 사진 수와 심사 중인 수를 주고, 원본·미리보기·촬영 거리를 지운다. `?photo=<파일 ID>`를 붙이면 한 장만 다룬다. 검사 중인 사진은 남겨 두고 그 수를 돌려준다. 심사 중인 사진을 지우면 기한 안에는 재촬영, 기한이 지났으면 실패가 된다. |
+| `GET /api/evidence/[fileId]/preview` | 본인의 증빙 또는 심사 권한이 있는 항목으로 제한한다. 파일 원본이나 저장소 전역 읽기 권한은 내려주지 않는다. `?size=small`은 목록에 쓰는 너비 360px WebP를 준다. |
 
 권한이 없으면 `401` 또는 자원 노출을 피하는 `404`를 적용한다. 운영 기능 자체에 역할이 없으면 `403`을 적용한다. `409`는 `DEADLINE_PASSED`, `UPLOAD_NOT_READY`, `CAPTURE_EXPIRED`, `STATE_CHANGED`, `IDEMPOTENCY_CONFLICT`처럼 화면이 처리할 수 있는 사유를 반환한다. 요청 형식 오류는 `400`, 파일·본문 용량 초과는 `413`, 지원하지 않는 형식은 `415`로 처리한다. 저장소의 일시 오류는 재시도 가능한 오류로 전달한다. 새 상태 응답마다 서버 시각을 다시 보내며 이미 확정된 마감과 영수증 시각은 유지한다.
 
@@ -71,13 +72,13 @@ FOR UPDATE SKIP LOCKED;
 | `quest_issues` | `issue_id`, `participation_id`, `run_id`, `quest_identity_id`, 버전 고정 참조·표시 문구, `started_at timestamptz`, `deadline_at timestamptz`, `state`, `state_version`. `deadline_at > started_at`. 발급 중복 범위는 [퀘스트 정본](QUEST-SYSTEM-CANON.md#2-퀘스트-중복과-동일-코스-재현)을 따른다. |
 | `quest_start_requests` | `participation_id`, `request_key`, `request_digest`, 반환할 `issue_id`. `UNIQUE(participation_id, request_key)`. 참여 행을 잠근 발급 트랜잭션에서 저장한다. |
 | `capture_sessions` | `capture_session_id`, `issue_id`, `created_at`, `expires_at`, 예상 객체 키, `state`. 요청 키와 세션의 연결은 `capture_requests`에 저장한다. 외부 경로는 서버가 결정하고 세션 만료는 퀘스트 마감 이내로 제한한다. 한 발급에 현재 사용 가능한 촬영 세션은 하나다. |
-| `quest_submissions` | `submission_id`, `issue_id`, `capture_session_id`, `attempt_no`, `request_key`, `request_digest`, `accepted_at timestamptz`, `status`. `UNIQUE(issue_id, request_key)`, `UNIQUE(issue_id, attempt_no)`, `UNIQUE(capture_session_id)`. 제출의 세션이 같은 발급에 속하도록 복합 외래 키를 둔다. |
-| `evidence_files` | `file_id`, `submission_id`, 비공개 객체 키와 불변 버전, 실제 형식·크기·해시, 검수용 미리보기 버전과 검사 상태, EXIF 상태. 검사 결과와 EXIF 상태는 파일 행에 한 번에 저장한다. 삭제 기한 관리는 설계에 남아 있다. MVP는 접수마다 사진 하나를 연결한다. 객체 키·버전의 재연결을 유일 제약으로 막는다. |
+| `quest_submissions` | `submission_id`, `issue_id`, `capture_session_id`, `attempt_no`, `request_key`, `request_digest`, `accepted_at timestamptz`, `status`, 자동 승인 보류 사유 `hold`. `UNIQUE(issue_id, request_key)`, `UNIQUE(issue_id, attempt_no)`, `UNIQUE(capture_session_id)`. 제출의 세션이 같은 발급에 속하도록 복합 외래 키를 둔다. |
+| `evidence_files` | `file_id`, `submission_id`, 비공개 객체 키와 불변 버전, 실제 형식·크기·해시, 검수용 미리보기 버전과 검사 상태, EXIF 상태. 검사 결과와 EXIF 상태는 파일 행에 한 번에 저장한다. 참가자가 지운 사진은 `removed` 상태와 지운 시각, 같은 파일을 가려낼 해시만 남는다. MVP는 접수마다 사진 하나를 연결한다. 객체 키·버전의 재연결을 유일 제약으로 막는다. |
 | `evidence_observations` (설계) | `observation_id`, `submission_id`, 기기 보고 위치·정확도·보고 시각 또는 제한된 EXIF, 거리 구간, 정책 버전, 검사 시각. 원본 좌표·EXIF 접근을 통제하고 보존 기한과 파생 결과를 구분한다. |
 | `evidence_jobs` | `job_id`, `submission_id`, `kind`, `state`, 시도 횟수·예약/임대 시각, 오류 종류. `UNIQUE(submission_id, kind)`로 같은 검사 작업을 중복 등록하지 않는다. |
 | `quest_reviews`, `quest_events` | 담당자와 대상 제출, 요청 키, 판정·사유·시각, 상태 변경 전후와 버전. 새 심사·재심은 행을 추가해 이력을 보존한다. |
 
-발급 상태는 `issued → in_review → approved | failed | needs_resubmission`으로 관리한다. 센서 신호가 불확실하고 사진을 더 볼 필요가 있으면 `in_review`에 둔다. 운영자 판정 사유는 참가자 본인의 퀘스트 상태에서 확인한다. `needs_resubmission → in_review`는 기한 안에 새 촬영 세션으로 다시 접수했을 때만 허용한다. 기존 영수증과 파일은 남기고 최신 접수만 심사 대상으로 삼는다. 제출이 없는 발급은 `expired`, 진행 불가 장소 등 운영자 중지는 `cancelled`를 기록한다. 이미 받은 파일이 명확히 부적합하고 재촬영 기한이 지났다면 기존 접수 이력을 남기고 `failed`로 기록한다. 재시도가 남은 I/O 오류는 검사 대기로 남긴다. 횟수를 모두 쓰면 `inspection_failed`를 기록한다. 파일 검증에서 발견한 불량은 `bad_file`로 기록한다.
+발급 상태는 `issued → in_review → approved | failed | needs_resubmission`으로 관리한다. 센서 신호가 불확실하고 사진을 더 볼 필요가 있으면 `in_review`에 둔다. 운영자 판정 사유는 참가자 본인의 퀘스트 상태에서 확인한다. `needs_resubmission → in_review`는 기한 안에 새 촬영 세션으로 다시 접수했을 때만 허용한다. 기존 영수증과 파일은 남기고 최신 접수만 심사 대상으로 삼는다. 제출이 없는 발급은 `expired`, 진행 불가 장소 등 운영자 중지는 `cancelled`를 기록한다. 제출 없이 `expired`가 된 발급은 참가자가 다시 받을 때 한 번만 `issued`로 돌아간다. 이미 받은 파일이 명확히 부적합하고 재촬영 기한이 지났다면 기존 접수 이력을 남기고 `failed`로 기록한다. 재시도가 남은 I/O 오류는 검사 대기로 남긴다. 횟수를 모두 쓰면 `inspection_failed`를 기록한다. 파일 검증에서 발견한 불량은 `bad_file`로 기록한다.
 
 검사기는 JPEG·PNG·WebP와 1,600만 픽셀 상한을 적용한다. 완성한 JPEG 미리보기를 비공개 임시 파일에 쓴 뒤 전체 파일을 해시로 이름 붙인 경로에 한 번에 연결한다. 같은 경로가 있으면 바이트를 대조해 다시 쓴 결과와 같을 때 사용한다. DB에는 현재 임대 토큰과 종료 상태를 함께 확인해 결과를 저장한다. 미리보기를 만든 뒤 DB 응답을 받기 전에 프로세스가 중단되거나 임대가 만료돼도 다음 검사기가 같은 미리보기를 사용한다. 실패한 한 건 때문에 후속 검사 배치를 건너뛰지 않는다.
 
@@ -119,7 +120,7 @@ JOIN capture_sessions s ON s.issue_id = q.issue_id AND s.capture_session_id = $2
 
 임대 만료 또는 I/O 오류로 4회를 모두 쓰면 작업 실패와 사진의 `inspection_failed`를 같은 트랜잭션에서 기록한다. 운영자 화면은 검사 소진을 표시한다. 담당자는 마감 안에 재촬영을 요청할 수 있고, 실패를 결정할 수 있다. 승인은 검사 결과가 `ready`인 사진에만 허용한다. 검사 소진만으로 참가자의 판정이나 보상을 바꾸지 않는다. [검사 소진 마이그레이션](db/migrations/008_record_exhausted_inspections.sql)
 
-심사와 시험 보상은 역할을 분리한다. 심사는 파일 검사를 거친 접수의 상태·버전과 요청 키를 확인한다. 승인된 발급에 시험 포인트 자격을 연결하고, 자격의 참여 행을 DB 외래 키로 묶는다. 수령은 해당 참가자의 요청 한 건에만 저장한다. 지급 서비스와 현금을 연결할 수 있는 동작은 별도 운영 결정 뒤 정의한다.
+심사와 시험 보상은 역할을 분리한다. 심사는 파일 검사를 거친 접수의 상태·버전과 요청 키를 확인한다. 승인된 발급에 시험 포인트 자격을 연결하고, 자격의 참여 행을 DB 외래 키로 묶는다. 수령은 해당 참가자의 요청 한 건에만 저장한다. 포인트는 발급이 승인 상태인 동안만 점수에 들어간다. 판정을 바꿔도 자격과 수령 시각은 지우지 않는다. 지급 서비스와 현금을 연결할 수 있는 동작은 별도 운영 결정 뒤 정의한다.
 
 ## 5. 첫 구현에서 확인할 결과
 
