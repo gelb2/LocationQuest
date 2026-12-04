@@ -1,4 +1,5 @@
 """Interrupt the database the way a suspended host does, then check the health report, cleanup and migration command."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import subprocess
@@ -9,9 +10,11 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def check_service_health(request, query, app_log, guarded_node, owner_env, worker_env):
-    closed = query(f"SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE usename = '{WEB_ROLE}'")
-    assert int(closed) > 0
-    assert [request("GET", "/api/rankings")[0] for _ in range(6)] == [200] * 6
+    # A request can pick a connection the database has just closed.
+    with ThreadPoolExecutor(4) as people:
+        answers = people.map(lambda _: request("GET", "/api/rankings")[0], range(200))
+        closed = sum(int(query(f"SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE usename = '{WEB_ROLE}'")) for _ in range(10))
+        assert closed > 0 and set(answers) == {200}
     log = app_log.read_text()
     assert "Idle database connection closed 57P01" in log and "terminating connection" not in log
 
@@ -58,4 +61,4 @@ def check_service_health(request, query, app_log, guarded_node, owner_env, worke
     query("DELETE FROM participant_web_identities WHERE subject = 'ended'")
     (storage / keys[1]).unlink()
     query(f"DELETE FROM capture_requests WHERE request_key LIKE 'abandoned%'; DELETE FROM capture_sessions WHERE object_key = '{keys[1]}'")
-    print(f"DB가 유휴 연결 {closed}개를 끊은 뒤 요청 6건이 성공했습니다. 상태 점검이 빠진 DB 변경을 찾았고, 하루 지난 미접수 파일과 만료 세션만 지웠습니다.")
+    print(f"DB가 연결 {closed}개를 끊는 동안 보낸 요청 200건이 모두 성공했습니다. 상태 점검이 빠진 DB 변경을 찾았고, 하루 지난 미접수 파일과 만료 세션만 지웠습니다.")
