@@ -209,8 +209,8 @@ def check_generated_course(request, query, writes, origin, cookie, path, guarded
         return json.loads(result.stdout)
 
     regional = inventory("gyeongan")
-    manifest = json.loads((ROOT / "game-map/public/data/gyeongan/manifest.json").read_text())
-    assert regional["terrain"]["total"] == sum(manifest["counts"].values())
+    scene_counts = json.loads((ROOT / "game-map/public/data/gyeongan/manifest.json").read_text())["counts"]
+    assert regional["terrain"]["total"] == sum(scene_counts.values())
     assert regional["publishedPlaces"] == regional["validMissionsNow"] == 0
     unpublished = inventory("test", run)
     assert not unpublished["runExists"] and unpublished["terrain"] is None
