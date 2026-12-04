@@ -4,7 +4,6 @@ import { db } from '@/shared/server/postgres'
 import type { PlaceDetails } from './contract'
 import { placeInput, reviewInput } from './place-input.server'
 
-export { placeRequestKey } from './place-input.server'
 
 const errors: Record<string, [number, string]> = {
   forbidden: [403, 'PLACE_ADMIN_REQUIRED'],

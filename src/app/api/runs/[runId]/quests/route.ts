@@ -1,6 +1,6 @@
 import { acceptQuestOffer, questOfferForRun } from '@/features/start-quest/web.server'
 import { parseJsonBody } from '@/shared/http/json-body.server'
-import { errorResponse, HttpError, json, requireUuid } from '@/shared/http/response'
+import { errorResponse, HttpError, json, requestKey, requireUuid } from '@/shared/http/response'
 import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
 import { limitRequests } from '@/shared/server/request-limit'
 import { extendWebSession } from '@/shared/server/web-session/store'
@@ -29,7 +29,7 @@ export async function POST(request: Request, { params }: Context) {
     if (!request.body || request.headers.get('content-length') === '0') throw new HttpError(400, 'OFFER_REQUIRED')
     const body = await parseJsonBody(request, 1024)
     if (Object.keys(body).length !== 1) throw new HttpError(400, 'OFFER_REQUIRED')
-    const result = await acceptQuestOffer(actor.accountId, requireUuid(runId), request.headers.get('idempotency-key'), body.offerToken)
+    const result = await acceptQuestOffer(actor.accountId, requireUuid(runId), requestKey(request), body.offerToken)
     await extendWebSession()
     return json(result.body, result.status)
   } catch (error) {
