@@ -4,7 +4,7 @@ import json
 from check_web_oidc import HOST, ORIGIN
 
 
-def check_ranking(request, query, fixture_id, area):
+def check_ranking(request, query, fixture_id, area, operator_cookie):
     run, program = area["course"]["runId"], area["program"]["id"]
 
     def call(method, path, cookie=""):
@@ -57,6 +57,22 @@ def check_ranking(request, query, fixture_id, area):
     empty = call("GET", "/api/me/record", join()[0])[1]
     assert empty == {"done": 0, "courses": 0, "averageSeconds": None, "currentStreak": 0, "bestStreak": 0, "days": []}
 
+    def outcomes():
+        status, _, text = request("GET", "/api/admin/place-outcomes", Cookie=operator_cookie)
+        return status, json.loads(text)
+
+    admin = "(md5('player')::uuid, 'place_admin')"
+    query(f"DELETE FROM account_roles WHERE (account_id, role) = {admin}")
+    assert outcomes()[0] == 403
+    query(f"INSERT INTO account_roles VALUES {admin}")
+    status, report = outcomes()
+    assert status == 200 and request("GET", "/api/admin/place-outcomes")[0] == 401
+    for item in report["places"]:
+        counts = query(f"""SELECT count(*), count(*) FILTER (WHERE state = 'approved') FROM quest_issues JOIN quest_definitions USING (definition_id)
+                           WHERE place_id = '{item["id"]}' AND started_at > now() - interval '30 days'""")
+        assert counts == f"{item['issued']}|{item['approved']}", item
+    assert any(item["outsideRadius"] == 1 and item["distanceMeters"] >= 16 for item in report["places"])
+
     # A new edition of the course lists the same missions, so finished ones stay finished.
     edition = fixture_id("next edition")
     query(f"INSERT INTO course_runs (run_id, program_id, course_version) VALUES ('{edition}', '{program}', 99);"
@@ -66,4 +82,4 @@ def check_ranking(request, query, fixture_id, area):
     home = request("GET", "/", Host=HOST, Cookie=first)[2].replace("<!-- -->", "")
     assert home.count(f'value="{places}"') == 2, "both editions show the finished places"
     query(f"DELETE FROM course_slots WHERE run_id = '{edition}'; DELETE FROM course_runs WHERE run_id = '{edition}'")
-    print("코스별·전체 순위, 익명 이름, 비공개 코스의 접근과 한국 날짜 기준 연속 기록을 확인했습니다.")
+    print("코스별·전체 순위, 익명 이름, 비공개 코스의 접근과 한국 날짜 기준 연속 기록, 장소별 결과를 확인했습니다.")

@@ -36,6 +36,12 @@ def check_operator_headers(request):
     assert status == 401
     headers = {name.lower(): value for name, value in headers.items()}
     assert "no-store" in headers["cache-control"] and "default-src 'none'" in headers["content-security-policy"]
+    status, headers, html = request("GET", "/")
+    headers = {name.lower(): value for name, value in headers.items()}
+    nonce = re.search(r"'nonce-([A-Za-z0-9+/=]+)'", headers["content-security-policy"]).group(1)
+    assert status == 200 and all(script.get("nonce") == nonce for script in Scripts(html).scripts)
+    assert "camera=(self)" in headers["permissions-policy"] and headers["x-content-type-options"] == "nosniff"
     _, headers, _ = request("GET", "/game-map/index.html")
-    assert not any(name.lower() == "content-security-policy" for name in headers)
-    print("운영 HTML의 요청별 nonce, 스크립트 일치, 운영 API와 게임 지도의 정책 범위를 확인했습니다.")
+    headers = {name.lower(): value for name, value in headers.items()}
+    assert "content-security-policy" not in headers and headers["x-frame-options"] == "SAMEORIGIN"
+    print("운영·참가자 HTML의 요청별 nonce, 스크립트 일치, 운영 API와 게임 지도의 정책 범위를 확인했습니다.")

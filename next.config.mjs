@@ -14,6 +14,11 @@ export default {
   env: { LQ_SCHEMA_VERSION: String(schemaVersion) },
   async headers() {
     return [
+      { source: '/:path*', headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=()' },
+      ] },
       { source: '/admin/:path*', headers: operatorHeaders },
       { source: '/api/admin/:path*', headers: [...operatorHeaders, {
         key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
