@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { PlaceSummary, ReviewPlaceForm, placeOperationLabel, placeStateLabel } from '@/features/manage-places'
 import { editablePlace, readPlaceSubmission } from '@/features/manage-places/web.server'

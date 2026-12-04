@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { pendingPhotos } from '@/entities/quest/server/photo-board'
 import { PhotoBoard } from '@/features/review-evidence'

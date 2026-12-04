@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { redirect } from 'next/navigation'
 import { CloseAccount, LocationSetting } from '@/features/own-data'
 import { ownData } from '@/features/own-data/web.server'

@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { DecisionHistory, ReviewForm } from '@/features/review-evidence'
 import { reviewQueue, reviewState } from '@/features/review-evidence/web.server'
 import { requireUuid } from '@/shared/http/response'

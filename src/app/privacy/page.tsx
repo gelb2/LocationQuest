@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { serviceProvider } from '@/shared/server/provider'

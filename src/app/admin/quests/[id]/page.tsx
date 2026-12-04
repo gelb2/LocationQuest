@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { DraftEditor } from '@/features/manage-quests'
 import { placeOptions, readDraft } from '@/features/manage-quests/web.server'
