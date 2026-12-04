@@ -33,15 +33,15 @@ export function waterFragment(reflection) {
         vec2 drift=vec2(cos(a)*.012,cos(b)*.018)+swell*mix(.035,.078,bankSwell)+chop*mix(.07,.11,bankSwell)*fine;
         vec3 normal=normalize(vec3(drift.x,1.,drift.y));
         vec3 bounce=reflect(-view,normal);
-        float fresnel=.11+.56*pow(1.-max(0.,dot(view,normal)),3.6);
+        float fresnel=.10+.86*pow(1.-max(0.,dot(view,normal)),2.7);
         vec3 sky=mix(skyTop,skyLow,1.-smoothstep(-.03,.50,bounce.y));
         ${reflection?`
           vec2 uv=reflectionUv.xy/reflectionUv.w;
-          uv=clamp(uv+drift*.11,.002,.998);
+          uv=clamp(uv+drift*vec2(.045,.085),.002,.998);
           vec3 plan=texture2D(tDiffuse,uv).rgb*.68;
           plan+=texture2D(tDiffuse,clamp(uv+vec2(.002,-.0018),.002,.998)).rgb*.16;
           plan+=texture2D(tDiffuse,clamp(uv-vec2(.002,-.0018),.002,.998)).rgb*.16;
-          sky=mix(sky,plan,.52);
+          sky=mix(sky,plan,.84);
         `:''}
         vec4 basin = texture2D(materialLayers, position / 77. + bend * .032);
         vec4 bedGrain = texture2D(materialLayers, position / 5.3);
@@ -54,10 +54,10 @@ export function waterFragment(reflection) {
         vec3 stones = gravel * vec3(1.04,.95,.74) * .71 + vec3(.035,.032,.021);
         vec3 bed = mix(silt,stones,smoothstep(.29,.64,bedGrain.g)) * (.65+.35*sunColor);
         bed += vec3(.045,.047,.022) * smoothstep(.56,.90,flow*.55+curl*.45) * fine;
-        vec3 body = color * (.57+.48*basin.r+.24*flow) + vec3(.008,.024,.017)*basin.b;
+        vec3 body = color * (.30+.26*basin.r+.12*flow) + vec3(.008,.024,.017)*basin.b;
         float sunlight = getShadowMask();
         vec3 water = mix(bed, body, coverage) * mix(.64, 1., sunlight);
-        water = mix(water, mix(body,sky,.69), fresnel*(.35+.26*coverage));
+        water = mix(water, mix(body,sky,.90), min(.94,fresnel*(.50+.50*coverage)));
 
         float alignment = max(0.,dot(bounce,sun));
         float glint = pow(alignment,170.)*.94 + pow(alignment,40.)*.085;

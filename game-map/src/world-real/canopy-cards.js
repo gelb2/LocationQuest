@@ -59,6 +59,9 @@ export function makeCanopyCards(count) {
       `float canopyDistance = isOrthographic ? 1000. : length(foliageView);
       diffuseColor.a *= 1. - smoothstep(100., 183., canopyDistance);
       #include <alphatest_fragment>`,
+    ).replace(
+      '#include <normal_fragment_begin>',
+      '#include <normal_fragment_begin>\nnormal = normalize(vNormal);',
     );
   };
   const mesh = new THREE.InstancedMesh(geometry, material, count);
