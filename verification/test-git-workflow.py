@@ -95,7 +95,7 @@ $mutation$;
     permissions = repo / "db/runtime-grants.sql"
     approved_roles = permissions.read_text()
     corrupt_grants = (
-        approved_roles.replace("quest_issues, capture_sessions, quest_submissions", "quest_issues, quest_submissions"),
+        approved_roles.replace(" capture_sessions,", ""),
         approved_roles.replace("\nCOMMIT;", '\nGRANT SELECT ON accounts TO :"lq_worker_role";\nCOMMIT;'),
     )
     for text in corrupt_grants:
