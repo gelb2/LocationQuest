@@ -20,7 +20,8 @@ export default async function OperatorLayout({ children }: { children: ReactNode
   const open = sections.filter(section => section.roles.some(role => roles.includes(role)))
   return <>
     {open.length > 0 && <nav className="operator-nav" aria-label="운영 화면">
-      <Link href="/admin">운영</Link>{open.map(section => <Link key={section.path} href={section.path}>{section.name}</Link>)}
+      <Link href="/admin">운영</Link>{open.map(section => section.path === '/admin/places' ? <a key={section.path} href={section.path}>{section.name}</a>
+        : <Link key={section.path} href={section.path}>{section.name}</Link>)}
     </nav>}
     {children}
   </>

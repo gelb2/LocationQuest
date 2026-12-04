@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ClosePlaceForm, PlaceAvailabilityForm, PlaceForm } from '@/features/manage-places'
 import { editablePlace } from '@/features/manage-places/web.server'
+import { OutdatedCourses } from '@/features/manage-quests'
+import { outdatedCourses } from '@/features/manage-quests/server/editions'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { hasRole, readActor } from '@/shared/server/auth'
 
@@ -15,15 +17,17 @@ export default async function EditPlace({ params }: { params: Promise<{ id: stri
     if (error instanceof HttpError) notFound()
     throw error
   }
+  const [outdated, canPublish] = await Promise.all([outdatedCourses(), hasRole(actor.accountId, 'quest_publisher')])
   return <section className="sheet operator-sheet">
     <nav aria-label="운영 경로"><Link href="/admin/places">장소 관리</Link></nav>
     <h1>{place.details.name}</h1>
+    <OutdatedCourses courses={outdated.filter(course => course.places.some(item => item.id === place.target.placeId))} canPublish={canPublish} />
     <div className="quest-workspace">
       <section>
         <h2>장소 수정</h2>
-        {place.missions > 0 && <p>수정해 공개하면 현재 장소 정보로 만든 미션 {place.missions}개가 새 제안에서 빠집니다. 공개한 뒤 <Link href="/admin/quests">퀘스트 관리</Link>에서 다시 게시하세요.</p>}
+        {place.missions > 0 && <p>공개하면 이 장소의 미션이 코스에서 빠집니다. 공개한 뒤 이 화면에서 코스를 다시 여세요.</p>}
         {place.paused && <p>수정해 공개하면 새 발급도 다시 시작됩니다.</p>}
-        <PlaceForm key={place.target.baseVersionId} initial={place.details} target={place.target} publish next="/admin/places" />
+        <PlaceForm key={place.target.baseVersionId} initial={place.details} target={place.target} publish next={'/admin/places/' + place.target.placeId} />
       </section>
       <section className="quest-preview">
         <h2>{place.paused ? '새 발급 중지됨' : '새 발급 가능'}</h2>

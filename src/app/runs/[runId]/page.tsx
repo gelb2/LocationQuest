@@ -6,7 +6,7 @@ import { openCourses } from '@/features/anonymous-account/web.server'
 import { QuestOfferPanel } from '@/features/start-quest'
 import { CourseFacts, CourseMap, courseMapFile, courseName, HowTo } from '@/entities/quest/course'
 import { questStateLabel } from '@/entities/quest/contract'
-import { courseJourney, offeredSpot } from '@/entities/quest/journey.server'
+import { courseJourney, currentEdition, offeredSpot } from '@/entities/quest/journey.server'
 import { FinishCard } from '@/entities/quest/finish-card'
 import { PlaceStill, stillFile } from '@/entities/quest/place-still'
 import { Ranking } from '@/entities/quest/ranking'
@@ -25,9 +25,13 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
   const runId = await params.then(item => item.runId).then(requireUuid).catch(() => notFound())
   const [offer, journey, ranking] = actor ? await Promise.all([questOfferForRun(actor.accountId, runId),
     courseJourney(actor.accountId, runId), questRanking(actor.accountId, runId)]) : []
+  if (!journey || journey.paused) {
+    const newer = await currentEdition(runId)
+    if (newer) redirect('/runs/' + newer)
+  }
   if (!actor || !offer || !journey) return intro(runId, actor?.accountId ?? null)
   const { title, places, steps, found } = journey
-  const spot = offer.outcome === 'offer' ? await offeredSpot(offer.offer.action, offer.offer.place) : undefined
+  const spots = offer.outcome === 'offer' ? await Promise.all([offer.offer, offer.missed].map(item => item && offeredSpot(item.action, item.place))) : []
   const reviewing = steps.filter(step => step.state === 'in_review').length
   const missed = steps.filter(step => ['expired', 'failed', 'cancelled'].includes(step.state)).length
   const total = found.reduce((sum, step) => sum + (step.seconds ?? 0), 0)
@@ -42,7 +46,7 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
         <strong>{journey.paused ? '코스 일시 중지' : '남은 미션 없음'}</strong>
         {journey.paused ? <p>운영자가 새 미션을 잠시 멈췄습니다. 찾은 장소는 그대로 남습니다.</p>
           : <p>{found.length}곳을 찾았습니다.{reviewing > 0 && ` 사진 ${reviewing}장을 심사하고 있습니다.`}{missed > 0 && ` ${missed}곳은 놓쳤습니다.`}</p>}
-      </div> : <QuestOfferPanel key={offer.outcome === 'offer' ? offer.offer.offerToken : offer.issueId} runId={runId} initial={offer} spot={spot}
+      </div> : <QuestOfferPanel key={offer.outcome === 'offer' ? offer.offer.offerToken : offer.issueId} runId={runId} initial={offer} spots={spots}
         place={offer.outcome === 'open' ? steps.find(step => step.issueId === offer.issueId)?.place : undefined} />}
       {complete && <FinishCard title={(title ?? '코스') + ' 완주'} summary={`장소 ${places}곳 · 미션 시간 ${durationLabel(total)}`} map={courseMapFile(title)}
         pictures={found.slice(0, 12).map(step => step.photoId ? '/api/evidence/' + step.photoId + '/preview' : stillFile(step.place))} />}

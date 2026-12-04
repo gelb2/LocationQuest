@@ -48,7 +48,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
       <progress max={journey.places || 1} value={journey.found.length} aria-label="코스 진행" />
     </div>}
     {quest.state !== 'approved' && <p className="order">{quest.action}</p>}
-    {ended[quest.state] && !quest.reviewReason && <p>{ended[quest.state]}</p>}
+    {ended[quest.state] && !quest.reviewReason && <p>{ended[quest.state]}{quest.canRetry && ' 코스에서 한 번 더 받을 수 있습니다.'}</p>}
     {quest.reviewReason && quest.state !== 'approved' && <p>{quest.state === 'cancelled' ? '중지 사유' : '판정 사유'} · {quest.reviewReason}</p>}
     {canSubmit && <>
       <DistanceNote spot={quest.spot} />

@@ -27,7 +27,9 @@ export async function courseJourney(accountId: string, runId: string) {
        LEFT JOIN LATERAL (SELECT submission_id, accepted_at FROM quest_submissions WHERE issue_id = issue.issue_id
          ORDER BY attempt_no DESC LIMIT 1) receipt ON TRUE
        LEFT JOIN evidence_files file ON file.submission_id = receipt.submission_id AND file.inspection_state = 'ready'
-       WHERE participant.account_id = $1 AND issue.run_id = $2
+       WHERE participant.account_id = $1 AND issue.program_id = (SELECT program_id FROM course_runs WHERE run_id = $2)
+         AND (issue.run_id = $2 OR issue.quest_identity_id IN (
+           SELECT listed.quest_identity_id FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = $2))
        ORDER BY issue.started_at, issue.issue_id`, [accountId, runId]),
   ])
   return course && { ...course, steps, found: steps.filter(step => step.state === 'approved') }
@@ -60,10 +62,24 @@ export async function missionPlace(issueId: string) {
 /** Courses in which every mission has been given out and no missed one can be taken again. */
 export async function walkedCourses(accountId: string) {
   const { rows } = await db().query<{ id: string }>(
-    `SELECT issue.run_id AS id FROM program_participations participant JOIN quest_issues issue USING (participation_id)
-     WHERE participant.account_id = $1 AND NOT quest_retry_left(issue, statement_timestamp()) GROUP BY issue.run_id
-     HAVING count(*) >= (SELECT count(*) FROM course_slots slot WHERE slot.run_id = issue.run_id)`, [accountId])
+    `SELECT course.run_id AS id FROM program_participations participant JOIN course_runs course USING (program_id)
+     WHERE participant.account_id = $1 AND NOT EXISTS (
+       SELECT 1 FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = course.run_id AND NOT EXISTS (
+         SELECT 1 FROM quest_issues issue WHERE issue.participation_id = participant.participation_id
+           AND issue.quest_identity_id = listed.quest_identity_id AND NOT quest_retry_left(issue, statement_timestamp())))`, [accountId])
   return rows.map(row => row.id)
+}
+
+/** The open edition that replaced this one, so old links and bookmarks still lead to the course. */
+export async function currentEdition(runId: string) {
+  const { rows: [row] } = await db().query<{ id: string }>(
+    `SELECT newer.run_id AS id FROM course_runs old JOIN course_runs newer ON newer.program_id = old.program_id AND newer.course_version > old.course_version
+     WHERE old.run_id = $1 AND old.paused_at IS NOT NULL AND newer.paused_at IS NULL AND EXISTS (
+       SELECT 1 FROM course_slots a JOIN quest_definitions x ON x.definition_id = a.definition_id
+       JOIN quest_definitions y ON y.quest_identity_id = x.quest_identity_id JOIN course_slots b ON b.definition_id = y.definition_id
+       WHERE a.run_id = old.run_id AND b.run_id = newer.run_id)
+     ORDER BY newer.course_version DESC LIMIT 1`, [runId])
+  return row?.id
 }
 
 /** The photo point behind an offer, so the participant can see how far it is before the clock starts. */

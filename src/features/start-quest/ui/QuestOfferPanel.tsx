@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
-import type { QuestOfferResult } from '@/entities/quest/contract'
+import type { QuestOffer, QuestOfferResult } from '@/entities/quest/contract'
 import { approvalRadius, metersBetween, walkMinutes, type Spot } from '@/entities/quest/distance'
 import { Distance, metersTo } from '@/entities/quest/distance-note'
 import { PlaceStill } from '@/entities/quest/place-still'
@@ -12,8 +12,9 @@ import { WayThere } from '@/entities/quest/way-there'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { durationLabel } from '@/shared/ui/quest-time'
 
-export function QuestOfferPanel({ runId, initial, spot, place }: {
-  runId: string; initial: QuestOfferResult; spot?: Spot; place?: string
+/** `spots` are the photo points of the offered mission and of the missed one. */
+export function QuestOfferPanel({ runId, initial, spots, place }: {
+  runId: string; initial: QuestOfferResult; spots: (Spot | undefined)[]; place?: string
 }) {
   const router = useRouter()
   const key = useRef<string | null>(null)
@@ -23,14 +24,21 @@ export function QuestOfferPanel({ runId, initial, spot, place }: {
   const [message, setMessage] = useState('')
   const { following, reading, start } = usePosition()
   const endpoint = '/api/runs/' + runId + '/quests'
-  const point = current === initial ? spot : undefined
+  const [retrying, setRetrying] = useState(false)
+  const point = current === initial ? spots[0] : retrying ? spots[1] : undefined
   const [checked, setChecked] = useState<number | null>(null)
   const meters = point ? metersTo(point, reading) ?? checked : null
   const tooFar = (distance: number) => current.outcome === 'offer' && walkMinutes(distance) * 60 > current.offer.durationSeconds
   const arrived = meters !== null && meters <= approvalRadius
   const far = meters !== null && tooFar(meters)
 
-  /** A mission that runs out never comes back, so the first tap checks that the place can be reached in time. */
+  function retry(missed: QuestOffer) {
+    setChecked(null)
+    setRetrying(true)
+    setCurrent({ outcome: 'offer', offer: missed })
+  }
+
+  /** A mission that runs out comes back only once, so the first tap checks that the place can be reached in time. */
   async function checkAndAccept() {
     if (point && meters === null) {
       setPending(true)
@@ -65,6 +73,7 @@ export function QuestOfferPanel({ runId, initial, spot, place }: {
         const latest = await fetch(endpoint, { cache: 'no-store' })
         if (!latest.ok) throw new Error('Offer refresh failed')
         setCurrent(await latest.json())
+        setRetrying(false)
         key.current = null
         setMessage('미션 상태가 바뀌었습니다. 새 안내를 확인하세요.')
         return
@@ -93,11 +102,12 @@ export function QuestOfferPanel({ runId, initial, spot, place }: {
       <PlaceStill place={current.offer.place} />
       <h2>{current.offer.place}</h2>
       <p className="order">{current.offer.action}</p>
-      <p>제한 시간 · {durationLabel(current.offer.durationSeconds)}</p>
+      <p>제한 시간 · {durationLabel(current.offer.durationSeconds)}{current.offer.retry && ' · 놓친 미션이라 이번이 마지막입니다.'}</p>
       {point && following && <Distance reading={reading} meters={meters}>{far && '제한 시간 안에 도착할 수 없습니다. 가까이 간 뒤 수락하세요.'}</Distance>}
       {far && point && <WayThere place={current.offer.place} spot={point} />}
       <button type="button" className={far ? 'secondary' : undefined} disabled={pending} onClick={checkAndAccept}>
         {pending ? '확인 중' : arrived ? '미션 수락하고 카메라 열기' : '미션 수락'}</button>
+      {current.missed && <button type="button" className="secondary" disabled={pending} onClick={() => retry(current.missed!)}>놓친 미션 다시 하기 · {current.missed.place}</button>}
     </section>}
     {message && <p role="status">{message}</p>}
   </>

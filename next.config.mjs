@@ -20,6 +20,8 @@ export default {
         { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=()' },
       ] },
       { source: '/admin/:path*', headers: operatorHeaders },
+      // An operator standing at the sign fills in the photo point from the phone. Links here load the page anew to get this policy.
+      { source: '/admin/places/:path*', headers: [{ key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), payment=()' }] },
       { source: '/api/admin/:path*', headers: [...operatorHeaders, {
         key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
       }] },
