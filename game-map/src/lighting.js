@@ -2,6 +2,12 @@ import profiles from './lighting-profile.json' with { type:'json' };
 
 export { profiles };
 
+/** Light of the surveyed region. It keeps the sun position of the shared profile. */
+export function regionLight(dusk) {
+  const name = dusk ? 'dusk' : 'day', shared = profiles[name], own = profiles.region[name];
+  return { ...shared, ...own, sun: { ...shared.sun, ...own.sun } };
+}
+
 export function projectShadow(x,z,height,[sunX,sunY,sunZ]){
   return [x-height*sunX/sunY,z-height*sunZ/sunY];
 }

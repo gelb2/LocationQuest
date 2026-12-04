@@ -31,7 +31,7 @@ function signMaterial(names, compact) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({ name: 'Shop signs', map, roughness: .62 });
+  return new THREE.MeshStandardMaterial({ name: 'Shop signs', map, roughness: .62, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0 });
 }
 
 function signUv(index) {
@@ -126,4 +126,8 @@ export function assembleBuildingDetails(group, data, ground, replaced, compact) 
     if (mesh) mesh.name = materials[name].name;
     else materials[name].dispose();
   }
+  return dusk => {
+    materials.sign.emissiveIntensity = dusk ? .55 : 0;
+    materials.glass.emissive.set(dusk ? '#7d5a33' : '#000');
+  };
 }

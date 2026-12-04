@@ -29,3 +29,9 @@ THREE.ShaderChunk.fog_fragment = `
   vec3 hazeColor = fogColor * (.93 + .30 * pow(hazeAim, 3.)) + vec3(.16, .115, .06) * pow(hazeAim, 6.);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor, min(.93, haze));
 #endif`;
+
+// The shadow map covers the ground near the camera only, so its border fades out instead of cutting a line.
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+  'return mix( 1.0, shadow, shadowIntensity );', `
+  vec2 shadowEdge = min(shadowCoord.xy, 1. - shadowCoord.xy);
+  return mix(1., shadow, shadowIntensity * smoothstep(0., .08, min(shadowEdge.x, shadowEdge.y)));`);

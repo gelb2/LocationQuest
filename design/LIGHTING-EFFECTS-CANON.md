@@ -58,3 +58,11 @@
 2D 창·지붕·나무·난간의 밝은 면은 같은 태양 방향을 읽는다. 건물 옆면과 나무 줄기의 투사 그림자는 발밑에서 우하단으로 이어진다. 바닥 그림자는 한 층에 모아 한 번 합성하고 수면 범위를 뺀다. 지붕의 윗면은 면 자체의 명암과 광원 쪽 가장자리 색을 분리한다. 유리·금속의 반사는 각 재질의 안쪽에 제한한다. [Godot 2D 광원과 그림자](https://docs.godotengine.org/en/stable/tutorials/2d/2d_lights_and_shadows.html) · [Derek Yu의 픽셀 아트 명암](https://derekyu.com/makegames/pixelart2.html)
 
 3D는 한 방향광의 PCF 그림자 맵을 지면·교량·벽체·나무·수면에 나누어 읽힌다. 수면의 직사광 반짝임과 유리·난간의 직접 반사점도 같은 그림자 맵을 읽는다. 그늘 안에서는 직사광이 줄고 하늘 반사와 재질색은 남는다. [Three.js 방향광](https://threejs.org/docs/pages/DirectionalLight.html) · [Three.js 그림자](https://threejs.org/manual/pages/shadows.html)
+
+### 실제 지형판의 그림자 범위와 저녁 조명
+
+그림자 맵은 카메라가 보는 땅만 덮는다. 근접 시점은 반지름 130~190m, 전체 구도는 지도 전체다. 카메라가 범위의 12%보다 적게 움직이면 앞서 그린 그림자를 다시 쓴다. 경계에서는 그림자를 서서히 옅게 한다. [범위 계산](../game-map/src/world-real/shadow-area.js)
+
+실제 지형판의 해 색과 세기, 하늘, 노출, 안개는 [광원 설정](../game-map/src/lighting-profile.json)의 `region`에 둔다. 해의 방향은 두 지도가 함께 쓰는 값을 따른다. 사진 재질의 평균색으로 나눈 색을 곱해 코드에 적은 색이 화면의 색이 되게 한다. [재질](../game-map/src/world-real/materials.js)
+
+저녁에는 광주시 가로등 자료의 위치마다 길 위의 빛 웅덩이와 등의 번짐을 그린다. 광원 객체를 만들지 않고 두 묶음으로 그린다. 간판과 상가 유리도 켠다. [가로등 빛](../game-map/src/world-real/lamp-glow.js)
