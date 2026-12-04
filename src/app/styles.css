@@ -55,6 +55,18 @@ button.secondary { background: #f6f9f6; }
 .operator-form input { display: block; width: 100%; padding: 8px; border: 1px solid #748176; font: inherit; }
 .operator-history { padding-inline-start: 24px; overflow-wrap: anywhere; }
 .operator-history li { margin-block: 12px; border-block-start: 1px solid #748176; padding-block-start: 8px; }
+.operator-sheet { max-width: none; }
+.operator-sheet nav { margin-bottom: 12px; }
+.quest-workspace { display: grid; gap: 24px; }
+.quest-preview { background: #e8efeb; border-inline-start: 4px solid #245d70; padding: 16px; min-width: 0; }
+.quest-preview h2 { margin-top: 0; }
+.operator-list { list-style: none; padding: 0; }
+.operator-list li { padding-block: 12px; border-block-start: 1px solid #748176; }
+.operator-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mission-fields { display: grid; gap: 12px; min-width: 0; width: 100%; margin: 0; padding: 12px; border: 1px solid #748176; }
+.mission-fields button { justify-self: start; }
+.operator-archive { margin-top: 16px; }
+@media (min-width: 800px) { .quest-workspace { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 
 .mission-offer { border-block: 1px solid #748176; margin-block: 16px; padding-block: 12px; }
 .mission-offer h2 { margin-top: 0; }

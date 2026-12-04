@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
-import { digest, readApprovedCourse } from './quest-course/reviewed-input.mjs';
-import { collectCourse, publishCourse } from './quest-course/repository.mjs';
+import { digest, readApprovedCourse } from '../src/entities/quest/server/course/reviewed-input.mjs';
+import { collectCourse, publishCourse } from '../src/entities/quest/server/course/repository.mjs';
 
 async function run() {
   const [file, option, approval, ...extra] = process.argv.slice(2);

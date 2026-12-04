@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
 const root = resolve('src');
-const paths = readdirSync(root, { recursive: true }).filter(path => /\.tsx?$/.test(path));
+const paths = readdirSync(root, { recursive: true }).filter(path => /\.(?:tsx?|mjs)$/.test(path));
 const files = new Set(paths.map(path => join(root, path)));
 const order = ['shared', 'entities', 'features', 'app'];
 const edges = new Map();

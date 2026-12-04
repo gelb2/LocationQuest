@@ -1,4 +1,4 @@
-import { digest, formatQuest } from './reviewed-input.mjs';
+import { CourseValidationError, digest, formatQuest } from './reviewed-input.mjs';
 
 export async function collectCourse(client, course) {
   const missions = [];
@@ -15,7 +15,7 @@ export async function collectCourse(client, course) {
        FOR SHARE OF p`,
       [mission.placeId, mission.placeVersionId, mission.entranceId, course.areaCode],
     );
-    if (!place) throw new Error(label + '의 공개 장소·지역·검수 입구를 확인하세요.');
+    if (!place) throw new CourseValidationError(label + '의 공개 장소·지역·검수 입구를 확인하세요.');
     let item = null;
     if (mission.itemId) {
       ({ rows: [item] } = await client.query(
@@ -26,12 +26,12 @@ export async function collectCourse(client, course) {
          FOR SHARE OF i, o`,
         [mission.placeId, mission.placeVersionId, mission.itemId, mission.observationId],
       ));
-      if (!item) throw new Error(label + '의 활성 상품과 유효한 가격 관측을 확인하세요.');
+      if (!item) throw new CourseValidationError(label + '의 활성 상품과 유효한 가격 관측을 확인하세요.');
     }
     const wording = formatQuest(mission, place, item);
-    if (wording.action.length > 1200) throw new Error(label + '의 표시 문장이 너무 깁니다.');
+    if (wording.action.length > 1200) throw new CourseValidationError(label + '의 표시 문장이 너무 깁니다.');
     const identity = [wording.actionFamily, mission.placeId, mission.targetId, wording.criteriaFamily];
-    if (seen.has(identity.join(':'))) throw new Error(label + '은 같은 코스의 앞 미션과 중복됩니다.');
+    if (seen.has(identity.join(':'))) throw new CourseValidationError(label + '은 같은 코스의 앞 미션과 중복됩니다.');
     seen.add(identity.join(':'));
     missions.push({ ...mission, place, item, ...wording, identity });
   }
@@ -83,7 +83,7 @@ export async function publishCourse(client, course, missions, approvedDigest) {
   );
   if (prior.length) {
     if (prior.length === 1 && prior[0].run_id === course.runId && prior[0].digest === approvedDigest) return 'existing';
-    throw new Error('이미 등록한 코스 ID나 프로그램 판본은 덮어쓸 수 없습니다.');
+    throw new CourseValidationError('이미 등록한 코스 ID나 프로그램 판본은 덮어쓸 수 없습니다.');
   }
 
   // Shared with the issuing function to prevent concurrent identity merges.
@@ -95,7 +95,7 @@ export async function publishCourse(client, course, missions, approvedDigest) {
   const identities = new Set();
   for (const [index, mission] of missions.entries()) {
     const identity = await identityFor(client, mission);
-    if (identities.has(identity.representative)) throw new Error('병합 이력이 같은 미션을 한 코스에 넣을 수 없습니다.');
+    if (identities.has(identity.representative)) throw new CourseValidationError('병합 이력이 같은 미션을 한 코스에 넣을 수 없습니다.');
     identities.add(identity.representative);
     const copyId = await copyFor(client, mission);
     const { rows: [definition] } = await client.query(

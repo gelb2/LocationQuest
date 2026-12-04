@@ -3,24 +3,26 @@ import { createHash } from 'node:crypto';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iu;
 const kinds = new Set(['entrance-sign', 'product-price']);
 
+export class CourseValidationError extends Error {}
+
 export function digest(value) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
 
 function id(value, field) {
-  if (typeof value !== 'string' || !uuid.test(value)) throw new Error(field + '에 UUID가 필요합니다.');
+  if (typeof value !== 'string' || !uuid.test(value)) throw new CourseValidationError(field + '에 UUID가 필요합니다.');
   return value.toLowerCase();
 }
 
 function boundedInt(value, max, field) {
-  if (!Number.isInteger(value) || value < 1 || value > max) throw new Error(field + '의 범위를 확인하세요.');
+  if (!Number.isInteger(value) || value < 1 || value > max) throw new CourseValidationError(field + '의 범위를 확인하세요.');
   return value;
 }
 
 export function readApprovedCourse(input) {
   if (!input || !Array.isArray(input.missions) || input.missions.length < 1 || input.missions.length > 50 ||
       typeof input.areaCode !== 'string' || !input.areaCode.trim() || input.areaCode.length > 80) {
-    throw new Error('지역 코드를 입력하고 검수한 미션을 1~50개 등록하세요.');
+    throw new CourseValidationError('지역 코드를 입력하고 검수한 미션을 1~50개 등록하세요.');
   }
   return {
     programId: id(input.programId, 'programId'),
@@ -29,7 +31,7 @@ export function readApprovedCourse(input) {
     areaCode: input.areaCode.trim(),
     missions: input.missions.map((mission, index) => {
       const row = '미션 ' + (index + 1);
-      if (!mission || !kinds.has(mission.kind)) throw new Error(row + '의 행동 양식을 확인하세요.');
+      if (!mission || !kinds.has(mission.kind)) throw new CourseValidationError(row + '의 행동 양식을 확인하세요.');
       return {
         kind: mission.kind,
         placeId: id(mission.placeId, row + ' placeId'),

@@ -15,6 +15,7 @@ from uuid import UUID
 
 from check_evidence_review import check_evidence_review
 from check_place_api import check_places
+from check_quest_cms import check_quest_cms
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab, disposable_issuer
 from check_web_oidc import check_web_oidc, disposable_web_issuer
@@ -55,7 +56,7 @@ def check_restore(query, pg_socket):
     pg_args = ["-h", str(pg_socket), "--dbname"]
     env = PG["ENV"]
     tables = (
-        "accounts", "account_roles", "operator_role_audit",
+        "accounts", "account_roles", "operator_role_audit", "quest_course_drafts", "course_runs", "course_availability_audit",
         "places", "place_versions", "place_entrance_versions", "place_observations", "place_submissions",
         "quest_issues", "quest_submissions", "evidence_files", "evidence_jobs", "quest_reviews",
         "test_reward_awards", "test_reward_claims",
@@ -514,6 +515,7 @@ def verify(port):
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_generated_course(request, query, writes, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
                                    guarded_node, app_env)
+            check_quest_cms(request, query, origin, cookie, fixture_id)
             check_places(request, query, origin, cookie, fixture_id, issue)
             check_web_oidc(request, query, fixture_id("morning"), oidc, (app_log, db_log))
             check_restore(query, pg_socket)
