@@ -4,7 +4,7 @@
 
 ## 저장소와 판본
 
-작업 위치는 `/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest`다. 프로그램과 참가자 등록, 운영 로그인 폼, 미션 제안 서명과 재촬영 수정까지 `develop`에 통합돼 있다. 새 작업은 `develop`에서 분기한다. `main`은 `e16796a`다. 별도 작업트리 `/Users/sokol/Git/LocationQuest-QuestServer`는 다른 세션의 작업을 보존한다. 원격은 비공개 저장소 `gelb2/LocationQuest`다. 작업 브랜치를 올려 `develop` 대상 PR로 병합한다.
+작업 위치는 `/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest`다. 프로그램과 참가자 등록, 운영 로그인 폼, 미션 제안 서명과 재촬영 수정까지 `develop`에 통합돼 있다. 새 작업은 `develop`에서 분기한다. `main`은 `e16796a`다. 원격은 비공개 저장소 `gelb2/LocationQuest`다. 작업 브랜치를 올려 `develop` 대상 PR로 병합한다.
 
 작업을 이어받을 때 PRD를 먼저 확인한 뒤 하위 정본, 코드, 검증 순으로 처리한다. 작업은 현재 `develop`에서 분기하고 `develop`으로 병합한다. `main`에는 `develop`만 병합한다. 맥미니의 기존 macOS·Node.js·Python 3·PostgreSQL 16 도구를 쓴다. Docker·Ubuntu·Linux 환경이나 Ruby 등 새 런타임 설치로 우회하면 ADR 위반이다. 브라우저는 맥미니의 Safari에서 직접 확인한다. [분기 정책](BRANCH-MANAGEMENT.md) · [실행 환경 ADR](ADR-001-MACOS-NATIVE.md)
 
