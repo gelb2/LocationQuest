@@ -1,0 +1,38 @@
+import groovy.json.JsonOutput
+
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def gameOrigin = providers.gradleProperty('locationQuestOrigin')
+    .orElse('https://locationquest-preview.example').get()
+def parsedOrigin = new URI(gameOrigin)
+if (parsedOrigin.scheme != 'https' || !parsedOrigin.host ||
+    !parsedOrigin.host.contains('.') || gameOrigin != "https://${parsedOrigin.host}") {
+    throw new GradleException('locationQuestOrigin must be an HTTPS origin without a port or path.')
+}
+
+def gamePackage = providers.gradleProperty('locationQuestApplicationId')
+    .orElse('app.locationquest.preview').get()
+def statements = JsonOutput.toJson([[
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: [namespace: 'web', site: gameOrigin]
+]])
+
+android {
+    namespace 'app.locationquest.android'
+    compileSdk 36
+    defaultConfig {
+        applicationId gamePackage
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+        manifestPlaceholders = [gameHost: parsedOrigin.host, gameUrl: gameOrigin + '/']
+        resValue 'string', 'game_asset_statements', statements.replace('"', '\\"')
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

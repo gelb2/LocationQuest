@@ -2,18 +2,23 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const generatedMap = 'public/game-map';
+const generatedPaths = ['public/game-map', 'android/.gradle', 'android/build', 'android/app/build', 'build'];
 const ignored = new Set(['.git', '.next', 'dist', 'node_modules', 'references']);
 
+function ignoredPath(path) {
+  return generatedPaths.some(directory => path === directory || path.startsWith(directory + '/')) ||
+    path.split('/').some(part => ignored.has(part));
+}
+
 export function isProjectDocument(path) {
-  return !path.startsWith(generatedMap + '/') && /\.(md|html)$/u.test(path) && !path.split('/').some(part => ignored.has(part));
+  return /\.(md|html)$/u.test(path) && !ignoredPath(path);
 }
 
 function documents(root, prefix = '') {
   const files = [];
   for (const entry of readdirSync(resolve(root, prefix), { withFileTypes: true })) {
     const path = posix.join(prefix, entry.name);
-    if (entry.isDirectory() && path !== generatedMap && !ignored.has(entry.name)) files.push(...documents(root, path));
+    if (entry.isDirectory() && !ignoredPath(path)) files.push(...documents(root, path));
     else if (entry.isFile() && isProjectDocument(path)) files.push(path);
   }
   return files;
