@@ -1,6 +1,6 @@
 # LocationQuest 루비얀카 실행 절차
 
-[`lubyanka-oracle-scaffold` 0.13.1](https://www.npmjs.com/package/lubyanka-oracle-scaffold/v/0.13.1)를 잠금 파일에 고정한다. [최상위 기획 정본](PRD.md), [문서 관계도](CANONICAL.md), [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [실행 정답지](lubyanka-oracle.json)를 함께 읽는다.
+[`lubyanka-oracle-scaffold` 0.13.2](https://www.npmjs.com/package/lubyanka-oracle-scaffold/v/0.13.2)를 잠금 파일에 고정한다. [최상위 기획 정본](PRD.md), [문서 관계도](CANONICAL.md), [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [실행 정답지](lubyanka-oracle.json)를 함께 읽는다.
 
 ## 지시를 받으면
 
