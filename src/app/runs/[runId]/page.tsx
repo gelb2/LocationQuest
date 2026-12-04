@@ -11,6 +11,7 @@ import { courseBoards } from '@/entities/quest/course-boards'
 import { CourseFacts, courseMapFile, courseName, courseSpot, HowTo } from '@/entities/quest/course'
 import { questStateLabel } from '@/entities/quest/contract'
 import { courseJourney, currentEdition, offeredSpot, sharedCourse } from '@/entities/quest/journey.server'
+import { gameMapAt } from '@/entities/quest/game-map'
 import { FinishCard } from '@/entities/quest/finish-card'
 import { PlaceStill, stillFile } from '@/entities/quest/place-still'
 import { Race } from '@/entities/quest/race'
@@ -51,7 +52,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const race = await courseRace(actor.accountId, runId, null)
   const mine = race.find(runner => runner.me), total = mine?.finds.at(-1) ?? 0
   const complete = places > 0 && found.length >= places
-  const { region } = courseSpot(title)
+  const { region, start } = courseSpot(title), map = start && gameMapAt(start)
   return <section className="sheet run">
     <div className="lead">
       <h1>{title ?? '미션'}</h1>
@@ -78,7 +79,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
           <span>{step.place}{step.state !== 'approved' && <em>{questStateLabel[step.state]}</em>}</span>
         </Link></li>)}
       </ul>
-      {found.length > 0 && <p><a href="/game-map/index.html?view=3d">다녀온 곳을 지도에서 보기</a></p>}
+      {map && <p><a className="button secondary wide" href={map}>3D 지도에서 보기</a></p>}
       <h2>친구와 겨루기</h2>
       {code && code !== mine?.code && <EnterRace runId={runId} code={code} />}
       {race.length > 1 ? <Race runners={race} places={places} /> : <p>주소를 받은 친구가 참가하면 서로의 찾은 수와 시간이 여기에 나옵니다.</p>}
@@ -96,7 +97,7 @@ async function intro(runId: string, accountId: string | null, code: string | nul
   if (!course && !accountId) redirect(signInPage('/runs/' + runId))
   if (!course) notFound()
   const race = code ? await courseRace(null, runId, code) : []
-  const name = courseName(course)
+  const name = courseName(course), { start } = courseSpot(name), map = start && gameMapAt(start)
   return <section className="sheet run">
     <div className="lead">
       <CourseBoard course={course} />
@@ -107,6 +108,7 @@ async function intro(runId: string, accountId: string | null, code: string | nul
     </div>
     <div className="rest">
       <HowTo />
+      {map && <p><a className="button secondary wide" href={map}>3D 지도에서 둘러보기</a></p>}
       <p className="back"><ShareButton path={'/runs/' + runId} text={name}>코스 공유</ShareButton></p>
     </div>
   </section>
