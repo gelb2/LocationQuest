@@ -63,12 +63,13 @@ GRANT SELECT ON
   places, place_versions, place_entrance_versions, place_items, place_observations,
   place_sources, place_version_sources, place_submissions, programs, program_participations,
   quest_issues, quest_missed_attempts, capture_sessions, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
-  course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, schema_migrations
+  course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, race_friends, schema_migrations
 TO :"lq_web_role";
 
 GRANT SELECT (account_id, nickname, operator_ready) ON account_credentials TO :"lq_web_role";
 GRANT SELECT (run_id, definition_id) ON course_slots TO :"lq_web_role";
 GRANT INSERT, DELETE, UPDATE (expires_at) ON participant_web_sessions TO :"lq_web_role";
+GRANT INSERT ON race_friends TO :"lq_web_role";
 GRANT INSERT (account_id, page, network) ON operator_access TO :"lq_web_role";
 GRANT INSERT ON quest_course_drafts, course_runs, quest_definitions, quest_identities, quest_copy_variants, course_slots TO :"lq_web_role";
 GRANT UPDATE (title, missions, state, revision, published_run_id, updated_by, updated_at) ON quest_course_drafts TO :"lq_web_role";
