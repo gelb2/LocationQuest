@@ -11,7 +11,7 @@
     37.4116
   ],
   "projection": "EPSG:5186",
-  "elevationPitch": 24,
+  "elevationPitch": 12,
   "sources": {
     "river_zone": {
       "file": "river.zip",
@@ -138,6 +138,17 @@
       "format": "geojson",
       "crs": "EPSG:4326",
       "sha256": "1f41cbe2c95d22718c210fd07012a890f6b8c677611155d79e61eae0de0e90e0"
+    },
+    "contours": {
+      "file": "gyeongan-contours-20251120.geojson.gz",
+      "archive": "source/gyeongan-contours-20251120.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "e0c3a5144ce67e4ada81f72c0fd36c4a3e6c873d9615bd82fcd74982841bacbf"
     }
   },
   "featured": [

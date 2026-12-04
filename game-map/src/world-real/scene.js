@@ -164,6 +164,10 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   return {
     scene,
     roadAt,
+    // The three modelled buildings are taller than the height their record carries.
+    tops: new Map([
+      terminal && [terminal.item.id, terminal.floor + terminal.eave + 2], hospital && [hospital.item.id, hospital.upperRoof], gaTower && [gaTower.item.id, gaTower.roof],
+    ].filter(Boolean)),
     streetViews: { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views },
     compile(camera) {
       sky.follow(camera);

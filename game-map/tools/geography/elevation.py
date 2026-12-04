@@ -1,14 +1,22 @@
-"""Resample the Copernicus DSM, keeping its vertical reference explicit."""
+"""Bare ground from the city's contour lines. The Copernicus surface model only sets the water level."""
+from gzip import open as gzip_open
+import json
 import math
 from statistics import median
 
 import numpy as np
 import rasterio
-from shapely.geometry import Point
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+from scipy.ndimage import gaussian_filter
+from shapely.geometry import Point, shape
+
+from geometry import parts
+
+SPACING = 8  # metres between samples along a contour
 
 
 class Elevation:
-    def __init__(self, path, frame, water, pitch, margin):
+    def __init__(self, path, contours, frame, water, pitch, margin):
         self.frame = frame
         self.water = water
         west, north, east, south = frame.extent.bounds
@@ -30,12 +38,33 @@ class Elevation:
         if len(wet_samples) < 8:
             raise ValueError("Not enough water DSM cells to set a visual datum")
         self.datum = round(median(wet_samples), 2)
-        # Preserve the DSM away from the observed shoreline. A small blending
-        # band clears shoreline triangles from the separate water plane.
+        # The surface model includes roofs and tree tops, so it cannot carry streets. Contours describe the ground itself.
+        ground = self.contour_ground(contours)
         self.heights = [
             round(self.clear_surface(x, z, y - self.datum), 2)
-            for (x, z), y in zip(self.positions(), self.samples)
+            for (x, z), y in zip(self.positions(), ground)
         ]
+
+    def contour_ground(self, path):
+        with gzip_open(path, "rt", encoding="utf-8") as stream:
+            features = json.load(stream)["features"]
+        points, levels = [], []
+        for item in features:
+            for line in parts(self.frame.to_local(shape(item["geometry"]), "EPSG:4326"), "LineString"):
+                for step in range(max(1, int(line.length // SPACING)) + 1):
+                    point = line.interpolate(min(line.length, step * SPACING))
+                    points.append((point.x, point.y))
+                    levels.append(item["properties"]["altitudeM"])
+        for polygon in parts(self.water, "Polygon"):
+            for x, z in polygon.exterior.segmentize(SPACING).coords:
+                points.append((x, z))
+                levels.append(self.datum)
+        positions = np.array(list(self.positions()))
+        values = LinearNDInterpolator(points, levels)(positions)
+        missing = np.isnan(values)
+        values[missing] = NearestNDInterpolator(points, levels)(positions[missing])
+        # Straight facets between contours would show as terraces.
+        return gaussian_filter(values.reshape(self.rows, self.cols), 18 / self.pitch, mode="nearest").ravel().tolist()
 
     def positions(self):
         for row in range(self.rows):
@@ -58,7 +87,7 @@ class Elevation:
 
     def clear_surface(self, x, z, height):
         distance = self.water.distance(Point(x, z))
-        blend = min(1, distance / (self.pitch * 0.65))
+        blend = min(1, distance / 15.6)
         return (-0.55 * (1-blend) + height*blend) if blend < 1 else height
 
     def ground_at(self, x, z):
@@ -73,8 +102,8 @@ class Elevation:
 
     def document(self):
         return {
-            "source": "elevation", "kind": "dsm", "verticalReference": "EGM2008",
+            "source": "contours", "kind": "dtm", "verticalReference": "EGM2008 water level · city contours",
             "datumM": self.datum, "origin": [self.x, self.z], "pitch": self.pitch,
             "cols": self.cols, "rows": self.rows, "waterY": 0,
-            "rawRangeM": [round(min(self.samples), 2), round(max(self.samples), 2)], "heights": self.heights,
+            "rawRangeM": [round(min(self.heights) + self.datum, 2), round(max(self.heights) + self.datum, 2)], "heights": self.heights,
         }

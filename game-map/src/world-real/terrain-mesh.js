@@ -9,7 +9,7 @@ export function terrainMesh(grid, material, approach, clearance) {
   const patches = [...(approach?.boxes ?? []), ...(clearance ? [clearance.box] : [])];
   const streetPatches = approach?.streetPatches ?? [];
   const [originX, originZ] = grid.origin;
-  const division = 16;
+  const division = Math.round(grid.pitch / 1.5);
   const pitch = grid.pitch / division;
   const tint = new THREE.Color();
 
