@@ -53,4 +53,16 @@ def check_location_approval(request, query, inspect, images, area):
     assert view["state"] == "approved" and "15m" in view["reviewReason"]
     assert query(f"SELECT count(*) FROM test_reward_awards WHERE issue_id = '{last}'") == "1"
     assert "받지 않은 보상" in call("GET", "/", cookie=cookie)[1]
+    base = "/api/runs/" + run + "/quests"
+    token = json.loads(call("GET", base, cookie=cookie)[1])["offer"]["offerToken"]
+    issue = json.loads(call("POST", base, {"offerToken": token}, cookie, "spot-stopped")[1])["quest"]["issueId"]
+    place = query(f"SELECT place_id FROM quest_issues JOIN quest_definitions USING (definition_id) WHERE issue_id = '{issue}'")
+    admin = query("SELECT md5('visitor')::uuid")
+    assert query(f"SELECT cancel_place_missions('{admin}', '{place}', '공사')") == "-1"
+    query(f"INSERT INTO account_roles VALUES ('{admin}', 'place_admin')")
+    assert query(f"SELECT cancel_place_missions('{admin}', '{place}', '입구 공사로 접근할 수 없습니다.')") == "1"
+    query(f"DELETE FROM account_roles WHERE account_id = '{admin}' AND role = 'place_admin'")
+    page = call("GET", "/quests/" + issue, cookie=cookie)[1]
+    assert "미션 중지" in page and "입구 공사로 접근할 수 없습니다." in page and "카메라 열기" not in page
+    assert json.loads(call("GET", base, cookie=cookie)[1])["outcome"] == "offer"
     print("촬영 지점 15m 안의 사진을 자동 승인했습니다. 반경 밖·큰 오차·위치 없음·재사용 사진은 운영자 심사에 남았습니다.")

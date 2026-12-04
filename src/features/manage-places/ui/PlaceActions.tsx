@@ -35,8 +35,12 @@ export function PlaceAvailabilityForm({ placeId, paused }: { placeId: string; pa
   const { busy, message, run } = useAction()
   const label = paused ? '새 발급 재개' : '새 발급 일시 중지'
   return <details><summary>{label}</summary>
-    <form className="review-form operator-form" onSubmit={event => run('/api/admin/places/' + placeId + '/availability', 'PATCH',
-      { paused: !paused, reason: reasonOf(event) }, paused ? '새 발급을 재개했습니다.' : '새 발급을 중지했습니다.')}>
+    <form className="review-form operator-form" onSubmit={event => {
+      const stopActive = new FormData(event.currentTarget).has('stopActive')
+      run('/api/admin/places/' + placeId + '/availability', 'PATCH', { paused: !paused, reason: reasonOf(event), stopActive },
+        paused ? '새 발급을 재개했습니다.' : stopActive ? '새 발급과 진행 중인 미션을 중지했습니다.' : '새 발급을 중지했습니다.')
+    }}>
+      {!paused && <label className="check"><input name="stopActive" type="checkbox" /> 진행 중인 미션도 중지하고 참가자에게 사유 표시</label>}
       <label>변경 사유<textarea name="reason" required maxLength={500} rows={2} /></label>
       <button type="submit" disabled={busy}>{label}</button>
       {message && <p role="status">{message}</p>}

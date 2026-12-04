@@ -79,7 +79,7 @@ GRANT EXECUTE ON FUNCTION
   create_anonymous_account(), register_nickname(uuid,text,text,bytea), begin_nickname_login(text), finish_nickname_login(uuid,text),
   recover_nickname(text,bytea,text,bytea), link_sns(uuid,text,text,text), join_open_program(uuid,uuid),
   enroll_operator_code(uuid,text), begin_operator_code(uuid), finish_operator_code(uuid,bytea,bigint),
-  change_place_availability(uuid,uuid,boolean,text),
+  change_place_availability(uuid,uuid,boolean,text), cancel_place_missions(uuid,uuid,text),
   change_operator_role(uuid,uuid,text,boolean,integer,text), lock_quest_operator(uuid,text[]),
   create_quest_program(uuid,uuid,text,boolean), register_quest_participant(uuid,uuid,uuid),
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[])

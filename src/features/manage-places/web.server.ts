@@ -105,14 +105,19 @@ export async function editablePlace(id: string, includePaused: boolean) {
 }
 
 export async function changePlaceAvailability(actor: string, place: string, input: Record<string, unknown>) {
-  const { paused, reason } = input
-  if (typeof paused !== 'boolean' || typeof reason !== 'string') throw new HttpError(400, 'INVALID_PLACE_REASON')
+  const { paused, reason, stopActive = false } = input
+  if (typeof paused !== 'boolean' || typeof reason !== 'string' || typeof stopActive !== 'boolean' || (stopActive && !paused)) throw new HttpError(400, 'INVALID_PLACE_REASON')
   const { rows: [row] } = await db().query<{ outcome: string }>(
     'SELECT change_place_availability($1, $2, $3, $4) AS outcome', [actor, place, paused, reason],
   )
   if (row.outcome === 'invalid') throw new HttpError(400, 'INVALID_PLACE_REASON')
   if (row.outcome !== 'changed' && row.outcome !== 'unchanged') writeStatus(row.outcome)
-  return { paused }
+  if (!stopActive) return { paused, stopped: 0 }
+  const { rows: [result] } = await db().query<{ stopped: number }>(
+    'SELECT cancel_place_missions($1, $2, $3) AS stopped', [actor, place, reason],
+  )
+  if (result.stopped < 0) throw new HttpError(403, 'PLACE_ADMIN_REQUIRED')
+  return { paused, stopped: result.stopped }
 }
 
 interface PublishedPlace extends Omit<PlaceDetails, 'source'> {
