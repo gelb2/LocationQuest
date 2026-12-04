@@ -21,6 +21,7 @@ from check_place_api import check_places
 from check_program_admin import check_program_admin
 from check_quest_cms import check_quest_cms
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
+from check_hosted_offer import check_hosted_offer
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab, disposable_issuer
 from check_web_oidc import check_web_oidc, disposable_web_issuer
@@ -301,6 +302,7 @@ def verify(port):
                 "DATABASE_URL": local_database_url(WEB_ROLE),
                 "LOCATIONQUEST_LOCAL_ORIGIN": origin,
                 "LOCATIONQUEST_LOCAL_SECRET": secret,
+                "LOCATIONQUEST_OFFER_KEY": secrets.token_urlsafe(32),
                 "LOCATIONQUEST_LOCAL_ACCOUNT": fixture_id("player"),
                 "LOCATIONQUEST_LOCAL_FILES": str(Path(pg_socket).resolve() / "objects"),
                 "NEXT_TELEMETRY_DISABLED": "1",
@@ -371,6 +373,7 @@ def verify(port):
             assert request("GET", path, Cookie=cookie)[0] == 200
             assert writes() - before_writes == 0
             assert query("SELECT count(*) FROM quest_issues") == "0"
+            check_hosted_offer(query, app_env, guarded_node, fixture_id("morning"), token, app_log.with_name("hosted.log"))
 
             def start(key, run="morning", offered=token):
                 return request("POST", "/api/runs/" + fixture_id(run) + "/quests",
