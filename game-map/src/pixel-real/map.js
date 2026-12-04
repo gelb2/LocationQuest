@@ -71,7 +71,8 @@ export async function makePixelScene(stage, data, select) {
     drawRoute(ctx, view, route, ground, reduced ? 0 : time);
     markers.draw(ctx, view, active, reduced ? 0 : time, scale);
     // The rest of the movement is smaller than one pixel of the picture.
-    canvas.style.transform = names.style.transform = `translate(${-shift[0] * scale}px,${-shift[1] * scale}px)`;
+    const [dx, dy] = shift.map(part => -Math.round(part * scale * devicePixelRatio) / devicePixelRatio);
+    canvas.style.transform = names.style.transform = `translate(${dx}px,${dy}px)`;
     canvas.dataset.drawn = complete ? 'yes' : 'no';
   }
 
