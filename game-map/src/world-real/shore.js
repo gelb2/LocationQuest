@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { shoreline } from '../mapped/shoreline.js';
+import { waterLevel } from '../mapped/water-level.js';
 
-export function makeShoreHighlights(polygons, bounds, level) {
-  const positions=[], uv=[];
+export function makeShoreHighlights(data) {
+  const positions=[], uv=[], level=waterLevel(data);
   let along=0;
-  for (const { a, b } of shoreline(polygons, bounds)) {
+  for (const { a, b } of shoreline(data.surface.water, data.manifest.bounds)) {
     const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
     if(length<.45)continue;
     const n=[-dz/length,dx/length];
-    const start=(distance,shift)=>[a[0]+dx*distance+n[0]*shift,level+.12,a[1]+dz*distance+n[1]*shift];
+    const start=(distance,shift)=>[a[0]+dx*distance+n[0]*shift,level(a[0]+dx*distance,a[1]+dz*distance)+.12,a[1]+dz*distance+n[1]*shift];
     const inner=1.4,outer=.12;
     const corners=[start(0,outer),start(1,outer),start(0,inner),start(1,inner)];
     const marks=[[along,0],[along+length,0],[along,1],[along+length,1]];

@@ -2,12 +2,12 @@ const ISO_X = 0.84;
 const ISO_Z = 0.39;
 const HEIGHT = 1.16;
 
-export function pixelProjection(width, height, focus, scale) {
+export function pixelProjection(width, height, focus, scale, level = 0) {
   return (x, z, y = 0) => {
     const east = x - focus[0];
     const south = z - focus[1];
     return [width * 0.5 + (east - south) * ISO_X * scale,
-      height * 0.52 + ((east + south) * ISO_Z - y * HEIGHT) * scale];
+      height * 0.52 + ((east + south) * ISO_Z - (y - level) * HEIGHT) * scale];
   };
 }
 

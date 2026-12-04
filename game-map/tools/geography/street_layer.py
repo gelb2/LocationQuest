@@ -94,7 +94,7 @@ def street_middles(roads, carriageway, crossings):
             road["middles"] = middles
 
 
-def build_street(path, frame, elevation, water, mobility):
+def build_street(path, frame, elevation, water, river, mobility):
     layer = {name: [] for name in (*AREAS.values(), *POINTS.values(), "fences")}
     decks = unary_union([shape({"type": "Polygon", "coordinates": [deck["ring"], *deck["holes"]]}).buffer(-.3)
                          for deck in mobility["bridges"]] + [water])
@@ -119,7 +119,7 @@ def build_street(path, frame, elevation, water, mobility):
             shown = geometry.intersection(frame.extent)
             # Stones are drawn where the bank meets the water, not on the high lawn behind it.
             if kind != "weir":
-                shown = shown.intersection(water.boundary.buffer(5)) if kind.startswith("revetment") else shown.difference(decks)
+                shown = shown.intersection((river.boundary or river).buffer(5)) if kind.startswith("revetment") else shown.difference(decks)
             for index, line in enumerate(parts(shown.simplify(.1), "LineString")):
                 if line.length < .8:
                     continue

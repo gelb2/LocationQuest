@@ -1,6 +1,6 @@
 import { mapFit, pixelProjection, unprojectDrag } from './projection.js';
 
-export function pixelCamera(canvas, bounds) {
+export function pixelCamera(canvas, bounds, ground = () => 0) {
   const [x0, z0, x1, z1] = bounds;
   const center = [(x0 + x1) / 2, (z0 + z1) / 2];
   let focus = center;
@@ -8,7 +8,8 @@ export function pixelCamera(canvas, bounds) {
   const scale = () => mapFit(bounds, canvas.width, canvas.height) * zoom;
   return {
     snapshot() {
-      return { canvas, scale: scale(), project: pixelProjection(canvas.width, canvas.height, focus, scale()) };
+      // High ground is kept in the middle of the picture.
+      return { canvas, scale: scale(), project: pixelProjection(canvas.width, canvas.height, focus, scale(), Math.max(0, ground(...focus) - 12)) };
     },
     pan(dx, dy) {
       const ratio = canvas.width / canvas.clientWidth;

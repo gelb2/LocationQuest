@@ -1,0 +1,232 @@
+{
+  "id": "chowol",
+  "bbox": [
+    127.2831,
+    37.3859,
+    127.2968,
+    37.3976
+  ],
+  "origin": [
+    127.29,
+    37.3918
+  ],
+  "projection": "EPSG:5186",
+  "elevationPitch": 12,
+  "elevationMargin": 12,
+  "roadWidths": {
+    "trunk": 17,
+    "trunk_link": 7,
+    "primary_link": 7,
+    "secondary_link": 6,
+    "tertiary_link": 6,
+    "track": 3
+  },
+  "featured": [
+    {
+      "id": "osm-way-786513606",
+      "title": "초월도서관",
+      "ref": "osm/way/786513606",
+      "kind": "landmark"
+    },
+    {
+      "id": "bridges-135",
+      "title": "선린교",
+      "ref": "bridges/135",
+      "kind": "landmark"
+    },
+    {
+      "id": "bridges-1130001",
+      "title": "신일교",
+      "ref": "bridges/1130001",
+      "kind": "landmark"
+    }
+  ],
+  "sources": {
+    "river_zone": {
+      "file": "river.zip",
+      "catalog": "https://www.data.go.kr/data/15121086/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003540498&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-24",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "LT_C_UJ201",
+      "crs": "EPSG:5186",
+      "sha256": "baa1bf64d981e9f607a424663982c79280e3f9732bf4a9297cae6639c7dde838"
+    },
+    "bridges": {
+      "file": "bridges.zip",
+      "catalog": "https://www.data.go.kr/data/15120675/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003533802&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_BRDG_AS",
+      "crs": "EPSG:5186",
+      "sha256": "09ad16bdbd3d7f1f87f6815cb1e4775b8af91e8fa9e53dff938995c7a9e0b028"
+    },
+    "bike_paths": {
+      "file": "paths.zip",
+      "catalog": "https://www.data.go.kr/data/15121070/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003538554&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-24",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_BYCP_AS",
+      "crs": "EPSG:5186",
+      "sha256": "b59e02d91568507ab1a1eb90838693afccc2e1bdd780b7401e7bb4127b0ba5da"
+    },
+    "street_trees": {
+      "file": "trees.zip",
+      "catalog": "https://www.data.go.kr/data/15120830/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003533753&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_TREE_PS",
+      "crs": "EPSG:5186",
+      "sha256": "a430048c325d12526067410c5358d0ccbf6272b29cac3fc9b6557ba3910631c9"
+    },
+    "elevation": {
+      "file": "copernicus.tif",
+      "catalog": "https://registry.opendata.aws/copernicus-dem/",
+      "download": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E127_00_DEM/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif",
+      "publisher": "Copernicus · ESA",
+      "edition": "2021 release · N37 E127",
+      "license": "Copernicus DEM GLO-30 Public",
+      "format": "geotiff",
+      "crs": "EPSG:4326",
+      "sha256": "4f8fef79da8c18ed9a9a0fb97b3d2695c4681181e013e039d87044e5479f7df6"
+    },
+    "osm": {
+      "file": "chowol-osm.osm.gz",
+      "archive": "source/chowol-osm.osm.gz",
+      "catalog": "https://www.openstreetmap.org/copyright",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2827,37.3855,127.2972,37.3980",
+      "publisher": "OpenStreetMap 기여자",
+      "edition": "2026-12-05 KST snapshot",
+      "license": "ODbL-1.0",
+      "format": "osm-xml",
+      "crs": "EPSG:4326",
+      "sha256": "a9772582d0bf837f85f790bd06c60178bfc1347e65207d623759699e24431fa7"
+    },
+    "gis_buildings": {
+      "file": "chowol-gis-buildings.geojson.gz",
+      "archive": "source/chowol-gis-buildings.geojson.gz",
+      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+      "publisher": "국토교통부 GIS건물통합정보 · V-World",
+      "edition": "2026-11-09 경기도 전체데이터",
+      "license": "CC BY",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "37c36d98afb85782dbc6c54983d7f6824adfc5a06c02135741f01fe1e972ed0f"
+    },
+    "building_register": {
+      "file": "chowol-building-register.geojson.gz",
+      "archive": "source/chowol-building-register.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15122760/fileData.do",
+      "publisher": "경기도 광주시 · 소상공인시장진흥공단",
+      "edition": "건축물대장 2026-05-29 · 상가정보 2026-09",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "441405afc5feb2fb75c2b88562d73df0c74dbd0bf0ad9e7161b4533b9f1dcd0d"
+    },
+    "street_objects": {
+      "file": "chowol-street-objects.geojson.gz",
+      "archive": "source/chowol-street-objects.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120688/fileData.do",
+      "catalogs": [
+        "https://www.data.go.kr/data/15120688/fileData.do",
+        "https://www.data.go.kr/data/15120746/fileData.do",
+        "https://www.data.go.kr/data/15120737/fileData.do",
+        "https://www.data.go.kr/data/15120728/fileData.do",
+        "https://www.data.go.kr/data/15101144/fileData.do",
+        "https://www.data.go.kr/data/15120724/fileData.do",
+        "https://www.data.go.kr/data/15036910/fileData.do",
+        "https://www.data.go.kr/data/15091505/fileData.do",
+        "https://www.data.go.kr/data/15120742/fileData.do",
+        "https://www.data.go.kr/data/15036928/fileData.do",
+        "https://www.data.go.kr/data/15120686/fileData.do",
+        "https://www.data.go.kr/data/15120858/fileData.do",
+        "https://www.data.go.kr/data/15120863/fileData.do",
+        "https://www.data.go.kr/data/15101132/fileData.do",
+        "https://www.data.go.kr/data/15120850/fileData.do",
+        "https://www.data.go.kr/data/15120729/fileData.do",
+        "https://www.data.go.kr/data/15120739/fileData.do",
+        "https://www.data.go.kr/data/15120690/fileData.do",
+        "https://www.data.go.kr/data/15120708/fileData.do",
+        "https://www.data.go.kr/data/15121143/fileData.do",
+        "https://www.data.go.kr/data/15120820/fileData.do"
+      ],
+      "publisher": "경기도 광주시",
+      "edition": "공간정보 2025-11 · 신호등 2026-05-29",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "c55265e8c5da2b69454aff3d85c2143bc9e910c06c6d6fae5fca297ef3b8c691"
+    },
+    "contours": {
+      "file": "chowol-contours.geojson.gz",
+      "archive": "source/chowol-contours.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "76a4a934d0c7e7ed5360d24ae314a482ce97a1dd3bc8dd0817bb3160413bcd4c"
+    },
+    "surroundings": {
+      "file": "chowol-surroundings.geojson.gz",
+      "archive": "source/chowol-surroundings.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
+      "catalogs": [
+        "https://www.data.go.kr/data/15120692/fileData.do",
+        "https://www.data.go.kr/data/15120688/fileData.do"
+      ],
+      "publisher": "경기도 광주시",
+      "edition": "등고선·도로면 2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "079b679aa3912683ba4591532a0439a5a000aff8385895a7bf96993f6f5c23ea"
+    },
+    "far_buildings": {
+      "file": "chowol-far-buildings.geojson.gz",
+      "archive": "source/chowol-far-buildings.geojson.gz",
+      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+      "publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시",
+      "edition": "건물 2026-11-09 · 하천 2025-11-25",
+      "license": "CC BY",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "d2c00e6a698aa8a7c9758b1b19fc0e6de7f2aebbbf7351df5f54d27b7b265874"
+    },
+    "streams": {
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-25",
+      "license": "이용허락범위 제한 없음",
+      "catalog": "https://www.data.go.kr/data/15120865/fileData.do",
+      "file": "chowol-streams.geojson.gz",
+      "archive": "source/chowol-streams.geojson.gz",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "cc1a8a4ca64fe7612fd2d62a1ce075b2765ef249ff85d42ee35176aa6b3bf201"
+    },
+    "land_cover": {
+      "file": "chowol-land-cover.geojson.gz",
+      "archive": "source/chowol-land-cover.geojson.gz",
+      "catalog": "https://esa-worldcover.org/en",
+      "publisher": "ESA WorldCover",
+      "edition": "2021 v200",
+      "license": "CC BY 4.0",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "b3117147a8eafe251635dbd2e1ec069ed7af6d7369d8ae5b9aebe8b2ae4ecf75"
+    }
+  }
+}

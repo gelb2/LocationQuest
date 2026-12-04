@@ -10,7 +10,7 @@ function wash(ctx, pattern, alpha, width, height) {
   ctx.globalAlpha = 1;
 }
 
-export function makePixelWater(polygons, banks, bounds, waterY, materials) {
+export function makePixelWater(polygons, banks, bounds, waterY, level, materials) {
   const rings = polygons.flatMap(polygon => [polygon.ring, ...polygon.holes]);
   const [west, north, east, south] = bounds;
   const streaks = Array.from({ length: 640 }, (_, index) => {
@@ -29,7 +29,7 @@ export function makePixelWater(polygons, banks, bounds, waterY, materials) {
     ctx.fillRect(0, 0, width, height);
     wash(ctx, ground, dusk ? .26 : .74, width, height);
 
-    const shore = projectedBank(banks, camera.project, () => waterY);
+    const shore = projectedBank(banks, camera.project, level);
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.strokeStyle = dusk ? '#61776b' : '#71947c';
     ctx.lineWidth = Math.max(1.4, 16 * camera.scale);
@@ -50,7 +50,7 @@ export function makePixelWater(polygons, banks, bounds, waterY, materials) {
     const { width, height } = camera.canvas;
     ctx.save();
     ctx.beginPath();
-    for (const ring of rings) ringPath(ctx, ring, camera.project, () => waterY);
+    for (const ring of rings) ringPath(ctx, ring, camera.project, level);
     ctx.clip('nonzero');
     const phase = elapsed * .0016;
     if (!animated) {
@@ -63,7 +63,7 @@ export function makePixelWater(polygons, banks, bounds, waterY, materials) {
       ctx.strokeStyle = ripple;
       ctx.lineWidth = Math.max(.8, 3.2 * camera.scale);
       ctx.globalAlpha = dusk ? .43 : .77;
-      ctx.stroke(projectedBank(banks, camera.project, () => waterY));
+      ctx.stroke(projectedBank(banks, camera.project, level));
       ctx.globalAlpha = 1;
     }
     for (const [x, z, length, seed] of streaks) {

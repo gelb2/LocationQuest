@@ -25,6 +25,9 @@ export function treeForm(tree) {
   return { variant, height: 4.5 + (hash % 54) / 10, radius: 1.65 + ((hash >>> 22) % 25) / 12 };
 }
 
+/** Apartment towers stand among lawns and trees. */
+export const isTower = item => item.role === 'apartments' && item.heightM > 24;
+
 /** Picks an exterior from the registered use, structure, floors and year. The finish itself is a display estimate. */
 export function buildingStyle({ id, role, use = '', structure = '', floors = 1, year = 0 }) {
   const pick = list => list[hashId(id) % list.length];

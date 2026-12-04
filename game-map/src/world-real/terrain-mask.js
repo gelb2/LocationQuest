@@ -3,6 +3,7 @@ import { shoreline } from '../mapped/shoreline.js';
 import { bankBands } from '../mapped/surface-detail.js';
 import { paintContactMask } from './contact-mask.js';
 import { woodland } from '../mapped/woodland.js';
+import { isTower } from '../mapped/spatial.js';
 import { coverCanvas } from './surroundings.js';
 import { lanes, paintPlots, streetPlan } from './street-plan.js';
 
@@ -24,7 +25,7 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
   canvas.height = height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true, alpha: false });
   const pixels = new Uint8Array(width * height * 4), built = new Uint8Array(width * height * 4);
-  const water = data.surface.water;
+  const water = data.surface.water, towers = data.structures.buildings.filter(isTower), halls = data.structures.buildings.filter(item => item.roof === 'hanok');
   const banks = shoreline(water, data.manifest.bounds);
   const intensity = amount => 'rgb(' + Array(3).fill(Math.round(amount * 255)).join(',') + ')';
 
@@ -36,6 +37,15 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
     paint();
     const source = ctx.getImageData(0, 0, width, height).data;
     for (let i = 0; i < target.length; i += 4) target[i + channel] = source[i];
+  }
+
+  function outline(shapes, width, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    for (const shape of shapes) {
+      drawPolygon(ctx, shape);
+      ctx.stroke();
+    }
   }
 
   // Satellite classes, 10 m apart, smoothed to the size of the mask.
@@ -68,7 +78,7 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
   });
   collect(pixels, 2, () => {
     const levels = { pitch: .59, wood: .94 };
-    drawCover({ 0: 232, 1: 200, 2: 190, 3: 150, 5: 40, 8: 170 });
+    drawCover({ 0: 232, 1: 200, 2: 190, 3: 150, 4: 105, 5: 40, 8: 170 });
     for (const [radius, value] of [[12, .42], [8.5, .86]]) {
       ctx.fillStyle = intensity(value);
       for (const { x, z } of woodland(data)) {
@@ -77,6 +87,8 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
         ctx.fill();
       }
     }
+    outline(towers, 13, intensity(.8));
+    outline(halls, 15, intensity(.1));
     ctx.fillStyle = intensity(.62);
     for (const zone of data.surface.riverZone) {
       drawPolygon(ctx, zone);
@@ -99,7 +111,8 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
   // Ground around houses: how much of it is paved, whose plot it is and which streets are lanes.
   collect(built, 0, () => {
     ctx.lineJoin = 'round';
-    drawCover({ 4: 255 });
+    // Away from buildings the satellite's built land is yards, sheds and empty plots as often as paving.
+    drawCover({ 4: 112 });
     // The banks between the dikes are grass and soil, whatever the satellite took them for.
     ctx.fillStyle = '#000';
     for (const zone of data.surface.riverZone) {
@@ -107,11 +120,13 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
       ctx.fill('evenodd');
     }
     ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 34;
+    ctx.lineWidth = 27;
     for (const building of data.structures.buildings) {
+      if (building.roof === 'hanok') continue;
       drawPolygon(ctx, building);
       ctx.stroke();
     }
+    outline(towers, 13, '#000');
     ctx.fillStyle = '#000';
     for (const park of data.surface.green) {
       drawPolygon(ctx, park);

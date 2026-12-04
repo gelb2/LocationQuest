@@ -4,6 +4,7 @@ import { drawBuilding } from './building.js';
 import { drawCar, drawLamp, drawSignal, drawStop } from './furniture.js';
 import { distantBlocks, drawBlock } from './outskirts.js';
 import { depth } from './projection.js';
+import { drawRampart, ramparts } from './rampart.js';
 import { drawTree } from './tree.js';
 
 export function objectLayer(data, approach, around, bays) {
@@ -14,6 +15,7 @@ export function objectLayer(data, approach, around, bays) {
   const layers = [
     [data.structures.buildings, drawBuilding],
     [distantBlocks(data, around), drawBlock],
+    [ramparts(data.street.fences, around), drawRampart],
     [data.mobility.bridges, paintBridge],
     [[...data.vegetation.trees, ...woods], drawTree],
     [cars, drawCar],

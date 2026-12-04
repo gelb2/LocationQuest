@@ -14,14 +14,14 @@ const pointIsFinite = point => Array.isArray(point) && point.length === 2 && poi
 const hex = /^[a-f0-9]{64}$/;
 
 export function validateManifest(manifest) {
-  if (manifest?.schemaVersion !== 1 || manifest.id !== 'gyeongan' ||
+  if (manifest?.schemaVersion !== 1 || !/^[a-z-]+$/.test(manifest.id) ||
       manifest.projection !== 'EPSG:5186' || manifest.units !== 'm' ||
       manifest.axes?.x !== 'east' || manifest.axes.y !== 'up' || manifest.axes.z !== 'south' ||
       !hex.test(manifest.revision) || !pointIsFinite(manifest.originWgs84) ||
       !Array.isArray(manifest.bounds) || manifest.bounds.length !== 4 || !manifest.bounds.every(Number.isFinite) ||
       manifest.bounds[0] >= manifest.bounds[2] || manifest.bounds[1] >= manifest.bounds[3] ||
       !manifest.sources || Object.values(manifest.sources).some(item => !hex.test(item.sha256))) {
-    throw new Error('경안천 장면의 좌표계 또는 출처를 확인할 수 없습니다.');
+    throw new Error('지도 장면의 좌표계 또는 출처를 확인할 수 없습니다.');
   }
   for (const name of layerNames) {
     const item = manifest.layers?.[name];
