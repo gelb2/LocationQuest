@@ -4,7 +4,6 @@ import { db } from '@/shared/server/postgres'
 import type { PlaceDetails } from './contract'
 import { placeInput, reviewInput } from './place-input.server'
 
-export { placeRequestKey } from './place-input.server'
 
 const errors: Record<string, [number, string]> = {
   forbidden: [403, 'PLACE_ADMIN_REQUIRED'],
@@ -46,9 +45,9 @@ export async function reviewPlace(actor: string, id: string, key: string, input:
 }
 
 const submissionFields = `
-  submission_id AS "submissionId", submitted_by AS "submittedBy", place_id AS "placeId",
+  submission_id AS "submissionId", place_id AS "placeId",
   base_version_id AS "baseVersionId", state, submitted_at AS "submittedAt",
-  reviewed_by AS "reviewedBy", reviewed_at AS "reviewedAt", reason,
+  reviewed_at AS "reviewedAt", reason,
   published_version_id AS "publishedVersionId"`
 
 export async function readPlaceSubmission(actor: string, id: string, operatorVerified: boolean) {

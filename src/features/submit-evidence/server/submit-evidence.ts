@@ -30,12 +30,6 @@ function enforce(outcome: string) {
   if (conflicts[outcome]) throw new HttpError(409, conflicts[outcome])
 }
 
-export function submissionKey(request: Request) {
-  const key = request.headers.get('idempotency-key')
-  if (!key || !/^[A-Za-z0-9._-]{1,128}$/u.test(key)) throw new HttpError(400, 'INVALID_REQUEST_KEY')
-  return key
-}
-
 export async function openSession(accountId: string, issueId: string, key: string) {
   const { rows: [result] } = await db().query<{
     outcome: string; session_id: string; session_expires_at: Date; upload_object: string | null

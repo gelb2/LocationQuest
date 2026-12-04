@@ -93,9 +93,3 @@ export function reviewInput(value: Record<string, unknown>) {
   if (decision !== 'published' && decision !== 'rejected' && decision !== 'revision_requested') invalid()
   return { decision, reason: string(value.reason, 500) }
 }
-
-export function placeRequestKey(request: Request) {
-  const key = request.headers.get('idempotency-key')
-  if (!key || !/^[A-Za-z0-9._-]{1,128}$/u.test(key)) throw new HttpError(400, 'INVALID_REQUEST_KEY')
-  return key
-}

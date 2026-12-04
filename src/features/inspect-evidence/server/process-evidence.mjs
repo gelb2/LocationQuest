@@ -54,14 +54,14 @@ export async function processEvidence(pool, store) {
 }
 
 /**
- * Removes uploads that were never submitted and web sessions that ended.
+ * Removes uploads that were never submitted and web sessions that ended. `failed` uploads are tried again in the next run.
  * @param {import('pg').Pool} pool
  * @param {import('../../../shared/server/evidence-store.mjs').EvidenceStore} store
  */
 export async function removeExpired(pool, store) {
   const { rows } = await pool.query('SELECT * FROM abandoned_captures(100)');
-  for (const row of rows) await store.remove(row.object_key);
-  const { rows: [removed] } = await pool.query('SELECT forget_captures($1) AS uploads, remove_expired_sessions(1000) AS sessions',
-    [rows.map(row => row.capture_session_id)]);
-  return removed;
+  const gone = [];
+  for (const row of rows) await store.remove(row.object_key).then(() => gone.push(row.capture_session_id), () => undefined);
+  const { rows: [removed] } = await pool.query('SELECT forget_captures($1) AS uploads, remove_expired_sessions(1000) AS sessions', [gone]);
+  return { ...removed, failed: rows.length - gone.length };
 }

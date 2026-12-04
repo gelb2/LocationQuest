@@ -1,7 +1,7 @@
 import 'server-only'
 import { db } from '@/shared/server/postgres'
 
-/** `finds` are the seconds from this runner's first accepted mission to each photo. */
+/** `finds` are the seconds from this runner's first accepted mission to each photo. Only the reader and the sender of the link have a `code`. */
 export type Runner = { code: string; name: string; me: boolean; finds: number[] }
 
 const most = 20
@@ -22,12 +22,15 @@ export async function courseRace(accountId: string | null, runId: string, code: 
      SELECT code, coalesce(nickname, '참가자 ' || upper(left(md5(account_id::text), 4))) AS name, account_id IS NOT DISTINCT FROM $1::uuid AS me, finds
      FROM circle JOIN entered ON participation_id = id LEFT JOIN account_credentials USING (account_id) CROSS JOIN LATERAL (
        SELECT coalesce(array_agg(extract(epoch FROM found_at - began)::integer ORDER BY found_at) FILTER (WHERE found_at IS NOT NULL), '{}') AS finds
-       FROM (SELECT photo.accepted_at AS found_at, min(issue.started_at) OVER () AS began
-         FROM quest_issues issue LEFT JOIN quest_submissions photo ON photo.issue_id = issue.issue_id AND photo.status = 'approved' AND issue.state = 'approved'
+       FROM (SELECT photo.accepted_at AS found_at, min(least(issue.started_at, missed.started_at)) OVER () AS began
+         FROM quest_issues issue LEFT JOIN quest_missed_attempts missed USING (issue_id)
+         LEFT JOIN quest_submissions photo ON photo.issue_id = issue.issue_id AND photo.status = 'approved' AND issue.state = 'approved'
          WHERE issue.participation_id = entered.participation_id AND issue.quest_identity_id IN (
            SELECT listed.quest_identity_id FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = $2)) walked
-     ) walk ORDER BY cardinality(finds) DESC, finds[cardinality(finds)], name LIMIT ${most}`, [accountId, runId, code])
-  return rows
+     ) walk ORDER BY cardinality(finds) DESC, finds[cardinality(finds)], name`, [accountId, runId, code])
+  // Someone else's code would open the races of their other friends.
+  return rows.filter((runner, index) => index < most || runner.me)
+    .map(runner => ({ ...runner, code: runner.me || runner.code === code ? runner.code : '' }))
 }
 
 /** Opening a friend's link after joining the course puts both into one race. */
@@ -35,7 +38,8 @@ export async function enterRace(accountId: string, runId: string, code: string) 
   await db().query(
     `INSERT INTO race_friends (host_id, guest_id)
      SELECT host.participation_id, guest.participation_id FROM course_runs run
-     JOIN program_participations host USING (program_id) JOIN program_participations guest USING (program_id)
+     JOIN program_participations host USING (program_id) JOIN accounts ON accounts.account_id = host.account_id AND closed_at IS NULL
+     JOIN program_participations guest USING (program_id)
      WHERE run.run_id = $2 AND guest.account_id = $1 AND host.account_id <> $1 AND left(md5('race' || host.participation_id), 12) = $3
      ON CONFLICT DO NOTHING`, [accountId, runId, code])
 }

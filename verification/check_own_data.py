@@ -105,7 +105,16 @@ def check_own_data(request, query, inspect, photo, storage, guarded_node, app_en
         status, text, _ = call("DELETE", "/api/me", cookie=cookie)
         assert (status, json.loads(text)["code"]) == (409, "OPERATOR") and all(path.exists() for path in files)
         query(f"DELETE FROM account_roles WHERE account_id = '{account}'")
+        base = "/api/runs/" + AREA["course"]["runId"] + "/quests"
+        offer = json.loads(call("GET", base, cookie=cookie)[1])["offer"]
+        last = json.loads(call("POST", base, {"offerToken": offer["offerToken"]}, cookie, "own-last")[1])["quest"]["issueId"]
+        capture = json.loads(call("POST", f"/api/quests/{last}/capture-sessions", cookie=cookie, key="own-last")[1])["sessionId"]
         assert call("DELETE", "/api/me", cookie=cookie)[0] == 200
+        # Requests that were already on their way when the account closed.
+        assert query(f"""SELECT outcome FROM finalize_evidence('{account}', '{last}', '{capture}', 'late', sha256('late'),
+          (SELECT object_key FROM capture_sessions WHERE capture_session_id = '{capture}'), 'late', sha256('late'), 1, 'image/jpeg')""") == "state_changed"
+        assert query(f"""SELECT link_sns('{account}', 'google', 'https://accounts.google.com', 'late'),
+          register_nickname('{account}', '늦은이름', 's1.a.b', sha256('late'))""") == "not_found|not_found"
         assert not ranked() and not any(path.exists() for path in files) and call("GET", "/api/me/record", cookie=cookie)[0] == 401
         assert query(f"""SELECT count(*) FILTER (WHERE state = 'approved'), count(distance_m), count(located_at), (SELECT count(*) FROM account_credentials WHERE account_id = '{account}'),
           (SELECT count(*) FROM participant_web_identities WHERE account_id = '{account}') FROM program_participations JOIN quest_issues USING (participation_id)

@@ -1,5 +1,5 @@
-import { openSession, submissionKey } from '@/features/submit-evidence/web.server'
-import { errorResponse, json, requireUuid } from '@/shared/http/response'
+import { openSession } from '@/features/submit-evidence/web.server'
+import { errorResponse, json, requestKey, requireUuid } from '@/shared/http/response'
 import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
 import { limitRequests } from '@/shared/server/request-limit'
 
@@ -11,7 +11,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ iss
     const actor = await requireActor()
     await limitRequests('photo', actor.accountId)
     const { issueId } = await params
-    const result = await openSession(actor.accountId, requireUuid(issueId), submissionKey(request))
+    const result = await openSession(actor.accountId, requireUuid(issueId), requestKey(request))
     return json(result.view, result.status)
   } catch (error) {
     return errorResponse(error)

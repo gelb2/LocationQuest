@@ -28,8 +28,7 @@ export async function questOfferForRun(accountId: string, runId: string): Promis
   return offer ? { outcome: 'offer', offer, missed } : { outcome: 'no_candidate' }
 }
 
-export async function acceptQuestOffer(accountId: string, runId: string, requestKey: string | null, offerToken: unknown) {
-  if (!requestKey || !/^[A-Za-z0-9._-]{1,128}$/u.test(requestKey)) throw new HttpError(400, 'INVALID_REQUEST_KEY')
+export async function acceptQuestOffer(accountId: string, runId: string, requestKey: string, offerToken: unknown) {
   if (typeof offerToken !== 'string' || !/^[a-f0-9]{64}\.[a-f0-9]{64}$/u.test(offerToken)) {
     throw new HttpError(400, 'OFFER_REQUIRED')
   }
