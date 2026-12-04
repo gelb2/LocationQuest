@@ -8,8 +8,8 @@ function showCredit(panel) {
     ['경기도 광주시 공간정보','https://www.data.go.kr/data/15120675/fileData.do'],
     ['광주시 도로경계선','https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y'],
     ['© OpenStreetMap 기여자 · ODbL','https://www.openstreetmap.org/copyright'],
-    ['Overture 건물 데이터 · ODbL','https://docs.overturemaps.org/attribution/'],
-    ['동아시아 건물 외곽 · Qian Shi 외 · CC BY 4.0','https://zenodo.org/records/8174931'],
+    ['국토교통부 GIS건물통합정보 · CC BY','https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18'],
+    ['소상공인시장진흥공단 상가정보','https://www.data.go.kr/data/15083033/fileData.do'],
     ['Copernicus GLO-30 출처','https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM'],
   ]) {
     const link=document.createElement('a');link.className='attribution';link.textContent=text;link.href=url;panel.append(link);

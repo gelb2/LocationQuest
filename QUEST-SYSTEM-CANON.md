@@ -129,6 +129,8 @@ Candidate의 로컬 웹 코드 `05c46c7`에서 관악구의회 공식 URL 목록
 
 | 출처 후보 | 가져올 데이터와 현장 확인 |
 | --- | --- |
+| 국토교통부 V-World GIS건물통합정보 파일 | 건물 외곽선·지번·용도·구조·층수·높이·이름의 정본이다. 시·도별 SHP를 매달 제공하며 로그인이 필요하다. 같은 자료의 오픈API(`getBldgisSpceWFS`)는 매일 갱신되지만 인증키가 필요하고 명세에 층수와 건물 이름이 없어 파일을 쓴다. [V-World 내려받기](https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18) · [오픈API 명세](https://www.vworld.kr/dtna/dtna_apiSvcFc_s001.do?apiNum=76) |
+| 경기도 광주시 공간정보 파일 | 도로면·횡단보도·신호등·가로등·정류장·주차장·울타리의 위치. 로그인 없이 받는다. [공공데이터포털 도로면](https://www.data.go.kr/data/15120688/fileData.do) |
 | 소상공인시장진흥공단 상가정보 API | 공식 업소 ID, 상호, 업종, 주소, 위도·경도로 지역의 점포 후보를 만든다. 영업·출입구·상품·가격은 별도 확인한다. [공공데이터포털 상가정보](https://www.data.go.kr/data/15012005/openapi.do) |
 | 행정안전부 착한가격업소 CSV | 메뉴·공개 가격의 관측 후보로 저장한다. 파일의 기준일과 실제 판매 단위를 검수한다. [공공데이터포털 착한가격업소](https://www.data.go.kr/data/15172358/fileData.do) |
 | 전통시장·도시공원·관광지 표준데이터 | 시장·공원·관광지의 명칭, 대표 위치, 시설을 참고한다. 걸어서 들어갈 수 있는 경로와 촬영점은 현장 확인을 받는다. [전통시장](https://www.data.go.kr/data/15012894/standard.do) · [도시공원](https://www.data.go.kr/data/15012890/standard.do) · [관광지](https://www.data.go.kr/data/15021141/standard.do) |
