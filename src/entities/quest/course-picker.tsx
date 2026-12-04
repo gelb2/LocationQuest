@@ -21,7 +21,7 @@ export function CoursePicker({ courses }: { courses: ListedCourse[] }) {
     .map(course => ({ ...course, meters: here && course.start ? metersBetween(here, course.start) : Infinity }))
     .sort((a, b) => byState[a.state] - byState[b.state]
       || (easy ? (a.minutes ?? Infinity) - (b.minutes ?? Infinity) : a.meters - b.meters) || 0)
-  const visible = all || region || rows.length <= shown + 1 ? rows : rows.slice(0, shown)
+  const visible = all || region || rows.length <= shown + 1 ? rows.length : shown
   return <>
     {courses.length > shown && <div className="city">
       <img src="/maps/city.webp" width={760} height={681} alt="경기도 광주시 지도" loading="lazy" />
@@ -36,9 +36,9 @@ export function CoursePicker({ courses }: { courses: ListedCourse[] }) {
       <button type="button" className="secondary" aria-pressed={easy} onClick={() => setEasy(!easy)}>쉬운 순</button>
     </div>}
     {near && !here && <p className="distance">{reading === 'denied' ? '위치 권한이 꺼져 있습니다. 브라우저 설정에서 위치를 켜세요.' : '현재 위치를 찾는 중입니다.'}</p>}
-    <ul className="courses">{visible.map(({ id, card, state, meters }) => <li key={id} className={state}>
+    <ul className="courses">{rows.map(({ id, card, state, meters }, index) => <li key={id} className={state} hidden={index >= visible}>
       {card}{Number.isFinite(meters) && <p className="away">여기서 {distanceLabel(meters)}</p>}
     </li>)}</ul>
-    {visible.length < rows.length && <button type="button" className="secondary wide" onClick={() => setAll(true)}>코스 {rows.length - visible.length}개 더 보기</button>}
+    {visible < rows.length && <button type="button" className="secondary wide" onClick={() => setAll(true)}>코스 {rows.length - visible}개 더 보기</button>}
   </>
 }
