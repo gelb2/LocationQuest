@@ -28,7 +28,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   if (phase === 'next') {
     await page.goto(origin + '/quests/' + issue);
-    await page.getByText('시험 포인트 10점 수령').waitFor();
+    await page.getByText('+10점').waitFor();
     await page.getByText('기한 내 사진 접수').waitFor();
     await page.getByText('미션 성공', { exact: true }).waitFor();
     await page.getByRole('link', { name: '다음 미션 확인' }).click();

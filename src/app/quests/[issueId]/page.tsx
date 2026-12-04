@@ -9,6 +9,7 @@ import { FoundPhoto, PlaceStill } from '@/entities/quest/place-still'
 import { WayThere } from '@/entities/quest/way-there'
 import { ownedQuest } from '@/entities/quest/web.server'
 import { CaptureAndSubmit, QuestTimer, ReviewRefresh } from '@/features/submit-evidence'
+import { RemovePhotos } from '@/features/remove-photos'
 import { questOfferForRun } from '@/features/start-quest/web.server'
 import { requireUuid } from '@/shared/http/response'
 import { readActor } from '@/shared/server/auth'
@@ -65,12 +66,12 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
       </p>
       <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} />
     </>}
-    {reward && <ClaimReward awardId={reward.id} points={reward.points} initialReceipt={reward.claimedAt
-      ? { points: reward.points, claimedAt: reward.claimedAt.toISOString() } : undefined} />}
+    {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!!reward.claimedAt} />}
     {canSubmit ? <p className="back links"><a href={'/runs/' + quest.runId}>미션 목록</a><a href={'/places/report?place=' + placeId}>표지판이 없거나 다릅니다</a></p>
       : <>{again && <ButtonLink href={'/runs/' + quest.runId + '?retry=1'}>한 번 더 하기</ButtonLink>}
-        <ButtonLink secondary={again || !!reward && !reward.claimedAt} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 확인'}</ButtonLink></>}
+        <ButtonLink secondary={again} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 확인'}</ButtonLink></>}
     {quest.state === 'in_review' && <><ReviewRefresh /><p className="back"><a href={'/quests/' + id}>심사 결과 다시 확인</a></p></>}
     {quest.latestReceiptAt && <p className="fine">기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
+    {reward?.claimedAt && step?.photoId && <RemovePhotos photoId={step.photoId} />}
   </article>
 }
