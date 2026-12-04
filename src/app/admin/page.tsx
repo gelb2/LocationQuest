@@ -1,0 +1,26 @@
+import Link from 'next/link'
+import { headers } from 'next/headers'
+import { operatorRoleLabel } from '@/shared/operator-roles'
+import { readActor, readOperatorRoles } from '@/shared/server/auth'
+import { webSignInConfig } from '@/shared/server/web-session/config'
+
+export default async function OperatorHome({ searchParams }: { searchParams: Promise<{ signin?: string }> }) {
+  const actor = await readActor()
+  const config = webSignInConfig()
+  const canSignIn = config?.operatorAcr && new URL(config.origin).host === (await headers()).get('host')
+  const roles = actor?.operatorVerified ? await readOperatorRoles(actor.accountId) : []
+  return <section className="sheet">
+    <h1>운영 관리</h1>
+    {roles.length > 0 && <p>{roles.map(role => operatorRoleLabel[role]).join(' · ')}</p>}
+    {roles.length > 0 && <ul>
+      {roles.includes('super_admin') && <li><Link href="/admin/accounts">운영 권한 관리</Link></li>}
+      {roles.includes('quest_reviewer') && <li><Link href="/admin/submissions">사진 심사</Link></li>}
+    </ul>}
+    {!actor?.operatorVerified && canSignIn && <form method="post" action="/api/session/start?mode=operator">
+      <button type="submit">운영 로그인</button>
+    </form>}
+    {!actor?.operatorVerified && (await searchParams).signin === 'retry' && <p role="status">운영 로그인을 마치지 못했습니다.</p>}
+    {actor?.operatorVerified && roles.length === 0 && <p>부여된 운영 권한이 없습니다.</p>}
+    {!actor?.operatorVerified && !canSignIn && <p>운영 계정으로 로그인하세요.</p>}
+  </section>
+}

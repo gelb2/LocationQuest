@@ -52,6 +52,9 @@ button.secondary { background: #f6f9f6; }
 .review-form { display: grid; gap: 12px; margin-top: 16px; justify-items: start; }
 .review-form label { width: 100%; }
 .review-form :is(select, textarea) { display: block; width: 100%; padding: 8px; border: 1px solid #748176; font: inherit; }
+.operator-form input { display: block; width: 100%; padding: 8px; border: 1px solid #748176; font: inherit; }
+.operator-history { padding-inline-start: 24px; overflow-wrap: anywhere; }
+.operator-history li { margin-block: 12px; border-block-start: 1px solid #748176; padding-block-start: 8px; }
 
 .mission-offer { border-block: 1px solid #748176; margin-block: 16px; padding-block: 12px; }
 .mission-offer h2 { margin-top: 0; }

@@ -35,6 +35,7 @@ flowchart TD
 | LQ-06 로컬 및 운영 | [인프라·마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md) · [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md) | [로컬 웹 시험](verification/check-web.py) · [사진 처리 실행기](scripts/process-evidence-jobs.mjs) |
 | LQ-06 Android 배포 후보 | [App Links 준비](ANDROID-DELIVERY-CANON.md) | [Android 셸](android/) · [서명과 도메인 대조](scripts/prepare-android-app-links.mjs) |
 | LQ-06 LLM 키 관리 | [LLM 키 관리](LLM-SECRET-CANON.md) | [참가자 AI 연구](USER-LLM-CANON.md) · [HTTP 검사](verification/check-web.py) |
+| LQ-07 운영 CMS·계정·DB·웹 보안 | [운영 CMS와 접근 제어](OPERATOR-SECURITY-CANON.md) | [운영 경로](src/app/admin/) · [운영 API](src/app/api/admin/) · [Candidate 비교](research/OPERATOR-CMS-REVIEW.md) |
 | 작업과 릴리스 | [작업 진입](AGENTS.md) · [브랜치 관리](BRANCH-MANAGEMENT.md) · [루비얀카 실행 절차](LUBYANKA-ORACLE.md) · [자아비판문](LUBYANKA-SELF-CRITIQUE.md) · [글쓰기 스킬](.agents/skills/write-locationquest-text/SKILL.md) | [실행 정답지](lubyanka-oracle.json) · [Git 후보 검사](verification/verify-tree.mjs) |
 
 ## 기획 근거와 실행 기록

@@ -11,9 +11,12 @@ export async function POST(request: Request) {
     if (!config) throw new HttpError(404, 'NOT_FOUND')
     requireWriteOrigin(request)
     if (request.headers.get('origin') !== config.origin) throw new HttpError(403, 'ORIGIN_DENIED')
+    const mode = new URL(request.url).searchParams.get('mode')
+    if (mode !== null && mode !== 'operator') throw new HttpError(400, 'INVALID_SIGN_IN_MODE')
+    if (mode === 'operator' && !config.operatorAcr) throw new HttpError(404, 'NOT_FOUND')
     let location
     try {
-      location = await signInUrl(config)
+      location = await signInUrl(config, mode === 'operator')
     } catch {
       location = '/?signin=retry'
     }

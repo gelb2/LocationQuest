@@ -22,6 +22,7 @@
 - [검수 코스 작성](QUEST-COURSE-CANON.md) — 공개 장소·촬영점·상품으로 미리 본 고정 코스를 등록한다.
 - [LLM 키 관리](LLM-SECRET-CANON.md) · [참가자 AI 안내](USER-LLM-CANON.md) — 사용자 승인, 읽기 전용 MCP 실험과 비밀 보관 규칙.
 - [인프라·마이그레이션 정본](INFRASTRUCTURE-MIGRATION-CANON.md) — 로컬 MVP 검증, Vercel·Neon 첫 운영, GCP 이전·복구 기준.
+- [운영 CMS·계정·웹 보안 정본](OPERATOR-SECURITY-CANON.md) · 로컬 운영 홈 `/admin`
 - [퀘스트 발급·사진 인증 정본](QUEST-SYSTEM-CANON.md) — 발급·중복·문구 저장, 사진과 마감, DB·인프라, 공공데이터 수집 기준.
 - [장소 데이터·등록 정본](PLACE-DATA-CANON.md) — 장소 스키마, 관리자 등록, 사용자 제보와 공개 기준.
 - [PRD 전 기술 진단](PRE-PRD-TECHNICAL-REVIEW-20261202.md) — 퀘스트 중복, 지역 데이터, 서버 보상, 지도 제작과 착수 조건.

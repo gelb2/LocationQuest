@@ -2,6 +2,7 @@ import 'server-only'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { cookies, headers } from 'next/headers'
 import { HttpError, requireUuid } from '@/shared/http/response'
+import { operatorRoles, type OperatorRole } from '@/shared/operator-roles'
 import { webSignInConfig } from './web-session/config'
 import { readWebActor } from './web-session/store'
 
@@ -66,7 +67,7 @@ async function readLocalActor(config: NonNullable<ReturnType<typeof localConfig>
   const [id, expiry, seal, extra] = value.split('.')
   if (extra !== undefined || id !== config.account || !/^\d{10}$/u.test(expiry ?? '') ||
       Number(expiry) <= Date.now() / 1000 || !seal || !same(seal, signature(config.secret, id + '.' + expiry))) return undefined
-  return { accountId: id }
+  return { accountId: id, operatorVerified: true }
 }
 
 export async function readActor() {
@@ -83,11 +84,30 @@ export async function requireActor() {
   return actor
 }
 
-export async function hasRole(accountId: string, role: 'quest_reviewer' | 'place_admin') {
+export function requireOperatorVerification(actor: { operatorVerified: boolean }) {
+  if (!actor.operatorVerified) throw new HttpError(403, 'OPERATOR_AUTH_REQUIRED')
+}
+
+export async function requireOperatorActor() {
+  const actor = await requireActor()
+  requireOperatorVerification(actor)
+  return actor
+}
+
+export async function hasRole(accountId: string, role: OperatorRole) {
   const { db } = await import('./postgres')
   const { rows: [row] } = await db().query<{ allowed: boolean }>(
     'SELECT EXISTS (SELECT 1 FROM account_roles WHERE account_id = $1 AND role = $2) AS allowed',
     [accountId, role],
   )
   return row.allowed
+}
+
+export async function readOperatorRoles(accountId: string) {
+  const { db } = await import('./postgres')
+  const { rows } = await db().query<{ role: OperatorRole }>(
+    'SELECT role FROM account_roles WHERE account_id = $1 AND role = ANY($2::text[]) ORDER BY role',
+    [accountId, operatorRoles],
+  )
+  return rows.map(row => row.role)
 }

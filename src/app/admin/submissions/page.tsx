@@ -5,7 +5,7 @@ import { hasRole, readActor } from '@/shared/server/auth'
 
 export default async function ReviewQueuePage() {
   const actor = await readActor()
-  if (!actor || !await hasRole(actor.accountId, 'quest_reviewer')) notFound()
+  if (!actor?.operatorVerified || !await hasRole(actor.accountId, 'quest_reviewer')) notFound()
   const rows = await reviewQueue(actor.accountId)
   return <section className="sheet">
     <h1>사진 접수</h1>

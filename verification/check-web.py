@@ -55,6 +55,7 @@ def check_restore(query, pg_socket):
     pg_args = ["-h", str(pg_socket), "--dbname"]
     env = PG["ENV"]
     tables = (
+        "accounts", "account_roles", "operator_role_audit",
         "places", "place_versions", "place_entrance_versions", "place_observations", "place_submissions",
         "quest_issues", "quest_submissions", "evidence_files", "evidence_jobs", "quest_reviews",
         "test_reward_awards", "test_reward_claims",

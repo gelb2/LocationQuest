@@ -9,7 +9,8 @@ const challengeCookie = '__Host-lq-signin'
 const lifetime = 300
 const cookieOptions = { secure: true, httpOnly: true, sameSite: 'lax', path: '/' } as const
 
-type Challenge = { state: string; nonce: string; verifier: string; expires: number }
+type Challenge = { state: string; nonce: string; verifier: string; issuedAt: number; expires: number; operator: boolean }
+type SignInResult = 'ok' | 'retry' | 'unlinked' | 'operator_ok' | 'operator_retry'
 
 function sealChallenge(config: WebSignInConfig, challenge: Challenge) {
   const iv = randomBytes(12)
@@ -49,10 +50,12 @@ async function provider(config: WebSignInConfig) {
   return settings
 }
 
-export async function signInUrl(config: WebSignInConfig) {
+export async function signInUrl(config: WebSignInConfig, operator: boolean) {
   const settings = await provider(config)
   const verifier = oidc.randomPKCECodeVerifier()
-  const challenge = { state: oidc.randomState(), nonce: oidc.randomNonce(), verifier, expires: Date.now() + lifetime * 1000 }
+  const issuedAt = Date.now()
+  const challenge = { state: oidc.randomState(), nonce: oidc.randomNonce(), verifier, issuedAt,
+    expires: issuedAt + lifetime * 1000, operator }
   const location = oidc.buildAuthorizationUrl(settings, {
     scope: 'openid',
     redirect_uri: config.callback,
@@ -60,13 +63,14 @@ export async function signInUrl(config: WebSignInConfig) {
     code_challenge_method: 'S256',
     nonce: challenge.nonce,
     state: challenge.state,
+    ...(operator && config.operatorAcr ? { acr_values: config.operatorAcr, max_age: '0' } : {}),
   })
   const jar = await cookies()
   jar.set(challengeCookie, sealChallenge(config, challenge), { ...cookieOptions, maxAge: lifetime })
   return location.href
 }
 
-export async function completeSignIn(config: WebSignInConfig, request: Request) {
+export async function completeSignIn(config: WebSignInConfig, request: Request): Promise<SignInResult> {
   const jar = await cookies()
   const challenge = openChallenge(config, jar.get(challengeCookie)?.value)
   const params = new URL(request.url).searchParams
@@ -80,5 +84,11 @@ export async function completeSignIn(config: WebSignInConfig, request: Request) 
   })
   const identity = tokens.claims()
   if (!identity || typeof identity.sub !== 'string' || !identity.sub || identity.sub.length > 255) return 'retry'
-  return await establishWebSession(config.issuer, identity.sub) ? 'ok' : 'unlinked'
+  if (!challenge.operator) return await establishWebSession(config.issuer, identity.sub) ? 'ok' : 'unlinked'
+  const now = Math.floor(Date.now() / 1000)
+  const time = identity.auth_time
+  const acr = config.operatorAcr
+  if (!acr || identity.acr !== acr || typeof time !== 'number' || !Number.isSafeInteger(time) ||
+    time < Math.floor(challenge.issuedAt / 1000) - 30 || time > now + 30) return 'operator_retry'
+  return await establishWebSession(config.issuer, identity.sub, { acr, authenticatedAt: time }) ? 'operator_ok' : 'unlinked'
 }

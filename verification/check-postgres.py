@@ -98,7 +98,42 @@ def run_checks(socket):
     """)
     assert query(issue_query("outsider", "repeat", "after-expiry")) == "no_candidate:"
     assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{expired}'") == "expired"
+    verify_operator_roles(query)
     print(json.dumps(observations))
+
+
+def verify_operator_roles(query):
+    query("""
+      INSERT INTO participant_web_identities VALUES ('https://test.invalid', 'operator', md5('outsider')::uuid);
+      CREATE ROLE lq_fixture_web NOLOGIN;
+      GRANT EXECUTE ON FUNCTION change_operator_role(uuid, uuid, text, boolean, integer, text) TO lq_fixture_web;
+    """)
+    operator = "md5('outsider')::uuid"
+    visitor = "md5('visitor')::uuid"
+    bootstrap = "SELECT bootstrap_operator('https://test.invalid', 'operator', '권한 시험')"
+    for sql in (bootstrap, f"INSERT INTO account_roles VALUES ({visitor}, 'super_admin')",
+                "DELETE FROM operator_role_audit", "CREATE TABLE public.forbidden (id int)"):
+        try:
+            query("SET ROLE lq_fixture_web; " + sql, suppress_error=True)
+        except subprocess.CalledProcessError as error:
+            assert "permission denied" in error.stderr, error.stderr
+        else:
+            raise AssertionError("Restricted DB role ran a privileged statement")
+    assert query(bootstrap) == query(f"SELECT {operator}")
+    grant = f"SELECT change_operator_role({operator}, {visitor}, 'super_admin', true, 1, '두 번째 담당자')"
+    assert query("SET ROLE lq_fixture_web; " + grant) == "changed"
+
+    def revoke(account):
+        return query("SET ROLE lq_fixture_web; SELECT change_operator_role(" + account + ', ' + account +
+                     ", 'super_admin', false, 2, '동시 권한 철회')")
+
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(revoke, (operator, visitor)))
+    assert sorted(results) == ["changed", "last_super_admin"]
+    assert query("SELECT count(*) FROM account_roles WHERE role = 'super_admin'") == "1"
+    assert query("SELECT count(*) FROM operator_role_audit") == "3"
+    revoked = operator if results[0] == "changed" else visitor
+    assert query(f"SELECT change_operator_role({revoked}, {revoked}, 'quest_editor', true, 3, '철회된 권한')") == "forbidden"
 
 
 def verify_evidence(query, issue):

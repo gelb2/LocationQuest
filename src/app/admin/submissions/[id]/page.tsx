@@ -14,7 +14,7 @@ const exifLabels = {
 
 export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await readActor()
-  if (!actor) notFound()
+  if (!actor?.operatorVerified) notFound()
   const id = await params.then(row => row.id).then(requireUuid).catch(() => notFound())
   const item = await reviewState(actor.accountId, id)
   if (!item) notFound()
