@@ -25,21 +25,36 @@ export function treeForm(tree) {
   return { variant, height: 4.5 + (hash % 54) / 10, radius: 1.65 + ((hash >>> 22) % 25) / 12 };
 }
 
-export function buildingStyle(building) {
-  const row = hashId(building.id) % 5;
-  // Registered structure: brick and block walls, then steel and panel.
-  if (/벽돌|연와|조적|블[럭록]|브[럭록]|목조/.test(building.structure ?? '')) return [0, 2, 3][row % 3];
-  if (/철골|판넬|파이프/.test(building.structure ?? '')) return 4;
-  if (/철근/.test(building.structure ?? '')) return [1, 4, 0][row % 3];
-  if (building.role === 'parking') return 1;
-  if (building.role === 'hospital') return 4;
-  return row;
+/** Picks an exterior from the registered use, structure, floors and year. The finish itself is a display estimate. */
+export function buildingStyle({ id, role, use = '', structure = '', floors = 1, year = 0 }) {
+  const pick = list => list[hashId(id) % list.length];
+  if (role === 'apartments' && (floors >= 10 || !use)) return 9;
+  if (role === 'parking' || /주차|자동차|창고|공장/.test(use)) return 8;
+  if (role === 'hospital') return 3;
+  if (/철골|판넬/.test(structure) && floors <= 2 && !/철근/.test(structure)) return 8;
+  if (/단독주택/.test(use)) {
+    if (year >= 2003) return pick([4, 3, 4, 2]);
+    if (/블[럭록]|목/.test(structure) || (year && year < 1982)) return pick([6, 6, 0]);
+    return pick([0, 2, 0, 1]);
+  }
+  if (/공동주택/.test(use)) return year >= 2005 ? pick([4, 3, 4]) : pick([0, 2, 1]);
+  if (/근린|업무|판매|의료|숙박|교육|종교|문화/.test(use)) {
+    if (year >= 2010 && floors >= 4) return pick([5, 7, 3]);
+    if (year >= 1998) return pick([3, 1, 7, 4]);
+    return pick([1, 2, 1, 0, 6]);
+  }
+  return pick([6, 1, 8, 2]);
 }
 
 export const districtPalette = [
-  { facade: '#8e7760', roof: '#545f5a', trim: '#b7a880' },
-  { facade: '#a5a08d', roof: '#696c60', trim: '#ded3ae' },
-  { facade: '#a28776', roof: '#5c6864', trim: '#c5a582' },
-  { facade: '#84786c', roof: '#766b55', trim: '#aca085' },
-  { facade: '#a4a396', roof: '#636a6a', trim: '#ccc6ad' },
+  { facade: '#9c5f48', roof: '#5f8a66', trim: '#cbb79a', pattern: 'brick', frame: '#e6e3da' },
+  { facade: '#c6bfac', roof: '#67896c', trim: '#a89f8b', pattern: 'tile', frame: '#4b504e' },
+  { facade: '#80503f', roof: '#6f7a70', trim: '#b79f86', pattern: 'brick', frame: '#dcd9cf' },
+  { facade: '#a7a59f', roof: '#7d807b', trim: '#8b8983', pattern: 'stone', frame: '#33393b' },
+  { facade: '#dcd6c8', roof: '#8b8e88', trim: '#b9a78b', pattern: 'stucco', frame: '#3c4244' },
+  { facade: '#59626a', roof: '#83878a', trim: '#3f474d', pattern: 'glass', frame: '#2a3034' },
+  { facade: '#b3a88f', roof: '#7f8b77', trim: '#93876f', pattern: 'stucco', frame: '#7d6a50' },
+  { facade: '#cfd2cf', roof: '#8d918f', trim: '#7f9299', pattern: 'glass', frame: '#4c5c63' },
+  { facade: '#aab4b8', roof: '#6d7f8a', trim: '#7d898e', pattern: 'panel', frame: '#59646a' },
+  { facade: '#d9d4c6', roof: '#8f938f', trim: '#7f9c8f', pattern: 'stucco', frame: '#59605f' },
 ];

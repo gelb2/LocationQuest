@@ -72,7 +72,12 @@ def build_official(path, register, mapped, frame, elevation, water):
         for feature in polygons(SOURCE, f"{SOURCE}/{key}", outline.difference(water), frame.extent, name=entry.get("name"), tolerance=.05,
                                 role=next((role for word, role in ROLES if word in use), "yes"), floors=floors, heightM=tall, heightQuality=quality):
             feature["baseY"] = base_at(elevation, feature)
-            feature["roof"] = "flat"
+            year = int((entry.get("approved") or "0")[:4])
+            # The file has no roof shape. Small wooden and early houses get a tiled roof as a display estimate.
+            old_house = "단독주택" in use and floors <= 2 and outline.area < 170 and ("목" in entry.get("structure", "") or 0 < year < 1984)
+            feature["roof"] = "pitched" if old_house else "flat"
+            if year > 1900:
+                feature["year"] = year
             feature |= {name: entry[name] for name in ("use", "structure") if entry.get(name)}
             buildings.append((entry.get("pnu"), feature))
     attach_shops(buildings, register, frame)
