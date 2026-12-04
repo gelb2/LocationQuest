@@ -53,6 +53,7 @@ export async function mappedMaterials(renderer, data, compact) {
     laneYellow: material({ color: '#d5ab44', roughness: .78, side: THREE.DoubleSide }),
     bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide }),
     deck: material({ ...concrete, color: onConcrete('#77736b'), roughness: .87 }),
+    gardenWall: material({ ...concrete, color: onConcrete('#a98e78'), roughness: .9 }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
     roofs,facades,roofTiles,
   };

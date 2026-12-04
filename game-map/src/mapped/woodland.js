@@ -30,11 +30,11 @@ export function woodland(data) {
       const seed = hashId('wood:' + Math.round(x) + ':' + Math.round(z));
       const px = x + (seed % 100 / 100 - .5) * 8, pz = z + ((seed >>> 8) % 100 / 100 - .5) * 8;
       const chance = (seed >>> 16) % 100;
+      const kind = covered(px, pz);
+      if (kind !== '0' && (kind !== '1' && kind !== '2' || chance > 5)) continue;
       if (buildings.some(item => near(item, px, pz))) continue;
       if (wet.some(item => touches(item, px, pz, 8)) || fields.some(item => near(item, px, pz))) continue;
       if (roads.some(item => touches(item, px, pz, 5))) continue;
-      const kind = covered(px, pz);
-      if (kind !== '0' && (kind !== '1' && kind !== '2' || chance > 5)) continue;
       if (distant.some(([bx, bz, length, width]) => Math.abs(px - bx) < length / 2 + 6 && Math.abs(pz - bz) < Math.max(length, width) / 2 + 6)) continue;
       const gap = Math.min(...places.map(({ point }) => Math.hypot(px - point[0], pz - point[1])));
       const density = 92;
