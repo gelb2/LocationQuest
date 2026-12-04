@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from '@/shared/ui/Icon'
 
 const hurry = 120
 
@@ -59,7 +60,7 @@ export function QuestTimer({ issueId, serverNow, deadlineAt }: { issueId: string
   const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
   return <>
     <div className={seconds <= hurry ? 'clock hurry' : 'clock'}>
-      <span>{seconds === 0 ? '제출 시간 종료' : seconds <= hurry ? '마감 임박' : '남은 시간'}</span>
+      <span><Icon name="clock" />{seconds === 0 ? '제출 시간 종료' : seconds <= hurry ? '마감 임박' : '남은 시간'}</span>
       <time aria-label="남은 시간" dateTime={'PT' + seconds + 'S'}>{time}</time>
     </div>
     {expiryError && <p role="status">마감 상태를 확인하지 못했습니다. 화면을 새로고침하세요.</p>}

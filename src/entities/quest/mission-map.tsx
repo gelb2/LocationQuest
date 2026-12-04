@@ -1,20 +1,31 @@
 'use client'
 
 import type { Spot } from './distance'
-import { StreetMap, streetOffset } from './street-map'
+import { placeMaps } from './place-maps'
+import { hasStill, PlaceStill } from './place-still'
+import { StreetMap } from './street-map'
 import { usePosition } from './use-position'
 
-const sizes = [700, 500, 360]
+// Metres across a picture, as db/places/build_boards.mjs draws them.
+const wide = 720, tall = 480
 
-/** The photo point and where the participant stands, as close up as both fit. */
-export function MissionMap({ spot, place }: { spot: Spot; place: string }) {
+/** The photo point with the participant on the way to it. Beyond the edge the dot shows the direction. */
+export function MissionMap({ place, spot }: { place: string; spot?: Spot }) {
   const { reading } = usePosition()
   const here = reading && typeof reading === 'object' ? reading.coords : undefined
-  const size = here && sizes.find(tile => {
-    const { left, top } = streetOffset(here, spot, tile)
-    return Math.abs(left) < 160 && Math.abs(top) < 90
-  })
-  return <StreetMap still at={spot} size={size ?? 560} label={place + ' 촬영 지점과 현재 위치 지도'}>
-    <i className="pin" />{here && size && <i className="here" style={streetOffset(here, spot, size)} />}
-  </StreetMap>
+  const map = placeMaps[place]
+  if (!map) return spot ? <StreetMap still at={spot} label={place + ' 촬영 지점 지도'}><i className="pin" /></StreetMap> : <PlaceStill place={place} />
+  const [file, latitude, longitude] = map
+  const put = (point: Spot) => {
+    const left = 50 + (point.longitude - longitude) * 88_400 / wide * 100, top = 50 - (point.latitude - latitude) * 111_000 / tall * 100
+    const inside = (value: number) => Math.min(96, Math.max(4, value))
+    return { away: left !== inside(left) || top !== inside(top), style: { left: inside(left) + '%', top: inside(top) + '%' } }
+  }
+  const me = here && put(here)
+  return <div className="board mission" role="img" aria-label={place + ' 촬영 지점과 현재 위치 지도'}>
+    <img src={'/maps/' + file + '.webp'} width={240} height={160} alt="" />
+    <i className="pin next" style={put(spot ?? { latitude, longitude }).style} />
+    {me && <i className={me.away ? 'here away' : 'here'} style={me.style} />}
+    {hasStill(place) && <div className={me && parseFloat(me.style.left) > 60 && parseFloat(me.style.top) > 55 ? 'inset left' : 'inset'}><PlaceStill place={place} /></div>}
+  </div>
 }

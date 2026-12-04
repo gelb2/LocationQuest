@@ -35,7 +35,7 @@ export function PointPicker({ value, onChange }: { value?: Spot; onChange: (spot
     {city ? <>
       <p>입구가 있는 동네를 누르세요.</p>
       <div className="city">
-        <img src="/maps/city.webp" width={760} height={681} alt="경기도 광주시 지도" onClick={event => {
+        <img src="/maps/city.webp" width={380} height={340} alt="경기도 광주시 지도" onClick={event => {
           const box = event.currentTarget.getBoundingClientRect()
           pick((event.clientX - box.left) / box.width * 100, (event.clientY - box.top) / box.height * 100)
         }} />

@@ -2,10 +2,11 @@ import Link from 'next/link'
 import { headers } from 'next/headers'
 import type { ReactNode } from 'react'
 import { questStateLabel } from '@/entities/quest/contract'
-import { byListing, CourseCover, CourseFacts, CourseMap, courseMinutes, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
+import { CourseBoard, Steps } from '@/entities/quest/board'
+import { byListing, CourseFacts, CourseMap, courseMinutes, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
 import { CoursePicker, type ListedCourse } from '@/entities/quest/course-picker'
 import { walkedCourses } from '@/entities/quest/journey.server'
-import { PlaceStill } from '@/entities/quest/place-still'
+import { MissionMap } from '@/entities/quest/mission-map'
 import { claimedPoints, ownedQuest, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
@@ -15,6 +16,7 @@ import { webSignInConfig } from '@/shared/server/web-session/config'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { returnPath } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
+import { Icon } from '@/shared/ui/Icon'
 import { InstallButton } from '@/shared/ui/InstallButton'
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string; region?: string }> }) {
@@ -41,15 +43,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const listed: ListedCourse[] = [...courses.filter(item => item !== course).map(item => {
     const complete = item.done >= item.places, ended = walked.includes(item.id)
     return { ...listedCourse(item), state: complete ? 'done' as const : ended ? 'ended' as const : 'started' as const, card: <CourseCard course={item}>
-      <Progress name={courseName(item)} done={item.done} places={item.places} />
+      <Steps name={courseName(item)} done={item.done} places={item.places} />
     </CourseCard> }
   }), ...open.filter(item => item !== first).map(item => ({ ...listedCourse(item), state: 'new' as const, card: <CourseCard course={item}>
     <CourseFacts title={item.title} places={item.places} />
-    {item === daily && <p className="facts">오늘의 코스</p>}
+    {item === daily && <p className="today">오늘의 코스</p>}
   </CourseCard> }))]
   return <section className="sheet home">
     <div className="lead">
-      {mission ? <PlaceStill place={mission.place} /> : <CourseCover title={(course ?? first)?.title} />}
+      {mission ? <MissionMap place={mission.place} spot={running?.spot} />
+        : (course ?? first) && <CourseBoard course={(course ?? first)!} found={quests.filter(quest => quest.state === 'approved').map(quest => quest.place)} />}
       {mission && <>
         <h1>{mission.place}</h1>
         {mission.state !== 'issued' && <p role="status" className={'state ' + mission.state}>{questStateLabel[mission.state]}</p>}
@@ -58,7 +61,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       </>}
       {course && <>
         <h1>{courseName(course)}</h1>
-        <Progress name={courseName(course)} done={course.done} places={course.places} />
+        <Steps name={courseName(course)} done={course.done} places={course.places} />
         {streak > 0 && <p>오늘 한 곳을 찾으면 연속 {streak + 1}일입니다.</p>}
         <ButtonLink href={'/runs/' + course.id}>다음 미션 받기</ButtonLink>
       </>}
@@ -72,7 +75,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {!quests.length && <HowTo />}
     </div>
     <div className="rest">
-      {(points > 0 || rewards.length > 0) && <p className="score"><span>모은 점수{record && record.currentStreak > 1 && ` · 연속 ${record.currentStreak}일`}</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
+      {(points > 0 || rewards.length > 0) && <p className="score"><span><Icon name="star" />모은 점수{record && record.currentStreak > 1 && ` · 연속 ${record.currentStreak}일`}</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
       {rewards.length > 0 && <><h2>새로 성공한 미션</h2>
         <ul className="rows">{rewards.map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
       {reviewing > 0 && <p><Link href="/account">심사 중인 사진 {reviewing}장</Link></p>}
@@ -84,7 +87,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         {actor && <Link href="/places/report">장소 제보</Link>}
         {!actor && hosted && <Link href="/account">로그인</Link>}
       </nav>
-      <p className="fine">지도 자료 · 국토교통부, 경기도 광주시, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 기여자</a></p>
+      <details className="fine"><summary>지도 자료</summary>
+        <p>국토교통부, 경기도 광주시, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 기여자</a>, <a href="https://esa-worldcover.org/en">© ESA WorldCover 2021</a></p>
+        <p lang="en">Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
+      </details>
       {!actor && webSignInConfig() && hosted && destination && <form method="post" action={'/api/session/start?next=' + encodeURIComponent(destination)}>
         <button className="secondary" type="submit">SNS로 로그인하고 이어가기</button>
       </form>}
@@ -104,14 +110,7 @@ function listedCourse(course: { id: string; title: string | null; places: number
 
 function CourseCard({ course, children }: { course: { id: string; title: string | null }; children: ReactNode }) {
   return <>
-    <CourseMap small title={course.title} />
+    <CourseMap title={course.title} />
     <div><h3><Link className="cover" href={'/runs/' + course.id}>{courseName(course)}</Link></h3>{children}</div>
-  </>
-}
-
-function Progress({ name, done, places }: { name: string; done: number; places: number }) {
-  return <>
-    <p className="facts">장소 {places}곳 중 {done}곳 찾음</p>
-    <progress max={places || 1} value={done} aria-label={name + ' 진행'} />
   </>
 }
