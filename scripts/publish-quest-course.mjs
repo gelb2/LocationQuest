@@ -15,8 +15,8 @@ async function run() {
   await client.connect();
   try {
     await client.query('BEGIN');
-    const program = await client.query('SELECT program_id FROM programs WHERE program_id = $1 FOR UPDATE', [course.programId]);
-    if (program.rowCount !== 1) throw new Error('먼저 프로그램을 등록하세요.');
+    const { rows: [program] } = await client.query('SELECT lock_course_program($1) AS exists', [course.programId]);
+    if (!program.exists) throw new Error('먼저 프로그램을 등록하세요.');
     const missions = await collectCourse(client, course);
     const previewDigest = digest({ ...course, missions });
     if (approval && approval !== previewDigest) throw new Error('미리보기와 현재 장소 또는 미션이 다릅니다. 다시 검수하세요.');

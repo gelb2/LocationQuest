@@ -16,6 +16,7 @@ from uuid import UUID
 from check_evidence_review import check_evidence_review
 from check_place_api import check_places
 from check_quest_cms import check_quest_cms
+from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab, disposable_issuer
 from check_web_oidc import check_web_oidc, disposable_web_issuer
@@ -69,10 +70,18 @@ def check_restore(query, pg_socket):
     subprocess.run(["createdb", "-h", str(pg_socket), "restored"], env=env, check=True, timeout=10)
     subprocess.run(["pg_restore", *pg_args, "restored", "--exit-on-error"],
                    input=dump, env=env, check=True, timeout=20)
-    restored = subprocess.check_output(["psql", "-XqAt", *pg_args, "restored", "-v", "ON_ERROR_STOP=1"],
+    restored_psql = ["psql", "-XqAt", *pg_args, "restored", "-v", "ON_ERROR_STOP=1"]
+    apply_runtime_grants(restored_psql, env)
+    restored = subprocess.check_output(restored_psql,
                                        input=counts, text=True, env=env, timeout=10).strip()
     assert before == restored
-    print(f"로컬 pg_dump·pg_restore 뒤 핵심 테이블 {len(tables)}개의 행 해시가 일치했습니다.")
+    for role, sql in (
+        (WEB_ROLE, "DELETE FROM operator_role_audit"),
+        (WORKER_ROLE, "SELECT account_id FROM accounts"),
+    ):
+        denied = subprocess.run([*restored_psql, "-U", role], input=sql, env=env, text=True, capture_output=True, timeout=10)
+        assert denied.returncode != 0 and "permission denied" in denied.stderr, denied.stderr
+    print(f"로컬 pg_dump·pg_restore 뒤 핵심 테이블 {len(tables)}개의 행 해시가 일치하고 실행 역할의 접근 거절을 확인했습니다.")
 
 
 def check_exhausted_review(request, query, origin, cookie):
@@ -271,13 +280,17 @@ def verify(port):
                   VALUES ('{oidc["settings"]["LOCATIONQUEST_OIDC_ISSUER"]}', 'enrolled-player', md5('player')::uuid),
                     ('{issuer["settings"]["LOCATIONQUEST_MCP_ISSUER"]}', 'mcp-test-player', md5('player')::uuid),
                     ('{issuer["settings"]["LOCATIONQUEST_MCP_ISSUER"]}', 'mcp-test-visitor', md5('visitor')::uuid)""")
+        provision_runtime_roles(psql, PG["ENV"])
         writes = measure_writes(query, db_log)
+
+        def local_database_url(role):
+            return f"postgresql://{role}@localhost/postgres?host={pg_socket}&application_name=locationquest-web"
 
         app_env = {
                 **os.environ,
                 **issuer["settings"],
                 **oidc["settings"],
-                "DATABASE_URL": "postgresql://" + PG["ENV"].get("USER", "postgres") + "@localhost/postgres?host=" + str(pg_socket) + "&application_name=locationquest-web",
+                "DATABASE_URL": local_database_url(WEB_ROLE),
                 "LOCATIONQUEST_LOCAL_ORIGIN": origin,
                 "LOCATIONQUEST_LOCAL_SECRET": secret,
                 "LOCATIONQUEST_LOCAL_ACCOUNT": fixture_id("player"),
@@ -286,6 +299,10 @@ def verify(port):
                 "LOCATIONQUEST_TEST_DB_SOCKET": str(pg_socket / ".s.PGSQL.5432"),
                 "LOCATIONQUEST_TEST_EGRESS_LOG": str(egress_log),
         }
+        worker_env = {key: app_env[key] for key in ("PATH", "LOCATIONQUEST_LOCAL_FILES", "LOCATIONQUEST_TEST_DB_SOCKET",
+                                                    "LOCATIONQUEST_TEST_EGRESS_LOG")}
+        worker_env["LOCATIONQUEST_EVIDENCE_DATABASE_URL"] = local_database_url(WORKER_ROLE)
+        owner_env = {**app_env, "DATABASE_URL": local_database_url(PG["ENV"].get("USER", "postgres"))}
         with app_log.open("wb") as server_output:
             app = subprocess.Popen(
                 [*guarded_node, str(ROOT / "node_modules/.bin/next"), "start", "--hostname", "127.0.0.1", "--port", str(port)],
@@ -451,7 +468,7 @@ def verify(port):
                     print("저장소의 사진을 읽을 수 없을 때 같은 사진 영수증을 돌려줬습니다. 재전송 추가 기록 0건.")
                 finally:
                     original.replace(files[0])
-                worker = subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT, env=app_env,
+                worker = subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT, env=worker_env,
                                                  text=True, timeout=20)
                 assert json.loads(worker) == {"ready": 1, "bad_file": 0, "retry": 0, "stale": 0}
                 assert query("SELECT count(*) FROM evidence_files WHERE inspection_state = 'ready' AND preview_version IS NOT NULL") == "1"
@@ -511,10 +528,10 @@ def verify(port):
                 print("쓰기 행 수. 수락 동시 2건 3행, 촬영 세션 2행, 사진 접수 6행, 승인 5행, 동시 수령 1행.")
             check_exhausted_review(request, query, origin, cookie)
             check_photo_reuse(request, query, cookie)
-            check_evidence_review(request, query, writes, origin, cookie, guarded_node, app_env, PG["create_inspection_fixture"])
+            check_evidence_review(request, query, writes, origin, cookie, guarded_node, worker_env, PG["create_inspection_fixture"])
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_generated_course(request, query, writes, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
-                                   guarded_node, app_env)
+                                   guarded_node, owner_env)
             check_quest_cms(request, query, origin, cookie, fixture_id)
             check_places(request, query, origin, cookie, fixture_id, issue)
             check_web_oidc(request, query, fixture_id("morning"), oidc, (app_log, db_log))

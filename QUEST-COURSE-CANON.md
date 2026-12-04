@@ -9,7 +9,7 @@
 3. 승인한 미리보기 해시를 붙여 새 고정 코스를 등록한다. 서버는 이전 코스와 발급 이력을 보존한다. 이미 등록한 코스 ID에는 검수 입력과 공개 장소 판본이 같을 때 기존 결과를 반환한다. 새 코스 ID로 같은 프로그램·판본을 다시 등록하지 않는다.
 4. 참가 계정의 프로그램 등록을 확인하고 결과의 코스 주소를 연다. 다음 제안은 LLM 없이 제공한다. 수락할 때 발급과 마감이 생긴다. 참가자가 직접 요청한 AI 안내는 [참가자 AI 정본](USER-LLM-CANON.md)을 따른다.
 
-서버의 `DATABASE_URL`로 해당 시험 DB에 접속한다. 실행 예시는 다음과 같다.
+앱 배포 설정과 분리한 등록 작업의 `DATABASE_URL`로 해당 시험 DB에 접속한다. [DB 연결 권한](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)
 
 ```sh
 node scripts/publish-quest-course.mjs reviewed-course.json
