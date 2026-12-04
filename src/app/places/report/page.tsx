@@ -3,16 +3,17 @@ import { notFound, redirect } from 'next/navigation'
 import { ClosePlaceForm, PlaceForm, placeOperationLabel, placeStateLabel } from '@/features/manage-places'
 import { editablePlace, listPlaces, ownPlaceSubmissions, readPlaceSubmission } from '@/features/manage-places/web.server'
 import { HttpError, requireUuid } from '@/shared/http/response'
+import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { FilteredList } from '@/shared/ui/FilteredList'
 import { readActor } from '@/shared/server/auth'
 import { signInPage } from '@/shared/server/web-session/return-path'
 
 export const metadata = { title: '장소 제보' }
 
-export default async function ReportPlace({ searchParams }: { searchParams: Promise<{ place?: string; from?: string }> }) {
+export default async function ReportPlace({ searchParams }: { searchParams: Promise<{ place?: string; from?: string; sent?: string }> }) {
   const actor = await readActor()
   if (!actor) redirect(signInPage('/places/report'))
-  const { place, from } = await searchParams
+  const { place, from, sent } = await searchParams
   let target, details
   try {
     if (typeof from === 'string') {
@@ -27,10 +28,11 @@ export default async function ReportPlace({ searchParams }: { searchParams: Prom
   const [reports, places] = await Promise.all([ownPlaceSubmissions(actor.accountId), listPlaces(false)])
   return <section className="sheet">
     <h1>{target ? '장소 수정 제보' : '장소 제보'}</h1>
+    {sent && <><p role="status" className="state approved">제보를 접수했습니다. 운영자가 확인합니다.</p><ButtonLink href="/">첫 화면으로</ButtonLink><h2>다른 장소 제보</h2></>}
     {target && <p className="order">{details?.name}</p>}
-    {target && <ClosePlaceForm target={target} publish={false} next="/places/report" />}
+    {target && <ClosePlaceForm target={target} publish={false} next="/places/report?sent=1" />}
     {target && <h2>정보가 다릅니다</h2>}
-    <PlaceForm key={(from ?? place ?? 'new') + reports[0]?.submissionId} initial={details} target={target} publish={false} next="/places/report" />
+    <PlaceForm key={(from ?? place ?? 'new') + reports[0]?.submissionId} initial={details} target={target} publish={false} next="/places/report?sent=1" />
     {reports.length > 0 && <><h2>내 제보</h2>
       <ul className="operator-list">{reports.map(report => <li key={report.submissionId}>
         <strong>{report.name ?? '이름 없는 장소'}</strong>

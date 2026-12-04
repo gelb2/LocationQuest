@@ -68,11 +68,11 @@ export default async function RunPage({ params, searchParams }: { params: Promis
         place={offer.outcome === 'open' ? steps.find(step => step.issueId === offer.issueId)?.place : undefined} />}
       {complete && <FinishCard title={(title ?? '코스') + ' 완주'} summary={`장소 ${places}곳 · 걸린 시간 ${durationLabel(total)}`} map={courseMapFile(title)} spots={Object.values(courseBoards[title ?? ''] ?? {})}
         pictures={found.slice(0, 12).map(step => step.photoId ? '/api/evidence/' + step.photoId + '/preview' : stillFile(step.place))} />}
-      {(complete || offer.outcome === 'no_candidate') && <ButtonLink secondary={complete} href="/">다른 코스 보기</ButtonLink>}
+      {(complete || offer.outcome === 'no_candidate') && <ButtonLink secondary={complete} href="/#courses">다른 코스 보기</ButtonLink>}
     </div>
     <div className="rest">
       <h2>찾은 장소 {found.length} / {places}</h2>
-      <CourseBoard course={{ id: runId, title }} steps={steps} ended={offer.outcome === 'no_candidate'} />
+      <CourseBoard course={{ id: runId, title }} steps={steps} offered={offer.outcome === 'offer' ? offer.offer.place : undefined} ended={offer.outcome === 'no_candidate'} />
       {steps.length > 0 && <ul className="collection">
         {steps.map(step => <li key={step.issueId} className={step.state}><Link href={'/quests/' + step.issueId}>
           <PlaceStill place={step.place} />

@@ -9,16 +9,16 @@ const corners = [['left', 0, 53, 52, 100], ['right', 47, 100, 52, 100], ['left u
 
 /**
  * The course as a game board. Places already found are green and the next one is yellow.
- * With `steps`, the missions given so far, the rest of the map is dark. `just` is the place found a moment ago: the light moves on from it, and
+ * With `steps`, the missions given so far, the rest of the map is dark. `offered` is the next place when it is known. `just` is the place found a moment ago: the light moves on from it, and
  * `children` are pinned where they cover neither that place nor the next one.
  */
-export function CourseBoard({ course, steps, just, ended, children }: {
-  course: { id: string; title: string | null }; steps?: { place: string; state: QuestState }[]; just?: string; ended?: boolean; children?: ReactNode
+export function CourseBoard({ course, steps, offered, just, ended, children }: {
+  course: { id: string; title: string | null }; steps?: { place: string; state: QuestState }[]; offered?: string; just?: string; ended?: boolean; children?: ReactNode
 }) {
   const name = courseName(course), spots = Object.entries(courseBoards[name] ?? {})
   const found = steps?.filter(step => step.state === 'approved').map(step => step.place)
-  const inState = (state?: QuestState) => spots.find(([place]) => steps?.find(step => step.place === place)?.state === state)
-  const next = ended ? undefined : (inState('issued') ?? inState() ?? inState('expired'))?.[0]
+  const given = spots.map(([place]) => steps?.find(step => step.place === place)?.state)
+  const next = ended ? undefined : offered ?? (spots[given.indexOf('issued')] ?? spots[given.findLastIndex(Boolean) + 1] ?? spots[given.indexOf('expired')])?.[0]
   const lit = (...places: (string | undefined)[]) => spots.filter(([place]) => places.includes(place)).map(([, at]) => at)
   const free = corners.find(([, west, east, north, south]) => !lit(just, next).some(([left, top]) => left > west && left < east && top > north && top < south)) ?? corners[0]
   const frame = { columns: 66, rows: 62, reach: 11 }
