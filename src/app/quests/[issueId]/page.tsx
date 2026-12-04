@@ -8,7 +8,7 @@ import { DistanceNote } from '@/entities/quest/distance-note'
 import { Grade } from '@/entities/quest/grade'
 import { checkingPhoto, courseJourney, foundCount, missionPlace } from '@/entities/quest/journey.server'
 import { MissionMap } from '@/entities/quest/mission-map'
-import { Steps } from '@/entities/quest/board'
+import { CourseBoard, Steps } from '@/entities/quest/board'
 import { FoundPhoto, PlaceStill } from '@/entities/quest/place-still'
 import { WayThere } from '@/entities/quest/way-there'
 import { raceGap } from '@/entities/quest/race'
@@ -48,10 +48,12 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const complete = journey && journey.found.length >= journey.places
   const state = <p role="status" className={'state ' + quest.state}>
     {quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : questStateLabel[quest.state]}</p>
+  const photo = <FoundPhoto place={quest.place} photoId={step?.photoId ?? null} />
   return <article className={'sheet quest ' + quest.state + (fresh ? ' fresh' : '')}>
-    {quest.state === 'approved' ? <FoundPhoto place={quest.place} photoId={step?.photoId ?? null} />
-      : canSubmit ? <MissionMap spot={quest.spot} place={quest.place} /> : <PlaceStill place={quest.place} />}
-    {quest.state === 'approved' && state}
+    {quest.state === 'approved' ? fresh && journey
+      ? <CourseBoard course={{ id: quest.runId, title: journey.title }} found={journey.found.map(item => item.place)} just={quest.place}>{photo}{state}</CourseBoard>
+      : <div className="won">{photo}{state}</div>
+      : canSubmit ? <MissionMap spot={quest.spot} place={quest.place} entrance={quest.entrance} /> : <PlaceStill place={quest.place} />}
     <h1>{quest.place}</h1>
     {quest.state !== 'approved' && quest.state !== 'issued' && state}
     {canSubmit && <QuestTimer issueId={id} serverNow={quest.serverNow} deadlineAt={quest.deadlineAt} />}

@@ -5,6 +5,7 @@ import { courseRegions } from '@/entities/quest/course-notes'
 import { album } from '@/entities/quest/journey.server'
 import { FoundPhoto } from '@/entities/quest/place-still'
 import { questStateLabel } from '@/entities/quest/contract'
+import { cityPlace, Fog } from '@/entities/quest/fog'
 import { RecordCard } from '@/entities/quest/record'
 import { claimedPoints, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { AccountForm } from '@/features/anonymous-account'
@@ -34,6 +35,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {found.length > 0 && <><h2 id="stamps">동네 도장 {[...stamped].filter(Boolean).length} / {Object.keys(courseRegions).length}</h2>
         <div className="city stamps">
           <img src="/maps/city.webp" width={380} height={340} alt="" />
+          <Fog lit={found.flatMap(item => cityPlace(item.place))} columns={95} rows={85} reach={5} />
           {Object.entries(courseRegions).map(([name, at]) => <Link key={name} href={'/?region=' + name + '#courses'} className={stamped.has(name) ? 'on' : undefined}
             style={{ left: at.left + '%', top: at.top + '%' }}>{name}</Link>)}
         </div></>}
