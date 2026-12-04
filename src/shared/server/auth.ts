@@ -1,7 +1,9 @@
 import 'server-only'
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { HttpError, requireUuid } from '@/shared/http/response'
+import { webSignInConfig } from './web-session/config'
+import { readWebActor } from './web-session/store'
 
 const sessionCookie = 'lq_session'
 const sessionAge = 3600
@@ -26,17 +28,20 @@ function same(left: string, right: string) {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
+function matchesOrigin(request: Request, expected?: string) {
+  return expected && request.headers.get('origin') === expected &&
+    request.headers.get('host') === new URL(expected).host
+}
+
 export function requireWriteOrigin(request: Request) {
-  const config = localConfig()
-  if (!config || request.headers.get('origin') !== config.origin ||
-      request.headers.get('host') !== new URL(config.origin).host) {
+  if (!matchesOrigin(request, localConfig()?.origin) && !matchesOrigin(request, webSignInConfig()?.origin)) {
     throw new HttpError(403, 'ORIGIN_DENIED')
   }
-  return config
 }
 
 export async function openLocalSession(request: Request) {
-  const config = requireWriteOrigin(request)
+  const config = localConfig()
+  if (!config || !matchesOrigin(request, config.origin)) throw new HttpError(403, 'ORIGIN_DENIED')
   const token = request.headers.get('authorization')
   if (!token || !same(token, 'Bearer ' + config.secret)) throw new HttpError(401, 'AUTH_REQUIRED')
   const body = config.account + '.' + (Math.floor(Date.now() / 1000) + sessionAge)
@@ -47,21 +52,29 @@ export async function openLocalSession(request: Request) {
 }
 
 export async function closeLocalSession(request: Request) {
-  const config = requireWriteOrigin(request)
+  const config = localConfig()
+  if (!config || !matchesOrigin(request, config.origin)) throw new HttpError(403, 'ORIGIN_DENIED')
   const jar = await cookies()
   jar.set(sessionCookie, '', {
     httpOnly: true, sameSite: 'strict', path: '/', maxAge: 0, secure: config.origin.startsWith('https:'),
   })
 }
 
-export async function readActor() {
-  const config = localConfig()
+async function readLocalActor(config: NonNullable<ReturnType<typeof localConfig>>) {
   const value = (await cookies()).get(sessionCookie)?.value
-  if (!config || !value) return undefined
+  if (!value) return undefined
   const [id, expiry, seal, extra] = value.split('.')
   if (extra !== undefined || id !== config.account || !/^\d{10}$/u.test(expiry ?? '') ||
       Number(expiry) <= Date.now() / 1000 || !seal || !same(seal, signature(config.secret, id + '.' + expiry))) return undefined
   return { accountId: id }
+}
+
+export async function readActor() {
+  const host = (await headers()).get('host')
+  const local = localConfig()
+  if (local && host === new URL(local.origin).host) return readLocalActor(local)
+  const config = webSignInConfig()
+  return config && host === new URL(config.origin).host ? readWebActor(config) : undefined
 }
 
 export async function requireActor() {

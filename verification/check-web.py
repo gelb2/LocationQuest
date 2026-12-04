@@ -15,6 +15,7 @@ from uuid import UUID
 
 from check_place_api import check_places
 from check_mcp_lab import check_mcp_lab, disposable_issuer
+from check_web_oidc import check_web_oidc, disposable_web_issuer
 
 ROOT = Path(__file__).resolve().parent.parent
 PG = runpy.run_path(str(ROOT / "verification/check-postgres.py"))
@@ -206,7 +207,8 @@ def verify(port):
     origin = f"http://127.0.0.1:{port}"
     secret = secrets.token_hex(32)
     with (PG["disposable_database"](trace_sql=True) as pg_socket,
-          disposable_issuer(origin + "/mcp", fixture_id("player")) as issuer):
+          disposable_issuer(origin + "/mcp", fixture_id("player")) as issuer,
+          disposable_web_issuer(fixture_id("morning")) as oidc):
         db_log = Path(pg_socket).resolve() / "pg.log"
         app_log = Path(pg_socket).resolve() / "next-server.log"
         egress_log = Path(pg_socket).resolve() / "egress.log"
@@ -219,11 +221,14 @@ def verify(port):
         for migration in sorted((ROOT / "db/migrations").glob("[0-9][0-9][0-9]_*.sql")):
             query(migration.read_text())
         query((ROOT / "verification/fixtures/quest-courses.sql").read_text())
+        query(f"""INSERT INTO participant_web_identities (issuer, subject, account_id)
+                  VALUES ('{oidc["settings"]["LOCATIONQUEST_OIDC_ISSUER"]}', 'enrolled-player', md5('player')::uuid)""")
         writes = measure_writes(query, db_log)
 
         app_env = {
                 **os.environ,
                 **issuer["settings"],
+                **oidc["settings"],
                 "DATABASE_URL": "postgresql://" + PG["ENV"].get("USER", "postgres") + "@localhost/postgres?host=" + str(pg_socket) + "&application_name=locationquest-web",
                 "LOCATIONQUEST_LOCAL_ORIGIN": origin,
                 "LOCATIONQUEST_LOCAL_SECRET": secret,
@@ -239,12 +244,13 @@ def verify(port):
                 cwd=ROOT, stdout=server_output, stderr=subprocess.STDOUT, env=app_env,
             )
 
-        def request(method, path, body=None, raw=False, **headers):
+        def request(method, path, body=None, raw=False, header_pairs=False, **headers):
             with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as client:
                 client.request(method, path, body=body, headers=headers)
                 response = client.getresponse()
                 value = response.read()
-                return response.status, dict(response.getheaders()), value if raw else value.decode()
+                response_headers = response.getheaders()
+                return response.status, response_headers if header_pairs else dict(response_headers), value if raw else value.decode()
 
         try:
             for _ in range(50):
@@ -460,6 +466,7 @@ def verify(port):
             check_generated_course(request, query, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
                                    guarded_node, app_env)
             check_places(request, query, origin, cookie, fixture_id, issue)
+            check_web_oidc(request, query, fixture_id("morning"), oidc, (app_log, db_log))
             check_restore(query, pg_socket)
             assert request("POST", "/api/local-session/end", Cookie=cookie, Origin="http://other.invalid")[0] == 403
             status, headers, _ = request("POST", "/api/local-session/end", Cookie=cookie, Origin=origin)
