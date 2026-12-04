@@ -2,6 +2,7 @@ import { closeAccount } from '@/features/own-data/web.server'
 import { removeOwnPhotos } from '@/features/remove-photos/web.server'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
+import { refreshVisitors } from '@/shared/server/visitor-query'
 
 export const runtime = 'nodejs'
 
@@ -16,6 +17,7 @@ export async function DELETE(request: Request) {
       outcome = await closeAccount(accountId)
     }
     if (outcome !== 'closed') throw new HttpError(409, outcome.toUpperCase())
+    refreshVisitors()
     return json({})
   } catch (error) {
     return errorResponse(error)

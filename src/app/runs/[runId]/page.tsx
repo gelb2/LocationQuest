@@ -81,7 +81,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
 async function intro(runId: string, accountId: string | null) {
   const origin = webOrigin()
   const hosted = origin && (await headers()).get('host') === new URL(origin).host
-  const course = accountId || hosted ? (await openCourses(accountId)).find(item => item.id === runId) : undefined
+  const course = accountId || hosted ? (await openCourses(accountId, runId)).find(item => item.id === runId) : undefined
   if (!course && !accountId) redirect(signInPage('/runs/' + runId))
   if (!course) notFound()
   const name = courseName(course)
