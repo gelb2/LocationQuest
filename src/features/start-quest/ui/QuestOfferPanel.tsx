@@ -6,11 +6,12 @@ import { useRef, useState } from 'react'
 import type { QuestOffer, QuestOfferResult } from '@/entities/quest/contract'
 import { approvalRadius, metersBetween, walkMinutes, type Spot } from '@/entities/quest/distance'
 import { Distance, metersTo } from '@/entities/quest/distance-note'
-import { PlaceStill } from '@/entities/quest/place-still'
+import { MissionMap } from '@/entities/quest/mission-map'
 import { roughPosition } from '@/entities/quest/position'
 import { usePosition } from '@/entities/quest/use-position'
 import { WayThere } from '@/entities/quest/way-there'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
+import { Icon } from '@/shared/ui/Icon'
 import { durationLabel } from '@/shared/ui/quest-time'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
@@ -110,15 +111,16 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
   return <>
     {current.outcome === 'open' && <section className="mission-offer">
       <h2>수령한 미션</h2>
-      {place && <><PlaceStill place={place} /><p className="order">{place}</p></>}
+      {place && <><MissionMap place={place} /><p className="order">{place}</p></>}
       <ButtonLink href={'/quests/' + current.issueId}>받은 미션 열기</ButtonLink>
     </section>}
     {current.outcome === 'no_candidate' && <p>받을 수 있는 미션이 없습니다.</p>}
     {current.outcome === 'offer' && <section className="mission-offer">
-      <PlaceStill place={current.offer.place} />
+      <MissionMap key={current.offer.place} place={current.offer.place} spot={point} />
       <h2>{current.offer.place}</h2>
       <p className="order">{current.offer.action}</p>
-      <p>제한 시간 · {durationLabel(current.offer.durationSeconds)}{current.offer.retry && ' · 놓친 미션이라 이번이 마지막입니다.'}</p>
+      <ul className="facts"><li><Icon name="clock" />제한 시간 {durationLabel(current.offer.durationSeconds)}</li></ul>
+      {current.offer.retry && <p>놓친 미션이라 이번이 마지막입니다.</p>}
       {point && following && <Distance reading={reading} meters={meters}>{far && '제한 시간 안에 도착할 수 없습니다. 가까이 간 뒤 수락하세요.'}</Distance>}
       {far && point && <WayThere place={current.offer.place} spot={point} />}
       <button type="button" className={far ? 'secondary' : undefined} disabled={pending} onClick={checkAndAccept}>

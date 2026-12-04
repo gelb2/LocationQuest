@@ -33,7 +33,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {record && <RecordCard record={record} points={points} />}
       {found.length > 0 && <><h2 id="stamps">동네 도장 {[...stamped].filter(Boolean).length} / {Object.keys(courseRegions).length}</h2>
         <div className="city stamps">
-          <img src="/maps/city.webp" width={760} height={681} alt="" />
+          <img src="/maps/city.webp" width={380} height={340} alt="" />
           {Object.entries(courseRegions).map(([name, at]) => <Link key={name} href={'/?region=' + name + '#courses'} className={stamped.has(name) ? 'on' : undefined}
             style={{ left: at.left + '%', top: at.top + '%' }}>{name}</Link>)}
         </div></>}

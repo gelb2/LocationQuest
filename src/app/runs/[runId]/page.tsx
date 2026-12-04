@@ -6,7 +6,9 @@ import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
 import { EnterRace } from '@/features/race-friends'
 import { QuestOfferPanel } from '@/features/start-quest'
-import { CourseFacts, CourseMap, courseMapFile, courseName, courseSpot, HowTo } from '@/entities/quest/course'
+import { CourseBoard } from '@/entities/quest/board'
+import { courseBoards } from '@/entities/quest/course-boards'
+import { CourseFacts, courseMapFile, courseName, courseSpot, HowTo } from '@/entities/quest/course'
 import { questStateLabel } from '@/entities/quest/contract'
 import { courseJourney, currentEdition, offeredSpot, sharedCourse } from '@/entities/quest/journey.server'
 import { FinishCard } from '@/entities/quest/finish-card'
@@ -20,6 +22,7 @@ import { readActor } from '@/shared/server/auth'
 import { signInPage } from '@/shared/server/web-session/return-path'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
+import { Icon } from '@/shared/ui/Icon'
 import { ShareButton } from '@/shared/ui/ShareButton'
 import { durationLabel } from '@/shared/ui/quest-time'
 
@@ -53,7 +56,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
     <div className="lead">
       <h1>{title ?? '미션'}</h1>
       {complete ? <div className="finish">
-        <strong>코스 완주</strong>
+        <strong><Icon name="flag" />코스 완주</strong>
         <p>첫 미션부터 {durationLabel(total)} 만에 {places}곳을 모두 찾았습니다.</p>
         {region && <p><Link href="/account#stamps">{region} 도장</Link>을 받았습니다.</p>}
       </div> : offer.outcome === 'no_candidate' ? <div className="finish ended">
@@ -62,18 +65,18 @@ export default async function RunPage({ params, searchParams }: { params: Promis
           : <p>{found.length}곳을 찾았습니다.{reviewing > 0 && ` 사진 ${reviewing}장을 심사하고 있습니다.`}{missed > 0 && ` ${missed}곳은 놓쳤습니다.`}</p>}
       </div> : <QuestOfferPanel key={offer.outcome === 'offer' ? offer.offer.offerToken : offer.issueId} runId={runId} initial={offer} spots={spots} retry={!!retry}
         place={offer.outcome === 'open' ? steps.find(step => step.issueId === offer.issueId)?.place : undefined} />}
-      {complete && <FinishCard title={(title ?? '코스') + ' 완주'} summary={`장소 ${places}곳 · 걸린 시간 ${durationLabel(total)}`} map={courseMapFile(title)}
+      {complete && <FinishCard title={(title ?? '코스') + ' 완주'} summary={`장소 ${places}곳 · 걸린 시간 ${durationLabel(total)}`} map={courseMapFile(title)} spots={Object.values(courseBoards[title ?? ''] ?? {})}
         pictures={found.slice(0, 12).map(step => step.photoId ? '/api/evidence/' + step.photoId + '/preview' : stillFile(step.place))} />}
       {(complete || offer.outcome === 'no_candidate') && <ButtonLink secondary={complete} href="/">다른 코스 보기</ButtonLink>}
     </div>
     <div className="rest">
       <h2>찾은 장소 {found.length} / {places}</h2>
+      <CourseBoard course={{ id: runId, title }} found={found.map(step => step.place)} ended={offer.outcome === 'no_candidate'} />
       <ul className="collection">
         {steps.map(step => <li key={step.issueId} className={step.state}><Link href={'/quests/' + step.issueId}>
           <PlaceStill place={step.place} />
           <span>{step.place}{step.state !== 'approved' && <em>{questStateLabel[step.state]}</em>}</span>
         </Link></li>)}
-        {Array.from({ length: Math.max(0, places - steps.length) }, (_, index) => <li key={index} className="unseen" aria-label="아직 받지 않은 장소">?</li>)}
       </ul>
       {found.length > 0 && <p><a href="/game-map/index.html?view=3d">다녀온 곳을 지도에서 보기</a></p>}
       <h2>친구와 겨루기</h2>
@@ -96,7 +99,7 @@ async function intro(runId: string, accountId: string | null, code: string | nul
   const name = courseName(course)
   return <section className="sheet run">
     <div className="lead">
-      <CourseMap title={course.title} />
+      <CourseBoard course={course} />
       <h1>{name}</h1>
       <CourseFacts title={course.title} places={course.places} />
       {race.length > 0 && <><Race runners={race} places={course.places} /><p>참가하면 {race[0].name}님과 서로의 찾은 수와 시간을 봅니다.</p></>}
