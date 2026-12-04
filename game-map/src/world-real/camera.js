@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { detailLayer } from './detail-range.js';
 
 const overviewOffset = new THREE.Vector3(540, 650, 600);
 const roofClearance = 3.6;
@@ -15,6 +16,8 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
   const span = Math.max(east - west, south - north);
   const overview = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 3200);
   const close = new THREE.PerspectiveCamera(47, 1, .8, 2050);
+  overview.layers.enable(detailLayer);
+  close.layers.enable(detailLayer);
   let streetView;
   const orbit = new OrbitControls(overview, canvas);
   orbit.enableDamping = !reduced;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { profiles } from '../lighting.js';
+import { regionLight } from '../lighting.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { songjeongApproaches } from '../mapped/bridge-approach.js';
 import { approachMesh, assembleApproachEdges } from './approach-mesh.js';
@@ -75,7 +75,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   world.add(surroundingBuildings);
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
-  assembleBuildingDetails(surroundingBuildings, data, terrainAt, replaced, compact);
+  const shops = assembleBuildingDetails(surroundingBuildings, data, terrainAt, replaced, compact);
   assembleParking(world, data, terrainAt, mats.laneWhite, compact);
   if (hospital) {
     const exterior = hospitalMaterials(mats.street);
@@ -151,10 +151,11 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   lifetime.defer(() => lighting.dispose());
 
   function light(dusk) {
-    const profile = profiles[dusk ? 'dusk' : 'day'];
+    const profile = regionLight(dusk);
     lighting.apply(dusk, mats, water, sky);
     if (exterior) exterior.shop.emissiveIntensity = dusk ? .4 : 0;
     fixtures.light(dusk);
+    shops(dusk);
     for (const probe of reflections) probe.light(profile, dusk);
     shines.light(profile);
     shore.light(dusk);
@@ -171,6 +172,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     streetViews: { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views },
     compile(camera) {
       sky.follow(camera);
+      lighting.follow(camera);
       shines.mesh.visible = true;
       if (leaves) leaves.visible = true;
       try {
@@ -189,6 +191,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       cover.update(camera);
       detailRange.update(camera);
       sky.follow(camera);
+      lighting.follow(camera);
       return reflectionUpdated;
     },
     light,

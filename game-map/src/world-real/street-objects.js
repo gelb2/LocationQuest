@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { roadLift } from '../mapped/bridge-approach.js';
 import { GeometryBatch, addBatch } from './geometry.js';
+import { makeLampGlow } from './lamp-glow.js';
 
 const paintLift = roadLift + .14, surfaceLift = .46;
 
@@ -139,5 +140,11 @@ export function assembleStreetObjects(group, data, ground, mats) {
   place(group, shelterGlass(), new THREE.MeshStandardMaterial({ name: 'Shelter glass', color: '#9fb9bd', roughness: .15, metalness: .2, transparent: true, opacity: .45 }), stops, ground, { cast: false });
   stopSigns(group, stops, ground);
   fences(group, street.fences, ground, metal);
-  return { light(dusk) { lamp.emissiveIntensity = dusk ? 1.6 : 0; } };
+  const glow = makeLampGlow(group, lamps, ground);
+  return {
+    light(dusk) {
+      lamp.emissiveIntensity = dusk ? 4 : 0;
+      glow(dusk);
+    },
+  };
 }
