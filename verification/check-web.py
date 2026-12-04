@@ -66,7 +66,7 @@ def check_restore(query, pg_socket):
     tables = (
         "accounts", "account_roles", "operator_role_audit", "programs", "program_participations",
         "quest_course_drafts", "course_runs", "course_availability_audit",
-        "places", "place_versions", "place_entrance_versions", "place_observations", "place_submissions",
+        "places", "place_availability_audit", "place_versions", "place_entrance_versions", "place_observations", "place_submissions",
         "quest_issues", "quest_submissions", "evidence_files", "evidence_jobs", "quest_reviews",
         "test_reward_awards", "test_reward_claims",
     )

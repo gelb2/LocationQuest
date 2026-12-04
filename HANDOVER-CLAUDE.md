@@ -4,7 +4,7 @@
 
 ## 저장소와 판본
 
-작업 위치는 `/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest`다. 프로그램과 참가자 등록, 운영 로그인 폼, 미션 제안 서명과 재촬영 수정까지 `develop`에 통합돼 있다. 새 작업은 `develop`에서 분기한다. `main`은 `e16796a`다. 별도 작업트리 `/Users/sokol/Git/LocationQuest-QuestServer`는 다른 세션의 작업을 보존한다. LocationQuest 저장소에 Git 원격이 설정돼 있지 않다.
+작업 위치는 `/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest`다. 프로그램과 참가자 등록, 운영 로그인 폼, 미션 제안 서명과 재촬영 수정까지 `develop`에 통합돼 있다. 새 작업은 `develop`에서 분기한다. `main`은 `e16796a`다. 별도 작업트리 `/Users/sokol/Git/LocationQuest-QuestServer`는 다른 세션의 작업을 보존한다. 원격은 비공개 저장소 `gelb2/LocationQuest`다. 작업 브랜치를 올려 `develop` 대상 PR로 병합한다.
 
 작업을 이어받을 때 PRD를 먼저 확인한 뒤 하위 정본, 코드, 검증 순으로 처리한다. 작업은 현재 `develop`에서 분기하고 `develop`으로 병합한다. `main`에는 `develop`만 병합한다. 맥미니의 기존 macOS·Node.js·Python 3·PostgreSQL 16 도구를 쓴다. Docker·Ubuntu·Linux 환경이나 Ruby 등 새 런타임 설치로 우회하면 ADR 위반이다. 브라우저는 맥미니의 Safari에서 직접 확인한다. [분기 정책](BRANCH-MANAGEMENT.md) · [실행 환경 ADR](ADR-001-MACOS-NATIVE.md)
 
@@ -26,4 +26,4 @@
 - 광주대로의 출입구 추정보다 실제 건물의 실루엣·지붕·입면을 우선한다. 촬영일·사용 범위·확인 면을 지물 ID에 묶는다. [건물 제작 정본](design/ASSET-BUILD-CANON.md)
 - 지역의 실제 장소·입구·상품을 검수한 뒤 발급 후보를 채우고, 두 참가자가 같은 코스를 독립적으로 수행해야 한다. 실제 휴대폰의 사진·위치·EXIF, AI 생성·수정 사진의 판단 비용과 오판율도 남았다. [현장 시험](FIELD-QUEST-REVIEW.md) · [사진 조사](research/PHOTO-EVIDENCE-REVIEW-20261203.md)
 - 운영 Vercel·Neon, 실제 OIDC 다중 인증과 철회, 비공개 객체 저장, GCP 이전, 외부 AI 실계정 승인과 비용은 운영 후보에서 검증할 항목이다. 사용자 AI 연결이 없으면 서버가 만든 미션을 내려주며, 웹 클라이언트에 LLM 키 입력·보관을 두지 않는다. [인프라 정본](INFRASTRUCTURE-MIGRATION-CANON.md) · [키 정책](LLM-SECRET-CANON.md)
-- 장소 등록·제보·검수 화면과 계정 연결 도구가 없다. 참가자 홈은 환경 변수로 지정한 코스 하나만 연결한다. Vercel에서 쓸 비공개 사진 저장소도 구현해야 한다.
+- 계정 연결 도구가 없다. 참가자 홈은 환경 변수로 지정한 코스 하나만 연결한다. Vercel에서 쓸 비공개 사진 저장소도 구현해야 한다.

@@ -15,6 +15,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   return <section className="sheet">
     <h1>{hosted ? 'LocationQuest' : '로컬 시험 코스'}</h1>
     {actor && <p><Link href={'/runs/' + run}>미션 목록</Link></p>}
+    {actor && <p><Link href="/places/report">장소 제보</Link></p>}
     {!actor && hosted && <form method="post" action="/api/session/start">
       <button type="submit">로그인</button>
     </form>}

@@ -1,6 +1,7 @@
 import 'server-only'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
+import type { PlaceDetails } from './contract'
 import { placeInput, reviewInput } from './place-input.server'
 
 export { placeRequestKey } from './place-input.server'
@@ -62,15 +63,68 @@ export async function readPlaceSubmission(actor: string, id: string, operatorVer
   return row
 }
 
+interface SubmissionRow {
+  submissionId: string; state: string; submittedAt: Date; reason: string | null
+  operation: string; name: string | null
+}
+
+const submissionTitle = `proposal->>'operation' AS operation, coalesce(proposal#>>'{details,name}', (
+  SELECT name FROM place_versions WHERE place_version_id = base_version_id)) AS name`
+
 export async function pendingPlaceSubmissions() {
-  const { rows } = await db().query(`
-    SELECT ${submissionFields} FROM place_submissions WHERE state = 'submitted'
+  const { rows } = await db().query<SubmissionRow>(`
+    SELECT ${submissionFields}, ${submissionTitle} FROM place_submissions WHERE state = 'submitted'
     ORDER BY submitted_at DESC, submission_id DESC LIMIT 50`)
   return rows
 }
 
-export async function publicPlace(id: string) {
-  const { rows: [row] } = await db().query(`
+export async function ownPlaceSubmissions(actor: string) {
+  const { rows } = await db().query<SubmissionRow>(`
+    SELECT ${submissionFields}, ${submissionTitle} FROM place_submissions WHERE submitted_by = $1
+    ORDER BY submitted_at DESC, submission_id DESC LIMIT 20`, [actor])
+  return rows
+}
+
+export async function listPlaces(includePaused: boolean) {
+  const { rows } = await db().query<{ id: string; name: string; areaCode: string; paused: boolean }>(`
+    SELECT place.place_id AS id, version.name, version.area_code AS "areaCode", place.status = 'paused' AS paused
+    FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+    WHERE place.status = 'active' OR ($1 AND place.status = 'paused')
+    ORDER BY version.name, place.place_id LIMIT 200`, [includePaused])
+  return rows
+}
+
+export async function editablePlace(id: string, includePaused: boolean) {
+  const place = await readPlace(id, includePaused ? ['active', 'paused'] : ['active'])
+  const { rows: [usage] } = await db().query<{ paused: boolean; missions: number }>(`
+    SELECT status = 'paused' AS paused, (SELECT count(*)::int FROM quest_definitions definition
+      WHERE definition.place_version_id = place.current_public_version_id) AS missions
+    FROM places place WHERE place_id = $1`, [id])
+  const details: PlaceDetails = { ...place, source: place.sources[0] ?? { provider: '', reuseScope: '' } }
+  return { target: { placeId: place.placeId, baseVersionId: place.versionId }, details, ...usage }
+}
+
+export async function changePlaceAvailability(actor: string, place: string, input: Record<string, unknown>) {
+  const { paused, reason } = input
+  if (typeof paused !== 'boolean' || typeof reason !== 'string') throw new HttpError(400, 'INVALID_PLACE_REASON')
+  const { rows: [row] } = await db().query<{ outcome: string }>(
+    'SELECT change_place_availability($1, $2, $3, $4) AS outcome', [actor, place, paused, reason],
+  )
+  if (row.outcome === 'invalid') throw new HttpError(400, 'INVALID_PLACE_REASON')
+  if (row.outcome !== 'changed' && row.outcome !== 'unchanged') writeStatus(row.outcome)
+  return { paused }
+}
+
+interface PublishedPlace extends Omit<PlaceDetails, 'source'> {
+  placeId: string; versionId: string; versionNo: number; sources: PlaceDetails['source'][]
+}
+
+export function publicPlace(id: string) {
+  return readPlace(id, ['active'])
+}
+
+async function readPlace(id: string, statuses: string[]) {
+  const { rows: [row] } = await db().query<PublishedPlace>(`
     SELECT place.place_id AS "placeId", version.place_version_id AS "versionId",
       version.version_no AS "versionNo", version.name, version.kind, version.area_code AS "areaCode",
       version.address, version.published_at AS "publishedAt",
@@ -88,7 +142,7 @@ export async function publicPlace(id: string) {
           WHERE link.place_version_id = version.place_version_id AND link.source_id = src.source_id)
         ORDER BY source_id) AS sources
     FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
-    WHERE place.status = 'active' AND place.place_id = $1`, [id])
+    WHERE place.status = ANY($2::text[]) AND place.place_id = $1`, [id, statuses])
   if (!row) throw new HttpError(404, 'NOT_FOUND')
   return row
 }

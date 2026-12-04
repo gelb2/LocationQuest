@@ -70,6 +70,7 @@ GRANT EXECUTE ON FUNCTION
   open_capture(uuid,uuid,text), discard_capture(uuid,uuid,uuid), finalize_evidence(uuid,uuid,uuid,text,bytea,uuid,text,bytea,integer,text),
   review_evidence(uuid,uuid,integer,text,text,text), claim_test_reward(uuid,uuid),
   submit_place(uuid,text,uuid,uuid,jsonb,text), review_place_submission(uuid,uuid,text,text,text),
+  change_place_availability(uuid,uuid,boolean,text),
   change_operator_role(uuid,uuid,text,boolean,integer,text), lock_quest_operator(uuid,text[]),
   create_quest_program(uuid,uuid,text), register_quest_participant(uuid,uuid,uuid),
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[])

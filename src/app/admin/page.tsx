@@ -16,6 +16,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
       {roles.includes('super_admin') && <li><Link href="/admin/accounts">운영 권한 관리</Link></li>}
       {(roles.includes('quest_publisher') || roles.includes('super_admin')) && <li><Link href="/admin/programs">프로그램과 참가자</Link></li>}
       {(roles.includes('quest_editor') || roles.includes('quest_publisher')) && <li><Link href="/admin/quests">퀘스트 관리</Link></li>}
+      {roles.includes('place_admin') && <li><Link href="/admin/places">장소 관리</Link></li>}
       {roles.includes('quest_reviewer') && <li><Link href="/admin/submissions">사진 심사</Link></li>}
     </ul>}
     {!actor?.operatorVerified && canSignIn && <form method="post" action="/api/session/start?mode=operator">
