@@ -72,7 +72,15 @@ PostgreSQL 16.13에서 완주 데이터의 논리 백업을 별도 로컬 DB에 
 
 ### 로컬 사진 백업과 복원
 
-쓰기와 검사 큐 소비를 멈추고 `pg_dump -Fc`로 DB 판본을 보관한다. 같은 시점의 비공개 사진 디렉터리를 보관한다. `pg_dump`의 일관성 범위는 DB이며 파일 복사 시점은 별도로 기록한다. 두 백업 중 하나가 오래되면 행이 정상이어도 사진이 없을 수 있다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html)
+DB를 먼저 백업하고 사진을 복사한다. 접수한 사진은 바뀌지 않으므로 서비스를 멈추지 않아도 백업한 행의 사진이 모두 남는다. 두 명령 모두 DB 소유자의 직접 연결을 `DATABASE_URL`로 받는다.
+
+| 할 일 | 명령 | 확인하는 값 |
+| --- | --- | --- |
+| DB 백업 | `python3 scripts/backup-database.py <저장소 밖의 파일.dump>` | 백업한 시점의 행 수와 내용, 제약·인덱스·함수를 일회용 PostgreSQL에 복원해 대조한다. 같은 이름의 백업은 덮어쓰지 않는다. `DATABASE_URL` 없이 실행하면 있는 백업만 다시 복원해 본다. |
+| 사진 백업 | `node scripts/copy-evidence.mjs save <백업 폴더>` | 접수한 원본과 미리보기를 해시로 확인하며 없는 파일만 복사한다. |
+| 사진 복원 | `node scripts/copy-evidence.mjs restore <백업 폴더>` | 복원한 DB가 가리키는 파일을 서비스 저장소에 되돌린다. |
+
+DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소유자만 읽을 수 있게 저장한다. `pg_dump`의 주 판본은 서버와 같거나 높아야 한다. 복원한 DB에는 실행 역할을 만들고 `db/runtime-grants.sql`을 적용한다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html)
 
 복원 후보의 `DATABASE_URL`, 절대 경로 `LOCATIONQUEST_LOCAL_FILES`를 유지보수 프로세스에 주입하고 `node scripts/check-evidence-integrity.mjs`를 실행한다. 로컬 SHA-256 버전을 사용하는 원본과 준비된 미리보기를 한 번에 최대 200건씩 검사한다. 다음 조회는 출력의 `nextAfter`를 `--after`로 넘긴다. 원본 누락·크기나 해시 불일치, 미리보기 누락·해시 불일치를 분리한다. 파일을 보완한 뒤 읽기 전용 검사를 다시 실행한다. 외부 저장소 포맷과 파일 권한은 각 운영 호스팅에서 별도로 확인한다.
 
