@@ -9,6 +9,9 @@ const colors = {
 const inks = Object.fromEntries(Object.entries(colors).map(([name, color]) => [name, ink(color)])), names = Object.keys(land);
 const paved = new Set([land.road, land.lane, land.lot, land.line, land.centre, land.stripe, land.hump]);
 
+/** Colour of the street that runs over a bridge. */
+export const deckInk = kind => inks[names[kind]];
+
 /** Colour and tone of one ground pixel. Textures keep to the map, so a tile meets its neighbours. */
 export function groundPaint(plan, metres) {
   const { kinds, width, x0, z0 } = plan, fine = metres < 1, row = Math.max(2, Math.round(1.6 / metres)), slab = Math.max(2, Math.round(1.2 / metres)), joint = Math.max(6, Math.round(5 / metres));
@@ -47,7 +50,7 @@ export function groundPaint(plan, metres) {
         const shore = !water(at - width) || !water(at - 1) || !water(at + 1) || !water(at + width);
         if (shore) { color = !water(at - width) ? inks.deep : inks.foam; tone = !water(at - width) ? 4.6 : 8.4; break; }
         const shoal = !water(at - 3) || !water(at + 3) || !water(at - 3 * width) || !water(at + 2 * width);
-        color = shoal ? inks.shoal : drift(px, pz) + stain(px, pz) * .5 > .12 ? inks.water : inks.deep;
+        color = shoal ? inks.shoal : drift(px, pz) + stain(px, pz) * .9 + grain / 900 > .2 ? inks.water : inks.deep;
         tone = 7.6 + ((px + (pz >> 1) * 5) % 13 < 3 && dot(px >> 2, pz) > 192 ? 2.2 : 0);
         break;
       }
@@ -56,6 +59,8 @@ export function groundPaint(plan, metres) {
         // Patched asphalt and wheel wear show up close.
         if (fine && stain(px >> 1, pz) > .8) tone -= .9;
         if (!paved.has(up) || !paved.has(left)) tone -= 1.5;
+        // A manhole every now and then.
+        if (metres < .7 && px % 37 < 2 && pz % 41 < 2 && dot(Math.floor(px / 37), Math.floor(pz / 41)) > 170) tone = px % 37 ? 5.4 : 6.6;
         break;
       }
       case land.walk: {

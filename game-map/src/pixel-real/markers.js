@@ -23,16 +23,22 @@ export function pixelMarkers(canvas, layer, places, select) {
     return sprite;
   }
 
-  function name(place, x, y) {
+  /** Writes the name above its pin, unless a name is already there. */
+  function name(place, x, y, size, taken) {
+    const half = place.title.length * size / 2 + 10, box = [x - half, y - size * 1.9, x + half, y];
+    if (taken.some(other => other[0] < box[2] && other[2] > box[0] && other[1] < box[3] && other[3] > box[1])) return;
+    taken.push(box);
     let label = labels.get(place.id);
     if (!label) {
       label = document.createElement('span');
       label.textContent = place.title;
-      label.style.cssText = `position:absolute;left:0;top:0;padding:2px 7px 3px;background:${ink};color:#f6f9f6;font-size:13px;font-weight:700;line-height:1.35;white-space:nowrap;box-shadow:0 0 0 2px #f6f9f6`;
+      label.style.cssText = `position:absolute;left:0;top:0;padding:2px 7px 3px;background:${ink};color:#f6f9f6;font-weight:700;line-height:1.35;white-space:nowrap`;
       layer.append(label);
       labels.set(place.id, label);
     }
     label.hidden = false;
+    label.style.fontSize = size + 'px';
+    label.style.boxShadow = size > 12 ? '0 0 0 2px #fac84d' : 'none';
     label.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`;
   }
 
@@ -40,6 +46,7 @@ export function pixelMarkers(canvas, layer, places, select) {
     draw(ctx, camera, active, time, scale) {
       for (const label of labels.values()) label.hidden = true;
       shown = [];
+      const named = [], taken = [];
       const chosenLast = places.map((place, index) => ({ place, index })).filter(({ place }) => place.point).sort((a, b) => (a.place.id === active) - (b.place.id === active) || a.place.point[1] - b.place.point[1]);
       for (const { place, index } of chosenLast) {
         const [x, y] = camera.project(...place.point, place.baseY).map(Math.round), chosen = place.id === active || place.id === 'mission';
@@ -50,9 +57,10 @@ export function pixelMarkers(canvas, layer, places, select) {
         ctx.fillRect(x - 3, y - 1, 7, 3);
         ctx.fillRect(x - 5, y, 11, 1);
         ctx.drawImage(pin(kind, half), x - half, y - lift - half);
-        if (chosen && !place.unnamed) name(place, (x + .5) * scale, (y - lift - half - 3) * scale);
+        if (!place.unnamed && (chosen || !place.live)) named.unshift([place, (x + .5) * scale, (y - lift - half - 3) * scale, chosen ? 13 : 11]);
         shown.push({ index, x: (x + .5) * scale, y: (y - lift) * scale });
       }
+      for (const place of named) name(...place, taken);
     },
     pick(clientX, clientY) {
       const box = layer.getBoundingClientRect(), near = shown.map(({ index, x, y }) => ({ index, gap: Math.hypot(clientX - box.left - x, clientY - box.top - y) })).filter(({ gap }) => gap <= 24);
