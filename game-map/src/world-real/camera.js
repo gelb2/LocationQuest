@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const overviewOffset = new THREE.Vector3(540, 650, 600);
 const closeOffset = new THREE.Vector3(34, 14, 49);
 
-export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed }) {
+export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed, roofAt = () => -Infinity }) {
   const [west, north, east, south] = bounds;
   const center = new THREE.Vector3((west + east) / 2, 11, (north + south) / 2);
   const lower = new THREE.Vector3(west, -3, north);
@@ -29,6 +29,10 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
     if (orbit.object === overview) overviewTarget.copy(orbit.target);
     if (orbit.object === close && !streetView) {
       const { position } = close;
+      const reach = position.clone().sub(orbit.target);
+      for (let part = 1; part > .2 && position.y < roofAt(position.x, position.z) + 1.2; part -= .06) {
+        position.copy(orbit.target).addScaledVector(reach, part - .06);
+      }
       position.y = Math.max(position.y, ground(position.x, position.z) + 3);
     }
     changed();
@@ -90,7 +94,15 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
         const target = new THREE.Vector3(...streetView.target);
         const offset = new THREE.Vector3(...streetView.eye).sub(target);
         view(close, target, offset, 1, true);
-      } else view(close, orbit.target.clone(), closeOffset, 1);
+      } else {
+        // Keep the usual direction unless a building stands under the camera or just in front of it.
+        const target = orbit.target.clone(), offset = new THREE.Vector3();
+        for (const turn of [0, .5, -.5, 1, -1, 1.5, -1.5, 2, -2, 2.6, -2.6, Math.PI]) {
+          offset.copy(closeOffset).applyAxisAngle(orbit.object.up, turn);
+          if (![1.04, .97, .9, .83, .75, .66, .56, .45, .34].some(part => roofAt(target.x + offset.x * part, target.z + offset.z * part) > -Infinity)) break;
+        }
+        view(close, target, offset, 1);
+      }
     },
   };
 }

@@ -5,11 +5,13 @@ import { songjeongApproaches } from '../mapped/bridge-approach.js';
 import { approachMesh, assembleApproachEdges } from './approach-mesh.js';
 import { assembleBankJoin } from './bank-join.js';
 import { assembleBridges } from './bridges.js';
+import { assembleBuildingDetails } from './building-details.js';
 import { assembleBuildings } from './buildings.js';
 import { deckClearance } from './deck-clearance.js';
 import { assembleRoads } from './roads.js';
 import { roadEdgeTerrain, roadIsFootpath } from './road-edges.js';
 import { makeGroundCover } from './ground-cover.js';
+import { assembleParking } from './parked-cars.js';
 import { terrainMesh } from './terrain-mesh.js';
 import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
@@ -68,6 +70,8 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const surroundingBuildings = new THREE.Group();
   world.add(surroundingBuildings);
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
+  assembleBuildingDetails(surroundingBuildings, data, terrainAt, replaced);
+  assembleParking(world, data, terrainAt, mats.laneWhite);
   if (hospital) {
     const exterior = hospitalMaterials(mats.street);
     resources.useMaterials(Object.values(exterior));

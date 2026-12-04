@@ -15,12 +15,32 @@ function detailedNear(boxes) {
   };
 }
 
+const curbStep = 5;
+
+// Closes the open side of a raised road. The top stays just below the surface so it is hidden at junctions.
+function appendKerb(batch, shape, ground) {
+  for (const ring of [shape.ring, ...shape.holes]) {
+    for (let index = 1; index < ring.length; index++) {
+      const [ax, az] = ring[index - 1], [bx, bz] = ring[index];
+      const count = Math.ceil(Math.hypot(bx - ax, bz - az) / curbStep);
+      for (let step = 0; step < count; step++) {
+        const [p, q] = [step / count, (step + 1) / count].map(t => [ax + (bx - ax) * t, az + (bz - az) * t]);
+        const height = [p, q].map(([x, z]) => ground(x, z));
+        const [a, b] = [p, q].map(([x, z], end) => [x, height[end] + roadLift - .03, z]);
+        const [c, d] = [p, q].map(([x, z], end) => [x, height[end] - .25, z]);
+        batch.triangle(a, c, b);
+        batch.triangle(b, c, d);
+      }
+    }
+  }
+}
+
 export function assembleRoads(group, { roads, bikePaths }, ground, mats, { approach, clearance, frontage, edgeTerrain } = {}) {
   const streets=new GeometryBatch();
   const trails=new GeometryBatch();
   const bike=new GeometryBatch();
   const markings=new GeometryBatch();
-  const edges = new GeometryBatch();
+  const edges = new GeometryBatch(), kerbs = new GeometryBatch();
   const arterial = new GeometryBatch(), sidewalks = new GeometryBatch(), curbs = new GeometryBatch();
   const pathsAt = clearance?.surface ?? ground;
   const pathSpacing = detailedNear([clearance?.box, frontage?.box].filter(Boolean));
@@ -39,6 +59,7 @@ export function assembleRoads(group, { roads, bikePaths }, ground, mats, { appro
     const narrow = roadIsFootpath(item);
     const link = approach?.links.find(join => join.roadId === item.id);
     const outline = link ? { ...item, ring: link.roadRing } : item;
+    appendKerb(kerbs, outline, narrow ? pathsAt : ground);
     if (narrow) trails.floor(outline, (x, z) => pathsAt(x, z) + roadLift, pathSpacing);
     else {
       const start = streets.vertices.length;
@@ -55,6 +76,8 @@ export function assembleRoads(group, { roads, bikePaths }, ground, mats, { appro
   addBatch(group, arterial, mats.arterial ?? mats.street);
   addBatch(group, sidewalks, mats.sidewalk ?? mats.trail);
   addBatch(group, curbs, mats.curb ?? mats.street);
+  const kerbMesh = addBatch(group, kerbs, mats.kerb ?? mats.trail);
+  if (kerbMesh) kerbMesh.name = 'Road kerbs';
   const roadEdges = addBatch(group, edges, mats.terrain ?? mats.street);
   if (roadEdges) {
     tintRoadEdges(roadEdges);

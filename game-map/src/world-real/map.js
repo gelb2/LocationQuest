@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mappedCamera } from './camera.js';
 import { groundSampler } from '../mapped/spatial.js';
+import { containsPoint } from '../mapped/polygon-coverage.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { makeMarkers } from './markers.js';
 import { measureRendering } from '../render-measure.js';
@@ -53,7 +54,12 @@ export async function makeMappedWorld(stage, data, select, signal) {
     let captionPlace = '경안천 전체', captionCamera = '전체', captionLight = '낮';
     const labelSample = () => measure?.setView([captionPlace, captionCamera, captionLight].join(' · '));
     const cameras = mappedCamera(renderer.domElement, data.manifest.bounds, {
-      compact, reduced, ground, changed() { dirty = true; measure?.reset(); },
+      compact, reduced, ground,
+      roofAt(x, z) {
+        const building = data.structures.buildings.find(item => containsPoint(item, [x, z]));
+        return building ? building.baseY + building.heightM : -Infinity;
+      },
+      changed() { dirty = true; measure?.reset(); },
     });
     lifetime.defer(cameras.dispose);
     function resize() {
