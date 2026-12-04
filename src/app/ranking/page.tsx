@@ -3,6 +3,8 @@ import { questRanking } from '@/entities/quest/web.server'
 import { readActor } from '@/shared/server/auth'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 
+export const metadata = { title: '순위' }
+
 export default async function RankingPage() {
   const actor = await readActor()
   const entries = await questRanking(actor?.accountId ?? null) ?? []

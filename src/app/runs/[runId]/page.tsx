@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
@@ -6,7 +7,7 @@ import { openCourses } from '@/features/anonymous-account/web.server'
 import { QuestOfferPanel } from '@/features/start-quest'
 import { CourseFacts, CourseMap, courseMapFile, courseName, HowTo } from '@/entities/quest/course'
 import { questStateLabel } from '@/entities/quest/contract'
-import { courseJourney, currentEdition, offeredSpot } from '@/entities/quest/journey.server'
+import { courseJourney, currentEdition, offeredSpot, sharedCourse } from '@/entities/quest/journey.server'
 import { FinishCard } from '@/entities/quest/finish-card'
 import { PlaceStill, stillFile } from '@/entities/quest/place-still'
 import { Ranking } from '@/entities/quest/ranking'
@@ -19,6 +20,13 @@ import { webOrigin } from '@/shared/server/web-session/origin'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { ShareButton } from '@/shared/ui/ShareButton'
 import { durationLabel } from '@/shared/ui/quest-time'
+
+export async function generateMetadata({ params }: { params: Promise<{ runId: string }> }): Promise<Metadata> {
+  const course = await params.then(item => item.runId).then(requireUuid).then(sharedCourse).catch(() => undefined)
+  if (!course) return { title: '코스' }
+  const description = `장소 ${course.places}곳을 걸어서 찾아가 표지판을 찍는 코스입니다.`
+  return { title: course.title, description, openGraph: { title: course.title, description, images: '/share.jpg', siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' } }
+}
 
 export default async function RunPage({ params }: { params: Promise<{ runId: string }> }) {
   const actor = await readActor()
@@ -41,14 +49,14 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
       <h1>{title ?? '미션'}</h1>
       {complete ? <div className="finish">
         <strong>코스 완주</strong>
-        <p>{places}곳을 모두 찾았습니다. 미션 시간은 모두 {durationLabel(total)}입니다.</p>
+        <p>{places}곳을 모두 찾았습니다. 걸린 시간은 모두 {durationLabel(total)}입니다.</p>
       </div> : offer.outcome === 'no_candidate' ? <div className="finish ended">
         <strong>{journey.paused ? '코스 일시 중지' : '남은 미션 없음'}</strong>
         {journey.paused ? <p>운영자가 새 미션을 잠시 멈췄습니다. 찾은 장소는 그대로 남습니다.</p>
           : <p>{found.length}곳을 찾았습니다.{reviewing > 0 && ` 사진 ${reviewing}장을 심사하고 있습니다.`}{missed > 0 && ` ${missed}곳은 놓쳤습니다.`}</p>}
       </div> : <QuestOfferPanel key={offer.outcome === 'offer' ? offer.offer.offerToken : offer.issueId} runId={runId} initial={offer} spots={spots}
         place={offer.outcome === 'open' ? steps.find(step => step.issueId === offer.issueId)?.place : undefined} />}
-      {complete && <FinishCard title={(title ?? '코스') + ' 완주'} summary={`장소 ${places}곳 · 미션 시간 ${durationLabel(total)}`} map={courseMapFile(title)}
+      {complete && <FinishCard title={(title ?? '코스') + ' 완주'} summary={`장소 ${places}곳 · 걸린 시간 ${durationLabel(total)}`} map={courseMapFile(title)}
         pictures={found.slice(0, 12).map(step => step.photoId ? '/api/evidence/' + step.photoId + '/preview' : stillFile(step.place))} />}
       {(complete || offer.outcome === 'no_candidate') && <ButtonLink secondary={complete} href="/">다른 코스 보기</ButtonLink>}
     </div>

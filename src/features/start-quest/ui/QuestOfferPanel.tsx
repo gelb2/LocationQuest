@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import type { QuestOffer, QuestOfferResult } from '@/entities/quest/contract'
@@ -11,6 +12,7 @@ import { usePosition } from '@/entities/quest/use-position'
 import { WayThere } from '@/entities/quest/way-there'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { durationLabel } from '@/shared/ui/quest-time'
+import { tooMany } from '@/shared/ui/too-many'
 
 /** `spots` are the photo points of the offered mission and of the missed one. */
 export function QuestOfferPanel({ runId, initial, spots, place }: {
@@ -66,7 +68,7 @@ export function QuestOfferPanel({ runId, initial, spots, place }: {
         body: JSON.stringify({ offerToken: current.offer.offerToken }),
       })
       if (response.status === 401) {
-        setMessage('로그인이 만료됐습니다. 홈에서 다시 로그인하세요.')
+        setMessage('로그인이 끝났습니다. 첫 화면에서 다시 로그인하세요.')
         return
       }
       if (response.status === 409 && (await response.json()).code === 'OFFER_CHANGED') {
@@ -75,9 +77,10 @@ export function QuestOfferPanel({ runId, initial, spots, place }: {
         setCurrent(await latest.json())
         setRetrying(false)
         key.current = null
-        setMessage('미션 상태가 바뀌었습니다. 새 안내를 확인하세요.')
+        setMessage('미션 내용이 바뀌었습니다. 다시 읽고 수락하세요.')
         return
       }
+      if (response.status === 429) return setMessage(tooMany)
       if (!response.ok) throw new Error('Acceptance failed')
       const result = await response.json()
       const issueId = result.quest.issueId
@@ -97,7 +100,7 @@ export function QuestOfferPanel({ runId, initial, spots, place }: {
       {place && <><PlaceStill place={place} /><p className="order">{place}</p></>}
       <ButtonLink href={'/quests/' + current.issueId}>받은 미션 열기</ButtonLink>
     </section>}
-    {current.outcome === 'no_candidate' && <p>수행할 수 있는 다음 미션이 없습니다.</p>}
+    {current.outcome === 'no_candidate' && <p>받을 수 있는 미션이 없습니다.</p>}
     {current.outcome === 'offer' && <section className="mission-offer">
       <PlaceStill place={current.offer.place} />
       <h2>{current.offer.place}</h2>
@@ -107,6 +110,7 @@ export function QuestOfferPanel({ runId, initial, spots, place }: {
       {far && point && <WayThere place={current.offer.place} spot={point} />}
       <button type="button" className={far ? 'secondary' : undefined} disabled={pending} onClick={checkAndAccept}>
         {pending ? '확인 중' : arrived ? '미션 수락하고 카메라 열기' : '미션 수락'}</button>
+      {far && <p className="back"><Link href="/">가까운 코스 보기</Link></p>}
       {current.missed && <button type="button" className="secondary" disabled={pending} onClick={() => retry(current.missed!)}>놓친 미션 다시 하기 · {current.missed.place}</button>}
     </section>}
     {message && <p role="status">{message}</p>}

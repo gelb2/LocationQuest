@@ -70,6 +70,15 @@ export async function walkedCourses(accountId: string) {
   return rows.map(row => row.id)
 }
 
+/** For the link preview. Courses outside open programs stay unnamed. */
+export async function sharedCourse(runId: string) {
+  const { rows: [course] } = await db().query<{ title: string; places: number }>(
+    `SELECT coalesce(draft.title, program.name) AS title, (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
+     FROM course_runs course JOIN programs program USING (program_id) LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
+     WHERE course.run_id = $1 AND program.open_join`, [runId])
+  return course
+}
+
 /** The open edition that replaced this one, so old links and bookmarks still lead to the course. */
 export async function currentEdition(runId: string) {
   const { rows: [row] } = await db().query<{ id: string }>(

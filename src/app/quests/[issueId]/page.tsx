@@ -22,6 +22,8 @@ const ended: Record<string, string> = {
   in_review: '결과를 기다리지 않고 다음 미션을 받을 수 있습니다.',
 }
 
+export const metadata = { title: '미션' }
+
 export default async function QuestPage({ params }: { params: Promise<{ issueId: string }> }) {
   const actor = await readActor()
   const id = await params.then(item => item.issueId).then(requireUuid).catch(() => notFound())

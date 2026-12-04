@@ -10,7 +10,7 @@ import { withEditorialTransaction } from './access'
 
 const recorded = Object.keys(placeMaps)
 
-/** Open courses with a place that was edited after the course was published. Its mission is not offered until then. */
+/** Open courses that cannot be finished because a place was edited or closed after the course was published. */
 export async function outdatedCourses() {
   const { rows } = await db().query<OutdatedCourse>(
     `SELECT course.run_id AS id, coalesce(draft.title, program.name) AS title,
@@ -18,9 +18,9 @@ export async function outdatedCourses() {
      FROM course_runs course JOIN programs program USING (program_id)
      LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
      JOIN course_slots slot USING (run_id) JOIN quest_definitions definition USING (definition_id)
-     JOIN places place ON place.place_id = definition.place_id AND place.current_public_version_id <> definition.place_version_id
+     JOIN places place ON place.place_id = definition.place_id
      JOIN place_versions fresh ON fresh.place_version_id = place.current_public_version_id
-     WHERE course.paused_at IS NULL AND place.status IN ('active', 'paused')
+     WHERE course.paused_at IS NULL AND (place.status IN ('archived', 'merged') OR place.current_public_version_id <> definition.place_version_id)
      GROUP BY course.run_id, draft.title, program.name ORDER BY title, id`)
   return rows
 }

@@ -26,7 +26,7 @@ export default async function EditPlace({ params }: { params: Promise<{ id: stri
       <section>
         <h2>장소 수정</h2>
         {place.missions > 0 && <p>공개하면 이 장소의 미션이 코스에서 빠집니다. 공개한 뒤 이 화면에서 코스를 다시 여세요.</p>}
-        {place.paused && <p>수정해 공개하면 새 발급도 다시 시작됩니다.</p>}
+        {place.paused && <p>공개하면 이 장소의 미션이 다시 나옵니다.</p>}
         <PlaceForm key={place.target.baseVersionId} initial={place.details} target={place.target} publish next={'/admin/places/' + place.target.placeId} />
       </section>
       <section className="quest-preview">

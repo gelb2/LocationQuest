@@ -10,7 +10,7 @@ export interface OutdatedCourse {
   places: { id: string; name: string }[]
 }
 
-/** Courses that lost a mission because its place was edited. */
+/** Courses that lost a mission because its place was edited or closed. */
 export function OutdatedCourses({ courses, canPublish }: { courses: OutdatedCourse[]; canPublish: boolean }) {
   const router = useRouter()
   const [busy, setBusy] = useState('')
@@ -32,8 +32,8 @@ export function OutdatedCourses({ courses, canPublish }: { courses: OutdatedCour
 
   return <>
     {courses.map(course => <div className="outdated" key={course.id}>
-      <p><strong>{course.title}</strong> · {course.places.map(place => place.name).join(', ')} 미션이 빠져 있습니다.</p>
-      {canPublish ? <button type="button" disabled={busy !== ''} onClick={() => republish(course)}>{busy === course.id ? '여는 중' : '고친 장소로 다시 열기'}</button>
+      <p><strong>{course.title}</strong> · {course.places.map(place => place.name).join(', ')} 정보가 바뀌어 완주할 수 없습니다.</p>
+      {canPublish ? <button type="button" disabled={busy !== ''} onClick={() => republish(course)}>{busy === course.id ? '여는 중' : '코스 다시 열기'}</button>
         : <p>퀘스트 게시자가 코스를 다시 열어야 합니다.</p>}
     </div>)}
     {message && <p role="status">{message}</p>}
