@@ -1,12 +1,13 @@
 import { runFrames } from '../mapped/frame-loop.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { pixelCamera } from './camera.js';
+import { drawLife } from './life.js';
 import { pixelMarkers } from './markers.js';
 import { pixelPointer } from './pointer.js';
 import { drawRoute } from './route.js';
 import { pixelTiles, tileSize } from './tiles.js';
 
-const tick = 160;
+const tick = 83;
 
 /** Screen pixels for one pixel of the picture. Always a whole number, so every pixel is the same square. */
 const unitFor = (width, ratio) => Math.max(ratio >= 2.6 ? 4 : ratio >= 1.5 ? 3 : 2, Math.ceil(width * ratio / 760));
@@ -59,9 +60,14 @@ export async function makePixelScene(stage, data, select) {
       ctx.drawImage(drawn.canvas, x, y);
       if (reduced) continue;
       ctx.fillStyle = dusk ? '#e8b98f' : '#dff3ea';
-      const beat = Math.floor(time / tick);
+      const beat = Math.floor(time / 160);
       for (let index = 0; index < drawn.ripples.length; index += 5) if ((index * 7 + beat) % 30 < 4) ctx.fillRect(x + drawn.ripples[index] % tileSize, y + Math.floor(drawn.ripples[index] / tileSize), 2, 1);
     }
+    const routes = tiles.routes(), grid = new Map(ready.map(tile => [tile.col + ',' + tile.row, tile.drawn]));
+    if (routes && !reduced) drawLife(ctx, view, routes, time / 1000, dusk, (x, y) => {
+      const px = x + left, py = y + top, col = Math.floor(px / tileSize), row = Math.floor(py / tileSize);
+      return grid.get(col + ',' + row)?.cover[(py - row * tileSize) * tileSize + px - col * tileSize] !== 0;
+    });
     drawRoute(ctx, view, route, ground, reduced ? 0 : time);
     markers.draw(ctx, view, active, reduced ? 0 : time, scale);
     // The rest of the movement is smaller than one pixel of the picture.
@@ -69,11 +75,17 @@ export async function makePixelScene(stage, data, select) {
     canvas.dataset.drawn = complete ? 'yes' : 'no';
   }
 
+  try {
+    await tiles.ready;
+  } catch (error) {
+    tiles.stop();
+    throw error;
+  }
   stage.append(canvas, names);
   resize();
   const observer = new ResizeObserver(resize);
   observer.observe(stage);
-  const stopPointer = pixelPointer(canvas, (dx, dy) => { viewport.pan(dx / scale, dy / scale); dirty = true; }, markers.pick);
+  const stopPointer = pixelPointer(canvas, (dx, dy) => { viewport.pan(dx / scale, dy / scale); dirty = true; }, markers.pick, factor => { keep(); viewport.zoom(factor); });
   const stopFrames = runFrames(time => {
     if (!dirty && (reduced || time - last < tick)) return;
     dirty = false;

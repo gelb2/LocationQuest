@@ -1,4 +1,5 @@
 import { boxOf } from '../mapped/area-index.js';
+import { bridgeRails } from '../mapped/bridge-details.js';
 import { kerbsideCars, parkingBays } from '../mapped/parking.js';
 import { buildingStyle, groundSampler, hashId, isTower } from '../mapped/spatial.js';
 import { blockOutline, coverAt, groundAround } from '../mapped/surroundings.js';
@@ -91,8 +92,15 @@ export function pixelWorld(data) {
   const unrecorded = roads.filter(road => !road.recorded && road.source === 'osm');
   const paint = (kind, items) => items.map(({ ring, holes = [], center, axis }) => ({ kind, ring, holes, center, axis }));
   const level = waterLevel(data), town = [...own, ...distant], small = new Map();
+  // Built land further than a garden from any house is open ground.
+  const settled = new Uint8Array(side * side);
+  for (const item of town) {
+    const [x0, z0, x1, z1] = boxOf(item, 16).map(value => Math.max(0, Math.min(side - 1, Math.round((value + reach) / pitch))));
+    for (let row = z0; row <= z1; row++) settled.fill(1, row * side + x0, row * side + x1 + 1);
+  }
   return {
     ground, slope: sample(slopes),
+    settled: (x, z) => settled[Math.round((z + reach) / pitch) * side + Math.round((x + reach) / pitch)],
     cover: (x, z) => cover[near(x, z) ?? far(x, z)] ?? land.grass,
     /** Painted from first to last. `fresh` starts again from the satellite cover inside the surveyed region. */
     plan: shapes([
@@ -103,7 +111,7 @@ export function pixelWorld(data) {
       ...paint('lane', unrecorded.filter(road => !footways.has(road.role) && road.role !== 'cycleway')), ...paint('trail', unrecorded.filter(road => footways.has(road.role))),
       ...paint('bike', [...bikePaths, ...unrecorded.filter(road => road.role === 'cycleway')]), ...paint('lot', street.parkingLots),
       ...paint('road', street.roadSurfaces.filter(shape => shape.role !== 'sidewalk')), ...paint('walk', street.roadSurfaces.filter(shape => shape.role === 'sidewalk')),
-      ...paint('hump', street.humps), ...paint('stripe', street.crosswalks), ...paint('deck', bridges),
+      ...paint('hump', street.humps), ...paint('stripe', street.crosswalks), ...paint('deck', bridges).map((item, index) => ({ ...item, street: bridges[index].role === 'official_deck_outline' ? land.road : land.trail })),
     ]),
     buildings: shapes(town),
     buildingsAt(area, metres) {
@@ -111,7 +119,7 @@ export function pixelWorld(data) {
       if (!small.has(metres)) small.set(metres, thinned(town, metres));
       return small.get(metres)(area);
     },
-    bridges: shapes(bridges.map(bridge => ({ ...bridge, waterY: level(...bridge.point) }))),
+    bridges: shapes(bridges.map(bridge => ({ ...bridge, waterY: level(...bridge.point), rails: bridgeRails(bridge, data.surface.water).map(({ start, end }) => [start, end]) }))),
     middles: paths(roads.flatMap(road => road.middles ?? [])),
     fences: paths(street.fences),
     trees: points(data.vegetation.trees),

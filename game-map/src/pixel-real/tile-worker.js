@@ -1,12 +1,15 @@
+import { pixelRoutes } from './routes.js';
 import { drawTile } from './tile.js';
 import { pixelWorld } from './world.js';
 
-let world;
-addEventListener('message', ({ data: { scene, key, tile } }) => {
+let data, world;
+addEventListener('message', ({ data: { scene, tile, key } }) => {
   if (scene) {
-    world = pixelWorld(scene);
-    return;
-  }
-  const { pixels, ripples } = drawTile(world, tile);
-  postMessage({ key, pixels, ripples }, [pixels.buffer, ripples.buffer]);
+    data = scene;
+    world = pixelWorld(data);
+    postMessage({ ready: true });
+  } else if (tile) {
+    const drawn = drawTile(world, tile);
+    postMessage({ key, ...drawn }, [drawn.pixels.buffer, drawn.cover.buffer, drawn.ripples.buffer]);
+  } else postMessage({ routes: pixelRoutes(data, world.ground) });
 });

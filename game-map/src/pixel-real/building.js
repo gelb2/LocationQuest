@@ -42,6 +42,11 @@ function drawWalls(sheet, item, look, full, storey) {
           color = part === 1 ? fan : steel;
           tone = base + 1.5;
         } else if (look.kind === 'tower' && (pane === 0 && bay % 5 === 0 || floor >= rows - 1)) { color = look.trim; tone = base + .4; }
+        if (look.kind === 'tower' && up > 1 && up < full - 1) {
+          // Stair shafts and balcony lines break up a long block.
+          const shaft = (col - shift + 64 * 14) % (storey < 3 ? 14 : 24);
+          if (shaft < 2) { color = look.trim; tone = base + (shaft ? -1.2 : .8); } else if (part === 0 && floor % 5 === 0) tone += 1.1;
+        }
         if (look.kind === 'glass' && floor < rows && !night) {
           color = part === 0 ? look.frame : glass;
           tone = part === 0 ? base + 2.4 : base - .2 + ((col + up + seed) % 11 < 2 ? 3.4 : 0);
