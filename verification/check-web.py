@@ -37,6 +37,7 @@ from check_location_approval import check_location_approval
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab, disposable_issuer
 from check_service_health import check_service_health
+from check_visitor_reads import check_visitor_reads
 from check_web_oidc import check_web_oidc, disposable_web_issuer
 from check_worker_recovery import check_worker_recovery
 
@@ -600,6 +601,7 @@ def verify(port):
             check_access(request, query, photos[0])
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)
+            check_visitor_reads(request, query, origin, cookie)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"
