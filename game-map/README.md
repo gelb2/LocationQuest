@@ -19,6 +19,7 @@ npm run start -- --port 43944
 | 광주시 공공데이터 | 교량과 자전거도로의 외곽, 가로수 위치, 하천구역, 광주대로 차도·보도 경계. 하천구역은 실제 수체와 교차 검사에 쓴다. [교량](https://www.data.go.kr/data/15120675/fileData.do) · [자전거도로](https://www.data.go.kr/data/15121070/fileData.do) · [가로수](https://www.data.go.kr/data/15120830/fileData.do) · [하천구역](https://www.data.go.kr/data/15121086/fileData.do) · [도로경계](https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y) |
 | Copernicus GLO-30 | EGM2008 수치표면모형. 표고를 24m 격자로 다시 읽는다. 장면 상대 높이의 기준은 수면 부근 표본의 중간값 32.76m다. [원본 TIFF와 이용 조건](https://registry.opendata.aws/copernicus-dem/) |
 | OpenStreetMap과 Overture | 수면·길·녹지 폴리곤과 건물 외곽. 국토교통부 건물 파일은 로그인 다운로드 경로다. 이번 건물 장면에는 기준일을 고정한 공개 벡터를 사용했다. [국토교통부 건물 자료](https://www.data.go.kr/data/15083092/fileData.do) · [OpenStreetMap](https://www.openstreetmap.org/copyright) · [Overture](https://docs.overturemaps.org/guides/buildings/) · [Qian Shi 외 건물 외곽 원자료](https://zenodo.org/records/8174931) |
+| ESA WorldCover와 Overture | 10m 토지 피복과 지도 밖 건물·강의 외곽. 원경과 숲, 잔디·포장 구분에 쓴다. [지도 바깥의 도시와 산](../design/TERRAIN-DATA-CANON.md#지도-바깥의-도시와-산) |
 | 광주시 사진·장소 안내 | 청석공원 일대의 명칭, 물가·산책로·식생 외관을 확인했다. 지도 좌표는 원본 벡터 또는 교량 파일에서 받는다. [청석공원 안내](https://www.gjcity.go.kr/gjvision/apps/webzine/view/2010) · [수변 사진](https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=319612&mId=0206010000&ptIdx=26) |
 
 [판본 매니페스트](public/data/gyeongan/manifest.json)의 정규화 지물은 1,134건이다. 수체 2, 녹지 11, 하천구역 3, 도로·보행로 213, 자전거도로 45, 교량 14, 건물 551, 가로수 291, 장소 표시 4건이 포함된다. 건물·교량 높이와 건물의 재질·세부 파츠 일부는 게임 표현용이다. 장소 표시와 현장 인증점은 서로 다른 데이터다.

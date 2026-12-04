@@ -3,6 +3,7 @@ import { shoreline } from '../mapped/shoreline.js';
 import { bankBands } from '../mapped/surface-detail.js';
 import { paintContactMask } from './contact-mask.js';
 import { woodland } from './woodland.js';
+import { coverCanvas } from './surroundings.js';
 
 function drawPolygon(ctx, feature) {
   ctx.beginPath();
@@ -36,6 +37,14 @@ export function terrainControlTexture(data, width) {
     for (let i = 0; i < pixels.length; i += 4) pixels[i + channel] = source[i];
   }
 
+  // Satellite classes, 10 m apart, smoothed to the size of the mask.
+  function drawCover(levels) {
+    const { cover } = data.elevation.surroundings, half = cover.pitch / 2;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(coverCanvas(cover, key => [levels[key] ?? 0, levels[key] ?? 0, levels[key] ?? 0]),
+      cover.origin[0] - half, cover.origin[1] - half, cover.cols * cover.pitch, cover.rows * cover.pitch);
+  }
+
   collect(0, () => {
     ctx.fillStyle = '#fff';
     for (const shape of water) {
@@ -58,6 +67,7 @@ export function terrainControlTexture(data, width) {
   });
   collect(2, () => {
     const levels = { pitch: .59, wood: .94 };
+    drawCover({ 0: 232, 1: 200, 2: 190, 3: 150, 5: 40, 8: 170 });
     for (const [radius, value] of [[12, .42], [8.5, .86]]) {
       ctx.fillStyle = intensity(value);
       for (const { x, z } of woodland(data)) {
@@ -86,14 +96,7 @@ export function terrainControlTexture(data, width) {
   ctx.fillRect(0, 0, width, height);
   ctx.setTransform(width / area.z, 0, 0, height / area.w, -west * width / area.z, -north * height / area.w);
   ctx.lineJoin = 'round';
-  for (const [reach, value] of [[46, .34], [34, .67], [24, 1]]) {
-    ctx.lineWidth = reach;
-    ctx.strokeStyle = intensity(value);
-    for (const building of data.structures.buildings) {
-      drawPolygon(ctx, building);
-      ctx.stroke();
-    }
-  }
+  drawCover({ 4: 255 });
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 8;
   for (const road of data.mobility.roads.filter(item => ['secondary', 'tertiary', 'residential', 'carriageway'].includes(item.role))) {
@@ -106,7 +109,7 @@ export function terrainControlTexture(data, width) {
     ctx.fill('evenodd');
   }
   const coverage = ctx.getImageData(0, 0, width, height).data;
-  for (let i = 0; i < built.length; i++) built[i] = pixels[i * 4 + 2] > 20 ? 0 : coverage[i * 4];
+  for (let i = 0; i < built.length; i++) built[i] = coverage[i * 4];
   const paved = new THREE.DataTexture(built, width, height, THREE.RedFormat);
   paved.unpackAlignment = 1;
   paved.magFilter = paved.minFilter = THREE.LinearFilter;

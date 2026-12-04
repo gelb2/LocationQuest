@@ -12,6 +12,7 @@ from vector_sources import OsmRegion
 from gwangjudaero import compile_frontage
 from official_buildings import build_official
 from street_layer import build_street
+from surroundings import build_surroundings
 
 PROJECT = Path(__file__).resolve().parents[2]
 LAYER_NAMES = ("elevation", "surface", "mobility", "structures", "vegetation", "places", "street")
@@ -32,7 +33,7 @@ def compile_scene(catalog, cache, fetch):
     surveyed_street = compile_frontage(inputs["road_edges"], frame, osm, road_buffer) if "road_edges" in inputs else None
 
     layers = {
-        "elevation": elevation.document(),
+        "elevation": {**elevation.document(), "surroundings": build_surroundings(inputs, frame, elevation)},
         "surface": surface,
         "mobility": build_mobility(osm, official, frame, elevation, water, surveyed_street),
         "structures": build_structures(osm, frame, elevation, water),

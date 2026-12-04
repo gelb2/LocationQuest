@@ -27,8 +27,22 @@ THREE.ShaderChunk.fog_fragment = `
   vec3 hazeSun = normalize((viewMatrix * vec4(fogNear < 100. ? vec3(-.868, .403, .292) : vec3(-.721, .635, .277), 0.)).xyz);
   float hazeAim = isOrthographic ? 0. : max(0., dot(normalize(vFogEye), hazeSun));
   vec3 hazeColor = fogColor * (.93 + .30 * pow(hazeAim, 3.)) + vec3(.16, .115, .06) * pow(hazeAim, 6.);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor, min(.93, haze));
+  #ifdef HAZE_EDGE
+    // Seen from above, the land around the map fades out so the map itself stays in focus.
+    if (isOrthographic) {
+      vec2 hazeGround = (cameraPosition + vFogEye * mat3(viewMatrix)).xz;
+      haze = max(haze, smoothstep(30., 1250., length(max(abs(hazeGround - HAZE_EDGE.xy) - HAZE_EDGE.zw, 0.))) * .97);
+    }
+  #endif
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor, min(.97, haze));
 #endif`;
+const haze = THREE.ShaderChunk.fog_fragment;
+
+/** Bounds of the map for the haze around it. Call before the first material compiles. */
+export function hazeAround([west, north, east, south]) {
+  const edge = [(west + east) / 2, (north + south) / 2, (east - west) / 2, (south - north) / 2].map(value => value.toFixed(1));
+  THREE.ShaderChunk.fog_fragment = `#define HAZE_EDGE vec4(${edge.join(',')})\n` + haze;
+}
 
 // The shadow map covers the ground near the camera only, so its border fades out instead of cutting a line.
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(

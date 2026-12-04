@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { regionLight } from '../lighting.js';
-import './atmosphere.js';
+import { hazeAround } from './atmosphere.js';
 import { environmentLight } from './environment-light.js';
 import { shadowArea } from './shadow-area.js';
 
 const sunDistance = 900;
 
 export function mappedLighting(scene, renderer, bounds, compact) {
+  hazeAround(bounds);
   const hemisphere = new THREE.HemisphereLight();
   const sun = new THREE.DirectionalLight();
   const texels = compact ? 1024 : 2048;

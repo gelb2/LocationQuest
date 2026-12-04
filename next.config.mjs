@@ -1,3 +1,7 @@
+import { readdirSync } from 'node:fs';
+
+const schemaVersion = Math.max(...readdirSync('db/migrations').map(name => Number.parseInt(name, 10)).filter(Number.isFinite));
+
 const operatorHeaders = [
   { key: 'Cache-Control', value: 'private, no-store' },
   { key: 'Referrer-Policy', value: 'same-origin' },
@@ -7,6 +11,7 @@ const operatorHeaders = [
 
 export default {
   poweredByHeader: false,
+  env: { LQ_SCHEMA_VERSION: String(schemaVersion) },
   async headers() {
     return [
       { source: '/admin/:path*', headers: operatorHeaders },

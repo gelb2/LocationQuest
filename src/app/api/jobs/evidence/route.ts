@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { inspectEvidence } from '@/features/inspect-evidence/web.server'
+import { inspectAndClean } from '@/features/inspect-evidence/web.server'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
 
 export const runtime = 'nodejs'
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     if (!secret || secret.length < 32 || !timingSafeEqual(digest(supplied), digest('Bearer ' + secret))) {
       throw new HttpError(404, 'NOT_FOUND')
     }
-    const outcomes = await inspectEvidence()
+    const outcomes = await inspectAndClean()
     if (!outcomes) throw new HttpError(503, 'INSPECTION_UNAVAILABLE')
     return json(outcomes)
   } catch (error) {
