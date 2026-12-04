@@ -1,11 +1,12 @@
 import { groundTextureSpan } from './ground-surface.js';
 
 export function composeTerrain(material, controls, detail, turf, { bank = false } = {}) {
-  material.userData.extraTextures = [controls.texture, detail, ...Object.values(turf)];
+  material.userData.extraTextures = [controls.texture, controls.paved, detail, ...Object.values(turf)];
   material.customProgramCacheKey = () => bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface';
   material.onBeforeCompile = shader => {
     shader.uniforms.terrainControl = { value: controls.texture };
     shader.uniforms.terrainArea = { value: controls.area };
+    shader.uniforms.terrainPaved = { value: controls.paved };
     shader.uniforms.terrainDetail = { value: detail };
     shader.uniforms.turfColor = { value: turf.map };
     shader.uniforms.turfNormal = { value: turf.normalMap };
@@ -16,7 +17,7 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
       '#include <begin_vertex>\n' + (bank ? 'moistureAtBank = bankMoisture;' : 'terrainHeight = position.y;'),
     );
     shader.fragmentShader = `
-      uniform sampler2D terrainControl, terrainDetail;
+      uniform sampler2D terrainControl, terrainDetail, terrainPaved;
       uniform vec4 terrainArea;
       uniform sampler2D turfColor, turfNormal, turfRoughness;
       ${bank ? bankVarying : 'varying float terrainHeight;'}
@@ -26,8 +27,10 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
         vec2 meters = vMapUv * ${groundTextureSpan.toFixed(1)};
         vec2 controlUv = (meters - terrainArea.xy) / terrainArea.zw;
         vec4 layer = vec4(0.);
+        float paved = 0.;
         if (all(greaterThanEqual(controlUv,vec2(0.))) && all(lessThanEqual(controlUv,vec2(1.)))) {
           layer = texture2D(terrainControl,controlUv);
+          paved = texture2D(terrainPaved,controlUv).r;
         }
         ${bank ? '' : 'if (layer.r > .68 && terrainHeight > .02) discard;'}
 
@@ -36,7 +39,9 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
         vec4 fineGrain = texture2D(terrainDetail, meters / 9.1 + terrainPatch.rb * .13);
         float landDistance = isOrthographic ? length(dFdx(meters)) * 310. : vViewPosition.z;
         float closeDetail = 1. - smoothstep(85.,350.,landDistance);
-        float green = smoothstep(.17,.83,layer.b + (coverage.b-.5)*.42 + (terrainPatch.b-.5)*.38);
+        float green = smoothstep(.17,.83,layer.b + .30*(1.-layer.b) * smoothstep(.34,.62,coverage.b*.55+terrainPatch.r*.45) + (coverage.b-.5)*.42 + (terrainPatch.b-.5)*.38);
+        paved = smoothstep(.36,.60,paved + (terrainPatch.r-.5)*.34 + (fineGrain.r-.5)*.10);
+        green *= 1. - paved*.94;
         float stones = smoothstep(.26,.75,terrainPatch.g * .54 + fineGrain.g * .36 + coverage.r * .2);
         float wet = smoothstep(.03,.88,layer.g) * (.72 + .28 * terrainPatch.r);
         ${bank ? `
@@ -47,7 +52,7 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
         ` : ''}
 
         vec3 groundLight = texture2D(map, vMapUv).rgb;
-        vec3 soil = mix(vec3(.130,.100,.063), vec3(.372,.282,.158), coverage.r*.64+terrainPatch.r*.36);
+        vec3 soil = mix(vec3(.118,.106,.082), vec3(.318,.282,.212), coverage.r*.64+terrainPatch.r*.36);
         vec3 gravel = mix(vec3(.201,.187,.146), vec3(.548,.475,.337),fineGrain.g);
         vec2 turfUv = meters / 2.5 + coverage.rb * .13;
         vec3 grassColor = texture2D(turfColor,turfUv).rgb;
@@ -57,6 +62,10 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
         vec3 dampSilt = mix(vec3(.044,.040,.029),vec3(.161,.122,.064),coverage.r*.49+fineGrain.r*.51);
         vec3 albedo = mix(soil,gravel,stones * .67);
         albedo = mix(albedo,grass,green * (.80+.20*fineGrain.b));
+        vec2 slab = abs(fract(meters / 2.4) - .5);
+        float joint = smoothstep(.476,.496,max(slab.x,slab.y)) * closeDetail;
+        vec3 pavement = vec3(.186,.205,.222) * (.80 + .26*fineGrain.g + .20*coverage.r) * (1. - .34*joint);
+        albedo = mix(albedo,pavement,paved);
         albedo = mix(albedo,dampSilt,wet*.83);
         albedo *= mix(vec3(.91),groundLight*1.60+vec3(.43),(.59*closeDetail+.20)*(1.-green*.68));
         float contact = layer.a * (1.-layer.r);

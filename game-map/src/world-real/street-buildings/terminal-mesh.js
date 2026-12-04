@@ -29,6 +29,18 @@ function glazedWall(batches, tint, wall, low, high, shade) {
   }
 }
 
+function rearWall({ white, frame }, wall, low, high) {
+  face(white, wall, 0, wall.length, low, high, .03);
+  const storeys = 4, bays = Math.max(1, Math.round(wall.length / 5.2));
+  const height = (high - low) / storeys, width = wall.length / bays;
+  for (let storey = 0; storey < storeys; storey++) {
+    for (let bay = 0; bay < bays; bay++) {
+      face(frame, wall, (bay + .12) * width, (bay + .88) * width,
+        low + (storey + .34) * height, low + (storey + .78) * height, .07);
+    }
+  }
+}
+
 function storefront(batches, wall, floor, podium, bays, signs) {
   const { board, frame, shop, white, liner, shopSigns } = batches;
   const unit = wall.length / bays.reduce((sum, width) => sum + width, 0);
@@ -100,6 +112,7 @@ export function terminalMeshes(group, plan, materials, surveyedApronSpan) {
     glazedWall(batches, tint, wall, floor + podium, top - .18, shade);
   }
 
+  for (const wall of plan.rear) rearWall(batches, wall, floor - .3, top - .4);
   storefront(batches, west, floor, podium, streetBays, shopSignsByBay);
   storefront(batches, north, floor, podium, Array(10).fill(1));
   louverBand(batches, north, 1.3, north.length * .83, floor + 7.4, floor + 10.4);

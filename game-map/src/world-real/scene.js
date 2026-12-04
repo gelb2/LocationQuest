@@ -9,6 +9,7 @@ import { assembleBuildings } from './buildings.js';
 import { deckClearance } from './deck-clearance.js';
 import { assembleRoads } from './roads.js';
 import { roadEdgeTerrain, roadIsFootpath } from './road-edges.js';
+import { makeGroundCover } from './ground-cover.js';
 import { terrainMesh } from './terrain-mesh.js';
 import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
@@ -94,6 +95,8 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     return frontage?.treeAt(tree) ?? tree;
   });
   const leaves = assembleVegetation(world, trees, compact);
+  const cover = makeGroundCover(data, terrainAt, compact);
+  world.add(cover.mesh);
   assembleShoreDetails(world, shoreDetails(data), terrainAt);
   assembleBankJoin(world, data, terrainAt, mats.wetBank);
 
@@ -161,6 +164,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       if (!reduced) shore.tick(seconds);
       shines.tick(reduced ? 0 : seconds, camera);
       if (leaves) leaves.visible = camera.isPerspectiveCamera;
+      cover.update(camera);
       sky.follow(camera);
       return reflectionUpdated;
     },

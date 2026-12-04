@@ -63,10 +63,18 @@ export function waterFragment(reflection) {
         float glint = pow(alignment,170.)*.94 + pow(alignment,40.)*.085;
         float glimmer = smoothstep(.55,.85,flow*.57 + curl*.39 + chop.y*.29);
         water += sunColor * (glint*1.44*sunlight + glimmer*.085*fine*(.35+.65*coverage)*mix(.28, 1., sunlight));
+        vec2 fleckA = texture2D(detailNormals, position*.41 + vec2(timeAt*.11,-timeAt*.07)).rg*2.-1.;
+        vec2 fleckB = texture2D(detailNormals, turn(1.1)*position*.67 - vec2(timeAt*.09,timeAt*.12)).rg*2.-1.;
+        vec3 facet = normalize(vec3(drift.x + fleckA.x*.34 + fleckB.x*.28, 1., drift.y + fleckA.y*.34 + fleckB.y*.28));
+        float spark = pow(max(0.,dot(reflect(-view,facet),sun)), 240.) * (isOrthographic ? .25 : 1.);
+        float path = pow(max(0.,dot(normalize(vec3(bounce.x,0.,bounce.z)),normalize(vec3(sun.x,0.,sun.z)))),6.);
+        float grazing = isOrthographic ? 0. : pow(1.-max(0.,view.y),3.);
+        water += sunColor * sunlight * (spark*3.2 + path*grazing*smoothstep(.16,.40,fleckA.x+fleckB.y)*1.15);
         float foam = (1. - smoothstep(.10, 2.15, shore)) * smoothstep(.57,.79,flow*.54+curl*.59);
         water = mix(water, mix(sunColor, skyLow, .46) * .64, foam * .46);
         float fog=1.-exp(-distanceToEye*distanceToEye/(fogDistance*fogDistance));
-        gl_FragColor=vec4(mix(water,fogColor,fog*.23),1.);
+        fog=isOrthographic?fog*.23:fog*.8;
+        gl_FragColor=vec4(mix(water,fogColor,fog),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`;
