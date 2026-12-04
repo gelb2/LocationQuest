@@ -13,6 +13,8 @@
 | 릴리스 | 확인한 `develop`을 `main`에 병합 커밋으로 병합한다. 기능·수정·문서 브랜치의 `main` 직접 병합을 금지한다. |
 | 후속 수정·되돌리기 | 필요한 변경 또는 되돌리기 커밋을 `develop`에서 새 `fix/*`로 만들어 같은 경로로 전달한다. `main`을 `develop`으로 병합하거나 보호 브랜치의 이력을 강제로 덮어쓰지 않는다. |
 
+**절대 규칙(2026-12-04 사용자 지시).** `develop`·`main` 병합과 배포가 끝나면 미커밋 변경과 작업 트리를 남기지 않는다. 남은 변경은 작업 브랜치에 커밋해 병합한다. `develop`과 `main`에는 직접 커밋하지 않는다. 병합된 브랜치와 작업 트리는 같은 작업에서 지운다. 원격에 없는 커밋은 먼저 원격에 올린다. 작업을 마치기 전에 `git status`, `git worktree list`, `git branch --no-merged develop`의 결과가 비었는지 확인한다.
+
 새 작업은 `git switch -c feat/<이름> develop`로 시작한다. 로컬 통합과 릴리스에는 `git merge --no-ff <소스-브랜치>`를 사용한다. 원격을 연결한 뒤에는 PR의 같은 저장소·base·head를 확인한다. `main` 대상 PR의 head는 같은 저장소의 `develop`이어야 한다. `main`에서 `develop`으로 가는 PR과 보호 브랜치 직접 push를 금지하고, 원격 보호 설정을 적용한 뒤 실제 허용·차단 결과를 확인한다.
 
 로컬 검사 원본은 `.githooks/reference-transaction`이다. 현재 작업본의 `.git/hooks`에 실행 가능한 사본을 연결하고, 기존 Git LFS 훅 4개도 같은 디렉터리에서 호출하도록 했다. 새 checkout도 쓰고 있는 훅을 보존하면서 저장소별 훅 경로에 이 파일을 설치한다. 훅 원본을 바꾸면 설치본을 갱신한다. `python3 .githooks/test-branch-flow.py`는 임시 저장소에서 정상 분기·통합·릴리스와 금지 경로를 검사한다. 훅은 보호 브랜치의 직접 커밋·삭제·이력 덮어쓰기, 작업 브랜치의 다른 시작점, develop 계보에 없는 main 병합, main 전용 릴리스 커밋의 develop 유입을 확인한다. Git은 커밋에 최초 브랜치 이름을 기록하지 않는다. 동일한 SHA를 가리키는 브랜치는 훅이 이름으로 구별할 수 없다. 작업 생성 명령과 PR에서 실제 소스 이름을 확인한다. 원격은 비공개 저장소 `gelb2/LocationQuest`다. 현재 GitHub 요금제에서는 비공개 저장소의 브랜치 보호를 켤 수 없다(2026-12-04, API 403). 보호 브랜치 규칙은 로컬 훅과 PR에서 지킨다. [Git 훅 문서](https://git-scm.com/docs/githooks)
