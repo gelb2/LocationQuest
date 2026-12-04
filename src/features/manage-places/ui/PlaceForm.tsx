@@ -73,6 +73,7 @@ export function PlaceForm({ initial, target, publish, next }: {
       })
       router.push(next)
       router.refresh()
+      scrollTo(0, 0)
     } catch (error) {
       setMessage(placeMessage(error))
     } finally {

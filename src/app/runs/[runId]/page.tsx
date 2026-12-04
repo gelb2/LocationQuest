@@ -30,7 +30,7 @@ import { durationLabel } from '@/shared/ui/quest-time'
 export async function generateMetadata({ params }: { params: Promise<{ runId: string }> }): Promise<Metadata> {
   const course = await params.then(item => item.runId).then(requireUuid).then(sharedCourse).catch(() => undefined)
   if (!course) return { title: '코스' }
-  const description = `장소 ${course.places}곳을 걸어서 찾아가 표지판을 찍는 코스입니다.`
+  const description = `경기도 광주시에서 장소 ${course.places}곳을 걸어서 찾아가 표지판을 찍는 코스입니다.`
   return { title: course.title, description, openGraph: { title: course.title, description, images: '/share.jpg', siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' } }
 }
 
@@ -52,7 +52,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const race = await courseRace(actor.accountId, runId, null)
   const mine = race.find(runner => runner.me), total = mine?.finds.at(-1) ?? 0
   const complete = places > 0 && found.length >= places
-  const { region, start } = courseSpot(title), map = start && gameMapAt(start)
+  const { region, start } = courseSpot(title), map = start && gameMapAt(start, { run: runId })
   return <section className="sheet run">
     <div className="lead">
       <h1>{title ?? '미션'}</h1>
@@ -72,13 +72,13 @@ export default async function RunPage({ params, searchParams }: { params: Promis
     </div>
     <div className="rest">
       <h2>찾은 장소 {found.length} / {places}</h2>
-      <CourseBoard course={{ id: runId, title }} found={found.map(step => step.place)} ended={offer.outcome === 'no_candidate'} />
-      <ul className="collection">
+      <CourseBoard course={{ id: runId, title }} steps={steps} ended={offer.outcome === 'no_candidate'} />
+      {steps.length > 0 && <ul className="collection">
         {steps.map(step => <li key={step.issueId} className={step.state}><Link href={'/quests/' + step.issueId}>
           <PlaceStill place={step.place} />
           <span>{step.place}{step.state !== 'approved' && <em>{questStateLabel[step.state]}</em>}</span>
         </Link></li>)}
-      </ul>
+      </ul>}
       {map && <p><a className="button secondary wide" href={map}>3D 지도에서 보기</a></p>}
       <h2>친구와 겨루기</h2>
       {code && code !== mine?.code && <EnterRace runId={runId} code={code} />}
@@ -97,7 +97,7 @@ async function intro(runId: string, accountId: string | null, code: string | nul
   if (!course && !accountId) redirect(signInPage('/runs/' + runId))
   if (!course) notFound()
   const race = code ? await courseRace(null, runId, code) : []
-  const name = courseName(course), { start } = courseSpot(name), map = start && gameMapAt(start)
+  const name = courseName(course), { start } = courseSpot(name), map = start && gameMapAt(start, { run: runId })
   return <section className="sheet run">
     <div className="lead">
       <CourseBoard course={course} />

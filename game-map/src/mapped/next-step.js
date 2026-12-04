@@ -1,11 +1,12 @@
 import { groundSampler } from './spatial.js';
 import { scenePoint } from './live-places.js';
 
-/** What the participant does next, from the game server. Without one the page keeps its link to the first screen. */
+/** What the participant does next, in the course the map was opened from. Without a game server the page keeps its link to the first screen. */
 export async function nextStep(link, title, fetcher = fetch) {
   let next = {};
   try {
-    const response = await fetcher('/api/me/next', { signal: AbortSignal.timeout(2500) });
+    const run = new URLSearchParams(globalThis.location?.search).get('run');
+    const response = await fetcher('/api/me/next' + (run ? '?run=' + encodeURIComponent(run) : ''), { signal: AbortSignal.timeout(2500) });
     if (response.ok) next = await response.json();
   } catch { /* Opened without the game server, or offline. */ }
   if (next.href) {

@@ -251,14 +251,14 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { iss
     {(camera || photo) && <p className="whereabouts">{place || '위치를 확인하는 중입니다.'}</p>}
     {message && <p role="status">{message}</p>}
     {camera && <div className="actions">
-      <button type="button" onClick={takePhoto}>사진 찍기</button>
+      <button type="button" autoFocus onClick={takePhoto}>사진 찍기</button>
       <button type="button" className="secondary" onClick={() => {
         stopLocating()
         closeCamera()
       }}>카메라 닫기</button>
     </div>}
     {photo && <div className="actions">
-      <button type="button" disabled={pending} onClick={submit}>{pending ? '제출 확인 중' : '사진 제출'}</button>
+      <button type="button" autoFocus disabled={pending} onClick={submit}>{pending ? '제출 확인 중' : '사진 제출'}</button>
       {!sentFile.current && <button type="button" className="secondary" disabled={pending} onClick={retake}>다시 찍기</button>}
     </div>}
   </section>

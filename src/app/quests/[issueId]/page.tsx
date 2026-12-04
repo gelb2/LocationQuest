@@ -48,11 +48,11 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const complete = journey && journey.found.length >= journey.places
   const state = <p role="status" className={'state ' + quest.state}>
     {quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : questStateLabel[quest.state]}</p>
-  const map = gameMapAt(quest.spot, quest.place)
+  const map = gameMapAt(quest.spot, { name: quest.place })
   const photo = <FoundPhoto place={quest.place} photoId={step?.photoId ?? null} />
   return <article className={'sheet quest ' + quest.state + (fresh ? ' fresh' : '')}>
     {quest.state === 'approved' ? fresh && journey
-      ? <CourseBoard course={{ id: quest.runId, title: journey.title }} found={journey.found.map(item => item.place)} just={quest.place}>{photo}{state}</CourseBoard>
+      ? <CourseBoard course={{ id: quest.runId, title: journey.title }} steps={journey.steps} just={quest.place}>{photo}{state}</CourseBoard>
       : <div className="won">{photo}{state}</div>
       : canSubmit ? <MissionMap spot={quest.spot} place={quest.place} entrance={quest.entrance} /> : <PlaceStill place={quest.place} />}
     <h1>{quest.place}</h1>
@@ -79,7 +79,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     {!!found && <Grade done={found} fresh={fresh} />}
     {canSubmit ? <p className="back links"><a href={'/runs/' + quest.runId}>미션 목록</a><a href={'/places/report?place=' + placeId}>표지판이 없거나 다릅니다</a></p>
       : <>{again && <ButtonLink href={'/runs/' + quest.runId + '?retry=1'}>한 번 더 하기</ButtonLink>}
-        <ButtonLink secondary={again} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 확인'}</ButtonLink></>}
+        <ButtonLink secondary={again} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 보기'}</ButtonLink></>}
     {quest.state === 'in_review' && <><ReviewRefresh /><p className="back"><a href={'/quests/' + id}>심사 결과 다시 확인</a></p></>}
     {quest.latestReceiptAt && <p className="fine">기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
     {reward?.claimedAt && step?.photoId && <RemovePhotos photoId={step.photoId} />}

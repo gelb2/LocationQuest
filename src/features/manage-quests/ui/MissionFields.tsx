@@ -8,10 +8,11 @@ export function MissionFields({ mission, places, number, onChange, onRemove }: {
     <legend>미션 {number}</legend>
     <label>공개 장소<select value={place?.versionId ?? ''} required onChange={event => {
       const selected = places.find(option => option.versionId === event.target.value)
-      onChange({ ...mission, placeId: selected?.id ?? '', placeVersionId: selected?.versionId ?? '', entranceId: '',
+      onChange({ ...mission, placeId: selected?.id ?? '', placeVersionId: selected?.versionId ?? '',
+        entranceId: selected?.entrances.length === 1 ? selected.entrances[0].id : '',
         itemId: undefined, observationId: undefined })
     }}>
-      <option value="">{mission.placeId ? '현재 공개 판본 선택' : '장소 선택'}</option>
+      <option value="">{mission.placeId && !place ? '정보가 바뀐 장소입니다. 다시 고르세요.' : '장소 선택'}</option>
       {places.map(option => <option key={option.versionId} value={option.versionId}>{option.name}</option>)}
     </select></label>
     <label>검수 입구<select value={place?.entrances.some(option => option.id === mission.entranceId) ? mission.entranceId : ''}
