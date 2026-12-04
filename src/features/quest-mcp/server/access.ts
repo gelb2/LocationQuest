@@ -1,5 +1,6 @@
 import 'server-only'
-import { HttpError, requireUuid } from '@/shared/http/response'
+import { HttpError } from '@/shared/http/response'
+import { registeredWebAccount } from '@/shared/server/web-session/identity'
 
 export const questReadScope = 'quest:read'
 
@@ -75,13 +76,13 @@ export async function mcpActor(request: Request, config: LabConfig) {
     (Array.isArray(claims?.aud) && claims.aud.includes(config.resource))
   if (!claims || claims.active !== true || claims.iss !== config.issuer || !intended ||
       typeof claims.exp !== 'number' || !Number.isSafeInteger(claims.exp) || claims.exp <= Date.now() / 1000 ||
-      typeof claims.sub !== 'string') throw new HttpError(401, 'INVALID_TOKEN')
+      typeof claims.sub !== 'string' || !/^[^\u0000\uD800-\uDFFF]{1,255}$/u.test(claims.sub)) {
+    throw new HttpError(401, 'INVALID_TOKEN')
+  }
   if (typeof claims.scope !== 'string' || !claims.scope.split(/\s+/u).includes(questReadScope)) {
     throw new HttpError(403, 'INSUFFICIENT_SCOPE')
   }
-  try {
-    return requireUuid(claims.sub)
-  } catch {
-    throw new HttpError(401, 'INVALID_TOKEN')
-  }
+  const account = await registeredWebAccount(config.issuer, claims.sub)
+  if (!account) throw new HttpError(401, 'INVALID_TOKEN')
+  return account
 }

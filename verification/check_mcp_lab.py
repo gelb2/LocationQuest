@@ -20,7 +20,7 @@ def pkce(verifier):
 
 
 @contextmanager
-def disposable_issuer(resource, account):
+def disposable_issuer(resource, subject):
     codes, tokens = {}, {}
     client, secret = "local-introspection", token_urlsafe(32)
     service_auth = "Basic " + base64.b64encode(f"{client}:{secret}".encode()).decode()
@@ -69,7 +69,7 @@ def disposable_issuer(resource, account):
                 del codes[code]
                 token = token_urlsafe(32)
                 tokens[token] = {"active": True, "iss": issuer, "aud": [resource], "scope": SCOPE,
-                                 "sub": account, "exp": int(time.time()) + 240}
+                                 "sub": subject, "exp": int(time.time()) + 240}
                 return self.reply(200, {"access_token": token, "token_type": "Bearer"})
             if self.path == "/introspect" and self.headers.get("Authorization") == service_auth:
                 assert fields.get("token_type_hint") == ["access_token"]
@@ -111,7 +111,7 @@ def disposable_issuer(resource, account):
         server.server_close()
 
 
-def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, other_account, auth, game_cookie, logs):
+def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, account_id, auth, game_cookie, logs):
     rpc_headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
     metadata_path = "/.well-known/oauth-protected-resource/mcp"
     accepted = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -185,13 +185,19 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
         "place": "park", "instructions": "공원 입구 표지판 전체를 찍으세요.",
         "photoPoint": "fixture entrance", "status": "active_quest",
     }
-    rejected = {**accepted, "params": {**accepted["params"], "arguments": {"accountId": other_account, "issueId": issue}}}
+    rejected = {**accepted, "params": {**accepted["params"], "arguments": {"accountId": account_id, "issueId": issue}}}
     denials = call(token, rejected)[2]
     assert "structuredContent" not in denials.get("result", {})
     assert "error" in denials or denials["result"]["isError"] is True
     original = dict(auth["tokens"][token])
     for overrides, expected in [
-        ({"sub": other_account}, 200),
+        ({"sub": "mcp-test-visitor"}, 200),
+        ({"sub": "enrolled-player"}, 401),
+        ({"sub": account_id}, 401),
+        ({"sub": ""}, 401),
+        ({"sub": "\ud800"}, 401),
+        ({"sub": "\x00"}, 401),
+        ({"sub": "x" * 256}, 401),
         ({"aud": ["http://another.invalid/mcp"]}, 401),
         ({"iss": "http://another.invalid"}, 401),
         ({"exp": int(time.time()) - 1}, 401),
@@ -210,6 +216,9 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     assert request("GET", "/api/quests/" + issue, Authorization="Bearer " + new_token)[0] == 401
     statuses = [call(new_token)[0] for _ in range(22)]
     assert 200 in statuses and statuses == sorted(statuses) and statuses[-1] == 429
+    issuer = auth["settings"]["LOCATIONQUEST_MCP_ISSUER"]
+    query(f"DELETE FROM participant_web_identities WHERE issuer = '{issuer}' AND subject = 'mcp-test-player'")
+    assert auth["tokens"][new_token]["active"] and call(new_token)[0] == 401
     auth["stop"]()
     assert call(new_token)[0] == 503
     assert request("GET", "/api/quests/" + issue, Cookie=game_cookie)[0] == 200
@@ -219,4 +228,4 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
             assert value not in logged
     assert auth["observed"] and writes() == before
     assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{issue}'") == "issued"
-    print("MCP SDK 조회, PKCE 승인·거부·재사용·철회와 잘못된 계정·대상·권한, 호출 한도·비밀 로그 미노출·게임 DB 쓰기 0건을 확인했습니다.")
+    print("MCP SDK 조회, PKCE, 등록 계정 분리, 미등록 계정과 연결 철회 차단, 호출 한도, 비밀 로그 미노출과 게임 DB 쓰기 0건을 확인했습니다.")
