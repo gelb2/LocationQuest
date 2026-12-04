@@ -14,6 +14,7 @@ import subprocess
 import time
 from uuid import UUID
 
+from check_access import check_access
 from check_anonymous_accounts import check_anonymous_accounts
 from check_area_course import check_area_course
 from check_backup import check_backup
@@ -591,6 +592,7 @@ def verify(port):
             check_journey(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
             check_photo_holds(request, query, inspect_oidc_photo, test_photo, photos[0], cookie)
             check_second_chance(request, query, inspect_oidc_photo, test_photo)
+            check_access(request, query, photos[0])
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"
