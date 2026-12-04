@@ -56,4 +56,14 @@ def check_ranking(request, query, fixture_id, area):
     assert (stale["courses"], stale["currentStreak"], stale["bestStreak"]) == (0, 0, 3), stale
     empty = call("GET", "/api/me/record", join()[0])[1]
     assert empty == {"done": 0, "courses": 0, "averageSeconds": None, "currentStreak": 0, "bestStreak": 0, "days": []}
+
+    # A new edition of the course lists the same missions, so finished ones stay finished.
+    edition = fixture_id("next edition")
+    query(f"INSERT INTO course_runs (run_id, program_id, course_version) VALUES ('{edition}', '{program}', 99);"
+          f"INSERT INTO course_slots SELECT '{edition}', position, definition_id FROM course_slots WHERE run_id = '{run}'")
+    assert call("GET", "/api/rankings?course=" + edition, second)[1] == body
+    assert call("GET", "/api/me/record", first)[1]["courses"] == 1
+    home = request("GET", "/", Host=HOST, Cookie=first)[2].replace("<!-- -->", "")
+    assert home.count(f'value="{places}"') == 2, "both editions show the finished places"
+    query(f"DELETE FROM course_slots WHERE run_id = '{edition}'; DELETE FROM course_runs WHERE run_id = '{edition}'")
     print("코스별·전체 순위, 익명 이름, 비공개 코스의 접근과 한국 날짜 기준 연속 기록을 확인했습니다.")

@@ -549,11 +549,11 @@ def verify(port):
                 status, _, exhausted = request("GET", path, Cookie=cookie)
                 assert status == 200 and json.loads(exhausted)["outcome"] == "no_candidate"
                 print("쓰기 행 수. 수락 동시 2건 3행, 재촬영을 포함한 촬영 세션 5행, 사진 접수 6행, 승인 5행, 동시 수령 1행.")
-            check_service_health(request, query, app_log)
             check_exhausted_review(request, query, origin, cookie)
             check_photo_reuse(request, query, cookie)
             check_evidence_review(request, query, writes, origin, cookie, guarded_node, worker_env, PG["create_inspection_fixture"])
             check_worker_recovery(query, writes, guarded_node, worker_env, PG["create_inspection_fixture"])
+            check_service_health(request, query, app_log, guarded_node, owner_env, worker_env)
             check_generated_course(request, query, writes, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
                                    guarded_node, owner_env)
             check_quest_cms(request, query, origin, cookie, fixture_id)
