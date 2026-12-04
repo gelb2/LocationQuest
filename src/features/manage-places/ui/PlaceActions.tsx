@@ -50,14 +50,14 @@ export function PlaceAvailabilityForm({ placeId, paused }: { placeId: string; pa
 
 export function ClosePlaceForm({ target, publish, next }: { target: PlaceTarget; publish: boolean; next: string }) {
   const { busy, message, run } = useAction(next)
-  return <details><summary>{publish ? '폐점 처리' : '폐점 제보'}</summary>
+  return <details open={!publish}><summary>{publish ? '폐점 처리' : '장소나 표지판이 없습니다'}</summary>
     <form className="review-form operator-form" onSubmit={event => {
       const reason = reasonOf(event)
       run('/api/place-submissions', 'POST', { operation: 'close', ...target, ...(publish ? { publishReason: reason } : {}) },
-        publish ? '폐점 처리했습니다.' : '폐점 제보를 접수했습니다.')
+        publish ? '폐점 처리했습니다.' : '제보를 접수했습니다.')
     }}>
       {publish && <label>폐점 확인 내용<textarea name="reason" required maxLength={500} rows={2} /></label>}
-      <button type="submit" disabled={busy}>{publish ? '폐점 처리' : '폐점 제보'}</button>
+      <button type="submit" disabled={busy}>{publish ? '폐점 처리' : '없어진 장소로 제보'}</button>
       {message && <p role="status">{message}</p>}
     </form>
   </details>

@@ -25,6 +25,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     {roles.length > 0 && <ul className="operator-list operator-menu">
       {photos && <li><Link href="/admin/submissions">사진 심사</Link>{photos.length > 0 && <strong>{photos.length === 25 ? '25건 이상' : photos.length + '건'} 대기</strong>}</li>}
       {reports && <li><Link href="/admin/places">장소 관리</Link>{reports.length > 0 && <strong>제보 {reports.length}건 대기</strong>}</li>}
+      {reports && <li><Link href="/admin/outcomes">현장 결과</Link></li>}
       {(roles.includes('quest_editor') || roles.includes('quest_publisher')) && <li><Link href="/admin/quests">퀘스트 관리</Link></li>}
       {(roles.includes('quest_publisher') || roles.includes('super_admin')) && <li><Link href="/admin/programs">프로그램과 참가자</Link></li>}
       {roles.includes('super_admin') && <li><Link href="/admin/accounts">운영 권한 관리</Link></li>}

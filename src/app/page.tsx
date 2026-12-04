@@ -5,7 +5,7 @@ import { byListing, CourseCover, CourseFacts, CourseMap, courseName, courseStart
 import { walkedCourses } from '@/entities/quest/journey.server'
 import { NearestFirst } from '@/entities/quest/nearest-first'
 import { PlaceStill } from '@/entities/quest/place-still'
-import { claimedPoints, participantCourses, participantQuests } from '@/entities/quest/web.server'
+import { claimedPoints, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
 import { readActor } from '@/shared/server/auth'
@@ -20,8 +20,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const hosted = origin && (await headers()).get('host') === new URL(origin).host
   const { signin, next } = await searchParams
   const destination = returnPath(next)
-  const [joined, quests, points, walked] = actor ? await Promise.all([participantCourses(actor.accountId),
-    participantQuests(actor.accountId), claimedPoints(actor.accountId), walkedCourses(actor.accountId)]) : [[], [], 0, []]
+  const [joined, quests, points, walked, record] = actor ? await Promise.all([participantCourses(actor.accountId),
+    participantQuests(actor.accountId), claimedPoints(actor.accountId), walkedCourses(actor.accountId),
+    participantRecord(actor.accountId)]) : [[], [], 0, [] as string[], undefined]
   const open = actor || hosted ? (await openCourses(actor?.accountId ?? null)).sort(byListing) : []
   const missions = quests.filter(quest => quest.state === 'issued' || quest.state === 'needs_resubmission')
   const rewards = quests.filter(quest => quest.unclaimed)
@@ -51,7 +52,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {!quests.length && <HowTo />}
     </div>
     <div className="rest">
-      {(points > 0 || rewards.length > 0) && <p className="score"><span>모은 시험 점수</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
+      {(points > 0 || rewards.length > 0) && <p className="score"><span>모은 시험 점수{record && record.currentStreak > 1 && ` · 연속 ${record.currentStreak}일`}</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
       {rewards.length > 0 && <><h2>받지 않은 보상</h2>
         <ul className="rows">{rewards.map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
       {missions.length > 1 && <><h2>진행 중인 다른 미션</h2>
