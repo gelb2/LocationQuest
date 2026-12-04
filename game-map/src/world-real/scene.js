@@ -163,6 +163,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
 
   return {
     scene,
+    roadAt,
     streetViews: { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views },
     compile(camera) {
       sky.follow(camera);
