@@ -10,6 +10,9 @@ import subprocess
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
+from check_participant_evidence import (approve_private_photo, check_transferred_evidence,
+                                        create_privacy_course, submit_participant_photo)
+
 ROOT = Path(__file__).resolve().parent.parent
 ORIGIN = "https://preview.example"
 HOST = urlsplit(ORIGIN).hostname
@@ -64,7 +67,7 @@ def disposable_web_issuer(run_id):
                 fixture.wait(timeout=3)
 
 
-def check_web_oidc(request, query, course, fixture, logs):
+def check_web_oidc(request, query, course, fixture, logs, local_origin, local_cookie, image, inspect, writes):
     def call(method, path, cookie="", **extra):
         return request(method, path, header_pairs=True, **{"Host": HOST, "Cookie": cookie, **extra})
 
@@ -202,6 +205,11 @@ def check_web_oidc(request, query, course, fixture, logs):
     assert offers(live_cookie) == 401 and offers(second_cookie) == 200
     assert query("SELECT count(*) FROM participant_web_sessions") == "1"
 
+    privacy_run = create_privacy_course(query, player, visitor)
+    old_photo = submit_participant_photo(call, query, privacy_run, second_cookie, ORIGIN, image, inspect, writes)
+    award = approve_private_photo(request, query, local_origin, local_cookie, old_photo["receipt"])
+    assert call("POST", "/api/rewards/" + award + "/claim", second_cookie, Origin=ORIGIN)[0] == 201
+
     query(f"""BEGIN;
               DELETE FROM participant_web_identities WHERE issuer = '{issuer}' AND subject = 'enrolled-player';
               INSERT INTO participant_web_identities (issuer, subject, account_id)
@@ -211,14 +219,22 @@ def check_web_oidc(request, query, course, fixture, logs):
     transferred = sign_in()
     assert offers(transferred) == 200
     assert query("SELECT account_id = md5('visitor')::uuid FROM participant_web_sessions") == "t"
+    other_offer = call("POST", "/api/runs/" + privacy_run + "/quests", transferred, Origin=ORIGIN,
+                       body=json.dumps({"offerToken": old_photo["offerToken"]}),
+                       **{"Content-Type": "application/json", "Idempotency-Key": "foreign-offer"})
+    assert other_offer[0] == 409 and json.loads(other_offer[2])["code"] == "OFFER_CHANGED"
+    new_photo = submit_participant_photo(call, query, privacy_run, transferred, ORIGIN, image, inspect, writes)
+    check_transferred_evidence(call, request, ORIGIN, local_cookie, transferred, second_cookie, old_photo, new_photo, award, image)
     query(f"DELETE FROM participant_web_identities WHERE issuer = '{issuer}' AND subject = 'enrolled-player'")
     assert offers(transferred) == 401
     assert query("SELECT count(*) FROM participant_web_sessions") == "0"
     for path in logs:
         contents = path.read_text()
-        for value in (raw, pending.split("=", 1)[1], second_cookie.split("=", 1)[1],
-                      transferred.split("=", 1)[1], *params.values()):
+        protected = {"first cookie": raw, "challenge cookie": pending.split("=", 1)[1],
+                     "second cookie": second_cookie.split("=", 1)[1], "transferred cookie": transferred.split("=", 1)[1],
+                     "offer token": old_photo["offerToken"], "photo hash": old_photo["digest"], **params}
+        for label, value in protected.items():
             if len(value) >= 24 and not value.startswith("https://"):
-                assert value not in contents
+                assert value not in contents, f"{path.name}: leaked {label}"
     print("HTTPS OIDC 서명·PKCE·nonce, 승인 재전송의 세션 보존, 개별 로그아웃과 계정 재연결을 확인했습니다.")
     print("운영 추가 인증의 ACR·시각·만료, 계정 역할 변경과 감사, 마지막 최고관리자·오래된 권한 판본 차단을 확인했습니다.")
