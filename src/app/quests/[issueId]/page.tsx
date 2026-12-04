@@ -33,7 +33,7 @@ export default async function QuestPage({ params, searchParams }: {
     <p>{quest.action}</p>
     <h2>촬영 지점</h2>
     <p>{quest.entrance}</p>
-    {canSubmit && <QuestHint issueId={id} action={quest.action} directGuide={Boolean(configuredGuideModel())} returning={(await searchParams).ai === '1'} />}
+    {canSubmit && configuredGuideModel() && <QuestHint issueId={id} returning={(await searchParams).ai === '1'} />}
     {quest.latestReceiptAt && <p>기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
     {quest.reviewReason && <p>판정 사유 · {quest.reviewReason}</p>}
     {canSubmit && <CaptureAndSubmit key={quest.stateVersion} issueId={id} />}

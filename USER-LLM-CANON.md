@@ -5,9 +5,8 @@
 ## 서버 퀘스트와 참가자 AI의 연결
 
 1. 서버는 검수한 지역 장소·행동·촬영 조건으로 만든 코스에서 다음 후보를 고른다. 제안은 조회만 한다. 수락 시 서버가 같은 프로그램의 발급 이력과 후보를 확인해 지시·시작·마감을 저장한다. [퀘스트 정본](QUEST-SYSTEM-CANON.md)
-2. 진행 중인 미션에서 참가자는 **내 AI에 물어보기**를 열어 공개 지시와 풀이 요청 문구를 복사한다. 자신이 이미 쓰는 ChatGPT·Claude·Gemini 등에 붙여넣을 수 있다. 이때 LocationQuest는 모델 API를 호출하지 않는다.
-3. 로컬 직접 호출에서는 참가자가 OpenRouter 사이트에 로그인하고 자신의 계정에서 안내 요청을 승인한다. 서버가 승인 코드를 교환하고 한도와 만료를 확인한 뒤 안내를 한 번 요청한다. 모델은 수행 순서를 한국어로 설명한다. 페이지에 공식 지시와 함께 보여 주고, 사진 접수와 심사에는 공식 조건을 쓴다.
-4. 동의 취소, 지출 한도, 공급자 오류, 응답 시간 초과가 나도 미션 화면과 촬영을 계속 쓸 수 있다. 키 없이 복사 경로를 쓸 수 있다. 안내를 몇 번 받아도 신규 퀘스트로 집계하지 않는다.
+2. 진행 중인 미션에서 **OpenRouter로 안내 받기**를 누른다. 참가자가 OpenRouter 사이트에 로그인하고 자신의 계정에서 안내 요청을 승인한다. 서버가 승인 코드를 교환하고 한도와 만료를 확인한 뒤 안내를 한 번 요청한다. 모델은 수행 순서를 한국어로 설명한다. 페이지에 공식 지시와 함께 보여 주고, 사진 접수와 심사에는 공식 조건을 쓴다.
+3. 동의 취소, 지출 한도, 공급자 오류, 응답 시간 초과가 나도 미션 화면과 촬영을 계속 쓸 수 있다. 안내를 몇 번 받아도 신규 퀘스트로 집계하지 않는다.
 
 ## 키·비용·구현 경계
 
@@ -25,6 +24,6 @@
 | OpenRouter OAuth | 참가자 승인 뒤 그 계정의 키로 요청하므로 참가자 크레딧에서 차감된다. 로컬에서 사용하는 방식이다. 운영 연결에서는 인증, 콜백 HTTPS·관측 로그, 공급자 로그인 후 복귀, 취소·만료 및 참가자별 호출 제한을 검증한다. 장기 연결이 필요한 경우에만 암호화와 공급자 키 철회 흐름을 설계한다. [OpenRouter OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth) |
 | Sign in with ChatGPT | 플랜 사용은 공식 지원 대상·등록과 조건을 확인해야 한다. 공개 호스팅 앱은 접근 신청 경로를 확인한다. 자격이 있는 Pro와 Business의 API 크레딧은 참가자가 소유한 API 조직에 연결하는 별도 경로다. [Sign in with ChatGPT](https://developers.openai.com/siwc) · [공식 사용 조건](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt#usage-policy-and-terms) · [ChatGPT API 크레딧](https://developers.openai.com/api/docs/guides/chatgpt-api-credits) |
 | Claude Platform OAuth | Linked billing은 적격 고객 조직의 Claude 사용료로 청구한다. 조직 관리자 또는 청구 담당자 승인과 앱 및 서버 신원 구성이 필요한 경로다. [Claude Platform OAuth](https://platform.claude.com/docs/en/manage-claude/oauth-apps/overview) |
-| Gemini API | 참가자 프로젝트에 결제를 연결하는 경로다. 사용자가 이미 쓰는 Gemini 웹에는 복사 문구를 붙여넣을 수 있다. [Gemini API 결제](https://ai.google.dev/gemini-api/docs/billing) |
+| Gemini API | 참가자 프로젝트에 결제를 연결하는 경로다. [Gemini API 결제](https://ai.google.dev/gemini-api/docs/billing) |
 
-실계정 운영 연동과 청구 검증에는 참가자 승인, 해당 키의 지출 한도, 사용 내역 대조가 필요하다. 복사 경로에서는 사용자가 평소 쓰는 AI 앱에 직접 붙여넣는다. 그 앱과 LocationQuest 사이에는 인증 정보 전달이 없다. 로컬 회귀 검사는 합성 키와 공급자 대역을 쓴다.
+실계정 운영 연동과 청구 검증에는 참가자 승인, 해당 키의 지출 한도, 사용 내역 대조가 필요하다. 참가자가 설치한 소비자 AI 앱에 자동으로 작업을 전달하는 동작은 제품에 두지 않는다. 계정 연결은 공급자가 제공하는 위임 절차를 사용한다. 로컬 회귀 검사는 합성 키와 공급자 대역을 쓴다.
