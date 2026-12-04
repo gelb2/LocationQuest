@@ -76,6 +76,8 @@ FOR UPDATE SKIP LOCKED;
 
 발급 상태는 `issued → in_review → approved | failed | needs_resubmission`으로 관리한다. 센서 신호가 불확실하고 사진을 더 볼 필요가 있으면 `in_review`에 둔다. 운영자 판정 사유는 참가자 본인의 퀘스트 상태에서 확인한다. `needs_resubmission → in_review`는 기한 안에 새 촬영 세션으로 다시 접수했을 때만 허용한다. 기존 영수증과 파일은 남기고 최신 접수만 심사 대상으로 삼는다. 제출이 없는 발급은 `expired`, 진행 불가 장소 등 운영자 중지는 `cancelled`를 기록한다. 이미 받은 파일이 명확히 부적합하고 재촬영 기한이 지났다면 기존 접수 이력을 남기고 `failed`로 기록한다. 재시도가 남은 I/O 오류는 검사 대기로 남긴다. 횟수를 모두 쓰면 `inspection_failed`를 기록한다. 파일 검증에서 발견한 불량은 `bad_file`로 기록한다.
 
+검사기는 JPEG·PNG·WebP와 1,600만 픽셀 상한을 적용한다. 완성한 JPEG 미리보기를 비공개 임시 파일에 쓴 뒤 전체 파일을 해시로 이름 붙인 경로에 한 번에 연결한다. 같은 경로가 있으면 바이트를 대조해 다시 쓴 결과와 같을 때 사용한다. DB에는 현재 임대 토큰과 종료 상태를 함께 확인해 결과를 저장한다. 미리보기를 만든 뒤 DB 응답을 받기 전에 프로세스가 중단되거나 임대가 만료돼도 다음 검사기가 같은 미리보기를 사용한다. 실패한 한 건 때문에 후속 검사 배치를 건너뛰지 않는다.
+
 ```sql
 CREATE UNIQUE INDEX quest_issues_one_open_per_participation
 ON quest_issues (participation_id)
