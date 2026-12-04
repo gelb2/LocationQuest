@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import shutil
 import subprocess
 
 from check_runtime_roles import WEB_ROLE, WORKER_ROLE
@@ -63,15 +64,16 @@ def check_service_health(request, query, app_log, guarded_node, owner_env, worke
     assert WEB_ROLE + "=X/" in by_hand and by_hand == expected, set(by_hand.split("|")) ^ set(expected.split("|"))
     query("DROP DATABASE by_hand")
 
-    # One upload was abandoned two days ago, one an hour ago, and one belongs to a receipt.
+    # One upload was abandoned two days ago, one an hour ago, one three days ago and the storage cannot remove it, and one belongs to a receipt.
     storage = Path(worker_env["LOCATIONQUEST_LOCAL_FILES"])
     issue = query("SELECT issue_id FROM quest_submissions LIMIT 1")
     keys = query(f"""INSERT INTO capture_sessions (issue_id, created_at, expires_at, state)
-      SELECT '{issue}', at, at, 'expired' FROM unnest(ARRAY[clock_timestamp() - interval '2 days', clock_timestamp() - interval '1 hour']) at
+      SELECT '{issue}', at, at, 'expired' FROM unnest(ARRAY[clock_timestamp() - interval '2 days', clock_timestamp() - interval '1 hour', clock_timestamp() - interval '3 days']) at
       RETURNING object_key""").split()
     query(f"INSERT INTO capture_requests SELECT issue_id, 'abandoned' || capture_session_id, capture_session_id FROM capture_sessions WHERE object_key IN ('{keys[0]}', '{keys[1]}')")
-    for key in keys:
+    for key in keys[:2]:
         (storage / key).write_bytes(b"upload")
+    (storage / keys[2] / "stuck").mkdir(parents=True)
     kept = query("SELECT count(*) FROM capture_sessions WHERE state = 'consumed'")
     query("""INSERT INTO participant_web_identities VALUES ('anonymous', 'ended', md5('player')::uuid);
       INSERT INTO participant_web_sessions (token_digest, issuer, subject, account_id, expires_at)
@@ -84,10 +86,11 @@ def check_service_health(request, query, app_log, guarded_node, owner_env, worke
         console.log(JSON.stringify(await removeExpired(pool, evidenceStore())));
         await pool.end();
     """], cwd=ROOT, env=worker_env, text=True, timeout=12))
-    assert removed == {"uploads": 1, "sessions": 1}, removed
+    assert removed == {"uploads": 1, "sessions": 1, "failed": 1}, removed
     assert not (storage / keys[0]).exists() and (storage / keys[1]).exists()
     assert query("SELECT count(*) FROM capture_sessions WHERE state = 'consumed'") == kept
     query("DELETE FROM participant_web_identities WHERE subject = 'ended'")
     (storage / keys[1]).unlink()
-    query(f"DELETE FROM capture_requests WHERE request_key LIKE 'abandoned%'; DELETE FROM capture_sessions WHERE object_key = '{keys[1]}'")
+    shutil.rmtree(storage / keys[2])
+    query(f"DELETE FROM capture_requests WHERE request_key LIKE 'abandoned%'; DELETE FROM capture_sessions WHERE object_key IN ('{keys[1]}', '{keys[2]}')")
     print(f"DB가 연결 {closed}개를 끊는 동안 보낸 요청 200건이 모두 성공했습니다. 상태 점검이 빠진 DB 변경을 찾았고, 하루 지난 미접수 파일과 만료 세션만 지웠습니다.")

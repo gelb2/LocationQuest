@@ -59,7 +59,7 @@ LocationQuest가 저장하는 정보, 일반 공개 전에 적용할 조문, 사
 | 위치 확인 동의 여부와 시각 | `accounts` | 동의한 사실 확인 | 계정을 지울 때까지 | 계정 지우기 |
 | 촬영 지점까지 거리, 위치 오차 | `capture_sessions` | 15m 판정, 이동 시간 확인, 판정 재검토 | 판정 뒤 30일 | 사진 지우기, 동의 거두기, 매시 자동 |
 | 위치를 확인한 시각 | `capture_sessions.located_at` | 이용 사실 기록 | 6개월 | 동의 거두기, 매시 자동 |
-| 받은 미션, 시작·마감·제출 시각, 판정, 점수 | `quest_issues`, `quest_missed_attempts`, `quest_submissions`, `quest_reviews`, `quest_events`, `test_reward_*` | 게임 기록과 순위 | 계속 | 계정을 지우면 누구의 것인지 알 수 없다. |
+| 받은 미션, 시작·마감·제출 시각, 판정, 점수 | `quest_issues`, `quest_missed_attempts`, `quest_submissions`, `quest_reviews`, `quest_events`, `test_reward_*` | 게임 기록과 순위 | 계속 | 계정을 지우면 누구의 것인지 알 수 없다. 진행 중인 미션은 중지한다. |
 | 겨루기 주소로 함께 참가한 사람 | `race_friends` | 서로의 찾은 수와 걸린 시간 표시 | 계정을 지울 때까지 | 계정 지우기 |
 | 사진 원본과 미리보기 | 비공개 저장소 | 판정, 장소 도감 | 참가자가 지울 때까지 | 사진 지우기, 계정 지우기 |
 | 사진 해시, 크기, 형식, EXIF 유무 | `evidence_files` | 같은 파일 재사용 확인 | 계속. EXIF 유무는 사진과 함께 지운다. | 없음 |

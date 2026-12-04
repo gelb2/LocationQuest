@@ -51,8 +51,19 @@ def check_journey(request, query, fixture_id, area):
     assert call("POST", "/api/runs/" + run + "/race?with=" + code, friend)[0] == 200 and call("POST", "/api/runs/" + run + "/race?with=nothing", friend)[0] == 400
     for player in (cookie, friend):
         assert call("GET", "/runs/" + run, player)[1].count("<strong>시작 전</strong>") == 2
-    assert account not in call("GET", "/runs/" + run, friend)[1]
-    query("""UPDATE accounts SET closed_at = now() WHERE account_id = (
-      SELECT account_id FROM race_friends JOIN program_participations ON participation_id = guest_id)""")
+    own = re.search(r"with=([0-9a-f]{12})", call("GET", "/runs/" + run, friend)[1])[1]
+    assert account not in call("GET", "/runs/" + run, friend)[1] and code not in call("GET", "/runs/" + run, friend)[1]
+    # Someone outside the first 20 still sees herself and her own link.
+    query(f"""INSERT INTO account_credentials (account_id, nickname, password_hash, recovery_digest) SELECT account_id, '힣힣', 's1.a.b', sha256('x')
+      FROM race_friends JOIN program_participations ON participation_id = guest_id;
+      WITH others AS (INSERT INTO accounts SELECT gen_random_uuid() FROM generate_series(1, 20) RETURNING account_id),
+      joined AS (INSERT INTO program_participations (program_id, account_id) SELECT '{program}', account_id FROM others RETURNING participation_id)
+      INSERT INTO race_friends (host_id, guest_id) SELECT host_id, joined.participation_id FROM race_friends CROSS JOIN joined""")
+    crowded = call("GET", "/runs/" + run, friend)[1]
+    assert crowded.count("<strong>시작 전</strong>") == 21 and " (나)" in crowded and own in crowded
+    query("UPDATE accounts SET closed_at = now() WHERE account_id = (SELECT account_id FROM account_credentials WHERE nickname = '힣힣')")
+    assert query("SELECT count(*) FROM race_friends") == "20"
+    query("DELETE FROM race_friends")
+    assert call("POST", "/api/runs/" + run + "/race?with=" + own, cookie)[0] == 200, "the link of a closed account leads nowhere"
     assert query("SELECT count(*) FROM race_friends") == "0" and "<strong>시작 전</strong>" not in call("GET", "/runs/" + run, cookie)[1]
     print("참가 전 코스 소개, 비공개 코스 차단, 놓친 장소와 코스 완주, 친구와 겨루기 화면을 확인했습니다.")
