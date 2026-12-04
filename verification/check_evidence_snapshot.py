@@ -38,7 +38,8 @@ def check_evidence_snapshot(older_snapshot, storage, query, restored_database, g
     assert healthy["examined"] == ahead["examined"] == healthy["originals"]["matched"]
     repair_ms = round((time.perf_counter() - from_time) * 1000)
 
-    first = query("SELECT file_id FROM evidence_files WHERE object_version ~ '^[0-9a-f]{64}$' ORDER BY file_id LIMIT 1")
+    first = query("""SELECT file_id FROM evidence_files WHERE object_version ~ '^[0-9a-f]{64}$'
+                      AND inspection_state <> 'removed' ORDER BY file_id LIMIT 1""")
     remaining = scan(older_snapshot, 0, after=first)
     assert remaining["examined"] == healthy["examined"] - 1
 

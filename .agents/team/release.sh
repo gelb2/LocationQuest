@@ -1,8 +1,14 @@
 #!/bin/bash
-# Merge the verified develop into main, update the local main and deploy.
+# release.sh "<제목>" [applied version] — merge the verified develop into main, update the local main and deploy.
+# With a database change in develop it stops until the version production has is given.
 cd "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" || exit 1
 [ "$(git branch --show-current)" = develop ] && [ -z "$(git status --porcelain)" ] || { echo "develop must be clean"; exit 1; }
 git fetch -q --prune
+DB=$(git diff --name-only origin/main origin/develop -- db/migrations db/runtime-grants.sql)
+LATEST=$(git ls-tree --name-only origin/develop db/migrations/ | sed -E 's#.*/0*([0-9]+)_.*#\1#' | sort -n | tail -1)
+if [ -n "$DB" ] && [ "$2" != "$LATEST" ]; then
+  echo "HELD: merged to develop, but production needs database version $LATEST first. The coordinator applies it and runs release.sh \"$1\" $LATEST"; echo "$DB"; exit 0
+fi
 if ! git diff --quiet origin/main origin/develop; then
   U=$(gh pr create --base main --head develop --title "릴리스: $1" --body "검증한 \`develop\`을 \`main\`에 병합합니다.
 
