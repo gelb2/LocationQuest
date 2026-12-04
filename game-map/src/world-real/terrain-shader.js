@@ -28,10 +28,9 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
         vec2 controlUv = (meters - terrainArea.xy) / terrainArea.zw;
         vec4 layer = vec4(0.);
         float paved = 0.;
-        if (all(greaterThanEqual(controlUv,vec2(0.))) && all(lessThanEqual(controlUv,vec2(1.)))) {
-          layer = texture2D(terrainControl,controlUv);
-          paved = texture2D(terrainPaved,controlUv).r;
-        }
+        if (any(lessThan(controlUv,vec2(0.))) || any(greaterThan(controlUv,vec2(1.)))) discard;
+        layer = texture2D(terrainControl,controlUv);
+        paved = texture2D(terrainPaved,controlUv).r;
         ${bank ? '' : 'if (layer.r > .68 && terrainHeight > .02) discard;'}
 
         vec4 coverage = texture2D(terrainDetail, meters / 134.);
@@ -65,7 +64,7 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
         albedo = mix(albedo,grass,green * (.80+.20*fineGrain.b));
         vec2 slab = abs(fract(meters / 2.4) - .5);
         float joint = smoothstep(.476,.496,max(slab.x,slab.y)) * closeDetail;
-        vec3 pavement = vec3(.226,.232,.234) * (.84 + .20*fineGrain.g + .16*coverage.r) * (1. - .22*joint);
+        vec3 pavement = vec3(.240,.236,.220) * (.84 + .20*fineGrain.g + .16*coverage.r) * (1. - .22*joint);
         albedo = mix(albedo,pavement,paved);
         albedo = mix(albedo,dampSilt,wet*.83);
         albedo *= mix(vec3(.91),groundLight*1.60+vec3(.43),(.59*closeDetail+.20)*(1.-green*.68));
