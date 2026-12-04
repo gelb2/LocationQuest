@@ -4,7 +4,7 @@ import { rewardForQuest } from '@/features/claim-reward/web.server'
 import { questStateLabel } from '@/entities/quest/contract'
 import { onGameMap } from '@/entities/quest/distance'
 import { DistanceNote } from '@/entities/quest/distance-note'
-import { courseJourney } from '@/entities/quest/journey.server'
+import { courseJourney, missionPlace } from '@/entities/quest/journey.server'
 import { FoundPhoto, PlaceStill } from '@/entities/quest/place-still'
 import { ownedQuest } from '@/entities/quest/web.server'
 import { CaptureAndSubmit, QuestTimer, ReviewRefresh } from '@/features/submit-evidence'
@@ -30,6 +30,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const canSubmit = quest.state === 'issued' || quest.state === 'needs_resubmission'
   const [reward, journey] = quest.state === 'approved'
     ? await Promise.all([rewardForQuest(actor.accountId, id), courseJourney(actor.accountId, quest.runId)]) : []
+  const placeId = canSubmit ? await missionPlace(id) : undefined
   const step = journey?.steps.find(item => item.issueId === id)
   const complete = journey && journey.found.length >= journey.places
   const state = <p role="status" className={'state ' + quest.state}>
@@ -59,7 +60,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     </>}
     {reward && <ClaimReward awardId={reward.id} points={reward.points} initialReceipt={reward.claimedAt
       ? { points: reward.points, claimedAt: reward.claimedAt.toISOString() } : undefined} />}
-    {canSubmit ? <p className="back"><a href={'/runs/' + quest.runId}>미션 목록</a></p>
+    {canSubmit ? <p className="back links"><a href={'/runs/' + quest.runId}>미션 목록</a><a href={'/places/report?place=' + placeId}>표지판이 없거나 다릅니다</a></p>
       : <ButtonLink secondary={!!reward && !reward.claimedAt} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 확인'}</ButtonLink>}
     {quest.state === 'in_review' && <><ReviewRefresh /><p className="back"><a href={'/quests/' + id}>심사 결과 다시 확인</a></p></>}
     {quest.latestReceiptAt && <p className="fine">기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}

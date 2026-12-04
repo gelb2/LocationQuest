@@ -140,7 +140,18 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
     if (!captured || !active.current) return
     void keepLocation()
     setPhoto(captured)
-    closeCamera()
+    setCamera(false)
+  }
+
+  /** The stream stays open behind the preview, so the next shot is ready at once. */
+  function retake() {
+    setPhoto(null)
+    setPreview(null)
+    setMessage('')
+    if (message || !stream.current?.active) return closeCamera()
+    locate()
+    setCamera(true)
+    void source.current?.play()
   }
 
   async function uploadPhoto(file: Blob) {
@@ -190,6 +201,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
         throw new Error(body.code)
       }
       setReceipt(await response.json() as SubmissionReceipt)
+      closeCamera()
       setPhoto(null)
       router.refresh()
     } catch (error) {
@@ -202,6 +214,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
         sentFile.current = false
         setPhoto(null)
         setPreview(null)
+        closeCamera()
         setMessage('촬영 시간이 지났습니다. 다시 찍으세요.')
       } else setMessage('제출 상태를 확인하지 못했습니다. 다시 시도하세요.')
     } finally {
@@ -228,11 +241,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
     </div>}
     {photo && <div className="actions">
       <button type="button" disabled={pending} onClick={submit}>{pending ? '제출 확인 중' : '사진 제출'}</button>
-      {!sentFile.current && <button type="button" className="secondary" disabled={pending} onClick={() => {
-        setPhoto(null)
-        setPreview(null)
-        setMessage('')
-      }}>다시 찍기</button>}
+      {!sentFile.current && <button type="button" className="secondary" disabled={pending} onClick={retake}>다시 찍기</button>}
     </div>}
   </section>
 }

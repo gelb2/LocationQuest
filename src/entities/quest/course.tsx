@@ -1,7 +1,7 @@
 import { durationLabel } from '@/shared/ui/quest-time'
 import { courseNotes } from './course-notes'
 import { approvalRadius, distanceLabel, metersPerMinute } from './distance'
-import { PlaceStill } from './place-still'
+import { PlaceStill, stillFile } from './place-still'
 import { placeStills } from './place-stills'
 
 const minutesPerPlace = 2
@@ -15,10 +15,14 @@ export function CourseFacts({ title, places }: { title: string | null; places: n
   return <p className="facts">장소 {places}곳 · {distanceLabel(note.meters)} · 약 {durationLabel(minutes * 60)} · {level}</p>
 }
 
+export function courseMapFile(title: string | null) {
+  const note = courseNotes[title ?? '']
+  return note ? '/maps/' + note.map + '.webp' : stillFile()
+}
+
 /** All photo points of a recorded course on the street map. */
 export function CourseMap({ title }: { title?: string | null }) {
-  const note = courseNotes[title ?? '']
-  return note ? <img className="still" src={'/maps/' + note.map + '.webp'} width={960} height={520} alt="코스의 촬영 지점 지도" /> : <PlaceStill />
+  return <img className="still" src={courseMapFile(title ?? null)} width={960} height={520} alt="코스의 촬영 지점 지도" />
 }
 
 /** The first place in 3D where there is one, otherwise the map. */
