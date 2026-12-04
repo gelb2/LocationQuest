@@ -1,9 +1,11 @@
 import { reportFailure } from '@/shared/ui/report-failure'
 
-/** Without a size the browser opens the camera at 640 by 480, where a sign is hard to read. */
+/** Reviewers see 1200 pixels, so a larger photo only takes longer to send. Without a size the browser opens the camera at 640 by 480. */
+const longSide = 1280
+
 export async function openBackCamera() {
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } })
+    return await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: longSide }, height: { ideal: 720 } } })
   } catch (error) {
     reportFailure(error instanceof DOMException && error.name === 'NotAllowedError' ? 'camera_denied' : 'camera_failed')
     throw error
@@ -12,7 +14,7 @@ export async function openBackCamera() {
 
 export function photoFrom(video: HTMLVideoElement) {
   const canvas = document.createElement('canvas')
-  const ratio = Math.min(1, 1920 / Math.max(video.videoWidth, video.videoHeight))
+  const ratio = Math.min(1, longSide / Math.max(video.videoWidth, video.videoHeight))
   canvas.width = Math.round(video.videoWidth * ratio)
   canvas.height = Math.round(video.videoHeight * ratio)
   canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height)
