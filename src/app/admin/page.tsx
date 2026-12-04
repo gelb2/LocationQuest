@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { headers } from 'next/headers'
+import { accountProfile } from '@/entities/account/web.server'
+import { OperatorCodeForm } from '@/features/operator-accounts'
 import { operatorRoleLabel } from '@/shared/operator-roles'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
 import { webSignInConfig } from '@/shared/server/web-session/config'
@@ -9,6 +11,8 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
   const config = webSignInConfig()
   const canSignIn = config?.operatorAcr && new URL(config.origin).host === (await headers()).get('host')
   const roles = actor?.operatorVerified ? await readOperatorRoles(actor.accountId) : []
+  const pending = actor && !actor.operatorVerified && (await readOperatorRoles(actor.accountId)).length > 0
+    ? await accountProfile(actor.accountId) : undefined
   return <section className="sheet">
     <h1>운영 관리</h1>
     {roles.length > 0 && <p>{roles.map(role => operatorRoleLabel[role]).join(' · ')}</p>}
@@ -24,6 +28,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     </form>}
     {!actor?.operatorVerified && (await searchParams).signin === 'retry' && <p role="status">운영 로그인을 마치지 못했습니다.</p>}
     {actor?.operatorVerified && roles.length === 0 && <p>부여된 운영 권한이 없습니다.</p>}
-    {!actor?.operatorVerified && !canSignIn && <p>운영 계정으로 로그인하세요.</p>}
+    {pending?.nickname && <OperatorCodeForm enrolled={pending.operatorReady} nickname={pending.nickname} />}
+    {!actor?.operatorVerified && !pending?.nickname && <p><Link href="/account">운영 계정으로 로그인</Link></p>}
   </section>
 }

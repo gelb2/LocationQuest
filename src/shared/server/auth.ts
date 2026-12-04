@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { cookies, headers } from 'next/headers'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { operatorRoles, type OperatorRole } from '@/shared/operator-roles'
-import { webSignInConfig } from './web-session/config'
+import { webOrigin } from './web-session/origin'
 import { readWebActor } from './web-session/store'
 
 const sessionCookie = 'lq_session'
@@ -36,9 +36,13 @@ function matchesOrigin(request: Request, expected?: string) {
 }
 
 export function requireWriteOrigin(request: Request) {
-  if (!matchesOrigin(request, localConfig()?.origin) && !matchesOrigin(request, webSignInConfig()?.origin)) {
+  if (!matchesOrigin(request, localConfig()?.origin) && !matchesOrigin(request, webOrigin())) {
     throw new HttpError(403, 'ORIGIN_DENIED')
   }
+}
+
+export function requireWebOrigin(request: Request) {
+  if (!matchesOrigin(request, webOrigin())) throw new HttpError(403, 'ORIGIN_DENIED')
 }
 
 export async function openLocalSession(request: Request) {
@@ -75,8 +79,8 @@ export async function readActor() {
   const host = (await headers()).get('host')
   const local = localConfig()
   if (local && host === new URL(local.origin).host) return readLocalActor(local)
-  const config = webSignInConfig()
-  return config && host === new URL(config.origin).host ? readWebActor(config) : undefined
+  const origin = webOrigin()
+  return origin && host === new URL(origin).host ? readWebActor() : undefined
 }
 
 export async function requireActor() {

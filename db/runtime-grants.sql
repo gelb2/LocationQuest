@@ -65,6 +65,7 @@ GRANT SELECT ON
   course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts
 TO :"lq_web_role";
 
+GRANT SELECT (account_id, nickname, operator_ready) ON account_credentials TO :"lq_web_role";
 GRANT INSERT, DELETE ON participant_web_sessions TO :"lq_web_role";
 GRANT INSERT ON quest_course_drafts, course_runs, quest_definitions, quest_identities, quest_copy_variants, course_slots TO :"lq_web_role";
 GRANT UPDATE (title, missions, state, revision, published_run_id, updated_by, updated_at) ON quest_course_drafts TO :"lq_web_role";
@@ -74,9 +75,12 @@ GRANT EXECUTE ON FUNCTION
   open_capture(uuid,uuid,text), discard_capture(uuid,uuid,uuid), finalize_evidence(uuid,uuid,uuid,text,bytea,uuid,text,bytea,integer,text),
   review_evidence(uuid,uuid,integer,text,text,text), claim_test_reward(uuid,uuid),
   submit_place(uuid,text,uuid,uuid,jsonb,text), review_place_submission(uuid,uuid,text,text,text),
+  create_anonymous_account(), register_nickname(uuid,text,text,bytea), begin_nickname_login(text), finish_nickname_login(uuid,text),
+  recover_nickname(text,bytea,text,bytea), link_sns(uuid,text,text,text), join_open_program(uuid,uuid),
+  enroll_operator_code(uuid,text), begin_operator_code(uuid), finish_operator_code(uuid,bytea,bigint),
   change_place_availability(uuid,uuid,boolean,text),
   change_operator_role(uuid,uuid,text,boolean,integer,text), lock_quest_operator(uuid,text[]),
-  create_quest_program(uuid,uuid,text), register_quest_participant(uuid,uuid,uuid),
+  create_quest_program(uuid,uuid,text,boolean), register_quest_participant(uuid,uuid,uuid),
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[])
 TO :"lq_web_role";
 

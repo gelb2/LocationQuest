@@ -1,7 +1,10 @@
 import 'server-only'
 import { HttpError } from '@/shared/http/response'
 import { isOperatorRole, operatorRoles } from '@/shared/operator-roles'
+import { readOperatorRoles } from '@/shared/server/auth'
 import { db } from '@/shared/server/postgres'
+import { matchingStep, openOperatorSecret, sealOperatorSecret } from '@/shared/server/web-session/operator-code'
+import { readSessionDigest } from '@/shared/server/web-session/store'
 import type { OperatorAccount } from './contract'
 
 export async function readOperatorAccount(actorId: string, accountId: string) {
@@ -44,4 +47,26 @@ export async function changeOperatorRole(actorId: string, accountId: string, inp
   const error = errors[result.outcome]
   if (error) throw new HttpError(...error)
   throw new Error('Unexpected role change outcome')
+}
+
+/** Enrolls the authenticator on first use, then marks this session as verified. */
+export async function verifyOperatorCode(accountId: string, input: Record<string, unknown>) {
+  const { code, secret } = input
+  if (typeof code !== 'string') throw new HttpError(400, 'INVALID_OPERATOR_CODE')
+  if (!(await readOperatorRoles(accountId)).length) throw new HttpError(403, 'OPERATOR_ROLE_REQUIRED')
+  if (typeof secret === 'string') {
+    if (matchingStep(secret, code) === undefined) throw new HttpError(401, 'OPERATOR_CODE_FAILED')
+    const { rows: [row] } = await db().query<{ saved: boolean }>(
+      'SELECT enroll_operator_code($1, $2) AS saved', [accountId, sealOperatorSecret(accountId, secret)],
+    )
+    if (!row.saved) throw new HttpError(409, 'OPERATOR_ALREADY_ENROLLED')
+  }
+  const { rows: [row] } = await db().query<{ sealed: string | null }>('SELECT begin_operator_code($1) AS sealed', [accountId])
+  const step = row.sealed ? matchingStep(openOperatorSecret(accountId, row.sealed), code) : undefined
+  const session = await readSessionDigest()
+  if (step === undefined || !session) throw new HttpError(401, 'OPERATOR_CODE_FAILED')
+  const { rows: [result] } = await db().query<{ verified: boolean }>(
+    'SELECT finish_operator_code($1, $2, $3) AS verified', [accountId, session, step],
+  )
+  if (!result.verified) throw new HttpError(401, 'OPERATOR_CODE_FAILED')
 }

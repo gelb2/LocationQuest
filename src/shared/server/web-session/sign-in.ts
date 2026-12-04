@@ -2,6 +2,7 @@ import 'server-only'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { cookies } from 'next/headers'
 import * as oidc from 'openid-client'
+import { db } from '../postgres'
 import { establishWebSession } from './store'
 import type { WebSignInConfig } from './config'
 import { returnPath } from './return-path'
@@ -10,8 +11,8 @@ const challengeCookie = '__Host-lq-signin'
 const lifetime = 300
 const cookieOptions = { secure: true, httpOnly: true, sameSite: 'lax', path: '/' } as const
 
-type Challenge = { state: string; nonce: string; verifier: string; issuedAt: number; expires: number; operator: boolean; next?: string }
-type SignInResult = { outcome: 'ok' | 'retry' | 'unlinked' | 'operator_ok' | 'operator_retry'; next?: string }
+type Challenge = { state: string; nonce: string; verifier: string; issuedAt: number; expires: number; operator: boolean; next?: string; link?: string }
+type SignInResult = { outcome: 'ok' | 'retry' | 'unlinked' | 'operator_ok' | 'operator_retry' | 'linked' | 'taken'; next?: string }
 
 function sealChallenge(config: WebSignInConfig, challenge: Challenge) {
   const iv = randomBytes(12)
@@ -36,27 +37,35 @@ function openChallenge(config: WebSignInConfig, sealed: string | undefined): Cha
   return undefined
 }
 
+function clientAuthentication(secret: string): oidc.ClientAuth {
+  const basic = oidc.ClientSecretBasic(secret), post = oidc.ClientSecretPost(secret)
+  return (server, client, body, headers) => {
+    const methods = server.token_endpoint_auth_methods_supported
+    return (methods && !methods.includes('client_secret_basic') ? post : basic)(server, client, body, headers)
+  }
+}
+
 async function provider(config: WebSignInConfig) {
   const settings = await oidc.discovery(config.issuerUrl, config.clientId, config.clientSecret,
-    oidc.ClientSecretBasic(config.clientSecret), { timeout: 5, execute: [oidc.enableNonRepudiationChecks] })
+    clientAuthentication(config.clientSecret), { timeout: 5, execute: [oidc.enableNonRepudiationChecks] })
   const metadata = settings.serverMetadata()
   const endpoints = [metadata.authorization_endpoint, metadata.token_endpoint, metadata.jwks_uri]
   if (metadata.issuer !== config.issuer || endpoints.some(value => {
     if (!value) return true
     const url = new URL(value)
-    return url.origin !== config.issuerUrl.origin || url.username || url.password || url.hash
+    return url.protocol !== 'https:' || url.username || url.password || url.hash
   })) {
-    throw new Error('OIDC metadata origin mismatch')
+    throw new Error('OIDC metadata is not usable')
   }
   return settings
 }
 
-export async function signInUrl(config: WebSignInConfig, operator: boolean, next?: string) {
+export async function signInUrl(config: WebSignInConfig, operator: boolean, next?: string, link?: string) {
   const settings = await provider(config)
   const verifier = oidc.randomPKCECodeVerifier()
   const issuedAt = Date.now()
   const challenge = { state: oidc.randomState(), nonce: oidc.randomNonce(), verifier, issuedAt,
-    expires: issuedAt + lifetime * 1000, operator, next }
+    expires: issuedAt + lifetime * 1000, operator, next, link }
   const location = oidc.buildAuthorizationUrl(settings, {
     scope: 'openid',
     redirect_uri: config.callback,
@@ -85,6 +94,12 @@ export async function completeSignIn(config: WebSignInConfig, request: Request):
   })
   const identity = tokens.claims()
   if (!identity || typeof identity.sub !== 'string' || !identity.sub || identity.sub.length > 255) return { outcome: 'retry' }
+  if (challenge.link) {
+    const { rows: [result] } = await db().query<{ outcome: string }>(
+      'SELECT link_sns($1, $2, $3, $4) AS outcome', [challenge.link, config.snsType, config.issuer, identity.sub],
+    )
+    return { outcome: result.outcome === 'linked' ? 'linked' : 'taken' }
+  }
   if (!challenge.operator) {
     return await establishWebSession(config.issuer, identity.sub) ? { outcome: 'ok', next: returnPath(challenge.next) } : { outcome: 'unlinked' }
   }
