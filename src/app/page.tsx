@@ -5,14 +5,16 @@ import { byListing, CourseCover, CourseFacts, CourseMap, courseName, courseStart
 import { walkedCourses } from '@/entities/quest/journey.server'
 import { NearestFirst } from '@/entities/quest/nearest-first'
 import { PlaceStill } from '@/entities/quest/place-still'
-import { claimedPoints, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
+import { claimedPoints, ownedQuest, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
+import { QuestTimer } from '@/features/submit-evidence'
 import { readActor } from '@/shared/server/auth'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { returnPath } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
+import { InstallButton } from '@/shared/ui/InstallButton'
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string }> }) {
   const actor = await readActor()
@@ -28,6 +30,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const rewards = quests.filter(quest => quest.unclaimed)
   const courses = joined.sort((a, b) => Number(walked.includes(a.id)) - Number(walked.includes(b.id)) || byListing(a, b))
   const [mission] = missions
+  const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
+  const streak = record && record.days.at(-1)?.date !== today ? record.currentStreak : 0
+  const running = mission && actor ? await ownedQuest(actor.accountId, mission.id) : undefined
   const course = mission ? undefined : courses.find(item => !walked.includes(item.id))
   const first = mission || course ? undefined : open[0]
   return <section className="sheet home">
@@ -35,12 +40,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {mission ? <PlaceStill place={mission.place} /> : <CourseCover title={(course ?? first)?.title} />}
       {mission && <>
         <h1>{mission.place}</h1>
-        <p role="status" className={'state ' + mission.state}>{questStateLabel[mission.state]}</p>
+        {mission.state !== 'issued' && <p role="status" className={'state ' + mission.state}>{questStateLabel[mission.state]}</p>}
+        {running && <QuestTimer issueId={running.issueId} serverNow={running.serverNow} deadlineAt={running.deadlineAt} />}
         <ButtonLink href={'/quests/' + mission.id}>미션 열기</ButtonLink>
       </>}
       {course && <>
         <h1>{courseName(course)}</h1>
         <Progress name={courseName(course)} done={course.done} places={course.places} />
+        {streak > 0 && <p>오늘 한 곳을 찾으면 연속 {streak + 1}일입니다.</p>}
         <ButtonLink href={'/runs/' + course.id}>다음 미션 받기</ButtonLink>
       </>}
       {first && <>
@@ -68,6 +75,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
           <CourseMap small title={item.title} />
           <div><h3><Link className="cover" href={'/runs/' + item.id}>{courseName(item)}</Link></h3><CourseFacts title={item.title} places={item.places} /></div>
         </> }))} /></>}
+      {quests.length > 0 && <InstallButton />}
       <nav className="links" aria-label="다른 화면">
         {actor && <Link href="/places/report">장소 제보</Link>}
         {!actor && hosted && <Link href="/account">로그인</Link>}
