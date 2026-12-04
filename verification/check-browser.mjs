@@ -83,6 +83,17 @@ try {
     await page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0);
     await page.getByRole('button', { name: '사진 찍기' }).click();
     await page.getByAltText('찍은 사진').waitFor();
+    await page.route('**/capture-sessions/*/file', async route => {
+      await route.fetch();
+      await route.abort();
+    }, { times: 1 });
+    await page.getByRole('button', { name: '사진 제출' }).click();
+    await page.getByText('제출 상태를 확인하지 못했습니다. 다시 시도하세요.').waitFor();
+    await page.getByRole('button', { name: '다시 찍기' }).click();
+    await page.getByRole('button', { name: '카메라 열기' }).click();
+    await page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0);
+    await page.getByRole('button', { name: '사진 찍기' }).click();
+    await page.getByAltText('찍은 사진').waitFor();
     const stored = page.waitForResponse(response => response.url().endsWith('/submissions') && response.request().method() === 'POST');
     await page.getByRole('button', { name: '사진 제출' }).click();
     assert.equal((await stored).status(), 201);

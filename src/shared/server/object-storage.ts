@@ -68,6 +68,13 @@ export async function putEvidence(key: string, bytes: Buffer) {
   }
 }
 
+export async function removeEvidence(key: string) {
+  const { path } = privatePath(key)
+  await unlink(path).catch(error => {
+    if (!isFileError(error, 'ENOENT')) throw error
+  })
+}
+
 export async function readEvidence(key: string) {
   const { path } = privatePath(key)
   try {

@@ -29,6 +29,16 @@ def submit_participant_photo(call, query, run, cookie, origin, image, inspect, w
     quest = "/api/quests/" + issue
     status, _, raw_capture = action(quest + "/capture-sessions", "privacy-capture")
     assert status == 201, raw_capture
+    unused = json.loads(raw_capture)
+    assert call("PUT", unused["uploadPath"], cookie, Origin=origin, body=image + b"earlier")[0] == 204
+    status, _, body = call("PUT", unused["uploadPath"], cookie, Origin=origin, body=image)
+    assert status == 409 and json.loads(body)["code"] == "OBJECT_ALREADY_UPLOADED"
+    discard = quest + "/capture-sessions/" + unused["sessionId"]
+    assert call("DELETE", discard, cookie, Origin="https://outside.invalid")[0] == 403
+    assert [call("DELETE", discard, cookie, Origin=origin)[0] for _ in range(2)] == [204, 204]
+    assert json.loads(call("PUT", unused["uploadPath"], cookie, Origin=origin, body=image)[2])["code"] == "CAPTURE_EXPIRED"
+    status, _, raw_capture = action(quest + "/capture-sessions", "privacy-recapture")
+    assert status == 201, raw_capture
     capture = json.loads(raw_capture)
     upload = call("PUT", capture["uploadPath"], cookie, Origin=origin, body=image, **{"Content-Type": "image/jpeg"})
     assert upload[0] == 204, upload[2]
@@ -39,6 +49,8 @@ def submit_participant_photo(call, query, run, cookie, origin, image, inspect, w
     again = action(quest + "/submissions", "privacy-submit", payload)
     assert (again[0], again[2]) == (200, receipt)
     assert writes() == before
+    assert call("DELETE", quest + "/capture-sessions/" + capture["sessionId"], cookie, Origin=origin)[0] == 204
+    assert query(f"SELECT state FROM capture_sessions WHERE capture_session_id = '{capture['sessionId']}'") == "consumed"
     receipt_id = json.loads(receipt)["receiptId"]
     file_id, digest = query(f"SELECT file_id, encode(sha256, 'hex') FROM evidence_files WHERE submission_id = '{receipt_id}'").split("|")
     assert digest == hashlib.sha256(image).hexdigest() and digest not in receipt
@@ -67,6 +79,7 @@ def check_transferred_evidence(call, request, origin, local_cookie, new_cookie, 
         assert status == 404 and json.loads(body)["code"] == "NOT_FOUND"
     original = old_photo["capture"]["uploadPath"]
     assert call("GET", original, new_cookie)[0] == 405
+    assert call("DELETE", original.removesuffix("/file"), new_cookie, Origin=origin)[0] == 404
     assert call("PUT", original, new_cookie, Origin=origin, body=image, **{"Content-Type": "image/jpeg"})[0] == 404
     submission = {"sessionId": old_photo["capture"]["sessionId"]}
     assert call("POST", old_photo["quest"] + "/submissions", new_cookie, Origin=origin, body=json.dumps(submission),
