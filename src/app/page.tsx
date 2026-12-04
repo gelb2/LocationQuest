@@ -17,11 +17,11 @@ import { returnPath } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { InstallButton } from '@/shared/ui/InstallButton'
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string; region?: string }> }) {
   const actor = await readActor()
   const origin = webOrigin()
   const hosted = origin && (await headers()).get('host') === new URL(origin).host
-  const { signin, next } = await searchParams
+  const { signin, next, region } = await searchParams
   const destination = returnPath(next)
   const [joined, quests, points, walked, record] = actor ? await Promise.all([participantCourses(actor.accountId),
     participantQuests(actor.accountId), claimedPoints(actor.accountId), walkedCourses(actor.accountId),
@@ -78,7 +78,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {reviewing > 0 && <p><Link href="/account">심사 중인 사진 {reviewing}장</Link></p>}
       {missions.length > 1 && <><h2>진행 중인 다른 미션</h2>
         <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
-      {listed.length > 0 && <><h2>{mission || course || first ? '다른 코스' : '코스'}</h2><CoursePicker courses={listed} /></>}
+      {listed.length > 0 && <><h2 id="courses">{mission || course || first ? '다른 코스' : '코스'}</h2><CoursePicker key={region} courses={listed} near={region} /></>}
       {quests.length > 0 && <InstallButton />}
       <nav className="links" aria-label="다른 화면">
         {actor && <Link href="/places/report">장소 제보</Link>}

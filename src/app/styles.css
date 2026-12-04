@@ -85,6 +85,8 @@ div.pair { margin-bottom: 12px; }
 .rows span { flex: none; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 16px; }
 progress { display: block; width: 100%; height: 12px; margin-block: 0 16px; border: 1px solid #172c31; appearance: none; background: #d6e1d8; }
+.bar { position: relative; height: 12px; margin-block: 0 16px; border: 1px solid #172c31; background: #d6e1d8; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: #fac84d; transform-origin: left; }
 progress::-webkit-progress-bar { background: #d6e1d8; }
 progress::-webkit-progress-value { background: #fac84d; }
 progress::-moz-progress-bar { background: #fac84d; }
@@ -95,6 +97,8 @@ progress::-moz-progress-bar { background: #fac84d; }
 .city { position: relative; margin: 8px 0 12px; }
 .city img { display: block; width: 100%; height: auto; border: 1px solid #748176; }
 .city button { position: absolute; translate: -50% -50%; min-height: 44px; padding: 4px 10px; font-size: 0.875rem; white-space: nowrap; }
+.stamps a { position: absolute; translate: -50% -50%; width: 66px; height: 66px; display: grid; place-items: center; text-align: center; border: 2px dashed #4b5f5b; border-radius: 50%; background: #f6f9f6cc; color: #4b5f5b; font-size: 0.875rem; line-height: 1.1rem; text-decoration: none; }
+.stamps .on { border: 3px solid #172c31; background: #fac84d; color: #172c31; font-weight: 800; rotate: -8deg; }
 .courses { margin: 0; padding: 0; list-style: none; }
 .courses li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 0 14px; min-height: 116px; padding-block: 14px; border-block-start: 1px solid #748176; }
 .courses .still { width: 88px; height: 88px; margin: 0; grid-row: 1 / span 2; }
@@ -110,10 +114,13 @@ progress::-moz-progress-bar { background: #fac84d; }
 .courses .done::before { content: "✓"; position: absolute; top: 14px; left: 64px; width: 24px; background: #fac84d; text-align: center; font-weight: 800; z-index: 1; }
 
 /* Streets */
-.streets { position: relative; height: 260px; overflow: hidden; background: #c9d8c9; border: 1px solid #748176; touch-action: none; cursor: grab; user-select: none; }
+.streets { position: relative; height: 260px; overflow: hidden; background: #c9d8c9; border: 1px solid #748176; user-select: none; }
+.streets[tabindex] { touch-action: none; cursor: grab; }
+.streets.still { height: 260px; border-width: 0 0 1px; }
 .streets > div { position: absolute; left: 50%; top: 50%; }
 .streets img { position: absolute; max-width: none; pointer-events: none; }
 .pin { position: absolute; width: 22px; height: 22px; margin: -11px; rotate: 45deg; background: #fac84d; border: 3px solid #172c31; }
+.me { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: #2f7de1; border: 3px solid #fff; box-shadow: 0 0 0 2px #172c31; }
 .picker { width: 100%; }
 .picker p { margin: 0 0 8px; }
 .picker .pair { margin-top: 12px; }
@@ -154,10 +161,24 @@ progress::-moz-progress-bar { background: #fac84d; }
 /* Success */
 .quest > :is(.wide, .button) + .button { margin-top: 8px; }
 .quest.approved > .still { height: 300px; }
-.quest.approved > .state { width: max-content; margin: -44px 0 12px; position: relative; padding: 8px 16px; border: 2px solid #172c31; color: #172c31; background: #fac84d; font-size: 1.25rem; animation: stamp 0.18s ease-out both; }
-@keyframes stamp { from { transform: scale(1.5) rotate(-6deg); opacity: 0; } }
+.quest.approved > .state { width: max-content; margin: -44px 0 12px; position: relative; padding: 8px 16px; border: 2px solid #172c31; color: #172c31; background: #fac84d; font-size: 1.25rem; }
+.grade p { margin: 0 0 6px; }
+.grade strong { font-size: 1.125rem; }
+.grade.reached { margin: 0 0 16px; padding: 10px 14px; border: 2px solid #172c31; background: #fac84d; }
+.grade.reached strong { display: block; font-size: 1.5rem; line-height: 2rem; }
+
+/* The first look at a success: the stamp lands on the photo, the course moves on, the points arrive. */
+.fresh > .still { animation: shake 0.32s 0.16s both; }
+.quest.fresh > .state { animation: stamp 0.18s ease-in both; }
+.fresh { overflow-x: clip; }
+.fresh .bar i { animation: grow 0.4s 0.45s ease-out both; }
+.fresh > .score strong { animation: stamp 0.18s 0.85s ease-in both; }
+.fresh > .grade.reached { animation: rise 0.2s 1.1s ease-out both; }
+@keyframes stamp { from { transform: scale(2.2) rotate(-8deg); opacity: 0; } }
+@keyframes shake { 20% { transform: translate(4px, 5px) scale(1.04); } 45% { transform: translate(-4px, -3px) scale(1.03); } 70% { transform: translate(2px, 1px) scale(1.02); } }
+@keyframes grow { from { transform: scaleX(var(--from)); } }
+@keyframes rise { from { transform: translateY(14px); opacity: 0; } }
 .quest > .score { margin: 0 0 16px; }
-.score.new strong { animation: stamp 0.18s ease-out both; }
 .finish { margin: 12px 0 16px; padding: 18px 16px; border: 2px solid #172c31; background: #fac84d; }
 .finish strong { display: block; font-size: 1.625rem; line-height: 2.125rem; font-weight: 800; }
 .finish p { margin: 4px 0 0; }

@@ -38,5 +38,7 @@ def check_journey(request, query, fixture_id, area):
     assert "다음 미션 받기" not in call("GET", "/", cookie)[1]
     query(f"UPDATE quest_issues SET state = 'approved' FROM program_participations p WHERE p.participation_id = quest_issues.participation_id AND account_id = '{account}'")
     assert json.loads(call("GET", "/api/me/next", cookie)[1])["href"] != "/runs/" + run
-    assert "코스 완주" in call("GET", "/runs/" + run, cookie)[1] and "장소 도감" in call("GET", "/account", cookie)[1]
+    assert "코스 완주" in call("GET", "/runs/" + run, cookie)[1] and "시내 도장" in call("GET", "/runs/" + run, cookie)[1]
+    record = call("GET", "/account", cookie)[1]
+    assert "장소 도감" in record and "동네 도장 1 / 6" in record
     print("참가 전 코스 소개, 비공개 코스 차단, 놓친 장소와 코스 완주 화면을 확인했습니다.")
