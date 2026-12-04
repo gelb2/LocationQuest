@@ -1001,3 +1001,17 @@ test('Gwangjudaero uses the city curb positions, continuous sidewalks and six la
     Object.values(mats).forEach(material => material.dispose());
   }
 });
+
+test('a WGS84 position lands on the sourced scene point and a mission is placed on the map', async () => {
+  const { livePlaces, scenePoint } = await import('./mapped/live-places.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  for (const place of data.places.landmarks) {
+    const [x, z] = scenePoint(data.manifest, ...place.wgs84);
+    assert.ok(Math.hypot(x - place.point[0], z - place.point[1]) < .05, place.id);
+  }
+  const live = livePlaces(data, new URLSearchParams({ spot: '37.41069,127.257815', name: '경안동우체국' }));
+  assert.equal(data.places.landmarks[0], live.mission);
+  assert.equal(live.self.point, undefined);
+  assert.equal(live.locate({ latitude: 35, longitude: 129 }), false);
+  assert.ok(live.locate({ latitude: 37.4116, longitude: 127.2604 }) && Math.hypot(...live.self.point) < .01);
+});

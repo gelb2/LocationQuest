@@ -112,6 +112,7 @@ export async function makeMappedWorld(stage, data, select, signal) {
         labelSample();
       },
       zoom: cameras.zoom,
+      refresh() { dirty = true; },
       detailView() {
         captionCamera = '근접';
         cameras.detailView();

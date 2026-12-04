@@ -1,3 +1,4 @@
+import { livePlaces } from './live-places.js';
 import { loadMappedScene } from './load-scene.js';
 
 function element(id) { return document.getElementById(id); }
@@ -28,7 +29,8 @@ export function startMappedExplorer(configuration) {
   const light=element('light'), detail=element('close-view'), station=element('follow');
   const buttons=[...document.querySelectorAll('.modes button')];
   let data, loaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
-  let dusk=false;
+  let dusk=false, live, watch;
+  const locate=element('locate');
   heading.textContent='지도에서 보기';
   status.textContent='볼 장소를 고르세요.';
   stageNote.textContent='공개 자료로 그린 지도 · 현장 길 안내 별도';
@@ -51,8 +53,8 @@ export function startMappedExplorer(configuration) {
       button.type='button';button.className='stop';button.dataset.landmark=place.id;
       const icon=document.createElement('span');icon.className='node';icon.setAttribute('aria-hidden','true');
       const labels=document.createElement('span');labels.textContent=place.title;
-      const source=document.createElement('small');source.textContent=data.manifest.sources[place.source].publisher;
-      labels.append(source);button.append(icon,labels);stops.append(button);
+      const source=document.createElement('small');source.textContent=place.source?data.manifest.sources[place.source].publisher:'지금 받은 미션';
+      labels.append(source);button.append(icon,labels);stops.append(button);button.hidden=Boolean(place.live);
       button.addEventListener('click',()=>select(index));return button;
     });
   }
@@ -67,7 +69,8 @@ export function startMappedExplorer(configuration) {
 
   function highlightSelected() {
     stopButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
-    status.textContent=data.places.landmarks[selected].title+' 위치를 표시합니다.';
+    const place=data.places.landmarks[selected];
+    status.textContent=place.live?'내 위치를 표시합니다.':place.title+' 위치를 표시합니다.';
   }
 
   function newOverlay(title, next){
@@ -105,6 +108,7 @@ export function startMappedExplorer(configuration) {
     let candidate;
     try {
       data ??=await sceneData();
+      live ??=livePlaces(data,configuration);
       if(signal.aborted)return;
       const module=next==='2d'?await import('../pixel-real/map.js'):await import('../world-real/map.js');
       if(signal.aborted)return;
@@ -115,6 +119,10 @@ export function startMappedExplorer(configuration) {
       printStops();
       renderer=candidate;loading=null;mode=next;
       if(selected>=0)highlightSelected();
+      else if(live.mission){
+        select(data.places.landmarks.indexOf(live.mission));
+        renderer.detailView();
+      }
       controls.hidden=false;detail.hidden=false;
       stopButtons.forEach(button=>button.disabled=false);
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===next)));
@@ -148,6 +156,20 @@ export function startMappedExplorer(configuration) {
   element('zoom-out').addEventListener('click',()=>renderer?.zoom(1/1.2));
   element('reset').addEventListener('click',()=>renderer?.reset());
   detail.addEventListener('click',()=>renderer?.detailView());
+  locate.addEventListener('click',()=>{
+    if(!navigator.geolocation){status.textContent='이 브라우저에서는 위치를 볼 수 없습니다.';return;}
+    status.textContent='내 위치를 찾는 중입니다.';
+    if(watch!==undefined)navigator.geolocation.clearWatch(watch);
+    let first=true;
+    watch=navigator.geolocation.watchPosition(({coords})=>{
+      if(!live?.locate(coords)){status.textContent='지금 위치는 이 지도 밖입니다.';return;}
+      if(first)select(data.places.landmarks.indexOf(live.self));
+      else renderer?.refresh();
+      first=false;
+      locate.setAttribute('aria-pressed','true');
+    },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');},
+    {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  });
   light.addEventListener('click',()=>{
     dusk=!dusk;renderer?.light(dusk);
     light.setAttribute('aria-pressed',String(dusk));

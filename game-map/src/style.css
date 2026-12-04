@@ -44,17 +44,15 @@ h1,h2,p{margin:0}
 @media (width < 768px) {
   main{grid-template-columns:minmax(0,1fr)}
   .bar{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
-  .stage{min-height:clamp(360px,88vw,540px)}
+  .stage{min-height:clamp(420px,68vh,760px)}
   .trail-panel{border:0;border-top:1px solid var(--line)}
   .panel-head,.panel-foot{padding:13px 16px}
   .stop{padding:10px 16px}
   .stage-title{left:10px;top:10px;max-width:calc(100% - 98px)}
-  .tools{right:10px;top:10px}
-  .tools{grid-template-columns:repeat(2,minmax(44px,auto))}
-  .tools button:nth-child(2){grid-column:2;grid-row:1}
-  .tools button:nth-child(3){grid-column:1/-1;grid-row:2}
-  .tools button:nth-child(n+4){grid-column:1/-1}
-  .stage-note{left:10px}
+  .tools{left:10px;right:10px;top:auto;bottom:10px;grid-template-columns:repeat(2,48px) repeat(4,minmax(0,1fr))}
+  .tools button{padding:4px;font-size:.78rem;line-height:1.2;word-break:keep-all}
+  .stage-note{left:10px;bottom:66px}
+  .render-measure{bottom:96px}
 }
 @media(max-width:359px){
   .bar{gap:6px}
@@ -75,3 +73,6 @@ h1,h2,p{margin:0}
 .real-marker.chosen::before { background:var(--current);width:17px;height:17px }
 .real-marker.chosen span { display:block }
 .geo-credit { display:block;margin-top:12px;color:var(--muted);font-size:.67rem;line-height:1.45 }
+.real-marker.self::before { background:#2f7de1;border-color:#fff;border-radius:50%;width:15px;height:15px }
+.stop[hidden] { display:none }
+a.brand { color:inherit;text-decoration:none }

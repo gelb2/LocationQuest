@@ -2,7 +2,8 @@ export function pixelMarkers(canvas, places, select) {
   let labels = [];
   return {
     draw(ctx, camera, active) {
-      labels = places.map((place, index) => {
+      labels = places.flatMap((place, index) => {
+        if (!place.point) return [];
         const [px, py] = camera.project(...place.point, place.baseY + 4);
         const chosen = active === place.id;
         ctx.save();
@@ -13,7 +14,7 @@ export function pixelMarkers(canvas, places, select) {
         ctx.lineTo(0, 7);
         ctx.lineTo(-7, 0);
         ctx.closePath();
-        ctx.fillStyle = chosen ? '#fac84d' : '#e9dfaf';
+        ctx.fillStyle = place.live ? '#2f7de1' : chosen ? '#fac84d' : '#e9dfaf';
         ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = '#172c31';
