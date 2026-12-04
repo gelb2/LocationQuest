@@ -1,0 +1,129 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "a0a92e49-3d3d-5cba-a1a0-79ff72451a91",
+    "name": "태전동 걷기"
+  },
+  "course": {
+    "runId": "c4548bb8-ab15-5694-9a79-795d8b59c84e",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
+  "places": [
+    {
+      "name": "태전동현대아파트입구 정류장",
+      "kind": "버스정류장",
+      "entrance": "38183번 승차장",
+      "record": "bus/38183",
+      "latitude": 37.396577,
+      "longitude": 127.233524,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "왕성교회 정류장",
+      "kind": "버스정류장",
+      "entrance": "38198번 승차장",
+      "record": "bus/38198",
+      "latitude": 37.395407,
+      "longitude": 127.237134,
+      "address": "경기도 광주시",
+      "walkMeters": 390,
+      "durationSeconds": 720
+    },
+    {
+      "name": "장지삼거리 정류장",
+      "kind": "버스정류장",
+      "entrance": "38200번 승차장",
+      "record": "bus/38200",
+      "latitude": 37.394118,
+      "longitude": 127.238188,
+      "address": "경기도 광주시",
+      "walkMeters": 190,
+      "durationSeconds": 600
+    },
+    {
+      "name": "현대아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "38185번 승차장",
+      "record": "bus/38185",
+      "latitude": 37.393423,
+      "longitude": 127.234816,
+      "address": "경기도 광주시",
+      "walkMeters": 340,
+      "durationSeconds": 660
+    },
+    {
+      "name": "태봉·경기약국 정류장",
+      "kind": "버스정류장",
+      "entrance": "38181번 승차장",
+      "record": "bus/38181",
+      "latitude": 37.393086,
+      "longitude": 127.232068,
+      "address": "경기도 광주시",
+      "walkMeters": 260,
+      "durationSeconds": 600
+    },
+    {
+      "name": "광남1동행정복합문화시설 정류장",
+      "kind": "버스정류장",
+      "entrance": "38158번 승차장",
+      "record": "bus/38158",
+      "latitude": 37.394723,
+      "longitude": 127.22806,
+      "address": "경기도 광주시",
+      "walkMeters": 570,
+      "durationSeconds": 900
+    },
+    {
+      "name": "효성해링턴·광남1동주민자치센터 정류장",
+      "kind": "버스정류장",
+      "entrance": "54216번 승차장",
+      "record": "bus/54216",
+      "latitude": 37.392668,
+      "longitude": 127.228918,
+      "address": "경기도 광주시",
+      "walkMeters": 380,
+      "durationSeconds": 720
+    },
+    {
+      "name": "태전효성해링턴플레이스 정류장",
+      "kind": "버스정류장",
+      "entrance": "38912번 승차장",
+      "record": "bus/38912",
+      "latitude": 37.390445,
+      "longitude": 127.229677,
+      "address": "경기도 광주시",
+      "walkMeters": 390,
+      "durationSeconds": 720
+    },
+    {
+      "name": "태전이편한세상2차후문 정류장",
+      "kind": "버스정류장",
+      "entrance": "54183번 승차장",
+      "record": "bus/54183",
+      "latitude": 37.388751,
+      "longitude": 127.231706,
+      "address": "경기도 광주시",
+      "walkMeters": 290,
+      "durationSeconds": 600
+    },
+    {
+      "name": "태전이편한세상2차정문 정류장",
+      "kind": "버스정류장",
+      "entrance": "54208번 승차장",
+      "record": "bus/54208",
+      "latitude": 37.38813,
+      "longitude": 127.233634,
+      "address": "경기도 광주시",
+      "walkMeters": 220,
+      "durationSeconds": 600
+    }
+  ]
+}

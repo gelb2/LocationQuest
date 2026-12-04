@@ -1,0 +1,107 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "0d094957-1490-5fc2-90b5-e75771bf939d",
+    "name": "오포1동 걷기"
+  },
+  "course": {
+    "runId": "97110efe-4fdf-5ae6-a86f-58292c9b0130",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
+  "places": [
+    {
+      "name": "벼락바위 정류장",
+      "kind": "버스정류장",
+      "entrance": "38167번 승차장",
+      "record": "bus/38167",
+      "latitude": 37.361699,
+      "longitude": 127.228506,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "노인복지회관오포센터·오포농협 정류장",
+      "kind": "버스정류장",
+      "entrance": "38178번 승차장",
+      "record": "bus/38178",
+      "latitude": 37.369422,
+      "longitude": 127.231835,
+      "address": "경기도 광주시",
+      "walkMeters": 980,
+      "durationSeconds": 1260
+    },
+    {
+      "name": "우림아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "54281번 승차장",
+      "record": "bus/54281",
+      "latitude": 37.371559,
+      "longitude": 127.232019,
+      "address": "경기도 광주시",
+      "walkMeters": 310,
+      "durationSeconds": 600
+    },
+    {
+      "name": "금호베스트빌 정류장",
+      "kind": "버스정류장",
+      "entrance": "54279번 승차장",
+      "record": "bus/54279",
+      "latitude": 37.371565,
+      "longitude": 127.227712,
+      "address": "경기도 광주시",
+      "walkMeters": 410,
+      "durationSeconds": 720
+    },
+    {
+      "name": "고산2통마을회관·오포자이디오브 정류장",
+      "kind": "버스정류장",
+      "entrance": "54277번 승차장",
+      "record": "bus/54277",
+      "latitude": 37.372601,
+      "longitude": 127.225222,
+      "address": "경기도 광주시",
+      "walkMeters": 270,
+      "durationSeconds": 600
+    },
+    {
+      "name": "추자가압장앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "54078번 승차장",
+      "record": "bus/54078",
+      "latitude": 37.367635,
+      "longitude": 127.22131,
+      "address": "경기도 광주시",
+      "walkMeters": 790,
+      "durationSeconds": 1080
+    },
+    {
+      "name": "가래울 정류장",
+      "kind": "버스정류장",
+      "entrance": "54164번 승차장",
+      "record": "bus/54164",
+      "latitude": 37.36671,
+      "longitude": 127.223485,
+      "address": "경기도 광주시",
+      "walkMeters": 350,
+      "durationSeconds": 660
+    },
+    {
+      "name": "오포1동행정복지센터정문 정류장",
+      "kind": "버스정류장",
+      "entrance": "54161번 승차장",
+      "record": "bus/54161",
+      "latitude": 37.367032,
+      "longitude": 127.228458,
+      "address": "경기도 광주시",
+      "walkMeters": 460,
+      "durationSeconds": 780
+    }
+  ]
+}

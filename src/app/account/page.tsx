@@ -1,33 +1,42 @@
 import Link from 'next/link'
 import { accountProfile } from '@/entities/account/web.server'
+import { album } from '@/entities/quest/journey.server'
+import { FoundPhoto } from '@/entities/quest/place-still'
 import { questStateLabel } from '@/entities/quest/contract'
-import { claimedPoints, finishedPlaces, participantQuests } from '@/entities/quest/web.server'
+import { RecordCard } from '@/entities/quest/record'
+import { claimedPoints, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { AccountForm } from '@/features/anonymous-account'
 import { readActor } from '@/shared/server/auth'
+import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 
 const snsNames: Record<string, string> = { google: 'Google', kakao: '카카오' }
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ sns?: string }> }) {
   const actor = await readActor()
-  const [profile, points, places, quests] = actor ? await Promise.all([accountProfile(actor.accountId),
-    claimedPoints(actor.accountId), finishedPlaces(actor.accountId), participantQuests(actor.accountId)]) : [null, 0, [], []]
+  const [profile, points, record, quests, found] = actor ? await Promise.all([accountProfile(actor.accountId),
+    claimedPoints(actor.accountId), participantRecord(actor.accountId), participantQuests(actor.accountId), album(actor.accountId)]) : [null, 0, undefined, [], []]
   const config = webSignInConfig()
   const { sns } = await searchParams
   const provider = config && (snsNames[config.snsType] ?? 'SNS')
   return <section className="sheet account">
     <h1>{profile?.nickname ?? (profile ? '내 기록' : '로그인')}</h1>
     {profile && <>
-      <p className="score"><span>찾은 장소 {places.length}곳</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>
-      {quests.length > 0 ? <><h2>받은 미션</h2>
-        <ul className="rows">{quests.map(quest => <li key={quest.id}>
+      {record && <RecordCard record={record} points={points} />}
+      {found.length > 0 && <><h2>장소 도감</h2>
+        <ul className="collection album">{found.map((item, index) => <li key={item.issueId}><Link href={'/quests/' + item.issueId}>
+          <FoundPhoto place={item.place} photoId={index < 6 ? item.photoId : null} /><span>{item.place}</span>
+        </Link></li>)}</ul></>}
+      {quests.some(quest => quest.state !== 'approved') && <><h2>다른 미션</h2>
+        <ul className="rows">{quests.filter(quest => quest.state !== 'approved').map(quest => <li key={quest.id}>
           <Link href={'/quests/' + quest.id}>{quest.place}</Link><span>{questStateLabel[quest.state]}</span>
-        </li>)}</ul></> : <p>아직 받은 미션이 없습니다.</p>}
+        </li>)}</ul></>}
+      {!quests.length && <ButtonLink href="/">첫 코스 고르기</ButtonLink>}
       <p className="back"><Link href="/places/report">장소 제보</Link></p>
     </>}
     {profile && !profile.nickname && <>
       <h2>다른 기기에서 이어 하기</h2>
-      <p>닉네임을 등록하면 다른 기기에서 이 기록을 열 수 있습니다. 등록하지 않고 로그아웃하면 다시 열 수 없습니다.</p>
+      <p>닉네임을 등록하면 다른 기기에서 이 기록을 열 수 있습니다. 순위에는 이 닉네임이 표시됩니다. 등록하지 않고 로그아웃하면 다시 열 수 없습니다.</p>
       <AccountForm mode="register" />
     </>}
     {profile && config && <>

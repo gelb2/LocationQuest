@@ -25,10 +25,10 @@ export function followPosition(listener: (reading: Reading) => void) {
   }
 }
 
-/** A standing phone may report nothing new, so the last reading of the open watch still counts for a minute. */
+/** A moving phone keeps reporting, so a reading from the last half minute is where it stands. After that a new one gets four seconds. */
 export function positionNow(): Promise<GeolocationCoordinates | null> {
   const recent = (age: number) => latest && Date.now() - latest.timestamp <= age ? latest.coords : null
-  const now = recent(10_000)
+  const now = recent(30_000)
   if (now || !('geolocation' in navigator)) return Promise.resolve(now)
   return new Promise(resolve => navigator.geolocation.getCurrentPosition(
     ({ coords }) => resolve(coords), () => resolve(recent(60_000)), { enableHighAccuracy: true, maximumAge: 0, timeout: 4_000 }))

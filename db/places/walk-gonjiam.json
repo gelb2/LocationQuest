@@ -1,0 +1,96 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "c72ffcf2-94ba-552e-baaa-e9ffd2d57938",
+    "name": "곤지암읍 걷기"
+  },
+  "course": {
+    "runId": "6f4b2d4f-968e-50cc-984a-d6f3402455ab",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
+  "places": [
+    {
+      "name": "대석동마을앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "54106번 승차장",
+      "record": "bus/54106",
+      "latitude": 37.35307,
+      "longitude": 127.342333,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "곤지암읍행정복지센터 정류장",
+      "kind": "버스정류장",
+      "entrance": "54083번 승차장",
+      "record": "bus/54083",
+      "latitude": 37.350187,
+      "longitude": 127.351535,
+      "address": "경기도 광주시",
+      "walkMeters": 970,
+      "durationSeconds": 1260
+    },
+    {
+      "name": "곤지암역 정류장",
+      "kind": "버스정류장",
+      "entrance": "54142번 승차장",
+      "record": "bus/54142",
+      "latitude": 37.350146,
+      "longitude": 127.346385,
+      "address": "경기도 광주시",
+      "walkMeters": 540,
+      "durationSeconds": 840
+    },
+    {
+      "name": "곤지암LG아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "38431번 승차장",
+      "record": "bus/38431",
+      "latitude": 37.348048,
+      "longitude": 127.347441,
+      "address": "경기도 광주시",
+      "walkMeters": 330,
+      "durationSeconds": 660
+    },
+    {
+      "name": "곤지암어울림마당·삼주노블리제 정류장",
+      "kind": "버스정류장",
+      "entrance": "38737번 승차장",
+      "record": "bus/38737",
+      "latitude": 37.349183,
+      "longitude": 127.344408,
+      "address": "경기도 광주시",
+      "walkMeters": 320,
+      "durationSeconds": 660
+    },
+    {
+      "name": "곤지암공영주차장건너 정류장",
+      "kind": "버스정류장",
+      "entrance": "38426번 승차장",
+      "record": "bus/38426",
+      "latitude": 37.350118,
+      "longitude": 127.341986,
+      "address": "경기도 광주시",
+      "walkMeters": 300,
+      "durationSeconds": 600
+    },
+    {
+      "name": "쌍용아파트앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "38806번 승차장",
+      "record": "bus/38806",
+      "latitude": 37.345162,
+      "longitude": 127.339481,
+      "address": "경기도 광주시",
+      "walkMeters": 850,
+      "durationSeconds": 1140
+    }
+  ]
+}

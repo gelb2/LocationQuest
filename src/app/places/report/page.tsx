@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ClosePlaceForm, PlaceForm, placeOperationLabel, placeStateLabel } from '@/features/manage-places'
 import { editablePlace, listPlaces, ownPlaceSubmissions, readPlaceSubmission } from '@/features/manage-places/web.server'
 import { HttpError, requireUuid } from '@/shared/http/response'
+import { FilteredList } from '@/shared/ui/FilteredList'
 import { readActor } from '@/shared/server/auth'
 import { signInPage } from '@/shared/server/web-session/return-path'
 
@@ -24,8 +25,10 @@ export default async function ReportPlace({ searchParams }: { searchParams: Prom
   const [reports, places] = await Promise.all([ownPlaceSubmissions(actor.accountId), listPlaces(false)])
   return <section className="sheet">
     <h1>{target ? '장소 수정 제보' : '장소 제보'}</h1>
-    <PlaceForm key={(from ?? place ?? 'new') + reports[0]?.submissionId} initial={details} target={target} publish={false} next="/places/report" />
+    {target && <p className="order">{details?.name}</p>}
     {target && <ClosePlaceForm target={target} publish={false} next="/places/report" />}
+    {target && <h2>정보가 다릅니다</h2>}
+    <PlaceForm key={(from ?? place ?? 'new') + reports[0]?.submissionId} initial={details} target={target} publish={false} next="/places/report" />
     {reports.length > 0 && <><h2>내 제보</h2>
       <ul className="operator-list">{reports.map(report => <li key={report.submissionId}>
         <strong>{report.name ?? '이름 없는 장소'}</strong>
@@ -35,8 +38,7 @@ export default async function ReportPlace({ searchParams }: { searchParams: Prom
           <Link href={'/places/report?from=' + report.submissionId}>고쳐서 다시 제보</Link>}
       </li>)}</ul></>}
     {places.length > 0 && <><h2>등록된 장소 고치기</h2>
-      <ul className="operator-list">{places.map(entry => <li key={entry.id}>
-        <Link href={'/places/report?place=' + entry.id}>{entry.name}</Link>
-      </li>)}</ul></>}
+      <FilteredList label="장소 찾기" rows={places.map(entry => ({ key: entry.id, text: entry.name,
+        row: <Link href={'/places/report?place=' + entry.id}>{entry.name}</Link> }))} /></>}
   </section>
 }

@@ -3,13 +3,15 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export function proxy(request: NextRequest) {
   const nonce = randomBytes(18).toString('base64')
+  const operator = request.nextUrl.pathname.startsWith('/admin')
   const dev = process.env.NODE_ENV === 'development'
   const policy = [
     "default-src 'none'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
     `style-src 'self'${dev ? " 'unsafe-inline'" : ''}`,
     "connect-src 'self'",
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:",
+    ...(operator ? [] : ["media-src 'self' blob:", "frame-src 'self'", "manifest-src 'self'", "worker-src 'self'", "style-src-attr 'unsafe-inline'"]),
     "font-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
@@ -23,4 +25,5 @@ export function proxy(request: NextRequest) {
   return response
 }
 
-export const config = { matcher: '/admin/:path*' }
+// Pages rendered for each request. A prerendered page cannot carry the nonce, so its scripts would not run.
+export const config = { matcher: ['/', '/account', '/ranking', '/runs/:path*', '/quests/:path*', '/places/report', '/admin/:path*'] }

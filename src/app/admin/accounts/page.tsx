@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { findAccount } from '@/entities/account/web.server'
 import { RoleForm } from '@/features/operator-accounts'
@@ -12,8 +11,7 @@ export default async function OperatorAccounts({ searchParams }: { searchParams:
   if (!actor?.operatorVerified || !await hasRole(actor.accountId, 'super_admin')) notFound()
   const target = (await searchParams).account ?? actor.accountId
   const account = await lookup(actor.accountId, target)
-  return <section className="sheet">
-    <Link href="/admin">운영 관리</Link>
+  return <section className="sheet operator-sheet narrow">
     <h1>운영 권한 관리</h1>
     <form className="review-form operator-form" action="/admin/accounts" method="get">
       <label>닉네임 또는 계정 ID<input name="account" required maxLength={36} defaultValue={target} /></label>
