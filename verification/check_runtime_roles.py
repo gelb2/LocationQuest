@@ -23,12 +23,16 @@ def provision_runtime_roles(psql, env):
     apply_runtime_grants(psql, env)
     assert run("SELECT current_user", WEB_ROLE).stdout.strip() == WEB_ROLE
     assert run("SELECT current_user", WORKER_ROLE).stdout.strip() == WORKER_ROLE
+    for role in (WEB_ROLE, WORKER_ROLE):
+        assert run("SHOW log_parameter_max_length; SHOW log_parameter_max_length_on_error;", role).stdout.splitlines() == ["0", "0"]
+    assert run("SELECT pg_catalog.has_table_privilege(current_user, 'capture_sessions', 'SELECT')", WEB_ROLE).stdout.strip() == "t"
     forbidden = {
         WEB_ROLE: (
             "INSERT INTO account_roles SELECT account_id, 'super_admin' FROM accounts LIMIT 1",
             "DELETE FROM operator_role_audit",
             "DELETE FROM course_availability_audit",
             "UPDATE evidence_files SET inspection_state = 'ready'",
+            "UPDATE capture_sessions SET state = 'open'",
             "UPDATE places SET status = 'active'",
             "SELECT take_evidence_job()",
             "SELECT bootstrap_operator('https://test.invalid','unauthorized','role check')",
@@ -37,6 +41,7 @@ def provision_runtime_roles(psql, env):
         WORKER_ROLE: (
             "SELECT account_id FROM accounts LIMIT 1",
             "SELECT * FROM participant_web_sessions LIMIT 1",
+            "SELECT * FROM capture_sessions LIMIT 1",
             "SELECT * FROM issue_next_quest(NULL,NULL,'role-check',NULL)",
             "SELECT * FROM claim_test_reward(NULL,NULL)",
             "SELECT change_operator_role(NULL,NULL,'quest_editor',true,1,'role check')",

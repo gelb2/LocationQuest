@@ -2,6 +2,7 @@
 BEGIN;
 
 SELECT current_database() AS lq_database \gset
+SELECT has_parameter_privilege(current_user, 'log_parameter_max_length', 'SET') AS lq_can_set_log_limit \gset
 SELECT set_config('lq.web_role', :'lq_web_role', true) AS web_role,
        set_config('lq.worker_role', :'lq_worker_role', true) AS worker_role \gset
 
@@ -39,6 +40,12 @@ $$;
 REVOKE CONNECT, TEMPORARY ON DATABASE :"lq_database" FROM PUBLIC;
 REVOKE ALL ON DATABASE :"lq_database" FROM :"lq_web_role", :"lq_worker_role";
 GRANT CONNECT ON DATABASE :"lq_database" TO :"lq_web_role", :"lq_worker_role";
+ALTER ROLE :"lq_web_role" IN DATABASE :"lq_database" SET log_parameter_max_length_on_error = 0;
+ALTER ROLE :"lq_worker_role" IN DATABASE :"lq_database" SET log_parameter_max_length_on_error = 0;
+\if :lq_can_set_log_limit
+ALTER ROLE :"lq_web_role" IN DATABASE :"lq_database" SET log_parameter_max_length = 0;
+ALTER ROLE :"lq_worker_role" IN DATABASE :"lq_database" SET log_parameter_max_length = 0;
+\endif
 REVOKE ALL ON SCHEMA public FROM :"lq_web_role", :"lq_worker_role";
 GRANT USAGE ON SCHEMA public TO :"lq_web_role", :"lq_worker_role";
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, :"lq_web_role", :"lq_worker_role";
@@ -50,7 +57,7 @@ GRANT SELECT ON
   accounts, account_roles, operator_role_audit, participant_web_identities, participant_web_sessions,
   places, place_versions, place_entrance_versions, place_items, place_observations,
   place_sources, place_version_sources, place_submissions, programs, program_participations,
-  quest_issues, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
+  quest_issues, capture_sessions, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
   course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts
 TO :"lq_web_role";
 

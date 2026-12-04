@@ -535,12 +535,19 @@ def verify(port):
             check_photo_reuse(request, query, cookie)
             check_evidence_review(request, query, writes, origin, cookie, guarded_node, worker_env, PG["create_inspection_fixture"])
             check_worker_recovery(query, writes, guarded_node, worker_env, PG["create_inspection_fixture"])
-            query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_generated_course(request, query, writes, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
                                    guarded_node, owner_env)
             check_quest_cms(request, query, origin, cookie, fixture_id)
             check_places(request, query, origin, cookie, fixture_id, issue)
-            check_web_oidc(request, query, fixture_id("morning"), oidc, (app_log, db_log))
+
+            def inspect_oidc_photo():
+                return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,
+                                                          env=worker_env, text=True, timeout=12))
+
+            image = (Path(pg_socket).resolve() / "evidence-fixtures/plain").read_bytes()
+            check_web_oidc(request, query, fixture_id("morning"), oidc, (app_log, db_log), origin, cookie, image,
+                           inspect_oidc_photo, writes)
+            query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_restore(query, pg_socket)
             assert request("POST", "/api/local-session/end", Cookie=cookie, Origin="http://other.invalid")[0] == 403
             status, headers, _ = request("POST", "/api/local-session/end", Cookie=cookie, Origin=origin)
