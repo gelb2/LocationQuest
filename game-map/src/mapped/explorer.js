@@ -1,10 +1,13 @@
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { loadMappedScene } from './load-scene.js';
+import { addSpots, nextStep } from './next-step.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
 
 function element(id) { return document.getElementById(id); }
 
-function showCredit(panel) {
+function showCredit(foot) {
+  const panel=document.createElement('details'), summary=document.createElement('summary');
+  summary.textContent='지도 자료 출처';panel.append(summary);foot.append(panel);
   for (const [text,url] of [
     ['경기도 광주시 공간정보','https://www.data.go.kr/data/15120675/fileData.do'],
     ['광주시 도로경계선','https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y'],
@@ -25,7 +28,7 @@ function showCredit(panel) {
 
 export function startMappedExplorer(configuration) {
   const host=element('scene'), overlay=element('overlay'), controls=document.querySelector('.tools');
-  const benchmark=element('benchmark'), status=element('walk-status'), stops=element('stops');
+  const status=element('walk-status'), stops=element('stops');
   const stageNote=document.querySelector('.stage-note');
   const heading=document.querySelector('.panel-head h2');
   const panel=document.querySelector('.panel-foot');
@@ -34,11 +37,13 @@ export function startMappedExplorer(configuration) {
   let data, loaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   let dusk=false, live, watch, network, goal, walked;
   const locate=element('locate');
-  heading.textContent='지도에서 보기';
-  status.textContent='볼 장소를 고르세요.';
-  stageNote.textContent='공개 자료로 그린 지도 · 현장 길 안내 별도';
+  const upcoming=nextStep(element('next'),heading);
+  heading.textContent='경안천 수변';
+  status.textContent='지도에서 장소를 누르세요.';
+  stageNote.hidden=true;
+  element('benchmark').hidden=true;
   overlay.querySelector('p').textContent='경안천, 교량, 청석공원과 주변 건물을 봅니다.';
-  panel.querySelector('p').textContent='드래그하거나 확대해 지형을 보세요.';
+  panel.querySelector('p').remove();
   station.hidden=true;
   showCredit(panel);
 
@@ -56,8 +61,10 @@ export function startMappedExplorer(configuration) {
       button.type='button';button.className='stop';button.dataset.landmark=place.id;
       const icon=document.createElement('span');icon.className='node';icon.setAttribute('aria-hidden','true');
       const labels=document.createElement('span');labels.textContent=place.title;
-      const source=document.createElement('small');source.textContent=place.source?data.manifest.sources[place.source].publisher:place.done?'다녀온 곳':'지금 받은 미션';
-      labels.append(source);button.append(icon,labels);stops.append(button);button.hidden=Boolean(place.live);
+      if(!place.source){
+        const note=document.createElement('small');note.textContent=place.done?'다녀온 곳':'지금 받은 미션';labels.append(note);
+      }
+      button.append(icon,labels);stops.append(button);button.hidden=Boolean(place.live||place.unnamed);
       button.addEventListener('click',()=>select(index));return button;
     });
   }
@@ -89,7 +96,8 @@ export function startMappedExplorer(configuration) {
     renderer.route(walked.points);
     const metres=Math.max(10,Math.round(walked.metres/10)*10);
     status.textContent=(goal??live.mission).title+'까지 약 '+metres.toLocaleString('ko-KR')+'m · 걸어서 '+Math.ceil(walked.metres/67)+'분';
-    stageNote.textContent='도로 자료로 계산한 길 · 횡단보도로 건너세요';
+    stageNote.textContent='횡단보도로 건너세요';
+    stageNote.hidden=false;
   }
 
   function newOverlay(title, next){
@@ -128,7 +136,10 @@ export function startMappedExplorer(configuration) {
     try {
       data ??=await sceneData();
       if(!live){
+        const step=await upcoming, {spot}=step;
+        if(spot&&!configuration.has('spot')){configuration.set('spot',spot.latitude+','+spot.longitude);configuration.set('name',step.title);}
         live=livePlaces(data,configuration);
+        addSpots(data,step);
         await addFinishedPlaces(data);
       }
       if(signal.aborted)return;
@@ -149,7 +160,6 @@ export function startMappedExplorer(configuration) {
       controls.hidden=false;detail.hidden=false;
       stopButtons.forEach(button=>button.disabled=false);
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===next)));
-      benchmark.textContent=(next==='2d'?'2D 지형':'3D 지형')+' · 광주시 경안천';
       host.dataset.revision=data.manifest.revision;
       host.dataset.mode=next;
       overlay.hidden=true;

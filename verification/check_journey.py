@@ -1,4 +1,6 @@
 """Open the participant pages before joining, after joining, with a missed place and after finishing a course."""
+import json
+
 from check_web_oidc import HOST, ORIGIN
 
 
@@ -13,11 +15,15 @@ def check_journey(request, query, fixture_id, area):
     status, intro, _ = call("GET", "/runs/" + run)
     assert status == 200 and area["program"]["name"] in intro and "참가하기" in intro and "미션 수락" not in intro
     assert call("GET", "/runs/" + fixture_id("morning"))[0] == 307  # a closed course still asks for a sign-in
+    assert "로그인하지 않고 바로 시작합니다." in call("GET", "/account")[1]
+    assert json.loads(call("GET", "/api/me/next")[1])["label"] == "코스 보기"
     before = set(query("SELECT account_id FROM accounts").split())
     cookie = call("POST", "/api/programs/" + program + "/join")[2]
     account = (set(query("SELECT account_id FROM accounts").split()) - before).pop()
     assert call("GET", "/runs/" + fixture_id("morning"), cookie)[0] == 404
     assert "미션 수락" in call("GET", "/runs/" + run, cookie)[1]
+    ahead = json.loads(call("GET", "/api/me/next", cookie)[1])
+    assert ahead["href"] == "/runs/" + run and ahead["label"] == "다음 미션 받기" and len(ahead["spots"]) == places
 
     query(f"""INSERT INTO quest_issues (program_id, participation_id, run_id, quest_identity_id, definition_id, published_copy, started_at, deadline_at, state)
       SELECT program_id, participation_id, run_id, quest_identity_id, definition_id, '시험', now() - interval '1 hour', now() - interval '30 minutes',
@@ -31,5 +37,6 @@ def check_journey(request, query, fixture_id, area):
     assert "남은 미션 없음" in page and f"{places - 1}곳을 찾았습니다. 1곳은 놓쳤습니다." in page and "코스 완주" not in page
     assert "다음 미션 받기" not in call("GET", "/", cookie)[1]
     query(f"UPDATE quest_issues SET state = 'approved' FROM program_participations p WHERE p.participation_id = quest_issues.participation_id AND account_id = '{account}'")
+    assert json.loads(call("GET", "/api/me/next", cookie)[1])["href"] != "/runs/" + run
     assert "코스 완주" in call("GET", "/runs/" + run, cookie)[1] and "장소 도감" in call("GET", "/account", cookie)[1]
     print("참가 전 코스 소개, 비공개 코스 차단, 놓친 장소와 코스 완주 화면을 확인했습니다.")

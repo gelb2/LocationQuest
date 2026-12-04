@@ -56,7 +56,7 @@ def check_location_approval(request, query, inspect, images, area):
     assert len(seen) == 2 and seen[0]["name"] == view["place"] and set(seen[0]) == {"name", "latitude", "longitude"}
     assert json.loads(call("GET", "/api/me/places")[1]) == {"places": []}
     assert query(f"SELECT count(*) FROM test_reward_awards WHERE issue_id = '{last}'") == "1"
-    assert "받지 않은 보상" in call("GET", "/", cookie=cookie)[1]
+    assert "새로 성공한 미션" in call("GET", "/", cookie=cookie)[1]
     base = "/api/runs/" + run + "/quests"
     token = json.loads(call("GET", base, cookie=cookie)[1])["offer"]["offerToken"]
     issue = json.loads(call("POST", base, {"offerToken": token}, cookie, "spot-stopped")[1])["quest"]["issueId"]

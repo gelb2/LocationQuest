@@ -11,7 +11,7 @@ export function RecordCard({ record, points }: { record: ParticipantRecord; poin
   return <>
     <dl className="record">
       <div><dt>찾은 장소</dt><dd>{record.done}곳</dd></div>
-      <div><dt>시험 점수</dt><dd>{points.toLocaleString('ko-KR')}점</dd></div>
+      <div><dt>점수</dt><dd>{points.toLocaleString('ko-KR')}점</dd></div>
       <div><dt>완주한 코스</dt><dd>{record.courses}개</dd></div>
       <div><dt>평균 시간</dt><dd>{record.averageSeconds === null ? '없음' : durationLabel(record.averageSeconds)}</dd></div>
     </dl>

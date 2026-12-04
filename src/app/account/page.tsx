@@ -6,6 +6,7 @@ import { questStateLabel } from '@/entities/quest/contract'
 import { RecordCard } from '@/entities/quest/record'
 import { claimedPoints, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { AccountForm } from '@/features/anonymous-account'
+import { RemovePhotos } from '@/features/remove-photos'
 import { readActor } from '@/shared/server/auth'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { InstallButton } from '@/shared/ui/InstallButton'
@@ -23,7 +24,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const { sns } = await searchParams
   const provider = config && (snsNames[config.snsType] ?? 'SNS')
   return <section className="sheet account">
-    <h1>{profile?.nickname ?? (profile ? '내 기록' : '로그인')}</h1>
+    <h1>{profile?.nickname ?? '내 기록'}</h1>
     {profile && <>
       {record && <RecordCard record={record} points={points} />}
       {found.length > 0 && <><h2>장소 도감</h2>
@@ -54,6 +55,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <form method="post" action="/api/session/start?mode=link"><button className="secondary wide" type="submit">{provider} 연동</button></form>
     </>}
     {!profile && <>
+      <p>로그인하지 않고 바로 시작합니다. 코스에 참가하면 찾은 장소와 점수가 여기에 모입니다.</p>
+      <ButtonLink href="/">코스 고르기</ButtonLink>
+      <h2>등록한 닉네임으로 이어 하기</h2>
       <AccountForm mode="login" next="/" />
       {config && <form method="post" action="/api/session/start"><button className="secondary wide" type="submit">{provider}로 로그인</button></form>}
     </>}
@@ -62,6 +66,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <AccountForm mode="login" next="/" />
     </details>}
     {!profile?.nickname && <details><summary>비밀번호를 잊었습니다</summary><AccountForm mode="recover" next="/" /></details>}
+    {quests.length > 0 && <RemovePhotos />}
     {profile && <form method="post" action="/api/session/end"><button className="secondary wide" type="submit">로그아웃</button></form>}
   </section>
 }
