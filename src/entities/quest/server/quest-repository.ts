@@ -35,11 +35,7 @@ export async function ownedQuest(accountId: string, issueId: string) {
 
 export async function expireOwnedQuest(accountId: string, issueId: string) {
   await db().query(
-    `UPDATE quest_issues issue SET state = 'expired', state_version = issue.state_version + 1
-     FROM program_participations participant
-     WHERE issue.issue_id = $1 AND issue.participation_id = participant.participation_id
-       AND participant.account_id = $2 AND issue.state IN ('issued', 'needs_resubmission')
-       AND issue.deadline_at < clock_timestamp()`,
+    'SELECT expire_owned_quest($1, $2)',
     [issueId, accountId],
   )
   return ownedQuest(accountId, issueId)

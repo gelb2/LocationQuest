@@ -1,6 +1,11 @@
 import { CourseValidationError, digest, formatQuest } from './reviewed-input.mjs';
 
 export async function collectCourse(client, course) {
+  await client.query('SELECT lock_course_sources($1, $2, $3)', [
+    course.missions.map(mission => mission.placeId),
+    course.missions.flatMap(mission => mission.itemId ? [mission.itemId] : []),
+    course.missions.flatMap(mission => mission.observationId ? [mission.observationId] : []),
+  ]);
   const missions = [];
   const seen = new Set();
   for (const [index, mission] of course.missions.entries()) {
@@ -11,8 +16,7 @@ export async function collectCourse(client, course) {
        JOIN place_versions v ON v.place_id = p.place_id AND v.place_version_id = p.current_public_version_id
        JOIN place_entrance_versions e ON e.place_version_id = v.place_version_id
        WHERE p.place_id = $1 AND v.place_version_id = $2 AND e.entrance_id = $3 AND v.area_code = $4
-         AND p.status = 'active' AND e.verified_at <= transaction_timestamp()
-       FOR SHARE OF p`,
+         AND p.status = 'active' AND e.verified_at <= transaction_timestamp()`,
       [mission.placeId, mission.placeVersionId, mission.entranceId, course.areaCode],
     );
     if (!place) throw new CourseValidationError(label + '의 공개 장소·지역·검수 입구를 확인하세요.');
@@ -22,8 +26,7 @@ export async function collectCourse(client, course) {
         `SELECT coalesce(o.item_name, i.name) AS item_name, o.unit, o.value_krw, o.observed_at, o.valid_until
          FROM place_items i JOIN place_observations o ON o.item_id = i.item_id
          WHERE i.place_id = $1 AND o.place_version_id = $2 AND i.item_id = $3 AND o.observation_id = $4
-           AND i.active AND o.observed_at <= transaction_timestamp() AND o.valid_until > transaction_timestamp()
-         FOR SHARE OF i, o`,
+           AND i.active AND o.observed_at <= transaction_timestamp() AND o.valid_until > transaction_timestamp()`,
         [mission.placeId, mission.placeVersionId, mission.itemId, mission.observationId],
       ));
       if (!item) throw new CourseValidationError(label + '의 활성 상품과 유효한 가격 관측을 확인하세요.');

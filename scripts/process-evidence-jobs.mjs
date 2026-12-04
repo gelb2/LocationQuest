@@ -4,9 +4,9 @@ import { isAbsolute, join } from 'node:path';
 import pg from 'pg';
 import { prepareEvidencePreview } from './evidence-image.mjs';
 
-const { DATABASE_URL: connectionString, LOCATIONQUEST_LOCAL_FILES: storage } = process.env;
+const { LOCATIONQUEST_EVIDENCE_DATABASE_URL: connectionString, LOCATIONQUEST_LOCAL_FILES: storage } = process.env;
 if (!connectionString || !storage || !isAbsolute(storage) || process.env.VERCEL) {
-  throw new Error('Specify the local PostgreSQL connection and an absolute private storage directory.');
+  throw new Error('Specify LOCATIONQUEST_EVIDENCE_DATABASE_URL and an absolute private storage directory.');
 }
 const pool = new pg.Pool({
   connectionString, max: 1, statement_timeout: 3500, lock_timeout: 1500, connectionTimeoutMillis: 2000,

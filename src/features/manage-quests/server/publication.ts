@@ -67,7 +67,8 @@ export async function publishDraft(actor: string, id: string, input: unknown) {
     }
     if (draft.state !== 'draft' || draft.revision !== approved.revision) throw new HttpError(409, 'DRAFT_CHANGED')
 
-    await client.query('SELECT program_id FROM programs WHERE program_id = $1 FOR UPDATE', [draft.programId])
+    const { rows: [program] } = await client.query<{ exists: boolean }>('SELECT lock_course_program($1) AS exists', [draft.programId])
+    if (!program.exists) throw new HttpError(404, 'NOT_FOUND')
     const { course, missions, preview } = await collectPreview(client, draft)
     if (preview.digest !== approved.digest) throw new HttpError(409, 'PREVIEW_CHANGED')
     const outcome = await publishCourse(client, course, missions, preview.digest)

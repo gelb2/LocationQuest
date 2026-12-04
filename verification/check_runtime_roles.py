@@ -1,0 +1,52 @@
+"""Connect as the two runtime logins on the disposable PostgreSQL socket."""
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB_ROLE = "lq_fixture_web_runtime"
+WORKER_ROLE = "lq_fixture_inspector_runtime"
+
+
+def apply_runtime_grants(psql, env):
+    command = [*psql, "-v", f"lq_web_role={WEB_ROLE}", "-v", f"lq_worker_role={WORKER_ROLE}",
+               "-f", str(ROOT / "db/runtime-grants.sql")]
+    result = subprocess.run(command, env=env, text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+
+
+def provision_runtime_roles(psql, env):
+    def run(sql, role=None, check=True):
+        return subprocess.run([*psql, *(["-U", role] if role else [])], input=sql, env=env,
+                              text=True, capture_output=True, check=check, timeout=10)
+
+    run(f"CREATE ROLE {WEB_ROLE} LOGIN; CREATE ROLE {WORKER_ROLE} LOGIN;")
+    apply_runtime_grants(psql, env)
+    assert run("SELECT current_user", WEB_ROLE).stdout.strip() == WEB_ROLE
+    assert run("SELECT current_user", WORKER_ROLE).stdout.strip() == WORKER_ROLE
+    forbidden = {
+        WEB_ROLE: (
+            "INSERT INTO account_roles SELECT account_id, 'super_admin' FROM accounts LIMIT 1",
+            "DELETE FROM operator_role_audit",
+            "DELETE FROM course_availability_audit",
+            "UPDATE evidence_files SET inspection_state = 'ready'",
+            "UPDATE places SET status = 'active'",
+            "SELECT take_evidence_job()",
+            "SELECT bootstrap_operator('https://test.invalid','unauthorized','role check')",
+            "CREATE TEMP TABLE no_temporary_tables (id int)",
+        ),
+        WORKER_ROLE: (
+            "SELECT account_id FROM accounts LIMIT 1",
+            "SELECT * FROM participant_web_sessions LIMIT 1",
+            "SELECT * FROM issue_next_quest(NULL,NULL,'role-check',NULL)",
+            "SELECT * FROM claim_test_reward(NULL,NULL)",
+            "SELECT change_operator_role(NULL,NULL,'quest_editor',true,1,'role check')",
+            "UPDATE evidence_files SET inspection_state = 'ready'",
+            "CREATE TABLE public.no_schema_changes (id int)",
+        ),
+    }
+    for role, statements in forbidden.items():
+        for sql in statements:
+            rejected = run(sql, role, check=False)
+            assert rejected.returncode != 0 and "permission denied" in rejected.stderr, (sql, rejected.stderr)
+    assert run("SELECT count(*) FROM take_evidence_job()", WORKER_ROLE).stdout.strip() == "0"
+    print(f"분리한 PostgreSQL 두 연결에서 금지 동작 {sum(map(len, forbidden.values()))}건을 거절했습니다.")

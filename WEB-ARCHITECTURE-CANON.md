@@ -85,7 +85,7 @@ src/
 db/
   migrations/                                   # 버전이 붙은 SQL
 scripts/
-  process-evidence-jobs.ts                       # 로컬·작업 호스팅이 쓰는 실행기
+  process-evidence-jobs.mjs                      # 별도 DB 역할로 사진을 검사하는 실행기
 ```
 
 경로는 이 기능에 필요한 기준이다. 소규모 코드는 한 파일에 유지하고, 역할이 생긴 파일부터 만든다. `*.tsx` UI와 공개 DTO·스키마에 DB 연결, 파일 토큰, 원본 위치를 포함하지 않는다. `web.server.ts`와 Next 전용 인증·서버 모듈에 `import 'server-only'`를 둔다. 페이지와 Route Handler는 이 진입점을 사용한다. 일반 Node 실행기가 사용하는 백그라운드 검사 모듈은 Next 전용 import 없이 동작하게 두고, 의존성 검사에서 클라이언트의 `server/` 및 `*.server.ts` 참조를 차단한다. 파일 이름만으로 브라우저 의존이 차단되지는 않는다. [Next.js 서버·클라이언트 구성](https://nextjs.org/docs/app/getting-started/server-and-client-components) · [Next.js 데이터 보안](https://nextjs.org/docs/app/guides/data-security)
