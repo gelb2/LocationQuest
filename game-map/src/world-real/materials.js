@@ -5,6 +5,7 @@ import { facadeMaterial } from './facade-material.js';
 import { terrainControlTexture } from './terrain-mask.js';
 import { detailTexture } from './surface-texture.js';
 import { receiveContact } from './contact-receiver.js';
+import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
@@ -13,7 +14,20 @@ const onConcrete = (hex, strength = 1) => {
   const color = new THREE.Color(hex);
   return color.setRGB(...['r', 'g', 'b'].map(key => color[key] / THREE.MathUtils.lerp(1, concreteAverage[key], strength)));
 };
+const painted = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 };
 const material=options=>new THREE.MeshStandardMaterial(options);
+/** A bridge carries the same asphalt as the street before it. */
+function roadDeck(surface, detail) {
+  surface.userData.extraTextures = [detail];
+  surface.onBeforeCompile = shader => {
+    shader.uniforms.deckDetail = { value: detail };
+    shader.fragmentShader = `uniform sampler2D deckDetail;\n${pavingColors}` + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec2 deckAt = vMapUv * 10.;
+      diffuseColor.rgb = asphaltColor(deckDetail, deckAt, 0., 1. - smoothstep(.03, .22, max(length(dFdx(deckAt)), length(dFdy(deckAt))))) * vec3(1., .95, .90);`);
+  };
+  return surface;
+}
+
 export async function mappedMaterials(renderer, data, compact) {
   const results=await Promise.allSettled([
     surfaceMaps(renderer,'land',['map','normalMap'],[1,1]),
@@ -32,7 +46,7 @@ export async function mappedMaterials(renderer, data, compact) {
   const ground = material(groundOptions);
   const wetBank = material({ ...groundOptions, side: THREE.DoubleSide });
   const detail = detailTexture(renderer);
-  const controls = terrainControlTexture(data, compact ? 768 : 1280);
+  const controls = terrainControlTexture(data, compact ? 768 : 1280, compact ? 2048 : 3072, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   composeTerrain(ground, controls, detail, turf);
   composeTerrain(wetBank, controls, detail, turf, { bank: true });
   const groundReceiver = options => receiveContact(material(options), controls);
@@ -42,17 +56,11 @@ export async function mappedMaterials(renderer, data, compact) {
     detail,
     riverbed: land.map,
     street:groundReceiver({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }),
-    arterial: groundReceiver({ ...concrete, color: onConcrete('#5b5b59'), roughness: .88 }),
-    sidewalk: groundReceiver({ ...concrete, color: onConcrete('#a9a7a1'), roughness: .82 }),
-    curb: material({ ...concrete, color: onConcrete('#b4b2ab'), roughness: .82 }),
-    trail:groundReceiver({ ...concrete,color: onConcrete('#a59f92'), roughness: .87,side:THREE.DoubleSide }),
-    bike:groundReceiver({ ...concrete,color: onConcrete('#93604f'), roughness: .87,side:THREE.DoubleSide }),
-    kerb: material({ color: '#8f8c83', roughness: .9, side: THREE.DoubleSide }),
-    paint:material({color:'#d2c38f',roughness:.86,side:THREE.DoubleSide}),
-    laneWhite: material({ color: '#dad9cf', roughness: .85, side: THREE.DoubleSide }),
-    laneYellow: material({ color: '#d5ab44', roughness: .78, side: THREE.DoubleSide }),
+    kerb: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide }),
+    laneWhite: material({ color: '#e4e3da', roughness: .85, side: THREE.DoubleSide, ...painted }),
+    laneYellow: material({ color: '#e0a52c', roughness: .78, side: THREE.DoubleSide, ...painted }),
     bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide }),
-    deck: material({ ...concrete, color: onConcrete('#77736b'), roughness: .87 }),
+    deck: roadDeck(material({ ...concrete, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), detail),
     gardenWall: material({ ...concrete, color: onConcrete('#a98e78'), roughness: .9 }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
     roofs,facades,roofTiles,

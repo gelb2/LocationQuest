@@ -1,113 +1,126 @@
+import { areaIndex } from '../mapped/area-index.js';
 import { GeometryBatch, addBatch } from './geometry.js';
-import { roadLift } from '../mapped/bridge-approach.js';
-import { bikeLift } from './deck-clearance.js';
-import { containsPoint } from '../mapped/polygon-coverage.js';
-import { assembleStreetDetails, sidewalkLift, streetCurb } from './street-details.js';
-import { appendRoadEdges, roadIsFootpath } from './road-edges.js';
+import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
-function detailedNear(boxes) {
-  if (!boxes.length) return 18;
-  return ([a, b, c]) => {
-    const west = Math.min(a[0], b[0], c[0]), east = Math.max(a[0], b[0], c[0]);
-    const north = Math.min(a[1], b[1], c[1]), south = Math.max(a[1], b[1], c[1]);
-    return boxes.some(([left, top, right, bottom]) =>
-      west < right && east > left && north < bottom && south > top) ? 2.5 : 18;
-  };
+/** Road paint floats this far above the ground it is sprayed on. */
+export const paintLift = .05;
+const piece = 4;
+
+/** A painted line. `dash` is [painted, period] in metres. `ground` gives the height of the road. */
+export function paintLine(batch, line, ground, width, dash) {
+  let travelled = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [x, z] = line[i - 1], dx = line[i][0] - x, dz = line[i][1] - z, length = Math.hypot(dx, dz);
+    if (length < .01) continue;
+    const nx = dz / length * width / 2, nz = -dx / length * width / 2;
+    const at = (distance, sign) => {
+      const px = x + dx * distance / length + nx * sign, pz = z + dz * distance / length + nz * sign;
+      return [px, ground(px, pz) + paintLift, pz];
+    };
+    const stroke = (from, to) => {
+      const count = Math.ceil((to - from) / piece);
+      for (let step = 0; step < count; step++) {
+        const [start, end] = [from + (to - from) * step / count, from + (to - from) * (step + 1) / count];
+        const a = at(start, -1), b = at(start, 1), c = at(end, -1), d = at(end, 1);
+        batch.triangle(a, b, c);
+        batch.triangle(b, d, c);
+      }
+    };
+    if (dash) {
+      for (let start = -(travelled % dash[1]); start < length; start += dash[1]) {
+        if (Math.min(length, start + dash[0]) > Math.max(0, start)) stroke(Math.max(0, start), Math.min(length, start + dash[0]));
+      }
+    } else stroke(0, length);
+    travelled += length;
+  }
 }
 
-const curbStep = 5;
+export function aside(line, shift) {
+  return line.map(([x, z], index) => {
+    const [ax, az] = line[Math.max(0, index - 1)], [bx, bz] = line[Math.min(line.length - 1, index + 1)];
+    const length = Math.hypot(bx - ax, bz - az) || 1;
+    return [x - (bz - az) / length * shift, z + (bx - ax) / length * shift];
+  });
+}
 
-// Closes the open side of a raised road. The top stays just below the surface so it is hidden at junctions.
-function appendKerb(batch, shape, ground, paved) {
-  for (const ring of [shape.ring, ...shape.holes]) {
+/** Middle, lane and edge lines for one stretch between junctions, and the stop line before a crossing. */
+function markStretch({ white, yellow }, { path, widthM, stops }, ground) {
+  const half = widthM / 2;
+  if (widthM < 5.4) {
+    for (const side of [-1, 1]) paintLine(white, aside(path, side * (half - .32)), ground, .12);
+    return;
+  }
+  const lanes = Math.max(1, Math.floor((half - .3) / 3));
+  for (const shift of widthM > 12 ? [-.16, .16] : [0]) paintLine(yellow, aside(path, shift), ground, .14);
+  for (const side of [-1, 1]) {
+    for (let lane = 1; lane < lanes; lane++) paintLine(white, aside(path, side * (half - .4) * lane / lanes), ground, .13, [3, 8]);
+    paintLine(white, aside(path, side * (half - .4)), ground, .14);
+  }
+  stops.forEach((stop, end) => {
+    if (!stop) return;
+    const [[x, z], [bx, bz]] = end ? [path.at(-1), path.at(-2)] : path, length = Math.hypot(x - bx, z - bz);
+    const right = [-(z - bz) / length, (x - bx) / length];
+    paintLine(white, [[x + right[0] * .3, z + right[1] * .3], [x + right[0] * (half - .5), z + right[1] * (half - .5)]], ground, .42);
+  });
+}
+
+function medianRails(metal, caps, line, ground) {
+  let nextPost = 0;
+  for (let i = 1; i < line.length; i++) {
+    const wall = wallFrame(line[i - 1], line[i]);
+    if (wall.length < .05) continue;
+    const [x, , z] = wall.at(wall.length / 2, 0), y = ground(x, z);
+    for (const rail of [.32, .62]) relief(metal, wall, 0, wall.length, y + rail, y + rail + .055, -.028, .028);
+    while (nextPost < wall.length) {
+      relief(metal, wall, nextPost - .047, nextPost + .047, y, y + .81, -.047, .047);
+      relief(caps, wall, nextPost - .049, nextPost + .049, y + .7, y + .82, -.049, .049);
+      nextPost += 2.6;
+    }
+    nextPost -= wall.length;
+  }
+}
+
+/** Stones along the edge of a footway where it meets the carriageway. They stop at crossings. */
+function kerbs(batch, surfaces, crossings, ground) {
+  const carriageway = areaIndex(surfaces.filter(shape => shape.role !== 'sidewalk')), crossing = areaIndex(crossings);
+  for (const { ring } of surfaces.filter(shape => shape.role === 'sidewalk')) {
     for (let index = 1; index < ring.length; index++) {
-      const [ax, az] = ring[index - 1], [bx, bz] = ring[index];
-      const count = Math.ceil(Math.hypot(bx - ax, bz - az) / curbStep);
+      const [a, b] = [ring[index - 1], ring[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (length < .15) continue;
+      const [nx, nz] = [(b[1] - a[1]) / length, (a[0] - b[0]) / length], count = Math.ceil(length / 3);
       for (let step = 0; step < count; step++) {
-        const [p, q] = [step / count, (step + 1) / count].map(t => [ax + (bx - ax) * t, az + (bz - az) * t]);
-        const nx = (bz - az) / Math.hypot(bx - ax, bz - az), nz = (ax - bx) / Math.hypot(bx - ax, bz - az);
-        if ([1, -1].every(side => paved((p[0] + q[0]) / 2 + nx * side * .8, (p[1] + q[1]) / 2 + nz * side * .8))) continue;
-        const height = [p, q].map(([x, z]) => ground(x, z));
-        const [a, b] = [p, q].map(([x, z], end) => [x, height[end] + roadLift - .03, z]);
-        const [c, d] = [p, q].map(([x, z], end) => [x, height[end] - .25, z]);
-        batch.triangle(a, c, b);
-        batch.triangle(b, c, d);
+        const [p, q] = [step / count, (step + 1) / count].map(part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]);
+        const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2, side = [1, -1].find(sign => carriageway(x + nx * sign * .45, z + nz * sign * .45));
+        if (!side || crossing(x + nx * side * .9, z + nz * side * .9)) continue;
+        const profile = [[.10, -.06], [.08, .11], [-.10, .12], [-.42, -.02]].map(([out, lift]) => [p, q].map(([px, pz]) => [px + nx * side * out, ground(px, pz) + lift, pz + nz * side * out]));
+        for (let face = 1; face < profile.length; face++) {
+          const [[c, d], [e, f]] = [profile[face - 1], profile[face]];
+          batch.triangle(...(side > 0 ? [c, d, e] : [c, e, d]));
+          batch.triangle(...(side > 0 ? [d, f, e] : [d, e, f]));
+        }
       }
     }
   }
 }
 
-export function assembleRoads(group, { roads, bikePaths }, ground, mats, { approach, clearance, frontage, edgeTerrain, surfaces = [] } = {}) {
-  const surfaceBoxes = surfaces.map(shape => {
-    const xs = shape.ring.map(point => point[0]), zs = shape.ring.map(point => point[1]);
-    return { shape, west: Math.min(...xs), east: Math.max(...xs), north: Math.min(...zs), south: Math.max(...zs) };
-  });
-  const paved = (x, z) => surfaceBoxes.some(({ shape, west, east, north, south }) =>
-    x >= west && x <= east && z >= north && z <= south && containsPoint(shape, [x, z]));
-  const streets=new GeometryBatch();
-  const trails=new GeometryBatch();
-  const bike=new GeometryBatch();
-  const markings=new GeometryBatch();
-  const edges = new GeometryBatch(), kerbs = new GeometryBatch();
-  const arterial = new GeometryBatch(), sidewalks = new GeometryBatch(), curbs = new GeometryBatch();
-  const pathsAt = clearance?.surface ?? ground;
-  const pathSpacing = detailedNear([clearance?.box, frontage?.box].filter(Boolean));
-  const streetSpacing = detailedNear(frontage ? [frontage.box] : []);
-  for(const item of roads){
-    if (item.role === 'carriageway') {
-      arterial.floor(item, (x, z) => ground(x, z) + roadLift, 3);
-      assembleStreetDetails(group, item, ground, mats);
-      continue;
-    }
-    if (item.role === 'west_sidewalk' || item.role === 'east_sidewalk' || item.role === 'terminal_paving') {
-      sidewalks.floor(item, (x, z) => ground(x, z) + sidewalkLift, 3);
-      if (item.role === 'west_sidewalk' || item.role === 'east_sidewalk') streetCurb(curbs, item.ring, ground);
-      continue;
-    }
-    const narrow = roadIsFootpath(item);
-    const link = approach?.links.find(join => join.roadId === item.id);
-    const outline = link ? { ...item, ring: link.roadRing } : item;
-    appendKerb(kerbs, outline, narrow ? pathsAt : ground, paved);
-    if (narrow) trails.floor(outline, (x, z) => pathsAt(x, z) + roadLift, pathSpacing);
-    else {
-      const start = streets.vertices.length;
-      streets.floor(outline, (x, z) => ground(x, z) + roadLift, link ? 3 : streetSpacing);
-      if (edgeTerrain?.touches(outline)) appendRoadEdges(edges, streets, start, outline, edgeTerrain.at);
-    }
-    if(item.widthM>=8)for(const line of item.centerlines??[]) streetMarks(markings,line,ground,link ? outline : undefined);
+/** Streets are coloured on the ground itself. This adds their kerbs, their paint and the railings between the lanes. */
+export function assembleRoads(group, { mobility, street }, ground, mats) {
+  const white = new GeometryBatch(), yellow = new GeometryBatch(), metal = new GeometryBatch(), caps = new GeometryBatch();
+  for (const road of mobility.roads) {
+    for (const stretch of road.middles ?? []) markStretch({ white, yellow }, stretch, ground);
+    for (const { type, points } of road.markings ?? []) paintLine(type === 'median' ? yellow : white, points, ground, .13, type === 'median' ? undefined : [3.25, 8]);
+    if (road.divider) medianRails(metal, caps, road.divider, ground);
   }
-  for (const item of bikePaths) bike.floor(item, (x, z) => pathsAt(x, z) + bikeLift, pathSpacing);
-  addBatch(group,streets,mats.street);
-  addBatch(group,trails,mats.trail);
-  addBatch(group,bike,mats.bike);
-  addBatch(group,markings,mats.paint);
-  addBatch(group, arterial, mats.arterial ?? mats.street);
-  addBatch(group, sidewalks, mats.sidewalk ?? mats.trail);
-  addBatch(group, curbs, mats.curb ?? mats.street);
-  const kerbMesh = addBatch(group, kerbs, mats.kerb ?? mats.trail);
-  if (kerbMesh) kerbMesh.name = 'Road kerbs';
-  const roadEdges = addBatch(group, edges, mats.bridge ?? mats.street);
-  if (roadEdges) {
-    roadEdges.name = 'Songjeong road edges';
-  }
-}
-
-function streetMarks(batch,path,ground,outline) {
-  for(let i=1;i<path.length;i++) {
-    const [ax,az]=path[i-1], [bx,bz]=path[i];
-    const length=Math.hypot(bx-ax,bz-az);
-    if (length<4) continue;
-    const dx=(bx-ax)/length, dz=(bz-az)/length;
-    const nx=dz*.17, nz=-dx*.17;
-    for(let from=2;from<length-2;from+=8){
-      const to=Math.min(length-1,from+3.3);
-      const point=(along,sign)=>{
-        const x=ax+along*dx+nx*sign,z=az+along*dz+nz*sign;
-        return [x,ground(x,z)+.65,z];
-      };
-      const a=point(from,-1),b=point(from,1),c=point(to,-1),d=point(to,1);
-      if (outline && ![a, b, c, d].every(([x, , z]) => containsPoint(outline, [x, z]))) continue;
-      batch.triangle(a,b,c);batch.triangle(b,d,c);
-    }
+  for (const { deckY, middles = [] } of mobility.bridges) for (const stretch of middles) markStretch({ white, yellow }, stretch, () => deckY);
+  for (const { role, path } of street.fences) if (role === 'median') medianRails(metal, caps, path, ground);
+  const stones = new GeometryBatch();
+  kerbs(stones, street.roadSurfaces, street.crosswalks, ground);
+  const edge = addBatch(group, stones, mats.kerb);
+  if (edge) edge.name = 'Road kerbs';
+  addBatch(group, white, mats.laneWhite);
+  addBatch(group, yellow, mats.laneYellow);
+  for (const [batch, material] of [[metal, mats.darkMetal], [caps, mats.laneYellow]]) {
+    const mesh = addBatch(group, batch, material, { cast: batch === metal });
+    if (mesh) mesh.name = 'Guard fences';
   }
 }

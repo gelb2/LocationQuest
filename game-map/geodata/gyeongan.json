@@ -136,14 +136,20 @@
         "https://www.data.go.kr/data/15120686/fileData.do",
         "https://www.data.go.kr/data/15120858/fileData.do",
         "https://www.data.go.kr/data/15120863/fileData.do",
-        "https://www.data.go.kr/data/15101132/fileData.do"
+        "https://www.data.go.kr/data/15101132/fileData.do",
+        "https://www.data.go.kr/data/15120850/fileData.do",
+        "https://www.data.go.kr/data/15120729/fileData.do",
+        "https://www.data.go.kr/data/15120739/fileData.do",
+        "https://www.data.go.kr/data/15120690/fileData.do",
+        "https://www.data.go.kr/data/15120708/fileData.do",
+        "https://www.data.go.kr/data/15121143/fileData.do"
       ],
       "publisher": "경기도 광주시",
       "edition": "공간정보 2025-11 · 신호등 2026-05-29",
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "a683043a73548dfa9534016a0379bd03d3ca9fce83e38d9034ac18f80a1fb987"
+      "sha256": "47ddd84640b396f842416e386e39c1bd5a9577ab275f7e8ac423b72b8e321266"
     },
     "contours": {
       "file": "gyeongan-contours-20251120.geojson.gz",
@@ -169,7 +175,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "8589f472bf765cf9c8407a0a2622fe07a2afa8a14e8abffb56227cdc877ec76b"
+      "sha256": "db749179485ebe7a66316e8b28eb3af43f2ec5616b308d3bfdb325b2f2f27599"
     },
     "far_buildings": {
       "file": "gyeongan-overture-far-20261118.geojson.gz",

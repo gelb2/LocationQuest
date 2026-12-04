@@ -5,7 +5,8 @@ import { profiles, projectShadow } from '../lighting.js';
 import { GeometryBatch } from './geometry.js';
 
 // One colour per satellite class: trees, shrubs, grass, fields, built, bare ground, water and wetland.
-const classColors = { 0: '#43582f', 1: '#5f7240', 2: '#566f34', 3: '#667339', 4: '#6a675f', 5: '#a29781', 7: '#4a686a', 8: '#70855f' };
+const classColors = { 0: '#43582f', 1: '#5f7240', 2: '#5c7538', 3: '#6b773d', 4: '#7f7d76', 5: '#a29a86', 7: '#4a686a', 8: '#70855f' };
+const plots = ['#8f8d85', '#84827b', '#757471', '#969388', '#878174', '#6c7064'];
 const houses = [0, 1, 2, 3, 4, 6];
 
 export function coverCanvas({ cols, rows, cells }, paint) {
@@ -34,9 +35,15 @@ function landTexture({ farCover, streets, water, buildings }, reach, size, aniso
   ctx.setTransform(size / reach / 2, 0, 0, size / reach / 2, size / 2, size / 2);
   const half = farCover.pitch / 2, [west, north] = farCover.origin;
   ctx.drawImage(cells, west - half, north - half, farCover.cols * farCover.pitch, farCover.rows * farCover.pitch);
-  ctx.fillStyle = '#555452';
+  for (const [x, z, length, width, turn] of buildings) {
+    ctx.fillStyle = plots[hashId(x + ':' + z) % plots.length];
+    ctx.beginPath();
+    blockOutline([x, z, length + 9, width + 9, turn]).forEach(([px, pz], index) => index ? ctx.lineTo(px, pz) : ctx.moveTo(px, pz));
+    ctx.fill();
+  }
+  ctx.fillStyle = '#4b4c4e';
   for (const rings of streets) drawRings(ctx, rings);
-  ctx.fillStyle = '#3a5c63';
+  ctx.fillStyle = '#34585a';
   for (const rings of water) drawRings(ctx, rings);
   // Shadows of the distant blocks are painted, so they need no shadow map.
   ctx.beginPath();
@@ -87,7 +94,9 @@ function landMaterial(map, reach, detail) {
     shader.fragmentShader = 'uniform sampler2D landDetail;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       vec2 landAt = (vMapUv - .5) * ${(reach * 2).toFixed(1)};
       vec4 broad = texture2D(landDetail, landAt / 620.), clump = texture2D(landDetail, landAt / 97. + broad.rg * .2);
-      vec4 land = texture2D(map, vMapUv + (clump.rb - .5) * ${(5 / reach).toFixed(5)});
+      vec4 land = texture2D(map, vMapUv), bent = texture2D(map, vMapUv + (clump.rb - .5) * ${(5 / reach).toFixed(5)});
+      // The edge of a wood is ragged, the edge of a street is not.
+      land = mix(land, bent, smoothstep(.0, .05, min(land.g - max(land.r, land.b), bent.g - max(bent.r, bent.b)) + .02));
       // Green ground is broken into crowns of light and shade. Streets and roofs stay even.
       float leafy = smoothstep(.0, .05, land.g - max(land.r, land.b));
       float crown = texture2D(landDetail, mat2(.8, -.6, .6, .8) * landAt / 330.).b * .5 + texture2D(landDetail, landAt / 147.).b * .5;

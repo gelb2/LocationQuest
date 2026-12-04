@@ -1,11 +1,14 @@
+import type { CSSProperties } from 'react'
 import { notFound, redirect } from 'next/navigation'
 import { ClaimReward } from '@/features/claim-reward'
 import { rewardForQuest } from '@/features/claim-reward/web.server'
 import { questStateLabel } from '@/entities/quest/contract'
 import { onGameMap } from '@/entities/quest/distance'
 import { DistanceNote } from '@/entities/quest/distance-note'
-import { checkingPhoto, courseJourney, missionPlace } from '@/entities/quest/journey.server'
-import { FoundPhoto, PlaceStill } from '@/entities/quest/place-still'
+import { Grade } from '@/entities/quest/grade'
+import { checkingPhoto, courseJourney, foundCount, missionPlace } from '@/entities/quest/journey.server'
+import { MissionMap } from '@/entities/quest/mission-map'
+import { FoundPhoto, hasStill, PlaceStill } from '@/entities/quest/place-still'
 import { WayThere } from '@/entities/quest/way-there'
 import { ownedQuest } from '@/entities/quest/web.server'
 import { CaptureAndSubmit, QuestTimer, ReviewRefresh } from '@/features/submit-evidence'
@@ -32,8 +35,9 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const quest = await ownedQuest(actor.accountId, id)
   if (!quest) notFound()
   const canSubmit = quest.state === 'issued' || quest.state === 'needs_resubmission'
-  const [reward, journey] = quest.state === 'approved'
-    ? await Promise.all([rewardForQuest(actor.accountId, id), courseJourney(actor.accountId, quest.runId)]) : []
+  const [reward, journey, found] = quest.state === 'approved'
+    ? await Promise.all([rewardForQuest(actor.accountId, id), courseJourney(actor.accountId, quest.runId), foundCount(actor.accountId)]) : []
+  const fresh = !!reward && !reward.claimedAt
   const checking = quest.state === 'in_review' && await checkingPhoto(id)
   const offer = quest.canRetry ? await questOfferForRun(actor.accountId, quest.runId) : undefined
   const again = offer?.outcome === 'offer' && [offer.offer, offer.missed].some(item => item?.retry && item.place === quest.place)
@@ -42,8 +46,9 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const complete = journey && journey.found.length >= journey.places
   const state = <p role="status" className={'state ' + quest.state}>
     {quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : questStateLabel[quest.state]}</p>
-  return <article className={'sheet quest ' + quest.state}>
-    {quest.state === 'approved' ? <FoundPhoto place={quest.place} photoId={step?.photoId ?? null} /> : <PlaceStill place={quest.place} />}
+  return <article className={'sheet quest ' + quest.state + (fresh ? ' fresh' : '')}>
+    {quest.state === 'approved' ? <FoundPhoto place={quest.place} photoId={step?.photoId ?? null} />
+      : canSubmit && !hasStill(quest.place) ? <MissionMap spot={quest.spot} place={quest.place} /> : <PlaceStill place={quest.place} />}
     {quest.state === 'approved' && state}
     <h1>{quest.place}</h1>
     {quest.state !== 'approved' && quest.state !== 'issued' && state}
@@ -51,7 +56,9 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     {journey && <div className="tally">
       <p>{complete ? '코스를 완주했습니다.' : `${journey.places}곳 중 ${journey.found.length}곳을 찾았습니다.`}
         {step?.seconds ? ` ${durationLabel(step.seconds)} 만에 찍었습니다.` : ''}</p>
-      <progress max={journey.places || 1} value={journey.found.length} aria-label="코스 진행" />
+      <div className="bar" role="progressbar" aria-label="코스 진행" aria-valuemax={journey.places} aria-valuenow={journey.found.length}>
+        <i style={{ width: journey.found.length / (journey.places || 1) * 100 + '%', '--from': 1 - 1 / (journey.found.length || 1) } as CSSProperties} />
+      </div>
     </div>}
     {quest.state !== 'approved' && <p className="order">{quest.action}</p>}
     {ended[quest.state] && !quest.reviewReason && <p>{ended[quest.state]}{again && ' 한 번 더 할 수 있습니다.'}</p>}
@@ -66,7 +73,8 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
       </p>
       <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} />
     </>}
-    {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!!reward.claimedAt} />}
+    {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!fresh} />}
+    {!!found && <Grade done={found} fresh={fresh} />}
     {canSubmit ? <p className="back links"><a href={'/runs/' + quest.runId}>미션 목록</a><a href={'/places/report?place=' + placeId}>표지판이 없거나 다릅니다</a></p>
       : <>{again && <ButtonLink href={'/runs/' + quest.runId + '?retry=1'}>한 번 더 하기</ButtonLink>}
         <ButtonLink secondary={again} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 확인'}</ButtonLink></>}

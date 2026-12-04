@@ -36,5 +36,7 @@ export function wallArea(wall, from, to, back, front) {
 export function relief(batch, wall, from, to, bottom, top, back, front) {
   const shape = wallArea(wall, from, to, back, front);
   batch.walls(shape, bottom, top);
-  batch.floor(shape, () => top);
+  const [a, b, c, d] = shape.ring.map(([x, z]) => [x, top, z]);
+  batch.triangle(a, c, b);
+  batch.triangle(a, d, c);
 }

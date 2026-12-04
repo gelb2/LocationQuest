@@ -15,7 +15,7 @@ from shapely.ops import transform
 
 # data.go.kr dataset → (feature kind, kept attributes)
 DATASETS = {
-    "15120688": ("road_surface", {}),
+    "15120688": ("road_surface", {"FTR_CDE": "code"}),
     "15120746": ("crosswalk", {}),
     "15120737": ("hump", {}),
     "15120728": ("parking", {"PRK_NAM": "name"}),
@@ -28,6 +28,12 @@ DATASETS = {
     "15120858": ("revetment", {}),
     "15120863": ("revetment_low", {}),
     "15101132": ("sidewalk", {}),
+    "15120850": ("weir", {}),
+    "15120729": ("median", {"RGR_HIT": "heightM"}),
+    "15120739": ("traffic_sign", {"AET_CDE": "code"}),
+    "15120690": ("guide_sign", {"DPG_HIT": "heightM"}),
+    "15120708": ("hydrant", {}),
+    "15121143": ("power_box", {}),
 }
 # The paving dataset mixes carriageways and footways.
 ONLY = {"15101132": ("FTR_CDE", "AZ901")}

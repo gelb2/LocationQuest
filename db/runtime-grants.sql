@@ -1,10 +1,7 @@
 \set ON_ERROR_STOP on
 BEGIN;
 
-SELECT current_database() AS lq_database \gset
-SELECT has_parameter_privilege(current_user, 'log_parameter_max_length', 'SET') AS lq_can_set_log_limit \gset
-SELECT set_config('lq.web_role', :'lq_web_role', true) AS web_role,
-       set_config('lq.worker_role', :'lq_worker_role', true) AS worker_role \gset
+SELECT set_config('lq.web_role', :'lq_web_role', true), set_config('lq.worker_role', :'lq_worker_role', true);
 
 DO $$
 DECLARE
@@ -37,19 +34,23 @@ BEGIN
 END;
 $$;
 
-REVOKE CONNECT, TEMPORARY ON DATABASE :"lq_database" FROM PUBLIC;
-REVOKE ALL ON DATABASE :"lq_database" FROM :"lq_web_role", :"lq_worker_role";
-GRANT CONNECT ON DATABASE :"lq_database" TO :"lq_web_role", :"lq_worker_role";
-ALTER ROLE :"lq_web_role" IN DATABASE :"lq_database" SET log_parameter_max_length_on_error = 0;
-ALTER ROLE :"lq_worker_role" IN DATABASE :"lq_database" SET log_parameter_max_length_on_error = 0;
-\if :lq_can_set_log_limit
-ALTER ROLE :"lq_web_role" IN DATABASE :"lq_database" SET log_parameter_max_length = 0;
-ALTER ROLE :"lq_worker_role" IN DATABASE :"lq_database" SET log_parameter_max_length = 0;
-\endif
-ALTER ROLE :"lq_web_role" IN DATABASE :"lq_database" SET statement_timeout = '3500ms';
-ALTER ROLE :"lq_web_role" IN DATABASE :"lq_database" SET lock_timeout = '1500ms';
-ALTER ROLE :"lq_worker_role" IN DATABASE :"lq_database" SET statement_timeout = '3500ms';
-ALTER ROLE :"lq_worker_role" IN DATABASE :"lq_database" SET lock_timeout = '1500ms';
+DO $$
+DECLARE
+  runtime text;
+BEGIN
+  EXECUTE format('REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM PUBLIC', current_database());
+  FOREACH runtime IN ARRAY ARRAY[current_setting('lq.web_role'), current_setting('lq.worker_role')] LOOP
+    EXECUTE format('REVOKE ALL ON DATABASE %I FROM %I', current_database(), runtime);
+    EXECUTE format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), runtime);
+    EXECUTE format('ALTER ROLE %I IN DATABASE %I SET log_parameter_max_length_on_error = 0', runtime, current_database());
+    IF has_parameter_privilege(current_user, 'log_parameter_max_length', 'SET') THEN
+      EXECUTE format('ALTER ROLE %I IN DATABASE %I SET log_parameter_max_length = 0', runtime, current_database());
+    END IF;
+    EXECUTE format('ALTER ROLE %I IN DATABASE %I SET statement_timeout = %L', runtime, current_database(), '3500ms');
+    EXECUTE format('ALTER ROLE %I IN DATABASE %I SET lock_timeout = %L', runtime, current_database(), '1500ms');
+  END LOOP;
+END;
+$$;
 REVOKE ALL ON SCHEMA public FROM :"lq_web_role", :"lq_worker_role";
 GRANT USAGE ON SCHEMA public TO :"lq_web_role", :"lq_worker_role";
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, :"lq_web_role", :"lq_worker_role";

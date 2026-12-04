@@ -12,7 +12,7 @@ export function terminalGrade(plan, ground) {
     [innerFeather, outerFeather].map(offset => west.at(along, 0, offset)));
   const xs = corners.map(([x]) => x), zs = corners.map(([, , z]) => z);
   const box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
-  const level = plan.floor - .6;
+  const level = plan.floor - .2;
   function surface(x, z) {
     const original = ground(x, z);
     if (x < box[0] || x > box[2] || z < box[1] || z > box[3]) return original;

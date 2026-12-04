@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { accountProfile } from '@/entities/account/web.server'
+import { courseSpot } from '@/entities/quest/course'
+import { courseRegions } from '@/entities/quest/course-notes'
 import { album } from '@/entities/quest/journey.server'
 import { FoundPhoto } from '@/entities/quest/place-still'
 import { questStateLabel } from '@/entities/quest/contract'
 import { RecordCard } from '@/entities/quest/record'
-import { claimedPoints, participantQuests, participantRecord } from '@/entities/quest/web.server'
+import { claimedPoints, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { AccountForm } from '@/features/anonymous-account'
 import { RemovePhotos } from '@/features/remove-photos'
 import { readActor } from '@/shared/server/auth'
@@ -18,8 +20,10 @@ export const metadata = { title: '내 기록' }
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ sns?: string }> }) {
   const actor = await readActor()
-  const [profile, points, record, quests, found] = actor ? await Promise.all([accountProfile(actor.accountId),
-    claimedPoints(actor.accountId), participantRecord(actor.accountId), participantQuests(actor.accountId), album(actor.accountId)]) : [null, 0, undefined, [], []]
+  const [profile, points, record, quests, found, courses] = actor ? await Promise.all([accountProfile(actor.accountId),
+    claimedPoints(actor.accountId), participantRecord(actor.accountId), participantQuests(actor.accountId), album(actor.accountId),
+    participantCourses(actor.accountId)]) : [null, 0, undefined, [], [], []]
+  const stamped = new Set(courses.filter(course => course.places > 0 && course.done >= course.places).map(course => courseSpot(course.title).region))
   const config = webSignInConfig()
   const { sns } = await searchParams
   const provider = config && (snsNames[config.snsType] ?? 'SNS')
@@ -27,6 +31,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     <h1>{profile?.nickname ?? '내 기록'}</h1>
     {profile && <>
       {record && <RecordCard record={record} points={points} />}
+      {found.length > 0 && <><h2 id="stamps">동네 도장 {[...stamped].filter(Boolean).length} / {Object.keys(courseRegions).length}</h2>
+        <div className="city stamps">
+          <img src="/maps/city.webp" width={760} height={681} alt="" />
+          {Object.entries(courseRegions).map(([name, at]) => <Link key={name} href={'/?region=' + name + '#courses'} className={stamped.has(name) ? 'on' : undefined}
+            style={{ left: at.left + '%', top: at.top + '%' }}>{name}</Link>)}
+        </div></>}
       {found.length > 0 && <><h2>장소 도감</h2>
         <ul className="collection album">{found.map(item => <li key={item.issueId}><Link href={'/quests/' + item.issueId}>
           <FoundPhoto place={item.place} photoId={item.photoId} small /><span>{item.place}</span>

@@ -10,9 +10,9 @@ export type ListedCourse = { id: string; card: ReactNode; state: 'started' | 'ne
 const byState = { started: 0, new: 1, done: 2, ended: 2 }, shown = 5
 
 /** Started courses first and finished ones last, then the nearest, the easiest or the recorded order. */
-export function CoursePicker({ courses }: { courses: ListedCourse[] }) {
+export function CoursePicker({ courses, near: wanted = '' }: { courses: ListedCourse[]; near?: string }) {
   const [here, setHere] = useState<Spot | 'asking' | 'unknown' | null>(null)
-  const [region, setRegion] = useState('')
+  const [region, setRegion] = useState(wanted in courseRegions ? wanted : '')
   const [easy, setEasy] = useState(false)
   const [all, setAll] = useState(false)
   const near = here !== null && !easy

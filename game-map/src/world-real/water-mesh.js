@@ -9,11 +9,29 @@ function distanceToSegment(x,z,a,b) {
   return Math.hypot(x-a[0]-dx*v,z-a[1]-dz*v);
 }
 
+/** Direction of the current: the mapped waterways point downstream, and the nearer one counts for more. */
+export function currentAt(flows) {
+  const segments = flows.flatMap(line => line.slice(1).map((b, index) => ({ a: line[index], b })));
+  return (x, z) => {
+    let east = 0, south = 0;
+    for (const { a, b } of segments) {
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (!length) continue;
+      const weight = Math.min(length, 60) / (distanceToSegment(x, z, a, b) ** 3 + 40) / length;
+      east += (b[0] - a[0]) * weight;
+      south += (b[1] - a[1]) * weight;
+    }
+    const total = Math.hypot(east, south) || 1;
+    return [east / total, south / total];
+  };
+}
+
 export function waterGeometry(polygons,pitch,bounds) {
-  const positions=[], bank=[];
+  const positions=[], bank=[], current=[];
+  const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []));
   const edges = shoreline(polygons, bounds);
   const shoreDistance = ([x, z]) => {
-    let nearest = 11;
+    let nearest = 40;
     for (const { a, b } of edges) nearest = Math.min(nearest, distanceToSegment(x,z,a,b));
     return nearest;
   };
@@ -29,7 +47,7 @@ export function waterGeometry(polygons,pitch,bounds) {
       }
       const clockwise=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0;
       for(const point of (clockwise?[a,c,b]:[a,b,c])){
-        positions.push(point[0],-point[1],0);bank.push(shoreDistance(point));
+        positions.push(point[0],-point[1],0);bank.push(shoreDistance(point));current.push(...flowAt(...point));
       }
     }
     for(const face of faces)subdivide(...face.map(i=>[points[i].x,points[i].y]),0);
@@ -37,6 +55,7 @@ export function waterGeometry(polygons,pitch,bounds) {
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute('bankDistance',new THREE.Float32BufferAttribute(bank,1));
+  geo.setAttribute('current',new THREE.Float32BufferAttribute(current,2));
   geo.computeBoundingSphere();
   return geo;
 }

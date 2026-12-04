@@ -5,10 +5,17 @@ import type { Spot } from './distance'
 
 // Degrees in one picture of public/maps/streets, as db/places/build_streets.py cuts them.
 const tile = { latitude: 0.01, longitude: 0.0125 }
-const widest = 300, tallest = 160
+const widest = 300, tallest = 300
 
-/** The city's streets around a point, about two metres to a pixel. `onMove` gets the point under the middle while the map is dragged. */
-export function StreetMap({ at, onMove, label, size = 560, children }: { at: Spot; onMove?: (spot: Spot) => void; label: string; size?: number; children?: ReactNode }) {
+/** Where a point lies on the map, in pixels from the middle. */
+export function streetOffset(point: Spot, middle: Spot, size: number) {
+  return { left: (point.longitude - middle.longitude) / tile.longitude * size, top: (middle.latitude - point.latitude) / tile.latitude * size }
+}
+
+/** The city's streets around a point, about two metres to a pixel. With `onMove` the map can be dragged and reports the point under its middle. */
+export function StreetMap({ at, onMove, label, size = 560, still, children }: {
+  at: Spot; onMove?: (spot: Spot) => void; label: string; size?: number; still?: boolean; children?: ReactNode
+}) {
   const held = useRef<{ x: number; y: number; at: Spot } | null>(null)
   const x = at.longitude / tile.longitude, y = -at.latitude / tile.latitude
   const tiles = []
@@ -17,8 +24,9 @@ export function StreetMap({ at, onMove, label, size = 560, children }: { at: Spo
   }
   const move = (from: Spot, right: number, down: number) => onMove?.({
     latitude: from.latitude + down / size * tile.latitude, longitude: from.longitude - right / size * tile.longitude })
-  return <div className="streets" role="group" aria-label={label} tabIndex={onMove && 0}
+  return <div className={still ? 'streets still' : 'streets'} role={onMove ? 'group' : 'img'} aria-label={label} tabIndex={onMove && 0}
     onPointerDown={event => {
+      if (!onMove) return
       event.currentTarget.setPointerCapture(event.pointerId)
       held.current = { x: event.clientX, y: event.clientY, at }
     }}
