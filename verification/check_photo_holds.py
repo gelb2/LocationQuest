@@ -84,5 +84,5 @@ def check_photo_holds(request, query, inspect, photo, used_elsewhere, reviewer_c
     assert call("POST", "/api/session/login", login, **far)[0] == 401
     query("UPDATE request_counts SET ends_at = clock_timestamp() - interval '1 second'")
     assert call("POST", "/api/session/login", login, **near)[0] == 401
-    assert "2001" not in query("SELECT string_agg(encode(bucket, 'escape'), '') FROM request_counts")
+    assert query("SELECT count(*) FROM request_counts WHERE position('2001'::bytea IN bucket) > 0") == "0"
     print(f"달리는 속도로 코스 두 개를 완주한 사진 {honest}장을 모두 자동 승인했습니다. 순간 이동·재사용 두 종류·가린 렌즈·좌표 복사는 운영자 심사에 남았습니다. 상한을 넘은 통신망의 로그인만 거절했습니다.")
