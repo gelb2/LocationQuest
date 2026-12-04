@@ -58,6 +58,9 @@ def compile_scene(catalog, cache, fetch):
                                       "bridges", "buildings", "trees", "landmarks")) < 1:
         raise ValueError("A required visual layer has no features")
 
+    for label in LAYER_NAMES[1:]:
+        for name, items in layers[label].items():
+            layers[label][name] = [{key: value for key, value in item.items() if value is not None} for item in items]
     contents = {name: encoded({"schemaVersion": 1, "layer": name, "data": data}) for name, data in layers.items()}
     checks = {name: sha256(data).hexdigest() for name, data in contents.items()}
     release = sha256(encoded({"catalog": spec, "layers": checks})).hexdigest()

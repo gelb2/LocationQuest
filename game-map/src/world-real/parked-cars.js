@@ -1,47 +1,11 @@
 import * as THREE from 'three';
 import { parkingBays } from '../mapped/parking.js';
+import { carMaterial, carModel } from './car-model.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 
 export const paints = ['#e8e8e4', '#d9dbda', '#2b2e33', '#6d7378', '#f2f1ec', '#31496b', '#8d2f2a', '#b9bcbd'].map(value => new THREE.Color(value));
 
-export function carBody() {
-  // Side profile of a small sedan: body and cabin share one extruded outline.
-  const shape = new THREE.Shape();
-  for (const [index, [x, y]] of [[-2.15, .32], [-2.15, .82], [-1.5, .95], [-.95, 1.42], [.65, 1.44], [1.25, .96], [2.05, .84], [2.15, .32]].entries()) {
-    if (index) shape.lineTo(x, y);
-    else shape.moveTo(x, y);
-  }
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: 1.66, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 1 });
-  geometry.translate(0, 0, -.83);
-  return geometry;
-}
-
-export function carDark() {
-  const parts = new GeometryBatch();
-  const panel = (x0, x1, y0, y1, z) => {
-    const [a, b, c, d] = [[x0, y0, z], [x1, y0, z], [x1 - .12, y1, z], [x0 + .28, y1, z]];
-    const order = z > 0 ? [[a, b, c], [a, c, d]] : [[a, c, b], [a, d, c]];
-    for (const triangle of order) parts.triangle(...triangle);
-  };
-  // Windscreen and rear window lie just outside the sloping roof posts.
-  for (const [x0, y0, x1, y1] of [[1.24, 1.0, .74, 1.41], [-1.0, 1.39, -1.47, 1.0]]) {
-    const [a, b, c, d] = [[x0, y0, .74], [x0, y0, -.74], [x1, y1, -.7], [x1, y1, .7]].map(([x, y, z]) => [x + Math.sign(x0) * .075, y + .06, z]);
-    for (const triangle of [[a, b, c], [a, c, b], [a, c, d], [a, d, c]]) parts.triangle(...triangle);
-  }
-  for (const side of [-.9, .9]) {
-    panel(-1.25, .95, .97, 1.34, side);
-    for (const x of [-1.32, 1.32]) {
-      for (let step = 0; step < 10; step++) {
-        const p = angle => [x + Math.cos(angle) * .33, .33 + Math.sin(angle) * .33, side * 1.015];
-        const from = p(step * Math.PI / 5), to = p((step + 1) * Math.PI / 5), center = [x, .33, side * 1.015];
-        parts.triangle(...(side > 0 ? [center, from, to] : [center, to, from]));
-      }
-    }
-  }
-  const mesh = parts.mesh(new THREE.MeshBasicMaterial());
-  mesh.material.dispose();
-  return mesh.geometry;
-}
+export const parkedKinds = ['sedan', 'suv', 'sedan', 'van', 'sedan', 'truck', 'suv'];
 
 export function assembleParking(group, data, ground, paint, compact) {
   const lines = new GeometryBatch(), cars = [];
@@ -55,23 +19,25 @@ export function assembleParking(group, data, ground, paint, compact) {
       lines.triangle(a, c, b);
       lines.triangle(a, d, c);
     }
-    if (car) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 3 ? 0 : Math.PI)]);
+    if (car) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 3 ? 0 : Math.PI), seed]);
   }
   addBatch(group, lines, paint);
-  if (!cars.length) return;
-  const body = new THREE.InstancedMesh(carBody(), new THREE.MeshStandardMaterial({ name: 'Car paint', roughness: .32, metalness: .25 }), cars.length);
-  const dark = new THREE.InstancedMesh(carDark(), new THREE.MeshStandardMaterial({ name: 'Car glass and tyres', color: '#1d2327', roughness: .34 }), cars.length);
-  const model = new THREE.Object3D();
-  for (const [index, [x, z, color, facing]] of cars.entries()) {
-    model.position.set(x, ground(x, z), z);
-    model.rotation.y = facing;
-    model.updateMatrix();
-    body.setMatrixAt(index, model.matrix);
-    dark.setMatrixAt(index, model.matrix);
-    body.setColorAt(index, paints[color]);
+  const model = new THREE.Object3D(), material = carMaterial('Car paint');
+  for (const kind of new Set(parkedKinds)) {
+    const own = cars.filter(([, , , , seed]) => parkedKinds[seed % parkedKinds.length] === kind);
+    if (own.length) for (const range of [[0, 110], [110, 400]]) {
+      const mesh = new THREE.InstancedMesh(carModel(kind, range[0] > 0), material, own.length);
+      own.forEach(([x, z, color, facing], index) => {
+        model.position.set(x, ground(x, z), z);
+        model.rotation.y = facing;
+        model.updateMatrix();
+        mesh.setMatrixAt(index, model.matrix);
+        mesh.setColorAt(index, paints[color]);
+      });
+      mesh.name = material.name;
+      mesh.userData.range = range;
+      mesh.castShadow = mesh.receiveShadow = true;
+      group.add(mesh);
+    }
   }
-  body.name = body.material.name;
-  dark.name = dark.material.name;
-  body.castShadow = body.receiveShadow = true;
-  group.add(body, dark);
 }

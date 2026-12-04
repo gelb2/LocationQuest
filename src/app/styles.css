@@ -120,7 +120,7 @@ progress::-moz-progress-bar { background: #fac84d; }
 .streets > div { position: absolute; left: 50%; top: 50%; }
 .streets img { position: absolute; max-width: none; pointer-events: none; }
 .pin { position: absolute; width: 22px; height: 22px; margin: -11px; rotate: 45deg; background: #fac84d; border: 3px solid #172c31; }
-.me { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: #2f7de1; border: 3px solid #fff; box-shadow: 0 0 0 2px #172c31; }
+.here { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: #2f7de1; border: 3px solid #fff; box-shadow: 0 0 0 2px #172c31; }
 .picker { width: 100%; }
 .picker p { margin: 0 0 8px; }
 .picker .pair { margin-top: 12px; }

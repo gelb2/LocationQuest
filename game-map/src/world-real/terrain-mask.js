@@ -112,6 +112,11 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
       drawPolygon(ctx, building);
       ctx.stroke();
     }
+    ctx.fillStyle = '#000';
+    for (const park of data.surface.green) {
+      drawPolygon(ctx, park);
+      ctx.fill('evenodd');
+    }
     ctx.lineWidth = 8;
     for (const road of data.mobility.roads.filter(item => ['secondary', 'tertiary', 'residential', 'carriageway'].includes(item.role))) {
       drawPolygon(ctx, road);
