@@ -5,7 +5,7 @@ import { notFound, redirect } from 'next/navigation'
 import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
 import { QuestOfferPanel } from '@/features/start-quest'
-import { CourseFacts, CourseMap, courseMapFile, courseName, HowTo } from '@/entities/quest/course'
+import { CourseFacts, CourseMap, courseMapFile, courseName, courseSpot, HowTo } from '@/entities/quest/course'
 import { questStateLabel } from '@/entities/quest/contract'
 import { courseJourney, currentEdition, offeredSpot, sharedCourse } from '@/entities/quest/journey.server'
 import { FinishCard } from '@/entities/quest/finish-card'
@@ -44,12 +44,14 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const missed = steps.filter(step => ['expired', 'failed', 'cancelled'].includes(step.state)).length
   const total = found.reduce((sum, step) => sum + (step.seconds ?? 0), 0)
   const complete = places > 0 && found.length >= places
+  const { region } = courseSpot(title)
   return <section className="sheet run">
     <div className="lead">
       <h1>{title ?? '미션'}</h1>
       {complete ? <div className="finish">
         <strong>코스 완주</strong>
         <p>{places}곳을 모두 찾았습니다. 걸린 시간은 모두 {durationLabel(total)}입니다.</p>
+        {region && <p><Link href="/account#stamps">{region} 도장</Link>을 받았습니다.</p>}
       </div> : offer.outcome === 'no_candidate' ? <div className="finish ended">
         <strong>{journey.paused ? '코스 일시 중지' : '남은 미션 없음'}</strong>
         {journey.paused ? <p>운영자가 새 미션을 잠시 멈췄습니다. 찾은 장소는 그대로 남습니다.</p>

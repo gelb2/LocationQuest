@@ -52,7 +52,7 @@ if __name__ == "__main__":
     for old in folder.glob("*.svg"):
         old.unlink()
     for (column, row), roads in tiles.items():
-        labels = "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="7"/><text x="{x + 12:.0f}" y="{y + 8:.0f}">{name.removesuffix(" 정류장")}</text>'
+        labels = "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="7"/><text x="{x + 22:.0f}" y="{y + 8:.0f}">{name.removesuffix(" 정류장")}</text>'
                          for name, (x, y) in ((name, (x - column * SIZE, y - row * SIZE)) for name, (x, y) in names.items())
                          if -420 < x < SIZE + 10 and -30 < y < SIZE + 30)
         (folder / f"{column}_{-row}.svg").write_text(

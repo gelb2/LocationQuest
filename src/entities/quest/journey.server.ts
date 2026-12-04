@@ -122,3 +122,10 @@ export async function remainingSpots(accountId: string | null, runId: string) {
        WHERE participant.account_id = $1 AND issue.quest_identity_id = definition.quest_identity_id AND issue.state = 'approved')`, [accountId, runId])
   return rows
 }
+
+export async function foundCount(accountId: string) {
+  const { rows: [row] } = await db().query<{ count: number }>(
+    `SELECT count(*)::integer AS count FROM program_participations participant JOIN quest_issues issue USING (participation_id)
+     WHERE participant.account_id = $1 AND issue.state = 'approved'`, [accountId])
+  return row.count
+}
