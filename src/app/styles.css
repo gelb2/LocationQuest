@@ -113,6 +113,7 @@ div.pair { margin-bottom: 12px; }
 .inset .still { width: 126px; height: 84px; margin: 0; border: 3px solid #172c31; }
 .pixels { image-rendering: pixelated; }
 .steps-done p { margin: 0 0 6px; }
+.steps-done progress { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .steps-done div { display: flex; flex-wrap: wrap; gap: 9px 10px; padding: 4px 4px 14px; }
 .steps-done i { width: 16px; height: 16px; rotate: 45deg; border: 2px solid #172c31; background: #f6f9f6; }
 .steps-done i.on { background: #3f9a63; }

@@ -17,7 +17,8 @@ export function CourseBoard({ course, found = [], ended }: { course: { id: strin
 export function Steps({ name, done, places, children }: { name: string; done: number; places: number; children?: ReactNode }) {
   return <div className="steps-done">
     <p>{children ?? `장소 ${places}곳 중 ${done}곳 찾음`}</p>
-    <div role="progressbar" aria-label={name + ' 진행'} aria-valuemax={places} aria-valuenow={done}>
+    <progress max={places || 1} value={done} aria-label={name + ' 진행'} />
+    <div aria-hidden="true">
       {Array.from({ length: Math.min(places, 24) }, (_, index) => <i key={index} className={index < done ? 'on' : undefined} />)}
     </div>
   </div>
