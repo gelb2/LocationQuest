@@ -13,6 +13,8 @@ import { webSignInConfig } from '@/shared/server/web-session/config'
 
 const snsNames: Record<string, string> = { google: 'Google', kakao: '카카오' }
 
+export const metadata = { title: '내 기록' }
+
 export default async function Account({ searchParams }: { searchParams: Promise<{ sns?: string }> }) {
   const actor = await readActor()
   const [profile, points, record, quests, found] = actor ? await Promise.all([accountProfile(actor.accountId),
@@ -25,8 +27,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     {profile && <>
       {record && <RecordCard record={record} points={points} />}
       {found.length > 0 && <><h2>장소 도감</h2>
-        <ul className="collection album">{found.map((item, index) => <li key={item.issueId}><Link href={'/quests/' + item.issueId}>
-          <FoundPhoto place={item.place} photoId={index < 6 ? item.photoId : null} /><span>{item.place}</span>
+        <ul className="collection album">{found.map(item => <li key={item.issueId}><Link href={'/quests/' + item.issueId}>
+          <FoundPhoto place={item.place} photoId={item.photoId} small /><span>{item.place}</span>
         </Link></li>)}</ul></>}
       {quests.some(quest => quest.state !== 'approved') && <><h2>다른 미션</h2>
         <ul className="rows">{quests.filter(quest => quest.state !== 'approved').map(quest => <li key={quest.id}>
@@ -38,7 +40,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     </>}
     {profile && !profile.nickname && <>
       <h2>다른 기기에서 이어 하기</h2>
-      <p>닉네임을 등록하면 다른 기기에서 이 기록을 열 수 있습니다. 순위에는 이 닉네임이 표시됩니다. 등록하지 않고 로그아웃하면 다시 열 수 없습니다.</p>
+      <p>닉네임을 등록하면 다른 기기에서 이 기록을 엽니다. 등록하지 않고 로그아웃하면 다시 열 수 없습니다. 닉네임은 순위에 표시됩니다.</p>
       <AccountForm mode="register" />
     </>}
     {profile && config && <>
@@ -56,7 +58,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {config && <form method="post" action="/api/session/start"><button className="secondary wide" type="submit">{provider}로 로그인</button></form>}
     </>}
     {profile && !profile.nickname && <details><summary>다른 계정으로 로그인</summary>
-      <p>로그인하면 이 기기에는 닉네임 계정이 열립니다. 등록하지 않은 지금 기록은 다시 열 수 없습니다.</p>
+      <p>다른 계정으로 로그인하면 지금 기록은 다시 열 수 없습니다.</p>
       <AccountForm mode="login" next="/" />
     </details>}
     {!profile?.nickname && <details><summary>비밀번호를 잊었습니다</summary><AccountForm mode="recover" next="/" /></details>}

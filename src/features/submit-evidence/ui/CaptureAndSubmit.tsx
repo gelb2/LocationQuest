@@ -6,6 +6,7 @@ import { approvalRadius, metersBetween, type Spot } from '@/entities/quest/dista
 import { followPosition, positionNow } from '@/entities/quest/position'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 import { formatQuestTime } from '@/shared/ui/quest-time'
+import { tooMany } from '@/shared/ui/too-many'
 
 const widestError = 30
 
@@ -105,7 +106,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
       })
       if (!response.ok) {
         const body = await response.json()
-        setMessage(body.code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : '촬영 요청을 다시 시도하세요.')
+        setMessage(body.code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : response.status === 429 ? tooMany : '카메라를 준비하지 못했습니다. 다시 누르세요.')
         return
       }
       const current = await response.json() as CaptureView
@@ -211,6 +212,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
     } catch (error) {
       const code = error instanceof Error ? error.message : ''
       if (code === 'DEADLINE_PASSED') setMessage('제출 시간이 지났습니다.')
+      else if (code === 'TOO_MANY_REQUESTS') setMessage(tooMany)
       else if (code === 'CAPTURE_EXPIRED' || code === 'Capture expired') {
         session.current = null
         startKey.current = null

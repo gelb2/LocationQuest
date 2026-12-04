@@ -19,7 +19,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const id = await params.then(row => row.id).then(requireUuid).catch(() => notFound())
   const item = await reviewState(actor.accountId, id)
   if (!item) notFound()
-  const next = item.state === 'in_review' ? undefined : (await reviewQueue(actor.accountId)).find(row => row.id !== id)
+  const next = (await reviewQueue(actor.accountId)).find(row => row.id !== id)
   return <section className="sheet operator-sheet review">
     {item.inspection === 'ready' && <img className="review-image" src={'/api/evidence/' + item.fileId + '/preview'} alt="접수 사진" />}
     <div>
@@ -33,7 +33,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     {item.state === 'in_review' && item.inspection === 'bad_file' && <p>사진 파일을 읽을 수 없습니다.</p>}
     {item.state === 'in_review' && item.inspection === 'inspection_failed' && <p>재시도 한도까지 사진 검사를 완료하지 못했습니다.</p>}
     {item.state === 'in_review' && item.inspection !== 'queued' &&
-      <ReviewForm id={id} version={item.version} valid={item.inspection === 'ready'} />}
+      <ReviewForm id={id} version={item.version} valid={item.inspection === 'ready'}
+        next={'/admin/submissions' + (next ? '/' + next.id : '')} />}
     {item.state !== 'in_review' && <><p className="state approved">판정이 저장됐습니다.</p>
       {next ? <ButtonLink href={'/admin/submissions/' + next.id}>다음 사진 심사</ButtonLink> : <p>심사할 사진이 더 없습니다.</p>}</>}
     <p className="back"><Link href="/admin/submissions">사진 심사 목록</Link></p>
