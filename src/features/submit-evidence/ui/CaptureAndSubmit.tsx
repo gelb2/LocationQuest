@@ -6,7 +6,15 @@ import { approvalRadius, metersBetween, type Spot } from '@/entities/quest/dista
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 import { formatQuestTime } from '@/shared/ui/quest-time'
 
-export function CaptureAndSubmit({ issueId, spot }: { issueId: string; spot: Spot }) {
+const widestError = 30
+
+function approach(coords: GeolocationCoordinates, spot: Spot) {
+  if (coords.accuracy > widestError) return `위치 오차가 약 ${Math.round(coords.accuracy)}m입니다. 하늘이 보이는 곳에서 잠시 기다리세요.`
+  const distance = metersBetween(coords, spot)
+  return distance <= approvalRadius ? '촬영 지점 안입니다.' : `촬영 지점까지 약 ${Math.round(distance).toLocaleString('ko-KR')}m`
+}
+
+export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; spot: Spot; action: string }) {
   const router = useRouter()
   const source = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
@@ -51,6 +59,7 @@ export function CaptureAndSubmit({ issueId, spot }: { issueId: string; spot: Spo
     watch.current = navigator.geolocation.watchPosition(position => {
       latest.current = position
       if (taken.current) keepLocation()
+      else setPlace(approach(position.coords, spot))
     }, () => undefined,
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 })
   }
@@ -200,10 +209,13 @@ export function CaptureAndSubmit({ issueId, spot }: { issueId: string; spot: Spo
   if (receipt) return <p role="status">
     기한 내 사진 접수 · <time dateTime={receipt.acceptedAt}>{formatQuestTime(receipt.acceptedAt)}</time>
   </p>
-  return <section className="capture" aria-label="사진 인증">
+  return <section className={camera || photo ? 'capture shooting' : 'capture'} aria-label="사진 인증">
+    {(camera || photo) && <p className="order">{action}</p>}
     <video ref={source} hidden={!camera} muted playsInline />
     {photo && preview && <img src={preview} alt="찍은 사진" />}
     {!photo && !camera && <button type="button" disabled={pending} onClick={openCamera}>카메라 열기</button>}
+    {(camera || photo) && <p className="whereabouts">{place || '위치를 확인하는 중입니다.'}</p>}
+    {message && <p role="status">{message}</p>}
     {camera && <div className="actions">
       <button type="button" onClick={takePhoto}>사진 찍기</button>
       <button type="button" className="secondary" onClick={() => {
@@ -219,7 +231,5 @@ export function CaptureAndSubmit({ issueId, spot }: { issueId: string; spot: Spo
         setMessage('')
       }}>다시 찍기</button>}
     </div>}
-    {photo && place && <p>{place}</p>}
-    {message && <p role="status">{message}</p>}
   </section>
 }
