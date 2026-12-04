@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { hashId } from '../mapped/spatial.js';
+import { coverAt } from './surroundings.js';
 import { crownShape, treeSurfaces } from './tree-materials.js';
 
 const pitch = 10.5, chunk = 260;
@@ -16,14 +17,15 @@ const near = ({ west, east, north, south }, x, z) => x > west && x < east && z >
 const touches = (item, x, z, reach) => near(item, x, z)
   && [[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]].some(([dx, dz]) => containsPoint(item.shape, [x + dx, z + dz]));
 
-/** Open ground away from buildings, streets and the river is wooded. Parks keep scattered trees and places stay in view. */
+/** Trees stand where the satellite land cover records them, clear of buildings, streets and the river. Places stay in view. */
 export function woodland(data) {
   if (planted.has(data)) return planted.get(data);
-  const { origin: [west, north], pitch: cell, cols, rows } = data.elevation;
+  const { cover, buildings: distant } = data.elevation.surroundings;
+  const { origin: [west, north], pitch: cell, cols, rows } = cover, covered = coverAt(cover);
   const buildings = data.structures.buildings.map(boxed(20));
   const roads = [...data.mobility.roads, ...data.mobility.bikePaths, ...data.street.roadSurfaces, ...data.street.parkingLots].map(boxed(6));
-  const wet = [...data.surface.water, ...data.surface.riverZone].map(boxed(9));
-  const parks = data.surface.green.filter(shape => shape.role === 'park').map(boxed(0));
+  const river = data.elevation.surroundings.water.map(([ring, ...holes]) => ({ ring, holes }));
+  const wet = [...data.surface.water, ...data.surface.riverZone, ...river].map(boxed(9));
   const fields = data.surface.green.filter(shape => shape.role === 'pitch').map(boxed(5));
   const places = data.places.landmarks.filter(place => place.point && !place.live);
   const trees = [];
@@ -35,8 +37,11 @@ export function woodland(data) {
       if (buildings.some(item => near(item, px, pz))) continue;
       if (wet.some(item => touches(item, px, pz, 8)) || fields.some(item => near(item, px, pz))) continue;
       if (roads.some(item => touches(item, px, pz, 5))) continue;
+      const kind = covered(px, pz);
+      if (kind !== '0' && (kind !== '1' && kind !== '2' || chance > 5)) continue;
+      if (distant.some(([bx, bz, length, width]) => Math.abs(px - bx) < length / 2 + 6 && Math.abs(pz - bz) < Math.max(length, width) / 2 + 6)) continue;
       const gap = Math.min(...places.map(({ point }) => Math.hypot(px - point[0], pz - point[1])));
-      const density = parks.some(item => touches(item, px, pz, 0)) ? 22 : 92;
+      const density = 92;
       if (gap < 22 || chance > (gap < 75 ? density * .3 : density)) continue;
       trees.push({ x: px, z: pz, seed });
     }

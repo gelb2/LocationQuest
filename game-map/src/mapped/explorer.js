@@ -11,6 +11,8 @@ function showCredit(panel) {
     ['© OpenStreetMap 기여자 · ODbL','https://www.openstreetmap.org/copyright'],
     ['국토교통부 GIS건물통합정보 · CC BY','https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18'],
     ['소상공인시장진흥공단 상가정보','https://www.data.go.kr/data/15083033/fileData.do'],
+    ['주변 건물 · Overture Maps','https://docs.overturemaps.org/attribution/'],
+    ['토지 피복 · © ESA WorldCover 2021','https://esa-worldcover.org/en'],
     ['Copernicus GLO-30 출처','https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM'],
   ]) {
     const link=document.createElement('a');link.className='attribution';link.textContent=text;link.href=url;panel.append(link);

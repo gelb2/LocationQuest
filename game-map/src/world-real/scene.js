@@ -21,6 +21,7 @@ import { sceneResources } from '../webgl-resources.js';
 import { makeDetailRange } from './detail-range.js';
 import { assembleStreetObjects } from './street-objects.js';
 import { assembleWoodland } from './woodland.js';
+import { assembleSurroundings, groundAround } from './surroundings.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
@@ -107,7 +108,9 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     return frontage?.treeAt(tree) ?? tree;
   });
   const leaves = assembleVegetation(world, trees, compact);
-  assembleWoodland(world, data, terrainAt, compact);
+  const around = groundAround(data.elevation, terrainAt);
+  assembleWoodland(world, data, around, compact);
+  assembleSurroundings(scene, data, around, mats, { compact, anisotropy: renderer.capabilities.getMaxAnisotropy() });
   const fixtures = assembleStreetObjects(world, data, roadAt, mats);
   const cover = makeGroundCover(data, terrainAt, compact);
   world.add(cover.mesh);
