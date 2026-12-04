@@ -530,7 +530,7 @@ def verify(port):
                 assert decision["latestReceiptAt"] == accepted["time"]
                 html = request("GET", "/quests/" + issue, Cookie=cookie)[2]
                 assert "기한 내 사진 접수" in html and "미션 성공" in html
-                assert "다음 미션 확인" in html
+                assert 'approved fresh"' in html and "다음 미션 확인" in html
                 award = query("SELECT award_id FROM test_reward_awards")
                 home = request("GET", "/", Cookie=cookie)[2]
                 assert 'href="/quests/' + issue + '"' in home and "새로 성공한 미션" in home
@@ -544,7 +544,7 @@ def verify(port):
                 assert query("SELECT count(*) FROM test_reward_claims") == "1"
                 assert "새로 성공한 미션" not in request("GET", "/", Cookie=cookie)[2]
                 html = request("GET", "/quests/" + issue, Cookie=cookie)[2]
-                assert '"score kept"' in html and "다음 미션 확인" in html
+                assert 'approved"' in html and "다음 미션 확인" in html
                 subprocess.run(["node", "verification/check-far-offer.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 browser_phase("next", issue)
                 following = query("SELECT issue_id FROM quest_issues WHERE state = 'issued'")
