@@ -124,7 +124,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
 
   const shore = makeShoreHighlights(data.surface.water, data.manifest.bounds, data.elevation.waterY);
   scene.add(shore.mesh);
-  const sky = riverSky();
+  const sky = riverSky(compact);
   scene.add(sky.mesh);
   const reflections = [];
   if (terminal) {

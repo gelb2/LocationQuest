@@ -5,7 +5,7 @@ import { profiles, projectShadow } from '../lighting.js';
 import { GeometryBatch } from './geometry.js';
 
 // One colour per satellite class: trees, shrubs, grass, fields, built, bare ground, water and wetland.
-const classColors = { 0: '#43582f', 1: '#5f7240', 2: '#5c7538', 3: '#6b773d', 4: '#7f7d76', 5: '#a29a86', 7: '#4a686a', 8: '#70855f' };
+const classColors = { 0: '#43582f', 1: '#5f7240', 2: '#7d9450', 3: '#818a52', 4: '#7f7d76', 5: '#a29a86', 7: '#4a686a', 8: '#70855f' };
 const plots = ['#8f8d85', '#84827b', '#757471', '#969388', '#878174', '#6c7064'];
 const houses = [0, 1, 2, 3, 4, 6];
 
@@ -97,8 +97,11 @@ function landMaterial(map, reach, detail) {
       vec4 land = texture2D(map, vMapUv), bent = texture2D(map, vMapUv + (clump.rb - .5) * ${(5 / reach).toFixed(5)});
       // The edge of a wood is ragged, the edge of a street is not.
       land = mix(land, bent, smoothstep(.0, .05, min(land.g - max(land.r, land.b), bent.g - max(bent.r, bent.b)) + .02));
+      // Up close the far ground has the grain of asphalt and concrete.
+      float nearLand = 1. - smoothstep(.06, .5, max(length(dFdx(landAt)), length(dFdy(landAt))));
+      land.rgb *= 1. + nearLand * ((texture2D(landDetail, landAt / 2.7).r - .5) * .42 + (texture2D(landDetail, landAt / 17.).g - .4) * .30);
       // Green ground is broken into crowns of light and shade. Streets and roofs stay even.
-      float leafy = smoothstep(.0, .05, land.g - max(land.r, land.b));
+      float leafy = smoothstep(.0, .05, land.g - max(land.r, land.b)) * (1. - .75 * smoothstep(.16, .24, land.g));
       float crown = texture2D(landDetail, mat2(.8, -.6, .6, .8) * landAt / 330.).b * .5 + texture2D(landDetail, landAt / 147.).b * .5;
       float shade = .30 + 1.15 * crown + .35 * (broad.r - .5);
       diffuseColor.rgb *= land.rgb * mix(.90 + .2 * clump.r, shade, leafy);`);

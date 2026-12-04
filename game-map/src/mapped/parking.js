@@ -19,3 +19,24 @@ export function parkingBays(data, gap) {
   }
   return bays;
 }
+
+/** Cars left along the side of residential lanes, clear of crossings, doors and poles. They are dressing too. */
+export function kerbsideCars({ mobility, street, structures }, gap) {
+  const blocked = areaIndex([...structures.buildings, ...street.crosswalks, ...street.parkingLots, ...street.roadSurfaces.filter(shape => shape.role === 'sidewalk')]);
+  const posts = [...street.signals, ...street.lamps, ...street.fences.filter(row => row.role === 'fence')].map(row => row.point), cars = [];
+  for (const road of mobility.roads) {
+    if (!['living_street', 'residential'].includes(road.role)) continue;
+    for (const { path, widthM } of road.middles ?? []) {
+      if (widthM < 4.9 || widthM > 8.4) continue;
+      path.slice(1).forEach(([bx, bz], index) => {
+        const [ax, az] = path[index], length = Math.hypot(bx - ax, bz - az), [dx, dz] = [(bx - ax) / length, (bz - az) / length], side = Math.round(ax + az) % 2 ? 1 : -1;
+        for (let at = 4; at + 4 < length; at += 6.2) {
+          const reach = side * (widthM / 2 - 1.12), x = ax + dx * at - dz * reach, z = az + dz * at + dx * reach, seed = Math.abs(Math.round(x * 11 + z * 5));
+          if (seed % 7 >= gap || posts.some(([px, pz]) => Math.abs(px - x) < 3 && Math.abs(pz - z) < 3)) continue;
+          if (![[0, 0], [2.4, .9], [-2.4, .9], [2.4, -.9], [-2.4, -.9]].some(([u, v]) => blocked(x + dx * u - dz * v, z + dz * u + dx * v))) cars.push({ point: [x, z], axis: [-dz, dx], seed });
+        }
+      });
+    }
+  }
+  return cars;
+}

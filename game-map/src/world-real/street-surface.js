@@ -7,7 +7,7 @@ export const pavingColors = `
     vec3 tone = mix(vec3(.071,.073,.077), vec3(.142,.138,.130), lane);
     // Patches of newer surface and the loose grain between them.
     float relaid = smoothstep(.50,.53, wide.b * .6 + worn.r * .4);
-    tone *= mix(1.10, .80, relaid * (.35 + .65 * lane));
+    tone *= mix(1.06, .88, relaid * (.35 + .65 * lane));
     // Long seams where one strip of asphalt meets the next.
     float seam = smoothstep(.016, .004, abs(fract(meters.x * .081 + wide.r * .06) - .5)) * step(.4, worn.b);
     tone *= 1. - .30 * seam * close;
