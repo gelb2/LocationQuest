@@ -118,9 +118,7 @@ function planPlaces(areas, { actor, state: { places, programs } }) {
         steps.push(expect(`(SELECT outcome FROM submit_place(${[actor, key, current?.id ?? null, current?.version ?? null].map(quote)}, ${
           json({ operation: current ? 'update' : 'create', details })}, ${quote(area.publishReason)}))`, ['saved'], place.name));
         counts[current ? 'updated' : 'created'] += 1;
-        // Publishing a new version opens a paused place.
-        if (current?.status === 'paused') paused ??= '일시 중지 유지';
-        current = { status: 'active', fields: fields(area, place),
+        current = { status: current?.status ?? 'active', fields: fields(area, place),
           address: current?.address ?? `(SELECT place_id FROM place_submissions WHERE submitted_by = ${quote(actor)} AND request_key = ${quote(key)})` };
       }
       if (paused !== undefined && (current.status === 'paused') !== (paused !== false)) {

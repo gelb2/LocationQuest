@@ -26,7 +26,7 @@ try {
   for (let last = null; ;) {
     const { rows } = await client.query(`SELECT file_id, object_key, encode(sha256, 'hex') AS hash, media_type,
         CASE WHEN inspection_state = 'ready' THEN preview_version END AS preview
-      FROM evidence_files WHERE ($1::uuid IS NULL OR file_id > $1) AND object_version = encode(sha256, 'hex') ORDER BY file_id LIMIT 8`, [last]);
+      FROM evidence_files WHERE ($1::uuid IS NULL OR file_id > $1) AND object_version = encode(sha256, 'hex') AND inspection_state <> 'removed' ORDER BY file_id LIMIT 8`, [last]);
     if (!rows.length) break;
     const files = rows.flatMap(row => [[row.object_key, row.hash, row.media_type],
       ...row.preview ? [['previews/' + row.object_key + '.' + row.preview, row.preview, 'image/jpeg']] : []]);

@@ -59,9 +59,17 @@ export async function readEvidence(key: string) {
   return { version: digest.toString('hex'), digest, size: bytes.length, type: sniff(bytes) }
 }
 
-export async function readPreview(key: string, digest: string) {
+function previewPath(key: string, digest: string) {
   if (!/^[a-f0-9]{64}$/u.test(digest)) throw new HttpError(404, 'NOT_FOUND')
-  const bytes = await storage().read('previews/' + requireUuid(key) + '.' + digest)
+  return 'previews/' + requireUuid(key) + '.' + digest
+}
+
+export async function removePreview(key: string, digest: string) {
+  await storage().remove(previewPath(key, digest))
+}
+
+export async function readPreview(key: string, digest: string) {
+  const bytes = await storage().read(previewPath(key, digest))
   if (!bytes) throw new HttpError(404, 'NOT_FOUND')
   return bytes
 }
