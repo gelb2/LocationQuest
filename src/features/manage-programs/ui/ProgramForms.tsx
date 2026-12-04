@@ -41,7 +41,12 @@ export function CreateProgramForm() {
       setMessage('프로그램을 등록했습니다.')
       router.refresh()
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : '저장 결과를 확인하지 못했습니다.')
+      const text = error instanceof Error ? error.message : '저장 결과를 확인하지 못했습니다.'
+      if (text === errors.PROGRAM_CHANGED) {
+        key.current = null
+        router.refresh()
+      }
+      setMessage(text)
     } finally {
       setBusy(false)
     }
