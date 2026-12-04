@@ -13,6 +13,7 @@ import subprocess
 import time
 from uuid import UUID
 
+from check_evidence_review import check_evidence_review
 from check_place_api import check_places
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab, disposable_issuer
@@ -508,6 +509,7 @@ def verify(port):
                 print("쓰기 행 수. 수락 동시 2건 3행, 촬영 세션 2행, 사진 접수 6행, 승인 5행, 동시 수령 1행.")
             check_exhausted_review(request, query, origin, cookie)
             check_photo_reuse(request, query, cookie)
+            check_evidence_review(request, query, writes, origin, cookie, guarded_node, app_env, PG["create_inspection_fixture"])
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_generated_course(request, query, writes, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
                                    guarded_node, app_env)

@@ -272,7 +272,7 @@ def verify_queue_progress(query):
     """) == "t"
 
 
-def create_inspection_fixture(query, account, *, program='season one', run='morning', photo='fixture photo'):
+def create_inspection_fixture(query, account, *, program='season one', run='morning', photo='fixture photo', image=None):
     actor = f"md5('{account}')::uuid"
     query(f"""
         INSERT INTO accounts VALUES ({actor});
@@ -283,9 +283,15 @@ def create_inspection_fixture(query, account, *, program='season one', run='morn
     """).split("|")
     assert outcome == "issued" and issue, f"Could not issue fixture for {account} in {run}: {outcome}"
     session, key = query(f"SELECT session_id, upload_object FROM open_capture({actor}, '{issue}', 'capture')").split("|")
+    if image is None:
+        object_version, digest, size, media = "'v1'", f"sha256('{photo}'::bytea)", 10, "image/jpeg"
+    else:
+        digest = f"sha256(decode('{image.hex()}', 'hex'))"
+        object_version, size = f"encode({digest}, 'hex')", len(image)
+        media = "image/png" if image.startswith(b"\x89PNG\r\n\x1a\n") else "image/jpeg"
     receipt = query(f"""
         SELECT receipt_id FROM finalize_evidence({actor}, '{issue}', '{session}', 'submit',
-          sha256('fixture'::bytea), '{key}', 'v1', sha256('{photo}'::bytea), 10, 'image/jpeg')
+          sha256('fixture'::bytea), '{key}', {object_version}, {digest}, {size}, '{media}')
     """)
     job = query(f"SELECT job_id FROM evidence_jobs WHERE submission_id = '{receipt}'")
     return issue, receipt, job

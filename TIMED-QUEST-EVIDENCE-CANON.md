@@ -8,7 +8,7 @@
 
 ## 현재 구현과 사진 출처
 
-웹판은 브라우저 카메라 영상의 한 프레임을 캔버스에서 JPEG로 인코딩한다. 현재 화면에는 파일 선택이 없고, 접수 API는 요청 본문에서 촬영 세션 ID만 받는다. 서버는 사진 바이트 해시, 크기와 형식을 기록한다. 검사 작업은 파일을 디코딩해 메타데이터를 뺀 검수용 미리보기를 만든다. 위치 채집과 EXIF 필드 추출은 후속 설계에 있다. [사진 인증 조사](research/PHOTO-EVIDENCE-REVIEW-20261203.md)
+웹판은 브라우저 카메라 영상의 한 프레임을 캔버스에서 JPEG로 인코딩한다. 현재 화면에는 파일 선택이 없고, 접수 API는 요청 본문에서 촬영 세션 ID만 받는다. 서버는 사진 바이트 해시, 크기와 형식을 기록한다. 검사기는 원본 EXIF 컨테이너 상태를 `present`, `absent`, `unreadable`, `not_applicable` 가운데 하나로 기록한다. EXIF 블록이 없는 JPEG는 `absent`, 블록이 없는 PNG·WebP는 `not_applicable`이다. EXIF 헤더를 읽지 못하면 `unreadable`을 기록한다. 이전 검사에는 상태가 비어 있을 수 있다. 운영 심사에 상태를 표시하고 사진 방향을 맞춘 미리보기에서 원본 메타데이터를 제거한다. 위치 채집과 EXIF의 좌표·시각 추출은 후속 설계에 있다. [사진 인증 조사](research/PHOTO-EVIDENCE-REVIEW-20261203.md) · [Sharp 메타데이터 읽기](https://sharp.pixelplumbing.com/api-input/#metadata) · [Sharp 방향 적용](https://sharp.pixelplumbing.com/api-operation/#autoorient)
 
 ## 1. 사용자 흐름과 마감
 
@@ -69,7 +69,7 @@ FOR UPDATE SKIP LOCKED;
 | `quest_start_requests` | `participation_id`, `request_key`, `request_digest`, 반환할 `issue_id`. `UNIQUE(participation_id, request_key)`. 참여 행을 잠근 발급 트랜잭션에서 저장한다. |
 | `capture_sessions` | `capture_session_id`, `issue_id`, `created_at`, `expires_at`, 예상 객체 키, `state`. 요청 키와 세션의 연결은 `capture_requests`에 저장한다. 외부 경로는 서버가 결정하고 세션 만료는 퀘스트 마감 이내로 제한한다. 한 발급에 현재 사용 가능한 촬영 세션은 하나다. |
 | `quest_submissions` | `submission_id`, `issue_id`, `capture_session_id`, `attempt_no`, `request_key`, `request_digest`, `accepted_at timestamptz`, `status`. `UNIQUE(issue_id, request_key)`, `UNIQUE(issue_id, attempt_no)`, `UNIQUE(capture_session_id)`. 제출의 세션이 같은 발급에 속하도록 복합 외래 키를 둔다. |
-| `evidence_files` | `file_id`, `submission_id`, 비공개 객체 키와 불변 버전, 실제 형식·크기·해시, 검수용 미리보기 버전과 검사 상태. 삭제 기한 관리는 설계에 남아 있다. MVP는 접수마다 사진 하나를 연결한다. 객체 키·버전의 재연결을 유일 제약으로 막는다. |
+| `evidence_files` | `file_id`, `submission_id`, 비공개 객체 키와 불변 버전, 실제 형식·크기·해시, 검수용 미리보기 버전과 검사 상태, EXIF 상태. 검사 결과와 EXIF 상태는 파일 행에 한 번에 저장한다. 삭제 기한 관리는 설계에 남아 있다. MVP는 접수마다 사진 하나를 연결한다. 객체 키·버전의 재연결을 유일 제약으로 막는다. |
 | `evidence_observations` (설계) | `observation_id`, `submission_id`, 기기 보고 위치·정확도·보고 시각 또는 제한된 EXIF, 거리 구간, 정책 버전, 검사 시각. 원본 좌표·EXIF 접근을 통제하고 보존 기한과 파생 결과를 구분한다. |
 | `evidence_jobs` | `job_id`, `submission_id`, `kind`, `state`, 시도 횟수·예약/임대 시각, 오류 종류. `UNIQUE(submission_id, kind)`로 같은 검사 작업을 중복 등록하지 않는다. |
 | `quest_reviews`, `quest_events` | 담당자와 대상 제출, 요청 키, 판정·사유·시각, 상태 변경 전후와 버전. 새 심사·재심은 행을 추가해 이력을 보존한다. |

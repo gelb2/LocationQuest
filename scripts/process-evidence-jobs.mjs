@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import pg from 'pg';
-import sharp from 'sharp';
+import { prepareEvidencePreview } from './evidence-image.mjs';
 
 const { DATABASE_URL: connectionString, LOCATIONQUEST_LOCAL_FILES: storage } = process.env;
 if (!connectionString || !storage || !isAbsolute(storage) || process.env.VERCEL) {
@@ -16,14 +16,8 @@ const sha256 = data => createHash('sha256').update(data).digest('hex');
 async function inspect(job) {
   const file = await readFile(join(storage, job.object_key));
   if (file.length !== job.byte_count || sha256(file) !== job.object_version) return { result: 'bad_file' };
-  let preview;
-  try {
-    preview = await sharp(file, { limitInputPixels: 16_000_000, failOn: 'warning' })
-      .rotate().resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 82 }).toBuffer();
-  } catch {
-    return { result: 'bad_file' };
-  }
+  const { result, exifStatus, preview } = await prepareEvidencePreview(file);
+  if (result !== 'ready') return { result, exifStatus };
   const digest = sha256(preview);
   const directory = join(storage, 'previews');
   await mkdir(directory, { recursive: true, mode: 0o700 });
@@ -33,7 +27,7 @@ async function inspect(job) {
   } catch (error) {
     if (error.code !== 'EEXIST' || !(await readFile(destination)).equals(preview)) throw error;
   }
-  return { result: 'ready', digest };
+  return { result, digest, exifStatus };
 }
 
 const outcomes = { ready: 0, bad_file: 0, retry: 0, stale: 0 };
@@ -49,8 +43,8 @@ try {
       inspection = { result: 'retry' };
     }
     const { rows: [updated] } = await pool.query(
-      'SELECT finish_evidence_job($1, $2, $3, $4) AS saved',
-      [job.job_id, job.lease_token, inspection.result, inspection.digest ?? null],
+      'SELECT finish_evidence_job($1, $2, $3, $4, $5) AS saved',
+      [job.job_id, job.lease_token, inspection.result, inspection.digest ?? null, inspection.exifStatus ?? null],
     );
     outcomes[updated.saved ? inspection.result : 'stale'] += 1;
   }
