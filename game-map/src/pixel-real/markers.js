@@ -14,7 +14,7 @@ export function pixelMarkers(canvas, places, select) {
         ctx.lineTo(0, 7);
         ctx.lineTo(-7, 0);
         ctx.closePath();
-        ctx.fillStyle = place.live ? '#2f7de1' : chosen ? '#fac84d' : '#e9dfaf';
+        ctx.fillStyle = place.live ? '#2f7de1' : place.done ? '#3f9a63' : chosen ? '#fac84d' : '#e9dfaf';
         ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = '#172c31';

@@ -27,3 +27,18 @@ export function livePlaces(data, configuration) {
   data.places.landmarks.unshift(...added);
   return { self, mission: hasMission ? mission : undefined, locate: coords => put(self, coords.longitude, coords.latitude) };
 }
+
+/** Marks the places the participant has finished. The page works the same without a session or a server. */
+export async function addFinishedPlaces(data, fetcher = fetch) {
+  let places = [];
+  try {
+    const response = await fetcher('/api/me/places', { signal: AbortSignal.timeout(2500) });
+    if (response.ok) places = (await response.json()).places;
+  } catch { /* Opened without the game server, or offline. */ }
+  const ground = groundSampler(data.elevation), [west, north, east, south] = data.manifest.bounds;
+  for (const [index, { name, latitude, longitude }] of places.entries()) {
+    const [x, z] = scenePoint(data.manifest, longitude, latitude);
+    if (!(x > west && x < east && z > north && z < south)) continue;
+    data.places.landmarks.push({ id: 'done-' + index, title: name, point: [x, z], baseY: ground(x, z), done: true });
+  }
+}

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { headers } from 'next/headers'
 import { questStateLabel } from '@/entities/quest/contract'
 import { PlaceStill } from '@/entities/quest/place-still'
-import { participantCourses, participantQuests } from '@/entities/quest/web.server'
+import { claimedPoints, participantCourses, participantQuests } from '@/entities/quest/web.server'
 import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
 import { readActor } from '@/shared/server/auth'
@@ -16,13 +16,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const hosted = origin && (await headers()).get('host') === new URL(origin).host
   const { signin, next } = await searchParams
   const destination = returnPath(next)
-  const [courses, quests] = actor
-    ? await Promise.all([participantCourses(actor.accountId), participantQuests(actor.accountId)]) : [[], []]
+  const [courses, quests, points] = actor
+    ? await Promise.all([participantCourses(actor.accountId), participantQuests(actor.accountId), claimedPoints(actor.accountId)]) : [[], [], 0]
   const joinable = actor || hosted ? await openCourses(actor?.accountId ?? null) : []
   const current = quests.find(quest => quest.state === 'issued' || quest.state === 'needs_resubmission')
   const past = quests.filter(quest => quest !== current)
   return <section className="sheet home">
     <PlaceStill place={current?.place} />
+    {points > 0 && <p className="score"><span>모은 시험 점수</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
     {current && <>
       <h1>{current.place}</h1>
       <p>{questStateLabel[current.state]}</p>
