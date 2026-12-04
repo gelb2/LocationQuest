@@ -1,22 +1,21 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { reviewQueue } from '@/features/review-evidence/web.server'
+import { pendingPhotos } from '@/entities/quest/server/photo-board'
+import { PhotoBoard } from '@/features/review-evidence'
 import { formatQuestTime } from '@/shared/ui/quest-time'
 import { hasRole, readActor } from '@/shared/server/auth'
+
+const holds = { blank: '한 가지 색뿐인 사진', reused: '전에 낸 파일', too_fast: '이동 시간이 너무 짧음', exact_point: '촬영 지점과 똑같은 좌표' }
+const checks = { queued: '파일 검사 중', ready: '', bad_file: '읽을 수 없는 파일', inspection_failed: '파일 검사 실패' }
 
 export default async function ReviewQueuePage() {
   const actor = await readActor()
   if (!actor?.operatorVerified || !await hasRole(actor.accountId, 'quest_reviewer')) notFound()
-  const rows = await reviewQueue(actor.accountId)
+  const photos = await pendingPhotos()
   return <section className="sheet operator-sheet">
     <h1>사진 심사</h1>
-    {rows.length ? <ul className="operator-list review-list">{rows.map(row => <li key={row.id}>
-      <Link className="review-row" href={'/admin/submissions/' + row.id}>
-        {row.fileId ? <img src={'/api/evidence/' + row.fileId + '/preview'} alt="" width={96} height={72} loading="lazy" /> : <span className="pending-photo">검사 중</span>}
-        <span><strong>{row.place}</strong><br />
-          {row.distance === null ? '촬영 위치 없음' : `촬영 지점에서 ${Math.round(row.distance)}m`}<br />
-          {formatQuestTime(row.acceptedAt.toISOString())}</span>
-      </Link>
-    </li>)}</ul> : <p>심사할 사진이 없습니다.</p>}
+    {photos.length ? <PhotoBoard photos={photos.map(photo => ({ id: photo.id, version: photo.version, place: photo.place, action: photo.action,
+      fileId: photo.inspection === 'ready' ? photo.fileId : null,
+      note: [photo.hold && holds[photo.hold], checks[photo.inspection], photo.distance === null ? '촬영 위치 없음' : `촬영 지점에서 ${Math.round(photo.distance)}m`,
+        formatQuestTime(photo.acceptedAt.toISOString())].filter(Boolean).join(' · ') }))} /> : <p>심사할 사진이 없습니다.</p>}
   </section>
 }

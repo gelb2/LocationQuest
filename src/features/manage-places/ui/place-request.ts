@@ -1,4 +1,7 @@
+import { tooMany } from '@/shared/ui/too-many'
+
 const errors: Record<string, string> = {
+  TOO_MANY_REQUESTS: tooMany,
   INVALID_PLACE_INPUT: '이름, 좌표, 가격과 날짜를 확인하세요.',
   INVALID_PLACE_TARGET: '이 장소의 입구와 상품인지 확인하세요.',
   INVALID_PLACE_REASON: '변경 사유를 적으세요.',
