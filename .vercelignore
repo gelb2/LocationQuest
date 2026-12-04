@@ -3,7 +3,8 @@
 /.githooks
 /.next
 /android
-/db
+/db/*
+!/db/migrations
 /design
 /design-review
 /evidence
