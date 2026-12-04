@@ -73,7 +73,7 @@ export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, 
   }
   const damp = projectedBank(banks, project, ground);
   paintDampShore(ctx, damp, camera.scale, texture('dampSoil'), dusk);
-  const streetColor = dusk ? '#474c54' : '#7b7a75';
+  const streetColor = dusk ? '#3d4149' : '#676866';
   streets.surfaces(ctx, camera, dusk, () => {
     ctx.fillStyle = streetColor;
     ctx.fill();
@@ -84,7 +84,8 @@ export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, 
       ctx.globalAlpha = 1;
     }
   });
-  for (const feature of [...data.mobility.roads, ...data.mobility.bikePaths]) {
+  // Streets the city records are drawn above. These are the ways it leaves out.
+  for (const feature of [...data.mobility.roads.filter(road => !road.recorded && road.source === 'osm'), ...data.mobility.bikePaths]) {
     const isTrail = ['footway','cycleway','pedestrian','path','steps','west_sidewalk','east_sidewalk','terminal_paving'].includes(feature.role);
     const link = approach?.links.find(item => item.roadId === feature.id);
     const outline = link ? { ...feature, ring: link.roadRing } : feature;
@@ -99,17 +100,7 @@ export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, 
       ctx.save();
       ctx.clip('evenodd');
     }
-    if (feature.markings && camera.scale > .28) {
-      for (const { type, points } of feature.markings) {
-        ctx.beginPath();
-        points.forEach(([x, z], index) => ctx[index ? 'lineTo' : 'moveTo'](...project(x, z, roadHeight(x, z) + .16)));
-        ctx.strokeStyle = type === 'median' ? (dusk ? '#a08b62' : '#c6bb90') : (dusk ? '#b7b4a5' : '#dfdcc9');
-        ctx.lineWidth = .58;
-        ctx.setLineDash(type === 'median' ? [] : [2.5, 3.5]);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-    } else if (feature.widthM >= 6 && camera.scale > .28) {
+    if (feature.widthM >= 6 && camera.scale > .28) {
       ctx.beginPath();
       for (const line of feature.centerlines ?? []) for (const [index,[x,z]] of line.entries()) {
         const p = project(x, z, roadHeight(x, z) + .16);

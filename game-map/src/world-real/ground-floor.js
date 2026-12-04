@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { areaIndex } from '../mapped/area-index.js';
+import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { GeometryBatch, PaintedBatch, addBatch } from './geometry.js';
 import { interiorMaterial, roomKinds } from './shop-interior.js';
@@ -41,6 +42,31 @@ function signUv(index) {
   return [[right, bottom], [left, bottom], [left, top], [right, top]];
 }
 
+const blade = { width: 40, height: 204, columns: 25, rows: 5 };
+
+/** Signs that stick out of a wall carry the name one syllable below the other. */
+function bladeMaterial(names, compact) {
+  const ratio = compact ? .5 : 1, canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1024 * ratio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio, ratio);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  names.forEach((name, index) => {
+    const [board, ink] = boards[hashId(name) % boards.length], step = Math.min(34, 190 / name.length);
+    const x = index % blade.columns * blade.width, y = Math.floor(index / blade.columns) * blade.height;
+    ctx.fillStyle = board;
+    ctx.fillRect(x, y, blade.width, blade.height);
+    ctx.fillStyle = ink;
+    ctx.font = `700 ${Math.min(31, step)}px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+    [...name].forEach((letter, row) => ctx.fillText(letter, x + blade.width / 2, y + blade.height / 2 + (row - (name.length - 1) / 2) * step));
+  });
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ name: 'Blade signs', map, roughness: .6, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0 });
+}
+
 /** Cloth in the two colours of a sign board. */
 function awning(trims, wall, from, to, height, seed) {
   const cloth = boards[seed % boards.length].map(ink => trims.in(ink)), count = Math.max(2, Math.round((to - from) / .42));
@@ -69,8 +95,8 @@ function streetWalls(item, street, built) {
 }
 
 /** Kept apart from the assembly, so the parts it collected can be released. */
-const shopLights = ({ sign, glass }) => dusk => {
-  sign.emissiveIntensity = dusk ? .55 : 0;
+const shopLights = ({ sign, blade: board, glass }) => dusk => {
+  sign.emissiveIntensity = board.emissiveIntensity = dusk ? .55 : 0;
   glass.userData.dusk.value = dusk ? 1 : 0;
 };
 
@@ -81,8 +107,8 @@ export function assembleGroundFloors(group, data, ground, replaced, compact) {
     if (!names.has(name) && names.size < signCell.columns * signCell.rows) names.set(name, names.size);
     return names.get(name);
   };
-  const trims = new PaintedBatch(), batches = { glass: new GeometryBatch(), sign: new GeometryBatch(), frame: trims.in('#4d5254'), pier: trims.in('#918b80'), door: trims.in('#5b4a3f'), step: trims.in('#8f8c84') };
-  const rooms = [];
+  const trims = new PaintedBatch(), batches = { glass: new GeometryBatch(), sign: new GeometryBatch(), blade: new GeometryBatch(), frame: trims.in('#4d5254'), pier: trims.in('#918b80'), door: trims.in('#5b4a3f'), step: trims.in('#8f8c84') };
+  const rooms = [], blades = [];
   const buildings = data.structures.buildings, built = areaIndex(buildings);
   const street = areaIndex([...data.street.roadSurfaces, ...data.street.parkingLots, ...data.mobility.roads.filter(road => !road.recorded)]);
 
@@ -123,6 +149,17 @@ export function assembleGroundFloors(group, data, ground, replaced, compact) {
       } else if (floor + 2.7 < roofY + 1) entrance(wall, Math.min(wall.length - 1.1, Math.max(1.1, wall.length * (.25 + seed % 50 / 100))), floor, seed, (item.floors ?? 1) > 2);
       continue;
     }
+    const named = shops.find(([storey, name]) => storey > 1 && name.length < 7 && !blades.includes(name)), [{ wall: main }] = fronts;
+    if (named && blades.length < blade.columns * blade.rows && item.heightM > 8 && main.length > 4) {
+      const low = item.baseY + storeys(item).height * 1.1, high = low + 3.2, along = main.length - .35, index = blades.push(named[1]) - 1;
+      relief(trims.in('#3b4043'), main, along - .10, along + .10, low - .05, high + .05, .12, .86);
+      const [u, v] = [index % blade.columns * blade.width / 1024, 1 - Math.floor(index / blade.columns) * blade.height / 1024], [w, h] = [blade.width / 1024, blade.height / 1024];
+      for (const [side, from, to] of [[-.105, .83, .15], [.105, .15, .83]]) {
+        const [a, b, c, d] = [main.at(along + side, low, from), main.at(along + side, low, to), main.at(along + side, high, to), main.at(along + side, high, from)];
+        batches.blade.triangle(a, b, c, [[u, v - h], [u + w, v - h], [u + w, v]]);
+        batches.blade.triangle(a, c, d, [[u, v - h], [u + w, v], [u, v]]);
+      }
+    }
     const street1 = shops.filter(([storey]) => storey === 1);
     let shown = 0;
     for (const [side, { wall, reach }] of fronts.slice(0, 3).entries()) {
@@ -154,14 +191,14 @@ export function assembleGroundFloors(group, data, ground, replaced, compact) {
         if (key % 5 < 2 && reach < 6) awning(trims, wall, left + .2, left + width - .2, floor + 2.76, key >>> 3);
         for (let storey = 2; storey <= 5; storey++) {
           const upstairs = side ? undefined : shops.filter(([level]) => level === storey)[bay];
-          const low = floor + 2.78 + (storey - 1) * 3.2;
+          const low = item.baseY + (storey - .12) * storeys(item).height;
           if (upstairs && low + 1 < roofY) board(upstairs[1], low);
         }
       }
     }
   }
-  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: signMaterial(names, compact) };
-  for (const [name, batch] of [['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
+  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: signMaterial(names, compact), blade: bladeMaterial(blades, compact) };
+  for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
     const mesh = addBatch(group, batch, materials[name], { cast: name === 'trim' });
     if (!mesh) { materials[name].dispose(); continue; }
     mesh.name = materials[name].name;

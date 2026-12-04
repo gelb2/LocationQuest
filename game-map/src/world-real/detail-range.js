@@ -3,8 +3,10 @@ import * as THREE from 'three';
 const cell = 120;
 export const detailLayer = 1;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
-export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass', 'Shop signs',
-  'Guard fences', 'Street walls', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stop names', 'Car paint', 'Car glass and tyres']);
+export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass', 'Shop signs', 'Blade signs',
+  'Guard fences', 'Street walls', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stop names', 'Car paint', 'Utility poles', 'Street signs', 'Street boxes']);
+
+const tiny = new Set(['Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
 
 /** Cuts one merged mesh into squares that share its vertices. */
 export function cutIntoSquares(mesh) {
@@ -53,9 +55,12 @@ export function makeDetailRange(world, compact) {
   let wasClose;
 
   function fill({ mesh, matrices, colors, total }, all) {
+    // A fixture may come in two forms, one for near and one for far. From above only the far one is drawn.
+    const [from, to] = mesh.userData.range ?? [0, reach];
     let count = 0;
-    for (let i = 0; i < total; i++) {
-      if (!all && Math.hypot(matrices[i * 16 + 12] - eye.x, matrices[i * 16 + 14] - eye.z) > reach) continue;
+    for (let i = 0; i < total && !(all && mesh.userData.range && from < 100); i++) {
+      const away = Math.hypot(matrices[i * 16 + 12] - eye.x, matrices[i * 16 + 14] - eye.z);
+      if (!all && (away < from || away >= Math.min(to, reach))) continue;
       mesh.instanceMatrix.array.set(matrices.subarray(i * 16, i * 16 + 16), count * 16);
       if (colors) mesh.instanceColor.array.set(colors.subarray(i * 3, i * 3 + 3), count * 3);
       count++;
@@ -65,18 +70,28 @@ export function makeDetailRange(world, compact) {
     if (colors) mesh.instanceColor.needsUpdate = true;
   }
 
+  /** From above, poles and boxes are smaller than a pixel until the map is enlarged. */
+  function showDetails(enlarged) {
+    for (const part of squares) part.visible = enlarged;
+    for (const { mesh } of crowds) mesh.visible = enlarged || !tiny.has(mesh.name);
+  }
+
   return {
     update(camera) {
       const close = camera.isPerspectiveCamera;
       eye.copy(camera.position);
       if (close === wasClose && (!close || eye.distanceTo(anchor) < step)) {
-        if (!close) for (const part of squares) part.visible = camera.zoom > 2.2;
+        if (!close) showDetails(camera.zoom > 2.2);
         return;
       }
       wasClose = close;
       anchor.copy(eye);
-      for (const part of squares) part.visible = close ? part.geometry.boundingBox.distanceToPoint(eye) < reach : camera.zoom > 2.2;
       for (const crowd of crowds) fill(crowd, !close);
+      if (!close) showDetails(camera.zoom > 2.2);
+      else {
+        for (const part of squares) part.visible = part.geometry.boundingBox.distanceToPoint(eye) < reach;
+        for (const { mesh } of crowds) mesh.visible = true;
+      }
     },
   };
 }

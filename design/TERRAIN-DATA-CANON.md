@@ -56,4 +56,4 @@ ESA WorldCover의 10m 토지 피복은 지도 안팎의 숲 위치와 잔디·�
 
 ## 시내 도로와 보도
 
-광주시 도로면 자료는 한 길을 차도와 보도로 나눠 기록한다. 지형지물 코드 `AD004`를 차도, `AE002`를 보도로 읽는다. 코드 설명서를 구하지 못해 폭과 위치, 횡단보도의 빈자리, 포장 자료의 보도와 맞춰 정했다. 차선은 OpenStreetMap 중심선을 양쪽 경계석의 가운데로 옮겨 만든다. 차로 수와 선의 종류는 폭으로 정한 표현값이다. 교통표지 367개, 도로표지 34개, 소화전 52개, 배전함 30개, 중앙분리대 9곳, 보 2곳도 같은 공개 자료에서 읽는다. [수집](../game-map/tools/geography/collect_street.py) · [조립](../game-map/tools/geography/street_layer.py) · [도로면](https://www.data.go.kr/data/15120688/fileData.do)
+광주시 도로면 자료는 한 길을 차도와 보도로 나눠 기록한다. 지형지물 코드 `AD004`를 차도, `AE002`를 보도로 읽는다. 코드 설명서를 구하지 못해 폭과 위치, 횡단보도의 빈자리, 포장 자료의 보도와 맞춰 정했다. 차선은 OpenStreetMap 중심선을 양쪽 경계석의 가운데로 옮겨 만든다. 차로 수와 선의 종류는 폭으로 정한 표현값이다. 교통표지 367개, 도로표지 34개, 소화전 52개, 배전함 30개, 중앙분리대 9곳, 보 2곳도 같은 공개 자료에서 읽는다. 점용시설 자료의 종류 `JYP005` 485곳은 골목을 따라 25~35m마다 서 있어 전봇대로 읽는다. [수집](../game-map/tools/geography/collect_street.py) · [조립](../game-map/tools/geography/street_layer.py) · [도로면](https://www.data.go.kr/data/15120688/fileData.do)
