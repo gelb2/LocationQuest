@@ -45,7 +45,7 @@ export function PhotoBoard({ photos }: { photos: BoardPhoto[] }) {
       {photo.fileId ? <label>
         <input type="checkbox" disabled={busy} checked={picked.includes(photo.id)} aria-label={photo.place + ' 사진 고르기'}
           onChange={event => setPicked(event.target.checked ? [...picked, photo.id] : picked.filter(id => id !== photo.id))} />
-        <img src={'/api/evidence/' + photo.fileId + '/preview'} alt={photo.place + ' 접수 사진'} loading="lazy" />
+        <img src={'/api/evidence/' + photo.fileId + '/preview?size=small'} alt={photo.place + ' 접수 사진'} loading="lazy" />
       </label> : <span className="pending-photo">사진 없음</span>}
       <p><strong>{photo.action}</strong><br />{photo.note}</p>
       <Link href={'/admin/submissions/' + photo.id}>자세히 보기</Link>
