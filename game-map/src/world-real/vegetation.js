@@ -189,3 +189,14 @@ export function treeRows(streetTrees, woods, ground) {
     }),
   ];
 }
+
+/** Top of the crown over a point. */
+export function crownIndex(rows) {
+  const cell = 3, tops = new Map(), key = (x, z) => Math.round(x / cell) * 8192 + Math.round(z / cell);
+  for (const { x, y, z, height } of rows) for (const dx of [-cell, 0, cell]) for (const dz of [-cell, 0, cell]) {
+    if (dx && dz) continue;
+    const at = key(x + dx, z + dz);
+    tops.set(at, Math.max(tops.get(at) ?? -Infinity, y + height));
+  }
+  return (x, z) => tops.get(key(x, z)) ?? -Infinity;
+}

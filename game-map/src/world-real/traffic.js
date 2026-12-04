@@ -86,11 +86,11 @@ export function makeTraffic(group, data, height, compact) {
         placed[index].copy(model.position);
         model.scale.setScalar(taken ? 0 : 1);
         model.updateMatrix();
-        for (const mesh of [shade, lamps, tails, beam]) mesh.setMatrixAt(index, model.matrix);
+        for (const mesh of [shade, lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, model.matrix);
         const [body, slot] = slots.get(index);
         body.setMatrixAt(slot, model.matrix);
       });
-      for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
+      for (const mesh of meshes) if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
     },
     light(dusk) { lamps.visible = tails.visible = beam.visible = dusk; },
   };

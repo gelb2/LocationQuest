@@ -708,7 +708,7 @@ test('street glass captures facing buildings once per frame and reuses the resul
     for (const probe of probes) probe.light(profiles.dusk, true);
     assert.equal(updateStreetReflections(probes, camera), true);
     assert.equal(towerGlass.envMap, previous);
-    assert.equal(towerGlass.envMapIntensity, .77);
+    assert.equal(towerGlass.envMapIntensity, 1);
   } finally {
     for (const probe of probes) probe.dispose();
     sky.geometry.dispose();

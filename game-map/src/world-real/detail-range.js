@@ -36,7 +36,7 @@ export function cutIntoSquares(mesh) {
 
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
 export function makeDetailRange(world, compact) {
-  const reach = compact ? 190 : 320, step = 14, found = [], squares = [], crowds = [];
+  const reach = compact ? 150 : 320, step = 14, found = [], squares = [], crowds = [];
   world.traverse(mesh => { if (mesh.isMesh && detailNames.has(mesh.name)) found.push(mesh); });
   for (const mesh of found) {
     if (mesh.isInstancedMesh) {

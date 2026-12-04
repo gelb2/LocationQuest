@@ -14,6 +14,7 @@ import { roadIsFootpath } from '../mapped/road-roles.js';
 import { makeGroundCover } from './ground-cover.js';
 import { assembleParking } from './parked-cars.js';
 import { terrainMesh } from './terrain-mesh.js';
+import { makeFilm } from './film.js';
 import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
@@ -33,7 +34,7 @@ import { groundAround } from '../mapped/surroundings.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
-import { makeTrees, treeRows } from './vegetation.js';
+import { crownIndex, makeTrees, treeRows } from './vegetation.js';
 import { makeMappedWater } from './water.js';
 import { terminalPlan } from './street-buildings/terminal-plan.js';
 import { terminalGrade } from './street-buildings/terminal-grade.js';
@@ -44,7 +45,7 @@ import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildi
 import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
 import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
 
-export async function buildScene(renderer, data, { compact, reflection, ground, lifetime, signal }) {
+export async function buildScene(renderer, data, { compact, reflection, ground, lifetime, signal, time }) {
   const scene = new THREE.Scene();
   const resources = sceneResources(scene);
   lifetime.defer(() => resources.release());
@@ -105,7 +106,8 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   ], mats);
   const trees = data.vegetation.trees.map(tree => frontage?.treeAt(tree) ?? tree);
   const around = groundAround(data.elevation, terrainAt);
-  const planting = makeTrees(world, renderer, treeRows(trees, woodland(data), around), compact);
+  const rows = treeRows(trees, woodland(data), around);
+  const planting = makeTrees(world, renderer, rows, compact);
   lifetime.defer(planting.dispose);
   assembleSurroundings(scene, data, around, mats, { compact, anisotropy: renderer.capabilities.getMaxAnisotropy() });
   const fixtures = assembleStreetObjects(world, data, roadAt, mats);
@@ -119,6 +121,9 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   assembleBankJoin(world, data, terrainAt, mats.wetBank, mats.gardenWall);
 
   const detailRange = makeDetailRange(world, compact);
+  // Cars, people and birds move inside their own instances. No object of the world moves as a whole.
+  world.updateMatrixWorld(true);
+  world.updateMatrixWorld = () => {};
 
   const water = makeMappedWater(data, {
     reflection, compact, resolution: compact ? 320 : 640, bedColor: mats.riverbed, materialLayers: mats.detail,
@@ -156,9 +161,13 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const lighting = mappedLighting(scene, renderer, data.manifest.bounds, compact, ground);
   lifetime.defer(() => lighting.dispose());
 
-  function light(dusk) {
-    const profile = regionLight(dusk);
-    lighting.apply(dusk, mats, water, sky);
+  const film = makeFilm(renderer, { compact, sun: lighting.sun, detail: mats.detail, river: mats.terrain.userData.extraTextures[0], bounds: data.manifest.bounds });
+  lifetime.defer(film.dispose);
+
+  function light(time, profile, floor) {
+    const dusk = profile.lamps;
+    lighting.apply(time, profile, mats, water, sky);
+    film.light(profile, floor, data.elevation.waterY);
     if (exterior) exterior.shop.emissiveIntensity = dusk ? .4 : 0;
     fixtures.light(dusk);
     shops(dusk);
@@ -167,11 +176,14 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     shines.light(profile);
     shore.light(dusk);
   }
-  light(false);
+  light(time, regionLight(time, { above: true }), ground(0, 0));
 
   return {
     scene,
+    film,
     roadAt,
+    leafAt: crownIndex(rows),
+    posts: [...data.street.lamps, ...data.street.signals, ...data.street.stops].map(item => item.point),
     fronts,
     // The three modelled buildings are taller than the height their record carries.
     tops: new Map([

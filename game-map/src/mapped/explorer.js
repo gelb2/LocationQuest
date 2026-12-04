@@ -1,4 +1,5 @@
 import { addFinishedPlaces, livePlaces } from './live-places.js';
+import { dayTimeNow, dayTimes } from './day-time.js';
 import { loadMappedScene } from './load-scene.js';
 import { addSpots, nextStep } from './next-step.js';
 import { regionFor, regions } from './regions.js';
@@ -36,8 +37,9 @@ export function startMappedExplorer(configuration) {
   const light=element('light'), detail=element('close-view'), station=element('follow');
   const buttons=[...document.querySelectorAll('.modes button')];
   let data, loaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
-  let dusk=false, live, watch, network, goal, walked;
+  let live, watch, network, goal, walked;
   const locate=element('locate');
+  let time=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):dayTimeNow();
   const upcoming=nextStep(element('next'),heading);
   status.textContent='지도에서 장소를 누르세요.';
   stageNote.hidden=true;
@@ -167,9 +169,9 @@ export function startMappedExplorer(configuration) {
       if(signal.aborted)return;
       const module=next==='2d'?await import('../pixel-real/map.js'):await import('../world-real/map.js');
       if(signal.aborted)return;
-      candidate=await (next==='2d' ? module.makePixelScene(mount,data,select,signal) : module.makeMappedWorld(mount,data,select,signal));
+      candidate=await (next==='2d' ? module.makePixelScene(mount,data,select,signal) : module.makeMappedWorld(mount,data,select,signal,time));
       if(signal.aborted){dispose(candidate);return;}
-      candidate.light(dusk);
+      candidate.light(time);
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
       printStops();
       renderer=candidate;loading=null;mode=next;
@@ -225,10 +227,17 @@ export function startMappedExplorer(configuration) {
     },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');},
     {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   });
+  const times=Object.keys(dayTimes), nextTime=()=>times[(times.indexOf(time)+1)%times.length];
+  function nameTime() {
+    light.textContent=dayTimes[nextTime()];
+    light.setAttribute('aria-label','지금은 '+dayTimes[time]+' 풍경입니다. '+dayTimes[nextTime()]+' 풍경으로 바꾸기');
+  }
+  light.removeAttribute('aria-pressed');
+  nameTime();
   light.addEventListener('click',()=>{
-    dusk=!dusk;renderer?.light(dusk);
-    light.setAttribute('aria-pressed',String(dusk));
-    light.textContent=dusk?'낮':'저녁';
+    time=nextTime();
+    nameTime();
+    renderer?.light(time);
   });
   const first=configuration.get('view');
   if(first==='2d'||first==='3d')choose(first);

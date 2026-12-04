@@ -103,7 +103,11 @@ function plates(name) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({ name: 'Street signs', map, alphaTest: .4, roughness: .5, side: THREE.DoubleSide });
+  const board = new THREE.MeshStandardMaterial({ name: 'Street signs', map, alphaTest: .4, roughness: .5, side: THREE.DoubleSide });
+  board.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(.30, .31, .32);');
+  };
+  return board;
 }
 
 function signs(group, rows, ground, name) {

@@ -8,8 +8,8 @@ from tempfile import TemporaryDirectory
 
 SOURCES = (
     ("concrete", "concrete_wall_007", ("diff", "nor_gl", "rough", "ao"), 768, 80),
-    ("land", "rocky_terrain_02", ("diff", "nor_gl"), 768, 78),
-    ("grass", "grass_ground", ("diff", "nor_gl", "rough"), 512, 79),
+    ("land", "rocky_terrain_02", ("diff", "nor_gl"), 768, 68),
+    ("grass", "grass_ground", ("diff", "nor_gl", "rough"), 512, 68),
     ("metal", "rusty_metal_sheet", ("diff", "nor_gl", "rough"), 512, 80),
 )
 ROOT = Path(__file__).resolve().parents[1]
