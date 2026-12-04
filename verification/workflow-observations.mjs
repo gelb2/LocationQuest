@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { inspectDocumentAuthority } from './document-authority.mjs';
 
@@ -15,6 +15,9 @@ const indexes = stages.map(stage => prd.indexOf(stage));
 const orderIsDocumented = indexes.every((value, index) => value >= 0 && (!index || value > indexes[index - 1]));
 
 const observations = {
+  'WORKFLOW-MACOS': process.platform === 'darwin' && config.localVerification === 'macos-native' &&
+    !Object.hasOwn(config, 'image') && prd.includes('](ADR-001-MACOS-NATIVE.md)') &&
+    existsSync(new URL('../ADR-001-MACOS-NATIVE.md', import.meta.url)),
   'WORKFLOW-PACKAGE': {
     version: manifest.packages['node_modules/lubyanka-oracle-scaffold'].version,
     integration: config.integrationBranch,

@@ -90,6 +90,8 @@ scripts/
 
 웹 홈과 코스 화면의 **경안천 지도**에서 브라우저 렌더러를 연다. Next.js 프로덕션 빌드는 지도 번들을 같은 서비스의 `/game-map/`에 함께 배치한다. 지도 번들은 2D·3D 조립과 조작을 맡고, Next.js는 링크와 정적 파일 제공을 맡는다. 코스·촬영 인증 API와 분리하며 지도만 열어 볼 때 인증, DB, LLM이 필요하지 않다. 장면 출처와 미터 좌표 형식은 [지형 정본](design/TERRAIN-DATA-CANON.md)에 있다.
 
+로컬 지도 후보를 검증할 때는 빌드 뒤 합성 서버를 별도 포트에서 띄운다. 정적 HTML이 지정한 스크립트와 스타일, 정적 모듈이 참조하는 청크도 같은 주소에서 파일 형식과 바이트를 대조한다. 오래된 서버를 같은 포트에서 열면 HTML은 보이면서 재빌드로 바뀐 파일을 404로 반환할 수 있다. Safari에서 각 모드의 실제 지도와 조작을 확인한다. [시각 검사 기록](evidence/verification.md)
+
 ## Next.js 요청과 저장 코드
 
 Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용자 ID를 얻고, 쓰기 요청의 허용 Origin과 경로·본문·요청 키를 검증한다. 기능 서버 코드는 리소스 소유권과 역할을 확인한 뒤 트랜잭션을 시작하거나 비공개 파일을 요청한다. 저장소는 SQL·제약·잠금을 담당한다. 응답에는 화면이 쓰는 DTO와 정해진 사유만 포함한다. 요청이 없는 렌더에서는 발급·접수 같은 쓰기를 실행하지 않는다. 비공개 페이지와 API의 응답을 공유 캐시에 넣지 않는다. [Next.js Route Handler](https://nextjs.org/docs/app/api-reference/file-conventions/route) · [Next.js 데이터 보안](https://nextjs.org/docs/app/guides/data-security)

@@ -14,6 +14,7 @@ import time
 from uuid import UUID
 
 from check_place_api import check_places
+from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab, disposable_issuer
 from check_web_oidc import check_web_oidc, disposable_web_issuer
 
@@ -270,6 +271,7 @@ def verify(port):
             assert status == 200 and map_path in html
             status, _, html = request("GET", map_path)
             assert status == 200 and "/game-map/assets/" in html
+            print(f"게임 지도 스크립트·스타일 {check_map_bundle(request, html)}개의 HTTP 형식과 빌드 바이트가 일치했습니다.")
             base = "/game-map/data/gyeongan/"
             status, _, body = request("GET", base + "manifest.json")
             assert status == 200

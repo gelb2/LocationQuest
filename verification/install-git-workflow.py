@@ -23,6 +23,8 @@ def write_hook(path, script):
 
 
 def main():
+    if os.uname().sysname != "Darwin":
+        raise SystemExit("ADR-001 · 맥미니 macOS에서 후보 검사를 설치하세요.")
     if not (ROOT / "node_modules/lubyanka-oracle-scaffold/managed.mjs").is_file():
         raise SystemExit("먼저 저장소에서 npm ci를 실행하세요.")
     git_dir = Path(git("rev-parse", "--absolute-git-dir"))
@@ -47,7 +49,8 @@ def main():
 
     harness = installed / "checks"
     harness.mkdir(exist_ok=True)
-    for path in ["verify-tree.mjs", "workflow-observations.mjs", "document-authority.mjs", "check-postgres.py", "check-map-data.mjs", "reference-gate.py"]:
+    for path in ["verify-tree.mjs", "native-postgres.mjs", "workflow-observations.mjs", "document-authority.mjs",
+                 "check-postgres.py", "check-map-data.mjs", "reference-gate.py"]:
         shutil.copy2(ROOT / "verification" / path, harness / path)
     shutil.copytree(ROOT / "verification/fixtures", harness / "fixtures", dirs_exist_ok=True)
     shutil.copy2(ROOT / "lubyanka-oracle.json", harness / "lubyanka-oracle.json")

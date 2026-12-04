@@ -2,6 +2,18 @@
   "schemaVersion": 1,
   "requirements": [
     {
+      "requirementId": "WORKFLOW-MACOS",
+      "source": "PRD.md 및 ADR-001-MACOS-NATIVE.md",
+      "scope": "맥미니에서 실행하는 루비얀카 계획·Git 후보 검사",
+      "inputs": "실제 Node.js 호스트, 후보 루비얀카 설정 및 PRD의 ADR 링크",
+      "comparator": "invariant",
+      "expectedOrRule": "macOS 직접 실행을 명시하고 별도 실행 이미지 설정을 받지 않는다.",
+      "requiredEvidence": ["네이티브 호스트와 후보 설정", "PRD의 로컬 실행 환경 ADR 연결"],
+      "reportCases": { "runtime": ["source", "measurement"] },
+      "phases": ["plan", "feature", "merge"],
+      "unresolved": []
+    },
+    {
       "requirementId": "WORKFLOW-PACKAGE",
       "source": "사용자 지시의 루비얀카 설치·업무 흐름 강제 및 BRANCH-MANAGEMENT.md",
       "scope": "공식 패키지 고정 버전, develop 통합 및 main으로 한 방향 릴리스",
