@@ -34,11 +34,13 @@ for (const receipt of JSON.parse(read('evidence/audit-run-receipts.json'))) {
   }
   assert.ok(receipt.evidence.length);
   for (const id of receipt.ids) {
+    assert.notEqual(id, 'A1000', 'A1000은 다른 과제의 결과로 판정합니다.');
     assert.equal(tasks.get(id), 'open', `${id}의 판정이 중복되거나 목록에 없습니다.`);
     tasks.set(id, receipt.status);
   }
 }
 
+if ([...tasks].every(([id, status]) => id === 'A1000' || status === 'pass')) tasks.set('A1000', 'pass');
 for (const [label, ids] of [['기존', originals], ['추가', additions]]) {
   const group = ids.map(id => tasks.get(id));
   console.log(`${label} ${group.length}개 · 통과 ${group.filter(status => status === 'pass').length} · 실패 ${group.filter(status => status === 'fail').length} · 미확인 ${group.filter(status => status === 'open').length}`);

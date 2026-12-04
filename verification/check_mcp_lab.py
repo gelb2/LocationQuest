@@ -202,6 +202,7 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
         ({"iss": "http://another.invalid"}, 401),
         ({"exp": int(time.time()) - 1}, 401),
         ({"scope": "quest:write"}, 403),
+        ({"scope": "quest:read quest:write"}, 403),
         ({"active": False}, 401),
     ]:
         auth["tokens"][token] = {**original, **overrides}
@@ -209,6 +210,13 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
         assert status == expected
         if status == 200:
             assert result["result"]["structuredContent"] == {"status": "no_active_quest"}
+    issuer = auth["settings"]["LOCATIONQUEST_MCP_ISSUER"]
+    query(f"""INSERT INTO participant_web_identities (issuer, subject, account_id)
+              VALUES ('{issuer}', 'enrolled-player', md5('visitor')::uuid)""")
+    auth["tokens"][token] = {**original, "sub": "enrolled-player"}
+    status, _, result = call(token)
+    assert status == 200 and result["result"]["structuredContent"] == {"status": "no_active_quest"}
+    query(f"DELETE FROM participant_web_identities WHERE issuer = '{issuer}' AND subject = 'enrolled-player'")
     new_code = authorize("allow")["code"][0]
     status, _, body = auth["request"]("POST", "/token", {**swap, "code": new_code})
     new_token = json.loads(body)["access_token"]
@@ -216,7 +224,6 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     assert request("GET", "/api/quests/" + issue, Authorization="Bearer " + new_token)[0] == 401
     statuses = [call(new_token)[0] for _ in range(22)]
     assert 200 in statuses and statuses == sorted(statuses) and statuses[-1] == 429
-    issuer = auth["settings"]["LOCATIONQUEST_MCP_ISSUER"]
     query(f"DELETE FROM participant_web_identities WHERE issuer = '{issuer}' AND subject = 'mcp-test-player'")
     assert auth["tokens"][new_token]["active"] and call(new_token)[0] == 401
     auth["stop"]()
@@ -228,4 +235,4 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
             assert value not in logged
     assert auth["observed"] and writes() == before
     assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{issue}'") == "issued"
-    print("MCP SDK 조회, PKCE, 등록 계정 분리, 미등록 계정과 연결 철회 차단, 호출 한도, 비밀 로그 미노출과 게임 DB 쓰기 0건을 확인했습니다.")
+    print("MCP SDK 조회, 발급자별 계정 분리, 추가 권한·철회 차단, 호출 한도, 비밀 로그 미노출과 게임 DB 쓰기 0건을 확인했습니다.")

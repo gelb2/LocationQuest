@@ -79,7 +79,7 @@ export async function mcpActor(request: Request, config: LabConfig) {
       typeof claims.sub !== 'string' || !/^[^\u0000\uD800-\uDFFF]{1,255}$/u.test(claims.sub)) {
     throw new HttpError(401, 'INVALID_TOKEN')
   }
-  if (typeof claims.scope !== 'string' || !claims.scope.split(/\s+/u).includes(questReadScope)) {
+  if (typeof claims.scope !== 'string' || claims.scope.trim() !== questReadScope) {
     throw new HttpError(403, 'INSUFFICIENT_SCOPE')
   }
   const account = await registeredWebAccount(config.issuer, claims.sub)

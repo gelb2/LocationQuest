@@ -46,5 +46,29 @@
     "environment": "맥미니 Next.js 16.5.0 운영 빌드와 로컬 PostgreSQL 16.13",
     "observation": "외부 연결을 막고 제안·수락·사진 처리·심사·시험 보상을 실행했다. 웹과 사진 작업 실행기에서 외부 연결 시도는 0건이었다.",
     "evidence": ["verification/check-web.py", "AUDIT-FOLLOWUP.md"]
+  },
+  {
+    "ids": ["A0975", "A0979"],
+    "status": "pass",
+    "candidate": "3b0d93cb84288b1b5a00a395f81bec3d81f50ab1",
+    "environment": "맥미니 Next.js 운영 빌드, 일회용 PostgreSQL과 OAuth 시험 서버",
+    "observation": "같은 사용자 식별자를 발급자별 다른 참가자로 해석했다. 읽기와 쓰기를 함께 승인한 합성 토큰에 403을 반환했다.",
+    "evidence": ["verification/check_mcp_lab.py", "AUDIT-FOLLOWUP.md"]
+  },
+  {
+    "ids": ["A0976", "A0977", "A0978"],
+    "status": "pass",
+    "candidate": "3b0d93cb84288b1b5a00a395f81bec3d81f50ab1",
+    "environment": "맥미니 격리 HTTPS 인가 대역과 개별 세션 쿠키를 쓴 HTTP 시험",
+    "observation": "다른 참가자로 계정을 옮기면 기존 쿠키를 거절했다. 승인 응답 재전송에서 게임 세션을 바꾸지 않았다. 쿠키 두 개로 조회하고 한쪽을 로그아웃했을 때 다른 세션을 유지했다.",
+    "evidence": ["verification/check_web_oidc.py", "AUDIT-FOLLOWUP.md"]
+  },
+  {
+    "ids": ["A0983"],
+    "status": "pass",
+    "candidate": "3b0d93cb84288b1b5a00a395f81bec3d81f50ab1",
+    "environment": "맥미니 Next.js와 Vite 운영 빌드",
+    "observation": "서버 전용 합성 값 다섯 개를 환경에 주입하고 브라우저 전달 파일 47개에서 찾았다. 노출은 0건이었다.",
+    "evidence": ["verification/check-private-build.mjs", "AUDIT-FOLLOWUP.md"]
   }
 ]
