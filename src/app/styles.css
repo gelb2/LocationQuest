@@ -17,6 +17,7 @@ body { margin: 0; }
 main { max-width: 1080px; margin-inline: auto; padding: 24px 20px; }
 .sheet { max-width: 36rem; padding: 24px; background: #f6f9f6; border: 1px solid #748176; }
 h1 { margin: 0 0 8px; font-size: 30px; line-height: 38px; font-weight: 800; }
+h1, h2, p, .order { word-break: keep-all; overflow-wrap: anywhere; }
 h2 { margin: 24px 0 0; font-size: 22px; line-height: 30px; font-weight: 700; }
 p { margin: 8px 0 16px; }
 a { color: #245d70; }
