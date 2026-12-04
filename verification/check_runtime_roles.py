@@ -25,6 +25,7 @@ def provision_runtime_roles(psql, env, *, quiet=False):
     assert run("SELECT current_user", WORKER_ROLE).stdout.strip() == WORKER_ROLE
     for role in (WEB_ROLE, WORKER_ROLE):
         assert run("SHOW log_parameter_max_length; SHOW log_parameter_max_length_on_error;", role).stdout.splitlines() == ["0", "0"]
+        assert run("SHOW statement_timeout; SHOW lock_timeout;", role).stdout.splitlines() == ["3500ms", "1500ms"]
     assert run("SELECT pg_catalog.has_table_privilege(current_user, 'capture_sessions', 'SELECT')", WEB_ROLE).stdout.strip() == "t"
     run("SELECT capture_session_id FROM capture_sessions LIMIT 0", WEB_ROLE)
     forbidden = {

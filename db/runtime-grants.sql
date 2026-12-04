@@ -46,6 +46,10 @@ ALTER ROLE :"lq_worker_role" IN DATABASE :"lq_database" SET log_parameter_max_le
 ALTER ROLE :"lq_web_role" IN DATABASE :"lq_database" SET log_parameter_max_length = 0;
 ALTER ROLE :"lq_worker_role" IN DATABASE :"lq_database" SET log_parameter_max_length = 0;
 \endif
+ALTER ROLE :"lq_web_role" IN DATABASE :"lq_database" SET statement_timeout = '3500ms';
+ALTER ROLE :"lq_web_role" IN DATABASE :"lq_database" SET lock_timeout = '1500ms';
+ALTER ROLE :"lq_worker_role" IN DATABASE :"lq_database" SET statement_timeout = '3500ms';
+ALTER ROLE :"lq_worker_role" IN DATABASE :"lq_database" SET lock_timeout = '1500ms';
 REVOKE ALL ON SCHEMA public FROM :"lq_web_role", :"lq_worker_role";
 GRANT USAGE ON SCHEMA public TO :"lq_web_role", :"lq_worker_role";
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, :"lq_web_role", :"lq_worker_role";
