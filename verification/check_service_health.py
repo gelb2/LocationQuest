@@ -34,6 +34,35 @@ def check_service_health(request, query, app_log, guarded_node, owner_env, worke
     applied = subprocess.check_output([*plan, "--apply", WEB_ROLE, WORKER_ROLE], cwd=ROOT, env=owner_env, text=True, timeout=20)
     assert "실행 권한 적용" in applied and json.loads(applied.splitlines()[0])["pending"] == []
 
+    # The SQL an operator pastes into a console gives a database at the previous version the same objects and rights.
+    query("CREATE DATABASE by_hand")
+    rights = """SELECT string_agg(line, '|' ORDER BY line) AS found FROM (
+      SELECT relname || ' ' || coalesce(relacl::text, '') AS line FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'S')
+      UNION ALL SELECT attrelid::regclass || '.' || attname || ' ' || coalesce(attacl::text, '') FROM pg_attribute JOIN pg_class ON pg_class.oid = attrelid
+        WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND attnum > 0 AND NOT attisdropped
+      UNION ALL SELECT oid::regprocedure || ' ' || coalesce(proacl::text, '') || md5(prosrc) FROM pg_proc
+        WHERE pronamespace = 'public'::regnamespace AND proname <> 'trace_workflow_write'
+      UNION ALL SELECT (SELECT rolname FROM pg_roles WHERE pg_roles.oid = setrole) || setconfig::text FROM pg_db_role_setting
+        WHERE setdatabase = (SELECT oid FROM pg_database WHERE datname = current_database())) listed"""
+    by_hand = subprocess.check_output([*guarded_node, "--input-type=module", "-e", """
+        import { execFileSync } from 'node:child_process';
+        import { readdirSync, readFileSync } from 'node:fs';
+        import pg from 'pg';
+        const [web, worker, rights] = process.argv.slice(1), client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+        await client.connect();
+        const names = readdirSync('db/migrations').sort(), last = Number(names.pop().slice(0, 3));
+        for (const name of names) await client.query(readFileSync('db/migrations/' + name, 'utf8'));
+        const print = version => execFileSync(process.execPath, ['scripts/apply-migrations.mjs', '--sql', web, worker, String(version)], { encoding: 'utf8' });
+        await client.query(print(last - 2)).then(() => { throw new Error('A wrong version was accepted'); }, error => { if (!error.message.includes('적용된 판본')) throw error; });
+        await client.query(print(last - 1));
+        console.log((await client.query(rights)).rows[0].found);
+        await client.end();
+    """, WEB_ROLE, WORKER_ROLE, rights], cwd=ROOT, env={**owner_env, "DATABASE_URL": owner_env["DATABASE_URL"].replace("/postgres?", "/by_hand?")},
+        text=True, timeout=30).strip()
+    expected = query(rights)
+    assert WEB_ROLE + "=X/" in by_hand and by_hand == expected, set(by_hand.split("|")) ^ set(expected.split("|"))
+    query("DROP DATABASE by_hand")
+
     # One upload was abandoned two days ago, one an hour ago, and one belongs to a receipt.
     storage = Path(worker_env["LOCATIONQUEST_LOCAL_FILES"])
     issue = query("SELECT issue_id FROM quest_submissions LIMIT 1")

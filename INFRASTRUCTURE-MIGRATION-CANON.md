@@ -39,6 +39,12 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --apply lq_web lq_inspector
 ```
 
+DB 비밀번호 없이 SQL 편집기에서 적용할 때는 지금 적용된 판본을 넣어 SQL을 출력하고 전체를 붙여 실행한다. 남은 마이그레이션, 실행 권한, 적용한 판본 조회가 순서대로 들어 있다. 적용된 판본이 다르면 아무것도 바꾸지 않고 멈춘다.
+
+```sh
+node scripts/apply-migrations.mjs --sql lq_web lq_inspector 27
+```
+
 `GET /api/health`는 DB 연결, DB 판본, 사진 저장소, 두 시간 넘게 검사를 기다린 사진을 확인한다. 하나라도 이상하면 503을 준다. 5분보다 짧은 간격으로 부르면 Neon이 쉬지 못해 무료 사용 시간이 줄어든다. 매시 예약 작업은 하루 지난 미접수 사진과 만료된 로그인 세션도 지운다. 접수한 사진은 지우지 않는다.
 
  익명 참가와 닉네임 로그인에는 `LOCATIONQUEST_WEB_ORIGIN`이 필요하다. 운영자 인증 앱 키는 `LOCATIONQUEST_OPERATOR_KEY`로 암호화한다. SNS 연동에 쓸 OIDC 클라이언트는 아직 등록하지 않았다.
