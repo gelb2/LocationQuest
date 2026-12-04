@@ -104,3 +104,7 @@ PRD LQ-02~LQ-06의 요구를 유지했다. 관계도에 이전 발급 SQL을 가
 LocationQuest의 읽기 전용 SDK 서버와 합성 OAuth 인가 서버를 루프백에서 연결했다. 공식 MCP SDK의 도구 목록과 조회, PKCE 승인·거절, 코드 재사용 차단, 토큰 만료·철회·재연결, 다른 계정·대상·권한, 계정당 분당 20회 한도를 확인했다. 생성한 토큰·인가 코드·PKCE 비밀·상태 조회 비밀이 응답과 관측 로그에 남지 않았다. 게임 DB 쓰기는 0건이었다. 인가 서버 중단 뒤 MCP는 503을 반환했고 기존 게임 세션의 미션 조회는 성공했다. 실제 AI 호스트와 비용 청구를 시험하지 않았다. [MCP 시험](verification/check_mcp_lab.py)
 
 갤럭시 SM-S731N의 Chrome을 USB로 로컬 시험 서버에 연결했다. 시험 계정 로그인, 미션 수신, 발급 1건, 같은 과제 다시 열기와 시험 세션 종료를 확인했다. 자체 서명 Android 배포본의 App Links 검증에는 실제 LocationQuest HTTPS 도메인과 배포 서명이 필요하다. 실제 사용자 AI 호스트 등록과 청구에는 연결을 지원하는 시험 계정, 공개 HTTPS MCP, 운영 인가 서버가 필요하다. 현재 저장소에는 이 운영 연결이 설정돼 있지 않다.
+
+## Android 배포 후보
+
+독립 Android Gradle 모듈로 시험 서명 APK를 만들었다. 검사 명령은 APK의 시작 주소·App Links 자동 검증·서명과 입력한 패키지·출처가 일치할 때만 디지털 연결 파일을 생성한다. 다른 패키지와 다른 도메인에서 각각 거절했다. 갤럭시 SM-S731N에서 설치 및 런처의 Chrome Custom Tab 진입을 확인했다. 시험 도메인의 실제 App Links 상태는 `none`이었다. [Android 배포 정본](ANDROID-DELIVERY-CANON.md)
