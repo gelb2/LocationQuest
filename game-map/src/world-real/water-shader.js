@@ -75,12 +75,13 @@ export function waterFragment(reflection) {
 
         // Sun: a wide soft sheen and small flashes from single wavelets.
         vec3 middle = normalize(view + sun);
-        water += sunColor * sunlight * pow(max(0., dot(normal, middle)), 90.) * .55;
-        vec2 cell = floor((position - run * timeAt * .6) / max(perPixel * 1.6, .16));
+        water += sunColor * sunlight * pow(max(0., dot(normal, middle)), 90.) * 1.3;
+        vec2 spot = (position - run * timeAt * .6) / max(perPixel * 2.4, .22), cell = floor(spot);
         float flash = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
-        flash = smoothstep(.982, 1., flash) * smoothstep(.3, 1., sin(timeAt * 2.6 + flash * 900.));
-        float path = isOrthographic ? .34 : pow(max(0., dot(normalize(vec3(-view.x, 0., -view.z)), normalize(vec3(sun.x, 0., sun.z)))), 3.) * pow(1. - max(0., view.y), 1.5);
-        water += sunColor * sunlight * flash * path * (.35 + .65 * streak) * 1.9;
+        flash = smoothstep(.955, 1., flash) * smoothstep(.3, 1., sin(timeAt * 2.6 + flash * 900.));
+        flash *= smoothstep(.5, .12, length(spot - cell - .5));
+        float path = isOrthographic ? .34 : pow(max(0., dot(normalize(vec3(-view.x, 0., -view.z)), normalize(vec3(sun.x, 0., sun.z)))), 2.) * pow(1. - max(0., view.y), 1.5);
+        water += sunColor * sunlight * flash * path * (.35 + .65 * streak) * 9.;
 
         // Foam: torn white water, and a thin broken line where the water meets the bank.
         float tear = mix(texture2D(materialLayers, one / 9.).r * .55 + texture2D(materialLayers, one / 3.1).g * .45, texture2D(materialLayers, two / 9.).r * .55 + texture2D(materialLayers, two / 3.1).g * .45, blend) * .8 + .18;
@@ -88,8 +89,7 @@ export function waterFragment(reflection) {
         froth = max(froth, (1. - smoothstep(.10, 1.5, shore)) * smoothstep(.55, .72, tear) * .5);
         water = mix(water, (sunColor * .62 + skyLow * .34) * mix(.6, 1., sunlight), clamp(froth, 0., .92));
 
-        float fog = 1. - exp(-distanceToEye * distanceToEye / (fogDistance * fogDistance));
-        gl_FragColor = vec4(mix(water, fogColor, isOrthographic ? fog * .16 : fog * .8), 1.);
+        gl_FragColor = vec4(water, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`;

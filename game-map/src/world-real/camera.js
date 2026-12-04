@@ -5,8 +5,9 @@ import { detailLayer } from './detail-range.js';
 const overviewOffset = new THREE.Vector3(540, 650, 600);
 const roofClearance = 3.6;
 const closeOffset = new THREE.Vector3(34, 14, 49);
+const flightTime = 3400, smooth = part => part * part * part * (part * (part * 6 - 15) + 10);
 
-export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 0, changed, roofAt = () => -Infinity, facing = () => [] }) {
+export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 0, changed, roofAt = () => -Infinity, shot }) {
   const [west, north, east, south] = bounds;
   const center = new THREE.Vector3((west + east) / 2, 0, (north + south) / 2);
   center.y = Math.max(11, ground(center.x, center.z));
@@ -62,6 +63,7 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
   });
 
   function view(camera, target, offset, zoom, street = false) {
+    land();
     orbit.object = camera;
     orbit.maxPolarAngle = Math.PI * (street ? .63 : camera === close ? .485 : .42);
     orbit.minPolarAngle = Math.PI * .08;
@@ -79,6 +81,38 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
     changed();
   }
 
+  let flight;
+  /** Comes down over the neighbourhood to the shot that is already set. */
+  function arrive() {
+    if (reduced) return;
+    const end = new THREE.Spherical().setFromVector3(close.position.clone().sub(orbit.target));
+    flight = { end, from: new THREE.Spherical(Math.max(300, end.radius * 6), .62, end.theta + 1.15) };
+    orbit.enabled = false;
+  }
+  function land() {
+    if (!flight) return;
+    const { end } = flight;
+    flight = undefined;
+    orbit.enabled = true;
+    close.position.setFromSpherical(end).add(orbit.target);
+    close.lookAt(orbit.target);
+    orbit.update();
+    changed();
+  }
+  function advance(now) {
+    flight.start ??= now;
+    const part = (now - flight.start) / flightTime;
+    if (part >= 1) return land();
+    const { from, end } = flight, eased = smooth(part), at = new THREE.Spherical(
+      from.radius * (end.radius / from.radius) ** eased,
+      THREE.MathUtils.lerp(from.phi, end.phi, smooth(Math.min(1, part * 1.04) ** 1.5)),
+      THREE.MathUtils.lerp(from.theta, end.theta, eased));
+    close.position.setFromSpherical(at).add(orbit.target);
+    for (let lift = 0; lift < 40 && close.position.y < roofAt(close.position.x, close.position.z) + 5; lift++) close.position.y += 1;
+    close.lookAt(orbit.target);
+    changed();
+  }
+
   function reset() {
     streetView = undefined;
     view(overview, center, overviewOffset, compact ? 1.12 : 1);
@@ -86,7 +120,13 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
 
   return {
     get camera() { return orbit.object; },
-    update() { orbit.update(); },
+    get target() { return orbit.target; },
+    update(now) {
+      if (flight) advance(now);
+      else orbit.update();
+    },
+    land,
+    arrive,
     dispose() { orbit.dispose(); },
     reset,
     resize(width, height) {
@@ -106,6 +146,7 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
       view(overview, target, offset, Math.max(overview.zoom, compact ? 2.05 : 2.35));
     },
     zoom(factor) {
+      land();
       const camera = orbit.object;
       const limits = camera === close ? [.8, 2.5] : [orbit.minZoom, orbit.maxZoom];
       camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, ...limits);
@@ -118,24 +159,8 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
         const offset = new THREE.Vector3(...streetView.eye).sub(target);
         view(close, target, offset, 1, true);
       } else {
-        // Of all directions, take the one that needs the least extra height to see the place and its sides. The usual one wins a tie.
-        const target = orbit.target.clone(), offset = new THREE.Vector3(), probe = new THREE.Vector3();
-        let least = Infinity;
-        for (const turn of [...facing(target).map(angle => angle - Math.atan2(closeOffset.x, closeOffset.z)), 0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.5, -2.5, Math.PI]) {
-          probe.copy(closeOffset).applyAxisAngle(orbit.object.up, turn).add(target);
-          let lift = 0;
-          while (lift < Math.min(least, 48) && hidden(probe)) {
-            probe.y += 2;
-            lift += 2;
-          }
-          // What stands on both sides of the place should be seen as well.
-          const side = new THREE.Vector3(probe.z - target.z, 0, target.x - probe.x).setLength(15);
-          for (const end of [side, side.clone().negate()]) if (lift < least && hidden(probe, end.add(target))) lift += 5;
-          if (lift >= least) continue;
-          least = lift;
-          offset.copy(probe).sub(target);
-          if (!lift) break;
-        }
+        const target = orbit.target.clone(), eye = shot?.(target);
+        const offset = eye ? new THREE.Vector3(...eye).sub(target) : closeOffset.clone();
         view(close, target, offset, 1);
       }
     },

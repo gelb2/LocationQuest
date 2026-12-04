@@ -2,7 +2,7 @@
 
 [LocationQuest PRD LQ-05](../PRD.md#첫-시험-범위) · [지형 데이터와 렌더러 인계](../design/TERRAIN-DATA-CANON.md)
 
-경기도 광주시의 코스가 지나는 구역 11곳을 실제 자료로 그린다. 지도 왼쪽 위의 이름을 눌러 다른 구역을 연다. 장소를 고르면 그 장소로 시점을 옮긴다. 2D와 3D를 전환하면 장소와 낮·저녁을 유지한다.
+경기도 광주시의 코스가 지나는 구역 11곳을 실제 자료로 그린다. 지도 왼쪽 위의 이름을 눌러 다른 구역을 연다. 장소를 고르면 그 장소로 시점을 옮긴다. 2D와 3D를 전환하면 장소와 시각을 유지한다.
 
 ```sh
 npm ci
@@ -18,6 +18,7 @@ npm run start -- --port 43944
 
 - `/game-map/index.html?view=3d&region=taejeon`
 - `/game-map/index.html?view=3d&spot=37.390445,127.229677&name=장소이름`
+- `&light=dawn|day|dusk|night`를 붙이면 그 시각의 빛으로 연다. 장소 그림을 찍을 때는 `&still=1`로 내려오는 움직임을 끈다.
 
 구역을 더하는 방법은 다음과 같다. 원자료 폴더에는 공공데이터포털 파일을 번호대로, 상가정보에서 광주시만 고른 `shops.json`과 V-World 건물을 추린 `buildings.json.gz`를 둔다.
 

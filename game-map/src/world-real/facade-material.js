@@ -111,7 +111,7 @@ const windowDepth = `
   }
 `;
 
-export function facadeMaterial(palette, index, normalMap) {
+export function facadeMaterial(palette, index, normalMap, detail) {
   const roughnessMap = facadeTile(palette, index, 'roughness');
   const facade = new THREE.MeshStandardMaterial({
     map: facadeTile(palette, index, 'color'),
@@ -120,9 +120,12 @@ export function facadeMaterial(palette, index, normalMap) {
     emissiveMap: facadeTile(palette, index, 'light'),
     emissive: '#fff1bf', emissiveIntensity: 0, side: THREE.DoubleSide,
   });
+  facade.userData.extraTextures = [detail];
   facade.onBeforeCompile = shader => {
-    shader.fragmentShader = windowDepth + shader.fragmentShader.replace('#include <map_fragment>', `
-      vec2 paneAt, paneEdge;
+    shader.uniforms.wallDetail = { value: detail };
+    shader.vertexShader = 'attribute vec3 rim; varying vec3 vRim;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRim = rim;');
+    shader.fragmentShader = 'varying vec3 vRim; uniform sampler2D wallDetail;\n' + windowDepth + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec2 paneAt, paneEdge, wallAt = vMapUv * vec2(${facadeGrid.width.toFixed(1)}, ${facadeGrid.height.toFixed(1)});
       vec3 paneSide = vec3(0.);
       vec2 recessed = recess(vec2(vMapUv.x, max(vMapUv.y, .003)), vViewPosition, normalize(vNormal), paneAt, paneEdge, paneSide);
       vec4 wallTexel = textureGrad(map, recessed, dFdx(vMapUv), dFdy(vMapUv));
@@ -134,9 +137,19 @@ export function facadeMaterial(palette, index, normalMap) {
       // The top of the pane sits in the shade of its lintel.
       wallTexel.rgb *= 1. - pane * .42 * (1. - smoothstep(.0, .20, paneAt.y));
       wallTexel.rgb = mix(wallTexel.rgb, paneSide, paneEdge.y);
-      // Splashes and dust darken the foot of every wall.
-      float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - .25 * paneNoise(floor(vMapUv * vec2(37., 1.)));
-      wallTexel.rgb *= mix(vec3(.50,.48,.45), vec3(1.), smoothstep(-.1, .95, foot));
+      // Rain carries dirt down from the parapet and from both ends of every sill. Dust and splashes gather at the foot.
+      float perWall = max(length(dFdx(wallAt)), length(dFdy(wallAt))), nearWall = 1. - smoothstep(.05, .4, perWall);
+      vec4 blot = texture2D(wallDetail, wallAt / vec2(13., 9.) + vRim.z * 7.), run = texture2D(wallDetail, vec2(wallAt.x / 3.3 + vRim.z, wallAt.y / 41.));
+      vec2 sill = vec2(mod(fract(vMapUv.x) * ${facadeGrid.size}., 25.), mod((1. - fract(vMapUv.y)) * ${facadeGrid.size}., 42.));
+      float under = step(28., sill.y) * (1. - (sill.y - 28.) / 17.) * exp(-pow(min(abs(sill.x - 4.6), abs(sill.x - 21.4)) / 1.5, 2.));
+      float drip = smoothstep(.40, .74, run.r), wall = 1. - clamp(pane + paneEdge.y, 0., 1.);
+      float grime = wall * clamp(exp(-vRim.y / 2.6) * (.18 + .85 * drip) + under * nearWall * .75 * drip + .42 * smoothstep(.46, .74, blot.r) * (.4 + .6 * drip), 0., 1.);
+      wallTexel.rgb *= (.80 + .34 * vRim.z) * mix(vec3(1.), vec3(.47, .44, .41), grime);
+      // Corners and parapets are chipped down to the lighter body of the wall.
+      float worn = wall * smoothstep(.20, .02, min(min(wallAt.x, vRim.x), vRim.y * 1.4)) * smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r) * nearWall;
+      wallTexel.rgb = mix(wallTexel.rgb, vec3(.56, .53, .48), worn * .34);
+      float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - .7 * run.g;
+      wallTexel.rgb *= mix(vec3(.44, .42, .39), vec3(1.), smoothstep(-.2, 1.5, foot));
       diffuseColor *= wallTexel;
     `).replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
@@ -145,9 +158,14 @@ export function facadeMaterial(palette, index, normalMap) {
       float wallHeight = vMapUv.y * ${facadeGrid.height.toFixed(2)};
       float openSky = (.52 + .48 * smoothstep(-.5, 9., wallHeight)) * (1. - .35 * paneEdge.y);
       reflectedLight.indirectDiffuse *= openSky;
-      reflectedLight.indirectSpecular *= openSky;
+      reflectedLight.indirectSpecular *= mix(openSky, 1.9, pane);
     `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      normal = normalize(mix(nonPerturbedNormal, normal, smoothstep(.22, .58, roughnessFactor)));`);
+      normal = normalize(mix(nonPerturbedNormal, normal, smoothstep(.22, .58, roughnessFactor)));
+      // No two panes hang quite alike, so each shows another piece of sky.
+      normal = normalize(normal + pane * .045 * (vec3(fract(tenant * 13.), fract(tenant * 31.), .5) - .5));
+      roughnessFactor = mix(roughnessFactor, .07, pane * (1. - blind));`)
+    .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      material.specularColor = material.specularColorBlended = mix(material.specularColorBlended, vec3(.11), pane * (1. - .6 * blind));`);
   };
   return facade;
 }

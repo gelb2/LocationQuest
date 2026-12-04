@@ -1,0 +1,321 @@
+import * as THREE from 'three';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+
+// Sixteen shades in a square of four by four. The last pass averages just such a square, so no grain is left.
+const ordered = `
+  float ordered() {
+    ivec2 cell = ivec2(gl_FragCoord.xy) & 3;
+    int high = cell.x ^ cell.y;
+    return (float(((high & 1) << 3) | ((cell.y & 1) << 2) | ((high & 2)) | ((cell.y & 2) >> 1)) + .5) / 16.;
+  }`;
+const vertexShader = 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 1., 1.); }';
+
+// Air between the camera and what it sees: mist that lies on the ground, the sunlight the mist catches between the shadows,
+// and the light lost in corners. Drawn small and spread by the last pass.
+const airShader = `${ordered}
+  varying vec2 at;
+  uniform highp sampler2D depthMap;
+  uniform highp sampler2DShadow shadowMap;
+  uniform sampler2D detail, river;
+  uniform mat4 shadowMatrix, toWorld;
+  uniform vec3 eye;
+  uniform vec4 mist, area;
+  uniform vec2 texel;
+  uniform float seconds, reach, spread, riverMist;
+  uniform bool overview;
+  uniform int steps, corners;
+
+  vec3 worldAt(vec2 uv) {
+    vec4 p = toWorld * vec4(vec3(uv, texture2D(depthMap, uv).r) * 2. - 1., 1.);
+    return p.xyz / p.w;
+  }
+  float density(vec3 p) {
+    float up = exp(-max(0., p.y - mist.z) / mist.y);
+    float wisp = texture2D(detail, p.xz / 173. + vec2(seconds * .0035, p.y * .004)).r * .7 + texture2D(detail, p.xz / 61. - seconds * .006).g * .5;
+    float water = texture2D(river, (p.xz - area.xy) / area.zw).r * exp(-max(0., p.y - mist.w) / 7.);
+    return mist.x * up * (.25 + 1.5 * wisp) + riverMist * water * wisp;
+  }
+  void main() {
+    vec3 hit = worldAt(at), ray = hit - eye;
+    float away = overview ? 0. : length(ray), grain = ordered();
+
+    // Corners: how much of the half sphere over the surface is taken by what stands near it.
+    vec3 right = worldAt(at + vec2(texel.x, 0.)) - hit, left = hit - worldAt(at - vec2(texel.x, 0.));
+    vec3 up = worldAt(at + vec2(0., texel.y)) - hit, down = hit - worldAt(at - vec2(0., texel.y));
+    vec3 normal = normalize(cross(dot(right, right) < dot(left, left) ? right : left, dot(up, up) < dot(down, down) ? up : down));
+    float span = overview ? 7. : 1.5 + away * .012, taken = 0.;
+    vec2 circle = vec2(texel.x / texel.y, 1.) * clamp(span * spread / (overview ? 1. : max(away, 1.)), texel.y * 3., .12);
+    for (int i = 0; i < corners; i++) {
+      float turn = (float(i) + grain) * 2.39996, wide = sqrt((float(i) + .5) / float(corners));
+      vec3 to = worldAt(at + vec2(cos(turn), sin(turn)) * circle * wide) - hit;
+      float near = dot(to, to);
+      taken += max(0., dot(to, normal) - .02 * span) / (near + .04 * span) * smoothstep(span * span * 4., span * span, near);
+    }
+    float open = clamp(1. - taken * span * .75 / float(corners), 0., 1.);
+
+    float depth = 0., caught = 0.;
+    if (!overview) {
+      vec3 dir = ray / away;
+      float end = min(away, reach), from = 0.;
+      for (int i = 0; i < steps; i++) {
+        // Steps grow with distance.
+        float part = (float(i) + 1.) / float(steps), to = end * part * part, width = to - from;
+        vec3 p = eye + dir * mix(from, to, grain);
+        from = to;
+        vec4 place = shadowMatrix * vec4(p, 1.);
+        vec2 edge = min(place.xy, 1. - place.xy);
+        float lit = mix(1., texture(shadowMap, vec3(place.xy, place.z - .0006)), smoothstep(0., .06, min(edge.x, edge.y)));
+        float slice = density(p) * width;
+        depth += slice;
+        caught += exp(-depth) * slice * lit;
+      }
+      if (away > end) {
+        float low = eye.y + dir.y * end - mist.z, high = low + dir.y * (min(away, 2500.) - end), fall = high - low;
+        low = max(low, 0.); high = max(high, 0.);
+        float rest = mist.x * (min(away, 2500.) - end) * (abs(fall) < 1. ? exp(-low / mist.y) : mist.y * abs(exp(-low / mist.y) - exp(-high / mist.y)) / abs(fall));
+        caught += exp(-depth) * (1. - exp(-rest));
+        depth += rest;
+      }
+    }
+    gl_FragColor = vec4(caught, depth, open, away);
+  }`;
+
+// What wet paving mirrors. The ground writes into alpha how little it mirrors, and its surface counts as level.
+const mirrorShader = `${ordered}
+  varying vec2 at;
+  uniform highp sampler2D depthMap;
+  uniform sampler2D picture, detail;
+  uniform mat4 toWorld, toScreen;
+  uniform vec3 eye, hazeColor, skyTop, sun, sunMist;
+  uniform bool overview;
+  // How far a point lies behind what the picture shows there.
+  float past(vec3 p, out vec2 uv) {
+    vec4 spot = toScreen * vec4(p, 1.);
+    uv = spot.xy / spot.w * .5 + .5;
+    vec4 q = toWorld * vec4(vec3(uv, texture2D(depthMap, uv).r) * 2. - 1., 1.);
+    return distance(p, eye) - distance(q.xyz / q.w, eye);
+  }
+  void main() {
+    vec4 ground = texture2D(picture, at);
+    gl_FragColor = vec4(0.);
+    if (overview || ground.a > .97) return;
+    vec4 p = toWorld * vec4(vec3(at, texture2D(depthMap, at).r) * 2. - 1., 1.);
+    vec3 hit = p.xyz / p.w, view = normalize(hit - eye);
+    float grain = ordered();
+    vec2 tilt = (texture2D(detail, hit.xz / 5.3).rg + texture2D(detail, hit.zx / 1.9).gb - .95) * .035;
+    vec3 way = reflect(view, normalize(vec3(tilt.x, 1., tilt.y)));
+    way.y = abs(way.y);
+    vec3 found = mix(hazeColor, skyTop, smoothstep(.0, .6, way.y));
+    found += sunMist * .45 * pow(max(0., dot(way, sun)), 5.);
+    float from = .25;
+    vec2 uv;
+    for (int i = 0; i < STEPS; i++) {
+      float part = (float(i) + grain) / float(STEPS), reach = .25 + 95. * part * part;
+      float behind = past(hit + way * reach, uv);
+      if (uv.x < 0. || uv.x > 1. || uv.y > 1.) break;
+      if (behind > 0. && behind < .8 + (reach - from) * 1.6) {
+        for (int j = 0; j < 5; j++) {
+          float middle = (from + reach) * .5;
+          if (past(hit + way * middle, uv) > 0.) reach = middle;
+          else from = middle;
+        }
+        found = mix(found, min(texture2D(picture, uv).rgb, vec3(6.)), smoothstep(0., .06, min(min(uv.x, 1. - uv.x), 1. - uv.y)));
+        break;
+      }
+      from = reach;
+    }
+    float facing = max(0., -view.y);
+    gl_FragColor = vec4(found * (.05 + .95 * pow(1. - facing, 4.2)), 1.);
+  }`;
+
+const filmShader = `
+  varying vec2 at;
+  uniform highp sampler2D depthMap;
+  uniform sampler2D picture, air, mirror, glow;
+  uniform mat4 toWorld;
+  uniform vec3 eye, sun, sunMist, mistColor, hazeColor;
+  uniform vec2 airTexel;
+  uniform vec4 area;
+  uniform float hazeFar, glowAmount;
+  uniform bool overview, mirrors;
+
+  #ifdef PHONE
+  // Phones draw without multisampling. This softens the steps along edges instead.
+  vec3 tame(vec2 uv) {
+    vec3 color = texture2D(picture, uv).rgb;
+    return color / (1. + max(color.r, max(color.g, color.b)));
+  }
+  vec3 smoothEdges(vec2 uv, vec2 texel) {
+    const vec3 eyes = vec3(.299, .587, .114);
+    float nw = dot(tame(uv - texel), eyes), se = dot(tame(uv + texel), eyes), m = dot(tame(uv), eyes);
+    float ne = dot(tame(uv + vec2(texel.x, -texel.y)), eyes), sw = dot(tame(uv + vec2(-texel.x, texel.y)), eyes);
+    vec2 way = vec2(sw + se - nw - ne, nw + sw - ne - se);
+    way = clamp(way / (min(abs(way.x), abs(way.y)) + max((nw + ne + sw + se) * .03, .008)), -6., 6.) * texel;
+    vec3 near = .5 * (tame(uv - way / 6.) + tame(uv + way / 6.)), wide = near * .5 + .25 * (tame(uv - way * .5) + tame(uv + way * .5));
+    float light = dot(wide, eyes), low = min(m, min(min(nw, ne), min(sw, se))), high = max(m, max(max(nw, ne), max(sw, se)));
+    vec3 color = light < low || light > high ? near : wide;
+    return color / max(.02, 1. - max(color.r, max(color.g, color.b)));
+  }
+  #endif
+
+  void main() {
+    vec4 color = texture2D(picture, at);
+    #ifdef PHONE
+      color.rgb = smoothEdges(at, 1. / vec2(textureSize(picture, 0)));
+    #endif
+    float depth = texture2D(depthMap, at).r;
+    vec4 p = toWorld * vec4(vec3(at, depth) * 2. - 1., 1.);
+    vec3 hit = p.xyz / p.w, ray = hit - eye;
+    float away = overview ? 0. : length(ray);
+
+    vec3 total = vec3(0.);
+    float weights = 0.;
+    vec2 middle = round(at / airTexel);
+    for (int i = 0; i < 4; i++) {
+      vec4 near = texture2D(air, (middle + vec2(i & 1, i >> 1) * 2. - 1.) * airTexel);
+      float weight = 1. / (.02 + abs(near.a - away) / (1. + away * .05));
+      total += near.rgb * weight;
+      weights += weight;
+    }
+    total /= weights;
+    vec3 scene = color.rgb * mix(1., total.b, depth < 1. ? (overview ? .45 : 1.) : 0.);
+
+    float wet = 1. - min(color.a, 1.);
+    if (mirrors && wet > .02) {
+      vec4 seen = vec4(0.);
+      for (int i = 0; i < 4; i++) seen += texture2D(mirror, at + (vec2(i & 1, i >> 1) * 2. - 1.) * airTexel);
+      scene += seen.rgb / max(seen.a, 1.) * wet;
+    }
+    if (overview) {
+      // Seen from above, the land around the map fades out so the map itself stays in focus.
+      float haze = smoothstep(30., 1250., length(max(abs(hit.xz - area.xy) - area.zw, 0.))) * .97;
+      scene = mix(scene, hazeColor, haze);
+    } else {
+      float aim = dot(ray / away, sun), forward = max(0., aim);
+      vec3 far = hazeColor * (.90 + .35 * pow(forward, 3.)) + sunMist * .10 * pow(forward, 8.);
+      if (depth < 1.) scene = mix(scene, far, min(.97, 1. - exp(-pow(away / hazeFar, 1.35))));
+      float through = exp(-total.g);
+      float phase = .14 + .80 * pow(.5 + .5 * aim, 3.5) + 1.9 * pow(forward, 12.);
+      scene = scene * through + mistColor * (1. - through) + sunMist * phase * total.r;
+    }
+    // Four soft reads of each smaller copy hide its squares.
+    vec3 spread = vec3(0.);
+    for (int level = 0; level < 4; level++) {
+      vec2 soft = .6 / vec2(textureSize(glow, level));
+      for (int i = 0; i < 4; i++) spread += textureLod(glow, at + (vec2(i & 1, i >> 1) * 2. - 1.) * soft, float(level)).rgb;
+    }
+    scene += spread * glowAmount * .25;
+    vec2 side = at - .5;
+    if (!overview) scene *= 1. - .34 * smoothstep(.16, .62, dot(side, side) * 1.15);
+    gl_FragColor = vec4(scene, 1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
+  }`;
+
+const shrinkShader = `
+  varying vec2 at;
+  uniform sampler2D source;
+  uniform vec2 texel;
+  void main() {
+    vec3 sum = vec3(0.);
+    for (int i = 0; i < 4; i++) {
+      vec3 part = min(texture2D(source, at + (vec2(i & 1, i >> 1) * 2. - 1.) * texel).rgb, vec3(12.));
+      float bright = max(part.r, max(part.g, part.b));
+      sum += part * max(0., bright - 1.) / max(bright, .001);
+    }
+    gl_FragColor = vec4(sum * .25, 1.);
+  }`;
+
+/** Draws the scene in full range, then adds air, glow and the final colours in one pass. */
+export function makeFilm(renderer, { compact, sun, detail, river, bounds }) {
+  const type = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => renderer.extensions.has(name)) ? THREE.HalfFloatType : THREE.UnsignedByteType;
+  const picture = new THREE.WebGLRenderTarget(1, 1, { type, samples: compact ? 0 : 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
+  const small = () => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
+  const air = small(), mirror = small(), glow = small();
+  glow.texture.generateMipmaps = true;
+  glow.texture.minFilter = THREE.LinearMipmapNearestFilter;
+  const value = item => ({ value: item });
+  const shared = { depthMap: value(picture.depthTexture), toWorld: value(new THREE.Matrix4()), eye: value(new THREE.Vector3()), overview: value(false), hazeColor: value(new THREE.Color()), toScreen: value(new THREE.Matrix4()),
+    sun: value(new THREE.Vector3()), sunMist: value(new THREE.Color()) };
+  const pass = (fragmentShader, uniforms, options) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...options });
+  const [west, north, east, south] = bounds;
+  const airPass = pass(airShader, {
+    ...shared, shadowMap: value(null), shadowMatrix: value(sun.shadow.matrix), detail: value(detail), river: value(river),
+    mist: value(new THREE.Vector4()), area: value(new THREE.Vector4(west, north, east - west, south - north)), texel: value(new THREE.Vector2()),
+    seconds: value(0), reach: value(230), spread: value(1), riverMist: value(0), steps: value(0), corners: value(0),
+  });
+  const mirrorPass = pass(mirrorShader, { ...shared, picture: value(picture.texture), detail: value(detail), skyTop: value(new THREE.Color()) }, { defines: { STEPS: compact ? 12 : 22 } });
+  const filmPass = pass(filmShader, {
+    ...shared, picture: value(picture.texture), air: value(air.texture), glow: value(glow.texture),
+    mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
+    airTexel: value(new THREE.Vector2()), area: value(new THREE.Vector4((west + east) / 2, (north + south) / 2, 580, 470)), hazeFar: value(1500), glowAmount: value(.1), mirrors: value(false),
+  }, { toneMapped: true, defines: compact ? { PHONE: 1 } : {} });
+  const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
+  let wet = false, plain = false;
+  const quad = new FullScreenQuad(), size = new THREE.Vector2();
+
+  function draw(material, target) {
+    quad.material = material;
+    renderer.setRenderTarget(target);
+    quad.render(renderer);
+  }
+  return {
+    picture,
+    /** A device that falls behind gives up the wet mirrors and half of the air. */
+    simplify(value) {
+      plain = value;
+      airPass.uniforms.steps.value = (compact ? 8 : 20) / (plain ? 2 : 1);
+      airPass.uniforms.corners.value = (compact ? 6 : 12) / (plain ? 2 : 1);
+    },
+    resize() {
+      renderer.getDrawingBufferSize(size);
+      picture.setSize(size.x, size.y);
+      const part = compact ? 3 : 2;
+      air.setSize(Math.ceil(size.x / part), Math.ceil(size.y / part));
+      mirror.setSize(air.width, air.height);
+      glow.setSize(Math.max(16, size.x >> 2), Math.max(16, size.y >> 2));
+      airPass.uniforms.texel.value.set(1 / air.width, 1 / air.height);
+      shrink.uniforms.texel.value.set(1 / size.x, 1 / size.y);
+      filmPass.uniforms.airTexel.value.set(1 / air.width, 1 / air.height);
+    },
+    light(profile, floor, waterY) {
+      const { air: own } = profile, a = airPass.uniforms, f = filmPass.uniforms;
+      a.mist.value.set(own.density, own.height, floor, waterY);
+      a.riverMist.value = own.river;
+      f.sun.value.set(...profile.sun.position).normalize();
+      f.sunMist.value.set(profile.sun.color).multiplyScalar(own.sun);
+      f.mistColor.value.set(own.color);
+      shared.hazeColor.value.set(profile.fog);
+      mirrorPass.uniforms.skyTop.value.set(profile.sky.gradient[0]);
+      wet = own.wet > .05;
+      f.hazeFar.value = own.far;
+      f.glowAmount.value = own.glow;
+    },
+    render(scene, camera, seconds) {
+      renderer.setRenderTarget(picture);
+      renderer.render(scene, camera);
+      camera.updateMatrixWorld();
+      shared.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+      shared.eye.value.copy(camera.position);
+      shared.overview.value = !camera.isPerspectiveCamera;
+      airPass.uniforms.seconds.value = seconds;
+      airPass.uniforms.spread.value = camera.projectionMatrix.elements[5] / 2;
+      airPass.uniforms.shadowMap.value = sun.shadow.map.depthTexture;
+      draw(airPass, air);
+      const mirrored = filmPass.uniforms.mirrors.value = wet && !plain && camera.isPerspectiveCamera;
+      if (mirrored) {
+        shared.toScreen.value.copy(shared.toWorld.value).invert();
+        draw(mirrorPass, mirror);
+      }
+      draw(shrink, glow);
+      draw(filmPass, null);
+    },
+    dispose() {
+      for (const target of [picture, air, mirror, glow]) target.dispose();
+      picture.depthTexture.dispose();
+      for (const material of [airPass, mirrorPass, filmPass, shrink]) material.dispose();
+      quad.dispose();
+    },
+  };
+}

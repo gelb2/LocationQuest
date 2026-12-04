@@ -79,7 +79,12 @@ function stopSigns(group, stops, ground) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  const mesh = addBatch(group, batch, new THREE.MeshStandardMaterial({ name: 'Bus stop names', map, roughness: .6, side: THREE.DoubleSide }));
+  const plate = new THREE.MeshStandardMaterial({ name: 'Bus stop names', map, roughness: .6, side: THREE.DoubleSide });
+  // The name reads the right way round from behind as well.
+  plate.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, vec2(gl_FrontFacing ? 1. - vMapUv.x : vMapUv.x, vMapUv.y));');
+  };
+  const mesh = addBatch(group, batch, plate);
   if (mesh) mesh.name = 'Bus stop names';
 }
 
