@@ -647,6 +647,45 @@ test('refined terrain stays below both Songjeong approaches, including the skewe
   }
 });
 
+test('Songjeong dry road edges reach lowered ground without blocking the deck, water or paths', async () => {
+  const { Group, MeshBasicMaterial } = await import('three');
+  const { songjeongApproaches } = await import('./mapped/bridge-approach.js');
+  const { deckClearance } = await import('./world-real/deck-clearance.js');
+  const { roadEdgeTerrain, roadIsFootpath } = await import('./world-real/road-edges.js');
+  const { assembleRoads } = await import('./world-real/roads.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const join = songjeongApproaches(data, groundSampler(data.elevation));
+  const deck = data.mobility.bridges.find(bridge => bridge.id === join.bridgeId);
+  const clearance = deckClearance(deck, data.surface.water, join.surface);
+  const protectedPaths = [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)];
+  const edgeTerrain = roadEdgeTerrain(deck, data.surface.water, clearance, protectedPaths);
+  const mats = Object.fromEntries(['street', 'trail', 'bike', 'paint', 'bridge']
+    .map(name => [name, new MeshBasicMaterial({ name })]));
+  const stage = new Group();
+  assembleRoads(stage, data.mobility, join.surface, mats, { approach: join, clearance, edgeTerrain });
+  const sides = stage.children.find(mesh => mesh.name === 'Songjeong road edges');
+  assert.ok(sides);
+  try {
+    const vertices = sides.geometry.attributes.position;
+    const dry = [0, 0];
+    let slopes = 0;
+    for (let offset = 0; offset < vertices.count; offset += 6) {
+      const x = vertices.getX(offset), z = vertices.getZ(offset);
+      const terrain = edgeTerrain.at(x, z);
+      assert.ok(Number.isFinite(terrain), `wall reached a protected region at ${x}, ${z}`);
+      const bottomX = vertices.getX(offset + 1), bottomZ = vertices.getZ(offset + 1);
+      assert.ok(vertices.getY(offset + 1) < edgeTerrain.at(bottomX, bottomZ));
+      if (Math.hypot(bottomX - x, bottomZ - z) > .1) slopes++;
+      dry[Number(z > deck.point[1])]++;
+    }
+    assert.ok(dry.every(count => count > 0), 'both banks need a dry connection');
+    assert.ok(slopes > 10, 'the road edges should follow dry soil slopes');
+  } finally {
+    for (const mesh of stage.children) mesh.geometry.dispose();
+    for (const material of Object.values(mats)) material.dispose();
+  }
+});
+
 test('the Songjeong deck stays above nearby terrain and foot and bicycle paths', async () => {
   const { Group, MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
   const { songjeongApproaches } = await import('./mapped/bridge-approach.js');

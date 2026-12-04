@@ -3,6 +3,7 @@ import { roadLift } from '../mapped/bridge-approach.js';
 import { bikeLift } from './deck-clearance.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { assembleStreetDetails, sidewalkLift, streetCurb } from './street-details.js';
+import { appendRoadEdges, roadIsFootpath, tintRoadEdges } from './road-edges.js';
 
 function detailedNear(boxes) {
   if (!boxes.length) return 18;
@@ -14,11 +15,12 @@ function detailedNear(boxes) {
   };
 }
 
-export function assembleRoads(group, { roads, bikePaths }, ground, mats, { approach, clearance, frontage } = {}) {
+export function assembleRoads(group, { roads, bikePaths }, ground, mats, { approach, clearance, frontage, edgeTerrain } = {}) {
   const streets=new GeometryBatch();
   const trails=new GeometryBatch();
   const bike=new GeometryBatch();
   const markings=new GeometryBatch();
+  const edges = new GeometryBatch();
   const arterial = new GeometryBatch(), sidewalks = new GeometryBatch(), curbs = new GeometryBatch();
   const pathsAt = clearance?.surface ?? ground;
   const pathSpacing = detailedNear([clearance?.box, frontage?.box].filter(Boolean));
@@ -34,11 +36,15 @@ export function assembleRoads(group, { roads, bikePaths }, ground, mats, { appro
       if (item.role === 'west_sidewalk' || item.role === 'east_sidewalk') streetCurb(curbs, item.ring, ground);
       continue;
     }
-    const narrow=['cycleway','footway','steps','path','pedestrian'].includes(item.role);
+    const narrow = roadIsFootpath(item);
     const link = approach?.links.find(join => join.roadId === item.id);
     const outline = link ? { ...item, ring: link.roadRing } : item;
     if (narrow) trails.floor(outline, (x, z) => pathsAt(x, z) + roadLift, pathSpacing);
-    else streets.floor(outline, (x, z) => ground(x, z) + roadLift, link ? 3 : streetSpacing);
+    else {
+      const start = streets.vertices.length;
+      streets.floor(outline, (x, z) => ground(x, z) + roadLift, link ? 3 : streetSpacing);
+      if (edgeTerrain?.touches(outline)) appendRoadEdges(edges, streets, start, outline, edgeTerrain.at);
+    }
     if(item.widthM>=8)for(const line of item.centerlines??[]) streetMarks(markings,line,ground,link ? outline : undefined);
   }
   for (const item of bikePaths) bike.floor(item, (x, z) => pathsAt(x, z) + bikeLift, pathSpacing);
@@ -49,6 +55,11 @@ export function assembleRoads(group, { roads, bikePaths }, ground, mats, { appro
   addBatch(group, arterial, mats.arterial ?? mats.street);
   addBatch(group, sidewalks, mats.sidewalk ?? mats.trail);
   addBatch(group, curbs, mats.curb ?? mats.street);
+  const roadEdges = addBatch(group, edges, mats.terrain ?? mats.street);
+  if (roadEdges) {
+    tintRoadEdges(roadEdges);
+    roadEdges.name = 'Songjeong road edges';
+  }
 }
 
 function streetMarks(batch,path,ground,outline) {

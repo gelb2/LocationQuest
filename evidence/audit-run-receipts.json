@@ -18,9 +18,33 @@
   {
     "ids": ["A0932"],
     "status": "fail",
-    "candidate": "c496401",
+    "candidate": "2c5b6d57b07cdc6455da088eb7c1624b1994588a",
     "environment": "맥미니 Safari 27.0.1, 송정교 3D 낮의 가까이 보기",
-    "observation": "앞쪽 차도 접속면 바깥의 어두운 삼각형이 보였다. 메시 접합 수정을 재검증해야 한다.",
+    "observation": "맞은편 차도 아래를 마른 지형의 흙 경사로 연결했다. 앞쪽 차도 가장자리에는 짧은 검은 선과 흙 경계가 남았다.",
     "evidence": ["evidence/verification.md"]
+  },
+  {
+    "ids": ["A0937", "A0938", "A0939", "A0940"],
+    "status": "pass",
+    "candidate": "2c5b6d57b07cdc6455da088eb7c1624b1994588a",
+    "environment": "맥미니 Safari 27.0.1 전면 창, 경안천 2D와 3D",
+    "observation": "카메라와 조명이 바뀔 때 프레임 표본을 다시 수집했다. 키보드로 확대·축소를 실행했다. 빠른 전환 뒤 2D 그림 한 개와 장소·저녁 유지, 버튼에서 지도 출처로 이어지는 초점 순서를 확인했다.",
+    "evidence": ["evidence/verification.md", "game-map/src/world-real/map.js"]
+  },
+  {
+    "ids": ["28"],
+    "status": "pass",
+    "candidate": "69bf552",
+    "environment": "맥미니 PostgreSQL 16.13, 일회용 Unix 소켓",
+    "observation": "두 참가자의 같은 고정 코스와 다른 발급, 같은 프로그램 다른 회차 및 병합 전 ID의 중복 차단, 승인한 다른 시즌의 발급을 확인했다.",
+    "evidence": ["verification/check-postgres.py", "AUDIT-FOLLOWUP.md"]
+  },
+  {
+    "ids": ["71"],
+    "status": "pass",
+    "candidate": "69bf552",
+    "environment": "맥미니 Next.js 16.5.0 운영 빌드와 로컬 PostgreSQL 16.13",
+    "observation": "외부 연결을 막고 제안·수락·사진 처리·심사·시험 보상을 실행했다. 웹과 사진 작업 실행기에서 외부 연결 시도는 0건이었다.",
+    "evidence": ["verification/check-web.py", "AUDIT-FOLLOWUP.md"]
   }
 ]
