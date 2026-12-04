@@ -30,7 +30,7 @@ export function waterFragment(reflection) {
         vec2 uvB=turn(-.69)*(position*.127-bend*.59+vec2(-timeAt*.19,timeAt*.068));
         vec2 swell=texture2D(detailNormals,uvA).rg*2.-1.;
         vec2 chop=texture2D(detailNormals,uvB).rg*2.-1.;
-        vec2 drift=vec2(cos(a)*.012,cos(b)*.018)+swell*mix(.035,.078,bankSwell)+chop*mix(.07,.11,bankSwell)*fine;
+        vec2 drift=vec2(cos(a)*.012,cos(b)*.018)+swell*mix(.035,.085,bankSwell)+chop*mix(.08,.15,bankSwell)*fine;
         vec3 normal=normalize(vec3(drift.x,1.,drift.y));
         vec3 bounce=reflect(-view,normal);
         float fresnel=.10+.86*pow(1.-max(0.,dot(view,normal)),2.7);
@@ -43,6 +43,8 @@ export function waterFragment(reflection) {
           plan+=texture2D(tDiffuse,clamp(uv-vec2(.002,-.0018),.002,.998)).rgb*.16;
           sky=mix(sky,plan,.84);
         `:''}
+        // Still water keeps the dark of what it mirrors.
+        sky = pow(max(sky, 0.), vec3(1.32)) * vec3(.92,.98,1.);
         vec4 basin = texture2D(materialLayers, position / 77. + bend * .032);
         vec4 bedGrain = texture2D(materialLayers, position / 5.3);
         vec3 gravel = texture2D(bedColor, (position + drift * 1.4) / 19.).rgb;

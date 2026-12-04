@@ -52,6 +52,14 @@ function box(batch, x, z, width, depth, turn, low, high) {
   batch.floor(shape, () => high);
 }
 
+/** A round tank on a low stand. */
+function tank(batch, x, z, radius, low, high) {
+  const ring = Array.from({ length: 11 }, (_, side) => [x + Math.cos(side * Math.PI / 5) * radius, z + Math.sin(side * Math.PI / 5) * radius]);
+  const shape = { ring, holes: [] };
+  batch.walls(shape, low, high);
+  batch.floor(shape, () => high);
+}
+
 export function assembleBuildingDetails(group, data, ground, replaced, compact) {
   const names = new Map();
   const signOf = name => {
@@ -112,10 +120,27 @@ export function assembleBuildingDetails(group, data, ground, replaced, compact) 
     const [ox, , oz] = longest.at(0, 0, 0), [tx, , tz] = longest.at(1, 0, 0);
     const turn = Math.atan2(tz - oz, tx - ox);
     const fits = (dx, dz) => [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]].every(([u, v]) => containsPoint(item, [x + dx + u, z + dz + v]));
-    if (seed % 5 && fits(0, 0)) box(batches.hut, x, z, 3 + seed % 3 * .5, 2.8, turn, roofY - .1, roofY + 2.5);
-    const side = [Math.cos(turn) * 4.2, Math.sin(turn) * 4.2];
-    if (seed % 3 && fits(...side)) box(batches.tank, x + side[0], z + side[1], 1.7, 1.7, turn + .4, roofY + .3, roofY + 1.9);
-    if (seed % 2 && fits(-side[0], -side[1])) box(batches.unit, x - side[0], z - side[1], 2.1, .85, turn, roofY + .1, roofY + 1.1);
+    const c = Math.cos(turn), si = Math.sin(turn), at = (u, v) => [x + u * c - v * si, z + u * si + v * c];
+    const open = (u, v) => [[1.1, 1.1], [-1.1, 1.1], [1.1, -1.1], [-1.1, -1.1]].every(([du, dv]) => containsPoint(item, at(u + du, v + dv)));
+    if (seed % 5 && fits(0, 0)) {
+      const wide = 3 + seed % 3 * .5;
+      box(batches.hut, x, z, wide, 2.8, turn, roofY - .1, roofY + 2.35);
+      // The stair head has a flat slab that sticks out and a steel door.
+      box(batches.ledge, x, z, wide + .5, 3.3, turn, roofY + 2.35, roofY + 2.55);
+      box(batches.frame, ...at(wide * .22, 1.4), .95, .1, turn, roofY, roofY + 2);
+    }
+    const side = [4.2, 0];
+    if (seed % 3 && open(...side)) {
+      const [tx, tz] = at(...side);
+      box(batches.ledge, tx, tz, 1.9, 1.9, turn, roofY, roofY + .35);
+      tank(batches.tank, tx, tz, .95, roofY + .35, roofY + 1.95);
+    }
+    // Condensers stand in a row behind the parapet, one for every few shops or floors.
+    const units = Math.min(6, 1 + (seed >>> 4) % 3 + Math.floor((item.shops?.length ?? 0) / 4));
+    for (let unit = 0; unit < units; unit++) {
+      const spot = [-4.2 - unit % 2 * 1.15, (unit >> 1) * 1.5 - 1.2];
+      if (open(...spot)) box(batches.unit, ...at(...spot), .92, .38, turn, roofY + .12, roofY + .98);
+    }
   }
   const plain = (name, color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ name, color, roughness, metalness });
   const materials = { ledge: plain('Parapets', '#b5b0a3', .88), glass: plain('Shop glass', '#33484d', .22, .3),

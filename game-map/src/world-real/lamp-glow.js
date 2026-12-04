@@ -30,6 +30,7 @@ export function makeLampGlow(group, lamps, ground) {
     heads.push(x + dx * 1.75, ground(x, z) + heightM * .975, z + dz * 1.75);
   });
   halos.geometry.setAttribute('position', new THREE.Float32BufferAttribute(heads, 3));
+  halos.onBeforeRender = (renderer, scene, camera) => { halos.material.size = camera.isPerspectiveCamera ? 5.5 : 2.4; };
   pools.name = 'Lamp pools';
   halos.name = 'Lamp halos';
   pools.visible = halos.visible = false;

@@ -1,0 +1,45 @@
+import { walkingNetwork, walkingRoute } from './walking-route.js';
+
+const wide = new Set(['secondary', 'tertiary', 'unclassified', 'carriageway']);
+const span = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** Drives along the wider streets from one edge of the map to another, kept right of the centre line. */
+export function driveRoutes({ mobility, manifest: { bounds: [west, north, east, south] } }) {
+  const network = walkingNetwork({ roads: mobility.roads.filter(road => wide.has(road.role)), bridges: mobility.bridges });
+  const gates = network.nodes.filter((point, index) => network.inside[index] && network.edges[index].size === 1
+    && Math.min(point[0] - west, east - point[0], point[1] - north, south - point[1]) < 30);
+  const pairs = gates.flatMap((from, index) => gates.slice(index + 1).map(to => [from, to])).filter(([from, to]) => span(from, to) > 420)
+    .sort((a, b) => span(...b) - span(...a));
+  const routes = [], used = new Map();
+  for (const [from, to] of pairs) {
+    // No gate carries more than two drives, so traffic spreads over the streets.
+    if ([from, to].some(gate => (used.get(gate) ?? 0) > 1)) continue;
+    const points = round(walkingRoute(network, from, to).points);
+    // Two drives on one street would run through each other.
+    const shared = points.filter(point => routes.some(route => route.some(other => span(point, other) < 9))).length;
+    if (shared > points.length * .3) continue;
+    for (const gate of [from, to]) used.set(gate, (used.get(gate) ?? 0) + 1);
+    routes.push(keepRight(points), keepRight(points.toReversed()));
+  }
+  return routes;
+}
+
+/** Cuts corners twice, so a car turns instead of snapping to a new direction. */
+function round(points) {
+  for (let pass = 0; pass < 2; pass++) {
+    const next = [points[0]];
+    for (let index = 1; index < points.length; index++) {
+      const [a, b] = [points[index - 1], points[index]], cut = Math.min(.3, 6 / (span(a, b) || 1));
+      next.push([a[0] + (b[0] - a[0]) * cut, a[1] + (b[1] - a[1]) * cut], [b[0] - (b[0] - a[0]) * cut, b[1] - (b[1] - a[1]) * cut]);
+    }
+    points = [...next, points.at(-1)];
+  }
+  return points.filter((point, index) => !index || span(point, points[index - 1]) > .4);
+}
+
+function keepRight(points) {
+  return points.map(([x, z], index) => {
+    const before = points[Math.max(0, index - 1)], after = points[Math.min(points.length - 1, index + 1)], length = span(before, after) || 1;
+    return [x - (after[1] - before[1]) / length * 1.8, z + (after[0] - before[0]) / length * 1.8];
+  });
+}
