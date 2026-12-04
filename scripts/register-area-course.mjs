@@ -11,13 +11,14 @@ const area = JSON.parse(await readFile(file, 'utf8'));
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 });
 
 async function registerPlace(place) {
+  const record = place.osm ?? place.record;
   const details = {
     name: place.name, kind: place.kind, areaCode: area.areaCode, address: place.address, items: [],
-    source: { ...area.source, externalId: place.osm, url: 'https://www.openstreetmap.org/' + place.osm },
+    source: { ...area.source, externalId: record, url: place.osm ? 'https://www.openstreetmap.org/' + place.osm : area.source.url },
     entrances: [{ label: place.entrance, latitude: place.latitude, longitude: place.longitude }],
   };
   const { rows: [saved] } = await client.query('SELECT * FROM submit_place($1, $2, NULL, NULL, $3, $4)', [
-    actor, 'area.' + place.osm.replace('/', '.'), JSON.stringify({ operation: 'create', details }), area.publishReason,
+    actor, 'area.' + record.replace('/', '.'), JSON.stringify({ operation: 'create', details }), area.publishReason,
   ]);
   if (!['saved', 'replay'].includes(saved.outcome)) throw new Error(place.name + ': ' + saved.outcome);
   const { rows: [published] } = await client.query(
