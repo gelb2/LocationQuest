@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatQuestTime } from '@/shared/ui/quest-time'
+import { within } from '@/shared/ui/within'
 
 type RewardReceipt = { points: number; claimedAt: string }
 
@@ -14,7 +15,7 @@ export function ClaimReward({ awardId, points, initialReceipt }: { awardId: stri
     setBusy(true)
     setError('')
     try {
-      const result = await fetch('/api/rewards/' + awardId + '/claim', { method: 'POST' })
+      const result = await fetch('/api/rewards/' + awardId + '/claim', { method: 'POST', signal: within(15) })
       if (!result.ok) throw new Error()
       setReceipt(await result.json())
       router.refresh()

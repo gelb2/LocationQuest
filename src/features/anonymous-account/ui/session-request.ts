@@ -1,4 +1,5 @@
 import { tooMany } from '@/shared/ui/too-many'
+import { within } from '@/shared/ui/within'
 
 const errors: Record<string, string> = {
   TOO_MANY_REQUESTS: tooMany,
@@ -15,7 +16,7 @@ const errors: Record<string, string> = {
 export async function sessionRequest(path: string, value: object = {}): Promise<{ recoveryCode?: string }> {
   let response
   try {
-    response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
+    response = await fetch(path, { method: 'POST', signal: within(15), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
   } catch {
     throw new Error('인터넷 연결을 확인하고 다시 누르세요.')
   }
