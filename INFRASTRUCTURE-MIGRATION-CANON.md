@@ -33,7 +33,15 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 | 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. DB 소유자 연결은 저장하지 않는다. 마이그레이션할 때 Neon 콘솔에서 받는다. |
 | 자료 수집 계정 | V-World(국토교통부 공간정보). 사용자의 카카오 통합로그인을 쓴다. 2026-12-04에 Safari에서 로그인해 건물 파일을 받았다. 비밀번호·세션·인증키를 저장하지 않으며 오픈API 인증키는 발급하지 않았다. 공공데이터포털 파일은 로그인 없이 받는다. |
 
-새 마이그레이션은 DB 소유자의 직접 연결로 먼저 적용하고 `db/runtime-grants.sql`을 다시 실행한 뒤 웹을 배포한다. 익명 참가와 닉네임 로그인에는 `LOCATIONQUEST_WEB_ORIGIN`이 필요하다. 운영자 인증 앱 키는 `LOCATIONQUEST_OPERATOR_KEY`로 암호화한다. SNS 연동에 쓸 OIDC 클라이언트는 아직 등록하지 않았다.
+새 마이그레이션은 DB 소유자의 직접 연결로 먼저 적용하고 `db/runtime-grants.sql`을 다시 실행한 뒤 웹을 배포한다. 아래 명령은 적용하지 않은 파일을 순서대로 실행하고 실행 권한까지 다시 적용한다. 옵션을 빼면 남은 파일만 보여 준다. 025부터 마이그레이션은 끝에서 자기 번호를 `schema_migrations`에 적는다.
+
+```sh
+DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --apply lq_web lq_inspector
+```
+
+`GET /api/health`는 DB 연결, DB 판본, 사진 저장소, 두 시간 넘게 검사를 기다린 사진을 확인한다. 하나라도 이상하면 503을 준다. 5분보다 짧은 간격으로 부르면 Neon이 쉬지 못해 무료 사용 시간이 줄어든다. 매시 예약 작업은 하루 지난 미접수 사진과 만료된 로그인 세션도 지운다. 접수한 사진은 지우지 않는다.
+
+ 익명 참가와 닉네임 로그인에는 `LOCATIONQUEST_WEB_ORIGIN`이 필요하다. 운영자 인증 앱 키는 `LOCATIONQUEST_OPERATOR_KEY`로 암호화한다. SNS 연동에 쓸 OIDC 클라이언트는 아직 등록하지 않았다.
 
 ## 2. 첫 운영 방식과 공급사 의존성
 

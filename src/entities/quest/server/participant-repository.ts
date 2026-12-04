@@ -6,8 +6,9 @@ export async function participantCourses(accountId: string) {
   const { rows } = await db().query<{ id: string; title: string | null; version: number; places: number; done: number }>(
     `SELECT course.run_id AS id, coalesce(draft.title, program.name) AS title, course.course_version AS version,
        (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places,
-       (SELECT count(DISTINCT issue.definition_id)::integer FROM quest_issues issue
-        WHERE issue.run_id = course.run_id AND issue.participation_id = participant.participation_id AND issue.state = 'approved') AS done
+       (SELECT count(DISTINCT issue.quest_identity_id)::integer
+        FROM course_slots slot JOIN quest_definitions definition USING (definition_id) JOIN quest_issues issue USING (quest_identity_id)
+        WHERE slot.run_id = course.run_id AND issue.participation_id = participant.participation_id AND issue.state = 'approved') AS done
      FROM program_participations participant
      JOIN programs program USING (program_id)
      JOIN course_runs course USING (program_id)
@@ -48,7 +49,8 @@ export async function finishedPlaces(accountId: string, runId: string | null = n
      JOIN quest_definitions definition USING (definition_id)
      JOIN place_versions place USING (place_version_id)
      JOIN place_entrance_versions entry USING (place_version_id, entrance_id)
-     WHERE participant.account_id = $1 AND issue.state = 'approved' AND ($2::uuid IS NULL OR issue.run_id = $2)
+     WHERE participant.account_id = $1 AND issue.state = 'approved' AND ($2::uuid IS NULL OR issue.quest_identity_id IN (
+       SELECT listed.quest_identity_id FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = $2))
      ORDER BY issue.definition_id, issue.started_at DESC) finished
      ORDER BY started_at DESC, "issueId" LIMIT 200`, [accountId, runId],
   )
