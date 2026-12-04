@@ -17,8 +17,8 @@ export class GeometryBatch {
 
   triangle(a,b,c, uv = [a,b,c].map(point => [point[0]/10,point[2]/10])) {
     const start=this.vertices.length/3;
-    this.vertices.push(...a,...b,...c);
-    this.texcoords.push(...uv.flat());
+    this.vertices.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
+    this.texcoords.push(uv[0][0],uv[0][1],uv[1][0],uv[1][1],uv[2][0],uv[2][1]);
     this.indices.push(start,start+1,start+2);
   }
 
@@ -71,6 +71,26 @@ export class GeometryBatch {
     geometry.computeVertexNormals();geometry.computeBoundingSphere();
     const mesh=new THREE.Mesh(geometry,material);
     mesh.castShadow=cast;mesh.receiveShadow=receive;
+    return mesh;
+  }
+}
+
+/** One mesh for many plain parts. `in(colour)` adds to it in that colour. */
+export class PaintedBatch extends GeometryBatch {
+  colors = [];
+
+  in(hex) {
+    const { r, g, b } = new THREE.Color(hex), part = Object.create(this);
+    part.triangle = (...corners) => {
+      super.triangle(...corners);
+      for (let corner = 0; corner < 3; corner++) this.colors.push(r, g, b);
+    };
+    return part;
+  }
+
+  mesh(material, options) {
+    const mesh = super.mesh(material, options);
+    mesh?.geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
     return mesh;
   }
 }

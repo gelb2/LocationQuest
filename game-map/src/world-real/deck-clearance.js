@@ -3,7 +3,7 @@ import { deckThickness } from '../mapped/bridge-details.js';
 
 const fullClearance = 2.25;
 const influence = 6;
-export const bikeLift = .64;
+const headroom = .78;
 
 const clamp = value => Math.max(0, Math.min(1, value));
 
@@ -14,12 +14,13 @@ function edgeDistance([x, z], [ax, az], [bx, bz]) {
   return Math.hypot(x - ax - part * dx, z - az - part * dz);
 }
 
+/** Lowers the bank under a deck, so paths pass below it. */
 export function deckClearance(deck, water, ground) {
   const xs = deck.ring.map(point => point[0]);
   const zs = deck.ring.map(point => point[1]);
   const box = [Math.min(...xs) - influence, Math.min(...zs) - influence,
     Math.max(...xs) + influence, Math.max(...zs) + influence];
-  const ceiling = deck.deckY - deckThickness - bikeLift - .14;
+  const ceiling = deck.deckY - deckThickness - headroom;
   const edges = [deck.ring, ...deck.holes].flatMap(ring =>
     ring.slice(1).map((end, i) => [ring[i], end]));
 

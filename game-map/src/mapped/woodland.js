@@ -1,3 +1,4 @@
+import { boxIndex, boxOf } from './area-index.js';
 import { containsPoint } from './polygon-coverage.js';
 import { hashId } from './spatial.js';
 import { coverAt } from './surroundings.js';
@@ -5,24 +6,25 @@ import { coverAt } from './surroundings.js';
 const pitch = 10.5;
 const planted = new WeakMap();
 
-const boxed = reach => shape => {
-  const xs = shape.ring.map(point => point[0]), zs = shape.ring.map(point => point[1]);
-  return { shape, west: Math.min(...xs) - reach, east: Math.max(...xs) + reach, north: Math.min(...zs) - reach, south: Math.max(...zs) + reach };
-};
-const near = ({ west, east, north, south }, x, z) => x > west && x < east && z > north && z < south;
-const touches = (item, x, z, reach) => near(item, x, z)
-  && [[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]].some(([dx, dz]) => containsPoint(item.shape, [x + dx, z + dz]));
+/** Whether a point lies in the box of any shape, widened by `reach`, or touches the shape itself within `touch`. */
+function within(shapes, reach, touch) {
+  const near = boxIndex(shapes.map(shape => [...boxOf(shape, reach), shape]));
+  const around = touch === undefined ? undefined : [[0, 0], [touch, 0], [-touch, 0], [0, touch], [0, -touch]];
+  return (x, z) => near(x, z).some(([west, north, east, south, shape]) => x > west && x < east && z > north && z < south
+    && (!around || around.some(([dx, dz]) => containsPoint(shape, [x + dx, z + dz]))));
+}
 
 /** Trees stand where the satellite land cover records them, clear of buildings, streets and the river. Places stay in view. */
 export function woodland(data) {
   if (planted.has(data)) return planted.get(data);
   const { cover, buildings: distant } = data.elevation.surroundings;
   const { origin: [west, north], pitch: cell, cols, rows } = cover, covered = coverAt(cover);
-  const buildings = data.structures.buildings.map(boxed(20));
-  const roads = [...data.mobility.roads, ...data.mobility.bikePaths, ...data.street.roadSurfaces, ...data.street.parkingLots].map(boxed(6));
+  const built = within(data.structures.buildings, 20);
+  const paved = within([...data.mobility.roads, ...data.mobility.bikePaths, ...data.street.roadSurfaces, ...data.street.parkingLots], 6, 5);
   const river = data.elevation.surroundings.water.map(([ring, ...holes]) => ({ ring, holes }));
-  const wet = [...data.surface.water, ...data.surface.riverZone, ...river].map(boxed(9));
-  const fields = data.surface.green.filter(shape => shape.role === 'pitch').map(boxed(5));
+  const wet = within([...data.surface.water, ...data.surface.riverZone, ...river], 9, 8);
+  const field = within(data.surface.green.filter(shape => shape.role === 'pitch'), 5);
+  const block = boxIndex(distant.map(([x, z, length, width]) => [x - length / 2 - 6, z - Math.max(length, width) / 2 - 6, x + length / 2 + 6, z + Math.max(length, width) / 2 + 6]));
   const places = data.places.landmarks.filter(place => place.point && !place.live);
   const trees = [];
   for (let z = north + pitch; z < north + (rows - 1) * cell - pitch; z += pitch) {
@@ -32,10 +34,8 @@ export function woodland(data) {
       const chance = (seed >>> 16) % 100;
       const kind = covered(px, pz);
       if (kind !== '0' && (kind !== '1' && kind !== '2' || chance > 5)) continue;
-      if (buildings.some(item => near(item, px, pz))) continue;
-      if (wet.some(item => touches(item, px, pz, 8)) || fields.some(item => near(item, px, pz))) continue;
-      if (roads.some(item => touches(item, px, pz, 5))) continue;
-      if (distant.some(([bx, bz, length, width]) => Math.abs(px - bx) < length / 2 + 6 && Math.abs(pz - bz) < Math.max(length, width) / 2 + 6)) continue;
+      if (built(px, pz) || wet(px, pz) || field(px, pz) || paved(px, pz)) continue;
+      if (block(px, pz).some(([west, north, east, south]) => px > west && px < east && pz > north && pz < south)) continue;
       const gap = Math.min(...places.map(({ point }) => Math.hypot(px - point[0], pz - point[1])));
       const density = 92;
       if (gap < 22 || chance > (gap < 75 ? density * .3 : density)) continue;

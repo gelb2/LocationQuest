@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { bridgeRails, deckThickness, railTop } from '../mapped/bridge-details.js';
 import { addRailContacts } from './bridge-contacts.js';
-import { bridgePaving } from './bridge-paving.js';
+import { containsPoint } from '../mapped/polygon-coverage.js';
 
 function boxesBetween(group, positions, material) {
   if (!positions.length)return;
@@ -20,37 +20,53 @@ function boxesBetween(group, positions, material) {
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
 }
 
-export function assembleBridges(group, bridges, water, mats, approach) {
-  const decks = new GeometryBatch(), sides = new GeometryBatch(), rails = [], curbs = [];
-  let paving;
-  for(const item of bridges){
-    const y=item.deckY;
-    const hasApproach = item.id === approach?.bridgeId;
-    const outline = hasApproach ? { ...item, ring: approach.deckRing } : item;
-    sides.walls(outline,y-deckThickness,y);
+/** A row of flat stones a stride apart, their tops just above the water. */
+function steppingStones({ endpoints: [[ax, az], [bx, bz]], widthM }, waterY) {
+  const length = Math.hypot(bx - ax, bz - az), count = Math.floor(length / .95), wide = widthM * .42, [dx, dz] = [(bx - ax) / length, (bz - az) / length];
+  return Array.from({ length: count }, (_, index) => {
+    const at = (index + .5) * length / count, [x, z] = [ax + dx * at, az + dz * at];
+    return [[x - dz * wide / 2, waterY, z + dx * wide / 2], [x + dz * wide / 2, waterY, z - dx * wide / 2], .62, .74 + index % 3 * .05];
+  });
+}
+
+/** Raised footways along the rails of a road bridge. */
+function footway(batch, deck, { start, end, normal }, y) {
+  const inside = [1, -1].find(sign => containsPoint(deck, [0, 1].map(axis => (start[axis] + end[axis]) / 2 + normal[axis] * sign * 2)));
+  if (!inside || deck.widthM < 8) return;
+  const wide = Math.min(2.8, deck.widthM * .16);
+  const at = ([x, z], depth, lift) => [x + normal[0] * inside * depth, y + lift, z + normal[1] * inside * depth];
+  const [a, b, c, d] = [at(start, 0, .17), at(end, 0, .17), at(end, wide, .17), at(start, wide, .17)];
+  const [e, f] = [at(end, wide, 0), at(start, wide, 0)];
+  for (const triangle of [[a, b, c], [a, c, d], [d, c, e], [d, e, f]]) batch.triangle(...triangle);
+}
+
+export function assembleBridges(group, bridges, water, mats, waterY = 0) {
+  const roads = new GeometryBatch(), paths = new GeometryBatch(), footways = new GeometryBatch(), sides = new GeometryBatch(), rails = [], curbs = [], stones = [];
+  for (const item of bridges) {
+    if (item.stones) {
+      stones.push(...steppingStones(item, waterY));
+      continue;
+    }
+    const y = item.deckY, road = item.role === 'official_deck_outline' && item.widthM >= 8;
+    sides.walls(item, y - deckThickness, y);
     const at = ([x, z], height) => [x, y + height, z];
     const railRuns = bridgeRails(item, water);
-    const first = decks.vertices.length / 3;
-    decks.floor(outline, () => y);
-    if (hasApproach) {
-      paving = { first, end: decks.vertices.length / 3, railRuns };
-      addRailContacts(group, outline, railRuns);
-    }
-    for (const { start, end, posts } of railRuns) {
+    (road ? roads : paths).floor(item, () => y);
+    if (road && item.crossesWater) addRailContacts(group, item, railRuns);
+    for (const run of railRuns) {
+      const { start, end, posts } = run;
+      if (road) footway(footways, item, run, y);
       curbs.push([at(start, .045), at(end, .045), .38, .19]);
       rails.push([at(start, railTop - .055), at(end, railTop - .055), .18, .11]);
       rails.push([at(start, .56), at(end, .56), .12, .09]);
       for (const point of posts) rails.push([at(point, 0), at(point, 1.14), .15, .16]);
     }
   }
-  const top = addBatch(group, decks, mats.deck, { cast: true });
-  if (paving) {
-    const weights = new Float32Array(top.geometry.attributes.position.count);
-    weights.fill(1, paving.first, paving.end);
-    top.geometry.setAttribute('pavingMask', new THREE.BufferAttribute(weights, 1));
-    bridgePaving(mats.deck, mats.detail, approach.links, paving.railRuns);
-  }
+  addBatch(group, roads, mats.deck, { cast: true });
+  addBatch(group, paths, mats.bridge, { cast: true });
+  addBatch(group, footways, mats.kerb);
   addBatch(group, sides, mats.bridge, { cast: true });
   boxesBetween(group, curbs, mats.bridge);
+  boxesBetween(group, stones, mats.bridge);
   boxesBetween(group, rails, mats.darkMetal);
 }

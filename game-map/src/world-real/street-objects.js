@@ -1,18 +1,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
-import { roadLift } from '../mapped/bridge-approach.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { makeLampGlow } from './lamp-glow.js';
 import { assembleWalls } from './street-walls.js';
-import { sidewalkLift, streetCurb } from './street-details.js';
+import { paintLift } from './roads.js';
 
-const paintLift = roadLift + .14, surfaceLift = .46;
-
-function quad(batch, ground, lift, [x, z], [ax, az], along, across) {
+function quad(batch, ground, [x, z], [ax, az], along, across) {
   const at = (u, v) => {
     const px = x + ax * u - az * v, pz = z + az * u + ax * v;
-    return [px, ground(px, pz) + lift, pz];
+    return [px, ground(px, pz) + paintLift, pz];
   };
   const a = at(-along / 2, -across / 2), b = at(along / 2, -across / 2), c = at(along / 2, across / 2), d = at(-along / 2, across / 2);
   batch.triangle(a, c, b);
@@ -23,7 +20,7 @@ function zebra(batch, ground, { center, axis, lengthM, widthM }) {
   if (!axis || lengthM < 1.5) return;
   for (let offset = -lengthM / 2 + .25; offset + .45 <= lengthM / 2; offset += .95) {
     const middle = offset + .22;
-    quad(batch, ground, paintLift, [center[0] + axis[0] * middle, center[1] + axis[1] * middle], axis, .46, widthM * .94);
+    quad(batch, ground, [center[0] + axis[0] * middle, center[1] + axis[1] * middle], axis, .46, widthM * .94);
   }
 }
 
@@ -46,7 +43,7 @@ function place(group, geometry, material, rows, ground, { height, cast = true } 
   const mesh = new THREE.InstancedMesh(geometry, material, rows.length), model = new THREE.Object3D();
   rows.forEach((row, index) => {
     const [x, z] = row.point;
-    model.position.set(x, ground(x, z) + .1, z);
+    model.position.set(x, ground(x, z), z);
     model.rotation.y = Math.atan2(row.toRoad[0], row.toRoad[1]);
     model.scale.set(1, height ? height(row) : 1, 1);
     model.updateMatrix();
@@ -93,7 +90,7 @@ function fences(group, rows, ground, material) {
       const count = Math.max(1, Math.round(length / 2.4));
       for (let step = 0; step < count; step++) {
         const [p, q] = [step / count, (step + 1) / count].map(t => [ax + (bx - ax) * t, az + (bz - az) * t]);
-        const [low, next] = [p, q].map(([x, z]) => ground(x, z) + roadLift);
+        const [low, next] = [p, q].map(([x, z]) => ground(x, z));
         for (const [from, to] of [[.42, .52], [.82, .94]]) {
           const a = [p[0], low + from, p[1]], b = [q[0], next + from, q[1]], c = [q[0], next + to, q[1]], d = [p[0], low + to, p[1]];
           batch.triangle(a, b, c);
@@ -112,26 +109,13 @@ function fences(group, rows, ground, material) {
 
 /** Everything here stands where the city records it. Colours and the shape of each fixture are drawn. */
 export function assembleStreetObjects(group, data, ground, mats) {
-  const { street } = data, surfaces = new GeometryBatch(), white = new GeometryBatch(), yellow = new GeometryBatch();
-  const walks = new GeometryBatch(), curbs = new GeometryBatch();
-  for (const item of street.roadSurfaces) {
-    if (item.role !== 'sidewalk') surfaces.floor(item, (x, z) => ground(x, z) + surfaceLift, 12);
-    else {
-      walks.floor(item, (x, z) => ground(x, z) + sidewalkLift, 6);
-      streetCurb(curbs, item.ring, ground);
-    }
-  }
-  addBatch(group, walks, mats.sidewalk);
-  const curbMesh = addBatch(group, curbs, mats.kerb);
-  if (curbMesh) curbMesh.name = 'Road kerbs';
-  const road = addBatch(group, surfaces, mats.street);
-  if (road) road.name = 'City road surfaces';
+  const { street } = data, white = new GeometryBatch(), yellow = new GeometryBatch();
   for (const crossing of street.crosswalks) zebra(white, ground, crossing);
   for (const hump of street.humps) {
     // A raised crossing is already painted as a crosswalk.
     if (!hump.axis || street.crosswalks.some(({ center }) => center && Math.hypot(center[0] - hump.center[0], center[1] - hump.center[1]) < 7)) continue;
     for (let offset = -hump.lengthM / 2 + .3, index = 0; offset < hump.lengthM / 2; offset += .6, index++) {
-      quad(index % 2 ? white : yellow, ground, paintLift, [hump.center[0] + hump.axis[0] * offset, hump.center[1] + hump.axis[1] * offset], hump.axis, .58, Math.min(3.6, hump.widthM));
+      quad(index % 2 ? white : yellow, ground, [hump.center[0] + hump.axis[0] * offset, hump.center[1] + hump.axis[1] * offset], hump.axis, .58, Math.min(3.6, hump.widthM));
     }
   }
   addBatch(group, white, mats.laneWhite);
@@ -141,7 +125,7 @@ export function assembleStreetObjects(group, data, ground, mats) {
   const lamp = new THREE.MeshStandardMaterial({ name: 'Street lamps', color: '#e9e6d8', emissive: '#ffdf9a', emissiveIntensity: 0 });
   const blocked = data.structures.buildings;
   const clear = rows => rows.filter(row => !blocked.some(item => Math.abs(item.point[0] - row.point[0]) < 60 && containsPoint(item, row.point)));
-  const lamps = clear(street.lamps), signals = clear(street.signals), stops = clear(street.stops);
+  const lamps = clear(street.lamps), signals = clear(street.signals.filter(row => !row.role)), stops = clear(street.stops);
   place(group, lampPost(), metal, lamps, ground, { height: row => row.heightM ?? 7 });
   place(group, lampHead(), lamp, lamps, ground, { height: row => row.heightM ?? 7, cast: false });
   place(group, signalPost(), metal, signals, ground);

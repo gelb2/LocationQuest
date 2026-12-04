@@ -2,12 +2,20 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { waterGeometry } from './water-mesh.js';
 import { detailNormal } from './water-normal.js';
-import { waterFragment } from './water-shader.js';
+import { rapidCount, waterFragment } from './water-shader.js';
 import { detailLayer } from './detail-range.js';
+
+/** Where the river breaks: weirs, stepping stones and low crossings. */
+function rapidLines({ surface, street, mobility }) {
+  const lines = [...surface.water.flatMap(water => water.weirs ?? []), ...street.fences.filter(row => row.role === 'weir').map(row => row.path),
+    ...mobility.bridges.filter(bridge => bridge.crossesWater && bridge.endpoints && bridge.deckY < 3).map(bridge => bridge.endpoints)];
+  return lines.flatMap(line => line.slice(1).map((b, index) => [...line[index], ...b])).filter(([ax, az, bx, bz]) => Math.hypot(bx - ax, bz - az) > 3);
+}
 
 export function makeMappedWater(data, { reflection, resolution, compact, bedColor, materialLayers }) {
   const geometry=waterGeometry(data.surface.water, compact ? 13 : 8, data.manifest.bounds);
   const normalTexture=detailNormal();
+  const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
     name:'GyeonganSurveyWater',
     lights: true,
@@ -16,11 +24,14 @@ export function makeMappedWater(data, { reflection, resolution, compact, bedColo
       color:{value:new THREE.Color('#3f6971')},tDiffuse:{value:null},textureMatrix:{value:new THREE.Matrix4()},
       timeAt:{value:0},detailScale:{value:1},sun:{value:new THREE.Vector3()},sunColor:{value:new THREE.Color()},
       skyTop:{value:new THREE.Color()},skyLow:{value:new THREE.Color()},fogColor:{value:new THREE.Color()},fogDistance:{value:900},detailNormals:{value:null},bedColor:{value:null},materialLayers:{value:null},
+      rapids: { value: Array.from({ length: rapidCount }, (_, index) => new THREE.Vector4(...(rapids[index] ?? [9e4, 9e4, 9e4, 9e4]))) },
     },
     vertexShader:`
       #include <common>
       #include <shadowmap_pars_vertex>
       attribute float bankDistance;
+      attribute vec2 current;
+      varying vec2 stream;
       varying vec3 point;
       varying float shore;
       varying vec4 reflectionUv;
@@ -29,6 +40,7 @@ export function makeMappedWater(data, { reflection, resolution, compact, bedColo
       void main(){
         vec4 worldPosition=modelMatrix*vec4(position,1.);
         shore=bankDistance;
+        stream=current;
         float edge=smoothstep(0.,4.5,shore);
         vec2 p=worldPosition.xz;
         worldPosition.y+=edge*(sin(dot(p,vec2(.22,.10))-timeAt*.92)*.12

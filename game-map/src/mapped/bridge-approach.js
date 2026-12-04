@@ -1,6 +1,6 @@
 import { containsPoint } from './polygon-coverage.js';
 
-export const roadLift = .52;
+export const roadLift = .08;
 
 const startOfGrade = -16;
 const shoulder = 5;
