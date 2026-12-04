@@ -5,6 +5,7 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { makeMarkers } from './markers.js';
 import { measureRendering } from '../render-measure.js';
+import { frameBudget } from './frame-budget.js';
 import { buildScene } from './scene.js';
 import { sceneLifetime } from '../webgl-resources.js';
 
@@ -87,6 +88,11 @@ export async function makeMappedWorld(stage, data, select, signal) {
     lifetime.defer(() => observer.disconnect());
     observer.observe(stage);
 
+    const budget = frameBudget(renderer.getPixelRatio(), ratio => {
+      renderer.setPixelRatio(ratio);
+      resize();
+      dirty = true;
+    });
     lifetime.defer(runFrames(now => {
       cameras.update();
       if (!dirty && (reduced || now - last < 30)) return;
@@ -97,6 +103,7 @@ export async function makeMappedWorld(stage, data, select, signal) {
       markers.draw(camera, active);
       measure?.after();
       dirty = reflectionUpdated;
+      if (last && !reduced) budget.frame(now - last);
       last = now;
     }));
     return {
