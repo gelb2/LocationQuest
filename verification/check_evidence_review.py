@@ -9,12 +9,14 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def check_evidence_review(request, query, writes, origin, cookie, guarded_node, app_env, create_fixture):
     cases = {
-        "plain": ("absent", "원본 EXIF 없음"),
-        "malformed-exif": ("unreadable", "원본 EXIF를 읽을 수 없습니다."),
-        "rotated": ("present", "원본 EXIF 있음"),
-        "mirrored": ("present", "원본 EXIF 있음"),
-        "png": ("not_applicable", "원본 EXIF 검사 대상 아님"),
-        "damaged": ("absent", "사진 파일을 읽을 수 없습니다."),
+        "unsupported": ("", "사진 파일을 읽을 수 없습니다.", False),
+        "too-large": ("", "사진 파일을 읽을 수 없습니다.", False),
+        "plain": ("absent", "원본 EXIF 없음", True),
+        "malformed-exif": ("unreadable", "원본 EXIF를 읽을 수 없습니다.", True),
+        "rotated": ("present", "원본 EXIF 있음", True),
+        "mirrored": ("present", "원본 EXIF 있음", True),
+        "png": ("not_applicable", "원본 EXIF 검사 대상 아님", True),
+        "damaged": ("absent", "사진 파일을 읽을 수 없습니다.", False),
     }
     storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
     storage.mkdir(mode=0o700, exist_ok=True)
@@ -38,10 +40,10 @@ def check_evidence_review(request, query, writes, origin, cookie, guarded_node, 
                                                     cwd=ROOT, env=app_env, text=True, timeout=15))
         for result, count in counts.items():
             outcomes[result] += count
-    assert outcomes == {"ready": 5, "bad_file": 1, "retry": 0, "stale": 0}
+    assert outcomes == {"ready": 5, "bad_file": 3, "retry": 0, "stale": 0}
     assert writes() - before == 3 * len(cases), "Each job leases, finishes, and updates one file row"
 
-    for name, (expected_exif, label) in cases.items():
+    for name, (expected_exif, label, ready) in cases.items():
         submission, file_id = submissions[name]
         page = "/admin/submissions/" + submission
         preview = "/api/evidence/" + file_id + "/preview"
@@ -55,7 +57,7 @@ def check_evidence_review(request, query, writes, origin, cookie, guarded_node, 
         assert page_status == 200 and label in html
         assert request("GET", preview)[0] == 401
         preview_status, headers, image = request("GET", preview, Cookie=cookie, raw=True)
-        if name == "damaged":
+        if not ready:
             assert (status, preview_status, digest) == ("bad_file", 404, "")
             assert '<option value="needs_resubmission"' in html and '<option value="approved"' not in html
             assert 'class="review-image"' not in html
@@ -70,4 +72,4 @@ def check_evidence_review(request, query, writes, origin, cookie, guarded_node, 
                            body=json.dumps({"stateVersion": 2, "decision": "approved", "reason": "사진 조건 확인"}),
                            **{"Idempotency-Key": "exif-absent-approved", "Content-Type": "application/json"})
     assert status == 201
-    print("사진 검사 6건에서 파일 행을 각각 한 번 수정했습니다. 운영자 EXIF 표시와 비공개 미리보기, EXIF 없는 사진 승인, 손상 사진 재촬영을 확인했습니다.")
+    print("사진 8건을 두 배치에서 처리했습니다. 검사 결과는 파일당 한 행에 저장했고 실패 파일 3건과 정상 파일 5건을 구분했습니다.")

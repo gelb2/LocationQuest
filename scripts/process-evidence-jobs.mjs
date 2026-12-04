@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import pg from 'pg';
 import { prepareEvidencePreview } from './evidence-image.mjs';
+import { saveEvidencePreview } from './evidence-preview-store.mjs';
 
 const { LOCATIONQUEST_EVIDENCE_DATABASE_URL: connectionString, LOCATIONQUEST_LOCAL_FILES: storage } = process.env;
 if (!connectionString || !storage || !isAbsolute(storage) || process.env.VERCEL) {
@@ -18,15 +19,7 @@ async function inspect(job) {
   if (file.length !== job.byte_count || sha256(file) !== job.object_version) return { result: 'bad_file' };
   const { result, exifStatus, preview } = await prepareEvidencePreview(file);
   if (result !== 'ready') return { result, exifStatus };
-  const digest = sha256(preview);
-  const directory = join(storage, 'previews');
-  await mkdir(directory, { recursive: true, mode: 0o700 });
-  const destination = join(directory, job.object_key + '.' + digest);
-  try {
-    await writeFile(destination, preview, { flag: 'wx', mode: 0o600 });
-  } catch (error) {
-    if (error.code !== 'EEXIST' || !(await readFile(destination)).equals(preview)) throw error;
-  }
+  const digest = await saveEvidencePreview(storage, job.object_key, preview);
   return { result, digest, exifStatus };
 }
 

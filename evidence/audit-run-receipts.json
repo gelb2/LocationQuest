@@ -94,5 +94,13 @@
     "environment": "맥미니 Safari 27.0.1과 로컬 Next.js 운영 빌드, 일회용 PostgreSQL 16.13",
     "observation": "검수 판본을 게시하고 참가자가 미션을 수락한 뒤 코스를 중지했다. 새 제안과 종전 제안의 새 수락을 막았고, 기존 발급의 문구·마감과 촬영 세션을 보존했다. 재개 뒤 새 판본의 제안을 반환했다.",
     "evidence": ["verification/check_quest_cms.py", "AUDIT-FOLLOWUP.md"]
+  },
+  {
+    "ids": ["50", "A0969", "A0986"],
+    "status": "pass",
+    "candidate": "d98e943146626b9de200e23a8a8d511b27e42f96",
+    "environment": "맥미니 네이티브 Node.js 검사기 두 프로세스, 일회용 PostgreSQL 16.13과 비공개 객체 디렉터리",
+    "observation": "지원하지 않는 GIF, 픽셀 초과 PNG, 잘린 JPEG와 정상 사진 5건을 두 배치에서 처리했다. 미리보기 기록 뒤 완료 요청을 끊고 다시 실행했으며 파일은 하나였다. 두 검사기의 임대를 교차시켰을 때 이전 토큰은 파일 판정과 DB 행을 바꾸지 못했다.",
+    "evidence": ["verification/check-evidence-image.mjs", "verification/check_evidence_review.py", "verification/check_worker_recovery.py", "AUDIT-FOLLOWUP.md"]
   }
 ]

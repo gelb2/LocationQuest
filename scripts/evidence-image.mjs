@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 
 const imageOptions = { limitInputPixels: 16_000_000, failOn: 'warning' };
+const supportedFormats = new Set(['jpeg', 'png', 'webp']);
 const exifPrefix = Buffer.from('Exif\0\0');
 
 function readableExifHeader(exif) {
@@ -28,6 +29,7 @@ export async function prepareEvidencePreview(file) {
   try {
     const image = sharp(file, imageOptions);
     const metadata = await image.metadata();
+    if (!supportedFormats.has(metadata.format)) return { result: 'bad_file' };
     exifStatus = exifState(metadata);
     const preview = await image.autoOrient()
       .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })

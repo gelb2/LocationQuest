@@ -27,14 +27,16 @@ const cases = [
   ['rotated', rotated, 'present', 6, height, width, 2],
   ['mirrored', mirrored, 'present', 2, width, height, 1],
   ['png', await source().png().toBuffer(), 'not_applicable'],
-  ['damaged', plain.subarray(0, plain.length - 12), 'absent'],
+  ['unsupported', await source().gif().toBuffer(), undefined, null],
+  ['too-large', await sharp({ create: { width: 4001, height: 4000, channels: 3, background: 'blue' } }).png().toBuffer(), undefined, null],
+  ['damaged', plain.subarray(0, plain.length - 12), 'absent', null],
 ];
 
 for (const [name, image, expectedStatus, orientation, expectedWidth = width,
   expectedHeight = height, cornerChannel = 0] of cases) {
   const inspection = await prepareEvidencePreview(image);
   assert.equal(inspection.exifStatus, expectedStatus, name);
-  if (name === 'damaged') {
+  if (orientation === null) {
     assert.equal(inspection.result, 'bad_file');
     assert.equal(inspection.preview, undefined);
   } else {
@@ -54,4 +56,4 @@ for (const [name, image, expectedStatus, orientation, expectedWidth = width,
   }
   if (process.argv[2]) await writeFile(join(process.argv[2], name), image, { flag: 'wx', mode: 0o600 });
 }
-console.log('합성 이미지 6건에서 EXIF 상태, 회전·반전, 미리보기 메타데이터 제거와 손상 파일 거절을 확인했습니다.');
+console.log('합성 이미지 8건에서 EXIF, 방향, 비공개 미리보기와 지원하지 않는 형식·픽셀 초과·손상 파일을 확인했습니다.');

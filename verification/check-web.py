@@ -21,6 +21,7 @@ from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, W
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab, disposable_issuer
 from check_web_oidc import check_web_oidc, disposable_web_issuer
+from check_worker_recovery import check_worker_recovery
 
 ROOT = Path(__file__).resolve().parent.parent
 PG = runpy.run_path(str(ROOT / "verification/check-postgres.py"))
@@ -533,6 +534,7 @@ def verify(port):
             check_exhausted_review(request, query, origin, cookie)
             check_photo_reuse(request, query, cookie)
             check_evidence_review(request, query, writes, origin, cookie, guarded_node, worker_env, PG["create_inspection_fixture"])
+            check_worker_recovery(query, writes, guarded_node, worker_env, PG["create_inspection_fixture"])
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_generated_course(request, query, writes, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
                                    guarded_node, owner_env)
