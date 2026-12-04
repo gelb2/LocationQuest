@@ -1,21 +1,18 @@
 import { notFound, redirect } from 'next/navigation'
 import { ClaimReward } from '@/features/claim-reward'
 import { rewardForQuest } from '@/features/claim-reward/web.server'
+import { questStateLabel } from '@/entities/quest/contract'
 import { ownedQuest } from '@/entities/quest/web.server'
 import { CaptureAndSubmit, QuestTimer } from '@/features/submit-evidence'
 import { requireUuid } from '@/shared/http/response'
 import { readActor } from '@/shared/server/auth'
+import { signInPage } from '@/shared/server/web-session/return-path'
 import { formatQuestTime } from '@/shared/ui/quest-time'
-
-const statusLabels = {
-  issued: '진행 중', in_review: '사진 심사 중', approved: '미션 성공', failed: '미션 실패',
-  needs_resubmission: '재촬영 요청', expired: '시간 초과', cancelled: '미션 중지',
-}
 
 export default async function QuestPage({ params }: { params: Promise<{ issueId: string }> }) {
   const actor = await readActor()
-  if (!actor) redirect('/')
   const id = await params.then(item => item.issueId).then(requireUuid).catch(() => notFound())
+  if (!actor) redirect(signInPage('/quests/' + id))
   const quest = await ownedQuest(actor.accountId, id)
   if (!quest) notFound()
   const canSubmit = quest.state === 'issued' || quest.state === 'needs_resubmission'
@@ -23,7 +20,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const reward = quest.state === 'approved' ? await rewardForQuest(actor.accountId, id) : undefined
   return <article className="sheet">
     <h1>{quest.place}</h1>
-    <p role="status">{quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : statusLabels[quest.state]}</p>
+    <p role="status">{quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : questStateLabel[quest.state]}</p>
     {canSubmit && <QuestTimer issueId={id} serverNow={quest.serverNow} deadlineAt={quest.deadlineAt} />}
     <h2>미션</h2>
     <p>{quest.action}</p>

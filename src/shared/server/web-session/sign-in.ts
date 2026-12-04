@@ -4,13 +4,14 @@ import { cookies } from 'next/headers'
 import * as oidc from 'openid-client'
 import { establishWebSession } from './store'
 import type { WebSignInConfig } from './config'
+import { returnPath } from './return-path'
 
 const challengeCookie = '__Host-lq-signin'
 const lifetime = 300
 const cookieOptions = { secure: true, httpOnly: true, sameSite: 'lax', path: '/' } as const
 
-type Challenge = { state: string; nonce: string; verifier: string; issuedAt: number; expires: number; operator: boolean }
-type SignInResult = 'ok' | 'retry' | 'unlinked' | 'operator_ok' | 'operator_retry'
+type Challenge = { state: string; nonce: string; verifier: string; issuedAt: number; expires: number; operator: boolean; next?: string }
+type SignInResult = { outcome: 'ok' | 'retry' | 'unlinked' | 'operator_ok' | 'operator_retry'; next?: string }
 
 function sealChallenge(config: WebSignInConfig, challenge: Challenge) {
   const iv = randomBytes(12)
@@ -50,12 +51,12 @@ async function provider(config: WebSignInConfig) {
   return settings
 }
 
-export async function signInUrl(config: WebSignInConfig, operator: boolean) {
+export async function signInUrl(config: WebSignInConfig, operator: boolean, next?: string) {
   const settings = await provider(config)
   const verifier = oidc.randomPKCECodeVerifier()
   const issuedAt = Date.now()
   const challenge = { state: oidc.randomState(), nonce: oidc.randomNonce(), verifier, issuedAt,
-    expires: issuedAt + lifetime * 1000, operator }
+    expires: issuedAt + lifetime * 1000, operator, next }
   const location = oidc.buildAuthorizationUrl(settings, {
     scope: 'openid',
     redirect_uri: config.callback,
@@ -74,21 +75,23 @@ export async function completeSignIn(config: WebSignInConfig, request: Request):
   const jar = await cookies()
   const challenge = openChallenge(config, jar.get(challengeCookie)?.value)
   const params = new URL(request.url).searchParams
-  if (!challenge || params.get('state') !== challenge.state) return 'retry'
+  if (!challenge || params.get('state') !== challenge.state) return { outcome: 'retry' }
   jar.set(challengeCookie, '', { ...cookieOptions, maxAge: 0 })
-  if (params.has('error')) return 'retry'
+  if (params.has('error')) return { outcome: 'retry' }
   const callback = new URL(config.callback)
   callback.search = params.toString()
   const tokens = await oidc.authorizationCodeGrant(await provider(config), callback, {
     pkceCodeVerifier: challenge.verifier, expectedState: challenge.state, expectedNonce: challenge.nonce, idTokenExpected: true,
   })
   const identity = tokens.claims()
-  if (!identity || typeof identity.sub !== 'string' || !identity.sub || identity.sub.length > 255) return 'retry'
-  if (!challenge.operator) return await establishWebSession(config.issuer, identity.sub) ? 'ok' : 'unlinked'
+  if (!identity || typeof identity.sub !== 'string' || !identity.sub || identity.sub.length > 255) return { outcome: 'retry' }
+  if (!challenge.operator) {
+    return await establishWebSession(config.issuer, identity.sub) ? { outcome: 'ok', next: returnPath(challenge.next) } : { outcome: 'unlinked' }
+  }
   const now = Math.floor(Date.now() / 1000)
   const time = identity.auth_time
   const acr = config.operatorAcr
   if (!acr || identity.acr !== acr || typeof time !== 'number' || !Number.isSafeInteger(time) ||
-    time < Math.floor(challenge.issuedAt / 1000) - 30 || time > now + 30) return 'operator_retry'
-  return await establishWebSession(config.issuer, identity.sub, { acr, authenticatedAt: time }) ? 'operator_ok' : 'unlinked'
+    time < Math.floor(challenge.issuedAt / 1000) - 30 || time > now + 30) return { outcome: 'operator_retry' }
+  return { outcome: await establishWebSession(config.issuer, identity.sub, { acr, authenticatedAt: time }) ? 'operator_ok' : 'unlinked' }
 }

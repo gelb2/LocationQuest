@@ -272,7 +272,7 @@ def verify(port):
     secret = secrets.token_hex(32)
     with (PG["disposable_database"](trace_sql=True) as pg_socket,
           disposable_issuer(origin + "/mcp", "mcp-test-player") as issuer,
-          disposable_web_issuer(fixture_id("morning")) as oidc):
+          disposable_web_issuer() as oidc):
         db_log = Path(pg_socket).resolve() / "pg.log"
         app_log = Path(pg_socket).resolve() / "next-server.log"
         egress_log = Path(pg_socket).resolve() / "egress.log"
@@ -517,6 +517,8 @@ def verify(port):
                 assert "기한 내 사진 접수" in html and "미션 성공" in html
                 assert "시험 보상 받기" in html and "다음 미션 확인" in html
                 award = query("SELECT award_id FROM test_reward_awards")
+                home = request("GET", "/", Cookie=cookie)[2]
+                assert 'href="/quests/' + issue + '"' in home and "받지 않은 보상" in home
                 before_writes = writes()
                 with ThreadPoolExecutor(2) as pool:
                     claims = list(pool.map(lambda _: request("POST", "/api/rewards/" + award + "/claim",
@@ -525,6 +527,7 @@ def verify(port):
                 assert claims[0][2] == claims[1][2]
                 assert writes() - before_writes == 1
                 assert query("SELECT count(*) FROM test_reward_claims") == "1"
+                assert "받지 않은 보상" not in request("GET", "/", Cookie=cookie)[2]
                 html = request("GET", "/quests/" + issue, Cookie=cookie)[2]
                 assert "시험 포인트" in html and "수령 시각" in html and "다음 미션 확인" in html
                 browser_phase("next", issue)
