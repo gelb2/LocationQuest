@@ -1,6 +1,9 @@
 {
   "name": "locationquest",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "devDependencies": {
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
