@@ -40,8 +40,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const listed: ListedCourse[] = [...courses.filter(item => item !== course).map(item => {
     const complete = item.done >= item.places, ended = walked.includes(item.id)
     return { ...listedCourse(item), state: complete ? 'done' as const : ended ? 'ended' as const : 'started' as const, card: <CourseCard course={item}>
-      {complete ? <p className="facts">완주 · 장소 {item.places}곳</p> : ended ? <p className="facts">장소 {item.places}곳 중 {item.done}곳 찾고 끝남</p>
-        : <Progress name={courseName(item)} done={item.done} places={item.places} />}
+      <Progress name={courseName(item)} done={item.done} places={item.places} />
     </CourseCard> }
   }), ...open.filter(item => item !== first).map(item => ({ ...listedCourse(item), state: 'new' as const, card: <CourseCard course={item}>
     <CourseFacts title={item.title} places={item.places} />
