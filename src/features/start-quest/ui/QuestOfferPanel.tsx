@@ -31,7 +31,9 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
   const endpoint = '/api/runs/' + runId + '/quests'
   const initialRetry = initial.outcome === 'offer' && initial.offer.retry
   const [retrying, setRetrying] = useState(!!missed)
-  const point = current === initial ? spots[0] : retrying ? spots[1] : undefined
+  // The page may have been read again since, with the same offer in a new object.
+  const first = current.outcome === 'offer' && initial.outcome === 'offer' && current.offer.offerToken === initial.offer.offerToken
+  const point = first ? spots[0] : retrying ? spots[1] : undefined
   const [checked, setChecked] = useState<number | null>(null)
   const meters = point ? metersTo(point, reading) ?? checked : null
   const tooFar = (distance: number) => current.outcome === 'offer' && walkMinutes(distance) * 60 > current.offer.durationSeconds
