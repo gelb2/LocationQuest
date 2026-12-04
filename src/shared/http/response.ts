@@ -22,3 +22,10 @@ export function requireUuid(value: string) {
   }
   return value.toLowerCase()
 }
+
+/** The same key on a repeated request gives the first answer again. */
+export function requestKey(request: Request) {
+  const key = request.headers.get('idempotency-key')
+  if (!key || !/^[A-Za-z0-9._-]{1,128}$/u.test(key)) throw new HttpError(400, 'INVALID_REQUEST_KEY')
+  return key
+}
