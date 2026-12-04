@@ -16,6 +16,7 @@ from uuid import UUID
 
 from check_anonymous_accounts import check_anonymous_accounts
 from check_area_course import check_area_course
+from check_backup import check_backup
 from check_evidence_review import check_evidence_review
 from check_evidence_snapshot import check_evidence_snapshot
 from check_operator_headers import check_operator_headers
@@ -598,6 +599,7 @@ def verify(port):
                            inspect_oidc_photo, writes)
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_restore(query, pg_socket)
+            check_backup(query, local_database_url(PG["ENV"].get("USER", "postgres")))
             restored_url = local_database_url(PG["ENV"].get("USER", "postgres"), "restored")
             check_evidence_snapshot(older_snapshot, storage, query, restored_url, guarded_node, worker_env)
             assert request("POST", "/api/local-session/end", Cookie=cookie, Origin="http://other.invalid")[0] == 403
