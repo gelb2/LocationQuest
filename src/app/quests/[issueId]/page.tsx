@@ -3,7 +3,7 @@ import { locationAnswer } from '@/entities/account/web.server'
 import { ClaimReward } from '@/features/claim-reward'
 import { rewardForQuest } from '@/features/claim-reward/web.server'
 import { questStateLabel } from '@/entities/quest/contract'
-import { onGameMap } from '@/entities/quest/distance'
+import { gameMapAt } from '@/entities/quest/game-map'
 import { DistanceNote } from '@/entities/quest/distance-note'
 import { Grade } from '@/entities/quest/grade'
 import { checkingPhoto, courseJourney, foundCount, missionPlace } from '@/entities/quest/journey.server'
@@ -48,6 +48,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const complete = journey && journey.found.length >= journey.places
   const state = <p role="status" className={'state ' + quest.state}>
     {quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : questStateLabel[quest.state]}</p>
+  const map = gameMapAt(quest.spot, quest.place)
   const photo = <FoundPhoto place={quest.place} photoId={step?.photoId ?? null} />
   return <article className={'sheet quest ' + quest.state + (fresh ? ' fresh' : '')}>
     {quest.state === 'approved' ? fresh && journey
@@ -68,7 +69,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     {canSubmit && <>
       <DistanceNote spot={quest.spot} />
       <p className="pair">
-        {onGameMap(quest.spot) && <a className="button secondary" href={'/game-map/index.html?' + new URLSearchParams({ view: '3d', spot: quest.spot.latitude + ',' + quest.spot.longitude, name: quest.place })}>게임 지도</a>}
+        {map && <a className="button secondary" href={map}>3D 지도</a>}
         <WayThere secondary place={quest.place} spot={quest.spot} />
       </p>
       <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} answer={await locationAnswer(actor.accountId)} />
