@@ -25,11 +25,15 @@ export function streetLayer(data, ground) {
   return {
     bays,
     surfaces(ctx, camera, dusk, pave) {
-      ctx.beginPath();
-      for (const { ring, holes } of [...roadSurfaces, ...parkingLots]) {
-        for (const line of [ring, ...holes]) ringPath(ctx, line, camera.project, lift);
-      }
+      const trace = shapes => {
+        ctx.beginPath();
+        for (const { ring, holes } of shapes) for (const line of [ring, ...holes]) ringPath(ctx, line, camera.project, lift);
+      };
+      trace([...roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...parkingLots]);
       pave();
+      trace(roadSurfaces.filter(shape => shape.role === 'sidewalk'));
+      ctx.fillStyle = dusk ? '#5d5f66' : '#aaa69a';
+      ctx.fill();
       if (camera.scale < .3) return;
       for (const crossing of crosswalks) bars(ctx, camera, crossing, 1, .55, dusk ? '#9a9ca6' : '#e9e7db');
       for (const hump of humps) bars(ctx, camera, hump, 1.2, .6, dusk ? '#8f7a48' : '#d8b24a');

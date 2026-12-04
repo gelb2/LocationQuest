@@ -80,6 +80,33 @@ function facadeTile(palette, index, layer) {
   return texture;
 }
 
+// Looks into each window as if the glass sat 16 cm behind the wall. Costs no geometry.
+const windowDepth = `
+  float paneNoise(vec2 cell) { return fract(sin(dot(cell, vec2(41.3, 289.1))) * 24634.63); }
+  vec2 recess(vec2 uv, vec3 eye, vec3 face, out vec2 within, out vec2 edge, out vec3 side) {
+    const float size = ${facadeGrid.size}.;
+    vec3 view = normalize(eye), across = dFdx(-eye), down = dFdy(-eye);
+    vec2 uvx = dFdx(uv), uvy = dFdy(uv);
+    vec3 alongU = cross(down, face) * uvx.x + cross(face, across) * uvy.x, alongV = cross(down, face) * uvx.y + cross(face, across) * uvy.y;
+    vec3 tangent = normalize(alongU), rise = normalize(alongV);
+    float facing = max(.16, abs(dot(view, face)));
+    // Canvas pixels: x to the right, y down, one window every 25 by 42.
+    vec2 pixel = vec2(fract(uv.x), 1. - fract(uv.y)) * size, cell = floor(pixel / vec2(25., 42.));
+    vec2 corner = cell * vec2(25., 42.) + vec2(5.4, 7.6), span = vec2(15.2, 18.6);
+    vec2 slide = vec2(-dot(view, tangent) / ${facadeGrid.width.toFixed(1)}, dot(view, rise) / ${facadeGrid.height.toFixed(1)}) / facing * .16 * size;
+    vec2 flat_ = (pixel - corner) / span, deep = (pixel + slide - corner) / span;
+    bool inWindow = all(greaterThan(flat_, vec2(0.))) && all(lessThan(flat_, vec2(1.))) && cell.x < 5. && cell.y < 3.;
+    within = clamp(deep, 0., 1.);
+    if (!inWindow) { edge = vec2(0.); side = vec3(0.); return uv; }
+    bool onGlass = all(greaterThan(deep, vec2(0.))) && all(lessThan(deep, vec2(1.)));
+    edge = vec2(onGlass ? 1. : 0., onGlass ? 0. : 1.);
+    // The reveal: sill bright, lintel dark.
+    side = vec3(.40, .38, .35) * (deep.y >= 1. ? 1.15 : deep.y <= 0. ? .45 : .75);
+    vec2 shifted = corner + within * span;
+    return floor(uv) + vec2(shifted.x, size - shifted.y) / size;
+  }
+`;
+
 export function facadeMaterial(palette, index, normalMap) {
   const roughnessMap = facadeTile(palette, index, 'roughness');
   const facade = new THREE.MeshStandardMaterial({
@@ -90,18 +117,30 @@ export function facadeMaterial(palette, index, normalMap) {
     emissive: '#fff1bf', emissiveIntensity: 0, side: THREE.DoubleSide,
   });
   facade.onBeforeCompile = shader => {
-    // Streets and neighbours block the sky near the ground, so a wall darkens towards its foot.
-    shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', `
+    shader.fragmentShader = windowDepth + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec2 paneAt, paneEdge;
+      vec3 paneSide = vec3(0.);
+      vec2 recessed = recess(vMapUv, vViewPosition, normalize(vNormal), paneAt, paneEdge, paneSide);
+      vec4 wallTexel = textureGrad(map, recessed, dFdx(vMapUv), dFdy(vMapUv));
+      float pane = paneEdge.x;
+      // Blinds and curtains differ from window to window.
+      float tenant = paneNoise(floor(vMapUv * vec2(${facadeGrid.columns}., ${facadeGrid.rows}.)) + floor(vMapUv) * 3.);
+      float blind = pane * step(.74, tenant) * step(paneAt.y, .28 + .62 * fract(tenant * 17.));
+      wallTexel.rgb = mix(wallTexel.rgb, vec3(.33, .31, .27) * (.75 + .25 * fract(tenant * 41.)), blind * .62);
+      // The top of the pane sits in the shade of its lintel.
+      wallTexel.rgb *= 1. - pane * .42 * (1. - smoothstep(.0, .20, paneAt.y));
+      wallTexel.rgb = mix(wallTexel.rgb, paneSide, paneEdge.y);
+      diffuseColor *= wallTexel;
+    `).replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      totalEmissiveRadiance = emissive * vec3(1., .72, .42) * pane * step(.52, fract(tenant * 7.3)) * (.35 + .75 * fract(tenant * 29.)) * (.72 + .28 * paneAt.y);
+    `).replace('#include <aomap_fragment>', `
       float wallHeight = vMapUv.y * ${facadeGrid.height.toFixed(2)};
-      float openSky = .52 + .48 * smoothstep(-.5, 9., wallHeight);
+      float openSky = (.52 + .48 * smoothstep(-.5, 9., wallHeight)) * (1. - .35 * paneEdge.y);
       reflectedLight.indirectDiffuse *= openSky;
       reflectedLight.indirectSpecular *= openSky;
-    `);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_maps>',
-      `#include <normal_fragment_maps>
-      normal = normalize(mix(nonPerturbedNormal, normal, smoothstep(.22, .58, roughnessFactor)));`,
-    );
+    `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      normal = normalize(mix(nonPerturbedNormal, normal, smoothstep(.22, .58, roughnessFactor)));`);
   };
   return facade;
 }

@@ -5,7 +5,7 @@ import { profiles, projectShadow } from '../lighting.js';
 import { GeometryBatch } from './geometry.js';
 
 // One colour per satellite class: trees, shrubs, grass, fields, built, bare ground, water and wetland.
-const classColors = { 0: '#43582f', 1: '#5f7240', 2: '#617a3c', 3: '#73803f', 4: '#7a776d', 5: '#a29781', 7: '#4a686a', 8: '#70855f' };
+const classColors = { 0: '#43582f', 1: '#5f7240', 2: '#566f34', 3: '#667339', 4: '#6a675f', 5: '#a29781', 7: '#4a686a', 8: '#70855f' };
 const houses = [0, 1, 2, 3, 4, 6];
 
 export function coverCanvas({ cols, rows, cells }, paint) {
@@ -34,7 +34,7 @@ function landTexture({ farCover, streets, water, buildings }, reach, size, aniso
   ctx.setTransform(size / reach / 2, 0, 0, size / reach / 2, size / 2, size / 2);
   const half = farCover.pitch / 2, [west, north] = farCover.origin;
   ctx.drawImage(cells, west - half, north - half, farCover.cols * farCover.pitch, farCover.rows * farCover.pitch);
-  ctx.fillStyle = '#5e5d5a';
+  ctx.fillStyle = '#555452';
   for (const rings of streets) drawRings(ctx, rings);
   ctx.fillStyle = '#3a5c63';
   for (const rings of water) drawRings(ctx, rings);
