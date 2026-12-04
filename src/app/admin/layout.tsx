@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
 import type { OperatorRole } from '@/shared/operator-roles'
 
+export const metadata = { manifest: null }
+
 const sections: { path: string; name: string; roles: OperatorRole[] }[] = [
   { path: '/admin/submissions', name: '사진 심사', roles: ['quest_reviewer'] },
   { path: '/admin/places', name: '장소', roles: ['place_admin'] },

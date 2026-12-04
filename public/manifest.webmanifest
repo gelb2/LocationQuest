@@ -1,0 +1,36 @@
+{
+  "name": "LocationQuest",
+  "lang": "ko",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "background_color": "#172c31",
+  "theme_color": "#172c31",
+  "description": "실제 장소를 찾아가 표지판을 찍는 위치 미션 게임입니다.",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

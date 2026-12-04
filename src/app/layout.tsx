@@ -7,6 +7,7 @@ import './styles.css'
 export const metadata: Metadata = {
   title: 'LocationQuest',
   description: '실제 장소를 찾아가 표지판을 찍는 위치 미션 게임입니다.',
+  manifest: '/manifest.webmanifest',
 }
 
 export const viewport: Viewport = { themeColor: '#172c31', viewportFit: 'cover' }

@@ -6,6 +6,7 @@ import { onGameMap } from '@/entities/quest/distance'
 import { DistanceNote } from '@/entities/quest/distance-note'
 import { courseJourney, missionPlace } from '@/entities/quest/journey.server'
 import { FoundPhoto, PlaceStill } from '@/entities/quest/place-still'
+import { WayThere } from '@/entities/quest/way-there'
 import { ownedQuest } from '@/entities/quest/web.server'
 import { CaptureAndSubmit, QuestTimer, ReviewRefresh } from '@/features/submit-evidence'
 import { requireUuid } from '@/shared/http/response'
@@ -53,8 +54,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
       <DistanceNote spot={quest.spot} />
       <p className="pair">
         {onGameMap(quest.spot) && <a className="button secondary" href={'/game-map/index.html?' + new URLSearchParams({ view: '3d', spot: quest.spot.latitude + ',' + quest.spot.longitude, name: quest.place })}>게임 지도</a>}
-        <a className="button secondary" href={`https://map.kakao.com/link/to/${encodeURIComponent(quest.place.replace(/,/gu, ' '))},${quest.spot.latitude},${quest.spot.longitude}`}
-          target="_blank" rel="noreferrer">길 찾기</a>
+        <WayThere secondary place={quest.place} spot={quest.spot} />
       </p>
       <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} />
     </>}

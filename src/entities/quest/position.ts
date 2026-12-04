@@ -25,6 +25,16 @@ export function followPosition(listener: (reading: Reading) => void) {
   }
 }
 
+/** Close enough to compare with a walking time. An in-app browser may never answer, so the wait ends. */
+export function roughPosition(): Promise<GeolocationCoordinates | null> {
+  if (latest && Date.now() - latest.timestamp < 60_000) return Promise.resolve(latest.coords)
+  if (!('geolocation' in navigator)) return Promise.resolve(null)
+  return new Promise(resolve => {
+    setTimeout(resolve, 20_000, null)
+    navigator.geolocation.getCurrentPosition(({ coords }) => resolve(coords), () => resolve(null), { maximumAge: 60_000, timeout: 5_000 })
+  })
+}
+
 /** A moving phone keeps reporting, so a reading from the last half minute is where it stands. After that a new one gets four seconds. */
 export function positionNow(): Promise<GeolocationCoordinates | null> {
   const recent = (age: number) => latest && Date.now() - latest.timestamp <= age ? latest.coords : null

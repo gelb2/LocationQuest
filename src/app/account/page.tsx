@@ -8,6 +8,7 @@ import { claimedPoints, participantQuests, participantRecord } from '@/entities/
 import { AccountForm } from '@/features/anonymous-account'
 import { readActor } from '@/shared/server/auth'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
+import { InstallButton } from '@/shared/ui/InstallButton'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 
 const snsNames: Record<string, string> = { google: 'Google', kakao: '카카오' }
@@ -32,6 +33,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           <Link href={'/quests/' + quest.id}>{quest.place}</Link><span>{questStateLabel[quest.state]}</span>
         </li>)}</ul></>}
       {!quests.length && <ButtonLink href="/">첫 코스 고르기</ButtonLink>}
+      <InstallButton />
       <p className="back"><Link href="/places/report">장소 제보</Link></p>
     </>}
     {profile && !profile.nickname && <>

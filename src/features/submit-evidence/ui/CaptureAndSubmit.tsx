@@ -44,6 +44,10 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
 
   useEffect(() => {
     active.current = true
+    if (window.location.hash === '#camera') {
+      window.history.replaceState(null, '', window.location.pathname)
+      void openCamera()
+    }
     return () => {
       active.current = false
       stopLocating()
