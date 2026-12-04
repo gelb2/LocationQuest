@@ -110,9 +110,8 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
 
   return <>
     {current.outcome === 'open' && <section className="mission-offer">
-      <h2>수령한 미션</h2>
-      {place && <><MissionMap place={place} /><p className="order">{place}</p></>}
-      <ButtonLink href={'/quests/' + current.issueId}>받은 미션 열기</ButtonLink>
+      {place ? <><MissionMap place={place} /><h2>{place}</h2></> : <p>다른 코스에서 받은 미션이 진행 중입니다.</p>}
+      <ButtonLink href={'/quests/' + current.issueId}>미션 열기</ButtonLink>
     </section>}
     {current.outcome === 'no_candidate' && <p>받을 수 있는 미션이 없습니다.</p>}
     {current.outcome === 'offer' && <section className="mission-offer">
@@ -125,7 +124,7 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
       {far && point && <WayThere place={current.offer.place} spot={point} />}
       <button type="button" className={far ? 'secondary' : undefined} disabled={pending} onClick={checkAndAccept}>
         {pending ? '확인 중' : arrived ? '미션 수락하고 카메라 열기' : '미션 수락'}</button>
-      {far && <p className="back"><Link href="/">가까운 코스 보기</Link></p>}
+      {far && <p className="back"><Link href="/">다른 코스 보기</Link></p>}
       {retrying && !initialRetry && <button type="button" className="secondary" disabled={pending} onClick={() => {
         setChecked(null)
         setRetrying(false)

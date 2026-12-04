@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
+import { useSubmit } from '@/shared/ui/use-submit'
 import { sessionRequest } from './session-request'
 
 /** The account stays in the browser where it was made, so this has to be known before joining. */
@@ -16,20 +17,21 @@ export function JoinButton({ programId, runId, race }: { programId: string; runI
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const blocked = useSyncExternalStore(() => () => undefined, cameraBlocked, () => '')
-  return <>
+  const form = useSubmit(async () => {
+    setBusy(true)
+    setMessage('')
+    try {
+      await sessionRequest('/api/programs/' + programId + '/join')
+      router.push('/runs/' + runId + (race ? '?with=' + race : ''))
+      router.refresh()
+    } catch (error) {
+      setMessage((error as Error).message)
+      setBusy(false)
+    }
+  })
+  return <form {...form}>
     {blocked && <p className="distance">{blocked}</p>}
-    <button type="button" className="wide" disabled={busy} onClick={async () => {
-      setBusy(true)
-      setMessage('')
-      try {
-        await sessionRequest('/api/programs/' + programId + '/join')
-        router.push('/runs/' + runId + (race ? '?with=' + race : ''))
-        router.refresh()
-      } catch (error) {
-        setMessage((error as Error).message)
-        setBusy(false)
-      }
-    }}>{busy ? '여는 중' : '참가하기'}</button>
+    <button type="submit" className="wide" disabled={busy}>{busy ? '여는 중' : '참가하기'}</button>
     {message && <p role="status">{message}</p>}
-  </>
+  </form>
 }

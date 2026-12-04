@@ -52,7 +52,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   return <section className="sheet home">
     <div className="lead">
       {mission ? <MissionMap place={mission.place} entrance={running?.entrance} spot={running?.spot} />
-        : course ? <CourseBoard course={course} found={quests.filter(quest => quest.state === 'approved').map(quest => quest.place)} />
+        : course ? <CourseBoard course={course} steps={quests} />
         : first && <CourseBoard course={first} />}
       {mission && <>
         <h1>{mission.place}</h1>
@@ -64,7 +64,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         <h1>{courseName(course)}</h1>
         <Steps name={courseName(course)} done={course.done} places={course.places} />
         {streak > 0 && <p>오늘 한 곳을 찾으면 연속 {streak + 1}일입니다.</p>}
-        <ButtonLink href={'/runs/' + course.id}>다음 미션 받기</ButtonLink>
+        <ButtonLink href={'/runs/' + course.id}>다음 미션 보기</ButtonLink>
       </>}
       {first && <>
         <h1>{courseName(first)}</h1>
@@ -78,10 +78,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     <div className="rest">
       {(points > 0 || rewards.length > 0) && <p className="score"><span><Icon name="star" />모은 점수{record && record.currentStreak > 1 && ` · 연속 ${record.currentStreak}일`}</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
       {rewards.length > 0 && <><h2>새로 성공한 미션</h2>
-        <ul className="rows">{rewards.map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
+        <ul className="rows">{rewards.map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link><span>점수 받기</span></li>)}</ul></>}
       {reviewing > 0 && <p><Link href="/account">심사 중인 사진 {reviewing}장</Link></p>}
       {missions.length > 1 && <><h2>진행 중인 다른 미션</h2>
-        <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
+        <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link><span>{questStateLabel[quest.state]}</span></li>)}</ul></>}
       {listed.length > 0 && <><h2 id="courses">{mission || course || first ? '다른 코스' : '코스'}</h2><CoursePicker key={region} courses={listed} near={region} /></>}
       {quests.length > 0 && <InstallButton />}
       <nav className="links" aria-label="다른 화면">

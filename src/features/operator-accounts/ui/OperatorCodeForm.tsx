@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import qrcode from 'qrcode-generator'
+import { useSubmit } from '@/shared/ui/use-submit'
 
 const errors: Record<string, string> = {
   OPERATOR_CODE_FAILED: '인증 앱의 현재 코드를 확인하세요. 여러 번 틀리면 5분 뒤 다시 시도하세요.',
@@ -35,9 +36,8 @@ export function OperatorCodeForm({ enrolled, nickname }: { enrolled: boolean; ni
       byte => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[byte & 31]).join(''))
   }, [enrolled])
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const code = new FormData(event.currentTarget).get('code')
+  const form = useSubmit(async data => {
+    const code = data.get('code')
     setBusy(true)
     setMessage('')
     try {
@@ -50,10 +50,10 @@ export function OperatorCodeForm({ enrolled, nickname }: { enrolled: boolean; ni
     } finally {
       setBusy(false)
     }
-  }
+  })
 
   const uri = `otpauth://totp/LocationQuest:${encodeURIComponent(nickname)}?secret=${secret}&issuer=LocationQuest`
-  return <form className="review-form operator-form" onSubmit={submit}>
+  return <form className="review-form operator-form" {...form}>
     {!enrolled && secret && <>
       <p>휴대폰 인증 앱으로 QR 코드를 찍고, 앱에 나온 여섯 자리 코드를 입력하세요.</p>
       <QrCode text={uri} />
