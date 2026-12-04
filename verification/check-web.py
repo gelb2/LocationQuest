@@ -11,6 +11,7 @@ import secrets
 import socket
 import subprocess
 import time
+from urllib.parse import parse_qs, urlencode, urlparse
 from uuid import UUID
 
 from check_place_api import check_places
@@ -126,41 +127,70 @@ def check_personal_guide(request, query, writes, origin, cookie, issue, other_is
     action = "공원 입구 표지판 전체를 찍으세요."
     status, _, html = request("GET", page, Cookie=cookie)
     assert status == 200 and "내 AI에 물어보기" in html and action in html
-    assert 'type="password"' in html and 'name="guideKey"' not in html
+    assert "OpenRouter로 안내 받기" in html and 'type="password"' not in html
+    assert "sk-or-v1-" not in html
 
-    def ask(suffix=None, path=endpoint, **extra):
-        headers = {"Cookie": cookie, "Origin": origin, **extra}
-        if suffix:
-            headers["Authorization"] = "Bearer sk-or-v1-fixture-" + suffix
-        status, response_headers, body = request("POST", path, **headers)
+    def start():
+        status, headers, _ = request("POST", endpoint, Cookie=cookie, Origin=origin)
+        headers = {key.lower(): value for key, value in headers.items()}
+        assert status == 303 and headers["cache-control"] == "private, no-store"
+        callback = urlparse(headers["location"])
+        assert (callback.scheme, callback.netloc, callback.path) == ("https", "openrouter.ai", "/auth")
+        params = parse_qs(callback.query)
+        assert params["callback_url"] == [origin + endpoint] and params["code_challenge_method"] == ["S256"]
+        assert params["expiration"] == ["1-hour"] and params["limit"] == ["0.10"]
+        assert len(params["state"][0]) == len(params["code_challenge"][0]) == 43
+        assert "HttpOnly" in headers["set-cookie"] and "SameSite=lax" in headers["set-cookie"]
+        assert "sk-or-v1-" not in headers["location"] + headers["set-cookie"]
+        return params["state"][0], params["code_challenge"][0], headers["set-cookie"].split(";", 1)[0]
+
+    def landing(kind, state, challenge, attempt_cookie):
+        url = endpoint + "?" + urlencode({"code": "fixture-" + kind + "." + challenge, "state": state})
+        status, _, html = request("GET", url, Cookie=attempt_cookie)
+        assert status == 200 and page + "?ai=1" in html
+        assert "fixture-" not in html and "sk-or-v1-" not in html
+
+    def result(attempt_cookie, session=cookie):
+        status, headers, body = request("GET", endpoint + "?result=1", Cookie=session + "; " + attempt_cookie)
         assert any(name.lower() == "cache-control" and value == "private, no-store"
-                   for name, value in response_headers.items())
+                   for name, value in headers.items())
         assert "sk-or-v1-" not in body
         return status, json.loads(body)
 
     before = writes()
     snapshot = query(f"SELECT row_to_json(q) FROM quest_issues q WHERE issue_id = '{issue}'")
-    assert ask("valid", Origin="http://outside.invalid")[0] == 403
-    assert ask("valid", Cookie="")[0] == 401
-    assert ask("valid", path="/api/quests/" + other_issue + "/hint")[0] == 404
-    assert ask() == (400, {"code": "GUIDE_KEY_REQUIRED"})
+    assert request("POST", endpoint, Cookie=cookie, Origin="http://outside.invalid")[0] == 403
+    assert request("POST", endpoint, Origin=origin)[0] == 401
+    assert request("POST", "/api/quests/" + other_issue + "/hint", Origin=origin, Cookie=cookie)[0] == 404
+    assert result("lq_ai_request=none") == (404, {"code": "GUIDE_NOT_CONNECTED"})
+    state, challenge, attempt_cookie = start()
+    landing("valid", state, challenge, "lq_ai_request=wrong")
+    landing("valid", "other-state", challenge, attempt_cookie)
     assert not guide_log.exists()
 
     for suffix, status, code in (
         ("unlimited", 422, "GUIDE_KEY_LIMIT"),
+        ("long", 422, "GUIDE_KEY_LIMIT"),
         ("spent", 402, "GUIDE_CREDIT"),
         ("admin", 422, "GUIDE_KEY_INVALID"),
         ("invalid", 422, "GUIDE_KEY_INVALID"),
+        ("busy", 429, "GUIDE_BUSY"),
+        ("empty", 503, "GUIDE_UNAVAILABLE"),
     ):
-        assert ask(suffix) == (status, {"code": code})
-    assert guide_log.read_text().splitlines() == ["key"] * 4
-    assert ask("busy") == (429, {"code": "GUIDE_BUSY"})
-    assert ask("empty") == (503, {"code": "GUIDE_UNAVAILABLE"})
-    assert ask("valid") == (200, {"explanation": "공원 입구에서 표지판 전체가 나오도록 찍으세요."})
-    assert guide_log.read_text().splitlines() == ["key"] * 4 + ["key", "chat"] * 3
+        state, challenge, attempt_cookie = start()
+        landing(suffix, state, challenge, attempt_cookie)
+        assert result(attempt_cookie) == (status, {"code": code})
+    assert guide_log.read_text().splitlines() == ["exchange", "key"] * 5 + ["exchange", "key", "chat"] * 2
+    state, challenge, attempt_cookie = start()
+    landing("valid", state, challenge, attempt_cookie)
+    landing("valid", state, challenge, attempt_cookie)
+    assert result(attempt_cookie, session="") == (401, {"code": "AUTH_REQUIRED"})
+    assert result(attempt_cookie) == (200, {"explanation": "공원 입구에서 표지판 전체가 나오도록 찍으세요."})
+    assert result(attempt_cookie) == (404, {"code": "GUIDE_NOT_CONNECTED"})
+    assert guide_log.read_text().splitlines() == ["exchange", "key"] * 5 + ["exchange", "key", "chat"] * 3
     assert writes() == before
     assert query(f"SELECT row_to_json(q) FROM quest_issues q WHERE issue_id = '{issue}'") == snapshot
-    print("참가자 AI의 소유권·키 한도·오류와 외부 입력 필드, DB 쓰기 0건을 확인했습니다.")
+    print("참가자 AI의 PKCE·상태·재사용·소유권·키 한도와 DB 쓰기 0건을 확인했습니다.")
 
 
 def verify(port):
@@ -299,8 +329,7 @@ def verify(port):
             query("INSERT INTO accounts (account_id) VALUES (md5('guide-other')::uuid)")
             query("UPDATE program_participations SET account_id = md5('guide-other')::uuid "
                   "WHERE account_id = md5('player')::uuid")
-            denied = request("POST", "/api/quests/" + issue + "/hint", Origin=origin, Cookie=cookie,
-                             Authorization="Bearer sk-or-v1-fixture-valid")
+            denied = request("POST", "/api/quests/" + issue + "/hint", Origin=origin, Cookie=cookie)
             assert denied[0] == 404 and not guide_log.exists()
             query("UPDATE program_participations SET account_id = md5('player')::uuid "
                   "WHERE account_id = md5('guide-other')::uuid")

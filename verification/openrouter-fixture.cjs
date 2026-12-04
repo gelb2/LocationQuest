@@ -1,5 +1,6 @@
 // The disposable Next server loads this after the loopback egress guard.
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { appendFileSync } = require('node:fs');
 const originalFetch = globalThis.fetch;
 
@@ -7,19 +8,31 @@ globalThis.fetch = async function (url, options) {
   if (typeof url !== 'string' || !url.startsWith('https://openrouter.ai/')) {
     return originalFetch.apply(this, arguments);
   }
-  const key = options.headers.Authorization;
-  assert.match(key, /^Bearer sk-or-v1-fixture-/u);
   assert.equal(options.redirect, 'error');
   assert.equal(options.cache, 'no-store');
   assert(options.signal instanceof AbortSignal);
 
   const log = process.env.LOCATIONQUEST_TEST_GUIDE_LOG;
+  if (url === 'https://openrouter.ai/api/v1/auth/keys') {
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.Authorization, undefined);
+    const { code, code_verifier, code_challenge_method } = JSON.parse(options.body);
+    assert.equal(code_challenge_method, 'S256');
+    const [kind, challenge] = code.split('.');
+    assert.match(kind, /^fixture-[a-z-]+$/u);
+    assert.equal(createHash('sha256').update(code_verifier).digest('base64url'), challenge);
+    appendFileSync(log, 'exchange\n');
+    return Response.json({ key: 'sk-or-v1-' + kind });
+  }
+  const key = options.headers.Authorization;
+  assert.match(key, /^Bearer sk-or-v1-fixture-/u);
   if (url === 'https://openrouter.ai/api/v1/key') {
     appendFileSync(log, 'key\n');
     if (key.endsWith('-invalid')) return Response.json({}, { status: 401 });
     return Response.json({ data: {
-      limit: key.endsWith('-unlimited') ? null : 1,
-      limit_remaining: key.endsWith('-spent') ? 0 : 0.97,
+      limit: key.endsWith('-unlimited') ? null : 0.10,
+      expires_at: key.endsWith('-long') ? null : new Date(Date.now() + 3_500_000).toISOString(),
+      limit_remaining: key.endsWith('-spent') ? 0 : 0.09,
       is_management_key: key.endsWith('-admin'),
       is_provisioning_key: false,
     } });
