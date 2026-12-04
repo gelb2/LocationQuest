@@ -1,21 +1,31 @@
-import { createHash } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { digest, readApprovedCourse } from '../src/entities/quest/server/course/reviewed-input.mjs';
-import { collectCourse, publishCourse } from '../src/entities/quest/server/course/repository.mjs';
+import { courseRecord, courseStatements } from '../src/entities/quest/server/course/repository.mjs';
+import { digest, editionId, readApprovedCourse, reviewMission } from '../src/entities/quest/server/course/reviewed-input.mjs';
 
-const publish = process.argv.includes('--publish');
-const [actor, ...sources] = process.argv.slice(2).filter(value => value !== '--publish').reverse();
-if (!actor || !sources.length || [actor, ...sources].some(value => value.startsWith('-')) || !process.env.DATABASE_URL || process.env.VERCEL) {
-  throw new Error('사용법: DATABASE_URL=… node scripts/register-area-course.mjs <지역.json 또는 폴더>… <운영 계정 ID> [--publish]');
-}
+const usage = `사용법
+DATABASE_URL=… node scripts/register-area-course.mjs <지역.json 또는 폴더>… <운영 계정 ID> [--publish]
+SQL 편집기: node scripts/register-area-course.mjs <지역.json 또는 폴더>… --sql, 조회 결과를 저장한 뒤 --state <결과 파일> [--publish]`;
+const { values: options, positionals: sources } = parseArgs({ allowPositionals: true,
+  options: { publish: { type: 'boolean' }, sql: { type: 'boolean' }, state: { type: 'string' } } });
+const byHand = options.sql || options.state !== undefined;
+const operator = byHand ? null : sources.pop();
+if (!sources.length || (!byHand && !process.env.DATABASE_URL) || process.env.VERCEL) throw new Error(usage);
+
+process.on('uncaughtException', error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});
 
 const recordOf = place => place.osm ?? place.record;
+const keyOf = (area, place) => area.source.provider + ' ' + recordOf(place);
+const fields = (area, place) => [place.name, place.kind, area.areaCode, place.address, place.entrance, place.latitude, place.longitude];
 
 async function readAreas() {
   const files = [];
-  for (const source of sources.reverse()) {
+  for (const source of sources) {
     if ((await stat(source)).isDirectory()) files.push(...(await readdir(source)).filter(name => name.endsWith('.json')).sort().map(name => join(source, name)));
     else files.push(source);
   }
@@ -31,9 +41,9 @@ async function readAreas() {
       require(place.name && place.kind && place.entrance && place.address && recordOf(place), '장소의 이름·종류·입구·주소·원본 번호를 확인하세요.');
       require(place.latitude > 33 && place.latitude < 39 && place.longitude > 124 && place.longitude < 132, place.name + '의 좌표를 확인하세요.');
       require(Number.isInteger(place.durationSeconds) && place.durationSeconds >= 60 && place.durationSeconds <= 86400, place.name + '의 제한 시간을 확인하세요.');
-      const key = area.source.provider + ' ' + recordOf(place), written = JSON.stringify([area.areaCode, fields(area, place)]);
-      require((seen.get(key) ?? written) === written, place.name + '의 내용이 다른 파일과 다릅니다.');
-      seen.set(key, written);
+      const written = JSON.stringify(fields(area, place));
+      require((seen.get(keyOf(area, place)) ?? written) === written, place.name + '의 내용이 다른 파일과 다릅니다.');
+      seen.set(keyOf(area, place), written);
     }
     require(new Set(area.places.map(recordOf)).size === area.places.length, '같은 장소가 두 번 있습니다.');
     areas.push({ ...area, file });
@@ -41,136 +51,166 @@ async function readAreas() {
   return areas;
 }
 
-const fields = (area, place) => [place.name, place.kind, area.areaCode, place.address, place.entrance, place.latitude, place.longitude];
-
-const open = saved => saved.status === 'active' || saved.status === 'paused';
+const quote = value => value === null ? 'NULL' : typeof value === 'boolean' ? String(value) : "'" + String(value).replaceAll("'", "''") + "'";
+const json = value => quote(JSON.stringify(value)) + '::jsonb';
 
 /** Places keep the identity of their public record. `managed` means an operator has not edited the current version. */
-async function publishedPlaces(area) {
-  const { rows } = await client.query(
-    `SELECT DISTINCT ON (source.external_id) source.external_id AS record, place.place_id AS id, place.status, version.place_version_id AS version,
-       entry.entrance_id AS entrance, coalesce(report.request_key LIKE 'area.%', false) AS managed,
-       jsonb_build_array(version.name, version.kind, version.area_code, version.address, entry.label, entry.latitude, entry.longitude) AS fields
-     FROM place_sources source JOIN place_version_sources USING (source_id) JOIN place_versions origin USING (place_version_id)
-     JOIN places place ON place.place_id = origin.place_id
-     JOIN place_versions version ON version.place_version_id = place.current_public_version_id
-     JOIN place_entrance_versions entry ON entry.place_version_id = version.place_version_id
-     LEFT JOIN place_submissions report ON report.published_version_id = version.place_version_id AND report.proposal->>'operation' <> 'close'
-     WHERE source.provider = $1 AND source.external_id = ANY($2)
-     ORDER BY source.external_id, place.status IN ('active', 'paused') DESC, place.place_id,
-       (SELECT min(verified_at) FROM place_entrance_versions earlier WHERE earlier.entrance_id = entry.entrance_id), entry.entrance_id`,
-    [area.source.provider, area.places.map(recordOf)],
-  );
-  return new Map(rows.map(row => [row.record, row]));
-}
+const stateQuery = areas => `WITH saved AS (
+  SELECT DISTINCT ON (wanted.provider, wanted.record) wanted.*, place.place_id AS id, place.status, version.place_version_id AS version,
+    entry.entrance_id AS entrance, entry.verified_at AT TIME ZONE 'UTC' AS verified, coalesce(report.request_key LIKE 'area.%', false) AS managed,
+    jsonb_build_array(version.name, version.kind, version.area_code, version.address, entry.label, entry.latitude, entry.longitude) AS fields
+  FROM jsonb_to_recordset(${json([...new Map(areas.flatMap(area => area.places.map(place =>
+    [keyOf(area, place), { provider: area.source.provider, record: recordOf(place) }]))).values()])}) AS wanted (provider text, record text)
+  JOIN place_sources source ON (source.provider, source.external_id) = (wanted.provider, wanted.record)
+  JOIN place_version_sources USING (source_id) JOIN place_versions origin USING (place_version_id)
+  JOIN places place ON place.place_id = origin.place_id
+  JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+  JOIN place_entrance_versions entry ON entry.place_version_id = version.place_version_id
+  LEFT JOIN place_submissions report ON report.published_version_id = version.place_version_id AND report.proposal->>'operation' <> 'close'
+  ORDER BY wanted.provider, wanted.record, place.status IN ('active', 'paused') DESC, place.place_id,
+    (SELECT min(verified_at) FROM place_entrance_versions earlier WHERE earlier.entrance_id = entry.entrance_id), entry.entrance_id
+), course AS (
+  SELECT run_id AS id, program_id AS program, course_version AS version, paused_at IS NOT NULL AS paused, ARRAY(
+    SELECT place_version_id || ' ' || entrance_id || ' ' || duration_seconds FROM course_slots slot JOIN quest_definitions USING (definition_id)
+    JOIN places place USING (place_id) WHERE slot.run_id = course_runs.run_id AND place.status = 'active' ORDER BY position) AS missions
+  FROM course_runs WHERE program_id = ANY(${quote('{' + [...new Set(areas.map(area => area.program.id))] + '}')}::uuid[])
+)
+SELECT jsonb_build_object(
+  'places', (SELECT jsonb_agg(to_jsonb(saved) ORDER BY provider, record) FROM saved),
+  'programs', (SELECT jsonb_object_agg(program_id, name) FROM programs),
+  'courses', (SELECT jsonb_agg(to_jsonb(course) ORDER BY version DESC, id) FROM course))`;
 
-async function savePlace(area, place, current) {
-  const details = {
-    name: place.name, kind: place.kind, areaCode: area.areaCode, address: place.address, items: [],
-    source: { ...area.source, externalId: recordOf(place), url: place.osm ? 'https://www.openstreetmap.org/' + place.osm : area.source.url },
-    entrances: [{ ...(current && { id: current.entrance }), label: place.entrance, latitude: place.latitude, longitude: place.longitude }],
-  };
-  const key = 'area.' + digest([area.source.provider, recordOf(place), current?.version]);
-  const { rows: [saved] } = await client.query('SELECT * FROM submit_place($1, $2, $3, $4, $5, $6)', [
-    actor, key, current?.id ?? null, current?.version ?? null, JSON.stringify({ operation: current ? 'update' : 'create', details }), area.publishReason,
-  ]);
-  if (saved.outcome !== 'saved') throw new Error(place.name + ': ' + saved.outcome);
-}
+/** The account that registered areas last, or any account that may. */
+const readQuery = areas => `SELECT jsonb_build_object('check', md5(state::text), 'state', state, 'actor', (
+  SELECT account_id FROM account_roles WHERE role IN ('place_admin', 'quest_publisher') GROUP BY account_id HAVING count(*) = 2
+  ORDER BY (SELECT max(reviewed_at) FROM place_submissions WHERE submitted_by = account_id AND request_key LIKE 'area.%') DESC NULLS LAST, account_id LIMIT 1
+))::text AS result FROM (${stateQuery(areas)}) AS current (state);`;
+
+const expect = (call, outcomes, label) => `  v_outcome := ${call};
+  IF v_outcome IS NULL OR v_outcome NOT IN (${outcomes.map(quote)}) THEN RAISE EXCEPTION '%: %', ${quote(label)}, v_outcome; END IF;`;
+
+const savedPlaces = places => new Map(places?.map(place => [place.provider + ' ' + place.record, { ...place, address: quote(place.id) }]));
 
 /** `paused` in the file is a reason to stop, or false to open again. Without it the operator's choice stays. */
-async function savePlaces(area) {
-  const before = await publishedPlaces(area);
-  const counts = { created: 0, updated: 0, kept: 0, operatorEdited: 0, closed: 0, paused: 0, resumed: 0 };
-  for (const place of area.places) {
-    const current = before.get(recordOf(place));
-    const same = current && JSON.stringify(current.fields) === JSON.stringify(fields(area, place));
-    if (current && !open(current)) counts.closed += 1;
-    else if (same || (current && !current.managed)) counts[same ? 'kept' : 'operatorEdited'] += 1;
-    else {
-      await savePlace(area, place, current);
-      counts[current ? 'updated' : 'created'] += 1;
+function planPlaces(areas, { actor, state: { places, programs } }) {
+  const steps = [], names = { ...programs }, saved = savedPlaces(places);
+  const results = areas.map(area => {
+    const { id, name } = area.program;
+    if ((names[id] ?? name) !== name) throw new Error(area.file + ': 이미 등록한 프로그램의 이름이 다릅니다.');
+    if (!names[id]) steps.push(expect(`create_quest_program(${[actor, id, name, true].map(quote)})`, ['created'], name));
+    names[id] = name;
+    const counts = { created: 0, updated: 0, kept: 0, operatorEdited: 0, closed: 0, paused: 0, resumed: 0 };
+    for (const place of area.places) {
+      let current = saved.get(keyOf(area, place)), { paused } = place;
+      const same = current && JSON.stringify(current.fields) === JSON.stringify(fields(area, place));
+      if (current && !['active', 'paused'].includes(current.status)) {
+        counts.closed += 1;
+        continue;
+      }
+      if (same || (current && !current.managed)) counts[same ? 'kept' : 'operatorEdited'] += 1;
+      else {
+        const key = 'area.' + digest([area.source.provider, recordOf(place), current?.version]);
+        const details = {
+          name: place.name, kind: place.kind, areaCode: area.areaCode, address: place.address, items: [],
+          source: { ...area.source, externalId: recordOf(place), url: place.osm ? 'https://www.openstreetmap.org/' + place.osm : area.source.url },
+          entrances: [{ ...(current && { id: current.entrance }), label: place.entrance, latitude: place.latitude, longitude: place.longitude }],
+        };
+        steps.push(expect(`(SELECT outcome FROM submit_place(${[actor, key, current?.id ?? null, current?.version ?? null].map(quote)}, ${
+          json({ operation: current ? 'update' : 'create', details })}, ${quote(area.publishReason)}))`, ['saved'], place.name));
+        counts[current ? 'updated' : 'created'] += 1;
+        // Publishing a new version opens a paused place.
+        if (current?.status === 'paused') paused ??= '일시 중지 유지';
+        current = { status: 'active', fields: fields(area, place),
+          address: current?.address ?? `(SELECT place_id FROM place_submissions WHERE submitted_by = ${quote(actor)} AND request_key = ${quote(key)})` };
+      }
+      if (paused !== undefined && (current.status === 'paused') !== (paused !== false)) {
+        steps.push(expect(`change_place_availability(${quote(actor)}, ${current.address}, ${paused !== false}, ${quote(paused || area.publishReason)})`, ['changed'], place.name));
+        counts[paused === false ? 'resumed' : 'paused'] += 1;
+        current = { ...current, status: paused === false ? 'active' : 'paused' };
+      }
+      saved.set(keyOf(area, place), current);
     }
-  }
-  const after = await publishedPlaces(area);
-  for (const place of area.places.filter(entry => entry.paused !== undefined && open(after.get(recordOf(entry))))) {
-    const { rows: [{ outcome }] } = await client.query('SELECT change_place_availability($1, $2, $3, $4) AS outcome',
-      [actor, after.get(recordOf(place)).id, place.paused !== false, place.paused || area.publishReason]);
-    if (outcome === 'changed') counts[place.paused === false ? 'resumed' : 'paused'] += 1;
-    else if (outcome !== 'unchanged') throw new Error(place.name + ': ' + outcome);
-  }
-  return counts;
+    return { name, places: counts };
+  });
+  return { steps, results, courses: [] };
 }
-
-async function setCourse(run, paused, reason) {
-  const { rows: [{ outcome }] } = await client.query(
-    'SELECT change_course_availability($1, run_id, distribution_version, $3, $4) AS outcome FROM course_runs WHERE run_id = $2', [actor, run, paused, reason]);
-  if (outcome !== 'changed' && outcome !== 'unchanged') throw new Error('코스: ' + outcome);
-}
-
-const editionId = (runId, version) => createHash('sha256').update(runId + '/' + version).digest('hex')
-  .replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/u, '$1-$2-5$3-8$4-$5');
 
 /** A changed course becomes a new edition. Missions already accepted from the previous edition continue. */
-async function saveCourse(area) {
-  const { course, program } = area;
-  const places = await publishedPlaces(area);
-  const missions = area.places.map(place => ({ place, saved: places.get(recordOf(place)) })).filter(({ saved }) => saved?.status === 'active')
-    .map(({ place, saved }) => ({ kind: 'entrance-sign', placeId: saved.id, placeVersionId: saved.version, entranceId: saved.entrance,
-      targetId: saved.entrance, durationSeconds: place.durationSeconds }));
-  const { rows: runs } = await client.query(
-    `SELECT run.run_id AS id, course_version AS version, paused_at IS NOT NULL AS paused, ARRAY(
-       SELECT place_version_id || ' ' || entrance_id || ' ' || duration_seconds FROM course_slots JOIN quest_definitions USING (definition_id)
-       JOIN places place USING (place_id) WHERE course_slots.run_id = run.run_id AND place.status = 'active' ORDER BY position) AS missions
-     FROM course_runs run WHERE program_id = $1 ORDER BY course_version DESC`, [program.id]);
-  const latest = runs.find(run => run.id === course.runId || run.id === editionId(course.runId, run.version));
-  const wanted = missions.map(mission => [mission.placeVersionId, mission.entranceId, mission.durationSeconds].join(' '));
-  if (!latest && !missions.length) throw new Error('발급할 장소가 없습니다.');
-  let outcome = 'existing', runId = latest?.id;
-  if (missions.length && JSON.stringify(latest?.missions) !== JSON.stringify(wanted)) {
-    const version = latest ? runs[0].version + 1 : course.version ?? (runs[0]?.version ?? 0) + 1;
-    const approved = readApprovedCourse({ programId: program.id, areaCode: area.areaCode, missions, version,
-      runId: latest ? editionId(course.runId, version) : course.runId });
-    const reviewed = await collectCourse(client, approved);
-    await publishCourse(client, approved, reviewed, digest({ ...approved, missions: reviewed }));
-    if (latest?.paused) await setCourse(approved.runId, true, '이전 판본의 중지 유지');
-    else if (latest) await setCourse(latest.id, true, '새 판본으로 교체');
-    [outcome, runId] = [latest ? 'updated' : 'published', approved.runId];
-  }
-  if (course.paused !== undefined) await setCourse(runId, course.paused !== false, course.paused || area.publishReason);
-  return { outcome, runPath: '/runs/' + runId, missions: missions.length };
+function planCourses(areas, { actor, state }) {
+  const steps = [], courses = [], saved = savedPlaces(state.places), runs = [...state.courses ?? []];
+  const results = areas.map(area => {
+    const { course, program } = area;
+    const setCourse = (run, paused, reason) => steps.push(expect(`(SELECT change_course_availability(${quote(actor)}, run_id, distribution_version, ${paused}, ${
+      quote(reason)}) FROM course_runs WHERE run_id = ${quote(run)})`, ['changed'], program.name));
+    const open = area.places.map(place => ({ ...saved.get(keyOf(area, place)), durationSeconds: place.durationSeconds })).filter(place => place.status === 'active');
+    const missions = open.map(place => ({ kind: 'entrance-sign', placeId: place.id, placeVersionId: place.version, entranceId: place.entrance,
+      targetId: place.entrance, durationSeconds: place.durationSeconds }));
+    const editions = runs.filter(run => run.program === program.id);
+    let latest = editions.find(run => run.id === course.runId || run.id === editionId(course.runId, run.version)), outcome = 'existing';
+    const wanted = missions.map(mission => [mission.placeVersionId, mission.entranceId, mission.durationSeconds].join(' '));
+    if (!latest && !missions.length) throw new Error(area.file + ': 발급할 장소가 없습니다.');
+    if (missions.length && JSON.stringify(latest?.missions) !== JSON.stringify(wanted)) {
+      const moved = open.find(place => place.fields[2] !== area.areaCode);
+      if (moved) throw new Error(area.file + ': 운영 화면에서 지역을 바꾼 장소가 있습니다. ' + moved.fields[0]);
+      const version = latest ? editions[0].version + 1 : course.version ?? (editions[0]?.version ?? 0) + 1;
+      const approved = readApprovedCourse({ programId: program.id, areaCode: area.areaCode, missions, version,
+        runId: latest ? editionId(course.runId, version) : course.runId });
+      const reviewed = approved.missions.map((mission, index) => reviewMission(mission,
+        { name: open[index].fields[0], entrance: open[index].fields[4], verified_at: new Date(open[index].verified + 'Z') }, null));
+      courses.push(courseRecord(approved, reviewed, digest({ ...approved, missions: reviewed })));
+      if (latest) setCourse(...latest.paused ? [approved.runId, true, '이전 판본의 중지 유지'] : [latest.id, true, '새 판본으로 교체']);
+      outcome = latest ? 'updated' : 'published';
+      latest = { id: approved.runId, program: program.id, version, paused: latest?.paused ?? false, missions: wanted };
+      runs.unshift(latest);
+    }
+    if (course.paused !== undefined && latest.paused !== (course.paused !== false)) setCourse(latest.id, course.paused !== false, course.paused || area.publishReason);
+    return { name: program.name, outcome, runPath: '/runs/' + latest.id, missions: missions.length };
+  });
+  return { steps, results, courses };
 }
 
-async function saveArea(area) {
-  await client.query('BEGIN');
-  const { rows: [known] } = await client.query('SELECT name FROM programs WHERE program_id = $1', [area.program.id]);
-  if (known && known.name !== area.program.name) throw new Error('이미 등록한 프로그램의 이름이 다릅니다.');
-  if (!known) {
-    const { rows: [{ outcome }] } = await client.query('SELECT create_quest_program($1, $2, $3, true) AS outcome', [actor, area.program.id, area.program.name]);
-    if (outcome !== 'created') throw new Error('프로그램: ' + outcome);
-  }
-  const places = await savePlaces(area);
-  await client.query(publish ? 'COMMIT' : 'ROLLBACK');
-  if (!publish) return { outcome: 'preview', places };
-  // Entrances count as reviewed only for transactions that start after their publication.
-  await client.query('BEGIN');
-  await client.query('SELECT lock_course_program($1)', [area.program.id]);
-  const course = await saveCourse(area);
-  await client.query('COMMIT');
-  return { ...course, places };
-}
+/** One transaction that stops when the records it was planned from have changed. */
+const applyQuery = (areas, { check }, { steps, courses }) => `DO $register$
+DECLARE v_course jsonb; v_outcome text; v_saved integer;
+BEGIN
+  PERFORM lock_course_program(program) FROM unnest(${quote('{' + [...new Set(courses.map(course => course.program))].sort() + '}')}::uuid[]) program;
+  PERFORM lock_course_sources(${quote('{' + courses.flatMap(course => course.missions.map(mission => mission.place)) + '}')}::uuid[], '{}', '{}');
+  PERFORM pg_advisory_xact_lock_shared(710113628);
+  IF md5((${stateQuery(areas)})::text) <> ${quote(check)} THEN RAISE EXCEPTION '조회한 뒤 장소나 코스가 바뀌었습니다. 다시 조회하세요.'; END IF;
+  FOR v_course IN SELECT value FROM jsonb_array_elements(${json(courses)}) LOOP
+    ${courseStatements.map(statement => statement.replaceAll('$1::jsonb', 'v_course')).join(';\n    ')};
+    GET DIAGNOSTICS v_saved = ROW_COUNT;
+    IF v_saved <> jsonb_array_length(v_course->'missions') THEN RAISE EXCEPTION '병합 이력이 같은 미션을 한 코스에 넣을 수 없습니다. %', v_course->>'run'; END IF;
+  END LOOP;
+${steps.join('\n')}${options.publish ? '' : `
+  RAISE EXCEPTION USING ERRCODE = 'LQ000', MESSAGE = '미리 보기를 마치고 되돌렸습니다. 코스 ${courses.length}개, 장소와 상태 ${steps.length}건';`}
+END $register$;`;
 
 const areas = await readAreas();
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 });
-await client.connect();
-try {
-  for (const area of areas) {
-    try {
-      console.log(JSON.stringify({ name: area.program.name, ...await saveArea(area) }));
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw new Error(area.file + ': ' + error.message + ' 앞 줄에 표시한 파일까지 등록했습니다. 고친 뒤 같은 명령을 다시 실행하세요.', { cause: error });
-    }
+if (options.sql) console.log(readQuery(areas));
+else if (byHand) {
+  const page = await readFile(options.state, 'utf8');
+  if (!page.includes('{"actor"')) throw new Error(options.state + '에 조회 결과가 없습니다.');
+  const current = JSON.parse(page.slice(page.indexOf('{"actor"'), page.lastIndexOf('}') + 1));
+  const places = planPlaces(areas, current), plan = places.steps.length ? places : planCourses(areas, current);
+  for (const result of plan.results) console.error(JSON.stringify(result));
+  if (plan.steps.length || plan.courses.length) console.log(applyQuery(areas, current, plan));
+  else console.error('바뀐 내용이 없습니다.');
+} else {
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 });
+  await client.connect();
+  const apply = async plan => {
+    const { rows: [{ result }] } = await client.query(readQuery(areas));
+    const current = { ...JSON.parse(result), actor: operator }, planned = plan(areas, current);
+    await client.query(applyQuery(areas, current, planned)).catch(error => { if (error.code !== 'LQ000') throw error; });
+    return planned.results;
+  };
+  try {
+    const places = await apply(planPlaces);
+    // Entrances count as reviewed only for transactions that start after their publication.
+    const courses = options.publish ? await apply(planCourses) : areas.map(() => ({ outcome: 'preview' }));
+    areas.forEach((_, index) => console.log(JSON.stringify({ ...places[index], ...courses[index] })));
+  } finally {
+    await client.end();
   }
-} finally {
-  await client.end();
 }

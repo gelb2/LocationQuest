@@ -1,7 +1,6 @@
 import 'server-only'
-import { createHash } from 'node:crypto'
 import { collectCourse, publishCourse } from '@/entities/quest/server/course/repository.mjs'
-import { CourseValidationError, digest, formatQuest, readApprovedCourse } from '@/entities/quest/server/course/reviewed-input.mjs'
+import { CourseValidationError, digest, editionId, readApprovedCourse, reviewMission } from '@/entities/quest/server/course/reviewed-input.mjs'
 import { placeMaps } from '@/entities/quest/place-maps'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
@@ -40,10 +39,6 @@ interface Slot {
   name: string
   entrance: string | null
 }
-
-/** The same ID that scripts/register-area-course.mjs gives the next edition, so it finds this one later. */
-const editionId = (runId: string, version: number) => createHash('sha256').update(runId + '/' + version).digest('hex')
-  .replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/u, '$1-$2-5$3-8$4-$5')
 
 /** Publishes the course again with the current place information. Missions already accepted continue. */
 export async function republishCourse(actor: string, runId: string) {
@@ -97,6 +92,5 @@ export async function republishCourse(actor: string, runId: string) {
 /** A paused place keeps its slot, and its mission comes back when the place is opened again. */
 function paused(mission: Slot, slot: Slot) {
   if (mission.kind !== 'entrance-sign') throw new CourseValidationError(slot.name + '이 일시 중지 상태입니다. 먼저 재개하세요.')
-  const wording = formatQuest(mission, { name: slot.name, entrance: slot.entrance }, null)
-  return { ...mission, place: slot, item: null, ...wording, identity: [wording.actionFamily, mission.placeId, mission.targetId, wording.criteriaFamily] }
+  return reviewMission(mission, slot, null)
 }

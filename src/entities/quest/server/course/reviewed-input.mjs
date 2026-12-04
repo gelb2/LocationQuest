@@ -9,6 +9,10 @@ export function digest(value) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
 
+/** The ID of a later edition follows from the first run and the version, so the area command and the operator page find the same course. */
+export const editionId = (runId, version) => createHash('sha256').update(runId + '/' + version).digest('hex')
+  .replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/u, '$1-$2-5$3-8$4-$5');
+
 function id(value, field) {
   if (typeof value !== 'string' || !uuid.test(value)) throw new CourseValidationError(field + '에 UUID가 필요합니다.');
   return value.toLowerCase();
@@ -49,7 +53,7 @@ export function readApprovedCourse(input) {
   };
 }
 
-export function formatQuest(mission, place, item) {
+function formatQuest(mission, place, item) {
   if (mission.kind === 'entrance-sign') return {
     actionFamily: 'sign', criteriaFamily: 'whole', template: 'entrance-sign.ko.v2',
     action: place.name + ' ' + place.entrance + '의 표지판 전체를 찍으세요.',
@@ -60,4 +64,10 @@ export function formatQuest(mission, place, item) {
     actionFamily: 'item-price', criteriaFamily: 'both-visible', template: 'product-price.ko.v1',
     action: place.name + '에서 ' + name + ' 상품과 ' + unit + '당 가격표가 한 사진에 보이게 찍으세요.',
   };
+}
+
+/** A mission with the wording and identity that participants and records use. */
+export function reviewMission(mission, place, item) {
+  const wording = formatQuest(mission, place, item);
+  return { ...mission, place, item, ...wording, identity: [wording.actionFamily, mission.placeId, mission.targetId, wording.criteriaFamily] };
 }
