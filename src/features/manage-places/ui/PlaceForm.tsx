@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { placeTime, type PlaceDetails, type PlaceTarget } from '../contract'
 import { placeMessage, placeRequest } from './place-request'
+import { PointPicker } from './PointPicker'
 
 const entrance = { id: undefined as string | undefined, label: '', position: '' }
 const item = { id: undefined as string | undefined, name: '', unit: '', price: '', observedAt: '', validUntil: '' }
@@ -50,7 +51,7 @@ export function PlaceForm({ initial, target, publish, next }: {
     const text = (name: string) => String(form.get(name) ?? '').trim()
     const points = entrances.map(row => ({ id: row.id, label: row.label, ...position(row.position) }))
     if (points.some(point => !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude))) {
-      setMessage('입구 좌표를 "위도, 경도"로 적으세요.')
+      setMessage(publish ? '입구 좌표를 "위도, 경도"로 적으세요.' : '입구 위치를 현재 위치나 지도에서 고르세요.')
       return
     }
     setBusy(true)
@@ -60,7 +61,7 @@ export function PlaceForm({ initial, target, publish, next }: {
         operation: target ? 'update' : 'create', ...target,
         ...(publish ? { publishReason: text('reason') } : {}),
         details: {
-          name: text('name'), kind: text('kind'), address: text('address'),
+          name: text('name'), kind: text('kind'), address: text('address') || '경기도 광주시',
           areaCode: publish ? text('areaCode') : initial?.areaCode ?? pilotArea,
           source: publish ? { provider: text('provider'), reuseScope: text('reuseScope'), url: text('url') || undefined,
             externalId: initial?.source.externalId ?? undefined }
@@ -83,15 +84,18 @@ export function PlaceForm({ initial, target, publish, next }: {
     <label>장소 이름<input name="name" required maxLength={120} defaultValue={initial?.name} /></label>
     <label>장소 유형<input name="kind" required maxLength={60} defaultValue={initial?.kind} placeholder="시장, 공원, 상점" /></label>
     {publish && <label>지역 코드<input name="areaCode" required maxLength={40} defaultValue={initial?.areaCode} /></label>}
-    <label>주소<input name="address" required maxLength={240} defaultValue={initial?.address} /></label>
+    <label>{publish ? '주소' : '주소(선택)'}<input name="address" required={publish} maxLength={240} defaultValue={initial?.address} /></label>
     {entrances.map((row, index) => <fieldset className="mission-fields" key={index}>
       <legend>입구 {index + 1}</legend>
-      <label>입구 이름<input required maxLength={120} value={row.label}
+      <label>입구 이름<input required maxLength={120} value={row.label} placeholder="정문, 2번 출구"
         onChange={event => setEntrances(change(entrances, index, { label: event.target.value }))} /></label>
-      <label>좌표(위도, 경도)<input required maxLength={60} value={row.position} placeholder="37.4100, 127.2570"
-        onChange={event => setEntrances(change(entrances, index, { position: event.target.value }))} /></label>
-      <button className="secondary" type="button" onClick={() => fillPosition(index)}>현재 위치 넣기</button>
-      {located.index === index && <p role="status">{located.text}</p>}
+      {publish ? <>
+        <label>좌표(위도, 경도)<input required maxLength={60} value={row.position} placeholder="37.4100, 127.2570"
+          onChange={event => setEntrances(change(entrances, index, { position: event.target.value }))} /></label>
+        <button className="secondary" type="button" onClick={() => fillPosition(index)}>현재 위치 넣기</button>
+        {located.index === index && <p role="status">{located.text}</p>}
+      </> : <PointPicker value={position(row.position)} onChange={spot => setEntrances(rows => change(rows, index, {
+        position: spot.latitude.toFixed(6) + ', ' + spot.longitude.toFixed(6) }))} />}
       {entrances.length > 1 && <button className="secondary" type="button"
         onClick={() => setEntrances(entrances.filter((_, current) => current !== index))}>입구 삭제</button>}
     </fieldset>)}

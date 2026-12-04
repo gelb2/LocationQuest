@@ -72,8 +72,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {!quests.length && <HowTo />}
     </div>
     <div className="rest">
-      {(points > 0 || rewards.length > 0) && <p className="score"><span>모은 시험 점수{record && record.currentStreak > 1 && ` · 연속 ${record.currentStreak}일`}</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
-      {rewards.length > 0 && <><h2>받지 않은 보상</h2>
+      {(points > 0 || rewards.length > 0) && <p className="score"><span>모은 점수{record && record.currentStreak > 1 && ` · 연속 ${record.currentStreak}일`}</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
+      {rewards.length > 0 && <><h2>새로 성공한 미션</h2>
         <ul className="rows">{rewards.map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
       {reviewing > 0 && <p><Link href="/account">심사 중인 사진 {reviewing}장</Link></p>}
       {missions.length > 1 && <><h2>진행 중인 다른 미션</h2>

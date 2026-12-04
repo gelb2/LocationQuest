@@ -48,7 +48,7 @@ export function AccountForm({ mode, next = '/account' }: { mode: keyof typeof mo
     <label>닉네임<input name="nickname" required minLength={2} maxLength={20} autoComplete="username" /></label>
     {mode === 'recover' && <label>복구코드<input name="recoveryCode" required maxLength={60} autoComplete="off" /></label>}
     <label>{form.password}<input name="password" type="password" required minLength={8} maxLength={100} autoComplete={form.autoComplete} /></label>
-    <button type="submit" disabled={busy}>{form.button}</button>
+    <button type="submit" className={mode === 'login' ? 'secondary' : undefined} disabled={busy}>{form.button}</button>
     {message && <p role="status">{message}</p>}
   </form>
 }
