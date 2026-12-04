@@ -48,9 +48,15 @@ export async function reviewState(reviewer: string, submissionId: string) {
 }
 
 export async function reviewQueue(reviewer: string) {
-  const { rows } = await db().query<{ id: string; action: string; acceptedAt: Date }>(
-    `SELECT submission.submission_id AS id, issue.published_copy AS action, submission.accepted_at AS "acceptedAt"
+  const { rows } = await db().query<{ id: string; action: string; acceptedAt: Date; place: string; fileId: string | null; distance: number | null }>(
+    `SELECT submission.submission_id AS id, issue.published_copy AS action, submission.accepted_at AS "acceptedAt",
+       place.name AS place, session.distance_m AS distance,
+       (SELECT file.file_id FROM evidence_files file
+        WHERE file.submission_id = submission.submission_id AND file.inspection_state = 'ready') AS "fileId"
      FROM quest_submissions submission JOIN quest_issues issue USING (issue_id)
+     JOIN quest_definitions definition USING (definition_id)
+     JOIN place_versions place USING (place_version_id)
+     JOIN capture_sessions session ON session.capture_session_id = submission.capture_session_id
      WHERE submission.status = 'pending' AND issue.state = 'in_review' AND EXISTS (
        SELECT 1 FROM account_roles WHERE account_id = $1 AND role = 'quest_reviewer'
      ) ORDER BY submission.accepted_at, submission.submission_id LIMIT 25`,

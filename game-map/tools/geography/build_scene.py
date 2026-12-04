@@ -11,6 +11,7 @@ from layers import base_layers, build_mobility, build_places, build_structures, 
 from projection import LocalFrame
 from vector_sources import OsmRegion
 from gwangjudaero import compile_frontage
+from register_buildings import apply_register
 
 PROJECT = Path(__file__).resolve().parents[2]
 LAYER_NAMES = ("elevation", "surface", "mobility", "structures", "vegetation", "places")
@@ -45,6 +46,9 @@ def compile_scene(catalog, cache, fetch):
     }
     if tuple(layers) != LAYER_NAMES:
         raise ValueError("The regional renderer contract increased without a declared layer")
+    if "building_register" in inputs:
+        layers["structures"]["buildings"] = apply_register(
+            layers["structures"]["buildings"], inputs["building_register"], frame, elevation, water, layers["mobility"]["roads"])
     counts = {}
     unique = set()
     for label in LAYER_NAMES[1:]:

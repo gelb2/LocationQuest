@@ -73,7 +73,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   world.add(surroundingBuildings);
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
-  assembleBuildingDetails(surroundingBuildings, data, terrainAt, replaced);
+  assembleBuildingDetails(surroundingBuildings, data, terrainAt, replaced, compact);
   assembleParking(world, data, terrainAt, mats.laneWhite);
   if (hospital) {
     const exterior = hospitalMaterials(mats.street);

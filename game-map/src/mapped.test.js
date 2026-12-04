@@ -1045,3 +1045,14 @@ test('woodland leaves buildings, streets, the river and marked places clear', as
   assert.ok(trees.every(({ x, z }) => !solid.some(shape => containsPoint(shape, [x, z]))));
   assert.ok(trees.every(({ x, z }) => data.places.landmarks.every(({ point }) => Math.hypot(x - point[0], z - point[1]) >= 22)));
 });
+
+test('building heights come from the register and shop names stay with their buildings', async () => {
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const { buildings } = data.structures;
+  const registered = buildings.filter(item => ['register_height', 'register_floors', 'tenant_floors'].includes(item.heightQuality));
+  assert.ok(registered.length > 400 && buildings.filter(item => item.heightQuality === 'display_estimate').length < 30);
+  assert.ok(registered.every(item => item.floors >= 1 && item.heightM > 2.5 * item.floors));
+  const named = buildings.filter(item => item.shops?.length);
+  assert.ok(named.length > 250 && named.every(item => item.shops.every(([floor, name]) => floor >= 1 && name.trim())));
+  assert.ok(buildings.filter(item => item.source === 'building_register').every(item => item.footprintQuality === 'registered_area'));
+});

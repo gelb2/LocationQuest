@@ -107,6 +107,17 @@
       "format": "geojson",
       "crs": "EPSG:4326",
       "sha256": "457860b9f923187e1b591a5c7448d3f7aed78ba74448a001d5b2b624b698762b"
+    },
+    "building_register": {
+      "file": "gyeongan-buildings-202609.geojson.gz",
+      "archive": "source/gyeongan-buildings-202609.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15122760/fileData.do",
+      "publisher": "경기도 광주시 · 소상공인시장진흥공단",
+      "edition": "건축물대장 2026-05-29 · 상가정보 2026-09",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "7510af66a73dd6fd050e64c5978c3a88f3d24be5560b05e81c8f0c1df687b1d3"
     }
   },
   "featured": [
