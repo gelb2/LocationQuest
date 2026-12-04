@@ -11,7 +11,8 @@ import { checkingPhoto, courseJourney, foundCount, missionPlace } from '@/entiti
 import { MissionMap } from '@/entities/quest/mission-map'
 import { FoundPhoto, hasStill, PlaceStill } from '@/entities/quest/place-still'
 import { WayThere } from '@/entities/quest/way-there'
-import { ownedQuest } from '@/entities/quest/web.server'
+import { raceGap } from '@/entities/quest/race'
+import { courseRace, ownedQuest } from '@/entities/quest/web.server'
 import { CaptureAndSubmit, QuestTimer, ReviewRefresh } from '@/features/submit-evidence'
 import { RemovePhotos } from '@/features/remove-photos'
 import { questOfferForRun } from '@/features/start-quest/web.server'
@@ -36,8 +37,8 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const quest = await ownedQuest(actor.accountId, id)
   if (!quest) notFound()
   const canSubmit = quest.state === 'issued' || quest.state === 'needs_resubmission'
-  const [reward, journey, found] = quest.state === 'approved'
-    ? await Promise.all([rewardForQuest(actor.accountId, id), courseJourney(actor.accountId, quest.runId), foundCount(actor.accountId)]) : []
+  const [reward, journey, found, race = []] = quest.state === 'approved' ? await Promise.all([rewardForQuest(actor.accountId, id),
+    courseJourney(actor.accountId, quest.runId), foundCount(actor.accountId), courseRace(actor.accountId, quest.runId, null)]) : []
   const fresh = !!reward && !reward.claimedAt
   const checking = quest.state === 'in_review' && await checkingPhoto(id)
   const offer = quest.canRetry ? await questOfferForRun(actor.accountId, quest.runId) : undefined
@@ -74,6 +75,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
       </p>
       <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} answer={await locationAnswer(actor.accountId)} />
     </>}
+    {fresh && raceGap(race) && <p className="order">{raceGap(race)}</p>}
     {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!fresh} />}
     {!!found && <Grade done={found} fresh={fresh} />}
     {canSubmit ? <p className="back links"><a href={'/runs/' + quest.runId}>미션 목록</a><a href={'/places/report?place=' + placeId}>표지판이 없거나 다릅니다</a></p>

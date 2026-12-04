@@ -4,14 +4,16 @@ import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
+import { EnterRace } from '@/features/race-friends'
 import { QuestOfferPanel } from '@/features/start-quest'
 import { CourseFacts, CourseMap, courseMapFile, courseName, courseSpot, HowTo } from '@/entities/quest/course'
 import { questStateLabel } from '@/entities/quest/contract'
 import { courseJourney, currentEdition, offeredSpot, sharedCourse } from '@/entities/quest/journey.server'
 import { FinishCard } from '@/entities/quest/finish-card'
 import { PlaceStill, stillFile } from '@/entities/quest/place-still'
+import { Race } from '@/entities/quest/race'
 import { Ranking } from '@/entities/quest/ranking'
-import { questRanking } from '@/entities/quest/web.server'
+import { courseRace, questRanking } from '@/entities/quest/web.server'
 import { questOfferForRun } from '@/features/start-quest/web.server'
 import { requireUuid } from '@/shared/http/response'
 import { readActor } from '@/shared/server/auth'
@@ -28,21 +30,23 @@ export async function generateMetadata({ params }: { params: Promise<{ runId: st
   return { title: course.title, description, openGraph: { title: course.title, description, images: '/share.jpg', siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' } }
 }
 
-export default async function RunPage({ params, searchParams }: { params: Promise<{ runId: string }>; searchParams: Promise<{ retry?: string }> }) {
+export default async function RunPage({ params, searchParams }: { params: Promise<{ runId: string }>; searchParams: Promise<{ retry?: string; with?: string }> }) {
   const actor = await readActor()
   const runId = await params.then(item => item.runId).then(requireUuid).catch(() => notFound())
+  const { retry, with: sender } = await searchParams, code = sender && /^[0-9a-f]{12}$/u.test(sender) ? sender : null
   const [offer, journey, ranking] = actor ? await Promise.all([questOfferForRun(actor.accountId, runId),
     courseJourney(actor.accountId, runId), questRanking(actor.accountId, runId)]) : []
   if (!journey || journey.paused) {
     const newer = await currentEdition(runId)
-    if (newer) redirect('/runs/' + newer)
+    if (newer) redirect('/runs/' + newer + (code ? '?with=' + code : ''))
   }
-  if (!actor || !offer || !journey) return intro(runId, actor?.accountId ?? null)
+  if (!actor || !offer || !journey) return intro(runId, actor?.accountId ?? null, code)
   const { title, places, steps, found } = journey
   const spots = offer.outcome === 'offer' ? await Promise.all([offer.offer, offer.missed].map(item => item && offeredSpot(item.action, item.place))) : []
   const reviewing = steps.filter(step => step.state === 'in_review').length
   const missed = steps.filter(step => ['expired', 'failed', 'cancelled'].includes(step.state)).length
-  const total = found.reduce((sum, step) => sum + (step.seconds ?? 0), 0)
+  const race = await courseRace(actor.accountId, runId, null)
+  const mine = race.find(runner => runner.me), total = mine?.finds.at(-1) ?? 0
   const complete = places > 0 && found.length >= places
   const { region } = courseSpot(title)
   return <section className="sheet run">
@@ -50,13 +54,13 @@ export default async function RunPage({ params, searchParams }: { params: Promis
       <h1>{title ?? '미션'}</h1>
       {complete ? <div className="finish">
         <strong>코스 완주</strong>
-        <p>{places}곳을 모두 찾았습니다. 걸린 시간은 모두 {durationLabel(total)}입니다.</p>
+        <p>첫 미션부터 {durationLabel(total)} 만에 {places}곳을 모두 찾았습니다.</p>
         {region && <p><Link href="/account#stamps">{region} 도장</Link>을 받았습니다.</p>}
       </div> : offer.outcome === 'no_candidate' ? <div className="finish ended">
         <strong>{journey.paused ? '코스 일시 중지' : '남은 미션 없음'}</strong>
         {journey.paused ? <p>운영자가 새 미션을 잠시 멈췄습니다. 찾은 장소는 그대로 남습니다.</p>
           : <p>{found.length}곳을 찾았습니다.{reviewing > 0 && ` 사진 ${reviewing}장을 심사하고 있습니다.`}{missed > 0 && ` ${missed}곳은 놓쳤습니다.`}</p>}
-      </div> : <QuestOfferPanel key={offer.outcome === 'offer' ? offer.offer.offerToken : offer.issueId} runId={runId} initial={offer} spots={spots} retry={!!(await searchParams).retry}
+      </div> : <QuestOfferPanel key={offer.outcome === 'offer' ? offer.offer.offerToken : offer.issueId} runId={runId} initial={offer} spots={spots} retry={!!retry}
         place={offer.outcome === 'open' ? steps.find(step => step.issueId === offer.issueId)?.place : undefined} />}
       {complete && <FinishCard title={(title ?? '코스') + ' 완주'} summary={`장소 ${places}곳 · 걸린 시간 ${durationLabel(total)}`} map={courseMapFile(title)}
         pictures={found.slice(0, 12).map(step => step.photoId ? '/api/evidence/' + step.photoId + '/preview' : stillFile(step.place))} />}
@@ -72,25 +76,31 @@ export default async function RunPage({ params, searchParams }: { params: Promis
         {Array.from({ length: Math.max(0, places - steps.length) }, (_, index) => <li key={index} className="unseen" aria-label="아직 받지 않은 장소">?</li>)}
       </ul>
       {found.length > 0 && <p><a href="/game-map/index.html?view=3d">다녀온 곳을 지도에서 보기</a></p>}
+      <h2>친구와 겨루기</h2>
+      {code && code !== mine?.code && <EnterRace runId={runId} code={code} />}
+      {race.length > 1 ? <Race runners={race} places={places} /> : <p>주소를 받은 친구가 참가하면 서로의 찾은 수와 시간이 여기에 나옵니다.</p>}
+      {mine && <ShareButton path={'/runs/' + runId + '?with=' + mine.code} text={(title ?? '이 코스') + '에서 겨뤄요.'}>겨루기 주소 보내기</ShareButton>}
       {ranking && ranking.length > 0 && <><h2>코스 순위</h2><Ranking entries={ranking.filter(entry => entry.rank <= 5 || entry.me)} /></>}
     </div>
   </section>
 }
 
 /** An open course before joining. Anything else asks for a sign-in or is not shown. */
-async function intro(runId: string, accountId: string | null) {
+async function intro(runId: string, accountId: string | null, code: string | null) {
   const origin = webOrigin()
   const hosted = origin && (await headers()).get('host') === new URL(origin).host
   const course = accountId || hosted ? (await openCourses(accountId, runId)).find(item => item.id === runId) : undefined
   if (!course && !accountId) redirect(signInPage('/runs/' + runId))
   if (!course) notFound()
+  const race = code ? await courseRace(null, runId, code) : []
   const name = courseName(course)
   return <section className="sheet run">
     <div className="lead">
       <CourseMap title={course.title} />
       <h1>{name}</h1>
       <CourseFacts title={course.title} places={course.places} />
-      <JoinButton programId={course.programId} runId={runId} />
+      {race.length > 0 && <><Race runners={race} places={course.places} /><p>참가하면 {race[0].name}님과 서로의 찾은 수와 시간을 봅니다.</p></>}
+      <JoinButton programId={course.programId} runId={runId} race={race[0]?.code} />
     </div>
     <div className="rest">
       <HowTo />
