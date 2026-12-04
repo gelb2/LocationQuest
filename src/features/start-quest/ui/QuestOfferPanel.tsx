@@ -3,9 +3,12 @@
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import type { QuestOfferResult } from '@/entities/quest/contract'
-import type { Spot } from '@/entities/quest/distance'
-import { DistanceNote } from '@/entities/quest/distance-note'
+import { approvalRadius, metersBetween, walkMinutes, type Spot } from '@/entities/quest/distance'
+import { Distance, metersTo } from '@/entities/quest/distance-note'
 import { PlaceStill } from '@/entities/quest/place-still'
+import { roughPosition } from '@/entities/quest/position'
+import { usePosition } from '@/entities/quest/use-position'
+import { WayThere } from '@/entities/quest/way-there'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { durationLabel } from '@/shared/ui/quest-time'
 
@@ -18,7 +21,29 @@ export function QuestOfferPanel({ runId, initial, spot, place }: {
   const [current, setCurrent] = useState(initial)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
+  const { following, reading, start } = usePosition()
   const endpoint = '/api/runs/' + runId + '/quests'
+  const point = current === initial ? spot : undefined
+  const [checked, setChecked] = useState<number | null>(null)
+  const meters = point ? metersTo(point, reading) ?? checked : null
+  const tooFar = (distance: number) => current.outcome === 'offer' && walkMinutes(distance) * 60 > current.offer.durationSeconds
+  const arrived = meters !== null && meters <= approvalRadius
+  const far = meters !== null && tooFar(meters)
+
+  /** A mission that runs out never comes back, so the first tap checks that the place can be reached in time. */
+  async function checkAndAccept() {
+    if (point && meters === null) {
+      setPending(true)
+      const here = await roughPosition()
+      const distance = here && metersBetween(here, point)
+      if (distance && tooFar(distance)) {
+        setChecked(distance)
+        setPending(false)
+        return start()
+      }
+    }
+    await accept()
+  }
 
   async function accept() {
     if (current.outcome !== 'offer' || inFlight.current) return
@@ -48,7 +73,7 @@ export function QuestOfferPanel({ runId, initial, spot, place }: {
       const result = await response.json()
       const issueId = result.quest.issueId
       setCurrent({ outcome: 'open', issueId })
-      router.push('/quests/' + issueId)
+      router.push('/quests/' + issueId + (arrived ? '#camera' : ''))
     } catch {
       setMessage('수락 결과를 확인하지 못했습니다. 인터넷 연결을 확인하고 다시 누르세요.')
     } finally {
@@ -69,8 +94,10 @@ export function QuestOfferPanel({ runId, initial, spot, place }: {
       <h2>{current.offer.place}</h2>
       <p className="order">{current.offer.action}</p>
       <p>제한 시간 · {durationLabel(current.offer.durationSeconds)}</p>
-      {spot && current === initial && <DistanceNote spot={spot} limitSeconds={current.offer.durationSeconds} />}
-      <button type="button" disabled={pending} onClick={accept}>{pending ? '수락 확인 중' : '미션 수락'}</button>
+      {point && following && <Distance reading={reading} meters={meters}>{far && '제한 시간 안에 도착할 수 없습니다. 가까이 간 뒤 수락하세요.'}</Distance>}
+      {far && point && <WayThere place={current.offer.place} spot={point} />}
+      <button type="button" className={far ? 'secondary' : undefined} disabled={pending} onClick={checkAndAccept}>
+        {pending ? '확인 중' : arrived ? '미션 수락하고 카메라 열기' : '미션 수락'}</button>
     </section>}
     {message && <p role="status">{message}</p>}
   </>

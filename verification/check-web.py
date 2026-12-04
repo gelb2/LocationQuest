@@ -538,6 +538,7 @@ def verify(port):
                 assert "받지 않은 보상" not in request("GET", "/", Cookie=cookie)[2]
                 html = request("GET", "/quests/" + issue, Cookie=cookie)[2]
                 assert "시험 포인트" in html and "수령 시각" in html and "다음 미션 확인" in html
+                subprocess.run(["node", "verification/check-far-offer.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 browser_phase("next", issue)
                 following = query("SELECT issue_id FROM quest_issues WHERE state = 'issued'")
                 query(f"""
