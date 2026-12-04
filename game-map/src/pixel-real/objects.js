@@ -1,15 +1,25 @@
+import { woodland } from '../mapped/woodland.js';
 import { drawBridge } from './bridge.js';
 import { drawBuilding } from './building.js';
+import { drawCar, drawLamp, drawSignal, drawStop } from './furniture.js';
+import { distantBlocks, drawBlock } from './outskirts.js';
 import { depth } from './projection.js';
 import { drawTree } from './tree.js';
 
-export function objectLayer(data, approach) {
+export function objectLayer(data, approach, around, bays) {
   const paintBridge = (ctx, bridge, camera, dusk) =>
     drawBridge(ctx, bridge, camera, dusk, data.surface.water, bridge.id === approach?.bridgeId ? approach.links : []);
+  const cars = bays.filter(bay => bay.car).map(bay => ({ ...bay, baseY: around(...bay.point) + .3 }));
+  const woods = woodland(data).map(({ x, z, seed }) => ({ id: 'wood:' + seed, point: [x, z], baseY: around(x, z) }));
   const layers = [
     [data.structures.buildings, drawBuilding],
+    [distantBlocks(data, around), drawBlock],
     [data.mobility.bridges, paintBridge],
-    [data.vegetation.trees, drawTree],
+    [[...data.vegetation.trees, ...woods], drawTree],
+    [cars, drawCar],
+    [data.street.lamps, drawLamp],
+    [data.street.signals, drawSignal],
+    [data.street.stops, drawStop],
   ];
   const objects = layers.flatMap(([features, draw]) => features.map(feature => ({
     feature, draw, heightOrder: depth(feature.point),
