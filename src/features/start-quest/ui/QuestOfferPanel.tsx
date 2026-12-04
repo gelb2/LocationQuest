@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import type { QuestOfferResult } from '@/entities/quest/contract'
+import { PlaceStill } from '@/entities/quest/place-still'
 
 export function QuestOfferPanel({ runId, initial }: { runId: string; initial: QuestOfferResult }) {
   const router = useRouter()
@@ -58,9 +59,10 @@ export function QuestOfferPanel({ runId, initial }: { runId: string; initial: Qu
     </section>}
     {current.outcome === 'no_candidate' && <p>수행할 수 있는 다음 미션이 없습니다.</p>}
     {current.outcome === 'offer' && <section className="mission-offer">
+      <PlaceStill place={current.offer.place} />
       <h2>{current.offer.place}</h2>
+      <p className="order">{current.offer.action}</p>
       <p>촬영 지점 · {current.offer.entrance}</p>
-      <p>{current.offer.action}</p>
       <p>제한 시간 · {durationLabel(current.offer.durationSeconds)}</p>
       <button type="button" disabled={pending} onClick={accept}>{pending ? '수락 확인 중' : '미션 수락'}</button>
     </section>}

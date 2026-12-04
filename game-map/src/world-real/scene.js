@@ -7,7 +7,7 @@ import { assembleBankJoin } from './bank-join.js';
 import { assembleBridgeSupports } from './bridge-supports.js';
 import { assembleBridges } from './bridges.js';
 import { assembleBuildingDetails } from './building-details.js';
-import { assembleBuildings } from './buildings.js';
+import { assembleBuildings, assembleFoundations } from './buildings.js';
 import { deckClearance } from './deck-clearance.js';
 import { assembleRoads } from './roads.js';
 import { roadEdgeTerrain, roadIsFootpath } from './road-edges.js';
@@ -71,6 +71,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const surroundingBuildings = new THREE.Group();
   world.add(surroundingBuildings);
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
+  assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
   assembleBuildingDetails(surroundingBuildings, data, terrainAt, replaced);
   assembleParking(world, data, terrainAt, mats.laneWhite);
   if (hospital) {

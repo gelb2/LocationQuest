@@ -95,8 +95,9 @@ export async function joinProgram(accountId: string, programId: string) {
 }
 
 export async function openCourses(accountId: string | null) {
-  const { rows } = await db().query<{ id: string; programId: string; title: string | null }>(
-    `SELECT course.run_id AS id, program.program_id AS "programId", coalesce(draft.title, program.name) AS title
+  const { rows } = await db().query<{ id: string; programId: string; title: string | null; places: number }>(
+    `SELECT course.run_id AS id, program.program_id AS "programId", coalesce(draft.title, program.name) AS title,
+       (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
      FROM programs program JOIN course_runs course USING (program_id)
      LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
      WHERE program.open_join AND course.paused_at IS NULL AND NOT EXISTS (

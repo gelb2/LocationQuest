@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ClaimReward } from '@/features/claim-reward'
 import { rewardForQuest } from '@/features/claim-reward/web.server'
 import { questStateLabel } from '@/entities/quest/contract'
+import { PlaceStill } from '@/entities/quest/place-still'
 import { ownedQuest } from '@/entities/quest/web.server'
 import { CaptureAndSubmit, QuestTimer, ReviewRefresh } from '@/features/submit-evidence'
 import { requireUuid } from '@/shared/http/response'
@@ -21,13 +22,12 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     <h1>{quest.place}</h1>
     <p role="status">{quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : questStateLabel[quest.state]}</p>
     {canSubmit && <QuestTimer issueId={id} serverNow={quest.serverNow} deadlineAt={quest.deadlineAt} />}
-    <h2>미션</h2>
-    <p>{quest.action}</p>
-    <h2>촬영 지점</h2>
-    <p>{quest.entrance}</p>
-    {canSubmit && <p className="operator-actions">
-      <a href={'/game-map/index.html?' + new URLSearchParams({ view: '3d', spot: quest.spot.latitude + ',' + quest.spot.longitude, name: quest.place })}>게임 지도에서 보기</a>
-      <a href={`https://map.kakao.com/link/to/${encodeURIComponent(quest.place.replace(/,/gu, ' '))},${quest.spot.latitude},${quest.spot.longitude}`}
+    <PlaceStill place={quest.place} />
+    <p className="order">{quest.action}</p>
+    <p>촬영 지점 · {quest.entrance}</p>
+    {canSubmit && <p className="pair">
+      <a className="button secondary" href={'/game-map/index.html?' + new URLSearchParams({ view: '3d', spot: quest.spot.latitude + ',' + quest.spot.longitude, name: quest.place })}>게임 지도에서 보기</a>
+      <a className="button secondary" href={`https://map.kakao.com/link/to/${encodeURIComponent(quest.place.replace(/,/gu, ' '))},${quest.spot.latitude},${quest.spot.longitude}`}
         target="_blank" rel="noreferrer">길 찾기</a>
     </p>}
     {quest.latestReceiptAt && <p>기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
