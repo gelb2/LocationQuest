@@ -16,7 +16,6 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const quest = await ownedQuest(actor.accountId, id)
   if (!quest) notFound()
   const canSubmit = quest.state === 'issued' || quest.state === 'needs_resubmission'
-  const canContinue = !canSubmit && quest.state !== 'in_review'
   const reward = quest.state === 'approved' ? await rewardForQuest(actor.accountId, id) : undefined
   return <article className="sheet">
     <h1>{quest.place}</h1>
@@ -32,6 +31,6 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     {quest.state === 'in_review' && <p><a href={'/quests/' + id}>심사 결과 다시 확인</a></p>}
     {reward && <ClaimReward awardId={reward.id} initialReceipt={reward.claimedAt
       ? { points: reward.points, claimedAt: reward.claimedAt.toISOString() } : undefined} />}
-    <p><a href={'/runs/' + quest.runId}>{canContinue ? '다음 미션 확인' : '미션 목록'}</a></p>
+    <p><a href={'/runs/' + quest.runId}>{canSubmit ? '미션 목록' : '다음 미션 확인'}</a></p>
   </article>
 }
