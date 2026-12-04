@@ -17,7 +17,7 @@ POINTS = {"lamp": "lamps", "alley_lamp": "lamps", "stop": "stops", "signal": "si
           "traffic_sign": "signals", "guide_sign": "signals", "hydrant": "signals", "power_box": "signals", "utility_pole": "signals"}
 LINES = {"fence", "garden_wall", "retaining_wall", "revetment", "revetment_low", "weir", "median"}
 FOOTWAY = "AE002"  # The road surface records split every street into its carriageway and its footways.
-MARKED = {"secondary", "tertiary", "unclassified", "residential", "living_street"}
+MARKED = {"trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street"}
 
 
 def rectangle(geometry):
