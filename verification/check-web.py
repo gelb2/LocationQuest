@@ -574,7 +574,7 @@ def verify(port):
                 process.stdout.write(await sharp({ create: { width: 64, height: 48, channels: 3, background: { r: tone, g: 90, b: 60 } } }).jpeg().toBuffer());
             """, str(tone)], cwd=ROOT, env=app_env, timeout=10) for tone in (20, 60, 100, 140, 180)]
             check_location_approval(request, query, inspect_oidc_photo, photos, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
-            check_ranking(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
+            check_ranking(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()), cookie)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"
