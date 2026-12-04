@@ -19,7 +19,7 @@
     "day": {
       "sun": { "color": "#fff0d8", "intensity": 3.9 },
       "sky": { "color": "#cbdae8", "ground": "#978e7c", "intensity": 1.2, "gradient": ["#3d78b4", "#b9d3e4", "#d9dccf", "#7d7c6c"] },
-      "exposure": 1.1, "fog": "#c2d3de", "cloud": "#f6f4ee", "water": "#2c6a72"
+      "exposure": 1.1, "fog": "#c2d3de", "cloud": "#f6f4ee", "water": "#285a5c"
     },
     "dusk": {
       "sun": { "color": "#ffc08a", "intensity": 2.2 },

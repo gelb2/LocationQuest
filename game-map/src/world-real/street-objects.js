@@ -4,6 +4,8 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { roadLift } from '../mapped/bridge-approach.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { makeLampGlow } from './lamp-glow.js';
+import { assembleWalls } from './street-walls.js';
+import { sidewalkLift, streetCurb } from './street-details.js';
 
 const paintLift = roadLift + .14, surfaceLift = .46;
 
@@ -111,7 +113,17 @@ function fences(group, rows, ground, material) {
 /** Everything here stands where the city records it. Colours and the shape of each fixture are drawn. */
 export function assembleStreetObjects(group, data, ground, mats) {
   const { street } = data, surfaces = new GeometryBatch(), white = new GeometryBatch(), yellow = new GeometryBatch();
-  for (const item of street.roadSurfaces) surfaces.floor(item, (x, z) => ground(x, z) + surfaceLift, 12);
+  const walks = new GeometryBatch(), curbs = new GeometryBatch();
+  for (const item of street.roadSurfaces) {
+    if (item.role !== 'sidewalk') surfaces.floor(item, (x, z) => ground(x, z) + surfaceLift, 12);
+    else {
+      walks.floor(item, (x, z) => ground(x, z) + sidewalkLift, 6);
+      streetCurb(curbs, item.ring, ground);
+    }
+  }
+  addBatch(group, walks, mats.sidewalk);
+  const curbMesh = addBatch(group, curbs, mats.kerb);
+  if (curbMesh) curbMesh.name = 'Road kerbs';
   const road = addBatch(group, surfaces, mats.street);
   if (road) road.name = 'City road surfaces';
   for (const crossing of street.crosswalks) zebra(white, ground, crossing);
@@ -139,7 +151,8 @@ export function assembleStreetObjects(group, data, ground, mats) {
   place(group, shelter(), metal, stops, ground);
   place(group, shelterGlass(), new THREE.MeshStandardMaterial({ name: 'Shelter glass', color: '#9fb9bd', roughness: .15, metalness: .2, transparent: true, opacity: .45 }), stops, ground, { cast: false });
   stopSigns(group, stops, ground);
-  fences(group, street.fences, ground, metal);
+  fences(group, street.fences.filter(row => row.role === 'fence'), ground, metal);
+  assembleWalls(group, street.fences, ground, { garden: mats.gardenWall, concrete: mats.bridge });
   const glow = makeLampGlow(group, lamps, ground);
   return {
     light(dusk) {

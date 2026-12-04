@@ -21,6 +21,9 @@ import { sceneResources } from '../webgl-resources.js';
 import { makeDetailRange } from './detail-range.js';
 import { assembleStreetObjects } from './street-objects.js';
 import { assembleWoodland } from './woodland.js';
+import { makeBirds } from './birds.js';
+import { roadHeight } from './road-height.js';
+import { makeTraffic } from './traffic.js';
 import { assembleSurroundings } from './surroundings.js';
 import { groundAround } from '../mapped/surroundings.js';
 import { assembleShoreDetails } from './shore-detail.js';
@@ -113,6 +116,8 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   assembleWoodland(world, data, around, compact);
   assembleSurroundings(scene, data, around, mats, { compact, anisotropy: renderer.capabilities.getMaxAnisotropy() });
   const fixtures = assembleStreetObjects(world, data, roadAt, mats);
+  const traffic = makeTraffic(world, data, roadHeight(data, roadAt), compact);
+  const birds = makeBirds(world, data.surface.water, data.elevation.waterY, compact);
   const cover = makeGroundCover(data, terrainAt, compact);
   world.add(cover.mesh);
   assembleShoreDetails(world, shoreDetails(data), terrainAt);
@@ -160,6 +165,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     if (exterior) exterior.shop.emissiveIntensity = dusk ? .4 : 0;
     fixtures.light(dusk);
     shops(dusk);
+    traffic.light(dusk);
     for (const probe of reflections) probe.light(profile, dusk);
     shines.light(profile);
     shore.light(dusk);
@@ -190,6 +196,8 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       const reflectionUpdated = updateStreetReflections(reflections, camera);
       water.tick(reduced ? 0 : seconds, camera.zoom);
       if (!reduced) shore.tick(seconds);
+      traffic.update(reduced ? 0 : seconds);
+      birds(reduced ? 0 : seconds);
       shines.tick(reduced ? 0 : seconds, camera);
       if (leaves) leaves.visible = camera.isPerspectiveCamera;
       cover.update(camera);

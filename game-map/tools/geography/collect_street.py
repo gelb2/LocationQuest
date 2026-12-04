@@ -22,7 +22,15 @@ DATASETS = {
     "15101144": ("lamp", {"PLS_HIT": "heightM"}),
     "15120724": ("stop", {"STT_NAM": "name"}),
     "15036910": ("fence", {"WOL_HIT": "heightM"}),
+    "15120742": ("alley_lamp", {}),
+    "15036928": ("retaining_wall", {"MAX_HIT": "heightM"}),
+    "15120686": ("garden_wall", {}),
+    "15120858": ("revetment", {}),
+    "15120863": ("revetment_low", {}),
+    "15101132": ("sidewalk", {}),
 }
+# The paving dataset mixes carriageways and footways.
+ONLY = {"15101132": ("FTR_CDE", "AZ901")}
 SIGNALS = "15091505"
 
 
@@ -47,6 +55,8 @@ def collect(folder, bbox):
     features = []
     for dataset, (kind, kept) in DATASETS.items():
         for row, geometry, record in shapes(folder / f"{dataset}.bin", region, backward):
+            if dataset in ONLY and record[ONLY[dataset][0]] != ONLY[dataset][1]:
+                continue
             rounded = transform(lambda x, y, z=None: (round(x, 7), round(y, 7)), geometry)
             features.append({"type": "Feature", "id": f"{kind}/{row}", "properties": {
                 "kind": kind, **{name: record[key] for key, name in kept.items() if record.get(key) not in (None, "", 0, 0.0)}},
