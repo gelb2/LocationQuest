@@ -80,7 +80,7 @@ DB를 먼저 백업하고 사진을 복사한다. 접수한 사진은 바뀌지 
 | 사진 백업 | `node scripts/copy-evidence.mjs save <백업 폴더>` | 접수한 원본과 미리보기를 해시로 확인하며 없는 파일만 복사한다. |
 | 사진 복원 | `node scripts/copy-evidence.mjs restore <백업 폴더>` | 복원한 DB가 가리키는 파일을 서비스 저장소에 되돌린다. |
 
-DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소유자만 읽을 수 있게 저장한다. `pg_dump`의 주 판본은 서버와 같거나 높아야 한다. 복원한 DB에는 실행 역할을 만들고 `db/runtime-grants.sql`을 적용한다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html)
+DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소유자만 읽을 수 있게 저장한다. 참가자가 지운 사진은 다음 백업부터 빠진다. 이전 백업을 복원하면 그 뒤에 지운 사진이 다시 나타나므로 원본 DB의 `evidence_files.removed_at`을 보고 먼저 지운다. `pg_dump`의 주 판본은 서버와 같거나 높아야 한다. 복원한 DB에는 실행 역할을 만들고 `db/runtime-grants.sql`을 적용한다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html)
 
 복원 후보의 `DATABASE_URL`, 절대 경로 `LOCATIONQUEST_LOCAL_FILES`를 유지보수 프로세스에 주입하고 `node scripts/check-evidence-integrity.mjs`를 실행한다. 로컬 SHA-256 버전을 사용하는 원본과 준비된 미리보기를 한 번에 최대 200건씩 검사한다. 다음 조회는 출력의 `nextAfter`를 `--after`로 넘긴다. 원본 누락·크기나 해시 불일치, 미리보기 누락·해시 불일치를 분리한다. 파일을 보완한 뒤 읽기 전용 검사를 다시 실행한다. 외부 저장소 포맷과 파일 권한은 각 운영 호스팅에서 별도로 확인한다.
 

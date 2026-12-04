@@ -17,6 +17,7 @@ from uuid import UUID
 from check_access import check_access
 from check_anonymous_accounts import check_anonymous_accounts
 from check_area_course import check_area_course
+from check_changed_records import check_changed_records
 from check_backup import check_backup
 from check_evidence_review import check_evidence_review
 from check_evidence_snapshot import check_evidence_snapshot
@@ -595,6 +596,7 @@ def verify(port):
             check_photo_holds(request, query, inspect_oidc_photo, test_photo, photos[0], cookie)
             check_second_chance(request, query, inspect_oidc_photo, test_photo)
             check_access(request, query, photos[0])
+            check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"

@@ -59,7 +59,7 @@
 | `GET /api/place-submissions/[submissionId]` | 본인 또는 장소 관리자만 제안과 판정을 조회한다. |
 | `GET /api/admin/place-submissions` | 장소 관리자가 최근 접수 대기 건을 최대 50개 조회한다. 상세는 동일한 제보 조회 경로를 사용한다. |
 | `POST /api/admin/place-submissions/[submissionId]/review` | 장소 관리자가 `published`, `rejected`, `revision_requested` 중 하나와 사유를 저장한다. |
-| `PATCH /api/admin/places/[placeId]/availability` | 장소 관리자가 새 발급을 일시 중지하거나 재개한다. 사유·담당자·시각을 저장한다. 중지한 장소는 공개 조회와 새 제안에서 빠진다. 이미 받은 미션은 유지한다. `stopActive`를 함께 보내면 사진을 내지 않은 미션을 중지하고 참가자에게 사유를 보여 준다. |
+| `PATCH /api/admin/places/[placeId]/availability` | 장소 관리자가 새 발급을 일시 중지하거나 재개한다. 사유·담당자·시각을 저장한다. 중지한 장소는 공개 조회와 새 제안에서 빠진다. 중지한 동안 내용을 고쳐도 중지 상태로 둔다. 이미 받은 미션은 유지한다. `stopActive`를 함께 보내면 사진을 내지 않은 미션을 중지하고 참가자에게 사유를 보여 준다. |
 
 장소 관리자는 `/admin/places`에서 등록·수정·검수·중지·폐점을 처리한다. 참가자는 `/places/report`에서 새 장소와 수정·폐점을 제보하고 판정 사유를 본다. 보완 요청을 받은 제보는 이전 내용을 채운 입력에서 고쳐 다시 보낸다. 입구 좌표는 `위도, 경도` 순서로 받고 가격 시각은 한국 시각으로 해석한다. 참가자는 입구에 서서 현재 위치를 넣을 수 있다. 참가자 화면은 지역 코드와 자료 이용 범위를 묻지 않고, 현장에서 확인했는지 공개 자료를 봤는지 고르게 한다. 공개 자료를 고르면 주소를 받는다.
 
