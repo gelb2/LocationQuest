@@ -40,7 +40,9 @@ export function QuestOfferPanel({ runId, initial }: { runId: string; initial: Qu
       }
       if (!response.ok) throw new Error('Acceptance failed')
       const result = await response.json()
-      router.push('/quests/' + result.quest.issueId)
+      const issueId = result.quest.issueId
+      setCurrent({ outcome: 'open', issueId })
+      router.push('/quests/' + issueId)
     } catch {
       setMessage('수락 결과를 확인하지 못했습니다. 다시 시도하세요.')
     } finally {
@@ -50,15 +52,18 @@ export function QuestOfferPanel({ runId, initial }: { runId: string; initial: Qu
   }
 
   return <>
-    {current.outcome === 'open' && <p><Link href={'/quests/' + current.issueId}>진행 중인 미션 확인</Link></p>}
+    {current.outcome === 'open' && <section className="mission-offer">
+      <h2>수령한 미션</h2>
+      <p><Link href={'/quests/' + current.issueId}>받은 미션 열기</Link></p>
+    </section>}
     {current.outcome === 'no_candidate' && <p>수행할 수 있는 다음 미션이 없습니다.</p>}
-    {current.outcome === 'offer' && <>
+    {current.outcome === 'offer' && <section className="mission-offer">
       <h2>{current.offer.place}</h2>
       <p>촬영 지점 · {current.offer.entrance}</p>
       <p>{current.offer.action}</p>
       <p>제한 시간 · {durationLabel(current.offer.durationSeconds)}</p>
-      <button type="button" disabled={pending} onClick={accept}>{pending ? '수락 확인 중' : '이 미션 수락'}</button>
-    </>}
+      <button type="button" disabled={pending} onClick={accept}>{pending ? '수락 확인 중' : '미션 수락'}</button>
+    </section>}
     {message && <p role="status">{message}</p>}
   </>
 }

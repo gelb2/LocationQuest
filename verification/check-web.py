@@ -11,7 +11,6 @@ import secrets
 import socket
 import subprocess
 import time
-from urllib.parse import parse_qs, urlencode, urlparse
 from uuid import UUID
 
 from check_place_api import check_places
@@ -121,79 +120,6 @@ def check_photo_reuse(request, query, cookie):
     print("운영 심사에서 같은 프로그램의 이전 검사 완료 파일과 일치할 때 중복 표시를 확인했습니다.")
 
 
-def check_personal_guide(request, query, writes, origin, cookie, issue, other_issue, guide_log):
-    page = "/quests/" + issue
-    endpoint = "/api" + page + "/hint"
-    action = "공원 입구 표지판 전체를 찍으세요."
-    status, _, html = request("GET", page, Cookie=cookie)
-    assert status == 200 and "내 AI 안내" in html and action in html
-    assert "OpenRouter로 안내 받기" in html and 'type="password"' not in html and '문구 복사' not in html
-    assert "sk-or-v1-" not in html
-
-    def start():
-        status, headers, _ = request("POST", endpoint, Cookie=cookie, Origin=origin)
-        headers = {key.lower(): value for key, value in headers.items()}
-        assert status == 303 and headers["cache-control"] == "private, no-store"
-        callback = urlparse(headers["location"])
-        assert (callback.scheme, callback.netloc, callback.path) == ("https", "openrouter.ai", "/auth")
-        params = parse_qs(callback.query)
-        assert params["callback_url"] == [origin + endpoint] and params["code_challenge_method"] == ["S256"]
-        assert params["expiration"] == ["1-hour"] and params["limit"] == ["0.10"]
-        assert len(params["state"][0]) == len(params["code_challenge"][0]) == 43
-        assert "HttpOnly" in headers["set-cookie"] and "SameSite=lax" in headers["set-cookie"]
-        assert "sk-or-v1-" not in headers["location"] + headers["set-cookie"]
-        return params["state"][0], params["code_challenge"][0], headers["set-cookie"].split(";", 1)[0]
-
-    def landing(kind, state, challenge, attempt_cookie):
-        url = endpoint + "?" + urlencode({"code": "fixture-" + kind + "." + challenge, "state": state})
-        status, _, html = request("GET", url, Cookie=attempt_cookie)
-        assert status == 200 and page + "?ai=1" in html
-        assert "fixture-" not in html and "sk-or-v1-" not in html
-
-    def result(attempt_cookie, session=cookie):
-        status, headers, body = request("GET", endpoint + "?result=1", Cookie=session + "; " + attempt_cookie)
-        assert any(name.lower() == "cache-control" and value == "private, no-store"
-                   for name, value in headers.items())
-        assert "sk-or-v1-" not in body
-        return status, json.loads(body)
-
-    before = writes()
-    snapshot = query(f"SELECT row_to_json(q) FROM quest_issues q WHERE issue_id = '{issue}'")
-    assert request("POST", endpoint, Cookie=cookie, Origin="http://outside.invalid")[0] == 403
-    assert request("POST", endpoint, Origin=origin)[0] == 401
-    assert request("POST", "/api/quests/" + other_issue + "/hint", Origin=origin, Cookie=cookie)[0] == 404
-    assert result("lq_ai_request=none") == (404, {"code": "GUIDE_NOT_CONNECTED"})
-    state, challenge, attempt_cookie = start()
-    landing("valid", state, challenge, "lq_ai_request=wrong")
-    landing("valid", "other-state", challenge, attempt_cookie)
-    assert not guide_log.exists()
-
-    for suffix, status, code in (
-        ("unlimited", 422, "GUIDE_KEY_LIMIT"),
-        ("long", 422, "GUIDE_KEY_LIMIT"),
-        ("spent", 402, "GUIDE_CREDIT"),
-        ("admin", 422, "GUIDE_KEY_INVALID"),
-        ("invalid", 422, "GUIDE_KEY_INVALID"),
-        ("busy", 429, "GUIDE_BUSY"),
-        ("empty", 503, "GUIDE_UNAVAILABLE"),
-    ):
-        state, challenge, attempt_cookie = start()
-        landing(suffix, state, challenge, attempt_cookie)
-        assert result(attempt_cookie) == (status, {"code": code})
-    assert guide_log.read_text().splitlines() == ["exchange", "key"] * 5 + ["exchange", "key", "chat"] * 2
-    state, challenge, attempt_cookie = start()
-    landing("valid", state, challenge, attempt_cookie)
-    landing("valid", state, challenge, attempt_cookie)
-    assert result(attempt_cookie, session="") == (401, {"code": "AUTH_REQUIRED"})
-    assert result(attempt_cookie) == (200, {"explanation": "공원 입구에서 표지판 전체가 나오도록 찍으세요."})
-    assert result(attempt_cookie) == (404, {"code": "GUIDE_NOT_CONNECTED"})
-    assert guide_log.read_text().splitlines() == ["exchange", "key"] * 5 + ["exchange", "key", "chat"] * 3
-    assert writes() == before
-    assert query(f"SELECT row_to_json(q) FROM quest_issues q WHERE issue_id = '{issue}'") == snapshot
-    print("참가자 AI의 PKCE·상태·재사용·소유권·키 한도와 DB 쓰기 0건을 확인했습니다.")
-
-
-
 def check_generated_course(request, query, origin, cookie, path, guarded_node, app_env):
     program = fixture_id("generated program")
     run = fixture_id("generated course")
@@ -281,7 +207,6 @@ def verify(port):
     with PG["disposable_database"](trace_sql=True) as pg_socket:
         db_log = Path(pg_socket).resolve() / "pg.log"
         egress_log = Path(pg_socket).resolve() / "egress.log"
-        guide_log = Path(pg_socket).resolve() / "guide.log"
         guarded_node = ["node", "--require", str(ROOT / "verification/loopback-only.cjs")]
         psql = ["psql", "-XqAt", "-h", str(pg_socket), "-d", "postgres", "-v", "ON_ERROR_STOP=1"]
 
@@ -301,16 +226,11 @@ def verify(port):
                 "LOCATIONQUEST_LOCAL_ACCOUNT": fixture_id("player"),
                 "LOCATIONQUEST_LOCAL_FILES": str(Path(pg_socket).resolve() / "objects"),
                 "NEXT_TELEMETRY_DISABLED": "1",
-                "LOCATIONQUEST_OPENROUTER_GUIDE": "1",
-                "LOCATIONQUEST_OPENROUTER_MODEL": "fixture/model",
-                "OPENROUTER_API_KEY": "sk-or-v1-test-company-never-use",
-                "LOCATIONQUEST_TEST_GUIDE_LOG": str(guide_log),
                 "LOCATIONQUEST_TEST_DB_SOCKET": str(pg_socket / ".s.PGSQL.5432"),
                 "LOCATIONQUEST_TEST_EGRESS_LOG": str(egress_log),
         }
         app = subprocess.Popen(
-            [*guarded_node, "--require", str(ROOT / "verification/openrouter-fixture.cjs"),
-             str(ROOT / "node_modules/.bin/next"), "start", "--hostname", "127.0.0.1", "--port", str(port)],
+            [*guarded_node, str(ROOT / "node_modules/.bin/next"), "start", "--hostname", "127.0.0.1", "--port", str(port)],
             cwd=ROOT, stdout=subprocess.DEVNULL, env=app_env,
         )
 
@@ -361,7 +281,7 @@ def verify(port):
             assert proposal["offer"]["action"] == "공원 입구 표지판 전체를 찍으세요."
             token = proposal["offer"]["offerToken"]
             status, _, html = request("GET", "/runs/" + fixture_id("morning"), Cookie=cookie)
-            assert status == 200 and "이 미션 수락" in html and "<time " not in html
+            assert status == 200 and "미션 수락" in html and "<time " not in html
             assert request("GET", path, Cookie=cookie)[0] == 200
             assert writes() - before_writes == 0
             assert query("SELECT count(*) FROM quest_issues") == "0"
@@ -407,15 +327,15 @@ def verify(port):
             assert json.loads(response)["deadlineAt"] == first_quest["deadlineAt"]
             status, _, html = request("GET", "/quests/" + issue, Cookie=cookie)
             assert status == 200 and "남은 시간" in html and "공원 입구 표지판 전체" in html
-            # Roll back the ownership fixture immediately after the provider checks.
-            query("INSERT INTO accounts (account_id) VALUES (md5('guide-other')::uuid)")
-            query("UPDATE program_participations SET account_id = md5('guide-other')::uuid "
-                  "WHERE account_id = md5('player')::uuid")
-            denied = request("POST", "/api/quests/" + issue + "/hint", Origin=origin, Cookie=cookie)
-            assert denied[0] == 404 and not guide_log.exists()
-            query("UPDATE program_participations SET account_id = md5('player')::uuid "
-                  "WHERE account_id = md5('guide-other')::uuid")
-            check_personal_guide(request, query, writes, origin, cookie, issue, fixture_id("missing"), guide_log)
+            assert "미션 목록" in html and "OpenRouter" not in html
+            status, _, inbox = request("GET", "/runs/" + fixture_id("morning"), Cookie=cookie)
+            assert status == 200 and "수령한 미션" in inbox and 'href="/quests/' + issue + '"' in inbox
+            assert "미션 수락" not in inbox
+            obsolete = "/api/quests/" + issue + "/hint"
+            before_writes = writes()
+            assert request("GET", obsolete, Cookie=cookie)[0] == 404
+            assert request("POST", obsolete, Cookie=cookie, Origin=origin)[0] == 404
+            assert writes() == before_writes
             if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
                 def browser_phase(phase, browser_issue):
                     subprocess.run(["node", "verification/check-browser.mjs"], cwd=ROOT, env={

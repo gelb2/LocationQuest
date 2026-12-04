@@ -11,7 +11,7 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
   const offer = await questOfferForRun(actor.accountId, runId)
   if (!offer) notFound()
   return <section className="sheet">
-    <h1>로컬 시험 코스</h1>
+    <h1>미션</h1>
     <QuestOfferPanel key={offer.outcome === 'offer' ? offer.offer.offerToken : runId + ':' + offer.outcome} runId={runId} initial={offer} />
     <p><a href="/game-map/index.html">경안천 지도</a></p>
   </section>

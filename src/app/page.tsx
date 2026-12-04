@@ -9,7 +9,7 @@ export default async function Home() {
   )
   return <section className="sheet">
     <h1>로컬 시험 코스</h1>
-    {actor ? <p><Link href={'/runs/' + run}>코스 열기</Link></p> : <p>시험 계정으로 세션을 연 뒤 코스를 시작하세요.</p>}
+    {actor ? <p><Link href={'/runs/' + run}>미션 목록</Link></p> : <p>시험 계정으로 세션을 연 뒤 코스를 시작하세요.</p>}
     <p><a href="/game-map/index.html">경안천 지도</a></p>
   </section>
 }
