@@ -8,7 +8,7 @@
 
 ## 현재 구현과 사진 출처
 
-웹판은 브라우저 카메라 영상의 한 프레임을 캔버스에서 JPEG로 인코딩한다. 현재 화면에는 파일 선택이 없고, 접수 API는 요청 본문에서 촬영 세션 ID만 받는다. 서버는 사진 바이트 해시, 크기와 형식을 기록한다. 검사기는 원본 EXIF 컨테이너 상태를 `present`, `absent`, `unreadable`, `not_applicable` 가운데 하나로 기록한다. EXIF 블록이 없는 JPEG는 `absent`, 블록이 없는 PNG·WebP는 `not_applicable`이다. EXIF 헤더를 읽지 못하면 `unreadable`을 기록한다. 이전 검사에는 상태가 비어 있을 수 있다. 운영 심사에 상태를 표시하고 사진 방향을 맞춘 미리보기에서 원본 메타데이터를 제거한다. 위치 채집과 EXIF의 좌표·시각 추출은 후속 설계에 있다. [사진 인증 조사](research/PHOTO-EVIDENCE-REVIEW-20261203.md) · [Sharp 메타데이터 읽기](https://sharp.pixelplumbing.com/api-input/#metadata) · [Sharp 방향 적용](https://sharp.pixelplumbing.com/api-operation/#autoorient)
+웹판은 브라우저 카메라 영상의 한 프레임을 캔버스에서 JPEG로 인코딩한다. 현재 화면에는 파일 선택이 없고, 접수 API는 요청 본문에서 촬영 세션 ID와 위치만 받는다. 서버는 사진 바이트 해시, 크기와 형식을 기록한다. 검사기는 원본 EXIF 컨테이너 상태를 `present`, `absent`, `unreadable`, `not_applicable` 가운데 하나로 기록한다. EXIF 블록이 없는 JPEG는 `absent`, 블록이 없는 PNG·WebP는 `not_applicable`이다. EXIF 헤더를 읽지 못하면 `unreadable`을 기록한다. 이전 검사에는 상태가 비어 있을 수 있다. 운영 심사에 상태를 표시하고 사진 방향을 맞춘 미리보기에서 원본 메타데이터를 제거한다. EXIF의 좌표·시각 추출은 후속 설계에 있다. [사진 인증 조사](research/PHOTO-EVIDENCE-REVIEW-20261203.md) · [Sharp 메타데이터 읽기](https://sharp.pixelplumbing.com/api-input/#metadata) · [Sharp 방향 적용](https://sharp.pixelplumbing.com/api-operation/#autoorient)
 
 ## 1. 사용자 흐름과 마감
 
@@ -16,7 +16,7 @@
 2. **수락.** 참가자가 제안을 수락하면 서버는 서명과 소유권을 확인하고 현재 조건을 다시 검사한다. 제안이 바뀌면 수락을 저장하지 않고 새 제안을 보여 준다. 같은 수락의 재전송은 기존 발급을 돌려준다. 실제 수락 한 건의 발급·시작·마감은 같은 트랜잭션에서 저장한다.
 3. **촬영.** 발급이 열려 있을 때 서버가 사용자·발급에 속한 촬영 세션을 만든다. 브라우저가 카메라 권한을 요청한다. 위치 권한·재측정 안내는 위치 채집을 연결할 때 제공한다. 위치와 EXIF는 현장 방문과 사진을 살펴보는 보조 신호로 사용한다.
 4. **파일 전송과 접수.** 브라우저가 사진 한 장을 촬영 세션의 업로드 경로로 보내고 서버가 지정된 비공개 객체 키에 저장한다. 서버가 완료된 객체를 확인하고 마감 안에 제출 확정을 기록한다. 업로드가 끝나도 접수 영수증을 받기 전에는 화면에 제출 완료를 표시하지 않는다. 접수 뒤 연결이 끊기면 같은 요청 키로 재시도하거나 현재 상태를 다시 읽는다.
-5. **검사와 심사.** 서버는 접수할 때 파일의 형식·크기·SHA-256을 기록한다. 검사 작업은 크기와 해시를 다시 비교하고, 픽셀 수를 제한해 파일을 디코딩한 뒤 메타데이터를 뺀 미리보기를 만든다. 이번 파일과 같은 프로그램의 이전 파일이 모두 검사를 통과하고 원본 해시가 일치하면 운영자 화면에 같은 파일이 있었다고 표시한다. 운영자는 사진의 장소·행동·미션 조건과 함께 이 단서를 확인해 승인, 실패 또는 재촬영을 판정한다. 마감 전에만 재촬영을 허용한다. 조건 불일치 또는 증빙을 바꾼 AI 편집이 확인되면 실패를 기록한다.
+5. **검사와 심사.** 서버는 접수할 때 파일의 형식·크기·SHA-256을 기록한다. 검사 작업은 크기와 해시를 다시 비교하고, 픽셀 수를 제한해 파일을 디코딩한 뒤 메타데이터를 뺀 미리보기를 만든다. [자동 승인하지 않는 사진](QUEST-SYSTEM-CANON.md#촬영-반경과-메타데이터)은 운영자 화면에 사유를 표시한다. 운영자는 사진의 장소·행동·미션 조건과 함께 이 단서를 확인해 승인, 실패 또는 재촬영을 판정한다. 마감 전에만 재촬영을 허용한다. 조건 불일치 또는 증빙을 바꾼 AI 편집이 확인되면 실패를 기록한다.
 
 화면은 서버 응답의 `serverNow`와 `deadlineAt`에 맞춰 남은 시간을 표시한다. `performance.now()`로 경과 시간을 계산한다. 화면 복귀나 네트워크 재연결 시 남은 시간이 있으면 현재 상태를 읽는다. 표시가 0에 도달하면 만료 확인을 요청한다. 네트워크 지연으로 화면 표시와 서버 시각에 차이가 날 수 있다. 이미 접수한 영수증은 마감 뒤에도 다시 받을 수 있다.
 
@@ -71,7 +71,7 @@ FOR UPDATE SKIP LOCKED;
 | `quest_issues` | `issue_id`, `participation_id`, `run_id`, `quest_identity_id`, 버전 고정 참조·표시 문구, `started_at timestamptz`, `deadline_at timestamptz`, `state`, `state_version`. `deadline_at > started_at`. 발급 중복 범위는 [퀘스트 정본](QUEST-SYSTEM-CANON.md#2-퀘스트-중복과-동일-코스-재현)을 따른다. |
 | `quest_start_requests` | `participation_id`, `request_key`, `request_digest`, 반환할 `issue_id`. `UNIQUE(participation_id, request_key)`. 참여 행을 잠근 발급 트랜잭션에서 저장한다. |
 | `capture_sessions` | `capture_session_id`, `issue_id`, `created_at`, `expires_at`, 예상 객체 키, `state`. 요청 키와 세션의 연결은 `capture_requests`에 저장한다. 외부 경로는 서버가 결정하고 세션 만료는 퀘스트 마감 이내로 제한한다. 한 발급에 현재 사용 가능한 촬영 세션은 하나다. |
-| `quest_submissions` | `submission_id`, `issue_id`, `capture_session_id`, `attempt_no`, `request_key`, `request_digest`, `accepted_at timestamptz`, `status`. `UNIQUE(issue_id, request_key)`, `UNIQUE(issue_id, attempt_no)`, `UNIQUE(capture_session_id)`. 제출의 세션이 같은 발급에 속하도록 복합 외래 키를 둔다. |
+| `quest_submissions` | `submission_id`, `issue_id`, `capture_session_id`, `attempt_no`, `request_key`, `request_digest`, `accepted_at timestamptz`, `status`, 자동 승인 보류 사유 `hold`. `UNIQUE(issue_id, request_key)`, `UNIQUE(issue_id, attempt_no)`, `UNIQUE(capture_session_id)`. 제출의 세션이 같은 발급에 속하도록 복합 외래 키를 둔다. |
 | `evidence_files` | `file_id`, `submission_id`, 비공개 객체 키와 불변 버전, 실제 형식·크기·해시, 검수용 미리보기 버전과 검사 상태, EXIF 상태. 검사 결과와 EXIF 상태는 파일 행에 한 번에 저장한다. 삭제 기한 관리는 설계에 남아 있다. MVP는 접수마다 사진 하나를 연결한다. 객체 키·버전의 재연결을 유일 제약으로 막는다. |
 | `evidence_observations` (설계) | `observation_id`, `submission_id`, 기기 보고 위치·정확도·보고 시각 또는 제한된 EXIF, 거리 구간, 정책 버전, 검사 시각. 원본 좌표·EXIF 접근을 통제하고 보존 기한과 파생 결과를 구분한다. |
 | `evidence_jobs` | `job_id`, `submission_id`, `kind`, `state`, 시도 횟수·예약/임대 시각, 오류 종류. `UNIQUE(submission_id, kind)`로 같은 검사 작업을 중복 등록하지 않는다. |

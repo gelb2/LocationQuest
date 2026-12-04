@@ -7,13 +7,13 @@ async function inspect(job, store) {
   const file = await store.read(job.object_key);
   if (!file) throw new Error('Evidence object is not available');
   if (file.length !== job.byte_count || sha256(file) !== job.object_version) return { result: 'bad_file' };
-  const { result, exifStatus, preview } = await prepareEvidencePreview(file);
+  const { result, exifStatus, preview, blank } = await prepareEvidencePreview(file);
   if (result !== 'ready') return { result, exifStatus };
   const digest = sha256(preview);
   if (!await store.create('previews/' + job.object_key + '.' + digest, preview, 'image/jpeg')) {
     throw new Error('Preview path holds different bytes');
   }
-  return { result, digest, exifStatus };
+  return { result, digest, exifStatus, blank };
 }
 
 /**
@@ -32,6 +32,7 @@ export async function processEvidence(pool, store) {
     } catch {
       inspection = { result: 'retry' };
     }
+    if (inspection.blank) await pool.query('SELECT hold_blank_photo($1, $2)', [job.job_id, job.lease_token]);
     const { rows: [updated] } = await pool.query(
       'SELECT finish_evidence_job($1, $2, $3, $4, $5) AS saved',
       [job.job_id, job.lease_token, inspection.result, inspection.digest ?? null, inspection.exifStatus ?? null],

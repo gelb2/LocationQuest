@@ -2,6 +2,7 @@ import { acceptQuestOffer, questOfferForRun } from '@/features/start-quest/web.s
 import { parseJsonBody } from '@/shared/http/json-body.server'
 import { errorResponse, HttpError, json, requireUuid } from '@/shared/http/response'
 import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
+import { limitRequests } from '@/shared/server/request-limit'
 
 export const runtime = 'nodejs'
 
@@ -22,6 +23,7 @@ export async function POST(request: Request, { params }: Context) {
   try {
     requireWriteOrigin(request)
     const actor = await requireActor()
+    await limitRequests('accept', actor.accountId)
     const { runId } = await params
     if (!request.body || request.headers.get('content-length') === '0') throw new HttpError(400, 'OFFER_REQUIRED')
     const body = await parseJsonBody(request, 1024)

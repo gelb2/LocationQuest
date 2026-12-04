@@ -34,7 +34,9 @@ export async function prepareEvidencePreview(file) {
     const preview = await image.autoOrient()
       .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: 82 }).toBuffer();
-    return { result: 'ready', exifStatus, preview };
+    // A covered lens gives one flat colour even at 16 by 16.
+    const { channels } = await sharp(preview).resize(16, 16, { fit: 'fill' }).removeAlpha().stats();
+    return { result: 'ready', exifStatus, preview, blank: channels.every(channel => channel.stdev < 2) };
   } catch {
     return { result: 'bad_file', exifStatus };
   }
