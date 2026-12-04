@@ -26,4 +26,4 @@ export function proxy(request: NextRequest) {
 }
 
 // Pages rendered for each request. A prerendered page cannot carry the nonce, so its scripts would not run.
-export const config = { matcher: ['/', '/account', '/runs/:path*', '/quests/:path*', '/places/report', '/admin/:path*'] }
+export const config = { matcher: ['/', '/account', '/ranking', '/runs/:path*', '/quests/:path*', '/places/report', '/admin/:path*'] }

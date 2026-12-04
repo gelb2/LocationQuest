@@ -33,6 +33,30 @@ export async function courseJourney(accountId: string, runId: string) {
   return course && { ...course, steps, found: steps.filter(step => step.state === 'approved') }
 }
 
+export type FoundPlace = { issueId: string; place: string; photoId: string | null }
+
+/** Every place found so far with the approved photo, newest first. */
+export async function album(accountId: string) {
+  const { rows } = await db().query<FoundPlace>(
+    `SELECT issue.issue_id AS "issueId", place.name AS place, file.file_id AS "photoId"
+     FROM program_participations participant
+     JOIN quest_issues issue USING (participation_id)
+     JOIN quest_definitions definition USING (definition_id)
+     JOIN place_versions place USING (place_version_id)
+     LEFT JOIN quest_submissions photo ON photo.issue_id = issue.issue_id AND photo.status = 'approved'
+     LEFT JOIN evidence_files file ON file.submission_id = photo.submission_id AND file.inspection_state = 'ready'
+     WHERE participant.account_id = $1 AND issue.state = 'approved'
+     ORDER BY issue.started_at DESC LIMIT 120`, [accountId])
+  return rows
+}
+
+/** The place behind a mission, for reporting that it has changed. */
+export async function missionPlace(issueId: string) {
+  const { rows: [row] } = await db().query<{ id: string }>(
+    'SELECT definition.place_id AS id FROM quest_issues issue JOIN quest_definitions definition USING (definition_id) WHERE issue.issue_id = $1', [issueId])
+  return row?.id
+}
+
 /** Courses in which every mission has already been given out. */
 export async function walkedCourses(accountId: string) {
   const { rows } = await db().query<{ id: string }>(
