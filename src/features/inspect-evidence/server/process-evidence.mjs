@@ -38,5 +38,6 @@ export async function processEvidence(pool, store) {
     );
     outcomes[updated.saved ? inspection.result : 'stale'] += 1;
   }
+  await pool.query('SELECT approve_located_evidence(50)');
   return outcomes;
 }

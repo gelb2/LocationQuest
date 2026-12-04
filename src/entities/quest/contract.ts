@@ -1,3 +1,5 @@
+import type { Spot } from './distance'
+
 export type QuestState = 'issued' | 'in_review' | 'approved' | 'failed' | 'needs_resubmission' | 'expired' | 'cancelled'
 
 export const questStateLabel: Record<QuestState, string> = {
@@ -13,6 +15,7 @@ export type QuestView = {
   action: string
   place: string
   entrance: string
+  spot: Spot
   deadlineAt: string
   serverNow: string
   latestReceiptAt: string | null

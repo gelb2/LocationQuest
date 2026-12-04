@@ -23,6 +23,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     <h1>사진 심사</h1>
     <p>{item.instructions}</p>
     {item.inspection === 'ready' && <img className="review-image" src={'/api/evidence/' + item.fileId + '/preview'} alt="접수 사진" />}
+    <p>{item.distance === null ? '촬영 위치 없음'
+      : `촬영 지점에서 ${Math.round(item.distance)}m · 위치 오차 ${Math.round(item.accuracy ?? 0)}m`}</p>
     {item.exifStatus && <p>{exifLabels[item.exifStatus]}</p>}
     {item.hasEarlierIdenticalPhoto && <p>이 프로그램의 이전 제출에 같은 사진 파일이 있습니다.</p>}
     {item.state === 'in_review' && item.inspection === 'queued' && <p>파일 검사 중</p>}
