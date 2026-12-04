@@ -27,7 +27,7 @@ def check_quest_cms(request, query, origin, cookie, fixture_id):
     assert_code("POST", root, values, 403)
     query(f"INSERT INTO account_roles VALUES ('{player}', 'quest_editor')")
     assert_code("POST", root, values, 403, web_origin="http://outside.invalid")
-    assert "퀘스트 관리" in request("GET", "/admin", Cookie=cookie)[2]
+    assert "코스 관리" in request("GET", "/admin", Cookie=cookie)[2]
     assert "초안 만들기" in request("GET", "/admin/quests", Cookie=cookie)[2]
     assert assert_code("POST", root, values, 201)["revision"] == 1
     assert assert_code("POST", root, values, 200)["id"] == draft

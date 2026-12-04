@@ -17,7 +17,7 @@ export default async function QuestDraftPage({ params }: { params: Promise<{ id:
   if (draft.state === 'archived') notFound()
   const places = draft.state === 'draft' && canEdit ? await placeOptions(draft.areaCode) : []
   return <section className="sheet operator-sheet">
-    <nav aria-label="운영 경로"><Link href="/admin/quests">퀘스트 관리</Link></nav>
+    <nav aria-label="운영 경로"><Link href="/admin/quests">코스 관리</Link></nav>
     <h1>{draft.title}</h1>
     <p>{draft.areaCode}</p>
     {draft.state === 'published' ? <p><Link href={'/runs/' + draft.publishedRunId}>게시 코스 열기</Link></p> :

@@ -26,7 +26,7 @@ export function Distance({ reading, meters, children }: { reading: Reading | nul
   if (reading === 'lost' && meters === null) return <p className="distance">현재 위치를 찾지 못했습니다. 하늘이 보이는 곳에서 기다리세요.</p>
   if (meters === null) return <p className="distance">현재 위치를 찾는 중입니다.</p>
   if (meters <= approvalRadius) return <p className="distance near"><Icon name="camera" />촬영 지점에 도착했습니다.</p>
-  return <p className="distance"><Icon name="walk" /><strong>{distanceLabel(meters)}</strong> 걸어서 약 {durationLabel(walkMinutes(meters) * 60)}
+  return <p className="distance"><Icon name="walk" /><strong>{distanceLabel(meters)}</strong>{meters < 20_000 && ` 걸어서 약 ${durationLabel(walkMinutes(meters) * 60)}`}
     {children && <span>{children}</span>}
   </p>
 }
