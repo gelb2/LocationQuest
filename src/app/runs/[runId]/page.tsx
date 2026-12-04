@@ -8,7 +8,7 @@ import { CourseFacts, CourseMap, courseMapFile, courseName, HowTo } from '@/enti
 import { questStateLabel } from '@/entities/quest/contract'
 import { courseJourney, offeredSpot } from '@/entities/quest/journey.server'
 import { FinishCard } from '@/entities/quest/finish-card'
-import { FoundPhoto, stillFile } from '@/entities/quest/place-still'
+import { PlaceStill, stillFile } from '@/entities/quest/place-still'
 import { Ranking } from '@/entities/quest/ranking'
 import { questRanking } from '@/entities/quest/web.server'
 import { questOfferForRun } from '@/features/start-quest/web.server'
@@ -52,7 +52,7 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
       <h2>찾은 장소 {found.length} / {places}</h2>
       <ul className="collection">
         {steps.map(step => <li key={step.issueId} className={step.state}><Link href={'/quests/' + step.issueId}>
-          <FoundPhoto place={step.place} photoId={step.state === 'approved' ? step.photoId : null} />
+          <PlaceStill place={step.place} />
           <span>{step.place}{step.state !== 'approved' && <em>{questStateLabel[step.state]}</em>}</span>
         </Link></li>)}
         {Array.from({ length: Math.max(0, places - steps.length) }, (_, index) => <li key={index} className="unseen" aria-label="아직 받지 않은 장소">?</li>)}
