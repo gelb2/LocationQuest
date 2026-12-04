@@ -1,0 +1,49 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { connection } from 'next/server'
+import { serviceProvider } from '@/shared/server/provider'
+import { webSignInConfig } from '@/shared/server/web-session/config'
+
+export const metadata = { title: '개인정보 처리방침' }
+
+export default async function Privacy() {
+  await connection()
+  const provider = serviceProvider()
+  if (!provider) notFound()
+  return <article className="sheet">
+    <h1>개인정보 처리방침</h1>
+    <p>{provider.name}의 LocationQuest에 {provider.date}부터 적용합니다. 이름, 전화번호, 이메일은 받지 않습니다.</p>
+    <h2>저장하는 정보와 보관 기간</h2>
+    <ul>
+      <li><strong>미션 참가</strong> · 서버가 만든 계정 번호, 참가한 날, 받은 미션, 사진을 낸 시각, 판정과 점수. 계정을 지울 때까지 보관합니다.</li>
+      <li><strong>다른 기기에서 이어 하기</strong> · 직접 정한 닉네임, 원래 값을 알 수 없게 바꾼 비밀번호와 복구코드. 계정을 지울 때까지 보관합니다.</li>
+      {webSignInConfig() && <li><strong>SNS 연동</strong> · SNS가 알려 준 계정 번호. 계정을 지울 때까지 보관합니다.</li>}
+      <li><strong>사진 확인</strong> · 낸 사진. 사진이나 계정을 지울 때까지 보관합니다. 같은 파일인지 확인하는 값은 지운 뒤에도 남습니다.</li>
+      <li><strong>촬영 지점 확인</strong> · 촬영 지점까지 거리와 위치 오차 30일, 확인한 시각 6개월. 위치 확인에 동의한 사람의 정보만 저장합니다.</li>
+      <li><strong>장소 제보</strong> · 장소 이름, 입구 위치와 설명. 계정을 지워도 장소 정보로 남습니다.</li>
+      <li><strong>로그인</strong> · 로그인을 유지하는 쿠키 한 개. 마지막으로 미션을 받은 날부터 90일 동안 씁니다. 브라우저에서 쿠키를 막으면 참가할 수 없습니다.</li>
+      <li><strong>과도한 요청 차단</strong> · 원래 값을 알 수 없게 바꾼 접속 주소. 2시간 안에 지웁니다.</li>
+      <li><strong>접속 기록</strong> · 접속 시각, 연 화면, 접속 주소와 브라우저 종류. Vercel이 요금제에 따라 1시간에서 30일까지 보관합니다.</li>
+    </ul>
+    <p>위치 확인은 동의를 받습니다. 요청 차단과 접속 기록은 서비스를 안전하게 운영하는 데 쓰고(「개인정보 보호법」 제15조 제1항 제6호), 나머지는 미션을 제공하는 데 씁니다(같은 항 제4호).</p>
+    <h2>지우는 방법</h2>
+    <p><Link href="/account/data">저장된 내 정보</Link>에서 동의를 거두거나 계정을 지우고, <Link href="/account">내 기록</Link>에서 사진을 지웁니다. 지운 정보는 되살릴 수 없고 복구용 이력과 백업에서는 30일 안에 사라집니다.</p>
+    <h2>공개하거나 맡기는 정보</h2>
+    <p>순위에는 닉네임이나 가린 이름, 찾은 장소 수를 표시합니다. 다른 회사에 정보를 제공하지 않습니다.</p>
+    <p>정보를 보관하는 서버는 싱가포르에 있습니다. 계약을 이행하려고 맡긴 일이며(「개인정보 보호법」 제28조의8 제1항 제3호), 이용할 때마다 암호화한 통신으로 보내고 위에 적은 기간까지 보관합니다. 원하지 않으면 계정을 지우세요. 그 뒤에는 미션에 참가할 수 없습니다.</p>
+    <ul>
+      <li><strong>Vercel Inc.</strong> · 웹 서버와 사진 보관. 접속 기록은 미국 등 Vercel이 운영하는 나라에서도 처리합니다. privacy@vercel.com</li>
+      <li><strong>Databricks, Inc.</strong> · 데이터베이스(Neon) 보관. privacy@databricks.com</li>
+    </ul>
+    <h2>사진 판정</h2>
+    <p>촬영 지점 15m 안에서 찍은 사진은 서버가 승인하고 나머지는 운영자가 확인합니다. 판정에 이의가 있으면 아래 연락처로 다시 확인을 요청하세요.</p>
+    <h2>보호 조치</h2>
+    <p>사진은 본인과 심사자만 엽니다. 운영자는 인증 앱 코드로 한 번 더 확인하고 맡은 일에 필요한 정보만 봅니다.</p>
+    <h2>만 14세 미만</h2>
+    <p>만 14세 미만의 위치는 받지 않습니다. 법정대리인은 아래 연락처로 아동의 정보를 확인하거나 지워 달라고 요청할 수 있습니다.</p>
+    <h2>문의</h2>
+    <p>개인정보 보호책임자와 위치정보관리책임자 · {provider.officer}<br />{provider.phone} · {provider.email}<br />{provider.address}</p>
+    <p>개인정보 분쟁조정위원회 1833-6972 · 개인정보침해 신고센터 118</p>
+    <p className="back"><Link href="/location-terms">위치기반서비스 이용약관</Link></p>
+  </article>
+}

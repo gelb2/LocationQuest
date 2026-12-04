@@ -50,6 +50,8 @@
 
 복원한 DB를 열기 전에 실행 역할 권한을 다시 적용한다. 데이터 행과 권한 이력을 대조한 뒤 두 런타임 자격으로 허용·거절 경로를 확인한다.
 
+운영자가 연 화면마다 계정, 화면 주소, 접속 주소, 시각을 `operator_access`에 남기고 1년 뒤 지운다. 웹 실행 역할은 행을 추가할 수만 있다.
+
 DB 추적에는 SQL 문장과 처리량을 남길 수 있다. 사진 해시·파일 토큰·인증 정보 등 바인딩 값은 기록하지 않는다. 소유자에게 설정 권한이 있으면 실행 역할의 해당 DB에서 `log_parameter_max_length`를 0으로 둔다. 두 실행 역할 모두 `log_parameter_max_length_on_error`를 0으로 둔다. 관리형 DB에서 설정할 권한이 없으면 로그에 매개변수가 남지 않는지 운영 후보에서 확인한 뒤 추적을 적용한다. [PostgreSQL 로그 매개변수](https://www.postgresql.org/docs/16/runtime-config-logging.html)
 
 | DB 연결 | 허용 범위 |

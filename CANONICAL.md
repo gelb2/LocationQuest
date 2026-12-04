@@ -37,6 +37,7 @@ flowchart TD
 | LQ-06 LLM 키 관리 | [LLM 키 관리](LLM-SECRET-CANON.md) | [참가자 AI 연구](USER-LLM-CANON.md) · [HTTP 검사](verification/check-web.py) |
 | LQ-07 운영 CMS·계정·DB·웹 보안 | [운영 CMS와 접근 제어](OPERATOR-SECURITY-CANON.md) | [운영 경로](src/app/admin/) · [운영 API](src/app/api/admin/) · [Candidate 비교](research/OPERATOR-CMS-REVIEW.md) |
 | LQ-08 순위와 완료 기록 | [퀘스트 발급](QUEST-SYSTEM-CANON.md#순위와-완료-기록) | [조회 함수](src/entities/quest/server/ranking-repository.ts) · [순위 시험](verification/check_ranking.py) · [서버 작업 기록](evidence/server-record.md) |
+| LQ-09 개인정보와 위치정보 | [개인정보와 위치정보](PRIVACY-CANON.md) | [본인 정보 서버 코드](src/features/own-data/web.server.ts) · [시험](verification/check_own_data.py) |
 | 작업과 릴리스 | [작업 진입](AGENTS.md) · [브랜치 관리](BRANCH-MANAGEMENT.md) · [루비얀카 실행 절차](LUBYANKA-ORACLE.md) · [자아비판문](LUBYANKA-SELF-CRITIQUE.md) · [글쓰기 스킬](.agents/skills/write-locationquest-text/SKILL.md) | [실행 정답지](lubyanka-oracle.json) · [Git 후보 검사](verification/verify-tree.mjs) |
 
 ## 기획 근거와 실행 기록

@@ -33,6 +33,8 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "INSERT INTO account_roles SELECT account_id, 'super_admin' FROM accounts LIMIT 1",
             "DELETE FROM operator_role_audit",
             "DELETE FROM course_availability_audit",
+            "SELECT * FROM operator_access LIMIT 1",
+            "DELETE FROM operator_access",
             "UPDATE evidence_files SET inspection_state = 'ready'",
             "UPDATE capture_sessions SET state = 'open'",
             "UPDATE places SET status = 'active'",

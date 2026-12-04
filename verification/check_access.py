@@ -10,7 +10,7 @@ API = Path(__file__).resolve().parent.parent / "src/app/api"
 OPEN = {"GET /health", "GET /places/[placeId]", "GET /rankings", "POST /programs/[id]/join",
         "POST /session/end", "POST /session/start", "GET /session/callback"}
 # Answers only the caller's own data, which is empty for someone without a session.
-SHARED = {"GET /runs/[runId]/quests", "GET /me/places", "GET /me/next", "GET /me/record", "GET /me/photos", "DELETE /me/photos"}
+SHARED = {"GET /runs/[runId]/quests", "GET /me/places", "GET /me/next", "GET /me/record", "GET /me/photos", "DELETE /me/photos", "PUT /me/location"}
 
 
 def check_access(request, query, photo):
@@ -53,7 +53,7 @@ def check_access(request, query, photo):
             body = photo if method == "PUT" else json.dumps({"sessionId": session}) if path.endswith("/submissions") else "{}"
             if name in OPEN:
                 continue
-            for cookie in ("", stranger):
+            for cookie in ("",) if name == "DELETE /me" else ("", stranger):  # Closing the stranger's own account would end the test.
                 status, text, _ = call(method, fill(path), cookie, body)
                 assert status >= 400 or name in SHARED, (name, "stranger" if cookie else "no session", status, text[:200])
                 assert status < 500, (name, status, text[:200])

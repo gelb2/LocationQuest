@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { notFound, redirect } from 'next/navigation'
+import { locationAnswer } from '@/entities/account/web.server'
 import { ClaimReward } from '@/features/claim-reward'
 import { rewardForQuest } from '@/features/claim-reward/web.server'
 import { questStateLabel } from '@/entities/quest/contract'
@@ -71,7 +72,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
         {onGameMap(quest.spot) && <a className="button secondary" href={'/game-map/index.html?' + new URLSearchParams({ view: '3d', spot: quest.spot.latitude + ',' + quest.spot.longitude, name: quest.place })}>게임 지도</a>}
         <WayThere secondary place={quest.place} spot={quest.spot} />
       </p>
-      <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} />
+      <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} answer={await locationAnswer(actor.accountId)} />
     </>}
     {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!fresh} />}
     {!!found && <Grade done={found} fresh={fresh} />}
