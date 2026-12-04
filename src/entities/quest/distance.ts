@@ -19,8 +19,3 @@ export function walkMinutes(meters: number) {
 export function distanceLabel(meters: number) {
   return meters < 1000 ? Math.round(meters) + 'm' : (meters / 1000).toFixed(1) + 'km'
 }
-
-/** The 3D map covers the Gyeongan riverside only. */
-export function onGameMap({ latitude, longitude }: Spot) {
-  return latitude > 37.4079 && latitude < 37.4152 && longitude > 127.2541 && longitude < 127.2667
-}
