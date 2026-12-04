@@ -31,6 +31,8 @@ export function paintCastShadows(receiver, mask, data, camera, ground, dusk) {
   mask.clearRect(0, 0, width, height);
   mask.fillStyle = light.pixels.cast.slice(0, 7);
   for (const building of data.structures.buildings) {
+    const [x, y] = bottom(...building.point), reach = (90 + building.heightM * 2) * camera.scale;
+    if (x < -reach || y < -reach || x > width + reach || y > height + reach) continue;
     blockShadow(mask, building, bottom, (x, z) => shadowAt(x, z, building.heightM));
   }
   for (const tree of data.vegetation.trees) {

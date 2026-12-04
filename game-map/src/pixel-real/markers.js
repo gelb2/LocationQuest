@@ -1,13 +1,14 @@
 export function pixelMarkers(canvas, places, select) {
   let labels = [];
   return {
-    draw(ctx, camera, active) {
+    draw(ctx, camera, active, size) {
       labels = places.flatMap((place, index) => {
         if (!place.point) return [];
         const [px, py] = camera.project(...place.point, place.baseY + 4);
         const chosen = active === place.id;
         ctx.save();
         ctx.translate(Math.round(px), Math.round(py));
+        ctx.scale(size, size);
         ctx.beginPath();
         ctx.moveTo(0, -7);
         ctx.lineTo(7, 0);

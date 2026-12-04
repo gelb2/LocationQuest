@@ -1,4 +1,4 @@
-import { pixelFace } from '../lighting.js';
+import { pixelFace } from './evening-paint.js';
 import { depth, polygonPath } from './projection.js';
 
 function pointsPath(ctx, points) {
@@ -27,6 +27,12 @@ export function paintWall(ctx, edge, palette, sun, dusk) {
   ctx.fillStyle = pixelFace(palette.facade, .33 + Math.max(0, light) * .67, dusk);
   pointsPath(ctx, edge.quad);
   ctx.fill();
+  if (ctx.canvas && edge.quad[0][1] - edge.quad[3][1] > 9) {
+    // A thin dark line keeps walls of the same colour apart.
+    ctx.strokeStyle = dusk ? '#0e162455' : '#22292a3d';
+    ctx.lineWidth = .7;
+    ctx.stroke();
+  }
   return light;
 }
 
