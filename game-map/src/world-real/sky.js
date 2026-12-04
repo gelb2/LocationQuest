@@ -35,7 +35,7 @@ export function riverSky() {
         float high = smoothstep(-.10,.58,dir.y);
         vec3 sky = mix(horizon,zenith,high);
         float sunAim = max(0.,dot(dir,sunDirection));
-        sky += sunColor * (pow(sunAim,5.)*.16 + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
+        sky += sunColor * (pow(sunAim,5.)*.16*(1.-.6*high) + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
         vec2 plane = dir.xz / (max(0.,dir.y) + .16) * vec2(2.4,3.9);
         float strata = noise(plane)*.58 + noise(plane*2.2+3.)*.29 + noise(plane*4.)*.13;
         float cloud = smoothstep(.50,.72,strata) * smoothstep(.015,.20,dir.y) * .62;
@@ -52,13 +52,13 @@ export function riverSky() {
   return {
     mesh,
     follow(camera) { mesh.position.copy(camera.position); },
-    light(p, dusk) {
+    light(p) {
       const u = material.uniforms;
       u.horizon.value.set(p.fog);
       u.zenith.value.set(p.sky.gradient[0]);
       u.sunDirection.value.set(...p.sun.position).normalize();
       u.sunColor.value.set(p.sun.color);
-      u.cloudLight.value.set(dusk ? '#baa4a3' : '#e0e2d6');
+      u.cloudLight.value.set(p.cloud);
     },
   };
 }

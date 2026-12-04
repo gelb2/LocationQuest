@@ -21,12 +21,14 @@ from check_evidence_snapshot import check_evidence_snapshot
 from check_operator_headers import check_operator_headers
 from check_place_api import check_places
 from check_program_admin import check_program_admin
+from check_ranking import check_ranking
 from check_quest_cms import check_quest_cms
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
 from check_hosted_offer import check_hosted_offer
 from check_location_approval import check_location_approval
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab, disposable_issuer
+from check_service_health import check_service_health
 from check_web_oidc import check_web_oidc, disposable_web_issuer
 from check_worker_recovery import check_worker_recovery
 
@@ -547,6 +549,7 @@ def verify(port):
                 status, _, exhausted = request("GET", path, Cookie=cookie)
                 assert status == 200 and json.loads(exhausted)["outcome"] == "no_candidate"
                 print("쓰기 행 수. 수락 동시 2건 3행, 재촬영을 포함한 촬영 세션 5행, 사진 접수 6행, 승인 5행, 동시 수령 1행.")
+            check_service_health(request, query, app_log)
             check_exhausted_review(request, query, origin, cookie)
             check_photo_reuse(request, query, cookie)
             check_evidence_review(request, query, writes, origin, cookie, guarded_node, worker_env, PG["create_inspection_fixture"])
@@ -571,6 +574,7 @@ def verify(port):
                 process.stdout.write(await sharp({ create: { width: 64, height: 48, channels: 3, background: { r: tone, g: 90, b: 60 } } }).jpeg().toBuffer());
             """, str(tone)], cwd=ROOT, env=app_env, timeout=10) for tone in (20, 60, 100, 140, 180)]
             check_location_approval(request, query, inspect_oidc_photo, photos, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
+            check_ranking(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"

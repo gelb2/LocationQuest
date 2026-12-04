@@ -51,20 +51,21 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
           green *= 1. - locallyWet * .78;
         ` : ''}
 
-        vec3 groundLight = texture2D(map, vMapUv).rgb;
-        vec3 soil = mix(vec3(.118,.106,.082), vec3(.318,.282,.212), coverage.r*.64+terrainPatch.r*.36);
+        vec3 groundPhoto = texture2D(map, vMapUv).rgb;
+        vec3 groundLight = mix(vec3(dot(groundPhoto, vec3(.35,.55,.10))), groundPhoto, .30 * (1.-paved));
+        vec3 soil = mix(vec3(.140,.122,.098), vec3(.335,.297,.232), coverage.r*.64+terrainPatch.r*.36);
         vec3 gravel = mix(vec3(.201,.187,.146), vec3(.548,.475,.337),fineGrain.g);
         vec2 turfUv = meters / 2.5 + coverage.rb * .13;
         vec3 grassColor = texture2D(turfColor,turfUv).rgb;
         float turfPatch = smoothstep(.28,.72,terrainPatch.b*.46+coverage.b*.54);
-        vec3 grassTint = mix(vec3(.16,.27,.105),vec3(.39,.49,.22),turfPatch);
-        vec3 grass = mix(grassColor * vec3(.78,1.02,.51), grassTint, .36-.14*closeDetail);
+        vec3 grassTint = mix(vec3(.115,.215,.070),vec3(.255,.370,.125),turfPatch);
+        vec3 grass = mix(grassColor * vec3(.72,1.35,.80), grassTint, .52-.16*closeDetail);
         vec3 dampSilt = mix(vec3(.044,.040,.029),vec3(.161,.122,.064),coverage.r*.49+fineGrain.r*.51);
         vec3 albedo = mix(soil,gravel,stones * .67);
         albedo = mix(albedo,grass,green * (.80+.20*fineGrain.b));
         vec2 slab = abs(fract(meters / 2.4) - .5);
         float joint = smoothstep(.476,.496,max(slab.x,slab.y)) * closeDetail;
-        vec3 pavement = vec3(.186,.205,.222) * (.80 + .26*fineGrain.g + .20*coverage.r) * (1. - .34*joint);
+        vec3 pavement = vec3(.226,.232,.234) * (.84 + .20*fineGrain.g + .16*coverage.r) * (1. - .22*joint);
         albedo = mix(albedo,pavement,paved);
         albedo = mix(albedo,dampSilt,wet*.83);
         albedo *= mix(vec3(.91),groundLight*1.60+vec3(.43),(.59*closeDetail+.20)*(1.-green*.68));
