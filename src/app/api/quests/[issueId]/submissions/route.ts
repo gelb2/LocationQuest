@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { inspectAcceptedEvidence } from '@/features/inspect-evidence/web.server'
 import { finalizePhoto, submissionKey } from '@/features/submit-evidence/web.server'
 import { errorResponse, HttpError, json, requireUuid } from '@/shared/http/response'
 import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
@@ -20,6 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ iss
       throw new HttpError(400, 'INVALID_SUBMISSION')
     }
     const result = await finalizePhoto(actor.accountId, requireUuid(issueId), sessionId, submissionKey(request))
+    if (result.status === 201) after(inspectAcceptedEvidence)
     return json(result.receipt, result.status)
   } catch (error) {
     return errorResponse(error)

@@ -1,10 +1,9 @@
 import 'server-only'
-import { createHash, randomUUID } from 'node:crypto'
-import { link, mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
-import { isAbsolute, join } from 'node:path'
+import { createHash } from 'node:crypto'
 import { HttpError, requireUuid } from '@/shared/http/response'
+import { evidenceStore } from './evidence-store.mjs'
 
-export const maxEvidenceBytes = 5 * 1024 * 1024
+export const maxEvidenceBytes = 4 * 1024 * 1024
 
 function sniff(bytes: Buffer) {
   if (bytes.length >= 3 && bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'image/jpeg'
@@ -38,62 +37,31 @@ export async function readBoundedBody(request: Request, max: number) {
   return Buffer.concat(buffers, size)
 }
 
-function privatePath(key: string) {
-  const root = process.env.LOCATIONQUEST_LOCAL_FILES
-  if (!root || !isAbsolute(root) || process.env.VERCEL) throw new HttpError(503, 'STORAGE_UNAVAILABLE')
-  return { root, path: join(root, requireUuid(key)) }
-}
-
-function isFileError(error: unknown, code: string) {
-  return error instanceof Error && 'code' in error && error.code === code
+function storage() {
+  const store = evidenceStore()
+  if (!store) throw new HttpError(503, 'STORAGE_UNAVAILABLE')
+  return store
 }
 
 export async function putEvidence(key: string, bytes: Buffer) {
-  sniff(bytes)
-  const { root, path } = privatePath(key)
-  await mkdir(root, { recursive: true, mode: 0o700 })
-  const temporary = join(root, '.' + randomUUID())
-  try {
-    await writeFile(temporary, bytes, { flag: 'wx', mode: 0o600 })
-    try {
-      await link(temporary, path)
-    } catch (error) {
-      if (!isFileError(error, 'EEXIST')) throw error
-      if (!(await readFile(path)).equals(bytes)) throw new HttpError(409, 'OBJECT_ALREADY_UPLOADED')
-    }
-  } finally {
-    await unlink(temporary).catch(error => {
-      if (!isFileError(error, 'ENOENT')) throw error
-    })
-  }
+  const type = sniff(bytes)
+  if (!await storage().create(requireUuid(key), bytes, type)) throw new HttpError(409, 'OBJECT_ALREADY_UPLOADED')
 }
 
 export async function removeEvidence(key: string) {
-  const { path } = privatePath(key)
-  await unlink(path).catch(error => {
-    if (!isFileError(error, 'ENOENT')) throw error
-  })
+  await storage().remove(requireUuid(key))
 }
 
 export async function readEvidence(key: string) {
-  const { path } = privatePath(key)
-  try {
-    const bytes = await readFile(path)
-    const digest = createHash('sha256').update(bytes).digest()
-    return { version: digest.toString('hex'), digest, size: bytes.length, type: sniff(bytes) }
-  } catch (error) {
-    if (isFileError(error, 'ENOENT')) return undefined
-    throw error
-  }
+  const bytes = await storage().read(requireUuid(key))
+  if (!bytes) return undefined
+  const digest = createHash('sha256').update(bytes).digest()
+  return { version: digest.toString('hex'), digest, size: bytes.length, type: sniff(bytes) }
 }
 
 export async function readPreview(key: string, digest: string) {
   if (!/^[a-f0-9]{64}$/u.test(digest)) throw new HttpError(404, 'NOT_FOUND')
-  const { root } = privatePath(key)
-  try {
-    return await readFile(join(root, 'previews', requireUuid(key) + '.' + digest))
-  } catch (error) {
-    if (isFileError(error, 'ENOENT')) throw new HttpError(404, 'NOT_FOUND')
-    throw error
-  }
+  const bytes = await storage().read('previews/' + requireUuid(key) + '.' + digest)
+  if (!bytes) throw new HttpError(404, 'NOT_FOUND')
+  return bytes
 }

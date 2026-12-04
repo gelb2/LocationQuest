@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "@vercel/blob": "2.9.0",
     "next": "16.5.0",
     "openid-client": "6.9.1",
     "pg": "8.23.1",
@@ -39,5 +40,10 @@
   },
   "workspaces": [
     "game-map"
-  ]
+  ],
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
+  }
 }

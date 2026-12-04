@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { prepareEvidencePreview } from '../scripts/evidence-image.mjs';
+import { prepareEvidencePreview } from '../src/features/inspect-evidence/server/evidence-image.mjs';
 
 const width = 32;
 const height = 24;

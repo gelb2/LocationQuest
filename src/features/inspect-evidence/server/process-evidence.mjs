@@ -1,0 +1,42 @@
+import { createHash } from 'node:crypto';
+import { prepareEvidencePreview } from './evidence-image.mjs';
+
+const sha256 = data => createHash('sha256').update(data).digest('hex');
+
+async function inspect(job, store) {
+  const file = await store.read(job.object_key);
+  if (!file) throw new Error('Evidence object is not available');
+  if (file.length !== job.byte_count || sha256(file) !== job.object_version) return { result: 'bad_file' };
+  const { result, exifStatus, preview } = await prepareEvidencePreview(file);
+  if (result !== 'ready') return { result, exifStatus };
+  const digest = sha256(preview);
+  if (!await store.create('previews/' + job.object_key + '.' + digest, preview, 'image/jpeg')) {
+    throw new Error('Preview path holds different bytes');
+  }
+  return { result, digest, exifStatus };
+}
+
+/**
+ * @param {import('pg').Pool} pool
+ * @param {import('../../../shared/server/evidence-store.mjs').EvidenceStore} store
+ */
+export async function processEvidence(pool, store) {
+  const outcomes = { ready: 0, bad_file: 0, retry: 0, stale: 0 };
+  await pool.query('SELECT expire_due_quests(100)');
+  for (let count = 0; count < 4; count += 1) {
+    const { rows: [job] } = await pool.query('SELECT * FROM take_evidence_job()');
+    if (!job) break;
+    let inspection;
+    try {
+      inspection = await inspect(job, store);
+    } catch {
+      inspection = { result: 'retry' };
+    }
+    const { rows: [updated] } = await pool.query(
+      'SELECT finish_evidence_job($1, $2, $3, $4, $5) AS saved',
+      [job.job_id, job.lease_token, inspection.result, inspection.digest ?? null, inspection.exifStatus ?? null],
+    );
+    outcomes[updated.saved ? inspection.result : 'stale'] += 1;
+  }
+  return outcomes;
+}

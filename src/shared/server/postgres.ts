@@ -10,9 +10,7 @@ export function db() {
     connectionString,
     max: 4,
     idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 2_000,
-    statement_timeout: 3_500,
-    lock_timeout: 1_500,
+    connectionTimeoutMillis: 5_000,
   })
   return pool
 }
