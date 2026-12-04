@@ -15,6 +15,18 @@
     "lamps": { "intensity": 28, "emissive": 2, "windows": 0.73 },
     "pixels": { "veil": "#1017315c", "cast": "#20273553", "contact": "#181f2977", "water": "#2d4b62", "reflection": "#c39167" }
   },
+  "region": {
+    "day": {
+      "sun": { "color": "#fff0d8", "intensity": 3.9 },
+      "sky": { "color": "#cbdae8", "ground": "#978e7c", "intensity": 1.2, "gradient": ["#3d78b4", "#b9d3e4", "#d9dccf", "#7d7c6c"] },
+      "exposure": 1.0, "fog": "#c2d3de", "cloud": "#f6f4ee", "water": "#2c6a72"
+    },
+    "dusk": {
+      "sun": { "color": "#ffbd86", "intensity": 2.5 },
+      "sky": { "color": "#8ba2d6", "ground": "#55546a", "intensity": 1.15, "gradient": ["#2b4478", "#dba583", "#8c7a80", "#2f3542"] },
+      "exposure": 1.0, "fog": "#b5a3a2", "cloud": "#e0aa94", "water": "#2a4a6a"
+    }
+  },
   "localLights": [[-102, 2.6, -43], [-29, 5, -31], [-25, 7.2, 4], [65, 4.1, 80]],
   "localLight": { "color": "#ffc278", "distance": 15, "decay": 2 },
   "water": { "height": -0.72, "reflectionTarget": { "narrow": 384, "wide": 640 } },

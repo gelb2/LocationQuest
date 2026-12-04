@@ -1,45 +1,67 @@
 import * as THREE from 'three';
-import { profiles } from '../lighting.js';
+import { regionLight } from '../lighting.js';
 import './atmosphere.js';
 import { environmentLight } from './environment-light.js';
+import { shadowArea } from './shadow-area.js';
 
-export function mappedLighting(scene,renderer,bounds,compact) {
-  const hemisphere=new THREE.HemisphereLight();
-  const sun=new THREE.DirectionalLight();
-  sun.castShadow=true;
-  sun.shadow.mapSize.setScalar(compact?1024:2048);
-  const [x0,z0,x1,z1]=bounds;
-  const span=Math.max(x1-x0,z1-z0)*.68;
-  Object.assign(sun.shadow.camera,{ left:-span,right:span,top:span,bottom:-span,near:20,far:2150 });
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.bias=-.00009;
-  sun.shadow.normalBias=.42;
-  scene.add(hemisphere,sun,sun.target);
-  scene.background=new THREE.Color();
-  scene.fog=new THREE.Fog(scene.background,300,2500);
-  const target=new THREE.Vector3((x0+x1)/2,0,(z0+z1)/2);
+const sunDistance = 900;
+
+export function mappedLighting(scene, renderer, bounds, compact) {
+  const hemisphere = new THREE.HemisphereLight();
+  const sun = new THREE.DirectionalLight();
+  const texels = compact ? 1024 : 2048;
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(texels);
+  scene.add(hemisphere, sun, sun.target);
+  scene.background = new THREE.Color();
+  scene.fog = new THREE.Fog(scene.background, 300, 2500);
+  const direction = new THREE.Vector3();
   const environments = new Map();
-  function apply(dusk,materials,water,sky) {
-    const p=profiles[dusk?'dusk':'day'];
+  let drawn;
+
+  /** Keeps the whole shadow map on the ground the camera sees. A small move reuses the last one. */
+  function follow(camera) {
+    const area = shadowArea(camera, bounds, compact);
+    if (drawn && drawn.reach === area.reach && Math.hypot(drawn.x - area.x, drawn.z - area.z) < area.reach * .12) return;
+    drawn = area;
+    const { reach } = area, frame = sun.shadow.camera;
+    // Whole texels, so an edge does not crawl while the area moves.
+    const texel = reach * 2 / texels;
+    sun.target.position.set(Math.round(area.x / texel) * texel, 0, Math.round(area.z / texel) * texel);
+    sun.position.copy(direction).multiplyScalar(sunDistance).add(sun.target.position);
+    Object.assign(frame, { left: -reach, right: reach, top: reach, bottom: -reach,
+      near: Math.max(10, sunDistance - reach - 160), far: sunDistance + reach + 160 });
+    frame.updateProjectionMatrix();
+    sun.shadow.bias = -.00012;
+    sun.shadow.normalBias = .06 + texel * .9;
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  function apply(dusk, materials, water, sky) {
+    const p = regionLight(dusk);
     if (!environments.has(dusk)) environments.set(dusk, environmentLight(p));
     scene.environment = environments.get(dusk);
-    scene.environmentIntensity = dusk ? .38 : .43;
-    sun.target.position.copy(target);
-    sun.position.set(...p.sun.position).normalize().multiplyScalar(900).add(target);
-    sun.color.set(p.sun.color);sun.intensity=dusk?3.1:3.75;
-    hemisphere.color.set(p.sky.color);hemisphere.groundColor.set(p.sky.ground);
-    hemisphere.intensity=dusk?1.75:1.12;
-    scene.background.set(p.fog);scene.fog.color.set(p.fog);
+    scene.environmentIntensity = dusk ? .40 : .46;
+    direction.set(...p.sun.position).normalize();
+    sun.color.set(p.sun.color);
+    sun.intensity = p.sun.intensity;
+    hemisphere.color.set(p.sky.color);
+    hemisphere.groundColor.set(p.sky.ground);
+    hemisphere.intensity = p.sky.intensity;
+    scene.background.set(p.fog);
+    scene.fog.color.set(p.fog);
     scene.fog.near = dusk ? 85 : 150;
-    scene.fog.far = dusk ? 620 : 860;
-    renderer.toneMappingExposure=dusk?1.06:1.18;
-    for(const material of materials.facades)material.emissiveIntensity=dusk?.62:0;
-    renderer.shadowMap.needsUpdate=true;
+    scene.fog.far = dusk ? 900 : 1500;
+    renderer.toneMappingExposure = p.exposure;
+    for (const material of materials.facades) material.emissiveIntensity = dusk ? .62 : 0;
+    drawn = undefined;
     water.light(p);
-    sky.light(p, dusk);
+    sky.light(p);
   }
+
   return {
     apply,
+    follow,
     dispose() {
       sun.shadow.dispose();
       for (const texture of environments.values()) texture.dispose();

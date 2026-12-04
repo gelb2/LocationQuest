@@ -3,6 +3,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { waterGeometry } from './water-mesh.js';
 import { detailNormal } from './water-normal.js';
 import { waterFragment } from './water-shader.js';
+import { detailLayer } from './detail-range.js';
 
 export function makeMappedWater(data, { reflection, resolution, compact, bedColor, materialLayers }) {
   const geometry=waterGeometry(data.surface.water, compact ? 13 : 8, data.manifest.bounds);
@@ -45,6 +46,14 @@ export function makeMappedWater(data, { reflection, resolution, compact, bedColo
   const mesh=reflection
     ? new Reflector(geometry,{ color:'#3f6971',clipBias:.003,textureWidth:resolution,textureHeight:resolution,multisample:0,shader })
     : new THREE.Mesh(geometry,new THREE.ShaderMaterial(shader));
+  if (reflection) {
+    const mirror = mesh.getReflectionCamera;
+    mesh.getReflectionCamera = camera => {
+      const reflected = mirror.call(mesh, camera);
+      reflected.layers.disable(detailLayer);
+      return reflected;
+    };
+  }
   mesh.material.lights = true;
   mesh.receiveShadow = true;
   mesh.rotation.x=-Math.PI/2;
@@ -62,7 +71,7 @@ export function makeMappedWater(data, { reflection, resolution, compact, bedColo
       u.skyTop.value.set(profile.sky.gradient[0]);
       u.skyLow.value.set(profile.sky.gradient[2]);
       u.fogColor.value.set(profile.fog);
-      u.color.value.set(profile.pixels.water).multiplyScalar(1.18);
+      u.color.value.set(profile.water);
     },
     dispose(){if(mesh.isReflector)mesh.dispose();normalTexture.dispose();},
   };
