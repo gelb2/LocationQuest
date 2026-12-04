@@ -10,7 +10,7 @@ import { RecordCard } from '@/entities/quest/record'
 import { claimedPoints, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { AccountForm } from '@/features/anonymous-account'
 import { RemovePhotos } from '@/features/remove-photos'
-import { readActor } from '@/shared/server/auth'
+import { readActor, readOperatorRoles } from '@/shared/server/auth'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { InstallButton } from '@/shared/ui/InstallButton'
 import { webSignInConfig } from '@/shared/server/web-session/config'
@@ -21,13 +21,14 @@ export const metadata = { title: '내 기록' }
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ sns?: string }> }) {
   const actor = await readActor()
-  const [profile, points, record, quests, found, courses] = actor ? await Promise.all([accountProfile(actor.accountId),
+  const [profile, points, record, quests, found, courses, roles] = actor ? await Promise.all([accountProfile(actor.accountId),
     claimedPoints(actor.accountId), participantRecord(actor.accountId), participantQuests(actor.accountId), album(actor.accountId),
-    participantCourses(actor.accountId)]) : [null, 0, undefined, [], [], []]
+    participantCourses(actor.accountId), readOperatorRoles(actor.accountId)]) : [null, 0, undefined, [], [], [], []]
   const stamped = new Set(courses.filter(course => course.places > 0 && course.done >= course.places).map(course => courseSpot(course.title).region))
   const config = webSignInConfig()
   const { sns } = await searchParams
   const provider = config && (snsNames[config.snsType] ?? 'SNS')
+  const signOut = <form method="post" action="/api/session/end"><button className="secondary wide" type="submit">로그아웃</button></form>
   return <section className="sheet account">
     <h1>{profile?.nickname ?? '내 기록'}</h1>
     {profile && <>
@@ -49,7 +50,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         </li>)}</ul></>}
       {!quests.length && <ButtonLink href="/">첫 코스 고르기</ButtonLink>}
       <InstallButton />
-      <p className="links"><Link href="/places/report">장소 제보</Link><Link href="/check">휴대폰 점검</Link></p>
+      <p className="links"><Link href="/places/report">장소 제보</Link><Link href="/check">휴대폰 점검</Link>
+        {roles.length > 0 && <Link href="/admin">운영 관리</Link>}</p>
     </>}
     {profile && !profile.nickname && <>
       <h2>다른 기기에서 이어 하기</h2>
@@ -80,6 +82,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     {!profile?.nickname && <details><summary>비밀번호를 잊었습니다</summary><AccountForm mode="recover" next="/" /></details>}
     {quests.length > 0 && <RemovePhotos />}
     {profile && <p className="back"><Link href="/account/data">저장된 내 정보</Link></p>}
-    {profile && <form method="post" action="/api/session/end"><button className="secondary wide" type="submit">로그아웃</button></form>}
+    {profile && (quests.length > 0 && !profile.nickname && !profile.snsIds.length ? <details><summary>로그아웃</summary>
+      <p>닉네임을 등록하지 않아 로그아웃하면 지금 기록을 다시 열 수 없습니다.</p>{signOut}
+    </details> : signOut)}
   </section>
 }
