@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { decisions, saveDecision, type Decision } from './decision'

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { courseName } from '@/entities/quest/course'
 import { AvailabilityForm, CreateDraftForm, OutdatedCourses } from '@/features/manage-quests'

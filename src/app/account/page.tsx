@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { accountProfile } from '@/entities/account/web.server'
 import { courseSpot } from '@/entities/quest/course'
 import { courseRegions } from '@/entities/quest/course-notes'

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import type { ReactNode } from 'react'
 import { serviceProvider } from '@/shared/server/provider'
 import { webOrigin } from '@/shared/server/web-session/origin'

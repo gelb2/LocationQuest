@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import type { ReactNode } from 'react'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
 import type { OperatorRole } from '@/shared/operator-roles'

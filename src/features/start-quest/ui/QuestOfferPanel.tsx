@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import type { QuestOffer, QuestOfferResult } from '@/entities/quest/contract'
