@@ -794,7 +794,7 @@ test('street camera and trees use the terminal frontage without changing the reg
   for (const tree of adjusted) assert.equal(grade.treeAt(tree).point, tree.point);
   const [x, , z] = plan.sides.west.at(100, 0, 10);
   const example = { point: [x, z], baseY: ground(x, z) };
-  assert.ok(example.baseY - grade.surface(x, z) > 2);
+  assert.ok(Math.abs(grade.surface(x, z) - (plan.floor - .6)) < .01);
   assert.equal(grade.treeAt(example).baseY, plan.pavement.y);
   assert.equal(grade.surface(-200, 0), ground(-200, 0));
 

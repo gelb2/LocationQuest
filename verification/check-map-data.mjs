@@ -72,9 +72,9 @@ export function inspectTerrain(root) {
   assert.equal(manifest.revision, hash(JSON.stringify({ catalog, layers: checks }) + '\n'));
 
   const grid = layers.elevation;
-  assert.equal(grid.verticalReference, 'EGM2008');
-  assert.equal(grid.kind, 'dsm');
-  assert.equal(grid.source, 'elevation');
+  assert.match(grid.verticalReference, /^EGM2008 water level/u);
+  assert.equal(grid.kind, 'dtm');
+  assert.equal(grid.source, 'contours');
   assert.ok(grid.datumM > 31 && grid.datumM < 36 && grid.pitch === catalog.elevationPitch);
   assert.equal(grid.heights.length, grid.rows * grid.cols);
   assert.ok(grid.heights.every(Number.isFinite));
