@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -11,22 +13,66 @@ def check_area_course(query, guarded_node, owner_env, actor):
     area = json.loads(source.read_text())
     query(f"INSERT INTO account_roles SELECT '{actor}', role FROM unnest(ARRAY['place_admin', 'quest_publisher']) role ON CONFLICT DO NOTHING")
 
-    def register(*options, file=source):
-        return json.loads(subprocess.check_output([*guarded_node, "scripts/register-area-course.mjs", str(file), actor, *options],
-                                                  cwd=ROOT, env=owner_env, text=True, timeout=20))
+    def run_script(*arguments, who=actor):
+        return subprocess.run([*guarded_node, "scripts/register-area-course.mjs", *map(str, arguments), who, *(["--publish"] if publish else [])],
+                              cwd=ROOT, env=owner_env, text=True, capture_output=True, timeout=40)
+
+    def register(*files, who=actor):
+        result = run_script(*files, who=who)
+        assert result.returncode == 0, result.stderr
+        return [json.loads(line) for line in result.stdout.splitlines()]
 
     count = "SELECT count(*) FROM places JOIN place_versions ON place_version_id = current_public_version_id WHERE area_code = 'gyeongan'"
-    assert register()["outcome"] == "preview" and query(count) == "0"
-    published = register("--publish")
-    assert published["outcome"] == "published" and len(published["missions"]) == len(area["places"])
-    assert register("--publish")["outcome"] == "existing" and query(count) == str(len(area["places"]))
+    folder, publish = ROOT / "db/places", False
+    areas = [json.loads(path.read_text()) for path in sorted(folder.glob("*.json"))]
+    total = sum(len(item["places"]) for item in areas)
+    preview = register(folder)
+    assert len(preview) == len(areas) and sum(item["places"]["created"] for item in preview) == total and query(count) == "0"
+    publish = True
+    assert [item["outcome"] for item in register(source)] == ["published"] and query(count) == str(len(area["places"]))
+    assert {item["outcome"] for item in register(folder)} <= {"published", "existing"} and query(count) == str(total)
+    assert all(item["outcome"] == "existing" and item["places"]["kept"] == item["missions"] for item in register(folder))
     assert query(f"SELECT open_join FROM programs WHERE program_id = '{area['program']['id']}'") == "t"
-    more = [path for path in sorted((ROOT / "db/places").glob("*.json")) if path != source]
-    for path in more:
-        places = json.loads(path.read_text())["places"]
-        assert len(register("--publish", file=path)["missions"]) == len(places) and register("--publish", file=path)["outcome"] == "existing"
-    total = len(area["places"]) + sum(len(json.loads(path.read_text())["places"]) for path in more)
-    assert query(count) == str(total)
+
+    # A copy of the area under its own records, so the recorded course stays as published for the next checks.
+    with TemporaryDirectory() as temporary:
+        path = Path(temporary) / "edited.json"
+        edited = json.loads(source.read_text())
+        edited["program"], edited["course"] = {"id": str(uuid4()), "name": "수정 시험"}, {"runId": str(uuid4()), "version": 1}
+        edited["source"]["provider"], edited["areaCode"] = "시험", "edited"
+
+        def save(**options):
+            path.write_text(json.dumps(edited))
+            return register(path, **options)[0]
+
+        first = save()
+        assert first["outcome"] == "published"
+        edited["places"][0]["latitude"] += 0.0002
+        moved = save()
+        assert moved["outcome"] == "updated" and moved["places"]["updated"] == 1 and moved["runPath"] != first["runPath"]
+        runs = f"SELECT string_agg((paused_at IS NULL)::text, ',' ORDER BY course_version) FROM course_runs WHERE program_id = '{edited['program']['id']}'"
+        assert query(runs) == "false,true"
+        identities = "SELECT count(*) FROM quest_identities JOIN places USING (place_id) JOIN place_versions ON place_version_id = current_public_version_id WHERE area_code = 'edited'"
+        assert query(identities) == str(len(edited["places"])), "moving a photo point keeps the mission identity"
+        edited["places"][1]["paused"] = "입구 공사"
+        paused = save()
+        assert paused["outcome"] == "existing" and paused["places"]["paused"] == 1 and paused["missions"] == len(edited["places"]) - 1
+        edited["places"][1]["paused"] = False
+        assert save()["places"]["resumed"] == 1 and save()["outcome"] == "existing"
+        edited["course"]["paused"] = "행사 종료"
+        assert save()["runPath"] == moved["runPath"] and query(runs) == "false,false"
+        # An operator's correction outranks the file, whoever runs the command.
+        query("UPDATE place_submissions SET request_key = 'operator' || request_key WHERE request_key LIKE 'area.%' AND published_version_id IN "
+              "(SELECT current_public_version_id FROM places JOIN place_versions ON place_version_id = current_public_version_id WHERE area_code = 'edited')")
+        edited["places"][2]["name"] = "다른 이름"
+        assert save()["places"]["operatorEdited"] == 1
+        query(f"INSERT INTO account_roles SELECT md5('outsider')::uuid, role FROM unnest(ARRAY['place_admin', 'quest_publisher']) role")
+        assert save(who=query("SELECT md5('outsider')::uuid"))["places"]["created"] == 0
+        query("DELETE FROM account_roles WHERE account_id = md5('outsider')::uuid")
+        edited["places"][3]["latitude"] = 137
+        path.write_text(json.dumps(edited))
+        refused = run_script(folder, path)
+        assert refused.returncode == 1 and not refused.stdout and "좌표를 확인하세요" in refused.stderr
     run, program = area["course"]["runId"], area["program"]["id"]
     query(f"SELECT join_open_program('{actor}', '{program}')")
 
@@ -43,4 +89,4 @@ def check_area_course(query, guarded_node, owner_env, actor):
     query(f"UPDATE quest_issues SET state = 'needs_resubmission' WHERE issue_id = '{first}'")
     assert accept("area-4") == ["open", second]
     query(f"DELETE FROM account_roles WHERE account_id = '{actor}' AND role IN ('place_admin', 'quest_publisher')")
-    print(f"경안천 공개 장소 {total}곳과 코스 {len(more) + 1}개를 등록했고 다시 실행해도 늘지 않았습니다. 심사 중에 다음 미션을 받았습니다.")
+    print(f"경안천 공개 장소 {total}곳과 코스 {len(areas)}개를 한 번에 등록했고 다시 실행해도 늘지 않았습니다. 좌표 변경·일시 중지·재개·운영자 수정 보존과 심사 중 다음 미션을 확인했습니다.")
