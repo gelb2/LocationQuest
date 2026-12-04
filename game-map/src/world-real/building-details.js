@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { containsPoint } from '../mapped/polygon-coverage.js';
-import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
+import { buildingStyle, districtPalette, hashId, isTower } from '../mapped/spatial.js';
 import { tiledRoof } from './buildings.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { PaintedBatch, addBatch } from './geometry.js';
@@ -61,6 +61,12 @@ export function assembleBuildingDetails(group, data, replaced, compact) {
     }
     if (longest && item.heightM > 4.5 && (!compact || seed % 3 === 0)) wallServices(batches, item, seed, roofY);
     const [x, z] = item.point;
+    // Lift housings stand above the roofs of apartment towers.
+    if (longest && isTower(item) && containsPoint(item, item.point)) {
+      const [ox, , oz] = longest.at(0, 0, 0), [tx, , tz] = longest.at(1, 0, 0), turn = Math.atan2(tz - oz, tx - ox);
+      box(batches.hut, x, z, 6.4, 4.6, turn, roofY - .1, roofY + 4.4);
+      box(batches.ledge, x, z, 7.2, 5.4, turn, roofY + 4.4, roofY + 4.75);
+    }
     if (tiled || !longest || longest.length < 8 || item.heightM > 40 || !containsPoint(item, item.point)) continue;
     const [ox, , oz] = longest.at(0, 0, 0), [tx, , tz] = longest.at(1, 0, 0);
     const turn = Math.atan2(tz - oz, tx - ox);

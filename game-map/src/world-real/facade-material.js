@@ -3,7 +3,7 @@ import { facadeGrid, facadeWindow } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { imageTexture } from '../surfaces.js';
 
-function wallPattern(ctx, { pattern, trim }, size) {
+function wallPattern(ctx, { pattern, trim, accent }, size) {
   const line = (x, y, width, height, ink) => {
     ctx.fillStyle = ink;
     ctx.fillRect(x, y, width, height);
@@ -25,6 +25,10 @@ function wallPattern(ctx, { pattern, trim }, size) {
     }
   } else if (pattern === 'panel') {
     for (let x = 0; x < size; x += 2) line(x, 0, .7, size, '#48545a3d');
+  } else if (pattern === 'tower') {
+    // One bay in five is painted from the ground to the roof.
+    line(0, 0, 25.6, size, accent);
+    for (const x of [0, 25.6, 76.8]) line(x - .5, 0, 1, size, '#4a463e40');
   } else if (pattern === 'stucco') {
     for (let at = 0; at < 26; at++) line(hashId('drip' + at) % size, 0, .7, 20 + hashId('run' + at) % 60, '#5a4f3c16');
   }
