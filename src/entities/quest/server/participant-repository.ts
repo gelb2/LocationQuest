@@ -3,8 +3,11 @@ import { db } from '@/shared/server/postgres'
 import type { QuestState } from '../contract'
 
 export async function participantCourses(accountId: string) {
-  const { rows } = await db().query<{ id: string; title: string | null; version: number }>(
-    `SELECT course.run_id AS id, coalesce(draft.title, program.name) AS title, course.course_version AS version
+  const { rows } = await db().query<{ id: string; title: string | null; version: number; places: number; done: number }>(
+    `SELECT course.run_id AS id, coalesce(draft.title, program.name) AS title, course.course_version AS version,
+       (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places,
+       (SELECT count(DISTINCT issue.definition_id)::integer FROM quest_issues issue
+        WHERE issue.run_id = course.run_id AND issue.participation_id = participant.participation_id AND issue.state = 'approved') AS done
      FROM program_participations participant
      JOIN programs program USING (program_id)
      JOIN course_runs course USING (program_id)
