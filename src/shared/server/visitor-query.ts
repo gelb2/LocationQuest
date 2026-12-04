@@ -1,0 +1,17 @@
+import 'server-only'
+import { revalidateTag, unstable_cache } from 'next/cache'
+import { db } from './postgres'
+
+const shared = unstable_cache(async (text: string, values: unknown[]) => (await db().query(text, values)).rows,
+  [process.env.VERCEL_DEPLOYMENT_ID ?? String(process.pid)], { revalidate: 1800, tags: ['visitors'] })
+
+/**
+ * Everyone without an account sees the same rows, so those are read once in half an hour.
+ * Link previews and crawlers then let the database sleep.
+ */
+export async function rowsFor<Row>(accountId: string | null, text: string, values: unknown[]): Promise<Row[]> {
+  return accountId ? (await db().query(text, values)).rows : shared(text, values)
+}
+
+/** Something visitors see has changed. */
+export const refreshVisitors = () => revalidateTag('visitors', { expire: 0 })

@@ -1,17 +1,18 @@
 import 'server-only'
 import { db } from '@/shared/server/postgres'
+import { rowsFor } from '@/shared/server/visitor-query'
 
 export type RankingEntry = { rank: number; name: string; done: number; me: boolean }
 
 /** The first 20 participants and the reader. A course outside open programs is shown to its participants only. */
 export async function questRanking(accountId: string | null, runId: string | null = null) {
-  const [visible, { rows }] = await Promise.all([
-    runId === null || db().query(
+  const [visible, rows] = await Promise.all([
+    runId === null || rowsFor(accountId,
       `SELECT 1 FROM course_runs JOIN programs program USING (program_id)
        WHERE run_id = $1 AND (program.open_join OR EXISTS (
          SELECT 1 FROM program_participations joined WHERE joined.program_id = program.program_id AND joined.account_id = $2))`,
-      [runId, accountId]).then(result => result.rowCount === 1),
-    db().query<RankingEntry>(
+      [runId, accountId]).then(found => found.length === 1),
+    rowsFor<RankingEntry>(accountId,
       `WITH finished AS (
          SELECT participant.account_id, count(*)::integer AS done, max(photo.accepted_at) AS reached_at
          FROM quest_issues issue

@@ -2,6 +2,7 @@ import 'server-only'
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
+import { rowsFor } from '@/shared/server/visitor-query'
 import { establishWebSession } from '@/shared/server/web-session/store'
 
 const letters = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
@@ -94,15 +95,17 @@ export async function joinProgram(accountId: string, programId: string) {
   if (!row.joined) throw new HttpError(404, 'NOT_FOUND')
 }
 
-export async function openCourses(accountId: string | null) {
-  const { rows } = await db().query<{ id: string; programId: string; title: string | null; places: number }>(
-    `SELECT course.run_id AS id, program.program_id AS "programId", coalesce(draft.title, program.name) AS title,
+type OpenCourse = { id: string; programId: string; title: string | null; places: number }
+
+/** `runId` is the course someone followed a link to. It may be newer than the list visitors share. */
+export async function openCourses(accountId: string | null, runId?: string) {
+  const sql = `SELECT course.run_id AS id, program.program_id AS "programId", coalesce(draft.title, program.name) AS title,
        (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
      FROM programs program JOIN course_runs course USING (program_id)
      LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
      WHERE program.open_join AND course.paused_at IS NULL AND NOT EXISTS (
        SELECT 1 FROM program_participations joined WHERE joined.program_id = program.program_id AND joined.account_id = $1)
-     ORDER BY course.course_version DESC, course.run_id LIMIT 50`, [accountId],
-  )
-  return rows
+     ORDER BY course.course_version DESC, course.run_id LIMIT 50`
+  const listed = await rowsFor<OpenCourse>(accountId, sql, [accountId])
+  return accountId || !runId || listed.some(course => course.id === runId) ? listed : (await db().query<OpenCourse>(sql, [null])).rows
 }
