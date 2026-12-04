@@ -1,0 +1,148 @@
+"""Exercise signed OIDC responses from a disposable TLS issuer."""
+from contextlib import contextmanager
+from http.client import HTTPSConnection
+import json
+from pathlib import Path
+import select
+from secrets import token_hex, token_urlsafe
+import ssl
+import subprocess
+from tempfile import TemporaryDirectory
+from urllib.parse import parse_qsl, urlencode, urlsplit
+
+ROOT = Path(__file__).resolve().parent.parent
+ORIGIN = "https://preview.example"
+HOST = urlsplit(ORIGIN).hostname
+CALLBACK = ORIGIN + "/api/session/callback"
+
+
+@contextmanager
+def disposable_web_issuer(run_id):
+    with TemporaryDirectory(prefix="lq-oidc-fixture-") as folder:
+        key, cert = [str(Path(folder) / name) for name in ("key.pem", "cert.pem")]
+        subprocess.run(
+            ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-keyout", key, "-out", cert,
+             "-nodes", "-days", "1", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=True,
+        )
+        secret, client = token_hex(32), "lq-preview-fixture"
+        fixture = subprocess.Popen(
+            ["node", "verification/oidc-fixture.mjs", key, cert, CALLBACK, client, secret],
+            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        )
+        try:
+            assert select.select([fixture.stdout], [], [], 6)[0], "OIDC fixture did not listen"
+            port = int(fixture.stdout.readline().strip())
+            issuer = f"https://127.0.0.1:{port}"
+            context = ssl.create_default_context(cafile=cert)
+
+            def request(path):
+                client = HTTPSConnection("127.0.0.1", port, context=context, timeout=4)
+                try:
+                    client.request("GET", path)
+                    response = client.getresponse()
+                    return response.status, response.getheaders(), response.read()
+                finally:
+                    client.close()
+
+            yield {
+                "settings": {
+                    "LOCATIONQUEST_WEB_ORIGIN": ORIGIN, "LOCATIONQUEST_OIDC_ISSUER": issuer,
+                    "LOCATIONQUEST_OIDC_CLIENT_ID": client, "LOCATIONQUEST_OIDC_CLIENT_SECRET": secret,
+                    "LOCATIONQUEST_OIDC_COOKIE_KEY": token_urlsafe(32), "LOCATIONQUEST_OIDC_RUN_ID": run_id,
+                    "NODE_EXTRA_CA_CERTS": cert,
+                },
+                "request": request,
+            }
+        finally:
+            fixture.terminate()
+            try:
+                fixture.wait(timeout=4)
+            except subprocess.TimeoutExpired:
+                fixture.kill()
+                fixture.wait(timeout=3)
+
+
+def check_web_oidc(request, query, course, fixture, logs):
+    def call(method, path, cookie="", **extra):
+        return request(method, path, header_pairs=True, **{"Host": HOST, "Cookie": cookie, **extra})
+
+    def header(values, name):
+        return next(value for label, value in values if label.lower() == name)
+
+    def begin():
+        status, headers, _ = call("POST", "/api/session/start", Origin=ORIGIN)
+        assert status == 303
+        sealed = header(headers, "set-cookie")
+        assert sealed.startswith("__Host-lq-signin=")
+        assert "HttpOnly" in sealed and "Secure" in sealed and "SameSite=lax" in sealed
+        provider = urlsplit(header(headers, "location"))
+        params = dict(parse_qsl(provider.query))
+        assert provider.scheme == "https" and provider.path == "/authorize"
+        assert params["redirect_uri"] == CALLBACK and params["code_challenge_method"] == "S256"
+        assert params["state"] not in sealed and params["nonce"] not in sealed
+        assert "code_verifier" not in params
+        return sealed.split(";", 1)[0], params
+
+    def authorize(params, decision):
+        status, headers, _ = fixture["request"]("/authorize?" + urlencode({**params, "fixture": decision}))
+        assert status == 303
+        target = urlsplit(header(headers, "location"))
+        assert target.netloc == HOST
+        return target.path + "?" + target.query
+
+    def finish(path, pending):
+        response = call("GET", path, pending)
+        assert response[0] == 200
+        assert "no-store" in header(response[1], "cache-control")
+        assert "no-referrer" in header(response[1], "referrer-policy")
+        assert fixture["settings"]["LOCATIONQUEST_OIDC_CLIENT_SECRET"] not in response[2]
+        assert "fixture-access-ignored" not in response[2]
+        return response[1], response[2]
+
+    assert call("POST", "/api/session/start", Origin="https://outside.invalid")[0] == 403
+    assert call("POST", "/api/session/start", Origin=ORIGIN, Host="outside.invalid")[0] == 403
+    assert call("GET", "/api/runs/" + course + "/quests")[0] == 401
+    assert "로그인" in call("GET", "/")[2]
+    assert query("SELECT count(*) FROM participant_web_sessions") == "0"
+
+    pending, params = begin()
+    full_callback = authorize(params, "valid")
+    wrong_state = full_callback.replace(params["state"], "changed-state")
+    assert "?signin=retry" in finish(wrong_state, pending)[1]
+    assert "?signin=retry" in finish(full_callback, "__Host-lq-signin=altered")[1]
+    assert json.loads(fixture["request"]("/proof")[2])["exchange"] == 0
+    headers, html = finish(full_callback, pending)
+    assert "?signin=" not in html, json.loads(fixture["request"]("/proof")[2])
+    cookie = next(value for key, value in headers if key.lower() == "set-cookie"
+                  and value.startswith("__Host-lq-session="))
+    assert "HttpOnly" in cookie and "Secure" in cookie and "SameSite=lax" in cookie
+    live_cookie = cookie.split(";", 1)[0]
+    raw = live_cookie.split("=", 1)[1]
+    assert query("SELECT count(*) FROM participant_web_sessions") == "1"
+    assert raw not in query("SELECT row_to_json(s) FROM participant_web_sessions s")
+    assert call("GET", "/api/runs/" + course + "/quests", live_cookie)[0] == 200
+    assert 'href="/runs/' + course + '"' in call("GET", "/", live_cookie)[2]
+    assert "?signin=retry" in finish(full_callback, pending)[1]
+    for mode in ("signature", "nonce", "deny", "unlinked"):
+        different, setup = begin()
+        _, failure = finish(authorize(setup, mode), different)
+        assert ('?signin=unlinked' if mode == "unlinked" else '?signin=retry') in failure
+    assert query("SELECT count(*) FROM participant_web_sessions") == "1"
+    assert call("POST", "/api/session/end", live_cookie, Origin="https://outside.invalid")[0] == 403
+    assert call("POST", "/api/session/end", live_cookie, Origin=ORIGIN)[0] == 303
+    assert call("GET", "/api/runs/" + course + "/quests", live_cookie)[0] == 401
+    assert query("SELECT count(*) FROM participant_web_sessions") == "0"
+    new_challenge, new_params = begin()
+    issued_headers, _ = finish(authorize(new_params, "valid"), new_challenge)
+    linked_cookie = next(value.split(";", 1)[0] for key, value in issued_headers
+                         if key.lower() == "set-cookie" and value.startswith("__Host-lq-session="))
+    query("DELETE FROM participant_web_identities WHERE subject = 'enrolled-player'")
+    assert call("GET", "/api/runs/" + course + "/quests", linked_cookie)[0] == 401
+    assert query("SELECT count(*) FROM participant_web_sessions") == "0"
+    for path in logs:
+        contents = path.read_text()
+        for value in (raw, pending.split("=", 1)[1], *params.values()):
+            if len(value) >= 24 and not value.startswith("https://"):
+                assert value not in contents
+    print("HTTPS OIDC 서명·PKCE·nonce·계정 연결·세션 위조 차단과 서버 로그아웃을 확인했습니다.")
