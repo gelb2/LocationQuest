@@ -14,7 +14,7 @@ from layers import polygons
 SOURCE = "street_objects"
 AREAS = {"road_surface": "roadSurfaces", "sidewalk": "roadSurfaces", "crosswalk": "crosswalks", "hump": "humps", "parking": "parkingLots"}
 POINTS = {"lamp": "lamps", "alley_lamp": "lamps", "stop": "stops", "signal": "signals",
-          "traffic_sign": "signals", "guide_sign": "signals", "hydrant": "signals", "power_box": "signals"}
+          "traffic_sign": "signals", "guide_sign": "signals", "hydrant": "signals", "power_box": "signals", "utility_pole": "signals"}
 LINES = {"fence", "garden_wall", "retaining_wall", "revetment", "revetment_low", "weir", "median"}
 FOOTWAY = "AE002"  # The road surface records split every street into its carriageway and its footways.
 MARKED = {"secondary", "tertiary", "unclassified", "residential", "living_street"}
@@ -139,7 +139,9 @@ def build_street(path, frame, elevation, water, mobility):
                        "baseY": round(elevation.ground_at(geometry.x, geometry.y), 2),
                        "toRoad": [round(dx / reach, 4), round(dz / reach, 4)]}
             if POINTS[kind] == "signals" and kind != "signal":
-                feature["role"] = kind
+                # Small fixtures stand on the drawn ground, so they carry no height.
+                feature = {"id": identity, "source": SOURCE, "point": feature["point"], "role": kind,
+                           **({"toRoad": [round(value, 2) for value in feature["toRoad"]], "code": item["properties"].get("code")} if kind.endswith("sign") else {})}
             if kind == "alley_lamp":
                 feature["heightM"] = 4.6
             elif item["properties"].get("heightM"):
@@ -163,6 +165,7 @@ def build_street(path, frame, elevation, water, mobility):
         lines = MultiLineString([line for line in road.get("centerlines", []) if len(line) > 1])
         if lines.length and lines.intersection(recorded).length > lines.length * .5:
             road["recorded"] = True
-    # The id already names the source record.
-    return {name: [{key: value for key, value in item.items() if value is not None and key != "sourceId"} for item in items]
-            for name, items in layer.items()}
+    # The id already names the source record. Ten centimetres are enough for the edge of a street.
+    for item in layer["roadSurfaces"]:
+        item["ring"], *item["holes"] = [[[round(value, 1) for value in point] for point in ring] for ring in (item["ring"], *item["holes"])]
+    return {name: [{key: value for key, value in item.items() if key != "sourceId"} for item in items] for name, items in layer.items()}

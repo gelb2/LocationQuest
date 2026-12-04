@@ -45,16 +45,17 @@ export class GeometryBatch {
     this.triangle(...oriented.map(([x,z])=>[x,sample(x,z),z]));
   }
 
-  walls(item,lower,upper, facade=false) {
+  /** `storey` is the height of one floor and the level of the lowest one. It lines the window texture up with them. */
+  walls(item,lower,upper, storey) {
     for(const ring of [item.ring,...item.holes]){
       for(let i=1;i<ring.length;i++){
         const [x,z]=ring[i-1], [u,v]=ring[i];
         const span=Math.hypot(x-u,z-v);
         if(span<.08)continue;
         const a=[x,lower,z],b=[u,lower,v],c=[u,upper,v],d=[x,upper,z];
-        const horiz=facade ? span/facadeGrid.width : span/5;
-        const vert=facade ? (upper-lower)/facadeGrid.height : (upper-lower)/5;
-        const faceUV=[[0,0],[horiz,0],[horiz,vert],[0,vert]];
+        const horiz=storey ? span/facadeGrid.width : span/5;
+        const [foot,vert]=storey ? [lower,upper].map(y => (y-storey.base)/storey.height/facadeGrid.rows) : [0,(upper-lower)/5];
+        const faceUV=[[0,foot],[horiz,foot],[horiz,vert],[0,vert]];
         // The outer ring and hole rings already carry opposite winding.
         this.triangle(a,d,c,[faceUV[0],faceUV[3],faceUV[2]]);
         this.triangle(a,c,b,[faceUV[0],faceUV[2],faceUV[1]]);

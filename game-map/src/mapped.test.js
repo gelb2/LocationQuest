@@ -279,7 +279,7 @@ test('the bank material spans the actual edge from submerged to terrain height',
 
 test('sparse specular points stay on window glass or the exposed top of bridge rails', async () => {
   const { objectReflections } = await import('./mapped/object-reflections.js');
-  const { facadeGrid, facadeSkirt, facadeWindow } = await import('./mapped/facade-grid.js');
+  const { facadeGrid, facadeWindow, storeys } = await import('./mapped/facade-grid.js');
   const { bridgeRails, railTop } = await import('./mapped/bridge-details.js');
   const scene = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
   const points = objectReflections(scene, false);
@@ -298,9 +298,9 @@ test('sparse specular points stay on window glass or the exposed top of bridge r
         posts.some(([px, pz]) => px === x && pz === z)));
       continue;
     }
-    const { ring, baseY, heightM } = buildings.get(id);
+    const building = buildings.get(id), { ring, baseY, heightM } = building;
     assert.ok(y > baseY && y < baseY + heightM);
-    const atlasY = (1 - (y - baseY + facadeSkirt) / facadeGrid.height) * facadeGrid.size;
+    const atlasY = (1 - (y - baseY) / (storeys(building).height * facadeGrid.rows)) * facadeGrid.size;
     const row = Math.round((atlasY - 11) / 42);
     assert.ok(ring.slice(1).some(([u, v], index) => {
       const [a, b] = ring[index], dx = u - a, dz = v - b;
@@ -908,7 +908,7 @@ test('street fixtures keep the recorded positions and carry no staff or phone da
   const { street } = data;
   assert.ok(street.crosswalks.length > 150 && street.lamps.length > 300 && street.signals.length > 70 && street.stops.length > 25);
   assert.ok(street.crosswalks.filter(item => item.axis).every(({ axis }) => Math.abs(Math.hypot(...axis) - 1) < .001));
-  assert.ok([...street.lamps, ...street.stops, ...street.signals].every(item => Math.abs(Math.hypot(...item.toRoad) - 1) < .01 || Math.hypot(...item.toRoad) === 0));
+  assert.ok([...street.lamps, ...street.stops, ...street.signals.filter(item => item.toRoad)].every(item => Math.abs(Math.hypot(...item.toRoad) - 1) < .01 || Math.hypot(...item.toRoad) === 0));
   assert.ok(!/\d{2,3}-\d{3,4}-\d{4}/.test(JSON.stringify(street)));
 });
 

@@ -1,0 +1,154 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { hashId } from '../mapped/spatial.js';
+import { wireSpans } from '../mapped/wires.js';
+import { GeometryBatch } from './geometry.js';
+
+const part = (geometry, hex) => {
+  const result = geometry.index ? geometry.toNonIndexed() : geometry, tone = new THREE.Color(hex).toArray();
+  result.deleteAttribute('uv');
+  result.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: result.attributes.position.count }, () => tone).flat(), 3));
+  return result;
+};
+const bar = (width, height, depth, x, y, z, hex) => part(new THREE.BoxGeometry(width, height, depth).translate(x, y, z), hex);
+const post = (top, low, height, hex, sides = 8) => part(new THREE.CylinderGeometry(top, low, height, sides).translate(0, height / 2, 0), hex);
+const can = (radius, height, x, y, z, hex) => part(new THREE.CylinderGeometry(radius, radius, height, 9).translate(x, y, z), hex);
+
+const poleHeight = 10.6, arms = [[poleHeight - .5, .95], [poleHeight - 1.5, .75]];
+/** A concrete pole with cross-arms. Every third one carries transformers, every pole a bundle of telephone boxes. */
+const pole = loaded => mergeGeometries([post(.11, .18, poleHeight, '#a6a297'), ...arms.map(([y, half]) => bar(.09, .09, half * 2, 0, y, 0, '#6f7573')),
+  ...arms.flatMap(([y, half]) => [-half + .08, 0, half - .08].map(z => can(.05, .18, 0, y + .13, z, '#d9d6cc'))),
+  bar(.34, .42, .22, .22, 4.9, 0, '#8d9191'), bar(.16, 1.3, .20, .17, 2.0, 0, '#3a3d3b'), part(new THREE.CylinderGeometry(.185, .19, 1.1, 8, 1, true).translate(0, 1.1, 0), '#c7a03a'),
+  ...(loaded ? [can(.27, .78, .12, 7.9, .48, '#99a09f'), can(.27, .78, .12, 7.9, -.48, '#99a09f'), bar(.12, .1, 1.5, .05, 7.45, 0, '#6f7573')] : [])]);
+const hydrant = () => mergeGeometries([post(.10, .13, .62, '#b3261c', 9), can(.14, .10, 0, .64, 0, '#b3261c'), can(.05, .42, 0, .42, 0, '#d8c24a'), bar(.36, .12, .12, 0, .44, 0, '#b3261c')]);
+const cabinet = () => mergeGeometries([bar(.95, 1.25, .42, 0, .75, 0, '#7f8a83'), bar(1.02, .07, .48, 0, 1.41, 0, '#6b756f'), bar(1.0, .14, .46, 0, .07, 0, '#8f8c84'), bar(.02, 1.0, .02, 0, .78, .215, '#4f5853')]);
+
+const farPole = () => mergeGeometries([post(.11, .18, poleHeight, '#a6a297', 5), bar(.09, .09, 1.9, 0, poleHeight - .5, 0, '#6f7573'), bar(.36, 1.1, .36, 0, 1.1, 0, '#c7a03a')]);
+
+function stand(group, geometry, rows, ground, material, turn = () => 0, range) {
+  if (!rows.length) return;
+  const mesh = new THREE.InstancedMesh(geometry, material, rows.length), model = new THREE.Object3D();
+  rows.forEach((row, index) => {
+    const [x, z] = row.point;
+    model.position.set(x, ground(x, z) - .04, z);
+    model.rotation.y = turn(row);
+    model.updateMatrix();
+    mesh.setMatrixAt(index, model.matrix);
+  });
+  mesh.name = material.name;
+  if (range) mesh.userData.range = range;
+  mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
+}
+
+/** Power lines between the cross-arms and a thicker telephone bundle below them. They fade out with distance. */
+function wires(group, poles, spans, ground, turns) {
+  const positions = [], steps = 7;
+  const line = (a, b, sag) => {
+    for (let step = 0; step < steps; step++) for (const at of [step / steps, (step + 1) / steps]) {
+      positions.push(...[0, 1, 2].map(axis => a[axis] + (b[axis] - a[axis]) * at - (axis === 1 ? sag * 4 * at * (1 - at) : 0)));
+    }
+  };
+  for (const [from, to] of spans) {
+    const ends = [from, to].map(index => ({ at: poles[index].point, y: ground(...poles[index].point), turn: turns[index] }));
+    const sag = Math.hypot(ends[0].at[0] - ends[1].at[0], ends[0].at[1] - ends[1].at[1]) * .018;
+    const spot = ({ at: [x, z], y, turn }, aside, height) => [x + Math.sin(turn) * aside, y + height, z + Math.cos(turn) * aside];
+    const flip = Math.cos(ends[0].turn - ends[1].turn) < 0 ? -1 : 1;
+    for (const [height, half] of arms) for (const side of [-1, 0, 1]) line(spot(ends[0], side * (half - .08), height + .22), spot(ends[1], side * flip * (half - .08), height + .22), sag);
+    for (const drop of [0, .12, .26, .34]) line(spot(ends[0], .16, 5.7 - drop), spot(ends[1], .16 * flip, 5.7 - drop), sag * (1.2 + drop * 2));
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const material = new THREE.LineBasicMaterial({ color: '#17191a', transparent: true, depthWrite: false });
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying float wireAway;\n' + shader.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nwireAway = isOrthographic ? 1e3 : -mvPosition.z;');
+    shader.fragmentShader = 'varying float wireAway;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= .85 * (1. - smoothstep(45., 170., wireAway));\nif (gl_FragColor.a < .02) discard;');
+  };
+  const mesh = new THREE.LineSegments(geometry, material);
+  mesh.layers.set(1);
+  group.add(mesh);
+}
+
+const cell = 128;
+/** Six common plates: crossing ahead, no parking, 30 km/h, pedestrian crossing, one way and slow down. */
+function plates() {
+  const canvas = document.createElement('canvas');
+  canvas.width = cell * 8;
+  canvas.height = cell;
+  const ctx = canvas.getContext('2d');
+  const at = (index, paint) => {
+    ctx.save();
+    ctx.translate(cell * (index + .5), cell / 2);
+    paint();
+    ctx.restore();
+  };
+  const disc = (radius, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(0, 0, radius, 0, 7); ctx.fill(); };
+  const shape = (points, fill) => { ctx.fillStyle = fill; ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.fill(); };
+  const walker = ink => { disc(0, ink); ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(2, -20, 7, 0, 7); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(2, -10); ctx.lineTo(0, 8); ctx.lineTo(-12, 26); ctx.moveTo(0, 8); ctx.lineTo(13, 25); ctx.moveTo(-13, 0); ctx.lineTo(2, -6); ctx.lineTo(14, 3); ctx.stroke(); };
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const index of [0, 5]) at(index, () => {
+    shape([[0, -54], [60, 50], [-60, 50]], '#c8281e');
+    shape([[0, -34], [42, 39], [-42, 39]], '#f2c21b');
+    if (index) { ctx.fillStyle = '#1a1a1a'; ctx.font = '900 25px sans-serif'; ctx.fillText('천천히', 0, 24, 60); } else { ctx.translate(0, 12); ctx.scale(.75, .75); walker('#1a1a1a'); }
+  });
+  at(1, () => { disc(58, '#c8281e'); disc(46, '#24579c'); ctx.strokeStyle = '#c8281e'; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(-34, -34); ctx.lineTo(34, 34); ctx.stroke(); });
+  at(2, () => { disc(58, '#c8281e'); disc(45, '#f4f3ec'); ctx.fillStyle = '#181818'; ctx.font = '900 56px sans-serif'; ctx.fillText('30', 0, 4); });
+  at(3, () => { shape([[-54, -54], [54, -54], [54, 54], [-54, 54]], '#1f57a4'); shape([[0, -46], [42, 34], [-42, 34]], '#f4f3ec'); ctx.translate(0, 8); ctx.scale(.7, .7); walker('#16365f'); });
+  at(4, () => { shape([[-54, -54], [54, -54], [54, 54], [-54, 54]], '#1f57a4'); shape([[0, -42], [26, -8], [10, -8], [10, 40], [-10, 40], [-10, -8], [-26, -8]], '#f4f3ec'); });
+  // A road guide sign and a plain patch for posts and backs.
+  at(6, () => { shape([[-62, -40], [62, -40], [62, 40], [-62, 40]], '#1b6a43'); ctx.strokeStyle = '#f0f2ea'; ctx.lineWidth = 4; ctx.strokeRect(-57, -35, 114, 70); ctx.fillStyle = '#f0f2ea'; ctx.font = '800 26px sans-serif'; ctx.fillText('광주시청', 0, -12, 100); ctx.fillText('↑', 0, 18); });
+  at(7, () => { shape([[-64, -64], [64, -64], [64, 64], [-64, 64]], '#8b9292'); });
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ name: 'Street signs', map, alphaTest: .4, roughness: .5, side: THREE.DoubleSide });
+}
+
+function signs(group, rows, ground) {
+  const batch = new GeometryBatch(), patch = [[7.4 / 8, .4], [7.6 / 8, .4], [7.6 / 8, .6]];
+  const quad = (spots, index) => {
+    const [left, right] = [(index + .02) / 8, (index + .98) / 8], uv = index === 7 ? [patch[0], patch[1], patch[2], patch[0]] : [[left, 0], [right, 0], [right, 1], [left, 1]];
+    batch.triangle(spots[0], spots[1], spots[2], [uv[0], uv[1], uv[2]]);
+    batch.triangle(spots[0], spots[2], spots[3], [uv[0], uv[2], uv[3]]);
+  };
+  for (const { id, point: [x, z], toRoad: [dx, dz], role, code } of rows) {
+    const guide = role === 'guide_sign', seed = hashId(id), y = ground(x, z), height = guide ? 5.4 : 2.9, size = guide ? 1.35 : .34;
+    // Plates face the traffic, square to the way to the road.
+    const [ax, az] = [dx, dz], lift = guide ? .85 : .34, reach = guide ? 1.9 : 0;
+    for (const [px, pz] of [[ax * .04, az * .04], [-az * .04, ax * .04]]) quad([[x - px, y - .1, z - pz], [x + px, y - .1, z + pz], [x + px, y + height + .2, z + pz], [x - px, y + height + .2, z - pz]], 7);
+    if (guide) quad([[x, y + height - .05, z], [x + ax * 2.6, y + height - .05, z + az * 2.6], [x + ax * 2.6, y + height + .05, z + az * 2.6], [x, y + height + .05, z]], 7);
+    const face = guide ? 6 : code === 'AET008' ? 0 : code === 'AET009' ? 1 + seed % 2 : code === 'AET010' ? 3 + seed % 2 : 5, off = .06;
+    const [cx, cz] = [x + ax * reach - az * off, z + az * reach + ax * off], cy = y + height;
+    quad([[cx - ax * size, cy - lift, cz - az * size], [cx + ax * size, cy - lift, cz + az * size], [cx + ax * size, cy + lift, cz + az * size], [cx - ax * size, cy + lift, cz - az * size]], face);
+  }
+  const mesh = batch.mesh(plates(), { receive: true });
+  if (!mesh) return;
+  mesh.name = 'Street signs';
+  group.add(mesh);
+}
+
+/** Poles, wires, signs, hydrants and cabinets stand where the city records them. Their shapes and the wires are drawn. */
+export function assembleFixtures(group, data, ground, compact) {
+  const rows = Map.groupBy(data.street.signals.filter(row => row.role), row => row.role), poles = rows.get('utility_pole') ?? [];
+  const plain = name => new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .8 });
+  const spans = wireSpans(poles.map(row => row.point), data.structures.buildings), along = poles.map(() => [0, 0]);
+  for (const [a, b] of spans) {
+    const dx = poles[b].point[0] - poles[a].point[0], dz = poles[b].point[1] - poles[a].point[1], length = Math.hypot(dx, dz);
+    for (const index of [a, b]) {
+      const sign = along[index][0] * dx + along[index][1] * dz < 0 ? -1 : 1;
+      along[index][0] += dx / length * sign;
+      along[index][1] += dz / length * sign;
+    }
+  }
+  // The cross-arms lie square to the wires.
+  const turns = along.map(([dx, dz]) => Math.atan2(-dz, dx) + (dx || dz ? 0 : .4)), turnOf = new Map(poles.map((row, index) => [row, turns[index]]));
+  const material = plain('Utility poles');
+  for (const loaded of [false, true]) stand(group, pole(loaded), poles.filter((row, index) => (index % 3 === 0) === loaded), ground, material, row => turnOf.get(row), [6, 120]);
+  stand(group, farPole(), poles, ground, material, row => turnOf.get(row), [120, 400]);
+  wires(group, poles, compact ? spans.filter((_, index) => index % 4) : spans, ground, turns);
+  const boxes = plain('Street boxes');
+  stand(group, hydrant(), rows.get('hydrant') ?? [], ground, boxes);
+  stand(group, cabinet(), rows.get('power_box') ?? [], ground, boxes, ({ id }) => hashId(id) % 4 * Math.PI / 2);
+  signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground);
+}

@@ -1,4 +1,5 @@
 import { areaIndex } from '../mapped/area-index.js';
+import { aside } from '../mapped/aside.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
@@ -33,14 +34,6 @@ export function paintLine(batch, line, ground, width, dash) {
     } else stroke(0, length);
     travelled += length;
   }
-}
-
-export function aside(line, shift) {
-  return line.map(([x, z], index) => {
-    const [ax, az] = line[Math.max(0, index - 1)], [bx, bz] = line[Math.min(line.length - 1, index + 1)];
-    const length = Math.hypot(bx - ax, bz - az) || 1;
-    return [x - (bz - az) / length * shift, z + (bx - ax) / length * shift];
-  });
 }
 
 /** Middle, lane and edge lines for one stretch between junctions, and the stop line before a crossing. */

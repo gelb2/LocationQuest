@@ -142,14 +142,15 @@
         "https://www.data.go.kr/data/15120739/fileData.do",
         "https://www.data.go.kr/data/15120690/fileData.do",
         "https://www.data.go.kr/data/15120708/fileData.do",
-        "https://www.data.go.kr/data/15121143/fileData.do"
+        "https://www.data.go.kr/data/15121143/fileData.do",
+        "https://www.data.go.kr/data/15120820/fileData.do"
       ],
       "publisher": "경기도 광주시",
       "edition": "공간정보 2025-11 · 신호등 2026-05-29",
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "47ddd84640b396f842416e386e39c1bd5a9577ab275f7e8ac423b72b8e321266"
+      "sha256": "250b533a4c45fec657b5675602314e80e304fad3edafac2759cbc748995ef93c"
     },
     "contours": {
       "file": "gyeongan-contours-20251120.geojson.gz",
