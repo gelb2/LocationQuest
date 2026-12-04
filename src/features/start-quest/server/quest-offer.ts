@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { db } from '@/shared/server/postgres'
 import { HttpError } from '@/shared/http/response'
 import { ownedQuest } from '@/entities/quest/web.server'
-import type { QuestOfferResult } from '@/entities/quest/contract'
+import type { QuestOffer, QuestOfferResult } from '@/entities/quest/contract'
 
 function signOffer(accountId: string, runId: string, digest: string) {
   const key = process.env.LOCATIONQUEST_OFFER_KEY
@@ -12,21 +12,20 @@ function signOffer(accountId: string, runId: string, digest: string) {
 }
 
 export async function questOfferForRun(accountId: string, runId: string): Promise<QuestOfferResult | undefined> {
-  const { rows: [row] } = await db().query<{
+  const { rows } = await db().query<{
     issue_id: string | null; action: string; place_name: string; entrance_label: string
-    duration_seconds: number; offer_digest: Buffer | null
+    duration_seconds: number; offer_digest: Buffer | null; retry: boolean
   }>('SELECT * FROM quest_offer_for_run($1, $2)', [accountId, runId])
-  if (!row) return undefined
-  if (row.issue_id) return { outcome: 'open', issueId: row.issue_id }
-  if (!row.offer_digest) return { outcome: 'no_candidate' }
-  const digest = row.offer_digest.toString('hex')
-  return {
-    outcome: 'offer',
-    offer: {
+  if (!rows.length) return undefined
+  if (rows[0].issue_id) return { outcome: 'open', issueId: rows[0].issue_id }
+  const [offer, missed] = rows.flatMap<QuestOffer>(row => {
+    const digest = row.offer_digest?.toString('hex')
+    return digest ? {
       action: row.action, place: row.place_name, entrance: row.entrance_label,
-      durationSeconds: row.duration_seconds, offerToken: digest + '.' + signOffer(accountId, runId, digest),
-    },
-  }
+      durationSeconds: row.duration_seconds, offerToken: digest + '.' + signOffer(accountId, runId, digest), retry: row.retry,
+    } : []
+  })
+  return offer ? { outcome: 'offer', offer, missed } : { outcome: 'no_candidate' }
 }
 
 export async function acceptQuestOffer(accountId: string, runId: string, requestKey: string | null, offerToken: unknown) {

@@ -25,6 +25,7 @@ from check_program_admin import check_program_admin
 from check_journey import check_journey
 from check_ranking import check_ranking
 from check_quest_cms import check_quest_cms
+from check_second_chance import check_second_chance
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
 from check_hosted_offer import check_hosted_offer
 from check_location_approval import check_location_approval
@@ -503,6 +504,8 @@ def verify(port):
                 assert request("GET", preview)[0] == 401
                 status, _, image = request("GET", preview, raw=True, Cookie=cookie)
                 assert status == 200 and image == previews[0].read_bytes()
+                status, _, small = request("GET", preview + "?size=small", raw=True, Cookie=cookie)
+                assert status == 200 and small[8:12] == b"WEBP" and len(small) < len(image)
                 page = "/admin/submissions/" + submission
                 endpoint = "/api" + page
                 review_body = json.dumps({"stateVersion": 2, "decision": "approved", "reason": "시험 사진 조건 확인"})
@@ -549,7 +552,7 @@ def verify(port):
                 assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{following}'") == "expired"
                 assert query(f"SELECT count(*) FROM quest_submissions WHERE issue_id = '{following}'") == "0"
                 status, _, exhausted = request("GET", path, Cookie=cookie)
-                assert status == 200 and json.loads(exhausted)["outcome"] == "no_candidate"
+                assert status == 200 and json.loads(exhausted)["offer"]["retry"]
                 print("쓰기 행 수. 수락 동시 2건 3행, 재촬영을 포함한 촬영 세션 5행, 사진 접수 6행, 승인 5행, 동시 수령 1행.")
             check_exhausted_review(request, query, origin, cookie)
             check_photo_reuse(request, query, cookie)
@@ -585,6 +588,7 @@ def verify(port):
             check_ranking(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()), cookie)
             check_journey(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
             check_photo_holds(request, query, inspect_oidc_photo, test_photo, photos[0], cookie)
+            check_second_chance(request, query, inspect_oidc_photo, test_photo)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"

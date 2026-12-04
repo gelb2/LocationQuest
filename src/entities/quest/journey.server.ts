@@ -57,11 +57,11 @@ export async function missionPlace(issueId: string) {
   return row?.id
 }
 
-/** Courses in which every mission has already been given out. */
+/** Courses in which every mission has been given out and no missed one can be taken again. */
 export async function walkedCourses(accountId: string) {
   const { rows } = await db().query<{ id: string }>(
     `SELECT issue.run_id AS id FROM program_participations participant JOIN quest_issues issue USING (participation_id)
-     WHERE participant.account_id = $1 GROUP BY issue.run_id
+     WHERE participant.account_id = $1 AND NOT quest_retry_left(issue, statement_timestamp()) GROUP BY issue.run_id
      HAVING count(*) >= (SELECT count(*) FROM course_slots slot WHERE slot.run_id = issue.run_id)`, [accountId])
   return rows.map(row => row.id)
 }

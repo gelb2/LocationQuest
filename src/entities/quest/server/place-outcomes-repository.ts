@@ -13,7 +13,7 @@ export async function placeOutcomes(days = 30) {
     `SELECT place.place_id AS id, version.name, version.area_code AS "areaCode",
        count(DISTINCT issue.issue_id)::integer AS issued,
        count(DISTINCT issue.issue_id) FILTER (WHERE issue.state = 'approved')::integer AS approved,
-       count(DISTINCT issue.issue_id) FILTER (WHERE issue.state = 'expired'
+       count(DISTINCT issue.issue_id) FILTER (WHERE issue.state = 'expired' OR missed.issue_id IS NOT NULL
          OR (issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at < statement_timestamp()))::integer AS expired,
        count(DISTINCT issue.issue_id) FILTER (WHERE issue.state = 'in_review')::integer AS waiting,
        count(photo.submission_id)::integer AS photos,
@@ -24,6 +24,7 @@ export async function placeOutcomes(days = 30) {
      JOIN quest_definitions definition USING (definition_id)
      JOIN places place USING (place_id)
      JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+     LEFT JOIN quest_missed_attempts missed ON missed.issue_id = issue.issue_id
      LEFT JOIN quest_submissions photo ON photo.issue_id = issue.issue_id
      LEFT JOIN capture_sessions capture ON capture.capture_session_id = photo.capture_session_id
      WHERE issue.started_at > statement_timestamp() - make_interval(days => $1)
