@@ -145,19 +145,15 @@ def build_mobility(osm, official, frame, elevation, water, surveyed_street=None)
     return {"roads": roads, "bikePaths": bike, "bridges": bridges}
 
 
-def build_structures(osm, supplemental, frame, elevation, water):
+def build_structures(osm, frame, elevation, water):
     buildings = []
-    merged = [(sid, geom, tags, version, [], "osm") for sid, geom, tags, version in osm]
-    merged.extend((*entry, "building_coverage") for entry in supplemental)
-    for sid, geom, tags, version, origins, source in merged:
+    for sid, geom, tags, version in osm:
         if tags.get("building", "no") in ("no", "construction") or geom.geom_type not in ("Polygon", "MultiPolygon"):
             continue
         height, quality = quality_height(tags, geom.area)
-        for item in polygons(source, sid, geom.difference(water), frame.extent, name=tags.get("name"),
+        for item in polygons("osm", sid, geom.difference(water), frame.extent, name=tags.get("name"),
                              version=version, role=tags["building"], heightM=height, heightQuality=quality):
             item["baseY"] = base_at(elevation, item)
-            if origins:
-                item["upstream"] = origins
             item["roof"] = "pitched" if tags.get("roof:shape") in ("gabled", "hipped") else "flat"
             buildings.append(item)
     return {"buildings": buildings}

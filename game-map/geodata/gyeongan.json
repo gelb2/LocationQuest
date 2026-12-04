@@ -96,17 +96,16 @@
       "crs": "EPSG:4326",
       "sha256": "d00e02057b6ca17c456112f75fe8318297066de05c8e971ed81b65964cdb14c7"
     },
-    "building_coverage": {
-      "file": "gyeongan-overture-2026-11-18.geojson.gz",
-      "archive": "source/gyeongan-overture-2026-11-18.geojson.gz",
-      "catalog": "https://docs.overturemaps.org/guides/buildings/",
-      "download": "s3://overturemaps-us-west-2/release/2026-11-18.0/theme=buildings/type=building/",
-      "publisher": "Overture Maps Foundation",
-      "edition": "2026-11-18.0",
-      "license": "ODbL-1.0",
+    "gis_buildings": {
+      "file": "gyeongan-gis-20261109.geojson.gz",
+      "archive": "source/gyeongan-gis-20261109.geojson.gz",
+      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+      "publisher": "국토교통부 GIS건물통합정보 · V-World",
+      "edition": "2026-11-09 경기도 전체데이터",
+      "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "457860b9f923187e1b591a5c7448d3f7aed78ba74448a001d5b2b624b698762b"
+      "sha256": "a93ccc358cb299cc1e05b9b95312cdf384552903cc8613f988ec2b2b61980e8a"
     },
     "building_register": {
       "file": "gyeongan-buildings-202609.geojson.gz",

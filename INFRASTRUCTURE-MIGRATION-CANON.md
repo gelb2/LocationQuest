@@ -31,6 +31,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 | DB | Neon 무료 조직 `LocationQuest`의 PostgreSQL 16, 싱가포르. 무료 한도는 저장 1GB와 월 100 CU-시간이다. 다른 프로젝트가 쓰는 Vercel 연결 Neon 조직과 분리돼 있다. |
 | 사진 | 싱가포르의 Vercel Blob 비공개 저장소 |
 | 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. DB 소유자 연결은 저장하지 않는다. 마이그레이션할 때 Neon 콘솔에서 받는다. |
+| 자료 수집 계정 | V-World(국토교통부 공간정보). 사용자의 카카오 통합로그인을 쓴다. 2026-12-04에 Safari에서 로그인해 건물 파일을 받았다. 비밀번호·세션·인증키를 저장하지 않으며 오픈API 인증키는 발급하지 않았다. 공공데이터포털 파일은 로그인 없이 받는다. |
 
 새 마이그레이션은 DB 소유자의 직접 연결로 먼저 적용하고 `db/runtime-grants.sql`을 다시 실행한 뒤 웹을 배포한다. 익명 참가와 닉네임 로그인에는 `LOCATIONQUEST_WEB_ORIGIN`이 필요하다. 운영자 인증 앱 키는 `LOCATIONQUEST_OPERATOR_KEY`로 암호화한다. SNS 연동에 쓸 OIDC 클라이언트는 아직 등록하지 않았다.
 
