@@ -48,7 +48,7 @@ Blender를 쓰면 .blend와 웹용 .glb를 남긴다. 코드에서 조립하는 
 
 현재 경안천의 교량은 새 출력 폴더에서 Blender 원본과 GLB를 함께 생성한다. 표면은 Poly Haven 입력의 SHA-256, 변환 크기·품질, 출력 SHA-256을 기록한다. 인물 접지는 GLB 상판을 읽어 확인한다. 콘크리트 타일의 AO와 조립본의 베이크 UV 및 실시간 그림자의 역할은 [광원·효과 정본](LIGHTING-EFFECTS-CANON.md)에서 대조한다. [경안천 생성 명령과 산출물](../game-map/README.md#제작-파일-다시-만들기)
 
-경안천 녹지는 Poly Haven CC0 잔디의 색·GL 노멀·거칠기 맵을 사용한다. 바위 흙과 같은 재질 합성에서 녹지 마스크로 섞는다. 2D는 같은 잔디 원본의 저해상도 색을 사용한다. [Grass Ground 원본](https://polyhaven.com/a/grass_ground) · [변환 해시와 해상도](../game-map/atlas/surface-sources.json)
+경안천 녹지는 Poly Haven CC0 잔디의 색·GL 노멀·거칠기 맵을 사용한다. 바위 흙과 같은 재질 합성에서 녹지 마스크로 섞는다. [Grass Ground 원본](https://polyhaven.com/a/grass_ground) · [변환 해시와 해상도](../game-map/atlas/surface-sources.json)
 
 
 ## 실제 건물 외관 제작 투두

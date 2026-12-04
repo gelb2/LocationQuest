@@ -1,50 +1,62 @@
-export function pixelMarkers(canvas, places, select) {
-  let labels = [];
+const ink = '#172c31', colors = { live: ['#2f7de1', '#8fc0ff', '#1d52a0'], done: ['#3f9a63', '#8ed6a5', '#256842'], chosen: ['#fac84d', '#fff0b8', '#c98a1c'], other: ['#efe2b0', '#fffbe6', '#b39f63'] };
+const check = [[-2, 0], [-1, 1], [0, 0], [1, -1], [2, -2]];
+
+/** Pins are drawn in the pixels of the map. Names are text, so they stay sharp. */
+export function pixelMarkers(canvas, layer, places, select) {
+  const sprites = new Map(), labels = new Map();
+  let shown = [];
+
+  function pin(kind, half) {
+    const key = kind + half;
+    if (sprites.has(key)) return sprites.get(key);
+    const sprite = document.createElement('canvas'), ctx = sprite.getContext('2d'), [fill, light, shade] = colors[kind], size = half * 2 + 1;
+    sprite.width = sprite.height = size;
+    for (let y = -half; y <= half; y++) for (let x = -half; x <= half; x++) {
+      const off = kind === 'live' ? Math.round(Math.hypot(x, y) * 1.12) : Math.abs(x) + Math.abs(y);
+      if (off > half) continue;
+      ctx.fillStyle = off > half - 2 ? ink : off === half - 2 ? x + y < 0 ? light : shade : fill;
+      ctx.fillRect(x + half, y + half, 1, 1);
+    }
+    ctx.fillStyle = kind === 'done' ? '#f6f9f6' : ink;
+    for (const [x, y] of kind === 'done' ? check : kind === 'live' ? [] : [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillRect(x + half, y + half, 1, 1);
+    sprites.set(key, sprite);
+    return sprite;
+  }
+
+  function name(place, x, y) {
+    let label = labels.get(place.id);
+    if (!label) {
+      label = document.createElement('span');
+      label.textContent = place.title;
+      label.style.cssText = `position:absolute;left:0;top:0;padding:2px 7px 3px;background:${ink};color:#f6f9f6;font-size:13px;font-weight:700;line-height:1.35;white-space:nowrap;box-shadow:0 0 0 2px #f6f9f6`;
+      layer.append(label);
+      labels.set(place.id, label);
+    }
+    label.hidden = false;
+    label.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`;
+  }
+
   return {
-    draw(ctx, camera, active, size) {
-      labels = places.flatMap((place, index) => {
-        if (!place.point) return [];
-        const [px, py] = camera.project(...place.point, place.baseY + 4);
-        const chosen = active === place.id;
-        ctx.save();
-        ctx.translate(Math.round(px), Math.round(py));
-        ctx.scale(size, size);
-        ctx.beginPath();
-        ctx.moveTo(0, -7);
-        ctx.lineTo(7, 0);
-        ctx.lineTo(0, 7);
-        ctx.lineTo(-7, 0);
-        ctx.closePath();
-        ctx.fillStyle = place.live ? '#2f7de1' : place.done ? '#3f9a63' : chosen ? '#fac84d' : '#e9dfaf';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#172c31';
-        ctx.stroke();
-        if (chosen) {
-          ctx.font = '700 10px system-ui';
-          const length = Math.ceil(ctx.measureText(place.title).width);
-          ctx.fillStyle = '#172c31';
-          ctx.fillRect(-length / 2 - 4, -24, length + 8, 14);
-          ctx.fillStyle = '#f6f9f6';
-          ctx.textAlign = 'center';
-          ctx.fillText(place.title, 0, -13);
-        }
-        ctx.restore();
-        return { index, px, py };
-      });
+    draw(ctx, camera, active, time, scale) {
+      for (const label of labels.values()) label.hidden = true;
+      shown = [];
+      const chosenLast = places.map((place, index) => ({ place, index })).filter(({ place }) => place.point).sort((a, b) => (a.place.id === active) - (b.place.id === active) || a.place.point[1] - b.place.point[1]);
+      for (const { place, index } of chosenLast) {
+        const [x, y] = camera.project(...place.point, place.baseY).map(Math.round), chosen = place.id === active || place.id === 'mission';
+        if (x < -20 || y < -20 || x > canvas.width + 20 || y > canvas.height + 40) continue;
+        const kind = place.live ? 'live' : place.done ? 'done' : chosen || place.unnamed ? 'chosen' : 'other', half = chosen ? 9 : place.live ? 6 : 7;
+        const lift = place.live ? 0 : half + 3 + (chosen && Math.floor(time / 320) % 2 ? 2 : 0);
+        ctx.fillStyle = '#0c16208c';
+        ctx.fillRect(x - 3, y - 1, 7, 3);
+        ctx.fillRect(x - 5, y, 11, 1);
+        ctx.drawImage(pin(kind, half), x - half, y - lift - half);
+        if (chosen && !place.unnamed) name(place, (x + .5) * scale, (y - lift - half - 3) * scale);
+        shown.push({ index, x: (x + .5) * scale, y: (y - lift) * scale });
+      }
     },
     pick(clientX, clientY) {
-      const box = canvas.getBoundingClientRect();
-      const x = (clientX - box.left) * canvas.width / box.width;
-      const y = (clientY - box.top) * canvas.height / box.height;
-      let closest, distance = 24 * canvas.width / box.width;
-      for (const label of labels) {
-        const gap = Math.hypot(x - label.px, y - label.py);
-        if (gap > distance || (gap === distance && closest !== undefined)) continue;
-        closest = label.index;
-        distance = gap;
-      }
-      if (closest !== undefined) select(closest);
+      const box = layer.getBoundingClientRect(), near = shown.map(({ index, x, y }) => ({ index, gap: Math.hypot(clientX - box.left - x, clientY - box.top - y) })).filter(({ gap }) => gap <= 24);
+      if (near.length) select(near.reduce((a, b) => b.gap < a.gap ? b : a).index);
     },
   };
 }

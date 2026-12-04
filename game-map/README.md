@@ -122,7 +122,7 @@ macOS Chrome 세로 창에서 2D와 3D를 열었다. 시장에서 교량과 공�
 
 ## 실제 지형의 표면층
 
-2D는 흙·자갈·풀·젖은 흙·하상·흐름에 다른 픽셀 타일을 쓰고, 미터 좌표에 고정한다. 3D는 표면 마스크의 R에 물, G에 제방 습윤, B에 녹지, A에 물체 접촉 음영을 담아 한 지면 재질에서 합성한다. 길도 같은 접촉 채널을 받는다. 3D 잔디는 Charlotte Baglioni의 색·GL 노멀·거칠기 자료를 사용한다. 물은 하상에 자갈 무늬를 비추고 중간 물색, 잔물결, 평면 반사와 포말을 순서대로 합성한다. [Grass Ground · CC0](https://polyhaven.com/hi/a/grass_ground) · [표면 데이터](src/mapped/surface-detail.js) · [3D 지면](src/world-real/terrain-shader.js) · [3D 수면](src/world-real/water-shader.js)
+2D는 땅의 종류마다 픽셀 무늬를 코드로 그리고 지도 좌표에 고정한다. 3D는 표면 마스크의 R에 물, G에 제방 습윤, B에 녹지, A에 물체 접촉 음영을 담아 한 지면 재질에서 합성한다. 길도 같은 접촉 채널을 받는다. 3D 잔디는 Charlotte Baglioni의 색·GL 노멀·거칠기 자료를 사용한다. 물은 하상에 자갈 무늬를 비추고 중간 물색, 잔물결, 평면 반사와 포말을 순서대로 합성한다. [Grass Ground · CC0](https://polyhaven.com/hi/a/grass_ground) · [표면 데이터](src/mapped/surface-detail.js) · [3D 지면](src/world-real/terrain-shader.js) · [3D 수면](src/world-real/water-shader.js)
 
 ## 실제 지형판 검사
 

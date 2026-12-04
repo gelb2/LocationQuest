@@ -219,29 +219,6 @@ test('Songjeong rail contact shadows cover each post and stay on the rendered de
   }
 });
 
-test('the 2D map joins both Songjeong approaches across the deck', async () => {
-  const { bridgePavingRing } = await import('./mapped/bridge-details.js');
-  const { songjeongApproaches } = await import('./mapped/bridge-approach.js');
-  const { drawBridge } = await import('./pixel-real/bridge.js');
-  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
-  const bridge = data.mobility.bridges.find(item => item.sourceId === 'bridges/9');
-  const approach = songjeongApproaches(data, groundSampler(data.elevation));
-  assert.equal(approach.links.length, 2);
-  const fills = [];
-  let path;
-  const context = {
-    beginPath() { path = []; },
-    moveTo(x, y) { path.push([x, y]); },
-    lineTo(x, y) { path.push([x, y]); },
-    fill() { fills.push(path); },
-    closePath() {}, save() {}, restore() {}, clip() {}, stroke() {}, setLineDash() {}, fillRect() {},
-  };
-  drawBridge(context, bridge, { project: (x, z) => [x, z], scale: .5 }, false, data.surface.water, approach.links);
-  const ring = bridgePavingRing(approach.links);
-  assert.equal(ring.length, 5);
-  assert.deepEqual(fills.at(-1), ring);
-});
-
 test('the bank material spans the actual edge from submerged to terrain height', async () => {
   const { Color, Group, MeshStandardMaterial } = await import('three');
   const { assembleBankJoin, bankStations } = await import('./world-real/bank-join.js');
@@ -317,17 +294,14 @@ test('sparse specular points stay on window glass or the exposed top of bridge r
   }
 });
 
-test('sunlight projects from upper left in 2D and the default 3D cameras', async () => {
+test('sunlight projects from upper left in the default 3D cameras', async () => {
   const { Vector3 } = await import('three');
   const { profiles, projectShadow } = await import('./lighting.js');
-  const { pixelProjection } = await import('./pixel-real/projection.js');
   const { mappedCamera } = await import('./world-real/camera.js');
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
   const cameras = mappedCamera(canvas, [-150, -150, 150, 150], {
     compact: false, reduced: true, ground: () => 0, changed() {},
   });
-  const pixel = pixelProjection(900, 600, [0, 0], 1);
-  const [cx, cy] = pixel(0, 0);
   try {
     cameras.resize(900, 600);
     const assertProjectedSun = camera => {
@@ -340,8 +314,6 @@ test('sunlight projects from upper left in 2D and the default 3D cameras', async
         const [x, z] = projectShadow(0, 0, 8, sun.position);
         const shadow = new Vector3(x, 2, z).project(camera);
         assert.ok(shadow.x > center.x && shadow.y < center.y);
-        const [px, py] = pixel(x, z);
-        assert.ok(px > cx && py > cy);
       }
     };
     cameras.reset();
@@ -442,26 +414,6 @@ test('2D input distinguishes picking from panning and detaches on close', async 
   event('pointerup', 20, 20);
   assert.deepEqual(picks, [[11, 11]]);
   assert.deepEqual(moves, [[6, 1]]);
-});
-
-test('the Songjeong approaches share the projected deck corners in 2D', async () => {
-  const { songjeongApproaches, roadLift } = await import('./mapped/bridge-approach.js');
-  const { pixelProjection } = await import('./pixel-real/projection.js');
-  const { traceRoadApproach } = await import('./pixel-real/road-approach.js');
-  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
-  const approach = songjeongApproaches(data, groundSampler(data.elevation));
-  const bridge = data.mobility.bridges.find(item => item.id === approach.bridgeId);
-  const project = pixelProjection(800, 600, bridge.point, 1);
-  assert.equal(approach.links.length, 2);
-  for (const link of approach.links) {
-    const points = [];
-    const add = (x, y) => points.push([x, y]);
-    traceRoadApproach({ beginPath() {}, moveTo: add, lineTo: add, closePath() {} }, link, project);
-    assert.equal(points.length, link.frames.length * 2);
-    assert.deepEqual(points.slice(link.frames.length - 1, link.frames.length + 1),
-      link.hits.map(({ point }) => project(...point, bridge.deckY)));
-    assert.deepEqual([points[0], points.at(-1)], link.frames[0].map(([x, , z]) => project(x, z, approach.surface(x, z) + roadLift)));
-  }
 });
 
 test('the first Songjeong approach meets road and deck without changing the wet shore', async () => {
