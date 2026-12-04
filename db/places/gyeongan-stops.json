@@ -1,0 +1,199 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "6d30b80e-afb3-5363-8adb-7e81d55178f9",
+    "name": "경안동 정류장 걷기"
+  },
+  "course": {
+    "runId": "cdabaf62-79ca-56cd-b045-a135c0cb0c9a",
+    "version": 1
+  },
+  "source": {
+    "provider": "경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15120724/fileData.do"
+  },
+  "publishReason": "광주시 공간정보 좌표로 등록. 현장 확인 전",
+  "places": [
+    {
+      "name": "광주클리닉앞(경안시장) 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/529",
+      "latitude": 37.408836,
+      "longitude": 127.258623,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 960
+    },
+    {
+      "name": "시장입구 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/556",
+      "latitude": 37.409647,
+      "longitude": 127.257503,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "시장앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/330",
+      "latitude": 37.40952,
+      "longitude": 127.256796,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "삼성병원앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/552",
+      "latitude": 37.409368,
+      "longitude": 127.256309,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "금호리첸시아 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/1078",
+      "latitude": 37.408837,
+      "longitude": 127.255881,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "국민은행앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/11",
+      "latitude": 37.408841,
+      "longitude": 127.260577,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 840
+    },
+    {
+      "name": "광주시외버스터미널앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/402",
+      "latitude": 37.409916,
+      "longitude": 127.260831,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "참조은 병원 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/751",
+      "latitude": 37.410699,
+      "longitude": 127.260369,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "송정교(경화여고·광주고) 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/123",
+      "latitude": 37.413712,
+      "longitude": 127.259539,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 780
+    },
+    {
+      "name": "송정교앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/341",
+      "latitude": 37.414485,
+      "longitude": 127.260008,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "광주고입구 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/1109",
+      "latitude": 37.413969,
+      "longitude": 127.262007,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "본갈비앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/449",
+      "latitude": 37.414011,
+      "longitude": 127.264228,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "송정소방서 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/180",
+      "latitude": 37.414976,
+      "longitude": 127.264233,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "송정펌프장앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/221",
+      "latitude": 37.414576,
+      "longitude": 127.266077,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "제일정형외과앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/640",
+      "latitude": 37.413262,
+      "longitude": 127.257111,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 1380
+    },
+    {
+      "name": "파발교·최영일산부인과 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/561",
+      "latitude": 37.413697,
+      "longitude": 127.255959,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "파발교상단교차로 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/1116",
+      "latitude": 37.414539,
+      "longitude": 127.256268,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    },
+    {
+      "name": "파발교하단 정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "record": "stop/1",
+      "latitude": 37.414032,
+      "longitude": 127.254752,
+      "address": "경기도 광주시 경안동 일대",
+      "durationSeconds": 600
+    }
+  ]
+}

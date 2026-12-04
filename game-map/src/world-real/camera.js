@@ -30,7 +30,7 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
     let outside = false;
     for (let part = .1; part <= 1; part += .02) {
       const [x, y, z] = ['x', 'y', 'z'].map(key => orbit.target[key] + (position[key] - orbit.target[key]) * part);
-      const below = y < roofAt(x, z) + (part > .6 ? roofClearance : 1);
+      const below = y < roofAt(x, z) + (part > .6 ? roofClearance : 2.4);
       if (below && outside) return true;
       outside ||= !below;
     }
