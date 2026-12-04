@@ -23,6 +23,8 @@ import { assembleFixtures } from './street-fixtures.js';
 import { assembleStreetObjects } from './street-objects.js';
 import { woodland } from '../mapped/woodland.js';
 import { makeBirds } from './birds.js';
+import { assembleGreenhouses } from './greenhouses.js';
+import { assembleOldTown } from './old-town.js';
 import { roadHeight } from './road-height.js';
 import { makeTraffic } from './traffic.js';
 import { makeWalkers } from './walkers.js';
@@ -56,6 +58,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const hospital = hospitalPlan(data.structures.buildings);
   const gaTower = gaTowerPlan(data.structures.buildings);
   const replaced = new Set([terminal, hospital, gaTower].filter(Boolean).map(plan => plan.item.id));
+  for (const { id, roof, role } of data.structures.buildings) if (roof === 'hanok' || role === 'greenhouse') replaced.add(id);
   const frontage = terminal ? terminalGrade(terminal, ground) : undefined;
   const base = frontage?.surface ?? ground;
   const grade = bridgeGrade(data), roadAt = grade.over(base);
@@ -74,6 +77,8 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
   assembleBuildingDetails(surroundingBuildings, data, replaced, compact);
   const shops = assembleGroundFloors(surroundingBuildings, data, terrainAt, replaced, compact);
+  const fronts = assembleOldTown(surroundingBuildings, data, terrainAt, mats);
+  assembleGreenhouses(surroundingBuildings, data.structures.buildings);
   assembleParking(world, data, terrainAt, mats.laneWhite, compact);
   if (hospital) {
     const exterior = hospitalMaterials(mats.street);
@@ -107,11 +112,11 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   assembleFixtures(world, data, roadAt, compact);
   const traffic = makeTraffic(world, data, roadHeight(data, roadAt), compact);
   const walkers = makeWalkers(world, data, roadAt, compact);
-  const birds = makeBirds(world, data.surface.water, data.elevation.waterY, compact);
+  const birds = makeBirds(world, data, compact);
   const cover = makeGroundCover(data, terrainAt, compact);
   world.add(cover.mesh);
   assembleShoreDetails(world, shoreDetails(data), terrainAt);
-  assembleBankJoin(world, data, terrainAt, mats.wetBank);
+  assembleBankJoin(world, data, terrainAt, mats.wetBank, mats.gardenWall);
 
   const detailRange = makeDetailRange(world, compact);
 
@@ -119,10 +124,12 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     reflection, compact, resolution: compact ? 320 : 640, bedColor: mats.riverbed, materialLayers: mats.detail,
   });
   lifetime.defer(() => water.dispose());
-  if (water.mesh.isReflector) resources.externalMaterial(water.mesh.material);
-  scene.add(water.mesh);
+  for (const mesh of water.meshes) {
+    if (mesh.isReflector) resources.externalMaterial(mesh.material);
+    scene.add(mesh);
+  }
 
-  const shore = makeShoreHighlights(data.surface.water, data.manifest.bounds, data.elevation.waterY);
+  const shore = makeShoreHighlights(data);
   scene.add(shore.mesh);
   const sky = riverSky(compact);
   scene.add(sky.mesh);
@@ -146,7 +153,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   lifetime.defer(() => reflections.forEach(probe => probe.dispose()));
   const shines = makeObjectReflections(data, compact, renderer.getPixelRatio(), replaced);
   scene.add(shines.mesh);
-  const lighting = mappedLighting(scene, renderer, data.manifest.bounds, compact);
+  const lighting = mappedLighting(scene, renderer, data.manifest.bounds, compact, ground);
   lifetime.defer(() => lighting.dispose());
 
   function light(dusk) {
@@ -165,6 +172,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   return {
     scene,
     roadAt,
+    fronts,
     // The three modelled buildings are taller than the height their record carries.
     tops: new Map([
       terminal && [terminal.item.id, terminal.floor + terminal.eave + 2], hospital && [hospital.item.id, hospital.upperRoof], gaTower && [gaTower.item.id, gaTower.roof],

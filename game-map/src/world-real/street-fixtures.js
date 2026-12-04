@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { regionFor } from '../mapped/regions.js';
 import { hashId } from '../mapped/spatial.js';
 import { wireSpans } from '../mapped/wires.js';
 import { GeometryBatch } from './geometry.js';
@@ -71,7 +72,7 @@ function wires(group, poles, spans, ground, turns) {
 
 const cell = 128;
 /** Six common plates: crossing ahead, no parking, 30 km/h, pedestrian crossing, one way and slow down. */
-function plates() {
+function plates(name) {
   const canvas = document.createElement('canvas');
   canvas.width = cell * 8;
   canvas.height = cell;
@@ -97,7 +98,7 @@ function plates() {
   at(3, () => { shape([[-54, -54], [54, -54], [54, 54], [-54, 54]], '#1f57a4'); shape([[0, -46], [42, 34], [-42, 34]], '#f4f3ec'); ctx.translate(0, 8); ctx.scale(.7, .7); walker('#16365f'); });
   at(4, () => { shape([[-54, -54], [54, -54], [54, 54], [-54, 54]], '#1f57a4'); shape([[0, -42], [26, -8], [10, -8], [10, 40], [-10, 40], [-10, -8], [-26, -8]], '#f4f3ec'); });
   // A road guide sign and a plain patch for posts and backs.
-  at(6, () => { shape([[-62, -40], [62, -40], [62, 40], [-62, 40]], '#1b6a43'); ctx.strokeStyle = '#f0f2ea'; ctx.lineWidth = 4; ctx.strokeRect(-57, -35, 114, 70); ctx.fillStyle = '#f0f2ea'; ctx.font = '800 26px sans-serif'; ctx.fillText('광주시청', 0, -12, 100); ctx.fillText('↑', 0, 18); });
+  at(6, () => { shape([[-62, -40], [62, -40], [62, 40], [-62, 40]], '#1b6a43'); ctx.strokeStyle = '#f0f2ea'; ctx.lineWidth = 4; ctx.strokeRect(-57, -35, 114, 70); ctx.fillStyle = '#f0f2ea'; ctx.font = '800 26px sans-serif'; ctx.fillText(name, 0, -12, 100); ctx.fillText('↑', 0, 18); });
   at(7, () => { shape([[-64, -64], [64, -64], [64, 64], [-64, 64]], '#8b9292'); });
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -105,7 +106,7 @@ function plates() {
   return new THREE.MeshStandardMaterial({ name: 'Street signs', map, alphaTest: .4, roughness: .5, side: THREE.DoubleSide });
 }
 
-function signs(group, rows, ground) {
+function signs(group, rows, ground, name) {
   const batch = new GeometryBatch(), patch = [[7.4 / 8, .4], [7.6 / 8, .4], [7.6 / 8, .6]];
   const quad = (spots, index) => {
     const [left, right] = [(index + .02) / 8, (index + .98) / 8], uv = index === 7 ? [patch[0], patch[1], patch[2], patch[0]] : [[left, 0], [right, 0], [right, 1], [left, 1]];
@@ -122,7 +123,7 @@ function signs(group, rows, ground) {
     const [cx, cz] = [x + ax * reach - az * off, z + az * reach + ax * off], cy = y + height;
     quad([[cx - ax * size, cy - lift, cz - az * size], [cx + ax * size, cy - lift, cz + az * size], [cx + ax * size, cy + lift, cz + az * size], [cx - ax * size, cy + lift, cz - az * size]], face);
   }
-  const mesh = batch.mesh(plates(), { receive: true });
+  const mesh = batch.mesh(plates(name), { receive: true });
   if (!mesh) return;
   mesh.name = 'Street signs';
   group.add(mesh);
@@ -150,5 +151,5 @@ export function assembleFixtures(group, data, ground, compact) {
   const boxes = plain('Street boxes');
   stand(group, hydrant(), rows.get('hydrant') ?? [], ground, boxes);
   stand(group, cabinet(), rows.get('power_box') ?? [], ground, boxes, ({ id }) => hashId(id) % 4 * Math.PI / 2);
-  signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground);
+  signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground, data.manifest.id === 'gyeongan' ? '광주시청' : regionFor(data.manifest.id).title);
 }

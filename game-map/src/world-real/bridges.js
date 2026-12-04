@@ -47,7 +47,7 @@ export function assembleBridges(group, bridges, water, mats, waterY = 0) {
       stones.push(...steppingStones(item, waterY));
       continue;
     }
-    const y = item.deckY, road = item.role === 'official_deck_outline' && item.widthM >= 8;
+    const y = item.deckY, road = item.widthM >= (item.source === 'bridges' ? 8 : 6);
     sides.walls(item, y - deckThickness, y);
     const at = ([x, z], height) => [x, y + height, z];
     const railRuns = bridgeRails(item, water);

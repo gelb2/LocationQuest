@@ -105,7 +105,7 @@ class OsmRegion:
                 tags.get("area") == "yes" or any(key in tags for key in ("building", "landuse", "leisure", "natural", "amenity"))
             ):
                 yield from self.local_feature("way", way, make_valid(Polygon(line)), tags)
-            elif tags.get("highway") or tags.get("waterway"):
+            elif tags.get("highway") or tags.get("waterway") or tags.get("barrier") == "city_wall":
                 yield from self.local_feature("way", way, line, tags)
 
     def local_feature(self, kind, element, shape, tags):

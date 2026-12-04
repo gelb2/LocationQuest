@@ -1,0 +1,238 @@
+{
+  "id": "taejeon",
+  "bbox": [
+    127.2267,
+    37.387,
+    127.2396,
+    37.3977
+  ],
+  "origin": [
+    127.2331,
+    37.3924
+  ],
+  "projection": "EPSG:5186",
+  "elevationPitch": 12,
+  "elevationMargin": 12,
+  "roadWidths": {
+    "trunk": 17,
+    "trunk_link": 7,
+    "primary_link": 7,
+    "secondary_link": 6,
+    "tertiary_link": 6,
+    "track": 3
+  },
+  "featured": [
+    {
+      "id": "osm-way-484704975",
+      "title": "광남생활체육공원",
+      "ref": "osm/way/484704975",
+      "kind": "landmark"
+    },
+    {
+      "id": "bridges-91518003",
+      "title": "중대교",
+      "ref": "bridges/91518003",
+      "kind": "landmark"
+    },
+    {
+      "id": "bridges-15270001",
+      "title": "태봉교",
+      "ref": "bridges/15270001",
+      "kind": "landmark"
+    },
+    {
+      "id": "bridges-91528001",
+      "title": "담안교",
+      "ref": "bridges/91528001",
+      "kind": "landmark"
+    }
+  ],
+  "sources": {
+    "river_zone": {
+      "file": "river.zip",
+      "catalog": "https://www.data.go.kr/data/15121086/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003540498&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-24",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "LT_C_UJ201",
+      "crs": "EPSG:5186",
+      "sha256": "baa1bf64d981e9f607a424663982c79280e3f9732bf4a9297cae6639c7dde838"
+    },
+    "bridges": {
+      "file": "bridges.zip",
+      "catalog": "https://www.data.go.kr/data/15120675/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003533802&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_BRDG_AS",
+      "crs": "EPSG:5186",
+      "sha256": "09ad16bdbd3d7f1f87f6815cb1e4775b8af91e8fa9e53dff938995c7a9e0b028"
+    },
+    "bike_paths": {
+      "file": "paths.zip",
+      "catalog": "https://www.data.go.kr/data/15121070/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003538554&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-24",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_BYCP_AS",
+      "crs": "EPSG:5186",
+      "sha256": "b59e02d91568507ab1a1eb90838693afccc2e1bdd780b7401e7bb4127b0ba5da"
+    },
+    "street_trees": {
+      "file": "trees.zip",
+      "catalog": "https://www.data.go.kr/data/15120830/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003533753&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_TREE_PS",
+      "crs": "EPSG:5186",
+      "sha256": "a430048c325d12526067410c5358d0ccbf6272b29cac3fc9b6557ba3910631c9"
+    },
+    "elevation": {
+      "file": "copernicus.tif",
+      "catalog": "https://registry.opendata.aws/copernicus-dem/",
+      "download": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E127_00_DEM/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif",
+      "publisher": "Copernicus · ESA",
+      "edition": "2021 release · N37 E127",
+      "license": "Copernicus DEM GLO-30 Public",
+      "format": "geotiff",
+      "crs": "EPSG:4326",
+      "sha256": "4f8fef79da8c18ed9a9a0fb97b3d2695c4681181e013e039d87044e5479f7df6"
+    },
+    "osm": {
+      "file": "taejeon-osm.osm.gz",
+      "archive": "source/taejeon-osm.osm.gz",
+      "catalog": "https://www.openstreetmap.org/copyright",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2263,37.3866,127.2400,37.3981",
+      "publisher": "OpenStreetMap 기여자",
+      "edition": "2026-12-05 KST snapshot",
+      "license": "ODbL-1.0",
+      "format": "osm-xml",
+      "crs": "EPSG:4326",
+      "sha256": "7067647e7a192ae73ce403b70ff4b54e69a8b85ba0aa7a4cb59351b8f2181bc4"
+    },
+    "gis_buildings": {
+      "file": "taejeon-gis-buildings.geojson.gz",
+      "archive": "source/taejeon-gis-buildings.geojson.gz",
+      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+      "publisher": "국토교통부 GIS건물통합정보 · V-World",
+      "edition": "2026-11-09 경기도 전체데이터",
+      "license": "CC BY",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "92b905de2483ae5a3e8439dfe099ae7dcce668f3c6cb60d1ff0e7527b99f324c"
+    },
+    "building_register": {
+      "file": "taejeon-building-register.geojson.gz",
+      "archive": "source/taejeon-building-register.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15122760/fileData.do",
+      "publisher": "경기도 광주시 · 소상공인시장진흥공단",
+      "edition": "건축물대장 2026-05-29 · 상가정보 2026-09",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "585a0ed19b3eaaf91dd54c014efbbbc583a417cf4d522d076cdf7724a507077a"
+    },
+    "street_objects": {
+      "file": "taejeon-street-objects.geojson.gz",
+      "archive": "source/taejeon-street-objects.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120688/fileData.do",
+      "catalogs": [
+        "https://www.data.go.kr/data/15120688/fileData.do",
+        "https://www.data.go.kr/data/15120746/fileData.do",
+        "https://www.data.go.kr/data/15120737/fileData.do",
+        "https://www.data.go.kr/data/15120728/fileData.do",
+        "https://www.data.go.kr/data/15101144/fileData.do",
+        "https://www.data.go.kr/data/15120724/fileData.do",
+        "https://www.data.go.kr/data/15036910/fileData.do",
+        "https://www.data.go.kr/data/15091505/fileData.do",
+        "https://www.data.go.kr/data/15120742/fileData.do",
+        "https://www.data.go.kr/data/15036928/fileData.do",
+        "https://www.data.go.kr/data/15120686/fileData.do",
+        "https://www.data.go.kr/data/15120858/fileData.do",
+        "https://www.data.go.kr/data/15120863/fileData.do",
+        "https://www.data.go.kr/data/15101132/fileData.do",
+        "https://www.data.go.kr/data/15120850/fileData.do",
+        "https://www.data.go.kr/data/15120729/fileData.do",
+        "https://www.data.go.kr/data/15120739/fileData.do",
+        "https://www.data.go.kr/data/15120690/fileData.do",
+        "https://www.data.go.kr/data/15120708/fileData.do",
+        "https://www.data.go.kr/data/15121143/fileData.do",
+        "https://www.data.go.kr/data/15120820/fileData.do"
+      ],
+      "publisher": "경기도 광주시",
+      "edition": "공간정보 2025-11 · 신호등 2026-05-29",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "540f5457180fedebc6e6fa29555fcf045def077e874bfa1498ca1164449b02a4"
+    },
+    "contours": {
+      "file": "taejeon-contours.geojson.gz",
+      "archive": "source/taejeon-contours.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "9bbcc8bb90ba2a99ba5052cbb56f64eeb3047e109d8ec814c34d9969c674e094"
+    },
+    "surroundings": {
+      "file": "taejeon-surroundings.geojson.gz",
+      "archive": "source/taejeon-surroundings.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
+      "catalogs": [
+        "https://www.data.go.kr/data/15120692/fileData.do",
+        "https://www.data.go.kr/data/15120688/fileData.do"
+      ],
+      "publisher": "경기도 광주시",
+      "edition": "등고선·도로면 2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "f4cf8568c3696aaf948edc03611198f7d75a3aaddb3793e8a8525336d7b683e7"
+    },
+    "far_buildings": {
+      "file": "taejeon-far-buildings.geojson.gz",
+      "archive": "source/taejeon-far-buildings.geojson.gz",
+      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+      "publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시",
+      "edition": "건물 2026-11-09 · 하천 2025-11-25",
+      "license": "CC BY",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "3d2aaccd2ccb6aea5348c7a1e20b8e7b1c0649ee245ae4bf3096e0f0ee859e79"
+    },
+    "streams": {
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-25",
+      "license": "이용허락범위 제한 없음",
+      "catalog": "https://www.data.go.kr/data/15120865/fileData.do",
+      "file": "taejeon-streams.geojson.gz",
+      "archive": "source/taejeon-streams.geojson.gz",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "7438b6b494d665e8401290bd4b616a8e8f9e07a2d004749ce88d70cbae9ad43c"
+    },
+    "land_cover": {
+      "file": "taejeon-land-cover.geojson.gz",
+      "archive": "source/taejeon-land-cover.geojson.gz",
+      "catalog": "https://esa-worldcover.org/en",
+      "publisher": "ESA WorldCover",
+      "edition": "2021 v200",
+      "license": "CC BY 4.0",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "6ae5b7901ec4f58a687c1dbadb4b6bf68f4ede6860bc200507d95af3b2776b4b"
+    }
+  }
+}

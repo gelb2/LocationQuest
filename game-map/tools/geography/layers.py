@@ -49,27 +49,28 @@ def quality_height(tags, area):
     return base.get(tags.get("building"), 8 if area > 240 else 5.6), "display_estimate"
 
 
-def base_layers(osm, official, frame):
+def base_layers(osm, official, frame, narrow=(), brooks=()):
+    """The level river, the river with its brooks, and the surface layer."""
     water_items = [(sid, geom, tags, version) for sid, geom, tags, version in osm
-                   if geom.geom_type in ("Polygon", "MultiPolygon") and tags.get("natural") == "water"]
+                   if geom.geom_type in ("Polygon", "MultiPolygon") and tags.get("natural") == "water" and sid not in narrow]
     water_geom = union_or_empty([geom for _, geom, _, _ in water_items]).intersection(frame.extent)
-    if water_geom.is_empty:
-        raise ValueError("No mapped water surface in the scene extent")
     water = [item for sid, geom, tags, version in water_items for item in polygons(
-        "osm", sid, geom, frame.extent, name=tags.get("name"), version=version, role="surface")]
+        "osm", sid, geom, frame.extent, name=tags.get("name"), version=version, role="surface")] + list(brooks)
+    wet = union_or_empty([water_geom, *(Polygon(item["ring"], item["holes"]) for item in brooks)])
     # A waterway is mapped in the direction it runs.
     lines = {kind: [line for _, geom, tags, _ in osm if geom.geom_type == "LineString" and tags.get("waterway") in kind
-                    for line in parts(geom.intersection(frame.extent.buffer(80)).simplify(.8), "LineString") if line.distance(water_geom) < 2]
+                    for line in parts(geom.intersection(frame.extent.buffer(80)).simplify(.8), "LineString") if line.distance(wet) < 2]
              for kind in (("river", "stream"), ("weir",))}
-    water[0]["flows"], water[0]["weirs"] = ([coordinates(line.coords) for line in found] for found in lines.values())
+    if water:
+        water[0]["flows"], water[0]["weirs"] = ([coordinates(line.coords) for line in found] for found in lines.values())
     river_zone = [item for sid, geom, props in official["river_zone"] for item in polygons(
-        "river_zone", f"river_zone/{sid}", geom, frame.extent, name=props.get("REMARK"), role="legal_boundary")]
+        "river_zone", f"river_zone/{sid}", geom, frame.extent, name=props.get("REMARK"), role="legal_boundary", tolerance=2 if brooks else .35)]
     if water_geom.intersection(union_or_empty([geom for _, geom, _ in official["river_zone"]])).area < water_geom.area/2:
         raise ValueError("Mapped water and official river zones do not line up")
     green = [item for sid, geom, tags, version in osm if any(tags.get(key) == value for key, value in GREEN_TYPES)
-             for item in polygons("osm", sid, geom.difference(water_geom), frame.extent,
+             for item in polygons("osm", sid, geom.difference(wet), frame.extent,
                                   name=tags.get("name"), version=version, role=tags.get("leisure", tags.get("natural", "green")))]
-    return water_geom, {"water": water, "green": green, "riverZone": river_zone}
+    return water_geom, wet, {"water": water, "green": green, "riverZone": river_zone}
 
 
 def base_at(elevation, polygon):
@@ -77,8 +78,8 @@ def base_at(elevation, polygon):
     return round(median(elevation.ground_at(x, z) for x,z in samples), 2)
 
 
-def road_buffer(geometry, role):
-    return geometry.buffer(ROAD_WIDTHS[role] / 2, cap_style="flat", join_style="round")
+def road_buffer(geometry, role, widths=ROAD_WIDTHS):
+    return geometry.buffer(widths[role] / 2, cap_style="flat", join_style="round")
 
 
 def bank_road_height(elevation, deck, roads):
@@ -95,6 +96,11 @@ def bank_road_height(elevation, deck, roads):
     return median(samples) + ROAD_LIFT if samples else 0
 
 
+def street_level(elevation, deck):
+    """A short bridge over a brook or another street continues the street it carries."""
+    return round(max(elevation.ground_at(x, z) for x, z in deck["ring"]) + ROAD_LIFT, 2)
+
+
 def bank_top(elevation, deck):
     """Level of the street on both banks, for a bridge whose roads end too close to it to be read."""
     edge = deck.buffer(24).exterior
@@ -102,18 +108,21 @@ def bank_top(elevation, deck):
     return levels[int(len(levels) * .8)] + ROAD_LIFT
 
 
-def build_mobility(osm, official, frame, elevation, water, surveyed_street=None):
+def build_mobility(osm, official, frame, elevation, water, surveyed_street=None, more_roads={}, river=None):
+    widths = ROAD_WIDTHS | more_roads
     bike = [item for sid, geom, props in official["bike_paths"] for item in polygons(
         "bike_paths", f"bike_paths/{sid}", geom.difference(water), frame.extent, name=props["BYC_NAM"], role="cycleway")]
     roads = []
     mapped_bridges = []
     for sid, geom, tags, version in osm:
         road = tags.get("highway")
-        if road not in ROAD_WIDTHS or geom.geom_type != "LineString":
+        if road not in widths or geom.geom_type != "LineString":
             continue
-        width = ROAD_WIDTHS[road]
+        width = widths[road]
         crossing = tags.get("bridge", "no") not in ("no", "false")
-        shape = road_buffer(geom, road)
+        # A viaduct has no recorded height. Its road is drawn on the ground.
+        crossing = crossing and (river is None or geom.intersects(river) or road in PATH_ROLES and geom.distance(water) < 2)
+        shape = road_buffer(geom, road, widths)
         if crossing:
             for item in polygons("osm", sid, shape, frame.extent, name=tags.get("name"),
                                  version=version, role=road, widthM=width):
@@ -140,7 +149,7 @@ def build_mobility(osm, official, frame, elevation, water, surveyed_street=None)
             roads.extend(polygons("road_edges", f"road_edges/{role}", geometry.difference(water), frame.extent,
                                   name="광주대로", version="2025-11-20", role=role, tolerance=.02, **properties))
     crossings = [(geom, tags["highway"]) for _, geom, tags, _ in osm if geom.geom_type == "LineString" and tags.get("bridge", "no") != "no"
-                 and tags.get("highway") in ROAD_WIDTHS and tags["highway"] not in PATH_ROLES]
+                 and tags.get("highway") in widths and tags["highway"] not in PATH_ROLES]
     bridges = []
     official_geometry = union_or_empty([geom for _, geom, _ in official["bridges"]])
     for sid, geom, props in official["bridges"]:
@@ -150,6 +159,10 @@ def build_mobility(osm, official, frame, elevation, water, surveyed_street=None)
             level, banks = max(2.8, base_at(elevation, item) + 0.85, bank_road_height(elevation, deck, roads)), bank_top(elevation, deck)
             # A road sampled on the slope of the bank reads too low.
             item["deckY"] = round(banks if banks - level > 1.5 else level, 2)
+            # Some decks are recorded without their width.
+            item["widthM"] = item["widthM"] or round(2 * deck.area / deck.length, 1)
+            if river is not None and not deck.intersects(river):
+                item["deckY"] = street_level(elevation, item)
             item["deckQuality"] = "display_estimate"
             item["crossesWater"] = geom.intersection(water).area > 1
             item["lanes"] = [(role, coordinates(line.coords)) for path, role in crossings for line in parts(path.intersection(deck), "LineString")]
@@ -157,11 +170,39 @@ def build_mobility(osm, official, frame, elevation, water, surveyed_street=None)
     for item in mapped_bridges:
         if official_geometry.distance(Point(*item["point"])) <= 4:
             continue
-        item["deckY"] = round(max(2.4, base_at(elevation, item) + 0.3), 2)
+        over_river = river is None or river.distance(Point(*item["point"])) < 4
+        item["deckY"] = round(max(2.4, base_at(elevation, item) + 0.3), 2) if over_river else street_level(elevation, item)
         item["deckQuality"] = "display_estimate"
         item["crossesWater"] = water.distance(Point(*item["point"])) < 4
         bridges.append(item)
     return {"roads": roads, "bikePaths": bike, "bridges": bridges}
+
+
+def tunnels(field):
+    """Rows of plastic greenhouses in a field the map marks as one."""
+    ring = list(field.minimum_rotated_rectangle.exterior.coords)
+    a, b, c = sorted((ring[:3], ring[1:4]), key=lambda side: math.dist(side[0], side[1]))[1]
+    length, width = math.dist(a, b), math.dist(b, c)
+    (ux, uz), (vx, vz) = (((q[0] - p[0]) / size, (q[1] - p[1]) / size) for p, q, size in ((a, b, length), (b, c, width)))
+    at = lambda u, v: (a[0] + ux * u + vx * v, a[1] + uz * u + vz * v)
+    rows = []
+    for row in range(int(width / 7.6)):
+        for part in range(max(1, round(length / 60))):
+            size, left = length / max(1, round(length / 60)), row * 7.6 + .8
+            tunnel = Polygon([at(part * size + 1, left), at((part + 1) * size - 1, left), at((part + 1) * size - 1, left + 6), at(part * size + 1, left + 6)])
+            if tunnel.intersection(field).area > tunnel.area * .9:
+                rows.append(tunnel)
+    return union_or_empty(rows)
+
+
+def city_walls(osm, frame):
+    for sid, geom, tags, _ in osm:
+        if tags.get("barrier") != "city_wall":
+            continue
+        lines = [line for line in parts(geom.intersection(frame.extent), "LineString") if line.length > 2]
+        for index, line in enumerate(lines):
+            middle = line.interpolate(.5, normalized=True)
+            yield {"id": f"{sid}:{index}", "source": "osm", "role": "city_wall", "point": [round(middle.x, 2), round(middle.y, 2)], "path": coordinates(line.coords)}
 
 
 def build_structures(osm, frame, elevation, water):
@@ -170,10 +211,14 @@ def build_structures(osm, frame, elevation, water):
         if tags.get("building", "no") in ("no", "construction") or geom.geom_type not in ("Polygon", "MultiPolygon"):
             continue
         height, quality = quality_height(tags, geom.area)
+        if tags["building"] == "greenhouse":
+            geom, height = tunnels(geom), 3
         for item in polygons("osm", sid, geom.difference(water), frame.extent, name=tags.get("name"),
                              version=version, role=tags["building"], heightM=height, heightQuality=quality):
             item["baseY"] = base_at(elevation, item)
-            item["roof"] = "pitched" if tags.get("roof:shape") in ("gabled", "hipped") else "flat"
+            item["roof"] = "hanok" if tags.get("historic") in ("building", "city_gate", "monument") else "pitched" if tags.get("roof:shape") in ("gabled", "hipped") else "flat"
+            if tags.get("historic") == "city_gate":
+                item["role"] = "gate"
             buildings.append(item)
     return {"buildings": buildings}
 

@@ -9,7 +9,8 @@ import { groundSampler } from '../game-map/src/mapped/spatial.js';
 import { GeometryBatch } from '../game-map/src/world-real/geometry.js';
 import { treeAssembly } from '../game-map/src/world-real/vegetation.js';
 
-const dataRoot = new URL('../game-map/public/data/gyeongan/', import.meta.url);
+const region = process.argv[2]?.startsWith('--') ? undefined : process.argv[2];
+const dataRoot = new URL('../game-map/public/data/' + (region ?? 'gyeongan') + '/', import.meta.url);
 const scene = await loadMappedScene(dataRoot.href, {
   fetcher: url => new Response(readFileSync(new URL(url))),
 });
@@ -143,6 +144,19 @@ const inspect = {
 
 if (process.argv[2] === '--list') {
   process.stdout.write([headings.join('\t'), ...catalogRows()].join('\n') + '\n');
+} else if (region) {
+  let failed = 0, total = 0;
+  for (const [type, features] of Object.entries(groups)) for (const feature of features) {
+    total++;
+    try {
+      inspect[type](feature);
+    } catch (error) {
+      failed++;
+      console.log(JSON.stringify({ type, featureId: feature.id, status: 'fail', error: error.message }));
+    }
+  }
+  console.error(`${region} ${scene.manifest.revision}: ${total - failed} 통과, ${failed} 실패`);
+  if (failed) process.exitCode = 1;
 } else {
   const [header, ...rows] = readFileSync(catalog, 'utf8').trimEnd().split('\n');
   assert.equal(header, headings.join('\t'));

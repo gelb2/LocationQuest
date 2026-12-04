@@ -1,14 +1,8 @@
 """Reduce the open data around one region to what a distant view needs: contours, streets, buildings and land cover."""
-import argparse
-import gzip
-from hashlib import sha256
 import io
-import json
-from pathlib import Path
 from zipfile import ZipFile
 
 import numpy as np
-from pyproj import Transformer
 import rasterio
 from rasterio.windows import from_bounds
 import shapefile
@@ -16,17 +10,10 @@ from shapely import make_valid
 from shapely.geometry import box, mapping, shape
 from shapely.ops import transform, unary_union
 
-forward = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform
-backward = Transformer.from_crs("EPSG:5186", "EPSG:4326", always_xy=True).transform
+from collect_contours import backward, forward
+
+BLOCKS = 2300  # rectangles in a distant view
 COVER = "/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N36E126_Map.tif"
-
-
-def save(path, features):
-    packed = io.BytesIO()
-    with gzip.GzipFile(fileobj=packed, mode="wb", mtime=0, filename="") as stream:
-        stream.write(json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")).encode())
-    path.write_bytes(packed.getvalue())
-    print(path.name, len(features), len(packed.getvalue()), sha256(packed.getvalue()).hexdigest())
 
 
 def feature(kind, index, geometry, digits=6, **properties):
@@ -55,21 +42,24 @@ def city(contours, roads, region):
     return features
 
 
-def buildings(path, region, inner):
-    for index, item in enumerate(sorted(json.loads(path.read_text())["features"], key=lambda row: row["id"])):
+def boxes(buildings, region, inner):
+    """Blocks around the region as rectangles. The farther away, the larger a block has to be to stay."""
+    center, kept = region.centroid, []
+    for item in buildings:
         outline = transform(forward, make_valid(shape(item["geometry"])))
         if outline.area < 35 or not region.contains(outline.centroid) or inner.contains(outline.centroid):
             continue
-        levels = item["properties"].get("num_floors")
-        extra = {"floors": levels} if levels else {}
-        yield feature("building", index, outline.minimum_rotated_rectangle, **extra)
+        floors = item["properties"].get("floors", 0)
+        kept.append((outline.area * max(1, floors) ** 2 / max(700, outline.distance(center)) ** 2, item["id"], outline, floors))
+    for _, key, outline, floors in sorted(kept, key=lambda row: row[0], reverse=True)[:BLOCKS]:
+        yield feature("building", key, outline.minimum_rotated_rectangle, 5, **({"floors": floors} if floors else {}))
 
 
-def rivers(path, region):
-    for index, item in enumerate(sorted(json.loads(path.read_text())["features"], key=lambda row: row["id"])):
-        area = transform(forward, make_valid(shape(item["geometry"]))).intersection(region).simplify(1)
-        if area.area > 100:
-            yield feature("water", index, area)
+def rivers(path, region, digits=5):
+    for row in rows(path, region):
+        area = make_valid(shape(row.shape.__geo_interface__)).intersection(region).simplify(3 if digits < 7 else .2)
+        if area.area > (600 if digits < 7 else 30):
+            yield feature("water", row.record.oid, area, digits)
 
 
 def cover(center, reach, block):
@@ -89,23 +79,3 @@ def cover(center, reach, block):
     west, north, east, south = left, top, left + step * (width // block), top - step * (height // block)
     return {"type": "Feature", "id": f"cover/{block}", "geometry": mapping(box(west, south, east, north)),
             "properties": {"kind": "cover", "west": west, "north": north, "step": step, "cols": width // block, "rows": height // block, "cells": digits}}
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("contours", type=Path, help="광주시 등고선 ZIP")
-    parser.add_argument("roads", type=Path, help="광주시 도로면 ZIP")
-    parser.add_argument("overture", type=Path, help="Overture building GeoJSON")
-    parser.add_argument("water", type=Path, help="Overture water GeoJSON")
-    parser.add_argument("output", type=Path, help="directory for the three archives")
-    parser.add_argument("--bbox", nargs=4, type=float, default=(127.2541, 37.4079, 127.2667, 37.4152))
-    parser.add_argument("--center", nargs=2, type=float, default=(127.2604, 37.4116))
-    parser.add_argument("--reach", type=float, default=2400)
-    parser.add_argument("--far", type=float, default=6400)
-    args = parser.parse_args()
-    x, y = forward(*args.center)
-    region = box(x - args.reach, y - args.reach, x + args.reach, y + args.reach)
-    inner = transform(forward, box(*args.bbox))
-    save(args.output / "gyeongan-surroundings-202511.geojson.gz", city(args.contours, args.roads, region))
-    save(args.output / "gyeongan-overture-far-20261118.geojson.gz", [*buildings(args.overture, region, inner), *rivers(args.water, region)])
-    save(args.output / "gyeongan-landcover-2021.geojson.gz", [cover((x, y), args.far, 4), cover((x, y), 900, 1)])
