@@ -22,6 +22,20 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
   orbit.maxZoom = 7;
   orbit.minDistance = 24;
   orbit.maxDistance = 440;
+  // A place marked inside a building is seen through that building's own roof.
+  function hidden(position) {
+    const { x: ownX, y: ownY, z: ownZ } = position;
+    if ([[2, 2], [2, -2], [-2, 2], [-2, -2]].some(([dx, dz]) => ownY < roofAt(ownX + dx, ownZ + dz) + 1)) return true;
+    let outside = false;
+    for (let part = .1; part <= 1; part += .02) {
+      const [x, y, z] = ['x', 'y', 'z'].map(key => orbit.target[key] + (position[key] - orbit.target[key]) * part);
+      const below = y < roofAt(x, z) + 1;
+      if (below && outside) return true;
+      outside ||= !below;
+    }
+    return false;
+  }
+
   orbit.addEventListener('change', () => {
     clamped.copy(orbit.target).clamp(lower, upper).sub(orbit.target);
     orbit.target.add(clamped);
@@ -30,8 +44,12 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
     if (orbit.object === close && !streetView) {
       const { position } = close;
       const reach = position.clone().sub(orbit.target);
-      for (let part = 1; part > .2 && position.y < roofAt(position.x, position.z) + 1.2; part -= .06) {
-        position.copy(orbit.target).addScaledVector(reach, part - .06);
+      for (let lift = 0; lift < 26 && hidden(position); lift += 1) position.y += 1;
+      if (hidden(position)) {
+        for (let part = 1; part > .25; part -= .05) {
+          position.copy(orbit.target).addScaledVector(reach, part);
+          if (!hidden(position)) break;
+        }
       }
       position.y = Math.max(position.y, ground(position.x, position.z) + 3);
     }

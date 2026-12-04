@@ -1015,3 +1015,22 @@ test('a WGS84 position lands on the sourced scene point and a mission is placed 
   assert.equal(live.locate({ latitude: 35, longitude: 129 }), false);
   assert.ok(live.locate({ latitude: 37.4116, longitude: 127.2604 }) && Math.hypot(...live.self.point) < .01);
 });
+
+test('road bridges stand on piers clear of the paths and meet the roads at deck level', async () => {
+  const { approachSlabs, pierRows } = await import('./world-real/bridge-supports.js');
+  const { containsPoint } = await import('./mapped/polygon-coverage.js');
+  const { roadIsFootpath } = await import('./world-real/road-edges.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const paths = [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)];
+  const onPath = point => paths.some(path => containsPoint(path, point));
+  for (const id of ['bridges/8', 'bridges/9']) {
+    const deck = data.mobility.bridges.find(item => item.sourceId === id);
+    const columns = pierRows(deck, data.surface.water, onPath).flat();
+    assert.ok(columns.length >= 4, id);
+    assert.ok(columns.every(point => containsPoint(deck, point) && !onPath(point)), id);
+  }
+  const pabal = data.mobility.bridges.find(item => item.sourceId === 'bridges/8');
+  const slabs = approachSlabs(pabal, data.mobility.roads, groundSampler(data.elevation));
+  assert.ok(slabs.length >= 2);
+  for (const { frames } of slabs) for (const [, y] of frames.at(-1)) assert.ok(Math.abs(y - pabal.deckY) < .05);
+});

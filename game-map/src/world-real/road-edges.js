@@ -1,7 +1,6 @@
-import { Color, Float32BufferAttribute } from 'three';
 import { roadLift } from '../mapped/bridge-approach.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
-import { groundTextureSpan, groundTint } from './ground-surface.js';
+import { groundTextureSpan } from './ground-surface.js';
 
 const minimumDrop = roadLift + .18;
 const segmentLength = 1.5;
@@ -58,7 +57,7 @@ export function appendRoadEdges(walls, surface, from, road, ground) {
         const y = ground(x, z);
         return Number.isFinite(y) ? [x, Math.min(y, point[1]) - .07, z] : undefined;
       };
-      const ideal = Math.min(drop * .95, 2.4);
+      const ideal = Math.min(drop * .12, .3);
       for (const width of [ideal, ideal / 2, ideal / 4, 0]) {
         const low = bottom(p, width), nextLow = bottom(q, width);
         if (low && nextLow && bottom(mixes(p, q, .5), width)) {
@@ -76,14 +75,4 @@ export function appendRoadEdges(walls, surface, from, road, ground) {
       if (segments.some(segment => containsOnSegment(start, segment) && containsOnSegment(end, segment))) join(start, end);
     }
   }
-}
-
-export function tintRoadEdges(mesh) {
-  const vertices = mesh.geometry.attributes.position;
-  const colors = new Float32Array(vertices.count * 3);
-  const tint = new Color();
-  for (let i = 0; i < vertices.count; i++) {
-    groundTint(tint, vertices.getX(i), vertices.getY(i), vertices.getZ(i)).toArray(colors, i * 3);
-  }
-  mesh.geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
 }
