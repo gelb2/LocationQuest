@@ -13,7 +13,7 @@ ROAD_WIDTHS = {
     "path": 1.7, "steps": 1.8,
 }
 PATH_ROLES = {"pedestrian", "footway", "cycleway", "path", "steps"}
-ROAD_LIFT = .52  # roadLift in src/mapped/bridge-approach.js
+ROAD_LIFT = .08  # roadLift in src/mapped/bridge-approach.js
 GREEN_TYPES = {("natural", "wood"), ("natural", "scrub"), ("landuse", "forest"),
                ("landuse", "grass"), ("landuse", "meadow"), ("leisure", "park"),
                ("leisure", "garden"), ("landuse", "recreation_ground"), ("leisure", "pitch")}
@@ -57,6 +57,11 @@ def base_layers(osm, official, frame):
         raise ValueError("No mapped water surface in the scene extent")
     water = [item for sid, geom, tags, version in water_items for item in polygons(
         "osm", sid, geom, frame.extent, name=tags.get("name"), version=version, role="surface")]
+    # A waterway is mapped in the direction it runs.
+    lines = {kind: [line for _, geom, tags, _ in osm if geom.geom_type == "LineString" and tags.get("waterway") in kind
+                    for line in parts(geom.intersection(frame.extent.buffer(80)).simplify(.8), "LineString") if line.distance(water_geom) < 2]
+             for kind in (("river", "stream"), ("weir",))}
+    water[0]["flows"], water[0]["weirs"] = ([coordinates(line.coords) for line in found] for found in lines.values())
     river_zone = [item for sid, geom, props in official["river_zone"] for item in polygons(
         "river_zone", f"river_zone/{sid}", geom, frame.extent, name=props.get("REMARK"), role="legal_boundary")]
     if water_geom.intersection(union_or_empty([geom for _, geom, _ in official["river_zone"]])).area < water_geom.area/2:
@@ -113,6 +118,8 @@ def build_mobility(osm, official, frame, elevation, water, surveyed_street=None)
             for item in polygons("osm", sid, shape, frame.extent, name=tags.get("name"),
                                  version=version, role=road, widthM=width):
                 item["endpoints"] = coordinates([geom.coords[0], geom.coords[-1]])
+                if tags.get("surface") == "stepping_stones":
+                    item["stones"] = True
                 mapped_bridges.append(item)
         else:
             is_surveyed = surveyed_street and sid == surveyed_street[0]
@@ -132,6 +139,8 @@ def build_mobility(osm, official, frame, elevation, water, surveyed_street=None)
         for role, geometry, properties in surveyed_street[2]:
             roads.extend(polygons("road_edges", f"road_edges/{role}", geometry.difference(water), frame.extent,
                                   name="광주대로", version="2025-11-20", role=role, tolerance=.02, **properties))
+    crossings = [(geom, tags["highway"]) for _, geom, tags, _ in osm if geom.geom_type == "LineString" and tags.get("bridge", "no") != "no"
+                 and tags.get("highway") in ROAD_WIDTHS and tags["highway"] not in PATH_ROLES]
     bridges = []
     official_geometry = union_or_empty([geom for _, geom, _ in official["bridges"]])
     for sid, geom, props in official["bridges"]:
@@ -143,11 +152,12 @@ def build_mobility(osm, official, frame, elevation, water, surveyed_street=None)
             item["deckY"] = round(banks if banks - level > 1.5 else level, 2)
             item["deckQuality"] = "display_estimate"
             item["crossesWater"] = geom.intersection(water).area > 1
+            item["lanes"] = [(role, coordinates(line.coords)) for path, role in crossings for line in parts(path.intersection(deck), "LineString")]
             bridges.append(item)
     for item in mapped_bridges:
         if official_geometry.distance(Point(*item["point"])) <= 4:
             continue
-        item["deckY"] = round(max(2.4, base_at(elevation, item) + 0.6), 2)
+        item["deckY"] = round(max(2.4, base_at(elevation, item) + 0.3), 2)
         item["deckQuality"] = "display_estimate"
         item["crossesWater"] = water.distance(Point(*item["point"])) < 4
         bridges.append(item)

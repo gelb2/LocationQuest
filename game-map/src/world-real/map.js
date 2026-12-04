@@ -50,7 +50,8 @@ export async function makeMappedWorld(stage, data, select, signal) {
     renderer.domElement.setAttribute('aria-label', '경안천 3D 지형');
     const world = await buildScene(renderer, data, { compact, reflection, ground, lifetime, signal });
     signal?.throwIfAborted();
-    const street = view.get('measure') === '1' ? view.get('street') : null;
+    const measured = name => view.get('measure') === '1' ? view.get(name) : null;
+    const street = measured('street'), given = measured('eye')?.split(',').map(Number);
 
     let active, dirty = true, last = 0, measure;
     let captionPlace = '경안천 전체', captionCamera = '전체', captionLight = '낮';
@@ -117,7 +118,8 @@ export async function makeMappedWorld(stage, data, select, signal) {
         captionCamera = '전체';
         const requested = Object.hasOwn(world.streetViews, street) && world.streetViews[street];
         const preset = requested || world.streetViews.corner;
-        cameras.focus(place, place.id === 'terminal' ? preset : undefined);
+        const above = ([x, y, z]) => [x, ground(x, z) + y, z];
+        cameras.focus(place, given ? { eye: above(given.slice(0, 3)), target: above(given.slice(3)) } : place.id === 'terminal' ? preset : undefined);
         labelSample();
       },
       reset() {
