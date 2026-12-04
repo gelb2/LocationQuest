@@ -1,5 +1,7 @@
 import { hashId } from '../mapped/spatial.js';
-import { pixelFace } from '../lighting.js';
+import { pixelFace } from './evening-paint.js';
+import { coverAt } from '../mapped/surroundings.js';
+import { coverColors } from './cover-colors.js';
 import { polygonPath } from './projection.js';
 import { paintPixelContacts } from './contact-layer.js';
 import { fillSurface, worldPattern } from './surfaces.js';
@@ -8,58 +10,55 @@ import { roadLift } from '../mapped/bridge-approach.js';
 import { traceRoadApproach } from './road-approach.js';
 
 const plus = 0.28;
-export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, contacts, approach) {
+const cellsOf = new WeakMap();
+
+/** Every ground cell from back to front, with its paint by day and by evening. */
+function terrainCells(data) {
+  if (cellsOf.has(data)) return cellsOf.get(data);
+  const { origin: [west, north], pitch, cols, rows, heights, surroundings } = data.elevation, covered = coverAt(surroundings.cover), cells = [];
+  for (let row = 0; row < rows - 1; row++) for (let col = 0; col < cols - 1; col++) {
+    const at = row * cols + col, [nw, ne, sw, se] = [at, at + 1, at + cols, at + cols + 1].map(index => heights[index]);
+    const x = west + col * pitch, z = north + row * pitch, cover = covered(x + pitch / 2, z + pitch / 2);
+    const slope = (ne + se - nw - sw - (se + sw - ne - nw) * .6) / pitch, grain = hashId(col + ',' + row) % 11 / 160;
+    const light = Math.max(.26, Math.min(.85, .55 + slope * .74 + grain)), paint = coverColors[cover] ?? coverColors[5];
+    cells.push({
+      corners: [[x, z, nw], [x + pitch, z, ne], [x + pitch, z + pitch, se], [x, z + pitch, sw]], order: col + row,
+      colors: [false, true].map(dusk => pixelFace(paint, light, dusk)), kind: cover === '4' ? 'paved' : '01238'.includes(cover) ? 'green' : 'soil',
+    });
+  }
+  cells.sort((a, b) => a.order - b.order);
+  cellsOf.set(data, cells);
+  return cells;
+}
+export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, contacts, approach, paintOutskirts, streets) {
   const { project, canvas } = camera;
-  const grid = data.elevation;
   const texture = name => worldPattern(ctx, materials[name], camera);
   const opacity = dusk ? .34 : .63;
   ctx.fillStyle = dusk ? '#34434b' : '#bac9b9';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const soilExtent = new Path2D();
-  const cells = [];
-  for (let r = 0; r < grid.rows-1; r++) {
-    for (let c = 0; c < grid.cols-1; c++) cells.push([c,r]);
-  }
-  cells.sort(([a,b],[c,d]) => a+b-c-d);
-  for (const [c,r] of cells) {
-    const i = r*grid.cols+c;
-    const [nw,ne,sw,se] = [i,i+1,i+grid.cols,i+grid.cols+1].map(index => grid.heights[index]);
-    const x = grid.origin[0] + c*grid.pitch;
-    const z = grid.origin[1] + r*grid.pitch;
-    const next = grid.pitch;
-    const points = [project(x,z,nw),project(x+next,z,ne),project(x+next,z+next,se),project(x,z+next,sw)];
+  paintOutskirts(ctx, camera, dusk);
+  const extents = { paved: new Path2D(), green: new Path2D(), soil: new Path2D() };
+  for (const { corners, colors, kind } of terrainCells(data)) {
+    const points = corners.map(([x, z, y]) => project(x, z, y));
     if (!inFrame(points, canvas)) continue;
-    const grain = hashId(c+','+r) % 11 / 160;
-    const light = (ne+se-nw-sw - (se+sw-ne-nw)*0.6)/grid.pitch;
-    const soil = (nw+ne+sw+se)/4 > 27 ? '#91a580' : '#bab491';
-    ctx.fillStyle = pixelFace(soil, Math.max(.26, Math.min(.85, .55 + light*.74 + grain)), dusk);
+    ctx.fillStyle = ctx.strokeStyle = colors[Number(dusk)];
     ctx.beginPath();
     points.forEach(([px,py],index) => index ? ctx.lineTo(px,py) : ctx.moveTo(px,py));
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = ctx.fillStyle;
     ctx.lineWidth = 0.85;
     ctx.stroke();
-    soilExtent.moveTo(...points[0]);
-    for (const point of points.slice(1)) soilExtent.lineTo(...point);
-    soilExtent.closePath();
-    if(camera.scale > .19){
-      const spread=Math.max(0,Math.round(camera.scale*12));
-      for(let spot=0;spot<4;spot++){
-        const seed=hashId(c+','+r+','+spot);
-        const dx=(seed%71)/71*next;
-        const dz=((seed>>>20)%71)/71*next;
-        const [px,py]=project(x+dx,z+dz,ground(x+dx,z+dz)+.1);
-        ctx.fillStyle=spot%2?'#f3e5a432':'#344e3e42';
-        ctx.fillRect(Math.round(px), Math.round(py),Math.max(1,spread*(spot%3)/4),1);
-      }
-    }
+    extents[kind].moveTo(...points[0]);
+    for (const point of points.slice(1)) extents[kind].lineTo(...point);
+    extents[kind].closePath();
   }
-  if (camera.scale > .16) {
-    fillSurface(ctx, texture('soil'), opacity, soilExtent);
-    fillSurface(ctx, texture('stones'), opacity * .47, soilExtent);
-  }
+  const trail = texture('path'), street = texture('street');
   const grass = texture('grass'), patches = texture('grassPatches');
+  if (camera.scale > .16) {
+    fillSurface(ctx, texture('soil'), opacity * .6, extents.soil);
+    fillSurface(ctx, street, opacity * .34, extents.paved);
+    fillSurface(ctx, grass, opacity * .8, extents.green);
+  }
   for (const item of data.surface.green) {
     polygonPath(ctx, item, project, (x,z) => ground(x,z)+plus);
     ctx.fillStyle = dusk ? '#485b51' : item.role === 'pitch' ? '#81975c' : item.role === 'wood' ? '#577a54' : '#799a69';
@@ -74,8 +73,17 @@ export function pixelTerrain(ctx, data, camera, ground, dusk, materials, banks, 
   }
   const damp = projectedBank(banks, project, ground);
   paintDampShore(ctx, damp, camera.scale, texture('dampSoil'), dusk);
-  const trail = texture('path'), street = texture('street');
-  const streetColor = dusk ? '#576061' : '#969582';
+  const streetColor = dusk ? '#474c54' : '#7b7a75';
+  streets.surfaces(ctx, camera, dusk, () => {
+    ctx.fillStyle = streetColor;
+    ctx.fill();
+    if (camera.scale > .21) {
+      ctx.globalAlpha = opacity * .5;
+      ctx.fillStyle = street;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  });
   for (const feature of [...data.mobility.roads, ...data.mobility.bikePaths]) {
     const isTrail = ['footway','cycleway','pedestrian','path','steps','west_sidewalk','east_sidewalk','terminal_paving'].includes(feature.role);
     const link = approach?.links.find(item => item.roadId === feature.id);

@@ -1036,7 +1036,7 @@ test('road bridges stand on piers clear of the paths and meet the roads at deck 
 });
 
 test('woodland leaves buildings, streets, the river and marked places clear', async () => {
-  const { woodland } = await import('./world-real/woodland.js');
+  const { woodland } = await import('./mapped/woodland.js');
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
   const trees = woodland(data);
