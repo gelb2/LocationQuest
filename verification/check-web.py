@@ -123,7 +123,7 @@ def check_photo_reuse(request, query, cookie):
     print("운영 심사에서 같은 프로그램의 이전 검사 완료 파일과 일치할 때 중복 표시를 확인했습니다.")
 
 
-def check_generated_course(request, query, origin, cookie, path, guarded_node, app_env):
+def check_generated_course(request, query, writes, origin, cookie, path, guarded_node, app_env):
     program = fixture_id("generated program")
     run = fixture_id("generated course")
     item = fixture_id("price test item")
@@ -167,6 +167,21 @@ def check_generated_course(request, query, origin, cookie, path, guarded_node, a
         assert result.returncode == 1
         return result.stderr
 
+    def inventory(*args):
+        before = writes()
+        result = subprocess.run([*guarded_node, "scripts/inspect-quest-inventory.mjs", *args],
+                                cwd=ROOT, env=app_env, capture_output=True, text=True, timeout=12)
+        assert result.returncode == 0, result.stderr
+        assert writes() == before
+        return json.loads(result.stdout)
+
+    regional = inventory("gyeongan")
+    assert regional["terrain"]["total"] == 1134
+    assert regional["publishedPlaces"] == regional["validMissionsNow"] == 0
+    unpublished = inventory("test", run)
+    assert not unpublished["runExists"] and unpublished["terrain"] is None
+    assert unpublished["registeredSlots"] == 0
+
     write(manifest)
     preview = generate()
     assert preview["outcome"] == "preview"
@@ -177,6 +192,11 @@ def check_generated_course(request, query, origin, cookie, path, guarded_node, a
     assert generate("--publish", approved)["outcome"] == "published"
     assert generate("--publish", approved)["outcome"] == "existing"
     assert query(f"SELECT count(*) FROM course_slots WHERE run_id = '{run}'") == "2"
+    fresh = inventory("test", run, fixture_id("player"))
+    assert fresh["runExists"] and fresh["publishedPlaces"] == fresh["verifiedEntrances"] == 2
+    assert fresh["actionFamilies"] == fresh["distinctMissions"] == fresh["validMissionsNow"] == 2
+    assert fresh["participant"] == {"status": "ready", "remaining": 2} and fresh["excludedSlots"] == {}
+    assert inventory("test", run, fixture_id("outsider"))["participant"] == {"status": "not_enrolled", "remaining": 0}
 
     write({**manifest, "areaCode": "different"})
     assert "지역" in generate(succeed=False)
@@ -185,6 +205,21 @@ def check_generated_course(request, query, origin, cookie, path, guarded_node, a
     write({**manifest, "runId": fixture_id("duplicate edition")})
     assert "덮어쓸 수 없습니다" in generate("--publish", generate()["previewDigest"], succeed=False)
     write(manifest)
+
+    query(f"""
+        INSERT INTO quest_copy_variants
+          VALUES (md5('inventory reworded copy')::uuid, '1', 'ko', 'neutral',
+                  sha256('inventory reworded copy'::bytea), 0, '공원 표지판의 전체 모습을 사진으로 남기세요.');
+        INSERT INTO quest_definitions
+        SELECT md5('inventory reworded definition')::uuid, definition.quest_identity_id, definition.place_id,
+               definition.place_version_id, definition.entrance_id, NULL, NULL,
+               md5('inventory reworded copy')::uuid, definition.evidence_policy_version, definition.duration_seconds
+        FROM course_slots slot JOIN quest_definitions definition USING (definition_id)
+        WHERE slot.run_id = '{run}' AND slot.position = 1;
+        INSERT INTO course_slots VALUES ('{run}', 3, md5('inventory reworded definition')::uuid);
+    """)
+    variants = inventory("test", run, fixture_id("player"))
+    assert variants["registeredSlots"] == 3 and variants["distinctMissions"] == variants["validMissionsNow"] == 2
 
     endpoint = "/api" + preview["runPath"] + "/quests"
     status, _, body = request("GET", endpoint, Cookie=cookie)
@@ -196,13 +231,20 @@ def check_generated_course(request, query, origin, cookie, path, guarded_node, a
     quest = json.loads(body)["quest"]
     assert status == 201 and quest["action"] == offer["action"]
     assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{quest['issueId']}'") == "issued"
+    active = inventory("test", run, fixture_id("player"))
+    assert active["participant"] == {"status": "active_quest", "remaining": 1}
+    assert active["excludedSlots"] == {"already_issued": 2}
     query(f"UPDATE quest_issues SET state = 'expired' WHERE issue_id = '{quest['issueId']}'")
     price_offer = json.loads(request("GET", endpoint, Cookie=cookie)[2])["offer"]
     assert price_offer["action"] == preview["missions"][1]["action"] and price_offer["durationSeconds"] == 600
     query(f"UPDATE place_observations SET valid_until = clock_timestamp() WHERE observation_id = '{observation}'")
     assert json.loads(request("GET", endpoint, Cookie=cookie)[2])["outcome"] == "no_candidate"
+    empty = inventory("test", run, fixture_id("player"))
+    assert empty["participant"] == {"status": "ready", "remaining": 0}
+    assert empty["validMissionsNow"] == 1
+    assert empty["excludedSlots"] == {"already_issued": 2, "observation_expired": 1}
     assert "유효한 가격 관측" in generate(succeed=False)
-    print("지역·입구·상품 검수, 코스 미리보기·중복 공개 차단, Next.js 제안·수락과 가격 만료를 확인했습니다.")
+    print("지도 지물과 발급 수량 분리, 참가 이력·다른 문구의 동일 미션과 기간 만료, 코스 등록과 수락을 확인했습니다.")
 
 def verify(port):
     origin = f"http://127.0.0.1:{port}"
@@ -467,7 +509,7 @@ def verify(port):
             check_exhausted_review(request, query, origin, cookie)
             check_photo_reuse(request, query, cookie)
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
-            check_generated_course(request, query, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
+            check_generated_course(request, query, writes, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
                                    guarded_node, app_env)
             check_places(request, query, origin, cookie, fixture_id, issue)
             check_web_oidc(request, query, fixture_id("morning"), oidc, (app_log, db_log))

@@ -70,5 +70,13 @@
     "environment": "맥미니 Next.js와 Vite 운영 빌드",
     "observation": "서버 전용 합성 값 다섯 개를 환경에 주입하고 브라우저 전달 파일 47개에서 찾았다. 노출은 0건이었다.",
     "evidence": ["verification/check-private-build.mjs", "AUDIT-FOLLOWUP.md"]
+  },
+  {
+    "ids": ["11", "A0951"],
+    "status": "pass",
+    "candidate": "5d1df5a3c61cc6c3ad6640121d24ad6b89d9044b",
+    "environment": "맥미니 PostgreSQL 16.13, 일회용 코스와 고정 경안천 인계본",
+    "observation": "지도 지물과 공개 장소·승인 행동·고유 미션·유효 후보를 분리했다. 같은 표지의 서로 다른 문구 두 개를 한 미션으로 세고 재발급하지 않았다.",
+    "evidence": ["scripts/inspect-quest-inventory.mjs", "verification/check-web.py", "AUDIT-FOLLOWUP.md"]
   }
 ]
