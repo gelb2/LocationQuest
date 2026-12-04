@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const variableNames = [
   'OPENAI_API_KEY', 'LOCATIONQUEST_OIDC_CLIENT_SECRET', 'LOCATIONQUEST_OIDC_COOKIE_KEY',
   'LOCATIONQUEST_MCP_INTROSPECTION_CLIENT_SECRET', 'LOCATIONQUEST_LOCAL_SECRET',
+  'DATABASE_URL', 'LOCATIONQUEST_EVIDENCE_DATABASE_URL',
 ];
 const markers = Object.fromEntries(variableNames.map(name => [name, randomBytes(32).toString('base64url')]));
 const result = spawnSync('npm', ['run', 'build'], {

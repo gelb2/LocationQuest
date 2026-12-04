@@ -14,6 +14,7 @@ import time
 from uuid import UUID
 
 from check_evidence_review import check_evidence_review
+from check_operator_headers import check_operator_headers
 from check_place_api import check_places
 from check_quest_cms import check_quest_cms
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
@@ -334,6 +335,7 @@ def verify(port):
             status, _, html = request("GET", map_path)
             assert status == 200 and "/game-map/assets/" in html
             print(f"게임 지도 스크립트·스타일 {check_map_bundle(request, html)}개의 HTTP 형식과 빌드 바이트가 일치했습니다.")
+            check_operator_headers(request)
             base = "/game-map/data/gyeongan/"
             status, _, body = request("GET", base + "manifest.json")
             assert status == 200
@@ -369,6 +371,8 @@ def verify(port):
                                **{"Idempotency-Key": key, "Content-Type": "application/json"})
 
             assert request("POST", path, Origin="http://outside.invalid", Cookie=cookie)[0] == 403
+            assert request("POST", path, Origin=origin, Cookie=cookie, **{"Sec-Fetch-Site": "cross-site"})[0] == 403
+            assert request("POST", path, Origin=origin, Cookie=cookie, **{"Sec-Fetch-Site": "same-site"})[0] == 403
             status, _, body = request("POST", path, Origin=origin, Cookie=cookie, **{"Idempotency-Key": "no-offer"})
             assert status == 400 and json.loads(body)["code"] == "OFFER_REQUIRED"
             changed = ("0" if token[0] != "0" else "1") + token[1:]
