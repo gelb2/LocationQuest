@@ -49,6 +49,8 @@ def check_places(request, query, origin, cookie, fixture_id, issue):
     """)
     assert get(reports + "/" + other)[0] == 404
     assert query("SELECT count(*) FROM places") == "2"
+    assert request("GET", "/admin/places", Cookie=cookie)[0] == 404
+    assert "검수 대기" in request("GET", "/places/report", Cookie=cookie)[2]
 
     query("INSERT INTO account_roles VALUES (md5('player')::uuid, 'place_admin')")
     assert {entry["submissionId"] for entry in get(admin)[1]} == {report, other}
@@ -68,6 +70,27 @@ def check_places(request, query, origin, cookie, fixture_id, issue):
     assert public["entrances"][0]["label"] == "정문" and public["items"][0]["priceKrw"] == 1200
     assert public["sources"][0]["id"] == public["items"][0]["sourceId"]
     assert "submittedBy" not in public
+
+    for page, text in (("/admin/places", "시험 상점"), ("/admin/places/" + public["placeId"], "장소 수정"),
+                       ("/admin/place-submissions/" + report, "보완 요청"), ("/places/report", "고쳐서 다시 제보"),
+                       ("/places/report?place=" + public["placeId"], "장소 수정 제보"), ("/admin", "장소 관리")):
+        status, _, html = request("GET", page, Cookie=cookie)
+        assert status == 200 and text in html, page
+
+    def available(paused, reason="출입 공사", expected=200):
+        status, _, body = request("PATCH", "/api/admin/places/" + public["placeId"] + "/availability",
+                                  json.dumps({"paused": paused, "reason": reason}), Cookie=cookie, Origin=origin,
+                                  **{"Content-Type": "application/json"})
+        assert status == expected, body
+
+    available(True, " ", 400)
+    available(True)
+    available(True)
+    assert get(place_path, None)[0] == 404
+    assert "새 발급 중지" in request("GET", "/admin/places", Cookie=cookie)[2]
+    available(False)
+    assert get(place_path, None)[0] == 200
+    assert query("SELECT string_agg(paused::text, ',' ORDER BY changed_at) FROM place_availability_audit") == "true,false"
 
     direct = {**proposal, "publishReason": "직접 확인"}
     with ThreadPoolExecutor(2) as pool:
