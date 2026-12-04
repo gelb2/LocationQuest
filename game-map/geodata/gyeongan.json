@@ -149,6 +149,43 @@
       "format": "geojson",
       "crs": "EPSG:4326",
       "sha256": "e0c3a5144ce67e4ada81f72c0fd36c4a3e6c873d9615bd82fcd74982841bacbf"
+    },
+    "surroundings": {
+      "file": "gyeongan-surroundings-202511.geojson.gz",
+      "archive": "source/gyeongan-surroundings-202511.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
+      "catalogs": [
+        "https://www.data.go.kr/data/15120692/fileData.do",
+        "https://www.data.go.kr/data/15120688/fileData.do"
+      ],
+      "publisher": "경기도 광주시",
+      "edition": "등고선·도로면 2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "8589f472bf765cf9c8407a0a2622fe07a2afa8a14e8abffb56227cdc877ec76b"
+    },
+    "far_buildings": {
+      "file": "gyeongan-overture-far-20261118.geojson.gz",
+      "archive": "source/gyeongan-overture-far-20261118.geojson.gz",
+      "catalog": "https://docs.overturemaps.org/guides/buildings/",
+      "publisher": "Overture Maps Foundation",
+      "edition": "2026-11-18",
+      "license": "ODbL-1.0 · CC BY 4.0",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "65537b4ad2a2e19a15884c35d1e29c1e21c5f47788de0cc7e9b33a82fb72e4ae"
+    },
+    "land_cover": {
+      "file": "gyeongan-landcover-2021.geojson.gz",
+      "archive": "source/gyeongan-landcover-2021.geojson.gz",
+      "catalog": "https://esa-worldcover.org/en",
+      "publisher": "ESA WorldCover",
+      "edition": "2021 v200",
+      "license": "CC BY 4.0",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "f065849b8b5eb683afab2b9de7ddd61148564e2605c941165f4181cbe537f479"
     }
   },
   "featured": [
@@ -181,5 +218,5 @@
       "kind": "bridge"
     }
   ],
-  "elevationMargin": 144
+  "elevationMargin": 12
 }

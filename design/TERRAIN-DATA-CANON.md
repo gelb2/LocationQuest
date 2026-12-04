@@ -10,9 +10,15 @@
 | --- | --- |
 | 교량·자전거도로·가로수·공원 시설 | 경기도 광주시가 공개한 공간정보와 현장 확인을 쓴다. 교량 위치가 확인돼도 상판 높이·형식·보행 허용은 별도 확인한다. 자전거도로 데이터에서 보행 가능 여부를 추정하지 않는다. [교량](https://www.data.go.kr/data/15120675/fileData.do) · [자전거도로](https://www.data.go.kr/data/15121070/fileData.do) · [가로수](https://www.data.go.kr/data/15120830/fileData.do) · [공간시설](https://www.data.go.kr/data/15123012/fileData.do) |
 | 하천구역 | 경기도 광주시의 하천구역을 법적 범위와 교차 확인에 쓴다. 실제 수면은 관측된 수체 폴리곤을 별도로 받는다. 하천구역 전체를 물로 칠하지 않는다. [하천구역](https://www.data.go.kr/data/15121086/fileData.do) · [국토교통부 경안천 고시](https://www.molit.go.kr/srocm/USR/BORD0201/m_13077/DTL.jsp?id=scmo0401&idx=15538&mode=view) |
-| 고도 | **경안천 구역의 지면은 광주시 등고선(5m 간격)으로 만든다.** Copernicus 표면 모형에는 지붕과 나무 높이가 섞여 있어 수면 기준 높이에만 쓴다. 국토지리정보원 원자료나 검증 가능한 공개 표고 자료를 받는다. Copernicus GLO-30은 건물·수목의 영향을 포함하는 수치표면모형이다. 지물 범위 밖 144m까지 주변 지형과 원경에 쓰고, 미세한 제방·물높이·상판 측량값으로 취급하지 않는다. [Copernicus 자료 범위](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) · [공개 TIFF](https://registry.opendata.aws/copernicus-dem/) |
+| 고도 | **경안천 구역의 지면은 광주시 등고선(5m 간격)으로 만든다.** Copernicus 표면 모형에는 지붕과 나무 높이가 섞여 있어 수면 기준 높이에만 쓴다. 국토지리정보원 원자료나 검증 가능한 공개 표고 자료를 받는다. Copernicus GLO-30은 건물·수목의 영향을 포함하는 수치표면모형이다. 지도 밖 2.4km부터 6.4km까지의 산에 쓰고, 미세한 제방·물높이·상판 측량값으로 취급하지 않는다. [Copernicus 자료 범위](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) · [공개 TIFF](https://registry.opendata.aws/copernicus-dem/) |
 | 건물·도로·수체 | 재사용 가능한 공공 벡터 원본을 우선한다. 제공 범위가 비면 공개 지도의 수체·길·건물 형상을 사용하고 출처를 구분한다. 없는 건물 높이 또는 시설 마감에는 표현용 추정 표시를 남긴다. Overture에서 들여온 건물은 제공자와 피처 원 출처를 보존하고 기존 OSM 건물과 중복이면 제외한다. [국토교통부 GIS건물통합정보](https://www.data.go.kr/data/15083092/fileData.do) · [OpenStreetMap](https://www.openstreetmap.org/copyright) · [Overture 건물 자료](https://docs.overturemaps.org/guides/buildings/) |
 | 위치 대조와 길 찾기 | 카카오맵·네이버맵은 공급사가 제공하는 화면과 허용된 공식 SDK·링크로 위치를 대조한다. 재가공 지형의 원본은 가공·재사용 조건이 확인된 공개 파일이나 API를 쓴다. [카카오맵 API 이용 범위](https://devtalk.kakao.com/t/faq-api/125610) · [네이버 클라우드 Maps 안내](https://guide.ncloud-docs.com/docs/application-maps-start-vpc) |
+
+## 지도 바깥의 도시와 산
+
+지도 경계에서 땅이 잘리지 않게 사방 6.4km를 함께 그린다. 2.4km 안의 지면은 광주시 등고선, 길은 광주시 도로면, 건물 3,254채와 강은 Overture Maps의 외곽을 쓴다. 건물은 직사각형으로 줄이고 층수가 없으면 위성 표면 모형과 바닥 면적으로 높이를 추정한다. 원경 전용이므로 장소·촬영점·길 찾기에 쓰지 않는다.
+
+ESA WorldCover의 10m 토지 피복은 지도 안팎의 숲 위치와 잔디·포장 구분에 쓴다. 2021년 자료라 그 뒤에 바뀐 땅은 현장과 다를 수 있다. 도로·건물·물의 경계는 지도 안의 정밀 자료가 우선한다. [수집](../game-map/tools/geography/collect_surroundings.py) · [조립](../game-map/tools/geography/surroundings.py) · [3D 표시](../game-map/src/world-real/surroundings.js) · [ESA WorldCover](https://esa-worldcover.org/en)
 
 ## 수집부터 장면까지
 
