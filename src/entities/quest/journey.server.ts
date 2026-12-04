@@ -52,6 +52,14 @@ export async function album(accountId: string) {
   return rows
 }
 
+/** True while the automatic check is still running. After that a photo still in review waits for an operator. */
+export async function checkingPhoto(issueId: string) {
+  const { rows: [row] } = await db().query<{ checking: boolean }>(
+    `SELECT file.inspection_state = 'queued' AS checking FROM quest_submissions photo JOIN evidence_files file USING (submission_id)
+     WHERE photo.issue_id = $1 ORDER BY photo.attempt_no DESC LIMIT 1`, [issueId])
+  return row?.checking ?? false
+}
+
 /** The place behind a mission, for reporting that it has changed. */
 export async function missionPlace(issueId: string) {
   const { rows: [row] } = await db().query<{ id: string }>(
