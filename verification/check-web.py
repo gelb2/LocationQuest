@@ -23,6 +23,7 @@ from check_evidence_review import check_evidence_review
 from check_evidence_snapshot import check_evidence_snapshot
 from check_operator_headers import check_operator_headers
 from check_own_data import check_own_data
+from check_phone import check_phone
 from check_photo_holds import check_photo_holds
 from check_place_api import check_places
 from check_program_admin import check_program_admin
@@ -602,6 +603,7 @@ def verify(port):
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)
             check_visitor_reads(request, query, origin, cookie)
+            check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]))
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"

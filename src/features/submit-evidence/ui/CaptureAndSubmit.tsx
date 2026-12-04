@@ -6,6 +6,7 @@ import type { LocationAnswer } from '@/entities/account/contract'
 import { LocationQuestion } from '@/entities/account/location-question'
 import { approvalRadius, metersBetween, type Spot } from '@/entities/quest/distance'
 import { followPosition, positionNow } from '@/entities/quest/position'
+import { cameraProblem, openBackCamera, photoFrom } from '@/entities/evidence/camera'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 import { formatQuestTime } from '@/shared/ui/quest-time'
 import { tooMany } from '@/shared/ui/too-many'
@@ -17,13 +18,6 @@ function approach(coords: GeolocationCoordinates, spot: Spot) {
   if (coords.accuracy > widestError) return `위치 오차가 약 ${Math.round(coords.accuracy)}m입니다. 하늘이 보이는 곳에서 잠시 기다리세요.`
   const distance = metersBetween(coords, spot)
   return distance <= approvalRadius ? '촬영 지점 안입니다.' : `촬영 지점까지 약 ${Math.round(distance).toLocaleString('ko-KR')}m`
-}
-
-function cameraProblem(error: unknown) {
-  if (!navigator.onLine || error instanceof TypeError && navigator.mediaDevices || error instanceof DOMException && error.name === 'TimeoutError') return '인터넷 연결을 확인하고 다시 누르세요.'
-  if (error instanceof DOMException && error.name === 'NotAllowedError') return '카메라 권한이 꺼져 있습니다. 브라우저 설정에서 카메라를 켜세요.'
-  if (!navigator.mediaDevices) return '이 브라우저에서는 카메라를 열 수 없습니다. Safari나 Chrome에서 여세요.'
-  return '카메라를 열 수 없습니다. 카메라를 쓰는 다른 앱을 닫고 다시 누르세요.'
 }
 
 const unlocated = '위치 없이 찍습니다. 사진을 제출하면 운영자가 확인합니다.'
@@ -105,7 +99,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { iss
     setPlace('')
     locate()
     // The permission prompt and the server request run together so the camera opens sooner.
-    const opening = Promise.resolve().then(() => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } }))
+    const opening = Promise.resolve().then(openBackCamera)
     opening.catch(() => undefined)
     let kept = false
     try {
@@ -145,12 +139,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { iss
 
   async function takePhoto() {
     if (!source.current || !source.current.videoWidth) return
-    const canvas = document.createElement('canvas')
-    const ratio = Math.min(1, 1920 / Math.max(source.current.videoWidth, source.current.videoHeight))
-    canvas.width = Math.round(source.current.videoWidth * ratio)
-    canvas.height = Math.round(source.current.videoHeight * ratio)
-    canvas.getContext('2d')?.drawImage(source.current, 0, 0, canvas.width, canvas.height)
-    const captured = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88))
+    const captured = await photoFrom(source.current)
     if (!captured || !active.current) return
     void keepLocation()
     setPhoto(captured)

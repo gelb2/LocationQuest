@@ -47,7 +47,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         </li>)}</ul></>}
       {!quests.length && <ButtonLink href="/">첫 코스 고르기</ButtonLink>}
       <InstallButton />
-      <p className="back"><Link href="/places/report">장소 제보</Link></p>
+      <p className="links"><Link href="/places/report">장소 제보</Link><Link href="/check">휴대폰 점검</Link></p>
     </>}
     {profile && !profile.nickname && <>
       <h2>다른 기기에서 이어 하기</h2>

@@ -1,7 +1,10 @@
 import 'server-only'
+import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { Pool } from 'pg'
 import { evidenceStore, type EvidenceStore } from '@/shared/server/evidence-store.mjs'
+import { putEvidence, readEvidence, removeEvidence } from '@/shared/server/object-storage'
+import { prepareEvidencePreview } from './server/evidence-image.mjs'
 import { processEvidence, removeExpired } from './server/process-evidence.mjs'
 
 async function withWorker<T>(task: (pool: Pool, store: EvidenceStore) => Promise<T>) {
@@ -41,5 +44,18 @@ export async function inspectAcceptedEvidence() {
     }
   } catch (error) {
     console.error('Evidence inspection failed', error instanceof Error ? error.name : typeof error)
+  }
+}
+
+/** Stores a photo, reads it back and inspects it the way a submission is, then removes it. The database is not involved. */
+export async function tryPhoto(photo: Buffer) {
+  const key = randomUUID()
+  try {
+    await putEvidence(key, photo)
+    const saved = await readEvidence(key)
+    const { result, blank } = await prepareEvidencePreview(photo)
+    return { readable: saved?.size === photo.length && result === 'ready', blank: blank === true }
+  } finally {
+    await removeEvidence(key).catch(() => removeEvidence(key))
   }
 }
