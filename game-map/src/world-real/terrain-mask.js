@@ -100,12 +100,10 @@ export function terrainControlTexture(data, width) {
     drawPolygon(ctx, road);
     ctx.stroke();
   }
-  const parking = data.places.landmarks.find(place => place.id === 'market-parking');
-  if (parking) {
-    ctx.beginPath();
-    ctx.arc(...parking.point, 34, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff';
-    ctx.fill();
+  ctx.fillStyle = '#fff';
+  for (const lot of [...data.street.parkingLots, ...data.street.roadSurfaces]) {
+    drawPolygon(ctx, lot);
+    ctx.fill('evenodd');
   }
   const coverage = ctx.getImageData(0, 0, width, height).data;
   for (let i = 0; i < built.length; i++) built[i] = pixels[i * 4 + 2] > 20 ? 0 : coverage[i * 4];

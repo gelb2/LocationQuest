@@ -18,13 +18,15 @@ function detailedNear(boxes) {
 const curbStep = 5;
 
 // Closes the open side of a raised road. The top stays just below the surface so it is hidden at junctions.
-function appendKerb(batch, shape, ground) {
+function appendKerb(batch, shape, ground, paved) {
   for (const ring of [shape.ring, ...shape.holes]) {
     for (let index = 1; index < ring.length; index++) {
       const [ax, az] = ring[index - 1], [bx, bz] = ring[index];
       const count = Math.ceil(Math.hypot(bx - ax, bz - az) / curbStep);
       for (let step = 0; step < count; step++) {
         const [p, q] = [step / count, (step + 1) / count].map(t => [ax + (bx - ax) * t, az + (bz - az) * t]);
+        const nx = (bz - az) / Math.hypot(bx - ax, bz - az), nz = (ax - bx) / Math.hypot(bx - ax, bz - az);
+        if ([1, -1].every(side => paved((p[0] + q[0]) / 2 + nx * side * .8, (p[1] + q[1]) / 2 + nz * side * .8))) continue;
         const height = [p, q].map(([x, z]) => ground(x, z));
         const [a, b] = [p, q].map(([x, z], end) => [x, height[end] + roadLift - .03, z]);
         const [c, d] = [p, q].map(([x, z], end) => [x, height[end] - .25, z]);
@@ -35,7 +37,13 @@ function appendKerb(batch, shape, ground) {
   }
 }
 
-export function assembleRoads(group, { roads, bikePaths }, ground, mats, { approach, clearance, frontage, edgeTerrain } = {}) {
+export function assembleRoads(group, { roads, bikePaths }, ground, mats, { approach, clearance, frontage, edgeTerrain, surfaces = [] } = {}) {
+  const surfaceBoxes = surfaces.map(shape => {
+    const xs = shape.ring.map(point => point[0]), zs = shape.ring.map(point => point[1]);
+    return { shape, west: Math.min(...xs), east: Math.max(...xs), north: Math.min(...zs), south: Math.max(...zs) };
+  });
+  const paved = (x, z) => surfaceBoxes.some(({ shape, west, east, north, south }) =>
+    x >= west && x <= east && z >= north && z <= south && containsPoint(shape, [x, z]));
   const streets=new GeometryBatch();
   const trails=new GeometryBatch();
   const bike=new GeometryBatch();
@@ -59,7 +67,7 @@ export function assembleRoads(group, { roads, bikePaths }, ground, mats, { appro
     const narrow = roadIsFootpath(item);
     const link = approach?.links.find(join => join.roadId === item.id);
     const outline = link ? { ...item, ring: link.roadRing } : item;
-    appendKerb(kerbs, outline, narrow ? pathsAt : ground);
+    appendKerb(kerbs, outline, narrow ? pathsAt : ground, paved);
     if (narrow) trails.floor(outline, (x, z) => pathsAt(x, z) + roadLift, pathSpacing);
     else {
       const start = streets.vertices.length;

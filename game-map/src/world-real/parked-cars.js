@@ -38,24 +38,35 @@ function carDark() {
   return mesh.geometry;
 }
 
-/** Fills the mapped public car park with marked bays. Cars are dressing and do not stand for real vehicles. */
-export function assembleParking(group, data, ground, paint) {
-  const lot = data.places.landmarks.find(place => place.id === 'market-parking');
-  if (!lot) return;
-  const [cx, cz] = lot.point, blocked = [...data.structures.buildings, ...data.mobility.roads];
-  const free = (x, z) => [[0, 0], [2.6, 0], [-2.6, 0], [0, 1.4], [0, -1.4]].every(([dx, dz]) =>
-    !blocked.some(shape => containsPoint(shape, [x + dz, z + dx])));
+/** Marks bays in the car parks the city records. Cars are dressing and do not stand for real vehicles. */
+export function assembleParking(group, data, ground, paint, compact) {
+  const boxes = [...data.structures.buildings, ...data.mobility.roads].map(shape => {
+    const xs = shape.ring.map(point => point[0]), zs = shape.ring.map(point => point[1]);
+    return { shape, west: Math.min(...xs), east: Math.max(...xs), north: Math.min(...zs), south: Math.max(...zs) };
+  });
+  const blocked = (x, z) => boxes.some(({ shape, west, east, north, south }) =>
+    x >= west && x <= east && z >= north && z <= south && containsPoint(shape, [x, z]));
   const lines = new GeometryBatch(), cars = [];
-  for (let row = -2; row <= 2; row++) for (let bay = -11; bay <= 11; bay++) {
-    const x = cx + bay * 2.6, z = cz + row * 11.2 + (row % 2 ? 2.2 : 0);
-    if (Math.hypot(x - cx, z - cz) > 30 || !free(x, z)) continue;
-    for (const edge of [-1.3, 1.3]) {
-      const corner = (dx, dz) => [x + edge + dx, ground(x + edge, z + dz) + .06, z + dz];
-      const [a, b, c, d] = [corner(-.06, -2.5), corner(.06, -2.5), corner(.06, 2.5), corner(-.06, 2.5)];
-      lines.triangle(a, c, b);
-      lines.triangle(a, d, c);
+  for (const lot of data.street.parkingLots) {
+    if (!lot.axis) continue;
+    const [ax, az] = lot.axis, at = (u, v) => [lot.center[0] + ax * u - az * v, lot.center[1] + az * u + ax * v];
+    const rows = Math.max(1, Math.floor((lot.widthM + 5.5) / 10.6)), bays = Math.floor((lot.lengthM - .6) / 2.6);
+    for (let row = 0; row < rows; row++) for (let bay = 0; bay < bays; bay++) {
+      const u = (bay - (bays - 1) / 2) * 2.6, v = (row - (rows - 1) / 2) * 10.6, [x, z] = at(u, v);
+      const corners = [[1.2, 2.3], [-1.2, 2.3], [1.2, -2.3], [-1.2, -2.3]].map(([du, dv]) => at(u + du, v + dv));
+      if (![[x, z], ...corners].every(point => containsPoint(lot, point) && !blocked(...point))) continue;
+      for (const edge of [-1.3, 1.3]) {
+        const corner = (du, dv) => {
+          const [px, pz] = at(u + edge + du, v + dv);
+          return [px, ground(px, pz) + .36, pz];
+        };
+        const [a, b, c, d] = [corner(-.06, -2.5), corner(.06, -2.5), corner(.06, 2.5), corner(-.06, 2.5)];
+        lines.triangle(a, c, b);
+        lines.triangle(a, d, c);
+      }
+      const seed = Math.abs(Math.round(x * 7 + z * 13 + bay * 5));
+      if (seed % (compact ? 2 : 5) !== 0) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 3 ? 0 : Math.PI)]);
     }
-    if ((bay * 7 + row * 5 + 200) % 5 !== 0) cars.push([x, z, (bay * 13 + row * 11 + 880) % paints.length, (bay + row) % 2 ? 1 : -1]);
   }
   addBatch(group, lines, paint);
   if (!cars.length) return;
@@ -63,8 +74,8 @@ export function assembleParking(group, data, ground, paint) {
   const dark = new THREE.InstancedMesh(carDark(), new THREE.MeshStandardMaterial({ name: 'Car glass and tyres', color: '#1d2327', roughness: .34 }), cars.length);
   const model = new THREE.Object3D();
   for (const [index, [x, z, color, facing]] of cars.entries()) {
-    model.position.set(x, ground(x, z) + .03, z);
-    model.rotation.y = facing * Math.PI / 2;
+    model.position.set(x, ground(x, z) + .33, z);
+    model.rotation.y = facing;
     model.updateMatrix();
     body.setMatrixAt(index, model.matrix);
     dark.setMatrixAt(index, model.matrix);
