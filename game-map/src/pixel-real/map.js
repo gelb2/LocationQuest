@@ -18,7 +18,7 @@ export async function makePixelScene(stage, data, select, signal) {
   const layers = pixelLayers(data, materials);
   const markers = pixelMarkers(canvas, data.places.landmarks, select);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let active = null, dusk = false, dirty = true, last = 0, camera;
+  let route, active = null, dusk = false, dirty = true, last = 0, camera;
   function resize() {
     const box = stage.getBoundingClientRect();
     const ratio = Math.min(1, Math.max(.5, 650 / Math.max(box.width, 1)));
@@ -45,12 +45,14 @@ export async function makePixelScene(stage, data, select, signal) {
       dirty = false;
     }
     layers.draw(ctx, camera, time, dusk, reduced);
+    drawRoute(ctx, camera, route);
     markers.draw(ctx, camera, active);
     last = time;
   });
   return {
     focus(place) { viewport.focus(place); active = place.id; dirty = true; },
     refresh() { dirty = true; },
+    route(points) { route = points; dirty = true; },
     zoom(factor) { viewport.zoom(factor); dirty = true; },
     reset() { viewport.reset(); dirty = true; },
     detailView() { viewport.detailView(); dirty = true; },
@@ -62,4 +64,18 @@ export async function makePixelScene(stage, data, select, signal) {
       canvas.remove();
     },
   };
+}
+
+function drawRoute(ctx, camera, points) {
+  if (!(points?.length > 1)) return;
+  ctx.save();
+  ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.beginPath();
+  points.forEach(([x, z], index) => ctx[index ? 'lineTo' : 'moveTo'](...camera.project(x, z, 8)));
+  for (const [width, color] of [[6, '#172c31'], [3.4, '#fac84d']]) {
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  ctx.restore();
 }

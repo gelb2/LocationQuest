@@ -6,6 +6,7 @@ import { runFrames } from '../mapped/frame-loop.js';
 import { makeMarkers } from './markers.js';
 import { measureRendering } from '../render-measure.js';
 import { frameBudget } from './frame-budget.js';
+import { makeRouteLine } from './route-line.js';
 import { buildScene } from './scene.js';
 import { sceneLifetime } from '../webgl-resources.js';
 
@@ -77,6 +78,8 @@ export async function makeMappedWorld(stage, data, select, signal) {
     firstFrame(renderer, world, cameras.camera);
     stage.append(renderer.domElement);
 
+    const route = makeRouteLine(world.scene, data, world.roadAt);
+    lifetime.defer(route.dispose);
     const markers = makeMarkers(stage, data.places.landmarks, select);
     lifetime.defer(markers.dispose);
     if (view.get('measure') === '1') {
@@ -98,6 +101,7 @@ export async function makeMappedWorld(stage, data, select, signal) {
       if (!dirty && (reduced || now - last < 30)) return;
       const camera = cameras.camera;
       const reflectionUpdated = world.update(now * .001, camera, reduced);
+      route.follow(camera);
       measure?.before();
       renderer.render(world.scene, camera);
       markers.draw(camera, active);
@@ -124,6 +128,10 @@ export async function makeMappedWorld(stage, data, select, signal) {
       },
       zoom: cameras.zoom,
       refresh() { dirty = true; },
+      route(points) {
+        route.show(points);
+        dirty = true;
+      },
       detailView() {
         captionCamera = '근접';
         cameras.detailView();
