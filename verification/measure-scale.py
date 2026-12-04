@@ -116,6 +116,7 @@ def main(rounds=15):
                     times.append((time.perf_counter() - begin) * 1000)
                 name = re.sub(r"[a-f0-9-]{36}", "…", path)
                 report["ms"][name] = [status, round(statistics.median(times), 1)]
+            query("UPDATE capture_sessions SET distance_m = 5 FROM quest_submissions photo WHERE photo.capture_session_id = capture_sessions.capture_session_id AND status = 'pending'")
             for label, role, sql in (("photo approval", WORKER_ROLE, "SELECT approve_located_evidence(50)"),
                                      ("expire batch", WORKER_ROLE, "SELECT expire_due_quests(100)"),
                                      ("take job", WORKER_ROLE, "SELECT take_evidence_job()"),

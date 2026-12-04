@@ -19,6 +19,7 @@ from check_area_course import check_area_course
 from check_evidence_review import check_evidence_review
 from check_evidence_snapshot import check_evidence_snapshot
 from check_operator_headers import check_operator_headers
+from check_photo_holds import check_photo_holds
 from check_place_api import check_places
 from check_program_admin import check_program_admin
 from check_journey import check_journey
@@ -569,14 +570,21 @@ def verify(port):
                                                           env=worker_env, text=True, timeout=12))
 
             image = (Path(pg_socket).resolve() / "evidence-fixtures/plain").read_bytes()
-            photos = [subprocess.check_output([*guarded_node, "--input-type=module", "-e", """
+            def test_photo(tone):
+                """One shot per tone. None is a covered lens."""
+                return subprocess.check_output([*guarded_node, "--input-type=module", "-e", """
                 import sharp from 'sharp';
-                const tone = Number(process.argv[1]);
-                process.stdout.write(await sharp({ create: { width: 64, height: 48, channels: 3, background: { r: tone, g: 90, b: 60 } } }).jpeg().toBuffer());
-            """, str(tone)], cwd=ROOT, env=app_env, timeout=10) for tone in (20, 60, 100, 140, 180)]
+                const tone = Number(process.argv[1]) || 0;
+                const scene = sharp({ create: { width: 64, height: 48, channels: 3, background: { r: tone % 200, g: 90 + Math.floor(tone / 200), b: 60 } } });
+                const sign = { input: { create: { width: 20, height: 16, channels: 3, background: 'white' } }, left: 8, top: 8 };
+                process.stdout.write(await (process.argv[1] === 'None' ? scene : scene.composite([sign])).png().toBuffer());
+                """, str(tone)], cwd=ROOT, env=app_env, timeout=10)
+
+            photos = [test_photo(tone) for tone in (1020, 1060, 1100, 1140, 1180)]
             check_location_approval(request, query, inspect_oidc_photo, photos, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
             check_ranking(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()), cookie)
             check_journey(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
+            check_photo_holds(request, query, inspect_oidc_photo, test_photo, photos[0], cookie)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"

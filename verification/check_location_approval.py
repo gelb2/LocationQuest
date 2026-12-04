@@ -20,6 +20,7 @@ def check_location_approval(request, query, inspect, images, area):
     def submit(index, image, offset, accuracy=8, location=True):
         base = "/api/runs/" + run + "/quests"
         offer = json.loads(call("GET", base, cookie=cookie)[1])["offer"]
+        query("UPDATE capture_sessions SET created_at = created_at - interval '1 hour' WHERE state = 'consumed'")
         status, text, _ = call("POST", base, {"offerToken": offer["offerToken"]}, cookie, f"spot-accept-{index}")
         assert status == 201, text
         quest = json.loads(text)["quest"]

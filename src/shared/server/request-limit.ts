@@ -1,0 +1,26 @@
+import 'server-only'
+import { createHmac } from 'node:crypto'
+import { HttpError } from '@/shared/http/response'
+import { db } from './postgres'
+
+/** Requests allowed in one hour. `join` and `password` are counted by network, which a whole venue or carrier may share. */
+const limits = { join: 3000, password: 1000, nickname: 60, accept: 200, photo: 600, place: 200 } as const
+
+/** One IPv6 customer holds a whole /64, so only that part is counted. */
+export function networkOf(address: string) {
+  if (!address.includes(':') || /^::ffff:\d/iu.test(address)) return address.replace(/^::ffff:/iu, '')
+  const [head, tail] = address.split('::').map(part => part ? part.split(':') : [])
+  const groups = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head
+  return groups.slice(0, 4).map(group => Number.parseInt(group, 16).toString(16)).join(':')
+}
+
+/** Counts by account when one is given, otherwise by network. The database keeps only a keyed hash of either. */
+export async function limitRequests(action: keyof typeof limits, subject: string | Request) {
+  const key = process.env.LOCATIONQUEST_OFFER_KEY
+  if (!key) throw new Error('Request limits need the signing key')
+  const caller = typeof subject === 'string' ? subject : networkOf(subject.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '')
+  if (!caller) return
+  const bucket = createHmac('sha256', key).update(`limit:${action}:${caller}`).digest()
+  const { rows: [row] } = await db().query<{ used: number }>('SELECT count_request($1, 3600) AS used', [bucket])
+  if (row.used > limits[action]) throw new HttpError(429, 'TOO_MANY_REQUESTS')
+}
