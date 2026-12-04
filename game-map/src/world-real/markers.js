@@ -13,6 +13,7 @@ export function makeMarkers(stage, landmarks, select) {
     marker.addEventListener('click',()=>select(index));
     overlay.append(marker);
     if(item.live)marker.classList.add('self');
+    if(item.done)marker.classList.add('done');
     return {id:item.id,marker,item};
   });
   const projected=new THREE.Vector3();

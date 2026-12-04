@@ -1117,3 +1117,15 @@ test('a walk exists between every pair of bus stops and does not stray far from 
     assert.ok(metres >= straight - 1 && metres < straight * 2.5 + 60, from.name + ' → ' + to.name + ' ' + Math.round(metres));
   }
 });
+
+test('finished places join the map and a missing server leaves it unchanged', async () => {
+  const { addFinishedPlaces } = await import('./mapped/live-places.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const before = data.places.landmarks.length;
+  await addFinishedPlaces(data, async () => { throw new TypeError('offline'); });
+  await addFinishedPlaces(data, async () => new Response('', { status: 404 }));
+  assert.equal(data.places.landmarks.length, before);
+  const places = [{ name: '경안동우체국', latitude: 37.41069, longitude: 127.257815 }, { name: '부산', latitude: 35.1, longitude: 129 }];
+  await addFinishedPlaces(data, async () => Response.json({ places }));
+  assert.deepEqual(data.places.landmarks.slice(before).map(({ title, done }) => [title, done]), [['경안동우체국', true]]);
+});

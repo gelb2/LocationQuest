@@ -142,3 +142,12 @@ progress::-moz-progress-bar { background: #fac84d; }
 .review-row { display: flex; gap: 12px; align-items: center; text-decoration: none; }
 .review-row :is(img, .pending-photo) { flex: none; width: 96px; height: 72px; object-fit: cover; background: #172c31; }
 .review-row .pending-photo { display: grid; place-items: center; color: #f6f9f6; font-size: 14px; }
+
+.score { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px; padding: 10px 14px; background: #172c31; color: #f6f9f6; }
+.score strong { color: #fac84d; font-size: 22px; font-variant-numeric: tabular-nums; }
+.collection { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 20px; padding: 0; list-style: none; }
+.collection li { min-height: 112px; background: #172c31; }
+.collection a { display: block; height: 100%; color: #f6f9f6; text-decoration: none; font-size: 14px; line-height: 19px; }
+.collection .still { width: 100%; height: 72px; margin: 0; }
+.collection span { display: block; padding: 6px 8px; }
+.collection .unseen { display: grid; place-items: center; background: #d7e1da; color: #748176; font-size: 28px; font-weight: 800; }
