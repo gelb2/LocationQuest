@@ -4,13 +4,18 @@
 body{margin:0;color:var(--ink);background:var(--canvas);font:1rem/1.5 "Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 2px var(--paper)}
-.bar{background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px max(18px,calc((100vw - 1440px) / 2))}
-.brand{display:flex;align-items:center;gap:14px;font-weight:900;letter-spacing:-.025em}
-.brand span{display:block;width:12px;height:12px;border:2px solid var(--current);transform:rotate(45deg)}
-.modes{display:flex;gap:5px}
-.modes button{color:var(--paper);background:transparent;border:1px solid #9bac9e;min-height:43px;padding:0 13px;border-radius:5px;font-size:.9rem}
-.modes button[aria-pressed=true]{background:var(--current);color:var(--ink);border-color:var(--current);font-weight:800}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,20rem);min-height:calc(100svh - 59px);max-width:1700px;margin:auto}
+.bar{background:var(--ink);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:52px;padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
+.bar nav{display:flex;gap:20px}
+.bar a{min-height:52px;display:inline-flex;align-items:center;color:var(--paper);text-decoration:none;white-space:nowrap}
+.brand{font-weight:800}
+.brand span{display:block;width:11px;height:11px;margin:0 11px 0 2px;background:var(--current);transform:rotate(45deg)}
+.modes{position:absolute;top:18px;right:14px;display:flex}
+.modes button{background:var(--paper);border:1px solid var(--ink);padding:0 12px;font-size:.84rem}
+.modes button:first-child{border-radius:5px 0 0 5px;border-right:0}
+.modes button:last-child{border-radius:0 5px 5px 0}
+.next{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;border:1px solid var(--ink);border-radius:6px;background:var(--current);color:var(--ink);font-weight:700;text-decoration:none}
+.modes button[aria-pressed=true]{background:var(--current);font-weight:800}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,20rem);min-height:calc(100svh - 52px);max-width:1700px;margin:auto}
 .stage{position:relative;min-height:570px;isolation:isolate;background:#1b363b;overflow:hidden}
 #scene{position:absolute;inset:0}
 #scene canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -18,7 +23,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,20rem);min-he
 h1,h2,p{margin:0}
 .stage-title h1{font-size:clamp(1.3rem,2vw,2rem);line-height:1.2;letter-spacing:-.06em}
 .stage-title p{margin-top:3px;font-size:.83rem;color:#d1e0d8}
-.tools{position:absolute;right:14px;top:18px;display:grid;gap:5px}
+.tools{position:absolute;right:14px;top:76px;display:grid;gap:5px}
 .tools button{min-height:46px;background:var(--paper);border:1px solid var(--ink);padding:4px 10px;border-radius:5px;font-size:.84rem;font-weight:700}
 .tools button[aria-pressed=true]{background:var(--current)}
 .stage-note{position:absolute;bottom:14px;left:18px;padding:4px 9px;background:var(--ink);color:var(--paper);font-size:.78rem;pointer-events:none}
@@ -41,24 +46,22 @@ h1,h2,p{margin:0}
 .panel-foot button[aria-pressed=true]{background:var(--current)}
 .surface{position:absolute;inset:0}
 .attribution{display:block;margin-top:10px;font-size:.8rem;color:#245d70}
+summary{min-height:44px;padding-block:10px;font-size:.875rem;color:var(--muted)}
 @media (width < 768px) {
   main{grid-template-columns:minmax(0,1fr)}
-  .bar{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
   .stage{min-height:clamp(420px,68vh,760px)}
   .trail-panel{border:0;border-top:1px solid var(--line)}
   .panel-head,.panel-foot{padding:13px 16px}
   .stop{padding:10px 16px}
-  .stage-title{left:10px;top:10px;max-width:calc(100% - 98px)}
+  .stage-title{left:10px;top:10px;max-width:calc(100% - 180px)}
+  .modes{right:10px;top:10px}
   .tools{left:10px;right:10px;top:auto;bottom:10px;grid-template-columns:repeat(2,48px) repeat(4,minmax(0,1fr))}
   .tools button{padding:4px;font-size:.78rem;line-height:1.2;word-break:keep-all}
   .stage-note{left:10px;bottom:66px}
   .render-measure{bottom:96px}
 }
 @media(max-width:359px){
-  .bar{gap:6px}
-  .brand{gap:8px;font-size:.9rem}
-  .modes button{min-height:44px;padding-inline:9px;font-size:.82rem}
-  .stage-title{max-width:calc(100% - 120px)}
+  .bar{padding-inline:16px}
 }
 
 .render-measure{position:absolute;right:12px;bottom:44px;background:#172c31;color:#f6f9f6;padding:5px 9px;font-size:.75rem;font-variant-numeric:tabular-nums;pointer-events:none}
@@ -75,6 +78,6 @@ h1,h2,p{margin:0}
 .geo-credit { display:block;margin-top:12px;color:var(--muted);font-size:.67rem;line-height:1.45 }
 .real-marker.self::before { background:#2f7de1;border-color:#fff;border-radius:50%;width:15px;height:15px }
 .stop[hidden] { display:none }
-a.brand { color:inherit;text-decoration:none }
+.real-marker[aria-label="찾을 장소"]::before { background:var(--current) }
 .real-marker.done::before { background:#3f9a63;border-color:#f6f9f6 }
 .real-marker.done::after { content:"✓";position:absolute;color:#fff;font-size:11px;font-weight:800 }

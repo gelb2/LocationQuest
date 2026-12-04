@@ -59,7 +59,7 @@ button:disabled { background: #d7e1da; color: #4b5f5b; }
 :is(button, .button).secondary { background: #f6f9f6; }
 :is(button, .button).secondary:is(:hover, :active) { background: #e8efeb; }
 button.secondary[aria-pressed="true"]:is(:hover, *) { background: #fac84d; }
-:is(.home .lead, .run .lead, .quest, .mission-offer, .capture) > :is(button, .button), .wide { width: 100%; }
+:is(.home .lead, .run .lead, .quest, .mission-offer, .capture, .account) > :is(button, .button), .wide { width: 100%; }
 .pair { display: flex; gap: 8px; }
 div.pair { margin-bottom: 12px; }
 .pair :is(button, .button) { flex: 1 1 0; }
@@ -109,6 +109,15 @@ progress::-moz-progress-bar { background: #fac84d; }
 .courses :is(.done, .ended) .still { filter: grayscale(1); }
 .courses .done::before { content: "✓"; position: absolute; top: 14px; left: 64px; width: 24px; background: #fac84d; text-align: center; font-weight: 800; z-index: 1; }
 
+/* Streets */
+.streets { position: relative; height: 260px; overflow: hidden; background: #c9d8c9; border: 1px solid #748176; touch-action: none; cursor: grab; user-select: none; }
+.streets > div { position: absolute; left: 50%; top: 50%; }
+.streets img { position: absolute; max-width: none; pointer-events: none; }
+.pin { position: absolute; width: 22px; height: 22px; margin: -11px; rotate: 45deg; background: #fac84d; border: 3px solid #172c31; }
+.picker { width: 100%; }
+.picker p { margin: 0 0 8px; }
+.picker .pair { margin-top: 12px; }
+
 /* Record and ranking */
 .record { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 8px 0 12px; background: #748176; border: 1px solid #748176; }
 .record div { padding: 10px 14px; background: #172c31; color: #f6f9f6; }
@@ -147,9 +156,8 @@ progress::-moz-progress-bar { background: #fac84d; }
 .quest.approved > .still { height: 300px; }
 .quest.approved > .state { width: max-content; margin: -44px 0 12px; position: relative; padding: 8px 16px; border: 2px solid #172c31; color: #172c31; background: #fac84d; font-size: 1.25rem; animation: stamp 0.18s ease-out both; }
 @keyframes stamp { from { transform: scale(1.5) rotate(-6deg); opacity: 0; } }
-.reward { margin: 0 0 16px; padding: 12px 14px; background: #172c31; color: #f6f9f6; }
-.reward p { margin: 0; }
-.reward strong { color: #fac84d; font-size: 1.25rem; }
+.quest > .score { margin: 0 0 16px; }
+.score.new strong { animation: stamp 0.18s ease-out both; }
 .finish { margin: 12px 0 16px; padding: 18px 16px; border: 2px solid #172c31; background: #fac84d; }
 .finish strong { display: block; font-size: 1.625rem; line-height: 2.125rem; font-weight: 800; }
 .finish p { margin: 4px 0 0; }
@@ -211,6 +219,8 @@ progress::-moz-progress-bar { background: #fac84d; }
 .review-form > button[type="submit"] { width: 100%; }
 .account > form { margin-top: 12px; }
 summary { min-height: 48px; padding-block: 11px; }
+.remove-photos { margin-top: 12px; }
+.remove-photos .wide + .wide { margin-top: 8px; }
 .operator-history { padding-inline-start: 24px; overflow-wrap: anywhere; }
 .operator-history li { margin-block: 12px; border-block-start: 1px solid #748176; padding-block-start: 8px; }
 .operator-sheet:not(.narrow) { max-width: none; }
