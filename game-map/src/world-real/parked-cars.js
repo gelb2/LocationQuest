@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { parkingBays } from '../mapped/parking.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 
-const paints = ['#e8e8e4', '#d9dbda', '#2b2e33', '#6d7378', '#f2f1ec', '#31496b', '#8d2f2a', '#b9bcbd'].map(value => new THREE.Color(value));
+export const paints = ['#e8e8e4', '#d9dbda', '#2b2e33', '#6d7378', '#f2f1ec', '#31496b', '#8d2f2a', '#b9bcbd'].map(value => new THREE.Color(value));
 
-function carBody() {
+export function carBody() {
   // Side profile of a small sedan: body and cabin share one extruded outline.
   const shape = new THREE.Shape();
   for (const [index, [x, y]] of [[-2.15, .32], [-2.15, .82], [-1.5, .95], [-.95, 1.42], [.65, 1.44], [1.25, .96], [2.05, .84], [2.15, .32]].entries()) {
@@ -16,13 +16,18 @@ function carBody() {
   return geometry;
 }
 
-function carDark() {
+export function carDark() {
   const parts = new GeometryBatch();
   const panel = (x0, x1, y0, y1, z) => {
     const [a, b, c, d] = [[x0, y0, z], [x1, y0, z], [x1 - .12, y1, z], [x0 + .28, y1, z]];
     const order = z > 0 ? [[a, b, c], [a, c, d]] : [[a, c, b], [a, d, c]];
     for (const triangle of order) parts.triangle(...triangle);
   };
+  // Windscreen and rear window lie just outside the sloping roof posts.
+  for (const [x0, y0, x1, y1] of [[1.24, 1.0, .74, 1.41], [-1.0, 1.39, -1.47, 1.0]]) {
+    const [a, b, c, d] = [[x0, y0, .74], [x0, y0, -.74], [x1, y1, -.7], [x1, y1, .7]].map(([x, y, z]) => [x + Math.sign(x0) * .075, y + .06, z]);
+    for (const triangle of [[a, b, c], [a, c, b], [a, c, d], [a, d, c]]) parts.triangle(...triangle);
+  }
   for (const side of [-.9, .9]) {
     panel(-1.25, .95, .97, 1.34, side);
     for (const x of [-1.32, 1.32]) {

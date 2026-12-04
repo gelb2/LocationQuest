@@ -12,8 +12,9 @@ from geometry import coordinates, parts
 from layers import polygons
 
 SOURCE = "street_objects"
-AREAS = {"road_surface": "roadSurfaces", "crosswalk": "crosswalks", "hump": "humps", "parking": "parkingLots"}
-POINTS = {"lamp": "lamps", "stop": "stops", "signal": "signals"}
+AREAS = {"road_surface": "roadSurfaces", "sidewalk": "roadSurfaces", "crosswalk": "crosswalks", "hump": "humps", "parking": "parkingLots"}
+POINTS = {"lamp": "lamps", "alley_lamp": "lamps", "stop": "stops", "signal": "signals"}
+LINES = {"fence", "garden_wall", "retaining_wall", "revetment", "revetment_low"}
 
 
 def rectangle(geometry):
@@ -41,14 +42,22 @@ def build_street(path, frame, elevation, water, mobility):
         geometry = frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326")
         identity = f"{SOURCE}/{item['id']}"
         if kind in AREAS:
-            extra = rectangle(geometry) if kind != "road_surface" and geometry.area > .5 else {}
+            extra = rectangle(geometry) if kind not in ("road_surface", "sidewalk") and geometry.area > .5 else {}
             for feature in polygons(SOURCE, identity, geometry.difference(decks), frame.extent, name=name, tolerance=.08, role=kind, **extra):
                 layer[AREAS[kind]].append(feature)
-        elif kind == "fence":
-            for index, line in enumerate(parts(geometry.intersection(frame.extent).difference(decks).simplify(.1), "LineString")):
+        elif kind in LINES:
+            shown = geometry.intersection(frame.extent)
+            # Stones are drawn where the bank meets the water, not on the high lawn behind it.
+            shown = shown.intersection(water.boundary.buffer(5)) if kind.startswith("revetment") else shown.difference(decks)
+            for index, line in enumerate(parts(shown.simplify(.1), "LineString")):
+                if line.length < .8:
+                    continue
                 middle = line.interpolate(.5, normalized=True)
-                layer["fences"].append({"id": f"{identity}:{index}", "source": SOURCE, "sourceId": identity,
-                                        "point": [round(middle.x, 2), round(middle.y, 2)], "path": coordinates(line.coords)})
+                wall = {"id": f"{identity}:{index}", "source": SOURCE, "sourceId": identity, "role": kind.removesuffix("_low"),
+                        "point": [round(middle.x, 2), round(middle.y, 2)], "path": coordinates(line.coords)}
+                if item["properties"].get("heightM") and kind != "fence":
+                    wall["heightM"] = round(min(5, float(item["properties"]["heightM"])), 1)
+                layer["fences"].append(wall)
         elif frame.extent.contains(geometry) and not decks.contains(geometry):
             road = lines[tree.nearest(geometry)]
             nearest = road.interpolate(road.project(geometry))
@@ -58,7 +67,9 @@ def build_street(path, frame, elevation, water, mobility):
                        "point": [round(geometry.x, 2), round(geometry.y, 2)],
                        "baseY": round(elevation.ground_at(geometry.x, geometry.y), 2),
                        "toRoad": [round(dx / reach, 4), round(dz / reach, 4)]}
-            if item["properties"].get("heightM"):
+            if kind == "alley_lamp":
+                feature["heightM"] = 4.6
+            elif item["properties"].get("heightM"):
                 feature["heightM"] = round(min(12, max(3, float(item["properties"]["heightM"]))), 1)
             layer[POINTS[kind]].append(feature)
     return layer

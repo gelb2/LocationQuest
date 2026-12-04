@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { roadLift } from '../mapped/bridge-approach.js';
-import { containsPoint } from '../mapped/polygon-coverage.js';
+import { roadHeight } from './road-height.js';
 
 /** The walk to a place, laid on the streets. Where a building hides it, a faint copy shows through. */
 export function makeRouteLine(scene, data, roadAt) {
@@ -12,10 +11,7 @@ export function makeRouteLine(scene, data, roadAt) {
   group.visible = false;
   for (const mesh of group.children) mesh.frustumCulled = false;
   scene.add(group);
-  const height = (x, z) => {
-    const deck = data.mobility.bridges.find(bridge => containsPoint(bridge, [x, z]));
-    return (deck ? Math.max(deck.deckY, roadAt(x, z) + roadLift) : roadAt(x, z) + roadLift) + .3;
-  };
+  const surface = roadHeight(data, roadAt), height = (x, z) => surface(x, z) + .3;
   let shown, scale = 1;
   const line = {
     /** The whole-map view needs a wider line to stay readable. */

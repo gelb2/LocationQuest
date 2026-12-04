@@ -4,7 +4,7 @@ const cell = 120;
 export const detailLayer = 1;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
 export const detailNames = new Set(['Parapets', 'Shop frames', 'Shop glass', 'Shop signs', 'Roof stair heads', 'Roof water tanks', 'Roof units',
-  'Guard fences', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stop names', 'Car paint', 'Car glass and tyres']);
+  'Guard fences', 'Street walls', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stop names', 'Car paint', 'Car glass and tyres']);
 
 /** Cuts one merged mesh into squares that share its vertices. */
 export function cutIntoSquares(mesh) {
