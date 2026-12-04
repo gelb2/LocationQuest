@@ -7,6 +7,7 @@ import { pendingPlaceSubmissions } from '@/features/manage-places/web.server'
 import { reviewQueue } from '@/features/review-evidence/web.server'
 import { operatorRoleLabel } from '@/shared/operator-roles'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
+import { serviceProvider } from '@/shared/server/provider'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 
 export default async function OperatorHome({ searchParams }: { searchParams: Promise<{ signin?: string }> }) {
@@ -24,6 +25,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
   return <section className="sheet operator-sheet narrow">
     <h1>운영 관리</h1>
     {roles.length > 0 && <p>{roles.map(role => operatorRoleLabel[role]).join(' · ')}</p>}
+    {roles.includes('super_admin') && !serviceProvider() && <p role="status">사업자 정보가 없어 위치 이용 동의를 묻지 않습니다. 일반 공개 전에 넣으세요.</p>}
     {roles.length > 0 && <ul className="operator-list operator-menu">
       {photos && <li><Link href="/admin/submissions">사진 심사</Link>{photos.length > 0 && <strong>{photos.length === 25 ? '25건 이상' : photos.length + '건'} 대기</strong>}</li>}
       {reports && <li><a href="/admin/places">장소 관리</a>{reports.length > 0 && <strong>제보 {reports.length}건 대기</strong>}</li>}
