@@ -14,8 +14,8 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
   const clamped = new THREE.Vector3();
   const overviewTarget = center.clone();
   const span = Math.max(east - west, south - north);
-  const overview = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 3200);
-  const close = new THREE.PerspectiveCamera(47, 1, .8, 2050);
+  const overview = new THREE.OrthographicCamera(-1, 1, 1, -1, -700, 7000);
+  const close = new THREE.PerspectiveCamera(47, 1, .8, 9500);
   overview.layers.enable(detailLayer);
   close.layers.enable(detailLayer);
   let streetView;
