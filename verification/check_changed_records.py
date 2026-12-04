@@ -54,7 +54,7 @@ def check_changed_records(request, query, inspect, photo, storage, origin, revie
         entry = next((entry for entry in json.loads(call("GET", "/api/rankings?course=" + run, cookie=cookie)[1])["entries"] if entry["me"]), {"done": 0})
         assert entry["done"] == done
         page = call("GET", "/account", cookie=cookie)[1].replace("<!-- -->", "")
-        return done, int(re.search(r"시험 점수</dt><dd>(\d+)점", page)[1])
+        return done, int(re.search(r"점수</dt><dd>(\d+)점", page)[1])
 
     walker, other = join(), join()
     first, submission, _ = take(walker, 1, 3)
