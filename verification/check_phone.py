@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,6 +22,9 @@ def check_phone(request, writes, origin, photo, covered, storage):
     assert send(b"not a photo")[0] == 415
     assert send(photo, Origin="http://outside.invalid")[0] == 403
     assert [send(b"not a photo", "203.0.113.21")[0] for _ in range(21)] == [415] * 20 + [429]
+    # Behind a sign-in the browser needs the cookie to read the manifest, or the app cannot be installed.
+    manifest = lambda page: re.findall(r'<link rel="manifest"[^>]*>', request("GET", page)[2])
+    assert ["use-credentials" in link for link in manifest("/")] == [True] and manifest("/admin") == []
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
         subprocess.run(["node", "verification/check-phone.mjs", origin], cwd=ROOT, check=True, timeout=120)
     assert files() == kept and writes() == before, "The phone check left a photo or a mission record"

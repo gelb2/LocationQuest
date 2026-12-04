@@ -6,6 +6,8 @@
 
 휴대폰에서 LocationQuest 주소 뒤에 `/check`를 붙여 연다. `내 기록` 화면의 `휴대폰 점검`을 눌러도 된다.
 
+운영 주소는 [Vercel 로그인](INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보)을 먼저 요구한다. 로그인은 여는 브라우저마다 한 번씩 한다. Vercel 계정이 없는 사람에게는 [공유 링크](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/sharable-links)를 보낸다.
+
 1. `점검 시작`을 누르고 권한을 물으면 허용한다.
 2. 끝나면 `결과 복사`를 누른다. 좌표와 사진은 결과에 들어가지 않는다.
 

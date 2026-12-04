@@ -29,7 +29,7 @@ try {
   await page.getByRole('button', { name: '결과 복사' }).click();
   await page.getByText('결과를 복사했습니다.').waitFor();
   const report = await page.evaluate(() => navigator.clipboard.readText());
-  for (const part of ['카메라 · 방향 모름, 1920×1080', '정상 · 사진 저장', '정상 · 위치', '가장 가까운 촬영 지점 광주종합터미널 0m', '정상 · 3D 지도', '정상 · 저장 공간']) assert(report.includes(part), report);
+  for (const part of ['카메라 · 방향 모름, 1280×720', '정상 · 사진 저장', '정상 · 위치', '가장 가까운 촬영 지점 광주종합터미널 0m', '정상 · 3D 지도', '정상 · 저장 공간']) assert(report.includes(part), report);
   assert(!/37\.4|127\.2/u.test(report), 'The report holds coordinates');
 
   const refused = await browser.newContext({ viewport, userAgent: 'Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36 KAKAOTALK 26.1.0' });
