@@ -44,6 +44,16 @@ export function hazeAround([west, north, east, south]) {
   THREE.ShaderChunk.fog_fragment = `#define HAZE_EDGE vec4(${edge.join(',')})\n` + haze;
 }
 
+// A last grade on top of the tone curve: deeper shadows, a little more colour and cooler darks. It costs no extra pass.
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
+vec3 CustomToneMapping(vec3 color) {
+  vec3 tone = ACESFilmicToneMapping(color);
+  float light = dot(tone, vec3(.2126, .7152, .0722));
+  tone = mix(vec3(light), tone, 1.07);
+  tone = mix(tone, tone * tone * (3. - 2. * tone), .34);
+  return saturate(tone * mix(vec3(.94, .98, 1.06), vec3(1.02, 1.005, .98), smoothstep(.0, .55, light)));
+}`);
+
 // The shadow map covers the ground near the camera only, so its border fades out instead of cutting a line.
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
   'return mix( 1.0, shadow, shadowIntensity );', `

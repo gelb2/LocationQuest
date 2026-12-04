@@ -24,11 +24,11 @@ function flatRoof(surface, detail) {
     shader.uniforms.roofDetail = { value: detail };
     shader.fragmentShader = 'uniform sampler2D roofDetail;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       vec2 roofAt = vUv * 10.;
-      vec4 wide = texture2D(roofDetail, roofAt / 31.), worn = texture2D(roofDetail, roofAt / 7.3 + wide.rg * .3);
+      vec4 wide = texture2D(roofDetail, roofAt / 31.), worn = texture2D(roofDetail, mat2(.88,.48,-.48,.88) * roofAt / 8.7);
       float nearRoof = 1. - smoothstep(.04, .30, max(length(dFdx(roofAt)), length(dFdy(roofAt))));
       float bare = smoothstep(.52, .74, wide.r * .55 + worn.g * .45), pool = smoothstep(.56, .78, wide.b * .7 + worn.r * .3);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34, .33, .30), bare * .30);
-      diffuseColor.rgb *= (.80 + .34 * worn.r) * mix(1., .58, pool);
+      diffuseColor.rgb *= (.80 + .34 * worn.r) * mix(1., .76, pool);
       diffuseColor.rgb *= 1. - .22 * nearRoof * smoothstep(.475, .492, abs(fract(roofAt.x / 1.05) - .5));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .34, pool);');
   };
@@ -80,7 +80,7 @@ export async function mappedMaterials(renderer, data, compact) {
     laneYellow: material({ color: '#e0a52c', roughness: .78, side: THREE.DoubleSide, ...painted }),
     bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide }),
     deck: roadDeck(material({ ...concrete, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), detail),
-    gardenWall: material({ ...concrete, color: onConcrete('#a98e78'), roughness: .9 }),
+    gardenWall: material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
     roofs,facades,roofTiles,
   };

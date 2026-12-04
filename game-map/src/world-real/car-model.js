@@ -12,7 +12,7 @@ const shapes = {
   truck: { rows: [[.62, .50, 1.16, 1.84, .82, .74], [.70, .42, 1.18, 1.92, .85, .76], [1.5, .42, 1.16, 1.90, .85, .74], [2.06, .42, 1.06, 1.16, .84, .76], [2.30, .46, .86, .92, .80, .70]], wheels: [-1.5, 1.50], bed: true },
 };
 const ink = hex => new THREE.Color(hex).toArray();
-const tones = { paint: null, glass: ink('#0d1418'), plastic: ink('#1b1e20'), tyre: ink('#131415'), rim: ink('#8f9699'), head: ink('#eef1ea'), tail: ink('#a81d18'), plate: ink('#d9dcd6'), bed: ink('#2c63a8') };
+const tones = { paint: null, glass: ink('#0d1418'), plastic: ink('#1b1e20'), tyre: ink('#131415'), rim: ink('#8f9699'), head: ink('#eef1ea'), tail: ink('#a81d18'), plate: ink('#d9dcd6') };
 
 function solid(geometry, tone) {
   const result = geometry.index ? geometry.toNonIndexed() : geometry, count = result.attributes.position.count;
@@ -54,7 +54,7 @@ function shell(rows) {
 /** `simple` leaves out wheels, lamps and mirrors. It stands in from 110 metres. */
 export function carModel(kind, simple) {
   const { rows, wheels, bed } = shapes[kind], parts = shell(rows), tail = bed ? -2.52 : rows[0][0], nose = rows.at(-1)[0], wide = rows[1][4];
-  if (bed) parts.push(bar(3.1, .36, 1.7, -.98, .91, 0, 'bed'));
+  if (bed) parts.push(bar(3.1, .36, 1.7, -.98, .91, 0, 'paint'));
   if (simple) return mergeGeometries([...parts, bar(nose - tail - .5, .22, wide * 1.7, (nose + tail) / 2, .24, 0, 'tyre')]);
   for (const x of wheels) for (const side of [-1, 1]) {
     const turned = geometry => geometry.rotateY(side > 0 ? 0 : Math.PI).translate(x, .33, side * (wide + .055));

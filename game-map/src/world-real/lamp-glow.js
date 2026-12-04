@@ -16,7 +16,7 @@ export function makeLampGlow(group, lamps, ground) {
   const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ ...shared, map: radial([[0, 92], [.35, 54], [.7, 15], [1, 0]]) }), lamps.length);
   const halos = new THREE.Points(new THREE.BufferGeometry(),
-    new THREE.PointsMaterial({ ...shared, map: radial([[0, 255], [.12, 170], [.4, 34], [1, 0]]), size: 5.5, opacity: .8 }));
+    new THREE.PointsMaterial({ ...shared, map: radial([[0, 255], [.12, 170], [.4, 34], [1, 0]]), size: 3.6, opacity: .8 }));
   const model = new THREE.Object3D(), heads = [];
   lamps.forEach(({ point: [x, z], toRoad: [dx, dz], heightM = 7 }, index) => {
     const px = x + dx * 2.2, pz = z + dz * 2.2, reach = heightM * 2.5;
@@ -30,7 +30,7 @@ export function makeLampGlow(group, lamps, ground) {
     heads.push(x + dx * 1.75, ground(x, z) + heightM * .975, z + dz * 1.75);
   });
   halos.geometry.setAttribute('position', new THREE.Float32BufferAttribute(heads, 3));
-  halos.onBeforeRender = (renderer, scene, camera) => { halos.material.size = camera.isPerspectiveCamera ? 5.5 : 2.4; };
+  halos.onBeforeRender = (renderer, scene, camera) => { halos.material.size = camera.isPerspectiveCamera ? 3.6 : 2.4; };
   pools.name = 'Lamp pools';
   halos.name = 'Lamp halos';
   pools.visible = halos.visible = false;

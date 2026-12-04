@@ -42,7 +42,7 @@ function facadeTile(palette, index, layer) {
       for (let i = 0; i < 850; i++) {
         const noise = hashId(index + ',' + i);
         ctx.fillStyle = noise % 3 === 0 ? '#efdfb024' : '#322d2616';
-        ctx.fillRect(noise % size, (noise >>> 14) % size, noise % 3 + 1, 1);
+        ctx.fillRect(noise % size, (noise >>> 14) % size, (noise % 3 + 1) * .4, .4);
       }
       wallPattern(ctx, palette, size);
     }
