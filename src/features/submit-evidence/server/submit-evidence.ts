@@ -5,6 +5,18 @@ import { maxEvidenceBytes, putEvidence, readBoundedBody, readEvidence, removeEvi
 import { db } from '@/shared/server/postgres'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 
+export type DeviceLocation = { latitude: number; longitude: number; accuracy: number }
+
+export function readLocation(value: unknown): DeviceLocation | undefined {
+  if (value === undefined) return undefined
+  const { latitude, longitude, accuracy } = (value ?? {}) as Record<string, unknown>
+  const within = (number: unknown, limit: number) => typeof number === 'number' && Math.abs(number) <= limit
+  if (!within(latitude, 90) || !within(longitude, 180) || !within(accuracy, 100_000) || (accuracy as number) < 0) {
+    throw new HttpError(400, 'INVALID_LOCATION')
+  }
+  return { latitude, longitude, accuracy } as DeviceLocation
+}
+
 const conflicts: Record<string, string> = {
   capture_expired: 'CAPTURE_EXPIRED', deadline_passed: 'DEADLINE_PASSED',
   state_changed: 'STATE_CHANGED', upload_not_ready: 'UPLOAD_NOT_READY',
@@ -67,7 +79,7 @@ export async function uploadPhoto(request: Request, accountId: string, issueId: 
   await putEvidence(object_key, bytes)
 }
 
-export async function finalizePhoto(accountId: string, issueId: string, sessionId: string, key: string) {
+export async function finalizePhoto(accountId: string, issueId: string, sessionId: string, key: string, location?: DeviceLocation) {
   const capture = await ownedCapture(accountId, issueId, sessionId, key)
   const digest = createHash('sha256').update(sessionId).digest()
   if (capture.receipt_id && capture.receipt_at) {
@@ -75,6 +87,10 @@ export async function finalizePhoto(accountId: string, issueId: string, sessionI
       throw new HttpError(409, 'IDEMPOTENCY_CONFLICT')
     }
     return { status: 200, receipt: { receiptId: capture.receipt_id, acceptedAt: capture.receipt_at.toISOString() } }
+  }
+  if (location) {
+    await db().query('SELECT locate_capture($1, $2, $3, $4, $5, $6)',
+      [accountId, issueId, sessionId, location.latitude, location.longitude, location.accuracy])
   }
   const object = await readEvidence(capture.object_key)
   const { rows: [result] } = await db().query<{ outcome: string; receipt_id: string; receipt_at: Date }>(

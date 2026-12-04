@@ -24,6 +24,7 @@ from check_program_admin import check_program_admin
 from check_quest_cms import check_quest_cms
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
 from check_hosted_offer import check_hosted_offer
+from check_location_approval import check_location_approval
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab, disposable_issuer
 from check_web_oidc import check_web_oidc, disposable_web_issuer
@@ -564,6 +565,13 @@ def verify(port):
                                                           env=worker_env, text=True, timeout=12))
 
             image = (Path(pg_socket).resolve() / "evidence-fixtures/plain").read_bytes()
+            photos = [subprocess.check_output([*guarded_node, "--input-type=module", "-e", """
+                import sharp from 'sharp';
+                const tone = Number(process.argv[1]);
+                process.stdout.write(await sharp({ create: { width: 64, height: 48, channels: 3, background: { r: tone, g: 90, b: 60 } } }).jpeg().toBuffer());
+            """, str(tone)], cwd=ROOT, env=app_env, timeout=10) for tone in (20, 60, 100, 140, 180)]
+            check_location_approval(request, query, inspect_oidc_photo, photos, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
+            query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"
             shutil.copytree(storage, older_snapshot)

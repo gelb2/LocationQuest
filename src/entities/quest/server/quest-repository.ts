@@ -9,6 +9,7 @@ export async function ownedQuest(accountId: string, issueId: string) {
             CASE WHEN issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at < now_at.now
                  THEN 'expired' ELSE issue.state END AS state,
             issue.published_copy AS action, place.name AS place, entry.label AS entrance,
+            jsonb_build_object('latitude', entry.latitude, 'longitude', entry.longitude) AS spot,
             to_char(issue.deadline_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "deadlineAt",
             to_char(now_at.now AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "serverNow",
             to_char(receipt.accepted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "latestReceiptAt",

@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { approvalRadius, metersBetween, type Spot } from '@/entities/quest/distance'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 import { formatQuestTime } from '@/shared/ui/quest-time'
 
-export function CaptureAndSubmit({ issueId }: { issueId: string }) {
+export function CaptureAndSubmit({ issueId, spot }: { issueId: string; spot: Spot }) {
   const router = useRouter()
   const source = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
@@ -14,6 +15,11 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
   const startKey = useRef<string | null>(null)
   const submitKey = useRef<string | null>(null)
   const sentFile = useRef(false)
+  const watch = useRef<number | null>(null)
+  const taken = useRef(false)
+  const latest = useRef<GeolocationPosition | null>(null)
+  const location = useRef<{ latitude: number; longitude: number; accuracy: number } | null>(null)
+  const [place, setPlace] = useState('')
   const [photo, setPhoto] = useState<Blob | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [camera, setCamera] = useState(false)
@@ -26,6 +32,7 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
     active.current = true
     return () => {
       active.current = false
+      stopLocating()
       stream.current?.getTracks().forEach(track => track.stop())
     }
   }, [])
@@ -37,6 +44,32 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
     return () => URL.revokeObjectURL(url)
   }, [photo])
 
+  function locate() {
+    if (!('geolocation' in navigator) || watch.current !== null) return
+    latest.current = null
+    taken.current = false
+    watch.current = navigator.geolocation.watchPosition(position => {
+      latest.current = position
+      if (taken.current) keepLocation()
+    }, () => undefined,
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 })
+  }
+
+  function stopLocating() {
+    if (watch.current !== null) navigator.geolocation.clearWatch(watch.current)
+    watch.current = null
+  }
+
+  function keepLocation() {
+    const position = latest.current && Date.now() - latest.current.timestamp <= 30_000 ? latest.current.coords : null
+    location.current = position && { latitude: position.latitude, longitude: position.longitude, accuracy: position.accuracy }
+    if (!location.current) return setPlace('위치를 확인하지 못했습니다. 사진을 제출하면 운영자가 확인합니다.')
+    stopLocating()
+    const distance = metersBetween(location.current, spot)
+    setPlace(distance <= approvalRadius ? '촬영 지점 안에서 찍었습니다.'
+      : `촬영 지점까지 약 ${Math.round(distance).toLocaleString('ko-KR')}m입니다. ${approvalRadius}m 안에서 찍으면 바로 확인됩니다.`)
+  }
+
   function closeCamera() {
     stream.current?.getTracks().forEach(track => track.stop())
     stream.current = null
@@ -46,6 +79,8 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
   async function openCamera() {
     setPending(true)
     setMessage('')
+    setPlace('')
+    locate()
     try {
       startKey.current ??= crypto.randomUUID()
       const response = await fetch(endpoint + '/capture-sessions', {
@@ -91,6 +126,8 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
     canvas.getContext('2d')?.drawImage(source.current, 0, 0, canvas.width, canvas.height)
     const captured = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88))
     if (!captured || !active.current) return
+    taken.current = true
+    keepLocation()
     setPhoto(captured)
     closeCamera()
   }
@@ -134,7 +171,7 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
       const response = await fetch(endpoint + '/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submitKey.current },
-        body: JSON.stringify({ sessionId }),
+        body: JSON.stringify({ sessionId, location: location.current ?? undefined }),
       })
       if (!response.ok) {
         const body = await response.json()
@@ -169,7 +206,10 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
     {!photo && !camera && <button type="button" disabled={pending} onClick={openCamera}>카메라 열기</button>}
     {camera && <div className="actions">
       <button type="button" onClick={takePhoto}>사진 찍기</button>
-      <button type="button" className="secondary" onClick={closeCamera}>카메라 닫기</button>
+      <button type="button" className="secondary" onClick={() => {
+        stopLocating()
+        closeCamera()
+      }}>카메라 닫기</button>
     </div>}
     {photo && <div className="actions">
       <button type="button" disabled={pending} onClick={submit}>{pending ? '제출 확인 중' : '사진 제출'}</button>
@@ -179,6 +219,7 @@ export function CaptureAndSubmit({ issueId }: { issueId: string }) {
         setMessage('')
       }}>다시 찍기</button>}
     </div>}
+    {photo && place && <p>{place}</p>}
     {message && <p role="status">{message}</p>}
   </section>
 }
