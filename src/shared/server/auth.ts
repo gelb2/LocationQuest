@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { cookies, headers } from 'next/headers'
+import { cache } from 'react'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { operatorRoles, type OperatorRole } from '@/shared/operator-roles'
 import { webOrigin } from './web-session/origin'
@@ -75,12 +76,19 @@ async function readLocalActor(config: NonNullable<ReturnType<typeof localConfig>
   return { accountId: id, operatorVerified: true }
 }
 
+/** One row for each operator page, kept for a year. */
+const recordAccess = cache(async (accountId: string, page: string, network: string) => {
+  const { db } = await import('./postgres')
+  await db().query('INSERT INTO operator_access (account_id, page, network) VALUES ($1, $2, $3)', [accountId, page.slice(0, 200), network.slice(0, 64)])
+})
+
 export async function readActor() {
-  const host = (await headers()).get('host')
-  const local = localConfig()
-  if (local && host === new URL(local.origin).host) return readLocalActor(local)
-  const origin = webOrigin()
-  return origin && host === new URL(origin).host ? readWebActor() : undefined
+  const sent = await headers(), host = sent.get('host'), page = sent.get('x-operator-page')
+  const local = localConfig(), origin = webOrigin()
+  const actor = local && host === new URL(local.origin).host ? await readLocalActor(local)
+    : origin && host === new URL(origin).host ? await readWebActor() : undefined
+  if (page && actor?.operatorVerified) await recordAccess(actor.accountId, page, sent.get('x-forwarded-for')?.split(',')[0].trim() ?? '')
+  return actor
 }
 
 export async function requireActor() {

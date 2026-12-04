@@ -68,7 +68,8 @@ TO :"lq_web_role";
 
 GRANT SELECT (account_id, nickname, operator_ready) ON account_credentials TO :"lq_web_role";
 GRANT SELECT (run_id, definition_id) ON course_slots TO :"lq_web_role";
-GRANT INSERT, DELETE ON participant_web_sessions TO :"lq_web_role";
+GRANT INSERT, DELETE, UPDATE (expires_at) ON participant_web_sessions TO :"lq_web_role";
+GRANT INSERT (account_id, page, network) ON operator_access TO :"lq_web_role";
 GRANT INSERT ON quest_course_drafts, course_runs, quest_definitions, quest_identities, quest_copy_variants, course_slots TO :"lq_web_role";
 GRANT UPDATE (title, missions, state, revision, published_run_id, updated_by, updated_at) ON quest_course_drafts TO :"lq_web_role";
 
@@ -77,6 +78,7 @@ GRANT EXECUTE ON FUNCTION
   count_request(bytea,integer), open_capture(uuid,uuid,text), discard_capture(uuid,uuid,uuid),
   locate_capture(uuid,uuid,uuid,double precision,double precision,real), finalize_evidence(uuid,uuid,uuid,text,bytea,uuid,text,bytea,integer,text),
   review_evidence(uuid,uuid,integer,text,text,text), claim_test_reward(uuid,uuid), remove_own_photos(uuid,uuid[]),
+  answer_location(uuid,boolean), close_account(uuid),
   submit_place(uuid,text,uuid,uuid,jsonb,text), review_place_submission(uuid,uuid,text,text,text),
   create_anonymous_account(), register_nickname(uuid,text,text,bytea), begin_nickname_login(text), finish_nickname_login(uuid,text),
   recover_nickname(text,bytea,text,bytea), link_sns(uuid,text,text,text), join_open_program(uuid,uuid),

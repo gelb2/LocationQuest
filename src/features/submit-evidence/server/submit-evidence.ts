@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
 import { maxEvidenceBytes, putEvidence, readBoundedBody, readEvidence, removeEvidence } from '@/shared/server/object-storage'
 import { db } from '@/shared/server/postgres'
+import { locationAnswer } from '@/entities/account/web.server'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 
 export type DeviceLocation = { latitude: number; longitude: number; accuracy: number }
@@ -88,7 +89,7 @@ export async function finalizePhoto(accountId: string, issueId: string, sessionI
     }
     return { status: 200, receipt: { receiptId: capture.receipt_id, acceptedAt: capture.receipt_at.toISOString() } }
   }
-  if (location) {
+  if (location && await locationAnswer(accountId) === 'yes') {
     await db().query('SELECT locate_capture($1, $2, $3, $4, $5, $6)',
       [accountId, issueId, sessionId, location.latitude, location.longitude, location.accuracy])
   }

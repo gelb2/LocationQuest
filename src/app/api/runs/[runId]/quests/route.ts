@@ -3,6 +3,7 @@ import { parseJsonBody } from '@/shared/http/json-body.server'
 import { errorResponse, HttpError, json, requireUuid } from '@/shared/http/response'
 import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
 import { limitRequests } from '@/shared/server/request-limit'
+import { extendWebSession } from '@/shared/server/web-session/store'
 
 export const runtime = 'nodejs'
 
@@ -29,6 +30,7 @@ export async function POST(request: Request, { params }: Context) {
     const body = await parseJsonBody(request, 1024)
     if (Object.keys(body).length !== 1) throw new HttpError(400, 'OFFER_REQUIRED')
     const result = await acceptQuestOffer(actor.accountId, requireUuid(runId), request.headers.get('idempotency-key'), body.offerToken)
+    await extendWebSession()
     return json(result.body, result.status)
   } catch (error) {
     return errorResponse(error)

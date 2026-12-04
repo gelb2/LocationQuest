@@ -108,7 +108,7 @@ def main(rounds=15):
                 except ConnectionRefusedError:
                     time.sleep(0.1)
             cookie = request("POST", "/api/local-session", Origin=origin, Authorization="Bearer " + secret)[1].split(";", 1)[0]
-            pages = ["/", "/runs/" + run, "/quests/" + own, "/api/rankings", "/api/rankings?course=" + run, "/api/me/record", "/api/me/places", "/api/me/photos",
+            pages = ["/", "/runs/" + run, "/quests/" + own, "/api/rankings", "/api/rankings?course=" + run, "/api/me/record", "/api/me/places", "/api/me/photos", "/account/data",
                      "/admin", "/admin/submissions", "/admin/submissions/" + photo, "/admin/submissions/decided", "/admin/outcomes", "/admin/places", "/admin/programs", "/admin/quests"]
             report = {"rows": json.loads(query("SELECT json_object_agg(relname, reltuples::int) FROM pg_class WHERE relkind = 'r' AND reltuples > 4000")), "ms": {}}
             for path in pages:
@@ -119,10 +119,12 @@ def main(rounds=15):
                     times.append((time.perf_counter() - begin) * 1000)
                 name = re.sub(r"[a-f0-9-]{36}", "…", path)
                 report["ms"][name] = [status, round(statistics.median(times), 1)]
+            query("UPDATE capture_sessions SET located_at = created_at - interval '27 days' WHERE distance_m IS NOT NULL; VACUUM ANALYZE capture_sessions")
             query("UPDATE capture_sessions SET distance_m = 5 FROM quest_submissions photo WHERE photo.capture_session_id = capture_sessions.capture_session_id AND status = 'pending'")
             for label, role, sql in (("photo approval", WORKER_ROLE, "SELECT approve_located_evidence(50)"),
                                      ("expire batch", WORKER_ROLE, "SELECT expire_due_quests(100)"),
                                      ("take job", WORKER_ROLE, "SELECT take_evidence_job()"),
+                                     ("hourly cleanup", WORKER_ROLE, "SELECT remove_expired_sessions(1000)"),
                                      ("stop place", WEB_ROLE, f"SELECT cancel_place_missions('{player}', md5('scale place 3')::uuid, '공사')")):
                 for _ in range(rounds):
                     subprocess.run([*psql, "-U", role, "-c", sql], env=PG["ENV"], check=True, capture_output=True, timeout=20)

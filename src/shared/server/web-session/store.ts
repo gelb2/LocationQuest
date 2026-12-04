@@ -31,6 +31,17 @@ export async function establishWebSession(issuer: string, subject: string, opera
   return true
 }
 
+/** Someone who keeps playing stays signed in. Without a nickname there is no other way back to the account. */
+export async function extendWebSession() {
+  const token = await readSessionToken()
+  if (!token) return
+  const { rowCount } = await db().query(
+    `UPDATE participant_web_sessions SET expires_at = statement_timestamp() + make_interval(secs => $2)
+     WHERE token_digest = $1 AND issuer = 'anonymous' AND expires_at > statement_timestamp()
+       AND expires_at < statement_timestamp() + make_interval(secs => $2 - 86400)`, [digest(token), participantSeconds])
+  if (rowCount) (await cookies()).set(sessionCookie, token, { ...cookieOptions, maxAge: participantSeconds })
+}
+
 async function readSessionToken() {
   const token = (await cookies()).get(sessionCookie)?.value
   return token && /^[A-Za-z0-9_-]{43}$/u.test(token) ? token : undefined
