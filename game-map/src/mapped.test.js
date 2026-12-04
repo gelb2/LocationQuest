@@ -1056,3 +1056,12 @@ test('building heights come from the register and shop names stay with their bui
   assert.ok(named.length > 250 && named.every(item => item.shops.every(([floor, name]) => floor >= 1 && name.trim())));
   assert.ok(buildings.filter(item => item.source === 'building_register').every(item => item.footprintQuality === 'registered_area'));
 });
+
+test('street fixtures keep the recorded positions and carry no staff or phone data', async () => {
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const { street } = data;
+  assert.ok(street.crosswalks.length > 150 && street.lamps.length > 300 && street.signals.length > 70 && street.stops.length > 25);
+  assert.ok(street.crosswalks.filter(item => item.axis).every(({ axis }) => Math.abs(Math.hypot(...axis) - 1) < .001));
+  assert.ok([...street.lamps, ...street.stops, ...street.signals].every(item => Math.abs(Math.hypot(...item.toRoad) - 1) < .01 || Math.hypot(...item.toRoad) === 0));
+  assert.ok(!/\d{2,3}-\d{3,4}-\d{4}/.test(JSON.stringify(street)));
+});

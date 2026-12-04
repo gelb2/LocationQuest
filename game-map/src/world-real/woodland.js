@@ -21,7 +21,7 @@ export function woodland(data) {
   if (planted.has(data)) return planted.get(data);
   const { origin: [west, north], pitch: cell, cols, rows } = data.elevation;
   const buildings = data.structures.buildings.map(boxed(20));
-  const roads = [...data.mobility.roads, ...data.mobility.bikePaths].map(boxed(6));
+  const roads = [...data.mobility.roads, ...data.mobility.bikePaths, ...data.street.roadSurfaces, ...data.street.parkingLots].map(boxed(6));
   const wet = [...data.surface.water, ...data.surface.riverZone].map(boxed(9));
   const parks = data.surface.green.filter(shape => shape.role === 'park').map(boxed(0));
   const fields = data.surface.green.filter(shape => shape.role === 'pitch').map(boxed(5));

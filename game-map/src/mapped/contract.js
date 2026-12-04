@@ -1,4 +1,4 @@
-export const layerNames = ['elevation', 'surface', 'mobility', 'structures', 'vegetation', 'places'];
+export const layerNames = ['elevation', 'surface', 'mobility', 'structures', 'vegetation', 'places', 'street'];
 
 const categories = {
   surface: ['water', 'green', 'riverZone'],
@@ -6,8 +6,10 @@ const categories = {
   structures: ['buildings'],
   vegetation: ['trees'],
   places: ['landmarks'],
+  street: ['roadSurfaces', 'crosswalks', 'humps', 'parkingLots', 'lamps', 'stops', 'signals', 'fences'],
 };
 
+const withoutArea = new Set(['trees', 'landmarks', 'lamps', 'stops', 'signals', 'fences']);
 const pointIsFinite = point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite);
 const hex = /^[a-f0-9]{64}$/;
 
@@ -53,7 +55,7 @@ export function validateScene(manifest, layers) {
           throw new Error('장면 지물 ID, 위치 또는 출처가 잘못됐습니다.');
         }
         seen.add(item.id);
-        if (category !== 'trees' && category !== 'landmarks') validateRings(item);
+        if (!withoutArea.has(category)) validateRings(item);
         if (category === 'buildings' && ![item.baseY, item.heightM].every(Number.isFinite)) throw new Error('건물 높이 데이터 오류');
         if (category === 'bridges' && !Number.isFinite(item.deckY)) throw new Error('교량 바닥 데이터 오류');
         if (category === 'roads' && item.source === 'road_edges') validateSurveyedRoad(item);

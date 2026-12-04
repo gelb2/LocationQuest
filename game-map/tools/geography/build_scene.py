@@ -12,9 +12,10 @@ from projection import LocalFrame
 from vector_sources import OsmRegion
 from gwangjudaero import compile_frontage
 from register_buildings import apply_register
+from street_layer import build_street
 
 PROJECT = Path(__file__).resolve().parents[2]
-LAYER_NAMES = ("elevation", "surface", "mobility", "structures", "vegetation", "places")
+LAYER_NAMES = ("elevation", "surface", "mobility", "structures", "vegetation", "places", "street")
 
 
 def compile_scene(catalog, cache, fetch):
@@ -44,6 +45,7 @@ def compile_scene(catalog, cache, fetch):
         "vegetation": build_vegetation(official, frame.extent, elevation, water),
         "places": build_places(osm, official, spec, frame, elevation),
     }
+    layers["street"] = build_street(inputs["street_objects"], frame, elevation, water, layers["mobility"])
     if tuple(layers) != LAYER_NAMES:
         raise ValueError("The regional renderer contract increased without a declared layer")
     if "building_register" in inputs:

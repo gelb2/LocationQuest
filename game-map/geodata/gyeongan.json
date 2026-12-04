@@ -118,6 +118,27 @@
       "format": "geojson",
       "crs": "EPSG:4326",
       "sha256": "7510af66a73dd6fd050e64c5978c3a88f3d24be5560b05e81c8f0c1df687b1d3"
+    },
+    "street_objects": {
+      "file": "gyeongan-street-202605.geojson.gz",
+      "archive": "source/gyeongan-street-202605.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120688/fileData.do",
+      "catalogs": [
+        "https://www.data.go.kr/data/15120688/fileData.do",
+        "https://www.data.go.kr/data/15120746/fileData.do",
+        "https://www.data.go.kr/data/15120737/fileData.do",
+        "https://www.data.go.kr/data/15120728/fileData.do",
+        "https://www.data.go.kr/data/15101144/fileData.do",
+        "https://www.data.go.kr/data/15120724/fileData.do",
+        "https://www.data.go.kr/data/15036910/fileData.do",
+        "https://www.data.go.kr/data/15091505/fileData.do"
+      ],
+      "publisher": "경기도 광주시",
+      "edition": "공간정보 2025-11 · 신호등 2026-05-29",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "1f41cbe2c95d22718c210fd07012a890f6b8c677611155d79e61eae0de0e90e0"
     }
   },
   "featured": [

@@ -10,6 +10,8 @@ const featureTypes = {
   structures: { buildings: ['osm', 'building_coverage', 'building_register'] },
   vegetation: { trees: ['street_trees'] },
   places: { landmarks: ['osm', 'bridges'] },
+  street: Object.fromEntries(['roadSurfaces', 'crosswalks', 'humps', 'parkingLots', 'lamps', 'stops', 'signals', 'fences']
+    .map(name => [name, ['street_objects']])),
 };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const digestPattern = /^[a-f0-9]{64}$/;
