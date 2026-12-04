@@ -1,5 +1,6 @@
 import 'server-only'
 import { db } from '@/shared/server/postgres'
+import { rowsFor } from '@/shared/server/visitor-query'
 import type { QuestState } from './contract'
 import type { Spot } from './distance'
 
@@ -80,7 +81,7 @@ export async function walkedCourses(accountId: string) {
 
 /** For the link preview. Courses outside open programs stay unnamed. */
 export async function sharedCourse(runId: string) {
-  const { rows: [course] } = await db().query<{ title: string; places: number }>(
+  const [course] = await rowsFor<{ title: string; places: number }>(null,
     `SELECT coalesce(draft.title, program.name) AS title, (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
      FROM course_runs course JOIN programs program USING (program_id) LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
      WHERE course.run_id = $1 AND program.open_join`, [runId])
@@ -89,7 +90,7 @@ export async function sharedCourse(runId: string) {
 
 /** The open edition that replaced this one, so old links and bookmarks still lead to the course. */
 export async function currentEdition(runId: string) {
-  const { rows: [row] } = await db().query<{ id: string }>(
+  const [row] = await rowsFor<{ id: string }>(null,
     `SELECT newer.run_id AS id FROM course_runs old JOIN course_runs newer ON newer.program_id = old.program_id AND newer.course_version > old.course_version
      WHERE old.run_id = $1 AND old.paused_at IS NOT NULL AND newer.paused_at IS NULL AND EXISTS (
        SELECT 1 FROM course_slots a JOIN quest_definitions x ON x.definition_id = a.definition_id
@@ -114,13 +115,12 @@ export async function offeredSpot(action: string, place: string) {
 
 /** Photo points of a course this participant has not found yet, without their names. */
 export async function remainingSpots(accountId: string | null, runId: string) {
-  const { rows } = await db().query<Spot>(
+  return rowsFor<Spot>(accountId,
     `SELECT entry.latitude, entry.longitude FROM course_slots slot JOIN quest_definitions definition USING (definition_id)
      JOIN place_entrance_versions entry USING (place_version_id, entrance_id)
      WHERE slot.run_id = $2 AND NOT EXISTS (
        SELECT 1 FROM quest_issues issue JOIN program_participations participant USING (participation_id)
        WHERE participant.account_id = $1 AND issue.quest_identity_id = definition.quest_identity_id AND issue.state = 'approved')`, [accountId, runId])
-  return rows
 }
 
 export async function foundCount(accountId: string) {
