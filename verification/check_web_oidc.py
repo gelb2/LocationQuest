@@ -130,12 +130,13 @@ def check_web_oidc(request, query, course, fixture, logs, local_origin, local_co
     assert "로그인" in call("GET", "/")[2]
     assert query("SELECT count(*) FROM participant_web_sessions") == "0"
 
+    earlier_exchanges = json.loads(fixture["request"]("/proof")[2])["exchange"]
     pending, params = begin()
     full_callback = authorize(params, "valid")
     wrong_state = full_callback.replace(params["state"], "changed-state")
     assert "?signin=retry" in finish(wrong_state, pending)[1]
     assert "?signin=retry" in finish(full_callback, "__Host-lq-signin=altered")[1]
-    assert json.loads(fixture["request"]("/proof")[2])["exchange"] == 0
+    assert json.loads(fixture["request"]("/proof")[2])["exchange"] == earlier_exchanges
     headers, html = finish(full_callback, pending)
     assert "?signin=" not in html, json.loads(fixture["request"]("/proof")[2])
     live_cookie = session_cookie(headers)

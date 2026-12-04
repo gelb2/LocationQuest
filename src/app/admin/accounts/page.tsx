@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { findAccount } from '@/entities/account/web.server'
 import { RoleForm } from '@/features/operator-accounts'
 import { readOperatorAccount } from '@/features/operator-accounts/web.server'
-import { HttpError, requireUuid } from '@/shared/http/response'
+import { HttpError } from '@/shared/http/response'
 import { operatorRoleLabel } from '@/shared/operator-roles'
 import { hasRole, readActor } from '@/shared/server/auth'
 
@@ -15,10 +16,10 @@ export default async function OperatorAccounts({ searchParams }: { searchParams:
     <Link href="/admin">운영 관리</Link>
     <h1>운영 권한 관리</h1>
     <form className="review-form operator-form" action="/admin/accounts" method="get">
-      <label>계정 ID<input name="account" required minLength={36} maxLength={36} defaultValue={target} /></label>
+      <label>닉네임 또는 계정 ID<input name="account" required maxLength={36} defaultValue={target} /></label>
       <button className="secondary" type="submit">계정 찾기</button>
     </form>
-    {!account ? <p role="status">계정 ID를 확인하세요.</p> : <>
+    {!account ? <p role="status">닉네임이나 계정 ID를 확인하세요.</p> : <>
       <h2>현재 권한</h2>
       <p>{account.roles.length ? account.roles.map(role => operatorRoleLabel[role]).join(' · ') : '부여된 운영 권한 없음'}</p>
       <RoleForm key={account.accountId} account={account} />
@@ -36,7 +37,8 @@ export default async function OperatorAccounts({ searchParams }: { searchParams:
 
 async function lookup(actor: string, target: string) {
   try {
-    return await readOperatorAccount(actor, requireUuid(target))
+    const id = await findAccount(target)
+    return id ? await readOperatorAccount(actor, id) : null
   } catch (error) {
     if (error instanceof HttpError && [400, 404].includes(error.status)) return null
     throw error

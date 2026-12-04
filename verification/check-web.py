@@ -14,6 +14,7 @@ import subprocess
 import time
 from uuid import UUID
 
+from check_anonymous_accounts import check_anonymous_accounts
 from check_evidence_review import check_evidence_review
 from check_evidence_snapshot import check_evidence_snapshot
 from check_operator_headers import check_operator_headers
@@ -64,7 +65,7 @@ def check_restore(query, pg_socket):
     pg_args = ["-h", str(pg_socket), "--dbname"]
     env = PG["ENV"]
     tables = (
-        "accounts", "account_roles", "operator_role_audit", "programs", "program_participations",
+        "accounts", "account_credentials", "participant_web_identities", "account_roles", "operator_role_audit", "programs", "program_participations",
         "quest_course_drafts", "course_runs", "course_availability_audit",
         "places", "place_availability_audit", "place_versions", "place_entrance_versions", "place_observations", "place_submissions",
         "quest_issues", "quest_submissions", "evidence_files", "evidence_jobs", "quest_reviews",
@@ -303,6 +304,7 @@ def verify(port):
                 "LOCATIONQUEST_LOCAL_ORIGIN": origin,
                 "LOCATIONQUEST_LOCAL_SECRET": secret,
                 "LOCATIONQUEST_OFFER_KEY": secrets.token_urlsafe(32),
+                "LOCATIONQUEST_OPERATOR_KEY": secrets.token_urlsafe(32),
                 "LOCATIONQUEST_LOCAL_ACCOUNT": fixture_id("player"),
                 "LOCATIONQUEST_LOCAL_FILES": str(Path(pg_socket).resolve() / "objects"),
                 "NEXT_TELEMETRY_DISABLED": "1",
@@ -552,6 +554,8 @@ def verify(port):
             check_quest_cms(request, query, origin, cookie, fixture_id)
             check_program_admin(request, query, origin, cookie, fixture_id)
             check_places(request, query, origin, cookie, fixture_id, issue)
+
+            check_anonymous_accounts(request, query, fixture_id, oidc, (app_log, db_log))
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,

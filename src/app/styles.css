@@ -71,3 +71,5 @@ button.secondary { background: #f6f9f6; }
 .mission-offer { border-block: 1px solid #748176; margin-block: 16px; padding-block: 12px; }
 .mission-offer h2 { margin-top: 0; }
 .mission-offer button { width: 100%; }
+.recovery-code { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.operator-form .check input { display: inline-block; width: auto; }
