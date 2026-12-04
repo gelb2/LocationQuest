@@ -38,6 +38,10 @@
 
 난간 기둥 16곳의 안쪽에 반투명 음영을 한 메시로 묶고 상판 위 12mm에 그린다. 기둥 안쪽 32cm를 검사 위치로 삼는다. 상판과 같은 외곽을 사용하고 깊이를 검사해 난간이나 차량처럼 앞에 보이는 물체가 음영을 가리게 한다. 음영 메시에서는 깊이를 기록하지 않는다. 지도 회귀 검사는 얇은 면의 높이, 상판 바깥으로 새는 삼각형과 각 표본의 알파를 확인한다. [교량 접촉층 코드](../game-map/src/world-real/bridge-contacts.js) · [지도 검사](../game-map/src/mapped.test.js)
 
+## 색 보정과 하늘, 저녁 불빛
+
+화면 전체에 덧씌우는 효과를 쓰지 않는다. 각 재질이 색을 내보내는 마지막 단계에서 어두운 곳을 더 낮추고 채도를 조금 올린다. 추가로 그리는 화면이 없어 휴대폰의 시간이 늘지 않는다. 구름은 큰 모양을 작은 잡음으로 깎고 해를 보는 쪽을 밝힌다. 저녁에는 달리는 자동차의 전조등이 앞길을 비춘다. [색 보정](../game-map/src/world-real/atmosphere.js) · [하늘](../game-map/src/world-real/sky.js) · [자동차](../game-map/src/world-real/traffic.js)
+
 ## 실제 지형판의 유리와 금속
 
 건물 벽체, 창틀, 유리의 색과 거칠기를 각각 그린다. 한 창의 색·거칠기·저녁 실내광은 같은 UV를 읽는다. 콘크리트 노멀은 약하게 쓰고 유리 쪽에서는 영향이 줄도록 한다. 태양 방향과 높이별 하늘색으로 만든 환경은 표면이 거칠수록 흐리게 반사한다. 하늘 반사와 실내 발광은 별도 층이다. [Three.js 표준 재질](https://threejs.org/docs/pages/MeshStandardMaterial.html) · [Three.js 환경맵 필터](https://threejs.org/docs/pages/PMREMGenerator.html)

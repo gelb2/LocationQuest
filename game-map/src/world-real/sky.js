@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function riverSky() {
+export function riverSky(compact) {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -30,16 +30,24 @@ export function riverSky() {
         return mix(mix(hash21(a), hash21(a+vec2(1.,0.)), g.x),
           mix(hash21(a+vec2(0.,1.)), hash21(a+vec2(1.,1.)), g.x), g.y);
       }
+      float heap(vec2 p) {
+        float shape = noise(p) * .50 + noise(p * 2.07 + 7.) * .25;
+        return shape + noise(p * 4.3 - 3.) * .13 + ${compact ? '.06' : 'noise(p * 8.9 + 1.7) * .08 + noise(p * 18.) * .04'};
+      }
       void main() {
         vec3 dir = normalize(direction);
         float high = smoothstep(-.10,.58,dir.y);
         vec3 sky = mix(horizon,zenith,high);
         float sunAim = max(0.,dot(dir,sunDirection));
         sky += sunColor * (pow(sunAim,5.)*.16*(1.-.6*high) + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
-        vec2 plane = dir.xz / (max(0.,dir.y) + .16) * vec2(2.4,3.9);
-        float strata = noise(plane)*.58 + noise(plane*2.2+3.)*.29 + noise(plane*4.)*.13;
-        float cloud = smoothstep(.50,.72,strata) * smoothstep(.015,.20,dir.y) * .62;
-        sky = mix(sky,cloudLight,cloud);
+        // Heaped clouds: a broad shape eaten away by finer noise, lit on the side that faces the sun.
+        vec2 plane = dir.xz / (max(0.,dir.y) + .14) * vec2(1.5,2.1);
+        vec2 toSun = normalize(sunDirection.xz) * .16;
+        float cover = heap(plane), lit = heap(plane + toSun);
+        float edge = smoothstep(.015,.22,dir.y);
+        float body = smoothstep(.49,.66,cover) * edge;
+        vec3 puff = mix(cloudLight, mix(horizon, zenith, .35) * .86, clamp((lit - .52) * 2.6, 0., .8));
+        sky = mix(sky, puff + sunColor * pow(sunAim, 6.) * .25, body * .88);
         gl_FragColor = vec4(sky,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

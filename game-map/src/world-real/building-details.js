@@ -33,7 +33,7 @@ function wallServices(batches, item, seed, roofY) {
     if (wall.length < 5) continue;
     if (key % 3 === 0) relief(batches.pipe, wall, .34, .39, item.baseY, roofY - .6, 0, .07);
     if (key % 4 > 1 || item.heightM > 34) continue;
-    for (let storey = 1; storey < count; storey++) for (let bay = key % 3; bay * 2.344 + 3 < wall.length; bay += 2 + (key >>> storey) % 3) {
+    for (let storey = item.shops?.length ? 2 : 1; storey < count; storey++) for (let bay = key % 3; bay * 2.344 + 3 < wall.length; bay += 2 + (key >>> storey) % 3) {
       const left = bay * 2.344 + 2.02, low = item.baseY + storey * height + .42;
       relief(batches.unit, wall, left, left + .72, low, low + .56, .06, .36);
       face(batches.fan, wall, left + .10, left + .50, low + .08, low + .48, .365);
