@@ -1034,3 +1034,14 @@ test('road bridges stand on piers clear of the paths and meet the roads at deck 
   assert.ok(slabs.length >= 2);
   for (const { frames } of slabs) for (const [, y] of frames.at(-1)) assert.ok(Math.abs(y - pabal.deckY) < .05);
 });
+
+test('woodland leaves buildings, streets, the river and marked places clear', async () => {
+  const { woodland } = await import('./world-real/woodland.js');
+  const { containsPoint } = await import('./mapped/polygon-coverage.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const trees = woodland(data);
+  assert.ok(trees.length > 2000 && trees.length < 12000, String(trees.length));
+  const solid = [...data.structures.buildings, ...data.mobility.roads, ...data.mobility.bikePaths, ...data.surface.water];
+  assert.ok(trees.every(({ x, z }) => !solid.some(shape => containsPoint(shape, [x, z]))));
+  assert.ok(trees.every(({ x, z }) => data.places.landmarks.every(({ point }) => Math.hypot(x - point[0], z - point[1]) >= 22)));
+});

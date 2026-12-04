@@ -18,6 +18,7 @@ import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { sceneResources } from '../webgl-resources.js';
+import { assembleWoodland } from './woodland.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
@@ -104,6 +105,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     return frontage?.treeAt(tree) ?? tree;
   });
   const leaves = assembleVegetation(world, trees, compact);
+  assembleWoodland(world, data, terrainAt, compact);
   const cover = makeGroundCover(data, terrainAt, compact);
   world.add(cover.mesh);
   assembleShoreDetails(world, shoreDetails(data), terrainAt);
