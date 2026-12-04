@@ -5,7 +5,7 @@ import { fill } from './raster.js';
 
 const boards = ['#efe6cc', '#bf4130', '#e6a82e', '#2f65a6', '#2f8054', '#2c86a0', '#343840', '#d56c30'].map(color => ink(color)), lettering = ink('#f7f1de'), glass = ink('#3b5d70'), sky = ink('#86b6c6');
 const lit = [ink('#ffcf7a', true), ink('#ffe2a4', true), ink('#f3a95a', true)], neon = boards.map((_, index) => ink(['#fff0c8', '#ff7a5c', '#ffd05a', '#7fb4ff', '#8fe6a8', '#7fe0f0', '#ffe2b0', '#ffa25c'][index], true));
-const steel = ink('#c3c6c0'), fan = ink('#50575a'), tanks = ['#e3a834', '#3f78a8', '#d5d1c2'].map(color => ink(color)), solar = ink('#2d4468'), door = ink('#5b3f30'), awnings = ['#c4503c', '#3c7d5a', '#3a6ca0'].map(color => ink(color)), worn = ink('#a19c8e'), rust = ink('#96583a'), white = ink('#e9e3d2'), plants = ink('#8fb08a'), soot = ink('#34383c');
+const steel = ink('#c3c6c0'), fan = ink('#50575a'), tanks = ['#e3a834', '#3f78a8', '#d5d1c2'].map(color => ink(color)), solar = ink('#2d4468'), door = ink('#5b3f30'), awnings = ['#c4503c', '#3c7d5a', '#3a6ca0'].map(color => ink(color)), worn = ink('#a19c8e'), rust = ink('#96583a'), white = ink('#e9e3d2'), plants = ink('#8fb08a'), soilBed = ink('#7a5a3c'), timber = ink('#b48a58'), soot = ink('#34383c');
 
 /** Walls that face the viewer, one column of pixels at a time. */
 function drawWalls(sheet, item, look, full, storey) {
@@ -125,7 +125,7 @@ function drawRoof(sheet, item, look, full) {
         if (stain(px + seed % 60, pz) + speck(px, pz) * .4 > .82) { paint = worn; tone -= .5; }
         if ((px % seam === 0 || pz % seam === 0) && grain > 130) tone -= .6;
       }
-      if (north || west) { paint = small ? color : look.trim; tone = grain > 236 ? 8 : small ? 10.4 : 11; } else if (south || east) { paint = small ? color : look.trim; tone = small ? 8 : 9.2; } else if (!small && (!mask[at - 2 * width] || !mask[at - 2])) tone -= 3;
+      if (north || west) { paint = small ? color : grain > 244 ? rust : look.trim; tone = grain > 236 ? 7.6 : small ? 10.4 : metres < .7 && (px + pz) % 6 === 0 ? 12.5 : 11; } else if (south || east) { paint = small ? color : look.trim; tone = small ? 8 : 9.2; } else if (!small && (!mask[at - 2 * width] || !mask[at - 2])) tone -= 3;
     }
     if (sheet.shadedAt(px, pz, top)) tone -= 3.4;
     sheet.put(sx, sy, top + .2, paint, tone);
@@ -144,13 +144,21 @@ function drawRoof(sheet, item, look, full) {
     }
     return true;
   };
-  const px = size => Math.max(2, Math.round(size / metres)), things = Math.min(9, 1 + Math.floor(width * height / 170));
+  const px = size => Math.max(2, Math.round(size / metres)), things = Math.min(14, 1 + Math.floor(width * height * metres * metres / 60)), home = look.roof === 'slab' && !['glass', 'tower'].includes(look.kind);
+  const hall = Math.min(12, Math.max(3.2, Math.sqrt(width * height) * metres * .2));
+  const spot = (index, wide, deep) => [3 + dot(index * 13, seed >> 4 & 255) % Math.max(1, width - wide - 6), 3 + dot(seed >> 12 & 255, index * 29) % Math.max(1, height - deep - 6)];
   for (let index = 0; index < things; index++) {
-    const pick = dot(seed & 255, index * 7 + (seed >> 8 & 31)), kind = index === 0 ? 'stairs' : ['tank', 'machine', 'machine', 'solar', 'machine'][pick % 5];
-    if (kind === 'solar' && (metres > .7 || pick > 120)) continue;
-    const [wide, deep, tall, paint] = { stairs: [px(3.2), px(2.6), px(2.4 * .62), look.wall], tank: [px(1.7), px(1.5), px(1.1), tanks[seed % 3]], machine: [px(1.5), px(1.1), px(.7), steel], solar: [px(4), px(2.4), 1, solar] }[kind];
-    const col = 3 + dot(index * 13, seed >> 4 & 255) % Math.max(1, width - wide - 6), row = 3 + dot(seed >> 12 & 255, index * 29) % Math.max(1, height - deep - 6);
-    box(col, row, wide, deep, tall, paint, kind);
+    const pick = dot(seed & 255, index * 7 + (seed >> 8 & 31)), kind = index === 0 ? 'stairs' : ['tank', 'machine', home ? 'garden' : 'machine', 'solar', 'machine', home ? 'laundry' : 'duct', home ? 'deck' : 'duct'][pick % 7];
+    if (kind === 'solar' && (metres > .7 || pick > 120) || metres > .7 && ['garden', 'laundry', 'deck'].includes(kind)) continue;
+    const [wide, deep, tall, paint] = {
+      stairs: [px(hall), px(hall * .75), px(Math.min(3.6, hall * .7) * .62), look.wall], tank: [px(1.7), px(1.5), px(1.1), tanks[seed % 3]], machine: [px(1.5), px(1.1), px(.7), steel], solar: [px(4), px(2.4), 1, solar],
+      garden: [px(2.6), px(1.4), 1, soilBed], deck: [px(2.2), px(1.8), 1, timber], duct: [px(5), px(.7), px(.5), steel], laundry: [px(3), 1, 1, steel],
+    }[kind], [col, row] = spot(index, wide, deep);
+    if (!box(col, row, wide, deep, tall, paint, kind) || kind !== 'garden' && kind !== 'laundry') continue;
+    // Rooftop vegetables and washing lines.
+    for (let x = 0; x < wide; x++) for (let y = 0; y < (kind === 'garden' ? deep : Math.max(2, Math.round(.9 / metres))); y++) {
+      if (kind === 'garden' ? (x + y) % 2 : x % 3 < 2) sheet.put(left + col + x, high + row + y - 1 + (kind === 'laundry' ? 1 : 0), top + 2.4, kind === 'garden' ? plants : boards[(seed + Math.floor(x / 3)) % boards.length], kind === 'garden' ? 8.5 : 9.4 - y * .6);
+    }
   }
 }
 
