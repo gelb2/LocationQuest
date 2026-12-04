@@ -19,6 +19,8 @@ export type QuestView = {
   deadlineAt: string
   serverNow: string
   latestReceiptAt: string | null
+  /** Ran out of time without a photo and can be taken once more from the course page. */
+  canRetry: boolean
   reviewReason: string | null
 }
 
@@ -28,9 +30,11 @@ export type QuestOffer = {
   entrance: string
   durationSeconds: number
   offerToken: string
+  /** True when this is the second chance for a missed mission. */
+  retry: boolean
 }
 
 export type QuestOfferResult =
-  | { outcome: 'offer'; offer: QuestOffer }
+  | { outcome: 'offer'; offer: QuestOffer; missed?: QuestOffer }
   | { outcome: 'open'; issueId: string }
   | { outcome: 'no_candidate' }

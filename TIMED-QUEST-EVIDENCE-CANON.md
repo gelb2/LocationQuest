@@ -48,7 +48,7 @@ FOR UPDATE SKIP LOCKED;
 
 | 메서드와 경로 | 요청과 응답 |
 | --- | --- |
-| `GET /api/runs/[runId]/quests` | 현재 열린 발급 또는 수락 가능한 제안을 읽는다. 제안에는 장소·촬영점·행동과 사진 조건·제한 시간, 계정·코스·제안에 묶인 서명이 있다. 조회는 DB에 기록하지 않는다. |
+| `GET /api/runs/[runId]/quests` | 현재 열린 발급 또는 수락 가능한 제안을 읽는다. 제안에는 장소·촬영점·행동과 사진 조건·제한 시간, 계정·코스·제안에 묶인 서명이 있다. 시간을 넘긴 미션을 다시 받을 수 있으면 `missed`에 같은 형식으로 함께 준다. 조회는 DB에 기록하지 않는다. |
 | `POST /api/runs/[runId]/quests` | 표시한 제안의 `offerToken`과 `Idempotency-Key`로 수락한다. 새 발급은 `201`, 기존 발급은 `200`이다. 제안이 바뀌면 `409 OFFER_CHANGED`를 반환한다. 같은 키의 다른 수락은 충돌로 처리한다. |
 | `POST /api/quests/[issueId]/expire` | 본인의 촬영 가능 발급을 마감 경계에서 한 번 확인한다. DB 시각이 마감보다 늦고 촬영 상태인 경우만 만료를 저장한다. 접수한 심사 대기는 유지한다. |
 | `GET /api/quests/[issueId]` | 본인 퀘스트의 `issueId`, 상태·버전, `serverNow`, `deadlineAt`, 행동·촬영점, 최근 서버 접수 시각과 새 공개 판정 사유를 반환한다. 공개 안내 전에 저장한 판정 사유는 기존 심사 이력에 보존한다. 만료 작업이 늦어도 현재 DB 시각을 반영해 새 제출 가능 여부를 알려 준다. |
@@ -56,7 +56,7 @@ FOR UPDATE SKIP LOCKED;
 | `DELETE /api/quests/[issueId]/capture-sessions/[sessionId]` | 접수 전의 촬영 세션과 그 세션에 올린 사진을 본인이 폐기한다. 업로드 응답을 잃은 뒤 다시 찍은 사진은 새 세션으로 보낸다. 이미 접수한 사진은 바뀌지 않는다. 같은 요청을 다시 보내도 결과는 같다. |
 | `POST /api/quests/[issueId]/submissions` | `Idempotency-Key`와 촬영 세션 ID를 보낸다. 브라우저가 위치를 얻었으면 `location`에 위도·경도·정확도를 함께 보낸다. 서버는 촬영점까지의 거리만 저장한다. 서버는 촬영 세션에 등록된 객체를 확인한다. 첫 접수는 `201`, 같은 내용의 재전송은 `200`과 같은 `receiptId`·`acceptedAt`을 반환한다. 이미 접수한 영수증은 사진 저장소 조회 없이 반환한다. |
 | `POST /api/admin/submissions/[id]/review` | 운영자 인증, 심사 대상 ID, 기대하는 발급 상태 버전, 판정·사유와 요청 키를 확인한다. 새 판정과 변경 이력을 한 트랜잭션에 저장한다. |
-| `GET /api/evidence/[fileId]/preview` | 본인의 증빙 또는 심사 권한이 있는 항목으로 제한한다. 파일 원본이나 저장소 전역 읽기 권한은 내려주지 않는다. |
+| `GET /api/evidence/[fileId]/preview` | 본인의 증빙 또는 심사 권한이 있는 항목으로 제한한다. 파일 원본이나 저장소 전역 읽기 권한은 내려주지 않는다. `?size=small`은 목록에 쓰는 너비 360px WebP를 준다. |
 
 권한이 없으면 `401` 또는 자원 노출을 피하는 `404`를 적용한다. 운영 기능 자체에 역할이 없으면 `403`을 적용한다. `409`는 `DEADLINE_PASSED`, `UPLOAD_NOT_READY`, `CAPTURE_EXPIRED`, `STATE_CHANGED`, `IDEMPOTENCY_CONFLICT`처럼 화면이 처리할 수 있는 사유를 반환한다. 요청 형식 오류는 `400`, 파일·본문 용량 초과는 `413`, 지원하지 않는 형식은 `415`로 처리한다. 저장소의 일시 오류는 재시도 가능한 오류로 전달한다. 새 상태 응답마다 서버 시각을 다시 보내며 이미 확정된 마감과 영수증 시각은 유지한다.
 
@@ -77,7 +77,7 @@ FOR UPDATE SKIP LOCKED;
 | `evidence_jobs` | `job_id`, `submission_id`, `kind`, `state`, 시도 횟수·예약/임대 시각, 오류 종류. `UNIQUE(submission_id, kind)`로 같은 검사 작업을 중복 등록하지 않는다. |
 | `quest_reviews`, `quest_events` | 담당자와 대상 제출, 요청 키, 판정·사유·시각, 상태 변경 전후와 버전. 새 심사·재심은 행을 추가해 이력을 보존한다. |
 
-발급 상태는 `issued → in_review → approved | failed | needs_resubmission`으로 관리한다. 센서 신호가 불확실하고 사진을 더 볼 필요가 있으면 `in_review`에 둔다. 운영자 판정 사유는 참가자 본인의 퀘스트 상태에서 확인한다. `needs_resubmission → in_review`는 기한 안에 새 촬영 세션으로 다시 접수했을 때만 허용한다. 기존 영수증과 파일은 남기고 최신 접수만 심사 대상으로 삼는다. 제출이 없는 발급은 `expired`, 진행 불가 장소 등 운영자 중지는 `cancelled`를 기록한다. 이미 받은 파일이 명확히 부적합하고 재촬영 기한이 지났다면 기존 접수 이력을 남기고 `failed`로 기록한다. 재시도가 남은 I/O 오류는 검사 대기로 남긴다. 횟수를 모두 쓰면 `inspection_failed`를 기록한다. 파일 검증에서 발견한 불량은 `bad_file`로 기록한다.
+발급 상태는 `issued → in_review → approved | failed | needs_resubmission`으로 관리한다. 센서 신호가 불확실하고 사진을 더 볼 필요가 있으면 `in_review`에 둔다. 운영자 판정 사유는 참가자 본인의 퀘스트 상태에서 확인한다. `needs_resubmission → in_review`는 기한 안에 새 촬영 세션으로 다시 접수했을 때만 허용한다. 기존 영수증과 파일은 남기고 최신 접수만 심사 대상으로 삼는다. 제출이 없는 발급은 `expired`, 진행 불가 장소 등 운영자 중지는 `cancelled`를 기록한다. 제출 없이 `expired`가 된 발급은 참가자가 다시 받을 때 한 번만 `issued`로 돌아간다. 이미 받은 파일이 명확히 부적합하고 재촬영 기한이 지났다면 기존 접수 이력을 남기고 `failed`로 기록한다. 재시도가 남은 I/O 오류는 검사 대기로 남긴다. 횟수를 모두 쓰면 `inspection_failed`를 기록한다. 파일 검증에서 발견한 불량은 `bad_file`로 기록한다.
 
 검사기는 JPEG·PNG·WebP와 1,600만 픽셀 상한을 적용한다. 완성한 JPEG 미리보기를 비공개 임시 파일에 쓴 뒤 전체 파일을 해시로 이름 붙인 경로에 한 번에 연결한다. 같은 경로가 있으면 바이트를 대조해 다시 쓴 결과와 같을 때 사용한다. DB에는 현재 임대 토큰과 종료 상태를 함께 확인해 결과를 저장한다. 미리보기를 만든 뒤 DB 응답을 받기 전에 프로세스가 중단되거나 임대가 만료돼도 다음 검사기가 같은 미리보기를 사용한다. 실패한 한 건 때문에 후속 검사 배치를 건너뛰지 않는다.
 

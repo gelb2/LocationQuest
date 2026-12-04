@@ -58,9 +58,11 @@ button, .button {
 button:disabled { background: #d7e1da; color: #4b5f5b; }
 :is(button, .button).secondary { background: #f6f9f6; }
 :is(button, .button).secondary:is(:hover, :active) { background: #e8efeb; }
+button.secondary[aria-pressed="true"]:is(:hover, *) { background: #fac84d; }
 :is(.home .lead, .run .lead, .quest, .mission-offer, .capture) > :is(button, .button), .wide { width: 100%; }
 .pair { display: flex; gap: 8px; }
-.pair .button { flex: 1 1 0; }
+div.pair { margin-bottom: 12px; }
+.pair :is(button, .button) { flex: 1 1 0; }
 .pending { width: 14px; height: 14px; margin-left: 10px; border: 2px solid #172c31; border-right-color: transparent; border-radius: 50%; animation: turn 0.8s linear infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
 
@@ -90,18 +92,22 @@ progress::-moz-progress-bar { background: #fac84d; }
 .score strong { color: #fac84d; font-size: 1.375rem; font-variant-numeric: tabular-nums; }
 
 /* Course list */
+.city { position: relative; margin: 8px 0 12px; }
+.city img { display: block; width: 100%; height: auto; border: 1px solid #748176; }
+.city button { position: absolute; translate: -50% -50%; min-height: 44px; padding: 4px 10px; font-size: 0.875rem; white-space: nowrap; }
 .courses { margin: 0; padding: 0; list-style: none; }
 .courses li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 0 14px; min-height: 116px; padding-block: 14px; border-block-start: 1px solid #748176; }
 .courses .still { width: 88px; height: 88px; margin: 0; grid-row: 1 / span 2; }
 .courses .facts { margin: 4px 0 8px; font-size: 0.875rem; line-height: 1.3125rem; }
 .courses progress { margin: 0; }
 .courses li { position: relative; }
+.courses li[hidden] { display: none; }
 .courses .cover { color: inherit; text-decoration: none; }
 .courses .cover::after { content: ""; position: absolute; inset: 0; }
 .courses li:has(.cover):hover { background: #e8efeb; }
 .courses .away { grid-column: 2; margin: 0; font-size: 0.875rem; font-weight: 700; color: #245d70; }
-.courses :is(button, .button) { grid-column: 1 / -1; margin-top: 12px; }
-.courses [role="status"] { grid-column: 1 / -1; margin: 8px 0 0; }
+.courses :is(.done, .ended) .still { filter: grayscale(1); }
+.courses .done::before { content: "✓"; position: absolute; top: 14px; left: 64px; width: 24px; background: #fac84d; text-align: center; font-weight: 800; z-index: 1; }
 
 /* Record and ranking */
 .record { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 8px 0 12px; background: #748176; border: 1px solid #748176; }
@@ -244,8 +250,6 @@ summary { min-height: 48px; padding-block: 11px; }
   .quest > * { grid-column: 2; }
   .quest > .still:first-child { grid-column: 1; grid-row: 1 / span 20; width: calc(100% + 24px); height: calc(100% + 48px); min-height: 420px; margin: -24px 0 -24px -24px; }
   .quest.approved > .state { margin-top: 0; justify-self: start; }
-  .courses li { grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; }
-  .courses :is(button, .button) { grid-column: auto; margin: 0; }
 }
 @media (min-width: 768px) {
   .review { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
