@@ -111,3 +111,14 @@ export async function offeredSpot(action: string, place: string) {
      WHERE version.name = $2 AND copy.body = $1 LIMIT 1`, [action, place])
   return spot
 }
+
+/** Photo points of a course this participant has not found yet, without their names. */
+export async function remainingSpots(accountId: string | null, runId: string) {
+  const { rows } = await db().query<Spot>(
+    `SELECT entry.latitude, entry.longitude FROM course_slots slot JOIN quest_definitions definition USING (definition_id)
+     JOIN place_entrance_versions entry USING (place_version_id, entrance_id)
+     WHERE slot.run_id = $2 AND NOT EXISTS (
+       SELECT 1 FROM quest_issues issue JOIN program_participations participant USING (participation_id)
+       WHERE participant.account_id = $1 AND issue.quest_identity_id = definition.quest_identity_id AND issue.state = 'approved')`, [accountId, runId])
+  return rows
+}

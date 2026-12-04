@@ -530,10 +530,10 @@ def verify(port):
                 assert decision["latestReceiptAt"] == accepted["time"]
                 html = request("GET", "/quests/" + issue, Cookie=cookie)[2]
                 assert "기한 내 사진 접수" in html and "미션 성공" in html
-                assert "시험 보상 받기" in html and "다음 미션 확인" in html
+                assert "다음 미션 확인" in html
                 award = query("SELECT award_id FROM test_reward_awards")
                 home = request("GET", "/", Cookie=cookie)[2]
-                assert 'href="/quests/' + issue + '"' in home and "받지 않은 보상" in home
+                assert 'href="/quests/' + issue + '"' in home and "새로 성공한 미션" in home
                 before_writes = writes()
                 with ThreadPoolExecutor(2) as pool:
                     claims = list(pool.map(lambda _: request("POST", "/api/rewards/" + award + "/claim",
@@ -542,9 +542,9 @@ def verify(port):
                 assert claims[0][2] == claims[1][2]
                 assert writes() - before_writes == 1
                 assert query("SELECT count(*) FROM test_reward_claims") == "1"
-                assert "받지 않은 보상" not in request("GET", "/", Cookie=cookie)[2]
+                assert "새로 성공한 미션" not in request("GET", "/", Cookie=cookie)[2]
                 html = request("GET", "/quests/" + issue, Cookie=cookie)[2]
-                assert "시험 포인트" in html and "수령 시각" in html and "다음 미션 확인" in html
+                assert '"score kept"' in html and "다음 미션 확인" in html
                 subprocess.run(["node", "verification/check-far-offer.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 browser_phase("next", issue)
                 following = query("SELECT issue_id FROM quest_issues WHERE state = 'issued'")

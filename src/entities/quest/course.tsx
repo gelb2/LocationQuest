@@ -64,6 +64,6 @@ export function HowTo() {
   return <ol className="steps">
     <li>미션을 수락하면 제한 시간이 시작됩니다.</li>
     <li>촬영 지점 {approvalRadius}m 안에서 표지판을 찍습니다.</li>
-    <li>성공하면 시험 점수를 받습니다.</li>
+    <li>성공하면 점수를 받고 장소를 모읍니다.</li>
   </ol>
 }
