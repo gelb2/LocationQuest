@@ -110,6 +110,9 @@ def check_changed_records(request, query, inspect, photo, storage, origin, revie
     submission, _ = shoot(walker, third, 4, 3, photo(5003))
     assert query(f"SELECT status, hold FROM quest_submissions WHERE submission_id = '{submission}'") == "pending|reused"
     assert decide(third, submission, "approved") == 201
+    page = request("GET", "/admin/submissions/decided", Cookie=reviewer_cookie)[2].replace("<!-- -->", "")
+    outside, changed = (re.search(label + r"</th><td>(\d+)</td><td>(\d+)%", page) for label in ("촬영 지점 밖, 위치 오차", "자동 승인을 바꿈"))
+    assert int(outside[1]) > 0 and int(changed[1]) > 0 and "전에 낸 파일</th>" in page
 
     assert json.loads(call("DELETE", mine, cookie=walker)[1]) == {"photos": 0, "inReview": 0} and score(walker) == (3, 10)
     assert query(f"""SELECT count(*), count(distance_m), count(removed_at) FROM program_participations JOIN quest_issues USING (participation_id)

@@ -35,3 +35,29 @@ export async function decidedPhotos(place: string) {
      ORDER BY review.reviewed_at DESC LIMIT 60`, [place])
   return rows
 }
+
+export type ReviewCause = 'blank' | 'reused' | 'too_fast' | 'exact_point' | 'outside' | 'unlocated' | 'automatic'
+export type ReviewLoad = { cause: ReviewCause; photos: number; approved: number; wait: number; seconds: number | null }
+
+/**
+ * Why photos reached an operator in the last 30 days, how many were right after all, and what they cost.
+ * An operator's time for one photo is the gap since the previous decision. Gaps over five minutes are breaks.
+ */
+export async function reviewLoad() {
+  const { rows } = await db().query<ReviewLoad>(
+    `WITH decided AS (
+       SELECT review.submission_id, review.decision, review.reviewed_at, photo.accepted_at, photo.hold, capture.distance_m, capture.accuracy_m,
+         extract(epoch FROM review.reviewed_at - lag(review.reviewed_at) OVER (PARTITION BY review.reviewer_id ORDER BY review.reviewed_at)) AS gap,
+         row_number() OVER (PARTITION BY review.submission_id ORDER BY review.state_version) AS turn
+       FROM quest_reviews review JOIN quest_submissions photo USING (issue_id, submission_id)
+       JOIN capture_sessions capture ON capture.capture_session_id = photo.capture_session_id
+       WHERE review.reviewer_id <> '00000000-0000-4000-8000-000000000015' AND review.request_key <> 'removed'
+         AND review.reviewed_at > statement_timestamp() - interval '30 days'
+     )
+     SELECT coalesce(hold, CASE WHEN distance_m IS NULL THEN 'unlocated' WHEN distance_m > 15 OR accuracy_m > 30 THEN 'outside' ELSE 'automatic' END) AS cause,
+       count(*)::integer AS photos, count(*) FILTER (WHERE decision = 'approved')::integer AS approved,
+       round(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM reviewed_at - accepted_at)))::integer AS wait,
+       round(avg(gap) FILTER (WHERE gap < 300))::integer AS seconds
+     FROM decided WHERE turn = 1 GROUP BY cause ORDER BY photos DESC, cause`)
+  return rows
+}
