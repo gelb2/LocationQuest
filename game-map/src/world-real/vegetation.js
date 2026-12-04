@@ -5,6 +5,7 @@ import { makeCanopyCards } from './canopy-cards.js';
 
 const greens = ['#718c56', '#587447', '#89964f', '#647851'];
 const axis = new THREE.Vector3(0, 1, 0);
+const outward = new THREE.Vector3(0, 0, 1);
 
 export function treeAssembly(tree) {
   const form = treeForm(tree);
@@ -34,7 +35,7 @@ export function assembleVegetation(group, trees, compact) {
   const crowns = new THREE.InstancedMesh(crownShape(), materials.crown, trees.length * 4);
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.58, 1, 1, 7),
     materials.trunk, trees.length * 4);
-  const leafCount = compact ? 4 : 7;
+  const leafCount = compact ? 20 : 44;
   const cards = makeCanopyCards(trees.length * leafCount);
   const transform = new THREE.Object3D();
   const vector = new THREE.Vector3();
@@ -57,25 +58,33 @@ export function assembleVegetation(group, trees, compact) {
       const shape = piece === 0 ? 1 : .65 + ((seed >>> (piece * 3)) % 10) * .025;
       const tall = [.27, .23, .19, .31][variant];
       transform.position.copy(center);
-      transform.scale.set(spread * shape, height * tall * shape, spread * shape * .8);
+      transform.scale.set(spread * shape * .80, height * tall * shape * .80, spread * shape * .64);
       transform.rotation.set(piece * .13, (seed % 360) * .018 + piece * .73, Math.sin(seed + piece) * .27);
       transform.updateMatrix();
       crowns.setMatrixAt(index * 4 + piece, transform.matrix);
       crowns.setColorAt(index * 4 + piece, tint.set(greens[variant]).multiplyScalar(piece === 0 ? 1 : .78));
     }
+    const lumps = [top, ...branches.map(branch => branch.tip)];
     for (let piece = 0; piece < leafCount; piece++) {
-      const { tip, angle } = branches[piece % branches.length];
-      const radius = spread * (piece < 3 ? .63 : .81);
-      const turn = angle + (piece < 3 ? .2 : -.58);
-      transform.position.copy(piece === 6 ? top : tip);
-      transform.position.x += Math.cos(turn) * radius;
-      transform.position.z += Math.sin(turn) * radius;
-      transform.position.y += height * (.036 + ((seed >>> (piece * 3)) % 9) * .015);
-      transform.rotation.set(-.5 + piece * .20, turn + piece * .21, angle * .50);
-      transform.scale.set(radius * 2.25, radius * 1.76, 1);
+      const lump = piece % lumps.length;
+      const shape = lump === 0 ? 1 : .65 + ((seed >>> (lump * 3)) % 10) * .025;
+      const radius = spread * shape, tall = height * [.27, .23, .19, .31][variant] * shape;
+      const step = Math.floor(piece / lumps.length), count = leafCount / lumps.length;
+      const lift = 1 - (step + .5) / count * 1.62, ring = Math.sqrt(Math.max(0, 1 - lift * lift));
+      const turn = step * 2.39996 + seed % 7 + lump * 1.3;
+      vector.set(Math.cos(turn) * ring, lift, Math.sin(turn) * ring);
+      transform.position.copy(lumps[lump]);
+      transform.position.x += vector.x * radius * .93;
+      transform.position.y += vector.y * tall * .97;
+      transform.position.z += vector.z * radius * .80;
+      transform.quaternion.setFromUnitVectors(outward, vector);
+      transform.rotateZ(seed % 11 + piece * 1.7);
+      transform.rotateX(((piece * 7 + seed) % 5 - 2) * .36);
+      const size = radius * (.92 + ((seed >>> (piece % 20)) % 5) * .09);
+      transform.scale.set(size, size, 1);
       transform.updateMatrix();
       cards.setMatrixAt(index * leafCount + piece, transform.matrix);
-      cards.setColorAt(index * leafCount + piece, tint.set(greens[variant]).lerp(leafTint, .62));
+      cards.setColorAt(index * leafCount + piece, tint.set(greens[variant]).lerp(leafTint, .34 + .30 * Math.max(0, lift)));
     }
   }
   crowns.castShadow = trunks.castShadow = true;

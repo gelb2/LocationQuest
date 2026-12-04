@@ -196,3 +196,7 @@ OPEN CRAB 원본과 경안천의 네 구도를 맥미니 Chrome(Apple M4 Pro, Me
 | 송정교 근접 낮 | 35.8ms | 67 | 429,529 |
 
 지도 검사 44개를 통과했다. 휴대폰 성능과 Safari 화면은 이 판본에서 다시 확인하지 않았다. 원본과 비교하면 수면 파형의 기복, 물체의 세부 형태와 나무 잎의 밀도가 아직 부족하다. [대기](../game-map/src/world-real/atmosphere.js) · [풀](../game-map/src/world-real/ground-cover.js)
+
+### 3D 수면 반사와 나무 잎 · 2026-12-04
+
+강물 바탕을 어둡게 하고 평면 반사의 비중을 높여 청석공원 앞 강에 건물·가로수·보행교가 비치게 했다. 나무마다 7장이던 잎을 44장으로 늘려 수관 둘레에 비스듬히 세웠다. 맥미니 Chrome(Apple M4 Pro, Metal)의 네 구도에서 전후를 비교했다. 120프레임 p95는 수정 전 34.4~37.7ms, 후 33.6~35.9ms였고 삼각형은 약 43,000개 늘었다. 작은 화면에서는 나무마다 20장을 쓴다. 휴대폰 성능은 재지 않았다. 지도 검사 44개를 통과했다. [수면](../game-map/src/world-real/water-shader.js) · [나무](../game-map/src/world-real/vegetation.js)
