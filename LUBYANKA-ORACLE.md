@@ -1,6 +1,6 @@
 # LocationQuest 루비얀카 실행 절차
 
-[`lubyanka-oracle-scaffold` 0.12.2](https://www.npmjs.com/package/lubyanka-oracle-scaffold/v/0.12.2)를 잠금 파일에 고정한다. [최상위 기획 정본](PRD.md), [문서 관계도](CANONICAL.md), [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [실행 정답지](lubyanka-oracle.json)를 함께 읽는다.
+[`lubyanka-oracle-scaffold` 0.13.1](https://www.npmjs.com/package/lubyanka-oracle-scaffold/v/0.13.1)를 잠금 파일에 고정한다. [최상위 기획 정본](PRD.md), [문서 관계도](CANONICAL.md), [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [실행 정답지](lubyanka-oracle.json)를 함께 읽는다.
 
 ## 지시를 받으면
 
@@ -25,8 +25,8 @@ npm run workflow:install
 
 후보의 `db/runtime-grants.sql`을 일회용 PostgreSQL에 적용한다. 웹과 검사기의 별도 로그인으로 촬영 세션 조회, 검사 실행, 직접 변경·계정 조회 차단과 매개변수 로그 설정을 검사한다. 검증기를 설치한 판본과 후보의 권한 SQL을 대조해 `RUNTIME-DB-ACCESS`를 판정한다. 웹 촬영 세션 읽기 권한 제거와 검사기 계정 조회 추가를 결함 후보로 실행한다. [실행 역할 정본](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)
 
-## 0.12.2 호환 범위
+## 0.13.1 호환 범위
 
-임시 저장소에서 패키지의 기본 `install-hooks`가 서명 없는 작업 커밋과 일반적인 `develop → main` 릴리스를 모두 막았다. LocationQuest의 Git 훅은 기존 브랜치 정책과 패키지의 `judge`를 이어 호출한다. Codex 세션 자동 차단과 자동 배차·감찰·원장 반영은 이 연결의 범위 밖이다.
+임시 복제본에 패키지의 기본 `install-hooks`를 설치하면 `begin`으로 시작하지 않은 일반 작업 커밋이 거절된다(2026-12-04 확인). 이 저장소에는 기본 훅을 설치하지 않는다. 0.12.2에서는 일반적인 `develop → main` 릴리스도 막혔으며 0.13.1의 `releaseBranch`로는 다시 시험하지 않았다. LocationQuest의 Git 훅은 기존 브랜치 정책과 패키지의 `judge`를 이어 호출한다. Codex 세션 자동 차단과 자동 배차·감찰·원장 반영은 이 연결의 범위 밖이다.
 
 Git의 기능·통합 판정은 과제를 실행할 후보를 확인한다. 1,100개 목표의 종료 판정은 `npm run check:audit -- --complete`로 과제 ID별 원본 결과를 확인한다. Safari·실기기·현장·운영 결과가 남아 있으면 통합 통과 뒤에도 진행 상태를 유지한다. [추가 과제와 실행 기록](AUDIT-EXPANSION.md)
