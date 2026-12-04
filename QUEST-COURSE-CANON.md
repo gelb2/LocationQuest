@@ -29,6 +29,16 @@ node scripts/publish-quest-course.mjs reviewed-course.json --publish <미리보�
 
 [지역별 미션 수량과 소진](QUEST-SYSTEM-CANON.md#지역별-미션-수량과-소진)은 등록 결과를 일회용 DB 또는 운영자 읽기 전용 연결에서 대조한다.
 
+## 경안천 첫 코스
+
+[경안천 장소 목록](db/places/gyeongan.json)은 저장소의 OSM 원본에서 이름과 좌표가 있는 공공장소 8곳을 고른 것이다. 광주종합터미널에서 시작해 우체국, 행정복지센터, 도서관, 현충탑, 정류장 두 곳을 지나 청석공원에서 끝난다. 학교·병원·경찰서는 넣지 않았다. 건물 입구는 도로에 가장 가까운 외곽점, 공원 입구는 보행로와 경계의 교점이다. 표지의 실제 위치는 첫 시험에서 확인하고 운영 화면에서 고친다.
+
+```sh
+node scripts/register-area-course.mjs db/places/gyeongan.json <운영 계정 ID> --publish
+```
+
+같은 명령을 다시 실행해도 장소와 코스는 늘지 않는다.
+
 ## 운영 CMS와 코스 입력
 
 운영 화면은 같은 공개 장소·검수 입구·상품의 유효 관측을 사용해 퀘스트 초안을 관리한다. 게시 시 미리보기와 현재 자료를 다시 대조하고 공개 판본을 보존한다. 역할, 중지, 보안과 시험 순서는 [운영 CMS 정본](OPERATOR-SECURITY-CANON.md)을 따른다.

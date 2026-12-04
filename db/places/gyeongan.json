@@ -1,0 +1,98 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "6f0c2a3e-5d0b-4d7e-9a41-2f8b6f1d7c10",
+    "name": "경안천 한 바퀴"
+  },
+  "course": {
+    "runId": "0b7a9d52-8c34-4c1e-b6f3-91e2a4d8c571",
+    "version": 1
+  },
+  "source": {
+    "provider": "OpenStreetMap 기여자",
+    "reuseScope": "ODbL 1.0"
+  },
+  "publishReason": "공개 지도 좌표로 등록. 현장 확인 전",
+  "places": [
+    {
+      "name": "광주종합터미널",
+      "kind": "버스터미널",
+      "entrance": "정문",
+      "osm": "way/1422442486",
+      "latitude": 37.408807,
+      "longitude": 127.261098,
+      "address": "경기도 광주시 광주대로",
+      "durationSeconds": 840
+    },
+    {
+      "name": "경안동우체국",
+      "kind": "우체국",
+      "entrance": "정문",
+      "osm": "way/753058974",
+      "latitude": 37.41069,
+      "longitude": 127.257815,
+      "address": "경기도 광주시 중앙로123번길",
+      "durationSeconds": 960
+    },
+    {
+      "name": "경안동 행정복지센터",
+      "kind": "행정복지센터",
+      "entrance": "정문",
+      "osm": "way/753058972",
+      "latitude": 37.411129,
+      "longitude": 127.257612,
+      "address": "경기도 광주시 중앙로 125",
+      "durationSeconds": 600
+    },
+    {
+      "name": "경기도립광주도서관",
+      "kind": "도서관",
+      "entrance": "정문",
+      "osm": "node/7044310526",
+      "latitude": 37.410834,
+      "longitude": 127.2553,
+      "address": "경기도 광주시 경안안길58번길",
+      "durationSeconds": 720
+    },
+    {
+      "name": "현충탑",
+      "kind": "기념물",
+      "entrance": "앞",
+      "osm": "node/7036478438",
+      "latitude": 37.41078,
+      "longitude": 127.254158,
+      "address": "경기도 광주시 경안안길58번길",
+      "durationSeconds": 600
+    },
+    {
+      "name": "파발교 버스정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "osm": "node/8735609790",
+      "latitude": 37.41382,
+      "longitude": 127.257452,
+      "address": "경기도 광주시 파발로",
+      "durationSeconds": 1080
+    },
+    {
+      "name": "송정교북단 버스정류장",
+      "kind": "버스정류장",
+      "entrance": "승차장",
+      "osm": "node/8735609794",
+      "latitude": 37.414103,
+      "longitude": 127.259119,
+      "address": "경기도 광주시 통미로",
+      "durationSeconds": 660
+    },
+    {
+      "name": "청석공원",
+      "kind": "공원",
+      "entrance": "입구",
+      "osm": "relation/16214116",
+      "latitude": 37.413234,
+      "longitude": 127.262718,
+      "address": "경기도 광주시 목현천 자전거길",
+      "durationSeconds": 900
+    }
+  ]
+}
