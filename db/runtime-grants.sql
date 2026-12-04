@@ -73,7 +73,7 @@ GRANT UPDATE (title, missions, state, revision, published_run_id, updated_by, up
 
 GRANT EXECUTE ON FUNCTION
   quest_offer_for_run(uuid,uuid), issue_next_quest(uuid,uuid,text,bytea), expire_owned_quest(uuid,uuid),
-  open_capture(uuid,uuid,text), discard_capture(uuid,uuid,uuid),
+  count_request(bytea,integer), open_capture(uuid,uuid,text), discard_capture(uuid,uuid,uuid),
   locate_capture(uuid,uuid,uuid,double precision,double precision,real), finalize_evidence(uuid,uuid,uuid,text,bytea,uuid,text,bytea,integer,text),
   review_evidence(uuid,uuid,integer,text,text,text), claim_test_reward(uuid,uuid),
   submit_place(uuid,text,uuid,uuid,jsonb,text), review_place_submission(uuid,uuid,text,text,text),
@@ -86,7 +86,7 @@ GRANT EXECUTE ON FUNCTION
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[])
 TO :"lq_web_role";
 
-GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), approve_located_evidence(integer), finish_evidence_job(uuid,uuid,text,text,text),
+GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), approve_located_evidence(integer), hold_blank_photo(uuid,uuid), finish_evidence_job(uuid,uuid,text,text,text),
   abandoned_captures(integer), forget_captures(uuid[]), remove_expired_sessions(integer)
 TO :"lq_worker_role";
 
