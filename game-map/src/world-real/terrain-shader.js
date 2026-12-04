@@ -1,12 +1,15 @@
 import { groundTextureSpan } from './ground-surface.js';
+import { pavingColors } from './street-surface.js';
 
 export function composeTerrain(material, controls, detail, turf, { bank = false } = {}) {
-  material.userData.extraTextures = [controls.texture, controls.paved, detail, ...Object.values(turf)];
+  material.userData.extraTextures = [controls.texture, controls.paved, controls.plan, detail, ...Object.values(turf)];
   material.customProgramCacheKey = () => bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface';
   material.onBeforeCompile = shader => {
     shader.uniforms.terrainControl = { value: controls.texture };
     shader.uniforms.terrainArea = { value: controls.area };
     shader.uniforms.terrainPaved = { value: controls.paved };
+    shader.uniforms.streetPlan = { value: controls.plan };
+    shader.uniforms.planTexel = { value: controls.planTexel };
     shader.uniforms.terrainDetail = { value: detail };
     shader.uniforms.turfColor = { value: turf.map };
     shader.uniforms.turfNormal = { value: turf.normalMap };
@@ -17,20 +20,23 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
       '#include <begin_vertex>\n' + (bank ? 'moistureAtBank = bankMoisture;' : 'terrainHeight = position.y;'),
     );
     shader.fragmentShader = `
-      uniform sampler2D terrainControl, terrainDetail, terrainPaved;
+      uniform sampler2D terrainControl, terrainDetail, terrainPaved, streetPlan;
+      uniform float planTexel;
       uniform vec4 terrainArea;
       uniform sampler2D turfColor, turfNormal, turfRoughness;
       ${bank ? bankVarying : 'varying float terrainHeight;'}
+      ${pavingColors}
     ` + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
       #ifdef USE_MAP
         vec2 meters = vMapUv * ${groundTextureSpan.toFixed(1)};
         vec2 controlUv = (meters - terrainArea.xy) / terrainArea.zw;
         vec4 layer = vec4(0.);
-        float paved = 0.;
+        vec3 yard = vec3(0.);
         if (any(lessThan(controlUv,vec2(0.))) || any(greaterThan(controlUv,vec2(1.)))) discard;
         layer = texture2D(terrainControl,controlUv);
-        paved = texture2D(terrainPaved,controlUv).r;
+        yard = texture2D(terrainPaved,controlUv).rgb;
+        float paved = yard.r;
         ${bank ? '' : 'if (layer.r > .68 && terrainHeight > .02) discard;'}
 
         vec4 coverage = texture2D(terrainDetail, meters / 134.);
@@ -62,11 +68,14 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
         vec3 dampSilt = mix(vec3(.044,.040,.029),vec3(.161,.122,.064),coverage.r*.49+fineGrain.r*.51);
         vec3 albedo = mix(soil,gravel,stones * .67);
         albedo = mix(albedo,grass,green * (.80+.20*fineGrain.b));
-        // Yards are poured in plates of concrete and patched with darker asphalt.
-        vec2 slab = abs(fract(meters / 6.) - .5);
-        float joint = smoothstep(.488,.497,max(slab.x,slab.y)) * closeDetail;
-        float patched = smoothstep(.47,.53,coverage.g*.45 + terrainPatch.r*.55);
-        vec3 pavement = mix(vec3(.280,.275,.261), vec3(.226,.225,.219), patched) * (.88 + .14*fineGrain.g + .10*coverage.r) * (1. - .30*joint*(1.-patched));
+        // Every plot has its own floor: poured slabs or asphalt.
+        float perPixel = max(length(dFdx(meters)), length(dFdy(meters)));
+        float close = 1. - smoothstep(.03, .22, perPixel);
+        vec2 slab = abs(fract(meters / 4.2) - .5);
+        float joint = smoothstep(.486,.496,max(slab.x,slab.y)) * (1. - smoothstep(.10,.5,perPixel));
+        vec3 poured = mix(vec3(.300,.290,.268), vec3(.235,.230,.220), terrainPatch.r) * (1. - .30*joint);
+        vec3 pavement = mix(poured, asphaltColor(terrainDetail, meters + 90., 1., close) * 1.3, smoothstep(.86,.88,yard.g));
+        pavement *= (.90 + .20*yard.g) * (.88 + .14*fineGrain.g + .10*coverage.r);
         albedo = mix(albedo,pavement,paved);
         albedo = mix(albedo,dampSilt,wet*.83);
         albedo *= mix(vec3(.91),groundLight*1.60+vec3(.43),(.59*closeDetail+.20)*(1.-green*.68));
@@ -74,19 +83,36 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
         vec3 contactDust = mix(mix(gravel, dampSilt, .26+.44*wet), pavement * .82, paved);
         albedo = mix(albedo,contactDust,smoothstep(.02,.42,contact)*.43);
         albedo *= mix(vec3(1.),vec3(.32,.38,.33),contact*.74);
+        // Streets lie over the plots. Their edges come from the plan, half a texel wide.
+        vec3 plan = texture2D(streetPlan, controlUv).rgb, near = texture2D(streetPlan, controlUv, 2.2).rgb;
+        float soft = clamp(perPixel / planTexel * .3, .03, .5);
+        vec3 way = smoothstep(vec3(.5 - soft), vec3(.5 + soft), plan);
+        float sharp = 1. - smoothstep(.10, .34, perPixel);
+        vec3 carriage = asphaltColor(terrainDetail, meters, yard.b, close) * (1. - .16 * (1. - smoothstep(.55,.98,near.r)));
+        vec3 walk = paverColor(terrainDetail, meters, close);
+        float kerb = smoothstep(.30,.35,plan.r) * (1. - smoothstep(.47,.5,plan.r)) * smoothstep(.2,.4,plan.g) * sharp;
+        albedo = mix(albedo, carriage * vec3(2.7,1.12,.92), way.b * (1.-way.r));
+        albedo = mix(albedo, walk, way.g);
+        albedo = mix(albedo, mix(vec3(.46,.45,.42), vec3(.36,.35,.33), fineGrain.g), kerb);
+        albedo = mix(albedo, carriage, way.r);
+        float street = max(way.r, max(way.g, way.b));
+        contact *= street;
+        albedo *= mix(vec3(1.),vec3(.52,.54,.55),contact*.80);
         diffuseColor.rgb *= albedo * 2.18;
       #endif
     `);
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
       #include <roughnessmap_fragment>
+      green *= 1. - street;
       roughnessFactor = mix(roughnessFactor, texture2D(turfRoughness,turfUv).r, green*.78);
+      roughnessFactor = mix(roughnessFactor, .90 - .12*fineGrain.r, max(street, paved));
       roughnessFactor = mix(roughnessFactor, .51 + .21 * terrainPatch.r, wet * .78);
     `);
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       vec3 groundNormal = texture2D(normalMap,vNormalMapUv).xyz * 2.-1.;
       vec3 greenNormal = texture2D(turfNormal,turfUv).xyz * 2.-1.;
       vec3 surfaceNormal = mix(groundNormal,greenNormal,green);
-      surfaceNormal.xy *= normalScale * (1.-.27*wet);
+      surfaceNormal.xy *= normalScale * (1.-.27*wet) * (1. - .72*max(street, paved));
       normal = normalize(tbn * surfaceNormal);
     `);
   };

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { driveRoutes } from '../mapped/drives.js';
+import { imageTexture } from '../surfaces.js';
 import { carBody, carDark, paints } from './parked-cars.js';
 
 const gap = 95;
@@ -20,8 +21,16 @@ export function makeTraffic(group, data, height, compact) {
   if (!cars.length) return { update() {}, light() {} };
   const body = new THREE.InstancedMesh(carBody(), new THREE.MeshStandardMaterial({ name: 'Moving cars', roughness: .3, metalness: .25 }), cars.length);
   const dark = new THREE.InstancedMesh(carDark(), new THREE.MeshStandardMaterial({ color: '#1d2327', roughness: .34 }), cars.length);
-  const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(4.9, 2.3).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: '#0d1114', transparent: true, opacity: .42, depthWrite: false }), cars.length);
+  const soft = imageTexture(64, (ctx, size) => {
+    for (let edge = 0; edge < 20; edge++) {
+      ctx.fillStyle = `rgba(255,255,255,${edge / 110})`;
+      ctx.beginPath();
+      ctx.roundRect(edge, edge, size - edge * 2, size - edge * 2, 20 - edge);
+      ctx.fill();
+    }
+  }, false);
+  const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.6, 3).rotateX(-Math.PI / 2).translate(0, .04, 0),
+    new THREE.MeshBasicMaterial({ color: '#0b0e11', alphaMap: soft, transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }), cars.length);
   const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(.08, .2, 1.5).translate(2.2, .68, 0), new THREE.MeshBasicMaterial({ color: '#fff3cf' }), cars.length);
   const tails = new THREE.InstancedMesh(new THREE.BoxGeometry(.08, .18, 1.5).translate(-2.22, .74, 0), new THREE.MeshBasicMaterial({ color: '#d8362a' }), cars.length);
   const meshes = [body, dark, shade, lamps, tails];

@@ -1,13 +1,9 @@
+import { areaIndex } from './area-index.js';
 import { containsPoint } from './polygon-coverage.js';
 
 /** Marks bays in the car parks the city records. Cars are dressing and do not stand for real vehicles. */
 export function parkingBays(data, gap) {
-  const boxes = [...data.structures.buildings, ...data.mobility.roads].map(shape => {
-    const xs = shape.ring.map(point => point[0]), zs = shape.ring.map(point => point[1]);
-    return { shape, west: Math.min(...xs), east: Math.max(...xs), north: Math.min(...zs), south: Math.max(...zs) };
-  });
-  const blocked = (x, z) => boxes.some(({ shape, west, east, north, south }) =>
-    x >= west && x <= east && z >= north && z <= south && containsPoint(shape, [x, z]));
+  const blocked = areaIndex([...data.structures.buildings, ...data.mobility.roads]);
   const bays = [];
   for (const lot of data.street.parkingLots) {
     if (!lot.axis) continue;

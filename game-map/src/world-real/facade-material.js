@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { facadeGrid, facadeWindow } from '../mapped/facade-grid.js';
+import { facadeGrid, facadeSkirt, facadeWindow } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { imageTexture } from '../surfaces.js';
 
@@ -130,6 +130,9 @@ export function facadeMaterial(palette, index, normalMap) {
       // The top of the pane sits in the shade of its lintel.
       wallTexel.rgb *= 1. - pane * .42 * (1. - smoothstep(.0, .20, paneAt.y));
       wallTexel.rgb = mix(wallTexel.rgb, paneSide, paneEdge.y);
+      // Splashes and dust darken the foot of every wall.
+      float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - ${facadeSkirt.toFixed(2)} - .25 * paneNoise(floor(vMapUv * vec2(37., 1.)));
+      wallTexel.rgb *= mix(vec3(.50,.48,.45), vec3(1.), smoothstep(-.1, .95, foot));
       diffuseColor *= wallTexel;
     `).replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>

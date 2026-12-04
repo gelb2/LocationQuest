@@ -47,7 +47,8 @@ def city(contours, roads, region):
         line = shape(row.shape.__geo_interface__).intersection(region).simplify(6)
         if row.record["ELE_ALT"] % 10 == 0 and not line.is_empty and line.length > 60:
             features.append(feature("contour", row.record.oid, line, 5, altitudeM=row.record["ELE_ALT"]))
-    streets = unary_union([make_valid(shape(row.shape.__geo_interface__)).buffer(.6) for row in rows(roads, region)]).buffer(-.6)
+    streets = unary_union([make_valid(shape(row.shape.__geo_interface__)).buffer(.6) for row in rows(roads, region)
+                          if row.record["FTR_CDE"] == "AD004"]).buffer(-.6)
     for index, polygon in enumerate(getattr(streets.simplify(2.5), "geoms", [streets])):
         if polygon.area > 120:
             features.append(feature("street", index, polygon))

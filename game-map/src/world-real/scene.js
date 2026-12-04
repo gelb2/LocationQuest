@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { regionLight } from '../lighting.js';
 import { shoreDetails } from '../mapped/shore-details.js';
-import { songjeongApproaches } from '../mapped/bridge-approach.js';
-import { approachMesh, assembleApproachEdges } from './approach-mesh.js';
+import { bridgeGrade } from '../mapped/bridge-grade.js';
 import { assembleBankJoin } from './bank-join.js';
 import { assembleBridgeSupports } from './bridge-supports.js';
 import { assembleBridges } from './bridges.js';
 import { assembleBuildingDetails } from './building-details.js';
+import { assembleGroundFloors } from './ground-floor.js';
 import { assembleBuildings, assembleFoundations } from './buildings.js';
 import { deckClearance } from './deck-clearance.js';
 import { assembleRoads } from './roads.js';
-import { roadEdgeTerrain, roadIsFootpath } from './road-edges.js';
+import { roadIsFootpath } from '../mapped/road-roles.js';
 import { makeGroundCover } from './ground-cover.js';
 import { assembleParking } from './parked-cars.js';
 import { terrainMesh } from './terrain-mesh.js';
@@ -20,7 +20,7 @@ import { makeObjectReflections } from './object-reflections.js';
 import { sceneResources } from '../webgl-resources.js';
 import { makeDetailRange } from './detail-range.js';
 import { assembleStreetObjects } from './street-objects.js';
-import { assembleWoodland } from './woodland.js';
+import { woodland } from '../mapped/woodland.js';
 import { makeBirds } from './birds.js';
 import { roadHeight } from './road-height.js';
 import { makeTraffic } from './traffic.js';
@@ -29,7 +29,7 @@ import { groundAround } from '../mapped/surroundings.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
-import { assembleVegetation } from './vegetation.js';
+import { makeTrees, treeRows } from './vegetation.js';
 import { makeMappedWater } from './water.js';
 import { terminalPlan } from './street-buildings/terminal-plan.js';
 import { terminalGrade } from './street-buildings/terminal-grade.js';
@@ -39,8 +39,6 @@ import { streetReflection, updateStreetReflections } from './street-buildings/st
 import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
 import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
-import { containsPoint } from '../mapped/polygon-coverage.js';
-import { sidewalkLift } from './street-details.js';
 
 export async function buildScene(renderer, data, { compact, reflection, ground, lifetime, signal }) {
   const scene = new THREE.Scene();
@@ -58,29 +56,22 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const replaced = new Set([terminal, hospital, gaTower].filter(Boolean).map(plan => plan.item.id));
   const frontage = terminal ? terminalGrade(terminal, ground) : undefined;
   const base = frontage?.surface ?? ground;
-  const approach = songjeongApproaches(data, base);
-  const roadAt = approach?.surface ?? base;
-  const deck = data.mobility.bridges.find(item => item.id === approach?.bridgeId);
-  const clearance = deck ? deckClearance(deck, data.surface.water, roadAt) : undefined;
-  const edgeTerrain = clearance ? roadEdgeTerrain(deck, data.surface.water, clearance, [
-    ...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath),
-  ]) : undefined;
-  const terrainAt = clearance?.surface ?? roadAt;
-  const streetPaving = data.mobility.roads.filter(road => road.source === 'road_edges' && road.role !== 'carriageway');
-  const apron = streetPaving.find(road => road.role === 'terminal_paving');
+  const grade = bridgeGrade(data), roadAt = grade.over(base);
+  // Paths pass under the main bridge.
+  const deck = data.mobility.bridges.find(item => item.sourceId === 'bridges/9');
+  const clearance = deck ? deckClearance(deck, data.surface.water, base) : undefined;
+  const terrainAt = grade.over(clearance?.surface ?? base);
+  const apron = data.mobility.roads.find(road => road.role === 'terminal_paving');
   const apronZ = apron?.ring.map(([, z]) => z);
   const apronSpan = apronZ && [Math.min(...apronZ), Math.max(...apronZ)];
-  const boxes = [...(approach?.boxes ?? []), clearance?.box].filter(Boolean);
-  const streetPatches = frontage ? [frontage.box] : [];
-  world.add(terrainMesh(data.elevation, mats.terrain, { surface: terrainAt, boxes, streetPatches }));
-  assembleRoads(world, data.mobility, roadAt, mats, { approach, clearance, frontage, edgeTerrain, surfaces: data.street.roadSurfaces });
-  for (const link of approach?.links ?? []) world.add(approachMesh(link, mats.street));
-  if (approach) assembleApproachEdges(world, approach.links, mats.bridge);
+  world.add(terrainMesh(data.elevation, mats.terrain, { surface: terrainAt, boxes: grade.boxes, streetPatches: frontage ? [frontage.box] : [] }));
+  assembleRoads(world, data, roadAt, mats);
   const surroundingBuildings = new THREE.Group();
   world.add(surroundingBuildings);
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
-  const shops = assembleBuildingDetails(surroundingBuildings, data, terrainAt, replaced, compact);
+  assembleBuildingDetails(surroundingBuildings, data, replaced);
+  const shops = assembleGroundFloors(surroundingBuildings, data, terrainAt, replaced, compact);
   assembleParking(world, data, terrainAt, mats.laneWhite, compact);
   if (hospital) {
     const exterior = hospitalMaterials(mats.street);
@@ -101,19 +92,14 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     terminalMeshes(terminalBlock, terminal, exterior, apronSpan);
     world.add(terminalBlock);
   }
-  assembleBridges(world, data.mobility.bridges, data.surface.water, mats, approach);
+  assembleBridges(world, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY);
   assembleBridgeSupports(world, data, terrainAt, [
     ...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath),
-  ], mats, approach);
-  const trees = data.vegetation.trees.map(tree => {
-    if (streetPaving.some(surface => containsPoint(surface, tree.point))) {
-      return { ...tree, baseY: roadAt(...tree.point) + sidewalkLift };
-    }
-    return frontage?.treeAt(tree) ?? tree;
-  });
-  const leaves = assembleVegetation(world, trees, compact);
+  ], mats);
+  const trees = data.vegetation.trees.map(tree => frontage?.treeAt(tree) ?? tree);
   const around = groundAround(data.elevation, terrainAt);
-  assembleWoodland(world, data, around, compact);
+  const planting = makeTrees(world, renderer, treeRows(trees, woodland(data), around), compact);
+  lifetime.defer(planting.dispose);
   assembleSurroundings(scene, data, around, mats, { compact, anisotropy: renderer.capabilities.getMaxAnisotropy() });
   const fixtures = assembleStreetObjects(world, data, roadAt, mats);
   const traffic = makeTraffic(world, data, roadHeight(data, roadAt), compact);
@@ -184,12 +170,10 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       sky.follow(camera);
       lighting.follow(camera);
       shines.mesh.visible = true;
-      if (leaves) leaves.visible = true;
       try {
         renderer.compile(scene, camera);
       } finally {
         shines.mesh.visible = false;
-        if (leaves) leaves.visible = false;
       }
     },
     update(seconds, camera, reduced) {
@@ -199,7 +183,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       traffic.update(reduced ? 0 : seconds);
       birds(reduced ? 0 : seconds);
       shines.tick(reduced ? 0 : seconds, camera);
-      if (leaves) leaves.visible = camera.isPerspectiveCamera;
+      planting.update(camera, reduced ? 0 : seconds);
       cover.update(camera);
       detailRange.update(camera);
       sky.follow(camera);

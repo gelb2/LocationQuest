@@ -4,7 +4,7 @@ import json
 import math
 
 from shapely import make_valid
-from shapely.geometry import LineString, Point, shape
+from shapely.geometry import LineString, MultiLineString, Point, Polygon, shape
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
@@ -13,8 +13,11 @@ from layers import polygons
 
 SOURCE = "street_objects"
 AREAS = {"road_surface": "roadSurfaces", "sidewalk": "roadSurfaces", "crosswalk": "crosswalks", "hump": "humps", "parking": "parkingLots"}
-POINTS = {"lamp": "lamps", "alley_lamp": "lamps", "stop": "stops", "signal": "signals"}
-LINES = {"fence", "garden_wall", "retaining_wall", "revetment", "revetment_low"}
+POINTS = {"lamp": "lamps", "alley_lamp": "lamps", "stop": "stops", "signal": "signals",
+          "traffic_sign": "signals", "guide_sign": "signals", "hydrant": "signals", "power_box": "signals"}
+LINES = {"fence", "garden_wall", "retaining_wall", "revetment", "revetment_low", "weir", "median"}
+FOOTWAY = "AE002"  # The road surface records split every street into its carriageway and its footways.
+MARKED = {"secondary", "tertiary", "unclassified", "residential", "living_street"}
 
 
 def rectangle(geometry):
@@ -28,27 +31,95 @@ def rectangle(geometry):
             "lengthM": round(length, 2), "widthM": round(width, 2)}
 
 
+def land(geometry):
+    """Drops the thin rims a street leaves along the bridge that was cut out of it."""
+    return geometry.buffer(-.2, join_style="mitre").buffer(.2, join_style="mitre")
+
+
+def spine(thin):
+    """One long side of a railing's footprint."""
+    ring = list(thin.exterior.coords)[:-1]
+    first = max(range(len(ring)), key=lambda index: math.dist(ring[0], ring[index]))
+    last = max(range(len(ring)), key=lambda index: math.dist(ring[first], ring[index]))
+    low, high = sorted((first, last))
+    return LineString(min((ring[low:high + 1], ring[high:] + ring[:low + 1]), key=lambda side: LineString(side).length)).simplify(.15)
+
+
+def across(carriageway, point, direction, reach):
+    """Kerb on the left and on the right of a point, measured square to the street."""
+    normal = (-direction[1], direction[0])
+    ends = [(point[0] + normal[0] * side, point[1] + normal[1] * side) for side in (-reach, reach)]
+    for piece in parts(LineString(ends).intersection(carriageway), "LineString"):
+        low, high = sorted(((x - point[0]) * normal[0] + (z - point[1]) * normal[1]) for x, z in (piece.coords[0], piece.coords[-1]))
+        if low <= .5 and high >= -.5:
+            return low, high, normal
+    return None
+
+
+def street_middles(roads, carriageway, crossings):
+    """Where each street's own kerbs put its middle and how wide it is between junctions and crossings."""
+    drawn = None
+    for road in sorted(roads, key=lambda item: -(item.get("widthM") or 0)):
+        if road["role"] not in MARKED:
+            continue
+        middles = []
+        for line in (LineString(line) for line in road.get("centerlines", []) if len(line) > 1):
+            count = max(2, int(line.length / 3))
+            rows = []
+            for step in range(count + 1):
+                at = line.length * step / count
+                here, ahead, behind = (line.interpolate(min(line.length, max(0, at + shift))) for shift in (0, 1.5, -1.5))
+                length = math.hypot(ahead.x - behind.x, ahead.y - behind.y) or 1
+                rows.append((here, across(carriageway, (here.x, here.y), ((ahead.x - behind.x) / length, (ahead.y - behind.y) / length), 24)))
+            widths = sorted(found[1] - found[0] for _, found in rows if found)
+            if len(widths) < 3:
+                continue
+            width, run = widths[len(widths) // 3], []
+            for here, found in [*rows, (None, None)]:
+                if found and abs(found[1] - found[0] - width) < max(.9, width * .16):
+                    shift = (found[0] + found[1]) / 2
+                    run.append((here.x + found[2][0] * shift, here.y + found[2][1] * shift))
+                    continue
+                if len(run) > 3:
+                    smooth = [run[0], *[tuple(sum(point[axis] for point in run[i - 1:i + 2]) / 3 for axis in (0, 1)) for i in range(1, len(run) - 1)], run[-1]]
+                    middle = LineString(smooth).simplify(.12).difference(crossings.buffer(2.2, cap_style="flat"))
+                    for piece in parts(middle, "LineString"):
+                        if piece.length < 7 or (drawn is not None and piece.buffer(2).intersection(drawn).length > piece.length * .3):
+                            continue
+                        stops = [int(crossings.distance(Point(end)) < 2.4) for end in (piece.coords[0], piece.coords[-1])]
+                        middles.append({"widthM": round(width, 1), "stops": stops, "path": [[round(value, 1) for value in point] for point in piece.coords]})
+                        drawn = piece if drawn is None else drawn.union(piece)
+                run = []
+        if middles:
+            road["middles"] = middles
+
+
 def build_street(path, frame, elevation, water, mobility):
     layer = {name: [] for name in (*AREAS.values(), *POINTS.values(), "fences")}
-    decks = unary_union([shape({"type": "Polygon", "coordinates": [deck["ring"], *deck["holes"]]}).buffer(.5)
+    decks = unary_union([shape({"type": "Polygon", "coordinates": [deck["ring"], *deck["holes"]]}).buffer(-.3)
                          for deck in mobility["bridges"]] + [water])
     lines = [LineString(line) for road in mobility["roads"] if (road.get("widthM") or 0) >= 4
              for line in road.get("centerlines", []) if len(line) > 1]
     tree = STRtree(lines)
+    surveyed = unary_union([Polygon(road["ring"]) for road in mobility["roads"] if road["source"] == "road_edges"])
     with gzip_open(path, "rt", encoding="utf-8") as stream:
         features = json.load(stream)["features"]
     for item in features:
         kind, name = item["properties"]["kind"], item["properties"].get("name")
         geometry = frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326")
         identity = f"{SOURCE}/{item['id']}"
+        if kind == "median":
+            geometry = unary_union([spine(part) for part in parts(geometry.difference(surveyed), "Polygon")])
         if kind in AREAS:
             extra = rectangle(geometry) if kind not in ("road_surface", "sidewalk") and geometry.area > .5 else {}
-            for feature in polygons(SOURCE, identity, geometry.difference(decks), frame.extent, name=name, tolerance=.08, role=kind, **extra):
+            for feature in polygons(SOURCE, identity, land(geometry.difference(decks)), frame.extent, name=name, tolerance=.08,
+                                    role="sidewalk" if item["properties"].get("code") == FOOTWAY else kind, **extra):
                 layer[AREAS[kind]].append(feature)
         elif kind in LINES:
             shown = geometry.intersection(frame.extent)
             # Stones are drawn where the bank meets the water, not on the high lawn behind it.
-            shown = shown.intersection(water.boundary.buffer(5)) if kind.startswith("revetment") else shown.difference(decks)
+            if kind != "weir":
+                shown = shown.intersection(water.boundary.buffer(5)) if kind.startswith("revetment") else shown.difference(decks)
             for index, line in enumerate(parts(shown.simplify(.1), "LineString")):
                 if line.length < .8:
                     continue
@@ -67,9 +138,31 @@ def build_street(path, frame, elevation, water, mobility):
                        "point": [round(geometry.x, 2), round(geometry.y, 2)],
                        "baseY": round(elevation.ground_at(geometry.x, geometry.y), 2),
                        "toRoad": [round(dx / reach, 4), round(dz / reach, 4)]}
+            if POINTS[kind] == "signals" and kind != "signal":
+                feature["role"] = kind
             if kind == "alley_lamp":
                 feature["heightM"] = 4.6
             elif item["properties"].get("heightM"):
                 feature["heightM"] = round(min(12, max(3, float(item["properties"]["heightM"]))), 1)
             layer[POINTS[kind]].append(feature)
-    return layer
+    outlines = {name: unary_union([Polygon(item["ring"], item["holes"]) for item in layer[name] if item["role"] != "sidewalk"])
+                for name in ("roadSurfaces", "crosswalks")}
+    carriageway = unary_union([geometry.buffer(.4) for geometry in outlines.values()]).buffer(-.4)
+    street_middles(mobility["roads"], carriageway, outlines["crosswalks"])
+    for deck in mobility["bridges"]:
+        lines = deck.pop("lanes", [])
+        if not lines or (deck["widthM"] or 0) < 8:
+            continue
+        # Footways run along both rails.
+        road = {"role": lines[0][0], "widthM": deck["widthM"], "centerlines": [line for _, line in lines]}
+        street_middles([road], Polygon(deck["ring"]).buffer(-min(2.8, deck["widthM"] * .16)), Point(0, 1e6).buffer(1))
+        if "middles" in road:
+            deck["middles"] = road["middles"]
+    recorded = unary_union([Polygon(item["ring"], item["holes"]) for item in (*layer["roadSurfaces"], *layer["crosswalks"], *mobility["bikePaths"])])
+    for road in mobility["roads"]:
+        lines = MultiLineString([line for line in road.get("centerlines", []) if len(line) > 1])
+        if lines.length and lines.intersection(recorded).length > lines.length * .5:
+            road["recorded"] = True
+    # The id already names the source record.
+    return {name: [{key: value for key, value in item.items() if value is not None and key != "sourceId"} for item in items]
+            for name, items in layer.items()}

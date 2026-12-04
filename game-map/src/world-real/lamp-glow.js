@@ -12,7 +12,7 @@ function radial(stops) {
 }
 
 export function makeLampGlow(group, lamps, ground) {
-  const shared = { color: '#ffc27a', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false };
+  const shared = { color: '#ffc27a', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 };
   const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ ...shared, map: radial([[0, 92], [.35, 54], [.7, 15], [1, 0]]) }), lamps.length);
   const halos = new THREE.Points(new THREE.BufferGeometry(),
@@ -22,7 +22,7 @@ export function makeLampGlow(group, lamps, ground) {
     const px = x + dx * 2.2, pz = z + dz * 2.2, reach = heightM * 2.5;
     // The pool lies along the slope of the road, so it does not sink into it.
     const rise = [ground(px + 4, pz) - ground(px - 4, pz), ground(px, pz + 4) - ground(px, pz - 4)];
-    model.position.set(px, ground(px, pz) + .78, pz);
+    model.position.set(px, ground(px, pz) + .12, pz);
     model.rotation.set(Math.atan2(rise[1], 8), 0, Math.atan2(rise[0], 8));
     model.scale.set(reach, 1, reach);
     model.updateMatrix();

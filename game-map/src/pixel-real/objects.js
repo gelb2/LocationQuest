@@ -18,7 +18,7 @@ export function objectLayer(data, approach, around, bays) {
     [[...data.vegetation.trees, ...woods], drawTree],
     [cars, drawCar],
     [data.street.lamps, drawLamp],
-    [data.street.signals, drawSignal],
+    [data.street.signals.filter(row => !row.role), drawSignal],
     [data.street.stops, drawStop],
   ];
   const objects = layers.flatMap(([features, draw]) => features.map(feature => ({

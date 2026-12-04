@@ -49,7 +49,7 @@ export function assembleParking(group, data, ground, paint, compact) {
     for (const edge of [-1.3, 1.3]) {
       const corner = (du, dv) => {
         const px = x + ax * (edge + du) - az * dv, pz = z + az * (edge + du) + ax * dv;
-        return [px, ground(px, pz) + .36, pz];
+        return [px, ground(px, pz) + .05, pz];
       };
       const [a, b, c, d] = [corner(-.06, -2.5), corner(.06, -2.5), corner(.06, 2.5), corner(-.06, 2.5)];
       lines.triangle(a, c, b);
@@ -63,7 +63,7 @@ export function assembleParking(group, data, ground, paint, compact) {
   const dark = new THREE.InstancedMesh(carDark(), new THREE.MeshStandardMaterial({ name: 'Car glass and tyres', color: '#1d2327', roughness: .34 }), cars.length);
   const model = new THREE.Object3D();
   for (const [index, [x, z, color, facing]] of cars.entries()) {
-    model.position.set(x, ground(x, z) + .33, z);
+    model.position.set(x, ground(x, z), z);
     model.rotation.y = facing;
     model.updateMatrix();
     body.setMatrixAt(index, model.matrix);
