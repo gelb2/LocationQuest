@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "integrationBranch": "develop",
+  "localVerification": "macos-native",
+  "contract": "PRD.md",
+  "oracle": "lubyanka-oracle.json",
+  "selfCritique": "LUBYANKA-SELF-CRITIQUE.md",
+  "pathCritiques": []
+}

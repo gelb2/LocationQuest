@@ -1,0 +1,21 @@
+[
+  {
+    "source": "/Users/sokol/Git/simple_project_zenith/research/canonical/RESEARCH_MASTER_PLAN.md",
+    "source_sha256": "99c1c946fdabe73041de3e45146be9014811a790793256f71c5ed2febfc9b6e3",
+    "copy": "references/Zenith/research/canonical/RESEARCH_MASTER_PLAN.md",
+    "copy_sha256": "99c1c946fdabe73041de3e45146be9014811a790793256f71c5ed2febfc9b6e3",
+    "source_lines": null,
+    "bytes": 10788
+  },
+  {
+    "source": "/Users/sokol/Git/simple_project_zenith/research/live/RESEARCH_COMPETITIVE_LANDSCAPE.md",
+    "source_sha256": "8685415e15587379576d492332f06c642f49ea1abc0c56c59bf5a0b65ddb1235",
+    "copy": "references/Zenith/research/live/RESEARCH_COMPETITIVE_LANDSCAPE-lines-1044-1048.md",
+    "copy_sha256": "35a6bbb2ca79aef2472d04c397e045b85e3c05b4cd071ab52ad3c0cd7faf4a72",
+    "source_lines": [
+      1044,
+      1048
+    ],
+    "bytes": 299
+  }
+]

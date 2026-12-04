@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-09",
+  "corpus_files": 57,
+  "utf8_hash_syntax": "passed",
+  "tests_passed": 4,
+  "typecheck": "passed",
+  "build": "passed",
+  "runtime": {
+    "evidence_id": "ev_0b6d9fd8d38dcd590510ea1ad3dc5a906ef273e63fc7772f685b98c0d8fb802c",
+    "browser": {
+      "mode": "launch",
+      "process_ownership": "provider-owned",
+      "cleanup": "terminated-owned-process",
+      "product": "Chromium",
+      "version": "156.0.8078.80"
+    },
+    "events": {
+      "retained": 0,
+      "dropped": 0,
+      "items": [],
+      "omissions": {
+        "by_kind": [],
+        "network_transactions": [],
+        "network_transaction_range": null
+      }
+    },
+    "steps": [
+      {
+        "step": "loaded",
+        "status": "completed",
+        "text": "자동항해 · 속도 2.0",
+        "ready": true
+      },
+      {
+        "step": "paused",
+        "status": "completed",
+        "text": "정지 · 속도 2.0",
+        "ready": true
+      },
+      {
+        "step": "reset_done",
+        "status": "completed",
+        "text": "자동항해 · 속도 2.0",
+        "ready": true
+      },
+      {
+        "step": "auto_off",
+        "status": "completed",
+        "text": "수동 조타 · 속도 2.0",
+        "ready": true
+      }
+    ]
+  },
+  "blender": "5.2.0 LTS",
+  "asset_sha256": "4bf89cc771f46035fb392afabe8363adb77c3f43ec82cfaa67b9fc8f638e227c",
+  "native_tested": false,
+  "mobile_device_tested": false,
+  "reference_visual_quality_achieved": false,
+  "dist_research_markers_found": false,
+  "vite_absolute_research_request_status": 403
+}

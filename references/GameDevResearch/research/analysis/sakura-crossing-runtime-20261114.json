@@ -1,0 +1,31 @@
+{
+  "evidence_id": "ev_1e36dbe096e5944f8a90d93b8c2d6916ec56aa3db7bbf621d37ce1d55ff00eb4",
+  "completeness": {
+    "status": "complete",
+    "equality_eligible": true,
+    "missing_sections": [],
+    "truncated_sections": []
+  },
+  "page_errors": [],
+  "flat_shading_warnings": 644,
+  "browser": {
+    "mode": "launch",
+    "process_ownership": "provider-owned",
+    "cleanup": "terminated-owned-process",
+    "product": "Chromium",
+    "version": "157.0.8103.51"
+  },
+  "interaction_attempt": {
+    "evidence_id": "ev_77d92b5aaf38faba83ca23ebfc30762b41edd1669d45c3db7023d3a14b5e7624",
+    "page_errors": [
+      {
+        "sequence": 1,
+        "step_index": 1,
+        "kind": "page-error",
+        "message": "The root document of this element is not valid for pointer lock.",
+        "stack": ""
+      }
+    ],
+    "scope": "start button clicked; pointer lock failed; movement not verified"
+  }
+}

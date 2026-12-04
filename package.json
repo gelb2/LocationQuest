@@ -1,0 +1,52 @@
+{
+  "name": "locationquest",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "lubyanka-oracle-scaffold": "0.13.1",
+    "playwright-core": "1.65.2",
+    "typescript": "6.0.3"
+  },
+  "scripts": {
+    "workflow:install": "python3 verification/install-git-workflow.py",
+    "workflow:oracle": "lubyanka-oracle check .",
+    "workflow:db": "python3 verification/check-postgres.py",
+    "dev": "npm run build:map && next dev --hostname 127.0.0.1",
+    "build": "npm run check:map && npm run build:map && next build",
+    "start": "next start --hostname 127.0.0.1",
+    "workflow:test": "node --test verification/check-native-postgres.test.mjs && python3 verification/test-git-workflow.py",
+    "check:fsd": "node verification/check-fsd.mjs",
+    "check:web": "python3 verification/check-web.py",
+    "evidence:inspect": "node scripts/process-evidence-jobs.mjs",
+    "check:docs": "node verification/document-authority.mjs",
+    "check:audit": "node verification/check-audit-goal.mjs",
+    "check:map": "node verification/check-map-data.mjs",
+    "build:map": "npm run build --workspace game-map -- --base /game-map/ --outDir ../public/game-map --emptyOutDir"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@vercel/blob": "2.9.0",
+    "next": "16.5.0",
+    "openid-client": "6.9.1",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "workspaces": [
+    "game-map"
+  ],
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
+  }
+}

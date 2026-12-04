@@ -1,0 +1,36 @@
+{
+  "database": "16.13 (Homebrew)",
+  "postgis": false,
+  "concurrent_sessions": "Second transaction observed waiting on a lock before first commit",
+  "checks": [
+    {
+      "test": "concurrent assignment vs photo-sign:site-a",
+      "result": "1"
+    },
+    {
+      "test": "concurrent assignment vs visit:site-b",
+      "result": "1"
+    },
+    {
+      "test": "completed quest reuse by same participant",
+      "result": ""
+    },
+    {
+      "test": "different quest after completion",
+      "result": "visit:site-b"
+    },
+    {
+      "test": "another participant can run the same quest",
+      "result": "photo-sign:site-a"
+    },
+    {
+      "test": "claim for participant without award",
+      "result": ""
+    },
+    {
+      "test": "concurrent duplicate award claim",
+      "result": "1"
+    }
+  ],
+  "temporary_directory_removed": true
+}

@@ -1,0 +1,62 @@
+import { accessSync, constants, existsSync, realpathSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+const brewBins = ['/opt/homebrew/bin', '/usr/local/bin'];
+const pg16Bins = ['/opt/homebrew/opt/postgresql@16/bin', '/usr/local/opt/postgresql@16/bin'];
+const systemReadRoots = ['/System/Library', '/usr/lib', '/usr/share', '/private/var/db/timezone'];
+const brewReadRoots = ['/opt/homebrew', '/usr/local'].flatMap(prefix =>
+  ['Cellar', 'opt', 'lib', 'Frameworks'].map(name => join(prefix, name)));
+const shells = ['/bin/sh', '/bin/bash'];
+const systemFiles = ['/', '/dev/null', '/dev/urandom', '/dev/random', '/private/etc/passwd',
+  '/private/etc/group', '/private/etc/localtime', ...shells];
+
+function available(candidates, label) {
+  for (const candidate of candidates) {
+    try {
+      accessSync(candidate, constants.X_OK);
+      return realpathSync(candidate);
+    } catch (error) {
+      if (!['ENOENT', 'EACCES', 'ENOTDIR'].includes(error.code)) throw error;
+    }
+  }
+  throw new Error(`macOS에 설치된 ${label}을 찾을 수 없습니다.`);
+}
+
+export function nativePostgresCommand(scratch) {
+  if (process.platform !== 'darwin') throw new Error('ADR-001 · 맥미니 macOS에서 후보를 검사하세요.');
+  const root = realpathSync(scratch);
+  const pythonLauncher = available([...brewBins.map(path => join(path, 'python3')), '/usr/bin/python3'], 'Python 3');
+  const pythonApp = join(dirname(pythonLauncher), '../Resources/Python.app/Contents/MacOS/Python');
+  const python = existsSync(pythonApp) ? realpathSync(pythonApp) : pythonLauncher;
+  const pgBin = dirname(available(pg16Bins.map(path => join(path, 'initdb')), 'PostgreSQL 16'));
+  const postgres = ['initdb', 'postgres', 'pg_ctl', 'psql'].map(name => realpathSync(join(pgBin, name)));
+  // Only paths owned by this attempt and installed runtimes are visible to the verifier.
+  const allow = (operation, kind, paths) => `(allow ${operation} ${paths.map(path =>
+    `(${kind} ${JSON.stringify(path)})`).join(' ')})`;
+  const unix = `unix-socket (subpath ${JSON.stringify(root)})`;
+  const policy = [
+    '(version 1)', '(deny default)', '(allow process-fork)', '(allow sysctl-read)',
+    '(allow file-read-metadata)',
+    '(allow mach-lookup (global-name "com.apple.system.opendirectoryd.libinfo"))',
+    '(allow ipc-sysv-shm ipc-sysv-sem)',
+    '(allow signal process-info-pidinfo (target same-sandbox))',
+    allow('process-exec', 'literal', [python, ...postgres, ...shells]),
+    allow('file-read*', 'subpath', [root, ...systemReadRoots, ...brewReadRoots]),
+    allow('file-read*', 'literal', [python, ...systemFiles]),
+    allow('file-write*', 'subpath', [root]),
+    allow('file-write*', 'literal', ['/dev/null']),
+    `(allow network-bind (local ${unix}))`,
+    `(allow network-inbound (local ${unix}))`,
+    `(allow network-outbound (remote ${unix}))`,
+  ].join('\n');
+  const env = {
+    PATH: [pgBin, '/usr/bin', '/bin'].join(':'),
+    HOME: root,
+    TMPDIR: root,
+    LOCATIONQUEST_TEST_DB_ROOT: root,
+    LANG: 'C',
+    LC_ALL: 'C',
+    PYTHONDONTWRITEBYTECODE: '1',
+  };
+  return { program: '/usr/bin/sandbox-exec', args: ['-p', policy, python, '-E'], env };
+}

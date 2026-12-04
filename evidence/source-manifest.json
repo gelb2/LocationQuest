@@ -1,0 +1,533 @@
+[
+  {
+    "path": "references/HeavyMach/docs/public/architecture.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "docs/public/architecture.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "9281cf080113b37596bd929f8a952ca303a1bc38c482ea3be2d80f5fdbe3d18f",
+    "bytes": 8842
+  },
+  {
+    "path": "references/HeavyMach/docs/public/validation.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "docs/public/validation.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "f1d623fc4ca0f202b40d5ce0bcd0ef23aa986758db4fbf06efa05dfeeec94e88",
+    "bytes": 9437
+  },
+  {
+    "path": "references/HeavyMach/docs/public/build-and-install.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "docs/public/build-and-install.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "882bac9287d89ffe1db138913f31d199a9e6bf7f43110245d548d8536cab8ae1",
+    "bytes": 12151
+  },
+  {
+    "path": "references/HeavyMach/docs/usability-todo.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "docs/usability-todo.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "f03aa0a86fa06ee5e5f7367d7fecc6207c38e4e9c23f63cf417e1272f970b4eb",
+    "bytes": 133119
+  },
+  {
+    "path": "references/HeavyMach/LICENSE-SCOPE.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "LICENSE-SCOPE.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "489c2bdbff6749470956d151fcfb977564f7eeacb422ee4bde83dc1c5677963c",
+    "bytes": 2766
+  },
+  {
+    "path": "references/HeavyMach/ASSET-LICENSES.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "ASSET-LICENSES.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "6091a709deb591e70831bf08431b01dd104f27d039682be01c171fe9474be336",
+    "bytes": 3374
+  },
+  {
+    "path": "references/HeavyMach/CMakeLists.txt",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "CMakeLists.txt",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "f4ce59c2bf2464323900b9f5bae4cd52a16a98cf4558e0185a777dfa9cf1690f",
+    "bytes": 4875
+  },
+  {
+    "path": "references/HeavyMach/Sources/Core/GameSession.hpp",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "Sources/Core/GameSession.hpp",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "7c1893a9e8fa5229eb2692b6c391faeb1182e414141f6271e80072f010599d08",
+    "bytes": 5313
+  },
+  {
+    "path": "references/HeavyMach2/docs/public/architecture.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "docs/public/architecture.md",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "91e284785ddca6275a3f0480cb123163e43fb499ed237bd7cb1a622ab7b21511",
+    "bytes": 3259
+  },
+  {
+    "path": "references/HeavyMach2/docs/feature-verification.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "docs/feature-verification.md",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "101fc24cf187379e47809ce8f78cb8f362349415c5330c25c0f74099403a4790",
+    "bytes": 4131
+  },
+  {
+    "path": "references/HeavyMach2/docs/technology-and-assets.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "docs/technology-and-assets.md",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "1b6bfa72f545e025ca13cc4334c5c7497d06a0723b2c1d9ebee5d20c086e8be0",
+    "bytes": 12804
+  },
+  {
+    "path": "references/HeavyMach2/docs/todo.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "docs/todo.md",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "d1fff04aca0e1d1b4d82aef0a12f046908ac1f97778defc2b6ee6d97a24e5a5e",
+    "bytes": 35997
+  },
+  {
+    "path": "references/HeavyMach2/docs/public/build-and-install.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "docs/public/build-and-install.md",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "ae182d11bb0e273df6aae57e927c0013b7bd6e6940345f73726d53c415e23098",
+    "bytes": 22266
+  },
+  {
+    "path": "references/HeavyMach2/LICENSE-SCOPE.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "LICENSE-SCOPE.md",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "6e39f39dfc544d7459fcabc50889ffa87beb2d199d9ac32539f1e979a454d193",
+    "bytes": 1609
+  },
+  {
+    "path": "references/HeavyMach2/CMakeLists.txt",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "CMakeLists.txt",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "eccfeef8fe7fcb258a6fa615ba58a83e15b03d7bd466d58fef0c8bbce8728b0f",
+    "bytes": 21820
+  },
+  {
+    "path": "references/HeavyMach2/Sources/Core/Session/GameSession.hpp",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "Sources/Core/Session/GameSession.hpp",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "d872e02897e5e05cff9f85d28ac649619f8a7d1af76860d08a0ba436f48759e7",
+    "bytes": 4626
+  },
+  {
+    "path": "references/MachDefense/docs/design.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "docs/design.md",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "f04947862d7eaf56becc42df7a92d4deb3ecb7b9b1aa5a628435f902340d3973",
+    "bytes": 6346
+  },
+  {
+    "path": "references/MachDefense/docs/current-status.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "docs/current-status.md",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "e90fcc021628ee8d864832aef1aedf6abd65bf5d81c5ec04603c88fd66c295ec",
+    "bytes": 72825
+  },
+  {
+    "path": "references/MachDefense/docs/usability-todo.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "docs/usability-todo.md",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "7f3cd7c7550bd5649e5343953c0d460a1cceb88defc55dfd1f00f3ee3220b993",
+    "bytes": 202878
+  },
+  {
+    "path": "references/MachDefense/docs/module-audit-20261105.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "docs/module-audit-20261105.md",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "8344cda59e9d33184de2096ec7189972bc12129aba29e02edd69e53d7fac383e",
+    "bytes": 39470
+  },
+  {
+    "path": "references/MachDefense/docs/public/architecture.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "docs/public/architecture.md",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "17b5a933ec2b1181f13d468ff923fd2eafc4f049fc5c3473be3b20edb01a930a",
+    "bytes": 3470
+  },
+  {
+    "path": "references/MachDefense/LICENSE-SCOPE.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "LICENSE-SCOPE.md",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "b7c86617f6423bd7ee5c1c15cd1c0fa212d2fcdb917d438f20b5c4ad8b254632",
+    "bytes": 2017
+  },
+  {
+    "path": "references/MachDefense/CMakeLists.txt",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "CMakeLists.txt",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "a974d33026060232b04c22b491aa6ec14a400570c087843e9a806b51e6b7d28a",
+    "bytes": 11864
+  },
+  {
+    "path": "references/MachDefense/Modules/core-sources.cmake",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "Modules/core-sources.cmake",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "32a1ab3cc852399f963df0a1109f32d007eefe305fc35c29116e275bda4906dc",
+    "bytes": 3054
+  },
+  {
+    "path": "references/GameDevResearch/README.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "README.md",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "e27ca04b71580f56df641c57577d367fe9379fc160bf4f97d6ca4ee96a4b8e28",
+    "bytes": 2276
+  },
+  {
+    "path": "references/GameDevResearch/docs/readiness.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "docs/readiness.md",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "8afe474bc2c3f6342143129fe0c0e53e5477215b1db1faae27346005363f1ebc",
+    "bytes": 4074
+  },
+  {
+    "path": "references/GameDevResearch/docs/evidence/readiness-20261109.json",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "docs/evidence/readiness-20261109.json",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "204cc110cd7300f6fe214244bad16070b4da5beb2487bc3ca12a8541ab890ff7",
+    "bytes": 1565
+  },
+  {
+    "path": "references/GameDevResearch/docs/boat-reproduction-plan.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "docs/boat-reproduction-plan.md",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "f8250a7b77f5206c371203d5f443da3ea72cc36ec71ac8dd6370e9d937e05d96",
+    "bytes": 12070
+  },
+  {
+    "path": "references/GameDevResearch/docs/autonomous-graphics-plan.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "docs/autonomous-graphics-plan.md",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "e87d8324b56332e1f039854298cc51156b26cfb17f36fa07e15c416bb9873d3c",
+    "bytes": 8078
+  },
+  {
+    "path": "references/GameDevResearch/research/TODO.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "research/TODO.md",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "c14e5676856d3d194304ba2868a0fe601d9242cddac307ab389464a92bbb9276",
+    "bytes": 2507
+  },
+  {
+    "path": "references/GameDevResearch/research/analysis/open-crab-graphics-20261109.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "research/analysis/open-crab-graphics-20261109.md",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "6f9c0acfb5fb7d93b2029641e8a01896a805fbf456686a63285fca9aafe5c430",
+    "bytes": 13186
+  },
+  {
+    "path": "references/GameDevResearch/research/analysis/sakura-crossing-20261114.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "research/analysis/sakura-crossing-20261114.md",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "843081f1cdf65a3e4fd887f591a8399366a06128d1e04d5b24ce75d09fb94007",
+    "bytes": 9031
+  },
+  {
+    "path": "references/GameDevResearch/research/analysis/sakura-crossing-runtime-20261114.json",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "research/analysis/sakura-crossing-runtime-20261114.json",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "6306d579cb7ce5d308701e284e1363eca6c5eeebf3fb6050dd35df524d60e3a1",
+    "bytes": 900
+  },
+  {
+    "path": "references/GameDevResearch/prototypes/harbor-scene/package.json",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "prototypes/harbor-scene/package.json",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "6ea354103cf1a20f489d0789f4df7fbe78ef4a72562985dfce86237f3c62bd0f",
+    "bytes": 549
+  },
+  {
+    "path": "references/GameDevResearch/prototypes/harbor-scene/src/simulation.ts",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "prototypes/harbor-scene/src/simulation.ts",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "c281434ed62690b2e43e81ca4c61fe09ff24f3bfc9c8248e1d5cdafb4241a8ad",
+    "bytes": 872
+  },
+  {
+    "path": "references/GameDevResearch/prototypes/harbor-scene/src/main.ts",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "prototypes/harbor-scene/src/main.ts",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "74ab4d16a6089a0c90a2e3487eafa92fd7277e944ff081a0da43fb0bc28db60d",
+    "bytes": 4411
+  },
+  {
+    "path": "references/GameDevResearch/tools/build_boat.py",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "tools/build_boat.py",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "44be0573474eecdbafed429a8f5cf415d0d00f6d112aac106189f4c2a29f80f5",
+    "bytes": 3148
+  },
+  {
+    "path": "references/Unity/README.md",
+    "source_repository": "/Users/sokol/Documents/Codex/2026-11-27/unity-recovery/ProjectGameDevUnity.git",
+    "source_path": "README.md",
+    "commit": "e7e5f57d16a562451c0af1867da031ad78e4b304",
+    "sha256": "58cdfd1d15875815fcdd0a07466dba02a2c09097007722a7b2f64963a8d463c0",
+    "bytes": 843
+  },
+  {
+    "path": "references/Unity/docs/current-work.md",
+    "source_repository": "/Users/sokol/Documents/Codex/2026-11-27/unity-recovery/ProjectGameDevUnity.git",
+    "source_path": "docs/current-work.md",
+    "commit": "e7e5f57d16a562451c0af1867da031ad78e4b304",
+    "sha256": "7899fdb08d831856fd4594f43e45232266525fa9b6e2b2df8e7ecd368351d280",
+    "bytes": 9765
+  },
+  {
+    "path": "references/Unity/HANDOVER-FIRST-FUNCTIONAL-CHANGE.md",
+    "source_repository": "/Users/sokol/Documents/Codex/2026-11-27/unity-recovery/ProjectGameDevUnity.git",
+    "source_path": "HANDOVER-FIRST-FUNCTIONAL-CHANGE.md",
+    "commit": "e7e5f57d16a562451c0af1867da031ad78e4b304",
+    "sha256": "ce06eec0a3d1b1c2b7e7770c105796a59d4840b8ccf4a18de67308e7cf3126e0",
+    "bytes": 7891
+  },
+  {
+    "path": "references/Unity/game/Packages/manifest.json",
+    "source_repository": "/Users/sokol/Documents/Codex/2026-11-27/unity-recovery/ProjectGameDevUnity.git",
+    "source_path": "game/Packages/manifest.json",
+    "commit": "e7e5f57d16a562451c0af1867da031ad78e4b304",
+    "sha256": "f34ef8e5958a9449f461dd558c0332488ddbe00f0a766984636b51ea255ebf95",
+    "bytes": 1874
+  },
+  {
+    "path": "references/Unity/game/ProjectSettings/ProjectVersion.txt",
+    "source_repository": "/Users/sokol/Documents/Codex/2026-11-27/unity-recovery/ProjectGameDevUnity.git",
+    "source_path": "game/ProjectSettings/ProjectVersion.txt",
+    "commit": "e7e5f57d16a562451c0af1867da031ad78e4b304",
+    "sha256": "4b4da11ed5c64178395a0d9608426c71cbde17a006c5bc42e752ffdb4bae7540",
+    "bytes": 85
+  },
+  {
+    "path": "references/Unity/art/production/current.json",
+    "source_repository": "/Users/sokol/Documents/Codex/2026-11-27/unity-recovery/ProjectGameDevUnity.git",
+    "source_path": "art/production/current.json",
+    "commit": "e7e5f57d16a562451c0af1867da031ad78e4b304",
+    "sha256": "ded08a164b6942e1d864abd4dbc3a1acaaedb02a118bbb635c295ce0788a9c60",
+    "bytes": 32960
+  },
+  {
+    "path": "references/Hub/AGENTS.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub",
+    "source_path": "AGENTS.md",
+    "commit": null,
+    "source_kind": "working-tree",
+    "sha256": "3637e2837450a94565f36f418f6eee90bc27bf26d3c2d0d8b38533a45fdb63e9",
+    "bytes": 11416
+  },
+  {
+    "path": "references/Hub/docs/project-workspace.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub",
+    "source_path": "docs/project-workspace.md",
+    "commit": null,
+    "source_kind": "working-tree",
+    "sha256": "2ccf293cca2676efd36c5bf1d07bff103db9d9bf5735f240b754f4bdc31a465f",
+    "bytes": 3561
+  },
+  {
+    "path": "references/Hub/HANDOVER-FIRST-FUNCTIONAL-CHANGE.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub",
+    "source_path": "HANDOVER-FIRST-FUNCTIONAL-CHANGE.md",
+    "commit": null,
+    "source_kind": "working-tree",
+    "sha256": "d42ce7c9491528675c29dd920351be8ea588006d5a06e0d48c1ccf948baabfbd",
+    "bytes": 7017
+  },
+  {
+    "path": "references/HeavyMach/docs/current-status.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "docs/current-status.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "f46f0bbde53999fa23312c31fbee4e8b6cc96b7752973c9bd34343176354bbef",
+    "bytes": 167337
+  },
+  {
+    "path": "references/HeavyMach/Sources/Core/GameSession.cpp",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "Sources/Core/GameSession.cpp",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "cfc3869fd8b76730d24d762ac5ed777337eaa98d1c4f8e4b22f5c2e45d84bcca",
+    "bytes": 51143
+  },
+  {
+    "path": "references/HeavyMach/docs/reviews/kamov-armament-hotfix-20261109.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "docs/reviews/kamov-armament-hotfix-20261109.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "35073b6841ab609a176a4903d5f6d6b18edf7f424ebbe2a17e4aadb36137ca7d",
+    "bytes": 8884
+  },
+  {
+    "path": "references/HeavyMach2/Sources/Core/Session/GameSession.cpp",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "Sources/Core/Session/GameSession.cpp",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "9891eaf8f74d1d7dc3b68f8987c432f71b6c6e39e99e11b6a787606aab421c4f",
+    "bytes": 77552
+  },
+  {
+    "path": "references/HeavyMach2/tests/SaveTests.cpp",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "tests/SaveTests.cpp",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "b41177028086ded1d0233d927ea7585025bacd6a429f58b967bbb86b4df8f4f6",
+    "bytes": 4782
+  },
+  {
+    "path": "references/MachDefense/Sources/Core/Session/GameSession.cpp",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "Sources/Core/Session/GameSession.cpp",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "922ad3c9e300ef4bfd2d12b25e7fba53c5c05d8727ca9c49586bb09f1606cf82",
+    "bytes": 34787
+  },
+  {
+    "path": "references/MachDefense/docs/evidence/crossfire-lockon-20261127.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "docs/evidence/crossfire-lockon-20261127.md",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "f8b459ab8daf66b572eb83e10499004812c12bed5f1fe29bcceac9e28f164fdc",
+    "bytes": 5881
+  },
+  {
+    "path": "references/MachDefense/docs/evidence/su33-laser-width-20261129.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "docs/evidence/su33-laser-width-20261129.md",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "906ff67010f6aa62a60b490054e56a15491f4eeb530c3ebf3decb186edb03aac",
+    "bytes": 1228
+  },
+  {
+    "path": "references/HeavyMach/tools/prepare_unit_data.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "tools/prepare_unit_data.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "1f39ff0c370f73613795b648ba7b52dc5936d7a92f2ef332e0c4f7dbd958c070",
+    "bytes": 9245
+  },
+  {
+    "path": "references/HeavyMach/docs/rendering-policy.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "docs/rendering-policy.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "faf48409357d33a8e6458ced5327d1c10912da656191a8e099f9f2b4e6408069",
+    "bytes": 22088
+  },
+  {
+    "path": "references/HeavyMach/docs/reviews/new-unit-resource-hotfix-20261109.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach",
+    "source_path": "docs/reviews/new-unit-resource-hotfix-20261109.md",
+    "commit": "1e220c1a14218254ef3b7d7615c2b7e6c7324ebd",
+    "sha256": "d763b415d0dfb7a5b5f990008e21c6f537b3d373816dd5eebb7b2e2cf76fcc9a",
+    "bytes": 9457
+  },
+  {
+    "path": "references/HeavyMach2/docs/design-and-asset-rules.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/HeavyMach2",
+    "source_path": "docs/design-and-asset-rules.md",
+    "commit": "806c9e7eedb865f379b4329f8cdcc39f83c356b1",
+    "sha256": "4a22ec6236f211ffd13f4b0109ff9e9145de8f11cd4cc27978c956f04214ff9a",
+    "bytes": 28641
+  },
+  {
+    "path": "references/MachDefense/docs/rendering-policy.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "docs/rendering-policy.md",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "c8b553d070001e4019125ae7450479678209a87cdd412b54aad9a3cad3af55b2",
+    "bytes": 3446
+  },
+  {
+    "path": "references/MachDefense/docs/evidence/new-unit-art-errors-20261108.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/MachDefense",
+    "source_path": "docs/evidence/new-unit-art-errors-20261108.md",
+    "commit": "450b4487d665e467f2659c8a78c7a091049e05c5",
+    "sha256": "383126c19490ccecbeb718c27cc3bb4dd97f4cecd4ab6a3c98674503c1a263c6",
+    "bytes": 17625
+  },
+  {
+    "path": "references/GameDevResearch/research/external-webgames-20261108/report.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "research/external-webgames-20261108/report.md",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "7f77b77bb45c991038937199a7092f9f89ae130385bbfca59c900027785f28a8",
+    "bytes": 33636
+  },
+  {
+    "path": "references/GameDevResearch/research/external-webgames-20261108/resumed-findings.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "research/external-webgames-20261108/resumed-findings.md",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "fe3a6555e5d8748ab252ee48ff0292f45897fdc8ea41f6a45668420d0d530d16",
+    "bytes": 6366
+  },
+  {
+    "path": "references/GameDevResearch/research/external-webgames-20261108/sources.md",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "research/external-webgames-20261108/sources.md",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "26c92f0f5f986c653e0c1697a3dfb299c33132436bf82f0f7715cf22004a5b1d",
+    "bytes": 19039
+  },
+  {
+    "path": "references/GameDevResearch/research/analysis/open-crab-graphics-evidence-20261109.json",
+    "source_repository": "/Users/sokol/Git/ProjectGameDev-Hub/GameDevResearch",
+    "source_path": "research/analysis/open-crab-graphics-evidence-20261109.json",
+    "commit": "ff3ee8af530bd366f9f38cfc4839133d02c5e7f5",
+    "sha256": "587bb4e9ef3d44f4b7fa80cdd91da5dd63f19f0b2c405be87701d3a8f064ae1a",
+    "bytes": 69959
+  },
+  {
+    "path": "references/Unity/docs/art-production.md",
+    "source_repository": "/Users/sokol/Documents/Codex/2026-11-27/unity-recovery/ProjectGameDevUnity.git",
+    "source_path": "docs/art-production.md",
+    "commit": "e7e5f57d16a562451c0af1867da031ad78e4b304",
+    "sha256": "8f7dc7b99e598b525a0d69c990d5defe9663be6c672a5dd845e191b10bbd7104",
+    "bytes": 26544
+  },
+  {
+    "path": "references/Unity/docs/next-art-production-plan.md",
+    "source_repository": "/Users/sokol/Documents/Codex/2026-11-27/unity-recovery/ProjectGameDevUnity.git",
+    "source_path": "docs/next-art-production-plan.md",
+    "commit": "e7e5f57d16a562451c0af1867da031ad78e4b304",
+    "sha256": "b2db91ce50e667ac30b369f1a88c1e9a1caeb7ab69b31b693d94287fbc923bc7",
+    "bytes": 16110
+  }
+]

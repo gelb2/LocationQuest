@@ -1,0 +1,46 @@
+import * as THREE from 'three';
+import { shoreline } from '../mapped/shoreline.js';
+
+export function makeShoreHighlights(polygons, bounds, level) {
+  const positions=[], uv=[];
+  let along=0;
+  for (const { a, b } of shoreline(polygons, bounds)) {
+    const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+    if(length<.45)continue;
+    const n=[-dz/length,dx/length];
+    const start=(distance,shift)=>[a[0]+dx*distance+n[0]*shift,level+.12,a[1]+dz*distance+n[1]*shift];
+    const inner=1.4,outer=.12;
+    const corners=[start(0,outer),start(1,outer),start(0,inner),start(1,inner)];
+    const marks=[[along,0],[along+length,0],[along,1],[along+length,1]];
+    for(const index of [0,2,1,1,2,3]){positions.push(...corners[index]);uv.push(...marks[index]);}
+    along+=length;
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    uniforms:{ elapsed:{value:0}, tint:{value:new THREE.Color('#a9bdad')} },
+    vertexShader:`
+      varying vec2 edge;
+      void main(){edge=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+    `,
+    fragmentShader:`
+      varying vec2 edge;
+      uniform float elapsed;
+      uniform vec3 tint;
+      void main(){
+        float lace=sin(edge.x*.76-elapsed*1.22)*.53+sin(edge.x*2.47+elapsed*.73)*.47;
+        float ribbon=1.-smoothstep(.11,.95,edge.y);
+        float opacity=ribbon*(.08+.43*smoothstep(.08,.64,lace));
+        gl_FragColor=vec4(tint,opacity);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  return {
+    mesh:new THREE.Mesh(geo,material),
+    light(dusk){material.uniforms.tint.value.set(dusk?'#ada88b':'#c2d5ad');},
+    tick(now){material.uniforms.elapsed.value=now;},
+  };
+}

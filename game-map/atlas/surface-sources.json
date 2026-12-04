@@ -1,0 +1,149 @@
+{
+  "encoder": "cwebp 1.6.0",
+  "files": [
+    {
+      "file": "concrete-diff.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_diff_1k.jpg",
+      "credit": "https://polyhaven.com/a/concrete_wall_007",
+      "license": "CC0",
+      "role": "diff",
+      "width": 768,
+      "quality": 80,
+      "colorSpace": "sRGB",
+      "inputSha256": "1a5ff668a66e147d9fb795d8407ca67a144a1ca010779a5b8386137a4917a086",
+      "outputSha256": "f184573b59026687c99e0cdd9dcc363db706963085e6a00a8ece21b78026bb7e"
+    },
+    {
+      "file": "concrete-nor_gl.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_nor_gl_1k.jpg",
+      "credit": "https://polyhaven.com/a/concrete_wall_007",
+      "license": "CC0",
+      "role": "nor_gl",
+      "width": 768,
+      "quality": 80,
+      "colorSpace": "linear data",
+      "inputSha256": "cccb1841908ced8b89b65b5de97c1926f717dab63a14559264703a99639c291f",
+      "outputSha256": "303ec461936ab48f90b07dc3fba5ae0cf400b92c8085af68458ecc1325d5064d"
+    },
+    {
+      "file": "concrete-rough.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_rough_1k.jpg",
+      "credit": "https://polyhaven.com/a/concrete_wall_007",
+      "license": "CC0",
+      "role": "rough",
+      "width": 768,
+      "quality": 80,
+      "colorSpace": "linear data",
+      "inputSha256": "5de46a478cbcb4cf4851be9b1dc4a58609c580e498fe758a6959119d45e7a5cb",
+      "outputSha256": "fbc5d4e549ffea09eef00515e5b7dd77c584ff5fcdd2b77c8b46b5f71625e0f3"
+    },
+    {
+      "file": "concrete-ao.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_ao_1k.jpg",
+      "credit": "https://polyhaven.com/a/concrete_wall_007",
+      "license": "CC0",
+      "role": "ao",
+      "width": 768,
+      "quality": 80,
+      "colorSpace": "linear data",
+      "inputSha256": "e7238ca8a296265ed6f84fd54f9157dc6c4c7270ebba4e5c24c24d2543303eaa",
+      "outputSha256": "c58557399a37188ca145bd57f8e10eb1c5ef0a186a1b2c65c9bbe74c9c45f56b"
+    },
+    {
+      "file": "land-diff.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_02/rocky_terrain_02_diff_1k.jpg",
+      "credit": "https://polyhaven.com/a/rocky_terrain_02",
+      "license": "CC0",
+      "role": "diff",
+      "width": 768,
+      "quality": 78,
+      "colorSpace": "sRGB",
+      "inputSha256": "d570c10b1d5302f4fde9e0e94f4cbab0d5e112fc3fe2b3b91c38a98bd3ddaf4b",
+      "outputSha256": "d67bf6095cb470f2a6931ecce1f198789eafcdf061ef0219f1950c64162c1ffd"
+    },
+    {
+      "file": "land-nor_gl.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_02/rocky_terrain_02_nor_gl_1k.jpg",
+      "credit": "https://polyhaven.com/a/rocky_terrain_02",
+      "license": "CC0",
+      "role": "nor_gl",
+      "width": 768,
+      "quality": 78,
+      "colorSpace": "linear data",
+      "inputSha256": "f4f9d9671c660f4e509e96d5da3091887dfd557e1353e313fa2d1dc789499ffd",
+      "outputSha256": "24f64de9a6d4a4dc1568fd2cca11cb47438f217c0d5695b2a22a28a3b286458d"
+    },
+    {
+      "file": "grass-diff.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+      "credit": "https://polyhaven.com/a/grass_ground",
+      "license": "CC0",
+      "role": "diff",
+      "width": 512,
+      "quality": 79,
+      "colorSpace": "sRGB",
+      "inputSha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
+      "outputSha256": "4f692e6d68dd087b2327f5970b8727a8bcc838047e9add927661d7bc5f5f0027"
+    },
+    {
+      "file": "grass-nor_gl.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg",
+      "credit": "https://polyhaven.com/a/grass_ground",
+      "license": "CC0",
+      "role": "nor_gl",
+      "width": 512,
+      "quality": 79,
+      "colorSpace": "linear data",
+      "inputSha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826",
+      "outputSha256": "fc5e6cea35ed74ae9189026c3c307201cea9e0c77f90c71002389e902978149b"
+    },
+    {
+      "file": "grass-rough.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_rough_1k.jpg",
+      "credit": "https://polyhaven.com/a/grass_ground",
+      "license": "CC0",
+      "role": "rough",
+      "width": 512,
+      "quality": 79,
+      "colorSpace": "linear data",
+      "inputSha256": "111341f948b7e073edf7ac6add8777e1bf10df8959400df3863243e89bbc8c08",
+      "outputSha256": "2cab8eedc898e941671adc6323f477570c2a1cd96f618d0b2af253d4b3e84bb8"
+    },
+    {
+      "file": "metal-diff.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_diff_1k.jpg",
+      "credit": "https://polyhaven.com/a/rusty_metal_sheet",
+      "license": "CC0",
+      "role": "diff",
+      "width": 512,
+      "quality": 80,
+      "colorSpace": "sRGB",
+      "inputSha256": "ecfacdea466b43162b63867b419576b7d35d34ea37c96969cf05e5a07faeb705",
+      "outputSha256": "27f84e7d6b4a547836d8e2850f4c43569364eea14f73ce9c5053ec1665188a34"
+    },
+    {
+      "file": "metal-nor_gl.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_nor_gl_1k.jpg",
+      "credit": "https://polyhaven.com/a/rusty_metal_sheet",
+      "license": "CC0",
+      "role": "nor_gl",
+      "width": 512,
+      "quality": 80,
+      "colorSpace": "linear data",
+      "inputSha256": "473e8ec4079a8be8c9bef59df8d95f61fd43f9961f4ec42421f21dee07713a5d",
+      "outputSha256": "103b8cfe83dc096b1acf7dada729794d1527496791274d22756e7b35d7694c85"
+    },
+    {
+      "file": "metal-rough.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_rough_1k.jpg",
+      "credit": "https://polyhaven.com/a/rusty_metal_sheet",
+      "license": "CC0",
+      "role": "rough",
+      "width": 512,
+      "quality": 80,
+      "colorSpace": "linear data",
+      "inputSha256": "8d40e8422a234ecc036ad17be6669f9544e66c9a80816e159b9a5a7ac06a4a65",
+      "outputSha256": "071b85cd85d71fd51edb562341164d130a33257e9a14ae7dd110919cabecf9a3"
+    }
+  ]
+}

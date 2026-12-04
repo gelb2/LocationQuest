@@ -1,0 +1,39 @@
+import type { DraftMission, EditorialPlace } from '../contract'
+
+export function MissionFields({ mission, places, number, onChange, onRemove }: { mission: DraftMission;
+  places: EditorialPlace[]; number: number; onChange: (mission: DraftMission) => void; onRemove: () => void }) {
+  const place = places.find(option => option.id === mission.placeId && option.versionId === mission.placeVersionId)
+  const item = place?.items.find(option => option.id === mission.itemId && option.observationId === mission.observationId)
+  return <fieldset className="mission-fields">
+    <legend>미션 {number}</legend>
+    <label>공개 장소<select value={place?.versionId ?? ''} required onChange={event => {
+      const selected = places.find(option => option.versionId === event.target.value)
+      onChange({ ...mission, placeId: selected?.id ?? '', placeVersionId: selected?.versionId ?? '', entranceId: '',
+        itemId: undefined, observationId: undefined })
+    }}>
+      <option value="">{mission.placeId ? '현재 공개 판본 선택' : '장소 선택'}</option>
+      {places.map(option => <option key={option.versionId} value={option.versionId}>{option.name}</option>)}
+    </select></label>
+    <label>검수 입구<select value={place?.entrances.some(option => option.id === mission.entranceId) ? mission.entranceId : ''}
+      required onChange={event => onChange({ ...mission, entranceId: event.target.value })}>
+      <option value="">입구 선택</option>
+      {place?.entrances.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+    </select></label>
+    <label>사진 조건<select value={mission.kind} onChange={event => onChange({ ...mission,
+      kind: event.target.value === 'product-price' ? 'product-price' : 'entrance-sign', itemId: undefined, observationId: undefined })}>
+      <option value="entrance-sign">입구 표지 전체</option><option value="product-price">상품과 가격표</option>
+    </select></label>
+    {mission.kind === 'product-price' && <label>상품과 현재 가격<select value={item?.observationId ?? ''} required onChange={event => {
+      const selected = place?.items.find(option => option.observationId === event.target.value)
+      onChange({ ...mission, itemId: selected?.id, observationId: selected?.observationId })
+    }}>
+      <option value="">가격 관측 선택</option>
+      {place?.items.map(option => <option key={option.observationId} value={option.observationId}>
+        {option.name} · {option.unit}당 {option.priceKrw.toLocaleString('ko-KR')}원
+      </option>)}
+    </select></label>}
+    <label>제한 시간(초)<input type="number" min={1} max={86400} value={mission.durationSeconds || ''} required
+      onChange={event => onChange({ ...mission, durationSeconds: Number(event.target.value) })} /></label>
+    <button className="secondary" type="button" onClick={onRemove}>미션 삭제</button>
+  </fieldset>
+}

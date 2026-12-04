@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172c31">
+<title>경안천 수변 게임 지도 · LocationQuest</title>
+<link rel="stylesheet" href="/src/style.css">
+<meta name="locationquest-prd" content="../PRD.md">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/"><span aria-hidden="true"></span>LocationQuest</a>
+  <div class="modes" role="group" aria-label="게임 지도"><button type="button" data-mode="2d" aria-pressed="false">2D 환경</button><button type="button" data-mode="3d" aria-pressed="false">3D 환경</button></div>
+</header>
+<main>
+  <section class="stage" aria-label="경안천 게임 지도">
+    <div id="scene"></div>
+    <div class="stage-title"><h1>경안천 수변</h1><p id="benchmark">지도 환경을 고르세요.</p></div>
+    <div class="overlay" id="overlay"><h2>이동할 지도 환경을 고르세요.</h2><p>시장 쪽 입구에서 출발해 수변 보행교와 공원을 지납니다.</p><div class="overlay-actions"><button type="button" data-mode="2d">2D 환경 열기</button><button type="button" data-mode="3d">3D 환경 열기</button></div></div>
+    <div class="tools" role="group" aria-label="지도 조작" hidden>
+      <button id="zoom-in" type="button" aria-label="확대">+</button>
+      <button id="zoom-out" type="button" aria-label="축소">−</button>
+      <button id="reset" type="button">시점 복귀</button>
+      <button id="light" type="button" aria-pressed="false">저녁</button>
+      <button id="locate" type="button" aria-pressed="false">내 위치</button>
+      <button id="close-view" type="button" hidden>가까이 보기</button>
+    </div>
+    <p class="stage-note">경안천을 바탕으로 재구성한 게임 구간</p>
+  </section>
+  <aside class="trail-panel" aria-label="산책로">
+    <div class="panel-head"><h2>수변 산책로</h2><p id="walk-status" role="status">목적지를 고르면 산책로를 따라 이동합니다.</p></div>
+    <div class="stops" id="stops"></div>
+    <div class="panel-foot"><button id="follow" type="button" aria-pressed="false" hidden>이동 인물 따라가기</button><p>지도에서 드래그하거나 확대할 수 있습니다.</p></div>
+  </aside>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

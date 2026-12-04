@@ -1,0 +1,357 @@
+{
+  "date": "2026-12-02",
+  "scope": "Public unauthenticated browser scenarios. Detail and place screens read through UI. Submission search opened the form and searched; no report was submitted. Only selected field names, counts, observations and digests retained.",
+  "scenarios": {
+    "detail": {
+      "evidence_id": "ev_b2e30f63927f20a62ff74483e7f2b1bc7dfefc2439ccb0dd98c2a7766812e902",
+      "url": "https://xn--v69ak0xskm.com/r/%EA%B9%80%EA%B2%BD%EC%9E%90%EC%9B%90%EC%A1%B0-%EC%86%90%EC%B9%BC%EA%B5%AD%EC%88%98-%EB%B3%B4%EC%8C%88-71cb9392-1005-4523-9c65-e68703234107/",
+      "browser": {
+        "mode": "launch",
+        "process_ownership": "provider-owned",
+        "cleanup": "terminated-owned-process",
+        "product": "Chromium",
+        "version": "158.0.8127.89"
+      },
+      "dropped_events": 272,
+      "steps": [
+        {
+          "id": "scenario_start",
+          "status": "completed"
+        },
+        {
+          "id": "load-public-restaurant-detail",
+          "status": "completed"
+        }
+      ],
+      "dom_sha256": "b39bf4e88a08fad4779c195517424496596923e1b036dcbed1f58ffe3d2f6b33",
+      "responses": [
+        {
+          "path": "https://api.hobos.studio/v1/restaurants/detail",
+          "status": 200,
+          "step": 1,
+          "sequence": 187,
+          "transaction": "request-22",
+          "method": "POST"
+        },
+        {
+          "path": "https://api.hobos.studio/v1/restaurants/submission-history/search",
+          "status": 200,
+          "step": 1,
+          "sequence": 190,
+          "transaction": "request-21",
+          "method": "POST"
+        },
+        {
+          "path": "https://api.hobos.studio/v1/restaurants/menus/search",
+          "status": 200,
+          "step": 1,
+          "sequence": 242,
+          "transaction": "request-18",
+          "method": "POST"
+        }
+      ],
+      "observed_government_api_domains": 0,
+      "public_response_summaries": {
+        "request-22": {
+          "status": "captured",
+          "seq": 224,
+          "digest": "e6b8357cb698d20200009b003efabea86800a0bf56b5be7ec7e4fd5253a02b4e",
+          "rows": 1,
+          "keys": [
+            "id",
+            "name",
+            "address",
+            "naver_place_id",
+            "category_key",
+            "category_keys",
+            "lat",
+            "lng",
+            "latest_menu_name",
+            "latest_price_krw",
+            "note",
+            "tags",
+            "created_at",
+            "updated_at"
+          ],
+          "fields": [
+            {
+              "name": "김경자원조 손칼국수 보쌈",
+              "latest_menu_name": "칼국수",
+              "latest_price_krw": 5000,
+              "created_at": "2026-03-29T06:35:31.273727+00:00",
+              "updated_at": "2026-10-25T12:49:20.236901+00:00"
+            }
+          ]
+        },
+        "request-21": {
+          "status": "captured",
+          "seq": 227,
+          "digest": "82a4b9c765f31e549b8aa193f47b26d0ad1546105d29c8d7b7c502748d625cad",
+          "rows": 4,
+          "keys": [
+            "id",
+            "created_at",
+            "address",
+            "menu_name",
+            "price_krw",
+            "note",
+            "nickname",
+            "user_id"
+          ],
+          "fields": [
+            {
+              "created_at": "2026-05-25T13:31:07.196629+00:00",
+              "menu_name": "칼국수",
+              "price_krw": 5000
+            },
+            {
+              "created_at": "2026-05-25T13:29:05.878826+00:00",
+              "menu_name": "칼국수",
+              "price_krw": 5000
+            },
+            {
+              "created_at": "2026-04-09T04:43:19.341871+00:00",
+              "menu_name": "칼국수",
+              "price_krw": 5000
+            },
+            {
+              "created_at": "2026-03-29T06:35:31.273727+00:00",
+              "menu_name": "칼국수",
+              "price_krw": 5000
+            }
+          ]
+        },
+        "request-18": {
+          "status": "captured",
+          "seq": 382,
+          "digest": "79c3483d630a777710c38f2b0a35076de18c7466fc40701f38b90f95fd33b40e",
+          "rows": 1,
+          "keys": [
+            "id",
+            "restaurant_id",
+            "name",
+            "price_krw",
+            "category_key",
+            "is_representative",
+            "display_order",
+            "source",
+            "updated_at"
+          ],
+          "fields": [
+            {
+              "name": "칼국수",
+              "price_krw": 5000,
+              "source": "legacy_seed",
+              "updated_at": "2026-05-25T13:31:07.196629+00:00"
+            }
+          ]
+        },
+        "request-57": {
+          "status": "captured",
+          "seq": 450,
+          "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "rows": 0,
+          "keys": [],
+          "fields": []
+        }
+      }
+    },
+    "places": {
+      "evidence_id": "ev_b4335271b71b55efbf61bdab208170b67c002f88f902ca5d777a7c8ce71d6a03",
+      "url": "https://xn--v69ak0xskm.com/places",
+      "browser": {
+        "mode": "launch",
+        "process_ownership": "provider-owned",
+        "cleanup": "terminated-owned-process",
+        "product": "Chromium",
+        "version": "158.0.8127.89"
+      },
+      "dropped_events": 0,
+      "steps": [
+        {
+          "id": "scenario_start",
+          "status": "completed"
+        },
+        {
+          "id": "read-public-places-map",
+          "status": "completed"
+        }
+      ],
+      "dom_sha256": "22db093ddd65003956244390e72fb82f97301819380414dbebb79cbd855c8c67",
+      "responses": [
+        {
+          "path": "https://api.hobos.studio/v1/map/places/markers/search",
+          "status": 200,
+          "step": 1,
+          "sequence": 258,
+          "transaction": "request-23",
+          "method": "POST"
+        },
+        {
+          "path": "https://api.hobos.studio/v1/map/places/search",
+          "status": 200,
+          "step": 1,
+          "sequence": 261,
+          "transaction": "request-24",
+          "method": "POST"
+        }
+      ],
+      "observed_government_api_domains": 0,
+      "public_response_summaries": {
+        "request-23": {
+          "status": "captured",
+          "seq": 260,
+          "digest": "a309767e0cff6ee4fc7916fb1e22b766a57562f1039a3dc4461667964fa431ef",
+          "shape": [
+            "id",
+            "name",
+            "place_kind_key",
+            "place_type_key",
+            "lat",
+            "lng",
+            "thumbnail_image_url"
+          ],
+          "rows": 1,
+          "publicCases": [
+            {
+              "name": "헌혈의집 광화문센터",
+              "place_kind_key": "free_space",
+              "place_type_key": "blood_donation_center"
+            }
+          ]
+        },
+        "request-24": {
+          "status": "captured",
+          "seq": 269,
+          "digest": "b8229d2b37505e826fb1323e27c98c4957ee68194acf873c161f8f5e83237a8b",
+          "shape": [
+            "id",
+            "name",
+            "address",
+            "place_kind_key",
+            "place_type_key",
+            "lat",
+            "lng",
+            "operating_hours_text",
+            "thumbnail_image_url",
+            "updated_at"
+          ],
+          "rows": 1,
+          "publicCases": [
+            {
+              "name": "헌혈의집 광화문센터",
+              "place_kind_key": "free_space",
+              "place_type_key": "blood_donation_center"
+            }
+          ]
+        },
+        "request-55": {
+          "status": "captured",
+          "seq": 272,
+          "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "shape": [],
+          "rows": 0,
+          "publicCases": []
+        }
+      }
+    },
+    "submission_search": {
+      "evidence_id": "ev_2949a042b72d39d5cb4cf4e77317e152066d9838b800c70d7077570b398c2c5e",
+      "url": "https://xn--v69ak0xskm.com/",
+      "browser": {
+        "mode": "launch",
+        "process_ownership": "provider-owned",
+        "cleanup": "terminated-owned-process",
+        "product": "Chromium",
+        "version": "158.0.8127.89"
+      },
+      "dropped_events": 0,
+      "steps": [
+        {
+          "id": "scenario_start",
+          "status": "completed"
+        },
+        {
+          "id": "wait-notice",
+          "status": "completed"
+        },
+        {
+          "id": "close-notice",
+          "status": "completed"
+        },
+        {
+          "id": "open-report",
+          "status": "completed"
+        },
+        {
+          "id": "open-restaurant-form",
+          "status": "completed"
+        },
+        {
+          "id": "find-name-search",
+          "status": "completed"
+        },
+        {
+          "id": "type-public-store-name",
+          "status": "completed"
+        },
+        {
+          "id": "search-without-submitting-report",
+          "status": "completed"
+        },
+        {
+          "id": "observe-candidates",
+          "status": "completed"
+        }
+      ],
+      "dom_sha256": "f5447e49d362316413734c1bbf878b6ceef5d9da5b40dae0ef57e412ac73a07a",
+      "responses": [
+        {
+          "path": "https://api.hobos.studio/v1/places/local-search",
+          "status": 200,
+          "step": 8,
+          "sequence": 307,
+          "transaction": "request-114",
+          "method": "POST"
+        }
+      ],
+      "observed_government_api_domains": 0,
+      "ui": {
+        "naver_keyword_label": true,
+        "one_result": true,
+        "sample_name": "불백당",
+        "submit_button_used": false
+      }
+    }
+  },
+  "bundle": {
+    "url": "https://xn--v69ak0xskm.com/assets/index-CvWTV9YD.js",
+    "sha256": "9301133c0d5f1d400a2c84f886e3382d07f21be771273466eed378c99d24076a",
+    "bytes": 3809817,
+    "offsets": {
+      "naver_local_search_route_mapping": 1195667,
+      "submit_naver_search_label": 605597,
+      "search_request_builder": 3349129,
+      "place_directory_external_source": 1449296,
+      "restaurant_detail_rpc_mapping": 1458201,
+      "restaurant_history_rpc_mapping": 1458940,
+      "scoped_database_read_adapter": 1462124
+    },
+    "searched_domain_literals": {
+      "data.go.kr": 0,
+      "data.gg.go.kr": 0,
+      "vworld.kr": 0,
+      "dapi.kakao.com": 0
+    }
+  },
+  "sources": {
+    "initial_seed": "https://www.kmib.co.kr/article/20260331500333",
+    "operator_transcript": "https://radio.ytn.co.kr/program/index.php?f=2&id=108182&page=28&s_hcd=01&s_mcd=0433",
+    "official_app_listing": "https://play.google.com/store/apps/details?hl=ko&id=com.dd1331.beggarmap"
+  },
+  "unknowns": [
+    "Exact hosting and internal server calls",
+    "Whether government data is imported server-side or via a batch job",
+    "Provenance of all place layers and individual rows"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "browser": "158.0.8127.89",
+  "sharp": "0.35.6",
+  "headless": true,
+  "realMobileDevices": false,
+  "fileSelection": "Playwright setInputFiles; OS picker not exercised",
+  "cameraSource": "Chrome synthetic camera",
+  "locationSource": "Playwright synthetic coordinates; hardware and permission prompts not exercised",
+  "syntheticExifFixture": {
+    "format": "jpeg",
+    "width": 64,
+    "height": 64,
+    "byteCount": 652,
+    "sha256": "91c7771ca99088f582478b4c8d8208b083890e9f4adcef6fa23e041cab9d7af1",
+    "exifPresent": true,
+    "fixtureCaptureTimePresent": true,
+    "fixtureGpsDatePresent": true
+  },
+  "selectedBytesMatch": true,
+  "canvasRecompressed": {
+    "format": "jpeg",
+    "width": 64,
+    "height": 64,
+    "byteCount": 785,
+    "sha256": "01f05fbdf8cf0b2e46792493f9396ff35b0c4d74fbde0f7ef01e980ea0b5be04",
+    "exifPresent": false,
+    "fixtureCaptureTimePresent": false,
+    "fixtureGpsDatePresent": false
+  },
+  "cameraFrame": {
+    "format": "jpeg",
+    "width": 640,
+    "height": 480,
+    "byteCount": 8175,
+    "sha256": "e00a50e9b04905ea678179874d2c7d7314bd890bcc868ea9ebd283c428a5a747",
+    "exifPresent": false,
+    "fixtureCaptureTimePresent": false,
+    "fixtureGpsDatePresent": false
+  },
+  "serverPreviewTransform": {
+    "format": "jpeg",
+    "width": 64,
+    "height": 64,
+    "byteCount": 292,
+    "sha256": "b824ac6c83e3c7358f0770cffa603a2e11939cefde6a1c449aaffccb21d8ab63",
+    "exifPresent": false,
+    "fixtureCaptureTimePresent": false,
+    "fixtureGpsDatePresent": false
+  },
+  "identicalDecodedPixelsWithAndWithoutExif": true,
+  "differentFileHashesWithAndWithoutExif": true,
+  "reportedLocation": {
+    "latitude": 1.25,
+    "longitude": 2.5,
+    "accuracy": 12,
+    "positionTimestampPresent": true,
+    "testClockWindow": true
+  },
+  "permissionsPolicyBlocked": {
+    "location": 1,
+    "camera": "NotAllowedError"
+  }
+}
