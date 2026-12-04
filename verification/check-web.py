@@ -207,7 +207,7 @@ def verify(port):
     origin = f"http://127.0.0.1:{port}"
     secret = secrets.token_hex(32)
     with (PG["disposable_database"](trace_sql=True) as pg_socket,
-          disposable_issuer(origin + "/mcp", fixture_id("player")) as issuer,
+          disposable_issuer(origin + "/mcp", "mcp-test-player") as issuer,
           disposable_web_issuer(fixture_id("morning")) as oidc):
         db_log = Path(pg_socket).resolve() / "pg.log"
         app_log = Path(pg_socket).resolve() / "next-server.log"
@@ -222,7 +222,9 @@ def verify(port):
             query(migration.read_text())
         query((ROOT / "verification/fixtures/quest-courses.sql").read_text())
         query(f"""INSERT INTO participant_web_identities (issuer, subject, account_id)
-                  VALUES ('{oidc["settings"]["LOCATIONQUEST_OIDC_ISSUER"]}', 'enrolled-player', md5('player')::uuid)""")
+                  VALUES ('{oidc["settings"]["LOCATIONQUEST_OIDC_ISSUER"]}', 'enrolled-player', md5('player')::uuid),
+                    ('{issuer["settings"]["LOCATIONQUEST_MCP_ISSUER"]}', 'mcp-test-player', md5('player')::uuid),
+                    ('{issuer["settings"]["LOCATIONQUEST_MCP_ISSUER"]}', 'mcp-test-visitor', md5('visitor')::uuid)""")
         writes = measure_writes(query, db_log)
 
         app_env = {
@@ -342,7 +344,7 @@ def verify(port):
             status, _, inbox = request("GET", "/runs/" + fixture_id("morning"), Cookie=cookie)
             assert status == 200 and "수령한 미션" in inbox and 'href="/quests/' + issue + '"' in inbox
             assert "미션 수락" not in inbox
-            check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, fixture_id("visitor"), issuer, cookie, (app_log, db_log))
+            check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, fixture_id("player"), issuer, cookie, (app_log, db_log))
             obsolete = "/api/quests/" + issue + "/hint"
             before_writes = writes()
             assert request("GET", obsolete, Cookie=cookie)[0] == 404
