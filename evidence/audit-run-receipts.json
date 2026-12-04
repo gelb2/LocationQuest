@@ -17,10 +17,10 @@
   },
   {
     "ids": ["A0932"],
-    "status": "fail",
-    "candidate": "2c5b6d57b07cdc6455da088eb7c1624b1994588a",
-    "environment": "맥미니 Safari 27.0.1, 송정교 3D 낮의 가까이 보기",
-    "observation": "맞은편 차도 아래를 마른 지형의 흙 경사로 연결했다. 앞쪽 차도 가장자리에는 짧은 검은 선과 흙 경계가 남았다.",
+    "status": "pass",
+    "candidate": "4f6cbb342ce0eb886bdd5274170540b23eb12fd4",
+    "environment": "맥미니 Safari 3D 캔버스의 낮·저녁 가까이 보기, Chrome의 내려다본 구도",
+    "observation": "상판을 접속 도로 높이에 맞춘 뒤 차도와 상판이 이어졌고 검은 삼각형과 선이 없었다.",
     "evidence": ["evidence/verification.md"]
   },
   {
