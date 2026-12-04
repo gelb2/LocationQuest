@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { notFound, redirect } from 'next/navigation'
 import { locationAnswer } from '@/entities/account/web.server'
 import { ClaimReward } from '@/features/claim-reward'
@@ -9,7 +8,8 @@ import { DistanceNote } from '@/entities/quest/distance-note'
 import { Grade } from '@/entities/quest/grade'
 import { checkingPhoto, courseJourney, foundCount, missionPlace } from '@/entities/quest/journey.server'
 import { MissionMap } from '@/entities/quest/mission-map'
-import { FoundPhoto, hasStill, PlaceStill } from '@/entities/quest/place-still'
+import { Steps } from '@/entities/quest/board'
+import { FoundPhoto, PlaceStill } from '@/entities/quest/place-still'
 import { WayThere } from '@/entities/quest/way-there'
 import { raceGap } from '@/entities/quest/race'
 import { courseRace, ownedQuest } from '@/entities/quest/web.server'
@@ -50,18 +50,14 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     {quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : questStateLabel[quest.state]}</p>
   return <article className={'sheet quest ' + quest.state + (fresh ? ' fresh' : '')}>
     {quest.state === 'approved' ? <FoundPhoto place={quest.place} photoId={step?.photoId ?? null} />
-      : canSubmit && !hasStill(quest.place) ? <MissionMap spot={quest.spot} place={quest.place} /> : <PlaceStill place={quest.place} />}
+      : canSubmit ? <MissionMap spot={quest.spot} place={quest.place} /> : <PlaceStill place={quest.place} />}
     {quest.state === 'approved' && state}
     <h1>{quest.place}</h1>
     {quest.state !== 'approved' && quest.state !== 'issued' && state}
     {canSubmit && <QuestTimer issueId={id} serverNow={quest.serverNow} deadlineAt={quest.deadlineAt} />}
-    {journey && <div className="tally">
-      <p>{complete ? '코스를 완주했습니다.' : `${journey.places}곳 중 ${journey.found.length}곳을 찾았습니다.`}
-        {step?.seconds ? ` ${durationLabel(step.seconds)} 만에 찍었습니다.` : ''}</p>
-      <div className="bar" role="progressbar" aria-label="코스 진행" aria-valuemax={journey.places} aria-valuenow={journey.found.length}>
-        <i style={{ width: journey.found.length / (journey.places || 1) * 100 + '%', '--from': 1 - 1 / (journey.found.length || 1) } as CSSProperties} />
-      </div>
-    </div>}
+    {journey && <Steps name="코스" done={journey.found.length} places={journey.places}>
+      {complete ? '코스를 완주했습니다.' : `${journey.places}곳 중 ${journey.found.length}곳을 찾았습니다.`}{step?.seconds ? ` ${durationLabel(step.seconds)} 만에 찍었습니다.` : ''}
+    </Steps>}
     {quest.state !== 'approved' && <p className="order">{quest.action}</p>}
     {ended[quest.state] && !quest.reviewReason && <p>{ended[quest.state]}{again && ' 한 번 더 할 수 있습니다.'}</p>}
     {quest.state === 'in_review' && <p>{checking ? '사진을 확인하고 있습니다. 기다리지 않고 다음 미션을 할 수 있습니다.'

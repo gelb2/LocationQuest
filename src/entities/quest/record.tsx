@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import type { ParticipantRecord } from './server/ranking-repository'
 import { Grade } from './grade'
 
@@ -11,10 +12,10 @@ export function RecordCard({ record, points }: { record: ParticipantRecord; poin
   return <>
     <Grade done={record.done} />
     <dl className="record">
-      <div><dt>찾은 장소</dt><dd>{record.done}곳</dd></div>
-      <div><dt>점수</dt><dd>{points.toLocaleString('ko-KR')}점</dd></div>
-      <div><dt>완주한 코스</dt><dd>{record.courses}개</dd></div>
-      <div><dt>연속 기록</dt><dd>{record.currentStreak}일</dd></div>
+      <div><Icon name="place" /><dt>찾은 장소</dt><dd>{record.done}곳</dd></div>
+      <div><Icon name="star" /><dt>점수</dt><dd>{points.toLocaleString('ko-KR')}점</dd></div>
+      <div><Icon name="flag" /><dt>완주한 코스</dt><dd>{record.courses}개</dd></div>
+      <div><Icon name="fire" /><dt>연속 기록</dt><dd>{record.currentStreak}일</dd></div>
     </dl>
     {record.done > 0 && <>
       {record.bestStreak > record.currentStreak && <p className="facts">가장 길게 {record.bestStreak}일 이어졌습니다.</p>}

@@ -34,7 +34,7 @@ export function CoursePicker({ courses, near: wanted = '' }: { courses: ListedCo
   const visible = all || region || rows.length <= shown + 1 ? rows.length : shown
   return <>
     {courses.length > shown && <div className="city">
-      <img src="/maps/city.webp" width={760} height={681} alt="경기도 광주시 지도" loading="lazy" />
+      <img src="/maps/city.webp" width={380} height={340} alt="경기도 광주시 지도" loading="lazy" />
       {Object.entries(courseRegions).map(([name, at]) => {
         const count = courses.filter(course => course.region === name).length
         return count > 0 && <button key={name} type="button" className="secondary" aria-pressed={region === name}
