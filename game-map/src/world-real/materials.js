@@ -19,7 +19,8 @@ export async function mappedMaterials(renderer, data, compact) {
     throw new Error('경안천 표면 재질을 열 수 없습니다.');
   }
   const [land,concrete,turf]=results.map(result=>result.value);
-  const roofs = ['#6f8f78','#9b9c90','#628870','#9d9482','#7f8a83'].map(color=>material({ color,roughness:.85,...concrete }));
+  const roofs = districtPalette.map(({ roof }) => material({ ...concrete, color: roof, roughness: .85 }));
+  const roofTiles = ['#4a545c', '#7b4b3a', '#3f5d68'].map(color => material({ ...concrete, color, roughness: .78, side: THREE.DoubleSide }));
   const facades = districtPalette.map((palette,index)=>facadeMaterial(palette,index,concrete.normalMap));
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const ground = material(groundOptions);
@@ -47,6 +48,6 @@ export async function mappedMaterials(renderer, data, compact) {
     bridge:material({ ...concrete,color:'#afb3aa',roughness:.7,side:THREE.DoubleSide }),
     deck: material({ ...concrete, color:'#827b6e', roughness:.87 }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
-    roofs,facades,
+    roofs,facades,roofTiles,
   };
 }

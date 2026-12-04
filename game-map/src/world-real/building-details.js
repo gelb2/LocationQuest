@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { hashId } from '../mapped/spatial.js';
+import { tiledRoof } from './buildings.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { roadIsFootpath } from './road-edges.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
@@ -70,12 +71,14 @@ export function assembleBuildingDetails(group, data, ground, replaced, compact) 
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM;
     const shops = item.shops ?? [];
+    const tiled = Boolean(tiledRoof(item));
     let longest, fronts = 0;
     for (let index = 1; index < item.ring.length; index++) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);
       if (wall.length < .6) continue;
       if (!longest || wall.length > longest.length) longest = wall;
-      relief(batches.ledge, wall, 0, wall.length, roofY - .18, roofY + .72, -.22, .10);
+      if (!tiled) relief(batches.ledge, wall, 0, wall.length, roofY - .18, roofY + .72, -.22, .10);
+      else relief(batches.ledge, wall, 0, wall.length, roofY - .12, roofY + .06, -.1, .38);
       if (wall.length < 4.2 || !shops.length) continue;
       const [mx, , mz] = wall.at(wall.length / 2, 0, 0);
       if (![3, 6, 10, 14].some(reach => onRoad(...wall.at(wall.length / 2, 0, reach).filter((_, axis) => axis !== 1)))) continue;
@@ -105,7 +108,7 @@ export function assembleBuildingDetails(group, data, ground, replaced, compact) 
       fronts += bays;
     }
     const [x, z] = item.point;
-    if (!longest || longest.length < 8 || item.heightM > 40 || !containsPoint(item, item.point)) continue;
+    if (tiled || !longest || longest.length < 8 || item.heightM > 40 || !containsPoint(item, item.point)) continue;
     const [ox, , oz] = longest.at(0, 0, 0), [tx, , tz] = longest.at(1, 0, 0);
     const turn = Math.atan2(tz - oz, tx - ox);
     const fits = (dx, dz) => [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]].every(([u, v]) => containsPoint(item, [x + dx + u, z + dz + v]));
