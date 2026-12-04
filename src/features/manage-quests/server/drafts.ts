@@ -1,5 +1,6 @@
 import 'server-only'
 import type { PoolClient } from 'pg'
+import { listPrograms } from '@/entities/program/web.server'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
 import type { EditorialPlace, QuestDraft } from '../contract'
@@ -69,11 +70,11 @@ export async function listQuestWork() {
          course.distribution_version AS "distributionVersion" FROM course_runs course
        LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
        ORDER BY course.course_version DESC, course.run_id LIMIT 50`),
-    db().query<{ id: string }>('SELECT program_id AS id FROM programs ORDER BY program_id LIMIT 50'),
+    listPrograms(),
     db().query<{ code: string }>(`SELECT DISTINCT version.area_code AS code FROM places place JOIN place_versions version
       ON version.place_version_id = place.current_public_version_id WHERE place.status = 'active' ORDER BY code LIMIT 100`),
   ])
-  return { drafts: drafts.rows, courses: courses.rows, programs: programs.rows, areas: areas.rows }
+  return { drafts: drafts.rows, courses: courses.rows, programs, areas: areas.rows }
 }
 
 export async function placeOptions(areaCode: string) {

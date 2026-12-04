@@ -32,3 +32,5 @@ node scripts/publish-quest-course.mjs reviewed-course.json --publish <미리보�
 ## 운영 CMS와 코스 입력
 
 운영 화면은 같은 공개 장소·검수 입구·상품의 유효 관측을 사용해 퀘스트 초안을 관리한다. 게시 시 미리보기와 현재 자료를 다시 대조하고 공개 판본을 보존한다. 역할, 중지, 보안과 시험 순서는 [운영 CMS 정본](OPERATOR-SECURITY-CANON.md)을 따른다.
+
+새 코스는 운영자가 미리 등록한 프로그램을 선택한다. 공개한 뒤 프로그램에 등록된 사람만 제안을 받는다. [프로그램 등록](OPERATOR-SECURITY-CANON.md#프로그램과-참가자)

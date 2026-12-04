@@ -2,10 +2,11 @@
 
 import { useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { programLabel, type ProgramOption } from '@/entities/program/contract'
 import { questAdminMessage, questAdminRequest } from '../api/admin-quests'
 import type { QuestDraft } from '../contract'
 
-export function CreateDraftForm({ programs, areas }: { programs: { id: string }[]; areas: { code: string }[] }) {
+export function CreateDraftForm({ programs, areas }: { programs: ProgramOption[]; areas: { code: string }[] }) {
   const router = useRouter()
   const key = useRef<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -32,8 +33,8 @@ export function CreateDraftForm({ programs, areas }: { programs: { id: string }[
   return <form className="review-form operator-form" onSubmit={submit}>
     <label>코스 이름<input required maxLength={120} name="title" /></label>
     <label>프로그램<select required name="program">{programs.map(program =>
-      <option key={program.id} value={program.id}>{program.id}</option>)}</select></label>
-    <label>지역<select required name="area">{areas.map(area => <option key={area.code}>{area.code}</option>)}</select></label>
+      <option key={program.id} value={program.id}>{programLabel(program)}</option>)}</select></label>
+    <label>지역 코드<select required name="area">{areas.map(area => <option key={area.code}>{area.code}</option>)}</select></label>
     <button type="submit" disabled={busy}>초안 만들기</button>
     {message && <p role="status">{message}</p>}
   </form>

@@ -23,7 +23,10 @@ export default async function AdminQuests() {
           <Link href={'/admin/quests/' + draft.id}>{draft.title}</Link>
           <div>{draft.areaCode} · 초안 {draft.revision}</div>
         </li>)}</ul> : <p>편집 중인 코스가 없습니다.</p>}
-        {canEdit && <><h2>새 코스</h2><CreateDraftForm programs={work.programs} areas={work.areas} /></>}
+        {canEdit && <><h2>새 코스</h2>
+          {canPublish && !work.programs.length && <p><Link href="/admin/programs">프로그램 등록</Link></p>}
+          <CreateDraftForm programs={work.programs} areas={work.areas} />
+        </>}
       </section>
       <section className="quest-preview">
         <h2>게시한 코스</h2>
