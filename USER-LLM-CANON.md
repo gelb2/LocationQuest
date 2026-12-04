@@ -25,3 +25,11 @@
 ## 로컬 설정
 
 `LOCATIONQUEST_MCP_LAB=1`일 때만 시험한다. `LOCATIONQUEST_MCP_ORIGIN`은 게임의 루프백 주소, `LOCATIONQUEST_MCP_ISSUER`는 인가 서버의 루프백 발급자 주소, `LOCATIONQUEST_MCP_INTROSPECTION_URL`은 같은 주소의 토큰 상태 조회 경로다. 상태 조회 서비스 계정은 `LOCATIONQUEST_MCP_INTROSPECTION_CLIENT_ID`와 `LOCATIONQUEST_MCP_INTROSPECTION_CLIENT_SECRET`을 서버 전용으로 주입한다. 로컬 회귀 시험은 일회용 값과 대역을 만든다. 게임에 로그인하거나 미션을 수락할 때 이 설정을 요구하지 않는다. 로컬 읽기 도구 한도는 계정당 분당 20회로 시험한다. 이 한도는 단일 시험 프로세스의 값이다.
+
+## 운영 후보 검사
+
+실제 HTTPS 게임 주소와 승인된 HTTPS 인가 서버 주소를 지정해 `node scripts/check-mcp-deployment.mjs <게임 주소> <인가 서버 주소>`를 실행한다. 승인 전 도구 응답의 401 안내, 대상 리소스와 권한, 인가 서버 발견 문서, PKCE S256, 클라이언트 등록 방식, 토큰 철회와 상태 조회 주소를 검사한다. 허용한 동일 인가 서버 출처에 있는 주소만 사용한다. [MCP HTTP 인가](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) · [ChatGPT 플러그인 인가](https://developers.openai.com/plugins/build/auth)
+
+인가 서버가 발급한 읽기 전용 시험 토큰을 서버 전용 `LOCATIONQUEST_MCP_QA_BEARER`로 주입하면 SDK 초기화·도구 목록·응답 범위를 추가 확인한다. 응답에는 상태 또는 미션의 공개 장소·지시·촬영점만 포함된다. 비교할 때 운영자가 승인한 시험 계정만 사용한다. 이 검사는 토큰·인가 코드·응답 본문을 출력하지 않는다.
+
+실제 AI 호스트의 사용자 승인과 해제, 청구는 호스트 안에서 각각 확인한다. 연결을 해제하고 같은 토큰이 거절되는지 재확인한다. 운영 청구 결과와 게임 서버 비용은 별도로 기록한다.
