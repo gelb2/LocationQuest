@@ -49,6 +49,13 @@ node scripts/apply-migrations.mjs --sql lq_web lq_inspector 27
 
  익명 참가와 닉네임 로그인에는 `LOCATIONQUEST_WEB_ORIGIN`이 필요하다. 운영자 인증 앱 키는 `LOCATIONQUEST_OPERATOR_KEY`로 암호화한다. SNS 연동에 쓸 OIDC 클라이언트는 아직 등록하지 않았다.
 
+### 일반 공개 전 순서
+
+1. [사업자 정보 여섯 개](PRIVACY-CANON.md#사용자가-할-일)를 넣고 배포해 처리방침, 위치 약관과 동의 화면을 확인한다.
+2. Neon 요금제를 정한다. 무료는 [한 달 400시간이 지나면 멈추고](https://neon.com/docs/introduction/plans) 6시간 전까지만 되돌린다. [Launch](https://neon.com/pricing)는 최소 요금 없이 CU-시간당 0.106달러이고 7일 전까지 되돌린다. 가장 작은 DB를 한 달 내내 켜면 약 19달러다.
+3. DB와 사진을 [백업](#로컬-사진-백업과-복원)한다.
+4. Vercel 프로젝트의 로그인 보호를 끈다.
+
 ## 2. 첫 운영 방식과 공급사 의존성
 
 - **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 예약 실행은 만료 상태 정리·수입·백로그 처리에 사용한다. Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
