@@ -30,7 +30,7 @@ export async function participantQuests(accountId: string) {
      JOIN quest_issues issue USING (participation_id)
      JOIN quest_definitions definition USING (definition_id)
      JOIN place_versions place USING (place_version_id)
-     LEFT JOIN test_reward_awards award ON award.issue_id = issue.issue_id
+     LEFT JOIN test_reward_awards award ON award.issue_id = issue.issue_id AND issue.state = 'approved'
      LEFT JOIN test_reward_claims claim ON claim.award_id = award.award_id
      WHERE participant.account_id = $1
      ORDER BY (award.award_id IS NOT NULL AND claim.award_id IS NULL) DESC, issue.started_at DESC, issue.issue_id LIMIT 30`,
@@ -62,6 +62,7 @@ export async function claimedPoints(accountId: string) {
     `SELECT coalesce(sum(award.amount), 0)::integer AS points
      FROM program_participations participant
      JOIN test_reward_awards award USING (participation_id) JOIN test_reward_claims claim USING (award_id)
+     JOIN quest_issues issue ON issue.issue_id = award.issue_id AND issue.state = 'approved'
      WHERE participant.account_id = $1`, [accountId],
   )
   return row.points

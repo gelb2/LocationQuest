@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ReviewForm } from '@/features/review-evidence'
+import { DecisionHistory, ReviewForm } from '@/features/review-evidence'
 import { reviewQueue, reviewState } from '@/features/review-evidence/web.server'
 import { requireUuid } from '@/shared/http/response'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
@@ -37,6 +37,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         next={'/admin/submissions' + (next ? '/' + next.id : '')} />}
     {item.state !== 'in_review' && <><p className="state approved">판정이 저장됐습니다.</p>
       {next ? <ButtonLink href={'/admin/submissions/' + next.id}>다음 사진 심사</ButtonLink> : <p>심사할 사진이 더 없습니다.</p>}</>}
+    {item.history.length > 0 && <DecisionHistory id={id} item={item} />}
     <p className="back"><Link href="/admin/submissions">사진 심사 목록</Link></p>
     </div>
   </section>

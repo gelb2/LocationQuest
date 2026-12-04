@@ -7,7 +7,10 @@ export type PlaceOutcome = {
   photos: number; outsideRadius: number; distanceMeters: number | null; seconds: number | null
 }
 
-/** How each place went in the last `days` days. A large median distance means its photo point is probably off. */
+/**
+ * How each place went in the last `days` days. Photos count while the photo point they were taken for has not moved,
+ * so a large median distance means the point is probably off now.
+ */
 export async function placeOutcomes(days = 30) {
   const { rows } = await db().query<PlaceOutcome>(
     `SELECT place.place_id AS id, version.name, version.area_code AS "areaCode",
@@ -25,7 +28,10 @@ export async function placeOutcomes(days = 30) {
      JOIN places place USING (place_id)
      JOIN place_versions version ON version.place_version_id = place.current_public_version_id
      LEFT JOIN quest_missed_attempts missed ON missed.issue_id = issue.issue_id
-     LEFT JOIN quest_submissions photo ON photo.issue_id = issue.issue_id
+     LEFT JOIN place_entrance_versions taken ON (taken.place_version_id, taken.entrance_id) = (definition.place_version_id, definition.entrance_id)
+     LEFT JOIN place_entrance_versions spot ON (spot.place_version_id, spot.entrance_id, spot.latitude, spot.longitude)
+       = (place.current_public_version_id, taken.entrance_id, taken.latitude, taken.longitude)
+     LEFT JOIN quest_submissions photo ON photo.issue_id = issue.issue_id AND spot.entrance_id IS NOT NULL
      LEFT JOIN capture_sessions capture ON capture.capture_session_id = photo.capture_session_id
      WHERE issue.started_at > statement_timestamp() - make_interval(days => $1)
      GROUP BY place.place_id, version.name, version.area_code

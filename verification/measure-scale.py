@@ -53,6 +53,9 @@ INSERT INTO quest_submissions SELECT md5('photo ' || id)::uuid, id, md5('capture
   CASE state WHEN 'approved' THEN 'approved' ELSE 'pending' END FROM work WHERE state <> 'expired';
 INSERT INTO evidence_files (submission_id, object_key, object_version, sha256, byte_count, media_type, inspection_state, preview_version)
   SELECT md5('photo ' || id)::uuid, gen_random_uuid(), 'v', sha256(id::text::bytea), 1000, 'image/jpeg', 'ready', 'p' FROM work WHERE state <> 'expired';
+INSERT INTO quest_reviews (issue_id, submission_id, reviewer_id, request_key, state_version, decision, reason, reviewed_at)
+  SELECT id, md5('photo ' || id)::uuid, '00000000-0000-4000-8000-000000000015', 'location', 3, 'approved', '촬영 지점 15m 안에서 찍은 사진입니다.', at + interval '10 minutes'
+  FROM work WHERE state = 'approved';
 INSERT INTO evidence_jobs (submission_id, state, attempt) SELECT md5('photo ' || id)::uuid, 'done', 1 FROM work WHERE state <> 'expired';
 INSERT INTO test_reward_awards (award_id, issue_id, participation_id) SELECT md5('award ' || id)::uuid, id, md5('joined ' || n)::uuid FROM work WHERE state = 'approved';
 INSERT INTO test_reward_claims (award_id) SELECT md5('award ' || id)::uuid FROM work WHERE state = 'approved' AND slot > 2;
@@ -105,8 +108,8 @@ def main(rounds=15):
                 except ConnectionRefusedError:
                     time.sleep(0.1)
             cookie = request("POST", "/api/local-session", Origin=origin, Authorization="Bearer " + secret)[1].split(";", 1)[0]
-            pages = ["/", "/runs/" + run, "/quests/" + own, "/api/rankings", "/api/rankings?course=" + run, "/api/me/record", "/api/me/places",
-                     "/admin", "/admin/submissions", "/admin/submissions/" + photo, "/admin/places", "/admin/programs", "/admin/quests"]
+            pages = ["/", "/runs/" + run, "/quests/" + own, "/api/rankings", "/api/rankings?course=" + run, "/api/me/record", "/api/me/places", "/api/me/photos",
+                     "/admin", "/admin/submissions", "/admin/submissions/" + photo, "/admin/submissions/decided", "/admin/outcomes", "/admin/places", "/admin/programs", "/admin/quests"]
             report = {"rows": json.loads(query("SELECT json_object_agg(relname, reltuples::int) FROM pg_class WHERE relkind = 'r' AND reltuples > 4000")), "ms": {}}
             for path in pages:
                 times = []
