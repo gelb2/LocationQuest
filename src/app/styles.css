@@ -139,6 +139,9 @@ progress::-moz-progress-bar { background: #fac84d; }
 .ranking .place-no { flex: none; width: 28px; font-weight: 800; font-size: 1.25rem; }
 .ranking .me { background: #fac84d; font-weight: 700; }
 
+.race li { flex-wrap: wrap; padding-block: 10px; }
+.race progress { margin: 0; }
+
 /* Mission */
 .mission-offer h2 { margin-top: 0; }
 .distance { margin: 0 0 16px; padding: 10px 14px; border-inline-start: 4px solid #fac84d; background: #e8efeb; }
@@ -287,6 +290,7 @@ summary { min-height: 48px; padding-block: 11px; }
   .sheet:is(.home, .run) { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
   .lead .still { width: calc(100% + 24px); margin-right: 0; }
   .rest > :is(h2, .score):first-child { margin-top: 0; }
+  .run .lead > .still { height: auto; }
   .sheet.quest { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-content: start; }
   .quest > * { grid-column: 2; }
   .quest > .still:first-child { grid-column: 1; grid-row: 1 / span 20; width: calc(100% + 24px); height: calc(100% + 48px); min-height: 420px; margin: -24px 0 -24px -24px; }

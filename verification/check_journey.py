@@ -1,5 +1,6 @@
 """Open the participant pages before joining, after joining, with a missed place and after finishing a course."""
 import json
+import re
 
 from check_web_oidc import HOST, ORIGIN
 
@@ -41,4 +42,17 @@ def check_journey(request, query, fixture_id, area):
     assert "코스 완주" in call("GET", "/runs/" + run, cookie)[1] and "시내 도장" in call("GET", "/runs/" + run, cookie)[1]
     record = call("GET", "/account", cookie)[1]
     assert "장소 도감" in record and "동네 도장 1 / 6" in record
-    print("참가 전 코스 소개, 비공개 코스 차단, 놓친 장소와 코스 완주 화면을 확인했습니다.")
+    code = re.search(r"with=([0-9a-f]{12})", call("GET", "/runs/" + run, cookie)[1])[1]
+    assert call("POST", "/api/runs/" + run + "/race?with=" + code)[0] == 401
+    shown = call("GET", "/runs/" + run + "?with=" + code)[1]
+    assert "서로의 찾은 수와 시간을 봅니다." in shown and "시작 전" in shown and account not in shown
+    friend = call("POST", "/api/programs/" + program + "/join")[2]
+    assert "시작 전" not in call("GET", "/runs/" + run, friend)[1]
+    assert call("POST", "/api/runs/" + run + "/race?with=" + code, friend)[0] == 200 and call("POST", "/api/runs/" + run + "/race?with=nothing", friend)[0] == 400
+    for player in (cookie, friend):
+        assert call("GET", "/runs/" + run, player)[1].count("<strong>시작 전</strong>") == 2
+    assert account not in call("GET", "/runs/" + run, friend)[1]
+    query("""UPDATE accounts SET closed_at = now() WHERE account_id = (
+      SELECT account_id FROM race_friends JOIN program_participations ON participation_id = guest_id)""")
+    assert query("SELECT count(*) FROM race_friends") == "0" and "<strong>시작 전</strong>" not in call("GET", "/runs/" + run, cookie)[1]
+    print("참가 전 코스 소개, 비공개 코스 차단, 놓친 장소와 코스 완주, 친구와 겨루기 화면을 확인했습니다.")

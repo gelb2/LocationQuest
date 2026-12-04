@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { courseRegions } from '@/entities/quest/course-notes'
 import type { Spot } from '@/entities/quest/distance'
 import { positionNow } from '@/entities/quest/position'
@@ -24,9 +24,6 @@ export function PointPicker({ value, onChange }: { value?: Spot; onChange: (spot
     setMessage('')
     onChange(coords)
   }
-  useEffect(() => {
-    if (!value) navigator.permissions?.query({ name: 'geolocation' }).then(state => state.state === 'granted' && void here(), () => undefined)
-  }, [])
 
   function pick(left: number, top: number) {
     setCity(false)
@@ -51,7 +48,7 @@ export function PointPicker({ value, onChange }: { value?: Spot; onChange: (spot
     </>}
     {message && <p role="status">{message}</p>}
     <div className="pair">
-      <button type="button" className="secondary" onClick={here}>현재 위치</button>
+      <button type="button" className={value || city ? 'secondary' : undefined} onClick={here}>현재 위치</button>
       <button type="button" className="secondary" aria-pressed={city} onClick={() => setCity(!city)}>{value ? '다른 동네' : '지도에서 고르기'}</button>
     </div>
   </div>

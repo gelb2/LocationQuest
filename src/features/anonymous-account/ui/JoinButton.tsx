@@ -10,7 +10,8 @@ function cameraBlocked() {
   return navigator.mediaDevices ? '' : '이 브라우저에서는 카메라를 열 수 없습니다. Safari나 Chrome에서 여세요.'
 }
 
-export function JoinButton({ programId, runId }: { programId: string; runId: string }) {
+/** `race` is the code of the friend whose link was opened. */
+export function JoinButton({ programId, runId, race }: { programId: string; runId: string; race?: string }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -22,7 +23,7 @@ export function JoinButton({ programId, runId }: { programId: string; runId: str
       setMessage('')
       try {
         await sessionRequest('/api/programs/' + programId + '/join')
-        router.push('/runs/' + runId)
+        router.push('/runs/' + runId + (race ? '?with=' + race : ''))
         router.refresh()
       } catch (error) {
         setMessage((error as Error).message)
