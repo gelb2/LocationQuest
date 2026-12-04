@@ -11,4 +11,5 @@ if ! git diff --quiet origin/main origin/develop; then
   git fetch -q --prune; git fetch origin main:main >/dev/null 2>&1
 fi
 git diff --quiet origin/main origin/develop && echo "main = develop" || { echo "main differs from develop"; exit 1; }
-vercel deploy --prod --yes 2>&1 | grep -E 'readyState|rror' | head -2
+OUT=$(vercel deploy --prod --yes 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
+echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version. See: vercel inspect <url> --logs"; exit 1; }
