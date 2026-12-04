@@ -7,7 +7,7 @@ export const runtime = 'nodejs'
 export async function GET(_request: Request, { params }: { params: Promise<{ submissionId: string }> }) {
   try {
     const actor = await requireActor()
-    return json(await readPlaceSubmission(actor.accountId, requireUuid((await params).submissionId)))
+    return json(await readPlaceSubmission(actor.accountId, requireUuid((await params).submissionId), actor.operatorVerified))
   } catch (error) {
     return errorResponse(error)
   }

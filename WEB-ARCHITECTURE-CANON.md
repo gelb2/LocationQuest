@@ -20,6 +20,8 @@ OpenID Connect 연결은 HTTPS 게임 출처, 인가 서버, 클라이언트 자
 
 ## 약식 FSD와 의존성
 
+운영 CMS 화면과 브라우저 BFF의 인증·권한 확인, 요청 범위와 비공개 응답은 [운영 CMS·계정·웹 보안 정본](OPERATOR-SECURITY-CANON.md)을 따른다. Next.js 진입점은 기능별 서버 모듈을 호출한다.
+
 | 계층 | 책임 | 접근 범위 |
 | --- | --- | --- |
 | `src/app` | Next 페이지·레이아웃·Route Handler, 인증된 요청 진입, 화면 조립과 HTTP 결과 변환 | 명시된 기능·도메인·공통 진입점 |

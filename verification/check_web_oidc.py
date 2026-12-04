@@ -50,6 +50,7 @@ def disposable_web_issuer(run_id):
                     "LOCATIONQUEST_WEB_ORIGIN": ORIGIN, "LOCATIONQUEST_OIDC_ISSUER": issuer,
                     "LOCATIONQUEST_OIDC_CLIENT_ID": client, "LOCATIONQUEST_OIDC_CLIENT_SECRET": secret,
                     "LOCATIONQUEST_OIDC_COOKIE_KEY": token_urlsafe(32), "LOCATIONQUEST_OIDC_RUN_ID": run_id,
+                    "LOCATIONQUEST_OPERATOR_OIDC_ACR": "urn:locationquest:fixture:mfa",
                     "NODE_EXTRA_CA_CERTS": cert,
                 },
                 "request": request,
@@ -70,8 +71,9 @@ def check_web_oidc(request, query, course, fixture, logs):
     def header(values, name):
         return next(value for label, value in values if label.lower() == name)
 
-    def begin():
-        status, headers, _ = call("POST", "/api/session/start", Origin=ORIGIN)
+    def begin(operator=False):
+        path = "/api/session/start?mode=operator" if operator else "/api/session/start"
+        status, headers, _ = call("POST", path, Origin=ORIGIN)
         assert status == 303
         sealed = header(headers, "set-cookie")
         assert sealed.startswith("__Host-lq-signin=")
@@ -82,6 +84,8 @@ def check_web_oidc(request, query, course, fixture, logs):
         assert params["redirect_uri"] == CALLBACK and params["code_challenge_method"] == "S256"
         assert params["state"] not in sealed and params["nonce"] not in sealed
         assert "code_verifier" not in params
+        if operator:
+            assert params["acr_values"] == fixture["settings"]["LOCATIONQUEST_OPERATOR_OIDC_ACR"] and params["max_age"] == "0"
         return sealed.split(";", 1)[0], params
 
     def authorize(params, decision):
@@ -132,6 +136,51 @@ def check_web_oidc(request, query, course, fixture, logs):
     live_cookie = session_cookie(headers)
     raw = live_cookie.split("=", 1)[1]
     assert query("SELECT count(*) FROM participant_web_sessions") == "1"
+
+    issuer = fixture["settings"]["LOCATIONQUEST_OIDC_ISSUER"]
+    player = query(f"SELECT bootstrap_operator('{issuer}', 'enrolled-player', '격리 운영 시험')")
+    account_path = "/api/admin/accounts/" + player + "/roles"
+    assert call("GET", account_path, live_cookie)[0] == 403
+    assert call("GET", "/admin/accounts", live_cookie)[0] == 404
+    assert call("GET", "/api/admin/place-submissions", live_cookie)[0] == 403
+    assert call("POST", "/api/place-submissions", live_cookie, Origin=ORIGIN, body=json.dumps({"publishReason": "시험"}),
+                **{"Content-Type": "application/json"})[0] == 403
+
+    for decision in ("wrong-acr", "missing-auth-time", "old-auth-time"):
+        challenge, setup = begin(operator=True)
+        entries, body = finish(authorize(setup, decision), challenge)
+        assert '/admin?signin=retry' in body
+        assert not any(name.lower() == "set-cookie" and value.startswith("__Host-lq-session=") for name, value in entries)
+
+    challenge, setup = begin(operator=True)
+    entries, body = finish(authorize(setup, "valid"), challenge)
+    assert 'url=/admin' in body
+    operator_cookie = session_cookie(entries)
+    assert "최고관리자" in call("GET", "/admin", operator_cookie)[2]
+    status, entries, body = call("GET", account_path, operator_cookie)
+    assert status == 200 and json.loads(body)["version"] == 2
+    assert "no-store" in header(entries, "cache-control") and "frame-ancestors 'none'" in header(entries, "content-security-policy")
+
+    def patch(target, role, granted, version, expected):
+        path = "/api/admin/accounts/" + target + "/roles"
+        response = call("PATCH", path, operator_cookie, Origin=ORIGIN,
+                        body=json.dumps({"role": role, "granted": granted, "version": version, "reason": "시험 권한 변경"}),
+                        **{"Content-Type": "application/json"})
+        assert response[0] == expected, response[2]
+        return json.loads(response[2])
+
+    assert patch(player, "super_admin", False, 2, 409)["code"] == "LAST_SUPER_ADMIN"
+    visitor = query("SELECT md5('visitor')::uuid")
+    assert patch(visitor, "quest_editor", True, 1, 200)["outcome"] == "changed"
+    assert patch(visitor, "quest_editor", False, 1, 409)["code"] == "ROLE_VERSION_CHANGED"
+    assert patch(visitor, "quest_editor", True, 2, 200)["outcome"] == "unchanged"
+    assert patch(visitor, "quest_editor", False, 2, 200)["outcome"] == "changed"
+    assert query(f"SELECT count(*) FROM operator_role_audit WHERE account_id = '{visitor}'") == "2"
+    query("UPDATE participant_web_sessions SET operator_authenticated_at = statement_timestamp() - interval '31 minutes' "
+          "WHERE operator_authenticated_at IS NOT NULL")
+    assert call("GET", account_path, operator_cookie)[0] == 403 and offers(operator_cookie) == 200
+    assert call("POST", "/api/session/end", operator_cookie, Origin=ORIGIN)[0] == 303
+    assert query("SELECT count(*) FROM participant_web_sessions") == "1"
     assert raw not in query("SELECT row_to_json(s) FROM participant_web_sessions s")
     assert offers(live_cookie) == 200
     assert 'href="/runs/' + course + '"' in call("GET", "/", live_cookie)[2]
@@ -153,7 +202,6 @@ def check_web_oidc(request, query, course, fixture, logs):
     assert offers(live_cookie) == 401 and offers(second_cookie) == 200
     assert query("SELECT count(*) FROM participant_web_sessions") == "1"
 
-    issuer = fixture["settings"]["LOCATIONQUEST_OIDC_ISSUER"]
     query(f"""BEGIN;
               DELETE FROM participant_web_identities WHERE issuer = '{issuer}' AND subject = 'enrolled-player';
               INSERT INTO participant_web_identities (issuer, subject, account_id)
@@ -173,3 +221,4 @@ def check_web_oidc(request, query, course, fixture, logs):
             if len(value) >= 24 and not value.startswith("https://"):
                 assert value not in contents
     print("HTTPS OIDC 서명·PKCE·nonce, 승인 재전송의 세션 보존, 개별 로그아웃과 계정 재연결을 확인했습니다.")
+    print("운영 추가 인증의 ACR·시각·만료, 계정 역할 변경과 감사, 마지막 최고관리자·오래된 권한 판본 차단을 확인했습니다.")

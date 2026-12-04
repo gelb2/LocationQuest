@@ -35,7 +35,7 @@ const server = createServer({ key: readFileSync(keyFile), cert: readFileSync(cer
       const code = randomBytes(32).toString('base64url')
       const decision = fields.get('fixture')
       if (decision !== 'deny') codes.set(code, {
-        challenge: fields.get('code_challenge'), nonce: fields.get('nonce'), decision,
+        challenge: fields.get('code_challenge'), nonce: fields.get('nonce'), acr: fields.get('acr_values'), decision,
       })
       const next = new URL(callback)
       next.search = new URLSearchParams(decision === 'deny' ? { error: 'access_denied', state } : { code, state })
@@ -65,6 +65,12 @@ const server = createServer({ key: readFileSync(keyFile), cert: readFileSync(cer
     const claims = {
       iss: issuer, aud: clientId, sub: granted.decision === 'unlinked' ? 'out-of-scope' : 'enrolled-player',
       nonce: granted.decision === 'nonce' ? 'bad-nonce' : granted.nonce, iat: time, exp: time + 60,
+    }
+    if (granted.acr) {
+      claims.acr = granted.decision === 'wrong-acr' ? 'other' : granted.acr
+      if (granted.decision !== 'missing-auth-time') {
+        claims.auth_time = granted.decision === 'old-auth-time' ? time - 3600 : time
+      }
     }
     const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url')
     const content = encode({ alg: 'RS256', kid: 'fixture' }) + '.' + encode(claims)

@@ -50,14 +50,14 @@ const submissionFields = `
   reviewed_by AS "reviewedBy", reviewed_at AS "reviewedAt", reason,
   published_version_id AS "publishedVersionId"`
 
-export async function readPlaceSubmission(actor: string, id: string) {
+export async function readPlaceSubmission(actor: string, id: string, operatorVerified: boolean) {
   const { rows: [row] } = await db().query(`
     SELECT ${submissionFields}, proposal FROM place_submissions
     WHERE submission_id = $2 AND (
-      submitted_by = $1 OR EXISTS (
+      submitted_by = $1 OR ($3 AND EXISTS (
         SELECT 1 FROM account_roles WHERE account_id = $1 AND role = 'place_admin'
-      )
-    )`, [actor, id])
+      ))
+    )`, [actor, id, operatorVerified])
   if (!row) throw new HttpError(404, 'NOT_FOUND')
   return row
 }
