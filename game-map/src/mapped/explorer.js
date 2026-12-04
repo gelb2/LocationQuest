@@ -1,5 +1,6 @@
 import { livePlaces } from './live-places.js';
 import { loadMappedScene } from './load-scene.js';
+import { walkingNetwork, walkingRoute } from './walking-route.js';
 
 function element(id) { return document.getElementById(id); }
 
@@ -29,7 +30,7 @@ export function startMappedExplorer(configuration) {
   const light=element('light'), detail=element('close-view'), station=element('follow');
   const buttons=[...document.querySelectorAll('.modes button')];
   let data, loaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
-  let dusk=false, live, watch;
+  let dusk=false, live, watch, network, goal, walked;
   const locate=element('locate');
   heading.textContent='지도에서 보기';
   status.textContent='볼 장소를 고르세요.';
@@ -64,13 +65,29 @@ export function startMappedExplorer(configuration) {
     if(!renderer||!place)return;
     selected=index;
     renderer.focus(place);
+    if(!place.live&&goal!==place){goal=place;walked=undefined;}
     highlightSelected();
+    guide();
   }
 
   function highlightSelected() {
     stopButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
     const place=data.places.landmarks[selected];
     status.textContent=place.live?'내 위치를 표시합니다.':place.title+' 위치를 표시합니다.';
+  }
+
+  // Draws the walk from the current position to the place last chosen, or to the mission.
+  function guide() {
+    const from=live?.self.point, to=(goal??live?.mission)?.point;
+    if(!renderer||!from||!to)return;
+    if(!walked||Math.hypot(from[0]-walked.from[0],from[1]-walked.from[1])>8){
+      network ??=walkingNetwork(data.mobility,data.street.crosswalks);
+      walked={from:[...from],...walkingRoute(network,from,to)};
+    }
+    renderer.route(walked.points);
+    const metres=Math.max(10,Math.round(walked.metres/10)*10);
+    status.textContent=(goal??live.mission).title+'까지 약 '+metres.toLocaleString('ko-KR')+'m · 걸어서 '+Math.ceil(walked.metres/67)+'분';
+    stageNote.textContent='도로 자료로 계산한 길 · 횡단보도로 건너세요';
   }
 
   function newOverlay(title, next){
@@ -123,6 +140,7 @@ export function startMappedExplorer(configuration) {
         select(data.places.landmarks.indexOf(live.mission));
         renderer.detailView();
       }
+      guide();
       controls.hidden=false;detail.hidden=false;
       stopButtons.forEach(button=>button.disabled=false);
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===next)));
@@ -164,7 +182,7 @@ export function startMappedExplorer(configuration) {
     watch=navigator.geolocation.watchPosition(({coords})=>{
       if(!live?.locate(coords)){status.textContent='지금 위치는 이 지도 밖입니다.';return;}
       if(first)select(data.places.landmarks.indexOf(live.self));
-      else renderer?.refresh();
+      else{renderer?.refresh();guide();}
       first=false;
       locate.setAttribute('aria-pressed','true');
     },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');},

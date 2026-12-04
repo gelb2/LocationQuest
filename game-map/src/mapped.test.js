@@ -1104,3 +1104,16 @@ test('the drawing resolution drops for a device that keeps missing frames and co
   const pixelBound = run(ratio => 90 * ratio * ratio / 1.5625);
   assert.ok(pixelBound[0] === 1 && pixelBound.every((value, i) => !i || value < pixelBound[i - 1]));
 });
+
+test('a walk exists between every pair of bus stops and does not stray far from the straight line', async () => {
+  const { walkingNetwork, walkingRoute } = await import('./mapped/walking-route.js');
+  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const network = walkingNetwork(data.mobility, data.street.crosswalks), stops = data.street.stops;
+  for (const [index, from] of stops.entries()) for (const to of stops.slice(index + 1)) {
+    const straight = Math.hypot(from.point[0] - to.point[0], from.point[1] - to.point[1]);
+    if (straight < 2) continue;
+    const { points, metres } = walkingRoute(network, from.point, to.point);
+    assert.deepEqual([points[0], points.at(-1)], [from.point, to.point]);
+    assert.ok(metres >= straight - 1 && metres < straight * 2.5 + 60, from.name + ' → ' + to.name + ' ' + Math.round(metres));
+  }
+});
