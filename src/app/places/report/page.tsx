@@ -4,10 +4,11 @@ import { ClosePlaceForm, PlaceForm, placeOperationLabel, placeStateLabel } from 
 import { editablePlace, listPlaces, ownPlaceSubmissions, readPlaceSubmission } from '@/features/manage-places/web.server'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { readActor } from '@/shared/server/auth'
+import { signInPage } from '@/shared/server/web-session/return-path'
 
 export default async function ReportPlace({ searchParams }: { searchParams: Promise<{ place?: string; from?: string }> }) {
   const actor = await readActor()
-  if (!actor) redirect('/')
+  if (!actor) redirect(signInPage('/places/report'))
   const { place, from } = await searchParams
   let target, details
   try {

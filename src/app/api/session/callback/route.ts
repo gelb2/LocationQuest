@@ -10,11 +10,11 @@ export async function GET(request: Request) {
     if (!config || request.headers.get('host') !== new URL(config.origin).host) {
       throw new HttpError(404, 'NOT_FOUND')
     }
-    const result = await completeSignIn(config, request).catch(() => 'retry' as const)
+    const { outcome, next } = await completeSignIn(config, request).catch(() => ({ outcome: 'retry' as const, next: undefined }))
     // Commit a same-origin document before opening a session-protected page.
-    const destinations = { ok: '/', unlinked: '/?signin=unlinked', retry: '/?signin=retry',
+    const destinations = { ok: next ?? '/', unlinked: '/?signin=unlinked', retry: '/?signin=retry',
       operator_ok: '/admin', operator_retry: '/admin?signin=retry' }
-    const location = destinations[result]
+    const location = destinations[outcome]
     return new Response(`<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${location}"><title>게임으로 돌아가기</title><a href="${location}">게임으로 돌아가기</a></html>`, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store',

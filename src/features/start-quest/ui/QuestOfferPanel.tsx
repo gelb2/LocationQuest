@@ -27,7 +27,7 @@ export function QuestOfferPanel({ runId, initial }: { runId: string; initial: Qu
         body: JSON.stringify({ offerToken: current.offer.offerToken }),
       })
       if (response.status === 401) {
-        setMessage('세션이 만료됐습니다. 시험 계정으로 다시 들어오세요.')
+        setMessage('로그인이 만료됐습니다. 홈에서 다시 로그인하세요.')
         return
       }
       if (response.status === 409 && (await response.json()).code === 'OFFER_CHANGED') {

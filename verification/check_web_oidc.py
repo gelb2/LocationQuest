@@ -20,7 +20,7 @@ CALLBACK = ORIGIN + "/api/session/callback"
 
 
 @contextmanager
-def disposable_web_issuer(run_id):
+def disposable_web_issuer():
     with TemporaryDirectory(prefix="lq-oidc-fixture-") as folder:
         key, cert = [str(Path(folder) / name) for name in ("key.pem", "cert.pem")]
         subprocess.run(
@@ -52,7 +52,7 @@ def disposable_web_issuer(run_id):
                 "settings": {
                     "LOCATIONQUEST_WEB_ORIGIN": ORIGIN, "LOCATIONQUEST_OIDC_ISSUER": issuer,
                     "LOCATIONQUEST_OIDC_CLIENT_ID": client, "LOCATIONQUEST_OIDC_CLIENT_SECRET": secret,
-                    "LOCATIONQUEST_OIDC_COOKIE_KEY": token_urlsafe(32), "LOCATIONQUEST_OIDC_RUN_ID": run_id,
+                    "LOCATIONQUEST_OIDC_COOKIE_KEY": token_urlsafe(32),
                     "LOCATIONQUEST_OPERATOR_OIDC_ACR": "urn:locationquest:fixture:mfa",
                     "NODE_EXTRA_CA_CERTS": cert,
                 },
@@ -74,8 +74,10 @@ def check_web_oidc(request, query, course, fixture, logs, local_origin, local_co
     def header(values, name):
         return next(value for label, value in values if label.lower() == name)
 
-    def begin(operator=False):
+    def begin(operator=False, next_path=None):
         path = "/api/session/start?mode=operator" if operator else "/api/session/start"
+        if next_path:
+            path += "?" + urlencode({"next": next_path})
         status, headers, _ = call("POST", path, Origin=ORIGIN)
         assert status == 303
         sealed = header(headers, "set-cookie")
@@ -197,6 +199,13 @@ def check_web_oidc(request, query, course, fixture, logs, local_origin, local_co
         _, failure = finish(authorize(setup, mode), different)
         assert ('?signin=unlinked' if mode == "unlinked" else '?signin=retry') in failure
     assert query("SELECT count(*) FROM participant_web_sessions") == "1"
+    for wanted, landed in (("/runs/" + course, "/runs/" + course), ("https://outside.invalid/", "/"), ("//outside.invalid", "/")):
+        challenge, setup = begin(next_path=wanted)
+        entries, body = finish(authorize(setup, "valid"), challenge)
+        assert f'content="0;url={landed}"' in body
+        assert call("POST", "/api/session/end", session_cookie(entries), Origin=ORIGIN)[0] == 303
+    status, entries, _ = call("GET", "/runs/" + course)
+    assert status == 307 and header(entries, "location").endswith("/?next=%2Fruns%2F" + course)
     second_cookie = sign_in()
     assert live_cookie != second_cookie and offers(second_cookie) == 200
     assert query("SELECT count(*) FROM participant_web_sessions") == "2"
