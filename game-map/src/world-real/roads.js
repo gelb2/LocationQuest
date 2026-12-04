@@ -3,7 +3,7 @@ import { roadLift } from '../mapped/bridge-approach.js';
 import { bikeLift } from './deck-clearance.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { assembleStreetDetails, sidewalkLift, streetCurb } from './street-details.js';
-import { appendRoadEdges, roadIsFootpath, tintRoadEdges } from './road-edges.js';
+import { appendRoadEdges, roadIsFootpath } from './road-edges.js';
 
 function detailedNear(boxes) {
   if (!boxes.length) return 18;
@@ -78,9 +78,8 @@ export function assembleRoads(group, { roads, bikePaths }, ground, mats, { appro
   addBatch(group, curbs, mats.curb ?? mats.street);
   const kerbMesh = addBatch(group, kerbs, mats.kerb ?? mats.trail);
   if (kerbMesh) kerbMesh.name = 'Road kerbs';
-  const roadEdges = addBatch(group, edges, mats.terrain ?? mats.street);
+  const roadEdges = addBatch(group, edges, mats.bridge ?? mats.street);
   if (roadEdges) {
-    tintRoadEdges(roadEdges);
     roadEdges.name = 'Songjeong road edges';
   }
 }

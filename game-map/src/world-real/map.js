@@ -53,10 +53,14 @@ export async function makeMappedWorld(stage, data, select, signal) {
     let active, dirty = true, last = 0, measure;
     let captionPlace = '경안천 전체', captionCamera = '전체', captionLight = '낮';
     const labelSample = () => measure?.setView([captionPlace, captionCamera, captionLight].join(' · '));
+    const footprints = data.structures.buildings.map(item => {
+      const xs = item.ring.map(point => point[0]), zs = item.ring.map(point => point[1]);
+      return { item, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] };
+    });
     const cameras = mappedCamera(renderer.domElement, data.manifest.bounds, {
       compact, reduced, ground,
       roofAt(x, z) {
-        const building = data.structures.buildings.find(item => containsPoint(item, [x, z]));
+        const building = footprints.find(({ box, item }) => x > box[0] && x < box[2] && z > box[1] && z < box[3] && containsPoint(item, [x, z]))?.item;
         return building ? building.baseY + building.heightM : -Infinity;
       },
       changed() { dirty = true; measure?.reset(); },

@@ -4,6 +4,7 @@ import { shoreDetails } from '../mapped/shore-details.js';
 import { songjeongApproaches } from '../mapped/bridge-approach.js';
 import { approachMesh, assembleApproachEdges } from './approach-mesh.js';
 import { assembleBankJoin } from './bank-join.js';
+import { assembleBridgeSupports } from './bridge-supports.js';
 import { assembleBridges } from './bridges.js';
 import { assembleBuildingDetails } from './building-details.js';
 import { assembleBuildings } from './buildings.js';
@@ -92,6 +93,9 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     world.add(terminalBlock);
   }
   assembleBridges(world, data.mobility.bridges, data.surface.water, mats, approach);
+  assembleBridgeSupports(world, data, terrainAt, [
+    ...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath),
+  ], mats, approach);
   const trees = data.vegetation.trees.map(tree => {
     if (streetPaving.some(surface => containsPoint(surface, tree.point))) {
       return { ...tree, baseY: roadAt(...tree.point) + sidewalkLift };
