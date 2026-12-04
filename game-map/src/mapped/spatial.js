@@ -29,9 +29,10 @@ export function treeForm(tree) {
 export const isTower = item => item.role === 'apartments' && item.heightM > 24;
 
 /** Picks an exterior from the registered use, structure, floors and year. The finish itself is a display estimate. */
-export function buildingStyle({ id, role, use = '', structure = '', floors = 1, year = 0 }) {
+export function buildingStyle({ id, role, point = [0, 0], use = '', structure = '', floors = 1, year = 0 }) {
   const pick = list => list[hashId(id) % list.length];
-  if (role === 'apartments' && (floors >= 10 || !use)) return 9;
+  // The towers of one estate share their colours.
+  if (role === 'apartments' && (floors >= 10 || !use)) return 9 + hashId(point.map(value => Math.floor(value / 260)).join()) % 3;
   if (role === 'parking' || /주차|자동차|창고|공장/.test(use)) return 8;
   if (role === 'hospital') return 3;
   if (/철골|판넬/.test(structure) && floors <= 2 && !/철근/.test(structure)) return 8;
@@ -59,5 +60,7 @@ export const districtPalette = [
   { facade: '#b3a88f', roof: '#7f8b77', trim: '#93876f', pattern: 'stucco', frame: '#7d6a50' },
   { facade: '#cfd2cf', roof: '#8d918f', trim: '#7f9299', pattern: 'glass', frame: '#4c5c63' },
   { facade: '#aab4b8', roof: '#6d7f8a', trim: '#7d898e', pattern: 'panel', frame: '#59646a' },
-  { facade: '#d9d4c6', roof: '#8f938f', trim: '#7f9c8f', pattern: 'stucco', frame: '#59605f' },
+  { facade: '#dcd7c9', roof: '#8f938f', trim: '#c5beae', pattern: 'tower', accent: '#b39a7c', frame: '#59605f' },
+  { facade: '#d6d8d6', roof: '#878c8e', trim: '#bcc2c3', pattern: 'tower', accent: '#7d929b', frame: '#4d575b' },
+  { facade: '#e0dcd2', roof: '#8b8f88', trim: '#c9c4b5', pattern: 'tower', accent: '#8a8f7c', frame: '#555b58' },
 ];

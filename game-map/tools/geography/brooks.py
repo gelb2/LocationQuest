@@ -9,6 +9,7 @@ from shapely.ops import unary_union
 from layers import polygons
 
 WIDTH = 18  # metres across. Wider water lies level.
+NARROW = 3  # Strips the promenades leave of a brook are dry ground.
 
 
 def features(path):
@@ -35,7 +36,7 @@ def find_brooks(osm, inputs, official, frame):
                            if item["properties"]["kind"] in ("road_surface", "sidewalk", "crosswalk")]).difference(decks)
     found = []
     for source, sid, geom in runs:
-        open_water = geom.difference(streets).intersection(frame.extent).buffer(-.6).buffer(.6, join_style="mitre")
+        open_water = geom.difference(streets).intersection(frame.extent).buffer(-NARROW / 2).buffer(NARROW / 2, join_style="mitre")
         for item in polygons(source, sid, set_precision(open_water.simplify(.3), .01), frame.extent, role="stream", tolerance=0):
             if Polygon(item["ring"]).area > 30:
                 found.append(item)
