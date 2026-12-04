@@ -59,13 +59,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
       {courses.some(item => item !== course) && <><h2>참가한 코스</h2>
         <ul className="courses">{courses.filter(item => item !== course).map(item => <li key={item.id}>
-          <CourseMap title={item.title} />
+          <CourseMap small title={item.title} />
           <div><h3>{courseName(item)}</h3><Progress name={courseName(item)} done={item.done} places={item.places} /></div>
           <ButtonLink secondary href={'/runs/' + item.id}>{item.done < item.places ? '코스 보기' : '완주 기록 보기'}</ButtonLink>
         </li>)}</ul></>}
       {open.some(item => item !== first) && <><h2>{first || courses.length ? '다른 코스' : '코스'}</h2>
         <NearestFirst courses={open.filter(item => item !== first).map(item => ({ id: item.id, start: courseStart(item.title), card: <>
-          <CourseMap title={item.title} />
+          <CourseMap small title={item.title} />
           <div><h3><Link className="cover" href={'/runs/' + item.id}>{courseName(item)}</Link></h3><CourseFacts title={item.title} places={item.places} /></div>
         </> }))} /></>}
       <nav className="links" aria-label="다른 화면">

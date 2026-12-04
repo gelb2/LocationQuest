@@ -95,8 +95,6 @@ export function PlaceForm({ initial, target, publish, next }: {
       {entrances.length > 1 && <button className="secondary" type="button"
         onClick={() => setEntrances(entrances.filter((_, current) => current !== index))}>입구 삭제</button>}
     </fieldset>)}
-    <button className="secondary" type="button" disabled={entrances.length >= 20}
-      onClick={() => setEntrances([...entrances, entrance])}>입구 추가</button>
     {items.map((row, index) => <fieldset className="mission-fields" key={index}>
       <legend>상품 {index + 1}</legend>
       <label>상품 이름<input required maxLength={120} value={row.name}
@@ -112,8 +110,12 @@ export function PlaceForm({ initial, target, publish, next }: {
       <button className="secondary" type="button"
         onClick={() => setItems(items.filter((_, current) => current !== index))}>상품 삭제</button>
     </fieldset>)}
-    <button className="secondary" type="button" disabled={items.length >= 20}
-      onClick={() => setItems([...items, item])}>상품 추가</button>
+    <details open={publish}><summary>입구나 상품 더 적기</summary><div className="operator-actions">
+      <button className="secondary" type="button" disabled={entrances.length >= 20}
+        onClick={() => setEntrances([...entrances, entrance])}>입구 추가</button>
+      <button className="secondary" type="button" disabled={items.length >= 20}
+        onClick={() => setItems([...items, item])}>상품 추가</button>
+    </div></details>
     {publish ? <>
       <label>정보 출처<input name="provider" required maxLength={120} defaultValue={initial?.source.provider} placeholder="현장 확인" /></label>
       <label>자료 이용 범위<input name="reuseScope" required maxLength={240} defaultValue={initial?.source.reuseScope}
