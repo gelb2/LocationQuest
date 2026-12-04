@@ -1,0 +1,84 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "3b1f6f5e-2c0a-4f0e-8a5d-6c1f0d9e7a21",
+    "name": "남한산성 성문 걷기"
+  },
+  "course": {
+    "runId": "9d5b7c14-0e6f-4a3b-b2c8-71f4e0a6d352",
+    "version": 1
+  },
+  "source": {
+    "provider": "OpenStreetMap 기여자",
+    "reuseScope": "ODbL 1.0"
+  },
+  "publishReason": "공개 지도의 건물 외곽이 중심에서 11m 안인 성문과 건물만 등록. 현장 확인 전",
+  "places": [
+    {
+      "name": "남한산성행궁 한남루",
+      "kind": "누문",
+      "entrance": "앞",
+      "osm": "way/872196108",
+      "latitude": 37.47854,
+      "longitude": 127.182298,
+      "address": "경기도 광주시 남한산성면 산성리",
+      "walkMeters": 0,
+      "durationSeconds": 1080
+    },
+    {
+      "name": "남한산성 북문(전승문)",
+      "kind": "성문",
+      "entrance": "앞",
+      "osm": "way/872191494",
+      "latitude": 37.481581,
+      "longitude": 127.184792,
+      "address": "경기도 광주시 남한산성면 산성리",
+      "walkMeters": 600,
+      "durationSeconds": 1080
+    },
+    {
+      "name": "남한산성 서문(우익문)",
+      "kind": "성문",
+      "entrance": "앞",
+      "osm": "way/872191500",
+      "latitude": 37.484648,
+      "longitude": 127.176041,
+      "address": "경기도 광주시 남한산성면 산성리",
+      "walkMeters": 1270,
+      "durationSeconds": 1920
+    },
+    {
+      "name": "남한산성 청량당",
+      "kind": "사당",
+      "entrance": "앞",
+      "osm": "way/872191504",
+      "latitude": 37.479803,
+      "longitude": 127.176253,
+      "address": "경기도 광주시 남한산성면 산성리",
+      "walkMeters": 810,
+      "durationSeconds": 1320
+    },
+    {
+      "name": "남한산성 남문(지화문)",
+      "kind": "성문",
+      "entrance": "앞",
+      "osm": "way/872191478",
+      "latitude": 37.473326,
+      "longitude": 127.18116,
+      "address": "경기도 광주시 남한산성면 산성리",
+      "walkMeters": 1260,
+      "durationSeconds": 1920
+    },
+    {
+      "name": "남한산성 동문(좌익문)",
+      "kind": "성문",
+      "entrance": "앞",
+      "osm": "way/872191484",
+      "latitude": 37.474268,
+      "longitude": 127.194103,
+      "address": "경기도 광주시 남한산성면 산성리",
+      "walkMeters": 1720,
+      "durationSeconds": 2460
+    }
+  ]
+}

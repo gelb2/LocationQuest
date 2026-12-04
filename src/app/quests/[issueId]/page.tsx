@@ -49,7 +49,6 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     {ended[quest.state] && !quest.reviewReason && <p>{ended[quest.state]}</p>}
     {quest.reviewReason && quest.state !== 'approved' && <p>{quest.state === 'cancelled' ? '중지 사유' : '판정 사유'} · {quest.reviewReason}</p>}
     {canSubmit && <>
-      <p>촬영 지점 · {quest.entrance}</p>
       <DistanceNote spot={quest.spot} />
       <p className="pair">
         {onGameMap(quest.spot) && <a className="button secondary" href={'/game-map/index.html?' + new URLSearchParams({ view: '3d', spot: quest.spot.latitude + ',' + quest.spot.longitude, name: quest.place })}>게임 지도</a>}

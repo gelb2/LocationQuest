@@ -19,7 +19,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
   ])
   const pending = actor && !actor.operatorVerified && (await readOperatorRoles(actor.accountId)).length > 0
     ? await accountProfile(actor.accountId) : undefined
-  return <section className="sheet">
+  return <section className="sheet operator-sheet narrow">
     <h1>운영 관리</h1>
     {roles.length > 0 && <p>{roles.map(role => operatorRoleLabel[role]).join(' · ')}</p>}
     {roles.length > 0 && <ul className="operator-list operator-menu">

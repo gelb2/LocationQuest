@@ -76,6 +76,7 @@ button:disabled { background: #d7e1da; color: #4b5f5b; }
 .rows { margin: 0; padding: 0; list-style: none; }
 .rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-block-start: 1px solid #748176; }
 .rows a { min-height: 48px; display: inline-flex; align-items: center; }
+.rows span { flex: none; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 16px; }
 progress { display: block; width: 100%; height: 12px; margin-block: 0 16px; border: 1px solid #172c31; appearance: none; background: #d6e1d8; }
 progress::-webkit-progress-bar { background: #d6e1d8; }
@@ -87,11 +88,30 @@ progress::-moz-progress-bar { background: #fac84d; }
 /* Course list */
 .courses { margin: 0; padding: 0; list-style: none; }
 .courses li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 0 14px; padding-block: 14px; border-block-start: 1px solid #748176; }
-.courses .still { width: 88px; height: 88px; margin: 0; }
+.courses .still { width: 88px; height: 88px; margin: 0; grid-row: 1 / span 2; }
 .courses .facts { margin: 4px 0 8px; font-size: 14px; line-height: 21px; }
 .courses progress { margin: 0; }
+.courses li { position: relative; }
+.courses .cover { color: inherit; text-decoration: none; }
+.courses .cover::after { content: ""; position: absolute; inset: 0; }
+.courses li:has(.cover):hover { background: #e8efeb; }
+.courses .away { grid-column: 2; margin: 0; font-size: 14px; font-weight: 700; color: #245d70; }
 .courses :is(button, .button) { grid-column: 1 / -1; margin-top: 12px; }
 .courses [role="status"] { grid-column: 1 / -1; margin: 8px 0 0; }
+
+/* Record and ranking */
+.record { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 8px 0 12px; background: #748176; border: 1px solid #748176; }
+.record div { padding: 10px 14px; background: #172c31; color: #f6f9f6; }
+.record dt { font-size: 14px; }
+.record dd { margin: 0; color: #fac84d; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.days { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; aspect-ratio: 12 / 7; max-width: 340px; }
+.days i { background: #d7e1da; }
+.days .on { background: #377d8d; }
+.ranking { margin: 12px 0 20px; padding: 0; list-style: none; }
+.ranking li { display: flex; align-items: center; gap: 14px; min-height: 52px; padding-inline: 8px; border-block-start: 1px solid #748176; }
+.ranking strong { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.ranking .place-no { flex: none; width: 28px; font-weight: 800; font-size: 20px; }
+.ranking .me { background: #fac84d; font-weight: 700; }
 
 /* Mission */
 .mission-offer h2 { margin-top: 0; }
@@ -158,7 +178,12 @@ progress::-moz-progress-bar { background: #fac84d; }
 .sheet:has(.shooting) .clock { position: fixed; inset: 0 0 auto; z-index: 11; margin: 0; padding: calc(12px + env(safe-area-inset-top)) 20px 12px; border-block-end: 1px solid #748176; }
 
 /* Forms and operator screens */
-.review-image { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; background: #172c31; }
+.operator-nav { display: flex; gap: 4px; max-width: 1080px; margin: 0 auto 16px; overflow-x: auto; }
+.operator-nav a { flex: none; min-height: 48px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid #748176; border-radius: 6px; background: #f6f9f6; text-decoration: none; font-size: 15px; font-weight: 700; }
+.operator-nav a:hover { background: #fac84d; }
+.filtered { width: 100%; max-height: 70vh; overflow: auto; }
+.filter input { display: block; width: 100%; min-height: 48px; padding: 8px 10px; border: 1px solid #748176; font: inherit; }
+.review-image { margin-bottom: 16px; display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; background: #172c31; }
 .review-form { display: grid; gap: 12px; margin-top: 16px; justify-items: start; }
 .review-form label { width: 100%; }
 :is(.review-form, .operator-form) :is(input, select, textarea) { display: block; width: 100%; min-height: 48px; padding: 8px 10px; border: 1px solid #748176; background: #fff; color: inherit; font: inherit; }
@@ -168,11 +193,11 @@ progress::-moz-progress-bar { background: #fac84d; }
 summary { min-height: 48px; padding-block: 11px; }
 .operator-history { padding-inline-start: 24px; overflow-wrap: anywhere; }
 .operator-history li { margin-block: 12px; border-block-start: 1px solid #748176; padding-block-start: 8px; }
-.operator-sheet { max-width: none; }
+.operator-sheet:not(.narrow) { max-width: none; }
 .operator-sheet nav { margin-bottom: 12px; }
 .quest-workspace { display: grid; gap: 24px; }
 .quest-preview { background: #e8efeb; border-inline-start: 4px solid #245d70; padding: 16px; min-width: 0; }
-.quest-preview h2 { margin-top: 0; }
+.quest-preview h2:first-child { margin-top: 0; }
 .operator-list { list-style: none; padding: 0; }
 .operator-list li { padding-block: 12px; border-block-start: 1px solid #748176; }
 .operator-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -190,6 +215,7 @@ summary { min-height: 48px; padding-block: 11px; }
 @media (max-width: 599px) {
   main { padding: 0; }
   .sheet { max-width: none; min-height: calc(100dvh - 52px); border: 0; }
+  .operator-nav { margin: 0; padding: 10px; border-block-end: 1px solid #748176; }
 }
 @media (max-width: 359px) {
   :root { --side: 16px; }
@@ -205,6 +231,10 @@ summary { min-height: 48px; padding-block: 11px; }
   .quest.approved > .state { margin-top: 0; justify-self: start; }
   .courses li { grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; }
   .courses :is(button, .button) { grid-column: auto; margin: 0; }
+}
+@media (min-width: 768px) {
+  .review { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
+  .review-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
 }
 @media (min-width: 800px) { .quest-workspace { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

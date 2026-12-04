@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { headers } from 'next/headers'
 import { questStateLabel } from '@/entities/quest/contract'
-import { byListing, courseCover, CourseFacts } from '@/entities/quest/course'
+import { byListing, CourseCover, CourseFacts, CourseMap, courseName, courseStart, HowTo } from '@/entities/quest/course'
 import { walkedCourses } from '@/entities/quest/journey.server'
+import { NearestFirst } from '@/entities/quest/nearest-first'
 import { PlaceStill } from '@/entities/quest/place-still'
 import { claimedPoints, participantCourses, participantQuests } from '@/entities/quest/web.server'
 import { JoinButton } from '@/features/anonymous-account'
@@ -12,8 +13,6 @@ import { webSignInConfig } from '@/shared/server/web-session/config'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { returnPath } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
-
-const named = (course: { id: string; title: string | null }) => course.title ?? '코스 ' + course.id.slice(0, 8)
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string }> }) {
   const actor = await readActor()
@@ -32,28 +31,24 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const first = mission || course ? undefined : open[0]
   return <section className="sheet home">
     <div className="lead">
-      <PlaceStill place={mission?.place ?? courseCover((course ?? first)?.id ?? '')} />
+      {mission ? <PlaceStill place={mission.place} /> : <CourseCover title={(course ?? first)?.title} />}
       {mission && <>
         <h1>{mission.place}</h1>
         <p role="status" className={'state ' + mission.state}>{questStateLabel[mission.state]}</p>
         <ButtonLink href={'/quests/' + mission.id}>미션 열기</ButtonLink>
       </>}
       {course && <>
-        <h1>{named(course)}</h1>
-        <Progress name={named(course)} done={course.done} places={course.places} />
+        <h1>{courseName(course)}</h1>
+        <Progress name={courseName(course)} done={course.done} places={course.places} />
         <ButtonLink href={'/runs/' + course.id}>다음 미션 받기</ButtonLink>
       </>}
       {first && <>
-        <h1>{named(first)}</h1>
-        <CourseFacts id={first.id} places={first.places} />
+        <h1>{courseName(first)}</h1>
+        <CourseFacts title={first.title} places={first.places} />
         <JoinButton programId={first.programId} runId={first.id} />
       </>}
       {!mission && !course && !first && <h1>LocationQuest</h1>}
-      {!quests.length && <ol className="steps">
-        <li>미션을 수락하면 제한 시간이 시작됩니다.</li>
-        <li>촬영 지점 15m 안에서 표지판을 찍습니다.</li>
-        <li>성공하면 장소와 시험 점수가 기록에 남습니다.</li>
-      </ol>}
+      {!quests.length && <HowTo />}
     </div>
     <div className="rest">
       {(points > 0 || rewards.length > 0) && <p className="score"><span>모은 시험 점수</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
@@ -63,20 +58,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
       {courses.some(item => item !== course) && <><h2>참가한 코스</h2>
         <ul className="courses">{courses.filter(item => item !== course).map(item => <li key={item.id}>
-          <PlaceStill place={courseCover(item.id)} />
-          <div><h3>{named(item)}</h3><Progress name={named(item)} done={item.done} places={item.places} /></div>
+          <CourseMap title={item.title} />
+          <div><h3>{courseName(item)}</h3><Progress name={courseName(item)} done={item.done} places={item.places} /></div>
           <ButtonLink secondary href={'/runs/' + item.id}>{item.done < item.places ? '코스 보기' : '완주 기록 보기'}</ButtonLink>
         </li>)}</ul></>}
       {open.some(item => item !== first) && <><h2>{first || courses.length ? '다른 코스' : '코스'}</h2>
-        <ul className="courses">{open.filter(item => item !== first).map(item => <li key={item.id}>
-          <PlaceStill place={courseCover(item.id)} />
-          <div><h3>{named(item)}</h3><CourseFacts id={item.id} places={item.places} /></div>
-          <JoinButton secondary programId={item.programId} runId={item.id} name={named(item)} />
-        </li>)}</ul></>}
+        <NearestFirst courses={open.filter(item => item !== first).map(item => ({ id: item.id, start: courseStart(item.title), card: <>
+          <CourseMap title={item.title} />
+          <div><h3><Link className="cover" href={'/runs/' + item.id}>{courseName(item)}</Link></h3><CourseFacts title={item.title} places={item.places} /></div>
+        </> }))} /></>}
       <nav className="links" aria-label="다른 화면">
         {actor && <Link href="/places/report">장소 제보</Link>}
         {!actor && hosted && <Link href="/account">로그인</Link>}
       </nav>
+      <p className="fine">지도 자료 · 국토교통부, 경기도 광주시, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 기여자</a></p>
       {!actor && webSignInConfig() && hosted && destination && <form method="post" action={'/api/session/start?next=' + encodeURIComponent(destination)}>
         <button className="secondary" type="submit">SNS로 로그인하고 이어가기</button>
       </form>}
