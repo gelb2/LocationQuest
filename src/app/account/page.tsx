@@ -24,8 +24,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     {profile && <>
       {record && <RecordCard record={record} points={points} />}
       {found.length > 0 && <><h2>장소 도감</h2>
-        <ul className="collection album">{found.map(item => <li key={item.issueId}><Link href={'/quests/' + item.issueId}>
-          <FoundPhoto place={item.place} photoId={item.photoId} /><span>{item.place}</span>
+        <ul className="collection album">{found.map((item, index) => <li key={item.issueId}><Link href={'/quests/' + item.issueId}>
+          <FoundPhoto place={item.place} photoId={index < 6 ? item.photoId : null} /><span>{item.place}</span>
         </Link></li>)}</ul></>}
       {quests.some(quest => quest.state !== 'approved') && <><h2>다른 미션</h2>
         <ul className="rows">{quests.filter(quest => quest.state !== 'approved').map(quest => <li key={quest.id}>

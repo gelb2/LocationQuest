@@ -223,5 +223,8 @@ if __name__ == "__main__":
     (ROOT / "public/maps").mkdir(exist_ok=True)
     subprocess.run(["node", "--input-type=module", "-e", """
 import sharp from 'sharp'; let text = ''; for await (const part of process.stdin) text += part;
-for (const [name, svg] of JSON.parse(text)) await sharp(Buffer.from(svg)).webp({ quality: 70 }).toFile('public/maps/' + name + '.webp');
+for (const [name, svg] of JSON.parse(text)) {
+  await sharp(Buffer.from(svg)).webp({ quality: 70 }).toFile('public/maps/' + name + '.webp');
+  if (!/^(bus|way|node|relation)-/.test(name)) await sharp(Buffer.from(svg)).resize(340).webp({ quality: 60 }).toFile('public/maps/' + name + '-small.webp');
+}
 """], input=json.dumps(pictures), text=True, cwd=ROOT, check=True)

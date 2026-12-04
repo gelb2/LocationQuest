@@ -1,3 +1,6 @@
+/* Digits only, from Google Fonts. */
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("./fonts/barlow-condensed-digits.woff2") format("woff2"); font-display: swap; unicode-range: U+2e, U+30-3a, U+6b, U+6d; }
+
 :root {
   color: #172c31;
   background: #e8efeb;
@@ -88,7 +91,7 @@ progress::-moz-progress-bar { background: #fac84d; }
 
 /* Course list */
 .courses { margin: 0; padding: 0; list-style: none; }
-.courses li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 0 14px; padding-block: 14px; border-block-start: 1px solid #748176; }
+.courses li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 0 14px; min-height: 116px; padding-block: 14px; border-block-start: 1px solid #748176; }
 .courses .still { width: 88px; height: 88px; margin: 0; grid-row: 1 / span 2; }
 .courses .facts { margin: 4px 0 8px; font-size: 0.875rem; line-height: 1.3125rem; }
 .courses progress { margin: 0; }
@@ -117,7 +120,7 @@ progress::-moz-progress-bar { background: #fac84d; }
 /* Mission */
 .mission-offer h2 { margin-top: 0; }
 .distance { margin: 0 0 16px; padding: 10px 14px; border-inline-start: 4px solid #fac84d; background: #e8efeb; }
-.distance strong { font-size: 1.25rem; }
+.distance strong { font: 700 1.5rem/1.5625rem "Barlow Condensed", sans-serif; }
 .distance span { display: block; color: #8c2830; }
 .distance.near { font-weight: 700; color: #24563a; background: #ddead6; border-color: #24563a; }
 .distance + .pair, .wide + .pair { margin-top: 8px; }
@@ -150,6 +153,8 @@ progress::-moz-progress-bar { background: #fac84d; }
 .collection a { display: block; height: 100%; color: #f6f9f6; text-decoration: none; font-size: 0.875rem; line-height: 1.1875rem; }
 .collection .still { width: 100%; height: 72px; margin: 0; }
 .collection span { display: block; padding: 6px 8px; }
+.collection .approved a { position: relative; }
+.collection .approved a::after { content: "✓"; position: absolute; inset: 0 0 auto auto; padding: 1px 7px; background: #fac84d; color: #172c31; font-weight: 800; }
 .collection em { display: block; font-style: normal; color: #fac84d; }
 .collection :is(.expired, .failed, .cancelled) { background: #475852; }
 .collection :is(.expired, .failed, .cancelled) .still { filter: grayscale(1); }
