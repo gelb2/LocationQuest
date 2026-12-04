@@ -18,6 +18,7 @@ import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { sceneResources } from '../webgl-resources.js';
+import { makeDetailRange } from './detail-range.js';
 import { assembleStreetObjects } from './street-objects.js';
 import { assembleWoodland } from './woodland.js';
 import { assembleShoreDetails } from './shore-detail.js';
@@ -113,6 +114,8 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   assembleShoreDetails(world, shoreDetails(data), terrainAt);
   assembleBankJoin(world, data, terrainAt, mats.wetBank);
 
+  const detailRange = makeDetailRange(world, compact);
+
   const water = makeMappedWater(data, {
     reflection, compact, resolution: compact ? 320 : 640, bedColor: mats.riverbed, materialLayers: mats.detail,
   });
@@ -179,6 +182,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       shines.tick(reduced ? 0 : seconds, camera);
       if (leaves) leaves.visible = camera.isPerspectiveCamera;
       cover.update(camera);
+      detailRange.update(camera);
       sky.follow(camera);
       return reflectionUpdated;
     },

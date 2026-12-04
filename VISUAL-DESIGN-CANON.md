@@ -10,6 +10,7 @@
 | --- | --- |
 | [UI](design/UI-CANON.md) | 코스·퀘스트·카메라·결과·운영 화면, 반응형 배치, 버튼·글자·상태와 터치 |
 | [그래픽 렌더링](design/GRAPHICS-RENDERING-CANON.md) | 2D 레이어와 핀, Three.js 카메라, [광원·반사·그림자·입자](design/LIGHTING-EFFECTS-CANON.md), 모바일 실행 비용과 품질 검사 |
+| [3D 지도 렌더링 전략](design/RENDERING-STRATEGY-CANON.md) | 거리별 정밀도, 시야 밖 제외, 느린 기기의 해상도, 조사 근거와 실험 결과 |
 | [3D 에셋 생성·적층·조립](design/ASSET-BUILD-CANON.md) | 지형·교량·건물의 원본과 웹 출력, UV·PBR·텍스처, 조립과 앵커 |
 | [리깅 절차](design/RIGGING-CANON.md) | 피벗·셰이더·스킨 선택, 본 웨이트·클립·베이크·브라우저 재생 검사 |
 | [컬러 톤 앤 매너](design/COLOR-TONE-CANON.md) | 청록 수면과 회녹색 면, 노란 경로·행동, 상태색·대비와 3D 색 관리 |
