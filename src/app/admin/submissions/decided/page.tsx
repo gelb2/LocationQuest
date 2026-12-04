@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { decidedPhotos, reviewLoad, type ReviewCause } from '@/entities/quest/server/photo-board'
 import { decisions } from '@/features/review-evidence'

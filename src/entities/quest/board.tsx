@@ -22,7 +22,7 @@ export function CourseBoard({ course, found, just, ended, children }: {
   return <div className="board">
     <img src={spots.length ? courseMapFile(name) : '/maps/city.webp'} width={264} height={250} alt="코스 지도" />
     {found && next && <Fog lit={lit(...found, next)} {...frame} />}
-    {found && next && just && <Fog old lit={lit(...found)} {...frame} />}
+    {found && just && <Fog old lit={lit(...found)} {...frame} />}
     {spots.map(([place, [left, top]], index) => <i key={place} className={'pin ' + (found?.includes(place) ? 'found' : place === next ? 'next' : '')}
       style={{ left: left + '%', top: top + '%' }}><b>{found?.includes(place) ? '✓' : index + 1}</b></i>)}
     {children && <div className={'pinned ' + free[0]}>{children}</div>}

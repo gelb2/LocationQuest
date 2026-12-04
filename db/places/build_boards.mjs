@@ -3,6 +3,7 @@
 //   dem.tif     Copernicus GLO-30 tile N37 E127       https://registry.opendata.aws/copernicus-dem/
 //   cover.tif   ESA WorldCover 2021 v200 tile N36E126 https://esa-worldcover.org/en
 //   water.json  OpenStreetMap natural=water and waterway=river|stream of the city, Overpass "out geom"
+//   wall.json, path.json  OpenStreetMap barrier=city_wall and highway=* of 남한산성, the same way
 //   15120688.bin and 15120746.bin, road surfaces and crosswalks of 경기도 광주시 (data.go.kr)
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -15,6 +16,7 @@ print(json.dumps([[[to_degrees(*point) for point in ring] for ring in rings] for
 { maxBuffer: 2 ** 28, encoding: 'utf8' })))
 const line = member => member.geometry.map(({ lat, lon }) => [lat, lon])
 const water = JSON.parse(readFileSync(folder + '/water.json', 'utf8')).elements
+const [walls, paths] = ['wall', 'path'].map(file => JSON.parse(readFileSync(`${folder}/${file}.json`, 'utf8')).elements.map(line))
 const lakes = water.flatMap(item => item.tags.waterway ? [] : item.members ? rings(item.members.filter(member => member.geometry).map(line)) : [line(item)])
 const streams = water.filter(item => item.tags.waterway).map(item => ({ river: item.tags.waterway === 'river', points: line(item) }))
 
@@ -36,7 +38,7 @@ const hex = colour => [1, 3, 5].map(at => parseInt(colour.slice(at, at + 2), 16)
 const paint = Object.fromEntries(Object.entries({
   tree: '#2c5834', leaf: '#34693a', light: '#4f8845', top: '#79a857', dark: '#234a30', built: '#c0b699', worn: '#a89e83', grass: '#8bb05c', tuft: '#a3c16d',
   crop: '#cdbb6c', furrow: '#dccd84', bare: '#bfb191', water: '#24718d', wave: '#4ea6ba', road: '#6c6f6e', verge: '#ddd5bb', lane: '#e3c25c', stripe: '#f1efe2',
-  wall: '#f3ecd9', side: '#bdb39b', glass: '#4f7f9b', trail: '#fac84d', ink: '#172c31',
+  wall: '#f3ecd9', side: '#bdb39b', glass: '#4f7f9b', trail: '#fac84d', track: '#b8a577', stone: '#b9ae90', crest: '#f1e8cd', foot: '#6f6a58', ink: '#172c31',
 }).map(([name, colour]) => [name, hex(colour)]))
 const roofs = ['#6fa573', '#b2593d', '#d8cdb0', '#6d89a0', '#6fa573'].map(hex)
 const cover = { '250,0,0': 'built', '255,255,76': 'grass', '0,100,0': 'tree', '180,180,180': 'bare', '240,150,255': 'crop', '0,100,200': 'grass', '0,150,160': 'grass' }
@@ -88,8 +90,9 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
   const wet = grow => mask(`<g fill="#fff" fill-rule="evenodd" stroke="#fff" stroke-width="${grow}"><path d="${lakes.map(ring => path(ring)).join('')}"/></g><g fill="none" stroke="#fff" stroke-linecap="round">`
     + streams.map(({ river, points }) => `<path stroke-width="${grow + Math.max(river ? 2 : city ? 0 : 1, (river ? 14 : 5) / unit)}" d="${path(points, '')}"/>`).join('') + '</g>')
   const filled = (shapes, grow) => mask(`<path fill="#fff" stroke="#fff" stroke-width="${grow}" d="${city ? '' : shapes.filter(([ring]) => seen(ring)).flat().map(ring => path(ring)).join('')}"/>`)
-  const [river, bank, asphalt, pavement, crossing] = await Promise.all([wet(0), wet(220 / unit), filled(roads, Math.max(0, 0.9 - 3 / unit)), filled(roads, 2.4), filled(crosswalks, 0)])
+  const [river, bank, trodden, asphalt, pavement, crossing] = await Promise.all([wet(0), wet(220 / unit), mask(city ? '' : `<path fill="none" stroke="#fff" stroke-width="1.5" d="${paths.filter(seen).map(way => path(way, '')).join('')}"/>`), filled(roads, Math.max(0, 0.9 - 3 / unit)), filled(roads, 2.4), filled(crosswalks, 0)])
   const road = (x, y) => inside(x, y) && asphalt[y * width + x] > 120, verge = (x, y) => inside(x, y) && pavement[y * width + x] > 140
+  const track = (x, y) => inside(x, y) && trodden[y * width + x] > 110
   const land = Array.from({ length: width * tall }, (_, index) => {
     const x = index % width, y = Math.floor(index / width), cell = kinds.cell(Math.floor(kinds.column(x)), Math.floor(kinds.row(y)))
     const kind = cover[kinds.values.subarray(cell, cell + 3).join()] ?? 'grass'
@@ -98,7 +101,16 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
   const kind = (x, y) => inside(x, y) ? land[y * width + x] : 'grass'
 
   // Houses fill the built land between the roads. Their number, size and colours stand for a town, not for real buildings.
-  const taken = new Uint8Array(width * tall), houses = Array.from({ length: tall }, () => [])
+  const taken = new Uint8Array(width * tall), ramparts = new Set(), houses = Array.from({ length: tall }, () => [])
+  for (const wall of walls) wall.slice(1).forEach((end, index) => {
+    const [[x1, y1], [x2, y2]] = [at(wall[index]), at(end)], steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 2) + 1
+    for (let step = 0; step <= steps; step++) {
+      const x = Math.round(x1 + (x2 - x1) * step / steps), y = Math.round(y1 + (y2 - y1) * step / steps)
+      if (!inside(x, y)) continue
+      ramparts.add(y * width + x)
+      for (let j = 0; j < 4; j++) for (let i = -2; i < 3; i++) if (inside(x + i, y + j)) taken[(y + j) * width + x + i] = 1  // no trees in front
+    }
+  })
   const lot = (x, y) => inside(x, y) && !taken[y * width + x] && !verge(x, y) && (kind(x, y) === 'built' || kind(x, y) === 'bare')
   const area = (x, y, wide, deep, margin) => Array.from({ length: (wide + 2 * margin) * (deep + 2 * margin) }, (_, n) => [x - margin + n % (wide + 2 * margin), y + margin - Math.floor(n / (wide + 2 * margin))])
   for (let y = 4; y < tall; y++) for (let x = 0; x < width; x++) {
@@ -124,9 +136,14 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
         const reach = (dx, dy) => { let steps = 0; while (steps < 40 && road(x + dx * steps, y + dy * steps)) steps++; return steps }
         const [[one, other]] = [[reach(-1, 0), reach(1, 0)], [reach(0, -1), reach(0, 1)]].sort((a, b) => a[0] + a[1] - b[0] - b[1]), middle = one - other === 0 || one - other === 1
         colour = crossing[y * width + x] > 110 ? (x + y) % 2 ? paint.stripe : paint.road : middle && one + other > 7 ? paint.lane : paint.road
-      } else if (verge(x, y) && here !== 'tree' && here !== 'water') colour = paint.verge
+      } else if (track(x, y)) colour = paint.track
+      else if (verge(x, y) && here !== 'tree' && here !== 'water') colour = paint.verge
       if (here !== 'water' || road(x, y)) colour = shade(colour, light(x, y))
       for (let drawn = lifted(x, y), last = Math.max(drawn, lifted(x, y + 1) + 1); drawn <= last; drawn++) put(x, drawn, colour)
+    }
+    for (let x = 0; x < width; x++) if (ramparts.has(y * width + x)) {
+      const foot = lifted(x, y)
+      for (const [up, colour] of [[0, paint.foot], [1, paint.stone], [2, paint.stone], [3, x % 2 ? paint.stone : paint.crest]].slice(city ? 2 : 0)) put(x, foot - up, colour)
     }
     for (const { x, wide, deep, floors, roof } of houses[y]) {
       const foot = lifted(x + wide / 2, y), wall = floors * 2 + 1, side = Math.max(1, Math.round(wide / 5))
@@ -138,7 +155,7 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
     }
     for (let x = 0; x < width; x++) {
       const here = kind(x, y), row = y % 2 ? 3 : 0
-      if (verge(x, y) || taken[y * width + x] || here === 'water') continue
+      if (verge(x, y) || track(x, y) || track(x, y + 1) || track(x, y - 2) || taken[y * width + x] || here === 'water') continue
       const wood = here === 'tree' && y % 3 === 0 && (x + row) % 6 === Math.floor(chance(Math.floor((x + row) / 6), y, 9) * 5) && chance(x, y, 4) > 0.1
       if (wood || here !== 'tree' && here !== 'crop' && !city && chance(x, y, 7) > 0.988) {
         crown.forEach((dots, j) => [...dots].forEach((dot, i) => dot !== '.' && put(x + i - 2, lifted(x, y) - 5 + j, shade(paint[crownPaint[dot]], wood ? light(x, y) : 1))))
@@ -146,9 +163,10 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
     }
   }
 
-  // The walk between the points, along the recorded road surface
+  // The walk between the points, along the recorded road surface. A walk along the border needs a wider map.
+  let outside = false
   if (trail) {
-    const price = index => road(index % width, Math.floor(index / width)) ? 1 : kind(index % width, Math.floor(index / width)) === 'water' ? 40 : 5
+    const price = index => road(index % width, Math.floor(index / width)) || track(index % width, Math.floor(index / width)) ? 1 : kind(index % width, Math.floor(index / width)) === 'water' ? 40 : 5
     const cells = points.map(point => { const [x, y] = at(point); return Math.round(y) * width + Math.round(x) })
     for (let leg = 1; leg < cells.length; leg++) {
       const cost = new Map([[cells[leg - 1], 0]]), from = new Map(), queue = [[0, cells[leg - 1]]]
@@ -164,6 +182,7 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
       }
       const walk = []
       for (let cell = cells[leg]; cell !== undefined; cell = from.get(cell)) walk.push(cell)
+      outside ||= walk.some(cell => Math.min(cell % width, width - cell % width, Math.floor(cell / width), height - Math.floor(cell / width)) < 12)
       for (const [colour, size] of [[paint.ink, 2], [paint.trail, 1]]) walk.forEach((cell, step) => {
         if (step % 7) return
         const x = cell % width, y = lifted(x, Math.floor(cell / width))
@@ -171,6 +190,7 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
       })
     }
   }
+  if (outside && metres < 5000) return draw({ ...arguments[0], metres: metres * 1.12 })
   const flat = await sharp(pixels, { raw: { width, height, channels: 3 } }).png({ palette: true, colours: 48, dither: 0 }).toBuffer()
   const { size } = await sharp(flat).webp({ lossless: true, effort: 6 }).toFile(`${outdir}/${name}.webp`)
   // Marks closer than their own size are moved apart.

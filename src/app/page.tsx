@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { headers } from 'next/headers'
 import type { ReactNode } from 'react'
 import { questStateLabel } from '@/entities/quest/contract'

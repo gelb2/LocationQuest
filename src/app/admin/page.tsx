@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/shared/ui/Link'
 import { headers } from 'next/headers'
 import { accountProfile } from '@/entities/account/web.server'
 import { OperatorCodeForm } from '@/features/operator-accounts'
