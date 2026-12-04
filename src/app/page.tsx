@@ -28,6 +28,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     participantRecord(actor.accountId)]) : [[], [], 0, [] as string[], undefined]
   const open = actor || hosted ? (await openCourses(actor?.accountId ?? null)).sort(byListing) : []
   const missions = quests.filter(quest => quest.state === 'issued' || quest.state === 'needs_resubmission')
+  const reviewing = quests.filter(quest => quest.state === 'in_review').length
   const rewards = quests.filter(quest => quest.unclaimed)
   const courses = joined.sort((a, b) => Number(walked.includes(a.id)) - Number(walked.includes(b.id)) || byListing(a, b))
   const [mission] = missions
@@ -74,6 +75,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {(points > 0 || rewards.length > 0) && <p className="score"><span>모은 시험 점수{record && record.currentStreak > 1 && ` · 연속 ${record.currentStreak}일`}</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
       {rewards.length > 0 && <><h2>받지 않은 보상</h2>
         <ul className="rows">{rewards.map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
+      {reviewing > 0 && <p><Link href="/account">심사 중인 사진 {reviewing}장</Link></p>}
       {missions.length > 1 && <><h2>진행 중인 다른 미션</h2>
         <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
       {listed.length > 0 && <><h2>{mission || course || first ? '다른 코스' : '코스'}</h2><CoursePicker courses={listed} /></>}
