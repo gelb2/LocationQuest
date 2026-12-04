@@ -14,6 +14,7 @@ import time
 from uuid import UUID
 
 from check_place_api import check_places
+from check_mcp_lab import check_mcp_lab, disposable_issuer
 
 ROOT = Path(__file__).resolve().parent.parent
 PG = runpy.run_path(str(ROOT / "verification/check-postgres.py"))
@@ -204,8 +205,10 @@ def check_generated_course(request, query, origin, cookie, path, guarded_node, a
 def verify(port):
     origin = f"http://127.0.0.1:{port}"
     secret = secrets.token_hex(32)
-    with PG["disposable_database"](trace_sql=True) as pg_socket:
+    with (PG["disposable_database"](trace_sql=True) as pg_socket,
+          disposable_issuer(origin + "/mcp", fixture_id("player")) as issuer):
         db_log = Path(pg_socket).resolve() / "pg.log"
+        app_log = Path(pg_socket).resolve() / "next-server.log"
         egress_log = Path(pg_socket).resolve() / "egress.log"
         guarded_node = ["node", "--require", str(ROOT / "verification/loopback-only.cjs")]
         psql = ["psql", "-XqAt", "-h", str(pg_socket), "-d", "postgres", "-v", "ON_ERROR_STOP=1"]
@@ -220,6 +223,7 @@ def verify(port):
 
         app_env = {
                 **os.environ,
+                **issuer["settings"],
                 "DATABASE_URL": "postgresql://" + PG["ENV"].get("USER", "postgres") + "@localhost/postgres?host=" + str(pg_socket) + "&application_name=locationquest-web",
                 "LOCATIONQUEST_LOCAL_ORIGIN": origin,
                 "LOCATIONQUEST_LOCAL_SECRET": secret,
@@ -229,10 +233,11 @@ def verify(port):
                 "LOCATIONQUEST_TEST_DB_SOCKET": str(pg_socket / ".s.PGSQL.5432"),
                 "LOCATIONQUEST_TEST_EGRESS_LOG": str(egress_log),
         }
-        app = subprocess.Popen(
-            [*guarded_node, str(ROOT / "node_modules/.bin/next"), "start", "--hostname", "127.0.0.1", "--port", str(port)],
-            cwd=ROOT, stdout=subprocess.DEVNULL, env=app_env,
-        )
+        with app_log.open("wb") as server_output:
+            app = subprocess.Popen(
+                [*guarded_node, str(ROOT / "node_modules/.bin/next"), "start", "--hostname", "127.0.0.1", "--port", str(port)],
+                cwd=ROOT, stdout=server_output, stderr=subprocess.STDOUT, env=app_env,
+            )
 
         def request(method, path, body=None, raw=False, **headers):
             with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as client:
@@ -331,6 +336,7 @@ def verify(port):
             status, _, inbox = request("GET", "/runs/" + fixture_id("morning"), Cookie=cookie)
             assert status == 200 and "수령한 미션" in inbox and 'href="/quests/' + issue + '"' in inbox
             assert "미션 수락" not in inbox
+            check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, fixture_id("visitor"), issuer, cookie, (app_log, db_log))
             obsolete = "/api/quests/" + issue + "/hint"
             before_writes = writes()
             assert request("GET", obsolete, Cookie=cookie)[0] == 404
@@ -455,6 +461,12 @@ def verify(port):
                                    guarded_node, app_env)
             check_places(request, query, origin, cookie, fixture_id, issue)
             check_restore(query, pg_socket)
+            assert request("POST", "/api/local-session/end", Cookie=cookie, Origin="http://other.invalid")[0] == 403
+            status, headers, _ = request("POST", "/api/local-session/end", Cookie=cookie, Origin=origin)
+            assert status == 303 and any(name.lower() == "location" and value == "/" for name, value in headers.items())
+            assert any(name.lower() == "set-cookie" and "lq_session=;" in value and "Max-Age=0" in value
+                       for name, value in headers.items())
+            assert request("GET", "/api/quests/" + issue)[0] == 401
             assert not egress_log.exists(), "An external connection was attempted"
             print("Next.js·사진 작업 실행기의 외부 연결 시도 0건.")
             print("Next.js 발급·재전송·동시 시작·키 충돌·인증과 Origin·퀘스트 GET·서버 렌더 통과.")
