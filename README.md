@@ -19,6 +19,8 @@
 - [모바일 웹과 게임 지도 제작 검토](research/WEB-GAME-SCREEN-REVIEW.md) — 코스·촬영·결과 화면과 2D·Three.js 비교 범위.
 - [Next.js·React 웹 구조 정본](WEB-ARCHITECTURE-CANON.md) — 약식 FSD, 라우트, 서버 저장소와 React 화면 구성.
 - [시간 제한 퀘스트·사진 인증 구현 정본](TIMED-QUEST-EVIDENCE-CANON.md) — 시작·마감·업로드·심사 API와 DB 적재.
+- [검수 코스 작성](QUEST-COURSE-CANON.md) — 공개 장소·촬영점·상품으로 미리 본 고정 코스를 등록한다.
+- [LLM 키 관리](LLM-SECRET-CANON.md) · [참가자 AI 안내](USER-LLM-CANON.md) — 공급자 승인, 서버 호출과 비밀 보관 규칙.
 - [인프라·마이그레이션 정본](INFRASTRUCTURE-MIGRATION-CANON.md) — 로컬 MVP 검증, Vercel·Neon 첫 운영, GCP 이전·복구 기준.
 - [퀘스트 발급·사진 인증 정본](QUEST-SYSTEM-CANON.md) — 발급·중복·문구 저장, 사진과 마감, DB·인프라, 공공데이터 수집 기준.
 - [장소 데이터·등록 정본](PLACE-DATA-CANON.md) — 장소 스키마, 관리자 등록, 사용자 제보와 공개 기준.

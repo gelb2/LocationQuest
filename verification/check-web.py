@@ -126,8 +126,8 @@ def check_personal_guide(request, query, writes, origin, cookie, issue, other_is
     endpoint = "/api" + page + "/hint"
     action = "공원 입구 표지판 전체를 찍으세요."
     status, _, html = request("GET", page, Cookie=cookie)
-    assert status == 200 and "내 AI에 물어보기" in html and action in html
-    assert "OpenRouter로 안내 받기" in html and 'type="password"' not in html
+    assert status == 200 and "내 AI 안내" in html and action in html
+    assert "OpenRouter로 안내 받기" in html and 'type="password"' not in html and '문구 복사' not in html
     assert "sk-or-v1-" not in html
 
     def start():
@@ -192,6 +192,88 @@ def check_personal_guide(request, query, writes, origin, cookie, issue, other_is
     assert query(f"SELECT row_to_json(q) FROM quest_issues q WHERE issue_id = '{issue}'") == snapshot
     print("참가자 AI의 PKCE·상태·재사용·소유권·키 한도와 DB 쓰기 0건을 확인했습니다.")
 
+
+
+def check_generated_course(request, query, origin, cookie, path, guarded_node, app_env):
+    program = fixture_id("generated program")
+    run = fixture_id("generated course")
+    item = fixture_id("price test item")
+    observation = fixture_id("price test observation")
+    query("""
+        INSERT INTO programs VALUES (md5('generated program')::uuid);
+        INSERT INTO program_participations (program_id, account_id)
+        VALUES (md5('generated program')::uuid, md5('player')::uuid);
+        INSERT INTO place_sources (source_id, provider, reuse_scope)
+        VALUES (md5('price source')::uuid, 'fixture', 'fixture');
+        INSERT INTO place_items (item_id, place_id, name)
+        VALUES (md5('price test item')::uuid, md5('market')::uuid, '사과');
+        INSERT INTO place_observations (
+          observation_id, place_id, place_version_id, item_id, source_id, value_krw, unit, observed_at, valid_until
+        ) VALUES (
+          md5('price test observation')::uuid, md5('market')::uuid, md5('market v1')::uuid,
+          md5('price test item')::uuid, md5('price source')::uuid, 1000, '개',
+          clock_timestamp() - interval '1 day', clock_timestamp() + interval '1 day'
+        );
+    """)
+    manifest = {
+        "programId": program, "runId": run, "version": 1, "areaCode": "test",
+        "missions": [
+            {"kind": "entrance-sign", "placeId": fixture_id("park"), "placeVersionId": fixture_id("park v1"),
+             "entranceId": fixture_id("enter park"), "targetId": fixture_id("gate sign"), "durationSeconds": 420},
+            {"kind": "product-price", "placeId": fixture_id("market"), "placeVersionId": fixture_id("market v1"),
+             "entranceId": fixture_id("enter market"), "itemId": item, "observationId": observation,
+             "durationSeconds": 600},
+        ],
+    }
+
+    def write(value):
+        path.write_text(json.dumps(value), encoding="utf-8")
+
+    def generate(*args, succeed=True):
+        result = subprocess.run([*guarded_node, "scripts/publish-quest-course.mjs", str(path), *args],
+                                cwd=ROOT, env=app_env, capture_output=True, text=True, timeout=12)
+        if succeed:
+            assert result.returncode == 0, result.stderr
+            return json.loads(result.stdout)
+        assert result.returncode == 1
+        return result.stderr
+
+    write(manifest)
+    preview = generate()
+    assert preview["outcome"] == "preview"
+    assert [row["kind"] for row in preview["missions"]] == ["entrance-sign", "product-price"]
+    assert query(f"SELECT count(*) FROM course_runs WHERE run_id = '{run}'") == "0"
+    assert "다시 검수" in generate("--publish", "0" * 64, succeed=False)
+    approved = preview["previewDigest"]
+    assert generate("--publish", approved)["outcome"] == "published"
+    assert generate("--publish", approved)["outcome"] == "existing"
+    assert query(f"SELECT count(*) FROM course_slots WHERE run_id = '{run}'") == "2"
+
+    write({**manifest, "areaCode": "different"})
+    assert "지역" in generate(succeed=False)
+    write({**manifest, "missions": [manifest["missions"][0]] * 2})
+    assert "중복" in generate(succeed=False)
+    write({**manifest, "runId": fixture_id("duplicate edition")})
+    assert "덮어쓸 수 없습니다" in generate("--publish", generate()["previewDigest"], succeed=False)
+    write(manifest)
+
+    endpoint = "/api" + preview["runPath"] + "/quests"
+    status, _, body = request("GET", endpoint, Cookie=cookie)
+    offer = json.loads(body)["offer"]
+    assert status == 200 and offer["action"] == preview["missions"][0]["action"] and offer["durationSeconds"] == 420
+    status, _, body = request("POST", endpoint, body=json.dumps({"offerToken": offer["offerToken"]}),
+                              Origin=origin, Cookie=cookie,
+                              **{"Content-Type": "application/json", "Idempotency-Key": "generated-course-accept"})
+    quest = json.loads(body)["quest"]
+    assert status == 201 and quest["action"] == offer["action"]
+    assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{quest['issueId']}'") == "issued"
+    query(f"UPDATE quest_issues SET state = 'expired' WHERE issue_id = '{quest['issueId']}'")
+    price_offer = json.loads(request("GET", endpoint, Cookie=cookie)[2])["offer"]
+    assert price_offer["action"] == preview["missions"][1]["action"] and price_offer["durationSeconds"] == 600
+    query(f"UPDATE place_observations SET valid_until = clock_timestamp() WHERE observation_id = '{observation}'")
+    assert json.loads(request("GET", endpoint, Cookie=cookie)[2])["outcome"] == "no_candidate"
+    assert "유효한 가격 관측" in generate(succeed=False)
+    print("지역·입구·상품 검수, 코스 미리보기·중복 공개 차단, Next.js 제안·수락과 가격 만료를 확인했습니다.")
 
 def verify(port):
     origin = f"http://127.0.0.1:{port}"
@@ -448,8 +530,10 @@ def verify(port):
                 print("쓰기 행 수. 수락 동시 2건 3행, 촬영 세션 2행, 사진 접수 6행, 승인 5행, 동시 수령 1행.")
             check_exhausted_review(request, query, origin, cookie)
             check_photo_reuse(request, query, cookie)
-            check_places(request, query, origin, cookie, fixture_id, issue)
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
+            check_generated_course(request, query, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
+                                   guarded_node, app_env)
+            check_places(request, query, origin, cookie, fixture_id, issue)
             check_restore(query, pg_socket)
             assert not egress_log.exists(), "An external connection was attempted"
             print("Next.js·사진 작업 실행기의 외부 연결 시도 0건.")

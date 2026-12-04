@@ -25,6 +25,7 @@ flowchart TD
 | --- | --- | --- |
 | LQ-01 장소 등록과 공개 | [장소 데이터](PLACE-DATA-CANON.md) | [공개 트랜잭션](db/migrations/005_place_publication.sql) · [장소 HTTP 검사](verification/check_place_api.py) |
 | LQ-02 퀘스트 제안과 수락 | [퀘스트 발급](QUEST-SYSTEM-CANON.md) | [제안과 수락 함수](db/migrations/009_quest_offers.sql) · [서버 기능](src/features/start-quest/web.server.ts) · [마감 오류 차단 시험](verification/test-git-workflow.py) |
+| LQ-02 코스 등록 | [코스 작성](QUEST-COURSE-CANON.md) | [등록 명령](scripts/publish-quest-course.mjs) · [로컬 HTTP 시험](verification/check-web.py) |
 | LQ-02 참가자 AI 안내 | [참가자 AI](USER-LLM-CANON.md) | [안내 기능](src/features/quest-hint/) · [로컬 HTTP 시험](verification/check-web.py) |
 | LQ-03 시간·사진, LQ-04 심사·보상 | [시간 제한·사진 접수](TIMED-QUEST-EVIDENCE-CANON.md) | [촬영·접수](db/migrations/003_evidence_receipts.sql) · [사진 검사 대기열](db/migrations/007_skip_exhausted_evidence_jobs.sql) · [검사 한도 소진](db/migrations/008_record_exhausted_inspections.sql) · [만료 처리와 공개 판정 사유](db/migrations/009_quest_offers.sql) · [심사·시험 보상 수령 함수](db/migrations/006_committed_quest_replays.sql) · [PostgreSQL 시험](verification/check-postgres.py) · [HTTP·브라우저 시험](verification/check-web.py) |
 | LQ-05 웹 | [웹 구조](WEB-ARCHITECTURE-CANON.md) | [Next.js 페이지와 API](src/app/) · [의존성 검사](verification/check-fsd.mjs) |
