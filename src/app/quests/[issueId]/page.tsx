@@ -14,7 +14,9 @@ const statusLabels = {
   needs_resubmission: '재촬영 요청', expired: '시간 초과', cancelled: '미션 중지',
 }
 
-export default async function QuestPage({ params }: { params: Promise<{ issueId: string }> }) {
+export default async function QuestPage({ params, searchParams }: {
+  params: Promise<{ issueId: string }>; searchParams: Promise<{ ai?: string }>
+}) {
   const actor = await readActor()
   if (!actor) redirect('/')
   const id = await params.then(item => item.issueId).then(requireUuid).catch(() => notFound())
@@ -31,7 +33,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     <p>{quest.action}</p>
     <h2>촬영 지점</h2>
     <p>{quest.entrance}</p>
-    {canSubmit && <QuestHint issueId={id} action={quest.action} directGuide={Boolean(configuredGuideModel())} />}
+    {canSubmit && <QuestHint issueId={id} action={quest.action} directGuide={Boolean(configuredGuideModel())} returning={(await searchParams).ai === '1'} />}
     {quest.latestReceiptAt && <p>기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
     {quest.reviewReason && <p>판정 사유 · {quest.reviewReason}</p>}
     {canSubmit && <CaptureAndSubmit key={quest.stateVersion} issueId={id} />}
