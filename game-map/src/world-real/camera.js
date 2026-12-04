@@ -114,11 +114,20 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
         const offset = new THREE.Vector3(...streetView.eye).sub(target);
         view(close, target, offset, 1, true);
       } else {
-        // Keep the usual direction unless a building stands under the camera or just in front of it.
-        const target = orbit.target.clone(), offset = new THREE.Vector3();
-        for (const turn of [0, .5, -.5, 1, -1, 1.5, -1.5, 2, -2, 2.6, -2.6, Math.PI]) {
-          offset.copy(closeOffset).applyAxisAngle(orbit.object.up, turn);
-          if (![1.04, .97, .9, .83, .75, .66, .56, .45, .34].some(part => roofAt(target.x + offset.x * part, target.z + offset.z * part) > -Infinity)) break;
+        // Of all directions, take the one that needs the least extra height to see the place. The usual one wins a tie.
+        const target = orbit.target.clone(), offset = new THREE.Vector3(), probe = new THREE.Vector3();
+        let least = Infinity;
+        for (const turn of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.5, -2.5, Math.PI]) {
+          probe.copy(closeOffset).applyAxisAngle(orbit.object.up, turn).add(target);
+          let lift = 0;
+          while (lift < Math.min(least, 48) && hidden(probe)) {
+            probe.y += 2;
+            lift += 2;
+          }
+          if (lift >= least) continue;
+          least = lift;
+          offset.copy(probe).sub(target);
+          if (!lift) break;
         }
         view(close, target, offset, 1);
       }

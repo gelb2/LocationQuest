@@ -21,7 +21,7 @@ test('the scene loader checks the bytes and keeps the display point bound to its
   assert.deepEqual(bridge.point, outline.point);
   assert.equal(bridge.fieldValidated, false);
   assert.ok(scene.vegetation.trees.every(tree => tree.source === 'street_trees'));
-  assert.ok(scene.structures.buildings.some(building => building.source === 'building_coverage'));
+  assert.ok(scene.structures.buildings.some(building => building.source === 'gis_buildings'));
 });
 
 test('the loader rejects a layer changed in transit, even when the length is unchanged', async () => {
@@ -1046,15 +1046,26 @@ test('woodland leaves buildings, streets, the river and marked places clear', as
   assert.ok(trees.every(({ x, z }) => data.places.landmarks.every(({ point }) => Math.hypot(x - point[0], z - point[1]) >= 22)));
 });
 
-test('building heights come from the register and shop names stay with their buildings', async () => {
+test('every official building has registered floors or is marked as an estimate, and draws its whole outline', async () => {
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
-  const { buildings } = data.structures;
-  const registered = buildings.filter(item => ['register_height', 'register_floors', 'tenant_floors'].includes(item.heightQuality));
-  assert.ok(registered.length > 400 && buildings.filter(item => item.heightQuality === 'display_estimate').length < 30);
-  assert.ok(registered.every(item => item.floors >= 1 && item.heightM > 2.5 * item.floors));
-  const named = buildings.filter(item => item.shops?.length);
-  assert.ok(named.length > 250 && named.every(item => item.shops.every(([floor, name]) => floor >= 1 && name.trim())));
-  assert.ok(buildings.filter(item => item.source === 'building_register').every(item => item.footprintQuality === 'registered_area'));
+  const { GeometryBatch } = await import('./world-real/geometry.js');
+  const { buildings } = data.structures, official = buildings.filter(item => item.source === 'gis_buildings');
+  assert.ok(official.length > 900 && buildings.length - official.length < 20);
+  assert.ok(buildings.some(item => item.name === '경안동 행정복지센터'));
+  assert.ok(official.filter(item => item.heightQuality === 'display_estimate').length < official.length * .16);
+  assert.ok(official.every(item => item.floors >= 1 && item.heightM >= 2.5 && item.heightM <= 90));
+  assert.ok(official.filter(item => item.shops?.length).length > 250);
+  const area = ring => Math.abs(ring.slice(1).reduce((sum, [x, z], index) => sum + ring[index][0] * z - x * ring[index][1], 0)) / 2;
+  for (const item of buildings) {
+    const batch = new GeometryBatch(), expected = area(item.ring) - item.holes.reduce((sum, hole) => sum + area(hole), 0);
+    batch.floor(item, () => 0);
+    let drawn = 0;
+    for (let i = 0; i < batch.vertices.length; i += 9) {
+      const [ax, , az, bx, , bz, cx, , cz] = batch.vertices.slice(i, i + 9);
+      drawn += Math.abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax)) / 2;
+    }
+    assert.ok(Math.abs(drawn - expected) < Math.max(.05, expected / 1000), item.id);
+  }
 });
 
 test('street fixtures keep the recorded positions and carry no staff or phone data', async () => {

@@ -6,12 +6,11 @@ from pathlib import Path
 
 from acquire import encoded, get_input, publish
 from elevation import Elevation
-from building_source import supplied_buildings
 from layers import base_layers, build_mobility, build_places, build_structures, build_vegetation, official_layers, road_buffer
 from projection import LocalFrame
 from vector_sources import OsmRegion
 from gwangjudaero import compile_frontage
-from register_buildings import apply_register
+from official_buildings import build_official
 from street_layer import build_street
 
 PROJECT = Path(__file__).resolve().parents[2]
@@ -30,27 +29,21 @@ def compile_scene(catalog, cache, fetch):
     official = official_layers(inputs, sources, frame)
     water, surface = base_layers(osm, official, frame)
     elevation = Elevation(inputs["elevation"], frame, water, spec["elevationPitch"], spec.get("elevationMargin", 0))
-    osm_footprints = [
-        geom for _, geom, tags, _ in osm if tags.get("building", "no") not in ("no", "construction")
-        and geom.geom_type in ("Polygon", "MultiPolygon")
-    ]
-    supplemental = list(supplied_buildings(inputs["building_coverage"], frame, osm_footprints))
     surveyed_street = compile_frontage(inputs["road_edges"], frame, osm, road_buffer) if "road_edges" in inputs else None
 
     layers = {
         "elevation": elevation.document(),
         "surface": surface,
         "mobility": build_mobility(osm, official, frame, elevation, water, surveyed_street),
-        "structures": build_structures(osm, supplemental, frame, elevation, water),
+        "structures": build_structures(osm, frame, elevation, water),
         "vegetation": build_vegetation(official, frame.extent, elevation, water),
         "places": build_places(osm, official, spec, frame, elevation),
     }
     layers["street"] = build_street(inputs["street_objects"], frame, elevation, water, layers["mobility"])
     if tuple(layers) != LAYER_NAMES:
         raise ValueError("The regional renderer contract increased without a declared layer")
-    if "building_register" in inputs:
-        layers["structures"]["buildings"] = apply_register(
-            layers["structures"]["buildings"], inputs["building_register"], frame, elevation, water, layers["mobility"]["roads"])
+    layers["structures"]["buildings"] = build_official(
+        inputs["gis_buildings"], inputs["building_register"], layers["structures"]["buildings"], frame, elevation, water)
     counts = {}
     unique = set()
     for label in LAYER_NAMES[1:]:
