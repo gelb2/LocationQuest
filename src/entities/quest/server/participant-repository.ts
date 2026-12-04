@@ -37,3 +37,30 @@ export async function participantQuests(accountId: string) {
   )
   return rows
 }
+
+/** Places this participant has finished, newest first, for one course or for the map. */
+export async function finishedPlaces(accountId: string, runId: string | null = null) {
+  const { rows } = await db().query<{ issueId: string; place: string; latitude: number; longitude: number }>(
+    `SELECT "issueId", place, latitude, longitude FROM (
+     SELECT DISTINCT ON (issue.definition_id) issue.issue_id AS "issueId", place.name AS place, entry.latitude, entry.longitude, issue.started_at
+     FROM program_participations participant
+     JOIN quest_issues issue USING (participation_id)
+     JOIN quest_definitions definition USING (definition_id)
+     JOIN place_versions place USING (place_version_id)
+     JOIN place_entrance_versions entry USING (place_version_id, entrance_id)
+     WHERE participant.account_id = $1 AND issue.state = 'approved' AND ($2::uuid IS NULL OR issue.run_id = $2)
+     ORDER BY issue.definition_id, issue.started_at DESC) finished
+     ORDER BY started_at DESC, "issueId" LIMIT 200`, [accountId, runId],
+  )
+  return rows
+}
+
+export async function claimedPoints(accountId: string) {
+  const { rows: [row] } = await db().query<{ points: number }>(
+    `SELECT coalesce(sum(award.amount), 0)::integer AS points
+     FROM program_participations participant
+     JOIN test_reward_awards award USING (participation_id) JOIN test_reward_claims claim USING (award_id)
+     WHERE participant.account_id = $1`, [accountId],
+  )
+  return row.points
+}

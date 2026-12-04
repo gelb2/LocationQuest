@@ -1,4 +1,4 @@
-import { livePlaces } from './live-places.js';
+import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { loadMappedScene } from './load-scene.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
 
@@ -54,7 +54,7 @@ export function startMappedExplorer(configuration) {
       button.type='button';button.className='stop';button.dataset.landmark=place.id;
       const icon=document.createElement('span');icon.className='node';icon.setAttribute('aria-hidden','true');
       const labels=document.createElement('span');labels.textContent=place.title;
-      const source=document.createElement('small');source.textContent=place.source?data.manifest.sources[place.source].publisher:'지금 받은 미션';
+      const source=document.createElement('small');source.textContent=place.source?data.manifest.sources[place.source].publisher:place.done?'다녀온 곳':'지금 받은 미션';
       labels.append(source);button.append(icon,labels);stops.append(button);button.hidden=Boolean(place.live);
       button.addEventListener('click',()=>select(index));return button;
     });
@@ -125,7 +125,10 @@ export function startMappedExplorer(configuration) {
     let candidate;
     try {
       data ??=await sceneData();
-      live ??=livePlaces(data,configuration);
+      if(!live){
+        live=livePlaces(data,configuration);
+        await addFinishedPlaces(data);
+      }
       if(signal.aborted)return;
       const module=next==='2d'?await import('../pixel-real/map.js'):await import('../world-real/map.js');
       if(signal.aborted)return;
