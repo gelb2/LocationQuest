@@ -13,7 +13,7 @@ export async function ownedQuest(accountId: string, issueId: string) {
             to_char(issue.deadline_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "deadlineAt",
             to_char(now_at.now AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "serverNow",
             to_char(receipt.accepted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "latestReceiptAt",
-            review.reason AS "reviewReason"
+            coalesce(issue.cancel_reason, review.reason) AS "reviewReason"
      FROM quest_issues issue
      JOIN program_participations participant USING (participation_id)
      JOIN quest_definitions definition USING (definition_id)
