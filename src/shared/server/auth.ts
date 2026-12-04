@@ -46,6 +46,14 @@ export async function openLocalSession(request: Request) {
   })
 }
 
+export async function closeLocalSession(request: Request) {
+  const config = requireWriteOrigin(request)
+  const jar = await cookies()
+  jar.set(sessionCookie, '', {
+    httpOnly: true, sameSite: 'strict', path: '/', maxAge: 0, secure: config.origin.startsWith('https:'),
+  })
+}
+
 export async function readActor() {
   const config = localConfig()
   const value = (await cookies()).get(sessionCookie)?.value
