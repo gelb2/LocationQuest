@@ -1,5 +1,6 @@
 import { bridgePavingRing, bridgeRails } from '../mapped/bridge-details.js';
-import { pixelFace, profiles } from '../lighting.js';
+import { profiles } from '../lighting.js';
+import { pixelFace } from './evening-paint.js';
 import { depth, polygonPath } from './projection.js';
 import { edgeQuads, lightOnEdge, paintRoof, paintWall } from './block-shape.js';
 

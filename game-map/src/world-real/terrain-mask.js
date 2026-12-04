@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { shoreline } from '../mapped/shoreline.js';
 import { bankBands } from '../mapped/surface-detail.js';
 import { paintContactMask } from './contact-mask.js';
-import { woodland } from './woodland.js';
+import { woodland } from '../mapped/woodland.js';
 import { coverCanvas } from './surroundings.js';
 
 function drawPolygon(ctx, feature) {

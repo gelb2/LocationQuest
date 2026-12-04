@@ -1,31 +1,12 @@
 import * as THREE from 'three';
-import { groundSampler, hashId } from '../mapped/spatial.js';
+import { hashId } from '../mapped/spatial.js';
+import { blockOutline } from '../mapped/surroundings.js';
 import { profiles, projectShadow } from '../lighting.js';
 import { GeometryBatch } from './geometry.js';
 
 // One colour per satellite class: trees, shrubs, grass, fields, built, bare ground, water and wetland.
 const classColors = { 0: '#43582f', 1: '#5f7240', 2: '#617a3c', 3: '#73803f', 4: '#7a776d', 5: '#a29781', 7: '#4a686a', 8: '#70855f' };
 const houses = [0, 1, 2, 3, 4, 6];
-
-export function coverAt({ origin: [west, north], pitch, cols, rows, cells }) {
-  return (x, z) => {
-    const col = Math.round((x - west) / pitch), row = Math.round((z - north) / pitch);
-    return col < 0 || row < 0 || col >= cols || row >= rows ? undefined : cells[row * cols + col];
-  };
-}
-
-/** Ground beyond the surveyed terrain. It starts at the height of the terrain's own edge. */
-export function groundAround({ surroundings: { near, far }, ...grid }, inner) {
-  const heights = [near, far].map(groundSampler), edge = inner ?? groundSampler(grid);
-  const [west, north] = grid.origin, east = west + (grid.cols - 1) * grid.pitch, south = north + (grid.rows - 1) * grid.pitch;
-  const outside = (x, z, reach) => Math.max(Math.abs(x), Math.abs(z)) - reach;
-  return (x, z) => {
-    const gap = Math.hypot(Math.max(west - x, 0, x - east), Math.max(north - z, 0, z - south));
-    if (!gap) return edge(x, z);
-    const distant = THREE.MathUtils.lerp(heights[0](x, z), heights[1](x, z), THREE.MathUtils.smoothstep(outside(x, z, -near.origin[0]), -400, 0));
-    return THREE.MathUtils.lerp(edge(THREE.MathUtils.clamp(x, west, east), THREE.MathUtils.clamp(z, north, south)), distant, THREE.MathUtils.smoothstep(gap, 0, 170));
-  };
-}
 
 export function coverCanvas({ cols, rows, cells }, paint) {
   const canvas = document.createElement('canvas');
@@ -42,11 +23,6 @@ function drawRings(ctx, rings) {
   for (const ring of rings) ring.forEach(([x, z], index) => index ? ctx.lineTo(x, z) : ctx.moveTo(x, z));
   ctx.fill('evenodd');
 }
-
-const outline = ([x, z, length, width, turn], dx = 0, dz = 0) => {
-  const c = Math.cos(turn), s = Math.sin(turn);
-  return [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([u, v]) => [x + dx + (u * length * c - v * width * s) / 2, z + dz + (u * length * s + v * width * c) / 2]);
-};
 
 function landTexture({ farCover, streets, water, buildings }, reach, size, anisotropy) {
   const color = new THREE.Color(), bytes = {};
@@ -65,7 +41,7 @@ function landTexture({ farCover, streets, water, buildings }, reach, size, aniso
   // Shadows of the distant blocks are painted, so they need no shadow map.
   ctx.beginPath();
   for (const item of buildings) for (const part of [0, .35, .7, 1]) {
-    outline(item, ...projectShadow(0, 0, item[5] * part, profiles.day.sun.position)).forEach(([x, z], index) => index ? ctx.lineTo(x, z) : ctx.moveTo(x, z));
+    blockOutline(item, ...projectShadow(0, 0, item[5] * part, profiles.day.sun.position)).forEach(([x, z], index) => index ? ctx.lineTo(x, z) : ctx.moveTo(x, z));
   }
   ctx.fillStyle = '#1b222c80';
   ctx.fill('nonzero');
@@ -135,7 +111,7 @@ export function assembleSurroundings(group, data, ground, mats, { compact, aniso
   for (const item of surroundings.buildings) {
     const [x, z, length, width, , height] = item, seed = hashId(x + ':' + z), y = ground(x, z);
     const style = height > 34 ? 9 : length * width > 620 && height < 12 ? 8 : houses[seed % houses.length];
-    const shape = { ring: outline(item), holes: [] }, top = y + height;
+    const shape = { ring: blockOutline(item), holes: [] }, top = y + height;
     batch(walls, style).walls(shape, y - 2, top, true);
     batch(roofs, style).floor(shape, () => top);
   }
