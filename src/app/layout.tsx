@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { serviceProvider } from '@/shared/server/provider'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { ConnectionNotice } from '@/shared/ui/ConnectionNotice'
+import { FailureReports } from '@/shared/ui/FailureReports'
 import './styles.css'
 
 const description = '실제 장소를 찾아가 표지판을 찍는 위치 미션 게임입니다.'
@@ -31,6 +32,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </nav>
       </header>
       <ConnectionNotice />
+      <FailureReports />
       <main id="main">{children}</main>
       {serviceProvider() && <footer className="terms"><Link href="/privacy">개인정보 처리방침</Link><Link href="/location-terms">위치기반서비스 이용약관</Link></footer>}
     </body>

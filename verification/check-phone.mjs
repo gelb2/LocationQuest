@@ -39,11 +39,13 @@ try {
     navigator.clipboard.writeText = () => Promise.reject(new DOMException('', 'NotAllowedError'));
   });
   await refused.route('**/game-map/data/**', route => route.abort());
+  const sent = refused.waitForEvent('response', { predicate: response => response.url().endsWith('/api/failures'), timeout: 60_000 });
   const closed = await run(refused);
   await closed.getByText('문제 5개').waitFor();
   for (const part of ['Android 카카오톡', '카메라 권한이 꺼져 있습니다', '위치 · 권한이 꺼짐', '3D 지도 ·']) await closed.getByText(part).first().waitFor();
   await closed.getByRole('button', { name: '결과 복사' }).click();
   assert((await closed.getByRole('textbox').inputValue()).includes('참고 · 진동'));
+  assert.equal((await sent).status(), 200);
   console.log('Chrome에서 휴대폰 점검을 끝까지 실행했습니다. 카메라·위치·지도가 막힌 카카오톡 브라우저에서도 할 일을 표시했습니다.');
 } finally {
   await browser.close();

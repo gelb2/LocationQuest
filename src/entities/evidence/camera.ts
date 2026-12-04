@@ -1,6 +1,13 @@
+import { reportFailure } from '@/shared/ui/report-failure'
+
 /** Without a size the browser opens the camera at 640 by 480, where a sign is hard to read. */
-export function openBackCamera() {
-  return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } })
+export async function openBackCamera() {
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } })
+  } catch (error) {
+    reportFailure(error instanceof DOMException && error.name === 'NotAllowedError' ? 'camera_denied' : 'camera_failed')
+    throw error
+  }
 }
 
 export function photoFrom(video: HTMLVideoElement) {
