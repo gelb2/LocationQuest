@@ -1,24 +1,26 @@
-import { mapFit, pixelProjection, unprojectDrag } from './projection.js';
+import { pixelProjection, steps, stepFor } from './projection.js';
 
+const near = steps.indexOf(1.2), close = steps.indexOf(.6);
+
+/** Where the picture looks. It moves by whole steps, so a pixel keeps its size at every zoom. */
 export function pixelCamera(canvas, bounds, ground = () => 0) {
-  const [x0, z0, x1, z1] = bounds;
-  const center = [(x0 + x1) / 2, (z0 + z1) / 2];
-  let focus = center;
-  let zoom = 1;
-  const scale = () => mapFit(bounds, canvas.width, canvas.height) * zoom;
+  const [x0, z0, x1, z1] = bounds, center = [(x0 + x1) / 2, (z0 + z1) / 2];
+  let focus = center, step;
+  const at = () => step ?? stepFor(bounds, canvas.width, canvas.height);
   return {
     snapshot() {
-      // High ground is kept in the middle of the picture.
-      return { canvas, scale: scale(), project: pixelProjection(canvas.width, canvas.height, focus, scale(), Math.max(0, ground(...focus) - 12)) };
+      const metres = steps[at()], project = pixelProjection(metres), [x, y] = project(...focus, ground(...focus));
+      const left = x - canvas.width / 2, top = y - canvas.height / 2;
+      return { canvas, metres, left, top, project: (px, pz, py = 0) => { const [sx, sy] = project(px, pz, py); return [sx - left, sy - top]; } };
     },
+    /** Moves by picture pixels. */
     pan(dx, dy) {
-      const ratio = canvas.width / canvas.clientWidth;
-      const [x, z] = unprojectDrag(dx * ratio, dy * ratio, scale());
-      focus = [Math.max(x0, Math.min(x1, focus[0] - x)), Math.max(z0, Math.min(z1, focus[1] - z))];
+      const metres = steps[at()];
+      focus = [Math.max(x0, Math.min(x1, focus[0] - dx * metres)), Math.max(z0, Math.min(z1, focus[1] - dy * metres))];
     },
-    focus(place) { focus = place.point; zoom = Math.max(zoom, 2.25); },
-    zoom(factor) { zoom = Math.min(8, Math.max(.65, zoom * factor)); },
-    reset() { focus = center; zoom = 1; },
-    detailView() { zoom = Math.max(zoom, 3); },
+    focus(place) { focus = place.point; step = Math.max(at(), near); },
+    zoom(factor) { step = Math.max(0, Math.min(steps.length - 1, at() + Math.sign(factor - 1))); },
+    reset() { focus = center; step = undefined; },
+    detailView() { step = Math.max(at(), close); },
   };
 }

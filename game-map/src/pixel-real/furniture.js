@@ -1,94 +1,111 @@
-import { pixelFace } from './evening-paint.js';
-import { hashId } from '../mapped/spatial.js';
+import { dot, stain } from './grain.js';
+import { ink } from './inks.js';
+import { fill, trace } from './raster.js';
 
-const paints = ['#e8e8e4', '#d9dbda', '#3a3e45', '#7b8187', '#f2f1ec', '#3f5f8f', '#a63a33', '#b9bcbd'];
+const paints = ['#e7e5dd', '#cfd1ce', '#3c4148', '#7b8187', '#efece2', '#3d5f92', '#b03c32', '#b4b8b6', '#d8a63a'].map(color => ink(color));
+const pane = ink('#2b3d4a'), tire = ink('#23262b'), steel = ink('#66706f'), bulb = ink('#ffe9b4', true), post = ink('#8d8f88'), wood = ink('#80664c'), red = ink('#e2503f', true), green = ink('#46cf7c', true), shelter = ink('#3f86a8'), plate = ink('#2f6fb5'), yellow = ink('#f0b93a'), hydrant = ink('#c2402f'), box = ink('#7d8f86');
+const stone = ink('#b3a587'), crest = ink('#ded2b2'), joint = ink('#7c725c'), brick = ink('#a98468'), rail = ink('#d4d3c8'), deck = ink('#64666a'), plank = ink('#b39a70'), pier = ink('#8d897c'), foam = ink('#d4ece4');
 
-/** A parked car as two stacked blocks. */
-export function drawCar(ctx, { point: [x, z], axis: [ax, az], seed, baseY }, camera, dusk) {
-  if (camera.scale < .34) return;
-  const at = (u, v, y) => camera.project(x + ax * u - az * v, z + az * u + ax * v, baseY + y);
-  const slab = (wide, long, low, high, color) => {
-    const corners = [[-wide, -long], [wide, -long], [wide, long], [-wide, long]];
-    const top = corners.map(([u, v]) => at(u, v, high)), foot = corners.map(([u, v]) => at(u, v, low));
-    const outline = [...foot, ...top], left = Math.min(...outline.map(point => point[0])), right = Math.max(...outline.map(point => point[0]));
-    if (right < 0 || left > camera.canvas.width) return;
-    ctx.fillStyle = pixelFace(color, .2, dusk);
-    ctx.beginPath();
-    for (let side = 0; side < 4; side++) {
-      const next = (side + 1) % 4;
-      for (const [index, point] of [foot[side], foot[next], top[next], top[side]].entries()) ctx[index ? 'lineTo' : 'moveTo'](...point);
-    }
-    ctx.fill('nonzero');
-    ctx.fillStyle = pixelFace(color, .9, dusk);
-    ctx.beginPath();
-    top.forEach((point, index) => ctx[index ? 'lineTo' : 'moveTo'](...point));
-    ctx.fill();
-  };
-  slab(.9, 2.1, .2, .95, paints[seed % paints.length]);
-  slab(.78, 1.05, .95, 1.45, '#31404a');
-}
-
-export function drawLamp(ctx, { point: [x, z], toRoad: [dx, dz], baseY, heightM = 7 }, camera, dusk) {
-  if (camera.scale < .3) return;
-  const foot = camera.project(x, z, baseY), top = camera.project(x, z, baseY + heightM), head = camera.project(x + dx * 1.7, z + dz * 1.7, baseY + heightM);
-  if (top[0] < -20 || top[0] > camera.canvas.width + 20 || foot[1] < 0 || top[1] > camera.canvas.height) return;
-  ctx.strokeStyle = dusk ? '#59636b' : '#5c6a69';
-  ctx.lineWidth = Math.max(.7, .2 * camera.scale);
-  ctx.beginPath();
-  ctx.moveTo(...foot);
-  ctx.lineTo(...top);
-  ctx.lineTo(...head);
-  ctx.stroke();
-  ctx.fillStyle = dusk ? '#ffe2a6' : '#eef0e6';
-  ctx.fillRect(Math.round(head[0]) - 1, Math.round(head[1]), 2, 1);
-}
-
-/** Pools of lamp light on the streets, added once over the dusk ground. */
-export function paintLampLight(ctx, lamps, camera) {
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for (const { point: [x, z], toRoad: [dx, dz], baseY, heightM = 7 } of lamps) {
-    const [px, py] = camera.project(x + dx * 2, z + dz * 2, baseY), size = heightM * 1.5 * camera.scale;
-    if (px < -size || py < -size || px > camera.canvas.width + size || py > camera.canvas.height + size) continue;
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.scale(1, .5);
-    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, size);
-    glow.addColorStop(0, '#c98f4a88');
-    glow.addColorStop(.5, '#8a5f3040');
-    glow.addColorStop(1, '#00000000');
-    ctx.fillStyle = glow;
-    ctx.fillRect(-size, -size, size * 2, size * 2);
-    ctx.restore();
+/** A parked car seen from above, turned the way it stands. Cars are dressing. */
+export function drawCar(sheet, { point: [x, z], axis: [ax, az], seed }) {
+  const { metres } = sheet;
+  if (metres > 1.3) return;
+  const y = sheet.ground(x, z), paint = paints[seed % paints.length], reach = Math.ceil(2.6 / metres), [cx, cy] = sheet.project(x, z, y), lit = sheet.shaded(x, z, y + 1.4) ? -2.6 : 0, half = Math.max(.95, metres * .75);
+  for (let row = -reach; row <= reach; row++) for (let col = -reach; col <= reach; col++) {
+    const dx = (Math.floor(cx) + col + .5 - cx) * metres, dz = (Math.floor(cy) + row + .5 - cy) * metres, u = dx * ax + dz * az, v = dz * ax - dx * az, side = Math.abs(u), end = Math.abs(v);
+    if (side > half || end > 2.2) continue;
+    const sx = Math.floor(cx) + col, sy = Math.floor(cy) + row, window = end > .75 && end < 1.35 && side < half - metres * .4, roof = end <= .75;
+    sheet.put(sx, sy, y + .4, tire, 4 + lit);
+    sheet.put(sx, sy - 1, y + (roof || window ? 1.6 : 1.1), window ? pane : paint, (window ? 8.5 : roof ? 10 : 8.2) - (end > 2.2 - metres ? 1.4 : 0) - (side > half - metres && metres < .7 ? 1 : 0) + lit);
   }
-  ctx.restore();
 }
 
-export function drawSignal(ctx, { point: [x, z], toRoad: [dx, dz], baseY, id }, camera, dusk) {
-  if (camera.scale < .42) return;
-  const top = camera.project(x, z, baseY + 5.6), arm = camera.project(x + dx * 3.6, z + dz * 3.6, baseY + 5.6);
-  ctx.strokeStyle = dusk ? '#48525a' : '#4a5857';
-  ctx.lineWidth = Math.max(.8, .22 * camera.scale);
-  ctx.beginPath();
-  ctx.moveTo(...camera.project(x, z, baseY));
-  ctx.lineTo(...top);
-  ctx.lineTo(...arm);
-  ctx.stroke();
-  ctx.fillStyle = '#1f2a2c';
-  ctx.fillRect(Math.round(arm[0]) - 2, Math.round(arm[1]), 4, 2);
-  ctx.fillStyle = hashId(id) % 2 ? '#45d07c' : '#ef5547';
-  ctx.fillRect(Math.round(arm[0]) + (hashId(id) % 2 ? 1 : -2), Math.round(arm[1]), 1, 2);
+function pole(sheet, x, z, height, color, tone = 7) {
+  const y = sheet.ground(x, z), [px, py] = sheet.project(x, z, y), tall = Math.round(height * sheet.lift), sx = Math.floor(px), sy = Math.floor(py);
+  for (let up = 0; up < tall; up++) sheet.put(sx, sy - up, y + up / sheet.lift + .3, color, tone);
+  for (let step = 1; step < tall; step++) sheet.darken(sx + step, sy + step, y, 1.4);
+  return { x: sx, y: sy - tall, top: y + height };
 }
 
-export function drawStop(ctx, { point: [x, z], toRoad: [dx, dz], baseY }, camera, dusk) {
-  if (camera.scale < .34) return;
-  const at = (u, v, y) => camera.project(x + dx * v - dz * u, z + dz * v + dx * u, baseY + y);
-  ctx.fillStyle = dusk ? '#3d566e' : '#7ea4b4';
-  ctx.beginPath();
-  [at(-2, -.5, .3), at(2, -.5, .3), at(2, -.5, 2.4), at(-2, -.5, 2.4)].forEach((point, index) => ctx[index ? 'lineTo' : 'moveTo'](...point));
-  ctx.fill();
-  ctx.fillStyle = dusk ? '#2f6db0' : '#2a6fb8';
-  ctx.beginPath();
-  [at(-2.2, -.7, 2.5), at(2.2, -.7, 2.5), at(2.2, 1, 2.5), at(-2.2, 1, 2.5)].forEach((point, index) => ctx[index ? 'lineTo' : 'moveTo'](...point));
-  ctx.fill();
+export function drawPost(sheet, { kind, point: [x, z], toRoad = [0, 1], heightM = 7, id }) {
+  const { metres, dusk } = sheet, side = toRoad[0] < 0 ? -1 : 1;
+  if (metres > (kind === 'lamp' || kind === 'signal' ? 1 : .7)) return;
+  if (kind === 'lamp') {
+    const head = pole(sheet, x, z, heightM, steel), arm = Math.max(1, Math.round(1.6 / metres));
+    for (let step = 0; step <= arm; step++) sheet.put(head.x + side * step, head.y, head.top + 1, step === arm ? bulb : steel, step === arm ? dusk ? 12 : 8 : 8);
+    if (dusk) sheet.put(head.x + side * arm, head.y + 1, head.top + 1, bulb, 10);
+  } else if (kind === 'signal') {
+    const head = pole(sheet, x, z, 5.6, steel), arm = Math.round(3.4 / metres), go = id.charCodeAt(id.length - 1) % 2;
+    for (let step = 0; step <= arm; step++) sheet.put(head.x + side * step, head.y, head.top + 1, steel, 7);
+    for (let step = 0; step < 3; step++) sheet.put(head.x + side * (arm - step), head.y + 1, head.top + 1, step === (go ? 0 : 2) ? go ? green : red : tire, step === (go ? 0 : 2) ? 9 : 5);
+  } else if (kind === 'utility_pole') {
+    const head = pole(sheet, x, z, 9, post, 7.4);
+    for (let step = -1; step <= 1; step++) sheet.put(head.x + step, head.y + 1, head.top + 1, wood, 7);
+  } else if (kind === 'hydrant' || kind === 'power_box') {
+    const y = sheet.ground(x, z), [px, py] = sheet.project(x, z, y).map(Math.floor), tall = kind === 'hydrant' ? 2 : Math.max(2, Math.round(1.6 * sheet.lift));
+    for (let up = 0; up < tall; up++) for (let col = 0; col < (kind === 'hydrant' ? 1 : 2); col++) sheet.put(px + col, py - up, y + .8, kind === 'hydrant' ? hydrant : box, up === tall - 1 ? 10 : 7 - col);
+  } else if (kind === 'stop') {
+    const y = sheet.ground(x, z), [px, py] = sheet.project(x, z, y).map(Math.floor), wide = Math.round(4 / metres), tall = Math.round(2.6 * sheet.lift), deep = Math.max(2, Math.round(1.5 / metres));
+    for (let col = 0; col < wide; col++) {
+      for (let up = 0; up < tall; up++) sheet.put(px + col - (wide >> 1), py - up, y + 1, col === 0 || col === wide - 1 ? steel : shelter, 8);
+      for (let row = 0; row < deep; row++) sheet.put(px + col - (wide >> 1), py - tall - row, y + 3, row === 0 ? yellow : plate, 10 - row * .3);
+    }
+  } else {
+    const head = pole(sheet, x, z, 2.8, steel);
+    sheet.put(head.x, head.y, head.top + 1, kind === 'guide_sign' ? green : yellow, 9);
+    sheet.put(head.x + 1, head.y, head.top + 1, kind === 'guide_sign' ? green : yellow, 8);
+  }
 }
+
+const walls = { garden_wall: [1.7, brick, 1.3], retaining_wall: [1.9, pier, 1.3], revetment: [1.4, pier, 1.3], median: [1, rail, 1], fence: [1.1, rail, .7], city_wall: [4.4, stone, 9] };
+/** Walls along a path. The fortress wall keeps its battlements at every step of the zoom. */
+export function drawFence(sheet, { role, path }) {
+  if (role === 'weir') {
+    // Water breaks white over the sill.
+    const y = sheet.ground(...path[0]), line = path.map(([x, z]) => sheet.project(x, z, y));
+    fill([[...line, line[0]]], sheet.width, sheet.height, (row, from, to) => { for (let col = from; col < to; col++) sheet.put(col, row, y + .4, dot(col, row) > 90 ? foam : pier, 7 + dot(row, col) / 90); });
+    trace(line, (col, row) => sheet.put(col, row, y + .5, foam, 9 + (col & 1)));
+    return;
+  }
+  const [height, color, until] = walls[role] ?? walls.fence, fort = role === 'city_wall', tall = fort ? Math.max(4, Math.round(height * sheet.lift)) : Math.max(1, Math.round(height * sheet.lift)), thick = fort ? Math.max(1, Math.round(1.4 / sheet.metres)) : 1;
+  if (sheet.metres > until) return;
+  trace(path.map(([x, z]) => [x / sheet.metres, z / sheet.metres]), (px, pz, run) => {
+    const x = (px + .5) * sheet.metres, z = (pz + .5) * sheet.metres, y = sheet.ground(x, z), [sx, sy] = sheet.project(x, z, y).map(Math.floor), step = Math.floor(run);
+    if (sx < 0 || sx >= sheet.width || sy < -9 || sy > sheet.height + 40) return;
+    for (let up = 0; up < tall; up++) {
+      const seams = fort && ((up + (step >> 2 & 1)) % 3 === 0 || (step + up) % 5 === 0);
+      sheet.put(sx, sy - up, y + up / sheet.lift + .5, seams ? joint : color, 7.2 + (dot(px, up) > 200 ? .9 : 0) - (up === 0 ? 1.6 : 0) + (role === 'fence' && step % 3 ? -1.2 : 0));
+    }
+    for (let back = 0; back < thick; back++) {
+      const merlon = fort && step % 5 < 3;
+      sheet.put(sx, sy - tall - back, y + height + .6, fort ? crest : color, (merlon ? 11 : 8) - back * .4);
+      if (merlon && back === 0) sheet.put(sx, sy - tall - 1, y + height + .7, crest, 10);
+    }
+  });
+}
+
+/** The deck with its sides, rails and centre line, at the height of the streets it joins. */
+export function drawBridge(sheet, { ring, deckY, waterY, widthM, role }) {
+  const { metres, lift } = sheet, road = role === 'official_deck_outline' && widthM >= 6, points = ring.map(([x, z]) => sheet.project(x, z, deckY)), thick = Math.max(1, Math.round(1.1 * lift));
+  for (let index = 1; index < ring.length; index++) {
+    const [[ax, ay], [bx, by]] = points[index - 1][0] < points[index][0] ? [points[index - 1], points[index]] : [points[index], points[index - 1]];
+    for (let col = Math.max(0, Math.floor(ax)); col < Math.min(sheet.width, bx); col++) {
+      const foot = Math.round(ay + (by - ay) * (col + .5 - ax) / (bx - ax || 1));
+      for (let down = 0; down <= thick; down++) sheet.put(col, foot + down, deckY - .2 - down / lift, pier, down ? 5.4 : 8.4);
+      if (metres < 1.3 && col % Math.round(14 / metres) < Math.max(1, 1.2 / metres)) for (let down = thick; down < (deckY - waterY) * lift + 1; down++) sheet.put(col, foot + down, deckY - 1 - down / lift, pier, 4.4);
+    }
+  }
+  fill([points], sheet.width, sheet.height, (row, from, to) => {
+    for (let col = from; col < to; col++) {
+      const [px, pz] = sheet.plan(col, row, deckY), grain = dot(px, pz), shade = sheet.shadedAt(px, pz, deckY + .3) ? -3.2 : 0;
+      sheet.put(col, row, deckY + .1, road ? deck : plank, (road ? 8 + stain(px, pz) * .6 : 8.4 + ((px + pz) & 1 ? .5 : -.3)) + (grain < 12 ? -1.2 : 0) + shade);
+    }
+  });
+  const rim = Math.max(1, Math.round(1 * lift));
+  for (let index = 1; index < ring.length; index++) {
+    const [ax, az] = ring[index - 1], [bx, bz] = ring[index], length = Math.hypot(bx - ax, bz - az);
+    if (length < widthM * .9 && ring.length < 7) continue;
+    trace([points[index - 1], points[index]], (col, row, run) => { for (let up = 0; up <= rim; up++) if (up === rim || Math.floor(run) % 3 === 0) sheet.put(col, row - up, deckY + 1 + up / lift, rail, up === rim ? 10.5 : 6.5); });
+  }
+}
+
