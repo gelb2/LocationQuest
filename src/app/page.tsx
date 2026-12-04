@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import { headers } from 'next/headers'
+import type { ReactNode } from 'react'
 import { questStateLabel } from '@/entities/quest/contract'
-import { byListing, CourseCover, CourseFacts, CourseMap, courseName, courseStart, HowTo } from '@/entities/quest/course'
+import { byListing, CourseCover, CourseFacts, CourseMap, courseMinutes, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
+import { CoursePicker, type ListedCourse } from '@/entities/quest/course-picker'
 import { walkedCourses } from '@/entities/quest/journey.server'
-import { NearestFirst } from '@/entities/quest/nearest-first'
 import { PlaceStill } from '@/entities/quest/place-still'
 import { claimedPoints, ownedQuest, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { JoinButton } from '@/features/anonymous-account'
@@ -34,7 +35,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const streak = record && record.days.at(-1)?.date !== today ? record.currentStreak : 0
   const running = mission && actor ? await ownedQuest(actor.accountId, mission.id) : undefined
   const course = mission ? undefined : courses.find(item => !walked.includes(item.id))
-  const first = mission || course ? undefined : open[0]
+  const daily = courseOfTheDay(open, today)
+  const first = mission || course ? undefined : quests.length ? daily : open[0]
+  const listed: ListedCourse[] = [...courses.filter(item => item !== course).map(item => {
+    const complete = item.done >= item.places, ended = walked.includes(item.id)
+    return { ...listedCourse(item), state: complete ? 'done' as const : ended ? 'ended' as const : 'started' as const, card: <CourseCard course={item}>
+      {complete ? <p className="facts">완주 · 장소 {item.places}곳</p> : ended ? <p className="facts">장소 {item.places}곳 중 {item.done}곳 찾고 끝남</p>
+        : <Progress name={courseName(item)} done={item.done} places={item.places} />}
+    </CourseCard> }
+  }), ...open.filter(item => item !== first).map(item => ({ ...listedCourse(item), state: 'new' as const, card: <CourseCard course={item}>
+    <CourseFacts title={item.title} places={item.places} />
+    {item === daily && <p className="facts">오늘의 코스</p>}
+  </CourseCard> }))]
   return <section className="sheet home">
     <div className="lead">
       {mission ? <PlaceStill place={mission.place} /> : <CourseCover title={(course ?? first)?.title} />}
@@ -52,6 +64,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       </>}
       {first && <>
         <h1>{courseName(first)}</h1>
+        {quests.length > 0 && <p className="state">오늘의 코스</p>}
         <CourseFacts title={first.title} places={first.places} />
         <JoinButton programId={first.programId} runId={first.id} />
       </>}
@@ -64,17 +77,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         <ul className="rows">{rewards.map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
       {missions.length > 1 && <><h2>진행 중인 다른 미션</h2>
         <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link></li>)}</ul></>}
-      {courses.some(item => item !== course) && <><h2>참가한 코스</h2>
-        <ul className="courses">{courses.filter(item => item !== course).map(item => <li key={item.id}>
-          <CourseMap small title={item.title} />
-          <div><h3>{courseName(item)}</h3><Progress name={courseName(item)} done={item.done} places={item.places} /></div>
-          <ButtonLink secondary href={'/runs/' + item.id}>{item.done < item.places ? '코스 보기' : '완주 기록 보기'}</ButtonLink>
-        </li>)}</ul></>}
-      {open.some(item => item !== first) && <><h2>{first || courses.length ? '다른 코스' : '코스'}</h2>
-        <NearestFirst courses={open.filter(item => item !== first).map(item => ({ id: item.id, start: courseStart(item.title), card: <>
-          <CourseMap small title={item.title} />
-          <div><h3><Link className="cover" href={'/runs/' + item.id}>{courseName(item)}</Link></h3><CourseFacts title={item.title} places={item.places} /></div>
-        </> }))} /></>}
+      {listed.length > 0 && <><h2>{mission || course || first ? '다른 코스' : '코스'}</h2><CoursePicker courses={listed} /></>}
       {quests.length > 0 && <InstallButton />}
       <nav className="links" aria-label="다른 화면">
         {actor && <Link href="/places/report">장소 제보</Link>}
@@ -92,6 +95,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       </form>}
     </div>
   </section>
+}
+
+function listedCourse(course: { id: string; title: string | null; places: number }) {
+  return { id: course.id, ...courseSpot(course.title), minutes: courseMinutes(course.title, course.places) }
+}
+
+function CourseCard({ course, children }: { course: { id: string; title: string | null }; children: ReactNode }) {
+  return <>
+    <CourseMap small title={course.title} />
+    <div><h3><Link className="cover" href={'/runs/' + course.id}>{courseName(course)}</Link></h3>{children}</div>
+  </>
 }
 
 function Progress({ name, done, places }: { name: string; done: number; places: number }) {
