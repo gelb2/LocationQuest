@@ -1,0 +1,93 @@
+import 'server-only'
+import type { PoolClient } from 'pg'
+import { HttpError } from '@/shared/http/response'
+import { db } from '@/shared/server/postgres'
+import type { EditorialPlace, QuestDraft } from '../contract'
+import { withEditorialTransaction } from './access'
+import { archiveInput, createInput, editInput, readInput } from './input'
+
+const fields = `draft_id AS id, program_id AS "programId", title, area_code AS "areaCode", missions, state,
+  revision, published_run_id AS "publishedRunId"`
+
+export async function readDraft(id: string, locked?: PoolClient) {
+  const { rows: [draft] } = await (locked ?? db()).query<QuestDraft>(
+    `SELECT ${fields} FROM quest_course_drafts WHERE draft_id = $1${locked ? ' FOR UPDATE' : ''}`, [id],
+  )
+  if (!draft) throw new HttpError(404, 'NOT_FOUND')
+  return draft
+}
+
+export async function createDraft(actor: string, input: unknown) {
+  const values = readInput(createInput, input)
+  return withEditorialTransaction(actor, ['quest_editor'], async client => {
+    const { rows: [saved] } = await client.query<QuestDraft>(
+      `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by)
+       SELECT $1, program_id, $3, $4, '[]'::jsonb, $5, $5 FROM programs WHERE program_id = $2
+       ON CONFLICT (draft_id) DO NOTHING RETURNING ${fields}`, [values.id, values.programId, values.title, values.areaCode, actor],
+    )
+    if (saved) return { draft: saved, status: 201 }
+    const { rows: [same] } = await client.query<QuestDraft>(`SELECT ${fields} FROM quest_course_drafts
+      WHERE draft_id = $1 AND program_id = $2 AND title = $3 AND area_code = $4 AND created_by = $5
+        AND state = 'draft' AND revision = 1`, [values.id, values.programId, values.title, values.areaCode, actor])
+    if (same) return { draft: same, status: 200 }
+    throw new HttpError(409, 'DRAFT_CREATE_CONFLICT')
+  })
+}
+
+export async function editDraft(actor: string, id: string, input: unknown) {
+  const values = readInput(editInput, input)
+  return withEditorialTransaction(actor, ['quest_editor'], async client => {
+    const old = await readDraft(id, client)
+    if (old.state !== 'draft' || old.revision !== values.revision) throw new HttpError(409, 'DRAFT_CHANGED')
+    const { rows: [draft] } = await client.query<QuestDraft>(
+      `UPDATE quest_course_drafts SET title = $2, missions = $3, revision = revision + 1,
+       updated_by = $4, updated_at = clock_timestamp() WHERE draft_id = $1 RETURNING ${fields}`,
+      [id, values.title, JSON.stringify(values.missions), actor],
+    )
+    return draft
+  })
+}
+
+export async function archiveDraft(actor: string, id: string, input: unknown) {
+  const { revision } = readInput(archiveInput, input)
+  return withEditorialTransaction(actor, ['quest_editor'], async client => {
+    const old = await readDraft(id, client)
+    if (old.state !== 'draft' || old.revision !== revision) throw new HttpError(409, 'DRAFT_CHANGED')
+    await client.query(`UPDATE quest_course_drafts SET state = 'archived', revision = revision + 1,
+      updated_by = $2, updated_at = clock_timestamp() WHERE draft_id = $1`, [id, actor])
+    return { outcome: 'archived' }
+  })
+}
+
+export async function listQuestWork() {
+  const [drafts, courses, programs, areas] = await Promise.all([
+    db().query<Pick<QuestDraft, 'id' | 'title' | 'areaCode' | 'state' | 'revision'>>(`SELECT draft_id AS id, title,
+      area_code AS "areaCode", state, revision FROM quest_course_drafts WHERE state = 'draft'
+      ORDER BY updated_at DESC, draft_id DESC LIMIT 50`),
+    db().query<{ id: string; version: number; title: string | null; paused: boolean; distributionVersion: number }>(
+      `SELECT course.run_id AS id, course.course_version AS version, draft.title, course.paused_at IS NOT NULL AS paused,
+         course.distribution_version AS "distributionVersion" FROM course_runs course
+       LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
+       ORDER BY course.course_version DESC, course.run_id LIMIT 50`),
+    db().query<{ id: string }>('SELECT program_id AS id FROM programs ORDER BY program_id LIMIT 50'),
+    db().query<{ code: string }>(`SELECT DISTINCT version.area_code AS code FROM places place JOIN place_versions version
+      ON version.place_version_id = place.current_public_version_id WHERE place.status = 'active' ORDER BY code LIMIT 100`),
+  ])
+  return { drafts: drafts.rows, courses: courses.rows, programs: programs.rows, areas: areas.rows }
+}
+
+export async function placeOptions(areaCode: string) {
+  const { rows } = await db().query<EditorialPlace>(
+    `SELECT place.place_id AS id, v.place_version_id AS "versionId", v.name,
+       ARRAY(SELECT jsonb_build_object('id', entrance_id, 'label', label) FROM place_entrance_versions
+         WHERE place_version_id = v.place_version_id AND verified_at <= statement_timestamp() ORDER BY label, entrance_id LIMIT 30) AS entrances,
+       ARRAY(SELECT jsonb_build_object('id', item_id, 'observationId', observation_id,
+         'name', coalesce(o.item_name, i.name), 'unit', o.unit, 'priceKrw', o.value_krw)
+         FROM place_observations o JOIN place_items i USING (place_id, item_id)
+         WHERE o.place_version_id = v.place_version_id AND i.active AND o.observed_at <= statement_timestamp()
+           AND o.valid_until > statement_timestamp() ORDER BY o.observed_at DESC, observation_id LIMIT 30) AS items
+     FROM places place JOIN place_versions v ON v.place_version_id = place.current_public_version_id
+     WHERE place.status = 'active' AND v.area_code = $1 ORDER BY v.name, place.place_id LIMIT 100`, [areaCode],
+  )
+  return rows
+}
