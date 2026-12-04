@@ -21,7 +21,7 @@ def check_operator_headers(request):
         headers = {name.lower(): value for name, value in headers.items()}
         assert status == 200 and "운영 관리" in html
         assert "no-store" in headers["cache-control"]
-        assert headers["referrer-policy"] == "no-referrer"
+        assert headers["referrer-policy"] == "same-origin"  # no-referrer sends Origin: null on form POSTs
         assert all(f"{feature}=()" in headers["permissions-policy"] for feature in ("camera", "microphone", "geolocation"))
         policy = headers["content-security-policy"]
         assert "'unsafe-inline'" not in policy and "'unsafe-eval'" not in policy

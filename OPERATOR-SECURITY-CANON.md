@@ -38,6 +38,8 @@
 
 운영 HTML·API·사진 응답에 `private, no-store`를 적용한다. 작업 경로는 외부 프레임에서 열리지 않게 하고, 스크립트 정책을 운영 빌드에서 검증한다. OAuth 토큰과 DB 자격은 서버 안에 둔다. 운영 데이터나 사진을 받은 응답에 공유 캐시 또는 외부 분석 수집기를 연결하지 않는다. 앱 BFF는 명시된 DTO와 경로만 처리한다. 반복 실패·권한 변경 감사는 관리자·시각과 결과로 기록하고 세션값이나 원본 사진을 적지 않는다. [IETF 브라우저 OAuth BFF](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1) · [Next.js 데이터 보안](https://nextjs.org/docs/app/guides/data-security)
 
+운영 HTML의 Referrer 정책은 `same-origin`이다. `no-referrer`에서는 브라우저가 같은 출처의 폼 요청에도 `Origin: null`을 보내 운영 로그인이 거절된다. 다른 출처에는 운영 주소를 보내지 않는다. [Fetch 명세의 Origin 헤더](https://fetch.spec.whatwg.org/#origin-header)
+
 운영 HTML은 응답마다 난수 nonce를 발급한다. 서버 렌더가 Next.js 초기 스크립트에 그 값을 전달하고 브라우저에 같은 정책을 보낸다. 운영 HTML에서 외부 프레임, 타 출처로 보내는 화면 요청, 카메라·마이크·위치 사용을 막는다. 운영 API에는 스크립트 실행을 허용하지 않는다. 변경 요청은 Origin과 Host를 먼저 검증한다. 브라우저가 `Sec-Fetch-Site`를 보내면 `same-origin`만 허용한다. 운영 로그인에서 승인한 인가 서버로 이동하는 동선은 유지한다. [Next.js CSP 설정](https://nextjs.org/docs/app/guides/content-security-policy) · [OWASP 출처 확인](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 
 ## DB 연결과 운영 출시

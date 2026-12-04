@@ -6,9 +6,9 @@ import { ownedQuest } from '@/entities/quest/web.server'
 import type { QuestOfferResult } from '@/entities/quest/contract'
 
 function signOffer(accountId: string, runId: string, digest: string) {
-  const secret = process.env.LOCATIONQUEST_LOCAL_SECRET
-  if (!secret) throw new Error('Quest offer signing is unavailable')
-  return createHmac('sha256', secret).update(`quest-offer:v1:${accountId}:${runId}:${digest}`).digest('hex')
+  const key = process.env.LOCATIONQUEST_OFFER_KEY
+  if (!key || !/^[A-Za-z0-9_-]{43}$/u.test(key)) throw new Error('Quest offer signing is unavailable')
+  return createHmac('sha256', Buffer.from(key, 'base64url')).update(`quest-offer:v1:${accountId}:${runId}:${digest}`).digest('hex')
 }
 
 export async function questOfferForRun(accountId: string, runId: string): Promise<QuestOfferResult | undefined> {
