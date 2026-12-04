@@ -23,6 +23,8 @@ npm run workflow:install
 
 `npm run workflow:test`는 임시 Git과 일회용 PostgreSQL에서 정상 후보와 결함 후보를 각각 검사한다. 마감 결함 후보는 마이그레이션을 모두 적용한 뒤 활성 발급 함수의 저장 시간을 1초 늘린다. 판정은 `QUEST-DEADLINE-STORED`에서 이 후보를 거절해야 한다.
 
+후보의 `db/runtime-grants.sql`을 일회용 PostgreSQL에 적용한다. 웹과 검사기의 별도 로그인으로 촬영 세션 조회, 검사 실행, 직접 변경·계정 조회 차단과 매개변수 로그 설정을 검사한다. 검증기를 설치한 판본과 후보의 권한 SQL을 대조해 `RUNTIME-DB-ACCESS`를 판정한다. 웹 촬영 세션 읽기 권한 제거와 검사기 계정 조회 추가를 결함 후보로 실행한다. [실행 역할 정본](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)
+
 ## 0.12.2 호환 범위
 
 임시 저장소에서 패키지의 기본 `install-hooks`가 서명 없는 작업 커밋과 일반적인 `develop → main` 릴리스를 모두 막았다. LocationQuest의 Git 훅은 기존 브랜치 정책과 패키지의 `judge`를 이어 호출한다. Codex 세션 자동 차단과 자동 배차·감찰·원장 반영은 이 연결의 범위 밖이다.

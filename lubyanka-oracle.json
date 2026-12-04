@@ -2,6 +2,18 @@
   "schemaVersion": 1,
   "requirements": [
     {
+      "requirementId": "RUNTIME-DB-ACCESS",
+      "source": "PRD.md 및 OPERATOR-SECURITY-CANON.md",
+      "scope": "Git 기능·통합 후보의 웹과 사진 검사기 DB 계정",
+      "inputs": "후보 마이그레이션과 db/runtime-grants.sql, 설치된 별도 로그인 검사기",
+      "comparator": "invariant",
+      "expectedOrRule": "웹이 촬영 세션을 읽고 검사기가 검사만 실행한다. 역할 직접 변경, 감사 삭제, 검사기 계정 열람과 로그 매개변수를 막는다.",
+      "requiredEvidence": ["별도 로그인으로 실행한 허용·거절과 로그 설정 검증"],
+      "reportCases": { "database": ["source", "measurement"] },
+      "phases": ["feature", "merge"],
+      "unresolved": []
+    },
+    {
       "requirementId": "WORKFLOW-MACOS",
       "source": "PRD.md 및 ADR-001-MACOS-NATIVE.md",
       "scope": "맥미니에서 실행하는 루비얀카 계획·Git 후보 검사",
