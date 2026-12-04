@@ -15,6 +15,7 @@ import time
 from uuid import UUID
 
 from check_anonymous_accounts import check_anonymous_accounts
+from check_area_course import check_area_course
 from check_evidence_review import check_evidence_review
 from check_evidence_snapshot import check_evidence_snapshot
 from check_operator_headers import check_operator_headers
@@ -556,6 +557,7 @@ def verify(port):
             check_places(request, query, origin, cookie, fixture_id, issue)
 
             check_anonymous_accounts(request, query, fixture_id, oidc, (app_log, db_log))
+            check_area_course(query, guarded_node, owner_env, fixture_id("visitor"))
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,
