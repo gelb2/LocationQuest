@@ -25,6 +25,11 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     <p>{quest.action}</p>
     <h2>촬영 지점</h2>
     <p>{quest.entrance}</p>
+    {canSubmit && <p className="operator-actions">
+      <a href={'/game-map/index.html?' + new URLSearchParams({ view: '3d', spot: quest.spot.latitude + ',' + quest.spot.longitude, name: quest.place })}>게임 지도에서 보기</a>
+      <a href={`https://map.kakao.com/link/to/${encodeURIComponent(quest.place.replace(/,/gu, ' '))},${quest.spot.latitude},${quest.spot.longitude}`}
+        target="_blank" rel="noreferrer">길 찾기</a>
+    </p>}
     {quest.latestReceiptAt && <p>기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
     {quest.reviewReason && <p>{quest.state === 'cancelled' ? '중지 사유' : '판정 사유'} · {quest.reviewReason}</p>}
     {canSubmit && <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} />}

@@ -50,6 +50,7 @@ export async function makePixelScene(stage, data, select, signal) {
   });
   return {
     focus(place) { viewport.focus(place); active = place.id; dirty = true; },
+    refresh() { dirty = true; },
     zoom(factor) { viewport.zoom(factor); dirty = true; },
     reset() { viewport.reset(); dirty = true; },
     detailView() { viewport.detailView(); dirty = true; },
