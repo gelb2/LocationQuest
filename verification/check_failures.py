@@ -7,7 +7,7 @@ import os
 def check_failures(request, query, origin, operator_cookie, db_log):
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
         seen = query("SELECT string_agg(concat_ws(' ', kind, screen, browser, times), ',' ORDER BY browser, kind) FROM screen_failures").split(",")
-        assert [line for line in seen if "카카오톡" in line] == ["camera_denied check Android 카카오톡 1"], seen
+        assert [line for line in seen if "카카오톡" in line] == ["camera_denied check Android 카카오톡 1", "map_failed game-map Android 카카오톡 1"], seen
     query("DELETE FROM screen_failures")
 
     def send(failures, agent="Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) Version/19.1 Mobile/15E148 Safari/604.1", **headers):

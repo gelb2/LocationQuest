@@ -22,7 +22,8 @@ export function recordFailures(agent: string, failures: unknown) {
   if (!Array.isArray(failures) || !failures.length || failures.length > 20) throw new HttpError(400, 'INVALID_BODY')
   const { name: browser } = browserName(agent)
   const rows = failures.map(failure => {
-    const [kind, screen, version] = String(failure).split(' ')
+    // The map is a static page without the build time. It belongs to this build.
+    const [kind, screen, version = process.env.LQ_BUILD!] = String(failure).split(' ')
     if (!Object.hasOwn(failureKinds, kind) || !Object.hasOwn(failureScreens, screen) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/u.test(version)) throw new HttpError(400, 'INVALID_BODY')
     return JSON.stringify({ kind, screen, browser, version })
   })

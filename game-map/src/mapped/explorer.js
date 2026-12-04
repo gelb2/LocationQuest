@@ -107,6 +107,7 @@ export function startMappedExplorer(configuration) {
       const retry=document.createElement('button');
       retry.type='button';retry.textContent='다시 열기';retry.dataset.mode=next;
       overlay.append(retry);
+      fetch('/api/failures',{method:'POST',keepalive:true,body:'{"failures":["map_failed game-map"]}'}).catch(()=>{});
     }
     overlay.hidden=false;
   }
