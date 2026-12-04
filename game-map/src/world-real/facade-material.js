@@ -90,6 +90,13 @@ export function facadeMaterial(palette, index, normalMap) {
     emissive: '#fff1bf', emissiveIntensity: 0, side: THREE.DoubleSide,
   });
   facade.onBeforeCompile = shader => {
+    // Streets and neighbours block the sky near the ground, so a wall darkens towards its foot.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', `
+      float wallHeight = vMapUv.y * ${facadeGrid.height.toFixed(2)};
+      float openSky = .52 + .48 * smoothstep(-.5, 9., wallHeight);
+      reflectedLight.indirectDiffuse *= openSky;
+      reflectedLight.indirectSpecular *= openSky;
+    `);
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>

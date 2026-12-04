@@ -2,8 +2,8 @@ import { Color, MathUtils } from 'three';
 
 export const groundTextureSpan = 21;
 
-const soil = new Color('#b1a991');
-const grass = new Color('#809172');
+const soil = new Color('#aeaba2');
+const grass = new Color('#97a08d');
 
 export function groundTint(target, x, y, z) {
   const heightMix = MathUtils.clamp((y - 4) / 65, 0, 1);

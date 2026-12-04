@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 const cell = 120;
+export const detailLayer = 1;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
 export const detailNames = new Set(['Parapets', 'Shop frames', 'Shop glass', 'Shop signs', 'Roof stair heads', 'Roof water tanks', 'Roof units',
   'Guard fences', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stop names', 'Car paint', 'Car glass and tyres']);
@@ -46,6 +47,8 @@ export function makeDetailRange(world, compact) {
     mesh.removeFromParent();
     squares.push(...parts);
   }
+  // The river mirror draws layer 0 only.
+  for (const { layers } of [...squares, ...crowds.map(crowd => crowd.mesh)]) layers.set(detailLayer);
   const anchor = new THREE.Vector3(Infinity, 0, 0), eye = new THREE.Vector3();
   let wasClose;
 
