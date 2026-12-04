@@ -18,6 +18,7 @@ import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { sceneResources } from '../webgl-resources.js';
+import { assembleStreetObjects } from './street-objects.js';
 import { assembleWoodland } from './woodland.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
@@ -66,7 +67,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const boxes = [...(approach?.boxes ?? []), clearance?.box].filter(Boolean);
   const streetPatches = frontage ? [frontage.box] : [];
   world.add(terrainMesh(data.elevation, mats.terrain, { surface: terrainAt, boxes, streetPatches }));
-  assembleRoads(world, data.mobility, roadAt, mats, { approach, clearance, frontage, edgeTerrain });
+  assembleRoads(world, data.mobility, roadAt, mats, { approach, clearance, frontage, edgeTerrain, surfaces: data.street.roadSurfaces });
   for (const link of approach?.links ?? []) world.add(approachMesh(link, mats.street));
   if (approach) assembleApproachEdges(world, approach.links, mats.bridge);
   const surroundingBuildings = new THREE.Group();
@@ -74,7 +75,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
   assembleBuildingDetails(surroundingBuildings, data, terrainAt, replaced, compact);
-  assembleParking(world, data, terrainAt, mats.laneWhite);
+  assembleParking(world, data, terrainAt, mats.laneWhite, compact);
   if (hospital) {
     const exterior = hospitalMaterials(mats.street);
     resources.useMaterials(Object.values(exterior));
@@ -106,6 +107,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   });
   const leaves = assembleVegetation(world, trees, compact);
   assembleWoodland(world, data, terrainAt, compact);
+  const fixtures = assembleStreetObjects(world, data, roadAt, mats);
   const cover = makeGroundCover(data, terrainAt, compact);
   world.add(cover.mesh);
   assembleShoreDetails(world, shoreDetails(data), terrainAt);
@@ -149,6 +151,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     const profile = profiles[dusk ? 'dusk' : 'day'];
     lighting.apply(dusk, mats, water, sky);
     if (exterior) exterior.shop.emissiveIntensity = dusk ? .4 : 0;
+    fixtures.light(dusk);
     for (const probe of reflections) probe.light(profile, dusk);
     shines.light(profile);
     shore.light(dusk);
