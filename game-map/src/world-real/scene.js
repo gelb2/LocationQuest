@@ -7,7 +7,7 @@ import { assembleBankJoin } from './bank-join.js';
 import { assembleBridgeSupports } from './bridge-supports.js';
 import { assembleBridges } from './bridges.js';
 import { assembleBuildingDetails } from './building-details.js';
-import { assembleBuildings } from './buildings.js';
+import { assembleBuildings, assembleFoundations } from './buildings.js';
 import { deckClearance } from './deck-clearance.js';
 import { assembleRoads } from './roads.js';
 import { roadEdgeTerrain, roadIsFootpath } from './road-edges.js';
@@ -18,6 +18,7 @@ import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { sceneResources } from '../webgl-resources.js';
+import { assembleWoodland } from './woodland.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
@@ -71,6 +72,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const surroundingBuildings = new THREE.Group();
   world.add(surroundingBuildings);
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
+  assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
   assembleBuildingDetails(surroundingBuildings, data, terrainAt, replaced);
   assembleParking(world, data, terrainAt, mats.laneWhite);
   if (hospital) {
@@ -103,6 +105,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     return frontage?.treeAt(tree) ?? tree;
   });
   const leaves = assembleVegetation(world, trees, compact);
+  assembleWoodland(world, data, terrainAt, compact);
   const cover = makeGroundCover(data, terrainAt, compact);
   world.add(cover.mesh);
   assembleShoreDetails(world, shoreDetails(data), terrainAt);

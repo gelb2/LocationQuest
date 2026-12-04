@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { shoreline } from '../mapped/shoreline.js';
 import { bankBands } from '../mapped/surface-detail.js';
 import { paintContactMask } from './contact-mask.js';
+import { woodland } from './woodland.js';
 
 function drawPolygon(ctx, feature) {
   ctx.beginPath();
@@ -57,6 +58,14 @@ export function terrainControlTexture(data, width) {
   });
   collect(2, () => {
     const levels = { pitch: .59, wood: .94 };
+    for (const [radius, value] of [[12, .42], [8.5, .86]]) {
+      ctx.fillStyle = intensity(value);
+      for (const { x, z } of woodland(data)) {
+        ctx.beginPath();
+        ctx.arc(x, z, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     for (const shape of data.surface.green) {
       drawPolygon(ctx, shape);
       ctx.lineWidth = 4.4;

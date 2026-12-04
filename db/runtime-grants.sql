@@ -66,6 +66,7 @@ GRANT SELECT ON
 TO :"lq_web_role";
 
 GRANT SELECT (account_id, nickname, operator_ready) ON account_credentials TO :"lq_web_role";
+GRANT SELECT (run_id) ON course_slots TO :"lq_web_role";
 GRANT INSERT, DELETE ON participant_web_sessions TO :"lq_web_role";
 GRANT INSERT ON quest_course_drafts, course_runs, quest_definitions, quest_identities, quest_copy_variants, course_slots TO :"lq_web_role";
 GRANT UPDATE (title, missions, state, revision, published_run_id, updated_by, updated_at) ON quest_course_drafts TO :"lq_web_role";
