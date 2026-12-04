@@ -34,7 +34,7 @@ try {
     await page.getByRole('link', { name: '다음 미션 확인' }).click();
     await page.getByText('시장 입구 표지판 전체를 찍으세요.').waitFor();
     assert.equal(await page.locator('time').count(), 0);
-    await page.getByRole('button', { name: '이 미션 수락' }).click();
+    await page.getByRole('button', { name: '미션 수락' }).click();
     await page.waitForURL(/\/quests\/[^/]+$/u);
     await page.getByText('시장 입구 표지판 전체를 찍으세요.').waitFor();
     await page.locator('time').waitFor();
@@ -52,7 +52,7 @@ try {
     console.log('Chrome 마감 도달 후 만료 확인 요청 1건, 촬영 버튼 종료 확인.');
   } else {
     await page.goto(origin + '/runs/' + run, { waitUntil: 'networkidle' });
-    await page.getByRole('link', { name: '진행 중인 미션 확인' }).click();
+    await page.getByRole('link', { name: '받은 미션 열기' }).click();
     await page.waitForURL('**/quests/**');
     await page.waitForLoadState('networkidle');
 

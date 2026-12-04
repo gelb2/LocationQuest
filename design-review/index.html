@@ -222,7 +222,7 @@ for (const field of Object.values(layers)) field.addEventListener('change',rende
 renderMap();
 const screens = {
   home:{name:'코스',tag:'코스 보기',title:'경안시장 입구',body:'시장 입구에서 출발해 청석공원 쪽으로 걷는다.',action:'다음 미션 확인',next:'offer'},
-  offer:{name:'제안',tag:'제한 시간 10분',title:'시장 입구 표지 찾기',body:'경안시장 입구에서 이름과 표지판 전체가 나오게 찍으세요.',action:'이 미션 수락',next:'quest'},
+  offer:{name:'제안',tag:'제한 시간 10분',title:'시장 입구 표지 찾기',body:'경안시장 입구에서 이름과 표지판 전체가 나오게 찍으세요.',action:'미션 수락',next:'quest'},
   quest:{name:'퀘스트',tag:'08:42',title:'시장 입구 표지 찾기',body:'입구 이름과 표지판 전체가 나오게 찍으세요.',action:'사진 찍기',next:'capture'},
   capture:{name:'촬영',tag:'촬영 시안',title:'표지판 전체를 담으세요',body:'프레임 안에 표지판의 이름과 가장자리를 넣으세요.',action:'사진 제출',next:'result'},
   result:{name:'판정',tag:'서버 접수 14:07',title:'기한 내 사진 접수',body:'운영자가 표지판과 미션 조건을 확인하고 있습니다.',action:'심사 결과 확인',next:'reward'},
