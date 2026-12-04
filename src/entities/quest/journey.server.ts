@@ -1,0 +1,56 @@
+import 'server-only'
+import { db } from '@/shared/server/postgres'
+import type { QuestState } from './contract'
+import type { Spot } from './distance'
+
+export type Step = { issueId: string; place: string; state: QuestState; seconds: number | null; photoId: string | null }
+
+/** One course as this participant has walked it, in the order the missions were accepted. */
+export async function courseJourney(accountId: string, runId: string) {
+  const [{ rows: [course] }, { rows: steps }] = await Promise.all([
+    db().query<{ title: string | null; places: number; paused: boolean }>(
+      `SELECT coalesce(draft.title, program.name) AS title, course.paused_at IS NOT NULL AS paused,
+         (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
+       FROM course_runs course JOIN programs program USING (program_id)
+       JOIN program_participations participant USING (program_id)
+       LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
+       WHERE course.run_id = $2 AND participant.account_id = $1`, [accountId, runId]),
+    db().query<Step>(
+      `SELECT issue.issue_id AS "issueId", place.name AS place,
+         CASE WHEN issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at < statement_timestamp()
+              THEN 'expired' ELSE issue.state END AS state,
+         extract(epoch FROM receipt.accepted_at - issue.started_at)::integer AS seconds, file.file_id AS "photoId"
+       FROM quest_issues issue
+       JOIN program_participations participant USING (participation_id)
+       JOIN quest_definitions definition USING (definition_id)
+       JOIN place_versions place USING (place_version_id)
+       LEFT JOIN LATERAL (SELECT submission_id, accepted_at FROM quest_submissions WHERE issue_id = issue.issue_id
+         ORDER BY attempt_no DESC LIMIT 1) receipt ON TRUE
+       LEFT JOIN evidence_files file ON file.submission_id = receipt.submission_id AND file.inspection_state = 'ready'
+       WHERE participant.account_id = $1 AND issue.run_id = $2
+       ORDER BY issue.started_at, issue.issue_id`, [accountId, runId]),
+  ])
+  return course && { ...course, steps, found: steps.filter(step => step.state === 'approved') }
+}
+
+/** Courses in which every mission has already been given out. */
+export async function walkedCourses(accountId: string) {
+  const { rows } = await db().query<{ id: string }>(
+    `SELECT issue.run_id AS id FROM program_participations participant JOIN quest_issues issue USING (participation_id)
+     WHERE participant.account_id = $1 GROUP BY issue.run_id
+     HAVING count(*) >= (SELECT count(*) FROM course_slots slot WHERE slot.run_id = issue.run_id)`, [accountId])
+  return rows.map(row => row.id)
+}
+
+/** The photo point behind an offer, so the participant can see how far it is before the clock starts. */
+export async function offeredSpot(action: string, place: string) {
+  const { rows: [spot] } = await db().query<Spot>(
+    `SELECT entry.latitude, entry.longitude
+     FROM place_versions version
+     JOIN places ON places.current_public_version_id = version.place_version_id
+     JOIN quest_definitions definition ON definition.place_version_id = version.place_version_id
+     JOIN quest_copy_variants copy USING (copy_id)
+     JOIN place_entrance_versions entry ON entry.place_version_id = version.place_version_id AND entry.entrance_id = definition.entrance_id
+     WHERE version.name = $2 AND copy.body = $1 LIMIT 1`, [action, place])
+  return spot
+}

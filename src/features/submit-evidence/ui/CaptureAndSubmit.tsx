@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { approvalRadius, metersBetween, type Spot } from '@/entities/quest/distance'
+import { followPosition, positionNow } from '@/entities/quest/position'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 import { formatQuestTime } from '@/shared/ui/quest-time'
 
@@ -14,6 +15,13 @@ function approach(coords: GeolocationCoordinates, spot: Spot) {
   return distance <= approvalRadius ? '촬영 지점 안입니다.' : `촬영 지점까지 약 ${Math.round(distance).toLocaleString('ko-KR')}m`
 }
 
+function cameraProblem(error: unknown) {
+  if (!navigator.onLine || error instanceof TypeError && navigator.mediaDevices) return '인터넷 연결을 확인하고 다시 누르세요.'
+  if (error instanceof DOMException && error.name === 'NotAllowedError') return '카메라 권한이 꺼져 있습니다. 브라우저 설정에서 카메라를 켜세요.'
+  if (!navigator.mediaDevices) return '이 브라우저에서는 카메라를 열 수 없습니다. Safari나 Chrome에서 여세요.'
+  return '카메라를 열 수 없습니다. 카메라를 쓰는 다른 앱을 닫고 다시 누르세요.'
+}
+
 export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; spot: Spot; action: string }) {
   const router = useRouter()
   const source = useRef<HTMLVideoElement>(null)
@@ -23,10 +31,8 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
   const startKey = useRef<string | null>(null)
   const submitKey = useRef<string | null>(null)
   const sentFile = useRef(false)
-  const watch = useRef<number | null>(null)
-  const taken = useRef(false)
-  const latest = useRef<GeolocationPosition | null>(null)
-  const location = useRef<{ latitude: number; longitude: number; accuracy: number } | null>(null)
+  const stopFollowing = useRef<(() => void) | null>(null)
+  const location = useRef<Promise<GeolocationCoordinates | null> | null>(null)
   const [place, setPlace] = useState('')
   const [photo, setPhoto] = useState<Blob | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -53,28 +59,22 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
   }, [photo])
 
   function locate() {
-    if (!('geolocation' in navigator) || watch.current !== null) return
-    latest.current = null
-    taken.current = false
-    watch.current = navigator.geolocation.watchPosition(position => {
-      latest.current = position
-      if (taken.current) keepLocation()
-      else setPlace(approach(position.coords, spot))
-    }, () => undefined,
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 })
+    stopLocating()
+    stopFollowing.current = followPosition(reading => setPlace(reading === 'denied' ? '위치 권한이 꺼져 있습니다. 이대로 제출하면 운영자가 확인합니다.'
+      : reading === 'lost' ? '위치를 찾지 못했습니다. 하늘이 보이는 곳에서 기다리세요.' : approach(reading.coords, spot)))
   }
 
   function stopLocating() {
-    if (watch.current !== null) navigator.geolocation.clearWatch(watch.current)
-    watch.current = null
+    stopFollowing.current?.()
+    stopFollowing.current = null
   }
 
-  function keepLocation() {
-    const position = latest.current && Date.now() - latest.current.timestamp <= 30_000 ? latest.current.coords : null
-    location.current = position && { latitude: position.latitude, longitude: position.longitude, accuracy: position.accuracy }
-    if (!location.current) return setPlace('위치를 확인하지 못했습니다. 사진을 제출하면 운영자가 확인합니다.')
+  async function keepLocation() {
+    setPlace('위치를 확인하는 중입니다.')
+    const coords = await (location.current = positionNow())
     stopLocating()
-    const distance = metersBetween(location.current, spot)
+    if (!coords) return setPlace('위치를 확인하지 못했습니다. 사진을 제출하면 운영자가 확인합니다.')
+    const distance = metersBetween(coords, spot)
     setPlace(distance <= approvalRadius ? '촬영 지점 안에서 찍었습니다.'
       : `촬영 지점까지 약 ${Math.round(distance).toLocaleString('ko-KR')}m입니다. ${approvalRadius}m 안에서 찍으면 바로 확인됩니다.`)
   }
@@ -90,6 +90,10 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
     setMessage('')
     setPlace('')
     locate()
+    // The permission prompt and the server request run together so the camera opens sooner.
+    const opening = Promise.resolve().then(() => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } }))
+    opening.catch(() => undefined)
+    let kept = false
     try {
       startKey.current ??= crypto.randomUUID()
       const response = await fetch(endpoint + '/capture-sessions', {
@@ -108,20 +112,19 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
         return
       }
       session.current = current
-      const media = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } })
-      if (!active.current) {
-        media.getTracks().forEach(track => track.stop())
-        return
-      }
+      const media = await opening
+      if (!active.current) return
+      kept = true
       stream.current = media
       if (!source.current) throw new Error('Video unavailable')
       source.current.srcObject = media
       await source.current.play()
       setCamera(true)
-    } catch {
+    } catch (error) {
       closeCamera()
-      setMessage('카메라를 열 수 없습니다. 브라우저에서 카메라 권한을 확인하세요.')
+      setMessage(cameraProblem(error))
     } finally {
+      if (!kept) void opening.then(media => media.getTracks().forEach(track => track.stop()), () => undefined)
       setPending(false)
     }
   }
@@ -135,8 +138,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
     canvas.getContext('2d')?.drawImage(source.current, 0, 0, canvas.width, canvas.height)
     const captured = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88))
     if (!captured || !active.current) return
-    taken.current = true
-    keepLocation()
+    void keepLocation()
     setPhoto(captured)
     closeCamera()
   }
@@ -176,11 +178,12 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
         sentFile.current = true
       }
       const { sessionId } = session.current
+      const coords = await location.current
       submitKey.current ??= crypto.randomUUID()
       const response = await fetch(endpoint + '/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submitKey.current },
-        body: JSON.stringify({ sessionId, location: location.current ?? undefined }),
+        body: JSON.stringify({ sessionId, location: coords ? { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy } : undefined }),
       })
       if (!response.ok) {
         const body = await response.json()
@@ -213,7 +216,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
     {(camera || photo) && <p className="order">{action}</p>}
     <video ref={source} hidden={!camera} muted playsInline />
     {photo && preview && <img src={preview} alt="찍은 사진" />}
-    {!photo && !camera && <button type="button" disabled={pending} onClick={openCamera}>카메라 열기</button>}
+    {!photo && !camera && <button type="button" disabled={pending} onClick={openCamera}>{pending ? '카메라 여는 중' : '카메라 열기'}</button>}
     {(camera || photo) && <p className="whereabouts">{place || '위치를 확인하는 중입니다.'}</p>}
     {message && <p role="status">{message}</p>}
     {camera && <div className="actions">
