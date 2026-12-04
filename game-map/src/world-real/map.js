@@ -63,7 +63,7 @@ export async function makeMappedWorld(stage, data, select, signal) {
       compact, reduced, ground,
       roofAt(x, z) {
         const building = footprints.find(({ box, item }) => x > box[0] && x < box[2] && z > box[1] && z < box[3] && containsPoint(item, [x, z]))?.item;
-        return building ? building.baseY + building.heightM : -Infinity;
+        return building ? world.tops.get(building.id) ?? building.baseY + building.heightM : -Infinity;
       },
       changed() { dirty = true; measure?.reset(); },
     });

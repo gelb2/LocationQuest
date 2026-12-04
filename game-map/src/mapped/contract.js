@@ -36,7 +36,7 @@ export function validateManifest(manifest) {
 export function validateScene(manifest, layers) {
   validateManifest(manifest);
   const height = layers.elevation;
-  if (height?.kind !== 'dsm' || height.source !== 'elevation' || !Number.isFinite(height.datumM) ||
+  if (height?.kind !== 'dtm' || height.source !== 'contours' || !Number.isFinite(height.datumM) ||
       !pointIsFinite(height.origin) || !Number.isFinite(height.pitch) || height.pitch < 5 ||
       !Number.isInteger(height.rows) || !Number.isInteger(height.cols) ||
       height.rows < 2 || height.cols < 2 || height.rows * height.cols > 120_000 ||

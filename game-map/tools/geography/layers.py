@@ -90,6 +90,13 @@ def bank_road_height(elevation, deck, roads):
     return median(samples) + ROAD_LIFT if samples else 0
 
 
+def bank_top(elevation, deck):
+    """Level of the street on both banks, for a bridge whose roads end too close to it to be read."""
+    edge = deck.buffer(24).exterior
+    levels = sorted(elevation.ground_at(*edge.interpolate(distance).coords[0]) for distance in range(0, int(edge.length), 6))
+    return levels[int(len(levels) * .8)] + ROAD_LIFT
+
+
 def build_mobility(osm, official, frame, elevation, water, surveyed_street=None):
     bike = [item for sid, geom, props in official["bike_paths"] for item in polygons(
         "bike_paths", f"bike_paths/{sid}", geom.difference(water), frame.extent, name=props["BYC_NAM"], role="cycleway")]
@@ -131,7 +138,9 @@ def build_mobility(osm, official, frame, elevation, water, surveyed_street=None)
         for item in polygons("bridges", f"bridges/{sid}", geom, frame.extent, name=props["BRG_NAM"],
                              role="official_deck_outline", widthM=props["ALL_WID"] or None, lengthM=props["TOT_LEN"] or None):
             deck = Polygon(item["ring"], item["holes"])
-            item["deckY"] = round(max(2.8, base_at(elevation, item) + 0.85, bank_road_height(elevation, deck, roads)), 2)
+            level, banks = max(2.8, base_at(elevation, item) + 0.85, bank_road_height(elevation, deck, roads)), bank_top(elevation, deck)
+            # A road sampled on the slope of the bank reads too low.
+            item["deckY"] = round(banks if banks - level > 1.5 else level, 2)
             item["deckQuality"] = "display_estimate"
             item["crossesWater"] = geom.intersection(water).area > 1
             bridges.append(item)

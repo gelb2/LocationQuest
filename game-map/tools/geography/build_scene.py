@@ -28,7 +28,7 @@ def compile_scene(catalog, cache, fetch):
     osm = list(OsmRegion(inputs["osm"], frame).features())
     official = official_layers(inputs, sources, frame)
     water, surface = base_layers(osm, official, frame)
-    elevation = Elevation(inputs["elevation"], frame, water, spec["elevationPitch"], spec.get("elevationMargin", 0))
+    elevation = Elevation(inputs["elevation"], inputs["contours"], frame, water, spec["elevationPitch"], spec.get("elevationMargin", 0))
     surveyed_street = compile_frontage(inputs["road_edges"], frame, osm, road_buffer) if "road_edges" in inputs else None
 
     layers = {
