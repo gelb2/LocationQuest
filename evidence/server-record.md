@@ -71,3 +71,19 @@ DB가 유휴 연결을 끊으면 연결 풀의 오류를 받는 코드가 없어
 발급 10만 건과 사진 9만 건에서 최대 50장을 한 번에 판정하는 데 중앙값 22ms가 걸렸다. [규모 측정](../verification/measure-scale.py)
 
 상한을 넘으면 API가 `429 TOO_MANY_REQUESTS`를 준다. 화면은 다른 오류와 같은 문구로 안내한다.
+
+## 놓친 미션 다시 받기
+
+2026-12-05. 사진을 내지 못하고 제한 시간이 지난 미션을 한 번 다시 받는다. 남은 미션을 마치면 기존 화면에서도 놓친 미션이 다음 미션으로 나온다. 바로 다시 받는 버튼은 `missed`의 `offerToken`을 같은 수락 API에 보내면 된다. 수락하면 `issueId`가 그대로이고 새 제한 시간이 시작된다.
+
+| 값 | 위치 | 뜻 |
+| --- | --- | --- |
+| `offer.retry` | `questOfferForRun(accountId, runId)`, `GET /api/runs/[runId]/quests` | 놓친 미션의 두 번째 기회면 `true` |
+| `missed` | 같은 응답 | 새 미션과 함께 고를 수 있는 놓친 미션 하나. `offer`와 형식이 같고 없으면 빠진다. |
+| `canRetry` | `ownedQuest(accountId, issueId)`, `GET /api/quests/[issueId]` | 이 미션을 한 번 더 받을 수 있으면 `true` |
+
+장소별 결과의 `expired`는 다시 받아 성공한 미션도 한 번 놓쳤으면 센다. 일곱 곳 코스에서 바로 다시 받기, 마지막에 다시 받기, 두 번째로 놓치기를 실행했다. [시험](../verification/check_second_chance.py)
+
+## 목록용 사진
+
+`/api/evidence/[fileId]/preview?size=small`은 너비 360px WebP를 준다. 코드로 만든 거리 사진의 미리보기 127KB가 8.5KB가 됐고 맥미니에서 변환에 12ms가 걸렸다. 저장 파일은 늘지 않고 예전 사진에도 쓸 수 있다.
