@@ -23,6 +23,17 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 운영 후보의 웹 로그인은 `LOCATIONQUEST_WEB_ORIGIN`, `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY`를 서버에 설정해 켠다. 쿠키 암호화 키는 무작위 32바이트를 base64url로 인코딩한 값이다. 미션 제안의 서명에는 같은 형식의 별도 값을 `LOCATIONQUEST_OFFER_KEY`로 설정한다. 이 값이 없으면 새 미션 제안을 열 수 없다. 로컬 시험 로그인의 비밀은 제안 서명에 쓰지 않는다. 인가 서버의 등록 콜백은 게임 출처의 `/api/session/callback`으로 고정한다. 마이그레이션 012 적용 뒤 운영자가 인가 서버의 발급자·사용자 식별자와 내부 참가자 계정을 연결한다. 기존 연결을 교체할 때는 옛 연결을 삭제해 그 연결로 발급한 세션을 함께 종료한다. 주기적인 DB 호출 없이 다음 로그인 때 해당 계정의 만료 세션을 최대 16건 정리한다.
 
+## 현재 운영 후보
+
+| 대상 | 설정 |
+| --- | --- |
+| 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 모든 주소에 Vercel 로그인이 필요하다. |
+| DB | Neon 무료 조직 `LocationQuest`의 PostgreSQL 16, 싱가포르. 무료 한도는 저장 1GB와 월 100 CU-시간이다. 다른 프로젝트가 쓰는 Vercel 연결 Neon 조직과 분리돼 있다. |
+| 사진 | 싱가포르의 Vercel Blob 비공개 저장소 |
+| 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. DB 소유자 연결은 저장하지 않는다. 마이그레이션할 때 Neon 콘솔에서 받는다. |
+
+새 마이그레이션은 DB 소유자의 직접 연결로 먼저 적용하고 `db/runtime-grants.sql`을 다시 실행한 뒤 웹을 배포한다. 참가자 로그인에 쓸 OIDC 인가 서버는 아직 연결하지 않았다.
+
 ## 2. 첫 운영 방식과 공급사 의존성
 
 - **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 예약 실행은 만료 상태 정리·수입·백로그 처리에 사용한다. Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
