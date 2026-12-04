@@ -6,7 +6,7 @@ import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 const step = 4;
 
 /** Garden and retaining walls, and the stones along the low bank, where the city records their lines. */
-export function assembleWalls(group, rows, ground, { garden, concrete }) {
+export function assembleWalls(group, rows, ground, carriageway, { garden, concrete }) {
   const batches = { garden_wall: new GeometryBatch(), retaining_wall: new GeometryBatch() }, rocks = [];
   for (const { id, role, path, heightM } of rows) {
     for (let index = 1; index < path.length; index++) {
@@ -20,14 +20,15 @@ export function assembleWalls(group, rows, ground, { garden, concrete }) {
         }
         continue;
       }
-      const batch = batches[role];
+      // A wall recorded in the middle of a street is the barrier between its lanes.
+      const barrier = carriageway((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), batch = batches[barrier ? 'retaining_wall' : role];
       if (!batch) continue;
       const count = Math.ceil(length / step), at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
       for (let piece = 0; piece < count; piece++) {
         const wall = wallFrame(at(piece / count), at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0);
         // A retaining wall stands against the higher side of the ground it holds.
         const across = [-1.6, 1.6].map(reach => wall.at(wall.length / 2, 0, reach)).map(([px, , pz]) => ground(px, pz));
-        const low = Math.min(...across, ground(x, z)), top = role === 'garden_wall' ? low + 1.75 : Math.max(...across) + Math.min(1.1, heightM ?? .8);
+        const low = Math.min(...across, ground(x, z)), top = barrier ? low + .82 : role === 'garden_wall' ? low + 1.75 : Math.max(...across) + Math.min(1.1, heightM ?? .8);
         relief(batch, wall, 0, wall.length, low - .4, top, -.11, .11);
         relief(batch, wall, 0, wall.length, top, top + .09, -.17, .17);
       }

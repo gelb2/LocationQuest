@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { driveRoutes } from '../mapped/drives.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { imageTexture } from '../surfaces.js';
 import { carMaterial, carModel } from './car-model.js';
 import { paints } from './parked-cars.js';
@@ -38,14 +39,27 @@ export function makeTraffic(group, data, height, compact) {
   }, false);
   const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.6, 3).rotateX(-Math.PI / 2).translate(0, .04, 0),
     new THREE.MeshBasicMaterial({ color: '#0b0e11', alphaMap: soft, transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }), cars.length);
-  const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(.08, .2, 1.5).translate(2.2, .68, 0), new THREE.MeshBasicMaterial({ color: '#fff3cf' }), cars.length);
-  const tails = new THREE.InstancedMesh(new THREE.BoxGeometry(.08, .18, 1.5).translate(-2.22, .74, 0), new THREE.MeshBasicMaterial({ color: '#d8362a' }), cars.length);
-  const meshes = [shade, lamps, tails, ...bodies.map(({ mesh }) => mesh)], slots = new Map(bodies.flatMap(({ mesh, cars: own }) => own.map((index, slot) => [index, [mesh, slot]])));
+  const pair = (x, y) => mergeGeometries([-.56, .56].map(z => new THREE.BoxGeometry(.06, .15, .34).translate(x, y, z)));
+  const lamps = new THREE.InstancedMesh(pair(2.24, .66), new THREE.MeshBasicMaterial({ color: '#fff3cf' }), cars.length);
+  const tails = new THREE.InstancedMesh(pair(-2.28, .76), new THREE.MeshBasicMaterial({ color: '#e0382b' }), cars.length);
+  // Light of the headlamps on the road ahead.
+  const beam = new THREE.InstancedMesh(new THREE.PlaneGeometry(11, 4.6).rotateX(-Math.PI / 2).translate(7.4, .06, 0),
+    new THREE.MeshBasicMaterial({ color: '#8a744a', map: imageTexture(64, (ctx, size) => {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, size, size);
+      const glow = ctx.createRadialGradient(10, 32, 1, 20, 32, 31);
+      glow.addColorStop(0, '#fff');
+      glow.addColorStop(.35, '#777');
+      glow.addColorStop(1, '#000');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, size, size);
+    }, false), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -9 }), cars.length);
+  const meshes = [shade, lamps, tails, beam, ...bodies.map(({ mesh }) => mesh)], slots = new Map(bodies.flatMap(({ mesh, cars: own }) => own.map((index, slot) => [index, [mesh, slot]])));
   for (const mesh of meshes) {
     mesh.frustumCulled = false;
     group.add(mesh);
   }
-  lamps.visible = tails.visible = false;
+  lamps.visible = tails.visible = beam.visible = false;
   const placed = cars.map(() => new THREE.Vector3()), model = new THREE.Object3D(), ahead = new THREE.Vector3();
 
   function place(car, at, target) {
@@ -72,12 +86,12 @@ export function makeTraffic(group, data, height, compact) {
         placed[index].copy(model.position);
         model.scale.setScalar(taken ? 0 : 1);
         model.updateMatrix();
-        for (const mesh of [shade, lamps, tails]) mesh.setMatrixAt(index, model.matrix);
+        for (const mesh of [shade, lamps, tails, beam]) mesh.setMatrixAt(index, model.matrix);
         const [body, slot] = slots.get(index);
         body.setMatrixAt(slot, model.matrix);
       });
       for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
     },
-    light(dusk) { lamps.visible = tails.visible = dusk; },
+    light(dusk) { lamps.visible = tails.visible = beam.visible = dusk; },
   };
 }

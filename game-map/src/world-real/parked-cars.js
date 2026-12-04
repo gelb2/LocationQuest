@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { parkingBays } from '../mapped/parking.js';
+import { kerbsideCars, parkingBays } from '../mapped/parking.js';
 import { carMaterial, carModel } from './car-model.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 
@@ -22,6 +22,7 @@ export function assembleParking(group, data, ground, paint, compact) {
     if (car) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 3 ? 0 : Math.PI), seed]);
   }
   addBatch(group, lines, paint);
+  for (const { point: [x, z], axis: [ax, az], seed } of kerbsideCars(data, compact ? 2 : 3)) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 2 ? 0 : Math.PI), seed]);
   const model = new THREE.Object3D(), material = carMaterial('Car paint');
   for (const kind of new Set(parkedKinds)) {
     const own = cars.filter(([, , , , seed]) => parkedKinds[seed % parkedKinds.length] === kind);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { areaIndex } from '../mapped/area-index.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { makeLampGlow } from './lamp-glow.js';
@@ -136,7 +137,7 @@ export function assembleStreetObjects(group, data, ground, mats) {
   place(group, shelterGlass(), new THREE.MeshStandardMaterial({ name: 'Shelter glass', color: '#9fb9bd', roughness: .15, metalness: .2, transparent: true, opacity: .45 }), stops, ground, { cast: false });
   stopSigns(group, stops, ground);
   fences(group, street.fences.filter(row => row.role === 'fence'), ground, metal);
-  assembleWalls(group, street.fences, ground, { garden: mats.gardenWall, concrete: mats.bridge });
+  assembleWalls(group, street.fences, ground, areaIndex(street.roadSurfaces.filter(shape => shape.role !== 'sidewalk')), { garden: mats.gardenWall, concrete: mats.bridge });
   const glow = makeLampGlow(group, lamps, ground);
   return {
     light(dusk) {
