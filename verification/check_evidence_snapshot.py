@@ -23,19 +23,15 @@ def check_evidence_snapshot(older_snapshot, storage, query, restored_database, g
     assert ahead["originals"]["matched"] > 0 and ahead["previews"]["matched"] > 0
     assert all(issue["original"] == issue["preview"] == "missing" for issue in ahead["issues"])
 
-    from_time = time.perf_counter()
-    restored_files = 0
-    restored_bytes = 0
-    for issue in ahead["issues"]:
-        key, version = query(f"SELECT object_key, preview_version FROM evidence_files WHERE file_id = '{issue['fileId']}'").split("|")
-        for relative in (Path(key), Path("previews") / (key + "." + version)):
-            missing = older_snapshot / relative
-            assert not missing.exists()
-            source = storage / relative
-            shutil.copy2(source, missing)
-            restored_files += 1
-            restored_bytes += source.stat().st_size
+    def copy(direction, service, backup):
+        result = subprocess.run([*guarded_node, "scripts/copy-evidence.mjs", direction, str(backup)], cwd=ROOT,
+                                env={**env, "DATABASE_URL": restored_database, "LOCATIONQUEST_LOCAL_FILES": str(service)},
+                                text=True, capture_output=True, timeout=30)
+        return result.returncode, json.loads(result.stdout)
 
+    from_time = time.perf_counter()
+    code, saved = copy("save", storage, older_snapshot)
+    assert code == 0 and saved["copied"] == 4 and saved["missing"] == saved["changed"] == 0, saved
     healthy = scan(older_snapshot, 0)
     assert healthy["originals"]["matched"] == ahead["originals"]["matched"] + 2
     assert healthy["previews"]["matched"] == ahead["previews"]["matched"] + 2
@@ -51,9 +47,13 @@ def check_evidence_snapshot(older_snapshot, storage, query, restored_database, g
     target = older_snapshot / key
     original = target.read_bytes()
     target.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+    assert copy("save", storage, older_snapshot) == (2, {"copied": 0, "kept": saved["copied"] + saved["kept"] - 1, "missing": 0, "changed": 1})
     changed = scan(older_snapshot, 2)
     assert changed["issues"] == [{"fileId": file_id, "original": "mismatch", "preview": "matched"}]
     shutil.copy2(storage / key, target)
     assert scan(older_snapshot, 0) == healthy
+    empty = older_snapshot.with_name("restored-objects")
+    code, restored = copy("restore", empty, older_snapshot)
+    assert code == 0 and restored["copied"] == saved["copied"] + saved["kept"] and scan(empty, 0) == healthy
     print(f"사진 복원 시험. 원본 {healthy['originals']['matched']}개·미리보기 {healthy['previews']['matched']}개 일치. "
-          f"이전 사진 백업에서 빠진 파일 {restored_files}개·{restored_bytes}바이트를 보완하고 {repair_ms}ms에 재검사했습니다.")
+          f"이전 백업에서 빠진 파일 {saved['copied']}개를 {repair_ms}ms에 보완했고 빈 저장소에 {restored['copied']}개를 되돌렸습니다.")

@@ -34,12 +34,8 @@ def check_evidence_review(request, query, writes, origin, cookie, guarded_node, 
         submissions[name] = (submission, file_id)
 
     before = writes()
-    outcomes = {"ready": 0, "bad_file": 0, "retry": 0, "stale": 0}
-    for _ in range(2):
-        counts = json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"],
-                                                    cwd=ROOT, env=app_env, text=True, timeout=15))
-        for result, count in counts.items():
-            outcomes[result] += count
+    outcomes = json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"],
+                                                  cwd=ROOT, env=app_env, text=True, timeout=15))
     assert outcomes == {"ready": 5, "bad_file": 3, "retry": 0, "stale": 0}
     assert writes() - before == 3 * len(cases), "Each job leases, finishes, and updates one file row"
 
@@ -72,4 +68,4 @@ def check_evidence_review(request, query, writes, origin, cookie, guarded_node, 
                            body=json.dumps({"stateVersion": 2, "decision": "approved", "reason": "사진 조건 확인"}),
                            **{"Idempotency-Key": "exif-absent-approved", "Content-Type": "application/json"})
     assert status == 201
-    print("사진 8건을 두 배치에서 처리했습니다. 검사 결과는 파일당 한 행에 저장했고 실패 파일 3건과 정상 파일 5건을 구분했습니다.")
+    print("사진 8건을 한 번에 처리했습니다. 검사 결과는 파일당 한 행에 저장했고 실패 파일 3건과 정상 파일 5건을 구분했습니다.")

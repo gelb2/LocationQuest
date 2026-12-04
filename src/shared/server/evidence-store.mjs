@@ -12,7 +12,7 @@ import { dirname, isAbsolute, join } from 'node:path';
  */
 
 /** @param {string} root @returns {EvidenceStore} */
-function localStore(root) {
+export function localStore(root) {
   return {
     async create(path, bytes) {
       const target = join(/* turbopackIgnore: true */ root, path);
