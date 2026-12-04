@@ -3,8 +3,9 @@ import { createHmac } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
 import { db } from './postgres'
 
-/** Requests allowed in one hour. `join` and `password` are counted by network, which a whole venue or carrier may share. */
-const limits = { join: 3000, password: 1000, nickname: 60, accept: 200, photo: 600, place: 200 } as const
+/** Requests allowed in one hour. `join`, `password` and `check` are counted by network, which a whole venue or carrier may share.
+    `checks` is for everyone together, because the photo storage has a monthly limit. */
+const limits = { join: 3000, password: 1000, nickname: 60, accept: 200, photo: 600, place: 200, check: 20, checks: 60 } as const
 
 /** One IPv6 customer holds a whole /64, so only that part is counted. */
 export function networkOf(address: string) {

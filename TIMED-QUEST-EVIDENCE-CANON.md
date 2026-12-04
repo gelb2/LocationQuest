@@ -8,7 +8,7 @@
 
 ## 현재 구현과 사진 출처
 
-웹판은 브라우저 카메라 영상의 한 프레임을 캔버스에서 JPEG로 인코딩한다. 현재 화면에는 파일 선택이 없고, 접수 API는 요청 본문에서 촬영 세션 ID와 위치만 받는다. 서버는 사진 바이트 해시, 크기와 형식을 기록한다. 검사기는 원본 EXIF 컨테이너 상태를 `present`, `absent`, `unreadable`, `not_applicable` 가운데 하나로 기록한다. EXIF 블록이 없는 JPEG는 `absent`, 블록이 없는 PNG·WebP는 `not_applicable`이다. EXIF 헤더를 읽지 못하면 `unreadable`을 기록한다. 이전 검사에는 상태가 비어 있을 수 있다. 운영 심사에 상태를 표시하고 사진 방향을 맞춘 미리보기에서 원본 메타데이터를 제거한다. EXIF의 좌표·시각 추출은 후속 설계에 있다. [사진 인증 조사](research/PHOTO-EVIDENCE-REVIEW-20261203.md) · [Sharp 메타데이터 읽기](https://sharp.pixelplumbing.com/api-input/#metadata) · [Sharp 방향 적용](https://sharp.pixelplumbing.com/api-operation/#autoorient)
+웹판은 뒤쪽 카메라를 1920×1080으로 요청하고 영상의 한 프레임을 캔버스에서 JPEG로 인코딩한다. 현재 화면에는 파일 선택이 없고, 접수 API는 요청 본문에서 촬영 세션 ID와 위치만 받는다. 서버는 사진 바이트 해시, 크기와 형식을 기록한다. 검사기는 원본 EXIF 컨테이너 상태를 `present`, `absent`, `unreadable`, `not_applicable` 가운데 하나로 기록한다. EXIF 블록이 없는 JPEG는 `absent`, 블록이 없는 PNG·WebP는 `not_applicable`이다. EXIF 헤더를 읽지 못하면 `unreadable`을 기록한다. 이전 검사에는 상태가 비어 있을 수 있다. 운영 심사에 상태를 표시하고 사진 방향을 맞춘 미리보기에서 원본 메타데이터를 제거한다. EXIF의 좌표·시각 추출은 후속 설계에 있다. [사진 인증 조사](research/PHOTO-EVIDENCE-REVIEW-20261203.md) · [Sharp 메타데이터 읽기](https://sharp.pixelplumbing.com/api-input/#metadata) · [Sharp 방향 적용](https://sharp.pixelplumbing.com/api-operation/#autoorient)
 
 ## 1. 사용자 흐름과 마감
 

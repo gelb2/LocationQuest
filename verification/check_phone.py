@@ -1,0 +1,27 @@
+"""Try the phone check with a photo the server keeps only for the inspection, then run the whole screen in Chrome."""
+import json
+import os
+from pathlib import Path
+import subprocess
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def check_phone(request, writes, origin, photo, covered, storage):
+    files = lambda: {path for path in storage.rglob("*") if path.is_file()}
+    kept, before = files(), writes()
+
+    def send(body, network="203.0.113.20", **headers):
+        status, _, text = request("POST", "/api/check", body=body, **{"Origin": origin, "X-Forwarded-For": network, **headers})
+        return status, json.loads(text)
+
+    assert send(photo) == (200, {"readable": True, "blank": False})
+    assert send(covered) == (200, {"readable": True, "blank": True})
+    assert send(b"\xff\xd8\xffbroken") == (200, {"readable": False, "blank": False})
+    assert send(b"not a photo")[0] == 415
+    assert send(photo, Origin="http://outside.invalid")[0] == 403
+    assert [send(b"not a photo", "203.0.113.21")[0] for _ in range(21)] == [415] * 20 + [429]
+    if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
+        subprocess.run(["node", "verification/check-phone.mjs", origin], cwd=ROOT, check=True, timeout=120)
+    assert files() == kept and writes() == before, "The phone check left a photo or a mission record"
+    print("휴대폰 점검의 사진을 저장하고 검사한 뒤 파일과 미션 기록이 남지 않았습니다. 한 통신망에서 한 시간에 20번까지 받았습니다.")
