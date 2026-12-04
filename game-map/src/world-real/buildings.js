@@ -1,6 +1,6 @@
 import { GeometryBatch, addBatch } from './geometry.js';
 import { buildingStyle, hashId } from '../mapped/spatial.js';
-import { facadeSkirt } from '../mapped/facade-grid.js';
+import { facadeSkirt, storeys } from '../mapped/facade-grid.js';
 
 /** Hips every edge up to a ridge along the longest side. Returns nothing for outlines a simple roof would not cover. */
 export function tiledRoof({ ring, holes, roof }) {
@@ -42,7 +42,7 @@ export function assembleBuildings(group, buildings, { roofs, facades, roofTiles 
         if (top !== end) batch.triangle(q, s, r);
       }
     } else roofBatches[style].floor(item, () => roofY);
-    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY, true);
+    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY, { base: item.baseY, height: storeys(item).height });
   }
   roofBatches.forEach((batch, i) => addBatch(group, batch, roofs[i], { cast: true }));
   tileBatches.forEach((batch, i) => addBatch(group, batch, roofTiles[i], { cast: true }));

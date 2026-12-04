@@ -34,9 +34,10 @@ DATASETS = {
     "15120690": ("guide_sign", {"DPG_HIT": "heightM"}),
     "15120708": ("hydrant", {}),
     "15121143": ("power_box", {}),
+    "15120820": ("utility_pole", {}),
 }
-# The paving dataset mixes carriageways and footways.
-ONLY = {"15101132": ("FTR_CDE", "AZ901")}
+# The paving dataset mixes carriageways and footways. The occupancy dataset mixes everything that stands on city ground.
+ONLY = {"15101132": ("FTR_CDE", "AZ901"), "15120820": ("JYP_CDE", "JYP005")}
 SIGNALS = "15091505"
 
 

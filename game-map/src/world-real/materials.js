@@ -16,6 +16,25 @@ const onConcrete = (hex, strength = 1) => {
 };
 const painted = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 };
 const material=options=>new THREE.MeshStandardMaterial(options);
+/** A painted roof: seams between the coats, worn patches down to the concrete and dark stains where rain stands. */
+function flatRoof(surface, detail) {
+  surface.userData.extraTextures = [detail];
+  surface.defines = { USE_UV: '' };
+  surface.onBeforeCompile = shader => {
+    shader.uniforms.roofDetail = { value: detail };
+    shader.fragmentShader = 'uniform sampler2D roofDetail;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec2 roofAt = vUv * 10.;
+      vec4 wide = texture2D(roofDetail, roofAt / 31.), worn = texture2D(roofDetail, roofAt / 7.3 + wide.rg * .3);
+      float nearRoof = 1. - smoothstep(.04, .30, max(length(dFdx(roofAt)), length(dFdy(roofAt))));
+      float bare = smoothstep(.52, .74, wide.r * .55 + worn.g * .45), pool = smoothstep(.56, .78, wide.b * .7 + worn.r * .3);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34, .33, .30), bare * .30);
+      diffuseColor.rgb *= (.80 + .34 * worn.r) * mix(1., .58, pool);
+      diffuseColor.rgb *= 1. - .22 * nearRoof * smoothstep(.475, .492, abs(fract(roofAt.x / 1.05) - .5));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .34, pool);');
+  };
+  return surface;
+}
+
 /** A bridge carries the same asphalt as the street before it. */
 function roadDeck(surface, detail) {
   surface.userData.extraTextures = [detail];
@@ -39,13 +58,13 @@ export async function mappedMaterials(renderer, data, compact) {
     throw new Error('경안천 표면 재질을 열 수 없습니다.');
   }
   const [land,concrete,turf]=results.map(result=>result.value);
-  const roofs = districtPalette.map(({ roof }) => material({ ...concrete, color: onConcrete(roof), roughness: .85 }));
   const roofTiles = ['#4a545c', '#7b4b3a', '#3f5d68'].map(color => material({ ...concrete, color: onConcrete(color), roughness: .78, side: THREE.DoubleSide }));
   const facades = districtPalette.map((palette,index)=>facadeMaterial(palette,index,concrete.normalMap));
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const ground = material(groundOptions);
   const wetBank = material({ ...groundOptions, side: THREE.DoubleSide });
   const detail = detailTexture(renderer);
+  const roofs = districtPalette.map(({ roof }) => flatRoof(material({ color: roof, roughness: .88 }), detail));
   const controls = terrainControlTexture(data, compact ? 768 : 1280, compact ? 2048 : 3072, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   composeTerrain(ground, controls, detail, turf);
   composeTerrain(wetBank, controls, detail, turf, { bank: true });

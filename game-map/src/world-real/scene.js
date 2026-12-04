@@ -19,11 +19,13 @@ import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { sceneResources } from '../webgl-resources.js';
 import { makeDetailRange } from './detail-range.js';
+import { assembleFixtures } from './street-fixtures.js';
 import { assembleStreetObjects } from './street-objects.js';
 import { woodland } from '../mapped/woodland.js';
 import { makeBirds } from './birds.js';
 import { roadHeight } from './road-height.js';
 import { makeTraffic } from './traffic.js';
+import { makeWalkers } from './walkers.js';
 import { assembleSurroundings } from './surroundings.js';
 import { groundAround } from '../mapped/surroundings.js';
 import { assembleShoreDetails } from './shore-detail.js';
@@ -70,7 +72,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   world.add(surroundingBuildings);
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
-  assembleBuildingDetails(surroundingBuildings, data, replaced);
+  assembleBuildingDetails(surroundingBuildings, data, replaced, compact);
   const shops = assembleGroundFloors(surroundingBuildings, data, terrainAt, replaced, compact);
   assembleParking(world, data, terrainAt, mats.laneWhite, compact);
   if (hospital) {
@@ -102,7 +104,9 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   lifetime.defer(planting.dispose);
   assembleSurroundings(scene, data, around, mats, { compact, anisotropy: renderer.capabilities.getMaxAnisotropy() });
   const fixtures = assembleStreetObjects(world, data, roadAt, mats);
+  assembleFixtures(world, data, roadAt, compact);
   const traffic = makeTraffic(world, data, roadHeight(data, roadAt), compact);
+  const walkers = makeWalkers(world, data, roadAt, compact);
   const birds = makeBirds(world, data.surface.water, data.elevation.waterY, compact);
   const cover = makeGroundCover(data, terrainAt, compact);
   world.add(cover.mesh);
@@ -181,6 +185,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       water.tick(reduced ? 0 : seconds, camera.zoom);
       if (!reduced) shore.tick(seconds);
       traffic.update(reduced ? 0 : seconds);
+      walkers(reduced ? 0 : seconds, camera);
       birds(reduced ? 0 : seconds);
       shines.tick(reduced ? 0 : seconds, camera);
       planting.update(camera, reduced ? 0 : seconds);
