@@ -19,7 +19,7 @@ export async function mappedMaterials(renderer, data, compact) {
     throw new Error('경안천 표면 재질을 열 수 없습니다.');
   }
   const [land,concrete,turf]=results.map(result=>result.value);
-  const roofs = districtPalette.map(palette=>material({ color:palette.roof,roughness:.85,...concrete }));
+  const roofs = ['#6f8f78','#9b9c90','#628870','#9d9482','#7f8a83'].map(color=>material({ color,roughness:.85,...concrete }));
   const facades = districtPalette.map((palette,index)=>facadeMaterial(palette,index,concrete.normalMap));
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const ground = material(groundOptions);
@@ -38,8 +38,9 @@ export async function mappedMaterials(renderer, data, compact) {
     arterial: groundReceiver({ ...concrete, color: '#747676', roughness: .88 }),
     sidewalk: groundReceiver({ ...concrete, color: '#b7b3a6', roughness: .82 }),
     curb: material({ ...concrete, color: '#aca89b', roughness: .82 }),
-    trail:groundReceiver({ ...concrete,color:'#c3ad89',roughness:.87,side:THREE.DoubleSide }),
-    bike:groundReceiver({ ...concrete,color:'#a88e75',roughness:.87,side:THREE.DoubleSide }),
+    trail:groundReceiver({ ...concrete,color:'#c2bcae',roughness:.87,side:THREE.DoubleSide }),
+    bike:groundReceiver({ ...concrete,color:'#a3877a',roughness:.87,side:THREE.DoubleSide }),
+    kerb: material({ color: '#8f8c83', roughness: .9, side: THREE.DoubleSide }),
     paint:material({color:'#d2c38f',roughness:.86,side:THREE.DoubleSide}),
     laneWhite: material({ color: '#dad9cf', roughness: .85, side: THREE.DoubleSide }),
     laneYellow: material({ color: '#d5ab44', roughness: .78, side: THREE.DoubleSide }),

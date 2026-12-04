@@ -105,6 +105,9 @@ export function gaTowerMeshes(group, plan, materials) {
   towerFacade(batches, east, floor, roof, floors, seam + .36, east.length - .075, true);
   towerFacade(batches, corner, floor, roof, floors, .075, corner.length - .84, true);
   towerFacade(batches, north, floor, roof, floors, .6, north.length - .71, false);
+  for (const rear of [sides.rearSouth, sides.rearNorth]) {
+    if (rear.length > 4) towerFacade(batches, rear, floor, roof, floors, .7, rear.length - .7, false);
+  }
   relief(frames, east, seam - .31, seam + .36, floor + 5.47, roof - .52, -.05, .29);
   southShaft(batches, south, floor, roof, floors);
   roofFrame(stone, frames, east, .15, east.length - .06, roof);
