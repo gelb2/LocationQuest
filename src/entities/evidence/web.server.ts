@@ -1,9 +1,11 @@
 import 'server-only'
+import sharp from 'sharp'
 import { db } from '@/shared/server/postgres'
 import { readPreview } from '@/shared/server/object-storage'
 import { HttpError } from '@/shared/http/response'
 
-export async function ownedPreview(accountId: string, fileId: string, operatorVerified: boolean) {
+/** `small` is for lists, where a photo is about 110 CSS pixels wide. */
+export async function ownedPreview(accountId: string, fileId: string, operatorVerified: boolean, small: boolean) {
   const { rows: [row] } = await db().query<{ object_key: string; preview_version: string }>(
     `SELECT file.object_key, file.preview_version
      FROM evidence_files file JOIN quest_submissions submission USING (submission_id)
@@ -16,5 +18,6 @@ export async function ownedPreview(accountId: string, fileId: string, operatorVe
     [fileId, accountId, operatorVerified],
   )
   if (!row) throw new HttpError(404, 'NOT_FOUND')
-  return await readPreview(row.object_key, row.preview_version)
+  const preview = await readPreview(row.object_key, row.preview_version)
+  return small ? await sharp(preview).resize({ width: 360, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer() : preview
 }
