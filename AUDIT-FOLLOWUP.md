@@ -123,3 +123,7 @@ ChatGPT 로그인으로 실행한 격리 Codex CLI가 합성 미션 읽기 도�
 격리 HTTPS OpenID Connect 인가 서버로 운영 후보의 계정 연결을 검증했다. 정상 서명과 PKCE·nonce를 검증해 등록된 참가자에게만 세션을 발급했다. 다른 출처, 변조된 로그인 쿠키·state, 서명이 다른 ID 토큰, 잘못된 nonce, 재사용 승인 코드, 미등록 사용자와 승인 취소를 차단했다. 브라우저에는 Secure·HttpOnly 게임 세션 쿠키를 주고 DB에는 다이제스트를 저장한다. 로그아웃과 등록 연결 삭제 뒤 기존 세션으로 미션을 조회할 수 없었다. 합성 인증 값은 검사 로그에 없었다. 실제 운영 인가 서버 등록은 별도다. [웹 구조 정본](WEB-ARCHITECTURE-CANON.md#운영-후보의-참가자-로그인) · [HTTPS 인가 회귀 검사](verification/check_web_oidc.py)
 
 로컬 MCP도 토큰의 발급자와 외부 사용자 식별자가 참가자 DB에 등록돼 있을 때만 미션을 조회한다. 등록한 별도 참가자는 본인 미션만 조회하며, 다른 발급자에 등록된 식별자와 연결하지 않은 내부 계정 UUID는 거절한다. 연결을 삭제한 뒤에는 인가 서버에 아직 유효한 토큰으로 요청해도 401을 반환했다. 같은 시간에 게임 세션으로 미션을 계속 조회했다. 도구 요청이 바꾼 게임 상태는 0건이었다. [참가자 AI 정본](USER-LLM-CANON.md) · [MCP 회귀 검사](verification/check_mcp_lab.py)
+
+## 맥미니 네이티브 후보 검사
+
+macOS 27.0.1에서 Homebrew PostgreSQL 16.13과 기존 Python 3·Node.js를 사용했다. 일회용 Unix 소켓에서 PostgreSQL 검사를 실행하고 고정된 루비얀카 패키지의 판정으로 연결했다. 임시 Git에서 정상 작업 커밋·develop 통합·main 릴리스를 통과시켰고 실행 이미지 설정을 추가한 후보와 마감·수면 판본을 깨뜨린 후보는 거절했다. 제한한 프로세스에서 시험 디렉터리 밖 파일 읽기·쓰기, TCP 접속, 다른 Unix 소켓 접속이 거절됐다. [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md) · [격리 검사](verification/check-native-postgres.test.mjs)

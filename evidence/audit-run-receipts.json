@@ -1,0 +1,26 @@
+[
+  {
+    "ids": ["A0922", "A0923", "A0924", "A0925", "A0926", "A0927"],
+    "status": "pass",
+    "candidate": "c496401",
+    "environment": "맥미니 macOS 27.0.1, Next.js 16.5.0, 로컬 포트 43974와 43944",
+    "observation": "새 프로세스에서는 16개 파일의 HTTP 형식과 바이트가 일치했다. 기존 프로세스에서는 HTML을 받았으나 새 파일이 404를 반환해 검사에서 차단했다.",
+    "evidence": ["verification/check_map_bundle.py", "evidence/verification.md"]
+  },
+  {
+    "ids": ["A0928", "A0929", "A0930", "A0931"],
+    "status": "pass",
+    "candidate": "c496401",
+    "environment": "맥미니 Safari 27.0.1과 로컬 Next.js 포트 43974",
+    "observation": "3D 직접 실행, 송정교 근접, 저녁에서 2D 전환, 같은 Safari 창의 OPEN CRAB 수면을 확인했다.",
+    "evidence": ["evidence/verification.md"]
+  },
+  {
+    "ids": ["A0932"],
+    "status": "fail",
+    "candidate": "c496401",
+    "environment": "맥미니 Safari 27.0.1, 송정교 3D 낮의 가까이 보기",
+    "observation": "앞쪽 차도 접속면 바깥의 어두운 삼각형이 보였다. 메시 접합 수정을 재검증해야 한다.",
+    "evidence": ["evidence/verification.md"]
+  }
+]

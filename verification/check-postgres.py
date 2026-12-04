@@ -400,16 +400,17 @@ def verify_offer_acceptance(query):
 
 @contextmanager
 def disposable_database(trace_sql=False, trace_locks=False):
-    with tempfile.TemporaryDirectory(prefix="lq-db-") as path:
+    parent = os.environ.get("LOCATIONQUEST_TEST_DB_ROOT")
+    with tempfile.TemporaryDirectory(prefix="lq-db-", dir=parent) as path:
         root = Path(path)
-        # Use a short socket path on macOS, where TMPDIR is deeply nested.
-        socket = Path("/tmp") / root.name
+        # macOS limits the Unix socket path to 103 bytes.
+        socket = root if len(os.fsencode(root / ".s.PGSQL.5432")) < 103 else Path("/tmp") / root.name
         linked = socket != root
         if linked:
             socket.symlink_to(root, target_is_directory=True)
         data = root / "pg"
         control = ["pg_ctl", "-D", str(data)]
-        options = f"-h '' -k {socket}"
+        options = f"-h '' -k {socket} -c unix_socket_permissions=0700"
         try:
             subprocess.run(["initdb", "-D", str(data), "-A", "trust", "--no-locale", "-E", "UTF8"],
                            env=ENV, check=True, capture_output=True, timeout=30)

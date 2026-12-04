@@ -1,11 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isProjectDocument } from './document-authority.mjs';
 import { inspectTerrain, isTerrainArtifact } from './check-map-data.mjs';
+import { nativePostgresCommand } from './native-postgres.mjs';
 
 const [root, phase, candidate] = process.argv.slice(2);
 if (!root || !['plan', 'feature', 'merge'].includes(phase) || !/^[a-f0-9]{40,64}$/.test(candidate ?? '')) {
@@ -22,7 +22,8 @@ function run(program, args, options = {}) {
   return result.stdout;
 }
 
-const scratch = mkdtempSync(join(tmpdir(), 'locationquest-verification-'));
+if (process.platform !== 'darwin') throw new Error('ADR-001 · 맥미니 macOS에서 후보를 검사하세요.');
+const scratch = mkdtempSync('/private/tmp/lq-verify-');
 try {
   const entries = run('git', ['ls-tree', '-r', '-z', candidate]).toString().split('\0').filter(Boolean);
   const selected = entries.filter(entry => {
@@ -54,16 +55,8 @@ try {
       console.error('지도 인계 검사 · ' + error.message);
       observations['MAP-SCENE-DATA'] = false;
     }
-    const image = run('docker', ['image', 'inspect', '--format', '{{.Id}}', 'locationquest-postgres-check:16']).toString().trim();
-    const data = run('tar', ['-cf', '-', '-C', scratch, 'db', 'verification/check-postgres.py', 'verification/fixtures']);
-    const result = run('docker', [
-      'run', '--rm', '-i', '--pull=never', '--network=none', '--read-only',
-      '--cap-drop=ALL', '--security-opt=no-new-privileges', '--pids-limit=128',
-      '--memory=512m', '--cpus=2', '--user=postgres',
-      '--tmpfs=/tmp:rw,mode=1777,size=128m', '--env=TMPDIR=/tmp',
-      '--entrypoint=/bin/sh', image, '-eu', '-c',
-      'mkdir /tmp/candidate && tar -xf - -C /tmp/candidate && python3 /tmp/candidate/verification/check-postgres.py',
-    ], { input: data });
+    const native = nativePostgresCommand(scratch);
+    const result = run(native.program, [...native.args, join(checks, 'check-postgres.py')], { cwd: scratch, env: native.env });
     Object.assign(observations, JSON.parse(result));
   }
   const inputPath = join(scratch, 'observations.json');

@@ -11,7 +11,8 @@ ENV = {key: value for key, value in os.environ.items() if not key.startswith("GI
 DOCS = (
     "PRD.md", "CANONICAL.md", "BRANCH-MANAGEMENT.md", "PLACE-DATA-CANON.md", "QUEST-SYSTEM-CANON.md",
     "TIMED-QUEST-EVIDENCE-CANON.md", "WEB-ARCHITECTURE-CANON.md", "INFRASTRUCTURE-MIGRATION-CANON.md",
-    "VISUAL-DESIGN-CANON.md", "design/TERRAIN-DATA-CANON.md", "package-lock.json", "lubyanka.json", "lubyanka-oracle.json",
+    "VISUAL-DESIGN-CANON.md", "design/TERRAIN-DATA-CANON.md", "ADR-001-MACOS-NATIVE.md", "package-lock.json",
+    "lubyanka.json", "lubyanka-oracle.json",
 )
 
 
@@ -43,6 +44,15 @@ def verify(repo):
     git("add", "--", *DOCS, "db", "game-map")
     git("commit", "-m", "Passing candidate")
     passing = git("rev-parse", "HEAD")
+
+    config_path = repo / "lubyanka.json"
+    config = config_path.read_bytes()
+    config_path.write_text(json.dumps({**json.loads(config), "image": "forbidden-fixture"}))
+    git("add", "--", "lubyanka.json")
+    git("commit", "-m", "Forbidden runtime configuration", rejected="WORKFLOW-MACOS fail")
+    assert git("rev-parse", "HEAD") == passing
+    config_path.write_bytes(config)
+    git("add", "--", "lubyanka.json")
 
     handbook = repo / "docs/new-guide.md"
     handbook.parent.mkdir()
@@ -100,7 +110,8 @@ $mutation$;
     git("switch", "develop")
     git("merge", "--no-ff", "main", rejected="릴리스 커밋을 develop으로 가져올 수 없습니다")
 
-    print("PRD 직접 참조, 정상 작업 커밋·develop 통합·main 릴리스 통과. PRD 링크 누락·주석 링크·마감·수면 레이어 변경·main 분기·역병합 차단.")
+    print("macOS에서 작업 커밋·develop 통합·main 릴리스 통과. 다른 실행 이미지 설정, PRD 링크 누락·주석 링크,"
+          " 마감·수면 레이어 변경, main 분기·역병합 차단.")
 
 
 if __name__ == "__main__":

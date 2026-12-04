@@ -17,11 +17,12 @@
     "dev": "npm run build:map && next dev --hostname 127.0.0.1",
     "build": "npm run check:map && npm run build:map && next build",
     "start": "next start --hostname 127.0.0.1",
-    "workflow:test": "python3 verification/test-git-workflow.py",
+    "workflow:test": "node --test verification/check-native-postgres.test.mjs && python3 verification/test-git-workflow.py",
     "check:fsd": "node verification/check-fsd.mjs",
     "check:web": "python3 verification/check-web.py",
     "evidence:inspect": "node scripts/process-evidence-jobs.mjs",
     "check:docs": "node verification/document-authority.mjs",
+    "check:audit": "node verification/check-audit-goal.mjs",
     "check:map": "node verification/check-map-data.mjs",
     "build:map": "npm run build --workspace game-map -- --base /game-map/ --outDir ../public/game-map --emptyOutDir"
   },
