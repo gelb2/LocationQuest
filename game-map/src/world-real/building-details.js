@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { containsPoint } from '../mapped/polygon-coverage.js';
-import { hashId } from '../mapped/spatial.js';
+import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
 import { tiledRoof } from './buildings.js';
+import { storeys } from '../mapped/facade-grid.js';
 import { PaintedBatch, addBatch } from './geometry.js';
-import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
+import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
 function box(batch, x, z, width, depth, turn, low, high) {
   const c = Math.cos(turn), s = Math.sin(turn);
@@ -24,10 +25,27 @@ function tank(batch, x, z, radius, low, high) {
   batch.floor(shape, () => high);
 }
 
-/** Parapets and what stands on the roofs. */
-export function assembleBuildingDetails(group, data, replaced) {
+/** Gas pipes and the outdoor halves of air conditioners, hung between the windows. */
+function wallServices(batches, item, seed, roofY) {
+  const { count, height } = storeys(item);
+  for (let index = 1; index < item.ring.length; index++) {
+    const wall = wallFrame(item.ring[index - 1], item.ring[index]), key = hashId(item.id + index);
+    if (wall.length < 5) continue;
+    if (key % 3 === 0) relief(batches.pipe, wall, .34, .39, item.baseY, roofY - .6, 0, .07);
+    if (key % 4 > 1 || item.heightM > 34) continue;
+    for (let storey = 1; storey < count; storey++) for (let bay = key % 3; bay * 2.344 + 3 < wall.length; bay += 2 + (key >>> storey) % 3) {
+      const left = bay * 2.344 + 2.02, low = item.baseY + storey * height + .42;
+      relief(batches.unit, wall, left, left + .72, low, low + .56, .06, .36);
+      face(batches.fan, wall, left + .10, left + .50, low + .08, low + .48, .365);
+    }
+  }
+}
+
+/** Parapets, pipes and what stands on the roofs. */
+export function assembleBuildingDetails(group, data, replaced, compact) {
   const trims = new PaintedBatch();
-  const batches = { ledge: trims.in('#b5b0a3'), door: trims.in('#6b6860'), hut: trims.in('#b9aa95'), tank: trims.in('#c9a53c'), unit: trims.in('#c4c7c4') };
+  const copings = districtPalette.map(({ facade }) => trims.in('#' + new THREE.Color(facade).lerp(new THREE.Color('#b9b5aa'), .45).getHexString()));
+  const batches = { ledge: trims.in('#aaa69b'), door: trims.in('#6b6860'), hut: trims.in('#b9aa95'), tank: trims.in('#c9a53c'), unit: trims.in('#c4c7c4'), pot: trims.in('#8a5a41'), leaf: trims.in('#5d7c3d'), tarp: trims.in('#2c5f9e'), solar: trims.in('#1c2740'), pipe: trims.in('#c8a02c'), fan: trims.in('#4b5052') };
   for (const item of data.structures.buildings) {
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM;
@@ -37,9 +55,11 @@ export function assembleBuildingDetails(group, data, replaced) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);
       if (wall.length < .6) continue;
       if (!longest || wall.length > longest.length) longest = wall;
-      if (!tiled) relief(batches.ledge, wall, 0, wall.length, roofY - .18, roofY + .72, -.22, .10);
+      if (!tiled) relief(copings[buildingStyle(item)], wall, 0, wall.length, roofY - .18, roofY + .84, -.16, .06);
+      if (!tiled && wall.length > 1.2) relief(batches.ledge, wall, 0, wall.length, roofY + .84, roofY + .90, -.20, .10);
       else relief(batches.ledge, wall, 0, wall.length, roofY - .12, roofY + .06, -.1, .38);
     }
+    if (longest && item.heightM > 4.5 && (!compact || seed % 3 === 0)) wallServices(batches, item, seed, roofY);
     const [x, z] = item.point;
     if (tiled || !longest || longest.length < 8 || item.heightM > 40 || !containsPoint(item, item.point)) continue;
     const [ox, , oz] = longest.at(0, 0, 0), [tx, , tz] = longest.at(1, 0, 0);
@@ -60,6 +80,23 @@ export function assembleBuildingDetails(group, data, replaced) {
       box(batches.ledge, tx, tz, 1.9, 1.9, turn, roofY, roofY + .35);
       tank(batches.tank, tx, tz, .95, roofY + .35, roofY + 1.95);
     }
+    // What people keep on their roofs: planters, a tarpaulin, solar panels, an aerial and the pipes between them.
+    const thing = (seed >>> 9) % 5, corner = [1.5, 4.6];
+    if (thing === 0 && open(...corner)) for (let row = 0; row < 3; row++) {
+      box(batches.pot, ...at(corner[0], corner[1] - 1 + row * .8), 2.1, .42, turn, roofY, roofY + .34);
+      box(batches.leaf, ...at(corner[0], corner[1] - 1 + row * .8), 1.9, .34, turn, roofY + .3, roofY + .72 + row * .12);
+    }
+    if (thing === 1 && open(...corner)) box(batches.tarp, ...at(...corner), 2.6, 1.7, turn, roofY, roofY + .9);
+    if (thing === 2) for (let panel = 0; panel < 4; panel++) if (open(-1.6 + panel * 1.7, 4.4)) {
+      const [px, pz] = at(-1.6 + panel * 1.7, 4.4), y = roofY + .5, along = [c * .78, si * .78], up = [-si * .85, c * .85];
+      const spots = [[-1, -1, 0], [1, -1, 0], [1, 1, .75], [-1, 1, .75]].map(([u, v, lift]) => [px + along[0] * u + up[0] * v, y + lift, pz + along[1] * u + up[1] * v]);
+      for (const order of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) batches.solar.triangle(...order.map(index => spots[index]));
+    }
+    if (thing > 2 && open(2.6, -3.2)) {
+      box(batches.unit, ...at(2.6, -3.2), .05, .05, turn, roofY, roofY + 2.6);
+      for (const height of [1.9, 2.2, 2.5]) box(batches.unit, ...at(2.6, -3.2), 1.1, .03, turn, roofY + height, roofY + height + .03);
+    }
+    if (open(-2.4, 2.8)) box(batches.unit, ...at(-2.4, 2.8), .12, 4.2, turn, roofY + .06, roofY + .18);
     // Condensers stand in a row behind the parapet, one for every few shops or floors.
     const units = Math.min(6, 1 + (seed >>> 4) % 3 + Math.floor((item.shops?.length ?? 0) / 4));
     for (let unit = 0; unit < units; unit++) {

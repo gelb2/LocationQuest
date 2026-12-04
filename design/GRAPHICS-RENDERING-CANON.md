@@ -85,6 +85,10 @@ iOS Safari와 Android Chrome에서 첫 열기, 확대·회전, 복귀, 자원 �
 
 길을 보는 건물 벽에는 대장의 용도와 상가 업소 자료로 1층을 만든다. 업무·판매·의료처럼 장사하는 건물은 유리 진열창과 문, 차양, 간판을 놓고 집에는 현관과 계단을 놓는다. 2002년 이후에 지은 4층 이상 주택은 기둥 사이에 주차 공간을 둔다. 유리 안쪽은 시선에 맞춰 계산한 방이며 삼각형을 쓰지 않는다. 간판의 상호는 등록된 이름이고 문의 위치와 실내는 표현값이다. [1층](../game-map/src/world-real/ground-floor.js) · [실내](../game-map/src/world-real/shop-interior.js)
 
+전봇대, 교통표지, 소화전, 배전함은 자료에 있는 자리에 세운다. 전선은 52m 안의 이웃 전봇대를 잇되 건물을 지나지 않는다. 표지판의 그림과 도로표지의 글자는 표현값이다. 자동차와 걷는 사람은 실제 교통량이 아니다. [시설](../game-map/src/world-real/street-fixtures.js) · [자동차](../game-map/src/world-real/car-model.js) · [사람](../game-map/src/world-real/walkers.js)
+
+창문 줄은 건축물대장의 층수를 따른다. 실외기, 가스 배관, 옥상의 화분과 태양광 판은 표현값이다. [벽과 옥상](../game-map/src/world-real/building-details.js)
+
 강물은 지도에 그려진 물길 방향으로 흐른다. 물가에는 바닥 자갈이 비치고 가운데로 갈수록 어두워진다. 보, 징검다리, 낮은 다리 아래에는 흰 물살이 생긴다. [물 재질](../game-map/src/world-real/water-shader.js)
 
 화면의 프레임 표본은 실제 카메라가 움직이거나 낮·저녁이 바뀌면 다시 수집한다. 과제별 장면 비교에는 장소·카메라·조명 표시가 붙은 표본을 쓴다. [추가 과제 A0937](../AUDIT-EXPANSION.md)

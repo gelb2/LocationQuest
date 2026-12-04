@@ -64,8 +64,13 @@ export function interiorMaterial() {
       float kindGlow = vRoom.z > .5 && vRoom.z < 1.5 ? .34 : 1.;
       // The street and the sky show on the glass, more so at a flat angle.
       float slant = pow(1. - max(0., dot(normalize(vViewPosition), normalize(vNormal))), 2.2);
-      vec3 street = mix(vec3(.10,.11,.11), vec3(.42,.52,.60), smoothstep(.9, 2.6, vSpot.y + slant)) * (1. - .86 * dusk);
-      totalEmissiveRadiance = street * (.05 + .40 * slant) + (1. - .5 * slant) * inside * mix(.30, 1.05 * step(.16, fract(vRoom.x * .37)), dusk) * kindGlow;`);
+      // Across the street stand houses of different heights, with the sky above them.
+      vec3 toward = inverseTransformDirection(reflect(-normalize(vViewPosition), normalize(vNormal)), viewMatrix);
+      float bearing = atan(toward.z, toward.x) * 8., roofLine = .10 + .26 * pick(vec2(floor(bearing), 3.));
+      vec3 house = mix(vec3(.13,.13,.125), vec3(.09,.06,.05), step(.7, pick(vec2(floor(bearing), 8.))));
+      vec3 street = toward.y > roofLine ? mix(vec3(.62,.72,.78), vec3(.32,.48,.66), smoothstep(roofLine, .8, toward.y)) : house;
+      street *= 1. - .86 * dusk;
+      totalEmissiveRadiance = street * (.06 + .55 * slant) + (1. - .72 * slant) * inside * mix(.22, 1.05 * step(.16, fract(vRoom.x * .37)), dusk) * kindGlow;`);
   };
   return material;
 }
