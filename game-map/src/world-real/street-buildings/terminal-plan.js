@@ -19,9 +19,10 @@ export function terminalPlan(buildings) {
     west: wallFrame(southwest, northwest),
     north: wallFrame(northwest, northeast),
   };
+  const rear = item.ring.slice(4).map((end, index) => wallFrame(item.ring[index + 3], end)).filter(wall => wall.length > 4);
   const { west } = sides;
   return {
-    item, sides, floor, eave, podium, signTower, pavement,
+    item, sides, rear, floor, eave, podium, signTower, pavement,
     views: {
       corner: {
         eye: west.at(-41, floor + 2.1, 34),

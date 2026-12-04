@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { profiles } from '../lighting.js';
+import './atmosphere.js';
 import { environmentLight } from './environment-light.js';
 
 export function mappedLighting(scene,renderer,bounds,compact) {
@@ -25,12 +26,12 @@ export function mappedLighting(scene,renderer,bounds,compact) {
     scene.environmentIntensity = dusk ? .38 : .43;
     sun.target.position.copy(target);
     sun.position.set(...p.sun.position).normalize().multiplyScalar(900).add(target);
-    sun.color.set(p.sun.color);sun.intensity=dusk?1.7:2.72;
+    sun.color.set(p.sun.color);sun.intensity=dusk?3.1:3.75;
     hemisphere.color.set(p.sky.color);hemisphere.groundColor.set(p.sky.ground);
-    hemisphere.intensity=dusk?1.42:1.82;
+    hemisphere.intensity=dusk?1.75:1.12;
     scene.background.set(p.fog);scene.fog.color.set(p.fog);
     scene.fog.near = dusk ? 85 : 150;
-    scene.fog.far = dusk ? 1250 : 1850;
+    scene.fog.far = dusk ? 620 : 860;
     renderer.toneMappingExposure=dusk?1.06:1.18;
     for(const material of materials.facades)material.emissiveIntensity=dusk?.62:0;
     renderer.shadowMap.needsUpdate=true;

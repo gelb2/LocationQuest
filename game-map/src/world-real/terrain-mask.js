@@ -71,8 +71,35 @@ export function terrainControlTexture(data, width) {
   });
   collect(3, () => paintContactMask(ctx, data));
 
+  const built = new Uint8Array(width * height);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, width, height);
+  ctx.setTransform(width / area.z, 0, 0, height / area.w, -west * width / area.z, -north * height / area.w);
+  ctx.lineJoin = 'round';
+  for (const [reach, value] of [[46, .34], [34, .67], [24, 1]]) {
+    ctx.lineWidth = reach;
+    ctx.strokeStyle = intensity(value);
+    for (const building of data.structures.buildings) {
+      drawPolygon(ctx, building);
+      ctx.stroke();
+    }
+  }
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 8;
+  for (const road of data.mobility.roads.filter(item => ['secondary', 'tertiary', 'residential', 'carriageway'].includes(item.role))) {
+    drawPolygon(ctx, road);
+    ctx.stroke();
+  }
+  const coverage = ctx.getImageData(0, 0, width, height).data;
+  for (let i = 0; i < built.length; i++) built[i] = pixels[i * 4 + 2] > 20 ? 0 : coverage[i * 4];
+  const paved = new THREE.DataTexture(built, width, height, THREE.RedFormat);
+  paved.unpackAlignment = 1;
+  paved.magFilter = paved.minFilter = THREE.LinearFilter;
+  paved.needsUpdate = true;
+
   const texture = new THREE.DataTexture(pixels, width, height);
   texture.magFilter = texture.minFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
-  return { texture, area };
+  return { texture, area, paved };
 }

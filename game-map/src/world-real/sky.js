@@ -35,10 +35,10 @@ export function riverSky() {
         float high = smoothstep(-.10,.58,dir.y);
         vec3 sky = mix(horizon,zenith,high);
         float sunAim = max(0.,dot(dir,sunDirection));
-        sky += sunColor * (pow(sunAim,20.)*.10 + pow(sunAim,400.)*.39);
-        vec2 plane = dir.xz / max(.17,dir.y) * vec2(2.8,6.2);
+        sky += sunColor * (pow(sunAim,5.)*.16 + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
+        vec2 plane = dir.xz / (max(0.,dir.y) + .16) * vec2(2.4,3.9);
         float strata = noise(plane)*.58 + noise(plane*2.2+3.)*.29 + noise(plane*4.)*.13;
-        float cloud = smoothstep(.50,.72,strata) * smoothstep(.02,.33,dir.y) * .53;
+        float cloud = smoothstep(.50,.72,strata) * smoothstep(.015,.20,dir.y) * .62;
         sky = mix(sky,cloudLight,cloud);
         gl_FragColor = vec4(sky,1.);
         #include <tonemapping_fragment>
