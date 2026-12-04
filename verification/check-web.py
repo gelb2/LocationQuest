@@ -8,12 +8,14 @@ import os
 from pathlib import Path
 import runpy
 import secrets
+import shutil
 import socket
 import subprocess
 import time
 from uuid import UUID
 
 from check_evidence_review import check_evidence_review
+from check_evidence_snapshot import check_evidence_snapshot
 from check_operator_headers import check_operator_headers
 from check_place_api import check_places
 from check_quest_cms import check_quest_cms
@@ -56,6 +58,7 @@ def measure_writes(query, db_log):
 
 
 def check_restore(query, pg_socket):
+    start = time.perf_counter()
     pg_args = ["-h", str(pg_socket), "--dbname"]
     env = PG["ENV"]
     tables = (
@@ -83,7 +86,8 @@ def check_restore(query, pg_socket):
     ):
         denied = subprocess.run([*restored_psql, "-U", role], input=sql, env=env, text=True, capture_output=True, timeout=10)
         assert denied.returncode != 0 and "permission denied" in denied.stderr, denied.stderr
-    print(f"로컬 pg_dump·pg_restore 뒤 핵심 테이블 {len(tables)}개의 행 해시가 일치하고 실행 역할의 접근 거절을 확인했습니다.")
+    elapsed = round((time.perf_counter() - start) * 1000)
+    print(f"로컬 DB 백업·복원·대조 {elapsed}ms. 핵심 테이블 {len(tables)}개의 행 해시와 실행 역할의 접근 거절을 확인했습니다.")
 
 
 def check_exhausted_review(request, query, origin, cookie):
@@ -285,8 +289,8 @@ def verify(port):
         provision_runtime_roles(psql, PG["ENV"])
         writes = measure_writes(query, db_log)
 
-        def local_database_url(role):
-            return f"postgresql://{role}@localhost/postgres?host={pg_socket}&application_name=locationquest-web"
+        def local_database_url(role, database="postgres"):
+            return f"postgresql://{role}@localhost/{database}?host={pg_socket}&application_name=locationquest-web"
 
         app_env = {
                 **os.environ,
@@ -545,10 +549,15 @@ def verify(port):
                                                           env=worker_env, text=True, timeout=12))
 
             image = (Path(pg_socket).resolve() / "evidence-fixtures/plain").read_bytes()
+            storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
+            older_snapshot = storage.parent / "objects-before-two-submissions"
+            shutil.copytree(storage, older_snapshot)
             check_web_oidc(request, query, fixture_id("morning"), oidc, (app_log, db_log), origin, cookie, image,
                            inspect_oidc_photo, writes)
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_restore(query, pg_socket)
+            restored_url = local_database_url(PG["ENV"].get("USER", "postgres"), "restored")
+            check_evidence_snapshot(older_snapshot, storage, query, restored_url, guarded_node, worker_env)
             assert request("POST", "/api/local-session/end", Cookie=cookie, Origin="http://other.invalid")[0] == 403
             status, headers, _ = request("POST", "/api/local-session/end", Cookie=cookie, Origin=origin)
             assert status == 303 and any(name.lower() == "location" and value == "/" for name, value in headers.items())
