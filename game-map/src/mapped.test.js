@@ -549,7 +549,14 @@ test('the first Songjeong approach meets road and deck without changing the wet 
   const deck = data.mobility.bridges.find(item => item.id === joined.bridgeId);
   const road = data.mobility.roads.find(item => item.id === approach.roadId);
   const first = approach.frames[0], last = approach.frames.at(-1);
-  assert.ok(raw(...road.centerlines[0][0]) + roadLift - deck.deckY > 1.5);
+  for (const { roadId } of joined.links) {
+    const line = data.mobility.roads.find(item => item.id === roadId).centerlines[0];
+    const distance = point => Math.hypot(point[0] - deck.point[0], point[1] - deck.point[1]);
+    const [end, behind] = distance(line[0]) < distance(line.at(-1)) ? line : [line.at(-1), line.at(-2)];
+    const length = Math.hypot(behind[0] - end[0], behind[1] - end[1]);
+    const bank = end.map((value, i) => value + (behind[i] - value) / length * 16);
+    assert.ok(Math.abs(raw(...bank) + roadLift - deck.deckY) < .8, roadId);
+  }
   for (const [x, y, z] of first) {
     assert.ok(road.ring.some(([rx, rz]) => x === rx && z === rz));
     assert.ok(Math.abs(y - approach.surface(x, z) - roadLift) < 1e-9);

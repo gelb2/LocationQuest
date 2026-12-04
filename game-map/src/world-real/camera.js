@@ -27,6 +27,10 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, changed
     orbit.target.add(clamped);
     orbit.object.position.add(clamped);
     if (orbit.object === overview) overviewTarget.copy(orbit.target);
+    if (orbit.object === close && !streetView) {
+      const { position } = close;
+      position.y = Math.max(position.y, ground(position.x, position.z) + 3);
+    }
     changed();
   });
 

@@ -2,7 +2,7 @@
 import math
 from statistics import median
 
-from shapely.geometry import Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
 
 from geometry import coordinates, parts, polygon_data, polygon_parts, union_or_empty
 from vector_sources import official_records
@@ -12,6 +12,8 @@ ROAD_WIDTHS = {
     "living_street": 4.2, "service": 4, "pedestrian": 4, "footway": 2.2, "cycleway": 2.8,
     "path": 1.7, "steps": 1.8,
 }
+PATH_ROLES = {"pedestrian", "footway", "cycleway", "path", "steps"}
+ROAD_LIFT = .52  # roadLift in src/mapped/bridge-approach.js
 GREEN_TYPES = {("natural", "wood"), ("natural", "scrub"), ("landuse", "forest"),
                ("landuse", "grass"), ("landuse", "meadow"), ("leisure", "park"),
                ("leisure", "garden"), ("landuse", "recreation_ground"), ("leisure", "pitch")}
@@ -74,6 +76,20 @@ def road_buffer(geometry, role):
     return geometry.buffer(ROAD_WIDTHS[role] / 2, cap_style="flat", join_style="round")
 
 
+def bank_road_height(elevation, deck, roads):
+    """Median height of the carriageways that end at an official deck, read back from the bank slope."""
+    samples = []
+    for road in roads:
+        if road["role"] in PATH_ROLES:
+            continue
+        for line in road.get("centerlines", []):
+            for path in (LineString(line), LineString(line[::-1])):
+                if deck.distance(Point(path.coords[0])) <= 12 and path.length > 16:
+                    point = path.interpolate(16)
+                    samples.append(elevation.ground_at(point.x, point.y))
+    return median(samples) + ROAD_LIFT if samples else 0
+
+
 def build_mobility(osm, official, frame, elevation, water, surveyed_street=None):
     bike = [item for sid, geom, props in official["bike_paths"] for item in polygons(
         "bike_paths", f"bike_paths/{sid}", geom.difference(water), frame.extent, name=props["BYC_NAM"], role="cycleway")]
@@ -114,7 +130,8 @@ def build_mobility(osm, official, frame, elevation, water, surveyed_street=None)
     for sid, geom, props in official["bridges"]:
         for item in polygons("bridges", f"bridges/{sid}", geom, frame.extent, name=props["BRG_NAM"],
                              role="official_deck_outline", widthM=props["ALL_WID"] or None, lengthM=props["TOT_LEN"] or None):
-            item["deckY"] = round(max(2.8, base_at(elevation, item) + 0.85), 2)
+            deck = Polygon(item["ring"], item["holes"])
+            item["deckY"] = round(max(2.8, base_at(elevation, item) + 0.85, bank_road_height(elevation, deck, roads)), 2)
             item["deckQuality"] = "display_estimate"
             item["crossesWater"] = geom.intersection(water).area > 1
             bridges.append(item)
