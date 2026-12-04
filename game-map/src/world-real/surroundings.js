@@ -58,7 +58,10 @@ function landTexture({ farCover, streets, water, buildings }, reach, size, aniso
   return texture;
 }
 
-/** A square of ground with a rectangular hole. Lines run closer along the hole, so both sides meet at the same height. */
+const tuck = 1.5;
+
+/** A square of ground with a rectangular hole. Lines run closer along the hole, so both sides meet at the same height.
+ * A rim of it runs on below the ground inside, so no gap opens between them on a slope. */
 function groundSquare(reach, pitch, hole, fine, ground) {
   const lines = axis => {
     const low = hole[axis], high = hole[axis + 2], inner = Math.ceil((high - low) / fine), values = [];
@@ -67,14 +70,14 @@ function groundSquare(reach, pitch, hole, fine, ground) {
     for (let at = reach; at > high + pitch / 3; at -= pitch) values.push(at);
     return values.sort((a, b) => a - b);
   };
+  const inHole = (x, z) => x > hole[0] + .1 && x < hole[2] - .1 && z > hole[1] + .1 && z < hole[3] - .1;
   const xs = lines(0), zs = lines(1), positions = [], uv = [], index = [];
   for (const z of zs) for (const x of xs) {
-    positions.push(x, ground(x, z), z);
+    positions.push(x, ground(x, z) - (inHole(x, z) ? tuck : 0), z);
     uv.push(x / reach / 2 + .5, .5 - z / reach / 2);
   }
   for (let row = 0; row < zs.length - 1; row++) for (let col = 0; col < xs.length - 1; col++) {
-    const x = (xs[col] + xs[col + 1]) / 2, z = (zs[row] + zs[row + 1]) / 2;
-    if (x > hole[0] && x < hole[2] && z > hole[1] && z < hole[3]) continue;
+    if ([[col, row], [col + 1, row], [col, row + 1], [col + 1, row + 1]].every(([c, r]) => inHole(xs[c], zs[r]))) continue;
     const at = row * xs.length + col;
     index.push(at, at + xs.length, at + 1, at + 1, at + xs.length, at + xs.length + 1);
   }

@@ -1,6 +1,7 @@
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { loadMappedScene } from './load-scene.js';
 import { addSpots, nextStep } from './next-step.js';
+import { regionFor, regions } from './regions.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
 
 function element(id) { return document.getElementById(id); }
@@ -38,17 +39,37 @@ export function startMappedExplorer(configuration) {
   let dusk=false, live, watch, network, goal, walked;
   const locate=element('locate');
   const upcoming=nextStep(element('next'),heading);
-  heading.textContent='경안천 수변';
   status.textContent='지도에서 장소를 누르세요.';
   stageNote.hidden=true;
   element('benchmark').hidden=true;
-  overlay.querySelector('p').textContent='경안천, 교량, 청석공원과 주변 건물을 봅니다.';
+  overlay.querySelector('p').remove();
   panel.querySelector('p').remove();
   station.hidden=true;
   showCredit(panel);
 
+  // The address names the region or a place in it. Without either, the current mission picks one.
+  const asked=configuration.get('spot')?.split(',').map(Number);
+  let region=regionFor(configuration.get('region'),asked&&{latitude:asked[0],longitude:asked[1]});
+  showRegion();
+  const settled=configuration.has('region')||asked?undefined:upcoming.then(step=>{
+    region=regionFor(null,step.spot??step.spots?.[0]);
+    showRegion();
+  });
+
+  function showRegion() {
+    const list=document.createElement('select');
+    list.setAttribute('aria-label','지도 구역');
+    list.append(...regions.map(({id,title})=>new Option(title,id,false,id===region.id)));
+    list.addEventListener('change',()=>location.assign('?'+new URLSearchParams({view:mode??loading??'3d',region:list.value})));
+    document.querySelector('.stage-title h1').replaceChildren(list);
+    document.querySelector('.stage').setAttribute('aria-label',region.title+' 게임 지도');
+    document.title=region.title+' 게임 지도 · LocationQuest';
+    heading.textContent=region.title;
+  }
+
   async function sceneData() {
-    loaded ??= loadMappedScene(import.meta.env.BASE_URL+'data/gyeongan/').catch(error=>{
+    await settled;
+    loaded ??= loadMappedScene(import.meta.env.BASE_URL+'data/'+region.id+'/').catch(error=>{
       loaded=undefined;throw error;
     });
     return await loaded;

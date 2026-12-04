@@ -1,8 +1,8 @@
-# 경안천 수변 게임 지도
+# 게임 지도
 
 [LocationQuest PRD LQ-05](../PRD.md#첫-시험-범위) · [지형 데이터와 렌더러 인계](../design/TERRAIN-DATA-CANON.md)
 
-경기도 광주시 경안천과 청석공원 주변 약 1.1 × 0.8km를 그린다. 경안시장 공영주차장, 광주종합터미널, 청석공원, 송정교를 선택하면 그 장소로 시점을 옮긴다. 2D와 3D를 전환하면 장소와 낮·저녁을 유지한다.
+경기도 광주시의 코스가 지나는 구역 11곳을 실제 자료로 그린다. 지도 왼쪽 위의 이름을 눌러 다른 구역을 연다. 장소를 고르면 그 장소로 시점을 옮긴다. 2D와 3D를 전환하면 장소와 낮·저녁을 유지한다.
 
 ```sh
 npm ci
@@ -11,6 +11,25 @@ npm run start -- --port 43944
 ```
 
 [웹 홈](http://127.0.0.1:43944/) · [경안천 2D](http://127.0.0.1:43944/game-map/index.html?view=2d) · [경안천 3D](http://127.0.0.1:43944/game-map/index.html?view=3d)
+
+## 구역
+
+[구역 목록](geodata/regions.json)에 이름, 범위와 지도에 표시할 장소를 적는다. 주소에 구역 이름이나 촬영 지점의 좌표를 넣으면 그 구역이 열린다. 둘 다 없으면 하던 미션의 구역을, 미션도 없으면 경안천 수변을 연다.
+
+- `/game-map/index.html?view=3d&region=taejeon`
+- `/game-map/index.html?view=3d&spot=37.390445,127.229677&name=장소이름`
+
+구역을 더하는 방법은 다음과 같다. 원자료 폴더에는 공공데이터포털 파일을 번호대로, 상가정보에서 광주시만 고른 `shops.json`과 V-World 건물을 추린 `buildings.json.gz`를 둔다.
+
+```sh
+cd game-map
+P=.terrain-cache/venv/bin/python
+$P tools/geography/collect_region.py <원자료 폴더> <구역> --day <오늘 날짜>
+$P tools/geography/build_scene.py --catalog geodata/<구역>.json --output public/data/<구역>
+cd .. && npm run check:map && node verification/audit-map-features.mjs <구역>
+```
+
+수집할 때 OpenStreetMap의 작성자·연락처·주소를 뺀다. 집에는 이름을 남기지 않고, 사람 이름일 수 있는 상호는 간판에 쓰지 않는다.
 
 ## 경안천 자료
 

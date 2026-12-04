@@ -7,6 +7,7 @@ import numpy as np
 import rasterio
 from scipy.interpolate import LinearNDInterpolator
 from scipy.ndimage import gaussian_filter
+from shapely import make_valid
 from shapely.geometry import box, shape
 
 from geometry import parts
@@ -57,7 +58,7 @@ def build_surroundings(inputs, frame, elevation):
         if item["properties"]["kind"] != "contour":
             continue
         for line in parts(frame.to_local(shape(item["geometry"]), "EPSG:4326"), "LineString"):
-            for x, z in line.segmentize(60).coords:
+            for x, z in line.segmentize(60).coords if line.length else ():
                 points.append((x, z))
                 levels.append(item["properties"]["altitudeM"])
     bare = LinearNDInterpolator(points, levels)
@@ -79,7 +80,7 @@ def build_surroundings(inputs, frame, elevation):
             streets += rings(frame.to_local(shape(item["geometry"]), "EPSG:4326").difference(shown.buffer(-3)))
     boxes, rivers = [], []
     for item in outlines:
-        outline = frame.to_local(shape(item["geometry"]), "EPSG:4326")
+        outline = make_valid(frame.to_local(shape(item["geometry"]), "EPSG:4326"))
         if item["properties"]["kind"] == "water":
             rivers += rings(outline.difference(shown.buffer(-1)))
             continue
@@ -97,6 +98,7 @@ def build_surroundings(inputs, frame, elevation):
         height = min(30, item["properties"].get("floors", 0)) * 3 or min(limit, max(5.6 if length * width < 260 else 7.6, rise * 1.2))
         boxes.append([round(center.x, 1), round(center.y, 1), round(length, 1), round(width, 1),
                       round(math.atan2(ring[1][1] - ring[0][1], ring[1][0] - ring[0][0]), 2), round(height, 1), round(ground - elevation.datum, 1)])
+    inside = max(840, math.ceil(max(map(abs, frame.extent.bounds)) / 10 + 2) * 10)
     by_step = sorted(covers, key=lambda item: item["properties"]["step"])
-    return {"near": near, "far": far, "cover": land_cover(by_step[0], frame, 840, 10), "farCover": land_cover(by_step[1], frame, 6400, 40),
+    return {"near": near, "far": far, "cover": land_cover(by_step[0], frame, inside, 10), "farCover": land_cover(by_step[1], frame, 6400, 40),
             "streets": streets, "water": rivers, "buildings": boxes}

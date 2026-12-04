@@ -4,6 +4,7 @@ import { waterGeometry } from './water-mesh.js';
 import { detailNormal } from './water-normal.js';
 import { rapidCount, waterFragment } from './water-shader.js';
 import { detailLayer } from './detail-range.js';
+import { isBrook, waterLevel } from '../mapped/water-level.js';
 
 /** Where the river breaks: weirs, stepping stones and low crossings. */
 function rapidLines({ surface, street, mobility }) {
@@ -12,9 +13,27 @@ function rapidLines({ surface, street, mobility }) {
   return lines.flatMap(line => line.slice(1).map((b, index) => [...line[index], ...b])).filter(([ax, az, bx, bz]) => Math.hypot(bx - ax, bz - az) > 3);
 }
 
-export function makeMappedWater(data, { reflection, resolution, compact, bedColor, materialLayers }) {
-  const geometry=waterGeometry(data.surface.water, compact ? 13 : 8, data.manifest.bounds);
-  const normalTexture=detailNormal();
+/** The level river mirrors what stands around it. Brooks follow the land, so they only mirror the sky. */
+export function makeMappedWater(data, options) {
+  const { waterY } = data.elevation, level = waterLevel(data), normalTexture = detailNormal();
+  const river = data.surface.water.filter(water => !isBrook(water)), brooks = data.surface.water.filter(isBrook);
+  const parts = [
+    river.length && waterSurface(data, river, { ...options, normalTexture }),
+    brooks.length && waterSurface(data, brooks, { ...options, normalTexture, reflection: false, level: (x, z) => level(x, z) - waterY }),
+  ].filter(Boolean);
+  return {
+    meshes: parts.map(part => part.mesh),
+    tick: (...now) => parts.forEach(part => part.tick(...now)),
+    light: profile => parts.forEach(part => part.light(profile)),
+    dispose() {
+      for (const { mesh } of parts) if (mesh.isReflector) mesh.dispose();
+      normalTexture.dispose();
+    },
+  };
+}
+
+function waterSurface(data, polygons, { reflection, resolution, compact, bedColor, materialLayers, normalTexture, level }) {
+  const geometry=waterGeometry(polygons, compact ? 13 : 8, data.manifest.bounds, level);
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
     name:'GyeonganSurveyWater',
@@ -85,6 +104,5 @@ export function makeMappedWater(data, { reflection, resolution, compact, bedColo
       u.fogColor.value.set(profile.fog);
       u.color.value.set(profile.water);
     },
-    dispose(){if(mesh.isReflector)mesh.dispose();normalTexture.dispose();},
   };
 }

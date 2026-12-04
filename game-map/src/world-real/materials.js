@@ -55,7 +55,7 @@ export async function mappedMaterials(renderer, data, compact) {
   ]);
   if (results.some(result=>result.status==='rejected')) {
     for(const result of results)if(result.status==='fulfilled')for(const texture of Object.values(result.value))texture.dispose();
-    throw new Error('경안천 표면 재질을 열 수 없습니다.');
+    throw new Error('지도 표면 재질을 열 수 없습니다.');
   }
   const [land,concrete,turf]=results.map(result=>result.value);
   const roofTiles = ['#4a545c', '#7b4b3a', '#3f5d68'].map(color => material({ ...concrete, color: onConcrete(color), roughness: .78, side: THREE.DoubleSide }));
@@ -81,6 +81,8 @@ export async function mappedMaterials(renderer, data, compact) {
     bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide }),
     deck: roadDeck(material({ ...concrete, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), detail),
     gardenWall: material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 }),
+    hallRoof: material({ ...concrete, color: onConcrete('#555552'), roughness: .9, envMapIntensity: .35, side: THREE.DoubleSide }),
+    fortress: material({ ...concrete, color: onConcrete('#a59d8d'), roughness: .94 }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
     roofs,facades,roofTiles,
   };

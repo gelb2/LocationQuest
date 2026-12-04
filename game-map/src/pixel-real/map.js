@@ -1,4 +1,5 @@
 import { runFrames } from '../mapped/frame-loop.js';
+import { groundSampler } from '../mapped/spatial.js';
 import { pixelCamera } from './camera.js';
 import { overscan, pixelLayers } from './layers.js';
 import { pixelMarkers } from './markers.js';
@@ -10,11 +11,11 @@ export async function makePixelScene(stage, data, select, signal) {
   signal?.throwIfAborted();
   const canvas = document.createElement('canvas');
   canvas.className = 'real-pixel';
-  canvas.setAttribute('aria-label', '경안천 2D 지형');
+  canvas.setAttribute('aria-label', '2D 지형');
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error('2D 지도를 열 수 없습니다.');
 
-  const viewport = pixelCamera(canvas, data.manifest.bounds);
+  const viewport = pixelCamera(canvas, data.manifest.bounds, groundSampler(data.elevation));
   const layers = pixelLayers(data, materials);
   const markers = pixelMarkers(canvas, data.places.landmarks, select);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

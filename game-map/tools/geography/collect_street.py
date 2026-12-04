@@ -1,11 +1,6 @@
 """Reduce the city's street datasets to one region. Only shape, kind, name and size are kept."""
-import argparse
 import csv
-import gzip
-from hashlib import sha256
 import io
-import json
-from pathlib import Path
 from zipfile import ZipFile
 
 from pyproj import Transformer
@@ -73,18 +68,4 @@ def collect(folder, bbox):
             if row["경도"] and bbox[0] < float(row["경도"]) < bbox[2] and bbox[1] < float(row["위도"]) < bbox[3]:
                 features.append({"type": "Feature", "id": f"signal/{index}", "properties": {"kind": "signal"}, "geometry": {
                     "type": "Point", "coordinates": [round(float(row["경도"]), 7), round(float(row["위도"]), 7)]}})
-    return {"type": "FeatureCollection", "features": features}
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path, help="downloaded datasets named by their data.go.kr number")
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--bbox", nargs=4, type=float, default=(127.2541, 37.4079, 127.2667, 37.4152))
-    args = parser.parse_args()
-    document = collect(args.folder, args.bbox)
-    packed = io.BytesIO()
-    with gzip.GzipFile(fileobj=packed, mode="wb", mtime=0, filename="") as stream:
-        stream.write(json.dumps(document, ensure_ascii=False, separators=(",", ":")).encode())
-    args.output.write_bytes(packed.getvalue())
-    print(len(document["features"]), len(packed.getvalue()), sha256(packed.getvalue()).hexdigest())
+    return features

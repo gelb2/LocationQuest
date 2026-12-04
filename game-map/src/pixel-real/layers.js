@@ -1,3 +1,4 @@
+import { waterLevel } from '../mapped/water-level.js';
 import { objectContacts } from '../mapped/contact-shapes.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { shoreline } from '../mapped/shoreline.js';
@@ -33,8 +34,9 @@ export function pixelLayers(data, materials) {
   const ground = groundSampler(data.elevation);
   const shore = shoreDetails(data);
   const contacts = objectContacts(data);
-  const banks = shoreline(data.surface.water, data.manifest.bounds);
-  const paintWater = makePixelWater(data.surface.water, banks, data.manifest.bounds, data.elevation.waterY, materials);
+  const banks = shoreline(data.surface.water, data.manifest.bounds), levels = new Map(), levelAt = waterLevel(data);
+  const level = (x, z) => levels.get(x + ',' + z) ?? levels.set(x + ',' + z, levelAt(x, z)).get(x + ',' + z);
+  const paintWater = makePixelWater(data.surface.water, banks, data.manifest.bounds, data.elevation.waterY, level, materials);
   const approach = songjeongApproaches(data, ground);
   const around = groundAround(data.elevation, ground), streets = streetLayer(data, ground);
   const paintOutskirts = outskirts(data, around);
@@ -53,7 +55,7 @@ export function pixelLayers(data, materials) {
       } };
       objectContext.clearRect(0, 0, foreground.width, foreground.height);
       pixelTerrain(groundContext, data, camera, ground, dusk, materials, banks, contacts, approach, paintOutskirts, streets);
-      paintCastShadows(groundContext, shadowContext, data, camera, ground, dusk);
+      paintCastShadows(groundContext, shadowContext, data, camera, ground, dusk, level);
       paintWater(groundContext, camera, 0, dusk, false);
       if (dusk) {
         veil(groundContext);

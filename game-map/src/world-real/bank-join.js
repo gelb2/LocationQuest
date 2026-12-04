@@ -1,9 +1,11 @@
 import { Color, Float32BufferAttribute } from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { shoreline } from '../mapped/shoreline.js';
+import { isBrook, waterLevel } from '../mapped/water-level.js';
+import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { groundTextureSpan, groundTint } from './ground-surface.js';
 
-export function bankStations(a, b, ground, level) {
+export function bankStations(a, b, ground, levelAt) {
   const dx = b[0] - a[0], dz = b[1] - a[1];
   const length = Math.hypot(dx, dz);
   if (length < .09) return [];
@@ -11,6 +13,7 @@ export function bankStations(a, b, ground, level) {
   const nx = dz / length, nz = -dx / length;
   return Array.from({ length: count + 1 }, (_, i) => {
     const x = a[0] + dx * (i / count), z = a[1] + dz * (i / count);
+    const level = levelAt(x, z);
     const [landX, landZ] = [x + nx * 2.6, z + nz * 2.6];
     return {
       wet: [x - nx * .65, level - .19, z - nz * .65],
@@ -20,8 +23,24 @@ export function bankStations(a, b, ground, level) {
   });
 }
 
-export function assembleBankJoin(group, data, ground, material) {
+/** The masonry that holds both sides of a brook. Its height is a display estimate. */
+function brookWalls(group, data, ground, level, material) {
   const batch = new GeometryBatch();
+  for (const { a, b } of shoreline(data.surface.water.filter(isBrook), data.manifest.bounds)) {
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.ceil(length / 5);
+    if (length < .3) continue;
+    const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
+    for (let piece = 0; piece < count; piece++) {
+      const wall = wallFrame(at(piece / count), at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0);
+      relief(batch, wall, -.2, wall.length + .2, level(x, z) - .9, Math.max(ground(x, z), ground(...at(piece / count)), ground(...at((piece + 1) / count))) + .16, -.55, -.1);
+    }
+  }
+  const mesh = addBatch(group, batch, material);
+  if (mesh) mesh.name = 'Brook walls';
+}
+
+export function assembleBankJoin(group, data, ground, material, masonry) {
+  const batch = new GeometryBatch(), level = waterLevel(data);
   const moisture = [];
   const endAt = new Map();
   const startAt = new Map();
@@ -30,7 +49,7 @@ export function assembleBankJoin(group, data, ground, material) {
     moisture.push(aWet, bWet, cWet);
   }
   for (const { a, b } of shoreline(data.surface.water, data.manifest.bounds)) {
-    const sections = bankStations(a, b, ground, data.elevation.waterY);
+    const sections = bankStations(a, b, ground, level);
     if (!sections.length) continue;
     for (let i = 1; i < sections.length; i++) {
       const previous = sections[i - 1], next = sections[i];
@@ -48,6 +67,7 @@ export function assembleBankJoin(group, data, ground, material) {
     triangle(end.wet, start.wet, end.edge, 1, 1, .65);
     triangle(end.edge, start.land, end.land, .65, 0, 0);
   }
+  brookWalls(group, data, ground, level, masonry);
   const mesh = addBatch(group, batch, material);
   if (mesh) {
     const tint = new Color();

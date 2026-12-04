@@ -1,35 +1,49 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const featureTypes = {
-  surface: { water: ['osm'], green: ['osm'], riverZone: ['river_zone'] },
+  surface: { water: ['osm', 'streams'], green: ['osm'], riverZone: ['river_zone'] },
   mobility: { roads: ['osm', 'road_edges'], bikePaths: ['bike_paths'], bridges: ['bridges', 'osm'] },
   structures: { buildings: ['osm', 'gis_buildings'] },
   vegetation: { trees: ['street_trees'] },
   places: { landmarks: ['osm', 'bridges'] },
-  street: Object.fromEntries(['roadSurfaces', 'crosswalks', 'humps', 'parkingLots', 'lamps', 'stops', 'signals', 'fences']
-    .map(name => [name, ['street_objects']])),
+  street: { ...Object.fromEntries(['roadSurfaces', 'crosswalks', 'humps', 'parkingLots', 'lamps', 'stops', 'signals']
+    .map(name => [name, ['street_objects']])), fences: ['street_objects', 'osm'] },
 };
+// The other regions may have no river, bicycle path or bridge.
+const everywhere = new Set(['roads', 'buildings', 'roadSurfaces', 'landmarks']);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const digestPattern = /^[a-f0-9]{64}$/;
 const roadArchive = 'source/gwangjudaero-20251120.json';
 
 export function isTerrainArtifact(path) {
-  return path === 'game-map/geodata/gyeongan.json' ||
+  return /^game-map\/geodata\/[a-z-]+\.json$/.test(path) ||
     path === `game-map/geodata/${roadArchive}` ||
     /^game-map\/geodata\/source\/[a-z0-9.-]+\.(?:osm|geojson)\.gz$/.test(path) ||
-    /^game-map\/public\/data\/gyeongan\/[^/]+$/.test(path);
+    /^game-map\/public\/data\/[a-z-]+\/[^/]+$/.test(path);
 }
 
+/** Checks every region the map can open. */
 export function inspectTerrain(root) {
+  const list = join(root, 'game-map/geodata/regions.json');
+  // A branch that started before the list was added has the first region only.
+  const listed = existsSync(list) ? JSON.parse(readFileSync(list)) : [{ id: 'gyeongan' }];
+  assert.deepEqual(readdirSync(join(root, 'game-map/public/data')).sort(), listed.map(region => region.id).sort());
+  const checked = listed.map(region => inspectRegion(root, region));
+  return { revision: checked[0].revision, regions: checked.length, features: checked.reduce((sum, { features }) => sum + features, 0) };
+}
+
+function inspectRegion(root, { id, bbox }) {
+  const first = id === 'gyeongan';
   const catalogRoot = join(root, 'game-map/geodata');
-  const outputRoot = join(root, 'game-map/public/data/gyeongan');
-  const catalog = JSON.parse(readFileSync(join(catalogRoot, 'gyeongan.json')));
+  const outputRoot = join(root, 'game-map/public/data', id);
+  const catalog = JSON.parse(readFileSync(join(catalogRoot, id + '.json')));
+  assert.deepEqual([catalog.id, catalog.bbox], [id, bbox ?? catalog.bbox]);
   const manifest = JSON.parse(readFileSync(join(outputRoot, 'manifest.json')));
-  assert.equal(manifest.id, 'gyeongan');
+  assert.equal(manifest.id, id);
   assert.equal(manifest.schemaVersion, 1);
   assert.equal(manifest.projection, 'EPSG:5186');
   assert.equal(manifest.units, 'm');
@@ -75,7 +89,7 @@ export function inspectTerrain(root) {
   assert.match(grid.verticalReference, /^EGM2008 water level/u);
   assert.equal(grid.kind, 'dtm');
   assert.equal(grid.source, 'contours');
-  assert.ok(grid.datumM > 31 && grid.datumM < 36 && grid.pitch === catalog.elevationPitch);
+  assert.ok((!first || grid.datumM > 31 && grid.datumM < 36) && grid.pitch === catalog.elevationPitch);
   assert.equal(grid.heights.length, grid.rows * grid.cols);
   assert.ok(grid.heights.every(Number.isFinite));
   const [west, north, east, south] = manifest.bounds;
@@ -87,7 +101,7 @@ export function inspectTerrain(root) {
   for (const [name, categories] of Object.entries(featureTypes)) {
     for (const [type, providers] of Object.entries(categories)) {
       const features = layers[name][type];
-      assert.ok(features.length > 0);
+      assert.ok(features.length > 0 || !first && !everywhere.has(type), id + ' ' + type);
       assert.equal(features.length, manifest.counts[type]);
       for (const feature of features) {
         assert.ok(feature.id && !seen.has(feature.id), feature.id);
@@ -122,13 +136,15 @@ export function inspectTerrain(root) {
     assert.equal(carriageway.laneCount, 6);
     assert.equal(carriageway.markings.length, 6);
   }
-  const bridge = layers.places.landmarks.find(item => item.id === 'songjeong');
-  const outline = layers.mobility.bridges.find(item => item.source === 'bridges' && item.sourceId === bridge.ref);
-  assert.equal(bridge.title, '송정교');
-  assert.equal(bridge.ref, 'bridges/9');
-  assert.ok(outline);
-  assert.deepEqual(bridge.point, outline.point);
-  assert.ok(inside(bridge.wgs84, [127.25997, 37.41354, 127.26047, 37.41404], 0));
+  if (first) {
+    const bridge = layers.places.landmarks.find(item => item.id === 'songjeong');
+    const outline = layers.mobility.bridges.find(item => item.source === 'bridges' && item.sourceId === bridge.ref);
+    assert.equal(bridge.title, '송정교');
+    assert.equal(bridge.ref, 'bridges/9');
+    assert.ok(outline);
+    assert.deepEqual(bridge.point, outline.point);
+    assert.ok(inside(bridge.wgs84, [127.25997, 37.41354, 127.26047, 37.41404], 0));
+  }
   for (const place of layers.places.landmarks) {
     assert.ok(inside(place.wgs84, manifest.bboxWgs84, 0));
     assert.equal(place.use, 'map_landmark');

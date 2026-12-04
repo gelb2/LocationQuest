@@ -23,7 +23,7 @@ function blockShadow(ctx, feature, at, displaced) {
   }
 }
 
-export function paintCastShadows(receiver, mask, data, camera, ground, dusk) {
+export function paintCastShadows(receiver, mask, data, camera, ground, dusk, level = () => data.elevation.waterY) {
   const { width, height } = mask.canvas;
   const light = profiles[dusk ? 'dusk' : 'day'];
   const bottom = (x, z) => camera.project(x, z, ground(x, z));
@@ -52,13 +52,13 @@ export function paintCastShadows(receiver, mask, data, camera, ground, dusk) {
     mask.fill();
   }
   for (const bridge of data.mobility.bridges) {
-    const overGround = Math.max(.7, bridge.deckY - data.elevation.waterY);
+    const overGround = Math.max(.7, bridge.deckY - level(...bridge.point));
     blockShadow(mask, bridge, bottom, (x, z) => shadowAt(x, z, overGround));
   }
   mask.save();
   mask.globalCompositeOperation = 'destination-out';
   for (const water of data.surface.water) {
-    polygonPath(mask, water, camera.project, () => data.elevation.waterY);
+    polygonPath(mask, water, camera.project, level);
     mask.fill('evenodd');
   }
   mask.restore();

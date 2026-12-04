@@ -100,7 +100,7 @@ function farMaterial(target, nearTrees, shadow, sharp) {
 /** Every tree of the map. Trees near the eye are modelled, the rest are one picture each. `rowsOfTrees` holds x, y, z, spread, height, turn, variant and tint. */
 export function makeTrees(group, renderer, rowsOfTrees, compact) {
   const models = treeModels(compact), pictures = leafPictures(), target = farPictures(renderer, models, pictures);
-  const reach = compact ? 46 : 82, nearTrees = new THREE.Vector3(0, 0, -1), sway = { value: 0 };
+  const reach = compact ? 46 : 82, nearTrees = new THREE.Vector3(0, 0, -1), sway = { value: 0 }, ahead = new THREE.Vector3();
   const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, false, !compact), rowsOfTrees.length);
   far.customDepthMaterial = farMaterial(target, nearTrees, true);
   far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
@@ -153,8 +153,14 @@ export function makeTrees(group, renderer, rowsOfTrees, compact) {
       if (close === nearTrees.z > 0 && (!close || Math.hypot(x - nearTrees.x, z - nearTrees.y) < 7)) return;
       nearTrees.set(x, z, close ? reach : -1);
       const counts = [0, 0, 0, 0];
+      camera.getWorldDirection(ahead);
+      // A tree right before the eye would hide the place it looks at.
+      const inSight = row => {
+        const dx = row.x - x, dz = row.z - z, away = dx * ahead.x + dz * ahead.z;
+        return away > -5 && away < 36 && Math.abs(dx * ahead.z - dz * ahead.x) < 4 + row.spread && row.y + row.height > camera.position.y + ahead.y * away - 3;
+      };
       if (close) rowsOfTrees.forEach((row, index) => {
-        if (Math.hypot(row.x - x, row.z - z) >= reach) return;
+        if (Math.hypot(row.x - x, row.z - z) >= reach || inSight(row)) return;
         for (const mesh of pools[row.variant]) {
           mesh.setMatrixAt(counts[row.variant], matrices[index]);
           mesh.setColorAt(counts[row.variant], mesh.material === leaf ? tint.set(row.tint) : tint.set('#fff'));

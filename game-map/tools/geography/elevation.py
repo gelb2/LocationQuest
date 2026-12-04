@@ -35,11 +35,12 @@ class Elevation:
                 for x, z in self.positions()
             ]
         wet_samples = [v for (x, z), v in zip(self.positions(), self.samples) if water.covers(Point(x, z))]
-        if len(wet_samples) < 8:
-            raise ValueError("Not enough water DSM cells to set a visual datum")
-        self.datum = round(median(wet_samples), 2)
+        self.datum = round(median(wet_samples), 2) if len(wet_samples) >= 8 else None
         # The surface model includes roofs and tree tops, so it cannot carry streets. Contours describe the ground itself.
         ground = self.contour_ground(contours)
+        if self.datum is None:
+            # Without a river the lowest ground lies just above zero.
+            self.datum = math.floor(min(ground)) - 1
         self.heights = [
             round(self.clear_surface(x, z, y - self.datum), 2)
             for (x, z), y in zip(self.positions(), ground)
@@ -55,7 +56,7 @@ class Elevation:
                     point = line.interpolate(min(line.length, step * SPACING))
                     points.append((point.x, point.y))
                     levels.append(item["properties"]["altitudeM"])
-        for polygon in parts(self.water, "Polygon"):
+        for polygon in parts(self.water, "Polygon") if self.datum is not None else ():
             for x, z in polygon.exterior.segmentize(SPACING).coords:
                 points.append((x, z))
                 levels.append(self.datum)
@@ -86,6 +87,8 @@ class Elevation:
         return float((1-v) * ((1-u)*corners[0,0] + u*corners[0,1]) + v * ((1-u)*corners[1,0] + u*corners[1,1]))
 
     def clear_surface(self, x, z, height):
+        if self.water.is_empty:
+            return height
         distance = self.water.distance(Point(x, z))
         blend = min(1, distance / 15.6)
         return (-0.55 * (1-blend) + height*blend) if blend < 1 else height

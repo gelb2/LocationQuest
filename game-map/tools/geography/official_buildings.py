@@ -56,7 +56,8 @@ def build_official(path, register, mapped, frame, elevation, water):
         if outline.intersects(frame.extent):
             entries.append((outline, item["id"], item["properties"]))
     official = unary_union([outline for outline, _, _ in entries])
-    modelled = [item for item in mapped if item["sourceId"] in MODELLED or missing(item, official)]
+    modelled = [item for item in mapped if item["sourceId"] in MODELLED or item["roof"] == "hanok" or missing(item, official)]
+    old_town = any(item["roof"] == "hanok" for item in modelled)
     kept = [Polygon(item["ring"], item["holes"]) for item in modelled]
     entries = [entry for entry in entries if not any(entry[0].intersection(other).area > .3 * entry[0].area for other in kept)]
     # One outline may be listed for several register rows. The largest building keeps it.
@@ -75,7 +76,8 @@ def build_official(path, register, mapped, frame, elevation, water):
             year = int((entry.get("approved") or "0")[:4])
             # The file has no roof shape. Small wooden and early houses get a tiled roof as a display estimate.
             old_house = "단독주택" in use and floors <= 2 and outline.area < 170 and ("목" in entry.get("structure", "") or 0 < year < 1984)
-            feature["roof"] = "pitched" if old_house else "flat"
+            wooden = old_town and "목구조" in entry.get("structure", "") and floors <= 2
+            feature["roof"] = "hanok" if wooden else "pitched" if old_house else "flat"
             if year > 1900:
                 feature["year"] = year
             feature |= {name: entry[name] for name in ("use", "structure") if entry.get(name)}

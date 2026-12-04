@@ -19,6 +19,11 @@ const modelled = {
   'osm/way/1574990981:0': { facade: '#39657a', roof: '#5b5f5f', trim: '#e0a526', pattern: 'glass' },
 };
 
+const kinds = {
+  hanok: { facade: '#c8ae84', roof: '#50524f', trim: '#7d4330', pattern: 'timber' },
+  greenhouse: { facade: '#c9d3ce', roof: '#e3eae6', trim: '#f6f8f5', pattern: 'plain' },
+};
+
 /** One storey band of a wall, between two heights given as parts of the wall. */
 const band = ([a, b, c, d], low, high) => [segment(a, d, low), segment(b, c, low), segment(b, c, high), segment(a, d, high)];
 
@@ -53,7 +58,7 @@ export function drawBuilding(ctx, item, camera, dusk) {
   const minY = item.baseY, maxY = item.baseY + item.heightM, { scale, canvas } = camera;
   const [cx, cy] = camera.project(...item.point, minY), reach = 90 * scale;
   if (cx < -reach || cx > canvas.width + reach || cy < -reach || cy - item.heightM * 1.2 * scale > canvas.height + reach) return;
-  const palette = modelled[item.id] ?? districtPalette[buildingStyle(item)], seed = hashId(item.id);
+  const palette = modelled[item.id] ?? kinds[item.roof] ?? kinds[item.role] ?? districtPalette[buildingStyle(item)], seed = hashId(item.id);
   const sun = profiles[dusk ? 'dusk' : 'day'].sun.position;
   const rows = Math.max(1, Math.min(26, Math.round(item.heightM / 3.1))), shops = item.shops?.length > 0;
   for (const edge of edgeQuads([item.ring, ...item.holes], camera, minY, maxY)) {
@@ -64,7 +69,7 @@ export function drawBuilding(ctx, item, camera, dusk) {
     // Streets shade the foot of a wall and the roof edge catches the sky.
     quad(ctx, band(wall, 0, Math.min(.5, 2.4 / item.heightM)), dusk ? '#10182655' : '#1d24262e');
     const floors = shops && rows > 1 ? 1 : 0;
-    windows(ctx, wall, { rows, floors, light, palette, scale, dusk, seed });
+    if (palette !== kinds.greenhouse) windows(ctx, wall, { rows, floors, light, palette, scale, dusk, seed });
     const length = Math.hypot(wall[1][0] - wall[0][0], wall[1][1] - wall[0][1]);
     if (shops && length > 5) {
       const top = Math.min(1, 3.3 / item.heightM), sign = Math.min(1, 2.5 / item.heightM);
@@ -78,7 +83,7 @@ export function drawBuilding(ctx, item, camera, dusk) {
     }
   }
   paintRoof(ctx, item, camera, maxY, palette, sun, dusk, Math.max(.75, scale * .9));
-  if (scale < .34) return;
+  if (scale < .34 || palette.pattern === 'timber' || palette.pattern === 'plain') return;
   const [x, z] = item.point;
   if (item.heightM < 40 && item.ring.length < 14 && seed % 5) {
     block(ctx, camera, x, z, 1.5, maxY, maxY + 2.5, '#c2b7a4', dusk);

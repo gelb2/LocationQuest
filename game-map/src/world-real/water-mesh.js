@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { shoreline } from '../mapped/shoreline.js';
+import { boxIndex } from '../mapped/area-index.js';
 import { triangulate } from './geometry.js';
+
+const farthest = 40;
 
 function distanceToSegment(x,z,a,b) {
   const dx=b[0]-a[0],dz=b[1]-a[1];
@@ -26,13 +29,14 @@ export function currentAt(flows) {
   };
 }
 
-export function waterGeometry(polygons,pitch,bounds) {
+export function waterGeometry(polygons,pitch,bounds,level = () => 0) {
   const positions=[], bank=[], current=[];
   const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []));
-  const edges = shoreline(polygons, bounds);
+  const edges = boxIndex(shoreline(polygons, bounds).map(({ a, b }) =>
+    [Math.min(a[0], b[0]) - farthest, Math.min(a[1], b[1]) - farthest, Math.max(a[0], b[0]) + farthest, Math.max(a[1], b[1]) + farthest, a, b]));
   const shoreDistance = ([x, z]) => {
-    let nearest = 40;
-    for (const { a, b } of edges) nearest = Math.min(nearest, distanceToSegment(x,z,a,b));
+    let nearest = farthest;
+    for (const [, , , , a, b] of edges(x, z)) nearest = Math.min(nearest, distanceToSegment(x,z,a,b));
     return nearest;
   };
   for(const polygon of polygons){
@@ -47,7 +51,7 @@ export function waterGeometry(polygons,pitch,bounds) {
       }
       const clockwise=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0;
       for(const point of (clockwise?[a,c,b]:[a,b,c])){
-        positions.push(point[0],-point[1],0);bank.push(shoreDistance(point));current.push(...flowAt(...point));
+        positions.push(point[0],-point[1],level(...point));bank.push(shoreDistance(point));current.push(...flowAt(...point));
       }
     }
     for(const face of faces)subdivide(...face.map(i=>[points[i].x,points[i].y]),0);
