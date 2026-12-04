@@ -29,10 +29,10 @@ try {
   const selected = entries.filter(entry => {
     const path = entry.slice(entry.indexOf('\t') + 1);
     return isProjectDocument(path) || path === 'lubyanka.json' || path === 'package-lock.json' ||
-      (phase !== 'plan' && (path.startsWith('db/migrations/') || isTerrainArtifact(path)));
+      (phase !== 'plan' && (path.startsWith('db/migrations/') || path === 'db/runtime-grants.sql' || isTerrainArtifact(path)));
   });
   if (selected.some(file => !/^100(?:644|755) blob [a-f0-9]+\t/.test(file))) {
-    throw new Error('후보의 문서·마이그레이션·지도 인계본은 일반 파일이어야 합니다.');
+    throw new Error('후보의 문서·DB SQL·지도 인계본은 일반 파일이어야 합니다.');
   }
   const paths = selected.map(entry => entry.slice(entry.indexOf('\t') + 1));
   const archive = run('git', ['archive', '--format=tar', candidate, '--', ...paths]);

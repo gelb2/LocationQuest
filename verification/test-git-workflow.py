@@ -12,7 +12,7 @@ DOCS = (
     "PRD.md", "CANONICAL.md", "BRANCH-MANAGEMENT.md", "PLACE-DATA-CANON.md", "QUEST-SYSTEM-CANON.md",
     "TIMED-QUEST-EVIDENCE-CANON.md", "WEB-ARCHITECTURE-CANON.md", "INFRASTRUCTURE-MIGRATION-CANON.md",
     "VISUAL-DESIGN-CANON.md", "design/TERRAIN-DATA-CANON.md", "ADR-001-MACOS-NATIVE.md", "package-lock.json",
-    "lubyanka.json", "lubyanka-oracle.json",
+    "OPERATOR-SECURITY-CANON.md", "lubyanka.json", "lubyanka-oracle.json",
 )
 
 
@@ -92,6 +92,21 @@ $mutation$;
     mutation.unlink()
     git("add", "--", str(mutation))
 
+    permissions = repo / "db/runtime-grants.sql"
+    approved_roles = permissions.read_text()
+    corrupt_grants = (
+        approved_roles.replace("quest_issues, capture_sessions, quest_submissions", "quest_issues, quest_submissions"),
+        approved_roles.replace("\nCOMMIT;", '\nGRANT SELECT ON accounts TO :"lq_worker_role";\nCOMMIT;'),
+    )
+    for text in corrupt_grants:
+        assert text != approved_roles
+        permissions.write_text(text)
+        git("add", "--", str(permissions))
+        git("commit", "--no-verify", "-m", "Invalid runtime DB permission", rejected="RUNTIME-DB-ACCESS fail")
+        assert git("rev-parse", "HEAD") == passing
+    permissions.write_text(approved_roles)
+    git("add", "--", str(permissions))
+
     terrain = repo / "game-map/public/data/gyeongan"
     surface = terrain / json.loads((terrain / "manifest.json").read_text())["layers"]["surface"]["file"]
     approved = surface.read_bytes()
@@ -111,7 +126,7 @@ $mutation$;
     git("merge", "--no-ff", "main", rejected="릴리스 커밋을 develop으로 가져올 수 없습니다")
 
     print("macOS에서 작업 커밋·develop 통합·main 릴리스 통과. 다른 실행 이미지 설정, PRD 링크 누락·주석 링크,"
-          " 마감·수면 레이어 변경, main 분기·역병합 차단.")
+          " 마감·수면·DB 실행 권한 변경, main 분기·역병합 차단.")
 
 
 if __name__ == "__main__":

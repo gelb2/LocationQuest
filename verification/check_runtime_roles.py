@@ -14,7 +14,7 @@ def apply_runtime_grants(psql, env):
     assert result.returncode == 0, result.stderr
 
 
-def provision_runtime_roles(psql, env):
+def provision_runtime_roles(psql, env, *, quiet=False):
     def run(sql, role=None, check=True):
         return subprocess.run([*psql, *(["-U", role] if role else [])], input=sql, env=env,
                               text=True, capture_output=True, check=check, timeout=10)
@@ -26,6 +26,7 @@ def provision_runtime_roles(psql, env):
     for role in (WEB_ROLE, WORKER_ROLE):
         assert run("SHOW log_parameter_max_length; SHOW log_parameter_max_length_on_error;", role).stdout.splitlines() == ["0", "0"]
     assert run("SELECT pg_catalog.has_table_privilege(current_user, 'capture_sessions', 'SELECT')", WEB_ROLE).stdout.strip() == "t"
+    run("SELECT capture_session_id FROM capture_sessions LIMIT 0", WEB_ROLE)
     forbidden = {
         WEB_ROLE: (
             "INSERT INTO account_roles SELECT account_id, 'super_admin' FROM accounts LIMIT 1",
@@ -54,4 +55,5 @@ def provision_runtime_roles(psql, env):
             rejected = run(sql, role, check=False)
             assert rejected.returncode != 0 and "permission denied" in rejected.stderr, (sql, rejected.stderr)
     assert run("SELECT count(*) FROM take_evidence_job()", WORKER_ROLE).stdout.strip() == "0"
-    print(f"분리한 PostgreSQL 두 연결에서 금지 동작 {sum(map(len, forbidden.values()))}건을 거절했습니다.")
+    if not quiet:
+        print(f"분리한 PostgreSQL 두 연결에서 금지 동작 {sum(map(len, forbidden.values()))}건을 거절했습니다.")

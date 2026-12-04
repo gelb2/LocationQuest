@@ -9,6 +9,8 @@ import tempfile
 import threading
 import time
 
+from check_runtime_roles import provision_runtime_roles
+
 ROOT = Path(__file__).resolve().parent.parent
 ENV = {key: value for key, value in os.environ.items() if not key.startswith("PG")}
 
@@ -30,6 +32,11 @@ def run_checks(socket):
     for path in sorted((ROOT / "db/migrations").glob("[0-9][0-9][0-9]_*.sql")):
         query(path.read_text())
     query((ROOT / "verification/fixtures/quest-courses.sql").read_text())
+    try:
+        provision_runtime_roles(psql, ENV, quiet=True)
+        runtime_access = True
+    except (AssertionError, subprocess.CalledProcessError):
+        runtime_access = False
 
     # Two real sessions race for the same participant row. Release the owner
     # only after PostgreSQL reports the waiter blocked on the row.
@@ -62,6 +69,7 @@ def run_checks(socket):
     first_id = first.split(":", 1)[1]
 
     observations = {
+        "RUNTIME-DB-ACCESS": runtime_access,
         "QUEST-ONE-OPEN": second == "open:" + first_id and query("SELECT count(*) FROM quest_issues;") == "1",
         "QUEST-KEY-REPLAY": query(issue_query("player", "morning", "first")) == "replay:" + first_id
             and query(issue_query("player", "morning", "second")) == "replay:" + first_id
