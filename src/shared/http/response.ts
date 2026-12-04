@@ -10,7 +10,9 @@ export function json(body: unknown, status = 200) {
 
 export function errorResponse(error: unknown) {
   if (error instanceof HttpError) return json({ code: error.code }, error.status)
-  console.error('LocationQuest request failed', error instanceof Error ? error.name : typeof error)
+  // Messages and details can hold submitted values. The SQL state and routine name cannot.
+  const { code, routine, name } = error instanceof Error ? error as Error & { code?: string; routine?: string } : {}
+  console.error('LocationQuest request failed', name ?? typeof error, code ?? '', routine ?? '')
   return json({ code: 'TEMPORARY_ERROR' }, 503)
 }
 

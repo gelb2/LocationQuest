@@ -5,7 +5,7 @@ import { formatQuestTime } from '@/shared/ui/quest-time'
 
 type RewardReceipt = { points: number; claimedAt: string }
 
-export function ClaimReward({ awardId, initialReceipt }: { awardId: string; initialReceipt?: RewardReceipt }) {
+export function ClaimReward({ awardId, points, initialReceipt }: { awardId: string; points: number; initialReceipt?: RewardReceipt }) {
   const router = useRouter()
   const [receipt, setReceipt] = useState(initialReceipt)
   const [error, setError] = useState('')
@@ -25,11 +25,11 @@ export function ClaimReward({ awardId, initialReceipt }: { awardId: string; init
     }
   }
 
-  return receipt ? <div role="status">
-    <p>시험 포인트 {receipt.points}점 수령</p>
+  return receipt ? <div role="status" className="reward">
+    <p><strong>시험 포인트 {receipt.points}점 수령</strong></p>
     <p>수령 시각 · <time dateTime={receipt.claimedAt}>{formatQuestTime(receipt.claimedAt)}</time></p>
   </div> : <>
-    <button type="button" className="wide" disabled={busy} onClick={claim}>{busy ? '수령 확인 중' : '시험 보상 받기'}</button>
+    <button type="button" className="wide" disabled={busy} onClick={claim}>{busy ? '수령 확인 중' : `시험 보상 받기 · ${points}점`}</button>
     {error && <p role="status">{error}</p>}
   </>
 }

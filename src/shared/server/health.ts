@@ -1,0 +1,19 @@
+import 'server-only'
+import { evidenceStore } from './evidence-store.mjs'
+import { db } from './postgres'
+
+/** False names the part that needs an operator. `photos` is false when a photo has waited 2 hours for its file check. */
+export async function serviceHealth() {
+  const storage = evidenceStore() !== undefined
+  try {
+    const { rows: [state] } = await db().query<{ schema: boolean; photos: boolean }>(
+      `SELECT (SELECT max(version) FROM schema_migrations) >= $1 AS schema, NOT EXISTS (
+         SELECT 1 FROM quest_submissions photo JOIN evidence_files file USING (submission_id)
+         WHERE photo.status = 'pending' AND file.inspection_state = 'queued' AND photo.accepted_at < statement_timestamp() - interval '2 hours'
+       ) AS photos`, [Number(process.env.LQ_SCHEMA_VERSION)])
+    return { database: true, storage, ...state }
+  } catch (error) {
+    console.error('Health check failed', error instanceof Error && 'code' in error ? error.code : typeof error)
+    return { database: false, storage }
+  }
+}

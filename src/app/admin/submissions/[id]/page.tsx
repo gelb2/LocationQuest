@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ReviewForm } from '@/features/review-evidence'
-import { reviewState } from '@/features/review-evidence/web.server'
+import { reviewQueue, reviewState } from '@/features/review-evidence/web.server'
 import { requireUuid } from '@/shared/http/response'
+import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { readActor } from '@/shared/server/auth'
 
 const exifLabels = {
@@ -18,11 +19,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const id = await params.then(row => row.id).then(requireUuid).catch(() => notFound())
   const item = await reviewState(actor.accountId, id)
   if (!item) notFound()
-  return <section className="sheet">
-    <Link href="/admin/submissions">사진 접수 목록</Link>
-    <h1>사진 심사</h1>
-    <p>{item.instructions}</p>
+  const next = item.state === 'in_review' ? undefined : (await reviewQueue(actor.accountId)).find(row => row.id !== id)
+  return <section className="sheet operator-sheet review">
     {item.inspection === 'ready' && <img className="review-image" src={'/api/evidence/' + item.fileId + '/preview'} alt="접수 사진" />}
+    <div>
+    <h1>사진 심사</h1>
+    <p className="order">{item.instructions}</p>
     <p>{item.distance === null ? '촬영 위치 없음'
       : `촬영 지점에서 ${Math.round(item.distance)}m · 위치 오차 ${Math.round(item.accuracy ?? 0)}m`}</p>
     {item.exifStatus && <p>{exifLabels[item.exifStatus]}</p>}
@@ -32,6 +34,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     {item.state === 'in_review' && item.inspection === 'inspection_failed' && <p>재시도 한도까지 사진 검사를 완료하지 못했습니다.</p>}
     {item.state === 'in_review' && item.inspection !== 'queued' &&
       <ReviewForm id={id} version={item.version} valid={item.inspection === 'ready'} />}
-    {item.state !== 'in_review' && <p>판정이 저장됐습니다.</p>}
+    {item.state !== 'in_review' && <><p className="state approved">판정이 저장됐습니다.</p>
+      {next ? <ButtonLink href={'/admin/submissions/' + next.id}>다음 사진 심사</ButtonLink> : <p>심사할 사진이 더 없습니다.</p>}</>}
+    <p className="back"><Link href="/admin/submissions">사진 심사 목록</Link></p>
+    </div>
   </section>
 }

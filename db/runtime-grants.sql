@@ -62,11 +62,11 @@ GRANT SELECT ON
   places, place_versions, place_entrance_versions, place_items, place_observations,
   place_sources, place_version_sources, place_submissions, programs, program_participations,
   quest_issues, capture_sessions, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
-  course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts
+  course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, schema_migrations
 TO :"lq_web_role";
 
 GRANT SELECT (account_id, nickname, operator_ready) ON account_credentials TO :"lq_web_role";
-GRANT SELECT (run_id) ON course_slots TO :"lq_web_role";
+GRANT SELECT (run_id, definition_id) ON course_slots TO :"lq_web_role";
 GRANT INSERT, DELETE ON participant_web_sessions TO :"lq_web_role";
 GRANT INSERT ON quest_course_drafts, course_runs, quest_definitions, quest_identities, quest_copy_variants, course_slots TO :"lq_web_role";
 GRANT UPDATE (title, missions, state, revision, published_run_id, updated_by, updated_at) ON quest_course_drafts TO :"lq_web_role";
@@ -86,7 +86,8 @@ GRANT EXECUTE ON FUNCTION
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[])
 TO :"lq_web_role";
 
-GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), approve_located_evidence(integer), finish_evidence_job(uuid,uuid,text,text,text)
+GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), approve_located_evidence(integer), finish_evidence_job(uuid,uuid,text,text,text),
+  abandoned_captures(integer), forget_captures(uuid[]), remove_expired_sessions(integer)
 TO :"lq_worker_role";
 
 COMMIT;

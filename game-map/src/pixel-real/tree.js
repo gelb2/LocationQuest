@@ -1,5 +1,6 @@
 import { treeForm } from '../mapped/spatial.js';
-import { pixelFace, profiles } from '../lighting.js';
+import { profiles } from '../lighting.js';
+import { pixelFace } from './evening-paint.js';
 
 const canopy = ['#385a49','#456845','#59744c','#6c7955'];
 const treeCels = [

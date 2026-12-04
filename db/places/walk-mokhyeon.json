@@ -1,0 +1,107 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "a45bd9e9-bf65-5630-9d7f-66721952b29a",
+    "name": "목현동 걷기"
+  },
+  "course": {
+    "runId": "921248f9-4c7a-5032-9485-03a3769cd258",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
+  "places": [
+    {
+      "name": "농업기술센터 정류장",
+      "kind": "버스정류장",
+      "entrance": "38188번 승차장",
+      "record": "bus/38188",
+      "latitude": 37.432615,
+      "longitude": 127.235158,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "목현동입구 정류장",
+      "kind": "버스정류장",
+      "entrance": "54218번 승차장",
+      "record": "bus/54218",
+      "latitude": 37.428849,
+      "longitude": 127.23893,
+      "address": "경기도 광주시",
+      "walkMeters": 590,
+      "durationSeconds": 900
+    },
+    {
+      "name": "회덕동입구 정류장",
+      "kind": "버스정류장",
+      "entrance": "38207번 승차장",
+      "record": "bus/38207",
+      "latitude": 37.428118,
+      "longitude": 127.241081,
+      "address": "경기도 광주시",
+      "walkMeters": 230,
+      "durationSeconds": 600
+    },
+    {
+      "name": "새마을4교 정류장",
+      "kind": "버스정류장",
+      "entrance": "38376번 승차장",
+      "record": "bus/38376",
+      "latitude": 37.432395,
+      "longitude": 127.241544,
+      "address": "경기도 광주시",
+      "walkMeters": 490,
+      "durationSeconds": 780
+    },
+    {
+      "name": "시민교회 정류장",
+      "kind": "버스정류장",
+      "entrance": "38569번 승차장",
+      "record": "bus/38569",
+      "latitude": 37.428786,
+      "longitude": 127.245803,
+      "address": "경기도 광주시",
+      "walkMeters": 810,
+      "durationSeconds": 1080
+    },
+    {
+      "name": "회덕동삼거리 정류장",
+      "kind": "버스정류장",
+      "entrance": "38212번 승차장",
+      "record": "bus/38212",
+      "latitude": 37.426449,
+      "longitude": 127.242509,
+      "address": "경기도 광주시",
+      "walkMeters": 410,
+      "durationSeconds": 720
+    },
+    {
+      "name": "탄벌동입구 정류장",
+      "kind": "버스정류장",
+      "entrance": "38217번 승차장",
+      "record": "bus/38217",
+      "latitude": 37.424394,
+      "longitude": 127.243505,
+      "address": "경기도 광주시",
+      "walkMeters": 270,
+      "durationSeconds": 600
+    },
+    {
+      "name": "한벌빌딩 정류장",
+      "kind": "버스정류장",
+      "entrance": "54264번 승차장",
+      "record": "bus/54264",
+      "latitude": 37.421348,
+      "longitude": 127.236921,
+      "address": "경기도 광주시",
+      "walkMeters": 970,
+      "durationSeconds": 1260
+    }
+  ]
+}

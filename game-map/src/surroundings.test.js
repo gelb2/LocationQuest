@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { groundSampler } from './mapped/spatial.js';
-import { coverAt, groundAround } from './world-real/surroundings.js';
+import { coverAt, groundAround } from './mapped/surroundings.js';
 
 const folder = new URL('../public/data/gyeongan/', import.meta.url);
 const layer = name => JSON.parse(readFileSync(new URL(readdirSync(folder).find(file => file.startsWith(name)), folder))).data;

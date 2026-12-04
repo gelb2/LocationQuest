@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { durationLabel } from '@/shared/ui/quest-time'
 import { questAdminMessage, questAdminRequest } from '../api/admin-quests'
 import type { DraftMission, EditorialPlace, QuestDraft, QuestPreview } from '../contract'
 import { MissionFields } from './MissionFields'
@@ -84,7 +85,7 @@ export function DraftEditor({ draft, places, canEdit, canPublish }: { draft: Que
       {preview && !dirty && <><h3>코스 판본 {preview.edition}</h3>
         <ol>{preview.missions.map((mission, index) => <li key={index}>
           <strong>{mission.place} · {mission.entrance}</strong>
-          <p>{mission.action} · {mission.durationSeconds}초</p>
+          <p>{mission.action} · {durationLabel(mission.durationSeconds)}</p>
         </li>)}</ol>
         {canPublish && <button type="button" disabled={busy} onClick={publish}>검수한 코스 게시</button>}
       </>}

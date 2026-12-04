@@ -40,7 +40,7 @@
 
 운영 HTML의 Referrer 정책은 `same-origin`이다. `no-referrer`에서는 브라우저가 같은 출처의 폼 요청에도 `Origin: null`을 보내 운영 로그인이 거절된다. 다른 출처에는 운영 주소를 보내지 않는다. [Fetch 명세의 Origin 헤더](https://fetch.spec.whatwg.org/#origin-header)
 
-운영 HTML은 응답마다 난수 nonce를 발급한다. 서버 렌더가 Next.js 초기 스크립트에 그 값을 전달하고 브라우저에 같은 정책을 보낸다. 운영 HTML에서 외부 프레임, 타 출처로 보내는 화면 요청, 카메라·마이크·위치 사용을 막는다. 운영 API에는 스크립트 실행을 허용하지 않는다. 변경 요청은 Origin과 Host를 먼저 검증한다. 브라우저가 `Sec-Fetch-Site`를 보내면 `same-origin`만 허용한다. 운영 로그인에서 승인한 인가 서버로 이동하는 동선은 유지한다. [Next.js CSP 설정](https://nextjs.org/docs/app/guides/content-security-policy) · [OWASP 출처 확인](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+운영 HTML은 응답마다 난수 nonce를 발급한다. 참가자 화면 가운데 요청마다 그리는 화면도 같은 방식을 쓰고 본인 화면의 카메라와 위치만 허용한다. 서버 렌더가 Next.js 초기 스크립트에 그 값을 전달하고 브라우저에 같은 정책을 보낸다. 운영 HTML에서 외부 프레임, 타 출처로 보내는 화면 요청, 카메라·마이크·위치 사용을 막는다. 운영 API에는 스크립트 실행을 허용하지 않는다. 변경 요청은 Origin과 Host를 먼저 검증한다. 브라우저가 `Sec-Fetch-Site`를 보내면 `same-origin`만 허용한다. 운영 로그인에서 승인한 인가 서버로 이동하는 동선은 유지한다. [Next.js CSP 설정](https://nextjs.org/docs/app/guides/content-security-policy) · [OWASP 출처 확인](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 
 ## DB 연결과 운영 출시
 

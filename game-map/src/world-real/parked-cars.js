@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { containsPoint } from '../mapped/polygon-coverage.js';
+import { parkingBays } from '../mapped/parking.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 
 const paints = ['#e8e8e4', '#d9dbda', '#2b2e33', '#6d7378', '#f2f1ec', '#31496b', '#8d2f2a', '#b9bcbd'].map(value => new THREE.Color(value));
@@ -38,35 +38,19 @@ function carDark() {
   return mesh.geometry;
 }
 
-/** Marks bays in the car parks the city records. Cars are dressing and do not stand for real vehicles. */
 export function assembleParking(group, data, ground, paint, compact) {
-  const boxes = [...data.structures.buildings, ...data.mobility.roads].map(shape => {
-    const xs = shape.ring.map(point => point[0]), zs = shape.ring.map(point => point[1]);
-    return { shape, west: Math.min(...xs), east: Math.max(...xs), north: Math.min(...zs), south: Math.max(...zs) };
-  });
-  const blocked = (x, z) => boxes.some(({ shape, west, east, north, south }) =>
-    x >= west && x <= east && z >= north && z <= south && containsPoint(shape, [x, z]));
   const lines = new GeometryBatch(), cars = [];
-  for (const lot of data.street.parkingLots) {
-    if (!lot.axis) continue;
-    const [ax, az] = lot.axis, at = (u, v) => [lot.center[0] + ax * u - az * v, lot.center[1] + az * u + ax * v];
-    const rows = Math.max(1, Math.floor((lot.widthM + 5.5) / 10.6)), bays = Math.floor((lot.lengthM - .6) / 2.6);
-    for (let row = 0; row < rows; row++) for (let bay = 0; bay < bays; bay++) {
-      const u = (bay - (bays - 1) / 2) * 2.6, v = (row - (rows - 1) / 2) * 10.6, [x, z] = at(u, v);
-      const corners = [[1.2, 2.3], [-1.2, 2.3], [1.2, -2.3], [-1.2, -2.3]].map(([du, dv]) => at(u + du, v + dv));
-      if (![[x, z], ...corners].every(point => containsPoint(lot, point) && !blocked(...point))) continue;
-      for (const edge of [-1.3, 1.3]) {
-        const corner = (du, dv) => {
-          const [px, pz] = at(u + edge + du, v + dv);
-          return [px, ground(px, pz) + .36, pz];
-        };
-        const [a, b, c, d] = [corner(-.06, -2.5), corner(.06, -2.5), corner(.06, 2.5), corner(-.06, 2.5)];
-        lines.triangle(a, c, b);
-        lines.triangle(a, d, c);
-      }
-      const seed = Math.abs(Math.round(x * 7 + z * 13 + bay * 5));
-      if (seed % (compact ? 2 : 5) !== 0) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 3 ? 0 : Math.PI)]);
+  for (const { point: [x, z], axis: [ax, az], seed, car } of parkingBays(data, compact ? 2 : 5)) {
+    for (const edge of [-1.3, 1.3]) {
+      const corner = (du, dv) => {
+        const px = x + ax * (edge + du) - az * dv, pz = z + az * (edge + du) + ax * dv;
+        return [px, ground(px, pz) + .36, pz];
+      };
+      const [a, b, c, d] = [corner(-.06, -2.5), corner(.06, -2.5), corner(.06, 2.5), corner(-.06, 2.5)];
+      lines.triangle(a, c, b);
+      lines.triangle(a, d, c);
     }
+    if (car) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 3 ? 0 : Math.PI)]);
   }
   addBatch(group, lines, paint);
   if (!cars.length) return;

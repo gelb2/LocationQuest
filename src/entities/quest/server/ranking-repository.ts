@@ -18,7 +18,9 @@ export async function questRanking(accountId: string | null, runId: string | nul
          JOIN quest_submissions photo ON photo.issue_id = issue.issue_id AND photo.status = 'approved'
          JOIN program_participations participant USING (participation_id)
          JOIN programs program ON program.program_id = participant.program_id
-         WHERE issue.state = 'approved' AND CASE WHEN $1::uuid IS NULL THEN program.open_join ELSE issue.run_id = $1 END
+         WHERE issue.state = 'approved' AND CASE WHEN $1::uuid IS NULL THEN program.open_join
+           ELSE program.program_id = (SELECT program_id FROM course_runs WHERE run_id = $1) AND issue.quest_identity_id IN (
+             SELECT listed.quest_identity_id FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = $1) END
          GROUP BY participant.account_id
        ), ranked AS (
          SELECT account_id, done, rank() OVER (ORDER BY done DESC, reached_at)::integer AS rank FROM finished
@@ -44,7 +46,7 @@ export type ParticipantRecord = {
 export async function participantRecord(accountId: string) {
   const { rows: [record] } = await db().query<ParticipantRecord>(
     `WITH finished AS (
-       SELECT issue.run_id, issue.definition_id, (photo.accepted_at AT TIME ZONE 'Asia/Seoul')::date AS day,
+       SELECT issue.program_id, issue.quest_identity_id, (photo.accepted_at AT TIME ZONE 'Asia/Seoul')::date AS day,
               extract(epoch FROM photo.accepted_at - issue.started_at) AS seconds
        FROM program_participations participant
        JOIN quest_issues issue USING (participation_id)
@@ -56,8 +58,12 @@ export async function participantRecord(accountId: string) {
        SELECT count(*)::integer AS length, max(day) AS last_day FROM days GROUP BY streak
      )
      SELECT (SELECT count(*)::integer FROM finished) AS done,
-       (SELECT count(*)::integer FROM (SELECT run_id, count(DISTINCT definition_id) AS done FROM finished GROUP BY run_id) course
-        WHERE done = (SELECT count(*) FROM course_slots slot WHERE slot.run_id = course.run_id)) AS courses,
+       (SELECT count(DISTINCT missions)::integer FROM (
+          SELECT array_agg(listed.quest_identity_id ORDER BY listed.quest_identity_id) AS missions, count(finished.day) AS done
+          FROM (SELECT DISTINCT program_id FROM finished) joined JOIN course_runs run USING (program_id)
+          JOIN course_slots slot USING (run_id) JOIN quest_definitions listed USING (definition_id)
+          LEFT JOIN finished ON finished.program_id = run.program_id AND finished.quest_identity_id = listed.quest_identity_id
+          GROUP BY run.run_id) course WHERE done = cardinality(missions)) AS courses,
        (SELECT round(avg(seconds))::integer FROM finished) AS "averageSeconds",
        coalesce((SELECT length FROM streaks WHERE last_day >= (statement_timestamp() AT TIME ZONE 'Asia/Seoul')::date - 1), 0) AS "currentStreak",
        coalesce((SELECT max(length) FROM streaks), 0) AS "bestStreak",

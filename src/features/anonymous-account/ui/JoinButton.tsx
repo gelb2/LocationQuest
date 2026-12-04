@@ -9,7 +9,7 @@ export function JoinButton({ programId, runId }: { programId: string; runId: str
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   return <>
-    <button type="button" disabled={busy} onClick={async () => {
+    <button type="button" className="wide" disabled={busy} onClick={async () => {
       setBusy(true)
       setMessage('')
       try {
@@ -20,7 +20,7 @@ export function JoinButton({ programId, runId }: { programId: string; runId: str
         setMessage((error as Error).message)
         setBusy(false)
       }
-    }}>참가하기</button>
+    }}>{busy ? '여는 중' : '참가하기'}</button>
     {message && <p role="status">{message}</p>}
   </>
 }

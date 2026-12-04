@@ -32,8 +32,8 @@ export function MissionFields({ mission, places, number, onChange, onRemove }: {
         {option.name} · {option.unit}당 {option.priceKrw.toLocaleString('ko-KR')}원
       </option>)}
     </select></label>}
-    <label>제한 시간(초)<input type="number" min={1} max={86400} value={mission.durationSeconds || ''} required
-      onChange={event => onChange({ ...mission, durationSeconds: Number(event.target.value) })} /></label>
+    <label>제한 시간(분)<input type="number" min={1} max={1440} value={mission.durationSeconds ? Math.ceil(mission.durationSeconds / 60) : ''} required
+      onChange={event => onChange({ ...mission, durationSeconds: Number(event.target.value) * 60 })} /></label>
     <button className="secondary" type="button" onClick={onRemove}>미션 삭제</button>
   </fieldset>
 }

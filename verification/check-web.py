@@ -549,11 +549,11 @@ def verify(port):
                 status, _, exhausted = request("GET", path, Cookie=cookie)
                 assert status == 200 and json.loads(exhausted)["outcome"] == "no_candidate"
                 print("쓰기 행 수. 수락 동시 2건 3행, 재촬영을 포함한 촬영 세션 5행, 사진 접수 6행, 승인 5행, 동시 수령 1행.")
-            check_service_health(request, query, app_log)
             check_exhausted_review(request, query, origin, cookie)
             check_photo_reuse(request, query, cookie)
             check_evidence_review(request, query, writes, origin, cookie, guarded_node, worker_env, PG["create_inspection_fixture"])
             check_worker_recovery(query, writes, guarded_node, worker_env, PG["create_inspection_fixture"])
+            check_service_health(request, query, app_log, guarded_node, owner_env, worker_env)
             check_generated_course(request, query, writes, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
                                    guarded_node, owner_env)
             check_quest_cms(request, query, origin, cookie, fixture_id)
@@ -574,7 +574,7 @@ def verify(port):
                 process.stdout.write(await sharp({ create: { width: 64, height: 48, channels: 3, background: { r: tone, g: 90, b: 60 } } }).jpeg().toBuffer());
             """, str(tone)], cwd=ROOT, env=app_env, timeout=10) for tone in (20, 60, 100, 140, 180)]
             check_location_approval(request, query, inspect_oidc_photo, photos, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
-            check_ranking(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
+            check_ranking(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()), cookie)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"

@@ -1,12 +1,17 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import type { QuestOfferResult } from '@/entities/quest/contract'
+import type { Spot } from '@/entities/quest/distance'
+import { DistanceNote } from '@/entities/quest/distance-note'
 import { PlaceStill } from '@/entities/quest/place-still'
+import { ButtonLink } from '@/shared/ui/ButtonLink'
+import { durationLabel } from '@/shared/ui/quest-time'
 
-export function QuestOfferPanel({ runId, initial }: { runId: string; initial: QuestOfferResult }) {
+export function QuestOfferPanel({ runId, initial, spot, place }: {
+  runId: string; initial: QuestOfferResult; spot?: Spot; place?: string
+}) {
   const router = useRouter()
   const key = useRef<string | null>(null)
   const inFlight = useRef(false)
@@ -45,7 +50,7 @@ export function QuestOfferPanel({ runId, initial }: { runId: string; initial: Qu
       setCurrent({ outcome: 'open', issueId })
       router.push('/quests/' + issueId)
     } catch {
-      setMessage('수락 결과를 확인하지 못했습니다. 다시 시도하세요.')
+      setMessage('수락 결과를 확인하지 못했습니다. 인터넷 연결을 확인하고 다시 누르세요.')
     } finally {
       inFlight.current = false
       setPending(false)
@@ -55,24 +60,18 @@ export function QuestOfferPanel({ runId, initial }: { runId: string; initial: Qu
   return <>
     {current.outcome === 'open' && <section className="mission-offer">
       <h2>수령한 미션</h2>
-      <p><Link href={'/quests/' + current.issueId}>받은 미션 열기</Link></p>
+      {place && <><PlaceStill place={place} /><p className="order">{place}</p></>}
+      <ButtonLink href={'/quests/' + current.issueId}>받은 미션 열기</ButtonLink>
     </section>}
     {current.outcome === 'no_candidate' && <p>수행할 수 있는 다음 미션이 없습니다.</p>}
     {current.outcome === 'offer' && <section className="mission-offer">
       <PlaceStill place={current.offer.place} />
       <h2>{current.offer.place}</h2>
       <p className="order">{current.offer.action}</p>
-      <p>촬영 지점 · {current.offer.entrance}</p>
       <p>제한 시간 · {durationLabel(current.offer.durationSeconds)}</p>
+      {spot && current === initial && <DistanceNote spot={spot} limitSeconds={current.offer.durationSeconds} />}
       <button type="button" disabled={pending} onClick={accept}>{pending ? '수락 확인 중' : '미션 수락'}</button>
     </section>}
     {message && <p role="status">{message}</p>}
   </>
-}
-
-function durationLabel(seconds: number) {
-  const minutes = Math.floor(seconds / 60)
-  const remainder = seconds % 60
-  if (!minutes) return remainder + '초'
-  return remainder ? minutes + '분 ' + remainder + '초' : minutes + '분'
 }
