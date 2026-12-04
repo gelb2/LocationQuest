@@ -241,7 +241,7 @@ progress::-moz-progress-bar { background: #fac84d; }
 .account > form { margin-top: 12px; }
 summary { min-height: 48px; padding-block: 11px; }
 .remove-photos { margin-top: 12px; }
-.remove-photos .wide + .wide { margin-top: 8px; }
+.wide + .wide { margin-top: 8px; }
 .operator-history { padding-inline-start: 24px; overflow-wrap: anywhere; }
 .operator-history li { margin-block: 12px; border-block-start: 1px solid #748176; padding-block-start: 8px; }
 .operator-sheet:not(.narrow) { max-width: none; }
@@ -297,3 +297,5 @@ summary { min-height: 48px; padding-block: 11px; }
 }
 @media (min-width: 800px) { .quest-workspace { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.terms { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; padding: 0 var(--side) 24px; }
+.terms a { min-height: 48px; display: inline-flex; align-items: center; }

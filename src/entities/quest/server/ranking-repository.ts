@@ -17,6 +17,7 @@ export async function questRanking(accountId: string | null, runId: string | nul
          FROM quest_issues issue
          JOIN quest_submissions photo ON photo.issue_id = issue.issue_id AND photo.status = 'approved'
          JOIN program_participations participant USING (participation_id)
+         JOIN accounts account ON account.account_id = participant.account_id AND account.closed_at IS NULL
          JOIN programs program ON program.program_id = participant.program_id
          WHERE issue.state = 'approved' AND CASE WHEN $1::uuid IS NULL THEN program.open_join
            ELSE program.program_id = (SELECT program_id FROM course_runs WHERE run_id = $1) AND issue.quest_identity_id IN (

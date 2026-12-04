@@ -77,6 +77,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     </details>}
     {!profile?.nickname && <details><summary>비밀번호를 잊었습니다</summary><AccountForm mode="recover" next="/" /></details>}
     {quests.length > 0 && <RemovePhotos />}
+    {profile && <p className="back"><Link href="/account/data">저장된 내 정보</Link></p>}
     {profile && <form method="post" action="/api/session/end"><button className="secondary wide" type="submit">로그아웃</button></form>}
   </section>
 }

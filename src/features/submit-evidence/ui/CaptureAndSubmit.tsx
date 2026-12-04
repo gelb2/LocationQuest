@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import type { LocationAnswer } from '@/entities/account/contract'
+import { LocationQuestion } from '@/entities/account/location-question'
 import { approvalRadius, metersBetween, type Spot } from '@/entities/quest/distance'
 import { followPosition, positionNow } from '@/entities/quest/position'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
@@ -24,8 +26,12 @@ function cameraProblem(error: unknown) {
   return '카메라를 열 수 없습니다. 카메라를 쓰는 다른 앱을 닫고 다시 누르세요.'
 }
 
-export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; spot: Spot; action: string }) {
+const unlocated = '위치 없이 찍습니다. 사진을 제출하면 운영자가 확인합니다.'
+
+/** `answer` is what the participant said about sending the position. A first camera waits for that answer. */
+export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { issueId: string; spot: Spot; action: string; answer: LocationAnswer }) {
   const router = useRouter()
+  const answer = useRef(saved)
   const source = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
   const active = useRef(true)
@@ -48,7 +54,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
     active.current = true
     if (window.location.hash === '#camera') {
       window.history.replaceState(null, '', window.location.pathname)
-      void openCamera()
+      if (answer.current !== 'ask') void openCamera()
     }
     return () => {
       active.current = false
@@ -66,6 +72,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
 
   function locate() {
     stopLocating()
+    if (answer.current === 'no') return setPlace(unlocated)
     stopFollowing.current = followPosition(reading => setPlace(reading === 'denied' ? '위치 권한이 꺼져 있습니다. 이대로 제출하면 운영자가 확인합니다.'
       : reading === 'lost' ? '위치를 찾지 못했습니다. 하늘이 보이는 곳에서 기다리세요.' : approach(reading.coords, spot)))
   }
@@ -76,6 +83,7 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
   }
 
   async function keepLocation() {
+    if (answer.current === 'no') return
     setPlace('위치를 확인하는 중입니다.')
     const coords = await (location.current = positionNow())
     stopLocating()
@@ -237,7 +245,10 @@ export function CaptureAndSubmit({ issueId, spot, action }: { issueId: string; s
     {(camera || photo) && <p className="order">{action}</p>}
     <video ref={source} hidden={!camera} muted playsInline />
     {photo && preview && <img src={preview} alt="찍은 사진" />}
-    {!photo && !camera && <button type="button" disabled={pending} onClick={openCamera}>{pending ? '카메라 여는 중' : '카메라 열기'}</button>}
+    {!photo && !camera && (answer.current === 'ask' ? <LocationQuestion agree="동의하고 카메라 열기" decline="동의하지 않고 카메라 열기" onAnswer={agreed => {
+      answer.current = agreed ? 'yes' : 'no'
+      void openCamera()
+    }} /> : <button type="button" disabled={pending} onClick={openCamera}>{pending ? '카메라 여는 중' : '카메라 열기'}</button>)}
     {(camera || photo) && <p className="whereabouts">{place || '위치를 확인하는 중입니다.'}</p>}
     {message && <p role="status">{message}</p>}
     {camera && <div className="actions">

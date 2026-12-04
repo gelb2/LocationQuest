@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { serviceProvider } from '@/shared/server/provider'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { ConnectionNotice } from '@/shared/ui/ConnectionNotice'
 import './styles.css'
@@ -31,6 +32,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </header>
       <ConnectionNotice />
       <main id="main">{children}</main>
+      {serviceProvider() && <footer className="terms"><Link href="/privacy">개인정보 처리방침</Link><Link href="/location-terms">위치기반서비스 이용약관</Link></footer>}
     </body>
   </html>
 }

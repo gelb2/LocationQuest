@@ -20,10 +20,11 @@ export function proxy(request: NextRequest) {
 
   const forwarded = new Headers(request.headers)
   forwarded.set('Content-Security-Policy', policy)
+  if (operator) forwarded.set('x-operator-page', request.nextUrl.pathname)
   const response = NextResponse.next({ request: { headers: forwarded } })
   response.headers.set('Content-Security-Policy', policy)
   return response
 }
 
 // Pages rendered for each request. A prerendered page cannot carry the nonce, so its scripts would not run.
-export const config = { matcher: ['/', '/account', '/ranking', '/runs/:path*', '/quests/:path*', '/places/report', '/admin/:path*'] }
+export const config = { matcher: ['/', '/account/:path*', '/privacy', '/location-terms', '/ranking', '/runs/:path*', '/quests/:path*', '/places/report', '/admin/:path*'] }
