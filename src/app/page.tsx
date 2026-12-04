@@ -88,7 +88,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       </form>}
       {!actor && !hosted && <p>시험 계정으로 세션을 연 뒤 코스를 시작하세요.</p>}
       {!actor && hosted && signin === 'unlinked' && <p role="status">연동된 계정이 없습니다. 참가한 뒤 내 기록에서 SNS를 연동하세요.</p>}
-      {!actor && hosted && signin === 'retry' && <p role="status">로그인을 마치지 못했습니다. 다시 시도해 주세요.</p>}
+      {!actor && hosted && signin === 'retry' && <p role="status">로그인을 마치지 못했습니다. 다시 시도하세요.</p>}
       {actor && !hosted && <form method="post" action="/api/local-session/end">
         <button className="secondary" type="submit">시험 세션 종료</button>
       </form>}
@@ -109,7 +109,7 @@ function CourseCard({ course, children }: { course: { id: string; title: string 
 
 function Progress({ name, done, places }: { name: string; done: number; places: number }) {
   return <>
-    <p className="facts">장소 {places}곳 중 {done}곳 완료</p>
+    <p className="facts">장소 {places}곳 중 {done}곳 찾음</p>
     <progress max={places || 1} value={done} aria-label={name + ' 진행'} />
   </>
 }

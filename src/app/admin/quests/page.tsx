@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { courseName } from '@/entities/quest/course'
-import { AvailabilityForm, CreateDraftForm } from '@/features/manage-quests'
+import { AvailabilityForm, CreateDraftForm, OutdatedCourses } from '@/features/manage-quests'
+import { outdatedCourses } from '@/features/manage-quests/server/editions'
 import { listQuestWork } from '@/features/manage-quests/web.server'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
 
@@ -12,10 +13,11 @@ export default async function AdminQuests() {
   const canEdit = roles.includes('quest_editor')
   const canPublish = roles.includes('quest_publisher')
   if (!canEdit && !canPublish) notFound()
-  const work = await listQuestWork()
+  const [work, outdated] = await Promise.all([listQuestWork(), outdatedCourses()])
 
   return <section className="sheet operator-sheet">
     <h1>코스 관리</h1>
+    <OutdatedCourses courses={outdated} canPublish={canPublish} />
     <div className="quest-workspace">
       <section>
         <h2>편집 중인 코스</h2>

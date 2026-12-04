@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { approvalRadius } from '@/entities/quest/distance'
 import { placeOutcomes } from '@/entities/quest/web.server'
@@ -15,7 +14,7 @@ export default async function Outcomes() {
     {places.length ? <div className="scroll" tabIndex={0} role="region" aria-label="장소별 현장 결과"><table className="outcomes">
       <thead><tr><th scope="col">장소</th><th scope="col">사진 거리</th><th scope="col">성공</th><th scope="col">받음</th><th scope="col">시간 초과</th><th scope="col">걸린 시간</th></tr></thead>
       <tbody>{places.map(place => <tr key={place.id} className={(place.distanceMeters ?? 0) > approvalRadius ? 'off' : undefined}>
-        <th scope="row"><Link href={'/admin/places/' + place.id}>{place.name}</Link></th>
+        <th scope="row"><a href={'/admin/places/' + place.id}>{place.name}</a></th>
         <td>{place.distanceMeters === null ? '없음' : place.distanceMeters + 'm'}</td>
         <td>{place.approved}</td><td>{place.issued}</td><td>{place.expired}</td>
         <td>{place.seconds === null ? '없음' : durationLabel(place.seconds)}</td>

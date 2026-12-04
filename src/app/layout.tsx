@@ -1,12 +1,17 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { webOrigin } from '@/shared/server/web-session/origin'
 import { ConnectionNotice } from '@/shared/ui/ConnectionNotice'
 import './styles.css'
 
+const description = '실제 장소를 찾아가 표지판을 찍는 위치 미션 게임입니다.'
+
 export const metadata: Metadata = {
-  title: 'LocationQuest',
-  description: '실제 장소를 찾아가 표지판을 찍는 위치 미션 게임입니다.',
+  metadataBase: webOrigin() ? new URL(webOrigin()!) : undefined,
+  title: { default: 'LocationQuest', template: '%s · LocationQuest' },
+  description,
+  openGraph: { title: 'LocationQuest', description, images: '/share.jpg', siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' },
   manifest: '/manifest.webmanifest',
 }
 

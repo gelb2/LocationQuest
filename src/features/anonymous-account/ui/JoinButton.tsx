@@ -6,7 +6,7 @@ import { sessionRequest } from './session-request'
 
 /** The account stays in the browser where it was made, so this has to be known before joining. */
 function cameraBlocked() {
-  if (/KAKAOTALK/iu.test(navigator.userAgent) && /Android/iu.test(navigator.userAgent)) return '카카오톡에서는 카메라가 열리지 않을 수 있습니다. 오른쪽 아래 더보기에서 ‘다른 브라우저로 열기’를 누르세요.'
+  if (/KAKAOTALK/iu.test(navigator.userAgent) && /Android/iu.test(navigator.userAgent)) return '카카오톡에서는 카메라가 열리지 않을 수 있습니다. 더보기 메뉴에서 ‘다른 브라우저로 열기’를 누르세요.'
   return navigator.mediaDevices ? '' : '이 브라우저에서는 카메라를 열 수 없습니다. Safari나 Chrome에서 여세요.'
 }
 

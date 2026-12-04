@@ -23,6 +23,7 @@ from check_operator_headers import check_operator_headers
 from check_photo_holds import check_photo_holds
 from check_place_api import check_places
 from check_program_admin import check_program_admin
+from check_course_edition import check_course_edition
 from check_journey import check_journey
 from check_ranking import check_ranking
 from check_quest_cms import check_quest_cms
@@ -589,6 +590,7 @@ def verify(port):
             check_location_approval(request, query, inspect_oidc_photo, photos, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
             check_ranking(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()), cookie)
             check_journey(request, query, fixture_id, json.loads((ROOT / "db/places/gyeongan.json").read_text()))
+            check_course_edition(request, query, origin, cookie, guarded_node, owner_env, fixture_id("player"))
             check_photo_holds(request, query, inspect_oidc_photo, test_photo, photos[0], cookie)
             check_second_chance(request, query, inspect_oidc_photo, test_photo)
             query("DELETE FROM participant_web_sessions")

@@ -7,6 +7,8 @@ import { FilteredList } from '@/shared/ui/FilteredList'
 import { readActor } from '@/shared/server/auth'
 import { signInPage } from '@/shared/server/web-session/return-path'
 
+export const metadata = { title: '장소 제보' }
+
 export default async function ReportPlace({ searchParams }: { searchParams: Promise<{ place?: string; from?: string }> }) {
   const actor = await readActor()
   if (!actor) redirect(signInPage('/places/report'))
