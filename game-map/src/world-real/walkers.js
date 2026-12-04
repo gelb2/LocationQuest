@@ -49,11 +49,15 @@ export function makeWalkers(group, data, ground, compact) {
   mesh.name = 'Walkers';
   mesh.layers.set(1);
   group.add(mesh);
+  let placed = false;
   return (seconds, camera) => {
     mesh.visible = camera.isPerspectiveCamera;
     if (!mesh.visible) return;
     time.value = seconds;
     people.forEach(({ walk: { line, marks, length }, start, speed, wide }, index) => {
+      // People too far away to be seen walking stand still.
+      const { array } = mesh.instanceMatrix, row = index * 16;
+      if (placed && Math.hypot(array[row + 12] - camera.position.x, array[row + 14] - camera.position.z) > 150) return;
       // Back and forth along one stretch.
       const round = (start + seconds * speed) % (length * 2), at = round < length ? round : length * 2 - round, way = round < length ? 1 : -1;
       const part = Math.max(1, marks.findIndex(mark => mark >= at)), [[ax, az], [bx, bz]] = [line[part - 1], line[part]], span = marks[part] - marks[part - 1] || 1;
@@ -64,6 +68,7 @@ export function makeWalkers(group, data, ground, compact) {
       model.updateMatrix();
       mesh.setMatrixAt(index, model.matrix);
     });
+    placed = true;
     mesh.instanceMatrix.needsUpdate = true;
   };
 }

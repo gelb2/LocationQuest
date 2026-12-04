@@ -59,19 +59,24 @@ export async function mappedMaterials(renderer, data, compact) {
   }
   const [land,concrete,turf]=results.map(result=>result.value);
   const roofTiles = ['#4a545c', '#7b4b3a', '#3f5d68'].map(color => material({ ...concrete, color: onConcrete(color), roughness: .78, side: THREE.DoubleSide }));
-  const facades = districtPalette.map((palette,index)=>facadeMaterial(palette,index,concrete.normalMap));
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const ground = material(groundOptions);
   const wetBank = material({ ...groundOptions, side: THREE.DoubleSide });
   const detail = detailTexture(renderer);
+  const facades = districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail));
   const roofs = districtPalette.map(({ roof }) => flatRoof(material({ color: roof, roughness: .88 }), detail));
   const controls = terrainControlTexture(data, compact ? 768 : 1280, compact ? 2048 : 3072, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
-  composeTerrain(ground, controls, detail, turf);
-  composeTerrain(wetBank, controls, detail, turf, { bank: true });
+  const wet = { value: 0 };
+  composeTerrain(ground, controls, detail, turf, { wet });
+  composeTerrain(wetBank, controls, detail, turf, { wet, bank: true });
   const groundReceiver = options => receiveContact(material(options), controls);
+  const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 }), fortress = material({ ...concrete, color: onConcrete('#a59d8d'), roughness: .94 });
+  // The sunny face casts the shadow, so no light slips under the foot of a wall.
+  for (const wall of [...facades, gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
   return {
     terrain: ground,
     wetBank,
+    wet,
     detail,
     riverbed: land.map,
     street:groundReceiver({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }),
@@ -80,9 +85,8 @@ export async function mappedMaterials(renderer, data, compact) {
     laneYellow: material({ color: '#e0a52c', roughness: .78, side: THREE.DoubleSide, ...painted }),
     bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide }),
     deck: roadDeck(material({ ...concrete, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), detail),
-    gardenWall: material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 }),
+    gardenWall, fortress,
     hallRoof: material({ ...concrete, color: onConcrete('#555552'), roughness: .9, envMapIntensity: .35, side: THREE.DoubleSide }),
-    fortress: material({ ...concrete, color: onConcrete('#a59d8d'), roughness: .94 }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
     roofs,facades,roofTiles,
   };

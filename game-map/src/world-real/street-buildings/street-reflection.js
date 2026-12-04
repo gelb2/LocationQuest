@@ -25,7 +25,7 @@ export function streetReflection(renderer, surroundings, skyMesh, { point, groun
       sun.color.set(profile.sun.color);
       sun.intensity = dusk ? 1.15 : 2.2;
       floor.material.color.set(dusk ? '#4b4b4d' : '#89867b');
-      for (const material of glazing) material.envMapIntensity = dusk ? .77 : 1.1;
+      for (const material of glazing) material.envMapIntensity = dusk ? 1 : 2.1;
       pending = true;
     },
     distance(camera) {

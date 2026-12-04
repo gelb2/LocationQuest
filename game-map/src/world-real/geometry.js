@@ -14,6 +14,7 @@ export class GeometryBatch {
   vertices=[];
   texcoords=[];
   indices=[];
+  rims=[];
 
   triangle(a,b,c, uv = [a,b,c].map(point => [point[0]/10,point[2]/10])) {
     const start=this.vertices.length/3;
@@ -59,6 +60,11 @@ export class GeometryBatch {
         // The outer ring and hole rings already carry opposite winding.
         this.triangle(a,d,c,[faceUV[0],faceUV[3],faceUV[2]]);
         this.triangle(a,c,b,[faceUV[0],faceUV[2],faceUV[1]]);
+        // How far a point is from the end and the top of its wall, and the shade of the whole building.
+        if(storey){
+          const rim={a:[span,upper-lower],b:[0,upper-lower],c:[0,0],d:[span,0]};
+          for(const corner of 'adcacb')this.rims.push(...rim[corner],storey.tone??.5);
+        }
       }
     }
   }
@@ -68,6 +74,7 @@ export class GeometryBatch {
     const geometry=new THREE.BufferGeometry();
     geometry.setAttribute('position',new THREE.Float32BufferAttribute(this.vertices,3));
     geometry.setAttribute('uv',new THREE.Float32BufferAttribute(this.texcoords,2));
+    if(this.rims.length)geometry.setAttribute('rim',new THREE.Float32BufferAttribute(this.rims,3));
     geometry.setIndex(this.indices);
     geometry.computeVertexNormals();geometry.computeBoundingSphere();
     const mesh=new THREE.Mesh(geometry,material);

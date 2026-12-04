@@ -23,7 +23,7 @@ export function makeMarkers(stage, landmarks, select) {
       for(const item of items){
         const {point,baseY,live}=item.item;
         if(!point){item.marker.hidden=true;continue;}
-        projected.set(point[0],baseY+(live?2:12),point[1]).project(camera);
+        projected.set(point[0],baseY+(live?2:camera.isPerspectiveCamera?7:12),point[1]).project(camera);
         item.marker.hidden=Math.abs(projected.x)>.96||Math.abs(projected.y)>.95||Math.abs(projected.z)>1;
         if(item.marker.hidden)continue;
         item.marker.classList.toggle('chosen',item.id===active);

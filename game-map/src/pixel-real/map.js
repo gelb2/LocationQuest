@@ -1,3 +1,4 @@
+import { isDark } from '../mapped/day-time.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { pixelCamera } from './camera.js';
@@ -100,7 +101,12 @@ export async function makePixelScene(stage, data, select) {
     zoom(factor) { keep(); viewport.zoom(factor); },
     reset() { keep(); viewport.reset(); },
     detailView() { keep(); viewport.detailView(); },
-    light(value) { if (dusk !== value) keep(); dusk = value; dirty = true; },
+    light(time) {
+      const dark = isDark(time);
+      if (dusk !== dark) keep();
+      dusk = dark;
+      dirty = true;
+    },
     destroy() {
       stopFrames();
       stopPointer();

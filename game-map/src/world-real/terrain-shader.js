@@ -1,7 +1,7 @@
 import { groundTextureSpan } from './ground-surface.js';
 import { pavingColors } from './street-surface.js';
 
-export function composeTerrain(material, controls, detail, turf, { bank = false } = {}) {
+export function composeTerrain(material, controls, detail, turf, { wet, bank = false }) {
   material.userData.extraTextures = [controls.texture, controls.paved, controls.plan, detail, ...Object.values(turf)];
   material.customProgramCacheKey = () => bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface';
   material.onBeforeCompile = shader => {
@@ -11,6 +11,7 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
     shader.uniforms.streetPlan = { value: controls.plan };
     shader.uniforms.planTexel = { value: controls.planTexel };
     shader.uniforms.terrainDetail = { value: detail };
+    shader.uniforms.rain = wet;
     shader.uniforms.turfColor = { value: turf.map };
     shader.uniforms.turfNormal = { value: turf.normalMap };
     shader.uniforms.turfRoughness = { value: turf.roughnessMap };
@@ -21,7 +22,7 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
     );
     shader.fragmentShader = `
       uniform sampler2D terrainControl, terrainDetail, terrainPaved, streetPlan;
-      uniform float planTexel;
+      uniform float planTexel, rain;
       uniform vec4 terrainArea;
       uniform sampler2D turfColor, turfNormal, turfRoughness;
       ${bank ? bankVarying : 'varying float terrainHeight;'}
@@ -98,22 +99,30 @@ export function composeTerrain(material, controls, detail, turf, { bank = false 
         float street = max(way.r, max(way.g, way.b));
         contact *= street;
         albedo *= mix(vec3(1.),vec3(.52,.54,.55),contact*.80);
+        // Rain darkens every paved surface and stands in its hollows.
+        float hard = max(street, paved), pooled = rain * hard * smoothstep(.60 - .30 * rain, .78 - .22 * rain, coverage.g * .34 + terrainPatch.b * .40 + fineGrain.r * .26);
+        float damp = rain * hard;
+        albedo *= (1. - .36 * damp - .16 * pooled) * mix(vec3(1.), vec3(.88, .97, 1.12), damp);
         diffuseColor.rgb *= albedo * 2.18;
       #endif
     `);
+    // The film pass mirrors the scene where this alpha is low.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      gl_FragColor.a = 1. - damp * mix(.22, .95, pooled);`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
       #include <roughnessmap_fragment>
       green *= 1. - street;
       roughnessFactor = mix(roughnessFactor, texture2D(turfRoughness,turfUv).r, green*.78);
       roughnessFactor = mix(roughnessFactor, .90 - .12*fineGrain.r, max(street, paved));
       roughnessFactor = mix(roughnessFactor, .51 + .21 * terrainPatch.r, wet * .78);
+      roughnessFactor = mix(roughnessFactor, mix(.50, .20, pooled), damp);
     `);
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       vec3 groundNormal = texture2D(normalMap,vNormalMapUv).xyz * 2.-1.;
       vec3 greenNormal = texture2D(turfNormal,turfUv).xyz * 2.-1.;
       vec3 surfaceNormal = mix(groundNormal,greenNormal,green);
-      surfaceNormal.xy *= normalScale * (1.-.27*wet) * (1. - .72*max(street, paved));
+      surfaceNormal.xy *= normalScale * (1.-.27*wet) * (1. - .72*max(street, paved)) * (1. - .95 * pooled);
       normal = normalize(tbn * surfaceNormal);
-    `);
+    `).replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular *= 1. - damp;\n float flare = max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);\n reflectedLight.directSpecular *= min(1., mix(.30, .95, pooled) / max(flare, .001));');
   };
 }

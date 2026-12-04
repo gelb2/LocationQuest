@@ -12,9 +12,9 @@ function radial(stops) {
 }
 
 export function makeLampGlow(group, lamps, ground) {
-  const shared = { color: '#ffc27a', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 };
+  const shared = { color: '#ffc27a', blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 };
   const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ ...shared, map: radial([[0, 92], [.35, 54], [.7, 15], [1, 0]]) }), lamps.length);
+    new THREE.MeshBasicMaterial({ ...shared, map: radial([[0, 104], [.22, 62], [.5, 22], [.8, 5], [1, 0]]) }), lamps.length);
   const halos = new THREE.Points(new THREE.BufferGeometry(),
     new THREE.PointsMaterial({ ...shared, map: radial([[0, 255], [.12, 170], [.4, 34], [1, 0]]), size: 3.6, opacity: .8 }));
   const model = new THREE.Object3D(), heads = [];

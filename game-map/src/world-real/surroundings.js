@@ -127,7 +127,7 @@ export function assembleSurroundings(group, data, ground, mats, { compact, aniso
     const [x, z, length, width, , height] = item, seed = hashId(x + ':' + z), y = ground(x, z);
     const style = height > 34 ? 9 : length * width > 620 && height < 12 ? 8 : houses[seed % houses.length];
     const shape = { ring: blockOutline(item), holes: [] }, top = y + height;
-    batch(walls, style).walls(shape, y - 2, top, { base: y, height: height / Math.max(1, Math.round(height / 3.2)) });
+    batch(walls, style).walls(shape, y - 2, top, { base: y, height: height / Math.max(1, Math.round(height / 3.2)), tone: seed % 100 / 100 });
     batch(roofs, style).floor(shape, () => top);
   }
   for (const [map, materials] of [[walls, mats.facades], [roofs, mats.roofs]]) {

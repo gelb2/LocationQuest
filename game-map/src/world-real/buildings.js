@@ -42,7 +42,7 @@ export function assembleBuildings(group, buildings, { roofs, facades, roofTiles 
         if (top !== end) batch.triangle(q, s, r);
       }
     } else roofBatches[style].floor(item, () => roofY);
-    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY, { base: item.baseY, height: storeys(item).height });
+    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY, { base: item.baseY, height: storeys(item).height, tone: hashId('tone' + item.id) % 100 / 100 });
   }
   roofBatches.forEach((batch, i) => addBatch(group, batch, roofs[i], { cast: true }));
   tileBatches.forEach((batch, i) => addBatch(group, batch, roofTiles[i], { cast: true }));

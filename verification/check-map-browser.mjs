@@ -20,7 +20,7 @@ try {
     page.on('pageerror', error=>errors.push(error.message));
     page.on('console', message=>{if(message.type()==='error')errors.push(message.text());});
     page.on('request', request=>{if(request.url().includes('/data/gyeongan/'))layers.push(request.url());});
-    await page.goto(base+'?view=2d');
+    await page.goto(base+'?view=2d&light=day');
     const host=page.locator('#scene');
     await page.waitForFunction(()=>document.getElementById('scene')?.dataset.mode==='2d');
     await page.waitForFunction(()=>document.querySelector('#scene canvas')?.width>100);
@@ -30,9 +30,11 @@ try {
     await page.locator('[data-landmark="cheongseok"]').click();
     assert.equal(await page.locator('[data-landmark="cheongseok"]').getAttribute('aria-pressed'),'true');
     await page.getByRole('button',{name:'가까이 보기'}).click();
-    await page.getByRole('button',{name:'저녁'}).click();
+    const light=page.locator('#light');
+    assert.equal(await light.innerText(),'노을');
+    await light.click();
     if(output)await page.screenshot({path:join(output,name+'-2d-dusk.png')});
-    await page.getByRole('button',{name:'낮'}).click();
+    for(const next of ['밤','아침','한낮']){assert.equal(await light.innerText(),next);await light.click();}
     await page.evaluate(()=>scrollTo(0,0));
     if(output)await page.screenshot({path:join(output,name+'-2d.png')});
 
@@ -43,7 +45,7 @@ try {
     await page.getByRole('button',{name:'가까이 보기'}).click();
     await page.evaluate(()=>scrollTo(0,0));
     if(output)await page.screenshot({path:join(output,name+'-3d.png')});
-    await page.getByRole('button',{name:'저녁'}).click();
+    await light.click();
     if(output)await page.screenshot({path:join(output,name+'-3d-dusk.png')});
     await page.getByRole('button',{name:'2D 환경',exact:true}).first().click();
     await page.waitForFunction(()=>document.getElementById('scene')?.dataset.mode==='2d');
