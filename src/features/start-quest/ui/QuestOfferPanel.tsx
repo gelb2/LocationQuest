@@ -116,7 +116,7 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
     </section>}
     {current.outcome === 'no_candidate' && <p>받을 수 있는 미션이 없습니다.</p>}
     {current.outcome === 'offer' && <section className="mission-offer">
-      <MissionMap key={current.offer.place} place={current.offer.place} spot={point} />
+      <MissionMap key={current.offer.place} place={current.offer.place} entrance={current.offer.entrance} spot={point} />
       <h2>{current.offer.place}</h2>
       <p className="order">{current.offer.action}</p>
       <ul className="facts"><li><Icon name="clock" />제한 시간 {durationLabel(current.offer.durationSeconds)}</li></ul>

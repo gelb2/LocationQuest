@@ -51,8 +51,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   </CourseCard> }))]
   return <section className="sheet home">
     <div className="lead">
-      {mission ? <MissionMap place={mission.place} spot={running?.spot} />
-        : (course ?? first) && <CourseBoard course={(course ?? first)!} found={quests.filter(quest => quest.state === 'approved').map(quest => quest.place)} />}
+      {mission ? <MissionMap place={mission.place} entrance={running?.entrance} spot={running?.spot} />
+        : course ? <CourseBoard course={course} found={quests.filter(quest => quest.state === 'approved').map(quest => quest.place)} />
+        : first && <CourseBoard course={first} />}
       {mission && <>
         <h1>{mission.place}</h1>
         {mission.state !== 'issued' && <p role="status" className={'state ' + mission.state}>{questStateLabel[mission.state]}</p>}
