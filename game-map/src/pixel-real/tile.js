@@ -1,15 +1,19 @@
 import { drawBuilding } from './building.js';
-import { drawBridge, drawCar, drawFence, drawPost } from './furniture.js';
+import { drawBridge, drawCar, drawClutter, drawFence, drawPost } from './furniture.js';
+import { dot } from './grain.js';
 import { groundPaint } from './ground.js';
 import { tableFor } from './inks.js';
-import { castShade, layPlan, plant } from './plan.js';
+import { castShade, layPlan, plant, strew } from './plan.js';
 import { rise } from './projection.js';
 import { drawTree } from './tree.js';
 import { land } from './world.js';
 
 const sunSlope = { day: .92, dusk: .52 };
 
-/** Draws one rectangle of the picture. `left` and `top` are picture pixels counted from the middle of the region. */
+/**
+ * Draws one rectangle of the picture. `left` and `top` are picture pixels counted from the middle of the region.
+ * `cover` marks what stands in front of the street and `ripples` the bright water.
+ */
 export function drawTile(world, { metres, dusk, ...frame }) {
   // One more pixel on every side, so the edges of things meet those of the next tile.
   const left = frame.left - 1, top = frame.top - 1, width = frame.width + 2, height = frame.height + 2;
@@ -32,7 +36,7 @@ export function drawTile(world, { metres, dusk, ...frame }) {
   const plan = layPlan(world, metres, { x0: left - cast, z0: north - cast, width: width + cast + edge, height: south - north + cast });
   const trees = plant(world, plan, metres), shade = castShade(plan, metres, sunSlope[dusk ? 'dusk' : 'day']);
 
-  const size = width * height, inks = new Uint8Array(size), tones = new Float32Array(size), heights = new Float32Array(size), raised = new Uint8Array(size), glow = new Float32Array(dusk ? plan.width * plan.height : 0), warm = new Uint8Array(size);
+  const size = width * height, inks = new Uint8Array(size), tones = new Float32Array(size), heights = new Float32Array(size), floors = new Float32Array(size), raised = new Uint8Array(size), glow = new Float32Array(dusk ? plan.width * plan.height : 0), warm = new Uint8Array(size);
   const shadedAt = (px, pz, y) => {
     const col = px - plan.x0, row = pz - plan.z0;
     return col >= 0 && row >= 0 && col < plan.width && row < plan.height && shade[row * plan.width + col] > y + .6;
@@ -41,6 +45,9 @@ export function drawTile(world, { metres, dusk, ...frame }) {
     metres, width, height, lift, dusk, ground, slope, shadedAt,
     project: (x, z, y) => [x / metres - left, z / metres - y * lift - top],
     plan: (sx, sy, y) => [left + sx, Math.floor(top + sy + y * lift + .5)],
+    deckAt: (px, pz) => plan.decks[(pz - plan.z0) * plan.width + px - plan.x0],
+    streetAt: (px, pz) => { const kind = plan.kinds[(pz - plan.z0) * plan.width + px - plan.x0]; return kind >= land.road && kind <= land.walk; },
+    floor: (x, y, at) => { if (x >= 0 && y >= 0 && x < width && y < height) floors[y * width + x] = at; },
     lampAt: (x, z) => dusk ? glow[plan.at(x, z)] || 0 : 0,
     shaded: (x, z, y) => shadedAt(Math.floor(x / metres), Math.floor(z / metres), y),
     put(x, y, at, ink, tone, lamplit = 0) {
@@ -80,11 +87,11 @@ export function drawTile(world, { metres, dusk, ...frame }) {
       let light = tone + (wet ? 0 : slope(x, pz * metres));
       if (shade[at] > y + .6) light -= 3.5;
       else if (plan.tops[at + plan.width] > y + 2 || plan.tops[at + 1] > y + 2) light -= 1;
-      if (dusk && glow[at] > 0) { light += glow[at] * 4.5; warm[index] = Number(glow[at] * 3 + ((left + sx + pz & 1) ? .25 : -.25) > .7); }
+      if (dusk && glow[at] > 0) { light += glow[at] * 3.6; warm[index] = Number(glow[at] * 1.5 > .12 + dot(left + sx, pz) / 400); }
       if (wet && tone > 9) ripples[index] = 1;
       inks[index] = ink;
       tones[index] = light;
-      heights[index] = y;
+      heights[index] = floors[index] = y;
     }
   }
 
@@ -93,17 +100,19 @@ export function drawTile(world, { metres, dusk, ...frame }) {
   for (const item of world.fences(near)) drawFence(sheet, item);
   for (const item of plan.buildings) drawBuilding(sheet, item);
   for (const item of world.cars(near)) drawCar(sheet, item);
+  for (const item of strew(plan, metres)) drawClutter(sheet, item);
   for (const item of posts) drawPost(sheet, item);
   for (const item of trees) drawTree(sheet, item);
 
   // A thing stands out from what lies behind and below it.
-  const tables = [tableFor(dusk ? 'dusk' : 'day'), tableFor('lamp')], pixels = new Uint32Array(frame.width * frame.height), glints = [];
+  const tables = [tableFor(dusk ? 'dusk' : 'day'), tableFor('lamp')], pixels = new Uint32Array(frame.width * frame.height), cover = new Uint8Array(frame.width * frame.height), glints = [];
   for (let row = 0; row < frame.height; row++) for (let col = 0; col < frame.width; col++) {
     const index = (row + 1) * width + col + 1, above = index - width;
     let tone = tones[index];
     if (raised[index]) { if (heights[index] - heights[index + 1] > 3) tone -= 1.2; } else if (raised[above] && heights[above] - heights[index] < 3) tone -= 1.5;
+    cover[row * frame.width + col] = Number(raised[index] && heights[index] > floors[index] + 1.3);
     if (ripples[index] && !raised[index]) glints.push(row * frame.width + col);
     pixels[row * frame.width + col] = tables[warm[index]][inks[index] * 16 + Math.max(0, Math.min(15, Math.round(tone)))];
   }
-  return { pixels, ripples: Uint32Array.from(glints) };
+  return { pixels, cover, ripples: Uint32Array.from(glints) };
 }

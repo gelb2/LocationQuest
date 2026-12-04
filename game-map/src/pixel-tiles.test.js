@@ -4,7 +4,9 @@ import test from 'node:test';
 import { loadMappedScene } from './mapped/load-scene.js';
 import { pixelCamera } from './pixel-real/camera.js';
 import { castShade, layPlan } from './pixel-real/plan.js';
+import { pixelPointer } from './pixel-real/pointer.js';
 import { steps } from './pixel-real/projection.js';
+import { pixelRoutes } from './pixel-real/routes.js';
 import { drawTile } from './pixel-real/tile.js';
 import { land, pixelWorld } from './pixel-real/world.js';
 
@@ -48,4 +50,33 @@ test('the 2D camera zooms by whole steps and stays inside the region', () => {
   assert.deepEqual(camera.snapshot().project(bounds[2], bounds[3]), [146.5, 215]);
   camera.reset();
   assert.equal(camera.snapshot().metres, first);
+});
+
+test('cars cross a bridge on its deck and buildings hide them', () => {
+  const bridge = data.mobility.bridges.find(item => item.sourceId === 'bridges/9'), { drives } = pixelRoutes(data, world.ground);
+  const over = drives.flat().filter(([x, z]) => Math.hypot(x - bridge.point[0], z - bridge.point[1]) < 12);
+  assert.ok(over.length && over.every(([, , y]) => y === bridge.deckY));
+  const tower = data.structures.buildings.reduce((a, b) => b.heightM > a.heightM ? b : a), [x, z] = tower.point;
+  const { cover } = drawTile(world, { metres: 1.2, dusk: false, left: Math.round(x / 1.2) - 32, top: Math.round((z - tower.baseY * .62) / 1.2) - 32, width: 64, height: 64 });
+  assert.equal(cover[32 * 64 + 32], 1);
+});
+
+test('two fingers and the wheel zoom the 2D map, and one finger still drags', () => {
+  const canvas = Object.assign(new EventTarget(), { setPointerCapture() {} }), zooms = [], moves = [];
+  const close = pixelPointer(canvas, (...move) => moves.push(move), () => {}, factor => zooms.push(factor > 1));
+  const event = (name, pointerId, x, y) => canvas.dispatchEvent(Object.assign(new Event(name), { pointerId, clientX: x, clientY: y }));
+  event('pointerdown', 1, 100, 100);
+  event('pointerdown', 2, 200, 100);
+  event('pointermove', 2, 260, 100);
+  event('pointermove', 2, 150, 100);
+  assert.deepEqual(zooms, [true, false]);
+  event('pointerup', 1, 100, 100);
+  event('pointerup', 2, 150, 100);
+  event('pointerdown', 3, 10, 10);
+  event('pointermove', 3, 30, 10);
+  event('pointerup', 3, 30, 10);
+  assert.deepEqual(moves, [[20, 0]]);
+  for (const deltaY of [-40, -40]) canvas.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY }));
+  assert.deepEqual(zooms, [true, false, true]);
+  close();
 });

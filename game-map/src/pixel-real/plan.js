@@ -9,14 +9,15 @@ export const soil = new Set([land.wood, land.shrub, land.grass, land.crop, land.
 
 /** The ground seen from straight above, one number for each pixel, with the height of everything that throws a shadow. */
 export function layPlan(world, metres, { x0, z0, width, height }) {
-  const kinds = new Uint8Array(width * height), wet = new Uint8Array(width * height), tops = new Float32Array(width * height).fill(-1e3);
+  const kinds = new Uint8Array(width * height), wet = new Uint8Array(width * height), decks = new Uint8Array(width * height), tops = new Float32Array(width * height).fill(-1e3);
   const area = [x0 * metres, z0 * metres, (x0 + width) * metres, (z0 + height) * metres];
   const local = ring => ring.map(([x, z]) => [x / metres - x0, z / metres - z0]);
   // The edges between satellite classes wander, because the cells are ten metres wide.
   const natural = (row, from, to) => {
     for (let col = from; col < to; col++) {
       const px = col + x0, pz = row + z0, x = px * metres + stain(px, pz) * 7 + drift(px, pz) * 5, z = pz * metres + stain(px + 90, pz) * 7 + drift(px, pz + 90) * 5;
-      kinds[row * width + col] = world.cover(x, z);
+      const kind = world.cover(x, z), mix = kind === land.yard && !world.settled(x, z) ? drift(px + 30, pz) + stain(px, pz + 50) * .6 : 0;
+      kinds[row * width + col] = mix > .12 ? land.grass : mix < -.12 ? land.bare : kind;
       wet[row * width + col] = 0;
     }
   };
@@ -24,7 +25,7 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
     for (let at = row * width + from; at < row * width + to; at++) kinds[at] = change(kinds[at], at, row);
   };
   for (let row = 0; row < height; row++) natural(row, 0, width);
-  for (const { kind, ring, holes, center, axis } of world.plan(area)) {
+  for (const { kind, ring, holes, center, axis, street } of world.plan(area)) {
     const bars = (on, off) => (was, at, row) => {
       const x = (at - row * width + x0 + .5) * metres - center[0], z = (row + z0 + .5) * metres - center[1];
       return Math.floor((x * axis[0] + z * axis[1]) / Math.max(.6, metres)) & 1 ? on : off;
@@ -33,7 +34,10 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
       fresh: natural,
       court: over(was => was === land.yard || was === land.bare ? land.court : was),
       bank: over(was => open.has(was) ? land.reeds : was),
-      deck: over((was, at) => wet[at] ? land.water : was),
+      deck: over((was, at) => {
+        decks[at] = street;
+        return wet[at] ? land.water : was;
+      }),
       water: (row, from, to) => { kinds.fill(land.water, row * width + from, row * width + to); wet.fill(1, row * width + from, row * width + to); },
       stripe: axis && over(bars(land.stripe, land.road)),
       hump: axis && over(bars(land.hump, land.road)),
@@ -42,7 +46,8 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
   }
   const mark = (path, kind, on, off) => trace(local(path), (col, row, run) => {
     const at = row * width + col;
-    if (col >= 0 && row >= 0 && col < width && row < height && (kinds[at] === land.road || kinds[at] === land.lane) && run * metres % (on + off) < on) kinds[at] = kind;
+    if (col < 0 || row < 0 || col >= width || row >= height || run * metres % (on + off) >= on) return;
+    for (const layer of [kinds, decks]) if (layer[at] === land.road || layer[at] === land.lane) layer[at] = kind;
   });
   if (metres < 2) for (const { path, widthM } of world.middles(area)) if (widthM > (metres < 1 ? 5.4 : 8)) mark(path, land.centre, 5, metres < 1 ? 0 : 4);
   if (metres < .7) for (const { point: [x, z], axis: [ax, az] } of world.bays(area)) for (const side of [-1.3, 1.3]) {
@@ -63,7 +68,7 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
   for (const item of buildings) fill([item.ring, ...item.holes].map(local), width, height, (row, from, to) => tops.fill(item.baseY + item.heightM, row * width + from, row * width + to));
   for (const item of world.bridges(area)) fill([item.ring].map(local), width, height, (row, from, to) => tops.fill(item.deckY, row * width + from, row * width + to));
   return {
-    x0, z0, width, height, kinds, tops, walls, area, buildings,
+    x0, z0, width, height, kinds, decks, tops, walls, area, buildings,
     at: (x, z) => {
       const col = Math.floor(x / metres) - x0, row = Math.floor(z / metres) - z0;
       return col < 0 || row < 0 || col >= width || row >= height ? -1 : row * width + col;
@@ -114,4 +119,15 @@ export function plant(world, plan, metres) {
     }
   }
   return trees;
+}
+
+/** Jars, planters and crates that stand in yards beside a house. They are dressing. */
+export function strew({ kinds, tops, area, at }, metres) {
+  const found = [], pitch = 7;
+  if (metres > .9) return found;
+  for (let row = Math.floor(area[1] / pitch); row < area[3] / pitch; row++) for (let col = Math.floor(area[0] / pitch); col < area[2] / pitch; col++) {
+    const pick = dot(col + 7, row + 61), x = (col + dot(col, row + 9) / 255) * pitch, z = (row + dot(col + 9, row) / 255) * pitch, here = at(x, z), house = at(x, z - 2.6);
+    if (pick < 96 && here >= 0 && house >= 0 && kinds[here] === land.yard && tops[here] < -900 && tops[house] > -900) found.push({ x, z, kind: pick % 4, seed: pick });
+  }
+  return found;
 }

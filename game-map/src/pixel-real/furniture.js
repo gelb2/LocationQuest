@@ -1,10 +1,12 @@
 import { dot, stain } from './grain.js';
+import { deckInk } from './ground.js';
 import { ink } from './inks.js';
 import { fill, trace } from './raster.js';
+import { land } from './world.js';
 
 const paints = ['#e7e5dd', '#cfd1ce', '#3c4148', '#7b8187', '#efece2', '#3d5f92', '#b03c32', '#b4b8b6', '#d8a63a'].map(color => ink(color));
 const pane = ink('#2b3d4a'), tire = ink('#23262b'), steel = ink('#66706f'), bulb = ink('#ffe9b4', true), post = ink('#8d8f88'), wood = ink('#80664c'), red = ink('#e2503f', true), green = ink('#46cf7c', true), shelter = ink('#3f86a8'), plate = ink('#2f6fb5'), yellow = ink('#f0b93a'), hydrant = ink('#c2402f'), box = ink('#7d8f86');
-const stone = ink('#b3a587'), crest = ink('#ded2b2'), joint = ink('#7c725c'), brick = ink('#a98468'), rail = ink('#d4d3c8'), deck = ink('#64666a'), plank = ink('#b39a70'), pier = ink('#8d897c'), foam = ink('#d4ece4');
+const stone = ink('#b3a587'), crest = ink('#ded2b2'), joint = ink('#7c725c'), brick = ink('#a98468'), rail = ink('#d4d3c8'), pier = ink('#8d897c'), foam = ink('#d4ece4');
 
 /** A parked car seen from above, turned the way it stands. Cars are dressing. */
 export function drawCar(sheet, { point: [x, z], axis: [ax, az], seed }) {
@@ -63,8 +65,8 @@ export function drawFence(sheet, { role, path }) {
   if (role === 'weir') {
     // Water breaks white over the sill.
     const y = sheet.ground(...path[0]), line = path.map(([x, z]) => sheet.project(x, z, y));
-    fill([[...line, line[0]]], sheet.width, sheet.height, (row, from, to) => { for (let col = from; col < to; col++) sheet.put(col, row, y + .4, dot(col, row) > 90 ? foam : pier, 7 + dot(row, col) / 90); });
-    trace(line, (col, row) => sheet.put(col, row, y + .5, foam, 9 + (col & 1)));
+    fill([[...line, line[0]]], sheet.width, sheet.height, (row, from, to) => { for (let col = from; col < to; col++) sheet.put(col, row, y + .4, pier, 7.6 + stain(col * 2, row * 2)); });
+    trace(line, (col, row) => { for (const side of [0, 1]) if (dot(col, row + side) > 60) sheet.put(col + side, row, y + .5, foam, 9 + (row & 1)); });
     return;
   }
   const [height, color, until] = walls[role] ?? walls.fence, fort = role === 'city_wall', tall = fort ? Math.max(4, Math.round(height * sheet.lift)) : Math.max(1, Math.round(height * sheet.lift)), thick = fort ? Math.max(1, Math.round(1.4 / sheet.metres)) : 1;
@@ -84,13 +86,38 @@ export function drawFence(sheet, { role, path }) {
   });
 }
 
-/** The deck with its sides, rails and centre line, at the height of the streets it joins. */
-export function drawBridge(sheet, { ring, deckY, waterY, widthM, role }) {
-  const { metres, lift } = sheet, road = role === 'official_deck_outline' && widthM >= 6, points = ring.map(([x, z]) => sheet.project(x, z, deckY)), thick = Math.max(1, Math.round(1.1 * lift));
+const jar = ink('#6b3f2c'), leaf = ink('#5c8f45'), blooms = ['#e0607a', '#f0c04a', '#efe6d2'].map(color => ink(color)), crate = ink('#a9824f'), tub = ink('#b9563c');
+export function drawClutter(sheet, { x, z, kind, seed }) {
+  const { metres } = sheet, y = sheet.ground(x, z), [cx, cy] = sheet.project(x, z, y).map(Math.round), size = Math.max(2, Math.round(.9 / metres)), light = sheet.shaded(x, z, y + .8) ? -2.6 : 0;
+  const block = (left, top, wide, tall, color, tone) => { for (let row = 0; row < tall; row++) for (let col = 0; col < wide; col++) sheet.put(left + col, top + row, y + .9, color, tone - (col === wide - 1 ? 1.6 : 0) - (row === tall - 1 ? 2 : 0) + (row === 0 && col < wide - 1 ? 1.4 : 0) + light); };
+  for (let index = 0; index < 2 + seed % 3; index++) {
+    const left = cx + (index % 3) * (size + 1), top = cy + (index > 2 ? size + 1 : 0);
+    if (kind === 0) block(left, top, size, size + 1, jar, 7.6);
+    else if (kind === 1) { block(left, top + 1, size, size, tub, 7.4); block(left, top - 1, size, 2, leaf, 8.4); sheet.put(left + index % size, top - 1, y + 1, blooms[(seed + index) % 3], 9.5 + light); }
+    else if (kind === 2) block(left, top, size + 1, size, crate, 8.4);
+    else block(left, top, size * 2, size, leaf, 7 + index % 2);
+  }
+}
+
+/** Distance from a point to a straight line between two ends. */
+function gap([[ax, az], [bx, bz]], x, z) {
+  const dx = bx - ax, dz = bz - az, part = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(x - ax - part * dx, z - az - part * dz);
+}
+
+/** The deck with its sides, rails and street, at the height of the streets it joins. */
+export function drawBridge(sheet, { ring, rails, deckY, waterY, widthM }) {
+  const { metres, lift } = sheet, points = ring.map(([x, z]) => sheet.project(x, z, deckY)), thick = Math.max(1, Math.round(1.1 * lift));
   for (let index = 1; index < ring.length; index++) {
     const [[ax, ay], [bx, by]] = points[index - 1][0] < points[index][0] ? [points[index - 1], points[index]] : [points[index], points[index - 1]];
     for (let col = Math.max(0, Math.floor(ax)); col < Math.min(sheet.width, bx); col++) {
       const foot = Math.round(ay + (by - ay) * (col + .5 - ax) / (bx - ax || 1));
+      // The street runs on where the deck ends.
+      const [px, pz] = sheet.plan(col, foot + 3, deckY);
+      if (sheet.streetAt(px, pz)) {
+        for (let down = 0; down <= (deckY - sheet.ground(px * metres, pz * metres)) * lift + 1; down++) sheet.put(col, foot + down, deckY - down / lift, deckInk(land.road), 7.6);
+        continue;
+      }
       for (let down = 0; down <= thick; down++) sheet.put(col, foot + down, deckY - .2 - down / lift, pier, down ? 5.4 : 8.4);
       if (metres < 1.3 && col % Math.round(14 / metres) < Math.max(1, 1.2 / metres)) for (let down = thick; down < (deckY - waterY) * lift + 1; down++) sheet.put(col, foot + down, deckY - 1 - down / lift, pier, 4.4);
     }
@@ -98,14 +125,13 @@ export function drawBridge(sheet, { ring, deckY, waterY, widthM, role }) {
   fill([points], sheet.width, sheet.height, (row, from, to) => {
     for (let col = from; col < to; col++) {
       const [px, pz] = sheet.plan(col, row, deckY), grain = dot(px, pz), shade = sheet.shadedAt(px, pz, deckY + .3) ? -3.2 : 0;
-      sheet.put(col, row, deckY + .1, road ? deck : plank, (road ? 8 + stain(px, pz) * .6 : 8.4 + ((px + pz) & 1 ? .5 : -.3)) + (grain < 12 ? -1.2 : 0) + shade);
+      const kind = sheet.deckAt(px, pz), edge = widthM > 9 && Math.min(...rails.map(ends => gap(ends, (px + .5) * metres, (pz + .5) * metres)));
+      sheet.put(col, row, deckY + .1, deckInk(edge && edge < 2.6 ? land.walk : kind), (edge && edge < 2.6 && edge > 2.6 - metres ? 9.2 : 8) + stain(px, pz) * .6 + (grain < 12 ? -1.2 : 0) + shade);
+      sheet.floor(col, row, deckY);
     }
   });
   const rim = Math.max(1, Math.round(1 * lift));
-  for (let index = 1; index < ring.length; index++) {
-    const [ax, az] = ring[index - 1], [bx, bz] = ring[index], length = Math.hypot(bx - ax, bz - az);
-    if (length < widthM * .9 && ring.length < 7) continue;
-    trace([points[index - 1], points[index]], (col, row, run) => { for (let up = 0; up <= rim; up++) if (up === rim || Math.floor(run) % 3 === 0) sheet.put(col, row - up, deckY + 1 + up / lift, rail, up === rim ? 10.5 : 6.5); });
-  }
+  for (const [a, b] of rails) trace([a, b].map(([x, z]) => sheet.project(x, z, deckY)), (col, row, run) => {
+    for (let up = 0; up <= rim; up++) if (up === rim || Math.floor(run) % 3 === 0) sheet.put(col, row - up, deckY + 1 + up / lift, rail, up === rim ? 10.5 : 6.5);
+  });
 }
-
