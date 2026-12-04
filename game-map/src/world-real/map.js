@@ -49,9 +49,11 @@ export async function makeMappedWorld(stage, data, select, signal) {
     signal?.throwIfAborted();
     const street = view.get('measure') === '1' ? view.get('street') : null;
 
-    let active, dirty = true, last = 0;
+    let active, dirty = true, last = 0, measure;
+    let captionPlace = '경안천 전체', captionCamera = '전체', captionLight = '낮';
+    const labelSample = () => measure?.setView([captionPlace, captionCamera, captionLight].join(' · '));
     const cameras = mappedCamera(renderer.domElement, data.manifest.bounds, {
-      compact, reduced, ground, changed() { dirty = true; },
+      compact, reduced, ground, changed() { dirty = true; measure?.reset(); },
     });
     lifetime.defer(cameras.dispose);
     function resize() {
@@ -66,8 +68,11 @@ export async function makeMappedWorld(stage, data, select, signal) {
 
     const markers = makeMarkers(stage, data.places.landmarks, select);
     lifetime.defer(markers.dispose);
-    const measure = view.get('measure') === '1' ? measureRendering(stage, renderer, reflection ? '평면 반사' : '하늘 반사') : null;
-    if (measure) lifetime.defer(measure.destroy);
+    if (view.get('measure') === '1') {
+      measure = measureRendering(stage, renderer, reflection ? '평면 반사' : '하늘 반사');
+      labelSample();
+      lifetime.defer(measure.destroy);
+    }
     const observer = new ResizeObserver(resize);
     lifetime.defer(() => observer.disconnect());
     observer.observe(stage);
@@ -87,16 +92,30 @@ export async function makeMappedWorld(stage, data, select, signal) {
     return {
       focus(place) {
         active = place.id;
+        captionPlace = place.title;
+        captionCamera = '전체';
         const requested = Object.hasOwn(world.streetViews, street) && world.streetViews[street];
         const preset = requested || world.streetViews.corner;
         cameras.focus(place, place.id === 'terminal' ? preset : undefined);
+        labelSample();
       },
-      reset: cameras.reset,
+      reset() {
+        captionPlace = '경안천 전체';
+        captionCamera = '전체';
+        cameras.reset();
+        labelSample();
+      },
       zoom: cameras.zoom,
-      detailView: cameras.detailView,
+      detailView() {
+        captionCamera = '근접';
+        cameras.detailView();
+        labelSample();
+      },
       light(dusk) {
         world.light(dusk);
         dirty = true;
+        captionLight = dusk ? '저녁' : '낮';
+        labelSample();
       },
       destroy: lifetime.close,
     };

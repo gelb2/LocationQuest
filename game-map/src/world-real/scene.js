@@ -8,6 +8,7 @@ import { assembleBridges } from './bridges.js';
 import { assembleBuildings } from './buildings.js';
 import { deckClearance } from './deck-clearance.js';
 import { assembleRoads } from './roads.js';
+import { roadEdgeTerrain, roadIsFootpath } from './road-edges.js';
 import { terrainMesh } from './terrain-mesh.js';
 import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
@@ -49,6 +50,9 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const roadAt = approach?.surface ?? base;
   const deck = data.mobility.bridges.find(item => item.id === approach?.bridgeId);
   const clearance = deck ? deckClearance(deck, data.surface.water, roadAt) : undefined;
+  const edgeTerrain = clearance ? roadEdgeTerrain(deck, data.surface.water, clearance, [
+    ...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath),
+  ]) : undefined;
   const terrainAt = clearance?.surface ?? roadAt;
   const streetPaving = data.mobility.roads.filter(road => road.source === 'road_edges' && road.role !== 'carriageway');
   const apron = streetPaving.find(road => road.role === 'terminal_paving');
@@ -57,7 +61,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const boxes = [...(approach?.boxes ?? []), clearance?.box].filter(Boolean);
   const streetPatches = frontage ? [frontage.box] : [];
   world.add(terrainMesh(data.elevation, mats.terrain, { surface: terrainAt, boxes, streetPatches }));
-  assembleRoads(world, data.mobility, roadAt, mats, { approach, clearance, frontage });
+  assembleRoads(world, data.mobility, roadAt, mats, { approach, clearance, frontage, edgeTerrain });
   for (const link of approach?.links ?? []) world.add(approachMesh(link, mats.street));
   if (approach) assembleApproachEdges(world, approach.links, mats.bridge);
   const surroundingBuildings = new THREE.Group();
