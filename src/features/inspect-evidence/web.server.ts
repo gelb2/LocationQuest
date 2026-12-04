@@ -8,7 +8,7 @@ async function withWorker<T>(task: (pool: Pool, store: EvidenceStore) => Promise
   const connectionString = process.env.LOCATIONQUEST_EVIDENCE_DATABASE_URL
   const store = evidenceStore()
   if (!connectionString || !store) return undefined
-  const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 5_000 })
+  const pool = new Pool({ connectionString, max: 4, connectionTimeoutMillis: 5_000 })
   try {
     return await task(pool, store)
   } finally {
@@ -20,12 +20,24 @@ export function inspectAndClean() {
   return withWorker(async (pool, store) => ({ ...await processEvidence(pool, store), removed: await removeExpired(pool, store) }))
 }
 
+type Outcomes = Awaited<ReturnType<typeof processEvidence>> | undefined
+let last: Promise<Outcomes> = Promise.resolve(undefined)
+let next: typeof last | undefined
+
+/** One run at a time on each server, so a crowd does not use up the database connections. Photos accepted meanwhile share the next run. */
+function inspectTogether() {
+  return next ??= last = last.catch(() => undefined).then(() => {
+    next = undefined
+    return withWorker(processEvidence)
+  })
+}
+
 /** A photo that could not be read is due again 10 and then 20 seconds later. */
 export async function inspectAcceptedEvidence() {
   try {
     for (const seconds of [0, 11, 21]) {
       await sleep(seconds * 1000)
-      if (!(await withWorker(processEvidence))?.retry) return
+      if (!(await inspectTogether())?.retry) return
     }
   } catch (error) {
     console.error('Evidence inspection failed', error instanceof Error ? error.name : typeof error)
