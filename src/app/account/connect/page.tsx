@@ -29,6 +29,7 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
   // An account with neither a nickname nor an SNS sign-in lives only in this browser, so it is not connected.
   const named = !!actor && await reopenableAccount(actor.accountId)
   const asked = request.scope.split(' '), back = '/account/connect?' + query, sns = webSignInConfig()
+  const operator = request.resource === config.operatorResource
   const signIn = <>
     <AccountForm mode="login" next={back} />
     {sns && <form method="post" action={'/api/session/start?next=' + encodeURIComponent(back)}>
@@ -39,15 +40,15 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
     {/* The host the answer goes to comes first, once (MCP 기술 검토 H1). */}
     <dl className="connect-facts">
       <dt>돌아갈 곳</dt><dd className="host">{facts.redirectHost}</dd>
-      {request.clientHost && <><dt>앱 정보 문서</dt><dd className="host">{request.clientHost}</dd></>}
-      {request.resource === config.operatorResource && <><dt>연결 기간</dt><dd>12시간 뒤 끝납니다</dd></>}
+      {request.clientHost && <><dt>앱 정보를 받은 곳</dt><dd>{request.clientHost}</dd></>}
+      {operator && <><dt>연결 기간</dt><dd>12시간 뒤 끝납니다</dd></>}
     </dl>
     {!facts.knownHost && <p role="alert">{facts.loopback ? '이 컴퓨터의 프로그램으로 돌아갑니다.' : 'Claude나 ChatGPT가 아닌 곳으로 돌아갑니다.'} 직접 연결을 시작한 앱인지 확인하세요.</p>}
-    <p className="client"><strong>{request.clientName}</strong>(앱이 밝힌 이름, 확인하지 않음) 앱이 내 LocationQuest 기록에 연결하려고 합니다.</p>
+    <p className="client"><strong>{request.clientName}</strong>(앱이 밝힌 이름, 확인하지 않음) 앱이 {operator ? 'LocationQuest 운영 화면에' : '내 LocationQuest 기록에'} 연결하려고 합니다.</p>
     {!named && <dl className="connect-facts"><dt>허락하는 일</dt><dd>{scopeName(request.scope)}</dd></dl>}
     {named ? <>
       <ConnectAnswer query={query} scopes={asked} />
-      <p>미션 수락과 사진 제출은 게임에서만 합니다. 연결은 내 기록에서 끊습니다.</p>
+      <p>{operator ? '게시, 사진 판정, 권한 변경은 운영 화면에서만 합니다.' : '미션 수락과 사진 제출은 게임에서만 합니다.'} 연결은 내 기록에서 끊습니다.</p>
     </> : actor ? <>
       <p role="status">휴대폰 게임에서 닉네임을 먼저 등록한 뒤 연결하세요. 등록했으면 그 닉네임으로 로그인합니다.</p>
       {signIn}

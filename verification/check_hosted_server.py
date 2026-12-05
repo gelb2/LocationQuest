@@ -231,7 +231,7 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
             assert asked == ["/client.json"], asked
             assert status == 200 and shown["client"] == "문서 시험 앱" and shown["clientHost"] == DOCUMENT_HOST and shown["operator"] is True, shown
             status, _, page = request("GET", "/account/connect?" + ask(DOCUMENT, CALLBACK), Cookie=cookie)
-            assert status == 200 and f'<dd class="host">{DOCUMENT_HOST}</dd>' in page and "앱 정보 문서" in page and "12시간 뒤 끝납니다" in page
+            assert status == 200 and f'<dt>앱 정보를 받은 곳</dt><dd>{DOCUMENT_HOST}</dd>' in page and "12시간 뒤 끝납니다" in page
             status, answer = consent(ask(DOCUMENT, CALLBACK))
             assert status == 200 and answer["redirect"].startswith(CALLBACK + "?code="), answer
             code = parse_qs(urlsplit(answer["redirect"]).query)["code"][0]
