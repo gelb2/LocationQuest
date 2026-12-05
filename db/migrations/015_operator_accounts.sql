@@ -1,4 +1,3 @@
-BEGIN;
 
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
@@ -93,4 +92,3 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION bootstrap_operator(text, text, text) FROM PUBLIC;
 
-COMMIT;

@@ -1,9 +1,9 @@
 import 'server-only'
-import { db } from '@/shared/server/postgres'
+import { db, readNamed } from '@/shared/server/postgres'
 import type { QuestState } from '../contract'
 
 export async function participantCourses(accountId: string) {
-  const { rows } = await db().query<{ id: string; title: string | null; version: number; places: number; done: number; skipped: number }>(
+  const { rows } = await readNamed<{ id: string; title: string | null; version: number; places: number; done: number; skipped: number }>(
     `SELECT course.run_id AS id, coalesce(draft.title, program.name) AS title, course.course_version AS version,
        (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places,
        (SELECT count(DISTINCT issue.quest_identity_id)::integer
@@ -24,7 +24,7 @@ export async function participantCourses(accountId: string) {
 }
 
 export async function participantQuests(accountId: string) {
-  const { rows } = await db().query<{ id: string; place: string; state: QuestState; unclaimed: boolean }>(
+  const { rows } = await readNamed<{ id: string; place: string; state: QuestState; unclaimed: boolean }>(
     `SELECT issue.issue_id AS id, place.name AS place,
        CASE WHEN issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at < statement_timestamp()
             THEN 'expired' ELSE issue.state END AS state,
@@ -61,7 +61,7 @@ export async function finishedPlaces(accountId: string, runId: string | null = n
 }
 
 export async function claimedPoints(accountId: string) {
-  const { rows: [row] } = await db().query<{ points: number }>(
+  const { rows: [row] } = await readNamed<{ points: number }>(
     `SELECT coalesce(sum(award.amount), 0)::integer AS points
      FROM program_participations participant
      JOIN test_reward_awards award USING (participation_id) JOIN test_reward_claims claim USING (award_id)

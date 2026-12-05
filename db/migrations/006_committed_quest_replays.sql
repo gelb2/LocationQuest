@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE OR REPLACE FUNCTION issue_next_quest(p_account uuid, p_run uuid, p_key text)
 RETURNS TABLE (outcome text, issue_id uuid) LANGUAGE plpgsql AS $$
@@ -218,4 +217,3 @@ BEGIN
 END;
 $$;
 
-COMMIT;

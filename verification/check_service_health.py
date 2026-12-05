@@ -33,11 +33,15 @@ def check_service_health(request, query, app_log, guarded_node, owner_env, worke
     latest = max(int(path.name[:3]) for path in (ROOT / "db/migrations").glob("[0-9][0-9][0-9]_*.sql"))
     assert query("SELECT max(version), count(*) FROM schema_migrations") == f"{latest}|{latest}", "a migration did not record its number"
     assert health() == (200, set())
+    plan = [*guarded_node, "scripts/apply-migrations.mjs"]
+    # The file-by-file build has no drizzle record, like production before the baseline. The baseline records it without running a file.
+    assert query(subprocess.check_output([*plan, "--baseline", str(latest)], cwd=ROOT, text=True, timeout=10)).splitlines()[-1] == f"LQ_DONE_BASELINE_V{latest}"
+    assert json.loads(subprocess.check_output(plan, cwd=ROOT, env=owner_env, text=True, timeout=10)) == {"applied": latest, "recorded": latest, "pending": []}
     query(f"DELETE FROM schema_migrations WHERE version = {latest}")
     assert health() == (503, {"schema"})
-    plan = [*guarded_node, "scripts/apply-migrations.mjs"]
-    pending = json.loads(subprocess.check_output(plan, cwd=ROOT, env=owner_env, text=True, timeout=10))
-    assert pending["applied"] == latest - 1 and [int(name[:3]) for name in pending["pending"]] == [latest]
+    # The two records disagree, so nothing runs.
+    refused = subprocess.run([*plan, "--apply", WEB_ROLE, WORKER_ROLE], cwd=ROOT, env=owner_env, text=True, capture_output=True, timeout=20)
+    assert refused.returncode and "드리즐 기록" in refused.stderr, refused.stderr[-300:]
     query(f"INSERT INTO schema_migrations VALUES ({latest})")
     applied = subprocess.check_output([*plan, "--apply", WEB_ROLE, WORKER_ROLE], cwd=ROOT, env=owner_env, text=True, timeout=20)
     assert "실행 권한 적용" in applied and json.loads(applied.splitlines()[0])["pending"] == []
@@ -60,15 +64,20 @@ def check_service_health(request, query, app_log, guarded_node, owner_env, worke
         await client.connect();
         const names = readdirSync('db/migrations').filter(name => /^\\d{3}_.*\\.sql$/u.test(name)).sort(), last = Number(names.pop().slice(0, 3));
         for (const name of names) await client.query(readFileSync('db/migrations/' + name, 'utf8'));
-        const print = version => execFileSync(process.execPath, ['scripts/apply-migrations.mjs', '--sql', web, worker, String(version)], { encoding: 'utf8' });
-        await client.query(print(last - 2)).then(() => { throw new Error('A wrong version was accepted'); }, error => { if (!error.message.includes('적용된 판본')) throw error; });
-        await client.query(print(last - 1));
-        console.log((await client.query(rights)).rows[0].found);
+        const tool = (...args) => execFileSync(process.execPath, ['scripts/apply-migrations.mjs', ...args], { encoding: 'utf8' });
+        await client.query(tool('--baseline', String(last - 1)));
+        await client.query(tool('--sql', web, worker, String(last - 2))).then(() => { throw new Error('A wrong version was accepted'); }, error => { if (!error.message.includes('적용된 판본')) throw error; });
+        await client.query(tool('--sql', web, worker, String(last - 1)));
+        const record = "SELECT string_agg(id || ' ' || hash || ' ' || created_at, ',' ORDER BY id) AS found FROM drizzle.__drizzle_migrations";
+        console.log(JSON.stringify([(await client.query(rights)).rows[0].found, (await client.query(record)).rows[0].found]));
         await client.end();
     """, WEB_ROLE, WORKER_ROLE, rights], cwd=ROOT, env={**owner_env, "DATABASE_URL": owner_env["DATABASE_URL"].replace("/postgres?", "/by_hand?")},
         text=True, timeout=30).strip()
+    by_hand, by_hand_record = json.loads(by_hand)
     expected = query(rights)
     assert WEB_ROLE + "=X/" in by_hand and by_hand == expected, set(by_hand.split("|")) ^ set(expected.split("|"))
+    # The editor's steps leave the same drizzle record as the baseline of the full database.
+    assert by_hand_record == query("SELECT string_agg(id || ' ' || hash || ' ' || created_at, ',' ORDER BY id) FROM drizzle.__drizzle_migrations")
     query("DROP DATABASE by_hand")
 
     # One upload was abandoned two days ago, one an hour ago, one three days ago and the storage cannot remove it, and one belongs to a receipt.

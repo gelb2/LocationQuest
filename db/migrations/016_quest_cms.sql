@@ -1,4 +1,3 @@
-BEGIN;
 
 ALTER TABLE course_runs ADD COLUMN paused_at timestamptz;
 ALTER TABLE course_runs ADD COLUMN distribution_version integer NOT NULL DEFAULT 1 CHECK (distribution_version > 0);
@@ -175,4 +174,3 @@ RETURNS jsonb LANGUAGE sql STABLE AS $$
   FROM counts CROSS JOIN running
 $$;
 
-COMMIT;

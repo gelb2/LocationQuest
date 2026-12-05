@@ -1,4 +1,3 @@
-BEGIN;
 
 -- Serialize edits of the identity map against issuance, while letting independent
 -- participants issue quests concurrently. All writers of the alias table use this lock.
@@ -126,4 +125,3 @@ BEGIN
 END;
 $$;
 
-COMMIT;

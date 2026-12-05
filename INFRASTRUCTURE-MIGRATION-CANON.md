@@ -30,22 +30,10 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 | 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 모든 주소에 Vercel 로그인이 필요하다. |
 | DB | Neon 무료 조직 `LocationQuest`의 PostgreSQL 16, 싱가포르. 무료 한도는 저장 1GB와 월 100 CU-시간이다. 다른 프로젝트가 쓰는 Vercel 연결 Neon 조직과 분리돼 있다. |
 | 사진 | 싱가포르의 Vercel Blob 비공개 저장소 |
-| 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. DB 소유자 연결은 저장하지 않는다. 마이그레이션할 때 Neon 콘솔에서 받는다. |
+| 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. DB 소유자 연결은 GitHub 비밀값 `NEON_OWNER_DATABASE_URL`에만 둔다. 웹 런타임, 브라우저, Vercel 환경 변수, 저장소와 로컬 파일에 넣지 않는다. 비밀값을 등록하기 전에는 Neon 콘솔의 SQL 편집기로 마이그레이션한다. [운영 DB 마이그레이션](#운영-db-마이그레이션) |
 | 자료 수집 계정 | V-World(국토교통부 공간정보). 사용자의 카카오 통합로그인을 쓴다. 2026-12-04에 Safari에서 로그인해 건물 파일을 받았다. 비밀번호·세션·인증키를 저장하지 않으며 오픈API 인증키는 발급하지 않았다. 공공데이터포털 파일은 로그인 없이 받는다. |
 
-새 마이그레이션은 이전 코드와 함께 도는 순방향 변경만 넣는다. 기존 행을 지우거나 고치는 변경은 사용자에게 확인받은 뒤 적용한다. 운영 DB에 먼저 적용하고 `db/runtime-grants.sql`을 다시 실행한 뒤 웹을 배포한다. 025부터 마이그레이션은 끝에서 자기 번호를 `schema_migrations`에 적는다. main과 develop의 DB 파일이 다른데 적용한 판본을 받지 못하면 [릴리스 스크립트](.agents/team/release.sh)가 main 배포를 멈추고 `HELD`를 표시한다. 읽기·영향 행 조회·적용·확인·보류 해제 순서는 [운영 DB 변경 스킬](.agents/skills/apply-locationquest-migration/SKILL.md)에 있다.
-
-아래 명령은 적용하지 않은 파일을 순서대로 실행하고 실행 권한까지 다시 적용한다. 옵션을 빼면 남은 파일만 보여 준다.
-
-```sh
-DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --apply lq_web lq_inspector
-```
-
-DB 비밀번호 없이 SQL 편집기에서 적용할 때는 지금 적용된 판본을 넣어 SQL을 출력하고 전체를 붙여 실행한다. 남은 마이그레이션, 실행 권한, 적용한 판본 조회가 순서대로 들어 있다. 적용된 판본이 다르면 아무것도 바꾸지 않고 멈춘다.
-
-```sh
-node scripts/apply-migrations.mjs --sql lq_web lq_inspector <적용된 판본>
-```
+마이그레이션의 적용, 배포에서의 자동 실행, 비밀값 등록, SQL 편집기 절차와 새 파일 작성 규칙은 [운영 DB 마이그레이션](#운영-db-마이그레이션)에 있다.
 
 `GET /api/health`는 DB 연결, DB 판본, 사진 저장소, 두 시간 넘게 검사를 기다린 사진을 확인한다. 하나라도 이상하면 503을 준다. 5분보다 짧은 간격으로 부르면 Neon이 쉬지 못해 무료 사용 시간이 줄어든다. 무료 한도 100 CU-시간은 가장 작은 DB를 켠 채 400시간 쓰는 양이다. 다 쓰면 [다음 달까지 DB가 멈춘다](https://neon.com/docs/introduction/plans). 그래서 세션이 없는 방문자가 여는 화면은 결과를 30분 동안 함께 쓴다. 운영 화면에서 코스를 바꾸면 바로 새로 읽는다. [공유 조회](src/shared/server/visitor-query.ts) 매시 예약 작업은 하루 지난 미접수 사진과 만료된 로그인 세션도 지운다. 접수한 사진은 지우지 않는다.
 
@@ -57,6 +45,74 @@ node scripts/apply-migrations.mjs --sql lq_web lq_inspector <적용된 판본>
 2. Neon 요금제를 정한다. 무료는 [한 달 400시간이 지나면 멈추고](https://neon.com/docs/introduction/plans) 6시간 전까지만 되돌린다. [Launch](https://neon.com/pricing)는 최소 요금 없이 CU-시간당 0.106달러이고 7일 전까지 되돌린다. 가장 작은 DB를 한 달 내내 켜면 약 19달러다.
 3. DB와 사진을 [백업](#로컬-사진-백업과-복원)한다.
 4. Vercel 프로젝트의 로그인 보호를 끈다.
+
+## 운영 DB 마이그레이션
+
+마이그레이션은 드리즐(drizzle-orm 0.45.2의 마이그레이터)로 적용한다. 2026-12-05 사용자가 다른 프로젝트처럼 드리즐로 바꾸라고 결정했다. Candidate Web과 같이 설정 파일, 마이그레이션 폴더의 SQL과 `meta/_journal.json`, `npm run db:migrate`를 쓴다. 파일 이름은 `db/migrations/<세 자리 번호>_<이름>.sql`을 유지하고 저널이 순서와 시각을 적는다. 적용 기록은 DB의 `drizzle.__drizzle_migrations`(해시, 저널 시각)에 남는다. 스키마를 TypeScript로 다시 쓰지 않았고 쿼리 코드도 그대로다. [설정](drizzle.config.ts) · [적용 명령](scripts/apply-migrations.mjs) · [저널](db/migrations/meta/_journal.json)
+
+```sh
+DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판본>
+```
+
+이 명령은 연결 하나에서 다음을 순서대로 한다. 실행 잠금을 잡고, `schema_migrations` 판본과 드리즐 기록이 서로 맞는지와 지금 판본을 확인한다. 드리즐로 남은 파일을 트랜잭션 하나에 적용하고, 같은 연결에서 `db/runtime-grants.sql`을 적용한다. 파일 하나가 실패하면 그 실행의 파일이 모두 되돌려지고 실행 권한은 적용하지 않는다. 지금 판본이 다르면 아무것도 바꾸지 않는다. 마지막 파일까지 이미 적용된 DB에서는 실행 권한만 다시 적용한다. 풀 연결(호스트 이름에 `-pooler`)은 세션 잠금과 트랜잭션을 지키지 않아 거절한다. 실행 전후에 판본, 드리즐 기록 수, 두 실행 역할의 설정과 읽기·쓰기 테이블 수·실행 함수 수를 출력한다. 연결에 실패하면 오류 코드만 출력하고 주소는 출력하지 않는다. `drizzle-kit migrate`도 같은 폴더와 기록 표를 읽지만 실행 권한을 적용하지 않으므로 운영에 쓰지 않는다.
+
+파일은 지금처럼 끝에서 자기 번호를 `schema_migrations`에 적는다. 이 행과 드리즐 기록은 같은 트랜잭션에서 커밋되므로 어긋나지 않는다. `/api/health`의 `schema`와 릴리스 스크립트는 번호를 읽는다. 릴리스 스크립트는 저널의 마지막 번호를, 저널이 없는 이전 판본에서는 가장 큰 파일 번호를 읽는다.
+
+### 배포에서 자동 실행
+
+[릴리스 스크립트](.agents/team/release.sh)는 develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌었으면 `gh workflow run migrate.yml --ref develop -f expected=<main의 마지막 번호>`로 [GitHub Actions 작업](.github/workflows/migrate.yml)을 부르고 끝날 때까지 기다린다. 성공하면 main에 병합하고 배포한다. DB를 먼저 바꾸고 코드를 나중에 배포하므로 새 파일은 이전 코드와 함께 돌아야 한다. 작업이 실패하면 main과 운영 주소를 그대로 두고 `MIGRATION FAILED`와 실행 번호를 출력한다. 비밀값이 없으면 `HELD`로 멈춘다. 조정자는 아래 SQL 편집기 절차로 적용하고 `unhold.sh <판본> "<제목>"`을 실행한다. 비밀값을 등록한 뒤에는 `unhold.sh "<제목>"`이 작업을 불러 배포한다.
+
+작업은 develop에서만 돈다. 같은 작업은 한 번에 하나만 돌고(`concurrency: production-database`), 저장소 권한은 `contents: read`뿐이다. 첫 단계는 비밀값이 없으면 `NEON_OWNER_DATABASE_URL이 없습니다`로 실패한다. 비밀값 전체와 그 사용자·비밀번호·호스트·DB 이름을 로그에서 가린다.
+
+### 비밀값 등록
+
+사용자가 한 번 한다. 이 주소는 GitHub 비밀값에만 넣는다.
+
+1. Neon 콘솔에서 LocationQuest 프로젝트를 열고 연결 정보(Connect)를 연다.
+2. 역할을 DB 소유자로 고르고 연결 풀링(Connection pooling)을 끈다. 호스트 이름에 `-pooler`가 없는 주소를 복사한다.
+3. GitHub 저장소 Settings → Secrets and variables → Actions → New repository secret에서 이름 `NEON_OWNER_DATABASE_URL`로 붙여 넣는다.
+
+### 드리즐 기준선
+
+운영 DB는 이전 도구로 036까지 적용됐다. 드리즐이 001~036을 다시 실행하지 않도록 조정자가 기준선 SQL을 SQL 편집기에서 한 번 실행한다. 기준선은 파일을 실행하지 않고 그 36개의 해시와 저널 시각만 `drizzle.__drizzle_migrations`에 넣는다. 판본이 36이 아니거나 드리즐 기록이 이미 있으면 아무것도 바꾸지 않는다. 끝 행이 `LQ_DONE_BASELINE_V36`이면 커밋됐다. 기준선 전에는 적용 명령과 SQL 편집기 단계가 모두 `드리즐 기준선이 없습니다`로 멈춘다.
+
+```sh
+node scripts/apply-migrations.mjs --baseline 36 > <저장소 밖>/baseline.sql
+```
+
+[시험](verification/check_migration_tool.py)은 일회용 DB 세 개를 만든다. 빈 DB에 드리즐로 적용한 DB, 이전 도구(`07a07cb`)로 036까지 적용하고 기준선을 넣은 뒤 드리즐로 시험용 037을 적용한 DB, SQL 편집기 단계로 037을 적용한 DB다. 테이블·열·제약·인덱스·트리거·함수 본문·SECURITY DEFINER·권한·역할 설정·`schema_migrations`·드리즐 기록이 셋 모두 같았다. 두 번째 DB의 DDL 이벤트 기록에는 037의 테이블·인덱스·함수만 남아 기존 파일이 하나도 다시 실행되지 않았다.
+
+### SQL 편집기 절차
+
+비밀값을 등록하기 전에 쓴다. 순서는 [운영 DB 변경 스킬](.agents/skills/apply-locationquest-migration/SKILL.md)에 있다.
+
+```sh
+node scripts/apply-migrations.mjs --sql lq_web lq_inspector <지금 판본> > <저장소 밖>/migrate.sql
+LQ_NEON_EDITOR=<편집기 주소> python3 .agents/team/tools/neon_sql.py <저장소 밖>/migrate.sql --run --split
+```
+
+SQL은 파일마다 트랜잭션 하나와 실행 권한 트랜잭션 하나로 나뉜다. 각 단계는 드리즐처럼 파일을 실행하고 `drizzle.__drizzle_migrations`에 기록한다. 단계마다 잠금을 잡고, 판본과 드리즐 기록이 앞 단계의 끝과 같을 때만 실행한다. 커밋됐을 때만 끝 행 `LQ_DONE_<단계>_V<판본>`이 나온다. `--split`은 단계를 하나씩 실행하고, 결과에 실행되지 않은 문장(번호 뒤 `…`), 오류, 끝 행 없음이 보이면 멈추고 실패로 끝난다. 2026-12-05 036을 적용할 때 편집기가 긴 SQL을 중간에 끊고도 `Statement executed successfully`를 표시했다. 그래서 이 문구는 성공으로 보지 않는다.
+
+### 새 마이그레이션 작성
+
+모든 에이전트가 따른다. 적용 명령은 아래 규칙을 어긴 파일이 있으면 아무것도 실행하지 않는다.
+
+- `npm run db:new -- <영문_소문자_이름>`으로 파일과 저널 항목을 함께 만든다. 번호는 앞 파일 다음이고 저널 `when`은 앞 항목보다 크다. 드리즐은 DB에 기록된 마지막 시각보다 늦은 파일만 실행한다. develop을 합쳤더니 번호가 겹치면 내 파일과 저널 항목을 지우고 다시 만든다.
+- `BEGIN`·`COMMIT`을 넣지 않는다. 적용 도구가 트랜잭션으로 감싼다.
+- 끝에서 `INSERT INTO schema_migrations (version) VALUES (<번호>);`로 번호를 적는다.
+- 이전 코드와 함께 도는 순방향 변경만 넣는다. 기존 행을 지우거나 고치는 문장은 사용자에게 먼저 묻는다. 적용한 파일은 고치지 않는다.
+- 실행 역할에 줄 권한은 `db/runtime-grants.sql`에 더한다. `SECURITY DEFINER` 함수는 `SET search_path`를 두고 `PUBLIC` 실행 권한을 거둔다.
+
+### 드리즐과 이전 도구
+
+| 항목 | 이전 도구 | 드리즐 |
+| --- | --- | --- |
+| SQL 파일 순서 적용 | 번호 순서. 파일마다 트랜잭션 하나라서 중간에 실패하면 앞 파일은 남았다. | 저널 순서. 남은 파일을 트랜잭션 하나로 적용해 하나라도 실패하면 모두 되돌린다. |
+| 판본 기록 | 파일이 `schema_migrations`에 번호를 적었다. | `drizzle.__drizzle_migrations`에 해시와 저널 시각. 기록된 마지막 시각보다 늦은 파일만 실행한다. 번호는 파일이 계속 적는다. |
+| SECURITY DEFINER 함수·역할 권한 | 같은 실행에서 실행 권한 파일을 적용했다. | 함수는 SQL 그대로 실행한다. 역할 권한 단계가 없어 같은 연결의 후속 단계로 실행 권한 파일을 적용한다. |
+| 일회용 DB 시험 | 파일을 psql로 차례로 적용했다. | 같은 적용 명령을 일회용 DB에 실행해 위 세 DB를 비교한다. |
+
+드리즐로 바꾸면서 001~036의 `BEGIN;`·`COMMIT;` 줄을 지웠다. 드리즐의 트랜잭션 안에서 파일의 `COMMIT`이 그 트랜잭션을 먼저 끝내기 때문이다. 다른 문장은 바꾸지 않았고, 위 시험에서 이전 파일로 만든 DB와 같았다.
 
 ## 지도 조각 전달
 
@@ -163,6 +219,10 @@ Neon의 가장 작은 DB(0.25 CU)는 연결 112개를 받고 그중 7개를 Neon
 | 이어 하기 | 21 · 36 | 135 · 157 | 507 · 536 |
 | 미션 다시 열기 | 8 · 16 | 40 · 95 | 135 · 320 |
 | 전체 시간 | 0.4초 | 2.3초 | 5.6초 |
+
+참가자 첫 화면은 세션 확인과 조회 여섯 건을 보낸다. 같은 DB에서 이 조회들은 실행(0.1~1.3ms)보다 계획(0.8~1.5ms)에 시간이 더 걸렸다. 그래서 이 조회와 이어 하기·미션 다시 열기, 계정이 있는 공유 조회를 이름 붙인 문장으로 보낸다. 연결마다 한 번 계획한 뒤에는 계획 시간이 0.01ms 아래였다. Neon 풀 연결은 프로토콜 수준의 이름 붙인 문장을 받는다(PgBouncer 1.22 이상, 연결마다 1,000개). 선택 열에 `*`를 쓰지 않는다. 열을 더하는 마이그레이션 뒤 이미 준비한 문장의 결과 형태가 바뀌면 PostgreSQL이 거절하기 때문이다. [이름 붙인 조회](src/shared/server/postgres.ts) · [Neon 풀 연결](https://neon.com/docs/connect/connection-pooling)
+
+첫 화면의 DB 조회만 연결 4개로 동시에 보냈을 때 300명은 737ms에서 342ms, 100명은 254ms에서 86ms가 걸렸다(번갈아 8회씩 잰 중앙값). 첫 화면 전체 응답은 같은 시간에 다른 작업으로 맥미니 부하 평균이 200~360이어서 고치기 전과 뒤가 구별되지 않았다. 300명이 동시에 열면 DB를 쓰지 않는 방문자 첫 화면도 약 1초 걸린다. 남은 시간은 화면 렌더링이다(요청 하나에 CPU 약 3.5ms, HTML 약 100KB).
 
 웹 연결을 8개에서 4개로 줄인 앞뒤로 100명의 전체 시간은 1.7~2.3초로 같았다. 고치기 전 판의 100명 시험 2.9초 동안 서버 프로세스는 CPU 7.2초를 썼다. Vercel 함수의 CPU와 Neon까지의 왕복 시간은 재지 않았다. [앞뒤 비교](evidence/server-record.md#참가자-동시-접속과-db-연결)
 

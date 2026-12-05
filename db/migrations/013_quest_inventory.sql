@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE FUNCTION quest_offer_exclusion(
   p_place_status text, p_current_version boolean, p_price_required boolean,
@@ -128,4 +127,3 @@ RETURNS jsonb LANGUAGE sql STABLE AS $$
   FROM counts CROSS JOIN running
 $$;
 
-COMMIT;

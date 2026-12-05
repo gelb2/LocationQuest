@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE FUNCTION discard_capture(p_account uuid, p_issue uuid, p_session uuid)
 RETURNS TABLE (outcome text, object_key uuid) LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
@@ -18,4 +17,3 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION discard_capture(uuid,uuid,uuid) FROM PUBLIC;
 
-COMMIT;

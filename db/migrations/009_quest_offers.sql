@@ -1,4 +1,3 @@
-BEGIN;
 
 -- Existing reviewer text predates the participant-facing field.
 ALTER TABLE quest_reviews ADD COLUMN participant_reason_visible boolean NOT NULL DEFAULT false;
@@ -212,4 +211,3 @@ RETURNS integer LANGUAGE sql AS $$
   SELECT count(*)::integer FROM expired
 $$;
 
-COMMIT;

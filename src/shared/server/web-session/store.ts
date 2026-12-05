@@ -1,7 +1,7 @@
 import 'server-only'
 import { createHash, randomBytes } from 'node:crypto'
 import { cookies } from 'next/headers'
-import { db } from '../postgres'
+import { db, readNamed } from '../postgres'
 import { webSignInConfig } from './config'
 
 const sessionCookie = '__Host-lq-session'
@@ -56,7 +56,7 @@ export async function readWebActor() {
   const config = webSignInConfig()
   const token = await readSessionToken()
   if (!token) return undefined
-  const { rows: [actor] } = await db().query<{ accountId: string; operatorVerified: boolean }>(
+  const { rows: [actor] } = await readNamed<{ accountId: string; operatorVerified: boolean }>(
     `SELECT identity.account_id AS "accountId",
        coalesce(session.operator_acr IN ('totp', $3) AND session.operator_authenticated_at > statement_timestamp() - interval '30 minutes', false)
          AS "operatorVerified"
