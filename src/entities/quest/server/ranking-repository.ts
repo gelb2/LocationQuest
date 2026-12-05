@@ -54,6 +54,9 @@ export async function participantRecord(accountId: string) {
        JOIN quest_issues issue USING (participation_id)
        JOIN quest_submissions photo ON photo.issue_id = issue.issue_id AND photo.status = 'approved'
        WHERE participant.account_id = $1 AND issue.state = 'approved'
+     ), passed AS (
+       SELECT issue.program_id, issue.quest_identity_id FROM program_participations participant JOIN quest_issues issue USING (participation_id)
+       WHERE participant.account_id = $1 AND issue.state = 'skipped'
      ), days AS (
        SELECT day, count(*)::integer AS done, day - row_number() OVER (ORDER BY day)::integer AS streak FROM finished GROUP BY day
      ), streaks AS (
@@ -61,11 +64,13 @@ export async function participantRecord(accountId: string) {
      )
      SELECT (SELECT count(*)::integer FROM finished) AS done,
        (SELECT count(DISTINCT missions)::integer FROM (
-          SELECT array_agg(listed.quest_identity_id ORDER BY listed.quest_identity_id) AS missions, count(finished.day) AS done
+          SELECT array_agg(listed.quest_identity_id ORDER BY listed.quest_identity_id) AS missions,
+                 count(finished.day) + least(count(passed.quest_identity_id), 1) AS done
           FROM (SELECT DISTINCT program_id FROM finished) joined JOIN course_runs run USING (program_id)
           JOIN course_slots slot USING (run_id) JOIN quest_definitions listed USING (definition_id)
           LEFT JOIN finished ON finished.program_id = run.program_id AND finished.quest_identity_id = listed.quest_identity_id
-          GROUP BY run.run_id) course WHERE done = cardinality(missions)) AS courses,
+          LEFT JOIN passed ON passed.program_id = run.program_id AND passed.quest_identity_id = listed.quest_identity_id
+          GROUP BY run.run_id) course WHERE done >= cardinality(missions)) AS courses,
        (SELECT round(avg(seconds))::integer FROM finished) AS "averageSeconds",
        coalesce((SELECT length FROM streaks WHERE last_day >= (statement_timestamp() AT TIME ZONE 'Asia/Seoul')::date - 1), 0) AS "currentStreak",
        coalesce((SELECT max(length) FROM streaks), 0) AS "bestStreak",

@@ -20,7 +20,7 @@
 
 화면은 서버 응답의 `serverNow`와 `deadlineAt`에 맞춰 남은 시간을 표시한다. `performance.now()`로 경과 시간을 계산한다. 화면 복귀나 네트워크 재연결 시 남은 시간이 있으면 현재 상태를 읽는다. 표시가 0에 도달하면 만료 확인을 요청한다. 네트워크 지연으로 화면 표시와 서버 시각에 차이가 날 수 있다. 이미 접수한 영수증은 마감 뒤에도 다시 받을 수 있다.
 
-제한 시간이 없는 코스의 미션은 `duration_seconds`에 정수 최댓값 2147483647(약 68년)을 저장해 마감에 닿지 않게 한다. 다른 미션의 제한 시간은 하루(86400초)를 넘지 않는다. 화면은 제안의 제한 시간이나 남은 시간이 하루를 넘으면 타이머 대신 `제한 시간 없음`을 보여 주고, 만료 확인을 보내지 않으며, 접수 표시에서 `기한 내`를 뺀다. 이 미션은 시간 초과가 없으므로 사진을 내야 다음 미션을 받는다. 판본을 바꾸기 전에 받은 미션은 받을 때의 마감을 지킨다. [코스 정책](QUEST-COURSE-CANON.md#코스-정책) · [마이그레이션](db/migrations/034_untimed_missions.sql)
+제한 시간이 없는 코스의 미션은 `duration_seconds`에 정수 최댓값 2147483647(약 68년)을 저장해 마감에 닿지 않게 한다. 다른 미션의 제한 시간은 하루(86400초)를 넘지 않는다. 화면은 제안의 제한 시간이나 남은 시간이 하루를 넘으면 타이머 대신 `제한 시간 없음`을 보여 주고, 만료 확인을 보내지 않으며, 접수 표시에서 `기한 내`를 뺀다. 이 미션은 시간 초과가 없으므로 사진을 내거나 장소를 건너뛰어야 다음 미션을 받는다. 판본을 바꾸기 전에 받은 미션은 받을 때의 마감을 지킨다. [코스 정책](QUEST-COURSE-CANON.md#코스-정책) · [마이그레이션](db/migrations/034_untimed_missions.sql)
 
 ### 타이머와 만료 처리의 부하 기준
 
@@ -53,6 +53,7 @@ FOR UPDATE SKIP LOCKED;
 | `GET /api/runs/[runId]/quests` | 현재 열린 발급 또는 수락 가능한 제안을 읽는다. 제안에는 장소·촬영점·행동과 사진 조건·제한 시간, 계정·코스·제안에 묶인 서명이 있다. 시간을 넘긴 미션을 다시 받을 수 있으면 `missed`에 같은 형식으로 함께 준다. 조회는 DB에 기록하지 않는다. |
 | `POST /api/runs/[runId]/quests` | 표시한 제안의 `offerToken`과 `Idempotency-Key`로 수락한다. 새 발급은 `201`, 기존 발급은 `200`이다. 제안이 바뀌면 `409 OFFER_CHANGED`를 반환한다. 같은 키의 다른 수락은 충돌로 처리한다. |
 | `POST /api/quests/[issueId]/expire` | 본인의 촬영 가능 발급을 마감 경계에서 한 번 확인한다. DB 시각이 마감보다 늦고 촬영 상태인 경우만 만료를 저장한다. 접수한 심사 대기는 유지한다. |
+| `POST /api/quests/[issueId]/skip` | 찍을 수 없는 장소를 건너뛴다. 본문의 `reason`은 `construction`(공사 중), `closed`(들어갈 수 없음), `missing`(찍을 것이 없음), `unsafe`(길이 위험함) 가운데 하나다. 서버는 발급 행을 잠그고 본인 발급이 `issued`·`needs_resubmission`이며 DB 시각이 마감 전일 때 `skipped`로 바꾼다. 상태 이력과 `quest_skips` 행을 같은 트랜잭션에 남긴다. 이미 건너뛴 발급의 재전송은 같은 결과를 준다. 심사 중이거나 끝난 발급은 `409 STATE_CHANGED`, 마감이 지난 발급은 `409 DEADLINE_PASSED`다. 기준은 [건너뛰기 정책](QUEST-COURSE-CANON.md#코스-정책)이다. |
 | `GET /api/quests/[issueId]` | 본인 퀘스트의 `issueId`, 상태·버전, `serverNow`, `deadlineAt`, 행동·촬영점, 최근 서버 접수 시각과 새 공개 판정 사유를 반환한다. 공개 안내 전에 저장한 판정 사유는 기존 심사 이력에 보존한다. 만료 작업이 늦어도 현재 DB 시각을 반영해 새 제출 가능 여부를 알려 준다. |
 | `POST /api/quests/[issueId]/capture-sessions` | 촬영 세션을 요청한다. 재시도에는 같은 요청 키를 쓴다. 서버는 세션 ID·만료 시각과 지정 파일에만 쓸 수 있는 짧은 업로드 권한을 돌려준다. 필요 시 아직 유효한 동일 세션의 권한만 다시 발급한다. 위치·사진 파일은 이 요청의 본문에 넣지 않는다. |
 | `DELETE /api/quests/[issueId]/capture-sessions/[sessionId]` | 접수 전의 촬영 세션과 그 세션에 올린 사진을 본인이 폐기한다. 업로드 응답을 잃은 뒤 다시 찍은 사진은 새 세션으로 보낸다. 이미 접수한 사진은 바뀌지 않는다. 같은 요청을 다시 보내도 결과는 같다. |
@@ -77,10 +78,11 @@ FOR UPDATE SKIP LOCKED;
 | `quest_submissions` | `submission_id`, `issue_id`, `capture_session_id`, `attempt_no`, `request_key`, `request_digest`, `accepted_at timestamptz`, `status`, 자동 승인 보류 사유 `hold`. `UNIQUE(issue_id, request_key)`, `UNIQUE(issue_id, attempt_no)`, `UNIQUE(capture_session_id)`. 제출의 세션이 같은 발급에 속하도록 복합 외래 키를 둔다. |
 | `evidence_files` | `file_id`, `submission_id`, 비공개 객체 키와 불변 버전, 실제 형식·크기·해시, 검수용 미리보기 버전과 검사 상태, EXIF 상태. 검사 결과와 EXIF 상태는 파일 행에 한 번에 저장한다. 참가자가 지운 사진은 `removed` 상태와 지운 시각, 같은 파일을 가려낼 해시만 남는다. MVP는 접수마다 사진 하나를 연결한다. 객체 키·버전의 재연결을 유일 제약으로 막는다. |
 | `evidence_observations` (설계) | `observation_id`, `submission_id`, 기기 보고 위치·정확도·보고 시각 또는 제한된 EXIF, 거리 구간, 정책 버전, 검사 시각. 원본 좌표·EXIF 접근을 통제하고 보존 기한과 파생 결과를 구분한다. |
+| `quest_skips` | `issue_id`, `place_id`, `reason`, `skipped_at`. 건너뛸 때마다 한 행을 더한다. 다시 받은 뒤 또 건너뛰면 행이 둘이다. 운영 화면은 장소의 현재 판본 공개 뒤에 건너뛴 참가자를 센다. |
 | `evidence_jobs` | `job_id`, `submission_id`, `kind`, `state`, 시도 횟수·예약/임대 시각, 오류 종류. `UNIQUE(submission_id, kind)`로 같은 검사 작업을 중복 등록하지 않는다. |
 | `quest_reviews`, `quest_events` | 담당자와 대상 제출, 요청 키, 판정·사유·시각, 상태 변경 전후와 버전. 새 심사·재심은 행을 추가해 이력을 보존한다. |
 
-발급 상태는 `issued → in_review → approved | failed | needs_resubmission`으로 관리한다. 센서 신호가 불확실하고 사진을 더 볼 필요가 있으면 `in_review`에 둔다. 운영자 판정 사유는 참가자 본인의 퀘스트 상태에서 확인한다. `needs_resubmission → in_review`는 기한 안에 새 촬영 세션으로 다시 접수했을 때만 허용한다. 기존 영수증과 파일은 남기고 최신 접수만 심사 대상으로 삼는다. 제출이 없는 발급은 `expired`, 진행 불가 장소 등 운영자 중지는 `cancelled`를 기록한다. 제출 없이 `expired`가 된 발급은 참가자가 다시 받을 때 한 번만 `issued`로 돌아간다. 이미 받은 파일이 명확히 부적합하고 재촬영 기한이 지났다면 기존 접수 이력을 남기고 `failed`로 기록한다. 재시도가 남은 I/O 오류는 검사 대기로 남긴다. 횟수를 모두 쓰면 `inspection_failed`를 기록한다. 파일 검증에서 발견한 불량은 `bad_file`로 기록한다.
+발급 상태는 `issued → in_review → approved | failed | needs_resubmission`으로 관리한다. 센서 신호가 불확실하고 사진을 더 볼 필요가 있으면 `in_review`에 둔다. 운영자 판정 사유는 참가자 본인의 퀘스트 상태에서 확인한다. `needs_resubmission → in_review`는 기한 안에 새 촬영 세션으로 다시 접수했을 때만 허용한다. 기존 영수증과 파일은 남기고 최신 접수만 심사 대상으로 삼는다. 제출이 없는 발급은 `expired`, 진행 불가 장소 등 운영자 중지는 `cancelled`를 기록한다. 참가자가 사유를 골라 장소를 건너뛰면 `issued`·`needs_resubmission → skipped`다. 제출 없이 `expired`가 된 발급과 `skipped`가 된 발급은 참가자가 다시 받을 때 합쳐서 한 번만 `issued`로 돌아간다. [건너뛰기 함수](db/migrations/035_skip_places.sql) 이미 받은 파일이 명확히 부적합하고 재촬영 기한이 지났다면 기존 접수 이력을 남기고 `failed`로 기록한다. 재시도가 남은 I/O 오류는 검사 대기로 남긴다. 횟수를 모두 쓰면 `inspection_failed`를 기록한다. 파일 검증에서 발견한 불량은 `bad_file`로 기록한다.
 
 검사기는 JPEG·PNG·WebP와 1,600만 픽셀 상한을 적용한다. 완성한 JPEG 미리보기를 비공개 임시 파일에 쓴 뒤 전체 파일을 해시로 이름 붙인 경로에 한 번에 연결한다. 같은 경로가 있으면 바이트를 대조해 다시 쓴 결과와 같을 때 사용한다. DB에는 현재 임대 토큰과 종료 상태를 함께 확인해 결과를 저장한다. 미리보기를 만든 뒤 DB 응답을 받기 전에 프로세스가 중단되거나 임대가 만료돼도 다음 검사기가 같은 미리보기를 사용한다. 실패한 한 건 때문에 후속 검사 배치를 건너뛰지 않는다.
 

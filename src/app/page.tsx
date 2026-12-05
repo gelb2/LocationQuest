@@ -1,7 +1,7 @@
 import Link from '@/shared/ui/Link'
 import { headers } from 'next/headers'
 import type { ReactNode } from 'react'
-import { questStateLabel } from '@/entities/quest/contract'
+import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { CourseBoard, Steps } from '@/entities/quest/board'
 import { byListing, CourseFacts, CourseMap, courseMinutes, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
 import { CoursePicker, type ListedCourse } from '@/entities/quest/course-picker'
@@ -37,11 +37,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
   const streak = record && record.days.at(-1)?.date !== today ? record.currentStreak : 0
   const running = mission && actor ? await ownedQuest(actor.accountId, mission.id) : undefined
-  const course = mission ? undefined : courses.find(item => !walked.includes(item.id))
+  const course = mission ? undefined : courses.find(item => !walked.includes(item.id) && !courseFinished(item.places, item.done, item.skipped))
   const daily = courseOfTheDay(open, today)
   const first = mission || course ? undefined : quests.length ? daily : open[0]
   const listed: ListedCourse[] = [...courses.filter(item => item !== course).map(item => {
-    const complete = item.done >= item.places, ended = walked.includes(item.id)
+    const complete = courseFinished(item.places, item.done, item.skipped), ended = walked.includes(item.id)
     return { ...listedCourse(item), state: complete ? 'done' as const : ended ? 'ended' as const : 'started' as const, card: <CourseCard course={item}>
       <Steps name={courseName(item)} done={item.done} places={item.places} />
     </CourseCard> }

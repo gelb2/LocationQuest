@@ -40,6 +40,7 @@ from check_location_approval import check_location_approval
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab, disposable_issuer
 from check_service_health import check_service_health
+from check_team_release import check_team_release
 from check_visitor_reads import check_visitor_reads
 from check_web_oidc import check_web_oidc, disposable_web_issuer
 from check_worker_recovery import check_worker_recovery
@@ -604,6 +605,7 @@ def verify(port):
             check_photo_holds(request, query, inspect_oidc_photo, test_photo, photos[0], cookie)
             check_second_chance(request, query, inspect_oidc_photo, test_photo)
             check_untimed_course(request, query)
+            from check_skip_place import check_skip_place; check_skip_place(request, query, inspect_oidc_photo, test_photo, cookie, fixture_id("player"))
             check_access(request, query, photos[0])
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)
@@ -643,4 +645,8 @@ if __name__ == "__main__":
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
+    check_team_release()
     verify(port)
+    # After the app and its database have stopped, so the frame times have the Mac to themselves.
+    if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
+        subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, check=True, timeout=300)

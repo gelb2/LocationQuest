@@ -96,32 +96,6 @@ export async function checkLocation(spots: (Spot & { name: string })[]): Promise
   return accuracy <= 30 ? { name: '위치', result: '정상', found } : problem(found, accuracy > 1000 ? settings : '하늘이 보이는 곳에서 다시 점검하세요. 오차가 30m를 넘으면 사진이 바로 확인되지 않습니다.')
 }
 
-/** Opens the real map in the frame, then zooms in and out for four seconds while counting the frames it shows. */
-export async function checkMap(frame: HTMLIFrameElement): Promise<Finding> {
-  const began = performance.now(), problem = (found: string, next: string): Finding => ({ name: '3D 지도', result: '문제', found, next })
-  if (!document.createElement('canvas').getContext('webgl2')) return problem('브라우저가 지원하지 않음', '지도 화면에서 2D를 고르세요.')
-  frame.src = '/game-map/index.html?view=3d'
-  while (!frame.contentDocument?.querySelector('#scene[data-mode="3d"]')) {
-    if (performance.now() - began > 60_000 || frame.contentDocument?.querySelector('#overlay:not([hidden]) > button')) {
-      return problem(since(began) + ' 동안 열리지 않음', '인터넷 연결을 확인하고 다른 앱을 닫은 뒤 다시 점검하세요.')
-    }
-    await pause(0.1)
-  }
-  const opened = since(began), view = frame.contentWindow!, started = performance.now()
-  let frames = 0
-  const count = () => {
-    frames += 1
-    view.requestAnimationFrame(count)
-  }
-  view.requestAnimationFrame(count)
-  for (const button of ['zoom-in', 'zoom-in', 'zoom-out', 'zoom-out']) {
-    view.document.getElementById(button)?.click()
-    await pause(1)
-  }
-  const pace = Math.round(frames / (performance.now() - started) * 1000), found = `${opened}에 열림, 초당 ${pace}장면`
-  return pace >= 20 ? { name: '3D 지도', result: '정상', found } : problem(found, '다른 앱을 닫고 다시 점검하세요. 그래도 끊기면 지도 화면에서 2D를 고르세요.')
-}
-
 export async function checkStorage(): Promise<Finding> {
   const problem = (found: string, next: string): Finding => ({ name: '저장 공간', result: '문제', found, next })
   if (!navigator.cookieEnabled) return problem('쿠키가 꺼짐', '브라우저 설정에서 쿠키를 켜야 참가할 수 있습니다.')

@@ -3,7 +3,7 @@ Prints the result panel: its last 2,500 characters, or all of it with --full (ne
 import os,sys,time,base64
 import safari
 sql=open(sys.argv[1],encoding='utf8').read(); b=base64.b64encode(sql.encode()).decode()
-w=safari.opened(os.environ['LQ_NEON_EDITOR'])
+w=safari.opened(os.environ.get('LQ_NEON_EDITOR') or sys.exit('LQ_NEON_EDITOR=<SQL 편집기 주소>를 지정하세요.'))
 try:
     for _ in range(30):
         time.sleep(1)

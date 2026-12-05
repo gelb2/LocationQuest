@@ -4,6 +4,8 @@ import { ClosePlaceForm, PlaceAvailabilityForm, PlaceForm } from '@/features/man
 import { editablePlace } from '@/features/manage-places/web.server'
 import { OutdatedCourses } from '@/features/manage-quests'
 import { outdatedCourses } from '@/features/manage-quests/server/editions'
+import { skipReasonsLabel } from '@/entities/quest/contract'
+import { placeSkips } from '@/entities/quest/web.server'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { hasRole, readActor } from '@/shared/server/auth'
 
@@ -17,11 +19,12 @@ export default async function EditPlace({ params, searchParams }: { params: Prom
     if (error instanceof HttpError) notFound()
     throw error
   }
-  const [outdated, canPublish] = await Promise.all([outdatedCourses(), hasRole(actor.accountId, 'quest_publisher')])
+  const [outdated, canPublish, [skipped] = []] = await Promise.all([outdatedCourses(), hasRole(actor.accountId, 'quest_publisher'), placeSkips(place.target.placeId)])
   return <section className="sheet operator-sheet">
     <nav aria-label="운영 경로"><Link href="/admin/places">장소 관리</Link></nav>
     <h1>{place.details.name}</h1>
     {(await searchParams).saved && <p role="status">장소를 공개했습니다.</p>}
+    {skipped && <p role="status" className="state failed">최근 30일에 참가자 {skipped.people}명이 건너뛰었습니다. {skipReasonsLabel(skipped.reasons)}</p>}
     <OutdatedCourses courses={outdated.filter(course => course.places.some(item => item.id === place.target.placeId))} canPublish={canPublish} />
     <div className="quest-workspace">
       <section>
