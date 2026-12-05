@@ -260,6 +260,13 @@
       "when": 1796466421809,
       "tag": "037_source_versions",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796472545954,
+      "tag": "038_operator_enrollment",
+      "breakpoints": true
     }
   ]
 }

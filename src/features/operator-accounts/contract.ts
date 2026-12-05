@@ -13,4 +13,16 @@ export interface OperatorAccount {
     reason: string
     occurredAt: string
   }[]
+  /** Null for an account signed in only through OpenID Connect, which has no authenticator. */
+  nickname: string | null
+  enrolled: boolean
+  codeExpiresAt: string | null
+  enrollments: {
+    id: number
+    actorId: string | null
+    actorName: string | null
+    removed: boolean
+    reason: string
+    occurredAt: string
+  }[]
 }

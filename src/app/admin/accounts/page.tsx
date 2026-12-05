@@ -1,10 +1,13 @@
 import { notFound } from 'next/navigation'
 import { findAccount } from '@/entities/account/web.server'
-import { RoleForm } from '@/features/operator-accounts'
+import { EnrollmentForm, RoleForm } from '@/features/operator-accounts'
 import { readOperatorAccount } from '@/features/operator-accounts/web.server'
 import { HttpError } from '@/shared/http/response'
 import { operatorRoleLabel } from '@/shared/operator-roles'
 import { hasRole, readActor } from '@/shared/server/auth'
+
+const when = (value: string) => new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short',
+  timeZone: 'Asia/Seoul' }).format(new Date(value))
 
 export default async function OperatorAccounts({ searchParams }: { searchParams: Promise<{ account?: string }> }) {
   const actor = await readActor()
@@ -21,14 +24,29 @@ export default async function OperatorAccounts({ searchParams }: { searchParams:
       <h2>현재 권한</h2>
       <p>{account.roles.length ? account.roles.map(role => operatorRoleLabel[role]).join(' · ') : '부여된 운영 권한 없음'}</p>
       <RoleForm key={account.accountId} account={account} />
+      <h2>인증 앱</h2>
+      {!account.nickname ? <p>닉네임을 등록하지 않은 계정입니다. 인증 앱 대신 OpenID Connect 운영 로그인을 씁니다.</p> : <>
+        <p>{account.enrolled ? '등록함' : account.codeExpiresAt ? `등록 전 · 등록 코드는 ${when(account.codeExpiresAt)}까지 쓸 수 있음`
+          : '등록 전 · 쓸 수 있는 등록 코드 없음'}</p>
+        {account.accountId === actor.accountId ? <p>본인의 인증 앱은 다른 최고관리자가 해제합니다.</p>
+          : <EnrollmentForm key={account.accountId} account={account} />}
+      </>}
       <h2>최근 권한 변경</h2>
       {account.audit.length ? <ol className="operator-history">{account.audit.map(event => <li key={event.version}>
         <span>{operatorRoleLabel[event.role]} {event.granted ? '부여' : '철회'}</span>
         <p>{event.reason}</p>
-        <time dateTime={event.occurredAt}>{new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short',
-          timeZone: 'Asia/Seoul' }).format(new Date(event.occurredAt))}</time>
+        <time dateTime={event.occurredAt}>{when(event.occurredAt)}</time>
         <div>{event.actorId ? `담당 ${event.actorName ?? event.actorId}` : '최초 등록'}</div>
       </li>)}</ol> : <p>권한 변경 기록이 없습니다.</p>}
+      {account.enrollments.length > 0 && <>
+        <h2>인증 앱 기록</h2>
+        <ol className="operator-history">{account.enrollments.map(event => <li key={event.id}>
+          <span>{event.removed ? '인증 앱 등록 해제 · 등록 코드 발급' : '등록 코드 발급'}</span>
+          <p>{event.reason}</p>
+          <time dateTime={event.occurredAt}>{when(event.occurredAt)}</time>
+          <div>{event.actorId ? `담당 ${event.actorName ?? event.actorId}` : 'DB 소유자'}</div>
+        </li>)}</ol>
+      </>}
     </>}
   </section>
 }
