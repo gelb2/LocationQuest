@@ -47,12 +47,15 @@ def check_team_artifacts(browser=False):
         script.write_text(f"""HERE={main}/.agents/team; cd {server}; . "$HERE/common.sh"; WT={server}
 start_run server
 echo "$1" > "$LOG/web"; touch "$TMPDIR/left-behind"
+node -e 'require("node:module").enableCompileCache(); require(process.argv[1])' {base}/module.cjs
 case "$1" in
   fail) exit 1 ;;
   hold) python3 -c 'import sys, time; time.sleep(60)' "$TMPDIR/browser-profile" > /dev/null 2>&1 & echo $! > {base}/holder; exit 0 ;;
   wait) echo started > {base}/started; while :; do sleep 0.2; done ;;
 esac
 """)
+
+        (base / "module.cjs").write_text("module.exports = 1;\n")
 
         def run(argument):
             return subprocess.run(["bash", str(script), argument], env=env, capture_output=True, text=True, timeout=60)
@@ -62,7 +65,9 @@ esac
 
         out = run("ok")
         assert out.returncode == 0 and (team / "log-server/last-success/web").read_text() == "ok\n" and runs() == [], out.stdout + out.stderr
-        assert "left in its temporary folder: left-behind" in out.stdout and "still running from this run: none" in out.stdout, out.stdout
+        assert "left in its temporary folder: left-behind\n" in out.stdout and "still running from this run: none" in out.stdout, out.stdout
+        # Node's compile cache stays out of the run folder, in one folder the runs share.
+        assert any((team / "cache/node-compile-cache").rglob("*")), list(team.rglob("*"))
         out = run("fail")
         assert out.returncode == 1 and (team / "log-server/last-failure/web").read_text() == "fail\n" and runs() == [], out.stdout
         assert (team / "log-server/last-success/web").read_text() == "ok\n"
@@ -97,13 +102,15 @@ esac
         write(team / "log-graphics/old.jpg", 300_000, 300)
         write(team / "log-graphics/new.jpg", 300_000)
         write(team / "log-server/last-success/web", 300_000, 300)
+        write(team / "cache/node-compile-cache/v22/entry", 400_000)
         out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--own", str(server),
                               "--limit-mb", "0.5", "--cache-mb", "0.3"], env=env, capture_output=True, text=True, timeout=60)
         assert out.returncode == 0, out.stderr
-        gone = {path for path in ("main/.next/cache", "server/.next/cache", "state/log-graphics/old.jpg") if not (base / path).exists()}
+        gone = {path for path in ("main/.next/cache", "server/.next/cache", "state/log-graphics/old.jpg", "state/cache/node-compile-cache")
+                if not (base / path).exists()}
         kept = {path for path in ("server/public/game-map/index.js", "main/game-map/.terrain-cache/source.bin", "main/src/page.ts",
                                   "state/log-graphics/new.jpg", "state/log-server/last-success/web") if (base / path).exists()}
-        assert len(gone) == 3 and len(kept) == 5 and runs() == [], (gone, kept, runs(), out.stdout)
+        assert len(gone) == 4 and len(kept) == 5 and runs() == [], (gone, kept, runs(), out.stdout)
         assert "local outputs: reports 1MB, builds 0MB, limit 0.5MB each" in out.stdout and "ended run" in out.stdout, out.stdout
 
         # 3. SIGTERM to a check closes its Playwright Chromium: no browser process and no profile folder stay.

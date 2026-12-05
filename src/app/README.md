@@ -6,7 +6,7 @@
 
 | 경로 | 담당 정본 |
 | --- | --- |
-| 홈 [`page.tsx`](page.tsx), 코스 [`runs/`](runs/), 미션 [`quests/`](quests/) | [퀘스트 발급](../../QUEST-SYSTEM-CANON.md) · [시간 제한·사진 접수](../../TIMED-QUEST-EVIDENCE-CANON.md) |
+| 홈 [`page.tsx`](page.tsx)와 미리 만든 방문자 홈 [`visitor/`](visitor/), 코스 [`runs/`](runs/), 미션 [`quests/`](quests/) | [퀘스트 발급](../../QUEST-SYSTEM-CANON.md) · [시간 제한·사진 접수](../../TIMED-QUEST-EVIDENCE-CANON.md) |
 | 순위 [`ranking/`](ranking/) | [순위와 완료 기록](../../QUEST-SYSTEM-CANON.md#순위와-완료-기록) |
 | 본인 정보 [`account/`](account/), 처리방침 [`privacy/`](privacy/), 위치 약관 [`location-terms/`](location-terms/) | [개인정보와 위치정보](../../PRIVACY-CANON.md) |
 | 장소 제보 [`places/`](places/) | [장소 데이터](../../PLACE-DATA-CANON.md#등록수정-정책) |

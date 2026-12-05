@@ -2,6 +2,8 @@
 from html.parser import HTMLParser
 import re
 
+from check_web_oidc import HOST
+
 
 class Scripts(HTMLParser):
     def __init__(self, html):
@@ -41,7 +43,25 @@ def check_operator_headers(request):
     nonce = re.search(r"'nonce-([A-Za-z0-9+/=]+)'", headers["content-security-policy"]).group(1)
     assert status == 200 and all(script.get("nonce") == nonce for script in Scripts(html).scripts)
     assert "camera=(self)" in headers["permissions-policy"] and headers["x-content-type-options"] == "nosniff"
+    # The visitor home made ahead at the web origin: one page for every visitor, so no nonce. A session cookie or the query the home
+    # reads gets the page rendered for the request, and a request cannot mark itself as a visitor.
+    seen = []
+    for _ in range(2):
+        status, headers, html = request("GET", "/", Host=HOST)
+        headers = {name.lower(): value for name, value in headers.items()}
+        policy = headers["content-security-policy"]
+        assert status == 200 and "nonce-" not in policy and "script-src 'self' 'unsafe-inline';" in policy and "frame-ancestors 'none'" in policy
+        assert "s-maxage=1800" in headers["cache-control"] and "/game-map/index.html" in html
+        seen.append(headers["x-nextjs-cache"])
+    assert seen[-1] == "HIT", seen
+    for extra in ({"Cookie": "lq_session=x"}, {"Cookie": "__Host-lq-session=x", "x-lq-visitor-home": "1"}):
+        status, headers, _ = request("GET", "/", Host=HOST, **extra)
+        headers = {name.lower(): value for name, value in headers.items()}
+        assert status == 200 and "'nonce-" in headers["content-security-policy"] and "x-nextjs-cache" not in headers, extra
+    for path in ("/?region=x", "/?next=/ranking"):
+        assert "'nonce-" in dict((k.lower(), v) for k, v in request("GET", path, Host=HOST)[1].items())["content-security-policy"], path
+    assert request("GET", "/visitor/home", Host=HOST)[0] == 404
     _, headers, _ = request("GET", "/game-map/index.html")
     headers = {name.lower(): value for name, value in headers.items()}
     assert "content-security-policy" not in headers and headers["x-frame-options"] == "SAMEORIGIN"
-    print("운영·참가자 HTML의 요청별 nonce, 스크립트 일치, 운영 API와 게임 지도의 정책 범위를 확인했습니다.")
+    print("운영·참가자 HTML의 요청별 nonce, 스크립트 일치, 미리 만든 방문자 첫 화면의 정책과 캐시, 운영 API와 게임 지도의 정책 범위를 확인했습니다.")
