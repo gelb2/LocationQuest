@@ -97,11 +97,12 @@ def check_anonymous_accounts(request, query, fixture_id, oidc, logs):
     now = int(time.time()) // 30
     expect(403, operator, {"code": totp(secret, now), "secret": secret}, recovered)
     query("SELECT grant_first_super_admin('경안천WALKER', '첫 관리자 시험')")
+    enrollment = query("SELECT issue_operator_enrollment_by_owner('경안천WALKER', '첫 관리자 시험')")
     assert "인증 앱 코드" in call("GET", "/admin", cookie=recovered)[1]
     assert call("GET", "/admin/accounts", cookie=recovered)[0] == 404
     expect(401, operator, {"code": totp(secret, now - 9), "secret": secret}, recovered)
     now = int(time.time()) // 30
-    expect(200, operator, {"code": totp(secret, now), "secret": secret}, recovered)
+    expect(200, operator, {"code": totp(secret, now), "secret": secret, "enrollmentCode": enrollment}, recovered)
     assert "최고관리자" in call("GET", "/admin", cookie=recovered)[1]
     assert call("GET", "/admin/accounts?account=" + urlencode({"": "경안천Walker"})[1:], cookie=recovered)[0] == 200
     _, second = expect(200, login, changed)
@@ -114,7 +115,7 @@ def check_anonymous_accounts(request, query, fixture_id, oidc, logs):
 
     for path in logs:
         contents = path.read_text()
-        for value in (changed["password"], code, renewed["recoveryCode"], secret, guest.split("=", 1)[1]):
+        for value in (changed["password"], code, renewed["recoveryCode"], secret, enrollment, guest.split("=", 1)[1]):
             assert value not in contents, path.name
     query(f"""DELETE FROM account_roles WHERE account_id = '{account}';
               DELETE FROM participant_web_sessions;

@@ -61,7 +61,25 @@ def check_operator_headers(request):
     for path in ("/?region=x", "/?next=/ranking"):
         assert "'nonce-" in dict((k.lower(), v) for k, v in request("GET", path, Host=HOST)[1].items())["content-security-policy"], path
     assert request("GET", "/visitor/home", Host=HOST)[0] == 404
+    # Inline scripts run only on that page: every other page at the web origin, even without a session and with the mark forged,
+    # gets a nonce, and nothing outside the pages allows scripts at all.
+    for path in ("/ranking", "/check", "/privacy", "/location-terms", "/account", "/account/data", "/places/report",
+                 "/runs/x", "/quests/x", "/admin", "/admin/places", "/index", "/./?signin=1"):
+        _, headers, _ = request("GET", path, Host=HOST, **{"x-lq-visitor-home": "forged"})
+        policy = dict((k.lower(), v) for k, v in headers.items())["content-security-policy"]
+        assert "'nonce-" in policy and "'unsafe-inline'" not in policy.split("script-src", 1)[1].split(";", 1)[0], path
+    for path in ("/api/health", "/api/places/x", "/api/admin/place-submissions", "/mcp", "/.well-known/oauth-protected-resource/mcp"):
+        _, headers, _ = request("GET", path, Host=HOST, **{"x-lq-visitor-home": "forged"})
+        headers = {name.lower(): value for name, value in headers.items()}
+        assert headers["content-security-policy"].startswith("default-src 'none'; frame-ancestors 'none'"), path
+    # HTTPS only for two years, and the referrer policy of each kind of page.
+    for path, referrer in (("/", "strict-origin-when-cross-origin"), ("/ranking", "strict-origin-when-cross-origin"),
+                           ("/admin", "same-origin"), ("/api/health", "strict-origin-when-cross-origin")):
+        headers = {name.lower(): value for name, value in request("GET", path, Host=HOST)[1].items()}
+        assert headers["strict-transport-security"] == "max-age=63072000" and headers["referrer-policy"] == referrer, path
     _, headers, _ = request("GET", "/game-map/index.html")
     headers = {name.lower(): value for name, value in headers.items()}
     assert "content-security-policy" not in headers and headers["x-frame-options"] == "SAMEORIGIN"
-    print("운영·참가자 HTML의 요청별 nonce, 스크립트 일치, 미리 만든 방문자 첫 화면의 정책과 캐시, 운영 API와 게임 지도의 정책 범위를 확인했습니다.")
+    assert "camera=()" in headers["permissions-policy"] and "geolocation=(self)" in headers["permissions-policy"]
+    print("운영·참가자 HTML의 요청별 nonce, 스크립트 일치, 미리 만든 방문자 첫 화면의 정책과 캐시, 인라인 스크립트가 그 화면에만 허용되는지, "
+          "HSTS·Referrer 정책, API와 게임 지도의 정책 범위를 확인했습니다.")

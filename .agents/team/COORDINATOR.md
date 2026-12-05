@@ -54,6 +54,7 @@ develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sq
 | `<팀 상태 폴더>/wt/product` | `feat/product-N` | 같음 | 같음 |
 | `<팀 상태 폴더>/wt/graphics` | `feat/graphics-N` | 같음 | 같음 |
 | `<팀 상태 폴더>/wt/cms` | `feat/cms-N` | 같음 | 같음 |
+| `<팀 상태 폴더>/wt/cms2` | `feat/cms2-N` | CMS 납품 기능 3·4·5·6·10번이 develop·main에 머지되고 담당 에이전트가 멈춘 뒤 | 그 배포가 READY가 된 직후 또는 팀 작업을 끝내기 전 |
 | `<팀 상태 폴더>/wt/coordinator` | `feat/coordinator-N` | 조정자 문서 변경이 develop·main에 머지된 뒤 | 그 배포가 READY가 된 직후 |
 
 팀 상태 폴더는 `LQ_TEAM_STATE`(없으면 `<git 공통 폴더>/team`)다. 팀 작업을 끝낼 때 각 폴더에서 미커밋 변경이 없는지 보고 `git worktree remove <경로>`로 지운 뒤, 미커밋 0·머지 안 된 로컬 브랜치 0·워크트리 0(기준 폴더 제외)을 커밋 해시와 함께 보고한다.

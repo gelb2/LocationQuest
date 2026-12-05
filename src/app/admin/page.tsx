@@ -1,8 +1,8 @@
 import Link from '@/shared/ui/Link'
 import { headers } from 'next/headers'
-import { accountProfile } from '@/entities/account/web.server'
 import { placeSkips } from '@/entities/quest/web.server'
 import { OperatorCodeForm } from '@/features/operator-accounts'
+import { readOwnEnrollment } from '@/features/operator-accounts/web.server'
 import { outdatedCourses } from '@/features/manage-quests/server/editions'
 import { pendingPlaceSubmissions } from '@/features/manage-places/web.server'
 import { missingPlaces } from '@/features/manage-sources/web.server'
@@ -25,7 +25,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     roles.includes('place_admin') ? missingPlaces() : undefined,
   ])
   const pending = actor && !actor.operatorVerified && (await readOperatorRoles(actor.accountId)).length > 0
-    ? await accountProfile(actor.accountId) : undefined
+    ? await readOwnEnrollment(actor.accountId) : undefined
   return <section className="sheet operator-sheet narrow">
     <h1>운영 관리</h1>
     {roles.length > 0 && <p>{roles.map(role => operatorRoleLabel[role]).join(' · ')}</p>}
@@ -45,7 +45,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     </form>}
     {!actor?.operatorVerified && (await searchParams).signin === 'retry' && <p role="status">운영 로그인을 마치지 못했습니다.</p>}
     {actor?.operatorVerified && roles.length === 0 && <p>부여된 운영 권한이 없습니다.</p>}
-    {pending?.nickname && <OperatorCodeForm enrolled={pending.operatorReady} nickname={pending.nickname} />}
+    {pending?.nickname && <OperatorCodeForm enrolled={pending.enrolled} nickname={pending.nickname} codeReady={pending.codeReady} />}
     {!actor?.operatorVerified && !pending?.nickname && <p><Link href="/account">운영 계정으로 로그인</Link></p>}
   </section>
 }

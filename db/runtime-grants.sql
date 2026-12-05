@@ -64,10 +64,10 @@ GRANT SELECT ON
   place_sources, place_version_sources, place_submissions, programs, program_participations,
   quest_issues, quest_missed_attempts, quest_skips, capture_sessions, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
   course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, race_friends, screen_failures, schema_migrations,
-  source_snapshots, place_candidates
+  source_snapshots, place_candidates, operator_enrollment_audit, operations_settings, operations_settings_audit
 TO :"lq_web_role";
 
-GRANT SELECT (account_id, nickname, operator_ready) ON account_credentials TO :"lq_web_role";
+GRANT SELECT (account_id, nickname, operator_ready, enroll_expires_at) ON account_credentials TO :"lq_web_role";
 GRANT SELECT (run_id, definition_id) ON course_slots TO :"lq_web_role";
 GRANT INSERT, DELETE, UPDATE (expires_at) ON participant_web_sessions TO :"lq_web_role";
 GRANT INSERT ON race_friends TO :"lq_web_role";
@@ -84,9 +84,10 @@ GRANT EXECUTE ON FUNCTION
   submit_place(uuid,text,uuid,uuid,jsonb,text), review_place_submission(uuid,uuid,text,text,text),
   create_anonymous_account(), register_nickname(uuid,text,text,bytea), begin_nickname_login(text), finish_nickname_login(uuid,text),
   recover_nickname(text,bytea,text,bytea), link_sns(uuid,text,text,text), join_open_program(uuid,uuid),
-  enroll_operator_code(uuid,text), begin_operator_code(uuid), finish_operator_code(uuid,bytea,bigint),
+  enroll_operator_code(uuid,text), enroll_operator_code(uuid,text,bytea), begin_operator_code(uuid), finish_operator_code(uuid,bytea,bigint),
   change_place_availability(uuid,uuid,boolean,text), cancel_place_missions(uuid,uuid,text),
-  change_operator_role(uuid,uuid,text,boolean,integer,text), lock_quest_operator(uuid,text[]),
+  change_operator_role(uuid,uuid,text,boolean,integer,text), change_operator_role(uuid,uuid,text,boolean,integer,text,bytea),
+  issue_operator_enrollment(uuid,uuid,integer,text,bytea), lock_quest_operator(uuid,text[]),
   create_quest_program(uuid,uuid,text,boolean), register_quest_participant(uuid,uuid,uuid),
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[]),
   receive_source_snapshot(uuid,uuid,jsonb,text,jsonb), decide_place_candidate(uuid,uuid,integer,text,text,text,text),
@@ -94,7 +95,8 @@ GRANT EXECUTE ON FUNCTION
   source_names_agree(text,text), source_shape_points(double precision,double precision,jsonb,double precision,double precision),
   source_point_segment_m(double precision,double precision,double precision,double precision,double precision,double precision),
   source_segment_gap_m(double precision,double precision,double precision,double precision,double precision,double precision,double precision,double precision),
-  source_shape_gap_m(double precision,double precision,jsonb,double precision,double precision,jsonb), source_second_source_m(place_candidates,place_candidates)
+  source_shape_gap_m(double precision,double precision,jsonb,double precision,double precision,jsonb), source_second_source_m(place_candidates,place_candidates),
+  change_operations_settings(uuid,integer,boolean,boolean,boolean,text)
 TO :"lq_web_role";
 
 GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), approve_located_evidence(integer), hold_blank_photo(uuid,uuid), finish_evidence_job(uuid,uuid,text,text,text),
