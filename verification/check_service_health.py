@@ -74,6 +74,7 @@ def check_service_health(request, query, app_log, guarded_node, owner_env, worke
     """, WEB_ROLE, WORKER_ROLE, rights], cwd=ROOT, env={**owner_env, "DATABASE_URL": owner_env["DATABASE_URL"].replace("/postgres?", "/by_hand?")},
         text=True, timeout=30).strip()
     by_hand, by_hand_record = json.loads(by_hand)
+    by_hand = by_hand.strip()  # as psql's output below, which loses the space after the last column without rights
     expected = query(rights)
     assert WEB_ROLE + "=X/" in by_hand and by_hand == expected, set(by_hand.split("|")) ^ set(expected.split("|"))
     # The editor's steps leave the same drizzle record as the baseline of the full database.
