@@ -552,6 +552,7 @@ def verify(port):
                 assert 'approved"' in html and "다음 미션 보기" in html
                 subprocess.run(["node", "verification/check-far-offer.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 subprocess.run(["node", "verification/check-taps.mjs", origin], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
+                subprocess.run(["node", "verification/check-sound.mjs"], cwd=ROOT, check=True, timeout=90)
                 browser_phase("next", issue)
                 following = query("SELECT issue_id FROM quest_issues WHERE state = 'issued'")
                 query(f"""

@@ -1,10 +1,11 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { Icon } from '@/shared/ui/Icon'
+import { celebrate } from '@/shared/ui/sound'
 import { within } from '@/shared/ui/within'
 
-/** Opening the result collects the points. A repeated request keeps the first one. */
-export function ClaimReward({ awardId, points, claimed }: { awardId: string; points: number; claimed: boolean }) {
+/** Opening the result collects the points. A repeated request keeps the first one. `rose` is a new grade, `complete` the last place of the course. */
+export function ClaimReward({ awardId, points, claimed, rose = false, complete = false }: { awardId: string; points: number; claimed: boolean; rose?: boolean; complete?: boolean }) {
   const [failed, setFailed] = useState(false)
   async function claim() {
     setFailed(false)
@@ -13,7 +14,7 @@ export function ClaimReward({ awardId, points, claimed }: { awardId: string; poi
   useEffect(() => {
     if (claimed) return
     void claim()
-    if (navigator.userActivation?.hasBeenActive && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.([0, 160, 60, 60, 180])
+    celebrate('award:' + awardId, { rose, complete })
   }, [])
 
   return failed ? <p role="status" className="distance">점수를 받지 못했습니다. <button type="button" className="secondary" onClick={claim}>점수 다시 받기</button></p>
