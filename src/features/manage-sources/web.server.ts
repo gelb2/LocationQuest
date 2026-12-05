@@ -8,7 +8,7 @@ import { readOperatorRoles, requireOperatorActor } from '@/shared/server/auth'
 import { db } from '@/shared/server/postgres'
 import { findDataset, mapSource, maxSourceBytes, SourceFileError } from './datasets'
 import { composeCourse, type ComposablePlace } from './compose'
-import { missionSeconds } from './walk'
+import { missionSeconds } from '@/entities/quest/walk'
 import type { CandidateDetail, CandidateRow, MissingPlace, SnapshotChange, SnapshotDetail, SnapshotRow } from './contract'
 
 export const sourceRoles: OperatorRole[] = ['place_admin', 'quest_editor']
