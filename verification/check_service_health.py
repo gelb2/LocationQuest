@@ -51,7 +51,7 @@ def check_service_health(request, query, app_log, guarded_node, owner_env, worke
         import pg from 'pg';
         const [web, worker, rights] = process.argv.slice(1), client = new pg.Client({ connectionString: process.env.DATABASE_URL });
         await client.connect();
-        const names = readdirSync('db/migrations').sort(), last = Number(names.pop().slice(0, 3));
+        const names = readdirSync('db/migrations').filter(name => /^\\d{3}_.*\\.sql$/u.test(name)).sort(), last = Number(names.pop().slice(0, 3));
         for (const name of names) await client.query(readFileSync('db/migrations/' + name, 'utf8'));
         const print = version => execFileSync(process.execPath, ['scripts/apply-migrations.mjs', '--sql', web, worker, String(version)], { encoding: 'utf8' });
         await client.query(print(last - 2)).then(() => { throw new Error('A wrong version was accepted'); }, error => { if (!error.message.includes('적용된 판본')) throw error; });
