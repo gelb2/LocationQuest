@@ -89,6 +89,10 @@ test('every part of every tile names its neighbourhood: a course region in its f
   const frame = tileFrame(index, 'gyeongan'), named = areaNamer(areas, frame);
   assert.equal(named(0, 0), '경안천 수변');
   assert.equal(named(...frame.point(127.1751579, 37.3468404)), '능평동');
+  // Hills far from any shop take the dong whose boundary holds them; the nearest shop named them 남한산성면, 퇴촌면 and 초월읍.
+  assert.equal(named(...frame.point(127.29273, 37.45635)), '퇴촌면');
+  assert.equal(named(...frame.point(127.35531, 37.49727)), '남종면');
+  assert.equal(named(...frame.point(127.33845, 37.36757)), '곤지암읍');
   assert.equal(named(...frame.point(127.10, 37.40)), '', 'Seongnam, past the city boundary');
   assert.equal(named(1e6, 1e6), '', 'no tile');
 });
