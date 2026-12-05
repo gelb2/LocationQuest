@@ -36,11 +36,14 @@ export function woodland(data) {
   const estate = within(data.structures.buildings.filter(isTower), 24), walls = within(data.structures.buildings, 8, 5.2);
   const places = data.places.landmarks.filter(place => place.point && !place.live);
   // Before its surroundings arrive a region plants only what opens with it. With them, only the surroundings.
-  const opens = opensWithRegion(data), early = !data.complete;
+  // A tile plants on the city grid and only on its own square, so neighbours meet without a seam.
+  const { anchor, bounds } = data.manifest, [ax, az] = anchor ?? [0, 0];
+  const opens = anchor ? (x, z) => x >= bounds[0] && x < bounds[2] && z >= bounds[1] && z < bounds[3] : opensWithRegion(data), early = anchor ? true : !data.complete;
+  const first = (edge, shift) => anchor ? Math.ceil((edge + pitch + shift) / pitch) * pitch - shift : edge + pitch;
   const trees = [];
-  for (let z = north + pitch; z < north + (rows - 1) * cell - pitch; z += pitch) {
-    for (let x = west + pitch; x < west + (cols - 1) * cell - pitch; x += pitch) {
-      const seed = hashId('wood:' + Math.round(x) + ':' + Math.round(z));
+  for (let z = first(north, az); z < north + (rows - 1) * cell - pitch; z += pitch) {
+    for (let x = first(west, ax); x < west + (cols - 1) * cell - pitch; x += pitch) {
+      const seed = hashId('wood:' + Math.round(x + ax) + ':' + Math.round(z + az));
       const px = x + (seed % 100 / 100 - .5) * 8, pz = z + ((seed >>> 8) % 100 / 100 - .5) * 8;
       const chance = (seed >>> 16) % 100;
       const kind = covered(px, pz);

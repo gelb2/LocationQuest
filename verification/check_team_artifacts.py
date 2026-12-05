@@ -1,6 +1,7 @@
 """Run folders of the team scripts after a success, a failure, Ctrl-C and SIGTERM, the local output limits, and a check browser
 that SIGTERM closes. Everything happens in a disposable folder.
 정본: [로컬 산출물 보관](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-산출물-보관) · [검사 브라우저](../INFRASTRUCTURE-MIGRATION-CANON.md#검사-브라우저)"""
+import importlib.util
 import os
 from pathlib import Path
 import shutil
@@ -209,15 +210,58 @@ esac
         write(team / "log-graphics/new.jpg", 300_000)
         write(team / "log-server/last-success/web", 300_000, 300)
         write(team / "cache/node-compile-cache/v22/entry", 400_000)
-        out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--own", str(server),
-                              "--limit-mb", "0.5", "--cache-mb", "0.3"], env=env, capture_output=True, text=True, timeout=60)
+        # 2026-12-06 the earlier version removed graphics' OpenStreetMap extracts in log-graphics/s3, an hour after each was written,
+        # while the job reading them still ran. A folder under log-* with source data or a marker stays whole, and so does one in use.
+        old = 300
+        write(team / "log-graphics/s3/osm/tile-086.json", 300_000, old)
+        write(team / "log-graphics/s3/diag.py", 10_000, old)
+        write(team / "log-graphics/s3/look.png", 300_000, old)
+        write(team / "log-graphics/marked/.keep-source", 0, old)
+        write(team / "log-graphics/marked/cap.png", 300_000, old)
+        write(team / "log-graphics/busy/cap.png", 300_000, old)
+        write(team / "log-graphics/busy/progress.log", 10)
+        write(team / "log-graphics/held/cap.png", 300_000, old)
+        write(team / "log-graphics/held/progress.txt", 10, old)
+        write(team / "log-graphics/named/cap.png", 300_000, old)
+        write(team / "log-graphics/caps/a.jpg", 300_000, old)
+        write(team / "log-graphics/caps/run.sh", 10_000, old)
+        write(team / "log-product/s1/build", 300_000, old)
+        # One process holds a file open without naming the folder, another names the folder in its arguments.
+        holding = subprocess.Popen(["python3", "-c", "import os, time; f = open(os.environ['HELD']); print('open', flush=True); time.sleep(120)"],
+                                   env={**env, "HELD": str(team / "log-graphics/held/progress.txt")}, stdout=subprocess.PIPE, text=True)
+        naming = subprocess.Popen(["python3", "-c", "import time; time.sleep(120)", str(team / "log-graphics/named")])
+        try:
+            assert holding.stdout.readline().strip() == "open"
+            out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--own", str(server),
+                                  "--limit-mb", "0.5", "--cache-mb", "0.3"], env=env, capture_output=True, text=True, timeout=300)
+        finally:
+            for process in (holding, naming):
+                process.terminate()
+                process.wait(timeout=30)
         assert out.returncode == 0, out.stderr
-        gone = {path for path in ("main/.next/cache", "server/.next/cache", "state/log-graphics/old.jpg", "state/cache/node-compile-cache")
-                if not (base / path).exists()}
-        kept = {path for path in ("server/public/game-map/index.js", "main/game-map/.terrain-cache/source.bin", "main/src/page.ts",
-                                  "state/log-graphics/new.jpg", "state/log-server/last-success/web") if (base / path).exists()}
-        assert len(gone) == 4 and len(kept) == 5 and runs() == [], (gone, kept, runs(), out.stdout)
-        assert "local outputs: reports 1MB, builds 0MB, limit 0.5MB each" in out.stdout and "ended run" in out.stdout, out.stdout
+        removed = ("main/.next/cache", "server/.next/cache", "state/log-graphics/old.jpg", "state/cache/node-compile-cache",
+                   "state/log-graphics/caps/a.jpg", "state/log-product/s1/build")
+        stayed = ("server/public/game-map/index.js", "main/game-map/.terrain-cache/source.bin", "main/src/page.ts",
+                  "state/log-graphics/new.jpg", "state/log-server/last-success/web", "state/log-graphics/s3/osm/tile-086.json",
+                  "state/log-graphics/s3/diag.py", "state/log-graphics/s3/look.png", "state/log-graphics/marked/cap.png",
+                  "state/log-graphics/busy/cap.png", "state/log-graphics/held/cap.png", "state/log-graphics/named/cap.png",
+                  "state/log-graphics/caps/run.sh")
+        gone, kept = [path for path in removed if not (base / path).exists()], [path for path in stayed if (base / path).exists()]
+        assert len(gone) == len(removed) and len(kept) == len(stayed) and runs() == [], (gone, kept, runs(), out.stdout)
+        assert "still over the limit" in out.stdout and "ended run" in out.stdout, out.stdout
+        # Each removal is recorded with its size; reports that were never there are not.
+        log = (team / "retention-log").read_text().splitlines()
+        logged = {line.split("\t")[2]: int(line.split("\t")[1]) for line in log}
+        assert logged[str(team / "log-graphics/caps/a.jpg")] == 300_000 and logged[str(team / "log-product/s1/build")] == 300_000, log
+        assert not any("s3" in path or "marked" in path or "held" in path or "named" in path or "busy" in path for path in logged), log
+        # A file or folder another process removed in the meantime is passed over.
+        spec = importlib.util.spec_from_file_location("retention", main / ".agents/team/tools/retention.py")
+        retention = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(retention)
+        notes = []
+        retention.remove(team / "log-graphics/s3/gone.py", notes, "test", team / "retention-log")
+        retention.remove(team / "log-graphics/gone-folder", notes, "test", team / "retention-log")
+        assert notes == [] and len((team / "retention-log").read_text().splitlines()) == len(log)
 
         # 3. SIGTERM to a check closes its Playwright Chromium: no browser process and no profile folder stay.
         if browser:
@@ -240,7 +284,8 @@ esac
     print("기준 폴더 따라가기: git pull은 브랜치 검사 중에 멈추면 파일만 앞섰고 다음 호출이 브랜치를 맞췄습니다. 새 순서는 검사가 멈추거나 거절해도 바뀐 것이 없고, "
           "브랜치와 파일 사이에서 멈춘 일은 다음 실행이 마쳤으며, 겹치는 수정이 있으면 움직이지 않았습니다.")
     print("팀 실행 폴더: 성공·실패·Ctrl-C·SIGTERM 뒤 로그는 역할의 마지막 성공·실패로 남고 실행 폴더는 지웠습니다. 실행이 띄운 프로세스가 남으면 폴더를 두고 알렸습니다. "
-          "보관 상한을 넘으면 다시 만들 수 있는 빌드와 오래된 캡처부터 지우고 최근 것·원천 자료·소스·마지막 로그는 남겼습니다."
+          "보관 상한을 넘으면 다시 만들 수 있는 빌드와 오래된 캡처·로그만 지우고 지운 경로와 크기를 기록했으며, 최근 것·원천 자료나 표시가 든 폴더·"
+          "열거나 인수로 쓰는 폴더·스크립트·소스·마지막 로그는 남겼고, 그사이 없어진 파일은 건너뛰었습니다."
           + (" SIGTERM을 받은 검사가 Playwright Chromium을 닫아 프로세스와 프로필 폴더가 남지 않았습니다." if browser else ""))
 
 

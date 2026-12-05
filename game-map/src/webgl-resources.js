@@ -82,7 +82,8 @@ export function keepOnGpuOnly(root) {
   const seen = new Set();
   root.traverse(object => {
     const { geometry } = object;
-    if (geometry && !object.isBatchedMesh && !seen.has(geometry) && geometry.attributes.position?.array) {
+    // A slot's pooled ground keeps its arrays, so the next tile is written into the same buffers.
+    if (geometry && !object.isBatchedMesh && !geometry.userData.pooled && !seen.has(geometry) && geometry.attributes.position?.array) {
       seen.add(geometry);
       geometry.boundingBox ?? geometry.computeBoundingBox();
       geometry.boundingSphere ?? geometry.computeBoundingSphere();

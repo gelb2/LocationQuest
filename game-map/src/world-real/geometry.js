@@ -126,7 +126,7 @@ export class PaintedBatch extends GeometryBatch {
   colors = new Growing(Float32Array);
 
   in(hex) {
-    const { r, g, b } = new THREE.Color(hex), part = Object.create(this), { colors } = this;
+    const { r, g, b } = hex.isColor ? hex : new THREE.Color(hex), part = Object.create(this), { colors } = this;
     part.triangle = (a1, b1, c1, uv) => {
       super.triangle(a1, b1, c1, uv);
       const at = colors.take(9), array = colors.array;
