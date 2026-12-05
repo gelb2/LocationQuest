@@ -2,6 +2,7 @@
 import type { MetadataRoute } from 'next'
 import { connection } from 'next/server'
 import { byListing } from '@/entities/quest/course'
+import { coursePath } from '@/entities/quest/course-facts'
 import { openCourses } from '@/features/anonymous-account/web.server'
 import { serviceProvider } from '@/shared/server/provider'
 import { webOrigin } from '@/shared/server/web-session/origin'
@@ -12,6 +13,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = webOrigin()
   if (!origin) return []
   const courses = [...await openCourses(null)].sort(byListing)
-  return [{ url: origin + '/' }, ...courses.map(course => ({ url: origin + '/runs/' + course.id })),
+  return [{ url: origin + '/' }, ...courses.map(course => ({ url: origin + coursePath(course.id) })),
     ...serviceProvider() ? [{ url: origin + '/privacy' }, { url: origin + '/location-terms' }] : []]
 }

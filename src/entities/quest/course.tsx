@@ -1,34 +1,17 @@
-import { durationLabel } from '@/shared/ui/quest-time'
 import { courseNotes } from './course-notes'
-import { approvalRadius, distanceLabel, metersPerMinute } from './distance'
+import { courseFacts, factLabels } from './course-facts'
+import { approvalRadius } from './distance'
 import { Icon } from '@/shared/ui/Icon'
 import { stillFile } from './place-still'
 
-const minutesPerPlace = 2
-
-export function courseMinutes(title: string | null, places: number) {
-  const note = courseNotes[title ?? '']
-  return note && Math.round((note.meters / metersPerMinute + places * minutesPerPlace) / 5) * 5
-}
-
-export const courseLevel = (minutes: number) => minutes <= 45 ? '쉬움' : minutes <= 90 ? '보통' : '어려움'
-
-/** Length, time and difficulty. Courses made in the operator screens only have a place count. */
+/** Length, time and difficulty from the shared course facts. Courses made in the operator screens only have a place count. */
 export function CourseFacts({ title, places }: { title: string | null; places: number }) {
-  const note = courseNotes[title ?? '']
-  if (!note) return <ul className="facts"><li><Icon name="place" />장소 {places}곳</li></ul>
-  const minutes = courseMinutes(title, places)!
+  const facts = courseFacts(title, places), label = factLabels(facts)
+  if (facts.minutes === undefined) return <ul className="facts"><li><Icon name="place" />장소 {places}곳</li></ul>
   return <ul className="facts">
-    <li><Icon name="place" /><span className="sr">장소 </span>{places}곳</li><li><Icon name="walk" /><span className="sr">거리 </span>{distanceLabel(note.meters)}</li>
-    <li><Icon name="clock" /><span className="sr">예상 시간 </span>{durationLabel(minutes * 60)}</li><li><Icon name="hill" /><span className="sr">난이도 </span>{courseLevel(minutes)}</li>
+    <li><Icon name="place" /><span className="sr">장소 </span>{places}곳</li><li><Icon name="walk" /><span className="sr">거리 </span>{label.distance}</li>
+    <li><Icon name="clock" /><span className="sr">예상 시간 </span>{label.time}</li><li><Icon name="hill" /><span className="sr">난이도 </span>{label.level}</li>
   </ul>
-}
-
-/** The course in one sentence for link previews and search: where, how many places, and the numbers on its card. */
-export function courseSummary(title: string | null, places: number) {
-  const note = courseNotes[title ?? ''], minutes = courseMinutes(title, places)
-  return `경기도 광주시에서 장소 ${places}곳을 걸어서 찾아가 사진을 찍는 코스입니다.` + (note && minutes ? ` 거리 ${distanceLabel(note.meters)}, 예상 시간 ${durationLabel(minutes * 60)}, 난이도 ${courseLevel(minutes)}.` : '')
-    + (note?.untimed ? ' 미션에 제한 시간이 없습니다.' : '')
 }
 
 /** The course map with its numbered photo points, 1200 by 630, made by db/places/build_share.mjs. */
