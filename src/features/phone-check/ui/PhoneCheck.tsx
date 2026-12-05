@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react'
 import type { Spot } from '@/entities/quest/distance'
 import { InstallButton } from '@/shared/ui/InstallButton'
-import { checkBrowser, checkCamera, checkInstalled, checkLocation, checkMap, checkPhoto, checkStorage, checkVibration, type Finding } from './checks'
+import { checkMap, deviceLine } from '../map-frames'
+import { checkBrowser, checkCamera, checkInstalled, checkLocation, checkPhoto, checkStorage, checkVibration, type Finding } from './checks'
 
 const looks = { 정상: 'state approved', 문제: 'state failed', 참고: 'state' }
 
@@ -35,12 +36,12 @@ export function PhoneCheck({ spots, version }: { spots: (Spot & { name: string }
     setStep('위치')
     add(await checkLocation(spots))
     setStep('3D 지도')
-    add(await checkMap(map.current!))
+    for (const finding of await checkMap(map.current!, spots)) add(finding)
     map.current!.src = 'about:blank'
     add(await checkStorage())
     add(checkInstalled())
     setStep('')
-    setReport(['LocationQuest 휴대폰 점검', new Date().toLocaleString('ko-KR') + ' · 앱 ' + version,
+    setReport(['LocationQuest 휴대폰 점검', new Date().toLocaleString('ko-KR') + ' · 앱 ' + version, await deviceLine(),
       ...found.map(({ name, result, found: seen, next }) => [result, name, seen].join(' · ') + (next ? ' → ' + next : '')), navigator.userAgent].join('\n'))
   }
 
@@ -66,7 +67,8 @@ export function PhoneCheck({ spots, version }: { spots: (Spot & { name: string }
     </> : <button type="button" className="wide" disabled={step !== ''} onClick={run}>{step ? step + ' 확인 중' : '점검 시작'}</button>}
     <div className="capture">
       <video ref={video} hidden={step !== '카메라'} muted playsInline />
-      <iframe ref={map} title="3D 지도" style={{ display: step === '3D 지도' ? 'block' : 'none', width: '100%', height: '65vh', border: 0 }} />
+      {/* The whole screen, as the map is when a mission opens it. A touch would end the flight being timed. */}
+      <iframe ref={map} title="3D 지도" style={{ display: step === '3D 지도' ? 'block' : 'none', position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 50, pointerEvents: 'none' }} />
     </div>
     {findings.map(({ name, result, found, next }) => <div key={name}>
       <p className={looks[result]}>{result === '문제' && '문제 · '}{name} · {found}</p>

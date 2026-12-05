@@ -30,7 +30,10 @@ try {
   await page.getByText('결과를 복사했습니다.').waitFor();
   const report = await page.evaluate(() => navigator.clipboard.readText());
   for (const part of ['카메라 · 방향 모름, 1280×720', '정상 · 사진 저장', '정상 · 위치', '가장 가까운 촬영 지점 광주종합터미널 0m', '정상 · 3D 지도', '정상 · 저장 공간']) assert(report.includes(part), report);
-  assert(!/37\.4|127\.2/u.test(report), 'The report holds coordinates');
+  // The frame rows hold numbers, and the device line what the browser tells: the model, the GPU, the screen and its scale.
+  for (const view of ['내려오는 장면', '지면 시점', '위에서 본 시점']) assert.match(report, new RegExp(`(정상|문제) · 3D ${view} · p50 [\\d.]+ms · p95 [\\d.]+ms · \\d+×\\d+ 배율 [\\d.]+`, 'u'), report);
+  assert.match(report, /\n기기 PC · GPU .+ · 화면 390×844 · 배율 1\n/u, report);
+  assert(!/37\.4\d{3}|127\.2\d{3}/u.test(report), 'The report holds coordinates');
 
   const refused = await browser.newContext({ viewport, userAgent: 'Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36 KAKAOTALK 26.1.0' });
   await refused.addInitScript(() => {
