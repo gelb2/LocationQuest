@@ -69,10 +69,26 @@ def verify(repo):
     git("update-ref", "refs/heads/main", main, expected_error="이력을 삭제하거나 되돌릴 수 없습니다")
     assert git("rev-parse", "main") != main
 
+    # Automatic maintenance after fetch or pull packs loose refs: each loose main and develop is deleted once packed-refs holds it.
+    tips = {ref: git("rev-parse", ref) for ref in ("main", "develop")}
+    git("pack-refs", "--all")
+    assert {ref: git("rev-parse", ref) for ref in tips} == tips and not (repo / ".git/refs/heads/main").exists()
+    packed = (repo / ".git/packed-refs").read_text()
+    assert all(f"{tip} refs/heads/{ref}" in packed for ref, tip in tips.items()), packed
+    # Packed refs stay protected: deleting, recreating and rewinding them is refused, with and without a loose copy.
+    git("switch", "develop")
+    git("branch", "-D", "main", expected_error="생성·삭제")
+    git("update-ref", "-d", "refs/heads/main", tips["main"], expected_error="생성·삭제")
+    git("update-ref", "refs/heads/main", main, expected_error="이력을 삭제하거나 되돌릴 수 없습니다")
+    git("update-ref", "refs/heads/main", tips["main"])  # a loose copy at the same commit
+    git("update-ref", "-d", "refs/heads/main", tips["main"], expected_error="생성·삭제")
+    git("pack-refs", "--all")
+    assert {ref: git("rev-parse", ref) for ref in tips} == tips
+
 
 if __name__ == "__main__":
     with TemporaryDirectory(prefix="locationquest-branch-flow-") as folder:
         repository = Path(folder)
         verify(repository)
     assert not repository.exists()
-    print("정상 분기·통합·릴리스 통과. main 분기·직접 병합·역병합·직접 커밋·삭제·이력 되돌리기 차단.")
+    print("정상 분기·통합·릴리스와 ref 묶음 정리 통과. main 분기·직접 병합·역병합·직접 커밋·삭제·이력 되돌리기는 묶음 정리 뒤에도 차단.")

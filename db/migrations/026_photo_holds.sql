@@ -1,4 +1,3 @@
-BEGIN;
 
 -- A hold keeps a photo out of automatic approval. An operator still decides.
 ALTER TABLE quest_submissions ADD COLUMN hold text CHECK (hold IN ('blank', 'reused', 'too_fast', 'exact_point'));
@@ -119,4 +118,3 @@ REVOKE EXECUTE ON FUNCTION photo_hold(uuid), hold_blank_photo(uuid,uuid), count_
 
 INSERT INTO schema_migrations (version) VALUES (26);
 
-COMMIT;

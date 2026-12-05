@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE TABLE accounts (
   account_id uuid PRIMARY KEY DEFAULT gen_random_uuid()
@@ -231,4 +230,3 @@ CREATE TABLE quest_start_requests (
   FOREIGN KEY (participation_id, issue_id) REFERENCES quest_issues (participation_id, issue_id)
 );
 
-COMMIT;

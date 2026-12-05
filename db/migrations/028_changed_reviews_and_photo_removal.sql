@@ -1,4 +1,3 @@
-BEGIN;
 
 -- A participant can remove a submitted photo. The receipt, the decisions and the file hash stay.
 ALTER TABLE evidence_files ADD COLUMN removed_at timestamptz;
@@ -78,4 +77,3 @@ $$;
 
 INSERT INTO schema_migrations (version) VALUES (28);
 
-COMMIT;

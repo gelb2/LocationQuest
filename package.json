@@ -9,6 +9,8 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.10",
+    "drizzle-orm": "0.45.2",
     "lubyanka-oracle-scaffold": "0.13.8",
     "playwright-core": "1.65.2",
     "typescript": "6.0.3"
@@ -17,6 +19,8 @@
     "workflow:install": "python3 verification/install-git-workflow.py",
     "workflow:oracle": "lubyanka-oracle check .",
     "workflow:db": "python3 verification/check-postgres.py",
+    "db:migrate": "node scripts/apply-migrations.mjs --apply lq_web lq_inspector",
+    "db:new": "node scripts/new-migration.mjs",
     "dev": "npm run build:map && next dev --hostname 127.0.0.1",
     "build": "npm run check:map && npm run build:map && next build",
     "start": "next start --hostname 127.0.0.1",

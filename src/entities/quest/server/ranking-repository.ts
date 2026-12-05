@@ -1,5 +1,5 @@
 import 'server-only'
-import { db } from '@/shared/server/postgres'
+import { readNamed } from '@/shared/server/postgres'
 import { rowsFor } from '@/shared/server/visitor-query'
 
 export type RankingEntry = { rank: number; name: string; done: number; me: boolean }
@@ -46,7 +46,7 @@ export type ParticipantRecord = {
 
 /** Days follow Korean time of the accepted photo, so a late review does not break a streak. */
 export async function participantRecord(accountId: string) {
-  const { rows: [record] } = await db().query<ParticipantRecord>(
+  const { rows: [record] } = await readNamed<ParticipantRecord>(
     `WITH finished AS (
        SELECT issue.program_id, issue.quest_identity_id, (photo.accepted_at AT TIME ZONE 'Asia/Seoul')::date AS day,
               extract(epoch FROM photo.accepted_at - issue.started_at) AS seconds

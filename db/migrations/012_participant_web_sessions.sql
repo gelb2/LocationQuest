@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE TABLE participant_web_identities (
   issuer text NOT NULL CHECK (char_length(issuer) BETWEEN 1 AND 512),
@@ -19,4 +18,3 @@ CREATE TABLE participant_web_sessions (
 CREATE INDEX participant_web_sessions_identity_expiry
 ON participant_web_sessions (issuer, subject, expires_at);
 
-COMMIT;

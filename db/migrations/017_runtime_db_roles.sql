@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE FUNCTION expire_owned_quest(p_issue uuid, p_account uuid)
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
@@ -64,4 +63,3 @@ FROM PUBLIC;
 ALTER FUNCTION quest_offer_for_run(uuid,uuid) SECURITY DEFINER;
 ALTER FUNCTION quest_offer_for_run(uuid,uuid) SET search_path = pg_catalog, public, pg_temp;
 
-COMMIT;

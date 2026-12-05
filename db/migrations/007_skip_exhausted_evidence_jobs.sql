@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE OR REPLACE FUNCTION take_evidence_job()
 RETURNS TABLE (job_id uuid, lease_token uuid, object_key uuid, object_version text, byte_count integer)
@@ -34,4 +33,3 @@ LANGUAGE sql AS $$
   FROM leased JOIN evidence_files f ON f.submission_id = leased.submission_id
 $$;
 
-COMMIT;

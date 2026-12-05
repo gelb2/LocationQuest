@@ -1,5 +1,5 @@
 import 'server-only'
-import { db } from '@/shared/server/postgres'
+import { db, readNamed } from '@/shared/server/postgres'
 import { rowsFor } from '@/shared/server/visitor-query'
 import type { QuestState } from './contract'
 import type { Spot } from './distance'
@@ -70,7 +70,7 @@ export async function missionPlace(issueId: string) {
 
 /** Courses in which every mission has been given out and no missed one can be taken again. */
 export async function walkedCourses(accountId: string) {
-  const { rows } = await db().query<{ id: string }>(
+  const { rows } = await readNamed<{ id: string }>(
     `SELECT course.run_id AS id FROM program_participations participant JOIN course_runs course USING (program_id)
      WHERE participant.account_id = $1 AND NOT EXISTS (
        SELECT 1 FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = course.run_id AND NOT EXISTS (

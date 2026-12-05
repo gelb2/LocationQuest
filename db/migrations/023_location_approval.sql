@@ -1,4 +1,3 @@
-BEGIN;
 
 -- Only the distance from the photo point is kept. The reported coordinates are not stored.
 ALTER TABLE capture_sessions ADD COLUMN distance_m real CHECK (distance_m >= 0);
@@ -68,4 +67,3 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION locate_capture(uuid,uuid,uuid,double precision,double precision,real), approve_located_evidence(integer) FROM PUBLIC;
 
-COMMIT;

@@ -1,4 +1,3 @@
-BEGIN;
 
 -- A photo being submitted while its account closes is either seen here or refused afterwards.
 CREATE OR REPLACE FUNCTION close_account(p_account uuid) RETURNS text
@@ -52,4 +51,3 @@ $$;
 
 INSERT INTO schema_migrations (version) VALUES (31);
 
-COMMIT;

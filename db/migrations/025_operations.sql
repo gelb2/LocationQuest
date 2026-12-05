@@ -1,4 +1,3 @@
-BEGIN;
 
 -- Approval and the operator queue read only waiting photos. Reuse is checked against every stored photo.
 CREATE INDEX quest_submissions_pending ON quest_submissions (accepted_at, submission_id) WHERE status = 'pending';
@@ -52,4 +51,3 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $
 $$;
 REVOKE EXECUTE ON FUNCTION abandoned_captures(integer), forget_captures(uuid[]), remove_expired_sessions(integer) FROM PUBLIC;
 
-COMMIT;

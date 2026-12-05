@@ -1,4 +1,3 @@
-BEGIN;
 
 ALTER TABLE accounts ADD COLUMN created_at timestamptz NOT NULL DEFAULT clock_timestamp();
 ALTER TABLE accounts ADD COLUMN sns_ids text[] NOT NULL DEFAULT '{}';
@@ -166,4 +165,3 @@ REVOKE EXECUTE ON FUNCTION create_anonymous_account(), register_nickname(uuid,te
   join_open_program(uuid,uuid), enroll_operator_code(uuid,text), begin_operator_code(uuid),
   finish_operator_code(uuid,bytea,bigint), grant_first_super_admin(text,text), create_quest_program(uuid,uuid,text,boolean) FROM PUBLIC;
 
-COMMIT;

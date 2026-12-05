@@ -1,4 +1,3 @@
-BEGIN;
 
 -- NULL means the participant has not been asked. A closed account keeps nothing that tells who played.
 ALTER TABLE accounts ADD COLUMN location_agreed boolean;
@@ -90,4 +89,3 @@ REVOKE EXECUTE ON FUNCTION answer_location(uuid,boolean), close_account(uuid) FR
 
 INSERT INTO schema_migrations (version) VALUES (29);
 
-COMMIT;

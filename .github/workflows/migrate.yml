@@ -1,0 +1,46 @@
+# 운영 DB 마이그레이션. 정본: INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션
+# The team's release script runs this on develop before it merges develop into main: the database first, the code after.
+name: 운영 DB 마이그레이션
+on:
+  workflow_dispatch:
+    inputs:
+      expected:
+        description: 지금 운영 DB 판본(schema_migrations의 가장 큰 번호). 다르면 아무것도 바꾸지 않는다.
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: production-database
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 소유자 연결 확인
+        env:
+          DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::NEON_OWNER_DATABASE_URL이 없습니다"; exit 1; fi
+          # The secret itself is masked. Its parts are masked too, in case a driver message quotes the user or host.
+          node -e 'try { const u = new URL(process.env.DATABASE_URL); for (const part of [u.username, u.password, u.hostname, u.hostname.split(".")[0], u.pathname.slice(1)]) if (part) console.log("::add-mask::" + decodeURIComponent(part)) } catch { console.log("::error::NEON_OWNER_DATABASE_URL이 postgresql:// 주소가 아닙니다"); process.exit(1) }'
+      - name: 입력 확인
+        env:
+          EXPECTED: ${{ inputs.expected }}
+        run: |
+          case "$EXPECTED" in ''|*[!0-9]*) echo "::error::expected는 숫자여야 합니다"; exit 1;; esac
+          [ "$GITHUB_REF" = refs/heads/develop ] || { echo "::error::develop에서만 실행합니다 ($GITHUB_REF)"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: 마이그레이션과 실행 권한
+        env:
+          DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+          EXPECTED: ${{ inputs.expected }}
+        run: node scripts/apply-migrations.mjs --apply lq_web lq_inspector "$EXPECTED"

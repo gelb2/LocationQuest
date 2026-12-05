@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE TABLE place_availability_audit (
   audit_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -28,4 +27,3 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION change_place_availability(uuid,uuid,boolean,text) FROM PUBLIC;
 
-COMMIT;

@@ -1,4 +1,3 @@
-BEGIN;
 
 -- What went wrong on participant screens, counted by the day. Nothing here points to a person or a device.
 CREATE TABLE screen_failures (
@@ -45,4 +44,3 @@ $$;
 
 INSERT INTO schema_migrations (version) VALUES (32);
 
-COMMIT;

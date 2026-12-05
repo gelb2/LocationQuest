@@ -1,9 +1,9 @@
 import 'server-only'
-import { db } from '@/shared/server/postgres'
+import { db, readNamed } from '@/shared/server/postgres'
 import type { QuestView } from '../contract'
 
 export async function ownedQuest(accountId: string, issueId: string) {
-  const { rows } = await db().query<QuestView>(
+  const { rows } = await readNamed<QuestView>(
     `WITH now_at AS MATERIALIZED (SELECT clock_timestamp() AS now)
      SELECT issue.issue_id AS "issueId", issue.run_id AS "runId", issue.state_version AS "stateVersion",
             CASE WHEN issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at < now_at.now
