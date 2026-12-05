@@ -27,7 +27,21 @@ export interface EditorialPlace {
   items: { id: string; observationId: string; name: string; unit: string; priceKrw: number }[]
 }
 
+/** One reason the publish transaction would refuse the draft. `mission` is 1-based; null is about the whole course. */
+export interface DraftBlocker { mission: number | null; reason: string }
+
+export interface DraftRevision {
+  revision: number
+  state: QuestDraft['state']
+  title: string
+  missions: number
+  actorId: string
+  actorName: string | null
+  updatedAt: string
+}
+
 export interface QuestPreview {
+  blockers: DraftBlocker[]
   digest: string
   revision: number
   edition: number
