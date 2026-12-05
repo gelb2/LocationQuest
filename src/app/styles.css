@@ -353,6 +353,14 @@ summary { min-height: 48px; padding-block: 11px; }
 /* Choosing a reason folds the viewfinder away, so the reasons and the button fit on a phone. Folding the panel brings it back. */
 .shooting:has(.skip-place[open]) :is(video, .whereabouts, .actions) { height: 0; min-height: 0; flex: 0 0 0; margin: 0; overflow: hidden; visibility: hidden; }
 .wide + .wide { margin-top: 8px; }
+.tries { margin: 12px 0 0; padding: 0; list-style: none; }
+.tries li { padding: 12px 0 4px; border-block-start: 1px solid #748176; }
+.tries fieldset { margin: 0; padding: 0; border: 0; }
+.tries legend { padding: 0; font-weight: 700; }
+.tries p { margin: 4px 0 0; }
+.tries div { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.tries label { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.tries input { width: 22px; height: 22px; margin: 0; accent-color: #172c31; }
 .operator-history { padding-inline-start: 24px; overflow-wrap: anywhere; }
 .operator-history li { margin-block: 12px; border-block-start: 1px solid #748176; padding-block-start: 8px; }
 .operator-sheet:not(.narrow) { max-width: none; }
