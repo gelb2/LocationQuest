@@ -15,10 +15,15 @@ take_lock "$ROLE" || fail "lock: $(cat "$TEAM/lock/who" 2>/dev/null) held it for
 npm run -s workflow:install > "$LOG/install" 2>&1 || fail install "$LOG/install"
 git fetch -q --prune; BEFORE=$(git rev-parse HEAD)
 [ -z "$(git diff --name-only --diff-filter=U)" ] || fail "resolve the conflict and git add the files, then ship again"
+# A ship stopped between moving the branch and its files left a note; this finishes the files first.
+fast_forward "$(git symbolic-ref HEAD)" HEAD > "$LOG/merge" 2>&1 || fail "the branch and its files differ since a stopped ship" "$LOG/merge"
 git add -A
 # develop comes first, because the hook checks a commit against everything develop already requires
 if ! git merge-base --is-ancestor origin/develop HEAD; then
-  git merge --no-edit --autostash origin/develop > "$LOG/merge" 2>&1 || { git diff --name-only --diff-filter=U; git merge --abort; fail "conflict with develop. Resolve with: git merge origin/develop, then ship again"; }
+  # Usually nothing is committed yet, so the branch only moves ahead; files changed on both sides go through the merge.
+  if git merge-base --is-ancestor HEAD origin/develop && fast_forward "$(git symbolic-ref HEAD)" origin/develop > "$LOG/merge" 2>&1; then :
+  elif [ "$(git rev-parse HEAD)" != "$BEFORE" ]; then fail "the branch reached develop but its files did not; the next ship finishes them" "$LOG/merge"
+  else git merge --no-edit --autostash origin/develop > "$LOG/merge" 2>&1 || { git diff --name-only --diff-filter=U; git merge --abort; fail "conflict with develop. Resolve with: git merge origin/develop, then ship again"; }; fi
   [ -z "$(git diff --name-only --diff-filter=U)" ] || { git diff --name-only --diff-filter=U; fail "develop changed the same lines. Resolve the marked files, git add them, then ship again"; }
   git diff --quiet "$BEFORE" HEAD -- package-lock.json || npm install --silent --ignore-scripts > "$LOG/npm" 2>&1
   npm test --workspace game-map > "$LOG/map" 2>&1 || { grep -E "^not ok|  error:" "$LOG/map" | head; fail "map tests after merging develop"; }
@@ -43,6 +48,6 @@ echo "develop: $U"; git push -q origin --delete "$B" 2>/dev/null; git fetch -q -
 D=$COMMON/locationquest-workflow/checks
 for f in verify-tree.mjs native-postgres.mjs workflow-observations.mjs document-authority.mjs check-postgres.py check_runtime_roles.py check-map-data.mjs reference-gate.py; do cp "verification/$f" "$D/$f"; done
 cp -R verification/fixtures/. "$D/fixtures/"; cp lubyanka-oracle.json "$D/lubyanka-oracle.json"
-( cd "$ROOT" && OLD=$(git rev-parse HEAD) && git pull --ff-only > "$LOG/pull" 2>&1 && { git diff --quiet "$OLD" HEAD -- package-lock.json || npm install --silent --ignore-scripts > /dev/null 2>&1; } ) || fail "main checkout could not follow develop" "$LOG/pull"
+( cd "$ROOT" && OLD=$(git rev-parse HEAD) && [ "$(git branch --show-current)" = develop ] && fast_forward refs/heads/develop origin/develop > "$LOG/pull" 2>&1 && { git diff --quiet "$OLD" HEAD -- package-lock.json || npm install --silent --ignore-scripts > /dev/null 2>&1; } ) || fail "main checkout could not follow develop" "$LOG/pull"
 $HERE/release.sh "$1" || fail release
 N=$(( ${B##*-} + 1 )); git switch -q --no-track -c "feat/$ROLE-$N" origin/develop && git branch -q -D "$B"; echo "next branch feat/$ROLE-$N"
