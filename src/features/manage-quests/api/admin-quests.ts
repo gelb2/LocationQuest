@@ -4,6 +4,7 @@ const errors: Record<string, string> = {
   COURSE_STATE_CHANGED: '발급 상태가 바뀌었습니다. 새로고침한 뒤 다시 확인하세요.',
   DRAFT_CREATE_CONFLICT: '프로그램과 초안 정보를 확인하세요.',
   INVALID_DRAFT_INPUT: '입력한 장소, 행동과 시간을 확인하세요.',
+  INVALID_CANDIDATE_REQUEST: '장소를 1~10곳 고르고 씨앗은 영문·숫자·-·_로 40자까지 적으세요.',
   OPERATOR_AUTH_REQUIRED: '운영 로그인을 다시 하세요.',
   QUEST_OPERATOR_REQUIRED: '이 작업을 할 운영 권한이 없습니다.',
 }

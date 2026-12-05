@@ -5,6 +5,7 @@ import { errorResponse, json } from '@/shared/http/response'
 import { DraftBlocked } from './server/publication'
 
 export { editorActor } from './server/access'
+export { missionCandidates } from './server/candidates'
 export { archiveDraft, createDraft, draftRevisions, editDraft, listQuestWork, placeOptions, readDraft } from './server/drafts'
 export { changeAvailability, draftChecklist, DraftBlocked, previewDraft, publishDraft } from './server/publication'
 
