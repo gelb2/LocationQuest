@@ -1,4 +1,5 @@
 import { areaIndex, boxIndex } from './area-index.js';
+import { bridgeSites } from './bridge-sites.js';
 import { roadIsFootpath } from './road-roles.js';
 import { hashId } from './spatial.js';
 import { shotsIn } from './shots.js';
@@ -17,8 +18,9 @@ export const inStop = stops => point => stops.some(stop => {
 });
 
 /** Where each bus stop stands: the point on the kerb before it, the way to the road and whether the footway has room for a shelter. */
-export function stopSites({ manifest, street, structures, mobility, vegetation }) {
-  const built = areaIndex(structures.buildings);
+export function stopSites({ manifest, street, structures, mobility, vegetation, surface }) {
+  // No stop stands over a brook.
+  const built = areaIndex([...structures.buildings, ...surface?.water ?? []]);
   const road = areaIndex([...street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...mobility.roads.filter(item => !item.recorded && !roadIsFootpath(item))]);
   const footway = areaIndex(street.roadSurfaces.filter(shape => shape.role === 'sidewalk'));
   const until = (hit, [x, z], [dx, dz], most, from = 0) => {
@@ -40,6 +42,8 @@ export function stopSites({ manifest, street, structures, mobility, vegetation }
     return Math.hypot(ax + (bx - ax) * part - x, az + (bz - az) * part - z) < .25;
   });
   const standing = [...street.lamps, ...street.signals.filter(({ role }) => !role || role === 'utility_pole'), ...vegetation.trees].map(item => item.point);
+  // Nor does one hide the name of a photographed bridge.
+  if (surface) for (const { run: { a, along, out } } of bridgeSites({ manifest, mobility, surface, street })) for (const off of [0, 2, 4, 6, 8]) standing.push([0, 1].map(axis => a[axis] - along[axis] * 1.1 + out[axis] * off));
   return stops.map(({ id, name, number, point, toRoad }) => {
     let way = toRoad ?? nearest(road, point).way, at = point;
     if (road(...at)) {

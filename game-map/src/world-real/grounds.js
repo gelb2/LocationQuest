@@ -11,7 +11,7 @@ const granite = ['#b9b4a8', '#aea99d', '#c3beb2'], steel = '#3a4044', wood = '#8
 /** The memorial and the park entrance. Both face the nearest recorded path. */
 export function groundsPlans(data, ground) {
   const paths = [...data.mobility.roads, ...data.mobility.bikePaths].flatMap(road => road.ring);
-  return shotsIn(data.manifest).filter(({ kind }) => ['기념물', '공원'].includes(kind)).map(({ kind, name, point: [x, z] }) => {
+  return shotsIn(data.manifest).filter(({ kind, thing }) => ['기념물', '공원'].includes(kind) && !thing).map(({ kind, name, point: [x, z] }) => {
     const [px, pz] = paths.reduce((best, spot) => Math.hypot(spot[0] - x, spot[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? spot : best), away = Math.hypot(px - x, pz - z);
     return { kind, name, point: [x, z], toRoad: [(px - x) / away, (pz - z) / away], floor: ground(x, z) };
   });
@@ -129,6 +129,6 @@ export function assembleGrounds(group, plans, ground, { sheet, prints, solid, pl
   });
 }
 
-export const groundsSubjects = plans => plans.map(({ kind, point, toRoad }) => kind === '공원'
-  ? { point, toRoad, reach: 12, sun: 30, ideal: 22, wide: 60, target: [-.6, .4, 1.3], shown: [[0, 1, 1.2], [-3.9, .6, 1.5]], away: [8.5, 10, 12], up: [1.6, 2.2, 3], narrow: 1.4 }
-  : { point, toRoad, reach: 12, sun: 30, ideal: 20, wide: 60, target: [0, 0, 6.2], shown: [[0, 0, 11], [0, 3, 2]], away: [21, 24, 28], up: [1.7, 2.4, 4], narrow: 1.15 });
+export const groundsSubjects = plans => plans.map(({ name, kind, point, toRoad }) => kind === '공원'
+  ? { name, point, toRoad, reach: 12, sun: 30, ideal: 22, wide: 60, target: [-.6, .4, 1.3], shown: [[0, 1, 1.2], [-3.9, .6, 1.5]], away: [8.5, 10, 12], up: [1.6, 2.2, 3], narrow: 1.4 }
+  : { name, point, toRoad, reach: 12, sun: 30, ideal: 20, wide: 60, target: [0, 0, 6.2], shown: [[0, 0, 11], [0, 3, 2]], away: [21, 24, 28], up: [1.7, 2.4, 4], narrow: 1.15 });

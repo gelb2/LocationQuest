@@ -10,17 +10,26 @@ export function triangulate(item) {
   return { points,faces };
 }
 
+/** No triangle shares a corner with another, so each has one direction. */
+function flatNormals(at) {
+  const normals=new Float32Array(at.length);
+  for(let i=0;i<at.length;i+=9){
+    const ax=at[i+3]-at[i],ay=at[i+4]-at[i+1],az=at[i+5]-at[i+2],bx=at[i+6]-at[i],by=at[i+7]-at[i+1],bz=at[i+8]-at[i+2];
+    const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,length=Math.sqrt(x*x+y*y+z*z)||1;
+    for(let corner=i;corner<i+9;corner+=3){normals[corner]=x/length;normals[corner+1]=y/length;normals[corner+2]=z/length;}
+  }
+  return normals;
+}
+
 export class GeometryBatch {
   vertices=[];
   texcoords=[];
-  indices=[];
   rims=[];
 
-  triangle(a,b,c, uv = [a,b,c].map(point => [point[0]/10,point[2]/10])) {
-    const start=this.vertices.length/3;
+  triangle(a,b,c,uv) {
     this.vertices.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
-    this.texcoords.push(uv[0][0],uv[0][1],uv[1][0],uv[1][1],uv[2][0],uv[2][1]);
-    this.indices.push(start,start+1,start+2);
+    if(uv)this.texcoords.push(uv[0][0],uv[0][1],uv[1][0],uv[1][1],uv[2][0],uv[2][1]);
+    else this.texcoords.push(a[0]/10,a[2]/10,b[0]/10,b[2]/10,c[0]/10,c[2]/10);
   }
 
   floor(item, sample, spacing = Infinity) {
@@ -71,12 +80,16 @@ export class GeometryBatch {
 
   mesh(material, { cast=false, receive=true }={}) {
     if(!this.vertices.length)return undefined;
-    const geometry=new THREE.BufferGeometry();
-    geometry.setAttribute('position',new THREE.Float32BufferAttribute(this.vertices,3));
+    const geometry=new THREE.BufferGeometry(), at=new Float32Array(this.vertices);
+    geometry.setAttribute('position',new THREE.BufferAttribute(at,3));
+    geometry.setAttribute('normal',new THREE.BufferAttribute(flatNormals(at),3));
     geometry.setAttribute('uv',new THREE.Float32BufferAttribute(this.texcoords,2));
     if(this.rims.length)geometry.setAttribute('rim',new THREE.Float32BufferAttribute(this.rims,3));
-    geometry.setIndex(this.indices);
-    geometry.computeVertexNormals();geometry.computeBoundingSphere();
+    const order=new Uint32Array(at.length/3), low=[at[0],at[1],at[2]], high=[...low];
+    for(let i=0;i<order.length;i++)order[i]=i;
+    for(let i=0;i<at.length;i++){const axis=i%3;if(at[i]<low[axis])low[axis]=at[i];else if(at[i]>high[axis])high[axis]=at[i];}
+    geometry.setIndex(new THREE.BufferAttribute(order,1));
+    geometry.boundingSphere=new THREE.Box3(new THREE.Vector3(...low),new THREE.Vector3(...high)).getBoundingSphere(new THREE.Sphere());
     const mesh=new THREE.Mesh(geometry,material);
     mesh.castShadow=cast;mesh.receiveShadow=receive;
     return mesh;
@@ -88,10 +101,10 @@ export class PaintedBatch extends GeometryBatch {
   colors = [];
 
   in(hex) {
-    const { r, g, b } = new THREE.Color(hex), part = Object.create(this);
-    part.triangle = (...corners) => {
-      super.triangle(...corners);
-      for (let corner = 0; corner < 3; corner++) this.colors.push(r, g, b);
+    const { r, g, b } = new THREE.Color(hex), part = Object.create(this), { colors } = this;
+    part.triangle = (a1, b1, c1, uv) => {
+      super.triangle(a1, b1, c1, uv);
+      colors.push(r, g, b, r, g, b, r, g, b);
     };
     return part;
   }

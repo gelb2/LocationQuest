@@ -10,20 +10,27 @@ const tiny = new Set(['Utility poles', 'Street boxes', 'Shelter glass', 'Signal 
 
 /** Cuts one merged mesh into squares that share its vertices. */
 export function cutIntoSquares(mesh) {
-  const { geometry } = mesh, { position } = geometry.attributes, index = geometry.index.array, squares = new Map();
+  const { geometry } = mesh, at = geometry.attributes.position.array, index = geometry.index.array, squares = new Map();
   for (let i = 0; i < index.length; i += 3) {
-    const x = (position.getX(index[i]) + position.getX(index[i + 1]) + position.getX(index[i + 2])) / 3;
-    const z = (position.getZ(index[i]) + position.getZ(index[i + 1]) + position.getZ(index[i + 2])) / 3;
-    const key = Math.floor(x / cell) + ':' + Math.floor(z / cell);
-    if (!squares.has(key)) squares.set(key, []);
-    squares.get(key).push(index[i], index[i + 1], index[i + 2]);
+    const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3;
+    const key = Math.floor((at[a] + at[b] + at[c]) / 3 / cell) * 4096 + Math.floor((at[a + 2] + at[b + 2] + at[c + 2]) / 3 / cell);
+    let square = squares.get(key);
+    if (!square) squares.set(key, square = []);
+    square.push(index[i], index[i + 1], index[i + 2]);
   }
-  const point = new THREE.Vector3();
   return [...squares.values()].map(indices => {
-    const piece = new THREE.BufferGeometry(), box = new THREE.Box3();
+    const piece = new THREE.BufferGeometry(), box = new THREE.Box3(), { min, max } = box;
     for (const [name, attribute] of Object.entries(geometry.attributes)) piece.setAttribute(name, attribute);
     piece.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
-    for (const vertex of indices) box.expandByPoint(point.fromBufferAttribute(position, vertex));
+    for (const vertex of indices) {
+      const x = at[vertex * 3], y = at[vertex * 3 + 1], z = at[vertex * 3 + 2];
+      if (x < min.x) min.x = x;
+      if (x > max.x) max.x = x;
+      if (y < min.y) min.y = y;
+      if (y > max.y) max.y = y;
+      if (z < min.z) min.z = z;
+      if (z > max.z) max.z = z;
+    }
     piece.boundingBox = box;
     piece.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     const part = new THREE.Mesh(piece, mesh.material);
@@ -65,7 +72,7 @@ export function makeDetailRange(world, compact) {
   /** Whether a post stands between the eye and what it looks at. */
   function blocks(x, z) {
     const [ex, ez, ax, az, length] = sight, ahead = (x - ex) * ax + (z - ez) * az;
-    return ahead > -2 && ahead < length && Math.abs((x - ex) * az - (z - ez) * ax) < 1 + Math.max(0, ahead) * .42;
+    return ahead > -2 && ahead < length && Math.abs((x - ex) * az - (z - ez) * ax) < 1 + Math.max(0, ahead) * .5;
   }
 
   function fill({ mesh, matrices, colors, total }, all) {

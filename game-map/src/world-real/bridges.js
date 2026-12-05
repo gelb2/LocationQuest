@@ -40,7 +40,7 @@ function footway(batch, deck, { start, end, normal }, y) {
   for (const triangle of [[a, b, c], [a, c, d], [d, c, e], [d, e, f]]) batch.triangle(...triangle);
 }
 
-export function assembleBridges(group, bridges, water, mats, waterY = 0) {
+export function assembleBridges(group, bridges, water, mats, waterY = 0, own = () => false) {
   const roads = new GeometryBatch(), paths = new GeometryBatch(), footways = new GeometryBatch(), sides = new GeometryBatch(), rails = [], curbs = [], stones = [];
   for (const item of bridges) {
     if (item.stones) {
@@ -56,6 +56,8 @@ export function assembleBridges(group, bridges, water, mats, waterY = 0) {
     for (const run of railRuns) {
       const { start, end, posts } = run;
       if (road) footway(footways, item, run, y);
+      // A photographed bridge brings its own rails.
+      if (own(item, run)) continue;
       curbs.push([at(start, .045), at(end, .045), .38, .19]);
       rails.push([at(start, railTop - .055), at(end, railTop - .055), .18, .11]);
       rails.push([at(start, .56), at(end, .56), .12, .09]);

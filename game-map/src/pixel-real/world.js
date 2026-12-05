@@ -3,6 +3,7 @@ import { bridgeRails } from '../mapped/bridge-details.js';
 import { kerbsideCars, parkingBays } from '../mapped/parking.js';
 import { buildingStyle, groundSampler, hashId, isTower } from '../mapped/spatial.js';
 import { blockOutline, coverAt, groundAround } from '../mapped/surroundings.js';
+import { shotsIn } from '../mapped/shots.js';
 import { waterLevel } from '../mapped/water-level.js';
 
 const reach = 2400, pitch = 10, side = reach * 2 / pitch + 1, cell = 96;
@@ -125,6 +126,7 @@ export function pixelWorld(data) {
     trees: points(data.vegetation.trees),
     cars: points([...parkingBays(data, 5).filter(bay => bay.car), ...kerbsideCars(data, 3)]),
     bays: points(parkingBays(data, 5)),
+    spots: points(shotsIn(data.manifest).filter(({ kind }) => kind !== '버스정류장')),
     posts: points([...street.lamps.map(item => ({ ...item, kind: 'lamp' })), ...street.signals.map(item => ({ ...item, kind: item.role ?? 'signal' })), ...street.stops.map(item => ({ ...item, kind: 'stop' }))]),
   };
 }

@@ -1,4 +1,5 @@
 import { layerNames, validateManifest, validateScene } from './contract.js';
+import { withHalls } from './halls.js';
 import { sha256 as portableHash } from '@noble/hashes/sha2.js';
 
 async function fetchChecked(url, fetcher, signal, max) {
@@ -53,5 +54,5 @@ export async function loadMappedScene(base, { fetcher = fetch, signal, hash = sh
     if (layer.schemaVersion !== 1 || layer.layer !== name) throw new Error('다른 종류의 장면 레이어입니다.');
     return [name, layer.data];
   }));
-  return validateScene(manifest, Object.fromEntries(raw));
+  return withHalls(validateScene(manifest, Object.fromEntries(raw)));
 }
