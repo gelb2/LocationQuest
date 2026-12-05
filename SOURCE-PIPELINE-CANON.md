@@ -179,4 +179,4 @@ flowchart LR
 
 ## 검사
 
-[원천 자료 시험](verification/check_source_pipeline.py)이 일회용 DB와 로컬 앱에서 역할 없는 계정·다른 출처의 거절, 파일 내용 열이 없는 판본 기록, 같은 해시의 판본 재사용, 후보별 원래 행, 제외 사유, 광주시 공간정보 ZIP, 종류·이름·도형이 맞지 않는 두 번째 자료의 거절, 다리 선과 외곽선의 대조, 현장 확인 승인과 공개 장소 생성, 중복 승인 거절, 판본 충돌, 직전 판본 비교와 없어진 공개 장소 표시, 후보가 절반 넘게 준 파일의 거절, 편집자의 코스 초안을 확인한다. [실행 역할 시험](verification/check_runtime_roles.py)이 웹 실행 역할의 `source_snapshots`·`place_candidates` 직접 쓰기와 사진 검사기의 후보 조회를 거절하는지 확인한다.
+[원천 자료 시험](verification/check_source_pipeline.py)이 일회용 DB와 로컬 앱에서 역할 없는 계정·다른 출처의 거절, 파일 내용 열이 없는 판본 기록, 같은 해시의 판본 재사용, 후보별 원래 행, 제외 사유, 광주시 공간정보 ZIP, 종류·이름·도형이 맞지 않는 두 번째 자료의 거절, 다리 선과 외곽선의 대조, 현장 확인 승인과 공개 장소 생성, 중복 승인 거절, 판본 충돌, 직전 판본 비교와 없어진 공개 장소 표시, 후보가 절반 넘게 준 파일의 거절, 편집자의 코스 초안을 확인한다. [실행 역할 시험](verification/check_runtime_roles.py)이 웹 실행 역할의 `source_snapshots`·`place_candidates` 직접 쓰기와 사진 검사기의 후보 조회를 거절하는지 확인한다. [판본 영향과 일괄 중지 시험](verification/check_place_batches.py)이 바뀐 판본이 섞인 요청의 전체 거절과 미션 취소 실패 때 장소 중지가 되돌아가는지, [특징과 조합기 시험](verification/check_features_composer.py)이 후보의 시설 특징, 동시 현장 확인, 같은 요청의 같은 코스와 바뀐 미리보기의 저장 거절을 확인한다.
