@@ -29,7 +29,7 @@ main에 들어간 `db/places/*.json` 코스를 운영 DB에 넣는다. [코스 �
 main과 develop 사이에 번호가 붙은 `db/migrations/*.sql`이나 `db/runtime-grants.sql`이 바뀌었는데 적용한 판본을 받지 못하면 릴리스 스크립트가 `HELD: ... version <N>`을 표시한다. 마이그레이션 폴더의 README처럼 SQL이 아닌 파일은 보지 않는다. [운영 DB 변경 스킬](../skills/apply-locationquest-migration/SKILL.md)의 순서로 읽고, 영향 행을 조회하고, 적용하고, 확인한 뒤 `bash .agents/team/unhold.sh <N> "<제목>"`으로 배포한다. 보류 해제 스크립트는 진행 중인 배포를 기다리고, 기준 폴더를 develop에 맞춘 뒤, develop의 마지막 마이그레이션이 `<N>`일 때만 배포한다. 기존 행을 지우거나 고치는 SQL은 사용자에게 먼저 묻는다.
 
 ## 배포 크기
-올릴 파일이 `LQ_DEPLOY_LIMIT_MB`(기본 300MB)를 넘으면 릴리스 스크립트가 main 병합 전에 멈추고 큰 폴더 다섯 곳을 보여 준다. Vercel CLI는 `.gitignore`가 아니라 `.vercelignore`와 자체 기본값만 보고 올린다. 그 폴더를 `.vercelignore`에 넣고 다시 배포한다. 2026-12-05 server 작업 폴더에서 같은 방법으로 잰 크기는 35MB, 1,489개 파일이었다.
+올릴 파일이 `LQ_DEPLOY_LIMIT_MB`(기본 300MB)나 `LQ_DEPLOY_LIMIT_FILES`(기본 15,000개)를 넘으면 릴리스 스크립트가 main 병합 전에 멈추고 큰 폴더 다섯 곳을 크기·파일 수와 함께 보여 준다. 광주시 지도 조각의 추정과 요금제별 한도는 [지도 조각 전달](../../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)에 있다. Vercel CLI는 `.gitignore`가 아니라 `.vercelignore`와 자체 기본값만 보고 올린다. 그 폴더를 `.vercelignore`에 넣고 다시 배포한다. 2026-12-05 server 작업 폴더에서 같은 방법으로 잰 크기는 35MB, 1,489개 파일이었다.
 
 ## 운영 화면과 SQL 편집기
 - SQL은 사용자가 로그인해 둔 Neon 콘솔의 SQL 편집기에서 실행한다. 접속 주소와 비밀번호를 꺼내지 않는다. 편집기 주소를 `LQ_NEON_EDITOR`에 넣고 `python3 .agents/team/tools/neon_sql.py <파일> --run`을 쓴다. 결과는 끝 2,500자만 출력하고 `--full`을 붙이면 전부 출력한다.

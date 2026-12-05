@@ -91,6 +91,13 @@ def check_team_release():
         assert code == 1 and "DEPLOY STOPPED before main" in out and "data-archive" in out and "terrain-cache" not in out and calls == "", out
         code, out, calls = release(LQ_DEPLOY_LIMIT_MB="3")
         assert code == 0 and "main = develop" in out and "upload 3MB" in out, out
+        # Map tiles add files faster than bytes. The CLI refuses more than 15,000 files, so too many stops before main too.
+        for index in range(30):
+            write(f"public/tiles/t{index}.json")
+        git("add", "public/tiles")
+        develop_adds("src/fourth.ts")
+        code, out, calls = release(LQ_DEPLOY_LIMIT_FILES="25")
+        assert code == 1 and "DEPLOY STOPPED before main" in out and "30 files public/tiles" in out and calls == "", out
 
         # The coordinator's hold keeps production where it is.
         (base / "state").mkdir(exist_ok=True)
@@ -119,7 +126,7 @@ def check_team_release():
         git("worktree", "add", "-q", "-b", "feat/other-1", str(base / "server"), "develop")
         code, out, _ = script("ship.sh", "제목", cwd=base / "server")
         assert code == 1 and "unexpected branch feat/other-1" in out, out
-    print("팀 배포 스크립트: 마이그레이션 README는 통과, 번호 SQL은 보류, __pycache__는 무시, 올릴 크기 초과는 main 전에 멈춤, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
+    print("팀 배포 스크립트: 마이그레이션 README는 통과, 번호 SQL은 보류, __pycache__는 무시, 올릴 크기나 파일 수 초과는 main 전에 멈춤, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
 
 
 if __name__ == "__main__":
