@@ -1,10 +1,12 @@
 import 'server-only'
 import { HttpError } from '@/shared/http/response'
-import { participantScope, questReadScope, tokenAccount, type McpConfig } from './authorization'
+import { draftScope, operatorReady, participantScope, questReadScope, tokenAccount, type McpConfig, type TokenActor } from './authorization'
 
-export function challenge(config: McpConfig, error?: 'insufficient_scope' | 'invalid_token', scope = questReadScope) {
-  return [`Bearer resource_metadata="${config.metadata}"`, `scope="${scope}"`, error ? `error="${error}"` : '']
-    .filter(Boolean).join(', ')
+/** RFC 6750 3 and RFC 9728 5.1: where the token comes from, the scope to ask for, and why the request was refused. */
+export function challenge(config: McpConfig, error?: 'insufficient_scope' | 'invalid_token', scope = questReadScope, description?: string,
+  metadata = config.metadata) {
+  return [`Bearer resource_metadata="${metadata}"`, `scope="${scope}"`, error ? `error="${error}"` : '',
+    description ? `error_description="${description.replace(/["\\]/gu, '')}"` : ''].filter(Boolean).join(', ')
 }
 
 /** A refusal that names the scope the AI host should ask the participant for (RFC 6750 3.1). */
@@ -14,12 +16,28 @@ export class ScopeNeeded extends HttpError {
   }
 }
 
-/** The participant tools take a token of quest:read, or quest:read with quest:join; any other scope is refused (PRD LQ-02). */
-export async function mcpActor(config: McpConfig, request: Request) {
+function sameOrigin(config: McpConfig, request: Request) {
   const origin = request.headers.get('origin')
   if (origin && origin !== config.origin) throw new HttpError(403, 'ORIGIN_DENIED')
-  const { accountId, scope, client } = await tokenAccount(config, request)
+}
+
+/** The participant tools take a token of quest:read with quest:join and course:personal or neither; any other scope is refused (PRD LQ-02). */
+export async function mcpActor(config: McpConfig, request: Request): Promise<TokenActor> {
+  sameOrigin(config, request)
+  const actor = await tokenAccount(config, request)
   // A token with a scope this resource never grants is not one of its tokens: invalid_token, not insufficient_scope.
-  if (participantScope(scope) !== scope.trim()) throw new HttpError(401, 'INVALID_TOKEN')
-  return { accountId, scope: scope.trim(), client }
+  if (participantScope(actor.scope) !== actor.scope.trim()) throw new HttpError(401, 'INVALID_TOKEN')
+  return { ...actor, scope: actor.scope.trim() }
+}
+
+/**
+ * The operator tools take a token of exactly cms:draft for the operator resource, checked on every call with the account behind it:
+ * open (the token lookup), an editorial role now and a registered authenticator app. [운영 MCP](../../../../USER-LLM-CANON.md#운영-mcp)
+ */
+export async function operatorActor(config: McpConfig, request: Request): Promise<TokenActor> {
+  sameOrigin(config, request)
+  const actor = await tokenAccount(config, request, config.operatorResource)
+  if (actor.scope.trim() !== draftScope) throw new HttpError(401, 'INVALID_TOKEN')
+  if (!await operatorReady(actor.accountId)) throw new HttpError(403, 'QUEST_OPERATOR_REQUIRED')
+  return actor
 }
