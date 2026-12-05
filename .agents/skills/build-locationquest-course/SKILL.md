@@ -44,9 +44,9 @@ git diff --stat db/places
 
 ## 5. 이야기와 화면 값을 만든다
 
-1. 확인한 사실이 있으면 [stories.csv](../../../db/places/stories.csv)에 한 줄과 출처 키를 적는다. 새 출처면 `build_notes.py`의 `SOURCES`에 더한다.
+1. 확인한 사실이 있으면 [stories.csv](../../../db/places/stories.csv)에 한 줄, 출처 키, 근거 열을 적는다. 근거 열에는 숫자·하천 이름이 아닌 핵심 낱말을 이야기와 원천에 같은 글자로 `|`로 나눠 적는다. 원천이 전하는 말로 쓴 내용은 `~라고 합니다`로 끝낸다. 새 출처면 `build_notes.py`의 `SOURCES`에 더하고 원천 파일을 `sources.csv`에 적는다.
 2. `python3 db/places/build_notes.py`
-3. `python3 db/places/check_places.py <폴더>`가 0으로 끝나는지, 새 장소가 `통과`인지, 새 이야기가 `확인`이거나 사람이 저장본에서 찾은 문장인지 본다.
+3. `python3 db/places/check_places.py <폴더>`가 0으로 끝나는지 본다. 새 장소는 `통과`, 새 이야기는 `확인`이어야 한다. `실패`한 이야기는 원천에 있는 낱말로 고치거나 지운다.
 
 ## 6. 지도 그림을 만든다
 
