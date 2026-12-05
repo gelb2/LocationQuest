@@ -30,7 +30,7 @@ import { durationLabel } from '@/shared/ui/quest-time'
 export async function generateMetadata({ params }: { params: Promise<{ runId: string }> }): Promise<Metadata> {
   const course = await params.then(item => item.runId).then(requireUuid).then(sharedCourse).catch(() => undefined)
   if (!course) return { title: '코스' }
-  const description = `경기도 광주시에서 장소 ${course.places}곳을 걸어서 찾아가 표지판을 찍는 코스입니다.`
+  const description = `경기도 광주시에서 장소 ${course.places}곳을 걸어서 찾아가 사진을 찍는 코스입니다.`
   return { title: course.title, description, openGraph: { title: course.title, description, images: '/share.jpg', siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' } }
 }
 

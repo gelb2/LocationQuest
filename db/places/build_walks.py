@@ -1,4 +1,4 @@
-"""Write walking courses from bus stops that two public records place within 8 m of each other.
+"""Write walking courses from the places in landmarks.csv and the bus stops that two public records place within 8 m of each other.
 
 Usage: python3 db/places/build_walks.py <folder>
 The folder holds data.go.kr files named by number: 15067528 (national stop list, current names and sign numbers),
@@ -12,7 +12,6 @@ from pathlib import Path
 import re
 import struct
 import sys
-from uuid import NAMESPACE_URL, uuid5
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,17 +19,18 @@ PLACES = ROOT / "db/places"
 WALK = 1.05  # metres a second with crossings
 CELL, OFF_ROAD = 5, 5  # metres, and how much longer a metre away from any road counts
 UNFIT = re.compile("초교|중교|고교|학교|초등|중학|고등|여고|초중|[가-힣]중·|[가-힣]초·|유치원|어린이|경찰|지구대|파출소|치안|미정차|가상|임시|경유|부대|차고지|회차|장례")
-COURSES = [  # file, name, centre, radius in metres, number of places
-    ("gyeongan-stops", "경안동 정류장 걷기", (37.4115, 127.2575), 620, 10),
-    ("walk-songjeong", "송정동 정류장 걷기", (37.4165, 127.2575), 700, 8),
-    ("walk-taejeon", "태전동 걷기", (37.3931, 127.2321), 700, 10),
-    ("walk-taejeon-south", "태전 힐스테이트 걷기", (37.3789, 127.2309), 800, 8),
-    ("walk-opo", "오포1동 걷기", (37.3670, 127.2285), 900, 8),
-    ("walk-sinhyeon", "신현동 걷기", (37.3647, 127.1583), 800, 8),
-    ("walk-chowol", "초월읍 걷기", (37.3907, 127.2906), 800, 9),
-    ("walk-gonjiam", "곤지암읍 걷기", (37.3492, 127.3444), 800, 9),
-    ("walk-jiwol", "지월리 걷기", (37.4185, 127.2929), 900, 8),
-    ("walk-mokhyeon", "목현동 걷기", (37.4288, 127.2389), 900, 8),
+OSM = {"provider": "OpenStreetMap 기여자", "reuseScope": "ODbL 1.0"}
+COURSES = [  # file, centre, radius in metres, number of bus stops
+    ("gyeongan-stops", (37.4115, 127.2575), 620, 5),
+    ("walk-songjeong", (37.4165, 127.2575), 700, 4),
+    ("walk-taejeon", (37.3931, 127.2321), 700, 4),
+    ("walk-taejeon-south", (37.3789, 127.2309), 800, 3),
+    ("walk-opo", (37.3670, 127.2285), 900, 4),
+    ("walk-sinhyeon", (37.3625, 127.1615), 800, 4),
+    ("walk-chowol", (37.3907, 127.2906), 800, 4),
+    ("walk-gonjiam", (37.3492, 127.3444), 800, 4),
+    ("walk-jiwol", (37.4185, 127.2929), 900, 4),
+    ("walk-mokhyeon", (37.4288, 127.2389), 900, 4),
 ]
 
 
@@ -77,6 +77,14 @@ def to_degrees(east, north):
     return math.degrees(latitude), 127 + math.degrees(longitude)
 
 
+def to_plane(at):
+    east, north = 225_000, 530_000
+    for _ in range(4):
+        latitude, longitude = to_degrees(east, north)
+        east, north = east + (at[1] - longitude) * 88_400, north + (at[0] - latitude) * 111_000
+    return east, north
+
+
 def metres(a, b):
     return math.hypot((a[0] - b[0]) * 111_000, (a[1] - b[1]) * 111_320 * math.cos(math.radians(a[0])))
 
@@ -97,15 +105,24 @@ def confirmed(folder):
         listed = float(row["위도"]), float(row["경도"])
         point, plane = min(surveyed, key=lambda item: metres(item[0], listed))
         if metres(point, listed) <= 8:
-            yield {"name": name + " 정류장", "number": number, "at": point, "plane": plane, "record": row["정류장번호"]}
+            yield {"name": name + " 정류장", "kind": "버스정류장", "entrance": number + "번 승차장", "at": point, "record": "bus/" + number}
 
 
-def choose(stops, centre, radius, count, used):
-    chosen = []
-    for stop in sorted(stops, key=lambda stop: metres(stop["at"], centre)):
-        if metres(stop["at"], centre) > radius or len(chosen) == count:
-            break
-        if stop["name"] not in used and all(metres(stop["at"], other["at"]) >= 170 for other in chosen):
+def landmarks(course):
+    """Places confirmed by the records named in the last column. Coordinates from OpenStreetMap carry its source."""
+    with open(PLACES / "landmarks.csv", newline="") as rows:
+        for row in csv.DictReader(rows):
+            if row["course"] == course:
+                mapped = {"osm": row["record"], "source": OSM} if row["record"].startswith("way/") else {"record": row["record"]}
+                yield {"name": row["name"], "kind": row["kind"], "entrance": row["entrance"], "at": (float(row["latitude"]), float(row["longitude"])), **mapped}
+
+
+def choose(stops, chosen, kept, centre, radius, count, used):
+    """Adds bus stops to the other places. Stops already on the course come first, so that participants keep them."""
+    count += len(chosen)
+    for stop in sorted(stops, key=lambda stop: (stop["record"] not in kept, metres(stop["at"], centre))):
+        if len(chosen) < count and stop["name"] not in used and metres(stop["at"], centre) <= radius \
+                and all(metres(stop["at"], other["at"]) >= (170 if other["kind"] == stop["kind"] else 110) for other in chosen):
             chosen.append(stop)
             used.add(stop["name"])
     return chosen
@@ -144,18 +161,18 @@ def walks(points, roads):
     return table
 
 
-def shortest(table):
-    """The shortest order that visits every point once."""
+def shortest(table, start=None):
+    """The shortest order that visits every point once, from any point or from the given one."""
     length = lambda route: sum(table[a][b] for a, b in zip(route, route[1:]))
     best = None
-    for first in range(len(table)):
+    for first in range(len(table)) if start is None else [start]:
         route, left = [first], [index for index in range(len(table)) if index != first]
         while left:
             route.append(left.pop(min(range(len(left)), key=lambda index: table[route[-1]][left[index]])))
         better = True
         while better:
             better = False
-            for i in range(len(route) - 1):
+            for i in range(start is not None, len(route) - 1):
                 for j in range(i + 2, len(route) + 1):
                     turned = route[:i] + route[i:j][::-1] + route[j:]
                     if length(turned) < length(route) - 1e-6:
@@ -165,22 +182,30 @@ def shortest(table):
     return best
 
 
+def in_order(places, roads, start=None):
+    """The places in walking order with the metres and the time to each."""
+    table = walks([to_plane(place["at"]) for place in places], roads)
+    order = shortest(table, start)
+    for previous, index in zip([None, *order], order):
+        place, walk = places[index], 0 if previous is None else int(round(table[previous][index], -1))
+        yield {**{key: place[key] for key in ("name", "kind", "entrance", "osm", "record", "source") if key in place},
+               "latitude": round(place["at"][0], 6), "longitude": round(place["at"][1], 6), "address": place.get("address", "경기도 광주시"),
+               "walkMeters": walk, "durationSeconds": max(600, 60 * math.ceil(((walk or 500) / WALK + 300) / 60))}
+
+
+def write(file, course, places):
+    course["places"] = list(places)
+    (PLACES / f"{file}.json").write_text(json.dumps(course, ensure_ascii=False, indent=2) + "\n")
+    signs = sum(place["kind"] == "버스정류장" for place in course["places"])
+    print(f"{course['program']['name']} {len(course['places'])}곳, 정류장 {signs}곳, {sum(place['walkMeters'] for place in course['places'])}m")
+
+
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
     stops, used, roads = list(confirmed(folder)), set(), list(shapes(folder / "15120688.bin"))
-    for file, name, centre, radius, count in COURSES:
-        chosen = choose(stops, centre, radius, count, used)
-        table = walks([stop["plane"] for stop in chosen], roads)
-        order = shortest(table)
-        identity = lambda part: str(uuid5(NAMESPACE_URL, f"locationquest/{file}.json/{part}"))
-        places = []
-        for index, stop in enumerate(chosen[number] for number in order):
-            walk = int(round(table[order[index - 1]][order[index]], -1)) if index else 0
-            places.append({"name": stop["name"], "kind": "버스정류장", "entrance": stop["number"] + "번 승차장", "record": "bus/" + stop["number"],
-                           "latitude": round(stop["at"][0], 6), "longitude": round(stop["at"][1], 6), "address": "경기도 광주시",
-                           "walkMeters": walk, "durationSeconds": max(600, 60 * math.ceil(((walk or 500) / WALK + 300) / 60))})
-        (PLACES / f"{file}.json").write_text(json.dumps({
-            "areaCode": "gyeongan", "program": {"id": identity("program"), "name": name}, "course": {"runId": identity("run"), "version": 1},
-            "source": {"provider": "국토교통부·경기도 광주시", "reuseScope": "이용허락범위 제한 없음", "url": "https://www.data.go.kr/data/15067528/fileData.do"},
-            "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전", "places": places}, ensure_ascii=False, indent=2) + "\n")
-        print(f"{name} {len(places)}곳 {sum(place["walkMeters"] for place in places):.0f}m", [place["walkMeters"] for place in places])
+    for file, centre, radius, count in COURSES:
+        course = json.loads((PLACES / f"{file}.json").read_text())
+        write(file, course, in_order(choose(stops, list(landmarks(file)), {place.get("record") for place in course["places"]}, centre, radius, count, used), roads))
+    # The first course keeps its places and its start at the bus terminal.
+    course = json.loads((PLACES / "gyeongan.json").read_text())
+    write("gyeongan", course, in_order([{**place, "at": (place["latitude"], place["longitude"])} for place in course["places"]], roads, 0))

@@ -8,7 +8,7 @@ import { FailureReports } from '@/shared/ui/FailureReports'
 import { ManifestLink } from '@/shared/ui/ManifestLink'
 import './styles.css'
 
-const description = '경기도 광주시의 실제 장소를 찾아가 표지판을 찍는 위치 미션 게임입니다.'
+const description = '경기도 광주시의 실제 장소를 찾아가 사진을 찍는 위치 미션 게임입니다.'
 
 export const metadata: Metadata = {
   metadataBase: webOrigin() ? new URL(webOrigin()!) : undefined,

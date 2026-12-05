@@ -57,6 +57,8 @@ def check_area_course(query, guarded_node, owner_env, actor):
     assert [item["outcome"] for item in register(source)] == ["published"] and query(count) == str(len(area["places"]))
     assert paste(folder) == 2 and query(count) == str(total)
     assert all(item["outcome"] == "existing" and item["places"]["kept"] == item["missions"] for item in register(folder))
+    wording = "SELECT count(*) FROM quest_copy_variants WHERE body = "
+    assert query(wording + "'대쌍령1호 소공원 안에서 정자가 보이게 찍으세요.'") == query(wording + "'금호리첸시아 정류장 38914번 승차장의 표지판 전체를 찍으세요.'") == "1"
     assert query(f"SELECT open_join FROM programs WHERE program_id = '{area['program']['id']}'") == "t"
 
     # A copy of the area under its own records, so the recorded course stays as published for the next checks.
@@ -75,6 +77,8 @@ def check_area_course(query, guarded_node, owner_env, actor):
         edited["places"][0]["latitude"] += 0.0002
         moved = save()
         assert moved["outcome"] == "updated" and moved["places"]["updated"] == 1 and moved["runPath"] != first["runPath"]
+        edited["program"]["name"] = "바꾼 이름"
+        assert save()["outcome"] == "existing" and query(f"SELECT name FROM programs WHERE program_id = '{edited['program']['id']}'") == "바꾼 이름"
         runs = f"SELECT string_agg((paused_at IS NULL)::text, ',' ORDER BY course_version) FROM course_runs WHERE program_id = '{edited['program']['id']}'"
         assert query(runs) == "false,true"
         identities = "SELECT count(*) FROM quest_identities JOIN places USING (place_id) JOIN place_versions ON place_version_id = current_public_version_id WHERE area_code = 'edited'"

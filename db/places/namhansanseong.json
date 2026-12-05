@@ -17,7 +17,7 @@
     {
       "name": "남한산성행궁 한남루",
       "kind": "누문",
-      "entrance": "앞",
+      "entrance": "앞에서 누문 전체가 보이게",
       "osm": "way/872196108",
       "latitude": 37.47854,
       "longitude": 127.182298,
@@ -26,20 +26,31 @@
       "durationSeconds": 1080
     },
     {
+      "name": "남한산성 침괘정",
+      "kind": "누각",
+      "entrance": "앞에서 건물이 보이게",
+      "osm": "node/8735623232",
+      "latitude": 37.478598,
+      "longitude": 127.183517,
+      "address": "경기도 광주시 남한산성면 산성리",
+      "walkMeters": 160,
+      "durationSeconds": 600
+    },
+    {
       "name": "남한산성 북문(전승문)",
       "kind": "성문",
-      "entrance": "앞",
+      "entrance": "앞에서 성문 전체가 보이게",
       "osm": "way/872191494",
       "latitude": 37.481581,
       "longitude": 127.184792,
       "address": "경기도 광주시 남한산성면 산성리",
-      "walkMeters": 600,
-      "durationSeconds": 1080
+      "walkMeters": 520,
+      "durationSeconds": 960
     },
     {
       "name": "남한산성 서문(우익문)",
       "kind": "성문",
-      "entrance": "앞",
+      "entrance": "앞에서 성문 전체가 보이게",
       "osm": "way/872191500",
       "latitude": 37.484648,
       "longitude": 127.176041,
@@ -50,7 +61,7 @@
     {
       "name": "남한산성 청량당",
       "kind": "사당",
-      "entrance": "앞",
+      "entrance": "앞에서 건물이 보이게",
       "osm": "way/872191504",
       "latitude": 37.479803,
       "longitude": 127.176253,
@@ -61,7 +72,7 @@
     {
       "name": "남한산성 남문(지화문)",
       "kind": "성문",
-      "entrance": "앞",
+      "entrance": "앞에서 성문 전체가 보이게",
       "osm": "way/872191478",
       "latitude": 37.473326,
       "longitude": 127.18116,
@@ -72,7 +83,7 @@
     {
       "name": "남한산성 동문(좌익문)",
       "kind": "성문",
-      "entrance": "앞",
+      "entrance": "앞에서 성문 전체가 보이게",
       "osm": "way/872191484",
       "latitude": 37.474268,
       "longitude": 127.194103,

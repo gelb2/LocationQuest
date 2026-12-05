@@ -16,48 +16,26 @@
   "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
   "places": [
     {
-      "name": "농업기술센터 정류장",
+      "name": "탄벌동입구 정류장",
       "kind": "버스정류장",
-      "entrance": "38188번 승차장",
-      "record": "bus/38188",
-      "latitude": 37.432615,
-      "longitude": 127.235158,
+      "entrance": "38217번 승차장",
+      "record": "bus/38217",
+      "latitude": 37.424394,
+      "longitude": 127.243505,
       "address": "경기도 광주시",
       "walkMeters": 0,
       "durationSeconds": 780
     },
     {
-      "name": "목현동입구 정류장",
-      "kind": "버스정류장",
-      "entrance": "54218번 승차장",
-      "record": "bus/54218",
-      "latitude": 37.428849,
-      "longitude": 127.23893,
+      "name": "회덕교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/91060001",
+      "latitude": 37.42672,
+      "longitude": 127.242943,
       "address": "경기도 광주시",
-      "walkMeters": 590,
-      "durationSeconds": 900
-    },
-    {
-      "name": "회덕동입구 정류장",
-      "kind": "버스정류장",
-      "entrance": "38207번 승차장",
-      "record": "bus/38207",
-      "latitude": 37.428118,
-      "longitude": 127.241081,
-      "address": "경기도 광주시",
-      "walkMeters": 230,
-      "durationSeconds": 600
-    },
-    {
-      "name": "새마을4교 정류장",
-      "kind": "버스정류장",
-      "entrance": "38376번 승차장",
-      "record": "bus/38376",
-      "latitude": 37.432395,
-      "longitude": 127.241544,
-      "address": "경기도 광주시",
-      "walkMeters": 490,
-      "durationSeconds": 780
+      "walkMeters": 320,
+      "durationSeconds": 660
     },
     {
       "name": "시민교회 정류장",
@@ -67,41 +45,63 @@
       "latitude": 37.428786,
       "longitude": 127.245803,
       "address": "경기도 광주시",
-      "walkMeters": 810,
-      "durationSeconds": 1080
+      "walkMeters": 350,
+      "durationSeconds": 660
     },
     {
-      "name": "회덕동삼거리 정류장",
+      "name": "새마을4교 정류장",
       "kind": "버스정류장",
-      "entrance": "38212번 승차장",
-      "record": "bus/38212",
-      "latitude": 37.426449,
-      "longitude": 127.242509,
+      "entrance": "38376번 승차장",
+      "record": "bus/38376",
+      "latitude": 37.432395,
+      "longitude": 127.241544,
       "address": "경기도 광주시",
-      "walkMeters": 410,
-      "durationSeconds": 720
+      "walkMeters": 860,
+      "durationSeconds": 1140
     },
     {
-      "name": "탄벌동입구 정류장",
-      "kind": "버스정류장",
-      "entrance": "38217번 승차장",
-      "record": "bus/38217",
-      "latitude": 37.424394,
-      "longitude": 127.243505,
+      "name": "회덕동 쌈지공원",
+      "kind": "공원",
+      "entrance": "안에서 파고라가 보이게",
+      "record": "park/4161010400104290029",
+      "latitude": 37.429592,
+      "longitude": 127.241587,
       "address": "경기도 광주시",
-      "walkMeters": 270,
+      "walkMeters": 320,
+      "durationSeconds": 660
+    },
+    {
+      "name": "회덕1통 마을회관",
+      "kind": "마을회관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161010400104240009",
+      "latitude": 37.428372,
+      "longitude": 127.240975,
+      "address": "경기도 광주시",
+      "walkMeters": 160,
       "durationSeconds": 600
     },
     {
-      "name": "한벌빌딩 정류장",
+      "name": "목현동입구 정류장",
       "kind": "버스정류장",
-      "entrance": "54264번 승차장",
-      "record": "bus/54264",
-      "latitude": 37.421348,
-      "longitude": 127.236921,
+      "entrance": "54218번 승차장",
+      "record": "bus/54218",
+      "latitude": 37.428849,
+      "longitude": 127.23893,
       "address": "경기도 광주시",
-      "walkMeters": 970,
-      "durationSeconds": 1260
+      "walkMeters": 210,
+      "durationSeconds": 600
+    },
+    {
+      "name": "풍년교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/91048001",
+      "latitude": 37.432551,
+      "longitude": 127.234994,
+      "address": "경기도 광주시",
+      "walkMeters": 570,
+      "durationSeconds": 900
     }
   ]
 }

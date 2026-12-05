@@ -88,7 +88,7 @@ export function PlaceForm({ initial, target, publish, next }: {
     <label>{publish ? '주소' : '주소(선택)'}<input name="address" required={publish} maxLength={240} defaultValue={initial?.address} /></label>
     {entrances.map((row, index) => <fieldset className="mission-fields" key={index}>
       <legend>입구 {index + 1}</legend>
-      <label>입구 이름<input required maxLength={120} value={row.label} placeholder="정문, 2번 출구"
+      <label>입구나 찍을 것<input required maxLength={120} value={row.label} placeholder="정문, 안에서 정자가 보이게"
         onChange={event => setEntrances(change(entrances, index, { label: event.target.value }))} /></label>
       {publish ? <>
         <label>좌표(위도, 경도)<input required maxLength={60} value={row.position} placeholder="37.4100, 127.2570"

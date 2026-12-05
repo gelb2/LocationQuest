@@ -56,7 +56,8 @@ export function readApprovedCourse(input) {
 function formatQuest(mission, place, item) {
   if (mission.kind === 'entrance-sign') return {
     actionFamily: 'sign', criteriaFamily: 'whole', template: 'entrance-sign.ko.v2',
-    action: place.name + ' ' + place.entrance + '의 표지판 전체를 찍으세요.',
+    // "안에서 정자가 보이게" says what to photograph. Any other entrance has a sign.
+    action: place.name + ' ' + place.entrance + (place.entrance.endsWith('보이게') ? ' 찍으세요.' : '의 표지판 전체를 찍으세요.'),
   };
   const name = item.item_name;
   const unit = item.unit;
