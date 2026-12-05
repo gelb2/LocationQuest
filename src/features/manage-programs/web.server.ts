@@ -1,3 +1,4 @@
+// 정본: [프로그램과 참가자](../../../OPERATOR-SECURITY-CANON.md#프로그램과-참가자)
 import 'server-only'
 import { findAccount } from '@/entities/account/web.server'
 import { HttpError, requireUuid } from '@/shared/http/response'

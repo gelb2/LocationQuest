@@ -1,3 +1,4 @@
+// 정본: [저장 항목](../../../PRIVACY-CANON.md#저장-항목)
 import 'server-only'
 import { db } from '@/shared/server/postgres'
 

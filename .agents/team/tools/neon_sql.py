@@ -1,4 +1,5 @@
-"""LQ_NEON_EDITOR=<address of the SQL editor> neon_sql.py <file.sql> --run — runs SQL in the signed-in Neon console in its own Safari window."""
+"""LQ_NEON_EDITOR=<address of the SQL editor> neon_sql.py <file.sql> --run [--full] — runs SQL in the signed-in Neon console in its own Safari window.
+Prints the result panel: its last 2,500 characters, or all of it with --full (needed to save a course --state file)."""
 import os,sys,time,base64
 import safari
 sql=open(sys.argv[1],encoding='utf8').read(); b=base64.b64encode(sql.encode()).decode()
@@ -13,6 +14,6 @@ try:
         print('run:',safari.js(w,"(function(){var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return x.innerText.trim()==='Run'});if(b.length!==1)return 'buttons '+b.length;b[0].click();return 'clicked'})()"))
         time.sleep(12)
         t=safari.js(w,"document.body.innerText") or ''
-        print(t if chr(167)*2 in t else t[-2500:])
+        print(t if chr(167)*2 in t or '--full' in sys.argv else t[-2500:])
 finally:
     safari.close(w,'https://console.neon.tech')

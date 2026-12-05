@@ -1,0 +1,12 @@
+# 공통 UI
+
+[LocationQuest PRD](../../../PRD.md) · 정본: [UI의 글자·여백·버튼](../../../design/UI-CANON.md#글자여백버튼)
+
+업무와 무관하게 여러 화면에서 쓰는 버튼, 링크, 알림과 소리다.
+
+| 파일 | 담당 정본 |
+| --- | --- |
+| [`ButtonLink.tsx`](ButtonLink.tsx), [`Link.tsx`](Link.tsx), [`Icon.tsx`](Icon.tsx), [`ConnectionNotice.tsx`](ConnectionNotice.tsx) | [글자·여백·버튼](../../../design/UI-CANON.md#글자여백버튼) · [링크를 미리 읽는 범위](../../../WEB-ARCHITECTURE-CANON.md) |
+| [`sound.ts`](sound.ts), [`sound-synth.ts`](sound-synth.ts), [`SoundToggle.tsx`](SoundToggle.tsx), [`CueOnce.tsx`](CueOnce.tsx) | [소리와 진동](../../../design/UI-CANON.md#소리와-진동) |
+| [`FailureReports.tsx`](FailureReports.tsx), [`report-failure.ts`](report-failure.ts) | [현장 시험의 화면 오류](../../../FIELD-CHECK-GUIDE.md#현장-시험) |
+| [`InstallButton.tsx`](InstallButton.tsx), [`ManifestLink.tsx`](ManifestLink.tsx) | [웹과 지도의 홈 화면 추가](../../../PRD.md#첫-시험-범위) |

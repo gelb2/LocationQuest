@@ -1,3 +1,4 @@
+// 정본: [저장 항목과 지우는 방법](../../../PRIVACY-CANON.md#저장-항목)
 import 'server-only'
 import { db } from '@/shared/server/postgres'
 import { removeEvidence, removePreview } from '@/shared/server/object-storage'

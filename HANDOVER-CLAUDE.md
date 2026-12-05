@@ -2,6 +2,8 @@
 
 [최상위 기획 정본](PRD.md) · [문서 관계도](CANONICAL.md) · [작업 규칙](AGENTS.md)
 
+**2026-12-04의 인계 기록이다.** 그때의 판본과 검증 상태를 남긴다. 작업 위치, `main` 판본, Safari 직접 확인과 남은 과제 수는 현행이 아니다. 현행 작업은 [작업 진입](AGENTS.md)과 [병렬 작업 지침](.agents/team/BRIEF.md)을, 요구별 정본은 [문서 관계도](CANONICAL.md)를 따른다.
+
 ## 저장소와 판본
 
 작업 위치는 `/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest`다. 프로그램과 참가자 등록, 운영 로그인 폼, 미션 제안 서명과 재촬영 수정까지 `develop`에 통합돼 있다. 새 작업은 `develop`에서 분기한다. `main`은 `e16796a`다. 원격은 비공개 저장소 `gelb2/LocationQuest`다. 작업 브랜치를 올려 `develop` 대상 PR로 병합한다.

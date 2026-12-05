@@ -1,3 +1,4 @@
+// 정본: [수집부터 장면까지](../../../design/TERRAIN-DATA-CANON.md#수집부터-장면까지)
 import { layerNames, validateManifest, validateScene } from './contract.js';
 import { withHalls } from './halls.js';
 import { sha256 as portableHash } from '@noble/hashes/sha2.js';

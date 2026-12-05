@@ -1,3 +1,4 @@
+// 정본: [익명 계정](../../../WEB-ARCHITECTURE-CANON.md#익명-계정)
 import 'server-only'
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'

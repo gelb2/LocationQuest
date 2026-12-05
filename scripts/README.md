@@ -1,0 +1,16 @@
+# 운영 명령
+
+[LocationQuest PRD LQ-06](../PRD.md#첫-시험-범위) · 정본: [인프라·마이그레이션](../INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보)
+
+DB 소유자 연결이나 SQL 편집기로 실행하는 명령이다. 웹 요청과 타이머는 이 명령을 부르지 않는다.
+
+| 명령 | 하는 일 | 담당 정본 |
+| --- | --- | --- |
+| [`apply-migrations.mjs`](apply-migrations.mjs) | 남은 마이그레이션과 실행 권한을 적용하거나 SQL 편집기용 SQL로 출력 | [현재 운영 후보](../INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보) · [운영 DB 변경 스킬](../.agents/skills/apply-locationquest-migration/SKILL.md) |
+| [`register-area-course.mjs`](register-area-course.mjs) | `db/places`의 장소와 코스를 미리 보기·등록, SQL 편집기용 출력 | [여러 지역 한 번에 등록](../QUEST-COURSE-CANON.md#여러-지역-한-번에-등록) |
+| [`publish-quest-course.mjs`](publish-quest-course.mjs) | 검수한 코스 입력 하나를 미리 보기 해시로 등록 | [입력과 등록](../QUEST-COURSE-CANON.md#입력과-등록) |
+| [`inspect-quest-inventory.mjs`](inspect-quest-inventory.mjs) | 지역의 지물·공개 장소·발급 가능한 미션 수를 읽기만 해서 보고 | [지역별 미션 수량과 소진](../QUEST-SYSTEM-CANON.md#지역별-미션-수량과-소진) |
+| [`process-evidence-jobs.mjs`](process-evidence-jobs.mjs) | 사진 검사 역할로 대기 중인 사진 검사 | [저장 데이터와 상태 전이](../TIMED-QUEST-EVIDENCE-CANON.md#3-저장-데이터와-상태-전이) |
+| [`backup-database.py`](backup-database.py) · [`copy-evidence.mjs`](copy-evidence.mjs) · [`check-evidence-integrity.mjs`](check-evidence-integrity.mjs) | DB 백업·복원 대조, 사진 백업·복원, 복원한 사진의 해시 대조 | [로컬 사진 백업과 복원](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원) |
+| [`check-mcp-deployment.mjs`](check-mcp-deployment.mjs) | 운영 후보의 읽기 전용 MCP 연결 검사 | [운영 후보 검사](../USER-LLM-CANON.md#운영-후보-검사) |
+| [`prepare-android-app-links.mjs`](prepare-android-app-links.mjs) | APK 서명과 웹의 App Links 선언 대조 | [서명과 도메인 대조](../ANDROID-DELIVERY-CANON.md#서명과-도메인-대조) |

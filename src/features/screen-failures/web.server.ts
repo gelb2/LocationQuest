@@ -1,3 +1,4 @@
+// 정본: [현장 시험의 화면 오류](../../../FIELD-CHECK-GUIDE.md#현장-시험)
 import 'server-only'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { browserName } from '@/shared/browser-name'

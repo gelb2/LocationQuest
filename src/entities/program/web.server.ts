@@ -1,3 +1,4 @@
+// 정본: [프로그램과 참가자](../../../OPERATOR-SECURITY-CANON.md#프로그램과-참가자)
 import 'server-only'
 import { db } from '@/shared/server/postgres'
 import type { ProgramOption } from './contract'

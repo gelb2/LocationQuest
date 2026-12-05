@@ -1,3 +1,4 @@
+// 정본: [첫 운영 방식](../../../INFRASTRUCTURE-MIGRATION-CANON.md#2-첫-운영-방식과-공급사-의존성)
 import 'server-only'
 import { Pool } from 'pg'
 

@@ -1,3 +1,4 @@
+// 정본: [익명 계정](../../../WEB-ARCHITECTURE-CANON.md#익명-계정)
 import 'server-only'
 import { db } from '@/shared/server/postgres'
 import { serviceProvider } from '@/shared/server/provider'

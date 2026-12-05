@@ -1,3 +1,4 @@
+// 정본: [장소 등록·수정](../../../PLACE-DATA-CANON.md#등록수정-정책)
 import 'server-only'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'

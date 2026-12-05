@@ -1,0 +1,17 @@
+# Next.js 진입점
+
+[LocationQuest PRD](../../PRD.md) · 정본: [약식 FSD와 의존성](../../WEB-ARCHITECTURE-CANON.md#약식-fsd와-의존성)
+
+페이지와 Route Handler는 요청을 확인하고 기능의 `web.server.ts`를 호출해 화면이나 HTTP 응답을 만든다. 규칙은 아래 정본에 있다.
+
+| 경로 | 담당 정본 |
+| --- | --- |
+| 홈 [`page.tsx`](page.tsx), 코스 [`runs/`](runs/), 미션 [`quests/`](quests/) | [퀘스트 발급](../../QUEST-SYSTEM-CANON.md) · [시간 제한·사진 접수](../../TIMED-QUEST-EVIDENCE-CANON.md) |
+| 순위 [`ranking/`](ranking/) | [순위와 완료 기록](../../QUEST-SYSTEM-CANON.md#순위와-완료-기록) |
+| 본인 정보 [`account/`](account/), 처리방침 [`privacy/`](privacy/), 위치 약관 [`location-terms/`](location-terms/) | [개인정보와 위치정보](../../PRIVACY-CANON.md) |
+| 장소 제보 [`places/`](places/) | [장소 데이터](../../PLACE-DATA-CANON.md#등록수정-정책) |
+| 휴대폰 점검 [`check/`](check/) | [휴대폰 점검](../../FIELD-CHECK-GUIDE.md#휴대폰-점검) |
+| 운영 화면 [`admin/`](admin/), 운영 API [`api/admin/`](api/admin/) | [운영 CMS와 접근 제어](../../OPERATOR-SECURITY-CANON.md) |
+| 참가자 API [`api/`](api/) | [API 계약](../../TIMED-QUEST-EVIDENCE-CANON.md#2-api-계약) · [세션](../../WEB-ARCHITECTURE-CANON.md#익명-계정) · [상태 점검](../../INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보) |
+| 읽기 전용 MCP [`mcp/`](mcp/), [`.well-known/`](.well-known/) | [참가자 AI](../../USER-LLM-CANON.md#읽기-전용-mcp-실험) |
+| 배치·글자·색 [`layout.tsx`](layout.tsx), [`styles.css`](styles.css) | [UI](../../design/UI-CANON.md) · [시각 디자인](../../VISUAL-DESIGN-CANON.md) |
