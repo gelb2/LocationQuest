@@ -3,7 +3,7 @@ Local outputs of LocationQuest, at most --limit-mb per kind on this Mac, summed 
 reports (run logs, captures and measurements under <team>/log-* and <team>/runs) and builds (.next, game-map/dist, public/game-map).
 Prints what each kind holds. Over the limit it removes what can be made again, oldest first, and only what has not changed for
 --idle-minutes, so a folder another session is using stays. It also removes the folders of runs whose process has ended and,
-in --own, a .next/cache larger than --cache-mb.
+in --own, a .next/cache larger than --cache-mb, and the runs' shared Node compile cache (<team>/cache) when larger than --cache-mb.
 Never removes: anything git tracks or a build folder git does not ignore, uncommitted work, game-map/.terrain-cache, databases,
 the last-success and last-failure logs of each role.
 정본: [로컬 산출물 보관](../../../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-산출물-보관)"""
@@ -83,6 +83,10 @@ def main():
         pid = run.name.rsplit("-", 1)[-1]
         if run.is_dir() and pid.isdigit() and not alive(int(pid)) and not used_by_process(run):
             remove(run, removed, "ended run")
+
+    compiled = args.team / "cache" / "node-compile-cache"
+    if compiled.is_dir() and walk(compiled)[0] > args.cache_mb * 1e6:
+        remove(compiled, removed, f"cache over {args.cache_mb:g}MB")
 
     builds = []
     for tree in trees(args.root):

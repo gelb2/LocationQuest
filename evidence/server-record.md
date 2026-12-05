@@ -412,3 +412,40 @@ Neon 무료 요금제에는 연결 수 항목이 따로 없고 DB 크기에 따�
 | 검사 일곱 개를 Playwright headless Chromium으로 바꿨다. 프레임을 재는 두 검사와 3D 지도를 그리는 도구 넷은 설치된 Chrome을 그대로 쓰고 실패·신호에서도 닫는다. | `check-sound.mjs`와 `check-photo-evidence.mjs`를 headless Chromium으로 통과했고 실행 뒤 남은 브라우저 프로세스와 프로필 폴더가 없었다. SIGTERM을 받은 검사가 브라우저를 닫아 프로세스와 프로필이 남지 않았다. |
 
 PR #196·#197로 배포했다. 그 배포의 `check:web`에서 화면·누름·먼 곳 수락·소리 검사가 headless Chromium으로, 휴대폰 점검과 3D 지도 프레임 검사가 설치된 Chrome으로 통과했다. 바꾼 배포 스크립트는 기준 폴더가 develop을 받은 다음 배포부터 실행 폴더를 쓴다.
+
+## 운영 DB 드리즐 기준선과 037 적용
+
+2026-12-05. 조정자가 Neon SQL 편집기로 운영 DB에 적용했다. 두 번 모두 [SQL 편집기 도구](../.agents/team/tools/neon_sql.py)가 끝 행이 없다며 실패로 끝났지만, 바로 뒤 단독 조회에서는 커밋돼 있었다. 편집기가 여러 문장을 실행하면 문장별 요약만 보여 주기 때문이었다. 아래 [편집기 판정](#sql-편집기-판정과-비밀값-확인-실행)에서 고쳤다.
+
+| 작업 | 적용 전 | 실행 | 적용 후(단독 조회) |
+| --- | --- | --- | --- |
+| [드리즐 기준선](../INFRASTRUCTURE-MIGRATION-CANON.md#드리즐-기준선) | 판본 36, 드리즐 기록 없음 | `node scripts/apply-migrations.mjs --baseline 36`의 출력(해시 36개, 첫 `76279ccd…`, 끝 `32e57b92…`) | 판본 36, 드리즐 기록 36행, 마지막 `created_at` 1796461231000, 장소 193곳 |
+| [037](../db/migrations/037_source_versions.sql) | 판본 36, 후보 0, 스냅숏 0, 장소 193곳 | `--run --split`. `[037] 실패: 끝 행 LQ_DONE_037_V37이 없습니다`로 멈춰 실행 권한 단계가 돌지 않았다. | 판본 37, 드리즐 기록 37행, 새 열 2개, 장소 193곳 |
+| 037의 실행 권한 | — | `--sql lq_web lq_inspector 37`의 실행 권한 단계만. 같은 실패 문구가 나왔다. | `source_second_source_m` EXECUTE 있음, 기존 웹 표 권한 44개 유지 |
+
+## SQL 편집기 판정과 비밀값 확인 실행
+
+2026-12-05. PRD는 운영 DB와 배포 권한 분리(LQ-06·07)만 정해 고치지 않았다. 규칙은 [SQL 편집기 절차](../INFRASTRUCTURE-MIGRATION-CANON.md#sql-편집기-절차)와 [배포에서 자동 실행](../INFRASTRUCTURE-MIGRATION-CANON.md#배포에서-자동-실행)에 적었다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| [적용 명령](../scripts/apply-migrations.mjs)의 SQL 편집기 단계와 기준선 뒤에 `-- lq:check <단계>` 조회를 붙인다. DB만 읽어 판본·드리즐 기록 수·마지막 시각이 맞을 때 `LQ_DONE_<단계>_V<판본>`, 아니면 `LQ_NOT_DONE_…`을 보인다. 실행 권한 단계는 기록 표 주석에 판본과 SQL 해시를 남기고 그것을 읽는다. | [시험](../verification/check_migration_tool.py)의 일회용 DB에서 단계마다 실행 전 `LQ_NOT_DONE`, 실행 후 `LQ_DONE`이었다. 중간에 끊긴 037 뒤에는 `LQ_NOT_DONE_037_V36`이었다. `--apply`로 적용한 DB도 실행 권한 확인 조회가 `LQ_DONE`이었다. |
+| [편집기 도구](../.agents/team/tools/neon_sql.py)가 단계를 실행한 뒤 실행되지 않은 문장과 오류가 없으면 같은 창에서 확인 조회를 따로 실행하고 그 결과 표로 판정한다. `--split`은 통과한 단계 다음으로 넘어간다. | 실제 편집기는 쓰지 않았다. 기준선 때 실제로 나온 `9: SELECT 1` · `10: COMMIT` · `11: SELECT 1` · `Statement executed successfully`를 시험에 넣었다. 이전 판정은 실패, 새 판정은 확인 조회가 `LQ_DONE_BASELINE_V36`이면 통과, `LQ_NOT_DONE`이나 `V360`이면 실패였다. 일회용 DB의 네 곳에서 기준선 확인 조회 결과로도 통과했다. |
+| [마이그레이션 작업](../.github/workflows/migrate.yml)에 `check_only` 입력과 `apply-migrations.mjs --check`를 넣었다. 세션을 읽기 전용으로 열고 판본, 드리즐 기록, 남은 파일, 두 실행 역할의 권한 수, 실행 권한 주석을 출력한다. | 같은 시험에서 확인 전후의 스키마 목록·드리즐 기록·주석이 같았다. 기준선 없는 DB, 기록이 다른 저널, 없는 실행 역할, 웹 역할로 연결, 풀 주소, 연결 실패가 각각 실패했고 주소의 비밀번호와 호스트는 출력에 없었다. |
+
+## 방문자 첫 화면
+
+2026-12-05. product 요청이다. 세션 쿠키가 없는 `/` 요청을 미리 만든 화면으로 보낸다. 방법, 갱신 시점, 정책, 잰 값은 [방문자 첫 화면](../INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)에 있다. 화면 구성은 바꾸지 않았다. 홈의 웹 주소 판정만 [인증 모듈](../src/shared/server/auth.ts)의 `atWebOrigin()`으로 옮겨 요청 없이 그릴 때도 웹 주소로 본다.
+
+| 고른 것과 버린 것 | 이유 |
+| --- | --- |
+| 프록시가 표시하고 `next.config.mjs`가 다시 쓴다 | 프록시에서 바로 다시 쓰면 `next start --hostname 127.0.0.1`이 주소를 다른 출처로 보고 요청을 다시 프록시에 넣었다(직접 요청 차단에 걸려 404). 표시가 없거나 다시 쓰기가 빠지면 요청마다 그리는 화면이 나가고, 그 화면의 스크립트도 같은 정책에서 돈다. |
+| 요청마다 그린 응답에 CDN 캐시 헤더 | 세션 쿠키가 있는 참가자에게 방문자 화면이 나갈 수 있고 맥미니에서는 효과를 잴 수 없어 버렸다. |
+| 다시 만들 때 공유 조회를 거치지 않음 | 재생성 15초 빌드에서 SQL로 코스를 멈췄을 때 공유 조회를 거친 빌드는 두 번 다시 만든 뒤에도 코스가 남았다. 거치지 않는 빌드는 15초 뒤 두 번째 요청부터 빠졌다. |
+| 배포마다 다른 주소 | 같은 `.next`로 환경이 다른 서버를 띄운 [본인 정보 시험](../verification/check_own_data.py)이 앞 서버가 만든 화면(약관 링크 없음)을 받아 실패했다. 서버를 띄울 때마다 새 값을 쓰자 통과했다. |
+
+번갈아 잰 값은 하나씩 200번 p50 3.0~3.7ms → 0.7~1.2ms, 300명 동시 마지막 응답까지 747~800ms → 196~247ms다. 두 화면의 보이는 글자가 같았다. 브라우저에서 미리 만든 화면의 `참가하기`부터 촬영·접수·성공·점수까지 진행해 캡처를 확인했다. [시험](../verification/check_operator_headers.py)은 웹 주소의 `/`가 두 번째에 캐시 적중이고 nonce가 없는지, 세션 쿠키·위조한 표시·홈 쿼리가 있으면 nonce를 쓰는지, `/visitor/home` 직접 요청이 404인지 본다. [방문자 조회 시험](../verification/check_visitor_reads.py)에서 10번씩 다시 여는 동안 DB 조회 0건, 운영 화면에서 코스를 멈추면 바로 바뀌었다.
+
+## 실행 폴더의 Node 컴파일 캐시
+
+2026-12-05. 배포 끝에 `left in its temporary folder: node-compile-cache`가 나왔다. tsc(TypeScript 6.0.3)와 vite가 `module.enableCompileCache()`를 부르고, 위치를 정하지 않으면 `TMPDIR` 아래에 만든다. 실행 폴더가 `TMPDIR`이라 실행마다 4~5MB가 생겼다. [실행 시작](../.agents/team/common.sh)에서 `NODE_COMPILE_CACHE`를 팀 상태 폴더의 `cache/node-compile-cache`로 정하고, [보관 도구](../.agents/team/tools/retention.py)가 300MB를 넘으면 지운다. 같은 값으로 `npx tsc`를 돌리자 `TMPDIR`은 비어 있었고 캐시는 4.0MB였다. [시험](../verification/check_team_artifacts.py)의 실행이 컴파일 캐시를 켜도 실행 폴더에는 시험 파일만 남았다. 고치기 전 `common.sh`로 돌리면 `left-behind node-compile-cache`가 나와 실패했다.

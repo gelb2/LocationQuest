@@ -20,6 +20,11 @@ process.env.LQ_BUILD ??= new Date(Date.now() + 9 * 3_600_000).toISOString().slic
 export default {
   poweredByHeader: false,
   env: { LQ_SCHEMA_VERSION: String(schemaVersion), LQ_BUILD: process.env.LQ_BUILD },
+  // `/` for a visitor without a session is the page made ahead. The proxy decides and marks the request; before the file routes,
+  // or app/page.tsx would answer. [방문자 첫 화면](INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)
+  async rewrites() {
+    return { beforeFiles: [{ source: '/', has: [{ type: 'header', key: 'x-lq-visitor-home', value: '(?<edition>[\\w-]{1,64})' }], destination: '/visitor/:edition' }] };
+  },
   async headers() {
     return [
       { source: '/:path*', headers: [

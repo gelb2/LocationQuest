@@ -1,5 +1,4 @@
 import Link from '@/shared/ui/Link'
-import { headers } from 'next/headers'
 import type { ReactNode } from 'react'
 import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { CourseBoard, Steps } from '@/entities/quest/board'
@@ -11,9 +10,8 @@ import { claimedPoints, ownedQuest, participantCourses, participantQuests, parti
 import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
 import { QuestTimer } from '@/features/submit-evidence'
-import { readActor } from '@/shared/server/auth'
+import { atWebOrigin, readActor } from '@/shared/server/auth'
 import { webSignInConfig } from '@/shared/server/web-session/config'
-import { webOrigin } from '@/shared/server/web-session/origin'
 import { returnPath } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { Icon } from '@/shared/ui/Icon'
@@ -21,8 +19,7 @@ import { InstallButton } from '@/shared/ui/InstallButton'
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string; region?: string }> }) {
   const actor = await readActor()
-  const origin = webOrigin()
-  const hosted = origin && (await headers()).get('host') === new URL(origin).host
+  const hosted = await atWebOrigin()
   const { signin, next, region } = await searchParams
   const destination = returnPath(next)
   // The three reads every screen needs go together. Points, finished courses, the streak and the open mission exist only after
