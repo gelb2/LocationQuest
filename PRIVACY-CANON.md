@@ -70,6 +70,7 @@ LocationQuest가 저장하는 정보, 일반 공개 전에 적용할 조문, 사
 | 제보한 장소와 설명 | `place_submissions` | 장소 정보 검수 | 계속 | 없음 |
 | 접속 주소 해시 | `request_counts` | 과도한 요청 차단 | 2시간 안 | 매시 자동 |
 | 운영자 계정, 화면, 접속 주소, 시각 | `operator_access` | 운영자 접속 기록 | 1년 | 매시 자동 |
+| 운영자 계정, 로그인 실패 종류, 접속 주소 해시, 시각 | `operator_auth_failures` | 운영 로그인 실패 확인 | 1년 | 새 실패를 기록할 때 자동 |
 | 운영자 권한·장소·코스 변경 기록 | `operator_role_audit`, `*_availability_audit` | 변경 감사 | 계속 | 없음 |
 | 접속 시각, 화면, 브라우저 | Vercel 로그 | 오류 확인 | [요금제에 따라 1시간–30일](https://vercel.com/docs/logs/runtime) | Vercel 자동 |
 | DB 변경 이력 | Neon | 복구 | [최대 30일, 무료 요금제는 6시간](https://neon.com/docs/introduction/restore-window) | Neon 자동 |
