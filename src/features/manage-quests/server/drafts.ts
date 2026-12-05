@@ -8,7 +8,7 @@ import { withEditorialTransaction } from './access'
 import { archiveInput, createInput, editInput, readInput } from './input'
 
 const fields = `draft_id AS id, program_id AS "programId", title, area_code AS "areaCode", missions, state,
-  revision, published_run_id AS "publishedRunId"`
+  revision, published_run_id AS "publishedRunId", origin, origin_client AS "originClient"`
 
 export async function readDraft(id: string, locked?: PoolClient) {
   const { rows: [draft] } = await (locked ?? db()).query<QuestDraft>(
@@ -22,8 +22,8 @@ export async function createDraft(actor: string, input: unknown) {
   const values = readInput(createInput, input)
   return withEditorialTransaction(actor, ['quest_editor'], async client => {
     const { rows: [saved] } = await client.query<QuestDraft>(
-      `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by)
-       SELECT $1, program_id, $3, $4, '[]'::jsonb, $5, $5 FROM programs WHERE program_id = $2
+      `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by, origin)
+       SELECT $1, program_id, $3, $4, '[]'::jsonb, $5, $5, 'manual' FROM programs WHERE program_id = $2
        ON CONFLICT (draft_id) DO NOTHING RETURNING ${fields}`, [values.id, values.programId, values.title, values.areaCode, actor],
     )
     if (saved) return { draft: saved, status: 201 }

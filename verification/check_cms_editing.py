@@ -5,7 +5,7 @@ import re
 import uuid
 
 
-def check_cms_editing(call, query, fixture_id, people, roles, suffix=""):
+def check_cms_editing(call, query, fixture_id, people, roles, web_may, suffix=""):
     EDIT, PUBLISH, PLACE = roles
     editor, publisher, place = people[EDIT], people[PUBLISH], people[PLACE]
 
@@ -70,6 +70,23 @@ def check_cms_editing(call, query, fixture_id, people, roles, suffix=""):
         assert status == 200 and json.loads(text)["blockers"] == [], text
     finally:
         call("PATCH", f"/api/admin/places/{second['placeId']}/availability", place["cookie"], {"paused": False, "reason": "확인 목록 시험 끝"})
+
+    # The origin of a draft: the CMS form, the source rules (check_source_pipeline) or an AI host through the operator MCP.
+    made = str(uuid.uuid4())
+    status, text, _ = call("POST", "/api/admin/quest-drafts", editor["cookie"], {"id": made, "title": "출처 시험", "programId": program,
+                                                                                 "areaCode": "gyeongan"})
+    assert status == 201 and (json.loads(text)["origin"], json.loads(text)["originClient"]) == ("manual", None), text
+    assert "출처 직접 작성" in call("GET", f"/admin/quests/{made}", editor["cookie"])[1]
+    assisted = fixture_id("origin assist" + suffix)
+    query(f"""INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by, origin, origin_client)
+              VALUES ('{assisted}', '{program}', 'AI 보조 시험', 'gyeongan', '[]', '{editor["account"]}', '{editor["account"]}',
+                      'assist-mcp', 'Claude')""")
+    assert "출처 AI 보조(운영 MCP) · Claude" in call("GET", f"/admin/quests/{assisted}", editor["cookie"])[1].replace("<!-- -->", "")
+    refuses = query("""SET client_min_messages = warning; DO $$ BEGIN
+        INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by, origin, origin_client)
+        SELECT gen_random_uuid(), program_id, 'x', 'x', '[]', created_by, created_by, 'manual', 'Claude' FROM quest_course_drafts LIMIT 1;
+        RAISE EXCEPTION 'accepted'; EXCEPTION WHEN check_violation THEN RETURN; END $$""")  # A client name only with assist-mcp
+    assert not web_may("has_column_privilege('{role}', 'quest_course_drafts', 'origin', 'UPDATE')")
 
     # Course draft revisions: every save, the archive and the first insert are kept with who and when.
     revisions = f"/api/admin/quest-drafts/{ready}/revisions"

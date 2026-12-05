@@ -185,6 +185,7 @@ def check_source_pipeline(request, query, origin, cookie, fixture_id, web_role):
     status, _, body = request("GET", "/api/admin/quest-drafts/" + created, Cookie=cookie)
     missions = json.loads(body)["missions"]
     assert status == 200 and [mission["durationSeconds"] for mission in missions] == [780, 600] and len(missions) == 2
+    assert (json.loads(body)["origin"], json.loads(body)["originClient"]) == ("rule", None)  # Made by the source rules
     html = request("GET", "/admin/sources/" + snapshot, Cookie=cookie)[2]
     assert sha in html and "코스 초안 만들기" in html and "뺄 시설 1" in html
     query(f"DELETE FROM account_roles WHERE account_id = '{player}' AND role IN ('place_admin', 'quest_editor')")
