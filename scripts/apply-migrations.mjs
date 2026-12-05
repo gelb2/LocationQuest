@@ -62,7 +62,9 @@ function step(id, body, version) {
   const at = closes[0].index;
   const text = body.slice(0, at).replace(/^BEGIN;[ \t]*$/mu, () => `BEGIN;\nSELECT pg_advisory_xact_lock(${LOCK});`) +
     `SELECT set_config('lq.step_done', '${id}', false);\n` + body.slice(at);
+  // An editor that keeps its session after a failed step would otherwise refuse everything until the aborted transaction ends.
   return { id, expect: `LQ_DONE_${id}_V${version}`, sql: `-- lq:step ${id} expect LQ_DONE_${id}_V${version}
+ROLLBACK;
 SELECT set_config('lq.step_done', '', false);
 ${text.trim()}
 SELECT concat('LQ_DONE_', current_setting('lq.step_done', true), '_V', max(version)) AS lq_done FROM schema_migrations;` };

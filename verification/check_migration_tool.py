@@ -102,7 +102,7 @@ def check_migration_tool():
         for path in ["scripts/apply-migrations.mjs", "db/runtime-grants.sql", *[name for name in names if name.endswith(".sql")]]:
             (legacy / path).write_bytes(subprocess.check_output(["git", "show", f"{LEGACY}:{path}"], cwd=ROOT))
         psql("postgres", f"CREATE ROLE {WEB_ROLE} LOGIN; CREATE ROLE {WORKER_ROLE} LOGIN;")
-        for database in ("fresh", "earlier", "editor", "broken", "unmarked", "kit"):
+        for database in ("fresh", "earlier", "editor", "session", "broken", "unmarked", "kit"):
             psql("postgres", f"CREATE DATABASE {database}")
 
         # 1. A blank database takes every file from drizzle, then the grants on the same connection.
@@ -113,12 +113,12 @@ def check_migration_tool():
         psql("fresh", "DELETE FROM lq_check_notes")
 
         # 2. The earlier tool brought production to 036. The baseline records those files; drizzle then runs only 037.
-        for database in ("earlier", "editor", "unmarked", "kit"):
+        for database in ("earlier", "editor", "session", "unmarked", "kit"):
             assert "실행 권한 적용" in tool(legacy, "--apply", WEB_ROLE, WORKER_ROLE, database=database)
         out = tool(with_note, "--apply", WEB_ROLE, WORKER_ROLE, "36", database="unmarked", ok=False)
         assert "드리즐 기준선이 없습니다" in out and psql("unmarked", "SELECT max(version) FROM schema_migrations") == "36", out
         made = tool(now, "--baseline", "36")
-        for database in ("earlier", "editor", "kit"):
+        for database in ("earlier", "editor", "session", "kit"):
             assert psql(database, made).splitlines()[-1] == "LQ_DONE_BASELINE_V36"
         assert "드리즐 기록이 이미 있습니다" in psql("earlier", made, ok=False)
         psql("earlier", """CREATE SCHEMA watch; CREATE TABLE watch.ddl (tag text, object text);
@@ -143,6 +143,11 @@ def check_migration_tool():
             out = psql("editor", text)
             assert NEON.judge(out, expect) is None, (name, out)
         assert "적용된 판본이 36이 아닙니다" in psql("editor", parts[0][2], ok=False)
+        # One session that goes on after a refused step, as an editor may: the refused step shows no row of its own and the rest commit.
+        result = subprocess.run(["psql", "-XqAt", "-h", str(socket), "-d", "session"], input=parts[1][2] + parts[0][2] + parts[1][2],
+                                text=True, capture_output=True, timeout=30, env=PG_ENV)
+        done = [line for line in result.stdout.splitlines() if line.startswith("LQ_DONE_")]
+        assert done == ["LQ_DONE__V36", "LQ_DONE_037_V37", "LQ_DONE_GRANTS_V37"] and "적용된 판본이 37이 아닙니다" in result.stderr, (done, result.stderr[-300:])
 
         # drizzle-kit's own command reads the same folder and record: after the baseline it runs only 037, without the grants.
         kit = subprocess.run(["node", "node_modules/drizzle-kit/bin.cjs", "migrate", "--config", "drizzle.config.ts"], cwd=with_note,
@@ -150,8 +155,8 @@ def check_migration_tool():
         assert kit.returncode == 0, kit.stdout[-500:] + kit.stderr[-500:]
         assert psql("kit", "SELECT (SELECT count(*) FROM drizzle.__drizzle_migrations) || '|' || (SELECT max(version) FROM schema_migrations)") == "37|37"
 
-        catalogs = {database: psql(database, CATALOG) for database in ("fresh", "earlier", "editor")}
-        records = {database: psql(database, RECORD) for database in ("fresh", "earlier", "editor", "kit")}
+        catalogs = {database: psql(database, CATALOG) for database in ("fresh", "earlier", "editor", "session")}
+        records = {database: psql(database, RECORD) for database in ("fresh", "earlier", "editor", "session", "kit")}
         assert len(set(catalogs.values())) == 1 and len(catalogs["fresh"].splitlines()) > 1000, {d: len(c) for d, c in catalogs.items()}
         assert len(set(records.values())) == 1 and len(records["fresh"].splitlines()) == 37, records
         assert "lq_check_note(text) true" in catalogs["fresh"] and f"{WEB_ROLE}=X/" in catalogs["fresh"]
