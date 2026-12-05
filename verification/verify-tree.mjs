@@ -16,7 +16,7 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !ke
 env.COPYFILE_DISABLE = '1';
 
 function run(program, args, options = {}) {
-  const result = spawnSync(program, args, { cwd: root, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024, ...options });
+  const result = spawnSync(program, args, { cwd: root, env, timeout: 90_000, maxBuffer: 256 * 1024 * 1024, ...options });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(result.stderr?.toString().trim() || result.stdout?.toString().trim() || `${program} 실행 실패 (${result.status})`);
   return result.stdout;
