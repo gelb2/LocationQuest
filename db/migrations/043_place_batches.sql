@@ -52,4 +52,4 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION set_place_availability(uuid,uuid,boolean,text,boolean), pause_places(uuid,uuid[],uuid[],text,boolean) FROM PUBLIC;
 
-INSERT INTO schema_migrations (version) VALUES (42);
+INSERT INTO schema_migrations (version) VALUES (43);
