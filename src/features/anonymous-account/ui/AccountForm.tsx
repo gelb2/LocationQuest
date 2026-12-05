@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { cameraPage } from '@/shared/ui/camera-page'
 import { useSubmit } from '@/shared/ui/use-submit'
 import { sessionRequest } from './session-request'
 
@@ -17,16 +18,19 @@ export function AccountForm({ mode, next = '/account' }: { mode: keyof typeof mo
   const [message, setMessage] = useState('')
   const [code, setCode] = useState('')
   const form = modes[mode]
+  // A mission or the phone check loads as a new page, so its own camera permission applies.
+  const go = () => {
+    if (cameraPage(next)) return window.location.assign(next)
+    router.push(next)
+    router.refresh()
+  }
   const sending = useSubmit(async data => {
     setBusy(true)
     setMessage('')
     try {
       const { recoveryCode } = await sessionRequest(form.path, Object.fromEntries(data))
       if (recoveryCode) setCode(recoveryCode)
-      else {
-        router.push(next)
-        router.refresh()
-      }
+      else go()
     } catch (error) {
       setMessage((error as Error).message)
     } finally {
@@ -41,10 +45,7 @@ export function AccountForm({ mode, next = '/account' }: { mode: keyof typeof mo
     <p className="pair">
       <button type="button" onClick={() => navigator.clipboard.writeText(code).then(() => setMessage('복구코드를 복사했습니다. 메모에 붙여 넣으세요.'),
         () => setMessage('복사하지 못했습니다. 코드를 적어 두세요.'))}>코드 복사</button>
-      <button type="button" className="secondary" onClick={() => {
-        router.push(next)
-        router.refresh()
-      }}>닫기</button>
+      <button type="button" className="secondary" onClick={go}>닫기</button>
     </p>
     {message && <p>{message}</p>}
   </div>
