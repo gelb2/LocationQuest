@@ -119,7 +119,9 @@ export function startMappedExplorer(configuration) {
     lite[id] ??= loadRegionPlaces(import.meta.env.BASE_URL+'data/'+id+'/').catch(error=>{
       delete lite[id];throw error;
     });
-    return await lite[id];
+    // The map adds the participant's own places to the list it gets; the kept copy stays as it arrived, or a view opened again would add them twice.
+    const found=await lite[id];
+    return {...found,places:{...found.places,landmarks:[...found.places.landmarks]}};
   }
 
   /** Shows another region's neighbourhood on the map of tiles, without opening the map again. */
@@ -129,7 +131,7 @@ export function startMappedExplorer(configuration) {
     const found=await placesData(id);
     if(ticket!==generation||!renderer?.tiled)return;
     const [dx,dz]=tileFrame(tileIndex,opened).shift(id), moved=place=>place.point?{...place,point:[place.point[0]+dx,place.point[1]+dz]}:place;
-    const kept=data.places.landmarks.filter(place=>place.live||place.id==='mission');
+    const kept=data.places.landmarks.filter(place=>place.live||place.id==='mission'||place.done);
     region=next;
     data={...found,places:{...found.places,landmarks:[...kept,...found.places.landmarks.map(moved)]}};
     const [west,north,east,south]=found.manifest.focus??found.manifest.bounds;
