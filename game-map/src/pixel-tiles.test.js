@@ -40,8 +40,9 @@ test('shadows of the 2D map fall to the lower right and end with the height of t
 });
 
 test('the 2D camera zooms by whole steps and stays inside the region', () => {
-  const { bounds } = data.manifest, camera = pixelCamera({ width: 293, height: 430 }, bounds), first = camera.snapshot().metres;
-  assert.ok((bounds[2] - bounds[0]) / first < 293 * 1.3);
+  // It frames the region and moves as far as its surroundings.
+  const { bounds, focus } = data.manifest, camera = pixelCamera({ width: 293, height: 430 }, bounds, undefined, focus), first = camera.snapshot().metres;
+  assert.ok((focus[2] - focus[0]) / first < 293 * 1.3);
   camera.zoom(1.2);
   assert.equal(camera.snapshot().metres, steps[steps.indexOf(first) + 1]);
   for (let press = 0; press < 20; press++) camera.zoom(1.2);

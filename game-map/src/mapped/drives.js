@@ -3,8 +3,12 @@ import { walkingNetwork, walkingRoute } from './walking-route.js';
 const wide = new Set(['secondary', 'tertiary', 'unclassified', 'carriageway']);
 const span = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+import { keep } from './region-box.js';
+
 /** Drives along the wider streets from one edge of the map to another, kept right of the centre line. */
-export function driveRoutes({ mobility, manifest: { bounds: [west, north, east, south] } }) {
+export function driveRoutes({ mobility, manifest }) {
+  // Cars come and go at the edge of what opens with the region.
+  const [west, north, east, south] = manifest.focus ? manifest.focus.map((value, index) => value + (index < 2 ? -keep : keep)) : manifest.bounds;
   const network = walkingNetwork({ roads: mobility.roads.filter(road => wide.has(road.role)), bridges: mobility.bridges });
   const gates = network.nodes.filter((point, index) => network.inside[index] && network.edges[index].size === 1
     && Math.min(point[0] - west, east - point[0], point[1] - north, south - point[1]) < 30);

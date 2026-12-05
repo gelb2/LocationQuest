@@ -1,0 +1,47 @@
+// 정본: [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
+import * as THREE from 'three';
+
+/** Metres from where the camera looks to the end of what is drawn. The haze starts to thicken at `hazeFrom` of it.
+ * `?reach=` overrides it for measuring. */
+export const drawReach = Number(new URLSearchParams(globalThis.location?.search).get('reach')) || 800, hazeFrom = .55;
+const longest = 1600;
+
+/** The end of what is drawn around a point: as far as the scene's data reaches on every side, at least `drawReach` and at most 1,600 m.
+ * Over the middle of a large region the whole region shows; near its edge the end comes in to `drawReach`. */
+export function reachAround([west, north, east, south], { x, z }) {
+  return Math.min(longest, Math.max(drawReach, Math.min(x - west, east - x, z - north, south - z)));
+}
+
+const cut = `
+  #include <project_vertex>
+  {
+    vec4 reachAt = vec4(transformed, 1.);
+    #ifdef USE_BATCHING
+      reachAt = batchingMatrix * reachAt;
+    #endif
+    #ifdef USE_INSTANCING
+      reachAt = instanceMatrix * reachAt;
+    #endif
+    // A corner past the end of what is drawn goes behind the far plane, so a face across the end is cut where it crosses.
+    if (distance((modelMatrix * reachAt).xz, drawAim.xz) > drawEnd) gl_Position.z = 2. * gl_Position.w;
+  }`;
+
+/** Nothing of the world is drawn past `drawReach` from where the camera looks. The fog has hidden it there already. */
+export function limitReach(root) {
+  const uniforms = { drawAim: { value: new THREE.Vector3() }, drawEnd: { value: drawReach } }, seen = new Set();
+  const add = part => part.traverse(object => {
+    for (const material of [object.material].flat()) {
+      if (!material || seen.has(material) || material.isShaderMaterial) continue;
+      seen.add(material);
+      const own = material.onBeforeCompile, key = material.customProgramCacheKey();
+      material.onBeforeCompile = (shader, renderer) => {
+        own.call(material, shader, renderer);
+        Object.assign(shader.uniforms, uniforms);
+        shader.vertexShader = 'uniform vec3 drawAim;\nuniform float drawEnd;\n' + shader.vertexShader.replace('#include <project_vertex>', cut);
+      };
+      material.customProgramCacheKey = () => key + '|reach';
+    }
+  });
+  add(root);
+  return { aim(target, reach) { uniforms.drawAim.value.copy(target); uniforms.drawEnd.value = reach; }, add };
+}

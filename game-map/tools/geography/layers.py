@@ -65,7 +65,9 @@ def base_layers(osm, official, frame, narrow=(), brooks=()):
         water[0]["flows"], water[0]["weirs"] = ([coordinates(line.coords) for line in found] for found in lines.values())
     river_zone = [item for sid, geom, props in official["river_zone"] for item in polygons(
         "river_zone", f"river_zone/{sid}", geom, frame.extent, name=props.get("REMARK"), role="legal_boundary", tolerance=2 if brooks else .35)]
-    if water_geom.intersection(union_or_empty([geom for _, geom, _ in official["river_zone"]])).area < water_geom.area/2:
+    # Ponds and reservoirs around a region lie outside every river zone, so only the water of the region itself is compared.
+    own = water_geom.intersection(frame.focus)
+    if own.intersection(union_or_empty([geom for _, geom, _ in official["river_zone"]])).area < own.area/2:
         raise ValueError("Mapped water and official river zones do not line up")
     green = [item for sid, geom, tags, version in osm if any(tags.get(key) == value for key, value in GREEN_TYPES)
              for item in polygons("osm", sid, geom.difference(wet), frame.extent,

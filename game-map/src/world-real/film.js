@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { drawReach, hazeFrom } from './draw-reach.js';
 
 // Sixteen shades in a square of four by four. The last pass averages just such a square, so no grain is left.
 const ordered = `
@@ -134,13 +135,13 @@ const filmShader = `
   uniform sampler2D picture, air, mirror, glow;
   uniform mat4 toWorld;
   uniform vec3 eye, sun, sunMist, mistColor, hazeColor;
-  uniform vec2 airTexel;
-  uniform vec4 area;
+  uniform vec2 airTexel, reach;
+  uniform vec3 aim, forward;
   uniform float hazeFar, glowAmount;
   uniform bool overview, mirrors;
 
-  #ifdef PHONE
-  // Phones draw without multisampling. This softens the steps along edges instead.
+  #ifdef EDGES
+  // Without multisampling this softens the steps along edges.
   vec3 tame(vec2 uv) {
     vec3 color = texture2D(picture, uv).rgb;
     return color / (1. + max(color.r, max(color.g, color.b)));
@@ -160,7 +161,7 @@ const filmShader = `
 
   void main() {
     vec4 color = texture2D(picture, at);
-    #ifdef PHONE
+    #ifdef EDGES
       color.rgb = smoothEdges(at, 1. / vec2(textureSize(picture, 0)));
     #endif
     float depth = texture2D(depthMap, at).r;
@@ -186,14 +187,19 @@ const filmShader = `
       for (int i = 0; i < 4; i++) seen += texture2D(mirror, (middle + vec2(i & 1, i >> 1) * 2. - 1.) * airTexel);
       scene += seen.rgb / max(seen.a, 1.) * wet;
     }
+    // The air thickens with distance from where the camera looks and hides all of the ground at the end of what is drawn.
+    // Nothing is drawn past it, so the ground there is the haze itself; above the horizon the sky stays.
+    float fromAim = length(hit.xz - aim.xz), haze = max(1. - exp(-pow(fromAim / hazeFar, 1.35)), smoothstep(reach.x, reach.y, fromAim));
+    // A face cut at the end of what is drawn reads deeper than it is. From above, its depth would move it towards the middle,
+    // so the point where the sight line meets the ground where the camera looks counts too.
+    if (overview) haze = max(haze, smoothstep(reach.x, reach.y, length(hit.xz + forward.xz * (aim.y - hit.y) / forward.y - aim.xz)));
+    if (depth == 1.) haze = overview || ray.y < 0. ? 1. : 0.;
     if (overview) {
-      // Seen from above, the land around the map fades out so the map itself stays in focus.
-      float haze = smoothstep(30., 1250., length(max(abs(hit.xz - area.xy) - area.zw, 0.))) * .97;
       scene = mix(scene, hazeColor, haze);
     } else {
       float aim = dot(ray / away, sun), forward = max(0., aim);
       vec3 far = hazeColor * (.90 + .35 * pow(forward, 3.)) + sunMist * .10 * pow(forward, 8.);
-      if (depth < 1.) scene = mix(scene, far, min(.97, 1. - exp(-pow(away / hazeFar, 1.35))));
+      scene = mix(scene, far, haze);
       float through = exp(-total.g);
       float phase = .14 + .80 * pow(.5 + .5 * aim, 3.5) + 1.9 * pow(forward, 12.);
       scene = scene * through + mistColor * (1. - through) + sunMist * phase * total.r;
@@ -227,10 +233,11 @@ const shrinkShader = `
     gl_FragColor = vec4(sum * .25, 1.);
   }`;
 
+// 정본: [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 /** Draws the scene in full range, then adds air, glow and the final colours in one pass. */
-export function makeFilm(renderer, { compact, sun, detail, river, bounds }) {
+export function makeFilm(renderer, { sun, detail, river, riverArea }) {
   const type = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => renderer.extensions.has(name)) ? THREE.HalfFloatType : THREE.UnsignedByteType;
-  const picture = new THREE.WebGLRenderTarget(1, 1, { type, samples: compact ? 0 : 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
+  const picture = new THREE.WebGLRenderTarget(1, 1, { type, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const small = () => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
   const air = small(), mirror = small(), glow = small();
   glow.texture.generateMipmaps = true;
@@ -239,20 +246,19 @@ export function makeFilm(renderer, { compact, sun, detail, river, bounds }) {
   const shared = { depthMap: value(picture.depthTexture), toWorld: value(new THREE.Matrix4()), eye: value(new THREE.Vector3()), overview: value(false), hazeColor: value(new THREE.Color()), toScreen: value(new THREE.Matrix4()),
     sun: value(new THREE.Vector3()), sunMist: value(new THREE.Color()) };
   const pass = (fragmentShader, uniforms, options) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...options });
-  const [west, north, east, south] = bounds;
   const airPass = pass(airShader, {
     ...shared, shadowMap: value(null), shadowMatrix: value(sun.shadow.matrix), detail: value(detail), river: value(river),
-    mist: value(new THREE.Vector4()), area: value(new THREE.Vector4(west, north, east - west, south - north)), texel: value(new THREE.Vector2()),
-    seconds: value(0), reach: value(230), spread: value(1), riverMist: value(0), steps: value(0), corners: value(0),
+    mist: value(new THREE.Vector4()), area: value(riverArea), texel: value(new THREE.Vector2()),
+    seconds: value(0), reach: value(230), spread: value(1), riverMist: value(0), steps: value(20), corners: value(12),
   });
-  const mirrorPass = pass(mirrorShader, { ...shared, picture: value(picture.texture), detail: value(detail), skyTop: value(new THREE.Color()) }, { defines: { STEPS: compact ? 12 : 22 } });
+  const mirrorPass = pass(mirrorShader, { ...shared, picture: value(picture.texture), detail: value(detail), skyTop: value(new THREE.Color()) }, { defines: { STEPS: 22 } });
   const filmPass = pass(filmShader, {
     ...shared, picture: value(picture.texture), air: value(air.texture), glow: value(glow.texture),
     mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
-    airTexel: value(new THREE.Vector2()), area: value(new THREE.Vector4((west + east) / 2, (north + south) / 2, 580, 470)), hazeFar: value(1500), glowAmount: value(.1), mirrors: value(false),
-  }, { toneMapped: true, defines: compact ? { PHONE: 1 } : {} });
+    airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), mirrors: value(false),
+  }, { toneMapped: true });
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
-  let wet = false, plain = false;
+  let wet = false, plain = false, part = 2;
   const quad = new FullScreenQuad(), size = new THREE.Vector2();
 
   function draw(material, target) {
@@ -262,16 +268,24 @@ export function makeFilm(renderer, { compact, sun, detail, river, bounds }) {
   }
   return {
     picture,
-    /** A device that falls behind gives up the wet mirrors and half of the air. */
-    simplify(value) {
-      plain = value;
-      airPass.uniforms.steps.value = (compact ? 8 : 20) / (plain ? 2 : 1);
-      airPass.uniforms.corners.value = (compact ? 6 : 12) / (plain ? 2 : 1);
+    /** Steps of the frame budget: no wet mirrors, then half the air at a third of the size, then no multisampling. */
+    lower(step) {
+      if (step === 'mirror') plain = true;
+      if (step === 'air') {
+        part = 3;
+        airPass.uniforms.steps.value = 10;
+        airPass.uniforms.corners.value = 6;
+      }
+      if (step === 'samples' && picture.samples) {
+        picture.samples = 0;
+        picture.dispose();
+        filmPass.defines.EDGES = 1;
+        filmPass.needsUpdate = true;
+      }
     },
     resize() {
       renderer.getDrawingBufferSize(size);
       picture.setSize(size.x, size.y);
-      const part = compact ? 3 : 2;
       air.setSize(Math.ceil(size.x / part), Math.ceil(size.y / part));
       mirror.setSize(air.width, air.height);
       glow.setSize(Math.max(16, size.x >> 2), Math.max(16, size.y >> 2));
@@ -292,7 +306,10 @@ export function makeFilm(renderer, { compact, sun, detail, river, bounds }) {
       f.hazeFar.value = own.far;
       f.glowAmount.value = own.glow;
     },
-    render(scene, camera, seconds) {
+    reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
+    render(scene, camera, seconds, target) {
+      filmPass.uniforms.aim.value.copy(target);
+      camera.getWorldDirection(filmPass.uniforms.forward.value);
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);
       camera.updateMatrixWorld();

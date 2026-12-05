@@ -10,10 +10,10 @@
   },
   "buildings.json.gz": {
    "source": "AL_D010_41_20261109.zip",
-   "made": "collect_gis_buildings.py <AL_D010 압축을 푼 폴더> buildings.json.gz --bbox 127.145 37.335 127.362 37.495",
-   "bytes": 6846801,
-   "sha256": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
-   "kept": "public-data/gwangju-buildings.json.gz"
+   "made": "collect_gis_buildings.py <AL_D010 압축을 푼 폴더> buildings.json.gz --bbox 127.11 37.26 127.49 37.53",
+   "bytes": 18632436,
+   "sha256": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
+   "kept": "public-data/gwangju-buildings-wide.json.gz"
   },
   "15083033.bin": {
    "source": "https://www.data.go.kr/data/15083033/fileData.do",
@@ -248,15 +248,13 @@
  },
  "regions": {
   "gyeongan": {
-   "collected": "2026-12-03 ~ 2026-12-05",
+   "collected": "2026-12-05",
    "raw": {
-    "AL_D010_41_20261109.zip": "2523bbbc81a1b4dd2403a65b4af79b90d64e817e3c48f2ccdeae2c596800e411",
-    "shops-gyeongan.json": "e66c5218d04a54a4e5eecd086d0890ecc3eb436b41de12d3ef5bd48b2983a49d",
-    "15122660.bin": "0e288affa610922c3a4e9a487b7bda2865047ce8f99b6e83bc2c82360c304ccb",
-    "15122760.bin": "e11e5af343edd7864cb5d6158bc041b360c662df56990620284a36a9f4d0dbd0",
-    "15121076.bin": "936bcd9a4b68bea0290d568b6fa15abe88fd5197780c1ccfbdaa5db5ab80dc42",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
+    "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
+    "15120865.bin": "aad0206350e3afb65397d070c8cdb9a10389bc1166680d5977ca6938c363866d",
     "15120746.bin": "ac077caddfa819cff17d2b31cfa5de074ff94baff7772183cdb68c4526dc1ee1",
     "15120737.bin": "385c0141d07dd0cbc750e19ce944d231efba076e3bba55a8883266a89d5b71a4",
     "15120728.bin": "06cb10c09b1d86b5d8640a8981e3f26b63cfde3508ca155005b516fad85b74fd",
@@ -279,20 +277,9 @@
     "15091505.bin": "1be6661cb9c7363c564e135f8522f6661a2e8bfefbfba1bb6c90816fcb471449"
    },
    "commands": [
-    "gis_buildings: collect_gis_buildings.py <AL_D010 압축을 푼 폴더> source/gyeongan-gis-20261109.geojson.gz",
-    "building_register: git show 59ee5ce:game-map/tools/geography/collect_register.py 를 shops-gyeongan.json 15122660.bin 15122760.bin 으로 실행",
-    "street_objects·contours·surroundings: collect_street.collect(), collect_contours.contour_lines(), collect_surroundings.city()에 경안천 범위를 넣은 결과 (collect_region.py와 같은 함수)",
-    "land_cover: collect_surroundings.cover()의 안쪽 범위 900m (다른 구역은 1000m)",
-    "road_edges: gwangjudaero.py <15121076 압축을 푼 폴더>/RDL_RBLN_LS.shp source/gwangjudaero-20251120.json",
-    "osm: 2026-12-03 OpenStreetMap API 응답을 거르지 않고 압축",
-    "far_buildings: 1e261b8의 collect_surroundings.py에 Overture 2026-11-18 건물·수면 GeoJSON을 넣은 결과",
-    "build_scene.py --catalog geodata/gyeongan.json --output <새 폴더>/gyeongan"
-   ],
-   "notes": [
-    "2026-12-05 현재 도구로 gis_buildings, street_objects, contours, surroundings, land_cover, road_edges를 다시 만들어 해시가 같았다.",
-    "building_register는 59ee5ce 도구로 다시 만들면 건물 2곳에서 같은 층·상호의 업종 순서만 다르다. 그 도구는 순서를 실행마다 바꾼다.",
-    "osm은 기여자 이름이 남아 있고, building_register에는 사람 이름일 수 있는 상호가 남아 있다. 현재 collect_region.py는 둘 다 뺀다.",
-    "far_buildings의 Overture 입력은 보관하지 않았다."
+    "collect_region.py <원자료 폴더> gyeongan --day 2026-12-05",
+    "build_scene.py --catalog geodata/gyeongan.json --output <새 폴더>/gyeongan",
+    "cp -R <새 폴더>/gyeongan public/data/ && cp -R <새 폴더>/gyeongan-ring public/rings/gyeongan"
    ],
    "bbox": [
     127.2541,
@@ -300,23 +287,24 @@
     127.2667,
     37.4152
    ],
-   "catalog": "36ab0953c5609684e65976872b8c7cbe37f3adfd397dd1e997625129dd612f0f",
-   "manifest": "51366d3d9fa1b902d9531abc6a407cd6eed06a376f0ba18ae9f1ec0ada49ffae",
-   "revision": "cda4a4f0ff4f729838692241f1e616c0c920475ec3b77a565e1f4f5649b6c41c",
+   "catalog": "081f3d981a1b70d159b55d52c631e42ee2e8478884f2cd1344726b652fad6bce",
+   "manifest": "a1788e0e571d52d0499098eff1c6bc33c6e99f1e7c665b98a910fdde2189d783",
+   "revision": "e6e5510daad523ab8c2151f94141fc4fcd729b76096680a391efa0684d9185d3",
    "layers": {
-    "elevation": "3ee95cadd03576d4afb1016c49b876919774eb1faa82359d15294da7026d98d7",
-    "surface": "b4fd44f332ffefa61061db85b1300fddf03679e1ad5db2d4e777cfe4dbb9fb6e",
-    "mobility": "ada84333e5fd6f822e0bf13de27062dd29de8c4eb6a625b4b815234e63d7b23b",
-    "structures": "3893e2d2ebc65f0f7dd9e4592a8ad0b3225948430ca4ccb3141743fed4316f71",
-    "vegetation": "938cc78898ccfedfdaa69e3d5c89f6ca894b94c93f8526f67e84344c54f54a9a",
-    "places": "842a34e59ff3306d56751e16eaec11062017e815cc9d0aa1188452f475601484",
-    "street": "dc476a2e7455c64cd9ae9717583470e291af8b1debf08a1e7c69562768079ebf"
-   }
+    "elevation": "9ea63648908d12b361a0a399fd7d143a9721aede8f01cfce879681af659b545b",
+    "surface": "50ca5a06dd0150cd747ec471cdb4cf26400460d6ce09190a63620f44a3ce0c2b",
+    "mobility": "267c80f50d33863445f489ff06233e1ff7bcf3495e274d162f645001bbcbcb12",
+    "structures": "b5b7f52cd2aca76ce1cbeabb0dad0ce81b802e68f34af73e180ac6366938b128",
+    "vegetation": "9244c50eff8d00cb7dd38d4b599244a96d033d2fdab8e6e24b2f48f90fbe0cd9",
+    "places": "ae9db9229044de43cc8a24086fbdc8df889772620e8f412eb371688576453d31",
+    "street": "2a256fa7797a139f1c731457f1fddefabd90e45ba82a4caf50e40dd73ed2149d"
+   },
+   "ring": "33cb9600bfd9b31f613bbfcdf77adeaf924749811f0cef996108830e4820e87c"
   },
   "songjeong": {
    "collected": "2026-12-05",
    "raw": {
-    "buildings.json.gz": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
     "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
@@ -344,7 +332,8 @@
    },
    "commands": [
     "collect_region.py <원자료 폴더> songjeong --day 2026-12-05",
-    "build_scene.py --catalog geodata/songjeong.json --output <새 폴더>/songjeong"
+    "build_scene.py --catalog geodata/songjeong.json --output <새 폴더>/songjeong",
+    "cp -R <새 폴더>/songjeong public/data/ && cp -R <새 폴더>/songjeong-ring public/rings/songjeong"
    ],
    "bbox": [
     127.2504,
@@ -352,23 +341,24 @@
     127.2651,
     37.421
    ],
-   "catalog": "37d09aed275c7d5800f8369ad266df577cd23cc1d900d141aaab742e0bf315f0",
-   "manifest": "5bdbd7d3a14798a1aaaa219db768f9f4102647a56ee11e7f96f90a33a9984ae6",
-   "revision": "02184de1f452b51dbbdd3b9f50d3954de8ba076fce2afcb88208aa9da9cd60f2",
+   "catalog": "4dd9620974fc4d1e14d9ae9c5dd095abdec1c5aebdb4cad9f2283163ce6f33f6",
+   "manifest": "47fe06d67f2d9b072484bc91d133da8231221ab1387a93315b7b6c0f57581578",
+   "revision": "852f1347e20ce9325656a68f914c1b0f6791379d52f4ae28dda4f60c3084c79f",
    "layers": {
-    "elevation": "663938a5cc0957333936777be7ddc087bda96fa4c53388530a69a485dc023218",
-    "surface": "c5fbe5b40e4307b8b961dec5b262ca40f2f3759e3ce8cc24ce9848822f0be234",
-    "mobility": "7fdc75ff74665f50cae37d57e3be1a1170cfa7a539363e24d0633edd1c15b1a7",
-    "structures": "f853f7cfcfe44c71421deced1a8bf5a3ec5e0d46b52bfca83867314a4e48e429",
-    "vegetation": "b2ccaddd7fd3d90a789794ec72285b2dffa30eaedf4c1178ad21db8bf97d5750",
-    "places": "899c3c1f0c5791b999eda1926b594b9f7e0b23feee0b09c4b44ee97328a6da0d",
-    "street": "46e62dbaaca2176971a210d2d3458cb4951a81f47f9e24d88283b98a1a329b2e"
-   }
+    "elevation": "0586ad0e6841556e9a48ccdd55013ea33b3289ff4aeae31b1dc0e9c7a2e9f790",
+    "surface": "d0123ac6f0dc8c95d2e89660ca0e7209aacf119245cf3a23259355649222fe7b",
+    "mobility": "2178ec5e3ffa418aae12c3467607c541a1d3ce1f7041cf1e90094b645c853722",
+    "structures": "678f5a93159c060e3276f88376d126d7ee30e31c7ad75931c22a56a71fda6f2b",
+    "vegetation": "9f1e0b9c592dec008f9416df585b60d7e0d3c09860c88958f55e6bc433ebdd4b",
+    "places": "1f0551bab86fa4c02deef3cad38543639738f0dcbf6f38cf70397c7f9dbc76c1",
+    "street": "37cc4bfccb7a6ae7a28c5eaf0bb406f4d48719ae37bd97a099f7ad64e634bef8"
+   },
+   "ring": "9e5916afd656d2ac62fbb2505453a8832e9c519d4b7e1cba256fb6d006a4b54b"
   },
   "mokhyeon": {
    "collected": "2026-12-05",
    "raw": {
-    "buildings.json.gz": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
     "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
@@ -396,7 +386,8 @@
    },
    "commands": [
     "collect_region.py <원자료 폴더> mokhyeon --day 2026-12-05",
-    "build_scene.py --catalog geodata/mokhyeon.json --output <새 폴더>/mokhyeon"
+    "build_scene.py --catalog geodata/mokhyeon.json --output <새 폴더>/mokhyeon",
+    "cp -R <새 폴더>/mokhyeon public/data/ && cp -R <새 폴더>/mokhyeon-ring public/rings/mokhyeon"
    ],
    "bbox": [
     127.2338,
@@ -404,23 +395,24 @@
     127.2472,
     37.4337
    ],
-   "catalog": "a20bca376e6bc720227b4e7c9d8b066cfdeb264aa2464457516bb6423b3b87ba",
-   "manifest": "29ddf75f15d316af5f0efd20ae2a4d4c441e6c400084fcf8ff74622417a87df2",
-   "revision": "8c987cfea716a13d5c7ab7b12de6a76a378b2b181ec119c297d4e16383b8f7d3",
+   "catalog": "fd679098190eb59e2fe5505ed5d8e546ffd4597b77b0a16ff36d139533389ca4",
+   "manifest": "1d468c751afb14902701d9a80aeac24a78387aa44b63158f1d2d9904e3b11237",
+   "revision": "ac0ab6ba8235be47a88d38537930bb967c4316e4116da2ea89e8e42d75b70b75",
    "layers": {
-    "elevation": "1d0afa1422b1a5c2403b6a3b2292949830151321c18b3d7cd51aefad8e563689",
-    "surface": "4afb23932b45d61c37ae6ff99f3010aee9782e379503705c663099a370b2f8e4",
-    "mobility": "35d6051ae5b53394033e35a63913da1137aeda1008e561f21a1e8273db64f872",
-    "structures": "7bb503f124f391250231e0a9992326f83602985999b3bfd9443c581091827585",
+    "elevation": "b6ec75f845853365bc9b919caf9179ecf01fdb357478aacfb3779ae94b71a965",
+    "surface": "a2d9ee60829edbc0a2afe615d1668d8818e74f38951f735e3f1591858a114de7",
+    "mobility": "a13113f6d5d3eee01428c26450cbd85b182a07ea9ba8699e83de3e8a0cb35c94",
+    "structures": "d40960b3400c648605eaf2ffcc5c93e659d3ef91f6821b918fa4c9a7ac88cab0",
     "vegetation": "4f7d17b82c98a17972eb2e37c335945affceb610fe6d08c81c0340e4419fcf93",
-    "places": "d5872bb135534e07606440a98e9286d37695f16d4dfc88159902cbf4a08cc0df",
-    "street": "b468384b7cdeae81eb3282228844a96bd0dc7cc03e991648104a2906bef6ce3f"
-   }
+    "places": "9579bd31706d8dd8d01fb68676e80ee3c090b61cc10f80dfc24ce90541525f5b",
+    "street": "e009d3ba396635d001b6dce75d13b18d97d7398720304a3593ab53ea9d216903"
+   },
+   "ring": "8f4ce963186fb4b8040b6e4ce82d19f7b87e73b6b27b2558bed1901dbce70471"
   },
   "taejeon": {
    "collected": "2026-12-05",
    "raw": {
-    "buildings.json.gz": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
     "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
@@ -448,7 +440,8 @@
    },
    "commands": [
     "collect_region.py <원자료 폴더> taejeon --day 2026-12-05",
-    "build_scene.py --catalog geodata/taejeon.json --output <새 폴더>/taejeon"
+    "build_scene.py --catalog geodata/taejeon.json --output <새 폴더>/taejeon",
+    "cp -R <새 폴더>/taejeon public/data/ && cp -R <새 폴더>/taejeon-ring public/rings/taejeon"
    ],
    "bbox": [
     127.2267,
@@ -456,23 +449,24 @@
     127.2396,
     37.3977
    ],
-   "catalog": "54af9fbec2ec8407574c2b6152c9864cb1c735f359c684b5ebc66fd361b4d37f",
-   "manifest": "9ec1cd0c843b3481fd7e02e4b9453401acdca5d0d71be5142e140aaff8bee27c",
-   "revision": "44eeb0b65cf6dd8471bcef8c33b694f3d896b67986b758ab6b1c7277701da43b",
+   "catalog": "88d5ea279851cd08b68e3bae35bea27c880a893b4626d3f1f73292652c356983",
+   "manifest": "80a45f36abb4fa69785d5d4acfd0bc4a4b197de01f68fd937f64041689af305d",
+   "revision": "c9deaeca9e40b26020dc5350af6c586df1c3c46ced19360d4b4ed0ed20ce5a3d",
    "layers": {
-    "elevation": "f138c088c9da0312f07bbf75ef71994e6df57eb60bca7ab78ad73a4b560ec714",
-    "surface": "8ca229cd8bd450db44a5d977e7c88abf6bd49205be349f67cf17f6ce10ba4cfa",
-    "mobility": "3d99f3dc870feba6d7c8695916a72761416a213157d5fd4dbb2769421210a631",
-    "structures": "d34d1e997485cb87b65c5b6efb833a07f21e9f7fca05500450fc75f27362af43",
-    "vegetation": "8ba70f0d5430e599b0dd80f0db7750d30652bb920c3dd1c45296b7f16202f4d1",
-    "places": "0e1718b0684fd7a91e7fdc4b89d72aa9a97c32aa747e5b47f50f5819d5aee828",
-    "street": "686c12af84a93c8ac1a431ff76dd78e1cbb1446c384f1d905c7e74d504d1dec0"
-   }
+    "elevation": "680d1b1532cd1cd6e2926299a881e2bbfd56969d09689437478e98a0d8b464d4",
+    "surface": "4b872ef66dc662e4c3770a9ab469d6b22902dd1275ffba9d29b707c08117604c",
+    "mobility": "aebe47ca6f2ea652bd1aa3994de0353e5fbdf7905ffe765b32c93cd67a86c1a3",
+    "structures": "c5a6980b3c3f6f5464c22dbdc349e8420ae8ac313282e15cf59fd54c0ff88258",
+    "vegetation": "98af16773f061d65c16da2dccb32ff858fbc1a493b0093fdea98548dff7d3ae3",
+    "places": "2fb09b9f4ad728e5ac48a0fab837c613565506f16df08dca52efd408ba63d633",
+    "street": "aa2a4e8d63949713a209e1cb0cc38d1c46e75ecf420f3183f045b357c9bdf115"
+   },
+   "ring": "7dd210e9baad39ddf981934b4956a5735c9870f47f01b9127822b37b0861ea32"
   },
   "taejeon-south": {
    "collected": "2026-12-05",
    "raw": {
-    "buildings.json.gz": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
     "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
@@ -500,7 +494,8 @@
    },
    "commands": [
     "collect_region.py <원자료 폴더> taejeon-south --day 2026-12-05",
-    "build_scene.py --catalog geodata/taejeon-south.json --output <새 폴더>/taejeon-south"
+    "build_scene.py --catalog geodata/taejeon-south.json --output <새 폴더>/taejeon-south",
+    "cp -R <새 폴더>/taejeon-south public/data/ && cp -R <새 폴더>/taejeon-south-ring public/rings/taejeon-south"
    ],
    "bbox": [
     127.2261,
@@ -508,23 +503,24 @@
     127.236,
     37.3847
    ],
-   "catalog": "a6e78e3d1a39d15b3042462e3caaca42483ac4a13a62d6d8221bcab1b4cd57db",
-   "manifest": "db5c8e81297b11d32a49915d686f48077cbb492ef9c7327753caa60685bb9537",
-   "revision": "08f9f154c6774e00bbfcdf4e7d1e7124fe25266add772cce5f9b195c6c354f29",
+   "catalog": "160b6ad6010e29751a75bf3aff1e4cf2b7d09f6a31f09fda704f1286ce164907",
+   "manifest": "bb90f0e69ac4fad5d28c8a1bf4d007423ce501d73e6fe73699e14c5899a0d1f0",
+   "revision": "31a353bea3a825f71361bcfa82a4a252d76c2a170484466ce8dfbf00c505487e",
    "layers": {
-    "elevation": "96d1d9d876563d635ad8b4d44d4aafed40d2f428e95d1845bef73680fd9aa29d",
-    "surface": "a0635b6bfd02aef49577f490388c441fc5d62b6bd457f82a9f089fe5c77fcfe3",
-    "mobility": "6edf04f9bb66e8150c757270fff365ee5ce0c9febccba22f6d0fbc4e27543b77",
-    "structures": "73813d729af754f21578a4c706abc171aa6e5c40d230901e5c4a96587c780b2c",
-    "vegetation": "b56cd84d4f1431e3cfde6d83baeb92124345b34106e132ad8feb47161048446a",
-    "places": "664b9749f69c9266129012b31cab5ab9390d3429293db0cdbd5761c47bc73667",
-    "street": "a0f494dfb19511a102b2c11e3794858c4690b7951e73c0e7ad4ba4b926183b20"
-   }
+    "elevation": "57c61b2d7361b545e9498abc2a528fd517e5e8af8b20bb2d3a9b88ffc3ac8b60",
+    "surface": "7f1520e9fb009c025c42e692f81401ed5fd9a3806287b16c24d17748275d6b7b",
+    "mobility": "dba002c27f11e775b45130022ab0309b4b14de3a289c33bc7a0e0817d0181b91",
+    "structures": "c1ff9e602ade65ce0461f5ea6e2ab56d03522006f994914722cbed8e4633f58e",
+    "vegetation": "adfb351c491ef986fe276f6497242502e3ab337e0bd93b838e76ac2054f0223f",
+    "places": "dff6a298a9d58e8f1cc98dee59a59fd8d640c8878f0f9130bc2979abc339b8cd",
+    "street": "db6d0cf6199ab15b9aec8453b396eb87861a6c1760def26b7ef1c90b29b0c024"
+   },
+   "ring": "4ed8d400e9a76219f1c685b61a76396e3c6f7eec587429b357b0aa8b8a638fc4"
   },
   "opo": {
    "collected": "2026-12-05",
    "raw": {
-    "buildings.json.gz": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
     "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
@@ -552,7 +548,8 @@
    },
    "commands": [
     "collect_region.py <원자료 폴더> opo --day 2026-12-05",
-    "build_scene.py --catalog geodata/opo.json --output <새 폴더>/opo"
+    "build_scene.py --catalog geodata/opo.json --output <새 폴더>/opo",
+    "cp -R <새 폴더>/opo public/data/ && cp -R <새 폴더>/opo-ring public/rings/opo"
    ],
    "bbox": [
     127.2199,
@@ -560,23 +557,24 @@
     127.2334,
     37.3737
    ],
-   "catalog": "bbb12d803c08c232df1149d42ab22b54b9f327a160aff54ae6b90ca9f00dd70d",
-   "manifest": "f0178401a05e631c6d30c53b0689d0591821f3a143075a9ce899ae08cbc73b7b",
-   "revision": "25d6ba9216fa56fba21ebfcf8cee432b3916f038f5ada62239cdc49b40c6ac05",
+   "catalog": "9a0a099867e96ef9c8c37e31f41daab7e0aea1545a3f50fc3b3503371a2d0621",
+   "manifest": "f631aba79509de23780c7d70d746bb98e9a55ba00829504af0c9e272545787e1",
+   "revision": "baacf07d2fb8b9380865b1cb4d97f94c9c21b7a257ffef7cc1dedeaafbc56b99",
    "layers": {
-    "elevation": "49cf7e710834a40cee8bfed1ab71c1886dc6d60ee4e3888c90b887ed9d00ae48",
-    "surface": "c278e17cb9c330b5f17825b12917847a6470e391bb616665560046f6285c0f04",
-    "mobility": "699a83ec345b23ccae14640e1d395f9ae263632de61396c73358c522fa683ff3",
-    "structures": "2b9a96c60d4069e8118e8b50c1995c24b9e91ef08b88764d52c930346724a828",
-    "vegetation": "5bf565460e10a709afd59de5f029f0847c78547edd8b6a3ae4367c3f5581b0b0",
-    "places": "5b1b7fb02d4504e6e4feb5bd46941a258135790c1f0711d8d4f44f38c86a9824",
-    "street": "bd795a0e178bbd9375cb4c97710c57ab42b7aa8c290a33915d3ebc0a4c55dfd6"
-   }
+    "elevation": "441b6154f6c5194ddd1d20b6a506ea690029a0662d683d5adcfb2033b2e96385",
+    "surface": "4028357e168ed0270c3f0d09a520fa7e271ea4b089f93b3741e3c9af884f4592",
+    "mobility": "647de216c5e5fd339cba045370eb7b4b364d494dcd60beeea4418b2dad175fd7",
+    "structures": "7e300e34d1c46dd63940d8173c8827d384770fae26aa2090eb0d4ee209eaa6fb",
+    "vegetation": "060b774be4455d6b86f6b1314e9b02496b85c6c452a29101d59354b2d9af85a9",
+    "places": "85d0fa823e2998252426b30c7c74b5f3a9df42cecc2d5afe4ea43fc4264c33b8",
+    "street": "e8742371f73c849ced583058688d494bb0f16b2b1ccf6ebd26e0a2c26d6dc50a"
+   },
+   "ring": "5f19077fbc659999604f6a602fa1d50f8ec31ce362abd81f9be38537b533e0bc"
   },
   "sinhyeon": {
    "collected": "2026-12-05",
    "raw": {
-    "buildings.json.gz": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
     "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
@@ -604,7 +602,8 @@
    },
    "commands": [
     "collect_region.py <원자료 폴더> sinhyeon --day 2026-12-05",
-    "build_scene.py --catalog geodata/sinhyeon.json --output <새 폴더>/sinhyeon"
+    "build_scene.py --catalog geodata/sinhyeon.json --output <새 폴더>/sinhyeon",
+    "cp -R <새 폴더>/sinhyeon public/data/ && cp -R <새 폴더>/sinhyeon-ring public/rings/sinhyeon"
    ],
    "bbox": [
     127.1531,
@@ -612,23 +611,24 @@
     127.1656,
     37.3682
    ],
-   "catalog": "1c1aa6dfc59ea11865107cf5d93d01f63f3f86473e79b1c7e66d9374143feb2a",
-   "manifest": "6430834f51a633c60eec167c32df3b4bac0260096921732c56c8873669ad830f",
-   "revision": "7d22ce23d523be7359e5b74b7ffc7e77d180178c9654906b4a5da793dd6f9e75",
+   "catalog": "9ac9ec2da26f5690d6984761243dc6585a31209383f6501bb2aa9bd82628086f",
+   "manifest": "697a731feaa0e8897d311412c5dc369982e1baaf4db7b1ec3c030401535de840",
+   "revision": "bcf0cbb01a01afee86c3526f5427d3bb064b9c44d9580454a3785ee5726bfdff",
    "layers": {
-    "elevation": "05bd2f646d1eebc5d221e7757ccca0fd1439ec60c10e0efff3944959a2d1d921",
-    "surface": "24d61243f459245192dcecf3ceae0f2917c46afee7b51543f3e30da34165dfcc",
-    "mobility": "e7f5ab8b25443d716ddf530bcd2a80ee23476c3b20a5e0fbfa2f5de3c40a6db7",
-    "structures": "68241d81ad7f286bb43243ab763873f155f38633f859b460d6cd62e599c980da",
-    "vegetation": "db43e1bc3ff06109e09deb4af1980f40177e043875e81f0f66b89cf6b70ca4bd",
-    "places": "561d68e79a454d9d7bce9588c81b06148d828216bcc52263c4282ff8232b53a7",
-    "street": "716eca52e4db42e9a91d665ffb86fa1b5bf856a3e16b853ead18e8b06b841d4e"
-   }
+    "elevation": "919529b2edc8d9b875f6f873e4c6880f2346c20e367100c7a90d1684409a79af",
+    "surface": "4da82fe52410ef25e0c0bb069a5db4793156c1ef3b98a84123b9b7cffa18462b",
+    "mobility": "21a449d32b719b05c287a3d2f63841c56885bc762727962eb2923f2d8d642054",
+    "structures": "3eb62bc40952bbed381b1e2233ce8da6dc3e0f7cfa1c2e518650272683512bc6",
+    "vegetation": "d1a43bef49222eeec0427afddd40a0eb8586125aca41c34a96a2c918913033a7",
+    "places": "dd8f4c252621bf7a966d58928d8730ececd9070f2548a58c94a137c8e960dd0d",
+    "street": "189406e2bd1f6915ea64503be9e81f5c1faddbb37f7e900316caf984c980522c"
+   },
+   "ring": "4b2f2e3f76b54647e0546a360292a6f39c8431e6abdb3853e4b4fd540422d770"
   },
   "chowol": {
    "collected": "2026-12-05",
    "raw": {
-    "buildings.json.gz": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
     "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
@@ -656,7 +656,8 @@
    },
    "commands": [
     "collect_region.py <원자료 폴더> chowol --day 2026-12-05",
-    "build_scene.py --catalog geodata/chowol.json --output <새 폴더>/chowol"
+    "build_scene.py --catalog geodata/chowol.json --output <새 폴더>/chowol",
+    "cp -R <새 폴더>/chowol public/data/ && cp -R <새 폴더>/chowol-ring public/rings/chowol"
    ],
    "bbox": [
     127.2831,
@@ -664,23 +665,24 @@
     127.2968,
     37.3976
    ],
-   "catalog": "c350a8a74b3d4713b091e0a2b1f8576bed52fdfb12a371ab1066814b42fa3f0c",
-   "manifest": "c28425bd155eab2891813ad564ca917fe38f85322d624b2b0179450d10205c3f",
-   "revision": "94d422b0556b527d12ae583207bfa09e597aaf907fe21306787d6f6144a59024",
+   "catalog": "77b647153d552df38a637d46d72355a5aa91b4f5863f35106c8b80c49996345f",
+   "manifest": "291c8e8242237e6373011de9fc215e8c4a4d299f7a0618cd2fec341b29f178c8",
+   "revision": "00b924a6888c0aedc91f6fbe2fa3ae5ccff5b2f53020c1be42bc00c2a3194e1d",
    "layers": {
-    "elevation": "b15b44716b2e090eabfd4e811e84a2829588a2a674a2e5f0fb6d558f43fa1ed2",
-    "surface": "d0e7eb6e9560ab1ad1ce60d354466d49aa24eeabbc1c1bef58d2aa180e081677",
-    "mobility": "7c145917e87b6a23897537fd9d58ba0cb795aad13b78320f913e23113ac94552",
-    "structures": "e10bb859a17e1f1c4214418082d3dff480f2f6f965be55a4ccad3da48d6b4c36",
-    "vegetation": "fa5f7fca9ec206e1fc2fd89b1d5e718dec2b989fa4bbe38794c2f35a2b859473",
-    "places": "7df19005d4bead16dc520889bc4dcbdbe1ad67ba70a2d721e7f003061542f0f8",
-    "street": "242dade68d0142562be1bb1c9125b62cdf19f555fe90fbe547dd98e421d0a76c"
-   }
+    "elevation": "eed0ba246b35bcd8ef12443a18e6f0a88fa5dc14009bd8dc40e4b150b7d4cb0c",
+    "surface": "bf33ef81190b6b258c86e6d757907ea452e68aa8ecc2fd052c440a1c0c9d6f42",
+    "mobility": "4f3e1330464bd8d5686addc35a6767a3fbeffd11109120b7d5c8463299d68c52",
+    "structures": "7d594981e01e653fe6b343fb9c0ffee14d501b9f85bab23b5dc22c8311148aa7",
+    "vegetation": "4ec1edbda94fef9191cddb115d6dd4dfb4563970784c064bc7274c90ec8d822e",
+    "places": "501de0908f886afe068e63281e6b9dbb182c43c664ac3ab3f1dfcb4c5c48f278",
+    "street": "726578068f947e9eb1d16c646d8710b789fe4ac88711f44d2c31c9b64fa7083d"
+   },
+   "ring": "7d38c12c1f129522fe10987478f1cff71221b81134cc585ac3f3df86a5c5eb6a"
   },
   "gonjiam": {
    "collected": "2026-12-05",
    "raw": {
-    "buildings.json.gz": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
     "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
@@ -708,7 +710,8 @@
    },
    "commands": [
     "collect_region.py <원자료 폴더> gonjiam --day 2026-12-05",
-    "build_scene.py --catalog geodata/gonjiam.json --output <새 폴더>/gonjiam"
+    "build_scene.py --catalog geodata/gonjiam.json --output <새 폴더>/gonjiam",
+    "cp -R <새 폴더>/gonjiam public/data/ && cp -R <새 폴더>/gonjiam-ring public/rings/gonjiam"
    ],
    "bbox": [
     127.3381,
@@ -716,23 +719,24 @@
     127.3529,
     37.3542
    ],
-   "catalog": "16f1c41c12b431b3d6eb7ad1a44fe6c49caf9428024f9a820c6076b973f59299",
-   "manifest": "18e033ac911ab0c203e8019214047fb9a5dfd1061be6d88be3a0b96d3d66c137",
-   "revision": "98526d1575c5111677a0e1d45e5429726cdb049027d26e1697276088d3461920",
+   "catalog": "db7b3f5ab7f6e24c6cd04e366b56780689e52a6f4169591263c72f8dffb59263",
+   "manifest": "87f39a42038c188be75552712ffcde410806c8281fa146ecff2803c061b4968d",
+   "revision": "03813d345064864d6b28f9b1e5dc061d08f3eed1f82f32134f720f8c82efc757",
    "layers": {
-    "elevation": "c9fa41937aa506919b304360b5aac24cd6d6afa0dce2655d44915939b773cd0c",
-    "surface": "ff98ac5d2a4084bd042cad5324690f9e07e74ac294ae1085c56e17b43b9aabde",
-    "mobility": "cc2c40b8bb1cf62bd170b15e18da7364332e0d8c7cefc42646e08886637c6f4a",
-    "structures": "14c4c8cd94781a1e70cdd80df66e3e30620a5ed53575d2ecb92df272efc6c26c",
-    "vegetation": "67a73121e3132b0cd58b5ff1503a94ca2e97dea56d3eab0171e3bab9a9d99ea7",
-    "places": "e0a1176ec31b91bebc42655635fb3e235ae4278d32dc92903efc4e6cf271fec7",
-    "street": "b580d6dc81115a80a41d5ce2604ae1ed2725ae0d25ad2da74065c911bebe1c27"
-   }
+    "elevation": "35e239fca741db0fdeb14cdff7eb0a8a393326c4249496034d22d0fc7ccfc203",
+    "surface": "96936636f24a6029a683fdc5fa4b35c3da047346451c317ddcefe73db427ef84",
+    "mobility": "afa79dd762779cb0109ec29661e3f4772ba7f5f19ff2c3f281dc1a737192a09c",
+    "structures": "771b09bf6a890ba4db0a4ba1dcb9f159153aac7c9d26fa325f6b6d78865dcf87",
+    "vegetation": "92cf2a50dbb14fb80d3dfe15cf27c06cc3a7ee69214f7ee6e0fd5f41380b3f97",
+    "places": "4861b3f36d73d1993cc86ec0403e2056a2a9a3e559806f539476cffb7295d2f7",
+    "street": "a11ecbb7044a7367df82280ebe79742a1ce442b0a9aceecb21b51e97a4656fa6"
+   },
+   "ring": "f4082f868ffcf8c82cf31ae0119c072a06e4bd902081a58d20ca2c7b3783f26d"
   },
   "jiwol": {
    "collected": "2026-12-05",
    "raw": {
-    "buildings.json.gz": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
     "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
@@ -760,7 +764,8 @@
    },
    "commands": [
     "collect_region.py <원자료 폴더> jiwol --day 2026-12-05",
-    "build_scene.py --catalog geodata/jiwol.json --output <새 폴더>/jiwol"
+    "build_scene.py --catalog geodata/jiwol.json --output <새 폴더>/jiwol",
+    "cp -R <새 폴더>/jiwol public/data/ && cp -R <새 폴더>/jiwol-ring public/rings/jiwol"
    ],
    "bbox": [
     127.2859,
@@ -768,23 +773,24 @@
     127.2973,
     37.4197
    ],
-   "catalog": "85fb86b04248e27cc6259430099b61dbab3cc3f396dbeadef27c981533fd9f87",
-   "manifest": "cffb03a5be71cf0ce885a8de6c0d8b522b05d7380013531be28b966e293d9bc3",
-   "revision": "d67e4515da1a6fb39d71f09a5b0a6d4990780897eda3f0f72f54458df64b5eef",
+   "catalog": "ab617dc1deeaa470f0117b49076aa3e47da7299c08b852090384f5607a795863",
+   "manifest": "679664c60993a4246da181f407862800ef12d92813fc050e962dd71284a04e35",
+   "revision": "1fa7bf9ca49a7664ec1d3701f4897db31435d76582dc1ec834433c2b8aff4400",
    "layers": {
-    "elevation": "fc9efe0edff7618ace921a70d2b7bbd54a96887ff08c59e0c30a54b89af52f60",
-    "surface": "61cef3dfb5842ef6ea68c18fbd5cec0222df0e062d0984e73ea2e93a227cb1ef",
-    "mobility": "3e390823f38d1f78bab14f904eadf7b9c987ad5764c2f0c4a93f5872064c0eb6",
-    "structures": "4dffbeb0e584f8d2a3a8a09f8038ecb8202c60be1f1f8f668b3591f529921d36",
-    "vegetation": "3ec6052be98d49308319a8c9852e7c660cd85e20699da8854b50cd0c47d768a1",
-    "places": "37b237dd3a3a29f8a1a8c9e917d8a7977bdc75bd432f36d1bd2d4863ebd9f0e0",
-    "street": "452e3262c47914767e57df330986c389d1ff8a0c0968676d2a46ff9cc8b862e8"
-   }
+    "elevation": "2d29e7bcc0512632066c69e7e3640bd694f36221f673a06c0e0da9a2cb8a748b",
+    "surface": "97717740901d494dbbf4057a904a002013d6aa7ea6f2e43d9c083413fdb1e290",
+    "mobility": "4ff631e77062e02b6f5f9261d0ace0aabb7f2ca3424b700eefc0ea955b842417",
+    "structures": "6472697d8d6b79a9088dfcb7a4463548616390170506b398e825355009312571",
+    "vegetation": "755df97b7b0606e2c6a28cd0acd54d32f0554ec59464da13f2831409ea8186a2",
+    "places": "b34947c48a75d4576d8b9f183333d07d3d90ac3e15e5411cf73d01e79c24ef38",
+    "street": "8a85b1b5884486b803779ddcba6d65086d3633f22b2d9571a5bb99c29039352a"
+   },
+   "ring": "aea3b5c1e99c06557317ea1f3105e9744d95e018eb52c331fdd6f70c106f16de"
   },
   "namhansanseong": {
    "collected": "2026-12-05",
    "raw": {
-    "buildings.json.gz": "1becb4b8189f8cb0285558cd124cef1efc856bb0efdd3671c5aed7c9359d9e7f",
+    "buildings.json.gz": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9",
     "shops.json": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280",
     "15120692.bin": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71",
     "15120688.bin": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b",
@@ -812,7 +818,8 @@
    },
    "commands": [
     "collect_region.py <원자료 폴더> namhansanseong --day 2026-12-05",
-    "build_scene.py --catalog geodata/namhansanseong.json --output <새 폴더>/namhansanseong"
+    "build_scene.py --catalog geodata/namhansanseong.json --output <새 폴더>/namhansanseong",
+    "cp -R <새 폴더>/namhansanseong public/data/ && cp -R <새 폴더>/namhansanseong-ring public/rings/namhansanseong"
    ],
    "bbox": [
     127.1746,
@@ -820,18 +827,19 @@
     127.1955,
     37.4858
    ],
-   "catalog": "6cff2ed6b53ffe3cebf35dba23dfda49ee41c3767bf75bf46afdf7dbf7762b1f",
-   "manifest": "6507173601b8d33061c4168dc3ea55502b33ac1d35f4faca86e1706f87021a7a",
-   "revision": "744a32874b029718dae86991b6eca5f66c7c9f7700ba68a896bcd2ec95838573",
+   "catalog": "a9ac8fdb89da188986b4f75362846716eaf1f7f4151a3c45d82e3e68dff1de19",
+   "manifest": "8d1752375622788016349674a9ec473479f229e67c0b8416f8f950b8dc445e7f",
+   "revision": "e44662bff584fa0f0e7d7fed005cf76b3d984db212a2e355ba53ddd2ff6c6c45",
    "layers": {
-    "elevation": "30d8a89489685d6fc82b083f9d57433d872aa588afe84f7b7cd1e7bd62cdad38",
-    "surface": "8c73415b9ca387a2e6e5d673bd5b45f7c8b6dcd5cab1c2d9282e68f10787ba8b",
-    "mobility": "51b973121276aee8f82e3778e11db6b99d8647e520737ff27aea9ac813fba099",
-    "structures": "4f1d0cd211019d65f1426502b975062060c2931ed39ea8048275c916eb69d356",
-    "vegetation": "f813ab53ff309839159f2e6974827407d6b66aa83f2e6af407ddce206b1aa327",
-    "places": "b4292ff86f422c013978503fa1962749502fec74c6e0c064e6456dc71e6e22e4",
-    "street": "506b9bc95239cdd759e0d78b7c911fa0c78ca85851d3c8cb5e1b20273612336f"
-   }
+    "elevation": "368fa3d477268bc3117a93c1da41b75491bebb4d47a48a756499318e74a03fea",
+    "surface": "4e8b7cbc4ade769c6d29cce663314fa0cd766a1521104a3bcd6dd9044b9c4635",
+    "mobility": "1f60ef70729d3e5f1feba024955257523f89757a13ba57b3b6f014bbf52333ab",
+    "structures": "e96519551f6ea82abe68eb82bbae1fa948bb311ad4fbfbf38e18037ff4b9b208",
+    "vegetation": "fbecc296741fa0b410a17320536ac94e038b65d0c85c8fbc2511c550b22fa005",
+    "places": "2db3dff7354ed7c41a50937b5286d7d524c3c5f47e154d6350ccb421af834641",
+    "street": "cf15a3961ca24a9e4566623175beed019c7d168b8d107d6bdcd08692e060b51d"
+   },
+   "ring": "f4ee6ad1b12d4543d46ee7bffaec5d420c294dc9b0f7addac0f36ae4dbfb198b"
   }
  },
  "stills": {

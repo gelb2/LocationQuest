@@ -20,7 +20,7 @@ export async function makePixelScene(stage, data, select) {
   canvas.setAttribute('aria-label', '2D 지형');
   if (!ctx) throw new Error('2D 지도를 열 수 없습니다.');
   names.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
-  const ground = groundSampler(data.elevation), viewport = pixelCamera(canvas, data.manifest.bounds, ground), tiles = pixelTiles(data, () => { dirty = true; });
+  const ground = groundSampler(data.elevation), viewport = pixelCamera(canvas, data.manifest.bounds, ground, data.manifest.focus), tiles = pixelTiles(data, () => { dirty = true; });
   const markers = pixelMarkers(canvas, names, data.places.landmarks, select), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let route, active = null, dusk = false, dirty = true, last = -tick, scale = 1, before;
 

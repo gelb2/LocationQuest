@@ -1,3 +1,4 @@
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { bridgeRails, deckThickness, railTop } from '../mapped/bridge-details.js';
@@ -40,9 +41,12 @@ function footway(batch, deck, { start, end, normal }, y) {
   for (const triangle of [[a, b, c], [a, c, d], [d, c, e], [d, e, f]]) batch.triangle(...triangle);
 }
 
-export function assembleBridges(group, bridges, water, mats, waterY = 0, own = () => false) {
+export const assembleBridges = (...args) => drain(bridgeSteps(...args));
+
+export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () => false) {
   const roads = new GeometryBatch(), paths = new GeometryBatch(), footways = new GeometryBatch(), sides = new GeometryBatch(), rails = [], curbs = [], stones = [];
   for (const item of bridges) {
+    yield;
     if (item.stones) {
       stones.push(...steppingStones(item, waterY));
       continue;
@@ -64,6 +68,7 @@ export function assembleBridges(group, bridges, water, mats, waterY = 0, own = (
       for (const point of posts) rails.push([at(point, 0), at(point, 1.14), .15, .16]);
     }
   }
+  yield;
   addBatch(group, roads, mats.deck, { cast: true });
   addBatch(group, paths, mats.bridge, { cast: true });
   addBatch(group, footways, mats.kerb);

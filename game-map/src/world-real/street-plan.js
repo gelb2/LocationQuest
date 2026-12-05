@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import { makeCanvas } from '../mapped/canvas.js';
 import { hashId } from '../mapped/spatial.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
 
@@ -18,11 +18,10 @@ function fill(ctx, shapes, color) {
 }
 
 /** One picture of every paved way: carriageways in red, footways in green, bicycle paths in blue. The ground is coloured from it. */
-export function streetPlan(data, width, anisotropy) {
-  const { bounds } = data.manifest, { street, mobility } = data;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = Math.round(width * (bounds[3] - bounds[1]) / (bounds[2] - bounds[0]));
+export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
+  const { street, mobility } = data;
+  const height = Math.round(width * (bounds[3] - bounds[1]) / (bounds[2] - bounds[0]));
+  const canvas = makeCanvas(width, height);
   const ctx = canvas.getContext('2d', { alpha: false });
   inMetres(ctx, bounds);
   // Neighbouring records share an edge. Adding their cover leaves no seam between them.
@@ -32,17 +31,13 @@ export function streetPlan(data, width, anisotropy) {
   fill(ctx, [...street.roadSurfaces.filter(shape => shape.role === 'sidewalk'), ...open.filter(road => roadIsFootpath(road) && road.role !== 'cycleway')], '#0f0');
   fill(ctx, [...mobility.bikePaths, ...open.filter(road => road.role === 'cycleway')], '#00f');
   // The mean of four shifted copies. It widens each edge to two and a half texels, so edges stay straight when enlarged.
-  const soft = document.createElement('canvas'), mix = soft.getContext('2d', { alpha: false });
-  soft.width = canvas.width;
-  soft.height = canvas.height;
+  const soft = makeCanvas(width, height), mix = soft.getContext('2d', { alpha: false });
   for (const [index, [x, z]] of [[-.75, -.75], [.75, -.75], [-.75, .75], [.75, .75]].entries()) {
     mix.globalAlpha = 1 / (index + 1);
     mix.drawImage(canvas, x, z);
   }
-  const texture = new THREE.CanvasTexture(soft);
-  texture.flipY = false;
-  texture.anisotropy = anisotropy;
-  return texture;
+  canvas.width = canvas.height = 0;
+  return soft;
 }
 
 /** Each plot takes the colour of the building nearest to it. */

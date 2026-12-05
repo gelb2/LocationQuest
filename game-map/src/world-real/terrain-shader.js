@@ -1,7 +1,8 @@
 import { groundTextureSpan } from './ground-surface.js';
 import { pavingColors } from './street-surface.js';
 
-export function composeTerrain(material, controls, detail, turf, { wet, bank = false }) {
+/** `far` holds uniforms for the coarse plan of the whole extent, so it can arrive after the first picture. */
+export function composeTerrain(material, controls, detail, turf, { wet, bank = false, far }) {
   material.userData.extraTextures = [controls.texture, controls.paved, controls.plan, detail, ...Object.values(turf)];
   material.customProgramCacheKey = () => bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface';
   material.onBeforeCompile = shader => {
@@ -10,6 +11,11 @@ export function composeTerrain(material, controls, detail, turf, { wet, bank = f
     shader.uniforms.terrainPaved = { value: controls.paved };
     shader.uniforms.streetPlan = { value: controls.plan };
     shader.uniforms.planTexel = { value: controls.planTexel };
+    shader.uniforms.farControl = far.texture;
+    shader.uniforms.farArea = far.area;
+    shader.uniforms.farPaved = far.paved;
+    shader.uniforms.farPlan = far.plan;
+    shader.uniforms.farTexel = far.planTexel;
     shader.uniforms.terrainDetail = { value: detail };
     shader.uniforms.rain = wet;
     shader.uniforms.turfColor = { value: turf.map };
@@ -21,9 +27,9 @@ export function composeTerrain(material, controls, detail, turf, { wet, bank = f
       '#include <begin_vertex>\n' + (bank ? 'moistureAtBank = bankMoisture;' : 'terrainHeight = position.y;'),
     );
     shader.fragmentShader = `
-      uniform sampler2D terrainControl, terrainDetail, terrainPaved, streetPlan;
-      uniform float planTexel, rain;
-      uniform vec4 terrainArea;
+      uniform sampler2D terrainControl, terrainDetail, terrainPaved, streetPlan, farControl, farPaved, farPlan;
+      uniform float planTexel, farTexel, rain;
+      uniform vec4 terrainArea, farArea;
       uniform sampler2D turfColor, turfNormal, turfRoughness;
       ${bank ? bankVarying : 'varying float terrainHeight;'}
       ${pavingColors}
@@ -31,12 +37,13 @@ export function composeTerrain(material, controls, detail, turf, { wet, bank = f
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
       #ifdef USE_MAP
         vec2 meters = vMapUv * ${groundTextureSpan.toFixed(1)};
-        vec2 controlUv = (meters - terrainArea.xy) / terrainArea.zw;
-        vec4 layer = vec4(0.);
-        vec3 yard = vec3(0.);
-        if (any(lessThan(controlUv,vec2(0.))) || any(greaterThan(controlUv,vec2(1.)))) discard;
-        layer = texture2D(terrainControl,controlUv);
-        yard = texture2D(terrainPaved,controlUv).rgb;
+        vec2 controlUv = (meters - terrainArea.xy) / terrainArea.zw, farUv = (meters - farArea.xy) / farArea.zw;
+        if (any(lessThan(farUv,vec2(0.))) || any(greaterThan(farUv,vec2(1.)))) discard;
+        // The fine plan near the region fades into the coarse one over its last few metres.
+        vec2 inside = min(controlUv, 1. - controlUv) * terrainArea.zw;
+        float fine = smoothstep(0., 12., min(inside.x, inside.y));
+        vec4 layer = mix(texture2D(farControl, farUv), texture2D(terrainControl, controlUv), fine);
+        vec3 yard = mix(texture2D(farPaved, farUv).rgb, texture2D(terrainPaved, controlUv).rgb, fine);
         float paved = yard.r;
         ${bank ? '' : 'if (layer.r > .68 && terrainHeight > .02) discard;'}
 
@@ -86,8 +93,9 @@ export function composeTerrain(material, controls, detail, turf, { wet, bank = f
         albedo = mix(albedo,contactDust,smoothstep(.02,.42,contact)*.43);
         albedo *= mix(vec3(1.),vec3(.32,.38,.33),contact*.74);
         // Streets lie over the plots. Their edges come from the plan, half a texel wide.
-        vec3 plan = texture2D(streetPlan, controlUv).rgb, near = texture2D(streetPlan, controlUv, 2.2).rgb;
-        float soft = clamp(perPixel / planTexel * .3, .03, .5);
+        vec3 plan = mix(texture2D(farPlan, farUv).rgb, texture2D(streetPlan, controlUv).rgb, fine);
+        vec3 near = mix(texture2D(farPlan, farUv, 2.2).rgb, texture2D(streetPlan, controlUv, 2.2).rgb, fine);
+        float soft = clamp(perPixel / mix(farTexel, planTexel, fine) * .3, .03, .5);
         vec3 way = smoothstep(vec3(.5 - soft), vec3(.5 + soft), plan);
         float sharp = 1. - smoothstep(.10, .34, perPixel);
         vec3 carriage = asphalt * (1. - .16 * (1. - smoothstep(.55,.98,near.r)));

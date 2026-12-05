@@ -1,11 +1,11 @@
-import * as THREE from 'three';
 import { shoreline } from '../mapped/shoreline.js';
 import { bankBands } from '../mapped/surface-detail.js';
 import { paintContactMask } from './contact-mask.js';
 import { woodland } from '../mapped/woodland.js';
 import { isTower } from '../mapped/spatial.js';
-import { coverCanvas } from './surroundings.js';
-import { lanes, paintPlots, streetPlan } from './street-plan.js';
+import { coverCanvas } from '../mapped/land-cover.js';
+import { drawStreetPlan, lanes, paintPlots } from './street-plan.js';
+import { makeCanvas } from '../mapped/canvas.js';
 
 function drawPolygon(ctx, feature) {
   ctx.beginPath();
@@ -16,13 +16,16 @@ function drawPolygon(ctx, feature) {
   }
 }
 
-export function terrainControlTexture(data, width, streets, anisotropy) {
-  const [west, north, east, south] = data.manifest.bounds;
-  const area = new THREE.Vector4(west, north, east - west, south - north);
-  const height = Math.ceil(width * area.w / area.z);
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+/** Sizes of the ground plan over `bounds`: the mask `width` texels wide and the street plan `streets` wide. */
+export function planLayout(width, streets, [west, north, east, south]) {
+  return { area: [west, north, east - west, south - north], width, height: Math.ceil(width * (south - north) / (east - west)), streets, planTexel: (east - west) / streets };
+}
+
+/** Draws the ground plan: water, banks, cover and contact in `pixels`; paving, plots and lanes in `built`; the street plan as a picture.
+ * Runs in a worker where it can. */
+export function drawPlan(data, width, streets, bounds = data.manifest.bounds) {
+  const [west, north] = bounds, { area: [, , areaZ, areaW], height } = planLayout(width, streets, bounds), area = { z: areaZ, w: areaW };
+  const canvas = makeCanvas(width, height);
   const ctx = canvas.getContext('2d', { willReadFrequently: true, alpha: false });
   const pixels = new Uint8Array(width * height * 4), built = new Uint8Array(width * height * 4);
   const water = data.surface.water, towers = data.structures.buildings.filter(isTower), halls = data.structures.buildings.filter(item => item.roof === 'hanok');
@@ -50,7 +53,7 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
 
   // Satellite classes, 10 m apart, smoothed to the size of the mask.
   function drawCover(levels) {
-    const { cover } = data.elevation.surroundings, half = cover.pitch / 2;
+    const { cover } = data.elevation, half = cover.pitch / 2;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(coverCanvas(cover, key => [levels[key] ?? 0, levels[key] ?? 0, levels[key] ?? 0]),
       cover.origin[0] - half, cover.origin[1] - half, cover.cols * cover.pitch, cover.rows * cover.pitch);
@@ -79,9 +82,10 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
   collect(pixels, 2, () => {
     const levels = { pitch: .59, wood: .94 };
     drawCover({ 0: 232, 1: 200, 2: 190, 3: 150, 4: 105, 5: 40, 8: 170 });
+    const woods = woodland(data);
     for (const [radius, value] of [[12, .42], [8.5, .86]]) {
       ctx.fillStyle = intensity(value);
-      for (const { x, z } of woodland(data)) {
+      for (const { x, z } of woods) {
         ctx.beginPath();
         ctx.arc(x, z, radius, 0, Math.PI * 2);
         ctx.fill();
@@ -158,12 +162,6 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
       ctx.fill('evenodd');
     }
   });
-  const paved = new THREE.DataTexture(built, width, height);
-  paved.magFilter = paved.minFilter = THREE.LinearFilter;
-  paved.needsUpdate = true;
-
-  const texture = new THREE.DataTexture(pixels, width, height);
-  texture.magFilter = texture.minFilter = THREE.LinearFilter;
-  texture.needsUpdate = true;
-  return { texture, area, paved, plan: streetPlan(data, streets, anisotropy), planTexel: area.z / streets };
+  canvas.width = canvas.height = 0;
+  return { pixels, built, plan: drawStreetPlan(data, streets, bounds) };
 }

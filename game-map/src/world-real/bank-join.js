@@ -1,3 +1,4 @@
+import { drain } from './steps.js';
 import { Color, Float32BufferAttribute } from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
@@ -41,7 +42,9 @@ function brookWalls(group, data, ground, level, material) {
   if (mesh) mesh.name = 'Brook walls';
 }
 
-export function assembleBankJoin(group, data, ground, material, masonry) {
+export const assembleBankJoin = (...args) => drain(bankJoinSteps(...args));
+
+export function* bankJoinSteps(group, data, ground, material, masonry) {
   const batch = new GeometryBatch(), level = waterLevel(data);
   const moisture = [];
   const endAt = new Map();
@@ -51,6 +54,7 @@ export function assembleBankJoin(group, data, ground, material, masonry) {
     moisture.push(aWet, bWet, cWet);
   }
   for (const { a, b } of shoreline(data.surface.water, data.manifest.bounds)) {
+    yield;
     const sections = bankStations(a, b, ground, level);
     if (!sections.length) continue;
     for (let i = 1; i < sections.length; i++) {
@@ -69,7 +73,9 @@ export function assembleBankJoin(group, data, ground, material, masonry) {
     triangle(end.wet, start.wet, end.edge, 1, 1, .65);
     triangle(end.edge, start.land, end.land, .65, 0, 0);
   }
+  yield;
   brookWalls(group, data, ground, level, masonry);
+  yield;
   const mesh = addBatch(group, batch, material);
   if (mesh) {
     const tint = new Color();

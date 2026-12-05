@@ -18,7 +18,8 @@ export function shoreline(polygons, bounds) {
 }
 
 function onClippedBorder(a, b, bounds) {
-  const roundingAndProjection = 3.5;
+  // The cut follows the source's longitude and latitude, which lean up to 6 m off the local axes across a region and its surroundings.
+  const roundingAndProjection = 7;
   return bounds.some((edge, index) => {
     const axis = index % 2;
     return Math.abs(a[axis] - edge) < roundingAndProjection && Math.abs(b[axis] - edge) < roundingAndProjection;

@@ -19,7 +19,7 @@ const dull = { rough: .92 };
 
 /** Every photographed gate, gate house and shrine of the fortress. z points out of its front. */
 export function hanokPlans(data, ground) {
-  const { buildings } = data.structures, [west, north, east, south] = data.manifest.bounds, middle = [(west + east) / 2, (north + south) / 2];
+  const { buildings } = data.structures, [west, north, east, south] = data.manifest.focus ?? data.manifest.bounds, middle = [(west + east) / 2, (north + south) / 2];
   return shotsIn(data.manifest).filter(({ kind }) => ['성문', '누문', '사당', '누각'].includes(kind)).flatMap(({ kind, name, point: [x, z] }) => {
     const item = buildings.filter(({ roof }) => roof === 'hanok').map(one => [Math.hypot(one.point[0] - x, one.point[1] - z), one]).sort((a, b) => a[0] - b[0])[0];
     if (!item || item[0] > 12) return [];

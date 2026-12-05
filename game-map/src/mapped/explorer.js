@@ -1,6 +1,6 @@
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { dayTimeNow, dayTimes } from './day-time.js';
-import { loadMappedScene } from './load-scene.js';
+import { loadMappedRing, loadMappedScene, withRing } from './load-scene.js';
 import { addSpots, nextStep } from './next-step.js';
 import { regionFor, regions } from './regions.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
@@ -36,7 +36,7 @@ export function startMappedExplorer(configuration) {
   const panel=document.querySelector('.panel-foot');
   const light=element('light'), detail=element('close-view'), station=element('follow');
   const buttons=[...document.querySelectorAll('.modes button')];
-  let data, loaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
+  let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   let live, watch, network, goal, walked;
   const locate=element('locate');
   let time=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):dayTimeNow();
@@ -75,6 +75,12 @@ export function startMappedExplorer(configuration) {
       loaded=undefined;throw error;
     });
     return await loaded;
+  }
+
+  /** The surroundings of the region, or nothing if they cannot be read. The region shows without them. */
+  function ringData(scene) {
+    ringLoaded ??= loadMappedRing(import.meta.env.BASE_URL+'data/'+region.id+'/', scene).catch(() => null);
+    return ringLoaded;
   }
 
   function printStops() {
@@ -172,7 +178,8 @@ export function startMappedExplorer(configuration) {
       if(signal.aborted)return;
       const module=await opening;
       if(signal.aborted)return;
-      candidate=await (next==='2d' ? module.makePixelScene(mount,data,select,signal) : module.makeMappedWorld(mount,data,select,signal,time));
+      // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
+      candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,signal) : module.makeMappedWorld(mount,data,select,signal,time,ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(time);
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);

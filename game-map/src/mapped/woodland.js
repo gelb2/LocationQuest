@@ -1,7 +1,8 @@
 import { boxIndex, boxOf } from './area-index.js';
 import { containsPoint } from './polygon-coverage.js';
 import { hashId, isTower } from './spatial.js';
-import { coverAt } from './surroundings.js';
+import { coverAt } from './land-cover.js';
+import { opensWithRegion } from './region-box.js';
 
 const pitch = 10.5;
 const planted = new WeakMap();
@@ -14,23 +15,28 @@ function within(shapes, reach, touch) {
     && (!around || around.some(([dx, dz]) => containsPoint(shape, [x + dx, z + dz]))));
 }
 
+/** Takes the woodland a worker worked out for `data`, so the page does not work it out again. */
+export function knownWoodland(data, trees) {
+  if (!planted.has(data)) planted.set(data, trees);
+}
+
 /** Trees stand where the satellite land cover records them, clear of buildings, streets and the river. Places stay in view. */
 export function woodland(data) {
   if (planted.has(data)) return planted.get(data);
-  const { cover, buildings: distant } = data.elevation.surroundings;
+  const { cover } = data.elevation;
   const { origin: [west, north], pitch: cell, cols, rows } = cover, covered = coverAt(cover);
   const built = within(data.structures.buildings, 20);
   const paved = within([...data.mobility.roads, ...data.mobility.bikePaths, ...data.street.roadSurfaces, ...data.street.parkingLots], 6, 5);
-  const river = data.elevation.surroundings.water.map(([ring, ...holes]) => ({ ring, holes }));
-  const wet = within([...data.surface.water, ...data.surface.riverZone, ...river], 9, 8);
+  const wet = within([...data.surface.water, ...data.surface.riverZone], 9, 8);
   const field = within(data.surface.green.filter(shape => shape.role === 'pitch'), 5);
-  const block = boxIndex(distant.map(([x, z, length, width]) => [x - length / 2 - 6, z - Math.max(length, width) / 2 - 6, x + length / 2 + 6, z + Math.max(length, width) / 2 + 6]));
   const rampart = boxIndex(data.street.fences.filter(row => row.role === 'city_wall').flatMap(({ path }) => path.slice(1).map(([bx, bz], index) => {
     const [ax, az] = path[index];
     return [Math.min(ax, bx) - 6, Math.min(az, bz) - 6, Math.max(ax, bx) + 6, Math.max(az, bz) + 6];
   })));
   const estate = within(data.structures.buildings.filter(isTower), 24), walls = within(data.structures.buildings, 8, 5.2);
   const places = data.places.landmarks.filter(place => place.point && !place.live);
+  // Before its surroundings arrive a region plants only what opens with it. With them, only the surroundings.
+  const opens = opensWithRegion(data), early = !data.complete;
   const trees = [];
   for (let z = north + pitch; z < north + (rows - 1) * cell - pitch; z += pitch) {
     for (let x = west + pitch; x < west + (cols - 1) * cell - pitch; x += pitch) {
@@ -41,11 +47,11 @@ export function woodland(data) {
       const planted = chance < 46 && kind !== '0' && estate(px, pz) && !walls(px, pz);
       if (kind !== '0' && (kind !== '1' && kind !== '2' || chance > 5) && !planted) continue;
       if (!planted && built(px, pz) || wet(px, pz) || field(px, pz) || paved(px, pz)) continue;
-      if ([...block(px, pz), ...rampart(px, pz)].some(([west, north, east, south]) => px > west && px < east && pz > north && pz < south)) continue;
+      if (rampart(px, pz).some(([west, north, east, south]) => px > west && px < east && pz > north && pz < south)) continue;
       const gap = Math.min(...places.map(({ point }) => Math.hypot(px - point[0], pz - point[1])));
       const density = 92;
       if (gap < 22 || chance > (gap < 75 ? density * .3 : density)) continue;
-      trees.push({ x: px, z: pz, seed });
+      if (opens(px, pz) === early) trees.push({ x: px, z: pz, seed });
     }
   }
   planted.set(data, trees);

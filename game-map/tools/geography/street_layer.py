@@ -147,7 +147,7 @@ def build_street(path, frame, elevation, water, river, mobility):
             elif item["properties"].get("heightM"):
                 feature["heightM"] = round(min(12, max(3, float(item["properties"]["heightM"]))), 1)
             layer[POINTS[kind]].append(feature)
-    outlines = {name: unary_union([Polygon(item["ring"], item["holes"]) for item in layer[name] if item["role"] != "sidewalk"])
+    outlines = {name: unary_union([make_valid(Polygon(item["ring"], item["holes"])) for item in layer[name] if item["role"] != "sidewalk"])
                 for name in ("roadSurfaces", "crosswalks")}
     carriageway = unary_union([geometry.buffer(.4) for geometry in outlines.values()]).buffer(-.4)
     street_middles(mobility["roads"], carriageway, outlines["crosswalks"])
@@ -160,7 +160,7 @@ def build_street(path, frame, elevation, water, river, mobility):
         street_middles([road], Polygon(deck["ring"]).buffer(-min(2.8, deck["widthM"] * .16)), Point(0, 1e6).buffer(1))
         if "middles" in road:
             deck["middles"] = road["middles"]
-    recorded = unary_union([Polygon(item["ring"], item["holes"]) for item in (*layer["roadSurfaces"], *layer["crosswalks"], *mobility["bikePaths"])])
+    recorded = unary_union([make_valid(Polygon(item["ring"], item["holes"])) for item in (*layer["roadSurfaces"], *layer["crosswalks"], *mobility["bikePaths"])])
     for road in mobility["roads"]:
         lines = MultiLineString([line for line in road.get("centerlines", []) if len(line) > 1])
         if lines.length and lines.intersection(recorded).length > lines.length * .5:

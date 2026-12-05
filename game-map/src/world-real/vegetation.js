@@ -98,10 +98,16 @@ function farMaterial(target, nearTrees, shadow, sharp) {
 }
 
 /** Every tree of the map. Trees near the eye are modelled, the rest are one picture each. `rowsOfTrees` holds x, y, z, spread, height, turn, variant and tint. */
-export function makeTrees(group, renderer, rowsOfTrees, compact) {
-  const models = treeModels(compact), pictures = leafPictures(), target = farPictures(renderer, models, pictures);
-  const reach = compact ? 46 : 82, nearTrees = new THREE.Vector3(0, 0, -1), sway = { value: 0 }, ahead = new THREE.Vector3();
-  const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, false, !compact), rowsOfTrees.length);
+/** The four tree shapes, their leaf pictures and their far pictures. Every planting of a scene shares one. */
+export function treeKit(renderer) {
+  const models = treeModels(), pictures = leafPictures();
+  return { models, pictures, target: farPictures(renderer, models, pictures) };
+}
+
+export function makeTrees(group, renderer, rowsOfTrees, kit) {
+  const own = !kit, { models, pictures, target } = kit ?? treeKit(renderer);
+  const reach = 82, nearTrees = new THREE.Vector3(0, 0, -1), sway = { value: 0 }, ahead = new THREE.Vector3();
+  const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, false, true), rowsOfTrees.length);
   far.customDepthMaterial = farMaterial(target, nearTrees, true);
   far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
   const model = new THREE.Object3D(), tint = new THREE.Color();
@@ -120,7 +126,7 @@ export function makeTrees(group, renderer, rowsOfTrees, compact) {
   group.add(far);
 
   const bark = new THREE.MeshStandardMaterial({ color: '#75664f', roughness: .95 });
-  const leaf = new THREE.MeshStandardMaterial({ ...pictures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide, roughness: .78, alphaToCoverage: !compact });
+  const leaf = new THREE.MeshStandardMaterial({ ...pictures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide, roughness: .78, alphaToCoverage: true });
   leaf.onBeforeCompile = shader => {
     shader.uniforms.sway = sway;
     shader.vertexShader = 'uniform float sway;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -152,7 +158,8 @@ export function makeTrees(group, renderer, rowsOfTrees, compact) {
       depth = Math.min(36, away + 1.5);
       nearTrees.z = 0;
     },
-    dispose() { target.dispose(); far.customDepthMaterial.dispose(); },
+    kit: { models, pictures, target },
+    dispose() { if (own) target.dispose(); far.customDepthMaterial.dispose(); },
     update(camera, seconds) {
       sway.value = seconds;
       const { x, z } = camera.position, close = camera.isPerspectiveCamera;
