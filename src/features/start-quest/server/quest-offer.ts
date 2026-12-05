@@ -44,6 +44,7 @@ export async function acceptQuestOffer(accountId: string, runId: string, request
   if (result.outcome === 'not_found') throw new HttpError(404, 'NOT_FOUND')
   if (result.outcome === 'idempotency_conflict') throw new HttpError(409, 'IDEMPOTENCY_CONFLICT')
   if (result.outcome === 'invalid_request') throw new HttpError(400, 'INVALID_REQUEST')
+  if (result.outcome === 'paused') throw new HttpError(409, 'ISSUANCE_PAUSED')
   if (!result.issue_id) throw new HttpError(409, 'OFFER_CHANGED')
   const quest = await ownedQuest(accountId, result.issue_id)
   if (!quest) throw new Error('Accepted quest not found')

@@ -13,6 +13,7 @@ const errors: Record<string, [number, string]> = {
   stale_place_version: [409, 'STALE_PLACE_VERSION'],
   state_changed: [409, 'STATE_CHANGED'],
   idempotency_conflict: [409, 'IDEMPOTENCY_CONFLICT'],
+  reports_paused: [409, 'REPORTS_PAUSED'],
 }
 
 function writeStatus(outcome: string) {
