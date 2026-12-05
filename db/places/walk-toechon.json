@@ -40,8 +40,8 @@
       "latitude": 37.474736,
       "longitude": 127.305925,
       "address": "경기도 광주시",
-      "walkMeters": 420,
-      "durationSeconds": 720
+      "walkMeters": 510,
+      "durationSeconds": 840
     },
     {
       "name": "오리교",
@@ -54,7 +54,7 @@
       "latitude": 37.472827,
       "longitude": 127.307079,
       "address": "경기도 광주시",
-      "walkMeters": 260,
+      "walkMeters": 270,
       "durationSeconds": 600
     },
     {
@@ -68,8 +68,8 @@
       "latitude": 37.470749,
       "longitude": 127.306041,
       "address": "경기도 광주시",
-      "walkMeters": 450,
-      "durationSeconds": 780
+      "walkMeters": 440,
+      "durationSeconds": 720
     },
     {
       "name": "퇴촌농협 정류장",

@@ -581,6 +581,7 @@ def verify(port):
 
             check_anonymous_accounts(request, query, fixture_id, oidc, (app_log, db_log))
             check_area_course(query, guarded_node, owner_env, fixture_id("visitor"))
+            from check_all_courses import check_all_courses; check_all_courses(request, query)
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,

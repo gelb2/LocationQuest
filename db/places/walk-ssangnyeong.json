@@ -37,7 +37,7 @@
       "latitude": 37.404718,
       "longitude": 127.267731,
       "address": "경기도 광주시",
-      "walkMeters": 650,
+      "walkMeters": 660,
       "durationSeconds": 960
     },
     {
@@ -48,7 +48,7 @@
       "latitude": 37.405986,
       "longitude": 127.266639,
       "address": "경기도 광주시",
-      "walkMeters": 190,
+      "walkMeters": 210,
       "durationSeconds": 600
     },
     {
