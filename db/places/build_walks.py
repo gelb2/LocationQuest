@@ -320,12 +320,8 @@ def in_order(places, roads, start=None, paths=None, kept=(), strict=False):
                **({"path": measured[step][2]} if step else {})}
 
 
-def write(file, course, places, measured=True):
-    """With `measured` false the course keeps the walking metres and time limits it has and gains only the drawn walks."""
-    places = list(places)
-    if not measured and [place["name"] for place in places] == [place["name"] for place in course["places"]]:
-        places = [{**place, **{key: old[key] for key in ("walkMeters", "durationSeconds") if key in old}} for place, old in zip(places, course["places"])]
-    course["places"] = places
+def write(file, course, places):
+    course["places"] = list(places)
     text = json.dumps(course, ensure_ascii=False, indent=2)
     # One point of a drawn walk per line.
     text = re.sub(r"\[\s+(-?[\d.]+),\s+(-?[\d.]+)\s+\]", r"[\1, \2]", text)
@@ -368,9 +364,8 @@ if __name__ == "__main__":
     for file, centre, radius, count, *walkable in COURSES:
         course = json.loads((PLACES / f"{file}.json").read_text())
         chosen = choose(stops, list(landmarks(file)), {place.get("record") for place in course["places"]}, centre, radius, count, used)
-        write(file, course, in_order(chosen, roads, paths=paths if walkable else roadside, kept=[place["name"] for place in course["places"]], strict=bool(walkable)),
-              measured=bool(walkable))
+        write(file, course, in_order(chosen, roads, paths=paths if walkable else roadside, kept=[place["name"] for place in course["places"]], strict=bool(walkable)))
     # The first course keeps its places and its start at the bus terminal.
     course = json.loads((PLACES / "gyeongan.json").read_text())
-    write("gyeongan", course, measured=False, places=in_order([{**place, "at": (place["latitude"], place["longitude"])} for place in course["places"]], roads, 0, roadside,
+    write("gyeongan", course, places=in_order([{**place, "at": (place["latitude"], place["longitude"])} for place in course["places"]], roads, 0, roadside,
                                        kept=[place["name"] for place in course["places"]]))

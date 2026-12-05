@@ -90,7 +90,11 @@ GRANT EXECUTE ON FUNCTION
   create_quest_program(uuid,uuid,text,boolean), register_quest_participant(uuid,uuid,uuid),
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[]),
   receive_source_snapshot(uuid,uuid,jsonb,text,jsonb), decide_place_candidate(uuid,uuid,integer,text,text,text,text),
-  source_distance_m(double precision,double precision,double precision,double precision)
+  source_distance_m(double precision,double precision,double precision,double precision),
+  source_names_agree(text,text), source_shape_points(double precision,double precision,jsonb,double precision,double precision),
+  source_point_segment_m(double precision,double precision,double precision,double precision,double precision,double precision),
+  source_segment_gap_m(double precision,double precision,double precision,double precision,double precision,double precision,double precision,double precision),
+  source_shape_gap_m(double precision,double precision,jsonb,double precision,double precision,jsonb), source_second_source_m(place_candidates,place_candidates)
 TO :"lq_web_role";
 
 GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), approve_located_evidence(integer), hold_blank_photo(uuid,uuid), finish_evidence_job(uuid,uuid,text,text,text),

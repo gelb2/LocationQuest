@@ -12,9 +12,15 @@ export interface SnapshotRow {
   candidates: number
   pending: number
   published: number
+  previousId: string | null
+  added: number
+  removed: number
+  changed: number
+  /** Removed records that had become public places. */
+  gone: number
 }
 
-export interface SnapshotDetail extends Omit<SnapshotRow, 'candidates' | 'pending' | 'published'> {
+export interface SnapshotDetail extends Omit<SnapshotRow, 'candidates' | 'pending' | 'published' | 'added' | 'removed' | 'changed' | 'gone'> {
   provider: string
   url: string
   reuseScope: string
@@ -22,6 +28,32 @@ export interface SnapshotDetail extends Omit<SnapshotRow, 'candidates' | 'pendin
   parserVersion: string
   excluded: Record<string, number>
   receivedBy: string
+  previousLabel: string | null
+}
+
+export interface SnapshotChange {
+  change: 'added' | 'removed' | 'changed'
+  record: string
+  name: string
+  oldName: string | null
+  candidateId: string
+  fields: string[]
+  placeId: string | null
+}
+
+export interface MissingPlace {
+  placeId: string
+  name: string
+  record: string
+  snapshotId: string
+  fileName: string
+  title: string
+}
+
+export const changeLabel: Record<SnapshotChange['change'], string> = {
+  added: '추가',
+  removed: '없어짐',
+  changed: '바뀜',
 }
 
 export interface CandidateRow {

@@ -4,6 +4,7 @@ import { ClosePlaceForm, PlaceAvailabilityForm, PlaceForm } from '@/features/man
 import { editablePlace } from '@/features/manage-places/web.server'
 import { OutdatedCourses } from '@/features/manage-quests'
 import { outdatedCourses } from '@/features/manage-quests/server/editions'
+import { missingPlaces } from '@/features/manage-sources/web.server'
 import { skipReasonsLabel } from '@/entities/quest/contract'
 import { placeSkips } from '@/entities/quest/web.server'
 import { HttpError, requireUuid } from '@/shared/http/response'
@@ -19,11 +20,13 @@ export default async function EditPlace({ params, searchParams }: { params: Prom
     if (error instanceof HttpError) notFound()
     throw error
   }
-  const [outdated, canPublish, [skipped] = []] = await Promise.all([outdatedCourses(), hasRole(actor.accountId, 'quest_publisher'), placeSkips(place.target.placeId)])
+  const [outdated, canPublish, [skipped] = [], [missing]] = await Promise.all([outdatedCourses(), hasRole(actor.accountId, 'quest_publisher'),
+    placeSkips(place.target.placeId), missingPlaces(place.target.placeId)])
   return <section className="sheet operator-sheet">
     <nav aria-label="운영 경로"><Link href="/admin/places">장소 관리</Link></nav>
     <h1>{place.details.name}</h1>
     {(await searchParams).saved && <p role="status">장소를 공개했습니다.</p>}
+    {missing && <p role="status" className="state failed">{`${missing.title}의 새 판본 ${missing.fileName}에 이 장소의 원본 번호가 없습니다. 현장에서 확인한 뒤 고치거나 새 발급을 멈추세요. `}<Link href={'/admin/sources/' + missing.snapshotId}>판본 보기</Link></p>}
     {skipped && <p role="status" className="state failed">최근 30일에 참가자 {skipped.people}명이 건너뛰었습니다. {skipReasonsLabel(skipped.reasons)}</p>}
     <OutdatedCourses courses={outdated.filter(course => course.places.some(item => item.id === place.target.placeId))} canPublish={canPublish} />
     <div className="quest-workspace">

@@ -7,7 +7,8 @@ import { requireWriteOrigin } from '@/shared/server/auth'
 export async function POST(request: Request) {
   try {
     requireWriteOrigin(request)
-    if (!request.headers.get('content-type')?.startsWith('application/json')) throw new HttpError(415, 'JSON_REQUIRED')
+    const type = request.headers.get('content-type') ?? ''
+    if (!type.startsWith('application/json') && !type.startsWith('application/zip')) throw new HttpError(415, 'JSON_OR_ZIP_REQUIRED')
     const actor = await sourceActor(['place_admin'])
     const result = await receiveSource(actor.accountId, new URL(request.url).searchParams, await readBoundedBody(request, maxSourceBytes))
     return json({ snapshotId: result.snapshotId }, result.status)

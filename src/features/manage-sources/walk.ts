@@ -9,10 +9,10 @@ type Point = { latitude: number; longitude: number }
 const offRoad = 5
 const margin = 400 // metres of grid around the two places, as around a registered course
 const farthest = 10_000 // straight metres beyond which a walk is the straight line × 1.5, to keep a draft within a few seconds
-// Cost of a metre in each cell class: off road, road surface, footway only, major-road carriageway, the same off the road.
-// `roads` counts the road surface only, as the first ten courses. `paths` adds footways and cycle paths and keeps walkers off a major
-// road's carriageway, as the courses of 퇴촌면·남종·도척면·탄벌동·쌍령동.
-export const variants = { roads: [offRoad, 1, offRoad, 1, offRoad], paths: [offRoad, 1, 1, 30, 30] }
+// Cost of a metre in each cell class, as build_walks.grid with footways: off road, road or footway, a major road's carriageway with
+// nothing to walk on beside it, a major road's carriageway or middle away from a crossing.
+const costs = [offRoad, 1, 30, 60]
+const across = 60
 
 let grid: { offsets: Uint32Array; runs: Uint8Array } | undefined
 
@@ -28,7 +28,7 @@ function load() {
 }
 
 /** Korea 2000 central belt to latitude and longitude, as build_walks.to_degrees. */
-function toDegrees(east: number, north: number): [number, number] {
+export function toDegrees(east: number, north: number): [number, number] {
   const a = 6378137, f = 1 / 298.257222101, e2 = f * (2 - f)
   const ep = e2 / (1 - e2), e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2))
   const m0 = 1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256
@@ -80,7 +80,7 @@ const straight = (a: Point, b: Point) =>
   Math.hypot((a.latitude - b.latitude) * 111_000, (a.longitude - b.longitude) * 111_320 * Math.cos(a.latitude * Math.PI / 180))
 
 /** The cheapest way from `a` to `b`: its cost, and its metres with a metre off any road or path counted as 1.5. */
-export function walk(a: Point, b: Point, costs = variants.paths) {
+export function walk(a: Point, b: Point) {
   const { west, north, columns: width, rows: height, cell: size } = walkGrid
   if (straight(a, b) > farthest) return { cost: straight(a, b) * 1.5, meters: straight(a, b) * 1.5 }
   const [ax, ay] = toPlane(a), [bx, by] = toPlane(b)
@@ -110,6 +110,8 @@ export function walk(a: Point, b: Point, costs = variants.paths) {
       if ((!dx && !dy) || x + dx < 0 || x + dx >= columns) continue
       const to = at + dx + dy * columns
       if (to < 0 || to >= kinds.length) continue
+      // A diagonal step may not slip between two cells of a major road's middle.
+      if (dx && dy && Math.min(costs[kinds[at + dx]], costs[kinds[at + dy * columns]] ?? across) >= across) continue
       const cost = reached[at] + (dx && dy ? diagonal : size) * costs[kinds[to]]
       if (cost < reached[to]) {
         reached[to] = cost

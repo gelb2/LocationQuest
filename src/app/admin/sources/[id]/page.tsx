@@ -1,7 +1,7 @@
 import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { listPrograms } from '@/entities/program/web.server'
-import { candidateStateLabel, DraftFromCandidatesForm } from '@/features/manage-sources'
+import { candidateStateLabel, changeLabel, DraftFromCandidatesForm } from '@/features/manage-sources'
 import { readSnapshot, sourceRoles } from '@/features/manage-sources/web.server'
 import { FilteredList } from '@/shared/ui/FilteredList'
 import { HttpError } from '@/shared/http/response'
@@ -19,7 +19,9 @@ export default async function AdminSource({ params, searchParams }: { params: Pr
     throw error
   })
   if (!found) notFound()
-  const { snapshot, candidates } = found
+  const { snapshot, candidates, changed } = found
+  const gone = changed.filter(change => change.change === 'removed' && change.placeId)
+  const counted = (kind: string) => changed.filter(change => change.change === kind).length
   const published = candidates.filter(candidate => candidate.state === 'published')
   const canDraft = roles.includes('quest_editor')
   const programs = canDraft ? await listPrograms() : []
@@ -38,6 +40,17 @@ export default async function AdminSource({ params, searchParams }: { params: Pr
           <li>{`행 ${snapshot.rowCount}개 · 후보 ${candidates.length}곳`}{excluded.length > 0 && ' · 제외 ' + excluded.map(([reason, count]) => `${reason} ${count}`).join(', ')}</li>
           <li>{`받은 때 ${kst.format(new Date(snapshot.receivedAt))} · `}<a href={snapshot.url} rel="noreferrer">자료 안내 ({snapshot.dataset})</a></li>
         </ul>
+        {snapshot.previousId && <>
+          <h2>직전 판본과 비교</h2>
+          <p>{`${snapshot.previousLabel} 판본과 원본 번호로 비교했습니다. 추가 ${counted('added')} · 없어짐 ${counted('removed')} · 바뀜 ${counted('changed')}`}</p>
+          {gone.length > 0 && <p role="status" className="state failed">{`공개한 장소 ${gone.length}곳이 이 판본에 없습니다. 장소는 그대로 공개 중입니다. 현장에서 확인한 뒤 장소 화면에서 고치거나 새 발급을 멈추세요.`}</p>}
+          {changed.length ? <ul className="operator-list">{changed.map(change => <li key={change.change + change.record}>
+            <strong>{changeLabel[change.change]}</strong> <Link href={'/admin/sources/candidates/' + change.candidateId}>{change.name}</Link>
+            {change.oldName && change.oldName !== change.name && ` · 이전 이름 ${change.oldName}`}
+            {change.fields.length > 0 && ` · ${change.fields.join(', ')}`}
+            {change.placeId && <> · <a href={'/admin/places/' + change.placeId}>공개 장소</a></>}
+          </li>)}</ul> : <p>달라진 후보가 없습니다.</p>}
+        </>}
         <h2>장소 후보</h2>
         <FilteredList label="후보 찾기" rows={candidates.map(candidate => ({ key: candidate.id, text: candidate.name, row: <>
           <Link href={'/admin/sources/candidates/' + candidate.id}>{candidate.name}</Link>

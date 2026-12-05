@@ -1,5 +1,6 @@
 """Every recorded course through the app: the numbers on its intro, the region buttons of the first screen, a friend race,
 and a stamp in each of the nine regions."""
+from decimal import ROUND_HALF_UP, Decimal
 import html
 import json
 import re
@@ -38,7 +39,9 @@ def check_all_courses(request, query):
         level = "쉬움" if minutes <= 45 else "보통" if minutes <= 90 else "어려움"
         status, page, _ = call("GET", "/runs/" + area["course"]["runId"])
         text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
-        for piece in (f"{places}곳", f"{meters / 1000:.1f}km", clock.strip(), level):
+        # The screen rounds with JavaScript's toFixed: the float's exact value, a tie going up. Python's format sends 2.25 to 2.2.
+        km = Decimal(meters / 1000).quantize(Decimal("0.1"), ROUND_HALF_UP)
+        for piece in (f"{places}곳", f"{km}km", clock.strip(), level):
             assert status == 200 and piece in text, (title, piece)
         assert ("이 코스의 미션에는 제한 시간이 없습니다." in text) == untimed, title
 

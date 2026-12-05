@@ -40,7 +40,7 @@
       "latitude": 37.420774,
       "longitude": 127.257441,
       "address": "경기도 광주시",
-      "walkMeters": 290,
+      "walkMeters": 230,
       "durationSeconds": 600,
       "path": [
         [37.420668, 127.255073],
@@ -133,8 +133,8 @@
       "latitude": 37.416797,
       "longitude": 127.251763,
       "address": "경기도 광주시",
-      "walkMeters": 470,
-      "durationSeconds": 780,
+      "walkMeters": 400,
+      "durationSeconds": 720,
       "path": [
         [37.416721, 127.255471],
         [37.416836, 127.255463],
@@ -163,7 +163,7 @@
       "latitude": 37.414539,
       "longitude": 127.256268,
       "address": "경기도 광주시",
-      "walkMeters": 530,
+      "walkMeters": 540,
       "durationSeconds": 840,
       "path": [
         [37.416797, 127.251763],
@@ -188,8 +188,8 @@
       "latitude": 37.414485,
       "longitude": 127.260008,
       "address": "경기도 광주시",
-      "walkMeters": 390,
-      "durationSeconds": 720,
+      "walkMeters": 470,
+      "durationSeconds": 780,
       "path": [
         [37.414539, 127.256268],
         [37.414311, 127.25681],
