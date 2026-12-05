@@ -3,7 +3,7 @@ import { layerNames, validateManifest, validateScene } from './contract.js';
 import { withHalls } from './halls.js';
 import { sha256 as portableHash } from '@noble/hashes/sha2.js';
 
-async function fetchChecked(url, fetcher, signal, max) {
+export async function fetchChecked(url, fetcher, signal, max) {
   const response = await fetcher(url, { signal });
   if (!response.ok) throw new Error('지도 자료를 열 수 없습니다.');
   const reader = response.body?.getReader();
@@ -34,7 +34,7 @@ async function fetchChecked(url, fetcher, signal, max) {
 }
 
 /** A layer as the build packed it, else as it is. The check after unpacking is the same. */
-async function fetchLayer(url, fetcher, signal, max) {
+export async function fetchLayer(url, fetcher, signal, max) {
   if (typeof DecompressionStream === 'function') {
     const packed = await fetchChecked(url + '.gz', fetcher, signal, max).catch(error => { if (signal?.aborted) throw error; });
     // A server that unpacks on its way leaves the plain bytes.
@@ -49,7 +49,7 @@ export const layerBytes = new WeakMap();
 
 export const readJson = bytes => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
 
-async function sha256(bytes) {
+export async function sha256(bytes) {
   const digest = globalThis.crypto?.subtle
     ? await globalThis.crypto.subtle.digest('SHA-256', bytes)
     : portableHash(new Uint8Array(bytes));
@@ -105,4 +105,24 @@ export function withRing(scene, ring) {
     for (const [type, items] of Object.entries(layer)) merged[name][type] = [...scene[name][type] ?? [], ...items];
   }
   return merged;
+}
+
+/** What the tiled map needs of a region: its frame, its ground for the heights of places, and its places. Heights are above sea level as on the tiles. */
+export async function loadRegionPlaces(base, { fetcher = fetch, signal, hash = sha256 } = {}) {
+  const manifest = validateManifest(readJson(await fetchChecked(base + 'manifest.json', fetcher, signal, 80_000)));
+  if (!base.endsWith('/' + manifest.id + '/')) throw new Error('다른 구역의 장면입니다.');
+  const [elevation, places] = await Promise.all(['elevation', 'places'].map(async name => {
+    const file = manifest.layers[name];
+    const bytes = await fetchLayer(base + file.file, fetcher, signal, file.bytes);
+    if (bytes.byteLength !== file.bytes || await hash(bytes) !== file.sha256) throw new Error('장면 레이어의 해시가 인계본과 다릅니다.');
+    const layer = readJson(bytes);
+    if (layer.schemaVersion !== 1 || layer.layer !== name) throw new Error('다른 종류의 장면 레이어입니다.');
+    return layer.data;
+  }));
+  const datum = elevation.datumM;
+  return {
+    manifest, lite: true,
+    elevation: { ...elevation, heights: elevation.heights.map(value => value + datum), waterY: elevation.waterY + datum, datumM: 0 },
+    places: { ...places, landmarks: places.landmarks.map(place => ({ ...place, baseY: place.baseY + datum })) },
+  };
 }

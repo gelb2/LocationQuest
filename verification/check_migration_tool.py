@@ -1,13 +1,18 @@
 """Apply the migrations with drizzle from a blank database, from one the earlier tool brought to 036 plus the baseline, and
 through the SQL editor steps. All three must end with the same schema, functions, rights and drizzle record.
 정본: [운영 DB 마이그레이션](../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)"""
+import base64
+from contextlib import redirect_stdout
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 from check_runtime_roles import WEB_ROLE, WORKER_ROLE
@@ -18,6 +23,9 @@ LEGACY = "07a07cb"
 spec = importlib.util.spec_from_file_location("neon_sql", ROOT / ".agents/team/tools/neon_sql.py")
 NEON = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(NEON)
+spec = importlib.util.spec_from_file_location("safari", ROOT / ".agents/team/tools/safari.py")
+SAFARI = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(SAFARI)
 
 NOTE = """-- Check migration: a table only the function below may write, and the version.
 CREATE TABLE lq_check_notes (note_id integer PRIMARY KEY, body text NOT NULL);
@@ -274,9 +282,155 @@ def check_migration_tool():
     assert NEON.check_row(stale + "\n1 row\nlq_done\nLQ_DONE_GRANTS_V38", "GRANTS") == "LQ_DONE_GRANTS_V38"
     assert "LQ_NOT_DONE_GRANTS_V38" in NEON.verdict(EDITOR_BASELINE, "lq_done\n" + NEON.check_row("lq_done\nLQ_NOT_DONE_GRANTS_V38", "GRANTS"),
                                                      "LQ_DONE_GRANTS_V38")
+    check_editor_flow()
     print(f"마이그레이션 도구: 빈 DB의 드리즐 적용, 이전 도구로 036까지 적용한 DB의 기준선 뒤 037~{note:03d}만 실행, SQL 편집기 단계가 같은 스키마·함수·권한·드리즐 기록을 남겼습니다. "
           "실패한 파일은 같은 실행의 파일을 모두 되돌리고 실행 권한을 건너뛰었으며, 읽기만 하는 확인, 풀 연결 거절, 주소 숨김, 새 파일 규칙, "
-          "편집기 결과와 단계별 확인 조회의 판정을 확인했습니다.")
+          "편집기 결과와 단계별 확인 조회의 판정, 지난 결과 무시, 응답 없는 Run 다시 누르기, 같은 창에 결과가 없을 때 새 창에서 다시 읽기를 확인했습니다.")
+
+
+
+# 2026-12-06 the coordinator applied 040, 041 and 042 with --run --split. Every step went into the database, and every check was
+# judged a failure, so --split never reached the grants. This is what one step printed:
+OBSERVED = """[040 확인] set: exact
+[040 확인] run: clicked
+[040] 실패: 확인 조회에 LQ_DONE_040_V40이 없습니다"""
+# The same check run alone from its own file showed this, as 038's had on 2026-12-05.
+ALONE = "1 row\nlq_done\nLQ_DONE_040_V40"
+
+
+class Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def time(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+class Editor:
+    """The Neon SQL editor as neon_sql.py reaches it through Safari, without Safari or the console. A window holds the editor text
+    and the result panel. A run of a step shows a line per statement; a check shows its table, except as `kind` says:
+    stuck: after a step, a check run in the same window never shows anything new, while a new window shows the table (2026-12-06)
+    busy: the first press after a step does nothing · late: the table comes 20 seconds after the press
+    laid: the table with a row number column and a type line · stale: the first window already shows this step's table from
+    an earlier run, and checks run there show nothing new · not-done: the work is not in the database · refused: the check fails"""
+
+    CHROME = "SQL Editor\nReady to connect\nRun"
+
+    def __init__(self, kind, clock):
+        self.kind, self.clock, self.windows, self.made = kind, clock, {}, 0
+
+    def opened(self, url):
+        self.made += 1
+        stale = "lq_done\nLQ_DONE_040_V40\n1 row" if self.kind == "stale" and self.made == 1 else ""
+        self.windows[str(self.made)] = {"editor": "", "panel": stale, "stepped": False, "ignored": False, "due": None, "table": ""}
+        return str(self.made)
+
+    def close(self, window, prefix):
+        assert prefix == "https://console.neon.tech"
+        del self.windows[window]
+        return "closed"
+
+    def js(self, window, code):
+        win = self.windows[window]
+        if win["due"] is not None and self.clock.now >= win["due"]:
+            win["panel"], win["due"] = win["table"], None
+        if code == "String(document.querySelectorAll('.cm-content').length)":
+            return "1"
+        if "v.dispatch" in code:
+            win["editor"] = base64.b64decode(re.search(r"atob\('([^']*)'\)", code).group(1)).decode()
+            return "exact"
+        if "innerText.trim()==='Run'" in code:
+            self.press(win)
+            return "clicked"
+        shown = self.CHROME + "\n" + win["panel"]
+        if code == NEON.RESULT_JS:
+            return shown
+        if code == NEON.TEXTS_JS:
+            return shown + "\n" + self.CHROME + "\n" + win["editor"] + "\n" + win["panel"]
+        assert code == "document.body.innerText", code[:80]
+        return self.CHROME + "\n" + win["editor"] + "\n" + win["panel"]
+
+    def press(self, win):
+        text = win["editor"]
+        if text.startswith("-- lq:step"):
+            count = len(re.findall(r";\s*$", text, re.M))
+            win.update(panel=f"{count - 2}: COMMIT\n{count - 1}: SELECT 1\nStatement executed successfully", stepped=True, ignored=False)
+            return
+        step, version = re.search(r"concat\('LQ_', 'DONE_', '(\w+)', '_V', (\d+)\)", text).groups()
+        row = f"LQ_NOT_DONE_{step}_V{int(version) - 1}" if self.kind == "not-done" else f"LQ_DONE_{step}_V{version}"
+        table = ("#\tlq_done\ntext\n1\t" + row if self.kind == "laid" else "1 row\nlq_done\n" + row)
+        if self.kind == "refused":
+            table = "ERROR: permission denied for table schema_migrations (SQLSTATE 42501)"
+        if self.kind in ("stuck", "stale") and win["stepped"]:
+            return
+        if self.kind == "busy" and win["stepped"] and not win["ignored"]:
+            win["ignored"] = True
+            return
+        if self.kind == "late":
+            win.update(panel="Running query", due=self.clock.now + 20, table=table)
+            return
+        win["panel"] = table
+
+
+def run_editor(kind, path):
+    """neon_sql.py --run --split on the file against the fake editor: (exit code, what it printed, the editor, seconds)."""
+    clock = Clock()
+    editor = Editor(kind, clock)
+    saved = sys.modules.get("safari"), NEON.time, os.environ.get("LQ_NEON_EDITOR")
+    sys.modules["safari"], NEON.time, os.environ["LQ_NEON_EDITOR"] = editor, clock, "https://console.neon.tech/editor"
+    out = io.StringIO()
+    try:
+        with redirect_stdout(out):
+            code = NEON.main(["neon_sql.py", str(path), "--run", "--split"])
+    finally:
+        if saved[0] is None:
+            sys.modules.pop("safari", None)
+        else:
+            sys.modules["safari"] = saved[0]
+        NEON.time = saved[1]
+        if saved[2] is None:
+            os.environ.pop("LQ_NEON_EDITOR", None)
+        else:
+            os.environ["LQ_NEON_EDITOR"] = saved[2]
+    return code, out.getvalue(), editor, clock.now
+
+
+def check_editor_flow():
+    """The steps from 040 on and the grants, through the fake editor in each way the console has behaved or may behave."""
+    # What a page sends Safari reaches it as written: AppleScript turns \n inside its string into a line break.
+    for code in (NEON.RESULT_JS, NEON.TEXTS_JS, "'a\\nb' + \"c\""):
+        back = subprocess.run(["osascript", "-e", "return " + SAFARI.quoted(code)], capture_output=True, text=True, timeout=30).stdout
+        assert back[:-1] == code, (code, back)
+    assert NEON.check_row(ALONE, "040") == "LQ_DONE_040_V40" and NEON.check_row(ALONE, "040", ALONE) is None
+    assert NEON.check_row(ALONE + "\n" + ALONE, "040", ALONE) == "LQ_DONE_040_V40" and NEON.check_row(ALONE, "041") is None
+    assert NEON.check_row("#\tlq_done\ntext\n1\tLQ_DONE_040_V40", "040") == "LQ_DONE_040_V40"
+    assert NEON.check_row("-- lq:step 040 expect LQ_DONE_040_V40\nLQ_DONE_040_V40", "040") is None
+    assert NEON.new_lines("a\nStatement executed successfully\nb", "Statement executed successfully\nb") == "a"
+    sql = subprocess.check_output(["node", "scripts/apply-migrations.mjs", "--sql", WEB_ROLE, WORKER_ROLE, "39"], cwd=ROOT, text=True)
+    names = [name for name, _, _, _ in NEON.steps(sql)]
+    assert names[0] == "040" and names[-1] == "GRANTS", names
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "steps.sql"
+        path.write_text(sql)
+        for kind in ("stuck", "shown", "busy", "late", "laid", "stale"):
+            code, out, editor, seconds = run_editor(kind, path)
+            assert code == 0 and all(f"[{name}] 통과" in out for name in names), (kind, out[-1500:])
+            assert OBSERVED.splitlines()[2] not in out and not editor.windows, kind
+            alone = out.count("새 창에서 다시 실행합니다")
+            assert alone == (len(names) if kind in ("stuck", "stale") else 0) and editor.made == 1 + alone, (kind, alone)
+            # Pressed again after 15 quiet seconds, twice at most, then once in the new window.
+            assert out.count("[040 확인] run: clicked") == {"busy": 2, "stuck": 4, "stale": 4}.get(kind, 1), (kind, out[-1500:])
+            # The panel is read again: a step ends when its lines stand twice, not at the three-minute limit.
+            assert seconds < 60 * len(names) + (NEON.QUIET + 60) * alone, (kind, seconds)
+            if kind == "stuck":
+                assert out.startswith("[040] set: exact\n[040] run: clicked") and "\n".join(OBSERVED.splitlines()[:2]) in out
+        code, out, editor, _ = run_editor("not-done", path)
+        assert code == 1 and "[040] 실패: 확인 조회가 LQ_NOT_DONE_040_V39을 보였습니다" in out and "[041]" not in out and editor.made == 1, out[-800:]
+        code, out, editor, _ = run_editor("refused", path)
+        assert code == 1 and "[040] 실패: 오류: ERROR: permission denied" in out and editor.made == 1 and not editor.windows, out[-800:]
 
 
 PG = runpy.run_path(str(ROOT / "verification/check-postgres.py"))

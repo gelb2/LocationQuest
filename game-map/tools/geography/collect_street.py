@@ -1,12 +1,12 @@
 """Reduce the city's street datasets to one region. Only shape, kind, name and size are kept."""
 import csv
-import io
-from zipfile import ZipFile
 
 from pyproj import Transformer
 import shapefile
 from shapely.geometry import box, mapping, shape
 from shapely.ops import transform
+
+from zipped import zipped_reader
 
 # data.go.kr dataset → (feature kind, kept attributes)
 DATASETS = {
@@ -39,17 +39,12 @@ GROUND = {"road_surface", "crosswalk", "parking", "sidewalk", "revetment", "reve
 
 
 def shapes(path, region, to_wgs):
-    with ZipFile(path) as archive:
-        stem = next(name for name in archive.namelist() if name.lower().endswith(".shp"))[:-4]
-        members = {name.lower(): name for name in archive.namelist()}
-        reader = shapefile.Reader(encoding="cp949", encodingErrors="replace", **{
-            part: io.BytesIO(archive.read(members[f"{stem}.{part}".lower()])) for part in ("shp", "shx", "dbf")})
-        for row in reader.iterShapeRecords(bbox=region.bounds):
-            if row.shape.shapeType == shapefile.NULL:
-                continue
-            geometry = shape(row.shape.__geo_interface__)
-            if geometry.intersects(region):
-                yield row.record.oid, transform(to_wgs, geometry), row.record.as_dict()
+    for row in zipped_reader(path, encoding="cp949", encodingErrors="replace").iterShapeRecords(bbox=region.bounds):
+        if row.shape.shapeType == shapefile.NULL:
+            continue
+        geometry = shape(row.shape.__geo_interface__)
+        if geometry.intersects(region):
+            yield row.record.oid, transform(to_wgs, geometry), row.record.as_dict()
 
 
 def collect(folder, bbox, ground=True, fixtures=True):
