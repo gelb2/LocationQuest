@@ -56,10 +56,10 @@
       "license": "CC0",
       "role": "diff",
       "width": 768,
-      "quality": 52,
+      "quality": 50,
       "colorSpace": "sRGB",
       "inputSha256": "d570c10b1d5302f4fde9e0e94f4cbab0d5e112fc3fe2b3b91c38a98bd3ddaf4b",
-      "outputSha256": "778b8fe528a37a277d599b3e8bbe7375b62ca326188ba4b5e481b9546c4f0bd9"
+      "outputSha256": "0b56c428fe4ea15c36b0d9455e8dadeb2af1b33fc4c6a911e55bd66058cb031b"
     },
     {
       "file": "land-nor_gl.webp",
@@ -68,10 +68,10 @@
       "license": "CC0",
       "role": "nor_gl",
       "width": 768,
-      "quality": 52,
+      "quality": 50,
       "colorSpace": "linear data",
       "inputSha256": "f4f9d9671c660f4e509e96d5da3091887dfd557e1353e313fa2d1dc789499ffd",
-      "outputSha256": "bde5ce42843a4e9f67c02ba5746a5ed6bb3fc26d51106942b35b7401e0aebcaf"
+      "outputSha256": "75ae4b9df784e6f0ca0c9a21029acc529f2b67940e0bd4d13b404f9802984f28"
     },
     {
       "file": "grass-diff.webp",

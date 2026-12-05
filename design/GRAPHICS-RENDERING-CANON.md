@@ -113,7 +113,7 @@ iOS Safari와 Android Chrome에서 첫 열기, 확대·회전, 복귀, 자원 �
 
 길은 따로 쌓은 메시가 아니라 지면 재질이 칠한다. 차도·보도·자전거길을 한 장의 평면도로 그리고 지면 셰이더가 그 그림에서 아스팔트, 보도블록, 경계를 고른다. 경계석, 차선, 정지선, 횡단보도만 메시로 얹는다. 길이 땅에서 뜨거나 파묻히지 않고 삼각형도 줄어든다. [평면도](../game-map/src/world-real/street-plan.js) · [길 재질](../game-map/src/world-real/street-surface.js) · [차선과 경계석](../game-map/src/world-real/roads.js)
 
-다리로 이어지는 길은 상판에서 24m 안에서 상판 높이까지 올라간다. 등고선만 쓰면 길이 강 쪽으로 꺼진다. 길에서 벗어난 땅은 2.4m 안에서 원래 높이로 돌아간다. 다리 밑 산책로는 막지 않는다. 상판 높이는 현장에서 재지 않은 표현값이다. [길 높이](../game-map/src/mapped/bridge-grade.js) · [Unreal Landscape Splines](https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-splines-in-unreal-engine)
+다리로 이어지는 길은 상판에서 24m 안에서 상판 높이까지 올라간다. 등고선만 쓰면 길이 강 쪽으로 꺼진다. 길에서 벗어난 땅은 2.4m 안에서 원래 높이로 돌아간다. 상판 밑으로 이어지는 산책로는 원래 높이에 둔다. 상판 높이는 현장에서 재지 않은 표현값이다. [길 높이](../game-map/src/mapped/bridge-grade.js) · [Unreal Landscape Splines](https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-splines-in-unreal-engine)
 
 길을 보는 건물 벽에는 대장의 용도와 상가 업소 자료로 1층을 만든다. 업무·판매·의료처럼 장사하는 건물은 유리 진열창과 문, 차양, 간판을 놓고 집에는 현관과 계단을 놓는다. 2002년 이후에 지은 4층 이상 주택은 기둥 사이에 주차 공간을 둔다. 유리 안쪽은 시선에 맞춰 계산한 방이며 삼각형을 쓰지 않는다. 간판의 상호는 등록된 이름이고 문의 위치와 실내는 표현값이다. [1층](../game-map/src/world-real/ground-floor.js) · [실내](../game-map/src/world-real/shop-interior.js)
 

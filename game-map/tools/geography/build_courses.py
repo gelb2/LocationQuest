@@ -17,9 +17,9 @@ if __name__ == "__main__":
     output = QUEST / "place-stills.ts"
     current = {place["name"]: re.sub(r"[^A-Za-z0-9_]", "-", place.get("osm") or place["record"])
                for path in sorted((ROOT / "db/places").glob("*.json")) for place in json.loads(path.read_text())["places"]}
-    # Missions received under an earlier stop name keep their picture. A place that left its course is shown on its street map.
-    mapped = set(re.findall(r"^  '(.+)': \[", (QUEST / "place-maps.ts").read_text(), re.M))
-    files = {name: file for name, file in re.findall(r"^  '(.+)': '(.+)',$", output.read_text(), re.M) if name not in mapped} | current
+    # Missions received under an earlier name keep their picture. A place that left its course is shown on its street map.
+    mapped, kept = set(re.findall(r"^  '(.+)': \[", (QUEST / "place-maps.ts").read_text(), re.M)), set(current.values())
+    files = {name: file for name, file in re.findall(r"^  '(.+)': '(.+)',$", output.read_text(), re.M) if name not in mapped or file in kept} | current
     missing = sorted(name for name, file in files.items() if not (PICTURES / f"{file}.webp").is_file())
     if missing:
         raise SystemExit(f"Render these places first: {missing}")

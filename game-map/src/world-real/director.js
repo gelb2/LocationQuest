@@ -82,7 +82,7 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
     const [px, py, pz] = eye.map((value, axis) => value + (part[axis] - value) * way);
     return surface(px, pz) < py || stage.wet?.(px, pz);
   });
-  for (const side of subject.sides ?? [-1, 1]) {
+  for (const side of [-1, 1]) {
     let best, most = -Infinity;
     for (let off = subject.least ?? Math.max(0, ideal - 24); off <= wide; off += 4) for (const away of subject.away) for (const up of subject.up) {
       const reach = away * (narrow ? subject.narrow ?? 1.28 : 1), turn = off * Math.PI / 180, out = Math.cos(turn) * reach, along = side * Math.sin(turn) * reach;

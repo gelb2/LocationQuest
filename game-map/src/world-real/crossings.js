@@ -8,8 +8,8 @@ import { write } from './print-sheet.js';
 import { crowd, dress } from './scenery.js';
 
 const granite = ['#bdb7aa', '#b1aa9c', '#c7c1b4'], concrete = '#b4b0a6', dull = { rough: .9 };
+// Pale tubes, green bars or dark tubes between posts.
 const styles = [
-  // Grey tubes between leaning posts, steel bars, a low wall with a tube on it.
   { post: '#aeb6b8', tube: '#bfc6c7', finish: { rough: .5, metal: .35 } }, { post: '#2f5d57', tube: '#3a6f67', finish: { rough: .45, metal: .3 } }, { post: '#8e959a', tube: '#7a8489', finish: { rough: .5, metal: .35 } },
 ];
 
@@ -47,13 +47,13 @@ function railing(parts, run, origin, height, style, near) {
   if (near && height > .8) for (let index = 1; index < Math.min(count, 9); index += 2) {
     const far = (index + .5) * pitch, color = blooms[(index >> 1) % blooms.length];
     parts.box([1.1, .20, .24], at(far, top - .20, .19), '#6f4632', { turn, soft: .03, rough: .8 });
-    for (let at2 = 0; at2 < 420; at2++) {
-      const x = at2 * .8192 % 1 - .5, fall = (at2 * .671 % 1) ** 1.7, side = at2 * .5497 % 1, out = Math.sin(side * 3.1) * .16;
+    for (let leaf = 0; leaf < 420; leaf++) {
+      const x = leaf * .8192 % 1 - .5, fall = (leaf * .671 % 1) ** 1.7, side = leaf * .5497 % 1, out = Math.sin(side * 3.1) * .16;
       spot.position.set(...at(far + x * 1.24, top + .10 - fall * .46 + out * .3, .10 + side * .26));
-      spot.lookAt(spot.position.x + run.out[0] + x * .6, spot.position.y + .9 - fall, spot.position.z + run.out[1] + Math.sin(at2) * .5);
-      spot.rotateZ(at2 * 2.4);
+      spot.lookAt(spot.position.x + run.out[0] + x * .6, spot.position.y + .9 - fall, spot.position.z + run.out[1] + Math.sin(leaf) * .5);
+      spot.rotateZ(leaf * 2.4);
       spot.updateMatrix();
-      parts.add(petal, spot.matrix, at2 % 3 ? color[at2 % 2] : ['#4c7a33', '#39612a'][at2 % 2], { rough: .85 });
+      parts.add(petal, spot.matrix, leaf % 3 ? color[leaf % 2] : ['#4c7a33', '#39612a'][leaf % 2], { rough: .85 });
     }
   }
 }
