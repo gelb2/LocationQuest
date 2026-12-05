@@ -343,11 +343,11 @@ export async function saveComposition(actor: string, input: Record<string, unkno
   }
 }
 
-/** The mission shapes and the feature each needs. [행동 양식](../../../SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식) */
+/** The mission shapes in use (the highest version of each) and the feature each needs. [행동 양식](../../../SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식) */
 export async function actionTemplates() {
   const { rows } = await db().query<{ id: string; version: number; needs: string; copy: string; judging: string; difficulty: number;
     fieldCheck: boolean; active: boolean }>(
-    `SELECT template_id AS id, version, needs, copy, judging, difficulty, field_check AS "fieldCheck", active
-     FROM action_templates ORDER BY active DESC, template_id, version DESC`)
+    `SELECT * FROM (SELECT DISTINCT ON (template_id) template_id AS id, version, needs, copy, judging, difficulty, field_check AS "fieldCheck", active
+       FROM action_templates ORDER BY template_id, version DESC) latest ORDER BY active DESC, id`)
   return rows
 }

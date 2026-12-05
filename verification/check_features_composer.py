@@ -1,5 +1,6 @@
 """Place features, action templates and the course composer as SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식 and #코스-조합기
-describe them: facilities of approved candidates become features waiting for a field check, a place administrator records the check,
+describe them: facilities of approved candidates become features waiting for a field check (a second dataset listing the same facility
+for the same place makes it a second-source feature with both file hashes), a place administrator records the check,
 and the composer makes the same course for the same request within the time and the bus stop share, then saves it as a draft."""
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -18,15 +19,20 @@ def check_features_composer(request, query, origin, cookie, fixture_id, psql, pg
 
     try:
         # Published candidates of the source check gave their facilities; only a field-checked label counts as checked.
-        assert query("SELECT count(*) FROM action_templates WHERE active") == "4"
-        place, feature, revision = query("""SELECT place_id, feature_id, revision FROM place_features WHERE kind = 'facility' AND status = 'unverified'
+        assert query("SELECT count(*) FROM (SELECT DISTINCT ON (template_id) active FROM action_templates ORDER BY template_id, version DESC) latest WHERE active") == "4"
+        place, feature, revision = query("""SELECT place_id, feature_id, revision FROM place_features WHERE kind = 'facility' AND status = 'second_source'
                                             ORDER BY created_at, feature_id LIMIT 1""").split("|")
         assert query(f"SELECT source LIKE '%std-park/%' AND candidate_id IS NOT NULL FROM place_features WHERE feature_id = '{feature}'") == "t"
+        # The standard park file and the city's park points both list it for the same park: both files and their hashes are kept.
+        assert query(f"""SELECT string_agg(source.dataset || ' ' || (source.sha256 = snapshot.content_sha256) || ' ' || (source.record = candidate.record), ',' ORDER BY position)
+                         FROM place_feature_sources source JOIN source_snapshots snapshot ON snapshot.dataset = source.dataset AND snapshot.content_sha256 = source.sha256
+                         JOIN place_candidates candidate ON candidate.snapshot_id = snapshot.snapshot_id AND candidate.record = source.record
+                         WHERE source.feature_id = '{feature}'""") == "15012890 true true,15120882 true true"
         path = f"/api/admin/places/{place}/features"
         assert post(f"{path}/{feature}", {"revision": int(revision), "note": "12월 6일 현장"})[0] == 403
         query(f"INSERT INTO account_roles VALUES ('{player}', 'place_admin')")
         html = request("GET", "/admin/places/" + place, Cookie=cookie)[2]
-        assert "장소 특징" in html and "자료만" in html and "현장에서 확인함" in html, html[-1500:]
+        assert "장소 특징" in html and "두 자료 일치 · 현장 확인 전" in html and "SHA-256 " in html and "현장에서 확인함" in html, html[-1500:]
         assert post(f"{path}/{feature}", {"revision": int(revision), "note": "12월 6일 현장"}, site="http://outside.invalid")[0] == 403
         assert post(f"/api/admin/places/{uuid.uuid4()}/features/{feature}", {"revision": int(revision), "note": "다른 장소"})[0] == 404
         # Two place administrators at once: one check is saved.
@@ -78,6 +84,6 @@ def check_features_composer(request, query, origin, cookie, fixture_id, psql, pg
     finally:
         query(f"DELETE FROM account_roles WHERE account_id = '{player}' AND role IN ('place_admin', 'quest_editor')")
         query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))
-    print(f"장소 특징·행동 양식·코스 조합기: 승인한 후보의 시설이 자료만 특징이 됨, 동시 현장 확인 1건 반영, 현장 특징 추가와 중복, 웹 역할 직접 변경 거절, "
+    print(f"장소 특징·행동 양식·코스 조합기: 승인한 후보의 시설이 두 자료에 있으면 두 파일의 해시와 함께 두 자료 일치 특징이 됨, 동시 현장 확인 1건 반영, 현장 특징 추가와 중복, 웹 역할 직접 변경 거절, "
           f"{area} 지역에서 60분 예산 코스 {len(first['stops'])}곳(예상 {first['minutes']}분)이 같은 요청에 같은 결과, 정류장 비율과 종류 거르기, "
           "미리보기 쓰기 0건, 바뀐 미리보기 거절과 같은 장소·제한 시간의 초안 저장을 확인했습니다.")

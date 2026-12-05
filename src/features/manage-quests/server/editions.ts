@@ -25,13 +25,16 @@ export async function outdatedCourses() {
 }
 
 interface Slot {
-  kind: 'entrance-sign' | 'product-price'
+  kind: 'entrance-sign' | 'product-price' | 'feature'
   placeId: string
   placeVersionId: string
   entranceId: string
   targetId: string
   itemId: string | null
   observationId: string | null
+  templateId: string | null
+  templateVersion: number | null
+  featureId: string | null
   durationSeconds: number
   status: string
   areaCode: string
@@ -52,9 +55,12 @@ export async function republishCourse(actor: string, runId: string) {
     if (old.paused) throw new HttpError(409, 'COURSE_STATE_CHANGED')
     await client.query('SELECT lock_course_program($1)', [old.programId])
     const { rows: slots } = await client.query<Slot>(
-      `SELECT CASE identity.action_family_id WHEN 'sign' THEN 'entrance-sign' ELSE 'product-price' END AS kind, definition.place_id AS "placeId",
+      `SELECT CASE WHEN (identity.action_family_id, identity.criteria_family_id) = ('sign', 'whole') THEN 'entrance-sign'
+         WHEN identity.action_family_id = 'item-price' THEN 'product-price' ELSE 'feature' END AS kind, definition.place_id AS "placeId",
          place.current_public_version_id AS "placeVersionId", definition.entrance_id AS "entranceId", identity.target_id AS "targetId",
          definition.item_id AS "itemId", price.observation_id AS "observationId", definition.duration_seconds AS "durationSeconds",
+         template.template_id AS "templateId", template.version AS "templateVersion",
+         CASE WHEN template.template_id IS NOT NULL THEN identity.target_id END AS "featureId",
          place.status, fresh.area_code AS "areaCode", previous.name AS "oldName", fresh.name, entry.label AS entrance
        FROM course_slots slot JOIN quest_definitions definition USING (definition_id) JOIN quest_identities identity USING (quest_identity_id)
        JOIN places place ON place.place_id = definition.place_id JOIN place_versions fresh ON fresh.place_version_id = place.current_public_version_id
@@ -62,6 +68,9 @@ export async function republishCourse(actor: string, runId: string) {
        LEFT JOIN place_entrance_versions entry ON entry.place_version_id = fresh.place_version_id AND entry.entrance_id = definition.entrance_id
        LEFT JOIN LATERAL (SELECT observation_id FROM place_observations WHERE place_version_id = fresh.place_version_id AND item_id = definition.item_id
          ORDER BY observed_at DESC LIMIT 1) price ON TRUE
+       LEFT JOIN LATERAL (SELECT template_id, version FROM action_templates
+         WHERE template_id = identity.action_family_id || '/' || identity.criteria_family_id AND active
+           AND (identity.action_family_id, identity.criteria_family_id) <> ('sign', 'whole') ORDER BY version DESC LIMIT 1) template ON TRUE
        WHERE slot.run_id = $1 AND place.status IN ('active', 'paused')`, [runId])
     const place = (slot: Slot) => old.order?.findIndex(mission => mission.placeId === slot.placeId) ?? recorded.indexOf(slot.oldName)
     slots.sort((a, b) => place(a) - place(b))
@@ -81,7 +90,7 @@ export async function republishCourse(actor: string, runId: string) {
     await client.query(
       `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, state, published_run_id, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, 'published', $1, $6, $6)`,
-      [course.runId, old.programId, old.title ?? '코스', course.areaCode, JSON.stringify(course.missions.map(({ targetId: _, ...mission }: Slot) => mission)), actor])
+      [course.runId, old.programId, old.title ?? '코스', course.areaCode, JSON.stringify(course.missions.map(({ targetId, ...mission }: Slot) => mission.kind === 'feature' ? { ...mission, featureId: targetId } : mission)), actor])
     const { rows: [{ outcome }] } = await client.query<{ outcome: string }>(
       'SELECT change_course_availability($1, $2, $3, true, $4) AS outcome', [actor, runId, old.distribution, '새 장소 정보로 교체'])
     if (outcome !== 'changed') throw new HttpError(409, 'COURSE_STATE_CHANGED')

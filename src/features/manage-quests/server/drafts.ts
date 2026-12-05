@@ -105,7 +105,9 @@ export async function placeOptions(areaCode: string) {
          'name', coalesce(o.item_name, i.name), 'unit', o.unit, 'priceKrw', o.value_krw)
          FROM place_observations o JOIN place_items i USING (place_id, item_id)
          WHERE o.place_version_id = v.place_version_id AND i.active AND o.observed_at <= statement_timestamp()
-           AND o.valid_until > statement_timestamp() ORDER BY o.observed_at DESC, observation_id LIMIT 30) AS items
+           AND o.valid_until > statement_timestamp() ORDER BY o.observed_at DESC, observation_id LIMIT 30) AS items,
+       ARRAY(SELECT jsonb_build_object('id', feature_id, 'kind', kind, 'value', value, 'status', status) FROM place_features
+         WHERE place_id = place.place_id ORDER BY kind, value, feature_id LIMIT 30) AS features
      FROM places place JOIN place_versions v ON v.place_version_id = place.current_public_version_id
      WHERE place.status = 'active' AND v.area_code = $1 ORDER BY v.name, place.place_id LIMIT 500`, [areaCode],
   )
