@@ -10,6 +10,16 @@ export async function loadTileIndex(base, { fetcher = fetch, signal } = {}) {
   return checkIndex(readJson(await fetchChecked(base + 'tiles/index.json', fetcher, signal, 4_000_000)));
 }
 
+/** The names of the neighbourhoods under the tiles (tools/geography/tile_areas.py), or null if they cannot be read. */
+export async function loadTileAreas(base, { fetcher = fetch, signal } = {}) {
+  try {
+    const areas = readJson(await fetchChecked(base + 'tiles/areas.json', fetcher, signal, 1_000_000));
+    return areas?.schemaVersion === 1 && Number.isInteger(areas.cells) && Array.isArray(areas.names) && areas.tiles ? areas : null;
+  } catch {
+    return null;
+  }
+}
+
 /** One tile's layers, checked against the list. `bytes` keeps what arrived for the worker that draws its ground. */
 export async function loadTile(base, index, id, { fetcher = fetch, signal, hash = sha256 } = {}) {
   const entry = index.tiles[id];
