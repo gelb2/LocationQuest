@@ -216,9 +216,16 @@ def main():
             judged = {"path": unit, "newest": newest, "checked": None}
             for (path, found), sort in zip(files, kinds):
                 reports.append({"path": path, "size": found.st_size, "newest": found.st_mtime, "unit": judged, "removable": sort == "removable" and not kept})
-    for path in runs.rglob("*") if runs.is_dir() else []:
-        if (found := stat(path)) and path.is_file() and not path.is_symlink():
-            reports.append({"path": path, "size": found.st_size, "newest": found.st_mtime, "unit": None, "removable": False})
+    # A running ship's worktree (runs/<run>/ship) is a copy of a worktree that goes when the ship ends, its node_modules an APFS
+    # clone: not a report. Counting it made the reports look over the limit whenever ships were waiting.
+    for run in sorted(runs.iterdir()) if runs.is_dir() else []:
+        try:
+            paths = [path for entry in run.iterdir() if entry.name != "ship" for path in ([entry] if entry.is_file() else entry.rglob("*"))]
+        except (FileNotFoundError, NotADirectoryError):
+            continue  # a run that ended meanwhile, or a stray file
+        for path in paths:
+            if (found := stat(path)) and path.is_file() and not path.is_symlink():
+                reports.append({"path": path, "size": found.st_size, "newest": found.st_mtime, "unit": None, "removable": False})
     total_reports = sum(item["size"] for item in reports)
     for item in sorted(reports, key=lambda item: item["newest"]):
         if total_reports <= limit:

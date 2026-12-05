@@ -262,6 +262,14 @@ esac
         retention.remove(team / "log-graphics/s3/gone.py", notes, "test", team / "retention-log")
         retention.remove(team / "log-graphics/gone-folder", notes, "test", team / "retention-log")
         assert notes == [] and len((team / "retention-log").read_text().splitlines()) == len(log)
+        # A waiting ship's worktree copy is not a report: with it the reports looked over the limit whenever ships waited.
+        quiet_team = base / "state-ships"
+        write(quiet_team / "log-graphics/old.jpg", 300_000, old)
+        write(quiet_team / f"runs/server-20261206-000000-{os.getpid()}/ship/node_modules/big", 2_000_000, old)
+        write(quiet_team / f"runs/server-20261206-000000-{os.getpid()}/logs/web", 10, old)
+        out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(quiet_team), str(main), "--limit-mb", "0.5"],
+                             env=env, capture_output=True, text=True, timeout=300)
+        assert out.returncode == 0 and (quiet_team / "log-graphics/old.jpg").exists() and "reports 0MB" in out.stdout, out.stdout + out.stderr
         # A build stays while a process works in its worktree, as a server or a check does between the files it reads.
         write(server / "game-map/dist/index.js", 300_000, old)
         working = subprocess.Popen(["python3", "-c", "import time; print('in', flush=True); time.sleep(120)"], cwd=server, stdout=subprocess.PIPE, text=True)
