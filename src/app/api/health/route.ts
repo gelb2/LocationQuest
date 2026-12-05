@@ -1,9 +1,9 @@
 import { json } from '@/shared/http/response'
-import { serviceHealth } from '@/shared/server/health'
+import { recentServiceHealth } from '@/shared/server/health'
 
 export const runtime = 'nodejs'
 
 export async function GET() {
-  const health = await serviceHealth()
+  const health = await recentServiceHealth()
   return json(health, Object.values(health).every(Boolean) ? 200 : 503)
 }

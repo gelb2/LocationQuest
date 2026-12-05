@@ -317,6 +317,8 @@ def verify(port):
                 **os.environ,
                 "LOCATIONQUEST_MCP": "on",
                 "LOCATIONQUEST_MCP_ORIGIN": origin,
+                # The checks change what the health answer reports and read it at once. check_hosted_server.py keeps the deployed minute.
+                "LOCATIONQUEST_HEALTH_SECONDS": "0",
                 **oidc["settings"],
                 "DATABASE_URL": local_database_url(WEB_ROLE),
                 "LOCATIONQUEST_LOCAL_ORIGIN": origin,
@@ -639,6 +641,7 @@ def verify(port):
             from check_program_reports import check_program_reports; check_program_reports(request, query, origin, cookie, fixture_id)
             from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE)
             from check_cms_acceptance import check_cms_acceptance; check_cms_acceptance(request, query, fixture_id, WEB_ROLE, inspect_oidc_photo, test_photo(1300), [app_env[k] for k in ("LOCATIONQUEST_OPERATOR_KEY", "LOCATIONQUEST_OFFER_KEY", "LOCATIONQUEST_OIDC_CLIENT_SECRET", "LOCATIONQUEST_OIDC_COOKIE_KEY", "LOCATIONQUEST_LOCAL_SECRET", "DATABASE_URL")], WORKER_ROLE)
+            from check_hosted_server import check_hosted_server; check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, app_log.with_name("hosted-server.log"))
             if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1": subprocess.run(["node", "verification/check-sign-out.mjs", str(port), fixture_id("acceptance entry program")], cwd=ROOT, check=True, timeout=60)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
