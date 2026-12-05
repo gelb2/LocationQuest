@@ -38,4 +38,9 @@ def check_backup(query, database_url):
         changed = run(dump)
         assert changed.returncode == 1 and "복원 constraint|accounts|" in changed.stdout
         assert run(ROOT / "inside.dump", DATABASE_URL=database_url).returncode == 1 and not (ROOT / "inside.dump").exists()
+        # Under `vercel env run -e production`: DATABASE_URL is the web role's pooled address, the Neon integration's
+        # LQ_NEON_DATABASE_URL_UNPOOLED the owner's direct one. The owner's is used, and the address is never printed.
+        pooled = "postgresql://web:not-for-the-log@ep-fixture-pooler.example.invalid/neondb"
+        owner = run(dump.with_name("owner.dump"), DATABASE_URL=pooled, LQ_NEON_DATABASE_URL_UNPOOLED=database_url, VERCEL="1")
+        assert owner.returncode == 0 and "not-for-the-log" not in owner.stdout + owner.stderr, owner.stdout + owner.stderr
         print("쓰기가 이어지는 동안 백업했습니다. " + saved.stdout.strip())

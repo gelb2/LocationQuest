@@ -1,6 +1,7 @@
 """Save a dump, restore it on a disposable PostgreSQL and compare every row, constraint, index and function.
 
 DATABASE_URL=<DB 소유자의 직접 연결> python3 scripts/backup-database.py <파일.dump>   새 백업을 만들고 복원해 본다
+운영: vercel env run -e production -- python3 scripts/backup-database.py <파일.dump>   (LQ_NEON_DATABASE_URL_UNPOOLED를 먼저 쓴다)
 python3 scripts/backup-database.py <파일.dump>                                       있는 백업을 복원해 본다
 DATABASE_URL=<새 DB 소유자의 직접 연결> python3 scripts/backup-database.py --into <파일.dump>
                                          드리즐로 만든 빈 새 DB에 백업의 행을 넣고 원본과 같은지 대조한다(계정 이전)
@@ -107,16 +108,22 @@ def into(dump, url):
     return subprocess.run(PSQL, input=ROWS, text=True, env=env, check=True, stdout=subprocess.PIPE).stdout
 
 
+def owner_connection():
+    """The owner's direct connection, as scripts/owner-connection.mjs takes it: under `vercel env run -e production` the Neon
+    integration's LQ_NEON_DATABASE_URL_UNPOOLED, where DATABASE_URL is the web role's pooled address; otherwise DATABASE_URL."""
+    return os.environ.get("LQ_NEON_DATABASE_URL_UNPOOLED") or os.environ.get("DATABASE_URL")
+
+
 def main():
     moving = sys.argv[1:2] == ["--into"]
     arguments = sys.argv[2:] if moving else sys.argv[1:]
-    if len(arguments) != 1 or ROOT in Path(arguments[0]).resolve().parents or (moving and not os.environ.get("DATABASE_URL")):
+    if len(arguments) != 1 or ROOT in Path(arguments[0]).resolve().parents or (moving and not owner_connection()):
         raise SystemExit(__doc__.split("\n", 2)[2] + "백업은 저장소 밖에 둔다.")
     dump, began = Path(arguments[0]).resolve(), time.perf_counter()
     if moving:
-        found = into(dump, os.environ["DATABASE_URL"])
+        found = into(dump, owner_connection())
     else:
-        if url := os.environ.get("DATABASE_URL"):
+        if url := owner_connection():
             save(dump, url)
         found = restore(dump)
     expected, found = sorted(dump.with_suffix(".txt").read_text().splitlines()), sorted(found.splitlines())

@@ -237,8 +237,8 @@ PostgreSQL 16.13에서 완주 데이터의 논리 백업을 별도 로컬 DB에 
 
 | 할 일 | 명령 | 확인하는 값 |
 | --- | --- | --- |
-| DB 백업 | `python3 scripts/backup-database.py <저장소 밖의 파일.dump>` | 백업한 시점의 행 수와 내용, 제약·인덱스·함수를 일회용 PostgreSQL에 복원해 대조한다. 같은 이름의 백업은 덮어쓰지 않는다. `DATABASE_URL` 없이 실행하면 있는 백업만 다시 복원해 본다. |
-| 사진 백업 | `node scripts/copy-evidence.mjs save <백업 폴더>` | 접수한 원본과 미리보기를 해시로 확인하며 없는 파일만 복사한다. |
+| DB 백업 | 운영: `vercel env run -e production -- python3 scripts/backup-database.py <저장소 밖의 파일.dump>`. 로컬: `DATABASE_URL=<소유자 직접 연결> python3 scripts/backup-database.py <파일.dump>`. 두 명령 모두 `LQ_NEON_DATABASE_URL_UNPOOLED`가 있으면 그것(Neon 통합의 소유자 직접 연결)을, 없으면 `DATABASE_URL`을 쓰고 주소를 출력하지 않는다. 운영의 `DATABASE_URL`은 웹 실행 역할의 풀 연결이라 백업에 쓰지 않는다. | 백업한 시점의 행 수와 내용, 제약·인덱스·함수를 일회용 PostgreSQL에 복원해 대조한다. 같은 이름의 백업은 덮어쓰지 않는다. `DATABASE_URL` 없이 실행하면 있는 백업만 다시 복원해 본다. |
+| 사진 백업 | 운영: `vercel env run -e production -- node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>`(소유자 연결과 `BLOB_READ_WRITE_TOKEN`을 production 변수에서 받는다). 로컬: `DATABASE_URL=… LOCATIONQUEST_LOCAL_FILES=… node scripts/copy-evidence.mjs save <폴더>` | 접수한 원본과 미리보기를 해시로 확인하며 없는 파일만 복사한다. |
 | 사진 복원 | `node scripts/copy-evidence.mjs restore <백업 폴더>` | 복원한 DB가 가리키는 파일을 서비스 저장소에 되돌린다. |
 
 DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소유자만 읽을 수 있게 저장한다. 참가자가 지운 사진은 다음 백업부터 빠진다. 이전 백업을 복원하면 그 뒤에 지운 사진이 다시 나타나므로 원본 DB의 `evidence_files.removed_at`을 보고 먼저 지운다. `pg_dump`의 주 판본은 서버와 같거나 높아야 한다. 복원한 DB에는 실행 역할을 만들고 `db/runtime-grants.sql`을 적용한다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html)
