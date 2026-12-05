@@ -91,3 +91,55 @@ product가 develop에 넣은 "다섯 코스는 큰길을 횡단보도·육교·�
 
 037은 `place_candidates.shape`, `source_snapshots.previous_snapshot_id` 두 열(빈 값 허용)과 대조 함수 6개를 더하고 `receive_source_snapshot`·`decide_place_candidate`의 본문을 같은 인자로 바꾼다. 기존 행을 고치거나 지우지 않는다. 지금 배포된 코드도 그대로 돈다. 다만 그 코드는 새 함수의 `shrunk` 결과를 모르므로 잘린 파일을 올리면 400 대신 500을 받는다(저장은 하지 않는다).
 - develop이 드리즐 마이그레이션으로 바뀌어 037을 `npm run db:new`로 다시 만들고 `BEGIN`·`COMMIT`을 뺐다. server의 [마이그레이션 도구 시험](../verification/check_migration_tool.py)이 시험용 마이그레이션 번호를 037로 고정해 실제 037과 겹쳤는데, server가 #202에서 새 마이그레이션 뒤에 붙이도록 고쳐 그 판을 그대로 썼다.
+
+## 2026-12-05 운영 계정·권한 정본과 구현 대조, 운영자 안내서
+
+PRD LQ-07은 바꾸지 않았다. 요구(최초 최고관리자, 추가 인증, 권한 부여·철회와 기록, 마지막 최고관리자, 역할별 거절)는 그대로이고, 빠진 것은 구현 한 곳과 시험이었다. [운영 CMS 정본](../OPERATOR-SECURITY-CANON.md)의 BFF 절에 "Route Handler는 본문을 읽기 전에 역할을 확인한다", 권한 변경 행에 "기록을 쓰지 못하면 권한도 바뀌지 않는다", 실행 순서에 [역할별 검사](../verification/check_operator_roles.py)를 더했다.
+
+### 대조표
+
+| 정본 규칙 | 코드 | 이전 시험 | 이번 |
+| --- | --- | --- | --- |
+| 최초 최고관리자는 최고관리자가 없을 때 DB 소유자가 한 번 | `bootstrap_operator`(015), `grant_first_super_admin`(021) | 한 번 등록만(check-postgres, check_anonymous_accounts) | 두 번째 등록 두 함수 모두 `A super administrator already exists`로 멈춤, 빈 사유 `A reason is required` |
+| 등록도 감사 기록 | 같은 함수 | 행 수만 | 담당자 없음·역할·사유 확인 |
+| 웹 실행 역할은 두 함수 실행 불가 | `runtime-grants.sql`에 없음 | `bootstrap_operator`만 | `grant_first_super_admin` 실행 권한 없음 확인 |
+| 닉네임 로그인 뒤 인증 앱 코드, 첫 로그인에서 등록 | `verifyOperatorCode`, `enroll_operator_code` | 있음 | 역할 없는 계정 등록 403 |
+| 비밀값은 서버 키로 봉인 | AES-256-GCM, 계정 ID를 추가 인증 데이터로 | 로그에 없음 | DB 값에 비밀값 없음, 웹 실행 역할의 `totp_sealed` 조회 권한 없음 |
+| 계정마다 5분에 5번 | `begin_operator_code` | 없음 | 틀린 코드 5번 뒤 맞는 코드 401, 5분 창을 지난 뒤 200 |
+| 한 번 쓴 30초 구간 거절 | `finish_operator_code` | 있음(check_anonymous_accounts) | |
+| OpenID Connect `acr`·재인증 | `sign-in.ts` | 있음(check_web_oidc) | |
+| 추가 인증 뒤 30분 | `readWebActor` | OIDC 세션만 | 인증 앱 세션: 31분 뒤 API `OPERATOR_AUTH_REQUIRED`, 화면 404, `/admin`에 `운영 화면 열기`, 다음 코드로 다시 열림 |
+| 권한 판본 충돌 | `change_operator_role` | 있음(check_web_oidc) | 같음 |
+| 권한 변경과 감사 기록 한 트랜잭션 | 함수 하나 | 행 수만 | 감사 기록 삽입을 실패시키면 응답 503, 역할·판본 그대로. 기록 7항목 확인 |
+| 마지막 최고관리자 보호, 같은 잠금 | `pg_advisory_xact_lock` | 있음(동시 철회 check-postgres, API check_web_oidc) | 같음 |
+| 요청마다 DB 역할, 철회하면 다음 요청부터 거절 | `hasRole`, `readOperatorRoles` | DB에서 지운 뒤(check_quest_cms) | 최고관리자가 API로 철회한 직후 403·404, 본문의 역할·담당자 ID 무시 |
+| 운영 권한이 있으면 스스로 계정 삭제 불가 | `close_account` | 있음(check_own_data) | 같음 |
+| 운영 화면 접근 기록 1년 | `operator_access` | 있음(check_own_data) | 웹 실행 역할은 추가만 가능 |
+| 역할별 화면·API 거절 | 화면 15개 404, API 20개 403 | 기능별로 흩어져 있고 전체 표 없음 | 고침과 시험(아래) |
+
+다섯 경로가 역할을 DB 함수에서만 확인해, 다른 역할의 운영자에게 입력 검사 결과(400)를 먼저 돌려줬다. 고치기 전 코드로 빌드한 일회용 앱과 고친 뒤의 일회용 앱에서, 인증을 마친 편집자가 빈 본문을 보낸 결과다.
+
+| 경로 | 고치기 전 | 고친 뒤 |
+| --- | --- | --- |
+| `POST /api/admin/place-submissions/{id}/review` | 400 `INVALID_REQUEST_KEY` | 403 `PLACE_ADMIN_REQUIRED` |
+| `PATCH /api/admin/places/{id}/availability` | 400 `INVALID_PLACE_REASON` | 403 `PLACE_ADMIN_REQUIRED` |
+| `POST /api/admin/programs` | 400 `INVALID_PROGRAM` | 403 `PROGRAM_OPERATOR_REQUIRED` |
+| `POST /api/admin/programs/{id}/participants` | 400 `INVALID_PROGRAM` | 403 `PROGRAM_OPERATOR_REQUIRED` |
+| `POST /api/admin/submissions/{id}/review` | 400 `INVALID_REVIEW` | 403 `REVIEW_FORBIDDEN` |
+
+DB 함수의 역할 확인은 그대로 둬서 두 겹이다. 화면에서는 두 가지를 고쳤다. 권한 변경 기록의 담당자를 계정 ID 대신 닉네임으로 보여 준다. 닉네임 계정이 인증 앱 코드를 넣어야 할 때 `/admin`이 OpenID Connect의 `운영 로그인` 버튼을 함께 띄워 노란 버튼이 두 개였는데, 코드 양식만 남겼다.
+
+### 역할별 검사
+
+[역할별 검사](../verification/check_operator_roles.py)는 닉네임 로그인과 인증 앱 코드로 역할 없음·편집자·게시자·장소 관리자·심사자·최고관리자 계정을 만들고, 최고관리자가 API로 역할을 준다. 운영 화면 15개와 운영 API 20개를 계정마다 호출해 역할표와 비교한다(210번). 허용된 변경 요청은 다른 Origin과 `Sec-Fetch-Site: cross-site`도 보내 403을 확인한다. 기대값 하나를 일부러 틀리게 바꾸면(편집자가 `/admin/accounts`, 심사자가 프로그램 등록) 각각 실패했다. 일회용 앱에서 1.7초 걸렸다. `check-web.py`의 원천 자료 시험 다음에 부르고, 끝에 만든 역할을 모두 지워 뒤따르는 OIDC 시험의 최초 등록을 막지 않는다.
+
+### 운영자 안내서
+
+[운영자 안내서](../OPERATOR-GUIDE.md)를 썼다. 기존 안내서([휴대폰 점검](../FIELD-CHECK-GUIDE.md))처럼 저장소 맨 위에 두고 캡처는 [evidence/operator-guide](operator-guide/)에 뒀다. `docs/`를 만들면 [문서 관계도](../CANONICAL.md)가 인용한 Grimoire의 `docs/AGENTS.md`를 이 저장소 경로로 검사해 실패해서다.
+
+캡처 40장(화면 20개 × 휴대폰 390px·데스크톱 1280px, 2.4MB)은 일회용 앱에서 Playwright headless shell 1228 하나로 찍었다. 휴대폰 문맥은 390×844·배율 2, 데스크톱 문맥은 1280×900·배율 1이고 같은 세션 쿠키를 쓴다. 시험 계정 6개로 첫 최고관리자 등록부터 판정까지 실행했다: 역할 4개 부여, 인증 앱 등록 5명, 30분 경과 뒤 코드 재입력, 프로그램과 참가자 등록, 표준 공원(SHA-256 `34c8860b6d5f`)·광주시 공원 ZIP(`18bcf87a064b`) 업로드, 두 번째 자료로 송정지구 4호·1호·7호 소공원 공개, 초안 생성(제한 시간 13·10·10분), 미리보기·게시, 새 발급 중지, 참가자 사진 1장 접수(촬영 지점 164m), 승인. 가로 넘침은 40장 모두 0px였고 브라우저는 `finally`에서 닫고 PID 종료를 확인했다. 광주시 공원 ZIP은 `tools/get_public_data.py`로 다시 받았고 해시가 [자료 목록](../db/places/sources.csv)과 같았다.
+
+### 남은 것
+
+- 인증 앱을 잃은 운영자는 화면에서 다시 등록할 수 없다. `enroll_operator_code`가 등록된 비밀값이 없을 때만 저장하므로 DB 소유자가 그 계정의 등록을 지워야 한다. 역할을 받은 뒤 첫 등록 전까지는 비밀번호를 아는 사람이 인증 앱을 등록한다. 정본의 "첫 운영 로그인에서 인증 앱을 등록" 그대로이며 바꾸려면 등록 코드 발급 같은 결정이 필요하다.
+- 실제 공급자가 지정한 `acr`에서 다중 인증을 강제하는지, Vercel 운영·프리뷰 자격 분리는 운영 후보에서 확인할 항목으로 남아 있다.

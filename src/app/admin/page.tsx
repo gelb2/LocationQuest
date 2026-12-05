@@ -40,7 +40,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
       {(roles.includes('quest_publisher') || roles.includes('super_admin')) && <li><Link href="/admin/programs">프로그램과 참가자</Link></li>}
       {roles.includes('super_admin') && <li><Link href="/admin/accounts">운영 권한 관리</Link></li>}
     </ul>}
-    {!actor?.operatorVerified && canSignIn && <form method="post" action="/api/session/start?mode=operator">
+    {!actor?.operatorVerified && canSignIn && !pending?.nickname && <form method="post" action="/api/session/start?mode=operator">
       <button type="submit">운영 로그인</button>
     </form>}
     {!actor?.operatorVerified && (await searchParams).signin === 'retry' && <p role="status">운영 로그인을 마치지 못했습니다.</p>}
