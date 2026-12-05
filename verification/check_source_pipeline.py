@@ -157,7 +157,7 @@ def check_source_pipeline(request, query, origin, cookie, fixture_id, web_role):
     place_id = query("SELECT report.place_id FROM place_candidates c JOIN place_submissions report USING (submission_id) WHERE c.record = 'std-park/41610-90001'")
     assert "공개한 장소 1곳이 이 판본에 없습니다" in request("GET", "/admin/sources/" + third, Cookie=cookie)[2]
     assert "공개한 장소 1곳이 없음" in request("GET", "/admin/sources", Cookie=cookie)[2]
-    assert "새 판본에 없는 공개 장소 1곳" in request("GET", "/admin", Cookie=cookie)[2]
+    assert '>새 판본에 없는 공개 장소</a></div><strong>1곳</strong>' in request("GET", "/admin", Cookie=cookie)[2]  # Today's tasks
     assert "원본 번호가 없습니다" in request("GET", "/admin/places/" + place_id, Cookie=cookie)[2]
     assert query(f"SELECT status FROM places WHERE place_id = '{place_id}'") == "active"  # nothing is taken down by itself
     # A file with fewer than half of the last one's candidates (at least 10) is refused as cut short.

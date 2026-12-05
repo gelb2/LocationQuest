@@ -84,4 +84,4 @@ $$;
 REVOKE EXECUTE ON FUNCTION begin_job_run(text,text,integer), finish_job_run(uuid,text,integer,integer,jsonb,text),
   retry_evidence_inspection(uuid,uuid,text) FROM PUBLIC;
 
-INSERT INTO schema_migrations (version) VALUES (40);
+INSERT INTO schema_migrations (version) VALUES (41);

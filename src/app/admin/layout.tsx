@@ -15,6 +15,7 @@ const sections: { path: string; name: string; roles: OperatorRole[] }[] = [
   { path: '/admin/programs', name: '참가자', roles: ['quest_publisher', 'super_admin'] },
   { path: '/admin/accounts', name: '권한', roles: ['super_admin'] },
   { path: '/admin/settings', name: '운영 스위치', roles: ['super_admin'] },
+  { path: '/admin/audit', name: '기록', roles: ['super_admin'] },
   { path: '/admin/jobs', name: '예약 작업', roles: ['quest_reviewer', 'super_admin'] },
 ]
 

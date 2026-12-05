@@ -101,7 +101,7 @@ SQL은 파일마다 트랜잭션 하나와 실행 권한 트랜잭션 하나로 
 
 편집기는 문장 여러 개를 실행하면 문장마다 한 줄(`11: SELECT 1`)과 `Statement executed successfully`만 보여 주고 마지막 SELECT의 행은 보여 주지 않는다. 2026-12-05 기준선과 037이 실제로 커밋됐는데도 도구가 끝 행이 없다며 실패로 판정했고, `--split`은 실행 권한 단계로 넘어가지 않았다. 그래서 단계마다 뒤에 `-- lq:check <단계>` 조회 하나를 둔다. 이 조회는 DB만 읽고, 단계의 결과가 있을 때만 `LQ_DONE_<단계>_V<판본>`을 보여 준다. 결과는 마이그레이션 단계에서 판본, 드리즐 기록 수와 마지막 시각, 실행 권한 단계에서 판본과 기록 표의 주석이다. 없으면 `LQ_NOT_DONE_<단계>_V<지금 판본>`이다. 기준선 전에는 기록 표가 없다는 오류가 난다.
 
-도구는 단계를 실행하고, 결과에 실행되지 않은 문장(번호 뒤 `…`)이나 오류가 없으면 같은 창에서 확인 조회를 따로 실행해 결과 표를 읽는다. `LQ_DONE_…`이 보여야 통과한다. `--split`은 통과한 단계 다음으로 넘어가고, 실패하면 멈춘다. 2026-12-05 036을 적용할 때 편집기가 긴 SQL을 중간에 끊고도 `Statement executed successfully`를 표시했다. 그래서 이 문구는 성공으로 보지 않는다.
+도구는 단계를 실행하고, 결과에 실행되지 않은 문장(번호 뒤 `…`)이나 오류가 없으면 같은 창에서 확인 조회를 따로 실행한다. 페이지 전체에서 `lq_done` 열 이름 바로 아래에 그 단계의 행(`LQ_DONE_<단계>_V…` 또는 `LQ_NOT_DONE_<단계>_V…`)이 나올 때까지 기다리고, `LQ_DONE_…`이어야 통과한다. 2026-12-05 038을 `--split`으로 적용했을 때 038과 실행 권한 단계가 `확인 조회에 LQ_DONE_038_V38이 없습니다`로 실패했지만, 같은 확인 조회를 따로 실행하면 `1 row`, `lq_done`, `LQ_DONE_038_V38`이 나왔고 권한도 들어가 있었다. 이전 판은 결과 패널에서 값만 찾았다. 앞 단계의 행이나 앞 실행의 패널은 단계 이름이 달라 기다림을 끝내지 않는다. `--split`은 통과한 단계 다음으로 넘어가고, 실패하면 멈춘다. 2026-12-05 036을 적용할 때 편집기가 긴 SQL을 중간에 끊고도 `Statement executed successfully`를 표시했다. 그래서 이 문구는 성공으로 보지 않는다.
 
 ### 새 마이그레이션 작성
 
@@ -282,6 +282,93 @@ Neon의 가장 작은 DB(0.25 CU)는 연결 112개를 받고 그중 7개를 Neon
 | HTML | 66,872바이트 | 67,873바이트 |
 
 Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실행 없이 나가고, 프록시는 요청마다 실행된다. [Vercel ISR](https://vercel.com/docs/incremental-static-regeneration) 운영 주소가 Vercel 로그인 뒤에 있어 Vercel에서는 재지 않았다.
+
+## 새 계정으로 옮기기
+
+**납품할 때 사용자가 새 Vercel·Neon 계정을 만들고 운영을 옮긴다(2026-12-05 사용자 계획). 아래 순서를 차례로 실행한다.** 쓰기를 멈추는 동안 옮기는 것은 DB 행과 그 사이에 접수된 사진뿐이다. 스키마, 실행 권한, 사진 대부분, 새 프로젝트와 환경 변수는 서비스가 도는 동안 준비한다. 명령은 기준 폴더에서 실행한다.
+
+비밀값은 실행하는 터미널의 환경 변수로만 넣고 파일·대화·로그에 남기지 않는다. 아래 `$OLD_OWNER`·`$NEW_OWNER`는 옛·새 Neon 프로젝트의 DB 소유자 **직접 연결**(호스트에 `-pooler` 없음), `$OLD_BLOB`·`$NEW_BLOB`은 옛·새 Blob 저장소의 읽기·쓰기 토큰, `<폴더>`와 `<파일.dump>`는 저장소 밖의 경로다.
+
+### 준비 (서비스는 그대로 돈다)
+
+1. **새 Neon 프로젝트.** 지역은 AWS Asia Pacific (Singapore), PostgreSQL 16(지금과 같은 주 판본)으로 만든다. 기본 DB와 기본 역할을 DB 소유자로 쓴다.
+2. **실행 역할 두 개.** 새 프로젝트의 SQL 편집기에서 만든다. 콘솔이나 API로 만든 역할은 `neon_superuser` 권한을 받으므로 실행 역할로 쓰지 않는다. SQL로 만든 역할은 기본 권한만 받는다. [Neon 역할](https://neon.com/docs/manage/roles)
+   ```sql
+   CREATE ROLE lq_web WITH LOGIN PASSWORD '<새로 만든 긴 무작위 값>';
+   CREATE ROLE lq_inspector WITH LOGIN PASSWORD '<다른 긴 무작위 값>';
+   ```
+3. **스키마와 실행 권한.** `DATABASE_URL=$NEW_OWNER npm run db:migrate -- 0`. 드리즐이 빈 DB에 모든 마이그레이션을 적용하고 같은 연결에서 `db/runtime-grants.sql`을 적용한다. 출력의 `적용 후`에서 두 역할의 읽기·쓰기 테이블 수와 실행 함수 수를 본다. [운영 DB 마이그레이션](#운영-db-마이그레이션)
+4. **새 Vercel 프로젝트와 Blob.** 새 계정에서 이 저장소로 프로젝트를 만든다. 함수 지역(`sin1`)과 매시 예약 작업은 [`vercel.json`](vercel.json)이 정한다. Storage에서 비공개 Blob 저장소를 싱가포르에 만들어 이 프로젝트에 연결하면 `BLOB_READ_WRITE_TOKEN`이 환경 변수로 들어간다. 아직 배포하지 않는다.
+5. **환경 변수.** 아래 [표](#새-프로젝트의-환경-변수)의 값을 Production 환경에 넣는다.
+6. **사진 미리 복사.** `DATABASE_URL=$OLD_OWNER BLOB_READ_WRITE_TOKEN=$OLD_BLOB node scripts/copy-evidence.mjs save <폴더>`. 접수한 사진은 바뀌지 않으므로 이때 대부분이 옮겨진다. 없는 파일만 복사하고 해시를 확인한다.
+
+### 전환 (쓰기를 멈춘 뒤 도메인까지)
+
+7. **옛 DB 쓰기 멈춤.** `DATABASE_URL=$OLD_OWNER node scripts/apply-migrations.mjs --freeze lq_web lq_inspector`. 두 실행 역할의 쓰기 권한과 함수 실행 권한을 거두고, 모든 테이블에 공유 잠금을 잡아 진행 중인 쓰기가 끝나기를 기다린다. 이때부터 옛 주소에서는 표를 바로 읽는 요청만 되고, 쓰기와 DB 함수를 거치는 요청(미션 제안·수락·사진 제출·심사 등)은 오류로 끝난다.
+8. **DB 행 옮기기.**
+   ```sh
+   DATABASE_URL=$OLD_OWNER python3 scripts/backup-database.py <파일.dump>
+   DATABASE_URL=$NEW_OWNER python3 scripts/backup-database.py --into <파일.dump>
+   ```
+   첫 명령은 지금처럼 백업을 만들고 일회용 DB에 복원해 대조한다. 두 번째 명령은 새 DB의 제약·인덱스·함수가 백업과 같은지 먼저 확인한다. 같으면 외래 키를 잠시 내리고 모든 표를 비운 뒤 백업의 행과 시퀀스 값을 넣고 외래 키를 다시 검사해 올린다. 이 과정은 트랜잭션 하나다. 끝나면 모든 표의 행 수와 행 해시, 제약·인덱스·함수를 원본과 대조한다. 참가 기록(`program_participations`, `quest_issues`, `evidence_files`)이 있는 DB에는 넣지 않는다.
+9. **나머지 사진.** 7 이전에 접수돼 6에서 빠진 사진을 같은 폴더로 받고 새 저장소에 넣는다.
+   ```sh
+   DATABASE_URL=$OLD_OWNER BLOB_READ_WRITE_TOKEN=$OLD_BLOB node scripts/copy-evidence.mjs save <폴더>
+   DATABASE_URL=$NEW_OWNER BLOB_READ_WRITE_TOKEN=$NEW_BLOB node scripts/copy-evidence.mjs restore <폴더>
+   DATABASE_URL=$NEW_OWNER BLOB_READ_WRITE_TOKEN=$NEW_BLOB node scripts/copy-evidence.mjs restore <폴더>
+   ```
+   두 번째 `restore`가 `"copied":0`이고 `missing`·`changed`가 0이면 새 DB가 가리키는 원본과 미리보기가 모두 새 저장소에 있고 해시가 맞다.
+10. **새 DB 확인.** `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --check lq_web lq_inspector`가 `확인: 판본 <N>, 드리즐 기록 <N>개, 남은 파일 0개`와 `db/runtime-grants.sql과 같음`을 보여야 한다.
+11. **배포.** 기준 폴더를 새 프로젝트에 연결하고(`vercel link`, 연결 파일 `.vercel/`은 Git이 무시한다) `vercel deploy --prod`로 배포한다. 방문자 첫 화면은 배포마다 첫 요청이 만들고 30분 동안 쓰므로, 8 전에 새 배포의 첫 화면을 열면 빈 DB로 만든 화면이 30분 동안 나간다. 그래서 8 다음에 배포한다. 새 배포 주소에서 `LQ_LIVE_URL=<주소> python3 .agents/team/tools/live.py`로 `/api/health` 200, 첫 화면, 순위, 게임 지도를 본다. 팀 [릴리스 스크립트](.agents/team/release.sh)도 이 연결로 배포한다.
+12. **도메인.** 직접 산 도메인이면 옛 계정의 Domains에서 **Move**로 새 계정의 팀에 옮기고, 새 프로젝트의 Settings → Domains에 추가한다. 옮겨도 DNS 기록은 그대로이고, 옛 프로젝트에 붙어 있던 도메인 설정은 옮겨지지 않는다. [Vercel 도메인 이전](https://vercel.com/docs/domains/working-with-domains/transfer-your-domain) `vercel.app` 주소는 프로젝트마다 다르다. 새 프로젝트를 만들면 주소가 바뀌므로 `LOCATIONQUEST_WEB_ORIGIN`, SNS 로그인의 콜백, Android App Links 선언을 새 주소로 바꾸고 배포한다. 주소가 바뀌면 브라우저의 세션 쿠키가 따라가지 않아, 닉네임을 등록하지 않은 익명 참가자는 기록을 이어 받지 못한다. 주소를 유지하려면 새 프로젝트 대신 옛 프로젝트를 새 계정으로 넘긴다. 이때 환경 변수와 도메인은 함께 넘어가고 Blob은 따로 넘긴다. [Vercel 프로젝트 이전](https://vercel.com/docs/projects/transferring-projects)
+13. **GitHub 비밀값.** 저장소 Settings → Secrets and variables → Actions의 `NEON_OWNER_DATABASE_URL`을 새 소유자 직접 연결로 바꾼다. 조정자가 `gh workflow run migrate.yml --ref develop -f check_only=true`로 판본과 권한을 읽어 확인한다. [비밀값 등록](#비밀값-등록)
+
+### 되돌리기
+
+- **도메인을 옮기기 전, 8~10의 대조가 실패했을 때.** `DATABASE_URL=$OLD_OWNER npm run db:migrate -- <판본>`으로 옛 DB의 실행 권한을 다시 적용해 쓰기를 연다. 옛 주소를 그대로 쓴다. `--into`가 실패하면 그 트랜잭션이 되돌려져 새 DB가 비어 있으므로 원인을 고치고 8부터 다시 한다. 행을 넣은 뒤 대조가 어긋났으면 새 DB를 지우고 다시 만들어 3부터 한다.
+- **새 주소로 연 뒤, 새 DB에 쓰기가 생기기 전.** 도메인을 옛 프로젝트로 되돌리고 위 명령으로 옛 DB를 연다.
+- **새 DB에 쓰기가 생긴 뒤.** 새 DB를 7로 멈추고, 옛 계정에 만든 빈 DB에 3·8·9·10을 같은 방향으로 실행한 뒤 옛 프로젝트를 그 DB에 연결한다. 옛 DB에는 이미 행이 있어 `--into`가 거절한다.
+- 옛 Neon 프로젝트, Blob 저장소, Vercel 프로젝트와 백업 파일은 새 운영을 확인할 때까지 지우지 않는다. 백업 파일은 30일 안에 지운다. [로컬 사진 백업과 복원](#로컬-사진-백업과-복원)
+
+### 새 프로젝트의 환경 변수
+
+코드가 읽는 이름이다. 값은 Vercel 프로젝트의 Production 환경에만 넣는다.
+
+| 이름 | 뜻 | 새 계정에서 |
+| --- | --- | --- |
+| `DATABASE_URL` | 웹 실행 역할 `lq_web`의 풀 연결(호스트에 `-pooler`) | 새 값 |
+| `LOCATIONQUEST_EVIDENCE_DATABASE_URL` | 사진 검사 역할 `lq_inspector`의 풀 연결 | 새 값 |
+| `BLOB_READ_WRITE_TOKEN` | 사진 저장소 | 새 Blob을 연결하면 Vercel이 넣는다 |
+| `LOCATIONQUEST_WEB_ORIGIN` | 게임 주소(`https://…`, 끝에 `/` 없음). 익명 참가·닉네임 로그인·방문자 첫 화면이 쓴다 | 같은 도메인이면 같은 값 |
+| `LOCATIONQUEST_OPERATOR_KEY` | 운영자 인증 앱 비밀을 봉인하는 키(무작위 32바이트, base64url). 봉인한 값이 DB에 있다 | **옛 값 그대로.** 바꾸면 운영자가 인증 앱을 다시 등록해야 한다 |
+| `LOCATIONQUEST_OFFER_KEY` | 미션 제안 서명(무작위 32바이트, base64url) | 옛 값을 쓰면 전환 전에 연 제안을 그대로 수락한다. 새 값이면 그 제안은 새 제안으로 바뀐다 |
+| `CRON_SECRET` | 매시 사진 검사 재시도 요청의 인증(32자 이상) | 새 값 |
+| `LOCATIONQUEST_PROVIDER_NAME`, `LOCATIONQUEST_PROVIDER_ADDRESS`, `LOCATIONQUEST_PROVIDER_PHONE`, `LOCATIONQUEST_PROVIDER_EMAIL`, `LOCATIONQUEST_PRIVACY_OFFICER`, `LOCATIONQUEST_TERMS_DATE` | 사업자 정보. 여섯 개가 모두 있어야 처리방침과 위치 약관이 열린다 | 같은 값 |
+| `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY`, `LOCATIONQUEST_OPERATOR_OIDC_ACR` | SNS 로그인. 등록한 경우만. 콜백은 게임 주소의 `/api/session/callback` | 주소가 바뀌면 인가 서버의 콜백도 바꾼다 |
+
+넣지 않는 것: `NEON_OWNER_DATABASE_URL`(GitHub 비밀값에만), `LOCATIONQUEST_LOCAL_*`와 `LOCATIONQUEST_MCP_*`(로컬 시험 전용).
+
+### 연습
+
+[연습 검사](verification/check_account_move.py)가 위 3·6~10의 명령을 그대로 실행한다. 원본은 로컬 PostgreSQL 16.13 하나와 사진 폴더, 대상은 빈 PostgreSQL 하나와 빈 폴더다. 행·제약·인덱스·함수, 두 실행 역할의 테이블·열·함수 권한과 역할 설정, 드리즐 기록, 시퀀스, 옮긴 사진 파일의 SHA-256을 비교하고, 옛 DB의 권한을 되돌린 뒤 멈추기 전과 같은지 본다. 쓰기를 멈춘 옛 DB에서 웹 역할의 읽기는 되고 쓰기는 `permission denied`였다.
+
+| 원본 | 쓰기를 멈춘 시간 | 단계별(초) |
+| --- | --- | --- |
+| 참가자 300명이 앱으로 참가·수락·사진 제출·건너뛰기를 한 DB 14MB, 미션 600건, 사진 300장과 미리보기 300장 | 2.5초 | 새 DB 스키마 0.3, 사진 미리 복사 0.3, 쓰기 멈춤 0.2, DB 백업(복원 대조 포함) 1.4, 새 DB에 넣기 0.3, 나머지 사진 0.1, 새 저장소에 사진 0.4 |
+
+2026-12-05 맥미니에서 `python3 verification/check_account_move.py 300`으로 쟀다. 로컬 디스크끼리의 값이다. Neon과 Blob은 연결마다 네트워크 왕복이 더해지므로 실제 멈춤 시간은 옛 DB에서 백업을 한 번 떠서 재고 정한다. [전체 시험](verification/check-web.py)도 시험이 끝난 DB와 사진 폴더로 같은 연습을 돈다.
+
+### 고정 이름과 바꿀 곳
+
+| 위치 | 고정된 것 | 옮길 때 |
+| --- | --- | --- |
+| 이 문서의 [현재 운영 후보](#현재-운영-후보), [후속 기록](AUDIT-FOLLOWUP.md)의 2026-12-04 운영 기록 | Vercel 프로젝트 이름 `locationquest`, Neon 조직 이름 `LocationQuest` | 현재 표만 새 이름으로 고친다. 날짜가 있는 기록은 그대로 둔다 |
+| [릴리스 스크립트](.agents/team/release.sh)의 `vercel deploy --prod` | 기준 폴더의 `.vercel/` 연결(팀과 프로젝트) | 11의 `vercel link`. 팀이 여럿이면 `--scope <팀>`을 붙인다. [Vercel CLI 연결](https://vercel.com/docs/cli/project-linking) |
+| [마이그레이션 작업](.github/workflows/migrate.yml) | 비밀값 이름 `NEON_OWNER_DATABASE_URL` | 13에서 값만 바꾼다 |
+| [`vercel.json`](vercel.json) | 함수 지역 `sin1` | 새 Neon도 싱가포르면 그대로 |
+| [Android 빌드](android/app/build.gradle) | 게임 주소 기본값 `https://locationquest-preview.example` | 빌드할 때 게임 주소를 속성으로 넘긴다. [Android App Links](ANDROID-DELIVERY-CANON.md) |
+
+운영 배포 주소, Neon 프로젝트·브랜치 ID, Vercel 프로젝트·팀 ID, Blob 저장소 ID는 코드·스크립트·문서·Git 이력 어디에도 없다. SQL 편집기 주소(`LQ_NEON_EDITOR`)와 운영 주소(`LQ_LIVE_URL`)는 도구가 환경 변수로 받는다.
 
 ## 3. GCP 이전 판단
 

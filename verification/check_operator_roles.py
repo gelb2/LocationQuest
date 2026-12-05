@@ -22,12 +22,13 @@ PAGES = {
     "/admin/outcomes": {PLACE}, "/admin/failures": {PLACE},
     "/admin/sources": {PLACE, EDIT}, "/admin/sources/{snapshot}": {PLACE, EDIT}, "/admin/sources/candidates/{candidate}": {PLACE, EDIT},
     "/admin/quests": {EDIT, PUBLISH}, "/admin/quests/{draft}": {EDIT, PUBLISH},
-    "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER}, "/admin/jobs": {REVIEW, SUPER},
+    "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER}, "/admin/audit": {SUPER},
+    "/admin/jobs": {REVIEW, SUPER},
 }
 # Routes answer 403 to anyone without the role, before they read the body. Changes get an empty body or an unknown ID.
 APIS = {
     ("GET", "/api/admin/accounts/{target}/roles"): {SUPER}, ("PATCH", "/api/admin/accounts/{target}/roles"): {SUPER},
-    ("POST", "/api/admin/accounts/{target}/enrollment"): {SUPER},
+    ("POST", "/api/admin/accounts/{target}/enrollment"): {SUPER}, ("GET", "/api/admin/audit"): {SUPER},
     ("GET", "/api/admin/place-outcomes"): {PLACE}, ("GET", "/api/admin/place-submissions"): {PLACE},
     ("POST", "/api/admin/place-submissions/{unknown}/review"): {PLACE}, ("PATCH", "/api/admin/places/{unknown}/availability"): {PLACE},
     ("POST", "/api/admin/programs"): {PUBLISH}, ("POST", "/api/admin/programs/{unknown}/participants"): {SUPER},
@@ -213,6 +214,62 @@ def check_operator_roles(request, query, fixture_id, web_role, suffix=""):
         menu = call("GET", "/admin", person["cookie"])[1]
         assert all((f'href="{page}"' in menu) == (name in allowed) for page, allowed in PAGES.items() if "{" not in page and page.count("/") == 2)
 
+    # Today's tasks: each role's waiting work with its number, waiting work first, each opening the screen where it is done.
+    waiting = {
+        "photos": int(query("""SELECT count(*) FROM quest_submissions submission JOIN quest_issues issue USING (issue_id)
+                               WHERE submission.status = 'pending' AND issue.state = 'in_review'""")),
+        "reports": int(query("SELECT count(*) FROM place_submissions WHERE state = 'submitted'")),
+        "drafts": int(query("SELECT count(*) FROM quest_course_drafts WHERE state = 'draft'")),
+        "failures": int(query("SELECT coalesce(sum(times), 0) FROM screen_failures WHERE day = (statement_timestamp() AT TIME ZONE 'Asia/Seoul')::date")),
+    }
+    assert waiting["drafts"] >= 1  # The draft made above
+    tasks = {
+        "none": [], SUPER: [],
+        REVIEW: [("심사할 사진", "/admin/submissions", waiting["photos"], "장")],
+        PLACE: [("검수할 장소 제보", "/admin/places", waiting["reports"], "건"), ("승인을 기다리는 장소 후보", "/admin/sources", None, "곳"),
+                ("최근 30일 참가자가 건너뛴 장소", "/admin/outcomes", None, "곳"), ("새 판본에 없는 공개 장소", "/admin/sources", None, "곳"),
+                ("오늘 참가자 화면 오류", "/admin/failures", waiting["failures"], "건")],
+        PUBLISH: [("게시를 기다리는 코스 초안", "/admin/quests", waiting["drafts"], "개"), ("완주할 수 없는 코스", "/admin/quests", None, "개")],
+        EDIT: [("편집 중인 코스 초안", "/admin/quests", waiting["drafts"], "개")],
+    }
+    labels = {label for listed in tasks.values() for label, *_ in listed}
+    for name, person in people.items():
+        home = call("GET", "/admin", person["cookie"])[1]
+        assert ("오늘 할 일" in home) == bool(tasks[name]) and ("운영 현황" in home) == (name != "none"), name
+        shown = [match.groups() for item in re.findall(r"<li>(.*?)</li>", home)
+                 for match in [re.search(r'<a href="([^"]+)"[^>]*>([^<]+)</a>.*?<(strong|span)>(\d+)([^<]+)</', item)]
+                 if match and match.group(2) in labels]
+        numbers = {label: int(number) for _, label, _, number, _ in shown}
+        defined = [label for label, *_ in tasks[name]]
+        assert [label for _, label, *_ in shown] == \
+            [label for label in defined if numbers[label] > 0] + [label for label in defined if numbers[label] == 0], (name, shown)
+        for label, href, count, unit in tasks[name]:
+            link, _, tag, number, written = next(row for row in shown if row[1] == label)
+            assert link.startswith(href) and written == unit and (count is None or int(number) == count), (name, label, link, number)
+            assert (tag == "strong") == (int(number) > 0)
+            assert call("GET", link, person["cookie"])[0] == 200, (name, link)
+        if name == REVIEW:
+            assert ("가장 오래 기다린 사진" in home) == (waiting["photos"] > 0)
+
+    # Today and seven days start at midnight in Korea: a retake request one minute before it and one a minute after.
+    def figures(cookie):
+        home = call("GET", "/admin", cookie)[1]
+        return {label: (int(today), int(week)) for label, today, week in
+                re.findall(r'<tr><th scope="row">([^<]+)</th><td>(\d+)</td><td>(\d+)</td></tr>', home)}
+    before = figures(boss["cookie"])
+    assert list(before) == ["미션 발급", "사진 접수", "승인", "재촬영 요청", "시간 초과", "코스 완주"], before
+    model = query("SELECT review_id FROM quest_reviews ORDER BY reviewed_at LIMIT 1")
+    midnight = "date_trunc('day', statement_timestamp() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul'"
+    query(f"""INSERT INTO quest_reviews (issue_id, submission_id, reviewer_id, request_key, state_version, decision, reason, reviewed_at)
+              SELECT issue_id, submission_id, reviewer_id, 'midnight-' || side, state_version + 1000 + side, 'needs_resubmission',
+                     '자정 경계 시험', {midnight} + (2 * side - 1) * interval '1 minute'
+              FROM quest_reviews, generate_series(0, 1) side WHERE review_id = '{model}'""")
+    try:
+        after = figures(boss["cookie"])
+        assert after["재촬영 요청"] == (before["재촬영 요청"][0] + 1, before["재촬영 요청"][1] + 2), (before, after)
+    finally:
+        query("DELETE FROM quest_reviews WHERE reason = '자정 경계 시험'")
+
     # Revoked roles stop at the next request; the browser cannot claim one. An enrolled account gets no new code.
     assert "enrollmentCode" not in json.loads(change(editor, EDIT, False)[1])
     assert "enrollmentCode" not in json.loads(change(editor, EDIT, True)[1])
@@ -270,6 +327,11 @@ def check_operator_roles(request, query, fixture_id, web_role, suffix=""):
     assert no_code not in page and "인증 앱 등록</button>" in page
     assert code(call("POST", operator, reviewer["cookie"], {"code": totp(reviewer["secret"], step() + 1)})) == "OPERATOR_CODE_FAILED"
     phone = base64.b32encode(hashlib.sha256(("new phone" + suffix).encode()).digest()[:20]).decode()
+    for _ in range(4):  # Enrollment codes count toward the same five tries in five minutes
+        assert code(enroll(reviewer, "00000-00000-00000", phone)) == "ENROLLMENT_CODE_FAILED"
+    assert code(enroll(reviewer, answer["enrollmentCode"], phone)) == "OPERATOR_CODE_FAILED"
+    assert query(f"SELECT totp_sealed IS NULL FROM account_credentials WHERE account_id = '{reviewer['account']}'") == "t"
+    query(f"UPDATE account_credentials SET totp_window = clock_timestamp() - interval '6 minutes' WHERE account_id = '{reviewer['account']}'")
     assert enroll(reviewer, answer["enrollmentCode"], phone)[0] == 200
     assert call("GET", "/admin/submissions", reviewer["cookie"])[0] == 200
     shown = call("GET", "/admin/accounts?account=" + quote(reviewer["nickname"]), boss["cookie"])[1]
@@ -280,6 +342,74 @@ def check_operator_roles(request, query, fixture_id, web_role, suffix=""):
     assert call("GET", "/admin/accounts", boss["cookie"])[0] == 404
     assert enroll(boss, again, phone)[0] == 200
     assert call("GET", "/admin/accounts", boss["cookie"])[0] == 200
+
+    # Change, access and failed sign-in records: super administrators only, newest first, fifty a page. Read only.
+    for paused, reason in ((True, "기록 시험 일시 중지"), (False, "기록 시험 재개")):
+        status, text, _ = call("PATCH", f"/api/admin/places/{found['place']}/availability", place["cookie"], {"paused": paused, "reason": reason})
+        assert status == 200, text
+    assert call("POST", "/api/session/login", "", {"nickname": place["nickname"], "password": "wrong-password-1"})[0] == 401
+    assert call("POST", "/api/session/login", "", {"nickname": people["none"]["nickname"], "password": "wrong-password-1"})[0] == 401
+    query(f"INSERT INTO operator_access (account_id, page, network, opened_at) VALUES ('{boss['account']}', '/admin/old-page-{suffix}', '', "
+          "statement_timestamp() - interval '400 days')")
+
+    def audit(arguments=""):
+        status, text, _ = call("GET", "/api/admin/audit" + arguments, boss["cookie"])
+        return status, json.loads(text)
+
+    status, everything = audit()
+    rows = everything["rows"]
+    assert status == 200 and len(rows) == 50 and everything["next"], len(rows)
+    assert rows == sorted(rows, key=lambda row: row["occurredAt"], reverse=True)
+    second = audit("?before=" + quote(everything["next"]))[1]["rows"]
+    assert second and not {row["cursor"] for row in second} & {row["cursor"] for row in rows}
+    assert second[0]["occurredAt"] <= rows[-1]["occurredAt"]
+    tables = {
+        "role": "operator_role_audit", "enrollment": "operator_enrollment_audit", "place": "place_availability_audit",
+        "course": "course_availability_audit", "publish": "quest_course_drafts WHERE state = 'published'",
+        "archive": "quest_course_drafts WHERE state = 'archived'",
+        "photo": "quest_reviews WHERE reviewer_id <> '00000000-0000-4000-8000-000000000015'",
+        "report": "place_submissions WHERE reviewed_at IS NOT NULL AND request_key NOT LIKE 'source.%'",
+        "candidate": "place_candidates WHERE decided_at IS NOT NULL",
+        "access": "operator_access WHERE opened_at >= statement_timestamp() - interval '1 year'", "failure": "operator_auth_failures",
+    }
+    for kind, table in tables.items():
+        listed = audit("?kind=" + kind)[1]["rows"]
+        assert {row["kind"] for row in listed} <= {kind}, kind
+        assert len(listed) == min(50, int(query(f"SELECT count(*) FROM {table}"))), kind
+    assert audit(f"?kind=access&target={quote('old-page-' + suffix)}")[1]["rows"] == []  # Older than a year
+    roles_listed = audit("?kind=role&who=" + quote(people[EDIT]["nickname"]))[1]["rows"]
+    assert any(row["subject"] == people[EDIT]["nickname"] and row["detail"] == EDIT and row["flag"] is True and
+               row["reason"] == "quest_editor 부여" and row["actorName"] == boss["nickname"] for row in roles_listed), roles_listed
+    assert any(row["actorId"] is None and row["detail"] == SUPER for row in audit("?kind=role&who=" + quote(boss["nickname"]))[1]["rows"])
+    removed = audit("?kind=enrollment&who=" + quote(reviewer["nickname"]))[1]["rows"]
+    assert (removed[0]["flag"], removed[0]["reason"], removed[0]["actorName"]) == (True, "휴대폰 분실", boss["nickname"]), removed
+    paused = audit("?kind=place&who=" + quote(place["nickname"]))[1]["rows"]
+    assert [(row["flag"], row["reason"]) for row in paused[:2]] == [(False, "기록 시험 재개"), (True, "기록 시험 일시 중지")], paused
+    named = query(f"SELECT name FROM place_versions WHERE place_version_id = (SELECT current_public_version_id FROM places WHERE place_id = '{found['place']}')")
+    assert audit(f"?kind=place&target={quote(named)}")[1]["rows"][:2] == paused[:2]
+    failed = {row["detail"] for row in audit("?kind=failure&who=" + quote(place["nickname"]))[1]["rows"]}
+    assert {"password", "code", "limited"} <= failed, failed
+    assert "enrollment" in {row["detail"] for row in audit("?kind=failure&who=" + quote(boss["nickname"]))[1]["rows"]}
+    assert {"code", "enrollment", "limited"} <= {row["detail"] for row in audit("?kind=failure&who=" + quote(reviewer["nickname"]))[1]["rows"]}
+    assert audit("?kind=failure&who=" + quote(people["none"]["nickname"]))[1]["rows"] == []  # No role, nothing kept
+    theirs = audit("?who=" + quote(people[EDIT]["nickname"]))[1]["rows"]
+    assert theirs and all(row["actorId"] == editor or row["subject"] == people[EDIT]["nickname"] for row in theirs)
+    seoul = time.time() + 9 * 3600
+    today, tomorrow = time.strftime("%Y-%m-%d", time.gmtime(seoul)), time.strftime("%Y-%m-%d", time.gmtime(seoul + 86400))
+    assert audit(f"?kind=place&who={quote(place['nickname'])}&from={today}&until={today}")[1]["rows"][:2] == paused[:2]
+    assert audit(f"?from={tomorrow}")[1]["rows"] == []
+    assert audit("?who=" + quote("없는계정" + suffix))[1] == {"rows": [], "next": None, "unknownWho": True}
+    for wrong in ("?kind=everything", "?from=2026-13-40", "?until=yesterday", "?before=garbage"):
+        assert audit(wrong)[0] == 400, wrong
+    assert query(f"SELECT count(*) FROM list_operator_audit('{editor}', 'all', NULL, NULL, NULL, NULL, NULL, NULL, 50)") == "0"
+    assert web_may("has_function_privilege('{role}', 'list_operator_audit(uuid,text,uuid,text,timestamptz,timestamptz,timestamptz,text,integer)', 'EXECUTE')")
+    for table in ("operator_auth_failures", "operator_access"):
+        assert not web_may(f"has_table_privilege('{{role}}', '{table}', 'SELECT')")
+        assert not web_may(f"has_table_privilege('{{role}}', '{table}', 'UPDATE')")
+    assert not web_may("has_table_privilege('{role}', 'operator_auth_failures', 'INSERT')")
+    shown = call("GET", "/admin/audit?kind=place&who=" + quote(place["nickname"]), boss["cookie"])[1]
+    assert "새 발급 재개" in shown and "기록 시험 재개" in shown and f"담당 {place['nickname']}" in shown
+    query(f"DELETE FROM operator_access WHERE page = '/admin/old-page-{suffix}'")
 
     # Each operator page opened is recorded for a year; the web login can only add rows.
     assert int(query(f"SELECT count(*) FROM operator_access WHERE account_id = '{boss['account']}' AND page = '/admin/accounts'")) >= 1
@@ -294,5 +424,7 @@ def check_operator_roles(request, query, fixture_id, web_role, suffix=""):
               DELETE FROM participant_web_sessions WHERE account_id IN ('{accounts}')""")
     print(f"운영 역할 6종(역할 없음 포함)으로 운영 화면 {len(PAGES)}개와 운영 API {len(APIS)}개를 {checked}번 호출해 허용·거절을 확인했습니다. "
           "최초 최고관리자 1회 등록과 웹 실행 역할 거절, 등록 코드 없음·틀림·만료·교체·재사용 거절, 인증 앱 해제의 판본·본인·기록 실패 거절과 "
-          "세션 종료·재등록, DB 소유자 발급, 인증 앱 봉인·5회 제한·30분 만료, 권한 판본 충돌, 감사 실패 시 권한 미변경, "
+          "세션 종료·재등록, DB 소유자 발급, 역할별 오늘 할 일의 건수·순서·화면 연결과 한국 자정 기준 운영 현황, "
+          "변경·접속 기록의 종류별 건수·50건 이어 읽기·계정·대상·기간 필터·1년 지난 접속 숨김·로그인 실패 기록과 잘못된 조건 거절, "
+          "인증 앱 봉인·5회 제한·30분 만료, 권한 판본 충돌, 감사 실패 시 권한 미변경, "
           "마지막 최고관리자 보호, 철회 직후 거절을 확인했습니다.")

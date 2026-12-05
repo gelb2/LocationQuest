@@ -631,6 +631,9 @@ def verify(port):
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_restore(query, pg_socket)
             check_backup(query, local_database_url(PG["ENV"].get("USER", "postgres")))
+            from check_account_move import check_account_move
+            check_account_move(local_database_url(PG["ENV"].get("USER", "postgres")), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]),
+                               (WEB_ROLE, WORKER_ROLE), ["node"])
             restored_url = local_database_url(PG["ENV"].get("USER", "postgres"), "restored")
             check_evidence_snapshot(older_snapshot, storage, query, restored_url, guarded_node, worker_env)
             assert request("POST", "/api/local-session/end", Cookie=cookie, Origin="http://other.invalid")[0] == 403
@@ -658,6 +661,7 @@ if __name__ == "__main__":
     check_team_release()
     check_migration_tool()
     check_team_artifacts(browser=os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1")
+    from check_team_queue import check_team_queue; check_team_queue()
     verify(port)
     # After the app and its database have stopped, so the frame times have the Mac to themselves.
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":

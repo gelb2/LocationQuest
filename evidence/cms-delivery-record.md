@@ -32,7 +32,7 @@ FROM operations_settings s;
 
 기대값은 `f | f | t | 1 | t | t | t | t | f | 39`이다.
 
-## 예약 작업 기록과 사진 다시 검사 (마이그레이션 040)
+## 예약 작업 기록과 사진 다시 검사 (마이그레이션 041)
 
 - 바꾼 것: 매시 작업(`/api/jobs/evidence`)이 실행마다 `job_runs`에 시작·끝·결과·건수·오류 코드·배포 판본을 남기고, 5분 임대로 한 번에 하나만 돈다. `/admin/jobs`(최고관리자·사진 심사자)와 `POST /api/admin/submissions/<사진>/inspection`(사진 심사자, `Idempotency-Key`). 규칙은 [예약 작업 기록](../OPERATOR-SECURITY-CANON.md#예약-작업-기록).
 - DB: 표 `job_runs`, `evidence_job_retries`, 함수 `begin_job_run`·`finish_job_run`(사진 검사기 역할만), `retry_evidence_inspection`(웹 역할). 기존 행을 바꾸는 문장은 없다.
@@ -45,7 +45,7 @@ SELECT (SELECT max(version) FROM schema_migrations) AS version, to_regclass('job
   (SELECT count(*) FROM evidence_jobs WHERE state = 'failed') AS failed_jobs;
 ```
 
-적용 뒤 조회(기대값 `t | t | t | f | 0 | 41`, 마지막 값은 041까지 적용했을 때):
+적용 뒤 조회(기대값 `t | t | t | f | 0 | 42`, 마지막 값은 042까지 적용했을 때):
 
 ```sql
 SELECT has_function_privilege('lq_inspector', 'begin_job_run(text,text,integer)', 'EXECUTE') AS worker_may_begin,
@@ -57,7 +57,7 @@ SELECT has_function_privilege('lq_inspector', 'begin_job_run(text,text,integer)'
 
 배포 뒤 다음 매시 17분 실행이 끝나면 `SELECT status, processed, failed, deployment FROM job_runs ORDER BY started_at DESC LIMIT 1;`로 행 하나가 생겼는지 본다.
 
-## 원천 판본 영향과 일괄 새 발급 중지 (마이그레이션 041)
+## 원천 판본 영향과 일괄 새 발급 중지 (마이그레이션 042)
 
 - 바꾼 것: 판본 화면의 `공개 장소에 미치는 영향`과 `POST /api/admin/places/availability-batch`(장소 관리자, 50곳까지). 장소 하나의 중지(`PATCH /api/admin/places/<장소>/availability`)도 중지와 진행 중 미션 취소를 한 함수에서 한다. 규칙은 [새 판본의 영향](../SOURCE-PIPELINE-CANON.md#새-판본의-영향과-일괄-새-발급-중지).
 - DB: 함수 `set_place_availability`, `pause_places`. 기존 함수 `change_place_availability`·`cancel_place_missions`는 그대로 두어 이전 코드도 돈다.

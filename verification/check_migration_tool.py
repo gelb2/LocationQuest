@@ -263,6 +263,17 @@ def check_migration_tool():
     assert NEON.verdict(cut, "lq_done\nLQ_DONE_037_V37", "LQ_DONE_037_V37") == "실행되지 않은 문장 2개"
     assert NEON.verdict(EDITOR_BASELINE, 'ERROR: relation "drizzle.__drizzle_migrations" does not exist', "LQ_DONE_BASELINE_V36").startswith("오류")
     assert NEON.verdict("version\n36", None, None) is None and NEON.whole("SELECT 1;\n") == ("전체", None, "SELECT 1;\n", None)
+    # 2026-12-05 038 with --split: `[038 확인] run: clicked`, then `[038] 실패: 확인 조회에 LQ_DONE_038_V38이 없습니다`. The same check
+    # run alone printed `1 row`, `lq_done`, `LQ_DONE_038_V38`; the grants check failed the same way with the grants in place.
+    # The check's row is now read from the whole page under its column name, and only this step's row ends the wait.
+    alone = "1 row\nlq_done\nLQ_DONE_038_V38"
+    assert NEON.check_row(alone, "038") == "LQ_DONE_038_V38"
+    assert NEON.verdict(EDITOR_BASELINE, "lq_done\n" + NEON.check_row(alone, "038"), "LQ_DONE_038_V38") is None
+    stale = f"-- lq:step 038 expect LQ_DONE_038_V38\n{EDITOR_BASELINE}\nlq_done\nLQ_DONE_037_V37"
+    assert NEON.check_row(stale, "038") is None and NEON.check_row(stale + "\n1 row\nlq_done\nLQ_DONE_038_V38", "GRANTS") is None
+    assert NEON.check_row(stale + "\n1 row\nlq_done\nLQ_DONE_GRANTS_V38", "GRANTS") == "LQ_DONE_GRANTS_V38"
+    assert "LQ_NOT_DONE_GRANTS_V38" in NEON.verdict(EDITOR_BASELINE, "lq_done\n" + NEON.check_row("lq_done\nLQ_NOT_DONE_GRANTS_V38", "GRANTS"),
+                                                     "LQ_DONE_GRANTS_V38")
     print(f"마이그레이션 도구: 빈 DB의 드리즐 적용, 이전 도구로 036까지 적용한 DB의 기준선 뒤 037~{note:03d}만 실행, SQL 편집기 단계가 같은 스키마·함수·권한·드리즐 기록을 남겼습니다. "
           "실패한 파일은 같은 실행의 파일을 모두 되돌리고 실행 권한을 건너뛰었으며, 읽기만 하는 확인, 풀 연결 거절, 주소 숨김, 새 파일 규칙, "
           "편집기 결과와 단계별 확인 조회의 판정을 확인했습니다.")
