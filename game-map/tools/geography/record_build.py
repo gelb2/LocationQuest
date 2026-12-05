@@ -31,7 +31,8 @@ def record(region, raw=None, day=None):
     if raw:
         entry = {"collected": day, "raw": {name: digest(raw / name) for name in READ},
                  "commands": [f"collect_region.py <원자료 폴더> {region} --day {day}",
-                              f"build_scene.py --catalog geodata/{region}.json --output <새 폴더>/{region}"]}
+                              f"build_scene.py --catalog geodata/{region}.json --output <새 폴더>/{region}",
+                              f"cp -R <새 폴더>/{region} public/data/ && cp -R <새 폴더>/{region}-ring public/rings/{region}"]}
         missing = sorted(set(entry["raw"]) - set(builds["files"]))
         if missing:
             raise SystemExit(f"Describe these raw files in the files table of {BUILDS.name} first: {missing}")
@@ -39,6 +40,9 @@ def record(region, raw=None, day=None):
         raise SystemExit(f"{region} has no record yet: give --raw and --day")
     entry |= {"bbox": json.loads(catalog.read_text())["bbox"], "catalog": digest(catalog), "manifest": digest(manifest_path),
               "revision": manifest["revision"], "layers": {name: layer["sha256"] for name, layer in manifest["layers"].items()}}
+    ring = PROJECT / "public/rings" / region / "manifest.json"
+    if ring.is_file():
+        entry["ring"] = digest(ring)
     builds["regions"][region] = entry
     BUILDS.write_text(json.dumps(builds, ensure_ascii=False, indent=1) + "\n")
     print(region, entry["manifest"])

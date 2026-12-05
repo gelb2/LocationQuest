@@ -1,3 +1,4 @@
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { regionFor } from '../mapped/regions.js';
@@ -134,11 +135,15 @@ function signs(group, rows, ground, name) {
 }
 
 /** Poles, wires, signs, hydrants and cabinets stand where the city records them. Their shapes and the wires are drawn. */
-export function assembleFixtures(group, data, ground, compact, taken) {
+export const assembleFixtures = (...args) => drain(fixtureSteps(...args));
+
+export function* fixtureSteps(group, data, ground, taken) {
   const rows = Map.groupBy(data.street.signals.filter(row => row.role && (row.role === 'utility_pole' || !taken(row.point))), row => row.role), poles = rows.get('utility_pole') ?? [];
   const plain = name => new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .8 });
+  yield;
   const spans = wireSpans(poles.map(row => row.point), data.structures.buildings), along = poles.map(() => [0, 0]);
   for (const [a, b] of spans) {
+    yield;
     const dx = poles[b].point[0] - poles[a].point[0], dz = poles[b].point[1] - poles[a].point[1], length = Math.hypot(dx, dz);
     for (const index of [a, b]) {
       const sign = along[index][0] * dx + along[index][1] * dz < 0 ? -1 : 1;
@@ -148,12 +153,17 @@ export function assembleFixtures(group, data, ground, compact, taken) {
   }
   // The cross-arms lie square to the wires.
   const turns = along.map(([dx, dz]) => Math.atan2(-dz, dx) + (dx || dz ? 0 : .4)), turnOf = new Map(poles.map((row, index) => [row, turns[index]]));
+  yield;
   const material = plain('Utility poles');
   for (const loaded of [false, true]) stand(group, pole(loaded), poles.filter((row, index) => (index % 3 === 0) === loaded), ground, material, row => turnOf.get(row), [6, 120]);
+  yield;
   stand(group, farPole(), poles, ground, material, row => turnOf.get(row), [120, 400]);
-  wires(group, poles, compact ? spans.filter((_, index) => index % 4) : spans, ground, turns);
+  yield;
+  wires(group, poles, spans, ground, turns);
+  yield;
   const boxes = plain('Street boxes');
   stand(group, hydrant(), rows.get('hydrant') ?? [], ground, boxes);
   stand(group, cabinet(), rows.get('power_box') ?? [], ground, boxes, ({ id }) => hashId(id) % 4 * Math.PI / 2);
+  yield;
   signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground, data.manifest.id === 'gyeongan' ? '광주시청' : regionFor(data.manifest.id).title);
 }

@@ -11,6 +11,7 @@
     37.3491
   ],
   "projection": "EPSG:5186",
+  "reachM": 800,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {
@@ -111,13 +112,13 @@
       "file": "gonjiam-osm.osm.gz",
       "archive": "source/gonjiam-osm.osm.gz",
       "catalog": "https://www.openstreetmap.org/copyright",
-      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.3377,37.3436,127.3533,37.3546",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.3287,37.3364,127.3623,37.3618",
       "publisher": "OpenStreetMap 기여자",
       "edition": "2026-12-05 KST snapshot",
       "license": "ODbL-1.0",
       "format": "osm-xml",
       "crs": "EPSG:4326",
-      "sha256": "cd59395c941d46555648b66eb86efc40854767a07279cc316e4698f7c8d7f458"
+      "sha256": "a095383c2529e69eda64c8ab3084a0424370ce64c60e01480fe2b4ed311c2643"
     },
     "gis_buildings": {
       "file": "gonjiam-gis-buildings.geojson.gz",
@@ -128,7 +129,7 @@
       "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "737fcdf34de37bde5ebe9b50c1eefda8ce2b9094d21103bd222b9f86a85e91c9"
+      "sha256": "a57d4893e6958c6d28d1919c91bcf5db5afa721fe1839652959b8457b452e86c"
     },
     "building_register": {
       "file": "gonjiam-building-register.geojson.gz",
@@ -139,7 +140,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "4ea48af6c15750a77c769d2303ead4be5ce7614fe6209439858d17aa64132c49"
+      "sha256": "7ebd954337bb647cafaab5ef51359dadc797bea0599bdcceaba5e63cbfcbec5d"
     },
     "street_objects": {
       "file": "gonjiam-street-objects.geojson.gz",
@@ -173,7 +174,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "82881e5b172fb77ab2e94cfb041afd6c73c07c1ba6c8bb214c3c77ac0625f63e"
+      "sha256": "5660fb2d979e5930f48b6de22fcb5f7c0f60cc2ea73d272e3e3e092f58588734"
     },
     "contours": {
       "file": "gonjiam-contours.geojson.gz",
@@ -184,33 +185,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "c3a2714bbc943e2693b417363ca7d9170815d322b0d3ae2e93afae449ee9fcb8"
-    },
-    "surroundings": {
-      "file": "gonjiam-surroundings.geojson.gz",
-      "archive": "source/gonjiam-surroundings.geojson.gz",
-      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
-      "catalogs": [
-        "https://www.data.go.kr/data/15120692/fileData.do",
-        "https://www.data.go.kr/data/15120688/fileData.do"
-      ],
-      "publisher": "경기도 광주시",
-      "edition": "등고선·도로면 2025-11-20",
-      "license": "이용허락범위 제한 없음",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "1c17ba07c002d80a762aa22a10908306c6a77eea6f593009696f2e9f08741e9c"
-    },
-    "far_buildings": {
-      "file": "gonjiam-far-buildings.geojson.gz",
-      "archive": "source/gonjiam-far-buildings.geojson.gz",
-      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
-      "publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시",
-      "edition": "건물 2026-11-09 · 하천 2025-11-25",
-      "license": "CC BY",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "ea59e67ff87cdb09b2773ed8de998d02357bba089f0217e8d1eb490cb457874a"
+      "sha256": "c692972b3b4cafd58211a18a0006577eeb2e265f8f98013371317986d3b48c77"
     },
     "streams": {
       "publisher": "경기도 광주시",
@@ -221,7 +196,7 @@
       "archive": "source/gonjiam-streams.geojson.gz",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "f4979991bb68f961e23cee6cf1ce2781006bd749baf5fc0b7f761dc1644a71c0"
+      "sha256": "72ae4b02ec847dce15544c5807e12af3d29a5572483af1e1ddb0d72b4fd06239"
     },
     "land_cover": {
       "file": "gonjiam-land-cover.geojson.gz",
@@ -232,7 +207,7 @@
       "license": "CC BY 4.0",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "29f510736c94edd10c9e01ed6becffd07d3ad5a219db500a783a8527cbdf988c"
+      "sha256": "7355e6783270dae3b9aa67f6a2bd17358b27a4b4c2e2278db5fc042b60a0283e"
     }
   }
 }

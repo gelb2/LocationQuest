@@ -3,7 +3,8 @@ import { imageTexture, surfaceMaps } from '../surfaces.js';
 import { seeded } from '../layout.js';
 import { districtPalette } from '../mapped/spatial.js';
 import { facadeMaterial } from './facade-material.js';
-import { terrainControlTexture } from './terrain-mask.js';
+import { closePlanWorker, planTextures } from './plan-textures.js';
+import { layerBytes } from '../mapped/load-scene.js';
 import { detailTexture } from './surface-texture.js';
 import { receiveContact } from './contact-receiver.js';
 import { pavingColors } from './street-surface.js';
@@ -37,8 +38,8 @@ function flatRoof(surface, detail) {
 }
 
 /** Rubble laid in rough courses, five metres of it to each side of the picture. */
-function stoneWall(compact) {
-  const map = imageTexture(compact ? 512 : 1024, (ctx, size) => {
+function stoneWall() {
+  const map = imageTexture(1024, (ctx, size) => {
     const random = seeded(9127), rows = 15;
     ctx.fillStyle = '#6b665c';
     ctx.fillRect(0, 0, size, size);
@@ -72,7 +73,10 @@ function roadDeck(surface, detail) {
   return surface;
 }
 
-export async function mappedMaterials(renderer, data, compact) {
+// Metres of ground beyond the region that share its fine street plan.
+const nearGround = 150;
+
+export async function mappedMaterials(renderer, data) {
   const results=await Promise.allSettled([
     surfaceMaps(renderer,'land',['map','normalMap'],[1,1]),
     surfaceMaps(renderer,'concrete',['map','normalMap','roughnessMap'],[1,1]),
@@ -90,17 +94,41 @@ export async function mappedMaterials(renderer, data, compact) {
   const detail = detailTexture(renderer);
   const facades = districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail));
   const roofs = districtPalette.map(({ roof }) => flatRoof(material({ color: roof, roughness: .88 }), detail));
-  const controls = terrainControlTexture(data, compact ? 768 : 1280, compact ? 2048 : 3072, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  // The ground a camera over the region can come close to keeps a fine plan; the rest of the extent shares a coarser one.
+  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()), { focus, bounds } = data.manifest;
+  const near = focus ? [Math.max(bounds[0], focus[0] - nearGround), Math.max(bounds[1], focus[1] - nearGround), Math.min(bounds[2], focus[2] + nearGround), Math.min(bounds[3], focus[3] + nearGround)] : bounds;
+  // The plan is drawn in a worker while the scene is built; the first picture waits for it.
+  const scene = layerBytes.get(data);
+  layerBytes.delete(data);
+  const controls = planTextures(data, 1280, 3072, anisotropy, near, scene && { scene });
+  // The coarse plan comes after the surroundings. Until then the fine one stands in for it.
+  const far = { texture: { value: controls.texture }, area: { value: controls.area }, paved: { value: controls.paved }, plan: { value: controls.plan }, planTexel: { value: controls.planTexel } };
   const wet = { value: 0 };
-  composeTerrain(ground, controls, detail, turf, { wet });
-  composeTerrain(wetBank, controls, detail, turf, { wet, bank: true });
+  composeTerrain(ground, controls, detail, turf, { wet, far });
+  composeTerrain(wetBank, controls, detail, turf, { wet, bank: true, far });
+  if (!focus) controls.ready.then(closePlanWorker, closePlanWorker);
+  /** The coarse plan, drawn from the region with its surroundings. Resolves once the ground uses it. */
+  function widen(complete, ring) {
+    if (!focus) return Promise.resolve();
+    const bytes = layerBytes.get(ring);
+    layerBytes.delete(ring);
+    const coarse = planTextures(complete, 1024, 2048, anisotropy, bounds, bytes && scene && { ring: bytes });
+    return coarse.ready.then(() => {
+      closePlanWorker();
+      for (const key of Object.keys(far)) far[key].value = coarse[key];
+      ground.userData.extraTextures.push(coarse.texture, coarse.paved, coarse.plan);
+    });
+  }
   const groundReceiver = options => receiveContact(material(options), controls);
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
-  const fortress = data.street.fences.some(row => row.role === 'city_wall') ? stoneWall(compact) : gardenWall;
+  const fortress = data.street.fences.some(row => row.role === 'city_wall') ? stoneWall() : gardenWall;
   // The sunny face casts the shadow, so no light slips under the foot of a wall.
   for (const wall of [...facades, gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
   return {
     terrain: ground,
+    controls,
+    ready: controls.ready,
+    widen,
     wetBank,
     wet,
     detail,

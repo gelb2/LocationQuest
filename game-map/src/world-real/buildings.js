@@ -1,4 +1,5 @@
 import { GeometryBatch, addBatch } from './geometry.js';
+import { drain } from './steps.js';
 import { buildingStyle, hashId } from '../mapped/spatial.js';
 import { facadeSkirt, storeys } from '../mapped/facade-grid.js';
 
@@ -26,11 +27,15 @@ export function tiledRoof({ ring, holes, roof }) {
   });
 }
 
-export function assembleBuildings(group, buildings, { roofs, facades, roofTiles }, replaced) {
+export const assembleBuildings = (...args) => drain(buildingSteps(...args));
+
+/** The walls and roofs of `buildings`, one building a step. */
+export function* buildingSteps(group, buildings, { roofs, facades, roofTiles }, replaced) {
   const roofBatches = roofs.map(() => new GeometryBatch());
   const wallBatches = facades.map(() => new GeometryBatch());
   const tileBatches = (roofTiles ?? []).map(() => new GeometryBatch());
   for (const item of buildings) {
+    yield;
     if (replaced?.has(item.id)) continue;
     const style = buildingStyle(item), roofY = item.baseY + item.heightM;
     const tiled = roofTiles && tiledRoof(item);
@@ -50,9 +55,12 @@ export function assembleBuildings(group, buildings, { roofs, facades, roofTiles 
 }
 
 /** Walls from the lowest ground around a building up to its first floor, so none floats on a slope. */
-export function assembleFoundations(group, buildings, ground, material, replaced) {
+export const assembleFoundations = (...args) => drain(foundationSteps(...args));
+
+export function* foundationSteps(group, buildings, ground, material, replaced) {
   const batch = new GeometryBatch();
   for (const item of buildings) {
+    yield;
     if (replaced?.has(item.id)) continue;
     const top = item.baseY - facadeSkirt + .02;
     const low = Math.min(...item.ring.map(([x, z]) => ground(x, z)));

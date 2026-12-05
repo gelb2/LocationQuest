@@ -4,61 +4,61 @@
   "note": "이 맥(Apple M4 Pro)의 GPU로 그린 값이다. 휴대폰 GPU가 아니므로 휴대폰의 60fps 판단은 /check의 결과로 한다. Chrome은 CPU만 4배 느리게 했다.",
   "address": "/game-map/index.html?view=3d&light=day&spot=37.408807,127.261098&name=%EA%B4%91%EC%A3%BC%EC%A2%85%ED%95%A9%ED%84%B0%EB%AF%B8%EB%84%90",
   "chrome": {
-    "ready": 4121,
+    "ready": 4193,
     "descent": {
       "p50": 16.7,
       "p95": 16.8,
-      "frame": 8,
-      "frame95": 15.3,
-      "size": "487×717",
-      "ratio": 1.25
+      "frame": 15.7,
+      "frame95": 21,
+      "size": "780×1148",
+      "ratio": 2
     },
     "ground": {
       "p50": 16.7,
-      "p95": 16.7,
-      "frame": 10.5,
-      "frame95": 12.7,
-      "size": "487×717",
-      "ratio": 1.25
+      "p95": 16.8,
+      "frame": 15,
+      "frame95": 23,
+      "size": "780×1148",
+      "ratio": 2
     },
     "above": {
       "p50": 16.7,
-      "p95": 16.8,
-      "frame": 7.7,
-      "frame95": 11,
-      "size": "487×717",
-      "ratio": 1.25
+      "p95": 16.7,
+      "frame": 15,
+      "frame95": 19.7,
+      "size": "780×1148",
+      "ratio": 2
     },
     "firstDescent": {
       "p50": 16.7,
-      "p95": 16.7
+      "p95": 16.8
     }
   },
   "webkit": {
-    "ready": 1635,
+    "ready": 1925,
     "descent": {
       "p50": 17,
-      "p95": 18,
-      "frame": 4.8,
-      "frame95": 5.8,
-      "size": "491×560",
-      "ratio": 1.25
+      "p95": 19,
+      "frame": 10,
+      "frame95": 14,
+      "size": "786×896",
+      "ratio": 2
     },
     "ground": {
       "p50": 17,
-      "p95": 18,
-      "frame": 5.5,
-      "frame95": 6,
-      "size": "491×560",
-      "ratio": 1.25
+      "p95": 19,
+      "frame": 7.3,
+      "frame95": 13.3,
+      "size": "786×896",
+      "ratio": 2
     },
     "above": {
       "p50": 17,
-      "p95": 18,
-      "frame": 4.5,
-      "frame95": 6,
-      "size": "491×560",
-      "ratio": 1.25
+      "p95": 20,
+      "frame": 12.8,
+      "frame95": 16,
+      "size": "786×896",
+      "ratio": 2
     },
     "firstDescent": {
       "p50": 17,

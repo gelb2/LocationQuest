@@ -19,7 +19,7 @@ export async function nextStep(link, title, fetcher = fetch) {
 
 /** Photo points left in the course. Their names appear once the mission is accepted. */
 export function addSpots(data, { spots = [] }) {
-  const ground = groundSampler(data.elevation), [west, north, east, south] = data.manifest.bounds;
+  const ground = groundSampler(data.elevation), [west, north, east, south] = data.manifest.focus ?? data.manifest.bounds;
   for (const [index, { latitude, longitude }] of spots.entries()) {
     const point = scenePoint(data.manifest, longitude, latitude), [x, z] = point;
     if (!(x > west && x < east && z > north && z < south)) continue;

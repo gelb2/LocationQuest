@@ -15,15 +15,20 @@ import xml.etree.ElementTree as ET
 from collect_register import tenants
 from collect_street import collect as street
 from collect_contours import contour_lines, forward
-from collect_surroundings import boxes, city, cover, rivers
+from collect_cover import cover, rivers
+from projection import widened
 from shapely.geometry import box, shape
 from shapely.ops import transform
 
+REACH = 800  # metres drawn around a region in the same way as inside it. The fog covers what lies beyond.
+NEAR = 330  # street fixtures and shop signs only show within this of a camera that stays over the region
+
 GEODATA = Path(__file__).resolve().parents[2] / "geodata"
 SHARED = ("river_zone", "bridges", "bike_paths", "street_trees", "elevation")
-KEPT_TAGS = {"highway", "building", "building:levels", "height", "natural", "water", "waterway", "landuse", "leisure", "barrier", "historic",
+KEPT_TAGS = {"highway", "lanes", "building", "building:levels", "height", "natural", "water", "waterway", "landuse", "leisure", "barrier", "historic",
              "bridge", "tunnel", "layer", "surface", "area", "amenity", "railway", "type", "roof:shape", "tourism"}
 HOMES = ("단독주택", "공동주택")
+CITY = "41610"  # Gwangju in the parcel numbers
 # Streets the first region has too few of to matter.
 MORE_ROADS = {"trunk": 17, "trunk_link": 7, "primary_link": 7, "secondary_link": 6, "tertiary_link": 6, "track": 3}
 
@@ -41,7 +46,7 @@ def mapped(bbox):
         item = ET.SubElement(root, element.tag, id=element.get("id"), version=element.get("version"))
         item.extend(child for child in element if child.tag != "tag")
         # Only a public building keeps its name, so no home can be told by it.
-        public = "building" not in tags or tags["building"] in ("public", "civic") or tags.keys() & {"amenity", "tourism", "historic", "leisure", "railway"}
+        public = "building" not in tags or tags["building"] in ("public", "civic", "hospital", "school", "train_station") or tags.keys() & {"amenity", "tourism", "historic", "leisure", "railway"}
         for key in sorted(tags.keys() & (KEPT_TAGS | ({"name"} if public else set()))):
             ET.SubElement(item, "tag", k=key, v=tags[key])
         used.update(node.get("ref") for node in element.findall("nd"))
@@ -53,48 +58,55 @@ def mapped(bbox):
 
 def buildings(path, bbox):
     west, south, east, north = bbox
+    seen = {}
     for item in json.loads(gzip.open(path).read())["features"]:
         points = item["geometry"]["coordinates"][0]
         if min(x for x, _ in points) < east and max(x for x, _ in points) > west and min(y for _, y in points) < north and max(y for _, y in points) > south:
-            yield item
+            # Record numbers repeat outside the city. A building of a neighbouring city carries its city code and how often its number came before.
+            city = item["properties"].get("pnu", CITY)[:5]
+            if city == CITY:
+                yield item
+                continue
+            key = f"{city}{int(item['id']):08d}"
+            seen[key] = seen.get(key, -1) + 1
+            yield {**item, "id": f"{key}{seen[key]}"}
 
 
 def collect(raw, region):
-    bbox = region["bbox"]
+    bbox, wide, near = region["bbox"], widened(region["bbox"], REACH), widened(region["bbox"], NEAR)
     center = ((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2)
     x, y = forward(*center)
-    around = box(x - 2400, y - 2400, x + 2400, y + 2400)
-    inner = transform(forward, box(*bbox))
-    everything = list(buildings(raw / "buildings.json.gz", (bbox[0] - .03, bbox[1] - .03, bbox[2] + .03, bbox[3] + .03)))
-    inside = [{**item, "properties": {key: value for key, value in item["properties"].items() if key not in ("name", "block")}}
-              for item in everything if shape(item["geometry"]).intersects(box(*bbox))]
+    inner = transform(forward, box(*wide))
+    reach = max(abs(value) for value in (inner.bounds[0] - x, inner.bounds[2] - x, inner.bounds[1] - y, inner.bounds[3] - y)) + 40
+    # A building keeps its name unless it is a home.
+    inside = [{**item, "properties": {key: value for key, value in item["properties"].items() if key != "block" and (key != "name" or item["properties"].get("use") not in HOMES)}}
+              for item in buildings(raw / "buildings.json.gz", wide) if shape(item["geometry"]).intersects(box(*wide))]
     homes = {item["properties"].get("pnu") for item in inside if item["properties"].get("use") in HOMES}
     homes -= {item["properties"].get("pnu") for item in inside if item["properties"].get("use") not in HOMES}
-    address, osm = mapped(bbox)
+    address, osm = mapped(wide)
     return address, {
         "osm": osm,
         "gis_buildings": inside,
-        "building_register": tenants(json.loads((raw / "shops.json").read_text()), bbox, homes),
-        "street_objects": street(raw, bbox),
-        "contours": contour_lines(raw / "15120692.bin", bbox),
-        "surroundings": city(raw / "15120692.bin", raw / "15120688.bin", around),
-        "far_buildings": [*boxes(everything, around, inner), *rivers(raw / "15120865.bin", around)],
+        "building_register": tenants(json.loads((raw / "shops.json").read_text()), near, homes),
+        "street_objects": street(raw, wide, fixtures=False) + street(raw, near, ground=False),
+        "contours": contour_lines(raw / "15120692.bin", wide),
         "streams": list(rivers(raw / "15120865.bin", inner.buffer(40), 7)),
-        "land_cover": [cover((x, y), 6400, 4), cover((x, y), 1000, 1)],
+        "land_cover": [cover((x, y), reach, 1)],
     }
 
 
 DESCRIBED = {
     "osm": {"publisher": "OpenStreetMap 기여자", "license": "ODbL-1.0", "catalog": "https://www.openstreetmap.org/copyright"},
     "streams": {"publisher": "경기도 광주시", "edition": "2025-11-25", "license": "이용허락범위 제한 없음", "catalog": "https://www.data.go.kr/data/15120865/fileData.do"},
-    "far_buildings": {"publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시", "edition": "건물 2026-11-09 · 하천 2025-11-25", "license": "CC BY",
-                      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"},
 }
 
 
 def write(region, address, found, day):
     first = json.loads((GEODATA / "gyeongan.json").read_text())["sources"]
-    sources = {key: first[key] for key in SHARED}
+    own = GEODATA / f"{region['id']}.json"
+    before = json.loads(own.read_text()) if own.is_file() else {"sources": {}}
+    # The surveyed edge of Gwangju-daero belongs to the riverside alone.
+    sources = {key: first[key] for key in SHARED} | {key: value for key, value in before["sources"].items() if key == "road_edges"}
     for key, data in found.items():
         name = f"{region['id']}-{key.replace('_', '-')}.{'osm' if key == 'osm' else 'geojson'}.gz"
         packed = io.BytesIO()
@@ -106,9 +118,10 @@ def write(region, address, found, day):
     sources["osm"] |= {"download": address, "edition": f"{day} KST snapshot"}
     west, south, east, north = region["bbox"]
     catalog = {
-        "id": region["id"], "bbox": region["bbox"], "origin": [round((west + east) / 2, 4), round((south + north) / 2, 4)],
-        "projection": "EPSG:5186", "elevationPitch": 12, "elevationMargin": 12, "roadWidths": MORE_ROADS,
-        "featured": [{"id": ref.replace("/", "-"), "title": title, "ref": ref, "kind": "landmark"} for ref, title in region["featured"].items()],
+        "id": region["id"], "bbox": region["bbox"], "origin": before.get("origin", [round((west + east) / 2, 4), round((south + north) / 2, 4)]),
+        "projection": "EPSG:5186", "reachM": REACH, "elevationPitch": 12, "elevationMargin": 12, "roadWidths": MORE_ROADS,
+        "featured": [{"id": ref.replace("/", "-"), "title": title, "ref": ref, "kind": "landmark"} for ref, title in region["featured"].items()]
+        if "featured" in region else before["featured"],
         "sources": sources,
     }
     (GEODATA / f"{region['id']}.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n")

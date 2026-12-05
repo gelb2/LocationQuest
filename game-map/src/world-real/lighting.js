@@ -1,14 +1,16 @@
 import * as THREE from 'three';
+import { skywardLayer } from './detail-range.js';
 import './atmosphere.js';
 import { environmentLight } from './environment-light.js';
 import { shadowArea } from './shadow-area.js';
 
 const sunDistance = 900;
 
-export function mappedLighting(scene, renderer, bounds, compact, ground) {
+export function mappedLighting(scene, renderer, bounds, ground) {
   const hemisphere = new THREE.HemisphereLight();
   const sun = new THREE.DirectionalLight();
-  const texels = compact ? 1024 : 2048;
+  sun.shadow.camera.layers.enable(skywardLayer);
+  let texels = 2048;
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(texels);
   scene.add(hemisphere, sun, sun.target);
@@ -22,7 +24,7 @@ export function mappedLighting(scene, renderer, bounds, compact, ground) {
   function follow(camera) {
     // Seen from above, the middle of the map stands for the ground. Up close it is what lies under the camera.
     const { x, z } = camera.isPerspectiveCamera ? camera.position : middle;
-    const floor = Math.max(6, ground(x, z)), area = shadowArea(camera, bounds, compact, floor);
+    const floor = Math.max(6, ground(x, z)), area = shadowArea(camera, bounds, floor);
     if (drawn && drawn.reach === area.reach && Math.hypot(drawn.x - area.x, drawn.z - area.z) < area.reach * .12) return;
     drawn = area;
     const { reach } = area, frame = sun.shadow.camera;
@@ -63,6 +65,14 @@ export function mappedLighting(scene, renderer, bounds, compact, ground) {
     sun,
     apply,
     follow,
+    /** The last step of the frame budget: a shadow map of half the size. */
+    lower() {
+      texels = 1024;
+      sun.shadow.mapSize.setScalar(texels);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      drawn = undefined;
+    },
     dispose() {
       sun.shadow.dispose();
       for (const { target } of environments.values()) target.dispose();

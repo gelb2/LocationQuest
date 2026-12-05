@@ -10,26 +10,52 @@ export function triangulate(item) {
   return { points,faces };
 }
 
-/** No triangle shares a corner with another, so each has one direction. */
-function flatNormals(at) {
-  const normals=new Float32Array(at.length);
-  for(let i=0;i<at.length;i+=9){
-    const ax=at[i+3]-at[i],ay=at[i+4]-at[i+1],az=at[i+5]-at[i+2],bx=at[i+6]-at[i],by=at[i+7]-at[i+1],bz=at[i+8]-at[i+2];
-    const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,length=Math.sqrt(x*x+y*y+z*z)||1;
-    for(let corner=i;corner<i+9;corner+=3){normals[corner]=x/length;normals[corner+1]=y/length;normals[corner+2]=z/length;}
+/** A typed array that grows as values are added. `view` is what has been added. */
+class Growing {
+  constructor(Type) { this.Type = Type; this.array = new Type(1536); this.length = 0; }
+  /** Room for `count` more values. Returns where they go. */
+  take(count) {
+    const at = this.length;
+    if (at + count > this.array.length) {
+      const larger = new this.Type(Math.max(this.array.length * 2, at + count));
+      larger.set(this.array);
+      this.array = larger;
+    }
+    this.length += count;
+    return at;
   }
-  return normals;
+  get view() { return this.array.subarray(0, this.length); }
+  /** What has been added, without the room left over. A part that is not drawn yet keeps no more than it needs. */
+  get fitted() { return this.array.length > this.length * 1.15 ? this.array.slice(0, this.length) : this.view; }
 }
 
+// Corners are added straight to typed arrays of 32-bit numbers, as the GPU takes them, and each triangle's direction with them,
+// so making the mesh copies nothing large.
 export class GeometryBatch {
-  vertices=[];
-  texcoords=[];
-  rims=[];
+  positions = new Growing(Float32Array);
+  normals = new Growing(Float32Array);
+  uvs = new Growing(Float32Array);
+  rimValues = new Growing(Float32Array);
+  low = [Infinity, Infinity, Infinity];
+  high = [-Infinity, -Infinity, -Infinity];
+
+  get vertices() { return this.positions.view; }
 
   triangle(a,b,c,uv) {
-    this.vertices.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
-    if(uv)this.texcoords.push(uv[0][0],uv[0][1],uv[1][0],uv[1][1],uv[2][0],uv[2][1]);
-    else this.texcoords.push(a[0]/10,a[2]/10,b[0]/10,b[2]/10,c[0]/10,c[2]/10);
+    const at = this.positions.take(9), p = this.positions.array, { low, high } = this;
+    p[at]=a[0];p[at+1]=a[1];p[at+2]=a[2];p[at+3]=b[0];p[at+4]=b[1];p[at+5]=b[2];p[at+6]=c[0];p[at+7]=c[1];p[at+8]=c[2];
+    for (const corner of [a, b, c]) for (let axis = 0; axis < 3; axis++) {
+      if (corner[axis] < low[axis]) low[axis] = corner[axis];
+      if (corner[axis] > high[axis]) high[axis] = corner[axis];
+    }
+    // No triangle shares a corner with another, so each has one direction.
+    const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];
+    const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,length=Math.sqrt(x*x+y*y+z*z)||1;
+    const n = this.normals.take(9), normals = this.normals.array;
+    for (let corner = n; corner < n + 9; corner += 3) { normals[corner]=x/length; normals[corner+1]=y/length; normals[corner+2]=z/length; }
+    const t = this.uvs.take(6), uvs = this.uvs.array;
+    if(uv){uvs[t]=uv[0][0];uvs[t+1]=uv[0][1];uvs[t+2]=uv[1][0];uvs[t+3]=uv[1][1];uvs[t+4]=uv[2][0];uvs[t+5]=uv[2][1];}
+    else{uvs[t]=a[0]/10;uvs[t+1]=a[2]/10;uvs[t+2]=b[0]/10;uvs[t+3]=b[2]/10;uvs[t+4]=c[0]/10;uvs[t+5]=c[2]/10;}
   }
 
   floor(item, sample, spacing = Infinity) {
@@ -72,24 +98,23 @@ export class GeometryBatch {
         // How far a point is from the end and the top of its wall, and the shade of the whole building.
         if(storey){
           const rim={a:[span,upper-lower],b:[0,upper-lower],c:[0,0],d:[span,0]};
-          for(const corner of 'adcacb')this.rims.push(...rim[corner],storey.tone??.5);
+          const at = this.rimValues.take(18), rims = this.rimValues.array;
+          let next = at;
+          for(const corner of 'adcacb'){rims[next++]=rim[corner][0];rims[next++]=rim[corner][1];rims[next++]=storey.tone??.5;}
         }
       }
     }
   }
 
   mesh(material, { cast=false, receive=true }={}) {
-    if(!this.vertices.length)return undefined;
-    const geometry=new THREE.BufferGeometry(), at=new Float32Array(this.vertices);
+    if(!this.positions.length)return undefined;
+    const geometry=new THREE.BufferGeometry(), at=this.positions.fitted;
     geometry.setAttribute('position',new THREE.BufferAttribute(at,3));
-    geometry.setAttribute('normal',new THREE.BufferAttribute(flatNormals(at),3));
-    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(this.texcoords,2));
-    if(this.rims.length)geometry.setAttribute('rim',new THREE.Float32BufferAttribute(this.rims,3));
-    const order=new Uint32Array(at.length/3), low=[at[0],at[1],at[2]], high=[...low];
-    for(let i=0;i<order.length;i++)order[i]=i;
-    for(let i=0;i<at.length;i++){const axis=i%3;if(at[i]<low[axis])low[axis]=at[i];else if(at[i]>high[axis])high[axis]=at[i];}
-    geometry.setIndex(new THREE.BufferAttribute(order,1));
-    geometry.boundingSphere=new THREE.Box3(new THREE.Vector3(...low),new THREE.Vector3(...high)).getBoundingSphere(new THREE.Sphere());
+    geometry.setAttribute('normal',new THREE.BufferAttribute(this.normals.fitted,3));
+    geometry.setAttribute('uv',new THREE.BufferAttribute(this.uvs.fitted,2));
+    if(this.rimValues.length)geometry.setAttribute('rim',new THREE.BufferAttribute(this.rimValues.fitted,3));
+    geometry.boundingBox=new THREE.Box3(new THREE.Vector3(...this.low),new THREE.Vector3(...this.high));
+    geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
     const mesh=new THREE.Mesh(geometry,material);
     mesh.castShadow=cast;mesh.receiveShadow=receive;
     return mesh;
@@ -98,20 +123,21 @@ export class GeometryBatch {
 
 /** One mesh for many plain parts. `in(colour)` adds to it in that colour. */
 export class PaintedBatch extends GeometryBatch {
-  colors = [];
+  colors = new Growing(Float32Array);
 
   in(hex) {
     const { r, g, b } = new THREE.Color(hex), part = Object.create(this), { colors } = this;
     part.triangle = (a1, b1, c1, uv) => {
       super.triangle(a1, b1, c1, uv);
-      colors.push(r, g, b, r, g, b, r, g, b);
+      const at = colors.take(9), array = colors.array;
+      for (let corner = at; corner < at + 9; corner += 3) { array[corner] = r; array[corner + 1] = g; array[corner + 2] = b; }
     };
     return part;
   }
 
   mesh(material, options) {
     const mesh = super.mesh(material, options);
-    mesh?.geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
+    mesh?.geometry.setAttribute('color', new THREE.BufferAttribute(this.colors.fitted, 3));
     return mesh;
   }
 }

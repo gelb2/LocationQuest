@@ -34,6 +34,8 @@ DATASETS = {
 # The paving dataset mixes carriageways and footways. The occupancy dataset mixes everything that stands on city ground.
 ONLY = {"15101132": ("FTR_CDE", "AZ901"), "15120820": ("JYP_CDE", "JYP005")}
 SIGNALS = "15091505"
+# Ground that is seen from as far as anything is drawn: carriageways, footways, crossings, car parks, river banks and weirs.
+GROUND = {"road_surface", "crosswalk", "parking", "sidewalk", "revetment", "revetment_low", "weir"}
 
 
 def shapes(path, region, to_wgs):
@@ -50,12 +52,15 @@ def shapes(path, region, to_wgs):
                 yield row.record.oid, transform(to_wgs, geometry), row.record.as_dict()
 
 
-def collect(folder, bbox):
+def collect(folder, bbox, ground=True, fixtures=True):
+    """Ground kinds, the small fixtures that stand on it, or both."""
     forward = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform
     backward = Transformer.from_crs("EPSG:5186", "EPSG:4326", always_xy=True).transform
     region = transform(forward, box(*bbox))
     features = []
     for dataset, (kind, kept) in DATASETS.items():
+        if not (ground if kind in GROUND else fixtures):
+            continue
         for row, geometry, record in shapes(folder / f"{dataset}.bin", region, backward):
             if dataset in ONLY and record[ONLY[dataset][0]] != ONLY[dataset][1]:
                 continue
@@ -63,6 +68,8 @@ def collect(folder, bbox):
             features.append({"type": "Feature", "id": f"{kind}/{row}", "properties": {
                 "kind": kind, **{name: record[key] for key, name in kept.items() if record.get(key) not in (None, "", 0, 0.0)}},
                 "geometry": mapping(rounded)})
+    if not fixtures:
+        return features
     with (folder / f"{SIGNALS}.bin").open(encoding="cp949", errors="replace", newline="") as stream:
         for index, row in enumerate(csv.DictReader(stream)):
             if row["경도"] and bbox[0] < float(row["경도"]) < bbox[2] and bbox[1] < float(row["위도"]) < bbox[3]:

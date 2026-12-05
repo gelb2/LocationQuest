@@ -10,7 +10,7 @@ export function scenePoint({ originWgs84: [lon0, lat0] }, longitude, latitude) {
 }
 
 export function livePlaces(data, configuration) {
-  const ground = groundSampler(data.elevation), [west, north, east, south] = data.manifest.bounds;
+  const ground = groundSampler(data.elevation), [west, north, east, south] = data.manifest.focus ?? data.manifest.bounds;
   function put(place, longitude, latitude) {
     const [x, z] = scenePoint(data.manifest, longitude, latitude);
     if (!(x > west && x < east && z > north && z < south)) return false;
@@ -35,7 +35,7 @@ export async function addFinishedPlaces(data, fetcher = fetch) {
     const response = await fetcher('/api/me/places', { signal: AbortSignal.timeout(2500) });
     if (response.ok) places = (await response.json()).places;
   } catch { /* Opened without the game server, or offline. */ }
-  const ground = groundSampler(data.elevation), [west, north, east, south] = data.manifest.bounds;
+  const ground = groundSampler(data.elevation), [west, north, east, south] = data.manifest.focus ?? data.manifest.bounds;
   for (const [index, { name, latitude, longitude }] of places.entries()) {
     const [x, z] = scenePoint(data.manifest, longitude, latitude);
     if (!(x > west && x < east && z > north && z < south)) continue;

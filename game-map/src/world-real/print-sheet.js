@@ -43,8 +43,8 @@ export class PrintSheet {
   }
 
   /** Paints all of it once. */
-  material(compact) {
-    const canvas = document.createElement('canvas'), ratio = compact ? .5 : 1;
+  material() {
+    const canvas = document.createElement('canvas'), ratio = 1;
     canvas.width = wide * ratio;
     canvas.height = this.height * ratio;
     const ctx = canvas.getContext('2d');
