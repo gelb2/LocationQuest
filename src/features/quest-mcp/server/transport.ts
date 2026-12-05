@@ -4,10 +4,11 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { z } from 'zod'
 import { currentQuestBrief } from '@/entities/quest/web.server'
 import { HttpError } from '@/shared/http/response'
+import { db } from '@/shared/server/postgres'
 import { limitRequests } from '@/shared/server/request-limit'
-import { ScopeNeeded } from './access'
-import { personalScope, questJoinScope, questReadScope, type McpConfig } from './authorization'
-import { registerCourseTools } from './course-tools'
+import { challenge, ScopeNeeded } from './access'
+import { chatGptClient, personalScope, questJoinScope, questReadScope, type McpConfig, type TokenActor } from './authorization'
+import { registerCourseTools, secured } from './course-tools'
 import type { PersonalMeasure } from '@/entities/quest/web.server'
 
 const maxRequestBytes = 8192
@@ -16,7 +17,7 @@ export const toolScopes: Record<string, string[]> = {
   join_course: [questReadScope, questJoinScope], create_personal_course: [questReadScope, personalScope],
 }
 
-async function readPayload(request: Request) {
+export async function readPayload(request: Request) {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json') || !request.body) {
     throw new HttpError(415, 'JSON_REQUIRED')
   }
@@ -38,62 +39,144 @@ async function readPayload(request: Request) {
   } finally {
     reader.releaseLock()
   }
+  let parsed: unknown
   try {
-    return JSON.parse(text + decoder.decode())
+    parsed = JSON.parse(text + decoder.decode())
   } catch {
     throw new HttpError(400, 'INVALID_JSON')
   }
+  // The tools need neither transport sessions nor a message batch.
+  if (Array.isArray(parsed)) throw new HttpError(400, 'MCP_BATCH_UNSUPPORTED')
+  return parsed as { id?: unknown; method?: unknown; params?: { name?: unknown } } | null
 }
 
-export async function handleQuestMcp(request: Request, config: McpConfig, actor: { accountId: string; scope: string; client: string },
-  measure: PersonalMeasure) {
-  const { accountId } = actor
-  const parsedBody = await readPayload(request)
-  // The tools need neither transport sessions nor a message batch.
-  if (Array.isArray(parsedBody)) throw new HttpError(400, 'MCP_BATCH_UNSUPPORTED')
-  const calling = parsedBody?.method === 'tools/call' ? String(parsedBody?.params?.name ?? '') : undefined
-  // Joining needs quest:join: the host gets 403 with the scope to ask the participant for, and nothing is written.
-  // Each tool's required scope must be within the token's, checked by name before the SDK runs anything. The challenge names the
-  // whole set the tool needs.
-  const granted = actor.scope.split(' '), required = toolScopes[calling ?? ''] ?? [questReadScope]
-  if (calling !== undefined && !required.every(part => granted.includes(part))) throw new ScopeNeeded(required.join(' '))
-  // Counted per account in the database, so every server process shares the count.
-  if (calling !== undefined) await limitRequests('mcp_read', accountId)
-  if (calling === 'check_plan' || calling === 'create_personal_course') await limitRequests('mcp_plan', accountId)
-  // Joining shares the hourly count of mission acceptance in the game.
-  if (calling === 'join_course') await limitRequests('accept', accountId)
-  const server = new McpServer({ name: 'locationquest', version: '0.2.0' })
-  server.registerTool('get_current_quest_brief', {
-    title: '진행 중인 미션 읽기',
-    description: '연결된 참가자의 진행 중인 미션에서 공개 문구와 촬영점 안내만 읽습니다.',
-    inputSchema: z.strictObject({}),
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, async () => {
-    const result = await currentQuestBrief(accountId).catch(() => null)
-    if (!result) return { isError: true, content: [{ type: 'text', text: '미션을 지금 읽을 수 없습니다.' }] }
-    if (result.status !== 'active_quest') {
-      const text = result.status === 'multiple_active'
-        ? '진행 중인 미션이 여러 개입니다. 게임에서 미션을 확인하세요.'
-        : '진행 중인 미션이 없습니다.'
-      return { structuredContent: result, content: [{ type: 'text', text }] }
-    }
-    return {
-      structuredContent: result,
-      content: [{ type: 'text', text: [result.place, result.instructions, '촬영 지점 · ' + result.photoPoint].join('\n') }],
-    }
-  })
-  registerCourseTools(server, config.origin, accountId, actor.client, measure)
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  })
+/** The tool a tools/call request names, or undefined for any other request. */
+export const calledTool = (body: Awaited<ReturnType<typeof readPayload>>) =>
+  body?.method === 'tools/call' ? String(body.params?.name ?? '').slice(0, 60) : undefined
+
+export type ToolOutcome = { outcome: 'ok' | 'refused' | 'failed'; code: string | null }
+type CallResult = { isError?: boolean; structuredContent?: { code?: unknown }; content?: { type: string; text?: string }[] }
+
+const failedText = '도구를 지금 실행하지 못했습니다. 잠시 뒤 다시 부르세요.'
+
+/**
+ * What became of a tools/call. A thrown error reaches the host as the SDK's message, which can be a database's: it is logged here
+ * with the tool's name and replaced by one line and the code TOOL_FAILED. Argument errors (-32602) keep the SDK's line.
+ */
+function settle(tool: string, message: { result?: CallResult; error?: { code?: number } }): ToolOutcome {
+  if (message.error) return { outcome: 'refused', code: message.error.code === -32602 ? 'INVALID_PARAMS' : 'PROTOCOL_ERROR' }
+  const result = message.result
+  if (!result?.isError) return { outcome: 'ok', code: null }
+  const code = result.structuredContent?.code
+  if (typeof code === 'string' && /^[A-Z_]{1,40}$/u.test(code)) return { outcome: 'refused', code }
+  const text = result.content?.[0]?.text ?? ''
+  if (/^MCP error -32602\b/u.test(text)) return { outcome: 'refused', code: 'INVALID_PARAMS' }
+  console.error(`MCP tool ${tool} failed: ${text.slice(0, 200)}`)
+  result.structuredContent = { code: 'TOOL_FAILED' }
+  result.content = [{ type: 'text', text: failedText }]
+  return { outcome: 'failed', code: 'TOOL_FAILED' }
+}
+
+/** A tool call's event, kept without arguments or text. Never stops the answer. */
+export async function recordToolEvent(resource: 'participant' | 'operator', actor: TokenActor, tool: string, event: ToolOutcome,
+  draftId: string | null = null) {
+  if (!/^[a-z_]{1,40}$/u.test(tool)) return
+  await db().query('SELECT record_mcp_tool_event($1, $2, $3, $4, $5, $6, $7, $8)',
+    [resource, tool, event.outcome, event.code, actor.clientId, actor.grantId, actor.accountId, draftId])
+    .catch(error => console.error(`MCP tool event not kept: ${error?.code ?? error?.name}`))
+}
+
+/**
+ * Answers one MCP request with a server built for it: no transport session, JSON responses (MCP 2025-11-25 and earlier; a request
+ * in the 2026-07-28 shape gets the SDK's 400, which tells a host that speaks both to fall back). `after` sees how a tool call ended.
+ */
+export async function serveMcp(request: Request, parsedBody: unknown, build: (server: McpServer) => void,
+  after?: (tool: string, event: ToolOutcome) => Promise<void>) {
+  const server = new McpServer({ name: 'locationquest', version: '0.3.0' }, { maxToolInputElements: 200 })
+  build(server)
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
   try {
     await server.connect(transport)
     const response = await transport.handleRequest(request, { parsedBody })
     const headers = new Headers(response.headers)
     headers.set('Cache-Control', 'private, no-store')
-    return new Response(response.body, { status: response.status, headers })
+    const tool = calledTool(parsedBody as Awaited<ReturnType<typeof readPayload>>)
+    if (tool === undefined || !headers.get('content-type')?.includes('application/json')) {
+      return new Response(response.body, { status: response.status, headers })
+    }
+    const message = await response.json().catch(() => null)
+    if (!message) return new Response(null, { status: response.status, headers })
+    const event = settle(tool, message)
+    await after?.(tool, event)
+    headers.delete('content-length')
+    return new Response(JSON.stringify(message), { status: response.status, headers })
   } finally {
     await server.close()
   }
+}
+
+/**
+ * ChatGPT asks the person to connect again from a tool result carrying the challenge, not from the HTTP status: an error result with
+ * `_meta["mcp/www_authenticate"]`. Other hosts get 403 and the WWW-Authenticate header. [ChatGPT 인가](https://developers.openai.com/apps-sdk/build/auth)
+ */
+export function scopeResult(config: McpConfig, id: unknown, scope: string, metadata = config.metadata) {
+  const description = scope.includes(questJoinScope) ? '코스에 참가하려면 참가 권한으로 다시 연결하세요.'
+    : scope.includes(personalScope) ? '개인 코스를 만들려면 개인 코스 권한으로 다시 연결하세요.' : '권한을 다시 승인하세요.'
+  return Response.json({
+    jsonrpc: '2.0', id: id ?? null,
+    result: {
+      isError: true, structuredContent: { code: 'INSUFFICIENT_SCOPE', scope }, content: [{ type: 'text', text: description }],
+      _meta: { 'mcp/www_authenticate': [challenge(config, 'insufficient_scope', scope, description, metadata)] },
+    },
+  }, { headers: { 'Cache-Control': 'private, no-store' } })
+}
+
+const brief = z.looseObject({
+  status: z.enum(['active_quest', 'multiple_active', 'no_active_quest']),
+  place: z.string().max(200).optional(), instructions: z.string().max(500).optional(), photoPoint: z.string().max(200).optional(),
+})
+
+export async function handleQuestMcp(request: Request, config: McpConfig, actor: TokenActor, measure: PersonalMeasure) {
+  const { accountId } = actor
+  const parsedBody = await readPayload(request)
+  const calling = calledTool(parsedBody)
+  // Each tool's required scope must be within the token's, checked by name before the SDK runs anything. The challenge names the
+  // whole set the tool needs; nothing is written.
+  const granted = actor.scope.split(' '), required = toolScopes[calling ?? ''] ?? [questReadScope]
+  if (calling !== undefined && !required.every(part => granted.includes(part))) {
+    await recordToolEvent('participant', actor, calling, { outcome: 'refused', code: 'INSUFFICIENT_SCOPE' })
+    if (chatGptClient(actor)) return scopeResult(config, parsedBody?.id, required.join(' '))
+    throw new ScopeNeeded(required.join(' '))
+  }
+  // Counted per account in the database, so every server process shares the count.
+  if (calling !== undefined) await limitRequests('mcp_read', accountId)
+  if (calling === 'check_plan' || calling === 'create_personal_course') await limitRequests('mcp_plan', accountId)
+  // Joining shares the hourly count of mission acceptance in the game.
+  if (calling === 'join_course') await limitRequests('accept', accountId)
+  return serveMcp(request, parsedBody, server => {
+    server.registerTool('get_current_quest_brief', {
+      title: '진행 중인 미션 읽기',
+      description: '연결된 참가자의 진행 중인 미션에서 공개 문구와 촬영점 안내만 읽습니다.',
+      _meta: secured(questReadScope),
+      inputSchema: z.strictObject({}),
+      outputSchema: brief,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    }, async () => {
+      const result = await currentQuestBrief(accountId).catch(() => null)
+      if (!result) return { isError: true, structuredContent: { code: 'UNAVAILABLE' }, content: [{ type: 'text', text: '미션을 지금 읽을 수 없습니다.' }] }
+      if (result.status !== 'active_quest') {
+        const text = result.status === 'multiple_active'
+          ? '진행 중인 미션이 여러 개입니다. 게임에서 미션을 확인하세요.'
+          : '진행 중인 미션이 없습니다.'
+        return { structuredContent: result, content: [{ type: 'text', text }] }
+      }
+      return {
+        structuredContent: result,
+        content: [{ type: 'text', text: [result.place, result.instructions, '촬영 지점 · ' + result.photoPoint].join('\n') }],
+      }
+    })
+    registerCourseTools(server, config.origin, actor, measure)
+  }, async (tool, event) => {
+    if (event.outcome !== 'ok') await recordToolEvent('participant', actor, tool, event)
+  })
 }

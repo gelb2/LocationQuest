@@ -55,5 +55,5 @@ vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web
 
 1. 조정자가 다른 이유로 걸어 둔 보류 파일(`<팀 상태 폴더>/hold-release`)이 있으면 사유가 끝났는지 확인하고 지운다.
 2. `bash .agents/team/unhold.sh <적용한 판본> "<제목>"`을 실행한다. 판본 없이 `unhold.sh "<제목>"`을 부르면 릴리스가 3을 대신 한다. `develop needs migration`이나 더 큰 판본이 나오면 그사이 새 마이그레이션이 들어온 것이다. 1부터 다시 한다.
-3. 운영 주소의 `/api/health`가 200이고 응답의 `schema`가 `true`인지 본다. 운영 주소가 Vercel 로그인으로 보호된 동안에는 [Safari 도구](../../team/tools/safari.py)로 새 창을 열어 보고 그 창만 닫는다.
+3. 운영 도메인의 `/api/health`가 200이고 응답의 `schema`가 `true`인지 본다. 운영 도메인은 2026-12-06부터 로그인 없이 열리므로 `curl -s https://locationquest-self.vercel.app/api/health`로 읽는다. 로그인 보호가 있는 배포 주소를 볼 때만 [Safari 도구](../../team/tools/safari.py)로 새 창을 열어 보고 그 창만 닫는다.
 4. 적용한 판본, 드리즐 기록 수, 영향 행 수, 확인 결과를 [서버 작업 기록](../../../evidence/server-record.md)에 남긴다.

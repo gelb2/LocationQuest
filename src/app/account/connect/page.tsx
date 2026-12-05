@@ -39,6 +39,8 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
     {/* The host the answer goes to comes first, once (MCP 기술 검토 H1). */}
     <dl className="connect-facts">
       <dt>돌아갈 곳</dt><dd className="host">{facts.redirectHost}</dd>
+      {request.clientHost && <><dt>앱 정보 문서</dt><dd className="host">{request.clientHost}</dd></>}
+      {request.resource === config.operatorResource && <><dt>연결 기간</dt><dd>12시간 뒤 끝납니다</dd></>}
     </dl>
     {!facts.knownHost && <p role="alert">{facts.loopback ? '이 컴퓨터의 프로그램으로 돌아갑니다.' : 'Claude나 ChatGPT가 아닌 곳으로 돌아갑니다.'} 직접 연결을 시작한 앱인지 확인하세요.</p>}
     <p className="client"><strong>{request.clientName}</strong>(앱이 밝힌 이름, 확인하지 않음) 앱이 내 LocationQuest 기록에 연결하려고 합니다.</p>

@@ -65,7 +65,7 @@ GRANT SELECT ON
   quest_issues, quest_missed_attempts, quest_skips, capture_sessions, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
   course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, race_friends, screen_failures, schema_migrations,
   source_snapshots, place_candidates, operator_enrollment_audit, quest_course_draft_revisions, operations_settings, operations_settings_audit,
-  mcp_clients, mcp_grants, job_runs, program_invite_redemptions, place_features, action_templates, personal_courses
+  mcp_clients, mcp_grants, job_runs, program_invite_redemptions, place_features, action_templates, personal_courses, mcp_tool_events
 TO :"lq_web_role";
 
 GRANT SELECT (account_id, nickname, operator_ready, enroll_expires_at) ON account_credentials TO :"lq_web_role";
@@ -104,7 +104,8 @@ GRANT EXECUTE ON FUNCTION
   change_operations_settings(uuid,integer,boolean,boolean,boolean,text),
   mcp_register_client(text,text,text[]), mcp_approve(uuid,text,text,text,text,text,bytea),
   mcp_exchange_code(bytea,text,text,text,text,bytea,bytea,integer,integer), mcp_refresh(bytea,text,text,bytea,bytea,integer,integer),
-  mcp_token_account(bytea,text), mcp_revoke(bytea,text), mcp_disconnect(uuid,uuid), retry_evidence_inspection(uuid,uuid,text),
+  mcp_token_account(bytea,text), mcp_revoke(bytea,text), mcp_disconnect(uuid,uuid), mcp_keep_metadata_client(text,text,text[]),
+  mcp_token_grant(bytea,text), mcp_token_seconds(bytea), record_mcp_tool_event(text,text,text,text,text,uuid,uuid,uuid), retry_evidence_inspection(uuid,uuid,text),
   set_place_availability(uuid,uuid,boolean,text,boolean), pause_places(uuid,uuid[],uuid[],text,boolean),
   create_program_invite(uuid,uuid,uuid,bytea,integer,timestamptz), revoke_program_invite(uuid,uuid,text), redeem_program_invite(uuid,bytea),
   program_invite_state(bytea), check_place_feature(uuid,uuid,integer,text), add_place_feature(uuid,uuid,text,text,text)

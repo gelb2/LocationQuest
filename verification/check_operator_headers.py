@@ -42,7 +42,13 @@ def check_operator_headers(request):
     headers = {name.lower(): value for name, value in headers.items()}
     nonce = re.search(r"'nonce-([A-Za-z0-9+/=]+)'", headers["content-security-policy"]).group(1)
     assert status == 200 and all(script.get("nonce") == nonce for script in Scripts(html).scripts)
-    assert "camera=(self)" in headers["permissions-policy"] and headers["x-content-type-options"] == "nosniff"
+    assert "camera=()" in headers["permissions-policy"] and "geolocation=(self)" in headers["permissions-policy"] and headers["x-content-type-options"] == "nosniff"
+    # Only the mission and the phone check may use the camera; links to them load the page anew.
+    for path in ("/quests/00000000-0000-4000-8000-000000000000", "/check"):
+        policy = {name.lower(): value for name, value in request("GET", path)[1].items()}["permissions-policy"]
+        assert "camera=(self)" in policy and "geolocation=(self)" in policy, (path, policy)
+    for path in ("/ranking", "/account", "/places/report", "/runs/00000000-0000-4000-8000-000000000000", "/no-such-page"):
+        assert "camera=()" in {name.lower(): value for name, value in request("GET", path)[1].items()}["permissions-policy"], path
     # The visitor home made ahead at the web origin: one page for every visitor, so no nonce. A session cookie or the query the home
     # reads gets the page rendered for the request, and a request cannot mark itself as a visitor.
     seen = []
