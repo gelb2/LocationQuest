@@ -4,7 +4,7 @@ import { connection } from 'next/server'
 import { serviceProvider } from '@/shared/server/provider'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 
-export const metadata = { title: '개인정보 처리방침' }
+export const metadata = { title: '개인정보 처리방침', description: 'LocationQuest가 저장하는 정보와 보관 기간, 지우는 방법입니다.' }
 
 export default async function Privacy() {
   await connection()

@@ -37,7 +37,7 @@ export function CoursePicker({ courses, near: wanted = '' }: { courses: ListedCo
       <img src="/maps/city.webp" width={cityMap.width} height={cityMap.height} alt="경기도 광주시 지도" loading="lazy" />
       {Object.entries(courseRegions).map(([name, at]) => {
         const count = courses.filter(course => course.region === name).length
-        return count > 0 && <button key={name} type="button" className="secondary" aria-pressed={region === name}
+        return count > 0 && <button key={name} type="button" className="secondary" aria-pressed={region === name} aria-label={`${name} ${count}개 코스`}
           style={{ left: at.left + '%', top: at.top + '%' }} onClick={() => setRegion(region === name ? '' : name)}>{name} {count}</button>
       })}
     </div>}
