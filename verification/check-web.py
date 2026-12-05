@@ -557,6 +557,7 @@ def verify(port):
                 subprocess.run(["node", "--no-warnings", "verification/check-help-and-errors.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=90)
                 subprocess.run(["node", "verification/check-taps.mjs", origin], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 subprocess.run(["node", "verification/check-sound.mjs"], cwd=ROOT, check=True, timeout=90)
+                subprocess.run(["node", "verification/check-page-policies.mjs", origin], cwd=ROOT, check=True, timeout=300)
                 subprocess.run(["node", "verification/check-search-meta.mjs", origin], cwd=ROOT, check=True, timeout=45)
                 subprocess.run(["node", "--no-warnings", "verification/check-course-facts.mjs"], cwd=ROOT, check=True, timeout=45)
                 subprocess.run(["node", "--no-warnings", "verification/check-draft-walks.mjs"], cwd=ROOT, check=True, timeout=60)
@@ -668,7 +669,10 @@ if __name__ == "__main__":
     check_migration_tool()
     check_team_artifacts(browser=os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1")
     from check_team_queue import check_team_queue; check_team_queue()
+    subprocess.run(["node", "verification/check-machine-lock.mjs"], cwd=ROOT, check=True, timeout=60)
+    subprocess.run(["node", "--no-warnings", "verification/check-owner-variables.mjs"], cwd=ROOT, check=True, timeout=60)
     verify(port)
-    # After the app and its database have stopped, so the frame times have the Mac to themselves.
+    # After the app and its database have stopped. The check waits for any other frame check on this Mac, and measures a disturbed
+    # run again once the Mac is quiet, for up to 20 minutes each.
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
-        subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, check=True, timeout=300)
+        subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, check=True, timeout=2700)

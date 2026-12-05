@@ -262,6 +262,27 @@ esac
         retention.remove(team / "log-graphics/s3/gone.py", notes, "test", team / "retention-log")
         retention.remove(team / "log-graphics/gone-folder", notes, "test", team / "retention-log")
         assert notes == [] and len((team / "retention-log").read_text().splitlines()) == len(log)
+        # A waiting ship's worktree copy is not a report: with it the reports looked over the limit whenever ships waited.
+        quiet_team = base / "state-ships"
+        write(quiet_team / "log-graphics/old.jpg", 300_000, old)
+        write(quiet_team / f"runs/server-20261206-000000-{os.getpid()}/ship/node_modules/big", 2_000_000, old)
+        write(quiet_team / f"runs/server-20261206-000000-{os.getpid()}/logs/web", 10, old)
+        out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(quiet_team), str(main), "--limit-mb", "0.5"],
+                             env=env, capture_output=True, text=True, timeout=300)
+        assert out.returncode == 0 and (quiet_team / "log-graphics/old.jpg").exists() and "reports 0MB" in out.stdout, out.stdout + out.stderr
+        # A build stays while a process works in its worktree, as a server or a check does between the files it reads.
+        write(server / "game-map/dist/index.js", 300_000, old)
+        working = subprocess.Popen(["python3", "-c", "import time; print('in', flush=True); time.sleep(120)"], cwd=server, stdout=subprocess.PIPE, text=True)
+        try:
+            assert working.stdout.readline().strip() == "in"
+            retention_run = ["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--limit-mb", "0.1"]
+            out = subprocess.run(retention_run, env=env, capture_output=True, text=True, timeout=300)
+            assert out.returncode == 0 and (server / "game-map/dist/index.js").exists(), out.stdout + out.stderr
+        finally:
+            working.terminate()
+            working.wait(timeout=30)
+        out = subprocess.run(retention_run, env=env, capture_output=True, text=True, timeout=300)
+        assert out.returncode == 0 and not (server / "game-map/dist").exists(), out.stdout + out.stderr
 
         # 3. SIGTERM to a check closes its Playwright Chromium: no browser process and no profile folder stay.
         if browser:
@@ -285,7 +306,7 @@ esac
           "브랜치와 파일 사이에서 멈춘 일은 다음 실행이 마쳤으며, 겹치는 수정이 있으면 움직이지 않았습니다.")
     print("팀 실행 폴더: 성공·실패·Ctrl-C·SIGTERM 뒤 로그는 역할의 마지막 성공·실패로 남고 실행 폴더는 지웠습니다. 실행이 띄운 프로세스가 남으면 폴더를 두고 알렸습니다. "
           "보관 상한을 넘으면 다시 만들 수 있는 빌드와 오래된 캡처·로그만 지우고 지운 경로와 크기를 기록했으며, 최근 것·원천 자료나 표시가 든 폴더·"
-          "열거나 인수로 쓰는 폴더·스크립트·소스·마지막 로그는 남겼고, 그사이 없어진 파일은 건너뛰었습니다."
+          "열거나 인수로 쓰는 폴더·프로세스가 일하는 작업 폴더의 빌드·스크립트·소스·마지막 로그는 남겼고, 그사이 없어진 파일은 건너뛰었습니다."
           + (" SIGTERM을 받은 검사가 Playwright Chromium을 닫아 프로세스와 프로필 폴더가 남지 않았습니다." if browser else ""))
 
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # unhold.sh [<applied version>] "<제목>" — run in the main checkout. Waits for a running ship and follows develop.
-# With a version: the coordinator brought production's database there in the SQL editor; releases only when develop needs nothing newer.
-# Without: releases through the migrate.yml workflow, for instance after the NEON_OWNER_DATABASE_URL secret was added.
+# With a version: the coordinator brought production's database there by hand; releases only when develop needs nothing newer.
+# Without: the release applies what develop needs from this Mac (vercel env run -e production), as a ship does.
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/common.sh"
 if [ -n "$2" ]; then VERSION=$1 TITLE=$2; else VERSION="" TITLE=$1; fi
 [ -n "$TITLE" ] && { [ -z "$VERSION" ] || [[ "$VERSION" =~ ^[0-9]+$ ]]; } || { echo 'usage: unhold.sh [<applied version>] "<title>"'; exit 1; }

@@ -26,10 +26,20 @@ function policyFor(scripts: string, operator: boolean) {
   ].join('; ')
 }
 
+// Pages rendered for each request. Any other path that reaches the proxy gets the not-found page, made ahead like the visitor home.
+// The router matches the path as it comes: an escaped letter (`/%72anking`) or `/index` is not found either.
+const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|runs\/|quests\/|places\/report$|check$|admin(?:\/|$))/u
+
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
   // Only in place of `/`.
   if (pathname.startsWith('/visitor/')) return new NextResponse(null, { status: 404 })
+  if (!rendered.test(pathname)) {
+    // The not-found page cannot carry a nonce for each response either, and shows nothing from the request.
+    const response = NextResponse.next()
+    response.headers.set('Content-Security-Policy', policyFor("'self' 'unsafe-inline'", false))
+    return response
+  }
   const origin = webOrigin()
   const forwarded = new Headers(request.headers)
   forwarded.delete(visitorMark)
@@ -52,5 +62,6 @@ export function proxy(request: NextRequest) {
   return response
 }
 
-// Pages rendered for each request, and the visitor home. A prerendered page cannot carry the nonce, so its scripts would not run.
-export const config = { matcher: ['/', '/visitor/:path*', '/account/:path*', '/privacy', '/location-terms', '/ranking', '/runs/:path*', '/quests/:path*', '/places/report', '/check', '/admin/:path*'] }
+// Every page: not Next's files, the API, the map, the MCP routes or a file with an extension, which next.config.mjs answers for.
+// A page rendered for each request gets a nonce; a prerendered page cannot carry one, so `rendered` lists the pages that can.
+export const config = { matcher: ['/((?!_next/|api/|game-map/|mcp$|\\.well-known/|.*\\.[A-Za-z0-9]+$).*)'] }

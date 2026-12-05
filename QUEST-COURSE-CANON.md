@@ -48,7 +48,7 @@ node scripts/register-area-course.mjs db/places <운영 계정 ID>
 node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish
 ```
 
-DB 비밀번호 없이 SQL 편집기에서 등록할 때는 다음 순서로 실행한다. 작업 순서는 [코스 등록 스킬](.agents/skills/register-locationquest-course/SKILL.md)에 있다. `--publish`를 뺀 SQL은 같은 내용을 실행하고 되돌린 뒤 `미리 보기를 마치고 되돌렸습니다`를 표시한다.
+운영 DB는 2026-12-06부터 조정자의 맥에서 `vercel env run -e production -- node scripts/register-area-course.mjs db/places <등록 계정 ID> [--publish]`로 직접 등록한다. [코스 등록 스킬](.agents/skills/register-locationquest-course/SKILL.md) 아래 SQL 편집기 방법은 이전 Neon 프로젝트에서 쓴 기록이다. DB 비밀번호 없이 SQL 편집기에서 등록할 때는 다음 순서로 실행한다. 작업 순서는 [코스 등록 스킬](.agents/skills/register-locationquest-course/SKILL.md)에 있다. `--publish`를 뺀 SQL은 같은 내용을 실행하고 되돌린 뒤 `미리 보기를 마치고 되돌렸습니다`를 표시한다.
 
 1. `node scripts/register-area-course.mjs db/places --sql`이 출력한 조회문을 편집기에서 실행하고 결과를 `result.txt`에 저장한다. 편집기 화면 전체를 복사해도 된다.
 2. `node scripts/register-area-course.mjs db/places --state result.txt --publish`가 출력한 SQL을 편집기에서 실행한다.
