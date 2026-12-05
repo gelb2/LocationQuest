@@ -81,8 +81,8 @@
       "latitude": 37.410834,
       "longitude": 127.2553,
       "address": "경기도 광주시 경안안길58번길",
-      "walkMeters": 320,
-      "durationSeconds": 660,
+      "walkMeters": 250,
+      "durationSeconds": 600,
       "path": [
         [37.411129, 127.257612],
         [37.411144, 127.257463],
@@ -108,8 +108,8 @@
       "latitude": 37.41078,
       "longitude": 127.254158,
       "address": "경기도 광주시 경안안길58번길",
-      "walkMeters": 490,
-      "durationSeconds": 780,
+      "walkMeters": 190,
+      "durationSeconds": 600,
       "path": [
         [37.410834, 127.2553],
         [37.410968, 127.255316],
@@ -128,8 +128,8 @@
       "latitude": 37.41396,
       "longitude": 127.257102,
       "address": "경기도 광주시 파발로",
-      "walkMeters": 750,
-      "durationSeconds": 1020,
+      "walkMeters": 560,
+      "durationSeconds": 840,
       "path": [
         [37.41078, 127.254158],
         [37.411286, 127.254188],
@@ -180,8 +180,8 @@
       "latitude": 37.413234,
       "longitude": 127.262718,
       "address": "경기도 광주시 목현천 자전거길",
-      "walkMeters": 330,
-      "durationSeconds": 660,
+      "walkMeters": 240,
+      "durationSeconds": 600,
       "path": [
         [37.413579, 127.26045],
         [37.413479, 127.260578],
