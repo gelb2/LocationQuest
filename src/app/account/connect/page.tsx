@@ -1,7 +1,7 @@
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import { AccountForm } from '@/features/anonymous-account'
 import { ConnectAnswer, scopeName } from '@/features/quest-mcp'
-import { mcpConfig, readAuthorizationRequest } from '@/features/quest-mcp/web.server'
+import { mcpConfig, readAuthorizationRequest, redirectFacts } from '@/features/quest-mcp/web.server'
 import { readActor } from '@/shared/server/auth'
 
 export const metadata = { title: 'AI 연결', robots: { index: false } }
@@ -16,17 +16,19 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
   const config = mcpConfig()
   if (!config) notFound()
   const read = await readAuthorizationRequest(config, new URLSearchParams(query)).catch(() => undefined)
-  if (read && 'redirect' in read) redirect(read.redirect)
-  if (!read) return <section className="sheet connect">
+  // A bad request is shown here and never sent back to an address it names (MCP 기술 검토 H1).
+  if (!read || 'error' in read) return <section className="sheet connect">
     <h1>AI 연결</h1>
     <p role="status">연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.</p>
   </section>
-  const actor = await readActor(), { request } = read
+  const actor = await readActor(), { request } = read, facts = redirectFacts(request.redirectUri)
   return <section className="sheet connect">
     <h1>AI 연결</h1>
-    <p className="client"><strong>{request.clientName}</strong> 앱이 내 LocationQuest 기록에 연결하려고 합니다.</p>
+    <p className="host">{facts.redirectHost}</p>
+    {!facts.knownHost && <p role="alert">{facts.loopback ? '이 컴퓨터의 프로그램으로 돌아갑니다.' : 'Claude나 ChatGPT가 아닌 곳으로 돌아갑니다.'} 직접 연결을 시작한 앱인지 확인하세요.</p>}
+    <p className="client"><strong>{request.clientName}</strong>(앱이 밝힌 이름, 확인하지 않음) 앱이 내 LocationQuest 기록에 연결하려고 합니다.</p>
     <dl className="connect-facts">
-      <dt>돌아갈 곳</dt><dd className="host">{new URL(request.redirectUri).host}</dd>
+      <dt>돌아갈 곳</dt><dd className="host">{facts.redirectHost}</dd>
       <dt>허락하는 일</dt><dd>{scopeName(request.scope)}</dd>
     </dl>
     {actor ? <>

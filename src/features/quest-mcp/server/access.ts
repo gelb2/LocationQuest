@@ -19,6 +19,7 @@ export async function mcpActor(config: McpConfig, request: Request) {
   const origin = request.headers.get('origin')
   if (origin && origin !== config.origin) throw new HttpError(403, 'ORIGIN_DENIED')
   const { accountId, scope, client } = await tokenAccount(config, request)
-  if (participantScope(scope) !== scope.trim()) throw new ScopeNeeded(questReadScope)
+  // A token with a scope this resource never grants is not one of its tokens: invalid_token, not insufficient_scope.
+  if (participantScope(scope) !== scope.trim()) throw new HttpError(401, 'INVALID_TOKEN')
   return { accountId, scope: scope.trim(), client }
 }

@@ -11,6 +11,10 @@ import { registerCourseTools } from './course-tools'
 import type { PersonalMeasure } from '@/entities/quest/web.server'
 
 const maxRequestBytes = 8192
+/** The scopes each tool needs; tools not listed need quest:read. */
+export const toolScopes: Record<string, string[]> = {
+  join_course: [questReadScope, questJoinScope], create_personal_course: [questReadScope, personalScope],
+}
 
 async function readPayload(request: Request) {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json') || !request.body) {
@@ -49,9 +53,10 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
   if (Array.isArray(parsedBody)) throw new HttpError(400, 'MCP_BATCH_UNSUPPORTED')
   const calling = parsedBody?.method === 'tools/call' ? String(parsedBody?.params?.name ?? '') : undefined
   // Joining needs quest:join: the host gets 403 with the scope to ask the participant for, and nothing is written.
-  const granted = actor.scope.split(' ')
-  if (calling === 'join_course' && !granted.includes(questJoinScope)) throw new ScopeNeeded([questReadScope, questJoinScope, ...granted.filter(part => part === personalScope)].join(' '))
-  if (calling === 'create_personal_course' && !granted.includes(personalScope)) throw new ScopeNeeded([...granted, personalScope].join(' '))
+  // Each tool's required scope must be within the token's, checked by name before the SDK runs anything. The challenge names the
+  // whole set the tool needs.
+  const granted = actor.scope.split(' '), required = toolScopes[calling ?? ''] ?? [questReadScope]
+  if (calling !== undefined && !required.every(part => granted.includes(part))) throw new ScopeNeeded(required.join(' '))
   // Counted per account in the database, so every server process shares the count.
   if (calling !== undefined) await limitRequests('mcp_read', accountId)
   if (calling === 'check_plan' || calling === 'create_personal_course') await limitRequests('mcp_plan', accountId)

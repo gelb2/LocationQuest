@@ -82,7 +82,7 @@ def check_mcp_courses(request, query, origin, run_id):
         assert query("SELECT count(*) FROM quest_issues") == issues
         # A token of another resource or scope is refused before any tool runs.
         query(f"UPDATE mcp_grants SET scope = 'cms:draft' WHERE account_id = '{account}' AND scope = 'quest:read'")
-        assert rpc(read, "tools/list")[0] == 403
+        assert rpc(read, "tools/list")[0] == 401  # a scope this resource never grants: invalid_token
     finally:
         query(f"""DELETE FROM mcp_tokens WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE account_id = '{account}');
                   DELETE FROM mcp_grants WHERE account_id = '{account}'; DELETE FROM mcp_clients WHERE client_id = '{client}';

@@ -6,7 +6,7 @@ export function openly(response: Response) {
   headers.set('Access-Control-Allow-Origin', '*')
   headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
   headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Mcp-Protocol-Version')
-  headers.set('Access-Control-Expose-Headers', 'WWW-Authenticate')
+  headers.set('Access-Control-Expose-Headers', 'WWW-Authenticate, Retry-After')
   headers.set('Cache-Control', 'no-store')
   return new Response(response.body, { status: response.status, headers })
 }

@@ -10,7 +10,13 @@ export function json(body: unknown, status = 200) {
 }
 
 export function errorResponse(error: unknown) {
-  if (error instanceof HttpError) return json({ code: error.code }, error.status)
+  if (error instanceof HttpError) {
+    const response = json({ code: error.code }, error.status)
+    // A limit says when the count starts again.
+    const after = (error as HttpError & { retryAfter?: number }).retryAfter
+    if (after) response.headers.set('Retry-After', String(after))
+    return response
+  }
   // Messages and details can hold submitted values. The SQL state and routine name cannot.
   const { code, routine, name } = error instanceof Error ? error as Error & { code?: string; routine?: string } : {}
   console.error('LocationQuest request failed', name ?? typeof error, code ?? '', routine ?? '')

@@ -52,7 +52,7 @@ export async function reviewPlan(plan: PersonalPlan, measure: PersonalMeasure) {
   const ids = plan.stops.map(stop => stop.placeId.toLowerCase())
   const places = await publicPlaces([...new Set(ids)])
   const unknown = [...new Set(ids.filter(id => !places.has(id)))]
-  if (unknown.length) throw new PersonalRefusal('UNKNOWN_PLACE', { placeIds: unknown })
+  if (unknown.length) throw new PersonalRefusal('UNKNOWN_PLACE', { rejected: { placeIds: unknown } })
   const features = plan.stops.flatMap((stop, index) => stop.featureId ? [{ id: stop.featureId.toLowerCase(), place: ids[index] }] : [])
   if (features.length) {
     const { rows } = await db().query<{ id: string; place: string }>(
@@ -60,7 +60,7 @@ export async function reviewPlan(plan: PersonalPlan, measure: PersonalMeasure) {
       [features.map(feature => feature.id)])
     const confirmed = new Set(rows.map(row => row.id + ':' + row.place))
     const missing = features.filter(feature => !confirmed.has(feature.id + ':' + feature.place)).map(feature => feature.id)
-    if (missing.length) throw new PersonalRefusal('UNVERIFIED_FEATURE', { featureIds: missing })
+    if (missing.length) throw new PersonalRefusal('UNVERIFIED_FEATURE', { rejected: { featureIds: missing } })
   }
   const stops = ids.map(id => places.get(id)!)
   const blockers: PersonalBlocker[] = []

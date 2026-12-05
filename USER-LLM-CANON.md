@@ -94,6 +94,26 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 
 [MCP 검사](verification/check_mcp_lab.py)는 일회용 앱에서 발견 문서, 등록 주소 검사, 승인·거절, PKCE와 코드 재사용, 갱신 회전과 재사용, 호스트 철회와 게임에서 끊기, 만료·닫은 계정·추가 권한, 헤더 밖 토큰과 게임 API 재사용, 공식 SDK 조회, 호출 상한, 해시만 저장과 로그 미노출, 게임 DB 쓰기 0건을 확인한다.
 
+### 기술 검토 반영 (2026-12-06)
+
+사용자 지시로 MCP 연동을 따로 기술 검토했다(기준: MCP 2026-07-28 인가·Streamable HTTP·보안 모범 사례, Claude·ChatGPT 공식 문서). 해시만 저장, PKCE S256, `resource` 묶기, 돌아갈 주소 정확 비교, 갱신 회전, 토큰 전달 없음, 상태 없는 JSON 전송, 401과 `WWW-Authenticate`는 맞다고 확인받았다. 고친 것:
+
+- **동의 전 되돌려 보내지 않는다(H1).** `/api/oauth/authorize`는 늘 같은 질의로 연결 화면에 보낸다. 모르는 클라이언트·주소를 포함한 모든 잘못은 연결 화면에 보이고(`GET /api/oauth/consent`가 400 `{ code }`), 요청이 적은 주소로는 보내지 않는다. 참가자가 연결하거나 거절한 뒤에만 그 앱의 주소로 간다.
+- **연결 화면(H1).** 돌아갈 호스트를 맨 위에 쓰고 앱 이름은 `앱이 밝힌 이름, 확인하지 않음`으로 보인다. `claude.ai`·`chatgpt.com`이 아니면 경고를, 이 컴퓨터 주소면 그 사실을 보인다. `GET /api/oauth/consent`가 `{ client, clientVerified: false, redirectHost, knownHost, loopback, scopes }`를 준다.
+- **등록(H1·H2·L3).** Claude·Anthropic·ChatGPT·OpenAI·LocationQuest로 보이는 이름은 돌아갈 주소가 모두 그 제품의 호스트일 때만 받는다(LocationQuest는 받지 않는다). 방향을 바꾸는 제어 문자(U+202A~202E, U+2066~2069 등)도 거절한다. 같은 이름과 주소 묶음은 먼저 등록한 클라이언트를 돌려준다. 다른 인증 방식을 청하면 `none`으로 답한다.
+- **호출 상한(H2·L2).** 토큰 요청은 클라이언트마다 시간당 120번(클라이언트 ID가 없으면 통신망), 등록은 통신망마다 시간당 300번이다. AI 앱들은 같은 나가는 주소를 함께 쓴다. MCP 경로의 401은 통신망마다 시간당 300번까지 센다. 넘으면 429와 `Retry-After`, 인가 서버 경로는 `{ error: "temporarily_unavailable" }`이다.
+- **동시 갱신(M1).** 바로 앞에 쓴 갱신 토큰이 60초 안에 한 번 더 오면 연결을 끊지 않고 새 쌍을 준다. 더 새 갱신 토큰을 쓴 뒤 옛 토큰이 오면 그 연결을 끊는다. [마이그레이션 049](db/migrations/049_mcp_review_fixes.sql)
+- **`iss`(M3).** 인가 응답은 코드든 `access_denied`든 `iss`(게임 주소)를 붙인다. 발견 문서에 `authorization_response_iss_parameter_supported: true`.
+- **이 컴퓨터 주소의 포트(M5).** 등록한 `http://127.0.0.1`·`localhost`·`[::1]` 주소는 포트만 달라도 같은 주소로 본다. 경로와 질의는 같아야 한다.
+- **돌아올 주소(M6).** 로그인 뒤 `/account/connect?<질의>`로 돌아온다(1,800자까지).
+- **내 기록의 AI 연결(M7).** 끝나지 않았고 유효한 토큰이 남은 연결만 보인다. 30일 쓰지 않으면 갱신 토큰이 끝나 목록에서 빠진다. 20개씩 `?before=<마지막 createdAt>`으로 이어 읽고, `DELETE /api/me/ai-connections?all=1`이 모두 끊는다. 같은 계정이 같은 앱을 다시 승인하면 앞 연결이 끝난다.
+- **권한(L1·M2).** 이 리소스가 주지 않는 권한이 섞인 토큰은 401 `invalid_token`이다. 도구마다 필요한 권한이 토큰에 모두 있는지 SDK보다 먼저 이름으로 보고, 모자라면 403과 그 도구가 필요한 권한 전체(`scope="quest:read quest:join"`)를 준다. 도구는 목록에 늘 보인다. 승인 요청은 `quest:read quest:join`을 함께 청하고, 연결 화면이 참가를 끈 채 보내면(`POST /api/oauth/consent`의 `scopes`) `quest:read`만 승인한다. 도구마다 ChatGPT용 `_meta.securitySchemes`를 단다.
+- **도구 답(S3).** 거절은 `isError`와 `structuredContent { code, rejected, … }`, 다음에 할 일 한 줄이다(예: `find_courses가 돌려준 courseId만 쓰세요.`). 설명도 그렇게 적는다.
+- **발견 문서(L8).** 보호 리소스 문서를 `/.well-known/oauth-protected-resource`에도 둔다. MCP 주소는 정확히 `<게임 주소>/mcp`이다(끝 `/` 없음).
+- **저장하지 않는 값(L9).** ChatGPT가 보내는 `_meta["openai/userLocation"]` 같은 위치 값은 읽지도 저장하지도 않는다.
+
+남은 것: 클라이언트 ID 메타데이터 문서(CIMD, M4)와 그 SSRF 막기, 도구의 `outputSchema`와 오류 기록(L5), 2026-07-28 형식 요청과 이전 형식 대체 시험(L11), `check_plan` 결과에 계정에 묶은 HMAC 계획 서명, ChatGPT의 `_meta["mcp/www_authenticate"]` 도전, 연결 화면의 SNS 로그인과 익명 계정 안내·참가 끄기 스위치(product), 운영 MCP(S5)의 H3 조건(12시간 절대 수명, 알려진 호스트나 CIMD만, 호출마다 역할·계정·인증 앱 등록 확인, `save_draft`마다 연결·클라이언트 기록과 저장 직전 재검사). 운영 주소에서 MCP(`LOCATIONQUEST_MCP=on`)를 켜는 일은 사용자 결정이고, H1·H2·M1·M6를 고치기 전에는 켜지 않는다(C1). 시험은 Claude Code CLI의 이 컴퓨터 주소나 로컬 DB에 붙인 터널로 한다.
+
 ## 운영 후보 검사
 
 실제 HTTPS 게임 주소를 지정해 `node scripts/check-mcp-deployment.mjs <게임 주소>`를 실행한다. 인가 서버가 게임 주소와 다르면 두 번째 인수로 준다. 승인 전 도구 응답의 401 안내, 대상 리소스와 권한, 인가 서버 발견 문서, PKCE S256, 클라이언트 등록 방식, 토큰 철회 주소를 검사한다. `LOCATIONQUEST_MCP=on`으로 켠 배포에서 이 검사가 통과한 뒤 AI 호스트에 주소를 알린다. 허용한 동일 인가 서버 출처에 있는 주소만 사용한다. [MCP HTTP 인가](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) · [ChatGPT 플러그인 인가](https://developers.openai.com/plugins/build/auth)
