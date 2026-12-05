@@ -55,3 +55,47 @@ export function sceneResources(scene) {
     },
   };
 }
+
+// 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+function dropArray() { this.array = null; }
+
+function dropPicture(texture) {
+  const { image } = texture;
+  if (!image) return;
+  // A texture still waiting for its picture keeps asking.
+  if (image.data) image.data = null;
+  else if (typeof image.close === 'function') image.close();
+  else if ('getContext' in image && image.width) image.width = image.height = 0;
+  else return;
+  texture.onUpdate = null;
+}
+
+/** The page keeps no copy of `texture` once the GPU has it. */
+export function dropOnUpload(texture) {
+  texture.onUpdate = dropPicture;
+  return texture;
+}
+
+/** Once the GPU holds the bytes of a part that never changes, the page drops its own copy.
+ * Bounds are worked out first, because the camera's culling reads them later. Instances, which move, keep theirs. */
+export function keepOnGpuOnly(root) {
+  const seen = new Set();
+  root.traverse(object => {
+    const { geometry } = object;
+    if (geometry && !object.isBatchedMesh && !seen.has(geometry) && geometry.attributes.position?.array) {
+      seen.add(geometry);
+      geometry.boundingBox ?? geometry.computeBoundingBox();
+      geometry.boundingSphere ?? geometry.computeBoundingSphere();
+      for (const attribute of [...Object.values(geometry.attributes), geometry.index]) {
+        if (attribute && !attribute.isInstancedBufferAttribute && !attribute.isInterleavedBufferAttribute && attribute.onUploadCallback !== dropArray) attribute.onUpload(dropArray);
+      }
+    }
+    for (const material of [object.material].flat()) {
+      if (!material || seen.has(material)) continue;
+      seen.add(material);
+      for (const value of [...Object.values(material), ...(material.userData.extraTextures ?? []), ...Object.values(material.uniforms ?? {}).map(uniform => uniform?.value)]) {
+        if (value?.isTexture && !value.isRenderTargetTexture && !value.onUpdate) value.onUpdate = dropPicture;
+      }
+    }
+  });
+}

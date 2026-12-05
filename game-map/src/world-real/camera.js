@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { detailLayer } from './detail-range.js';
+import { detailLayer, skywardLayer } from './detail-range.js';
 
 const overviewOffset = new THREE.Vector3(540, 650, 600);
 const roofClearance = 3.6, besideReach = 34;
 const closeOffset = new THREE.Vector3(34, 14, 49);
 const flightTime = 3400, smooth = part => part * part * part * (part * (part * 6 - 15) + 10);
 
-export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 0, changed, roofAt = () => -Infinity, shot }) {
+export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, roofAt = () => -Infinity, shot }) {
   const [west, north, east, south] = bounds;
   const center = new THREE.Vector3((west + east) / 2, 0, (north + south) / 2);
   center.y = Math.max(11, ground(center.x, center.z));
@@ -18,8 +18,7 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
   const span = Math.max(east - west, south - north);
   const overview = new THREE.OrthographicCamera(-1, 1, 1, -1, -3000, 7000);
   const close = new THREE.PerspectiveCamera(47, 1, .8, 9500);
-  overview.layers.enable(detailLayer);
-  close.layers.enable(detailLayer);
+  for (const camera of [overview, close]) for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
   let streetView;
   const orbit = new OrbitControls(overview, canvas);
   orbit.enableDamping = !reduced;
@@ -117,11 +116,12 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
 
   function reset() {
     streetView = undefined;
-    view(overview, center, overviewOffset, compact ? 1.12 : 1);
+    view(overview, center, overviewOffset, narrow ? 1.12 : 1);
   }
 
   return {
     get camera() { return orbit.object; },
+    get flying() { return Boolean(flight); },
     get target() { return orbit.target; },
     update(now) {
       if (flight) advance(now);
@@ -145,7 +145,7 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
       streetView = preset;
       const offset = overview.position.clone().sub(overviewTarget);
       const target = new THREE.Vector3(place.point[0], place.baseY + 2, place.point[1]);
-      view(overview, target, offset, Math.max(overview.zoom, compact ? 2.05 : 2.35));
+      view(overview, target, offset, Math.max(overview.zoom, narrow ? 2.05 : 2.35));
     },
     zoom(factor) {
       land();

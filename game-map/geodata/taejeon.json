@@ -11,6 +11,7 @@
     37.3924
   ],
   "projection": "EPSG:5186",
+  "reachM": 800,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {
@@ -111,13 +112,13 @@
       "file": "taejeon-osm.osm.gz",
       "archive": "source/taejeon-osm.osm.gz",
       "catalog": "https://www.openstreetmap.org/copyright",
-      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2263,37.3866,127.2400,37.3981",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2173,37.3794,127.2490,37.4053",
       "publisher": "OpenStreetMap 기여자",
       "edition": "2026-12-05 KST snapshot",
       "license": "ODbL-1.0",
       "format": "osm-xml",
       "crs": "EPSG:4326",
-      "sha256": "7067647e7a192ae73ce403b70ff4b54e69a8b85ba0aa7a4cb59351b8f2181bc4"
+      "sha256": "12f6a4cd62190bbfcdf878607d0ed192598bded694af5689198717efe94954e6"
     },
     "gis_buildings": {
       "file": "taejeon-gis-buildings.geojson.gz",
@@ -128,7 +129,7 @@
       "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "92b905de2483ae5a3e8439dfe099ae7dcce668f3c6cb60d1ff0e7527b99f324c"
+      "sha256": "63a981c1cb4ac311540aa4af910ff9a3d67a5277189f304c0cd2a6df948a80f2"
     },
     "building_register": {
       "file": "taejeon-building-register.geojson.gz",
@@ -139,7 +140,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "585a0ed19b3eaaf91dd54c014efbbbc583a417cf4d522d076cdf7724a507077a"
+      "sha256": "0adaab1341524cbca51ce74b3d239cec4be81f919f6ea032bf7fbff11028b6c5"
     },
     "street_objects": {
       "file": "taejeon-street-objects.geojson.gz",
@@ -173,7 +174,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "540f5457180fedebc6e6fa29555fcf045def077e874bfa1498ca1164449b02a4"
+      "sha256": "3774f64262d9326c198b28eb5f9fe283b7527198b93cbe82834b7392034b72c8"
     },
     "contours": {
       "file": "taejeon-contours.geojson.gz",
@@ -184,33 +185,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "9bbcc8bb90ba2a99ba5052cbb56f64eeb3047e109d8ec814c34d9969c674e094"
-    },
-    "surroundings": {
-      "file": "taejeon-surroundings.geojson.gz",
-      "archive": "source/taejeon-surroundings.geojson.gz",
-      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
-      "catalogs": [
-        "https://www.data.go.kr/data/15120692/fileData.do",
-        "https://www.data.go.kr/data/15120688/fileData.do"
-      ],
-      "publisher": "경기도 광주시",
-      "edition": "등고선·도로면 2025-11-20",
-      "license": "이용허락범위 제한 없음",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "f4cf8568c3696aaf948edc03611198f7d75a3aaddb3793e8a8525336d7b683e7"
-    },
-    "far_buildings": {
-      "file": "taejeon-far-buildings.geojson.gz",
-      "archive": "source/taejeon-far-buildings.geojson.gz",
-      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
-      "publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시",
-      "edition": "건물 2026-11-09 · 하천 2025-11-25",
-      "license": "CC BY",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "3d2aaccd2ccb6aea5348c7a1e20b8e7b1c0649ee245ae4bf3096e0f0ee859e79"
+      "sha256": "70ff353281379295c715b426eec261b763cf1351e9e46996e1f5fa4fb412886b"
     },
     "streams": {
       "publisher": "경기도 광주시",
@@ -221,7 +196,7 @@
       "archive": "source/taejeon-streams.geojson.gz",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "7438b6b494d665e8401290bd4b616a8e8f9e07a2d004749ce88d70cbae9ad43c"
+      "sha256": "bd55d2c3fd3c9ff9bb57850b37fed5d660b75ea3e35f369443222cb5323b5a49"
     },
     "land_cover": {
       "file": "taejeon-land-cover.geojson.gz",
@@ -232,7 +207,7 @@
       "license": "CC BY 4.0",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "6ae5b7901ec4f58a687c1dbadb4b6bf68f4ede6860bc200507d95af3b2776b4b"
+      "sha256": "e3c30d8bcf9dc5cd4fc1ee6b379d9030c5f949ee03dcefaa54f2503d16abf6fe"
     }
   }
 }

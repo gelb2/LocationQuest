@@ -20,7 +20,7 @@ export function makeShoreHighlights(data) {
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const material=new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,
     uniforms:{ elapsed:{value:0}, tint:{value:new THREE.Color('#a9bdad')} },
     vertexShader:`
       varying vec2 edge;

@@ -10,6 +10,7 @@ from layers import polygons
 
 WIDTH = 18  # metres across. Wider water lies level.
 NARROW = 3  # Strips the promenades leave of a brook are dry ground.
+OWN = 150  # metres around the region within which wide water keeps the level of its river
 
 
 def features(path):
@@ -19,10 +20,11 @@ def features(path):
 
 def find_brooks(osm, inputs, official, frame):
     """The mapped water that is narrow, and every brook as a feature. The city's records add those the map lacks."""
-    narrow, wide = {}, []
+    narrow, wide, own = {}, [], frame.focus.buffer(OWN)
     for sid, geom, tags, _ in osm:
         if geom.geom_type in ("Polygon", "MultiPolygon") and tags.get("natural") == "water":
-            if 2 * geom.area / geom.length < WIDTH or tags.get("water") == "pond":
+            # Only the region's own river lies level. Ponds and rivers around it follow their own land like brooks.
+            if 2 * geom.area / geom.length < WIDTH or tags.get("water") == "pond" or not geom.intersects(own):
                 narrow[sid] = geom
             else:
                 wide.append(geom)

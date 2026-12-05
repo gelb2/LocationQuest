@@ -11,6 +11,7 @@
     37.479
   ],
   "projection": "EPSG:5186",
+  "reachM": 800,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {
@@ -111,13 +112,13 @@
       "file": "namhansanseong-osm.osm.gz",
       "archive": "source/namhansanseong-osm.osm.gz",
       "catalog": "https://www.openstreetmap.org/copyright",
-      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.1742,37.4718,127.1959,37.4862",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.1651,37.4646,127.2050,37.4934",
       "publisher": "OpenStreetMap 기여자",
       "edition": "2026-12-05 KST snapshot",
       "license": "ODbL-1.0",
       "format": "osm-xml",
       "crs": "EPSG:4326",
-      "sha256": "30525ade16f5cd4a803d80915ff46562d8d7ee73d4b6c1355606bffc3a05f6af"
+      "sha256": "e9734fbdbbe4281a8d09b0699f8fd733df3ccc5662a210aa4075b71434548df0"
     },
     "gis_buildings": {
       "file": "namhansanseong-gis-buildings.geojson.gz",
@@ -128,7 +129,7 @@
       "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "22671f2d0890567185555e0f4500fbd7d1b15b48c239595c63fa5ce3ca399c5b"
+      "sha256": "697b1c3c910ddffb8f950481c1289d286fe2eeba2f1c0e02297ddd3ca5312786"
     },
     "building_register": {
       "file": "namhansanseong-building-register.geojson.gz",
@@ -173,7 +174,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "086036198a9a27ac6cbfc1b749c2ac36a30126e6280f3b3a2a3c14a64af8711b"
+      "sha256": "a42f4726d5214afef7d55eed09c9f57b406058ac75789a00cad73cea17a5f1c8"
     },
     "contours": {
       "file": "namhansanseong-contours.geojson.gz",
@@ -184,33 +185,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "b5dcc21fb0472a48de37803136e833be8e5997867e0a3991476a3356a49363b0"
-    },
-    "surroundings": {
-      "file": "namhansanseong-surroundings.geojson.gz",
-      "archive": "source/namhansanseong-surroundings.geojson.gz",
-      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
-      "catalogs": [
-        "https://www.data.go.kr/data/15120692/fileData.do",
-        "https://www.data.go.kr/data/15120688/fileData.do"
-      ],
-      "publisher": "경기도 광주시",
-      "edition": "등고선·도로면 2025-11-20",
-      "license": "이용허락범위 제한 없음",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "724b7e02602591b8cea72a3d42a505322e00ba48927962e3824a585172c59877"
-    },
-    "far_buildings": {
-      "file": "namhansanseong-far-buildings.geojson.gz",
-      "archive": "source/namhansanseong-far-buildings.geojson.gz",
-      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
-      "publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시",
-      "edition": "건물 2026-11-09 · 하천 2025-11-25",
-      "license": "CC BY",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "84b6fa212ed6b3b335fc99b7c20c9f7a69b9d931633a31eccbd04eb8aeac65de"
+      "sha256": "e3ba1f8c0644489333294b3b87e0d4a4cd129a16510e9266aa40c18c59ef5e33"
     },
     "streams": {
       "publisher": "경기도 광주시",
@@ -221,7 +196,7 @@
       "archive": "source/namhansanseong-streams.geojson.gz",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "27f32784ce3c2f2da359851c23ff32364296609df9317b5c96c13e3f8889dc62"
+      "sha256": "30881e70ca56218a858356323ee1757de62ca3e553e83a0a334c926f8991b946"
     },
     "land_cover": {
       "file": "namhansanseong-land-cover.geojson.gz",
@@ -232,7 +207,7 @@
       "license": "CC BY 4.0",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "1a6ddf4a41658f048a9c367ff831a6dab20476a494df152732543e628cecb658"
+      "sha256": "8df96a5dbd38ccbae5279bbd313962c17380edc0adf2f9bdea34ce40242303ef"
     }
   }
 }

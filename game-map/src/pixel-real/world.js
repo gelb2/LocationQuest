@@ -2,17 +2,16 @@ import { boxOf } from '../mapped/area-index.js';
 import { bridgeRails } from '../mapped/bridge-details.js';
 import { kerbsideCars, parkingBays } from '../mapped/parking.js';
 import { buildingStyle, groundSampler, hashId, isTower } from '../mapped/spatial.js';
-import { blockOutline, coverAt, groundAround } from '../mapped/surroundings.js';
+import { coverAt } from '../mapped/land-cover.js';
 import { shotsIn } from '../mapped/shots.js';
 import { waterLevel } from '../mapped/water-level.js';
 
-const reach = 2400, pitch = 10, side = reach * 2 / pitch + 1, cell = 96;
+const pitch = 10, cell = 96;
 /** What lies on the ground, in the numbers the plan is painted with. */
 export const land = Object.fromEntries(['wood', 'shrub', 'grass', 'crop', 'yard', 'bare', 'reeds', 'water', 'lawn', 'pitch', 'court', 'road', 'lane', 'lot', 'line', 'centre', 'stripe', 'hump', 'walk', 'trail', 'bike'].map((name, index) => [name, index]));
 /** Satellite classes: trees, shrubs, grass, fields, built, bare ground, water and wetland. */
 const cover = { 0: land.wood, 1: land.shrub, 2: land.grass, 3: land.crop, 4: land.yard, 5: land.bare, 7: land.grass, 8: land.reeds };
 const footways = new Set(['footway', 'path', 'track', 'steps', 'pedestrian', 'west_sidewalk', 'east_sidewalk', 'terminal_paving']);
-const houses = [2, 4, 6, 0, 1, 3];
 
 /** Finds the items whose box touches an area, in the order they were given. */
 function boxes(items, box) {
@@ -68,8 +67,10 @@ function thinned(items, metres) {
 
 /** The scene prepared for drawing: heights on one grid and everything else found by its place. */
 export function pixelWorld(data) {
-  const { surroundings } = data.elevation, { roads, bikePaths, bridges } = data.mobility, street = data.street;
-  const around = groundAround(data.elevation, groundSampler(data.elevation)), heights = new Float32Array(side * side), slopes = new Float32Array(side * side);
+  const { roads, bikePaths, bridges } = data.mobility, street = data.street;
+  // One grid over everything the region records. Beyond it nothing is drawn.
+  const reach = Math.ceil(Math.max(...data.manifest.bounds.map(Math.abs)) / pitch) * pitch, side = reach * 2 / pitch + 1;
+  const around = groundSampler(data.elevation), heights = new Float32Array(side * side), slopes = new Float32Array(side * side);
   for (let row = 0; row < side; row++) for (let col = 0; col < side; col++) heights[row * side + col] = around(col * pitch - reach, row * pitch - reach);
   // Ground that faces the sun in the upper left is bright.
   for (let row = 1; row < side - 1; row++) for (let col = 1; col < side - 1; col++) {
@@ -81,18 +82,12 @@ export function pixelWorld(data) {
     const col = u | 0, row = v | 0, a = u - col, b = v - row, at = row * side + col;
     return (grid[at] * (1 - a) + grid[at + 1] * a) * (1 - b) + (grid[at + side] * (1 - a) + grid[at + side + 1] * a) * b;
   };
-  const ground = sample(heights), near = coverAt(surroundings.cover), far = coverAt(surroundings.farCover);
+  const ground = sample(heights), near = coverAt(data.elevation.cover);
 
   const own = data.structures.buildings.map(item => ({ ...item, seed: hashId(item.id), style: buildingStyle(item), floors: item.floors || Math.max(1, Math.round(item.heightM / 3.1)) }));
-  const distant = surroundings.buildings.map(item => {
-    const [x, z, length, width, , heightM] = item, seed = hashId(x + ':' + z);
-    const style = heightM > 34 ? 9 + hashId([x, z].map(value => Math.floor(value / 260)).join()) % 3 : length * width > 620 ? 8 : houses[seed % 6];
-    return { ring: blockOutline(item), holes: [], heightM, baseY: ground(x, z), seed, style, floors: Math.max(1, Math.round(heightM / 3.1)) };
-  });
-  const [west, north, east, south] = data.manifest.bounds, zone = { ring: [[west, north], [east, north], [east, south], [west, south], [west, north]], holes: [] };
   const unrecorded = roads.filter(road => !road.recorded && road.source === 'osm');
   const paint = (kind, items) => items.map(({ ring, holes = [], center, axis }) => ({ kind, ring, holes, center, axis }));
-  const level = waterLevel(data), town = [...own, ...distant], small = new Map();
+  const level = waterLevel(data), town = own, small = new Map();
   // Built land further than a garden from any house is open ground.
   const settled = new Uint8Array(side * side);
   for (const item of town) {
@@ -102,10 +97,9 @@ export function pixelWorld(data) {
   return {
     ground, slope: sample(slopes),
     settled: (x, z) => settled[Math.round((z + reach) / pitch) * side + Math.round((x + reach) / pitch)],
-    cover: (x, z) => cover[near(x, z) ?? far(x, z)] ?? land.grass,
-    /** Painted from first to last. `fresh` starts again from the satellite cover inside the surveyed region. */
+    cover: (x, z) => cover[near(x, z)] ?? land.grass,
+    /** Painted from first to last over the satellite cover. */
     plan: shapes([
-      ...paint('lane', surroundings.streets.map(outline)), ...paint('water', surroundings.water.map(outline)), { kind: 'fresh', ...zone },
       ...paint('court', own.filter(isTower).map(item => grown(item, 26))), ...paint('bank', data.surface.riverZone),
       ...paint('lawn', data.surface.green.filter(area => area.role !== 'pitch' && area.role !== 'wood')), ...paint('pitch', data.surface.green.filter(area => area.role === 'pitch')),
       ...paint('water', data.surface.water),

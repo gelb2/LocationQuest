@@ -1,7 +1,7 @@
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { areaIndex } from '../mapped/area-index.js';
-import { containsPoint } from '../mapped/polygon-coverage.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { makeLampGlow } from './lamp-glow.js';
 import { assembleWalls } from './street-walls.js';
@@ -82,9 +82,12 @@ function fences(group, rows, ground, material, taken) {
 }
 
 /** Everything here stands where the city records it. Colours and the shape of each fixture are drawn. */
-export function assembleStreetObjects(group, data, ground, mats, stops, taken) {
+export const assembleStreetObjects = (...args) => drain(streetObjectSteps(...args));
+
+export function* streetObjectSteps(group, data, ground, mats, stops, taken) {
   const { street } = data, white = new GeometryBatch(), yellow = new GeometryBatch();
   for (const crossing of street.crosswalks) zebra(white, ground, crossing);
+    yield;
   for (const hump of street.humps) {
     // A raised crossing is already painted as a crosswalk.
     if (!hump.axis || street.crosswalks.some(({ center }) => center && Math.hypot(center[0] - hump.center[0], center[1] - hump.center[1]) < 7)) continue;
@@ -92,22 +95,28 @@ export function assembleStreetObjects(group, data, ground, mats, stops, taken) {
       quad(index % 2 ? white : yellow, ground, [hump.center[0] + hump.axis[0] * offset, hump.center[1] + hump.axis[1] * offset], hump.axis, .58, Math.min(3.6, hump.widthM));
     }
   }
+  yield;
   addBatch(group, white, mats.laneWhite);
   addBatch(group, yellow, mats.laneYellow);
 
   const metal = new THREE.MeshStandardMaterial({ name: 'Street posts', color: '#6f7a78', roughness: .5, metalness: .4, side: THREE.DoubleSide });
   const lamp = new THREE.MeshStandardMaterial({ name: 'Street lamps', color: '#e9e6d8', emissive: '#ffdf9a', emissiveIntensity: 0 });
-  const blocked = data.structures.buildings;
-  const clear = rows => rows.filter(row => !blocked.some(item => Math.abs(item.point[0] - row.point[0]) < 60 && containsPoint(item, row.point)));
+  const inBuilding = areaIndex(data.structures.buildings);
+  const clear = rows => rows.filter(({ point: [x, z] }) => !inBuilding(x, z));
+  yield;
   const lamps = clear(street.lamps), signals = clear(street.signals.filter(row => !row.role));
   place(group, lampPost(), metal, lamps, ground, { height: row => row.heightM ?? 7 });
   place(group, lampHead(), lamp, lamps, ground, { height: row => row.heightM ?? 7, cast: false });
+  yield;
   place(group, signalPost(), metal, signals, ground);
   for (const [slot, color] of [[0, '#d8352c'], [2, '#25b35c']]) {
     place(group, signalLight(slot, true), new THREE.MeshStandardMaterial({ name: 'Signal light', color, emissive: color, emissiveIntensity: slot ? .9 : .15 }), signals, ground, { cast: false });
   }
+  yield;
   fences(group, street.fences.filter(row => row.role === 'fence'), ground, metal, taken);
+  yield;
   assembleWalls(group, street.fences, ground, areaIndex(street.roadSurfaces.filter(shape => shape.role !== 'sidewalk')), { garden: mats.gardenWall, concrete: mats.bridge }, taken);
+  yield;
   const glow = makeLampGlow(group, lamps, ground, stops.filter(stop => stop.roofed));
   return {
     light(dusk) {

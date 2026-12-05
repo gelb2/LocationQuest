@@ -47,7 +47,7 @@ export function panes(list) {
   return geometry;
 }
 
-export const clearGlass = () => new THREE.MeshStandardMaterial({ name: 'Shelter glass', vertexColors: true, roughness: .06, metalness: .1, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+export const clearGlass = () => new THREE.MeshStandardMaterial({ name: 'Shelter glass', vertexColors: true, roughness: .06, metalness: .1, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false });
 
 /** Puts z towards the road and follows the slope of the ground, while every post stays upright. */
 export function seat({ point: [x, z], toRoad: [dx, dz] }, ground, { lift = .03, across = 0 } = {}) {

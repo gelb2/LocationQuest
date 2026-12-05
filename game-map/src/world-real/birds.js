@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { isBrook } from '../mapped/water-level.js';
 
 /** White herons circling over the river. The wings beat in the vertex shader, so each bird is one instance. */
-export function makeBirds(group, { surface, elevation: { waterY } }, compact) {
+export function makeBirds(group, { surface, elevation: { waterY } }) {
   const river = surface.water.filter(water => !isBrook(water));
   if (!river.length) return () => {};
-  const count = compact ? 6 : 16, spots = river.flatMap(shape => shape.ring).filter((_, index, all) => index % Math.ceil(all.length / 5) === 0);
+  const count = 16, spots = river.flatMap(shape => shape.ring).filter((_, index, all) => index % Math.ceil(all.length / 5) === 0);
   const geometry = new THREE.BufferGeometry();
   // Body, neck and two wings of two panels each. The second attribute is how far out on the wing a vertex sits.
   const vertices = [], beat = [], normals = [];

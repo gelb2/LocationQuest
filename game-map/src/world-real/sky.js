@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function riverSky(compact) {
+export function riverSky() {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -32,7 +32,7 @@ export function riverSky(compact) {
       }
       float heap(vec2 p) {
         float shape = noise(p) * .50 + noise(p * 2.07 + 7.) * .25;
-        return shape + noise(p * 4.3 - 3.) * .13 + ${compact ? '.06' : 'noise(p * 8.9 + 1.7) * .08 + noise(p * 18.) * .04'};
+        return shape + noise(p * 4.3 - 3.) * .13 + noise(p * 8.9 + 1.7) * .08 + noise(p * 18.) * .04;
       }
       void main() {
         vec3 dir = normalize(direction);

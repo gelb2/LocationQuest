@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drain } from './steps.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
@@ -13,12 +14,12 @@ const boards = [['#f4f1e6', '#1e5a3a'], ['#a63a2c', '#fbf0d8'], ['#33363c', '#f2
 const business = /근린|판매|업무|의료|숙박|위락|문화|운동|자동차/;
 
 /** Every sign carries the registered name of a shop in that building. */
-function signMaterial(names, compact) {
-  const ratio = compact ? .5 : 1, canvas = document.createElement('canvas');
-  canvas.width = 4096 * ratio;
-  canvas.height = 2048 * ratio;
+function signMaterial(names) {
+  // The picture is as tall as the rows of names in it. The coordinates of each sign count from its top.
+  const rows = Math.max(1, Math.ceil(names.size / signCell.columns)), canvas = document.createElement('canvas');
+  canvas.width = 4096;
+  canvas.height = rows * signCell.height;
   const ctx = canvas.getContext('2d');
-  ctx.scale(ratio, ratio);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '700 23px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
@@ -33,6 +34,8 @@ function signMaterial(names, compact) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
+  map.repeat.set(1, 2048 / canvas.height);
+  map.offset.set(0, 1 - 2048 / canvas.height);
   return calm(new THREE.MeshStandardMaterial({ name: 'Shop signs', map, roughness: .62, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0 }));
 }
 
@@ -46,8 +49,8 @@ function signUv(index) {
 const blade = { width: 40, height: 204, columns: 25, rows: 5 };
 
 /** Signs that stick out of a wall carry the name one syllable below the other. */
-function bladeMaterial(names, compact) {
-  const ratio = compact ? .5 : 1, canvas = document.createElement('canvas');
+function bladeMaterial(names) {
+  const ratio = 1, canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1024 * ratio;
   const ctx = canvas.getContext('2d');
   ctx.scale(ratio, ratio);
@@ -102,7 +105,10 @@ const shopLights = ({ sign, blade: board, glass }) => dusk => {
 };
 
 /** Shop fronts, doors, steps, awnings and signs at street level. The register gives the use and the shop names; the parts are drawn. */
-export function assembleGroundFloors(group, data, ground, replaced, faced, compact) {
+export const assembleGroundFloors = (...args) => drain(groundFloorSteps(...args));
+
+/** Shop fronts, one building a step. Returns the switch of their lights. */
+export function* groundFloorSteps(group, data, ground, replaced, faced) {
   const names = new Map();
   const signOf = name => {
     if (!names.has(name) && names.size < signCell.columns * signCell.rows) names.set(name, names.size);
@@ -131,6 +137,7 @@ export function assembleGroundFloors(group, data, ground, replaced, faced, compa
   };
 
   for (const item of buildings) {
+    yield;
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM, shops = item.shops ?? [];
     const fronts = streetWalls(item, street, built).filter(({ wall }) => !faced(wall));
@@ -198,7 +205,7 @@ export function assembleGroundFloors(group, data, ground, replaced, faced, compa
       }
     }
   }
-  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: signMaterial(names, compact), blade: bladeMaterial(blades, compact) };
+  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: signMaterial(names), blade: bladeMaterial(blades) };
   for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
     const mesh = addBatch(group, batch, materials[name], { cast: name === 'trim' });
     if (!mesh) { materials[name].dispose(); continue; }

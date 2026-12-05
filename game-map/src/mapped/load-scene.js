@@ -33,7 +33,21 @@ async function fetchChecked(url, fetcher, signal, max) {
   return bytes;
 }
 
-const readJson = bytes => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+/** A layer as the build packed it, else as it is. The check after unpacking is the same. */
+async function fetchLayer(url, fetcher, signal, max) {
+  if (typeof DecompressionStream === 'function') {
+    const packed = await fetchChecked(url + '.gz', fetcher, signal, max).catch(error => { if (signal?.aborted) throw error; });
+    // A server that unpacks on its way leaves the plain bytes.
+    if (packed?.[0] === 0x1f && packed[1] === 0x8b) return new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if (packed) return packed;
+  }
+  return fetchChecked(url, fetcher, signal, max);
+}
+
+/** The layers of a scene or of its surroundings as they arrived, for a worker that draws from them. Dropped once used. */
+export const layerBytes = new WeakMap();
+
+export const readJson = bytes => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
 
 async function sha256(bytes) {
   const digest = globalThis.crypto?.subtle
@@ -47,13 +61,48 @@ export async function loadMappedScene(base, { fetcher = fetch, signal, hash = sh
   if (!base.endsWith('/' + manifest.id + '/')) throw new Error('다른 구역의 장면입니다.');
   const raw = await Promise.all(layerNames.map(async name => {
     const file = manifest.layers[name];
-    const bytes = await fetchChecked(base + file.file, fetcher, signal, file.bytes);
+    const bytes = await fetchLayer(base + file.file, fetcher, signal, file.bytes);
     if (bytes.byteLength !== file.bytes || await hash(bytes) !== file.sha256) {
       throw new Error('장면 레이어의 해시가 인계본과 다릅니다.');
     }
     const layer = readJson(bytes);
     if (layer.schemaVersion !== 1 || layer.layer !== name) throw new Error('다른 종류의 장면 레이어입니다.');
-    return [name, layer.data];
+    return [name, layer.data, bytes];
   }));
-  return withHalls(validateScene(manifest, Object.fromEntries(raw)));
+  const scene = withHalls(validateScene(manifest, Object.fromEntries(raw.map(([name, data]) => [name, data]))));
+  layerBytes.set(scene, { manifest, layers: Object.fromEntries(raw.map(([name, , bytes]) => [name, bytes])) });
+  return scene;
+}
+
+/** The features past a region's fixtures, fetched after the region opens. Checked the same way as the region. */
+export async function loadMappedRing(base, scene, { fetcher = fetch, signal, hash = sha256 } = {}) {
+  const ringBase = base.replace(/\/data\/([a-z-]+)\/$/, '/rings/$1/');
+  const manifest = readJson(await fetchChecked(ringBase + 'manifest.json', fetcher, signal, 20_000));
+  if (manifest.schemaVersion !== 1 || manifest.id !== scene.manifest.id || manifest.scene !== scene.manifest.revision) throw new Error('다른 구역의 둘레입니다.');
+  const layers = await Promise.all(Object.entries(manifest.layers).map(async ([name, file]) => {
+    const bytes = await fetchLayer(ringBase + file.file, fetcher, signal, file.bytes);
+    if (bytes.byteLength !== file.bytes || await hash(bytes) !== file.sha256) throw new Error('둘레 레이어의 해시가 인계본과 다릅니다.');
+    const layer = readJson(bytes);
+    if (layer.schemaVersion !== 1 || layer.layer !== name || !Object.hasOwn(scene, name)) throw new Error('다른 종류의 둘레 레이어입니다.');
+    return [name, layer.data, bytes];
+  }));
+  const ring = Object.fromEntries(layers.map(([name, data]) => [name, data]));
+  layerBytes.set(ring, { layers: Object.fromEntries(layers.map(([name, , bytes]) => [name, bytes])) });
+  return ring;
+}
+
+/** A scene and, if given, its surroundings, from the bytes `loadMappedScene` and `loadMappedRing` kept. Used by the worker. */
+export function sceneFromBytes({ manifest, layers }, ring) {
+  const scene = withHalls(validateScene(manifest, Object.fromEntries(Object.entries(layers).map(([name, bytes]) => [name, readJson(bytes).data]))));
+  return ring ? withRing(scene, Object.fromEntries(Object.entries(ring.layers).map(([name, bytes]) => [name, readJson(bytes).data]))) : scene;
+}
+
+/** The region and its surroundings as one scene. The region's own object stays as it was. */
+export function withRing(scene, ring) {
+  const merged = { ...scene, complete: true };
+  for (const [name, layer] of Object.entries(ring)) {
+    merged[name] = { ...scene[name] };
+    for (const [type, items] of Object.entries(layer)) merged[name][type] = [...scene[name][type] ?? [], ...items];
+  }
+  return merged;
 }

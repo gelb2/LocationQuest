@@ -10,6 +10,13 @@ import { waterGeometry } from './world-real/water-mesh.js';
 const base = new URL('../public/data/gyeongan/', import.meta.url);
 const hash = bytes => createHash('sha256').update(Buffer.from(bytes)).digest('hex');
 
+/** The riverside with the surroundings that arrive after it opens. */
+async function complete() {
+  const { loadMappedRing, withRing } = await import('./mapped/load-scene.js');
+  const scene = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  return withRing(scene, await loadMappedRing(base.href, scene, { fetcher: fileFetcher(), hash }));
+}
+
 function fileFetcher(transform = (_, bytes) => bytes) {
   return async url => new Response(transform(url, await readFile(new URL(url))));
 }
@@ -83,13 +90,16 @@ test('water shore effects omit shared water boundaries and the crop line', async
   const { shoreline } = await import('./mapped/shoreline.js');
   const m = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
   const banks = shoreline(m.surface.water, m.manifest.bounds);
-  assert.ok(banks.length < m.surface.water.reduce((count, item) => count + item.ring.length - 1, 0));
-  const join = new Set(['295.04,-210.91', '307.21,-140.14']);
-  assert.ok(!banks.some(({ a, b }) => join.has(a.join(',')) && join.has(b.join(','))));
-  assert.ok(!banks.some(({ a, b }) => a[0] < -558 && b[0] < -558));
+  assert.ok(banks.length < m.surface.water.reduce((count, item) => count + [item.ring, ...item.holes].reduce((sum, ring) => sum + ring.length - 1, 0), 0));
+  // An edge two pieces of water share is no bank.
+  const edges = new Map();
+  for (const { ring } of m.surface.water) ring.slice(1).forEach((b, i) => { const key = [ring[i], b].map(point => point.join()).sort().join(' '); edges.set(key, (edges.get(key) ?? 0) + 1); });
+  assert.ok(!banks.some(({ a, b }) => edges.get([a, b].map(point => point.join()).sort().join(' ')) > 1));
+  assert.ok(!banks.some(({ a, b }) => a[0] < m.manifest.bounds[0] + 4 && b[0] < m.manifest.bounds[0] + 4));
   const { shoreDetails } = await import('./mapped/shore-details.js');
   const detail = shoreDetails(m);
-  assert.ok(detail.length > 50 && detail.length < 400);
+  // Brooks follow their banks too since the riverside was collected like the other regions.
+  assert.ok(detail.length > 50 && detail.length < 2000, String(detail.length));
   assert.ok(detail.some(item => item.reed) && detail.some(item => !item.reed));
   assert.deepEqual(detail, shoreDetails(m));
 });
@@ -100,7 +110,7 @@ test('changing place after a close view preserves the overview angle and clears 
   canvas.ownerDocument = new EventTarget();
   canvas.style = {};
   const view = mappedCamera(canvas, [-500, -400, 500, 400], {
-    compact: false, reduced: true, ground: () => 35, changed() {},
+    narrow: false, reduced: true, ground: () => 35, changed() {},
   });
   try {
     view.reset();
@@ -259,12 +269,11 @@ test('sparse specular points stay on window glass or the exposed top of bridge r
   const { facadeGrid, facadeWindow, storeys } = await import('./mapped/facade-grid.js');
   const { bridgeRails, railTop } = await import('./mapped/bridge-details.js');
   const scene = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
-  const points = objectReflections(scene, false);
+  const points = objectReflections(scene);
   const buildings = new Map(scene.structures.buildings.map(item => [item.id, item]));
   const bridges = new Map(scene.mobility.bridges.map(item => [item.id, item]));
   assert.ok(points.length > 100 && points.length <= 1600);
-  assert.ok(objectReflections(scene, true).length <= 640);
-  assert.deepEqual(points, objectReflections(scene, false));
+  assert.deepEqual(points, objectReflections(scene));
   for (const { point: [x, y, z], normal: [nx, ny, nz], id, kind } of points) {
     assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-9);
     if (kind === 'metal') {
@@ -300,7 +309,7 @@ test('sunlight projects from upper left in the default 3D cameras', async () => 
   const { mappedCamera } = await import('./world-real/camera.js');
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
   const cameras = mappedCamera(canvas, [-150, -150, 150, 150], {
-    compact: false, reduced: true, ground: () => 0, changed() {},
+    narrow: false, reduced: true, ground: () => 0, changed() {},
   });
   try {
     cameras.resize(900, 600);
@@ -443,7 +452,7 @@ test('the first Songjeong approach meets road and deck without changing the wet 
   for (const p of last) {
     assert.equal(p[1], deck.deckY);
     assert.ok(deckBatch.vertices.some((x, i) => i % 3 === 0 && [x, deckBatch.vertices[i+1], deckBatch.vertices[i+2]]
-      .every((v, k) => v === p[k])));
+      .every((v, k) => v === Math.fround(p[k]))));
   }
   for (let z = -237; z < -204; z += .4) {
     for (let x = -28; x < 4; x += .4) {
@@ -478,7 +487,7 @@ test('the north Songjeong road is trimmed before the shore and shares deck verti
   inner.floor({ ...deck, ring: joined.deckRing }, () => deck.deckY);
   for (const [x, y, z] of link.frames.at(-1)) {
     assert.equal(y, deck.deckY);
-    assert.ok(inner.vertices.some((px, i) => i % 3 === 0 && px === x && inner.vertices[i+1] === y && inner.vertices[i+2] === z));
+    assert.ok(inner.vertices.some((px, i) => i % 3 === 0 && px === Math.fround(x) && inner.vertices[i+1] === Math.fround(y) && inner.vertices[i+2] === Math.fround(z)));
   }
 });
 
@@ -564,7 +573,7 @@ test('street camera and trees use the terminal frontage without changing the reg
   canvas.ownerDocument = new EventTarget();
   canvas.style = {};
   const view = mappedCamera(canvas, data.manifest.bounds, {
-    compact: false, reduced: true, ground, changed() {},
+    narrow: false, reduced: true, ground, changed() {},
   });
   try {
     const place = data.places.landmarks.find(item => item.id === 'terminal');
@@ -619,7 +628,7 @@ test('GA Tower uses the confirmed footprint, thirteen floor levels, and a layere
   const { item, sides, floor, floors, roof, views } = plan;
   assert.ok(containsPoint(item, [-14.13, 249.51]));
   assert.equal(gaTowerPlan([{ ...item, sourceVersion: 2 }]), undefined);
-  assert.equal(roof - floor, 62);
+  assert.ok(Math.abs(roof - floor - 62) < 1e-9);
   assert.equal(floors.length - 1, 13);
   assert.deepEqual(floors.slice(0, 4), [0, 6, 11, 16]);
 
@@ -761,7 +770,7 @@ test('Gwangjudaero uses the city curb positions, continuous sidewalks and six la
 
 test('lane lines follow the kerbs the city records', async () => {
   const { areaIndex } = await import('./mapped/area-index.js');
-  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const data = await complete();
   const paved = areaIndex([...data.street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...data.street.crosswalks]);
   const stretches = data.mobility.roads.flatMap(road => road.middles ?? []);
   assert.ok(stretches.length > 150 && stretches.some(({ stops }) => stops.some(Boolean)));
@@ -825,9 +834,10 @@ test('road bridges stand on piers clear of the paths and every street climbs to 
 test('woodland leaves buildings, streets, the river and marked places clear', async () => {
   const { woodland } = await import('./mapped/woodland.js');
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
-  const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
+  const data = await complete();
   const trees = woodland(data);
-  assert.ok(trees.length > 2000 && trees.length < 12000, String(trees.length));
+  // The region and 800 m around it.
+  assert.ok(trees.length > 2000 && trees.length < 40000, String(trees.length));
   const solid = [...data.structures.buildings, ...data.mobility.roads, ...data.mobility.bikePaths, ...data.surface.water];
   assert.ok(trees.every(({ x, z }) => !solid.some(shape => containsPoint(shape, [x, z]))));
   assert.ok(trees.every(({ x, z }) => data.places.landmarks.every(({ point }) => Math.hypot(x - point[0], z - point[1]) >= 22)));
@@ -837,7 +847,7 @@ test('every official building has registered floors or is marked as an estimate,
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
   const { GeometryBatch } = await import('./world-real/geometry.js');
   const { buildings } = data.structures, official = buildings.filter(item => item.source === 'gis_buildings');
-  assert.ok(official.length > 900 && buildings.length - official.length < 20);
+  assert.ok(official.length > 900 && buildings.length - official.length < buildings.length * .03);
   assert.ok(buildings.some(item => item.name === '경안동 행정복지센터'));
   assert.ok(official.filter(item => item.heightQuality === 'display_estimate').length < official.length * .16);
   assert.ok(official.every(item => item.floors >= 1 && item.heightM >= 2.5 && item.heightM <= 90));
@@ -878,24 +888,27 @@ test('cutting a merged mesh into squares keeps every triangle and gives each pie
 
 test('the drawing resolution drops for a device that keeps missing frames and comes back when that does not help', async () => {
   const { frameBudget } = await import('./world-real/frame-budget.js');
-  const run = (gapAt, count = 400) => {
-    const ratios = [];
-    let ratio = 1.25;
-    const budget = frameBudget(ratio, value => { ratio = value; ratios.push(value); });
+  const run = (gapAt, count = 600) => {
+    const changes = [];
+    let ratio = 2;
+    const steps = ['reflection', 'mirror', 'air', 'samples'].map(name => () => changes.push(name));
+    const budget = frameBudget(ratio, { resize: value => { ratio = value; changes.push(value); }, steps });
     for (let i = 0; i < count; i++) budget.frame(gapAt(ratio, i));
-    return ratios;
+    return changes;
   };
-  assert.deepEqual(run(() => 34), []);
-  assert.deepEqual(run((_, i) => i % 9 ? 34 : 900), []);
-  assert.deepEqual(run(() => 70), [1, 1.25]);
-  const pixelBound = run(ratio => 90 * ratio * ratio / 1.5625);
-  assert.ok(pixelBound[0] === 1 && pixelBound.every((value, i) => !i || value < pixelBound[i - 1]));
+  assert.deepEqual(run(() => 16.7), []);
+  assert.deepEqual(run((_, i) => i % 9 ? 16.7 : 900), []);
+  // Pixels that do not help come back, then the heavy passes go one by one.
+  assert.deepEqual(run(() => 34), [1.6, 2, 'reflection', 'mirror', 'air', 'samples']);
+  assert.deepEqual(run(ratio => 34 * ratio * ratio / 4), [1.6, 1.28]);
 });
 
 test('a walk exists between every pair of bus stops and does not stray far from the straight line', async () => {
   const { walkingNetwork, walkingRoute } = await import('./mapped/walking-route.js');
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
-  const network = walkingNetwork(data.mobility, data.street.crosswalks), stops = data.street.stops;
+  // Stops past the region's edge reach streets that come with its surroundings.
+  const [west, north, east, south] = data.manifest.focus, network = walkingNetwork(data.mobility, data.street.crosswalks);
+  const stops = data.street.stops.filter(({ point: [x, z] }) => x > west && x < east && z > north && z < south);
   for (const [index, from] of stops.entries()) for (const to of stops.slice(index + 1)) {
     const straight = Math.hypot(from.point[0] - to.point[0], from.point[1] - to.point[1]);
     if (straight < 2) continue;

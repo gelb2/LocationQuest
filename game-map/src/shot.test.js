@@ -32,7 +32,7 @@ test('a shot stands in the open, sees its place and has the sun to the upper lef
 test('the flight to a place starts above the neighbourhood and any touch ends it at the shot', () => {
   const open = reduced => {
     const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
-    const view = mappedCamera(canvas, [-300, -300, 300, 300], { compact: false, reduced, ground: () => 5, changed() {}, shot: ({ x, y, z }) => ({ eye: frameShot(street, [x, y, z]), target: [x, y, z] }) });
+    const view = mappedCamera(canvas, [-300, -300, 300, 300], { narrow: false, reduced, ground: () => 5, changed() {}, shot: ({ x, y, z }) => ({ eye: frameShot(street, [x, y, z]), target: [x, y, z] }) });
     view.reset();
     view.focus({ point: [7, 0], baseY: 5 });
     view.detailView();
