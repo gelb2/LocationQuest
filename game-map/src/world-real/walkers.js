@@ -8,19 +8,21 @@ const clothes = ['#d9d6cc', '#2f3b52', '#8c2f2b', '#4f6b57', '#c2a15a', '#1f2226
 
 /** One figure. `swing` turns a limb about its joint, `paint` marks the clothes that take the colour of the person. */
 function figure() {
-  const part = (width, height, depth, x, y, z, hex, { swing = 0, joint = 0, paint = 0, round } = {}) => {
-    const geometry = (round ? new THREE.IcosahedronGeometry(.5, 1) : new THREE.BoxGeometry(1, 1, 1).toNonIndexed()).scale(width, height, depth).translate(x, y, z);
+  const part = (shape, [width, height, depth], [x, y, z], hex, { swing = 0, joint = 0, paint = 0 } = {}) => {
+    const geometry = shape.clone().scale(width, height, depth).translate(x, y, z);
     const count = geometry.attributes.position.count, tone = new THREE.Color(hex).toArray();
     geometry.deleteAttribute('uv');
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: count }, () => tone).flat(), 3));
     geometry.setAttribute('limb', new THREE.Float32BufferAttribute(Array.from({ length: count }, () => [swing, joint, paint]).flat(), 3));
     return geometry;
   };
+  const limb = new THREE.CylinderGeometry(.5, .36, 1, 6, 1, true), ball = new THREE.SphereGeometry(.5, 8, 5), small = new THREE.SphereGeometry(.5, 5, 3);
+  const body = new THREE.LatheGeometry([[0, -.5], [.46, -.5], [.48, -.2], [.42, 0], [.5, .34], [.34, .46], [0, .5]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
   return mergeGeometries([
     ...[-1, 1].flatMap(side => [
-      part(.15, .76, .13, 0, .44, side * .09, trousers, { swing: side * .55, joint: .82 }), part(.26, .08, .11, .04, .05, side * .09, shoes, { swing: side * .55, joint: .82 }),
-      part(.10, .56, .09, 0, 1.12, side * .25, '#fff', { swing: -side * .45, joint: 1.38, paint: 1 }), part(.08, .10, .07, 0, .80, side * .25, skin, { swing: -side * .45, joint: 1.38 })]),
-    part(.21, .60, .36, 0, 1.10, 0, '#fff', { paint: 1 }), part(.09, .10, .10, 0, 1.45, 0, skin), part(.19, .24, .17, .01, 1.58, 0, skin, { round: true }), part(.22, .19, .20, -.02, 1.645, 0, hair, { round: true })]);
+      part(limb, [.17, .80, .16], [0, .45, side * .09], trousers, { swing: side * .55, joint: .84 }), part(small, [.27, .10, .11], [.04, .05, side * .09], shoes, { swing: side * .55, joint: .84 }),
+      part(limb, [.11, .58, .11], [0, 1.12, side * .235], '#fff', { swing: -side * .45, joint: 1.38, paint: 1 }), part(small, [.09, .10, .08], [0, .81, side * .235], skin, { swing: -side * .45, joint: 1.38 })]),
+    part(body, [.25, .62, .40], [0, 1.13, 0], '#fff', { paint: 1 }), part(limb, [.10, .12, .10], [0, 1.46, 0], skin), part(ball, [.20, .24, .18], [.015, 1.60, 0], skin), part(ball, [.21, .20, .20], [-.018, 1.645, 0], hair)]);
 }
 
 /** People on the footways. They are dressing and do not show how busy a street is. */

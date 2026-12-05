@@ -4,7 +4,7 @@ const cell = 120;
 export const detailLayer = 1;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
 export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass', 'Shop signs', 'Blade signs',
-  'Guard fences', 'Street walls', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stop names', 'Car paint', 'Utility poles', 'Street signs', 'Street boxes']);
+  'Guard fences', 'Street walls', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Car paint', 'Utility poles', 'Street signs', 'Street boxes']);
 
 const tiny = new Set(['Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
 
@@ -52,20 +52,35 @@ export function makeDetailRange(world, compact) {
   // The river mirror draws layer 0 only.
   for (const { layers } of [...squares, ...crowds.map(crowd => crowd.mesh)]) layers.set(detailLayer);
   const anchor = new THREE.Vector3(Infinity, 0, 0), eye = new THREE.Vector3();
-  let wasClose;
+  const posts = new Set(['Utility poles', 'Street posts', 'Street lamps', 'Signal light', 'Street boxes', 'Car paint']);
+  let wasClose, sight, coming = [];
+
+  function build(mesh) {
+    const { make } = mesh.userData;
+    if (!make) return;
+    mesh.userData.make = undefined;
+    mesh.geometry = make();
+  }
+
+  /** Whether a post stands between the eye and what it looks at. */
+  function blocks(x, z) {
+    const [ex, ez, ax, az, length] = sight, ahead = (x - ex) * ax + (z - ez) * az;
+    return ahead > -2 && ahead < length && Math.abs((x - ex) * az - (z - ez) * ax) < 1 + Math.max(0, ahead) * .42;
+  }
 
   function fill({ mesh, matrices, colors, total }, all) {
     // A fixture may come in two forms, one for near and one for far. From above only the far one is drawn.
     const [from, to] = mesh.userData.range ?? [0, reach];
     let count = 0;
-    for (let i = 0; i < total && !(all && mesh.userData.range && from < 100); i++) {
+    for (let i = 0; i < total && !(all && to < 200); i++) {
       const away = Math.hypot(matrices[i * 16 + 12] - eye.x, matrices[i * 16 + 14] - eye.z);
-      if (!all && (away < from || away >= Math.min(to, reach))) continue;
+      if (!all && (away < from || away >= (to > 1000 ? to : Math.min(to, reach)) || (sight && posts.has(mesh.name) && blocks(matrices[i * 16 + 12], matrices[i * 16 + 14])))) continue;
       mesh.instanceMatrix.array.set(matrices.subarray(i * 16, i * 16 + 16), count * 16);
       if (colors) mesh.instanceColor.array.set(colors.subarray(i * 3, i * 3 + 3), count * 3);
       count++;
     }
     mesh.count = count;
+    if (count) build(mesh);
     mesh.instanceMatrix.needsUpdate = true;
     if (colors) mesh.instanceColor.needsUpdate = true;
   }
@@ -77,7 +92,16 @@ export function makeDetailRange(world, compact) {
   }
 
   return {
+    keepClear(from, to) {
+      const length = from && Math.hypot(to.x - from.x, to.z - from.z);
+      sight = from && [from.x, from.z, (to.x - from.x) / length, (to.z - from.z) / length, length];
+      anchor.set(Infinity, 0, 0);
+      // What stands around the eye is built one by one while it is still on its way.
+      coming = from ? crowds.filter(({ mesh, matrices, total }) => mesh.userData.make
+        && Array.from({ length: total }, (_, i) => Math.hypot(matrices[i * 16 + 12] - from.x, matrices[i * 16 + 14] - from.z)).some(away => away < Math.min(mesh.userData.range?.[1] ?? reach, reach))) : [];
+    },
     update(camera) {
+      if (coming.length) build(coming.shift().mesh);
       const close = camera.isPerspectiveCamera;
       eye.copy(camera.position);
       if (close === wasClose && (!close || eye.distanceTo(anchor) < step)) {

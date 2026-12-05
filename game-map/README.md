@@ -30,6 +30,8 @@ $P tools/geography/build_scene.py --catalog geodata/<구역>.json --output publi
 cd .. && npm run check:map && node verification/audit-map-features.mjs <구역>
 ```
 
+촬영 지점의 이름과 정류장 번호는 [장소 목록](src/mapped/shots.json)에 있다. `db/places`를 바꾸면 `node game-map/tools/shots.mjs`로 다시 만든다. 다르면 지도 검사가 실패한다. [촬영 지점의 모습](../design/GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습)
+
 수집할 때 OpenStreetMap의 작성자·연락처·주소를 뺀다. 집에는 이름을 남기지 않고, 사람 이름일 수 있는 상호는 간판에 쓰지 않는다.
 
 ## 경안천 자료

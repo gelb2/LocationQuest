@@ -134,8 +134,8 @@ function signs(group, rows, ground, name) {
 }
 
 /** Poles, wires, signs, hydrants and cabinets stand where the city records them. Their shapes and the wires are drawn. */
-export function assembleFixtures(group, data, ground, compact) {
-  const rows = Map.groupBy(data.street.signals.filter(row => row.role), row => row.role), poles = rows.get('utility_pole') ?? [];
+export function assembleFixtures(group, data, ground, compact, taken) {
+  const rows = Map.groupBy(data.street.signals.filter(row => row.role && (row.role === 'utility_pole' || !taken(row.point))), row => row.role), poles = rows.get('utility_pole') ?? [];
   const plain = name => new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .8 });
   const spans = wireSpans(poles.map(row => row.point), data.structures.buildings), along = poles.map(() => [0, 0]);
   for (const [a, b] of spans) {
