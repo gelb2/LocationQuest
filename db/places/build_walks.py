@@ -2,7 +2,7 @@
 
 Usage: python3 db/places/build_walks.py [folder]
 The folder, by default game-map/.terrain-cache/public-data/world2 of the main checkout and listed in sources.csv, holds data.go.kr files named by number: 15067528 (national stop list, current names and sign numbers),
-15120724 (city survey points), 15120688 (road surface and pavement) and 15121070 (cycle paths), and walkways.json, the OpenStreetMap
+15120724 (city survey points), 15120688 (road surface and pavement), 15121070 (cycle paths) and 15120746 (crosswalks), and walkways.json, the OpenStreetMap
 ways with a highway tag around the later courses in Overpass "out geom" form. build_boards.mjs draws the maps afterwards.
 """
 import csv
@@ -29,6 +29,7 @@ RECORDED = {"building/4161010300101010088": SOURCES["gym"][1], "heritage/2663100
 WAYS = ("footway", "path", "cycleway", "pedestrian", "steps", "track", "living_street")  # OpenStreetMap ways a walker may take
 MAJOR = ("trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link")
 VERGE = 30  # what a metre on the carriageway of a major road with nothing to walk on beside it costs
+ACROSS = 60  # what a metre across a major road away from a recorded crosswalk costs, so a walk crosses there
 COURSES = [  # file, centre, radius in metres, number of bus stops, and for the later courses that footways and cycle paths count
     ("gyeongan-stops", (37.4115, 127.2575), 620, 5),
     ("walk-songjeong", (37.4165, 127.2575), 700, 4),
@@ -174,17 +175,19 @@ def trace(line, west, north, columns, rows, reach=0.0):
 
 
 def grid(points, roads, paths=None):
-    """The cost of walking a metre in each 5 m cell. With `paths`, footways and cycle paths count as road and the carriageway of a
-    major road without a pavement, footway or cycle path beside it costs VERGE."""
+    """The cost of walking a metre in each 5 m cell. With `paths`, footways and cycle paths count as road, the carriageway of a
+    major road without a pavement, footway or cycle path beside it costs VERGE, and its carriageway and middle cost ACROSS away from
+    a recorded crosswalk or a footbridge or underpass, so a walk crosses a major road only there."""
     west, north = min(x for x, _ in points) - 400, max(y for _, y in points) + 400
     columns, rows = (int((max(x for x, _ in points) + 400 - west) / CELL), int((north - min(y for _, y in points) + 400) / CELL))
     cost = [OFF_ROAD] * (columns * rows)
-    pavement = set()
+    pavement, carriage = set(), set()
     for (bounds, rings), kind in roads:
         if bounds and not (bounds[2] < west or bounds[0] > west + columns * CELL or bounds[1] > north or bounds[3] < north - rows * CELL):
             fill(lambda cell: cost.__setitem__(cell, 1), rings, west, north, columns, rows)
-            if paths and kind == "AE002":
-                fill(pavement.add, rings, west, north, columns, rows)
+            if paths:
+                fill((pavement if kind == "AE002" else carriage).add, rings, west, north, columns, rows)
+    sidewalk = set(pavement)
     danger = set()
     if paths:
         for rings in paths["surfaces"]:
@@ -194,26 +197,43 @@ def grid(points, roads, paths=None):
         for cell in pavement:
             cost[cell] = 1
         beside = {cell + dx + dy * columns for cell in pavement for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+        crossing = set()
+        for rings in paths["crosswalks"]:
+            fill(crossing.add, rings, west, north, columns, rows)
+        crossing = {cell + dx + dy * columns for cell in crossing for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+        band, middle = set(), set()
         for line in paths["major"]:
-            danger |= trace(line, west, north, columns, rows, 7) - beside
+            band |= trace(line, west, north, columns, rows, 7)
+        for line in paths["level"]:
+            middle |= trace(line, west, north, columns, rows, CELL * 0.75)
+        for line in paths["overpasses"]:
+            crossing |= trace(line, west, north, columns, rows, CELL * 0.75)
+        for cell in ((band & carriage) - pavement | middle - sidewalk) - crossing:
+            cost[cell] = ACROSS
+        danger = band - beside
         for cell in danger:
-            cost[cell] = VERGE
+            cost[cell] = max(cost[cell], VERGE)
     cells = [int((north - y) / CELL) * columns + int((x - west) / CELL) for x, y in points]
     return cost, columns, cells, danger
 
 
 def search(cost, columns, start, targets):
-    """Dijkstra from one cell until every target is reached. Returns the costs and the cell each was reached from."""
-    steps = [(dx + dy * columns, CELL * math.hypot(dx, dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
+    """Dijkstra from one cell until every target is reached. Returns the costs and the cell each was reached from.
+    A diagonal step may not slip between two cells that cost ACROSS, so a walk cannot cut through a major road's middle."""
+    steps = [(dx, dy * columns, CELL * math.hypot(dx, dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
     reached, came, queue, left = {start: 0}, {}, [(0, start)], set(targets)
     while left:
         far, at = heapq.heappop(queue)
         if far > reached[at]:
             continue
         left.discard(at)
-        for step, size in steps:
-            to = at + step
-            if 0 <= to < len(cost) and abs(to % columns - at % columns) <= 1 and far + size * cost[to] < reached.get(to, math.inf):
+        for dx, dy, size in steps:
+            to = at + dx + dy
+            if not (0 <= to < len(cost) and abs(to % columns - at % columns) <= 1):
+                continue
+            if dx and dy and min(cost[at + dx], cost[at + dy]) >= ACROSS:
+                continue
+            if far + size * cost[to] < reached.get(to, math.inf):
                 reached[to] = far + size * cost[to]
                 came[to] = at
                 heapq.heappush(queue, (reached[to], to))
@@ -261,11 +281,13 @@ def shortest(table, start=None):
     return best
 
 
-def in_order(places, roads, start=None, paths=None):
-    """The places in walking order with the metres and the time to each."""
+def in_order(places, roads, start=None, paths=None, kept=()):
+    """The places in walking order with the metres and the time to each. A course already published with the same places
+    keeps the order of `kept`, its place names, so measuring the walks again does not reorder it."""
     points = [to_plane(place["at"]) for place in places]
     table = walks(points, roads, paths)
-    order = shortest(table, start)
+    names = [place["name"] for place in places]
+    order = [names.index(name) for name in kept] if sorted(kept) == sorted(names) else shortest(table, start)
     measured = [0, *(walked for walked, _ in legs(points, roads, paths, order))] if paths else None
     if paths:
         verges = [round(verge) for _, verge in legs(points, roads, paths, order)]
@@ -304,7 +326,10 @@ def walkways(folder):
     line = lambda way: [to_plane((point["lat"], point["lon"])) for point in way["geometry"]]
     return {"ways": [line(way) for way in ways if way["tags"]["highway"] in WAYS],
             "major": [line(way) for way in ways if way["tags"]["highway"] in MAJOR],
-            "surfaces": [rings for bounds, rings in shapes(folder / "15121070.bin") if bounds]}
+            "level": [line(way) for way in ways if way["tags"]["highway"] in MAJOR and not {"bridge", "tunnel"} & set(way["tags"])],
+            "overpasses": [line(way) for way in ways if way["tags"]["highway"] in WAYS and {"bridge", "tunnel"} & set(way["tags"])],
+            "surfaces": [rings for bounds, rings in shapes(folder / "15121070.bin") if bounds],
+            "crosswalks": [rings for bounds, rings in shapes(folder / "15120746.bin") if bounds]}
 
 
 if __name__ == "__main__":
@@ -314,8 +339,8 @@ if __name__ == "__main__":
     paths = walkways(folder) if any(len(row) > 4 for row in COURSES) else None
     for file, centre, radius, count, *walkable in COURSES:
         course = json.loads((PLACES / f"{file}.json").read_text())
-        write(file, course, in_order(choose(stops, list(landmarks(file)), {place.get("record") for place in course["places"]}, centre, radius, count, used),
-                                     roads, paths=paths if walkable else None))
+        chosen = choose(stops, list(landmarks(file)), {place.get("record") for place in course["places"]}, centre, radius, count, used)
+        write(file, course, in_order(chosen, roads, paths=paths if walkable else None, kept=[place["name"] for place in course["places"]]))
     # The first course keeps its places and its start at the bus terminal.
     course = json.loads((PLACES / "gyeongan.json").read_text())
     write("gyeongan", course, in_order([{**place, "at": (place["latitude"], place["longitude"])} for place in course["places"]], roads, 0))

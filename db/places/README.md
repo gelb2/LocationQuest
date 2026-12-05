@@ -28,7 +28,7 @@
 | `15067528.bin` | 전국 버스정류장 위치정보(2026-11-09) | 국토교통부 | [15067528](https://www.data.go.kr/data/15067528/fileData.do) | 이용허락범위 제한 없음 | `ed0d652469aa` | 정류장 후보와 이름·표지 번호 |
 | `15120724.bin` | 광주시 정류장 공간정보(2025-11-24) | 경기도 광주시 | [15120724](https://www.data.go.kr/data/15120724/fileData.do) | 이용허락범위 제한 없음 | `37f3fa54c0b8` | 정류장 촬영 지점(측량 좌표) |
 | `15120688.bin` | 광주시 도로면 현황(2025-11-20) | 경기도 광주시 | [15120688](https://www.data.go.kr/data/15120688/fileData.do) | 이용허락범위 제한 없음 | `68ed2c9713bb` | 걷는 거리, 지도 그림의 도로, 제보 지도 |
-| `15120746.bin` | 광주시 횡단보도(2025-11-25) | 경기도 광주시 | [15120746](https://www.data.go.kr/data/15120746/fileData.do) | 이용허락범위 제한 없음 | `ac077caddfa8` | 지도 그림의 횡단보도 |
+| `15120746.bin` | 광주시 횡단보도(2025-11-25) | 경기도 광주시 | [15120746](https://www.data.go.kr/data/15120746/fileData.do) | 이용허락범위 제한 없음 | `ac077caddfa8` | 지도 그림의 횡단보도, 새 코스 5개에서 큰길을 건너는 자리 |
 | `15121070.bin` | 광주시 자전거도로(2025-11-24) | 경기도 광주시 | [15121070](https://www.data.go.kr/data/15121070/fileData.do) | 이용허락범위 제한 없음 | `b59e02d91568` | 퇴촌·남종·도척·탄벌·쌍령 코스의 걷는 길 |
 | `15120675.bin` | 광주시 교량(2025-11-20) | 경기도 광주시 | [15120675](https://www.data.go.kr/data/15120675/fileData.do) | 이용허락범위 제한 없음 | `09ad16bdbd3d` | 다리 후보·촬영 지점·놓은 해·길이 |
 | `15120882.bin` | 광주시 공원(2025-11-20) | 경기도 광주시 | [15120882](https://www.data.go.kr/data/15120882/fileData.do) | 이용허락범위 제한 없음 | `18bcf87a064b` | 공원 후보·촬영 지점·시설·넓이 |
@@ -83,7 +83,7 @@ flowchart TD
 | 1. 원천 받기 | 데이터 포털 번호, OSM 상자, V-World 파일 | 위 `get` 열의 명령 | `world2/`의 파일 | `check_places.py`가 [sources.csv](sources.csv)의 해시와 대조 |
 | 2. 후보 | 코스를 놓을 상자 | `python3 db/places/find_places.py <서> <남> <동> <북> [폴더]` | 공원·다리·건물·정류장 후보와 확인한 자료 | 두 자료가 15m 안이거나 도형이 있는지, 뺄 시설, 광주시 경계 |
 | 3. 장소와 촬영 지점 | 후보 목록 | 사람이 [촬영 지점 규칙](../../QUEST-COURSE-CANON.md#코스-정책)대로 좌표를 골라 `landmarks.csv`에 한 줄씩 적는다 | `landmarks.csv` | 4단계 뒤 `check_places.py` |
-| 4. 순서·거리·제한 시간 | `landmarks.csv`, 정류장 두 자료, 도로면, 새 코스의 보행로 | `python3 db/places/build_walks.py <폴더>` | 남한산성을 뺀 코스 파일 16개 | 정류장이 절반 이하, 큰길 갓길 40m 초과 시 멈춤, 바뀐 파일은 `git diff` |
+| 4. 순서·거리·제한 시간 | `landmarks.csv`, 정류장 두 자료, 도로면, 새 코스의 보행로·횡단보도 | `python3 db/places/build_walks.py <폴더>` | 남한산성을 뺀 코스 파일 16개. 장소가 같으면 순서는 그대로 두고 거리·시간만 다시 잰다 | 정류장이 절반 이하, 큰길 갓길 40m 초과 시 멈춤, 바뀐 파일은 `git diff` |
 | 5. 미션 문구와 이야기 | 입구 이름(`…보이게`), `stories.csv` | `python3 db/places/build_notes.py` | `src/entities/quest/course-notes.ts` · `place-maps.ts` · `place-stories.ts` | 이야기의 장소가 코스에 없으면 멈춤, `check_places.py`의 숫자·하천 이름·근거 낱말 대조 |
 | 6. 지도 그림 | 코스 파일, 높이·덮개·물·성벽·산길·도로면·횡단보도 | `node db/places/build_boards.mjs <폴더> [코스 파일 이름]` | `public/maps/*.webp`, `src/entities/quest/course-boards.ts` | 그림을 직접 보고, 바꾸지 않은 코스의 그림이 바이트 단위로 같은지 |
 | 7. 근거 대조 | 코스 파일, 원천 자료 | `python3 db/places/check_places.py [폴더]` | 장소·이야기마다 한 줄 | 장소가 원본에서 허용 거리 안이고 이야기의 사실을 모두 찾으면 0으로 끝남 |
@@ -109,13 +109,13 @@ flowchart TD
 | 곤지암읍 걷기 | `walk-gonjiam.json` | 곤지암 | 8(4) | 2,030m | 문화유산 1, OSM 1, 다리 1, 건물 1 | `build_walks.py` · 37.3492, 127.3444 · 800m |
 | 지월리 걷기 | `walk-jiwol.json` | 초월 | 8(4) | 2,210m | 다리 2, 건물 2 | `build_walks.py` · 37.4185, 127.2929 · 900m |
 | 목현동 걷기 | `walk-mokhyeon.json` | 시내 | 8(4) | 2,790m | 다리 2, 공원 1, 건물 1 | `build_walks.py` · 37.4288, 127.2389 · 900m |
-| 퇴촌면 걷기 | `walk-toechon.json` | 퇴촌 | 8(2) | 2,900m | 건물 5, 다리 1 | `build_walks.py` · 37.4715, 127.3070 · 700m · 보행로 포함 |
-| 남종 팔당호 걷기 | `walk-paldang.json` | 남종 | 8(1) | 3,830m | 건물 3, OSM 2, 다리 1, 공원 1 | `build_walks.py` · 37.5020, 127.3100 · 900m · 보행로 포함 |
-| 도척면 걷기 | `walk-docheok.json` | 도척 | 8(0) | 2,680m | 건물 4, 다리 2, OSM 2 | `build_walks.py` · 37.2995, 127.3310 · 800m · 보행로 포함 |
-| 탄벌동 걷기 | `walk-tanbeol.json` | 시내 | 9(3) | 2,780m | 건물 4, 다리 2 | `build_walks.py` · 37.4185, 127.2470 · 800m · 보행로 포함 |
-| 쌍령동 경안천 걷기 | `walk-ssangnyeong.json` | 시내 | 6(3) | 2,580m | 다리 2, 건물 1 | `build_walks.py` · 37.4080, 127.2670 · 900m · 보행로 포함 |
+| 퇴촌면 걷기 | `walk-toechon.json` | 퇴촌 | 8(2) | 2,990m | 건물 5, 다리 1 | `build_walks.py` · 37.4715, 127.3070 · 700m · 보행로 포함 |
+| 남종 팔당호 걷기 | `walk-paldang.json` | 남종 | 8(1) | 4,040m | 건물 3, OSM 2, 다리 1, 공원 1 | `build_walks.py` · 37.5020, 127.3100 · 900m · 보행로 포함 |
+| 도척면 걷기 | `walk-docheok.json` | 도척 | 8(0) | 3,050m | 건물 4, 다리 2, OSM 2 | `build_walks.py` · 37.2995, 127.3310 · 800m · 보행로 포함 |
+| 탄벌동 걷기 | `walk-tanbeol.json` | 시내 | 9(3) | 2,790m | 건물 4, 다리 2 | `build_walks.py` · 37.4185, 127.2470 · 800m · 보행로 포함 |
+| 쌍령동 경안천 걷기 | `walk-ssangnyeong.json` | 시내 | 6(3) | 2,610m | 다리 2, 건물 1 | `build_walks.py` · 37.4080, 127.2670 · 900m · 보행로 포함 |
 
-모두 132자리, 정류장 49곳이다. 퇴촌면 걷기부터 다섯 코스는 develop에만 있고 운영 DB에는 등록하지 않았다(2026-12-05). 경안동 걷기부터 목현동 걷기까지 10개 코스의 ID는 `uuid5(NAMESPACE_URL, "locationquest/<파일 이름>.json/program")`와 `…/run`이다. 경안천 한 바퀴·남한산성과 퇴촌면 걷기부터 다섯 코스의 ID는 이 식과 다르고 만든 방법이 남아 있지 않다. 파일에 적힌 ID를 그대로 쓰고, 새 코스는 위 식으로 만든다.
+모두 132자리, 정류장 49곳이다. 퇴촌면 걷기부터 다섯 코스는 2026-12-05에 운영 DB에 등록했다. 같은 날 큰길을 횡단보도·육교에서만 건너게 걷는 길을 다시 재서 거리와 제한 시간이 바뀌었고, 운영에 넣으면 새 판본이 된다. 경안동 걷기부터 목현동 걷기까지 10개 코스의 ID는 `uuid5(NAMESPACE_URL, "locationquest/<파일 이름>.json/program")`와 `…/run`이다. 경안천 한 바퀴·남한산성과 퇴촌면 걷기부터 다섯 코스의 ID는 이 식과 다르고 만든 방법이 남아 있지 않다. 파일에 적힌 ID를 그대로 쓰고, 새 코스는 위 식으로 만든다.
 
 ## 근거 추적 결과
 
