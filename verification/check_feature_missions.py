@@ -5,6 +5,8 @@ publishes with the template's wording and identity and comes back in a new editi
 import json
 import uuid
 
+from field_check import check_feature
+
 NATIONAL = "ed0d652469aa0983241a2fff73237b1aa4893955bbfe09511b8f1399d1d8f5ba"
 CITY = "37f3fa54c0b811afe1d9a466fd2531ebaa9bd0a2a302358912067bef844d3bac"
 BRIDGES, RIVERS = "09ad16bdbd3d7f1f87f6815cb1e4775b8af91e8fa9e53dff938995c7a9e0b028", "aad0206350e3afb65397d070c8cdb9a10389bc1166680d5977ca6938c363866d"
@@ -98,8 +100,8 @@ def check_feature_missions(request, query, origin, cookie, fixture_id):
         refused("이 장소에 그 특징이 없습니다.")
 
         # The field check opens it: the wording comes from the template and the number.
-        status, body = call("POST", f"/api/admin/places/{stop}/features/{feature}", {"revision": int(revision), "note": "12월 6일 촬영 지점에서 표지 번호를 봄"})
-        assert status == 200 and json.loads(body)["outcome"] == "checked", body
+        status, body = check_feature(request, query, origin, cookie, stop, feature, revision, note="표지 번호를 봄")
+        assert status == 200 and body["outcome"] == "confirmed", body
         drafted = save([mission, mission], drafted)
         status, body = call("GET", f"/api/admin/quest-drafts/{draft}/preview")
         assert status == 409 and "앞 미션과 같은 미션입니다." in body, body

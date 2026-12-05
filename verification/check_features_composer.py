@@ -1,11 +1,13 @@
 """Place features, action templates and the course composer as SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식 and #코스-조합기
 describe them: facilities of approved candidates become features waiting for a field check (a second dataset listing the same facility
-for the same place makes it a second-source feature with both file hashes), a place administrator records the check,
+for the same place makes it a second-source feature with both file hashes), a place administrator records the check with a photo at the photo point,
 and the composer makes the same course for the same request within the time and the bus stop share, then saves it as a draft."""
 from concurrent.futures import ThreadPoolExecutor
 import json
 import subprocess
 import uuid
+
+from field_check import add_feature, check_feature, located, photo, send
 
 
 def check_features_composer(request, query, origin, cookie, fixture_id, psql, pg_env, web_role):
@@ -28,24 +30,26 @@ def check_features_composer(request, query, origin, cookie, fixture_id, psql, pg
                          FROM place_feature_sources source JOIN source_snapshots snapshot ON snapshot.dataset = source.dataset AND snapshot.content_sha256 = source.sha256
                          JOIN place_candidates candidate ON candidate.snapshot_id = snapshot.snapshot_id AND candidate.record = source.record
                          WHERE source.feature_id = '{feature}'""") == "15012890 true true,15120882 true true"
-        path = f"/api/admin/places/{place}/features"
-        assert post(f"{path}/{feature}", {"revision": int(revision), "note": "12월 6일 현장"})[0] == 403
+        assert check_feature(request, query, origin, cookie, place, feature, revision)[0] == 403
         query(f"INSERT INTO account_roles VALUES ('{player}', 'place_admin')")
         html = request("GET", "/admin/places/" + place, Cookie=cookie)[2]
-        assert "장소 특징" in html and "두 자료 일치 · 현장 확인 전" in html and "SHA-256 " in html and "현장에서 확인함" in html, html[-1500:]
-        assert post(f"{path}/{feature}", {"revision": int(revision), "note": "12월 6일 현장"}, site="http://outside.invalid")[0] == 403
-        assert post(f"/api/admin/places/{uuid.uuid4()}/features/{feature}", {"revision": int(revision), "note": "다른 장소"})[0] == 404
+        assert "장소 특징" in html and "시설 · 두 자료 일치 · 현장 확인 전" in html and "SHA-256 " in html and "사진 찍고 확인하기" in html, html[-1500:]
+        assert check_feature(request, query, origin, cookie, place, feature, revision, site="http://outside.invalid")[0] == 403
+        assert send(request, f"/api/admin/places/{uuid.uuid4()}/features/{feature}", {"revision": revision, "outcome": "confirmed", **located(query, place)},
+                    origin, cookie, photo())[0] == 404
         # Two place administrators at once: one check is saved.
         with ThreadPoolExecutor(2) as pool:
-            results = list(pool.map(lambda note: post(f"{path}/{feature}", {"revision": int(revision), "note": note}), ["가 확인", "나 확인"]))
-        assert sorted(answer.get("outcome", answer.get("code")) for _, answer in results) in (["FEATURE_CHANGED", "checked"], ["checked", "unchanged"]), results
+            results = list(pool.map(lambda note: check_feature(request, query, origin, cookie, place, feature, revision, note=note), ["가 확인", "나 확인"]))
+        assert sorted(answer.get("outcome", answer.get("code")) for _, answer in results) in (["FEATURE_CHANGED", "confirmed"], ["FEATURE_DECIDED", "confirmed"]), results
         assert query(f"SELECT status, checked_by, revision FROM place_features WHERE feature_id = '{feature}'") == f"field_check|{player}|{int(revision) + 1}"
-        assert post(path, {"kind": "stream", "value": "경안천", "note": "다리 위에서 봄"}) == (200, {"outcome": "added"})
-        assert post(path, {"kind": "stream", "value": "경안천", "note": "다시"}) == (200, {"outcome": "exists"})
-        assert post(path, {"kind": "sunset", "value": "서쪽 하늘", "note": "노을"})[1]["code"] == "INVALID_FEATURE"
+        assert query(f"SELECT count(*) FROM place_feature_checks WHERE feature_id = '{feature}'") == "1"
+        status, added = add_feature(request, query, origin, cookie, place, "stream", "경안천", note="다리 위에서 봄")
+        assert status == 200 and added["outcome"] == "added", added
+        assert add_feature(request, query, origin, cookie, place, "stream", "경안천") == (409, {"code": "FEATURE_EXISTS"})
+        assert add_feature(request, query, origin, cookie, place, "sunset", "서쪽 하늘")[1]["code"] == "INVALID_FEATURE_CHECK"
         assert query(f"SELECT status, source FROM place_features WHERE place_id = '{place}' AND kind = 'stream'") == "field_check|현장 확인"
         for statement in ("UPDATE place_features SET status = 'field_check'", "INSERT INTO action_templates SELECT * FROM action_templates LIMIT 0",
-                          "DELETE FROM place_features"):
+                          "DELETE FROM place_features", "DELETE FROM place_feature_checks"):
             denied = subprocess.run([*psql, "-U", web_role, "-c", statement], env=pg_env, text=True, capture_output=True)
             assert denied.returncode != 0 and "permission denied" in denied.stderr, (statement, denied.stderr)
         query(f"DELETE FROM account_roles WHERE account_id = '{player}' AND role = 'place_admin'")

@@ -12,16 +12,17 @@ const when = (value: string) => new Intl.DateTimeFormat('ko-KR', { dateStyle: 'm
 export default async function OperatorAccounts({ searchParams }: { searchParams: Promise<{ account?: string }> }) {
   const actor = await readActor()
   if (!actor?.operatorVerified || !await hasRole(actor.accountId, 'super_admin')) notFound()
-  const target = (await searchParams).account ?? actor.accountId
-  const account = await lookup(actor.accountId, target)
+  // The field starts empty; without a search the page shows the super administrator's own account.
+  const asked = String((await searchParams).account ?? '').trim()
+  const account = await lookup(actor.accountId, asked || actor.accountId)
   return <section className="sheet operator-sheet narrow">
     <h1>운영 권한 관리</h1>
     <form className="review-form operator-form" action="/admin/accounts" method="get">
-      <label>닉네임 또는 계정 ID<input name="account" required maxLength={36} defaultValue={target} /></label>
+      <label>닉네임 또는 계정 ID<input name="account" required maxLength={36} defaultValue={asked} /></label>
       <button className="secondary" type="submit">계정 찾기</button>
     </form>
     {!account ? <p role="status">닉네임이나 계정 ID를 확인하세요.</p> : <>
-      <h2>현재 권한</h2>
+      <h2>{`현재 권한 · ${account.accountId === actor.accountId ? '내 계정' : account.nickname ?? account.accountId}`}</h2>
       <p>{account.roles.length ? account.roles.map(role => operatorRoleLabel[role]).join(' · ') : '부여된 운영 권한 없음'}</p>
       <RoleForm key={account.accountId} account={account} />
       <h2>인증 앱</h2>

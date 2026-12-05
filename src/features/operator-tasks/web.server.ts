@@ -23,7 +23,7 @@ export async function operatorTasks(roles: OperatorRole[], counted: { skipped: n
   const editor = roles.includes('quest_editor'), reviewer = roles.includes('quest_reviewer')
   if (!place && !publisher && !editor && !reviewer) return []
   const { rows: [count] } = await db().query<{
-    photos: number; oldest: Date | null; reports: number; candidates: number; snapshots: string[]; drafts: number; failures: number
+    photos: number; oldest: Date | null; reports: number; candidates: number; snapshots: string[]; drafts: number; failures: number; features: number
   }>(
     `SELECT
        CASE WHEN $1 THEN (SELECT count(*) FROM quest_submissions submission JOIN quest_issues issue USING (issue_id)
@@ -38,6 +38,8 @@ export async function operatorTasks(roles: OperatorRole[], counted: { skipped: n
         ELSE '{}' END AS snapshots,
        CASE WHEN $2 THEN (SELECT coalesce(sum(times), 0) FROM screen_failures
         WHERE day = (statement_timestamp() AT TIME ZONE 'Asia/Seoul')::date)::integer END AS failures,
+       CASE WHEN $2 THEN (SELECT count(*) FROM place_features feature JOIN places place USING (place_id)
+        WHERE place.status IN ('active', 'paused') AND feature.status IN ('unverified', 'location_matched', 'second_source'))::integer END AS features,
        CASE WHEN $3 THEN (SELECT count(*) FROM quest_course_drafts WHERE state = 'draft')::integer END AS drafts`,
     [reviewer, place, publisher || editor])
   const tasks: (OperatorTask | false)[] = [
@@ -46,6 +48,7 @@ export async function operatorTasks(roles: OperatorRole[], counted: { skipped: n
     place && { label: '검수할 장소 제보', count: count.reports, unit: '건', href: '/admin/places' },
     place && { label: '승인을 기다리는 장소 후보', count: count.candidates, unit: '곳',
       href: count.snapshots.length === 1 ? '/admin/sources/' + count.snapshots[0] : '/admin/sources' },
+    place && { label: '현장 확인을 기다리는 장소 특징', count: count.features, unit: '개', href: '/admin/places/checks' },
     publisher && { label: '게시를 기다리는 코스 초안', count: count.drafts, unit: '개', href: '/admin/quests' },
     !publisher && editor && { label: '편집 중인 코스 초안', count: count.drafts, unit: '개', href: '/admin/quests' },
     publisher && { label: '완주할 수 없는 코스', count: counted.outdated, unit: '개', href: '/admin/quests' },

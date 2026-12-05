@@ -174,11 +174,12 @@ def check_mcp_operator(request, query, origin, player, cookie):
         for row in rows:
             areas.setdefault(row["area"], []).append(row)
         area = max(areas, key=lambda key: len(areas[key]))
-        chosen = areas[area][:3]
-        assert len(chosen) == 3, areas
-        program = query("SELECT program_id FROM programs ORDER BY created_at DESC NULLS LAST, program_id LIMIT 1")
+        # list_places gives the first hundred by name; the area has more, so the three come from what it listed.
         in_area = tool(first["token"], "list_places", areaCode=area)["structuredContent"]["places"]
         offered = {place["placeId"]: place for place in in_area}
+        chosen = [row for row in areas[area] if row["place"] in offered][:3]
+        assert len(chosen) == 3, areas
+        program = query("SELECT program_id FROM programs ORDER BY created_at DESC NULLS LAST, program_id LIMIT 1")
         assert all(row["entrance"] in [each["entranceId"] for each in offered[row["place"]]["entrances"]] for row in chosen), in_area
         assert [each["templateId"] for each in tool(first["token"], "list_action_templates")["structuredContent"]["templates"]] == [
             "facility/inside", "pair/bridge-stream", "sign/number", "sign/whole"]

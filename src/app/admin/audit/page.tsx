@@ -13,9 +13,11 @@ const decisions: Record<string, string> = {
   password: '비밀번호 틀림', code: '인증 앱 코드 틀림', enrollment: '등록 코드 틀림', limited: '5분 5번 넘김',
 }
 
+const fieldOutcomes: Record<string, string> = { confirmed: '맞음', mismatch: '다름', absent: '현장에 없음' }
+
 const subjects: Record<AuditRow['kind'], string> = {
   role: '권한', enrollment: '인증 앱', place: '장소', course: '코스', publish: '코스', archive: '코스 초안', photo: '사진',
-  report: '장소 제보·수정', candidate: '장소 후보', access: '화면 열기', failure: '로그인 실패',
+  report: '장소 제보·수정', candidate: '장소 후보', feature: '장소 특징', access: '화면 열기', failure: '로그인 실패',
 }
 
 function action(row: AuditRow) {
@@ -28,6 +30,10 @@ function action(row: AuditRow) {
     case 'archive': return '폐기'
     case 'access': return ''
     case 'candidate': return row.detail === 'rejected' ? '제외' : decisions[row.detail ?? ''] ?? ''
+    case 'feature': {
+      const [outcome, hash] = (row.detail ?? '').split(' ')
+      return `현장 확인 ${fieldOutcomes[outcome] ?? outcome} · 사진 SHA-256 ${hash?.slice(0, 12) ?? ''}`
+    }
     default: return decisions[row.detail ?? ''] ?? row.detail ?? ''
   }
 }
@@ -37,7 +43,7 @@ function screen(row: AuditRow, roles: OperatorRole[]) {
   const may = (...needed: OperatorRole[]) => needed.some(role => roles.includes(role))
   if (!row.targetId) return null
   if (['role', 'enrollment', 'failure'].includes(row.kind)) return '/admin/accounts?account=' + row.targetId
-  if (row.kind === 'place' && may('place_admin')) return '/admin/places/' + row.targetId
+  if (['place', 'feature'].includes(row.kind) && may('place_admin')) return '/admin/places/' + row.targetId
   if (['course', 'publish', 'archive'].includes(row.kind) && may('quest_editor', 'quest_publisher')) return '/admin/quests/' + row.targetId
   if (row.kind === 'photo' && may('quest_reviewer')) return '/admin/submissions/' + row.targetId
   if (row.kind === 'report' && may('place_admin')) return '/admin/place-submissions/' + row.targetId
@@ -81,7 +87,7 @@ export default async function OperatorAudit({ searchParams }: { searchParams: Pr
           const link = screen(row, roles)
           return <li key={row.cursor}>
             <span>{[subjects[row.kind], action(row)].filter(Boolean).join(' · ')}</span>
-            <p>{link ? <Link href={link}>{row.subject}</Link> : row.subject}</p>
+            <p>{link?.startsWith('/admin/places') ? <a href={link}>{row.subject}</a> : link ? <Link href={link}>{row.subject}</Link> : row.subject}</p>
             {row.reason && <p>{`사유 ${row.reason}`}</p>}
             <time dateTime={row.occurredAt}>{when.format(new Date(row.occurredAt))}</time>
             <div>{[row.kind === 'failure' ? '계정 ' + (row.actorName ?? row.actorId) : row.actorId ? '담당 ' + (row.actorName ?? row.actorId) : 'DB 소유자',
