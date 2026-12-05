@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sign, lettering } from './exterior-signs.js';
+import { onConcrete } from '../materials.js';
 
 const standard = (name, options) => new THREE.MeshStandardMaterial({ name, ...options });
 
@@ -37,8 +38,8 @@ export function shopSignUV(index) {
 
 export function terminalMaterials({ concrete }) {
   return {
-    slab: standard('Terminal concrete', { map: concrete, color: '#b3b2ab', roughness: .9 }),
-    roof: standard('Terminal roof', { map: concrete, color: '#63717b', roughness: .88 }),
+    slab: standard('Terminal concrete', { map: concrete, color: onConcrete('#b3b2ab'), roughness: .9 }),
+    roof: standard('Terminal roof', { map: concrete, color: onConcrete('#63717b'), roughness: .88 }),
     liner: standard('Terminal fascia', { color: '#8d989e', roughness: .57, metalness: .23 }),
     glass: standard('Terminal curtain wall', { color: '#5588a5', roughness: .24,
       metalness: .40, vertexColors: true }),
@@ -46,7 +47,7 @@ export function terminalMaterials({ concrete }) {
       metalness: .29, emissive: '#9b8054', emissiveIntensity: 0 }),
     frame: standard('Terminal frames', { color: '#2b424f', roughness: .52, metalness: .27 }),
     louver: standard('Terminal louvers', { color: '#756857', roughness: .65, metalness: .20 }),
-    white: standard('Terminal light trim', { map: concrete, color: '#bebeb4', roughness: .66 }),
+    white: standard('Terminal light trim', { map: concrete, color: onConcrete('#bebeb4'), roughness: .66 }),
     board: standard('Terminal dark sign band', { color: '#25333a', roughness: .83 }),
     yellow: standard('Terminal yellow backing', { color: '#e0a91d', roughness: .63 }),
     southSign: sign('Terminal south sign', 'emart', '#e9ad22', '#3b3526', '700 108px sans-serif'),
