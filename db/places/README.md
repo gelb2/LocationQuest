@@ -2,17 +2,17 @@
 
 정본: [코스 작성](../../QUEST-COURSE-CANON.md#코스-정책) · [장소 데이터](../../PLACE-DATA-CANON.md#공개-자료로-만든-장소의-출처) · [LocationQuest PRD](../../PRD.md)
 
-이 폴더는 코스 17개의 장소 파일과, 그 파일·성공 화면의 이야기·코스 지도 그림을 공개 자료에서 만드는 명령을 담는다. 원천 자료 62개는 기준 폴더의 `game-map/.terrain-cache/public-data/world2/`에 두고 이름·출처·해시를 [sources.csv](sources.csv)에 적는다. 규칙(15m 확인, 뺄 시설, 거리, 제한 시간)은 [코스 정책](../../QUEST-COURSE-CANON.md#코스-정책)에, 작업 순서는 [코스 만들기 스킬](../../.agents/skills/build-locationquest-course/SKILL.md)과 [코스 등록 스킬](../../.agents/skills/register-locationquest-course/SKILL.md)에 있다.
+이 폴더는 코스 17개의 장소 파일과, 그 파일·성공 화면의 이야기·코스 지도 그림을 공개 자료에서 만드는 명령을 담는다. 원천 자료 65개는 기준 폴더의 `game-map/.terrain-cache/public-data/world2/`에 두고 이름·출처·해시를 [sources.csv](sources.csv)에 적는다. 규칙(15m 확인, 뺄 시설, 거리, 제한 시간)은 [코스 정책](../../QUEST-COURSE-CANON.md#코스-정책)에, 작업 순서는 [코스 만들기 스킬](../../.agents/skills/build-locationquest-course/SKILL.md)과 [코스 등록 스킬](../../.agents/skills/register-locationquest-course/SKILL.md)에 있다.
 
 | 파일 | 내용 |
 | --- | --- |
 | `*.json` | 코스 하나의 프로그램·코스 ID와 순서대로 놓은 장소. 운영 등록 명령이 읽는다. |
 | [landmarks.csv](landmarks.csv) | 정류장이 아닌 장소의 이름·종류·찍을 것·촬영 지점·원본 번호와 확인한 자료 |
-| [stories.csv](stories.csv) | 성공 화면에 보이는 장소의 사실 한 줄과 출처 |
+| [stories.csv](stories.csv) | 성공 화면에 보이는 장소의 사실 한 줄, 출처, 원천에서 찾을 핵심 낱말(근거 열) |
 | [sources.csv](sources.csv) | 원천 자료의 파일 이름, 제목, 제공처, 받는 곳, 받는 방법, 이용 조건, 판본, 크기, SHA-256 |
 | [records.py](records.py) | 원천 자료를 읽는 공통 코드. 표준 라이브러리만 쓴다. |
 | [find_places.py](find_places.py) | 상자 안의 공원·다리·공공건물·정류장 후보와 그것을 확인하는 두 번째 자료 |
-| [check_places.py](check_places.py) | 원천 파일 해시, 장소마다 원본 기록까지 거리, 이야기의 숫자·하천 이름 대조 |
+| [check_places.py](check_places.py) | 원천 파일 해시, 장소마다 원본 기록까지 거리, 이야기의 숫자·하천 이름·근거 낱말 대조 |
 | [build_walks.py](build_walks.py) | 정류장 고르기, 걷는 순서·거리·제한 시간 |
 | [build_notes.py](build_notes.py) | 코스 카드 값, 장소 그림 목록, 장소 이야기(`src/entities/quest/`의 생성 파일) |
 | [build_boards.mjs](build_boards.mjs) | 시 지도, 코스 지도, 촬영 지점 지도 그림(`public/maps/`) |
@@ -56,14 +56,15 @@
 | `web/names.html` | 광주시 읍,면,동의 유래 | 경기도 광주시 | [광주시 누리집](https://www.gjcity.go.kr/portal/contents.do?mId=0101090000) | 공공누리 유형 표시 없음 | `e2dc7df7d867` | 동네 이름의 유래 |
 | `web/fort.html` | 광주시 남한산성 안내 | 경기도 광주시 | [광주시 문화관광](https://www.gjcity.go.kr/tour/contents.do?mId=0101010100) | 공공누리 유형 표시 없음 | `482a981d360f` | 남한산성 성문·행궁 |
 | `web/rock.html` · `shrine.html` · `arsenal.html` | 국가유산포털 곤지암 바위·청량당·침괘정 | 국가유산청 | [곤지암 바위](https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=66,00010000,31) | 확인 못함 | 파일마다 [sources.csv](sources.csv) | 문화유산 이야기 |
+| `web/rock-text.html` · `shrine-text.html` · `arsenal-text.html` | 위 세 페이지의 설명 본문(2026-12-05 저장) | 국가유산청 | [곤지암 바위 본문](https://www.heritage.go.kr/DATA1/heritage/hub_img/html/cul_2663100010000.html) | 확인 못함 | 파일마다 [sources.csv](sources.csv) | 문화유산 이야기 |
 
-받는 방법은 [sources.csv](sources.csv)의 `get` 열에 있다. 표준데이터는 `python3 db/places/get_standard.py <폴더> <번호>`, OSM 구역은 `get` 열의 API 주소, 건물 파일은 V-World에서 받은 경기도 파일을 `game-map/tools/geography/collect_gis_buildings.py <폴더> buildings.json.gz --bbox 127.12 37.29 127.48 37.53`으로 줄인다. 이 명령의 출력은 기존 파일과 SHA-256이 같았다. Overpass의 네 파일은 질의문이 남아 있지 않다. 태그 조건은 위 표와 `build_boards.mjs`·`build_walks.py`의 첫 주석에 있다. 국가유산포털 저장본에는 설명 본문이 없다. 본문은 페이지의 스크립트가 불러온다.
+받는 방법은 [sources.csv](sources.csv)의 `get` 열에 있다. 표준데이터는 `python3 db/places/get_standard.py <폴더> <번호>`, OSM 구역은 `get` 열의 API 주소, 건물 파일은 V-World에서 받은 경기도 파일을 `game-map/tools/geography/collect_gis_buildings.py <폴더> buildings.json.gz --bbox 127.12 37.29 127.48 37.53`으로 줄인다. 이 명령의 출력은 기존 파일과 SHA-256이 같았다. Overpass의 네 파일은 질의문이 남아 있지 않다. 태그 조건은 위 표와 `build_boards.mjs`·`build_walks.py`의 첫 주석에 있다. 국가유산포털 상세 페이지의 설명 본문은 페이지의 스크립트가 `/DATA1/heritage/hub_img/html/cul_<번호>.html`에서 불러온다. 그 파일을 `web/<이름>-text.html`로 따로 받았다.
 
 ## 만드는 과정
 
 ```mermaid
 flowchart TD
-  Raw["원천 자료 62개 · world2"] --> Find["find_places.py · 후보와 두 번째 자료"]
+  Raw["원천 자료 65개 · world2"] --> Find["find_places.py · 후보와 두 번째 자료"]
   Find --> Pick["사람이 장소·찍을 것·촬영 지점을 고름"]
   Pick --> Marks["landmarks.csv · stories.csv"]
   Raw --> Walks["build_walks.py · 정류장, 순서, 거리, 제한 시간"]
@@ -83,9 +84,9 @@ flowchart TD
 | 2. 후보 | 코스를 놓을 상자 | `python3 db/places/find_places.py <서> <남> <동> <북> [폴더]` | 공원·다리·건물·정류장 후보와 확인한 자료 | 두 자료가 15m 안이거나 도형이 있는지, 뺄 시설, 광주시 경계 |
 | 3. 장소와 촬영 지점 | 후보 목록 | 사람이 [촬영 지점 규칙](../../QUEST-COURSE-CANON.md#코스-정책)대로 좌표를 골라 `landmarks.csv`에 한 줄씩 적는다 | `landmarks.csv` | 4단계 뒤 `check_places.py` |
 | 4. 순서·거리·제한 시간 | `landmarks.csv`, 정류장 두 자료, 도로면, 새 코스의 보행로 | `python3 db/places/build_walks.py <폴더>` | 남한산성을 뺀 코스 파일 16개 | 정류장이 절반 이하, 큰길 갓길 40m 초과 시 멈춤, 바뀐 파일은 `git diff` |
-| 5. 미션 문구와 이야기 | 입구 이름(`…보이게`), `stories.csv` | `python3 db/places/build_notes.py` | `src/entities/quest/course-notes.ts` · `place-maps.ts` · `place-stories.ts` | 이야기의 장소가 코스에 없으면 멈춤, `check_places.py`의 숫자·하천 대조 |
+| 5. 미션 문구와 이야기 | 입구 이름(`…보이게`), `stories.csv` | `python3 db/places/build_notes.py` | `src/entities/quest/course-notes.ts` · `place-maps.ts` · `place-stories.ts` | 이야기의 장소가 코스에 없으면 멈춤, `check_places.py`의 숫자·하천 이름·근거 낱말 대조 |
 | 6. 지도 그림 | 코스 파일, 높이·덮개·물·성벽·산길·도로면·횡단보도 | `node db/places/build_boards.mjs <폴더> [코스 파일 이름]` | `public/maps/*.webp`, `src/entities/quest/course-boards.ts` | 그림을 직접 보고, 바꾸지 않은 코스의 그림이 바이트 단위로 같은지 |
-| 7. 근거 대조 | 코스 파일, 원천 자료 | `python3 db/places/check_places.py [폴더]` | 장소·이야기마다 한 줄 | 장소가 원본에서 허용 거리 안이면 0으로 끝남 |
+| 7. 근거 대조 | 코스 파일, 원천 자료 | `python3 db/places/check_places.py [폴더]` | 장소·이야기마다 한 줄 | 장소가 원본에서 허용 거리 안이고 이야기의 사실을 모두 찾으면 0으로 끝남 |
 | 8. 운영 등록 | 코스 파일 | [코스 등록 스킬](../../.agents/skills/register-locationquest-course/SKILL.md) | 운영 DB의 장소·코스 | `바뀐 내용이 없습니다` |
 
 3D 지도의 촬영 지점 목록은 `node game-map/tools/shots.mjs`가 코스 파일에서 만든다. 제보 화면의 거리 지도는 `python3 db/places/build_streets.py <폴더>`, 공유 그림은 `node db/places/build_share.mjs`로 만든다.
@@ -118,7 +119,7 @@ flowchart TD
 
 ## 근거 추적 결과
 
-2026-12-05 `check_places.py`의 결과다. 원천 파일 62개의 해시가 모두 [sources.csv](sources.csv)와 같았다. 코스 17개의 132자리가 모두 원본 기록의 허용 거리 안에 있었다.
+2026-12-05 `check_places.py`의 결과다. 원천 파일 65개의 해시가 모두 [sources.csv](sources.csv)와 같았다. 코스 17개의 132자리가 모두 원본 기록의 허용 거리 안에 있었다.
 
 | 원본 종류 | 자리 | 원본까지 거리 | 확인한 방법 |
 | --- | --- | --- | --- |
@@ -134,8 +135,9 @@ flowchart TD
 - `landmarks.csv`에 근거 열이 빈 행은 없다.
 - 경안천 한 바퀴 8곳과 남한산성 성문 걷기 7곳은 `landmarks.csv`에 행이 없다. 근거는 코스 파일의 공개 사유 한 줄(`공개 지도 좌표로 등록`, `건물 외곽이 중심에서 11m 안`)뿐이다. OSM 도형까지 거리는 위 표대로 잴 수 있다.
 - 50곳은 장소 이야기가 없다. 정본대로 자료에서 확인하지 못한 장소는 비워 두었다.
-- 이야기 82줄 가운데 47줄은 숫자·하천 이름을 원천 자료에서 찾았다. 34줄은 숫자가 없는 유래·소개 문장이다. 유래 문장의 지명과 핵심 낱말은 `web/names.html`·`fort.html`에서 찾았다.
-- 침괘정의 `1751년에 고쳤습니다`와 `무기고나 무기 제작소`, 청량당의 `누명을 쓰고`, 곤지암 바위의 `벼락` 이야기는 국가유산포털 저장본에서 찾지 못했다. 저장본에는 요약 한 줄만 있다.
+- 이야기 82줄이 모두 `확인`이다. 숫자·하천 이름과 근거 열의 핵심 낱말을 출처로 적은 원천에서 찾았다. 근거 낱말은 이야기에도 같은 글자로 있어야 한다. 표준데이터는 장소에서 300m 안이거나, 다리·공원·시설·가로수길 이름이 장소 이름이나 이야기에 나오는 행만 본다. 전국교량 표준데이터의 회덕교·금호교·파발교 행은 좌표가 0이라 이름으로 찾는다.
+- 침괘정의 `1751년에 고쳤습니다`와 `무기고나 무기 제작소`, 청량당의 `누명을 쓰고`, 곤지암 바위의 `벼락` 이야기는 국가유산포털 상세 페이지가 따로 불러오는 설명 본문(`web/*-text.html`)에서 찾았다. 이 세 파일이 `world2/web/`에 없으면 `check_places.py`가 `파일 없음`과 세 이야기의 `실패`를 표시한다.
+- 숫자·하천 이름이 없던 유래·소개 34줄을 원천의 말투대로 나눴다. 원천이 `~다고 한다`, `~는 것이다`, `전해진다`로 쓰거나 지난 일을 `~었다고 해서`로 전한 20줄은 `~라고 합니다`·`전합니다`로 끝낸다. 원천이 단정한 14줄은 단정한다. 청량당(사당은 기록, 누명은 전하는 말), 고산교(두 마을을 합친 것은 기록, 고잠의 뜻은 전하는 말), 남종면(1914년 편입은 기록, 이름의 뜻은 전하는 말)은 두 문장으로 나눴다. 경안동은 `일제강점기에 바뀐 것으로 봅니다`를 같은 페이지의 기록(1932년 慶安里를 京安里로 고침)으로 바꿨다.
 - 송정문화센터의 `2021년에 사용 승인을 받은 2층 건물`은 광주시 건축물대장이 아니라 국토교통부 GIS건물통합정보에 있었다. 출처를 고쳤다.
 
 ## 다시 만들기 확인
@@ -152,6 +154,6 @@ flowchart TD
 
 ## 기록이 없거나 어긋난 것
 
-- 운영 DB에 저장한 장소 출처의 주소가 정류장이 아닌 장소도 전국 정류장 목록(15067528)을 가리킨다. 코스 파일의 `source`가 코스 전체에 하나뿐이어서다. 장소별 원본은 `record`와 `landmarks.csv`에 있다. 출처 제공처를 바꾸면 등록 명령이 같은 장소를 새 장소로 만들기 때문에 파일을 고치지 않았다.
-- 남한산성 성문 걷기의 제한 시간은 지금 규칙(걷는 시간 + 5분, 10분 이상)보다 길다. 예를 들어 동문까지 1,720m는 규칙으로 33분인데 파일은 41분이다. 고치면 코스의 새 판본이 공개되므로 운영 등록과 함께 정한다.
+- 운영 DB에 저장한 장소 출처의 주소가 정류장이 아닌 장소도 전국 정류장 목록(15067528)을 가리킨다. 코스 파일의 `source`가 코스 전체에 하나뿐이어서다. 코스 파일 기준으로 다리 20, 건물 30, 공원 8, 문화유산 1자리이고, 그 가운데 운영에 등록한 12개 코스의 자리는 33개다. 장소별 원본은 `record`와 `landmarks.csv`에 있다. 출처 제공처를 바꾸면 등록 명령이 같은 장소를 새 장소로 만들기 때문에 파일을 고치지 않았다.
+- 남한산성 성문 걷기 7곳 가운데 6곳의 제한 시간이 지금 규칙(걷는 시간 + 5분, 10분 이상, 첫 장소는 500m)보다 길다. 한남루 13분→파일 18분, 북문 14→16, 서문 26→32, 청량당 18→22, 남문 25→32, 동문 33→41분이고 침괘정 10분만 같다. 나머지 16개 코스 125자리는 규칙과 같다. 고치면 코스의 새 판본이 공개되므로 운영 등록과 함께 정한다.
 - 송정동 소규모체육관의 원본 번호 `building/4161010300101010088`은 체육시설 자료의 지번이고 건물 도형이 없다.

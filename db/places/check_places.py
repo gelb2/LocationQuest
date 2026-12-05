@@ -1,11 +1,13 @@
-"""Trace every place of the course files to the public record in its `record` or `osm` field, and every number and
-stream name in stories.csv to the source the story names. Prints one line per file, place and story.
-Exits with 1 when a file differs from sources.csv or a place lies farther from its record than FAR allows.
+"""Trace every place of the course files to the public record in its `record` or `osm` field, and every story in
+stories.csv to the source it names: its numbers, stream names and the words in its `evidence` column. Prints one line
+per file, place and story. Exits with 1 when a file differs from sources.csv, a place lies farther from its record than
+FAR allows, or a story says something the saved source does not.
 
 Usage: python3 db/places/check_places.py [folder]   (the folder of records.py)
 """
 import csv
 from hashlib import sha256
+import html
 import json
 import re
 import sys
@@ -15,6 +17,14 @@ from records import PLACES, buildings, folder, gap, layer, osm, register, text
 
 FAR = {"bus": 0.5, "park": 1.0, "bridge": 2.0, "building": 3.0, "osm": 15.0, "gym": 15.0}  # metres a photo point may lie from its record
 plain = lambda name: re.sub(r"[\s·.,()\-]|정류장$", "", name or "")
+squash = lambda text: re.sub(r"\s+", "", text)
+NEAR = 300  # metres within which a standard-data row is about the place
+
+
+def reach(row, at):
+    """Metres from the place to the nearest point of a standard-data row (its 위도·경도 pairs)."""
+    points = [(float(row[key]), float(row[key[:-2] + "경도"])) for key in row if key.endswith("위도") and row[key] and row.get(key[:-2] + "경도")]
+    return min((metres(point, at) for point in points), default=float("inf"))
 
 
 def hashes(base):
@@ -107,9 +117,13 @@ class Records:
             return self.other(place)
         standard = {"parks": "15012890", "bridges": "15028196", "trees": "15021145", "museum": "15017323"}
         if source in standard:
-            return (self.base / f"std-{standard[source]}.json").read_text()
-        page = {"names": "names", "fort": "fort", "rock": "rock", "shrine": "shrine", "arsenal": "arsenal"}[source]
-        return (self.base / f"web/{page}.html").read_text(errors="replace")  # with the tags: a summary may sit in a meta tag
+            rows = json.loads((self.base / f"std-{standard[source]}.json").read_text())
+            told = plain(place["name"] + story["text"])  # some rows have 0 for coordinates and are found by name
+            return json.dumps([row for row in rows if reach(row, at) <= NEAR or any(plain(row.get(key)) and plain(row.get(key)) in told
+                                                                                   for key in ("교량명", "공원명", "시설명", "가로수길명"))], ensure_ascii=False)
+        # With the tags: a summary may sit in a meta tag. The 국가유산포털 page loads its text from a second file, `-text`.
+        pages = [self.base / f"web/{source}.html", self.base / f"web/{source}-text.html"]
+        return html.unescape(" ".join(page.read_text(errors="replace") for page in pages if page.exists()))
 
     def other(self, place):
         """Approval dates and floors that the 국토교통부 building record gives near the place."""
@@ -118,22 +132,34 @@ class Records:
 
 
 def check_stories(found, places):
+    """Each story's numbers, stream names and evidence words must be in the source it names, and the evidence words in the story."""
     told = {row["name"]: row for row in csv.DictReader((PLACES / "stories.csv").read_text().splitlines())}
+    failed = 0
+    for name in told.keys() - places.keys():
+        print("이야기 코스에 없는 장소", name)
+        failed += 1
     for name, (course, place, record) in places.items():
         story = told.get(name)
         if not story:
             print("이야기 없음", course, name)
             continue
-        if not story["source"].strip() or not story["text"].strip():
-            print("이야기 근거 빈 행", name)
+        text, words = story["text"], [word.strip() for word in (story["evidence"] or "").split("|") if word.strip()]
+        if not story["source"].strip() or not text.strip():
+            print("이야기 실패 출처나 문장이 빈 행", name)
+            failed += 1
             continue
-        claims = re.findall(r"\d[\d,.]*\d|\d|[가-힣]+천(?=[을이은])", story["text"])
         known = found.known(story, place, record).replace(",", "")
-        missing = [claim for claim in claims if claim.replace(",", "") not in known]
+        flat = squash(known + " " + re.sub(r"<[^>]+>", " ", known))
+        claims = re.findall(r"\d[\d,.]*\d|\d|[가-힣]+천(?=[을이은])", text)
+        missing = [claim for claim in claims if claim.replace(",", "") not in known] + [word for word in words if squash(word) not in flat]
         elsewhere = [claim for claim in missing if story["source"] == "building" and claim in found.other(place)]
-        state = "확인할 숫자·하천 없음" if not claims else "확인" if not missing else \
-            "출처 다름(국토교통부 건물 정보에 있음) " + " ".join(elsewhere) if elsewhere == missing else "못 찾음 " + " ".join(missing)
-        print("이야기", state, name, story["source"], "|", story["text"])
+        unrelated = [word for word in words if squash(word) not in squash(text)]
+        state = "실패 확인할 사실 없음(숫자·하천 이름·근거 열이 모두 없음)" if not claims and not words else \
+            "실패 이야기에 없는 근거 " + " ".join(unrelated) if unrelated else "확인" if not missing else \
+            "실패 출처 다름(국토교통부 건물 정보에 있음) " + " ".join(elsewhere) if elsewhere == missing else "실패 못 찾음 " + " ".join(missing)
+        failed += state != "확인"
+        print("이야기", state, name, story["source"], "|", text, "|", " · ".join(words))
+    return failed
 
 
 def main(base):
@@ -158,8 +184,7 @@ def main(base):
             print("근거 빈 행 landmarks.csv", name)
         if name not in places:
             print("코스에 없는 행 landmarks.csv", name)
-    check_stories(found, places)
-    return failed
+    return failed + check_stories(found, places)
 
 
 if __name__ == "__main__":
