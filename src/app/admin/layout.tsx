@@ -10,6 +10,7 @@ const sections: { path: string; name: string; roles: OperatorRole[] }[] = [
   { path: '/admin/places', name: '장소', roles: ['place_admin'] },
   { path: '/admin/outcomes', name: '현장 결과', roles: ['place_admin'] },
   { path: '/admin/failures', name: '현장 오류', roles: ['place_admin'] },
+  { path: '/admin/sources', name: '원천 자료', roles: ['place_admin', 'quest_editor'] },
   { path: '/admin/quests', name: '코스', roles: ['quest_editor', 'quest_publisher'] },
   { path: '/admin/programs', name: '참가자', roles: ['quest_publisher', 'super_admin'] },
   { path: '/admin/accounts', name: '권한', roles: ['super_admin'] },

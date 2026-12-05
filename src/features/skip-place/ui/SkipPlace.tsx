@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { skipReasons, type SkipReason } from '@/entities/quest/contract'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
@@ -9,6 +9,7 @@ import { within } from '@/shared/ui/within'
 /** Folded under the mission. Opening it tells what a skip costs before anything is sent. */
 export function SkipPlace({ issueId }: { issueId: string }) {
   const router = useRouter()
+  const group = useId()
   const [reason, setReason] = useState<SkipReason | null>(null)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
@@ -41,7 +42,7 @@ export function SkipPlace({ issueId }: { issueId: string }) {
     <fieldset>
       <legend>찍을 수 없는 이유</legend>
       {(Object.entries(skipReasons) as [SkipReason, string][]).map(([key, label]) => <label key={key}>
-        <input type="radio" name="skip-reason" value={key} checked={reason === key} onChange={() => setReason(key)} />{label}
+        <input type="radio" name={group} value={key} checked={reason === key} onChange={() => setReason(key)} />{label}
       </label>)}
     </fieldset>
     <button type="button" className="secondary" disabled={!reason || pending} onClick={skip}>{pending ? '건너뛰는 중' : '건너뛰기'}</button>

@@ -88,7 +88,7 @@ export async function placeOptions(areaCode: string) {
          WHERE o.place_version_id = v.place_version_id AND i.active AND o.observed_at <= statement_timestamp()
            AND o.valid_until > statement_timestamp() ORDER BY o.observed_at DESC, observation_id LIMIT 30) AS items
      FROM places place JOIN place_versions v ON v.place_version_id = place.current_public_version_id
-     WHERE place.status = 'active' AND v.area_code = $1 ORDER BY v.name, place.place_id LIMIT 100`, [areaCode],
+     WHERE place.status = 'active' AND v.area_code = $1 ORDER BY v.name, place.place_id LIMIT 500`, [areaCode],
   )
   return rows
 }

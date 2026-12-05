@@ -2,7 +2,8 @@
 import 'server-only'
 import { Pool } from 'pg'
 
-let pool: Pool | undefined
+// The Next.js build copies this module into several bundles, and each copy made its own pool. Keeping the pool on the process makes `connections` the limit per server.
+const shared = globalThis as typeof globalThis & { locationquestPool?: Pool }
 const connections = 4
 
 function connectionLost(error: Error & { code?: string }) {
@@ -12,8 +13,8 @@ function connectionLost(error: Error & { code?: string }) {
 export function db() {
   const connectionString = process.env.DATABASE_URL
   if (!connectionString) throw new Error('DATABASE_URL is required')
-  if (pool) return pool
-  pool = new Pool({
+  if (shared.locationquestPool) return shared.locationquestPool
+  const pool = new Pool({
     connectionString,
     max: connections,
     idleTimeoutMillis: 10_000,
@@ -32,5 +33,6 @@ export function db() {
     }
   }
   pool.query = query as typeof pool.query
+  shared.locationquestPool = pool
   return pool
 }

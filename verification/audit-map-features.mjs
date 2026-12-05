@@ -68,7 +68,7 @@ function inspectFloor(feature, sample, spacing) {
   assert.ok(Math.abs(expectedArea - actualArea) <= Math.max(.01, expectedArea / 10000),
     `외곽 ${rounded(expectedArea)}m²와 메시 ${rounded(actualArea)}m²의 차이가 허용 오차를 넘음`);
   assert.equal(flat, 0, `면적 없는 삼각형 ${flat}개`);
-  return { areaM2: rounded(actualArea), triangles: batch.indices.length / 3 };
+  return { areaM2: rounded(actualArea), triangles: batch.vertices.length / 9 };
 }
 
 function inspectTree(tree) {

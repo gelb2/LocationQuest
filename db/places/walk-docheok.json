@@ -55,8 +55,8 @@
       "latitude": 37.302196,
       "longitude": 127.331563,
       "address": "경기도 광주시",
-      "walkMeters": 240,
-      "durationSeconds": 600
+      "walkMeters": 430,
+      "durationSeconds": 720
     },
     {
       "name": "노곡리 마을회관",
@@ -97,7 +97,7 @@
       "latitude": 37.293541,
       "longitude": 127.33172,
       "address": "경기도 광주시",
-      "walkMeters": 1010,
+      "walkMeters": 1030,
       "durationSeconds": 1320
     },
     {
@@ -111,8 +111,8 @@
       "latitude": 37.294198,
       "longitude": 127.327167,
       "address": "경기도 광주시",
-      "walkMeters": 560,
-      "durationSeconds": 840
+      "walkMeters": 720,
+      "durationSeconds": 1020
     },
     {
       "name": "도척그린공원",

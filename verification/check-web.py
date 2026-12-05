@@ -555,6 +555,7 @@ def verify(port):
                 subprocess.run(["node", "verification/check-far-offer.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 subprocess.run(["node", "verification/check-taps.mjs", origin], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 subprocess.run(["node", "verification/check-sound.mjs"], cwd=ROOT, check=True, timeout=90)
+                subprocess.run(["node", "--no-warnings", "verification/check-draft-walks.mjs"], cwd=ROOT, check=True, timeout=60)
                 browser_phase("next", issue)
                 following = query("SELECT issue_id FROM quest_issues WHERE state = 'issued'")
                 query(f"""
@@ -572,7 +573,7 @@ def verify(port):
             check_photo_reuse(request, query, cookie)
             check_evidence_review(request, query, writes, origin, cookie, guarded_node, worker_env, PG["create_inspection_fixture"])
             check_worker_recovery(query, writes, guarded_node, worker_env, PG["create_inspection_fixture"])
-            check_service_health(request, query, app_log, guarded_node, owner_env, worker_env)
+            check_service_health(request, query, app_log, guarded_node, owner_env, worker_env, cookie)
             check_generated_course(request, query, writes, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
                                    guarded_node, owner_env)
             check_quest_cms(request, query, origin, cookie, fixture_id)
@@ -581,6 +582,7 @@ def verify(port):
 
             check_anonymous_accounts(request, query, fixture_id, oidc, (app_log, db_log))
             check_area_course(query, guarded_node, owner_env, fixture_id("visitor"))
+            from check_all_courses import check_all_courses; check_all_courses(request, query)
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,
@@ -612,6 +614,7 @@ def verify(port):
             check_visitor_reads(request, query, origin, cookie)
             check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]))
             check_failures(request, query, origin, cookie, db_log)
+            from check_source_pipeline import check_source_pipeline; check_source_pipeline(request, query, origin, cookie, fixture_id, WEB_ROLE)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"

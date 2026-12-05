@@ -346,6 +346,11 @@ summary { min-height: 48px; padding-block: 11px; }
 .skip-place label { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 .skip-place input { width: 22px; height: 22px; margin: 0; accent-color: #172c31; }
 .skip-place button { width: 100%; }
+.shooting .skip-place { margin: 0; border-color: #748176; }
+.shooting .skip-place p { margin: 0 0 12px; }
+.shooting .skip-place input { accent-color: #fac84d; }
+/* Choosing a reason folds the viewfinder away, so the reasons and the button fit on a phone. Folding the panel brings it back. */
+.shooting:has(.skip-place[open]) :is(video, .whereabouts, .actions) { height: 0; min-height: 0; flex: 0 0 0; margin: 0; overflow: hidden; visibility: hidden; }
 .wide + .wide { margin-top: 8px; }
 .operator-history { padding-inline-start: 24px; overflow-wrap: anywhere; }
 .operator-history li { margin-block: 12px; border-block-start: 1px solid #748176; padding-block-start: 8px; }

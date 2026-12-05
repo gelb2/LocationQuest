@@ -3,7 +3,7 @@
 # ship.sh and unhold.sh call it while they hold the team lock. Run unhold.sh rather than this by hand.
 # With a database change in develop it stops until the version production has is given.
 # A coordinator hold ($TEAM/hold-release holding the reason) keeps production where it is; develop still takes merges.
-# LQ_DEPLOY_LIMIT_MB (default 300) is the most the deployment may upload.
+# LQ_DEPLOY_LIMIT_MB (default 300) is the most the deployment may upload, LQ_DEPLOY_LIMIT_FILES (default 15000, the CLI's own limit) the most files.
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/common.sh"
 if [ -f "$TEAM/hold-release" ]; then echo "RELEASE HELD by the coordinator: $(cat "$TEAM/hold-release"). Merged to develop only."; exit 0; fi
 cd "$ROOT" || exit 1
@@ -17,13 +17,13 @@ if [ -n "$DB" ] && [ "$2" != "$LATEST" ]; then
 fi
 # The CLI uploads every file .vercelignore leaves, whether git ignores it or not. A forgotten data folder once made that 5.5GB.
 # This lists the same files: an empty index makes every file untracked, and only .vercelignore and the CLI's own defaults exclude.
-LIMIT=${LQ_DEPLOY_LIMIT_MB:-300}
+LIMIT=${LQ_DEPLOY_LIMIT_MB:-300}; MAXFILES=${LQ_DEPLOY_LIMIT_FILES:-15000}
 SIZES=$(GIT_INDEX_FILE=$(mktemp -u) git ls-files -z --others --exclude-from=.vercelignore --exclude=node_modules --exclude=.git \
   --exclude=.next --exclude=.vercel --exclude=.cache --exclude=.venv --exclude=__pycache__ --exclude=.DS_Store | xargs -0 stat -f '%z %N')
-MB=$(echo "$SIZES" | awk '{ total += $1 } END { printf "%d", total / 1e6 }')
-if [ "$MB" -gt "$LIMIT" ]; then
-  echo "DEPLOY STOPPED before main: the upload would be ${MB}MB, over ${LIMIT}MB. Largest folders, to add to .vercelignore:"
-  echo "$SIZES" | awk '{ n = split($2, part, "/"); key = n > 2 ? part[1] "/" part[2] : part[1]; size[key] += $1 } END { for (k in size) printf "%8.1fMB %s\n", size[k] / 1e6, k }' | sort -rn | head -5
+MB=$(echo "$SIZES" | awk '{ total += $1 } END { printf "%d", total / 1e6 }'); FILES=$(echo "$SIZES" | grep -c .)
+if [ "$MB" -gt "$LIMIT" ] || [ "$FILES" -gt "$MAXFILES" ]; then
+  echo "DEPLOY STOPPED before main: the upload would be ${MB}MB in ${FILES} files, over ${LIMIT}MB or ${MAXFILES} files. Largest folders, to add to .vercelignore:"
+  echo "$SIZES" | awk '{ n = split($2, part, "/"); key = n > 2 ? part[1] "/" part[2] : part[1]; size[key] += $1; count[key]++ } END { for (k in size) printf "%8.1fMB %6d files %s\n", size[k] / 1e6, count[k], k }' | sort -rn | head -5
   exit 1
 fi
 if ! git diff --quiet origin/main origin/develop; then
@@ -34,6 +34,6 @@ if ! git diff --quiet origin/main origin/develop; then
   git fetch -q --prune; git fetch origin main:main >/dev/null 2>&1
 fi
 git diff --quiet origin/main origin/develop && echo "main = develop" || { echo "main differs from develop"; exit 1; }
-echo "upload ${MB}MB"
+echo "upload ${MB}MB, ${FILES} files"
 OUT=$(vercel deploy --prod --yes 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
 echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version. See: vercel inspect <url> --logs"; exit 1; }
