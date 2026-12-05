@@ -19,7 +19,7 @@
 - **프로세스:** `pkill`, `killall`, 이름이나 포트로 찾은 프로세스 종료를 금지한다. `명령 & PID=$!`로 기록한 본인 PID만 `kill "$PID"`로 끝낸다. 2026-12-05에 잘못된 `pkill`이 맥의 Docker와 Chrome을 종료시켰다.
 - **비밀값:** `pgrep -lf`, `pgrep -fl`, `ps -E`, `ps aux`를 쓰지 않는다. 다른 프로세스의 환경 변수가 출력된다.
 - **범위:** 본인 폴더 밖을 검색하지 않는다. 프로젝트에 없는 패키지를 `npx`로 실행하지 않는다.
-- 운영 DB에 필요한 변경(`db/migrations`, `db/runtime-grants.sql`)은 코드에 넣고 배포 스크립트가 HELD를 표시하게 둔다. 이전 코드와 함께 돌아가는 순방향 변경만 한다. 적용은 조정자가 [apply-locationquest-migration](../skills/apply-locationquest-migration/SKILL.md)의 순서로 하고 `bash .agents/team/release.sh "<제목>" <적용한 판본>`으로 배포한다.
+- 운영 DB에 필요한 변경(`db/migrations`, `db/runtime-grants.sql`)은 코드에 넣고 배포 스크립트가 HELD를 표시하게 둔다. 이전 코드와 함께 돌아가는 순방향 변경만 한다. 적용은 조정자가 [apply-locationquest-migration](../skills/apply-locationquest-migration/SKILL.md)의 순서로 하고 `bash .agents/team/unhold.sh <적용한 판본> "<제목>"`으로 배포한다.
 
 ## 담당 파일 (겹치면 충돌하므로 남의 영역은 고치지 않는다)
 | 세션 | 담당 | 기록을 남기는 문서 |
@@ -31,7 +31,7 @@
 - product는 읽기 전용 조회가 필요하면 `src/entities/quest/server/`에 **새 파일**로 추가할 수 있다. `verification/`에는 새 검사 파일만 추가하고 `check-web.py`에는 호출 한 줄만 넣는다.
 
 ## 배포
-본인 폴더에서 `bash .agents/team/ship.sh "한국어 제목" "한국어 본문. 검증: …"` 을 실행한다. 최대 시간(600000ms)이 모자랄 수 있으니 `run_in_background`로 돌리고 완료 알림을 기다린다. 스크립트가 커밋, develop 병합, 전체 시험, PR, main 릴리스, 배포, 다음 브랜치 생성까지 한다. 다른 세션이 배포 중이면 기다린다. 충돌이 나면 `git merge origin/develop`으로 양쪽 내용을 모두 살려 해결하고 다시 실행한다. 훅이나 시험을 우회하지 않는다.
+본인 폴더에서 `bash .agents/team/ship.sh "한국어 제목" "한국어 본문. 검증: …"` 을 실행한다. 최대 시간(600000ms)이 모자랄 수 있으니 `run_in_background`로 돌리고 완료 알림을 기다린다. 스크립트가 커밋, develop 병합, 전체 시험, PR, main 릴리스, 배포, 다음 브랜치 생성까지 한다. 전체 시험의 끝에서 [3D 지도 프레임 회귀 검사](../../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)가 약 40초 돈다. 기준보다 느려져 실패하면 원인을 고치거나, 의도한 변화라면 이유를 기록하고 `node verification/check-map-frames.mjs --save`로 기준을 다시 저장한다. 다른 세션이 배포 중이면 기다린다. 충돌이 나면 `git merge origin/develop`으로 양쪽 내용을 모두 살려 해결하고 다시 실행한다. 훅이나 시험을 우회하지 않는다.
 
 ## 확인 도구 (`.agents/team/tools`)
 먼저 환경을 정한다. 포트는 세션별로 고정이다.

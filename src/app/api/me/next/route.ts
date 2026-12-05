@@ -1,3 +1,4 @@
+import { courseFinished } from '@/entities/quest/contract'
 import { byListing, courseName } from '@/entities/quest/course'
 import { remainingSpots, walkedCourses } from '@/entities/quest/journey.server'
 import { ownedQuest, participantCourses, participantQuests } from '@/entities/quest/web.server'
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
     const open = quests.find(quest => quest.state === 'issued' || quest.state === 'needs_resubmission')
     const mission = open && actor && await ownedQuest(actor.accountId, open.id)
     const run = new URL(request.url).searchParams.get('run')
-    const going = joined.sort(byListing).filter(course => !walked.includes(course.id))
+    const going = joined.sort(byListing).filter(course => !walked.includes(course.id) && !courseFinished(course.places, course.done, course.skipped))
     const courses = mission ? [] : [...going, ...(await openCourses(actor?.accountId ?? null)).sort(byListing), ...joined]
     const course = courses.find(item => item.id === run) ?? courses[0]
     return json({

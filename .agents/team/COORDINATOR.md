@@ -2,24 +2,39 @@
 
 [LocationQuest PRD](../../PRD.md) · [병렬 작업 지침](BRIEF.md) · [문서 관계도](../../CANONICAL.md#스킬에이전트병렬-작업)
 
-에이전트를 띄우고 운영 DB 변경과 배포를 맡는 세션이 읽는다.
+에이전트를 띄우고 배포 보류, 코스 등록, 운영 DB 변경을 맡는 세션이 읽는다. 명령은 기준 폴더(원래 저장소 폴더, `develop`)에서 실행한다. 스크립트는 사용자 폴더 경로를 쓰지 않는다. 잠금, 세션별 기록과 보류 파일은 `<git 공통 폴더>/team`에 둔다. 이미 다른 폴더에 잠금과 보류 파일을 두고 일하던 팀은 `LQ_TEAM_STATE=<그 폴더>`로 같은 곳을 쓴다.
 
 ## 시작
-1. 기준 폴더에서 `bash .agents/team/setup.sh`를 실행한다. 역할별 작업 폴더와 포트가 나온다.
+1. `bash .agents/team/setup.sh`를 실행한다. 역할별 작업 폴더와 포트가 나온다.
 2. `lq-server`, `lq-product`, `lq-graphics` 에이전트를 띄운다. 각자 할 일, 이미 끝난 일, 건드리지 않을 파일을 적는다.
 3. 한 번에 세 개까지만 띄운다. 맥미니의 메모리는 24GB다.
 4. 끝난 에이전트의 결과는 화면을 직접 찍어 확인한 뒤 다음 일을 맡긴다.
+5. `bash .agents/team/snapshot.sh`는 작업 폴더마다 커밋하지 않은 파일을 `refs/wip/<폴더 이름>`에 보관한다. 작업 폴더와 인덱스는 건드리지 않는다.
 
-## 배포 보류
-- 운영 DB 판본이 모자라면 [릴리스 스크립트](release.sh)가 develop 병합 뒤 `HELD`를 표시하고 main 배포를 멈춘다. [apply-locationquest-migration](../skills/apply-locationquest-migration/SKILL.md)의 순서로 읽고, 영향 행을 조회하고, 적용하고, 확인한 뒤 `bash .agents/team/release.sh "<제목>" <적용한 판본>`으로 배포한다.
-- 새 코스처럼 DB 판본으로 드러나지 않는 운영 작업을 기다릴 때는 `<git 공통 폴더>/team/hold-release`에 사유를 한 줄 적는다. 그동안 릴리스 스크립트는 develop 병합까지만 한다. 일이 끝나면 파일을 지우고 릴리스 스크립트를 실행한다.
+에이전트의 [배포 스크립트](ship.sh)는 develop 병합과 전체 시험 뒤 [릴리스 스크립트](release.sh)를 부른다. 릴리스 스크립트는 아래 1~3에 걸리면 develop 병합까지만 하고 멈춘다. 걸리지 않으면 develop을 main에 병합하고 `vercel deploy --prod`로 배포한다. 배포 스크립트끼리, 그리고 [보류 해제 스크립트](unhold.sh)와는 잠금으로 한 번에 하나씩 돈다.
 
-## 운영 DB에 보내는 SQL
-- 사용자가 로그인해 둔 Neon 콘솔의 SQL 편집기에서 실행한다. 접속 주소와 비밀번호를 꺼내지 않는다. 편집기 주소를 `LQ_NEON_EDITOR`에 넣고 `python3 .agents/team/tools/neon_sql.py <파일> --run`을 쓴다. 결과는 끝 2,500자만 출력하고 `--full`을 붙이면 전부 출력한다.
-- 새 장소와 코스는 [코스 등록](../../QUEST-COURSE-CANON.md#여러-지역-한-번에-등록)의 SQL 출력으로 등록한다. 저장하지 않는 미리 보기를 먼저 실행하고, `--state` 파일에 넣을 조회 결과는 `--full`로 받는다.
+## 1. 배포 보류 파일
+운영 작업이 끝나기 전에 운영 주소가 새 코드로 바뀌면 안 될 때 먼저 만든다. 코스 등록 중이거나 DB 판본으로 드러나지 않는 운영 변경을 기다릴 때다.
 
-## Safari
-[Safari 도구](tools/safari.py)는 새 창을 열고 그 창만 닫는다. 사용자의 창과 탭은 닫지 않는다.
+```sh
+echo "<사유 한 줄>" > "${LQ_TEAM_STATE:-$(git rev-parse --path-format=absolute --git-common-dir)/team}/hold-release"
+```
+
+파일이 있는 동안 릴리스 스크립트는 `RELEASE HELD by the coordinator: <사유>`를 표시한다. 일이 끝나면 파일을 지우고 `bash .agents/team/unhold.sh <운영 DB 판본> "<제목>"`으로 배포한다.
+
+## 2. 코스 등록
+main에 들어간 `db/places/*.json` 코스를 운영 DB에 넣는다. [코스 등록 스킬](../skills/register-locationquest-course/SKILL.md)의 순서로 상태를 조회하고, `--state`로 미리 보고, 저장한다. 다시 조회해 `바뀐 내용이 없습니다`가 나올 때까지 반복한다. develop에만 있는 코스는 main 배포 뒤에 등록한다.
+
+## 3. 운영 DB 변경
+main과 develop 사이에 번호가 붙은 `db/migrations/*.sql`이나 `db/runtime-grants.sql`이 바뀌었는데 적용한 판본을 받지 못하면 릴리스 스크립트가 `HELD: ... version <N>`을 표시한다. 마이그레이션 폴더의 README처럼 SQL이 아닌 파일은 보지 않는다. [운영 DB 변경 스킬](../skills/apply-locationquest-migration/SKILL.md)의 순서로 읽고, 영향 행을 조회하고, 적용하고, 확인한 뒤 `bash .agents/team/unhold.sh <N> "<제목>"`으로 배포한다. 보류 해제 스크립트는 진행 중인 배포를 기다리고, 기준 폴더를 develop에 맞춘 뒤, develop의 마지막 마이그레이션이 `<N>`일 때만 배포한다. 기존 행을 지우거나 고치는 SQL은 사용자에게 먼저 묻는다.
+
+## 배포 크기
+올릴 파일이 `LQ_DEPLOY_LIMIT_MB`(기본 300MB)를 넘으면 릴리스 스크립트가 main 병합 전에 멈추고 큰 폴더 다섯 곳을 보여 준다. Vercel CLI는 `.gitignore`가 아니라 `.vercelignore`와 자체 기본값만 보고 올린다. 그 폴더를 `.vercelignore`에 넣고 다시 배포한다. 2026-12-05 server 작업 폴더에서 같은 방법으로 잰 크기는 35MB, 1,489개 파일이었다.
+
+## 운영 화면과 SQL 편집기
+- SQL은 사용자가 로그인해 둔 Neon 콘솔의 SQL 편집기에서 실행한다. 접속 주소와 비밀번호를 꺼내지 않는다. 편집기 주소를 `LQ_NEON_EDITOR`에 넣고 `python3 .agents/team/tools/neon_sql.py <파일> --run`을 쓴다. 결과는 끝 2,500자만 출력하고 `--full`을 붙이면 전부 출력한다.
+- 배포 뒤 `LQ_LIVE_URL=<운영 주소> python3 .agents/team/tools/live.py`로 `/api/health`, 첫 화면, 순위, 게임 지도의 응답을 본다.
+- 두 도구는 [Safari 도구](tools/safari.py)로 새 창을 열고 그 창만 닫는다. 사용자의 창과 탭은 닫지 않는다.
 
 ## 루비얀카 갱신
 작업 폴더의 훅은 기준 폴더의 훅도 부른다. 에이전트가 모두 멈췄을 때 기준 폴더에서 갱신하고, 작업 폴더마다 `npm install`과 `npm run workflow:install`을 먼저 실행한 뒤 `develop`을 합친다.
