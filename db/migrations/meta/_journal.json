@@ -344,6 +344,13 @@
       "when": 1796503261730,
       "tag": "049_mcp_review_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796504742290,
+      "tag": "050_feature_missions",
+      "breakpoints": true
     }
   ]
 }
