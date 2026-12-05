@@ -3,7 +3,8 @@ import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const generatedPaths = ['public/game-map', 'android/.gradle', 'android/build', 'android/app/build', 'build'];
-const ignored = new Set(['.git', '.next', 'dist', 'node_modules', 'references']);
+// .terrain-cache keeps downloaded source data outside Git; its pages are not project documents.
+const ignored = new Set(['.git', '.next', 'dist', 'node_modules', 'references', '.terrain-cache']);
 
 function ignoredPath(path) {
   return generatedPaths.some(directory => path === directory || path.startsWith(directory + '/')) ||
