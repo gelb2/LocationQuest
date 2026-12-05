@@ -72,7 +72,7 @@
 편집자가 자기 AI 앱으로 코스 초안을 만든다. [PRD LQ-07](PRD.md#첫-시험-범위) 2026-12-06 조정자가 정한 연결 조건(H3)을 따른다. 리소스는 `<게임 주소>/mcp/operator`이고 보호 리소스 문서는 `/.well-known/oauth-protected-resource/mcp/operator`(권한 `cms:draft` 하나)다. [도구](src/features/quest-mcp/server/operator-tools.ts) · [초안 검사와 저장](src/entities/quest/server/course/mcp-draft.ts) · [읽기](src/entities/quest/server/mcp-operator-repository.ts) · [검사](verification/check_mcp_operator.py)
 
 - **연결할 수 있는 앱.** 돌아갈 주소가 `claude.ai`나 `chatgpt.com`인 앱, 또는 [클라이언트 ID 메타데이터 문서](#클라이언트-id-메타데이터-문서)를 낸 앱만 받는다. 누구나 등록할 수 있는 다른 주소(이 컴퓨터 주소 포함)의 클라이언트는 연결 화면에서 `unauthorized_client`다. 권한은 `cms:draft` 하나만 받고 참가자 권한과 섞이면 `invalid_scope`다.
-- **승인.** 편집 역할(`quest_editor`·`quest_publisher`)과 등록한 인증 앱이 있고 30분 안에 인증 앱 코드를 확인한 계정만 연결한다. 코드 확인이 없으면 403 `OPERATOR_AUTH_REQUIRED`, 역할이나 인증 앱이 없으면 403 `QUEST_OPERATOR_REQUIRED`이고 DB 함수도 역할과 인증 앱을 다시 본다. 연결 화면은 `연결 기간: 12시간 뒤 끝납니다`를 보인다.
+- **승인.** 편집 역할(`quest_editor`·`quest_publisher`)과 등록한 인증 앱이 있고 30분 안에 인증 앱 코드를 확인한 계정만 연결한다. 코드 확인이 없으면 403 `OPERATOR_AUTH_REQUIRED`, 역할이나 인증 앱이 없으면 403 `QUEST_OPERATOR_REQUIRED`이고 DB 함수도 역할과 인증 앱을 다시 본다. 연결 화면은 `연결 기간: 12시간 뒤 끝납니다`를 보인다. 30분 조건은 [운영과 같은 설정의 시험](verification/check_hosted_server.py)이 실제 웹 로그인으로 확인한다. 닉네임 로그인과 인증 앱 코드를 거친 세션의 확인 시각을 일회용 DB에서 29분 전으로 옮기면 승인되고, 31분 전이면 403 `OPERATOR_AUTH_REQUIRED`에 연결이 생기지 않으며, 새 코드를 넣으면 다시 승인된다. 운영 코드는 바꾸지 않았다.
 - **12시간.** 운영 연결은 승인 뒤 12시간에 끝난다(`mcp_grants.expires_at`). 접근 토큰은 1시간이고 갱신 토큰으로 바꿀 수 있지만 어느 토큰도 연결의 끝을 넘지 않는다. `expires_in`은 남은 초다. 끝난 뒤에는 갱신이 `invalid_grant`, 도구가 401이라 인증 앱 코드와 함께 다시 승인한다.
 - **호출마다.** 토큰의 리소스·만료·연결의 끝·계정이 열려 있는지, 지금 편집 역할과 등록한 인증 앱이 있는지 DB에서 본다. 역할이나 인증 앱이 없어지면 다음 호출부터 403 `QUEST_OPERATOR_REQUIRED`다. 참가자 토큰은 이 리소스에서, 운영 토큰은 참가자 리소스에서 401이다.
 - **도구.** 모두 ID로만 받는다.
@@ -133,6 +133,7 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 - **문서.** `client_id`가 그 주소와 같고, `client_name`(100자, 제어·방향 문자 없음), `redirect_uris`(1~5개, 등록과 같은 규칙)가 있어야 한다. 인증 방식은 `none`이거나, 다른 방식을 적었어도 `token_endpoint_auth_methods_supported`에 `none`이 있으면 공개 클라이언트로 받는다(ChatGPT 문서가 그렇다). 토큰 요청은 그 주소를 `client_id`로 보낸다.
 - **보관.** 읽은 문서는 `mcp_clients`에 이름·돌아갈 주소·읽은 시각으로 두고, 서버 프로세스 어디서든 10분 안에 읽은 것은 다시 가져오지 않는다. 거절은 프로세스마다 1분 기억한다.
 - **연결 화면.** 앱 이름과 함께 `앱 정보 문서`에 문서의 호스트를 보인다. `GET /api/oauth/consent`가 `clientHost`를 준다. 운영 리소스는 이 클라이언트를 받는다.
+- **앱 안에서 끝까지.** [운영과 같은 설정의 시험](verification/check_hosted_server.py)이 이 컴퓨터의 HTTPS 서버에 시험용 인증서로 문서를 두고, 서버 프로세스만 그 호스트 이름을 공개 주소로 풀어 그 HTTPS 서버로 잇는다(`verification/loopback-only.cjs`, 인증서는 `NODE_EXTRA_CA_CERTS`). 주소 검사·인증서 검사·가져오기 코드는 운영과 같다. 승인 요청의 리다이렉트는 문서를 가져오지 않고, 연결 화면이 문서를 한 번 가져와 `앱 정보 문서`에 호스트를 보이며, 승인 코드가 운영 리소스 토큰(`cms:draft`, 3600초)으로 바뀌고 도구 다섯 개가 보였다. 화면·토큰 교환은 문서를 다시 가져오지 않았고, `client_id`가 다른 문서는 연결 화면에서 `invalid_client`였다.
 
 ### 기술 검토 반영 (2026-12-06)
 
@@ -159,7 +160,19 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 
 ## 운영 후보 검사
 
-실제 HTTPS 게임 주소를 지정해 `node scripts/check-mcp-deployment.mjs <게임 주소>`를 실행한다. 인가 서버가 게임 주소와 다르면 두 번째 인수로 준다. 승인 전 도구 응답의 401 안내, 대상 리소스와 권한, 인가 서버 발견 문서, PKCE S256, 클라이언트 등록 방식, 토큰 철회 주소를 검사한다. `LOCATIONQUEST_MCP=on`으로 켠 배포에서 이 검사가 통과한 뒤 AI 호스트에 주소를 알린다. 허용한 동일 인가 서버 출처에 있는 주소만 사용한다. [MCP HTTP 인가](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) · [ChatGPT 플러그인 인가](https://developers.openai.com/plugins/build/auth)
+운영에서 MCP를 켜고 Claude·ChatGPT를 붙일 때 조정자가 이 순서로 한다. 켜는 결정은 조정자가 한다. [배포 검사](scripts/check-mcp-deployment.mjs) · [검사의 시험](verification/check-mcp-deployment.mjs) · [운영과 같은 설정의 시험](verification/check_hosted_server.py)
+
+1. **켜기 전.** 기준 폴더(main)에서 지금 운영 배포를 적어 둔다: `vercel inspect locationquest-self.vercel.app`. 같은 폴더에서 `node scripts/check-mcp-deployment.mjs https://locationquest-self.vercel.app`를 돌리면 MCP가 꺼져 있어 `참가자 보호 리소스 문서가 404입니다. MCP가 꺼져 있습니다(LOCATIONQUEST_MCP).`와 종료 코드 1이 나온다.
+2. **켜기.** `vercel env add LOCATIONQUEST_MCP production --value on -y` 뒤 main을 다시 배포한다(`vercel deploy --prod`). 환경 변수는 새 배포부터 적용된다.
+3. **검사.** `node scripts/check-mcp-deployment.mjs https://locationquest-self.vercel.app`. 기대 출력은 한 줄이다.
+   `{"resource":"https://locationquest-self.vercel.app/mcp","operatorResource":"https://locationquest-self.vercel.app/mcp/operator","issuer":"https://locationquest-self.vercel.app","registration":"CIMD+DCR","toolStatus":"untested"}`
+   참가자·운영 리소스의 보호 리소스 문서(대상, 인가 서버 하나, 권한 `quest:read`와 `cms:draft` 하나), 루트 문서, 토큰 없는 요청의 401과 문서 안내, 인가 서버 발견 문서(PKCE S256, 공개 클라이언트 `none`, 권한 목록, 같은 출처의 승인·토큰·철회·등록 주소, 클라이언트 정보 문서 지원)를 본다. 하나라도 어긋나면 이유 한 줄과 종료 코드 1이다. 시험 계정의 참가자 토큰을 `LOCATIONQUEST_MCP_QA_BEARER`로 주면 `toolStatus`가 `{"tools":7,"brief":"no_active_quest"}`처럼 도구 수와 진행 중 미션 상태가 된다.
+4. **실패하면 끄기.** `vercel env rm LOCATIONQUEST_MCP production -y` 뒤 main을 다시 배포한다. 배포를 기다릴 수 없으면 1에서 적은 배포로 `vercel rollback <그 배포 주소> -y`를 먼저 한다. 되돌리기를 하면 Vercel이 다음 운영 배포를 운영 도메인에 자동으로 붙이지 않으므로, 다음 릴리스 뒤 `vercel promote <새 배포 주소>`로 다시 붙인다. 꺼졌는지는 `curl -s -o /dev/null -w '%{http_code}\n' https://locationquest-self.vercel.app/.well-known/oauth-protected-resource/mcp`가 404인지로 본다. [되돌리기](https://vercel.com/docs/instant-rollback)
+5. **Claude 커넥터(참가자).** Claude의 Customize > Connectors에서 `+ Add` > `Add custom connector`, 주소 `https://locationquest-self.vercel.app/mcp`, Sign-in method `OAuth`의 `Claude's OAuth client (CIMD)`를 고른다. 연결하면 게임의 연결 화면이 열린다. 닉네임으로 로그인하고(익명 계정은 연결하지 않는다) `돌아갈 곳`이 `claude.ai`이고 `앱 정보 문서`에 Claude 문서의 호스트가 있는지 본 뒤 `연결하기`를 누른다. Claude 대화에서 진행 중인 미션과 누구나 참가하는 코스를 물어 `get_current_quest_brief`·`find_courses`가 답하는지 본다. 게임 `내 기록`의 `AI 연결`에 Claude가 보이고, `끊기` 뒤 Claude가 도구를 부르면 다시 연결을 청하는지 본다. 커넥터를 지우고(⋯ > `Remove`) `Automatic registration (DCR)`로 한 번 더 한다. [Claude 커스텀 커넥터](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp)
+6. **Claude 커넥터(운영).** 편집 역할과 인증 앱이 있는 계정으로 `/admin`에서 인증 앱 코드를 넣고 30분 안에 주소 `https://locationquest-self.vercel.app/mcp/operator`로 커넥터를 더한다. 연결 화면에 `연결 기간 12시간 뒤 끝납니다`가 보인다. 대화에서 `list_places` → `preview_draft` → `save_draft` 순서로 초안을 만들고, 답의 CMS 주소(`/admin/quests/<초안>`)에서 출처와 앱 이름을 확인한다. 게시는 CMS에서 한다. 시험이 끝나면 커넥터를 지우고 `내 기록`에서 연결을 끊는다.
+7. ChatGPT도 같은 두 주소로 붙여 5·6을 한다. ChatGPT는 클라이언트 정보 문서(`https://chatgpt.com/oauth/client.json` 모양)로 온다.
+
+맥미니의 일회용 PostgreSQL 18과 운영과 같게 설정한 서버(로컬 시험 로그인 없음, MCP는 웹 주소)에 이 컴퓨터의 HTTPS를 앞에 두고 3의 명령을 돌렸다. 게임 주소만 시험 주소(`https://preview.example`)로 바뀐 같은 줄이 나왔고, 시험 계정 토큰을 주자 `toolStatus`가 `{"tools":7,"brief":"no_active_quest"}`였으며 토큰이 출력에 없었다.
 
 인가 서버가 발급한 읽기 전용 시험 토큰을 서버 전용 `LOCATIONQUEST_MCP_QA_BEARER`로 주입하면 SDK 초기화·도구 목록·응답 범위를 추가 확인한다. 응답에는 상태 또는 미션의 공개 장소·지시·촬영점만 포함된다. 비교할 때 운영자가 승인한 시험 계정만 사용한다. 이 검사는 토큰·인가 코드·응답 본문을 출력하지 않는다.
 

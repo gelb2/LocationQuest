@@ -686,6 +686,7 @@ if __name__ == "__main__":
     from check_team_queue import check_team_queue; check_team_queue()
     subprocess.run(["node", "verification/check-machine-lock.mjs"], cwd=ROOT, check=True, timeout=60)
     subprocess.run(["node", "--no-warnings", "verification/check-owner-variables.mjs"], cwd=ROOT, check=True, timeout=60)
+    subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-mcp-deployment.mjs"], cwd=ROOT, check=True, timeout=60)
     verify(port)
     # After the app and its database have stopped. The check waits for any other frame check on this Mac, and measures a disturbed
     # run again once the Mac is quiet, for up to 20 minutes each.

@@ -1,4 +1,5 @@
 """Compare an older object snapshot with the recovered database and apply the missing delta."""
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -38,8 +39,11 @@ def check_evidence_snapshot(older_snapshot, storage, query, restored_database, g
     assert healthy["examined"] == ahead["examined"] == healthy["originals"]["matched"]
     repair_ms = round((time.perf_counter() - from_time) * 1000)
 
-    first = query("""SELECT file_id FROM evidence_files WHERE object_version ~ '^[0-9a-f]{64}$'
-                      AND inspection_state <> 'removed' ORDER BY file_id LIMIT 1""")
+    # The field check photos of place administrators are listed with the participants' (052).
+    checks = query("SELECT count(*) FROM place_feature_checks")
+    assert int(checks) > 0 and healthy["fieldChecks"] == int(checks), (checks, healthy)
+    first = query("""SELECT id FROM (SELECT file_id AS id FROM evidence_files WHERE object_version ~ '^[0-9a-f]{64}$'
+                      AND inspection_state <> 'removed' UNION ALL SELECT check_id FROM place_feature_checks) listed ORDER BY id LIMIT 1""")
     remaining = scan(older_snapshot, 0, after=first)
     assert remaining["examined"] == healthy["examined"] - 1
 
@@ -56,5 +60,10 @@ def check_evidence_snapshot(older_snapshot, storage, query, restored_database, g
     empty = older_snapshot.with_name("restored-objects")
     code, restored = copy("restore", empty, older_snapshot)
     assert code == 0 and restored["copied"] == saved["copied"] + saved["kept"] and scan(empty, 0) == healthy
-    print(f"사진 복원 시험. 원본 {healthy['originals']['matched']}개·미리보기 {healthy['previews']['matched']}개 일치. "
+    # A field check photo and its preview came back with the bytes the database names.
+    key, digest, preview = query("""SELECT photo_key, encode(photo_sha256, 'hex'), preview_version FROM place_feature_checks
+                                    ORDER BY check_id LIMIT 1""").split("|")
+    assert hashlib.sha256((empty / key).read_bytes()).hexdigest() == digest
+    assert hashlib.sha256((empty / "previews" / f"{key}.{preview}").read_bytes()).hexdigest() == preview
+    print(f"사진 복원 시험. 원본 {healthy['originals']['matched']}개(현장 확인 사진 {checks}개 포함)·미리보기 {healthy['previews']['matched']}개 일치. "
           f"이전 백업에서 빠진 파일 {saved['copied']}개를 {repair_ms}ms에 보완했고 빈 저장소에 {restored['copied']}개를 되돌렸습니다.")

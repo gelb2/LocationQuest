@@ -39,11 +39,16 @@ async function verifySnapshot(connectionString, storage, after) {
   await client.connect();
   try {
     await client.query('BEGIN READ ONLY');
+    // Participant photos and the field check photos of place administrators (052), in one order of their IDs for the cursor.
     const { rows } = await client.query(`
-      SELECT file_id, object_key, object_version, encode(sha256, 'hex') AS original_hash,
-             byte_count, preview_version, inspection_state
-      FROM evidence_files WHERE ($1::uuid IS NULL OR file_id > $1) AND object_version ~ '^[a-f0-9]{64}$' AND inspection_state <> 'removed'
-      ORDER BY file_id LIMIT $2`, [after, batchLimit + 1]);
+      SELECT id, check_photo, object_key, object_version, original_hash, byte_count, preview_version, inspection_state FROM (
+        SELECT file_id AS id, false AS check_photo, object_key, object_version, encode(sha256, 'hex') AS original_hash,
+               byte_count, preview_version, inspection_state
+        FROM evidence_files WHERE object_version ~ '^[a-f0-9]{64}$' AND inspection_state <> 'removed'
+        UNION ALL
+        SELECT check_id, true, photo_key, encode(photo_sha256, 'hex'), encode(photo_sha256, 'hex'), photo_bytes, preview_version, 'ready'
+        FROM place_feature_checks) listed
+      WHERE $1::uuid IS NULL OR id > $1 ORDER BY id LIMIT $2`, [after, batchLimit + 1]);
     await client.query('COMMIT');
 
     const page = rows.slice(0, batchLimit);
@@ -61,11 +66,11 @@ async function verifySnapshot(connectionString, storage, after) {
         results.previews[preview] += 1;
       }
       if (original !== 'matched' || !['not_requested', 'matched'].includes(preview)) {
-        issues.push({ fileId: file.file_id, original, preview });
+        issues.push({ [file.check_photo ? 'checkId' : 'fileId']: file.id, original, preview });
       }
     }
-    return { scope: 'local-sha256-files', examined: page.length, ...results, issues,
-      nextAfter: rows.length > batchLimit ? page.at(-1).file_id : null };
+    return { scope: 'local-sha256-files', examined: page.length, fieldChecks: page.filter(file => file.check_photo).length, ...results, issues,
+      nextAfter: rows.length > batchLimit ? page.at(-1).id : null };
   } finally {
     await client.end();
   }
