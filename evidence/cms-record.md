@@ -90,4 +90,4 @@ product가 develop에 넣은 "다섯 코스는 큰길을 횡단보도·육교·�
 ### 운영 DB
 
 037은 `place_candidates.shape`, `source_snapshots.previous_snapshot_id` 두 열(빈 값 허용)과 대조 함수 6개를 더하고 `receive_source_snapshot`·`decide_place_candidate`의 본문을 같은 인자로 바꾼다. 기존 행을 고치거나 지우지 않는다. 지금 배포된 코드도 그대로 돈다. 다만 그 코드는 새 함수의 `shrunk` 결과를 모르므로 잘린 파일을 올리면 400 대신 500을 받는다(저장은 하지 않는다).
-- develop이 드리즐 마이그레이션으로 바뀌어 037을 `npm run db:new`로 다시 만들고 `BEGIN`·`COMMIT`을 뺐다. server의 [마이그레이션 도구 시험](../verification/check_migration_tool.py)이 시험용 마이그레이션 번호를 037로 고정해, 실제 037이 생기면 번호가 겹쳐 실패했다. 시험용 사본의 마이그레이션과 실행 권한을 036 시점(`LEGACY`)으로 고정해 고쳤다. 037 이후 파일은 PostgreSQL 시험과 `check:web`이 적용한다.
+- develop이 드리즐 마이그레이션으로 바뀌어 037을 `npm run db:new`로 다시 만들고 `BEGIN`·`COMMIT`을 뺐다. server의 [마이그레이션 도구 시험](../verification/check_migration_tool.py)이 시험용 마이그레이션 번호를 037로 고정해 실제 037과 겹쳤는데, server가 #202에서 새 마이그레이션 뒤에 붙이도록 고쳐 그 판을 그대로 썼다.

@@ -76,16 +76,10 @@ def check_migration_tool():
             shutil.copy2(ROOT / "scripts/apply-migrations.mjs", target / "scripts")
             shutil.copy2(ROOT / "drizzle.config.ts", target)
             shutil.copytree(ROOT / "db/migrations", target / "db/migrations")
-            # The copies stop at 036, where the earlier tool left production, so this check stays the same as files are added.
-            # check-postgres.py and check-web.py apply the later files.
-            for path in (target / "db/migrations").glob("[0-9][0-9][0-9]_*.sql"):
-                if int(path.name[:3]) > 36:
-                    path.unlink()
-            grants = subprocess.check_output(["git", "show", f"{LEGACY}:db/runtime-grants.sql"], cwd=ROOT, text=True)
+            grants = (ROOT / "db/runtime-grants.sql").read_text()
             (target / "db/runtime-grants.sql").write_text(grants.replace("\nCOMMIT;", grants_extra + "\nCOMMIT;"))
             (target / "node_modules").symlink_to(ROOT / "node_modules")
             journal = json.loads((target / "db/migrations/meta/_journal.json").read_text())
-            journal["entries"] = [entry for entry in journal["entries"] if int(entry["tag"][:3]) <= 36]
             for tag, text in extra:
                 last = journal["entries"][-1]
                 journal["entries"].append({**last, "idx": last["idx"] + 1, "when": last["when"] + 1000, "tag": tag})
