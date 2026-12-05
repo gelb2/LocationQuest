@@ -79,9 +79,9 @@ export function* bankJoinSteps(group, data, ground, material, masonry) {
   const mesh = addBatch(group, batch, material);
   if (mesh) {
     const tint = new Color();
-    const colors = new Float32Array(batch.vertices.length);
+    const vertices = batch.vertices, colors = new Float32Array(vertices.length);
     for (let i = 0; i < colors.length; i += 3) {
-      const x = batch.vertices[i], z = batch.vertices[i + 2];
+      const x = vertices[i], z = vertices[i + 2];
       groundTint(tint, x, ground(x, z), z).toArray(colors, i);
     }
     mesh.geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
