@@ -4,7 +4,8 @@ Prints the page: its last 2,500 characters, or all of it with --full or when it 
 A migration step from apply-migrations.mjs (`-- lq:step <name> expect LQ_DONE_<step>_V<version>`) is followed by its
 `-- lq:check <name>` query. After a run of several statements the editor shows only a line per statement
 (`11: SELECT 1`, `Statement executed successfully`) and not the rows of the last one, so the tool then runs that check alone in
-the same window and reads its result table: it shows `LQ_DONE_…` only when the step's work is in the database.
+the same window and waits for that step's own row under the `lq_done` column of the page (`LQ_DONE_<step>_V…` only when the step's
+work is in the database, otherwise `LQ_NOT_DONE_<step>_V…`). An earlier step's row or the panel of the run before does not count.
 Exits 1 when the step's own panel shows a statement left unexecuted (a number followed only by …) or an error, or the check does
 not show the `LQ_DONE_…` row. The editor once cut a long migration and still said `Statement executed successfully`, so that line
 is not taken as success.
@@ -61,6 +62,18 @@ def judge(result, expect=None):
     return None
 
 
+def check_row(page, step):
+    """The value under the `lq_done` column of the step's check, read from the whole page, or None while the page does not show it.
+    Only `LQ_DONE_<step>_V…` or `LQ_NOT_DONE_<step>_V…` right under the column name counts: the panel of the step run before it, an
+    earlier step's check and the SQL text (which builds the row with concat, or names it only in its first comment) never match."""
+    lines = [line.strip() for line in page.splitlines() if line.strip()]
+    row = re.compile(rf"LQ_(?:NOT_)?DONE_{re.escape(step)}_V\d+")
+    for header, value in zip(lines, lines[1:]):
+        if header == "lq_done" and row.fullmatch(value):
+            return value
+    return None
+
+
 def verdict(ran, checked, expect):
     """None when a step is done. Its own panel must show no unexecuted statement and no error. Then the check run alone must show
     the expected row; without a check query the panel itself must show it."""
@@ -91,8 +104,9 @@ def main(argv):
     work = steps(sql) if split else [whole(sql)]
     w = safari.opened(address)
 
-    def execute(name, text, until, limit):
-        """Puts the text in the editor, presses Run and returns the result panel once `until` holds for it or `limit` passes."""
+    def execute(name, text, until, limit, fresh=True):
+        """Puts the text in the editor, presses Run and returns the result panel once `until` holds for it or `limit` passes.
+        With `fresh` the panel must first differ from the one before the run."""
         encoded = base64.b64encode(text.encode()).decode()
         print(f"[{name}] set:", safari.js(w, "(function(){var c=document.querySelector('.cm-content');var v=(c.cmView&&c.cmView.view)||(c.cmTile&&(c.cmTile.view||(c.cmTile.root&&c.cmTile.root.view)));if(!v)return 'no view';var t=new TextDecoder().decode(Uint8Array.from(atob('" + encoded + "'),function(x){return x.charCodeAt(0)}));v.dispatch({changes:{from:0,to:v.state.doc.length,insert:t}});return v.state.doc.toString()===t?'exact':'differs'})()"))
         if not run:
@@ -104,7 +118,7 @@ def main(argv):
         while time.time() - began < limit:
             time.sleep(1)
             result = safari.js(w, RESULT_JS) or ""
-            if result != before and until(result, previous):
+            if (result != before or not fresh) and until(result, previous):
                 break
             previous = result
         page = safari.js(w, "document.body.innerText") or ""
@@ -124,8 +138,14 @@ def main(argv):
                 continue
             checked = None
             if check and judge(ran) is None:
-                checked = execute(f"{name} 확인", check, lambda result, previous: re.search(rf"\b{re.escape(expect)}\b", result)
-                                  or NOT_DONE.search(result) or FAILED.search(result), wait or 60)
+                # The check's table is read from the whole page and only this step's row counts. On 2026-12-05 the checks of 038 and of
+                # the grants were judged from the panel and failed, while the same check run alone printed `1 row`, `lq_done`, `LQ_DONE_038_V38`.
+                step_id = re.fullmatch(r"LQ_DONE_(.+)_V\d+", expect).group(1)
+                found = lambda: check_row(safari.js(w, "document.body.innerText") or "", step_id)
+                # The step's own panel had no error, so an error on the page is the check's.
+                panel = execute(f"{name} 확인", check, lambda result, previous: found() or FAILED.search(result), wait or 60, fresh=False)
+                row = found()
+                checked = f"lq_done\n{row}" if row else panel
             problem = verdict(ran, checked, expect)
             print(f"[{name}]", "통과" if problem is None else "실패: " + problem)
             if problem:
