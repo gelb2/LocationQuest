@@ -83,9 +83,9 @@ flowchart TD
 | 1. 원천 받기 | 데이터 포털 번호, OSM 상자, V-World 파일 | 위 `get` 열의 명령 | `world2/`의 파일 | `check_places.py`가 [sources.csv](sources.csv)의 해시와 대조 |
 | 2. 후보 | 코스를 놓을 상자 | `python3 db/places/find_places.py <서> <남> <동> <북> [폴더]` | 공원·다리·건물·정류장 후보와 확인한 자료 | 두 자료가 15m 안이거나 도형이 있는지, 뺄 시설, 광주시 경계 |
 | 3. 장소와 촬영 지점 | 후보 목록 | 사람이 [촬영 지점 규칙](../../QUEST-COURSE-CANON.md#코스-정책)대로 좌표를 골라 `landmarks.csv`에 한 줄씩 적는다 | `landmarks.csv` | 4단계 뒤 `check_places.py` |
-| 4. 순서·거리·제한 시간 | `landmarks.csv`, 정류장 두 자료, 도로면, 새 코스의 보행로·횡단보도 | `python3 db/places/build_walks.py <폴더>` | 남한산성을 뺀 코스 파일 16개. 장소가 같으면 순서는 그대로 두고 거리·시간만 다시 잰다 | 정류장이 절반 이하, 큰길 갓길 40m 초과 시 멈춤, 바뀐 파일은 `git diff` |
+| 4. 순서·거리·제한 시간·걷는 길 | `landmarks.csv`, 정류장 두 자료, 도로면, 횡단보도, 새 코스의 보행로 | `python3 db/places/build_walks.py <폴더>` | 남한산성을 뺀 코스 파일 16개와 장소마다의 `path`([모양](../../QUEST-COURSE-CANON.md#코스-파일의-걷는-길)). 장소가 같으면 순서는 그대로 두고, 새 코스 5개는 거리·시간을 다시 재고 나머지 11개는 그대로 둔다 | 정류장이 절반 이하, 큰길 갓길 40m 초과 시 멈춤, 바뀐 파일은 `git diff` |
 | 5. 미션 문구와 이야기 | 입구 이름(`…보이게`), `stories.csv` | `python3 db/places/build_notes.py` | `src/entities/quest/course-notes.ts` · `place-maps.ts` · `place-stories.ts` | 이야기의 장소가 코스에 없으면 멈춤, `check_places.py`의 숫자·하천 이름·근거 낱말 대조 |
-| 6. 지도 그림 | 코스 파일, 높이·덮개·물·성벽·산길·도로면·횡단보도 | `node db/places/build_boards.mjs <폴더> [코스 파일 이름]` | `public/maps/*.webp`, `src/entities/quest/course-boards.ts` | 그림을 직접 보고, 바꾸지 않은 코스의 그림이 바이트 단위로 같은지 |
+| 6. 지도 그림 | 코스 파일(걷는 길 `path`를 그대로 노란 점으로 찍는다), 높이·덮개·물·성벽·산길·도로면·횡단보도 | `node db/places/build_boards.mjs <폴더> [코스 파일 이름]` | `public/maps/*.webp`, `src/entities/quest/course-boards.ts` | 그림을 직접 보고, 바꾸지 않은 코스의 그림이 바이트 단위로 같은지 |
 | 7. 근거 대조 | 코스 파일, 원천 자료 | `python3 db/places/check_places.py [폴더]` | 장소·이야기마다 한 줄 | 장소가 원본에서 허용 거리 안이고 이야기의 사실을 모두 찾으면 0으로 끝남 |
 | 8. 운영 등록 | 코스 파일 | [코스 등록 스킬](../../.agents/skills/register-locationquest-course/SKILL.md) | 운영 DB의 장소·코스 | `바뀐 내용이 없습니다` |
 
