@@ -127,8 +127,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring) {
     });
     if (view.get('measure') === '1') {
       measure = measureRendering(stage, renderer, reflection ? '평면 반사' : '하늘 반사');
-      // Measuring tools read the triangles of each mesh from here.
+      // Measuring tools read the triangles of each mesh and where the camera is from here.
       window.__scene = world.scene;
+      window.__view = () => ({ position: cameras.camera.position.toArray(), target: cameras.target.toArray(), zoom: cameras.camera.zoom });
       labelSample();
       lifetime.defer(measure.destroy);
     }
@@ -181,7 +182,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring) {
       world.beforePicture(camera);
       world.film.render(world.scene, camera, now * .001, cameras.target);
       markers.draw(camera, active, near);
-      measure?.after();
+      measure?.after(now);
       dirty = reflectionUpdated;
       if (last && !reduced) budget.frame(now - last);
       last = now;
