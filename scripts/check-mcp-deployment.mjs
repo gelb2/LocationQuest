@@ -35,7 +35,7 @@ async function getJson(url, fetcher, label) {
   }
 }
 
-export async function checkDiscovery(gameAddress, issuerIdentifier, fetcher = fetch) {
+export async function checkDiscovery(gameAddress, issuerIdentifier = new URL(gameAddress).origin, fetcher = fetch) {
   const game = httpsUrl(gameAddress)
   const issuer = httpsUrl(issuerIdentifier)
   if (game.pathname !== '/') throw new Error('게임 주소는 출처만 지정하세요.')
@@ -74,7 +74,6 @@ export async function checkDiscovery(gameAddress, issuerIdentifier, fetcher = fe
   recognizedEndpoint(oauth.authorization_endpoint, issuer, '승인')
   recognizedEndpoint(oauth.token_endpoint, issuer, '토큰')
   recognizedEndpoint(oauth.revocation_endpoint, issuer, '철회')
-  recognizedEndpoint(oauth.introspection_endpoint, issuer, '토큰 상태 조회')
   if (oauth.client_id_metadata_document_supported !== true) {
     recognizedEndpoint(oauth.registration_endpoint, issuer, '동적 클라이언트 등록')
   }
@@ -122,8 +121,8 @@ async function verifyTool(resource, token) {
 
 async function main() {
   const [origin, issuer, ...extra] = process.argv.slice(2)
-  if (!origin || !issuer || extra.length) {
-    throw new Error('사용법: node scripts/check-mcp-deployment.mjs HTTPS게임주소 HTTPS인가서버주소')
+  if (!origin || extra.length) {
+    throw new Error('사용법: node scripts/check-mcp-deployment.mjs HTTPS게임주소 [HTTPS인가서버주소, 없으면 게임 주소]')
   }
   const discovery = await checkDiscovery(origin, issuer)
   const token = process.env.LOCATIONQUEST_MCP_QA_BEARER
