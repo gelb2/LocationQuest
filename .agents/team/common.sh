@@ -3,6 +3,9 @@
 # LQ_TEAM_STATE puts TEAM elsewhere, for a team that already keeps its lock and holds in another folder.
 COMMON=$(git rev-parse --path-format=absolute --git-common-dir) || exit 1
 ROOT=$(dirname "$COMMON"); TEAM=${LQ_TEAM_STATE:-$COMMON/team}; mkdir -p "$TEAM"
+# git lists worktrees by their physical path (/private/var/… for macOS's /var/…), so TEAM is physical too: a dead ship's folder
+# under TEAM/runs is then found in that list and removed.
+TEAM=$(cd "$TEAM" && pwd -P) || exit 1
 
 # at_exit <command> — run when the script ends, newest first, with EXIT_CODE set. Ctrl-C and SIGTERM end the script the same way;
 # a SIGTERM that arrives during a step takes effect when that step returns.
