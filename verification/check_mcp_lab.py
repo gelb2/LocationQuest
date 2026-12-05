@@ -48,7 +48,9 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     status, _, body = request("GET", "/.well-known/oauth-authorization-server")
     server = json.loads(body)
     assert status == 200 and server["issuer"] == origin and server["code_challenge_methods_supported"] == ["S256"]
-    assert server["token_endpoint_auth_methods_supported"] == ["none"] and server["scopes_supported"] == [SCOPE]
+    assert server["token_endpoint_auth_methods_supported"] == ["none"] and server["scopes_supported"] == [SCOPE, "quest:join", "course:personal"] and resource["scopes_supported"] == [SCOPE, "quest:join", "course:personal"]
+    assert server["authorization_response_iss_parameter_supported"] is True
+    assert json.loads(request("GET", "/.well-known/oauth-protected-resource")[2]) == resource  # the root path too (RFC 9728)
     assert all(server[key].startswith(origin + "/api/oauth/") for key in ("authorization_endpoint", "token_endpoint",
                                                                           "registration_endpoint", "revocation_endpoint"))
     status, response_headers, _ = call()
@@ -58,7 +60,7 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     assert request("POST", "/mcp", json.dumps(accepted), Host="outside.invalid", **rpc_headers)[0] == 404
 
     # Registration: exact HTTPS or loopback addresses only.
-    def register(redirects, name="LocationQuest test host"):
+    def register(redirects, name="Fixture AI host"):
         status, response_headers, body = request("POST", "/api/oauth/register",
                                                  json.dumps({"client_name": name, "redirect_uris": redirects}), **{"Content-Type": "application/json"})
         assert headers_of(response_headers)["access-control-allow-origin"] == "*"
@@ -66,9 +68,16 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
 
     for wrong in (["http://outside.invalid/callback"], ["https://outside.invalid/cb#x"], [], ["javascript:alert(1)"]):
         assert register(wrong)[0] == 400, wrong
+    # Names that would pass for Claude, ChatGPT or this game from another host, and direction-changing characters, are refused (H1).
+    for name in ("Claude", "ChatGPT for you", "LocationQuest 공식", "safe\u202eppa"):
+        assert register([CALLBACK], name)[0] == 400, name
     status, client = register([CALLBACK])
     assert status == 201 and client["client_id"].startswith("lqc_") and client["token_endpoint_auth_method"] == "none", (status, client)
     client_id = client["client_id"]
+    # The same name and addresses get the same client; another auth method is answered as none (RFC 7591 3.2.1).
+    status, _, body = request("POST", "/api/oauth/register", json.dumps({"client_name": "Fixture AI host", "redirect_uris": [CALLBACK],
+                                                                        "token_endpoint_auth_method": "client_secret_basic"}), **{"Content-Type": "application/json"})
+    assert status == 201 and json.loads(body)["client_id"] == client_id and json.loads(body)["token_endpoint_auth_method"] == "none", body
 
     def authorize_query(verifier, state="state-1", **overrides):
         return urlencode({"response_type": "code", "client_id": client_id, "redirect_uri": CALLBACK, "state": state,
@@ -80,17 +89,28 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
         assert status == 303, status
         return headers_of(response_headers)["location"]
 
-    # Unknown client or redirect address: an error here, never a redirect. Other problems go back to the client.
+    # Every problem is shown on the game's connect screen before consent; nothing goes back to an address the request names (H1).
     verifier = token_urlsafe(48)
-    assert request("GET", "/api/oauth/authorize?" + authorize_query(verifier, redirect_uri="http://127.0.0.1:1/other"))[0] == 400
-    assert request("GET", "/api/oauth/authorize?" + authorize_query(verifier, client_id="lqc_" + "x" * 32))[0] == 400
-    for overrides, error in (({"resource": "http://outside.invalid/mcp"}, "invalid_target"), ({"scope": "quest:read quest:join"}, "invalid_scope"),
-                             ({"code_challenge_method": "plain"}, "invalid_request"), ({"response_type": "token"}, "unsupported_response_type")):
-        back = parse_qs(urlsplit(location(request("GET", "/api/oauth/authorize?" + authorize_query(verifier, **overrides)))).query)
-        assert back["error"] == [error] and back["state"] == ["state-1"], (overrides, back)
+    for overrides, error in (({"redirect_uri": "http://127.0.0.1:1/other"}, "invalid_client"), ({"client_id": "lqc_" + "x" * 32}, "invalid_client"),
+                             ({"resource": "http://outside.invalid/mcp"}, "invalid_target"), ({"scope": "quest:join"}, "invalid_scope"),
+                             ({"scope": "quest:read cms:draft"}, "invalid_scope"), ({"code_challenge_method": "plain"}, "invalid_request"),
+                             ({"response_type": "token"}, "unsupported_response_type")):
+        wrong = authorize_query(verifier, **overrides)
+        assert location(request("GET", "/api/oauth/authorize?" + wrong)) == origin + "/account/connect?" + wrong
+        status, _, body = request("GET", "/api/oauth/consent?" + wrong, Cookie=game_cookie)
+        assert status == 400 and json.loads(body) == {"code": error}, (overrides, status, body)
+    # This computer's HTTP address may come back on another port (RFC 8252 7.3); the path must be the same.
+    moved = authorize_query(verifier, redirect_uri=CALLBACK.replace(":49089", ":49188"))
+    assert request("GET", "/api/oauth/consent?" + moved, Cookie=game_cookie)[0] == 200
+    assert request("GET", "/api/oauth/consent?" + authorize_query(verifier, redirect_uri=CALLBACK + "x"), Cookie=game_cookie)[0] == 400
     # A good request goes to the game's connect screen with the same query.
     query_string = authorize_query(verifier)
     assert location(request("GET", "/api/oauth/authorize?" + query_string)) == origin + "/account/connect?" + query_string
+    # Reading with joining is the other scope the participant resource takes, in either order; the consent screen lists both.
+    for scope in ("quest:read quest:join", "quest:join quest:read"):
+        joining = authorize_query(verifier, scope=scope)
+        assert location(request("GET", "/api/oauth/authorize?" + joining)) == origin + "/account/connect?" + joining
+        assert json.loads(request("GET", "/api/oauth/consent?" + joining, Cookie=game_cookie)[2])["scopes"] == ["quest:read", "quest:join"]
 
     def consent(query_string, allow, cookie=game_cookie, source=origin):
         status, _, body = request("POST", "/api/oauth/consent", json.dumps({"query": query_string, "allow": allow}),
@@ -99,17 +119,18 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
 
     assert request("GET", "/api/oauth/consent?" + query_string)[0] == 401
     status, _, body = request("GET", "/api/oauth/consent?" + query_string, Cookie=game_cookie)
-    assert status == 200 and json.loads(body) == {"client": "LocationQuest test host", "redirectHost": "127.0.0.1:49089", "scopes": [SCOPE]}
+    assert status == 200 and json.loads(body) == {"client": "Fixture AI host", "clientVerified": False, "redirectHost": "127.0.0.1:49089",
+                                                  "knownHost": False, "loopback": True, "scopes": [SCOPE]}
     assert consent(query_string, True, cookie="")[0] == 401
     assert consent(query_string, True, source="http://outside.invalid")[0] == 403
     status, answer = consent(query_string, False)
-    assert status == 200 and parse_qs(urlsplit(answer["redirect"]).query) == {"error": ["access_denied"], "state": ["state-1"]}
+    assert status == 200 and parse_qs(urlsplit(answer["redirect"]).query) == {"error": ["access_denied"], "state": ["state-1"], "iss": [origin]}
 
     def approve(verifier):
         status, answer = consent(authorize_query(verifier), True)
         assert status == 200 and answer["redirect"].startswith(CALLBACK + "?")
         found = parse_qs(urlsplit(answer["redirect"]).query)
-        assert found["state"] == ["state-1"]
+        assert found["state"] == ["state-1"] and found["iss"] == [origin]  # RFC 9207
         seen.append(found["code"][0])
         return found["code"][0]
 
@@ -148,13 +169,14 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
         import assert from 'node:assert/strict'
         import { Client } from '@modelcontextprotocol/sdk/client/index.js'
         import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-        const client = new Client({ name: 'LocationQuest test host', version: '1' })
+        const client = new Client({ name: 'Fixture AI host', version: '1' })
         await client.connect(new StreamableHTTPClientTransport(new URL(process.env.LOCATIONQUEST_MCP_FIXTURE_URL), {
           requestInit: { headers: { Authorization: 'Bearer ' + process.env.LOCATIONQUEST_MCP_FIXTURE_TOKEN } }
         }))
         try {
           const { tools } = await client.listTools()
-          assert.deepEqual(tools.map(t => t.name), ['get_current_quest_brief'])
+          assert.deepEqual(tools.map(t => t.name), ['get_current_quest_brief', 'find_courses', 'get_course', 'check_plan', 'join_course', 'find_places', 'create_personal_course'])
+          assert.deepEqual(tools.map(t => t.annotations.readOnlyHint), [true, true, true, true, false, true, false])
           assert.equal(tools[0].annotations.readOnlyHint, true)
           const result = await client.callTool({ name: tools[0].name, arguments: {} })
           assert.equal(result.isError, undefined)
@@ -177,12 +199,12 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     for path in ("/api/quests/" + issue, "/api/me/record", "/api/me/photos", "/api/admin/place-submissions"):
         assert request("GET", path, Authorization="Bearer " + token)[0] == request("GET", path)[0] != 200, path
 
-    # A grant with more than quest:read is refused by the read-only tool; an expired token and a closed account stop.
+    # A grant with a scope the participant resource does not take is refused; an expired token and a closed account stop.
     digest = lambda value: sha256(value.encode()).hexdigest()
     grant = query(f"SELECT grant_id FROM mcp_tokens WHERE token_digest = '\\x{digest(token)}'")
-    query(f"UPDATE mcp_grants SET scope = 'quest:read quest:join' WHERE grant_id = '{grant}'")
+    query(f"UPDATE mcp_grants SET scope = 'quest:read cms:draft' WHERE grant_id = '{grant}'")
     status, response_headers, _ = call(token)
-    assert status == 403 and 'error="insufficient_scope"' in response_headers["www-authenticate"]
+    assert status == 401 and 'error="invalid_token"' in response_headers["www-authenticate"]  # not insufficient_scope (L1)
     query(f"UPDATE mcp_grants SET scope = '{SCOPE}' WHERE grant_id = '{grant}'")
     query(f"UPDATE mcp_tokens SET expires_at = clock_timestamp() - interval '1 second' WHERE token_digest = '\\x{digest(token)}'")
     assert call(token)[0] == 401
@@ -200,8 +222,16 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
                                                      "client_id": client_id, "resource": origin + "/mcp"})
     assert status == 200 and rotated["refresh_token"] != tokens["refresh_token"] and call(rotated["access_token"])[0] == 200
     seen.extend([rotated["access_token"], rotated["refresh_token"]])
+    # The same app refreshing twice at once: the latest spent token again within a minute gets a pair, the grant stays (RFC 9700 4.14.2).
+    status, twin = post_form("/api/oauth/token", {"grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": client_id})
+    assert status == 200 and call(twin["access_token"])[0] == 200 and call(rotated["access_token"])[0] == 200, twin
+    seen.extend([twin["access_token"], twin["refresh_token"]])
+    # Once a newer one is spent, the old one again ends the whole grant.
+    status, newer = post_form("/api/oauth/token", {"grant_type": "refresh_token", "refresh_token": rotated["refresh_token"], "client_id": client_id})
+    assert status == 200
+    seen.extend([newer["access_token"], newer["refresh_token"]])
     again = post_form("/api/oauth/token", {"grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": client_id})
-    assert again == (400, {"error": "invalid_grant"}) and call(rotated["access_token"])[0] == 401
+    assert again == (400, {"error": "invalid_grant"}) and call(newer["access_token"])[0] == 401
 
     # Revocation by the host (RFC 7009) and by the participant in the game.
     revoked = connect()["access_token"]
@@ -212,10 +242,15 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     kept = connect()["access_token"]
     status, _, body = request("GET", "/api/me/ai-connections", Cookie=game_cookie)
     connections = json.loads(body)["connections"]
-    assert status == 200 and [item["client"] for item in connections] == ["LocationQuest test host"] and set(connections[0]) == {"id", "client", "scope", "createdAt"}
+    assert status == 200 and [item["client"] for item in connections] == ["Fixture AI host"] and set(connections[0]) == {"id", "client", "scope", "createdAt"}
     assert request("DELETE", "/api/me/ai-connections?id=" + connections[0]["id"], Cookie=game_cookie, Origin="http://outside.invalid")[0] == 403
     status, _, body = request("DELETE", "/api/me/ai-connections?id=" + connections[0]["id"], Cookie=game_cookie, Origin=origin)
     assert status == 200 and json.loads(body) == {"ended": True} and call(kept)[0] == 401
+    # Disconnect all ends every connection with a live token at once.
+    both = [connect()["access_token"], connect()["access_token"]]
+    status, _, body = request("DELETE", "/api/me/ai-connections?all=1", Cookie=game_cookie, Origin=origin)
+    assert status == 200 and json.loads(body)["ended"] >= 1 and all(call(value)[0] == 401 for value in both)
+    assert json.loads(request("GET", "/api/me/ai-connections", Cookie=game_cookie)[2]) == {"connections": [], "next": None}
 
     # Tool calls counted per account across server processes: 20 a minute.
     limited = connect()["access_token"]
@@ -224,8 +259,10 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     assert request("GET", "/api/quests/" + issue, Cookie=game_cookie)[0] == 200
     stored = query("SELECT count(*) FROM mcp_tokens t JOIN mcp_grants g USING (grant_id) WHERE g.client_id = '" + client_id + "'")
     assert int(stored) > 0
-    for value in seen:
-        assert query(f"SELECT count(*) FROM mcp_tokens WHERE token_digest::text LIKE '%{value[:8]}%'") == "0"
+    # No token or code is stored as it is: none appears anywhere in the authorization tables (L6).
+    stored_text = query("SELECT concat((SELECT string_agg(t::text, ' ') FROM mcp_tokens t), (SELECT string_agg(c::text, ' ') FROM mcp_codes c), "
+                        "(SELECT string_agg(g::text, ' ') FROM mcp_grants g), (SELECT string_agg(c::text, ' ') FROM mcp_clients c))")
+    assert stored_text and not [value for value in seen if value in stored_text or value.encode().hex() in stored_text]
     for log in logs:
         logged = log.read_text()
         assert not [value for value in seen if value in logged]

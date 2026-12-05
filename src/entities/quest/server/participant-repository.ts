@@ -3,8 +3,9 @@ import { db, readNamed } from '@/shared/server/postgres'
 import type { QuestState } from '../contract'
 
 export async function participantCourses(accountId: string) {
-  const { rows } = await readNamed<{ id: string; title: string | null; version: number; places: number; done: number; skipped: number }>(
+  const { rows } = await readNamed<{ id: string; title: string | null; version: number; places: number; done: number; skipped: number; personal: boolean }>(
     `SELECT course.run_id AS id, coalesce(draft.title, program.name) AS title, course.course_version AS version,
+       EXISTS (SELECT 1 FROM personal_courses personal WHERE personal.program_id = program.program_id) AS personal,
        (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places,
        (SELECT count(DISTINCT issue.quest_identity_id)::integer
         FROM course_slots slot JOIN quest_definitions definition USING (definition_id) JOIN quest_issues issue USING (quest_identity_id)

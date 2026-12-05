@@ -443,6 +443,7 @@ def verify(port):
             assert status == 200 and "미션 열기" in inbox and 'href="/quests/' + issue + '"' in inbox
             assert "미션 수락" not in inbox
             check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, fixture_id("player"), cookie, (app_log, db_log))
+            from check_mcp_courses import check_mcp_courses; check_mcp_courses(request, query, origin, fixture_id("morning"))
             from check_ai_connect_screen import check_ai_connect_screen; check_ai_connect_screen(request, origin, cookie)
             obsolete = "/api/quests/" + issue + "/hint"
             before_writes = writes()
@@ -590,6 +591,7 @@ def verify(port):
             from check_all_courses import check_all_courses; check_all_courses(request, query)
             from check_demo_data import check_demo_data; check_demo_data(request, query, guarded_node, owner_env, local_database_url(WEB_ROLE))
             from check_course_address import check_course_address; check_course_address(request)
+            from check_mcp_personal import check_mcp_personal; check_mcp_personal(request, query, origin)
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,

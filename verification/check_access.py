@@ -11,7 +11,7 @@ OPEN = {"GET /health", "GET /places/[placeId]", "GET /rankings", "POST /programs
         "POST /session/end", "POST /session/start", "GET /session/callback"}
 # Answers only the caller's own data, which is empty for someone without a session.
 SHARED = {"GET /runs/[runId]/quests", "GET /me/places", "GET /me/next", "GET /me/record", "GET /me/photos", "DELETE /me/photos", "PUT /me/location",
-          "GET /me/ai-connections"}
+          "GET /me/ai-connections", "GET /me/personal-courses"}
 
 
 def check_access(request, query, photo):

@@ -36,14 +36,14 @@
 
 | 할 일 | 명령 | 2026-12-06 확인한 결과 |
 | --- | --- | --- |
-| DB 백업 | `DATABASE_URL=<DB 소유자의 직접 연결> python3 scripts/backup-database.py <파일.dump>` | 등록 코스 17개를 넣은 로컬 일회용 DB에서 `테이블 61개의 행 2245개와 제약·인덱스·함수 598개가 원본과 같습니다. 백업 506,983바이트, 1.2초.` 백업을 일회용 PostgreSQL에 복원해 대조한 값이다. |
+| DB 백업 | 운영: `vercel env run -e production -- python3 scripts/backup-database.py <파일.dump>`. 로컬: `DATABASE_URL=<DB 소유자의 직접 연결> python3 scripts/backup-database.py <파일.dump>` | 등록 코스 17개를 넣은 로컬 일회용 DB에서 `테이블 61개의 행 2245개와 제약·인덱스·함수 598개가 원본과 같습니다. 백업 506,983바이트, 1.2초.` 백업을 일회용 PostgreSQL에 복원해 대조한 값이다. |
 | 백업 다시 확인 | `python3 scripts/backup-database.py <파일.dump>` (`DATABASE_URL` 없이) | 같은 파일을 다시 복원해 같은 결과, 1.0초. |
-| 사진 백업 | `DATABASE_URL=<DB 소유자의 직접 연결> BLOB_READ_WRITE_TOKEN=<사진 저장소 토큰> node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>` | 로컬(토큰 대신 `LOCATIONQUEST_LOCAL_FILES`)에서 사진이 없는 DB로 `{"copied":0,"kept":0,"missing":0,"changed":0}`. 사진이 있는 경우는 아래 연습이 본다. |
+| 사진 백업 | 운영: `vercel env run -e production -- node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>`. 로컬: `DATABASE_URL=<DB 소유자의 직접 연결> LOCATIONQUEST_LOCAL_FILES=<사진 폴더> node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>` | 로컬(토큰 대신 `LOCATIONQUEST_LOCAL_FILES`)에서 사진이 없는 DB로 `{"copied":0,"kept":0,"missing":0,"changed":0}`. 사진이 있는 경우는 아래 연습이 본다. |
 | 사진 되돌리기 | 같은 변수로 `node scripts/copy-evidence.mjs restore <백업 폴더의 절대 경로>` | 위와 같은 실행에서 같은 결과. |
 | 복원한 로컬 사진 폴더 대조 | `DATABASE_URL=… LOCATIONQUEST_LOCAL_FILES=<절대 경로> node scripts/check-evidence-integrity.mjs` | `"examined":0`, `"issues":[]`. 200건씩 검사하고 다음은 출력의 `nextAfter`를 `--after`로 넘긴다. |
 | 새 DB로 복원 | 새 DB에 실행 역할 두 개를 만들고 `DATABASE_URL=<새 DB 소유자의 직접 연결> npm run db:migrate -- 0` 뒤 `DATABASE_URL=<같은 연결> python3 scripts/backup-database.py --into <파일.dump>`. 순서는 [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기)의 2·3·8~10이다. | 같은 날 `check-web.py` 웹 시험의 [계정 이전 연습](verification/check_account_move.py)이 같은 명령으로 빈 새 DB와 새 사진 폴더에 옮겨 행·제약·인덱스·함수, 실행 역할 권한, 드리즐 기록, 사진 109개의 해시가 같았다. 쓰기를 멈춘 시간 1.8초. |
 
-운영 DB에서는 백업을 실행한 적이 없다. server가 고치고 있는 [운영 DB 마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)에 따르면 운영 DB의 소유자 직접 연결은 Neon 통합이 넣은 Vercel production 변수 `LQ_NEON_DATABASE_URL_UNPOOLED`에 있고, production의 `DATABASE_URL`은 웹 실행 역할의 풀 연결이다. 위 백업 명령은 `DATABASE_URL`만 읽으므로 `vercel env run -e production`으로 그대로 부르면 소유자 연결로 백업하지 않는다. 운영 DB 백업 명령은 server가 정본에 정하기 전까지 확인되지 않은 상태다.
+운영 DB에서는 백업을 실행한 적이 없다. 2026-12-06 server가 두 명령을 [소유자 연결 규칙](scripts/owner-connection.mjs)에 맞췄다. `vercel env run -e production`으로 부르면 production 변수의 `LQ_NEON_DATABASE_URL_UNPOOLED`(소유자 직접 연결)를 쓰고, 웹 실행 역할의 풀 연결인 `DATABASE_URL`은 쓰지 않으며 주소를 출력하지 않는다. [백업 검사](verification/check_backup.py)가 풀 연결 `DATABASE_URL`과 함께 그 변수를 일회용 DB로 주어 그 DB를 백업하는 것을 본다. 운영 실행은 조정자가 한다.
 
 ## 운영 DB 변경
 
