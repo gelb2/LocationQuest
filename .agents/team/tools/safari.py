@@ -9,7 +9,10 @@ def opened(url):
         if new: return new.pop()
         time.sleep(.3)
     raise SystemExit('no new window')
-def js(w,code): return osa(f'tell application "Safari" to do JavaScript "{code}" in current tab of window id {w}')
+# An AppleScript string literal turns \n into a line break and ends at ", so the page would get other code than the caller wrote.
+# Until 2026-12-06 the editor tool's '\n' reached Safari as a line break inside a JavaScript string, and every read of its result panel failed.
+def quoted(code): return '"'+code.replace('\\','\\\\').replace('"','\\"')+'"'
+def js(w,code): return osa(f'tell application "Safari" to do JavaScript {quoted(code)} in current tab of window id {w}')
 def close(w,prefix):
     u=osa(f'tell application "Safari" to get URL of current tab of window id {w}'); n=osa(f'tell application "Safari" to get count of tabs of window id {w}')
     if n=='1' and u.startswith(prefix): osa(f'tell application "Safari" to close window id {w}'); return 'closed'

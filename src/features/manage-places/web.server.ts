@@ -1,8 +1,8 @@
 // 정본: [장소 등록·수정](../../../PLACE-DATA-CANON.md#등록수정-정책)
 import 'server-only'
-import { HttpError } from '@/shared/http/response'
+import { HttpError, requireUuid } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
-import type { PlaceDetails } from './contract'
+import type { AffectedPlace, PlaceDetails, PlaceFeature } from './contract'
 import { placeInput, reviewInput } from './place-input.server'
 
 
@@ -141,20 +141,53 @@ export async function editablePlace(id: string, includePaused: boolean, from?: s
   return { target: { placeId: place.placeId, baseVersionId: place.versionId }, details, ...usage }
 }
 
+/** Pausing and cancelling the place's open missions happen in one transaction. */
 export async function changePlaceAvailability(actor: string, place: string, input: Record<string, unknown>) {
   const { paused, reason, stopActive = false } = input
   if (typeof paused !== 'boolean' || typeof reason !== 'string' || typeof stopActive !== 'boolean' || (stopActive && !paused)) throw new HttpError(400, 'INVALID_PLACE_REASON')
-  const { rows: [row] } = await db().query<{ outcome: string }>(
-    'SELECT change_place_availability($1, $2, $3, $4) AS outcome', [actor, place, paused, reason],
+  const { rows: [row] } = await db().query<{ outcome: string; stopped: number }>(
+    'SELECT * FROM set_place_availability($1, $2, $3, $4, $5)', [actor, place, paused, reason, stopActive],
   )
   if (row.outcome === 'invalid') throw new HttpError(400, 'INVALID_PLACE_REASON')
   if (row.outcome !== 'changed' && row.outcome !== 'unchanged') writeStatus(row.outcome)
-  if (!stopActive) return { paused, stopped: 0 }
-  const { rows: [result] } = await db().query<{ stopped: number }>(
-    'SELECT cancel_place_missions($1, $2, $3) AS stopped', [actor, place, reason],
-  )
-  if (result.stopped < 0) throw new HttpError(403, 'PLACE_ADMIN_REQUIRED')
-  return { paused, stopped: result.stopped }
+  return { paused, stopped: row.stopped }
+}
+
+/** Open courses and open missions for each place, so the operator sees what a pause would touch. */
+export async function affectedPlaces(changes: { placeId: string; name: string; change: AffectedPlace['change'] }[]) {
+  const { rows } = await db().query<Omit<AffectedPlace, 'name' | 'change'>>(
+    `SELECT place.place_id AS "placeId", place.current_public_version_id AS "versionId", place.status = 'paused' AS paused,
+       ARRAY(SELECT DISTINCT coalesce(draft.title, program.name) FROM course_runs course JOIN programs program USING (program_id)
+         LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
+         JOIN course_slots slot USING (run_id) JOIN quest_definitions definition USING (definition_id)
+         WHERE definition.place_id = place.place_id AND course.paused_at IS NULL ORDER BY 1) AS courses,
+       (SELECT count(*)::int FROM quest_issues issue JOIN quest_definitions definition USING (definition_id)
+         WHERE definition.place_id = place.place_id AND issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at >= statement_timestamp()) AS open
+     FROM places place WHERE place.place_id = ANY($1::uuid[]) AND place.status IN ('active', 'paused')`, [changes.map(change => change.placeId)])
+  return rows.flatMap(row => {
+    const change = changes.find(entry => entry.placeId === row.placeId)
+    return change ? [{ ...row, name: change.name, change: change.change }] : []
+  })
+}
+
+/** Pauses up to 50 places with one reason. Any place already changed since the operator looked stops the whole request. */
+export async function pausePlaces(actor: string, input: Record<string, unknown>) {
+  const { places, reason, stopActive = false } = input
+  if (!Array.isArray(places) || places.length < 1 || places.length > 50 || typeof reason !== 'string' || !reason.trim() ||
+    reason.length > 500 || typeof stopActive !== 'boolean') throw new HttpError(400, 'INVALID_PLACE_REASON')
+  const ids: string[] = [], versions: string[] = []
+  for (const place of places) {
+    if (!place || typeof place !== 'object' || typeof place.placeId !== 'string' || typeof place.versionId !== 'string') throw new HttpError(400, 'INVALID_PLACE_REASON')
+    ids.push(requireUuid(place.placeId))
+    versions.push(requireUuid(place.versionId))
+  }
+  const { rows: [{ result }] } = await db().query<{ result: { outcome: string; places: unknown } }>(
+    'SELECT pause_places($1, $2, $3, $4, $5) AS result', [actor, ids, versions, reason.trim(), stopActive])
+  if (result.outcome === 'done') return { status: 200, body: { places: result.places } }
+  if (result.outcome === 'stale_place_version') return { status: 409, body: { code: 'STALE_PLACE_VERSION', places: result.places } }
+  if (result.outcome === 'invalid') throw new HttpError(400, 'INVALID_PLACE_REASON')
+  writeStatus(result.outcome)
+  throw new Error('Unexpected batch outcome')
 }
 
 interface PublishedPlace extends Omit<PlaceDetails, 'source'> {
@@ -231,4 +264,47 @@ export async function placeHistory(id: string) {
     return { ...row, changed: before ? compared.filter(([field]) =>
       JSON.stringify(row[field]) !== JSON.stringify(before[field])).map(([, label]) => label) : [] }
   })
+}
+
+/** The place's features, checked ones first. [장소 특징](../../../SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식) */
+export async function placeFeatures(placeId: string) {
+  const { rows } = await db().query<PlaceFeature>(
+    `SELECT feature_id AS id, kind, value, source, status, checked_at AS "checkedAt", check_note AS "checkNote", revision,
+       (SELECT nickname FROM account_credentials WHERE account_id = checked_by) AS "checkedBy"
+     FROM place_features WHERE place_id = $1 ORDER BY status = 'field_check' DESC, kind, value LIMIT 100`, [placeId])
+  return rows
+}
+
+const featureErrors: Record<string, [number, string]> = {
+  forbidden: [403, 'PLACE_ADMIN_REQUIRED'],
+  invalid: [400, 'INVALID_FEATURE'],
+  not_found: [404, 'NOT_FOUND'],
+  conflict: [409, 'FEATURE_CHANGED'],
+}
+
+function featureOutcome(outcome: string, done: string[]) {
+  if (done.includes(outcome)) return { outcome }
+  const error = featureErrors[outcome]
+  if (error) throw new HttpError(...error)
+  throw new Error('Unexpected feature outcome')
+}
+
+export async function checkFeature(actor: string, place: string, feature: string, input: Record<string, unknown>) {
+  const { revision, note } = input
+  if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || typeof note !== 'string' || !note.trim() || note.length > 500) {
+    throw new HttpError(400, 'INVALID_FEATURE')
+  }
+  const { rows: [owned] } = await db().query('SELECT 1 FROM place_features WHERE feature_id = $1 AND place_id = $2', [feature, place])
+  if (!owned) throw new HttpError(404, 'NOT_FOUND')
+  const { rows: [row] } = await db().query<{ outcome: string }>('SELECT check_place_feature($1, $2, $3, $4) AS outcome', [actor, feature, revision, note.trim()])
+  return featureOutcome(row.outcome, ['checked', 'unchanged'])
+}
+
+export async function addFeature(actor: string, place: string, input: Record<string, unknown>) {
+  const { kind, value, note } = input
+  if (typeof kind !== 'string' || typeof value !== 'string' || typeof note !== 'string' || !value.trim() || value.length > 60 || !note.trim() || note.length > 500) {
+    throw new HttpError(400, 'INVALID_FEATURE')
+  }
+  const { rows: [row] } = await db().query<{ outcome: string }>('SELECT add_place_feature($1, $2, $3, $4, $5) AS outcome', [actor, place, kind, value.trim(), note.trim()])
+  return featureOutcome(row.outcome, ['added', 'exists'])
 }

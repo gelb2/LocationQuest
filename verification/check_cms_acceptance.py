@@ -212,7 +212,21 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     assert seen["state"] == "approved" and seen["reviewReason"] == review["reason"], seen
     steps.append("참가자 수락·사진 접수·파일 검사, 사진 심사 승인과 참가자 화면 반영")
 
-    # 8. Change and access records: every step above, for the super administrator only, read only.
+    # 8. The program report: the publisher's numbers for this program and day, with no account ID or nickname; a CSV to download.
+    seoul = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
+    report_path = f"/api/admin/reports/program?programId={program}&from={seoul}&to={seoul}"
+    for person in (place, editor, reviewer, player):
+        refused(call("GET", report_path, person["cookie"]))
+    report = answer(call("GET", report_path, publisher["cookie"]), 200)
+    assert report["registered"] == 1 and report["totals"]["issued"] == 1 and report["totals"]["approved"] == 1, report
+    text = json.dumps(report, ensure_ascii=False)
+    assert player["account"] not in text and player["nickname"] not in text
+    status, sheet, _ = call("GET", report_path + "&format=csv", publisher["cookie"])
+    assert status == 200 and "인수 시험 프로그램" in sheet and player["nickname"] not in sheet
+    assert "CSV 내려받기" in call("GET", f"/admin/reports?program={program}&from={seoul}&to={seoul}", publisher["cookie"])[1]
+    steps.append("프로그램 보고서와 CSV")
+
+    # 9. Change and access records: every step above, for the super administrator only, read only.
     def audit(arguments):
         return answer(call("GET", "/api/admin/audit" + arguments, boss["cookie"]), 200)["rows"]
 
@@ -236,7 +250,7 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     assert "인수 시험 점검 끝" in call("GET", "/admin/audit?kind=course", boss["cookie"])[1]
     steps.append("변경·접속 기록 9종에서 위 단계 확인")
 
-    # 9. The operations switch: a super administrator stops every new mission with a reason; received missions continue.
+    # 10. The operations switch: a super administrator stops every new mission with a reason; received missions continue.
     def switch(person, revision, reason, **values):
         current = {"issuancePaused": False, "reportsPaused": False, "autoApprove": True, **values}
         return call("PATCH", "/api/admin/settings", person["cookie"], {"revision": revision, "reason": reason, **current})
@@ -255,7 +269,7 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     answer(call("POST", gameplay, player["cookie"], {"offerToken": next_offer["offer"]["offerToken"]}, **{"Idempotency-Key": "acceptance-next"}), 201)
     steps.append("운영 스위치로 새 발급 중지와 다시 받기")
 
-    # 10. The system check: names and formats of the server settings, never their values; the web login's database powers.
+    # 11. The system check: names and formats of the server settings, never their values; the web login's database powers.
     for person in (place, editor, publisher, reviewer, player):
         refused(call("GET", "/admin/system", person["cookie"]), 404)
 
