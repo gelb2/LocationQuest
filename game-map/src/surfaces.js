@@ -59,22 +59,25 @@ export function shopSign(name,palette) {
 }
 
 export async function surfaceMaps(renderer, name, roles, repeat=[1,1]) {
-  const loader=new THREE.TextureLoader();
+  // Pictures are decoded before they are needed, on a thread of their own.
+  const loader=new THREE.ImageBitmapLoader().setOptions({imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});
   const names={map:'diff',normalMap:'nor_gl',roughnessMap:'rough',aoMap:'ao'};
   const loaded=await Promise.allSettled(roles.map(role=>
     loader.loadAsync(import.meta.env.BASE_URL+'assets/surfaces/'+name+'-'+names[role]+'.webp'),
   ));
   const missing=loaded.find(result=>result.status==='rejected');
   if(missing){
-    for(const result of loaded)if(result.status==='fulfilled')result.value.dispose();
+    for(const result of loaded)if(result.status==='fulfilled')result.value.close();
     throw new Error('수변 재질을 열 수 없습니다.',{cause:missing.reason});
   }
-  return Object.fromEntries(loaded.map(({value:texture},i)=>{
-    const role=roles[i];
+  return Object.fromEntries(loaded.map(({value:image},i)=>{
+    const role=roles[i], texture=new THREE.Texture(image);
     texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
     texture.repeat.set(...repeat);
     texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     if(role==='map')texture.colorSpace=THREE.SRGBColorSpace;
+    texture.flipY=false;
+    texture.needsUpdate=true;
     return [role,texture];
   }));
 }

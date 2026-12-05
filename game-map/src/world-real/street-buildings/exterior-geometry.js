@@ -34,17 +34,16 @@ export function wallArea(wall, from, to, back, front) {
 }
 
 export function relief(batch, wall, from, to, bottom, top, back, front) {
-  const { ring } = wallArea(wall, from, to, back, front), high = (top - bottom) / 5;
-  ring.slice(1).forEach((end, side) => {
+  const high = (top - bottom) / 5;
+  const [foot, head] = [bottom, top].map(y => [wall.at(from, y, front), wall.at(to, y, front), wall.at(to, y, back), wall.at(from, y, back)]);
+  for (let side = 0; side < 4; side++) {
     // Nobody sees the side that lies against the wall.
-    if (side === 2 && back >= 0) return;
-    const [x, z] = ring[side], span = Math.hypot(end[0] - x, end[1] - z) / 5;
-    if (span < .016) return;
-    const [a, b, c, d] = [[x, bottom, z], [end[0], bottom, end[1]], [end[0], top, end[1]], [x, top, z]];
-    batch.triangle(a, d, c, [[0, 0], [0, high], [span, high]]);
-    batch.triangle(a, c, b, [[0, 0], [span, high], [span, 0]]);
-  });
-  const [a, b, c, d] = ring.map(([x, z]) => [x, top, z]);
-  batch.triangle(a, c, b);
-  batch.triangle(a, d, c);
+    if (side === 2 && back >= 0) continue;
+    const span = Math.abs(side % 2 ? front - back : to - from) / 5, next = (side + 1) % 4;
+    if (span < .016) continue;
+    batch.triangle(foot[side], head[side], head[next], [[0, 0], [0, high], [span, high]]);
+    batch.triangle(foot[side], head[next], foot[next], [[0, 0], [span, high], [span, 0]]);
+  }
+  batch.triangle(head[0], head[2], head[1]);
+  batch.triangle(head[0], head[3], head[2]);
 }
