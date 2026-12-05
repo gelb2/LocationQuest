@@ -61,7 +61,7 @@ export const tileSlots = 16;
 const needed = 820, heading = 1.6, kept = 1500, fetching = 3;
 const maskTexels = 512, planTexels = 1024;
 // The four tiles nearest a close camera get a plan twice as fine, as fine as a region's near its photo points.
-const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200;
+const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200, fineRest = 500;
 const longest = 1600, shortest = 800;
 
 /** Copies of the camera whose position is in the metres of one tile. Directions and projections stay the camera's own. */
@@ -502,7 +502,8 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
           near.planTexel.value = half * 2 / finePlan;
         } });
       }, error => { if (fine.tile === tile) fine.tile = null; if (!tile.controller.signal.aborted) console.error(error); })
-      .finally(() => { refining = undefined; });
+      // A pause after each fine plan lets the memory of the last one go before the next is drawn.
+      .finally(() => setTimeout(() => { refining = undefined; }, fineRest));
   }
 
   let building, growing = true, opened = true;
@@ -618,6 +619,8 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       if (done) {
         building = undefined;
         attach(current.tile, current.group);
+        // What shows only near comes in many parts; after one is made the rest of the frame is left to the garbage collector.
+        if (current.klass === 2) until = 0;
         if (!current.tile.tasks.some(task => task.klass < 2) && !current.tile.resumed.length && !current.tile.parked) current.tile.state = 'built';
       } else if (value?.then) {
         building = undefined;
@@ -714,9 +717,10 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         signal?.throwIfAborted();
       }
       // The tile under the aim is built whole before the first picture; the rest come in the frames after.
+      // Short turns with a pause between them let the garbage collector keep up; one long run leaves the tab with what it threw away.
       while (first.some(busy)) {
-        grow(performance.now() + 50, true);
-        await new Promise(resolve => setTimeout(resolve, 0));
+        grow(performance.now() + 12, true);
+        await new Promise(resolve => setTimeout(resolve, 8));
         signal?.throwIfAborted();
       }
       clearInterval(queueing);

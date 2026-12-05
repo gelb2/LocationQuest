@@ -23,7 +23,8 @@ import { sceneLifetime } from '../webgl-resources.js';
 const startRatio = 2;
 // Building the surroundings takes what the picture leaves of a 60 Hz frame (16.7 ms), short of a margin for the browser's own work.
 // A late frame widens the margin; a run of frames on time narrows it, so each device finds what it can spare.
-const growMargin = { start: 6, least: 3, most: 12, late: 20, wider: 1.5, narrower: .5, run: 60 };
+// At least 9 ms of every frame is left to the browser: its garbage collector keeps up with what building throws away.
+const growMargin = { start: 9, least: 9, most: 12, late: 20, wider: 1.5, narrower: .5, run: 60 };
 
 async function firstFrame(renderer, world, camera) {
   let shaderError;

@@ -12,7 +12,7 @@ import { composeTerrain } from './terrain-shader.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
-const onConcrete = (hex, strength = 1) => {
+export const onConcrete = (hex, strength = 1) => {
   const color = new THREE.Color(hex);
   return color.setRGB(...['r', 'g', 'b'].map(key => color[key] / THREE.MathUtils.lerp(1, concreteAverage[key], strength)));
 };
