@@ -1,5 +1,5 @@
 // Pixel maps of the city, of every course and of every photo point, drawn from public data.
-// Usage: node db/places/build_boards.mjs <folder> with
+// Usage: node db/places/build_boards.mjs [folder [name]], the folder listed in sources.csv, by default game-map/.terrain-cache/public-data/world2, with
 //   dem.tif     Copernicus GLO-30 tile N37 E127       https://registry.opendata.aws/copernicus-dem/
 //   cover.tif   ESA WorldCover 2021 v200 tile N36E126 https://esa-worldcover.org/en
 //   water.json  OpenStreetMap natural=water and waterway=river|stream of the city, Overpass "out geom"
@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
 
-const folder = process.argv[2], outdir = process.env.OUT ?? 'public/maps', places = 'db/places/'
+const folder = process.argv[2] || 'game-map/.terrain-cache/public-data/world2', outdir = process.env.OUT ?? 'public/maps', places = 'db/places/'
 const [roads, crosswalks] = ['15120688', '15120746'].map(file => JSON.parse(execFileSync('python3', ['-B', '-c', `
 import json, sys; from pathlib import Path; sys.path.insert(0, "${places}"); from build_walks import shapes, to_degrees
 print(json.dumps([[[to_degrees(*point) for point in ring] for ring in rings] for bounds, rings in shapes(Path(sys.argv[1])) if bounds]))`, `${folder}/${file}.bin`],
@@ -203,7 +203,8 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
 }
 
 const only = process.argv[3], wanted = name => !only || name.startsWith(only), boards = []
-if (wanted('city')) console.log('city', (await draw({ name: 'city', width: 380, height: 340, centre: [37.4145, 127.2535], metres: 20_500, up: 0.6 })).size)
+// The frame of build_city.py
+if (wanted('city')) console.log('city', (await draw({ name: 'city', width: 380, height: 400, centre: [37.4005, 127.2895], metres: 29_600, up: 0.6 })).size)
 for (const file of readdirSync(places).filter(file => file.endsWith('.json'))) {
   const area = JSON.parse(readFileSync(places + file, 'utf8')), name = file.slice(0, -5), points = area.places.map(place => [place.latitude, place.longitude])
   const [low, high] = [Math.min, Math.max].map(pick => [0, 1].map(axis => pick(...points.map(point => point[axis]))))

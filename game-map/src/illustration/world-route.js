@@ -1,3 +1,4 @@
+// 정본: [3D 에셋의 지형과 모델 제작](../../../design/ASSET-BUILD-CANON.md#지형과-모델-제작)
 import * as THREE from 'three';
 import { points, routeEnd, routePosition, trail } from '../layout.js';
 

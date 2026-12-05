@@ -1,0 +1,107 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "6fab3b0c-f251-5316-b1b2-0848fb1eac37",
+    "name": "퇴촌면 걷기"
+  },
+  "course": {
+    "runId": "3c069177-a7cd-5d70-bb07-5f01b7a83d77",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "광주시 공간정보·건축물대장·OpenStreetMap에서 좌표가 15m 안에서 맞는 곳과 두 자료가 8m 안에서 일치하는 정류장. 현장 확인 전",
+  "places": [
+    {
+      "name": "오리 마을회관",
+      "kind": "마을회관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161034026100350000",
+      "latitude": 37.477412,
+      "longitude": 127.305117,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "퇴촌남종 통합보건지소",
+      "kind": "보건지소",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161034026100730001",
+      "latitude": 37.474736,
+      "longitude": 127.305925,
+      "address": "경기도 광주시",
+      "walkMeters": 420,
+      "durationSeconds": 720
+    },
+    {
+      "name": "오리교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/252001",
+      "latitude": 37.472827,
+      "longitude": 127.307079,
+      "address": "경기도 광주시",
+      "walkMeters": 260,
+      "durationSeconds": 600
+    },
+    {
+      "name": "퇴촌우체국",
+      "kind": "우체국",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161034021102230000",
+      "latitude": 37.470749,
+      "longitude": 127.306041,
+      "address": "경기도 광주시",
+      "walkMeters": 450,
+      "durationSeconds": 780
+    },
+    {
+      "name": "퇴촌농협 정류장",
+      "kind": "버스정류장",
+      "entrance": "38372번 승차장",
+      "record": "bus/38372",
+      "latitude": 37.470506,
+      "longitude": 127.309881,
+      "address": "경기도 광주시",
+      "walkMeters": 370,
+      "durationSeconds": 660
+    },
+    {
+      "name": "도수교 정류장",
+      "kind": "버스정류장",
+      "entrance": "38599번 승차장",
+      "record": "bus/38599",
+      "latitude": 37.470904,
+      "longitude": 127.313171,
+      "address": "경기도 광주시",
+      "walkMeters": 320,
+      "durationSeconds": 660
+    },
+    {
+      "name": "광동리 마을회관",
+      "kind": "마을회관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161034021102470015",
+      "latitude": 37.469557,
+      "longitude": 127.307819,
+      "address": "경기도 광주시",
+      "walkMeters": 590,
+      "durationSeconds": 900
+    },
+    {
+      "name": "퇴촌면 행정복지센터",
+      "kind": "행정복지센터",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161034021103270001",
+      "latitude": 37.46668,
+      "longitude": 127.307081,
+      "address": "경기도 광주시",
+      "walkMeters": 490,
+      "durationSeconds": 780
+    }
+  ]
+}

@@ -5,11 +5,12 @@ import { loadMappedScene } from './mapped/load-scene.js';
 import { regionFor, regions } from './mapped/regions.js';
 import { isBrook, waterLevel } from './mapped/water-level.js';
 import { groundSampler } from './mapped/spatial.js';
+import { pixelCourses } from './pixel-courses.js';
 
 const load = id => loadMappedScene(new URL('../public/data/' + id + '/', import.meta.url).href, { fetcher: async url => new Response(await readFile(new URL(url))) });
 
 test('every photo point of every course lies on a map', async () => {
-  const folder = new URL('../../db/places/', import.meta.url), files = (await readdir(folder)).filter(name => name.endsWith('.json'));
+  const folder = new URL('../../db/places/', import.meta.url), files = (await readdir(folder)).filter(name => name.endsWith('.json') && !pixelCourses.has(name));
   const places = (await Promise.all(files.map(async name => JSON.parse(await readFile(new URL(name, folder))).places))).flat();
   assert.ok(places.length > 90);
   for (const place of places) {

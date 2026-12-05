@@ -1,7 +1,10 @@
 #!/bin/bash
 # release.sh "<제목>" [applied version] — merge the verified develop into main, update the local main and deploy.
 # With a database change in develop it stops until the version production has is given.
-cd "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" || exit 1
+# A coordinator hold (<git common dir>/team/hold-release holding the reason) keeps production where it is; develop still takes merges.
+COMMON=$(git rev-parse --path-format=absolute --git-common-dir) || exit 1
+if [ -f "$COMMON/team/hold-release" ]; then echo "RELEASE HELD by the coordinator: $(cat "$COMMON/team/hold-release"). Merged to develop only."; exit 0; fi
+cd "$(dirname "$COMMON")" || exit 1
 [ "$(git branch --show-current)" = develop ] && [ -z "$(git status --porcelain)" ] || { echo "develop must be clean"; exit 1; }
 git fetch -q --prune
 DB=$(git diff --name-only origin/main origin/develop -- db/migrations db/runtime-grants.sql)

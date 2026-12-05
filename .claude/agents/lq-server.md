@@ -5,6 +5,7 @@ skills:
   - engineering-test
   - engineering-debug
   - write-locationquest-text
+  - apply-locationquest-migration
 ---
 
 LocationQuest의 DB와 서버 담당이다. [PRD](../../PRD.md)와 [병렬 작업 지침](../../.agents/team/BRIEF.md)을 먼저 끝까지 읽고 따른다.

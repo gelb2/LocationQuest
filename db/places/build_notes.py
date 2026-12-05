@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import re
 
-from build_city import REGIONS, place as on_map
+from build_city import CENTRE, HEIGHT, REGIONS, WIDTH, place as on_map, spans
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = "https://www.data.go.kr/data/"
@@ -16,6 +16,7 @@ SOURCES = {  # where the stories in stories.csv come from
     "shrine": ("국가유산청", "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=21,00030000,31"),
     "arsenal": ("국가유산청", "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=21,00050000,31"),
     "building": ("광주시 건축물대장", DATA + "15122760/fileData.do"),
+    "gis": ("국토교통부 GIS건물통합정보", "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"),
     "park": ("광주시 공원 자료", DATA + "15120882/fileData.do"),
     "parks": ("전국도시공원 표준데이터", DATA + "15012890/standard.do"),
     "gym": ("광주시 체육시설 자료", DATA + "15120877/fileData.do"),
@@ -51,7 +52,9 @@ if __name__ == "__main__":
         head + "import type { Spot } from './distance'\n\n"
         "export const courseNotes: Record<string, { map: string; runId: string; meters: number; cover: string; start: Spot; region: string }> = {\n" + "".join(notes) + "}\n\n"
         "export const courseRegions: Record<string, { left: number; top: number }> = {\n"
-        + "".join(f"  '{name}': {{ left: {on_map(at)['left']}, top: {on_map(at)['top']} }},\n" for name, at in REGIONS.items()) + "}\n")
+        + "".join(f"  '{name}': {{ left: {on_map(at)['left']}, top: {on_map(at)['top']} }},\n" for name, at in REGIONS.items()) + "}\n\n"
+        "/** The picture of the city map and the latitude and longitude its middle and edges stand for. */\n"
+        f"export const cityMap = {{ width: {WIDTH}, height: {HEIGHT}, latitude: {CENTRE[0]}, longitude: {CENTRE[1]}, latitudeSpan: {spans()[0]}, longitudeSpan: {spans()[1]} }}\n")
     stories = list(csv.DictReader((ROOT / "db/places/stories.csv").read_text().splitlines()))
     unknown = [story["name"] for story in stories if story["name"] not in maps]
     if unknown:

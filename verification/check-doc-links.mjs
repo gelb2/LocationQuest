@@ -1,0 +1,166 @@
+// 정본: [문서 관계도의 검사](../CANONICAL.md#문서와-코드의-연결-검사)
+// 문서의 링크와 코드 경로가 실제로 있는지, 모듈마다 담당 정본을 가리키는지, 관계도가 정본·스킬·모듈을 모두 싣는지 확인한다.
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isProjectDocument } from './document-authority.mjs';
+
+const skipDirs = new Set(['.git', '.next', 'node_modules', 'references', '.terrain-cache', '.vercel', 'build', '__pycache__']);
+const untrackedRoots = ['public/game-map/', 'game-map/.terrain-cache/', '.terrain-cache/', 'node_modules/', '.next/', '.git/'];
+const scheme = /^(?:[a-z][a-z\d+.-]*:|\/\/)/iu;
+
+function listFiles(root) {
+  const git = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 });
+  if (git.status !== 0) return walk(root);
+  return git.stdout.split('\0').filter(path => path && existsSync(resolve(root, path)));
+}
+
+function walk(root, prefix = '') {
+  const out = [];
+  for (const entry of readdirSync(resolve(root, prefix), { withFileTypes: true })) {
+    const path = posix.join(prefix, entry.name);
+    if (entry.isDirectory()) { if (!skipDirs.has(entry.name)) out.push(...walk(root, path)); }
+    else out.push(path);
+  }
+  return out;
+}
+
+// GitHub와 같은 방식으로 제목에서 앵커를 만든다.
+export function slug(text) {
+  return text.replace(/!?\[([^\]]*)\]\([^)]*\)/gu, '$1').replace(/[`*]/gu, '').trim().toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '').replace(/ /gu, '-');
+}
+
+function stripFences(text) {
+  return text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gmu, '').replace(/<!--[\s\S]*?-->/gu, '');
+}
+
+function anchors(text) {
+  const seen = new Map();
+  const out = new Set();
+  for (const [, title] of stripFences(text).matchAll(/^#{1,6}[ \t]+(.+?)[ \t#]*$/gmu)) {
+    const base = slug(title);
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    out.add(count ? `${base}-${count}` : base);
+  }
+  for (const [, id] of text.matchAll(/\bid=["']([^"']+)["']/gu)) out.add(id);
+  return out;
+}
+
+export function inspectDocumentLinks(root) {
+  const files = listFiles(root);
+  const fileSet = new Set(files);
+  const dirSet = new Set(files.flatMap(path => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'))));
+  const exists = path => fileSet.has(path) || dirSet.has(path);
+  const read = path => readFileSync(resolve(root, path), 'utf8');
+  const anchorCache = new Map();
+  const anchorsOf = path => {
+    if (!anchorCache.has(path)) anchorCache.set(path, anchors(read(path)));
+    return anchorCache.get(path);
+  };
+  const errors = [];
+  const docs = files.filter(isProjectDocument);
+
+  // 1. 모든 문서의 상대 링크와 앵커
+  function checkTarget(doc, href, label) {
+    if (!href || scheme.test(href) || href.startsWith('/') || href.startsWith('mailto:')) return null;
+    const [rawPath, anchor] = href.split('#');
+    let path = rawPath ? posix.normalize(posix.join(posix.dirname(doc), decodeURI(rawPath))).replace(/\/$/u, '') : doc;
+    if (path.startsWith('../')) return null;
+    if (untrackedRoots.some(prefix => (path + '/').startsWith(prefix))) return null;
+    if (!exists(path)) return `${doc}: ${label} ${href} 경로가 없습니다.`;
+    const line = anchor?.match(/^L(\d+)(?:-L\d+)?$/u);
+    if (line && Number(line[1]) <= read(path).split('\n').length) return null;
+    if (anchor && /\.md$/u.test(path) && !anchorsOf(path).has(decodeURIComponent(anchor))) {
+      return `${doc}: ${label} ${href} 절이 없습니다.`;
+    }
+    return null;
+  }
+  for (const doc of docs) {
+    const text = read(doc);
+    const links = doc.endsWith('.html')
+      ? [...text.matchAll(/\b(?:href|src)=["']([^"']+)["']/giu)].map(match => match[1])
+      : [...stripFences(text).replace(/`[^`\n]*`/gu, '').matchAll(/\]\(<?([^\s)>]+)>?(?:\s+["'][^"']*["'])?\)/gu)].map(match => match[1]);
+    for (const href of links) {
+      const error = checkTarget(doc, href, '링크');
+      if (error) errors.push(error);
+    }
+  }
+
+  // 2. 관계도·정본·스킬·에이전트 안내에 적은 코드 경로
+  const rootNames = new Set(files.map(path => path.split("/")[0]));
+  const canonDocs = docs.filter(path => path === 'CANONICAL.md' || path === 'AGENTS.md' || /CANON\.md$/u.test(path) ||
+    path.startsWith('design/') || path.startsWith('.agents/') || path.startsWith('.claude/') || path.endsWith('README.md'));
+  for (const doc of canonDocs) {
+    const text = stripFences(read(doc));
+    for (const { 0: whole, 1: token, index } of text.matchAll(/`([^`\n]+)`/gu)) {
+      if (!/^[\w.@\-[\]]+(?:\/[\w.@\-[\]]+)+\/?$/u.test(token) || scheme.test(token)) continue;
+      if (/브랜치/u.test(text.slice(Math.max(0, index - 8), index + whole.length + 8))) continue;
+      const path = token.replace(/\/$/u, '');
+      const first = path.split('/')[0];
+      const local = posix.join(posix.dirname(doc), path);
+      const fromDoc = exists(posix.join(posix.dirname(doc), first));
+      if (!rootNames.has(first) && !fromDoc) continue;
+      if (untrackedRoots.some(prefix => (path + '/').startsWith(prefix) || (local + '/').startsWith(prefix))) continue;
+      if (!exists(path) && !exists(local)) errors.push(`${doc}: \`${token}\` 경로가 없습니다.`);
+    }
+  }
+
+  // 3. 모듈의 진입 파일에서 담당 정본으로
+  const modules = moduleDirectories(root, files);
+  for (const dir of modules) {
+    const entries = files.filter(path => posix.dirname(path) === dir);
+    const marked = entries.map(path => {
+      const head = read(path).split('\n').slice(0, 12).join('\n');
+      const match = head.match(/정본[^\n]*?\]\(((?:\.\.?\/)+[^\s)#]+\.md)(#[^\s)]+)?\)/u);
+      return match && { path, href: match[1] + (match[2] ?? '') };
+    }).find(Boolean);
+    if (!marked) { errors.push(`${dir}/: 진입 파일이나 README의 첫 줄 근처에 \`정본: [이름](경로.md#절)\` 링크가 없습니다.`); continue; }
+    const error = checkTarget(marked.path, marked.href, '정본 링크');
+    if (error) errors.push(error);
+  }
+
+  // 4. 관계도가 모든 정본·스킬·에이전트·모듈을 싣는지
+  const canonical = read('CANONICAL.md');
+  const listed = new Set([...stripFences(canonical).matchAll(/\]\(<?([^\s)>#]+)/gu)].map(match => posix.normalize(match[1]).replace(/\/$/u, '')));
+  const required = [
+    ...docs.filter(path => /CANON\.md$/u.test(path) || /^design\/[^/]+\.md$/u.test(path)),
+    ...files.filter(path => /^\.agents\/skills\/[^/]+\/SKILL\.md$/u.test(path) || /^\.claude\/agents\/[^/]+\.md$/u.test(path)),
+    '.agents/team/BRIEF.md', '.agents/team/COORDINATOR.md',
+  ];
+  for (const path of required) if (!listed.has(path)) errors.push(`CANONICAL.md에 ${path} 링크가 없습니다.`);
+  for (const dir of modules) {
+    if (![...listed].some(path => path === dir || posix.dirname(path) === dir)) errors.push(`CANONICAL.md에 ${dir}/ 모듈 링크가 없습니다.`);
+  }
+
+  // 5. 사라지는 임시 폴더를 기록에 남기지 않는다.
+  for (const path of [...docs, ...files.filter(path => /^game-map\/geodata\/[^/]+\.json$/u.test(path))]) {
+    if (/\/\.claude\/jobs\/|\/private\/var\/folders\//u.test(read(path))) errors.push(`${path}: 임시 작업 폴더 경로를 기준 폴더의 보관 위치로 바꾸세요.`);
+  }
+  return { docs: docs.length, modules: modules.length, errors };
+}
+
+// 기능·계층마다 담당 정본을 하나씩 가리키는 폴더
+export function moduleDirectories(root, files = listFiles(root)) {
+  const dirs = new Set(['src/app', 'game-map/src', 'game-map/tools', 'db/migrations', 'scripts', 'verification']);
+  for (const path of files) {
+    const parts = path.split('/');
+    if (parts[0] === 'src' && ['features', 'entities', 'shared'].includes(parts[1]) && parts.length > 3) dirs.add(parts.slice(0, 3).join('/'));
+    if (parts[0] === 'game-map' && parts[1] === 'src' && parts.length > 3) dirs.add(parts.slice(0, 3).join('/'));
+    if (parts[0] === 'game-map' && parts[1] === 'tools' && parts.length > 3) dirs.add(parts.slice(0, 3).join('/'));
+  }
+  return [...dirs].filter(dir => existsSync(resolve(root, dir))).sort();
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { docs, modules, errors } = inspectDocumentLinks(resolve(process.argv[2] ?? dirname(dirname(fileURLToPath(import.meta.url)))));
+  if (errors.length) {
+    console.error(errors.join('\n'));
+    console.error(`문서·코드 연결 오류 ${errors.length}건`);
+    process.exitCode = 1;
+  } else {
+    console.log(`문서 ${docs}편의 링크·코드 경로와 모듈 ${modules}곳의 담당 정본 링크를 확인했습니다.`);
+  }
+}

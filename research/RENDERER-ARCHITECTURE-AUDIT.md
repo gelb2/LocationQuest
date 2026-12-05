@@ -39,7 +39,7 @@ flowchart LR
 
 ### 실제 2D 지도
 
-건물의 벽·창, 교량의 상판·난간, 나무의 아틀라스를 각각 해당 파일로 옮겼다. 지물 목록과 깊이 순서는 장면을 열 때 한 번 만든다. 화면은 카메라, 핀, 포인터, 합성층을 호출하고 공통 프레임 예약을 사용한다. [건물](../game-map/src/pixel-real/building.js) · [교량](../game-map/src/pixel-real/bridge.js) · [나무](../game-map/src/pixel-real/tree.js) · [합성](../game-map/src/pixel-real/layers.js)
+건물의 벽·창, 교량의 상판·난간, 나무의 아틀라스를 각각 해당 파일로 옮겼다. 지물 목록과 깊이 순서는 장면을 열 때 한 번 만든다. 화면은 카메라, 핀, 포인터, 합성층을 호출하고 공통 프레임 예약을 사용한다. [건물](../game-map/src/pixel-real/building.js) · 교량(`bridge.js`, 36ea8d0에서 지움) · [나무](../game-map/src/pixel-real/tree.js) · 합성(`layers.js`, 36ea8d0에서 지움)
 
 지도 검사 29개가 통과했다. 새 검사는 짧게 눌러 장소를 고르는 입력과 드래그를 구분하고, 화면 해제 뒤 포인터 콜백이 사라지는 것을 확인했다. 맥미니 Safari에서 송정교 선택·근접·저녁 전환·시점 복귀와 3D 전환을 확인했다. Safari에서 지도 드래그는 조작 도구가 창 좌표를 찾지 못해 Node의 포인터 검사로 확인했다.
 

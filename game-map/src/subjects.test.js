@@ -14,6 +14,7 @@ import { civicPlans } from './world-real/civic.js';
 import { hanokPlans } from './world-real/hanok.js';
 import { pocketPlans } from './world-real/pocket-parks.js';
 import { groundSampler } from './mapped/spatial.js';
+import { pixelCourses } from './pixel-courses.js';
 
 function scene(id) {
   const base = new URL('../public/data/' + id + '/', import.meta.url), files = readdirSync(base), layer = name => JSON.parse(readFileSync(new URL(files.find(file => file.startsWith(name + '-')), base), 'utf8')).data;
@@ -40,7 +41,8 @@ test('every photographed bus stop stands off the road and outside the buildings,
 });
 
 test('every photographed place has its own subject, and nothing recorded stands in it', () => {
-  const left = new Set(JSON.parse(readFileSync(new URL('./mapped/shots.json', import.meta.url), 'utf8')).map(([, , kind, name]) => kind + ' ' + name).filter(place => !place.startsWith('버스정류장')));
+  const pixels = new Set([...pixelCourses].flatMap(file => JSON.parse(readFileSync(new URL('../../db/places/' + file, import.meta.url), 'utf8')).places.map(({ kind, name }) => kind + ' ' + name)));
+  const left = new Set(JSON.parse(readFileSync(new URL('./mapped/shots.json', import.meta.url), 'utf8')).map(([, , kind, name]) => kind + ' ' + name).filter(place => !place.startsWith('버스정류장') && !pixels.has(place)));
   for (const { id } of regions) {
     const data = scene(id), ground = groundSampler(data.elevation), built = areaIndex([...data.structures.buildings, ...data.surface.water]), wet = areaIndex(data.surface.water), found = [];
     for (const { name, run, runs, deck } of bridgeSites(data)) {

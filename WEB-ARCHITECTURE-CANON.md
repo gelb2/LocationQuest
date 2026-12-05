@@ -50,64 +50,31 @@ OpenID Connect 연결은 HTTPS 게임 출처, 인가 서버, 클라이언트 자
 
 SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·서버용 저장소와 클라이언트 DB 차단 규칙을 참고했다. Next의 `app`이 화면을 조립하므로 별도 `pages`·`widgets` 계층은 두지 않는다. 기능끼리 직접 import하거나 경유해서 참조하는 코드와 순환 의존을 막는다. 사진 제출과 심사처럼 한 화면에 여러 기능이 필요하면 `app`에서 조립한다. 공개 진입점은 읽을 코드, UI, 서버 용도를 이름으로 구분한다. 범용 `index.ts`에 서버 저장소와 브라우저 훅을 같이 내보내지 않는다. [로컬 참고 원본](sass/SOURCES.md#약식-fsd와-웹-구조)
 
-## 첫 구현 파일 구조
+## 파일 구조
 
 ```text
 src/
-  app/
-    (play)/runs/[runId]/page.tsx                 # 코스·현재 발급 조회와 제안 화면
-    (play)/quests/[issueId]/page.tsx              # 안내·타이머·사진·접수 결과 조립
-    (admin)/admin/submissions/[id]/page.tsx       # 운영자 심사 화면
-    api/runs/[runId]/quests/route.ts              # GET 제안과 POST 수락
-    api/quests/[issueId]/route.ts                 # GET 현재 상태와 서버 시간
-    api/quests/[issueId]/capture-sessions/route.ts
-    api/quests/[issueId]/submissions/route.ts
-    api/admin/submissions/[id]/review/route.ts
-    api/evidence/[fileId]/preview/route.ts        # 소유자·심사 권한 확인 후 열람
-  features/
-    start-quest/
-      ui/QuestOfferPanel.tsx
-      server/quest-offer.ts
-      index.ts                                  # UI 공개 진입점
-      web.server.ts                             # Next 서버용 진입점
-    submit-evidence/
-      ui/QuestTimer.tsx
-      ui/CaptureAndSubmit.tsx
-      model/use-quest-clock.ts
-      model/use-capture-submission.ts
-      api/quest-evidence-client.ts
-      server/open-capture-session.ts
-      server/finalize-submission.ts
-      server/inspect-evidence-job.ts
-      index.ts
-      web.server.ts
-    review-evidence/
-      ui/ReviewForm.tsx
-      server/review-submission.ts
-      index.ts
-      web.server.ts
-  entities/
-    quest/
-      contract.ts                               # 상태·요청/응답 타입, 공개 DTO
-      server/quest-repository.ts                # 조회·잠금·갱신
-      web.server.ts                             # 페이지·GET용 권한 검사 조회
-    evidence/
-      contract.ts
-      server/evidence-repository.ts              # 접수·파일·심사·작업 적재
-      web.server.ts                             # 권한 검사 후 미리보기 열람
+  app/                    # 페이지·레이아웃·Route Handler. admin/ 운영 화면, api/ HTTP, mcp/ 읽기 전용 MCP
+  features/<행동>/
+    ui/                   # 브라우저 컴포넌트
+    server/               # 기능의 서버 처리. 일반 Node 실행기도 쓰는 코드는 Next 전용 import 없이 둔다
+    index.ts              # UI 공개 진입점
+    web.server.ts         # Next 서버용 진입점
+  entities/<도메인>/
+    contract.ts           # 상태·요청/응답 타입과 공개 DTO
+    server/               # 조회·잠금·갱신 저장소
+    web.server.ts         # 페이지·GET용 권한 검사 조회
   shared/
-    server/auth.ts                              # 인증된 계정과 역할
-    server/postgres.ts                          # 쿼리·트랜잭션 공통 연결
-    server/object-storage.ts                    # 발급·조회·비공개 열람·정리
-    http/response.ts                            # 상태 코드와 안전한 오류 응답
-    ui/                                         # 버튼, 필드, 상태 알림
-db/
-  migrations/                                   # 버전이 붙은 SQL
-scripts/
-  process-evidence-jobs.mjs                      # 별도 DB 역할로 사진을 검사하는 실행기
+    server/               # 인증 세션, PostgreSQL, 사진 저장소, 요청 상한
+    http/                 # 상태 코드와 안전한 오류 응답
+    ui/                   # 버튼, 링크, 소리, 상태 알림
+db/migrations/            # 번호가 붙은 SQL
+scripts/                  # 운영 명령. 사진 검사 실행기는 별도 DB 역할을 쓴다
 ```
 
-경로는 이 기능에 필요한 기준이다. 소규모 코드는 한 파일에 유지하고, 역할이 생긴 파일부터 만든다. `*.tsx` UI와 공개 DTO·스키마에 DB 연결, 파일 토큰, 원본 위치를 포함하지 않는다. `web.server.ts`와 Next 전용 인증·서버 모듈에 `import 'server-only'`를 둔다. 페이지와 Route Handler는 이 진입점을 사용한다. 일반 Node 실행기가 사용하는 백그라운드 검사 모듈은 Next 전용 import 없이 동작하게 두고, 의존성 검사에서 클라이언트의 `server/` 및 `*.server.ts` 참조를 차단한다. 파일 이름만으로 브라우저 의존이 차단되지는 않는다. [Next.js 서버·클라이언트 구성](https://nextjs.org/docs/app/getting-started/server-and-client-components) · [Next.js 데이터 보안](https://nextjs.org/docs/app/guides/data-security)
+기능·도메인 폴더마다 진입 파일 첫 줄에 담당 정본 링크가 있다. 폴더 목록과 요구별 연결은 [문서 관계도](CANONICAL.md#prd-요구별-정본코드검사)에 있다.
+
+소규모 코드는 한 파일에 유지하고, 역할이 생긴 파일부터 만든다. `*.tsx` UI와 공개 DTO·스키마에 DB 연결, 파일 토큰, 원본 위치를 포함하지 않는다. `web.server.ts`와 Next 전용 인증·서버 모듈에 `import 'server-only'`를 둔다. 페이지와 Route Handler는 이 진입점을 사용한다. 일반 Node 실행기가 사용하는 백그라운드 검사 모듈은 Next 전용 import 없이 동작하게 두고, 의존성 검사에서 클라이언트의 `server/` 및 `*.server.ts` 참조를 차단한다. 파일 이름만으로 브라우저 의존이 차단되지는 않는다. [Next.js 서버·클라이언트 구성](https://nextjs.org/docs/app/getting-started/server-and-client-components) · [Next.js 데이터 보안](https://nextjs.org/docs/app/guides/data-security)
 
 ## 탐색 지도
 
@@ -119,34 +86,7 @@ scripts/
 
 Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용자 ID를 얻고, 쓰기 요청의 허용 Origin과 경로·본문·요청 키를 검증한다. 기능 서버 코드는 리소스 소유권과 역할을 확인한 뒤 트랜잭션을 시작하거나 비공개 파일을 요청한다. 저장소는 SQL·제약·잠금을 담당한다. 응답에는 화면이 쓰는 DTO와 정해진 사유만 포함한다. 요청이 없는 렌더에서는 발급·접수 같은 쓰기를 실행하지 않는다. 비공개 페이지와 API의 응답을 공유 캐시에 넣지 않는다. [Next.js Route Handler](https://nextjs.org/docs/app/api-reference/file-conventions/route) · [Next.js 데이터 보안](https://nextjs.org/docs/app/guides/data-security)
 
-아래는 최종 제출 Route Handler의 연결 예시다. 함수명과 처리 경계의 기준으로 쓰며 구현 상태는 마지막 절에 기록한다.
-
-```ts
-import { finalizeSubmission } from '@/features/submit-evidence/web.server'
-import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
-import { parseSubmissionRequest } from '@/entities/evidence/contract'
-import { jsonResult, jsonError } from '@/shared/http/response'
-
-export const runtime = 'nodejs'
-
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ issueId: string }> },
-) {
-  try {
-    requireWriteOrigin(request)
-    const actor = await requireActor(request)
-    const { issueId } = await params
-    const input = await parseSubmissionRequest(request, issueId)
-    const result = await finalizeSubmission(actor, input)
-    return jsonResult(result)
-  } catch (error) {
-    return jsonError(error)
-  }
-}
-```
-
-`parseSubmissionRequest`는 ID, 요청 키, 제한된 JSON 크기와 값 범위를 검사한다. `finalizeSubmission`은 참가자 소유권, 객체·접수 확인, 마감 판정과 DB 적재를 맡는다. `jsonResult`와 `jsonError`는 계약의 상태 코드와 `Cache-Control: private, no-store`를 적용한다. 예외의 상세는 서버 로그에 필요한 식별자와 오류 종류만 남긴다. 브라우저는 상세 SQL, 비공개 객체 키 또는 인증 토큰을 받지 않는다.
+사진 제출의 [Route Handler](src/app/api/quests/[issueId]/submissions/route.ts)가 이 경계를 따른다. `requireWriteOrigin`과 `requireActor`가 출처와 세션을 확인하고, `readBoundedBody`가 본문 크기를 제한하며, `requireUuid`·`requestKey`가 ID와 요청 키를 검사한다. 기능의 `finalizePhoto`가 참가자 소유권, 촬영 세션, 마감 판정과 DB 적재를 맡는다. `json`과 `errorResponse`는 계약의 상태 코드와 `Cache-Control: private, no-store`를 적용한다. 예외의 상세는 서버 로그에 필요한 식별자와 오류 종류만 남긴다. 브라우저는 상세 SQL, 비공개 객체 키 또는 인증 토큰을 받지 않는다. [HTTP 공통](src/shared/http/response.ts) · [인증](src/shared/server/auth.ts)
 
 ## React 화면과 상태
 

@@ -1,3 +1,4 @@
+// 정본: [논리 스키마와 서버 구성](../../../QUEST-SYSTEM-CANON.md#5-논리-스키마와-서버-구성)
 import 'server-only'
 export { expireOwnedQuest, ownedQuest } from './server/quest-repository'
 export { claimedPoints, finishedPlaces, participantCourses, participantQuests } from './server/participant-repository'

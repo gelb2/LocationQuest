@@ -1,3 +1,4 @@
+// 정본: [소리와 진동](../../../design/UI-CANON.md#소리와-진동)
 // Sound on the game map. It reads what the map shows from the page (open or not, time of day, region)
 // and leaves the map code alone. The sounds themselves arrive with the first tap.
 const setting = 'lq-sound';
