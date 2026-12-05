@@ -10,7 +10,7 @@
 
 ## Git에 연결
 
-`npm ci`로 잠금 파일의 패키지를 설치한다. 맥미니에 이미 설치한 Node.js, Python 3, PostgreSQL 16을 확인하고 `npm run workflow:install`을 실행한다. 검사는 [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md)을 따른다.
+`npm ci`로 잠금 파일의 패키지를 설치한다. 맥미니에 이미 설치한 Node.js, Python 3, PostgreSQL 18(`/opt/homebrew/opt/postgresql@18`)을 확인하고 `npm run workflow:install`을 실행한다. 검사는 [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md)을 따른다.
 
 ```sh
 pg_config --version
