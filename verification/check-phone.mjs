@@ -1,12 +1,10 @@
 // The whole phone check in Chrome, then the same screen on a phone that refuses everything.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { chromium } from 'playwright-core';
+import { launchBrowser } from './browser.mjs';
 
 const [origin] = process.argv.slice(2);
-const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const browser = await chromium.launch({
-  executablePath: process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined), headless: true,
+const browser = await launchBrowser({
+  gpu: true, headless: true,
   args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
 });
 

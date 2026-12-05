@@ -4,6 +4,9 @@ import sharp from 'sharp';
 export async function open({ width = 390, height = 844, scale = 2, geo = { latitude: 37.4108, longitude: 127.2582, accuracy: 6 } } = {}) {
   const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true,
     args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  // Close Chrome on a failure, Ctrl-C or SIGTERM too: a killed Chrome leaves its code-sign clone folder behind.
+  const quit = (code, error) => { if (error) console.error(error); browser.close().catch(() => {}).finally(() => process.exit(code)); };
+  process.once('SIGINT', () => quit(130)); process.once('SIGTERM', () => quit(143)); process.once('uncaughtException', error => quit(1, error));
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, geolocation: geo, permissions: ['geolocation', 'camera'] });
   await context.route('https://preview.example/**', async route => {
     const q = route.request(), u = new URL(q.url()), headers = { ...await q.allHeaders(), host: 'preview.example' };

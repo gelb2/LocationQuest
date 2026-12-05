@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { chromium } from 'playwright-core';
+import { readFileSync } from 'node:fs';
+import { launchBrowser } from './browser.mjs';
 
 const { LOCATIONQUEST_TEST_ORIGIN: origin, LOCATIONQUEST_TEST_SECRET: secret, LOCATIONQUEST_TEST_RUN: run,
   LOCATIONQUEST_TEST_DB_LOG: dbLog, LOCATIONQUEST_TEST_PHASE: phase,
   LOCATIONQUEST_TEST_ISSUE: issue } = process.env;
 if (!origin || !secret || !run || !dbLog) throw new Error('Disposable web test inputs are required.');
 
-const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const executablePath = process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined);
-const browser = await chromium.launch({
-  executablePath, headless: true,
+const browser = await launchBrowser({
+  headless: true,
   args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
 });
 try {

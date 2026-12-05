@@ -398,3 +398,15 @@ Neon 무료 요금제에는 연결 수 항목이 따로 없고 DB 크기에 따�
 | 열린 코스 | 0.76ms | 0.15ms | 0.003ms |
 
 참가자 904명·발급 1,200건이 있는 일회용 DB에서 각 20번의 중앙값이다. 첫 화면 조회만 연결 4개로 동시에 보내면 300명 737ms → 342ms, 100명 254ms → 86ms였다. 전체 응답은 같은 시간 맥미니 부하 평균 200~360에서 구별되지 않았다. 방문자 첫 화면은 DB 조회 없이 한 번에 5.7ms, 300명 동시에 약 1초였다. product에 HTML 크기(약 100KB)와 렌더링 시간을 줄일 여지를 요청한다.
+
+배포(PR #194·#195) 뒤 비밀값이 없는 상태로 `gh workflow run migrate.yml --ref develop -f expected=36`을 실행했다(실행 47509068378). 첫 단계 `소유자 연결 확인`이 `NEON_OWNER_DATABASE_URL이 없습니다`로 실패했고 나머지 단계는 건너뛰었다. 릴리스 스크립트가 HELD를 고르는 기준이 이 단계 이름이다.
+
+## 팀 실행 폴더와 검사 브라우저
+
+2026-12-05. 사용자 지시로 HeavyMach 1·2·MachDefense의 로컬 산출물 규칙을 팀 배포 도구에 넣었다. 규칙은 [로컬 산출물 보관](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-산출물-보관)과 [검사 브라우저](../INFRASTRUCTURE-MIGRATION-CANON.md#검사-브라우저)에 있다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| 배포·보류 해제가 실행마다 `runs/<역할>-<시각>-<PID>/`에 로그와 `TMPDIR`을 모으고, 끝나면 로그를 `last-success`·`last-failure`로 남기고 폴더를 지운다. | [시험](../verification/check_team_artifacts.py)이 일회용 저장소에서 성공·실패·Ctrl-C(130)·SIGTERM(143)을 확인했다. 실행이 띄운 프로세스가 남은 경우 PID를 출력하고 폴더를 남겼고, 그 프로세스가 끝난 뒤 다음 정리가 지웠다. |
+| [보관 도구](../.agents/team/tools/retention.py)가 리포트·검증 자료와 빌드를 분류마다 1GB로 제한한다. | 상한 0.5MB로 바꾼 시험에서 한 시간 넘은 `.next/cache`와 캡처를 지우고 최근 캡처, 마지막 성공 로그, `.terrain-cache`, 소스를 남겼다. 2026-12-05 19시에 잰 실제 빌드는 작업 폴더 넷과 기준 폴더를 합쳐 약 510MB(`.next` 387MB, `public/game-map` 119MB)였다. |
+| 검사 일곱 개를 Playwright headless Chromium으로 바꿨다. 프레임을 재는 두 검사와 3D 지도를 그리는 도구 넷은 설치된 Chrome을 그대로 쓰고 실패·신호에서도 닫는다. | `check-sound.mjs`와 `check-photo-evidence.mjs`를 headless Chromium으로 통과했고 실행 뒤 남은 브라우저 프로세스와 프로필 폴더가 없었다. SIGTERM을 받은 검사가 브라우저를 닫아 프로세스와 프로필이 남지 않았다. |

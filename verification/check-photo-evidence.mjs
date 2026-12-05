@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { chromium } from 'playwright-core';
+import { launchBrowser } from './browser.mjs';
 import sharp from 'sharp';
 
 const fixtureTime = '2026:12:03 01:02:03';
@@ -39,12 +38,10 @@ const server = createServer((request, response) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
-const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const executablePath = process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined);
 let browser;
 try {
-  browser = await chromium.launch({
-    executablePath, headless: true,
+  browser = await launchBrowser({
+    headless: true,
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-background-networking'],
   });
   const coordinate = { latitude: 1.25, longitude: 2.5, accuracy: 12 };
