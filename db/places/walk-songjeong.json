@@ -20,6 +20,9 @@
       "kind": "공원",
       "entrance": "안에서 파고라가 보이게",
       "record": "park/4161010300106630000",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120882/fileData.do"
+      },
       "latitude": 37.420668,
       "longitude": 127.255073,
       "address": "경기도 광주시",
@@ -31,6 +34,9 @@
       "kind": "다리",
       "entrance": "옆에서 다리와 하천이 함께 보이게",
       "record": "bridge/130",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120675/fileData.do"
+      },
       "latitude": 37.420774,
       "longitude": 127.257441,
       "address": "경기도 광주시",
@@ -64,6 +70,9 @@
       "kind": "가족센터",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161010300101150004",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.416721,
       "longitude": 127.255471,
       "address": "경기도 광주시",
@@ -75,6 +84,9 @@
       "kind": "공원",
       "entrance": "안에서 파고라가 보이게",
       "record": "park/4161010500107670001",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120882/fileData.do"
+      },
       "latitude": 37.416797,
       "longitude": 127.251763,
       "address": "경기도 광주시",

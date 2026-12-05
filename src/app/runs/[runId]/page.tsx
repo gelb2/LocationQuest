@@ -107,7 +107,7 @@ async function intro(runId: string, accountId: string | null, code: string | nul
       <JoinButton programId={course.programId} runId={runId} race={race[0]?.code} />
     </div>
     <div className="rest">
-      <HowTo />
+      <HowTo title={course.title} />
       {map && <p><a className="button secondary wide" href={map}>3D 지도에서 둘러보기</a></p>}
       <p className="back"><ShareButton path={'/runs/' + runId} text={name}>코스 공유</ShareButton></p>
     </div>

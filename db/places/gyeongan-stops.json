@@ -20,6 +20,9 @@
       "kind": "공원",
       "entrance": "안에서 벤치가 보이게",
       "record": "park/4161010100104280000",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120882/fileData.do"
+      },
       "latitude": 37.411698,
       "longitude": 127.261992,
       "address": "경기도 광주시",
@@ -31,6 +34,9 @@
       "kind": "공원",
       "entrance": "안에서 미세먼지 안내판이 보이게",
       "record": "park/4161010100104250000",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120882/fileData.do"
+      },
       "latitude": 37.412469,
       "longitude": 127.261386,
       "address": "경기도 광주시",
@@ -75,6 +81,9 @@
       "kind": "공원",
       "entrance": "안에서 파고라가 보이게",
       "record": "park/4161010100102540034",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120882/fileData.do"
+      },
       "latitude": 37.412191,
       "longitude": 127.254373,
       "address": "경기도 광주시",
@@ -108,6 +117,9 @@
       "kind": "체육관",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161010300101010088",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120877/fileData.do"
+      },
       "latitude": 37.414946,
       "longitude": 127.258559,
       "address": "경기도 광주시",
@@ -119,6 +131,9 @@
       "kind": "문화센터",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161010300101130014",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.415581,
       "longitude": 127.255444,
       "address": "경기도 광주시",

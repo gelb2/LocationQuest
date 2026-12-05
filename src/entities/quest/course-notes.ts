@@ -1,10 +1,10 @@
 // Written by db/places/build_notes.py
 import type { Spot } from './distance'
 
-export const courseNotes: Record<string, { map: string; runId: string; meters: number; cover: string; start: Spot; region: string }> = {
+export const courseNotes: Record<string, { map: string; runId: string; meters: number; cover: string; start: Spot; region: string; untimed?: true }> = {
   '경안천 한 바퀴': { map: 'gyeongan', runId: '0b7a9d52-8c34-4c1e-b6f3-91e2a4d8c571', meters: 2730, cover: '광주종합터미널', start: { latitude: 37.408807, longitude: 127.261098 }, region: '시내' },
   '경안동 걷기': { map: 'gyeongan-stops', runId: 'cdabaf62-79ca-56cd-b045-a135c0cb0c9a', meters: 2980, cover: '경안2소공원', start: { latitude: 37.411698, longitude: 127.261992 }, region: '시내' },
-  '남한산성 성문 걷기': { map: 'namhansanseong', runId: '9d5b7c14-0e6f-4a3b-b2c8-71f4e0a6d352', meters: 5740, cover: '남한산성행궁 한남루', start: { latitude: 37.47854, longitude: 127.182298 }, region: '남한산성' },
+  '남한산성 성문 걷기': { map: 'namhansanseong', runId: '9d5b7c14-0e6f-4a3b-b2c8-71f4e0a6d352', meters: 5740, cover: '남한산성행궁 한남루', start: { latitude: 37.47854, longitude: 127.182298 }, region: '남한산성', untimed: true },
   '초월읍 걷기': { map: 'walk-chowol', runId: 'de55c4f9-72e7-55f1-ab91-5777beb220a6', meters: 3410, cover: '신일교', start: { latitude: 37.387552, longitude: 127.295214 }, region: '초월' },
   '도척면 걷기': { map: 'walk-docheok', runId: 'f23dc4ea-675b-5c80-8ac9-ea5c27454fdc', meters: 2680, cover: '도척면 행정복지센터', start: { latitude: 37.304611, longitude: 127.331172 }, region: '도척' },
   '곤지암읍 걷기': { map: 'walk-gonjiam', runId: '6f4b2d4f-968e-50cc-984a-d6f3402455ab', meters: 2030, cover: '곤지암 바위', start: { latitude: 37.349729, longitude: 127.338704 }, region: '곤지암' },

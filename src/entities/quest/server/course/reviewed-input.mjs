@@ -5,6 +5,9 @@ const kinds = new Set(['entrance-sign', 'product-price']);
 
 export class CourseValidationError extends Error {}
 
+/** Seconds stored for a mission of a course without a time limit. Every other limit is a day at most. */
+export const noTimeLimit = 2147483647;
+
 export function digest(value) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
@@ -41,7 +44,7 @@ export function readApprovedCourse(input) {
         placeId: id(mission.placeId, row + ' placeId'),
         placeVersionId: id(mission.placeVersionId, row + ' placeVersionId'),
         entranceId: id(mission.entranceId, row + ' entranceId'),
-        durationSeconds: boundedInt(mission.durationSeconds, 86400, row + ' durationSeconds'),
+        durationSeconds: mission.durationSeconds === noTimeLimit ? noTimeLimit : boundedInt(mission.durationSeconds, 86400, row + ' durationSeconds'),
         ...(
           mission.kind === 'entrance-sign'
             ? { targetId: id(mission.targetId, row + ' targetId'), itemId: null, observationId: null }

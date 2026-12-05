@@ -31,6 +31,9 @@
       "kind": "다리",
       "entrance": "앞에서 다리가 보이게",
       "record": "bridge/668001",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120675/fileData.do"
+      },
       "latitude": 37.418326,
       "longitude": 127.288304,
       "address": "경기도 광주시",
@@ -75,6 +78,9 @@
       "kind": "마을회관",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161025329103320005",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.413705,
       "longitude": 127.296337,
       "address": "경기도 광주시",
@@ -86,6 +92,9 @@
       "kind": "다리",
       "entrance": "앞에서 다리가 보이게",
       "record": "bridge/679001",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120675/fileData.do"
+      },
       "latitude": 37.412866,
       "longitude": 127.292348,
       "address": "경기도 광주시",
@@ -97,6 +106,9 @@
       "kind": "마을회관",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161025329105970000",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.413459,
       "longitude": 127.290206,
       "address": "경기도 광주시",

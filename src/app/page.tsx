@@ -73,7 +73,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         <JoinButton programId={first.programId} runId={first.id} />
       </>}
       {!mission && !course && !first && <h1>LocationQuest</h1>}
-      {!quests.length && <HowTo />}
+      {!quests.length && <HowTo title={first?.title} />}
     </div>
     <div className="rest">
       {(points > 0 || rewards.length > 0) && <p className="score"><span><Icon name="star" />모은 점수{record && record.currentStreak > 1 && ` · 연속 ${record.currentStreak}일`}</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}

@@ -6,7 +6,8 @@
   },
   "course": {
     "runId": "9d5b7c14-0e6f-4a3b-b2c8-71f4e0a6d352",
-    "version": 1
+    "version": 1,
+    "timeLimit": false
   },
   "source": {
     "provider": "OpenStreetMap 기여자",
@@ -22,8 +23,7 @@
       "latitude": 37.47854,
       "longitude": 127.182298,
       "address": "경기도 광주시 남한산성면 산성리",
-      "walkMeters": 0,
-      "durationSeconds": 1080
+      "walkMeters": 0
     },
     {
       "name": "남한산성 침괘정",
@@ -33,8 +33,7 @@
       "latitude": 37.478598,
       "longitude": 127.183517,
       "address": "경기도 광주시 남한산성면 산성리",
-      "walkMeters": 160,
-      "durationSeconds": 600
+      "walkMeters": 160
     },
     {
       "name": "남한산성 북문(전승문)",
@@ -44,8 +43,7 @@
       "latitude": 37.481581,
       "longitude": 127.184792,
       "address": "경기도 광주시 남한산성면 산성리",
-      "walkMeters": 520,
-      "durationSeconds": 960
+      "walkMeters": 520
     },
     {
       "name": "남한산성 서문(우익문)",
@@ -55,8 +53,7 @@
       "latitude": 37.484648,
       "longitude": 127.176041,
       "address": "경기도 광주시 남한산성면 산성리",
-      "walkMeters": 1270,
-      "durationSeconds": 1920
+      "walkMeters": 1270
     },
     {
       "name": "남한산성 청량당",
@@ -66,8 +63,7 @@
       "latitude": 37.479803,
       "longitude": 127.176253,
       "address": "경기도 광주시 남한산성면 산성리",
-      "walkMeters": 810,
-      "durationSeconds": 1320
+      "walkMeters": 810
     },
     {
       "name": "남한산성 남문(지화문)",
@@ -77,8 +73,7 @@
       "latitude": 37.473326,
       "longitude": 127.18116,
       "address": "경기도 광주시 남한산성면 산성리",
-      "walkMeters": 1260,
-      "durationSeconds": 1920
+      "walkMeters": 1260
     },
     {
       "name": "남한산성 동문(좌익문)",
@@ -88,8 +83,7 @@
       "latitude": 37.474268,
       "longitude": 127.194103,
       "address": "경기도 광주시 남한산성면 산성리",
-      "walkMeters": 1720,
-      "durationSeconds": 2460
+      "walkMeters": 1720
     }
   ]
 }
