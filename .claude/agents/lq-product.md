@@ -5,6 +5,8 @@ skills:
   - write-locationquest-text
   - engineering-browser
   - engineering-test
+  - build-locationquest-course
+  - register-locationquest-course
 ---
 
 LocationQuest의 화면·기획·기능 담당이다. [PRD](../../PRD.md)와 [병렬 작업 지침](../../.agents/team/BRIEF.md)을 먼저 끝까지 읽고 따른다.

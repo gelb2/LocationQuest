@@ -48,7 +48,7 @@ node scripts/register-area-course.mjs db/places <운영 계정 ID>
 node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish
 ```
 
-DB 비밀번호 없이 SQL 편집기에서 등록할 때는 다음 순서로 실행한다. `--publish`를 뺀 SQL은 같은 내용을 실행하고 되돌린 뒤 `미리 보기를 마치고 되돌렸습니다`를 표시한다.
+DB 비밀번호 없이 SQL 편집기에서 등록할 때는 다음 순서로 실행한다. 작업 순서는 [코스 등록 스킬](.agents/skills/register-locationquest-course/SKILL.md)에 있다. `--publish`를 뺀 SQL은 같은 내용을 실행하고 되돌린 뒤 `미리 보기를 마치고 되돌렸습니다`를 표시한다.
 
 1. `node scripts/register-area-course.mjs db/places --sql`이 출력한 조회문을 편집기에서 실행하고 결과를 `result.txt`에 저장한다. 편집기 화면 전체를 복사해도 된다.
 2. `node scripts/register-area-course.mjs db/places --state result.txt --publish`가 출력한 SQL을 편집기에서 실행한다.
@@ -70,6 +70,7 @@ DB 비밀번호 없이 SQL 편집기에서 등록할 때는 다음 순서로 실
 | 항목 | 규칙 |
 | --- | --- |
 | 장소 | 정류장은 전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치할 때만 넣는다. 다른 장소는 서로 다른 두 자료의 좌표가 15m 안에서 맞거나 도형이 있을 때만 넣고 확인한 자료를 [장소 목록](db/places/landmarks.csv)에 적는다. 광주시 경계 안의 장소만 넣는다. 학교·어린이집·어린이공원·경찰 시설·군 시설·장례식장·개인 주택·종교 시설은 뺀다. 보도가 없는 다리는 앞에서 찍는다. |
+| 촬영 지점 | 원본 기록의 도형이나 점에 둔다. 정류장은 광주시 측량 점, 공원은 광주시 공원 점이다. 다리는 광주시 교량 도형 안에서 다가가는 쪽 끝으로부터 1.5m 들어간 곳이다. 건물은 건물 도형 안의 광주시 기호건물 점이나 도로 쪽 벽에서 2.5m 밖이다. OpenStreetMap 도형은 다가가는 쪽 외곽선 위나 도형 가운데다. [근거 대조](db/places/check_places.py)가 원본까지 정류장 0.5m, 공원 1m, 다리 2m, 건물 3m, OpenStreetMap 15m 안인지 확인한다. |
 | 섞는 비율 | 정류장은 코스의 절반까지다. 자료가 모자란 신현동만 6곳 가운데 4곳이 정류장이다. |
 | 미션 문구 | 공공 자료에 있는 시설만 찍게 한다. 공원은 정자·파고라·벤치처럼 자료에 적힌 것, 다리는 다리와 하천, 건물은 건물을 찍는다. |
 | 장소 이야기 | [이야기 목록](db/places/stories.csv)의 사실 한 줄과 출처를 성공 화면에 보여 준다. 자료에서 확인하지 못한 장소는 비워 둔다. 전하는 이야기는 `전합니다`나 `합니다`로 구분한다. |
@@ -87,7 +88,7 @@ DB 비밀번호 없이 SQL 편집기에서 등록할 때는 다음 순서로 실
 | 친구와 겨루기 | 코스 화면에서 본인 주소를 보낸다. 그 주소로 참가한 사람과 보낸 사람, 같은 주소로 온 사람들이 한 목록에 나온다. 찾은 장소가 많은 사람이 앞서고, 같으면 첫 미션을 수락한 때부터 마지막 사진까지 걸린 시간이 짧은 사람이 앞선다. 장소 이름과 사진은 보이지 않는다. 최대 20명을 보여 준다. |
 | 완주 | 코스의 모든 장소가 승인되면 완주다. 놓친 장소가 있으면 찾은 수로 기록한다. |
 
-지역 코스 16개의 순서와 거리는 [코스 생성](db/places/build_walks.py), 코스 카드 값과 장소 이야기는 [카드 값 생성](db/places/build_notes.py), 코스 지도는 [그림 생성](db/places/build_boards.mjs)으로 다시 만든다. 장소를 바꾸면 `node game-map/tools/shots.mjs`도 실행한다. 이미 코스에 있는 정류장을 먼저 고르므로 참가자가 찾은 곳이 되도록 남는다. 첫 화면의 광주시 지도는 시 경계 전체가 들어가게 [지도 생성](db/places/build_city.py)으로 만든다. 운영 화면에서 만든 코스는 장소 수만 표시한다. [화면 배치](design/UI-CANON.md#화면-배치)
+코스는 17개다. 후보는 [후보 찾기](db/places/find_places.py)로 뽑고 고른 장소를 [장소 목록](db/places/landmarks.csv)에 적는다. 남한산성을 뺀 16개의 순서와 거리는 [코스 생성](db/places/build_walks.py), 코스 카드 값과 장소 이야기는 [카드 값 생성](db/places/build_notes.py), 코스 지도는 [그림 생성](db/places/build_boards.mjs)으로 다시 만든다. 장소를 바꾸면 `node game-map/tools/shots.mjs`도 실행한다. 이미 코스에 있는 정류장을 먼저 고르므로 참가자가 찾은 곳이 되도록 남는다. 첫 화면의 광주시 지도는 시 경계 전체가 들어가게 [지도 생성](db/places/build_city.py)으로 만든다. 원천 자료, 단계별 명령과 코스별 입력은 [장소·코스 자료와 만든 과정](db/places/README.md)에, 작업 순서는 [코스 만들기 스킬](.agents/skills/build-locationquest-course/SKILL.md)에 있다. 운영 화면에서 만든 코스는 장소 수만 표시한다. [화면 배치](design/UI-CANON.md#화면-배치)
 
 ## 장소를 고친 뒤 코스 다시 열기
 
