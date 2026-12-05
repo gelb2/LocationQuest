@@ -86,6 +86,39 @@ export async function ownPlaceSubmissions(actor: string) {
   return rows
 }
 
+/** Reports waiting for review, oldest first so none is left behind the newer ones, and how many wait in all. */
+export async function placeReportQueue() {
+  const { rows } = await db().query<SubmissionRow & { total: number }>(`
+    SELECT ${submissionFields}, ${submissionTitle}, count(*) OVER ()::integer AS total FROM place_submissions WHERE state = 'submitted'
+    ORDER BY submitted_at, submission_id LIMIT 50`)
+  return { rows, total: rows[0]?.total ?? 0 }
+}
+
+const placePage = 100
+
+/**
+ * Public and paused places for the operator list, by name, a hundred after the place `after`. `total` counts every place whose name
+ * holds `search`, so no place falls off the list as their number grows. OPERATOR-SECURITY-CANON.md#운영-목록
+ */
+export async function findPlaces(search: string, after?: string) {
+  const pattern = '%' + search.replace(/[\\%_]/gu, character => '\\' + character) + '%'
+  const { rows: [found] } = await db().query<{ total: number; before: number; rows: { id: string; name: string; areaCode: string; paused: boolean }[] }>(`
+    WITH matched AS (
+      SELECT place.place_id AS id, version.name, version.area_code AS "areaCode", place.status = 'paused' AS paused
+      FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+      WHERE place.status IN ('active', 'paused') AND version.name ILIKE $1),
+    mark AS (
+      SELECT version.name, place.place_id AS id FROM places place
+      JOIN place_versions version ON version.place_version_id = place.current_public_version_id WHERE place.place_id = $2::uuid)
+    SELECT (SELECT count(*)::integer FROM matched) AS total,
+      (SELECT count(*)::integer FROM matched, mark WHERE (matched.name, matched.id) <= (mark.name, mark.id)) AS before,
+      coalesce((SELECT json_agg(page ORDER BY page.name, page.id) FROM (
+        SELECT matched.* FROM matched WHERE $2::uuid IS NULL OR (matched.name, matched.id) > (SELECT name, id FROM mark)
+        ORDER BY matched.name, matched.id LIMIT $3) page), '[]') AS rows`, [pattern, after ?? null, placePage + 1])
+  const rows = found.rows.slice(0, placePage)
+  return { rows, total: found.total, before: found.before, next: found.rows.length > placePage ? rows[rows.length - 1].id : undefined }
+}
+
 export async function listPlaces(includePaused: boolean) {
   const { rows } = await db().query<{ id: string; name: string; areaCode: string; paused: boolean }>(`
     SELECT place.place_id AS id, version.name, version.area_code AS "areaCode", place.status = 'paused' AS paused

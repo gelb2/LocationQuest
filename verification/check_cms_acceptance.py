@@ -4,11 +4,13 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import struct
 import time
 import uuid
 from urllib.parse import quote
 
+from check_operator_lists import check_operator_lists
 from check_web_oidc import HOST, ORIGIN
 
 PASSWORD = "acceptance-check-12"
@@ -20,7 +22,7 @@ def totp(secret, step):
     return str((int.from_bytes(digest[offset:offset + 4], "big") & 0x7fffffff) % 1_000_000).zfill(6)
 
 
-def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo):
+def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, hidden=(), worker_role=None):
     steps = []
 
     def call(method, path, cookie="", value=None, origin=ORIGIN, raw=None, **headers):
@@ -123,6 +125,8 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo):
             refused(call("POST", f"/api/admin/source-candidates/{identifier}", person["cookie"], decision))
         assert answer(call("POST", f"/api/admin/source-candidates/{identifier}", place["cookie"], decision), 200)["outcome"] == "published"
     steps.append("원천 파일 2개 올리기·해시·원래 행 보기·현장 확인 승인")
+    assert "인수 시험 소공원" in call("GET", "/admin/places?q=" + quote("인수 시험"), place["cookie"])[1]
+    steps.append(check_operator_lists(call, query, place, player["account"]))
 
     # 4. The program, by its name, before the course that runs in it.
     program = fixture_id("acceptance program")
@@ -250,6 +254,36 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo):
     answer(switch(boss, revision + 1, "인수 시험 정지 끝"), 200)
     answer(call("POST", gameplay, player["cookie"], {"offerToken": next_offer["offer"]["offerToken"]}, **{"Idempotency-Key": "acceptance-next"}), 201)
     steps.append("운영 스위치로 새 발급 중지와 다시 받기")
+
+    # 10. The system check: names and formats of the server settings, never their values; the web login's database powers.
+    for person in (place, editor, publisher, reviewer, player):
+        refused(call("GET", "/admin/system", person["cookie"]), 404)
+
+    def system():
+        status, text, _ = call("GET", "/admin/system", boss["cookie"])
+        assert status == 200, status
+        return {label: (state, rest) for state, label, rest in
+                re.findall(r'<span class="state[^"]*">([^<]+)</span><h2>([^<]+)</h2>(.*?)</li>', text.replace("<!-- -->", ""))}, text
+
+    checks, text = system()
+    assert len(checks) == 12, list(checks)
+    for label in ("웹 DB 연결 DATABASE_URL", "DB 판본", "사진 저장소", "게임 주소 LOCATIONQUEST_WEB_ORIGIN",
+                  "인증 앱 봉인 키 LOCATIONQUEST_OPERATOR_KEY", "미션 제안 서명 키 LOCATIONQUEST_OFFER_KEY", "SNS 로그인"):
+        assert checks[label][0] == "정상", (label, checks[label])
+    assert ORIGIN in checks["게임 주소 LOCATIONQUEST_WEB_ORIGIN"][1]
+    for label, words in (("사진 검사 DB 연결 LOCATIONQUEST_EVIDENCE_DATABASE_URL", "없습니다"), ("매시 사진 재검사 CRON_SECRET", "없습니다"),
+                         ("로컬 시험 전용 설정", "LOCATIONQUEST_LOCAL_SECRET")):
+        assert checks[label][0] == "확인 필요" and words in checks[label][1], (label, checks[label])
+    assert all(value and value not in text for value in hidden), "A setting's value is on the page"
+    if worker_role:  # A web login that is a member of another role is reported, then the membership goes away again.
+        query(f'GRANT "{worker_role}" TO "{web_role}"')
+        try:
+            state, rest = system()[0]["웹 DB 연결 DATABASE_URL"]
+            assert state == "확인 필요" and "다른 역할의 멤버입니다" in rest, (state, rest)
+        finally:
+            query(f'REVOKE "{worker_role}" FROM "{web_role}"')
+        assert system()[0]["웹 DB 연결 DATABASE_URL"][0] == "정상"
+    steps.append("운영 점검의 설정 이름·형식과 웹 DB 연결 권한")
 
     accounts = "', '".join(person["account"] for person in operators)
     query(f"DELETE FROM account_roles WHERE account_id IN ('{accounts}')")
