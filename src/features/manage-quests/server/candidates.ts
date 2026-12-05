@@ -32,11 +32,14 @@ interface Combination {
   featureId: string
   kind: string
   value: string
-  status: 'unverified' | 'location_matched' | 'second_source' | 'field_check'
+  status: 'unverified' | 'location_matched' | 'second_source' | 'field_check' | 'mismatch' | 'absent'
   sources: { title: string; record: string; sha256: string }[]
 }
 
-const statusLabel = { unverified: '자료만', location_matched: '위치 일치', second_source: '두 자료 일치', field_check: '현장 확인' } as const
+const statusLabel = { unverified: '자료만', location_matched: '위치 일치', second_source: '두 자료 일치', field_check: '현장 확인',
+  mismatch: '현장과 다름', absent: '현장에 없음' } as const
+/** Why a feature is not a candidate: not checked yet, or checked and found different or missing, which keeps it out for good. */
+const leftOut = (status: Combination['status']) => status === 'mismatch' ? '현장과 다름' : status === 'absent' ? '현장에 없음' : '현장 확인 전'
 
 function readRequest(input: Record<string, unknown>) {
   const { placeIds, seed } = input
@@ -105,7 +108,7 @@ export async function missionCandidates(draftId: string, input: Record<string, u
       ].sort((a, b) => a.order.localeCompare(b.order)).map(({ order: _, ...candidate }) => candidate)
       const unchecked = own.filter(row => row.status !== 'field_check')
         .sort((a, b) => rank(seed, id, a.templateId, a.featureId).localeCompare(rank(seed, id, b.templateId, b.featureId)))
-        .map(row => ({ templateId: row.templateId, kind: row.kind, value: row.value, status: statusLabel[row.status], reason: '현장 확인 전' }))
+        .map(row => ({ templateId: row.templateId, kind: row.kind, value: row.value, status: statusLabel[row.status], reason: leftOut(row.status) }))
       return { ...base, reason: null, candidates, unchecked }
     }),
   }
