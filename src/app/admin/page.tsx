@@ -5,6 +5,7 @@ import { placeSkips } from '@/entities/quest/web.server'
 import { OperatorCodeForm } from '@/features/operator-accounts'
 import { outdatedCourses } from '@/features/manage-quests/server/editions'
 import { pendingPlaceSubmissions } from '@/features/manage-places/web.server'
+import { missingPlaces } from '@/features/manage-sources/web.server'
 import { reviewQueue } from '@/features/review-evidence/web.server'
 import { operatorRoleLabel } from '@/shared/operator-roles'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
@@ -16,11 +17,12 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
   const config = webSignInConfig()
   const canSignIn = config?.operatorAcr && new URL(config.origin).host === (await headers()).get('host')
   const roles = actor?.operatorVerified ? await readOperatorRoles(actor.accountId) : []
-  const [photos, reports, outdated, skipped = []] = await Promise.all([
+  const [photos, reports, outdated, skipped = [], missing = []] = await Promise.all([
     actor && roles.includes('quest_reviewer') ? reviewQueue(actor.accountId) : undefined,
     roles.includes('place_admin') ? pendingPlaceSubmissions() : undefined,
     roles.includes('quest_publisher') ? outdatedCourses() : [],
     roles.includes('place_admin') ? placeSkips() : undefined,
+    roles.includes('place_admin') ? missingPlaces() : undefined,
   ])
   const pending = actor && !actor.operatorVerified && (await readOperatorRoles(actor.accountId)).length > 0
     ? await accountProfile(actor.accountId) : undefined
@@ -33,7 +35,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
       {reports && <li><a href="/admin/places">장소 관리</a>{reports.length > 0 && <strong>제보 {reports.length}건 대기</strong>}</li>}
       {reports && <li><Link href="/admin/outcomes">현장 결과</Link>{skipped.length > 0 && <strong>건너뛴 장소 {skipped.length}곳</strong>}</li>}
       {reports && <li><Link href="/admin/failures">현장 오류</Link></li>}
-      {(roles.includes('place_admin') || roles.includes('quest_editor')) && <li><Link href="/admin/sources">원천 자료</Link></li>}
+      {(roles.includes('place_admin') || roles.includes('quest_editor')) && <li><Link href="/admin/sources">원천 자료</Link>{missing.length > 0 && <strong>{`새 판본에 없는 공개 장소 ${missing.length}곳`}</strong>}</li>}
       {(roles.includes('quest_editor') || roles.includes('quest_publisher')) && <li><Link href="/admin/quests">코스 관리</Link>{outdated.length > 0 && <strong>완주할 수 없는 코스 {outdated.length}개</strong>}</li>}
       {(roles.includes('quest_publisher') || roles.includes('super_admin')) && <li><Link href="/admin/programs">프로그램과 참가자</Link></li>}
       {roles.includes('super_admin') && <li><Link href="/admin/accounts">운영 권한 관리</Link></li>}

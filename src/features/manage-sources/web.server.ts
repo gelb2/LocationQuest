@@ -5,9 +5,9 @@ import { HttpError, requireUuid } from '@/shared/http/response'
 import type { OperatorRole } from '@/shared/operator-roles'
 import { readOperatorRoles, requireOperatorActor } from '@/shared/server/auth'
 import { db } from '@/shared/server/postgres'
-import { findDataset, mapSource, maxSourceBytes, parserVersion, SourceFileError } from './datasets'
+import { findDataset, mapSource, maxSourceBytes, SourceFileError } from './datasets'
 import { missionSeconds } from './walk'
-import type { CandidateDetail, CandidateRow, SnapshotDetail, SnapshotRow } from './contract'
+import type { CandidateDetail, CandidateRow, MissingPlace, SnapshotChange, SnapshotDetail, SnapshotRow } from './contract'
 
 export const sourceRoles: OperatorRole[] = ['place_admin', 'quest_editor']
 
@@ -26,6 +26,7 @@ const errors: Record<string, [number, string]> = {
   already_published: [409, 'CANDIDATE_ALREADY_PUBLISHED'],
   duplicate_place: [409, 'PLACE_ALREADY_PUBLIC'],
   no_second_source: [409, 'NO_SECOND_SOURCE'],
+  shrunk: [400, 'SOURCE_SHRUNK'],
 }
 
 function fail(outcome: string): never {
@@ -45,28 +46,23 @@ export async function receiveSource(actor: string, params: URLSearchParams, byte
   const fileName = (params.get('name') ?? '').trim()
   if (!dataset || !area.test(areaCode) || !/^[A-Za-z0-9._-]{1,120}$/u.test(fileName)) throw new HttpError(400, 'INVALID_SOURCE')
   if (!bytes.length || bytes.length > maxSourceBytes) throw new HttpError(413, 'BODY_TOO_LARGE')
-  let content: string
-  try {
-    content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
-  } catch {
-    throw new HttpError(400, 'SOURCE_NOT_UTF8')
-  }
   let mapping
   try {
-    mapping = mapSource(dataset, content)
+    mapping = mapSource(dataset, bytes)
   } catch (error) {
     if (error instanceof SourceFileError) throw new HttpError(400, 'SOURCE_' + error.message)
     throw error
   }
   // The file itself is not stored. The operator keeps it in the archive folder named here.
   const meta = { dataset: dataset.id, title: dataset.title, provider: dataset.provider, url: dataset.url, reuseScope: dataset.reuseScope,
-    areaCode, fileName, archivePath: archiveFolder + fileName, byteSize: bytes.length, dataDate: mapping.dataDate, parserVersion,
+    areaCode, fileName, archivePath: archiveFolder + fileName, byteSize: bytes.length, dataDate: mapping.dataDate, parserVersion: dataset.parser,
     rowCount: mapping.rowCount, excluded: mapping.excluded }
   const { rows: [result] } = await db().query<{ outcome: string; snapshot_id: string | null }>(
     'SELECT * FROM receive_source_snapshot($1, $2, $3, $4, $5)',
     [actor, id, meta, createHash('sha256').update(bytes).digest('hex'), JSON.stringify(mapping.candidates.map(candidate => ({
       row_no: candidate.rowNo, record: candidate.record, name: candidate.name, kind: candidate.kind, address: candidate.address,
       latitude: candidate.latitude, longitude: candidate.longitude, labels: candidate.labels, facts: candidate.facts, source_row: candidate.row,
+      shape: candidate.shape ?? null,
     })))],
   )
   if (result.outcome === 'created' || result.outcome === 'existing') {
@@ -95,14 +91,62 @@ export async function sourceAreas() {
   return rows.length ? rows.map(row => row.code) : ['gyeongan']
 }
 
+/** The candidates added, removed or changed between two snapshots of a dataset, matched by their record number. A change in the
+ * data date alone is not a change. `placeId` is the public place that a removed or changed record became. */
+const changes = (fresh: string, old: string) => `
+  SELECT CASE WHEN old.record IS NULL THEN 'added' WHEN fresh.record IS NULL THEN 'removed' ELSE 'changed' END AS change,
+    coalesce(fresh.record, old.record) AS record, coalesce(fresh.name, old.name) AS name, old.name AS "oldName",
+    coalesce(fresh.candidate_id, old.candidate_id) AS "candidateId",
+    CASE WHEN fresh.record IS NOT NULL AND old.record IS NOT NULL THEN array_remove(ARRAY[
+      CASE WHEN fresh.name <> old.name THEN '이름' END, CASE WHEN fresh.address <> old.address THEN '주소' END,
+      CASE WHEN source_distance_m(old.latitude, old.longitude, fresh.latitude, fresh.longitude) > 1
+        THEN '좌표 ' || round(source_distance_m(old.latitude, old.longitude, fresh.latitude, fresh.longitude)::numeric) || 'm' END,
+      CASE WHEN fresh.labels <> old.labels THEN '찍을 것' END,
+      CASE WHEN (fresh.facts - '데이터기준일자') <> (old.facts - '데이터기준일자') THEN '사실' END], NULL) ELSE '{}' END AS fields,
+    (SELECT report.place_id FROM place_candidates done JOIN place_submissions report ON report.submission_id = done.submission_id
+       JOIN places place ON place.place_id = report.place_id AND place.status IN ('active', 'paused')
+     WHERE done.record = coalesce(fresh.record, old.record) AND done.state = 'published' LIMIT 1) AS "placeId"
+  FROM (SELECT * FROM place_candidates WHERE snapshot_id = ${fresh}) fresh
+  FULL JOIN (SELECT * FROM place_candidates WHERE snapshot_id = ${old}) old ON old.record = fresh.record
+  WHERE old.record IS NULL OR fresh.record IS NULL OR fresh.name <> old.name OR fresh.address <> old.address
+    OR source_distance_m(old.latitude, old.longitude, fresh.latitude, fresh.longitude) > 1 OR fresh.labels <> old.labels
+    OR (fresh.facts - '데이터기준일자') <> (old.facts - '데이터기준일자')`
+
 export async function listSnapshots() {
   const { rows } = await db().query<SnapshotRow>(
     `SELECT snapshot_id AS id, dataset, title, file_name AS "fileName", content_sha256 AS sha256, byte_size AS "byteSize",
        to_char(data_date, 'YYYY-MM-DD') AS "dataDate", row_count AS "rowCount", received_at AS "receivedAt", area_code AS "areaCode",
+       previous_snapshot_id AS "previousId",
        (SELECT count(*)::int FROM place_candidates c WHERE c.snapshot_id = s.snapshot_id) AS candidates,
        (SELECT count(*)::int FROM place_candidates c WHERE c.snapshot_id = s.snapshot_id AND c.state = 'pending') AS pending,
-       (SELECT count(*)::int FROM place_candidates c WHERE c.snapshot_id = s.snapshot_id AND c.state = 'published') AS published
-     FROM source_snapshots s ORDER BY received_at DESC, snapshot_id LIMIT 50`,
+       (SELECT count(*)::int FROM place_candidates c WHERE c.snapshot_id = s.snapshot_id AND c.state = 'published') AS published,
+       coalesce(diff.added, 0) AS added, coalesce(diff.removed, 0) AS removed, coalesce(diff.changed, 0) AS changed,
+       coalesce(diff.gone, 0) AS gone
+     FROM source_snapshots s
+     LEFT JOIN LATERAL (SELECT count(*) FILTER (WHERE change = 'added')::int AS added, count(*) FILTER (WHERE change = 'removed')::int AS removed,
+         count(*) FILTER (WHERE change = 'changed')::int AS changed, count("placeId") FILTER (WHERE change = 'removed')::int AS gone
+       FROM (${changes('s.snapshot_id', 's.previous_snapshot_id')}) d) diff ON s.previous_snapshot_id IS NOT NULL
+     ORDER BY received_at DESC, snapshot_id LIMIT 50`,
+  )
+  return rows
+}
+
+/** Public places whose record number is not in the latest file of the dataset they came from. They stay public until a place
+ * administrator decides. */
+export async function missingPlaces(placeId?: string) {
+  const { rows } = await db().query<MissingPlace>(
+    `SELECT DISTINCT ON (report.place_id) report.place_id AS "placeId", version.name, done.record, latest.snapshot_id AS "snapshotId",
+       latest.file_name AS "fileName", latest.title
+     FROM place_candidates done
+     JOIN source_snapshots origin ON origin.snapshot_id = done.snapshot_id
+     JOIN place_submissions report ON report.submission_id = done.submission_id
+     JOIN places place ON place.place_id = report.place_id AND place.status IN ('active', 'paused')
+     JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+     JOIN LATERAL (SELECT snapshot_id, file_name, title FROM source_snapshots s WHERE s.dataset = origin.dataset AND s.area_code = origin.area_code
+       ORDER BY s.received_at DESC, s.snapshot_id DESC LIMIT 1) latest ON latest.snapshot_id <> origin.snapshot_id
+     LEFT JOIN place_candidates fresh ON fresh.snapshot_id = latest.snapshot_id AND fresh.record = done.record
+     WHERE done.state = 'published' AND fresh.record IS NULL AND ($1::uuid IS NULL OR report.place_id = $1)
+     ORDER BY report.place_id LIMIT 200`, [placeId ? requireUuid(placeId) : null],
   )
   return rows
 }
@@ -117,16 +161,21 @@ export async function readSnapshot(id: string) {
     `SELECT snapshot_id AS id, dataset, title, provider, url, reuse_scope AS "reuseScope", area_code AS "areaCode", file_name AS "fileName",
        archive_path AS "archivePath",
        content_sha256 AS sha256, byte_size AS "byteSize", to_char(data_date, 'YYYY-MM-DD') AS "dataDate", parser_version AS "parserVersion",
-       row_count AS "rowCount", excluded, received_at AS "receivedAt", received_by AS "receivedBy"
-     FROM source_snapshots WHERE snapshot_id = $1`, [snapshotId],
+       row_count AS "rowCount", excluded, received_at AS "receivedAt", received_by AS "receivedBy",
+       previous_snapshot_id AS "previousId",
+       (SELECT file_name || ' · ' || to_char(received_at AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD HH24:MI') FROM source_snapshots before
+        WHERE before.snapshot_id = s.previous_snapshot_id) AS "previousLabel"
+     FROM source_snapshots s WHERE snapshot_id = $1`, [snapshotId],
   )
   if (!snapshot) throw new HttpError(404, 'NOT_FOUND')
+  const { rows: changed } = snapshot.previousId ? await db().query<SnapshotChange>(
+    `SELECT * FROM (${changes('$1', '$2')}) d ORDER BY "placeId" IS NULL, change DESC, name LIMIT 300`, [snapshotId, snapshot.previousId]) : { rows: [] }
   const { rows: candidates } = await db().query<CandidateRow>(
     `SELECT ${candidateFields} FROM place_candidates candidate
      LEFT JOIN place_submissions report ON report.submission_id = candidate.submission_id
      WHERE candidate.snapshot_id = $1 ORDER BY candidate.state = 'pending' DESC, candidate.row_no LIMIT 500`, [snapshotId],
   )
-  return { snapshot, candidates }
+  return { snapshot, candidates, changed }
 }
 
 /** The candidate with its original row, nearby public places and candidates from other datasets. */
@@ -144,11 +193,11 @@ export async function readCandidate(id: string) {
            AND abs(entrance.latitude - candidate.latitude) < 0.002 AND abs(entrance.longitude - candidate.longitude) < 0.0025
          ORDER BY meters LIMIT 5) near), '[]') AS nearby,
        coalesce((SELECT jsonb_agg(other ORDER BY other.meters) FROM (
-         SELECT other.name, other_source.title AS dataset,
-           round(source_distance_m(candidate.latitude, candidate.longitude, other.latitude, other.longitude)::numeric, 1)::float AS meters
+         SELECT other.name, other_source.title AS dataset, round(source_second_source_m(candidate, other)::numeric, 1)::float AS meters
          FROM place_candidates other JOIN source_snapshots other_source ON other_source.snapshot_id = other.snapshot_id
-         WHERE other_source.dataset <> source.dataset
-           AND abs(other.latitude - candidate.latitude) < 0.0005 AND abs(other.longitude - candidate.longitude) < 0.0006
+         WHERE other_source.dataset <> source.dataset AND other.kind = candidate.kind
+           AND abs(other.latitude - candidate.latitude) < 0.01 AND abs(other.longitude - candidate.longitude) < 0.012
+           AND source_second_source_m(candidate, other) IS NOT NULL
          ORDER BY meters LIMIT 5) other), '[]') AS confirmations
      FROM place_candidates candidate
      JOIN source_snapshots source ON source.snapshot_id = candidate.snapshot_id

@@ -23,12 +23,13 @@ export default async function AdminSources() {
           <Link href={'/admin/sources/' + snapshot.id}>{snapshot.title}</Link>
           <div>{`${snapshot.fileName} · 자료 기준일 ${snapshot.dataDate ?? '없음'} · ${kst.format(new Date(snapshot.receivedAt))}`}</div>
           <div>{`후보 ${snapshot.candidates}곳 · 검수 대기 ${snapshot.pending}곳 · 공개 ${snapshot.published}곳`}</div>
+          {snapshot.previousId && <div>{`직전 판본보다 추가 ${snapshot.added} · 없어짐 ${snapshot.removed} · 바뀜 ${snapshot.changed}`}{snapshot.gone > 0 && <> · <strong>{`공개한 장소 ${snapshot.gone}곳이 없음`}</strong></>}</div>}
           <div>SHA-256 <code className="recovery-code">{snapshot.sha256.slice(0, 12)}</code></div>
         </li>)}</ul> : <p>올린 원천 자료가 없습니다.</p>}
       </section>
       {canUpload && <section className="quest-preview">
         <h2>파일 올리기</h2>
-        <p>공공데이터포털 표준데이터의 광주시 행을 저장한 JSON 파일을 올립니다. 서버가 해시를 재고 규칙으로 장소 후보를 만듭니다. 파일은 저장하지 않으니 원본은 맥의 원천 보관 폴더에 같은 이름으로 둡니다.</p>
+        <p>공공데이터포털 표준데이터의 광주시 행을 저장한 JSON 파일이나 광주시 공간정보 ZIP 파일을 올립니다. 서버가 해시를 재고 규칙으로 장소 후보를 만들고, 같은 데이터셋의 직전 판본과 비교합니다. 파일은 저장하지 않으니 원본은 맥의 원천 보관 폴더에 같은 이름으로 둡니다.</p>
         <SourceUploadForm datasets={datasets.map(({ id, title }) => ({ id, title }))} areas={areaCodes} />
       </section>}
     </div>
