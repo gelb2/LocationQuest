@@ -242,8 +242,8 @@ export async function draftFromCandidates(actor: string, input: Record<string, u
     const missions = ordered.map((place, index) => ({ kind: 'entrance-sign', placeId: place!.placeId, placeVersionId: place!.versionId,
       entranceId: place!.entranceId, durationSeconds: seconds[index] }))
     const { rows: [saved] } = await client.query<{ id: string }>(
-      `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by)
-       SELECT $1, program_id, $3, $4, $5, $6, $6 FROM programs WHERE program_id = $2
+      `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by, origin)
+       SELECT $1, program_id, $3, $4, $5, $6, $6, 'rule' FROM programs WHERE program_id = $2
        ON CONFLICT (draft_id) DO NOTHING RETURNING draft_id AS id`,
       [requireUuid(id), requireUuid(programId), title.trim(), [...areas][0], JSON.stringify(missions), actor],
     )

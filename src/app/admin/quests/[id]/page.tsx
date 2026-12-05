@@ -8,6 +8,7 @@ import { readActor, readOperatorRoles } from '@/shared/server/auth'
 
 const when = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' })
 const states = { draft: '초안 저장', published: '게시', archived: '폐기' } as const
+const origins = { manual: '직접 작성', rule: '원천 자료 규칙으로 만듦', 'assist-mcp': 'AI 보조(운영 MCP)' } as const
 
 export default async function QuestDraftPage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await readActor()
@@ -28,7 +29,7 @@ export default async function QuestDraftPage({ params }: { params: Promise<{ id:
   return <section className="sheet operator-sheet">
     <nav aria-label="운영 경로"><Link href="/admin/quests">코스 관리</Link></nav>
     <h1>{draft.title}</h1>
-    <p>{draft.areaCode}</p>
+    <p>{[draft.areaCode, draft.origin && '출처 ' + origins[draft.origin] + (draft.originClient ? ` · ${draft.originClient}` : '')].filter(Boolean).join(' · ')}</p>
     {draft.state === 'draft' && (blockers.length ? <div role="status" className="state failed">
       <h2>{`보완할 것 ${blockers.length}개`}</h2>
       <ul>{blockers.map((blocker, index) => <li key={index}>{(blocker.mission ? `미션 ${blocker.mission}: ` : '') + blocker.reason}</li>)}</ul>

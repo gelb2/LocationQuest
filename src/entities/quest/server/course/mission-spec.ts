@@ -1,7 +1,9 @@
-// 정본: [게시 전 확인 목록](../../../../OPERATOR-SECURITY-CANON.md#퀘스트-관리와-판본)
+// 정본: [퀘스트 관리와 판본](../../../../../OPERATOR-SECURITY-CANON.md#퀘스트-관리와-판본)
 import 'server-only'
 import type { PoolClient } from 'pg'
-import type { DraftBlocker, QuestDraft } from '../contract'
+import type { DraftBlocker, MissionSpec, QuestPreview } from '../../mission-spec'
+import { collectCourse } from './repository.mjs'
+import { CourseValidationError, digest, readApprovedCourse } from './reviewed-input.mjs'
 
 interface Checked {
   position: number
@@ -18,7 +20,7 @@ interface Checked {
  * Every reason the publish transaction would refuse this draft, one line for each mission, read without locks. The conditions are
  * those of collectCourse and collectPreview; the caller still runs the real validation when this list is empty.
  */
-export async function draftBlockers(client: Pick<PoolClient, 'query'>, draft: QuestDraft): Promise<DraftBlocker[]> {
+export async function specBlockers(client: Pick<PoolClient, 'query'>, draft: Pick<MissionSpec, 'areaCode' | 'missions'>): Promise<DraftBlocker[]> {
   if (!draft.missions.length) return [{ mission: null, reason: '미션을 1개 이상 넣으세요.' }]
   const { rows } = await client.query<Checked>(
     `SELECT chosen.position::integer AS position, place.status,
@@ -62,4 +64,66 @@ export async function draftBlockers(client: Pick<PoolClient, 'query'>, draft: Qu
     seen.add(key)
   }
   return blockers
+}
+
+type ValidatedMission = { action: string; place: { name: string; entrance: string }; durationSeconds: number }
+
+async function collectPreview(client: PoolClient, draft: MissionSpec) {
+  const { rows: [edition] } = await client.query<{ next_version: number }>(
+    'SELECT coalesce(max(course_version), 0) + 1 AS next_version FROM course_runs WHERE program_id = $1', [draft.programId],
+  )
+  await client.query('SELECT pg_advisory_xact_lock_shared(710113628)')
+  const { rows: anchors } = await client.query<{ place_id: string; entrance_id: string; target_id: string; groups: number }>(
+    `SELECT definition.place_id, definition.entrance_id, min(identity.target_id::text) AS target_id,
+       count(DISTINCT coalesce(alias.canonical_id, identity.quest_identity_id))::int AS groups
+     FROM unnest($1::uuid[], $2::uuid[]) AS chosen(place_id, entrance_id)
+     JOIN quest_definitions definition USING (place_id, entrance_id)
+     JOIN quest_identities identity USING (quest_identity_id)
+     LEFT JOIN quest_identity_aliases alias ON alias.alias_id = identity.quest_identity_id
+     WHERE identity.action_family_id = 'sign' AND identity.criteria_family_id = 'whole'
+     GROUP BY definition.place_id, definition.entrance_id`,
+    [draft.missions.map(mission => mission.placeId), draft.missions.map(mission => mission.entranceId)],
+  )
+  const byEntrance = new Map(anchors.map(row => [row.place_id + ':' + row.entrance_id, row]))
+  const input = draft.missions.map(mission => {
+    if (mission.kind !== 'entrance-sign') return mission
+    const known = byEntrance.get(mission.placeId + ':' + mission.entranceId)
+    if (known && known.groups > 1) throw new CourseValidationError('입구에 연결된 표지 대상을 다시 검수하세요.')
+    return { ...mission, targetId: known?.target_id ?? mission.entranceId }
+  })
+  const course = readApprovedCourse({ programId: draft.programId, runId: draft.id, version: edition.next_version,
+    areaCode: draft.areaCode, missions: input })
+  const missions: ValidatedMission[] = await collectCourse(client, course)
+  const preview: QuestPreview = {
+    blockers: [],
+    digest: digest({ ...course, missions }),
+    revision: draft.revision,
+    edition: course.version,
+    missions: missions.map(mission => ({ action: mission.action, place: mission.place.name,
+      entrance: mission.place.entrance, durationSeconds: mission.durationSeconds })),
+  }
+  return { preview, course, missions }
+}
+
+/** The publish refusal with every reason the checklist found. */
+export class DraftBlocked extends CourseValidationError {
+  constructor(readonly blockers: DraftBlocker[]) {
+    super(blockers.map(blocker => (blocker.mission ? `미션 ${blocker.mission}: ` : '') + blocker.reason).join(' '))
+  }
+}
+
+/** The checklist, then the same validation the publish transaction runs, so an empty list means the preview passes. */
+/**
+ * The one validator for a mission spec: the checklist, then the publish transaction's own checks. The CMS draft screen, the preview,
+ * the publish and an MCP `preview_draft` call it. An empty `blockers` means the preview and digest are what a publish would store.
+ */
+export async function checkMissionSpec(client: PoolClient, draft: MissionSpec) {
+  const blockers = await specBlockers(client, draft)
+  if (blockers.length) throw new DraftBlocked(blockers)
+  try {
+    return await collectPreview(client, draft)
+  } catch (error) {
+    if (error instanceof CourseValidationError && !(error instanceof DraftBlocked)) throw new DraftBlocked([{ mission: null, reason: error.message }])
+    throw error
+  }
 }
