@@ -37,15 +37,17 @@ export default {
   },
   async headers() {
     return [
-      // A later entry with the same key replaces an earlier one. Pages that load in the app keep the policy of the page that loaded first,
-      // so every participant page allows the camera and location a quest page needs. [응답 정책](OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답)
+      // A later entry with the same key replaces an earlier one. Pages that load in the app keep the policy of the page that loaded first:
+      // location is used along the whole way (home, course, mission), the camera only by a mission and the phone check, and every link
+      // to those two loads the page anew. [참가자 화면의 카메라·위치](OPERATOR-SECURITY-CANON.md#참가자-화면의-카메라위치)
       { source: '/:path*', headers: [
         { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=()' },
+        { key: 'Permissions-Policy', value: 'camera=(), geolocation=(self), microphone=(), payment=()' },
       ] },
+      ...['/quests/:path*', '/check'].map(source => ({ source, headers: [{ key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=()' }] })),
       // JSON, photos and redirects: nothing in them runs or frames.
       ...['/api/:path*', '/mcp', '/.well-known/:path*'].map(source => ({ source, headers: [apiPolicy] })),
       // The map is its own page and never takes photos.
