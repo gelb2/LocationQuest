@@ -23,7 +23,7 @@ def check_ai_connect_screen(request, origin, cookie):
         return status, html.unescape(text.replace("<!-- -->", ""))
 
     status, text = page("/account/connect?" + query, Cookie=cookie)
-    assert status == 200 and "화면 시험 앱" in text and "127.0.0.1:49090" in text and "진행 중인 미션의 장소·지시·촬영 지점 읽기" in text
+    assert status == 200 and "화면 시험 앱" in text and "127.0.0.1:49090" in text and "진행 중인 미션, 누구나 참가하는 코스와 내 진행 읽기" in text
     assert "연결하기" in text and "거절" in text and "noindex" in text
     status, text = page("/account/connect?" + query)
     assert status == 200 and "로그인한 뒤 연결합니다" in text and "연결하기" not in text
@@ -37,7 +37,7 @@ def check_ai_connect_screen(request, origin, cookie):
                               **{"Content-Type": "application/json"})
     assert status == 200 and json.loads(body)["redirect"].startswith(CALLBACK + "?code=")
     status, text = page("/account", Cookie=cookie)
-    assert status == 200 and "AI 연결" in text and "화면 시험 앱" in text and "끊기" in text and "진행 중인 미션의 장소·지시·촬영 지점 읽기" in text
+    assert status == 200 and "AI 연결" in text and "화면 시험 앱" in text and "끊기" in text and "진행 중인 미션, 누구나 참가하는 코스와 내 진행 읽기" in text
     connection = next(item for item in json.loads(request("GET", "/api/me/ai-connections", Cookie=cookie)[2])["connections"]
                       if item["client"] == "화면 시험 앱")
     assert request("DELETE", "/api/me/ai-connections?id=" + connection["id"], Cookie=cookie, Origin=origin)[0] == 200
