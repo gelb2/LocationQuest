@@ -13,8 +13,8 @@ const boards = [['#f4f1e6', '#1e5a3a'], ['#a63a2c', '#fbf0d8'], ['#33363c', '#f2
 const business = /근린|판매|업무|의료|숙박|위락|문화|운동|자동차/;
 
 /** Every sign carries the registered name of a shop in that building. */
-function signMaterial(names, compact) {
-  const ratio = compact ? .5 : 1, canvas = document.createElement('canvas');
+function signMaterial(names) {
+  const ratio = 1, canvas = document.createElement('canvas');
   canvas.width = 4096 * ratio;
   canvas.height = 2048 * ratio;
   const ctx = canvas.getContext('2d');
@@ -46,8 +46,8 @@ function signUv(index) {
 const blade = { width: 40, height: 204, columns: 25, rows: 5 };
 
 /** Signs that stick out of a wall carry the name one syllable below the other. */
-function bladeMaterial(names, compact) {
-  const ratio = compact ? .5 : 1, canvas = document.createElement('canvas');
+function bladeMaterial(names) {
+  const ratio = 1, canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1024 * ratio;
   const ctx = canvas.getContext('2d');
   ctx.scale(ratio, ratio);
@@ -102,7 +102,7 @@ const shopLights = ({ sign, blade: board, glass }) => dusk => {
 };
 
 /** Shop fronts, doors, steps, awnings and signs at street level. The register gives the use and the shop names; the parts are drawn. */
-export function assembleGroundFloors(group, data, ground, replaced, faced, compact) {
+export function assembleGroundFloors(group, data, ground, replaced, faced) {
   const names = new Map();
   const signOf = name => {
     if (!names.has(name) && names.size < signCell.columns * signCell.rows) names.set(name, names.size);
@@ -198,7 +198,7 @@ export function assembleGroundFloors(group, data, ground, replaced, faced, compa
       }
     }
   }
-  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: signMaterial(names, compact), blade: bladeMaterial(blades, compact) };
+  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: signMaterial(names), blade: bladeMaterial(blades) };
   for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
     const mesh = addBatch(group, batch, materials[name], { cast: name === 'trim' });
     if (!mesh) { materials[name].dispose(); continue; }

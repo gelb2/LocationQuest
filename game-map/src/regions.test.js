@@ -1,13 +1,21 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
-import { loadMappedScene } from './mapped/load-scene.js';
+import { gzipSync } from 'node:zlib';
+import { loadMappedRing, loadMappedScene, withRing } from './mapped/load-scene.js';
 import { regionFor, regions } from './mapped/regions.js';
 import { isBrook, waterLevel } from './mapped/water-level.js';
 import { groundSampler } from './mapped/spatial.js';
 import { pixelCourses } from './pixel-courses.js';
 
-const load = id => loadMappedScene(new URL('../public/data/' + id + '/', import.meta.url).href, { fetcher: async url => new Response(await readFile(new URL(url))) });
+const fetcher = async url => new Response(await readFile(new URL(url)));
+const load = id => loadMappedScene(new URL('../public/data/' + id + '/', import.meta.url).href, { fetcher });
+/** The surroundings of a region, checked against the region they belong to. */
+async function loadRing(id, scene) {
+  const base = new URL('../public/data/' + id + '/', import.meta.url).href, layers = await loadMappedRing(base, scene, { fetcher });
+  const { layers: files } = JSON.parse(await readFile(new URL('../public/rings/' + id + '/manifest.json', import.meta.url)));
+  return { layers, files: ['manifest.json', ...Object.values(files).map(file => file.file)] };
+}
 
 test('every photo point of every course lies on a map', async () => {
   const folder = new URL('../../db/places/', import.meta.url), files = (await readdir(folder)).filter(name => name.endsWith('.json') && !pixelCourses.has(name));
@@ -26,14 +34,17 @@ test('the address picks a region by name, by place and otherwise the riverside',
   assert.equal(regionFor('nowhere', undefined).id, 'gyeongan');
 });
 
-test('every region loads within the size of the first one, and its water stays below its banks', async () => {
-  const size = manifest => Object.values(manifest.layers).reduce((sum, layer) => sum + layer.bytes, 0);
-  const scenes = await Promise.all(regions.map(({ id }) => load(id))), limit = size(scenes[0].manifest);
-  for (const scene of scenes) {
-    assert.ok(size(scene.manifest) <= limit, scene.manifest.id + ' ' + size(scene.manifest));
-    const ground = groundSampler(scene.elevation), level = waterLevel(scene);
-    for (const brook of scene.surface.water.filter(isBrook)) {
-      for (const [x, z] of brook.ring) assert.ok(level(x, z) <= Math.max(scene.elevation.waterY, ground(x, z)), brook.id);
+test('every region and its surroundings arrive packed within the download budget, and water stays below its banks', async () => {
+  // 2.9 MB in all on a phone, of which the scripts and surface pictures take about 1 MB.
+  const budget = 1_900_000;
+  for (const { id } of regions) {
+    const scene = await load(id), ring = await loadRing(id, scene);
+    const files = [...Object.values(scene.manifest.layers).map(layer => 'data/' + id + '/' + layer.file), ...ring.files.map(file => 'rings/' + id + '/' + file)];
+    const packed = (await Promise.all(files.map(async file => gzipSync(await readFile(new URL('../public/' + file, import.meta.url)), { level: 9 }).length))).reduce((sum, size) => sum + size, 0);
+    assert.ok(packed <= budget, id + ' ' + packed);
+    const complete = withRing(scene, ring.layers), ground = groundSampler(complete.elevation), level = waterLevel(complete);
+    for (const brook of complete.surface.water.filter(isBrook)) {
+      for (const [x, z] of brook.ring) assert.ok(level(x, z) <= Math.max(complete.elevation.waterY, ground(x, z)), brook.id);
     }
   }
 });

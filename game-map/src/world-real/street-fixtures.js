@@ -134,7 +134,7 @@ function signs(group, rows, ground, name) {
 }
 
 /** Poles, wires, signs, hydrants and cabinets stand where the city records them. Their shapes and the wires are drawn. */
-export function assembleFixtures(group, data, ground, compact, taken) {
+export function assembleFixtures(group, data, ground, taken) {
   const rows = Map.groupBy(data.street.signals.filter(row => row.role && (row.role === 'utility_pole' || !taken(row.point))), row => row.role), poles = rows.get('utility_pole') ?? [];
   const plain = name => new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .8 });
   const spans = wireSpans(poles.map(row => row.point), data.structures.buildings), along = poles.map(() => [0, 0]);
@@ -151,7 +151,7 @@ export function assembleFixtures(group, data, ground, compact, taken) {
   const material = plain('Utility poles');
   for (const loaded of [false, true]) stand(group, pole(loaded), poles.filter((row, index) => (index % 3 === 0) === loaded), ground, material, row => turnOf.get(row), [6, 120]);
   stand(group, farPole(), poles, ground, material, row => turnOf.get(row), [120, 400]);
-  wires(group, poles, compact ? spans.filter((_, index) => index % 4) : spans, ground, turns);
+  wires(group, poles, spans, ground, turns);
   const boxes = plain('Street boxes');
   stand(group, hydrant(), rows.get('hydrant') ?? [], ground, boxes);
   stand(group, cabinet(), rows.get('power_box') ?? [], ground, boxes, ({ id }) => hashId(id) % 4 * Math.PI / 2);

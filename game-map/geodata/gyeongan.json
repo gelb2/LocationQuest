@@ -11,7 +11,47 @@
     37.4116
   ],
   "projection": "EPSG:5186",
+  "reachM": 800,
   "elevationPitch": 12,
+  "elevationMargin": 12,
+  "roadWidths": {
+    "trunk": 17,
+    "trunk_link": 7,
+    "primary_link": 7,
+    "secondary_link": 6,
+    "tertiary_link": 6,
+    "track": 3
+  },
+  "featured": [
+    {
+      "id": "market-parking",
+      "title": "경안시장 공영주차장",
+      "ref": "osm/way/484724543",
+      "kind": "landmark",
+      "check": "광주시 경안시장 안내의 시장 권역과 대조",
+      "crossCheck": "https://cyberoff.gjcity.go.kr/depart/contents.do?mId=0115020000"
+    },
+    {
+      "id": "terminal",
+      "title": "광주종합터미널",
+      "ref": "osm/way/280058713",
+      "kind": "landmark"
+    },
+    {
+      "id": "cheongseok",
+      "title": "청석공원",
+      "ref": "osm/relation/16214116",
+      "kind": "green",
+      "check": "광주시 청석공원 자료에서 명칭과 시설 대조",
+      "crossCheck": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=342712&mId=0203010000&ptIdx=22"
+    },
+    {
+      "id": "songjeong",
+      "title": "송정교",
+      "ref": "bridges/9",
+      "kind": "bridge"
+    }
+  ],
   "sources": {
     "river_zone": {
       "file": "river.zip",
@@ -61,6 +101,17 @@
       "crs": "EPSG:5186",
       "sha256": "a430048c325d12526067410c5358d0ccbf6272b29cac3fc9b6557ba3910631c9"
     },
+    "elevation": {
+      "file": "copernicus.tif",
+      "catalog": "https://registry.opendata.aws/copernicus-dem/",
+      "download": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E127_00_DEM/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif",
+      "publisher": "Copernicus · ESA",
+      "edition": "2021 release · N37 E127",
+      "license": "Copernicus DEM GLO-30 Public",
+      "format": "geotiff",
+      "crs": "EPSG:4326",
+      "sha256": "4f8fef79da8c18ed9a9a0fb97b3d2695c4681181e013e039d87044e5479f7df6"
+    },
     "road_edges": {
       "file": "gwangjudaero-20251120.json",
       "archive": "source/gwangjudaero-20251120.json",
@@ -73,54 +124,43 @@
       "crs": "EPSG:5186",
       "sha256": "67f7807056bd6f3eb3b06bd94d8e35e149007fa0cf208d0406b1cb7ae7c470c0"
     },
-    "elevation": {
-      "file": "copernicus.tif",
-      "catalog": "https://registry.opendata.aws/copernicus-dem/",
-      "download": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E127_00_DEM/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif",
-      "publisher": "Copernicus · ESA",
-      "edition": "2021 release · N37 E127",
-      "license": "Copernicus DEM GLO-30 Public",
-      "format": "geotiff",
-      "crs": "EPSG:4326",
-      "sha256": "4f8fef79da8c18ed9a9a0fb97b3d2695c4681181e013e039d87044e5479f7df6"
-    },
     "osm": {
-      "file": "gyeongan-20261203.osm.gz",
-      "archive": "source/gyeongan-20261203.osm.gz",
+      "file": "gyeongan-osm.osm.gz",
+      "archive": "source/gyeongan-osm.osm.gz",
       "catalog": "https://www.openstreetmap.org/copyright",
-      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2539,37.4075,127.2673,37.4159",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2447,37.4003,127.2762,37.4228",
       "publisher": "OpenStreetMap 기여자",
-      "edition": "2026-12-03 KST snapshot",
+      "edition": "2026-12-05 KST snapshot",
       "license": "ODbL-1.0",
       "format": "osm-xml",
       "crs": "EPSG:4326",
-      "sha256": "d00e02057b6ca17c456112f75fe8318297066de05c8e971ed81b65964cdb14c7"
+      "sha256": "84fa8409b6fbf7c4ba79bacba801ea28287552116b8be77dfa4fdcc20ce53014"
     },
     "gis_buildings": {
-      "file": "gyeongan-gis-20261109.geojson.gz",
-      "archive": "source/gyeongan-gis-20261109.geojson.gz",
+      "file": "gyeongan-gis-buildings.geojson.gz",
+      "archive": "source/gyeongan-gis-buildings.geojson.gz",
       "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
       "publisher": "국토교통부 GIS건물통합정보 · V-World",
       "edition": "2026-11-09 경기도 전체데이터",
       "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "a93ccc358cb299cc1e05b9b95312cdf384552903cc8613f988ec2b2b61980e8a"
+      "sha256": "9384c8590e6a4d1c1d3c8454c6d55604b71ad79d1e6cc0fb61b6e8af20fed79c"
     },
     "building_register": {
-      "file": "gyeongan-buildings-202609.geojson.gz",
-      "archive": "source/gyeongan-buildings-202609.geojson.gz",
+      "file": "gyeongan-building-register.geojson.gz",
+      "archive": "source/gyeongan-building-register.geojson.gz",
       "catalog": "https://www.data.go.kr/data/15122760/fileData.do",
       "publisher": "경기도 광주시 · 소상공인시장진흥공단",
       "edition": "건축물대장 2026-05-29 · 상가정보 2026-09",
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "7510af66a73dd6fd050e64c5978c3a88f3d24be5560b05e81c8f0c1df687b1d3"
+      "sha256": "5a5976146e0580a464e06c00b18507380259cb1460f54f7d28cd44a394422789"
     },
     "street_objects": {
-      "file": "gyeongan-street-202606.geojson.gz",
-      "archive": "source/gyeongan-street-202606.geojson.gz",
+      "file": "gyeongan-street-objects.geojson.gz",
+      "archive": "source/gyeongan-street-objects.geojson.gz",
       "catalog": "https://www.data.go.kr/data/15120688/fileData.do",
       "catalogs": [
         "https://www.data.go.kr/data/15120688/fileData.do",
@@ -150,86 +190,40 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "250b533a4c45fec657b5675602314e80e304fad3edafac2759cbc748995ef93c"
+      "sha256": "65932ad482eb0ea93670d84efaf0833f2d1c3e8dcc9aef892f34be7e374f2893"
     },
     "contours": {
-      "file": "gyeongan-contours-20251120.geojson.gz",
-      "archive": "source/gyeongan-contours-20251120.geojson.gz",
+      "file": "gyeongan-contours.geojson.gz",
+      "archive": "source/gyeongan-contours.geojson.gz",
       "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
       "publisher": "경기도 광주시",
       "edition": "2025-11-20",
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "e0c3a5144ce67e4ada81f72c0fd36c4a3e6c873d9615bd82fcd74982841bacbf"
+      "sha256": "0682da9dcf25db36e1de20ca6b548d4c1670a96e58e868b73184102e1d33d184"
     },
-    "surroundings": {
-      "file": "gyeongan-surroundings-202511.geojson.gz",
-      "archive": "source/gyeongan-surroundings-202511.geojson.gz",
-      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
-      "catalogs": [
-        "https://www.data.go.kr/data/15120692/fileData.do",
-        "https://www.data.go.kr/data/15120688/fileData.do"
-      ],
+    "streams": {
       "publisher": "경기도 광주시",
-      "edition": "등고선·도로면 2025-11-20",
+      "edition": "2025-11-25",
       "license": "이용허락범위 제한 없음",
+      "catalog": "https://www.data.go.kr/data/15120865/fileData.do",
+      "file": "gyeongan-streams.geojson.gz",
+      "archive": "source/gyeongan-streams.geojson.gz",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "db749179485ebe7a66316e8b28eb3af43f2ec5616b308d3bfdb325b2f2f27599"
-    },
-    "far_buildings": {
-      "file": "gyeongan-overture-far-20261118.geojson.gz",
-      "archive": "source/gyeongan-overture-far-20261118.geojson.gz",
-      "catalog": "https://docs.overturemaps.org/guides/buildings/",
-      "publisher": "Overture Maps Foundation",
-      "edition": "2026-11-18",
-      "license": "ODbL-1.0 · CC BY 4.0",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "65537b4ad2a2e19a15884c35d1e29c1e21c5f47788de0cc7e9b33a82fb72e4ae"
+      "sha256": "dea58ddb4006c149deb980ec307993da4c850a857203c2f5ef96bbdbb8e1297c"
     },
     "land_cover": {
-      "file": "gyeongan-landcover-2021.geojson.gz",
-      "archive": "source/gyeongan-landcover-2021.geojson.gz",
+      "file": "gyeongan-land-cover.geojson.gz",
+      "archive": "source/gyeongan-land-cover.geojson.gz",
       "catalog": "https://esa-worldcover.org/en",
       "publisher": "ESA WorldCover",
       "edition": "2021 v200",
       "license": "CC BY 4.0",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "f065849b8b5eb683afab2b9de7ddd61148564e2605c941165f4181cbe537f479"
+      "sha256": "078315f555e0029de8789406d293a6dbbb06d5c9d799563324e8c5fae81a4687"
     }
-  },
-  "featured": [
-    {
-      "id": "market-parking",
-      "title": "경안시장 공영주차장",
-      "ref": "osm/way/484724543",
-      "kind": "landmark",
-      "check": "광주시 경안시장 안내의 시장 권역과 대조",
-      "crossCheck": "https://cyberoff.gjcity.go.kr/depart/contents.do?mId=0115020000"
-    },
-    {
-      "id": "terminal",
-      "title": "광주종합터미널",
-      "ref": "osm/way/280058713",
-      "kind": "landmark"
-    },
-    {
-      "id": "cheongseok",
-      "title": "청석공원",
-      "ref": "osm/relation/16214116",
-      "kind": "green",
-      "check": "광주시 청석공원 자료에서 명칭과 시설 대조",
-      "crossCheck": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=342712&mId=0203010000&ptIdx=22"
-    },
-    {
-      "id": "songjeong",
-      "title": "송정교",
-      "ref": "bridges/9",
-      "kind": "bridge"
-    }
-  ],
-  "elevationMargin": 12
+  }
 }

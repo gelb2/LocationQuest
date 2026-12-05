@@ -8,14 +8,14 @@ import { paints } from './parked-cars.js';
 const gap = 95;
 
 /** Cars on the wider streets. They are dressing and do not show real traffic. */
-export function makeTraffic(group, data, height, compact) {
+export function makeTraffic(group, data, height) {
   const routes = driveRoutes(data).map(points => {
     const marks = [0];
     for (let index = 1; index < points.length; index++) marks.push(marks[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]));
     return { points: points.map(([x, z]) => new THREE.Vector3(x, height(x, z) + .03, z)), marks, length: marks.at(-1) };
   });
   const cars = routes.flatMap((route, lane) => {
-    const count = Math.floor(route.length / gap / (compact ? 2 : 1));
+    const count = Math.floor(route.length / gap);
     return Array.from({ length: count }, (_, index) => ({
       route, start: (index + lane * 37 % 10 / 10) * route.length / count, speed: 8.2 + lane % 4 * .6, color: (lane * 5 + index * 3) % paints.length, part: 1,
     }));

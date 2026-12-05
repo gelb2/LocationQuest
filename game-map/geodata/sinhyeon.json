@@ -11,6 +11,7 @@
     37.3636
   ],
   "projection": "EPSG:5186",
+  "reachM": 800,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {
@@ -99,13 +100,13 @@
       "file": "sinhyeon-osm.osm.gz",
       "archive": "source/sinhyeon-osm.osm.gz",
       "catalog": "https://www.openstreetmap.org/copyright",
-      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.1527,37.3586,127.1660,37.3686",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.1437,37.3514,127.1750,37.3758",
       "publisher": "OpenStreetMap 기여자",
       "edition": "2026-12-05 KST snapshot",
       "license": "ODbL-1.0",
       "format": "osm-xml",
       "crs": "EPSG:4326",
-      "sha256": "f9e501f5968d0c58bccb36325868d0ed16a1043a940f3b5fe4a7aa0a2eb28ded"
+      "sha256": "42f68fbd5716105d6c13f4a313c9cdfd7ce496b823bb5f33b0a1675eca096ce0"
     },
     "gis_buildings": {
       "file": "sinhyeon-gis-buildings.geojson.gz",
@@ -116,7 +117,7 @@
       "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "c1f13159898563393d8766009a6b892410db9bbe48ab803f60b5d4c69fe0d44e"
+      "sha256": "79b6da217509aa7416a61739648504c46b647f4dcf9068aa1e85b52f331f437f"
     },
     "building_register": {
       "file": "sinhyeon-building-register.geojson.gz",
@@ -127,7 +128,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "c998de229ca09f5526584413db6ab9eaf9432c8a1b62fe4e5a84fc20f2dc142c"
+      "sha256": "7f7ebef7890b1a9659de70e06743aac74be6ec1f09bb1a0946189855b333bb2e"
     },
     "street_objects": {
       "file": "sinhyeon-street-objects.geojson.gz",
@@ -161,7 +162,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "3edc8f9aabcd635972282439ab5963dca9cbcce7d03c7062a8a3be9353216d6e"
+      "sha256": "65f31abee512f2c08a0a29ecf22d2137923725ae5c6e8f5cf46ab506b52baa26"
     },
     "contours": {
       "file": "sinhyeon-contours.geojson.gz",
@@ -172,33 +173,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "f4d97ac14bcffa61fd61ff992f5c93f4b02d2edeb5cbc2dd343411185326bc7e"
-    },
-    "surroundings": {
-      "file": "sinhyeon-surroundings.geojson.gz",
-      "archive": "source/sinhyeon-surroundings.geojson.gz",
-      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
-      "catalogs": [
-        "https://www.data.go.kr/data/15120692/fileData.do",
-        "https://www.data.go.kr/data/15120688/fileData.do"
-      ],
-      "publisher": "경기도 광주시",
-      "edition": "등고선·도로면 2025-11-20",
-      "license": "이용허락범위 제한 없음",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "b3ea131152648a298b006b87acc8aeb01ad0c23cc8ea5c4efb86777854e34fa5"
-    },
-    "far_buildings": {
-      "file": "sinhyeon-far-buildings.geojson.gz",
-      "archive": "source/sinhyeon-far-buildings.geojson.gz",
-      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
-      "publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시",
-      "edition": "건물 2026-11-09 · 하천 2025-11-25",
-      "license": "CC BY",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "ae98acdd32c343222c891bbc4743c21e9be520bc116012b96123aade59c3086f"
+      "sha256": "e3652554b067bbb74ce5be173425cdcd5ddda4236b6eb10e2de05071b63ed84a"
     },
     "streams": {
       "publisher": "경기도 광주시",
@@ -209,7 +184,7 @@
       "archive": "source/sinhyeon-streams.geojson.gz",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "fb7b748666cbaf2a857e5d6634389f7b7009f7e402c7233238824c9b848cb061"
+      "sha256": "f5a7b1cb5f35ddf6ab34b215a6de0bd816c51ed3ff46061171a957745e0266be"
     },
     "land_cover": {
       "file": "sinhyeon-land-cover.geojson.gz",
@@ -220,7 +195,7 @@
       "license": "CC BY 4.0",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "a5c14266cd4b1326feed074acad1e945df62aa4f5abf3f6d4aef8e06746f20aa"
+      "sha256": "834f0ada69872597aad458e50f5ae8d39b810450256c50ad50673231af0d9ad3"
     }
   }
 }

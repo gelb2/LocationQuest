@@ -18,7 +18,10 @@ test('every region records its raw files, commands and the scene they made', () 
     assert.equal(entry.manifest, hash(manifest), id + ' manifest');
     assert.equal(entry.revision, JSON.parse(manifest).revision, id);
     assert.deepEqual(entry.layers, Object.fromEntries(Object.entries(layers).map(([name, layer]) => [name, layer.sha256])), id);
-    assert.ok(entry.commands.at(-1).includes(`build_scene.py --catalog geodata/${id}.json`), id);
+    assert.ok(entry.commands.some(command => command.includes(`build_scene.py --catalog geodata/${id}.json`)), id);
+    // The surroundings fetched after the region opens belong to this same scene.
+    const ring = new URL(`../public/rings/${id}/manifest.json`, import.meta.url);
+    if (existsSync(ring)) assert.equal(entry.ring, hash(readFileSync(ring)), id + ' surroundings');
     for (const [name, digest] of Object.entries(entry.raw)) {
       assert.ok(builds.files[name], `${id}: ${name} is missing from the files table`);
       assert.match(digest, /^[a-f0-9]{64}$/);

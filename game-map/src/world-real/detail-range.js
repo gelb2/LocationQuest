@@ -42,23 +42,31 @@ export function cutIntoSquares(mesh) {
 }
 
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
-export function makeDetailRange(world, compact) {
-  const reach = compact ? 150 : 320, step = 14, found = [], squares = [], crowds = [];
-  world.traverse(mesh => { if (mesh.isMesh && detailNames.has(mesh.name)) found.push(mesh); });
-  for (const mesh of found) {
-    if (mesh.isInstancedMesh) {
-      crowds.push({ mesh, matrices: mesh.instanceMatrix.array.slice(), colors: mesh.instanceColor?.array.slice(), total: mesh.count });
-      mesh.frustumCulled = false;
-      continue;
+export function makeDetailRange(world) {
+  const reach = 320, step = 14, squares = [], crowds = [];
+  /** Takes in the small parts under `root`. Parts built after the first frame join the same way. */
+  function add(root) {
+    const found = [], joined = [];
+    root.traverse(mesh => { if (mesh.isMesh && detailNames.has(mesh.name)) found.push(mesh); });
+    for (const mesh of found) {
+      if (mesh.isInstancedMesh) {
+        crowds.push({ mesh, matrices: mesh.instanceMatrix.array.slice(), colors: mesh.instanceColor?.array.slice(), total: mesh.count });
+        mesh.frustumCulled = false;
+        joined.push(mesh);
+        continue;
+      }
+      const parts = cutIntoSquares(mesh);
+      mesh.parent.add(...parts);
+      mesh.removeFromParent();
+      squares.push(...parts);
+      joined.push(...parts);
     }
-    const parts = cutIntoSquares(mesh);
-    mesh.parent.add(...parts);
-    mesh.removeFromParent();
-    squares.push(...parts);
+    // The river mirror draws layer 0 only.
+    for (const { layers } of joined) layers.set(detailLayer);
+    anchor.set(Infinity, 0, 0);
   }
-  // The river mirror draws layer 0 only.
-  for (const { layers } of [...squares, ...crowds.map(crowd => crowd.mesh)]) layers.set(detailLayer);
   const anchor = new THREE.Vector3(Infinity, 0, 0), eye = new THREE.Vector3();
+  add(world);
   const posts = new Set(['Utility poles', 'Street posts', 'Street lamps', 'Signal light', 'Street boxes', 'Car paint']);
   let wasClose, sight, coming = [];
 
@@ -81,7 +89,8 @@ export function makeDetailRange(world, compact) {
     let count = 0;
     for (let i = 0; i < total && !(all && to < 200); i++) {
       const away = Math.hypot(matrices[i * 16 + 12] - eye.x, matrices[i * 16 + 14] - eye.z);
-      if (!all && (away < from || away >= (to > 1000 ? to : Math.min(to, reach)) || (sight && posts.has(mesh.name) && blocks(matrices[i * 16 + 12], matrices[i * 16 + 14])))) continue;
+      // From above the distance is counted from where the camera looks.
+      if (all ? away >= reach : away < from || away >= (to > 1000 ? to : Math.min(to, reach)) || (sight && posts.has(mesh.name) && blocks(matrices[i * 16 + 12], matrices[i * 16 + 14]))) continue;
       mesh.instanceMatrix.array.set(matrices.subarray(i * 16, i * 16 + 16), count * 16);
       if (colors) mesh.instanceColor.array.set(colors.subarray(i * 3, i * 3 + 3), count * 3);
       count++;
@@ -99,6 +108,7 @@ export function makeDetailRange(world, compact) {
   }
 
   return {
+    add,
     keepClear(from, to) {
       const length = from && Math.hypot(to.x - from.x, to.z - from.z);
       sight = from && [from.x, from.z, (to.x - from.x) / length, (to.z - from.z) / length, length];
@@ -107,11 +117,11 @@ export function makeDetailRange(world, compact) {
       coming = from ? crowds.filter(({ mesh, matrices, total }) => mesh.userData.make
         && Array.from({ length: total }, (_, i) => Math.hypot(matrices[i * 16 + 12] - from.x, matrices[i * 16 + 14] - from.z)).some(away => away < Math.min(mesh.userData.range?.[1] ?? reach, reach))) : [];
     },
-    update(camera) {
+    update(camera, target) {
       if (coming.length) build(coming.shift().mesh);
       const close = camera.isPerspectiveCamera;
-      eye.copy(camera.position);
-      if (close === wasClose && (!close || eye.distanceTo(anchor) < step)) {
+      eye.copy(close ? camera.position : target);
+      if (close === wasClose && eye.distanceTo(anchor) < step) {
         if (!close) showDetails(camera.zoom > 2.2);
         return;
       }

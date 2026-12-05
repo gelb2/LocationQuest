@@ -24,6 +24,15 @@ export function makeMappedWater(data, options) {
   return {
     meshes: parts.map(part => part.mesh),
     tick: (...now) => parts.forEach(part => part.tick(...now)),
+    /** A step of the frame budget: the river mirror is drawn every third frame. */
+    lower() {
+      for (const { mesh } of parts) {
+        if (!mesh.isReflector) continue;
+        const draw = mesh.onBeforeRender;
+        let count = 0;
+        mesh.onBeforeRender = (...args) => { if (count++ % 3 === 0) draw.apply(mesh, args); };
+      }
+    },
     light: profile => parts.forEach(part => part.light(profile)),
     dispose() {
       for (const { mesh } of parts) if (mesh.isReflector) mesh.dispose();
@@ -32,8 +41,8 @@ export function makeMappedWater(data, options) {
   };
 }
 
-function waterSurface(data, polygons, { reflection, resolution, compact, bedColor, materialLayers, normalTexture, level }) {
-  const geometry=waterGeometry(polygons, compact ? 13 : 8, data.manifest.bounds, level);
+function waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level }) {
+  const geometry=waterGeometry(polygons, 8, data.manifest.bounds, level);
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
     name:'GyeonganSurveyWater',

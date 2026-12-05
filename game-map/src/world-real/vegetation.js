@@ -98,10 +98,10 @@ function farMaterial(target, nearTrees, shadow, sharp) {
 }
 
 /** Every tree of the map. Trees near the eye are modelled, the rest are one picture each. `rowsOfTrees` holds x, y, z, spread, height, turn, variant and tint. */
-export function makeTrees(group, renderer, rowsOfTrees, compact) {
-  const models = treeModels(compact), pictures = leafPictures(), target = farPictures(renderer, models, pictures);
-  const reach = compact ? 46 : 82, nearTrees = new THREE.Vector3(0, 0, -1), sway = { value: 0 }, ahead = new THREE.Vector3();
-  const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, false, !compact), rowsOfTrees.length);
+export function makeTrees(group, renderer, rowsOfTrees) {
+  const models = treeModels(), pictures = leafPictures(), target = farPictures(renderer, models, pictures);
+  const reach = 82, nearTrees = new THREE.Vector3(0, 0, -1), sway = { value: 0 }, ahead = new THREE.Vector3();
+  const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, false, true), rowsOfTrees.length);
   far.customDepthMaterial = farMaterial(target, nearTrees, true);
   far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
   const model = new THREE.Object3D(), tint = new THREE.Color();
@@ -120,7 +120,7 @@ export function makeTrees(group, renderer, rowsOfTrees, compact) {
   group.add(far);
 
   const bark = new THREE.MeshStandardMaterial({ color: '#75664f', roughness: .95 });
-  const leaf = new THREE.MeshStandardMaterial({ ...pictures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide, roughness: .78, alphaToCoverage: !compact });
+  const leaf = new THREE.MeshStandardMaterial({ ...pictures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide, roughness: .78, alphaToCoverage: true });
   leaf.onBeforeCompile = shader => {
     shader.uniforms.sway = sway;
     shader.vertexShader = 'uniform float sway;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>

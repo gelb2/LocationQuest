@@ -26,7 +26,7 @@ function figure() {
 }
 
 /** People on the footways. They are dressing and do not show how busy a street is. */
-export function makeWalkers(group, data, ground, compact) {
+export function makeWalkers(group, data, ground) {
   const footway = areaIndex(data.street.roadSurfaces.filter(shape => shape.role === 'sidewalk')), walks = [];
   for (const road of data.mobility.roads) for (const { path, widthM } of road.middles ?? []) for (const side of [-1, 1]) {
     const line = aside(path, side * (widthM / 2 + 1)), marks = [0];
@@ -34,7 +34,7 @@ export function makeWalkers(group, data, ground, compact) {
     line.slice(1).forEach(([x, z], index) => marks.push(marks[index] + Math.hypot(x - line[index][0], z - line[index][1])));
     if (marks.at(-1) > 22) walks.push({ line, marks, length: marks.at(-1) });
   }
-  const people = walks.flatMap((walk, index) => Array.from({ length: Math.ceil(walk.length / (compact ? 130 : 60)) }, (_, one) => ({ walk, start: one * 41 + index * 17 % 60, speed: 1.05 + (index + one) % 5 * .09, wide: ((index * 3 + one) % 5 - 2) * .16 })));
+  const people = walks.flatMap((walk, index) => Array.from({ length: Math.ceil(walk.length / 60) }, (_, one) => ({ walk, start: one * 41 + index * 17 % 60, speed: 1.05 + (index + one) % 5 * .09, wide: ((index * 3 + one) % 5 - 2) * .16 })));
   if (!people.length) return () => {};
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), time = { value: 0 };
   material.onBeforeCompile = shader => {

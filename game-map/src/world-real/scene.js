@@ -21,6 +21,8 @@ import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { sceneResources } from '../webgl-resources.js';
 import { makeDetailRange } from './detail-range.js';
+import { opensWithRegion } from '../mapped/region-box.js';
+import { limitReach, reachAround } from './draw-reach.js';
 import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlans, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
@@ -39,8 +41,6 @@ import { assembleGreenhouses } from './greenhouses.js';
 import { roadHeight } from './road-height.js';
 import { makeTraffic } from './traffic.js';
 import { makeWalkers } from './walkers.js';
-import { assembleSurroundings } from './surroundings.js';
-import { groundAround } from '../mapped/surroundings.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
@@ -55,16 +55,30 @@ import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildi
 import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
 import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
 
-export async function buildScene(renderer, data, { compact, reflection, ground, lifetime, signal, time }) {
+/** The roads, footways, car parks and buildings within reach of fixtures around the region. Shop fronts and roof details stop there too. */
+function nearRegion(data) {
+  const { focus } = data.manifest;
+  if (!focus) return data;
+  const [west, north, east, south] = focus, within = more => ({ point: [x, z] }) => x > west - more && x < east + more && z > north - more && z < south + more;
+  const inside = within(fixtureReach);
+  return { ...data, mobility: { ...data.mobility, roads: data.mobility.roads.filter(inside) }, structures: { ...data.structures, buildings: data.structures.buildings.filter(within(fixtureReach + 60)) },
+    street: { ...data.street, roadSurfaces: data.street.roadSurfaces.filter(inside), parkingLots: data.street.parkingLots.filter(inside) } };
+}
+// The street fixtures of a region reach this far beyond it. NEAR in tools/geography/collect_region.py
+const fixtureReach = 330;
+
+export async function buildScene(renderer, data, { reflection, ground, lifetime, signal, time }) {
   const scene = new THREE.Scene();
   const resources = sceneResources(scene);
   lifetime.defer(() => resources.release());
-  const mats = await mappedMaterials(renderer, data, compact);
+  const mats = await mappedMaterials(renderer, data);
   resources.useMaterials(Object.values(mats).filter(value => value.isMaterial || Array.isArray(value)));
   signal?.throwIfAborted();
 
   const world = new THREE.Group();
   scene.add(world);
+  // Parked and moving cars and people only show near a camera, and the camera stays over the region.
+  const local = nearRegion(data);
   const terminal = terminalPlan(data.structures.buildings);
   const hospital = hospitalPlan(data.structures.buildings);
   const gaTower = gaTowerPlan(data.structures.buildings);
@@ -80,15 +94,20 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const apron = data.mobility.roads.find(road => road.role === 'terminal_paving');
   const apronZ = apron?.ring.map(([, z]) => z);
   const apronSpan = apronZ && [Math.min(...apronZ), Math.max(...apronZ)];
-  world.add(terrainMesh(data.elevation, mats.terrain, { surface: terrainAt, boxes: grade.boxes, streetPatches: frontage ? [frontage.box] : [] }));
+  const opens = opensWithRegion(data), approach = { surface: terrainAt, boxes: grade.boxes, streetPatches: frontage ? [frontage.box] : [] };
+  world.add(terrainMesh(data.elevation, mats.terrain, approach, undefined, opens));
   assembleRoads(world, data, roadAt, mats);
   const fronts = civicPlans(data, roadAt), faced = facedBy(fronts);
   const surroundingBuildings = new THREE.Group();
   world.add(surroundingBuildings);
+  // The region is built before the first picture. Its surroundings arrive after it and are built one part per frame.
+  const later = [], shopLights = [], ringParts = [];
+  let sight = [];
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
-  assembleBuildingDetails(surroundingBuildings, data, replaced, faced, compact);
-  const shops = assembleGroundFloors(surroundingBuildings, data, terrainAt, replaced, faced, compact);
+  assembleBuildingDetails(surroundingBuildings, local, replaced, faced);
+  shopLights.push(assembleGroundFloors(surroundingBuildings, local, terrainAt, replaced, faced));
+  const shops = dusk => shopLights.forEach(light => light(dusk));
   // Only one region has an old town.
   const oldTown = data.structures.buildings.some(({ roof }) => roof === 'hanok') && await import('./hanok.js');
   // Only one has a split rock and a station.
@@ -98,7 +117,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const halls = oldTown ? oldTown.hanokPlans(data, terrainAt) : [];
   if (oldTown) oldTown.assembleOldTown(surroundingBuildings, data, terrainAt, mats, new Set(halls.map(plan => plan.id)), oldTown.inGate(halls));
   assembleGreenhouses(surroundingBuildings, data.structures.buildings);
-  assembleParking(world, data, terrainAt, mats.laneWhite, compact, inForecourt(fronts));
+  assembleParking(world, local, terrainAt, mats.laneWhite, inForecourt(fronts));
   if (hospital) {
     const exterior = hospitalMaterials(mats.street);
     resources.useMaterials(Object.values(exterior));
@@ -123,17 +142,16 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     ...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath),
   ], mats);
   const trees = data.vegetation.trees.map(tree => frontage?.treeAt(tree) ?? tree);
-  const around = groundAround(data.elevation, terrainAt);
+  const around = terrainAt;
   const grounds = groundsPlans(data, terrainAt), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets), atRock = gonjiam ? gonjiam.aroundRock(rocks) : () => false;
   const rows = treeRows(trees, woodland(data), around).filter(row => !overGrown(row) && !inParks(row) && !atRock(row));
   for (const row of treeRows([], shadeTrees(data, pockets), around)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
-  const planting = makeTrees(world, renderer, rows, compact);
+  const planting = makeTrees(world, renderer, rows);
   lifetime.defer(planting.dispose);
-  assembleSurroundings(scene, data, around, mats, { compact, anisotropy: renderer.capabilities.getMaxAnisotropy() });
   const stops = stopSites(data), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data), taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || atRock({ x: point[0], z: point[1] });
   const fixtures = assembleStreetObjects(world, data, roadAt, mats, stops, taken);
   const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
-  const prints = sheet.material(compact);
+  const prints = sheet.material();
   // What carries no light of its own uses the same picture.
   const near = { ...shared, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
   assembleBusStops(world, stops, roadAt, near);
@@ -143,23 +161,29 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   if (gonjiam) gonjiam.assembleGonjiam(world, rocks, stations, terrainAt, near);
   assemblePocketParks(world, pockets, terrainAt, near);
   assembleCrossings(world, data, near);
-  assembleFixtures(world, data, roadAt, compact, taken);
-  const traffic = makeTraffic(world, data, roadHeight(data, roadAt), compact);
-  const walkers = makeWalkers(world, data, roadAt, compact);
-  const birds = makeBirds(world, data, compact);
-  const cover = makeGroundCover(data, terrainAt, compact, pocketFloors(pockets));
-  world.add(cover.mesh);
+  assembleFixtures(world, data, roadAt, taken);
+  // Moving cars, people, birds and grass blades come in the first frames after the region shows.
+  let traffic = { light() {}, keepClear() {}, update() {} }, walkers = () => {}, birds = () => {}, cover = { update() {} };
+  later.push(group => {
+    traffic = makeTraffic(group, local, roadHeight(data, roadAt));
+    traffic.light(lampsOn);
+    traffic.keepClear(...sight);
+  }, group => { walkers = makeWalkers(group, local, roadAt); }, group => {
+    birds = makeBirds(group, data);
+    cover = makeGroundCover(data, terrainAt, pocketFloors(pockets));
+    group.add(cover.mesh);
+  });
   // Nothing grows on a street that a bridge carries over the bank.
   assembleShoreDetails(world, shoreDetails(data).filter(({ x, z }) => terrainAt(x, z) - ground(x, z) < .3 && !atBridge([x, z])), terrainAt);
   assembleBankJoin(world, data, terrainAt, mats.wetBank, mats.gardenWall);
 
-  const detailRange = makeDetailRange(world, compact);
+  const detailRange = makeDetailRange(world);
   // Cars, people and birds move inside their own instances. No object of the world moves as a whole.
   world.updateMatrixWorld(true);
   world.updateMatrixWorld = () => {};
 
   const water = makeMappedWater(data, {
-    reflection, compact, resolution: compact ? 320 : 640, bedColor: mats.riverbed, materialLayers: mats.detail,
+    reflection, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail,
   });
   lifetime.defer(() => water.dispose());
   for (const mesh of water.meshes) {
@@ -169,8 +193,9 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
 
   const shore = makeShoreHighlights(data);
   scene.add(shore.mesh);
-  const sky = riverSky(compact);
+  const sky = riverSky();
   scene.add(sky.mesh);
+  const reach = limitReach(scene);
   const reflections = [];
   if (terminal) {
     const { west } = terminal.sides;
@@ -178,7 +203,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       point: west.at(west.length * .62, terminal.floor + 10, .8),
       groundY: terminal.floor - .6,
       glazing: [exterior.glass],
-    }, compact));
+    }));
   }
   if (gaTower) {
     const { east } = gaTower.sides;
@@ -186,19 +211,25 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       point: east.at(east.length * .52, gaTower.floor + 12, .8),
       groundY: gaTower.floor - .4,
       glazing: [towerExterior.glass, towerExterior.reflectiveGlass],
-    }, compact));
+    }));
   }
   lifetime.defer(() => reflections.forEach(probe => probe.dispose()));
-  const shines = makeObjectReflections(data, compact, renderer.getPixelRatio(), replaced);
+  const shines = makeObjectReflections(data, renderer.getPixelRatio(), replaced);
   scene.add(shines.mesh);
-  const lighting = mappedLighting(scene, renderer, data.manifest.bounds, compact, ground);
+  const shown = data.manifest.focus ?? data.manifest.bounds;
+  const lighting = mappedLighting(scene, renderer, shown, ground);
   lifetime.defer(() => lighting.dispose());
 
-  const film = makeFilm(renderer, { compact, sun: lighting.sun, detail: mats.detail, river: mats.terrain.userData.extraTextures[0], bounds: data.manifest.bounds });
+  const film = makeFilm(renderer, { sun: lighting.sun, detail: mats.detail, river: mats.controls.texture, riverArea: mats.controls.area });
   lifetime.defer(film.dispose);
 
+  let lampsOn = false;
+  let lastProfile;
+  const ringLight = [];
   function light(time, profile, floor) {
-    const dusk = profile.lamps;
+    const dusk = lampsOn = profile.lamps;
+    lastProfile = profile;
+    for (const set of ringLight) set(profile);
     lighting.apply(time, profile, mats, water, sky);
     film.light(profile, floor, data.elevation.waterY);
     if (exterior) exterior.shop.emissiveIntensity = dusk ? .4 : 0;
@@ -224,9 +255,11 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     subjects: [...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, stations) : [])],
     /** Nothing that stands or drives in a street comes between an eye and what it looks at. */
     keepClear(eye, target) {
+      sight = [eye, target];
       traffic.keepClear(eye, target);
       detailRange.keepClear(eye, target);
       planting.keepClear(eye && eye.distanceTo(target));
+      for (const part of ringParts) part.keepClear?.(eye && eye.distanceTo(target));
     },
     wet: areaIndex(data.surface.water),
     walls: data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path),
@@ -235,19 +268,24 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       terminal && [terminal.item.id, terminal.floor + terminal.eave + 2], hospital && [hospital.item.id, hospital.upperRoof], gaTower && [gaTower.item.id, gaTower.roof],
     ].filter(Boolean)),
     streetViews: { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views },
-    compile(camera) {
+    /** Prepares every shader before the first picture. The browser compiles them side by side where it can. */
+    async compile(camera) {
       sky.follow(camera);
       lighting.follow(camera);
       shines.mesh.visible = true;
       try {
-        renderer.compile(scene, camera);
+        await renderer.compileAsync(scene, camera);
       } finally {
         shines.mesh.visible = false;
       }
     },
-    update(seconds, camera, reduced) {
+    update(seconds, camera, reduced, target) {
+      const end = reachAround(data.manifest.bounds, target);
+      reach.aim(target, end);
+      film.reach(end);
       const reflectionUpdated = updateStreetReflections(reflections, camera);
       water.tick(reduced ? 0 : seconds, camera.zoom);
+      for (const part of ringParts) part.update?.(seconds, camera, reduced);
       if (!reduced) shore.tick(seconds);
       traffic.update(reduced ? 0 : seconds);
       walkers(reduced ? 0 : seconds, camera);
@@ -255,11 +293,75 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
       shines.tick(reduced ? 0 : seconds, camera);
       planting.update(camera, reduced ? 0 : seconds);
       cover.update(camera);
-      detailRange.update(camera);
+      detailRange.update(camera, target);
       sky.follow(camera);
       lighting.follow(camera);
       return reflectionUpdated;
     },
     light,
+    /** Queues the surroundings fetched after the region opened. `merged` is the region with them. */
+    addRing(ring, merged) {
+      const own = { ...merged, surface: { ...merged.surface, ...ring.surface }, mobility: { ...merged.mobility, ...ring.mobility }, structures: ring.structures, vegetation: ring.vegetation, street: { ...merged.street, ...ring.street } };
+      later.push(
+        group => group.add(terrainMesh(data.elevation, mats.terrain, approach, undefined, (x, z) => !opens(x, z))),
+        () => mats.widen(merged),
+        group => {
+          assembleBuildings(group, ring.structures.buildings, mats, replaced);
+          assembleFoundations(group, ring.structures.buildings, terrainAt, mats.bridge, replaced);
+          assembleGreenhouses(group, ring.structures.buildings);
+        },
+        group => {
+          assembleBridges(group, ring.mobility.bridges, merged.surface.water, mats, data.elevation.waterY, ownRail(own));
+          assembleBridgeSupports(group, own, terrainAt, [...ring.mobility.bikePaths, ...ring.mobility.roads.filter(roadIsFootpath)], mats);
+        },
+        // Fixtures, shop fronts, roof details and parked cars around the region, all of which only show near a camera. One kind per frame.
+        group => assembleBuildingDetails(group, nearRegion(own), replaced, faced),
+        group => shopLights.push(assembleGroundFloors(group, nearRegion(own), terrainAt, replaced, faced)),
+        group => {
+          const more = assembleStreetObjects(group, { ...nearRegion(own), street: ring.street }, roadAt, mats, [], () => false);
+          more.light(lampsOn);
+          ringLight.push(profile => more.light(profile.lamps));
+        },
+        group => assembleFixtures(group, { ...nearRegion(own), street: ring.street }, roadAt, () => false),
+        group => assembleParking(group, nearRegion(own), terrainAt, mats.laneWhite, () => false),
+        group => {
+          if (!ring.surface.water.length) return;
+          // Water around the region follows its own land, so it mirrors only the sky.
+          const more = makeMappedWater(own, { reflection: false, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail });
+          group.add(...more.meshes);
+          ringParts.push({ update: (seconds, camera, reduced) => more.tick(reduced ? 0 : seconds, camera.zoom) });
+          more.light(lastProfile);
+          ringLight.push(more.light);
+          assembleBankJoin(group, own, terrainAt, mats.wetBank, mats.gardenWall);
+          assembleShoreDetails(group, shoreDetails(own), terrainAt);
+        },
+        group => {
+          const more = makeTrees(group, renderer, treeRows(ring.vegetation.trees, woodland(merged), terrainAt));
+          lifetime.defer(more.dispose);
+          ringParts.push({ update: (seconds, camera, reduced) => more.update(camera, reduced ? 0 : seconds), keepClear: more.keepClear });
+        },
+      );
+    },
+    /** Builds the next part of the surroundings. Returns whether more are waiting. */
+    grow() {
+      const task = later.shift();
+      if (!task) return false;
+      const group = new THREE.Group();
+      task(group);
+      if (group.children.length) {
+        world.add(group);
+        detailRange.add(group);
+        reach.add(group);
+        group.updateMatrixWorld(true);
+        shops(lampsOn);
+        renderer.shadowMap.needsUpdate = true;
+      }
+      return later.length > 0;
+    },
+    lower(step) {
+      if (step === 'reflection') water.lower();
+      else if (step === 'shadow') lighting.lower();
+      else film.lower(step);
+    },
   };
 }

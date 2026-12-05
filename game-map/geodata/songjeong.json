@@ -11,6 +11,7 @@
     37.4174
   ],
   "projection": "EPSG:5186",
+  "reachM": 800,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {
@@ -111,13 +112,13 @@
       "file": "songjeong-osm.osm.gz",
       "archive": "source/songjeong-osm.osm.gz",
       "catalog": "https://www.openstreetmap.org/copyright",
-      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2500,37.4134,127.2655,37.4214",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2409,37.4062,127.2746,37.4286",
       "publisher": "OpenStreetMap 기여자",
       "edition": "2026-12-05 KST snapshot",
       "license": "ODbL-1.0",
       "format": "osm-xml",
       "crs": "EPSG:4326",
-      "sha256": "8f82ab76fff03c9b59cdeae97b82ea0f7daf8d9c3f236acba5d8f0af53101250"
+      "sha256": "043b36f1b1114434a294f08b79ed72eae87cd659871e63b322bad3677b9b36eb"
     },
     "gis_buildings": {
       "file": "songjeong-gis-buildings.geojson.gz",
@@ -128,7 +129,7 @@
       "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "07126db5479bcb851f0c3ec5226d25ee2342ad0bdb949fe051bc15c329507f0c"
+      "sha256": "133e23b491261489ea9ccd1ccb1441d78e22351145c4c19310ada48c142c56fc"
     },
     "building_register": {
       "file": "songjeong-building-register.geojson.gz",
@@ -139,7 +140,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "101d722171a57c6a1158580ae29d2208b1cac79d5ad80d16fa013ad031b6f95c"
+      "sha256": "9e40011bada1a3b53dfb76ba48d5f7248c649be4450946fa2fcf6eebfc2d2f22"
     },
     "street_objects": {
       "file": "songjeong-street-objects.geojson.gz",
@@ -173,7 +174,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "6653ae8ec4b4ee335817c220d86c775982f9da456c9e45bcd1cfdc5181d1221a"
+      "sha256": "fb4b8fc584ecde787d307395a705e6e854deedc53c04c3bcd3fff22036a4e6c2"
     },
     "contours": {
       "file": "songjeong-contours.geojson.gz",
@@ -184,33 +185,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "05f14f2ab12629bf2b101a1b753624daa37efe297a747e4da25c249f2a75ee82"
-    },
-    "surroundings": {
-      "file": "songjeong-surroundings.geojson.gz",
-      "archive": "source/songjeong-surroundings.geojson.gz",
-      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
-      "catalogs": [
-        "https://www.data.go.kr/data/15120692/fileData.do",
-        "https://www.data.go.kr/data/15120688/fileData.do"
-      ],
-      "publisher": "경기도 광주시",
-      "edition": "등고선·도로면 2025-11-20",
-      "license": "이용허락범위 제한 없음",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "e288acc1838a9388637ff4d7e178467f951491dc10d9d83359c41f81410c4312"
-    },
-    "far_buildings": {
-      "file": "songjeong-far-buildings.geojson.gz",
-      "archive": "source/songjeong-far-buildings.geojson.gz",
-      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
-      "publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시",
-      "edition": "건물 2026-11-09 · 하천 2025-11-25",
-      "license": "CC BY",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "0e9013e16004024f1169ddf6f331a23a46865952bfbdcd0db47389b5ec59099a"
+      "sha256": "6a11afb4a89bee0e7b7b88928c949577721b1ef7097ea59f85fe193a7b869ee4"
     },
     "streams": {
       "publisher": "경기도 광주시",
@@ -221,7 +196,7 @@
       "archive": "source/songjeong-streams.geojson.gz",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "39e315f2b8cc717006f92bde69633fd8fa16c0181f505c447f737c2b23da5afc"
+      "sha256": "0c8861afc9e223a325d4733823eabe5300b664eb2e1cc8a3f63909f2ef2c9030"
     },
     "land_cover": {
       "file": "songjeong-land-cover.geojson.gz",
@@ -232,7 +207,7 @@
       "license": "CC BY 4.0",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "301269efcd83af87b5480e2dcafa67c659a03871d47dc92f7919e7437b678761"
+      "sha256": "a08daf2eb269e7845eb00124e946a82fd65a061a39f70593636a8e32a9419d00"
     }
   }
 }

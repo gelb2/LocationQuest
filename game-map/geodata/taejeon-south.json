@@ -11,6 +11,7 @@
     37.38
   ],
   "projection": "EPSG:5186",
+  "reachM": 800,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {
@@ -105,13 +106,13 @@
       "file": "taejeon-south-osm.osm.gz",
       "archive": "source/taejeon-south-osm.osm.gz",
       "catalog": "https://www.openstreetmap.org/copyright",
-      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2257,37.3748,127.2364,37.3851",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2167,37.3676,127.2454,37.3923",
       "publisher": "OpenStreetMap 기여자",
       "edition": "2026-12-05 KST snapshot",
       "license": "ODbL-1.0",
       "format": "osm-xml",
       "crs": "EPSG:4326",
-      "sha256": "ce548a90c88d8340babda3d8e62a3a563953cf7c871c1cf076a6b5f9ef04ea50"
+      "sha256": "ef3cb539990c3978d8716d6cd7d2e2adee7207631970c9e34cc824926bb5d19f"
     },
     "gis_buildings": {
       "file": "taejeon-south-gis-buildings.geojson.gz",
@@ -122,7 +123,7 @@
       "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "8c29146f8f4a55af2ded0b72f3f20040b67f4888f0672b025a414ef44e00ab45"
+      "sha256": "5de89afd4bfe91fe23287d39c420d342e3ef33d6924e90de4bc29eca8ecca6d5"
     },
     "building_register": {
       "file": "taejeon-south-building-register.geojson.gz",
@@ -133,7 +134,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "9c4d09c105cb1ebd84f96480074b9be738252bd38d42cdde78fcb4716a2dbe16"
+      "sha256": "1c52559e640eda3812facfa7237e27dc51b0c971cc939dc976b465951f7ca195"
     },
     "street_objects": {
       "file": "taejeon-south-street-objects.geojson.gz",
@@ -167,7 +168,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "a51a100ed4f9d0982d343d50ced72991943a56b54c9760378f23c6632b276048"
+      "sha256": "410a1726b105beb24e38ff5b1d945d4dc8fa68e2afd85a33181c630fe53867b5"
     },
     "contours": {
       "file": "taejeon-south-contours.geojson.gz",
@@ -178,33 +179,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "d0fdadea1d07d391355d777235b61f4aa220f9ab14cca0099dc6a79969dc57ff"
-    },
-    "surroundings": {
-      "file": "taejeon-south-surroundings.geojson.gz",
-      "archive": "source/taejeon-south-surroundings.geojson.gz",
-      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
-      "catalogs": [
-        "https://www.data.go.kr/data/15120692/fileData.do",
-        "https://www.data.go.kr/data/15120688/fileData.do"
-      ],
-      "publisher": "경기도 광주시",
-      "edition": "등고선·도로면 2025-11-20",
-      "license": "이용허락범위 제한 없음",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "4a1b6d56fe8d7967dc510736ac2adaad29fc5c443e8a30e64e4cc8f38b1732a9"
-    },
-    "far_buildings": {
-      "file": "taejeon-south-far-buildings.geojson.gz",
-      "archive": "source/taejeon-south-far-buildings.geojson.gz",
-      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
-      "publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시",
-      "edition": "건물 2026-11-09 · 하천 2025-11-25",
-      "license": "CC BY",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "a745a3414f80470e63592f8c691311c7216678eca444707e45e57e40a18e2ca3"
+      "sha256": "8619673947e1d319ad62d47f6396087b054ac03f23b04cdaf70aa36e36d139a8"
     },
     "streams": {
       "publisher": "경기도 광주시",
@@ -215,7 +190,7 @@
       "archive": "source/taejeon-south-streams.geojson.gz",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "27f32784ce3c2f2da359851c23ff32364296609df9317b5c96c13e3f8889dc62"
+      "sha256": "b94eedda3a6a3cb0ec3a0c12035890abccb5844317ab114897ad07713a247e9e"
     },
     "land_cover": {
       "file": "taejeon-south-land-cover.geojson.gz",
@@ -226,7 +201,7 @@
       "license": "CC BY 4.0",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "06748a2491fdcf7458ab6cc22925cdbba4dc448559f7b6aa905fda2dfe895862"
+      "sha256": "51357d04c458ba768626ee5da6211f5baa9f55eb274782925fcc32b55a7d01df"
     }
   }
 }

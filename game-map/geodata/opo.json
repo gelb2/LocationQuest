@@ -11,6 +11,7 @@
     37.3671
   ],
   "projection": "EPSG:5186",
+  "reachM": 800,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {
@@ -105,13 +106,13 @@
       "file": "opo-osm.osm.gz",
       "archive": "source/opo-osm.osm.gz",
       "catalog": "https://www.openstreetmap.org/copyright",
-      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2195,37.3602,127.2338,37.3741",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2105,37.3530,127.2428,37.3813",
       "publisher": "OpenStreetMap 기여자",
       "edition": "2026-12-05 KST snapshot",
       "license": "ODbL-1.0",
       "format": "osm-xml",
       "crs": "EPSG:4326",
-      "sha256": "7b836bbc798edf4bd6e5da7b37e97c3552253ce0d239764d2af53e1699c1b114"
+      "sha256": "34b349d432a20af0f8a0f9397acc99067613f3b258b034dbc01dc8654228d49a"
     },
     "gis_buildings": {
       "file": "opo-gis-buildings.geojson.gz",
@@ -122,7 +123,7 @@
       "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "28d986cf5ba246e8dde6e53130e25cd8047a613991ac0b06deac2e1bd790269b"
+      "sha256": "bfdcd0213ec1897a37bcce458d9a66e42a3314043a085dced60486936582259e"
     },
     "building_register": {
       "file": "opo-building-register.geojson.gz",
@@ -133,7 +134,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "17ac6254bff1c22cc8c00f7a1a5a94300ef97ff966e8085973dc278976639701"
+      "sha256": "ffb68c31e370fc9a16e68e127853bb79569ae31091ae5dec5e8acf5d4e530979"
     },
     "street_objects": {
       "file": "opo-street-objects.geojson.gz",
@@ -167,7 +168,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "05da28f487dc9419594c5caf5ee218099752aec85c68113e6db017c20e90eec4"
+      "sha256": "8787ce57b8301a9a66f973e24c78cf10d66a7ad38ef642090a0f9a85fdb23a20"
     },
     "contours": {
       "file": "opo-contours.geojson.gz",
@@ -178,33 +179,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "106964583b000e9b4f405e6f4989de140b33f4a7c539342ca33ecf6fcde9f6e2"
-    },
-    "surroundings": {
-      "file": "opo-surroundings.geojson.gz",
-      "archive": "source/opo-surroundings.geojson.gz",
-      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
-      "catalogs": [
-        "https://www.data.go.kr/data/15120692/fileData.do",
-        "https://www.data.go.kr/data/15120688/fileData.do"
-      ],
-      "publisher": "경기도 광주시",
-      "edition": "등고선·도로면 2025-11-20",
-      "license": "이용허락범위 제한 없음",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "afc83c35d4728a78688cf9aba4952b99459d0852541a0594d6b140ef94da7e0e"
-    },
-    "far_buildings": {
-      "file": "opo-far-buildings.geojson.gz",
-      "archive": "source/opo-far-buildings.geojson.gz",
-      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
-      "publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시",
-      "edition": "건물 2026-11-09 · 하천 2025-11-25",
-      "license": "CC BY",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "a86a17e52e113a4df6160f87544599c76b9957c6e63f82f3eb762f1ee1ac5021"
+      "sha256": "a89977957368d1243c5af5b1cdb8d3eb887f451fc88aa71a5bf98697432789f6"
     },
     "streams": {
       "publisher": "경기도 광주시",
@@ -215,7 +190,7 @@
       "archive": "source/opo-streams.geojson.gz",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "cca7e5635baaec569fbdd0844e3d5ed32e365798284585eb09448c9955e25934"
+      "sha256": "5b60a5573daf4556a7a41944a284bbea5c85a01c09a2a8972e0dd59314abade3"
     },
     "land_cover": {
       "file": "opo-land-cover.geojson.gz",
@@ -226,7 +201,7 @@
       "license": "CC BY 4.0",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "34e8d34ef41cda4a07eeca34b13dc39687cc6ad4f1df5ad0dc18ea6bd57934db"
+      "sha256": "302894894e2fd7922e60048a3be0e843e94759ecc1286bb4983a078b556c58ac"
     }
   }
 }

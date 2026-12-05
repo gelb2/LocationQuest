@@ -14,10 +14,11 @@ from vector_sources import OsmRegion
 from gwangjudaero import compile_frontage
 from official_buildings import build_official
 from street_layer import build_street
-from surroundings import build_surroundings
+from land_cover import build_cover
 
 PROJECT = Path(__file__).resolve().parents[2]
 LAYER_NAMES = ("elevation", "surface", "mobility", "structures", "vegetation", "places", "street")
+KEEP = 60  # metres around the region whose features open with it. The rest comes after the region shows.
 
 
 def compile_scene(catalog, cache, fetch):
@@ -39,7 +40,7 @@ def compile_scene(catalog, cache, fetch):
     street = build_street(inputs["street_objects"], frame, elevation, water, river, mobility)
     street["fences"] += city_walls(osm, frame)
     layers = {
-        "elevation": {**elevation.document(), "surroundings": build_surroundings(inputs, frame, elevation)},
+        "elevation": {**elevation.document(), "cover": build_cover(inputs, frame)},
         "surface": surface,
         "mobility": mobility,
         "structures": build_structures(osm, frame, elevation, water),
@@ -66,6 +67,8 @@ def compile_scene(catalog, cache, fetch):
     for label in LAYER_NAMES[1:]:
         for name, items in layers[label].items():
             layers[label][name] = [{key: value for key, value in item.items() if value is not None} for item in items]
+    layers, ring = split_ring(layers, frame) if spec.get("reachM") else (layers, None)
+    counts = {name: len(features) for label in LAYER_NAMES[1:] for name, features in layers[label].items()}
     contents = {name: encoded({"schemaVersion": 1, "layer": name, "data": data}) for name, data in layers.items()}
     checks = {name: sha256(data).hexdigest() for name, data in contents.items()}
     release = sha256(encoded({"catalog": spec, "layers": checks})).hexdigest()
@@ -73,14 +76,35 @@ def compile_scene(catalog, cache, fetch):
     manifest = {
         "schemaVersion": 1, "id": spec["id"], "revision": release,
         "projection": spec["projection"], "originWgs84": spec["origin"], "bboxWgs84": spec["bbox"],
-        "bounds": [round(value, 2) for value in frame.extent.bounds],
+        "bounds": [round(value, 2) for value in frame.extent.bounds], "focus": [round(value, 2) for value in frame.focus.bounds],
         "axes": {"x": "east", "y": "up", "z": "south"}, "units": "m",
         "layers": {
             name: {"file": files[name], "sha256": checks[name], "bytes": len(contents[name])} for name in LAYER_NAMES
         },
         "sources": sources, "counts": counts,
     }
-    return manifest, {"manifest.json": encoded(manifest), **{files[name]: contents[name] for name in LAYER_NAMES}}
+    return manifest, {"manifest.json": encoded(manifest), **{files[name]: contents[name] for name in LAYER_NAMES}}, ring and ring_files(spec, ring, release)
+
+
+def split_ring(layers, frame):
+    """What lies past the fixtures around the region goes to a second set of files that the map fetches after it opens."""
+    west, north, east, south = frame.focus.bounds
+    west, north, east, south = west - KEEP, north - KEEP, east + KEEP, south + KEEP
+    def near(item):
+        points = item.get("ring") or [item["point"]]
+        return min(x for x, _ in points) < east and max(x for x, _ in points) > west and min(z for _, z in points) < south and max(z for _, z in points) > north
+    core = {label: data if label in ("elevation", "places") else {name: [item for item in items if near(item)] for name, items in data.items()} for label, data in layers.items()}
+    ring = {label: {name: [item for item in items if not near(item)] for name, items in data.items()} for label, data in layers.items() if label not in ("elevation", "places")}
+    return core, ring
+
+
+def ring_files(spec, ring, release):
+    contents = {name: encoded({"schemaVersion": 1, "layer": name, "data": data}) for name, data in ring.items()}
+    files = {name: f"{name}-{sha256(data).hexdigest()[:12]}.json" for name, data in contents.items()}
+    manifest = {"schemaVersion": 1, "id": spec["id"], "scene": release,
+                "layers": {name: {"file": files[name], "sha256": sha256(contents[name]).hexdigest(), "bytes": len(contents[name])} for name in contents},
+                "counts": {name: len(features) for data in ring.values() for name, features in data.items()}}
+    return {"manifest.json": encoded(manifest), **{files[name]: contents[name] for name in contents}}
 
 
 def main():
@@ -90,8 +114,10 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--fetch", action="store_true")
     args = parser.parse_args()
-    manifest, files = compile_scene(args.catalog, args.cache, args.fetch)
+    manifest, files, ring = compile_scene(args.catalog, args.cache, args.fetch)
     publish(args.output, files)
+    if ring:
+        publish(args.output.with_name(args.output.name + "-ring"), ring)
     print(json.dumps({"revision": manifest["revision"], "counts": manifest["counts"]}, ensure_ascii=False))
 
 

@@ -4,22 +4,26 @@
 //   node game-map/tools/capture.mjs stills <folder> [regex] [dawn|day|dusk|night]
 //     the place pictures of db/places, named like public/places, and contact sheets of 21 pictures.
 //     Without a light each picture takes the one recorded in geodata/builds.json: midday for the listed ones, else dawn.
-//   node game-map/tools/capture.mjs phone 'region=gonjiam' 'spot=37.3459,127.342'
-//     390×844 at 3x with the CPU slowed four times: time until the places show, bytes, frame measure and heap
+//   node game-map/tools/capture.mjs phone 'region=gonjiam' 'spot=37.3459,127.342' 'desk:region=gonjiam'
+//     390×844 at 3x with the CPU slowed four times (desk: 1262×752 at full speed): time until the places show, bytes as sent and as gzip,
+//     frame gaps p95 during the first 3.4 s (the descent to a spot) and after landing, one picture drawn and read back alone, heap
 import { createReadStream, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 
 const root = new URL('../../', import.meta.url).pathname, served = join(root, 'public');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
+const zipped = new Map();
 const server = createServer((request, response) => {
   // The app answers this for a visitor without a session.
   if (request.url.startsWith('/api/me/')) return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"places":[]}');
   const file = join(served, normalize(decodeURIComponent(request.url.split('?')[0])));
   try {
     const { size } = statSync(file);
+    if (!zipped.has(request.url.split('?')[0])) zipped.set(request.url.split('?')[0], /\.(webp|png|jpg|glb)$/.test(file) ? size : gzipSync(readFileSync(file)).length);
     response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Content-Length': size });
     createReadStream(file).pipe(response);
   } catch { response.writeHead(404).end(); }
@@ -74,21 +78,59 @@ if (command === 'look') {
   for (let n = 0; n * 21 < tiles.length; n++) await sheet(tiles.slice(n * 21, n * 21 + 21), 600, 325, 3, join(out, `sheet-${n}.jpg`));
   console.log(jobs.length, 'pictures', out);
 } else if (command === 'phone') {
+  // Frame gaps come from the page's own animation frames, so they hold whatever the map draws.
+  const gaps = (page, ms) => page.evaluate(ms => new Promise(done => {
+    const list = [];
+    let last;
+    const step = now => { if (last !== undefined) list.push(now - last); last = now; if (list.length && list.reduce((a, b) => a + b) > ms) done(list.sort((a, b) => a - b)); else requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }), ms);
+  const p95 = list => list[Math.ceil(list.length * .95) - 1]?.toFixed(1);
   for (const query of rest) {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await context.newPage();
+    const desk = query.startsWith('desk:'), context = await browser.newContext(desk ? { viewport: { width: 1262, height: 752 } } : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    // One frame drawn and read back alone: the time of one picture, its GPU part included.
+    await page.addInitScript(() => {
+      const ask = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = draw => { if (window.__hold) { window.__draws.push(draw); return 1; } return ask(draw); };
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, options) { const context = get.call(this, kind, options); if (/webgl/.test(kind) && context) window.__gl = context; return context; };
+    });
     const cdp = await context.newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    if (!desk) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await cdp.send('Network.enable');
     let bytes = 0;
+    const urls = new Map();
+    cdp.on('Network.requestWillBeSent', event => urls.set(event.requestId, event.request.url));
     cdp.on('Network.loadingFinished', event => { bytes += event.encodedDataLength; });
     page.on('pageerror', error => console.log('ERR', error.message));
     const start = Date.now();
-    await page.goto(map('measure=1&view=3d&name=x&' + query));
+    await page.goto(map('measure=1&view=3d&name=x&' + query.replace(/^desk:/, '')));
     await opened(page);
-    const ready = Date.now() - start;
-    await page.waitForTimeout(9500);
+    const ready = Date.now() - start, early = await gaps(page, 3400);
+    await page.waitForTimeout(6000);
+    const late = await gaps(page, 4000);
+    const scene = await page.evaluate(() => {
+      window.__draws = [];
+      window.__hold = true;
+      return new Promise(done => setTimeout(() => {
+        const gl = window.__gl, pixel = new Uint8Array(4), times = [];
+        let now = performance.now() + 1e5;
+        for (let i = 0; i < 40; i++) {
+          const draws = window.__draws.splice(0), at = performance.now();
+          for (const draw of draws) draw(now += 17);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+          times.push(performance.now() - at);
+        }
+        window.__hold = false;
+        times.sort((a, b) => a - b);
+        done([times[20], times[37]]);
+      }, 100));
+    });
     const heap = await page.evaluate(() => Math.round(performance.memory.usedJSHeapSize / 1e6));
-    console.log(query, '| 열림', ready, 'ms |', (bytes / 1e6).toFixed(2), 'MB |', await measure(page), '| 메모리', heap, 'MB');
+    const packed = [...urls.values()].reduce((sum, url) => sum + (zipped.get(new URL(url).pathname) ?? 0), 0);
+    console.log(query, '| 열림', ready, 'ms |', (bytes / 1e6).toFixed(2), 'MB, 압축 전송', (packed / 1e6).toFixed(2), 'MB | 처음 3.4초 p95', p95(early), 'ms | 9.5초 뒤 p95', p95(late), 'ms | 한 장면', scene.map(value => value.toFixed(1)).join('/'), 'ms |', await measure(page), '| 메모리', heap, 'MB');
     await context.close();
   }
 } else {

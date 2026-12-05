@@ -4,7 +4,7 @@ import { bankBands } from '../mapped/surface-detail.js';
 import { paintContactMask } from './contact-mask.js';
 import { woodland } from '../mapped/woodland.js';
 import { isTower } from '../mapped/spatial.js';
-import { coverCanvas } from './surroundings.js';
+import { coverCanvas } from '../mapped/land-cover.js';
 import { lanes, paintPlots, streetPlan } from './street-plan.js';
 
 function drawPolygon(ctx, feature) {
@@ -16,8 +16,7 @@ function drawPolygon(ctx, feature) {
   }
 }
 
-export function terrainControlTexture(data, width, streets, anisotropy) {
-  const [west, north, east, south] = data.manifest.bounds;
+export function terrainControlTexture(data, width, streets, anisotropy, [west, north, east, south] = data.manifest.bounds) {
   const area = new THREE.Vector4(west, north, east - west, south - north);
   const height = Math.ceil(width * area.w / area.z);
   const canvas = document.createElement('canvas');
@@ -50,7 +49,7 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
 
   // Satellite classes, 10 m apart, smoothed to the size of the mask.
   function drawCover(levels) {
-    const { cover } = data.elevation.surroundings, half = cover.pitch / 2;
+    const { cover } = data.elevation, half = cover.pitch / 2;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(coverCanvas(cover, key => [levels[key] ?? 0, levels[key] ?? 0, levels[key] ?? 0]),
       cover.origin[0] - half, cover.origin[1] - half, cover.cols * cover.pitch, cover.rows * cover.pitch);
@@ -165,5 +164,5 @@ export function terrainControlTexture(data, width, streets, anisotropy) {
   const texture = new THREE.DataTexture(pixels, width, height);
   texture.magFilter = texture.minFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
-  return { texture, area, paved, plan: streetPlan(data, streets, anisotropy), planTexel: area.z / streets };
+  return { texture, area, paved, plan: streetPlan(data, streets, anisotropy, [west, north, east, south]), planTexel: area.z / streets };
 }

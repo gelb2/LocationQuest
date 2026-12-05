@@ -11,6 +11,7 @@
     37.4158
   ],
   "projection": "EPSG:5186",
+  "reachM": 800,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {
@@ -99,13 +100,13 @@
       "file": "jiwol-osm.osm.gz",
       "archive": "source/jiwol-osm.osm.gz",
       "catalog": "https://www.openstreetmap.org/copyright",
-      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2855,37.4114,127.2977,37.4201",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2764,37.4042,127.3067,37.4273",
       "publisher": "OpenStreetMap 기여자",
       "edition": "2026-12-05 KST snapshot",
       "license": "ODbL-1.0",
       "format": "osm-xml",
       "crs": "EPSG:4326",
-      "sha256": "6c4e86f7ea4a30c4bc435b06cd9e46d80babbde878eed52cf1c48ede4dc7ec8a"
+      "sha256": "08bb89de56924b9e4363027c4e4c228a42f19a201a2eb87f4838a7c273a0fe2b"
     },
     "gis_buildings": {
       "file": "jiwol-gis-buildings.geojson.gz",
@@ -116,7 +117,7 @@
       "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "55dbf9248b3549b5316b479241879f038dc5e8f546b03f4433f1e75e364031c3"
+      "sha256": "fa189d62a7040ad751c8f94907166d92a5431f4c8b1688c64434da2498a6d143"
     },
     "building_register": {
       "file": "jiwol-building-register.geojson.gz",
@@ -127,7 +128,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "5dddd9a615f77637a5922472423cb2091af3f533243f87f8a1898a6b39b51448"
+      "sha256": "ca65b8f624d7432f4da3b9e964ab00140d5677b0bf0419c5f7a55d5b943c72c5"
     },
     "street_objects": {
       "file": "jiwol-street-objects.geojson.gz",
@@ -161,7 +162,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "cbf3e791429dc35c622048ce97bbe40f60b75f073f275b71cb2c31850837cad8"
+      "sha256": "a9885aa1cc101adcfda67c58eaf7f92562e08243a4d62edd72528cfe7cb10cb7"
     },
     "contours": {
       "file": "jiwol-contours.geojson.gz",
@@ -172,33 +173,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "239daa14ff41d97aea265fa4315eb515150538f185c7611dde8a93353f6e164a"
-    },
-    "surroundings": {
-      "file": "jiwol-surroundings.geojson.gz",
-      "archive": "source/jiwol-surroundings.geojson.gz",
-      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
-      "catalogs": [
-        "https://www.data.go.kr/data/15120692/fileData.do",
-        "https://www.data.go.kr/data/15120688/fileData.do"
-      ],
-      "publisher": "경기도 광주시",
-      "edition": "등고선·도로면 2025-11-20",
-      "license": "이용허락범위 제한 없음",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "ee8d1f26d01e886928a4ca1857c15cc9b1dbb8b4dfa5a1b036517f07cc1a3576"
-    },
-    "far_buildings": {
-      "file": "jiwol-far-buildings.geojson.gz",
-      "archive": "source/jiwol-far-buildings.geojson.gz",
-      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
-      "publisher": "국토교통부 GIS건물통합정보 · V-World · 경기도 광주시",
-      "edition": "건물 2026-11-09 · 하천 2025-11-25",
-      "license": "CC BY",
-      "format": "geojson",
-      "crs": "EPSG:4326",
-      "sha256": "f001fae1fe3ffef1ca5d449d94fdb2f4962fd61349e95ead674f09a7bfa60e4b"
+      "sha256": "c6550c3fcb67e70594b8b4706b69f217f48064a19a6ddd442b209decedef0d7e"
     },
     "streams": {
       "publisher": "경기도 광주시",
@@ -209,7 +184,7 @@
       "archive": "source/jiwol-streams.geojson.gz",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "d1f6cb1fa6bc4aa2f4a92766d72a74287e16463f2d06228a074f9f4a589e09b5"
+      "sha256": "ceb2a2c674e48ca1a5985d5adcc3663eb4f139bd778bce3ec3aab0d8332f1a0b"
     },
     "land_cover": {
       "file": "jiwol-land-cover.geojson.gz",
@@ -220,7 +195,7 @@
       "license": "CC BY 4.0",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "983d1829efc3344df767a455f8240ddd7695572976a45d6eb5a5ec88f8718f2b"
+      "sha256": "484d4a4b4151760e0696b3aa2bf3c33fbcdf790affaafd3bc0b23fab7948d116"
     }
   }
 }

@@ -30,8 +30,8 @@ function scatter(x, z) {
 }
 
 /** Grass around the close camera. Instances move with the view, so the map keeps one small mesh. */
-export function makeGroundCover(data, ground, compact, paved = []) {
-  const radius = compact ? 34 : 58;
+export function makeGroundCover(data, ground, paved = []) {
+  const radius = 58;
   const capacity = Math.ceil(Math.PI * (radius / spacing) ** 2 * 1.03);
   const mesh = new THREE.InstancedMesh(tuft(), new THREE.MeshLambertMaterial({ vertexColors: true }), capacity);
   mesh.name = 'Close grass';

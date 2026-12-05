@@ -18,8 +18,8 @@ function fill(ctx, shapes, color) {
 }
 
 /** One picture of every paved way: carriageways in red, footways in green, bicycle paths in blue. The ground is coloured from it. */
-export function streetPlan(data, width, anisotropy) {
-  const { bounds } = data.manifest, { street, mobility } = data;
+export function streetPlan(data, width, anisotropy, bounds = data.manifest.bounds) {
+  const { street, mobility } = data;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = Math.round(width * (bounds[3] - bounds[1]) / (bounds[2] - bounds[0]));

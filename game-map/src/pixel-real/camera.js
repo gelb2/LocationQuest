@@ -3,10 +3,10 @@ import { pixelProjection, steps, stepFor } from './projection.js';
 const near = steps.indexOf(1.2), close = steps.indexOf(.6);
 
 /** Where the picture looks. It moves by whole steps, so a pixel keeps its size at every zoom. */
-export function pixelCamera(canvas, bounds, ground = () => 0) {
-  const [x0, z0, x1, z1] = bounds, center = [(x0 + x1) / 2, (z0 + z1) / 2];
+export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds) {
+  const [x0, z0, x1, z1] = bounds, center = [(shown[0] + shown[2]) / 2, (shown[1] + shown[3]) / 2];
   let focus = center, step;
-  const at = () => step ?? stepFor(bounds, canvas.width, canvas.height);
+  const at = () => step ?? stepFor(shown, canvas.width, canvas.height);
   return {
     snapshot() {
       const metres = steps[at()], project = pixelProjection(metres), [x, y] = project(...focus, ground(...focus));

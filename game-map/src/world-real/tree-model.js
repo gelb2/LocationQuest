@@ -43,14 +43,13 @@ function tube(points, radii, sides) {
   return geometry;
 }
 
-function wood({ limbs }, compact) {
-  const at = (x, y, z) => new THREE.Vector3(x, y, z), sides = compact ? 5 : 7;
+function wood({ limbs }) {
+  const at = (x, y, z) => new THREE.Vector3(x, y, z), sides = 7;
   // A flared foot, then a trunk that thins towards the crown.
   const parts = [tube([at(0, -.03, 0), at(0, .02, 0), at(0, .10, 0), at(0, .34, 0), at(0, .80, 0)], [.085, .056, .042, .034, .010], sides)];
   for (const { root, tip: [x, y, z] } of limbs) {
     const start = at(0, root, 0), end = at(x, y, z), elbow = at(x * .42, root + (y - root) * .34, z * .42);
-    parts.push(tube([start, elbow, end], [.021, .014, .004], compact ? 3 : 5));
-    if (compact) continue;
+    parts.push(tube([start, elbow, end], [.021, .014, .004], 5));
     for (const side of [-1, 1]) {
       const reach = at(x + z * side * .45, y + .07, z - x * side * .45).multiplyScalar(.96);
       parts.push(tube([elbow, reach], [.010, .003], 3));
@@ -60,11 +59,11 @@ function wood({ limbs }, compact) {
 }
 
 /** Leaf sprays on the skin of a clump around every limb tip. Their normals follow the clump, so it is lit as one round mass. */
-function leaves({ limbs, crown }, compact) {
+function leaves({ limbs, crown }) {
   const clumps = [...limbs.map(({ tip }, index) => ({ at: tip, size: crown * (.92 + index % 3 * .07) })), { at: [0, .82, 0], size: crown * .95 }];
   const positions = [], normals = [], colors = [], uv = [], index = [];
   const spot = new THREE.Vector3(), out = new THREE.Vector3(), facing = new THREE.Quaternion(), corner = new THREE.Vector3(), normal = new THREE.Vector3();
-  const count = compact ? 8 : 19, flat = .42; // Half width over height of a usual tree, so clumps stay round.
+  const count = 19, flat = .42; // Half width over height of a usual tree, so clumps stay round.
   clumps.forEach(({ at: [cx, cy, cz], size }, clump) => {
     for (let piece = 0; piece < count; piece++) {
       const seed = hashId(`spray:${clump}:${piece}`), lift = 1 - (piece + .5) / count * 1.72, ring = Math.sqrt(Math.max(0, 1 - lift * lift));
@@ -72,7 +71,7 @@ function leaves({ limbs, crown }, compact) {
       const deep = .70 + seed % 100 / 320;
       spot.set(cx + out.x * size * deep, cy + out.y * size * flat * deep, cz + out.z * size * deep);
       facing.setFromUnitVectors(normal.set(0, 0, 1), corner.copy(out).add({ x: (seed >>> 4) % 10 / 9 - .5, y: (seed >>> 8) % 10 / 9 - .3, z: (seed >>> 12) % 10 / 9 - .5 }).normalize());
-      const wide = size * (compact ? 1.12 : .78) * (.85 + (seed >>> 16) % 10 / 30), turn = (seed >>> 20) % 628 / 100;
+      const wide = size * .78 * (.85 + (seed >>> 16) % 10 / 30), turn = (seed >>> 20) % 628 / 100;
       // Light reaches the top and the outside of the crown. The heart of it and its underside stay dark.
       const outer = Math.min(1, Math.hypot(spot.x, spot.z) / .85), height = Math.min(1, Math.max(0, (spot.y - .28) / .6));
       const shade = (.34 + .66 * Math.max(outer * .75, height)) * (.74 + .26 * (lift * .5 + .5));
@@ -97,7 +96,7 @@ function leaves({ limbs, crown }, compact) {
   return geometry;
 }
 
-export const treeModels = compact => skeletons.map(skeleton => ({ wood: wood(skeleton, compact), leaves: leaves(skeleton, compact) }));
+export const treeModels = () => skeletons.map(skeleton => ({ wood: wood(skeleton), leaves: leaves(skeleton) }));
 
 /** One twig with its leaves. Colour and outline are separate pictures, so no dark fringe shows between the leaves. */
 export function leafPictures() {

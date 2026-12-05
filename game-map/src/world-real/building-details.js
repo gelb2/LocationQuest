@@ -42,7 +42,7 @@ function wallServices(batches, item, seed, roofY, faced) {
 }
 
 /** Parapets, pipes and what stands on the roofs. */
-export function assembleBuildingDetails(group, data, replaced, faced, compact) {
+export function assembleBuildingDetails(group, data, replaced, faced) {
   const trims = new PaintedBatch();
   const copings = districtPalette.map(({ facade }) => trims.in('#' + new THREE.Color(facade).lerp(new THREE.Color('#b9b5aa'), .45).getHexString()));
   const batches = { ledge: trims.in('#aaa69b'), door: trims.in('#6b6860'), hut: trims.in('#b9aa95'), tank: trims.in('#c9a53c'), unit: trims.in('#c4c7c4'), pot: trims.in('#8a5a41'), leaf: trims.in('#5d7c3d'), tarp: trims.in('#2c5f9e'), solar: trims.in('#1c2740'), pipe: trims.in('#c8a02c'), fan: trims.in('#4b5052') };
@@ -59,7 +59,7 @@ export function assembleBuildingDetails(group, data, replaced, faced, compact) {
       if (!tiled && wall.length > 1.2) relief(batches.ledge, wall, 0, wall.length, roofY + .84, roofY + .90, -.20, .10);
       else relief(batches.ledge, wall, 0, wall.length, roofY - .12, roofY + .06, -.1, .38);
     }
-    if (longest && item.heightM > 4.5 && (!compact || seed % 3 === 0)) wallServices(batches, item, seed, roofY, faced);
+    if (longest && item.heightM > 4.5) wallServices(batches, item, seed, roofY, faced);
     const [x, z] = item.point;
     // Lift housings stand above the roofs of apartment towers.
     if (longest && isTower(item) && containsPoint(item, item.point)) {

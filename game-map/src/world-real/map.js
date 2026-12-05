@@ -14,9 +14,13 @@ import { frameShot, lightShot, nearShot } from './director.js';
 import { frameBudget } from './frame-budget.js';
 import { makeRouteLine } from './route-line.js';
 import { buildScene } from './scene.js';
+import { withRing } from '../mapped/load-scene.js';
 import { sceneLifetime } from '../webgl-resources.js';
 
-function firstFrame(renderer, world, camera) {
+// Phones report three device pixels per CSS pixel. Two keep text and edges sharp at a cost the frame budget can still lower.
+const startRatio = 2;
+
+async function firstFrame(renderer, world, camera) {
   let shaderError;
   renderer.debug.onShaderError = (gl, program, vert, frag) => {
     shaderError = new Error('지도 3D 재질을 컴파일할 수 없습니다.', {
@@ -26,21 +30,22 @@ function firstFrame(renderer, world, camera) {
   };
   try {
     renderer.setRenderTarget(world.film.picture);
-    world.compile(camera);
-    world.film.render(world.scene, camera, 0);
+    await world.compile(camera);
+    world.film.render(world.scene, camera, 0, camera.position);
     if (shaderError) throw shaderError;
   } finally {
     renderer.debug.onShaderError = null;
   }
 }
 
-export async function makeMappedWorld(stage, data, select, signal, time) {
-  const compact = stage.clientWidth < 660;
+export async function makeMappedWorld(stage, data, select, signal, time, ring) {
+  // Width only shapes the framing. Every screen starts with the same detail; the frame budget lowers it by measurement.
+  const narrow = stage.clientWidth < 660;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const view = new URLSearchParams(location.search);
-  const reflection = view.get('reflection') === 'plane' || (!compact && view.get('reflection') !== 'sky');
+  const reflection = view.get('reflection') !== 'sky';
   const ground = groundSampler(data.elevation);
-  const renderer = new THREE.WebGLRenderer({ antialias: !compact, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   const lifetime = sceneLifetime();
   lifetime.defer(() => {
     renderer.dispose();
@@ -49,13 +54,13 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
   });
 
   try {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 1.65));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, startRatio));
     renderer.toneMapping = THREE.CustomToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.domElement.setAttribute('aria-label', '3D 지형');
-    const world = await buildScene(renderer, data, { compact, reflection, ground, lifetime, signal, time });
+    const world = await buildScene(renderer, data, { reflection, ground, lifetime, signal, time });
     signal?.throwIfAborted();
     const measured = name => view.get('measure') === '1' ? view.get(name) : null;
     const still = view.get('still') === '1', street = measured('street'), given = measured('eye')?.split(',').map(Number);
@@ -72,17 +77,18 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
       },
     };
     const shots = shotsIn(data.manifest);
-    const cameras = mappedCamera(renderer.domElement, data.manifest.bounds, {
-      compact, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0),
+    // The camera stays over the region. Around it the map is drawn as far as the fog lets anything be seen.
+    const cameras = mappedCamera(renderer.domElement, data.manifest.focus ?? data.manifest.bounds, {
+      narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0),
       roofAt: space.topAt,
       shot(place) {
         const { x, y, z } = place, away = ({ point }) => Math.hypot(point[0] - x, point[1] - z);
         const own = shots.find(({ point }) => Math.hypot(point[0] - x, point[1] - z) < 1), rank = item => away(item) - (own && item.name === own.name && item.number === own.number ? 100 : 0);
         const near = world.subjects.filter(item => away(item) < item.reach).sort((a, b) => rank(a) - rank(b));
         // A gate has two fronts.
-        const shot = near.filter(item => item.point === near[0].point).map(item => nearShot(space, item, { narrow: compact, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
+        const shot = near.filter(item => item.point === near[0].point).map(item => nearShot(space, item, { narrow, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
         close = shot;
-        return shot ?? { eye: frameShot(space, [x, y, z], { narrow: compact }), target: [x, y, z] };
+        return shot ?? { eye: frameShot(space, [x, y, z], { narrow }), target: [x, y, z] };
       },
       changed() { dirty = true; measure?.reset(); },
     });
@@ -94,9 +100,9 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
       world.film.resize();
     }
     cameras.reset();
-    world.film.simplify(false);
     resize();
-    firstFrame(renderer, world, cameras.camera);
+    await firstFrame(renderer, world, cameras.camera);
+    signal?.throwIfAborted();
     stage.append(renderer.domElement);
 
     const route = makeRouteLine(world.scene, data, world.roadAt);
@@ -105,8 +111,27 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
     lifetime.defer(beacon.dispose);
     const markers = makeMarkers(stage, data.places.landmarks, select);
     lifetime.defer(markers.dispose);
+    // The surroundings are built one part per frame once the region shows.
+    let closed = false, growing = false;
+    lifetime.defer(() => { closed = true; });
+    const grow = () => {
+      // Nothing is built while the eye comes down to a place, so the descent stays smooth.
+      if (!closed && cameras.flying) return requestAnimationFrame(grow);
+      growing = !closed && world.grow();
+      dirty = true;
+      if (growing) requestAnimationFrame(grow);
+    };
+    const growLater = () => { if (!growing && !closed) { growing = true; requestAnimationFrame(grow); } };
+    growLater();
+    ring?.then(found => {
+      if (!found || closed) return;
+      world.addRing(found, withRing(data, found));
+      growLater();
+    });
     if (view.get('measure') === '1') {
       measure = measureRendering(stage, renderer, reflection ? '평면 반사' : '하늘 반사');
+      // Measuring tools read the triangles of each mesh from here.
+      window.__scene = world.scene;
       labelSample();
       lifetime.defer(measure.destroy);
     }
@@ -121,23 +146,27 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
     observer.observe(stage);
 
     const sharp = renderer.getPixelRatio();
-    const budget = frameBudget(sharp, ratio => {
-      world.film.simplify(ratio < sharp);
-      renderer.setPixelRatio(ratio);
-      resize();
-      dirty = true;
+    // Pixels go first, then the passes in the order of the rendering canon.
+    const budget = frameBudget(sharp, {
+      resize(ratio) {
+        renderer.setPixelRatio(ratio);
+        resize();
+        dirty = true;
+      },
+      steps: ['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); dirty = true; }),
     });
     lifetime.defer(runFrames(now => {
       cameras.update(now);
-      if (!dirty && (reduced || now - last < 30)) return;
+      // Water, cars and people move, so every frame is drawn unless motion is reduced.
+      if (!dirty && reduced) return;
       const camera = cameras.camera;
-      const reflectionUpdated = world.update(now * .001, camera, reduced);
+      const reflectionUpdated = world.update(now * .001, camera, reduced, cameras.target);
       route.follow(camera);
       const near = close && camera.isPerspectiveCamera;
       beacon.draw(near || still);
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
-      world.film.render(world.scene, camera, now * .001);
+      world.film.render(world.scene, camera, now * .001, cameras.target);
       markers.draw(camera, active, near);
       measure?.after();
       dirty = reflectionUpdated;
