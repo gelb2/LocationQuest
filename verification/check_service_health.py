@@ -10,7 +10,14 @@ from check_runtime_roles import WEB_ROLE, WORKER_ROLE
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def check_service_health(request, query, app_log, guarded_node, owner_env, worker_env):
+def check_service_health(request, query, app_log, guarded_node, owner_env, worker_env, cookie):
+    # Pages and API routes share one pool per server. Before, each bundle kept its own and held 8 connections.
+    # [참가자 동시 접속](../INFRASTRUCTURE-MIGRATION-CANON.md#참가자-동시-접속)
+    with ThreadPoolExecutor(12) as people:
+        answers = set(people.map(lambda n: request("GET", ("/", "/api/me/next")[n % 2], Cookie=cookie)[0], range(120)))
+    held = int(query(f"SELECT count(*) FROM pg_stat_activity WHERE usename = '{WEB_ROLE}'"))
+    assert answers == {200} and 0 < held <= 4, (answers, held)
+
     # A request can pick a connection the database has just closed.
     with ThreadPoolExecutor(4) as people:
         answers = people.map(lambda _: request("GET", "/api/rankings")[0], range(200))

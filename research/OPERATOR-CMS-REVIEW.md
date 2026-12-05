@@ -2,6 +2,8 @@
 
 [PRD LQ-07](../PRD.md#첫-시험-범위) · [적용 정본](../OPERATOR-SECURITY-CANON.md)
 
+2026-12-05 정정: 아래 Candidate 역할 설명은 `docs/admin-roles-release.md`와 `drizzle/0052_admin_roles.sql`의 설계다. 역할 검사 코드는 Web `8e8370a`(2026-10-14)에서 빠졌고 `05c46c7`과 현재 `76fe738`에는 없다. 현재 상태는 [Candidate CMS·원천 자료 파이프라인 진단](CANDIDATE-CMS-PIPELINE-REVIEW.md)에 있다.
+
 Candidate Web `05c46c7`의 `docs/admin-roles-release.md`, `drizzle/0052_admin_roles.sql`, `src/app/admin/(dash)/layout.tsx`와 허브 `a865aa8`의 `docs/canon/security-audit.md`, `infrastructure-backend.md`, `admin-mobile-shell.md`를 대조했다. Candidate는 편집·게시·접속 관리·최고관리자를 나누고, 서버가 현재 계정 역할을 읽는다. 권한 판본 확인, 마지막 최고관리자 보호와 감사 쓰기는 DB 함수에서 함께 처리한다. 관리자 셸 아래에서 업무 화면을 나누며 페이지와 실행 진입점도 권한을 확인한다.
 
 | 범위 | LocationQuest `cc2187b`에서 확인한 동작 | 반영할 차이 |

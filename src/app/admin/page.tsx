@@ -33,6 +33,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
       {reports && <li><a href="/admin/places">장소 관리</a>{reports.length > 0 && <strong>제보 {reports.length}건 대기</strong>}</li>}
       {reports && <li><Link href="/admin/outcomes">현장 결과</Link>{skipped.length > 0 && <strong>건너뛴 장소 {skipped.length}곳</strong>}</li>}
       {reports && <li><Link href="/admin/failures">현장 오류</Link></li>}
+      {(roles.includes('place_admin') || roles.includes('quest_editor')) && <li><Link href="/admin/sources">원천 자료</Link></li>}
       {(roles.includes('quest_editor') || roles.includes('quest_publisher')) && <li><Link href="/admin/quests">코스 관리</Link>{outdated.length > 0 && <strong>완주할 수 없는 코스 {outdated.length}개</strong>}</li>}
       {(roles.includes('quest_publisher') || roles.includes('super_admin')) && <li><Link href="/admin/programs">프로그램과 참가자</Link></li>}
       {roles.includes('super_admin') && <li><Link href="/admin/accounts">운영 권한 관리</Link></li>}

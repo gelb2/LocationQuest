@@ -572,7 +572,7 @@ def verify(port):
             check_photo_reuse(request, query, cookie)
             check_evidence_review(request, query, writes, origin, cookie, guarded_node, worker_env, PG["create_inspection_fixture"])
             check_worker_recovery(query, writes, guarded_node, worker_env, PG["create_inspection_fixture"])
-            check_service_health(request, query, app_log, guarded_node, owner_env, worker_env)
+            check_service_health(request, query, app_log, guarded_node, owner_env, worker_env, cookie)
             check_generated_course(request, query, writes, origin, cookie, Path(pg_socket).resolve() / "reviewed-course.json",
                                    guarded_node, owner_env)
             check_quest_cms(request, query, origin, cookie, fixture_id)
@@ -612,6 +612,7 @@ def verify(port):
             check_visitor_reads(request, query, origin, cookie)
             check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]))
             check_failures(request, query, origin, cookie, db_log)
+            from check_source_pipeline import check_source_pipeline; check_source_pipeline(request, query, origin, cookie, fixture_id, WEB_ROLE)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"
