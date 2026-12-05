@@ -3,7 +3,7 @@ import type { PoolClient } from 'pg'
 import { listPrograms } from '@/entities/program/web.server'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
-import type { DraftRevision, EditorialPlace, QuestDraft } from '../contract'
+import type { AssistSave, DraftRevision, EditorialPlace, QuestDraft } from '../contract'
 import { withEditorialTransaction } from './access'
 import { archiveInput, createInput, editInput, readInput } from './input'
 
@@ -68,9 +68,9 @@ const coursePage = 50
  */
 export async function listQuestWork(after?: string) {
   const [drafts, courses, programs, areas] = await Promise.all([
-    db().query<Pick<QuestDraft, 'id' | 'title' | 'areaCode' | 'state' | 'revision'> & { total: number }>(`SELECT draft_id AS id, title,
-      area_code AS "areaCode", state, revision, count(*) OVER ()::integer AS total FROM quest_course_drafts WHERE state = 'draft'
-      ORDER BY updated_at DESC, draft_id DESC LIMIT 50`),
+    db().query<Pick<QuestDraft, 'id' | 'title' | 'areaCode' | 'state' | 'revision' | 'origin' | 'originClient'> & { total: number }>(
+      `SELECT draft_id AS id, title, area_code AS "areaCode", state, revision, origin, origin_client AS "originClient",
+        count(*) OVER ()::integer AS total FROM quest_course_drafts WHERE state = 'draft' ORDER BY updated_at DESC, draft_id DESC LIMIT 50`),
     db().query<{ total: number; before: number; rows: { id: string; version: number; title: string | null; paused: boolean;
       distributionVersion: number }[] }>(
       `WITH listed AS (
@@ -89,8 +89,9 @@ export async function listQuestWork(after?: string) {
       ON version.place_version_id = place.current_public_version_id WHERE place.status = 'active' ORDER BY code LIMIT 100`),
   ])
   const found = courses.rows[0], rows = found.rows.slice(0, coursePage)
+  const saves = await assistSaves(drafts.rows.filter(draft => draft.origin === 'assist-mcp').map(draft => draft.id))
   return {
-    drafts: drafts.rows, draftTotal: drafts.rows[0]?.total ?? 0, programs, areas: areas.rows,
+    drafts: drafts.rows.map(draft => ({ ...draft, assist: saves.get(draft.id) ?? null })), draftTotal: drafts.rows[0]?.total ?? 0, programs, areas: areas.rows,
     courses: rows, courseTotal: found.total, courseBefore: found.before,
     nextCourse: found.rows.length > coursePage ? rows[rows.length - 1].id : undefined,
   }
@@ -112,6 +113,22 @@ export async function placeOptions(areaCode: string) {
      WHERE place.status = 'active' AND v.area_code = $1 ORDER BY v.name, place.place_id LIMIT 500`, [areaCode],
   )
   return rows
+}
+
+/**
+ * The operator MCP saves of these drafts: the first recorded save of each with its connection, the editor who approved it, and whether
+ * the connection has ended. The save and its record are written in one transaction, so a draft saved through MCP has one.
+ */
+export async function assistSaves(ids: string[]) {
+  if (!ids.length) return new Map<string, AssistSave>()
+  const { rows } = await db().query<AssistSave & { draftId: string }>(
+    `SELECT DISTINCT ON (e.draft_id) e.draft_id AS "draftId", g.grant_id AS "grantId",
+       coalesce(n.nickname, g.account_id::text) AS editor, g.created_at AS "approvedAt", e.created_at AS "savedAt",
+       g.expires_at AS "endsAt", coalesce(g.expires_at <= clock_timestamp(), false) AS ended, g.revoked_at AS "revokedAt"
+     FROM mcp_tool_events e JOIN mcp_grants g ON g.grant_id = e.grant_id LEFT JOIN account_credentials n ON n.account_id = g.account_id
+     WHERE e.draft_id = ANY ($1::uuid[]) AND e.resource = 'operator' AND e.tool = 'save_draft' AND e.outcome = 'ok'
+     ORDER BY e.draft_id, e.created_at, e.event_id`, [ids])
+  return new Map(rows.map(({ draftId, ...save }) => [draftId, save]))
 }
 
 /** Every saved revision of a draft, newest first, kept by the database in the same transaction as the save. */

@@ -33,7 +33,7 @@ def check_features_composer(request, query, origin, cookie, fixture_id, psql, pg
         assert check_feature(request, query, origin, cookie, place, feature, revision)[0] == 403
         query(f"INSERT INTO account_roles VALUES ('{player}', 'place_admin')")
         html = request("GET", "/admin/places/" + place, Cookie=cookie)[2]
-        assert "장소 특징" in html and "시설 · 두 자료 일치 · 현장 확인 전" in html and "SHA-256 " in html and "사진 찍고 확인하기" in html, html[-1500:]
+        assert "장소 특징" in html and "시설 · 두 자료 일치" in html and "<summary>근거 자료</summary>" in html and "SHA-256 " in html and "사진 찍고 확인하기" in html, html[-1500:]
         assert check_feature(request, query, origin, cookie, place, feature, revision, site="http://outside.invalid")[0] == 403
         assert send(request, f"/api/admin/places/{uuid.uuid4()}/features/{feature}", {"revision": revision, "outcome": "confirmed", **located(query, place)},
                     origin, cookie, photo())[0] == 404
