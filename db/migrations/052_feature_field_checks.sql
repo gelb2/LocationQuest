@@ -291,4 +291,4 @@ BEGIN
 END;
 $$;
 
-INSERT INTO schema_migrations (version) VALUES (51);
+INSERT INTO schema_migrations (version) VALUES (52);

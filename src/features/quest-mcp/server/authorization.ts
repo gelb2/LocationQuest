@@ -3,11 +3,14 @@ import { createHash, randomBytes } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
 import { webOrigin } from '@/shared/server/web-session/origin'
+import { clientMetadata, ClientMetadataRefused } from './client-metadata'
 
 // The authorization server of the game's own accounts for the participant's AI host. [인가 서버](../../../../USER-LLM-CANON.md#인가-서버)
 export const questReadScope = 'quest:read'
 export const questJoinScope = 'quest:join'
 export const personalScope = 'course:personal'
+/** The operator resource takes a token of exactly this and nothing of the participant's. [운영 MCP](../../../../USER-LLM-CANON.md#운영-mcp) */
+export const draftScope = 'cms:draft'
 /** The participant resource takes quest:read, alone or with quest:join and course:personal; nothing else (PRD LQ-02). Written in this order. */
 const participantScopes = [questReadScope, `${questReadScope} ${questJoinScope}`, `${questReadScope} ${personalScope}`,
   `${questReadScope} ${questJoinScope} ${personalScope}`]
@@ -51,7 +54,8 @@ export function mcpConfig() {
   const url = new URL(value)
   if (url.origin !== value || !(url.protocol === 'https:' || (url.protocol === 'http:' && loopback(url)))) return undefined
   return { origin: url.origin, host: url.host, issuer: url.origin, resource: url.origin + '/mcp',
-    metadata: url.origin + '/.well-known/oauth-protected-resource/mcp' }
+    metadata: url.origin + '/.well-known/oauth-protected-resource/mcp',
+    operatorResource: url.origin + '/mcp/operator', operatorMetadata: url.origin + '/.well-known/oauth-protected-resource/mcp/operator' }
 }
 export type McpConfig = NonNullable<ReturnType<typeof mcpConfig>>
 
@@ -74,13 +78,14 @@ export function authorizationMetadata(config: McpConfig) {
     code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none'],
     revocation_endpoint_auth_methods_supported: ['none'],
-    scopes_supported: [questReadScope, questJoinScope, personalScope],
+    scopes_supported: [questReadScope, questJoinScope, personalScope, draftScope],
     authorization_response_iss_parameter_supported: true,
+    client_id_metadata_document_supported: true,
   }
 }
 
 /** Redirect addresses are exact: HTTPS anywhere, plain HTTP only on this computer's loopback, no fragment. */
-function redirectAddress(value: unknown) {
+export function redirectAddress(value: unknown) {
   if (typeof value !== 'string' || value.length > 300) return undefined
   try {
     const url = new URL(value)
@@ -115,7 +120,34 @@ export async function registerClient(body: unknown) {
   }
 }
 
-export type AuthorizationRequest = { clientId: string; clientName: string; redirectUri: string; state?: string; challenge: string; scope: string }
+export type AuthorizationRequest = {
+  clientId: string; clientName: string; redirectUri: string; state?: string; challenge: string; scope: string; resource: string
+  /** The host of a metadata document client ID (CIMD); undefined for a registered client. */
+  clientHost?: string
+}
+
+/** A registered client, or the client a metadata document describes, kept in mcp_clients so its grants can name it. */
+async function knownClient(clientId: string) {
+  if (/^lqc_[A-Za-z0-9_-]{32}$/u.test(clientId)) {
+    const { rows: [client] } = await db().query<{ name: string; redirects: string[] }>(
+      'SELECT client_name AS name, redirect_uris AS redirects FROM mcp_clients WHERE client_id = $1', [clientId])
+    return client
+  }
+  if (!clientId.startsWith('https://')) return undefined
+  // A document read in the last 10 minutes by any server process is used as kept; otherwise it is fetched again.
+  const { rows: [kept] } = await db().query<{ name: string; redirects: string[] }>(
+    `SELECT client_name AS name, redirect_uris AS redirects FROM mcp_clients
+     WHERE client_id = $1 AND metadata_read_at > clock_timestamp() - interval '10 minutes'`, [clientId])
+  if (kept) return { ...kept, host: new URL(clientId).host }
+  try {
+    const found = await clientMetadata(clientId, { redirectAddress })
+    await db().query('SELECT mcp_keep_metadata_client($1, $2, $3)', [clientId, found.name, found.redirects])
+    return { name: found.name, redirects: found.redirects, host: new URL(clientId).host }
+  } catch (error) {
+    if (error instanceof ClientMetadataRefused) return undefined
+    throw error
+  }
+}
 
 /**
  * Checks an authorization request. Nothing goes back to the client before the participant answers: an unknown client or address
@@ -124,19 +156,23 @@ export type AuthorizationRequest = { clientId: string; clientName: string; redir
 export async function readAuthorizationRequest(config: McpConfig, search: URLSearchParams): Promise<{ request: AuthorizationRequest } | { error: string }> {
   const one = (key: string) => search.getAll(key).length === 1 ? search.get(key)! : undefined
   const clientId = one('client_id'), redirectUri = one('redirect_uri')
-  if (!clientId || !/^lqc_[A-Za-z0-9_-]{32}$/u.test(clientId) || !redirectUri || redirectUri.length > 300) return { error: 'invalid_client' }
-  const { rows: [client] } = await db().query<{ name: string; redirects: string[] }>(
-    'SELECT client_name AS name, redirect_uris AS redirects FROM mcp_clients WHERE client_id = $1', [clientId])
+  if (!clientId || clientId.length > 300 || !redirectUri || redirectUri.length > 300) return { error: 'invalid_client' }
+  const client = await knownClient(clientId)
   if (!client || !client.redirects.some(registered => sameRedirect(registered, redirectUri))) return { error: 'invalid_client' }
   const state = one('state')
   if (state !== undefined && state.length > 500) return { error: 'invalid_request' }
   if (one('response_type') !== 'code') return { error: 'unsupported_response_type' }
   const challenge = one('code_challenge')
   if (one('code_challenge_method') !== 'S256' || !challenge || !/^[A-Za-z0-9_-]{43}$/u.test(challenge)) return { error: 'invalid_request' }
-  if (one('resource') !== config.resource) return { error: 'invalid_target' }
-  const scope = participantScope(one('scope') ?? questReadScope)
+  const resource = one('resource'), asked = one('scope')
+  if (resource !== config.resource && resource !== config.operatorResource) return { error: 'invalid_target' }
+  const operator = resource === config.operatorResource
+  // Each resource takes its own scopes: the participant's quest scopes, or cms:draft alone.
+  const scope = operator ? ((asked ?? draftScope).trim() === draftScope ? draftScope : undefined) : participantScope(asked ?? questReadScope)
   if (!scope) return { error: 'invalid_scope' }
-  return { request: { clientId, clientName: client.name, redirectUri, state, challenge, scope } }
+  // The operator resource takes Claude's and ChatGPT's apps, or a client with a metadata document: not an address anyone registered.
+  if (operator && !('host' in client) && !knownHosts.includes(new URL(redirectUri).hostname)) return { error: 'unauthorized_client' }
+  return { request: { clientId, clientName: client.name, redirectUri, state, challenge, scope, resource, clientHost: 'host' in client ? client.host : undefined } }
 }
 
 /** What the connect screen shows about where the answer goes: the host first, and whether it is a known AI app's or this computer's. */
@@ -145,20 +181,32 @@ export function redirectFacts(redirectUri: string) {
   return { redirectHost: url.host, knownHost: knownHosts.includes(url.hostname), loopback: loopback(url) }
 }
 
+/** True when the account may connect an AI app to the operator resource: an editorial role and a registered authenticator app. */
+export async function operatorReady(accountId: string) {
+  const { rows: [row] } = await db().query<{ ready: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM account_roles WHERE account_id = $1 AND role IN ('quest_editor', 'quest_publisher'))
+       AND coalesce((SELECT operator_ready FROM account_credentials WHERE account_id = $1), false) AS ready`, [accountId])
+  return row.ready
+}
+
 /**
  * The participant's answer: a code for the client, or access_denied, both with `iss` (RFC 9207). `granted` is the part of the requested
- * scope the participant left on (joining can be switched off); quest:read always stays.
+ * scope the participant left on (joining can be switched off); quest:read always stays. Connecting the operator resource needs an
+ * editorial role, a registered authenticator app and its code within the last 30 minutes (PRD LQ-07).
  */
-export async function answerAuthorization(config: McpConfig, request: AuthorizationRequest, accountId: string, allow: boolean, granted?: string[]) {
-  const url = new URL(request.redirectUri)
-  const asked = request.scope.split(' ')
-  const scope = granted ? participantScope([questReadScope, ...granted.filter(part => asked.includes(part))].join(' ')) : request.scope
+export async function answerAuthorization(config: McpConfig, request: AuthorizationRequest, actor: { accountId: string; operatorVerified: boolean },
+  allow: boolean, granted?: string[]) {
+  const url = new URL(request.redirectUri), accountId = actor.accountId
+  const operator = request.resource === config.operatorResource, asked = request.scope.split(' ')
+  const scope = operator || !granted ? request.scope : participantScope([questReadScope, ...granted.filter(part => asked.includes(part))].join(' '))
   if (!scope) throw new HttpError(400, 'INVALID_SCOPE')
+  if (allow && operator && !actor.operatorVerified) throw new HttpError(403, 'OPERATOR_AUTH_REQUIRED')
+  if (allow && operator && !await operatorReady(accountId)) throw new HttpError(403, 'QUEST_OPERATOR_REQUIRED')
   if (allow) {
     const code = secret('lqo_')
     const { rows: [{ approved }] } = await db().query<{ approved: boolean }>(
       'SELECT mcp_approve($1, $2, $3, $4, $5, $6, $7) AS approved',
-      [accountId, request.clientId, config.resource, scope, request.redirectUri, request.challenge, digest(code)])
+      [accountId, request.clientId, request.resource, scope, request.redirectUri, request.challenge, digest(code)])
     if (!approved) throw new HttpError(400, 'INVALID_CLIENT')
     url.searchParams.set('code', code)
   } else {
@@ -183,8 +231,9 @@ export async function readForm(request: Request) {
 export async function issueTokens(config: McpConfig, form: URLSearchParams) {
   const one = (key: string) => form.getAll(key).length === 1 ? form.get(key)! : undefined
   const clientId = one('client_id') ?? ''
-  const resource = one('resource') ?? config.resource
-  if (resource !== config.resource) throw tokenError('invalid_target')
+  // RFC 8707: a request without `resource` gets the grant's own, which the database knows.
+  const named = one('resource'), resource = named ?? null
+  if (named !== undefined && named !== config.resource && named !== config.operatorResource) throw tokenError('invalid_target')
   const access = secret('lqa_'), refresh = secret('lqr_')
   let scope: string | null
   if (one('grant_type') === 'authorization_code') {
@@ -203,7 +252,10 @@ export async function issueTokens(config: McpConfig, form: URLSearchParams) {
     throw tokenError('unsupported_grant_type')
   }
   if (!scope) throw tokenError('invalid_grant')
-  return { access_token: access, token_type: 'Bearer', expires_in: accessSeconds, refresh_token: refresh, scope }
+  // An operator connection ends 12 hours after approval; its tokens do not outlive it, so expires_in is what is left.
+  const { rows: [{ seconds }] } = await db().query<{ seconds: number }>(
+    'SELECT coalesce(mcp_token_seconds($1), $2)::integer AS seconds', [digest(access), accessSeconds])
+  return { access_token: access, token_type: 'Bearer', expires_in: seconds, refresh_token: refresh, scope }
 }
 
 /** RFC 7009: an unknown token is not an error. */
@@ -213,16 +265,22 @@ export async function revokeToken(form: URLSearchParams) {
   await db().query('SELECT mcp_revoke($1, $2)', [digest(token), clientId])
 }
 
-/** The account behind an access token for this resource. The token comes only from the Authorization header. */
-export async function tokenAccount(config: McpConfig, request: Request) {
+export interface TokenActor { accountId: string; scope: string; client: string; clientId: string; grantId: string; redirects: string[] }
+
+/** The account behind an access token for a resource (the participant's by default). The token comes only from the Authorization header. */
+export async function tokenAccount(config: McpConfig, request: Request, resource = config.resource): Promise<TokenActor> {
   const token = request.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9._~+/=-]{16,2048})$/iu)?.[1]
   if (!token) throw new HttpError(401, 'AUTH_REQUIRED')
-  const { rows: [found] } = await db().query<{ accountId: string; scope: string; client: string }>(
-    `SELECT token.account_id AS "accountId", token.scope, client.client_name AS client
-     FROM mcp_token_account($1, $2) token JOIN mcp_clients client USING (client_id)`, [digest(token), config.resource])
+  const { rows: [found] } = await db().query<TokenActor>(
+    `SELECT token.account_id AS "accountId", token.scope, client.client_name AS client, token.client_id AS "clientId",
+       token.grant_id AS "grantId", client.redirect_uris AS redirects
+     FROM mcp_token_grant($1, $2) token JOIN mcp_clients client USING (client_id)`, [digest(token), resource])
   if (!found) throw new HttpError(401, 'INVALID_TOKEN')
   return found
 }
+
+/** ChatGPT reads an auth challenge from a tool result rather than the HTTP status. True for a client that returns only to chatgpt.com. */
+export const chatGptClient = (actor: Pick<TokenActor, 'redirects'>) => actor.redirects.every(uri => new URL(uri).hostname === 'chatgpt.com')
 
 /**
  * The participant's live connections, newest first: a grant not ended with a token still valid. A connection unused for 30 days has

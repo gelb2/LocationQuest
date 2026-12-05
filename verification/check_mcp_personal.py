@@ -159,7 +159,8 @@ def check_mcp_personal(request, query, origin):
     query(f"UPDATE accounts SET closed_at = clock_timestamp() WHERE account_id = '{account}'")
     assert query(f"SELECT count(*) FROM personal_courses WHERE account_id = '{account}'") == "0"
     assert query(f"SELECT count(*) FROM course_runs WHERE run_id = ANY (ARRAY{owned}::uuid[]) AND paused_at IS NULL") == "0"
-    query(f"""DELETE FROM mcp_tokens WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE client_id = '{client}');
+    query(f"""DELETE FROM mcp_tool_events WHERE client_id = '{client}';
+              DELETE FROM mcp_tokens WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE client_id = '{client}');
               DELETE FROM mcp_grants WHERE client_id = '{client}'; DELETE FROM mcp_clients WHERE client_id = '{client}'""")
     print(f"개인 코스: 합성 계획 100개 가운데 규칙을 지킨 {outcomes['created']}개만 비공개 프로그램·참가자 1명·코스로 저장했고, 없는 장소 ID·현장 확인 안 한 특징·장소 수 부족과 초과·"
           "같은 장소·두 지역·버스 정류장 과다·시간 초과는 이유와 함께 거절하고 아무것도 쓰지 않았습니다. 제한 시간은 등록과 같은 식(첫 장소 13분)이었고, "

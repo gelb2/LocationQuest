@@ -355,8 +355,15 @@
     {
       "idx": 50,
       "version": "7",
-      "when": 1796507688080,
-      "tag": "051_feature_field_checks",
+      "when": 1796506710837,
+      "tag": "051_mcp_operator",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796511047673,
+      "tag": "052_feature_field_checks",
       "breakpoints": true
     }
   ]

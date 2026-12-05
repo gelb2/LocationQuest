@@ -444,6 +444,9 @@ def verify(port):
             assert "미션 수락" not in inbox
             check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, fixture_id("player"), cookie, (app_log, db_log))
             from check_mcp_courses import check_mcp_courses; check_mcp_courses(request, query, origin, fixture_id("morning"))
+            from check_mcp_review import check_mcp_review; check_mcp_review(request, query, origin, fixture_id("morning"), app_env["LOCATIONQUEST_OFFER_KEY"], WEB_ROLE)
+            print(subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "verification/check-client-metadata.mjs"], cwd=ROOT, check=True,
+                                 timeout=60, capture_output=True, text=True).stdout.strip())
             from check_ai_connect_screen import check_ai_connect_screen; check_ai_connect_screen(request, origin, cookie)
             obsolete = "/api/quests/" + issue + "/hint"
             before_writes = writes()
@@ -592,6 +595,7 @@ def verify(port):
             from check_demo_data import check_demo_data; check_demo_data(request, query, guarded_node, owner_env, local_database_url(WEB_ROLE))
             from check_course_address import check_course_address; check_course_address(request)
             from check_mcp_personal import check_mcp_personal; check_mcp_personal(request, query, origin)
+            from check_mcp_operator import check_mcp_operator; check_mcp_operator(request, query, origin, fixture_id("player"), cookie)
             from check_personal_screens import check_personal_screens; check_personal_screens(request, query, origin, cookie)
 
             def inspect_oidc_photo():

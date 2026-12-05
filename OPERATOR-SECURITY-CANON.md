@@ -118,7 +118,7 @@ Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권�
 
 ### 운영 MCP 초안 계약
 
-운영 MCP(`/mcp/operator`, server가 만든다)의 `preview_draft`와 `save_draft`는 CMS와 같은 검증기와 같은 초안 표를 쓴다. 아래대로 만들면 MCP로 저장한 초안이 CMS 초안 화면·미리보기·게시에서 다른 초안과 똑같이 다뤄진다. 운영 MCP 토큰은 추가 인증 30분을 담지 못하므로 이 두 도구만 연다. 게시, 코스·장소 새 발급 중지, 사진 판정, 권한 변경, 운영 스위치 도구는 만들지 않는다. [기획안 4절](research/USER-LLM-QUEST-REVIEW.md#4-운영자-내-ai로-코스퀘스트-초안-만들기)
+운영 MCP(`/mcp/operator`)는 `cms:draft` 권한으로 출처 `assist-mcp`인 초안을 저장하는 데까지만 하고 게시는 CMS의 기존 게시 전 확인을 거치며, 연결은 `claude.ai`·`chatgpt.com` 앱이나 [CIMD](USER-LLM-CANON.md#클라이언트-id-메타데이터-문서) 클라이언트만 편집 역할과 30분 안에 확인한 인증 앱 코드가 있을 때 받고 승인 뒤 12시간에 끝난다([인가 서버](USER-LLM-CANON.md#인가-서버)). 운영 MCP의 `preview_draft`와 `save_draft`는 CMS와 같은 검증기와 같은 초안 표를 쓴다. 아래대로 만들면 MCP로 저장한 초안이 CMS 초안 화면·미리보기·게시에서 다른 초안과 똑같이 다뤄진다. 운영 MCP 토큰은 추가 인증 30분을 담지 못하므로 이 두 도구만 연다. 게시, 코스·장소 새 발급 중지, 사진 판정, 권한 변경, 운영 스위치 도구는 만들지 않는다. [기획안 4절](research/USER-LLM-QUEST-REVIEW.md#4-운영자-내-ai로-코스퀘스트-초안-만들기)
 
 | 항목 | 계약 |
 | --- | --- |
@@ -198,7 +198,7 @@ server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 �
 | 대상 | 헤더 |
 | --- | --- |
 | 모든 응답 | `Strict-Transport-Security: max-age=63072000`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`. HSTS는 Vercel의 `vercel.app` 주소에서 Vercel도 붙이지만 다른 도메인이나 호스팅으로 옮겨도 남도록 앱이 직접 보낸다. 하위 도메인은 고객 도메인의 다른 서비스에 영향을 주므로 넣지 않는다. |
-| 참가자 화면 | 카메라·위치 `self`, 마이크·결제 금지. 앱 안에서 화면을 옮기면 처음 연 화면의 정책이 그대로 남으므로, 미션 화면이 아닌 참가자 화면도 카메라와 위치를 허용한다. 줄이는 방법은 아래 [참가자 화면의 카메라·위치](#참가자-화면의-카메라위치)에 있다. |
+| 참가자 화면 | 위치 `self`, 카메라·마이크·결제 금지. 미션(`/quests/…`)과 휴대폰 점검(`/check`)만 카메라 `self`다. 앱 안에서 화면을 옮기면 처음 연 화면의 정책이 남으므로 두 화면으로 가는 이동은 화면을 새로 연다. [참가자 화면의 카메라·위치](#참가자-화면의-카메라위치) |
 | 운영 화면·운영 API | 카메라·마이크·위치 금지, `private, no-store`, Referrer `same-origin`. 장소 화면(`/admin/places`)만 위치를 허용하고 그곳으로 가는 링크는 화면을 새로 연다. |
 | API·`/mcp`·`/.well-known` | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'`. JSON 응답은 `private, no-store`다. 로그인 응답 `/api/session/callback`은 주소에 인가 코드가 있어 `Referrer-Policy: no-referrer`다. 참가자 AI의 인가 서버 발견 문서와 `/api/oauth/register·token·revoke`는 다른 사이트의 AI 호스트가 부르므로 `Access-Control-Allow-Origin: *`이고 쿠키를 읽지 않는다. [인가 서버](USER-LLM-CANON.md#인가-서버) |
 | 게임 지도 `/game-map/` | 카메라 금지, 위치 `self`. 미리 만든 파일이라 nonce 없이 `script-src 'self'`, `worker-src 'self'`(2D 조각·3D 평면도 작업 스레드), `connect-src 'self'`, `img-src 'self' data:`(CSS 무늬·아이콘), `style-src 'self' 'unsafe-inline'`(소리 버튼이 `<style>`을 더한다), `frame-ancestors 'self'`(휴대폰 점검이 프레임으로 연다), 나머지 `none`. 하나라도 더 줄이면 Chromium이 각각 인라인 스타일·작업 스레드·`data:` 그림을 막았다. 같은 출처에서만 프레임으로 열린다. |
@@ -217,7 +217,7 @@ server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 �
 | 휴대폰 점검 `/check` | 없음 | `점검 시작`: 카메라, 위치 |
 | 순위, 내 기록, 저장된 내 정보, 처리방침, 위치 약관 | 없음 | |
 
-카메라는 미션과 휴대폰 점검 두 화면만 쓴다. 위치는 참가 동선(첫 화면→코스→미션) 전체가 쓰므로 모든 참가자 화면에 둔다. 카메라를 줄이는 순서는 다음과 같다. 먼저 미션·휴대폰 점검으로 가는 링크와 이동(`/quests/…`, `/check`로 가는 `Link`·`ButtonLink`, 미션 수락 뒤 `router.push`)을 문서를 새로 여는 이동(`<a href>`, `location.assign`)으로 바꾼다. 그 배포가 나간 뒤 [응답 헤더](next.config.mjs)에서 두 경로만 `camera=(self)`로 두고 나머지 참가자 화면을 `camera=()`로 바꾼다. 순서를 바꾸면 앱 안에서 미션 화면으로 옮긴 참가자의 카메라가 막힌다. 링크는 product, 헤더는 server가 바꾼다. 장소 화면(`/admin/places/…`)이 같은 방식으로 위치와 카메라를 연다. 촬영 지점을 현장에서 넣고, 장소 특징을 [현장 확인](SOURCE-PIPELINE-CANON.md#현장-확인)하는 사진을 찍기 때문이다. 다른 운영 화면에서 그 화면으로 가는 링크(운영 메뉴, 오늘 할 일, 변경·접속 기록, 현장 결과, 원천 후보)는 문서를 새로 연다.
+카메라는 미션과 휴대폰 점검 두 화면만 쓴다. 위치는 참가 동선(첫 화면→코스→미션) 전체가 쓰므로 모든 참가자 화면에 둔다. 2026-12-06 product가 두 화면으로 가는 링크와 이동(`ButtonLink`·목록 링크는 `<a href>`, 미션 수락 뒤는 `location.assign`, [카메라 화면 판정](src/shared/ui/camera-page.ts))을 문서를 새로 여는 이동으로 바꿔 배포한 뒤, server가 [응답 헤더](next.config.mjs)에서 두 경로만 `camera=(self)`로 두고 나머지 참가자 화면을 `camera=()`로 바꿨다. 로그인 뒤 돌아가는 곳이 두 화면이면 [로그인 양식](src/features/anonymous-account/ui/AccountForm.tsx)도 화면을 새로 연다. 새 링크나 이동이 앱 안에서 두 화면으로 가면 그 화면의 카메라가 막히므로 같은 판정을 쓴다. 장소 화면(`/admin/places/…`)이 같은 방식으로 위치와 카메라를 연다. 촬영 지점을 현장에서 넣고, 장소 특징을 [현장 확인](SOURCE-PIPELINE-CANON.md#현장-확인)하는 사진을 찍기 때문이다. 다른 운영 화면에서 그 화면으로 가는 링크(운영 메뉴, 오늘 할 일, 변경·접속 기록, 현장 결과, 원천 후보)는 문서를 새로 연다.
 
 세션 쿠키 `__Host-lq-session`과 로그인 확인 쿠키 `__Host-lq-signin`은 `Secure; HttpOnly; SameSite=Lax; Path=/`이고 도메인을 정하지 않는다. 로컬 시험 로그인 `lq_session`은 루프백에서만 켜지고 `SameSite=Strict`다. [응답 검사](verification/check_operator_headers.py)는 세션 없는 웹 주소의 다른 화면 13개에 방문자 표시 헤더를 위조해 보내도 응답마다 nonce를 쓰고 인라인 스크립트를 허용하지 않는지 확인한다.
 
