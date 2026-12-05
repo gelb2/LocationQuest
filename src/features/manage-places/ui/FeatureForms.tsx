@@ -37,7 +37,7 @@ export function CheckFeatureForm({ place, feature, revision }: { place: string; 
   }
   return <details><summary>현장 확인 기록</summary>
     <form className="review-form operator-form" onSubmit={check}>
-      <label>확인한 날과 내용<textarea name="note" required maxLength={500} rows={2} /></label>
+      <label>촬영 지점에서 본 날과 내용<textarea name="note" required maxLength={500} rows={2} /></label>
       <button type="submit" disabled={busy}>현장에서 확인함</button>
       {message && <p role="status">{message}</p>}
     </form>
