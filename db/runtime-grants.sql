@@ -108,7 +108,7 @@ GRANT EXECUTE ON FUNCTION
   mcp_token_grant(bytea,text), mcp_token_seconds(bytea), record_mcp_tool_event(text,text,text,text,text,uuid,uuid,uuid), retry_evidence_inspection(uuid,uuid,text),
   set_place_availability(uuid,uuid,boolean,text,boolean), pause_places(uuid,uuid[],uuid[],text,boolean),
   create_program_invite(uuid,uuid,uuid,bytea,integer,timestamptz), revoke_program_invite(uuid,uuid,text), redeem_program_invite(uuid,bytea),
-  program_invite_state(bytea), check_place_feature(uuid,uuid,integer,text), add_place_feature(uuid,uuid,text,text,text)
+  program_invite_state(bytea)
 TO :"lq_web_role";
 
 GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), approve_located_evidence(integer), hold_blank_photo(uuid,uuid), finish_evidence_job(uuid,uuid,text,text,text),

@@ -1,7 +1,7 @@
 import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { courseName } from '@/entities/quest/course'
-import { AvailabilityForm, CreateDraftForm, OutdatedCourses } from '@/features/manage-quests'
+import { assistLine, AvailabilityForm, CreateDraftForm, OutdatedCourses } from '@/features/manage-quests'
 import { outdatedCourses } from '@/features/manage-quests/server/editions'
 import { listQuestWork } from '@/features/manage-quests/web.server'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
@@ -28,6 +28,7 @@ export default async function AdminQuests({ searchParams }: { searchParams: Prom
         {work.drafts.length ? <ul className="operator-list">{work.drafts.map(draft => <li key={draft.id}>
           <Link href={'/admin/quests/' + draft.id}>{draft.title}</Link>
           <div>{draft.areaCode} · 초안 {draft.revision}</div>
+          {draft.origin === 'assist-mcp' && <div className="state">{assistLine(draft.originClient, draft.assist)}</div>}
         </li>)}</ul> : <p>편집 중인 코스가 없습니다.</p>}
         {canEdit && <><h2>새 코스</h2>
           {canPublish && !work.programs.length && <p><Link href="/admin/programs">프로그램 등록</Link></p>}

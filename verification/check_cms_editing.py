@@ -81,7 +81,9 @@ def check_cms_editing(call, query, fixture_id, people, roles, web_may, suffix=""
     query(f"""INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by, origin, origin_client)
               VALUES ('{assisted}', '{program}', 'AI 보조 시험', 'gyeongan', '[]', '{editor["account"]}', '{editor["account"]}',
                       'assist-mcp', 'Claude')""")
-    assert "출처 AI 보조(운영 MCP) · Claude" in call("GET", f"/admin/quests/{assisted}", editor["cookie"])[1].replace("<!-- -->", "")
+    shown = call("GET", f"/admin/quests/{assisted}", editor["cookie"])[1].replace("<!-- -->", "")
+    # Inserted here without a save_draft record, so the screen names the app and says the record is missing.
+    assert "출처 AI 보조(운영 MCP)" in shown and "앱 Claude" in shown and "운영 MCP 저장 기록이 없습니다." in shown, shown[-2000:]
     refuses = query("""SET client_min_messages = warning; DO $$ BEGIN
         INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by, origin, origin_client)
         SELECT gen_random_uuid(), program_id, 'x', 'x', '[]', created_by, created_by, 'manual', 'Claude' FROM quest_course_drafts LIMIT 1;

@@ -6,10 +6,12 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import subprocess
+from pathlib import Path
 import uuid
 
 from field_check import check_feature, photo
 
+ROOT = Path(__file__).resolve().parents[1]
 WAITING = "('unverified', 'location_matched', 'second_source')"
 
 
@@ -78,7 +80,19 @@ def check_feature_field_checks(request, query, origin, cookie, fixture_id, stora
         assert "현장 확인을 기다리는 장소 특징" in home and f"{waiting}개" in home and 'href="/admin/places/checks"' in home, home[-2000:]
         board = page("/admin/places/checks/" + course)[1]
         assert f"정류장 표지판의 번호가 {number}인가?" in board and f"다리 아래 하천 이름이 {stream}인가?" in board and "사진 찍고 확인하기" in board, board[-2000:]
-        assert "정류장 표지 번호 · 위치 일치(값은 한 자료) · 현장 확인 전" in board and "옆을 흐르는 하천 · 두 자료 일치 · 현장 확인 전" in board and "1. " in board and "4. " in board
+        assert "정류장 표지 번호 · 위치 일치(값은 한 자료)" in board and "옆을 흐르는 하천 · 두 자료 일치" in board and "1. " in board and "4. " in board
+        # On the field screen the question and its button come first; the status and the files fold under 근거 자료.
+        asked = board.index(f"정류장 표지판의 번호가 {number}인가?")
+        assert asked < board.index("사진 찍고 확인하기", asked) < board.index("<summary>근거 자료</summary>", asked) < board.index("SHA-256", asked), board[asked:asked + 2000]
+        # A place with no recorded feature has nothing to check: it comes after every feature, on one line with its course number.
+        course_run, bare = query("""SELECT s.run_id || '|' || v.name FROM course_slots s JOIN course_runs r USING (run_id) JOIN quest_definitions d USING (definition_id)
+          JOIN places p ON p.place_id = d.place_id JOIN place_versions v ON v.place_version_id = p.current_public_version_id
+          WHERE r.paused_at IS NULL AND p.status IN ('active', 'paused') AND NOT EXISTS (SELECT 1 FROM place_features f WHERE f.place_id = p.place_id)
+            AND EXISTS (SELECT 1 FROM course_slots o JOIN quest_definitions od USING (definition_id) JOIN place_features f ON f.place_id = od.place_id WHERE o.run_id = s.run_id)
+          ORDER BY s.run_id, s.position LIMIT 1""").split("|")
+        mixed = page("/admin/places/checks/" + course_run)[1]
+        tail = mixed.index("특징을 기록하지 않은 장소")
+        assert mixed.rindex("<summary>근거 자료</summary>") < tail < mixed.index(bare, tail) and "기록한 특징이 없습니다." not in mixed, mixed[-2000:]
         assert page("/admin/places/checks/" + str(uuid.uuid4()))[0] == 404
 
         # Refused checks keep no photo and no row.
@@ -167,6 +181,22 @@ def check_feature_field_checks(request, query, origin, cookie, fixture_id, stora
                           "UPDATE place_features SET status = 'mismatch'"):
             denied = subprocess.run([*psql, "-U", web_role, "-c", statement], env=pg_env, text=True, capture_output=True)
             assert denied.returncode != 0 and "permission denied" in denied.stderr, (statement, denied.stderr)
+        # The note-only functions of 047 are no longer the web login's (053). The migration takes them from a role that still has them.
+        # An actor without a role, so a call that is let through answers `forbidden` and writes nothing.
+        nobody = uuid.UUID(int=0)
+        retired = [f"SELECT check_place_feature('{nobody}', '{both_feature}', 1, '메모')", f"SELECT add_place_feature('{nobody}', '{stop}', 'facility', '시험 정자', '메모')"]
+        signatures = "check_place_feature(uuid,uuid,integer,text), add_place_feature(uuid,uuid,text,text,text)"
+
+        def refused_to_web():
+            return [("permission denied for function" in subprocess.run([*psql, "-U", web_role, "-c", statement], env=pg_env, text=True,
+                                                                         capture_output=True).stderr) for statement in retired]
+
+        assert refused_to_web() == [True, True]
+        query(f'GRANT EXECUTE ON FUNCTION {signatures} TO "{web_role}"')
+        assert refused_to_web() == [False, False]
+        migration = next(ROOT.glob("db/migrations/*_retire_memo_feature_checks.sql")).read_text()
+        query(migration[migration.index("DO $$"):migration.index("$$;", migration.index("BEGIN")) + 3])
+        assert refused_to_web() == [True, True] and query("SELECT count(*) FROM place_features WHERE value = '시험 정자'") == "0"
     finally:
         query(f"DELETE FROM account_roles WHERE account_id = '{player}'")
         query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))
