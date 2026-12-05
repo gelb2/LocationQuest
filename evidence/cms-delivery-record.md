@@ -70,3 +70,23 @@ SELECT has_function_privilege('lq_web', 'set_place_availability(uuid,uuid,boolea
   has_function_privilege('lq_web', 'pause_places(uuid,uuid[],uuid[],text,boolean)', 'EXECUTE'),
   has_function_privilege('lq_inspector', 'pause_places(uuid,uuid[],uuid[],text,boolean)', 'EXECUTE');
 ```
+
+## 프로그램 운영 보고서와 CSV (DB 변경 없음)
+
+- 바꾼 것: `/admin/reports`와 `GET /api/admin/reports/program?programId&from&to[&format=csv]`(게시자·최고관리자). 규칙은 [프로그램 운영 보고서](../OPERATOR-SECURITY-CANON.md#프로그램-운영-보고서). 웹 실행 역할이 이미 읽는 표만 읽는다.
+- 시험([검사](../verification/check_program_reports.py)): 참가자 넷 가운데 셋이 기간에 받은 미션 3·승인 1·건너뜀 1·시간 초과 1을 같은 조건의 직접 SQL 집계와 대조했다. 다음 날 0시(한국 시간)에 받은 미션은 빠지고 다음 날까지 넓히면 4가 됐다. 다른 프로그램의 미션은 섞이지 않았다. JSON과 CSV에 참가자 계정 ID 4개와 닉네임이 없었다. 프로그램 이름 `=HYPERLINK(...)`는 CSV에서 `'=HYPERLINK`로 바뀌고 `=`·`+`·`-`·`@`로 시작하는 칸이 없었다. CSV는 BOM과 CRLF, `private, no-store`, 내려받기 1건이 `operator_access`에 남았다. 사진 심사자 403, 최고관리자 200.
+
+## 프로그램 초대 코드 (마이그레이션 045)
+
+- 바꾼 것: `/admin/programs`의 초대 코드 목록·만들기·취소(최고관리자), `POST /api/admin/programs/<프로그램>/invites`, `DELETE …/invites/<코드>`, 참가자의 `/account/join`과 `POST /api/programs/join`. 규칙은 [초대 코드](../OPERATOR-SECURITY-CANON.md#초대-코드).
+- DB: 표 `program_invites`(코드는 HMAC-SHA256만), `program_invite_redemptions`, `program_invite_failures`, 함수 `create_program_invite`·`revoke_program_invite`·`redeem_program_invite`·`program_invite_state`. 웹 실행 역할은 `program_invites`의 해시 열을 읽지 못한다.
+- 시험([검사](../verification/check_program_invites.py)): DB 어디에도 코드 평문이 없고 저장값이 평문 SHA-256과도 다름, 같은 요청 번호 재사용 409, 세션 없는 방문자의 틀린 코드에 계정 0개, 맞는 코드로 익명 계정 참가와 코스 주소, 같은 계정 재사용 200·사용 수 그대로, 남은 1자리에 동시 2명 → 201 한 건·409 한 건, 사용 수 2/2, 만료·취소 코드 410, 틀린 코드 10번 뒤 429, 참가 화면 응답의 스크립트 nonce.
+
+운영 DB 적용 뒤 조회(기대값 `t | f | t | 0 | 45`):
+
+```sql
+SELECT has_function_privilege('lq_web', 'redeem_program_invite(uuid,bytea)', 'EXECUTE'),
+  has_column_privilege('lq_web', 'program_invites', 'code_digest', 'SELECT'),
+  has_column_privilege('lq_web', 'program_invites', 'used_count', 'SELECT'),
+  (SELECT count(*) FROM program_invites), (SELECT max(version) FROM schema_migrations);
+```
