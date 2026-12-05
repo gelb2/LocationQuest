@@ -65,7 +65,7 @@ GRANT SELECT ON
   quest_issues, quest_missed_attempts, quest_skips, capture_sessions, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
   course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, race_friends, screen_failures, schema_migrations,
   source_snapshots, place_candidates, operator_enrollment_audit, quest_course_draft_revisions, operations_settings, operations_settings_audit,
-  mcp_clients, mcp_grants, job_runs, program_invite_redemptions, place_features, action_templates
+  mcp_clients, mcp_grants, job_runs, program_invite_redemptions, place_features, action_templates, personal_courses
 TO :"lq_web_role";
 
 GRANT SELECT (account_id, nickname, operator_ready, enroll_expires_at) ON account_credentials TO :"lq_web_role";
@@ -93,6 +93,7 @@ GRANT EXECUTE ON FUNCTION
   list_operator_audit(uuid,text,uuid,text,timestamptz,timestamptz,timestamptz,text,integer), lock_quest_operator(uuid,text[]),
   create_quest_program(uuid,uuid,text,boolean), register_quest_participant(uuid,uuid,uuid),
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[]),
+  begin_personal_course(uuid,text,bytea,uuid,uuid,text,integer),
   receive_source_snapshot(uuid,uuid,jsonb,text,jsonb), decide_place_candidate(uuid,uuid,integer,text,text,text,text),
   source_distance_m(double precision,double precision,double precision,double precision),
   source_names_agree(text,text), source_shape_points(double precision,double precision,jsonb,double precision,double precision),

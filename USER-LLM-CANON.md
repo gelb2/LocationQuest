@@ -37,7 +37,7 @@
 
 | 리소스 | 받는 토큰의 권한 | 도구 |
 | --- | --- | --- |
-| `<게임 주소>/mcp` | `quest:read`, 또는 `quest:read quest:join` | 읽기: `get_current_quest_brief`(있음), `find_courses`, `get_course`, `check_plan`. 참가(`quest:join`이 있을 때): `join_course` |
+| `<게임 주소>/mcp` | `quest:read`에 `quest:join`·`course:personal`을 0~2개 더한 것 | 읽기: `get_current_quest_brief`, `find_courses`, `get_course`, `check_plan`, `find_places`. 참가(`quest:join`): `join_course`. 개인 코스(`course:personal`): `create_personal_course` |
 | `<게임 주소>/mcp/operator` | `cms:draft` 하나 | `list_places`, `list_place_features`, `list_action_templates`, `preview_draft`, `save_draft` |
 
 - **조합.** 표 밖의 조합, 다른 리소스의 권한이 섞인 토큰은 거절한다(403). 승인 요청의 범위는 순서와 관계없이 받고 `quest:read quest:join` 순서로 저장한다. `join_course`는 모든 토큰의 도구 목록에 나오고, `quest:join`이 없는 토큰으로 부르면 도구가 돌기 전에 403과 `WWW-Authenticate: … scope="quest:read quest:join", error="insufficient_scope"`를 돌려준다. AI 앱은 그 범위로 다시 승인을 받는다.
@@ -47,7 +47,22 @@
 - **값.** 도구가 돌려주는 장소 수·거리·예상 시간·난이도·테마와 게임 주소는 [코스 사실](#코스-사실과-게임-주소)의 값이다. AI가 보낸 이름·숫자는 쓰지 않고 ID로만 받는다. 없는 ID나 규칙 위반은 `UNKNOWN_COURSE`·`UNKNOWN_PLACE`·`UNVERIFIED_FEATURE`·`RULE_FAILED`를 도구 실행 오류(`isError: true`)로 돌려주고 아무것도 쓰지 않는다.
 - **운영 MCP.** 연결 승인은 인증 앱 추가 인증 뒤 30분 안에만 하고, 도구를 부를 때마다 현재 편집 역할을 확인한다. `save_draft`는 CMS와 같은 검사와 미리보기를 지난 초안만 저장하고 출처를 `assist-mcp`와 클라이언트 이름으로 남긴다. 게시·발급 중지·사진 판정·권한 변경 도구는 없다.
 - **호출 상한.** 읽기 도구는 계정마다 1분에 20번이다. `check_plan`·`preview_draft`는 시간당 60번, `join_course`는 미션 수락과 같은 시간당 200번을 함께 쓴다.
-- **사용자 결정 대기.** 참가자 AI가 본인만의 코스를 만드는 기능(`course:personal`, 4단계), 실제 AI 앱에서의 시험(6단계), 운영자가 쓰는 AI 앱의 요금.
+- **사용자 결정 대기.** 실제 AI 앱에서의 시험(6단계), 운영자가 쓰는 AI 앱의 요금. 개인 코스(4단계)는 2026-12-06 사용자가 정했다. 아래 [개인 코스](#개인-코스).
+
+## 개인 코스
+
+2026-12-06 사용자 결정으로 만든다. 세부는 조정자가 정했다. [PRD LQ-02](PRD.md#첫-시험-범위)
+
+- **만들기.** 참가자의 AI가 `find_places`(지역 없이 부르면 공개 장소가 있는 지역 목록, 지역을 주면 그 지역의 공개 장소 60곳까지와 현장 확인한 특징)로 장소를 고르고, `create_personal_course`에 장소 ID와 순서(`stops: [{ placeId, featureId? }]`), 선택한 시간 예산(`maxMinutes`, 15~240)을 보낸다. 권한 `course:personal`이 필요하다. 없으면 도구가 돌기 전에 403과 `scope="… course:personal"`이다.
+- **서버가 다시 만든다.** 공개 상태이고 검수한 입구가 있는 장소만 받는다. 특징 ID는 그 장소에서 장소 관리자가 현장 확인한(`field_check`) 특징이어야 한다. 장소 사이 걷는 거리는 [코스 조합기](SOURCE-PIPELINE-CANON.md#코스-조합기)와 같은 시내 격자로 재고, 코스 시간은 조합기의 식(분당 63m, 장소마다 2분, 5분 단위)이다. 미션은 입구 표지 미션이고 제한 시간은 코스 등록과 같은 식(앞 장소에서 걷는 시간에 5분, 첫 장소는 500m, 10분 이상)으로 서버가 계산한다. AI가 보낸 거리·시간·이름은 쓰지 않는다. 그다음 CMS 게시와 같은 [미션 검사](src/entities/quest/server/course/mission-spec.ts)를 지난다.
+- **한도.** 장소 3~12곳, 한 지역, 같은 장소 한 번, 버스 정류장은 절반까지, 걷는 거리 300~6,000m, 시간 예산을 주면 그 안. 계정마다 한국 날짜로 하루 3개.
+- **답.** 없는 장소 ID는 `UNKNOWN_PLACE`와 `placeIds`, 확인하지 않은 특징은 `UNVERIFIED_FEATURE`와 `featureIds`, 규칙 위반은 `RULE_FAILED`와 `blockers`(코드 `TOO_FEW_PLACES`·`TOO_MANY_PLACES`·`SAME_PLACE`·`AREAS_DIFFER`·`TOO_MANY_STOPS`·`WALK_TOO_SHORT`·`WALK_TOO_LONG`·`OVER_TIME`·`MISSION_CHECK`, 이유 문장, 서버가 잰 값)를 모두 돌려준다. 하루 한도는 `DAILY_LIMIT`. 어느 것도 쓰지 않는다. 만들면 `{ outcome: "created", runId, name, places, meters, minutes, level, limitsMinutes, address }`이고, 같은 계획(장소·특징·시간 예산이 같음)을 다시 보내면 `{ outcome: "existing", runId, address }`로 같은 코스를 준다.
+- **저장.** 참가자 한 사람만 참가한 비공개 프로그램(`open_join` 거짓)과 그 코스 판본 하나다. 이름은 `내 코스 · <첫 장소> 외 N곳`이다. `personal_courses`에 계정, 출처 `assist-mcp`, 클라이언트 이름, 요청 해시, 만든 시각을 남긴다. 미션 제안·수락·사진·판정은 다른 코스와 같다. 수락할 때 타이머가 시작된다.
+- **순위·도장·겨루기.** 전체 순위는 공개 프로그램만 세므로 들어가지 않는다. 코스 순위는 본인만 본다. 동네 도장은 등록한 코스 이름으로 동네를 찾으므로 이름이 겹치지 않는 개인 코스는 받지 않는다. 겨루기는 같은 프로그램의 참가자끼리라 다른 사람이 들어올 수 없다.
+- **계정을 닫으면** 그 계정의 `personal_courses` 행을 지우고 코스의 새 발급을 멈춘다. 미션 결과는 다른 기록처럼 누구의 것인지 알 수 없게 남는다.
+- **화면 계약(product).** `GET /api/me/personal-courses`(로그인 필요)가 `{ courses: [{ runId, name, places, client, createdAt, paused }] }`를 최근 것부터 50개까지 준다. 내 기록의 코스 목록(`participantCourses`)은 행마다 `personal`(참/거짓)을 함께 준다. 개인 코스 표시와 순위 안내는 product가 만든다.
+
+[개인 코스 검사](verification/check_mcp_personal.py)는 17개 코스를 등록한 일회용 앱에서 공식 형식의 MCP 요청으로 합성 계획 100개를 보내 규칙을 지킨 계획만 코스가 되는지 본다.
 
 ## 연결 화면과 내 기록
 

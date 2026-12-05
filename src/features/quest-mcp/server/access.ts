@@ -18,7 +18,7 @@ export class ScopeNeeded extends HttpError {
 export async function mcpActor(config: McpConfig, request: Request) {
   const origin = request.headers.get('origin')
   if (origin && origin !== config.origin) throw new HttpError(403, 'ORIGIN_DENIED')
-  const { accountId, scope } = await tokenAccount(config, request)
+  const { accountId, scope, client } = await tokenAccount(config, request)
   if (participantScope(scope) !== scope.trim()) throw new ScopeNeeded(questReadScope)
-  return { accountId, scope: scope.trim() }
+  return { accountId, scope: scope.trim(), client }
 }

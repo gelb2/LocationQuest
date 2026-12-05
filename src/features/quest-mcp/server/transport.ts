@@ -6,8 +6,9 @@ import { currentQuestBrief } from '@/entities/quest/web.server'
 import { HttpError } from '@/shared/http/response'
 import { limitRequests } from '@/shared/server/request-limit'
 import { ScopeNeeded } from './access'
-import { questJoinScope, questReadScope, type McpConfig } from './authorization'
+import { personalScope, questJoinScope, questReadScope, type McpConfig } from './authorization'
 import { registerCourseTools } from './course-tools'
+import type { PersonalMeasure } from '@/entities/quest/web.server'
 
 const maxRequestBytes = 8192
 
@@ -40,17 +41,20 @@ async function readPayload(request: Request) {
   }
 }
 
-export async function handleQuestMcp(request: Request, config: McpConfig, actor: { accountId: string; scope: string }) {
+export async function handleQuestMcp(request: Request, config: McpConfig, actor: { accountId: string; scope: string; client: string },
+  measure: PersonalMeasure) {
   const { accountId } = actor
   const parsedBody = await readPayload(request)
   // The tools need neither transport sessions nor a message batch.
   if (Array.isArray(parsedBody)) throw new HttpError(400, 'MCP_BATCH_UNSUPPORTED')
   const calling = parsedBody?.method === 'tools/call' ? String(parsedBody?.params?.name ?? '') : undefined
   // Joining needs quest:join: the host gets 403 with the scope to ask the participant for, and nothing is written.
-  if (calling === 'join_course' && !actor.scope.split(' ').includes(questJoinScope)) throw new ScopeNeeded(questReadScope + ' ' + questJoinScope)
+  const granted = actor.scope.split(' ')
+  if (calling === 'join_course' && !granted.includes(questJoinScope)) throw new ScopeNeeded([questReadScope, questJoinScope, ...granted.filter(part => part === personalScope)].join(' '))
+  if (calling === 'create_personal_course' && !granted.includes(personalScope)) throw new ScopeNeeded([...granted, personalScope].join(' '))
   // Counted per account in the database, so every server process shares the count.
   if (calling !== undefined) await limitRequests('mcp_read', accountId)
-  if (calling === 'check_plan') await limitRequests('mcp_plan', accountId)
+  if (calling === 'check_plan' || calling === 'create_personal_course') await limitRequests('mcp_plan', accountId)
   // Joining shares the hourly count of mission acceptance in the game.
   if (calling === 'join_course') await limitRequests('accept', accountId)
   const server = new McpServer({ name: 'locationquest', version: '0.2.0' })
@@ -73,7 +77,7 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
       content: [{ type: 'text', text: [result.place, result.instructions, '촬영 지점 · ' + result.photoPoint].join('\n') }],
     }
   })
-  registerCourseTools(server, config.origin, accountId)
+  registerCourseTools(server, config.origin, accountId, actor.client, measure)
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

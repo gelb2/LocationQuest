@@ -56,3 +56,28 @@ export async function joinOpenProgram(accountId: string, programId: string) {
   const { rows: [row] } = await db().query<{ joined: boolean }>('SELECT join_open_program($1, $2) AS joined', [accountId, programId])
   return row.joined
 }
+
+/** Areas that have public places, with how many and of which kinds, for an AI host to start from. */
+export async function placeAreas() {
+  const { rows } = await db().query<{ areaCode: string; places: number; kinds: string[] }>(
+    `SELECT version.area_code AS "areaCode", count(*)::integer AS places, array_agg(DISTINCT version.kind ORDER BY version.kind) AS kinds
+     FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+     WHERE place.status = 'active' GROUP BY version.area_code ORDER BY version.area_code LIMIT 100`)
+  return rows
+}
+
+/** Public places of an area with a checked entrance, and their features a place admin confirmed on site. */
+export async function placesIn(areaCode: string, kind: string | null) {
+  const { rows } = await db().query<{ id: string; name: string; kind: string; latitude: number; longitude: number;
+    features: { id: string; kind: string; value: string }[] }>(
+    `SELECT place.place_id AS id, version.name, version.kind, round(entrance.latitude::numeric, 5)::float AS latitude,
+       round(entrance.longitude::numeric, 5)::float AS longitude,
+       coalesce((SELECT json_agg(json_build_object('id', feature.feature_id, 'kind', feature.kind, 'value', feature.value) ORDER BY feature.kind, feature.value)
+         FROM place_features feature WHERE feature.place_id = place.place_id AND feature.status = 'field_check'), '[]') AS features
+     FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+     JOIN LATERAL (SELECT latitude, longitude FROM place_entrance_versions WHERE place_version_id = version.place_version_id
+       AND verified_at <= statement_timestamp() ORDER BY verified_at, entrance_id LIMIT 1) entrance ON true
+     WHERE place.status = 'active' AND version.area_code = $1 AND ($2::text IS NULL OR version.kind = $2)
+     ORDER BY version.name, place.place_id LIMIT 60`, [areaCode, kind])
+  return rows
+}

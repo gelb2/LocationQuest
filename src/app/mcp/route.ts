@@ -1,5 +1,9 @@
 import { challenge, handleQuestMcp, mcpActor, mcpForRequest, ScopeNeeded } from '@/features/quest-mcp/web.server'
+import { missionSeconds, walk } from '@/features/manage-sources/walk'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
+
+// Personal courses are measured on the source pipeline's walk grid with the registration's time limits. [개인 코스](../../../USER-LLM-CANON.md#개인-코스)
+const measure = { walkMeters: (a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) => walk(a, b).meters, missionSeconds }
 
 export const runtime = 'nodejs'
 
@@ -7,7 +11,7 @@ export async function POST(request: Request) {
   try {
     const config = mcpForRequest(request)
     try {
-      return await handleQuestMcp(request, config, await mcpActor(config, request))
+      return await handleQuestMcp(request, config, await mcpActor(config, request), measure)
     } catch (error) {
       if (error instanceof HttpError && (error.status === 401 || error.code === 'INSUFFICIENT_SCOPE')) {
         const failure = error.code === 'INSUFFICIENT_SCOPE' ? 'insufficient_scope' : error.code === 'INVALID_TOKEN' ? 'invalid_token' : undefined

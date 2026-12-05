@@ -586,3 +586,13 @@ macOS가 WebKit의 화면·GPU 프로세스를 브라우저의 자식이 아니�
 | 참가자 리소스가 `quest:read` 또는 `quest:read quest:join` 토큰을 받는다. 승인 요청 범위는 순서와 관계없이 받고 그 순서로 저장한다. 연결 화면의 `scopes`가 권한마다 한 항목이다. 발견 문서 두 곳이 `quest:join`을 알린다. | [MCP 검사](../verification/check_mcp_lab.py): 두 순서 모두 연결 화면으로 가고 `scopes`가 `["quest:read", "quest:join"]`, `quest:join` 하나와 `quest:read cms:draft`는 `invalid_scope`, `quest:read cms:draft` 토큰은 403. 공식 SDK가 도구 다섯 개와 읽기 표시를 본다. |
 | [도구](../src/features/quest-mcp/server/course-tools.ts) `find_courses`·`get_course`·`check_plan`·`join_course`와 [조회](../src/entities/quest/server/mcp-course-repository.ts). 값은 [코스 사실](../src/entities/quest/course-facts.ts). `join_course`는 `quest:join`이 없으면 도구가 돌기 전에 403과 필요한 범위. 미션 수락과 같은 시간당 상한, `check_plan`은 시간당 60번. | [코스 도구 검사](../verification/check_mcp_courses.py): 코스 카드와 같은 장소 수·주소, 참가 전 장소 이름 없음, 없는 ID `UNKNOWN_COURSE`, 이름을 ID로 보낸 요청 거절, 걸은 길이 없는 코스의 제한 시간 합 비교, 읽기 토큰의 참가 403과 `scope="quest:read quest:join"`, 참가 두 번에 참가 행 1개·미션 0건, 참가 뒤 다음 미션 장소. 로컬 운영 빌드의 `check-web` 웹 단계 통과. |
 | [돌아올 주소](../src/shared/server/web-session/return-path.ts)가 `/account/connect?<질의>`를 받는다(product 요청). | 로그인 뒤 연결 화면으로 돌아온다. |
+
+## 참가자 AI의 개인 코스 (기획안 4단계)
+
+2026-12-06. 사용자 결정, 세부는 조정자 결정이다. PRD LQ-02의 "사용자 결정 대기" 문장을 규칙으로 바꾸고 [개인 코스](../USER-LLM-CANON.md#개인-코스)에 도구·한도·답·화면 계약을 적었다. MCP 기술 검토가 끝나기 전이라 배포하지 않았다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| 마이그레이션 048: `personal_courses`(비공개 프로그램, 계정, 코스, 요청 해시, 출처 `assist-mcp`, 클라이언트 이름), `begin_personal_course`(같은 요청은 같은 코스, 한국 날짜 하루 3개, 계정 행 잠금), 계정을 닫으면 행을 지우고 코스 발급을 멈추는 트리거. 웹 역할은 표 읽기와 그 함수 실행만. | 마이그레이션 시험이 빈 DB·기준선 DB·편집기 단계에서 같은 스키마로 049(시험 파일)까지 적용했다. |
+| [개인 코스](../src/entities/quest/server/personal-course.ts): 공개 장소·현장 확인 특징만 받고, 걷는 거리는 코스 조합기의 시내 격자, 제한 시간은 등록과 같은 식(`missionSeconds`), 장소 3~12곳·한 지역·같은 장소 한 번·정류장 절반·걷기 300~6,000m·시간 예산을 본 뒤 CMS와 같은 `checkMissionSpec`과 `publishCourse`로 한 트랜잭션에 저장. 도구 `find_places`·`create_personal_course`(권한 `course:personal`). 격자와 식은 원천 파이프라인의 것이라 MCP 경로가 넘겨준다. | [개인 코스 검사](../verification/check_mcp_personal.py): 17개 코스를 등록한 일회용 앱에서 합성 계획 100개 가운데 규칙을 지킨 30개만 비공개 프로그램·참가자 1명·코스가 됐고 프로그램 수가 30만 늘었다. 없는 ID 10개는 `UNKNOWN_PLACE`, 확인 안 한 특징은 `UNVERIFIED_FEATURE`, 나머지는 `RULE_FAILED`와 해당 코드였다. 첫 미션 제한 시간 13분(첫 장소 500m 식), 같은 계획 다시 보내면 같은 코스, 하루 네 번째 `DAILY_LIMIT`, 권한 없는 토큰 403, 다른 참가자의 참가 `UNKNOWN_COURSE`, 계정을 닫자 행 0개·발급 멈춤. 웹 단계 전체 통과. |
+| `GET /api/me/personal-courses`, `participantCourses`의 `personal`. 공개 순위는 공개 프로그램만 세어 빠지고, 동네 도장은 등록 코스 이름으로 찾아 받지 않으며, 겨루기는 같은 프로그램 참가자끼리라 들어올 사람이 없다. | [접근 검사](../verification/check_access.py)에서 다른 참가자의 세션은 자기 빈 목록만 받는다. |

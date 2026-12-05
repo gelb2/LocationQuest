@@ -590,6 +590,7 @@ def verify(port):
             check_area_course(query, guarded_node, owner_env, fixture_id("visitor"))
             from check_all_courses import check_all_courses; check_all_courses(request, query)
             from check_course_address import check_course_address; check_course_address(request)
+            from check_mcp_personal import check_mcp_personal; check_mcp_personal(request, query, origin)
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,

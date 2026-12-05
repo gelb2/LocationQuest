@@ -3,7 +3,10 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { courseFacts, coursePath, factLabels, themeCounts, themes } from '@/entities/quest/course-facts'
 import { courseNotes, courseRegions } from '@/entities/quest/course-notes'
-import { joinOpenProgram, mcpCourses, nextMission, type McpCourse } from '@/entities/quest/web.server'
+import {
+  createPersonalCourse, joinOpenProgram, mcpCourses, nextMission, personalLimits, PersonalRefusal, placeAreas, placesIn,
+  type McpCourse, type PersonalMeasure,
+} from '@/entities/quest/web.server'
 
 // The participant's course tools. The numbers are the course card's, from the course facts module; the AI's own names and numbers
 // are never used, courses come by ID only. [권한과 도구](../../../../USER-LLM-CANON.md#권한과-도구)
@@ -37,8 +40,16 @@ async function oneCourse(accountId: string, id: string) {
   return course
 }
 
-/** join_course is listed for every token; calling it without quest:join gets 403 insufficient_scope before it runs. */
-export function registerCourseTools(server: McpServer, origin: string, accountId: string) {
+const refusalText: Record<PersonalRefusal['code'], string> = {
+  UNKNOWN_PLACE: '공개 장소가 아닌 ID가 있습니다.', UNVERIFIED_FEATURE: '현장 확인하지 않은 특징이 있습니다.',
+  RULE_FAILED: '코스 규칙에 맞지 않습니다.', DAILY_LIMIT: `개인 코스는 하루 ${personalLimits.daily}개까지 만듭니다.`, ACCOUNT_CLOSED: '닫은 계정입니다.',
+}
+
+/**
+ * join_course and create_personal_course are listed for every token; calling them without quest:join or course:personal gets
+ * 403 insufficient_scope before they run. `client` is the AI host's registered name, kept with a personal course.
+ */
+export function registerCourseTools(server: McpServer, origin: string, accountId: string, client: string, measure: PersonalMeasure) {
   server.registerTool('find_courses', {
     title: '코스 찾기',
     description: '누구나 참가하는 코스와 참가한 코스를 지역·시간·난이도·테마로 찾습니다. 장소 수·거리·예상 시간·난이도는 게임의 코스 카드와 같은 값입니다.',
@@ -112,5 +123,39 @@ export function registerCourseTools(server: McpServer, origin: string, accountId
     if (!already && !await joinOpenProgram(accountId, course.programId)) return failed('UNKNOWN_COURSE', '그 ID의 코스가 없습니다.', { courseId: id })
     const value = { courseId: course.id, joined: true, already, address: origin + coursePath(course.id) }
     return answered(value, (already ? '이미 참가한 코스입니다.' : '참가했습니다.') + ' 게임 주소: ' + value.address)
+  })
+
+  server.registerTool('find_places', {
+    title: '장소 찾기',
+    description: '개인 코스에 넣을 수 있는 공개 장소를 찾습니다. 지역 없이 부르면 공개 장소가 있는 지역 목록을, 지역을 주면 그 지역의 장소와 현장 확인한 특징을 돌려줍니다.',
+    inputSchema: z.strictObject({ areaCode: z.string().regex(/^[a-z0-9-]{1,80}$/u).optional(), kind: z.string().min(1).max(40).optional() }),
+    annotations: read,
+  }, async ({ areaCode, kind }) => {
+    if (!areaCode) {
+      const areas = await placeAreas()
+      return answered({ areas }, areas.map(area => `${area.areaCode} · ${area.places}곳`).join('\n'))
+    }
+    const places = await placesIn(areaCode, kind ?? null)
+    return answered({ areaCode, places }, places.length ? places.map(place => `${place.name} (${place.kind})`).join('\n') : '공개 장소가 없습니다.')
+  })
+
+  server.registerTool('create_personal_course', {
+    title: '개인 코스 만들기',
+    description: `고른 공개 장소와 순서로 본인만 보는 코스를 만듭니다. 장소 ${personalLimits.fewest}~${personalLimits.most}곳, 한 지역, 버스 정류장은 절반까지, `
+      + `걷는 거리 ${personalLimits.shortest}~${personalLimits.longest}m. 거리와 제한 시간은 서버가 계산합니다. 공개 순위·동네 도장·겨루기에는 들어가지 않습니다.`,
+    inputSchema: z.strictObject({
+      stops: z.array(z.strictObject({ placeId: courseId, featureId: courseId.optional() })).min(1).max(30),
+      maxMinutes: z.number().int().min(15).max(240).optional(),
+    }),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, async plan => {
+    try {
+      const made = await createPersonalCourse(accountId, client, plan, measure)
+      const value = { ...made, address: origin + coursePath(made.runId) }
+      return answered(value, (made.outcome === 'existing' ? '같은 요청으로 만든 코스입니다.' : '개인 코스를 만들었습니다.') + ' 게임 주소: ' + value.address)
+    } catch (error) {
+      if (!(error instanceof PersonalRefusal)) throw error
+      return failed(error.code, refusalText[error.code], error.details)
+    }
   })
 }

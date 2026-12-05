@@ -330,6 +330,13 @@
       "when": 1796495904820,
       "tag": "047_place_features",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796502545224,
+      "tag": "048_personal_courses",
+      "breakpoints": true
     }
   ]
 }

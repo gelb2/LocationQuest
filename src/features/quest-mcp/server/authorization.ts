@@ -7,8 +7,10 @@ import { webOrigin } from '@/shared/server/web-session/origin'
 // The authorization server of the game's own accounts for the participant's AI host. [인가 서버](../../../../USER-LLM-CANON.md#인가-서버)
 export const questReadScope = 'quest:read'
 export const questJoinScope = 'quest:join'
-/** The participant resource takes quest:read alone or with quest:join; nothing else (PRD LQ-02). Written in this order. */
-const participantScopes = [questReadScope, questReadScope + ' ' + questJoinScope]
+export const personalScope = 'course:personal'
+/** The participant resource takes quest:read, alone or with quest:join and course:personal; nothing else (PRD LQ-02). Written in this order. */
+const participantScopes = [questReadScope, `${questReadScope} ${questJoinScope}`, `${questReadScope} ${personalScope}`,
+  `${questReadScope} ${questJoinScope} ${personalScope}`]
 
 /** The scope as stored and granted, or undefined when it is not one the participant resource takes. */
 export function participantScope(value: string) {
@@ -54,7 +56,7 @@ export function authorizationMetadata(config: McpConfig) {
     code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none'],
     revocation_endpoint_auth_methods_supported: ['none'],
-    scopes_supported: [questReadScope, questJoinScope],
+    scopes_supported: [questReadScope, questJoinScope, personalScope],
   }
 }
 
@@ -182,8 +184,9 @@ export async function revokeToken(form: URLSearchParams) {
 export async function tokenAccount(config: McpConfig, request: Request) {
   const token = request.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9._~+/=-]{16,2048})$/iu)?.[1]
   if (!token) throw new HttpError(401, 'AUTH_REQUIRED')
-  const { rows: [found] } = await db().query<{ accountId: string; scope: string }>(
-    'SELECT account_id AS "accountId", scope FROM mcp_token_account($1, $2)', [digest(token), config.resource])
+  const { rows: [found] } = await db().query<{ accountId: string; scope: string; client: string }>(
+    `SELECT token.account_id AS "accountId", token.scope, client.client_name AS client
+     FROM mcp_token_account($1, $2) token JOIN mcp_clients client USING (client_id)`, [digest(token), config.resource])
   if (!found) throw new HttpError(401, 'INVALID_TOKEN')
   return found
 }
