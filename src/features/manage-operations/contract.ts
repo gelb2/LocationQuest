@@ -26,3 +26,75 @@ export function switchState(settings: Pick<OperationsSettings, OperationsSwitch>
   return operationsSwitches.filter(({ key }) => key === 'autoApprove' ? !settings[key] : settings[key])
     .map(({ key, label }) => key === 'autoApprove' ? '사진 자동 승인 끔' : label)
 }
+
+export interface JobRun {
+  id: string
+  status: 'running' | 'succeeded' | 'partial' | 'failed'
+  startedAt: string
+  finishedAt: string | null
+  processed: number | null
+  failed: number | null
+  counts: Partial<Record<'ready' | 'bad_file' | 'retry' | 'stale' | 'uploads' | 'sessions' | 'unremoved', number>> | null
+  errorCode: string | null
+  deployment: string | null
+}
+
+export interface FailedInspection {
+  id: string
+  acceptedAt: string
+  place: string
+  mission: string
+}
+
+export function jobStatusLabel(run: Pick<JobRun, 'status' | 'errorCode'>) {
+  if (run.status === 'failed') return run.errorCode === 'lease_expired' ? '끝을 기록하지 못함' : `실패 (${run.errorCode ?? '코드 없음'})`
+  return { running: '실행 중', succeeded: '완료', partial: '일부 다음에 다시' }[run.status]
+}
+
+export function runCounts(counts: JobRun['counts']) {
+  if (!counts) return { inspected: '없음', removed: '없음' }
+  const { ready = 0, bad_file = 0, retry = 0, uploads = 0, sessions = 0, unremoved = 0 } = counts
+  return {
+    inspected: [`검사 ${ready}`, bad_file && `읽을 수 없음 ${bad_file}`, retry && `다시 검사 ${retry}`].filter(Boolean).join(' · '),
+    removed: [`미제출 사진 ${uploads}`, `끝난 로그인 ${sessions}`, unremoved && `못 지움 ${unremoved}`].filter(Boolean).join(' · '),
+  }
+}
+
+export interface ReportPeriod {
+  programId: string
+  /** Korean dates, both days included. */
+  from: string
+  to: string
+}
+
+export interface ReportRow {
+  name: string
+  issued: number
+  photos: number
+  approved: number
+  failed: number
+  resubmit: number
+  reviewing: number
+  expired: number
+  skipped: number
+  open: number
+}
+
+export interface ProgramReport {
+  program: { id: string; name: string }
+  from: string
+  to: string
+  registered: number
+  active: number
+  totals: Omit<ReportRow, 'name'>
+  courses: (ReportRow & { places: number; started: number; completed: number })[]
+  places: ReportRow[]
+  photos: { submitted: number; automatic: number; approved: number; resubmit: number; failed: number; waitSeconds: number | null; waiting: number }
+  failures: { kind: string; times: number }[]
+}
+
+/** The columns of the mission tables, in order, for the page and the CSV. */
+export const reportColumns: [keyof Omit<ReportRow, 'name'>, string][] = [
+  ['issued', '받은 미션'], ['photos', '사진 접수'], ['approved', '승인'], ['failed', '실패'], ['resubmit', '재촬영 대기'],
+  ['reviewing', '심사 중'], ['expired', '시간 초과'], ['skipped', '건너뜀'], ['open', '진행 중'],
+]

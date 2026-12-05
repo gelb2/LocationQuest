@@ -28,6 +28,7 @@ export default async function AdminQuests() {
         {canEdit && <><h2>새 코스</h2>
           {canPublish && !work.programs.length && <p><Link href="/admin/programs">프로그램 등록</Link></p>}
           <CreateDraftForm programs={work.programs} areas={work.areas} />
+          <p><Link href="/admin/quests/compose">규칙으로 코스 짜기</Link></p>
         </>}
       </section>
       <section className="quest-preview">
