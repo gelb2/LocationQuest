@@ -118,7 +118,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
     if (!names.has(name) && names.size < signCell.columns * signCell.rows) names.set(name, names.size);
     return names.get(name);
   };
-  const trims = new PaintedBatch(), batches = { glass: new GeometryBatch(), sign: new GeometryBatch(), blade: new GeometryBatch(), frame: trims.in('#4d5254'), pier: trims.in('#918b80'), door: trims.in('#5b4a3f'), step: trims.in('#8f8c84') };
+  const trims = new PaintedBatch({ textured: false }), batches = { glass: new GeometryBatch(), sign: new GeometryBatch(), blade: new GeometryBatch(), frame: trims.in('#4d5254'), pier: trims.in('#918b80'), door: trims.in('#5b4a3f'), step: trims.in('#8f8c84') };
   const rooms = [], blades = [];
   const buildings = data.structures.buildings, built = areaIndex(buildings);
   const street = areaIndex([...data.street.roadSurfaces, ...data.street.parkingLots, ...data.mobility.roads.filter(road => !road.recorded)]);
