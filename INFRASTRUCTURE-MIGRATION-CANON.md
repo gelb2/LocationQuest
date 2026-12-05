@@ -80,7 +80,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 node scripts/apply-migrations.mjs --baseline 36 > <저장소 밖>/baseline.sql
 ```
 
-[시험](verification/check_migration_tool.py)은 일회용 DB 세 개를 만든다. 빈 DB에 드리즐로 적용한 DB, 이전 도구(`07a07cb`)로 036까지 적용하고 기준선을 넣은 뒤 드리즐로 시험용 037을 적용한 DB, SQL 편집기 단계로 037을 적용한 DB다. 테이블·열·제약·인덱스·트리거·함수 본문·SECURITY DEFINER·권한·역할 설정·`schema_migrations`·드리즐 기록이 셋 모두 같았다. 두 번째 DB의 DDL 이벤트 기록에는 037의 테이블·인덱스·함수만 남아 기존 파일이 하나도 다시 실행되지 않았다.
+[시험](verification/check_migration_tool.py)은 저널의 마지막 파일 뒤에 시험용 파일을 하나 붙이고 일회용 DB를 만든다. 빈 DB에 드리즐로 적용한 DB, 이전 도구(`07a07cb`)로 036까지 적용하고 기준선을 넣은 뒤 드리즐로 037부터 적용한 DB, 같은 상태에서 SQL 편집기 단계로 적용한 DB다. 테이블·열·제약·인덱스·트리거·함수 본문·SECURITY DEFINER·권한·역할 설정·`schema_migrations`·드리즐 기록이 모두 같아야 한다. 기준선을 넣은 DB에서는 기준선 36행이 그대로이고 그 뒤 파일마다 한 행씩만 늘어 기존 파일이 다시 실행되지 않았다. 드리즐은 실행한 파일을 같은 트랜잭션에서 기록한다.
 
 ### SQL 편집기 절차
 
