@@ -445,6 +445,7 @@ def verify(port):
             check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, fixture_id("player"), cookie, (app_log, db_log))
             from check_mcp_courses import check_mcp_courses; check_mcp_courses(request, query, origin, fixture_id("morning"))
             from check_ai_connect_screen import check_ai_connect_screen; check_ai_connect_screen(request, origin, cookie)
+            from check_ai_guide import check_ai_guide; check_ai_guide(request, origin, cookie)
             obsolete = "/api/quests/" + issue + "/hint"
             before_writes = writes()
             assert request("GET", obsolete, Cookie=cookie)[0] == 404

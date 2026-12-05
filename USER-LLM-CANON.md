@@ -70,6 +70,10 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 
 내 기록의 SNS 연동 아래 `AI 연결`은 MCP가 켜져 있을 때 나온다. 끊지 않은 연결마다 앱 이름, 허락한 일, 연결한 날과 `끊기`를 보여 준다. `끊기`는 `DELETE /api/me/ai-connections?id=`로 그 연결의 토큰을 모두 멈춘다. 연결이 없으면 `연결한 AI 앱이 없습니다.` [목록](src/features/quest-mcp/ui/AiConnections.tsx) · [검사](verification/check_ai_connect_screen.py)
 
+### 연결 안내
+
+`AI 연결` 맨 아래 `Claude·ChatGPT에 연결하는 방법`이 `/account/ai`를 연다. 로그인 없이 열리고 검색에는 내놓지 않는다. 화면은 MCP 리소스 주소(`mcpConfig().resource`, 운영에서는 `https://locationquest-self.vercel.app/mcp`)와 `주소 복사`, 닉네임을 등록한 계정이어야 한다는 것, 대화는 참가자의 AI 요금제로 처리되고 서버는 AI를 부르지 않는다는 것, Claude와 ChatGPT에 붙이는 순서와 요금제 조건, 허락하는 일 세 가지(연결 화면과 같은 문구), 게임에서만 하는 일, 끊는 법을 보여 준다. 단계 이름은 각 회사의 공식 문서를 따르고, 바뀌면 [참가자 AI 연결 안내](AI-CONNECT-GUIDE.md)의 출처를 다시 읽어 화면과 문서를 함께 고친다. MCP가 꺼져 있으면 `내 기록`에 `AI 연결`이 없고 `/account/ai`는 주소 없이 `AI 연결은 준비 중입니다.`다. 요청마다 설정을 읽어 MCP를 켜면 다시 빌드하지 않아도 바로 보인다. [안내 화면](src/app/account/ai/page.tsx) · [검사](verification/check_ai_guide.py)
+
 ## 인가 서버
 
 2026-12-06 조정자 결정이다. 참가자 AI의 MCP 접근은 외부 인증 서비스 없이 게임 계정 DB에 둔 OAuth 인가 서버가 승인한다. [기획안 8절](research/USER-LLM-QUEST-REVIEW.md#8-사용자가-정할-것) 인가 서버의 출처는 게임 주소다. 운영에서는 `LOCATIONQUEST_MCP=on`일 때만 열리고, 꺼져 있으면 아래 주소가 모두 404다. 로컬 시험은 `LOCATIONQUEST_MCP_ORIGIN`에 루프백 주소를 준다. [MCP HTTP 인가](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
