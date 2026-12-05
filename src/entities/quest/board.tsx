@@ -32,6 +32,9 @@ export function CourseBoard({ course, steps, offered, just, ended, children }: {
   </div>
 }
 
+/** True when the course has a drawn board. Courses made in the operator screens or by a participant's AI have none. */
+export const hasBoard = (course: { id: string; title: string | null }) => Boolean(courseBoards[courseName(course)])
+
 /** One diamond for every place of the course. */
 export function Steps({ name, done, places, children }: { name: string; done: number; places: number; children?: ReactNode }) {
   return <div className="steps-done">
