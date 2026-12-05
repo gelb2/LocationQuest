@@ -2,21 +2,157 @@
 
 [LocationQuest PRD LQ-05](../PRD.md#첫-시험-범위) · [문서 관계도](../CANONICAL.md)
 
-경안천·청석공원 일대의 지형과 지물을 재현한다. 원본 좌표계·자료일·다운로드 위치·이용 조건·해시를 기록한다. 서로 다른 공급원의 지물을 결합할 때도 각 지물의 원래 식별자와 출처를 유지한다.
+경기도 광주시의 코스가 지나는 구역 11곳을 공공·공개 자료로 그린다. 지물마다 원래 식별자와 출처를 유지한다. 원천 파일, 만든 명령, 산출물 해시는 구역마다 [제작 기록](../game-map/geodata/builds.json)에 남긴다. 새 구역은 [구역 만들기 스킬](../.agents/skills/build-locationquest-region/SKILL.md)의 순서로 만든다.
 
-## 어떤 데이터를 쓰는가
+## 원천 자료
+
+보관 위치는 맥미니 기준 checkout(`ProjectGameDev-Hub/LocationQuest`)의 `game-map/.terrain-cache/` 아래 경로다. 저장소에는 구역별 추출본이 [geodata/source](../game-map/geodata/source/)에 들어 있다. SHA-256은 앞 12자리를 적었다. 전체 값은 [제작 기록](../game-map/geodata/builds.json)의 `files`와 구역의 [수집 목록](../game-map/geodata/gonjiam.json)에 있다.
+
+| 자료 | 제공처 · 내려받는 곳 | 이용 조건 | 판본 | SHA-256 | 보관 위치 | 로그인 | 읽는 코드 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GIS건물통합정보 경기도 전체(AL_D010) | 국토교통부 · [V-World](https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18) · [공공데이터포털 15083092](https://www.data.go.kr/data/15083092/fileData.do) | CC BY | 2026-11-09 | `2523bbbc81a1` | `vworld/AL_D010_41_20261109.zip`과 압축을 푼 폴더 | 필요. 사용자가 받았다 | [건물 추리기](../game-map/tools/geography/collect_gis_buildings.py) |
+| 광주시 건물 81,896채 | 위 파일을 `--bbox 127.145 37.335 127.362 37.495`로 추린 중간 자료 | CC BY | 2026-11-09 | `1becb4b8189f` | `public-data/gwangju-buildings.json.gz` | — | [구역 수집](../game-map/tools/geography/collect_region.py) |
+| 상가(상권)정보 | 소상공인시장진흥공단 · [15083033](https://www.data.go.kr/data/15083033/fileData.do) | 이용허락범위 제한 없음 | 2026-09-30 | `c83b30e7a1d1` | 보관하지 않았다. 다음 판이 올라오면 이 판은 받을 수 없다 | 없음 | [상가 추리기](../game-map/tools/geography/collect_shops.py) |
+| 광주시 상가 16,662행 | 위 파일의 경기 CSV에서 시군구명이 광주시인 행 | 이용허락범위 제한 없음 | 2026-09-30 | `616f4bf61f1b` | `public-data/shops-city.json` | — | [간판 상호](../game-map/tools/geography/collect_register.py) |
+| 광주시 공간정보 23종 | 경기도 광주시 · 공공데이터포털 번호별. [아래 표](#광주시-공간정보-파일) | 이용허락범위 제한 없음 | 2025-11-20 ~ 2026-05-29 | 아래 표 | `public-data/city/<번호>.bin` | 없음 | [거리](../game-map/tools/geography/collect_street.py) · [등고선](../game-map/tools/geography/collect_contours.py) · [원경](../game-map/tools/geography/collect_surroundings.py) |
+| 교량 · 하천구역 · 자전거도로 · 가로수 | 경기도 광주시 · [15120675](https://www.data.go.kr/data/15120675/fileData.do) · [15121086](https://www.data.go.kr/data/15121086/fileData.do) · [15121070](https://www.data.go.kr/data/15121070/fileData.do) · [15120830](https://www.data.go.kr/data/15120830/fileData.do) | 이용허락범위 제한 없음 | 2025-11-20 · 11-24 · 11-24 · 11-20 | `09ad16bdbd3d` · `baa1bf64d981` · `b59e02d91568` · `a430048c325d` | `bridges.zip` · `river.zip` · `paths.zip` · `trees.zip` | 없음 | [공공 레이어](../game-map/tools/geography/layers.py). `build_scene.py --fetch`가 수집 목록의 주소에서 받는다 |
+| 도로경계선(RDL_RBLN_LS) | 경기도 광주시 · [15121076](https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y) | 이용허락범위 제한 없음 | 2025-11-20 | ZIP `936bcd9a4b68` · SHP `c451794ab053` | 보관하지 않았다. 네 행을 뽑은 [추출본](../game-map/geodata/source/gwangjudaero-20251120.json) | 없음 | [광주대로](../game-map/tools/geography/gwangjudaero.py). 경안천만 |
+| 건축물대장 목록 · 표제부 | 경기도 광주시 · [15122660](https://www.data.go.kr/data/15122660/fileData.do) · [15122760](https://www.data.go.kr/data/15122760/fileData.do) | 이용허락범위 제한 없음 | 2026-05-29 | `0e288affa610` · `e11e5af343ed` | `public-data/15122660.bin` · `public-data/15122760.bin` | 없음 | 경안천 `building_register`를 만든 59ee5ce의 `collect_register.py`. 현재 코드는 읽지 않는다 |
+| Copernicus GLO-30 DSM N37 E127 | Copernicus · ESA · [AWS 공개 TIFF](https://registry.opendata.aws/copernicus-dem/) | Copernicus DEM GLO-30 Public | 2021 | `4f8fef79da8c` | `copernicus.tif` | 없음 | [수면 기준 높이](../game-map/tools/geography/elevation.py) · [지도 밖 산](../game-map/tools/geography/surroundings.py) · 코스 지도 |
+| ESA WorldCover 10m N36E126 | ESA · [S3 TIFF](https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N36E126_Map.tif) | CC BY 4.0 | 2021 v200 | `85e6cfa1b0b0` | 구역 수집은 S3에서 창만 읽는다. `public-data/world2/cover.tif`는 S3 파일과 크기가 같다 | 없음 | [토지 피복](../game-map/tools/geography/collect_surroundings.py) · 코스 지도 |
+| OpenStreetMap | OpenStreetMap 기여자 · API `map?bbox=` | ODbL 1.0 | 경안천 2026-12-03, 나머지 2026-12-05 | 수집 목록의 `osm` | 추출본만 저장소에 있다 | 없음 | [OSM 읽기](../game-map/tools/geography/vector_sources.py) |
+| Overture Maps 건물 · 수면 | Overture Maps Foundation · [안내](https://docs.overturemaps.org/guides/buildings/) | ODbL 1.0 · CC BY 4.0 | 2026-11-18 | 추출본 `65537b4ad2a2` | 입력 GeoJSON은 보관하지 않았다 | 없음 | 경안천 원경만 |
+| 전국 버스정류장 위치정보 | 국토교통부 · [15067528](https://www.data.go.kr/data/15067528/fileData.do) | 이용허락범위 제한 없음 | 2026-11-09 | `ed0d652469aa` | `public-data/world2/15067528.bin` | 없음 | 코스 정류장의 이름과 번호. [코스 작성](../db/places/build_walks.py) |
+| OSM Overpass 추출 | OpenStreetMap 기여자 | ODbL 1.0 | 2026-12-05 | 보행로 `bf07c21eb57b` · 물 `c09ef5c170b9` · 성벽 `683569194364` · 남한산성 길 `0266670b7a81` | `public-data/world2/*.json` | 없음 | [코스 작성](../db/places/build_walks.py) · [코스 지도](../db/places/build_boards.mjs) |
+| 재질 12장 | Poly Haven · CC0 | CC0 | 1k JPG | [변환 기록](../game-map/atlas/surface-sources.json) | 저장소 `game-map/public/assets/surfaces/` | 없음 | [재질 생성](../game-map/tools/build_surfaces.py) |
+| 장소 사진 | 위키미디어 공용 · 국가유산청 · 광주시 누리집 | 각 사진의 조건 | — | — | 받지 않고 링크만 둔다 | 없음 | 모양을 확인하는 데만 쓴다. [자료값과 표현값](#자료값과-표현값) |
+
+### 광주시 공간정보 파일
+
+파일 이름의 날짜가 판본이다. 2026-12-05에 [내려받기 도구](../game-map/tools/geography/get_public_data.py)로 다시 받은 23개와 교량·하천구역·자전거도로·가로수 4개의 SHA-256이 보관본과 같았다.
+
+| 번호 | 자료 | 판본 | SHA-256 | 수집 목록에서 |
+| --- | --- | --- | --- | --- |
+| [15120692](https://www.data.go.kr/data/15120692/fileData.do) | 등고선 | 20251120 | `0a509d0a5465` | contours, surroundings |
+| [15120688](https://www.data.go.kr/data/15120688/fileData.do) | 도로면 | 20251120 | `68ed2c9713bb` | surroundings, street_objects. 코스 작성·코스 지도도 읽는다 |
+| [15120865](https://www.data.go.kr/data/15120865/fileData.do) | 하천 | 20251125 | `aad0206350e3` | streams, far_buildings |
+| [15120746](https://www.data.go.kr/data/15120746/fileData.do) | 횡단보도 | 20251125 | `ac077caddfa8` | street_objects. 코스 지도도 읽는다 |
+| [15120737](https://www.data.go.kr/data/15120737/fileData.do) | 과속방지턱 | 20251120 | `385c0141d07d` | street_objects |
+| [15120728](https://www.data.go.kr/data/15120728/fileData.do) | 주차장 | 20251124 | `06cb10c09b1d` | street_objects |
+| [15101144](https://www.data.go.kr/data/15101144/fileData.do) | 가로등 | 20251120 | `7367a4c43348` | street_objects |
+| [15120724](https://www.data.go.kr/data/15120724/fileData.do) | 정류장 | 20251124 | `37f3fa54c0b8` | street_objects. 코스 작성도 읽는다 |
+| [15036910](https://www.data.go.kr/data/15036910/fileData.do) | 차량방호안전시설 | 20251126 | `a036f21638d5` | street_objects |
+| [15120742](https://www.data.go.kr/data/15120742/fileData.do) | 보안등 | 20251124 | `6c412b9e0fd7` | street_objects |
+| [15036928](https://www.data.go.kr/data/15036928/fileData.do) | 옹벽 | 20251126 | `ecb18951abd7` | street_objects |
+| [15120686](https://www.data.go.kr/data/15120686/fileData.do) | 담장 | 20251120 | `1e5e971ed5f1` | street_objects |
+| [15120858](https://www.data.go.kr/data/15120858/fileData.do) | 호안 | 20251125 | `f1ab21cdcd14` | street_objects |
+| [15120863](https://www.data.go.kr/data/15120863/fileData.do) | 저수호안 | 20251124 | `3b75068e3444` | street_objects |
+| [15101132](https://www.data.go.kr/data/15101132/fileData.do) | 포장 | 20251125 | `dfde80048bc3` | street_objects |
+| [15120850](https://www.data.go.kr/data/15120850/fileData.do) | 보 | 20251124 | `873ba5f48c17` | street_objects |
+| [15120729](https://www.data.go.kr/data/15120729/fileData.do) | 중앙분리대 | 20251124 | `dc9213c4a561` | street_objects |
+| [15120739](https://www.data.go.kr/data/15120739/fileData.do) | 교통표지판 | 20251120 | `e8862b0ce31d` | street_objects |
+| [15120690](https://www.data.go.kr/data/15120690/fileData.do) | 도로표지판 | 20251120 | `15f44fd18006` | street_objects |
+| [15120708](https://www.data.go.kr/data/15120708/fileData.do) | 소방시설 | 20251124 | `c1651f4b176f` | street_objects |
+| [15121143](https://www.data.go.kr/data/15121143/fileData.do) | 배전함 | 20251125 | `fad44317d807` | street_objects |
+| [15120820](https://www.data.go.kr/data/15120820/fileData.do) | 점용시설(점) | 20251124 | `606d2f4f30cf` | street_objects |
+| [15091505](https://www.data.go.kr/data/15091505/fileData.do) | 신호등 | 20260529 | `1be6661cb9c7` | street_objects |
+
+### 받았지만 코드가 읽지 않는 자료
+
+- `public-data/gwangju-buildings-all.json.gz`(`4facc6827a9c`, 199,682채, 경도 127.120~127.480): 저장소의 어느 코드도 읽지 않는다.
+- `public-data/city/`의 지류 15042224, 도로중심선 15042237, CCTV 15101143, 석축 15120707, 육교 15120721, 미끄럼방지시설 15120741, 기타시설점 15120815, 배수문 15120853, 낙차공 15120855, 고수호안 15120856, 공원 15120882, 기타시설면 15121071, 제방 15121079, 하천예정지 15121085, 소교량 15121089. 공원 15120882는 장소 이야기의 출처 링크로만 쓴다.
+- `public-data/`의 기호건물 15120682, 건축물주제도 층수별 15122657, 건축물주제도 15122764, 건축물 층별개요 15123233과 3D-GloBFP 비교 자료(`glob3d.json`). 3D-GloBFP는 층수를 구분하지 못해 쓰지 않았다. [기록](../evidence/verification.md#건축물대장과-상가정보로-만든-건물-749채--2026-12-04)
+- 저장소의 `gyeongan-overture-2026-11-18.geojson.gz`와 `gyeongan-street-202605.geojson.gz`는 이전 판이다. 어느 수집 목록도 가리키지 않는다.
+- `public-data/city/buildings.json.gz`, `public-data/city/shops.json`, `public-data/world2/dem.tif`는 임시 작업 폴더를 가리키는 링크다. 그 폴더가 지워지면 끊긴다. 같은 내용이 `gwangju-buildings.json.gz`, `shops-city.json`, `copernicus.tif`에 있다.
+
+## 가공 과정
+
+```mermaid
+flowchart LR
+  VW["V-World AL_D010 경기 ZIP"] -->|collect_gis_buildings.py| B["buildings.json.gz"]
+  SH["상가정보 15083033 ZIP"] -->|collect_shops.py| S["shops.json"]
+  GO["광주시 공간정보 23종"] -->|get_public_data.py| R["원자료 폴더"]
+  B --> R
+  S --> R
+  R --> C["collect_region.py"]
+  OSM["OpenStreetMap API"] --> C
+  WC["ESA WorldCover S3"] --> C
+  C --> CAT["geodata/구역.json · source/구역-*.gz 9개"]
+  SHARED["교량·하천구역·자전거도로·가로수 ZIP · Copernicus TIF"] --> SC["build_scene.py"]
+  CAT --> SC
+  SC --> L["public/data/구역 · manifest와 레이어 7개"]
+  L --> P2["2D 픽셀 지도"]
+  L --> W3["3D 장면"]
+  PL["db/places"] -->|shots.mjs| SJ["src/mapped/shots.json"]
+  SJ --> W3
+  HA["src/mapped/halls.json"] --> P2
+  HA --> W3
+  W3 -->|capture.mjs stills| PIC["public/places 장소 그림"]
+  BD["Copernicus · WorldCover · Overpass · 도로면 · 횡단보도"] -->|build_boards.mjs| MAP["public/maps 코스 지도 그림"]
+```
+
+| 단계 | 입력 | 명령 | 출력 | 검사 |
+| --- | --- | --- | --- | --- |
+| 1. 원천 받기 | 공공데이터포털 번호 | `get_public_data.py <원자료 폴더> <번호>…` | `<번호>.bin`. 출력 줄에 판본이 든 파일 이름과 SHA-256 | 제작 기록 `files`의 해시와 대조 |
+| 2. 건물 추리기 | AL_D010 ZIP을 푼 폴더 | `collect_gis_buildings.py <폴더> <원자료 폴더>/buildings.json.gz --bbox 127.145 37.335 127.362 37.495` | 81,896채 | `1becb4b8189f` |
+| 3. 상가 추리기 | 15083033 ZIP | `collect_shops.py <ZIP> <원자료 폴더>/shops.json` | 16,662행 | `616f4bf61f1b` |
+| 4. 구역 수집 | 원자료 폴더, OSM API, WorldCover S3 | `collect_region.py <원자료 폴더> <구역> --day <날짜>` | 수집 목록 `geodata/<구역>.json`과 추출본 9개 | `npm run check:map`이 추출본 해시를 대조 |
+| 5. 장면 만들기 | 수집 목록, 공유 원천 5개 | `build_scene.py --fetch --catalog geodata/<구역>.json --output <새 폴더>/<구역>` | `manifest.json`과 레이어 7개 | 지물 ID가 겹치거나 출처가 없거나 필수 레이어가 비면 멈춘다. 새 폴더를 `public/data/<구역>`에 옮긴 뒤 `npm run check:map`, `node verification/audit-map-features.mjs <구역>` |
+| 6. 기록 | 원자료 폴더, 수집 목록, manifest | `record_build.py <구역> --raw <원자료 폴더> --day <날짜>` | [제작 기록](../game-map/geodata/builds.json)의 구역 항목 | `npm test --workspace game-map`의 [기록 검사](../game-map/src/builds.test.js) |
+| 7. 촬영 지점 목록 | `db/places` | `node game-map/tools/shots.mjs` | [장소 목록](../game-map/src/mapped/shots.json) | 다르면 지도 검사가 실패한다 |
+| 8. 2D·3D 그리기 | 장면 자료, 장소 목록, [따로 적은 건물](../game-map/src/mapped/halls.json) | 브라우저가 [2D](../game-map/src/pixel-real/)와 [3D](../game-map/src/world-real/)를 조립 | 지도 화면 | `node game-map/tools/capture.mjs look` |
+| 9. 장소 그림 | 지도 빌드, `db/places` | `node game-map/tools/capture.mjs stills <새 폴더> [이름 정규식]` | 960×520 WebP 품질 64. 빛은 [제작 기록](../game-map/geodata/builds.json)의 `stills.day`에 있으면 한낮, 없으면 아침 | 접촉 시트를 보고 고른 그림만 `public/places`에 옮긴다 |
+| 10. 코스 지도 그림 | Copernicus, WorldCover, Overpass 추출, 도로면, 횡단보도 | `node db/places/build_boards.mjs <폴더>` | `public/maps/*.webp` | 코스 작성 담당이 만든다. [코스 작성](../QUEST-COURSE-CANON.md) |
+| 11. 성능 | 지도 빌드 | `node game-map/tools/capture.mjs phone region=<구역>` | 열리는 시간, 내려받는 양, p95, 드로콜, 메모리 | [렌더링 전략](RENDERING-STRATEGY-CANON.md#구역) |
+
+명령은 `game-map/`에서 `tools/geography/` 아래 스크립트를 실행한다. 파이썬은 [requirements](../game-map/tools/geography/requirements.txt)를 설치한 Python 3.13이다. 2026-12-05 새로 만든 환경의 numpy는 2.5.5였다.
+
+같은 날 구역 10곳(경안천 제외)을 새 폴더에서 다시 만들었다. 다시 받은 공간정보, AL_D010 ZIP에서 다시 추린 건물, 다시 받은 상가정보에서 추린 상가, 그날 OSM API와 WorldCover를 넣었다. 10곳 모두 수집 목록, 추출본 9개, 장면 파일 8개가 저장소와 바이트 단위로 같았다. 경안천은 저장소의 추출본으로 장면 파일 8개가 같았다. 경안천 추출본을 만든 도구와 차이는 [제작 기록](../game-map/geodata/builds.json)의 경안천 항목에 있다. [검사 기록](../evidence/verification.md#원천에서-다시-만든-구역-11곳--2026-12-05)
+
+## 자료값과 표현값
+
+자료로 확인한 값만 실제 값으로 쓴다. 표현값은 장면을 읽히게 하려고 정한 값이며 현장 확인값으로 기록하지 않는다. 다른 정본은 이 표를 링크한다.
+
+| 지물 | 자료로 확인한 것 | 표현값 |
+| --- | --- | --- |
+| 지면 | 구역 안은 광주시 등고선 5m 간격. 지도 밖 2.4~6.4km는 Copernicus 표면 모형 | 등고선 사이의 보간. 다리로 이어지는 길이 상판에서 24m 안에서 상판 높이로 오르고, 길에서 벗어난 땅이 2.4m 안에서 원래 높이로 돌아가는 경사 |
+| 수면 | 외곽은 OpenStreetMap 수면과 광주시 하천. 흐르는 방향은 OpenStreetMap 물길. 수면 기준 높이는 Copernicus 수면 부근 표본의 중간값 | 수면 높이. 하천구역 안은 지면보다 0.7m, 길 사이 하천은 2.1m, 촬영하는 다리 둘레는 상판보다 3m 낮다. 물색, 물결, 포말, 갈대와 자갈 |
+| 건물 외곽 | GIS건물통합정보. 대장에 없는 최근 건물은 OpenStreetMap. 신현행정문화체육센터와 태전국민체육센터는 OpenStreetMap | 송정동 소규모체육관의 외곽. 원경 건물은 최소 회전 사각형 |
+| 건물 높이 | 대장 높이(`register_height`) 또는 대장 층수 × 3.2m + 0.6m(`register_floors`) | 대장에 둘 다 없으면 바닥 면적 120㎡ 미만 3.8m, 그 이상 5.2m(`display_estimate`). [따로 적은 건물](../game-map/src/mapped/halls.json) 세 곳의 높이. 원경 건물은 층수가 없으면 표면 모형과 면적으로 추정 |
+| 벽과 창 | 창 줄 수는 대장 층수. 철골 구조는 금속판 벽 | 벽 색과 무늬, 창 모양, 커튼, 저녁 불빛, 물때와 얼룩의 위치 |
+| 옥상 | — | 실외기, 가스 배관, 물탱크, 화분, 텃밭, 빨래, 태양광 판, 지붕의 얼룩과 녹 |
+| 1층과 간판 | 대장 용도. 상가정보의 상호와 입점 층 | 문의 위치, 유리 안쪽 방, 간판의 글꼴·색·크기·칸 위치. 사람 이름일 수 있는 상호는 쓰지 않는다 |
+| 옛 건물과 성벽 | OpenStreetMap의 문화유산 표시, 산성 마을의 나무 구조 건물, 성벽 선 | 기와지붕, 문·기둥·지붕·벽의 높이, 여장 |
+| 차도와 보도 | 광주시 도로면 `AD004`를 차도, `AE002`를 보도로 읽는다(코드 설명서 없이 폭·위치·횡단보도로 해석). OpenStreetMap 중심선. 광주대로는 도로경계선 네 행과 OSM `lanes=6` | 차로 수와 선 종류(폭으로 정함), 차선 폭, 중앙선 간격, 다리 위 보도 폭. 고가도로는 상판 높이 자료가 없어 지면에 그린다 |
+| 거리 시설 | 횡단보도, 과속방지턱, 주차장, 가로등, 보안등, 정류장, 신호등, 방호 울타리, 옹벽, 담장, 교통표지, 도로표지, 소화전, 배전함, 중앙분리대, 보의 위치 | 표지판 그림과 도로표지 글자, 시설의 모양 |
+| 전봇대와 전선 | 점용시설 `JYP005`의 위치. 골목을 따라 25~35m마다 있어 전봇대로 읽는다 | 52m 안의 이웃 전봇대를 잇는 전선, 애자 |
+| 다리 | 광주시 교량의 외곽·이름·길이·폭, 난간 높이 13곳, 경간 수 6곳 | 상판 높이, 난간 모양과 화분, 이름돌과 그 자리, 교대와 날개벽, 경간 수가 없는 8곳의 교각. 선린교의 난간 높이. 지월아치교의 아치는 확인하지 못해 그리지 않았다 |
+| 가로수와 숲 | 광주시 가로수 위치. ESA WorldCover 2021의 숲·잔디·포장 구분 | 수종, 높이, 수형 네 가지, 숲 안 나무의 자리, 잔디 잎. 비닐하우스의 줄과 아파트 사이 나무 |
+| 정류장 40곳 | 이름, 번호, 위치, 길의 방향, 보도의 폭 | 쉘터 두 가지, 의자, 도착 안내기와 노선 안내판의 그림(읽히지 않는 무늬), 화분, 자전거. 보도가 좁으면 기둥 표지만 세운다 |
+| 공원 8곳 | 이름, 위치, 찍을 물건의 이름. 농구장은 외곽과 방향 | 파고라, 정자, 벤치, 미세먼지 안내판과 농구대의 모양, 나무와 바닥. 안내판에는 `미세먼지`만 쓴다 |
+| 공공건물 정문 | 이름, 건물 외곽, 건축물대장의 용도·층수·구조·사용승인 연도. 터미널의 승차 마당. 우체국 간판의 형식 | 정문의 위치와 틀, 캐노피, 계단과 경사로, 벽의 재료와 창. 종류별 틀은 [정문의 형식](GRAPHICS-RENDERING-CANON.md#정문의-형식) |
+| 마을회관과 복지회관 5곳 | 이름, 건물 외곽, 건축물대장의 층수·구조·사용승인 연도 | 정문의 위치, 현관, 외부 계단, 이름판과 이름돌의 모양, 평상, 확성기, 벽의 색 |
+| 곤지암 바위 | 두 덩이로 갈라진 바위, 바위 틈의 향나무, 받침대와 낮은 울타리. [사진](https://commons.wikimedia.org/wiki/File:Gonjiam.jpg) | 크기와 안내석 |
+| 곤지암역 1번 출구 | 출구의 위치, 표지판의 글자, 노란 기둥과 초록 유리. [사진](https://commons.wikimedia.org/wiki/File:Gonjiam_Station_Exit_1.jpg) | 크기, 기둥의 수, 위층의 유리 |
+| 성문 4곳, 한남루, 청량당, 침괘정 | 외곽. 성문 네 곳의 홍예 높이와 너비는 [광주시 남한산성 안내](https://www.gjcity.go.kr/tour/contents.do?mId=0101010100). 벽돌 여장, 흰 마루, 현판 글자는 [남문](https://commons.wikimedia.org/wiki/File:Namhansanseong_South.jpg), [동문](https://commons.wikimedia.org/wiki/File:Namhansanseong_eastgate.jpg), [서문](https://commons.wikimedia.org/wiki/File:남한산성_서문_(2).jpg), [한남루](https://commons.wikimedia.org/wiki/File:한남루_(2).jpg) 사진. 침괘정의 높은 마루와 청록색 문은 [국가유산청 사진](https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=21,00050000,31) | 돌의 크기, 문루의 칸과 높이, 깃발, 침괘정의 칸 수. 북문은 현판을 확인하지 못해 달지 않았다 |
+| 현충탑, 청석공원, 태전 한아람공원 | 이름, 위치, 가까운 길 | 탑과 표지석의 모양 |
+| 사람과 차 | — | 사람과 차의 수·모양·움직임, 세워 둔 차와 전조등. 실제 교통량이 아니다. 촬영 지점의 사람 수는 아침 70%, 노을 60%, 밤 30%로 줄고 적어도 한 명 남는다 |
+| 빛 | 광주의 지금 시각에서 계산한 해의 높이로 아침·한낮·노을·밤을 고른다 | 시각마다의 빛 색, 하늘, 안개 |
+| 원경 | 지도 밖 2.4km 안의 건물(GIS건물통합정보에서 크고 가까운 순 2,300채, 경안천은 Overture 3,254채), 하천, 광주시 도로면 | 건물을 직사각형으로 줄인 모양 |
+
+## 어떤 자료를 우선하는가
 
 | 지물 | 우선 출처와 확인 |
 | --- | --- |
-| 교량·자전거도로·가로수·공원 시설 | 경기도 광주시가 공개한 공간정보와 현장 확인을 쓴다. 교량 위치가 확인돼도 상판 높이·형식·보행 허용은 별도 확인한다. 자전거도로 데이터에서 보행 가능 여부를 추정하지 않는다. [교량](https://www.data.go.kr/data/15120675/fileData.do) · [자전거도로](https://www.data.go.kr/data/15121070/fileData.do) · [가로수](https://www.data.go.kr/data/15120830/fileData.do) · [공간시설](https://www.data.go.kr/data/15123012/fileData.do) |
-| 하천구역 | 경기도 광주시의 하천구역을 법적 범위와 교차 확인에 쓴다. 실제 수면은 관측된 수체 폴리곤을 별도로 받는다. 하천구역 전체를 물로 칠하지 않는다. [하천구역](https://www.data.go.kr/data/15121086/fileData.do) · [국토교통부 경안천 고시](https://www.molit.go.kr/srocm/USR/BORD0201/m_13077/DTL.jsp?id=scmo0401&idx=15538&mode=view) |
-| 고도 | **경안천 구역의 지면은 광주시 등고선(5m 간격)으로 만든다.** Copernicus 표면 모형에는 지붕과 나무 높이가 섞여 있어 수면 기준 높이에만 쓴다. 국토지리정보원 원자료나 검증 가능한 공개 표고 자료를 받는다. Copernicus GLO-30은 건물·수목의 영향을 포함하는 수치표면모형이다. 지도 밖 2.4km부터 6.4km까지의 산에 쓰고, 미세한 제방·물높이·상판 측량값으로 취급하지 않는다. [Copernicus 자료 범위](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) · [공개 TIFF](https://registry.opendata.aws/copernicus-dem/) |
-| 건물·도로·수체 | 재사용 가능한 공공 벡터 원본을 우선한다. 제공 범위가 비면 공개 지도의 수체·길·건물 형상을 사용하고 출처를 구분한다. 없는 건물 높이 또는 시설 마감에는 표현용 추정 표시를 남긴다. Overture에서 들여온 건물은 제공자와 피처 원 출처를 보존하고 기존 OSM 건물과 중복이면 제외한다. [국토교통부 GIS건물통합정보](https://www.data.go.kr/data/15083092/fileData.do) · [OpenStreetMap](https://www.openstreetmap.org/copyright) · [Overture 건물 자료](https://docs.overturemaps.org/guides/buildings/) |
-| 위치 대조와 길 찾기 | 카카오맵·네이버맵은 공급사가 제공하는 화면과 허용된 공식 SDK·링크로 위치를 대조한다. 재가공 지형의 원본은 가공·재사용 조건이 확인된 공개 파일이나 API를 쓴다. [카카오맵 API 이용 범위](https://devtalk.kakao.com/t/faq-api/125610) · [네이버 클라우드 Maps 안내](https://guide.ncloud-docs.com/docs/application-maps-start-vpc) |
+| 교량·자전거도로·가로수·공원 시설 | 경기도 광주시가 공개한 공간정보와 현장 확인을 쓴다. 교량 위치가 확인돼도 상판 높이·형식·보행 허용은 별도 확인한다. 자전거도로 데이터에서 보행 가능 여부를 추정하지 않는다. 광주시의 [공간시설 목록](https://www.data.go.kr/data/15123012/fileData.do)은 위치 형상이 없어 폴리곤으로 변환하지 않는다. |
+| 하천구역 | 법적 범위와 교차 확인에 쓴다. 실제 수면은 관측된 수체 폴리곤을 별도로 받는다. 하천구역 전체를 물로 칠하지 않는다. [국토교통부 경안천 고시](https://www.molit.go.kr/srocm/USR/BORD0201/m_13077/DTL.jsp?id=scmo0401&idx=15538&mode=view) |
+| 고도 | 구역의 지면은 광주시 등고선으로 만든다. Copernicus GLO-30은 건물·수목 높이가 섞인 표면 모형이라 수면 기준 높이와 지도 밖 산에만 쓴다. 제방·물높이·상판 측량값으로 취급하지 않는다. [Copernicus 자료 범위](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) |
+| 건물·도로·수체 | 재사용 가능한 공공 벡터 원본을 우선한다. 건물은 GIS건물통합정보이고 OpenStreetMap은 대장에 없는 최근 건물을 보충하며 그 자리의 이전 건물은 뺀다. 공공 자료가 비면 공개 지도의 수체·길·건물 형상을 쓰고 출처를 구분한다. |
+| 위치 대조와 길 찾기 | 카카오맵·네이버맵은 공급사가 제공하는 화면과 허용된 공식 SDK·링크로 위치를 대조한다. 재가공하는 지형의 원본은 가공·재사용 조건이 확인된 공개 파일이나 API를 쓴다. [카카오맵 API 이용 범위](https://devtalk.kakao.com/t/faq-api/125610) · [네이버 클라우드 Maps 안내](https://guide.ncloud-docs.com/docs/application-maps-start-vpc) |
 
 ## 지도 바깥의 도시와 산
 
-지도 경계에서 땅이 잘리지 않게 사방 6.4km를 함께 그린다. 2.4km 안의 지면은 광주시 등고선, 길은 광주시 도로면, 건물 3,254채와 강은 Overture Maps의 외곽을 쓴다. 건물은 직사각형으로 줄이고 층수가 없으면 위성 표면 모형과 바닥 면적으로 높이를 추정한다. 원경 전용이므로 장소·촬영점·길 찾기에 쓰지 않는다.
+지도 경계에서 땅이 잘리지 않게 사방 6.4km를 함께 그린다. 2.4km 안의 지면은 광주시 등고선, 길은 광주시 도로면, 건물과 강은 [자료값과 표현값](#자료값과-표현값)의 원경 행을 따른다. 원경 전용이므로 장소·촬영점·길 찾기에 쓰지 않는다.
 
 ESA WorldCover의 10m 토지 피복은 지도 안팎의 숲 위치와 잔디·포장 구분에 쓴다. 2021년 자료라 그 뒤에 바뀐 땅은 현장과 다를 수 있다. 도로·건물·물의 경계는 지도 안의 정밀 자료가 우선한다. [수집](../game-map/tools/geography/collect_surroundings.py) · [조립](../game-map/tools/geography/surroundings.py) · [3D 표시](../game-map/src/world-real/surroundings.js) · [ESA WorldCover](https://esa-worldcover.org/en)
 
@@ -31,10 +167,11 @@ ESA WorldCover의 10m 토지 피복은 지도 안팎의 숲 위치와 잔디·�
 
 입력 취득, 좌표 변환, 레이어 분리, 인계 검증, 2D 표현, 3D 장면 조립은 독립 모듈로 둔다. 렌더러는 판본이 확인된 장면 데이터만 읽는다. 원본 공급자 형식이나 DB에는 직접 접근하지 않는다. 지도 렌더·카메라 이동·광원 변화로 DB에 쓰지 않는다.
 
+수집할 때 공공 원자료의 담당자 이름과 전화번호, OpenStreetMap의 작성자·연락처·주소를 뺀다. 집에는 이름을 남기지 않고, 사람 이름일 수 있는 상호는 간판에 쓰지 않는다. 2026-12-05 현재 경안천의 추출본 두 개는 이 규칙 이전에 만들어 OSM 기여자 이름과 사람 이름일 수 있는 상호 한 곳이 남아 있다. 경안천을 [구역 수집](../game-map/tools/geography/collect_region.py)으로 다시 모으면 둘 다 빠진다.
 
 ## 경안천 자료와 배포 단위
 
-[수집 목록](../game-map/geodata/gyeongan.json)은 다운로드 위치와 SHA-256을 보존한다. 건물은 국토교통부 GIS건물통합정보(V-World, CC BY)의 외곽선·용도·구조·층수·높이를 쓴다. 높이 값에는 대장 높이, 대장 층수와 표시용 추정을 구분해 남긴다. 대장에 없는 최근 건물은 OpenStreetMap에서 보충하고 그 자리에 남은 이전 건물은 뺀다. 상호와 입점 층은 상가정보의 건물관리번호에서 지번을 얻어 연결한다. 갱신할 때는 V-World에 로그인해 경기도 전체데이터를 받고 `collect_gis_buildings.py`로 이 구역을 추린다. 도로면·횡단보도·과속방지턱·주차장·가로등·정류장·신호등·방호 울타리는 광주시 공간정보의 위치를 `street` 레이어에 넣는다. 원자료의 담당자 이름과 전화번호는 수집 단계에서 제외한다. 광주시의 공간시설 목록은 위치 형상이 없어 폴리곤으로 변환하지 않는다. 다른 지역은 별도 수집 목록·원점·범위·인계본을 만든 뒤 추가한다. [구역을 더하는 방법](../game-map/README.md#구역)
+[경안천 수집 목록](../game-map/geodata/gyeongan.json)은 다른 구역과 달리 단계마다 따로 만든 추출본을 쓴다. 광주대로 도로경계선(`road_edges`)과 Overture 원경은 경안천에만 있다. 건물 높이 값에는 대장 높이, 대장 층수와 표시용 추정을 구분해 남긴다. 상호와 입점 층은 상가정보의 건물관리번호에서 지번을 얻어 연결한다. 각 추출본을 만든 도구와 다시 만든 결과는 [제작 기록](../game-map/geodata/builds.json)의 경안천 항목에 있다.
 
 3D 지면은 같은 수면 폴리곤으로 가림 마스크를 굽는다. 수면 위로 튀어나온 DSM 격자 조각을 렌더링에서 제거한다. 2D는 같은 외곽과 홀을 픽셀 수면으로 자른다. 고도와 벡터 레이어는 따로 유지한다. 2D와 3D를 전환해도 검증한 인계본을 다시 받지 않는다.
 
@@ -46,24 +183,23 @@ ESA WorldCover의 10m 토지 피복은 지도 안팎의 숲 위치와 잔디·�
 
 수체의 원본 식별자는 나눠 보존한다. 두 수체가 맞닿은 내부 경계와 수집 범위의 절단선은 제방·물거품·장식 배치에서 제외한다.
 
-건물 외곽의 원본 ID와 공개 자료에서 확인한 높이를 3D 모델 ID에 연결한다. 외장에는 [실제 건물 외관 제작 투두](ASSET-BUILD-CANON.md#실제-건물-외관-제작-투두)를 적용한다. 출입구 위치와 용도는 외관 작업과 별도로 확인한다. 현재 공개 외곽과 추정 높이로 그린 건물의 창·간판·출입구는 현장 확인값으로 기록하지 않는다.
+건물 외곽의 원본 ID와 공개 자료에서 확인한 높이를 3D 모델 ID에 연결한다. 외장에는 [실제 건물 외관 제작 투두](ASSET-BUILD-CANON.md#실제-건물-외관-제작-투두)를 적용한다. 출입구 위치와 용도는 외관 작업과 별도로 확인한다.
 
 ## 구역을 더할 때 정한 것
 
-- **물.** 너비 18m가 넘는 강은 경안천처럼 수평으로 그린다. 좁은 하천은 광주시 하천 자료의 외곽을 쓰고 지면을 따라 흐르게 한다. 수면의 높이 자료가 없어 하천구역 안에서는 지면보다 0.7m, 길 사이의 하천에서는 2.1m 낮게 그린다. 촬영하는 다리의 둘레에서는 상판보다 3m 낮게 그려 다리 밑이 보인다. 도로가 덮은 구간에는 물을 그리지 않는다.
+- **범위.** 코스의 촬영 지점을 모두 담는다. 장면 자료의 크기 상한은 [렌더링 전략](RENDERING-STRATEGY-CANON.md#구역)을 따른다.
+- **물.** 너비 18m가 넘는 강은 경안천처럼 수평으로 그린다. 좁은 하천은 광주시 하천 자료의 외곽을 쓰고 지면을 따라 흐르게 한다. 도로가 덮은 구간에는 물을 그리지 않는다. 수면 높이는 [자료값과 표현값](#자료값과-표현값)을 따른다.
 - **높이 기준.** 수평으로 그리는 강이 없으면 가장 낮은 지면 바로 아래를 0m로 둔다.
-- **고가도로.** 상판 높이 자료가 없어 길을 지면에 그린다.
 - **먼 건물.** 국토교통부 건물 자료에서 크고 가까운 순서로 2,300채를 쓴다.
 - **건물 자료에 없는 촬영 지점.** 외곽을 [따로 적은 건물](../game-map/src/mapped/halls.json)에 두고 그 자리의 이전 건물을 뺀다. 인계본의 해시는 그대로다.
-- **옛 건물.** OpenStreetMap에서 문화유산으로 표시한 건물과 산성 마을의 나무 구조 건물, 침괘정에 기와지붕을 그린다. 성벽은 OpenStreetMap의 선을 따른다. 문, 기둥, 지붕과 벽의 높이는 표현용 추정이다.
-- **비닐하우스와 아파트 나무.** 비닐하우스의 줄과 아파트 사이의 나무는 표현용 추정이다.
+- **옛 건물.** OpenStreetMap에서 문화유산으로 표시한 건물과 산성 마을의 나무 구조 건물, 침괘정에 기와지붕을 그린다. 성벽은 OpenStreetMap의 선을 따른다.
 
 ## 광주대로 차도와 보도
 
 기존 터미널 앞 광주대로의 렌더 폭은 9m였다. OSM 원본 `278682543`, `981895225`에는 각각 `lanes=6`이 있고 폭 값은 비어 있다. 광주시 도로경계선 `RDL_RBLN_LS`의 좌표계는 EPSG:5186이며 원본 SHP의 SHA-256은 `c451794ab053099744c6ecbc0492eb313902b123f70967b7ff162c1017cad774`다. 지도 좌표 `z=240m`에서 0부터 센 행 `988`과 `2806`은 각각 `x=12.17m`, `41.89m`에 있다. 두 선 사이에는 약 29.72m가 있다. 서쪽의 `2149`와 동쪽의 `4452`에서 도로 사진의 양쪽 보도 폭을 대조했다. 원본의 선에는 차도·보도 구분 필드가 없어서 용도 배정은 로드뷰에 근거한 해석으로 기록한다. [광주시 도로경계선](https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y) · [광주대로 남쪽 거리 사진](https://map.kakao.com/?panoid=1203107817&pan=305&tilt=-25&zoom=0&map_type=TYPE_MAP&map_attribute=ROADVIEW&urlX=557723.0&urlY=1086127.0)
 
-터미널과 지에이타워 사이 `z=179.4–304m`에 차도, 양쪽 보도, 터미널 전면 포장 면을 생성한다. 본선 양끝 12m에서 기존 OSM 폭과 정점을 맞추고 그 사이에서는 공공 경계선을 따른다. 차선 수는 OSM의 여섯 차로를 쓰고 차선별 폭과 중앙선 간격은 표시용으로 나눈다. 남쪽 사진에서 보이는 중앙 난간은 확인한 구간에 배치한다. 양끝 교차로의 실제 횡단보도와 회전 차로는 범위를 따로 조사한다. 2D와 3D는 같은 차도·보도 외곽을 읽는다. 3D에서는 차선, 연석과 포장 높이도 그린다. Safari에서 정면과 양쪽 사선으로 도로 폭, 두 건물의 접점, 가로수 가림을 비교한다.
+터미널과 지에이타워 사이 `z=179.4–304m`에 차도, 양쪽 보도, 터미널 전면 포장 면을 생성한다. 본선 양끝 12m에서 기존 OSM 폭과 정점을 맞추고 그 사이에서는 공공 경계선을 따른다. 차선 수는 OSM의 여섯 차로를 쓰고 차선별 폭과 중앙선 간격은 표시용으로 나눈다. 남쪽 사진에서 보이는 중앙 난간은 확인한 구간에 배치한다. 양끝 교차로의 실제 횡단보도와 회전 차로는 범위를 따로 조사한다. 2D와 3D는 같은 차도·보도 외곽을 읽는다. 3D에서는 차선, 연석과 포장 높이도 그린다. 정면과 양쪽 사선으로 도로 폭, 두 건물의 접점, 가로수 가림을 비교한다.
 
 ## 시내 도로와 보도
 
-광주시 도로면 자료는 한 길을 차도와 보도로 나눠 기록한다. 지형지물 코드 `AD004`를 차도, `AE002`를 보도로 읽는다. 코드 설명서를 구하지 못해 폭과 위치, 횡단보도의 빈자리, 포장 자료의 보도와 맞춰 정했다. 차선은 OpenStreetMap 중심선을 양쪽 경계석의 가운데로 옮겨 만든다. 차로 수와 선의 종류는 폭으로 정한 표현값이다. 교통표지 367개, 도로표지 34개, 소화전 52개, 배전함 30개, 중앙분리대 9곳, 보 2곳도 같은 공개 자료에서 읽는다. 점용시설 자료의 종류 `JYP005` 485곳은 골목을 따라 25~35m마다 서 있어 전봇대로 읽는다. [수집](../game-map/tools/geography/collect_street.py) · [조립](../game-map/tools/geography/street_layer.py) · [도로면](https://www.data.go.kr/data/15120688/fileData.do)
+광주시 도로면 자료는 한 길을 차도와 보도로 나눠 기록한다. 지형지물 코드 `AD004`를 차도, `AE002`를 보도로 읽는다. 코드 설명서를 구하지 못해 폭과 위치, 횡단보도의 빈자리, 포장 자료의 보도와 맞춰 정했다. 차선은 OpenStreetMap 중심선을 양쪽 경계석의 가운데로 옮겨 만든다. 교통표지 367개, 도로표지 34개, 소화전 52개, 배전함 30개, 중앙분리대 9곳, 보 2곳도 같은 공개 자료에서 읽는다. 점용시설 자료의 종류 `JYP005` 485곳은 골목을 따라 25~35m마다 서 있어 전봇대로 읽는다. 차로 수와 선 종류는 [자료값과 표현값](#자료값과-표현값)을 따른다. [수집](../game-map/tools/geography/collect_street.py) · [조립](../game-map/tools/geography/street_layer.py) · [도로면](https://www.data.go.kr/data/15120688/fileData.do)

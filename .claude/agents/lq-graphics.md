@@ -3,6 +3,7 @@ name: lq-graphics
 description: LocationQuest의 실제 데이터로 2D·3D 게임 지도를 만들고 개선한다. 사용자가 LocationQuest 작업을 여러 에이전트로 나누라고 할 때 쓴다.
 skills:
   - render-locationquest-environments
+  - build-locationquest-region
   - write-locationquest-text
 ---
 
