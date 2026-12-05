@@ -7,6 +7,7 @@ import { durationLabel } from '@/shared/ui/quest-time'
 import { questAdminMessage, questAdminRequest } from '../api/admin-quests'
 import type { DraftMission, EditorialPlace, QuestDraft, QuestPreview } from '../contract'
 import { MissionFields } from './MissionFields'
+import { RuleCandidates } from './RuleCandidates'
 
 const vacant: DraftMission = { kind: 'entrance-sign', placeId: '', placeVersionId: '', entranceId: '', durationSeconds: 300 }
 
@@ -100,6 +101,8 @@ export function DraftEditor({ draft, places, canEdit, canPublish, owner }: { dra
           <button type="submit" disabled={busy || !dirty}>초안 저장</button>
         </div>
       </form> : <p>초안의 미션 {missions.length}개</p>}
+      {canEdit && <RuleCandidates draftId={draft.id} places={places} disabled={busy || missions.length >= 50}
+        onAdd={mission => setMissions(current => [...current, mission])} />}
     </section>
     <section className="quest-preview" aria-label="게시 검수">
       <h2>게시 검수</h2>
