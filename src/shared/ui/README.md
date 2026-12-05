@@ -9,4 +9,5 @@
 | [`ButtonLink.tsx`](ButtonLink.tsx), [`Link.tsx`](Link.tsx), [`Icon.tsx`](Icon.tsx), [`ConnectionNotice.tsx`](ConnectionNotice.tsx) | [글자·여백·버튼](../../../design/UI-CANON.md#글자여백버튼) · [링크를 미리 읽는 범위](../../../WEB-ARCHITECTURE-CANON.md) |
 | [`sound.ts`](sound.ts), [`sound-synth.ts`](sound-synth.ts), [`SoundToggle.tsx`](SoundToggle.tsx), [`CueOnce.tsx`](CueOnce.tsx) | [소리와 진동](../../../design/UI-CANON.md#소리와-진동) |
 | [`FailureReports.tsx`](FailureReports.tsx), [`report-failure.ts`](report-failure.ts) | [현장 시험의 화면 오류](../../../FIELD-CHECK-GUIDE.md#현장-시험) |
+| [`kept-input.ts`](kept-input.ts), [`SignOutForm.tsx`](SignOutForm.tsx) | [편집 입력 보존](../../../OPERATOR-SECURITY-CANON.md#퀘스트-관리와-판본) |
 | [`InstallButton.tsx`](InstallButton.tsx), [`ManifestLink.tsx`](ManifestLink.tsx) | [웹과 지도의 홈 화면 추가](../../../PRD.md#첫-시험-범위) |

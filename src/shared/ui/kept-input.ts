@@ -35,3 +35,10 @@ export function forgetOthers(owner: string, thing: string, key: string) {
     }
   } catch { /* storage off */ }
 }
+
+/** Signing out drops everything this tab kept, so whoever signs in next in the tab is offered nothing. */
+export function forgetAllInput() {
+  try {
+    for (const name of Object.keys(sessionStorage)) if (name.startsWith(prefix)) sessionStorage.removeItem(name)
+  } catch { /* storage off */ }
+}

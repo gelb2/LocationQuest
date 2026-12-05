@@ -38,7 +38,7 @@ PRD LQ-07에 원천 자료 파이프라인, 최초 최고관리자, 원본 파�
 
 PRD LQ-07의 "편집자는 공개한 후보로 코스 초안을 만든다"는 계산 방법을 정하지 않아 고치지 않았다. [원천 자료 파이프라인 정본](../SOURCE-PIPELINE-CANON.md#코스-초안)의 초안 제한 시간을 [코스 정책](../QUEST-COURSE-CANON.md#코스-정책)의 거리·제한 시간 규칙으로 바꿨다. 요청에 적힌 `db/places/build_courses.py`는 저장소에 없고 같은 일은 `db/places/build_walks.py`가 한다.
 
-- 서버가 [걷는 길 격자](../src/features/manage-sources/walk-grid.ts)에서 앞 장소까지 가장 싼 길을 찾는다. 격자는 [격자 생성](../src/features/manage-sources/build_walk_grid.py)이 `build_walks.py`의 함수로 광주시 상자 전체(6,392×5,349칸, 5m)를 칠한 것이고 압축하면 320,131바이트다. 원천 세 파일의 SHA-256은 [자료 목록](../db/places/sources.csv)과 같다. 외부 길찾기 API를 부르지 않고 운영 DB에도 아무것도 더하지 않았다.
+- 서버가 [걷는 길 격자](../src/entities/quest/walk-grid.ts)에서 앞 장소까지 가장 싼 길을 찾는다. 격자는 [격자 생성](../src/features/manage-sources/build_walk_grid.py)이 `build_walks.py`의 함수로 광주시 상자 전체(6,392×5,349칸, 5m)를 칠한 것이고 압축하면 320,131바이트다. 원천 세 파일의 SHA-256은 [자료 목록](../db/places/sources.csv)과 같다. 외부 길찾기 API를 부르지 않고 운영 DB에도 아무것도 더하지 않았다.
 - 등록 코스 16개(제한 시간이 없는 남한산성 제외) 109구간을 다시 계산해 미션 제한 시간을 등록값과 비교했다. 같음은 초 단위까지 같은 구간 수다.
 
 | 계산 | 도로면만 쓴 코스 75구간 | 보행로를 함께 쓴 코스 34구간 |
@@ -278,3 +278,21 @@ DB 함수의 역할 확인은 그대로 둬서 두 겹이다. 화면에서는 �
 - [코스 목록](../src/features/manage-quests/server/drafts.ts)의 `listQuestWork(after)`가 (판본 내림차순, 코스 ID) 기준으로 50개씩 이어 읽고 전체 수와 앞에 있는 수를 돌려준다. 초안은 전체 수를 함께 준다. [운영 목록](../OPERATOR-SECURITY-CANON.md#운영-목록) 절에 한 문장을 더했다. DB 변경 없음.
 - [운영 목록 검사](../verification/check_operator_lists.py)가 초안 없는 코스 60개를 더해 게시 코스 전체(일회용 DB에서 64개)를 `다음 코스`로 끝까지 읽어 DB의 판본 내림차순 목록과 같은지, 쪽마다 몇 번째인지, 편집 중인 초안 수를 본 뒤 더한 행을 지운다. 인수 시험 11단계 단독 실행 2.2초. `check-web.py`의 웹 시험 전체(`verify`)도 통과했다: 68.7초, 최대 RSS 425MB, 앞 시험들이 만든 코스까지 게시 코스 93개를 50개·43개로 끝까지 읽었다. 이 실행 전에 작업 폴더의 지도 빌드(`public/game-map`, Git이 무시하는 산출물)가 보관 정리로 지워져 있어 `npm run build:map`(최대 RSS 343MB)으로 다시 만들었다.
 - 화면: 등록 코스 21개에 40개를 더한 61개로 캡처 38·39 4장을 찍어 직접 봤다. 둘째 쪽(51–61번째)에 경안동 걷기 등 등록 코스가 나왔다. 가로 넘침 0px.
+
+## 2026-12-06 운영 인수인계서, 로그아웃 때 보존 입력 지우기, 참가자 장소 고르기 찾기·넘기기, 걷는 시간 모듈 옮기기
+
+조정자가 맡긴 묶음이다.
+
+- [운영 인수인계서](../OPERATIONS-HANDOVER.md): 고객 운영 담당이 받을 문서다. 매일 할 일(오늘 할 일·사진 심사·운영 점검), 사고 대응(운영 스위치의 새 발급 중지, 장소 일괄·한 곳 중지, 코스 새 발급 중지, 사진 자동 승인 끄기), 백업·복원 명령, 운영 DB 변경, 첫 최고관리자 준비, 새 계정 이전 링크, 외부 서비스 이름. 화면은 운영자 안내서의 캡처와 인수 시험 단계로 근거를 달았다. 운영 DB 변경 명령(`vercel env run -e production -- node scripts/apply-migrations.mjs --check|--apply …`)은 server가 고치는 [운영 DB 마이그레이션](../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)을 링크하고 cms가 실행하지 않았다고 적었다. 백업 명령은 `DATABASE_URL`만 읽어 운영 production 변수로 부르면 웹 실행 역할로 연결되므로, 운영 DB 백업은 확인되지 않은 상태로 적었다.
+- 로그아웃: `내 기록`의 `로그아웃`과 로컬 `시험 세션 종료`를 [로그아웃 단추](../src/shared/ui/SignOutForm.tsx)로 바꿨다. 폼을 보낼 때 [입력 보존](../src/shared/ui/kept-input.ts)의 `forgetAllInput`이 그 탭의 `lq-kept:` 항목을 모두 지운다. 화면 파일(`src/app/account/page.tsx`, `src/app/page.tsx`)은 product 영역이라 폼 한 줄씩만 바꿨다. PRD LQ-07에 "그 탭에서 로그아웃하면 지운다"를 더하고 [운영 CMS 정본](../OPERATOR-SECURITY-CANON.md#퀘스트-관리와-판본), 운영자 안내서, 점검표의 알려진 한계를 고쳤다.
+- 참가자 장소 고르기: `/places/report`의 `등록된 장소 고치기`가 이름순 200곳에서 잘렸다(`listPlaces`). 운영 목록의 `findPlaces`에 새 발급을 멈춘 장소를 빼는 인수를 더해 같은 이름 찾기와 100곳씩 넘기기, 전체 수, 몇 번째인지를 보여 주고 `listPlaces`는 지웠다. 장소 제보는 LQ-01(product)이고 요구가 바뀌지 않아 PRD는 고치지 않았다. [운영 목록](../OPERATOR-SECURITY-CANON.md#운영-목록) 절에 한 문장을 더하고 점검표의 한계에서 뺐다. DB 변경 없음.
+- server S5 준비: `walk.ts`·`walk-grid.ts`를 `src/features/manage-sources/`에서 `src/entities/quest/`로 `git mv`하고 `compose.ts`·`shapefile.ts`·`web.server.ts`의 가져오기, [격자 생성](../src/features/manage-sources/build_walk_grid.py)의 출력 경로, [초안 걷는 시간 검사](../verification/check-draft-walks.mjs)의 경로, 정본 링크를 고쳤다. 두 파일의 SHA-256(`5c95dcdf…`, `0e05a47a…`)은 옮기기 전후 같다. 등록 코스 JSON 전체의 `missionSeconds`와 씨앗을 고정한 무작위 2,000쌍의 `walk`·`missionSeconds` 4,034개 값의 SHA-256(`a94e404b…`)도 전후 같았다(최대 RSS 252MB, 22.5초). 격자 생성은 원천 파일이 기준 폴더에 있어 다시 돌리지 않았다.
+
+### 시험
+
+- [운영 목록 검사](../verification/check_operator_lists.py)에 참가자 계정으로 같은 장소 150곳(1곳 새 발급 중지)을 찾는 단계를 더했다. `‘목록 시험’ 장소 149곳`, 100곳·49곳으로 이름순 빠짐없이(멈춘 장소 제외), `1–100번째`·`101–149번째`, `처음부터`, `100%_없는` 검색의 `찾는 이름이 없습니다.`, 첫 화면의 `전체 N곳`이 DB의 공개 장소 수와 같음. 인수 시험이 장소 관리자·게시자와 함께 참가자를 넘긴다.
+- [로그아웃 검사](../verification/check-sign-out.mjs): Playwright Chromium에서 `https://preview.example`로 연 앱에 열린 프로그램 참가와 닉네임 등록을 한 뒤, 초안·장소 보존 항목 2개와 다른 값 1개를 넣고 `로그아웃`을 누른다. `/`로 돌아온 뒤 `lq-kept:` 항목이 없고 다른 값이 남았으며, `내 기록` 제목이 로그인 전의 `내 기록`이었다. 라우트로 넘긴 303 응답 뒤의 요청은 Chromium이 라우트에 다시 넘기지 않아(앞 묶음에서 로그아웃 단추를 시험하지 못한 이유), 검사는 3xx 응답을 쿠키를 그대로 둔 새로고침 문서로 바꿔 넘긴다. `check-web.py`가 브라우저 검사를 켰을 때 인수 시험 다음에 부른다.
+- 로컬 Next.js 운영 빌드(`npm run build` 최대 RSS 632MB)와 일회용 PostgreSQL에서 `check-web.py`의 웹 시험 전체(`verify`)를 실행해 통과했다: 68.3초, 최대 RSS 577MB. 인수 시험 11단계, 로그아웃 검사, 백업·계정 이전 연습(사진 109개, 쓰기 멈춘 시간 1.8초)을 포함한다. 처음 실행에서 로그아웃 검사가 위 리디렉션 문제로 실패해 고친 뒤 다시 돌렸다.
+- 백업 명령: `server.py`의 일회용 앱 DB(등록 코스 17개)에서 `backup-database.py`가 `테이블 61개의 행 2245개와 제약·인덱스·함수 598개가 원본과 같습니다. 백업 506,983바이트, 1.2초.`, `DATABASE_URL` 없이 다시 확인 1.0초. 사진이 없는 DB라 `copy-evidence.mjs save`·`restore`가 모두 0건, `check-evidence-integrity.mjs`가 `issues: []`였다. 백업 파일은 확인 뒤 지웠다.
+- 화면(Playwright Chromium headless shell, 휴대폰 390×844·배율 2, 데스크톱 1280×900, 공개 장소 134곳): `/places/report` 첫 쪽 100곳과 `전체 134곳`·`1–100번째`, `다음 장소`로 연 101–134번째 34곳과 `처음부터`, `공원` 검색 11곳, `내 기록`의 `로그아웃` 단추를 찍어 직접 봤다. 가로 넘침은 모두 0px였다.
+- `tsc --noEmit`, `npm run check:fsd`(모듈 325개), `npm run check:docs`(문서 90편) 통과.
