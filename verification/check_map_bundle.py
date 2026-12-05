@@ -2,12 +2,14 @@
 import argparse
 from html.parser import HTMLParser
 from http.client import HTTPConnection
+import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public/game-map"
 MAP = "/game-map/index.html"
+IMMUTABLE = "public, max-age=31536000, immutable"
 
 
 class EntryAssets(HTMLParser):
@@ -22,6 +24,10 @@ class EntryAssets(HTMLParser):
         if tag == "link" and fields.get("rel") in ("stylesheet", "modulepreload"):
             kind = "styles" if fields["rel"] == "stylesheet" else "preloads"
             self.links[kind].append(fields["href"])
+
+
+def header(headers, name):
+    return next((value for key, value in headers.items() if key.lower() == name), "")
 
 
 def check_map_bundle(request, html):
@@ -46,6 +52,20 @@ def check_map_bundle(request, html):
         assert status == 200 and mime in allowed and payload == path.read_bytes(), (
             f"{address}: HTTP {status}, {mime}. 빌드 시점의 파일이 이 서버에서 열리지 않습니다."
         )
+        assert header(headers, "cache-control") == IMMUTABLE, f"{address}: 해시가 붙은 스크립트는 다시 묻지 않아야 합니다."
+
+    # A layer named by its content never changes; the fixed names beside it are asked again on every open.
+    # [지도 조각 전달](../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)
+    fixed = [MAP]
+    for manifest in sorted(PUBLIC.glob("*/*/manifest.json")):
+        base = "/" + manifest.parent.relative_to(PUBLIC.parent).as_posix() + "/"
+        for layer in json.loads(manifest.read_text())["layers"].values():
+            status, headers, _ = request("GET", base + layer["file"], raw=True)
+            assert status == 200 and header(headers, "cache-control") == IMMUTABLE, f"{base}{layer['file']}: {status} {headers}"
+        fixed.append(base + "manifest.json")
+    for address in fixed:
+        status, headers, _ = request("GET", address, raw=True)
+        assert status == 200 and "immutable" not in header(headers, "cache-control"), f"{address}: 이름이 고정된 파일이 1년 동안 남습니다."
     assert any(path.name.startswith("explorer-") for path in sources.values())
     assert any(path.name.startswith("webgl-resources-") for path in sources.values())
     return len(sources)
