@@ -71,6 +71,7 @@ TO :"lq_web_role";
 GRANT SELECT (account_id, nickname, operator_ready, enroll_expires_at) ON account_credentials TO :"lq_web_role";
 GRANT SELECT (invite_id, program_id, max_uses, used_count, expires_at, created_by, created_at, revoked_by, revoked_at, revoke_reason) ON program_invites TO :"lq_web_role";
 GRANT SELECT (run_id, definition_id) ON course_slots TO :"lq_web_role";
+GRANT SELECT ON place_feature_sources TO :"lq_web_role";
 GRANT INSERT, DELETE, UPDATE (expires_at) ON participant_web_sessions TO :"lq_web_role";
 GRANT INSERT ON race_friends TO :"lq_web_role";
 GRANT INSERT (account_id, page, network) ON operator_access TO :"lq_web_role";

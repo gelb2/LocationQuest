@@ -1,13 +1,21 @@
 // 정본: [퀘스트 관리와 판본](../../../OPERATOR-SECURITY-CANON.md#퀘스트-관리와-판본)
-/** One mission of a course draft, the same shape from the CMS form, a source-candidate draft or an AI host through MCP. */
+/**
+ * One mission of a course draft, the same shape from the CMS form, a source-candidate draft or an AI host through MCP. A `feature`
+ * mission photographs a place feature checked on site in the shape of an action template; its shot point is still the entrance.
+ * `origin: 'rule'` marks a mission the operator took from the rule candidates.
+ */
 export interface DraftMission {
-  kind: 'entrance-sign' | 'product-price'
+  kind: 'entrance-sign' | 'product-price' | 'feature'
   placeId: string
   placeVersionId: string
   entranceId: string
   durationSeconds: number
   itemId?: string
   observationId?: string
+  templateId?: string
+  templateVersion?: number
+  featureId?: string
+  origin?: 'rule'
 }
 
 /** A course draft's missions as the validator reads them. `id` names the course run the draft would publish as. */
