@@ -612,6 +612,7 @@ def verify(port):
             check_visitor_reads(request, query, origin, cookie)
             check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]))
             check_failures(request, query, origin, cookie, db_log)
+            from check_source_pipeline import check_source_pipeline; check_source_pipeline(request, query, origin, cookie, fixture_id, WEB_ROLE)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"
