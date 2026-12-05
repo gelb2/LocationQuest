@@ -1,33 +1,45 @@
-// Participants who arrive together and walk the main API path at once. Start .agents/team/tools/server.py first.
-// LQ_PORT=<port> node verification/measure-api-load.mjs <people>
+// Participants who arrive together and walk the main API path at once, all from one carrier address. Start .agents/team/tools/server.py first.
+// LQ_PORT=<port> [LQ_ARRIVE_MS=<spread>] node verification/measure-api-load.mjs <people>
+// With --queries and LQ_PG_LOG=<the database's log with log_statement=all>, one participant walks the path alone and the statements the
+// web role sent for each request are counted.
 // 정본: [참가자 동시 접속](../INFRASTRUCTURE-MIGRATION-CANON.md#참가자-동시-접속)
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import http from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import sharp from 'sharp';
 
 const people = Number(process.argv[2]);
 const port = Number(process.env.LQ_PORT);
+const counting = process.argv[3] === '--queries' && process.env.LQ_PG_LOG;
 if (!people || !port) throw new Error('LQ_PORT와 사람 수를 지정하세요.');
+// A carrier puts many phones behind one address; the request limits count by it.
+const network = process.env.LQ_NETWORK ?? '203.0.113.7';
+// Arrivals spread over this many milliseconds; 0 sends everyone at once.
+const arrive = Number(process.env.LQ_ARRIVE_MS ?? 0);
 const socket = readFileSync(`/tmp/locationquest-sock-${port}`, 'utf8').trim();
 const sql = text => execFileSync('psql', ['-XqAt', '-h', socket, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', text], { encoding: 'utf8' }).trim();
 // Every phone keeps its own connection.
 const agent = new http.Agent({ keepAlive: true, maxSockets: people });
-const times = {}, answers = {};
+const times = {}, answers = {}, statements = {};
+/** The statements the web role sent since `from` in the database's log: the server's queries for one request when it walks alone. */
+const sent = from => readFileSync(process.env.LQ_PG_LOG).subarray(from).toString().split('\n')
+  .filter(line => line.startsWith('[locationquest-web]') && /LOG: {2}(execute|statement:)/u.test(line)).length;
 
 function call(name, method, path, { body, cookie = '', key = 'load' } = {}) {
   const data = body === undefined || Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body));
+  const logged = counting && statSync(process.env.LQ_PG_LOG).size;
   const began = performance.now();
   return new Promise((resolve, reject) => {
     const request = http.request({ host: '127.0.0.1', port, agent, method, path, headers: {
-      host: 'preview.example', origin: 'https://preview.example', cookie, 'idempotency-key': key,
+      host: 'preview.example', origin: 'https://preview.example', cookie, 'idempotency-key': key, 'x-forwarded-for': network,
       ...(data && { 'content-type': Buffer.isBuffer(body) ? 'image/jpeg' : 'application/json', 'content-length': data.length }),
     } }, response => {
       const parts = [];
       response.on('data', part => parts.push(part));
       response.on('end', () => {
         (times[name] ??= []).push(performance.now() - began);
+        if (counting) (statements[name] ??= []).push(sent(logged));
         answers[`${name} ${response.statusCode}`] = (answers[`${name} ${response.statusCode}`] ?? 0) + 1;
         const text = Buffer.concat(parts).toString();
         const json = response.headers['content-type']?.includes('json') && text ? JSON.parse(text) : undefined;
@@ -58,6 +70,9 @@ async function participant(n) {
   await call('코스 목록(방문자)', 'GET', '/');
   const { cookie } = await call('참가', 'POST', `/api/programs/${area.program.id}/join`, { body: {} });
   await call('코스 목록', 'GET', '/', { cookie });
+  await call('코스 화면', 'GET', `/runs/${area.course.runId}`, { cookie });
+  await call('순위', 'GET', '/ranking', { cookie });
+  await call('상태 점검', 'GET', '/api/health');
   const take = async () => {
     const { value: { offer } = {} } = await call('미션 제안', 'GET', quests, { cookie });
     if (!offer) return undefined;
@@ -92,7 +107,11 @@ const watch = (async () => {
   }
 })();
 const wall = performance.now();
-const failures = (await Promise.allSettled(Array.from({ length: people }, (_, n) => participant(n)))).filter(result => result.status === 'rejected');
+// Counting needs each request alone, so the participants then walk one after another.
+const walked = counting ? await Array.from({ length: people }, (_, n) => n).reduce((before, n) => before.then(async done =>
+  [...done, await participant(n).then(() => ({ status: 'fulfilled' }), reason => ({ status: 'rejected', reason }))]), Promise.resolve([]))
+  : await Promise.allSettled(Array.from({ length: people }, (_, n) => sleep(arrive * n / people).then(() => participant(n))));
+const failures = walked.filter(result => result.status === 'rejected');
 const seconds = (performance.now() - wall) / 1000;
 watching = false;
 await watch;
@@ -106,5 +125,6 @@ console.log(JSON.stringify({
     return [name, { n: values.length, p50: at(values, 0.5), p95: at(values, 0.95), max: Math.round(values.at(-1)) }];
   })),
   errors: Object.fromEntries(Object.entries(answers).filter(([key]) => !/ 2\d\d$/.test(key))),
+  ...counting && { statements: Object.fromEntries(Object.entries(statements).map(([name, counts]) => [name, Math.max(...counts)])) },
   issues: sql(`SELECT string_agg(state || ' ' || n, ', ') FROM (SELECT state, count(*) n FROM quest_issues WHERE started_at >= '${started}' GROUP BY 1) counted`),
 }, null, 1));

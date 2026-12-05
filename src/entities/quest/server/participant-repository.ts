@@ -43,11 +43,14 @@ export async function participantQuests(accountId: string) {
   return rows
 }
 
-/** Places this participant has finished, newest first, for one course or for the map. */
+/**
+ * Places this participant has finished, newest first, for one course or for the map. One row a place: a place with two missions,
+ * or one opened again in a new course edition, comes once, with the name and entrance of its latest finished mission.
+ */
 export async function finishedPlaces(accountId: string, runId: string | null = null) {
   const { rows } = await db().query<{ issueId: string; place: string; latitude: number; longitude: number }>(
     `SELECT "issueId", place, latitude, longitude FROM (
-     SELECT DISTINCT ON (issue.definition_id) issue.issue_id AS "issueId", place.name AS place, entry.latitude, entry.longitude, issue.started_at
+     SELECT DISTINCT ON (definition.place_id) issue.issue_id AS "issueId", place.name AS place, entry.latitude, entry.longitude, issue.started_at
      FROM program_participations participant
      JOIN quest_issues issue USING (participation_id)
      JOIN quest_definitions definition USING (definition_id)
@@ -55,7 +58,7 @@ export async function finishedPlaces(accountId: string, runId: string | null = n
      JOIN place_entrance_versions entry USING (place_version_id, entrance_id)
      WHERE participant.account_id = $1 AND issue.state = 'approved' AND ($2::uuid IS NULL OR issue.quest_identity_id IN (
        SELECT listed.quest_identity_id FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = $2))
-     ORDER BY issue.definition_id, issue.started_at DESC) finished
+     ORDER BY definition.place_id, issue.started_at DESC, issue.issue_id) finished
      ORDER BY started_at DESC, "issueId" LIMIT 200`, [accountId, runId],
   )
   return rows

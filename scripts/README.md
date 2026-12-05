@@ -13,6 +13,6 @@ DB 소유자 연결로 실행하는 명령이다. 운영 DB에는 조정자의 �
 | [`publish-quest-course.mjs`](publish-quest-course.mjs) | 검수한 코스 입력 하나를 미리 보기 해시로 등록 | [입력과 등록](../QUEST-COURSE-CANON.md#입력과-등록) |
 | [`inspect-quest-inventory.mjs`](inspect-quest-inventory.mjs) | 지역의 지물·공개 장소·발급 가능한 미션 수를 읽기만 해서 보고 | [지역별 미션 수량과 소진](../QUEST-SYSTEM-CANON.md#지역별-미션-수량과-소진) |
 | [`process-evidence-jobs.mjs`](process-evidence-jobs.mjs) | 사진 검사 역할로 대기 중인 사진 검사 | [저장 데이터와 상태 전이](../TIMED-QUEST-EVIDENCE-CANON.md#3-저장-데이터와-상태-전이) |
-| [`backup-database.py`](backup-database.py) · [`copy-evidence.mjs`](copy-evidence.mjs) · [`check-evidence-integrity.mjs`](check-evidence-integrity.mjs) | DB 백업·복원 대조, 사진 백업·복원, 복원한 사진의 해시 대조 | [로컬 사진 백업과 복원](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원) |
-| [`check-mcp-deployment.mjs`](check-mcp-deployment.mjs) | 운영 후보의 읽기 전용 MCP 연결 검사 | [운영 후보 검사](../USER-LLM-CANON.md#운영-후보-검사) |
+| [`backup-database.py`](backup-database.py) · [`copy-evidence.mjs`](copy-evidence.mjs) · [`check-evidence-integrity.mjs`](check-evidence-integrity.mjs) | DB 백업·복원 대조, 참가자 사진과 현장 확인 사진의 백업·복원, 복원한 사진의 해시 대조 | [로컬 사진 백업과 복원](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원) |
+| [`check-mcp-deployment.mjs`](check-mcp-deployment.mjs) | MCP를 켠 배포의 참가자·운영 리소스와 인가 서버 검사, 시험 토큰이 있으면 참가자 도구와 진행 중 미션 읽기 | [운영 후보 검사](../USER-LLM-CANON.md#운영-후보-검사) |
 | [`prepare-android-app-links.mjs`](prepare-android-app-links.mjs) | APK 서명과 웹의 App Links 선언 대조 | [서명과 도메인 대조](../ANDROID-DELIVERY-CANON.md#서명과-도메인-대조) |
