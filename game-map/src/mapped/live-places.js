@@ -36,7 +36,9 @@ export function livePlaces(data, configuration, tiles) {
   return { self, mission: hasMission ? mission : undefined, locate: coords => put(self, coords.longitude, coords.latitude) };
 }
 
-/** Marks the places the participant has finished. The page works the same without a session or a server. */
+/** Marks the places the participant has finished. The page works the same without a session or a server.
+ * The server answers one row for each finished mission, so a place with two missions, or a course opened again after the place
+ * changed, comes more than once, each at the entrance its mission used. A name already marked within 60 m is the same place. */
 export async function addFinishedPlaces(data, fetcher = fetch, tiles) {
   let places = [];
   try {
@@ -47,6 +49,7 @@ export async function addFinishedPlaces(data, fetcher = fetch, tiles) {
   for (const [index, { name, latitude, longitude }] of places.entries()) {
     const [x, z] = point(longitude, latitude);
     if (!holds(x, z)) continue;
+    if (data.places.landmarks.some(place => place.done && place.title === name && Math.hypot(place.point[0] - x, place.point[1] - z) < 60)) continue;
     data.places.landmarks.push({ id: 'done-' + index, title: name, point: [x, z], baseY: ground(x, z), done: true });
   }
 }

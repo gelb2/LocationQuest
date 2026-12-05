@@ -34,10 +34,11 @@ class Growing {
 export class GeometryBatch {
   positions = new Growing(Float32Array);
   normals = new Growing(Float32Array);
-  uvs = new Growing(Float32Array);
   rimValues = new Growing(Float32Array);
   low = [Infinity, Infinity, Infinity];
   high = [-Infinity, -Infinity, -Infinity];
+  /** A batch for a material without pictures (`textured: false`) keeps no texture coordinates: a fifth less to build and to send. */
+  constructor({ textured = true } = {}) { this.uvs = textured ? new Growing(Float32Array) : undefined; }
 
   get vertices() { return this.positions.view; }
 
@@ -54,6 +55,7 @@ export class GeometryBatch {
     const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,length=Math.sqrt(x*x+y*y+z*z)||1;
     const n = this.normals.take(9), normals = this.normals.array;
     for (let corner = n; corner < n + 9; corner += 3) { normals[corner]=x/length; normals[corner+1]=y/length; normals[corner+2]=z/length; }
+    if (!this.uvs) return;
     const t = this.uvs.take(6), uvs = this.uvs.array;
     if(uv){uvs[t]=uv[0][0];uvs[t+1]=uv[0][1];uvs[t+2]=uv[1][0];uvs[t+3]=uv[1][1];uvs[t+4]=uv[2][0];uvs[t+5]=uv[2][1];}
     else{uvs[t]=a[0]/10;uvs[t+1]=a[2]/10;uvs[t+2]=b[0]/10;uvs[t+3]=b[2]/10;uvs[t+4]=c[0]/10;uvs[t+5]=c[2]/10;}
@@ -112,7 +114,7 @@ export class GeometryBatch {
     const geometry=new THREE.BufferGeometry(), at=this.positions.fitted;
     geometry.setAttribute('position',new THREE.BufferAttribute(at,3));
     geometry.setAttribute('normal',new THREE.BufferAttribute(this.normals.fitted,3));
-    geometry.setAttribute('uv',new THREE.BufferAttribute(this.uvs.fitted,2));
+    if(this.uvs)geometry.setAttribute('uv',new THREE.BufferAttribute(this.uvs.fitted,2));
     if(this.rimValues.length)geometry.setAttribute('rim',new THREE.BufferAttribute(this.rimValues.fitted,3));
     geometry.boundingBox=new THREE.Box3(new THREE.Vector3(...this.low),new THREE.Vector3(...this.high));
     geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
