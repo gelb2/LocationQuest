@@ -44,9 +44,10 @@ export class GeometryBatch {
   triangle(a,b,c,uv) {
     const at = this.positions.take(9), p = this.positions.array, { low, high } = this;
     p[at]=a[0];p[at+1]=a[1];p[at+2]=a[2];p[at+3]=b[0];p[at+4]=b[1];p[at+5]=b[2];p[at+6]=c[0];p[at+7]=c[1];p[at+8]=c[2];
-    for (const corner of [a, b, c]) for (let axis = 0; axis < 3; axis++) {
-      if (corner[axis] < low[axis]) low[axis] = corner[axis];
-      if (corner[axis] > high[axis]) high[axis] = corner[axis];
+    for (let axis = 0; axis < 3; axis++) {
+      const least = Math.min(a[axis], b[axis], c[axis]), most = Math.max(a[axis], b[axis], c[axis]);
+      if (least < low[axis]) low[axis] = least;
+      if (most > high[axis]) high[axis] = most;
     }
     // No triangle shares a corner with another, so each has one direction.
     const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];

@@ -18,6 +18,7 @@ function showCredit(foot) {
     ['© OpenStreetMap 기여자 · ODbL','https://www.openstreetmap.org/copyright'],
     ['국토교통부 GIS건물통합정보 · CC BY','https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18'],
     ['소상공인시장진흥공단 상가정보','https://www.data.go.kr/data/15083033/fileData.do'],
+    ['행정동 경계 · 통계청 SGIS · vuski/admdongkor · CC BY 4.0','https://github.com/vuski/admdongkor'],
     ['주변 건물 · Overture Maps','https://docs.overturemaps.org/attribution/'],
     ['토지 피복 · © ESA WorldCover 2021','https://esa-worldcover.org/en'],
     ['Copernicus GLO-30 출처','https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM'],

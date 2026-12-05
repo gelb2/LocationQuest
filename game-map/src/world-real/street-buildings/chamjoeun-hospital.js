@@ -2,6 +2,7 @@ import { MeshStandardMaterial, Vector2 } from 'three';
 import { GeometryBatch, addBatch } from '../geometry.js';
 import { face, relief, wallArea, wallFrame } from './exterior-geometry.js';
 import { sign } from './exterior-signs.js';
+import { onConcrete } from '../materials.js';
 
 const buildingId = 'osm/way/750882342:0';
 const sourceVersion = 3;
@@ -31,7 +32,7 @@ export function hospitalMaterials({ map: concrete, normalMap }) {
       color: '#b9bfbf', roughness: .83 }),
     tower: material('Hospital concrete tower ends', { normalMap, normalScale: new Vector2(.28, .28),
       color: '#c2b59f', roughness: .81 }),
-    roof: material('Hospital roofs', { map: concrete, color: '#727d80', roughness: .93 }),
+    roof: material('Hospital roofs', { map: concrete, color: onConcrete('#727d80'), roughness: .93 }),
     frame: material('Hospital window frames', { color: '#355a5d', roughness: .59 }),
     glass: material('Hospital teal glazing', { color: '#5e989b', metalness: .31, roughness: .25 }),
     darkGlass: material('Hospital dark spandrels', { color: '#30575e', metalness: .21, roughness: .42 }),

@@ -15,20 +15,28 @@ const tiny = new Set(['Utility poles', 'Street boxes', 'Shelter glass', 'Signal 
 export function* squareSteps(mesh) {
   const { geometry } = mesh, at = geometry.attributes.position.array, index = geometry.index?.array, squares = new Map();
   const corner = index ? i => index[i] : i => i, count = index ? index.length : at.length / 3;
+  // Each triangle's square is found first and counted, so every square's corners go straight into an array of its own size.
+  const keys = new Int32Array(count / 3);
   for (let i = 0; i < count; i += 3) {
     if (i % 24000 === 23997) yield;
     const a = corner(i) * 3, b = corner(i + 1) * 3, c = corner(i + 2) * 3;
-    const key = Math.floor((at[a] + at[b] + at[c]) / 3 / cell) * 4096 + Math.floor((at[a + 2] + at[b + 2] + at[c + 2]) / 3 / cell);
-    let square = squares.get(key);
-    if (!square) squares.set(key, square = []);
-    square.push(corner(i), corner(i + 1), corner(i + 2));
+    const key = keys[i / 3] = Math.floor((at[a] + at[b] + at[c]) / 3 / cell) * 4096 + Math.floor((at[a + 2] + at[b + 2] + at[c + 2]) / 3 / cell);
+    const square = squares.get(key);
+    if (square) square.size += 3;
+    else squares.set(key, { size: 3, filled: 0 });
+  }
+  for (const square of squares.values()) square.indices = new Uint32Array(square.size);
+  for (let i = 0; i < count; i += 3) {
+    if (i % 48000 === 47997) yield;
+    const square = squares.get(keys[i / 3]), { indices } = square;
+    indices[square.filled++] = corner(i); indices[square.filled++] = corner(i + 1); indices[square.filled++] = corner(i + 2);
   }
   const parts = [];
-  for (const indices of squares.values()) {
+  for (const { indices } of squares.values()) {
     yield;
     const piece = new THREE.BufferGeometry(), box = new THREE.Box3(), { min, max } = box;
     for (const [name, attribute] of Object.entries(geometry.attributes)) piece.setAttribute(name, attribute);
-    piece.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
+    piece.setIndex(new THREE.BufferAttribute(indices, 1));
     for (const vertex of indices) {
       const x = at[vertex * 3], y = at[vertex * 3 + 1], z = at[vertex * 3 + 2];
       if (x < min.x) min.x = x;

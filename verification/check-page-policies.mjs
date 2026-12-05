@@ -40,9 +40,9 @@ try {
     assert.doesNotMatch(policy.split('script-src')[1].split(';')[0], /unsafe/u);
     await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '2d', null, { timeout: 60_000 });
     await page.waitForFunction(() => document.querySelector('#scene canvas')?.width > 100, null, { timeout: 60_000 });
-    // The first touch wakes the sound: an AudioContext, its code loaded then, and the button's style element.
+    // The first touch wakes the sound: an AudioContext and its code loaded then. The button's style comes from style.css, not a style element.
     await page.locator('#scene canvas').tap();
-    await page.waitForFunction(() => document.querySelector('.bar .sound') && [...document.querySelectorAll('style')].some(style => style.textContent.includes('.bar .sound')), null, { timeout: 15_000 });
+    await page.waitForFunction(() => document.querySelector('.bar .sound') && !document.querySelector('style'), null, { timeout: 15_000 });
     await page.getByRole('button', { name: '3D 환경', exact: true }).first().click();
     await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '3d', null, { timeout: 90_000 });
     await page.waitForTimeout(3000);
