@@ -46,7 +46,8 @@ const crown = ['..hh..', '.hllm.', 'hllmmd', 'lmmmdd', '.mddd.', '..dd..'], crow
 const shade = (colour, by) => colour.map(value => Math.min(255, value * by))
 const chance = (x, y, salt) => { const value = Math.sin(x * 127.1 + y * 311.7 + salt * 74.7) * 43758.5453; return value - Math.floor(value) }
 
-/** One map, `metres` wide. Returns where each point lies on it, in percent. `up` is how many metres high one metre of hill is drawn. */
+/** One map, `metres` wide. Returns where each point lies on it, in percent. `up` is how many metres high one metre of hill is drawn.
+ * `trail` is true for a course, or the walk to each point as written by build_walks.py, which is drawn as it is. */
 async function draw({ name, width, height, centre, metres, up, points = [], trail }) {
   const unit = metres / width, east = 111_320 * Math.cos(centre[0] * Math.PI / 180), tall = height + 60, city = unit > 20
   const latitude = y => centre[0] - (y - height / 2) * unit / 111_000, longitude = x => centre[1] + (x - width / 2) * unit / east
@@ -163,13 +164,21 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
     }
   }
 
-  // The walk between the points, along the recorded road surface. A walk along the border needs a wider map.
+  // The walk between the points: the one in the course file, otherwise along the recorded road surface. A walk along the border needs a wider map.
   let outside = false
+  const drawn = leg => {
+    const walk = []
+    for (const [[ax, ay], [bx, by]] of trail[leg].map(at).map((point, i, line) => [line[i - 1] ?? point, point]).slice(1)) {
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)))
+      for (let step = 0; step < steps; step++) walk.push(Math.round(ay + (by - ay) * step / steps) * width + Math.round(ax + (bx - ax) * step / steps))
+    }
+    return walk
+  }
   if (trail) {
     const price = index => road(index % width, Math.floor(index / width)) || track(index % width, Math.floor(index / width)) ? 1 : kind(index % width, Math.floor(index / width)) === 'water' ? 40 : 5
     const cells = points.map(point => { const [x, y] = at(point); return Math.round(y) * width + Math.round(x) })
     for (let leg = 1; leg < cells.length; leg++) {
-      const cost = new Map([[cells[leg - 1], 0]]), from = new Map(), queue = [[0, cells[leg - 1]]]
+      const cost = new Map([[cells[leg - 1], 0]]), from = new Map(), queue = Array.isArray(trail) && trail[leg] ? [] : [[0, cells[leg - 1]]]
       while (queue.length) {
         queue.sort((a, b) => b[0] - a[0])
         const [far, cell] = queue.pop()
@@ -180,8 +189,8 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
           if (inside(x, y) && total < (cost.get(next) ?? Infinity)) { cost.set(next, total); from.set(next, cell); queue.push([total, next]) }
         }
       }
-      const walk = []
-      for (let cell = cells[leg]; cell !== undefined; cell = from.get(cell)) walk.push(cell)
+      const walk = Array.isArray(trail) && trail[leg] ? drawn(leg) : []
+      if (!walk.length) for (let cell = cells[leg]; cell !== undefined; cell = from.get(cell)) walk.push(cell)
       outside ||= walk.some(cell => Math.min(cell % width, width - cell % width, Math.floor(cell / width), height - Math.floor(cell / width)) < 12)
       for (const [colour, size] of [[paint.ink, 2], [paint.trail, 1]]) walk.forEach((cell, step) => {
         if (step % 7) return
@@ -211,7 +220,7 @@ for (const file of readdirSync(places).filter(file => file.endsWith('.json'))) {
   const width = 264, height = 250, metres = Math.max(1200, (high[1] - low[1]) * 88_400 * 1.25, (high[0] - low[0]) * 111_000 * width / height * 1.5)
   const centre = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2]
   if (wanted(name)) {
-    const { size, spots } = await draw({ name, width, height, centre, metres, up: 0.6, points, trail: true })
+    const { size, spots } = await draw({ name, width, height, centre, metres, up: 0.6, points, trail: area.places.some(place => place.path) ? area.places.map(place => place.path) : true })
     boards.push(`  '${area.program.name}': { ${spots.map((spot, index) => `'${area.places[index].name}': [${spot}]`).join(', ')} },\n`)
     console.log(name, size)
     await draw({ name: name + '-small', width: 96, height: 96, centre: points[0], metres: 560, up: 0.5 })

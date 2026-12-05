@@ -18,7 +18,7 @@ export const courseNotes: Record<string, { map: string; runId: string; meters: n
   '태전동 걷기': { map: 'walk-taejeon', runId: 'c4548bb8-ab15-5694-9a79-795d8b59c84e', meters: 2390, cover: '중대천교', start: { latitude: 37.396322, longitude: 127.228721 }, region: '태전·오포' },
   '태전 힐스테이트 걷기': { map: 'walk-taejeon-south', runId: '22820be7-aa3e-5989-9138-9ee3d452aef2', meters: 1560, cover: '태전 큰별공원', start: { latitude: 37.383958, longitude: 127.234427 }, region: '태전·오포' },
   '탄벌동 걷기': { map: 'walk-tanbeol', runId: 'fe0f7ac9-60fb-5879-ac13-3d70fc597633', meters: 2790, cover: '탄벌2통 마을회관', start: { latitude: 37.421026, longitude: 127.242689 }, region: '시내' },
-  '퇴촌면 걷기': { map: 'walk-toechon', runId: '3c069177-a7cd-5d70-bb07-5f01b7a83d77', meters: 2990, cover: '오리 마을회관', start: { latitude: 37.477412, longitude: 127.305117 }, region: '퇴촌' },
+  '퇴촌면 걷기': { map: 'walk-toechon', runId: '3c069177-a7cd-5d70-bb07-5f01b7a83d77', meters: 3010, cover: '오리 마을회관', start: { latitude: 37.477412, longitude: 127.305117 }, region: '퇴촌' },
 }
 
 export const courseRegions: Record<string, { left: number; top: number }> = {
