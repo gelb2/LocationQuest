@@ -161,7 +161,7 @@ Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권�
 | 모든 응답 | `Strict-Transport-Security: max-age=63072000`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`. HSTS는 Vercel의 `vercel.app` 주소에서 Vercel도 붙이지만 다른 도메인이나 호스팅으로 옮겨도 남도록 앱이 직접 보낸다. 하위 도메인은 고객 도메인의 다른 서비스에 영향을 주므로 넣지 않는다. |
 | 참가자 화면 | 카메라·위치 `self`, 마이크·결제 금지. 앱 안에서 화면을 옮기면 처음 연 화면의 정책이 그대로 남으므로, 미션 화면이 아닌 참가자 화면도 카메라와 위치를 허용한다. |
 | 운영 화면·운영 API | 카메라·마이크·위치 금지, `private, no-store`, Referrer `same-origin`. 장소 화면(`/admin/places`)만 위치를 허용하고 그곳으로 가는 링크는 화면을 새로 연다. |
-| API·`/mcp`·`/.well-known` | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'`. JSON 응답은 `private, no-store`다. 로그인 응답 `/api/session/callback`은 주소에 인가 코드가 있어 `Referrer-Policy: no-referrer`다. |
+| API·`/mcp`·`/.well-known` | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'`. JSON 응답은 `private, no-store`다. 로그인 응답 `/api/session/callback`은 주소에 인가 코드가 있어 `Referrer-Policy: no-referrer`다. 참가자 AI의 인가 서버 발견 문서와 `/api/oauth/register·token·revoke`는 다른 사이트의 AI 호스트가 부르므로 `Access-Control-Allow-Origin: *`이고 쿠키를 읽지 않는다. [인가 서버](USER-LLM-CANON.md#인가-서버) |
 | 게임 지도 `/game-map/` | 카메라 금지, 위치 `self`. 스크립트 정책은 아직 없다. 같은 출처에서만 프레임으로 열린다. |
 
 세션 쿠키 `__Host-lq-session`과 로그인 확인 쿠키 `__Host-lq-signin`은 `Secure; HttpOnly; SameSite=Lax; Path=/`이고 도메인을 정하지 않는다. 로컬 시험 로그인 `lq_session`은 루프백에서만 켜지고 `SameSite=Strict`다. [응답 검사](verification/check_operator_headers.py)는 세션 없는 웹 주소의 다른 화면 13개에 방문자 표시 헤더를 위조해 보내도 응답마다 nonce를 쓰고 인라인 스크립트를 허용하지 않는지 확인한다.

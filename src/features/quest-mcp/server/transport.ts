@@ -4,24 +4,9 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { z } from 'zod'
 import { currentQuestBrief } from '@/entities/quest/web.server'
 import { HttpError } from '@/shared/http/response'
+import { limitRequests } from '@/shared/server/request-limit'
 
 const maxRequestBytes = 8192
-const readsPerMinute = 20
-const maxTrackedAccounts = 128
-const reads = new Map<string, { count: number; resetsAt: number }>()
-
-function countToolRead(accountId: string) {
-  const now = Date.now()
-  for (const [key, interval] of reads) if (interval.resetsAt <= now) reads.delete(key)
-  let interval = reads.get(accountId)
-  if (!interval) {
-    if (reads.size >= maxTrackedAccounts) throw new HttpError(429, 'MCP_RATE_LIMIT')
-    interval = { count: 0, resetsAt: now + 60_000 }
-    reads.set(accountId, interval)
-  }
-  if (interval.count >= readsPerMinute) throw new HttpError(429, 'MCP_RATE_LIMIT')
-  interval.count++
-}
 
 async function readPayload(request: Request) {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json') || !request.body) {
@@ -56,7 +41,8 @@ export async function handleQuestMcp(request: Request, accountId: string) {
   const parsedBody = await readPayload(request)
   // The local read-only tool needs neither transport sessions nor a message batch.
   if (Array.isArray(parsedBody)) throw new HttpError(400, 'MCP_BATCH_UNSUPPORTED')
-  if (parsedBody?.method === 'tools/call') countToolRead(accountId)
+  // Counted per account in the database, so every server process shares the count.
+  if (parsedBody?.method === 'tools/call') await limitRequests('mcp_read', accountId)
   const server = new McpServer({ name: 'locationquest', version: '0.1.0' })
   server.registerTool('get_current_quest_brief', {
     title: '진행 중인 미션 읽기',

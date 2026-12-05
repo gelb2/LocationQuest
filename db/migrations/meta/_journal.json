@@ -292,22 +292,29 @@
     {
       "idx": 41,
       "version": "7",
-      "when": 1796493524054,
-      "tag": "042_job_runs",
+      "when": 1796493446004,
+      "tag": "042_mcp_authorization",
       "breakpoints": true
     },
     {
       "idx": 42,
       "version": "7",
-      "when": 1796493524166,
-      "tag": "043_place_batches",
+      "when": 1796494236642,
+      "tag": "043_job_runs",
       "breakpoints": true
     },
     {
       "idx": 43,
       "version": "7",
-      "when": 1796493715908,
-      "tag": "044_program_invites",
+      "when": 1796494236666,
+      "tag": "044_place_batches",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796494236690,
+      "tag": "045_program_invites",
       "breakpoints": true
     }
   ]

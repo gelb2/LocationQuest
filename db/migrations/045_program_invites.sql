@@ -127,4 +127,4 @@ $$;
 REVOKE EXECUTE ON FUNCTION create_program_invite(uuid,uuid,uuid,bytea,integer,timestamptz), revoke_program_invite(uuid,uuid,text),
   redeem_program_invite(uuid,bytea), program_invite_state(bytea) FROM PUBLIC;
 
-INSERT INTO schema_migrations (version) VALUES (44);
+INSERT INTO schema_migrations (version) VALUES (45);
