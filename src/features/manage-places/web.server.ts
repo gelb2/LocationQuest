@@ -95,8 +95,11 @@ export async function listPlaces(includePaused: boolean) {
   return rows
 }
 
-export async function editablePlace(id: string, includePaused: boolean) {
-  const place = await readPlace(id, includePaused ? ['active', 'paused'] : ['active'])
+/** The current version as the publish target. With `from`, the form is filled from that earlier version of the same place. */
+export async function editablePlace(id: string, includePaused: boolean, from?: string) {
+  const statuses = includePaused ? ['active', 'paused'] : ['active']
+  const current = await readPlace(id, statuses)
+  const place = from ? { ...await readPlace(id, statuses, from), placeId: current.placeId, versionId: current.versionId } : current
   const { rows: [usage] } = await db().query<{ paused: boolean; missions: number }>(`
     SELECT status = 'paused' AS paused, (SELECT count(*)::int FROM quest_definitions definition
       WHERE definition.place_version_id = place.current_public_version_id) AS missions
@@ -129,7 +132,7 @@ export function publicPlace(id: string) {
   return readPlace(id, ['active'])
 }
 
-async function readPlace(id: string, statuses: string[]) {
+async function readPlace(id: string, statuses: string[], versionId?: string) {
   const { rows: [row] } = await db().query<PublishedPlace>(`
     SELECT place.place_id AS "placeId", version.place_version_id AS "versionId",
       version.version_no AS "versionNo", version.name, version.kind, version.area_code AS "areaCode",
@@ -147,8 +150,52 @@ async function readPlace(id: string, statuses: string[]) {
         FROM place_sources src WHERE EXISTS (SELECT 1 FROM place_version_sources link
           WHERE link.place_version_id = version.place_version_id AND link.source_id = src.source_id)
         ORDER BY source_id) AS sources
-    FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
-    WHERE place.status = ANY($2::text[]) AND place.place_id = $1`, [id, statuses])
+    FROM places place JOIN place_versions version ON version.place_id = place.place_id
+      AND version.place_version_id = coalesce($3::uuid, place.current_public_version_id)
+    WHERE place.status = ANY($2::text[]) AND place.place_id = $1`, [id, statuses, versionId ?? null])
   if (!row) throw new HttpError(404, 'NOT_FOUND')
   return row
+}
+
+export interface PlaceVersionRow {
+  id: string
+  versionNo: number
+  current: boolean
+  name: string
+  kind: string
+  areaCode: string
+  address: string
+  publishedAt: string
+  entrances: string[]
+  items: string[]
+  reason: string | null
+  reviewerId: string | null
+  reviewerName: string | null
+  changed: string[]
+}
+
+const compared: [keyof Omit<PlaceVersionRow, 'changed'>, string][] = [
+  ['name', '이름'], ['kind', '종류'], ['areaCode', '지역'], ['address', '주소'], ['entrances', '입구'], ['items', '상품 가격'],
+]
+
+/** The place's public versions, newest first, with who published each, the reason and what changed from the one before. */
+export async function placeHistory(id: string) {
+  const { rows } = await db().query<Omit<PlaceVersionRow, 'changed'>>(`
+    SELECT version.place_version_id AS id, version.version_no AS "versionNo", version.place_version_id = place.current_public_version_id AS current,
+      version.name, version.kind, version.area_code AS "areaCode", version.address, version.published_at AS "publishedAt",
+      ARRAY(SELECT label || ' ' || round(latitude::numeric, 6) || ', ' || round(longitude::numeric, 6)
+        FROM place_entrance_versions WHERE place_version_id = version.place_version_id ORDER BY entrance_id) AS entrances,
+      ARRAY(SELECT coalesce(observation.item_name, item.name) || ' ' || observation.value_krw || '원'
+        FROM place_observations observation JOIN place_items item USING (place_id, item_id)
+        WHERE observation.place_version_id = version.place_version_id ORDER BY observation.observation_id) AS items,
+      report.reason, report.reviewed_by AS "reviewerId",
+      (SELECT nickname FROM account_credentials WHERE account_id = report.reviewed_by) AS "reviewerName"
+    FROM place_versions version JOIN places place USING (place_id)
+    LEFT JOIN place_submissions report ON report.published_version_id = version.place_version_id
+    WHERE version.place_id = $1 ORDER BY version.version_no DESC LIMIT 50`, [id])
+  return rows.map((row, index): PlaceVersionRow => {
+    const before = rows[index + 1]
+    return { ...row, changed: before ? compared.filter(([field]) =>
+      JSON.stringify(row[field]) !== JSON.stringify(before[field])).map(([, label]) => label) : [] }
+  })
 }
