@@ -29,7 +29,9 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
     <p className="client"><strong>{request.clientName}</strong>(앱이 밝힌 이름, 확인하지 않음) 앱이 내 LocationQuest 기록에 연결하려고 합니다.</p>
     <dl className="connect-facts">
       <dt>돌아갈 곳</dt><dd className="host">{facts.redirectHost}</dd>
+      {request.clientHost && <><dt>앱 정보 문서</dt><dd className="host">{request.clientHost}</dd></>}
       <dt>허락하는 일</dt><dd>{scopeName(request.scope)}</dd>
+      {request.resource === config.operatorResource && <><dt>연결 기간</dt><dd>12시간 뒤 끝납니다</dd></>}
     </dl>
     {actor ? <>
       <ConnectAnswer query={query} />

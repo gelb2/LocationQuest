@@ -628,3 +628,31 @@ macOS가 WebKit의 화면·GPU 프로세스를 브라우저의 자식이 아니�
 ## 배포 대기 시험의 죽은 배포 폴더
 
 2026-12-06. [배포 대기 시험](../verification/check_team_queue.py)을 이 맥에서 직접 돌리면 3단계(기다리다 죽은 배포의 폴더를 다음 배포가 지움)에서 `prunable` 작업 폴더가 남아 실패했다. macOS 임시 폴더의 `/var`는 `/private/var`로 가는 링크인데 git은 작업 폴더를 링크를 푼 실제 경로로 적어, `ship.sh`가 `$TEAM/runs/…/ship`을 찾는 식이 맞지 않았다. 배포 단계에서는 팀 상태 폴더에 링크가 없어 드러나지 않았다. [공통 스크립트](../.agents/team/common.sh)가 `TEAM`을 실제 경로(`pwd -P`)로 바꾼다. 대기·릴리스·실행 폴더 시험이 이 맥에서 직접 통과했다.
+
+## 운영 도메인 공개 뒤 공개 화면 점검
+
+2026-12-06. 조정자 알림: 사용자 지시로 Vercel 보호를 표준 보호(`prod_deployment_urls_and_all_previews`)로 바꿔 운영 도메인 `locationquest-self.vercel.app`이 로그인 없이 열리고, 배포 주소·미리보기는 로그인 보호가 남았다. [현재 운영 후보](../INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보)와 [일반 공개 전 순서](../INFRASTRUCTURE-MIGRATION-CANON.md#일반-공개-전-순서)를 고치고 로그인 없이 읽은 응답을 [운영 도메인 공개 점검](../INFRASTRUCTURE-MIGRATION-CANON.md#운영-도메인-공개-점검)에 적었다. 현장 점검 안내와 운영 DB 변경 스킬의 Vercel 로그인 문장도 고쳤다.
+
+| 읽은 것 | 결과 |
+| --- | --- |
+| `/`, `/ranking`, `/runs/x`, `/account`, `/check`, 없는 주소 | 스크립트 정책(요청마다 그리는 화면은 nonce, 미리 만든 첫 화면·없는 주소는 `'self' 'unsafe-inline'`), `frame-ancestors 'none'`, HSTS `max-age=63072000`, `nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, 카메라·위치만 같은 출처 |
+| `/admin` | 200(로그인 화면), 카메라·위치·마이크 모두 막음, `Referrer-Policy: same-origin` |
+| `/mcp`, `/.well-known/oauth-authorization-server` | 404(MCP 꺼짐) |
+| `robots.txt`, 사이트맵 | `/api/`, `/admin`, `/mcp`, `/ranking` 막음. 사이트맵은 첫 화면과 누구나 참가하는 코스. `/ranking`·`/account`·`/check`·미션 주소·없는 주소는 `noindex` 메타 |
+| 지도 파일 | `index.html`은 `max-age=0, must-revalidate`(엣지 HIT), 해시 붙은 스크립트는 `max-age=31536000, immutable`, 둘 다 `icn1` |
+| `/api/health` | 참거짓 네 개만 준다. 부를 때마다 DB를 깨우므로 누구나 자주 부르면 Neon 무료 사용 시간이 준다(고치지 않음, 보고) |
+
+## 운영 MCP와 MCP 검토 남은 항목
+
+2026-12-06. 조정자가 정한 운영 MCP 정책(H3)과 검토의 남은 항목(M4·L5·L11, 계획 서명, ChatGPT 도전)을 넣었다. PRD LQ-07 문단에 12시간 끝·연결할 수 있는 앱·호출마다 확인·저장 기록을 더했고, 규칙은 [운영 MCP](../USER-LLM-CANON.md#운영-mcp)·[클라이언트 ID 메타데이터 문서](../USER-LLM-CANON.md#클라이언트-id-메타데이터-문서)·[권한과 도구](../USER-LLM-CANON.md#권한과-도구)에 적었다. 이전 세션이 시작해 둔 부분(운영 리소스 설정, 승인 조건)을 이어 받았고 그때의 049 초안 대신 [마이그레이션 051](../db/migrations/051_mcp_operator.sql)을 만들었다. 운영에서 MCP는 꺼져 있다.
+
+| 바꾼 것 | 확인(일회용 DB와 운영 빌드, MCP 켬) |
+| --- | --- |
+| 운영 리소스 `/mcp/operator`와 보호 리소스 문서. 승인은 돌아갈 주소가 `claude.ai`·`chatgpt.com`이거나 메타데이터 문서 클라이언트만, 편집 역할·등록한 인증 앱·30분 안 인증 앱 코드. 연결은 12시간에 끝나고(`mcp_grants.expires_at`) 토큰은 그 끝을 넘지 않는다. 호출마다 역할·인증 앱·계정·연결 끝을 본다. | [운영 MCP 검사](../verification/check_mcp_operator.py): 루프백 클라이언트 `unauthorized_client`, 역할 없음·인증 앱 없음 403, 승인한 연결 43,200초, 끝 5분 전 갱신의 `expires_in` 300 이하, 끝난 뒤 갱신 `invalid_grant`와 도구 401, 역할·인증 앱을 지우면 다음 호출 403, 닫은 계정 401, 참가자·운영 토큰을 서로의 리소스에 쓰면 401. 30분 안 인증 앱 코드 조건은 이 검사의 로컬 시험 로그인이 늘 확인된 상태라 앱에서 돌려 보지 못했다. |
+| 도구 다섯 개: `list_places`, `list_place_features`(원천 파일 포함), `list_action_templates`, `preview_draft`, `save_draft`. 앱은 ID와 순서만 보내고 서버가 공개 판본·양식 판본·제한 시간(걷기 격자, 첫 장소 500m, 10분 이상)을 넣어 CMS 검증기를 돌린다. 저장은 트랜잭션 안에서 `quest_editor`를 잠그고 처음부터 다시 검사한 뒤 `assist-mcp`와 클라이언트 이름으로 넣고, 같은 트랜잭션에 연결·클라이언트·초안을 기록한다. | 입구 표지 3개와 현장 확인 특징 미션 1개의 미리보기가 첫 제한 시간 13분, 같은 입력 두 번 같은 해시, 쓰기 0건. 저장한 초안을 CMS 미리보기로 열자 같은 해시. 없는 프로그램·장소·입구·쓰지 않는 양식, 확인 전 특징, 다른 지역을 각 코드로 거절. 미리보기 뒤 장소를 멈추면 저장 `RULE_FAILED`와 초안 0개. 같은 초안 다시 저장 `existing`, 다른 내용 `DRAFT_EXISTS`, 게시 권한만은 저장 거절. 저장·거절이 연결·클라이언트·계정과 함께 차례대로 기록됐다. 연결 화면(390px)에 `연결 기간`과 문서 호스트가 넘침 없이 보이는 것을 캡처로 확인했다. |
+| CIMD(M4): 발견 문서 `client_id_metadata_document_supported`, HTTPS 443·호스트 이름·경로만, 풀린 주소가 모두 공개 주소일 때만 그 주소로 연결, 리다이렉트 안 따름, 5KB·3초, `client_id` 일치, `none`을 쓸 수 있는 공개 클라이언트(ChatGPT 문서 모양 포함), DB에 10분 보관, 연결 화면에 문서 호스트. | [가져오기 검사](../verification/check-client-metadata.mjs)가 이 실행용 인증서의 로컬 HTTPS로 사설·루프백·링크로컬·IPv4 대응 주소 17개 거절, 공개 주소 4개 통과, 주소 규칙 9가지, 이 컴퓨터로 풀리는 이름은 요청 없이 거절, 리다이렉트·5KB 초과·HTML·`client_id` 다름·비밀 클라이언트 거절, 4.5초 응답을 3초 안에 끊음, 저장과 거절 기억을 확인했다. 앱에서는 보관된 문서 클라이언트로 승인·토큰 교환을 했다. |
+| L5: 도구마다 `outputSchema`, DB 문자열 길이 자르기, 인수 200개 상한. 던진 오류는 한 줄과 `TOOL_FAILED`로 바꾸고 서버 기록에 남긴다. 참가자 거절·실패는 계정 없이 `mcp_tool_events`에. | [검토 항목 검사](../verification/check_mcp_review.py): 웹 역할의 `course_runs` 권한을 잠시 빼자 `find_courses`가 `TOOL_FAILED`를 주고 답에 표 이름·`permission`이 없었으며 기록이 남았다. 성공은 기록하지 않았다. |
+| `check_plan`의 `plan`: 계정·코스·분·계산 해시·끝을 묶은 HMAC. `join_course`가 받는다. ChatGPT 클라이언트에는 도구 결과의 `_meta["mcp/www_authenticate"]`. | 다른 계정의 `plan`·분을 바꾼 것 `PLAN_INVALID`, 끝난 것 `PLAN_EXPIRED`, 미션 제한 시간을 바꾼 뒤 `PLAN_CHANGED`(참가 0건), 그대로면 참가와 `planChecked`. ChatGPT 모양 클라이언트의 읽기 토큰으로 참가하자 200 오류 결과에 `insufficient_scope`·`scope="quest:read quest:join"`·`error_description`, 다른 클라이언트는 403. |
+| L11: 2026-07-28 형식(초기화 없음, `MCP-Protocol-Version: 2026-07-28`, `_meta` 판본, `Mcp-Method`) | `tools/list`·`server/discover`가 400과 `-32000`(새 판본 오류 `-32020`~`-32022` 아님), `initialize`에 2026-07-28을 적으면 2025-11-25, 2025-06-18·03-26은 그대로 답하고 그 판본 머리글로 도구 목록을 읽었다. |
+
+CSP 좁히기(작업 4)는 하지 않았다. develop에 graphics의 소리 버튼 `<style>` 이동(`game-map/src/sound/ambience.js`가 아직 `document.createElement('style')`)과 product의 `/quests/…`·`/check` 문서 이동 링크(아직 `next/link`)가 들어오지 않았다.

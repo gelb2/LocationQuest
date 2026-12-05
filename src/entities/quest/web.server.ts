@@ -9,3 +9,5 @@ export { placeOutcomes, type PlaceOutcome } from './server/place-outcomes-reposi
 export { placeSkips, skipReason, type PlaceSkips } from './server/skip-repository'
 export { joinOpenProgram, mcpCourses, nextMission, placeAreas, placesIn, type McpCourse } from './server/mcp-course-repository'
 export { createPersonalCourse, personalCourses, personalLimits, PersonalRefusal, type PersonalMeasure, type PersonalPlan } from './server/personal-course'
+export { operatorAreas, operatorFeatures, operatorPlaces, operatorTemplates, type OperatorPlace } from './server/mcp-operator-repository'
+export { DraftRefusal, previewMcpDraft, saveMcpDraft, type DraftPlan, type DraftRefusalCode, type DraftStop } from './server/course/mcp-draft'

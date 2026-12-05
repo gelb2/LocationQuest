@@ -1,6 +1,6 @@
 # 참가자 AI 연동 연구 정본
 
-[PRD의 LQ-02](PRD.md#첫-시험-범위)를 따른다. 앱 안에서 받는 서버 과제가 기본이다. 참가자 AI는 별도 연결과 동의를 갖춘 뒤 제공할 선택 기능이다. 읽기 전용에서 참가자의 받기 제안, 운영자의 초안 작성으로 넓히는 기획안은 [참가자·운영자 AI 기획안](research/USER-LLM-QUEST-REVIEW.md)에 있다. 인가 서버를 계정 DB로 직접 만드는 것은 정해졌고, 시험할 AI 앱, 개인 코스, 운영자 AI 요금은 사용자 결정 대기다.
+[PRD의 LQ-02](PRD.md#첫-시험-범위)를 따른다. 앱 안에서 받는 서버 과제가 기본이다. 참가자 AI는 별도 연결과 동의를 갖춘 뒤 제공할 선택 기능이다. 읽기 전용에서 참가자의 받기 제안, 운영자의 초안 작성으로 넓히는 기획안은 [참가자·운영자 AI 기획안](research/USER-LLM-QUEST-REVIEW.md)에 있다. 인가 서버를 계정 DB로 직접 만드는 것, 개인 코스, 운영 MCP는 정해졌다. 운영자는 자기 AI 앱의 요금제를 쓰고 서버는 LLM을 부르지 않는다(2026-12-06 조정자 결정). 실제 AI 앱에서의 시험과 운영 주소에서 MCP를 켜는 일은 결정 대기다.
 
 ## 참가자가 받는 과제
 
@@ -33,7 +33,7 @@
 
 ## 권한과 도구
 
-2026-12-06 조정자가 정한 방향에 따라 [PRD LQ-02·LQ-07](PRD.md#첫-시험-범위)의 권한을 넓혔다. 참가자 리소스의 도구 다섯 개는 구현했다([도구](src/features/quest-mcp/server/course-tools.ts) · [조회](src/entities/quest/server/mcp-course-repository.ts) · [검사](verification/check_mcp_courses.py)). 운영 리소스는 아래 순서로 만든다. [기획안 3·4절](research/USER-LLM-QUEST-REVIEW.md#3-참가자-내-ai로-퀘스트-받기)
+2026-12-06 조정자가 정한 방향에 따라 [PRD LQ-02·LQ-07](PRD.md#첫-시험-범위)의 권한을 넓혔다. 참가자 리소스의 도구와 [운영 MCP](#운영-mcp)를 구현했다([도구](src/features/quest-mcp/server/course-tools.ts) · [조회](src/entities/quest/server/mcp-course-repository.ts) · [검사](verification/check_mcp_courses.py)). 운영 리소스는 아래 순서로 만든다. [기획안 3·4절](research/USER-LLM-QUEST-REVIEW.md#3-참가자-내-ai로-퀘스트-받기)
 
 | 리소스 | 받는 토큰의 권한 | 도구 |
 | --- | --- | --- |
@@ -42,12 +42,15 @@
 
 - **조합.** 표 밖의 조합, 다른 리소스의 권한이 섞인 토큰은 거절한다(403). 승인 요청의 범위는 순서와 관계없이 받고 `quest:read quest:join` 순서로 저장한다. `join_course`는 모든 토큰의 도구 목록에 나오고, `quest:join`이 없는 토큰으로 부르면 도구가 돌기 전에 403과 `WWW-Authenticate: … scope="quest:read quest:join", error="insufficient_scope"`를 돌려준다. AI 앱은 그 범위로 다시 승인을 받는다.
 - **읽기 도구가 돌려주는 것.** `find_courses`(지역 9곳·최대 분·난이도·제한 시간 없음·테마로 거름, 10개까지)와 `get_course`는 ID, 이름, 지역, 장소 수, 거리, 예상 시간, 난이도, 제한 시간 없음, 테마별 장소 수, 참가 여부, 게임 주소를 준다. 참가한 코스는 찾은 수·건너뛴 수·남은 수를 더하고, `get_course`는 게임의 코스 화면이 지금 보여 줄 미션의 장소와 제한 시간(분)을 쓰기 없이 읽어 준다. 참가하지 않은 코스의 장소 이름은 주지 않는다. 걸은 길이가 없는 코스(운영 화면에서 만든 코스)는 예상 시간이 없어 시간으로 거르면 빠진다.
-- **`check_plan`.** 아직 시작하지 않은 코스는 코스 카드의 예상 시간을, 진행 중이면 남은 미션의 제한 시간 합(분)을 요청한 분과 비교해 `fits`와 사유(`OVER_TIME`, 다 마치면 `FINISHED`)를 준다. 제한 시간은 앞 장소에서 걷는 시간에 5분을 더한 값이라 그 합은 남은 시간의 위쪽 한계다. 제한 시간이 없는 코스가 진행 중이면 계산하지 않고 `UNTIMED_PARTWAY`를 준다. 남은 미션의 순서별 제한 시간은 웹 실행 역할이 슬롯 순서를 읽지 못해 주지 않는다.
+- **`check_plan`.** 아직 시작하지 않은 코스는 코스 카드의 예상 시간을, 진행 중이면 남은 미션의 제한 시간 합(분)을 요청한 분과 비교해 `fits`와 사유(`OVER_TIME`, 다 마치면 `FINISHED`)를 준다. 제한 시간은 앞 장소에서 걷는 시간에 5분을 더한 값이라 그 합은 남은 시간의 위쪽 한계다. 제한 시간이 없는 코스가 진행 중이면 계산하지 않고 `UNTIMED_PARTWAY`를 준다. 남은 미션의 순서별 제한 시간은 웹 실행 역할이 슬롯 순서를 읽지 못해 주지 않는다. 답에는 `plan`(`p1.<코스>.<분>.<끝 시각>.<계산 해시>.<서명>`)과 `planExpiresAt`이 있다. 서명은 서버 키로 연결한 계정·코스·분·계산 해시·끝(30분)을 묶은 HMAC이다. `join_course`에 `plan`을 함께 보내면 다른 계정의 것·바꾼 것은 `PLAN_INVALID`, 끝난 것은 `PLAN_EXPIRED`, 그 사이 코스나 진행이 바뀌어 계산이 달라졌으면 `PLAN_CHANGED`(지금 계산을 함께 준다)로 거절하고 아무것도 쓰지 않는다. 다른 사람의 대화에 옮겨 붙인 `plan`은 쓸모가 없다. [계획 서명](src/features/quest-mcp/server/plan-handle.ts)
 - **참가.** `join_course`는 지금 참가 API의 함수로 공개 프로그램에 참가만 하고 미션을 발급하지 않는다. 같은 요청에는 같은 답을 준다. 미션 수락은 게임에서 한다. 제한 시간 안에 갈 수 있는지는 휴대폰의 위치로 확인하고, 좌표를 AI 대화로 보내지 않는다. [위치정보 정본](PRIVACY-CANON.md)
 - **값.** 도구가 돌려주는 장소 수·거리·예상 시간·난이도·테마와 게임 주소는 [코스 사실](#코스-사실과-게임-주소)의 값이다. AI가 보낸 이름·숫자는 쓰지 않고 ID로만 받는다. 없는 ID나 규칙 위반은 `UNKNOWN_COURSE`·`UNKNOWN_PLACE`·`UNVERIFIED_FEATURE`·`RULE_FAILED`를 도구 실행 오류(`isError: true`)로 돌려주고 아무것도 쓰지 않는다.
-- **운영 MCP.** 연결 승인은 인증 앱 추가 인증 뒤 30분 안에만 하고, 도구를 부를 때마다 현재 편집 역할을 확인한다. `save_draft`는 CMS와 같은 검사와 미리보기를 지난 초안만 저장하고 출처를 `assist-mcp`와 클라이언트 이름으로 남긴다. 게시·발급 중지·사진 판정·권한 변경 도구는 없다.
+- **운영 MCP.** 연결 조건, 도구, 저장 직전 재검사와 기록은 [운영 MCP](#운영-mcp)에 있다. 게시·발급 중지·사진 판정·권한 변경 도구는 없다.
 - **호출 상한.** 읽기 도구는 계정마다 1분에 20번이다. `check_plan`·`preview_draft`는 시간당 60번, `join_course`는 미션 수락과 같은 시간당 200번을 함께 쓴다.
-- **사용자 결정 대기.** 실제 AI 앱에서의 시험(6단계), 운영자가 쓰는 AI 앱의 요금. 개인 코스(4단계)는 2026-12-06 사용자가 정했다. 아래 [개인 코스](#개인-코스).
+- **답의 모양과 길이.** 도구마다 `outputSchema`가 있고 SDK가 성공한 답을 그 스키마로 검사한다. DB에서 온 이름·문구는 스키마의 길이(코스·장소 이름 120자, 특징 값 60자 등)로 자른다. 입력 문자열과 배열에도 상한이 있고, 한 호출의 인수는 200개 원소까지다.
+- **오류와 기록.** 도구 안에서 예상하지 못한 오류가 나면 DB 문구 대신 `도구를 지금 실행하지 못했습니다. 잠시 뒤 다시 부르세요.`와 `TOOL_FAILED`를 돌려주고 서버 기록에 도구 이름과 문구를 남긴다. 참가자 리소스의 거절·실패는 `mcp_tool_events`에 도구·결과·코드·클라이언트만 남기고 계정은 남기지 않는다. 성공한 호출은 남기지 않는다. 인수와 대화 문장은 어디에도 저장하지 않는다. 1년 지난 행은 지운다. [마이그레이션 051](db/migrations/051_mcp_operator.sql)
+- **ChatGPT의 권한 요청.** ChatGPT는 HTTP 상태가 아니라 도구 결과의 `_meta["mcp/www_authenticate"]`로 다시 연결을 요청한다. 돌아갈 주소가 모두 `chatgpt.com`인 클라이언트가 권한이 모자란 도구를 부르면 200 응답의 오류 결과에 `Bearer resource_metadata=…, scope="…", error="insufficient_scope", error_description="…"`를 담는다. 다른 앱은 403과 `WWW-Authenticate`다. 도구마다 `_meta.securitySchemes`(`oauth2`와 필요한 권한)를 단다. [ChatGPT 인가](https://developers.openai.com/apps-sdk/build/auth)
+- **결정 대기.** 실제 AI 앱에서의 시험(6단계)과 운영 주소에서 MCP를 켜는 일. 개인 코스(4단계)는 2026-12-06 사용자가 정했다. 아래 [개인 코스](#개인-코스).
 
 ## 개인 코스
 
@@ -64,6 +67,32 @@
 
 [개인 코스 검사](verification/check_mcp_personal.py)는 17개 코스를 등록한 일회용 앱에서 공식 형식의 MCP 요청으로 합성 계획 100개를 보내 규칙을 지킨 계획만 코스가 되는지 본다.
 
+## 운영 MCP
+
+편집자가 자기 AI 앱으로 코스 초안을 만든다. [PRD LQ-07](PRD.md#첫-시험-범위) 2026-12-06 조정자가 정한 연결 조건(H3)을 따른다. 리소스는 `<게임 주소>/mcp/operator`이고 보호 리소스 문서는 `/.well-known/oauth-protected-resource/mcp/operator`(권한 `cms:draft` 하나)다. [도구](src/features/quest-mcp/server/operator-tools.ts) · [초안 검사와 저장](src/entities/quest/server/course/mcp-draft.ts) · [읽기](src/entities/quest/server/mcp-operator-repository.ts) · [검사](verification/check_mcp_operator.py)
+
+- **연결할 수 있는 앱.** 돌아갈 주소가 `claude.ai`나 `chatgpt.com`인 앱, 또는 [클라이언트 ID 메타데이터 문서](#클라이언트-id-메타데이터-문서)를 낸 앱만 받는다. 누구나 등록할 수 있는 다른 주소(이 컴퓨터 주소 포함)의 클라이언트는 연결 화면에서 `unauthorized_client`다. 권한은 `cms:draft` 하나만 받고 참가자 권한과 섞이면 `invalid_scope`다.
+- **승인.** 편집 역할(`quest_editor`·`quest_publisher`)과 등록한 인증 앱이 있고 30분 안에 인증 앱 코드를 확인한 계정만 연결한다. 코드 확인이 없으면 403 `OPERATOR_AUTH_REQUIRED`, 역할이나 인증 앱이 없으면 403 `QUEST_OPERATOR_REQUIRED`이고 DB 함수도 역할과 인증 앱을 다시 본다. 연결 화면은 `연결 기간: 12시간 뒤 끝납니다`를 보인다.
+- **12시간.** 운영 연결은 승인 뒤 12시간에 끝난다(`mcp_grants.expires_at`). 접근 토큰은 1시간이고 갱신 토큰으로 바꿀 수 있지만 어느 토큰도 연결의 끝을 넘지 않는다. `expires_in`은 남은 초다. 끝난 뒤에는 갱신이 `invalid_grant`, 도구가 401이라 인증 앱 코드와 함께 다시 승인한다.
+- **호출마다.** 토큰의 리소스·만료·연결의 끝·계정이 열려 있는지, 지금 편집 역할과 등록한 인증 앱이 있는지 DB에서 본다. 역할이나 인증 앱이 없어지면 다음 호출부터 403 `QUEST_OPERATOR_REQUIRED`다. 참가자 토큰은 이 리소스에서, 운영 토큰은 참가자 리소스에서 401이다.
+- **도구.** 모두 ID로만 받는다.
+
+| 도구 | 하는 일 |
+| --- | --- |
+| `list_places` | 지역 없이 부르면 공개 장소가 있는 지역과 초안을 넣을 프로그램, 지역을 주면 공개 장소 100곳까지와 검수한 입구, 가격을 확인한 상품, 현장 확인한 특징 수 |
+| `list_place_features` | 장소 20곳까지의 특징 종류·값·확인 상태와 원천 파일(데이터셋, 제목, 원본 번호, SHA-256 앞 12자). 미션에는 `field_check`만 쓴다 |
+| `list_action_templates` | 쓰는 중인 행동 양식의 가장 새 판본(필요한 특징, 문구 틀, 판정, 난이도) |
+| `preview_draft` | 초안의 CMS 미리보기: 서버가 만든 미션 문구, 미션별 제한 시간, 걷는 거리와 예상 시간, 미리보기 해시. 쓰지 않는다 |
+| `save_draft` | 같은 입력으로 CMS 초안을 저장하고 CMS 주소(`/admin/quests/<초안>`)를 준다. 게시하지 않는다 |
+
+- **입력.** `draftId`(앱이 정한 새 UUID, 미리보기와 저장에 같은 값), `programId`, `areaCode`, `title`(120자), `stops`(50개까지: `placeId`, `entranceId`, `kind`가 `entrance-sign`이거나 `itemId`·`observationId`를 더한 `product-price`, `templateId`·`featureId`를 더한 `feature`).
+- **서버가 정하는 값.** 장소의 지금 공개 판본, 양식의 쓰는 중인 가장 새 판본, 미션별 제한 시간(검수 입구 사이를 [걷기 격자](src/entities/quest/walk.ts)로 잰 거리에 5분을 더한 값, 첫 장소는 500m, 10분 이상)을 서버가 넣고 CMS와 같은 [미션 명세 검증기](src/entities/quest/server/course/mission-spec.ts)를 돌린다. 앱이 보낸 이름·거리·시간은 받지 않는다. 같은 초안을 CMS 미리보기로 열면 같은 해시가 나온다.
+- **저장 직전 재검사.** `save_draft`는 미리보기 해시를 믿지 않는다. 저장 트랜잭션 안에서 `quest_editor` 역할을 잠그고 판본·제한 시간·검사를 처음부터 다시 한 뒤 통과한 것만 출처 `assist-mcp`와 클라이언트 이름으로 저장한다. 미리보기 뒤에 장소가 멈추면 저장하지 않는다. 같은 `draftId`에 같은 내용이면 `existing`, 다른 내용이면 `DRAFT_EXISTS`다. 게시 권한만 있는 계정은 미리보기는 되고 저장은 `QUEST_OPERATOR_REQUIRED`다.
+- **거절.** `UNKNOWN_PROGRAM`, `UNKNOWN_PLACE`(공개 판본이 없는 ID), `UNKNOWN_ENTRANCE`(그 장소의 검수 입구가 아님), `UNKNOWN_TEMPLATE`(쓰지 않는 양식), `RULE_FAILED`와 검증기의 `blockers`(멈춘 장소, 다른 지역, 현장 확인 전 특징 등), `DRAFT_EXISTS`. 모두 `rejected`와 다음에 할 일 한 줄을 담고 아무것도 쓰지 않는다.
+- **기록.** 운영 리소스의 모든 도구 호출을 `mcp_tool_events`에 도구·결과·코드와 연결(`grant_id`)·클라이언트·계정으로 남긴다. 저장한 초안은 그 행을 저장과 같은 트랜잭션에 쓰고 초안 ID를 함께 남긴다. 인수와 대화 문장은 남기지 않는다.
+- **호출 상한.** 계정마다 도구 호출 1분에 20번, `preview_draft`·`save_draft`는 함께 시간당 60번이다.
+- **요금.** 운영자는 자기 AI 앱의 요금제를 쓴다. 서버는 LLM을 부르지 않는다.
+
 ## 연결 화면과 내 기록
 
 AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/connect`를 연다. 화면은 앱 이름(앱이 등록할 때 밝힌 이름), 돌아갈 주소의 호스트(크게), 허락하는 일(`quest:read`는 `진행 중인 미션, 누구나 참가하는 코스와 내 진행 읽기`)을 보여 주고 `연결하기`와 `거절`을 둔다. 누르면 `POST /api/oauth/consent`의 답에 있는 주소로 이동한다. 게임 세션이 없으면 로그인 양식을 보여 주고 로그인하면 같은 질의로 돌아온다. 모르는 클라이언트나 돌아갈 주소면 `연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.`, 클라이언트를 아는 잘못된 요청은 그 앱의 돌아갈 주소로 OAuth 오류를 보낸다. MCP가 꺼져 있으면 404다. [화면](src/app/account/connect/page.tsx)
@@ -76,8 +105,9 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 
 | 주소 | 하는 일 |
 | --- | --- |
-| `/.well-known/oauth-protected-resource/mcp` | 보호 리소스(`<게임 주소>/mcp`), 인가 서버, 권한 `quest:read`·`quest:join` (RFC 9728) |
-| `/.well-known/oauth-authorization-server` | 인가 서버 발견 문서. 승인 코드와 PKCE S256, 비밀 없는 공개 클라이언트, 갱신 토큰, 권한 `quest:read`·`quest:join` (RFC 8414) |
+| `/.well-known/oauth-protected-resource/mcp` | 보호 리소스(`<게임 주소>/mcp`), 인가 서버, 권한 `quest:read`·`quest:join`·`course:personal` (RFC 9728) |
+| `/.well-known/oauth-protected-resource/mcp/operator` | [운영 리소스](#운영-mcp)(`<게임 주소>/mcp/operator`), 권한 `cms:draft` |
+| `/.well-known/oauth-authorization-server` | 인가 서버 발견 문서. 승인 코드와 PKCE S256, 비밀 없는 공개 클라이언트, 갱신 토큰, 권한 네 개, `client_id_metadata_document_supported: true` (RFC 8414) |
 | `POST /api/oauth/register` | AI 호스트가 클라이언트를 등록한다. 돌아갈 주소는 HTTPS 또는 이 컴퓨터의 루프백 HTTP만, 다섯 개까지, 조각(`#`) 없이 정확히 받는다 (RFC 7591) |
 | `GET /api/oauth/authorize` | 클라이언트와 돌아갈 주소를 모르면 400이다. 그 밖의 잘못은 돌아갈 주소로 OAuth 오류를 보낸다. 맞으면 같은 질의로 게임의 연결 화면 `/account/connect`로 보낸다 |
 | `GET·POST /api/oauth/consent` | 연결 화면이 클라이언트 이름, 돌아갈 주소의 호스트, 권한을 읽고, 참가자의 연결·거절을 보낸다. 게임 로그인이 필요하고 POST는 같은 출처만 받는다 |
@@ -88,11 +118,21 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 - **저장.** 토큰과 승인 코드는 SHA-256만 DB에 둔다. 웹 실행 역할은 토큰·코드 표를 읽지 못하고 정해진 함수로만 발급·확인·철회한다. 연결(`mcp_grants`)은 계정, 클라이언트, 리소스, 권한, 만든 시각, 끊은 시각이다.
 - **수명.** 승인 코드는 10분에 한 번, 접근 토큰은 1시간, 갱신 토큰은 30일이고 쓸 때마다 새것으로 바뀐다. 이미 쓴 코드나 갱신 토큰이 다시 오면 그 연결을 끊는다. 다른 사람이 먼저 썼을 수 있어서다. [OAuth 2.0 보안 모범 사례](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2)
 - **승인.** 같은 계정이 같은 클라이언트를 다시 승인하면 앞 연결을 끊고 새로 만든다. 닫은 계정의 토큰은 바로 멈춘다.
-- **확인.** MCP 요청마다 토큰의 리소스·만료·연결·계정을 DB에서 확인한다. 저장해 둔 결과를 쓰지 않으므로 철회와 끊기는 다음 요청부터 적용된다. 읽기 도구는 [권한과 도구](#권한과-도구)의 조합을 따른다. 지금 구현은 권한이 정확히 `quest:read`인 토큰만 받고, 조합은 코스 읽기 도구와 함께 넓힌다.
+- **확인.** MCP 요청마다 토큰의 리소스·만료·연결(운영 연결은 12시간 끝까지)·계정을 DB에서 확인한다. 저장해 둔 결과를 쓰지 않으므로 철회와 끊기는 다음 요청부터 적용된다. 참가자 리소스는 [권한과 도구](#권한과-도구)의 조합, 운영 리소스는 `cms:draft` 하나만 받는다. 토큰 요청에 `resource`가 없으면 그 연결의 리소스를 쓴다(RFC 8707).
 - **호출 상한.** 도구 호출은 계정마다 1분에 20번이고, `check_plan`은 시간당 60번, `join_course`는 미션 수락과 같은 시간당 200번을 함께 센다. 서버 프로세스가 여럿이어도 DB의 같은 칸에서 센다. 클라이언트 등록과 토큰 요청은 통신망마다 한 시간에 30번, 600번이다.
 - **연결 화면.** [연결 화면](#연결-화면과-내-기록) `/account/connect`는 질의를 그대로 `GET /api/oauth/consent?<질의>`에 보내 `{ client, redirectHost, scopes }`를 받아 보여 주고, 연결·거절을 `POST /api/oauth/consent`에 `{ query: "<질의>", allow: true|false }`로 보낸 뒤 돌려받은 `redirect`로 이동한다. 돌아갈 주소의 호스트를 크게 보여 준다. 로그인하지 않았으면 401이다.
 
 [MCP 검사](verification/check_mcp_lab.py)는 일회용 앱에서 발견 문서, 등록 주소 검사, 승인·거절, PKCE와 코드 재사용, 갱신 회전과 재사용, 호스트 철회와 게임에서 끊기, 만료·닫은 계정·추가 권한, 헤더 밖 토큰과 게임 API 재사용, 공식 SDK 조회, 호출 상한, 해시만 저장과 로그 미노출, 게임 DB 쓰기 0건을 확인한다.
+
+### 클라이언트 ID 메타데이터 문서
+
+검토 M4. 클라이언트 ID가 HTTPS 주소면 그 주소의 JSON 문서(CIMD)가 클라이언트다. ChatGPT의 `https://chatgpt.com/oauth/client.json`이 그 예다. 인가 서버가 그 문서를 가져오므로 이 망 안으로 가는 요청이 되지 않게 막는다. [가져오기](src/features/quest-mcp/server/client-metadata.ts) · [검사](verification/check-client-metadata.mjs)
+
+- **주소.** `https://`, 443번 포트, 호스트 이름(IP 주소 아님), 경로가 있고 사용자 정보·질의·조각이 없으며 300자까지.
+- **가져오기.** 호스트 이름이 풀리는 모든 주소가 공개 주소여야 하고(사설·공유·루프백·링크로컬(클라우드 메타데이터)·문서용·멀티캐스트·예약, IPv4 대응·호환·변환 IPv6 거절), 연결은 그 확인을 지난 주소로만 한다. 리다이렉트는 따르지 않는다. 응답은 200과 `application/json`, 5KB, 3초까지다.
+- **문서.** `client_id`가 그 주소와 같고, `client_name`(100자, 제어·방향 문자 없음), `redirect_uris`(1~5개, 등록과 같은 규칙)가 있어야 한다. 인증 방식은 `none`이거나, 다른 방식을 적었어도 `token_endpoint_auth_methods_supported`에 `none`이 있으면 공개 클라이언트로 받는다(ChatGPT 문서가 그렇다). 토큰 요청은 그 주소를 `client_id`로 보낸다.
+- **보관.** 읽은 문서는 `mcp_clients`에 이름·돌아갈 주소·읽은 시각으로 두고, 서버 프로세스 어디서든 10분 안에 읽은 것은 다시 가져오지 않는다. 거절은 프로세스마다 1분 기억한다.
+- **연결 화면.** 앱 이름과 함께 `앱 정보 문서`에 문서의 호스트를 보인다. `GET /api/oauth/consent`가 `clientHost`를 준다. 운영 리소스는 이 클라이언트를 받는다.
 
 ### 기술 검토 반영 (2026-12-06)
 
@@ -112,7 +152,10 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 - **발견 문서(L8).** 보호 리소스 문서를 `/.well-known/oauth-protected-resource`에도 둔다. MCP 주소는 정확히 `<게임 주소>/mcp`이다(끝 `/` 없음).
 - **저장하지 않는 값(L9).** ChatGPT가 보내는 `_meta["openai/userLocation"]` 같은 위치 값은 읽지도 저장하지도 않는다.
 
-남은 것: 클라이언트 ID 메타데이터 문서(CIMD, M4)와 그 SSRF 막기, 도구의 `outputSchema`와 오류 기록(L5), 2026-07-28 형식 요청과 이전 형식 대체 시험(L11), `check_plan` 결과에 계정에 묶은 HMAC 계획 서명, ChatGPT의 `_meta["mcp/www_authenticate"]` 도전, 연결 화면의 SNS 로그인과 익명 계정 안내·참가 끄기 스위치(product), 운영 MCP(S5)의 H3 조건(12시간 절대 수명, 알려진 호스트나 CIMD만, 호출마다 역할·계정·인증 앱 등록 확인, `save_draft`마다 연결·클라이언트 기록과 저장 직전 재검사). 운영 주소에서 MCP(`LOCATIONQUEST_MCP=on`)를 켜는 일은 사용자 결정이고, H1·H2·M1·M6를 고치기 전에는 켜지 않는다(C1). 시험은 Claude Code CLI의 이 컴퓨터 주소나 로컬 DB에 붙인 터널로 한다.
+- **2026-07-28 형식(L11).** 서버는 MCP 2025-11-25·2025-06-18·2025-03-26·2024-11-05를 쓴다. 2026-07-28 형식 요청(초기화 없이 `MCP-Protocol-Version: 2026-07-28`과 `_meta`의 판본)은 400과 JSON-RPC `-32000`을 받는다. 두 판본을 다 쓰는 앱은 이 답을 새 판본의 오류(`-32020`~`-32022`)로 보지 않고 `initialize`로 내려간다. `initialize`에 2026-07-28을 적으면 서버는 2025-11-25로 답한다. [판본 호환](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- **남은 기능(S5·M4·L5·L11, 2026-12-06).** [운영 MCP](#운영-mcp)(H3 조건 포함), [클라이언트 ID 메타데이터 문서](#클라이언트-id-메타데이터-문서), `outputSchema`·길이 상한·오류 기록, `check_plan`의 계정에 묶은 서명, ChatGPT의 `_meta["mcp/www_authenticate"]`, 2026-07-28 형식 시험을 넣었다. [검토 항목 검사](verification/check_mcp_review.py)
+
+남은 것: 연결 화면의 SNS 로그인과 익명 계정 안내·참가 끄기 스위치(product). 2026-12-06 사용자 지시로 운영 도메인을 열어 C1의 도메인 부분은 풀렸다([현재 운영 후보](INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보)). 운영에서 MCP(`LOCATIONQUEST_MCP=on`)를 켜는 일은 H1·H2·M1·M6(product 연결 화면) 수정이 운영에 들어간 뒤 조정자가 정한다. 시험은 Claude Code CLI의 이 컴퓨터 주소나 로컬 DB에 붙인 터널로 한다.
 
 ## 운영 후보 검사
 

@@ -48,7 +48,8 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     status, _, body = request("GET", "/.well-known/oauth-authorization-server")
     server = json.loads(body)
     assert status == 200 and server["issuer"] == origin and server["code_challenge_methods_supported"] == ["S256"]
-    assert server["token_endpoint_auth_methods_supported"] == ["none"] and server["scopes_supported"] == [SCOPE, "quest:join", "course:personal"] and resource["scopes_supported"] == [SCOPE, "quest:join", "course:personal"]
+    assert server["token_endpoint_auth_methods_supported"] == ["none"] and server["scopes_supported"] == [SCOPE, "quest:join", "course:personal", "cms:draft"]
+    assert resource["scopes_supported"] == [SCOPE, "quest:join", "course:personal"] and server["client_id_metadata_document_supported"] is True
     assert server["authorization_response_iss_parameter_supported"] is True
     assert json.loads(request("GET", "/.well-known/oauth-protected-resource")[2]) == resource  # the root path too (RFC 9728)
     assert all(server[key].startswith(origin + "/api/oauth/") for key in ("authorization_endpoint", "token_endpoint",
@@ -119,8 +120,8 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
 
     assert request("GET", "/api/oauth/consent?" + query_string)[0] == 401
     status, _, body = request("GET", "/api/oauth/consent?" + query_string, Cookie=game_cookie)
-    assert status == 200 and json.loads(body) == {"client": "Fixture AI host", "clientVerified": False, "redirectHost": "127.0.0.1:49089",
-                                                  "knownHost": False, "loopback": True, "scopes": [SCOPE]}
+    assert status == 200 and json.loads(body) == {"client": "Fixture AI host", "clientVerified": False, "clientHost": None, "redirectHost": "127.0.0.1:49089",
+                                                  "knownHost": False, "loopback": True, "scopes": [SCOPE], "operator": False}
     assert consent(query_string, True, cookie="")[0] == 401
     assert consent(query_string, True, source="http://outside.invalid")[0] == 403
     status, answer = consent(query_string, False)

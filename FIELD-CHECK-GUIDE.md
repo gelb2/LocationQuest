@@ -6,7 +6,7 @@
 
 아이폰과 안드로이드에서 한 번씩 한다. 휴대폰 한 대로 자동 점검, 게임 다섯 가지, 결과 복사까지 한 화면(`/check`)에서 이어서 한다.
 
-운영 주소는 [Vercel 로그인](INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보)을 먼저 요구한다. 로그인은 여는 브라우저마다 한 번씩 한다. Vercel 계정이 없는 사람에게는 [공유 링크](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/sharable-links)를 보낸다.
+운영 도메인 `locationquest-self.vercel.app`은 2026-12-06부터 로그인 없이 열린다. 배포마다 붙는 주소와 미리보기는 [Vercel 로그인](INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보)을 요구하고, Vercel 계정이 없는 사람에게는 [공유 링크](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/sharable-links)를 보낸다.
 
 1. 아이폰은 Safari, 안드로이드는 Chrome에서 LocationQuest 주소 뒤에 `/check`를 붙여 연다.
 2. `점검 시작`을 누르고 카메라·위치 권한을 허용한다. 3D 지도가 화면을 덮었다가 사라지면 자동 점검이 끝난다.

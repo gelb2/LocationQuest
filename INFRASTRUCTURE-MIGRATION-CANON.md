@@ -31,7 +31,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 | 대상 | 설정 |
 | --- | --- |
-| 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 모든 주소에 Vercel 로그인이 필요하다. |
+| 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 2026-12-06 사용자 지시로 운영 도메인 `locationquest-self.vercel.app`을 로그인 없이 연다. Vercel 보호는 표준 보호(`prod_deployment_urls_and_all_previews`)라 배포마다 붙는 주소와 미리보기는 Vercel 로그인이 그대로 필요하다. MCP는 `LOCATIONQUEST_MCP`가 없어 꺼져 있다(`/mcp` 404). [공개 화면 점검](#운영-도메인-공개-점검) |
 | DB | 2026-12-06부터 Vercel이 관리하는 Neon의 `locationquest-db`(싱가포르 `sin1`, production 환경에만 연결). 사용자 결정("Vercel–Neon 구성으로 간다")에 따라 조정자가 `vercel integration add neon`으로 만들었다. 이전 Neon 무료 조직 `LocationQuest`의 프로젝트는 그대로 두었고 그 시험 데이터는 옮기지 않았다. [Vercel이 관리하는 Neon](#vercel이-관리하는-neon) |
 | 사진 | 싱가포르의 Vercel Blob 비공개 저장소 |
 | 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. 조정자가 임의 비밀번호로 만들고 풀 연결 주소를 Vercel production의 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`(민감 변수)에 넣었다. DB 소유자 연결은 Neon 통합이 넣은 `LQ_NEON_*` 변수에 있다. 마이그레이션과 코스 등록은 조정자의 맥에서 `vercel env run -e production`으로 한다. [운영 DB 마이그레이션](#운영-db-마이그레이션) |
@@ -43,12 +43,16 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
  익명 참가와 닉네임 로그인에는 `LOCATIONQUEST_WEB_ORIGIN`이 필요하다. 운영자 인증 앱 키는 `LOCATIONQUEST_OPERATOR_KEY`로 암호화한다. SNS 연동에 쓸 OIDC 클라이언트는 아직 등록하지 않았다.
 
+### 운영 도메인 공개 점검
+
+2026-12-06 운영 도메인을 연 뒤 로그인 없이 읽은 응답이다. 참가자 화면(`/`, `/ranking`, `/runs/…`, `/account`, `/check`)과 없는 주소는 스크립트 정책(요청마다 그리는 화면은 nonce, 미리 만든 방문자 첫 화면과 없는 주소 화면은 `'self' 'unsafe-inline'`), `frame-ancestors 'none'`, HSTS(`max-age=63072000`), `nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, 카메라·위치만 같은 출처에 허용하는 `Permissions-Policy`를 보냈다. 운영 화면(`/admin`)은 카메라·위치·마이크를 모두 막고 `Referrer-Policy: same-origin`이다. `/mcp`와 인가 서버 발견 문서는 404다. `robots.txt`는 `/api/`, `/admin`, `/mcp`, `/ranking`을 막고 첫 화면과 누구나 참가하는 코스를 사이트맵에 둔다. `/ranking`, `/account`, `/check`, 미션 주소와 없는 주소 화면은 `<meta name="robots" content="noindex">`를 보냈고 게임 지도(`/game-map`)는 색인을 막지 않는다. `/api/health`는 `{ database, storage, schema, photos }` 참거짓만 주지만 부를 때마다 DB를 깨우므로, 누구나 자주 부르면 Neon 무료 사용 시간이 준다. [검색과 공유 미리보기](WEB-ARCHITECTURE-CANON.md#검색과-공유-미리보기) · [브라우저 BFF와 응답](OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답)
+
 ### 일반 공개 전 순서
 
 1. [사업자 정보 여섯 개](PRIVACY-CANON.md#사용자가-할-일)를 넣고 배포해 처리방침, 위치 약관과 동의 화면을 확인한다.
 2. Neon 요금제를 정한다. 무료는 [한 달 400시간이 지나면 멈추고](https://neon.com/docs/introduction/plans) 6시간 전까지만 되돌린다. [Launch](https://neon.com/pricing)는 최소 요금 없이 CU-시간당 0.106달러이고 7일 전까지 되돌린다. 가장 작은 DB를 한 달 내내 켜면 약 19달러다.
 3. DB와 사진을 [백업](#로컬-사진-백업과-복원)한다.
-4. Vercel 프로젝트의 로그인 보호를 끈다.
+4. 운영 도메인만 로그인 없이 열고 배포 주소·미리보기는 보호를 둔다. 2026-12-06 사용자 지시로 먼저 적용했다.
 
 ## 운영 DB 마이그레이션
 
@@ -142,7 +146,7 @@ GitHub 비밀값(`NEON_OWNER_DATABASE_URL`)과 Actions 작업(`migrate.yml`), Ne
 
 | 항목 | 값 |
 | --- | --- |
-| 운영 주소의 응답 | 첫 화면, 게임 지도, 레이어 파일 모두 Vercel 로그인으로 302, `cache-control: no-store, max-age=0`, 서울 엣지(`icn1`). 로그인 없이 정적 파일의 헤더를 읽을 수 없다. |
+| 운영 주소의 응답 | 첫 화면, 게임 지도, 레이어 파일 모두 Vercel 로그인으로 302, `cache-control: no-store, max-age=0`, 서울 엣지(`icn1`). 로그인 없이 정적 파일의 헤더를 읽을 수 없다. 운영 도메인을 연 2026-12-06에 다시 재니 지도 `index.html`은 `public, max-age=0, must-revalidate`(엣지 HIT), 해시 붙은 지도 스크립트는 `public, max-age=31536000, immutable`이었고 둘 다 `icn1`이었다. |
 | 같은 플랫폼의 공개 정적 사이트(3D 원본 OPEN CRAB)의 해시 붙은 스크립트 | `cache-control: public, max-age=0, must-revalidate`, `content-encoding: br`, `x-vercel-cache: HIT`, `icn1`. ETag로 다시 물으면 304가 맥미니에서 19~24ms에 왔다. 812,793바이트를 br 251,634바이트, gzip 248,629바이트로 보냈다. 맥에서 압축하면 br 품질 4가 244,466, gzip 6이 247,350, gzip 9가 246,823바이트다. |
 | 구역 11곳(85.8km², 구역과 둘레 파일 154개) | 원본 36.7MB, gzip 9 8.3MB, br 11 6.1MB. 1km²당 원본 0.13MB(남한산성)~0.79MB(경안천) |
 | 광주시 전체 추정(1km² 조각 404개, 건물 81,896채) | 구역 11곳에서 맞춘 식(1km²당 73KB + 건물 한 채당 1.06KB, 구역별 오차 최대 24%)으로 원본 116MB, gzip 27MB, br 20MB. 조각 하나에 레이어 6개면 파일 약 2,400개 |
