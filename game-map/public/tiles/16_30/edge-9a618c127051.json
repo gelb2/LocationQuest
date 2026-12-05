@@ -1,0 +1,1 @@
+{"schemaVersion":1,"layer":"edge","tile":"16_30","data":{"buildings":[{"id":"gis_buildings/79615:0","source":"gis_buildings","sourceId":"gis_buildings/79615","ring":[[68.09,500.96],[66.21,494.61],[76.16,491.67],[78.68,497.82],[68.09,500.96]],"holes":[],"point":[72.35,496.22],"role":"yes","floors":1,"heightM":3.8,"heightQuality":"display_estimate","baseY":547.77,"roof":"flat"}]}}

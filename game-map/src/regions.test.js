@@ -32,6 +32,8 @@ test('the address picks a region by name, by place and otherwise the riverside',
   assert.equal(regionFor(null, { latitude: 37.41069, longitude: 127.257815 }).id, 'gyeongan');
   assert.equal(regionFor(null, { latitude: 37.4733, longitude: 127.1811 }).id, 'namhansanseong');
   assert.equal(regionFor('nowhere', undefined).id, 'gyeongan');
+  // A spot outside every region opens the nearest one; the map of tiles goes on from there.
+  assert.equal(regionFor(null, { latitude: 37.3468404, longitude: 127.1751579 }).id, 'sinhyeon');
 });
 
 test('every region and its surroundings arrive packed within the download budget, and water stays below its banks', async () => {

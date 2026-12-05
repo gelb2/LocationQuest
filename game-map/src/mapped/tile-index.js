@@ -3,6 +3,19 @@
 export const tileName = (east, south) => east + '_' + south;
 export const tileOf = id => id.split('_').map(Number);
 
+/** WGS84 longitude and latitude to EPSG:5186 easting and northing (transverse Mercator on GRS80, origin 127°E 38°N, 200 km east, 600 km north).
+ * The series stays within a millimetre across the city; the region's own shortcut drifts by metres ten kilometres out. */
+export function epsg5186(longitude, latitude) {
+  const a = 6378137, f = 1 / 298.257222101, e2 = f * (2 - f), e4 = e2 * e2, e6 = e4 * e2, ep2 = e2 / (1 - e2);
+  const meridian = phi => a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * phi - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * Math.sin(2 * phi)
+    + (15 * e4 / 256 + 45 * e6 / 1024) * Math.sin(4 * phi) - 35 * e6 / 3072 * Math.sin(6 * phi));
+  const phi = latitude * Math.PI / 180, sin = Math.sin(phi), cos = Math.cos(phi), tan = Math.tan(phi);
+  const n = a / Math.sqrt(1 - e2 * sin * sin), t = tan * tan, c = ep2 * cos * cos, A = (longitude - 127) * Math.PI / 180 * cos;
+  const x = n * (A + (1 - t + c) * A ** 3 / 6 + (5 - 18 * t + t * t + 72 * c - 58 * ep2) * A ** 5 / 120);
+  const y = meridian(phi) - meridian(38 * Math.PI / 180) + n * tan * (A * A / 2 + (5 - t + 9 * c + 4 * c * c) * A ** 4 / 24 + (61 - 58 * t + t * t + 600 * c - 330 * ep2) * A ** 6 / 720);
+  return [200000 + x, 600000 + y];
+}
+
 export function checkIndex(index) {
   const { grid, tiles, regions } = index ?? {};
   if (index?.schemaVersion !== 1 || grid?.projection !== 'EPSG:5186' || !Number.isFinite(grid.size) || !Number.isFinite(grid.west) || !Number.isFinite(grid.north) ||
@@ -60,5 +73,10 @@ export function tileFrame(index, region) {
     const [east, northing] = index.regions[other];
     return [east - east0, north0 - northing];
   };
-  return { size, half, middle, at, level, around, shift };
+  /** Scene x and z of a WGS84 position. */
+  const point = (longitude, latitude) => {
+    const [east, northing] = epsg5186(longitude, latitude);
+    return [east - east0, north0 - northing];
+  };
+  return { size, half, middle, at, level, around, shift, point };
 }
