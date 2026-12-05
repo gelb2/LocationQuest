@@ -16,7 +16,7 @@ export default async function SourceDifferences({ searchParams }: { searchParams
     <nav aria-label="운영 경로"><Link href="/admin/places/checks">현장 확인 할 일</Link></nav>
     <h1>{`원천 차이 ${differences.total}건`}</h1>
     {differences.items.length ? <ul className="operator-list">{differences.items.map(item => <FeatureCard key={item.feature.id}
-      place={{ id: item.placeId, name: item.place, address: null, spots: [], features: [] }} feature={item.feature} heading={item.place} />)}</ul>
+      place={{ id: item.placeId, name: item.place, address: null, spots: [], features: [] }} feature={item.feature} heading={item.place} open />)}</ul>
       : <p>현장과 다르거나 현장에 없는 특징이 없습니다.</p>}
     {(differences.next || before) && <p className="back">
       {before && <Link href="/admin/places/checks/differences">처음부터</Link>}{before && differences.next && ' · '}

@@ -17,6 +17,7 @@
 | 장소 제보 검수, 장소 공개·수정·새 발급 중지, 판본 이력 | 장소 관리자 | `/admin/places` · `/api/place-submissions`, `/api/admin/places/{id}/availability` | [장소 검사](verification/check_place_api.py), [편집 시험](verification/check_cms_editing.py) |
 | 공개 장소 이름 찾기·100곳씩 넘기기·전체 수, 먼저 들어온 제보부터 검수, 게시한 코스 50개씩 넘기기, 참가자가 고칠 장소 찾기·넘기기 | 장소 관리자 · 편집자·게시자 · 참가자 | `/admin/places?q=…&after=…`, `/admin/quests?after=…`, `/places/report?q=…&after=…` | [운영 목록 검사](verification/check_operator_lists.py), 인수 시험 |
 | 코스 초안 만들기·고치기·폐기, 원천 후보로 초안, 출처, 저장 이력, 저장하지 못한 입력 | 편집자 | `/admin/quests` · `/api/admin/quest-drafts`, `/api/admin/source-candidates/draft` | [퀘스트 CMS 검사](verification/check_quest_cms.py), 편집 시험, 원천 자료 시험 |
+| 운영 MCP로 저장한 초안의 구분(앱, 저장 시각, 연결과 승인한 편집자, 연결 중·끝남·끊김)과 게시 담당자만 하는 게시 | 편집자 · 게시자 | `/admin/quests`, `/admin/quests/{id}` · `/mcp/operator`의 `save_draft` | [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py), [운영 MCP 시험](verification/check_mcp_operator.py) |
 | 게시 전 확인 목록, 미리보기 해시로 게시, 코스 새 발급 중지·재개 | 게시자 | `/admin/quests/{id}` · `/preview`, `/publish`, `/api/admin/quest-courses/{id}/availability` | 편집 시험, 퀘스트 CMS 검사, 인수 시험 |
 | 장소가 바뀐 코스를 같은 순서의 새 판본으로 다시 열기 | 게시자 | `/admin/places` · `/api/admin/quest-courses/{id}/edition` | [코스 새 판본 검사](verification/check_course_edition.py) |
 | 사진 심사, 여러 장 한 번에 판정, 지난 판정 바꾸기 | 사진 심사자 | `/admin/submissions` · `/api/admin/submissions/{id}/review` | [사진 심사 검사](verification/check_evidence_review.py), 인수 시험 |
@@ -27,7 +28,7 @@
 | 새 판본에서 빠진 공개 장소의 영향 보기와 일괄 새 발급 중지 | 장소 관리자 | `/admin/sources/{판본}` · `POST /api/admin/places/availability-batch` | [일괄 중지 검사](verification/check_place_batches.py) |
 | 장소 특징 확인, 규칙으로 코스 짜기 | 장소 관리자 · 편집자 | `/admin/places/{id}`, `/admin/quests/compose` · `/api/admin/places/{id}/features`, `/api/admin/sources/compose` | [특징·조합기 검사](verification/check_features_composer.py) |
 | 특징의 원천 파일과 확인 상태(자료만·위치 일치·두 자료 일치·현장 확인), 특징 미션, 규칙 미션 후보 | 장소 관리자 · 편집자 · 게시자 | `/admin/places/{id}`, `/admin/quests/{id}` · `/api/admin/quest-drafts/{id}/candidates` | [특징 미션 검사](verification/check_feature_missions.py), [규칙 후보 검사](verification/check_rule_candidates.py) |
-| 현장 확인 할 일, 사진으로 하는 현장 확인(맞음·다름·현장에 없음), 원천 차이 | 장소 관리자 | `/admin/places/checks`, `/admin/places/checks/{코스}`, `/admin/places/checks/differences` · `/api/admin/places/{id}/features/{featureId}`, `/api/admin/feature-checks/{id}/photo` | [현장 확인 검사](verification/check_feature_field_checks.py) |
+| 현장 확인 할 일(질문과 촬영 단추 먼저, 원천 근거는 접힌 `근거 자료`), 사진으로 하는 현장 확인(맞음·다름·현장에 없음), 원천 차이, 047 메모 함수의 웹 실행 권한 회수 | 장소 관리자 | `/admin/places/checks`, `/admin/places/checks/{코스}`, `/admin/places/checks/differences` · `/api/admin/places/{id}/features/{featureId}`, `/api/admin/feature-checks/{id}/photo` | [현장 확인 검사](verification/check_feature_field_checks.py) |
 | 프로그램 초대 코드 | 최고관리자 · 참가자 | `/admin/programs`, `/account/join` · `/api/admin/programs/{id}/invites` | [초대 코드 검사](verification/check_program_invites.py) |
 | 프로그램 운영 보고서와 CSV | 게시자 · 최고관리자 | `/admin/reports` · `GET /api/admin/reports/program` | [보고서 검사](verification/check_program_reports.py), 인수 시험 |
 | 운영 점검(서버 설정 이름·형식, DB 판본, 웹·사진 검사기 연결 분리, 사진 검사 지연) | 최고관리자 | `/admin/system` | 인수 시험, 역할별 검사 |
@@ -58,7 +59,7 @@
 - 실제 휴대폰 브라우저와 실제 인증 앱으로는 아직 확인하지 않았다. 캡처와 자동 검사는 Playwright Chromium의 390px·1280px 화면과 합성 인증 앱 코드다.
 - OpenID Connect 운영 로그인은 합성 인가 서버로만 시험했다. 실제 공급자가 `LOCATIONQUEST_OPERATOR_OIDC_ACR`에서 다중 인증을 강제하는지는 공개 시험 전에 확인한다.
 - 운영 첫 시험은 운영팀 하나를 전제로 한다. 역할은 프로그램과 관계없이 서비스 전체에 적용된다. 여러 조직에 운영 역할을 주려면 프로그램별 운영 범위를 먼저 만든다.
-- 운영 MCP(`preview_draft`·`save_draft`)는 아직 없다. 만들 때 지킬 것은 [운영 MCP 초안 계약](OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)이다.
+- 운영 MCP(`/mcp/operator`)는 운영 주소에서 꺼져 있고 실제 Claude·ChatGPT 앱으로 연결해 초안을 저장해 보지 않았다. 일회용 앱의 `save_draft`로 저장한 초안이 CMS에 구분되어 나오고 게시되지 않는 것은 [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py)이 본다. 지킬 것은 [운영 MCP 초안 계약](OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)이다.
 - 저장하지 못한 편집 입력은 `로그아웃` 단추를 누르면 그 탭에서 지워진다. 화면 스크립트가 오기 전에 누르거나 다른 탭에서 로그아웃하면 남고, 다시 로그인해 편집 화면을 열 때 지워진다. 어느 경우든 다른 계정이 복원할 수는 없다.
 - 운영자 본인이 비밀번호를 바꾸는 화면은 없다. 복구코드로 새 비밀번호를 정한다.
 - Vercel 프리뷰 배포와 운영 배포의 자격 분리, 운영 DB의 로그 매개변수 설정은 운영 후보에서 확인할 항목으로 남아 있다. [DB 연결과 운영 출시](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)
@@ -80,6 +81,7 @@
      to_regprocedure('list_operator_audit(uuid,text,uuid,text,timestamptz,timestamptz,timestamptz,text,integer)') IS NOT NULL AS audit,
      NOT has_function_privilege('lq_web', 'grant_first_super_admin(text,text)', 'EXECUTE') AS owner_only,
      NOT has_table_privilege('lq_web', 'operator_role_audit', 'INSERT') AS audit_locked,
+     NOT has_function_privilege('lq_web', 'check_place_feature(uuid,uuid,integer,text)', 'EXECUTE') AS memo_check_off,
      (SELECT count(*) FROM account_roles WHERE role = 'super_admin') AS super_admins;
    ```
 

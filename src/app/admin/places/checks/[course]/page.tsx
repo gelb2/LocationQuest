@@ -1,5 +1,6 @@
 import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
+import { Fragment } from 'react'
 import { FeatureCard, featureWaiting } from '@/features/manage-places'
 import { checkBoard } from '@/features/manage-places/field-checks.server'
 import { HttpError, requireUuid } from '@/shared/http/response'
@@ -22,16 +23,20 @@ export default async function CourseChecks({ params, searchParams }: {
     throw error
   }
   const waiting = board.places.reduce((sum, place) => sum + place.features.filter(feature => featureWaiting(feature.status)).length, 0)
+  // Course order stays in the numbers; places with no recorded feature have nothing to check and go last on one line.
+  const numbered = board.places.map((place, index) => ({ place, name: board.title ? `${index + 1}. ${place.name}` : place.name }))
+  const empty = numbered.filter(({ place }) => !place.features.length)
   return <section className="sheet operator-sheet narrow">
     <nav aria-label="운영 경로"><Link href="/admin/places/checks">현장 확인 할 일</Link></nav>
     <h1>{board.title ?? '코스에 없는 장소'}</h1>
     <p>{`장소 ${board.title ? board.places.length : board.total}곳 · 이 화면에서 현장 확인을 기다리는 특징 ${waiting}개`}</p>
-    {board.places.map((place, index) => <section key={place.id}>
-      <h2>{board.title ? `${index + 1}. ${place.name}` : place.name}</h2>
+    {numbered.filter(({ place }) => place.features.length).map(({ place, name }) => <section key={place.id}>
+      <h2>{name}</h2>
       <p>{[place.spots[0] && '촬영 지점 ' + place.spots[0].label, place.address].filter(Boolean).join(' · ')} · <a href={'/admin/places/' + place.id}>장소 화면</a></p>
-      {place.features.length ? <ul className="operator-list">{place.features.map(feature =>
-        <FeatureCard key={feature.id} place={place} feature={feature} />)}</ul> : <p>기록한 특징이 없습니다.</p>}
+      <ul className="operator-list">{place.features.map(feature => <FeatureCard key={feature.id} place={place} feature={feature} />)}</ul>
     </section>)}
+    {empty.length > 0 && <p><strong>{`특징을 기록하지 않은 장소 ${empty.length}곳`}</strong><br />
+      {empty.map(({ place, name }, index) => <Fragment key={place.id}>{index > 0 && ' · '}<a href={'/admin/places/' + place.id}>{name}</a></Fragment>)}</p>}
     {!board.places.length && <p>현장 확인을 기다리는 장소가 없습니다.</p>}
     {(board.next || after) && <p className="back">
       {after && <Link href={'/admin/places/checks/' + course}>처음부터</Link>}{after && board.next && ' · '}
