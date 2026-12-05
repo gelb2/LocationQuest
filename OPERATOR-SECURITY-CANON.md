@@ -30,7 +30,7 @@
 | 권한 확인 | 요청마다 DB의 현재 역할을 읽는다. 브라우저가 보낸 역할을 쓰지 않는다. 철회하면 다음 요청부터 거절한다. 운영 권한이 있는 계정은 스스로 지울 수 없다. |
 | 기록 | 운영자가 연 화면마다 계정·화면·접속 주소·시각을 남기고 1년 뒤 지운다. 운영 역할이 있는 계정의 로그인 실패도 1년 남긴다. 권한 변경과 인증 앱 기록은 지우지 않는다. 웹 실행 역할은 두 변경 기록을 읽기만 하고, 화면 열기와 로그인 실패는 [변경·접속 기록](#변경접속-기록)의 함수로만 읽는다. |
 
-일반 참가자 로그인, 만료된 추가 인증, 설정하지 않은 인증 수준, MCP 토큰에는 운영 권한을 열지 않는다. 로컬 시험은 기존 루프백 세션을 사용한다. [OpenID Connect Core 인증 요청·ID 토큰](https://openid.net/specs/openid-connect-core-1_0.html) · [OWASP 권한 검사](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+일반 참가자 로그인, 만료된 추가 인증, 설정하지 않은 인증 수준, MCP 토큰에는 운영 권한을 열지 않는다. 운영 MCP 토큰은 예외로 초안 미리보기와 저장만 연다. [운영 MCP 초안 계약](#운영-mcp-초안-계약) 로컬 시험은 기존 루프백 세션을 사용한다. [OpenID Connect Core 인증 요청·ID 토큰](https://openid.net/specs/openid-connect-core-1_0.html) · [OWASP 권한 검사](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
 
 Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권한을 갖고, 아무 관리자나 계정을 만들고 지우며, 추가 인증이 없다. LocationQuest는 이 방식을 쓰지 않는다. [Candidate 진단](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#1-cms와-최고관리자-계정)
 
@@ -89,6 +89,21 @@ Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권�
 원천 자료에서 공개한 장소로 초안을 만드는 방법은 [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md#코스-초안)에 있다. 그렇게 만든 초안도 위 순서로 미리 보고 게시한다.
 
 `/admin/quests`는 최근 초안·게시 코스와 새 초안 입력을 제공한다. 초안 화면은 선택한 지역의 공개 장소와 검수 입구·상품 목록을 보여 준다. 입구에 대해 기존에 검수한 표지 대상이 한 개면 그 ID를 재사용한다. 기존 매핑이 없으면 해당 입구 ID를 쓴다. 서로 다른 대표 표지 대상이 여러 개면 이 양식으로 게시하지 않고 검수 결과를 바로잡는다. 상품은 자체 ID를 사용한다. 게시한 코스의 중지와 재개는 상태 판본·담당자·시각·사유를 저장한다. [두 트랜잭션의 행 잠금](https://www.postgresql.org/docs/16/explicit-locking.html#LOCKING-ROWS)
+
+### 운영 MCP 초안 계약
+
+운영 MCP(`/mcp/operator`, server가 만든다)의 `preview_draft`와 `save_draft`는 CMS와 같은 검증기와 같은 초안 표를 쓴다. 아래대로 만들면 MCP로 저장한 초안이 CMS 초안 화면·미리보기·게시에서 다른 초안과 똑같이 다뤄진다. 운영 MCP 토큰은 추가 인증 30분을 담지 못하므로 이 두 도구만 연다. 게시, 코스·장소 새 발급 중지, 사진 판정, 권한 변경, 운영 스위치 도구는 만들지 않는다. [기획안 4절](research/USER-LLM-QUEST-REVIEW.md#4-운영자-내-ai로-코스퀘스트-초안-만들기)
+
+| 항목 | 계약 |
+| --- | --- |
+| 권한 | 토큰 범위 `cms:draft`와 그 토큰 계정의 지금 역할을 요청마다 확인한다. 두 도구 모두 트랜잭션을 열고 먼저 `lock_quest_operator(계정, ARRAY['quest_editor'])`를 부른다. 거짓이면 `QUEST_OPERATOR_REQUIRED`로 끝낸다. 게시자 역할만 있는 계정은 CMS에서 미리 보고 게시한다. |
+| 입력 | [미션 명세](src/entities/quest/mission-spec.ts)의 `MissionSpec`. `id`는 MCP가 만든 UUID이고 그대로 초안 ID와 게시할 코스 ID가 된다. `programId`·`areaCode`·`title`(1~120자), `missions`는 1~50개의 `DraftMission`이다. 장소·장소 판본·입구·상품·관측은 ID로만 받고 이름으로 찾지 않는다. 형식은 CMS 초안 저장의 미션 형식([입력 검사](src/features/manage-quests/server/input.ts)의 `mission`)과 같다. 미리보기의 `revision`은 1이다. |
+| 제한 시간 | 도구 인수의 `durationSeconds`는 쓰지 않는다. 고른 순서대로 각 장소의 첫 검수 입구 좌표를 [걷는 시간](src/features/manage-sources/walk.ts)의 `missionSeconds`에 넣은 값으로 채운다. 원천 후보로 만든 초안과 같은 값이다. 기능 슬라이스끼리는 부르지 못하므로(`check:fsd`) S5를 시작할 때 cms가 `walk.ts`와 `walk-grid.ts`를 `src/entities/quest/`로 옮기고 [초안 걷는 시간 검사](verification/check-draft-walks.mjs)의 경로를 함께 고친다. |
+| `preview_draft` | 위 트랜잭션에서 [미션 명세 검증기](src/entities/quest/server/course/mission-spec.ts)의 `checkMissionSpec(client, spec)`을 부르고 `ROLLBACK`한다. 쓰기는 없다. 통과하면 `preview`의 `missions`(문구·장소·입구·제한 시간), `digest`, `edition`을 돌려준다. `DraftBlocked`이면 도구 실행 오류(`isError: true`)로 `RULE_FAILED`와 `blockers`(미션 번호는 1부터, 코스 전체는 `null`, 사유는 CMS 초안 화면과 같은 문장)를 돌려준다. |
+| `save_draft` | 명세와 `preview_draft`가 돌려준 `digest`를 받는다. 같은 트랜잭션에서 `checkMissionSpec`을 다시 부르고 결과 해시가 받은 값과 다르면 `PREVIEW_CHANGED`로 저장하지 않는다. 그사이 같은 프로그램에 다른 코스가 게시되면 판본 번호가 올라 해시가 바뀐다. 같으면 `quest_course_drafts`에 `state = 'draft'`, `revision = 1`, `created_by = updated_by = 토큰 계정`, `origin = 'assist-mcp'`, `origin_client = 토큰 클라이언트의 mcp_clients.client_name`으로 넣는다(`ON CONFLICT (draft_id) DO NOTHING`). 같은 ID·계정·제목·미션의 재요청은 기존 초안을 돌려주고, 다른 내용이면 `DRAFT_CREATE_CONFLICT`다. 돌려주는 것은 초안 ID와 CMS 주소 `/admin/quests/<초안 ID>`다. |
+| 이후 | 초안 저장 이력 트리거가 판본 1을 남긴다. 클라이언트 이름은 도구 인수에서 받지 않는다. 웹 실행 역할은 `origin`·`origin_client`를 고치지 못하므로 편집자가 CMS에서 고쳐도 출처는 남는다. 게시는 게시자가 CMS에서 추가 인증 뒤 지금의 미리보기 해시로 한다. |
+
+server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 미리 본 해시가 같은지, 편집 역할이 없는 토큰과 범위가 다른 토큰의 거절, 쓰기 도구가 위 두 개뿐인지를 본다.
 
 ## 운영 스위치
 
