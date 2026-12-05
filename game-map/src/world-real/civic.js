@@ -492,7 +492,7 @@ const views = {
   portico: ({ width, height }) => ({ target: [0, height > 12 ? 4.2 : 2.2, 3.0], shown: [[0, height > 12 ? 7.2 : 4.5, 4.4], [-4.2, 1.2, 4.0], [width / 2 - 2.2, .6, 6.5]], away: height > 12 ? [16, 18, 20] : [13, 15, 17.5], ideal: 26, wide: 54 }),
   post: ({ width }) => ({ target: [width / 2 - 2.4, 2.2, 1.2], shown: [[0, 3.85, .5], [width / 2 - 1.5, 1.6, 1.6], [-width / 2 + .9, 1, 3.2]], away: [11, 12.5, 14.5], ideal: 22, wide: 50 }),
   terminal: ({ width }) => ({ target: [.6, 2.2, 4.0], shown: [[0, 4.8, 7.6], [-4.9, 1.6, .6], [2, 1.6, 4.6], [8, 2.2, 8], [-width / 2 + 2.2, 2, 9]], away: [17, 19, 21], ideal: 16, wide: 44 }),
-  library: ({ width }) => ({ target: [width / 2 - 4.4, 2.4, 2.2], shown: [[width / 2 - 2.3, 2.4, 2.4], [width / 2 - 2.3, 3.6, 4.4], [0, 4.7, .3], [-width / 2 + 3, 3, .4]], away: [12, 14, 16.5], ideal: 28, wide: 54 }),
+  library: ({ width }) => ({ target: [width / 2 - 4.4, 2.4, 2.2], shown: [[width / 2 - 2.3, 2.4, 2.4], [width / 2 - 2.3, 3.6, 4.4], [0, 4.7, .3], [-width / 2 + 3, 3, .4]], away: [12, 14, 16.5], ideal: 28, wide: 54, tight: true }),
   gym: ({ width }) => ({ target: [-width / 8, 2.8, 1.4], shown: [[-width / 2 + 2.4, 2.4, 1.4], [width / 8, 4.2, .3], [width / 2 - 1, 4, .3]], away: [12.5, 14.5, 17], ideal: 22, wide: 50 }),
   recess: ({ width, look: { side, span } }) => ({ target: [side * (width / 2 - span / 2), 2.4, 2.0], shown: [[side * (width / 2 - span / 2), 5.2, 2.5], [side * (width / 2 - span / 2) - side * 1.2, 1.2, .5], [-side * (width / 2 - 1), 2, 1]], away: [11, 13, 15.5], ideal: 24, wide: 56 }),
   house: ({ width }) => ({ target: [-width / 2 + 3.2, 1.4, 2.0], shown: [[-width / 2 + 1.6, 2.4, .6], [-width / 2 + 4.5, 1.4, 3.6], [width / 2 - 1.3, 1, 1.3]], away: [9, 10.5, 12.5], ideal: 22, wide: 56, small: true }),
@@ -500,6 +500,7 @@ const views = {
 };
 
 export const civicSubjects = fronts => fronts.filter(({ look }) => look.style).map(plan => {
-  const { name, point, toRoad, look } = plan, { small, ...view } = views[look.style](plan);
-  return { name, point, toRoad, reach: 45, sun: 34, up: small ? [1.7, 2.2, 3.2] : [1.8, 2.5, 3.6], narrow: 1.4, ...view };
+  const { name, point, toRoad, look } = plan, { small, tight, ...view } = views[look.style](plan);
+  // A door among close walls keeps them out of the sides of the picture.
+  return { name, point, toRoad, reach: 45, sun: 34, up: small ? [1.7, 2.2, 3.2] : [1.8, 2.5, 3.6], narrow: 1.4, ...tight && { small: true }, ...view };
 });
