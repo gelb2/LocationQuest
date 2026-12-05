@@ -12,20 +12,35 @@ trap 'EXIT_CODE=$?; for task in "${EXIT_TASKS[@]}"; do eval "$task"; done' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# take_lock <who> — one ship or release at a time across all worktrees. Gives up after about half an hour.
+# queue <who> — take a place in line now: TEAM/queue/<nanoseconds>-<pid>. The place goes when the script ends.
+# take_lock <who> — wait until every earlier place has gone, then hold the lock: one ship or release at a time across all worktrees,
+# first asked first served. A place without its process (killed, crashed) is passed over. Gives up when the head of the line has not
+# changed for LQ_LOCK_PATIENCE seconds (45 minutes); LQ_LOCK_POLL is how often it looks.
+queue() {
+  [ -n "$TICKET" ] && return 0
+  mkdir -p "$TEAM/queue"; TICKET=$TEAM/queue/$(python3 -c 'import time; print(time.time_ns())')-$$
+  echo "$1" > "$TICKET"; at_exit 'rm -f "$TICKET"'
+}
 take_lock() {
-  local i holder
-  for i in $(seq 1 400); do
-    if mkdir "$TEAM/lock" 2>/dev/null; then
-      echo $$ > "$TEAM/lock/pid"; echo "$1" > "$TEAM/lock/who"; at_exit 'rm -rf "$TEAM/lock"'; return 0
+  local place head last="" since=$SECONDS holder
+  queue "$1"
+  while :; do
+    for place in "$TEAM"/queue/*-*; do [ -e "$place" ] && ! kill -0 "${place##*-}" 2>/dev/null && rm -f "$place"; done
+    head=$(ls "$TEAM/queue" | sort | head -1)
+    if [ "$TEAM/queue/$head" = "$TICKET" ] && mkdir "$TEAM/lock" 2>/dev/null; then
+      echo $$ > "$TEAM/lock/pid"; echo "$1" > "$TEAM/lock/who"; at_exit 'rm -rf "$TEAM/lock"'
+      [ -z "$LOG" ] || echo "$(date +%T) lock taken" >> "$LOG/times"; return 0
     fi
     # A holder that has ended leaves its lock behind.
     holder=$(cat "$TEAM/lock/pid" 2>/dev/null)
     if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then rm -rf "$TEAM/lock"; continue; fi
-    [ "$i" = 1 ] && echo "waiting for $(cat "$TEAM/lock/who" 2>/dev/null)"
-    sleep 5
+    if [ "$head" != "$last" ]; then
+      last=$head; since=$SECONDS
+      echo "waiting: $(ls "$TEAM/queue" | sort | sed -n "/^${TICKET##*/}\$/=") in line, $(cat "$TEAM/queue/$head" 2>/dev/null) first"
+    fi
+    [ $((SECONDS - since)) -lt "${LQ_LOCK_PATIENCE:-2700}" ] || return 1
+    sleep "${LQ_LOCK_POLL:-3}"
   done
-  return 1
 }
 
 # fast_forward <branch ref> <commit> — move the checked-out branch of the current folder to <commit>, a descendant, and its files

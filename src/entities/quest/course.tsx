@@ -1,26 +1,23 @@
-import { durationLabel } from '@/shared/ui/quest-time'
 import { courseNotes } from './course-notes'
-import { approvalRadius, distanceLabel, metersPerMinute } from './distance'
+import { courseFacts, factLabels } from './course-facts'
+import { approvalRadius } from './distance'
 import { Icon } from '@/shared/ui/Icon'
 import { stillFile } from './place-still'
 
-const minutesPerPlace = 2
-
-export function courseMinutes(title: string | null, places: number) {
-  const note = courseNotes[title ?? '']
-  return note && Math.round((note.meters / metersPerMinute + places * minutesPerPlace) / 5) * 5
+/** Length, time and difficulty from the shared course facts. Courses made in the operator screens only have a place count. */
+export function CourseFacts({ title, places }: { title: string | null; places: number }) {
+  const facts = courseFacts(title, places), label = factLabels(facts)
+  if (facts.minutes === undefined) return <ul className="facts"><li><Icon name="place" />장소 {places}곳</li></ul>
+  return <ul className="facts">
+    <li><Icon name="place" /><span className="sr">장소 </span>{places}곳</li><li><Icon name="walk" /><span className="sr">거리 </span>{label.distance}</li>
+    <li><Icon name="clock" /><span className="sr">예상 시간 </span>{label.time}</li><li><Icon name="hill" /><span className="sr">난이도 </span>{label.level}</li>
+  </ul>
 }
 
-/** Length, time and difficulty. Courses made in the operator screens only have a place count. */
-export function CourseFacts({ title, places }: { title: string | null; places: number }) {
+/** The course map with its numbered photo points, 1200 by 630, made by db/places/build_share.mjs. */
+export function courseShareImage(title: string | null) {
   const note = courseNotes[title ?? '']
-  if (!note) return <ul className="facts"><li><Icon name="place" />장소 {places}곳</li></ul>
-  const minutes = courseMinutes(title, places)!
-  const level = minutes <= 45 ? '쉬움' : minutes <= 90 ? '보통' : '어려움'
-  return <ul className="facts">
-    <li><Icon name="place" />{places}곳</li><li><Icon name="walk" />{distanceLabel(note.meters)}</li>
-    <li><Icon name="clock" />{durationLabel(minutes * 60)}</li><li><Icon name="hill" />{level}</li>
-  </ul>
+  return { url: note ? '/share/' + note.map + '.jpg' : '/share.jpg', width: 1200, height: 630, alt: (title ?? 'LocationQuest') + ' 코스 지도' }
 }
 
 export function courseMapFile(title: string | null, small = false) {

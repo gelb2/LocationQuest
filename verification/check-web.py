@@ -38,7 +38,7 @@ from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, W
 from check_hosted_offer import check_hosted_offer
 from check_location_approval import check_location_approval
 from check_map_bundle import check_map_bundle
-from check_mcp_lab import check_mcp_lab, disposable_issuer
+from check_mcp_lab import check_mcp_lab
 from check_service_health import check_service_health
 from check_team_release import check_team_release
 from check_migration_tool import check_migration_tool
@@ -292,7 +292,6 @@ def verify(port):
     origin = f"http://127.0.0.1:{port}"
     secret = secrets.token_hex(32)
     with (PG["disposable_database"](trace_sql=True) as pg_socket,
-          disposable_issuer(origin + "/mcp", "mcp-test-player") as issuer,
           disposable_web_issuer() as oidc):
         db_log = Path(pg_socket).resolve() / "pg.log"
         app_log = Path(pg_socket).resolve() / "next-server.log"
@@ -307,9 +306,7 @@ def verify(port):
             query(migration.read_text())
         query((ROOT / "verification/fixtures/quest-courses.sql").read_text())
         query(f"""INSERT INTO participant_web_identities (issuer, subject, account_id)
-                  VALUES ('{oidc["settings"]["LOCATIONQUEST_OIDC_ISSUER"]}', 'enrolled-player', md5('player')::uuid),
-                    ('{issuer["settings"]["LOCATIONQUEST_MCP_ISSUER"]}', 'mcp-test-player', md5('player')::uuid),
-                    ('{issuer["settings"]["LOCATIONQUEST_MCP_ISSUER"]}', 'mcp-test-visitor', md5('visitor')::uuid)""")
+                  VALUES ('{oidc["settings"]["LOCATIONQUEST_OIDC_ISSUER"]}', 'enrolled-player', md5('player')::uuid)""")
         provision_runtime_roles(psql, PG["ENV"])
         writes = measure_writes(query, db_log)
 
@@ -318,7 +315,8 @@ def verify(port):
 
         app_env = {
                 **os.environ,
-                **issuer["settings"],
+                "LOCATIONQUEST_MCP": "on",
+                "LOCATIONQUEST_MCP_ORIGIN": origin,
                 **oidc["settings"],
                 "DATABASE_URL": local_database_url(WEB_ROLE),
                 "LOCATIONQUEST_LOCAL_ORIGIN": origin,
@@ -444,7 +442,7 @@ def verify(port):
             status, _, inbox = request("GET", "/runs/" + fixture_id("morning"), Cookie=cookie)
             assert status == 200 and "미션 열기" in inbox and 'href="/quests/' + issue + '"' in inbox
             assert "미션 수락" not in inbox
-            check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, fixture_id("player"), issuer, cookie, (app_log, db_log))
+            check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, fixture_id("player"), cookie, (app_log, db_log))
             obsolete = "/api/quests/" + issue + "/hint"
             before_writes = writes()
             assert request("GET", obsolete, Cookie=cookie)[0] == 404
@@ -558,6 +556,8 @@ def verify(port):
                 subprocess.run(["node", "--no-warnings", "verification/check-help-and-errors.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=90)
                 subprocess.run(["node", "verification/check-taps.mjs", origin], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 subprocess.run(["node", "verification/check-sound.mjs"], cwd=ROOT, check=True, timeout=90)
+                subprocess.run(["node", "verification/check-search-meta.mjs", origin], cwd=ROOT, check=True, timeout=45)
+                subprocess.run(["node", "--no-warnings", "verification/check-course-facts.mjs"], cwd=ROOT, check=True, timeout=45)
                 subprocess.run(["node", "--no-warnings", "verification/check-draft-walks.mjs"], cwd=ROOT, check=True, timeout=60)
                 browser_phase("next", issue)
                 following = query("SELECT issue_id FROM quest_issues WHERE state = 'issued'")
@@ -586,6 +586,7 @@ def verify(port):
             check_anonymous_accounts(request, query, fixture_id, oidc, (app_log, db_log))
             check_area_course(query, guarded_node, owner_env, fixture_id("visitor"))
             from check_all_courses import check_all_courses; check_all_courses(request, query)
+            from check_course_address import check_course_address; check_course_address(request)
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,
@@ -629,6 +630,9 @@ def verify(port):
             query("SET client_min_messages = warning; DROP FUNCTION trace_workflow_write() CASCADE;")
             check_restore(query, pg_socket)
             check_backup(query, local_database_url(PG["ENV"].get("USER", "postgres")))
+            from check_account_move import check_account_move
+            check_account_move(local_database_url(PG["ENV"].get("USER", "postgres")), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]),
+                               (WEB_ROLE, WORKER_ROLE), ["node"])
             restored_url = local_database_url(PG["ENV"].get("USER", "postgres"), "restored")
             check_evidence_snapshot(older_snapshot, storage, query, restored_url, guarded_node, worker_env)
             assert request("POST", "/api/local-session/end", Cookie=cookie, Origin="http://other.invalid")[0] == 403
@@ -656,6 +660,7 @@ if __name__ == "__main__":
     check_team_release()
     check_migration_tool()
     check_team_artifacts(browser=os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1")
+    from check_team_queue import check_team_queue; check_team_queue()
     verify(port)
     # After the app and its database have stopped, so the frame times have the Mac to themselves.
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import Home from '../../page'
+import { homeMetadata } from '@/shared/ui/site'
 
 // The home of a visitor without a session, made on the first request and kept until visitors' data change or half an hour passes.
 // The proxy marks such a request for `/` with the deployment and next.config.mjs rewrites it to /visitor/<deployment>;
@@ -10,6 +11,7 @@ export const revalidate = 1800
 // Each remake reads the database itself rather than the half-hour cache of visitors' rows, so the page is at most half an hour old.
 export const fetchCache = 'force-no-store'
 export const generateStaticParams = () => []
+export const metadata = homeMetadata
 
 export default async function VisitorHome({ params }: { params: Promise<{ view: string }> }) {
   if (!/^[\w-]{1,64}$/u.test((await params).view)) notFound()

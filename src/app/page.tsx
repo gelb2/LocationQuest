@@ -2,7 +2,8 @@ import Link from '@/shared/ui/Link'
 import type { ReactNode } from 'react'
 import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { CourseBoard, Steps } from '@/entities/quest/board'
-import { byListing, CourseFacts, CourseMap, courseMinutes, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
+import { byListing, CourseFacts, CourseMap, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
+import { courseFacts } from '@/entities/quest/course-facts'
 import { CoursePicker, type ListedCourse } from '@/entities/quest/course-picker'
 import { walkedCourses } from '@/entities/quest/journey.server'
 import { MissionMap } from '@/entities/quest/mission-map'
@@ -16,11 +17,17 @@ import { returnPath } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { Icon } from '@/shared/ui/Icon'
 import { InstallButton } from '@/shared/ui/InstallButton'
+import { JsonLd } from '@/shared/ui/JsonLd'
+import { homeMetadata, siteDescription } from '@/shared/ui/site'
+import { webOrigin } from '@/shared/server/web-session/origin'
+
+export const metadata = homeMetadata
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string; region?: string }> }) {
   const actor = await readActor()
   const hosted = await atWebOrigin()
   const { signin, next, region } = await searchParams
+  const origin = webOrigin()
   const destination = returnPath(next)
   // The three reads every screen needs go together. Points, finished courses, the streak and the open mission exist only after
   // a first mission, so they wait for it and are read together too.
@@ -49,6 +56,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     {item === daily && <p className="today">오늘의 코스</p>}
   </CourseCard> }))]
   return <section className="sheet home">
+    <JsonLd data={{ '@type': 'WebSite', name: 'LocationQuest', description: siteDescription, inLanguage: 'ko', ...(origin && { url: origin + '/' }) }} />
     <div className="lead">
       {mission ? <MissionMap place={mission.place} entrance={running?.entrance} spot={running?.spot} />
         : course ? <CourseBoard course={course} steps={quests} />
@@ -105,7 +113,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
 }
 
 function listedCourse(course: { id: string; title: string | null; places: number }) {
-  return { id: course.id, ...courseSpot(course.title), minutes: courseMinutes(course.title, course.places) }
+  return { id: course.id, ...courseSpot(course.title), minutes: courseFacts(course.title, course.places).minutes }
 }
 
 function CourseCard({ course, children }: { course: { id: string; title: string | null }; children: ReactNode }) {

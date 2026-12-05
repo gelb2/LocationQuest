@@ -1,12 +1,6 @@
-export interface DraftMission {
-  kind: 'entrance-sign' | 'product-price'
-  placeId: string
-  placeVersionId: string
-  entranceId: string
-  durationSeconds: number
-  itemId?: string
-  observationId?: string
-}
+import type { DraftMission, DraftOrigin } from '@/entities/quest/mission-spec'
+
+export type { DraftBlocker, DraftMission, DraftOrigin, QuestPreview } from '@/entities/quest/mission-spec'
 
 export interface QuestDraft {
   id: string
@@ -17,6 +11,9 @@ export interface QuestDraft {
   state: 'draft' | 'published' | 'archived'
   revision: number
   publishedRunId: string | null
+  /** Null for drafts saved before the origin was kept. */
+  origin: DraftOrigin | null
+  originClient: string | null
 }
 
 export interface EditorialPlace {
@@ -27,9 +24,12 @@ export interface EditorialPlace {
   items: { id: string; observationId: string; name: string; unit: string; priceKrw: number }[]
 }
 
-export interface QuestPreview {
-  digest: string
+export interface DraftRevision {
   revision: number
-  edition: number
-  missions: { action: string; place: string; entrance: string; durationSeconds: number }[]
+  state: QuestDraft['state']
+  title: string
+  missions: number
+  actorId: string
+  actorName: string | null
+  updatedAt: string
 }

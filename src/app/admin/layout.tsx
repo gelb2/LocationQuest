@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
 import type { OperatorRole } from '@/shared/operator-roles'
 
-export const metadata = { title: '운영' }
+export const metadata = { title: '운영', robots: { index: false, follow: false } }
 
 const sections: { path: string; name: string; roles: OperatorRole[] }[] = [
   { path: '/admin/submissions', name: '사진 심사', roles: ['quest_reviewer'] },
@@ -15,6 +15,7 @@ const sections: { path: string; name: string; roles: OperatorRole[] }[] = [
   { path: '/admin/programs', name: '참가자', roles: ['quest_publisher', 'super_admin'] },
   { path: '/admin/accounts', name: '권한', roles: ['super_admin'] },
   { path: '/admin/settings', name: '운영 스위치', roles: ['super_admin'] },
+  { path: '/admin/audit', name: '기록', roles: ['super_admin'] },
 ]
 
 export default async function OperatorLayout({ children }: { children: ReactNode }) {

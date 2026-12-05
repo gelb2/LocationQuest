@@ -33,7 +33,7 @@ const told: Record<string, string> = {
   needs_resubmission: '미션에 나온 것이 다 보이게 다시 찍으세요.',
 }
 
-export const metadata = { title: '미션' }
+export const metadata = { title: '미션', robots: { index: false } }
 
 export default async function QuestPage({ params }: { params: Promise<{ issueId: string }> }) {
   const actor = await readActor()
@@ -67,7 +67,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     {story && <p className="story">{story.text} <a href={story.source.url} target="_blank" rel="noreferrer">{story.source.label}</a></p>}
     {quest.state !== 'approved' && quest.state !== 'issued' && state}
     {canSubmit && <QuestTimer issueId={id} serverNow={quest.serverNow} deadlineAt={quest.deadlineAt} />}
-    {journey && quest.state === 'approved' && <Steps name="코스" done={journey.found.length} places={journey.places}>
+    {journey && quest.state === 'approved' && <Steps name={journey.title ?? '코스'} done={journey.found.length} places={journey.places}>
       {complete ? '코스를 완주했습니다.' : `${journey.places}곳 중 ${journey.found.length}곳을 찾았습니다.`}{step?.seconds ? ` ${durationLabel(step.seconds)} 만에 찍었습니다.` : ''}
     </Steps>}
     {quest.state !== 'approved' && <p className="order">{quest.action}</p>}

@@ -106,6 +106,6 @@ def check_skip_place(request, query, inspect, photo, operator_cookie, operator):
     outcomes, home = operate("/admin/outcomes"), operate("/admin")
     assert "건너뛴 장소" in outcomes and UNTIMED["places"][0]["name"] in outcomes and TIMED["places"][0]["name"] in outcomes
     assert "공사 중 1 · 찍을 것이 없음 1" in outcomes or "찍을 것이 없음 1 · 공사 중 1" in outcomes, outcomes[-2000:]
-    assert "건너뛴 장소 " in home and "곳</strong>" in home
+    assert "건너뛴 장소</a>" in home and "곳</strong>" in home
     print(f"장소를 건너뛰면 다음 미션이 나오고, 다시 한 번 받을 수 있었습니다. 남한산성 {places}곳 중 1곳을 건너뛰고 {places - 1}곳을 찾자 완주·도장·완주 코스 1개가 됐고 순위는 {places - 1}곳이었습니다."
           " 마감 뒤·심사 중·남의 미션·잘못된 사유는 거절했고, 운영 화면에 건너뛴 장소와 사유가 나왔습니다.")

@@ -1,58 +1,31 @@
 import 'server-only'
 import type { PoolClient } from 'pg'
-import { collectCourse, publishCourse } from '@/entities/quest/server/course/repository.mjs'
-import { CourseValidationError, digest, readApprovedCourse } from '@/entities/quest/server/course/reviewed-input.mjs'
+import { checkMissionSpec, DraftBlocked } from '@/entities/quest/server/course/mission-spec'
+import { publishCourse } from '@/entities/quest/server/course/repository.mjs'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
-import type { QuestDraft, QuestPreview } from '../contract'
+import type { DraftBlocker } from '../contract'
 import { editorialRoles, withEditorialTransaction } from './access'
 import { readDraft } from './drafts'
 import { availabilityInput, publishInput, readInput } from './input'
-
-type ValidatedMission = { action: string; place: { name: string; entrance: string }; durationSeconds: number }
-
-async function collectPreview(client: PoolClient, draft: QuestDraft) {
-  const { rows: [edition] } = await client.query<{ next_version: number }>(
-    'SELECT coalesce(max(course_version), 0) + 1 AS next_version FROM course_runs WHERE program_id = $1', [draft.programId],
-  )
-  await client.query('SELECT pg_advisory_xact_lock_shared(710113628)')
-  const { rows: anchors } = await client.query<{ place_id: string; entrance_id: string; target_id: string; groups: number }>(
-    `SELECT definition.place_id, definition.entrance_id, min(identity.target_id::text) AS target_id,
-       count(DISTINCT coalesce(alias.canonical_id, identity.quest_identity_id))::int AS groups
-     FROM unnest($1::uuid[], $2::uuid[]) AS chosen(place_id, entrance_id)
-     JOIN quest_definitions definition USING (place_id, entrance_id)
-     JOIN quest_identities identity USING (quest_identity_id)
-     LEFT JOIN quest_identity_aliases alias ON alias.alias_id = identity.quest_identity_id
-     WHERE identity.action_family_id = 'sign' AND identity.criteria_family_id = 'whole'
-     GROUP BY definition.place_id, definition.entrance_id`,
-    [draft.missions.map(mission => mission.placeId), draft.missions.map(mission => mission.entranceId)],
-  )
-  const byEntrance = new Map(anchors.map(row => [row.place_id + ':' + row.entrance_id, row]))
-  const input = draft.missions.map(mission => {
-    if (mission.kind !== 'entrance-sign') return mission
-    const known = byEntrance.get(mission.placeId + ':' + mission.entranceId)
-    if (known && known.groups > 1) throw new CourseValidationError('입구에 연결된 표지 대상을 다시 검수하세요.')
-    return { ...mission, targetId: known?.target_id ?? mission.entranceId }
-  })
-  const course = readApprovedCourse({ programId: draft.programId, runId: draft.id, version: edition.next_version,
-    areaCode: draft.areaCode, missions: input })
-  const missions: ValidatedMission[] = await collectCourse(client, course)
-  const preview: QuestPreview = {
-    digest: digest({ ...course, missions }),
-    revision: draft.revision,
-    edition: course.version,
-    missions: missions.map(mission => ({ action: mission.action, place: mission.place.name,
-      entrance: mission.place.entrance, durationSeconds: mission.durationSeconds })),
-  }
-  return { preview, course, missions }
-}
 
 export async function previewDraft(actor: string, id: string) {
   return withEditorialTransaction(actor, editorialRoles, async client => {
     const draft = await readDraft(id, client)
     if (draft.state !== 'draft') throw new HttpError(409, 'DRAFT_CHANGED')
-    return (await collectPreview(client, draft)).preview
+    return (await checkMissionSpec(client, draft)).preview
   })
+}
+
+/** For the draft screen: an empty list when the draft is ready to publish. */
+export async function draftChecklist(actor: string, id: string): Promise<DraftBlocker[]> {
+  try {
+    await previewDraft(actor, id)
+    return []
+  } catch (error) {
+    if (error instanceof DraftBlocked) return error.blockers
+    throw error
+  }
 }
 
 export async function publishDraft(actor: string, id: string, input: unknown) {
@@ -69,7 +42,7 @@ export async function publishDraft(actor: string, id: string, input: unknown) {
 
     const { rows: [program] } = await client.query<{ exists: boolean }>('SELECT lock_course_program($1) AS exists', [draft.programId])
     if (!program.exists) throw new HttpError(404, 'NOT_FOUND')
-    const { course, missions, preview } = await collectPreview(client, draft)
+    const { course, missions, preview } = await checkMissionSpec(client, draft)
     if (preview.digest !== approved.digest) throw new HttpError(409, 'PREVIEW_CHANGED')
     const outcome = await publishCourse(client, course, missions, preview.digest)
     await client.query(`UPDATE quest_course_drafts SET state = 'published', revision = revision + 1, published_run_id = $1,
@@ -89,3 +62,5 @@ export async function changeAvailability(actor: string, runId: string, input: un
   if (result.outcome === 'not_found') throw new HttpError(404, 'NOT_FOUND')
   throw new HttpError(400, 'INVALID_DRAFT_INPUT')
 }
+
+export { DraftBlocked }
