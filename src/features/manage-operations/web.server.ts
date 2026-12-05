@@ -4,6 +4,8 @@ import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
 import type { FailedInspection, JobRun, OperationsChange, OperationsSettings } from './contract'
 
+export { programReport, recordReportDownload, reportCsv, reportPeriod } from './server/report'
+
 export async function readOperationsSettings() {
   const { rows: [row] } = await db().query<OperationsSettings>(
     `SELECT issuance_paused AS "issuancePaused", reports_paused AS "reportsPaused", auto_approve AS "autoApprove", revision,

@@ -59,3 +59,42 @@ export function runCounts(counts: JobRun['counts']) {
     removed: [`미제출 사진 ${uploads}`, `끝난 로그인 ${sessions}`, unremoved && `못 지움 ${unremoved}`].filter(Boolean).join(' · '),
   }
 }
+
+export interface ReportPeriod {
+  programId: string
+  /** Korean dates, both days included. */
+  from: string
+  to: string
+}
+
+export interface ReportRow {
+  name: string
+  issued: number
+  photos: number
+  approved: number
+  failed: number
+  resubmit: number
+  reviewing: number
+  expired: number
+  skipped: number
+  open: number
+}
+
+export interface ProgramReport {
+  program: { id: string; name: string }
+  from: string
+  to: string
+  registered: number
+  active: number
+  totals: Omit<ReportRow, 'name'>
+  courses: (ReportRow & { places: number; started: number; completed: number })[]
+  places: ReportRow[]
+  photos: { submitted: number; automatic: number; approved: number; resubmit: number; failed: number; waitSeconds: number | null; waiting: number }
+  failures: { kind: string; times: number }[]
+}
+
+/** The columns of the mission tables, in order, for the page and the CSV. */
+export const reportColumns: [keyof Omit<ReportRow, 'name'>, string][] = [
+  ['issued', '받은 미션'], ['photos', '사진 접수'], ['approved', '승인'], ['failed', '실패'], ['resubmit', '재촬영 대기'],
+  ['reviewing', '심사 중'], ['expired', '시간 초과'], ['skipped', '건너뜀'], ['open', '진행 중'],
+]

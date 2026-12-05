@@ -67,6 +67,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
         {roles.includes('super_admin') && <li><Link href="/admin/settings">운영 스위치</Link></li>}
         {roles.includes('super_admin') && <li><Link href="/admin/audit">변경·접속 기록</Link></li>}
         {watcher && <li><Link href="/admin/jobs">예약 작업</Link></li>}
+        {(roles.includes('quest_publisher') || roles.includes('super_admin')) && <li><Link href="/admin/reports">운영 보고서</Link></li>}
       </ul>
     </>}
     {!actor?.operatorVerified && canSignIn && !pending?.nickname && <form method="post" action="/api/session/start?mode=operator">

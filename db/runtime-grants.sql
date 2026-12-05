@@ -64,10 +64,11 @@ GRANT SELECT ON
   place_sources, place_version_sources, place_submissions, programs, program_participations,
   quest_issues, quest_missed_attempts, quest_skips, capture_sessions, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
   course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, race_friends, screen_failures, schema_migrations,
-  source_snapshots, place_candidates, operator_enrollment_audit, quest_course_draft_revisions, operations_settings, operations_settings_audit, job_runs
+  source_snapshots, place_candidates, operator_enrollment_audit, quest_course_draft_revisions, operations_settings, operations_settings_audit, job_runs, program_invite_redemptions
 TO :"lq_web_role";
 
 GRANT SELECT (account_id, nickname, operator_ready, enroll_expires_at) ON account_credentials TO :"lq_web_role";
+GRANT SELECT (invite_id, program_id, max_uses, used_count, expires_at, created_by, created_at, revoked_by, revoked_at, revoke_reason) ON program_invites TO :"lq_web_role";
 GRANT SELECT (run_id, definition_id) ON course_slots TO :"lq_web_role";
 GRANT INSERT, DELETE, UPDATE (expires_at) ON participant_web_sessions TO :"lq_web_role";
 GRANT INSERT ON race_friends TO :"lq_web_role";
@@ -98,7 +99,9 @@ GRANT EXECUTE ON FUNCTION
   source_segment_gap_m(double precision,double precision,double precision,double precision,double precision,double precision,double precision,double precision),
   source_shape_gap_m(double precision,double precision,jsonb,double precision,double precision,jsonb), source_second_source_m(place_candidates,place_candidates),
   change_operations_settings(uuid,integer,boolean,boolean,boolean,text), retry_evidence_inspection(uuid,uuid,text),
-  set_place_availability(uuid,uuid,boolean,text,boolean), pause_places(uuid,uuid[],uuid[],text,boolean)
+  set_place_availability(uuid,uuid,boolean,text,boolean), pause_places(uuid,uuid[],uuid[],text,boolean),
+  create_program_invite(uuid,uuid,uuid,bytea,integer,timestamptz), revoke_program_invite(uuid,uuid,text), redeem_program_invite(uuid,bytea),
+  program_invite_state(bytea)
 TO :"lq_web_role";
 
 GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), approve_located_evidence(integer), hold_blank_photo(uuid,uuid), finish_evidence_job(uuid,uuid,text,text,text),

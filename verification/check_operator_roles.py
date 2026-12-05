@@ -24,7 +24,7 @@ PAGES = {
     "/admin/sources": {PLACE, EDIT}, "/admin/sources/{snapshot}": {PLACE, EDIT}, "/admin/sources/candidates/{candidate}": {PLACE, EDIT},
     "/admin/quests": {EDIT, PUBLISH}, "/admin/quests/{draft}": {EDIT, PUBLISH},
     "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER}, "/admin/audit": {SUPER},
-    "/admin/jobs": {REVIEW, SUPER},
+    "/admin/jobs": {REVIEW, SUPER}, "/admin/reports": {PUBLISH, SUPER},
 }
 # Routes answer 403 to anyone without the role, before they read the body. Changes get an empty body or an unknown ID.
 APIS = {
@@ -41,6 +41,8 @@ APIS = {
     ("POST", "/api/admin/source-candidates/draft"): {EDIT}, ("POST", "/api/admin/submissions/{unknown}/review"): {REVIEW},
     ("PATCH", "/api/admin/settings"): {SUPER}, ("POST", "/api/admin/submissions/{unknown}/inspection"): {REVIEW},
     ("POST", "/api/admin/places/availability-batch"): {PLACE},
+    ("GET", "/api/admin/reports/program"): {PUBLISH, SUPER},
+    ("POST", "/api/admin/programs/{unknown}/invites"): {SUPER}, ("DELETE", "/api/admin/programs/{unknown}/invites/{unknown}"): {SUPER},
 }
 
 
