@@ -412,7 +412,7 @@ def check_operator_roles(request, query, fixture_id, web_role, suffix=""):
 
     # Pre-publish checklist, course draft revisions and place versions, with the editor's role given back.
     assert change(editor, EDIT, True, reason="편집 시험")[0] == 200
-    edited = check_cms_editing(call, query, fixture_id, people, (EDIT, PUBLISH, PLACE), suffix)
+    edited = check_cms_editing(call, query, fixture_id, people, (EDIT, PUBLISH, PLACE), web_may, suffix)
 
     # Each operator page opened is recorded for a year; the web login can only add rows.
     assert int(query(f"SELECT count(*) FROM operator_access WHERE account_id = '{boss['account']}' AND page = '/admin/accounts'")) >= 1
@@ -431,4 +431,4 @@ def check_operator_roles(request, query, fixture_id, web_role, suffix=""):
           "변경·접속 기록의 종류별 건수·50건 이어 읽기·계정·대상·기간 필터·1년 지난 접속 숨김·로그인 실패 기록과 잘못된 조건 거절, "
           "인증 앱 봉인·5회 제한·30분 만료, 권한 판본 충돌, 감사 실패 시 권한 미변경, "
           "마지막 최고관리자 보호, 철회 직후 거절을 확인했습니다. "
-          f"게시 전 확인 목록의 차단 조건 {edited}가지와 게시 거절, 초안 저장 이력, 장소 판본 이력·이전 판본 채우기·새 판본 공개·판본 충돌을 확인했습니다.")
+          f"게시 전 확인 목록의 차단 조건 {edited}가지와 게시 거절, 초안 출처, 초안 저장 이력, 장소 판본 이력·이전 판본 채우기·새 판본 공개·판본 충돌을 확인했습니다.")
