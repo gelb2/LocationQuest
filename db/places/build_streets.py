@@ -1,4 +1,4 @@
-"""Cut the city's road surfaces into the map that reporters move under the pin. Usage: python3 db/places/build_streets.py <folder with 15120688.bin>"""
+"""Cut the city's road surfaces into the map that reporters move under the pin. Usage: python3 db/places/build_streets.py [folder with 15120688.bin, as in build_walks.py]"""
 from collections import defaultdict
 import json
 import math
@@ -32,7 +32,7 @@ def line(points):
 
 if __name__ == "__main__":
     tiles = defaultdict(list)
-    for bounds, rings in shapes(Path(sys.argv[1]) / "15120688.bin"):
+    for bounds, rings in shapes((Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "game-map/.terrain-cache/public-data/world2") / "15120688.bin"):
         for ring in rings if bounds else []:
             drawn = line([spot(*to_degrees(x, y)) for x, y in ring[:-1]])
             if not drawn:

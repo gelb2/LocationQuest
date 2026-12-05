@@ -1,7 +1,7 @@
 """Write walking courses from the places in landmarks.csv and the bus stops that two public records place within 8 m of each other.
 
-Usage: python3 db/places/build_walks.py <folder>
-The folder holds data.go.kr files named by number: 15067528 (national stop list, current names and sign numbers),
+Usage: python3 db/places/build_walks.py [folder]
+The folder, by default game-map/.terrain-cache/public-data/world2 of the main checkout and listed in sources.csv, holds data.go.kr files named by number: 15067528 (national stop list, current names and sign numbers),
 15120724 (city survey points), 15120688 (road surface and pavement) and 15121070 (cycle paths), and walkways.json, the OpenStreetMap
 ways with a highway tag around the later courses in Overpass "out geom" form. build_boards.mjs draws the maps afterwards.
 """
@@ -301,7 +301,7 @@ def walkways(folder):
 
 
 if __name__ == "__main__":
-    folder = Path(sys.argv[1])
+    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "game-map/.terrain-cache/public-data/world2"
     stops, used = list(confirmed(folder)), set()
     roads = list(zip(shapes(folder / "15120688.bin"), kinds(folder / "15120688.bin")))
     paths = walkways(folder) if any(len(row) > 4 for row in COURSES) else None

@@ -16,6 +16,7 @@ SOURCES = {  # where the stories in stories.csv come from
     "shrine": ("국가유산청", "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=21,00030000,31"),
     "arsenal": ("국가유산청", "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=21,00050000,31"),
     "building": ("광주시 건축물대장", DATA + "15122760/fileData.do"),
+    "gis": ("국토교통부 GIS건물통합정보", "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"),
     "park": ("광주시 공원 자료", DATA + "15120882/fileData.do"),
     "parks": ("전국도시공원 표준데이터", DATA + "15012890/standard.do"),
     "gym": ("광주시 체육시설 자료", DATA + "15120877/fileData.do"),

@@ -61,6 +61,8 @@ flowchart TD
 | 표면·광원·효과 | [render-locationquest-environments](.agents/skills/render-locationquest-environments/SKILL.md) | 2D·3D 지면·수면·접촉 음영·반사 |
 | 지도 구역 만들기 | [build-locationquest-region](.agents/skills/build-locationquest-region/SKILL.md) | 새 구역을 더하거나 원천 자료에서 다시 만들 때. 경계·원천·장면 자료·검사·장소 그림·성능·배포 |
 | 운영 DB 변경 | [apply-locationquest-migration](.agents/skills/apply-locationquest-migration/SKILL.md) | 배포가 HELD로 멈췄을 때 마이그레이션을 읽고, 영향 행을 조회하고, 적용·확인한 뒤 배포 |
+| 코스 만들기 | [build-locationquest-course](.agents/skills/build-locationquest-course/SKILL.md) | 공개 자료에서 후보를 뽑아 코스 파일·이야기·지도 그림을 만들고 원본과 대조 |
+| 코스 운영 등록 | [register-locationquest-course](.agents/skills/register-locationquest-course/SKILL.md) | 코스 파일을 SQL 편집기로 조회·미리 보기·저장하고 `바뀐 내용이 없습니다`까지 반복 |
 | 에이전트 | [lq-server](.claude/agents/lq-server.md) · [lq-product](.claude/agents/lq-product.md) · [lq-graphics](.claude/agents/lq-graphics.md) | 사용자가 작업을 여러 에이전트로 나누라고 할 때 |
 | 병렬 작업 | [병렬 작업 지침](.agents/team/BRIEF.md) · [조정자 안내](.agents/team/COORDINATOR.md) | 작업 폴더·담당 파일·배포 순서, 운영 DB 변경과 배포 보류 |
 
