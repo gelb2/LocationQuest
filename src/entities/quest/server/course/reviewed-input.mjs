@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iu;
-const kinds = new Set(['entrance-sign', 'product-price']);
+const kinds = new Set(['entrance-sign', 'product-price', 'feature']);
+const templateName = /^[a-z]+\/[a-z-]+$/u;
 
 export class CourseValidationError extends Error {}
 
@@ -48,15 +49,38 @@ export function readApprovedCourse(input) {
         ...(
           mission.kind === 'entrance-sign'
             ? { targetId: id(mission.targetId, row + ' targetId'), itemId: null, observationId: null }
-            : { targetId: id(mission.itemId, row + ' itemId'), itemId: id(mission.itemId, row + ' itemId'),
-                observationId: id(mission.observationId, row + ' observationId') }
+            : mission.kind === 'feature'
+              ? { targetId: id(mission.featureId, row + ' featureId'), itemId: null, observationId: null,
+                  templateId: template(mission.templateId, row), templateVersion: boundedInt(mission.templateVersion, 1000, row + ' templateVersion') }
+              : { targetId: id(mission.itemId, row + ' itemId'), itemId: id(mission.itemId, row + ' itemId'),
+                  observationId: id(mission.observationId, row + ' observationId') }
         ),
       };
     }),
   };
 }
 
-function formatQuest(mission, place, item) {
+function template(value, row) {
+  if (typeof value !== 'string' || !templateName.test(value) || value.length > 60) throw new CourseValidationError(row + '의 행동 양식을 확인하세요.');
+  return value;
+}
+
+/** 이 or 가, by the last syllable's final consonant. */
+function subjectParticle(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return code >= 0 && code <= 11171 && code % 28 !== 0 ? '이' : '가';
+}
+
+/** An action template's wording with the place name and the feature value in it. The candidate list and the course use the same. */
+export function templateAction(copy, placeName, value) {
+  return copy.replaceAll('{장소}', placeName).replaceAll('{대상}', value).replaceAll('{조사}', subjectParticle(value));
+}
+
+function formatQuest(mission, place, item, feature) {
+  if (mission.kind === 'feature') return {
+    actionFamily: feature.action_family, criteriaFamily: feature.criteria_family,
+    template: mission.templateId + '.ko.v' + mission.templateVersion, action: templateAction(feature.copy, place.name, feature.value),
+  };
   if (mission.kind === 'entrance-sign') return {
     actionFamily: 'sign', criteriaFamily: 'whole', template: 'entrance-sign.ko.v2',
     // "안에서 정자가 보이게" says what to photograph. Any other entrance has a sign.
@@ -70,8 +94,14 @@ function formatQuest(mission, place, item) {
   };
 }
 
-/** A mission with the wording and identity that participants and records use. */
-export function reviewMission(mission, place, item) {
-  const wording = formatQuest(mission, place, item);
+/**
+ * A mission with the wording and identity that participants and records use. `feature` is the checked feature and its template.
+ * @param {any} mission
+ * @param {any} place
+ * @param {any} item
+ * @param {{ value: string, copy: string, action_family: string, criteria_family: string } | null} [feature]
+ */
+export function reviewMission(mission, place, item, feature = null) {
+  const wording = formatQuest(mission, place, item, feature);
   return { ...mission, place, item, ...wording, identity: [wording.actionFamily, mission.placeId, mission.targetId, wording.criteriaFamily] };
 }

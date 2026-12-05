@@ -58,8 +58,10 @@ export default async function EditPlace({ params, searchParams }: {
           <strong>{`${featureKindLabel[feature.kind]} · ${feature.value}`}</strong>
           <div>{feature.status === 'field_check'
             ? `현장 확인 ${feature.checkedAt ? when.format(new Date(feature.checkedAt)) : ''} · ${feature.checkedBy ?? '담당 기록 없음'} · ${feature.checkNote ?? ''}`
-            : `자료만 · ${feature.source}`}</div>
-          {feature.status === 'unverified' && <CheckFeatureForm place={place.target.placeId} feature={feature.id} revision={feature.revision} />}
+            : feature.status === 'second_source' ? '두 자료 일치 · 현장 확인 전'
+              : feature.status === 'location_matched' ? '위치 일치(값은 한 자료) · 현장 확인 전' : `자료만 · ${feature.source}`}</div>
+          {feature.sources.map(file => <div key={file.dataset + file.record}>{`${file.title} · ${file.record} · SHA-256 ${file.sha256.slice(0, 12)}`}</div>)}
+          {feature.status !== 'field_check' && <CheckFeatureForm place={place.target.placeId} feature={feature.id} revision={feature.revision} />}
         </li>)}</ul> : <p>기록한 특징이 없습니다.</p>}
         <h3>특징 더하기</h3>
         <AddFeatureForm place={place.target.placeId} />

@@ -6,10 +6,13 @@ const id = z.string().regex(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu).t
 const title = z.string().trim().min(1).max(120)
 const area = z.string().trim().min(1).max(80)
 const version = z.number().int().min(1).max(2_147_483_646)
-const fields = { placeId: id, placeVersionId: id, entranceId: id, durationSeconds: z.number().int().min(1).max(86400) }
+const fields = { placeId: id, placeVersionId: id, entranceId: id, durationSeconds: z.number().int().min(1).max(86400),
+  origin: z.literal('rule').optional() }
 const mission = z.discriminatedUnion('kind', [
   z.strictObject({ ...fields, kind: z.literal('entrance-sign') }),
   z.strictObject({ ...fields, kind: z.literal('product-price'), itemId: id, observationId: id }),
+  z.strictObject({ ...fields, kind: z.literal('feature'), templateId: z.string().regex(/^[a-z]+\/[a-z-]+$/u).max(60),
+    templateVersion: z.number().int().min(1).max(1000), featureId: id }),
 ])
 
 export const createInput = z.strictObject({ id, title, programId: id, areaCode: area })
