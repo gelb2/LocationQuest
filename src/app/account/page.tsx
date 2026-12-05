@@ -15,6 +15,7 @@ import { RemovePhotos } from '@/features/remove-photos'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { InstallButton } from '@/shared/ui/InstallButton'
+import { SignOutForm } from '@/shared/ui/SignOutForm'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 import { returnPath } from '@/shared/server/web-session/return-path'
 
@@ -33,7 +34,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const config = webSignInConfig()
   const { sns, next } = await searchParams, destination = returnPath(next)
   const provider = config && (snsNames[config.snsType] ?? 'SNS')
-  const signOut = <form method="post" action="/api/session/end"><button className="secondary wide" type="submit">로그아웃</button></form>
+  const signOut = <SignOutForm action="/api/session/end" label="로그아웃" className="secondary wide" />
   return <section className="sheet account">
     <h1>{profile?.nickname ?? '내 기록'}</h1>
     {profile && <>

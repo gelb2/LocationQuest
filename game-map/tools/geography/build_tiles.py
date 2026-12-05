@@ -6,7 +6,8 @@ The raw folder holds what collect_region.py reads: data.go.kr files named by num
 osm/<tile>.osm.gz is the OpenStreetMap extract of a tile; --fetch downloads the missing ones on the day given.
 Without --all the tiles are those around the courses (geodata/regions.json); --all every tile that touches the city boundary,
 which city-boundary.osm in the raw folder holds (OpenStreetMap relation 2409170 with its ways and nodes).
-The output holds a folder per tile and index.json. Copy it to public/tiles, then record_tiles writes geodata/tiles.json."""
+The output holds a folder per tile, index.json and areas.json. Copy it to public/tiles, then --record writes geodata/tiles.json.
+--areas writes areas.json again for the tiles already in public/tiles."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import gc
@@ -422,8 +423,8 @@ def course_tiles():
 CITY_RELATION = "2409170"  # 광주시 (admin_level 6) in OpenStreetMap
 
 
-def city_tiles(raw):
-    """Tiles that touch the city boundary: OpenStreetMap relation 2409170 as fetched with its ways and nodes, in city-boundary.osm."""
+def city_outline(raw):
+    """The city boundary in EPSG:5186: OpenStreetMap relation 2409170 as fetched with its ways and nodes, in city-boundary.osm."""
     import xml.etree.ElementTree as ET
     from shapely.ops import polygonize, unary_union
     root = ET.parse(raw / "city-boundary.osm").getroot()
@@ -432,7 +433,21 @@ def city_tiles(raw):
     relation = next(item for item in root.findall("relation") if item.get("id") == CITY_RELATION)
     lines = [LineString([nodes[node.get("ref")] for node in ways[member.get("ref")].findall("nd")])
              for member in relation.findall("member") if member.get("type") == "way" and member.get("role") in ("outer", "")]
-    return sorted(covering(transform(forward, unary_union(list(polygonize(unary_union(lines)))))))
+    return transform(forward, unary_union(list(polygonize(unary_union(lines)))))
+
+
+def city_tiles(raw):
+    """Tiles that touch the city boundary."""
+    return sorted(covering(city_outline(raw)))
+
+
+def write_areas(raw, folder):
+    """Writes areas.json beside index.json: the name of the neighbourhood under each part of every tile."""
+    from tile_areas import tile_areas
+    index = json.loads((folder / "index.json").read_text())
+    areas = tile_areas(index, json.loads((raw / "shops.json").read_text()), city_outline(raw))
+    (folder / "areas.json").write_bytes(encoded(areas))
+    print("areas", len(areas["names"]) - 1, "names", file=sys.stderr)
 
 
 def write_layers(output, identity, layers):
@@ -478,7 +493,8 @@ def record(raw, day, cover):
                 for identity in sorted(index["tiles"], key=lambda key: tuple(map(int, key.split("_"))))},
         "commands": [f"build_tiles.py <원자료 폴더> --day {day} --output <새 폴더> [--all] --fetch --cover <ESA WorldCover N36E126>",
                      "cp -R <새 폴더> public/tiles",
-                     f"build_tiles.py <원자료 폴더> --day {day} --record --cover <ESA WorldCover N36E126>"],
+                     f"build_tiles.py <원자료 폴더> --day {day} --record --cover <ESA WorldCover N36E126>",
+                     f"build_tiles.py <원자료 폴더> --day {day} --areas"],
     }
     path.write_text(json.dumps(spec, ensure_ascii=False, indent=1) + "\n")
     print(path, len(spec["build"]["osm"]), "extracts")
@@ -490,6 +506,7 @@ def main():
     parser.add_argument("--day", required=True, help="date of the OpenStreetMap extracts")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--record", action="store_true", help="write geodata/tiles.json for the tiles in public/tiles")
+    parser.add_argument("--areas", action="store_true", help="write public/tiles/areas.json for the tiles in public/tiles")
     parser.add_argument("--cache", type=Path, default=GEODATA.parent / ".terrain-cache")
     parser.add_argument("--cover", default=COVER, help="ESA WorldCover tile N36E126, a local copy or its address")
     parser.add_argument("--all", action="store_true")
@@ -502,6 +519,8 @@ def main():
     args = parser.parse_args()
     if args.record:
         return record(args.raw, args.day, args.cover)
+    if args.areas:
+        return write_areas(args.raw, GEODATA.parent / "public/tiles")
     if not args.output or (args.output.exists() and not args.resume):
         raise SystemExit(f"Choose a new output folder, or go on with --resume: {args.output}")
     # The whole city, and the courses whose surroundings reach past its boundary.
@@ -544,6 +563,7 @@ def main():
         height.setdefault("original", list(height["heights"]))
     stitch(heights)
     index = write(args.output, heights, entries, levels)
+    write_areas(args.raw, args.output)
     shutil.rmtree(work)
     for kept in args.output.glob("*/height.json"):
         kept.unlink()

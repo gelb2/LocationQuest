@@ -80,3 +80,15 @@ export function tileFrame(index, region) {
   };
   return { size, half, middle, at, level, around, shift, point };
 }
+
+/** The name of the neighbourhood under a scene point: a course region inside its frame, else the administrative dong, else ''. */
+export function areaNamer(areas, frame) {
+  const { cells, names, tiles } = areas, step = frame.size / cells;
+  const cell = value => Math.min(cells - 1, Math.max(0, Math.floor(value / step)));
+  return (x, z) => {
+    const id = frame.at(x, z), row = tiles[id];
+    if (!row) return '';
+    const [mx, mz] = frame.middle(id);
+    return names[parseInt(row[cell(z - mz + frame.half) * cells + cell(x - mx + frame.half)], 36)] ?? '';
+  };
+}
