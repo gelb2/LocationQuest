@@ -20,7 +20,7 @@ assert.ok(meta(home, 'description')?.startsWith('경기도 광주시의 다리')
 assert.ok(meta(home, 'og:image')?.endsWith('/share.jpg'));
 assert.equal(meta(home, 'twitter:card'), 'summary_large_image');
 assert.equal(meta(home, 'robots'), undefined);
-const data = JSON.parse(home.match(/<script type="application\/ld\+json">([^<]*)<\/script>/u)[1]);
+const data = JSON.parse(home.match(/<script type="application\/ld\+json"[^>]*>([^<]*)<\/script>/u)[1]);
 assert.equal(data['@type'], 'WebSite');
 
 for (const path of ['/account', '/ranking']) assert.match(meta((await read(path)).text, 'robots') ?? '', /noindex/u, path);
