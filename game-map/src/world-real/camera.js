@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { detailLayer } from './detail-range.js';
 
 const overviewOffset = new THREE.Vector3(540, 650, 600);
-const roofClearance = 3.6;
+const roofClearance = 3.6, besideReach = 34;
 const closeOffset = new THREE.Vector3(34, 14, 49);
 const flightTime = 3400, smooth = part => part * part * part * (part * (part * 6 - 15) + 10);
 
@@ -26,12 +26,13 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
   orbit.dampingFactor = .125;
   orbit.minZoom = .75;
   orbit.maxZoom = 7;
-  orbit.minDistance = 24;
+  orbit.minDistance = 6;
   orbit.maxDistance = 440;
   // A place marked inside a building is seen through that building's own roof.
   function hidden(position, sight = orbit.target) {
-    const { x: ownX, y: ownY, z: ownZ } = position;
-    if ([[2, 2], [2, -2], [-2, 2], [-2, -2]].some(([dx, dz]) => ownY < roofAt(ownX + dx, ownZ + dz) + roofClearance)) return true;
+    const { x: ownX, y: ownY, z: ownZ } = position, beside = position.distanceTo(sight) < besideReach, room = beside ? .7 : 2;
+    if ([[room, room], [room, -room], [-room, room], [-room, -room]].some(([dx, dz]) => ownY < roofAt(ownX + dx, ownZ + dz) + (beside ? .5 : roofClearance))) return true;
+    if (beside) return false;
     let outside = false;
     for (let part = .1; part <= 1; part += .02) {
       const [x, y, z] = ['x', 'y', 'z'].map(key => sight[key] + (position[key] - sight[key]) * part);
@@ -57,7 +58,7 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
           if (!hidden(position)) break;
         }
       }
-      position.y = Math.max(position.y, ground(position.x, position.z) + 3);
+      position.y = Math.max(position.y, ground(position.x, position.z) + (position.distanceTo(orbit.target) < besideReach ? 1.5 : 3));
     }
     changed();
   });
@@ -65,13 +66,14 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
   function view(camera, target, offset, zoom, street = false) {
     land();
     orbit.object = camera;
-    orbit.maxPolarAngle = Math.PI * (street ? .63 : camera === close ? .485 : .42);
+    // Beside a tall place the eye looks up at it.
+    orbit.maxPolarAngle = Math.PI * (street ? .63 : camera !== close ? .42 : offset.length() < besideReach ? .58 : .485);
     orbit.minPolarAngle = Math.PI * .08;
     orbit.target.copy(target);
     camera.position.copy(target).add(offset);
     if (camera === close && !street) {
       const { x, y, z } = camera.position;
-      camera.position.y = Math.max(y, ground(x, z) + 7);
+      camera.position.y = Math.max(y, ground(x, z) + (offset.length() < besideReach ? 1.5 : 7));
     } else if (camera === overview) {
       overviewTarget.copy(target);
     }
@@ -159,8 +161,8 @@ export function mappedCamera(canvas, bounds, { compact, reduced, ground, peak = 
         const offset = new THREE.Vector3(...streetView.eye).sub(target);
         view(close, target, offset, 1, true);
       } else {
-        const target = orbit.target.clone(), eye = shot?.(target);
-        const offset = eye ? new THREE.Vector3(...eye).sub(target) : closeOffset.clone();
+        const found = shot?.(orbit.target), target = found ? new THREE.Vector3(...found.target) : orbit.target.clone();
+        const offset = found ? new THREE.Vector3(...found.eye).sub(target) : closeOffset.clone();
         view(close, target, offset, 1);
       }
     },

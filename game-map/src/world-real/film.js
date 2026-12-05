@@ -102,7 +102,7 @@ const mirrorShader = `${ordered}
     vec4 p = toWorld * vec4(vec3(at, texture2D(depthMap, at).r) * 2. - 1., 1.);
     vec3 hit = p.xyz / p.w, view = normalize(hit - eye);
     float grain = ordered();
-    vec2 tilt = (texture2D(detail, hit.xz / 5.3).rg + texture2D(detail, hit.zx / 1.9).gb - .95) * .035;
+    vec2 tilt = (texture2D(detail, hit.xz / 5.3).rg + texture2D(detail, hit.zx / 1.9).gb - .95) * mix(.010, .035, smoothstep(8., 40., distance(hit, eye)));
     vec3 way = reflect(view, normalize(vec3(tilt.x, 1., tilt.y)));
     way.y = abs(way.y);
     vec3 found = mix(hazeColor, skyTop, smoothstep(.0, .6, way.y));
@@ -183,7 +183,7 @@ const filmShader = `
     float wet = 1. - min(color.a, 1.);
     if (mirrors && wet > .02) {
       vec4 seen = vec4(0.);
-      for (int i = 0; i < 4; i++) seen += texture2D(mirror, at + (vec2(i & 1, i >> 1) * 2. - 1.) * airTexel);
+      for (int i = 0; i < 4; i++) seen += texture2D(mirror, (middle + vec2(i & 1, i >> 1) * 2. - 1.) * airTexel);
       scene += seen.rgb / max(seen.a, 1.) * wet;
     }
     if (overview) {

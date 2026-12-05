@@ -1,0 +1,124 @@
+import * as THREE from 'three';
+
+// A box whose edges are cut. Each corner has one vertex for each of its three faces, so light rolls over the edges.
+const corners = Array.from({ length: 24 }, (_, index) => ({ sign: [1, 2, 4].map(bit => index / 3 & bit ? 1 : -1), axis: index % 3 }));
+const boxFaces = (() => {
+  const id = (sign, axis) => ((sign[0] > 0) + (sign[1] > 0) * 2 + (sign[2] > 0) * 4) * 3 + axis, faces = [], signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const put = (axis, value, rest) => { const sign = []; sign[axis] = value; sign[(axis + 1) % 3] = rest[0]; sign[(axis + 2) % 3] = rest[1]; return sign; };
+  for (let axis = 0; axis < 3; axis++) {
+    for (const value of [-1, 1]) faces.push(signs.map(rest => id(put(axis, value, rest), axis)));
+    for (const [p, q] of signs) faces.push([[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([run, side]) => id(put(axis, run, [p, q]), (axis + 1 + side) % 3)));
+  }
+  for (const value of [-1, 1]) for (const rest of signs) faces.push([0, 1, 2].map(axis => id(put(0, value, rest), axis)));
+  // Every face turns its front outwards.
+  const at = index => new THREE.Vector3(...corners[index].sign.map((sign, axis) => sign * (axis === corners[index].axis ? 1 : .8)));
+  return faces.flatMap(face => {
+    const [a, b, c] = face.map(at), out = b.clone().sub(a).cross(c.clone().sub(a)).dot(a.add(b).add(c)) > 0, ring = out ? face : face.toReversed();
+    return ring.slice(2).flatMap((_, step) => [ring[0], ring[step + 1], ring[step + 2]]);
+  });
+})();
+
+const up = new THREE.Vector3(0, 1, 0), point = new THREE.Vector3(), turn = new THREE.Quaternion(), tone = new THREE.Color();
+
+/** Many small solid parts in one geometry. Each part has its colour, its roughness, how metallic it is and how it shines at night. */
+export class Parts {
+  position = [];
+  normal = [];
+  color = [];
+  finish = [];
+  index = [];
+
+  /** `move` is a matrix or a place [x, y, z]. */
+  add(geometry, move, hex, { rough = .62, metal = 0, glow = 0, flip } = {}) {
+    const start = this.position.length / 3, { position, normal } = geometry.attributes, matrix = move?.isMatrix4 ? move : new THREE.Matrix4().makeTranslation(...move ?? [0, 0, 0]);
+    const turned = new THREE.Matrix3().getNormalMatrix(matrix);
+    tone.set(hex);
+    for (let at = 0; at < position.count; at++) {
+      this.position.push(...point.fromBufferAttribute(position, at).applyMatrix4(matrix));
+      this.normal.push(...point.fromBufferAttribute(normal, at).applyMatrix3(turned).normalize());
+      this.color.push(tone.r, tone.g, tone.b);
+      this.finish.push(rough, metal, glow);
+    }
+    const index = geometry.index?.array ?? Array.from({ length: position.count }, (_, at) => at), mirrored = matrix.determinant() < 0 !== Boolean(flip);
+    for (let at = 0; at < index.length; at += 3) this.index.push(start + index[at], start + index[at + (mirrored ? 2 : 1)], start + index[at + (mirrored ? 1 : 2)]);
+    return this;
+  }
+
+  /** A box of [width, height, depth] around a middle point. `soft` is how much of each edge is cut. */
+  box(size, middle, hex, { soft = .008, turn: angles, ...finish } = {}) {
+    const start = this.position.length / 3, cut = Math.min(soft, ...size.map(side => side * .3));
+    if (angles) turn.setFromEuler(new THREE.Euler(...angles));
+    tone.set(hex);
+    for (const { sign, axis } of corners) {
+      point.set(...sign.map((value, at) => value * (size[at] / 2 - (at === axis ? 0 : cut))));
+      const face = new THREE.Vector3().setComponent(axis, sign[axis]);
+      if (angles) { point.applyQuaternion(turn); face.applyQuaternion(turn); }
+      this.position.push(point.x + middle[0], point.y + middle[1], point.z + middle[2]);
+      this.normal.push(...face);
+      this.color.push(tone.r, tone.g, tone.b);
+      this.finish.push(finish.rough ?? .62, finish.metal ?? 0, finish.glow ?? 0);
+    }
+    for (const at of boxFaces) this.index.push(start + at);
+    return this;
+  }
+
+  /** A round bar between two points. */
+  bar(from, to, radius, hex, { sides = 8, end = radius, ...finish } = {}) {
+    const a = new THREE.Vector3(...from), along = new THREE.Vector3(...to).sub(a), length = along.length();
+    const matrix = new THREE.Matrix4().makeRotationFromQuaternion(turn.setFromUnitVectors(up, along.divideScalar(length))).setPosition(a);
+    return this.add(new THREE.CylinderGeometry(end, radius, length, sides).translate(0, length / 2, 0), matrix, hex, finish);
+  }
+
+  ball([width, height, depth], middle, hex, finish) {
+    return this.add(new THREE.SphereGeometry(.5, 9, 7).scale(width, height, depth), middle, hex, finish);
+  }
+
+  /** Loose triangles, each with its own flat light. */
+  flat(positions, hex, finish) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.computeVertexNormals();
+    return this.add(geometry, undefined, hex, finish);
+  }
+
+  /** A smooth skin over a grid of points. */
+  skin(grid, hex, finish) {
+    const geometry = new THREE.BufferGeometry(), wide = grid[0].length, index = [];
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(grid.flat(2), 3));
+    for (let row = 1; row < grid.length; row++) for (let at = 1; at < wide; at++) {
+      const [a, b, c, d] = [(row - 1) * wide + at - 1, (row - 1) * wide + at, row * wide + at, row * wide + at - 1];
+      index.push(a, b, c, a, c, d);
+    }
+    geometry.setIndex(index).computeVertexNormals();
+    return this.add(geometry, undefined, hex, finish);
+  }
+
+  build() {
+    const geometry = new THREE.BufferGeometry();
+    for (const name of ['position', 'normal', 'color', 'finish']) geometry.setAttribute(name, new THREE.Float32BufferAttribute(this[name], 3));
+    return geometry.setIndex(this.index);
+  }
+}
+
+/** The one material of all parts. Dust gathers near the ground and paint wears unevenly. `lamp` is a tube of light above the parts: half its length, its height and its depth. */
+export function partsMaterial(name, detail, lamp) {
+  const material = new THREE.MeshStandardMaterial({ name, vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), dusk = { value: 0 };
+  material.userData.dusk = dusk;
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { partDetail: { value: detail }, partDusk: dusk });
+    shader.uniforms.partLamp = { value: new THREE.Vector3(...lamp) };
+    shader.vertexShader = 'attribute vec3 finish; varying vec3 partFinish, partAt; varying float partLit; uniform vec3 partLamp;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      partFinish = finish; partAt = position;
+      vec3 toLamp = vec3(clamp(position.x, -partLamp.x, partLamp.x), partLamp.yz) - position;
+      partLit = max(0., dot(normalize(toLamp), normal) * .85 + .15) / (.5 + dot(toLamp, toLamp));`);
+    shader.fragmentShader = 'varying vec3 partFinish, partAt; varying float partLit; uniform sampler2D partDetail; uniform float partDusk;\n' + shader.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float partWorn = texture2D(partDetail, vec2(partAt.x + partAt.z * .6, partAt.y + partAt.z * .8) / 1.7).r;
+        float partDust = smoothstep(.5, .0, partAt.y) * smoothstep(.25, .65, partWorn + .2) * step(abs(partFinish.z), .01);
+        diffuseColor.rgb = mix(diffuseColor.rgb * (1. + (partWorn - .5) * .34 * smoothstep(.45, .9, partFinish.x)), vec3(.20, .18, .155), partDust * .5);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(partFinish.x + (partWorn - .5) * .12 + partDust * .3, .08, 1.);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = partFinish.y * (1. - partDust * .5);')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (vec3(max(0., partFinish.z)) + partLit * vec3(5.2, 4.4, 3.2)) * partDusk + max(0., -partFinish.z) * vec3(1., .70, .36) * partDusk;');
+  };
+  return material;
+}

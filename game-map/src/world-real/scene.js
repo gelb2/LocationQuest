@@ -20,12 +20,19 @@ import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { sceneResources } from '../webgl-resources.js';
 import { makeDetailRange } from './detail-range.js';
+import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
+import { assembleCivicFronts, civicPlans, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
+import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from './grounds.js';
+import { partsMaterial } from './parts.js';
+import { clearGlass } from './scenery.js';
+import { PrintSheet, calm } from './print-sheet.js';
+import { stopPrints, tactilePrints } from './stop-prints.js';
 import { assembleFixtures } from './street-fixtures.js';
 import { assembleStreetObjects } from './street-objects.js';
+import { inStop, stopSites } from '../mapped/stop-sites.js';
 import { woodland } from '../mapped/woodland.js';
 import { makeBirds } from './birds.js';
 import { assembleGreenhouses } from './greenhouses.js';
-import { assembleOldTown } from './old-town.js';
 import { roadHeight } from './road-height.js';
 import { makeTraffic } from './traffic.js';
 import { makeWalkers } from './walkers.js';
@@ -72,13 +79,18 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const apronSpan = apronZ && [Math.min(...apronZ), Math.max(...apronZ)];
   world.add(terrainMesh(data.elevation, mats.terrain, { surface: terrainAt, boxes: grade.boxes, streetPatches: frontage ? [frontage.box] : [] }));
   assembleRoads(world, data, roadAt, mats);
+  const fronts = civicPlans(data, roadAt), faced = facedBy(fronts);
   const surroundingBuildings = new THREE.Group();
   world.add(surroundingBuildings);
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
-  assembleBuildingDetails(surroundingBuildings, data, replaced, compact);
-  const shops = assembleGroundFloors(surroundingBuildings, data, terrainAt, replaced, compact);
-  const fronts = assembleOldTown(surroundingBuildings, data, terrainAt, mats);
+  assembleBuildingDetails(surroundingBuildings, data, replaced, faced, compact);
+  const shops = assembleGroundFloors(surroundingBuildings, data, terrainAt, replaced, faced, compact);
+  // Only one region has an old town.
+  const oldTown = data.structures.buildings.some(({ roof }) => roof === 'hanok') && await import('./hanok.js');
+  signal?.throwIfAborted();
+  const halls = oldTown ? oldTown.hanokPlans(data, terrainAt) : [];
+  if (oldTown) oldTown.assembleOldTown(surroundingBuildings, data, terrainAt, mats, new Set(halls.map(plan => plan.id)), oldTown.inGate(halls));
   assembleGreenhouses(surroundingBuildings, data.structures.buildings);
   assembleParking(world, data, terrainAt, mats.laneWhite, compact);
   if (hospital) {
@@ -106,12 +118,22 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   ], mats);
   const trees = data.vegetation.trees.map(tree => frontage?.treeAt(tree) ?? tree);
   const around = groundAround(data.elevation, terrainAt);
-  const rows = treeRows(trees, woodland(data), around);
+  const grounds = groundsPlans(data, terrainAt), overGrown = onGrounds(grounds);
+  const rows = treeRows(trees, woodland(data), around).filter(row => !overGrown(row));
   const planting = makeTrees(world, renderer, rows, compact);
   lifetime.defer(planting.dispose);
   assembleSurroundings(scene, data, around, mats, { compact, anisotropy: renderer.capabilities.getMaxAnisotropy() });
-  const fixtures = assembleStreetObjects(world, data, roadAt, mats);
-  assembleFixtures(world, data, roadAt, compact);
+  const stops = stopSites(data), atStop = inStop(stops), atDoor = inForecourt(fronts), taken = point => atStop(point) || atDoor(point);
+  const fixtures = assembleStreetObjects(world, data, roadAt, mats, stops, taken);
+  const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds) };
+  const prints = sheet.material(compact);
+  // What carries no light of its own uses the same picture.
+  const near = { ...shared, sheet, prints, unlit: calm(prints.clone()), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
+  assembleBusStops(world, stops, roadAt, near);
+  assembleCivicFronts(world, fronts, roadAt, near);
+  if (oldTown) oldTown.assembleHanok(world, halls, terrainAt, near);
+  assembleGrounds(world, grounds, terrainAt, near);
+  assembleFixtures(world, data, roadAt, compact, taken);
   const traffic = makeTraffic(world, data, roadHeight(data, roadAt), compact);
   const walkers = makeWalkers(world, data, roadAt, compact);
   const birds = makeBirds(world, data, compact);
@@ -170,6 +192,10 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     film.light(profile, floor, data.elevation.waterY);
     if (exterior) exterior.shop.emissiveIntensity = dusk ? .4 : 0;
     fixtures.light(dusk);
+    // A stop that no sun reaches keeps its light on.
+    const lit = dusk ? 1 : profile.lit < .5 ? .55 : 0;
+    near.prints.emissiveIntensity = lit * .75;
+    near.solid.userData.dusk.value = lit;
     shops(dusk);
     traffic.light(dusk);
     for (const probe of reflections) probe.light(profile, dusk);
@@ -183,8 +209,14 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     film,
     roadAt,
     leafAt: crownIndex(rows),
-    posts: [...data.street.lamps, ...data.street.signals, ...data.street.stops].map(item => item.point),
-    fronts,
+    posts: [...data.street.lamps, ...data.street.signals.filter(row => !row.role || row.role === 'utility_pole' || !taken(row.point))].map(item => item.point),
+    subjects: [...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds)],
+    /** Nothing that stands or drives in a street comes between an eye and what it looks at. */
+    keepClear(eye, target) {
+      traffic.keepClear(eye, target);
+      detailRange.keepClear(eye, target);
+    },
+    walls: data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path),
     // The three modelled buildings are taller than the height their record carries.
     tops: new Map([
       terminal && [terminal.item.id, terminal.floor + terminal.eave + 2], hospital && [hospital.item.id, hospital.upperRoof], gaTower && [gaTower.item.id, gaTower.roof],

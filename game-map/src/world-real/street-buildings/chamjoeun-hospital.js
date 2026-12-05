@@ -28,7 +28,7 @@ export function hospitalMaterials({ map: concrete, normalMap }) {
   const material = (name, options) => new MeshStandardMaterial({ name, ...options });
   return {
     stone: material('Hospital light cladding', { normalMap, normalScale: new Vector2(.26, .26),
-      color: '#dce3e4', roughness: .83 }),
+      color: '#b9bfbf', roughness: .83 }),
     tower: material('Hospital concrete tower ends', { normalMap, normalScale: new Vector2(.28, .28),
       color: '#c2b59f', roughness: .81 }),
     roof: material('Hospital roofs', { map: concrete, color: '#727d80', roughness: .93 }),

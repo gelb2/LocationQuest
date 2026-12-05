@@ -1,0 +1,66 @@
+import { areaIndex, boxIndex } from './area-index.js';
+import { roadIsFootpath } from './road-roles.js';
+import { hashId } from './spatial.js';
+import { shotsIn } from './shots.js';
+
+const ring = Array.from({ length: 24 }, (_, step) => [Math.cos(step * Math.PI / 12), Math.sin(step * Math.PI / 12)]);
+
+/** A point seen from a stop: along its kerb and towards its road. */
+export function within({ point: [x, z], toRoad: [dx, dz] }, [px, pz]) {
+  return [(px - x) * dz - (pz - z) * dx, (px - x) * dx + (pz - z) * dz];
+}
+
+/** Whether a small fixture would stand in front of a stop or inside it. */
+export const inStop = stops => point => stops.some(stop => {
+  const [along, out] = within(stop, point);
+  return Math.abs(along) < 5.4 && out > -2.4 && out < 1.6;
+});
+
+/** Where each bus stop stands: the point on the kerb before it, the way to the road and whether the footway has room for a shelter. */
+export function stopSites({ manifest, street, structures, mobility, vegetation }) {
+  const built = areaIndex(structures.buildings);
+  const road = areaIndex([...street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...mobility.roads.filter(item => !item.recorded && !roadIsFootpath(item))]);
+  const footway = areaIndex(street.roadSurfaces.filter(shape => shape.role === 'sidewalk'));
+  const until = (hit, [x, z], [dx, dz], most, from = 0) => {
+    for (let away = from; away <= most; away += .2) if (hit(x + dx * away, z + dz * away)) return away;
+  };
+  const nearest = (hit, point) => ring.map(way => ({ way, away: until(hit, point, way, 14) ?? 99 })).sort((a, b) => a.away - b.away)[0];
+  const shots = shotsIn(manifest).filter(shot => shot.kind === '버스정류장'), known = new Set();
+  const stops = street.stops.map(stop => {
+    const shot = shots.find(({ point: [x, z] }) => Math.hypot(x - stop.point[0], z - stop.point[1]) < 4);
+    known.add(shot);
+    return { ...stop, ...(shot ? { name: shot.name, number: shot.number } : { name: stop.name?.replace(/\s*[_,.]\s*/g, '·') }) };
+  });
+  // A stop that only another record has.
+  for (const shot of shots) if (!known.has(shot)) stops.push({ ...shot, id: 'shot/' + shot.name });
+  const walls = street.fences.filter(({ role }) => role.endsWith('_wall')).flatMap(({ path }) => path.slice(1).map((b, index) => [path[index], b]));
+  const wallsNear = boxIndex(walls.map(([a, b]) => [Math.min(a[0], b[0]) - 1, Math.min(a[1], b[1]) - 1, Math.max(a[0], b[0]) + 1, Math.max(a[1], b[1]) + 1, a, b]));
+  const walled = (x, z) => wallsNear(x, z).some(([, , , , [ax, az], [bx, bz]]) => {
+    const part = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)));
+    return Math.hypot(ax + (bx - ax) * part - x, az + (bz - az) * part - z) < .25;
+  });
+  const standing = [...street.lamps, ...street.signals.filter(({ role }) => !role || role === 'utility_pole'), ...vegetation.trees].map(item => item.point);
+  return stops.map(({ id, name, number, point, toRoad }) => {
+    let way = toRoad ?? nearest(road, point).way, at = point;
+    if (road(...at)) {
+      // The record lies on the carriageway: the stop belongs to its nearest edge.
+      const off = nearest((x, z) => !road(x, z), at);
+      at = at.map((value, axis) => value + off.way[axis] * (off.away + .1));
+      way = off.way.map(value => -value);
+    }
+    const kerb = until(road, at, way, 8), out = kerb === undefined ? 1.4 : Math.min(kerb, 1.8 + (built(...at) ? 8 : 0));
+    const around = standing.filter(other => Math.hypot(other[0] - at[0], other[1] - at[1]) < 12);
+    const start = at.map((value, axis) => value + way[axis] * out), shifted = along => [start[0] + way[1] * along, start[1] - way[0] * along];
+    const room = from => Math.min(...[-2, 0, 2].map(along => until((x, z) => built(x, z) || road(x, z) || walled(x, z), [from[0] + way[1] * along, from[1] - way[0] * along], way.map(value => -value), 6, .5) ?? 6));
+    // The stop moves along the kerb until no wall, lamp, pole or tree stands in it.
+    let origin, least = Infinity;
+    for (const along of [0, 1, -1, 2, -2, 3, -3, 4.5, -4.5, 6, -6, 8, -8, 10, -10]) {
+      if (Math.abs(along) * .4 >= least) break;
+      const from = shifted(along), behind = reach => from.map((value, axis) => value - way[axis] * reach);
+      const taken = around.filter(other => { const [x, z] = within({ point: from, toRoad: way }, other); return x > -3.9 && x < 2.5 && z > -2.6 && z < .3; });
+      const cost = (built(...behind(.55)) || road(...behind(.55)) ? 20 : built(...behind(1.3)) ? 6 : 0) + taken.length * 3 + Math.abs(along) * .4 + Math.max(0, 2.4 - room(from));
+      if (cost < least) [origin, least] = [from, cost];
+    }
+    return { id, name, number, point: origin, toRoad: way, roofed: room(origin) > 2.3, paved: Boolean(footway(origin[0] - way[0] * 1.2, origin[1] - way[1] * 1.2)), seed: hashId(id) };
+  });
+}

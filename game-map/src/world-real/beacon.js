@@ -20,7 +20,7 @@ export function makeBeacon(scene, ground) {
     float away = length(at - .5) * 2., wave = fract(seconds * .38);
     light = smoothstep(.07, .0, abs(away - .52)) * 1.1 + smoothstep(.10, 0., abs(away - wave)) * (1. - wave) * .8 + (1. - smoothstep(.0, .52, away)) * .16;`);
   const shaft = layer(new THREE.CylinderGeometry(.5, .28, 7, 14, 1, true).translate(0, 3.5, 0), `
-    light = pow(1. - at.y, 1.2) * pow(abs(normalize(face).z), 2.) * (.42 + .08 * sin(seconds * 1.7 - at.y * 5.));`);
+    light = pow(max(0., 1. - at.y), 1.2) * pow(abs(normalize(face).z), 2.) * (.42 + .08 * sin(seconds * 1.7 - at.y * 5.));`);
   rings.material.polygonOffset = true;
   rings.material.polygonOffsetFactor = -4;
   rings.material.polygonOffsetUnits = -30;
@@ -28,14 +28,17 @@ export function makeBeacon(scene, ground) {
   group.add(rings, shaft);
   group.visible = false;
   scene.add(group);
+  let chosen = false;
   return {
     show([x, z]) {
       group.position.set(x, ground(x, z) + .15, z);
       const rise = [ground(x + 3, z) - ground(x - 3, z), ground(x, z + 3) - ground(x, z - 3)];
       rings.rotation.set(Math.atan2(rise[1], 6), 0, Math.atan2(rise[0], 6));
-      group.visible = true;
+      chosen = true;
     },
-    hide() { group.visible = false; },
+    hide() { chosen = false; },
+    /** A place that fills the picture needs no mark. */
+    draw(near) { group.visible = chosen && !near; },
     tick(seconds) { uniforms.seconds.value = seconds; },
     dispose() {
       for (const mesh of group.children) {
