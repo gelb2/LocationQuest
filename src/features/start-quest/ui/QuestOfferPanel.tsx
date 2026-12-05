@@ -85,7 +85,7 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted, s
         body: JSON.stringify({ offerToken: current.offer.offerToken }),
       })
       if (response.status === 401) {
-        setMessage('로그인이 끝났습니다. 첫 화면에서 다시 로그인하세요.')
+        setMessage('로그인이 끝났습니다. 내 기록에서 다시 로그인하세요.')
         return
       }
       if (response.status === 409 && (await answerOf(response)).code === 'OFFER_CHANGED') {
@@ -123,7 +123,7 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted, s
       <h2>{current.offer.place}</h2>
       <p className="order">{current.offer.action}</p>
       <ul className="facts"><li><Icon name="clock" />{limitLabel(current.offer.durationSeconds)}</li></ul>
-      {current.offer.retry && <p>{skipped.includes(current.offer.place) ? '건너뛴 장소라' : '놓친 미션이라'} 이번이 마지막입니다.</p>}
+      {current.offer.retry && <p>이번에 사진을 내지 못하면 이 장소는 다시 받을 수 없습니다.</p>}
       {point && following && <Distance reading={reading} meters={meters}>{far && '제한 시간 안에 도착할 수 없습니다. 가까이 간 뒤 수락하세요.'}</Distance>}
       {far && point && <WayThere place={current.offer.place} spot={point} />}
       <button type="button" className={far ? 'secondary' : undefined} disabled={pending} onClick={checkAndAccept}>

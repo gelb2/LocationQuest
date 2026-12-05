@@ -16,6 +16,8 @@ import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
 
 const widestError = 30
+/** A capture session lasts two minutes from opening the camera (db/migrations/003_evidence_receipts.sql). */
+const captureMinutes = 2
 
 function approach(coords: GeolocationCoordinates, spot: Spot) {
   if (coords.accuracy > widestError) return `위치 오차가 약 ${Math.round(coords.accuracy)}m입니다. 하늘이 보이는 곳에서 잠시 기다리세요.`
@@ -122,21 +124,26 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
     opening.catch(() => undefined)
     let kept = false
     try {
-      startKey.current ??= crypto.randomUUID()
-      const response = await fetch(endpoint + '/capture-sessions', {
-        method: 'POST', headers: { 'Idempotency-Key': startKey.current }, signal: within(15),
-      })
-      if (!response.ok) {
-        const body = await answerOf(response)
-        setMessage(body.code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : response.status === 429 ? tooMany
-          : '카메라를 준비하지 못했습니다. ' + (response.status >= 500 ? serverError : '다시 누르세요.'))
-        return
+      // A camera opened again after its two minutes replays the old session without an upload path, so a fresh one is asked for once.
+      let current: CaptureView | null = null
+      for (let tries = 0; tries < 2 && !current?.uploadPath; tries++) {
+        if (current) startKey.current = null
+        startKey.current ??= crypto.randomUUID()
+        const response = await fetch(endpoint + '/capture-sessions', {
+          method: 'POST', headers: { 'Idempotency-Key': startKey.current }, signal: within(15),
+        })
+        if (!response.ok) {
+          const body = await answerOf(response)
+          setMessage(body.code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : response.status === 429 ? tooMany
+            : '카메라를 준비하지 못했습니다. ' + (response.status >= 500 ? serverError : '다시 누르세요.'))
+          return
+        }
+        current = await response.json() as CaptureView
       }
-      const current = await response.json() as CaptureView
-      if (!current.uploadPath) {
+      if (!current?.uploadPath) {
         session.current = null
         startKey.current = null
-        setMessage('촬영 시간이 지났습니다. 카메라를 다시 여세요.')
+        setMessage('카메라를 준비하지 못했습니다. 다시 누르세요.')
         return
       }
       session.current = current
@@ -240,7 +247,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
         setPhoto(null)
         setPreview(null)
         closeCamera()
-        setMessage('촬영 시간이 지났습니다. 다시 찍으세요.')
+        setMessage(`카메라를 연 지 ${captureMinutes}분이 지났습니다. 카메라를 다시 열고 찍으세요.`)
       } else {
         reportFailure('photo_failed')
         // A dropped connection may have delivered the file, so the screen cannot say it was not sent.
