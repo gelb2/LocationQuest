@@ -1,8 +1,12 @@
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
+import { reopenableAccount } from '@/entities/quest/server/reopenable-account'
 import { AccountForm } from '@/features/anonymous-account'
 import { ConnectAnswer, scopeName } from '@/features/quest-mcp'
-import { mcpConfig, readAuthorizationRequest } from '@/features/quest-mcp/web.server'
+import { mcpConfig, readAuthorizationRequest, redirectFacts } from '@/features/quest-mcp/web.server'
 import { readActor } from '@/shared/server/auth'
+import { webSignInConfig } from '@/shared/server/web-session/config'
+
+const snsNames: Record<string, string> = { google: 'Google', kakao: '카카오' }
 
 export const metadata = { title: 'AI 연결', robots: { index: false } }
 
@@ -16,25 +20,38 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
   const config = mcpConfig()
   if (!config) notFound()
   const read = await readAuthorizationRequest(config, new URLSearchParams(query)).catch(() => undefined)
-  if (read && 'redirect' in read) redirect(read.redirect)
-  if (!read) return <section className="sheet connect">
+  // A bad request is shown here and never sent back to an address it names (MCP 기술 검토 H1).
+  if (!read || 'error' in read) return <section className="sheet connect">
     <h1>AI 연결</h1>
     <p role="status">연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.</p>
   </section>
-  const actor = await readActor(), { request } = read
+  const actor = await readActor(), { request } = read, facts = redirectFacts(request.redirectUri)
+  // An account with neither a nickname nor an SNS sign-in lives only in this browser, so it is not connected.
+  const named = !!actor && await reopenableAccount(actor.accountId)
+  const asked = request.scope.split(' '), back = '/account/connect?' + query, sns = webSignInConfig()
+  const signIn = <>
+    <AccountForm mode="login" next={back} />
+    {sns && <form method="post" action={'/api/session/start?next=' + encodeURIComponent(back)}>
+      <button className="secondary wide" type="submit">{snsNames[sns.snsType] ?? 'SNS'}로 로그인</button></form>}
+  </>
   return <section className="sheet connect">
     <h1>AI 연결</h1>
-    <p className="client"><strong>{request.clientName}</strong> 앱이 내 LocationQuest 기록에 연결하려고 합니다.</p>
+    {/* The host the answer goes to comes first, once (MCP 기술 검토 H1). */}
     <dl className="connect-facts">
-      <dt>돌아갈 곳</dt><dd className="host">{new URL(request.redirectUri).host}</dd>
-      <dt>허락하는 일</dt><dd>{scopeName(request.scope)}</dd>
+      <dt>돌아갈 곳</dt><dd className="host">{facts.redirectHost}</dd>
     </dl>
-    {actor ? <>
-      <ConnectAnswer query={query} />
+    {!facts.knownHost && <p role="alert">{facts.loopback ? '이 컴퓨터의 프로그램으로 돌아갑니다.' : 'Claude나 ChatGPT가 아닌 곳으로 돌아갑니다.'} 직접 연결을 시작한 앱인지 확인하세요.</p>}
+    <p className="client"><strong>{request.clientName}</strong>(앱이 밝힌 이름, 확인하지 않음) 앱이 내 LocationQuest 기록에 연결하려고 합니다.</p>
+    {!named && <dl className="connect-facts"><dt>허락하는 일</dt><dd>{scopeName(request.scope)}</dd></dl>}
+    {named ? <>
+      <ConnectAnswer query={query} scopes={asked} />
       <p>미션 수락과 사진 제출은 게임에서만 합니다. 연결은 내 기록에서 끊습니다.</p>
+    </> : actor ? <>
+      <p role="status">휴대폰 게임에서 닉네임을 먼저 등록한 뒤 연결하세요. 등록했으면 그 닉네임으로 로그인합니다.</p>
+      {signIn}
     </> : <>
       <p>게임 기록이 있는 계정으로 로그인한 뒤 연결합니다.</p>
-      <AccountForm mode="login" next={'/account/connect?' + query} />
+      {signIn}
     </>}
   </section>
 }

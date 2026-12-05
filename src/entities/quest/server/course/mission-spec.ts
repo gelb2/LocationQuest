@@ -14,6 +14,7 @@ interface Checked {
   groups: number
   target: string | null
   item: boolean
+  feature: 'missing' | 'template' | 'unchecked' | null
 }
 
 /**
@@ -33,7 +34,9 @@ export async function specBlockers(client: Pick<PoolClient, 'query'>, draft: Pic
          SELECT 1 FROM place_items item JOIN place_observations observation USING (place_id, item_id)
          WHERE item.place_id = place.place_id AND observation.place_version_id = place.current_public_version_id
            AND item.item_id = (chosen.mission->>'itemId')::uuid AND observation.observation_id = (chosen.mission->>'observationId')::uuid
-           AND item.active AND observation.observed_at <= statement_timestamp() AND observation.valid_until > statement_timestamp()) AS item
+           AND item.active AND observation.observed_at <= statement_timestamp() AND observation.valid_until > statement_timestamp()) AS item,
+       CASE WHEN chosen.mission->>'kind' <> 'feature' THEN NULL WHEN fx.status IS NULL THEN 'missing' WHEN NOT fx.fits THEN 'template'
+         WHEN fx.status <> 'field_check' THEN 'unchecked' END AS feature
      FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS chosen (mission, position)
      LEFT JOIN places place ON place.place_id = (chosen.mission->>'placeId')::uuid
      LEFT JOIN place_versions version ON version.place_version_id = place.current_public_version_id
@@ -44,6 +47,13 @@ export async function specBlockers(client: Pick<PoolClient, 'query'>, draft: Pic
        WHERE definition.place_id = place.place_id AND definition.entrance_id = (chosen.mission->>'entranceId')::uuid
          AND identity.action_family_id = 'sign' AND identity.criteria_family_id = 'whole'
      ) anchor ON chosen.mission->>'kind' = 'entrance-sign'
+     LEFT JOIN LATERAL (
+       SELECT f.status, coalesce(f.kind = t.needs AND t.active AND t.version = (SELECT max(version) FROM action_templates
+         WHERE template_id = t.template_id), false) AS fits
+       FROM place_features f LEFT JOIN action_templates t
+         ON t.template_id = chosen.mission->>'templateId' AND t.version = (chosen.mission->>'templateVersion')::integer
+       WHERE f.feature_id = (chosen.mission->>'featureId')::uuid AND f.place_id = place.place_id
+     ) fx ON chosen.mission->>'kind' = 'feature'
      ORDER BY chosen.position`, [JSON.stringify(draft.missions), draft.areaCode],
   )
   const blockers: DraftBlocker[] = []
@@ -59,7 +69,11 @@ export async function specBlockers(client: Pick<PoolClient, 'query'>, draft: Pic
     else if (!row.entrance) say('검수한 입구를 고르세요.')
     else if (row.groups > 1) say('이 입구에 표지 대상이 여러 개 연결돼 있습니다. 장소 검수에서 하나로 정리하세요.')
     else if (!row.item) say('상품 가격 관측이 없거나 유효 기한이 지났습니다.')
-    const key = [mission.kind, mission.placeId, mission.kind === 'product-price' ? mission.itemId : row.target].join(':')
+    else if (row.feature === 'missing') say('이 장소에 그 특징이 없습니다. 미션 후보를 다시 고르세요.')
+    else if (row.feature === 'template') say('행동 양식이 바뀌었거나 이 특징에 맞지 않습니다. 미션 후보를 다시 고르세요.')
+    else if (row.feature === 'unchecked') say('현장에서 확인하지 않은 특징입니다. 장소 화면에서 현장 확인을 기록한 뒤 고르세요.')
+    const key = [mission.kind, mission.placeId,
+      mission.kind === 'product-price' ? mission.itemId : mission.kind === 'feature' ? mission.templateId + ':' + mission.featureId : row.target].join(':')
     if (row.status && seen.has(key)) say('앞 미션과 같은 미션입니다.')
     seen.add(key)
   }

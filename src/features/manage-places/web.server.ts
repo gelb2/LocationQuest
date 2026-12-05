@@ -97,16 +97,16 @@ export async function placeReportQueue() {
 const placePage = 100
 
 /**
- * Public and paused places for the operator list, by name, a hundred after the place `after`. `total` counts every place whose name
- * holds `search`, so no place falls off the list as their number grows. OPERATOR-SECURITY-CANON.md#운영-목록
+ * Public places by name, a hundred after the place `after`, with the paused ones for the operator list. `total` counts every place
+ * whose name holds `search`, so no place falls off the list as their number grows. OPERATOR-SECURITY-CANON.md#운영-목록
  */
-export async function findPlaces(search: string, after?: string) {
+export async function findPlaces(search: string, after?: string, includePaused = true) {
   const pattern = '%' + search.replace(/[\\%_]/gu, character => '\\' + character) + '%'
   const { rows: [found] } = await db().query<{ total: number; before: number; rows: { id: string; name: string; areaCode: string; paused: boolean }[] }>(`
     WITH matched AS (
       SELECT place.place_id AS id, version.name, version.area_code AS "areaCode", place.status = 'paused' AS paused
       FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
-      WHERE place.status IN ('active', 'paused') AND version.name ILIKE $1),
+      WHERE (place.status = 'active' OR ($4 AND place.status = 'paused')) AND version.name ILIKE $1),
     mark AS (
       SELECT version.name, place.place_id AS id FROM places place
       JOIN place_versions version ON version.place_version_id = place.current_public_version_id WHERE place.place_id = $2::uuid)
@@ -114,18 +114,9 @@ export async function findPlaces(search: string, after?: string) {
       (SELECT count(*)::integer FROM matched, mark WHERE (matched.name, matched.id) <= (mark.name, mark.id)) AS before,
       coalesce((SELECT json_agg(page ORDER BY page.name, page.id) FROM (
         SELECT matched.* FROM matched WHERE $2::uuid IS NULL OR (matched.name, matched.id) > (SELECT name, id FROM mark)
-        ORDER BY matched.name, matched.id LIMIT $3) page), '[]') AS rows`, [pattern, after ?? null, placePage + 1])
+        ORDER BY matched.name, matched.id LIMIT $3) page), '[]') AS rows`, [pattern, after ?? null, placePage + 1, includePaused])
   const rows = found.rows.slice(0, placePage)
   return { rows, total: found.total, before: found.before, next: found.rows.length > placePage ? rows[rows.length - 1].id : undefined }
-}
-
-export async function listPlaces(includePaused: boolean) {
-  const { rows } = await db().query<{ id: string; name: string; areaCode: string; paused: boolean }>(`
-    SELECT place.place_id AS id, version.name, version.area_code AS "areaCode", place.status = 'paused' AS paused
-    FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
-    WHERE place.status = 'active' OR ($1 AND place.status = 'paused')
-    ORDER BY version.name, place.place_id LIMIT 200`, [includePaused])
-  return rows
 }
 
 /** The current version as the publish target. With `from`, the form is filled from that earlier version of the same place. */
@@ -270,8 +261,11 @@ export async function placeHistory(id: string) {
 export async function placeFeatures(placeId: string) {
   const { rows } = await db().query<PlaceFeature>(
     `SELECT feature_id AS id, kind, value, source, status, checked_at AS "checkedAt", check_note AS "checkNote", revision,
-       (SELECT nickname FROM account_credentials WHERE account_id = checked_by) AS "checkedBy"
-     FROM place_features WHERE place_id = $1 ORDER BY status = 'field_check' DESC, kind, value LIMIT 100`, [placeId])
+       (SELECT nickname FROM account_credentials WHERE account_id = checked_by) AS "checkedBy",
+       ARRAY(SELECT jsonb_build_object('dataset', dataset, 'title', title, 'record', record, 'sha256', sha256)
+         FROM place_feature_sources WHERE feature_id = f.feature_id ORDER BY position) AS sources
+     FROM place_features f WHERE place_id = $1
+     ORDER BY array_position(ARRAY['field_check', 'second_source', 'location_matched', 'unverified'], status), kind, value LIMIT 100`, [placeId])
   return rows
 }
 

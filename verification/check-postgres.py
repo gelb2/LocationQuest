@@ -12,7 +12,24 @@ import time
 from check_runtime_roles import provision_runtime_roles
 
 ROOT = Path(__file__).resolve().parent.parent
-ENV = {key: value for key, value in os.environ.items() if not key.startswith("PG")}
+# The production Neon's major version. LOCATIONQUEST_PG_MAJOR picks another one for a single run.
+PG_MAJOR = int(os.environ.get("LOCATIONQUEST_PG_MAJOR", "18"))
+
+
+def postgres_bin(major):
+    """Homebrew's postgresql@<major>. Tools and the disposable server share the major version of the database they stand for."""
+    for prefix in ("/opt/homebrew", "/usr/local"):
+        folder = Path(prefix, "opt", f"postgresql@{major}", "bin")
+        if (folder / "pg_ctl").is_file():
+            return folder.resolve()
+    raise SystemExit(f"PostgreSQL {major} 도구가 없습니다. brew install postgresql@{major}로 설치하세요.")
+
+
+def with_postgres(env, major=PG_MAJOR):
+    return {**env, "PATH": f"{postgres_bin(major)}:{env.get('PATH', '')}"}
+
+
+ENV = with_postgres({key: value for key, value in os.environ.items() if not key.startswith("PG")})
 
 
 def run_checks(socket):
@@ -448,7 +465,8 @@ def verify_offer_acceptance(query):
 
 
 @contextmanager
-def disposable_database(trace_sql=False, trace_locks=False):
+def disposable_database(trace_sql=False, trace_locks=False, major=PG_MAJOR):
+    env = with_postgres(ENV, major)
     parent = os.environ.get("LOCATIONQUEST_TEST_DB_ROOT")
     with tempfile.TemporaryDirectory(prefix="lq-db-", dir=parent) as path:
         root = Path(path)
@@ -462,7 +480,7 @@ def disposable_database(trace_sql=False, trace_locks=False):
         options = f"-h '' -k {socket} -c unix_socket_permissions=0700"
         try:
             subprocess.run(["initdb", "-D", str(data), "-A", "trust", "--no-locale", "-E", "UTF8"],
-                           env=ENV, check=True, capture_output=True, timeout=30)
+                           env=env, check=True, capture_output=True, timeout=30)
             if trace_sql or trace_locks:
                 with (data / "postgresql.conf").open("a") as config:
                     config.write("\nlog_line_prefix = '[%a] '\n")
@@ -471,12 +489,12 @@ def disposable_database(trace_sql=False, trace_locks=False):
                     if trace_locks:
                         config.write("log_lock_waits = on\ndeadlock_timeout = '1ms'\n")
             subprocess.run([*control, "-l", str(root / "pg.log"), "-o", options, "-w", "start"],
-                           env=ENV, check=True, capture_output=True, timeout=25)
+                           env=env, check=True, capture_output=True, timeout=25)
             yield socket
         finally:
             if (data / "postmaster.pid").exists():
                 subprocess.run([*control, "-m", "fast", "-w", "stop"],
-                               env=ENV, check=True, capture_output=True, timeout=20)
+                               env=env, check=True, capture_output=True, timeout=20)
             if linked:
                 socket.unlink()
 

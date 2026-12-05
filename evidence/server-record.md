@@ -576,3 +576,55 @@ macOS가 WebKit의 화면·GPU 프로세스를 브라우저의 자식이 아니�
 | [릴리스 스크립트](../.agents/team/release.sh)가 새 번호나 실행 권한 변경이 있으면 main 병합 전에 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <main 판본>`을 실행한다. 변수가 없으면 HELD, 실패하면 main 전에 멈춘다. `migrate.yml`을 지웠다. | [릴리스 시험](../verification/check_team_release.py)의 가짜 `vercel`로 보류, 실패(도구의 거절 문구 출력), 직접 적용한 판본, 적용→PR→배포 순서, 실행 권한만 바뀐 경우, 판본 없는 보류 해제를 확인했고 가짜 소유자 주소의 비밀번호가 출력에 없었다. |
 | [서버 시작 훅](../src/instrumentation.ts)이 요청을 받기 전에 `LQ_NEON_*`을 프로세스 환경에서 지운다. | [소유자 변수 검사](../verification/check-owner-variables.mjs): 훅이 `LQ_NEON_*`만 지우고 `DATABASE_URL`은 남기며, `src`에서 이 변수를 읽는 파일은 훅뿐이고, 운영 명령은 소유자 연결 모듈로만 읽으며, 빌드에 `instrumentation.js`가 있다. [빌드 검사](../verification/check-private-build.mjs)의 합성 값 목록에 `LQ_NEON_*` 다섯 개를 넣었다. |
 | 인프라·운영 보안 정본, 조정자 안내, 운영 DB 변경·코스 등록 스킬, 운영자 안내서의 첫 최고관리자 등록, 키 관리 정본을 새 절차로 고치고 SQL 편집기·GitHub 비밀값 경로를 이전 경로로 돌렸다. Mac Storage Guardian 정리 목록을 [로컬 산출물 보관](../INFRASTRUCTURE-MIGRATION-CANON.md#mac-storage-guardian-정리-목록)에 넣었다. | `check:docs` 통과. 실제 `vercel env run`은 실행하지 않았다(운영 변수를 읽는다). |
+
+## 참가자 AI 코스 도구 (기획안 S3·S4)
+
+2026-12-06. product가 넣은 PRD LQ-02(#247)의 권한 범위를 따라 만들었다. 규칙은 [권한과 도구](../USER-LLM-CANON.md#권한과-도구)에 적었다. 사용자 지시로 MCP 연동을 따로 기술 검토하는 동안 이 변경은 배포하지 않는다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| 참가자 리소스가 `quest:read` 또는 `quest:read quest:join` 토큰을 받는다. 승인 요청 범위는 순서와 관계없이 받고 그 순서로 저장한다. 연결 화면의 `scopes`가 권한마다 한 항목이다. 발견 문서 두 곳이 `quest:join`을 알린다. | [MCP 검사](../verification/check_mcp_lab.py): 두 순서 모두 연결 화면으로 가고 `scopes`가 `["quest:read", "quest:join"]`, `quest:join` 하나와 `quest:read cms:draft`는 `invalid_scope`, `quest:read cms:draft` 토큰은 403. 공식 SDK가 도구 다섯 개와 읽기 표시를 본다. |
+| [도구](../src/features/quest-mcp/server/course-tools.ts) `find_courses`·`get_course`·`check_plan`·`join_course`와 [조회](../src/entities/quest/server/mcp-course-repository.ts). 값은 [코스 사실](../src/entities/quest/course-facts.ts). `join_course`는 `quest:join`이 없으면 도구가 돌기 전에 403과 필요한 범위. 미션 수락과 같은 시간당 상한, `check_plan`은 시간당 60번. | [코스 도구 검사](../verification/check_mcp_courses.py): 코스 카드와 같은 장소 수·주소, 참가 전 장소 이름 없음, 없는 ID `UNKNOWN_COURSE`, 이름을 ID로 보낸 요청 거절, 걸은 길이 없는 코스의 제한 시간 합 비교, 읽기 토큰의 참가 403과 `scope="quest:read quest:join"`, 참가 두 번에 참가 행 1개·미션 0건, 참가 뒤 다음 미션 장소. 로컬 운영 빌드의 `check-web` 웹 단계 통과. |
+| [돌아올 주소](../src/shared/server/web-session/return-path.ts)가 `/account/connect?<질의>`를 받는다(product 요청). | 로그인 뒤 연결 화면으로 돌아온다. |
+
+## 참가자 AI의 개인 코스 (기획안 4단계)
+
+2026-12-06. 사용자 결정, 세부는 조정자 결정이다. PRD LQ-02의 "사용자 결정 대기" 문장을 규칙으로 바꾸고 [개인 코스](../USER-LLM-CANON.md#개인-코스)에 도구·한도·답·화면 계약을 적었다. MCP 기술 검토가 끝나기 전이라 배포하지 않았다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| 마이그레이션 048: `personal_courses`(비공개 프로그램, 계정, 코스, 요청 해시, 출처 `assist-mcp`, 클라이언트 이름), `begin_personal_course`(같은 요청은 같은 코스, 한국 날짜 하루 3개, 계정 행 잠금), 계정을 닫으면 행을 지우고 코스 발급을 멈추는 트리거. 웹 역할은 표 읽기와 그 함수 실행만. | 마이그레이션 시험이 빈 DB·기준선 DB·편집기 단계에서 같은 스키마로 049(시험 파일)까지 적용했다. |
+| [개인 코스](../src/entities/quest/server/personal-course.ts): 공개 장소·현장 확인 특징만 받고, 걷는 거리는 코스 조합기의 시내 격자, 제한 시간은 등록과 같은 식(`missionSeconds`), 장소 3~12곳·한 지역·같은 장소 한 번·정류장 절반·걷기 300~6,000m·시간 예산을 본 뒤 CMS와 같은 `checkMissionSpec`과 `publishCourse`로 한 트랜잭션에 저장. 도구 `find_places`·`create_personal_course`(권한 `course:personal`). 격자와 식은 원천 파이프라인의 것이라 MCP 경로가 넘겨준다. | [개인 코스 검사](../verification/check_mcp_personal.py): 17개 코스를 등록한 일회용 앱에서 합성 계획 100개 가운데 규칙을 지킨 30개만 비공개 프로그램·참가자 1명·코스가 됐고 프로그램 수가 30만 늘었다. 없는 ID 10개는 `UNKNOWN_PLACE`, 확인 안 한 특징은 `UNVERIFIED_FEATURE`, 나머지는 `RULE_FAILED`와 해당 코드였다. 첫 미션 제한 시간 13분(첫 장소 500m 식), 같은 계획 다시 보내면 같은 코스, 하루 네 번째 `DAILY_LIMIT`, 권한 없는 토큰 403, 다른 참가자의 참가 `UNKNOWN_COURSE`, 계정을 닫자 행 0개·발급 멈춤. 웹 단계 전체 통과. |
+| `GET /api/me/personal-courses`, `participantCourses`의 `personal`. 공개 순위는 공개 프로그램만 세어 빠지고, 동네 도장은 등록 코스 이름으로 찾아 받지 않으며, 겨루기는 같은 프로그램 참가자끼리라 들어올 사람이 없다. | [접근 검사](../verification/check_access.py)에서 다른 참가자의 세션은 자기 빈 목록만 받는다. |
+
+## MCP 기술 검토 반영
+
+2026-12-06. 사용자 지시("MCP는 처음 만들어 보는 거니까 기술검토 하고 진행해")로 받은 독립 검토의 목록을 순서대로 고쳤다. 규칙은 [기술 검토 반영](../USER-LLM-CANON.md#기술-검토-반영-2026-12-06)에 적었다. 운영 주소에서는 MCP가 꺼져 있다(`LOCATIONQUEST_MCP`, 켜는 일은 사용자 결정).
+
+| 고친 것 | 확인(로컬 운영 빌드의 `check-web` 웹 단계) |
+| --- | --- |
+| H1: 동의 전에는 어떤 잘못도 앱 주소로 보내지 않고 연결 화면에 보인다. 연결 화면은 돌아갈 호스트를 맨 위에, 앱 이름을 "확인하지 않음"으로, 알려지지 않은 호스트·이 컴퓨터 주소에 경고(product 화면은 최소로 고쳤다). 사칭 이름·방향 제어 문자 등록 거절. | [MCP 검사](../verification/check_mcp_lab.py): 잘못 일곱 가지가 모두 연결 화면으로 가고 동의 조회가 400과 코드, `Claude`·`ChatGPT for you`·`LocationQuest 공식`·U+202E 이름 거절. [연결 화면 검사](../verification/check_ai_connect_screen.py): 잘못된 요청이 화면에 남고 호스트가 이름보다 먼저 나온다. |
+| H2·L2·L3: 토큰은 클라이언트마다, 등록은 넉넉히 통신망마다 세고 같은 이름·주소는 같은 클라이언트. 429에 `Retry-After`. MCP 401만 통신망마다 센다. 다른 인증 방식은 `none`으로 답한다. | 같은 이름·주소의 두 번째 등록이 같은 ID와 `none`. |
+| M1: 바로 앞 갱신 토큰이 60초 안에 다시 오면 새 쌍, 더 새 토큰을 쓴 뒤면 끊기([049](../db/migrations/049_mcp_review_fixes.sql)). M3: 응답마다 `iss`, 발견 문서에 표시. M5: 이 컴퓨터 주소는 포트 무관. | 동시 갱신 두 번째가 새 쌍을 받고 연결이 남았고, 더 새 토큰 뒤 옛 토큰은 연결을 끊었다. 거절·승인 응답에 `iss`. 포트만 다른 주소는 받고 경로가 다르면 거절. |
+| M7: 유효한 토큰이나 바꾸지 않은 승인 코드가 남은 연결만, 20개씩 이어 읽기, 모두 끊기. L1: 주지 않는 권한이 섞인 토큰은 401. L6: 평문 토큰이 인가 표 어디에도 없는지 본다. L8: 보호 리소스 문서를 루트에도. S3·M2: 도구별 필요 권한을 SDK 전에 확인, 모자라면 403과 그 도구의 권한 전체, 거절은 `rejected`와 다음 할 일 한 줄, 도구마다 `_meta.securitySchemes`, 동의에서 참가를 끄면 읽기만 승인. | 모두 끊기 뒤 목록 `{"connections": [], "next": null}`, 섞인 권한 토큰 401, 루트 문서가 `/mcp` 문서와 같다. 참가자 코스 도구·개인 코스 검사도 그대로 통과. |
+
+남은 것(정본에 적음): CIMD(M4), `outputSchema`(L5), 2026-07-28 형식 시험(L11), `check_plan` HMAC 서명, ChatGPT `_meta["mcp/www_authenticate"]`, 연결 화면의 SNS 로그인·익명 안내·참가 끄기 스위치(product), 운영 MCP(S5)와 H3. S5는 시작한 부분을 브랜치에 넣지 않고 따로 두었다.
+
+## 운영 DB 백업 명령
+
+2026-12-06. cms 요청이다. `backup-database.py`와 `copy-evidence.mjs`가 [소유자 연결 규칙](../scripts/owner-connection.mjs)대로 `LQ_NEON_DATABASE_URL_UNPOOLED`를 먼저 쓰고 주소를 출력하지 않는다. 운영 명령은 `vercel env run -e production -- python3 scripts/backup-database.py <저장소 밖 파일.dump>`와 `vercel env run -e production -- node scripts/copy-evidence.mjs save <저장소 밖 폴더의 절대 경로>`다([백업과 복원](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)). [백업 검사](../verification/check_backup.py)가 `VERCEL=1`, 풀 연결 가짜 `DATABASE_URL`, 일회용 DB의 `LQ_NEON_DATABASE_URL_UNPOOLED`로 그 DB를 백업했고 가짜 비밀번호가 출력에 없었다. 운영 실행은 조정자가 한다.
+
+## 운영 백업의 PostgreSQL 판본과 열 판본
+
+2026-12-06. 조정자가 운영 백업을 직접 돌리자 이 맥의 기본 `pg_dump` 16.13이 운영 Neon 18.7에 `server version mismatch`로 멈췄고, `postgresql@18`로 받은 덤프(559,672바이트)는 복원 확인에서 `unrecognized parameter "pg_attver"`로 멈췄다. 덤프의 스키마를 읽어 보니 `ALTER TABLE ONLY … ALTER COLUMN … SET (pg_attver=…)`가 열 433개에 있었다. PostgreSQL 18.7이 열 판본을 `attoptions`의 내부 값으로 두고(18.7 릴리스 노트, CVE-2026-6460), 18.7의 `pg_dump`는 이 값을 빼지만(`REL_18_STABLE`의 `pg_dump.c`) 이 맥의 18.3은 그대로 적는다. Neon 설정이 아니고 서버와 도구의 부 판본 차이다. 규칙은 [로컬 PostgreSQL 판본](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-postgresql-판본)과 [열 판본](../INFRASTRUCTURE-MIGRATION-CANON.md#열-판본-pg_attver)에 적었다. PRD LQ-06·백업 조항은 판본을 정하지 않아 고치지 않았다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| [백업 명령](../scripts/backup-database.py)이 서버의 `server_version`을 읽어 `postgresql@<주 판본>`의 도구를 쓰고, 복원 확인은 덤프 머리말의 원본 주 판본으로 띄운 일회용 DB에서 한다. 스키마는 SQL로 풀어 `pg_attver`만 빼고 넣은 뒤 행과 post-data는 `pg_restore`로 넣는다. 도구가 서버보다 낮은 부 판본이면 한 줄로 알리고 복원 결과에 뺀 수를 적는다. `copy-evidence.mjs`는 Node `pg` 드라이버만 써서 바꿀 것이 없다. | [백업 검사](../verification/check_backup.py): 일회용 18 DB의 카탈로그에 `pg_attver`를 써서 만든 덤프를 그대로 `pg_restore`하면 같은 오류로 멈추고 백업 명령은 `열 판본(pg_attver) 2개를 뺐습니다`로 통과했다. 일회용 16 DB는 `PostgreSQL 16에 복원했습니다`, `LOCATIONQUEST_PG_MAJOR=99`는 `PostgreSQL 99 도구가 없습니다.`로 멈췄다. |
+| 시험 기본값을 운영과 같은 18로: [PostgreSQL 시험](../verification/check-postgres.py)의 `PG_MAJOR`(기본 18, `LOCATIONQUEST_PG_MAJOR`로 바꿈)가 모든 시험의 `PATH` 앞에 `postgresql@18`을 둔다. [루비얀카 제한 환경](../verification/native-postgres.mjs)도 18을 쓰고, 18의 `initdb`가 읽는 `/opt/homebrew/share/postgresql@18`을 읽기 허용에 더했다(없으면 제한 환경에서 `initdb`가 실패했다). ADR·루비얀카 절차·인계·마이그레이션 README·인프라 정본의 판본 표기를 18로 고쳤다. | 이 맥의 PostgreSQL 18.3에서 `workflow:db`(관측 16개 참), `workflow:test`(작업 커밋·develop·main 통과와 결함 후보 거절), 마이그레이션 도구 시험, 전체 `check:web`(Chrome 포함, 268초, 최대 RSS 767MB)이 통과했다. 16에서만 되던 것은 없었다. |
+
+조정자가 돌릴 명령(배포 뒤 기준 폴더): 이미 받은 덤프의 복원 확인은 `python3 scripts/backup-database.py <덤프 파일>`, 새 백업은 `vercel env run -e production -- python3 scripts/backup-database.py <저장소 밖의 새 파일.dump>`이다. 이 맥의 `postgresql@18`을 18.7로 올리면 `pg_dump`가 열 판본을 적지 않는다.
+
+## 배포 대기 시험의 죽은 배포 폴더
+
+2026-12-06. [배포 대기 시험](../verification/check_team_queue.py)을 이 맥에서 직접 돌리면 3단계(기다리다 죽은 배포의 폴더를 다음 배포가 지움)에서 `prunable` 작업 폴더가 남아 실패했다. macOS 임시 폴더의 `/var`는 `/private/var`로 가는 링크인데 git은 작업 폴더를 링크를 푼 실제 경로로 적어, `ship.sh`가 `$TEAM/runs/…/ship`을 찾는 식이 맞지 않았다. 배포 단계에서는 팀 상태 폴더에 링크가 없어 드러나지 않았다. [공통 스크립트](../.agents/team/common.sh)가 `TEAM`을 실제 경로(`pwd -P`)로 바꾼다. 대기·릴리스·실행 폴더 시험이 이 맥에서 직접 통과했다.

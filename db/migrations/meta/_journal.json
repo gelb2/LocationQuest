@@ -330,6 +330,27 @@
       "when": 1796495904820,
       "tag": "047_place_features",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796502545224,
+      "tag": "048_personal_courses",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796503261730,
+      "tag": "049_mcp_review_fixes",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796504742290,
+      "tag": "050_feature_missions",
+      "breakpoints": true
     }
   ]
 }

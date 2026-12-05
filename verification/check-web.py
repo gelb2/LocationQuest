@@ -443,6 +443,7 @@ def verify(port):
             assert status == 200 and "미션 열기" in inbox and 'href="/quests/' + issue + '"' in inbox
             assert "미션 수락" not in inbox
             check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, fixture_id("player"), cookie, (app_log, db_log))
+            from check_mcp_courses import check_mcp_courses; check_mcp_courses(request, query, origin, fixture_id("morning"))
             from check_ai_connect_screen import check_ai_connect_screen; check_ai_connect_screen(request, origin, cookie)
             obsolete = "/api/quests/" + issue + "/hint"
             before_writes = writes()
@@ -588,7 +589,10 @@ def verify(port):
             check_anonymous_accounts(request, query, fixture_id, oidc, (app_log, db_log))
             check_area_course(query, guarded_node, owner_env, fixture_id("visitor"))
             from check_all_courses import check_all_courses; check_all_courses(request, query)
+            from check_demo_data import check_demo_data; check_demo_data(request, query, guarded_node, owner_env, local_database_url(WEB_ROLE))
             from check_course_address import check_course_address; check_course_address(request)
+            from check_mcp_personal import check_mcp_personal; check_mcp_personal(request, query, origin)
+            from check_personal_screens import check_personal_screens; check_personal_screens(request, query, origin, cookie)
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,
@@ -625,10 +629,13 @@ def verify(port):
             from check_job_runs import check_job_runs; check_job_runs(request, query, origin, cookie, fixture_id, PG["create_inspection_fixture"], guarded_node, worker_env, psql, PG["ENV"], WEB_ROLE)
             from check_place_batches import check_place_batches; check_place_batches(request, query, origin, cookie, fixture_id)
             from check_features_composer import check_features_composer; check_features_composer(request, query, origin, cookie, fixture_id, psql, PG["ENV"], WEB_ROLE)
+            from check_feature_missions import check_feature_missions; check_feature_missions(request, query, origin, cookie, fixture_id)
+            from check_rule_candidates import check_rule_candidates; check_rule_candidates(request, query, origin, cookie, fixture_id)
             from check_program_invites import check_program_invites; check_program_invites(request, query, origin, cookie, fixture_id)
             from check_program_reports import check_program_reports; check_program_reports(request, query, origin, cookie, fixture_id)
             from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE)
             from check_cms_acceptance import check_cms_acceptance; check_cms_acceptance(request, query, fixture_id, WEB_ROLE, inspect_oidc_photo, test_photo(1300), [app_env[k] for k in ("LOCATIONQUEST_OPERATOR_KEY", "LOCATIONQUEST_OFFER_KEY", "LOCATIONQUEST_OIDC_CLIENT_SECRET", "LOCATIONQUEST_OIDC_COOKIE_KEY", "LOCATIONQUEST_LOCAL_SECRET", "DATABASE_URL")], WORKER_ROLE)
+            if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1": subprocess.run(["node", "verification/check-sign-out.mjs", str(port), fixture_id("acceptance entry program")], cwd=ROOT, check=True, timeout=60)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"

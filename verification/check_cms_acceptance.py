@@ -126,7 +126,7 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
         assert answer(call("POST", f"/api/admin/source-candidates/{identifier}", place["cookie"], decision), 200)["outcome"] == "published"
     steps.append("원천 파일 2개 올리기·해시·원래 행 보기·현장 확인 승인")
     assert "인수 시험 소공원" in call("GET", "/admin/places?q=" + quote("인수 시험"), place["cookie"])[1]
-    steps.append(check_operator_lists(call, query, place, publisher, player["account"]))
+    steps.append(check_operator_lists(call, query, place, publisher, player))
 
     # 4. The program, by its name, before the course that runs in it.
     program = fixture_id("acceptance program")

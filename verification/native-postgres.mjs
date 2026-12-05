@@ -2,10 +2,13 @@ import { accessSync, constants, existsSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const brewBins = ['/opt/homebrew/bin', '/usr/local/bin'];
-const pg16Bins = ['/opt/homebrew/opt/postgresql@16/bin', '/usr/local/opt/postgresql@16/bin'];
+// The production Neon's major version, as verification/check-postgres.py uses.
+const pgMajor = process.env.LOCATIONQUEST_PG_MAJOR ?? '18';
+const pgBins = ['/opt/homebrew', '/usr/local'].map(prefix => `${prefix}/opt/postgresql@${pgMajor}/bin`);
 const systemReadRoots = ['/System/Library', '/usr/lib', '/usr/share', '/private/var/db/timezone'];
+// PostgreSQL 18 reads its share files through Homebrew's linked share/postgresql@18 folder.
 const brewReadRoots = ['/opt/homebrew', '/usr/local'].flatMap(prefix =>
-  ['Cellar', 'opt', 'lib', 'Frameworks'].map(name => join(prefix, name)));
+  ['Cellar', 'opt', 'lib', 'Frameworks', `share/postgresql@${pgMajor}`].map(name => join(prefix, name)));
 const shells = ['/bin/sh', '/bin/bash'];
 const systemFiles = ['/', '/dev/null', '/dev/urandom', '/dev/random', '/private/etc/passwd',
   '/private/etc/group', '/private/etc/localtime', ...shells];
@@ -28,7 +31,7 @@ export function nativePostgresCommand(scratch) {
   const pythonLauncher = available([...brewBins.map(path => join(path, 'python3')), '/usr/bin/python3'], 'Python 3');
   const pythonApp = join(dirname(pythonLauncher), '../Resources/Python.app/Contents/MacOS/Python');
   const python = existsSync(pythonApp) ? realpathSync(pythonApp) : pythonLauncher;
-  const pgBin = dirname(available(pg16Bins.map(path => join(path, 'initdb')), 'PostgreSQL 16'));
+  const pgBin = dirname(available(pgBins.map(path => join(path, 'initdb')), `PostgreSQL ${pgMajor}`));
   const postgres = ['initdb', 'postgres', 'pg_ctl', 'psql'].map(name => realpathSync(join(pgBin, name)));
   // Only paths owned by this attempt and installed runtimes are visible to the verifier.
   const allow = (operation, kind, paths) => `(allow ${operation} ${paths.map(path =>
@@ -54,6 +57,7 @@ export function nativePostgresCommand(scratch) {
     HOME: root,
     TMPDIR: root,
     LOCATIONQUEST_TEST_DB_ROOT: root,
+    LOCATIONQUEST_PG_MAJOR: pgMajor,
     LANG: 'C',
     LC_ALL: 'C',
     PYTHONDONTWRITEBYTECODE: '1',

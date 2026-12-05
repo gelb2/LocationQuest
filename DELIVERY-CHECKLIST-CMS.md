@@ -1,6 +1,6 @@
 # CMS 납품 점검표
 
-[PRD LQ-07](PRD.md#첫-시험-범위) · [운영 CMS·계정 정본](OPERATOR-SECURITY-CANON.md) · [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기) · [작업 기록](evidence/cms-record.md)
+[PRD LQ-07](PRD.md#첫-시험-범위) · [운영 CMS·계정 정본](OPERATOR-SECURITY-CANON.md) · [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 인수인계서](OPERATIONS-HANDOVER.md) · [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기) · [작업 기록](evidence/cms-record.md)
 
 운영 CMS를 넘기기 전에 이 표의 기능을 확인한다. 자동 검사는 `npm run check:web`이 맥미니의 일회용 PostgreSQL과 로컬 Next.js 운영 빌드에서 실행한다. 아래 [전 흐름 인수 시험](#전-흐름-인수-시험)이 역할마다 처음부터 끝까지 한 번에 따라가고, 기능별 검사가 거절 조건과 경계를 따로 본다.
 
@@ -15,7 +15,7 @@
 | 프로그램 등록 · 참가자 등록 | 게시자 · 최고관리자 | `/admin/programs` · `/api/admin/programs`, `/participants` | [프로그램 검사](verification/check_program_admin.py), 인수 시험 |
 | 원천 파일 올리기, 후보 승인·제외, 새 판본 비교, 빠진 공개 장소 표시 | 장소 관리자 | `/admin/sources` · `/api/admin/sources`, `/api/admin/source-candidates/{id}` | [원천 자료 시험](verification/check_source_pipeline.py), 인수 시험 |
 | 장소 제보 검수, 장소 공개·수정·새 발급 중지, 판본 이력 | 장소 관리자 | `/admin/places` · `/api/place-submissions`, `/api/admin/places/{id}/availability` | [장소 검사](verification/check_place_api.py), [편집 시험](verification/check_cms_editing.py) |
-| 공개 장소 이름 찾기·100곳씩 넘기기·전체 수, 먼저 들어온 제보부터 검수, 게시한 코스 50개씩 넘기기 | 장소 관리자 · 편집자·게시자 | `/admin/places?q=…&after=…`, `/admin/quests?after=…` | [운영 목록 검사](verification/check_operator_lists.py), 인수 시험 |
+| 공개 장소 이름 찾기·100곳씩 넘기기·전체 수, 먼저 들어온 제보부터 검수, 게시한 코스 50개씩 넘기기, 참가자가 고칠 장소 찾기·넘기기 | 장소 관리자 · 편집자·게시자 · 참가자 | `/admin/places?q=…&after=…`, `/admin/quests?after=…`, `/places/report?q=…&after=…` | [운영 목록 검사](verification/check_operator_lists.py), 인수 시험 |
 | 코스 초안 만들기·고치기·폐기, 원천 후보로 초안, 출처, 저장 이력, 저장하지 못한 입력 | 편집자 | `/admin/quests` · `/api/admin/quest-drafts`, `/api/admin/source-candidates/draft` | [퀘스트 CMS 검사](verification/check_quest_cms.py), 편집 시험, 원천 자료 시험 |
 | 게시 전 확인 목록, 미리보기 해시로 게시, 코스 새 발급 중지·재개 | 게시자 | `/admin/quests/{id}` · `/preview`, `/publish`, `/api/admin/quest-courses/{id}/availability` | 편집 시험, 퀘스트 CMS 검사, 인수 시험 |
 | 장소가 바뀐 코스를 같은 순서의 새 판본으로 다시 열기 | 게시자 | `/admin/places` · `/api/admin/quest-courses/{id}/edition` | [코스 새 판본 검사](verification/check_course_edition.py) |
@@ -26,6 +26,7 @@
 | 매시 예약 작업 기록, 검사가 네 번 실패한 사진 다시 검사 | 최고관리자 · 사진 심사자 | `/admin/jobs` · `POST /api/admin/submissions/{id}/inspection` | [예약 작업 검사](verification/check_job_runs.py) |
 | 새 판본에서 빠진 공개 장소의 영향 보기와 일괄 새 발급 중지 | 장소 관리자 | `/admin/sources/{판본}` · `POST /api/admin/places/availability-batch` | [일괄 중지 검사](verification/check_place_batches.py) |
 | 장소 특징 확인, 규칙으로 코스 짜기 | 장소 관리자 · 편집자 | `/admin/places/{id}`, `/admin/quests/compose` · `/api/admin/places/{id}/features`, `/api/admin/sources/compose` | [특징·조합기 검사](verification/check_features_composer.py) |
+| 특징의 원천 파일과 확인 상태(자료만·위치 일치·두 자료 일치·현장 확인), 특징 미션, 규칙 미션 후보 | 장소 관리자 · 편집자 · 게시자 | `/admin/places/{id}`, `/admin/quests/{id}` · `/api/admin/quest-drafts/{id}/candidates` | [특징 미션 검사](verification/check_feature_missions.py), [규칙 후보 검사](verification/check_rule_candidates.py) |
 | 프로그램 초대 코드 | 최고관리자 · 참가자 | `/admin/programs`, `/account/join` · `/api/admin/programs/{id}/invites` | [초대 코드 검사](verification/check_program_invites.py) |
 | 프로그램 운영 보고서와 CSV | 게시자 · 최고관리자 | `/admin/reports` · `GET /api/admin/reports/program` | [보고서 검사](verification/check_program_reports.py), 인수 시험 |
 | 운영 점검(서버 설정 이름·형식, DB 판본, 웹·사진 검사기 연결 분리, 사진 검사 지연) | 최고관리자 | `/admin/system` | 인수 시험, 역할별 검사 |
@@ -57,9 +58,8 @@
 - OpenID Connect 운영 로그인은 합성 인가 서버로만 시험했다. 실제 공급자가 `LOCATIONQUEST_OPERATOR_OIDC_ACR`에서 다중 인증을 강제하는지는 공개 시험 전에 확인한다.
 - 운영 첫 시험은 운영팀 하나를 전제로 한다. 역할은 프로그램과 관계없이 서비스 전체에 적용된다. 여러 조직에 운영 역할을 주려면 프로그램별 운영 범위를 먼저 만든다.
 - 운영 MCP(`preview_draft`·`save_draft`)는 아직 없다. 만들 때 지킬 것은 [운영 MCP 초안 계약](OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)이다.
-- 저장하지 못한 편집 입력은 로그아웃해도 그 탭의 `sessionStorage`에 남고, 다시 로그인해 편집 화면을 열 때 지워진다. 다른 계정이 그 탭에서 복원할 수는 없다.
+- 저장하지 못한 편집 입력은 `로그아웃` 단추를 누르면 그 탭에서 지워진다. 화면 스크립트가 오기 전에 누르거나 다른 탭에서 로그아웃하면 남고, 다시 로그인해 편집 화면을 열 때 지워진다. 어느 경우든 다른 계정이 복원할 수는 없다.
 - 운영자 본인이 비밀번호를 바꾸는 화면은 없다. 복구코드로 새 비밀번호를 정한다.
-- 참가자가 장소 수정 제안에서 고르는 공개 장소 목록(`/places/report`)은 이름순 200곳까지다. 운영 목록과 같은 찾기·넘기기는 그 화면에 아직 없다.
 - Vercel 프리뷰 배포와 운영 배포의 자격 분리, 운영 DB의 로그 매개변수 설정은 운영 후보에서 확인할 항목으로 남아 있다. [DB 연결과 운영 출시](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)
 
 ## 운영 이전 시 할 일

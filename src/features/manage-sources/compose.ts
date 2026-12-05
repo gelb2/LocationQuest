@@ -1,7 +1,7 @@
 // 정본: [코스 조합기](../../../SOURCE-PIPELINE-CANON.md#코스-조합기)
 import 'server-only'
 import { createHash } from 'node:crypto'
-import { walk } from './walk'
+import { walk } from '@/entities/quest/walk'
 
 export { difficultyOf as courseDifficulty }
 

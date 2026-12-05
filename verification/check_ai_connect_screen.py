@@ -29,9 +29,12 @@ def check_ai_connect_screen(request, origin, cookie):
     assert status == 200 and "로그인한 뒤 연결합니다" in text and "연결하기" not in text
     status, text = page("/account/connect?" + query.replace(client, "lqc_" + "z" * 32), Cookie=cookie)
     assert status == 200 and "연결 요청을 확인하지 못했습니다" in text and "연결하기" not in text
-    # A known client with a bad request goes back to it as an OAuth error, as the authorization address does.
-    status, headers, _ = request("GET", "/account/connect?" + query.replace("S256", "plain"), Cookie=cookie)
-    assert status in (303, 307) and headers.get("location", headers.get("Location", "")).startswith(CALLBACK + "?error=invalid_request")
+    # A known client with a bad request is shown here too: nothing goes back to an address a request names before consent (H1).
+    status, text = page("/account/connect?" + query.replace("S256", "plain"), Cookie=cookie)
+    assert status == 200 and "연결 요청을 확인하지 못했습니다" in text and "연결하기" not in text
+    # The host the answer goes to comes first; this computer's address gets a warning.
+    status, text = page("/account/connect?" + query, Cookie=cookie)
+    assert text.index("127.0.0.1:49090") < text.index("화면 시험 앱") and "이 컴퓨터의 프로그램으로 돌아갑니다" in text and "확인하지 않음" in text
 
     status, _, body = request("POST", "/api/oauth/consent", json.dumps({"query": query, "allow": True}), Cookie=cookie, Origin=origin,
                               **{"Content-Type": "application/json"})

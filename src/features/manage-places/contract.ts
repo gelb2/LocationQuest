@@ -40,7 +40,9 @@ export interface PlaceFeature {
   kind: 'facility' | 'stream' | 'stop_number' | 'view' | 'sunset'
   value: string
   source: string
-  status: 'unverified' | 'field_check'
+  status: 'unverified' | 'location_matched' | 'second_source' | 'field_check'
+  /** The files it was read from: dataset number, title, record and SHA-256. None for a feature added on site. */
+  sources: { dataset: string; title: string; record: string; sha256: string }[]
   checkedAt: string | null
   checkedBy: string | null
   checkNote: string | null
