@@ -22,4 +22,4 @@ with W.PG["disposable_database"]() as sock, W.disposable_web_issuer() as oidc:
     app = subprocess.Popen(["node", "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", PORT], cwd=ROOT, env=env)
     work = subprocess.Popen(["sh", "-c", "while sleep 1; do node scripts/process-evidence-jobs.mjs; done"], cwd=ROOT, env={k: v for k, v in env.items() if k in ("PATH", "LOCATIONQUEST_LOCAL_FILES", "LOCATIONQUEST_EVIDENCE_DATABASE_URL")}, stdout=subprocess.DEVNULL)
     try: app.wait()
-    finally: work.terminate(); app.terminate()
+    finally: work.terminate(); app.terminate(); Path("/tmp/locationquest-sock-" + PORT).unlink(missing_ok=True)

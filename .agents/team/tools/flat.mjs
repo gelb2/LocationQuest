@@ -1,6 +1,9 @@
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 const b = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal'] });
+// Close Chrome on a failure, Ctrl-C or SIGTERM too: a killed Chrome leaves its code-sign clone folder behind.
+const quit = (code, error) => { if (error) console.error(error); b.close().catch(() => {}).finally(() => process.exit(code)); };
+process.once('SIGINT', () => quit(130)); process.once('SIGTERM', () => quit(143)); process.once('uncaughtException', error => quit(1, error));
 const shots = [];
 for (const [q, zoom] of [['region=gyeongan', 0], ['spot=37.4105,127.2572&name=.', 2], ['region=taejeon', 1], ['region=namhansanseong', 1]]) {
   const p = await b.newPage({ viewport: { width: 1280, height: 760 } }); p.on('pageerror', e => console.log('ERR', e.message));

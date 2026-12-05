@@ -148,6 +148,31 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 1. 저장소의 조각을 `.json.gz`만 둔다. 광주시 전체 약 27MB다. `DecompressionStream`이 없는 브라우저(iOS 16.4 미만)는 지도를 열지 못한다.
 2. 그래도 넘으면 조각을 Vercel Blob 공개 저장소로 옮긴다. 읽기는 비밀값 없는 공개 주소로, 쓰기는 조정자의 게시 단계에서만 한다. 같은 이름·캐시 규칙을 쓰고, CSP가 있는 화면은 `connect-src`에 그 주소를 더한다.
 
+## 로컬 산출물 보관
+
+2026-12-05 사용자 지시로 HeavyMach 1·2와 MachDefense의 규칙(허브의 `tools/maintenance`와 작업 지침의 로컬 산출물 보관 절)을 LocationQuest 팀 배포 도구에 적용했다. 분류마다 이 맥에 1GB까지 둔다. 분류는 리포트·검증 자료(실행 로그, 캡처, 측정)와 빌드(`.next`, game-map/dist, `public/game-map`)이고 기준 폴더와 모든 작업 폴더를 합산한다.
+
+- [배포 스크립트](.agents/team/ship.sh)와 [보류 해제 스크립트](.agents/team/unhold.sh)는 실행마다 `<팀 상태 폴더>/runs/<역할>-<시각>-<PID>/`를 만든다. 로그와 임시 파일(`TMPDIR`)이 여기 모인다. 브라우저 프로필, 일회용 DB, 빌드 중간물, 릴리스 스크립트의 임시 파일도 `TMPDIR`을 따른다.
+- 성공·실패·Ctrl-C·SIGTERM 뒤 로그는 역할의 `log-<역할>/last-success` 또는 `last-failure` 하나로 남고 이전 것을 대신한다. 실행 폴더는 그 실행이 띄운 프로세스가 남아 있지 않으면 지운다. 남아 있으면 PID를 출력하고 폴더를 둔다. SIGTERM은 진행 중인 단계가 끝난 뒤 처리한다.
+- 끝날 때 [보관 도구](.agents/team/tools/retention.py)가 두 분류의 바이트를 출력한다. 상한을 넘으면 다시 만들 수 있는 것부터 오래된 순서로 지운다. 빌드는 `.next/cache`, game-map/dist, `.next`, `public/game-map` 순서, 리포트는 오래된 파일부터다. 한 시간 안에 바뀐 것은 다른 세션이 쓰는 중으로 보고 남긴다. 끝난 실행의 폴더는 바로 지운다. 배포한 작업 폴더의 `.next/cache`가 300MB를 넘으면 지운다.
+- 지우지 않는 것: 소스와 Git이 추적하는 파일, Git이 무시하지 않는 빌드 폴더, 미커밋 작업, `game-map/.terrain-cache` 원천 자료, DB, 다른 역할이 쓰는 중인 폴더, 역할마다 마지막 성공·실패 로그.
+
+[시험](verification/check_team_artifacts.py)은 일회용 저장소에서 성공·실패·Ctrl-C·SIGTERM과 프로세스가 남은 경우, 상한 초과 정리를 확인한다.
+
+## 검사 브라우저
+
+검사와 팀 도구가 띄운 Chrome·Chromium은 성공·실패·중단 어느 경우에도 닫는다. `finally`에서 `browser.close()`로 닫고, Ctrl-C·SIGTERM·처리하지 못한 오류에서도 닫은 뒤 끝낸다. 강제 종료(`kill -9`)는 정상 종료가 실패했을 때 기록한 PID에만 쓴다. 사용자나 다른 세션의 Chrome은 닫지 않는다. 설치된 Google Chrome은 띄울 때마다 `com.google.Chrome.code_sign_clone` 폴더를 만들고, 깨끗하게 닫히지 않으면 그 폴더와 `playwright_chromiumdev_profile-*` 프로필 폴더가 남는다. 2026-12-05 조정자가 226개가 쌓인 것을 확인했다.
+
+검사는 [공통 실행](verification/browser.mjs)으로 Playwright의 headless Chromium(Chrome Headless Shell)을 띄운다. 처음 한 번 `node node_modules/playwright-core/cli.js install --only-shell --no-remove chromium`으로 받는다. GPU 결과에 의존하는 것만 설치된 Chrome을 쓴다.
+
+| 브라우저 | 스크립트 | 이유 |
+| --- | --- | --- |
+| Playwright Chromium | `check-browser.mjs`, `check-taps.mjs`, `check-far-offer.mjs`, `check-sound.mjs`, `check-sound-moments.mjs`, `check-photo-evidence.mjs`, `check-map-browser.mjs` | 화면 조작, 소리 렌더, 사진 처리, 소프트웨어 WebGL로 충분하다. |
+| 설치된 Chrome | `check-map-frames.mjs`, `check-phone.mjs` | 3D 지도의 프레임 시간을 Metal GPU에서 잰다. |
+| 설치된 Chrome | `game-map/tools/capture.mjs`, `.agents/team/tools/app.mjs`, `regions.mjs`, `flat.mjs` | 3D 지도의 화면을 GPU로 그려 보고 판단한다. 실패·신호에서도 닫도록 했다. |
+
+배포 스크립트는 `check:web` 뒤 테스트가 띄운 브라우저·DB 프로세스와 남은 프로필 수를 출력한다. 실행 폴더를 지울 때도 같은 것을 다시 확인한다.
+
 ## 2. 첫 운영 방식과 공급사 의존성
 
 - **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 예약 실행은 만료 상태 정리·수입·백로그 처리에 사용한다. Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)

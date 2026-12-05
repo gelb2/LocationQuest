@@ -9,7 +9,8 @@ import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } f
 import { createServer } from 'node:http';
 import { cpus } from 'node:os';
 import { extname, join, normalize } from 'node:path';
-import { chromium, devices, webkit } from 'playwright-core';
+import { devices, webkit } from 'playwright-core';
+import { launchBrowser } from './browser.mjs';
 
 const root = new URL('../public', import.meta.url).pathname, baselineFile = new URL('map-frames-baseline.json', import.meta.url);
 const save = process.argv.includes('--save'), machine = cpus()[0].model;
@@ -89,9 +90,8 @@ const at = (values, share) => {
 
 async function run(browserName) {
   const chrome = browserName === 'chrome';
-  const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   const browser = chrome
-    ? await chromium.launch({ executablePath: process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined), headless: true, args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] })
+    ? await launchBrowser({ gpu: true, headless: true, args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] })
     : await webkit.launch({ headless: true });
   try {
     const context = await browser.newContext(chrome ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : devices['iPhone 15']);

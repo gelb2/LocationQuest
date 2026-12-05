@@ -5,15 +5,13 @@
 // With LQ_SOCK the next mission's deadline is moved to seconds away to hear the clock run out.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import http from 'node:http';
-import { chromium } from 'playwright-core';
+import { launchBrowser } from './browser.mjs';
 
 // A couple of metres off the first photo point of the riverside course: the same coordinates sent twice are held for an operator.
 const origin = 'https://preview.example', jitter = () => (Math.random() - 0.5) * 0.00004;
 const spot = { latitude: 37.408807 + jitter(), longitude: 127.261098 + jitter(), accuracy: 6 };
-const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const browser = await chromium.launch({ executablePath: process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined), headless: true,
+const browser = await launchBrowser({ headless: true,
   args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] });
 const heard = [], scripts = [];
 

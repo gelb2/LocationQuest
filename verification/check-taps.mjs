@@ -1,11 +1,9 @@
 // Taps that used to be lost: a login sent before the scripts arrive, and a button on the city map that moved away when pressed.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { chromium } from 'playwright-core';
+import { launchBrowser } from './browser.mjs';
 
 const origin = process.argv[2];
-const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const browser = await chromium.launch({ executablePath: process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined), headless: true });
+const browser = await launchBrowser({ headless: true });
 try {
   const context = await browser.newContext({ hasTouch: true }), page = await context.newPage();
   let scripts;
