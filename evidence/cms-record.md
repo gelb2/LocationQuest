@@ -220,7 +220,7 @@ DB 함수의 역할 확인은 그대로 둬서 두 겹이다. 화면에서는 �
 
 조정자가 전한 [참가자·운영자 AI 기획안](../research/USER-LLM-QUEST-REVIEW.md#9-담당별-개발-방향) 9절의 cms 항목 C2·C4다. C1(장소 특징 표)·C3(코스 조합기)은 cms2가 맡는다.
 
-- C2: 앞 묶음의 확인 목록과 게시 트랜잭션의 미리보기 검사를 [미션 명세 검증기](../src/entities/quest/server/course/mission-spec.ts)의 `checkMissionSpec` 하나로 옮겼다. 형식은 [미션 명세](../src/entities/quest/mission-spec.ts)에 두었다. 기능 슬라이스끼리는 서로 부르지 못하므로(`check:fsd`) 엔티티 층에 두어야 운영 MCP의 `preview_draft`(server의 S5)가 CMS와 같은 함수를 부를 수 있다. CMS 초안 화면·미리보기·게시는 이제 이 함수를 쓴다. 초안 출처는 [마이그레이션 042](../db/migrations/042_draft_origin.sql)의 `origin`(`manual`·`rule`·`assist-mcp`)과 `origin_client`(assist-mcp일 때만)다. CMS `새 코스`는 `manual`, 원천 후보로 만든 초안은 `rule`로 저장한다. 웹 실행 역할은 출처 열을 고치지 못한다. 이전 초안은 출처를 몰라 빈 값이다.
+- C2: 앞 묶음의 확인 목록과 게시 트랜잭션의 미리보기 검사를 [미션 명세 검증기](../src/entities/quest/server/course/mission-spec.ts)의 `checkMissionSpec` 하나로 옮겼다. 형식은 [미션 명세](../src/entities/quest/mission-spec.ts)에 두었다. 기능 슬라이스끼리는 서로 부르지 못하므로(`check:fsd`) 엔티티 층에 두어야 운영 MCP의 `preview_draft`(server의 S5)가 CMS와 같은 함수를 부를 수 있다. CMS 초안 화면·미리보기·게시는 이제 이 함수를 쓴다. 초안 출처는 [마이그레이션 043](../db/migrations/043_draft_origin.sql)의 `origin`(`manual`·`rule`·`assist-mcp`)과 `origin_client`(assist-mcp일 때만)다. CMS `새 코스`는 `manual`, 원천 후보로 만든 초안은 `rule`로 저장한다. 웹 실행 역할은 출처 열을 고치지 못한다. 이전 초안은 출처를 몰라 빈 값이다.
 - C4: 초안 화면의 지역 코드 옆에 출처와 클라이언트 이름을 보여 준다. 기획안의 "쓴 특징과 확인 상태"는 C1의 특징 표가 생긴 뒤에 붙인다.
 - 운영 MCP와 `save_draft`는 아직 없다(server S5). 그 도구가 `assist-mcp`와 클라이언트 이름으로 초안을 저장하면 이 화면이 그대로 보여 준다.
 
@@ -231,4 +231,4 @@ DB 함수의 역할 확인은 그대로 둬서 두 겹이다. 화면에서는 �
 
 ### 운영 DB
 
-042는 빈 값을 허용하는 열 두 개와 검사 제약 하나를 더한다. 기존 행은 바꾸지 않는다. 지금 배포된 코드는 이 열을 쓰지 않으므로 그 코드가 만든 초안은 출처가 빈 값으로 남는다.
+043은 빈 값을 허용하는 열 두 개와 검사 제약 하나를 더한다. server의 `042_mcp_authorization`이 먼저 develop에 들어가 042에서 043으로 다시 만들었다. 기존 행은 바꾸지 않는다. 지금 배포된 코드는 이 열을 쓰지 않으므로 그 코드가 만든 초안은 출처가 빈 값으로 남는다.

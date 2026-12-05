@@ -6,4 +6,4 @@ ALTER TABLE quest_course_drafts
   ADD COLUMN origin_client text CHECK (char_length(origin_client) BETWEEN 1 AND 120),
   ADD CONSTRAINT quest_course_drafts_origin_client CHECK (origin_client IS NULL OR origin = 'assist-mcp');
 
-INSERT INTO schema_migrations (version) VALUES (42);
+INSERT INTO schema_migrations (version) VALUES (43);
