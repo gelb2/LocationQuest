@@ -25,10 +25,12 @@ import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { CueOnce } from '@/shared/ui/CueOnce'
 import { durationLabel, formatQuestTime, untimed } from '@/shared/ui/quest-time'
 
-const ended: Record<string, string> = {
+/** Told under the state when the operator gave no reason. */
+const told: Record<string, string> = {
   expired: '사진을 내기 전에 제한 시간이 끝났습니다.',
   failed: '사진이 미션 조건과 맞지 않았습니다.',
   cancelled: '운영자가 이 미션을 멈췄습니다.',
+  needs_resubmission: '미션에 나온 것이 다 보이게 다시 찍으세요.',
 }
 
 export const metadata = { title: '미션' }
@@ -69,8 +71,8 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
       {complete ? '코스를 완주했습니다.' : `${journey.places}곳 중 ${journey.found.length}곳을 찾았습니다.`}{step?.seconds ? ` ${durationLabel(step.seconds)} 만에 찍었습니다.` : ''}
     </Steps>}
     {quest.state !== 'approved' && <p className="order">{quest.action}</p>}
-    {ended[quest.state] && !quest.reviewReason && <p>{ended[quest.state]}{again && ' 한 번 더 할 수 있습니다.'}</p>}
-    {skipped && <p>{reason ? '건너뛴 이유 · ' + skipReasons[reason] + '. ' : ''}운영자가 장소를 확인합니다.{again && ' 한 번 더 할 수 있습니다.'}</p>}
+    {told[quest.state] && !quest.reviewReason && <p>{told[quest.state]}</p>}
+    {skipped && <p>{reason ? '건너뛴 이유 · ' + skipReasons[reason] + '. ' : ''}운영자가 장소를 확인합니다.</p>}
     {quest.state === 'in_review' && <p>{checking ? '사진을 확인하고 있습니다. 기다리지 않고 다음 미션을 할 수 있습니다.'
       : '운영자가 사진을 확인하고 있습니다. 그동안 다음 미션을 하세요. 결과는 내 기록에서 볼 수 있습니다.'}</p>}
     {quest.reviewReason && quest.state !== 'approved' && !skipped && <p>{quest.state === 'cancelled' ? '중지 사유' : '판정 사유'} · {quest.reviewReason}</p>}
