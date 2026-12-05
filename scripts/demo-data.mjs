@@ -2,21 +2,21 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
+import { onVercel, ownerConnection, ownerSource } from './owner-connection.mjs';
 
 const usage = `사용법
 node scripts/demo-data.mjs                    지금 있는 시연 기록을 센다
 node scripts/demo-data.mjs seed [--apply]     시연 참가자와 진행 기록을 넣는다. 이미 있으면 지우고 다시 넣는다
 node scripts/demo-data.mjs remove [--apply]   시연 참가자와 그 기록을 모두 지운다
---apply가 없으면 같은 일을 한 뒤 되돌린다. --db-env <이름>으로 DB 소유자 연결이 든 환경 변수를 고른다(기본 DATABASE_URL).`;
+--apply가 없으면 같은 일을 한 뒤 되돌린다. 운영 DB는 vercel env run -e production -- node scripts/demo-data.mjs …로 DB 소유자 연결을 받는다.`;
 
 process.on('uncaughtException', error => {
   console.error(error.code ? `DB가 거절했습니다(${error.code}). ${error.message}` : error.message);
   process.exitCode = 1;
 });
-const { values: options, positionals: [command = 'count', ...extra] } = parseArgs({ allowPositionals: true,
-  options: { apply: { type: 'boolean' }, 'db-env': { type: 'string', default: 'DATABASE_URL' } } });
-const connectionString = process.env[options['db-env']];
-if (extra.length || !['count', 'seed', 'remove'].includes(command) || !connectionString) throw new Error(usage);
+const { values: options, positionals: [command = 'count', ...extra] } = parseArgs({ allowPositionals: true, options: { apply: { type: 'boolean' } } });
+const connectionString = ownerConnection();
+if (extra.length || !['count', 'seed', 'remove'].includes(command) || !connectionString || onVercel) throw new Error(usage);
 
 /** Every row this script writes hangs off these accounts. The same label always gives the same ID, so `remove` finds them again. */
 const demoId = label => {
@@ -170,7 +170,7 @@ try {
   if (command === 'remove') await remove(client);
   const after = await count(client);
   await client.query(options.apply && command !== 'count' ? 'COMMIT' : 'ROLLBACK');
-  console.log(JSON.stringify({ user: who?.user, database: who?.database, command, applied: Boolean(options.apply && command !== 'count'), before, after }));
+  console.log(JSON.stringify({ from: ownerSource(), user: who?.user, database: who?.database, command, applied: Boolean(options.apply && command !== 'count'), before, after }));
 } finally {
   await client.end();
 }

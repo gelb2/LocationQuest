@@ -68,18 +68,17 @@
 
 시연용 프로그램을 따로 만들지 않고 공개 코스에 넣는다. 코스 지도, 거리·시간, 동네 도장, 3D 지도의 촬영 지점이 코스 이름으로 붙어 있어 이름이 다른 프로그램을 만들면 그 코스 카드에 `장소 8곳`만 나오고 지도가 빠지기 때문이다.
 
-DB 소유자 연결로 실행한다. 웹 실행 역할(`lq_web`)로 실행하면 `…은 DB 소유자가 아닙니다.`로 멈추고 아무것도 쓰지 않는다. `--apply`가 없으면 같은 일을 한 뒤 되돌리고 결과 수만 보여 준다. 기준 폴더(Vercel 프로젝트에 연결된 폴더)에서 `npm ci`를 마친 뒤 실행한다.
+DB 소유자 연결로 실행한다. 조정자의 맥에서 `vercel env run -e production`으로 부르면 Neon 통합이 넣은 소유자 직접 연결을 [소유자 연결 모듈](scripts/owner-connection.mjs)이 고른다. 웹 실행 역할(`lq_web`)로 연결되면 `…은 DB 소유자가 아닙니다.`로 멈추고 아무것도 쓰지 않는다. `--apply`가 없으면 같은 일을 한 뒤 되돌리고 결과 수만 보여 준다. 기준 폴더(Vercel 프로젝트에 연결된 폴더)에서 `npm ci`를 마친 뒤 실행한다.
 
 ```sh
-vercel env ls production                                  # 이름만 보고 DB 소유자 연결이 든 변수를 고른다
-vercel env run -e production -- node scripts/demo-data.mjs --db-env <변수 이름>                 # 지금 있는 시연 기록 수
-vercel env run -e production -- node scripts/demo-data.mjs seed --db-env <변수 이름>            # 미리 보기
-vercel env run -e production -- node scripts/demo-data.mjs seed --db-env <변수 이름> --apply    # 넣기
-vercel env run -e production -- node scripts/demo-data.mjs remove --db-env <변수 이름> --apply  # 지우기
+vercel env run -e production -- node scripts/demo-data.mjs                 # 지금 있는 시연 기록 수
+vercel env run -e production -- node scripts/demo-data.mjs seed            # 미리 보기
+vercel env run -e production -- node scripts/demo-data.mjs seed --apply    # 넣기
+vercel env run -e production -- node scripts/demo-data.mjs remove --apply  # 지우기
 ```
 
-- `--db-env`를 빼면 `DATABASE_URL`을 쓴다. Vercel 환경 변수에 소유자 연결이 없으면 터미널 환경 변수로만 넘긴다: `DATABASE_URL=<소유자 직접 연결> node scripts/demo-data.mjs seed --apply`.
-- 출력은 한 줄 JSON이다. `user`·`database`로 연결한 DB를 확인하고, `before`·`after`의 `participants`·`missions`·`approved`로 결과를 본다. 넣은 뒤에는 `5`·`32`·`32`, 지운 뒤에는 `0`·`0`·`0`이다.
+- 로컬이나 일회용 DB는 `DATABASE_URL=<소유자 연결> node scripts/demo-data.mjs …`로 같다.
+- 출력은 한 줄 JSON이다. 주소는 출력하지 않는다. `from`(연결을 가져온 변수 이름), `user`, `database`로 연결한 DB를 확인하고, `before`·`after`의 `participants`·`missions`·`approved`로 결과를 본다. 넣은 뒤에는 `5`·`32`·`32`, 지운 뒤에는 `0`·`0`·`0`이다.
 - 이미 시연 기록이 있으면 `seed`가 지우고 지금 시각 기준으로 다시 넣는다. 시연 당일 아침에 다시 넣으면 운영 현황의 `오늘` 수가 채워진다.
 - 시연이 끝나면 `remove --apply`로 지운다. 발표자가 시연에서 만든 계정과 사진은 사이트에서 만든 기록이라 지우지 않는다. 발표자가 `내 기록` → `저장된 내 정보` → `계정 지우기`로 지운다.
 

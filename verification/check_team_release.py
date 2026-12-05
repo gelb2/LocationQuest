@@ -8,25 +8,32 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV = {key: value for key, value in os.environ.items() if not key.startswith(("GIT_", "LQ_"))}
-# LQ_FAKE_MIGRATE is how the migration workflow ends: success, nosecret (the owner secret is missing) or anything else for a failure.
 GH = """#!/bin/sh
 echo "gh $*" >> "$LQ_FAKE_LOG"
 case "$1 $2" in
   "pr create") echo https://example.invalid/pull/1 ;;
   "pr merge") git push -q origin refs/remotes/origin/develop:refs/heads/main ;;
   "pr view") echo MERGED ;;
-  "workflow run") echo "https://github.com/example/repo/actions/runs/77" ;;
-  "run watch") [ "$LQ_FAKE_MIGRATE" = success ] ;;
-  "run view") case "$*" in
-      *jobs*) if [ "$LQ_FAKE_MIGRATE" = nosecret ]; then echo "소유자 연결 확인"; else echo "마이그레이션과 실행 권한"; fi ;;
-      *conclusion*) if [ "$LQ_FAKE_MIGRATE" = success ]; then echo success; else echo failure; fi ;;
-    esac ;;
 esac
 """
+# `vercel env run -e production -- <command>` runs the command with production's variables: the owner's address when LQ_FAKE_OWNER
+# holds one (the Neon integration's LQ_NEON_DATABASE_URL_UNPOOLED), and VERCEL=1 as the real one sets.
 VERCEL = """#!/bin/sh
 echo "vercel $*" >> "$LQ_FAKE_LOG"
+if [ "$1 $2" = "env run" ]; then
+  while [ "$1" != "--" ]; do shift; done; shift
+  if [ -n "$LQ_FAKE_OWNER" ]; then export LQ_NEON_DATABASE_URL_UNPOOLED="$LQ_FAKE_OWNER"; else unset LQ_NEON_DATABASE_URL_UNPOOLED; fi
+  VERCEL=1 exec "$@"
+fi
 echo '"readyState": "READY"'
 """
+# The migration tool, standing in: records how it was called and ends as LQ_FAKE_MIGRATE says (success, or a refusal).
+APPLY = """import { appendFileSync } from 'node:fs';
+appendFileSync(process.env.LQ_FAKE_LOG, `apply ${process.argv.slice(2).join(' ')} owner=${process.env.LQ_NEON_DATABASE_URL_UNPOOLED ? 'set' : 'unset'} vercel=${process.env.VERCEL}\\n`);
+if (process.env.LQ_FAKE_MIGRATE !== 'success') { console.error('운영 DB 판본이 1이 아니라 0입니다. 아무것도 바꾸지 않았습니다.'); process.exit(1); }
+console.log('연결: LQ_NEON_DATABASE_URL_UNPOOLED'); console.log('002_more 적용'); console.log('실행 권한 적용');
+"""
+OWNER = "postgresql://owner:not-for-the-log@ep-fixture.example.invalid/neondb"
 
 
 def check_team_release():
@@ -65,6 +72,7 @@ def check_team_release():
             git("config", "--local", *setting)
         for path in (".gitignore", ".vercelignore", ".agents/team/release.sh", ".agents/team/common.sh", ".agents/team/unhold.sh", ".agents/team/ship.sh", ".agents/team/tools/retention.py", "db/migrations/001_start.sql"):
             write(path, (ROOT / path).read_text() if path.startswith(".") else "SELECT 1;")
+        write("scripts/apply-migrations.mjs", APPLY)
         # Like the data folders of the map tools: ignored by git, so only .vercelignore keeps them from the upload.
         write(".gitignore", (ROOT / ".gitignore").read_text() + "/data-archive/\n/game-map/.terrain-cache/\n")
         git("add", "-A")
@@ -77,26 +85,30 @@ def check_team_release():
         code, out, calls = release()
         assert code == 0 and "main = develop" in out and "gh pr create" in calls and "vercel deploy --prod --yes" in calls, out
 
-        # A newer migration runs the workflow on develop with the version production has. Without the owner secret main waits (HELD).
+        # A newer migration goes to production's database from this Mac, with the version production has. Without the owner's address
+        # in production's variables main waits (HELD).
         develop_adds("db/migrations/002_more.sql")
-        code, out, calls = release(LQ_FAKE_MIGRATE="nosecret")
-        assert code == 0 and "HELD" in out and "version 2 first" in out and "NEON_OWNER_DATABASE_URL" in out, out
-        assert "gh workflow run migrate.yml --ref develop -f expected=1" in calls and "pr create" not in calls and "vercel" not in calls, calls
-        # A failed migration stops before main as well.
-        code, out, calls = release(LQ_FAKE_MIGRATE="failure")
-        assert code == 1 and "MIGRATION FAILED" in out and "runs/77" not in out and "gh run view 77" in out and "pr create" not in calls, out
-        # The coordinator applied it in the editor: no workflow, main follows.
+        code, out, calls = release()
+        assert code == 0 and "HELD" in out and "version 2 first" in out and "LQ_NEON_DATABASE_URL_UNPOOLED" in out, out
+        assert "vercel env run -e production --" in calls and not any(line.startswith("apply ") for line in calls.splitlines()), calls
+        assert "pr create" not in calls and "deploy" not in calls, calls
+        # A refused or failed migration stops before main as well, and shows the tool's own words, never the address.
+        code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="failure")
+        assert code == 1 and "MIGRATION FAILED" in out and "판본이 1이 아니라 0" in out and "pr create" not in calls, out
+        assert "apply --apply lq_web lq_inspector 1 owner=set vercel=1" in calls and "not-for-the-log" not in out, calls
+        # The coordinator applied it by hand: nothing runs, main follows.
         code, out, calls = release("2")
-        assert code == 0 and "main = develop" in out and "vercel deploy" in calls and "workflow" not in calls, out
-        # With the secret the workflow migrates and main follows in the same release, database first.
+        assert code == 0 and "main = develop" in out and "vercel deploy" in calls and "env run" not in calls, out
+        # With the address the migration runs and main follows in the same release, database first.
         develop_adds("db/migrations/003_again.sql")
-        code, out, calls = release(LQ_FAKE_MIGRATE="success")
-        assert code == 0 and "production database at 3 (run 77)" in out and "main = develop" in out, out
-        assert calls.index("workflow run migrate.yml --ref develop -f expected=2") < calls.index("pr create") < calls.index("vercel deploy"), calls
+        code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="success")
+        assert code == 0 and "production database at 3" in out and "002_more 적용" in out and "main = develop" in out, out
+        assert calls.index("apply --apply lq_web lq_inspector 2") < calls.index("pr create") < calls.index("vercel deploy"), calls
+        assert "not-for-the-log" not in out
         # Changed runtime grants alone also go to the database first.
         develop_adds("db/runtime-grants.sql")
-        code, out, calls = release(LQ_FAKE_MIGRATE="success")
-        assert code == 0 and "expected=3" in calls and "main = develop" in out, out
+        code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="success")
+        assert code == 0 and "apply --apply lq_web lq_inspector 3" in calls and "main = develop" in out, out
 
         # Python checks run in the main checkout leave bytecode caches, which must not count as changes.
         write("db/places/__pycache__/check.cpython-314.pyc")
@@ -141,11 +153,11 @@ def check_team_release():
         code, out, calls = script("unhold.sh", "3", "제목")
         assert code == 1 and "develop needs migration 4; production is at 3" in out and calls == "", out
         code, out, calls = script("unhold.sh", "4", "제목")
-        assert code == 0 and "main = develop" in out and "vercel deploy" in calls and "workflow" not in calls and not (base / "state/lock").exists(), out
-        # Without a version the coordinator releases through the workflow, for instance once the secret is added.
+        assert code == 0 and "main = develop" in out and "vercel deploy" in calls and "env run" not in calls and not (base / "state/lock").exists(), out
+        # Without a version the coordinator's release applies what develop needs, as a ship's does.
         develop_adds("db/migrations/005_after_secret.sql")
-        code, out, calls = script("unhold.sh", "제목", extra={"LQ_FAKE_MIGRATE": "success"})
-        assert code == 0 and "expected=4" in calls and "main = develop" in out, out
+        code, out, calls = script("unhold.sh", "제목", extra={"LQ_FAKE_OWNER": OWNER, "LQ_FAKE_MIGRATE": "success"})
+        assert code == 0 and "apply --apply lq_web lq_inspector 4" in calls and "main = develop" in out, out
 
         # A ship runs only in a worktree of its own role.
         code, out, _ = script("ship.sh", "제목")
@@ -153,7 +165,7 @@ def check_team_release():
         git("worktree", "add", "-q", "-b", "feat/other-1", str(base / "server"), "develop")
         code, out, _ = script("ship.sh", "제목", cwd=base / "server")
         assert code == 1 and "unexpected branch feat/other-1" in out, out
-    print("팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 워크플로가 DB에 먼저 적용(비밀값 없음은 보류, 실패는 main 전에 멈춤), __pycache__는 무시, 올릴 크기나 파일 수 초과는 main 전에 멈춤, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
+    print("팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 이 맥에서 vercel env run으로 DB에 먼저 적용(소유자 주소 없음은 보류, 실패는 main 전에 멈추고 주소는 출력하지 않음), __pycache__는 무시, 올릴 크기나 파일 수 초과는 main 전에 멈춤, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
 
 
 if __name__ == "__main__":

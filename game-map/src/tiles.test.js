@@ -65,3 +65,19 @@ test('the tiles stay well inside the 300 MB a deployment may hold', () => {
   const bytes = [...layers.values()].reduce((sum, found) => sum + Object.values(found).reduce((part, { bytes: size }) => part + size, 0), 0);
   assert.ok(bytes < 150e6, Math.round(bytes / 1e6) + ' MB');
 });
+
+test('a WGS84 position lands on its EPSG:5186 point anywhere on the tiles, and places stay on the map of tiles outside the region', async () => {
+  const { livePlaces } = await import('./mapped/live-places.js');
+  const frame = tileFrame(index, 'gyeongan');
+  for (const [id, { center }] of Object.entries(index.tiles)) {
+    const [x, z] = frame.point(...center), [mx, mz] = frame.middle(id);
+    assert.ok(Math.hypot(x - mx, z - mz) < .02, id);
+  }
+  const data = { manifest: { originWgs84: [127.2575, 37.41], bounds: [-500, -500, 500, 500] }, elevation: { origin: [-500, -500], pitch: 500, cols: 3, rows: 3, heights: Array(9).fill(40) }, places: { landmarks: [] } };
+  const spot = new URLSearchParams({ spot: '37.3468404,127.1751579', name: '오포' });
+  assert.equal(livePlaces(structuredClone(data), spot).mission, undefined, 'outside the region alone');
+  const onTiles = { point: frame.point, holds: (x, z) => Boolean(index.tiles[frame.at(x, z)]) };
+  const live = livePlaces(data, spot, onTiles);
+  assert.equal(frame.at(...live.mission.point), '5_24');
+  assert.equal(live.locate({ latitude: 35, longitude: 129 }), false);
+});

@@ -60,21 +60,40 @@ export async function archiveDraft(actor: string, id: string, input: unknown) {
   })
 }
 
-export async function listQuestWork() {
+const coursePage = 50
+
+/**
+ * Drafts being edited (the 50 changed last, with how many there are) and published courses newest edition first, fifty after the
+ * course `after`, with the total, so an older course can still be found and stopped. OPERATOR-SECURITY-CANON.md#운영-목록
+ */
+export async function listQuestWork(after?: string) {
   const [drafts, courses, programs, areas] = await Promise.all([
-    db().query<Pick<QuestDraft, 'id' | 'title' | 'areaCode' | 'state' | 'revision'>>(`SELECT draft_id AS id, title,
-      area_code AS "areaCode", state, revision FROM quest_course_drafts WHERE state = 'draft'
+    db().query<Pick<QuestDraft, 'id' | 'title' | 'areaCode' | 'state' | 'revision'> & { total: number }>(`SELECT draft_id AS id, title,
+      area_code AS "areaCode", state, revision, count(*) OVER ()::integer AS total FROM quest_course_drafts WHERE state = 'draft'
       ORDER BY updated_at DESC, draft_id DESC LIMIT 50`),
-    db().query<{ id: string; version: number; title: string | null; paused: boolean; distributionVersion: number }>(
-      `SELECT course.run_id AS id, course.course_version AS version, draft.title, course.paused_at IS NOT NULL AS paused,
-         course.distribution_version AS "distributionVersion" FROM course_runs course
-       LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
-       ORDER BY course.course_version DESC, course.run_id LIMIT 50`),
+    db().query<{ total: number; before: number; rows: { id: string; version: number; title: string | null; paused: boolean;
+      distributionVersion: number }[] }>(
+      `WITH listed AS (
+         SELECT course.run_id AS id, course.course_version AS version, draft.title, course.paused_at IS NOT NULL AS paused,
+           course.distribution_version AS "distributionVersion" FROM course_runs course
+         LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id),
+       mark AS (SELECT version, id FROM listed WHERE id = $1::uuid)
+       SELECT (SELECT count(*)::integer FROM listed) AS total,
+         (SELECT count(*)::integer FROM listed, mark WHERE listed.version > mark.version OR (listed.version = mark.version AND listed.id <= mark.id)) AS before,
+         coalesce((SELECT json_agg(page ORDER BY page.version DESC, page.id) FROM (
+           SELECT listed.* FROM listed WHERE $1::uuid IS NULL OR listed.version < (SELECT version FROM mark)
+             OR (listed.version = (SELECT version FROM mark) AND listed.id > (SELECT id FROM mark))
+           ORDER BY listed.version DESC, listed.id LIMIT $2) page), '[]') AS rows`, [after ?? null, coursePage + 1]),
     listPrograms(),
     db().query<{ code: string }>(`SELECT DISTINCT version.area_code AS code FROM places place JOIN place_versions version
       ON version.place_version_id = place.current_public_version_id WHERE place.status = 'active' ORDER BY code LIMIT 100`),
   ])
-  return { drafts: drafts.rows, courses: courses.rows, programs, areas: areas.rows }
+  const found = courses.rows[0], rows = found.rows.slice(0, coursePage)
+  return {
+    drafts: drafts.rows, draftTotal: drafts.rows[0]?.total ?? 0, programs, areas: areas.rows,
+    courses: rows, courseTotal: found.total, courseBefore: found.before,
+    nextCourse: found.rows.length > coursePage ? rows[rows.length - 1].id : undefined,
+  }
 }
 
 export async function placeOptions(areaCode: string) {

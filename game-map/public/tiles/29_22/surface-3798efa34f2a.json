@@ -1,0 +1,1 @@
+{"schemaVersion":1,"layer":"surface","tile":"29_22","data":{"water":[{"id":"streams/water/3:0","source":"streams","sourceId":"streams/water/3","ring":[[-477.47,180.67],[-480.0,178.64],[-480.0,173.08],[-478.98,174.35],[-477.47,180.67]],"holes":[],"point":[-479.23,176.5],"role":"stream","flows":[],"weirs":[]}],"green":[],"riverZone":[]}}

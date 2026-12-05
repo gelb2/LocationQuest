@@ -4,15 +4,17 @@ import { parseArgs } from 'node:util';
 import pg from 'pg';
 import { courseRecord, courseStatements } from '../src/entities/quest/server/course/repository.mjs';
 import { digest, editionId, noTimeLimit, readApprovedCourse, reviewMission } from '../src/entities/quest/server/course/reviewed-input.mjs';
+import { onVercel, ownerConnection } from './owner-connection.mjs';
 
 const usage = `사용법
-DATABASE_URL=… node scripts/register-area-course.mjs <지역.json 또는 폴더>… <운영 계정 ID> [--publish]
-SQL 편집기: node scripts/register-area-course.mjs <지역.json 또는 폴더>… --sql, 조회 결과를 저장한 뒤 --state <결과 파일> [--publish]`;
+운영: vercel env run -e production -- node scripts/register-area-course.mjs <지역.json 또는 폴더>… <운영 계정 ID> [--publish]
+로컬: DATABASE_URL=… node scripts/register-area-course.mjs <지역.json 또는 폴더>… <운영 계정 ID> [--publish]
+SQL 편집기(2026-12-06 운영에서 쓰지 않음): … --sql, 조회 결과를 저장한 뒤 --state <결과 파일> [--publish]`;
 const { values: options, positionals: sources } = parseArgs({ allowPositionals: true,
   options: { publish: { type: 'boolean' }, sql: { type: 'boolean' }, state: { type: 'string' } } });
 const byHand = options.sql || options.state !== undefined;
 const operator = byHand ? null : sources.pop();
-if (!sources.length || (!byHand && !process.env.DATABASE_URL) || process.env.VERCEL) throw new Error(usage);
+if (!sources.length || (!byHand && !ownerConnection()) || onVercel) throw new Error(usage);
 
 process.on('uncaughtException', error => {
   console.error(error.message);
@@ -203,8 +205,9 @@ else if (byHand) {
   if (plan.steps.length || plan.courses.length) console.log(applyQuery(areas, current, plan));
   else console.error('바뀐 내용이 없습니다.');
 } else {
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 });
-  await client.connect();
+  const client = new pg.Client({ connectionString: ownerConnection(), connectionTimeoutMillis: 10_000 });
+  // The driver's message can carry the user or host of the address.
+  await client.connect().catch(error => { throw new Error(`DB에 연결하지 못했습니다 (${error.code ?? error.name}).`); });
   const apply = async plan => {
     const { rows: [{ result }] } = await client.query(readQuery(areas));
     const current = { ...JSON.parse(result), actor: operator }, planned = plan(areas, current);

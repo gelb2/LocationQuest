@@ -222,9 +222,11 @@ export function startMappedExplorer(configuration) {
       if(!live){
         const step=await upcoming, {spot}=step;
         if(spot&&!configuration.has('spot')){configuration.set('spot',spot.latitude+','+spot.longitude);configuration.set('name',step.title);}
-        live=livePlaces(data,configuration);
-        addSpots(data,step);
-        await addFinishedPlaces(data);
+        // On the map of tiles a place may lie anywhere a tile lies, not only inside the region it opened with.
+        const frame=tiled?tileFrame(tileIndex,opened):undefined, onTiles=frame&&{point:frame.point,holds:(x,z)=>Boolean(tileIndex.tiles[frame.at(x,z)])};
+        live=livePlaces(data,configuration,onTiles);
+        addSpots(data,step,onTiles);
+        await addFinishedPlaces(data,undefined,onTiles);
       }
       if(signal.aborted)return;
       const module=await opening;
