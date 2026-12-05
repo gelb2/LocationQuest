@@ -46,7 +46,10 @@ export function wake() {
     context = new AudioContext({ latencyHint: 'interactive' })
   }
   if (context.state === 'suspended') void context.resume()
-  synth ??= import('./sound-synth').then(module => ready = module)
+  if (synth) return
+  synth = import('./sound-synth').then(module => ready = module)
+  // A first touch without a connection loads nothing. The next touch asks again.
+  synth.catch(() => { synth = undefined })
 }
 
 function vibrate(pattern: number[]) {

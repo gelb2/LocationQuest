@@ -14,6 +14,7 @@ import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { Icon } from '@/shared/ui/Icon'
 import { cue } from '@/shared/ui/sound'
 import { limitLabel, timeLimited } from '@/shared/ui/quest-time'
+import { answerOf, requestProblem } from '@/shared/ui/request-problem'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
 
@@ -87,7 +88,7 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted, s
         setMessage('로그인이 끝났습니다. 첫 화면에서 다시 로그인하세요.')
         return
       }
-      if (response.status === 409 && (await response.json()).code === 'OFFER_CHANGED') {
+      if (response.status === 409 && (await answerOf(response)).code === 'OFFER_CHANGED') {
         const latest = await fetch(endpoint, { cache: 'no-store' })
         if (!latest.ok) throw new Error('Offer refresh failed')
         setCurrent(await latest.json())
@@ -103,8 +104,8 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted, s
       cue('accept')
       setCurrent({ outcome: 'open', issueId })
       router.push('/quests/' + issueId + (arrived ? '#camera' : ''))
-    } catch {
-      setMessage('수락 결과를 확인하지 못했습니다. 인터넷 연결을 확인하고 다시 누르세요.')
+    } catch (error) {
+      setMessage('수락 결과를 확인하지 못했습니다. ' + requestProblem(error))
     } finally {
       inFlight.current = false
       setPending(false)

@@ -10,6 +10,7 @@ import { cameraProblem, openBackCamera, photoFrom } from '@/entities/evidence/ca
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 import { formatQuestTime } from '@/shared/ui/quest-time'
 import { reportFailure } from '@/shared/ui/report-failure'
+import { answerOf, requestProblem, serverError } from '@/shared/ui/request-problem'
 import { cue } from '@/shared/ui/sound'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
@@ -23,6 +24,9 @@ function approach(coords: GeolocationCoordinates, spot: Spot) {
 }
 
 const unlocated = '위치 없이 찍습니다. 사진을 제출하면 운영자가 확인합니다.'
+
+/** The server's code for a refused request, or the status when a failing host sent a page instead. */
+const failure = async (response: Response) => (await answerOf(response)).code ?? 'HTTP ' + response.status
 
 /**
  * `answer` is what the participant said about sending the position. A first camera waits for that answer.
@@ -48,6 +52,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
   const [preview, setPreview] = useState<string | null>(null)
   const [camera, setCamera] = useState(false)
   const [pending, setPending] = useState(false)
+  const [sending, setSending] = useState(false)
   const [message, setMessage] = useState('')
   const [receipt, setReceipt] = useState<SubmissionReceipt | null>(null)
   const endpoint = '/api/quests/' + issueId
@@ -78,7 +83,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
     stopFollowing.current = followPosition(reading => {
       if (reading === 'denied') reportFailure('location_denied')
       setPlace(reading === 'denied' ? '위치 권한이 꺼져 있습니다. 이대로 제출하면 운영자가 확인합니다.'
-        : reading === 'lost' ? '위치를 찾지 못했습니다. 하늘이 보이는 곳에서 기다리세요.' : approach(reading.coords, spot))
+        : reading === 'lost' ? '위치를 찾지 못했습니다. 하늘이 보이는 곳에서 기다리거나, 그대로 찍어 제출하면 운영자가 확인합니다.' : approach(reading.coords, spot))
     })
   }
 
@@ -122,8 +127,9 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
         method: 'POST', headers: { 'Idempotency-Key': startKey.current }, signal: within(15),
       })
       if (!response.ok) {
-        const body = await response.json()
-        setMessage(body.code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : response.status === 429 ? tooMany : '카메라를 준비하지 못했습니다. 다시 누르세요.')
+        const body = await answerOf(response)
+        setMessage(body.code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : response.status === 429 ? tooMany
+          : '카메라를 준비하지 못했습니다. ' + (response.status >= 500 ? serverError : '다시 누르세요.'))
         return
       }
       const current = await response.json() as CaptureView
@@ -176,19 +182,18 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
     const path = session.current?.uploadPath
     if (!path) throw new Error('Capture expired')
     const response = await fetch(path, { method: 'PUT', body: file, signal: within(60) })
-    if (!response.ok) throw new Error((await response.json()).code)
+    if (!response.ok) throw new Error(await failure(response))
   }
 
   async function replaceSession(sessionId: string) {
     const discarded = await fetch(endpoint + '/capture-sessions/' + sessionId, { method: 'DELETE' })
-    if (!discarded.ok) throw new Error((await discarded.json()).code)
+    if (!discarded.ok) throw new Error(await failure(discarded))
     startKey.current = crypto.randomUUID()
     const response = await fetch(endpoint + '/capture-sessions', {
       method: 'POST', headers: { 'Idempotency-Key': startKey.current },
     })
-    const body = await response.json()
-    if (!response.ok) throw new Error(body.code)
-    session.current = body as CaptureView
+    if (!response.ok) throw new Error(await failure(response))
+    session.current = await response.json() as CaptureView
   }
 
   async function submit() {
@@ -196,6 +201,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
     setPending(true)
     setMessage('')
     try {
+      setSending(!sentFile.current)
       if (!sentFile.current) {
         try {
           await uploadPhoto(photo)
@@ -205,6 +211,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
           await uploadPhoto(photo)
         }
         sentFile.current = true
+        setSending(false)
       }
       const { sessionId } = session.current
       const coords = await location.current
@@ -215,10 +222,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submitKey.current },
         body: JSON.stringify({ sessionId, location: coords ? { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy } : undefined }),
       })
-      if (!response.ok) {
-        const body = await response.json()
-        throw new Error(body.code)
-      }
+      if (!response.ok) throw new Error(await failure(response))
       setReceipt(await response.json() as SubmissionReceipt)
       cue('receipt')
       closeCamera()
@@ -239,10 +243,13 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
         setMessage('촬영 시간이 지났습니다. 다시 찍으세요.')
       } else {
         reportFailure('photo_failed')
-        setMessage('제출 상태를 확인하지 못했습니다. 다시 시도하세요.')
+        // A dropped connection may have delivered the file, so the screen cannot say it was not sent.
+        const unknown = !(error instanceof DOMException) && navigator.onLine && !code.startsWith('HTTP 5')
+        setMessage((unknown ? '제출 상태를 확인하지 못했습니다. 다시 시도하세요.' : code.startsWith('HTTP 5') ? serverError : requestProblem(error)) + ' 찍은 사진은 그대로 있습니다.')
       }
     } finally {
       setPending(false)
+      setSending(false)
     }
   }
 
@@ -268,7 +275,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
     </div>}
     {camera && !photo && skip}
     {photo && <div className="actions">
-      <button type="button" autoFocus disabled={pending} onClick={submit}>{pending ? '제출 확인 중' : '사진 제출'}</button>
+      <button type="button" autoFocus disabled={pending} onClick={submit}>{sending ? '사진 보내는 중' : pending ? '제출 확인 중' : '사진 제출'}</button>
       {!sentFile.current && <button type="button" className="secondary" disabled={pending} onClick={retake}>다시 찍기</button>}
     </div>}
   </section>
