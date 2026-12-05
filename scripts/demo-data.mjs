@@ -11,7 +11,8 @@ node scripts/demo-data.mjs remove [--apply]   시연 참가자와 그 기록을 
 --apply가 없으면 같은 일을 한 뒤 되돌린다. 운영 DB는 vercel env run -e production -- node scripts/demo-data.mjs …로 DB 소유자 연결을 받는다.`;
 
 process.on('uncaughtException', error => {
-  console.error(error.code ? `DB가 거절했습니다(${error.code}). ${error.message}` : error.message);
+  // A PostgreSQL error says what was refused. A connection error can carry the address, so only its code is printed.
+  console.error(!error.code ? error.message : /^[0-9A-Z]{5}$/u.test(error.code) ? `DB가 거절했습니다(${error.code}). ${error.message}` : `DB에 연결하지 못했습니다(${error.code}).`);
   process.exitCode = 1;
 });
 const { values: options, positionals: [command = 'count', ...extra] } = parseArgs({ allowPositionals: true, options: { apply: { type: 'boolean' } } });
