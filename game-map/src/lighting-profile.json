@@ -17,28 +17,28 @@
   },
   "region": {
     "dawn": {
-      "above": { "sun": { "height": 44, "color": "#ffe9cf", "intensity": 6.6 }, "sky": { "color": "#b7cdf0", "intensity": 2.2 } },
+      "above": { "sun": { "height": 36, "color": "#ffe9cf", "intensity": 8.2 }, "sky": { "color": "#b7cdf0", "intensity": 1.6 } },
       "sun": { "height": 18, "side": 46, "color": "#ffd19c", "intensity": 12 },
       "sky": { "color": "#86abf2", "ground": "#a08a6c", "intensity": 1.0, "reflect": 0.5, "gradient": ["#4f80bd", "#dcd6cb", "#cfc7b4", "#5d5b52"] },
       "exposure": 1.12, "fog": "#b3c6d8", "cloud": "#fff0dc", "water": "#2c5a5c", "lamps": false,
       "air": { "density": 0.0018, "height": 13, "river": 0.02, "color": "#8fa8cf", "sun": 2.0, "far": 1300, "glow": 0.16, "wet": 0.75 }
     },
     "day": {
-      "above": { "sun": { "height": 46, "intensity": 6.4 }, "sky": { "color": "#bcd3f2", "intensity": 2.2 } },
+      "above": { "sun": { "height": 36, "intensity": 8.0 }, "sky": { "color": "#bcd3f2", "intensity": 1.6 } },
       "sun": { "height": 40, "side": 60, "color": "#fff0da", "intensity": 9 },
       "sky": { "color": "#9dc0f5", "ground": "#a3977f", "intensity": 1.1, "reflect": 0.5, "gradient": ["#2f70b8", "#b9d3e4", "#d9dccf", "#6a6a5e"] },
       "exposure": 1.05, "fog": "#a9c6e0", "cloud": "#ffffff", "water": "#285a5c", "lamps": false,
       "air": { "density": 0.0006, "height": 22, "river": 0.003, "color": "#a3bfdf", "sun": 1.1, "far": 1700, "glow": 0.1, "wet": 0.0 }
     },
     "dusk": {
-      "above": { "sun": { "height": 42, "color": "#ffc79c", "intensity": 5.6 }, "sky": { "color": "#a3b2e4", "intensity": 2.1 } },
+      "above": { "sun": { "height": 34, "color": "#ffc79c", "intensity": 7.0 }, "sky": { "color": "#a3b2e4", "intensity": 1.6 } },
       "sun": { "height": 12, "side": 44, "color": "#ff9c57", "intensity": 12 },
       "sky": { "color": "#7f9ee0", "ground": "#8a7058", "intensity": 1.4, "reflect": 0.5, "gradient": ["#2d55a0", "#f2b07e", "#c48f72", "#45414c"] },
       "exposure": 1.1, "fog": "#b39fb0", "cloud": "#ffab7a", "water": "#2a4a6a", "lamps": true,
       "air": { "density": 0.0015, "height": 18, "river": 0.01, "color": "#7f7fb0", "sun": 1.9, "far": 1300, "glow": 0.2, "wet": 0.5 }
     },
     "night": {
-      "above": { "sun": { "height": 46, "intensity": 2.4 }, "sky": { "color": "#7f98d2", "intensity": 2.2 } },
+      "above": { "sun": { "height": 38, "intensity": 3.0 }, "sky": { "color": "#7f98d2", "intensity": 1.8 } },
       "sun": { "height": 34, "side": 50, "color": "#a9c2ff", "intensity": 3.0 },
       "sky": { "color": "#6384cc", "ground": "#4a5270", "intensity": 1.9, "reflect": 0.35, "gradient": ["#0a1634", "#2c4270", "#2a3550", "#10141f"] },
       "exposure": 1.25, "fog": "#2b4069", "cloud": "#41557f", "water": "#14253c", "lamps": true,
