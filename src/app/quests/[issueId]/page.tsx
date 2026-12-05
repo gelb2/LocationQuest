@@ -80,7 +80,8 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
         {map && <a className="button secondary" href={map}>3D 지도</a>}
         <WayThere secondary place={quest.place} spot={quest.spot} />
       </p>
-      <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} answer={await locationAnswer(actor.accountId)} untimed={open} />
+      <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} answer={await locationAnswer(actor.accountId)} untimed={open}
+        skip={<SkipPlace issueId={id} />} />
     </>}
     {fresh && raceGap(race) && <p className="order">{raceGap(race)}</p>}
     {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!fresh} rose={fresh && newGrade(found ?? 0)} complete={!!complete} />}

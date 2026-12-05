@@ -5,7 +5,8 @@ import { HttpError, requireUuid } from '@/shared/http/response'
 import type { OperatorRole } from '@/shared/operator-roles'
 import { readOperatorRoles, requireOperatorActor } from '@/shared/server/auth'
 import { db } from '@/shared/server/postgres'
-import { findDataset, mapSource, maxSourceBytes, missionSeconds, parserVersion, SourceFileError } from './datasets'
+import { findDataset, mapSource, maxSourceBytes, parserVersion, SourceFileError } from './datasets'
+import { missionSeconds } from './walk'
 import type { CandidateDetail, CandidateRow, SnapshotDetail, SnapshotRow } from './contract'
 
 export const sourceRoles: OperatorRole[] = ['place_admin', 'quest_editor']

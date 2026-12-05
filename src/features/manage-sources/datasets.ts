@@ -172,14 +172,3 @@ export function mapSource(dataset: Dataset, content: string): Mapping {
   if (!candidates.length) throw new SourceFileError('NO_CANDIDATES')
   return { dataDate, rowCount: rows.length, candidates, excluded }
 }
-
-/** Minutes for each mission from the walk since the previous place: straight line × 1.5 at 63 m a minute, plus 2, in steps of 5, at least 15. */
-export function missionSeconds(points: { latitude: number; longitude: number }[]) {
-  return points.map((point, index) => {
-    if (!index) return 900
-    const previous = points[index - 1]
-    const meters = Math.hypot((point.latitude - previous.latitude) * 111_320,
-      (point.longitude - previous.longitude) * 111_320 * Math.cos(previous.latitude * Math.PI / 180)) * 1.5
-    return Math.max(15, Math.ceil((meters / 63 + 2) / 5) * 5) * 60
-  })
-}
