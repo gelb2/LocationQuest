@@ -295,6 +295,13 @@
       "when": 1796493446004,
       "tag": "042_mcp_authorization",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796494095553,
+      "tag": "043_draft_origin",
+      "breakpoints": true
     }
   ]
 }
