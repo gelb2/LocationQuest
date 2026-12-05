@@ -928,4 +928,10 @@ test('finished places join the map and a missing server leaves it unchanged', as
   const places = [{ name: '경안동우체국', latitude: 37.41069, longitude: 127.257815 }, { name: '부산', latitude: 35.1, longitude: 129 }];
   await addFinishedPlaces(data, async () => Response.json({ places }));
   assert.deepEqual(data.places.landmarks.slice(before).map(({ title, done }) => [title, done]), [['경안동우체국', true]]);
+  // Two finished missions at one place, each at its own entrance, mark it once; another place of the same name far away is its own.
+  const twice = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash }), count = twice.places.landmarks.length;
+  const terminal = [{ name: '광주종합터미널', latitude: 37.408807, longitude: 127.261098 }, { name: '광주종합터미널', latitude: 37.40895, longitude: 127.26125 }, { name: '광주종합터미널', latitude: 37.41069, longitude: 127.257815 }];
+  await addFinishedPlaces(twice, async () => Response.json({ places: terminal }));
+  assert.deepEqual(twice.places.landmarks.slice(count).map(({ title }) => title), ['광주종합터미널', '광주종합터미널']);
+  assert.ok(Math.hypot(...twice.places.landmarks.at(-1).point.map((value, axis) => value - twice.places.landmarks.at(-2).point[axis])) > 60);
 });

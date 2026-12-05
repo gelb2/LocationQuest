@@ -128,8 +128,10 @@ function signs(group, rows, ground, name) {
     const guide = role === 'guide_sign', seed = hashId(id), y = ground(x, z), height = guide ? 5.4 : 2.9, size = guide ? 1.35 : .34;
     // Plates face the traffic, square to the way to the road.
     const [ax, az] = [dx, dz], lift = guide ? .85 : .34, reach = guide ? 1.9 : 0;
-    for (const [px, pz] of [[ax * .04, az * .04], [-az * .04, ax * .04]]) quad([[x - px, y - .1, z - pz], [x + px, y - .1, z + pz], [x + px, y + height + .2, z + pz], [x - px, y + height + .2, z - pz]], 7);
-    if (guide) quad([[x, y + height - .05, z], [x + ax * 2.6, y + height - .05, z + az * 2.6], [x + ax * 2.6, y + height + .05, z + az * 2.6], [x, y + height + .05, z]], 7);
+    // A guide sign stands on a post as thick as a lamp's; a thin one left the board floating over the road from 40 m.
+    const post = guide ? .13 : .04, arm = guide ? .1 : .05;
+    for (const [px, pz] of [[ax * post, az * post], [-az * post, ax * post]]) quad([[x - px, y - .1, z - pz], [x + px, y - .1, z + pz], [x + px, y + height + .2, z + pz], [x - px, y + height + .2, z - pz]], 7);
+    if (guide) quad([[x, y + height - arm, z], [x + ax * 2.6, y + height - arm, z + az * 2.6], [x + ax * 2.6, y + height + arm, z + az * 2.6], [x, y + height + arm, z]], 7);
     const face = guide ? 6 : code === 'AET008' ? 0 : code === 'AET009' ? 1 + seed % 2 : code === 'AET010' ? 3 + seed % 2 : 5, off = .06;
     const [cx, cz] = [x + ax * reach - az * off, z + az * reach + ax * off], cy = y + height;
     quad([[cx - ax * size, cy - lift, cz - az * size], [cx + ax * size, cy - lift, cz + az * size], [cx + ax * size, cy + lift, cz + az * size], [cx - ax * size, cy + lift, cz - az * size]], face);
