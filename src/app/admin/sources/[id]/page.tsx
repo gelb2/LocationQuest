@@ -1,0 +1,54 @@
+import Link from '@/shared/ui/Link'
+import { notFound } from 'next/navigation'
+import { listPrograms } from '@/entities/program/web.server'
+import { candidateStateLabel, DraftFromCandidatesForm } from '@/features/manage-sources'
+import { readSnapshot, sourceRoles } from '@/features/manage-sources/web.server'
+import { FilteredList } from '@/shared/ui/FilteredList'
+import { HttpError } from '@/shared/http/response'
+import { readActor, readOperatorRoles } from '@/shared/server/auth'
+
+const kst = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' })
+
+export default async function AdminSource({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ same?: string }> }) {
+  const actor = await readActor()
+  if (!actor?.operatorVerified) notFound()
+  const roles = await readOperatorRoles(actor.accountId)
+  if (!roles.some(role => sourceRoles.includes(role))) notFound()
+  const found = await readSnapshot((await params).id).catch(error => {
+    if (error instanceof HttpError) return undefined
+    throw error
+  })
+  if (!found) notFound()
+  const { snapshot, candidates } = found
+  const published = candidates.filter(candidate => candidate.state === 'published')
+  const canDraft = roles.includes('quest_editor')
+  const programs = canDraft ? await listPrograms() : []
+  const excluded = Object.entries(snapshot.excluded)
+  return <section className="sheet operator-sheet">
+    <nav><Link href="/admin/sources">원천 자료</Link></nav>
+    <h1>{snapshot.title}</h1>
+    {(await searchParams).same && <p role="status">같은 파일이 이미 있어 기존 판본을 열었습니다.</p>}
+    <div className="quest-workspace">
+      <section>
+        <ul className="operator-list">
+          <li>파일 <strong>{snapshot.fileName}</strong> · {`${snapshot.byteSize.toLocaleString('ko-KR')}바이트`}</li>
+          <li>SHA-256 <code className="recovery-code">{snapshot.sha256}</code></li>
+          <li>원본 보관 위치 <code className="recovery-code">{snapshot.archivePath}</code> · 서버는 파일을 저장하지 않습니다.</li>
+          <li>{`자료 기준일 ${snapshot.dataDate ?? '없음'} · 파서 ${snapshot.parserVersion} · 지역 ${snapshot.areaCode}`}</li>
+          <li>{`행 ${snapshot.rowCount}개 · 후보 ${candidates.length}곳`}{excluded.length > 0 && ' · 제외 ' + excluded.map(([reason, count]) => `${reason} ${count}`).join(', ')}</li>
+          <li>{`받은 때 ${kst.format(new Date(snapshot.receivedAt))} · `}<a href={snapshot.url} rel="noreferrer">자료 안내 ({snapshot.dataset})</a></li>
+        </ul>
+        <h2>장소 후보</h2>
+        <FilteredList label="후보 찾기" rows={candidates.map(candidate => ({ key: candidate.id, text: candidate.name, row: <>
+          <Link href={'/admin/sources/candidates/' + candidate.id}>{candidate.name}</Link>
+          <span>{` ${candidate.kind} · ${candidateStateLabel[candidate.state]} · ${candidate.rowNo + 1}번째 행`}</span>
+        </> }))} />
+      </section>
+      {canDraft && <section className="quest-preview">
+        <h2>코스 초안 만들기</h2>
+        {published.length ? <DraftFromCandidatesForm candidates={published.map(({ id, name }) => ({ id, name }))} programs={programs} />
+          : <p>이 판본에서 공개한 장소가 없습니다. 장소 관리자가 후보를 승인하면 여기서 고를 수 있습니다.</p>}
+      </section>}
+    </div>
+  </section>
+}

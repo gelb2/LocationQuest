@@ -1,0 +1,220 @@
+// 정본: [원천 자료 파이프라인](../../../SOURCE-PIPELINE-CANON.md)
+import 'server-only'
+import { createHash } from 'node:crypto'
+import { HttpError, requireUuid } from '@/shared/http/response'
+import type { OperatorRole } from '@/shared/operator-roles'
+import { readOperatorRoles, requireOperatorActor } from '@/shared/server/auth'
+import { db } from '@/shared/server/postgres'
+import { findDataset, mapSource, maxSourceBytes, missionSeconds, parserVersion, SourceFileError } from './datasets'
+import type { CandidateDetail, CandidateRow, SnapshotDetail, SnapshotRow } from './contract'
+
+export const sourceRoles: OperatorRole[] = ['place_admin', 'quest_editor']
+
+export async function sourceActor(roles: readonly OperatorRole[]) {
+  const actor = await requireOperatorActor()
+  if (!(await readOperatorRoles(actor.accountId)).some(role => roles.includes(role))) throw new HttpError(403, 'SOURCE_OPERATOR_REQUIRED')
+  return actor
+}
+
+const errors: Record<string, [number, string]> = {
+  forbidden: [403, 'SOURCE_OPERATOR_REQUIRED'],
+  invalid: [400, 'INVALID_SOURCE_DECISION'],
+  conflict: [409, 'SOURCE_CHANGED'],
+  not_found: [404, 'NOT_FOUND'],
+  decided: [409, 'CANDIDATE_DECIDED'],
+  already_published: [409, 'CANDIDATE_ALREADY_PUBLISHED'],
+  duplicate_place: [409, 'PLACE_ALREADY_PUBLIC'],
+  no_second_source: [409, 'NO_SECOND_SOURCE'],
+}
+
+function fail(outcome: string): never {
+  const error = errors[outcome]
+  if (error) throw new HttpError(...error)
+  throw new Error('Unexpected source outcome')
+}
+
+const area = /^[a-z0-9-]{1,80}$/u
+export const archiveFolder = 'public-data/world2/'
+
+/** Saves the uploaded bytes and the candidates found in them. The same file for the same dataset returns the first snapshot. */
+export async function receiveSource(actor: string, params: URLSearchParams, bytes: Buffer) {
+  const dataset = findDataset(params.get('dataset'))
+  const id = requireUuid(params.get('id') ?? '')
+  const areaCode = params.get('area') ?? ''
+  const fileName = (params.get('name') ?? '').trim()
+  if (!dataset || !area.test(areaCode) || !/^[A-Za-z0-9._-]{1,120}$/u.test(fileName)) throw new HttpError(400, 'INVALID_SOURCE')
+  if (!bytes.length || bytes.length > maxSourceBytes) throw new HttpError(413, 'BODY_TOO_LARGE')
+  let content: string
+  try {
+    content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
+  } catch {
+    throw new HttpError(400, 'SOURCE_NOT_UTF8')
+  }
+  let mapping
+  try {
+    mapping = mapSource(dataset, content)
+  } catch (error) {
+    if (error instanceof SourceFileError) throw new HttpError(400, 'SOURCE_' + error.message)
+    throw error
+  }
+  // The file itself is not stored. The operator keeps it in the archive folder named here.
+  const meta = { dataset: dataset.id, title: dataset.title, provider: dataset.provider, url: dataset.url, reuseScope: dataset.reuseScope,
+    areaCode, fileName, archivePath: archiveFolder + fileName, byteSize: bytes.length, dataDate: mapping.dataDate, parserVersion,
+    rowCount: mapping.rowCount, excluded: mapping.excluded }
+  const { rows: [result] } = await db().query<{ outcome: string; snapshot_id: string | null }>(
+    'SELECT * FROM receive_source_snapshot($1, $2, $3, $4, $5)',
+    [actor, id, meta, createHash('sha256').update(bytes).digest('hex'), JSON.stringify(mapping.candidates.map(candidate => ({
+      row_no: candidate.rowNo, record: candidate.record, name: candidate.name, kind: candidate.kind, address: candidate.address,
+      latitude: candidate.latitude, longitude: candidate.longitude, labels: candidate.labels, facts: candidate.facts, source_row: candidate.row,
+    })))],
+  )
+  if (result.outcome === 'created' || result.outcome === 'existing') {
+    return { snapshotId: result.snapshot_id!, status: result.outcome === 'created' ? 201 : 200 }
+  }
+  fail(result.outcome)
+}
+
+export async function decideCandidate(actor: string, candidate: string, input: Record<string, unknown>) {
+  const { version, decision, basis = null, label = null, reason } = input
+  if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1 || version > 2_147_483_646 ||
+    (decision !== 'published' && decision !== 'rejected') || typeof reason !== 'string' || !reason.trim() || reason.length > 300 ||
+    (basis !== null && basis !== 'second_source' && basis !== 'field_check') || (label !== null && (typeof label !== 'string' || label.length > 200))) {
+    throw new HttpError(400, 'INVALID_SOURCE_DECISION')
+  }
+  const { rows: [result] } = await db().query<{ outcome: string }>(
+    'SELECT decide_place_candidate($1, $2, $3, $4, $5, $6, $7) AS outcome',
+    [actor, requireUuid(candidate), version, decision, basis, label, reason.trim()],
+  )
+  if (result.outcome === 'published' || result.outcome === 'rejected') return { outcome: result.outcome }
+  fail(result.outcome)
+}
+
+export async function sourceAreas() {
+  const { rows } = await db().query<{ code: string }>('SELECT DISTINCT area_code AS code FROM place_versions ORDER BY code LIMIT 100')
+  return rows.length ? rows.map(row => row.code) : ['gyeongan']
+}
+
+export async function listSnapshots() {
+  const { rows } = await db().query<SnapshotRow>(
+    `SELECT snapshot_id AS id, dataset, title, file_name AS "fileName", content_sha256 AS sha256, byte_size AS "byteSize",
+       to_char(data_date, 'YYYY-MM-DD') AS "dataDate", row_count AS "rowCount", received_at AS "receivedAt", area_code AS "areaCode",
+       (SELECT count(*)::int FROM place_candidates c WHERE c.snapshot_id = s.snapshot_id) AS candidates,
+       (SELECT count(*)::int FROM place_candidates c WHERE c.snapshot_id = s.snapshot_id AND c.state = 'pending') AS pending,
+       (SELECT count(*)::int FROM place_candidates c WHERE c.snapshot_id = s.snapshot_id AND c.state = 'published') AS published
+     FROM source_snapshots s ORDER BY received_at DESC, snapshot_id LIMIT 50`,
+  )
+  return rows
+}
+
+const candidateFields = `candidate.candidate_id AS id, candidate.row_no AS "rowNo", candidate.record, candidate.name, candidate.kind,
+  candidate.address, candidate.latitude, candidate.longitude, candidate.labels, candidate.state, candidate.state_version AS version,
+  candidate.label, candidate.basis, candidate.reason, report.published_version_id AS "placeVersionId", report.place_id AS "placeId"`
+
+export async function readSnapshot(id: string) {
+  const snapshotId = requireUuid(id)
+  const { rows: [snapshot] } = await db().query<SnapshotDetail>(
+    `SELECT snapshot_id AS id, dataset, title, provider, url, reuse_scope AS "reuseScope", area_code AS "areaCode", file_name AS "fileName",
+       archive_path AS "archivePath",
+       content_sha256 AS sha256, byte_size AS "byteSize", to_char(data_date, 'YYYY-MM-DD') AS "dataDate", parser_version AS "parserVersion",
+       row_count AS "rowCount", excluded, received_at AS "receivedAt", received_by AS "receivedBy"
+     FROM source_snapshots WHERE snapshot_id = $1`, [snapshotId],
+  )
+  if (!snapshot) throw new HttpError(404, 'NOT_FOUND')
+  const { rows: candidates } = await db().query<CandidateRow>(
+    `SELECT ${candidateFields} FROM place_candidates candidate
+     LEFT JOIN place_submissions report ON report.submission_id = candidate.submission_id
+     WHERE candidate.snapshot_id = $1 ORDER BY candidate.state = 'pending' DESC, candidate.row_no LIMIT 500`, [snapshotId],
+  )
+  return { snapshot, candidates }
+}
+
+/** The candidate with its original row, nearby public places and candidates from other datasets. */
+export async function readCandidate(id: string) {
+  const candidateId = requireUuid(id)
+  const { rows: [candidate] } = await db().query<CandidateDetail>(
+    `SELECT ${candidateFields}, candidate.facts, candidate.decided_at AS "decidedAt", candidate.snapshot_id AS "snapshotId",
+       source.title AS "datasetTitle", source.dataset, source.content_sha256 AS sha256, source.area_code AS "areaCode",
+       candidate.source_row AS row,
+       coalesce((SELECT jsonb_agg(near ORDER BY near.meters) FROM (
+         SELECT version.name, round(source_distance_m(candidate.latitude, candidate.longitude, entrance.latitude, entrance.longitude)::numeric, 1)::float AS meters
+         FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+         JOIN place_entrance_versions entrance ON entrance.place_version_id = version.place_version_id
+         WHERE place.status IN ('active', 'paused')
+           AND abs(entrance.latitude - candidate.latitude) < 0.002 AND abs(entrance.longitude - candidate.longitude) < 0.0025
+         ORDER BY meters LIMIT 5) near), '[]') AS nearby,
+       coalesce((SELECT jsonb_agg(other ORDER BY other.meters) FROM (
+         SELECT other.name, other_source.title AS dataset,
+           round(source_distance_m(candidate.latitude, candidate.longitude, other.latitude, other.longitude)::numeric, 1)::float AS meters
+         FROM place_candidates other JOIN source_snapshots other_source ON other_source.snapshot_id = other.snapshot_id
+         WHERE other_source.dataset <> source.dataset
+           AND abs(other.latitude - candidate.latitude) < 0.0005 AND abs(other.longitude - candidate.longitude) < 0.0006
+         ORDER BY meters LIMIT 5) other), '[]') AS confirmations
+     FROM place_candidates candidate
+     JOIN source_snapshots source ON source.snapshot_id = candidate.snapshot_id
+     LEFT JOIN place_submissions report ON report.submission_id = candidate.submission_id
+     WHERE candidate.candidate_id = $1`, [candidateId],
+  )
+  if (!candidate) throw new HttpError(404, 'NOT_FOUND')
+  return candidate
+}
+
+/** A course draft from published candidates in the chosen order. The editor checks the times in the preview before publishing. */
+export async function draftFromCandidates(actor: string, input: Record<string, unknown>) {
+  const { id, programId, title, candidates } = input
+  if (typeof id !== 'string' || typeof programId !== 'string' || typeof title !== 'string' || !title.trim() || title.length > 120 ||
+    !Array.isArray(candidates) || !candidates.length || candidates.length > 50 || candidates.some(value => typeof value !== 'string')) {
+    throw new HttpError(400, 'INVALID_DRAFT_INPUT')
+  }
+  const chosen = (candidates as string[]).map(requireUuid)
+  if (new Set(chosen).size !== chosen.length) throw new HttpError(400, 'INVALID_DRAFT_INPUT')
+  const client = await db().connect()
+  try {
+    await client.query('BEGIN')
+    const { rows: [locked] } = await client.query<{ allowed: boolean }>('SELECT lock_quest_operator($1, $2) AS allowed', [actor, ['quest_editor']])
+    if (!locked.allowed) throw new HttpError(403, 'QUEST_OPERATOR_REQUIRED')
+    const { rows: places } = await client.query<{ id: string; placeId: string; versionId: string; entranceId: string; areaCode: string;
+      latitude: number; longitude: number }>(
+      `SELECT candidate.candidate_id AS id, place.place_id AS "placeId", version.place_version_id AS "versionId",
+         entrance.entrance_id AS "entranceId", version.area_code AS "areaCode", entrance.latitude, entrance.longitude
+       FROM place_candidates candidate
+       JOIN place_submissions report ON report.submission_id = candidate.submission_id
+       JOIN places place ON place.place_id = report.place_id AND place.status = 'active'
+       JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+       JOIN LATERAL (SELECT entrance_id, latitude, longitude FROM place_entrance_versions
+         WHERE place_version_id = version.place_version_id ORDER BY verified_at, entrance_id LIMIT 1) entrance ON true
+       WHERE candidate.candidate_id = ANY($1::uuid[]) AND candidate.state = 'published'`, [chosen],
+    )
+    const ordered = chosen.map(candidate => places.find(place => place.id === candidate))
+    if (ordered.some(place => !place)) throw new HttpError(409, 'CANDIDATE_NOT_PUBLIC')
+    const areas = new Set(ordered.map(place => place!.areaCode))
+    if (areas.size !== 1) throw new HttpError(409, 'CANDIDATE_AREAS_DIFFER')
+    const seconds = missionSeconds(ordered.map(place => place!))
+    const missions = ordered.map((place, index) => ({ kind: 'entrance-sign', placeId: place!.placeId, placeVersionId: place!.versionId,
+      entranceId: place!.entranceId, durationSeconds: seconds[index] }))
+    const { rows: [saved] } = await client.query<{ id: string }>(
+      `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by)
+       SELECT $1, program_id, $3, $4, $5, $6, $6 FROM programs WHERE program_id = $2
+       ON CONFLICT (draft_id) DO NOTHING RETURNING draft_id AS id`,
+      [requireUuid(id), requireUuid(programId), title.trim(), [...areas][0], JSON.stringify(missions), actor],
+    )
+    if (!saved) {
+      const { rows: [same] } = await client.query<{ id: string }>(
+        `SELECT draft_id AS id FROM quest_course_drafts WHERE draft_id = $1 AND created_by = $2 AND missions = $3::jsonb AND title = $4`,
+        [id.toLowerCase(), actor, JSON.stringify(missions), title.trim()],
+      )
+      if (!same) {
+        const { rows: [program] } = await client.query('SELECT 1 FROM programs WHERE program_id = $1', [programId.toLowerCase()])
+        throw new HttpError(program ? 409 : 404, program ? 'DRAFT_CREATE_CONFLICT' : 'NOT_FOUND')
+      }
+      await client.query('COMMIT')
+      return { draftId: same.id, status: 200 }
+    }
+    await client.query('COMMIT')
+    return { draftId: saved.id, status: 201 }
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}

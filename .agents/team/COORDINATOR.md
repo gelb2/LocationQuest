@@ -5,8 +5,8 @@
 에이전트를 띄우고 배포 보류, 코스 등록, 운영 DB 변경을 맡는 세션이 읽는다. 명령은 기준 폴더(원래 저장소 폴더, `develop`)에서 실행한다. 스크립트는 사용자 폴더 경로를 쓰지 않는다. 잠금, 세션별 기록과 보류 파일은 `<git 공통 폴더>/team`에 둔다. 이미 다른 폴더에 잠금과 보류 파일을 두고 일하던 팀은 `LQ_TEAM_STATE=<그 폴더>`로 같은 곳을 쓴다.
 
 ## 시작
-1. `bash .agents/team/setup.sh`를 실행한다. 역할별 작업 폴더와 포트가 나온다.
-2. `lq-server`, `lq-product`, `lq-graphics` 에이전트를 띄운다. 각자 할 일, 이미 끝난 일, 건드리지 않을 파일을 적는다.
+1. `bash .agents/team/setup.sh`를 실행한다. 역할별 작업 폴더와 포트가 나온다. CMS 담당까지 띄우면 `bash .agents/team/setup.sh server product graphics cms`이고 cms 포트는 43940이다.
+2. `lq-server`, `lq-product`, `lq-graphics` 에이전트를 띄운다. 운영 CMS·원천 자료 파이프라인 일은 `lq-cms`에 맡긴다. 각자 할 일, 이미 끝난 일, 건드리지 않을 파일을 적는다.
 3. 한 번에 세 개까지만 띄운다. 맥미니의 메모리는 24GB다.
 4. 끝난 에이전트의 결과는 화면을 직접 찍어 확인한 뒤 다음 일을 맡긴다.
 5. `bash .agents/team/snapshot.sh`는 작업 폴더마다 커밋하지 않은 파일을 `refs/wip/<폴더 이름>`에 보관한다. 작업 폴더와 인덱스는 건드리지 않는다.

@@ -49,6 +49,7 @@ flowchart TD
 | LQ-06 Android 배포 후보 | [App Links 준비](ANDROID-DELIVERY-CANON.md) | [Android 셸](android/) · [서명과 도메인 대조](scripts/prepare-android-app-links.mjs) | 같은 명령의 대조 결과 |
 | LQ-06 LLM 키 관리 | [LLM 키 관리](LLM-SECRET-CANON.md) | 서버 환경 변수 | [공개 번들 검사](verification/check-private-build.mjs) |
 | LQ-07 운영 CMS·계정·DB 권한 | [운영 CMS와 접근 제어](OPERATOR-SECURITY-CANON.md) | [운영 화면](src/app/admin/) · [운영 API](src/app/api/admin/) · [운영자 계정](src/features/operator-accounts/) · [퀘스트 관리](src/features/manage-quests/) · [프로그램](src/features/manage-programs/) · [프로그램 도메인](src/entities/program/) · [요청 상한](src/shared/server/request-limit.ts) | [CMS](verification/check_quest_cms.py) · [프로그램](verification/check_program_admin.py) · [응답 정책](verification/check_operator_headers.py) · [실행 역할](verification/check_runtime_roles.py) · [Candidate 비교](research/OPERATOR-CMS-REVIEW.md) |
+| LQ-07 원천 자료 파이프라인 | [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md) | [원천 자료 관리](src/features/manage-sources/) · [규칙 매핑](src/features/manage-sources/datasets.ts) · [원천 판본과 후보](db/migrations/036_source_pipeline.sql) | [원천 자료 시험](verification/check_source_pipeline.py) · [Candidate 진단](research/CANDIDATE-CMS-PIPELINE-REVIEW.md) |
 | LQ-08 순위·등급·도장·친구 겨루기 | [순위와 완료 기록](QUEST-SYSTEM-CANON.md#순위와-완료-기록) · [등급·도장·겨루기](QUEST-COURSE-CANON.md#코스-정책) | [순위 조회](src/entities/quest/server/ranking-repository.ts) · [겨루기 조회](src/entities/quest/server/race-repository.ts) · [겨루기 화면](src/features/race-friends/) · [겨루기 기록](db/migrations/030_race_friends.sql) | [순위](verification/check_ranking.py) · [서버 작업 기록](evidence/server-record.md) |
 | LQ-09 개인정보와 위치정보 | [개인정보와 위치정보](PRIVACY-CANON.md) | [본인 정보](src/features/own-data/) · [본인 정보 기록](db/migrations/029_own_data.sql) | [본인 정보](verification/check_own_data.py) |
 | 작업과 릴리스 | [작업 진입](AGENTS.md) · [브랜치 관리](BRANCH-MANAGEMENT.md) · [루비얀카 실행 절차](LUBYANKA-ORACLE.md) · [자아비판문](LUBYANKA-SELF-CRITIQUE.md) | [Git 훅](.githooks/) · [실행 정답지](lubyanka-oracle.json) | [Git 후보](verification/verify-tree.mjs) · [문서 권한](verification/document-authority.mjs) · [문서·코드 연결](verification/check-doc-links.mjs) · [검사 목록](verification/README.md) |
@@ -63,7 +64,7 @@ flowchart TD
 | 운영 DB 변경 | [apply-locationquest-migration](.agents/skills/apply-locationquest-migration/SKILL.md) | 배포가 HELD로 멈췄을 때 마이그레이션을 읽고, 영향 행을 조회하고, 적용·확인한 뒤 배포 |
 | 코스 만들기 | [build-locationquest-course](.agents/skills/build-locationquest-course/SKILL.md) | 공개 자료에서 후보를 뽑아 코스 파일·이야기·지도 그림을 만들고 원본과 대조 |
 | 코스 운영 등록 | [register-locationquest-course](.agents/skills/register-locationquest-course/SKILL.md) | 코스 파일을 SQL 편집기로 조회·미리 보기·저장하고 `바뀐 내용이 없습니다`까지 반복 |
-| 에이전트 | [lq-server](.claude/agents/lq-server.md) · [lq-product](.claude/agents/lq-product.md) · [lq-graphics](.claude/agents/lq-graphics.md) | 사용자가 작업을 여러 에이전트로 나누라고 할 때 |
+| 에이전트 | [lq-server](.claude/agents/lq-server.md) · [lq-product](.claude/agents/lq-product.md) · [lq-graphics](.claude/agents/lq-graphics.md) · [lq-cms](.claude/agents/lq-cms.md) | 사용자가 작업을 여러 에이전트로 나누라고 할 때. `lq-cms`는 운영 CMS·최고관리자·원천 자료 파이프라인과 다른 프로젝트 조사 |
 | 병렬 작업 | [병렬 작업 지침](.agents/team/BRIEF.md) · [조정자 안내](.agents/team/COORDINATOR.md) | 작업 폴더·담당 파일·배포 순서, 배포 보류·코스 등록·운영 DB 변경, 배포 크기 상한 |
 
 스킬은 `.agents/skills/<이름>/SKILL.md`에 두고 `.claude/skills/<이름>`이 같은 폴더를 가리킨다.
@@ -76,7 +77,7 @@ flowchart TD
 | 근거 | [개발 가능성 검토](FEASIBILITY-PLAN-20261202.md) · [PRD 전 기술 진단](PRE-PRD-TECHNICAL-REVIEW-20261202.md) · [구현 방식 비교](IMPLEMENTATION-OPTIONS.md) · [평가 기준](ASSESSMENT-GUIDE.md) | 기획을 만든 근거와 당시 검토한 대안 |
 | 근거 | [게임 프로젝트 조사](PROJECT-REVIEW.md) · [자료 색인](SOURCE-INDEX.md) · [연구](research/) · [비교용 사본](references/) | 게임·거지맵·공공데이터·화면과 그래픽의 출처 |
 | 실행 과제 | [실행 과제](AUDIT-BACKLOG.md) · [추가 과제](AUDIT-EXPANSION.md) | 1,100개 과제의 실행 순서와 통과 조건 |
-| 기록 | [전수진단 2026-12-03](REPOSITORY-AUDIT-20261203.md) · [후속 기록](AUDIT-FOLLOWUP.md) · [그래픽 검사 기록](evidence/verification.md) · [서버 작업 기록](evidence/server-record.md) | 판본별 차이, 실제 관측, 남은 검증 |
+| 기록 | [전수진단 2026-12-03](REPOSITORY-AUDIT-20261203.md) · [후속 기록](AUDIT-FOLLOWUP.md) · [그래픽 검사 기록](evidence/verification.md) · [서버 작업 기록](evidence/server-record.md) · [CMS 작업 기록](evidence/cms-record.md) | 판본별 차이, 실제 관측, 남은 검증 |
 | 실행 안내 | [README](README.md) · [게임 지도](game-map/README.md) · [디자인 검토](design-review/index.html) | 실행 주소와 제작 기록 |
 | 대외 자료 | [SaaS 집필 자료](sass/README.md) · [진척](sass/PROGRESS.md) · [원문·출처](sass/SOURCES.md) | 대외 보고와 제안서에 인용할 실행 근거 |
 | 지난 인계 | [2026-12-04 인계](HANDOVER-CLAUDE.md) | 그때의 판본·남은 검증. 작업 위치, Safari 직접 확인, main 판본은 현행이 아니다. 현행 작업은 [작업 진입](AGENTS.md)과 [병렬 작업 지침](.agents/team/BRIEF.md)을 따른다. |
