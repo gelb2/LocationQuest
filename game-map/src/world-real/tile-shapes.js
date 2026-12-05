@@ -1,0 +1,38 @@
+// 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
+import { districtPalette } from '../mapped/spatial.js';
+import { buildingSteps, foundationSteps } from './buildings.js';
+import { assembleRoads } from './roads.js';
+import { terrainSteps } from './terrain-mesh.js';
+import { drain } from './steps.js';
+import { tileGrounds } from './tile-grounds.js';
+
+const roofTileCount = 3;
+
+/** The arrays of a mesh's geometry, ready to go to the page without a copy. */
+function arrays(mesh) {
+  const { geometry } = mesh, out = {};
+  for (const [name, attribute] of Object.entries(geometry.attributes)) out[name] = attribute.array;
+  if (geometry.index) out.index = geometry.index.array;
+  return out;
+}
+
+/** The ground and the walls and roofs of a tile's buildings, worked out in the worker. `replaced` are the buildings the page models itself.
+ * Materials are named by key: roof, facade and tile with their number, foundation, and the names of the street materials. */
+export function tileShapes(data, replaced) {
+  const { approach, terrainAt, roadAt } = tileGrounds(data), [west, north, east, south] = data.manifest.bounds;
+  const inside = (x, z) => x >= west && x < east && z >= north && z < south;
+  const ground = drain(terrainSteps(data.elevation, { key: 'ground' }, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY }));
+  const meshes = [], group = { add: mesh => meshes.push(mesh) };
+  const key = (kind, count) => Array.from({ length: count }, (_, index) => ({ key: kind + ' ' + index }));
+  const skip = new Set(replaced);
+  drain(buildingSteps(group, data.structures.buildings, { roofs: key('roof', districtPalette.length), facades: key('facade', districtPalette.length), roofTiles: key('tile', roofTileCount) }, skip));
+  drain(foundationSteps(group, data.structures.buildings, terrainAt, { key: 'foundation' }, skip));
+  // Kerbs, road paint and the railings between lanes.
+  assembleRoads(group, data, roadAt, Object.fromEntries(['kerb', 'laneWhite', 'laneYellow', 'darkMetal'].map(name => [name, { key: name }])));
+  const shells = meshes.map(mesh => ({ key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow, arrays: arrays(mesh),
+    box: [...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()] }));
+  return { ground: arrays(ground), shells };
+}
+
+/** Every array of the shapes, to hand over without copying. */
+export const shapeBuffers = shapes => [...Object.values(shapes.ground), ...shapes.shells.flatMap(shell => Object.values(shell.arrays))].map(array => array.buffer);

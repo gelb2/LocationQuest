@@ -76,7 +76,7 @@ function roadDeck(surface, detail) {
 // Metres of ground beyond the region that share its fine street plan.
 const nearGround = 150;
 
-export async function mappedMaterials(renderer, data) {
+async function surfaces(renderer) {
   const results=await Promise.allSettled([
     surfaceMaps(renderer,'land',['map','normalMap'],[1,1]),
     surfaceMaps(renderer,'concrete',['map','normalMap','roughnessMap'],[1,1]),
@@ -86,54 +86,24 @@ export async function mappedMaterials(renderer, data) {
     for(const result of results)if(result.status==='fulfilled')for(const texture of Object.values(result.value))texture.dispose();
     throw new Error('지도 표면 재질을 열 수 없습니다.');
   }
-  const [land,concrete,turf]=results.map(result=>result.value);
+  return results.map(result=>result.value);
+}
+
+/** What every part of the map is made of, apart from the ground that reads a plan. `contact` is the plan the street material reads its contact shade from. */
+function madeOf(renderer, [land, concrete, turf], contact, walls) {
   const roofTiles = ['#4a545c', '#7b4b3a', '#3f5d68'].map(color => material({ ...concrete, color: onConcrete(color), roughness: .78, side: THREE.DoubleSide }));
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
-  const ground = material(groundOptions);
-  const wetBank = material({ ...groundOptions, side: THREE.DoubleSide });
   const detail = detailTexture(renderer);
   const facades = districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail));
   const roofs = districtPalette.map(({ roof }) => flatRoof(material({ color: roof, roughness: .88 }), detail));
-  // The ground a camera over the region can come close to keeps a fine plan; the rest of the extent shares a coarser one.
-  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()), { focus, bounds } = data.manifest;
-  const near = focus ? [Math.max(bounds[0], focus[0] - nearGround), Math.max(bounds[1], focus[1] - nearGround), Math.min(bounds[2], focus[2] + nearGround), Math.min(bounds[3], focus[3] + nearGround)] : bounds;
-  // The plan is drawn in a worker while the scene is built; the first picture waits for it.
-  const scene = layerBytes.get(data);
-  layerBytes.delete(data);
-  const controls = planTextures(data, 1280, 3072, anisotropy, near, scene && { scene });
-  // The coarse plan comes after the surroundings. Until then the fine one stands in for it.
-  const far = { texture: { value: controls.texture }, area: { value: controls.area }, paved: { value: controls.paved }, plan: { value: controls.plan }, planTexel: { value: controls.planTexel } };
-  const wet = { value: 0 };
-  composeTerrain(ground, controls, detail, turf, { wet, far });
-  composeTerrain(wetBank, controls, detail, turf, { wet, bank: true, far });
-  if (!focus) controls.ready.then(closePlanWorker, closePlanWorker);
-  /** The coarse plan, drawn from the region with its surroundings. Resolves once the ground uses it. */
-  function widen(complete, ring) {
-    if (!focus) return Promise.resolve();
-    const bytes = layerBytes.get(ring);
-    layerBytes.delete(ring);
-    const coarse = planTextures(complete, 1024, 2048, anisotropy, bounds, bytes && scene && { ring: bytes });
-    return coarse.ready.then(() => {
-      closePlanWorker();
-      for (const key of Object.keys(far)) far[key].value = coarse[key];
-      ground.userData.extraTextures.push(coarse.texture, coarse.paved, coarse.plan);
-    });
-  }
-  const groundReceiver = options => receiveContact(material(options), controls);
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
-  const fortress = data.street.fences.some(row => row.role === 'city_wall') ? stoneWall() : gardenWall;
+  const fortress = walls ? stoneWall() : gardenWall;
   // The sunny face casts the shadow, so no light slips under the foot of a wall.
   for (const wall of [...facades, gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
   return {
-    terrain: ground,
-    controls,
-    ready: controls.ready,
-    widen,
-    wetBank,
-    wet,
-    detail,
+    groundOptions, turf, detail, wet: { value: 0 },
     riverbed: land.map,
-    street:groundReceiver({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }),
+    street: receiveContact(material({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }), contact),
     kerb: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide }),
     laneWhite: material({ color: '#e4e3da', roughness: .85, side: THREE.DoubleSide, ...painted }),
     laneYellow: material({ color: '#e0a52c', roughness: .78, side: THREE.DoubleSide, ...painted }),
@@ -144,4 +114,49 @@ export async function mappedMaterials(renderer, data) {
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
     roofs,facades,roofTiles,
   };
+}
+
+/** The ground and the wet bank of one plan. `near` and `far` are uniforms, so a tile's plan can change without a new material. */
+export function groundOf(shared, near, far, waterY, shift) {
+  const ground = material(shared.groundOptions), wetBank = material({ ...shared.groundOptions, side: THREE.DoubleSide });
+  composeTerrain(ground, near, shared.detail, shared.turf, { wet: shared.wet, far, waterY, shift });
+  composeTerrain(wetBank, near, shared.detail, shared.turf, { wet: shared.wet, bank: true, far, waterY, shift });
+  return { terrain: ground, wetBank };
+}
+
+/** The materials of the tiled map. Each tile's ground comes from `groundOf` with its own plan. */
+export async function tileMaterials(renderer) {
+  const shared = madeOf(renderer, await surfaces(renderer), { texture: null, area: new THREE.Vector4(0, 0, 1e-6, 1e-6) }, true);
+  return { ...shared, ready: Promise.resolve() };
+}
+
+export async function mappedMaterials(renderer, data) {
+  const textures = await surfaces(renderer);
+  // The ground a camera over the region can come close to keeps a fine plan; the rest of the extent shares a coarser one.
+  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()), { focus, bounds } = data.manifest;
+  const near = focus ? [Math.max(bounds[0], focus[0] - nearGround), Math.max(bounds[1], focus[1] - nearGround), Math.min(bounds[2], focus[2] + nearGround), Math.min(bounds[3], focus[3] + nearGround)] : bounds;
+  // The plan is drawn in a worker while the scene is built; the first picture waits for it.
+  const scene = layerBytes.get(data);
+  layerBytes.delete(data);
+  const controls = planTextures(data, 1280, 3072, anisotropy, near, scene && { scene });
+  const shared = madeOf(renderer, textures, controls, data.street.fences.some(row => row.role === 'city_wall'));
+  // The coarse plan comes after the surroundings. Until then the fine one stands in for it.
+  const uniforms = plan => ({ texture: { value: plan.texture }, area: { value: plan.area }, paved: { value: plan.paved }, plan: { value: plan.plan }, planTexel: { value: plan.planTexel } });
+  const far = uniforms(controls);
+  const { terrain, wetBank } = groundOf(shared, uniforms(controls), far);
+  terrain.userData.extraTextures.push(controls.texture, controls.paved, controls.plan);
+  if (!focus) controls.ready.then(closePlanWorker, closePlanWorker);
+  /** The coarse plan, drawn from the region with its surroundings. Resolves once the ground uses it. */
+  function widen(complete, ring) {
+    if (!focus) return Promise.resolve();
+    const bytes = layerBytes.get(ring);
+    layerBytes.delete(ring);
+    const coarse = planTextures(complete, 1024, 2048, anisotropy, bounds, bytes && scene && { ring: bytes });
+    return coarse.ready.then(() => {
+      closePlanWorker();
+      for (const key of Object.keys(far)) far[key].value = coarse[key];
+      terrain.userData.extraTextures.push(coarse.texture, coarse.paved, coarse.plan);
+    });
+  }
+  return { ...shared, terrain, wetBank, controls, ready: controls.ready, widen };
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loadMappedScene } from '../game-map/src/mapped/load-scene.js';
+import { loadMappedRing, loadMappedScene, withRing } from '../game-map/src/mapped/load-scene.js';
 import { containsPoint } from '../game-map/src/mapped/polygon-coverage.js';
 import { bridgeRails } from '../game-map/src/mapped/bridge-details.js';
 import { groundSampler } from '../game-map/src/mapped/spatial.js';
@@ -11,9 +11,10 @@ import { treeAssembly } from '../game-map/src/world-real/vegetation.js';
 
 const region = process.argv[2]?.startsWith('--') ? undefined : process.argv[2];
 const dataRoot = new URL('../game-map/public/data/' + (region ?? 'gyeongan') + '/', import.meta.url);
-const scene = await loadMappedScene(dataRoot.href, {
-  fetcher: url => new Response(readFileSync(new URL(url))),
-});
+const fetcher = url => new Response(readFileSync(new URL(url)));
+// A region's features past its fixtures are in its surroundings file (public/rings), so both are read.
+const core = await loadMappedScene(dataRoot.href, { fetcher });
+const scene = withRing(core, await loadMappedRing(dataRoot.href, core, { fetcher }));
 const ground = groundSampler(scene.elevation);
 const groups = {
   buildings: scene.structures.buildings,
@@ -170,11 +171,14 @@ if (process.argv[2] === '--list') {
     assert.equal(id, number(index));
     assert.ok(!seen.has(featureId), featureId);
     seen.add(featureId);
-    const feature = lookup[type]?.get(featureId);
+    // A source outline that a narrower extent once cut into parts is whole now that the region reaches 800 m around it.
+    // Its part is then checked as the one feature left of that source.
+    const whole = groups[type]?.filter(item => (item.sourceId ?? item.ref) === sourceId);
+    const feature = lookup[type]?.get(featureId) ?? (whole?.length === 1 ? whole[0] : undefined);
     try {
       assert.ok(feature, '고정 과제 지물을 현재 장면에서 찾을 수 없음');
       assert.equal(feature.sourceId ?? feature.ref, sourceId);
-      console.log(JSON.stringify({ id, featureId, status: 'pass', ...inspect[type](feature) }));
+      console.log(JSON.stringify({ id, featureId, status: 'pass', ...(feature.id === featureId ? {} : { checkedId: feature.id }), ...inspect[type](feature) }));
     } catch (error) {
       failed++;
       console.log(JSON.stringify({ id, featureId, status: 'fail', error: error.message }));
