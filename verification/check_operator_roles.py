@@ -21,6 +21,7 @@ PAGES = {
     "/admin/submissions": {REVIEW}, "/admin/submissions/decided": {REVIEW}, "/admin/submissions/{submission}": {REVIEW},
     "/admin/places": {PLACE}, "/admin/places/{place}": {PLACE}, "/admin/place-submissions/{report}": {PLACE},
     "/admin/outcomes": {PLACE}, "/admin/failures": {PLACE},
+    "/admin/places/checks": {PLACE}, "/admin/places/checks/none": {PLACE}, "/admin/places/checks/differences": {PLACE},
     "/admin/sources": {PLACE, EDIT}, "/admin/sources/{snapshot}": {PLACE, EDIT}, "/admin/sources/candidates/{candidate}": {PLACE, EDIT},
     "/admin/quests": {EDIT, PUBLISH}, "/admin/quests/{draft}": {EDIT, PUBLISH},
     "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER}, "/admin/audit": {SUPER}, "/admin/system": {SUPER},
@@ -43,6 +44,7 @@ APIS = {
     ("POST", "/api/admin/places/availability-batch"): {PLACE},
     ("GET", "/api/admin/reports/program"): {PUBLISH, SUPER},
     ("POST", "/api/admin/places/{unknown}/features"): {PLACE}, ("POST", "/api/admin/places/{unknown}/features/{unknown}"): {PLACE},
+    ("GET", "/api/admin/feature-checks/{unknown}/photo"): {PLACE},
     ("POST", "/api/admin/sources/compose"): {EDIT}, ("POST", "/api/admin/sources/compose/draft"): {EDIT},
     ("POST", "/api/admin/programs/{unknown}/invites"): {SUPER}, ("DELETE", "/api/admin/programs/{unknown}/invites/{unknown}"): {SUPER},
 }
@@ -226,12 +228,15 @@ def check_operator_roles(request, query, fixture_id, web_role, suffix=""):
         "reports": int(query("SELECT count(*) FROM place_submissions WHERE state = 'submitted'")),
         "drafts": int(query("SELECT count(*) FROM quest_course_drafts WHERE state = 'draft'")),
         "failures": int(query("SELECT coalesce(sum(times), 0) FROM screen_failures WHERE day = (statement_timestamp() AT TIME ZONE 'Asia/Seoul')::date")),
+        "features": int(query("""SELECT count(*) FROM place_features f JOIN places p USING (place_id)
+                                 WHERE p.status IN ('active', 'paused') AND f.status IN ('unverified', 'location_matched', 'second_source')""")),
     }
     assert waiting["drafts"] >= 1  # The draft made above
     tasks = {
         "none": [], SUPER: [],
         REVIEW: [("심사할 사진", "/admin/submissions", waiting["photos"], "장")],
         PLACE: [("검수할 장소 제보", "/admin/places", waiting["reports"], "건"), ("승인을 기다리는 장소 후보", "/admin/sources", None, "곳"),
+                ("현장 확인을 기다리는 장소 특징", "/admin/places/checks", waiting["features"], "개"),
                 ("최근 30일 참가자가 건너뛴 장소", "/admin/outcomes", None, "곳"), ("새 판본에 없는 공개 장소", "/admin/sources", None, "곳"),
                 ("오늘 참가자 화면 오류", "/admin/failures", waiting["failures"], "건")],
         PUBLISH: [("게시를 기다리는 코스 초안", "/admin/quests", waiting["drafts"], "개"), ("완주할 수 없는 코스", "/admin/quests", None, "개")],
@@ -346,7 +351,12 @@ def check_operator_roles(request, query, fixture_id, web_role, suffix=""):
     again = query(f"SELECT issue_operator_enrollment_by_owner('{boss['nickname']}', '혼자인 최고관리자의 휴대폰 분실')")
     assert call("GET", "/admin/accounts", boss["cookie"])[0] == 404
     assert enroll(boss, again, phone)[0] == 200
-    assert call("GET", "/admin/accounts", boss["cookie"])[0] == 200
+    status, shown, _ = call("GET", "/admin/accounts", boss["cookie"])
+    field = re.search(r'<input[^>]*name="account"[^>]*>', shown).group(0)
+    # The search field starts empty, not with the super administrator's own account ID; the page says the account shown is their own.
+    assert status == 200 and 'value=""' in field and boss["account"] not in field and "현재 권한 · 내 계정" in shown, field
+    field = re.search(r'<input[^>]*name="account"[^>]*>', call("GET", "/admin/accounts?account=" + quote(reviewer["nickname"]), boss["cookie"])[1]).group(0)
+    assert f'value="{reviewer["nickname"]}"' in field, field
 
     # Change, access and failed sign-in records: super administrators only, newest first, fifty a page. Read only.
     for paused, reason in ((True, "기록 시험 일시 중지"), (False, "기록 시험 재개")):

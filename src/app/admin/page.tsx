@@ -41,7 +41,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     {tasks.length > 0 && <>
       <h2>오늘 할 일</h2>
       <ul className="operator-list operator-menu">{tasks.map(task => <li key={task.label}>
-        <div>{task.href === '/admin/places' ? <a href={task.href}>{task.label}</a> : <Link href={task.href}>{task.label}</Link>}
+        <div>{task.href.startsWith('/admin/places') ? <a href={task.href}>{task.label}</a> : <Link href={task.href}>{task.label}</Link>}
           {task.detail && <div>{task.detail}</div>}</div>
         {task.count > 0 ? <strong>{task.count + task.unit}</strong> : <span>{'0' + task.unit}</span>}
       </li>)}</ul>
@@ -58,6 +58,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
       <ul className="operator-list operator-menu">
         {roles.includes('quest_reviewer') && <li><Link href="/admin/submissions">사진 심사</Link></li>}
         {place && <li><a href="/admin/places">장소 관리</a></li>}
+        {place && <li><a href="/admin/places/checks">현장 확인</a></li>}
         {place && <li><Link href="/admin/outcomes">현장 결과</Link></li>}
         {place && <li><Link href="/admin/failures">현장 오류</Link></li>}
         {(place || roles.includes('quest_editor')) && <li><Link href="/admin/sources">원천 자료</Link></li>}
