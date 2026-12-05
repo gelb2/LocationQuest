@@ -1,3 +1,4 @@
+import { requestProblem, serverError } from '@/shared/ui/request-problem'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
 
@@ -17,10 +18,11 @@ export async function sessionRequest(path: string, value: object = {}): Promise<
   let response
   try {
     response = await fetch(path, { method: 'POST', signal: within(15), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
-  } catch {
-    throw new Error('인터넷 연결을 확인하고 다시 누르세요.')
+  } catch (error) {
+    throw new Error(requestProblem(error))
   }
-  const result = await response.json()
-  if (!response.ok) throw new Error(errors[result.code] ?? '요청을 처리하지 못했습니다. 다시 시도하세요.')
+  // A failing host answers with a page, not JSON.
+  const result = await response.json().catch(() => ({})) as { code?: string; recoveryCode?: string }
+  if (!response.ok) throw new Error(errors[result.code ?? ''] ?? (response.status >= 500 ? serverError : '요청을 처리하지 못했습니다. 다시 시도하세요.'))
   return result
 }

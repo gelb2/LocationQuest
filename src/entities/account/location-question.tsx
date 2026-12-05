@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { requestProblem } from '@/shared/ui/request-problem'
 import { within } from '@/shared/ui/within'
 
 export async function answerLocation(agreed: boolean) {
@@ -20,8 +21,8 @@ export function LocationQuestion({ agree, decline, onAnswer }: { agree: string; 
     try {
       await answerLocation(agreed)
       onAnswer(agreed)
-    } catch {
-      setMessage('답을 저장하지 못했습니다. 다시 누르세요.')
+    } catch (error) {
+      setMessage('답을 저장하지 못했습니다. ' + requestProblem(error))
       setBusy(false)
     }
   }
