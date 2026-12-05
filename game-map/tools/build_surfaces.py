@@ -39,11 +39,12 @@ def generate(output):
                 if name in expected and expected[name] != input_hash:
                     raise ValueError(f"Source changed for {name}. Review the new input before adopting it.")
                 converted = output / name
-                subprocess.run(["cwebp", "-quiet", "-q", str(quality), "-resize", str(width), "0",
+                # The slowest method finds a smaller file for the same quality.
+                subprocess.run(["cwebp", "-quiet", "-q", str(quality), "-m", "6", "-resize", str(width), "0",
                                 str(image), "-o", str(converted)], check=True)
                 files.append({
                     "file": name, "source": url, "credit": f"https://polyhaven.com/a/{asset}",
-                    "license": "CC0", "role": role, "width": width, "quality": quality,
+                    "license": "CC0", "role": role, "width": width, "quality": quality, "method": 6,
                     "colorSpace": "sRGB" if role == "diff" else "linear data",
                     "inputSha256": input_hash, "outputSha256": digest(converted),
                 })
