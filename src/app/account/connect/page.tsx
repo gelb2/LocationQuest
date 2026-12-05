@@ -1,0 +1,40 @@
+import { notFound, redirect } from 'next/navigation'
+import { AccountForm } from '@/features/anonymous-account'
+import { ConnectAnswer, scopeName } from '@/features/quest-mcp'
+import { mcpConfig, readAuthorizationRequest } from '@/features/quest-mcp/web.server'
+import { readActor } from '@/shared/server/auth'
+
+export const metadata = { title: 'AI 연결', robots: { index: false } }
+
+/**
+ * Where an AI app's authorization request lands: the app's name, the address its answer goes to, and the one permission.
+ * [연결 화면과 내 기록](../../../../USER-LLM-CANON.md#연결-화면과-내-기록)
+ */
+export default async function Connect({ searchParams }: { searchParams: Promise<Record<string, string | string[]>> }) {
+  // The query first: it makes the page per request, so MCP turned on after the build is read when the page is asked for.
+  const query = new URLSearchParams(Object.entries(await searchParams).flatMap(([key, value]) => [value].flat().map(one => [key, one]))).toString()
+  const config = mcpConfig()
+  if (!config) notFound()
+  const read = await readAuthorizationRequest(config, new URLSearchParams(query)).catch(() => undefined)
+  if (read && 'redirect' in read) redirect(read.redirect)
+  if (!read) return <section className="sheet connect">
+    <h1>AI 연결</h1>
+    <p role="status">연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.</p>
+  </section>
+  const actor = await readActor(), { request } = read
+  return <section className="sheet connect">
+    <h1>AI 연결</h1>
+    <p className="client"><strong>{request.clientName}</strong> 앱이 내 LocationQuest 기록에 연결하려고 합니다.</p>
+    <dl className="connect-facts">
+      <dt>돌아갈 곳</dt><dd className="host">{new URL(request.redirectUri).host}</dd>
+      <dt>허락하는 일</dt><dd>{scopeName(request.scope)}</dd>
+    </dl>
+    {actor ? <>
+      <ConnectAnswer query={query} />
+      <p>미션 수락과 사진 제출은 게임에서만 합니다. 연결은 내 기록에서 끊습니다.</p>
+    </> : <>
+      <p>게임 기록이 있는 계정으로 로그인한 뒤 연결합니다.</p>
+      <AccountForm mode="login" next={'/account/connect?' + query} />
+    </>}
+  </section>
+}

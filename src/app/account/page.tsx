@@ -9,6 +9,8 @@ import { cityPlace, Fog } from '@/entities/quest/fog'
 import { RecordCard } from '@/entities/quest/record'
 import { claimedPoints, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { AccountForm } from '@/features/anonymous-account'
+import { AiConnections } from '@/features/quest-mcp'
+import { aiConnections, mcpConfig } from '@/features/quest-mcp/web.server'
 import { RemovePhotos } from '@/features/remove-photos'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
@@ -17,14 +19,16 @@ import { webSignInConfig } from '@/shared/server/web-session/config'
 import { returnPath } from '@/shared/server/web-session/return-path'
 
 const snsNames: Record<string, string> = { google: 'Google', kakao: '카카오' }
+const day = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' })
 
 export const metadata = { title: '내 기록', robots: { index: false } }
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ sns?: string; next?: string }> }) {
   const actor = await readActor()
-  const [profile, points, record, quests, found, courses, roles] = actor ? await Promise.all([accountProfile(actor.accountId),
+  const [profile, points, record, quests, found, courses, roles, ai] = actor ? await Promise.all([accountProfile(actor.accountId),
     claimedPoints(actor.accountId), participantRecord(actor.accountId), participantQuests(actor.accountId), album(actor.accountId),
-    participantCourses(actor.accountId), readOperatorRoles(actor.accountId)]) : [null, 0, undefined, [], [], [], []]
+    participantCourses(actor.accountId), readOperatorRoles(actor.accountId), mcpConfig() ? aiConnections(actor.accountId) : undefined])
+    : [null, 0, undefined, [], [], [], [], undefined]
   const stamped = new Set(courses.filter(course => courseFinished(course.places, course.done, course.skipped)).map(course => courseSpot(course.title).region))
   const config = webSignInConfig()
   const { sns, next } = await searchParams, destination = returnPath(next)
@@ -69,6 +73,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {sns === 'taken' && <p role="status">이미 다른 계정에 연동된 SNS입니다.</p>}
       <form method="post" action="/api/session/start?mode=link"><button className="secondary wide" type="submit">{provider} 연동</button></form>
     </>}
+    {profile && ai && <AiConnections connections={ai.map(item => ({ id: item.id, client: item.client, scope: item.scope, since: day.format(new Date(item.createdAt)) }))} />}
     {!profile && <>
       <p>로그인하지 않고 바로 시작합니다. 코스에 참가하면 찾은 장소와 점수가 여기에 모입니다.</p>
       <ButtonLink href="/">코스 고르기</ButtonLink>
