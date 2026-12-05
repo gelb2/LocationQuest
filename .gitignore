@@ -11,3 +11,12 @@ __pycache__/
 /android/**/build/
 /build/
 /.vercel/
+# macOS·편집기 잡파일: 기준 폴더에 남으면 릴리스가 develop must be clean으로 멈춘다.
+.DS_Store
+._*
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+Thumbs.db
