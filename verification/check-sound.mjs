@@ -1,13 +1,12 @@
 // Renders every sound of the game to samples in Chrome and checks its length and loudness.
 // `node verification/check-sound.mjs [folder]` also writes each sound as a WAV file and the waveforms as one PNG.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { chromium } from 'playwright-core';
+import { launchBrowser } from './browser.mjs';
 
 const out = process.argv[2];
-const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const module = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
 const cues = module(ts.transpileModule(readFileSync('src/shared/ui/sound-synth.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
 const places = module(readFileSync('game-map/src/sound/ambience-synth.js', 'utf8'));
@@ -15,7 +14,7 @@ const places = module(readFileSync('game-map/src/sound/ambience-synth.js', 'utf8
 // Longest sound and loudest peak allowed, in seconds and dBFS. The map's sounds are judged by their average level.
 const limits = { tap: [0.06, -20], shutter: [0.15, -8], cue: [1.5, -6], place: [-50, -34, -18] };
 
-const browser = await chromium.launch({ executablePath: process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined), headless: true });
+const browser = await launchBrowser({ headless: true });
 try {
   const page = await browser.newPage();
   const rendered = await page.evaluate(async ([cues, places]) => {

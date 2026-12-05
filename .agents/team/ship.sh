@@ -2,7 +2,7 @@
 # ship.sh "<제목>" "<본문>" — run inside your own worktree. One ship at a time across all sessions.
 # Merges the latest develop, commits, tests the result, merges to develop, releases main, deploys, then opens a fresh branch.
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/common.sh"
-WT=$(git rev-parse --show-toplevel) || exit 1; cd "$WT" || exit 1; ROLE=$(basename "$WT"); B=$(git branch --show-current); LOG=$TEAM/log-$ROLE; mkdir -p "$LOG"
+WT=$(git rev-parse --show-toplevel) || exit 1; cd "$WT" || exit 1; ROLE=$(basename "$WT"); B=$(git branch --show-current); start_run "$ROLE"
 [ "$(git rev-parse --absolute-git-dir)" != "$COMMON" ] || { echo "run this in your own worktree, not in the main checkout"; exit 1; }
 case "$B" in feat/$ROLE-*) ;; *) echo "unexpected branch $B"; exit 1;; esac
 [ -n "$1" ] || { echo "title required"; exit 1; }
@@ -31,7 +31,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" > "$LOG/commit" 2>&1 ||
 npm run -s build > "$LOG/build" 2>&1 || fail build "$LOG/build"
 LOCATIONQUEST_TEST_BROWSER=1 npm run -s check:web > "$LOG/web" 2>&1 || fail check:web "$LOG/web"
 [ -z "$(git status --porcelain)" ] || { git status --short | head; fail "tests left changes in the worktree"; }
-echo "tests ok"
+LEFT=$(running_from "$TMPDIR"); PROFILES=$(ls -d "$TMPDIR"/playwright_* 2>/dev/null | wc -l | tr -d ' ')
+echo "tests ok; browsers or databases still running from the tests: ${LEFT:-none}, browser profiles left: $PROFILES"
 git push -q -u origin "$B" 2> "$LOG/push" || fail push "$LOG/push"
 U=$(gh pr create --base develop --head "$B" --title "$1" --body "$2
 

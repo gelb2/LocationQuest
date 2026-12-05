@@ -4,12 +4,20 @@
 COMMON=$(git rev-parse --path-format=absolute --git-common-dir) || exit 1
 ROOT=$(dirname "$COMMON"); TEAM=${LQ_TEAM_STATE:-$COMMON/team}; mkdir -p "$TEAM"
 
+# at_exit <command> — run when the script ends, newest first, with EXIT_CODE set. Ctrl-C and SIGTERM end the script the same way;
+# a SIGTERM that arrives during a step takes effect when that step returns.
+EXIT_TASKS=()
+at_exit() { EXIT_TASKS=("$1" "${EXIT_TASKS[@]}"); }
+trap 'EXIT_CODE=$?; for task in "${EXIT_TASKS[@]}"; do eval "$task"; done' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 # take_lock <who> — one ship or release at a time across all worktrees. Gives up after about half an hour.
 take_lock() {
   local i holder
   for i in $(seq 1 400); do
     if mkdir "$TEAM/lock" 2>/dev/null; then
-      echo $$ > "$TEAM/lock/pid"; echo "$1" > "$TEAM/lock/who"; trap 'rm -rf "$TEAM/lock"' EXIT; return 0
+      echo $$ > "$TEAM/lock/pid"; echo "$1" > "$TEAM/lock/who"; at_exit 'rm -rf "$TEAM/lock"'; return 0
     fi
     # A holder that has ended leaves its lock behind.
     holder=$(cat "$TEAM/lock/pid" 2>/dev/null)
@@ -25,4 +33,29 @@ take_lock() {
 latest_migration() {
   local last; last=$(git show "$1:db/migrations/meta/_journal.json" 2>/dev/null | sed -nE 's/^ *"tag": *"0*([0-9]+)_.*/\1/p' | tail -1)
   [ -n "$last" ] && echo "$last" || git ls-tree --name-only "$1" db/migrations/ | sed -nE 's#^db/migrations/0*([0-9]+)_[^/]*\.sql$#\1#p' | sort -n | tail -1
+}
+
+# start_run <role> — a folder of this run's own for its logs (LOG) and temporary files (TMPDIR for every program it starts:
+# browser profiles, disposable databases, build scratch). When the script ends the logs become the role's last success or last
+# failure, the folder goes once nothing started from it still runs, and the local output limits are applied.
+# [로컬 산출물 보관](../../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-산출물-보관)
+start_run() {
+  RUN_ROLE=$1; RUN=$TEAM/runs/$1-$(date +%Y%m%d-%H%M%S)-$$; LOG=$RUN/logs
+  mkdir -p "$LOG" "$RUN/tmp" && export TMPDIR=$RUN/tmp
+  at_exit end_run
+}
+
+# running_from <folder> — PIDs of processes whose arguments name the folder, such as a browser profile or a database. Only reads.
+running_from() { pgrep -f "$1/" | tr '\n' ' ' | sed 's/ $//'; }
+
+end_run() {
+  local keep alive left
+  keep=$TEAM/log-$RUN_ROLE/last-$([ "$EXIT_CODE" = 0 ] && echo success || echo failure)
+  rm -rf "$keep" && mkdir -p "$TEAM/log-$RUN_ROLE" && mv "$LOG" "$keep"
+  # the loose logs earlier versions kept
+  (cd "$TEAM/log-$RUN_ROLE" && rm -f tsc docs fsd map install merge npm commit build web push pr pull)
+  alive=$(running_from "$RUN"); left=$(ls -A "$RUN/tmp" 2>/dev/null | head -5 | tr '\n' ' ' | sed 's/ $//')
+  echo "run end: exit $EXIT_CODE, logs in $keep, still running from this run: ${alive:-none}, left in its temporary folder: ${left:-nothing}"
+  if [ -z "$alive" ]; then rm -rf "$RUN"; else echo "kept $RUN until those processes end"; fi
+  python3 "$HERE/tools/retention.py" "$TEAM" "$ROOT" ${WT:+--own "$WT"} | tail -6
 }

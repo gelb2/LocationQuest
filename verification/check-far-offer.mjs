@@ -1,8 +1,7 @@
 // Accepting from a place that cannot be reached in time must not start the clock.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { mock } from 'node:test';
-import { chromium } from 'playwright-core';
+import { launchBrowser } from './browser.mjs';
 
 // Some in-app browsers never answer a position request. The photo is sent without one after six seconds.
 mock.timers.enable({ apis: ['setTimeout'] });
@@ -16,8 +15,7 @@ assert.equal(await offer, 'silent');
 mock.timers.reset();
 
 const [origin, run] = process.argv.slice(2);
-const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const browser = await chromium.launch({ executablePath: process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined), headless: true });
+const browser = await launchBrowser({ headless: true });
 try {
   const context = await browser.newContext({ permissions: ['geolocation'], geolocation: { latitude: 37.3, longitude: 127.26, accuracy: 20 } });
   await context.request.post(origin + '/api/local-session', { headers: { Origin: origin, Authorization: 'Bearer ' + process.env.LOCATIONQUEST_TEST_SECRET } });

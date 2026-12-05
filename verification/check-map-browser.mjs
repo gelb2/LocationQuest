@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium } from 'playwright-core';
+import { launchBrowser } from './browser.mjs';
 
 const base = process.env.LOCATIONQUEST_MAP_URL ?? 'http://127.0.0.1:43934/';
 const output = process.env.LOCATIONQUEST_MAP_CAPTURE_DIR;
 if (output) mkdirSync(output, { recursive: true });
-const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const executablePath = process.env.LOCATIONQUEST_CHROME ?? (existsSync(localChrome) ? localChrome : undefined);
-const browser = await chromium.launch({ executablePath, headless: true, args:['--enable-unsafe-swiftshader'] });
+const browser = await launchBrowser({ headless: true, args:['--enable-unsafe-swiftshader'] });
 try {
   for (const [name, viewport] of [
     ['desktop', { width: 1440, height: 900 }],

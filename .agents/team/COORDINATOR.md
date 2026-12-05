@@ -31,6 +31,9 @@ develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sq
 ## 배포 크기
 올릴 파일이 `LQ_DEPLOY_LIMIT_MB`(기본 300MB)나 `LQ_DEPLOY_LIMIT_FILES`(기본 15,000개)를 넘으면 릴리스 스크립트가 main 병합 전에 멈추고 큰 폴더 다섯 곳을 크기·파일 수와 함께 보여 준다. 광주시 지도 조각의 추정과 요금제별 한도는 [지도 조각 전달](../../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)에 있다. Vercel CLI는 `.gitignore`가 아니라 `.vercelignore`와 자체 기본값만 보고 올린다. 그 폴더를 `.vercelignore`에 넣고 다시 배포한다. 2026-12-05 server 작업 폴더에서 같은 방법으로 잰 크기는 35MB, 1,489개 파일이었다.
 
+## 로컬 산출물과 검사 브라우저
+배포와 보류 해제는 실행마다 `<팀 상태 폴더>/runs/`에 실행 폴더를 만들고 끝나면 지운다. 역할마다 마지막 성공·실패 로그만 남고, 끝날 때 리포트·검증 자료와 빌드의 바이트를 출력한다. 각각 1GB를 넘으면 다시 만들 수 있는 것부터 지운다. 출력의 `still running from this run`이나 `kept …`는 그 실행이 띄운 프로세스가 남았다는 뜻이다. 그 PID만 확인해 정리한다. 규칙과 지우지 않는 것은 [로컬 산출물 보관](../../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-산출물-보관), 브라우저 규칙은 [검사 브라우저](../../INFRASTRUCTURE-MIGRATION-CANON.md#검사-브라우저)에 있다.
+
 ## 운영 화면과 SQL 편집기
 - SQL은 사용자가 로그인해 둔 Neon 콘솔의 SQL 편집기에서 실행한다. 접속 주소와 비밀번호를 꺼내지 않는다. 편집기 주소를 `LQ_NEON_EDITOR`에 넣고 `python3 .agents/team/tools/neon_sql.py <파일> --run`을 쓴다. 결과는 끝 2,500자만 출력하고 `--full`을 붙이면 전부 출력한다. 결과에 실행되지 않은 문장(`…`)이나 오류가 보이거나 마이그레이션 단계의 끝 행 `LQ_DONE_…`이 없으면 실패로 끝난다. 긴 SQL은 `--split`으로 트랜잭션 하나씩 실행한다.
 - 배포 뒤 `LQ_LIVE_URL=<운영 주소> python3 .agents/team/tools/live.py`로 `/api/health`, 첫 화면, 순위, 게임 지도의 응답을 본다.

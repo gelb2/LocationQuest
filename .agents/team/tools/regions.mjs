@@ -1,6 +1,9 @@
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 const b = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] });
+// Close Chrome on a failure, Ctrl-C or SIGTERM too: a killed Chrome leaves its code-sign clone folder behind.
+const quit = (code, error) => { if (error) console.error(error); b.close().catch(() => {}).finally(() => process.exit(code)); };
+process.once('SIGINT', () => quit(130)); process.once('SIGTERM', () => quit(143)); process.once('uncaughtException', error => quit(1, error));
 const shots = [];
 for (const q of process.argv.slice(3)) {
   const p = await b.newPage({ viewport: { width: 1262, height: 752 } }); let kb = 0;

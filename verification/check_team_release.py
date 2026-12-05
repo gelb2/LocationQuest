@@ -63,7 +63,7 @@ def check_team_release():
         git("clone", "-q", str(base / "origin.git"), str(checkout), cwd=base)
         for setting in (("user.name", "fixture"), ("user.email", "fixture@example.invalid"), ("commit.gpgsign", "false")):
             git("config", "--local", *setting)
-        for path in (".gitignore", ".vercelignore", ".agents/team/release.sh", ".agents/team/common.sh", ".agents/team/unhold.sh", ".agents/team/ship.sh", "db/migrations/001_start.sql"):
+        for path in (".gitignore", ".vercelignore", ".agents/team/release.sh", ".agents/team/common.sh", ".agents/team/unhold.sh", ".agents/team/ship.sh", ".agents/team/tools/retention.py", "db/migrations/001_start.sql"):
             write(path, (ROOT / path).read_text() if path.startswith(".") else "SELECT 1;")
         # Like the data folders of the map tools: ignored by git, so only .vercelignore keeps them from the upload.
         write(".gitignore", (ROOT / ".gitignore").read_text() + "/data-archive/\n/game-map/.terrain-cache/\n")

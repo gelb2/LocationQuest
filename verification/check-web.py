@@ -42,6 +42,7 @@ from check_mcp_lab import check_mcp_lab, disposable_issuer
 from check_service_health import check_service_health
 from check_team_release import check_team_release
 from check_migration_tool import check_migration_tool
+from check_team_artifacts import check_team_artifacts
 from check_visitor_reads import check_visitor_reads
 from check_web_oidc import check_web_oidc, disposable_web_issuer
 from check_worker_recovery import check_worker_recovery
@@ -651,6 +652,7 @@ if __name__ == "__main__":
         port = listener.getsockname()[1]
     check_team_release()
     check_migration_tool()
+    check_team_artifacts(browser=os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1")
     verify(port)
     # After the app and its database have stopped, so the frame times have the Mac to themselves.
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
