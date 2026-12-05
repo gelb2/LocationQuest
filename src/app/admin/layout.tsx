@@ -18,6 +18,7 @@ const sections: { path: string; name: string; roles: OperatorRole[] }[] = [
   { path: '/admin/audit', name: '기록', roles: ['super_admin'] },
   { path: '/admin/jobs', name: '예약 작업', roles: ['quest_reviewer', 'super_admin'] },
   { path: '/admin/reports', name: '보고서', roles: ['quest_publisher', 'super_admin'] },
+  { path: '/admin/system', name: '운영 점검', roles: ['super_admin'] },
 ]
 
 export default async function OperatorLayout({ children }: { children: ReactNode }) {
