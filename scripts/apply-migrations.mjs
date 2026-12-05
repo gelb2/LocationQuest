@@ -13,16 +13,17 @@ const usage = `사용법:
   DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs                                 적용 상태와 남은 파일
   DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --apply <웹 역할> <사진 검사 역할> [<지금 판본>]
   읽기만 하는 확인: DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --check <웹 역할> <사진 검사 역할>
+  쓰기 멈춤(계정 이전): DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --freeze <웹 역할> <사진 검사 역할>
   SQL 편집기: node scripts/apply-migrations.mjs --sql <웹 역할> <사진 검사 역할> <지금 판본>
   드리즐 기준선: node scripts/apply-migrations.mjs --baseline <지금 판본>`;
 const [option, ...rest] = process.argv.slice(2);
 const isRole = value => /^[a-z_][a-z0-9_]*$/u.test(value ?? ''), isNumber = value => /^\d+$/u.test(value ?? '');
 const valid = option === undefined ? rest.length === 0
   : option === '--apply' ? isRole(rest[0]) && isRole(rest[1]) && (rest.length === 2 || (rest.length === 3 && isNumber(rest[2])))
-  : option === '--check' ? rest.length === 2 && isRole(rest[0]) && isRole(rest[1])
+  : option === '--check' || option === '--freeze' ? rest.length === 2 && isRole(rest[0]) && isRole(rest[1])
   : option === '--sql' ? rest.length === 3 && isRole(rest[0]) && isRole(rest[1]) && isNumber(rest[2])
   : option === '--baseline' ? rest.length === 1 && isNumber(rest[0]) : false;
-const online = option === undefined || option === '--apply' || option === '--check';
+const online = option === undefined || option === '--apply' || option === '--check' || option === '--freeze';
 if (!valid || (online && !process.env.DATABASE_URL) || process.env.VERCEL) throw new Error(usage);
 
 const folder = fileURLToPath(new URL('../db/migrations', import.meta.url));
@@ -151,7 +152,7 @@ if (option === '--sql') {
   // The driver's message can carry the user or host of the address.
   await client.connect().catch(error => { throw new Error(`DB에 연결하지 못했습니다 (${error.code ?? error.name}).`); });
   try {
-    await (option === '--check' ? check(client) : apply(client));
+    await (option === '--check' ? check(client) : option === '--freeze' ? freeze(client) : apply(client));
   } finally {
     await client.end();
   }
@@ -205,6 +206,36 @@ async function check(client) {
   ].filter(Boolean);
   if (problems.length) throw new Error(`${problems.join('. ')}. 아무것도 바꾸지 않았습니다.`);
   console.log(`확인: 판본 ${now.version}, 드리즐 기록 ${now.recorded}개, 남은 파일 ${now.pending.length}개. 아무것도 바꾸지 않았습니다.`);
+}
+
+/**
+ * Stops the writes of the two runtime roles before the database is copied to another account: their write and function rights go,
+ * then a share lock on every table waits for writes already under way. Reads stay. `--apply` gives the rights back.
+ * [새 계정으로 옮기기](../INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기)
+ */
+async function freeze(client) {
+  const before = await report(client, '멈추기 전');
+  if (before.roles.length !== 2) throw new Error('실행 역할 두 개가 모두 있어야 합니다. 아무것도 바꾸지 않았습니다.');
+  const both = `"${roles.web}", "${roles.worker}"`;
+  await client.query('BEGIN');
+  await client.query(`REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM ${both}`);
+  await client.query(`REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM ${both}`);
+  // The grants mark no longer holds: --check and the editor's grants check then say so.
+  if (before.recorded) await client.query(`COMMENT ON TABLE ${RECORD} IS 'LQ writes frozen ${new Date().toISOString()}'`);
+  await client.query('COMMIT');
+  const { rows: [{ tables }] } = await client.query(`SELECT string_agg(oid::regclass::text, ', ') AS tables FROM pg_class
+    WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')`);
+  await client.query('BEGIN');
+  await client.query(`SET LOCAL lock_timeout = '30s'`);
+  await client.query(`LOCK TABLE ${tables} IN SHARE MODE`);
+  await client.query('COMMIT');
+  const after = await report(client, '멈춘 뒤');
+  // Functions PUBLIC may still run work with the caller's rights, which can no longer write. The owner's functions cannot run.
+  const { rows: [{ definers }] } = await client.query(`SELECT count(*)::integer AS definers FROM pg_proc p, pg_roles r
+    WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef AND r.rolname IN ($1, $2) AND has_function_privilege(r.oid, p.oid, 'EXECUTE')`,
+    [roles.web, roles.worker]);
+  if (after.roles.some(role => role.writeTables) || definers) throw new Error('쓰기 권한이 남았습니다.');
+  console.log(`쓰기 멈춤: 판본 ${after.version}. 두 실행 역할은 읽기만 합니다. 되돌리기: npm run db:migrate -- ${after.version}`);
 }
 
 async function apply(client) {

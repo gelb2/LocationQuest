@@ -2,6 +2,8 @@
 
 DATABASE_URL=<DB 소유자의 직접 연결> python3 scripts/backup-database.py <파일.dump>   새 백업을 만들고 복원해 본다
 python3 scripts/backup-database.py <파일.dump>                                       있는 백업을 복원해 본다
+DATABASE_URL=<새 DB 소유자의 직접 연결> python3 scripts/backup-database.py --into <파일.dump>
+                                         드리즐로 만든 빈 새 DB에 백업의 행을 넣고 원본과 같은지 대조한다(계정 이전)
 """
 import os
 from pathlib import Path
@@ -58,19 +60,73 @@ def restore(dump):
         return subprocess.run(PSQL, input=ROWS, text=True, env=env, check=True, stdout=subprocess.PIPE).stdout
 
 
+# The rows of a dump into a database drizzle built: the same schema, so only rows move. Foreign keys go for the load and come back
+# checked, since a table can point at itself (places, source_snapshots) in any row order. One transaction: a failure leaves it empty.
+# A new database that already holds participants is refused.
+INTO_BEFORE = r"""\set ON_ERROR_STOP on
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+SELECT pg_catalog.set_config('search_path', '', false);
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM public.program_participations) OR EXISTS (SELECT 1 FROM public.quest_issues) OR EXISTS (SELECT 1 FROM public.evidence_files) THEN
+    RAISE EXCEPTION 'The new database already holds participants';
+  END IF;
+END $$;
+CREATE TEMP TABLE lq_foreign_keys ON COMMIT DROP AS
+  SELECT conrelid::regclass::text AS tab, conname, pg_get_constraintdef(oid) AS def FROM pg_catalog.pg_constraint
+  WHERE contype = 'f' AND connamespace = 'public'::regnamespace;
+DO $$ DECLARE r record; BEGIN
+  FOR r IN SELECT * FROM lq_foreign_keys LOOP EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', r.tab, r.conname); END LOOP;
+  EXECUTE (SELECT 'TRUNCATE ' || string_agg(oid::regclass::text, ', ') || ' RESTART IDENTITY' FROM pg_catalog.pg_class
+    WHERE relnamespace = 'public'::regnamespace AND relkind = 'r');
+END $$;
+"""
+INTO_AFTER = r"""
+SELECT pg_catalog.set_config('search_path', '', false);
+DO $$ DECLARE r record; BEGIN
+  FOR r IN SELECT * FROM lq_foreign_keys LOOP EXECUTE format('ALTER TABLE %s ADD CONSTRAINT %I %s', r.tab, r.conname, r.def); END LOOP;
+END $$;
+COMMIT;
+"""
+
+
+def into(dump, url):
+    """The new database must already have the dump's schema: its constraints, indexes and functions match the backup's."""
+    env = connection(url)
+    expected = dump.with_suffix(".txt").read_text().splitlines()
+    schema = subprocess.run(PSQL, input=ROWS, text=True, env=env, check=True, stdout=subprocess.PIPE).stdout.splitlines()
+    differ = sorted(set(line for line in expected if not line.startswith("rows ")) ^ set(line for line in schema if not line.startswith("rows ")))
+    if differ:
+        for line in differ[:20]:
+            print(("백업 " if line in expected else "새 DB ") + line)
+        raise SystemExit("새 DB의 스키마가 백업과 다릅니다. 같은 판본까지 npm run db:migrate를 실행한 빈 DB에만 넣습니다.")
+    rows = subprocess.run(["pg_restore", "--data-only", "--no-owner", "--no-acl", "-f", "-", str(dump)], env=env, check=True,
+                          stdout=subprocess.PIPE).stdout
+    subprocess.run(["psql", "-Xq", "-v", "ON_ERROR_STOP=1"], input=INTO_BEFORE.encode() + rows + INTO_AFTER.encode(), env=env,
+                   check=True, stdout=subprocess.DEVNULL)
+    return subprocess.run(PSQL, input=ROWS, text=True, env=env, check=True, stdout=subprocess.PIPE).stdout
+
+
 def main():
-    if len(sys.argv) != 2 or ROOT in Path(sys.argv[1]).resolve().parents:
+    moving = sys.argv[1:2] == ["--into"]
+    arguments = sys.argv[2:] if moving else sys.argv[1:]
+    if len(arguments) != 1 or ROOT in Path(arguments[0]).resolve().parents or (moving and not os.environ.get("DATABASE_URL")):
         raise SystemExit(__doc__.split("\n", 2)[2] + "백업은 저장소 밖에 둔다.")
-    dump, began = Path(sys.argv[1]).resolve(), time.perf_counter()
-    if url := os.environ.get("DATABASE_URL"):
-        save(dump, url)
-    expected, found = (sorted(text.splitlines()) for text in (dump.with_suffix(".txt").read_text(), restore(dump)))
+    dump, began = Path(arguments[0]).resolve(), time.perf_counter()
+    if moving:
+        found = into(dump, os.environ["DATABASE_URL"])
+    else:
+        if url := os.environ.get("DATABASE_URL"):
+            save(dump, url)
+        found = restore(dump)
+    expected, found = sorted(dump.with_suffix(".txt").read_text().splitlines()), sorted(found.splitlines())
     if expected != found:
         for line in sorted(set(expected) ^ set(found))[:40]:
             print(("원본 " if line in expected else "복원 ") + line)
-        raise SystemExit("복원한 DB가 원본과 다릅니다.")
+        raise SystemExit(("새 DB" if moving else "복원한 DB") + "가 원본과 다릅니다.")
     rows = [line.split("|") for line in found if line.startswith("rows ")]
-    print(f"테이블 {len(rows)}개의 행 {sum(int(row[1]) for row in rows)}개와 제약·인덱스·함수 {len(found) - len(rows)}개가 원본과 같습니다. "
+    print(("새 DB에 넣었습니다. " if moving else "") +
+          f"테이블 {len(rows)}개의 행 {sum(int(row[1]) for row in rows)}개와 제약·인덱스·함수 {len(found) - len(rows)}개가 원본과 같습니다. "
           f"백업 {dump.stat().st_size:,}바이트, {time.perf_counter() - began:.1f}초.")
 
 
