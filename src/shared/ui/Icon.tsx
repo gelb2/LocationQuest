@@ -15,7 +15,18 @@ const drawings = {
 
 export type IconName = keyof typeof drawings
 
+/** Each drawing as one path, made once when the module loads. */
+const paths = Object.fromEntries(Object.entries(drawings).map(([name, rows]) => [name,
+  rows.flatMap((row, y) => Array.from(row.matchAll(/#+/gu), run => `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`)).join('')])) as Record<IconName, string>
+
+/** Points at the drawing in `IconSprite`, so a list of forty icons does not repeat their paths. */
 export function Icon({ name }: { name: IconName }) {
-  const path = drawings[name].flatMap((row, y) => Array.from(row.matchAll(/#+/gu), run => `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`)).join('')
-  return <svg className="icon" viewBox="0 0 12 12" width={24} height={24} aria-hidden="true"><path fill="currentColor" d={path} /></svg>
+  return <svg className="icon" viewBox="0 0 12 12" width={24} height={24} aria-hidden="true"><use href={'#icon-' + name} /></svg>
+}
+
+/** Every drawing once per page. The layout puts it at the top of the body. */
+export function IconSprite() {
+  return <svg className="icon-sprite" width="0" height="0" aria-hidden="true"><defs>
+    {(Object.keys(paths) as IconName[]).map(name => <symbol key={name} id={'icon-' + name} viewBox="0 0 12 12"><path fill="currentColor" d={paths[name]} /></symbol>)}
+  </defs></svg>
 }
