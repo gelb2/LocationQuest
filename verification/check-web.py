@@ -556,6 +556,8 @@ def verify(port):
                 subprocess.run(["node", "--no-warnings", "verification/check-help-and-errors.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=90)
                 subprocess.run(["node", "verification/check-taps.mjs", origin], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 subprocess.run(["node", "verification/check-sound.mjs"], cwd=ROOT, check=True, timeout=90)
+                subprocess.run(["node", "verification/check-search-meta.mjs", origin], cwd=ROOT, check=True, timeout=45)
+                subprocess.run(["node", "--no-warnings", "verification/check-course-facts.mjs"], cwd=ROOT, check=True, timeout=45)
                 subprocess.run(["node", "--no-warnings", "verification/check-draft-walks.mjs"], cwd=ROOT, check=True, timeout=60)
                 browser_phase("next", issue)
                 following = query("SELECT issue_id FROM quest_issues WHERE state = 'issued'")
@@ -584,6 +586,7 @@ def verify(port):
             check_anonymous_accounts(request, query, fixture_id, oidc, (app_log, db_log))
             check_area_course(query, guarded_node, owner_env, fixture_id("visitor"))
             from check_all_courses import check_all_courses; check_all_courses(request, query)
+            from check_course_address import check_course_address; check_course_address(request)
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,

@@ -23,7 +23,7 @@ export function CourseBoard({ course, steps, offered, just, ended, children }: {
   const free = corners.find(([, west, east, north, south]) => !lit(just, next).some(([left, top]) => left > west && left < east && top > north && top < south)) ?? corners[0]
   const frame = { columns: 66, rows: 62, reach: 11 }
   return <div className="board">
-    <img src={spots.length ? courseMapFile(name) : '/maps/city.webp'} width={264} height={250} alt="코스 지도" />
+    <img src={spots.length ? courseMapFile(name) : '/maps/city.webp'} width={264} height={250} alt={name + ' 코스 지도'} />
     {found && next && <Fog lit={lit(...found, next)} {...frame} />}
     {found && just && <Fog old lit={lit(...found)} {...frame} />}
     {spots.map(([place, [left, top]], index) => <i key={place} aria-hidden="true" className={'pin ' + (found?.includes(place) ? 'found' : place === next ? 'next' : '')}

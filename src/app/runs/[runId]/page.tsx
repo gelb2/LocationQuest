@@ -8,7 +8,8 @@ import { EnterRace } from '@/features/race-friends'
 import { QuestOfferPanel } from '@/features/start-quest'
 import { CourseBoard } from '@/entities/quest/board'
 import { courseBoards } from '@/entities/quest/course-boards'
-import { CourseFacts, courseMapFile, courseName, courseSpot, HowTo } from '@/entities/quest/course'
+import { CourseFacts, courseMapFile, courseName, courseShareImage, courseSpot, HowTo } from '@/entities/quest/course'
+import { coursePath, courseSummary } from '@/entities/quest/course-facts'
 import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { courseJourney, currentEdition, offeredSpot, sharedCourse } from '@/entities/quest/journey.server'
 import { gameMapAt } from '@/entities/quest/game-map'
@@ -24,14 +25,18 @@ import { signInPage } from '@/shared/server/web-session/return-path'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { Icon } from '@/shared/ui/Icon'
+import { JsonLd } from '@/shared/ui/JsonLd'
 import { ShareButton } from '@/shared/ui/ShareButton'
 import { durationLabel } from '@/shared/ui/quest-time'
 
-export async function generateMetadata({ params }: { params: Promise<{ runId: string }> }): Promise<Metadata> {
-  const course = await params.then(item => item.runId).then(requireUuid).then(sharedCourse).catch(() => undefined)
-  if (!course) return { title: '코스' }
-  const description = `경기도 광주시에서 장소 ${course.places}곳을 걸어서 찾아가 사진을 찍는 코스입니다.`
-  return { title: course.title, description, openGraph: { title: course.title, description, images: '/share.jpg', siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' } }
+/** A course anyone can join is found by search under its plain address. A race link shows the sender's name, so it is not. */
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ runId: string }>; searchParams: Promise<{ with?: string }> }): Promise<Metadata> {
+  const runId = await params.then(item => requireUuid(item.runId)).catch(() => undefined)
+  const course = runId && await sharedCourse(runId).catch(() => undefined)
+  if (!runId || !course) return { title: '코스', robots: { index: false } }
+  const description = courseSummary(course.title, course.places), path = coursePath(runId)
+  return { title: course.title, description, alternates: { canonical: path }, ...((await searchParams).with ? { robots: { index: false } } : {}),
+    openGraph: { title: course.title, description, url: path, images: courseShareImage(course.title), siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' } }
 }
 
 export default async function RunPage({ params, searchParams }: { params: Promise<{ runId: string }>; searchParams: Promise<{ retry?: string; with?: string }> }) {
@@ -104,12 +109,15 @@ async function intro(runId: string, accountId: string | null, code: string | nul
   const race = code ? await courseRace(null, runId, code) : []
   const name = courseName(course), { start } = courseSpot(name), map = start && gameMapAt(start, { run: runId })
   return <section className="sheet run">
+    <JsonLd data={{ '@type': 'TouristTrip', name, description: courseSummary(course.title, course.places), itinerary: { '@type': 'ItemList', numberOfItems: course.places },
+      ...(origin && { url: origin + coursePath(runId), image: origin + courseShareImage(course.title).url }) }} />
     <div className="lead">
       <CourseBoard course={course} />
       <h1>{name}</h1>
       <CourseFacts title={course.title} places={course.places} />
       {race.length > 0 && <><Race runners={race} places={course.places} /><p>참가하면 {race[0].name}님과 서로의 찾은 수와 시간을 봅니다.</p></>}
       <JoinButton programId={course.programId} runId={runId} race={race[0]?.code} />
+      {!accountId && <p className="links"><Link href={'/account?next=' + encodeURIComponent(coursePath(runId))}>로그인하고 이어 하기</Link></p>}
     </div>
     <div className="rest">
       <HowTo title={course.title} />

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { serviceProvider } from '@/shared/server/provider'
 
-export const metadata = { title: '위치기반서비스 이용약관' }
+export const metadata = { title: '위치기반서비스 이용약관', description: 'LocationQuest가 사진을 낼 때 받는 위치 정보의 이용 목적과 보관 기간입니다.' }
 
 export default async function LocationTerms() {
   await connection()

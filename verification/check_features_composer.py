@@ -74,7 +74,7 @@ def check_features_composer(request, query, origin, cookie, fixture_id, psql, pg
         assert [mission["placeId"] for mission in missions] == [stop["placeId"] for stop in first["stops"]]
         assert [mission["durationSeconds"] for mission in missions] == [stop["durationSeconds"] for stop in first["stops"]]
         assert {mission["kind"] for mission in missions} == {"entrance-sign"}
-        assert query(f"SELECT state, created_by, area_code FROM quest_course_drafts WHERE draft_id = '{draft}'") == f"draft|{player}|{area}"
+        assert query(f"SELECT state, created_by, area_code, origin FROM quest_course_drafts WHERE draft_id = '{draft}'") == f"draft|{player}|{area}|rule"
     finally:
         query(f"DELETE FROM account_roles WHERE account_id = '{player}' AND role IN ('place_admin', 'quest_editor')")
         query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))

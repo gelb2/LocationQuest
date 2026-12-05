@@ -118,4 +118,4 @@ $$;
 REVOKE EXECUTE ON FUNCTION candidate_features(uuid), add_candidate_features(), check_place_feature(uuid,uuid,integer,text),
   add_place_feature(uuid,uuid,text,text,text) FROM PUBLIC;
 
-INSERT INTO schema_migrations (version) VALUES (46);
+INSERT INTO schema_migrations (version) VALUES (47);

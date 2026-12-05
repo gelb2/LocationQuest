@@ -255,11 +255,11 @@ export async function draftFromCandidates(actor: string, input: Record<string, u
 }
 
 
-/** Saves a new draft once. The same request again returns it; a different one with the same ID is a conflict. */
+/** Saves a new draft made by the rules once. The same request again returns it; a different one with the same ID is a conflict. */
 async function insertDraft(client: PoolClient, actor: string, id: string, programId: string, title: string, areaCode: string, missions: object[]) {
   const { rows: [saved] } = await client.query<{ id: string }>(
-    `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by)
-     SELECT $1, program_id, $3, $4, $5, $6, $6 FROM programs WHERE program_id = $2
+    `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by, origin)
+     SELECT $1, program_id, $3, $4, $5, $6, $6, 'rule' FROM programs WHERE program_id = $2
      ON CONFLICT (draft_id) DO NOTHING RETURNING draft_id AS id`,
     [requireUuid(id), requireUuid(programId), title.trim(), areaCode, JSON.stringify(missions), actor],
   )

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
 import type { OperatorRole } from '@/shared/operator-roles'
 
-export const metadata = { title: '운영' }
+export const metadata = { title: '운영', robots: { index: false, follow: false } }
 
 const sections: { path: string; name: string; roles: OperatorRole[] }[] = [
   { path: '/admin/submissions', name: '사진 심사', roles: ['quest_reviewer'] },
