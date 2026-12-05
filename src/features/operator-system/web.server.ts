@@ -1,0 +1,96 @@
+// 정본: [운영 점검](../../../OPERATOR-SECURITY-CANON.md#운영-점검)
+import 'server-only'
+import { evidenceStore } from '@/shared/server/evidence-store.mjs'
+import { db } from '@/shared/server/postgres'
+
+/** One line of the check. `ok` null is information, not a fault. Values of settings are never returned, only names and whether they fit. */
+export interface SystemCheck { label: string; ok: boolean | null; detail: string; todo?: string }
+
+const key = /^[A-Za-z0-9_-]{43}$/u
+const provider = ['LOCATIONQUEST_PROVIDER_NAME', 'LOCATIONQUEST_PROVIDER_ADDRESS', 'LOCATIONQUEST_PROVIDER_PHONE', 'LOCATIONQUEST_PROVIDER_EMAIL',
+  'LOCATIONQUEST_PRIVACY_OFFICER', 'LOCATIONQUEST_TERMS_DATE']
+const signIn = ['LOCATIONQUEST_OIDC_ISSUER', 'LOCATIONQUEST_OIDC_CLIENT_ID', 'LOCATIONQUEST_OIDC_CLIENT_SECRET', 'LOCATIONQUEST_OIDC_COOKIE_KEY',
+  'LOCATIONQUEST_OPERATOR_OIDC_ACR']
+
+function waited(since: Date) {
+  const minutes = Math.max(0, Math.floor((Date.now() - since.getTime()) / 60_000))
+  return minutes < 60 ? `${minutes}분` : `${Math.floor(minutes / 60)}시간 ${minutes % 60}분`
+}
+
+function userOf(url: string | undefined) {
+  try { return url ? decodeURIComponent(new URL(url).username) : '' } catch { return '' }
+}
+
+function webOrigin(value: string | undefined): SystemCheck {
+  const label = '게임 주소 LOCATIONQUEST_WEB_ORIGIN'
+  if (!value) return { label, ok: false, detail: '없습니다. 익명 참가와 닉네임 로그인이 열리지 않습니다.', todo: '게임 주소를 https://로 시작하고 끝에 /가 없게 넣으세요.' }
+  try {
+    const url = new URL(value)
+    if (url.protocol === 'https:' && url.origin === value) return { label, ok: true, detail: value }
+  } catch { /* reported below */ }
+  return { label, ok: false, detail: '형식이 맞지 않습니다.', todo: 'https://로 시작하고 경로와 끝의 /가 없는 주소로 고치세요.' }
+}
+
+export async function systemChecks(): Promise<SystemCheck[]> {
+  const env = process.env
+  const { rows: [state] } = await db().query<{
+    role: string; powerful: boolean; owner: boolean; member: boolean; audit: boolean; version: number; queued: number; oldest: Date | null
+  }>(`SELECT r.rolname AS role, r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls AS powerful,
+       EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relowner = r.oid) AS owner,
+       EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid) AS member,
+       has_table_privilege('public.operator_role_audit', 'INSERT') OR has_table_privilege('public.operations_settings', 'UPDATE') AS audit,
+       (SELECT max(version) FROM schema_migrations)::integer AS version,
+       (SELECT count(*)::integer FROM quest_submissions photo JOIN evidence_files file USING (submission_id)
+        WHERE photo.status = 'pending' AND file.inspection_state = 'queued') AS queued,
+       (SELECT min(photo.accepted_at) FROM quest_submissions photo JOIN evidence_files file USING (submission_id)
+        WHERE photo.status = 'pending' AND file.inspection_state = 'queued') AS oldest
+     FROM pg_roles r WHERE r.rolname = current_user`)
+  const built = Number(process.env.LQ_SCHEMA_VERSION) // Written into the build by next.config.mjs
+  const separated = !state.powerful && !state.owner && !state.member && !state.audit
+  const inspector = userOf(env.LOCATIONQUEST_EVIDENCE_DATABASE_URL)
+  const store = evidenceStore()
+  const missingProvider = provider.filter(name => !env[name])
+  const missingSignIn = signIn.filter(name => !env[name])
+  const local = Object.keys(env).filter(name => name.startsWith('LOCATIONQUEST_LOCAL_') || name.startsWith('LOCATIONQUEST_MCP')).sort()
+  const late = state.oldest !== null && Date.now() - state.oldest.getTime() > 2 * 3_600_000
+  return [
+    { label: '웹 DB 연결 DATABASE_URL', ok: separated,
+      detail: separated ? '실행 역할로 연결했습니다. 소유한 표, 역할 관리, 다른 역할 멤버십, 감사·스위치 표 직접 쓰기가 없습니다.'
+        : [state.powerful && '역할 관리·DB 생성·RLS 우회 권한이 있습니다', state.owner && '표를 소유합니다', state.member && '다른 역할의 멤버입니다',
+          state.audit && '감사 기록이나 운영 스위치 표를 직접 바꿀 수 있습니다'].filter(Boolean).join('. ') + '.',
+      todo: separated ? undefined : 'SQL로 만든 실행 역할 lq_web의 풀 연결로 바꾸고 npm run db:migrate로 실행 권한을 다시 적용하세요.' },
+    { label: 'DB 판본', ok: Number.isFinite(built) ? state.version >= built : null,
+      detail: `DB ${state.version}` + (Number.isFinite(built) ? ` · 이 배포가 기대하는 판본 ${built}` : ''),
+      todo: Number.isFinite(built) && state.version < built ? '마이그레이션을 적용하세요.' : undefined },
+    { label: '사진 저장소', ok: store !== undefined, detail: store ? '연결했습니다.' : '없습니다. 사진을 받을 수 없습니다.',
+      todo: store ? undefined : 'Vercel 프로젝트에 비공개 Blob 저장소를 연결하세요.' },
+    { label: '사진 검사 DB 연결 LOCATIONQUEST_EVIDENCE_DATABASE_URL',
+      ok: Boolean(inspector) && inspector !== state.role,
+      detail: !inspector ? '없습니다. 매시 사진 재검사가 실행되지 않습니다.' : inspector === state.role ? '웹 연결과 같은 역할입니다.' : '웹과 다른 역할로 연결합니다.',
+      todo: !inspector || inspector === state.role ? '사진 검사 역할 lq_inspector의 풀 연결을 넣으세요.' : undefined },
+    { label: '매시 사진 재검사 CRON_SECRET', ok: (env.CRON_SECRET ?? '').length >= 32,
+      detail: (env.CRON_SECRET ?? '').length >= 32 ? '32자 이상입니다.' : env.CRON_SECRET ? '32자보다 짧아 예약 작업 요청을 거절합니다.' : '없습니다. 예약 작업 요청을 거절합니다.',
+      todo: (env.CRON_SECRET ?? '').length >= 32 ? undefined : '32자 이상의 무작위 값을 넣으세요.' },
+    { label: '사진 검사 대기', ok: !late,
+      detail: state.queued ? `검사를 기다리는 사진 ${state.queued}장 · 가장 오래 ${waited(state.oldest!)}` : '검사를 기다리는 사진이 없습니다.',
+      todo: late ? '사진 검사 DB 연결과 CRON_SECRET을 확인하세요.' : undefined },
+    webOrigin(env.LOCATIONQUEST_WEB_ORIGIN),
+    { label: '인증 앱 봉인 키 LOCATIONQUEST_OPERATOR_KEY', ok: key.test(env.LOCATIONQUEST_OPERATOR_KEY ?? ''),
+      detail: key.test(env.LOCATIONQUEST_OPERATOR_KEY ?? '') ? '32바이트 base64url입니다. 새 계정으로 옮겨도 같은 값을 넣습니다.'
+        : '없거나 형식이 다릅니다. 운영자가 인증 앱 코드를 넣을 수 없습니다.',
+      todo: key.test(env.LOCATIONQUEST_OPERATOR_KEY ?? '') ? undefined : '옮기기 전 계정의 값을 그대로 넣으세요.' },
+    { label: '미션 제안 서명 키 LOCATIONQUEST_OFFER_KEY', ok: key.test(env.LOCATIONQUEST_OFFER_KEY ?? ''),
+      detail: key.test(env.LOCATIONQUEST_OFFER_KEY ?? '') ? '32바이트 base64url입니다.' : '없거나 형식이 다릅니다. 미션을 수락할 수 없습니다.',
+      todo: key.test(env.LOCATIONQUEST_OFFER_KEY ?? '') ? undefined : '무작위 32바이트를 base64url(43자)로 넣으세요.' },
+    { label: '사업자 정보', ok: missingProvider.length === 0,
+      detail: missingProvider.length ? `없는 이름: ${missingProvider.join(', ')}. 처리방침·위치 약관·위치 동의가 열리지 않습니다.` : '6개 모두 있습니다.',
+      todo: missingProvider.length ? '여섯 이름을 모두 넣으세요.' : undefined },
+    { label: 'SNS 로그인', ok: missingSignIn.length === 0 ? true : missingSignIn.length === signIn.length ? null : false,
+      detail: missingSignIn.length === 0 ? '5개 모두 있습니다.' : missingSignIn.length === signIn.length ? '꺼져 있습니다. 닉네임 로그인만 씁니다.'
+        : `일부만 있습니다. 없는 이름: ${missingSignIn.join(', ')}`,
+      todo: missingSignIn.length && missingSignIn.length < signIn.length ? '다섯 이름을 모두 넣거나 모두 빼세요.' : undefined },
+    { label: '로컬 시험 전용 설정', ok: local.length === 0,
+      detail: local.length ? `있습니다: ${local.join(', ')}` : '없습니다.',
+      todo: local.length ? '운영 프로젝트에서는 빼세요.' : undefined },
+  ]
+}
