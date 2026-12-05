@@ -1,6 +1,6 @@
 // 정본: [운영자 역할](../../../OPERATOR-SECURITY-CANON.md#운영자-역할) · [최고관리자 계정](../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
 import 'server-only'
-import { createHash, randomInt } from 'node:crypto'
+import { createHash, createHmac, randomInt } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
 import { isOperatorRole, operatorRoles } from '@/shared/operator-roles'
 import { readOperatorRoles } from '@/shared/server/auth'
@@ -138,4 +138,11 @@ export async function verifyOperatorCode(accountId: string, input: Record<string
     'SELECT finish_operator_code($1, $2, $3) AS verified', [accountId, session, step],
   )
   if (!result.verified) return refuse(accountId, 'code')
+}
+
+/** A name for this sign-in under which a tab keeps input that failed to save. A new sign-in gets a new name. */
+export async function inputOwner(accountId: string) {
+  const session = await readSessionDigest()
+  return createHmac('sha256', process.env.LOCATIONQUEST_OFFER_KEY ?? 'local').update(`kept-input:${accountId}:${session?.toString('hex') ?? 'local'}`)
+    .digest('base64url').slice(0, 16)
 }

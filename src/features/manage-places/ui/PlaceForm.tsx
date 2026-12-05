@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { forgetInput, forgetOthers, keepInput, keptKey, readKept } from '@/shared/ui/kept-input'
 import { placeTime, type PlaceDetails, type PlaceTarget } from '../contract'
 import { placeMessage, placeRequest } from './place-request'
 import { PointPicker } from './PointPicker'
@@ -18,8 +19,11 @@ function position(value: string) {
 
 const koreanTime = (value: string) => new Date(value + ':00+09:00').toISOString()
 
-export function PlaceForm({ initial, target, publish, next }: {
-  initial?: PlaceDetails; target?: PlaceTarget; publish: boolean; next: string
+const typed = ['name', 'kind', 'areaCode', 'address', 'provider', 'reuseScope', 'url', 'reason']
+type Kept = { savedAt: number; value: { fields: Record<string, string>; entrances: typeof entrance[]; items: typeof item[] } }
+
+export function PlaceForm({ initial, target, publish, next, owner }: {
+  initial?: PlaceDetails; target?: PlaceTarget; publish: boolean; next: string; owner?: string
 }) {
   const router = useRouter()
   const [entrances, setEntrances] = useState(initial?.entrances.map(value => ({
@@ -30,6 +34,26 @@ export function PlaceForm({ initial, target, publish, next }: {
   const [located, setLocated] = useState({ index: -1, text: '' })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [offer, setOffer] = useState<Kept>()
+  const element = useRef<HTMLFormElement>(null)
+  const thing = 'place:' + (target?.placeId ?? 'new')
+  const kept = owner ? keptKey(owner, thing, target?.baseVersionId ?? 'new') : undefined
+
+  useEffect(() => {
+    if (!owner || !kept) return
+    forgetOthers(owner, thing, kept)
+    setOffer(readKept<Kept['value']>(kept))
+  }, [owner, thing, kept])
+
+  function restore(value: Kept['value']) {
+    for (const [name, text] of Object.entries(value.fields)) {
+      const field = element.current?.elements.namedItem(name)
+      if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.value = text
+    }
+    setEntrances(value.entrances)
+    setItems(value.items)
+    setOffer(undefined)
+  }
 
   function change<T>(list: T[], index: number, value: Partial<T>) {
     return list.map((row, current) => current === index ? { ...row, ...value } : row)
@@ -56,6 +80,7 @@ export function PlaceForm({ initial, target, publish, next }: {
     }
     setBusy(true)
     setMessage('')
+    const fields = Object.fromEntries(typed.flatMap(name => form.has(name) ? [[name, String(form.get(name))]] : []))
     try {
       await placeRequest('/api/place-submissions', 'POST', {
         operation: target ? 'update' : 'create', ...target,
@@ -71,17 +96,26 @@ export function PlaceForm({ initial, target, publish, next }: {
             observedAt: koreanTime(row.observedAt), validUntil: koreanTime(row.validUntil) })),
         },
       })
+      if (kept) forgetInput(kept)
       router.push(next)
       router.refresh()
       scrollTo(0, 0)
     } catch (error) {
+      if (kept) keepInput(kept, { fields, entrances, items })
       setMessage(placeMessage(error))
     } finally {
       setBusy(false)
     }
   }
 
-  return <form className="review-form operator-form" onSubmit={save}>
+  return <form ref={element} className="review-form operator-form" onSubmit={save}>
+    {offer && <div role="status" className="state">
+      <p>{`저장하지 못한 입력이 이 탭에 있습니다(${new Date(offer.savedAt).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul' })}).`}</p>
+      <div className="operator-actions">
+        <button type="button" className="secondary" onClick={() => restore(offer.value)}>입력 복원</button>
+        <button type="button" className="secondary" onClick={() => { if (kept) forgetInput(kept); setOffer(undefined) }}>버리기</button>
+      </div>
+    </div>}
     <label>장소 이름<input name="name" required maxLength={120} defaultValue={initial?.name} /></label>
     <label>장소 유형<input name="kind" required maxLength={60} defaultValue={initial?.kind} placeholder="시장, 공원, 상점" /></label>
     {publish && <label>지역 코드<input name="areaCode" required maxLength={40} defaultValue={initial?.areaCode} /></label>}

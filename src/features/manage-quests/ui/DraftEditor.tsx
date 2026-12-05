@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { forgetInput, forgetOthers, keepInput, keptKey, readKept } from '@/shared/ui/kept-input'
 import { durationLabel } from '@/shared/ui/quest-time'
 import { questAdminMessage, questAdminRequest } from '../api/admin-quests'
 import type { DraftMission, EditorialPlace, QuestDraft, QuestPreview } from '../contract'
@@ -9,8 +10,10 @@ import { MissionFields } from './MissionFields'
 
 const vacant: DraftMission = { kind: 'entrance-sign', placeId: '', placeVersionId: '', entranceId: '', durationSeconds: 300 }
 
-export function DraftEditor({ draft, places, canEdit, canPublish }: { draft: QuestDraft; places: EditorialPlace[];
-  canEdit: boolean; canPublish: boolean }) {
+type Kept = { savedAt: number; value: { title: string; missions: DraftMission[] } }
+
+export function DraftEditor({ draft, places, canEdit, canPublish, owner }: { draft: QuestDraft; places: EditorialPlace[];
+  canEdit: boolean; canPublish: boolean; owner: string }) {
   const router = useRouter()
   const [saved, setSaved] = useState(draft)
   const [title, setTitle] = useState(draft.title)
@@ -18,7 +21,15 @@ export function DraftEditor({ draft, places, canEdit, canPublish }: { draft: Que
   const [preview, setPreview] = useState<QuestPreview>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [offer, setOffer] = useState<Kept>()
   const endpoint = 'quest-drafts/' + draft.id
+  const thing = 'draft:' + draft.id
+
+  useEffect(() => {
+    const key = keptKey(owner, thing, String(draft.revision))
+    forgetOthers(owner, thing, key)
+    setOffer(readKept<Kept['value']>(key))
+  }, [owner, thing, draft.revision])
   const dirty = title !== saved.title || JSON.stringify(missions) !== JSON.stringify(saved.missions)
 
   async function work(action: () => Promise<void>) {
@@ -35,8 +46,17 @@ export function DraftEditor({ draft, places, canEdit, canPublish }: { draft: Que
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const key = keptKey(owner, thing, String(saved.revision))
     await work(async () => {
-      const current = await questAdminRequest<QuestDraft>(endpoint, 'PATCH', { title, missions, revision: saved.revision })
+      let current
+      try {
+        current = await questAdminRequest<QuestDraft>(endpoint, 'PATCH', { title, missions, revision: saved.revision })
+      } catch (error) {
+        keepInput(key, { title, missions })
+        throw error
+      }
+      forgetInput(key)
+      setOffer(undefined)
       setSaved(current)
       setTitle(current.title)
       setMissions(current.missions)
@@ -62,6 +82,13 @@ export function DraftEditor({ draft, places, canEdit, canPublish }: { draft: Que
 
   return <div className="quest-workspace">
     <section aria-label="코스 편집">
+      {canEdit && offer && <div role="status" className="state">
+        <p>{`저장하지 못한 입력이 이 탭에 있습니다(${new Date(offer.savedAt).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul' })}).`}</p>
+        <div className="operator-actions">
+          <button type="button" className="secondary" onClick={() => { setTitle(offer.value.title); setMissions(offer.value.missions); setOffer(undefined) }}>입력 복원</button>
+          <button type="button" className="secondary" onClick={() => { forgetInput(keptKey(owner, thing, String(saved.revision))); setOffer(undefined) }}>버리기</button>
+        </div>
+      </div>}
       {canEdit ? <form className="review-form operator-form" onSubmit={save}>
         <label>코스 이름<input value={title} required maxLength={120} onChange={event => setTitle(event.target.value)} /></label>
         {missions.map((mission, index) => <MissionFields key={index} mission={mission} number={index + 1} places={places}

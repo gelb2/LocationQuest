@@ -79,7 +79,12 @@ Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권�
 1. 편집자는 등록된 프로그램에서 코스 초안을 연다. 한 초안에서 정해진 행동 양식, 현재 공개 장소·검수 입구·상품과 시간 제한으로 미션을 추가·수정·삭제한다. 발급 전에 미리보기에서 실제 안내문·제한 시간·중복과 장소 근거를 확인한다.
 2. 초안은 판본을 올려 저장한다. 이미 바뀐 초안을 수정·폐기하면 충돌을 보여 준다. 폐기에는 시각과 담당자를 저장한다. 검색·목록은 건수와 요청 크기를 제한한다.
 3. 게시자는 확인한 초안 판본과 미리보기 해시로 게시한다. 서버는 게시 트랜잭션에서 원천 장소·입구·관측, 역할, 판본과 해시를 다시 확인한다. 편집 또는 장소 변경이 먼저 처리되면 다시 미리 본 뒤 게시한다. 과정은 기존 코스 등록의 중복·문구 규칙을 재사용한다. [코스 작성 정본](QUEST-COURSE-CANON.md)
-4. 게시한 정의와 발급은 보존한다. 수정은 새 초안과 새 게시 판본으로 반영한다. 게시 중지는 새 제안과 새 수락부터 적용한다. 중지 뒤에도 기존 발급을 조회하고 기한 안에 사진을 접수할 수 있다. 새 수락과 게시 중지의 경쟁을 DB에서 순서대로 처리한다.
+4. 초안 화면 맨 위에 `게시 준비 완료` 또는 `보완할 것 N개`와 미션별 이유를 보여 준다. 이유는 장소 없음, 장소 새 발급 중지, 폐점·병합, 장소 판본이 바뀜, 코스 지역과 다른 장소, 검수하지 않은 입구, 입구에 표지 대상이 여러 개, 상품 가격 관측이 없거나 기한이 지남, 앞 미션과 같은 미션이다. 목록이 비면 게시 트랜잭션과 같은 검증을 한 번 더 돌리고, 거기서 나온 거절도 목록에 넣는다. 미리보기와 게시는 같은 목록으로 거절한다(`COURSE_INPUT_REJECTED`와 `blockers`). [확인 목록](src/features/manage-quests/server/checklist.ts)
+5. 초안을 만들거나 저장·게시·폐기할 때마다 DB 트리거가 같은 트랜잭션에서 판본·상태·제목·미션·담당자·시각을 `quest_course_draft_revisions`에 남긴다. 초안 화면과 `GET /api/admin/quest-drafts/{id}/revisions`는 최근 100개를 보여 준다. 웹 실행 역할은 이 표를 읽기만 한다. [초안 판본 마이그레이션](db/migrations/041_draft_revisions.sql)
+6. 초안이나 장소 양식을 저장하지 못하면(추가 인증 만료, 권한, 판본 충돌, 연결 실패) 입력을 그 탭의 `sessionStorage`에 둔다. 키는 이 로그인의 이름(세션 해시를 서버 키로 다시 해시한 값), 대상, 저장한 판본이다. 같은 대상을 다시 열면 `입력 복원`과 `버리기`를 보여 주고, 저장하면 지운다. 다른 탭은 보지 못한다. 로그아웃한 뒤 다시 로그인하면 이름이 바뀌어 복원하지 않고, 편집 화면을 열 때 이전 로그인과 이전 판본의 입력을 지운다. [입력 보존](src/shared/ui/kept-input.ts)
+7. 게시한 정의와 발급은 보존한다. 수정은 새 초안과 새 게시 판본으로 반영한다. 게시 중지는 새 제안과 새 수락부터 적용한다. 중지 뒤에도 기존 발급을 조회하고 기한 안에 사진을 접수할 수 있다. 새 수락과 게시 중지의 경쟁을 DB에서 순서대로 처리한다.
+
+장소 관리자는 장소 화면의 `판본 이력`에서 공개한 판본마다 공개한 담당자·사유·시각과 앞 판본에서 바뀐 항목(이름, 종류, 지역, 주소, 입구, 상품 가격)을 본다. 지난 판본의 `이 판본 값으로 양식 채우기`는 그 값으로 양식을 채울 뿐이다. 공개하면 지금 판본을 기준으로 새 판본이 생기고 이전 판본과 이미 받은 미션은 그대로다. 그사이 다른 사람이 공개했으면 `STALE_PLACE_VERSION`으로 거절한다.
 
 원천 자료에서 공개한 장소로 초안을 만드는 방법은 [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md#코스-초안)에 있다. 그렇게 만든 초안도 위 순서로 미리 보고 게시한다.
 
@@ -117,7 +122,7 @@ Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권�
 | 모든 응답 | `Strict-Transport-Security: max-age=63072000`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`. HSTS는 Vercel의 `vercel.app` 주소에서 Vercel도 붙이지만 다른 도메인이나 호스팅으로 옮겨도 남도록 앱이 직접 보낸다. 하위 도메인은 고객 도메인의 다른 서비스에 영향을 주므로 넣지 않는다. |
 | 참가자 화면 | 카메라·위치 `self`, 마이크·결제 금지. 앱 안에서 화면을 옮기면 처음 연 화면의 정책이 그대로 남으므로, 미션 화면이 아닌 참가자 화면도 카메라와 위치를 허용한다. |
 | 운영 화면·운영 API | 카메라·마이크·위치 금지, `private, no-store`, Referrer `same-origin`. 장소 화면(`/admin/places`)만 위치를 허용하고 그곳으로 가는 링크는 화면을 새로 연다. |
-| API·`/mcp`·`/.well-known` | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'`. JSON 응답은 `private, no-store`다. 로그인 응답 `/api/session/callback`은 주소에 인가 코드가 있어 `Referrer-Policy: no-referrer`다. |
+| API·`/mcp`·`/.well-known` | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'`. JSON 응답은 `private, no-store`다. 로그인 응답 `/api/session/callback`은 주소에 인가 코드가 있어 `Referrer-Policy: no-referrer`다. 참가자 AI의 인가 서버 발견 문서와 `/api/oauth/register·token·revoke`는 다른 사이트의 AI 호스트가 부르므로 `Access-Control-Allow-Origin: *`이고 쿠키를 읽지 않는다. [인가 서버](USER-LLM-CANON.md#인가-서버) |
 | 게임 지도 `/game-map/` | 카메라 금지, 위치 `self`. 스크립트 정책은 아직 없다. 같은 출처에서만 프레임으로 열린다. |
 
 세션 쿠키 `__Host-lq-session`과 로그인 확인 쿠키 `__Host-lq-signin`은 `Secure; HttpOnly; SameSite=Lax; Path=/`이고 도메인을 정하지 않는다. 로컬 시험 로그인 `lq_session`은 루프백에서만 켜지고 `SameSite=Strict`다. [응답 검사](verification/check_operator_headers.py)는 세션 없는 웹 주소의 다른 화면 13개에 방문자 표시 헤더를 위조해 보내도 응답마다 nonce를 쓰고 인라인 스크립트를 허용하지 않는지 확인한다.

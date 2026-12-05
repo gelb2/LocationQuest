@@ -1,4 +1,9 @@
-// 정본: [읽기 전용 MCP 실험](../../../USER-LLM-CANON.md#읽기-전용-mcp-실험)
+// 정본: [참가자 AI와 인가 서버](../../../USER-LLM-CANON.md#인가-서버)
 import 'server-only'
-export { challenge, labForRequest, mcpActor, questReadScope } from './server/access'
+export {
+  aiConnections, answerAuthorization, authorizationMetadata, endAiConnection, issueTokens, mcpConfig, mcpForRequest,
+  questReadScope, readAuthorizationRequest, readForm, registerClient, revokeToken,
+} from './server/authorization'
+export { challenge, mcpActor } from './server/access'
+export { openly } from './server/open'
 export { handleQuestMcp } from './server/transport'

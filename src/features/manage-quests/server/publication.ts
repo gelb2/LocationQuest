@@ -4,8 +4,9 @@ import { collectCourse, publishCourse } from '@/entities/quest/server/course/rep
 import { CourseValidationError, digest, readApprovedCourse } from '@/entities/quest/server/course/reviewed-input.mjs'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
-import type { QuestDraft, QuestPreview } from '../contract'
+import type { DraftBlocker, QuestDraft, QuestPreview } from '../contract'
 import { editorialRoles, withEditorialTransaction } from './access'
+import { draftBlockers } from './checklist'
 import { readDraft } from './drafts'
 import { availabilityInput, publishInput, readInput } from './input'
 
@@ -38,6 +39,7 @@ async function collectPreview(client: PoolClient, draft: QuestDraft) {
     areaCode: draft.areaCode, missions: input })
   const missions: ValidatedMission[] = await collectCourse(client, course)
   const preview: QuestPreview = {
+    blockers: [],
     digest: digest({ ...course, missions }),
     revision: draft.revision,
     edition: course.version,
@@ -47,12 +49,42 @@ async function collectPreview(client: PoolClient, draft: QuestDraft) {
   return { preview, course, missions }
 }
 
+/** The publish refusal with every reason the checklist found. */
+export class DraftBlocked extends CourseValidationError {
+  constructor(readonly blockers: DraftBlocker[]) {
+    super(blockers.map(blocker => (blocker.mission ? `미션 ${blocker.mission}: ` : '') + blocker.reason).join(' '))
+  }
+}
+
+/** The checklist, then the same validation the publish transaction runs, so an empty list means the preview passes. */
+async function checkDraft(client: PoolClient, draft: QuestDraft) {
+  const blockers = await draftBlockers(client, draft)
+  if (blockers.length) throw new DraftBlocked(blockers)
+  try {
+    return await collectPreview(client, draft)
+  } catch (error) {
+    if (error instanceof CourseValidationError && !(error instanceof DraftBlocked)) throw new DraftBlocked([{ mission: null, reason: error.message }])
+    throw error
+  }
+}
+
 export async function previewDraft(actor: string, id: string) {
   return withEditorialTransaction(actor, editorialRoles, async client => {
     const draft = await readDraft(id, client)
     if (draft.state !== 'draft') throw new HttpError(409, 'DRAFT_CHANGED')
-    return (await collectPreview(client, draft)).preview
+    return (await checkDraft(client, draft)).preview
   })
+}
+
+/** For the draft screen: an empty list when the draft is ready to publish. */
+export async function draftChecklist(actor: string, id: string): Promise<DraftBlocker[]> {
+  try {
+    await previewDraft(actor, id)
+    return []
+  } catch (error) {
+    if (error instanceof DraftBlocked) return error.blockers
+    throw error
+  }
 }
 
 export async function publishDraft(actor: string, id: string, input: unknown) {
@@ -69,7 +101,7 @@ export async function publishDraft(actor: string, id: string, input: unknown) {
 
     const { rows: [program] } = await client.query<{ exists: boolean }>('SELECT lock_course_program($1) AS exists', [draft.programId])
     if (!program.exists) throw new HttpError(404, 'NOT_FOUND')
-    const { course, missions, preview } = await collectPreview(client, draft)
+    const { course, missions, preview } = await checkDraft(client, draft)
     if (preview.digest !== approved.digest) throw new HttpError(409, 'PREVIEW_CHANGED')
     const outcome = await publishCourse(client, course, missions, preview.digest)
     await client.query(`UPDATE quest_course_drafts SET state = 'published', revision = revision + 1, published_run_id = $1,
