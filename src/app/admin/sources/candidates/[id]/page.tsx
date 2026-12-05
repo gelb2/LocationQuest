@@ -35,7 +35,7 @@ export default async function AdminCandidate({ params }: { params: Promise<{ id:
         <h2>두 번째 자료</h2>
         {candidate.confirmations.length ? <ul className="operator-list">{candidate.confirmations.map(other =>
           <li key={other.dataset + other.name + other.meters}>{`${other.name} · ${other.dataset} · ${other.meters}m`}</li>)}</ul>
-          : <p>다른 데이터셋에서 가까운 후보를 찾지 못했습니다.</p>}
+          : <p>다른 자료에서 같은 종류·이름의 후보를 15m 안에 찾지 못했습니다.</p>}
         <h2>가까운 공개 장소</h2>
         {candidate.nearby.length ? <ul className="operator-list">{candidate.nearby.map(near =>
           <li key={near.name + near.meters}>{`${near.name} · ${near.meters}m`}</li>)}</ul> : <p>가까운 공개 장소가 없습니다.</p>}
