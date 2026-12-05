@@ -255,6 +255,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         relight();
       },
       tiled: Boolean(tiles),
+      /** Where the camera looks on the ground, in the scene's metres. */
+      looking() { return [cameras.target.x, cameras.target.z]; },
       refresh() { dirty = true; },
       route(points) {
         route.show(points);
