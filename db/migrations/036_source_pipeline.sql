@@ -1,4 +1,3 @@
-BEGIN;
 
 -- What operators learned from public data files, and the place candidates that fixed rules found in them.
 -- The files stay in the file archive. This keeps their name, address, version, SHA-256, terms and date only.
@@ -169,4 +168,3 @@ REVOKE EXECUTE ON FUNCTION source_distance_m(double precision, double precision,
 
 INSERT INTO schema_migrations (version) VALUES (36);
 
-COMMIT;

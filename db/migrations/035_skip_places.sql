@@ -1,4 +1,3 @@
-BEGIN;
 
 -- A participant passes over a place that cannot be photographed and gets the next mission. Rules: QUEST-COURSE-CANON.md#코스-정책
 ALTER TABLE quest_issues DROP CONSTRAINT quest_issues_state_check;
@@ -52,4 +51,3 @@ $$;
 
 INSERT INTO schema_migrations (version) VALUES (35);
 
-COMMIT;

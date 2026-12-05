@@ -1,4 +1,3 @@
-BEGIN;
 
 ALTER TABLE programs ADD COLUMN name text CHECK (char_length(name) BETWEEN 1 AND 120);
 ALTER TABLE programs ADD COLUMN created_by uuid REFERENCES accounts;
@@ -48,4 +47,3 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION register_quest_participant(uuid,uuid,uuid) FROM PUBLIC;
 
-COMMIT;

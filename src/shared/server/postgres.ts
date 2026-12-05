@@ -1,6 +1,7 @@
 // 정본: [첫 운영 방식](../../../INFRASTRUCTURE-MIGRATION-CANON.md#2-첫-운영-방식과-공급사-의존성)
 import 'server-only'
-import { Pool } from 'pg'
+import { createHash } from 'node:crypto'
+import { Pool, type QueryResultRow } from 'pg'
 
 // The Next.js build copies this module into several bundles, and each copy made its own pool. Keeping the pool on the process makes `connections` the limit per server.
 const shared = globalThis as typeof globalThis & { locationquestPool?: Pool }
@@ -35,4 +36,18 @@ export function db() {
   pool.query = query as typeof pool.query
   shared.locationquestPool = pool
   return pool
+}
+
+const names = new Map<string, string>()
+
+/**
+ * A fixed read that pages send on every visit, as a named statement. Each connection then parses and plans it once.
+ * Planning took about five times as long as running the course list queries. Name the selected columns: after a migration
+ * adds a column, `SELECT *` would change the result of a statement a connection has already prepared, and PostgreSQL refuses it.
+ * [참가자 첫 화면](../../../INFRASTRUCTURE-MIGRATION-CANON.md#참가자-동시-접속)
+ */
+export function readNamed<Row extends QueryResultRow>(text: string, values: unknown[]) {
+  let name = names.get(text)
+  if (!name) names.set(text, name = 'lq_' + createHash('sha256').update(text).digest('hex').slice(0, 20))
+  return db().query<Row>({ name, text, values })
 }

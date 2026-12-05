@@ -1,4 +1,3 @@
-BEGIN;
 
 ALTER TABLE quest_issues ADD COLUMN cancel_reason text CHECK (char_length(cancel_reason) BETWEEN 1 AND 500);
 ALTER TABLE quest_issues ADD CHECK (cancel_reason IS NULL OR state = 'cancelled');
@@ -27,4 +26,3 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION cancel_place_missions(uuid,uuid,text) FROM PUBLIC;
 
-COMMIT;

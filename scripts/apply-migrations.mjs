@@ -1,60 +1,197 @@
-import { readdir, readFile } from 'node:fs/promises';
+// 정본: [운영 DB 마이그레이션](../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)
+// Drizzle's migrator applies db/migrations in one transaction and records each file in drizzle.__drizzle_migrations.
+// The runtime grants follow on the same connection, under the same lock. The SQL editor gets the same steps as text.
+import { readFile, readdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { readMigrationFiles } from 'drizzle-orm/migrator';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 
-const [option, web, worker, applied, ...extra] = process.argv.slice(2);
-const byHand = option === '--sql', roles = { web, worker };
-if ((option !== undefined && (!['--apply', '--sql'].includes(option) || [web, worker].some(role => !/^[a-z_][a-z0-9_]*$/u.test(role ?? '')))) ||
-    byHand !== /^\d+$/u.test(applied ?? '') || extra.length || (!byHand && !process.env.DATABASE_URL) || process.env.VERCEL) {
-  throw new Error(`사용법: DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs [--apply <웹 역할> <사진 검사 역할>]
-SQL 편집기: node scripts/apply-migrations.mjs --sql <웹 역할> <사진 검사 역할> <적용된 판본>`);
-}
-const folder = new URL('../db/migrations/', import.meta.url);
-const pendingAfter = async version => (await readdir(folder)).filter(name => /^\d{3}_.*\.sql$/u.test(name) && Number(name.slice(0, 3)) > version).sort();
-const migration = name => readFile(new URL(name, folder), 'utf8');
+const usage = `사용법:
+  DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs                                 적용 상태와 남은 파일
+  DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --apply <웹 역할> <사진 검사 역할> [<지금 판본>]
+  SQL 편집기: node scripts/apply-migrations.mjs --sql <웹 역할> <사진 검사 역할> <지금 판본>
+  드리즐 기준선: node scripts/apply-migrations.mjs --baseline <지금 판본>`;
+const [option, ...rest] = process.argv.slice(2);
+const isRole = value => /^[a-z_][a-z0-9_]*$/u.test(value ?? ''), isNumber = value => /^\d+$/u.test(value ?? '');
+const valid = option === undefined ? rest.length === 0
+  : option === '--apply' ? isRole(rest[0]) && isRole(rest[1]) && (rest.length === 2 || (rest.length === 3 && isNumber(rest[2])))
+  : option === '--sql' ? rest.length === 3 && isRole(rest[0]) && isRole(rest[1]) && isNumber(rest[2])
+  : option === '--baseline' ? rest.length === 1 && isNumber(rest[0]) : false;
+const online = option === undefined || option === '--apply';
+if (!valid || (online && !process.env.DATABASE_URL) || process.env.VERCEL) throw new Error(usage);
 
+const folder = fileURLToPath(new URL('../db/migrations', import.meta.url));
+const LOCK = 710113629, RECORD = 'drizzle.__drizzle_migrations';
+const migrations = await readFolder();
+
+/** The journal and its files, checked against the rules every migration follows. */
+async function readFolder() {
+  const { entries } = JSON.parse(await readFile(`${folder}/meta/_journal.json`, 'utf8'));
+  const hashes = readMigrationFiles({ migrationsFolder: folder }).map(file => file.hash);
+  const listed = new Set(entries.map(entry => entry.tag + '.sql'));
+  const strays = (await readdir(folder)).filter(name => name.endsWith('.sql') && !listed.has(name));
+  if (strays.length) throw new Error(`저널에 없는 파일: ${strays.join(', ')}. node scripts/new-migration.mjs로 만드세요.`);
+  return Promise.all(entries.map(async (entry, index) => {
+    const number = Number.parseInt(entry.tag, 10), text = await readFile(`${folder}/${entry.tag}.sql`, 'utf8');
+    const problem = entry.idx !== index || number !== index + 1 || !new RegExp(`^${String(number).padStart(3, '0')}_[a-z0-9_]+$`, 'u').test(entry.tag)
+      ? '번호는 앞 파일 다음 번호여야 합니다'
+      : index && entry.when <= entries[index - 1].when ? 'when은 앞 파일보다 커야 합니다. 작으면 드리즐이 운영에서 건너뜁니다'
+      : /^(BEGIN|COMMIT);/mu.test(text) ? 'BEGIN·COMMIT을 넣지 않습니다. 적용 도구가 트랜잭션 하나로 감쌉니다'
+      : number > 25 && !text.includes(`INSERT INTO schema_migrations (version) VALUES (${number})`) ? `schema_migrations에 ${number}을 적어야 합니다` : '';
+    if (problem) throw new Error(`${entry.tag}: ${problem}.`);
+    return { tag: entry.tag, number, when: entry.when, hash: hashes[index], text };
+  }));
+}
+
+const roles = { web: rest[0], worker: rest[1] };
 /** The grant file without its psql variables. */
 async function grants() {
   const text = await readFile(new URL('../db/runtime-grants.sql', import.meta.url), 'utf8');
   return text.replace(/^\\set .*\n/mu, '').replace(/:(["'])lq_(web|worker)_role\1/gu, (_, mark, role) => mark + roles[role] + mark);
 }
 
-if (byHand) {
-  console.log(`DO $$ BEGIN
-  IF (SELECT max(version) FROM schema_migrations) IS DISTINCT FROM ${applied} THEN RAISE EXCEPTION '적용된 판본이 ${applied}이 아닙니다.'; END IF;
-END $$;`);
-  for (const name of await pendingAfter(applied)) console.log('-- ' + name + '\n' + await migration(name));
-  console.log(await grants() + '\nSELECT max(version) AS version FROM schema_migrations;');
+/**
+ * One transaction for the editor. It waits for any other run, refuses unless the database is where the step expects it,
+ * and ends with a row `LQ_DONE_<step>_V<version>` that only appears when the transaction committed.
+ */
+function step(id, body, version) {
+  const opened = body.match(/^BEGIN;[ \t]*$/mu), closes = [...body.matchAll(/^COMMIT;[ \t]*$/gmu)];
+  if (!opened || closes.length !== 1) throw new Error(`${id}: BEGIN과 COMMIT이 하나씩 있어야 합니다.`);
+  const at = closes[0].index;
+  const text = body.slice(0, at).replace(/^BEGIN;[ \t]*$/mu, () => `BEGIN;\nSELECT pg_advisory_xact_lock(${LOCK});`) +
+    `SELECT set_config('lq.step_done', '${id}', false);\n` + body.slice(at);
+  // An editor that keeps its session after a failed step would otherwise refuse everything until the aborted transaction ends.
+  return { id, expect: `LQ_DONE_${id}_V${version}`, sql: `-- lq:step ${id} expect LQ_DONE_${id}_V${version}
+ROLLBACK;
+SELECT set_config('lq.step_done', '', false);
+${text.trim()}
+SELECT concat('LQ_DONE_', current_setting('lq.step_done', true), '_V', max(version)) AS lq_done FROM schema_migrations;` };
+}
+
+/** Refuses unless schema_migrations and the drizzle record both stand at `version`. */
+function guard(version) {
+  const last = migrations.find(migration => migration.number === version)?.when ?? null;
+  return `DO $$ BEGIN
+  IF to_regclass('${RECORD}') IS NULL THEN RAISE EXCEPTION '드리즐 기준선이 없습니다. apply-migrations.mjs --baseline의 SQL을 먼저 실행하세요.'; END IF;
+  IF (SELECT max(version) FROM schema_migrations) IS DISTINCT FROM ${version} THEN RAISE EXCEPTION '적용된 판본이 ${version}이 아닙니다.'; END IF;
+  IF (SELECT max(created_at) FROM ${RECORD}) IS DISTINCT FROM ${last} THEN RAISE EXCEPTION '드리즐 기록이 판본 ${version}과 다릅니다.'; END IF;
+END $$;`;
+}
+
+/** The same work drizzle's migrator does for one file, and the grants afterwards, as editor steps. */
+async function editorSteps(applied) {
+  const steps = [];
+  let version = applied;
+  for (const migration of migrations.filter(item => item.number > applied)) {
+    steps.push(step(migration.tag.slice(0, 3), `BEGIN;\n${guard(version)}\n${migration.text.trim()}
+INSERT INTO ${RECORD} (hash, created_at) VALUES ('${migration.hash}', ${migration.when});\nCOMMIT;`, migration.number));
+    version = migration.number;
+  }
+  const text = await grants();
+  steps.push(step('GRANTS', text.replace(/^BEGIN;[ \t]*$/mu, () => `BEGIN;\n${guard(version)}`), version));
+  return steps;
+}
+
+/** Records every journal file up to `version` as applied, for a database the earlier tool brought there. Runs nothing else. */
+function baseline(version) {
+  const done = migrations.filter(migration => migration.number <= version);
+  if (done.at(-1)?.number !== version) throw new Error(`저널에 ${version}번 파일이 없습니다.`);
+  const made = step('BASELINE', `BEGIN;
+DO $$ BEGIN
+  IF (SELECT max(version) FROM schema_migrations) IS DISTINCT FROM ${version} THEN RAISE EXCEPTION '적용된 판본이 ${version}이 아닙니다.'; END IF;
+  IF to_regclass('${RECORD}') IS NOT NULL THEN
+    IF EXISTS (SELECT 1 FROM ${RECORD}) THEN RAISE EXCEPTION '드리즐 기록이 이미 있습니다. 기준선은 한 번만 넣습니다.'; END IF;
+  END IF;
+END $$;
+CREATE SCHEMA IF NOT EXISTS drizzle;
+CREATE TABLE IF NOT EXISTS ${RECORD} (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint);
+INSERT INTO ${RECORD} (hash, created_at) VALUES
+${done.map(migration => `  ('${migration.hash}', ${migration.when})`).join(',\n')};
+COMMIT;`, version);
+  return made.sql;
+}
+
+if (option === '--sql') {
+  const applied = Number(rest[2]), steps = await editorSteps(applied);
+  console.log(`-- 판본 ${applied}에서 ${migrations.at(-1).number}까지. 트랜잭션마다 끝 행이 LQ_DONE_… 값이면 커밋된 것이다. 나눠 실행: neon_sql.py <이 파일> --run --split`);
+  for (const { sql } of steps) console.log(sql);
+} else if (option === '--baseline') {
+  console.log(`-- 드리즐 기준선. 판본 ${rest[0]}까지 적용된 DB에 그 파일들을 드리즐이 적용한 것으로 기록한다. 마이그레이션은 실행하지 않는다.`);
+  console.log(baseline(Number(rest[0])));
 } else {
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 });
-  await client.connect();
+  const url = process.env.DATABASE_URL;
+  let host = '';
+  try { host = new URL(url).hostname; } catch { /* reported by the driver without the address */ }
+  // Neon's pooler runs each statement on any server connection, so the session lock and the migration transaction would not hold.
+  if (host.includes('-pooler')) throw new Error('풀 연결(-pooler)로는 적용하지 않습니다. Neon 소유자의 직접 연결을 쓰세요.');
+  const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 15_000, application_name: 'locationquest-migrate' });
+  // The driver's message can carry the user or host of the address.
+  await client.connect().catch(error => { throw new Error(`DB에 연결하지 못했습니다 (${error.code ?? error.name}).`); });
   try {
-    await applyPending(client);
+    await apply(client);
   } finally {
     await client.end();
   }
 }
 
-async function appliedVersion(client) {
+async function state(client) {
   const { rows: [found] } = await client.query(`SELECT to_regclass('schema_migrations') IS NOT NULL AS recorded, to_regclass('accounts') IS NULL AS blank,
+    to_regclass('${RECORD}') IS NOT NULL AS drizzle,
     EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'quest_issues' AND column_name = 'cancel_reason') AS at24`);
-  if (found.recorded) return (await client.query('SELECT max(version) AS version FROM schema_migrations')).rows[0].version;
-  if (found.blank) return 0;
   // Versions before 025 were not recorded.
-  if (found.at24) return 24;
-  throw new Error('024보다 오래된 DB입니다. 적용한 판본을 확인한 뒤 024까지 직접 적용하세요.');
+  const version = found.recorded ? (await client.query('SELECT max(version) AS version FROM schema_migrations')).rows[0].version
+    : found.blank ? 0 : found.at24 ? 24 : null;
+  if (version === null) throw new Error('024보다 오래된 DB입니다. 적용한 판본을 확인한 뒤 024까지 직접 적용하세요.');
+  const { rows: [record] } = found.drizzle
+    ? await client.query(`SELECT count(*)::integer AS count, max(created_at)::text AS last FROM ${RECORD}`) : { rows: [{ count: 0, last: null }] };
+  // Drizzle applies every file whose journal time is after the newest one it recorded.
+  const done = record.last === null ? [] : migrations.filter(migration => migration.when <= Number(record.last));
+  const agree = record.count === done.length && (done.at(-1)?.number ?? 0) === (record.count ? version : 0);
+  return { version, recorded: record.count, done, agree, pending: migrations.filter(migration => !done.includes(migration)) };
 }
 
-async function applyPending(client) {
-  // One run at a time. The lock ends with the connection.
-  await client.query('SELECT pg_advisory_lock(710113629)');
-  const version = await appliedVersion(client);
-  const pending = await pendingAfter(version);
-  console.log(JSON.stringify({ applied: version, pending }));
+async function report(client, label) {
+  const now = await state(client);
+  const { rows } = await client.query(`SELECT r.rolname AS role, coalesce(array_to_string(s.setconfig, ' '), '') AS settings,
+      count(c.oid) FILTER (WHERE has_any_column_privilege(r.oid, c.oid, 'SELECT'))::integer AS "readTables",
+      count(c.oid) FILTER (WHERE has_table_privilege(r.oid, c.oid, 'INSERT, DELETE') OR has_any_column_privilege(r.oid, c.oid, 'INSERT, UPDATE'))::integer AS "writeTables",
+      (SELECT count(*)::integer FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND has_function_privilege(r.oid, p.oid, 'EXECUTE')) AS functions
+    FROM pg_roles r
+    LEFT JOIN pg_db_role_setting s ON s.setrole = r.oid AND s.setdatabase = (SELECT oid FROM pg_database WHERE datname = current_database())
+    LEFT JOIN pg_class c ON c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+    WHERE r.rolname IN ($1, $2) GROUP BY r.oid, r.rolname, s.setconfig ORDER BY r.rolname`, [roles.web, roles.worker]);
+  console.log(JSON.stringify({ [label]: { version: now.version, drizzle: now.recorded, roles: rows } }));
+  return now;
+}
+
+async function apply(client) {
+  // One run at a time, also against the editor's steps. The lock ends with the connection.
+  await client.query(`SELECT pg_advisory_lock(${LOCK})`);
+  const before = await state(client);
+  console.log(JSON.stringify({ applied: before.version, recorded: before.recorded, pending: before.pending.map(item => item.tag) }));
   if (!option) return;
-  for (const name of pending) {
-    await client.query(await migration(name));
-    console.log(name + ' 적용');
+  if (before.version > 0 && !before.recorded) {
+    throw new Error(`드리즐 기준선이 없습니다. 판본 ${before.version}까지 적용된 DB입니다. node scripts/apply-migrations.mjs --baseline ${before.version}의 SQL을 먼저 실행하세요.`);
   }
-  await client.query(await grants());
+  if (!before.agree) throw new Error(`schema_migrations 판본 ${before.version}과 드리즐 기록 ${before.recorded}개가 다릅니다. 아무것도 바꾸지 않았습니다.`);
+  const expected = rest[2] === undefined ? undefined : Number(rest[2]);
+  if (expected !== undefined && before.version !== expected) {
+    if (before.pending.length) throw new Error(`운영 DB 판본이 ${expected}이 아니라 ${before.version}입니다. 아무것도 바꾸지 않았습니다.`);
+    console.log(`판본 ${before.version}: 마지막 파일까지 이미 적용돼 있습니다. 실행 권한만 다시 적용합니다.`);
+  }
+  await report(client, '적용 전');
+  await migrate(drizzle(client), { migrationsFolder: folder, migrationsSchema: 'drizzle', migrationsTable: '__drizzle_migrations' });
+  const migrated = await state(client);
+  if (migrated.pending.length || !migrated.agree || migrated.version !== migrations.at(-1).number) {
+    throw new Error(`드리즐 적용 뒤 판본 ${migrated.version}, 기록 ${migrated.recorded}개, 남은 파일 ${migrated.pending.length}개입니다. 실행 권한은 적용하지 않았습니다.`);
+  }
+  for (const migration of before.pending) console.log(migration.tag + ' 적용');
+  const { sql, expect } = (await editorSteps(migrated.version)).at(-1);
+  const done = [].concat(await client.query(sql)).at(-1).rows[0]?.lq_done;
+  const { rows: [{ closed }] } = await client.query('SELECT now() = statement_timestamp() AS closed');
+  if (done !== expect || !closed) throw new Error(`실행 권한을 끝까지 적용하지 못했습니다 (${done}).`);
   console.log('실행 권한 적용');
+  await report(client, '적용 후');
 }

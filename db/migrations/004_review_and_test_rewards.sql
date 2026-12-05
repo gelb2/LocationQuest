@@ -1,4 +1,3 @@
-BEGIN;
 
 ALTER TABLE evidence_jobs ADD COLUMN lease_token uuid;
 ALTER TABLE evidence_jobs ADD CHECK ((state = 'leased') = (lease_token IS NOT NULL));
@@ -172,4 +171,3 @@ BEGIN
 END;
 $$;
 
-COMMIT;

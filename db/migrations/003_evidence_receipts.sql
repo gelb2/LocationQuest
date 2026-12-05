@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE TABLE capture_sessions (
   capture_session_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -189,4 +188,3 @@ BEGIN
 END;
 $$;
 
-COMMIT;

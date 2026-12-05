@@ -1,4 +1,3 @@
-BEGIN;
 
 ALTER TABLE place_submissions
   ADD COLUMN submitted_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -164,4 +163,3 @@ BEGIN
 END;
 $$;
 
-COMMIT;

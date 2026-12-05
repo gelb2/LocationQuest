@@ -1,4 +1,3 @@
-BEGIN;
 
 -- Only an accepted mission without a photo blocks the next one. Reviews and retakes continue beside it.
 DROP INDEX quest_issues_one_open_per_participation;
@@ -28,4 +27,3 @@ BEGIN
 END;
 $$;
 
-COMMIT;

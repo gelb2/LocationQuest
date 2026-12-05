@@ -20,5 +20,9 @@ take_lock() {
   return 1
 }
 
-# latest_migration <ref> — the highest numbered .sql in db/migrations.
-latest_migration() { git ls-tree --name-only "$1" db/migrations/ | sed -nE 's#^db/migrations/0*([0-9]+)_[^/]*\.sql$#\1#p' | sort -n | tail -1; }
+# latest_migration <ref> — the number of the last file in the drizzle journal, which is what drizzle applies.
+# A ref from before the journal gives the highest numbered .sql in db/migrations.
+latest_migration() {
+  local last; last=$(git show "$1:db/migrations/meta/_journal.json" 2>/dev/null | sed -nE 's/^ *"tag": *"0*([0-9]+)_.*/\1/p' | tail -1)
+  [ -n "$last" ] && echo "$last" || git ls-tree --name-only "$1" db/migrations/ | sed -nE 's#^db/migrations/0*([0-9]+)_[^/]*\.sql$#\1#p' | sort -n | tail -1
+}

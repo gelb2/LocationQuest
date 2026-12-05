@@ -1,4 +1,3 @@
-BEGIN;
 
 -- One participant opened another's race link. Both then see each other's progress on that program's courses.
 CREATE TABLE race_friends (
@@ -25,4 +24,3 @@ CREATE TRIGGER forget_race_friends AFTER UPDATE OF closed_at ON accounts
 
 INSERT INTO schema_migrations (version) VALUES (30);
 
-COMMIT;

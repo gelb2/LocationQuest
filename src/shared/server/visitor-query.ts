@@ -1,6 +1,6 @@
 import 'server-only'
 import { revalidateTag, unstable_cache } from 'next/cache'
-import { db } from './postgres'
+import { db, readNamed } from './postgres'
 
 const shared = unstable_cache(async (text: string, values: unknown[]) => (await db().query(text, values)).rows,
   [process.env.VERCEL_DEPLOYMENT_ID ?? String(process.pid)], { revalidate: 1800, tags: ['visitors'] })
@@ -10,7 +10,7 @@ const shared = unstable_cache(async (text: string, values: unknown[]) => (await 
  * Link previews and crawlers then let the database sleep.
  */
 export async function rowsFor<Row>(accountId: string | null, text: string, values: unknown[]): Promise<Row[]> {
-  return accountId ? (await db().query(text, values)).rows : shared(text, values)
+  return accountId ? (await readNamed<Row & object>(text, values)).rows : shared(text, values) as Promise<Row[]>
 }
 
 /** Something visitors see has changed. */

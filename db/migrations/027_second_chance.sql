@@ -1,4 +1,3 @@
-BEGIN;
 
 -- The first attempt of a mission that ran out of time without a photo. A row here means the second chance is used.
 CREATE TABLE quest_missed_attempts (
@@ -131,4 +130,3 @@ $$;
 
 INSERT INTO schema_migrations (version) VALUES (27);
 
-COMMIT;

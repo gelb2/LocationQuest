@@ -1,4 +1,3 @@
-BEGIN;
 
 ALTER TABLE evidence_files DROP CONSTRAINT evidence_files_inspection_state_check;
 ALTER TABLE evidence_files ADD CONSTRAINT evidence_files_inspection_state_check
@@ -25,4 +24,3 @@ FOR EACH ROW
 WHEN (OLD.state <> 'failed' AND NEW.state = 'failed' AND NEW.kind = 'inspect')
 EXECUTE FUNCTION mark_exhausted_evidence_inspection();
 
-COMMIT;
