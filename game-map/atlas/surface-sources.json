@@ -8,10 +8,10 @@
       "license": "CC0",
       "role": "diff",
       "width": 768,
-      "quality": 80,
+      "quality": 58,
       "colorSpace": "sRGB",
       "inputSha256": "1a5ff668a66e147d9fb795d8407ca67a144a1ca010779a5b8386137a4917a086",
-      "outputSha256": "f184573b59026687c99e0cdd9dcc363db706963085e6a00a8ece21b78026bb7e"
+      "outputSha256": "950392c1d5c7bc3b52609e305a1d0a68a0d0ee556cfd41aeeaf2be6c9d8af869"
     },
     {
       "file": "concrete-nor_gl.webp",
@@ -20,10 +20,10 @@
       "license": "CC0",
       "role": "nor_gl",
       "width": 768,
-      "quality": 80,
+      "quality": 58,
       "colorSpace": "linear data",
       "inputSha256": "cccb1841908ced8b89b65b5de97c1926f717dab63a14559264703a99639c291f",
-      "outputSha256": "303ec461936ab48f90b07dc3fba5ae0cf400b92c8085af68458ecc1325d5064d"
+      "outputSha256": "2d40ccc6188a7c183629da5df75a42e41401adace723a33c031cd4b4d7ad9077"
     },
     {
       "file": "concrete-rough.webp",
@@ -32,10 +32,10 @@
       "license": "CC0",
       "role": "rough",
       "width": 768,
-      "quality": 80,
+      "quality": 58,
       "colorSpace": "linear data",
       "inputSha256": "5de46a478cbcb4cf4851be9b1dc4a58609c580e498fe758a6959119d45e7a5cb",
-      "outputSha256": "fbc5d4e549ffea09eef00515e5b7dd77c584ff5fcdd2b77c8b46b5f71625e0f3"
+      "outputSha256": "07f36a701999518cd81d435adf6d306c1d7586d5b719e2f578da7fabd1c325b2"
     },
     {
       "file": "concrete-ao.webp",
@@ -44,10 +44,10 @@
       "license": "CC0",
       "role": "ao",
       "width": 768,
-      "quality": 80,
+      "quality": 58,
       "colorSpace": "linear data",
       "inputSha256": "e7238ca8a296265ed6f84fd54f9157dc6c4c7270ebba4e5c24c24d2543303eaa",
-      "outputSha256": "c58557399a37188ca145bd57f8e10eb1c5ef0a186a1b2c65c9bbe74c9c45f56b"
+      "outputSha256": "25aaff2b82810762ac49dccda21e287fbbf2e39c4476b17bf691abfa8d6e5e64"
     },
     {
       "file": "land-diff.webp",
@@ -56,10 +56,10 @@
       "license": "CC0",
       "role": "diff",
       "width": 768,
-      "quality": 68,
+      "quality": 60,
       "colorSpace": "sRGB",
       "inputSha256": "d570c10b1d5302f4fde9e0e94f4cbab0d5e112fc3fe2b3b91c38a98bd3ddaf4b",
-      "outputSha256": "2f250728154a8c555f1d60913731b99ff8df934b741ad262328bdcce34eae9ad"
+      "outputSha256": "a75fa2df87713328a9c3ee26c8d7cec2198bbd867ad99389c5977eeadd3413df"
     },
     {
       "file": "land-nor_gl.webp",
@@ -68,10 +68,10 @@
       "license": "CC0",
       "role": "nor_gl",
       "width": 768,
-      "quality": 68,
+      "quality": 60,
       "colorSpace": "linear data",
       "inputSha256": "f4f9d9671c660f4e509e96d5da3091887dfd557e1353e313fa2d1dc789499ffd",
-      "outputSha256": "4510e6f3ad53752f05309410040cc4126e652fbfcd2bc65c4373557a3c7c7900"
+      "outputSha256": "261db215d5a65b34e918225333941fbaea2bbd25136332ff8ad2a56cb45194d7"
     },
     {
       "file": "grass-diff.webp",

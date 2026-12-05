@@ -20,7 +20,7 @@ export function makeTraffic(group, data, height, compact) {
       route, start: (index + lane * 37 % 10 / 10) * route.length / count, speed: 8.2 + lane % 4 * .6, color: (lane * 5 + index * 3) % paints.length, part: 1,
     }));
   });
-  if (!cars.length) return { update() {}, light() {} };
+  if (!cars.length) return { update() {}, light() {}, keepClear() {} };
   const kinds = ['sedan', 'suv', 'sedan', 'truck'], material = carMaterial('Moving cars');
   const bodies = [...new Set(kinds)].map(kind => {
     const own = cars.map((car, index) => [car, index]).filter(([car, index]) => kinds[(car.color + index) % kinds.length] === kind);
@@ -84,13 +84,24 @@ export function makeTraffic(group, data, height, compact) {
         // Where two streets meet, the later car waits out of sight instead of overlapping.
         const taken = placed.some(other => Math.abs(other.x - model.position.x) < 6 && other.distanceToSquared(model.position) < 25);
         placed[index].copy(model.position);
-        model.scale.setScalar(taken ? 0 : 1);
+        model.scale.setScalar(taken || car.route.still ? 0 : 1);
         model.updateMatrix();
         for (const mesh of [shade, lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, model.matrix);
         const [body, slot] = slots.get(index);
         body.setMatrixAt(slot, model.matrix);
       });
       for (const mesh of meshes) if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+    },
+    /** No car drives between an eye and what it looks at. */
+    keepClear(eye, target) {
+      const line = eye && new THREE.Line3(new THREE.Vector3(eye.x, 0, eye.z), new THREE.Vector3(target.x, 0, target.z)), near = new THREE.Vector3();
+      for (const route of routes) {
+        route.still = Boolean(line) && route.points.some((point, index) => {
+          const next = route.points[index + 1];
+          if (!next || Math.min(point.distanceToSquared(eye), next.distanceToSquared(eye)) > 3600) return false;
+          return Array.from({ length: 9 }, (_, part) => ahead.lerpVectors(point, next, part / 8).setY(0)).some(spot => line.closestPointToPoint(spot, true, near).distanceToSquared(spot) < 27);
+        });
+      }
     },
     light(dusk) { lamps.visible = tails.visible = beam.visible = dusk; },
   };

@@ -3,6 +3,7 @@ import { areaIndex } from '../mapped/area-index.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { GeometryBatch, PaintedBatch, addBatch } from './geometry.js';
+import { calm } from './print-sheet.js';
 import { interiorMaterial, roomKinds } from './shop-interior.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
@@ -32,7 +33,7 @@ function signMaterial(names, compact) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({ name: 'Shop signs', map, roughness: .62, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0 });
+  return calm(new THREE.MeshStandardMaterial({ name: 'Shop signs', map, roughness: .62, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0 }));
 }
 
 function signUv(index) {
@@ -64,7 +65,7 @@ function bladeMaterial(names, compact) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({ name: 'Blade signs', map, roughness: .6, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0 });
+  return calm(new THREE.MeshStandardMaterial({ name: 'Blade signs', map, roughness: .6, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0 }));
 }
 
 /** Cloth in the two colours of a sign board. */
@@ -101,7 +102,7 @@ const shopLights = ({ sign, blade: board, glass }) => dusk => {
 };
 
 /** Shop fronts, doors, steps, awnings and signs at street level. The register gives the use and the shop names; the parts are drawn. */
-export function assembleGroundFloors(group, data, ground, replaced, compact) {
+export function assembleGroundFloors(group, data, ground, replaced, faced, compact) {
   const names = new Map();
   const signOf = name => {
     if (!names.has(name) && names.size < signCell.columns * signCell.rows) names.set(name, names.size);
@@ -132,7 +133,7 @@ export function assembleGroundFloors(group, data, ground, replaced, compact) {
   for (const item of buildings) {
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM, shops = item.shops ?? [];
-    const fronts = streetWalls(item, street, built);
+    const fronts = streetWalls(item, street, built).filter(({ wall }) => !faced(wall));
     if (!fronts.length || item.heightM < 2.6) continue;
     const trading = shops.length > 0 || business.test(item.use ?? '') || ['retail', 'commercial'].includes(item.role);
     const levelOf = wall => Math.max(...[.1, .5, .9].map(part => wall.at(wall.length * part, 0, .3)).map(([x, , z]) => ground(x, z)), item.baseY - 1.2);

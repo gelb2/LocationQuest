@@ -1,0 +1,70 @@
+import * as THREE from 'three';
+
+const clothes = [['#c94f3a', '#2b3038'], ['#e3ded0', '#3c4a63'], ['#2f4a6b', '#26282c'], ['#d8a24a', '#37424a'], ['#4d7058', '#2a2c30'], ['#7a3f54', '#20242b'], ['#8fa3b5', '#4a4038'], ['#23262a', '#57616b']];
+export const dress = index => { const [coat, legs] = clothes[index % clothes.length]; return { coat, legs }; };
+
+const leaf = new THREE.PlaneGeometry(.05, .034), blooms = ['#e8b53a', '#d9563f', '#f0ead8'], greens = ['#3f5f2c', '#557a38', '#6a8f45', '#34511f'];
+
+/** A stone trough with clipped shrubs and seasonal flowers. It stands along x. */
+export function addPlanter(parts, [x, y, z], length, season = 0) {
+  const turn = new THREE.Object3D(), out = new THREE.Vector3(), shrubs = Math.round((length - .12) / .172);
+  parts.box([length, .42, .62], [x, y + .21, z], '#a9a498', { soft: .03, rough: .9 });
+  parts.box([length - .14, .02, .48], [x, y + .425, z], '#3d3025', { rough: 1 });
+  parts.box([length - .2, .16, .42], [x, y + .50, z], '#2a3c1c', { soft: .06, rough: 1 });
+  for (let at = 0; at < shrubs * 100; at++) {
+    const bush = at % shrubs, around = at * 2.39996, rise = Math.sqrt((at * 7 % 101) / 101), bloom = at % 13 === 4 && rise < .8;
+    out.set(Math.cos(around) * rise * .62, Math.sqrt(1 - rise * rise * .9), Math.sin(around) * rise);
+    turn.position.set(x + (bush - (shrubs - 1) / 2) * .172 + out.x * .16, y + .47 + .20 * out.y + (bloom ? .02 : 0), z + out.z * .22);
+    turn.lookAt(turn.position.x + out.x + Math.sin(at) * .6, turn.position.y + out.y, turn.position.z + out.z + Math.cos(at * 3) * .6);
+    turn.updateMatrix();
+    parts.add(leaf, turn.matrix, bloom ? blooms[(bush + season) % 3] : greens[at % 4], { rough: .8 });
+    // They catch the light as one round shrub.
+    for (let corner = 1; corner <= 4; corner++) parts.normal.splice(-3 * corner, 3, ...out);
+  }
+}
+
+const wheel = new THREE.TorusGeometry(.33, .025, 6, 18), tube = { sides: 6, rough: .35, metal: .4 };
+/** A parked bicycle. It stands along z. */
+export function addBicycle(parts, [x, y, z], hex) {
+  const bar = (a, b, radius = .018, tone = hex) => parts.bar([x, y + a[0], z + a[1]], [x, y + b[0], z + b[1]], radius, tone, tube);
+  for (const out of [0, 1.05]) parts.add(wheel, new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(x, y + .35, z + out), '#1c1e20', { rough: .9 });
+  for (const [a, b] of [[[.35, 0], [.38, .48]], [[.38, .48], [.82, .30]], [[.82, .30], [.35, 0]], [[.84, .32], [.80, .85]], [[.38, .48], [.80, .85]], [[.98, .80], [.35, 1.05]]]) bar(a, b);
+  bar([.82, .30], [.95, .26], .015, '#3a4044');
+  parts.box([.12, .06, .25], [x, y + .97, z + .26], '#1c1e20', { soft: .02 }).box([.5, .03, .03], [x, y + 1.0, z + .8], '#1c1e20');
+}
+
+/** Upright glass: [[x, z], [x, z], foot, head, how much it hides]. */
+export function panes(list) {
+  const positions = [], tints = [];
+  for (const [a, b, low, high, alpha] of list) for (const [x, z, y] of [[...a, low], [...b, low], [...b, high], [...a, low], [...b, high], [...a, high]]) {
+    positions.push(x, y, z);
+    tints.push(.62, .74, .75, alpha);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(tints, 4));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+export const clearGlass = () => new THREE.MeshStandardMaterial({ name: 'Shelter glass', vertexColors: true, roughness: .06, metalness: .1, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+
+/** Puts z towards the road and follows the slope of the ground, while every post stays upright. */
+export function seat({ point: [x, z], toRoad: [dx, dz] }, ground, { lift = .03, across = 0 } = {}) {
+  const rise = (ax, az, reach) => reach && Math.max(-.14, Math.min(.14, (ground(x + ax * reach, z + az * reach) - ground(x - ax * reach, z - az * reach)) / reach / 2));
+  return new THREE.Matrix4().set(dz, 0, dx, x, rise(dz, -dx, 2.5), 1, rise(dx, dz, across), ground(x, z) + lift, -dx, 0, dz, z, 0, 0, 0, 1);
+}
+
+const empty = new THREE.BufferGeometry();
+
+/** Copies of one thing. `make` builds it when the first of them comes into range. */
+export function crowd(group, make, material, matrices, { range, cast = true } = {}) {
+  if (!matrices.length) return;
+  const mesh = new THREE.InstancedMesh(empty, material, matrices.length);
+  matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+  mesh.name = material.name;
+  Object.assign(mesh.userData, { make }, range && { range });
+  mesh.castShadow = cast;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+}

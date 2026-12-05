@@ -35,9 +35,6 @@ const lampHead = () => bar(.26, .014, .62, 0, .975, 1.75);
 const signalPost = () => mergeGeometries([new THREE.CylinderGeometry(.09, .12, 6.2, 8).translate(0, 3.1, 0), bar(.1, .1, 4.2, 0, 5.95, 2.1),
   bar(.34, .40, 1.3, 0, 5.7, 3.5), bar(.3, .86, .3, 0, 2.9, .22)]);
 const signalLight = (slot, high) => mergeGeometries([bar(.38, .24, .24, 0, 5.7, 3.12 + slot * .38), ...(high ? [bar(.34, .22, .2, 0, 3.1 - (slot ? .4 : 0), .22)] : [])]);
-const shelter = () => mergeGeometries([bar(4.2, .12, 1.7, 0, 2.55, .2), bar(.09, 2.5, .09, -1.95, 1.25, -.5), bar(.09, 2.5, .09, 1.95, 1.25, -.5),
-  bar(3, .07, .42, 0, .48, -.2), bar(.06, .46, .3, -1.2, .24, -.2), bar(.06, .46, .3, 1.2, .24, -.2)]);
-const shelterGlass = () => mergeGeometries([bar(3.8, 1.8, .04, 0, 1.4, -.52), bar(.04, 1.8, 1, -1.95, 1.4, 0)]);
 
 function place(group, geometry, material, rows, ground, { height, cast = true } = {}) {
   if (!rows.length) return;
@@ -56,39 +53,7 @@ function place(group, geometry, material, rows, ground, { height, cast = true } 
   group.add(mesh);
 }
 
-function stopSigns(group, stops, ground) {
-  const canvas = document.createElement('canvas'), rows = stops.filter(stop => stop.name);
-  canvas.width = 512;
-  canvas.height = 64 * Math.max(1, rows.length);
-  const ctx = canvas.getContext('2d'), batch = new GeometryBatch();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '700 40px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-  rows.forEach((stop, index) => {
-    ctx.fillStyle = '#1f5fa8';
-    ctx.fillRect(0, index * 64, 512, 64);
-    ctx.fillStyle = '#fff';
-    ctx.fillText(stop.name, 256, index * 64 + 34, 480);
-    const [x, z] = stop.point, [dx, dz] = stop.toRoad, y = ground(x, z) + 2.72;
-    const at = (side, lift) => [x + dx * 1.08 - dz * side, y + lift, z + dz * 1.08 + dx * side];
-    const top = 1 - (index + .03) / rows.length, low = 1 - (index + .97) / rows.length;
-    const [a, b, c, d] = [at(-2, 0), at(2, 0), at(2, .5), at(-2, .5)];
-    batch.triangle(a, b, c, [[1, low], [0, low], [0, top]]);
-    batch.triangle(a, c, d, [[1, low], [0, top], [1, top]]);
-  });
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  const plate = new THREE.MeshStandardMaterial({ name: 'Bus stop names', map, roughness: .6, side: THREE.DoubleSide });
-  // The name reads the right way round from behind as well.
-  plate.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, vec2(gl_FrontFacing ? 1. - vMapUv.x : vMapUv.x, vMapUv.y));');
-  };
-  const mesh = addBatch(group, batch, plate);
-  if (mesh) mesh.name = 'Bus stop names';
-}
-
-function fences(group, rows, ground, material) {
+function fences(group, rows, ground, material, taken) {
   const batch = new GeometryBatch();
   for (const { path } of rows) {
     for (let index = 1; index < path.length; index++) {
@@ -96,6 +61,7 @@ function fences(group, rows, ground, material) {
       const count = Math.max(1, Math.round(length / 2.4));
       for (let step = 0; step < count; step++) {
         const [p, q] = [step / count, (step + 1) / count].map(t => [ax + (bx - ax) * t, az + (bz - az) * t]);
+        if (taken(p) || taken(q)) continue;
         const [low, next] = [p, q].map(([x, z]) => ground(x, z));
         for (const [from, to] of [[.42, .52], [.82, .94]]) {
           const a = [p[0], low + from, p[1]], b = [q[0], next + from, q[1]], c = [q[0], next + to, q[1]], d = [p[0], low + to, p[1]];
@@ -114,7 +80,7 @@ function fences(group, rows, ground, material) {
 }
 
 /** Everything here stands where the city records it. Colours and the shape of each fixture are drawn. */
-export function assembleStreetObjects(group, data, ground, mats) {
+export function assembleStreetObjects(group, data, ground, mats, stops, taken) {
   const { street } = data, white = new GeometryBatch(), yellow = new GeometryBatch();
   for (const crossing of street.crosswalks) zebra(white, ground, crossing);
   for (const hump of street.humps) {
@@ -131,19 +97,16 @@ export function assembleStreetObjects(group, data, ground, mats) {
   const lamp = new THREE.MeshStandardMaterial({ name: 'Street lamps', color: '#e9e6d8', emissive: '#ffdf9a', emissiveIntensity: 0 });
   const blocked = data.structures.buildings;
   const clear = rows => rows.filter(row => !blocked.some(item => Math.abs(item.point[0] - row.point[0]) < 60 && containsPoint(item, row.point)));
-  const lamps = clear(street.lamps), signals = clear(street.signals.filter(row => !row.role)), stops = clear(street.stops);
+  const lamps = clear(street.lamps), signals = clear(street.signals.filter(row => !row.role));
   place(group, lampPost(), metal, lamps, ground, { height: row => row.heightM ?? 7 });
   place(group, lampHead(), lamp, lamps, ground, { height: row => row.heightM ?? 7, cast: false });
   place(group, signalPost(), metal, signals, ground);
   for (const [slot, color] of [[0, '#d8352c'], [2, '#25b35c']]) {
     place(group, signalLight(slot, true), new THREE.MeshStandardMaterial({ name: 'Signal light', color, emissive: color, emissiveIntensity: slot ? .9 : .15 }), signals, ground, { cast: false });
   }
-  place(group, shelter(), metal, stops, ground);
-  place(group, shelterGlass(), new THREE.MeshStandardMaterial({ name: 'Shelter glass', color: '#9fb9bd', roughness: .15, metalness: .2, transparent: true, opacity: .45 }), stops, ground, { cast: false });
-  stopSigns(group, stops, ground);
-  fences(group, street.fences.filter(row => row.role === 'fence'), ground, metal);
-  assembleWalls(group, street.fences, ground, areaIndex(street.roadSurfaces.filter(shape => shape.role !== 'sidewalk')), { garden: mats.gardenWall, concrete: mats.bridge });
-  const glow = makeLampGlow(group, lamps, ground);
+  fences(group, street.fences.filter(row => row.role === 'fence'), ground, metal, taken);
+  assembleWalls(group, street.fences, ground, areaIndex(street.roadSurfaces.filter(shape => shape.role !== 'sidewalk')), { garden: mats.gardenWall, concrete: mats.bridge }, taken);
+  const glow = makeLampGlow(group, lamps, ground, stops.filter(stop => stop.roofed));
   return {
     light(dusk) {
       lamp.emissiveIntensity = dusk ? 4 : 0;

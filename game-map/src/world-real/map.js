@@ -8,7 +8,7 @@ import { runFrames } from '../mapped/frame-loop.js';
 import { makeMarkers } from './markers.js';
 import { measureRendering } from '../render-measure.js';
 import { regionLight } from '../lighting.js';
-import { frameShot, lightShot } from './director.js';
+import { frameShot, lightShot, nearShot } from './director.js';
 import { frameBudget } from './frame-budget.js';
 import { makeRouteLine } from './route-line.js';
 import { buildScene } from './scene.js';
@@ -56,14 +56,14 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
     const world = await buildScene(renderer, data, { compact, reflection, ground, lifetime, signal, time });
     signal?.throwIfAborted();
     const measured = name => view.get('measure') === '1' ? view.get(name) : null;
-    const street = measured('street'), given = measured('eye')?.split(',').map(Number);
+    const still = view.get('still') === '1', street = measured('street'), given = measured('eye')?.split(',').map(Number);
 
-    let active, dirty = true, last = 0, measure;
+    let active, dirty = true, last = 0, close, measure;
     let captionPlace = '전체', captionCamera = '전체', captionLight = '낮';
     const labelSample = () => measure?.setView([captionPlace, captionCamera, captionLight].join(' · '));
     const buildingAt = areaIndex(data.structures.buildings);
     const space = {
-      ground, leafAt: world.leafAt, posts: world.posts,
+      ground, leafAt: world.leafAt, posts: world.posts, walls: world.walls,
       topAt(x, z) {
         const building = buildingAt(x, z);
         return building ? world.tops.get(building.id) ?? building.baseY + building.heightM : -Infinity;
@@ -72,7 +72,14 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
     const cameras = mappedCamera(renderer.domElement, data.manifest.bounds, {
       compact, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0),
       roofAt: space.topAt,
-      shot: ({ x, y, z }) => frameShot(space, [x, y, z], { narrow: compact, facing: world.fronts.find(front => Math.hypot(front.x - x, front.z - z) < 15)?.angles }),
+      shot(place) {
+        const { x, y, z } = place, away = ({ point }) => Math.hypot(point[0] - x, point[1] - z);
+        const near = world.subjects.filter(item => away(item) < item.reach).sort((a, b) => away(a) - away(b));
+        // A gate has two fronts.
+        const shot = near.filter(item => item.point === near[0].point).map(item => nearShot(space, item, { narrow: compact, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
+        close = shot;
+        return shot ?? { eye: frameShot(space, [x, y, z], { narrow: compact }), target: [x, y, z] };
+      },
       changed() { dirty = true; measure?.reset(); },
     });
     lifetime.defer(cameras.dispose);
@@ -122,10 +129,12 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
       const camera = cameras.camera;
       const reflectionUpdated = world.update(now * .001, camera, reduced);
       route.follow(camera);
+      const near = close && camera.isPerspectiveCamera;
+      beacon.draw(near || still);
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
       world.film.render(world.scene, camera, now * .001);
-      markers.draw(camera, active);
+      markers.draw(camera, active, near);
       measure?.after();
       dirty = reflectionUpdated;
       if (last && !reduced) budget.frame(now - last);
@@ -133,12 +142,14 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
     }));
     function relight() {
       const { camera, target } = cameras;
-      const profile = camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray()) : regionLight(time, { above: true });
+      world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
+      const profile = camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun) : regionLight(time, { above: true });
       world.light(time, profile, ground(target.x, target.z));
     }
     return {
       focus(place) {
         active = place.id;
+        close = undefined;
         if (place.live) beacon.hide();
         else beacon.show(place.point);
         captionPlace = place.title;
@@ -167,7 +178,7 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
         captionCamera = '근접';
         cameras.detailView();
         relight();
-        if (view.get('still') !== '1') cameras.arrive();
+        if (!still) cameras.arrive();
         labelSample();
       },
       light(next) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { surfaceMaps } from '../surfaces.js';
+import { imageTexture, surfaceMaps } from '../surfaces.js';
+import { seeded } from '../layout.js';
 import { districtPalette } from '../mapped/spatial.js';
 import { facadeMaterial } from './facade-material.js';
 import { terrainControlTexture } from './terrain-mask.js';
@@ -33,6 +34,30 @@ function flatRoof(surface, detail) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .34, pool);');
   };
   return surface;
+}
+
+/** Rubble laid in rough courses, five metres of it to each side of the picture. */
+function stoneWall(compact) {
+  const map = imageTexture(compact ? 512 : 1024, (ctx, size) => {
+    const random = seeded(9127), rows = 15;
+    ctx.fillStyle = '#6b665c';
+    ctx.fillRect(0, 0, size, size);
+    for (let row = 0; row < rows; row++) for (let x = -random() * size * .06; x < size;) {
+      const wide = size * (.05 + random() * .09), y = (row + random() * .12) * size / rows, tall = size / rows * (.92 + random() * .08), tone = 122 + random() * 46, cut = tall * .12;
+      for (const [inset, light] of [[.5, .80], [2, 1.08], [4, 1]]) {
+        const at = inset * size / 1024;
+        ctx.fillStyle = `rgb(${[1, .955, .87].map(part => Math.min(255, tone * light * part)).join()})`;
+        ctx.beginPath();
+        ctx.roundRect(x + at, y + at, wide - at * 2, tall - at * 2, cut);
+        ctx.fill();
+      }
+      for (let spot = 0; spot < 14; spot++) { ctx.fillStyle = random() > .5 ? '#ffffff14' : '#00000018'; ctx.fillRect(x + random() * wide * .9, y + random() * tall * .9, 2 + random() * wide * .25, 1 + random() * 5); }
+      x += wide;
+    }
+  });
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = 8;
+  return material({ map, bumpMap: map, bumpScale: 2.4, roughness: .94 });
 }
 
 /** A bridge carries the same asphalt as the street before it. */
@@ -70,7 +95,8 @@ export async function mappedMaterials(renderer, data, compact) {
   composeTerrain(ground, controls, detail, turf, { wet });
   composeTerrain(wetBank, controls, detail, turf, { wet, bank: true });
   const groundReceiver = options => receiveContact(material(options), controls);
-  const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 }), fortress = material({ ...concrete, color: onConcrete('#a59d8d'), roughness: .94 });
+  const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
+  const fortress = data.street.fences.some(row => row.role === 'city_wall') ? stoneWall(compact) : gardenWall;
   // The sunny face casts the shadow, so no light slips under the foot of a wall.
   for (const wall of [...facades, gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
   return {

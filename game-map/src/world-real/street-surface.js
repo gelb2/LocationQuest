@@ -11,7 +11,10 @@ export const pavingColors = `
     // Long seams where one strip of asphalt meets the next.
     float seam = smoothstep(.016, .004, abs(fract(meters.x * .081 + wide.r * .06) - .5)) * step(.4, worn.b);
     tone *= 1. - .30 * seam * close;
-    return tone * (.86 + .28 * worn.r) * (1. + (grain - .5) * .42 * close);
+    // The stones in the mix show from a few steps away.
+    float mixed = texture2D(detail, mat2(.8,-.6,.6,.8) * meters / .58).g;
+    float step0 = 1. - smoothstep(.006, .035, max(length(dFdx(meters)), length(dFdy(meters))));
+    return tone * (.86 + .28 * worn.r) * (1. + (grain - .5) * .42 * close) * (1. + (mixed - .5) * 1.5 * step0);
   }
   vec3 paverColor(sampler2D detail, vec2 meters, float close) {
     vec2 row = meters * vec2(2.5, 5.);

@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { GeometryBatch, PaintedBatch, addBatch } from './geometry.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
-const stone = '#b3aa99', plaster = '#e8e1cf', timber = '#7d4330', door = '#a8875c', dark = '#1b1a18';
-const eave = 1.35, gateHeight = 5.4, wallPiece = 5;
+const stone = '#b3aa99', plaster = '#e8e1cf', timber = '#7d4330', door = '#a8875c';
+const eave = 1.35, wallPiece = 5;
 
 /** Centre, direction and half sizes of the rectangle along the longest side of an outline. */
 export function frameOf(ring) {
@@ -42,70 +42,40 @@ function tiles(batch, ridges, frame, long, wide, y) {
   relief(ridges, top, -.2, top.length + .2, y + rise - .18, y + rise + .34, -.2, .2);
 }
 
-/** Posts with plastered walls and doors between them. An open floor keeps the posts and a railing. */
-function storey(paint, frame, long, wide, y, height, open) {
+/** Posts with plastered walls and doors between them. */
+function storey(paint, frame, long, wide, y, height) {
   for (const wall of sides(frame, long, wide)) {
     const bays = Math.max(1, Math.round(wall.length / 2.9)), bay = wall.length / bays;
-    if (open) relief(paint.in(timber), wall, 0, wall.length, y + .05, y + .85, -.08, 0);
-    else face(paint.in(plaster), wall, 0, wall.length, y, y + height, -.12);
+    face(paint.in(plaster), wall, 0, wall.length, y, y + height, -.12);
     for (let index = 0; index <= bays; index++) relief(paint.in(timber), wall, index * bay - .15, index * bay + .15, y, y + height, -.2, .08);
     relief(paint.in(timber), wall, 0, wall.length, y + height - .34, y + height, -.2, .06);
-    for (let index = 0; index < bays && !open; index++) relief(paint.in(door), wall, index * bay + .5, (index + 1) * bay - .5, y + .35, y + height - .6, -.1, .03);
+    for (let index = 0; index < bays; index++) relief(paint.in(door), wall, index * bay + .5, (index + 1) * bay - .5, y + .35, y + height - .6, -.1, .03);
   }
 }
 
-/** The stone gate of the fortress with its arch on both faces. */
-function stoneGate(paint, masonry, frame, long, wide, low, top) {
-  for (const [index, wall] of sides(frame, long, wide).entries()) {
-    relief(masonry, wall, 0, wall.length, low, top, -.6, 0);
-    if (index % 2) continue;
-    const middle = wall.length / 2, sill = top - gateHeight, arch = (radius, offset, color) => {
-      const points = Array.from({ length: 9 }, (_, step) => [middle + Math.cos(step * Math.PI / 8) * radius, sill + 2.3 + Math.sin(step * Math.PI / 8) * radius]);
-      const ring = [[middle + radius, sill - 1], ...points, [middle - radius, sill - 1]].map(([along, y]) => wall.at(along, y, offset));
-      for (let at = 1; at < ring.length - 1; at++) {
-        paint.in(color).triangle(ring[0], ring[at], ring[at + 1]);
-        paint.in(color).triangle(ring[0], ring[at + 1], ring[at]);
-      }
-    };
-    arch(2.1, .05, '#c9c0ae');
-    arch(1.65, .1, dark);
-  }
-  const [a, b, c, d] = sides(frame, long, wide).map(wall => wall.at(0, top));
-  for (const corners of [[a, b, c], [a, c, d]]) paint.in(stone).triangle(...corners);
-}
-
-/** Tiled timber buildings, the gates and the fortress wall. Their plans are recorded. Heights and parts are display estimates.
- * Returns where to stand to see each gate from the front. */
-export function assembleOldTown(group, { structures, street }, ground, mats) {
+/** Tiled timber buildings and the fortress wall. Their plans are recorded. Heights and parts are display estimates. The photographed ones are built on their own. */
+export function assembleOldTown(group, { structures, street }, ground, mats, own, inGate) {
   const items = structures.buildings.filter(item => item.roof === 'hanok'), walls = street.fences.filter(row => row.role === 'city_wall');
-  const fronts = [];
-  if (!items.length) return fronts;
   const roof = new GeometryBatch(), ridges = new GeometryBatch(), paint = new PaintedBatch(), masonry = new GeometryBatch();
-  const onWall = (x, z) => walls.some(({ path }) => path.some(([px, pz]) => Math.hypot(px - x, pz - z) < 12));
   for (const item of items) {
-    const frame = frameOf(item.ring), { x, z, long, wide } = frame, low = Math.min(...item.ring.map(([px, pz]) => ground(px, pz)));
+    if (own.has(item.id)) continue;
+    const frame = frameOf(item.ring), { long, wide } = frame, low = Math.min(...item.ring.map(([px, pz]) => ground(px, pz)));
     let floor = item.baseY + .45;
-    // A little off the axis of the passage, from either side.
-    if (item.role === 'gate') fronts.push({ x, z, angles: [.42, .42 + Math.PI].map(turn => Math.atan2(-frame.u[1], frame.u[0]) + turn) });
-    if (item.role === 'gate' && onWall(x, z)) {
-      floor = ground(x, z) + gateHeight;
-      stoneGate(paint, masonry, frame, long + .9, wide + .9, low - 2, floor);
-    } else for (const wall of sides(frame, long + .55, wide + .55)) relief(paint.in(stone), wall, 0, wall.length, low - .5, floor, -.7, 0);
-    const two = item.role === 'gate' ? floor < item.baseY + 1 : wide / long > .8 && long * wide > 60;
-    const height = two ? 2.9 : 2.7;
-    storey(paint, frame, long, wide, floor, height, item.role === 'gate');
-    if (two) {
-      if (item.role !== 'gate') tiles(roof, ridges, frame, long + eave, wide + eave, floor + height - .1);
-      const inset = item.role === 'gate' ? 0 : Math.min(wide, long) * .34;
-      floor += height + (inset ? inset * .5 : .1);
-      storey(paint, frame, long - inset, wide - inset, floor, 2.5, item.role === 'gate');
-      tiles(roof, ridges, frame, long - inset + eave, wide - inset + eave, floor + 2.4);
-    } else tiles(roof, ridges, frame, long + eave, wide + eave, floor + height - .1);
+    for (const wall of sides(frame, long + .55, wide + .55)) relief(paint.in(stone), wall, 0, wall.length, low - .5, floor, -.7, 0);
+    const two = wide / long > .8 && long * wide > 60, height = two ? 2.9 : 2.7;
+    storey(paint, frame, long, wide, floor, height);
+    tiles(roof, ridges, frame, long + eave, wide + eave, floor + height - .1);
+    if (!two) continue;
+    const inset = Math.min(wide, long) * .34;
+    floor += height + inset * .5;
+    storey(paint, frame, long - inset, wide - inset, floor, 2.5);
+    tiles(roof, ridges, frame, long - inset + eave, wide - inset + eave, floor + 2.4);
   }
   for (const { path } of walls) for (let index = 1; index < path.length; index++) {
     const [a, b] = [path[index - 1], path[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.max(1, Math.round(length / wallPiece));
     const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
     for (let piece = 0; piece < count; piece++) {
+      if (inGate(...at((piece + .5) / count))) continue;
       const wall = wallFrame(at(piece / count), at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0);
       const around = [-4, 0, 4].map(reach => wall.at(wall.length / 2, 0, reach)).map(([px, , pz]) => ground(px, pz)), top = ground(x, z) + 2.3;
       relief(masonry, wall, -.1, wall.length + .1, Math.min(...around) - 1, top, -.85, .85);
@@ -118,5 +88,4 @@ export function assembleOldTown(group, { structures, street }, ground, mats) {
     const mesh = addBatch(group, batch, material, { cast: true });
     if (mesh) mesh.name = name;
   }
-  return fronts;
 }

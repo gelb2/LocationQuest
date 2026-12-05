@@ -18,13 +18,15 @@ export function makeMarkers(stage, landmarks, select) {
   });
   const projected=new THREE.Vector3();
   return {
-    draw(camera,active){
+    draw(camera,active,near){
       const halfWidth=stage.clientWidth/2,halfHeight=stage.clientHeight/2;
       for(const item of items){
         const {point,baseY,live}=item.item;
         if(!point){item.marker.hidden=true;continue;}
         projected.set(point[0],baseY+(live?2:camera.isPerspectiveCamera?7:12),point[1]).project(camera);
-        item.marker.hidden=Math.abs(projected.x)>.96||Math.abs(projected.y)>.95||Math.abs(projected.z)>1;
+        // A place that fills the picture needs no mark, and its neighbours would hide it.
+        const beside=near&&(item.id===active||Math.hypot(camera.position.x-point[0],camera.position.z-point[1])<60);
+        item.marker.hidden=beside||Math.abs(projected.x)>.96||Math.abs(projected.y)>.95||Math.abs(projected.z)>1;
         if(item.marker.hidden)continue;
         item.marker.classList.toggle('chosen',item.id===active);
         item.marker.style.left=(projected.x+1)*halfWidth+'px';

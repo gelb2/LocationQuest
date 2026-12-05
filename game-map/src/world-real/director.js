@@ -24,12 +24,11 @@ function clear({ topAt, leafAt }, from, to) {
 }
 
 /** Picks where to stand to show a place: in plain sight, with room in front, depth behind and as low as the surroundings allow. */
-export function frameShot(stage, [x, y, z], { facing = [], narrow = false } = {}) {
+export function frameShot(stage, [x, y, z], { narrow = false } = {}) {
   const posts = stage.posts.filter(([px, pz]) => Math.hypot(px - x, pz - z) < 75);
   let best, most = -Infinity;
   for (let step = 0; step < 28; step++) {
     const turn = step / 28 * Math.PI * 2, sin = Math.sin(turn), cos = Math.cos(turn);
-    const front = Math.max(0, ...facing.map(angle => Math.cos(angle - turn)));
     for (const [away, high] of [[33, 5.5], [43, 8], [52, 14], [58, 26], [60, 44]]) {
       const eye = [x + sin * away, 0, z + cos * away];
       eye[1] = Math.max(y + high, stage.ground(eye[0], eye[2]) + 4);
@@ -47,7 +46,7 @@ export function frameShot(stage, [x, y, z], { facing = [], narrow = false } = {}
         else if (ahead > 0 && ahead < away - 4 && aside < 1) roofs += 2;
       }
       const seen = clear(stage, eye, [x, y + 1, z]);
-      let score = 5 * seen + clear(stage, eye, [x, y + 6, z]) + front * 2.4 - high * .075 - roofs * .42;
+      let score = 5 * seen + clear(stage, eye, [x, y + 6, z]) - high * .075 - roofs * .42;
       for (const side of [-9, 9]) score += .5 * clear(stage, eye, [x + cos * side, y + 2, z - sin * side]);
       if (score < most - 5) continue;
       const tilt = Math.atan2(y + 2 - eye[1], away);
@@ -66,19 +65,72 @@ export function frameShot(stage, [x, y, z], { facing = [], narrow = false } = {}
   return best;
 }
 
+/** Whether the way from an eye to its target meets a wall, seen from above. */
+function crosses([ex, , ez], [tx, , tz], [ax, az], [bx, bz]) {
+  const side = (px, pz, qx, qz, x, z) => Math.sign((qx - px) * (z - pz) - (qz - pz) * (x - px));
+  return side(ex, ez, tx, tz, ax, az) !== side(ex, ez, tx, tz, bx, bz) && side(ax, az, bx, bz, ex, ez) !== side(ax, az, bx, bz, tx, tz);
+}
+
+/** Stands before a subject as a person would, with the street running on behind it. Its places are given along its front, out of it and up.
+ * `least`, `ideal` and `wide` are the angles off its axis, `small` ones stand among walls, `sun` is how much further round to the side the sun stands than in a wide view. */
+export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) {
+  const { point: [x, z], toRoad: [dx, dz], sun, ideal, wide } = subject, floor = stage.ground(x, z), found = [];
+  const spot = ([along, out, up]) => [x + dz * along + dx * out, floor + up, z - dx * along + dz * out], target = spot(subject.target), shown = subject.shown.map(spot);
+  const posts = stage.posts.filter(([px, pz]) => Math.hypot(px - x, pz - z) < 40);
+  for (const side of [-1, 1]) {
+    let best, most = -Infinity;
+    for (let off = subject.least ?? Math.max(0, ideal - 24); off <= wide; off += 4) for (const away of subject.away) for (const up of subject.up) {
+      const reach = away * (narrow ? subject.narrow ?? 1.28 : 1), turn = off * Math.PI / 180, out = Math.cos(turn) * reach, along = side * Math.sin(turn) * reach;
+      const eye = [target[0] + dz * along + dx * out, 0, target[2] - dx * along + dz * out];
+      eye[1] = Math.max(floor, stage.ground(eye[0], eye[2])) + up;
+      if ([[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([px, pz]) => stage.topAt(eye[0] + px, eye[2] + pz) > floor)) continue;
+      // Nor may a bank rise before it.
+      if ([.2, .4, .6, .75].some(part => stage.ground(eye[0] + (target[0] - eye[0]) * part, eye[2] + (target[2] - eye[2]) * part) > eye[1] + (target[1] - eye[1]) * part - .8)) continue;
+      let score = 0;
+      for (const part of shown) score += 6.6 / shown.length * clear(stage, eye, part);
+      // A wall right beside the view would fill half of it.
+      if (subject.small) for (const part of [.35, .6, .85]) for (const aside of [-1.6, 1.6]) {
+        const [ax, az] = [(target[0] - eye[0]) / reach, (target[2] - eye[2]) / reach];
+        if (stage.topAt(eye[0] + ax * reach * part - az * aside, eye[2] + az * reach * part + ax * aside) > floor + 1) score -= 1.8;
+      }
+      for (const [px, pz] of posts) for (const part of shown) {
+        const [ax, az] = [part[0] - eye[0], part[2] - eye[2]], length = Math.hypot(ax, az), ahead = ((px - eye[0]) * ax + (pz - eye[2]) * az) / length;
+        if (ahead > -.3 && ahead < length - .4 && Math.abs((px - eye[0]) * az - (pz - eye[2]) * ax) / length < .55) score -= 4 / shown.length;
+      }
+      // Nor should a wall run across the picture.
+      for (const path of stage.walls ?? []) if (path.some((b, index) => index && crosses(eye, target, path[index - 1], b))) score -= 3;
+      score -= Math.abs(off - ideal) * .03 + Math.abs(up / subject.up[1] - 1) * .7 + (away / subject.away[0] - 1) * .9;
+      if (score < most - 2.4) continue;
+      const yaw = Math.atan2(target[0] - eye[0], target[2] - eye[2]);
+      for (const u of [-.42, -.2, 0, .2, .42]) {
+        const view = look(stage, eye, [Math.sin(yaw + u * (narrow ? .5 : 1)), .03, Math.cos(yaw + u * (narrow ? .5 : 1))]);
+        score += view.sky ? .22 : Math.min(1, view.reach / 120) * .55;
+        // Walls close by crowd a small subject. A building shows itself.
+        if (subject.small && !view.sky && !view.ground) score -= Math.max(0, 1 - view.reach / reach / 1.4) * 2.2;
+      }
+      if (score > most) [best, most] = [eye, score];
+    }
+    if (!best) continue;
+    // The sun should reach the subject and fall on its front.
+    const { lit, sun: { position: [sx, , sz] } } = lightShot(stage, time, best, target, sun);
+    found.push({ eye: best, target, sun, score: most + (subject.better ?? 0) + lit * 1.6 + (sx * dx + sz * dz) * 1.2 });
+  }
+  return found.sort((a, b) => b.score - a.score)[0];
+}
+
 /** Moves the sun around the upper left of the shot until it reaches the place, higher up if it must, and opens the lens for a place left in the shade. */
-export function lightShot(stage, time, eye, target) {
+export function lightShot(stage, time, eye, target, side = 0) {
   const along = [target[0] - eye[0], target[2] - eye[2]];
   let best, most = -Infinity;
-  for (const raise of [0, 10, 20]) for (let shift = -24; shift <= 30; shift += 6) {
-    const profile = regionLight(time, { along, shift, raise }), [dx, dy, dz] = profile.sun.position;
+  for (const raise of side ? [0, 10, 20, 32] : [0, 10, 20]) for (let turn = -24; turn <= 30; turn += 6) {
+    const shift = turn + side, profile = regionLight(time, { along, shift, raise }), [dx, dy, dz] = profile.sun.position;
     let lit = 0;
     for (const [part, high] of [[1, .5], [1, 5], [.86, .5], [.7, .5], [.5, .5], [1.2, .5]]) {
       const x = eye[0] + along[0] * part, z = eye[2] + along[1] * part, y = stage.ground(x, z) + high;
       if (strides.every(reach => y + dy * reach > stage.topAt(x + dx * reach, z + dz * reach))) lit += part === 1 ? .25 : .125;
     }
-    const score = lit - Math.abs(shift) * .006 - raise * .016;
-    if (score > most) [best, most] = [{ ...profile, exposure: profile.exposure * (1.3 - .3 * lit) }, score];
+    const score = lit - Math.abs(turn) * .006 - raise * .016;
+    if (score > most) [best, most] = [{ ...profile, lit, exposure: profile.exposure * (1 + (side ? .5 : .3) * (1 - lit)), sky: { ...profile.sky, intensity: profile.sky.intensity * (side ? 3 - 2 * lit : 1) } }, score];
   }
   return best;
 }

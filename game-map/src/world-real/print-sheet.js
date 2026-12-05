@@ -1,0 +1,80 @@
+import * as THREE from 'three';
+
+const wide = 2048, space = 4;
+export const font = (weight, size) => `${weight} ${size}px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+
+/** Sunlight must not burn the letters out of a sign. */
+export function calm(material) {
+  material.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = min(outgoingLight, vec3(1.05));\n#include <opaque_fragment>'); };
+  return material;
+}
+
+/** Largest lettering that fits a name into a box, broken at its dots when that helps. */
+export function write(ctx, name, [x, y, width, height], color, weight = 800) {
+  const parts = name.split('·');
+  let best;
+  for (let count = 1; count <= parts.length; count++) {
+    const lines = Array.from({ length: count }, (_, line) => parts.filter((_, at) => Math.floor(at * count / parts.length) === line).join('·'));
+    ctx.font = font(weight, 100);
+    const size = Math.min(height / count / 1.16, width / Math.max(...lines.map(line => ctx.measureText(line).width)) * 100);
+    if (!best || size > best.size * 1.06) best = { size, lines };
+  }
+  ctx.font = font(weight, best.size);
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  best.lines.forEach((line, at) => ctx.fillText(line, x + width / 2, y + height / 2 + (at - (best.lines.length - 1) / 2) * best.size * 1.16 + best.size * .04));
+}
+
+/** Everything printed or lettered near the photographed places shares one picture. */
+export class PrintSheet {
+  height = space;
+  row = { x: space, y: space, tall: 0 };
+  items = [];
+
+  /** Keeps room for a picture and returns its box. `draw` gets the canvas with the box at 0, 0. */
+  add(width, height, draw) {
+    if (this.row.x + width + space > wide) this.row = { x: space, y: this.height, tall: 0 };
+    const box = [this.row.x, this.row.y, width, height];
+    this.row.x += width + space;
+    this.row.tall = Math.max(this.row.tall, height);
+    this.height = Math.max(this.height, this.row.y + height + space);
+    this.items.push([box, draw]);
+    return box;
+  }
+
+  /** Paints all of it once. */
+  material(compact) {
+    const canvas = document.createElement('canvas'), ratio = compact ? .5 : 1;
+    canvas.width = wide * ratio;
+    canvas.height = this.height * ratio;
+    const ctx = canvas.getContext('2d');
+    ctx.textBaseline = 'middle';
+    for (const [[x, y, width, height], draw] of this.items) {
+      ctx.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio);
+      draw(ctx, width, height);
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    return calm(new THREE.MeshStandardMaterial({ name: 'Bus stop names', map, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0, roughness: .72 }));
+  }
+
+  /** Flat pictures in space. `run` is the direction their writing runs in, as the reader sees it. `flat` ones lie on the ground. */
+  quads(list) {
+    const positions = [], uvs = [], index = [];
+    for (const { at: [x, y, z], run: [rx, rz], size: [width, tall], box: [left, top, w, h], flat } of list) {
+      const start = positions.length / 3, u = [left / wide, (left + w) / wide], v = [1 - (top + h) / this.height, 1 - top / this.height];
+      for (const [s, t] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) {
+        positions.push(x + rx * width * s + (flat ? rz * tall * t : 0), y + (flat ? 0 : tall * t), z + rz * width * s - (flat ? rx * tall * t : 0));
+        uvs.push(u[s > 0 ? 1 : 0], v[t > 0 ? 1 : 0]);
+      }
+      index.push(start, start + 1, start + 2, start, start + 2, start + 3);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(index);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+}

@@ -7,8 +7,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 SOURCES = (
-    ("concrete", "concrete_wall_007", ("diff", "nor_gl", "rough", "ao"), 768, 80),
-    ("land", "rocky_terrain_02", ("diff", "nor_gl"), 768, 68),
+    ("concrete", "concrete_wall_007", ("diff", "nor_gl", "rough", "ao"), 768, 58),
+    ("land", "rocky_terrain_02", ("diff", "nor_gl"), 768, 60),
     ("grass", "grass_ground", ("diff", "nor_gl", "rough"), 512, 68),
     ("metal", "rusty_metal_sheet", ("diff", "nor_gl", "rough"), 512, 80),
 )
