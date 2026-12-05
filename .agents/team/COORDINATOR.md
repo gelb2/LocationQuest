@@ -43,3 +43,17 @@ develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sq
 
 ## 루비얀카 갱신
 작업 폴더의 훅은 기준 폴더의 훅도 부른다. 에이전트가 모두 멈췄을 때 기준 폴더에서 갱신하고, 작업 폴더마다 `npm install`과 `npm run workflow:install`을 먼저 실행한 뒤 `develop`을 합친다.
+
+## 워크트리 계획
+
+[작업 종료 위생](../../AGENTS.md)에 따라 워크트리를 만들 때 지울 계획을 적는다. 역할마다 작업 폴더 하나를 두고, 머지된 작업 브랜치는 다음 브랜치를 만들 때 지운다.
+
+| 경로 | 브랜치 | 지울 조건 | 지울 예정 시점 |
+| --- | --- | --- | --- |
+| `<팀 상태 폴더>/wt/server` | `feat/server-N` | 담당 에이전트가 멈추고 마지막 브랜치가 develop·main에 머지된 뒤 | 사용자가 병렬 작업을 멈추라고 하거나 조정 세션이 끝나기 전 |
+| `<팀 상태 폴더>/wt/product` | `feat/product-N` | 같음 | 같음 |
+| `<팀 상태 폴더>/wt/graphics` | `feat/graphics-N` | 같음 | 같음 |
+| `<팀 상태 폴더>/wt/cms` | `feat/cms-N` | 같음 | 같음 |
+| `<팀 상태 폴더>/wt/coordinator` | `feat/coordinator-N` | 조정자 문서 변경이 develop·main에 머지된 뒤 | 그 배포가 READY가 된 직후 |
+
+팀 상태 폴더는 `LQ_TEAM_STATE`(없으면 `<git 공통 폴더>/team`)다. 팀 작업을 끝낼 때 각 폴더에서 미커밋 변경이 없는지 보고 `git worktree remove <경로>`로 지운 뒤, 미커밋 0·머지 안 된 로컬 브랜치 0·워크트리 0(기준 폴더 제외)을 커밋 해시와 함께 보고한다.
