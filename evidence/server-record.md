@@ -433,6 +433,8 @@ PR #196·#197로 배포했다. 그 배포의 `check:web`에서 화면·누름·�
 | [편집기 도구](../.agents/team/tools/neon_sql.py)가 단계를 실행한 뒤 실행되지 않은 문장과 오류가 없으면 같은 창에서 확인 조회를 따로 실행하고 그 결과 표로 판정한다. `--split`은 통과한 단계 다음으로 넘어간다. | 실제 편집기는 쓰지 않았다. 기준선 때 실제로 나온 `9: SELECT 1` · `10: COMMIT` · `11: SELECT 1` · `Statement executed successfully`를 시험에 넣었다. 이전 판정은 실패, 새 판정은 확인 조회가 `LQ_DONE_BASELINE_V36`이면 통과, `LQ_NOT_DONE`이나 `V360`이면 실패였다. 일회용 DB의 네 곳에서 기준선 확인 조회 결과로도 통과했다. |
 | [마이그레이션 작업](../.github/workflows/migrate.yml)에 `check_only` 입력과 `apply-migrations.mjs --check`를 넣었다. 세션을 읽기 전용으로 열고 판본, 드리즐 기록, 남은 파일, 두 실행 역할의 권한 수, 실행 권한 주석을 출력한다. | 같은 시험에서 확인 전후의 스키마 목록·드리즐 기록·주석이 같았다. 기준선 없는 DB, 기록이 다른 저널, 없는 실행 역할, 웹 역할로 연결, 풀 주소, 연결 실패가 각각 실패했고 주소의 비밀번호와 호스트는 출력에 없었다. |
 
+PR #214로 develop에 넣었다. 그 배포의 main 릴리스는 기준 폴더에 커밋하지 않은 `AGENTS.md`·`CLAUDE.md`가 있어 `develop must be clean`으로 멈췄다. 이어 develop에서 비밀값 없이 `gh workflow run migrate.yml --ref develop -f check_only=true`를 실행했다(실행 47516666431). 첫 단계 `소유자 연결 확인`이 `NEON_OWNER_DATABASE_URL이 없습니다`로 실패했고 나머지 단계는 모두 건너뛰었다.
+
 ## 방문자 첫 화면
 
 2026-12-05. product 요청이다. 세션 쿠키가 없는 `/` 요청을 미리 만든 화면으로 보낸다. 방법, 갱신 시점, 정책, 잰 값은 [방문자 첫 화면](../INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)에 있다. 화면 구성은 바꾸지 않았다. 홈의 웹 주소 판정만 [인증 모듈](../src/shared/server/auth.ts)의 `atWebOrigin()`으로 옮겨 요청 없이 그릴 때도 웹 주소로 본다.
@@ -448,4 +450,12 @@ PR #196·#197로 배포했다. 그 배포의 `check:web`에서 화면·누름·�
 
 ## 실행 폴더의 Node 컴파일 캐시
 
-2026-12-05. 배포 끝에 `left in its temporary folder: node-compile-cache`가 나왔다. tsc(TypeScript 6.0.3)와 vite가 `module.enableCompileCache()`를 부르고, 위치를 정하지 않으면 `TMPDIR` 아래에 만든다. 실행 폴더가 `TMPDIR`이라 실행마다 4~5MB가 생겼다. [실행 시작](../.agents/team/common.sh)에서 `NODE_COMPILE_CACHE`를 팀 상태 폴더의 `cache/node-compile-cache`로 정하고, [보관 도구](../.agents/team/tools/retention.py)가 300MB를 넘으면 지운다. 같은 값으로 `npx tsc`를 돌리자 `TMPDIR`은 비어 있었고 캐시는 4.0MB였다. [시험](../verification/check_team_artifacts.py)의 실행이 컴파일 캐시를 켜도 실행 폴더에는 시험 파일만 남았다. 고치기 전 `common.sh`로 돌리면 `left-behind node-compile-cache`가 나와 실패했다.
+2026-12-05. 배포 끝에 `left in its temporary folder: node-compile-cache`가 나왔다. tsc(TypeScript 6.0.3)와 vite가 `module.enableCompileCache()`를 부르고, 위치를 정하지 않으면 `TMPDIR` 아래에 만든다. 실행 폴더가 `TMPDIR`이라 실행마다 4~5MB가 생겼다. [실행 시작](../.agents/team/common.sh)에서 `NODE_COMPILE_CACHE`를 팀 상태 폴더의 `cache/node-compile-cache`로 정하고, [보관 도구](../.agents/team/tools/retention.py)가 300MB를 넘으면 지운다. 같은 값으로 `npx tsc`를 돌리자 `TMPDIR`은 비어 있었고 캐시는 4.0MB였다. [시험](../verification/check_team_artifacts.py)의 실행이 컴파일 캐시를 켜도 실행 폴더에는 시험 파일만 남았다. 고치기 전 `common.sh`로 돌리면 `left-behind node-compile-cache`가 나와 실패했다. 기준 폴더가 develop을 받은 뒤 그 `common.sh`로 실행을 하나 열어 `npx tsc`를 돌리자 `left in its temporary folder: nothing`이었다. PR #214의 배포 끝에 함께 나온 `tsx-501`은 tsx의 변환 캐시와 통신용 폴더다. tsx에는 끄는 설정(`TSX_DISABLE_CACHE`)만 있고 위치를 바꾸는 설정이 없어 실행 폴더와 함께 지운다.
+
+## 기준 폴더와 작업 폴더의 develop 따라가기
+
+2026-12-05. 조정자가 기준 폴더에서 HEAD `1a591bd`·색인 `6e72725`인 상태를 봤다. 기준 폴더의 브랜치 검사 훅(`reference-transaction`)은 develop이 움직이는 동안 새 커밋을 `verify-tree.mjs`로 판정하는데, `git pull --ff-only`는 그 전에 색인과 파일을 새 커밋으로 바꾼다. cms 배포 중에 기준 폴더를 읽었을 때도 HEAD는 `6e72725`, 색인과 파일은 `0e08280`이었고, 그 뒤 reflog에 20:58:20 `0e08280`으로 옮긴 기록이 생겼다. 검사가 끝나기 전에 멈추면 이 상태로 남는다. server 작업 폴더에서도 배포 스크립트를 develop 병합 중에 멈추자 같은 상태가 됐고, 기록 수정은 `MERGE_AUTOSTASH`에 들어 있었다. 브랜치를 `0e08280`으로 옮기고 그 stash를 되돌려 복구했다.
+
+[`common.sh`](../.agents/team/common.sh)의 `fast_forward`가 파일이 따라갈 수 있는지 먼저 확인하고(`git read-tree -n -m -u`), 브랜치를 옮기고(`git update-ref`, 여기서 검사), 파일을 옮긴다(`git read-tree -m -u`). [배포 스크립트](../.agents/team/ship.sh)의 작업 폴더 병합과 기준 폴더 갱신, [보류 해제 스크립트](../.agents/team/unhold.sh)가 이것을 쓴다. 작업 폴더에서 develop과 겹치는 수정이 있으면 지금처럼 `git merge --autostash`로 넘어간다. 규칙은 [조정자 안내](../.agents/team/COORDINATOR.md)에 있다.
+
+[시험](../verification/check_team_artifacts.py)은 원격 저장소와 클론 넷을 만들고, 브랜치 검사 훅이 30초 기다리는 동안 Ctrl-C처럼 프로세스 그룹을 멈춘다. `git pull --ff-only`는 HEAD가 처음 커밋인데 파일은 다음 커밋이었다. `fast_forward`는 같은 멈춤과 훅의 거절 뒤에 HEAD·상태·파일이 그대로였고, 다음 호출에서 브랜치와 파일이 함께 옮겨지고 커밋이 건드리지 않은 로컬 수정은 남았다. 브랜치만 옮긴 뒤 멈춘 경우와 파일만 앞선 경우를 다음 호출이 맞췄고, 바뀐 파일에 로컬 수정이 있으면 아무것도 옮기지 않았다.

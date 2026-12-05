@@ -28,6 +28,30 @@ take_lock() {
   return 1
 }
 
+# fast_forward <branch ref> <commit> — move the checked-out branch of the current folder to <commit>, a descendant, and its files
+# with it. The branch hooks judge the new commit while the ref moves, which takes a while; `git pull` and `git merge` move the files
+# first, so a run stopped during that check left the files at the new commit and the branch at the old one. Here a dry run first
+# shows the files can follow, then the ref moves, then the files: a refused or stopped check changes nothing. Changes to files the
+# commits do not touch stay. A stop between the last two steps leaves both commits in $TEAM and the next call finishes the files.
+fast_forward() {
+  local new old from to mark
+  mark=$TEAM/fast-forward$(git rev-parse --show-toplevel | tr / -)
+  new=$(git rev-parse --verify --quiet "$2^{commit}") || { echo "no commit $2"; return 1; }
+  if [ -f "$mark" ]; then
+    read -r from to < "$mark"
+    if [ "$(git rev-parse HEAD)" = "$to" ]; then git update-index -q --refresh; git read-tree -m -u "$from" "$to" || return 1; fi
+    rm -f "$mark"
+  fi
+  old=$(git rev-parse HEAD)
+  [ "$old" = "$new" ] && return 0
+  git merge-base --is-ancestor "$old" "$new" || { echo "$1 cannot fast-forward to $2"; return 1; }
+  git update-index -q --refresh
+  git read-tree -n -m -u "$old" "$new" || return 1
+  echo "$old $new" > "$mark"
+  git update-ref -m "fast-forward to $2" "$1" "$new" "$old" || { rm -f "$mark"; return 1; }
+  git read-tree -m -u "$old" "$new" && rm -f "$mark" && echo "fast-forward ${old:0:7}..${new:0:7}"
+}
+
 # latest_migration <ref> — the number of the last file in the drizzle journal, which is what drizzle applies.
 # A ref from before the journal gives the highest numbered .sql in db/migrations.
 latest_migration() {

@@ -13,9 +13,115 @@ ROOT = Path(__file__).resolve().parent.parent
 ENV = {key: value for key, value in os.environ.items() if not key.startswith(("GIT_", "LQ_"))}
 
 
+HOOK = """#!/bin/sh
+# The branch hooks judge a commit while its ref moves. HOLD stands for a long check, REFUSE for a refusal.
+[ "$1" = prepared ] || exit 0
+grep -q ' refs/heads/develop$' || exit 0
+[ -z "$HOLD" ] || { touch "$HOLD"; sleep 30; }
+[ -z "$REFUSE" ]
+"""
+
+
+def check_fast_forward(base):
+    """A checkout following develop: a refused or stopped branch check changes nothing, and a stop between the ref and the files
+    is finished by the next call. `git pull --ff-only` stopped during the same check leaves the files ahead of the branch."""
+    team, hooks = base / "ff-state", base / "ff-hooks"
+    hooks.mkdir()
+    (hooks / "reference-transaction").write_text(HOOK)
+    (hooks / "reference-transaction").chmod(0o755)
+    env = {**ENV, "LQ_TEAM_STATE": str(team)}
+
+    def git(where, *args, extra=None):
+        return subprocess.run(["git", *args], cwd=where, env={**env, **(extra or {})}, check=True, capture_output=True, text=True,
+                              timeout=60).stdout.strip()
+
+    origin, writer = base / "origin.git", base / "writer"
+    subprocess.run(["git", "init", "-q", "--bare", "--initial-branch=develop", str(origin)], check=True, env=env)
+    subprocess.run(["git", "clone", "-q", str(origin), str(writer)], check=True, env=env, capture_output=True)
+    for setting in (("user.name", "fixture"), ("user.email", "fixture@example.invalid"), ("commit.gpgsign", "false")):
+        git(writer, "config", *setting)
+    (writer / "a.txt").write_text("a0\n")
+    (writer / "keep.txt").write_text("keep\n")
+    git(writer, "add", "-A"), git(writer, "commit", "-qm", "c0"), git(writer, "push", "-q", "origin", "develop")
+    first = git(writer, "rev-parse", "HEAD")
+    (writer / "a.txt").write_text("a1\n")
+    (writer / "b.txt").write_text("b1\n")
+    git(writer, "add", "-A"), git(writer, "commit", "-qm", "c1"), git(writer, "push", "-q", "origin", "develop")
+    second = git(writer, "rev-parse", "HEAD")
+
+    def checkout(name):
+        where = base / name
+        subprocess.run(["git", "clone", "-q", str(origin), str(where)], check=True, env=env, capture_output=True)
+        git(where, "reset", "-q", "--hard", first)
+        git(where, "config", "core.hooksPath", str(hooks))
+        (where / "keep.txt").write_text("my edit\n")  # a local change the commits do not touch
+        return where
+
+    def follow(where, extra=None):
+        return subprocess.run(["bash", "-c", f". {ROOT / '.agents/team/common.sh'}; fast_forward refs/heads/develop origin/develop"],
+                              cwd=where, env={**env, **(extra or {})}, capture_output=True, text=True, timeout=60)
+
+    def stopped(where, command):
+        """Runs the command until the branch check starts, then stops it as Ctrl-C stops a foreground job."""
+        held = base / "held"
+        held.unlink(missing_ok=True)
+        process = subprocess.Popen(command, cwd=where, env={**env, "HOLD": str(held)}, start_new_session=True,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(200):
+            if held.exists():
+                break
+            time.sleep(0.05)
+        assert held.exists(), command
+        os.killpg(process.pid, signal.SIGINT)
+        process.wait(timeout=30)
+
+    def state(where):
+        return git(where, "rev-parse", "HEAD"), git(where, "status", "--porcelain"), (where / "a.txt").read_text()
+
+    # Before: the pull moved the files and the stop kept the branch where it was.
+    pulled = checkout("pulled")
+    stopped(pulled, ["git", "pull", "-q", "--ff-only"])
+    head, status, a = state(pulled)
+    assert head == first and a == "a1\n" and "b.txt" in status, (status, a)
+    # The next call moves the branch to the files that went ahead.
+    out = follow(pulled)
+    assert out.returncode == 0 and state(pulled) == (second, "M keep.txt", "a1\n"), (out.stdout, out.stderr, state(pulled))
+
+    # Now: a stopped or refused check changes nothing; then the move takes the files with the branch and keeps the local edit.
+    main = checkout("main")
+    git(main, "fetch", "-q")
+    stopped(main, ["bash", "-c", f". {ROOT / '.agents/team/common.sh'}; fast_forward refs/heads/develop origin/develop"])
+    assert state(main) == (first, "M keep.txt", "a0\n"), state(main)
+    out = follow(main, {"REFUSE": "1"})
+    assert out.returncode == 1 and state(main) == (first, "M keep.txt", "a0\n") and not list(team.glob("fast-forward*")), out.stderr
+    out = follow(main)
+    assert out.returncode == 0 and state(main) == (second, "M keep.txt", "a1\n") and (main / "b.txt").exists(), (out.stdout, out.stderr)
+    assert not list(team.glob("fast-forward*"))
+
+    # A stop after the branch moved and before its files: the next call finishes the files.
+    late = checkout("late")
+    git(late, "fetch", "-q")
+    team.mkdir(exist_ok=True)
+    (team / ("fast-forward" + str(late.resolve()).replace("/", "-"))).write_text(f"{first} {second}\n")
+    git(late, "update-ref", "refs/heads/develop", second, first, extra={"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.hooksPath",
+                                                                       "GIT_CONFIG_VALUE_0": "/dev/null"})
+    assert "M  a.txt" in state(late)[1] and "D  b.txt" in state(late)[1]  # the files lag behind the branch
+    out = follow(late)
+    assert out.returncode == 0 and state(late) == (second, "M keep.txt", "a1\n") and not list(team.glob("fast-forward*")), out.stderr
+
+    # A local edit to a file develop changed: nothing moves and the edit stays.
+    clash = checkout("clash")
+    git(clash, "fetch", "-q")
+    (clash / "a.txt").write_text("mine\n")
+    out = follow(clash)
+    assert out.returncode == 1 and git(clash, "rev-parse", "HEAD") == first and (clash / "a.txt").read_text() == "mine\n", out.stdout
+
+
 def check_team_artifacts(browser=False):
     with TemporaryDirectory(prefix="lq-artifacts-") as folder:
         base = Path(folder)
+        (base / "follow").mkdir()
+        check_fast_forward(base / "follow")
         team, main = base / "state", base / "main"
         env = {**ENV, "LQ_TEAM_STATE": str(team)}
 
@@ -131,6 +237,8 @@ esac
             time.sleep(1)
             left = subprocess.run(["pgrep", "-f", str(tmp)], capture_output=True, text=True).stdout.split()
             assert profiles and browsers and not left and not list(tmp.glob("playwright_*")), (profiles, browsers, left)
+    print("기준 폴더 따라가기: git pull은 브랜치 검사 중에 멈추면 파일만 앞섰고 다음 호출이 브랜치를 맞췄습니다. 새 순서는 검사가 멈추거나 거절해도 바뀐 것이 없고, "
+          "브랜치와 파일 사이에서 멈춘 일은 다음 실행이 마쳤으며, 겹치는 수정이 있으면 움직이지 않았습니다.")
     print("팀 실행 폴더: 성공·실패·Ctrl-C·SIGTERM 뒤 로그는 역할의 마지막 성공·실패로 남고 실행 폴더는 지웠습니다. 실행이 띄운 프로세스가 남으면 폴더를 두고 알렸습니다. "
           "보관 상한을 넘으면 다시 만들 수 있는 빌드와 오래된 캡처부터 지우고 최근 것·원천 자료·소스·마지막 로그는 남겼습니다."
           + (" SIGTERM을 받은 검사가 Playwright Chromium을 닫아 프로세스와 프로필 폴더가 남지 않았습니다." if browser else ""))
