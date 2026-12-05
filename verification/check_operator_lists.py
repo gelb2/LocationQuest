@@ -1,11 +1,12 @@
 """Operator lists that do not drop rows as they grow, as OPERATOR-SECURITY-CANON.md#운영-목록 describes them: the place list by name,
-a hundred at a time, with the true count; the report queue oldest first with its count. Called from check_cms_acceptance."""
+a hundred at a time, with the true count; the report queue oldest first with its count; published courses fifty at a time newest
+edition first, and the number of drafts being edited. Called from check_cms_acceptance."""
 import html
 import re
 from urllib.parse import quote
 
 
-def check_operator_lists(call, query, place, account):
+def check_operator_lists(call, query, place, publisher, account):
     # 150 public places that share a name, and 51 waiting reports, made directly: the list is what is checked here.
     query("""INSERT INTO places (place_id) SELECT md5('list check ' || n)::uuid FROM generate_series(1, 150) n;
              INSERT INTO place_versions (place_version_id, place_id, version_no, name, kind, area_code, address, published_at)
@@ -53,9 +54,32 @@ def check_operator_lists(call, query, place, account):
         listed = re.findall(r'href="/admin/place-submissions/([0-9a-f-]{36})"', first)
         oldest = query("SELECT submission_id FROM place_submissions WHERE state = 'submitted' ORDER BY submitted_at, submission_id LIMIT 50").split()
         assert listed == oldest, (listed[:3], oldest[:3])
+
+        # Published courses: every one reachable, newest edition first, fifty a page.
+        program = query("INSERT INTO programs (program_id) VALUES (md5('list check program')::uuid) RETURNING program_id")
+        query(f"INSERT INTO course_runs (run_id, program_id, course_version) SELECT md5('list check run ' || n)::uuid, '{program}', n "
+              "FROM generate_series(1, 60) n")
+        expected = query("SELECT run_id FROM course_runs ORDER BY course_version DESC, run_id").split()
+        drafts = int(query("SELECT count(*) FROM quest_course_drafts WHERE state = 'draft'"))
+        listed, cursor = [], ""
+        while True:
+            status, shown, _ = call("GET", "/admin/quests" + cursor, publisher["cookie"])
+            assert status == 200, status
+            shown = shown.replace("<!-- -->", "")
+            assert f"게시한 코스 {len(expected)}개" in shown and (drafts == 0 or f"편집 중인 코스 {drafts}개" in shown)
+            ids = re.findall(r'href="/runs/([0-9a-f-]{36})"', shown)
+            assert f"{len(listed) + 1}–{len(listed) + len(ids)}번째" in shown and len(ids) <= 50
+            listed += ids
+            following = re.search(r'href="/admin/quests\?after=([0-9a-f-]{36})">다음 코스</a>', shown)
+            if not following:
+                break
+            cursor = "?after=" + following.group(1)
+        assert listed == expected, (len(listed), len(expected))
     finally:
+        query("""DELETE FROM course_runs WHERE program_id = md5('list check program')::uuid;
+                 DELETE FROM programs WHERE program_id = md5('list check program')::uuid;""")
         query("""DELETE FROM place_submissions WHERE request_key LIKE 'list-check-%';
                  UPDATE places SET current_public_version_id = NULL, status = 'draft' WHERE place_id IN (SELECT place_id FROM place_versions WHERE area_code = 'list-check');
                  DELETE FROM place_versions WHERE area_code = 'list-check';
                  DELETE FROM places WHERE place_id IN (SELECT md5('list check ' || n)::uuid FROM generate_series(1, 150) n);""")
-    return "장소 목록 150곳의 이름 찾기·100곳씩 넘기기·전체 수, 제보 51건의 먼저 들어온 순서"
+    return f"장소 목록 150곳의 이름 찾기·100곳씩 넘기기·전체 수, 제보 51건의 먼저 들어온 순서, 게시한 코스 {len(expected)}개의 50개씩 넘기기"
