@@ -110,7 +110,7 @@ npm test
 
 교량 출력의 `atlas/footbridge.blend`와 `public/assets/footbridge.glb`는 같은 생성 실행에서 나왔다. 스크립트는 이미 열려 있는 Blender 파일이나 기존 출력 덮어쓰기를 거부한다. 웹은 GLB 상판에서 중심선 높이를 한 번 샘플링한 뒤 경로와 인물을 그린다. 2D는 같은 루트에 경사 시작·끝 점을 넣고 물체의 투영된 발밑을 기준으로 그린다.
 
-재질 생성은 [원본·변환 영수증](atlas/surface-sources.json)의 입력 SHA-256과 바이트를 비교한다. 색 맵은 sRGB, 노멀·거칠기는 데이터 맵으로 써서 검사한다. 같은 콘크리트를 GLB와 코드 생성 메시에서 쓸 때 UV 방향을 각각 적용한다. 기존 WebP 8개의 바이트 일치를 확인한 뒤 콘크리트 AO를 추가했다. 실제 지형판의 잔디 색·노멀·거칠기 맵 3개를 더해 출처 기록에 12개를 둔다. Khronos 검사에서 교량 GLB의 오류와 경고는 0건이었다. GLB에 내장하지 않고 실행 시 연결하는 UV에 대한 정보 10건은 남는다. [Blender 생성](tools/build_bridge.py) · [재질 생성](tools/build_surfaces.py) · [경로·상판·재질 검사](src/layout.test.js)
+재질 생성은 [원본·변환 영수증](atlas/surface-sources.json)의 입력 SHA-256과 바이트를 비교한다. 색 맵은 sRGB, 노멀·거칠기는 데이터 맵으로 써서 검사한다. 같은 콘크리트를 GLB와 코드 생성 메시에서 쓸 때 UV 방향을 각각 적용한다. 기존 WebP 8개의 바이트 일치를 확인한 뒤 콘크리트 AO를 추가했다. 실제 지형판의 잔디 색·노멀·거칠기 맵 3개를 더해 출처 기록에 12개를 둔다. 2026-12-05부터 같은 품질 값에서 cwebp의 가장 느린 압축(`-m 6`)을 써서 12개가 245,908바이트에서 224,762바이트가 됐다. 경안천 수변에서 받는 7개를 원본과 비교한 PSNR은 전과 0.11dB 안에서 다르다. Khronos 검사에서 교량 GLB의 오류와 경고는 0건이었다. GLB에 내장하지 않고 실행 시 연결하는 UV에 대한 정보 10건은 남는다. [Blender 생성](tools/build_bridge.py) · [재질 생성](tools/build_surfaces.py) · [경로·상판·재질 검사](src/layout.test.js)
 
 ## 광원·효과 검토
 

@@ -65,6 +65,25 @@ test('every photographed place has its own subject, and nothing recorded stands 
   assert.deepEqual([...left].sort(), ['공원 청석공원', '공원 태전 한아람공원', '기념물 현충탑', '바위 곤지암 바위']);
 });
 
+test('a main door stands on the building that holds its place, and the terminal opens onto its yard', () => {
+  const onRing = ({ ring }, [x, z]) => ring.some(([ax, az], index) => {
+    if (!index) return false;
+    const [bx, bz] = ring[index - 1], [dx, dz] = [bx - ax, bz - az], t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t) < .3;
+  });
+  let checked = 0;
+  for (const { id } of regions) {
+    const data = scene(id), ground = groundSampler(data.elevation), built = areaIndex(data.structures.buildings), street = areaIndex(data.street.roadSurfaces);
+    for (const plan of civicPlans(data, ground)) {
+      const [x, z] = shotsIn(data.manifest).find(({ name }) => name === plan.name).point, near = item => Math.min(...item.ring.map(([px, pz]) => Math.hypot(px - x, pz - z)));
+      const host = built(x, z) ?? data.structures.buildings.map(item => [near(item), item]).filter(([away]) => away < 4).sort((a, b) => a[0] - b[0])[0]?.[1];
+      if (host) { assert.ok(onRing(host, plan.point), plan.name); checked++; }
+      if (plan.kind === '버스터미널') for (const out of [4, 8, 12, 16, 20, 24]) assert.ok(!street(plan.point[0] + plan.toRoad[0] * out, plan.point[1] + plan.toRoad[1] * out), plan.name + ' ' + out);
+    }
+  }
+  assert.ok(checked > 3, String(checked));
+});
+
 test('a part is a closed solid whose faces look outwards', () => {
   const { position, index } = new Parts().box([1, 2, 3], [4, 5, 6], '#fff', { soft: .01, turn: [.4, .2, .1] });
   let volume = 0;

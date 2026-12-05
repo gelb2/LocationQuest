@@ -135,9 +135,9 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
   const prints = sheet.material(compact);
   // What carries no light of its own uses the same picture.
-  const near = { ...shared, sheet, prints, unlit: calm(prints.clone()), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
+  const near = { ...shared, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
   assembleBusStops(world, stops, roadAt, near);
-  assembleCivicFronts(world, fronts, roadAt, near);
+  assembleCivicFronts(world, fronts, roadAt, { ...near, time });
   if (oldTown) oldTown.assembleHanok(world, halls, terrainAt, near);
   assembleGrounds(world, grounds, terrainAt, near);
   if (gonjiam) gonjiam.assembleGonjiam(world, rocks, stations, terrainAt, near);

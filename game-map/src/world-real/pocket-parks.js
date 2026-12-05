@@ -77,7 +77,7 @@ function court(parts, [long, deep], tones = ['#b9a58f', '#ab9580', '#c6b7a2'], s
 }
 
 /** A bench with a back and arms. `turn` is the way it faces. */
-function bench(parts, [x, y, z], turn, length = 1.7) {
+export function bench(parts, [x, y, z], turn, length = 1.7) {
   const c = Math.cos(turn), s = Math.sin(turn), at = (u, up, w) => [x + u * c + w * s, y + up, z + w * c - u * s], angle = [0, turn, 0];
   for (let slat = 0; slat < 5; slat++) parts.box([length, .035, .082], at(0, .45, -.14 + slat * .095), slat % 2 ? wood : pale, { turn: angle, ...grain });
   for (let slat = 0; slat < 3; slat++) parts.box([length, .10, .03], at(0, .62 + slat * .13, -.22 - slat * .035), slat % 2 ? wood : pale, { turn: angle, ...grain });

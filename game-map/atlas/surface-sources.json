@@ -9,9 +9,10 @@
       "role": "diff",
       "width": 768,
       "quality": 58,
+      "method": 6,
       "colorSpace": "sRGB",
       "inputSha256": "1a5ff668a66e147d9fb795d8407ca67a144a1ca010779a5b8386137a4917a086",
-      "outputSha256": "950392c1d5c7bc3b52609e305a1d0a68a0d0ee556cfd41aeeaf2be6c9d8af869"
+      "outputSha256": "4354bde2e1e93a48490e8f9b940f54971da597dfd8f01e98f6caee1929cb5047"
     },
     {
       "file": "concrete-nor_gl.webp",
@@ -21,9 +22,10 @@
       "role": "nor_gl",
       "width": 768,
       "quality": 58,
+      "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "cccb1841908ced8b89b65b5de97c1926f717dab63a14559264703a99639c291f",
-      "outputSha256": "2d40ccc6188a7c183629da5df75a42e41401adace723a33c031cd4b4d7ad9077"
+      "outputSha256": "d8ae55d17ede741e8627d185f5e007f54fabd62635c53eabb77392eb914618dd"
     },
     {
       "file": "concrete-rough.webp",
@@ -33,9 +35,10 @@
       "role": "rough",
       "width": 768,
       "quality": 58,
+      "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "5de46a478cbcb4cf4851be9b1dc4a58609c580e498fe758a6959119d45e7a5cb",
-      "outputSha256": "07f36a701999518cd81d435adf6d306c1d7586d5b719e2f578da7fabd1c325b2"
+      "outputSha256": "424c996b6aed832ea6be9da75b13140ef15b9ee293b8e7606854fcccfb0098a6"
     },
     {
       "file": "concrete-ao.webp",
@@ -45,9 +48,10 @@
       "role": "ao",
       "width": 768,
       "quality": 58,
+      "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "e7238ca8a296265ed6f84fd54f9157dc6c4c7270ebba4e5c24c24d2543303eaa",
-      "outputSha256": "25aaff2b82810762ac49dccda21e287fbbf2e39c4476b17bf691abfa8d6e5e64"
+      "outputSha256": "0a19a35ebf479219c86d2e8cec6609779355c77d19e18e8292b222d92e87201c"
     },
     {
       "file": "land-diff.webp",
@@ -57,9 +61,10 @@
       "role": "diff",
       "width": 768,
       "quality": 50,
+      "method": 6,
       "colorSpace": "sRGB",
       "inputSha256": "d570c10b1d5302f4fde9e0e94f4cbab0d5e112fc3fe2b3b91c38a98bd3ddaf4b",
-      "outputSha256": "0b56c428fe4ea15c36b0d9455e8dadeb2af1b33fc4c6a911e55bd66058cb031b"
+      "outputSha256": "c7d33676e4ae86d0988712f319eab4c739c6f3f94b30dc1b3798ce9d77531556"
     },
     {
       "file": "land-nor_gl.webp",
@@ -69,9 +74,10 @@
       "role": "nor_gl",
       "width": 768,
       "quality": 50,
+      "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "f4f9d9671c660f4e509e96d5da3091887dfd557e1353e313fa2d1dc789499ffd",
-      "outputSha256": "75ae4b9df784e6f0ca0c9a21029acc529f2b67940e0bd4d13b404f9802984f28"
+      "outputSha256": "66f9beda380f6bacbe2d49326f05b5d6c12b4ac8ade53ed13443056547aa860d"
     },
     {
       "file": "grass-diff.webp",
@@ -81,9 +87,10 @@
       "role": "diff",
       "width": 512,
       "quality": 56,
+      "method": 6,
       "colorSpace": "sRGB",
       "inputSha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
-      "outputSha256": "acea1d5c707332c90f302f70c35c643173fb99fe9d10283c011a3e22bc9e5218"
+      "outputSha256": "c3d890107c90f4e8aed424308ef4c71c4ef9b799f5bc5c91298fb80cb7eadc18"
     },
     {
       "file": "grass-nor_gl.webp",
@@ -93,9 +100,10 @@
       "role": "nor_gl",
       "width": 512,
       "quality": 56,
+      "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826",
-      "outputSha256": "2b38f1c5a983ab7556e0130d45df10b1f3b22c8f4646aca7dfb60bb76171aecd"
+      "outputSha256": "25d0d89a09d2a5a06a1bbdb03f01f89a7b58ae40f40a40a796d9377ddab3cc66"
     },
     {
       "file": "grass-rough.webp",
@@ -105,6 +113,7 @@
       "role": "rough",
       "width": 512,
       "quality": 56,
+      "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "111341f948b7e073edf7ac6add8777e1bf10df8959400df3863243e89bbc8c08",
       "outputSha256": "6c71d475d5be2609b59811ce615542df03a45d26c0bc053f1e7dae5b4eb0bf0f"
@@ -117,9 +126,10 @@
       "role": "diff",
       "width": 512,
       "quality": 80,
+      "method": 6,
       "colorSpace": "sRGB",
       "inputSha256": "ecfacdea466b43162b63867b419576b7d35d34ea37c96969cf05e5a07faeb705",
-      "outputSha256": "27f84e7d6b4a547836d8e2850f4c43569364eea14f73ce9c5053ec1665188a34"
+      "outputSha256": "17cd55f49f3abc5ff394db21c9c00e5dd5439c0beaf5eb721616943b92df684e"
     },
     {
       "file": "metal-nor_gl.webp",
@@ -129,9 +139,10 @@
       "role": "nor_gl",
       "width": 512,
       "quality": 80,
+      "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "473e8ec4079a8be8c9bef59df8d95f61fd43f9961f4ec42421f21dee07713a5d",
-      "outputSha256": "103b8cfe83dc096b1acf7dada729794d1527496791274d22756e7b35d7694c85"
+      "outputSha256": "d269c85ddcc056e19da0a35e6ead8e189c0803b2c05e2f07c701d5ea6a3e4b82"
     },
     {
       "file": "metal-rough.webp",
@@ -141,9 +152,10 @@
       "role": "rough",
       "width": 512,
       "quality": 80,
+      "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "8d40e8422a234ecc036ad17be6669f9544e66c9a80816e159b9a5a7ac06a4a65",
-      "outputSha256": "071b85cd85d71fd51edb562341164d130a33257e9a14ae7dd110919cabecf9a3"
+      "outputSha256": "bb756e212e657b05877da1745adf7cb39e3b3f1da19dda89683d36c278fb2223"
     }
   ]
 }
