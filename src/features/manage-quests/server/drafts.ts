@@ -3,7 +3,7 @@ import type { PoolClient } from 'pg'
 import { listPrograms } from '@/entities/program/web.server'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
-import type { EditorialPlace, QuestDraft } from '../contract'
+import type { DraftRevision, EditorialPlace, QuestDraft } from '../contract'
 import { withEditorialTransaction } from './access'
 import { archiveInput, createInput, editInput, readInput } from './input'
 
@@ -90,5 +90,14 @@ export async function placeOptions(areaCode: string) {
      FROM places place JOIN place_versions v ON v.place_version_id = place.current_public_version_id
      WHERE place.status = 'active' AND v.area_code = $1 ORDER BY v.name, place.place_id LIMIT 500`, [areaCode],
   )
+  return rows
+}
+
+/** Every saved revision of a draft, newest first, kept by the database in the same transaction as the save. */
+export async function draftRevisions(id: string) {
+  const { rows } = await db().query<DraftRevision>(
+    `SELECT revision, state, title, jsonb_array_length(missions)::integer AS missions, updated_by AS "actorId",
+       (SELECT nickname FROM account_credentials WHERE account_id = updated_by) AS "actorName", updated_at AS "updatedAt"
+     FROM quest_course_draft_revisions WHERE draft_id = $1 ORDER BY revision DESC LIMIT 100`, [id])
   return rows
 }

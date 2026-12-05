@@ -661,6 +661,7 @@ if __name__ == "__main__":
     check_team_release()
     check_migration_tool()
     check_team_artifacts(browser=os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1")
+    from check_team_queue import check_team_queue; check_team_queue()
     verify(port)
     # After the app and its database have stopped, so the frame times have the Mac to themselves.
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
