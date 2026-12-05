@@ -402,7 +402,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 | [`vercel.json`](vercel.json) | 함수 지역 `sin1` | 새 Neon도 싱가포르면 그대로 |
 | [Android 빌드](android/app/build.gradle) | 게임 주소 기본값 `https://locationquest-preview.example` | 빌드할 때 게임 주소를 속성으로 넘긴다. [Android App Links](ANDROID-DELIVERY-CANON.md) |
 
-운영 배포 주소, Neon 프로젝트·브랜치 ID, Vercel 프로젝트·팀 ID, Blob 저장소 ID는 코드·스크립트·문서·Git 이력 어디에도 없다. SQL 편집기 주소(`LQ_NEON_EDITOR`)와 운영 주소(`LQ_LIVE_URL`)는 도구가 환경 변수로 받는다.
+운영 도메인 `locationquest-self.vercel.app`은 2026-12-06 공개한 뒤 시연·운영 안내 문서([시연 순서](DEMO-SCRIPT.md), [운영자 안내](OPERATOR-GUIDE.md))와 이 문서에 적는다. 계정을 옮기면 그 문서들의 주소를 새 도메인으로 고친다. Neon 프로젝트·브랜치 ID, Vercel 프로젝트·팀 ID, Blob 저장소 ID와 배포마다 붙는 주소는 코드·스크립트·문서에 두지 않는다. SQL 편집기 주소(`LQ_NEON_EDITOR`)와 운영 주소(`LQ_LIVE_URL`)는 도구가 환경 변수로 받는다.
 
 ## 3. GCP 이전 판단
 

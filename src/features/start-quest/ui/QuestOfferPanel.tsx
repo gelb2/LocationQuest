@@ -1,7 +1,6 @@
 'use client'
 
 import Link from '@/shared/ui/Link'
-import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import type { QuestOffer, QuestOfferResult } from '@/entities/quest/contract'
 import { approvalRadius, metersBetween, walkMinutes, type Spot } from '@/entities/quest/distance'
@@ -23,7 +22,6 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted, s
   runId: string; initial: QuestOfferResult; spots: (Spot | undefined)[]; place?: string; retry: boolean; skipped?: string[]
 }) {
   const missed = wanted && initial.outcome === 'offer' ? initial.missed : undefined
-  const router = useRouter()
   const key = useRef<string | null>(null)
   const inFlight = useRef(false)
   const unanswered = useRef(false)
@@ -105,7 +103,8 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted, s
       const issueId = result.quest.issueId
       cue('accept')
       setCurrent({ outcome: 'open', issueId })
-      router.push('/quests/' + issueId + (arrived ? '#camera' : ''))
+      // A new page, so the mission screen's camera permission applies.
+      window.location.assign('/quests/' + issueId + (arrived ? '#camera' : ''))
     } catch (error) {
       setMessage('수락 결과를 확인하지 못했습니다. ' + requestProblem(error))
     } finally {

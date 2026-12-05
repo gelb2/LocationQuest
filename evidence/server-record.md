@@ -656,3 +656,7 @@ macOS가 WebKit의 화면·GPU 프로세스를 브라우저의 자식이 아니�
 | L11: 2026-07-28 형식(초기화 없음, `MCP-Protocol-Version: 2026-07-28`, `_meta` 판본, `Mcp-Method`) | `tools/list`·`server/discover`가 400과 `-32000`(새 판본 오류 `-32020`~`-32022` 아님), `initialize`에 2026-07-28을 적으면 2025-11-25, 2025-06-18·03-26은 그대로 답하고 그 판본 머리글로 도구 목록을 읽었다. |
 
 CSP 좁히기(작업 4)는 하지 않았다. develop에 graphics의 소리 버튼 `<style>` 이동(`game-map/src/sound/ambience.js`가 아직 `document.createElement('style')`)과 product의 `/quests/…`·`/check` 문서 이동 링크(아직 `next/link`)가 들어오지 않았다.
+
+## 카메라 허용을 미션과 휴대폰 점검으로
+
+2026-12-06. product가 `/quests/…`·`/check`로 가는 링크와 이동을 화면을 새로 여는 이동으로 바꿔 배포한 뒤(#273·#274) 조정자 요청으로 [응답 헤더](../next.config.mjs)의 참가자 화면 카메라를 `camera=()`로, 두 경로만 `camera=(self)`로 바꿨다. 위치는 그대로 모든 참가자 화면에 둔다. 로그인 양식이 로그인 뒤 미션으로 돌아갈 때 앱 안 이동(`router.push`)을 하던 곳을 같은 [카메라 화면 판정](../src/shared/ui/camera-page.ts)으로 화면을 새로 열게 고쳤다(product 파일, 두 줄). 규칙은 [참가자 화면의 카메라·위치](../OPERATOR-SECURITY-CANON.md#참가자-화면의-카메라위치)에 적었다. [응답 검사](../verification/check_operator_headers.py)가 첫 화면·순위·내 기록·장소 제보·코스·없는 주소의 `camera=()`와 미션·휴대폰 점검의 `camera=(self)`를 확인한다. 지도 정책의 `style-src 'unsafe-inline'`은 graphics의 소리 버튼 CSS 이동이 develop에 없어 그대로 두었다.

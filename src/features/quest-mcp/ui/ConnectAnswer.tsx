@@ -2,18 +2,26 @@
 import { useState } from 'react'
 import { requestProblem, serverError } from '@/shared/ui/request-problem'
 import { within } from '@/shared/ui/within'
+import { scopeNames } from './scopes'
 
-/** Connect or refuse. Either way the AI app gets its answer at the address it registered. */
-export function ConnectAnswer({ query }: { query: string }) {
+/** Permissions the participant may leave out. Reading is what every connection does. */
+const optional = ['quest:join', 'course:personal']
+
+/**
+ * What the app asked for, with joining and personal courses switched on, then connect or refuse. Either way the AI app gets its answer
+ * at the address it registered. [연결 화면과 내 기록](../../../../USER-LLM-CANON.md#연결-화면과-내-기록)
+ */
+export function ConnectAnswer({ query, scopes }: { query: string; scopes: string[] }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [kept, setKept] = useState(scopes.filter(scope => optional.includes(scope)))
 
   async function answer(allow: boolean) {
     setBusy(true)
     setMessage('')
     try {
       const response = await fetch('/api/oauth/consent', { method: 'POST', signal: within(15), headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, allow }) })
+        body: JSON.stringify({ query, allow, scopes: kept }) })
       const result = await response.json().catch(() => ({})) as { redirect?: string; code?: string }
       if (!response.ok || !result.redirect) throw Object.assign(new Error(), { status: response.status, code: result.code })
       setMessage('AI 앱으로 돌아갑니다.')
@@ -30,6 +38,13 @@ export function ConnectAnswer({ query }: { query: string }) {
   }
 
   return <div className="connect-answer">
+    <fieldset className="connect-scopes">
+      <legend>허락하는 일</legend>
+      <ul>{scopes.map(scope => <li key={scope}><label>{optional.includes(scope)
+        ? <input type="checkbox" checked={kept.includes(scope)} disabled={busy}
+          onChange={event => setKept(event.target.checked ? [...kept, scope] : kept.filter(one => one !== scope))} />
+        : <input type="checkbox" checked disabled readOnly />}{scopeNames[scope] ?? scope}</label></li>)}</ul>
+    </fieldset>
     <button type="button" className="wide" disabled={busy} onClick={() => answer(true)}>연결하기</button>
     <button type="button" className="secondary wide" disabled={busy} onClick={() => answer(false)}>거절</button>
     {message && <p role="status">{message}</p>}
