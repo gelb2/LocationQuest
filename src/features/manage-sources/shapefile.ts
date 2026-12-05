@@ -2,7 +2,7 @@
 // Reads the ZIP of a shapefile as data.go.kr serves it: the attribute table (.dbf, EUC-KR) and the shapes (.shp) in Korea 2000
 // central belt metres, turned into latitude and longitude. No network and no files.
 import { inflateRawSync } from 'node:zlib'
-import { toDegrees } from './walk'
+import { toDegrees } from '@/entities/quest/walk'
 
 export class ShapefileError extends Error {}
 

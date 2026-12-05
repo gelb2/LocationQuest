@@ -18,6 +18,7 @@ import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { Icon } from '@/shared/ui/Icon'
 import { InstallButton } from '@/shared/ui/InstallButton'
 import { JsonLd } from '@/shared/ui/JsonLd'
+import { SignOutForm } from '@/shared/ui/SignOutForm'
 import { homeMetadata, siteDescription } from '@/shared/ui/site'
 import { webOrigin } from '@/shared/server/web-session/origin'
 
@@ -105,9 +106,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {!actor && !hosted && <p>시험 계정으로 세션을 연 뒤 코스를 시작하세요.</p>}
       {!actor && hosted && signin === 'unlinked' && <p role="status">연동된 계정이 없습니다. 참가한 뒤 내 기록에서 SNS를 연동하세요.</p>}
       {!actor && hosted && signin === 'retry' && <p role="status">로그인을 마치지 못했습니다. 다시 시도하세요.</p>}
-      {actor && !hosted && <form method="post" action="/api/local-session/end">
-        <button className="secondary" type="submit">시험 세션 종료</button>
-      </form>}
+      {actor && !hosted && <SignOutForm action="/api/local-session/end" label="시험 세션 종료" className="secondary" />}
     </div>
   </section>
 }
