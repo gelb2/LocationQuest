@@ -12,3 +12,5 @@
 /references
 /research
 /sass
+/game-map/.terrain-cache
+**/__pycache__
