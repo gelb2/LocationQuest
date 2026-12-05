@@ -61,7 +61,8 @@ function farPictures(renderer, models, pictures) {
 }
 
 const facing = shadow => `
-  vec3 foot = instanceMatrix[3].xyz;
+  // A tile's trees stand in its own metres; the picture faces the eye in the scene's.
+  vec3 own = instanceMatrix[3].xyz, foot = (modelMatrix * vec4(own, 1.)).xyz;
   float spread = length(instanceMatrix[0].xyz), tall = length(instanceMatrix[1].xyz);
   vec3 toEye = ${shadow ? 'vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z)' : 'isOrthographic ? vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z) : normalize(cameraPosition - foot - vec3(0., tall * .5, 0.))'};
   float rise = clamp(toEye.y, 0., .97), level = sqrt(1. - rise * rise);
@@ -73,7 +74,7 @@ const facing = shadow => `
   treeUv = vec3((treeKind + position.x + .5) / 4., position.y + .5, row);
   gl_Position = projectionMatrix * mvPosition;
   // The modelled trees around the eye take the place of these.
-  if (distance(foot.xz, nearTrees.xy) < nearTrees.z) gl_Position = vec4(2., 2., 2., 1.);`;
+  if (distance(own.xz, nearTrees.xy) < nearTrees.z) gl_Position = vec4(2., 2., 2., 1.);`;
 const farPixel = `
   vec4 crownLow = texture2D(treePictures, vec2(treeUv.x, (floor(treeUv.z) + treeUv.y) / 3.));
   vec4 crownHigh = texture2D(treePictures, vec2(treeUv.x, (floor(treeUv.z) + 1. + treeUv.y) / 3.));

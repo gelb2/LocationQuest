@@ -1,16 +1,19 @@
+import * as THREE from 'three';
 import { groundTextureSpan } from './ground-surface.js';
 import { pavingColors } from './street-surface.js';
 
-/** `far` holds uniforms for the coarse plan of the whole extent, so it can arrive after the first picture. */
-export function composeTerrain(material, controls, detail, turf, { wet, bank = false, far }) {
-  material.userData.extraTextures = [controls.texture, controls.paved, controls.plan, detail, ...Object.values(turf)];
+/** `near` holds uniforms for the fine plan and `far` for the coarse plan of the whole extent, so either can change after the first picture. */
+export function composeTerrain(material, near, detail, turf, { wet, bank = false, far, waterY = { value: 0 }, shift = { value: new THREE.Vector2() } }) {
+  material.userData.extraTextures = [detail, ...Object.values(turf)];
   material.customProgramCacheKey = () => bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface';
   material.onBeforeCompile = shader => {
-    shader.uniforms.terrainControl = { value: controls.texture };
-    shader.uniforms.terrainArea = { value: controls.area };
-    shader.uniforms.terrainPaved = { value: controls.paved };
-    shader.uniforms.streetPlan = { value: controls.plan };
-    shader.uniforms.planTexel = { value: controls.planTexel };
+    shader.uniforms.terrainControl = near.texture;
+    shader.uniforms.terrainArea = near.area;
+    shader.uniforms.terrainPaved = near.paved;
+    shader.uniforms.streetPlan = near.plan;
+    shader.uniforms.planTexel = near.planTexel;
+    shader.uniforms.waterLevel = waterY;
+    shader.uniforms.tileShift = shift;
     shader.uniforms.farControl = far.texture;
     shader.uniforms.farArea = far.area;
     shader.uniforms.farPaved = far.paved;
@@ -22,22 +25,24 @@ export function composeTerrain(material, controls, detail, turf, { wet, bank = f
     shader.uniforms.turfNormal = { value: turf.normalMap };
     shader.uniforms.turfRoughness = { value: turf.roughnessMap };
     const bankVarying = bank ? 'varying float moistureAtBank;\n' : '';
-    shader.vertexShader = bankVarying + (bank ? 'attribute float bankMoisture;\n' : 'varying float terrainHeight;\n') + shader.vertexShader.replace(
+    shader.vertexShader = bankVarying + (bank ? 'attribute float bankMoisture;\n' : 'varying float terrainHeight;\nuniform float waterLevel;\n') + shader.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\n' + (bank ? 'moistureAtBank = bankMoisture;' : 'terrainHeight = position.y;'),
+      '#include <begin_vertex>\n' + (bank ? 'moistureAtBank = bankMoisture;' : 'terrainHeight = position.y - waterLevel;'),
     );
     shader.fragmentShader = `
       uniform sampler2D terrainControl, terrainDetail, terrainPaved, streetPlan, farControl, farPaved, farPlan;
       uniform float planTexel, farTexel, rain;
       uniform vec4 terrainArea, farArea;
+      uniform vec2 tileShift;
       uniform sampler2D turfColor, turfNormal, turfRoughness;
       ${bank ? bankVarying : 'varying float terrainHeight;'}
       ${pavingColors}
     ` + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
       #ifdef USE_MAP
-        vec2 meters = vMapUv * ${groundTextureSpan.toFixed(1)};
-        vec2 controlUv = (meters - terrainArea.xy) / terrainArea.zw, farUv = (meters - farArea.xy) / farArea.zw;
+        // A tile's plan is in its own metres; its grain is in the city's, so neighbours meet without a seam.
+        vec2 local = vMapUv * ${groundTextureSpan.toFixed(1)}, meters = local + tileShift;
+        vec2 controlUv = (local - terrainArea.xy) / terrainArea.zw, farUv = (local - farArea.xy) / farArea.zw;
         if (any(lessThan(farUv,vec2(0.))) || any(greaterThan(farUv,vec2(1.)))) discard;
         // The fine plan near the region fades into the coarse one over its last few metres.
         vec2 inside = min(controlUv, 1. - controlUv) * terrainArea.zw;
@@ -64,7 +69,7 @@ export function composeTerrain(material, controls, detail, turf, { wet, bank = f
           green *= 1. - locallyWet * .78;
         ` : ''}
 
-        vec3 groundPhoto = texture2D(map, vMapUv).rgb;
+        vec3 groundPhoto = texture2D(map, meters / ${groundTextureSpan.toFixed(1)}).rgb;
         vec3 groundLight = mix(vec3(dot(groundPhoto, vec3(.35,.55,.10))), groundPhoto, .30 * (1.-paved));
         vec3 soil = mix(vec3(.140,.122,.098), vec3(.335,.297,.232), coverage.r*.64+terrainPatch.r*.36);
         vec3 gravel = mix(vec3(.201,.187,.146), vec3(.548,.475,.337),fineGrain.g);
@@ -127,7 +132,7 @@ export function composeTerrain(material, controls, detail, turf, { wet, bank = f
       roughnessFactor = mix(roughnessFactor, mix(.50, .20, pooled), damp);
     `);
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
-      vec3 groundNormal = texture2D(normalMap,vNormalMapUv).xyz * 2.-1.;
+      vec3 groundNormal = texture2D(normalMap, (vNormalMapUv - vMapUv) + meters / ${groundTextureSpan.toFixed(1)}).xyz * 2.-1.;
       vec3 greenNormal = texture2D(turfNormal,turfUv).xyz * 2.-1.;
       vec3 surfaceNormal = mix(groundNormal,greenNormal,green);
       surfaceNormal.xy *= normalScale * (1.-.27*wet) * (1. - .72*max(street, paved)) * (1. - .95 * pooled);

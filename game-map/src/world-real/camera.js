@@ -9,7 +9,7 @@ const closeOffset = new THREE.Vector3(34, 14, 49);
 const flightTime = 3400, smooth = part => part * part * part * (part * (part * 6 - 15) + 10);
 
 /** `bounds` frames the first view and holds where the camera looks. */
-export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, roofAt = () => -Infinity, shot }) {
+export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, roofAt = () => -Infinity, shot, free = false }) {
   const [west, north, east, south] = bounds;
   const center = new THREE.Vector3((west + east) / 2, 0, (north + south) / 2);
   center.y = Math.max(11, ground(center.x, center.z));
@@ -80,7 +80,11 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   for (const kind of ['pointerup', 'pointercancel']) canvas.addEventListener(kind, touchUp);
 
   orbit.addEventListener('change', () => {
-    clamped.copy(orbit.target).clamp(lower, upper).sub(orbit.target);
+    // A map of tiles goes on past the region it opened with. Only the height of the aim is held there.
+    if (free) {
+      const floor = ground(orbit.target.x, orbit.target.z);
+      clamped.set(0, Math.min(Math.max(orbit.target.y, floor - 3), floor + 260) - orbit.target.y, 0);
+    } else clamped.copy(orbit.target).clamp(lower, upper).sub(orbit.target);
     orbit.target.add(clamped);
     orbit.object.position.add(clamped);
     if (orbit.object === overview) overviewTarget.copy(orbit.target);
@@ -182,6 +186,13 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
       overview.updateProjectionMatrix();
       close.updateProjectionMatrix();
       changed();
+    },
+    /** Looks from above at another neighbourhood, keeping the angle and the enlargement. */
+    moveTo([x, z]) {
+      streetView = undefined;
+      const offset = overview.position.clone().sub(overviewTarget);
+      const target = new THREE.Vector3(x, Math.max(11, ground(x, z)), z);
+      view(overview, target, orbit.object === overview ? offset : overviewOffset, orbit.object === overview ? overview.zoom : narrow ? 1.12 : 1);
     },
     focus(place, preset) {
       streetView = preset;

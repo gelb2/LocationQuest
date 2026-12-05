@@ -6,7 +6,8 @@ import { groundTextureSpan, groundTint } from './ground-surface.js';
 /** `keep` picks the 12 m cells to build, so a region and its surroundings can come one after the other. */
 export const terrainMesh = (...args) => drain(terrainSteps(...args));
 
-export function* terrainSteps(grid, material, approach, clearance, keep = () => true) {
+/** `shift` is where the grid lies in the city's metres and `waterY` the level its colour is reckoned from, for a tile. */
+export function* terrainSteps(grid, material, approach, clearance, keep = () => true, { shift: [sx, sz] = [0, 0], waterY = 0 } = {}) {
   const vertices = [], uv = [], indexes = [], colors = [];
   const vertexByGridPosition = new Map();
   const ground = clearance?.surface ?? approach?.surface ?? groundSampler(grid);
@@ -26,7 +27,7 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
     vertexByGridPosition.set(key, index);
     vertices.push(x, y, z);
     uv.push(x / groundTextureSpan, z / groundTextureSpan);
-    groundTint(tint, x, y, z).toArray(colors, index * 3);
+    groundTint(tint, x + sx, y - waterY, z + sz).toArray(colors, index * 3);
     return index;
   }
 

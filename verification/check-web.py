@@ -586,6 +586,7 @@ def verify(port):
             check_anonymous_accounts(request, query, fixture_id, oidc, (app_log, db_log))
             check_area_course(query, guarded_node, owner_env, fixture_id("visitor"))
             from check_all_courses import check_all_courses; check_all_courses(request, query)
+            from check_course_address import check_course_address; check_course_address(request)
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,
@@ -619,6 +620,11 @@ def verify(port):
             check_failures(request, query, origin, cookie, db_log)
             from check_source_pipeline import check_source_pipeline; check_source_pipeline(request, query, origin, cookie, fixture_id, WEB_ROLE)
             from check_operations_settings import check_operations_settings; check_operations_settings(request, query, origin, cookie, fixture_id, PG["create_inspection_fixture"], psql, PG["ENV"], WEB_ROLE)
+            from check_job_runs import check_job_runs; check_job_runs(request, query, origin, cookie, fixture_id, PG["create_inspection_fixture"], guarded_node, worker_env, psql, PG["ENV"], WEB_ROLE)
+            from check_place_batches import check_place_batches; check_place_batches(request, query, origin, cookie, fixture_id)
+            from check_features_composer import check_features_composer; check_features_composer(request, query, origin, cookie, fixture_id, psql, PG["ENV"], WEB_ROLE)
+            from check_program_invites import check_program_invites; check_program_invites(request, query, origin, cookie, fixture_id)
+            from check_program_reports import check_program_reports; check_program_reports(request, query, origin, cookie, fixture_id)
             from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
