@@ -3,12 +3,12 @@ import type { PoolClient } from 'pg'
 import { listPrograms } from '@/entities/program/web.server'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
-import type { EditorialPlace, QuestDraft } from '../contract'
+import type { DraftRevision, EditorialPlace, QuestDraft } from '../contract'
 import { withEditorialTransaction } from './access'
 import { archiveInput, createInput, editInput, readInput } from './input'
 
 const fields = `draft_id AS id, program_id AS "programId", title, area_code AS "areaCode", missions, state,
-  revision, published_run_id AS "publishedRunId"`
+  revision, published_run_id AS "publishedRunId", origin, origin_client AS "originClient"`
 
 export async function readDraft(id: string, locked?: PoolClient) {
   const { rows: [draft] } = await (locked ?? db()).query<QuestDraft>(
@@ -22,8 +22,8 @@ export async function createDraft(actor: string, input: unknown) {
   const values = readInput(createInput, input)
   return withEditorialTransaction(actor, ['quest_editor'], async client => {
     const { rows: [saved] } = await client.query<QuestDraft>(
-      `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by)
-       SELECT $1, program_id, $3, $4, '[]'::jsonb, $5, $5 FROM programs WHERE program_id = $2
+      `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by, origin)
+       SELECT $1, program_id, $3, $4, '[]'::jsonb, $5, $5, 'manual' FROM programs WHERE program_id = $2
        ON CONFLICT (draft_id) DO NOTHING RETURNING ${fields}`, [values.id, values.programId, values.title, values.areaCode, actor],
     )
     if (saved) return { draft: saved, status: 201 }
@@ -90,5 +90,14 @@ export async function placeOptions(areaCode: string) {
      FROM places place JOIN place_versions v ON v.place_version_id = place.current_public_version_id
      WHERE place.status = 'active' AND v.area_code = $1 ORDER BY v.name, place.place_id LIMIT 500`, [areaCode],
   )
+  return rows
+}
+
+/** Every saved revision of a draft, newest first, kept by the database in the same transaction as the save. */
+export async function draftRevisions(id: string) {
+  const { rows } = await db().query<DraftRevision>(
+    `SELECT revision, state, title, jsonb_array_length(missions)::integer AS missions, updated_by AS "actorId",
+       (SELECT nickname FROM account_credentials WHERE account_id = updated_by) AS "actorName", updated_at AS "updatedAt"
+     FROM quest_course_draft_revisions WHERE draft_id = $1 ORDER BY revision DESC LIMIT 100`, [id])
   return rows
 }

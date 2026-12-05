@@ -64,7 +64,8 @@ GRANT SELECT ON
   place_sources, place_version_sources, place_submissions, programs, program_participations,
   quest_issues, quest_missed_attempts, quest_skips, capture_sessions, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
   course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, race_friends, screen_failures, schema_migrations,
-  source_snapshots, place_candidates, operator_enrollment_audit, operations_settings, operations_settings_audit
+  source_snapshots, place_candidates, operator_enrollment_audit, quest_course_draft_revisions, operations_settings, operations_settings_audit,
+  mcp_clients, mcp_grants
 TO :"lq_web_role";
 
 GRANT SELECT (account_id, nickname, operator_ready, enroll_expires_at) ON account_credentials TO :"lq_web_role";
@@ -87,7 +88,8 @@ GRANT EXECUTE ON FUNCTION
   enroll_operator_code(uuid,text), enroll_operator_code(uuid,text,bytea), begin_operator_code(uuid), finish_operator_code(uuid,bytea,bigint),
   change_place_availability(uuid,uuid,boolean,text), cancel_place_missions(uuid,uuid,text),
   change_operator_role(uuid,uuid,text,boolean,integer,text), change_operator_role(uuid,uuid,text,boolean,integer,text,bytea),
-  issue_operator_enrollment(uuid,uuid,integer,text,bytea), lock_quest_operator(uuid,text[]),
+  issue_operator_enrollment(uuid,uuid,integer,text,bytea), record_operator_auth_failure(uuid,text,bytea), begin_operator_attempt(uuid),
+  list_operator_audit(uuid,text,uuid,text,timestamptz,timestamptz,timestamptz,text,integer), lock_quest_operator(uuid,text[]),
   create_quest_program(uuid,uuid,text,boolean), register_quest_participant(uuid,uuid,uuid),
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[]),
   receive_source_snapshot(uuid,uuid,jsonb,text,jsonb), decide_place_candidate(uuid,uuid,integer,text,text,text,text),
@@ -96,7 +98,10 @@ GRANT EXECUTE ON FUNCTION
   source_point_segment_m(double precision,double precision,double precision,double precision,double precision,double precision),
   source_segment_gap_m(double precision,double precision,double precision,double precision,double precision,double precision,double precision,double precision),
   source_shape_gap_m(double precision,double precision,jsonb,double precision,double precision,jsonb), source_second_source_m(place_candidates,place_candidates),
-  change_operations_settings(uuid,integer,boolean,boolean,boolean,text)
+  change_operations_settings(uuid,integer,boolean,boolean,boolean,text),
+  mcp_register_client(text,text,text[]), mcp_approve(uuid,text,text,text,text,text,bytea),
+  mcp_exchange_code(bytea,text,text,text,text,bytea,bytea,integer,integer), mcp_refresh(bytea,text,text,bytea,bytea,integer,integer),
+  mcp_token_account(bytea,text), mcp_revoke(bytea,text), mcp_disconnect(uuid,uuid)
 TO :"lq_web_role";
 
 GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), approve_located_evidence(integer), hold_blank_photo(uuid,uuid), finish_evidence_job(uuid,uuid,text,text,text),

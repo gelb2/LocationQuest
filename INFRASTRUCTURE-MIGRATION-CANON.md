@@ -101,7 +101,7 @@ SQL은 파일마다 트랜잭션 하나와 실행 권한 트랜잭션 하나로 
 
 편집기는 문장 여러 개를 실행하면 문장마다 한 줄(`11: SELECT 1`)과 `Statement executed successfully`만 보여 주고 마지막 SELECT의 행은 보여 주지 않는다. 2026-12-05 기준선과 037이 실제로 커밋됐는데도 도구가 끝 행이 없다며 실패로 판정했고, `--split`은 실행 권한 단계로 넘어가지 않았다. 그래서 단계마다 뒤에 `-- lq:check <단계>` 조회 하나를 둔다. 이 조회는 DB만 읽고, 단계의 결과가 있을 때만 `LQ_DONE_<단계>_V<판본>`을 보여 준다. 결과는 마이그레이션 단계에서 판본, 드리즐 기록 수와 마지막 시각, 실행 권한 단계에서 판본과 기록 표의 주석이다. 없으면 `LQ_NOT_DONE_<단계>_V<지금 판본>`이다. 기준선 전에는 기록 표가 없다는 오류가 난다.
 
-도구는 단계를 실행하고, 결과에 실행되지 않은 문장(번호 뒤 `…`)이나 오류가 없으면 같은 창에서 확인 조회를 따로 실행한다. 페이지 전체에서 `lq_done` 열 이름 바로 아래에 그 단계의 행(`LQ_DONE_<단계>_V…` 또는 `LQ_NOT_DONE_<단계>_V…`)이 나올 때까지 기다리고, `LQ_DONE_…`이어야 통과한다. 2026-12-05 038을 `--split`으로 적용했을 때 038과 실행 권한 단계가 `확인 조회에 LQ_DONE_038_V38이 없습니다`로 실패했지만, 같은 확인 조회를 따로 실행하면 `1 row`, `lq_done`, `LQ_DONE_038_V38`이 나왔고 권한도 들어가 있었다. 이전 판은 결과 패널에서 값만 찾았다. 앞 단계의 행이나 앞 실행의 패널은 단계 이름이 달라 기다림을 끝내지 않는다. `--split`은 통과한 단계 다음으로 넘어가고, 실패하면 멈춘다. 2026-12-05 036을 적용할 때 편집기가 긴 SQL을 중간에 끊고도 `Statement executed successfully`를 표시했다. 그래서 이 문구는 성공으로 보지 않는다.
+도구는 단계를 실행하고, 결과 패널에 새로 나온 줄에 실행되지 않은 문장(번호 뒤 `…`)이나 오류가 없으면 같은 창에서 확인 조회를 따로 실행한다. Run을 누르기 직전의 페이지는 지난 결과로 보고 판정에 쓰지 않는다. 단계는 새로 나온 줄로, 확인 조회는 그 전에 없던 행으로 판정한다. 확인 조회는 `lq_done` 칸 뒤에 그 단계의 행(`LQ_DONE_<단계>_V…` 또는 `LQ_NOT_DONE_<단계>_V…`)이 칸 하나로 새로 나올 때까지 기다리고, `LQ_DONE_…`이어야 통과한다. 확인 조회는 읽기만 하므로, 누른 뒤 15초 동안 페이지가 그대로면 다시 누른다(두 번까지). 60초(`--wait`) 안에 그 창에 행이 없으면 새 Safari 창을 열어 같은 확인 조회를 한 번 더 실행하고 그 창을 닫는다. 2026-12-05 038과 실행 권한 단계, 12-06 040·041·042와 실행 권한 단계가 DB에 들어갔는데도 `확인 조회에 LQ_DONE_<단계>_V…이 없습니다`로 실패했다. 같은 확인 조회를 파일 하나로 따로 실행하면(새 창) `1 row`, `lq_done`, `LQ_DONE_038_V38`이 나왔다. 이전 판의 결과 패널 읽기 코드는 AppleScript 문자열 안의 `\n`이 줄바꿈으로 바뀌어 Safari에서 문법 오류였고, 결과 패널을 한 번도 읽지 못했다([Safari 도구](.agents/team/tools/safari.py)가 이제 따옴표와 역슬래시를 그대로 넘긴다). 편집기를 흉내 낸 [시험](verification/check_migration_tool.py)에서 이전 판은 단계 뒤 같은 창의 확인 조회가 새로 그려지지 않는 경우 위와 같은 세 줄을 내고 멈췄고, 새 판은 040~042와 실행 권한 단계를 모두 통과했다. 실제 편집기에서는 다음 적용 때 확인한다. `--split`은 통과한 단계 다음으로 넘어가고, 실패하면 멈춘다. 2026-12-05 036을 적용할 때 편집기가 긴 SQL을 중간에 끊고도 `Statement executed successfully`를 표시했다. 그래서 이 문구는 성공으로 보지 않는다.
 
 ### 새 마이그레이션 작성
 
@@ -304,7 +304,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 
 ### 전환 (쓰기를 멈춘 뒤 도메인까지)
 
-7. **옛 DB 쓰기 멈춤.** `DATABASE_URL=$OLD_OWNER node scripts/apply-migrations.mjs --freeze lq_web lq_inspector`. 두 실행 역할의 쓰기 권한과 함수 실행 권한을 거두고, 모든 테이블에 공유 잠금을 잡아 진행 중인 쓰기가 끝나기를 기다린다. 이때부터 옛 주소는 읽기만 되고 참가·수락·사진 제출·심사는 오류로 끝난다.
+7. **옛 DB 쓰기 멈춤.** `DATABASE_URL=$OLD_OWNER node scripts/apply-migrations.mjs --freeze lq_web lq_inspector`. 두 실행 역할의 쓰기 권한과 함수 실행 권한을 거두고, 모든 테이블에 공유 잠금을 잡아 진행 중인 쓰기가 끝나기를 기다린다. 이때부터 옛 주소에서는 표를 바로 읽는 요청만 되고, 쓰기와 DB 함수를 거치는 요청(미션 제안·수락·사진 제출·심사 등)은 오류로 끝난다.
 8. **DB 행 옮기기.**
    ```sh
    DATABASE_URL=$OLD_OWNER python3 scripts/backup-database.py <파일.dump>
@@ -319,13 +319,13 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
    ```
    두 번째 `restore`가 `"copied":0`이고 `missing`·`changed`가 0이면 새 DB가 가리키는 원본과 미리보기가 모두 새 저장소에 있고 해시가 맞다.
 10. **새 DB 확인.** `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --check lq_web lq_inspector`가 `확인: 판본 <N>, 드리즐 기록 <N>개, 남은 파일 0개`와 `db/runtime-grants.sql과 같음`을 보여야 한다.
-11. **배포.** 기준 폴더를 새 프로젝트에 연결하고(`vercel link`, 연결 파일 `.vercel/`은 Git이 무시한다) `vercel deploy --prod`로 배포한다. 8 다음에 배포해야 미리 만든 방문자 첫 화면이 빈 DB로 만들어지지 않는다. 새 배포 주소에서 `LQ_LIVE_URL=<주소> python3 .agents/team/tools/live.py`로 `/api/health` 200, 첫 화면, 순위, 게임 지도를 본다. 팀 [릴리스 스크립트](.agents/team/release.sh)도 이 연결로 배포한다.
+11. **배포.** 기준 폴더를 새 프로젝트에 연결하고(`vercel link`, 연결 파일 `.vercel/`은 Git이 무시한다) `vercel deploy --prod`로 배포한다. 방문자 첫 화면은 배포마다 첫 요청이 만들고 30분 동안 쓰므로, 8 전에 새 배포의 첫 화면을 열면 빈 DB로 만든 화면이 30분 동안 나간다. 그래서 8 다음에 배포한다. 새 배포 주소에서 `LQ_LIVE_URL=<주소> python3 .agents/team/tools/live.py`로 `/api/health` 200, 첫 화면, 순위, 게임 지도를 본다. 팀 [릴리스 스크립트](.agents/team/release.sh)도 이 연결로 배포한다.
 12. **도메인.** 직접 산 도메인이면 옛 계정의 Domains에서 **Move**로 새 계정의 팀에 옮기고, 새 프로젝트의 Settings → Domains에 추가한다. 옮겨도 DNS 기록은 그대로이고, 옛 프로젝트에 붙어 있던 도메인 설정은 옮겨지지 않는다. [Vercel 도메인 이전](https://vercel.com/docs/domains/working-with-domains/transfer-your-domain) `vercel.app` 주소는 프로젝트마다 다르다. 새 프로젝트를 만들면 주소가 바뀌므로 `LOCATIONQUEST_WEB_ORIGIN`, SNS 로그인의 콜백, Android App Links 선언을 새 주소로 바꾸고 배포한다. 주소가 바뀌면 브라우저의 세션 쿠키가 따라가지 않아, 닉네임을 등록하지 않은 익명 참가자는 기록을 이어 받지 못한다. 주소를 유지하려면 새 프로젝트 대신 옛 프로젝트를 새 계정으로 넘긴다. 이때 환경 변수와 도메인은 함께 넘어가고 Blob은 따로 넘긴다. [Vercel 프로젝트 이전](https://vercel.com/docs/projects/transferring-projects)
 13. **GitHub 비밀값.** 저장소 Settings → Secrets and variables → Actions의 `NEON_OWNER_DATABASE_URL`을 새 소유자 직접 연결로 바꾼다. 조정자가 `gh workflow run migrate.yml --ref develop -f check_only=true`로 판본과 권한을 읽어 확인한다. [비밀값 등록](#비밀값-등록)
 
 ### 되돌리기
 
-- **도메인을 옮기기 전, 8~10의 대조가 실패했을 때.** `DATABASE_URL=$OLD_OWNER npm run db:migrate -- <판본>`으로 옛 DB의 실행 권한을 다시 적용해 쓰기를 연다. 옛 주소를 그대로 쓴다. 새 DB는 비우고 3부터 다시 한다.
+- **도메인을 옮기기 전, 8~10의 대조가 실패했을 때.** `DATABASE_URL=$OLD_OWNER npm run db:migrate -- <판본>`으로 옛 DB의 실행 권한을 다시 적용해 쓰기를 연다. 옛 주소를 그대로 쓴다. `--into`가 실패하면 그 트랜잭션이 되돌려져 새 DB가 비어 있으므로 원인을 고치고 8부터 다시 한다. 행을 넣은 뒤 대조가 어긋났으면 새 DB를 지우고 다시 만들어 3부터 한다.
 - **새 주소로 연 뒤, 새 DB에 쓰기가 생기기 전.** 도메인을 옛 프로젝트로 되돌리고 위 명령으로 옛 DB를 연다.
 - **새 DB에 쓰기가 생긴 뒤.** 새 DB를 7로 멈추고, 옛 계정에 만든 빈 DB에 3·8·9·10을 같은 방향으로 실행한 뒤 옛 프로젝트를 그 DB에 연결한다. 옛 DB에는 이미 행이 있어 `--into`가 거절한다.
 - 옛 Neon 프로젝트, Blob 저장소, Vercel 프로젝트와 백업 파일은 새 운영을 확인할 때까지 지우지 않는다. 백업 파일은 30일 안에 지운다. [로컬 사진 백업과 복원](#로컬-사진-백업과-복원)

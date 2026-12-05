@@ -12,7 +12,7 @@ function fixture({ resourceFields = {}, oauthFields = {}, protectedStatus = 401,
   const requested = []
   const authorization = {
     issuer, authorization_endpoint: issuer + '/authorize', token_endpoint: issuer + '/token',
-    revocation_endpoint: issuer + '/revoke', introspection_endpoint: issuer + '/introspect',
+    revocation_endpoint: issuer + '/revoke',
     response_types_supported: ['code'], code_challenge_methods_supported: ['S256'],
     client_id_metadata_document_supported: true, ...oauthFields,
   }
@@ -46,6 +46,19 @@ test('MCP resource confirms HTTPS identifiers, auth challenge, PKCE and discover
     client_id_metadata_document_supported: false, registration_endpoint: issuer + '/register',
   } })
   assert.equal((await checkDiscovery(game, issuer, alternate.fetcher)).registration, 'DCR')
+})
+
+test('The game itself as the authorization server: no second address', async () => {
+  const own = { issuer: game, authorization_endpoint: game + '/api/oauth/authorize', token_endpoint: game + '/api/oauth/token',
+    revocation_endpoint: game + '/api/oauth/revoke', registration_endpoint: game + '/api/oauth/register',
+    response_types_supported: ['code'], code_challenge_methods_supported: ['S256'] }
+  const fetcher = async (url, options) => {
+    if (url === metadata) return Response.json({ resource, authorization_servers: [game], scopes_supported: ['quest:read'] })
+    if (url === resource) return new Response(null, { status: 401, headers: { 'WWW-Authenticate': `Bearer resource_metadata="${metadata}"` } })
+    if (url === game + '/.well-known/oauth-authorization-server') return Response.json(own)
+    assert.fail('unexpected ' + url + ' ' + options.method)
+  }
+  assert.deepEqual(await checkDiscovery(game, undefined, fetcher), { resource, issuer: game, registration: 'DCR' })
 })
 
 test('MCP preflight rejects unprotected endpoints, wrong destinations and incomplete authorization', async () => {

@@ -1,9 +1,10 @@
 // 정본: [운영자 역할](../../../OPERATOR-SECURITY-CANON.md#운영자-역할) · [최고관리자 계정](../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
 import 'server-only'
-import { createHash, randomInt } from 'node:crypto'
+import { createHash, createHmac, randomInt } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
 import { isOperatorRole, operatorRoles } from '@/shared/operator-roles'
 import { readOperatorRoles } from '@/shared/server/auth'
+import { recordOperatorAuthFailure } from '@/shared/server/operator-auth-failures'
 import { db } from '@/shared/server/postgres'
 import { matchingStep, openOperatorSecret, sealOperatorSecret } from '@/shared/server/web-session/operator-code'
 import { readSessionDigest } from '@/shared/server/web-session/store'
@@ -103,32 +104,45 @@ export async function issueOperatorEnrollment(actorId: string, accountId: string
   throw new Error('Unexpected enrollment outcome')
 }
 
+async function refuse(accountId: string, kind: 'code' | 'enrollment' | 'limited', code = 'OPERATOR_CODE_FAILED'): Promise<never> {
+  await recordOperatorAuthFailure(accountId, kind)
+  throw new HttpError(401, code)
+}
+
 /**
  * Enrolls the authenticator with the enrollment code a super administrator issued, then marks this session as verified.
- * Every try counts toward the five in five minutes before any code is compared.
+ * Every try counts toward the five in five minutes before any code is compared, and each failure is recorded.
  */
 export async function verifyOperatorCode(accountId: string, input: Record<string, unknown>) {
   const { code, secret, enrollmentCode: given } = input
   if (typeof code !== 'string') throw new HttpError(400, 'INVALID_OPERATOR_CODE')
   if (!(await readOperatorRoles(accountId)).length) throw new HttpError(403, 'OPERATOR_ROLE_REQUIRED')
-  const { rows: [counted] } = await db().query<{ sealed: string | null }>('SELECT begin_operator_code($1) AS sealed', [accountId])
-  if (!counted) throw new HttpError(401, 'OPERATOR_CODE_FAILED')
+  const { rows: [counted] } = await db().query<{ sealed: string | null }>('SELECT sealed FROM begin_operator_attempt($1)', [accountId])
+  if (!counted) return refuse(accountId, 'limited')
   let sealed = counted.sealed
   if (typeof secret === 'string') {
-    if (matchingStep(secret, code) === undefined) throw new HttpError(401, 'OPERATOR_CODE_FAILED')
+    if (matchingStep(secret, code) === undefined) return refuse(accountId, 'code')
     sealed = sealOperatorSecret(accountId, secret)
     const digest = typeof given === 'string' && given.length <= 40 ? enrollmentDigest(given) : null
     const { rows: [row] } = await db().query<{ outcome: string }>(
       'SELECT enroll_operator_code($1, $2, $3) AS outcome', [accountId, sealed, digest],
     )
     if (row.outcome === 'enrolled') throw new HttpError(409, 'OPERATOR_ALREADY_ENROLLED')
-    if (row.outcome !== 'saved') throw new HttpError(401, 'ENROLLMENT_CODE_FAILED')
+    if (row.outcome !== 'saved') return refuse(accountId, 'enrollment', 'ENROLLMENT_CODE_FAILED')
   }
   const step = sealed ? matchingStep(openOperatorSecret(accountId, sealed), code) : undefined
   const session = await readSessionDigest()
-  if (step === undefined || !session) throw new HttpError(401, 'OPERATOR_CODE_FAILED')
+  if (!session) throw new HttpError(401, 'OPERATOR_CODE_FAILED')
+  if (step === undefined) return refuse(accountId, 'code')
   const { rows: [result] } = await db().query<{ verified: boolean }>(
     'SELECT finish_operator_code($1, $2, $3) AS verified', [accountId, session, step],
   )
-  if (!result.verified) throw new HttpError(401, 'OPERATOR_CODE_FAILED')
+  if (!result.verified) return refuse(accountId, 'code')
+}
+
+/** A name for this sign-in under which a tab keeps input that failed to save. A new sign-in gets a new name. */
+export async function inputOwner(accountId: string) {
+  const session = await readSessionDigest()
+  return createHmac('sha256', process.env.LOCATIONQUEST_OFFER_KEY ?? 'local').update(`kept-input:${accountId}:${session?.toString('hex') ?? 'local'}`)
+    .digest('base64url').slice(0, 16)
 }

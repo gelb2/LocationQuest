@@ -1,19 +1,31 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // Draws the ground plan off the page's thread. The scene's own bytes come in, the pixels and the street picture go back.
-import { sceneFromBytes } from '../mapped/load-scene.js';
+import { readJson, sceneFromBytes } from '../mapped/load-scene.js';
+import { paintedTile } from '../mapped/load-tiles.js';
+import { withHalls } from '../mapped/halls.js';
 import { drawPlan } from './terrain-mask.js';
 import { woodland } from '../mapped/woodland.js';
+import { shapeBuffers, tileShapes } from './tile-shapes.js';
 
 let region;
-onmessage = ({ data: { id, scene, ring, landmarks, width, streets, bounds } }) => {
+onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds, replaced } }) => {
   try {
     if (scene) region = scene;
-    // The page adds the current mission and visited places to the scene; no trees are planted on them.
-    const data = { ...sceneFromBytes(region, ring), places: { landmarks } };
+    let data, shapes;
+    if (tile) {
+      // A tile of the city grid, with what its neighbours stand near its edge. Its ground and building walls are made here too.
+      const layers = Object.fromEntries(Object.entries(tile.layers).map(([name, bytes]) => [name, readJson(bytes).data]));
+      const own = withHalls({ manifest: tile.manifest, ...layers, places: { landmarks: [] } });
+      if (replaced) shapes = tileShapes(own, replaced);
+      data = paintedTile({ ...own, places: { landmarks } });
+    } else {
+      // The page adds the current mission and visited places to the scene; no trees are planted on them.
+      data = { ...sceneFromBytes(region, ring), places: { landmarks } };
+    }
     const { pixels, built, plan } = drawPlan(data, width, streets, bounds);
     const picture = plan.transferToImageBitmap();
     // The plan works the woodland out anyway. The page plants its trees from the same list.
-    postMessage({ id, pixels, built, plan: picture, woods: woodland(data) }, [pixels.buffer, built.buffer, picture]);
+    postMessage({ id, pixels, built, plan: picture, woods: woodland(data), shapes }, [...new Set([pixels.buffer, built.buffer, ...(shapes ? shapeBuffers(shapes) : [])]), picture]);
   } catch (error) {
     postMessage({ id, error: String(error?.message ?? error) });
   }

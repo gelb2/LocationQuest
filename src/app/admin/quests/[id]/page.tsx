@@ -1,9 +1,14 @@
 import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { DraftEditor } from '@/features/manage-quests'
-import { placeOptions, readDraft } from '@/features/manage-quests/web.server'
+import { draftChecklist, draftRevisions, placeOptions, readDraft } from '@/features/manage-quests/web.server'
 import { HttpError, requireUuid } from '@/shared/http/response'
+import { inputOwner } from '@/features/operator-accounts/web.server'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
+
+const when = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' })
+const states = { draft: '초안 저장', published: '게시', archived: '폐기' } as const
+const origins = { manual: '직접 작성', rule: '원천 자료 규칙으로 만듦', 'assist-mcp': 'AI 보조(운영 MCP)' } as const
 
 export default async function QuestDraftPage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await readActor()
@@ -15,13 +20,32 @@ export default async function QuestDraftPage({ params }: { params: Promise<{ id:
   const { id } = await params
   const draft = await lookup(id)
   if (draft.state === 'archived') notFound()
-  const places = draft.state === 'draft' && canEdit ? await placeOptions(draft.areaCode) : []
+  const [places, blockers, revisions] = await Promise.all([
+    draft.state === 'draft' && canEdit ? placeOptions(draft.areaCode) : [],
+    draft.state === 'draft' ? draftChecklist(actor.accountId, draft.id) : [],
+    draftRevisions(draft.id),
+  ])
+  const owner = await inputOwner(actor.accountId)
   return <section className="sheet operator-sheet">
     <nav aria-label="운영 경로"><Link href="/admin/quests">코스 관리</Link></nav>
     <h1>{draft.title}</h1>
-    <p>{draft.areaCode}</p>
+    <p>{[draft.areaCode, draft.origin && '출처 ' + origins[draft.origin] + (draft.originClient ? ` · ${draft.originClient}` : '')].filter(Boolean).join(' · ')}</p>
+    {draft.state === 'draft' && (blockers.length ? <div role="status" className="state failed">
+      <h2>{`보완할 것 ${blockers.length}개`}</h2>
+      <ul>{blockers.map((blocker, index) => <li key={index}>{(blocker.mission ? `미션 ${blocker.mission}: ` : '') + blocker.reason}</li>)}</ul>
+      <p>저장한 판본 {draft.revision} 기준입니다. 고쳐서 저장하면 다시 확인합니다.</p>
+    </div> : <p role="status">{`게시 준비 완료 · 저장한 판본 ${draft.revision}`}</p>)}
     {draft.state === 'published' ? <p><Link href={'/runs/' + draft.publishedRunId}>게시 코스 열기</Link></p> :
-      <DraftEditor draft={draft} places={places} canEdit={canEdit} canPublish={canPublish} />}
+      <DraftEditor draft={draft} places={places} canEdit={canEdit} canPublish={canPublish} owner={owner} />}
+    {revisions.length > 0 && <>
+      <h2>저장 이력</h2>
+      <ol className="operator-history">{revisions.map(row => <li key={row.revision}>
+        <span>{`판본 ${row.revision} · ${states[row.state]} · 미션 ${row.missions}개`}</span>
+        <p>{row.title}</p>
+        <time dateTime={row.updatedAt}>{when.format(new Date(row.updatedAt))}</time>
+        <div>{`담당 ${row.actorName ?? row.actorId}`}</div>
+      </li>)}</ol>
+    </>}
   </section>
 }
 

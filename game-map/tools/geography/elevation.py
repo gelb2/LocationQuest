@@ -16,15 +16,25 @@ SPACING = 8  # metres between samples along a contour
 
 
 class Elevation:
-    def __init__(self, path, contours, frame, water, pitch, margin):
+    def __init__(self, path, contours, frame, water, pitch, margin, level=None):
+        """`level` gives the city's level of wide water at a local point. With it heights are above sea level, as on every tile."""
         self.frame = frame
         self.water = water
+        self.level = level
         west, north, east, south = frame.extent.bounds
         self.x = math.floor((west-margin) / pitch) * pitch
         self.z = math.floor((north-margin) / pitch) * pitch
         self.pitch = pitch
         self.cols = math.ceil((east + margin - self.x) / pitch) + 1
         self.rows = math.ceil((south + margin - self.z) / pitch) + 1
+        if level:
+            self.datum = 0
+            ground = self.contour_ground(contours)
+            here = level(0, 0)
+            self.waterY = round(here, 2) if not water.is_empty and here is not None else math.floor(min(ground)) - 1
+            self.heights = [round(self.clear_surface(x, z, y), 2) for (x, z), y in zip(self.positions(), ground)]
+            return
+        self.waterY = 0
         with rasterio.open(path) as dataset:
             if dataset.crs.to_epsg() != 4326:
                 raise ValueError("Expected a WGS84 Copernicus tile")
@@ -59,7 +69,7 @@ class Elevation:
         for polygon in parts(self.water, "Polygon") if self.datum is not None else ():
             for x, z in polygon.exterior.segmentize(SPACING).coords:
                 points.append((x, z))
-                levels.append(self.datum)
+                levels.append(self.level(x, z) if self.level else self.datum)
         positions = np.array(list(self.positions()))
         values = LinearNDInterpolator(points, levels)(positions)
         missing = np.isnan(values)
@@ -91,7 +101,8 @@ class Elevation:
             return height
         distance = self.water.distance(Point(x, z))
         blend = min(1, distance / 15.6)
-        return (-0.55 * (1-blend) + height*blend) if blend < 1 else height
+        below = (self.level(x, z) if self.level else 0) - 0.55
+        return (below * (1-blend) + height*blend) if blend < 1 else height
 
     def ground_at(self, x, z):
         col, row = (x-self.x)/self.pitch, (z-self.z)/self.pitch
@@ -107,6 +118,6 @@ class Elevation:
         return {
             "source": "contours", "kind": "dtm", "verticalReference": "EGM2008 water level · city contours",
             "datumM": self.datum, "origin": [self.x, self.z], "pitch": self.pitch,
-            "cols": self.cols, "rows": self.rows, "waterY": 0,
+            "cols": self.cols, "rows": self.rows, "waterY": self.waterY,
             "rawRangeM": [round(min(self.heights) + self.datum, 2), round(max(self.heights) + self.datum, 2)], "heights": self.heights,
         }
