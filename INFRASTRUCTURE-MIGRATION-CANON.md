@@ -23,6 +23,10 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 운영 후보의 웹 로그인은 `LOCATIONQUEST_WEB_ORIGIN`, `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY`를 서버에 설정해 켠다. 쿠키 암호화 키는 무작위 32바이트를 base64url로 인코딩한 값이다. 미션 제안의 서명에는 같은 형식의 별도 값을 `LOCATIONQUEST_OFFER_KEY`로 설정한다. 이 값이 없으면 새 미션 제안을 열 수 없다. 로컬 시험 로그인의 비밀은 제안 서명에 쓰지 않는다. 인가 서버의 등록 콜백은 게임 출처의 `/api/session/callback`으로 고정한다. 마이그레이션 012 적용 뒤 운영자가 인가 서버의 발급자·사용자 식별자와 내부 참가자 계정을 연결한다. 기존 연결을 교체할 때는 옛 연결을 삭제해 그 연결로 발급한 세션을 함께 종료한다. 주기적인 DB 호출 없이 다음 로그인 때 해당 계정의 만료 세션을 최대 16건 정리한다.
 
+### 로컬 PostgreSQL 판본
+
+운영 Neon은 PostgreSQL 18.7이다(2026-12-06 조정자 백업 기록). 로컬 시험의 일회용 DB와 `psql`·`pg_dump`도 같은 주 판본인 Homebrew `postgresql@18`(이 맥은 18.3)을 쓴다. [PostgreSQL 시험](verification/check-postgres.py)의 `PG_MAJOR`가 기본값 18을 정하고 `LOCATIONQUEST_PG_MAJOR`로 한 번의 실행만 바꾼다. 루비얀카 제한 환경도 같은 값을 쓴다([제한 환경](verification/native-postgres.mjs)). 이 맥의 `/opt/homebrew/bin/psql`은 16.13이라 시험 도구는 PATH 앞에 `postgresql@18`의 폴더를 둔다. 2026-12-06 전의 측정 기록에 적힌 PostgreSQL 16.13은 그때의 판본이다.
+
 ## 현재 운영 후보
 
 | 대상 | 설정 |
@@ -241,9 +245,15 @@ PostgreSQL 16.13에서 완주 데이터의 논리 백업을 별도 로컬 DB에 
 | 사진 백업 | 운영: `vercel env run -e production -- node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>`(소유자 연결과 `BLOB_READ_WRITE_TOKEN`을 production 변수에서 받는다). 로컬: `DATABASE_URL=… LOCATIONQUEST_LOCAL_FILES=… node scripts/copy-evidence.mjs save <폴더>` | 접수한 원본과 미리보기를 해시로 확인하며 없는 파일만 복사한다. |
 | 사진 복원 | `node scripts/copy-evidence.mjs restore <백업 폴더>` | 복원한 DB가 가리키는 파일을 서비스 저장소에 되돌린다. |
 
-DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소유자만 읽을 수 있게 저장한다. 참가자가 지운 사진은 다음 백업부터 빠진다. 이전 백업을 복원하면 그 뒤에 지운 사진이 다시 나타나므로 원본 DB의 `evidence_files.removed_at`을 보고 먼저 지운다. `pg_dump`의 주 판본은 서버와 같거나 높아야 한다. 복원한 DB에는 실행 역할을 만들고 `db/runtime-grants.sql`을 적용한다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html)
+DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소유자만 읽을 수 있게 저장한다. 참가자가 지운 사진은 다음 백업부터 빠진다. 이전 백업을 복원하면 그 뒤에 지운 사진이 다시 나타나므로 원본 DB의 `evidence_files.removed_at`을 보고 먼저 지운다. 백업 명령은 서버의 주 판본을 읽어 Homebrew `postgresql@<주 판본>`의 `pg_dump`·`psql`을 쓰고, 복원 확인은 백업 머리말의 원본 판본과 같은 주 판본으로 띄운 일회용 DB에서 한다. 그 판본의 도구가 없으면 `PostgreSQL <주 판본> 도구가 없습니다.`로 멈춘다. 복원한 DB에는 실행 역할을 만들고 `db/runtime-grants.sql`을 적용한다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/18/app-pgdump.html) · [열 판본](#열-판본-pg_attver)
 
 복원 후보의 `DATABASE_URL`, 절대 경로 `LOCATIONQUEST_LOCAL_FILES`를 유지보수 프로세스에 주입하고 `node scripts/check-evidence-integrity.mjs`를 실행한다. 로컬 SHA-256 버전을 사용하는 원본과 준비된 미리보기를 한 번에 최대 200건씩 검사한다. 다음 조회는 출력의 `nextAfter`를 `--after`로 넘긴다. 원본 누락·크기나 해시 불일치, 미리보기 누락·해시 불일치를 분리한다. 파일을 보완한 뒤 읽기 전용 검사를 다시 실행한다. 외부 저장소 포맷과 파일 권한은 각 운영 호스팅에서 별도로 확인한다.
+
+### 열 판본 (pg_attver)
+
+PostgreSQL 18.7은 조합 타입 변경을 막으려고 열마다 판본을 `pg_attribute.attoptions`의 내부 값 `pg_attver`로 둔다. 이 값은 DDL로 정할 수 없다. 18.7의 `pg_dump`는 이 값을 덤프에서 빼지만 그보다 낮은 18의 `pg_dump`(이 맥은 18.3)는 `ALTER TABLE ONLY … ALTER COLUMN … SET (pg_attver=…)`로 적는다. 그래서 2026-12-06 운영 백업(559,672바이트, 열 433개)의 복원이 `unrecognized parameter "pg_attver"`에서 멈췄다. Neon만의 설정이 아니고 서버와 도구의 부 판본 차이다. [PostgreSQL 18.7 릴리스 노트(CVE-2026-6460)](https://www.postgresql.org/docs/release/18.7/) · [pg_attribute](https://www.postgresql.org/docs/18/catalog-pg-attribute.html)
+
+[백업 명령](scripts/backup-database.py)은 복원할 때 스키마(pre-data)를 SQL로 풀어 `pg_attver`만 빼고 넣은 뒤 행과 인덱스·제약(data, post-data)을 `pg_restore`로 넣는다. 복원하는 서버가 열 판본을 새로 매기므로 빠지는 것은 없다. 행·제약·인덱스·함수 대조는 그대로 한다. `pg_dump`가 서버보다 낮은 부 판본이면 백업할 때 그 사실을 한 줄로 알리고, 복원 결과에 뺀 열 판본 수를 적는다. [백업 검사](verification/check_backup.py)는 일회용 DB의 카탈로그에 `pg_attver`를 써서 같은 덤프를 만들고, 그대로 `pg_restore`하면 같은 오류로 멈추는 것과 백업 명령은 통과하는 것을 본다.
 
 ### 제한된 로컬 DB 부하 시험
 
@@ -311,7 +321,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 
 ### 준비 (서비스는 그대로 돈다)
 
-1. **새 Neon 프로젝트.** 지역은 AWS Asia Pacific (Singapore), PostgreSQL 16(지금과 같은 주 판본)으로 만든다. 기본 DB와 기본 역할을 DB 소유자로 쓴다.
+1. **새 Neon 프로젝트.** 지역은 AWS Asia Pacific (Singapore), PostgreSQL 18(지금 운영과 같은 주 판본)로 만든다. 기본 DB와 기본 역할을 DB 소유자로 쓴다.
 2. **실행 역할 두 개.** 새 프로젝트의 SQL 편집기에서 만든다. 콘솔이나 API로 만든 역할은 `neon_superuser` 권한을 받으므로 실행 역할로 쓰지 않는다. SQL로 만든 역할은 기본 권한만 받는다. [Neon 역할](https://neon.com/docs/manage/roles)
    ```sql
    CREATE ROLE lq_web WITH LOGIN PASSWORD '<새로 만든 긴 무작위 값>';

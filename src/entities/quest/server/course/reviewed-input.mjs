@@ -94,7 +94,13 @@ function formatQuest(mission, place, item, feature) {
   };
 }
 
-/** A mission with the wording and identity that participants and records use. `feature` is the checked feature and its template. */
+/**
+ * A mission with the wording and identity that participants and records use. `feature` is the checked feature and its template.
+ * @param {any} mission
+ * @param {any} place
+ * @param {any} item
+ * @param {{ value: string, copy: string, action_family: string, criteria_family: string } | null} [feature]
+ */
 export function reviewMission(mission, place, item, feature = null) {
   const wording = formatQuest(mission, place, item, feature);
   return { ...mission, place, item, ...wording, identity: [wording.actionFamily, mission.placeId, mission.targetId, wording.criteriaFamily] };
