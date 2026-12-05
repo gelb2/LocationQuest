@@ -41,6 +41,13 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "SELECT take_evidence_job()",
             "SELECT bootstrap_operator('https://test.invalid','unauthorized','role check')",
             "CREATE TEMP TABLE no_temporary_tables (id int)",
+            # Source records change only through receive_source_snapshot and decide_place_candidate.
+            "INSERT INTO source_snapshots SELECT * FROM source_snapshots LIMIT 0",
+            "UPDATE source_snapshots SET title = title",
+            "DELETE FROM source_snapshots",
+            "INSERT INTO place_candidates SELECT * FROM place_candidates LIMIT 0",
+            "UPDATE place_candidates SET state = 'published'",
+            "DELETE FROM place_candidates",
         ),
         WORKER_ROLE: (
             "SELECT account_id FROM accounts LIMIT 1",
@@ -51,6 +58,8 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "SELECT change_operator_role(NULL,NULL,'quest_editor',true,1,'role check')",
             "UPDATE evidence_files SET inspection_state = 'ready'",
             "CREATE TABLE public.no_schema_changes (id int)",
+            "SELECT * FROM place_candidates LIMIT 1",
+            "SELECT receive_source_snapshot(NULL,NULL,NULL,NULL,NULL)",
         ),
     }
     for role, statements in forbidden.items():
