@@ -1,11 +1,13 @@
 // 정본: [원천 자료 파이프라인](../../../SOURCE-PIPELINE-CANON.md)
 import 'server-only'
+import type { PoolClient } from 'pg'
 import { createHash } from 'node:crypto'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import type { OperatorRole } from '@/shared/operator-roles'
 import { readOperatorRoles, requireOperatorActor } from '@/shared/server/auth'
 import { db } from '@/shared/server/postgres'
 import { findDataset, mapSource, maxSourceBytes, SourceFileError } from './datasets'
+import { composeCourse, type ComposablePlace } from './compose'
 import { missionSeconds } from './walk'
 import type { CandidateDetail, CandidateRow, MissingPlace, SnapshotChange, SnapshotDetail, SnapshotRow } from './contract'
 
@@ -241,30 +243,111 @@ export async function draftFromCandidates(actor: string, input: Record<string, u
     const seconds = missionSeconds(ordered.map(place => place!))
     const missions = ordered.map((place, index) => ({ kind: 'entrance-sign', placeId: place!.placeId, placeVersionId: place!.versionId,
       entranceId: place!.entranceId, durationSeconds: seconds[index] }))
-    const { rows: [saved] } = await client.query<{ id: string }>(
-      `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by, origin)
-       SELECT $1, program_id, $3, $4, $5, $6, $6, 'rule' FROM programs WHERE program_id = $2
-       ON CONFLICT (draft_id) DO NOTHING RETURNING draft_id AS id`,
-      [requireUuid(id), requireUuid(programId), title.trim(), [...areas][0], JSON.stringify(missions), actor],
-    )
-    if (!saved) {
-      const { rows: [same] } = await client.query<{ id: string }>(
-        `SELECT draft_id AS id FROM quest_course_drafts WHERE draft_id = $1 AND created_by = $2 AND missions = $3::jsonb AND title = $4`,
-        [id.toLowerCase(), actor, JSON.stringify(missions), title.trim()],
-      )
-      if (!same) {
-        const { rows: [program] } = await client.query('SELECT 1 FROM programs WHERE program_id = $1', [programId.toLowerCase()])
-        throw new HttpError(program ? 409 : 404, program ? 'DRAFT_CREATE_CONFLICT' : 'NOT_FOUND')
-      }
-      await client.query('COMMIT')
-      return { draftId: same.id, status: 200 }
-    }
+    const result = await insertDraft(client, actor, id, programId, title, [...areas][0], missions)
     await client.query('COMMIT')
-    return { draftId: saved.id, status: 201 }
+    return result
   } catch (error) {
     await client.query('ROLLBACK')
     throw error
   } finally {
     client.release()
   }
+}
+
+
+/** Saves a new draft made by the rules once. The same request again returns it; a different one with the same ID is a conflict. */
+async function insertDraft(client: PoolClient, actor: string, id: string, programId: string, title: string, areaCode: string, missions: object[]) {
+  const { rows: [saved] } = await client.query<{ id: string }>(
+    `INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by, origin)
+     SELECT $1, program_id, $3, $4, $5, $6, $6, 'rule' FROM programs WHERE program_id = $2
+     ON CONFLICT (draft_id) DO NOTHING RETURNING draft_id AS id`,
+    [requireUuid(id), requireUuid(programId), title.trim(), areaCode, JSON.stringify(missions), actor],
+  )
+  if (saved) return { draftId: saved.id, status: 201 }
+  const { rows: [same] } = await client.query<{ id: string }>(
+    `SELECT draft_id AS id FROM quest_course_drafts WHERE draft_id = $1 AND created_by = $2 AND missions = $3::jsonb AND title = $4`,
+    [id.toLowerCase(), actor, JSON.stringify(missions), title.trim()],
+  )
+  if (same) return { draftId: same.id, status: 200 }
+  const { rows: [program] } = await client.query('SELECT 1 FROM programs WHERE program_id = $1', [programId.toLowerCase()])
+  throw new HttpError(program ? 409 : 404, program ? 'DRAFT_CREATE_CONFLICT' : 'NOT_FOUND')
+}
+
+/** Public places of an area with their first checked entrance, for the composer. */
+async function composablePlaces(areaCode: string) {
+  const { rows } = await db().query<ComposablePlace>(
+    `SELECT place.place_id AS "placeId", version.place_version_id AS "versionId", entrance.entrance_id AS "entranceId", version.name,
+       version.kind, entrance.latitude, entrance.longitude
+     FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+     JOIN LATERAL (SELECT entrance_id, latitude, longitude FROM place_entrance_versions
+       WHERE place_version_id = version.place_version_id ORDER BY verified_at, entrance_id LIMIT 1) entrance ON true
+     WHERE place.status = 'active' AND version.area_code = $1 ORDER BY place.place_id LIMIT 500`, [areaCode])
+  return rows
+}
+
+/** Areas and the kinds of public places in each, for the composer form. */
+export async function composerAreas() {
+  const { rows } = await db().query<{ code: string; kinds: string[]; places: number }>(
+    `SELECT version.area_code AS code, array_agg(DISTINCT version.kind ORDER BY version.kind) AS kinds, count(*)::int AS places
+     FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+     WHERE place.status = 'active' GROUP BY version.area_code ORDER BY version.area_code LIMIT 100`)
+  return rows
+}
+
+function compositionInput(input: Record<string, unknown>) {
+  const { areaCode, minutes, kinds = [], stopShare = 0.5, seed } = input
+  if (typeof areaCode !== 'string' || !/^[a-z0-9-]{1,80}$/u.test(areaCode) || typeof minutes !== 'number' || !Number.isInteger(minutes) ||
+    minutes < 15 || minutes > 240 || !Array.isArray(kinds) || kinds.length > 30 || kinds.some(kind => typeof kind !== 'string' || kind.length > 40) ||
+    typeof stopShare !== 'number' || stopShare < 0 || stopShare > 0.5 || typeof seed !== 'string' || !/^[\w-]{1,40}$/u.test(seed)) {
+    throw new HttpError(400, 'INVALID_COMPOSITION')
+  }
+  return { areaCode, request: { minutes, kinds: kinds as string[], stopShare, seed, most: 20 } }
+}
+
+/** What the rules would make now. Nothing is written. */
+export async function previewComposition(input: Record<string, unknown>) {
+  const { areaCode, request } = compositionInput(input)
+  const composed = composeCourse(await composablePlaces(areaCode), request)
+  const seconds = composed.stops.length ? missionSeconds(composed.stops) : []
+  return { ...composed, digest: compositionDigest(composed.stops), stops: composed.stops.map((stop, index) => ({ ...stop, durationSeconds: seconds[index] })) }
+}
+
+const compositionDigest = (stops: ComposablePlace[]) =>
+  createHash('sha256').update(JSON.stringify(stops.map(stop => [stop.placeId, stop.versionId, stop.entranceId]))).digest('hex')
+
+/** Composes again with the same request and saves the course as a draft, if it is still the one previewed. */
+export async function saveComposition(actor: string, input: Record<string, unknown>) {
+  const { areaCode, request } = compositionInput(input)
+  const { id, programId, title, digest } = input
+  if (typeof id !== 'string' || typeof programId !== 'string' || typeof title !== 'string' || !title.trim() || title.length > 120 ||
+    typeof digest !== 'string') throw new HttpError(400, 'INVALID_DRAFT_INPUT')
+  const client = await db().connect()
+  try {
+    await client.query('BEGIN')
+    const { rows: [locked] } = await client.query<{ allowed: boolean }>('SELECT lock_quest_operator($1, $2) AS allowed', [actor, ['quest_editor']])
+    if (!locked.allowed) throw new HttpError(403, 'QUEST_OPERATOR_REQUIRED')
+    const composed = composeCourse(await composablePlaces(areaCode), request)
+    if (!composed.stops.length) throw new HttpError(409, 'EMPTY_COMPOSITION')
+    if (compositionDigest(composed.stops) !== digest) throw new HttpError(409, 'COMPOSITION_CHANGED')
+    const seconds = missionSeconds(composed.stops)
+    const missions = composed.stops.map((stop, index) => ({ kind: 'entrance-sign', placeId: stop.placeId, placeVersionId: stop.versionId,
+      entranceId: stop.entranceId, durationSeconds: seconds[index] }))
+    const result = await insertDraft(client, actor, id, programId, title, areaCode, missions)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+/** The mission shapes and the feature each needs. [행동 양식](../../../SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식) */
+export async function actionTemplates() {
+  const { rows } = await db().query<{ id: string; version: number; needs: string; copy: string; judging: string; difficulty: number;
+    fieldCheck: boolean; active: boolean }>(
+    `SELECT template_id AS id, version, needs, copy, judging, difficulty, field_check AS "fieldCheck", active
+     FROM action_templates ORDER BY active DESC, template_id, version DESC`)
+  return rows
 }
