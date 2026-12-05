@@ -101,6 +101,11 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
         const [ax, az] = [(target[0] - eye[0]) / reach, (target[2] - eye[2]) / reach];
         if (stage.topAt(eye[0] + ax * reach * part - az * aside, eye[2] + az * reach * part + ax * aside) > floor + 1) score -= 1.8;
       }
+      // Nor should a wall close to the lens cut off a side of the picture.
+      for (const part of [.12, .25, .4]) for (const aside of [-.52, .52]) {
+        const [dx, dz] = [(target[0] - eye[0]) * part, (target[2] - eye[2]) * part];
+        if (stage.topAt(eye[0] + dx - dz * aside, eye[2] + dz + dx * aside) > eye[1]) score -= .55;
+      }
       for (const [px, pz] of posts) for (const part of shown) {
         const [ax, az] = [part[0] - eye[0], part[2] - eye[2]], length = Math.hypot(ax, az), ahead = ((px - eye[0]) * ax + (pz - eye[2]) * az) / length;
         if (ahead > -.3 && ahead < length - .4 && Math.abs((px - eye[0]) * az - (pz - eye[2]) * ax) / length < (subject.low ? .9 : .55)) score -= 4 / shown.length;
@@ -121,7 +126,7 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
     if (!best) continue;
     // The sun should reach the subject and fall on its front.
     const { lit, sun: { position: [sx, , sz] } } = lightShot(stage, time, best, target, sun);
-    found.push({ eye: best, target, sun, score: most + (subject.better ?? 0) + (lit * 1.6 + (sx * dx + sz * dz) * 1.2) * (subject.low ? .4 : 1) });
+    found.push({ eye: best, target, sun, score: most + (subject.better ?? 0) + (lit * 1.6 + (sx * dx + sz * dz) * 1.2) * (subject.low ? .15 : 1) });
   }
   return found.sort((a, b) => b.score - a.score)[0];
 }

@@ -48,7 +48,7 @@ export const gonjiamPrints = sheet => ({
 
 /** A block broken along flat faces. */
 function block(parts, [x, y, z], size, hex, seed, tilt = 0) {
-  const geometry = new THREE.IcosahedronGeometry(1, 11), { position } = geometry.attributes, at = new THREE.Vector3();
+  const geometry = new THREE.IcosahedronGeometry(1, 7), { position } = geometry.attributes, at = new THREE.Vector3();
   const faces = Array.from({ length: 17 }, (_, index) => ({ way: new THREE.Vector3(noise(seed, index) - .5, noise(seed + 1, index) - .42, noise(seed + 2, index) - .5).normalize(), depth: .62 + noise(seed + 3, index) * .34 }));
   for (let index = 0; index < position.count; index++) {
     at.fromBufferAttribute(position, index).normalize();

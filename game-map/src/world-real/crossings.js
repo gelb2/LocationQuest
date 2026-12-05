@@ -105,8 +105,8 @@ export function crossingSubjects(data) {
     const flows = [2, 5, 9].map(off => steps.filter(step => wet(...at(step, off)))).find(list => list.length) ?? [length / 2], flow = Math.min(flows[flows.length >> 1], flows[0] + 4);
     // Where the river comes up to the street there is no bank to stand on.
     const brook = deck.deckY - level(...at(flow, 2)) < 4.2, above = !brook, near = above || flow < 9.5;
-    return { name, point: a, toRoad: out, floor: deck.deckY, reach: 60, low: true, sun: 34, least: 4, ideal: above ? 50 : near ? 38 : 30, wide: above ? 78 : 60, narrow: 1.3, level: above ? 1.2 : undefined, line: above ? undefined : far * flow * (near ? 1 : .5),
-      target: [far * Math.min(near ? 3 : 8, .6 + flow * (near ? .24 : .42)), 0, -.2], shown: [[far * -1.1, .3, 1.2], [far * 5, .2, 1], [far * -1.1, .3, .6], front ? [far * 16, .2, 1] : [far * flow, 2, level(...at(flow, 2)) - deck.deckY + .1]], away: [9.5, 12, 15].map(away => away * (near ? 1 : Math.min(1.5, 1 + flow / 40))), up: [1.7, 2.6, 4] };
+    return { name, point: a, toRoad: out, floor: deck.deckY, reach: 60, low: true, sun: 34, least: 4, ideal: above ? 50 : near ? 38 : 30, wide: above ? 78 : 60, narrow: 1.3, level: above ? 1.2 : undefined, line: above ? undefined : far * flow * (near ? 1 : .65),
+      target: [far * Math.min(near ? 3 : 8, .6 + flow * (near ? .24 : .42)), 0, -.2], shown: [[far * -1.1, .3, 1.2], [far * 5, .2, 1], [far * -1.1, .3, .6], front ? [far * 16, .2, 1] : [far * flow, 2, level(...at(flow, 2)) - deck.deckY + .1]], away: [9.5, 12, 15].map(away => away * (near ? 1 : Math.min(1.5, 1 + flow / 40))), up: near ? [1.7, 2.6, 4] : [3.2, 4.4, 5.6] };
   });
 }
 
