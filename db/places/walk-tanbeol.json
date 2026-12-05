@@ -1,0 +1,118 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "095d7899-e918-5709-9bef-65500bb9df1e",
+    "name": "탄벌동 걷기"
+  },
+  "course": {
+    "runId": "fe0f7ac9-60fb-5879-ac13-3d70fc597633",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "광주시 공간정보·건축물대장·OpenStreetMap에서 좌표가 15m 안에서 맞는 곳과 두 자료가 8m 안에서 일치하는 정류장. 현장 확인 전",
+  "places": [
+    {
+      "name": "탄벌2통 마을회관",
+      "kind": "마을회관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161010500102040002",
+      "latitude": 37.421026,
+      "longitude": 127.242689,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "탄벌동 행정복지센터",
+      "kind": "행정복지센터",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161010500107170005",
+      "latitude": 37.419695,
+      "longitude": 127.246104,
+      "address": "경기도 광주시",
+      "walkMeters": 540,
+      "durationSeconds": 840
+    },
+    {
+      "name": "탄벌1교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/91070001",
+      "latitude": 37.419369,
+      "longitude": 127.247304,
+      "address": "경기도 광주시",
+      "walkMeters": 140,
+      "durationSeconds": 600
+    },
+    {
+      "name": "광주시노인종합복지회관",
+      "kind": "복지회관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161010500100180001",
+      "latitude": 37.416875,
+      "longitude": 127.250167,
+      "address": "경기도 광주시",
+      "walkMeters": 420,
+      "durationSeconds": 720
+    },
+    {
+      "name": "보훈회관",
+      "kind": "회관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161010500100380007",
+      "latitude": 37.416762,
+      "longitude": 127.249255,
+      "address": "경기도 광주시",
+      "walkMeters": 120,
+      "durationSeconds": 600
+    },
+    {
+      "name": "동보아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "38962번 승차장",
+      "record": "bus/38962",
+      "latitude": 37.414944,
+      "longitude": 127.24958,
+      "address": "경기도 광주시",
+      "walkMeters": 320,
+      "durationSeconds": 660
+    },
+    {
+      "name": "경안7통마을회관 정류장",
+      "kind": "버스정류장",
+      "entrance": "54173번 승차장",
+      "record": "bus/54173",
+      "latitude": 37.412644,
+      "longitude": 127.251616,
+      "address": "경기도 광주시",
+      "walkMeters": 370,
+      "durationSeconds": 660
+    },
+    {
+      "name": "탄벌교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/3",
+      "latitude": 37.416308,
+      "longitude": 127.251177,
+      "address": "경기도 광주시",
+      "walkMeters": 440,
+      "durationSeconds": 720
+    },
+    {
+      "name": "파라다이스아파트앞 정류장",
+      "kind": "버스정류장",
+      "entrance": "38908번 승차장",
+      "record": "bus/38908",
+      "latitude": 37.418668,
+      "longitude": 127.254866,
+      "address": "경기도 광주시",
+      "walkMeters": 430,
+      "durationSeconds": 720
+    }
+  ]
+}

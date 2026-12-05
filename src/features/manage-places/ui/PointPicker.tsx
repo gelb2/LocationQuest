@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { courseRegions } from '@/entities/quest/course-notes'
+import { cityMap, courseRegions } from '@/entities/quest/course-notes'
 import type { Spot } from '@/entities/quest/distance'
 import { positionNow } from '@/entities/quest/position'
 import { StreetMap } from '@/entities/quest/street-map'
 
 /** Percent of the city map to a point, the reverse of `place` in db/places/build_city.py. */
 function cityPoint(left: number, top: number): Spot {
-  return { latitude: 37.4145 - (top / 100 - 0.5) * 0.16545, longitude: 127.2535 + (left / 100 - 0.5) * 0.23186 }
+  return { latitude: cityMap.latitude - (top / 100 - 0.5) * cityMap.latitudeSpan, longitude: cityMap.longitude + (left / 100 - 0.5) * cityMap.longitudeSpan }
 }
 
 /** The current position first, then the streets under a pin. The reporter never sees coordinates. */
@@ -35,7 +35,7 @@ export function PointPicker({ value, onChange }: { value?: Spot; onChange: (spot
     {city ? <>
       <p>입구가 있는 동네를 누르세요.</p>
       <div className="city">
-        <img src="/maps/city.webp" width={380} height={340} alt="경기도 광주시 지도" onClick={event => {
+        <img src="/maps/city.webp" width={cityMap.width} height={cityMap.height} alt="경기도 광주시 지도" onClick={event => {
           const box = event.currentTarget.getBoundingClientRect()
           pick((event.clientX - box.left) / box.width * 100, (event.clientY - box.top) / box.height * 100)
         }} />

@@ -1,0 +1,115 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "ece8c47a-ef3c-5d65-b614-c59ef9154300",
+    "name": "남종 팔당호 걷기"
+  },
+  "course": {
+    "runId": "bf39d3ac-eaad-5728-a9b4-41b5310941b9",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "광주시 공간정보·건축물대장·OpenStreetMap에서 좌표가 15m 안에서 맞는 곳과 두 자료가 8m 안에서 일치하는 정류장. 현장 확인 전",
+  "places": [
+    {
+      "name": "얼굴박물관",
+      "kind": "박물관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161035021100680000",
+      "latitude": 37.493964,
+      "longitude": 127.302037,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "남종면 행정복지센터",
+      "kind": "행정복지센터",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161035021101320000",
+      "latitude": 37.49418,
+      "longitude": 127.301729,
+      "address": "경기도 광주시",
+      "walkMeters": 50,
+      "durationSeconds": 600
+    },
+    {
+      "name": "아이빌빌라 정류장",
+      "kind": "버스정류장",
+      "entrance": "38600번 승차장",
+      "record": "bus/38600",
+      "latitude": 37.499078,
+      "longitude": 127.302403,
+      "address": "경기도 광주시",
+      "walkMeters": 680,
+      "durationSeconds": 960
+    },
+    {
+      "name": "귀여2리 마을회관",
+      "kind": "마을회관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161035025105450002",
+      "latitude": 37.505693,
+      "longitude": 127.312084,
+      "address": "경기도 광주시",
+      "walkMeters": 1500,
+      "durationSeconds": 1740
+    },
+    {
+      "name": "귀여교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/62294001",
+      "latitude": 37.507462,
+      "longitude": 127.316798,
+      "address": "경기도 광주시",
+      "walkMeters": 620,
+      "durationSeconds": 900
+    },
+    {
+      "name": "팔당물안개공원",
+      "kind": "공원",
+      "entrance": "앞에서 공원 안쪽이 보이게",
+      "record": "park/4161035025105960000",
+      "latitude": 37.510017,
+      "longitude": 127.31624,
+      "address": "경기도 광주시",
+      "walkMeters": 390,
+      "durationSeconds": 720
+    },
+    {
+      "name": "귀여다리",
+      "kind": "다리",
+      "entrance": "앞에서 다리가 보이게",
+      "osm": "way/636593836",
+      "source": {
+        "provider": "OpenStreetMap 기여자",
+        "reuseScope": "ODbL 1.0"
+      },
+      "latitude": 37.510425,
+      "longitude": 127.314032,
+      "address": "경기도 광주시",
+      "walkMeters": 270,
+      "durationSeconds": 600
+    },
+    {
+      "name": "귀여섬",
+      "kind": "섬",
+      "entrance": "안에서 자전거길이 보이게",
+      "osm": "way/815481146",
+      "source": {
+        "provider": "OpenStreetMap 기여자",
+        "reuseScope": "ODbL 1.0"
+      },
+      "latitude": 37.512123,
+      "longitude": 127.312749,
+      "address": "경기도 광주시",
+      "walkMeters": 320,
+      "durationSeconds": 660
+    }
+  ]
+}

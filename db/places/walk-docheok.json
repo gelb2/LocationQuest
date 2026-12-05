@@ -1,0 +1,115 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "15cff3a8-987e-55c7-a545-4e9a81ce3921",
+    "name": "도척면 걷기"
+  },
+  "course": {
+    "runId": "f23dc4ea-675b-5c80-8ac9-ea5c27454fdc",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "광주시 공간정보·건축물대장·OpenStreetMap에서 좌표가 15m 안에서 맞는 곳과 두 자료가 8m 안에서 일치하는 정류장. 현장 확인 전",
+  "places": [
+    {
+      "name": "도척면 행정복지센터",
+      "kind": "행정복지센터",
+      "entrance": "앞에서 건물이 보이게",
+      "osm": "way/561255629",
+      "source": {
+        "provider": "OpenStreetMap 기여자",
+        "reuseScope": "ODbL 1.0"
+      },
+      "latitude": 37.304611,
+      "longitude": 127.331172,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "도척교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/2207001",
+      "latitude": 37.301867,
+      "longitude": 127.330088,
+      "address": "경기도 광주시",
+      "walkMeters": 410,
+      "durationSeconds": 720
+    },
+    {
+      "name": "도척우체국",
+      "kind": "우체국",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161033021102270004",
+      "latitude": 37.302196,
+      "longitude": 127.331563,
+      "address": "경기도 광주시",
+      "walkMeters": 240,
+      "durationSeconds": 600
+    },
+    {
+      "name": "노곡리 마을회관",
+      "kind": "마을회관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161033021102940001",
+      "latitude": 37.301182,
+      "longitude": 127.332337,
+      "address": "경기도 광주시",
+      "walkMeters": 190,
+      "durationSeconds": 600
+    },
+    {
+      "name": "사정교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/2208001",
+      "latitude": 37.301112,
+      "longitude": 127.333029,
+      "address": "경기도 광주시",
+      "walkMeters": 80,
+      "durationSeconds": 600
+    },
+    {
+      "name": "미륵동 마을회관",
+      "kind": "마을회관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161033022101840001",
+      "latitude": 37.293541,
+      "longitude": 127.33172,
+      "address": "경기도 광주시",
+      "walkMeters": 1010,
+      "durationSeconds": 1320
+    },
+    {
+      "name": "도척면 다목적체육관",
+      "kind": "체육관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161033022102100000",
+      "latitude": 37.294198,
+      "longitude": 127.327167,
+      "address": "경기도 광주시",
+      "walkMeters": 560,
+      "durationSeconds": 840
+    },
+    {
+      "name": "도척그린공원",
+      "kind": "공원",
+      "entrance": "앞에서 공원 안쪽이 보이게",
+      "osm": "way/583962992",
+      "source": {
+        "provider": "OpenStreetMap 기여자",
+        "reuseScope": "ODbL 1.0"
+      },
+      "latitude": 37.295112,
+      "longitude": 127.326708,
+      "address": "경기도 광주시",
+      "walkMeters": 190,
+      "durationSeconds": 600
+    }
+  ]
+}

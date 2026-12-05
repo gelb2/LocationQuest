@@ -43,7 +43,7 @@ def check_journey(request, query, fixture_id, area):
     assert json.loads(call("GET", "/api/me/next?run=" + run, cookie)[1])["href"] == "/runs/" + run
     assert "코스 완주" in call("GET", "/runs/" + run, cookie)[1] and "시내 도장" in call("GET", "/runs/" + run, cookie)[1]
     record = call("GET", "/account", cookie)[1]
-    assert "장소 도감" in record and "동네 도장 1 / 6" in record
+    assert "장소 도감" in record and "동네 도장 1 / 9" in record
     assert "로그아웃하면 지금 기록을 다시 열 수 없습니다." in record and 'href="/admin"' not in record
     code = re.search(r"with=([0-9a-f]{12})", call("GET", "/runs/" + run, cookie)[1])[1]
     assert call("POST", "/api/runs/" + run + "/race?with=" + code)[0] == 401
