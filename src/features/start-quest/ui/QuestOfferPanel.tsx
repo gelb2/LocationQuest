@@ -17,9 +17,9 @@ import { limitLabel, timeLimited } from '@/shared/ui/quest-time'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
 
-/** `spots` are the photo points of the offered mission and of the missed one. */
-export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }: {
-  runId: string; initial: QuestOfferResult; spots: (Spot | undefined)[]; place?: string; retry: boolean
+/** `spots` are the photo points of the offered mission and of the missed one. `skipped` names the places passed over, whose second chance reads so. */
+export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted, skipped = [] }: {
+  runId: string; initial: QuestOfferResult; spots: (Spot | undefined)[]; place?: string; retry: boolean; skipped?: string[]
 }) {
   const missed = wanted && initial.outcome === 'offer' ? initial.missed : undefined
   const router = useRouter()
@@ -122,7 +122,7 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
       <h2>{current.offer.place}</h2>
       <p className="order">{current.offer.action}</p>
       <ul className="facts"><li><Icon name="clock" />{limitLabel(current.offer.durationSeconds)}</li></ul>
-      {current.offer.retry && <p>놓친 미션이라 이번이 마지막입니다.</p>}
+      {current.offer.retry && <p>{skipped.includes(current.offer.place) ? '건너뛴 장소라' : '놓친 미션이라'} 이번이 마지막입니다.</p>}
       {point && following && <Distance reading={reading} meters={meters}>{far && '제한 시간 안에 도착할 수 없습니다. 가까이 간 뒤 수락하세요.'}</Distance>}
       {far && point && <WayThere place={current.offer.place} spot={point} />}
       <button type="button" className={far ? 'secondary' : undefined} disabled={pending} onClick={checkAndAccept}>
@@ -133,7 +133,7 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
         setRetrying(false)
         setCurrent(initial)
       }}>다음 미션 보기</button>}
-      {current.missed && <button type="button" className="secondary" disabled={pending} onClick={() => retry(current.missed!)}>놓친 미션 다시 하기 · {current.missed.place}</button>}
+      {current.missed && <button type="button" className="secondary" disabled={pending} onClick={() => retry(current.missed!)}>{skipped.includes(current.missed.place) ? '건너뛴 장소' : '놓친 미션'} 다시 하기 · {current.missed.place}</button>}
     </section>}
     {message && <p role="status">{message}</p>}
   </>

@@ -9,7 +9,7 @@ import { QuestOfferPanel } from '@/features/start-quest'
 import { CourseBoard } from '@/entities/quest/board'
 import { courseBoards } from '@/entities/quest/course-boards'
 import { CourseFacts, courseMapFile, courseName, courseSpot, HowTo } from '@/entities/quest/course'
-import { questStateLabel } from '@/entities/quest/contract'
+import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { courseJourney, currentEdition, offeredSpot, sharedCourse } from '@/entities/quest/journey.server'
 import { gameMapAt } from '@/entities/quest/game-map'
 import { FinishCard } from '@/entities/quest/finish-card'
@@ -45,28 +45,33 @@ export default async function RunPage({ params, searchParams }: { params: Promis
     if (newer) redirect('/runs/' + newer + (code ? '?with=' + code : ''))
   }
   if (!actor || !offer || !journey) return intro(runId, actor?.accountId ?? null, code)
-  const { title, places, steps, found } = journey
+  const { title, places, steps, found, skipped } = journey
   const spots = offer.outcome === 'offer' ? await Promise.all([offer.offer, offer.missed].map(item => item && offeredSpot(item.action, item.place))) : []
   const reviewing = steps.filter(step => step.state === 'in_review').length
   const missed = steps.filter(step => ['expired', 'failed', 'cancelled'].includes(step.state)).length
   const race = await courseRace(actor.accountId, runId, null)
   const mine = race.find(runner => runner.me), total = mine?.finds.at(-1) ?? 0
-  const complete = places > 0 && found.length >= places
+  const complete = courseFinished(places, found.length, skipped)
+  const panel = (complete ? !!retry && offer.outcome === 'offer' : offer.outcome !== 'no_candidate')
   const { region, start } = courseSpot(title), map = start && gameMapAt(start, { run: runId })
   return <section className="sheet run">
     <div className="lead">
       <h1>{title ?? '미션'}</h1>
       {complete ? <div className="finish">
         <strong><Icon name="flag" />코스 완주</strong>
-        <p>첫 미션부터 {durationLabel(total)} 만에 {places}곳을 모두 찾았습니다.</p>
+        <p>{skipped ? `첫 미션부터 ${durationLabel(total)} 만에 ${places}곳 중 ${found.length}곳을 찾았습니다. ${skipped}곳은 건너뛰었습니다.`
+          : `첫 미션부터 ${durationLabel(total)} 만에 ${places}곳을 모두 찾았습니다.`}</p>
         {region && <p><Link href="/account#stamps">{region} 도장</Link>을 받았습니다.</p>}
+        {!panel && offer.outcome === 'offer' && offer.offer.retry && <p><Link href={'/runs/' + runId + '?retry=1'}>건너뛴 장소 한 번 더 하기 · {offer.offer.place}</Link></p>}
       </div> : offer.outcome === 'no_candidate' ? <div className="finish ended">
         <strong>{journey.paused ? '코스 일시 중지' : '남은 미션 없음'}</strong>
         {journey.paused ? <p>운영자가 새 미션을 잠시 멈췄습니다. 찾은 장소는 그대로 남습니다.</p>
-          : <p>{found.length}곳을 찾았습니다.{reviewing > 0 && ` 사진 ${reviewing}장을 심사하고 있습니다.`}{missed > 0 && ` ${missed}곳은 놓쳤습니다.`}</p>}
-      </div> : <QuestOfferPanel key={offer.outcome === 'offer' ? offer.offer.offerToken : offer.issueId} runId={runId} initial={offer} spots={spots} retry={!!retry}
+          : <p>{found.length}곳을 찾았습니다.{reviewing > 0 && ` 사진 ${reviewing}장을 심사하고 있습니다.`}{missed > 0 && ` ${missed}곳은 놓쳤습니다.`}{skipped > 0 && ` ${skipped}곳은 건너뛰었습니다.`}</p>}
+      </div> : null}
+      {panel && offer.outcome !== 'no_candidate' && <QuestOfferPanel key={offer.outcome === 'offer' ? offer.offer.offerToken : offer.issueId} runId={runId} initial={offer} spots={spots} retry={!!retry}
+        skipped={steps.filter(step => step.state === 'skipped').map(step => step.place)}
         place={offer.outcome === 'open' ? steps.find(step => step.issueId === offer.issueId)?.place : undefined} />}
-      {complete && <FinishCard title={(title ?? '코스') + ' 완주'} summary={`장소 ${places}곳 · 걸린 시간 ${durationLabel(total)}`} map={courseMapFile(title)} spots={Object.values(courseBoards[title ?? ''] ?? {})}
+      {complete && <FinishCard title={(title ?? '코스') + ' 완주'} summary={`${skipped ? `장소 ${places}곳 중 ${found.length}곳` : `장소 ${places}곳`} · 걸린 시간 ${durationLabel(total)}`} map={courseMapFile(title)} spots={Object.values(courseBoards[title ?? ''] ?? {})}
         pictures={found.slice(0, 12).map(step => step.photoId ? '/api/evidence/' + step.photoId + '/preview' : stillFile(step.place))} />}
       {(complete || offer.outcome === 'no_candidate') && <ButtonLink secondary={complete} href="/#courses">다른 코스 보기</ButtonLink>}
     </div>

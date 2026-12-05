@@ -604,6 +604,7 @@ def verify(port):
             check_photo_holds(request, query, inspect_oidc_photo, test_photo, photos[0], cookie)
             check_second_chance(request, query, inspect_oidc_photo, test_photo)
             check_untimed_course(request, query)
+            from check_skip_place import check_skip_place; check_skip_place(request, query, inspect_oidc_photo, test_photo, cookie, fixture_id("player"))
             check_access(request, query, photos[0])
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)
