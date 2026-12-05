@@ -448,6 +448,7 @@ def verify(port):
             print(subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "verification/check-client-metadata.mjs"], cwd=ROOT, check=True,
                                  timeout=60, capture_output=True, text=True).stdout.strip())
             from check_ai_connect_screen import check_ai_connect_screen; check_ai_connect_screen(request, origin, cookie)
+            from check_ai_guide import check_ai_guide; check_ai_guide(request, origin, cookie)
             obsolete = "/api/quests/" + issue + "/hint"
             before_writes = writes()
             assert request("GET", obsolete, Cookie=cookie)[0] == 404

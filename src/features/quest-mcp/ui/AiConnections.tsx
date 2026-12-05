@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from '@/shared/ui/Link'
 import { requestProblem } from '@/shared/ui/request-problem'
 import { within } from '@/shared/ui/within'
 import { scopeName } from './scopes'
@@ -34,5 +35,6 @@ export function AiConnections({ connections }: { connections: Connection[] }) {
       <button type="button" className="secondary" disabled={!!busy} onClick={() => end(item)}>{busy === item.id ? '끊는 중' : '끊기'}</button>
     </li>)}</ul> : <p>연결한 AI 앱이 없습니다.</p>}
     {message && <p role="status">{message}</p>}
+    <p className="links"><Link href="/account/ai">Claude·ChatGPT에 연결하는 방법</Link></p>
   </section>
 }
