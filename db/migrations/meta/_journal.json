@@ -274,6 +274,20 @@
       "when": 1796476218198,
       "tag": "039_operations_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796476993777,
+      "tag": "040_job_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796476994083,
+      "tag": "041_place_batches",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+export { RetryInspection } from './ui/RetryInspection'
 export { SettingsForm } from './ui/SettingsForm'
-export { operationsSwitches, switchState } from './contract'
-export type { OperationsChange, OperationsSettings } from './contract'
+export { jobStatusLabel, operationsSwitches, runCounts, switchState } from './contract'
+export type { FailedInspection, JobRun, OperationsChange, OperationsSettings } from './contract'

@@ -6,7 +6,7 @@ import { Pool } from 'pg'
 import { evidenceStore, type EvidenceStore } from '@/shared/server/evidence-store.mjs'
 import { putEvidence, readEvidence, removeEvidence } from '@/shared/server/object-storage'
 import { prepareEvidencePreview } from './server/evidence-image.mjs'
-import { processEvidence, removeExpired } from './server/process-evidence.mjs'
+import { processEvidence, runEvidenceJob } from './server/process-evidence.mjs'
 
 async function withWorker<T>(task: (pool: Pool, store: EvidenceStore) => Promise<T>) {
   const connectionString = process.env.LOCATIONQUEST_EVIDENCE_DATABASE_URL
@@ -20,8 +20,10 @@ async function withWorker<T>(task: (pool: Pool, store: EvidenceStore) => Promise
   }
 }
 
+/** The hourly run, recorded in job_runs. [예약 작업 기록](../../../OPERATOR-SECURITY-CANON.md#예약-작업-기록) */
 export function inspectAndClean() {
-  return withWorker(async (pool, store) => ({ ...await processEvidence(pool, store), removed: await removeExpired(pool, store) }))
+  const deployment = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || process.env.VERCEL_DEPLOYMENT_ID?.slice(0, 64) || null
+  return withWorker((pool, store) => runEvidenceJob(pool, store, deployment))
 }
 
 type Outcomes = Awaited<ReturnType<typeof processEvidence>> | undefined

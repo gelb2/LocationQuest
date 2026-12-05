@@ -2,7 +2,7 @@
 import 'server-only'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
-import type { OperationsChange, OperationsSettings } from './contract'
+import type { FailedInspection, JobRun, OperationsChange, OperationsSettings } from './contract'
 
 export async function readOperationsSettings() {
   const { rows: [row] } = await db().query<OperationsSettings>(
@@ -39,4 +39,46 @@ export async function changeOperationsSettings(actor: string, input: Record<stri
   const error = errors[result.outcome]
   if (error) throw new HttpError(...error)
   throw new Error('Unexpected settings outcome')
+}
+
+export async function jobRuns() {
+  const { rows } = await db().query<JobRun>(
+    `SELECT run_id AS id, status, started_at AS "startedAt", finished_at AS "finishedAt", processed, failed, counts,
+       error_code AS "errorCode", deployment FROM job_runs WHERE job = 'evidence' ORDER BY started_at DESC LIMIT 50`)
+  return rows
+}
+
+/** When the hourly photo job last ran to its end, failed photos or not. */
+export async function lastCompletedRun() {
+  const { rows: [row] } = await db().query<{ at: Date | null }>(
+    `SELECT max(finished_at) AS at FROM job_runs WHERE job = 'evidence' AND status IN ('succeeded', 'partial')`)
+  return row.at
+}
+
+/** Photos still waiting for a decision whose inspection used up its four tries. */
+export async function failedInspections() {
+  const { rows } = await db().query<FailedInspection>(
+    `SELECT photo.submission_id AS id, photo.accepted_at AS "acceptedAt", version.name AS place, issue.published_copy AS mission
+     FROM evidence_files file JOIN quest_submissions photo USING (submission_id) JOIN quest_issues issue USING (issue_id)
+     JOIN quest_definitions definition USING (definition_id) JOIN place_versions version ON version.place_version_id = definition.place_version_id
+     WHERE file.inspection_state = 'inspection_failed' AND photo.status = 'pending'
+     ORDER BY photo.accepted_at, photo.submission_id LIMIT 50`)
+  return rows
+}
+
+const retryErrors: Record<string, [number, string]> = {
+  forbidden: [403, 'PHOTO_REVIEWER_REQUIRED'],
+  invalid: [400, 'INVALID_REQUEST_KEY'],
+  not_found: [404, 'NOT_FOUND'],
+  state_changed: [409, 'INSPECTION_STATE_CHANGED'],
+  idempotency_conflict: [409, 'IDEMPOTENCY_CONFLICT'],
+}
+
+/** Sends a photo whose inspection used up its tries back to the queue. */
+export async function retryInspection(actor: string, submission: string, key: string) {
+  const { rows: [row] } = await db().query<{ outcome: string }>('SELECT retry_evidence_inspection($1, $2, $3) AS outcome', [actor, submission, key])
+  if (row.outcome === 'queued' || row.outcome === 'replay') return { outcome: row.outcome }
+  const error = retryErrors[row.outcome]
+  if (error) throw new HttpError(...error)
+  throw new Error('Unexpected retry outcome')
 }

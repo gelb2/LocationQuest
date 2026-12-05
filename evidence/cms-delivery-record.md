@@ -31,3 +31,42 @@ FROM operations_settings s;
 ```
 
 기대값은 `f | f | t | 1 | t | t | t | t | f | 39`이다.
+
+## 예약 작업 기록과 사진 다시 검사 (마이그레이션 040)
+
+- 바꾼 것: 매시 작업(`/api/jobs/evidence`)이 실행마다 `job_runs`에 시작·끝·결과·건수·오류 코드·배포 판본을 남기고, 5분 임대로 한 번에 하나만 돈다. `/admin/jobs`(최고관리자·사진 심사자)와 `POST /api/admin/submissions/<사진>/inspection`(사진 심사자, `Idempotency-Key`). 규칙은 [예약 작업 기록](../OPERATOR-SECURITY-CANON.md#예약-작업-기록).
+- DB: 표 `job_runs`, `evidence_job_retries`, 함수 `begin_job_run`·`finish_job_run`(사진 검사기 역할만), `retry_evidence_inspection`(웹 역할). 기존 행을 바꾸는 문장은 없다.
+- 시험([검사](../verification/check_job_runs.py)): 실행 기록과 배포 판본 12자, 읽지 못한 사진이 있는 실행의 `partial`, 할 일 없는 실행의 `succeeded`, 임대 중 두 번째 실행 `{"skipped": true}`·실행 중 행 1개, 임대가 지난 실행의 `failed`/`lease_expired`, 검사기 권한을 뺐을 때 `failed`/`42501`. 재시도 한도를 넘긴 사진에 다른 키 두 요청을 동시에 보내 200 한 건·409 한 건, 이긴 키를 다시 보내 `replay`, 역할 없음·최고관리자 403, 웹 역할의 `job_runs` 쓰기 거절.
+
+운영 DB 적용 전 조회:
+
+```sql
+SELECT (SELECT max(version) FROM schema_migrations) AS version, to_regclass('job_runs') IS NULL AS not_yet,
+  (SELECT count(*) FROM evidence_jobs WHERE state = 'failed') AS failed_jobs;
+```
+
+적용 뒤 조회(기대값 `t | t | t | f | 0 | 41`, 마지막 값은 041까지 적용했을 때):
+
+```sql
+SELECT has_function_privilege('lq_inspector', 'begin_job_run(text,text,integer)', 'EXECUTE') AS worker_may_begin,
+  has_function_privilege('lq_web', 'retry_evidence_inspection(uuid,uuid,text)', 'EXECUTE') AS web_may_retry,
+  has_table_privilege('lq_web', 'job_runs', 'SELECT') AS web_may_read,
+  has_table_privilege('lq_web', 'job_runs', 'INSERT') AS web_may_write,
+  (SELECT count(*) FROM job_runs) AS runs, (SELECT max(version) FROM schema_migrations) AS version;
+```
+
+배포 뒤 다음 매시 17분 실행이 끝나면 `SELECT status, processed, failed, deployment FROM job_runs ORDER BY started_at DESC LIMIT 1;`로 행 하나가 생겼는지 본다.
+
+## 원천 판본 영향과 일괄 새 발급 중지 (마이그레이션 041)
+
+- 바꾼 것: 판본 화면의 `공개 장소에 미치는 영향`과 `POST /api/admin/places/availability-batch`(장소 관리자, 50곳까지). 장소 하나의 중지(`PATCH /api/admin/places/<장소>/availability`)도 중지와 진행 중 미션 취소를 한 함수에서 한다. 규칙은 [새 판본의 영향](../SOURCE-PIPELINE-CANON.md#새-판본의-영향과-일괄-새-발급-중지).
+- DB: 함수 `set_place_availability`, `pause_places`. 기존 함수 `change_place_availability`·`cancel_place_missions`는 그대로 두어 이전 코드도 돈다.
+- 시험([검사](../verification/check_place_batches.py)): 장소 둘 가운데 하나의 판본이 다르면 409와 그 장소 ID, 두 곳 모두 그대로; 세 곳 함께 멈춤과 기록 3행; 다시 보내면 `unchanged`; `quest_events` 쓰기를 막은 상태에서 미션까지 멈추면 503이고 장소는 `active`, 미션은 `issued` 그대로; 일괄 중지에서 진행 중 미션 취소 1건 이상(되돌린 트랜잭션).
+
+적용 뒤 조회(기대값 `t | t | f`):
+
+```sql
+SELECT has_function_privilege('lq_web', 'set_place_availability(uuid,uuid,boolean,text,boolean)', 'EXECUTE'),
+  has_function_privilege('lq_web', 'pause_places(uuid,uuid[],uuid[],text,boolean)', 'EXECUTE'),
+  has_function_privilege('lq_inspector', 'pause_places(uuid,uuid[],uuid[],text,boolean)', 'EXECUTE');
+```

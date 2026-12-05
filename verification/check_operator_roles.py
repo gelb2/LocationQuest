@@ -22,7 +22,7 @@ PAGES = {
     "/admin/outcomes": {PLACE}, "/admin/failures": {PLACE},
     "/admin/sources": {PLACE, EDIT}, "/admin/sources/{snapshot}": {PLACE, EDIT}, "/admin/sources/candidates/{candidate}": {PLACE, EDIT},
     "/admin/quests": {EDIT, PUBLISH}, "/admin/quests/{draft}": {EDIT, PUBLISH},
-    "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER},
+    "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER}, "/admin/jobs": {REVIEW, SUPER},
 }
 # Routes answer 403 to anyone without the role, before they read the body. Changes get an empty body or an unknown ID.
 APIS = {
@@ -37,7 +37,8 @@ APIS = {
     ("POST", "/api/admin/quest-drafts"): {EDIT}, ("POST", "/api/admin/quest-drafts/{draft}/publish"): {PUBLISH},
     ("POST", "/api/admin/sources"): {PLACE}, ("POST", "/api/admin/source-candidates/{unknown}"): {PLACE},
     ("POST", "/api/admin/source-candidates/draft"): {EDIT}, ("POST", "/api/admin/submissions/{unknown}/review"): {REVIEW},
-    ("PATCH", "/api/admin/settings"): {SUPER},
+    ("PATCH", "/api/admin/settings"): {SUPER}, ("POST", "/api/admin/submissions/{unknown}/inspection"): {REVIEW},
+    ("POST", "/api/admin/places/availability-batch"): {PLACE},
 }
 
 

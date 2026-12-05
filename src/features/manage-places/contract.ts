@@ -22,3 +22,14 @@ export const placeStateLabel: Record<string, string> = {
 export function placeTime(iso: string) {
   return new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(0, 16)
 }
+
+/** A public place that a new source version dropped or changed, with what pausing it would touch. */
+export interface AffectedPlace {
+  placeId: string
+  versionId: string
+  name: string
+  change: 'removed' | 'changed'
+  paused: boolean
+  courses: string[]
+  open: number
+}
