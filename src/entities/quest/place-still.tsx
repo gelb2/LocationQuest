@@ -14,5 +14,6 @@ export function PlaceStill({ place }: { place?: string }) {
 
 /** The participant's own photo once it has been checked, otherwise the still. */
 export function FoundPhoto({ place, photoId, small }: { place: string; photoId: string | null; small?: boolean }) {
-  return photoId ? <img className="still" src={'/api/evidence/' + photoId + '/preview' + (small ? '?size=small' : '')} alt={place + '에서 찍은 사진'} loading="lazy" /> : <PlaceStill place={place} />
+  // The small one is a thumbnail inside a link named by the place.
+  return photoId ? <img className="still" src={'/api/evidence/' + photoId + '/preview' + (small ? '?size=small' : '')} alt={small ? '' : place + '에서 찍은 사진'} loading="lazy" /> : <PlaceStill place={place} />
 }

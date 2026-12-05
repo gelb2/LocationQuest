@@ -263,9 +263,9 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
   if (receipt) return <p role="status">
     {untimed ? '사진 접수' : '기한 내 사진 접수'} · <time dateTime={receipt.acceptedAt}>{formatQuestTime(receipt.acceptedAt)}</time>
   </p>
-  return <section className={camera || photo ? 'capture shooting' : 'capture'} aria-label="사진 인증">
+  return <section className={camera || photo ? 'capture shooting' : 'capture'} aria-label="카메라">
     {(camera || photo) && <p className="order">{action}</p>}
-    <video ref={source} hidden={!camera} muted playsInline />
+    <video ref={source} hidden={!camera} muted playsInline aria-label="카메라 화면" />
     {photo && preview && <img src={preview} alt="찍은 사진" />}
     {!photo && !camera && (answer.current === 'ask' ? <LocationQuestion agree="동의하고 카메라 열기" decline="동의하지 않고 카메라 열기" onAnswer={agreed => {
       answer.current = agreed ? 'yes' : 'no'

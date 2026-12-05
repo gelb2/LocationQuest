@@ -11,15 +11,16 @@ export function courseMinutes(title: string | null, places: number) {
   return note && Math.round((note.meters / metersPerMinute + places * minutesPerPlace) / 5) * 5
 }
 
+export const courseLevel = (minutes: number) => minutes <= 45 ? '쉬움' : minutes <= 90 ? '보통' : '어려움'
+
 /** Length, time and difficulty. Courses made in the operator screens only have a place count. */
 export function CourseFacts({ title, places }: { title: string | null; places: number }) {
   const note = courseNotes[title ?? '']
   if (!note) return <ul className="facts"><li><Icon name="place" />장소 {places}곳</li></ul>
   const minutes = courseMinutes(title, places)!
-  const level = minutes <= 45 ? '쉬움' : minutes <= 90 ? '보통' : '어려움'
   return <ul className="facts">
-    <li><Icon name="place" />{places}곳</li><li><Icon name="walk" />{distanceLabel(note.meters)}</li>
-    <li><Icon name="clock" />{durationLabel(minutes * 60)}</li><li><Icon name="hill" />{level}</li>
+    <li><Icon name="place" /><span className="sr">장소 </span>{places}곳</li><li><Icon name="walk" /><span className="sr">거리 </span>{distanceLabel(note.meters)}</li>
+    <li><Icon name="clock" /><span className="sr">예상 시간 </span>{durationLabel(minutes * 60)}</li><li><Icon name="hill" /><span className="sr">난이도 </span>{courseLevel(minutes)}</li>
   </ul>
 }
 
