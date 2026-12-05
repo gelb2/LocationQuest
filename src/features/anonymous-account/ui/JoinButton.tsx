@@ -31,7 +31,7 @@ export function JoinButton({ programId, runId, race }: { programId: string; runI
   })
   return <form {...form}>
     {blocked && <p className="distance">{blocked}</p>}
-    <button type="submit" className="wide" disabled={busy}>{busy ? '여는 중' : '참가하기'}</button>
+    <button type="submit" className="wide" disabled={busy}>{busy ? '참가하는 중' : '참가하기'}</button>
     {message && <p role="status">{message}</p>}
   </form>
 }
