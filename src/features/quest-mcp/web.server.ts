@@ -2,8 +2,8 @@
 import 'server-only'
 export {
   aiConnections, answerAuthorization, authorizationMetadata, endAiConnection, issueTokens, mcpConfig, mcpForRequest,
-  questReadScope, readAuthorizationRequest, readForm, registerClient, revokeToken,
+  participantScope, questJoinScope, questReadScope, readAuthorizationRequest, readForm, registerClient, revokeToken,
 } from './server/authorization'
-export { challenge, mcpActor } from './server/access'
+export { challenge, mcpActor, ScopeNeeded } from './server/access'
 export { openly } from './server/open'
 export { handleQuestMcp } from './server/transport'

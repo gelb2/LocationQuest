@@ -6,6 +6,15 @@ import { webOrigin } from '@/shared/server/web-session/origin'
 
 // The authorization server of the game's own accounts for the participant's AI host. [인가 서버](../../../../USER-LLM-CANON.md#인가-서버)
 export const questReadScope = 'quest:read'
+export const questJoinScope = 'quest:join'
+/** The participant resource takes quest:read alone or with quest:join; nothing else (PRD LQ-02). Written in this order. */
+const participantScopes = [questReadScope, questReadScope + ' ' + questJoinScope]
+
+/** The scope as stored and granted, or undefined when it is not one the participant resource takes. */
+export function participantScope(value: string) {
+  const asked = [...new Set(value.split(' ').filter(Boolean))]
+  return participantScopes.find(scope => scope.split(' ').length === asked.length && asked.every(part => scope.split(' ').includes(part)))
+}
 const accessSeconds = 3600
 const refreshSeconds = 30 * 86400
 
@@ -45,7 +54,7 @@ export function authorizationMetadata(config: McpConfig) {
     code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none'],
     revocation_endpoint_auth_methods_supported: ['none'],
-    scopes_supported: [questReadScope],
+    scopes_supported: [questReadScope, questJoinScope],
   }
 }
 
@@ -103,9 +112,9 @@ export async function readAuthorizationRequest(config: McpConfig, search: URLSea
   const challenge = one('code_challenge')
   if (one('code_challenge_method') !== 'S256' || !challenge || !/^[A-Za-z0-9_-]{43}$/u.test(challenge)) return back('invalid_request')
   if (one('resource') !== config.resource) return back('invalid_target')
-  const scope = one('scope') ?? questReadScope
-  if (scope.trim() !== questReadScope) return back('invalid_scope')
-  return { request: { clientId, clientName: client.name, redirectUri, state, challenge, scope: questReadScope } }
+  const scope = participantScope(one('scope') ?? questReadScope)
+  if (!scope) return back('invalid_scope')
+  return { request: { clientId, clientName: client.name, redirectUri, state, challenge, scope } }
 }
 
 /** The participant's answer: a code for the client, or access_denied. */

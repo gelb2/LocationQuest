@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     await requireActor()
     const read = await readAuthorizationRequest(config, new URL(request.url).searchParams)
     if ('redirect' in read) throw new HttpError(400, 'INVALID_REQUEST')
-    return json({ client: read.request.clientName, redirectHost: new URL(read.request.redirectUri).host, scopes: [read.request.scope] })
+    return json({ client: read.request.clientName, redirectHost: new URL(read.request.redirectUri).host, scopes: read.request.scope.split(' ') })
   } catch (error) {
     return errorResponse(error)
   }

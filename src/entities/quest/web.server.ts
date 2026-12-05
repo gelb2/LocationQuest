@@ -7,3 +7,4 @@ export { participantRecord, questRanking, type ParticipantRecord, type RankingEn
 export { courseRace, enterRace, type Runner } from './server/race-repository'
 export { placeOutcomes, type PlaceOutcome } from './server/place-outcomes-repository'
 export { placeSkips, skipReason, type PlaceSkips } from './server/skip-repository'
+export { joinOpenProgram, mcpCourses, nextMission, type McpCourse } from './server/mcp-course-repository'

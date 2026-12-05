@@ -12,9 +12,9 @@
 
 사용자가 자기 AI 호스트에 LocationQuest MCP를 연결하면, AI 호스트는 사용자가 이미 인증한 모델 계정을 사용한다. LocationQuest 서버는 그 모델의 키나 로그인 토큰을 받지 않는다. 사용자는 LocationQuest 계정으로 따로 로그인해 미션 공개 지시의 읽기 권한을 승인한다. 공급자별 외부 연결 지원과 이용 조건, 해당 계정의 실제 청구 방식은 출시 전에 실계정으로 확인한다. [MCP HTTP 인증](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
 
-로컬 실험의 도구는 `get_current_quest_brief` 하나다. 서버는 연결한 본인의 진행 중 미션을 찾아 공개 지시와 촬영 조건만 반환한다. 도구 인수로 사용자 ID나 사진·위치·인증 값을 받지 않는다. 수락·사진 접수·판정·보상 지급은 게임 화면과 기존 게임 서버 경로를 쓴다.
+`get_current_quest_brief`는 연결한 본인의 진행 중 미션을 찾아 공개 지시와 촬영 조건만 반환한다. 코스 도구는 [권한과 도구](#권한과-도구)에 있다. 도구 인수로 사용자 ID나 사진·위치·인증 값을 받지 않는다. 수락·사진 접수·판정·보상 지급은 게임 화면과 기존 게임 서버 경로를 쓴다.
 
-토큰 권한은 [권한과 도구](#권한과-도구)를 따른다. 지금 구현은 `quest:read` 하나만 담은 토큰을 받는다. [추가 과제 A0975·A0979](AUDIT-EXPANSION.md)
+토큰 권한은 [권한과 도구](#권한과-도구)를 따른다. 참가자 리소스는 `quest:read` 하나, 또는 `quest:read quest:join`을 담은 토큰만 받는다. [추가 과제 A0975·A0979](AUDIT-EXPANSION.md)
 
 - `POST /mcp`는 게임 계정 DB의 [인가 서버](#인가-서버)가 발급한 토큰만 받는다. 요청마다 토큰의 리소스 대상·만료·연결·계정을 DB에서 확인하고 그 연결의 계정으로 미션을 찾는다. 원래 내부 계정 UUID나 다른 서비스의 토큰을 보내도 이 서버가 발급하지 않았으면 401이다. 도구 토큰은 일반 게임 세션에 쓸 수 없다. [MCP HTTP 인증](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
 - 여러 프로그램에 진행 중인 미션이 동시에 있으면 도구에서 대상을 추측하지 않는다. 게임에서 확인하라고 알리고 과제 내용을 반환하지 않는다.
@@ -33,14 +33,16 @@
 
 ## 권한과 도구
 
-2026-12-06 조정자가 정한 방향에 따라 [PRD LQ-02·LQ-07](PRD.md#첫-시험-범위)의 권한을 넓혔다. server가 아래 도구를 만든다. 지금 구현된 도구는 `get_current_quest_brief` 하나다. [기획안 3·4절](research/USER-LLM-QUEST-REVIEW.md#3-참가자-내-ai로-퀘스트-받기)
+2026-12-06 조정자가 정한 방향에 따라 [PRD LQ-02·LQ-07](PRD.md#첫-시험-범위)의 권한을 넓혔다. 참가자 리소스의 도구 다섯 개는 구현했다([도구](src/features/quest-mcp/server/course-tools.ts) · [조회](src/entities/quest/server/mcp-course-repository.ts) · [검사](verification/check_mcp_courses.py)). 운영 리소스는 아래 순서로 만든다. [기획안 3·4절](research/USER-LLM-QUEST-REVIEW.md#3-참가자-내-ai로-퀘스트-받기)
 
 | 리소스 | 받는 토큰의 권한 | 도구 |
 | --- | --- | --- |
 | `<게임 주소>/mcp` | `quest:read`, 또는 `quest:read quest:join` | 읽기: `get_current_quest_brief`(있음), `find_courses`, `get_course`, `check_plan`. 참가(`quest:join`이 있을 때): `join_course` |
 | `<게임 주소>/mcp/operator` | `cms:draft` 하나 | `list_places`, `list_place_features`, `list_action_templates`, `preview_draft`, `save_draft` |
 
-- **조합.** 표 밖의 조합, 다른 리소스의 권한이 섞인 토큰은 거절한다. 권한이 모자라면 403 `insufficient_scope`와 필요한 범위를 돌려주고 AI 앱이 추가 승인을 받는다.
+- **조합.** 표 밖의 조합, 다른 리소스의 권한이 섞인 토큰은 거절한다(403). 승인 요청의 범위는 순서와 관계없이 받고 `quest:read quest:join` 순서로 저장한다. `join_course`는 모든 토큰의 도구 목록에 나오고, `quest:join`이 없는 토큰으로 부르면 도구가 돌기 전에 403과 `WWW-Authenticate: … scope="quest:read quest:join", error="insufficient_scope"`를 돌려준다. AI 앱은 그 범위로 다시 승인을 받는다.
+- **읽기 도구가 돌려주는 것.** `find_courses`(지역 9곳·최대 분·난이도·제한 시간 없음·테마로 거름, 10개까지)와 `get_course`는 ID, 이름, 지역, 장소 수, 거리, 예상 시간, 난이도, 제한 시간 없음, 테마별 장소 수, 참가 여부, 게임 주소를 준다. 참가한 코스는 찾은 수·건너뛴 수·남은 수를 더하고, `get_course`는 게임의 코스 화면이 지금 보여 줄 미션의 장소와 제한 시간(분)을 쓰기 없이 읽어 준다. 참가하지 않은 코스의 장소 이름은 주지 않는다. 걸은 길이가 없는 코스(운영 화면에서 만든 코스)는 예상 시간이 없어 시간으로 거르면 빠진다.
+- **`check_plan`.** 아직 시작하지 않은 코스는 코스 카드의 예상 시간을, 진행 중이면 남은 미션의 제한 시간 합(분)을 요청한 분과 비교해 `fits`와 사유(`OVER_TIME`, 다 마치면 `FINISHED`)를 준다. 제한 시간은 앞 장소에서 걷는 시간에 5분을 더한 값이라 그 합은 남은 시간의 위쪽 한계다. 제한 시간이 없는 코스가 진행 중이면 계산하지 않고 `UNTIMED_PARTWAY`를 준다. 남은 미션의 순서별 제한 시간은 웹 실행 역할이 슬롯 순서를 읽지 못해 주지 않는다.
 - **참가.** `join_course`는 지금 참가 API의 함수로 공개 프로그램에 참가만 하고 미션을 발급하지 않는다. 같은 요청에는 같은 답을 준다. 미션 수락은 게임에서 한다. 제한 시간 안에 갈 수 있는지는 휴대폰의 위치로 확인하고, 좌표를 AI 대화로 보내지 않는다. [위치정보 정본](PRIVACY-CANON.md)
 - **값.** 도구가 돌려주는 장소 수·거리·예상 시간·난이도·테마와 게임 주소는 [코스 사실](#코스-사실과-게임-주소)의 값이다. AI가 보낸 이름·숫자는 쓰지 않고 ID로만 받는다. 없는 ID나 규칙 위반은 `UNKNOWN_COURSE`·`UNKNOWN_PLACE`·`UNVERIFIED_FEATURE`·`RULE_FAILED`를 도구 실행 오류(`isError: true`)로 돌려주고 아무것도 쓰지 않는다.
 - **운영 MCP.** 연결 승인은 인증 앱 추가 인증 뒤 30분 안에만 하고, 도구를 부를 때마다 현재 편집 역할을 확인한다. `save_draft`는 CMS와 같은 검사와 미리보기를 지난 초안만 저장하고 출처를 `assist-mcp`와 클라이언트 이름으로 남긴다. 게시·발급 중지·사진 판정·권한 변경 도구는 없다.
@@ -59,8 +61,8 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 
 | 주소 | 하는 일 |
 | --- | --- |
-| `/.well-known/oauth-protected-resource/mcp` | 보호 리소스(`<게임 주소>/mcp`), 인가 서버, 권한 `quest:read` (RFC 9728) |
-| `/.well-known/oauth-authorization-server` | 인가 서버 발견 문서. 승인 코드와 PKCE S256, 비밀 없는 공개 클라이언트, 갱신 토큰 (RFC 8414) |
+| `/.well-known/oauth-protected-resource/mcp` | 보호 리소스(`<게임 주소>/mcp`), 인가 서버, 권한 `quest:read`·`quest:join` (RFC 9728) |
+| `/.well-known/oauth-authorization-server` | 인가 서버 발견 문서. 승인 코드와 PKCE S256, 비밀 없는 공개 클라이언트, 갱신 토큰, 권한 `quest:read`·`quest:join` (RFC 8414) |
 | `POST /api/oauth/register` | AI 호스트가 클라이언트를 등록한다. 돌아갈 주소는 HTTPS 또는 이 컴퓨터의 루프백 HTTP만, 다섯 개까지, 조각(`#`) 없이 정확히 받는다 (RFC 7591) |
 | `GET /api/oauth/authorize` | 클라이언트와 돌아갈 주소를 모르면 400이다. 그 밖의 잘못은 돌아갈 주소로 OAuth 오류를 보낸다. 맞으면 같은 질의로 게임의 연결 화면 `/account/connect`로 보낸다 |
 | `GET·POST /api/oauth/consent` | 연결 화면이 클라이언트 이름, 돌아갈 주소의 호스트, 권한을 읽고, 참가자의 연결·거절을 보낸다. 게임 로그인이 필요하고 POST는 같은 출처만 받는다 |
@@ -72,7 +74,7 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 - **수명.** 승인 코드는 10분에 한 번, 접근 토큰은 1시간, 갱신 토큰은 30일이고 쓸 때마다 새것으로 바뀐다. 이미 쓴 코드나 갱신 토큰이 다시 오면 그 연결을 끊는다. 다른 사람이 먼저 썼을 수 있어서다. [OAuth 2.0 보안 모범 사례](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2)
 - **승인.** 같은 계정이 같은 클라이언트를 다시 승인하면 앞 연결을 끊고 새로 만든다. 닫은 계정의 토큰은 바로 멈춘다.
 - **확인.** MCP 요청마다 토큰의 리소스·만료·연결·계정을 DB에서 확인한다. 저장해 둔 결과를 쓰지 않으므로 철회와 끊기는 다음 요청부터 적용된다. 읽기 도구는 [권한과 도구](#권한과-도구)의 조합을 따른다. 지금 구현은 권한이 정확히 `quest:read`인 토큰만 받고, 조합은 코스 읽기 도구와 함께 넓힌다.
-- **호출 상한.** 도구 호출은 계정마다 1분에 20번이다. 서버 프로세스가 여럿이어도 DB의 같은 칸에서 센다. 클라이언트 등록과 토큰 요청은 통신망마다 한 시간에 30번, 600번이다.
+- **호출 상한.** 도구 호출은 계정마다 1분에 20번이고, `check_plan`은 시간당 60번, `join_course`는 미션 수락과 같은 시간당 200번을 함께 센다. 서버 프로세스가 여럿이어도 DB의 같은 칸에서 센다. 클라이언트 등록과 토큰 요청은 통신망마다 한 시간에 30번, 600번이다.
 - **연결 화면.** [연결 화면](#연결-화면과-내-기록) `/account/connect`는 질의를 그대로 `GET /api/oauth/consent?<질의>`에 보내 `{ client, redirectHost, scopes }`를 받아 보여 주고, 연결·거절을 `POST /api/oauth/consent`에 `{ query: "<질의>", allow: true|false }`로 보낸 뒤 돌려받은 `redirect`로 이동한다. 돌아갈 주소의 호스트를 크게 보여 준다. 로그인하지 않았으면 401이다.
 
 [MCP 검사](verification/check_mcp_lab.py)는 일회용 앱에서 발견 문서, 등록 주소 검사, 승인·거절, PKCE와 코드 재사용, 갱신 회전과 재사용, 호스트 철회와 게임에서 끊기, 만료·닫은 계정·추가 권한, 헤더 밖 토큰과 게임 API 재사용, 공식 SDK 조회, 호출 상한, 해시만 저장과 로그 미노출, 게임 DB 쓰기 0건을 확인한다.

@@ -576,3 +576,13 @@ macOS가 WebKit의 화면·GPU 프로세스를 브라우저의 자식이 아니�
 | [릴리스 스크립트](../.agents/team/release.sh)가 새 번호나 실행 권한 변경이 있으면 main 병합 전에 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <main 판본>`을 실행한다. 변수가 없으면 HELD, 실패하면 main 전에 멈춘다. `migrate.yml`을 지웠다. | [릴리스 시험](../verification/check_team_release.py)의 가짜 `vercel`로 보류, 실패(도구의 거절 문구 출력), 직접 적용한 판본, 적용→PR→배포 순서, 실행 권한만 바뀐 경우, 판본 없는 보류 해제를 확인했고 가짜 소유자 주소의 비밀번호가 출력에 없었다. |
 | [서버 시작 훅](../src/instrumentation.ts)이 요청을 받기 전에 `LQ_NEON_*`을 프로세스 환경에서 지운다. | [소유자 변수 검사](../verification/check-owner-variables.mjs): 훅이 `LQ_NEON_*`만 지우고 `DATABASE_URL`은 남기며, `src`에서 이 변수를 읽는 파일은 훅뿐이고, 운영 명령은 소유자 연결 모듈로만 읽으며, 빌드에 `instrumentation.js`가 있다. [빌드 검사](../verification/check-private-build.mjs)의 합성 값 목록에 `LQ_NEON_*` 다섯 개를 넣었다. |
 | 인프라·운영 보안 정본, 조정자 안내, 운영 DB 변경·코스 등록 스킬, 운영자 안내서의 첫 최고관리자 등록, 키 관리 정본을 새 절차로 고치고 SQL 편집기·GitHub 비밀값 경로를 이전 경로로 돌렸다. Mac Storage Guardian 정리 목록을 [로컬 산출물 보관](../INFRASTRUCTURE-MIGRATION-CANON.md#mac-storage-guardian-정리-목록)에 넣었다. | `check:docs` 통과. 실제 `vercel env run`은 실행하지 않았다(운영 변수를 읽는다). |
+
+## 참가자 AI 코스 도구 (기획안 S3·S4)
+
+2026-12-06. product가 넣은 PRD LQ-02(#247)의 권한 범위를 따라 만들었다. 규칙은 [권한과 도구](../USER-LLM-CANON.md#권한과-도구)에 적었다. 사용자 지시로 MCP 연동을 따로 기술 검토하는 동안 이 변경은 배포하지 않는다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| 참가자 리소스가 `quest:read` 또는 `quest:read quest:join` 토큰을 받는다. 승인 요청 범위는 순서와 관계없이 받고 그 순서로 저장한다. 연결 화면의 `scopes`가 권한마다 한 항목이다. 발견 문서 두 곳이 `quest:join`을 알린다. | [MCP 검사](../verification/check_mcp_lab.py): 두 순서 모두 연결 화면으로 가고 `scopes`가 `["quest:read", "quest:join"]`, `quest:join` 하나와 `quest:read cms:draft`는 `invalid_scope`, `quest:read cms:draft` 토큰은 403. 공식 SDK가 도구 다섯 개와 읽기 표시를 본다. |
+| [도구](../src/features/quest-mcp/server/course-tools.ts) `find_courses`·`get_course`·`check_plan`·`join_course`와 [조회](../src/entities/quest/server/mcp-course-repository.ts). 값은 [코스 사실](../src/entities/quest/course-facts.ts). `join_course`는 `quest:join`이 없으면 도구가 돌기 전에 403과 필요한 범위. 미션 수락과 같은 시간당 상한, `check_plan`은 시간당 60번. | [코스 도구 검사](../verification/check_mcp_courses.py): 코스 카드와 같은 장소 수·주소, 참가 전 장소 이름 없음, 없는 ID `UNKNOWN_COURSE`, 이름을 ID로 보낸 요청 거절, 걸은 길이 없는 코스의 제한 시간 합 비교, 읽기 토큰의 참가 403과 `scope="quest:read quest:join"`, 참가 두 번에 참가 행 1개·미션 0건, 참가 뒤 다음 미션 장소. 로컬 운영 빌드의 `check-web` 웹 단계 통과. |
+| [돌아올 주소](../src/shared/server/web-session/return-path.ts)가 `/account/connect?<질의>`를 받는다(product 요청). | 로그인 뒤 연결 화면으로 돌아온다. |

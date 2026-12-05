@@ -48,7 +48,7 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     status, _, body = request("GET", "/.well-known/oauth-authorization-server")
     server = json.loads(body)
     assert status == 200 and server["issuer"] == origin and server["code_challenge_methods_supported"] == ["S256"]
-    assert server["token_endpoint_auth_methods_supported"] == ["none"] and server["scopes_supported"] == [SCOPE]
+    assert server["token_endpoint_auth_methods_supported"] == ["none"] and server["scopes_supported"] == [SCOPE, "quest:join"] and resource["scopes_supported"] == [SCOPE, "quest:join"]
     assert all(server[key].startswith(origin + "/api/oauth/") for key in ("authorization_endpoint", "token_endpoint",
                                                                           "registration_endpoint", "revocation_endpoint"))
     status, response_headers, _ = call()
@@ -84,13 +84,18 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     verifier = token_urlsafe(48)
     assert request("GET", "/api/oauth/authorize?" + authorize_query(verifier, redirect_uri="http://127.0.0.1:1/other"))[0] == 400
     assert request("GET", "/api/oauth/authorize?" + authorize_query(verifier, client_id="lqc_" + "x" * 32))[0] == 400
-    for overrides, error in (({"resource": "http://outside.invalid/mcp"}, "invalid_target"), ({"scope": "quest:read quest:join"}, "invalid_scope"),
+    for overrides, error in (({"resource": "http://outside.invalid/mcp"}, "invalid_target"), ({"scope": "quest:join"}, "invalid_scope"), ({"scope": "quest:read cms:draft"}, "invalid_scope"),
                              ({"code_challenge_method": "plain"}, "invalid_request"), ({"response_type": "token"}, "unsupported_response_type")):
         back = parse_qs(urlsplit(location(request("GET", "/api/oauth/authorize?" + authorize_query(verifier, **overrides)))).query)
         assert back["error"] == [error] and back["state"] == ["state-1"], (overrides, back)
     # A good request goes to the game's connect screen with the same query.
     query_string = authorize_query(verifier)
     assert location(request("GET", "/api/oauth/authorize?" + query_string)) == origin + "/account/connect?" + query_string
+    # Reading with joining is the other scope the participant resource takes, in either order; the consent screen lists both.
+    for scope in ("quest:read quest:join", "quest:join quest:read"):
+        joining = authorize_query(verifier, scope=scope)
+        assert location(request("GET", "/api/oauth/authorize?" + joining)) == origin + "/account/connect?" + joining
+        assert json.loads(request("GET", "/api/oauth/consent?" + joining, Cookie=game_cookie)[2])["scopes"] == ["quest:read", "quest:join"]
 
     def consent(query_string, allow, cookie=game_cookie, source=origin):
         status, _, body = request("POST", "/api/oauth/consent", json.dumps({"query": query_string, "allow": allow}),
@@ -154,7 +159,8 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
         }))
         try {
           const { tools } = await client.listTools()
-          assert.deepEqual(tools.map(t => t.name), ['get_current_quest_brief'])
+          assert.deepEqual(tools.map(t => t.name), ['get_current_quest_brief', 'find_courses', 'get_course', 'check_plan', 'join_course'])
+          assert.deepEqual(tools.map(t => t.annotations.readOnlyHint), [true, true, true, true, false])
           assert.equal(tools[0].annotations.readOnlyHint, true)
           const result = await client.callTool({ name: tools[0].name, arguments: {} })
           assert.equal(result.isError, undefined)
@@ -177,10 +183,10 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     for path in ("/api/quests/" + issue, "/api/me/record", "/api/me/photos", "/api/admin/place-submissions"):
         assert request("GET", path, Authorization="Bearer " + token)[0] == request("GET", path)[0] != 200, path
 
-    # A grant with more than quest:read is refused by the read-only tool; an expired token and a closed account stop.
+    # A grant with a scope the participant resource does not take is refused; an expired token and a closed account stop.
     digest = lambda value: sha256(value.encode()).hexdigest()
     grant = query(f"SELECT grant_id FROM mcp_tokens WHERE token_digest = '\\x{digest(token)}'")
-    query(f"UPDATE mcp_grants SET scope = 'quest:read quest:join' WHERE grant_id = '{grant}'")
+    query(f"UPDATE mcp_grants SET scope = 'quest:read cms:draft' WHERE grant_id = '{grant}'")
     status, response_headers, _ = call(token)
     assert status == 403 and 'error="insufficient_scope"' in response_headers["www-authenticate"]
     query(f"UPDATE mcp_grants SET scope = '{SCOPE}' WHERE grant_id = '{grant}'")

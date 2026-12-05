@@ -5,6 +5,9 @@ import { z } from 'zod'
 import { currentQuestBrief } from '@/entities/quest/web.server'
 import { HttpError } from '@/shared/http/response'
 import { limitRequests } from '@/shared/server/request-limit'
+import { ScopeNeeded } from './access'
+import { questJoinScope, questReadScope, type McpConfig } from './authorization'
+import { registerCourseTools } from './course-tools'
 
 const maxRequestBytes = 8192
 
@@ -37,13 +40,20 @@ async function readPayload(request: Request) {
   }
 }
 
-export async function handleQuestMcp(request: Request, accountId: string) {
+export async function handleQuestMcp(request: Request, config: McpConfig, actor: { accountId: string; scope: string }) {
+  const { accountId } = actor
   const parsedBody = await readPayload(request)
-  // The local read-only tool needs neither transport sessions nor a message batch.
+  // The tools need neither transport sessions nor a message batch.
   if (Array.isArray(parsedBody)) throw new HttpError(400, 'MCP_BATCH_UNSUPPORTED')
+  const calling = parsedBody?.method === 'tools/call' ? String(parsedBody?.params?.name ?? '') : undefined
+  // Joining needs quest:join: the host gets 403 with the scope to ask the participant for, and nothing is written.
+  if (calling === 'join_course' && !actor.scope.split(' ').includes(questJoinScope)) throw new ScopeNeeded(questReadScope + ' ' + questJoinScope)
   // Counted per account in the database, so every server process shares the count.
-  if (parsedBody?.method === 'tools/call') await limitRequests('mcp_read', accountId)
-  const server = new McpServer({ name: 'locationquest', version: '0.1.0' })
+  if (calling !== undefined) await limitRequests('mcp_read', accountId)
+  if (calling === 'check_plan') await limitRequests('mcp_plan', accountId)
+  // Joining shares the hourly count of mission acceptance in the game.
+  if (calling === 'join_course') await limitRequests('accept', accountId)
+  const server = new McpServer({ name: 'locationquest', version: '0.2.0' })
   server.registerTool('get_current_quest_brief', {
     title: '진행 중인 미션 읽기',
     description: '연결된 참가자의 진행 중인 미션에서 공개 문구와 촬영점 안내만 읽습니다.',
@@ -63,6 +73,7 @@ export async function handleQuestMcp(request: Request, accountId: string) {
       content: [{ type: 'text', text: [result.place, result.instructions, '촬영 지점 · ' + result.photoPoint].join('\n') }],
     }
   })
+  registerCourseTools(server, config.origin, accountId)
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
