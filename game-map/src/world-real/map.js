@@ -14,6 +14,7 @@ import { frameShot, lightShot, nearShot } from './director.js';
 import { frameBudget } from './frame-budget.js';
 import { makeRouteLine } from './route-line.js';
 import { buildScene } from './scene.js';
+import { buildTileWorld } from './tile-world.js';
 import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { sceneLifetime } from '../webgl-resources.js';
@@ -43,13 +44,14 @@ async function firstFrame(renderer, world, camera) {
   }
 }
 
-export async function makeMappedWorld(stage, data, select, signal, time, ring) {
+/** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens. */
+export async function makeMappedWorld(stage, data, select, signal, time, ring, tiles) {
   // Width only shapes the framing. Every screen starts with the same detail; the frame budget lowers it by measurement.
   const narrow = stage.clientWidth < 660;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const view = new URLSearchParams(location.search);
   const reflection = view.get('reflection') !== 'sky';
-  const ground = groundSampler(data.elevation);
+  let ground = tiles ? undefined : groundSampler(data.elevation);
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   const lifetime = sceneLifetime();
   lifetime.defer(() => {
@@ -65,35 +67,58 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring) {
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.domElement.setAttribute('aria-label', '3D 지형');
-    const world = await buildScene(renderer, data, { reflection, ground, lifetime, signal, time });
+    const opening = data.manifest.focus ?? data.manifest.bounds, middle = [(opening[0] + opening[2]) / 2, (opening[1] + opening[3]) / 2];
+    const world = tiles
+      ? await buildTileWorld(renderer, { ...tiles, start: [middle[0], 0, middle[1]] }, { reflection, lifetime, signal, time })
+      : await buildScene(renderer, data, { reflection, ground, lifetime, signal, time });
     signal?.throwIfAborted();
+    if (tiles) {
+      ground = world.ground;
+      world.places(data.places.landmarks);
+      const spot = data.places.landmarks.find(place => place.id === 'mission');
+      await world.opening(new THREE.Vector3(...(spot ? [spot.point[0], 0, spot.point[1]] : [middle[0], 0, middle[1]])), Boolean(spot));
+      // The places' heights come from the tiles now that the ground under them has arrived.
+      for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
+    }
     const measured = name => view.get('measure') === '1' ? view.get(name) : null;
     const still = view.get('still') === '1', street = measured('street'), given = measured('eye')?.split(',').map(Number);
 
     let active, dirty = true, last = 0, close, measure;
     let captionPlace = '전체', captionCamera = '전체', captionLight = '낮';
     const labelSample = () => measure?.setView([captionPlace, captionCamera, captionLight].join(' · '));
-    const buildingAt = areaIndex(data.structures.buildings);
+    const buildingAt = tiles ? undefined : areaIndex(data.structures.buildings);
     const space = {
-      ground, surface: world.roadAt, wet: world.wet, leafAt: world.leafAt, posts: world.posts, walls: world.walls,
-      topAt(x, z) {
+      ground, surface: world.roadAt, wet: world.wet, leafAt: world.leafAt,
+      // Tiles bring their posts and walls as they arrive.
+      get posts() { return world.posts; }, get walls() { return world.walls; },
+      topAt: tiles ? world.topAt : (x, z) => {
         const building = buildingAt(x, z);
         return building ? world.tops.get(building.id) ?? building.baseY + building.heightM : -Infinity;
       },
     };
+    /** The stage seen from a tile, in its own metres. */
+    const shifted = ([ox, oz]) => ({
+      ground: (x, z) => ground(x + ox, z + oz), surface: (x, z) => world.roadAt(x + ox, z + oz), wet: (x, z) => world.wet(x + ox, z + oz),
+      leafAt: (x, z) => world.leafAt(x + ox, z + oz), topAt: (x, z) => world.topAt(x + ox, z + oz),
+      posts: world.posts.map(([x, z]) => [x - ox, z - oz]), walls: world.walls.map(path => path.map(([x, z]) => [x - ox, z - oz])),
+    });
     const shots = shotsIn(data.manifest);
     // The camera stays over the region. Around it the map is drawn as far as the fog lets anything be seen.
     const cameras = mappedCamera(renderer.domElement, data.manifest.focus ?? data.manifest.bounds, {
-      narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0),
+      narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0), free: Boolean(tiles),
       roofAt: space.topAt,
       shot(place) {
-        const { x, y, z } = place, away = ({ point }) => Math.hypot(point[0] - x, point[1] - z);
-        const own = shots.find(({ point }) => Math.hypot(point[0] - x, point[1] - z) < 1), rank = item => away(item) - (own && item.name === own.name && item.number === own.number ? 100 : 0);
-        const near = world.subjects.filter(item => away(item) < item.reach).sort((a, b) => rank(a) - rank(b));
+        // On a map of tiles the subjects and their shots are worked out in the metres of the tile that holds the place.
+        const { subjects, offset: [ox, oz] } = tiles ? world.subjectsAt(place.x, place.z) : { subjects: world.subjects, offset: [0, 0] };
+        const stage = tiles ? shifted([ox, oz]) : space, x = place.x - ox, y = place.y, z = place.z - oz;
+        const away = ({ point }) => Math.hypot(point[0] - x, point[1] - z);
+        const own = shots.find(({ point }) => Math.hypot(point[0] - place.x, point[1] - place.z) < 1), rank = item => away(item) - (own && item.name === own.name && item.number === own.number ? 100 : 0);
+        const near = subjects.filter(item => away(item) < item.reach).sort((a, b) => rank(a) - rank(b));
         // A gate has two fronts.
-        const shot = near.filter(item => item.point === near[0].point).map(item => nearShot(space, item, { narrow, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
+        const found = near.filter(item => item.point === near[0].point).map(item => nearShot(stage, item, { narrow, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
+        const shot = found && { ...found, eye: [found.eye[0] + ox, found.eye[1], found.eye[2] + oz], target: [found.target[0] + ox, found.target[1], found.target[2] + oz] };
         close = shot;
-        return shot ?? { eye: frameShot(space, [x, y, z], { narrow }), target: [x, y, z] };
+        return shot ?? { eye: frameShot(space, [place.x, y, place.z], { narrow }), target: [place.x, y, place.z] };
       },
       changed() { dirty = true; measure?.reset(); },
     });
@@ -114,8 +139,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring) {
     lifetime.defer(route.dispose);
     const beacon = makeBeacon(world.scene, world.roadAt);
     lifetime.defer(beacon.dispose);
-    const markers = makeMarkers(stage, data.places.landmarks, select);
-    lifetime.defer(markers.dispose);
+    let markers = makeMarkers(stage, data.places.landmarks, select);
+    lifetime.defer(() => markers.dispose());
     // The surroundings are built in what is left of each frame, and not while the eye comes down to a place.
     let closed = false, growing = true;
     lifetime.defer(() => { closed = true; });
@@ -129,7 +154,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring) {
       measure = measureRendering(stage, renderer, reflection ? '평면 반사' : '하늘 반사');
       // Measuring tools read the triangles of each mesh and where the camera is from here.
       window.__scene = world.scene;
-      window.__view = () => ({ position: cameras.camera.position.toArray(), target: cameras.target.toArray(), zoom: cameras.camera.zoom });
+      window.__timings = () => world.timings?.();
+      window.__view = () => ({ position: cameras.camera.position.toArray(), target: cameras.target.toArray(), zoom: cameras.camera.zoom, ...world.count?.() });
       labelSample();
       lifetime.defer(measure.destroy);
     }
@@ -160,7 +186,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring) {
       cameras.update(now);
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
       if (dirty || !reduced) draw(now);
-      if (growing && !cameras.flying) {
+      if ((growing || tiles) && !cameras.flying) {
         if (gap > growMargin.late) [margin, onTime] = [Math.min(growMargin.most, margin + growMargin.wider), 0];
         else if (++onTime >= growMargin.run) [margin, onTime] = [Math.max(growMargin.least, margin - growMargin.narrower), 0];
         // A device that never has time to spare still builds a step every half second.
@@ -216,6 +242,19 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring) {
         labelSample();
       },
       zoom: cameras.zoom,
+      /** On a map of tiles: shows another neighbourhood and its places without opening the map again. */
+      moveTo(places, [x, z]) {
+        markers.dispose();
+        world.places(places);
+        for (const place of places) if (place.point) place.baseY = ground(...place.point);
+        markers = makeMarkers(stage, places, select);
+        active = undefined;
+        close = undefined;
+        beacon.hide();
+        cameras.moveTo([x, z]);
+        relight();
+      },
+      tiled: Boolean(tiles),
       refresh() { dirty = true; },
       route(points) {
         route.show(points);

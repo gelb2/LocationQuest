@@ -50,8 +50,10 @@ const blade = { width: 40, height: 204, columns: 25, rows: 5 };
 
 /** Signs that stick out of a wall carry the name one syllable below the other. */
 function bladeMaterial(names) {
+  // As tall as the rows of names in it, like the sign picture; the coordinates of each blade count from the top of a 1024 square.
   const ratio = 1, canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 1024 * ratio;
+  canvas.width = 1024 * ratio;
+  canvas.height = Math.max(1, Math.ceil(names.length / blade.columns)) * blade.height * ratio;
   const ctx = canvas.getContext('2d');
   ctx.scale(ratio, ratio);
   ctx.textAlign = 'center';
@@ -68,6 +70,8 @@ function bladeMaterial(names) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
+  map.repeat.set(1, 1024 / canvas.height);
+  map.offset.set(0, 1 - 1024 / canvas.height);
   return calm(new THREE.MeshStandardMaterial({ name: 'Blade signs', map, roughness: .6, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0 }));
 }
 

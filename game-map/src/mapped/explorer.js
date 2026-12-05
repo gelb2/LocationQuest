@@ -1,6 +1,8 @@
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { dayTimeNow, dayTimes } from './day-time.js';
-import { loadMappedRing, loadMappedScene, withRing } from './load-scene.js';
+import { loadMappedRing, loadMappedScene, loadRegionPlaces, withRing } from './load-scene.js';
+import { loadTileIndex } from './load-tiles.js';
+import { tileFrame } from './tile-index.js';
 import { addSpots, nextStep } from './next-step.js';
 import { regionFor, regions } from './regions.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
@@ -37,6 +39,9 @@ export function startMappedExplorer(configuration) {
   const light=element('light'), detail=element('close-view'), station=element('follow');
   const buttons=[...document.querySelectorAll('.modes button')];
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
+  // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
+  let lite, full, tileIndex, opened;
+  const indexed=loadTileIndex(import.meta.env.BASE_URL).catch(error=>{console.error(error);return null;});
   let live, watch, network, goal, walked;
   const locate=element('locate');
   let time=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):dayTimeNow();
@@ -62,7 +67,8 @@ export function startMappedExplorer(configuration) {
     const list=document.createElement('select');
     list.setAttribute('aria-label','지도 구역');
     list.append(...regions.map(({id,title})=>new Option(title,id,false,id===region.id)));
-    list.addEventListener('change',()=>location.assign('?'+new URLSearchParams({view:mode??loading??'3d',region:list.value})));
+    // On the map of tiles a region is a shortcut to its neighbourhood. The 2D map opens it anew.
+    list.addEventListener('change',()=>renderer?.tiled?moveRegion(list.value):location.assign('?'+new URLSearchParams({view:mode??loading??'3d',region:list.value})));
     document.querySelector('.stage-title h1').replaceChildren(list);
     document.querySelector('.stage').setAttribute('aria-label',region.title+' 게임 지도');
     document.title=region.title+' 게임 지도 · LocationQuest';
@@ -75,6 +81,39 @@ export function startMappedExplorer(configuration) {
       loaded=undefined;throw error;
     });
     return await loaded;
+  }
+
+  /** The places of a region for the map of tiles, and its frame. */
+  async function placesData(id) {
+    await settled;
+    lite ??= {};
+    lite[id] ??= loadRegionPlaces(import.meta.env.BASE_URL+'data/'+id+'/').catch(error=>{
+      delete lite[id];throw error;
+    });
+    return await lite[id];
+  }
+
+  /** Shows another region's neighbourhood on the map of tiles, without opening the map again. */
+  async function moveRegion(id) {
+    const next=regions.find(item=>item.id===id), ticket=generation;
+    if(!next||!renderer?.tiled)return;
+    const found=await placesData(id);
+    if(ticket!==generation||!renderer?.tiled)return;
+    const [dx,dz]=tileFrame(tileIndex,opened).shift(id), moved=place=>place.point?{...place,point:[place.point[0]+dx,place.point[1]+dz]}:place;
+    const kept=data.places.landmarks.filter(place=>place.live||place.id==='mission');
+    region=next;
+    data={...found,places:{...found.places,landmarks:[...kept,...found.places.landmarks.map(moved)]}};
+    const [west,north,east,south]=found.manifest.focus??found.manifest.bounds;
+    renderer.moveTo(data.places.landmarks,[(west+east)/2+dx,(north+south)/2+dz]);
+    selected=-1;goal=undefined;walked=undefined;network=undefined;loaded=undefined;ringLoaded=undefined;full=undefined;
+    stops.replaceChildren();stopButtons=[];printStops();
+    showRegion();
+    const address=new URLSearchParams(location.search);
+    address.set('region',id);address.delete('spot');address.delete('name');
+    history.replaceState(null,'','?'+address);
+    // 받침이 있는 이름 뒤에는 '으로'를 붙인다. ㄹ 받침은 '로'다.
+    const last=next.title.charCodeAt(next.title.length-1)-0xac00, tail=last>=0&&last<11172&&last%28&&last%28!==8?'으로':'로';
+    status.textContent=next.title+tail+' 옮겼습니다.';
   }
 
   /** The surroundings of the region, or nothing if they cannot be read. The region shows without them. */
@@ -119,7 +158,12 @@ export function startMappedExplorer(configuration) {
     const from=live?.self.point, to=(goal??live?.mission)?.point;
     if(!renderer||!from||!to)return;
     if(!walked||Math.hypot(from[0]-walked.from[0],from[1]-walked.from[1])>8){
-      network ??=walkingNetwork(data.mobility,data.street.crosswalks);
+      // The map of tiles reads the streets of the region it opened with when a walk is first asked for.
+      if(!data.mobility&&region.id!==opened)return;
+      if(!data.mobility&&!full){full=sceneData().then(scene=>{full=scene;guide();},()=>{});return;}
+      const streets=data.mobility?data:full;
+      if(!streets?.mobility)return;
+      network ??=walkingNetwork(streets.mobility,streets.street.crosswalks);
       walked={from:[...from],...walkingRoute(network,from,to)};
     }
     renderer.route(walked.points);
@@ -167,7 +211,14 @@ export function startMappedExplorer(configuration) {
     const opening=next==='2d'?import('../pixel-real/map.js'):import('../world-real/map.js');
     opening.catch(()=>{});
     try {
-      data ??=await sceneData();
+      // `tiles=0` opens the region alone, as before the tiles, for comparing the two.
+      tileIndex ??= next==='3d'&&configuration.get('tiles')!=='0' ? await indexed : null;
+      const tiled=next==='3d'&&Boolean(tileIndex);
+      // A region's places carry over from one view to the other; each view keeps its own copy of the region.
+      if(tiled?!data?.lite:data?.lite){data=undefined;live=undefined;}
+      // A new map of tiles is laid out around the region shown now.
+      if(tiled&&!data)opened=region.id;
+      data ??=tiled?await placesData(opened):await sceneData();
       if(!live){
         const step=await upcoming, {spot}=step;
         if(spot&&!configuration.has('spot')){configuration.set('spot',spot.latitude+','+spot.longitude);configuration.set('name',step.title);}
@@ -179,7 +230,9 @@ export function startMappedExplorer(configuration) {
       const module=await opening;
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
-      candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,signal) : module.makeMappedWorld(mount,data,select,signal,time,ringData(data)));
+      candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,signal)
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,time,undefined,{index:tileIndex,region:opened,base:import.meta.env.BASE_URL})
+        : module.makeMappedWorld(mount,data,select,signal,time,ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(time);
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
