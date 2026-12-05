@@ -20,6 +20,9 @@
       "kind": "다리",
       "entrance": "옆에서 다리와 하천이 함께 보이게",
       "record": "bridge/118",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120675/fileData.do"
+      },
       "latitude": 37.396322,
       "longitude": 127.228721,
       "address": "경기도 광주시",
@@ -64,6 +67,9 @@
       "kind": "보건진료소",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161011000102720023",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.392615,
       "longitude": 127.229463,
       "address": "경기도 광주시",
@@ -86,6 +92,9 @@
       "kind": "행정복지센터",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161011000102490002",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.389112,
       "longitude": 127.229709,
       "address": "경기도 광주시",
@@ -97,6 +106,9 @@
       "kind": "다리",
       "entrance": "옆에서 다리와 하천이 함께 보이게",
       "record": "bridge/121",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120675/fileData.do"
+      },
       "latitude": 37.388841,
       "longitude": 127.233401,
       "address": "경기도 광주시",

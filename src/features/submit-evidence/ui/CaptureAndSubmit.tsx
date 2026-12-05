@@ -24,8 +24,13 @@ function approach(coords: GeolocationCoordinates, spot: Spot) {
 
 const unlocated = '위치 없이 찍습니다. 사진을 제출하면 운영자가 확인합니다.'
 
-/** `answer` is what the participant said about sending the position. A first camera waits for that answer. */
-export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { issueId: string; spot: Spot; action: string; answer: LocationAnswer }) {
+/**
+ * `answer` is what the participant said about sending the position. A first camera waits for that answer.
+ * A mission that is `untimed` has no deadline, so its receipt does not say it came in time.
+ */
+export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed = false }: {
+  issueId: string; spot: Spot; action: string; answer: LocationAnswer; untimed?: boolean
+}) {
   const router = useRouter()
   const answer = useRef(saved)
   const source = useRef<HTMLVideoElement>(null)
@@ -241,7 +246,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { iss
   }
 
   if (receipt) return <p role="status">
-    기한 내 사진 접수 · <time dateTime={receipt.acceptedAt}>{formatQuestTime(receipt.acceptedAt)}</time>
+    {untimed ? '사진 접수' : '기한 내 사진 접수'} · <time dateTime={receipt.acceptedAt}>{formatQuestTime(receipt.acceptedAt)}</time>
   </p>
   return <section className={camera || photo ? 'capture shooting' : 'capture'} aria-label="사진 인증">
     {(camera || photo) && <p className="order">{action}</p>}

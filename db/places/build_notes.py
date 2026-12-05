@@ -44,13 +44,13 @@ if __name__ == "__main__":
                      f"start: {{ latitude: {places[0]['latitude']}, longitude: {places[0]['longitude']} }} }},\n")
         middle = {key: sum(place[key] for place in places) / len(places) for key in ("latitude", "longitude")}
         region = min(REGIONS, key=lambda name: metres(middle, dict(zip(("latitude", "longitude"), REGIONS[name]))))
-        notes[-1] = notes[-1].replace(" },\n", f", region: '{region}' }},\n")
+        notes[-1] = notes[-1].replace(" },\n", f", region: '{region}'{', untimed: true' if area['course'].get('timeLimit') is False else ''} }},\n")
         for place in places:
             maps[place["name"]] = f"['{(place.get('osm') or place['record']).replace('/', '-')}', {place['latitude']}, {place['longitude']}]"
     head = "// Written by db/places/build_notes.py\n"
     (ROOT / "src/entities/quest/course-notes.ts").write_text(
         head + "import type { Spot } from './distance'\n\n"
-        "export const courseNotes: Record<string, { map: string; runId: string; meters: number; cover: string; start: Spot; region: string }> = {\n" + "".join(notes) + "}\n\n"
+        "export const courseNotes: Record<string, { map: string; runId: string; meters: number; cover: string; start: Spot; region: string; untimed?: true }> = {\n" + "".join(notes) + "}\n\n"
         "export const courseRegions: Record<string, { left: number; top: number }> = {\n"
         + "".join(f"  '{name}': {{ left: {on_map(at)['left']}, top: {on_map(at)['top']} }},\n" for name, at in REGIONS.items()) + "}\n\n"
         "/** The picture of the city map and the latitude and longitude its middle and edges stand for. */\n"

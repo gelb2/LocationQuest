@@ -13,7 +13,7 @@ import { WayThere } from '@/entities/quest/way-there'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { Icon } from '@/shared/ui/Icon'
 import { cue } from '@/shared/ui/sound'
-import { durationLabel } from '@/shared/ui/quest-time'
+import { limitLabel, timeLimited } from '@/shared/ui/quest-time'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
 
@@ -38,7 +38,8 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
   const point = first ? spots[0] : retrying ? spots[1] : undefined
   const [checked, setChecked] = useState<number | null>(null)
   const meters = point ? metersTo(point, reading) ?? checked : null
-  const tooFar = (distance: number) => current.outcome === 'offer' && walkMinutes(distance) * 60 > current.offer.durationSeconds
+  const limited = current.outcome === 'offer' && timeLimited(current.offer.durationSeconds)
+  const tooFar = (distance: number) => limited && walkMinutes(distance) * 60 > current.offer.durationSeconds
   const arrived = meters !== null && meters <= approvalRadius
   const far = meters !== null && tooFar(meters)
 
@@ -50,7 +51,7 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
 
   /** A mission that runs out comes back only once, so the first tap checks that the place can be reached in time. */
   async function checkAndAccept() {
-    if (point && meters === null && !unanswered.current) {
+    if (limited && point && meters === null && !unanswered.current) {
       setPending(true)
       setMessage('')
       const here = await roughPosition()
@@ -120,7 +121,7 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
       <MissionMap key={current.offer.place} place={current.offer.place} entrance={current.offer.entrance} spot={point} />
       <h2>{current.offer.place}</h2>
       <p className="order">{current.offer.action}</p>
-      <ul className="facts"><li><Icon name="clock" />제한 시간 {durationLabel(current.offer.durationSeconds)}</li></ul>
+      <ul className="facts"><li><Icon name="clock" />{limitLabel(current.offer.durationSeconds)}</li></ul>
       {current.offer.retry && <p>놓친 미션이라 이번이 마지막입니다.</p>}
       {point && following && <Distance reading={reading} meters={meters}>{far && '제한 시간 안에 도착할 수 없습니다. 가까이 간 뒤 수락하세요.'}</Distance>}
       {far && point && <WayThere place={current.offer.place} spot={point} />}

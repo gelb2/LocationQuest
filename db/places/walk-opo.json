@@ -20,6 +20,9 @@
       "kind": "도서관",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161011400102530003",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.369428,
       "longitude": 127.231721,
       "address": "경기도 광주시",
@@ -31,6 +34,9 @@
       "kind": "다리",
       "entrance": "옆에서 다리와 하천이 함께 보이게",
       "record": "bridge/134",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120675/fileData.do"
+      },
       "latitude": 37.371758,
       "longitude": 127.229415,
       "address": "경기도 광주시",
@@ -53,6 +59,9 @@
       "kind": "다리",
       "entrance": "옆에서 다리와 하천이 함께 보이게",
       "record": "bridge/138",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120675/fileData.do"
+      },
       "latitude": 37.371863,
       "longitude": 127.22401,
       "address": "경기도 광주시",
@@ -75,6 +84,9 @@
       "kind": "마을회관",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161011800100620005",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.367669,
       "longitude": 127.225036,
       "address": "경기도 광주시",

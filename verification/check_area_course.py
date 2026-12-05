@@ -1,4 +1,5 @@
 """Register the recorded area places and course through the product's publication functions."""
+from collections import Counter
 import json
 from pathlib import Path
 import subprocess
@@ -6,6 +7,34 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+STOP_LIST = "https://www.data.go.kr/data/15067528/fileData.do"
+
+
+def check_source_urls(query, areas):
+    """Each registered place points to its own record. Migration 033 puts back what an older registration left on the stop list."""
+    wanted = {}
+    for area in areas:
+        for place in area["places"]:
+            if "record" in place:
+                wanted[place["record"]] = {**area["source"], **place.get("source", {})}["url"]
+    listed = "\n".join(f"{kind}|{url}|{n}" for (kind, url), n in sorted(Counter((record.split("/")[0], url) for record, url in wanted.items()).items()))
+    by_kind = ("SELECT split_part(external_id, '/', 1), url, count(DISTINCT external_id) FROM place_sources "
+               "WHERE provider = '국토교통부·경기도 광주시' GROUP BY 1, 2 ORDER BY 1, 2")
+    assert query(by_kind) == listed and f"bus|{STOP_LIST}|" in listed and STOP_LIST not in listed.replace(f"bus|{STOP_LIST}", ""), query(by_kind)
+    rows = ("SELECT count(*), md5(string_agg(source_id || coalesce(url, ''), ',' ORDER BY source_id)), "
+            "(SELECT md5(string_agg(place_id || ' ' || current_public_version_id, ',' ORDER BY place_id)) FROM places), "
+            "(SELECT md5(string_agg(run_id || ' ' || course_version, ',' ORDER BY run_id)) FROM course_runs) FROM place_sources")
+    saved = query(rows)
+    moved = query(f"WITH moved AS (UPDATE place_sources SET url = '{STOP_LIST}' WHERE provider = '국토교통부·경기도 광주시' "
+                  "AND external_id NOT LIKE 'bus/%' RETURNING 1) SELECT count(*) FROM moved")
+    assert int(moved) == sum(not record.startswith("bus/") for record in wanted) and query(rows) != saved
+    migration = (ROOT / "db/migrations/033_place_source_urls.sql").read_text()
+    query(migration)
+    assert query(rows) == saved
+    query(migration)
+    assert query(rows) == saved, "running the migration again changes nothing"
 
 
 def check_area_course(query, guarded_node, owner_env, actor):
@@ -57,6 +86,7 @@ def check_area_course(query, guarded_node, owner_env, actor):
     assert [item["outcome"] for item in register(source)] == ["published"] and query(count) == str(len(area["places"]))
     assert paste(folder) == 2 and query(count) == str(total)
     assert all(item["outcome"] == "existing" and item["places"]["kept"] == item["missions"] for item in register(folder))
+    check_source_urls(query, areas)
     wording = "SELECT count(*) FROM quest_copy_variants WHERE body = "
     assert query(wording + "'대쌍령1호 소공원 안에서 정자가 보이게 찍으세요.'") == query(wording + "'금호리첸시아 정류장 38914번 승차장의 표지판 전체를 찍으세요.'") == "1"
     assert query(f"SELECT open_join FROM programs WHERE program_id = '{area['program']['id']}'") == "t"
@@ -110,6 +140,12 @@ def check_area_course(query, guarded_node, owner_env, actor):
         path.write_text(json.dumps(edited))
         refused = run_script(folder, path)
         assert refused.returncode == 1 and not refused.stdout and "좌표를 확인하세요" in refused.stderr
+        stopped_bridge = json.loads((folder / "walk-toechon.json").read_text())
+        bridge = next(place for place in stopped_bridge["places"] if place["record"].startswith("bridge/"))
+        del bridge["source"]
+        path.write_text(json.dumps(stopped_bridge))
+        refused = run_script(path)
+        assert refused.returncode == 1 and not refused.stdout and bridge["name"] + "의 출처 주소가 전국 정류장 목록입니다" in refused.stderr
     run, program = area["course"]["runId"], area["program"]["id"]
     query(f"SELECT join_open_program('{actor}', '{program}')")
 

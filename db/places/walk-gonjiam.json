@@ -20,6 +20,9 @@
       "kind": "바위",
       "entrance": "앞에서 갈라진 바위와 향나무가 함께 보이게",
       "record": "heritage/2663100010000",
+      "source": {
+        "url": "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=66,00010000,31"
+      },
       "latitude": 37.349729,
       "longitude": 127.338704,
       "address": "경기도 광주시",
@@ -31,6 +34,9 @@
       "kind": "도서관",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161025921104600003",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.349205,
       "longitude": 127.340701,
       "address": "경기도 광주시",
@@ -75,6 +81,9 @@
       "kind": "다리",
       "entrance": "옆에서 다리와 하천이 함께 보이게",
       "record": "bridge/1710001",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120675/fileData.do"
+      },
       "latitude": 37.34952,
       "longitude": 127.347639,
       "address": "경기도 광주시",
