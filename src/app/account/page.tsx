@@ -7,7 +7,8 @@ import { FoundPhoto } from '@/entities/quest/place-still'
 import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { cityPlace, Fog } from '@/entities/quest/fog'
 import { RecordCard } from '@/entities/quest/record'
-import { claimedPoints, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
+import { PersonalMark, personalNote } from '@/entities/quest/personal-mark'
+import { claimedPoints, participantCourses, participantQuests, participantRecord, personalCourses } from '@/entities/quest/web.server'
 import { AccountForm } from '@/features/anonymous-account'
 import { AiConnections } from '@/features/quest-mcp'
 import { aiConnections, mcpConfig } from '@/features/quest-mcp/web.server'
@@ -26,11 +27,13 @@ export const metadata = { title: '내 기록', robots: { index: false } }
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ sns?: string; next?: string }> }) {
   const actor = await readActor()
-  const [profile, points, record, quests, found, courses, roles, ai] = actor ? await Promise.all([accountProfile(actor.accountId),
+  const [profile, points, record, quests, found, courses, roles, ai, personal] = actor ? await Promise.all([accountProfile(actor.accountId),
     claimedPoints(actor.accountId), participantRecord(actor.accountId), participantQuests(actor.accountId), album(actor.accountId),
-    participantCourses(actor.accountId), readOperatorRoles(actor.accountId), mcpConfig() ? aiConnections(actor.accountId) : undefined])
-    : [null, 0, undefined, [], [], [], [], undefined]
-  const stamped = new Set(courses.filter(course => courseFinished(course.places, course.done, course.skipped)).map(course => courseSpot(course.title).region))
+    participantCourses(actor.accountId), readOperatorRoles(actor.accountId), mcpConfig() ? aiConnections(actor.accountId) : undefined,
+    personalCourses(actor.accountId)])
+    : [null, 0, undefined, [], [], [], [], undefined, []]
+  // Personal courses give no stamp. [개인 코스](../../../USER-LLM-CANON.md#개인-코스)
+  const stamped = new Set(courses.filter(course => !course.personal && courseFinished(course.places, course.done, course.skipped)).map(course => courseSpot(course.title).region))
   const config = webSignInConfig()
   const { sns, next } = await searchParams, destination = returnPath(next)
   const provider = config && (snsNames[config.snsType] ?? 'SNS')
@@ -47,16 +50,24 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             style={{ left: at.left + '%', top: at.top + '%' }}>{name}{stamped.has(name) && <span className="sr"> 도장 받음</span>}</Link>)}
         </div></>}
       {found.length > 0 && <><h2>장소 도감</h2>
-        <ul className="collection album">{found.map(item => <li key={item.issueId}><Link href={'/quests/' + item.issueId}>
+        <ul className="collection album">{found.map(item => <li key={item.issueId}><a href={'/quests/' + item.issueId}>
           <FoundPhoto place={item.place} photoId={item.photoId} small /><span>{item.place}</span>
-        </Link></li>)}</ul></>}
+        </a></li>)}</ul></>}
+      {personal.length > 0 && <><h2 id="my-courses">내 코스</h2>
+        <PersonalMark />
+        <p>{personalNote}</p>
+        <ul className="rows my-courses">{personal.map(item => {
+          const walked = courses.find(course => course.id === item.runId)
+          return <li key={item.runId}><Link href={'/runs/' + item.runId}>{item.name}<small>{item.client}에서 {day.format(new Date(item.createdAt))} 만듦</small></Link>
+            <span>{item.paused ? '새 미션 멈춤' : `${walked?.done ?? 0} / ${item.places}곳`}</span></li>
+        })}</ul></>}
       {quests.some(quest => quest.state !== 'approved') && <><h2>성공하지 않은 미션</h2>
         <ul className="rows">{quests.filter(quest => quest.state !== 'approved').map(quest => <li key={quest.id}>
-          <Link href={'/quests/' + quest.id}>{quest.place}</Link><span>{questStateLabel[quest.state]}</span>
+          <a href={'/quests/' + quest.id}>{quest.place}</a><span>{questStateLabel[quest.state]}</span>
         </li>)}</ul></>}
       {!quests.length && <ButtonLink href="/">첫 코스 고르기</ButtonLink>}
       <InstallButton />
-      <p className="links"><Link href="/places/report">장소 제보</Link><Link href="/check">휴대폰 점검</Link>
+      <p className="links"><Link href="/places/report">장소 제보</Link><a href="/check">휴대폰 점검</a>
         {roles.length > 0 && <Link href="/admin">운영 관리</Link>}</p>
     </>}
     {profile && !profile.nickname && <>
