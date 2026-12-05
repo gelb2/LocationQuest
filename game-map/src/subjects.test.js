@@ -13,6 +13,7 @@ import { stopSubjects } from './world-real/bus-stops.js';
 import { civicPlans } from './world-real/civic.js';
 import { hanokPlans } from './world-real/hanok.js';
 import { pocketPlans } from './world-real/pocket-parks.js';
+import { groundsPlans } from './world-real/grounds.js';
 import { groundSampler } from './mapped/spatial.js';
 import { pixelCourses } from './pixel-courses.js';
 
@@ -48,7 +49,9 @@ test('every photographed place has its own subject, and nothing recorded stands 
     for (const { name, run, runs, deck } of bridgeSites(data)) {
       found.push('다리 ' + name);
       assert.equal(runs.length, 2, name);
-      assert.ok(Math.abs(run.length - deck.lengthM) < deck.lengthM * .45, name + ' ' + run.length);
+      // 경안제1교's recorded outline is 40 m long though its record says 180 m. The run then follows the outline.
+      const outline = Math.max(...deck.ring.slice(1).map((end, index) => Math.hypot(end[0] - deck.ring[index][0], end[1] - deck.ring[index][1]))), length = Math.min(deck.lengthM ?? outline, outline);
+      assert.ok(Math.abs(run.length - length) < length * .45, name + ' ' + run.length);
       // The brook or river comes out below the rail that carries the name.
       assert.ok(Array.from({ length: Math.ceil(run.length) }, (_, far) => [0, 1].map(axis => run.a[axis] + run.along[axis] * far + run.out[axis] * 3)).some(spot => wet(...spot)), name);
     }
@@ -61,10 +64,11 @@ test('every photographed place has its own subject, and nothing recorded stands 
       assert.ok(height > 3, name);
     }
     for (const { kind, name } of hanokPlans(data, ground)) found.push(kind + ' ' + name);
+    for (const { name } of groundsPlans(data, ground)) found.push(...['공원', '기념물', '섬'].map(kind => kind + ' ' + name));
     for (const place of found) left.delete(place);
   }
-  // The rock, the memorial and two parks with a name stone need nothing but their place.
-  assert.deepEqual([...left].sort(), ['공원 청석공원', '공원 태전 한아람공원', '기념물 현충탑', '바위 곤지암 바위']);
+  // The split rock is built with its own map.
+  assert.deepEqual([...left].sort(), ['바위 곤지암 바위']);
 });
 
 test('a main door stands on the building that holds its place, and the terminal opens onto its yard', () => {
@@ -78,7 +82,8 @@ test('a main door stands on the building that holds its place, and the terminal 
     const data = scene(id), ground = groundSampler(data.elevation), built = areaIndex(data.structures.buildings), street = areaIndex(data.street.roadSurfaces);
     for (const plan of civicPlans(data, ground)) {
       const [x, z] = shotsIn(data.manifest).find(({ name }) => name === plan.name).point, near = item => Math.min(...item.ring.map(([px, pz]) => Math.hypot(px - x, pz - z)));
-      const host = built(x, z) ?? data.structures.buildings.map(item => [near(item), item]).filter(([away]) => away < 4).sort((a, b) => a[0] - b[0])[0]?.[1];
+      // A building the register names after the place holds it, wherever the spot fell.
+      const host = data.structures.buildings.find(item => item.name === plan.name) ?? built(x, z) ?? data.structures.buildings.map(item => [near(item), item]).filter(([away]) => away < 4).sort((a, b) => a[0] - b[0])[0]?.[1];
       if (host) { assert.ok(onRing(host, plan.point), plan.name); checked++; }
       if (plan.kind === '버스터미널') for (const out of [4, 8, 12, 16, 20, 24]) assert.ok(!street(plan.point[0] + plan.toRoad[0] * out, plan.point[1] + plan.toRoad[1] * out), plan.name + ' ' + out);
     }

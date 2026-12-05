@@ -58,7 +58,7 @@ export function courseOfTheDay<Course extends { title: string | null }>(open: Co
 export function HowTo({ title }: { title?: string | null }) {
   return <ol className="steps">
     <li><Icon name="walk" />경기도 광주시에서 장소를 찾아갑니다.</li>
-    <li><Icon name="clock" />{courseNotes[title ?? '']?.untimed ? '이 코스의 미션에는 제한 시간이 없습니다.' : '미션을 수락하면 제한 시간이 시작됩니다.'}</li>
+    <li><Icon name="clock" />{courseNotes[title ?? '']?.untimed ? '이 코스의 미션에는 제한 시간이 없습니다.' : '장소 가까이에서 미션을 수락하면 제한 시간이 시작됩니다.'}</li>
     <li><Icon name="camera" />촬영 지점 {approvalRadius}m 안에서 미션에 나온 것을 찍습니다.</li>
     <li><Icon name="star" />성공하면 점수를 받고 장소를 모읍니다.</li>
   </ol>

@@ -7,6 +7,7 @@ export interface OperatorAccount {
   audit: {
     version: number
     actorId: string | null
+    actorName: string | null
     role: OperatorRole
     granted: boolean
     reason: string

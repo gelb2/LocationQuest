@@ -39,6 +39,8 @@ const measure = page => page.locator('.render-measure').innerText().catch(() => 
 const sheet = (tiles, width, height, columns, file) => sharp({ create: { width: width * columns, height: height * Math.ceil(tiles.length / columns), channels: 3, background: '#000' } })
   .composite(tiles.map((input, i) => ({ input, left: i % columns * width, top: Math.floor(i / columns) * height }))).jpeg({ quality: 84 }).toFile(file);
 const [command, ...rest] = process.argv.slice(2);
+// The browser and the server close however the run ends.
+try {
 
 if (command === 'look') {
   const [out, list] = rest, tiles = [];
@@ -139,5 +141,7 @@ if (command === 'look') {
 } else {
   console.log('look <sheet.jpg> <views> | stills <folder> [regex] [light] | phone <query>...');
 }
-await browser.close();
-server.close();
+} finally {
+  await browser.close();
+  server.close();
+}

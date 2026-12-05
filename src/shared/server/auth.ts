@@ -91,6 +91,15 @@ export async function readActor() {
   return actor
 }
 
+/**
+ * True when the page is served at the web origin. The visitor home made ahead of requests has no Host header; the proxy sends
+ * only requests for the web origin there. [방문자 첫 화면](../../../INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)
+ */
+export async function atWebOrigin() {
+  const origin = webOrigin(), host = (await headers()).get('host')
+  return Boolean(origin) && (host === null || host === new URL(origin!).host)
+}
+
 export async function requireActor() {
   const actor = await readActor()
   if (!actor) throw new HttpError(401, 'AUTH_REQUIRED')

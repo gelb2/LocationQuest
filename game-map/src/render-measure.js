@@ -25,8 +25,9 @@ export function measureRendering(host,renderer,reflection){
       reset();
     },
     before(){renderer.info.reset();},
-    after(){
-      const now=performance.now();
+    /** `at` is the time of the frame as the browser schedules it, so the gaps are those the screen shows. */
+    after(at=performance.now()){
+      const now=at;
       if(previous===null){previous=now;return;}
       const elapsed=now-previous;
       previous=now;

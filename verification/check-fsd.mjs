@@ -52,7 +52,8 @@ function visitNode(file) {
   }
   if (visited.has(file)) return;
   active.add(file);
-  const [layer, slice] = relative(root, file).split(sep);
+  // The proxy at src/proxy.ts is an entry beside app and may use what app may use.
+  const [layer, slice] = relative(root, file) === 'proxy.ts' ? ['app'] : relative(root, file).split(sep);
   for (const { dependency } of edges.get(file)) {
     if (!dependency) continue;
     const [target, targetSlice] = relative(root, dependency).split(sep);

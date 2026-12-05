@@ -42,6 +42,8 @@ latest_migration() {
 start_run() {
   RUN_ROLE=$1; RUN=$TEAM/runs/$1-$(date +%Y%m%d-%H%M%S)-$$; LOG=$RUN/logs
   mkdir -p "$LOG" "$RUN/tmp" && export TMPDIR=$RUN/tmp
+  # tsc and vite turn on Node's compile cache, which goes to TMPDIR unless told otherwise: one folder for every run instead.
+  export NODE_COMPILE_CACHE=$TEAM/cache/node-compile-cache
   at_exit end_run
 }
 

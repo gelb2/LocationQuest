@@ -20,6 +20,9 @@ const kinds = {
   체육관: { style: 'gym', wall: 'ribs', tones: ['#b7c4ca', '#adbac0', '#c1cdd2'], ink: '#145d74', prints: ['letters'] },
   박물관: { style: 'house', small: true, wall: 'render', tones: ['#e3d9c3', '#d9cfb8', '#ebe2cf'], accent: '#6b4a2b', ink: '#f3e3bd', prints: ['board'] },
   보건진료소: { style: 'house', small: true, wall: 'render', tones: ['#ecebe5', '#e2e1da', '#f2f1ec'], accent: '#f4f5f1', ink: '#1f6f63', prints: ['board'], cross: true },
+  보건지소: { style: 'recess', wall: 'render', tones: ['#ecebe5', '#e2e1da', '#f2f1ec'], over: '#1f6f63', band: '#f4f5f1', ink: '#fbf7ee', span: 6.4, side: 1, prints: ['letters'] },
+  복지회관: { style: 'recess', wall: 'tile', tones: ['#c9b49a', '#bfa98e', '#d3bfa6'], over: '#5b4a3a', band: '#f1ede4', ink: '#fbf7ee', span: 7.2, side: -1, prints: ['letters'] },
+  회관: { style: 'portico', wall: 'stone', tones: ['#c4c0b6', '#bcb7ab', '#ccc8bf'], ink: '#2f3a4a', prints: ['letters', 'plaque', 'stone'] },
   마을회관: { style: 'hall', small: true, prints: ['board', 'stone'], looks: [
     { wall: 'tile', tones: ['#a45c45', '#9a533d', '#ae6750'], accent: '#f3efe3', ink: '#23402f' }, { wall: 'render', tones: ['#ddd3bd', '#d3c8b0', '#e5dcc8'], accent: '#2c6149', ink: '#fff' }, { wall: 'stone', tones: ['#b5ab9b', '#a99f8f', '#c1b7a7'], accent: '#f3efe3', ink: '#1f3f66' },
   ] },

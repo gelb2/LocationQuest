@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 import { skipReasons, type SkipReason } from '@/entities/quest/contract'
+import { answerOf, requestProblem } from '@/shared/ui/request-problem'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
 
@@ -24,13 +25,13 @@ export function SkipPlace({ issueId }: { issueId: string }) {
       })
       if (response.status === 429) return setMessage(tooMany)
       if (response.status === 409) {
-        setMessage((await response.json()).code === 'DEADLINE_PASSED' ? '제한 시간이 지났습니다.' : '미션 상태가 바뀌었습니다.')
+        setMessage((await answerOf(response)).code === 'DEADLINE_PASSED' ? '제한 시간이 지났습니다.' : '미션 상태가 바뀌었습니다.')
         return router.refresh()
       }
       if (!response.ok) throw new Error('Skip failed')
       router.refresh()
-    } catch {
-      setMessage('건너뛰지 못했습니다. 인터넷 연결을 확인하고 다시 누르세요.')
+    } catch (error) {
+      setMessage('건너뛰지 못했습니다. ' + requestProblem(error))
     } finally {
       setPending(false)
     }
