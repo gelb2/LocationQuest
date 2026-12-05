@@ -17,82 +17,90 @@
     {
       "name": "광주종합터미널",
       "kind": "버스터미널",
-      "entrance": "정문",
+      "entrance": "앞에서 터미널 건물이 보이게",
       "osm": "way/1422442486",
       "latitude": 37.408807,
       "longitude": 127.261098,
       "address": "경기도 광주시 광주대로",
-      "durationSeconds": 840
+      "walkMeters": 0,
+      "durationSeconds": 780
     },
     {
       "name": "경안동우체국",
       "kind": "우체국",
-      "entrance": "정문",
+      "entrance": "앞에서 우체국 건물이 보이게",
       "osm": "way/753058974",
       "latitude": 37.41069,
       "longitude": 127.257815,
       "address": "경기도 광주시 중앙로123번길",
-      "durationSeconds": 960
+      "walkMeters": 460,
+      "durationSeconds": 780
     },
     {
       "name": "경안동 행정복지센터",
       "kind": "행정복지센터",
-      "entrance": "정문",
+      "entrance": "앞에서 건물이 보이게",
       "osm": "way/753058972",
       "latitude": 37.411129,
       "longitude": 127.257612,
       "address": "경기도 광주시 중앙로 125",
+      "walkMeters": 60,
       "durationSeconds": 600
     },
     {
-      "name": "경기도립광주도서관",
+      "name": "경기광주교육도서관",
       "kind": "도서관",
-      "entrance": "정문",
+      "entrance": "앞에서 도서관 건물이 보이게",
       "osm": "node/7044310526",
       "latitude": 37.410834,
       "longitude": 127.2553,
       "address": "경기도 광주시 경안안길58번길",
-      "durationSeconds": 720
+      "walkMeters": 320,
+      "durationSeconds": 660
     },
     {
       "name": "현충탑",
       "kind": "기념물",
-      "entrance": "앞",
+      "entrance": "앞에서 탑이 보이게",
       "osm": "node/7036478438",
       "latitude": 37.41078,
       "longitude": 127.254158,
       "address": "경기도 광주시 경안안길58번길",
-      "durationSeconds": 600
+      "walkMeters": 490,
+      "durationSeconds": 780
     },
     {
-      "name": "파발교 버스정류장",
-      "kind": "버스정류장",
-      "entrance": "승차장",
-      "osm": "node/8735609790",
-      "latitude": 37.41382,
-      "longitude": 127.257452,
+      "name": "파발교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 목현천이 함께 보이게",
+      "osm": "way/463772073",
+      "latitude": 37.41396,
+      "longitude": 127.257102,
       "address": "경기도 광주시 파발로",
-      "durationSeconds": 1080
+      "walkMeters": 750,
+      "durationSeconds": 1020
     },
     {
-      "name": "송정교북단 버스정류장",
-      "kind": "버스정류장",
-      "entrance": "승차장",
-      "osm": "node/8735609794",
-      "latitude": 37.414103,
-      "longitude": 127.259119,
+      "name": "송정교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 목현천이 함께 보이게",
+      "osm": "way/463772082",
+      "latitude": 37.413579,
+      "longitude": 127.26045,
       "address": "경기도 광주시 통미로",
+      "walkMeters": 320,
       "durationSeconds": 660
     },
     {
       "name": "청석공원",
       "kind": "공원",
-      "entrance": "입구",
+      "entrance": "입구에서 산책로가 보이게",
       "osm": "relation/16214116",
       "latitude": 37.413234,
       "longitude": 127.262718,
       "address": "경기도 광주시 목현천 자전거길",
-      "durationSeconds": 900
+      "walkMeters": 330,
+      "durationSeconds": 660
     }
   ]
 }

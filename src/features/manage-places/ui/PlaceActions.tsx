@@ -50,7 +50,7 @@ export function PlaceAvailabilityForm({ placeId, paused }: { placeId: string; pa
 
 export function ClosePlaceForm({ target, publish, next }: { target: PlaceTarget; publish: boolean; next: string }) {
   const { busy, message, run } = useAction(next)
-  return <details open={!publish}><summary>{publish ? '폐점 처리' : '장소나 표지판이 없습니다'}</summary>
+  return <details open={!publish}><summary>{publish ? '폐점 처리' : '장소나 찍을 것이 없습니다'}</summary>
     <form className="review-form operator-form" onSubmit={event => {
       const reason = reasonOf(event)
       run('/api/place-submissions', 'POST', { operation: 'close', ...target, ...(publish ? { publishReason: reason } : {}) },

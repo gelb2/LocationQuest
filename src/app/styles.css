@@ -134,6 +134,7 @@ div.pair { margin-bottom: 12px; }
 .facts { margin: 0 0 14px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; font-weight: 700; }
 .facts li { display: inline-flex; align-items: center; gap: 6px; }
 p.facts { color: #4b5f5b; font-weight: 400; }
+.story { margin: 0 0 12px; padding: 8px 12px; border-left: 6px solid #fac84d; background: #eef2ea; }
 .fine { margin: 16px 0 0; color: #4b5f5b; font-size: 0.875rem; line-height: 1.3125rem; }
 .back { margin: 12px 0 0; }
 .back a, .links a { min-height: 48px; display: inline-flex; align-items: center; }

@@ -2,7 +2,7 @@
   "areaCode": "gyeongan",
   "program": {
     "id": "6d30b80e-afb3-5363-8adb-7e81d55178f9",
-    "name": "경안동 정류장 걷기"
+    "name": "경안동 걷기"
   },
   "course": {
     "runId": "cdabaf62-79ca-56cd-b045-a135c0cb0c9a",
@@ -16,37 +16,48 @@
   "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
   "places": [
     {
-      "name": "나산아파트 정류장",
-      "kind": "버스정류장",
-      "entrance": "38267번 승차장",
-      "record": "bus/38267",
-      "latitude": 37.415258,
-      "longitude": 127.254855,
+      "name": "경안2소공원",
+      "kind": "공원",
+      "entrance": "안에서 벤치가 보이게",
+      "record": "park/4161010100104280000",
+      "latitude": 37.411698,
+      "longitude": 127.261992,
       "address": "경기도 광주시",
       "walkMeters": 0,
       "durationSeconds": 780
     },
     {
-      "name": "광주시자원봉사센터입구 정류장",
-      "kind": "버스정류장",
-      "entrance": "38279번 승차장",
-      "record": "bus/38279",
-      "latitude": 37.415228,
-      "longitude": 127.256994,
+      "name": "경안1소공원",
+      "kind": "공원",
+      "entrance": "안에서 미세먼지 안내판이 보이게",
+      "record": "park/4161010100104250000",
+      "latitude": 37.412469,
+      "longitude": 127.261386,
       "address": "경기도 광주시",
-      "walkMeters": 220,
+      "walkMeters": 270,
       "durationSeconds": 600
     },
     {
-      "name": "제일정형외과앞 정류장",
+      "name": "광주터미널·참조은병원앞 정류장",
       "kind": "버스정류장",
-      "entrance": "38483번 승차장",
-      "record": "bus/38483",
-      "latitude": 37.413262,
-      "longitude": 127.257111,
+      "entrance": "38297번 승차장",
+      "record": "bus/38297",
+      "latitude": 37.410699,
+      "longitude": 127.260369,
       "address": "경기도 광주시",
-      "walkMeters": 230,
-      "durationSeconds": 600
+      "walkMeters": 390,
+      "durationSeconds": 720
+    },
+    {
+      "name": "금호리첸시아 정류장",
+      "kind": "버스정류장",
+      "entrance": "38914번 승차장",
+      "record": "bus/38914",
+      "latitude": 37.409368,
+      "longitude": 127.256308,
+      "address": "경기도 광주시",
+      "walkMeters": 450,
+      "durationSeconds": 780
     },
     {
       "name": "경안동주민센터·우체국앞 정류장",
@@ -60,45 +71,23 @@
       "durationSeconds": 600
     },
     {
-      "name": "금호리첸시아 정류장",
-      "kind": "버스정류장",
-      "entrance": "38914번 승차장",
-      "record": "bus/38914",
-      "latitude": 37.409368,
-      "longitude": 127.256308,
+      "name": "경안소공원",
+      "kind": "공원",
+      "entrance": "안에서 파고라가 보이게",
+      "record": "park/4161010100102540034",
+      "latitude": 37.412191,
+      "longitude": 127.254373,
       "address": "경기도 광주시",
-      "walkMeters": 270,
-      "durationSeconds": 600
+      "walkMeters": 380,
+      "durationSeconds": 720
     },
     {
-      "name": "광주크리닉센터 정류장",
+      "name": "제일정형외과앞 정류장",
       "kind": "버스정류장",
-      "entrance": "54039번 승차장",
-      "record": "bus/54039",
-      "latitude": 37.408836,
-      "longitude": 127.258623,
-      "address": "경기도 광주시",
-      "walkMeters": 260,
-      "durationSeconds": 600
-    },
-    {
-      "name": "역동사거리 정류장",
-      "kind": "버스정류장",
-      "entrance": "38299번 승차장",
-      "record": "bus/38299",
-      "latitude": 37.407943,
-      "longitude": 127.260696,
-      "address": "경기도 광주시",
-      "walkMeters": 240,
-      "durationSeconds": 600
-    },
-    {
-      "name": "광주터미널·참조은병원앞 정류장",
-      "kind": "버스정류장",
-      "entrance": "38297번 승차장",
-      "record": "bus/38297",
-      "latitude": 37.410699,
-      "longitude": 127.260369,
+      "entrance": "38483번 승차장",
+      "record": "bus/38483",
+      "latitude": 37.413262,
+      "longitude": 127.257111,
       "address": "경기도 광주시",
       "walkMeters": 320,
       "durationSeconds": 660
@@ -111,19 +100,30 @@
       "latitude": 37.413555,
       "longitude": 127.259523,
       "address": "경기도 광주시",
-      "walkMeters": 370,
-      "durationSeconds": 660
+      "walkMeters": 270,
+      "durationSeconds": 600
     },
     {
-      "name": "광주고입구 정류장",
-      "kind": "버스정류장",
-      "entrance": "38989번 승차장",
-      "record": "bus/38989",
-      "latitude": 37.413814,
-      "longitude": 127.261945,
+      "name": "송정동 소규모체육관",
+      "kind": "체육관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161010300101010088",
+      "latitude": 37.414946,
+      "longitude": 127.258559,
       "address": "경기도 광주시",
-      "walkMeters": 240,
+      "walkMeters": 300,
       "durationSeconds": 600
+    },
+    {
+      "name": "송정문화센터",
+      "kind": "문화센터",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161010300101130014",
+      "latitude": 37.415581,
+      "longitude": 127.255444,
+      "address": "경기도 광주시",
+      "walkMeters": 320,
+      "durationSeconds": 660
     }
   ]
 }

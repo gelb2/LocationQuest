@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#172c31",
   "theme_color": "#172c31",
-  "description": "실제 장소를 찾아가 표지판을 찍는 위치 미션 게임입니다.",
+  "description": "실제 장소를 찾아가 사진을 찍는 위치 미션 게임입니다.",
   "icons": [
     {
       "src": "/icon-192.png",

@@ -22,7 +22,7 @@ export function MissionFields({ mission, places, number, onChange, onRemove }: {
     </select></label>
     <label>사진 조건<select value={mission.kind} onChange={event => onChange({ ...mission,
       kind: event.target.value === 'product-price' ? 'product-price' : 'entrance-sign', itemId: undefined, observationId: undefined })}>
-      <option value="entrance-sign">입구 표지 전체</option><option value="product-price">상품과 가격표</option>
+      <option value="entrance-sign">입구 표지나 보이는 것</option><option value="product-price">상품과 가격표</option>
     </select></label>
     {mission.kind === 'product-price' && <label>상품과 현재 가격<select value={item?.observationId ?? ''} required onChange={event => {
       const selected = place?.items.find(option => option.observationId === event.target.value)
