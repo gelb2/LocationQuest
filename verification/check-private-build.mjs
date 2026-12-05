@@ -6,11 +6,13 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const variableNames = [
-  'OPENAI_API_KEY', 'LOCATIONQUEST_OIDC_CLIENT_SECRET', 'LOCATIONQUEST_OIDC_COOKIE_KEY',
-  'LOCATIONQUEST_MCP_INTROSPECTION_CLIENT_SECRET', 'LOCATIONQUEST_LOCAL_SECRET', 'LOCATIONQUEST_OFFER_KEY', 'LOCATIONQUEST_OPERATOR_KEY',
-  'DATABASE_URL', 'LOCATIONQUEST_EVIDENCE_DATABASE_URL',
-];
+// Every secret-shaped name the server reads, so a new one is checked without editing this list, and names only tools or CI read.
+const read = readdirSync(join(root, 'src'), { recursive: true, withFileTypes: true })
+  .filter(entry => entry.isFile() && /\.(ts|tsx|mjs)$/u.test(entry.name))
+  .flatMap(entry => readFileSync(join(entry.parentPath, entry.name), 'utf8').match(/\b[A-Z][A-Z0-9_]{2,}\b/gu) ?? [])
+  .filter(name => /(?:SECRET|KEY|TOKEN|PASSWORD|BEARER|DATABASE_URL)$/u.test(name) && !name.startsWith('INVALID_'));
+const variableNames = [...new Set([...read, 'OPENAI_API_KEY', 'LOCATIONQUEST_MCP_QA_BEARER', 'NEON_OWNER_DATABASE_URL'])].sort();
+for (const name of ['CRON_SECRET', 'BLOB_READ_WRITE_TOKEN', 'DATABASE_URL', 'LOCATIONQUEST_OPERATOR_KEY']) assert.ok(variableNames.includes(name), name);
 const markers = Object.fromEntries(variableNames.map(name => [name, randomBytes(32).toString('base64url')]));
 const result = spawnSync('npm', ['run', 'build'], {
   cwd: root, env: { ...process.env, ...markers }, stdio: 'inherit', timeout: 90_000,

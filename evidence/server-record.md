@@ -459,3 +459,19 @@ PR #214로 develop에 넣었다. 그 배포의 main 릴리스는 기준 폴더�
 [`common.sh`](../.agents/team/common.sh)의 `fast_forward`가 파일이 따라갈 수 있는지 먼저 확인하고(`git read-tree -n -m -u`), 브랜치를 옮기고(`git update-ref`, 여기서 검사), 파일을 옮긴다(`git read-tree -m -u`). [배포 스크립트](../.agents/team/ship.sh)의 작업 폴더 병합과 기준 폴더 갱신, [보류 해제 스크립트](../.agents/team/unhold.sh)가 이것을 쓴다. 작업 폴더에서 develop과 겹치는 수정이 있으면 지금처럼 `git merge --autostash`로 넘어간다. 규칙은 [조정자 안내](../.agents/team/COORDINATOR.md)에 있다.
 
 [시험](../verification/check_team_artifacts.py)은 원격 저장소와 클론 넷을 만들고, 브랜치 검사 훅이 30초 기다리는 동안 Ctrl-C처럼 프로세스 그룹을 멈춘다. `git pull --ff-only`는 HEAD가 처음 커밋인데 파일은 다음 커밋이었다. `fast_forward`는 같은 멈춤과 훅의 거절 뒤에 HEAD·상태·파일이 그대로였고, 다음 호출에서 브랜치와 파일이 함께 옮겨지고 커밋이 건드리지 않은 로컬 수정은 남았다. 브랜치만 옮긴 뒤 멈춘 경우와 파일만 앞선 경우를 다음 호출이 맞췄고, 바뀐 파일에 로컬 수정이 있으면 아무것도 옮기지 않았다.
+
+## 시연 전 보안 점검
+
+2026-12-05. 고객 보고와 시연 전에 조정자가 맡겼다. PRD의 LQ-02(참가자 AI)·LQ-06(키 관리)·LQ-07(웹 보안)은 요구가 그대로라 고치지 않았고, 응답 헤더와 검사 범위만 [운영 보안 정본](../OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답), [키 관리 정본](../LLM-SECRET-CANON.md#검증과-노출-대응), [참가자 AI 정본](../USER-LLM-CANON.md#읽기-전용-mcp-실험)에 적었다.
+
+| 점검 | 방법 | 결과 |
+| --- | --- | --- |
+| 추적 파일과 전체 이력의 비밀값 | 로컬 브랜치·원격 브랜치·태그(커밋 558개)의 모든 추가 줄과 지금 추적 파일 1,995개를 정규식으로 읽었다. 대상은 비밀번호가 든 PostgreSQL 주소, Neon 비밀번호(`npg_`), AWS·GitHub·OpenAI·Anthropic·Google·Slack·Vercel 토큰, 개인 키 블록, JWT, 공공데이터 인증키, `…SECRET/TOKEN/PASSWORD/KEY = 값` 형태다. 원격의 PR 머리 커밋 220개는 모두 로컬 브랜치나 태그에서 닿았다. 커밋 메시지와 PR 본문 300건도 읽었다. | 실제 비밀값 0건. 걸린 것은 [마이그레이션 시험](../verification/check_migration_tool.py)이 가림을 확인하려고 만든 합성 주소(`ep-check-pooler.example.invalid`) 하나다. `.env`·키 파일·인증서 이름의 파일은 이력에 한 번도 들어오지 않았다. 호스트 이름은 Neon 콘솔 주소와 외부 참고 사이트(`open-crab-canyon.vercel.app`)만 있었다. 저장소는 비공개다. |
+| 브라우저에 나가는 값 | `NEXT_PUBLIC_` 사용처를 찾고, [빌드 검사](../verification/check-private-build.mjs)로 서버 비밀 13개에 합성 값을 넣어 빌드한 뒤 `.next/static`, 공개 지도, 미리 만든 응답을 읽었다. | `NEXT_PUBLIC_` 사용 0건. 파일 299개에서 합성 값 0건. 이전 목록에 없던 `CRON_SECRET`, `BLOB_READ_WRITE_TOKEN`이 이번부터 들어간다. 목록은 `src`가 읽는 비밀 이름에서 만든다. |
+| 의존성 | `npm audit --omit=dev`, `npm audit` | 운영 의존성 0건. 개발 의존성은 drizzle-kit 0.31.10 → `@esbuild-kit/core-utils`의 esbuild 0.18.20(GHSA-67mh-4wv8-2f99, 개발 서버 응답을 다른 사이트가 읽음) 4건이었다. 이 모듈은 esbuild의 `transform`·`transformSync`만 부르고 개발 서버를 띄우지 않는다. npm이 제안한 drizzle-kit 0.18.1 내림 대신 `overrides`로 그 esbuild를 이미 설치된 0.25.12로 올렸다. 전체 감사 0건, `drizzle-kit migrate`를 부르는 [마이그레이션 시험](../verification/check_migration_tool.py) 통과. |
+| 응답 헤더 | 운영 빌드를 일회용 DB로 띄우고 웹 주소의 Host로 화면·API·지도 14곳을 요청했다. | 고치기 전: HSTS 없음(Vercel `vercel.app`의 302 응답에는 Vercel이 `max-age=63072000; includeSubDomains; preload`를 붙인다), 참가자 화면 Referrer 정책 없음, 운영 밖 API에 스크립트 정책 없음, 게임 지도가 카메라 허용. 고친 뒤: 모든 응답 HSTS 2년, Referrer `strict-origin-when-cross-origin`(운영 `same-origin`, 로그인 응답 `no-referrer`), API·`/mcp`·`/.well-known`에 `default-src 'none'; frame-ancestors 'none'`, 게임 지도 카메라 금지. |
+| 세션 쿠키 | 익명 참가 응답의 `Set-Cookie` | `__Host-lq-session`이 `Secure; HttpOnly; SameSite=lax; Path=/`, 90일. 운영·참가자 화면은 `no-store`. 바꿀 것이 없었다. |
+| 인라인 스크립트 범위 | 세션 없는 웹 주소에서 경로 변형(`/index`, `//`, `/%2F`, `/./`, `/visitor/…`, `/%76isitor/…`)과 다른 화면 13개에 방문자 표시 헤더를 위조해 보냈다. | `'unsafe-inline'`은 `/`(쿼리와 `/./` 포함, 같은 미리 만든 화면)에서만 나왔다. 나머지 화면은 응답마다 nonce, `/visitor/…`는 404. [응답 검사](../verification/check_operator_headers.py)에 넣었다. |
+| 참가자 AI MCP | [정본](../USER-LLM-CANON.md)과 [코드](../src/features/quest-mcp/server/access.ts)를 대조했다. | 정본의 수명·범위·철회·재사용 조건을 코드가 지킨다. 요청마다 인가 서버에 묻고 결과를 저장하지 않아 철회가 바로 적용된다. 빠져 있던 시험을 [MCP 검사](../verification/check_mcp_lab.py)에 넣었다: 주소의 `access_token`과 게임 쿠키 거절(인가 서버 호출 0건), 만료 시각 없음·문자열·소수, 대상 없음·끝 `/` 다름, 발급자 없음, `active: "true"`, 권한 없음·빈 권한, RFC 7009 철회 뒤 401, 같은 토큰으로 `/api/me/*`·`/api/admin/*` 호출 시 토큰 없는 요청과 같은 응답, 인가 서버 서비스 자격의 로그 미노출. |
+
+남은 것: 게임 지도에는 스크립트 정책이 없다. 같은 출처 프레임만 허용하고 요청 값을 그리지 않는다. 지도 코드가 블롭 워커·데이터 주소를 쓰므로 정책을 넣으려면 graphics와 함께 2D·3D 화면에서 차단 자원을 확인해야 한다. 정해진 주소가 없는 404 화면은 미리 만든 화면이라 스크립트 정책이 없다. 앱 안의 화면 이동은 처음 연 화면의 권한 정책을 유지하므로, 미션 화면이 아닌 참가자 화면도 카메라와 위치를 허용한다.

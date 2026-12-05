@@ -9,6 +9,8 @@ const operatorHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
 ];
 
+const apiPolicy = { key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" };
+
 // A file whose name carries its content hash never changes, so a phone keeps it for a year without asking again.
 // Map layers are `<layer>-<12 hex of SHA-256>.json`, packed copies add `.gz`; Vite names its scripts `<name>-<8 characters>.js`.
 // Fixed names (index.html, manifest.json) keep the default and are asked again on every open. [Map delivery](INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)
@@ -27,19 +29,27 @@ export default {
   },
   async headers() {
     return [
+      // A later entry with the same key replaces an earlier one. Pages that load in the app keep the policy of the page that loaded first,
+      // so every participant page allows the camera and location a quest page needs. [응답 정책](OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답)
       { source: '/:path*', headers: [
+        { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=()' },
       ] },
+      // JSON, photos and redirects: nothing in them runs or frames.
+      ...['/api/:path*', '/mcp', '/.well-known/:path*'].map(source => ({ source, headers: [apiPolicy] })),
+      // The map is its own page and never takes photos.
+      { source: '/game-map/:path*', headers: [{ key: 'Permissions-Policy', value: 'camera=(), geolocation=(self), microphone=(), payment=()' }] },
       { source: '/game-map/:dir(data|rings|tiles)/:area/:file([a-z]+-[0-9a-f]{12}\\.json(?:\\.gz)?)', headers: immutable },
       { source: '/game-map/assets/:file([^/]+-[A-Za-z0-9_-]{8}\\.(?:js|css))', headers: immutable },
       { source: '/admin/:path*', headers: operatorHeaders },
       // An operator standing at the sign fills in the photo point from the phone. Links here load the page anew to get this policy.
       { source: '/admin/places/:path*', headers: [{ key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), payment=()' }] },
-      { source: '/api/admin/:path*', headers: [...operatorHeaders, {
-        key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
-      }] },
+      { source: '/api/admin/:path*', headers: operatorHeaders },
+      // The sign-in answer carries the authorization code in its address; the page it shows sends no referrer at all.
+      { source: '/api/session/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
     ];
   },
 };
