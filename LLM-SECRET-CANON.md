@@ -16,5 +16,5 @@ HTTP MCP는 자신의 리소스로 발급된 접근 토큰만 받는다. 게임 
 
 - 로컬 시험은 합성 키와 공급자 대역을 쓴다. 다른 사람의 미션, 승인 상태 불일치·재사용, 한도 소진, 공급자 오류에서 키가 화면·응답·DB에 남지 않는지 확인한다. 누락이나 오류가 외부 모델 호출로 이어지지 않는지 확인한다. [HTTP 검사](verification/check-web.py)
 - 공개 전에는 소스와 빌드, 정적 HTML, API 오류, 프록시·관측 로그에 인증 값이 노출되지 않는지 검증한다. 운영 담당자는 비밀 저장소의 접근 권한과 키 발급·교체·철회 경로를 확인한다.
-- 합성 서버 비밀을 빌드 환경에만 주입하고 브라우저에 배포되는 Next.js 정적 파일과 지도 파일을 검사한다. 대상은 `src`가 읽는 이름 가운데 `SECRET`·`KEY`·`TOKEN`·`PASSWORD`·`BEARER`·`DATABASE_URL`로 끝나는 것 전부와, 도구·CI만 읽는 `OPENAI_API_KEY`·`LOCATIONQUEST_MCP_QA_BEARER`·`NEON_OWNER_DATABASE_URL`이다. 새 서버 비밀을 이 규칙에 맞는 이름으로 지으면 목록을 고치지 않아도 검사된다. [빌드 검사](verification/check-private-build.mjs)
+- 합성 서버 비밀을 빌드 환경에만 주입하고 브라우저에 배포되는 Next.js 정적 파일과 지도 파일을 검사한다. 대상은 `src`가 읽는 이름 가운데 `SECRET`·`KEY`·`TOKEN`·`PASSWORD`·`BEARER`·`DATABASE_URL`로 끝나는 것 전부와, 도구만 읽는 `OPENAI_API_KEY`·`LOCATIONQUEST_MCP_QA_BEARER`, Vercel Neon 통합이 production 함수에도 넣는 소유자 주소 `LQ_NEON_DATABASE_URL`·`LQ_NEON_DATABASE_URL_UNPOOLED`·`LQ_NEON_POSTGRES_URL`·`LQ_NEON_PGPASSWORD`·`LQ_NEON_POSTGRES_PASSWORD`다. 새 서버 비밀을 이 규칙에 맞는 이름으로 지으면 목록을 고치지 않아도 검사된다. [빌드 검사](verification/check-private-build.mjs)
 - 노출을 발견하면 먼저 해당 키를 철회하고 교체한다. 공급자 사용 내역에서 노출 기간과 청구를 확인한다. 저장소·로그·배포 사본에 남은 경로를 제거하고 재검증한다.

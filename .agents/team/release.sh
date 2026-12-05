@@ -1,9 +1,10 @@
 #!/bin/bash
 # release.sh "<제목>" [applied version] — merge the verified develop into main, update the local main and deploy.
 # ship.sh and unhold.sh call it while they hold the team lock. Run unhold.sh rather than this by hand.
-# A newer migration in develop, or changed runtime grants, goes to production's database first: the migrate.yml workflow on develop
-# applies it with drizzle and the grants, and main follows only when that succeeded. Without the owner secret the release stops
-# at develop (HELD) until the coordinator applies the SQL in the editor and gives the version it reached.
+# A newer migration in develop, or changed runtime grants, goes to production's database first: this Mac applies it with drizzle and
+# the grants through `vercel env run -e production`, with the owner's direct connection the Vercel Neon integration keeps in production's
+# variables, and main follows only when that succeeded. Without that variable the release stops at develop (HELD).
+# [운영 DB 마이그레이션](../../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)
 # A coordinator hold ($TEAM/hold-release holding the reason) keeps production where it is; develop still takes merges.
 # LQ_DEPLOY_LIMIT_MB (default 300) is the most the deployment may upload, LQ_DEPLOY_LIMIT_FILES (default 15000, the CLI's own limit) the most files.
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/common.sh"
@@ -26,22 +27,19 @@ fi
 APPLIED=$(latest_migration origin/main); LATEST=$(latest_migration origin/develop)
 GRANTS=$(git diff --name-only origin/main origin/develop -- db/runtime-grants.sql)
 if { [ "$APPLIED" != "$LATEST" ] || [ -n "$GRANTS" ]; } && [ "$2" != "$LATEST" ]; then
-  echo "production database $APPLIED -> $LATEST: running migrate.yml on develop"
-  SINCE=$(date -u -v-60S +%Y-%m-%dT%H:%M:%SZ)
-  OUT=$(gh workflow run migrate.yml --ref develop -f expected="$APPLIED" 2>&1); RUN=$(echo "$OUT" | grep -oE 'actions/runs/[0-9]+' | grep -oE '[0-9]+$' | tail -1)
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    [ -n "$RUN" ] && break; sleep 5
-    RUN=$(gh run list --workflow migrate.yml --branch develop --event workflow_dispatch --limit 5 --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$SINCE\")][0].databaseId // empty")
-  done
-  [ -n "$RUN" ] || { echo "MIGRATION NOT STARTED: main and production are unchanged. $OUT"; exit 1; }
-  gh run watch "$RUN" --exit-status --interval 10 > /dev/null 2>&1
-  if [ "$(gh run view "$RUN" --json conclusion --jq .conclusion)" != success ]; then
-    if [ "$(gh run view "$RUN" --json jobs --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name][0]')" = "소유자 연결 확인" ]; then
-      echo "HELD: merged to develop, but production needs database version $LATEST first, and the repository has no NEON_OWNER_DATABASE_URL secret. The coordinator applies it in the SQL editor and runs unhold.sh $LATEST \"$1\""; exit 0
-    fi
-    echo "MIGRATION FAILED: main and production are unchanged. See: gh run view $RUN --log-failed"; exit 1
+  echo "production database $APPLIED -> $LATEST: applying from this Mac (vercel env run -e production)"
+  # The address stays in the child's environment: only the variable's presence, the tool's own lines and its exit code come back.
+  # apply-migrations refuses unless production stands at $APPLIED, and rolls every file of the run back when one fails.
+  OUT=$(vercel env run -e production -- sh -c '[ -n "$LQ_NEON_DATABASE_URL_UNPOOLED" ] || { echo LQ_NO_OWNER; exit 64; }
+    node scripts/apply-migrations.mjs --apply lq_web lq_inspector "$1"; echo "LQ_MIGRATE_EXIT=$?"' sh "$APPLIED" 2>&1)
+  if echo "$OUT" | grep -qx LQ_NO_OWNER; then
+    echo "HELD: merged to develop, but production needs database version $LATEST first, and production's variables have no LQ_NEON_DATABASE_URL_UNPOOLED. The coordinator applies it as INFRASTRUCTURE-MIGRATION-CANON.md says and runs unhold.sh $LATEST \"$1\""; exit 0
   fi
-  echo "production database at $LATEST (run $RUN)"
+  if ! echo "$OUT" | grep -qx 'LQ_MIGRATE_EXIT=0'; then
+    echo "MIGRATION FAILED: main and production are unchanged."; echo "$OUT" | grep -v '^LQ_' | tail -8 | cut -c1-300; exit 1
+  fi
+  echo "$OUT" | grep -E '^(연결|[0-9]{3}_[a-z0-9_]+ 적용|실행 권한 적용|판본 )' | cut -c1-200
+  echo "production database at $LATEST"
 fi
 if ! git diff --quiet origin/main origin/develop; then
   U=$(gh pr create --base main --head develop --title "릴리스: $1" --body "검증한 \`develop\`을 \`main\`에 병합합니다.

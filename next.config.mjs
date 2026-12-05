@@ -11,6 +11,14 @@ const operatorHeaders = [
 
 const apiPolicy = { key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" };
 
+// The game map is a page made ahead, so its policy is fixed: its scripts and workers are its own files and it draws with WebGL.
+// The sound button adds a <style> element, hence inline styles. The phone check opens the map in a frame of the same origin.
+const mapPolicy = {
+  key: 'Content-Security-Policy',
+  value: ["default-src 'none'", "script-src 'self'", "worker-src 'self'", "connect-src 'self'", "img-src 'self' data:",
+    "style-src 'self' 'unsafe-inline'", "font-src 'self'", "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
+};
+
 // A file whose name carries its content hash never changes, so a phone keeps it for a year without asking again.
 // Map layers are `<layer>-<12 hex of SHA-256>.json`, packed copies add `.gz`; Vite names its scripts `<name>-<8 characters>.js`.
 // Fixed names (index.html, manifest.json) keep the default and are asked again on every open. [Map delivery](INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)
@@ -41,7 +49,7 @@ export default {
       // JSON, photos and redirects: nothing in them runs or frames.
       ...['/api/:path*', '/mcp', '/.well-known/:path*'].map(source => ({ source, headers: [apiPolicy] })),
       // The map is its own page and never takes photos.
-      { source: '/game-map/:path*', headers: [{ key: 'Permissions-Policy', value: 'camera=(), geolocation=(self), microphone=(), payment=()' }] },
+      { source: '/game-map/:path*', headers: [{ key: 'Permissions-Policy', value: 'camera=(), geolocation=(self), microphone=(), payment=()' }, mapPolicy] },
       { source: '/game-map/:dir(data|rings|tiles)/:area/:file([a-z]+-[0-9a-f]{12}\\.json(?:\\.gz)?)', headers: immutable },
       { source: '/game-map/assets/:file([^/]+-[A-Za-z0-9_-]{8}\\.(?:js|css))', headers: immutable },
       { source: '/admin/:path*', headers: operatorHeaders },

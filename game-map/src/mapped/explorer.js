@@ -1,8 +1,8 @@
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { dayTimeNow, dayTimes } from './day-time.js';
 import { loadMappedRing, loadMappedScene, loadRegionPlaces, withRing } from './load-scene.js';
-import { loadTileIndex } from './load-tiles.js';
-import { tileFrame } from './tile-index.js';
+import { loadTileAreas, loadTileIndex } from './load-tiles.js';
+import { areaNamer, tileFrame } from './tile-index.js';
 import { addSpots, nextStep } from './next-step.js';
 import { regionFor, regions } from './regions.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
@@ -40,7 +40,7 @@ export function startMappedExplorer(configuration) {
   const buttons=[...document.querySelectorAll('.modes button')];
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
-  let lite, full, tileIndex, opened;
+  let lite, full, tileIndex, opened, areas;
   const indexed=loadTileIndex(import.meta.env.BASE_URL).catch(error=>{console.error(error);return null;});
   let live, watch, network, goal, walked;
   const locate=element('locate');
@@ -73,6 +73,34 @@ export function startMappedExplorer(configuration) {
     document.querySelector('.stage').setAttribute('aria-label',region.title+' 게임 지도');
     document.title=region.title+' 게임 지도 · LocationQuest';
     heading.textContent=region.title;
+  }
+
+  /** On the map of tiles the title names the neighbourhood under the camera: a hidden first option of the region list carries
+   * the name and the region's id, so the list still opens on the regions and the region whose places are listed stays as it was. */
+  function showArea(name) {
+    const list=document.querySelector('.stage-title select');
+    if(!list)return;
+    let here=list.querySelector('option[data-here]');
+    if(!here){here=new Option('',region.id);here.hidden=true;here.disabled=true;here.dataset.here='';list.prepend(here);}
+    here.value=region.id;here.textContent=name;list.selectedIndex=0;
+  }
+
+  /** Looks twice a second where the camera of the map of tiles points and names that neighbourhood in the title. */
+  function watchArea(rendered,signal) {
+    areas??=loadTileAreas(import.meta.env.BASE_URL);
+    let named;
+    const look=()=>{
+      if(renderer!==rendered||!named)return;
+      const name=named(...rendered.looking())||'광주시 밖';
+      if(document.querySelector('.stage-title option[data-here]')?.textContent!==name)showArea(name);
+    };
+    areas.then(found=>{
+      if(!found||signal.aborted)return;
+      named=areaNamer(found,tileFrame(tileIndex,opened));
+      look();
+    });
+    const timer=setInterval(look,500);
+    signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
   }
 
   async function sceneData() {
@@ -222,9 +250,11 @@ export function startMappedExplorer(configuration) {
       if(!live){
         const step=await upcoming, {spot}=step;
         if(spot&&!configuration.has('spot')){configuration.set('spot',spot.latitude+','+spot.longitude);configuration.set('name',step.title);}
-        live=livePlaces(data,configuration);
-        addSpots(data,step);
-        await addFinishedPlaces(data);
+        // On the map of tiles a place may lie anywhere a tile lies, not only inside the region it opened with.
+        const frame=tiled?tileFrame(tileIndex,opened):undefined, onTiles=frame&&{point:frame.point,holds:(x,z)=>Boolean(tileIndex.tiles[frame.at(x,z)])};
+        live=livePlaces(data,configuration,onTiles);
+        addSpots(data,step,onTiles);
+        await addFinishedPlaces(data,undefined,onTiles);
       }
       if(signal.aborted)return;
       const module=await opening;
@@ -244,6 +274,7 @@ export function startMappedExplorer(configuration) {
         renderer.detailView();
       }
       guide();
+      if(tiled)watchArea(candidate,signal);
       controls.hidden=false;detail.hidden=false;
       stopButtons.forEach(button=>button.disabled=false);
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===next)));
