@@ -9,11 +9,19 @@ export function scenePoint({ originWgs84: [lon0, lat0] }, longitude, latitude) {
   return [east * Math.cos(turn) - north * Math.sin(turn), -(east * Math.sin(turn) + north * Math.cos(turn))];
 }
 
-export function livePlaces(data, configuration) {
-  const ground = groundSampler(data.elevation), [west, north, east, south] = data.manifest.focus ?? data.manifest.bounds;
+/** Where a WGS84 position lies in the scene and whether it is on the map: inside the region's frame, or on the map of tiles
+ * (`tiles` gives its `point` and `holds`) wherever a tile lies. */
+function onMap(data, tiles) {
+  if (tiles) return tiles;
+  const [west, north, east, south] = data.manifest.focus ?? data.manifest.bounds;
+  return { point: (longitude, latitude) => scenePoint(data.manifest, longitude, latitude), holds: (x, z) => x > west && x < east && z > north && z < south };
+}
+
+export function livePlaces(data, configuration, tiles) {
+  const ground = groundSampler(data.elevation), { point, holds } = onMap(data, tiles);
   function put(place, longitude, latitude) {
-    const [x, z] = scenePoint(data.manifest, longitude, latitude);
-    if (!(x > west && x < east && z > north && z < south)) return false;
+    const [x, z] = point(longitude, latitude);
+    if (!holds(x, z)) return false;
     place.point = [x, z];
     place.baseY = ground(x, z);
     return true;
@@ -29,16 +37,16 @@ export function livePlaces(data, configuration) {
 }
 
 /** Marks the places the participant has finished. The page works the same without a session or a server. */
-export async function addFinishedPlaces(data, fetcher = fetch) {
+export async function addFinishedPlaces(data, fetcher = fetch, tiles) {
   let places = [];
   try {
     const response = await fetcher('/api/me/places', { signal: AbortSignal.timeout(2500) });
     if (response.ok) places = (await response.json()).places;
   } catch { /* Opened without the game server, or offline. */ }
-  const ground = groundSampler(data.elevation), [west, north, east, south] = data.manifest.focus ?? data.manifest.bounds;
+  const ground = groundSampler(data.elevation), { point, holds } = onMap(data, tiles);
   for (const [index, { name, latitude, longitude }] of places.entries()) {
-    const [x, z] = scenePoint(data.manifest, longitude, latitude);
-    if (!(x > west && x < east && z > north && z < south)) continue;
+    const [x, z] = point(longitude, latitude);
+    if (!holds(x, z)) continue;
     data.places.landmarks.push({ id: 'done-' + index, title: name, point: [x, z], baseY: ground(x, z), done: true });
   }
 }

@@ -17,12 +17,14 @@ export async function nextStep(link, title, fetcher = fetch) {
   return next;
 }
 
-/** Photo points left in the course. Their names appear once the mission is accepted. */
-export function addSpots(data, { spots = [] }) {
+/** Photo points left in the course. Their names appear once the mission is accepted. On the map of tiles `tiles` places them as live-places.js does. */
+export function addSpots(data, { spots = [] }, tiles) {
   const ground = groundSampler(data.elevation), [west, north, east, south] = data.manifest.focus ?? data.manifest.bounds;
+  const project = tiles?.point ?? ((longitude, latitude) => scenePoint(data.manifest, longitude, latitude));
+  const holds = tiles?.holds ?? ((x, z) => x > west && x < east && z > north && z < south);
   for (const [index, { latitude, longitude }] of spots.entries()) {
-    const point = scenePoint(data.manifest, longitude, latitude), [x, z] = point;
-    if (!(x > west && x < east && z > north && z < south)) continue;
+    const point = project(longitude, latitude), [x, z] = point;
+    if (!holds(x, z)) continue;
     data.places.landmarks.push({ id: 'spot-' + index, title: '찾을 장소', point, baseY: ground(x, z), unnamed: true });
   }
 }

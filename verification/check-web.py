@@ -628,6 +628,7 @@ def verify(port):
             from check_program_invites import check_program_invites; check_program_invites(request, query, origin, cookie, fixture_id)
             from check_program_reports import check_program_reports; check_program_reports(request, query, origin, cookie, fixture_id)
             from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE)
+            from check_cms_acceptance import check_cms_acceptance; check_cms_acceptance(request, query, fixture_id, WEB_ROLE, inspect_oidc_photo, test_photo(1300), [app_env[k] for k in ("LOCATIONQUEST_OPERATOR_KEY", "LOCATIONQUEST_OFFER_KEY", "LOCATIONQUEST_OIDC_CLIENT_SECRET", "LOCATIONQUEST_OIDC_COOKIE_KEY", "LOCATIONQUEST_LOCAL_SECRET", "DATABASE_URL")], WORKER_ROLE)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"
