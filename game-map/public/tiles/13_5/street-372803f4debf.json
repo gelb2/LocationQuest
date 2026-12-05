@@ -1,0 +1,1 @@
+{"schemaVersion":1,"layer":"street","tile":"13_5","data":{"roadSurfaces":[],"crosswalks":[],"humps":[],"parkingLots":[],"lamps":[],"stops":[],"signals":[],"fences":[{"id":"street_objects/garden_wall/11295:0","source":"street_objects","role":"garden_wall","point":[362.26,-131.74],"path":[[368.68,-131.76],[364.77,-128.69],[362.23,-131.71],[365.98,-134.86],[368.68,-131.76]]}]}}

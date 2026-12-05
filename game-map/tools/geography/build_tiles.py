@@ -277,6 +277,8 @@ def compile_tile(job):
     layers = cut_tile(layers, center(east, south))
     entry = write_layers(output, identity, {name: layers[name] for name in LAYERS if name != "elevation"})
     height = layers["elevation"]
+    # Kept beside the layers until the build ends, so a build that was stopped can go on with --resume.
+    (output / identity / "height.json").write_bytes(encoded({"height": height, "entry": entry}))
     del layers
     # What a tile leaves behind is freed before the next one, so a worker does not grow from tile to tile.
     gc.collect()
@@ -496,11 +498,12 @@ def main():
     parser.add_argument("--jobs", type=int, default=2, help="workers; each needs up to about 2 GB")
     parser.add_argument("--recycle", type=int, default=8, help="tiles a worker builds before a new one takes its place")
     parser.add_argument("--limit", type=int, default=3000, help="megabytes a worker may reach before the build stops")
+    parser.add_argument("--resume", action="store_true", help="go on with a stopped build in the same output folder")
     args = parser.parse_args()
     if args.record:
         return record(args.raw, args.day, args.cover)
-    if not args.output or args.output.exists():
-        raise SystemExit(f"Choose a new output folder: {args.output}")
+    if not args.output or (args.output.exists() and not args.resume):
+        raise SystemExit(f"Choose a new output folder, or go on with --resume: {args.output}")
     # The whole city, and the courses whose surroundings reach past its boundary.
     tiles = sorted(set(city_tiles(args.raw)) | set(course_tiles())) if args.all else course_tiles()
     if args.only:
@@ -522,17 +525,29 @@ def main():
     with ProcessPoolExecutor(1, max_tasks_per_child=1) as pool:
         counted = next(guard.run(pool, split_inputs, [(args.raw, tiles, work)], star=True))
     print("split", counted, round(time.time() - began), "s", file=sys.stderr)
-    args.output.mkdir(parents=True)
+    args.output.mkdir(parents=True, exist_ok=True)
     heights, entries = {}, {}
+    for tile in tiles:
+        kept = args.output / tile_id(*tile) / "height.json"
+        if kept.is_file():
+            found = json.loads(kept.read_text())
+            heights[tile_id(*tile)], entries[tile_id(*tile)] = found["height"], found["entry"]
+    if heights:
+        print("going on after", len(heights), "tiles", file=sys.stderr)
+    todo = [tile for tile in tiles if tile_id(*tile) not in heights]
     with ProcessPoolExecutor(args.jobs, max_tasks_per_child=args.recycle, initializer=start, initargs=(args.raw, args.cover, args.cache, work)) as pool:
-        for identity, height, entry in guard.run(pool, compile_tile, [(tile, levels, args.output) for tile in tiles]):
+        for identity, height, entry in guard.run(pool, compile_tile, [(tile, levels, args.output) for tile in todo]):
             height["original"] = list(height["heights"])
             heights[identity], entries[identity] = height, entry
             print(identity, round(time.time() - began), "s", file=sys.stderr)
+    for height in heights.values():
+        height.setdefault("original", list(height["heights"]))
     stitch(heights)
     index = write(args.output, heights, entries, levels)
     shutil.rmtree(work)
-    print(json.dumps({"tiles": len(index["tiles"]), "revision": index["revision"], "workerPeakMB": guard.peak, "swapGrowthMB": round(guard.swap_growth)}))
+    for kept in args.output.glob("*/height.json"):
+        kept.unlink()
+    print(json.dumps({"tiles": len(index["tiles"]), "revision": index["revision"], "workerPeakMB": guard.peak, "swapGrowthMB": round(guard.swap_growth), "pausedSeconds": guard.paused}))
 
 
 def swap_used():
@@ -559,11 +574,13 @@ def footprint(pid):
 
 class Guard:
     """Keeps the build from taking the Mac's memory: a task is handed out only while swap has not grown by more than SWAP_STEP
-    since the start and memory_pressure reports enough free memory, and the build stops if any worker passes `limit` megabytes."""
-    SWAP_STEP, FREE_LEAST, WAIT = 1024, 20, 5
+    over the last minute and memory_pressure reports enough free memory, and the build stops if any worker passes `limit` megabytes.
+    Swap the system gave out stays given out after the pressure is gone, so the growth is counted from a minute before."""
+    SWAP_STEP, FREE_LEAST, WAIT, WINDOW = 1024, 20, 5, 60
 
     def __init__(self, limit):
-        self.limit, self.peak, self.start, self.swap_growth = limit, 0, swap_used(), 0
+        self.limit, self.peak, self.start, self.swap_growth, self.paused = limit, 0, swap_used(), 0, 0
+        self.samples = [(time.time(), self.start)]
 
     def watch(self, pool):
         for pid in list(getattr(pool, "_processes", {}) or {}):
@@ -573,16 +590,31 @@ class Guard:
                 for each in list(pool._processes):
                     os.kill(each, signal.SIGTERM)
                 raise SystemExit(f"Stopped: worker {pid} reached {round(size)} MB, over {self.limit} MB")
-        self.swap_growth = max(self.swap_growth, swap_used() - self.start)
+        self.sample()
 
-    def roomy(self):
+    def sample(self):
+        """Swap in use now, kept with the readings of the last WINDOW seconds."""
+        now, used = time.time(), swap_used()
+        self.samples = [(at, value) for at, value in self.samples if now - at <= self.WINDOW] + [(now, used)]
+        self.swap_growth = max(self.swap_growth, used - self.start)
+        return used
+
+    def busy(self):
+        """Why no task may be handed out now, or None."""
         # LQ_PAUSE_WHILE=<file>=<text> also waits while that file holds that text, such as the team's deploy lock naming this role.
         pause = os.environ.get("LQ_PAUSE_WHILE", "")
         if pause:
             path, _, text = pause.partition("=")
             if Path(path).is_file() and Path(path).read_text().strip() == text:
-                return False
-        return swap_used() - self.start < self.SWAP_STEP and free_share() >= self.FREE_LEAST
+                return f"{path} holds {text}"
+        used = self.sample()
+        grown = used - min(value for _, value in self.samples)
+        if grown >= self.SWAP_STEP:
+            return f"swap grew {round(grown)} MB within {self.WINDOW} s"
+        free = free_share()
+        if free < self.FREE_LEAST:
+            return f"memory_pressure reports {free}% free"
+        return None
 
     def run(self, pool, function, jobs, star=False):
         """Results in the order of `jobs`, with as many in flight as the pool has workers."""
@@ -590,14 +622,20 @@ class Guard:
         width, next_out = pool._max_workers, 0
         while pending or waiting:
             while pending and len(waiting) < width:
-                paused = 0
-                while not self.roomy():
+                paused, why = 0, self.busy()
+                if why:
+                    print(f"waiting: {why}", file=sys.stderr, flush=True)
+                while why:
                     # Swap grew or free memory ran low: wait for it to come back before handing out more.
                     self.watch(pool)
                     paused += self.WAIT
                     if paused > 7200:
-                        raise SystemExit("Stopped: memory or the pause file did not clear within two hours")
+                        raise SystemExit(f"Stopped: still waiting after two hours ({why})")
                     time.sleep(self.WAIT)
+                    why = self.busy()
+                if paused:
+                    self.paused += paused
+                    print(f"went on after {paused} s", file=sys.stderr, flush=True)
                 number, job = pending.pop(0)
                 waiting[pool.submit(function, *job) if star else pool.submit(function, job)] = number
             finished = [future for future in waiting if future.done()]
