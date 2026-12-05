@@ -112,6 +112,8 @@ const nearRange = 62;
 
 /** Every recorded bus stop with its name, and its number where the national record gives it. The shelter, the furniture and the people are drawn. */
 export function assembleBusStops(group, stops, ground, { solid, clear, sheet, prints, unlit, tactile, pictures: { shared, bands, plates } }) {
+  // A tile of fields may have no stop.
+  if (!stops.length) return;
   const places = new Map(stops.map(stop => [stop, seat(stop, ground, { across: 1.2 })])), poles = new Map(stops.map(stop => [stop, stop.roofed ? places.get(stop) : places.get(stop).clone().multiply(new THREE.Matrix4().makeTranslation(-signAt[0], 0, 0))]));
   const pick = (test, from = places) => stops.filter(test).map(stop => from.get(stop)), near = { range: [0, nearRange] }, plain = { ...near, cast: false }, far = { range: [nearRange, 400] };
   const put = (make, matrices, options = near) => crowd(group, make, solid, matrices, options);

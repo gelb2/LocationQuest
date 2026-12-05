@@ -87,6 +87,9 @@ def build_official(path, register, mapped, frame, elevation, water):
 
 
 def attach_shops(buildings, register, frame):
+    # A tile of fields may hold a shop's point and no building.
+    if not buildings:
+        return
     parcels = defaultdict(list)
     shapes = [Polygon(feature["ring"], feature["holes"]) for _, feature in buildings]
     for index, (pnu, _) in enumerate(buildings):

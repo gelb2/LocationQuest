@@ -117,6 +117,7 @@ async function intro(runId: string, accountId: string | null, code: string | nul
       <CourseFacts title={course.title} places={course.places} />
       {race.length > 0 && <><Race runners={race} places={course.places} /><p>참가하면 {race[0].name}님과 서로의 찾은 수와 시간을 봅니다.</p></>}
       <JoinButton programId={course.programId} runId={runId} race={race[0]?.code} />
+      {!accountId && <p className="links"><Link href={'/account?next=' + encodeURIComponent(coursePath(runId))}>로그인하고 이어 하기</Link></p>}
     </div>
     <div className="rest">
       <HowTo title={course.title} />

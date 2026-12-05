@@ -1,7 +1,6 @@
 """Provider adapters. Only approved presentation fields leave the raw sources."""
 from gzip import open as gzip_open
 from collections import Counter
-from io import BytesIO
 from zipfile import ZipFile
 import xml.etree.ElementTree as ET
 
@@ -11,6 +10,8 @@ from shapely.geometry import Point, LineString, Polygon, shape
 from shapely.ops import polygonize, unary_union
 from shapely import make_valid
 
+from zipped import zipped_reader
+
 
 def official_records(path, source, frame, key_field):
     stem = source["layer"]
@@ -19,32 +20,24 @@ def official_records(path, source, frame, key_field):
         expected_crs = CRS(source["crs"])
         if crs.to_epsg() != expected_crs.to_epsg():
             raise ValueError(f"{stem}: unexpected source CRS")
-        reader = shapefile.Reader(
-            shp=BytesIO(archive.read(stem + ".shp")),
-            shx=BytesIO(archive.read(stem + ".shx")),
-            dbf=BytesIO(archive.read(stem + ".dbf")),
-            encoding="cp949",
-        )
-        try:
-            min_x, min_z, max_x, max_z = frame.extent.bounds
-            search = (min_x + frame.east, frame.north - max_z, max_x + frame.east, frame.north - min_z)
-            candidates = []
-            for row in reader.iterShapeRecords(bbox=search):
-                if row.shape.shapeType == shapefile.NULL:
-                    continue
-                properties = row.record.as_dict()
-                source_id = properties[key_field]
-                if source_id in (None, ""):
-                    raise ValueError(f"{stem}: feature missing source ID")
-                geometry = frame.to_local(shape(row.shape.__geo_interface__), expected_crs)
-                if geometry.intersects(frame.extent):
-                    candidates.append((str(source_id), row.record.oid, geometry, properties))
-            frequency = Counter(item[0] for item in candidates)
-            for source_id, row_id, geometry, properties in candidates:
-                identity = source_id if frequency[source_id] == 1 else f"{source_id}.row-{row_id}"
-                yield identity, geometry, properties
-        finally:
-            reader.close()
+    reader = zipped_reader(path, stem, encoding="cp949")
+    min_x, min_z, max_x, max_z = frame.extent.bounds
+    search = (min_x + frame.east, frame.north - max_z, max_x + frame.east, frame.north - min_z)
+    candidates = []
+    for row in reader.iterShapeRecords(bbox=search):
+        if row.shape.shapeType == shapefile.NULL:
+            continue
+        properties = row.record.as_dict()
+        source_id = properties[key_field]
+        if source_id in (None, ""):
+            raise ValueError(f"{stem}: feature missing source ID")
+        geometry = frame.to_local(shape(row.shape.__geo_interface__), expected_crs)
+        if geometry.intersects(frame.extent):
+            candidates.append((str(source_id), row.record.oid, geometry, properties))
+    frequency = Counter(item[0] for item in candidates)
+    for source_id, row_id, geometry, properties in candidates:
+        identity = source_id if frequency[source_id] == 1 else f"{source_id}.row-{row_id}"
+        yield identity, geometry, properties
 
 
 def osm_tags(element):

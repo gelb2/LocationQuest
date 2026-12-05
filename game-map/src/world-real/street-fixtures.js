@@ -1,7 +1,7 @@
 import { drain } from './steps.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { regionFor } from '../mapped/regions.js';
+import { regionFor, regions } from '../mapped/regions.js';
 import { hashId } from '../mapped/spatial.js';
 import { wireSpans } from '../mapped/wires.js';
 import { GeometryBatch } from './geometry.js';
@@ -111,6 +111,12 @@ function plates(name) {
   return board;
 }
 
+/** The name on guide signs: the city hall in the riverside, else the neighbourhood. A tile takes the region it lies in. */
+function signName({ id, tile, originWgs84: [longitude, latitude] = [] }) {
+  const region = tile ? regions.find(({ bbox: [west, south, east, north] }) => longitude > west && longitude < east && latitude > south && latitude < north) : regionFor(id);
+  return !region || region.id === 'gyeongan' ? '광주시청' : region.title;
+}
+
 function signs(group, rows, ground, name) {
   const batch = new GeometryBatch(), patch = [[7.4 / 8, .4], [7.6 / 8, .4], [7.6 / 8, .6]];
   const quad = (spots, index) => {
@@ -165,5 +171,5 @@ export function* fixtureSteps(group, data, ground, taken) {
   stand(group, hydrant(), rows.get('hydrant') ?? [], ground, boxes);
   stand(group, cabinet(), rows.get('power_box') ?? [], ground, boxes, ({ id }) => hashId(id) % 4 * Math.PI / 2);
   yield;
-  signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground, data.manifest.id === 'gyeongan' ? '광주시청' : regionFor(data.manifest.id).title);
+  signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground, signName(data.manifest));
 }

@@ -1,0 +1,67 @@
+// 정본: [땅 조각](../../design/TERRAIN-DATA-CANON.md#땅-조각)
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import test from 'node:test';
+import { checkIndex, tileFrame, tileName, tileOf } from './mapped/tile-index.js';
+import { tileLayers } from './mapped/load-tiles.js';
+
+const root = new URL('../public/tiles/', import.meta.url);
+const index = checkIndex(JSON.parse(readFileSync(new URL('index.json', root))));
+const half = index.grid.size / 2;
+const read = (id, name) => {
+  const [hash, bytes] = index.tiles[id].layers[name], file = readFileSync(new URL(`${id}/${name}-${hash.slice(0, 12)}.json`, root));
+  return { file, hash, bytes, layer: JSON.parse(file) };
+};
+const layers = new Map(Object.keys(index.tiles).map(id => [id, Object.fromEntries(tileLayers.map(name => [name, read(id, name)]))]));
+
+test('every tile layer is the file the list names, with its hash and size', () => {
+  assert.deepEqual(readdirSync(root).filter(name => statSync(new URL(name, root)).isDirectory()).sort(), Object.keys(index.tiles).sort());
+  for (const [id, found] of layers) for (const [name, { file, hash, bytes, layer }] of Object.entries(found)) {
+    assert.equal(file.length, bytes, id + ' ' + name);
+    assert.equal(createHash('sha256').update(file).digest('hex'), hash, id + ' ' + name);
+    assert.deepEqual([layer.schemaVersion, layer.layer, layer.tile], [1, name, id]);
+  }
+});
+
+test('neighbouring tiles meet at the same height along their whole edge', () => {
+  const at = (height, x, z) => height.heights[Math.round((z - height.origin[1]) / height.pitch) * height.cols + Math.round((x - height.origin[0]) / height.pitch)];
+  let edges = 0;
+  for (const [id, found] of layers) {
+    const [east, south] = tileOf(id), own = found.elevation.layer.data;
+    for (const [next, shift] of [[tileName(east + 1, south), [half, 0]], [tileName(east, south + 1), [0, half]]]) {
+      if (!layers.has(next)) continue;
+      const other = layers.get(next).elevation.layer.data;
+      for (let along = -half; along <= half; along += own.pitch) {
+        const [x, z] = shift[0] ? [half, along] : [along, half];
+        assert.equal(at(own, x, z), at(other, x - 2 * shift[0], z - 2 * shift[1]), `${id} | ${next} at ${along}`);
+      }
+      edges++;
+    }
+  }
+  assert.ok(edges > 100);
+});
+
+test('ground is cut at the tile edge and what stands on it belongs to one tile only', () => {
+  const owners = new Map();
+  const within = ([x, z]) => x >= -half - .01 && x <= half + .01 && z >= -half - .01 && z <= half + .01;
+  for (const [id, found] of layers) {
+    const { surface, mobility, street, structures } = Object.fromEntries(Object.entries(found).map(([name, { layer }]) => [name, layer.data]));
+    for (const item of [...surface.water, ...surface.green, ...mobility.roads, ...street.roadSurfaces]) assert.ok(item.ring.every(within), id + ' ' + item.id);
+    for (const item of structures.buildings) {
+      assert.ok(item.point[0] >= -half && item.point[0] < half && item.point[1] >= -half && item.point[1] < half, id + ' ' + item.id);
+      assert.ok(!owners.has(item.id) || owners.get(item.id) === id, `${item.id} in ${owners.get(item.id)} and ${id}`);
+      owners.set(item.id, id);
+    }
+  }
+});
+
+test('the river level of the map is each tile\'s own level at its middle', () => {
+  const region = Object.keys(index.regions)[0], frame = tileFrame(index, region);
+  for (const [id, entry] of Object.entries(index.tiles)) if (entry.level !== null) assert.ok(Math.abs(frame.level(...frame.middle(id)) - entry.level) < 1e-6, id);
+});
+
+test('the tiles stay well inside the 300 MB a deployment may hold', () => {
+  const bytes = [...layers.values()].reduce((sum, found) => sum + Object.values(found).reduce((part, { bytes: size }) => part + size, 0), 0);
+  assert.ok(bytes < 150e6, Math.round(bytes / 1e6) + ' MB');
+});

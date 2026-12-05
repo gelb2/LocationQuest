@@ -1,6 +1,5 @@
 """Satellite land cover and the city's stream outlines around one region."""
 import io
-from zipfile import ZipFile
 
 import numpy as np
 import rasterio
@@ -11,6 +10,7 @@ from shapely.geometry import box, mapping, shape
 from shapely.ops import transform
 
 from collect_contours import backward
+from zipped import zipped_reader
 
 COVER = "/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N36E126_Map.tif"
 
@@ -21,10 +21,7 @@ def feature(kind, index, geometry, digits=6, **properties):
 
 
 def rows(archive, region):
-    with ZipFile(archive) as packed:
-        stem = next(name for name in packed.namelist() if name.endswith(".shp"))[:-4]
-        reader = shapefile.Reader(encoding="cp949", **{part: io.BytesIO(packed.read(f"{stem}.{part}")) for part in ("shp", "shx", "dbf")})
-        yield from reader.iterShapeRecords(bbox=region.bounds)
+    yield from zipped_reader(archive, encoding="cp949").iterShapeRecords(bbox=region.bounds)
 
 
 def rivers(path, region, digits=5):
