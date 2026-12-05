@@ -20,6 +20,9 @@
       "kind": "마을회관",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161034026100350000",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.477412,
       "longitude": 127.305117,
       "address": "경기도 광주시",
@@ -31,6 +34,9 @@
       "kind": "보건지소",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161034026100730001",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.474736,
       "longitude": 127.305925,
       "address": "경기도 광주시",
@@ -42,6 +48,9 @@
       "kind": "다리",
       "entrance": "옆에서 다리와 하천이 함께 보이게",
       "record": "bridge/252001",
+      "source": {
+        "url": "https://www.data.go.kr/data/15120675/fileData.do"
+      },
       "latitude": 37.472827,
       "longitude": 127.307079,
       "address": "경기도 광주시",
@@ -53,6 +62,9 @@
       "kind": "우체국",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161034021102230000",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.470749,
       "longitude": 127.306041,
       "address": "경기도 광주시",
@@ -86,6 +98,9 @@
       "kind": "마을회관",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161034021102470015",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.469557,
       "longitude": 127.307819,
       "address": "경기도 광주시",
@@ -97,6 +112,9 @@
       "kind": "행정복지센터",
       "entrance": "앞에서 건물이 보이게",
       "record": "building/4161034021103270001",
+      "source": {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+      },
       "latitude": 37.46668,
       "longitude": 127.307081,
       "address": "경기도 광주시",

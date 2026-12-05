@@ -4,10 +4,20 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '@/shared/ui/Icon'
 import { cueOnce } from '@/shared/ui/sound'
+import { untimed } from '@/shared/ui/quest-time'
 
 const hurry = 120
 
-export function QuestTimer({ issueId, serverNow, deadlineAt }: { issueId: string; serverNow: string; deadlineAt: string }) {
+type Props = { issueId: string; serverNow: string; deadlineAt: string }
+
+/** A mission without a time limit shows so in the same place and never asks about its end. */
+export function QuestTimer(props: Props) {
+  return untimed(props.deadlineAt, props.serverNow)
+    ? <div className="clock"><span><Icon name="clock" />제한 시간</span><strong>없음</strong></div>
+    : <Countdown {...props} />
+}
+
+function Countdown({ issueId, serverNow, deadlineAt }: Props) {
   const router = useRouter()
   const expirySent = useRef(false)
   const total = Math.max(0, Date.parse(deadlineAt) - Date.parse(serverNow))

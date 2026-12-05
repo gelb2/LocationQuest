@@ -236,7 +236,7 @@ progress::-moz-progress-bar { background: #fac84d; }
 .distance + .pair, .wide + .pair { margin-top: 8px; }
 .mission-offer :is(button, .button) + button { margin-top: 8px; }
 .clock { margin-block: 14px; padding: 8px 13px; border: 3px solid transparent; border-image: var(--plate) 3 fill; image-rendering: pixelated; background: #172c31 padding-box; display: flex; align-items: center; justify-content: space-between; color: #f6f9f6; }
-.clock time { font: 700 2.125rem/2.375rem "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; }
+.clock :is(time, strong) { font: 700 2.125rem/2.375rem "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; }
 .clock.hurry { background: #8c2830; border: 3px solid #172c31; border-image: none; }
 .state { padding: 10px 12px; font-weight: 700; background: #e8efeb; }
 .state.in_review { color: #245d70; background: #dfebef; }

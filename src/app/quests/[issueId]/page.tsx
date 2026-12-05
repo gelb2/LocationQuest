@@ -22,7 +22,7 @@ import { readActor } from '@/shared/server/auth'
 import { signInPage } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { CueOnce } from '@/shared/ui/CueOnce'
-import { durationLabel, formatQuestTime } from '@/shared/ui/quest-time'
+import { durationLabel, formatQuestTime, untimed } from '@/shared/ui/quest-time'
 
 const ended: Record<string, string> = {
   expired: '사진을 내기 전에 제한 시간이 끝났습니다.',
@@ -50,6 +50,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const complete = journey && journey.found.length >= journey.places
   const state = <p role="status" className={'state ' + quest.state}>
     {quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : questStateLabel[quest.state]}</p>
+  const open = untimed(quest.deadlineAt, quest.serverNow)
   const map = gameMapAt(quest.spot, { name: quest.place }), story = quest.state === 'approved' && placeStories[quest.place]
   const photo = <FoundPhoto place={quest.place} photoId={step?.photoId ?? null} />
   return <article className={'sheet quest ' + quest.state + (fresh ? ' fresh' : '')}>
@@ -75,7 +76,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
         {map && <a className="button secondary" href={map}>3D 지도</a>}
         <WayThere secondary place={quest.place} spot={quest.spot} />
       </p>
-      <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} answer={await locationAnswer(actor.accountId)} />
+      <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} answer={await locationAnswer(actor.accountId)} untimed={open} />
     </>}
     {fresh && raceGap(race) && <p className="order">{raceGap(race)}</p>}
     {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!fresh} rose={fresh && newGrade(found ?? 0)} complete={!!complete} />}
@@ -85,7 +86,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
       : <>{again && <ButtonLink href={'/runs/' + quest.runId + '?retry=1'}>한 번 더 하기</ButtonLink>}
         <ButtonLink secondary={again} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 보기'}</ButtonLink></>}
     {quest.state === 'in_review' && <><ReviewRefresh /><p className="back"><a href={'/quests/' + id}>심사 결과 다시 확인</a></p></>}
-    {quest.latestReceiptAt && <p className="fine">기한 내 사진 접수 · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
+    {quest.latestReceiptAt && <p className="fine">{open ? '사진 접수' : '기한 내 사진 접수'} · <time dateTime={quest.latestReceiptAt}>{formatQuestTime(quest.latestReceiptAt)}</time></p>}
     {reward?.claimedAt && step?.photoId && <RemovePhotos photoId={step.photoId} />}
   </article>
 }

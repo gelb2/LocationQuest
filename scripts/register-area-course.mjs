@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
 import { courseRecord, courseStatements } from '../src/entities/quest/server/course/repository.mjs';
-import { digest, editionId, readApprovedCourse, reviewMission } from '../src/entities/quest/server/course/reviewed-input.mjs';
+import { digest, editionId, noTimeLimit, readApprovedCourse, reviewMission } from '../src/entities/quest/server/course/reviewed-input.mjs';
 
 const usage = `사용법
 DATABASE_URL=… node scripts/register-area-course.mjs <지역.json 또는 폴더>… <운영 계정 ID> [--publish]
@@ -22,6 +22,9 @@ process.on('uncaughtException', error => {
 const recordOf = place => place.osm ?? place.record;
 const sourceOf = (area, place) => ({ ...area.source, ...place.source });
 const keyOf = (area, place) => sourceOf(area, place).provider + ' ' + recordOf(place);
+const urlOf = (area, place) => place.osm ? 'https://www.openstreetmap.org/' + place.osm : sourceOf(area, place).url;
+const stopList = 'https://www.data.go.kr/data/15067528/fileData.do';
+const secondsOf = (area, place) => area.course.timeLimit === false ? noTimeLimit : place.durationSeconds;
 const fields = (area, place) => [place.name, place.kind, area.areaCode, place.address, place.entrance, place.latitude, place.longitude];
 
 async function readAreas() {
@@ -38,10 +41,13 @@ async function readAreas() {
     require(area.areaCode && area.program?.id && area.program.name && area.course?.runId && area.source?.provider && area.source.reuseScope && area.publishReason, '지역·프로그램·코스·출처·공개 사유를 확인하세요.');
     require(area.places?.length >= 1 && area.places.length <= 50, '장소는 1~50곳이어야 합니다.');
     require(!areas.some(other => other.course.runId === area.course.runId), '다른 파일과 코스 ID가 같습니다.');
+    require([undefined, false].includes(area.course.timeLimit), '제한 시간이 없는 코스는 "timeLimit": false로 적으세요.');
     for (const place of area.places) {
       require(place.name && place.kind && place.entrance && place.address && recordOf(place), '장소의 이름·종류·입구·주소·원본 번호를 확인하세요.');
       require(place.latitude > 33 && place.latitude < 39 && place.longitude > 124 && place.longitude < 132, place.name + '의 좌표를 확인하세요.');
-      require(Number.isInteger(place.durationSeconds) && place.durationSeconds >= 60 && place.durationSeconds <= 86400, place.name + '의 제한 시간을 확인하세요.');
+      require(area.course.timeLimit === false ? place.durationSeconds === undefined
+        : Number.isInteger(place.durationSeconds) && place.durationSeconds >= 60 && place.durationSeconds <= 86400, place.name + '의 제한 시간을 확인하세요.');
+      require(recordOf(place).startsWith('bus/') || urlOf(area, place) !== stopList, place.name + '의 출처 주소가 전국 정류장 목록입니다. 정류장이 아닌 장소는 원본 자료의 주소를 적으세요.');
       const written = JSON.stringify(fields(area, place));
       require((seen.get(keyOf(area, place)) ?? written) === written, place.name + '의 내용이 다른 파일과 다릅니다.');
       seen.set(keyOf(area, place), written);
@@ -114,7 +120,7 @@ function planPlaces(areas, { actor, state: { places, programs } }) {
         const source = sourceOf(area, place), key = 'area.' + digest([source.provider, recordOf(place), current?.version]);
         const details = {
           name: place.name, kind: place.kind, areaCode: area.areaCode, address: place.address, items: [],
-          source: { ...source, externalId: recordOf(place), url: place.osm ? 'https://www.openstreetmap.org/' + place.osm : source.url },
+          source: { ...source, externalId: recordOf(place), url: urlOf(area, place) },
           entrances: [{ ...(current && { id: current.entrance }), label: place.entrance, latitude: place.latitude, longitude: place.longitude }],
         };
         steps.push(expect(`(SELECT outcome FROM submit_place(${[actor, key, current?.id ?? null, current?.version ?? null].map(quote)}, ${
@@ -142,7 +148,7 @@ function planCourses(areas, { actor, state }) {
     const { course, program } = area;
     const setCourse = (run, paused, reason) => steps.push(expect(`(SELECT change_course_availability(${quote(actor)}, run_id, distribution_version, ${paused}, ${
       quote(reason)}) FROM course_runs WHERE run_id = ${quote(run)})`, ['changed'], program.name));
-    const open = area.places.map(place => ({ ...saved.get(keyOf(area, place)), durationSeconds: place.durationSeconds })).filter(place => place.status === 'active');
+    const open = area.places.map(place => ({ ...saved.get(keyOf(area, place)), durationSeconds: secondsOf(area, place) })).filter(place => place.status === 'active');
     const missions = open.map(place => ({ kind: 'entrance-sign', placeId: place.id, placeVersionId: place.version, entranceId: place.entrance,
       targetId: place.entrance, durationSeconds: place.durationSeconds }));
     const editions = runs.filter(run => run.program === program.id);

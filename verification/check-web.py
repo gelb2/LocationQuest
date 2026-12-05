@@ -33,6 +33,7 @@ from check_journey import check_journey
 from check_ranking import check_ranking
 from check_quest_cms import check_quest_cms
 from check_second_chance import check_second_chance
+from check_untimed_course import check_untimed_course
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
 from check_hosted_offer import check_hosted_offer
 from check_location_approval import check_location_approval
@@ -602,6 +603,7 @@ def verify(port):
             check_course_edition(request, query, origin, cookie, guarded_node, owner_env, fixture_id("player"))
             check_photo_holds(request, query, inspect_oidc_photo, test_photo, photos[0], cookie)
             check_second_chance(request, query, inspect_oidc_photo, test_photo)
+            check_untimed_course(request, query)
             check_access(request, query, photos[0])
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)

@@ -15,12 +15,17 @@ import struct
 import sys
 from zipfile import ZipFile
 
+from build_notes import SOURCES
+
 ROOT = Path(__file__).resolve().parents[2]
 PLACES = ROOT / "db/places"
 WALK = 1.05  # metres a second with crossings
 CELL, OFF_ROAD = 5, 5  # metres, and how much longer a metre away from any road counts
 UNFIT = re.compile("초교|중교|고교|학교|초등|중학|고등|여고|초중|[가-힣]중·|[가-힣]초·|유치원|어린이|경찰|지구대|파출소|치안|미정차|가상|임시|경유|부대|차고지|회차|장례")
 OSM = {"provider": "OpenStreetMap 기여자", "reuseScope": "ODbL 1.0"}
+# The record each place comes from. The provider stays that of the course, because it and the record number name a registered place.
+LISTED = {"park": SOURCES["park"][1], "bridge": SOURCES["bridge"][1], "building": SOURCES["gis"][1]}
+RECORDED = {"building/4161010300101010088": SOURCES["gym"][1], "heritage/2663100010000": SOURCES["rock"][1]}
 WAYS = ("footway", "path", "cycleway", "pedestrian", "steps", "track", "living_street")  # OpenStreetMap ways a walker may take
 MAJOR = ("trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link")
 VERGE = 30  # what a metre on the carriageway of a major road with nothing to walk on beside it costs
@@ -122,7 +127,9 @@ def landmarks(course):
     with open(PLACES / "landmarks.csv", newline="") as rows:
         for row in csv.DictReader(rows):
             if row["course"] == course:
-                mapped = {"osm": row["record"], "source": OSM} if row["record"].startswith(("way/", "node/")) else {"record": row["record"]}
+                record = row["record"]
+                mapped = {"osm": record, "source": OSM} if record.startswith(("way/", "node/", "relation/")) \
+                    else {"record": record, "source": {"url": RECORDED.get(record) or LISTED[record.split("/")[0]]}}
                 yield {"name": row["name"], "kind": row["kind"], "entrance": row["entrance"], "at": (float(row["latitude"]), float(row["longitude"])), **mapped}
 
 
