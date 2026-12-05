@@ -8,6 +8,7 @@ export const metadata = { title: '운영', robots: { index: false, follow: false
 const sections: { path: string; name: string; roles: OperatorRole[] }[] = [
   { path: '/admin/submissions', name: '사진 심사', roles: ['quest_reviewer'] },
   { path: '/admin/places', name: '장소', roles: ['place_admin'] },
+  { path: '/admin/places/checks', name: '현장 확인', roles: ['place_admin'] },
   { path: '/admin/outcomes', name: '현장 결과', roles: ['place_admin'] },
   { path: '/admin/failures', name: '현장 오류', roles: ['place_admin'] },
   { path: '/admin/sources', name: '원천 자료', roles: ['place_admin', 'quest_editor'] },
@@ -27,7 +28,7 @@ export default async function OperatorLayout({ children }: { children: ReactNode
   const open = sections.filter(section => section.roles.some(role => roles.includes(role)))
   return <>
     {open.length > 0 && <nav className="operator-nav" aria-label="운영 화면">
-      <Link href="/admin">운영</Link>{open.map(section => section.path === '/admin/places' ? <a key={section.path} href={section.path}>{section.name}</a>
+      <Link href="/admin">운영</Link>{open.map(section => section.path.startsWith('/admin/places') ? <a key={section.path} href={section.path}>{section.name}</a>
         : <Link key={section.path} href={section.path}>{section.name}</Link>)}
     </nav>}
     {children}

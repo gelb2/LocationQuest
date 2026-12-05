@@ -60,8 +60,8 @@ export function RuleCandidates({ draftId, places, onAdd, disabled }: { draftId: 
         <button className="secondary" type="button" disabled={disabled || added.includes(key(candidate))}
           onClick={() => { onAdd(candidate.mission); setAdded([...added, key(candidate)]) }}>{added.includes(key(candidate)) ? '넣음' : '미션으로 넣기'}</button>
       </li>)}</ul>}
-      {place.unchecked.length > 0 && <p>{'현장 확인 전이라 후보에서 뺀 특징: ' +
-        place.unchecked.map(row => `${templateLabel[row.templateId] ?? row.templateId} ${row.value}(${row.status})`).join(', ')}</p>}
+      {place.unchecked.length > 0 && <p>{'후보에서 뺀 특징: ' + place.unchecked.map(row =>
+        `${templateLabel[row.templateId] ?? row.templateId} ${row.value}(${row.reason === '현장 확인 전' ? row.status + ' · 현장 확인 전' : row.reason})`).join(', ')}</p>}
     </section>)}
   </details>
 }

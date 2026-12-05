@@ -5,6 +5,8 @@ import hashlib
 import json
 import uuid
 
+from field_check import check_feature
+
 
 def check_rule_candidates(request, query, origin, cookie, fixture_id):
     player = fixture_id("player")
@@ -61,7 +63,7 @@ def check_rule_candidates(request, query, origin, cookie, fixture_id):
 
         # Field checks open both, and the same request gives the same list in the seed's order.
         for place, feature, revision in ((stop, stop_feature, stop_revision), (bridge, stream_feature, stream_revision)):
-            assert call("POST", f"/api/admin/places/{place}/features/{feature}", {"revision": int(revision), "note": "12월 6일 촬영 지점에서 봄"})[0] == 200
+            assert check_feature(request, query, origin, cookie, place, feature, revision)[0] == 200
         status, body = call("POST", path, ask)
         assert status == 200 and call("POST", path, ask)[1] == body
         checked = json.loads(body)["places"]

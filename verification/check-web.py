@@ -636,6 +636,7 @@ def verify(port):
             from check_features_composer import check_features_composer; check_features_composer(request, query, origin, cookie, fixture_id, psql, PG["ENV"], WEB_ROLE)
             from check_feature_missions import check_feature_missions; check_feature_missions(request, query, origin, cookie, fixture_id)
             from check_rule_candidates import check_rule_candidates; check_rule_candidates(request, query, origin, cookie, fixture_id)
+            from check_feature_field_checks import check_feature_field_checks; check_feature_field_checks(request, query, origin, cookie, fixture_id, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), psql, PG["ENV"], WEB_ROLE)
             from check_program_invites import check_program_invites; check_program_invites(request, query, origin, cookie, fixture_id)
             from check_program_reports import check_program_reports; check_program_reports(request, query, origin, cookie, fixture_id)
             from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE)
