@@ -261,8 +261,11 @@ export async function placeHistory(id: string) {
 export async function placeFeatures(placeId: string) {
   const { rows } = await db().query<PlaceFeature>(
     `SELECT feature_id AS id, kind, value, source, status, checked_at AS "checkedAt", check_note AS "checkNote", revision,
-       (SELECT nickname FROM account_credentials WHERE account_id = checked_by) AS "checkedBy"
-     FROM place_features WHERE place_id = $1 ORDER BY status = 'field_check' DESC, kind, value LIMIT 100`, [placeId])
+       (SELECT nickname FROM account_credentials WHERE account_id = checked_by) AS "checkedBy",
+       ARRAY(SELECT jsonb_build_object('dataset', dataset, 'title', title, 'record', record, 'sha256', sha256)
+         FROM place_feature_sources WHERE feature_id = f.feature_id ORDER BY position) AS sources
+     FROM place_features f WHERE place_id = $1
+     ORDER BY array_position(ARRAY['field_check', 'second_source', 'location_matched', 'unverified'], status), kind, value LIMIT 100`, [placeId])
   return rows
 }
 

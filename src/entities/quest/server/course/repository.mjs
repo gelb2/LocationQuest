@@ -31,7 +31,18 @@ export async function collectCourse(client, course) {
       ));
       if (!item) throw new CourseValidationError(label + '의 활성 상품과 유효한 가격 관측을 확인하세요.');
     }
-    const reviewed = reviewMission(mission, place, item);
+    let feature = null;
+    if (mission.kind === 'feature') {
+      ({ rows: [feature] } = await client.query(
+        `SELECT f.value, t.copy, t.action_family, t.criteria_family
+         FROM place_features f JOIN action_templates t ON t.template_id = $3 AND t.version = $4
+         WHERE f.feature_id = $1 AND f.place_id = $2 AND f.status = 'field_check' AND f.kind = t.needs AND t.active
+           AND t.version = (SELECT max(version) FROM action_templates WHERE template_id = $3)`,
+        [mission.targetId, mission.placeId, mission.templateId, mission.templateVersion],
+      ));
+      if (!feature) throw new CourseValidationError(label + '의 현장 확인한 특징과 지금 쓰는 행동 양식을 확인하세요.');
+    }
+    const reviewed = reviewMission(mission, place, item, feature);
     if (reviewed.action.length > 1200) throw new CourseValidationError(label + '의 표시 문장이 너무 깁니다.');
     if (seen.has(reviewed.identity.join(':'))) throw new CourseValidationError(label + '은 같은 코스의 앞 미션과 중복됩니다.');
     seen.add(reviewed.identity.join(':'));
