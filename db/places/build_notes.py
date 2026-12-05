@@ -34,9 +34,7 @@ def metres(a, b):
 
 if __name__ == "__main__":
     output = ROOT / "src/entities/quest/place-maps.ts"
-    notes, names = [], set()
-    # Missions received before a place left its course keep their picture.
-    maps = dict(re.findall(r"^  '(.+)': (\[.+\]),$", output.read_text(), re.M))
+    notes, maps = [], {}
     for path in sorted((ROOT / "db/places").glob("*.json"), key=lambda path: path.stem):
         area = json.loads(path.read_text())
         places = area["places"]
@@ -47,7 +45,6 @@ if __name__ == "__main__":
         region = min(REGIONS, key=lambda name: metres(middle, dict(zip(("latitude", "longitude"), REGIONS[name]))))
         notes[-1] = notes[-1].replace(" },\n", f", region: '{region}' }},\n")
         for place in places:
-            names.add(place["name"])
             maps[place["name"]] = f"['{(place.get('osm') or place['record']).replace('/', '-')}', {place['latitude']}, {place['longitude']}]"
     head = "// Written by db/places/build_notes.py\n"
     (ROOT / "src/entities/quest/course-notes.ts").write_text(
@@ -55,13 +52,14 @@ if __name__ == "__main__":
         "export const courseNotes: Record<string, { map: string; runId: string; meters: number; cover: string; start: Spot; region: string }> = {\n" + "".join(notes) + "}\n\n"
         "export const courseRegions: Record<string, { left: number; top: number }> = {\n"
         + "".join(f"  '{name}': {{ left: {on_map(at)['left']}, top: {on_map(at)['top']} }},\n" for name, at in REGIONS.items()) + "}\n")
-    output.write_text(head + "/** Map picture and the point in its middle. */\nexport const placeMaps: Record<string, [string, number, number]> = {\n"
-                      + "".join(f"  '{name}': {row},\n" for name, row in maps.items()) + "}\n")
-    with open(ROOT / "db/places/stories.csv", newline="") as rows:
-        stories = list(csv.DictReader(rows))
-    unknown = [story["name"] for story in stories if story["name"] not in names]
+    stories = list(csv.DictReader((ROOT / "db/places/stories.csv").read_text().splitlines()))
+    unknown = [story["name"] for story in stories if story["name"] not in maps]
     if unknown:
         raise SystemExit(f"Stories without a place: {unknown}")
+    # Courses come first, in walking order. Places that left their course follow, so that earlier missions keep their picture.
+    maps = {**maps, **{name: row for name, row in re.findall(r"^  '(.+)': (\[.+\]),$", output.read_text(), re.M) if name not in maps}}
+    output.write_text(head + "/** Map picture and the point in its middle, in walking order. */\nexport const placeMaps: Record<string, [string, number, number]> = {\n"
+                      + "".join(f"  '{name}': {row},\n" for name, row in maps.items()) + "}\n")
     used = {story["source"] for story in stories}
     (ROOT / "src/entities/quest/place-stories.ts").write_text(
         head + "const from = {\n" + "".join(f"  {key}: {{ label: '{label}', url: '{url}' }},\n" for key, (label, url) in SOURCES.items() if key in used) + "}\n\n"
