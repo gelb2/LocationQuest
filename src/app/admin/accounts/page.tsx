@@ -27,7 +27,7 @@ export default async function OperatorAccounts({ searchParams }: { searchParams:
         <p>{event.reason}</p>
         <time dateTime={event.occurredAt}>{new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short',
           timeZone: 'Asia/Seoul' }).format(new Date(event.occurredAt))}</time>
-        <div>{event.actorId ?? '최초 등록'}</div>
+        <div>{event.actorId ? `담당 ${event.actorName ?? event.actorId}` : '최초 등록'}</div>
       </li>)}</ol> : <p>권한 변경 기록이 없습니다.</p>}
     </>}
   </section>

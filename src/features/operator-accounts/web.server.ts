@@ -14,7 +14,8 @@ export async function readOperatorAccount(actorId: string, accountId: string) {
        ARRAY(SELECT role FROM account_roles WHERE account_id = target.account_id AND role = ANY($3::text[]) ORDER BY role) AS roles,
        coalesce((SELECT jsonb_agg(a.entry ORDER BY a.version DESC) FROM (
          SELECT role_version AS version, jsonb_build_object('version', role_version, 'actorId', actor_id, 'role', role,
-           'granted', granted, 'reason', reason, 'occurredAt', occurred_at) AS entry
+           'granted', granted, 'reason', reason, 'occurredAt', occurred_at,
+           'actorName', (SELECT nickname FROM account_credentials WHERE account_id = actor_id)) AS entry
          FROM operator_role_audit WHERE account_id = target.account_id ORDER BY role_version DESC LIMIT 25
        ) a), '[]'::jsonb) AS audit
      FROM accounts target WHERE target.account_id = $2 AND EXISTS (
