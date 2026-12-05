@@ -88,7 +88,9 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted, s
         setMessage('로그인이 끝났습니다. 내 기록에서 다시 로그인하세요.')
         return
       }
-      if (response.status === 409 && (await answerOf(response)).code === 'OFFER_CHANGED') {
+      const conflict = response.status === 409 ? (await answerOf(response)).code : undefined
+      if (conflict === 'ISSUANCE_PAUSED') return setMessage('지금은 새 미션을 받을 수 없습니다. 잠시 뒤 다시 누르세요.')
+      if (conflict === 'OFFER_CHANGED') {
         const latest = await fetch(endpoint, { cache: 'no-store' })
         if (!latest.ok) throw new Error('Offer refresh failed')
         setCurrent(await latest.json())

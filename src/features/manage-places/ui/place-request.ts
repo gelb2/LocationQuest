@@ -11,6 +11,7 @@ const errors: Record<string, string> = {
   OPERATOR_AUTH_REQUIRED: '운영 로그인을 다시 하세요.',
   AUTH_REQUIRED: '로그인을 다시 하세요.',
   NOT_FOUND: '등록된 장소를 찾지 못했습니다.',
+  REPORTS_PAUSED: '지금은 장소 제보를 받지 않습니다.',
 }
 
 let last = { content: '', key: '' }
