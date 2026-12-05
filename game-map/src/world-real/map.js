@@ -76,7 +76,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       ground = world.ground;
       world.places(data.places.landmarks);
       const spot = data.places.landmarks.find(place => place.id === 'mission');
-      await world.opening(new THREE.Vector3(...(spot ? [spot.point[0], 0, spot.point[1]] : [middle[0], 0, middle[1]])));
+      await world.opening(new THREE.Vector3(...(spot ? [spot.point[0], 0, spot.point[1]] : [middle[0], 0, middle[1]])), Boolean(spot));
       // The places' heights come from the tiles now that the ground under them has arrived.
       for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
     }

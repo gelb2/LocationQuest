@@ -24,7 +24,9 @@ function flatRoof(surface, detail) {
   surface.defines = { USE_UV: '' };
   surface.onBeforeCompile = shader => {
     shader.uniforms.roofDetail = { value: detail };
-    shader.fragmentShader = 'uniform sampler2D roofDetail;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+    // The roof's own colour comes on its corners and goes in before the worn patches, as a material colour did.
+    shader.fragmentShader = 'uniform sampler2D roofDetail;\n' + shader.fragmentShader.replace('#include <color_fragment>', '').replace('#include <map_fragment>', `
+      #include <color_fragment>
       vec2 roofAt = vUv * 10.;
       vec4 wide = texture2D(roofDetail, roofAt / 31.), worn = texture2D(roofDetail, mat2(.88,.48,-.48,.88) * roofAt / 8.7);
       float nearRoof = 1. - smoothstep(.04, .30, max(length(dFdx(roofAt)), length(dFdy(roofAt))));
@@ -91,11 +93,12 @@ async function surfaces(renderer) {
 
 /** What every part of the map is made of, apart from the ground that reads a plan. `contact` is the plan the street material reads its contact shade from. */
 function madeOf(renderer, [land, concrete, turf], contact, walls) {
-  const roofTiles = ['#4a545c', '#7b4b3a', '#3f5d68'].map(color => material({ ...concrete, color: onConcrete(color), roughness: .78, side: THREE.DoubleSide }));
+  // Every flat roof shares one material and every tiled roof another; each roof's colour is on its corners.
+  const roofTile = material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true });
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const detail = detailTexture(renderer);
   const facades = districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail));
-  const roofs = districtPalette.map(({ roof }) => flatRoof(material({ color: roof, roughness: .88 }), detail));
+  const roof = flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail);
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
   const fortress = walls ? stoneWall() : gardenWall;
   // The sunny face casts the shadow, so no light slips under the foot of a wall.
@@ -112,7 +115,7 @@ function madeOf(renderer, [land, concrete, turf], contact, walls) {
     gardenWall, fortress,
     hallRoof: material({ ...concrete, color: onConcrete('#555552'), roughness: .9, envMapIntensity: .35, side: THREE.DoubleSide }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
-    roofs,facades,roofTiles,
+    roof, roofTile, roofs: [roof], roofTiles: [roofTile], facades,
   };
 }
 

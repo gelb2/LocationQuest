@@ -4,16 +4,22 @@
 Usage: build_tiles.py <raw folder> --day <date> --output <new folder> [--all | --only 12_14,13_14] [--fetch] [--jobs 8]
 The raw folder holds what collect_region.py reads: data.go.kr files named by number, buildings.json.gz and shops.json.
 osm/<tile>.osm.gz is the OpenStreetMap extract of a tile; --fetch downloads the missing ones on the day given.
-Without --all the tiles are those around the courses (geodata/regions.json); --all covers the whole city.
+Without --all the tiles are those around the courses (geodata/regions.json); --all every tile that touches the city boundary,
+which city-boundary.osm in the raw folder holds (OpenStreetMap relation 2409170 with its ways and nodes).
 The output holds a folder per tile and index.json. Copy it to public/tiles, then record_tiles writes geodata/tiles.json."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+import gc
 import gzip
 from hashlib import file_digest, sha256
 import io
 import json
 import math
+import os
 from pathlib import Path
+import shutil
+import signal
+import subprocess
 import sys
 import time
 
@@ -32,7 +38,7 @@ from collect_register import tenants
 from collect_street import collect as street
 from geometry import coordinates, parts
 from projection import LocalFrame, widened
-from tiles import GEODATA, GRID, SIZE, backward, center, covering, forward, river_level, square, tile_id, wgs_bounds
+from tiles import GEODATA, GRID, NORTH, SIZE, WEST, backward, center, covering, forward, river_level, square, tile_id, wgs_bounds
 from vector_sources import OsmRegion
 
 GROW = 160  # metres past a tile whose features are worked out with it, so what crosses its edge is whole
@@ -80,36 +86,62 @@ def fetch_osm(raw, tiles):
         with gzip.GzipFile(fileobj=packed, mode="wb", mtime=0, filename="") as stream:
             stream.write(data)
         path.write_bytes(packed.getvalue())
-        (raw / "osm" / f"{tile_id(east, south)}.url").write_text(address + "\n")
+        # The address and the day it was asked for, so the record says which snapshot each tile holds.
+        (raw / "osm" / f"{tile_id(east, south)}.url").write_text(address + "\n" + time.strftime("%Y-%m-%d") + "\n")
         time.sleep(1)
 
 
-def start(raw, cover_path):
-    """Each worker reads the city's buildings and shops once."""
-    state["raw"], state["cover"] = raw, cover_path
-    state["buildings"] = json.loads(gzip.open(raw / "buildings.json.gz").read())["features"]
+def split_inputs(raw, tiles, work):
+    """Writes, for every tile, the city's buildings and shops that reach within GROW metres of it, so a worker reads only those.
+    Runs in a process of its own, which gives its memory back when it ends."""
+    buildings = json.loads(gzip.open(raw / "buildings.json.gz").read())["features"]
+    shops = json.loads((raw / "shops.json").read_text())
+    bounds = {tile: wgs_bounds(*tile, GROW) for tile in tiles}
+    wanted = set(tiles)
+    near = lambda lon, lat: [(col + dc, row + dr) for col, row in [(math.floor((forward(lon, lat)[0] - WEST) / SIZE), math.floor((NORTH - forward(lon, lat)[1]) / SIZE))]
+                             for dc in (-1, 0, 1) for dr in (-1, 0, 1) if (col + dc, row + dr) in wanted]
+    held = {tile: ([], []) for tile in tiles}
     # Record numbers repeat outside the city. As in collect_region, a neighbouring city's building carries its city code and how often
     # its number came before, counted over the whole file so that every tile gives it the same id.
     seen = {}
-    for item in state["buildings"]:
-        points = item["geometry"]["coordinates"][0]
-        item["box"] = (min(x for x, _ in points), min(y for _, y in points), max(x for x, _ in points), max(y for _, y in points))
+    for item in buildings:
         city = item["properties"].get("pnu", collect_region.CITY)[:5]
         if city != collect_region.CITY:
             key = f"{city}{int(item['id']):08d}"
             seen[key] = seen.get(key, -1) + 1
-            item["gid"] = f"{key}{seen[key]}"
-    state["shops"] = json.loads((raw / "shops.json").read_text())
+            item = {**item, "id": f"{key}{seen[key]}"}
+        points = item["geometry"]["coordinates"][0]
+        left, low, right, high = min(x for x, _ in points), min(y for _, y in points), max(x for x, _ in points), max(y for _, y in points)
+        for tile in near((left + right) / 2, (low + high) / 2):
+            west, south, east, north = bounds[tile]
+            if left < east and right > west and low < north and high > south:
+                held[tile][0].append(item)
+    for shop in shops:
+        if shop["경도"] and shop["위도"]:
+            lon, lat = float(shop["경도"]), float(shop["위도"])
+            for tile in near(lon, lat):
+                west, south, east, north = bounds[tile]
+                if west < lon < east and south < lat < north:
+                    held[tile][1].append(shop)
+    for tile, (found, tenants_here) in held.items():
+        folder = work / tile_id(*tile)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "buildings.json").write_text(json.dumps(found, ensure_ascii=False))
+        (folder / "shops.json").write_text(json.dumps(tenants_here, ensure_ascii=False))
+    return len(buildings), len(shops)
 
 
-def city_buildings(bbox):
-    """collect_region.buildings over the buildings read once."""
+def start(raw, cover_path, cache, work):
+    state.update(raw=raw, cover=cover_path, cache=cache, work=work)
+
+
+def city_buildings(identity, bbox):
+    """collect_region.buildings over the buildings split out for the tile."""
     west, south, east, north = bbox
-    for item in state["buildings"]:
-        left, low, right, high = item["box"]
-        if left < east and right > west and low < north and high > south:
-            plain = {key: value for key, value in item.items() if key not in ("box", "gid")}
-            yield {**plain, "id": item["gid"]} if "gid" in item else plain
+    for item in json.loads((state["work"] / identity / "buildings.json").read_text()):
+        points = item["geometry"]["coordinates"][0]
+        if min(x for x, _ in points) < east and max(x for x, _ in points) > west and min(y for _, y in points) < north and max(y for _, y in points) > south:
+            yield item
 
 
 def gathered(east, south):
@@ -120,14 +152,14 @@ def gathered(east, south):
     reach = math.ceil(SIZE / 2 + GROW + 40)
     inside = [{**item, "properties": {key: value for key, value in item["properties"].items()
                                       if key != "block" and (key != "name" or item["properties"].get("use") not in collect_region.HOMES)}}
-              for item in city_buildings(wide) if shape(item["geometry"]).intersects(box(*wide))]
+              for item in city_buildings(tile_id(east, south), wide) if shape(item["geometry"]).intersects(box(*wide))]
     homes = {item["properties"].get("pnu") for item in inside if item["properties"].get("use") in collect_region.HOMES}
     homes -= {item["properties"].get("pnu") for item in inside if item["properties"].get("use") not in collect_region.HOMES}
     collect_cover = __import__("collect_cover")
     collect_cover.COVER = state["cover"]
     return {
         "gis_buildings": inside,
-        "building_register": tenants(state["shops"], wide, homes),
+        "building_register": tenants(json.loads((state["work"] / tile_id(east, south) / "shops.json").read_text()), wide, homes),
         "street_objects": street(raw, wide),
         "contours": contour_lines(raw / "15120692.bin", wide),
         "streams": list(rivers(raw / "15120865.bin", inner.buffer(40), 7)),
@@ -151,9 +183,12 @@ def survey(job):
     from shapely.prepared import prep
     water = prep(unary_union(wide).intersection(frame.extent))
     from shapely.geometry import Point
+    from rasterio.windows import from_bounds
     with rasterio.open(cache / "copernicus.tif") as dataset:
-        values = dataset.read(1, masked=True)
-        pixel = ~dataset.transform
+        # Only the cells around the tile, not the whole degree of the surface model.
+        window = from_bounds(*wgs_bounds(east, south, GROW + 100), dataset.transform).round_offsets().round_lengths()
+        values = dataset.read(1, masked=True, window=window)
+        pixel = ~dataset.window_transform(window)
         samples = []
         for z in range(-int(SIZE / 2 + GROW), int(SIZE / 2 + GROW), 12):
             for x in range(-int(SIZE / 2 + GROW), int(SIZE / 2 + GROW), 12):
@@ -206,7 +241,8 @@ def moved_fields(fields, dx, dz):
 
 
 def compile_tile(job):
-    (east, south), levels = job
+    """Builds a tile, writes all its layers but the height grid, and returns the height grid for stitching and the layers' hashes."""
+    (east, south), levels, output = job
     identity, raw = tile_id(east, south), state["raw"]
     spec = tile_spec(east, south)
     frame = LocalFrame(spec)
@@ -238,7 +274,13 @@ def compile_tile(job):
     for path in tmp.iterdir():
         path.unlink()
     tmp.rmdir()
-    return identity, cut_tile(layers, center(east, south))
+    layers = cut_tile(layers, center(east, south))
+    entry = write_layers(output, identity, {name: layers[name] for name in LAYERS if name != "elevation"})
+    height = layers["elevation"]
+    del layers
+    # What a tile leaves behind is freed before the next one, so a worker does not grow from tile to tile.
+    gc.collect()
+    return identity, height, entry
 
 
 def inside(point):
@@ -333,13 +375,13 @@ def cropped(height):
             "cover": {**cover, "origin": [cx0 + c_col * cp, cz0 + c_row * cp], "cols": c_cols, "rows": c_rows, "cells": cells}}
 
 
-def stitch(built):
+def stitch(heights):
     """Every height point takes the value of the tile that holds it, so neighbours meet without a step."""
     pitch, cells = GRID["pitch"], SIZE // GRID["pitch"]
     owners = {}
-    for identity, layers in built.items():
+    for identity, height in heights.items():
         east, south = map(int, identity.split("_"))
-        owners[(east, south)] = layers["elevation"]
+        owners[(east, south)] = height
     def owner_of(gc, gr):
         """The tile whose square holds a point; on an edge whose holder was not built, the next tile that touches it."""
         col, row = gc // cells, gr // cells
@@ -375,36 +417,43 @@ def course_tiles():
     return sorted(found)
 
 
+CITY_RELATION = "2409170"  # 광주시 (admin_level 6) in OpenStreetMap
+
+
 def city_tiles(raw):
-    """Tiles within 600 m of the city's contour lines."""
-    import shapefile
-    from zipfile import ZipFile
-    found = set()
-    with ZipFile(raw / "15120692.bin") as packed:
-        stem = next(name for name in packed.namelist() if name.endswith(".shp"))[:-4]
-        reader = shapefile.Reader(encoding="cp949", **{part: io.BytesIO(packed.read(f"{stem}.{part}")) for part in ("shp", "shx", "dbf")})
-        for item in reader.iterShapes():
-            west, south, east, north = item.bbox
-            found.update(covering(box(west - 600, south - 600, east + 600, north + 600)))
-    return sorted(found)
+    """Tiles that touch the city boundary: OpenStreetMap relation 2409170 as fetched with its ways and nodes, in city-boundary.osm."""
+    import xml.etree.ElementTree as ET
+    from shapely.ops import polygonize, unary_union
+    root = ET.parse(raw / "city-boundary.osm").getroot()
+    nodes = {node.get("id"): (float(node.get("lon")), float(node.get("lat"))) for node in root.findall("node")}
+    ways = {way.get("id"): way for way in root.findall("way")}
+    relation = next(item for item in root.findall("relation") if item.get("id") == CITY_RELATION)
+    lines = [LineString([nodes[node.get("ref")] for node in ways[member.get("ref")].findall("nd")])
+             for member in relation.findall("member") if member.get("type") == "way" and member.get("role") in ("outer", "")]
+    return sorted(covering(transform(forward, unary_union(list(polygonize(unary_union(lines)))))))
 
 
-def write(output, built, levels):
-    output.mkdir(parents=True)
+def write_layers(output, identity, layers):
+    """Writes layers of a tile under their hashes and returns each one's hash and size."""
+    folder = output / identity
+    folder.mkdir(parents=True, exist_ok=True)
+    entry = {}
+    for name, data in layers.items():
+        content = encoded({"schemaVersion": 1, "layer": name, "tile": identity, "data": data})
+        digest = sha256(content).hexdigest()
+        (folder / f"{name}-{digest[:12]}.json").write_bytes(content)
+        entry[name] = [digest, len(content)]
+    return entry
+
+
+def write(output, heights, entries, levels):
     index = {"schemaVersion": 1, "grid": GRID, "tiles": {}}
-    for identity in sorted(built, key=lambda key: tuple(map(int, key.split("_")))):
-        layers = built[identity]
-        folder = output / identity
-        folder.mkdir()
-        entry = {}
-        for name in LAYERS:
-            content = encoded({"schemaVersion": 1, "layer": name, "tile": identity, "data": layers[name]})
-            digest = sha256(content).hexdigest()
-            (folder / f"{name}-{digest[:12]}.json").write_bytes(content)
-            entry[name] = [digest, len(content)]
+    for identity in sorted(heights, key=lambda key: tuple(map(int, key.split("_")))):
+        entry = entries[identity] | write_layers(output, identity, {"elevation": heights[identity]})
         east, south = map(int, identity.split("_"))
         middle = [round(value, 7) for value in backward(*center(east, south))]
-        index["tiles"][identity] = {"center": middle, "waterY": layers["elevation"]["waterY"], "level": levels.get(identity), "layers": entry}
+        index["tiles"][identity] = {"center": middle, "waterY": heights[identity]["waterY"], "level": levels.get(identity),
+                                    "layers": {name: entry[name] for name in LAYERS}}
     # Where each region's own frame starts, so its places and pictures line up with the tiles.
     index["regions"] = {region["id"]: [round(value, 3) for value in forward(*json.loads((GEODATA / f"{region['id']}.json").read_text())["origin"])]
                         for region in json.loads((GEODATA / "regions.json").read_text())}
@@ -421,9 +470,9 @@ def record(raw, day, cover):
     spec = json.loads(path.read_text())
     spec["build"] = {
         "collected": day, "revision": index["revision"], "tiles": len(index["tiles"]),
-        "raw": {name: digest(raw / name) for name in READ},
+        "raw": {name: digest(raw / name) for name in READ} | ({"city-boundary.osm": digest(raw / "city-boundary.osm")} if (raw / "city-boundary.osm").is_file() else {}),
         "cover": {"file": Path(cover).name, "sha256": digest(Path(cover))} if Path(cover).is_file() else {"file": cover},
-        "osm": {identity: {"sha256": digest(osm_path(raw, identity)), "download": (raw / "osm" / f"{identity}.url").read_text().strip()}
+        "osm": {identity: dict(zip(("download", "fetched"), (raw / "osm" / f"{identity}.url").read_text().split())) | {"sha256": digest(osm_path(raw, identity))}
                 for identity in sorted(index["tiles"], key=lambda key: tuple(map(int, key.split("_"))))},
         "commands": [f"build_tiles.py <원자료 폴더> --day {day} --output <새 폴더> [--all] --fetch --cover <ESA WorldCover N36E126>",
                      "cp -R <새 폴더> public/tiles",
@@ -444,13 +493,16 @@ def main():
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--only", default="")
     parser.add_argument("--fetch", action="store_true")
-    parser.add_argument("--jobs", type=int, default=6)
+    parser.add_argument("--jobs", type=int, default=2, help="workers; each needs up to about 2 GB")
+    parser.add_argument("--recycle", type=int, default=8, help="tiles a worker builds before a new one takes its place")
+    parser.add_argument("--limit", type=int, default=3000, help="megabytes a worker may reach before the build stops")
     args = parser.parse_args()
     if args.record:
         return record(args.raw, args.day, args.cover)
     if not args.output or args.output.exists():
         raise SystemExit(f"Choose a new output folder: {args.output}")
-    tiles = city_tiles(args.raw) if args.all else course_tiles()
+    # The whole city, and the courses whose surroundings reach past its boundary.
+    tiles = sorted(set(city_tiles(args.raw)) | set(course_tiles())) if args.all else course_tiles()
     if args.only:
         wanted = set(args.only.split(","))
         tiles = [tile for tile in tiles if tile_id(*tile) in wanted]
@@ -461,24 +513,102 @@ def main():
     if missing:
         raise SystemExit(f"No OpenStreetMap extract for {missing[:5]}…: use --fetch")
     began = time.time()
-    with ProcessPoolExecutor(args.jobs) as pool:
-        levels = dict(pool.map(survey, [(tile, args.raw, args.cache) for tile in tiles]))
+    guard = Guard(args.limit)
+    with ProcessPoolExecutor(args.jobs, max_tasks_per_child=args.recycle) as pool:
+        levels = dict(guard.run(pool, survey, [(tile, args.raw, args.cache) for tile in tiles]))
     print("levels", sum(value is not None for value in levels.values()), "of", len(levels), round(time.time() - began), "s", file=sys.stderr)
-    built = {}
-    state["cache"] = args.cache
-    with ProcessPoolExecutor(args.jobs, initializer=start_with_cache, initargs=(args.raw, args.cover, args.cache)) as pool:
-        for identity, layers in pool.map(compile_tile, [(tile, levels) for tile in tiles]):
-            layers["elevation"]["original"] = list(layers["elevation"]["heights"])
-            built[identity] = layers
+    work = args.output.with_name(args.output.name + "-inputs")
+    # The buildings and shops of the city are read once, in a process that ends, and split by tile.
+    with ProcessPoolExecutor(1, max_tasks_per_child=1) as pool:
+        counted = next(guard.run(pool, split_inputs, [(args.raw, tiles, work)], star=True))
+    print("split", counted, round(time.time() - began), "s", file=sys.stderr)
+    args.output.mkdir(parents=True)
+    heights, entries = {}, {}
+    with ProcessPoolExecutor(args.jobs, max_tasks_per_child=args.recycle, initializer=start, initargs=(args.raw, args.cover, args.cache, work)) as pool:
+        for identity, height, entry in guard.run(pool, compile_tile, [(tile, levels, args.output) for tile in tiles]):
+            height["original"] = list(height["heights"])
+            heights[identity], entries[identity] = height, entry
             print(identity, round(time.time() - began), "s", file=sys.stderr)
-    stitch(built)
-    index = write(args.output, built, levels)
-    print(json.dumps({"tiles": len(index["tiles"]), "revision": index["revision"]}))
+    stitch(heights)
+    index = write(args.output, heights, entries, levels)
+    shutil.rmtree(work)
+    print(json.dumps({"tiles": len(index["tiles"]), "revision": index["revision"], "workerPeakMB": guard.peak, "swapGrowthMB": round(guard.swap_growth)}))
 
 
-def start_with_cache(raw, cover_path, cache):
-    start(raw, cover_path)
-    state["cache"] = cache
+def swap_used():
+    """Megabytes of swap in use, from sysctl."""
+    text = subprocess.run(["sysctl", "-n", "vm.swapusage"], capture_output=True, text=True).stdout
+    return float(text.split("used = ")[1].split("M")[0])
+
+
+def free_share():
+    """The system-wide share of free memory that memory_pressure reports, in percent."""
+    text = subprocess.run(["memory_pressure", "-Q"], capture_output=True, text=True).stdout
+    return int(text.rsplit(":", 1)[1].strip().rstrip("%"))
+
+
+def footprint(pid):
+    """A process's physical footprint in megabytes, compressed and swapped memory included."""
+    text = subprocess.run(["footprint", "-p", str(pid)], capture_output=True, text=True).stdout
+    for line in text.splitlines():
+        if "phys_footprint:" in line:
+            value, unit = line.split("phys_footprint:")[1].split()[:2]
+            return float(value) * {"KB": 1 / 1024, "MB": 1, "GB": 1024}.get(unit, 1)
+    return 0
+
+
+class Guard:
+    """Keeps the build from taking the Mac's memory: a task is handed out only while swap has not grown by more than SWAP_STEP
+    since the start and memory_pressure reports enough free memory, and the build stops if any worker passes `limit` megabytes."""
+    SWAP_STEP, FREE_LEAST, WAIT = 1024, 20, 5
+
+    def __init__(self, limit):
+        self.limit, self.peak, self.start, self.swap_growth = limit, 0, swap_used(), 0
+
+    def watch(self, pool):
+        for pid in list(getattr(pool, "_processes", {}) or {}):
+            size = footprint(pid)
+            self.peak = max(self.peak, round(size))
+            if size > self.limit:
+                for each in list(pool._processes):
+                    os.kill(each, signal.SIGTERM)
+                raise SystemExit(f"Stopped: worker {pid} reached {round(size)} MB, over {self.limit} MB")
+        self.swap_growth = max(self.swap_growth, swap_used() - self.start)
+
+    def roomy(self):
+        # LQ_PAUSE_WHILE=<file>=<text> also waits while that file holds that text, such as the team's deploy lock naming this role.
+        pause = os.environ.get("LQ_PAUSE_WHILE", "")
+        if pause:
+            path, _, text = pause.partition("=")
+            if Path(path).is_file() and Path(path).read_text().strip() == text:
+                return False
+        return swap_used() - self.start < self.SWAP_STEP and free_share() >= self.FREE_LEAST
+
+    def run(self, pool, function, jobs, star=False):
+        """Results in the order of `jobs`, with as many in flight as the pool has workers."""
+        pending, waiting, done = list(enumerate(jobs)), {}, {}
+        width, next_out = pool._max_workers, 0
+        while pending or waiting:
+            while pending and len(waiting) < width:
+                paused = 0
+                while not self.roomy():
+                    # Swap grew or free memory ran low: wait for it to come back before handing out more.
+                    self.watch(pool)
+                    paused += self.WAIT
+                    if paused > 7200:
+                        raise SystemExit("Stopped: memory or the pause file did not clear within two hours")
+                    time.sleep(self.WAIT)
+                number, job = pending.pop(0)
+                waiting[pool.submit(function, *job) if star else pool.submit(function, job)] = number
+            finished = [future for future in waiting if future.done()]
+            for future in finished:
+                done[waiting.pop(future)] = future.result()
+            while next_out in done:
+                yield done.pop(next_out)
+                next_out += 1
+            if not finished:
+                self.watch(pool)
+                time.sleep(1)
 
 
 if __name__ == "__main__":

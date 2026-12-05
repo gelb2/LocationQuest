@@ -6,8 +6,6 @@ import { terrainSteps } from './terrain-mesh.js';
 import { drain } from './steps.js';
 import { tileGrounds } from './tile-grounds.js';
 
-const roofTileCount = 3;
-
 /** The arrays of a mesh's geometry, ready to go to the page without a copy. */
 function arrays(mesh) {
   const { geometry } = mesh, out = {};
@@ -17,7 +15,7 @@ function arrays(mesh) {
 }
 
 /** The ground and the walls and roofs of a tile's buildings, worked out in the worker. `replaced` are the buildings the page models itself.
- * Materials are named by key: roof, facade and tile with their number, foundation, and the names of the street materials. */
+ * Materials are named by key: roof, tile, facade with its number, foundation, and the names of the street materials. */
 export function tileShapes(data, replaced) {
   const { approach, terrainAt, roadAt } = tileGrounds(data), [west, north, east, south] = data.manifest.bounds;
   const inside = (x, z) => x >= west && x < east && z >= north && z < south;
@@ -25,7 +23,7 @@ export function tileShapes(data, replaced) {
   const meshes = [], group = { add: mesh => meshes.push(mesh) };
   const key = (kind, count) => Array.from({ length: count }, (_, index) => ({ key: kind + ' ' + index }));
   const skip = new Set(replaced);
-  drain(buildingSteps(group, data.structures.buildings, { roofs: key('roof', districtPalette.length), facades: key('facade', districtPalette.length), roofTiles: key('tile', roofTileCount) }, skip));
+  drain(buildingSteps(group, data.structures.buildings, { roof: { key: 'roof' }, facades: key('facade', districtPalette.length), roofTile: { key: 'tile' } }, skip));
   drain(foundationSteps(group, data.structures.buildings, terrainAt, { key: 'foundation' }, skip));
   // Kerbs, road paint and the railings between lanes.
   assembleRoads(group, data, roadAt, Object.fromEntries(['kerb', 'laneWhite', 'laneYellow', 'darkMetal'].map(name => [name, { key: name }])));

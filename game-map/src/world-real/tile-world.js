@@ -61,7 +61,7 @@ export const tileSlots = 16;
 const needed = 820, heading = 1.6, kept = 1500, fetching = 3;
 const maskTexels = 512, planTexels = 1024;
 // The four tiles nearest a close camera get a plan twice as fine, as fine as a region's near its photo points.
-const fineSlots = 4, fineMask = 1024, finePlan = 2048;
+const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200;
 const longest = 1600, shortest = 800;
 
 /** Copies of the camera whose position is in the metres of one tile. Directions and projections stay the camera's own. */
@@ -194,9 +194,9 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
 
   /** A building mesh from the worker's arrays, with the material its key names. */
   function shellMesh({ key, name, cast, receive, arrays, box }) {
-    const [kind, number] = key.split(' '), material = { roof: mats.roofs, facade: mats.facades, tile: mats.roofTiles }[kind]?.[number] ?? (kind === 'foundation' ? mats.bridge : mats[kind]);
+    const [kind, number] = key.split(' '), material = kind === 'facade' ? mats.facades[number] : { roof: mats.roof, tile: mats.roofTile, foundation: mats.bridge }[kind] ?? mats[kind];
     const geometry = new THREE.BufferGeometry();
-    for (const [attribute, size] of [['position', 3], ['normal', 3], ['uv', 2], ['rim', 3]]) if (arrays[attribute]) geometry.setAttribute(attribute, new THREE.BufferAttribute(arrays[attribute], size));
+    for (const [attribute, size] of [['position', 3], ['normal', 3], ['uv', 2], ['rim', 3], ['color', 3]]) if (arrays[attribute]) geometry.setAttribute(attribute, new THREE.BufferAttribute(arrays[attribute], size));
     geometry.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));
     geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
     const mesh = new THREE.Mesh(geometry, material);
@@ -284,7 +284,12 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
     let shapes;
     const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced)
-      .then(found => { woods = found.woods; shapes = found.shapes; }, error => { console.error(error); woods = []; });
+      .then(found => {
+        woods = found.woods;
+        shapes = found.shapes;
+        // The plan's three pictures go up before the ground that reads them joins the picture.
+        for (const texture of [slot.textures.texture, slot.textures.paved, slot.textures.plan]) arriving.push({ tile, texture, bytes: textureBytes(texture) });
+      }, error => { console.error(error); woods = []; });
     tile.bytes = undefined;
     const shops = [];
     tile.light.push(() => shops.forEach(light => light(lampsOn)));
@@ -371,13 +376,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         tile.clear.push((eye, target) => planting.keepClear(eye && eye.distanceTo(target)));
       },
     ], near = [
-      group => buildingDetailSteps(group, data, replaced, faced),
-      function* (group) { shops.push(yield* groundFloorSteps(group, data, terrainAt, replaced, faced)); },
       function* (group) {
-        const fixtures = yield* streetObjectSteps(group, data, roadAt, mats, stops, taken);
-        fixtures.light(lampsOn);
-        tile.light.push(() => fixtures.light(lampsOn));
-        yield;
         const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
         const prints = sheet.material();
         const near = { ...shared, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
@@ -400,18 +399,22 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         tile.walls = data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path);
       },
       group => fixtureSteps(group, data, roadAt, taken),
-      group => parkingSteps(group, data, terrainAt, mats.laneWhite, atDoor),
+      function* (group) {
+        const traffic = yield* trafficSteps(group, data, roadHeight(data, roadAt));
+        traffic.light(lampsOn);
+        tile.light.push(() => traffic.light(lampsOn));
+        // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.
+        tile.tick.push(seconds => {
+          group.visible = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) < 700;
+          if (group.visible) traffic.update(seconds);
+        });
+        tile.clear.push((eye, target) => traffic.keepClear(eye, target));
+      },
       function* (group) {
         const shines = makeObjectReflections(data, renderer.getPixelRatio(), replaced);
         group.add(shines.mesh);
         tile.light.push(() => shines.light(profile));
         tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
-        yield;
-        const traffic = yield* trafficSteps(group, data, roadHeight(data, roadAt));
-        traffic.light(lampsOn);
-        tile.light.push(() => traffic.light(lampsOn));
-        tile.tick.push(seconds => traffic.update(seconds));
-        tile.clear.push((eye, target) => traffic.keepClear(eye, target));
         yield;
         const walkers = makeWalkers(group, data, roadAt);
         tile.tick.push((seconds, camera) => walkers(seconds, camera));
@@ -427,6 +430,25 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       },
     ];
     tile.tasks.push(...far.map((run, index) => ({ klass: 1, label: 'far ' + index, run })), ...near.map((run, index) => ({ klass: 2, label: 'near ' + index, run })));
+    // Building trims, shop fronts and the objects of the street come by squares, each when the eye comes within reach of it.
+    const pieces = [];
+    for (let z = -half; z < half; z += pieceSize) for (let x = -half; x < half; x += pieceSize) pieces.push([x, z, x + pieceSize, z + pieceSize]);
+    tile.pieces = pieces.map(box => ({ box, queued: false, run: () => pieceTasks(box) }));
+    function pieceTasks([x0, z0, x1, z1]) {
+      const inside = ({ point: [x, z] }) => x >= x0 && x < x1 && z >= z0 && z < z1, pick = list => list.filter(inside);
+      const fronts = { ...data, structures: { ...data.structures, buildings: pick(data.structures.buildings) } };
+      const street = { ...data, street: { ...data.street, lamps: pick(data.street.lamps), signals: pick(data.street.signals), fences: pick(data.street.fences), crosswalks: pick(data.street.crosswalks), humps: pick(data.street.humps), parkingLots: pick(data.street.parkingLots) } };
+      return [
+        group => buildingDetailSteps(group, fronts, replaced, faced),
+        function* (group) { shops.push(yield* groundFloorSteps(group, fronts, terrainAt, replaced, faced)); },
+        function* (group) {
+          const fixtures = yield* streetObjectSteps(group, street, roadAt, mats, stops, taken);
+          fixtures.light(lampsOn);
+          tile.light.push(() => fixtures.light(lampsOn));
+        },
+        group => parkingSteps(group, street, terrainAt, mats.laneWhite, atDoor),
+      ].map((run, index) => ({ klass: 2, label: 'piece ' + index, run }));
+    }
     yield;
     tile.wet = areaIndex(data.surface.water);
     tile.buildingAt = areaIndex(data.structures.buildings);
@@ -452,10 +474,12 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
   let refining;
   /** The tiles nearest a close camera, or nearest where an enlarged view from above looks, get the fine plan, one at a time. */
   function refine(camera, target) {
-    if (refining) return;
+    // The fine plans wait until what stands near the eye is made, so the two do not take memory at the same time.
+    if (refining || [...tiles.values()].some(tile => tile.state !== 'built' || tile.tasks.some(task => task.klass === 2) && closeEnough(tile))) return;
     const close = camera.isPerspectiveCamera || camera.zoom > 2;
     const at = camera.isPerspectiveCamera ? camera.position : target;
-    const want = close ? frame.around(at.x, at.z, half).slice(0, fineSlots).map(({ id }) => tiles.get(id)).filter(tile => tile?.planned) : [];
+    // The finer plan shows within about 150 m of a close camera; tiles within 200 m of it get one.
+    const want = close ? frame.around(at.x, at.z, fineReach).slice(0, fineSlots).map(({ id }) => tiles.get(id)).filter(tile => tile?.planned) : [];
     for (const fine of fines) if (fine.tile && !want.includes(fine.tile)) coarse(fine.tile);
     const tile = want.find(each => !fines.some(fine => fine.tile === each));
     const fine = fines.find(each => !each.tile);
@@ -467,25 +491,46 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere))
       .then(drawn => {
         if (!drawn || fine.tile !== tile || tile.state === 'gone') return;
-        const { near } = tile.slot;
-        near.texture.value = fine.textures.texture;
-        near.paved.value = fine.textures.paved;
-        near.plan.value = fine.textures.plan;
-        near.planTexel.value = half * 2 / finePlan;
+        for (const texture of [fine.textures.texture, fine.textures.paved, fine.textures.plan]) arriving.push({ tile, texture, bytes: textureBytes(texture) });
+        // The ground reads the fine plan once its pictures are on the GPU.
+        arriving.push({ tile, bytes: 1, run() {
+          if (fine.tile !== tile) return;
+          const { near } = tile.slot;
+          near.texture.value = fine.textures.texture;
+          near.paved.value = fine.textures.paved;
+          near.plan.value = fine.textures.plan;
+          near.planTexel.value = half * 2 / finePlan;
+        } });
       }, error => { if (fine.tile === tile) fine.tile = null; if (!tile.controller.signal.aborted) console.error(error); })
       .finally(() => { refining = undefined; });
   }
 
-  let building, growing = true;
+  let building, growing = true, opened = true;
   const timings = {};
   // Reading a tile comes first, then what a far camera sees, then what shows only near. Nearer tiles go first within each.
   const order = task => task.klass * 4000;
+  // What shows only within 320 m of a close camera (building trims, shop fronts, fixtures, stops, cars and people) is made
+  // only for tiles that come this near the eye: a close camera, or where an enlarged view from above looks.
+  const nearDetail = 330;
+  let eye = new THREE.Vector3(Infinity, 0, Infinity);
+  const pieceSize = 240;
+  const pieceNear = (tile, [x0, z0, x1, z1]) => Math.hypot(Math.max(0, x0 - (eye.x - tile.offset[0]), (eye.x - tile.offset[0]) - x1), Math.max(0, z0 - (eye.z - tile.offset[1]), (eye.z - tile.offset[1]) - z1)) < nearDetail;
+  /** Queues the squares of near tiles that the eye has come within reach of. */
+  function queuePieces() {
+    if (eye.x === Infinity) return;
+    for (const tile of tiles.values()) for (const piece of tile.pieces ?? []) {
+      if (piece.queued || !pieceNear(tile, piece.box)) continue;
+      piece.queued = true;
+      tile.tasks.push(...piece.run());
+    }
+  }
+  const closeEnough = tile => Math.hypot(Math.max(0, Math.abs(tile.offset[0] - eye.x) - half), Math.max(0, Math.abs(tile.offset[1] - eye.z) - half)) < nearDetail;
   /** The step to take next: the nearest tile's earliest kind of work. */
   function nextTask() {
     let best, score = Infinity;
     for (const tile of tiles.values()) {
       const task = tile.resumed[0] ?? tile.tasks[0];
-      if (!task) continue;
+      if (!task || (task.klass === 2 && !tile.resumed.length && !closeEnough(tile))) continue;
       const value = order(task) + Math.hypot(tile.offset[0] - cameraTarget.x, tile.offset[1] - cameraTarget.z);
       if (value < score) [best, score] = [tile, value];
     }
@@ -500,10 +545,43 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     })() };
   }
 
-  const busy = tile => tile.tasks.length || tile.resumed.length || tile.parked || building?.tile === tile;
+  const busy = tile => tile.tasks.some(task => task.klass < 2 || closeEnough(tile)) || tile.resumed.length || tile.parked || building?.tile === tile;
 
+  // A finished part joins the picture when the bytes it sends to the GPU fit in what is left of this frame's share.
+  // A part larger than the share goes up alone in a frame of its own.
+  const uploadShare = 3e6;
+  let uploaded = 0;
+  const arriving = [];
+  function bytesOf(group) {
+    let bytes = 0;
+    const seen = new Set();
+    group.traverse(object => {
+      const { geometry } = object;
+      if (!geometry || seen.has(geometry) || geometry.userData.pooled) return;
+      seen.add(geometry);
+      for (const attribute of [...Object.values(geometry.attributes), geometry.index]) if (attribute?.array) bytes += attribute.array.byteLength;
+    });
+    return bytes;
+  }
   function attach(tile, group) {
     if (!group.children.length) return;
+    arriving.push({ tile, group, bytes: bytesOf(group) });
+  }
+  // A picture with its smaller copies: a third more than its own size.
+  const textureBytes = texture => texture.image ? Math.round((texture.image.width ?? 0) * (texture.image.height ?? 0) * 4 * (texture.generateMipmaps && !texture.isDataTexture ? 4 / 3 : 1)) : 0;
+  /** Lets the parts and pictures that fit this frame's share into the picture. */
+  function arrive() {
+    uploaded = 0;
+    while (arriving.length && (uploaded === 0 || uploaded + arriving[0].bytes <= uploadShare)) {
+      const { tile, group, texture, run, bytes } = arriving.shift();
+      if (tile.state === 'gone') continue;
+      uploaded += bytes || 1;
+      if (texture) renderer.initTexture(texture);
+      else if (run) run();
+      else join(tile, group);
+    }
+  }
+  function join(tile, group) {
     faceSky(group);
     tile.group.add(group);
     reach.add(group);
@@ -540,7 +618,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       if (done) {
         building = undefined;
         attach(current.tile, current.group);
-        if (!busy(current.tile)) current.tile.state = 'built';
+        if (!current.tile.tasks.some(task => task.klass < 2) && !current.tile.resumed.length && !current.tile.parked) current.tile.state = 'built';
       } else if (value?.then) {
         building = undefined;
         current.tile.parked = (current.tile.parked ?? 0) + 1;
@@ -566,7 +644,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       if (away > kept && !want.includes(tile.id)) close(tile);
     }
     let flying = [...tiles.values()].filter(tile => tile.state === 'fetching').length;
-    for (const id of want) {
+    for (const id of opened ? want : want.slice(0, 1)) {
       if (tiles.has(id) || flying >= fetching) continue;
       if (!slots.some(slot => !slot.tile)) {
         // The farthest tile no one needs gives up its slot.
@@ -620,9 +698,16 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     get subjects() { return []; },
     tops: new Map(),
     /** The tiles that hold where the camera first looks, built before the first picture. */
-    async opening(target) {
+    async opening(target, close) {
       cameraTarget.copy(target);
+      // A map that comes down to a place makes what stands around it first. Seen from above it waits for nothing near.
+      if (close) eye.copy(target);
+      // The squares around a place it comes down to are queued as soon as its tile is read.
+      const queueing = setInterval(queuePieces, 16);
+      // Only the tile under the aim is fetched before the first picture, so the first build has nothing else beside it.
+      opened = false;
       stream(target, 0);
+      opened = true;
       const first = frame.around(target.x, target.z, 1).map(({ id }) => tiles.get(id)).filter(Boolean);
       while (first.some(tile => tile.state === 'fetching')) {
         await new Promise(resolve => setTimeout(resolve, 16));
@@ -633,6 +718,15 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         grow(performance.now() + 50, true);
         await new Promise(resolve => setTimeout(resolve, 0));
         signal?.throwIfAborted();
+      }
+      clearInterval(queueing);
+      // Before the first picture everything made so far joins at once.
+      while (arriving.length) {
+        const { tile, group, texture, run } = arriving.shift();
+        if (tile.state === 'gone') continue;
+        if (texture) renderer.initTexture(texture);
+        else if (run) run();
+        else join(tile, group);
       }
     },
     /** The places of the open region, so no tree is planted on them. */
@@ -652,7 +746,12 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     },
     update(seconds, camera, reduced, target) {
       cameraTarget.copy(target);
+      arrive();
+      if (camera.isPerspectiveCamera) eye.copy(camera.position);
+      else if (camera.zoom > 2) eye.copy(target);
+      else eye.set(Infinity, 0, Infinity);
       stream(target, seconds);
+      queuePieces();
       refine(camera, target);
       const end = reachAt(target);
       reach.aim(target, end);
