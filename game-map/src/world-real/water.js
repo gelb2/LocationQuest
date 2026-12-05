@@ -22,8 +22,9 @@ export function* mappedWaterSteps(data, options) {
   const { waterY } = data.elevation, level = waterLevel(data), normalTexture = detailNormal();
   const river = data.surface.water.filter(water => !isBrook(water)), brooks = data.surface.water.filter(isBrook);
   const parts = [
-    river.length && (yield* waterSurface(data, river, { ...options, normalTexture })),
-    brooks.length && (yield* waterSurface(data, brooks, { ...options, normalTexture, reflection: false, level: (x, z) => level(x, z) - waterY })),
+    // On a tile the river runs down with the city's level of wide water.
+    river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z) => options.riverLevel(x, z) - waterY) })),
+    brooks.length && (yield* waterSurface(data, brooks, { ...options, normalTexture, reflection: false, mirror: undefined, level: (x, z) => level(x, z) - waterY })),
   ].filter(Boolean);
   // The mirror is drawn before the picture, not in the middle of drawing it. Drawn inside, three.js keeps a second set of lights,
   // and every material looks its shader up again at each draw of both pictures.
@@ -57,7 +58,37 @@ export function* mappedWaterSteps(data, options) {
   };
 }
 
-function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level }) {
+/** One river mirror for every tile. It lies level under where the camera looks; each tile's river reads the same picture.
+ * `draw` renders it before the picture at height `y`, if the river is seen. */
+export function sharedMirror(resolution) {
+  const mirror = new Reflector(new THREE.PlaneGeometry(1, 1), { clipBias: .003, textureWidth: resolution, textureHeight: resolution, multisample: 0 });
+  const reflect = mirror.getReflectionCamera;
+  mirror.getReflectionCamera = camera => {
+    const reflected = reflect.call(mirror, camera);
+    reflected.layers.disable(detailLayer);
+    reflected.layers.disable(skywardLayer);
+    return reflected;
+  };
+  mirror.rotation.x = -Math.PI / 2;
+  const under = new THREE.Matrix4(), inverse = new THREE.Matrix4();
+  let every = 1, count = 0;
+  return {
+    texture: mirror.getRenderTarget().texture,
+    /** Where a mesh's corners fall on the mirror's picture. */
+    matrixFor: (mesh, target) => target.multiplyMatrices(under, mesh.matrixWorld),
+    draw(renderer, scene, camera, x, y, z) {
+      if (count++ % every) return;
+      mirror.position.set(x, y, z);
+      mirror.updateMatrixWorld();
+      mirror.onBeforeRender(renderer, scene, camera);
+      under.multiplyMatrices(mirror.material.uniforms.textureMatrix.value, inverse.copy(mirror.matrixWorld).invert());
+    },
+    lower() { every = 3; },
+    dispose() { mirror.dispose(); mirror.geometry.dispose(); },
+  };
+}
+
+function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror }) {
   const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level);
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
@@ -97,7 +128,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
         #include <shadowmap_vertex>
         gl_Position = projectionMatrix * mvPosition;
       }`,
-    fragmentShader: waterFragment(reflection),
+    fragmentShader: waterFragment(reflection || Boolean(mirror)),
   };
   const mesh=reflection
     ? new Reflector(geometry,{ color:'#3f6971',clipBias:.003,textureWidth:resolution,textureHeight:resolution,multisample:0,shader })
@@ -116,6 +147,12 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
   mesh.rotation.x=-Math.PI/2;
   mesh.position.y=data.elevation.waterY+.07;
   const u=mesh.material.uniforms;
+  if (mirror) {
+    // The mirror's own camera leaves this layer out, so the river is not drawn into the picture it reads.
+    mesh.layers.set(detailLayer);
+    u.tDiffuse.value = mirror.texture;
+    mesh.onBeforeRender = () => mirror.matrixFor(mesh, u.textureMatrix.value);
+  }
   u.detailNormals.value = normalTexture;
   u.bedColor.value = bedColor;
   u.materialLayers.value = materialLayers;
