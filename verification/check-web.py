@@ -592,6 +592,7 @@ def verify(port):
             from check_demo_data import check_demo_data; check_demo_data(request, query, guarded_node, owner_env, local_database_url(WEB_ROLE))
             from check_course_address import check_course_address; check_course_address(request)
             from check_mcp_personal import check_mcp_personal; check_mcp_personal(request, query, origin)
+            from check_personal_screens import check_personal_screens; check_personal_screens(request, query, origin, cookie)
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,

@@ -442,11 +442,18 @@ def city_tiles(raw):
 
 
 def write_areas(raw, folder):
-    """Writes areas.json beside index.json: the name of the neighbourhood under each part of every tile."""
-    from tile_areas import tile_areas
+    """Writes areas.json beside index.json: the name of the neighbourhood under each part of every tile.
+    The boundary file it read goes into the raw files of geodata/tiles.json."""
+    from record_build import digest
+    from tile_areas import ADMIN, city_dongs, tile_areas
     index = json.loads((folder / "index.json").read_text())
-    areas = tile_areas(index, json.loads((raw / "shops.json").read_text()), city_outline(raw))
+    areas = tile_areas(index, city_dongs(raw))
     (folder / "areas.json").write_bytes(encoded(areas))
+    path = GEODATA / "tiles.json"
+    spec = json.loads(path.read_text())
+    if "build" in spec:
+        spec["build"]["raw"][ADMIN] = digest(raw / ADMIN)
+        path.write_text(json.dumps(spec, ensure_ascii=False, indent=1) + "\n")
     print("areas", len(areas["names"]) - 1, "names", file=sys.stderr)
 
 
@@ -482,12 +489,13 @@ def write(output, heights, entries, levels):
 def record(raw, day, cover):
     """Writes geodata/tiles.json: the grid, the raw files and OpenStreetMap extracts the tiles in public/tiles came from, and how."""
     from record_build import READ, digest
+    from tile_areas import ADMIN
     index = json.loads((GEODATA.parent / "public/tiles/index.json").read_text())
     path = GEODATA / "tiles.json"
     spec = json.loads(path.read_text())
     spec["build"] = {
         "collected": day, "revision": index["revision"], "tiles": len(index["tiles"]),
-        "raw": {name: digest(raw / name) for name in READ} | ({"city-boundary.osm": digest(raw / "city-boundary.osm")} if (raw / "city-boundary.osm").is_file() else {}),
+        "raw": {name: digest(raw / name) for name in READ} | {name: digest(raw / name) for name in ("city-boundary.osm", ADMIN) if (raw / name).is_file()},
         "cover": {"file": Path(cover).name, "sha256": digest(Path(cover))} if Path(cover).is_file() else {"file": cover},
         "osm": {identity: dict(zip(("download", "fetched"), (raw / "osm" / f"{identity}.url").read_text().split())) | {"sha256": digest(osm_path(raw, identity))}
                 for identity in sorted(index["tiles"], key=lambda key: tuple(map(int, key.split("_"))))},

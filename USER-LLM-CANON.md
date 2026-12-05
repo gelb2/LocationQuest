@@ -66,7 +66,7 @@
 
 ## 연결 화면과 내 기록
 
-AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/connect`를 연다. 화면은 앱 이름(앱이 등록할 때 밝힌 이름), 돌아갈 주소의 호스트(크게), 허락하는 일(`quest:read`는 `진행 중인 미션, 누구나 참가하는 코스와 내 진행 읽기`)을 보여 주고 `연결하기`와 `거절`을 둔다. 누르면 `POST /api/oauth/consent`의 답에 있는 주소로 이동한다. 게임 세션이 없으면 로그인 양식을 보여 주고 로그인하면 같은 질의로 돌아온다. 모르는 클라이언트나 돌아갈 주소면 `연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.`, 클라이언트를 아는 잘못된 요청은 그 앱의 돌아갈 주소로 OAuth 오류를 보낸다. MCP가 꺼져 있으면 404다. [화면](src/app/account/connect/page.tsx)
+AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/connect`를 연다. 화면은 돌아갈 주소의 호스트를 맨 위에, 앱 이름(앱이 등록할 때 밝힌 이름, 확인하지 않음)과 `허락하는 일`을 보여 주고 `연결하기`와 `거절`을 둔다. `허락하는 일`에서 `quest:read`(`진행 중인 미션, 누구나 참가하는 코스와 내 진행 읽기`)는 늘 포함하고, 앱이 청한 `quest:join`(`누구나 참가하는 코스에 참가`)과 `course:personal`(`공개 장소로 나만 보는 개인 코스 만들기`)은 켜진 스위치로 보여 참가자가 끌 수 있다. `연결하기`는 켜 둔 것만 `POST /api/oauth/consent`의 `scopes`로 보내고, 답에 있는 주소로 이동한다. 게임 세션이 없으면 닉네임 로그인과(설정한 경우) SNS 로그인을 보여 주고, 로그인하면 같은 질의로 돌아온다. 닉네임·SNS 로그인이 없는 익명 계정이면 `휴대폰 게임에서 닉네임을 먼저 등록한 뒤 연결하세요. 등록했으면 그 닉네임으로 로그인합니다.`와 로그인 양식을 보여 주고 `연결하기`는 두지 않는다. 익명 계정은 이 브라우저를 떠나면 다시 열 수 없어 AI 앱이 빈 기록에 묶이기 때문이다. 잘못된 요청은 모두 이 화면에 `연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.`로 보이고 돌아갈 주소로 보내지 않는다. MCP가 꺼져 있으면 404다. [화면](src/app/account/connect/page.tsx) · [권한 스위치](src/features/quest-mcp/ui/ConnectAnswer.tsx)
 
 내 기록의 SNS 연동 아래 `AI 연결`은 MCP가 켜져 있을 때 나온다. 끊지 않은 연결마다 앱 이름, 허락한 일, 연결한 날과 `끊기`를 보여 준다. `끊기`는 `DELETE /api/me/ai-connections?id=`로 그 연결의 토큰을 모두 멈춘다. 연결이 없으면 `연결한 AI 앱이 없습니다.` [목록](src/features/quest-mcp/ui/AiConnections.tsx) · [검사](verification/check_ai_connect_screen.py)
 
@@ -112,7 +112,7 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 - **발견 문서(L8).** 보호 리소스 문서를 `/.well-known/oauth-protected-resource`에도 둔다. MCP 주소는 정확히 `<게임 주소>/mcp`이다(끝 `/` 없음).
 - **저장하지 않는 값(L9).** ChatGPT가 보내는 `_meta["openai/userLocation"]` 같은 위치 값은 읽지도 저장하지도 않는다.
 
-남은 것: 클라이언트 ID 메타데이터 문서(CIMD, M4)와 그 SSRF 막기, 도구의 `outputSchema`와 오류 기록(L5), 2026-07-28 형식 요청과 이전 형식 대체 시험(L11), `check_plan` 결과에 계정에 묶은 HMAC 계획 서명, ChatGPT의 `_meta["mcp/www_authenticate"]` 도전, 연결 화면의 SNS 로그인과 익명 계정 안내·참가 끄기 스위치(product), 운영 MCP(S5)의 H3 조건(12시간 절대 수명, 알려진 호스트나 CIMD만, 호출마다 역할·계정·인증 앱 등록 확인, `save_draft`마다 연결·클라이언트 기록과 저장 직전 재검사). 운영 주소에서 MCP(`LOCATIONQUEST_MCP=on`)를 켜는 일은 사용자 결정이고, H1·H2·M1·M6를 고치기 전에는 켜지 않는다(C1). 시험은 Claude Code CLI의 이 컴퓨터 주소나 로컬 DB에 붙인 터널로 한다.
+남은 것: 클라이언트 ID 메타데이터 문서(CIMD, M4)와 그 SSRF 막기, 도구의 `outputSchema`와 오류 기록(L5), 2026-07-28 형식 요청과 이전 형식 대체 시험(L11), `check_plan` 결과에 계정에 묶은 HMAC 계획 서명, ChatGPT의 `_meta["mcp/www_authenticate"]` 도전, 운영 MCP(S5)의 H3 조건(12시간 절대 수명, 알려진 호스트나 CIMD만, 호출마다 역할·계정·인증 앱 등록 확인, `save_draft`마다 연결·클라이언트 기록과 저장 직전 재검사). 운영 주소에서 MCP(`LOCATIONQUEST_MCP=on`)를 켜는 일은 사용자 결정이고, H1·H2·M1·M6를 고치기 전에는 켜지 않는다(C1). 시험은 Claude Code CLI의 이 컴퓨터 주소나 로컬 DB에 붙인 터널로 한다.
 
 ## 운영 후보 검사
 

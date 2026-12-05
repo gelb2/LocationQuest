@@ -613,3 +613,18 @@ macOS가 WebKit의 화면·GPU 프로세스를 브라우저의 자식이 아니�
 ## 운영 DB 백업 명령
 
 2026-12-06. cms 요청이다. `backup-database.py`와 `copy-evidence.mjs`가 [소유자 연결 규칙](../scripts/owner-connection.mjs)대로 `LQ_NEON_DATABASE_URL_UNPOOLED`를 먼저 쓰고 주소를 출력하지 않는다. 운영 명령은 `vercel env run -e production -- python3 scripts/backup-database.py <저장소 밖 파일.dump>`와 `vercel env run -e production -- node scripts/copy-evidence.mjs save <저장소 밖 폴더의 절대 경로>`다([백업과 복원](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)). [백업 검사](../verification/check_backup.py)가 `VERCEL=1`, 풀 연결 가짜 `DATABASE_URL`, 일회용 DB의 `LQ_NEON_DATABASE_URL_UNPOOLED`로 그 DB를 백업했고 가짜 비밀번호가 출력에 없었다. 운영 실행은 조정자가 한다.
+
+## 운영 백업의 PostgreSQL 판본과 열 판본
+
+2026-12-06. 조정자가 운영 백업을 직접 돌리자 이 맥의 기본 `pg_dump` 16.13이 운영 Neon 18.7에 `server version mismatch`로 멈췄고, `postgresql@18`로 받은 덤프(559,672바이트)는 복원 확인에서 `unrecognized parameter "pg_attver"`로 멈췄다. 덤프의 스키마를 읽어 보니 `ALTER TABLE ONLY … ALTER COLUMN … SET (pg_attver=…)`가 열 433개에 있었다. PostgreSQL 18.7이 열 판본을 `attoptions`의 내부 값으로 두고(18.7 릴리스 노트, CVE-2026-6460), 18.7의 `pg_dump`는 이 값을 빼지만(`REL_18_STABLE`의 `pg_dump.c`) 이 맥의 18.3은 그대로 적는다. Neon 설정이 아니고 서버와 도구의 부 판본 차이다. 규칙은 [로컬 PostgreSQL 판본](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-postgresql-판본)과 [열 판본](../INFRASTRUCTURE-MIGRATION-CANON.md#열-판본-pg_attver)에 적었다. PRD LQ-06·백업 조항은 판본을 정하지 않아 고치지 않았다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| [백업 명령](../scripts/backup-database.py)이 서버의 `server_version`을 읽어 `postgresql@<주 판본>`의 도구를 쓰고, 복원 확인은 덤프 머리말의 원본 주 판본으로 띄운 일회용 DB에서 한다. 스키마는 SQL로 풀어 `pg_attver`만 빼고 넣은 뒤 행과 post-data는 `pg_restore`로 넣는다. 도구가 서버보다 낮은 부 판본이면 한 줄로 알리고 복원 결과에 뺀 수를 적는다. `copy-evidence.mjs`는 Node `pg` 드라이버만 써서 바꿀 것이 없다. | [백업 검사](../verification/check_backup.py): 일회용 18 DB의 카탈로그에 `pg_attver`를 써서 만든 덤프를 그대로 `pg_restore`하면 같은 오류로 멈추고 백업 명령은 `열 판본(pg_attver) 2개를 뺐습니다`로 통과했다. 일회용 16 DB는 `PostgreSQL 16에 복원했습니다`, `LOCATIONQUEST_PG_MAJOR=99`는 `PostgreSQL 99 도구가 없습니다.`로 멈췄다. |
+| 시험 기본값을 운영과 같은 18로: [PostgreSQL 시험](../verification/check-postgres.py)의 `PG_MAJOR`(기본 18, `LOCATIONQUEST_PG_MAJOR`로 바꿈)가 모든 시험의 `PATH` 앞에 `postgresql@18`을 둔다. [루비얀카 제한 환경](../verification/native-postgres.mjs)도 18을 쓰고, 18의 `initdb`가 읽는 `/opt/homebrew/share/postgresql@18`을 읽기 허용에 더했다(없으면 제한 환경에서 `initdb`가 실패했다). ADR·루비얀카 절차·인계·마이그레이션 README·인프라 정본의 판본 표기를 18로 고쳤다. | 이 맥의 PostgreSQL 18.3에서 `workflow:db`(관측 16개 참), `workflow:test`(작업 커밋·develop·main 통과와 결함 후보 거절), 마이그레이션 도구 시험, 전체 `check:web`(Chrome 포함, 268초, 최대 RSS 767MB)이 통과했다. 16에서만 되던 것은 없었다. |
+
+조정자가 돌릴 명령(배포 뒤 기준 폴더): 이미 받은 덤프의 복원 확인은 `python3 scripts/backup-database.py <덤프 파일>`, 새 백업은 `vercel env run -e production -- python3 scripts/backup-database.py <저장소 밖의 새 파일.dump>`이다. 이 맥의 `postgresql@18`을 18.7로 올리면 `pg_dump`가 열 판본을 적지 않는다.
+
+## 배포 대기 시험의 죽은 배포 폴더
+
+2026-12-06. [배포 대기 시험](../verification/check_team_queue.py)을 이 맥에서 직접 돌리면 3단계(기다리다 죽은 배포의 폴더를 다음 배포가 지움)에서 `prunable` 작업 폴더가 남아 실패했다. macOS 임시 폴더의 `/var`는 `/private/var`로 가는 링크인데 git은 작업 폴더를 링크를 푼 실제 경로로 적어, `ship.sh`가 `$TEAM/runs/…/ship`을 찾는 식이 맞지 않았다. 배포 단계에서는 팀 상태 폴더에 링크가 없어 드러나지 않았다. [공통 스크립트](../.agents/team/common.sh)가 `TEAM`을 실제 경로(`pwd -P`)로 바꾼다. 대기·릴리스·실행 폴더 시험이 이 맥에서 직접 통과했다.

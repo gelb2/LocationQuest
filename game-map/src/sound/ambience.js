@@ -66,9 +66,6 @@ const icons = {
 
 const button = document.createElement('button');
 button.type = 'button'; button.className = 'sound'; button.setAttribute('aria-label', '소리');
-const style = document.createElement('style');
-style.textContent = '.bar .sound{display:inline-flex;align-items:center;justify-content:center;width:48px;min-height:52px;margin:0 -12px;padding:0;border:0;color:var(--paper);background:none}'
-  + '.bar .sound[aria-pressed="false"]{opacity:.65}@media (max-width:400px){.bar nav{gap:12px}}@media (max-width:359px){.bar nav{gap:8px}}';
 function paint() {
   button.setAttribute('aria-pressed', String(soundOn()));
   button.replaceChildren(icons[soundOn() ? 'on' : 'off'].cloneNode(true));
@@ -86,7 +83,6 @@ button.addEventListener('click', () => {
   }
 });
 paint();
-document.head.append(style);
 document.querySelector('.bar nav')?.append(button);
 
 for (const type of ['pointerdown', 'touchend', 'keydown', 'click']) window.addEventListener(type, wake, true);

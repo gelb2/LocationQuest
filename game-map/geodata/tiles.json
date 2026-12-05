@@ -41,7 +41,8 @@
    "15121143.bin": "fad44317d807814ab8d7a326b63bc805af5ad29cba5b087036d7720ba87ff5ea",
    "15120820.bin": "606d2f4f30cf2ad37d5c506cb96ce09c3326d550aaa47ea9e3458377e3751b23",
    "15091505.bin": "1be6661cb9c7363c564e135f8522f6661a2e8bfefbfba1bb6c90816fcb471449",
-   "city-boundary.osm": "bcdf2e2bee185b13900fe26cd058a2d2246d20fcc41ecd6395b4870b5237e7f3"
+   "city-boundary.osm": "bcdf2e2bee185b13900fe26cd058a2d2246d20fcc41ecd6395b4870b5237e7f3",
+   "admin/HangJeongDong_ver20261001.geojson": "843ece3a0b3429742cd4a1b699cc13987a88b5e5401f382e7fdaaa194ea5e605"
   },
   "cover": {
    "file": "cover.tif",

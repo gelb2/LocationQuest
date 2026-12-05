@@ -6,7 +6,7 @@ import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
 import { EnterRace } from '@/features/race-friends'
 import { QuestOfferPanel } from '@/features/start-quest'
-import { CourseBoard } from '@/entities/quest/board'
+import { CourseBoard, hasBoard } from '@/entities/quest/board'
 import { courseBoards } from '@/entities/quest/course-boards'
 import { CourseFacts, courseMapFile, courseName, courseShareImage, courseSpot, HowTo } from '@/entities/quest/course'
 import { coursePath, courseSummary } from '@/entities/quest/course-facts'
@@ -15,9 +15,10 @@ import { courseJourney, currentEdition, offeredSpot, sharedCourse } from '@/enti
 import { gameMapAt } from '@/entities/quest/game-map'
 import { FinishCard } from '@/entities/quest/finish-card'
 import { PlaceStill, stillFile } from '@/entities/quest/place-still'
+import { PersonalMark, personalNote } from '@/entities/quest/personal-mark'
 import { Race } from '@/entities/quest/race'
 import { Ranking } from '@/entities/quest/ranking'
-import { courseRace, questRanking } from '@/entities/quest/web.server'
+import { courseRace, personalCourses, questRanking } from '@/entities/quest/web.server'
 import { questOfferForRun } from '@/features/start-quest/web.server'
 import { requireUuid } from '@/shared/http/response'
 import { readActor } from '@/shared/server/auth'
@@ -43,8 +44,10 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const actor = await readActor()
   const runId = await params.then(item => item.runId).then(requireUuid).catch(() => notFound())
   const { retry, with: sender } = await searchParams, code = sender && /^[0-9a-f]{12}$/u.test(sender) ? sender : null
-  const [offer, journey, ranking] = actor ? await Promise.all([questOfferForRun(actor.accountId, runId),
-    courseJourney(actor.accountId, runId), questRanking(actor.accountId, runId)]) : []
+  const [offer, journey, ranking, mine] = actor ? await Promise.all([questOfferForRun(actor.accountId, runId),
+    courseJourney(actor.accountId, runId), questRanking(actor.accountId, runId), personalCourses(actor.accountId)]) : []
+  // A personal course is its maker's alone: no course ranking, stamp or race. [개인 코스](../../../../USER-LLM-CANON.md#개인-코스)
+  const personal = mine?.find(course => course.runId === runId)
   if (!journey || journey.paused) {
     const newer = await currentEdition(runId)
     if (newer) redirect('/runs/' + newer + (code ? '?with=' + code : ''))
@@ -55,18 +58,19 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const reviewing = steps.filter(step => step.state === 'in_review').length
   const missed = steps.filter(step => ['expired', 'failed', 'cancelled'].includes(step.state)).length
   const race = await courseRace(actor.accountId, runId, null)
-  const mine = race.find(runner => runner.me), total = mine?.finds.at(-1) ?? 0
+  const me = race.find(runner => runner.me), total = me?.finds.at(-1) ?? 0
   const complete = courseFinished(places, found.length, skipped)
   const panel = (complete ? !!retry && offer.outcome === 'offer' : offer.outcome !== 'no_candidate')
   const { region, start } = courseSpot(title), map = start && gameMapAt(start, { run: runId })
   return <section className="sheet run">
     <div className="lead">
       <h1>{title ?? '미션'}</h1>
+      {personal && <><PersonalMark client={personal.client} /><p>{personalNote}</p></>}
       {complete ? <div className="finish">
         <strong><Icon name="flag" />코스 완주</strong>
         <p>{skipped ? `첫 미션부터 ${durationLabel(total)} 만에 ${places}곳 중 ${found.length}곳을 찾았습니다. ${skipped}곳은 건너뛰었습니다.`
           : `첫 미션부터 ${durationLabel(total)} 만에 ${places}곳을 모두 찾았습니다.`}</p>
-        {region && <p><Link href="/account#stamps">{region} 도장</Link>을 받았습니다.</p>}
+        {region && !personal && <p><Link href="/account#stamps">{region} 도장</Link>을 받았습니다.</p>}
         {!panel && offer.outcome === 'offer' && offer.offer.retry && <p><Link href={'/runs/' + runId + '?retry=1'}>건너뛴 장소 한 번 더 하기 · {offer.offer.place}</Link></p>}
       </div> : offer.outcome === 'no_candidate' ? <div className="finish ended">
         <strong>{journey.paused ? '코스 일시 중지' : '남은 미션 없음'}</strong>
@@ -82,19 +86,21 @@ export default async function RunPage({ params, searchParams }: { params: Promis
     </div>
     <div className="rest">
       <h2>찾은 장소 {found.length} / {places}</h2>
-      <CourseBoard course={{ id: runId, title }} steps={steps} offered={offer.outcome === 'offer' ? offer.offer.place : undefined} ended={offer.outcome === 'no_candidate'} />
+      {hasBoard({ id: runId, title }) && <CourseBoard course={{ id: runId, title }} steps={steps} offered={offer.outcome === 'offer' ? offer.offer.place : undefined} ended={offer.outcome === 'no_candidate'} />}
       {steps.length > 0 && <ul className="collection">
-        {steps.map(step => <li key={step.issueId} className={step.state}><Link href={'/quests/' + step.issueId}>
+        {steps.map(step => <li key={step.issueId} className={step.state}><a href={'/quests/' + step.issueId}>
           <PlaceStill place={step.place} />
           <span>{step.place}{step.state !== 'approved' && <em>{questStateLabel[step.state]}</em>}</span>
-        </Link></li>)}
+        </a></li>)}
       </ul>}
       {map && <p><a className="button secondary wide" href={map}>3D 지도에서 보기</a></p>}
-      <h2>친구와 겨루기</h2>
-      {code && code !== mine?.code && <EnterRace runId={runId} code={code} />}
-      {race.length > 1 ? <Race runners={race} places={places} /> : <p>주소를 받은 친구가 참가하면 서로의 찾은 수와 시간이 여기에 나옵니다.</p>}
-      {mine && <ShareButton path={'/runs/' + runId + '?with=' + mine.code} text={(title ?? '이 코스') + '에서 겨뤄요.'}>겨루기 주소 보내기</ShareButton>}
-      {ranking && ranking.length > 0 && <><h2>코스 순위</h2><Ranking entries={ranking.filter(entry => entry.rank <= 5 || entry.me)} /></>}
+      {!personal && <>
+        <h2>친구와 겨루기</h2>
+        {code && code !== me?.code && <EnterRace runId={runId} code={code} />}
+        {race.length > 1 ? <Race runners={race} places={places} /> : <p>주소를 받은 친구가 참가하면 서로의 찾은 수와 시간이 여기에 나옵니다.</p>}
+        {me && <ShareButton path={'/runs/' + runId + '?with=' + me.code} text={(title ?? '이 코스') + '에서 겨뤄요.'}>겨루기 주소 보내기</ShareButton>}
+        {ranking && ranking.length > 0 && <><h2>코스 순위</h2><Ranking entries={ranking.filter(entry => entry.rank <= 5 || entry.me)} /></>}
+      </>}
     </div>
   </section>
 }

@@ -1,12 +1,13 @@
 import Link from '@/shared/ui/Link'
 import type { ReactNode } from 'react'
 import { courseFinished, questStateLabel } from '@/entities/quest/contract'
-import { CourseBoard, Steps } from '@/entities/quest/board'
+import { CourseBoard, hasBoard, Steps } from '@/entities/quest/board'
 import { byListing, CourseFacts, CourseMap, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
 import { courseFacts } from '@/entities/quest/course-facts'
 import { CoursePicker, type ListedCourse } from '@/entities/quest/course-picker'
 import { walkedCourses } from '@/entities/quest/journey.server'
 import { MissionMap } from '@/entities/quest/mission-map'
+import { PersonalMark } from '@/entities/quest/personal-mark'
 import { claimedPoints, ownedQuest, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { JoinButton } from '@/features/anonymous-account'
 import { openCourses } from '@/features/anonymous-account/web.server'
@@ -51,6 +52,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     const complete = courseFinished(item.places, item.done, item.skipped), ended = walked.includes(item.id)
     return { ...listedCourse(item), state: complete ? 'done' as const : ended ? 'ended' as const : 'started' as const, card: <CourseCard course={item}>
       <Steps name={courseName(item)} done={item.done} places={item.places} />
+      {item.personal && <PersonalMark />}
     </CourseCard> }
   }), ...open.filter(item => item !== first).map(item => ({ ...listedCourse(item), state: 'new' as const, card: <CourseCard course={item}>
     <CourseFacts title={item.title} places={item.places} />
@@ -60,7 +62,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     <JsonLd data={{ '@type': 'WebSite', name: 'LocationQuest', description: siteDescription, inLanguage: 'ko', ...(origin && { url: origin + '/' }) }} />
     <div className="lead">
       {mission ? <MissionMap place={mission.place} entrance={running?.entrance} spot={running?.spot} />
-        : course ? <CourseBoard course={course} steps={quests} />
+        : course ? hasBoard(course) && <CourseBoard course={course} steps={quests} />
         : first && <CourseBoard course={first} />}
       {mission && <>
         <h1>{mission.place}</h1>
@@ -70,6 +72,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       </>}
       {course && <>
         <h1>{courseName(course)}</h1>
+        {course.personal && <PersonalMark />}
         <Steps name={courseName(course)} done={course.done} places={course.places} />
         {streak > 0 && <p>오늘 한 곳을 찾으면 연속 {streak + 1}일입니다.</p>}
         <ButtonLink href={'/runs/' + course.id}>다음 미션 보기</ButtonLink>
@@ -86,10 +89,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     <div className="rest">
       {(points > 0 || rewards.length > 0) && <p className="score"><span><Icon name="star" />모은 점수{record && record.currentStreak > 1 && ` · 연속 ${record.currentStreak}일`}</span><strong>{points.toLocaleString('ko-KR')}점</strong></p>}
       {rewards.length > 0 && <><h2>새로 성공한 미션</h2>
-        <ul className="rows">{rewards.map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link><span>점수 받기</span></li>)}</ul></>}
+        <ul className="rows">{rewards.map(quest => <li key={quest.id}><a href={'/quests/' + quest.id}>{quest.place}</a><span>점수 받기</span></li>)}</ul></>}
       {reviewing > 0 && <p><Link href="/account">심사 중인 사진 {reviewing}장</Link></p>}
       {missions.length > 1 && <><h2>진행 중인 다른 미션</h2>
-        <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><Link href={'/quests/' + quest.id}>{quest.place}</Link><span>{questStateLabel[quest.state]}</span></li>)}</ul></>}
+        <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><a href={'/quests/' + quest.id}>{quest.place}</a><span>{questStateLabel[quest.state]}</span></li>)}</ul></>}
       {listed.length > 0 && <><h2 id="courses">{mission || course || first ? '다른 코스' : '코스'}</h2><CoursePicker key={region} courses={listed} near={region} /></>}
       {quests.length > 0 && <InstallButton />}
       <nav className="links" aria-label="다른 화면">
