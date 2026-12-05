@@ -90,3 +90,16 @@ SELECT has_function_privilege('lq_web', 'redeem_program_invite(uuid,bytea)', 'EX
   has_column_privilege('lq_web', 'program_invites', 'used_count', 'SELECT'),
   (SELECT count(*) FROM program_invites), (SELECT max(version) FROM schema_migrations);
 ```
+
+## 장소 특징·행동 양식(마이그레이션 046)과 코스 조합기
+
+- 바꾼 것: 조정자가 맡긴 운영 MCP 계획 C1·C3. 표 `place_features`·`action_templates`(양식 6개, 4개 사용), 후보 승인 때 시설 특징을 만드는 트리거와 기존 승인 후보의 채우기, 장소 화면의 특징 목록·현장 확인·추가(장소 관리자), `/admin/quests/compose`와 `POST /api/admin/sources/compose`(미리보기)·`…/compose/draft`(초안 저장, 퀘스트 편집자). 규칙은 [장소 특징과 행동 양식](../SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식)과 [코스 조합기](../SOURCE-PIPELINE-CANON.md#코스-조합기).
+- 기존 행: 바꾸지 않는다. 마이그레이션이 이미 공개한 후보의 시설을 새 표에 넣는다(`SELECT candidate_features(...)`).
+- 시험([검사](../verification/check_features_composer.py)): 원천 시험이 승인한 공원의 시설 특징이 `자료만`과 원본 번호로 생김, 다른 장소 경로 404, 동시 현장 확인 2건 중 1건 반영과 판본 +1, 현장 특징 추가·중복, 웹 역할의 직접 변경 거절. 등록 코스 17개의 `gyeongan` 132곳에서 60분 예산 조합이 같은 요청에 같은 해시, 정류장 절반 이하·첫 장소는 정류장 아님·장소 중복 없음, 정류장 0%와 한 종류 거르기, 미리보기 뒤 초안 수 그대로, 다른 해시로 저장 409, 저장 201·재전송 200, 초안 미션의 장소·제한 시간이 미리보기와 같음. 로컬 앱에서 미리보기 응답까지 117~187ms.
+
+운영 DB 적용 뒤 조회(기대값 `4 | t | f | <승인 후보에서 만든 시설 수> | 46`):
+
+```sql
+SELECT (SELECT count(*) FROM action_templates WHERE active), has_function_privilege('lq_web', 'check_place_feature(uuid,uuid,integer,text)', 'EXECUTE'),
+  has_table_privilege('lq_web', 'place_features', 'INSERT'), (SELECT count(*) FROM place_features), (SELECT max(version) FROM schema_migrations);
+```
