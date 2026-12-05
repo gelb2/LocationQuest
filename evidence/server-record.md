@@ -374,7 +374,7 @@ Neon 무료 요금제에는 연결 수 항목이 따로 없고 DB 크기에 따�
 
 | 바꾼 것 | 확인 |
 | --- | --- |
-| [적용 명령](../scripts/apply-migrations.mjs)이 drizzle-orm 0.45.2의 마이그레이터로 남은 파일을 트랜잭션 하나에 적용하고 같은 연결에서 실행 권한을 적용한다. Candidate Web과 같은 [설정](../drizzle.config.ts)·[저널](../db/migrations/meta/_journal.json)·`npm run db:migrate`를 쓴다. | 빈 DB의 드리즐 적용, 이전 도구(`07a07cb`)로 036까지 적용하고 [기준선](../INFRASTRUCTURE-MIGRATION-CANON.md#드리즐-기준선)을 넣은 뒤 037만 적용, SQL 편집기 단계 적용의 세 DB가 스키마·함수 본문·SECURITY DEFINER·권한·역할 설정·드리즐 기록까지 같았다(목록 1,000줄 이상). 두 번째 DB의 DDL 이벤트에는 037의 테이블·인덱스·함수만 있었다. |
+| [적용 명령](../scripts/apply-migrations.mjs)이 drizzle-orm 0.45.2의 마이그레이터로 남은 파일을 트랜잭션 하나에 적용하고 같은 연결에서 실행 권한을 적용한다. Candidate Web과 같은 [설정](../drizzle.config.ts)·[저널](../db/migrations/meta/_journal.json)·`npm run db:migrate`를 쓴다. | 빈 DB의 드리즐 적용, 이전 도구(`07a07cb`)로 036까지 적용하고 [기준선](../INFRASTRUCTURE-MIGRATION-CANON.md#드리즐-기준선)을 넣은 뒤 037만 적용, SQL 편집기 단계 적용의 세 DB가 스키마·함수 본문·SECURITY DEFINER·권한·역할 설정·드리즐 기록까지 같았다(목록 1,000줄 이상). 두 번째 DB의 DDL 이벤트에는 037의 테이블·인덱스·함수만 있었다. 다른 세션이 실제 037을 더한 뒤로 시험은 저널의 마지막 파일 다음 번호로 시험용 파일을 만든다. |
 | 001~036에서 `BEGIN;`·`COMMIT;` 줄만 지웠다. 드리즐 트랜잭션 안에서 파일의 `COMMIT`이 그 트랜잭션을 먼저 끝내기 때문이다. | 위 비교에서 원래 파일로 만든 DB와 같았다. |
 | 037에 0으로 나누는 038을 붙여 적용하면 037까지 되돌려지고 실행 권한은 적용되지 않는다. 판본이 다르면, 기준선이 없으면, 두 기록이 다르면, 풀 주소면 아무것도 바꾸지 않는다. 연결 실패는 오류 코드만 출력한다. | [시험](../verification/check_migration_tool.py) 14초. 실행 역할 설정을 1s로 바꿔 둔 DB에서 실패 뒤에도 1s였다. 비밀번호를 넣은 가짜 주소가 출력에 나오지 않았다. |
 | [GitHub Actions 작업](../.github/workflows/migrate.yml)과 [릴리스 스크립트](../.agents/team/release.sh): 새 번호나 실행 권한 변경이 있으면 develop에서 작업을 부르고, 성공해야 main에 병합한다. 비밀값이 없으면 HELD, 실패하면 main 전에 멈춘다. | [팀 배포 시험](../verification/check_team_release.py)에서 `gh`를 대역으로 바꿔 세 경우와 판본 없는 `unhold.sh`를 확인했다. |
@@ -410,3 +410,5 @@ Neon 무료 요금제에는 연결 수 항목이 따로 없고 DB 크기에 따�
 | 배포·보류 해제가 실행마다 `runs/<역할>-<시각>-<PID>/`에 로그와 `TMPDIR`을 모으고, 끝나면 로그를 `last-success`·`last-failure`로 남기고 폴더를 지운다. | [시험](../verification/check_team_artifacts.py)이 일회용 저장소에서 성공·실패·Ctrl-C(130)·SIGTERM(143)을 확인했다. 실행이 띄운 프로세스가 남은 경우 PID를 출력하고 폴더를 남겼고, 그 프로세스가 끝난 뒤 다음 정리가 지웠다. |
 | [보관 도구](../.agents/team/tools/retention.py)가 리포트·검증 자료와 빌드를 분류마다 1GB로 제한한다. | 상한 0.5MB로 바꾼 시험에서 한 시간 넘은 `.next/cache`와 캡처를 지우고 최근 캡처, 마지막 성공 로그, `.terrain-cache`, 소스를 남겼다. 2026-12-05 19시에 잰 실제 빌드는 작업 폴더 넷과 기준 폴더를 합쳐 약 510MB(`.next` 387MB, `public/game-map` 119MB)였다. |
 | 검사 일곱 개를 Playwright headless Chromium으로 바꿨다. 프레임을 재는 두 검사와 3D 지도를 그리는 도구 넷은 설치된 Chrome을 그대로 쓰고 실패·신호에서도 닫는다. | `check-sound.mjs`와 `check-photo-evidence.mjs`를 headless Chromium으로 통과했고 실행 뒤 남은 브라우저 프로세스와 프로필 폴더가 없었다. SIGTERM을 받은 검사가 브라우저를 닫아 프로세스와 프로필이 남지 않았다. |
+
+PR #196·#197로 배포했다. 그 배포의 `check:web`에서 화면·누름·먼 곳 수락·소리 검사가 headless Chromium으로, 휴대폰 점검과 3D 지도 프레임 검사가 설치된 Chrome으로 통과했다. 바꾼 배포 스크립트는 기준 폴더가 develop을 받은 다음 배포부터 실행 폴더를 쓴다.
