@@ -51,8 +51,8 @@
       "latitude": 37.499078,
       "longitude": 127.302403,
       "address": "경기도 광주시",
-      "walkMeters": 680,
-      "durationSeconds": 960
+      "walkMeters": 710,
+      "durationSeconds": 1020
     },
     {
       "name": "귀여2리 마을회관",
@@ -65,8 +65,8 @@
       "latitude": 37.505693,
       "longitude": 127.312084,
       "address": "경기도 광주시",
-      "walkMeters": 1500,
-      "durationSeconds": 1740
+      "walkMeters": 1680,
+      "durationSeconds": 1920
     },
     {
       "name": "귀여교",
