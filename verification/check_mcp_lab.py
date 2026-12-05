@@ -71,6 +71,11 @@ def disposable_issuer(resource, subject):
                 tokens[token] = {"active": True, "iss": issuer, "aud": [resource], "scope": SCOPE,
                                  "sub": subject, "exp": int(time.time()) + 240}
                 return self.reply(200, {"access_token": token, "token_type": "Bearer"})
+            if self.path == "/revoke" and fields.get("client_id") == ["test-host"]:
+                # RFC 7009: the host revokes its own token; an unknown token is not an error.
+                if fields.get("token", [""])[0] in tokens:
+                    tokens[fields["token"][0]]["active"] = False
+                return self.reply(200, {})
             if self.path == "/introspect" and self.headers.get("Authorization") == service_auth:
                 assert fields.get("token_type_hint") == ["access_token"]
                 observed.append("introspect")
@@ -102,7 +107,7 @@ def disposable_issuer(resource, subject):
                 "LOCATIONQUEST_MCP_INTROSPECTION_CLIENT_ID": client,
                 "LOCATIONQUEST_MCP_INTROSPECTION_CLIENT_SECRET": secret,
             },
-            "request": request, "tokens": tokens, "observed": observed, "stop": server.shutdown,
+            "request": request, "tokens": tokens, "observed": observed, "stop": server.shutdown, "service_auth": service_auth,
         }
     finally:
         if thread.is_alive():
@@ -210,6 +215,21 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
         assert status == expected
         if status == 200:
             assert result["result"]["structuredContent"] == {"status": "no_active_quest"}
+    # A lifetime the server cannot read, a token for no resource or a missing scope does not pass either.
+    for overrides, expected in [
+        ({"exp": None}, 401), ({"exp": str(int(time.time()) + 60)}, 401), ({"exp": time.time() + 60.5}, 401),
+        ({"aud": None}, 401), ({"aud": origin + "/mcp/"}, 401), ({"active": "true"}, 401), ({"iss": None}, 401),
+        ({"scope": None}, 403), ({"scope": ""}, 403),
+    ]:
+        auth["tokens"][token] = {key: value for key, value in {**original, **overrides}.items() if value is not None}
+        assert call(token)[0] == expected, overrides
+    auth["tokens"][token] = original
+    # Only the Authorization header carries the token: not the query, not the game's session cookie. Neither reaches the issuer.
+    asked = len(auth["observed"])
+    for path, headers in [("/mcp?access_token=" + token, {}), ("/mcp", {"Cookie": game_cookie})]:
+        status, _, body = request("POST", path, json.dumps(accepted), **rpc_headers, **headers)
+        assert status == 401 and token not in body, path
+    assert len(auth["observed"]) == asked
     issuer = auth["settings"]["LOCATIONQUEST_MCP_ISSUER"]
     query(f"""INSERT INTO participant_web_identities (issuer, subject, account_id)
               VALUES ('{issuer}', 'enrolled-player', md5('visitor')::uuid)""")
@@ -222,6 +242,14 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     new_token = json.loads(body)["access_token"]
     assert status == 200 and new_token != token and call(new_token)[0] == 200
     assert request("GET", "/api/quests/" + issue, Authorization="Bearer " + new_token)[0] == 401
+    for path in ("/api/me/record", "/api/me/photos", "/api/admin/place-submissions"):
+        assert request("GET", path, Authorization="Bearer " + new_token)[0] == request("GET", path)[0] != 200, path
+    revoked_code = authorize("allow")["code"][0]
+    status, _, body = auth["request"]("POST", "/token", {**swap, "code": revoked_code})
+    revoked = json.loads(body)["access_token"]
+    assert status == 200 and call(revoked)[0] == 200
+    assert auth["request"]("POST", "/revoke", {"token": revoked, "client_id": "test-host"})[0] == 200
+    assert call(revoked)[0] == 401
     statuses = [call(new_token)[0] for _ in range(22)]
     assert 200 in statuses and statuses == sorted(statuses) and statuses[-1] == 429
     query(f"DELETE FROM participant_web_identities WHERE issuer = '{issuer}' AND subject = 'mcp-test-player'")
@@ -231,8 +259,9 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     assert request("GET", "/api/quests/" + issue, Cookie=game_cookie)[0] == 200
     for log in logs:
         logged = log.read_text()
-        for value in (token, new_token, code, new_code, verifier, auth["settings"]["LOCATIONQUEST_MCP_INTROSPECTION_CLIENT_SECRET"]):
+        for value in (token, new_token, revoked, code, new_code, revoked_code, verifier, auth["service_auth"].split()[1],
+                      auth["settings"]["LOCATIONQUEST_MCP_INTROSPECTION_CLIENT_SECRET"]):
             assert value not in logged
     assert auth["observed"] and writes() == before
     assert query(f"SELECT state FROM quest_issues WHERE issue_id = '{issue}'") == "issued"
-    print("MCP SDK 조회, 발급자별 계정 분리, 추가 권한·철회 차단, 호출 한도, 비밀 로그 미노출과 게임 DB 쓰기 0건을 확인했습니다.")
+    print("MCP SDK 조회, 발급자별 계정 분리, 만료·대상·권한 형식, 헤더 밖 토큰 거절, 추가 권한·철회 차단, 게임 API 재사용 거절, 호출 한도, 비밀 로그 미노출과 게임 DB 쓰기 0건을 확인했습니다.")
