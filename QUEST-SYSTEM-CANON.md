@@ -110,7 +110,7 @@ DB는 `UNIQUE(participation_id, quest_identity_id)`로 중복 발급을 차단�
 
 [PRD LQ-08](PRD.md#첫-시험-범위)
 
-승인된 사진만 센다. 시간 초과·실패·심사 중인 미션은 순위와 연속 기록에 넣지 않는다. 걸은 속도는 순위에 쓰지 않는다. 서둘러 길을 건너는 행동에 점수를 주지 않기 위해서다. 전체 순위에는 공개 참가로 등록한 프로그램만 들어간다. 연속 기록은 오늘이나 어제 접수한 날에서 끊기지 않고 이어진 일수다. 운영자가 늦게 심사해도 사진을 접수한 날로 센다. [조회 함수](src/entities/quest/server/ranking-repository.ts) · [순위 시험](verification/check_ranking.py)
+승인된 사진만 센다. 시간 초과·실패·심사 중인 미션은 순위와 연속 기록에 넣지 않는다. 걸은 속도는 순위에 쓰지 않는다. 서둘러 길을 건너는 행동에 점수를 주지 않기 위해서다. 전체 순위에는 공개 참가로 등록한 프로그램만 들어간다. 연속 기록은 오늘이나 어제 접수한 날에서 끊기지 않고 이어진 일수다. 운영자가 늦게 심사해도 사진을 접수한 날로 센다. 등급, 동네 도장, 친구와 겨루기의 기준은 [코스 정책](QUEST-COURSE-CANON.md#코스-정책)에 있다. [조회 함수](src/entities/quest/server/ranking-repository.ts) · [겨루기 조회](src/entities/quest/server/race-repository.ts) · [순위 시험](verification/check_ranking.py)
 
 ## 5. 논리 스키마와 서버 구성
 

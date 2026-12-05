@@ -1,3 +1,4 @@
+// 정본: [심사와 시험 보상](../../../TIMED-QUEST-EVIDENCE-CANON.md#작업-임대와-시험-보상)
 import 'server-only'
 import { db } from '@/shared/server/postgres'
 import { HttpError } from '@/shared/http/response'

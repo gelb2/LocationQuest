@@ -33,7 +33,9 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 | 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. DB 소유자 연결은 저장하지 않는다. 마이그레이션할 때 Neon 콘솔에서 받는다. |
 | 자료 수집 계정 | V-World(국토교통부 공간정보). 사용자의 카카오 통합로그인을 쓴다. 2026-12-04에 Safari에서 로그인해 건물 파일을 받았다. 비밀번호·세션·인증키를 저장하지 않으며 오픈API 인증키는 발급하지 않았다. 공공데이터포털 파일은 로그인 없이 받는다. |
 
-새 마이그레이션은 DB 소유자의 직접 연결로 먼저 적용하고 `db/runtime-grants.sql`을 다시 실행한 뒤 웹을 배포한다. 아래 명령은 적용하지 않은 파일을 순서대로 실행하고 실행 권한까지 다시 적용한다. 옵션을 빼면 남은 파일만 보여 준다. 025부터 마이그레이션은 끝에서 자기 번호를 `schema_migrations`에 적는다.
+새 마이그레이션은 이전 코드와 함께 도는 순방향 변경만 넣는다. 기존 행을 지우거나 고치는 변경은 사용자에게 확인받은 뒤 적용한다. 운영 DB에 먼저 적용하고 `db/runtime-grants.sql`을 다시 실행한 뒤 웹을 배포한다. 025부터 마이그레이션은 끝에서 자기 번호를 `schema_migrations`에 적는다. main과 develop의 DB 파일이 다른데 적용한 판본을 받지 못하면 [릴리스 스크립트](.agents/team/release.sh)가 main 배포를 멈추고 `HELD`를 표시한다. 읽기·영향 행 조회·적용·확인·보류 해제 순서는 [운영 DB 변경 스킬](.agents/skills/apply-locationquest-migration/SKILL.md)에 있다.
+
+아래 명령은 적용하지 않은 파일을 순서대로 실행하고 실행 권한까지 다시 적용한다. 옵션을 빼면 남은 파일만 보여 준다.
 
 ```sh
 DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --apply lq_web lq_inspector
@@ -42,7 +44,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs -
 DB 비밀번호 없이 SQL 편집기에서 적용할 때는 지금 적용된 판본을 넣어 SQL을 출력하고 전체를 붙여 실행한다. 남은 마이그레이션, 실행 권한, 적용한 판본 조회가 순서대로 들어 있다. 적용된 판본이 다르면 아무것도 바꾸지 않고 멈춘다.
 
 ```sh
-node scripts/apply-migrations.mjs --sql lq_web lq_inspector 27
+node scripts/apply-migrations.mjs --sql lq_web lq_inspector <적용된 판본>
 ```
 
 `GET /api/health`는 DB 연결, DB 판본, 사진 저장소, 두 시간 넘게 검사를 기다린 사진을 확인한다. 하나라도 이상하면 503을 준다. 5분보다 짧은 간격으로 부르면 Neon이 쉬지 못해 무료 사용 시간이 줄어든다. 무료 한도 100 CU-시간은 가장 작은 DB를 켠 채 400시간 쓰는 양이다. 다 쓰면 [다음 달까지 DB가 멈춘다](https://neon.com/docs/introduction/plans). 그래서 세션이 없는 방문자가 여는 화면은 결과를 30분 동안 함께 쓴다. 운영 화면에서 코스를 바꾸면 바로 새로 읽는다. [공유 조회](src/shared/server/visitor-query.ts) 매시 예약 작업은 하루 지난 미접수 사진과 만료된 로그인 세션도 지운다. 접수한 사진은 지우지 않는다.

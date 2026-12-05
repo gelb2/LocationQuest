@@ -1,3 +1,4 @@
+// 정본: [게임 지도의 제작 실험 장면](../../../game-map/README.md#제작-실험-장면)
 import * as THREE from 'three';
 import { points, routeEnd, routePosition, trail } from '../layout.js';
 

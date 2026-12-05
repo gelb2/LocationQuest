@@ -1,3 +1,4 @@
+// 정본: [2D 지도와 핀](../../../design/GRAPHICS-RENDERING-CANON.md#2d-지도와-핀)
 import { isDark } from '../mapped/day-time.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { groundSampler } from '../mapped/spatial.js';

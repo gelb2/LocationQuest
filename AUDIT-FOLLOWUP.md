@@ -58,7 +58,7 @@
 ## 지도 제작 계획
 
 - 광주종합터미널은 현행 지물 연결을 확인했고 자료 조사·외관 제작·앵커 검수 순서를 정했다. 건축물대장, 거리 사진, 현장 치수의 실제 내용은 조사 단계에서 대조한다. [터미널 실행 계획](design/ASSET-BUILD-CANON.md#광주종합터미널-실행-계획)
-- 송정교 근처의 기존 도로와 상판의 표시 높이를 비교했다. Fortnite·Unreal·OpenDRIVE·Cesium 사례를 바탕으로 에셋 연결 기준점, 공유 단면과 육지 보정의 시험 범위를 잡았다. [송정교 진입부 개선 계획](design/GRAPHICS-RENDERING-CANON.md#송정교-진입부-개선-계획)
+- 송정교 근처의 기존 도로와 상판의 표시 높이를 비교했다. Fortnite·Unreal·OpenDRIVE·Cesium 사례를 바탕으로 에셋 연결 기준점, 공유 단면과 육지 보정의 시험 범위를 잡았다. [송정교 진입부 개선 계획](design/GRAPHICS-RENDERING-CANON.md)
 
 ## 12월 4일 문서와 코드 대조
 

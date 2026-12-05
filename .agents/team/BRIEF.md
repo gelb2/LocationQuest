@@ -11,6 +11,7 @@
 
 ## 규칙
 - 시작할 때 `AGENTS.md`, `PRD.md`, `CANONICAL.md`, 담당 정본, `.agents/skills/write-locationquest-text/SKILL.md`를 읽는다. 변경 순서는 PRD → 하위 정본 → 코드 → 검증이다. 화면·문서 문구는 글쓰기 스킬을 따른다.
+- 새 기능 폴더나 지도 모듈을 만들면 진입 파일 첫 줄 근처에 `정본: [이름](경로.md#절)`을 넣고 [문서 관계도](../../CANONICAL.md)의 해당 요구 행에 더한다. 새 정본·스킬도 관계도에 링크한다. `npm run check:docs`가 없는 경로, 빠진 링크와 모듈을 잡는다.
 - 코드는 짧고 단순하게. 새 의존성은 꼭 필요할 때만, 정확한 버전으로.
 - 실제로 측정하거나 확인한 것만 결과로 쓴다. 효과가 확인되지 않은 변경은 버리고 결과만 기록한다. 화면 변경은 반드시 캡처를 직접 보고 판단한다.
 - 원본 자료·기존 데이터를 보존한다. 개인정보(이름·전화·이메일)는 수집·기록하지 않는다.
@@ -18,7 +19,7 @@
 - **프로세스:** `pkill`, `killall`, 이름이나 포트로 찾은 프로세스 종료를 금지한다. `명령 & PID=$!`로 기록한 본인 PID만 `kill "$PID"`로 끝낸다. 2026-12-05에 잘못된 `pkill`이 맥의 Docker와 Chrome을 종료시켰다.
 - **비밀값:** `pgrep -lf`, `pgrep -fl`, `ps -E`, `ps aux`를 쓰지 않는다. 다른 프로세스의 환경 변수가 출력된다.
 - **범위:** 본인 폴더 밖을 검색하지 않는다. 프로젝트에 없는 패키지를 `npx`로 실행하지 않는다.
-- 운영 DB에 필요한 변경(`db/migrations`, `db/runtime-grants.sql`)은 코드에 넣고 배포 스크립트가 HELD를 표시하게 둔다. 이전 코드와 함께 돌아가는 순방향 변경만 한다. 적용은 조정자가 하고 `bash .agents/team/release.sh "<제목>" <적용한 판본>`으로 배포한다.
+- 운영 DB에 필요한 변경(`db/migrations`, `db/runtime-grants.sql`)은 코드에 넣고 배포 스크립트가 HELD를 표시하게 둔다. 이전 코드와 함께 돌아가는 순방향 변경만 한다. 적용은 조정자가 [apply-locationquest-migration](../skills/apply-locationquest-migration/SKILL.md)의 순서로 하고 `bash .agents/team/release.sh "<제목>" <적용한 판본>`으로 배포한다.
 
 ## 담당 파일 (겹치면 충돌하므로 남의 영역은 고치지 않는다)
 | 세션 | 담당 | 기록을 남기는 문서 |

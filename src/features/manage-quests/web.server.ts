@@ -1,3 +1,4 @@
+// 정본: [퀘스트 관리와 판본](../../../OPERATOR-SECURITY-CANON.md#퀘스트-관리와-판본)
 import 'server-only'
 import { CourseValidationError } from '@/entities/quest/server/course/reviewed-input.mjs'
 import { errorResponse, json } from '@/shared/http/response'

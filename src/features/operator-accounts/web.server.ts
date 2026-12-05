@@ -1,3 +1,4 @@
+// 정본: [운영자 역할](../../../OPERATOR-SECURITY-CANON.md#운영자-역할)
 import 'server-only'
 import { HttpError } from '@/shared/http/response'
 import { isOperatorRole, operatorRoles } from '@/shared/operator-roles'

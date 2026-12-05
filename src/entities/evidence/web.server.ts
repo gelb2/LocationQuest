@@ -1,3 +1,4 @@
+// 정본: [저장 데이터와 상태 전이](../../../TIMED-QUEST-EVIDENCE-CANON.md#3-저장-데이터와-상태-전이)
 import 'server-only'
 import sharp from 'sharp'
 import { db } from '@/shared/server/postgres'

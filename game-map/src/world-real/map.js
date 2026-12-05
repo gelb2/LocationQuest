@@ -1,3 +1,4 @@
+// 정본: [렌더 객체와 장면의 책임](../../../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임) · [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 import * as THREE from 'three';
 import { makeBeacon } from './beacon.js';
 import { mappedCamera } from './camera.js';

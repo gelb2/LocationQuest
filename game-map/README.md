@@ -67,7 +67,7 @@ npm test --workspace game-map
 | 모듈 | 역할 |
 | --- | --- |
 | [취득](tools/geography/acquire.py) · [투영](tools/geography/projection.py) · [DSM](tools/geography/elevation.py) | 원본 해시, 좌표계와 표고 샘플 확인 |
-| [벡터 처리](tools/geography/layers.py) · [건물 보완](tools/geography/building_source.py) | 범위 자르기, 하천·교량 교차 확인, 중복 건물 제거, 지물 출처와 표시값 분리 |
+| [벡터 처리](tools/geography/layers.py) · [국토교통부 건물](tools/geography/official_buildings.py) | 범위 자르기, 하천·교량 교차 확인, 중복 건물 제거, 지물 출처와 표시값 분리 |
 | [장면 생성](tools/geography/build_scene.py) · [브라우저 인계](src/mapped/) | 레이어·판본 해시 발행과 검사. 화면의 버튼·핀과 장면 상태 연결 |
 | [2D](src/pixel-real/) · [3D](src/world-real/) | 2D는 픽셀 바닥·가림·그림자·물결, 3D는 지면 메시·수면 마스크·PBR·광원·반사를 조립 |
 | [후보 검사](../verification/check-map-data.mjs) · [웹 검사](../verification/check-web.py) | Git 후보와 Next.js 응답의 파일 검사, 송정교 위치 대조 |

@@ -1,3 +1,4 @@
+# 정본: [수집부터 장면까지](../../../design/TERRAIN-DATA-CANON.md#수집부터-장면까지)
 """Compile one source manifest into a validated, content-addressed scene."""
 import argparse
 from hashlib import sha256

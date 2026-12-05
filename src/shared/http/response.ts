@@ -1,3 +1,4 @@
+// 정본: [Next.js 요청과 저장 코드](../../../WEB-ARCHITECTURE-CANON.md#nextjs-요청과-저장-코드)
 export class HttpError extends Error {
   constructor(readonly status: number, readonly code: string) {
     super(code)
