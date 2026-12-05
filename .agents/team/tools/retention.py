@@ -1,11 +1,17 @@
 """retention.py <team folder> <main checkout> [--own <worktree>] [--limit-mb 1000] [--cache-mb 300] [--idle-minutes 60]
 Local outputs of LocationQuest, at most --limit-mb per kind on this Mac, summed over the main checkout and every worktree:
 reports (run logs, captures and measurements under <team>/log-* and <team>/runs) and builds (.next, game-map/dist, public/game-map).
-Prints what each kind holds. Over the limit it removes what can be made again, oldest first, and only what has not changed for
---idle-minutes, so a folder another session is using stays. It also removes the folders of runs whose process has ended and,
-in --own, a .next/cache larger than --cache-mb, and the runs' shared Node compile cache (<team>/cache) when larger than --cache-mb.
+Prints what each kind holds. Over the limit it removes what is known to be made again, oldest first: builds, and in the reports
+only captures (.jpg, .png, .webp, .gif, video), logs (.log, .txt, the ship's step logs). A folder in use stays whole: a file in it
+changed within --idle-minutes, a process names it in its arguments, or a process has a file in it open (lsof). Under log-* each
+folder is judged as a whole, and one that holds source data anywhere below it (.zip, .gz, .tif, .shp, .osm, .pbf, .json, .csv,
+.bin and the like) or a .keep-source file stays whole, as do files of any other kind (scripts, notes).
+It also removes the folders of runs whose process has ended and, in --own, a .next/cache larger than --cache-mb, and the runs'
+shared Node compile cache (<team>/cache) when larger than --cache-mb. Every removal is written to <team>/retention-log with its size.
 Never removes: anything git tracks or a build folder git does not ignore, uncommitted work, game-map/.terrain-cache, databases,
-the last-success and last-failure logs of each role.
+the last-success and last-failure logs of each role, folders outside <team>/log-*, <team>/runs and the build folders.
+2026-12-06 an earlier version removed OpenStreetMap extracts graphics kept in log-graphics/s3, file by file once each was an hour
+old, while the job that read them still ran.
 정본: [로컬 산출물 보관](../../../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-산출물-보관)"""
 import argparse
 import os
@@ -16,25 +22,40 @@ import time
 
 BUILDS = (".next/cache", "game-map/dist", ".next", "public/game-map")  # removal order when builds are over the limit
 KEPT_LOGS = ("last-success", "last-failure")
+# Reports made again by running the check or tool again: captures, video and logs. Nothing else under log-* is removed.
+REMOVABLE = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".webm", ".mov", ".log", ".txt"}
+STEP_LOGS = {"tsc", "docs", "fsd", "map", "install", "install-ship", "merge", "npm", "commit", "build", "web", "push", "pr", "pull", "folder", "times"}
+# Source data. A folder under log-* that holds one anywhere below it, or a marker, is left whole.
+SOURCE = {".zip", ".gz", ".tgz", ".tar", ".bz2", ".xz", ".zst", ".7z", ".tif", ".tiff", ".shp", ".shx", ".dbf", ".prj", ".cpg",
+          ".osm", ".pbf", ".o5m", ".geojson", ".json", ".gpkg", ".csv", ".bin", ".xml", ".xlsx", ".xls", ".hgt", ".las", ".laz",
+          ".sqlite", ".db", ".parquet", ".glb", ".gltf", ".npy"}
+MARKERS = {".keep-source"}
+
+
+def stat(path):
+    """lstat, or None for a path another process removed meanwhile."""
+    try:
+        return path.lstat()
+    except FileNotFoundError:
+        return None
 
 
 def walk(path):
-    """(bytes, newest change time) of a file or folder, without following links."""
+    """(bytes, newest change time) of a file or folder, without following links. A file removed meanwhile counts as nothing."""
     if path.is_symlink() or not path.exists():
         return 0, 0
     if path.is_file():
-        stat = path.stat()
-        return stat.st_size, stat.st_mtime
+        found = stat(path)
+        return (found.st_size, found.st_mtime) if found else (0, 0)
     # Files only: a folder's own time changes whenever an entry is added.
     size, newest = 0, 0
     for folder, _, files in os.walk(path):
         for name in files:
-            try:
-                stat = os.lstat(os.path.join(folder, name))
-            except FileNotFoundError:
-                continue
-            size, newest = size + stat.st_size, max(newest, stat.st_mtime)
-    return size, newest or path.stat().st_mtime
+            found = stat(Path(folder, name))
+            if found:
+                size, newest = size + found.st_size, max(newest, found.st_mtime)
+    found = stat(path)
+    return size, newest or (found.st_mtime if found else 0)
 
 
 def alive(pid):
@@ -52,6 +73,35 @@ def used_by_process(path):
     return subprocess.run(["pgrep", "-f", str(path)], capture_output=True).returncode == 0
 
 
+def open_in(path):
+    """True while a process has a file below the path open, or works in it. Reads PIDs only; a slow answer counts as in use."""
+    try:
+        return bool(subprocess.run(["lsof", "-t", "+D", str(path)], capture_output=True, text=True, timeout=120).stdout.strip())
+    except subprocess.TimeoutExpired:
+        return True
+
+
+def in_use(path, newest, idle_before):
+    """Why a folder or file must stay because something may still use it, or None."""
+    if newest >= idle_before:
+        return "changed recently"
+    if used_by_process(path):
+        return "named by a running process"
+    if open_in(path):
+        return "open in a running process"
+    return None
+
+
+def sort_of(path):
+    """'source', 'removable' or 'other' for a file under log-*."""
+    suffixes = [suffix.lower() for suffix in path.suffixes]
+    if path.name in MARKERS or any(suffix in SOURCE for suffix in suffixes):
+        return "source"
+    if (suffixes and suffixes[-1] in REMOVABLE) or (not suffixes and path.name in STEP_LOGS):
+        return "removable"
+    return "other"
+
+
 def trees(root):
     out = subprocess.run(["git", "-C", str(root), "worktree", "list", "--porcelain"], capture_output=True, text=True, check=True).stdout
     return [Path(line[9:]) for line in out.splitlines() if line.startswith("worktree ")]
@@ -61,10 +111,23 @@ def ignored(tree, relative):
     return subprocess.run(["git", "-C", str(tree), "check-ignore", "-q", relative], capture_output=True).returncode == 0
 
 
-def remove(path, removed, why):
+def passed_over(function, name, error):
+    if not isinstance(error, FileNotFoundError):
+        raise error
+
+
+def remove(path, removed, why, log):
+    """Removes and records the path. One another process removed meanwhile, wholly or in part, is passed over."""
+    if not path.exists() and not path.is_symlink():
+        return
     size = walk(path)[0]
-    shutil.rmtree(path) if path.is_dir() else path.unlink()
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path, onexc=passed_over)
+    else:
+        path.unlink(missing_ok=True)
     removed.append(f"{size / 1e6:.1f}MB {path} ({why})")
+    with open(log, "a", encoding="utf8") as out:
+        out.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}\t{size}\t{path}\t{why}\n")
 
 
 def main():
@@ -76,17 +139,17 @@ def main():
     parser.add_argument("--cache-mb", type=float, default=300)
     parser.add_argument("--idle-minutes", type=float, default=60)
     args = parser.parse_args()
-    limit, idle_before, removed = args.limit_mb * 1e6, time.time() - args.idle_minutes * 60, []
+    limit, idle_before, removed, log = args.limit_mb * 1e6, time.time() - args.idle_minutes * 60, [], args.team / "retention-log"
 
     runs = args.team / "runs"
     for run in sorted(runs.iterdir()) if runs.is_dir() else []:
         pid = run.name.rsplit("-", 1)[-1]
         if run.is_dir() and pid.isdigit() and not alive(int(pid)) and not used_by_process(run):
-            remove(run, removed, "ended run")
+            remove(run, removed, "ended run", log)
 
     compiled = args.team / "cache" / "node-compile-cache"
     if compiled.is_dir() and walk(compiled)[0] > args.cache_mb * 1e6:
-        remove(compiled, removed, f"cache over {args.cache_mb:g}MB")
+        remove(compiled, removed, f"cache over {args.cache_mb:g}MB", log)
 
     builds = []
     for tree in trees(args.root):
@@ -97,8 +160,9 @@ def main():
                 builds.append({"path": path, "kind": relative, "size": size, "newest": newest, "own": args.own is not None and tree.resolve() == args.own.resolve()})
     for item in builds:
         if item["kind"] == ".next/cache" and item["own"] and item["size"] > args.cache_mb * 1e6:
-            remove(item["path"], removed, f"cache over {args.cache_mb:g}MB")
-            item["size"] = 0
+            if not in_use(item["path"], 0, idle_before):
+                remove(item["path"], removed, f"cache over {args.cache_mb:g}MB", log)
+                item["size"] = 0
 
     def total_builds():
         # .next includes its cache; count each file once.
@@ -108,22 +172,39 @@ def main():
         for item in sorted((item for item in builds if item["kind"] == kind), key=lambda item: item["newest"]):
             if total_builds() <= limit:
                 break
-            if item["path"].exists() and item["newest"] < idle_before:
-                remove(item["path"], removed, "builds over the limit")
+            if item["path"].exists() and not in_use(item["path"], item["newest"], idle_before):
+                remove(item["path"], removed, "builds over the limit", log)
 
+    # Under log-<role>, each first-level folder or file is judged whole: kept when it holds source data or a marker, when it is in use,
+    # or when it is a role's last logs. Only the captures and logs of the others go, oldest first. Run folders are kept here.
     reports = []
-    for folder in sorted(args.team.glob("log-*")) + ([runs] if runs.is_dir() else []):
-        for path in folder.rglob("*"):
-            if path.is_file() and not path.is_symlink():
-                stat = path.stat()
-                kept = path.relative_to(folder).parts[0] in KEPT_LOGS or folder == runs
-                reports.append({"path": path, "size": stat.st_size, "newest": stat.st_mtime, "kept": kept})
+    for folder in sorted(args.team.glob("log-*")):
+        for unit in sorted(folder.iterdir()) if folder.is_dir() else []:
+            try:
+                files = [(path, found) for path in ([unit] if unit.is_file() else unit.rglob("*"))
+                         if (found := stat(path)) and path.is_file() and not path.is_symlink()]
+            except FileNotFoundError:
+                continue  # another process is removing it
+            kinds = [sort_of(path) for path, _ in files]
+            newest = max((found.st_mtime for _, found in files), default=0)
+            kept = unit.name in KEPT_LOGS or "source" in kinds or unit.is_symlink()
+            judged = {"path": unit, "newest": newest, "checked": None}
+            for (path, found), sort in zip(files, kinds):
+                reports.append({"path": path, "size": found.st_size, "newest": found.st_mtime, "unit": judged, "removable": sort == "removable" and not kept})
+    for path in runs.rglob("*") if runs.is_dir() else []:
+        if (found := stat(path)) and path.is_file() and not path.is_symlink():
+            reports.append({"path": path, "size": found.st_size, "newest": found.st_mtime, "unit": None, "removable": False})
     total_reports = sum(item["size"] for item in reports)
     for item in sorted(reports, key=lambda item: item["newest"]):
         if total_reports <= limit:
             break
-        if not item["kept"] and item["newest"] < idle_before:
-            remove(item["path"], removed, "reports over the limit")
+        unit = item["unit"]
+        if not item["removable"] or not item["path"].exists():
+            continue
+        if unit["checked"] is None:
+            unit["checked"] = in_use(unit["path"], unit["newest"], idle_before) or ""
+        if not unit["checked"]:
+            remove(item["path"], removed, "reports over the limit", log)
             total_reports -= item["size"]
 
     for line in removed:
@@ -131,7 +212,8 @@ def main():
     print(f"local outputs: reports {total_reports / 1e6:.0f}MB, builds {total_builds() / 1e6:.0f}MB, limit {args.limit_mb:g}MB each")
     over = [kind for kind, size in (("reports", total_reports), ("builds", total_builds())) if size > limit]
     if over:
-        print("still over the limit, all left was changed within the last", round(args.idle_minutes), "minutes or is kept:", ", ".join(over))
+        print("still over the limit; what is left is in use, changed within the last", round(args.idle_minutes),
+              "minutes, source data, a last log or not a known output:", ", ".join(over))
 
 
 if __name__ == "__main__":
