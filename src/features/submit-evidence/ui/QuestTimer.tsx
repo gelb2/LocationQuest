@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '@/shared/ui/Icon'
+import { cueOnce } from '@/shared/ui/sound'
 
 const hurry = 120
 
@@ -21,6 +22,8 @@ export function QuestTimer({ issueId, serverNow, deadlineAt }: { issueId: string
       setSeconds(Math.max(0, Math.ceil(left / 1000)))
       if (left <= 0) {
         window.clearInterval(timer)
+        // Only a clock that ran out on screen sounds; a mission opened after its end is told by the result.
+        if (total > 0) cueOnce(issueId + ':expired', 'timeout')
         void confirmExpiry()
       }
     }

@@ -12,6 +12,7 @@ import { usePosition } from '@/entities/quest/use-position'
 import { WayThere } from '@/entities/quest/way-there'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { Icon } from '@/shared/ui/Icon'
+import { cue } from '@/shared/ui/sound'
 import { durationLabel } from '@/shared/ui/quest-time'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
@@ -98,6 +99,7 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted }:
       if (!response.ok) throw new Error('Acceptance failed')
       const result = await response.json()
       const issueId = result.quest.issueId
+      cue('accept')
       setCurrent({ outcome: 'open', issueId })
       router.push('/quests/' + issueId + (arrived ? '#camera' : ''))
     } catch {

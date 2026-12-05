@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Icon } from '@/shared/ui/Icon'
 import { durationLabel } from '@/shared/ui/quest-time'
+import { cue } from '@/shared/ui/sound'
 import { approvalRadius, distanceLabel, metersBetween, walkMinutes, type Spot } from './distance'
 import type { Reading } from './position'
 import { usePosition } from './use-position'
@@ -15,8 +16,12 @@ export function metersTo(spot: Spot | undefined, reading: Reading | null) {
 export function DistanceNote({ spot }: { spot: Spot }) {
   const { following, reading, start } = usePosition()
   const meters = metersTo(spot, reading), near = meters !== null && meters <= approvalRadius
+  // Once a visit: a position wavering at the edge of the circle does not chime again.
+  const arrived = useRef(false)
   useEffect(() => {
-    if (near && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(200)
+    if (!near || arrived.current) return
+    arrived.current = true
+    cue('arrive')
   }, [near])
   return following ? <Distance reading={reading} meters={meters} /> : <button type="button" className="secondary wide" onClick={start}>여기서 거리 보기</button>
 }

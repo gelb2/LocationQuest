@@ -10,6 +10,7 @@ import { cameraProblem, openBackCamera, photoFrom } from '@/entities/evidence/ca
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 import { formatQuestTime } from '@/shared/ui/quest-time'
 import { reportFailure } from '@/shared/ui/report-failure'
+import { cue } from '@/shared/ui/sound'
 import { tooMany } from '@/shared/ui/too-many'
 import { within } from '@/shared/ui/within'
 
@@ -146,6 +147,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { iss
 
   async function takePhoto() {
     if (!source.current || !source.current.videoWidth) return
+    cue('shutter')
     const captured = await photoFrom(source.current)
     if (!captured || !active.current) return
     void keepLocation()
@@ -212,6 +214,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved }: { iss
         throw new Error(body.code)
       }
       setReceipt(await response.json() as SubmissionReceipt)
+      cue('receipt')
       closeCamera()
       setPhoto(null)
       router.refresh()
