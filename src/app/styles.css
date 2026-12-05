@@ -340,6 +340,7 @@ body:has(.shooting) .top, .sheet:has(.shooting) > :not(.capture, .clock) { visib
 .account > form { margin-top: 12px; }
 summary { min-height: 48px; padding-block: 11px; }
 .remove-photos { margin-top: 12px; }
+.icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .skip-place { margin-top: 16px; border-block-start: 1px solid #748176; }
 .skip-place fieldset { margin: 0 0 12px; padding: 0; border: 0; }
 .skip-place legend { margin-bottom: 4px; padding: 0; font-weight: 700; }
