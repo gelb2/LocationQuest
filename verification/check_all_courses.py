@@ -27,6 +27,12 @@ def check_all_courses(request, query):
         untimed = area["course"].get("timeLimit") is False
         assert untimed or sum(place["walkMeters"] for place in area["places"]) == meters, title
         courses.append((area, title, region))
+        # The drawn walk of each place starts and ends on the two photo points. QUEST-COURSE-CANON.md#코스-파일의-걷는-길
+        for before, place in zip(area["places"], area["places"][1:]):
+            line = place.get("path")
+            assert line is None or (len(line) >= 2 and line[0] == [before["latitude"], before["longitude"]]
+                                    and line[-1] == [place["latitude"], place["longitude"]]), (title, place["name"])
+        assert untimed or all("path" in place for place in area["places"][1:]), title
         places, minutes = len(area["places"]), round((meters / 63 + len(area["places"]) * 2) / 5) * 5
         clock = (f"{minutes // 60}시간" if minutes >= 60 else "") + (f" {minutes % 60}분" if minutes % 60 else "")
         level = "쉬움" if minutes <= 45 else "보통" if minutes <= 90 else "어려움"
