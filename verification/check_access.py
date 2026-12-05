@@ -43,7 +43,7 @@ def check_access(request, query, photo):
 
     def fill(path):
         values = {"runId": run, "fileId": file, "awardId": award, "placeId": place, "sessionId": session, "submissionId": submission,
-                  "issueId": active, "id": program if "programs" in path else submission}
+                  "issueId": active, "inviteId": submission, "featureId": submission, "id": program if "programs" in path else submission}
         return "/api" + re.sub(r"\[(\w+)\]", lambda name: values[name[1]], path)
 
     checked = 0

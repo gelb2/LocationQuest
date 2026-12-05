@@ -1,4 +1,7 @@
 export { PlaceForm } from './ui/PlaceForm'
 export { ClosePlaceForm, PlaceAvailabilityForm, ReviewPlaceForm } from './ui/PlaceActions'
+export { AddFeatureForm, CheckFeatureForm } from './ui/FeatureForms'
+export { PauseAffectedPlaces } from './ui/PauseAffectedPlaces'
 export { PlaceSummary } from './ui/PlaceSummary'
-export { placeOperationLabel, placeStateLabel } from './contract'
+export { featureKindLabel, placeOperationLabel, placeStateLabel } from './contract'
+export type { AffectedPlace, PlaceFeature } from './contract'

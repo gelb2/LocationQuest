@@ -8,6 +8,8 @@ import time
 
 def check_operations_settings(request, query, origin, cookie, fixture_id, create_inspection_fixture, psql, env, web_role):
     player = fixture_id("player")
+    # Roles left by earlier checks are set aside and given back at the end.
+    held = query(f"DELETE FROM account_roles WHERE account_id = '{player}' RETURNING role").split()
     program, run = fixture_id("switch program"), fixture_id("switch run")
     settings, gameplay = "/api/admin/settings", f"/api/runs/{run}/quests"
 
@@ -113,5 +115,6 @@ def check_operations_settings(request, query, origin, cookie, fixture_id, create
         assert query("SELECT issuance_paused, reports_paused, auto_approve FROM operations_settings") == "f|f|t"
     finally:
         query(f"DELETE FROM account_roles WHERE account_id = '{player}' AND role IN ('super_admin', 'place_admin')")
+        query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))
     print("운영 스위치: 같은 판본 동시 저장 1건만 반영, 사유·출처 거절, 새 발급 중지 중 수락 거절과 받은 미션의 촬영·재전송 유지, "
           "진행 중 수락을 기다리는 잠금, 장소 제보 중지와 관리자 공개 유지, 자동 승인 끄기와 다시 켜기, 웹 역할의 직접 변경 거절을 확인했습니다.")

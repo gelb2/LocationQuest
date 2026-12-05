@@ -1,7 +1,7 @@
 import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
-import { ClosePlaceForm, PlaceAvailabilityForm, PlaceForm } from '@/features/manage-places'
-import { editablePlace, placeHistory } from '@/features/manage-places/web.server'
+import { AddFeatureForm, CheckFeatureForm, ClosePlaceForm, featureKindLabel, PlaceAvailabilityForm, PlaceForm } from '@/features/manage-places'
+import { editablePlace, placeFeatures, placeHistory } from '@/features/manage-places/web.server'
 import { OutdatedCourses } from '@/features/manage-quests'
 import { outdatedCourses } from '@/features/manage-quests/server/editions'
 import { missingPlaces } from '@/features/manage-sources/web.server'
@@ -28,6 +28,7 @@ export default async function EditPlace({ params, searchParams }: {
   }
   const [outdated, canPublish, [skipped] = [], [missing], history] = await Promise.all([outdatedCourses(), hasRole(actor.accountId, 'quest_publisher'),
     placeSkips(place.target.placeId), missingPlaces(place.target.placeId), placeHistory(place.target.placeId)])
+  const features = await placeFeatures(place.target.placeId)
   const refill = from ? history.find(version => version.id === from && !version.current) : undefined
   if (from && !refill) notFound()
   const latest = history.find(version => version.current)
@@ -51,6 +52,17 @@ export default async function EditPlace({ params, searchParams }: {
         <h2>{place.paused ? '새 발급 중지됨' : '새 발급 가능'}</h2>
         <PlaceAvailabilityForm placeId={place.target.placeId} paused={place.paused} />
         <ClosePlaceForm target={place.target} publish next="/admin/places" />
+        <h2>장소 특징</h2>
+        <p>미션에 쓸 수 있는 것은 현장에서 확인한 특징뿐입니다.</p>
+        {features.length ? <ul className="operator-list">{features.map(feature => <li key={feature.id}>
+          <strong>{`${featureKindLabel[feature.kind]} · ${feature.value}`}</strong>
+          <div>{feature.status === 'field_check'
+            ? `현장 확인 ${feature.checkedAt ? when.format(new Date(feature.checkedAt)) : ''} · ${feature.checkedBy ?? '담당 기록 없음'} · ${feature.checkNote ?? ''}`
+            : `자료만 · ${feature.source}`}</div>
+          {feature.status === 'unverified' && <CheckFeatureForm place={place.target.placeId} feature={feature.id} revision={feature.revision} />}
+        </li>)}</ul> : <p>기록한 특징이 없습니다.</p>}
+        <h3>특징 더하기</h3>
+        <AddFeatureForm place={place.target.placeId} />
       </section>
     </div>
     <h2>판본 이력</h2>

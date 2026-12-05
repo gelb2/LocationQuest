@@ -1,0 +1,14 @@
+import { connection } from 'next/server'
+import { JoinForm } from '@/features/manage-programs'
+
+export const metadata = { title: '프로그램 참가', robots: { index: false } }
+
+export default async function JoinProgram() {
+  // Rendered for each request, so the page carries the script nonce. [브라우저 BFF와 응답](../../../../OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답)
+  await connection()
+  return <section className="sheet narrow">
+    <h1>프로그램 참가</h1>
+    <p>운영자에게 받은 참가 코드를 넣으세요.</p>
+    <JoinForm />
+  </section>
+}

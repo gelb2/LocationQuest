@@ -15,6 +15,7 @@ export async function GET(request: Request) {
     }
     const outcomes = await inspectAndClean()
     if (!outcomes) throw new HttpError(503, 'INSPECTION_UNAVAILABLE')
+    if ('skipped' in outcomes) throw new HttpError(409, 'JOB_RUNNING')
     return json(outcomes)
   } catch (error) {
     return errorResponse(error)
