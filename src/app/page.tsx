@@ -25,18 +25,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const hosted = origin && (await headers()).get('host') === new URL(origin).host
   const { signin, next, region } = await searchParams
   const destination = returnPath(next)
-  const [joined, quests, points, walked, record] = actor ? await Promise.all([participantCourses(actor.accountId),
-    participantQuests(actor.accountId), claimedPoints(actor.accountId), walkedCourses(actor.accountId),
-    participantRecord(actor.accountId)]) : [[], [], 0, [] as string[], undefined]
-  const open = actor || hosted ? (await openCourses(actor?.accountId ?? null)).sort(byListing) : []
+  // The three reads every screen needs go together. Points, finished courses, the streak and the open mission exist only after
+  // a first mission, so they wait for it and are read together too.
+  const [joined, quests, opened] = await Promise.all([actor ? participantCourses(actor.accountId) : [], actor ? participantQuests(actor.accountId) : [],
+    actor || hosted ? openCourses(actor?.accountId ?? null) : []])
   const missions = quests.filter(quest => quest.state === 'issued' || quest.state === 'needs_resubmission')
+  const [points, walked, record, running] = actor && quests.length ? await Promise.all([claimedPoints(actor.accountId), walkedCourses(actor.accountId),
+    participantRecord(actor.accountId), missions[0] ? ownedQuest(actor.accountId, missions[0].id) : undefined]) : [0, [] as string[], undefined, undefined]
+  const open = [...opened].sort(byListing)
   const reviewing = quests.filter(quest => quest.state === 'in_review').length
   const rewards = quests.filter(quest => quest.unclaimed)
   const courses = joined.sort((a, b) => Number(walked.includes(a.id)) - Number(walked.includes(b.id)) || byListing(a, b))
   const [mission] = missions
   const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
   const streak = record && record.days.at(-1)?.date !== today ? record.currentStreak : 0
-  const running = mission && actor ? await ownedQuest(actor.accountId, mission.id) : undefined
   const course = mission ? undefined : courses.find(item => !walked.includes(item.id) && !courseFinished(item.places, item.done, item.skipped))
   const daily = courseOfTheDay(open, today)
   const first = mission || course ? undefined : quests.length ? daily : open[0]
