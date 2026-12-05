@@ -44,16 +44,20 @@ echo "<사유 한 줄>" > "${LQ_TEAM_STATE:-$(git rev-parse --path-format=absolu
 main에 들어간 `db/places/*.json` 코스를 운영 DB에 넣는다. [코스 등록 스킬](../skills/register-locationquest-course/SKILL.md)의 순서로 상태를 조회하고, `--state`로 미리 보고, 저장한다. 다시 조회해 `바뀐 내용이 없습니다`가 나올 때까지 반복한다. develop에만 있는 코스는 main 배포 뒤에 등록한다.
 
 ## 3. 운영 DB 변경
-develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌면 릴리스 스크립트가 [드리즐 마이그레이션 작업](../../.github/workflows/migrate.yml)을 develop에서 부르고 기다린다. 성공하면 main에 병합하고 배포한다. 실패하면 `MIGRATION FAILED`로 main 전에 멈춘다. GitHub 비밀값 `NEON_OWNER_DATABASE_URL`이 없으면 `HELD: ... version <N>`으로 멈춘다. 그때는 [운영 DB 변경 스킬](../skills/apply-locationquest-migration/SKILL.md)의 순서로 읽고, 영향 행을 조회하고, 드리즐 기준선을 한 번 넣고, SQL 편집기에서 단계별로 적용하고, 확인한 뒤 `bash .agents/team/unhold.sh <N> "<제목>"`으로 배포한다. 사용자가 비밀값을 등록하면 먼저 `gh workflow run migrate.yml --ref develop -f check_only=true`로 연결·판본·드리즐 기록·권한만 읽어 확인한다([스킬](../skills/apply-locationquest-migration/SKILL.md)의 7). 비밀값을 등록한 뒤에는 `bash .agents/team/unhold.sh "<제목>"`이 작업을 불러 배포한다. 보류 해제 스크립트는 진행 중인 배포를 기다리고, 기준 폴더를 develop에 맞춘 뒤, 판본을 주면 develop의 마지막 마이그레이션이 `<N>`일 때만 배포한다. 기존 행을 지우거나 고치는 SQL은 사용자에게 먼저 묻는다. 비밀값 등록 방법과 새 마이그레이션 작성 규칙은 [운영 DB 마이그레이션](../../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)에 있다.
+운영 DB는 2026-12-06부터 Vercel이 관리하는 Neon(`locationquest-db`)이다. 소유자 직접 연결은 Neon 통합이 production 변수 `LQ_NEON_DATABASE_URL_UNPOOLED`에 넣었다. [Vercel이 관리하는 Neon](../../INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon)
+
+develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌면 [릴리스 스크립트](release.sh)가 main에 병합하기 전에 이 맥에서 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <main의 마지막 번호>`를 실행한다. 성공하면 main에 병합하고 배포한다. 실패하면 `MIGRATION FAILED`와 적용 명령의 마지막 줄을 출력하고 main 전에 멈춘다. production 변수에 소유자 직접 연결이 없으면 `HELD: ... version <N>`으로 멈춘다. 그때는 [운영 DB 변경 스킬](../skills/apply-locationquest-migration/SKILL.md)의 순서로 SQL을 읽고, `--check`로 판본과 영향 행을 읽고, 적용하고, 확인한 뒤 `bash .agents/team/unhold.sh <N> "<제목>"`으로 배포한다. 판본 없이 `unhold.sh "<제목>"`을 부르면 릴리스가 적용까지 한다. 보류 해제 스크립트는 진행 중인 배포를 기다리고, 기준 폴더를 develop에 맞춘 뒤, 판본을 주면 develop의 마지막 마이그레이션이 `<N>`일 때만 배포한다. 기존 행을 지우거나 고치는 SQL은 사용자에게 먼저 묻는다. 새 마이그레이션 작성 규칙과 소유자 연결의 보안 조건은 [운영 DB 마이그레이션](../../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)에 있다. GitHub 비밀값·Actions 작업과 SQL 편집기 경로는 쓰지 않는다. [이전 경로](../../INFRASTRUCTURE-MIGRATION-CANON.md#이전-경로-2026-12-06까지)
 
 ## 배포 크기
 올릴 파일이 `LQ_DEPLOY_LIMIT_MB`(기본 300MB)나 `LQ_DEPLOY_LIMIT_FILES`(기본 15,000개)를 넘으면 릴리스 스크립트가 main 병합 전에 멈추고 큰 폴더 다섯 곳을 크기·파일 수와 함께 보여 준다. 광주시 지도 조각의 추정과 요금제별 한도는 [지도 조각 전달](../../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)에 있다. Vercel CLI는 `.gitignore`가 아니라 `.vercelignore`와 자체 기본값만 보고 올린다. 그 폴더를 `.vercelignore`에 넣고 다시 배포한다. 2026-12-05 server 작업 폴더에서 같은 방법으로 잰 크기는 35MB, 1,489개 파일이었다.
 
 ## 로컬 산출물과 검사 브라우저
+Mac Storage Guardian이 지워도 되는 것과 지우면 안 되는 것은 [Mac Storage Guardian 정리 목록](../../INFRASTRUCTURE-MIGRATION-CANON.md#mac-storage-guardian-정리-목록)에 있다.
 배포와 보류 해제는 실행마다 `<팀 상태 폴더>/runs/`에 실행 폴더를 만들고 끝나면 지운다. 역할마다 마지막 성공·실패 로그만 남고, 끝날 때 리포트·검증 자료와 빌드의 바이트를 출력한다. 각각 1GB를 넘으면 다시 만들 수 있는 것부터 지운다. 출력의 `still running from this run`이나 `kept …`는 그 실행이 띄운 프로세스가 남았다는 뜻이다. 그 PID만 확인해 정리한다. 규칙과 지우지 않는 것은 [로컬 산출물 보관](../../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-산출물-보관), 브라우저 규칙은 [검사 브라우저](../../INFRASTRUCTURE-MIGRATION-CANON.md#검사-브라우저)에 있다.
 
-## 운영 화면과 SQL 편집기
-- SQL은 사용자가 로그인해 둔 Neon 콘솔의 SQL 편집기에서 실행한다. 접속 주소와 비밀번호를 꺼내지 않는다. 편집기 주소를 `LQ_NEON_EDITOR`에 넣고 `python3 .agents/team/tools/neon_sql.py <파일> --run`을 쓴다. 결과는 끝 2,500자만 출력하고 `--full`을 붙이면 전부 출력한다. 편집기는 문장 여러 개를 실행하면 문장마다 한 줄만 보여 주고 행을 보여 주지 않는다. 그래서 마이그레이션 단계는 실행한 뒤 같은 창에서 확인 조회(`-- lq:check`)를 따로 실행해 `LQ_DONE_…`을 읽는다. 그 창에 행이 나오지 않으면 새 창에서 한 번 더 실행한다. 판정은 Run을 누른 뒤 새로 나온 줄과 행으로만 한다. 결과에 실행되지 않은 문장(`…`)이나 오류가 보이거나 확인 조회에 `LQ_DONE_…`이 없으면 실패로 끝난다. [확인 조회 판정](../../INFRASTRUCTURE-MIGRATION-CANON.md#sql-편집기-절차) 긴 SQL은 `--split`으로 트랜잭션 하나씩 실행하고, 통과한 단계 다음으로 넘어간다. 행을 봐야 하는 다른 조회도 SELECT 하나로 실행한다.
+## 운영 화면과 운영 명령
+- 운영 DB를 읽거나 바꾸는 명령은 기준 폴더에서 `vercel env run -e production -- <명령>`으로 실행한다. 소유자 주소는 그 자식 명령의 환경에만 있고, [적용 명령](../../scripts/apply-migrations.mjs)과 [코스 등록](../../scripts/register-area-course.mjs)은 주소 대신 변수 이름과 오류 코드만 출력한다. `vercel env pull`로 주소를 파일에 내려받지 않는다.
+- Neon 콘솔의 SQL 편집기와 [편집기 도구](tools/neon_sql.py)는 이전 Neon 프로젝트를 볼 때만 쓴다.
 - 배포 뒤 `LQ_LIVE_URL=<운영 주소> python3 .agents/team/tools/live.py`로 `/api/health`, 첫 화면, 순위, 게임 지도의 응답을 본다.
 - 두 도구는 [Safari 도구](tools/safari.py)로 새 창을 열고 그 창만 닫는다. 사용자의 창과 탭은 닫지 않는다.
 

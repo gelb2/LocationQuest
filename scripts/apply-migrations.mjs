@@ -8,13 +8,14 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
+import { onVercel, ownerConnection, ownerSource } from './owner-connection.mjs';
 
-const usage = `사용법:
-  DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs                                 적용 상태와 남은 파일
-  DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --apply <웹 역할> <사진 검사 역할> [<지금 판본>]
-  읽기만 하는 확인: DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --check <웹 역할> <사진 검사 역할>
-  쓰기 멈춤(계정 이전): DATABASE_URL=<DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --freeze <웹 역할> <사진 검사 역할>
-  SQL 편집기: node scripts/apply-migrations.mjs --sql <웹 역할> <사진 검사 역할> <지금 판본>
+const usage = `사용법 (운영: vercel env run -e production -- node scripts/apply-migrations.mjs …, 로컬: DATABASE_URL=<DB 소유자의 직접 연결> …):
+  node scripts/apply-migrations.mjs                                                  적용 상태와 남은 파일
+  node scripts/apply-migrations.mjs --apply <웹 역할> <사진 검사 역할> [<지금 판본>]
+  읽기만 하는 확인: node scripts/apply-migrations.mjs --check <웹 역할> <사진 검사 역할>
+  쓰기 멈춤(계정 이전): node scripts/apply-migrations.mjs --freeze <웹 역할> <사진 검사 역할>
+  SQL 편집기(2026-12-06 운영에서 쓰지 않음): node scripts/apply-migrations.mjs --sql <웹 역할> <사진 검사 역할> <지금 판본>
   드리즐 기준선: node scripts/apply-migrations.mjs --baseline <지금 판본>`;
 const [option, ...rest] = process.argv.slice(2);
 const isRole = value => /^[a-z_][a-z0-9_]*$/u.test(value ?? ''), isNumber = value => /^\d+$/u.test(value ?? '');
@@ -24,7 +25,7 @@ const valid = option === undefined ? rest.length === 0
   : option === '--sql' ? rest.length === 3 && isRole(rest[0]) && isRole(rest[1]) && isNumber(rest[2])
   : option === '--baseline' ? rest.length === 1 && isNumber(rest[0]) : false;
 const online = option === undefined || option === '--apply' || option === '--check' || option === '--freeze';
-if (!valid || (online && !process.env.DATABASE_URL) || process.env.VERCEL) throw new Error(usage);
+if (!valid || (online && !ownerConnection()) || onVercel) throw new Error(usage);
 
 const folder = fileURLToPath(new URL('../db/migrations', import.meta.url));
 const LOCK = 710113629, RECORD = 'drizzle.__drizzle_migrations';
@@ -143,7 +144,8 @@ if (option === '--sql') {
   console.log(`-- 드리즐 기준선. 판본 ${rest[0]}까지 적용된 DB에 그 파일들을 드리즐이 적용한 것으로 기록한다. 마이그레이션은 실행하지 않는다.`);
   console.log(baseline(Number(rest[0])));
 } else {
-  const url = process.env.DATABASE_URL;
+  const url = ownerConnection();
+  console.error(`연결: ${ownerSource()}`);
   let host = '';
   try { host = new URL(url).hostname; } catch { /* reported by the driver without the address */ }
   // Neon's pooler runs each statement on any server connection, so the session lock and the migration transaction would not hold.

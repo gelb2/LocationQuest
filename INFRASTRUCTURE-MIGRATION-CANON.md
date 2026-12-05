@@ -28,12 +28,12 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 | 대상 | 설정 |
 | --- | --- |
 | 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 모든 주소에 Vercel 로그인이 필요하다. |
-| DB | Neon 무료 조직 `LocationQuest`의 PostgreSQL 16, 싱가포르. 무료 한도는 저장 1GB와 월 100 CU-시간이다. 다른 프로젝트가 쓰는 Vercel 연결 Neon 조직과 분리돼 있다. |
+| DB | 2026-12-06부터 Vercel이 관리하는 Neon의 `locationquest-db`(싱가포르 `sin1`, production 환경에만 연결). 사용자 결정("Vercel–Neon 구성으로 간다")에 따라 조정자가 `vercel integration add neon`으로 만들었다. 이전 Neon 무료 조직 `LocationQuest`의 프로젝트는 그대로 두었고 그 시험 데이터는 옮기지 않았다. [Vercel이 관리하는 Neon](#vercel이-관리하는-neon) |
 | 사진 | 싱가포르의 Vercel Blob 비공개 저장소 |
-| 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. DB 소유자 연결은 GitHub 비밀값 `NEON_OWNER_DATABASE_URL`에만 둔다. 웹 런타임, 브라우저, Vercel 환경 변수, 저장소와 로컬 파일에 넣지 않는다. 비밀값을 등록하기 전에는 Neon 콘솔의 SQL 편집기로 마이그레이션한다. [운영 DB 마이그레이션](#운영-db-마이그레이션) |
+| 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. 조정자가 임의 비밀번호로 만들고 풀 연결 주소를 Vercel production의 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`(민감 변수)에 넣었다. DB 소유자 연결은 Neon 통합이 넣은 `LQ_NEON_*` 변수에 있다. 마이그레이션과 코스 등록은 조정자의 맥에서 `vercel env run -e production`으로 한다. [운영 DB 마이그레이션](#운영-db-마이그레이션) |
 | 자료 수집 계정 | V-World(국토교통부 공간정보). 사용자의 카카오 통합로그인을 쓴다. 2026-12-04에 Safari에서 로그인해 건물 파일을 받았다. 비밀번호·세션·인증키를 저장하지 않으며 오픈API 인증키는 발급하지 않았다. 공공데이터포털 파일은 로그인 없이 받는다. |
 
-마이그레이션의 적용, 배포에서의 자동 실행, 비밀값 등록, SQL 편집기 절차와 새 파일 작성 규칙은 [운영 DB 마이그레이션](#운영-db-마이그레이션)에 있다.
+마이그레이션의 적용, 배포에서의 자동 실행, 소유자 연결의 보안 조건과 새 파일 작성 규칙은 [운영 DB 마이그레이션](#운영-db-마이그레이션)에 있다.
 
 `GET /api/health`는 DB 연결, DB 판본, 사진 저장소, 두 시간 넘게 검사를 기다린 사진을 확인한다. 하나라도 이상하면 503을 준다. 5분보다 짧은 간격으로 부르면 Neon이 쉬지 못해 무료 사용 시간이 줄어든다. 무료 한도 100 CU-시간은 가장 작은 DB를 켠 채 400시간 쓰는 양이다. 다 쓰면 [다음 달까지 DB가 멈춘다](https://neon.com/docs/introduction/plans). 그래서 세션이 없는 방문자가 여는 화면은 조회 결과를 30분 동안 함께 쓰고, 방문자 첫 화면은 미리 만들어 둔다. 운영 화면에서 코스를 바꾸면 바로 새로 읽는다. [공유 조회](src/shared/server/visitor-query.ts) · [방문자 첫 화면](#방문자-첫-화면) 매시 예약 작업은 하루 지난 미접수 사진과 만료된 로그인 세션도 지운다. 접수한 사진은 지우지 않는다.
 
@@ -51,57 +51,50 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 마이그레이션은 드리즐(drizzle-orm 0.45.2의 마이그레이터)로 적용한다. 2026-12-05 사용자가 다른 프로젝트처럼 드리즐로 바꾸라고 결정했다. Candidate Web과 같이 설정 파일, 마이그레이션 폴더의 SQL과 `meta/_journal.json`, `npm run db:migrate`를 쓴다. 파일 이름은 `db/migrations/<세 자리 번호>_<이름>.sql`을 유지하고 저널이 순서와 시각을 적는다. 적용 기록은 DB의 `drizzle.__drizzle_migrations`(해시, 저널 시각)에 남는다. 스키마를 TypeScript로 다시 쓰지 않았고 쿼리 코드도 그대로다. [설정](drizzle.config.ts) · [적용 명령](scripts/apply-migrations.mjs) · [저널](db/migrations/meta/_journal.json)
 
 ```sh
-DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판본>
+vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <지금 판본>   # 운영, 조정자의 맥
+DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판본>                                      # 로컬·일회용 DB
 ```
 
-이 명령은 연결 하나에서 다음을 순서대로 한다. 실행 잠금을 잡고, `schema_migrations` 판본과 드리즐 기록이 서로 맞는지와 지금 판본을 확인한다. 드리즐로 남은 파일을 트랜잭션 하나에 적용하고, 같은 연결에서 `db/runtime-grants.sql`을 적용한다. 파일 하나가 실패하면 그 실행의 파일이 모두 되돌려지고 실행 권한은 적용하지 않는다. 지금 판본이 다르면 아무것도 바꾸지 않는다. 마지막 파일까지 이미 적용된 DB에서는 실행 권한만 다시 적용한다. 풀 연결(호스트 이름에 `-pooler`)은 세션 잠금과 트랜잭션을 지키지 않아 거절한다. 실행 전후에 판본, 드리즐 기록 수, 두 실행 역할의 설정과 읽기·쓰기 테이블 수·실행 함수 수를 출력한다. 연결에 실패하면 오류 코드만 출력하고 주소는 출력하지 않는다. `drizzle-kit migrate`도 같은 폴더와 기록 표를 읽지만 실행 권한을 적용하지 않으므로 운영에 쓰지 않는다.
+적용 명령은 Neon 통합의 소유자 직접 연결(`LQ_NEON_DATABASE_URL_UNPOOLED`)이 있으면 그것을, 없으면 `DATABASE_URL`을 쓰고 어느 변수를 썼는지만 출력한다. `vercel env run`이 `VERCEL=1`을 넣어도 맥에서는 돈다. Vercel의 빌드와 함수(Linux)에서는 거절한다. [소유자 연결](scripts/owner-connection.mjs) 명령은 연결 하나에서 다음을 순서대로 한다. 실행 잠금을 잡고, `schema_migrations` 판본과 드리즐 기록이 서로 맞는지와 지금 판본을 확인한다. 드리즐로 남은 파일을 트랜잭션 하나에 적용하고, 같은 연결에서 `db/runtime-grants.sql`을 적용한다. 파일 하나가 실패하면 그 실행의 파일이 모두 되돌려지고 실행 권한은 적용하지 않는다. 지금 판본이 다르면 아무것도 바꾸지 않는다. 마지막 파일까지 이미 적용된 DB에서는 실행 권한만 다시 적용한다. 풀 연결(호스트 이름에 `-pooler`)은 세션 잠금과 트랜잭션을 지키지 않아 거절한다. 실행 전후에 판본, 드리즐 기록 수, 두 실행 역할의 설정과 읽기·쓰기 테이블 수·실행 함수 수를 출력한다. 연결에 실패하면 오류 코드만 출력하고 주소는 출력하지 않는다. `drizzle-kit migrate`도 같은 폴더와 기록 표를 읽지만 실행 권한을 적용하지 않으므로 운영에 쓰지 않는다.
 
-실행 권한 단계는 커밋 직전에 기록 표의 주석을 `LQ grants V<판본> <실행 권한 SQL의 SHA-256 앞 12자리>`로 바꾼다. SQL 편집기의 확인 조회와 `--check`가 이 값으로 실행 권한이 이 판본에서 커밋됐는지 읽는다.
+실행 권한 단계는 커밋 직전에 기록 표의 주석을 `LQ grants V<판본> <실행 권한 SQL의 SHA-256 앞 12자리>`로 바꾼다. `--check`가 이 값으로 실행 권한이 이 판본에서 커밋됐는지 읽는다.
 
 파일은 지금처럼 끝에서 자기 번호를 `schema_migrations`에 적는다. 이 행과 드리즐 기록은 같은 트랜잭션에서 커밋되므로 어긋나지 않는다. `/api/health`의 `schema`와 릴리스 스크립트는 번호를 읽는다. 릴리스 스크립트는 저널의 마지막 번호를, 저널이 없는 이전 판본에서는 가장 큰 파일 번호를 읽는다.
 
+### Vercel이 관리하는 Neon
+
+2026-12-06 조정자가 한 일이다.
+
+- `vercel integration add neon`으로 DB `locationquest-db`를 만들었다. 지역 `sin1`, production 환경에만 연결, 변수 접두사 `LQ_NEON`. 통합이 DB 소유자 연결을 Vercel production 변수 `LQ_NEON_*`(직접 연결 `LQ_NEON_DATABASE_URL_UNPOOLED` 포함)로 넣었다. 이 변수들은 읽을 수 있는 설정이다.
+- `vercel env run -e production -- sh -c 'env -u VERCEL DATABASE_URL="$LQ_NEON_DATABASE_URL_UNPOOLED" node scripts/apply-migrations.mjs --apply lq_web lq_inspector'`로 47개 마이그레이션과 실행 권한을 적용했다. 이제는 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <지금 판본>`만으로 같다.
+- `lq_web`·`lq_inspector`를 임의 비밀번호로 만들고 풀 연결 주소를 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`(민감 변수)에 넣은 뒤 다시 배포했다. `/api/health`가 200이었다.
+- 코스 17개와 장소 132곳을 등록 전용 익명 계정으로 다시 등록했다. 이전 DB의 시험 데이터는 옮기지 않았다.
+
+**보안 조건.** 이 구성은 편의를 위해 다음을 받아들인다.
+
+| 조건 | 영향 | 줄이는 방법 |
+| --- | --- | --- |
+| 소유자 주소가 Vercel production 변수에 읽을 수 있는 설정으로 있다. | 이 프로젝트의 환경 변수를 읽을 수 있는 팀원(`vercel env pull`, 대시보드)은 DB 소유자 권한을 얻는다. 실행 역할의 권한 분리를 건너뛴다. | Vercel 팀에서 이 프로젝트에 접근하는 사람을 줄이고, 그 변수를 민감 변수로 바꿀 수 있으면 바꾼다(사용자가 정할 일). 주소가 새거나 사람이 바뀌면 Neon에서 소유자 비밀번호를 바꾼다. 로컬 파일·대화·로그에 옮기지 않는다. 운영 명령은 `vercel env run`의 자식 환경으로만 받는다. |
+| 같은 주소가 production 함수의 환경에도 들어간다. | 앱은 쓰지 않지만, 서버 코드 실행이나 환경 변수 노출 취약점이 생기면 소유자 주소가 함께 샌다. | [서버 시작 훅](src/instrumentation.ts)이 요청을 받기 전에 `LQ_NEON_*`을 프로세스 환경에서 지운다(운영체제가 넘긴 원래 환경 블록은 남는다). 앱 코드는 이 변수를 읽지 않고, 운영 명령은 [한 모듈](scripts/owner-connection.mjs)로만 읽는다. [검사](verification/check-owner-variables.mjs)가 둘을 확인하고, [빌드 검사](verification/check-private-build.mjs)가 합성 값을 넣어 브라우저 파일에 나오지 않는 것을 본다. `NEXT_PUBLIC_` 접두사가 없어 번들에 들어가지 않는다. |
+| 마이그레이션이 조정자의 맥에서 돈다. | 그 맥의 Vercel CLI 로그인이 운영 DB 변경 권한이 된다. | 적용 명령은 판본이 기대와 다르면 아무것도 바꾸지 않고, 풀 연결을 거절하고, 주소 대신 변수 이름과 오류 코드만 출력한다. 릴리스 스크립트는 주소를 자식 환경에만 두고 그 명령의 줄과 종료 코드만 받는다. |
+
+GitHub 비밀값(`NEON_OWNER_DATABASE_URL`)과 Actions 작업(`migrate.yml`), Neon 콘솔 SQL 편집기 경로는 2026-12-06에 쓰지 않게 됐다. 작업 파일은 지웠다. 아래 [이전 경로](#이전-경로-2026-12-06까지)는 기록이다.
+
 ### 배포에서 자동 실행
 
-[릴리스 스크립트](.agents/team/release.sh)는 develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌었으면 `gh workflow run migrate.yml --ref develop -f expected=<main의 마지막 번호>`로 [GitHub Actions 작업](.github/workflows/migrate.yml)을 부르고 끝날 때까지 기다린다. 성공하면 main에 병합하고 배포한다. DB를 먼저 바꾸고 코드를 나중에 배포하므로 새 파일은 이전 코드와 함께 돌아야 한다. 작업이 실패하면 main과 운영 주소를 그대로 두고 `MIGRATION FAILED`와 실행 번호를 출력한다. 비밀값이 없으면 `HELD`로 멈춘다. 조정자는 아래 SQL 편집기 절차로 적용하고 `unhold.sh <판본> "<제목>"`을 실행한다. 비밀값을 등록한 뒤에는 `unhold.sh "<제목>"`이 작업을 불러 배포한다.
+[릴리스 스크립트](.agents/team/release.sh)는 develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌었으면, main에 병합하기 전에 이 맥에서 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <main의 마지막 번호>`를 실행한다. 성공하면 main에 병합하고 배포한다. DB를 먼저 바꾸고 코드를 나중에 배포하므로 새 파일은 이전 코드와 함께 돌아야 한다. 실패하면 main과 운영 주소를 그대로 두고 `MIGRATION FAILED`와 적용 명령의 마지막 줄을 출력한다. production 변수에 `LQ_NEON_DATABASE_URL_UNPOOLED`가 없으면 `HELD`로 멈춘다. 조정자가 직접 적용한 뒤 `unhold.sh <판본> "<제목>"`으로 배포한다. 판본 없이 `unhold.sh "<제목>"`을 부르면 같은 적용을 한다. [릴리스 시험](verification/check_team_release.py)은 가짜 `vercel`로 보류, 실패, 직접 적용한 판본, 적용 뒤 병합의 순서와 주소가 출력에 나오지 않는 것을 확인한다.
 
-작업은 develop에서만 돈다. 같은 작업은 한 번에 하나만 돌고(`concurrency: production-database`), 저장소 권한은 `contents: read`뿐이다. 첫 단계는 비밀값이 없으면 `NEON_OWNER_DATABASE_URL이 없습니다`로 실패한다. 비밀값 전체와 그 사용자·비밀번호·호스트·DB 이름을 로그에서 가린다.
+`vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector`는 아무것도 바꾸지 않는 확인이다. 세션을 읽기 전용(`default_transaction_read_only`)으로 열고 PostgreSQL 판본, DB 소유자 여부, `schema_migrations` 판본, 드리즐 기록 수, 남은 파일, 두 실행 역할의 설정과 읽기·쓰기 테이블 수·실행 함수 수, 실행 권한 주석이 지금 `db/runtime-grants.sql`과 같은지를 출력한다. 소유자 연결이 아니거나, 두 기록이 다르거나, 실행 역할이 없으면 실패한다.
 
-`gh workflow run migrate.yml --ref develop -f check_only=true`는 아무것도 바꾸지 않는 확인이다. `node scripts/apply-migrations.mjs --check lq_web lq_inspector`가 세션을 읽기 전용(`default_transaction_read_only`)으로 열고 PostgreSQL 판본, DB 소유자 여부, `schema_migrations` 판본, 드리즐 기록 수, 남은 파일, 두 실행 역할의 설정과 읽기·쓰기 테이블 수·실행 함수 수, 실행 권한 주석이 지금 `db/runtime-grants.sql`과 같은지를 출력한다. 소유자 연결이 아니거나, 기준선이 없거나, 두 기록이 다르거나, 실행 역할이 없으면 실패한다. 비밀값이 없으면 마이그레이션과 같은 첫 단계에서 실패한다.
+코스 등록도 같은 방식이다. `vercel env run -e production -- node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish`. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md)
 
-### 비밀값 등록
+### 이전 경로 (2026-12-06까지)
 
-사용자가 한 번 한다. 이 주소는 GitHub 비밀값에만 넣는다.
+이전 Neon 프로젝트에서 쓴 방법이다. 지금 운영에는 쓰지 않는다.
 
-1. Neon 콘솔에서 LocationQuest 프로젝트를 열고 연결 정보(Connect)를 연다.
-2. 역할을 DB 소유자로 고르고 연결 풀링(Connection pooling)을 끈다. 호스트 이름에 `-pooler`가 없는 주소를 복사한다.
-3. GitHub 저장소 Settings → Secrets and variables → Actions → New repository secret에서 이름 `NEON_OWNER_DATABASE_URL`로 붙여 넣는다.
-
-등록하면 조정자가 `gh workflow run migrate.yml --ref develop -f check_only=true`를 실행하고 `gh run watch <번호>`로 본다. `확인: 판본 <N>, 드리즐 기록 <N>개, 남은 파일 0개`가 나오면 다음 배포부터 작업이 마이그레이션을 적용한다.
-
-### 드리즐 기준선
-
-운영 DB는 이전 도구로 036까지 적용됐다. 드리즐이 001~036을 다시 실행하지 않도록 조정자가 기준선 SQL을 SQL 편집기에서 한 번 실행한다. 기준선은 파일을 실행하지 않고 그 36개의 해시와 저널 시각만 `drizzle.__drizzle_migrations`에 넣는다. 판본이 36이 아니거나 드리즐 기록이 이미 있으면 아무것도 바꾸지 않는다. 끝 행이 `LQ_DONE_BASELINE_V36`이면 커밋됐다. 기준선 전에는 적용 명령과 SQL 편집기 단계가 모두 `드리즐 기준선이 없습니다`로 멈춘다.
-
-```sh
-node scripts/apply-migrations.mjs --baseline 36 > <저장소 밖>/baseline.sql
-```
-
-[시험](verification/check_migration_tool.py)은 저널의 마지막 파일 뒤에 시험용 파일을 하나 붙이고 일회용 DB를 만든다. 빈 DB에 드리즐로 적용한 DB, 이전 도구(`07a07cb`)로 036까지 적용하고 기준선을 넣은 뒤 드리즐로 037부터 적용한 DB, 같은 상태에서 SQL 편집기 단계로 적용한 DB다. 테이블·열·제약·인덱스·트리거·함수 본문·SECURITY DEFINER·권한·역할 설정·`schema_migrations`·드리즐 기록이 모두 같아야 한다. 기준선을 넣은 DB에서는 기준선 36행이 그대로이고 그 뒤 파일마다 한 행씩만 늘어 기존 파일이 다시 실행되지 않았다. 드리즐은 실행한 파일을 같은 트랜잭션에서 기록한다.
-
-### SQL 편집기 절차
-
-비밀값을 등록하기 전에 쓴다. 순서는 [운영 DB 변경 스킬](.agents/skills/apply-locationquest-migration/SKILL.md)에 있다.
-
-```sh
-node scripts/apply-migrations.mjs --sql lq_web lq_inspector <지금 판본> > <저장소 밖>/migrate.sql
-LQ_NEON_EDITOR=<편집기 주소> python3 .agents/team/tools/neon_sql.py <저장소 밖>/migrate.sql --run --split
-```
-
-SQL은 파일마다 트랜잭션 하나와 실행 권한 트랜잭션 하나로 나뉜다. 각 단계는 드리즐처럼 파일을 실행하고 `drizzle.__drizzle_migrations`에 기록한다. 단계마다 잠금을 잡고, 판본과 드리즐 기록이 앞 단계의 끝과 같을 때만 실행한다. 커밋됐을 때만 끝 행 `LQ_DONE_<단계>_V<판본>`이 나온다.
-
-편집기는 문장 여러 개를 실행하면 문장마다 한 줄(`11: SELECT 1`)과 `Statement executed successfully`만 보여 주고 마지막 SELECT의 행은 보여 주지 않는다. 2026-12-05 기준선과 037이 실제로 커밋됐는데도 도구가 끝 행이 없다며 실패로 판정했고, `--split`은 실행 권한 단계로 넘어가지 않았다. 그래서 단계마다 뒤에 `-- lq:check <단계>` 조회 하나를 둔다. 이 조회는 DB만 읽고, 단계의 결과가 있을 때만 `LQ_DONE_<단계>_V<판본>`을 보여 준다. 결과는 마이그레이션 단계에서 판본, 드리즐 기록 수와 마지막 시각, 실행 권한 단계에서 판본과 기록 표의 주석이다. 없으면 `LQ_NOT_DONE_<단계>_V<지금 판본>`이다. 기준선 전에는 기록 표가 없다는 오류가 난다.
-
-도구는 단계를 실행하고, 결과 패널에 새로 나온 줄에 실행되지 않은 문장(번호 뒤 `…`)이나 오류가 없으면 같은 창에서 확인 조회를 따로 실행한다. Run을 누르기 직전의 페이지는 지난 결과로 보고 판정에 쓰지 않는다. 단계는 새로 나온 줄로, 확인 조회는 그 전에 없던 행으로 판정한다. 확인 조회는 `lq_done` 칸 뒤에 그 단계의 행(`LQ_DONE_<단계>_V…` 또는 `LQ_NOT_DONE_<단계>_V…`)이 칸 하나로 새로 나올 때까지 기다리고, `LQ_DONE_…`이어야 통과한다. 확인 조회는 읽기만 하므로, 누른 뒤 15초 동안 페이지가 그대로면 다시 누른다(두 번까지). 60초(`--wait`) 안에 그 창에 행이 없으면 새 Safari 창을 열어 같은 확인 조회를 한 번 더 실행하고 그 창을 닫는다. 2026-12-05 038과 실행 권한 단계, 12-06 040·041·042와 실행 권한 단계가 DB에 들어갔는데도 `확인 조회에 LQ_DONE_<단계>_V…이 없습니다`로 실패했다. 같은 확인 조회를 파일 하나로 따로 실행하면(새 창) `1 row`, `lq_done`, `LQ_DONE_038_V38`이 나왔다. 이전 판의 결과 패널 읽기 코드는 AppleScript 문자열 안의 `\n`이 줄바꿈으로 바뀌어 Safari에서 문법 오류였고, 결과 패널을 한 번도 읽지 못했다([Safari 도구](.agents/team/tools/safari.py)가 이제 따옴표와 역슬래시를 그대로 넘긴다). 편집기를 흉내 낸 [시험](verification/check_migration_tool.py)에서 이전 판은 단계 뒤 같은 창의 확인 조회가 새로 그려지지 않는 경우 위와 같은 세 줄을 내고 멈췄고, 새 판은 040~042와 실행 권한 단계를 모두 통과했다. 실제 편집기에서는 다음 적용 때 확인한다. `--split`은 통과한 단계 다음으로 넘어가고, 실패하면 멈춘다. 2026-12-05 036을 적용할 때 편집기가 긴 SQL을 중간에 끊고도 `Statement executed successfully`를 표시했다. 그래서 이 문구는 성공으로 보지 않는다.
+- **GitHub 비밀값과 Actions.** 릴리스 스크립트가 `gh workflow run migrate.yml`로 develop에서 작업을 불렀고, 비밀값 `NEON_OWNER_DATABASE_URL`이 없으면 `HELD`로 멈췄다. 사용자가 비밀값을 등록하지 않아 한 번도 운영에 적용하지 않았다. 작업 파일은 지웠다.
+- **드리즐 기준선.** 이전 DB는 이전 도구로 036까지 적용돼 있어, 조정자가 `node scripts/apply-migrations.mjs --baseline 36`의 SQL을 편집기에서 한 번 실행해 001~036의 해시와 저널 시각만 기록했다. 새 DB는 빈 DB에 드리즐로 처음부터 적용해 기준선이 필요 없다. [시험](verification/check_migration_tool.py)은 빈 DB에 드리즐로 적용한 DB, 이전 도구(`07a07cb`)로 036까지 적용하고 기준선을 넣은 뒤 037부터 적용한 DB, SQL 편집기 단계로 적용한 DB가 테이블·열·제약·인덱스·트리거·함수 본문·SECURITY DEFINER·권한·역할 설정·`schema_migrations`·드리즐 기록까지 같은지 계속 본다.
+- **SQL 편집기.** `node scripts/apply-migrations.mjs --sql lq_web lq_inspector <지금 판본>`이 만든 단계(파일마다 트랜잭션 하나, 끝에 `-- lq:check` 확인 조회)를 [편집기 도구](.agents/team/tools/neon_sql.py)로 Neon 콘솔에서 실행했다. 편집기는 문장 여러 개를 실행하면 마지막 SELECT의 행을 보여 주지 않았고, 2026-12-05·06에 커밋된 단계가 실패로 판정된 일이 있었다. 도구는 Run 뒤 새로 나온 줄과 행으로만 판정하고, 같은 창에 행이 없으면 새 창에서 확인 조회를 다시 실행하게 고쳤다(실제 편집기에서는 다시 돌리지 않았다). 결과 패널을 읽는 코드는 AppleScript 문자열 안의 `\n`이 줄바꿈으로 바뀌어 Safari에서 문법 오류였다. [Safari 도구](.agents/team/tools/safari.py)가 이제 따옴표와 역슬래시를 그대로 넘긴다.
 
 ### 새 마이그레이션 작성
 
@@ -174,6 +167,28 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 - 지우지 않는 것: 소스와 Git이 추적하는 파일, Git이 무시하지 않는 빌드 폴더, 미커밋 작업, `game-map/.terrain-cache` 원천 자료, DB, 다른 역할이 쓰는 중인 폴더, 역할마다 마지막 성공·실패 로그.
 
 [시험](verification/check_team_artifacts.py)은 일회용 저장소에서 성공·실패·Ctrl-C·SIGTERM과 프로세스가 남은 경우, 상한 초과 정리를 확인한다. 상한 초과 정리에서는 원천 자료가 든 폴더(`.json` 조각, 스크립트, 캡처), `.keep-source` 폴더, 방금 바뀐 파일이 있는 폴더, 다른 프로세스가 파일을 연 폴더, 인수로 쓰는 폴더의 캡처와, 프로세스가 일하는 작업 폴더의 빌드가 모두 남고, 다른 폴더의 캡처와 단계 로그만 지워져 `retention-log`에 크기와 함께 남는 것, 이미 없는 파일과 폴더를 건너뛰는 것을 본다.
+
+### Mac Storage Guardian 정리 목록
+
+2026-12-06 사용자가 Mac Storage Guardian이 이 맥의 파일을 주기적으로 지우게 했다. LocationQuest에서 Guardian이 지워도 되는 것과 지우면 안 되는 것이다. 지워도 되는 것도 7일 넘게 바뀌지 않은 것만 지운다.
+
+| 지워도 됨 | 다시 생기는 방법 |
+| --- | --- |
+| 작업 폴더의 `tsconfig.tsbuildinfo`, `build/` | 다음 tsc·빌드가 다시 만든다. |
+| `<팀 상태 폴더>/runs` | 배포 실행 폴더다. 지운 뒤 다음 배포 스크립트가 `git worktree prune`으로 남은 워크트리 등록을 정리한다. |
+| `<팀 상태 폴더>/cache` | Node 컴파일 캐시다. 다음 실행이 다시 만든다. |
+| `<팀 상태 폴더>/<역할>-scratch` | 세션이 시험에 쓴 폴더다. |
+| `<팀 상태 폴더>/log-<역할>` | 실행 로그·캡처다. 원천 자료는 여기 두지 않는다. |
+
+| 지우면 안 됨 | 이유 |
+| --- | --- |
+| 기준 폴더의 `node_modules` | 커밋 검사 훅이 루비얀카의 `managed.mjs`를 실행한다. |
+| `game-map/.terrain-cache` | 지형 원천(약 5.5GB)이다. |
+| `evidence/`, `references/` | Git이 추적하는 기록과 비교용 사본이다. |
+| `<git 공통 폴더>/locationquest-workflow` | 설치된 훅과 정답지다. |
+| `<팀 상태 폴더>/wt` | 작업 폴더다. [워크트리 계획](.agents/team/COORDINATOR.md#워크트리-계획)대로 조정자가 지운다. |
+| `<팀 상태 폴더>/graphics-sources` | 지도 원천 자료다. |
+| `<팀 상태 폴더>/BRIEF.md`, `lock`, `hold-release`, `PAUSE-COMMITS` | 조정 상태다. |
 
 ## 검사 브라우저
 
@@ -274,7 +289,7 @@ Neon의 가장 작은 DB(0.25 CU)는 연결 112개를 받고 그중 7개를 Neon
 - 조건은 셋이다. Host가 웹 주소(`LOCATIONQUEST_WEB_ORIGIN`)와 같고, 세션 쿠키(`__Host-lq-session`, `lq_session`)가 없고, 홈이 읽는 쿼리(`signin`, `next`, `region`)가 없다. 하나라도 어긋나면 지금처럼 요청마다 그린다. 요청이 보낸 표시 헤더는 프록시가 지운다. `/visitor/…`를 직접 요청하면 404다.
 - 첫 요청에서 만들고 30분 동안 같은 화면을 보낸다. 30분이 지난 뒤 첫 방문은 이전 화면을 받고, 그 요청이 화면을 다시 만든다. 다시 만들 때는 30분 공유 조회를 거치지 않고 DB를 읽는다.
 - 운영 화면에서 코스를 바꾸면 `visitors` 표지를 비워 다음 요청이 새 화면을 만든다.
-- SQL 편집기로 코스를 등록하거나 바꾸면 앱은 알지 못한다. 첫 화면은 만든 지 30분이 지난 뒤 첫 방문에서 다시 만들어지고, 그다음 방문부터 바뀐다. 다시 배포하면 새 배포의 첫 요청이 새로 만든다. 새 코스의 주소(`/runs/<ID>`)는 바로 열린다. 재생성 주기를 15초로 줄인 빌드에서 SQL로 코스를 멈추자 15초 뒤 첫 요청은 이전 화면(`STALE`), 그다음 요청은 코스가 빠진 화면이었다. 공유 조회를 거쳐 다시 만들게 한 빌드는 두 번 다시 만든 뒤에도 코스가 남았다.
+- 운영 명령으로 코스를 등록하거나 바꾸면 앱은 알지 못한다. 첫 화면은 만든 지 30분이 지난 뒤 첫 방문에서 다시 만들어지고, 그다음 방문부터 바뀐다. 다시 배포하면 새 배포의 첫 요청이 새로 만든다. 새 코스의 주소(`/runs/<ID>`)는 바로 열린다. 재생성 주기를 15초로 줄인 빌드에서 SQL로 코스를 멈추자 15초 뒤 첫 요청은 이전 화면(`STALE`), 그다음 요청은 코스가 빠진 화면이었다. 공유 조회를 거쳐 다시 만들게 한 빌드는 두 번 다시 만든 뒤에도 코스가 남았다.
 - 오늘의 코스 표시는 화면을 만든 시각의 한국 날짜를 따른다. 자정 뒤 최대 30분 동안 전날 표시가 남을 수 있다.
 - 미리 만든 화면에는 응답마다 다른 nonce를 넣을 수 없어 스크립트를 `'self' 'unsafe-inline'`으로 허용한다. 이 화면에는 요청에서 온 값이 들어가지 않는다. 나머지 정책은 참가자 화면과 같다. 세션이 있는 참가자 화면과 운영 화면은 응답마다 nonce를 쓴다. [응답 정책](OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답)
 
@@ -326,7 +341,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 10. **새 DB 확인.** `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --check lq_web lq_inspector`가 `확인: 판본 <N>, 드리즐 기록 <N>개, 남은 파일 0개`와 `db/runtime-grants.sql과 같음`을 보여야 한다.
 11. **배포.** 기준 폴더를 새 프로젝트에 연결하고(`vercel link`, 연결 파일 `.vercel/`은 Git이 무시한다) `vercel deploy --prod`로 배포한다. 방문자 첫 화면은 배포마다 첫 요청이 만들고 30분 동안 쓰므로, 8 전에 새 배포의 첫 화면을 열면 빈 DB로 만든 화면이 30분 동안 나간다. 그래서 8 다음에 배포한다. 새 배포 주소에서 `LQ_LIVE_URL=<주소> python3 .agents/team/tools/live.py`로 `/api/health` 200, 첫 화면, 순위, 게임 지도를 본다. 팀 [릴리스 스크립트](.agents/team/release.sh)도 이 연결로 배포한다.
 12. **도메인.** 직접 산 도메인이면 옛 계정의 Domains에서 **Move**로 새 계정의 팀에 옮기고, 새 프로젝트의 Settings → Domains에 추가한다. 옮겨도 DNS 기록은 그대로이고, 옛 프로젝트에 붙어 있던 도메인 설정은 옮겨지지 않는다. [Vercel 도메인 이전](https://vercel.com/docs/domains/working-with-domains/transfer-your-domain) `vercel.app` 주소는 프로젝트마다 다르다. 새 프로젝트를 만들면 주소가 바뀌므로 `LOCATIONQUEST_WEB_ORIGIN`, SNS 로그인의 콜백, Android App Links 선언을 새 주소로 바꾸고 배포한다. 주소가 바뀌면 브라우저의 세션 쿠키가 따라가지 않아, 닉네임을 등록하지 않은 익명 참가자는 기록을 이어 받지 못한다. 주소를 유지하려면 새 프로젝트 대신 옛 프로젝트를 새 계정으로 넘긴다. 이때 환경 변수와 도메인은 함께 넘어가고 Blob은 따로 넘긴다. [Vercel 프로젝트 이전](https://vercel.com/docs/projects/transferring-projects)
-13. **GitHub 비밀값.** 저장소 Settings → Secrets and variables → Actions의 `NEON_OWNER_DATABASE_URL`을 새 소유자 직접 연결로 바꾼다. 조정자가 `gh workflow run migrate.yml --ref develop -f check_only=true`로 판본과 권한을 읽어 확인한다. [비밀값 등록](#비밀값-등록)
+13. **Vercel 변수.** 새 Vercel 프로젝트에 Neon 통합을 붙이면 소유자 연결이 `LQ_NEON_*`으로 생긴다(접두사를 `LQ_NEON`으로 둔다). 조정자가 `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector`로 판본과 권한을 읽어 확인한다. [Vercel이 관리하는 Neon](#vercel이-관리하는-neon)
 
 ### 되돌리기
 
@@ -369,7 +384,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 | --- | --- | --- |
 | 이 문서의 [현재 운영 후보](#현재-운영-후보), [후속 기록](AUDIT-FOLLOWUP.md)의 2026-12-04 운영 기록 | Vercel 프로젝트 이름 `locationquest`, Neon 조직 이름 `LocationQuest` | 현재 표만 새 이름으로 고친다. 날짜가 있는 기록은 그대로 둔다 |
 | [릴리스 스크립트](.agents/team/release.sh)의 `vercel deploy --prod` | 기준 폴더의 `.vercel/` 연결(팀과 프로젝트) | 11의 `vercel link`. 팀이 여럿이면 `--scope <팀>`을 붙인다. [Vercel CLI 연결](https://vercel.com/docs/cli/project-linking) |
-| [마이그레이션 작업](.github/workflows/migrate.yml) | 비밀값 이름 `NEON_OWNER_DATABASE_URL` | 13에서 값만 바꾼다 |
+| [릴리스 스크립트](.agents/team/release.sh) · [소유자 연결](scripts/owner-connection.mjs) | 변수 이름 `LQ_NEON_DATABASE_URL_UNPOOLED`, 실행 역할 `lq_web`·`lq_inspector` | 새 통합도 접두사 `LQ_NEON`으로 만들면 그대로 |
 | [`vercel.json`](vercel.json) | 함수 지역 `sin1` | 새 Neon도 싱가포르면 그대로 |
 | [Android 빌드](android/app/build.gradle) | 게임 주소 기본값 `https://locationquest-preview.example` | 빌드할 때 게임 주소를 속성으로 넘긴다. [Android App Links](ANDROID-DELIVERY-CANON.md) |
 

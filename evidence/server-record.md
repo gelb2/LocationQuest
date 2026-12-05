@@ -374,10 +374,10 @@ Neon 무료 요금제에는 연결 수 항목이 따로 없고 DB 크기에 따�
 
 | 바꾼 것 | 확인 |
 | --- | --- |
-| [적용 명령](../scripts/apply-migrations.mjs)이 drizzle-orm 0.45.2의 마이그레이터로 남은 파일을 트랜잭션 하나에 적용하고 같은 연결에서 실행 권한을 적용한다. Candidate Web과 같은 [설정](../drizzle.config.ts)·[저널](../db/migrations/meta/_journal.json)·`npm run db:migrate`를 쓴다. | 빈 DB의 드리즐 적용, 이전 도구(`07a07cb`)로 036까지 적용하고 [기준선](../INFRASTRUCTURE-MIGRATION-CANON.md#드리즐-기준선)을 넣은 뒤 037만 적용, SQL 편집기 단계 적용의 세 DB가 스키마·함수 본문·SECURITY DEFINER·권한·역할 설정·드리즐 기록까지 같았다(목록 1,000줄 이상). 두 번째 DB의 DDL 이벤트에는 037의 테이블·인덱스·함수만 있었다. 다른 세션이 실제 037을 더한 뒤로 시험은 저널의 마지막 파일 다음 번호로 시험용 파일을 만든다. |
+| [적용 명령](../scripts/apply-migrations.mjs)이 drizzle-orm 0.45.2의 마이그레이터로 남은 파일을 트랜잭션 하나에 적용하고 같은 연결에서 실행 권한을 적용한다. Candidate Web과 같은 [설정](../drizzle.config.ts)·[저널](../db/migrations/meta/_journal.json)·`npm run db:migrate`를 쓴다. | 빈 DB의 드리즐 적용, 이전 도구(`07a07cb`)로 036까지 적용하고 [기준선](../INFRASTRUCTURE-MIGRATION-CANON.md#이전-경로-2026-12-06까지)을 넣은 뒤 037만 적용, SQL 편집기 단계 적용의 세 DB가 스키마·함수 본문·SECURITY DEFINER·권한·역할 설정·드리즐 기록까지 같았다(목록 1,000줄 이상). 두 번째 DB의 DDL 이벤트에는 037의 테이블·인덱스·함수만 있었다. 다른 세션이 실제 037을 더한 뒤로 시험은 저널의 마지막 파일 다음 번호로 시험용 파일을 만든다. |
 | 001~036에서 `BEGIN;`·`COMMIT;` 줄만 지웠다. 드리즐 트랜잭션 안에서 파일의 `COMMIT`이 그 트랜잭션을 먼저 끝내기 때문이다. | 위 비교에서 원래 파일로 만든 DB와 같았다. |
 | 037에 0으로 나누는 038을 붙여 적용하면 037까지 되돌려지고 실행 권한은 적용되지 않는다. 판본이 다르면, 기준선이 없으면, 두 기록이 다르면, 풀 주소면 아무것도 바꾸지 않는다. 연결 실패는 오류 코드만 출력한다. | [시험](../verification/check_migration_tool.py) 14초. 실행 역할 설정을 1s로 바꿔 둔 DB에서 실패 뒤에도 1s였다. 비밀번호를 넣은 가짜 주소가 출력에 나오지 않았다. |
-| [GitHub Actions 작업](../.github/workflows/migrate.yml)과 [릴리스 스크립트](../.agents/team/release.sh): 새 번호나 실행 권한 변경이 있으면 develop에서 작업을 부르고, 성공해야 main에 병합한다. 비밀값이 없으면 HELD, 실패하면 main 전에 멈춘다. | [팀 배포 시험](../verification/check_team_release.py)에서 `gh`를 대역으로 바꿔 세 경우와 판본 없는 `unhold.sh`를 확인했다. |
+| GitHub Actions 작업(`migrate.yml`, 2026-12-06에 지움)과 [릴리스 스크립트](../.agents/team/release.sh): 새 번호나 실행 권한 변경이 있으면 develop에서 작업을 부르고, 성공해야 main에 병합한다. 비밀값이 없으면 HELD, 실패하면 main 전에 멈춘다. | [팀 배포 시험](../verification/check_team_release.py)에서 `gh`를 대역으로 바꿔 세 경우와 판본 없는 `unhold.sh`를 확인했다. |
 | [SQL 편집기 도구](../.agents/team/tools/neon_sql.py)가 실행되지 않은 문장(`…`), 오류, 끝 행 `LQ_DONE_…` 없음을 실패로 끝낸다. `--split`은 트랜잭션 하나씩 실행한다. | 편집기는 쓰지 않았다. 결과 텍스트 예시 여덟 개로 판정을 시험했고, 단계 SQL을 일회용 DB에 psql로 하나씩 보내 순서 위반·두 번 실행·중간에 끊긴 실행이 아무것도 바꾸지 않는 것을 확인했다. |
 
 ## 기준 폴더 ref 묶음 정리
@@ -419,19 +419,19 @@ PR #196·#197로 배포했다. 그 배포의 `check:web`에서 화면·누름·�
 
 | 작업 | 적용 전 | 실행 | 적용 후(단독 조회) |
 | --- | --- | --- | --- |
-| [드리즐 기준선](../INFRASTRUCTURE-MIGRATION-CANON.md#드리즐-기준선) | 판본 36, 드리즐 기록 없음 | `node scripts/apply-migrations.mjs --baseline 36`의 출력(해시 36개, 첫 `76279ccd…`, 끝 `32e57b92…`) | 판본 36, 드리즐 기록 36행, 마지막 `created_at` 1796461231000, 장소 193곳 |
+| [드리즐 기준선](../INFRASTRUCTURE-MIGRATION-CANON.md#이전-경로-2026-12-06까지) | 판본 36, 드리즐 기록 없음 | `node scripts/apply-migrations.mjs --baseline 36`의 출력(해시 36개, 첫 `76279ccd…`, 끝 `32e57b92…`) | 판본 36, 드리즐 기록 36행, 마지막 `created_at` 1796461231000, 장소 193곳 |
 | [037](../db/migrations/037_source_versions.sql) | 판본 36, 후보 0, 스냅숏 0, 장소 193곳 | `--run --split`. `[037] 실패: 끝 행 LQ_DONE_037_V37이 없습니다`로 멈춰 실행 권한 단계가 돌지 않았다. | 판본 37, 드리즐 기록 37행, 새 열 2개, 장소 193곳 |
 | 037의 실행 권한 | — | `--sql lq_web lq_inspector 37`의 실행 권한 단계만. 같은 실패 문구가 나왔다. | `source_second_source_m` EXECUTE 있음, 기존 웹 표 권한 44개 유지 |
 
 ## SQL 편집기 판정과 비밀값 확인 실행
 
-2026-12-05. PRD는 운영 DB와 배포 권한 분리(LQ-06·07)만 정해 고치지 않았다. 규칙은 [SQL 편집기 절차](../INFRASTRUCTURE-MIGRATION-CANON.md#sql-편집기-절차)와 [배포에서 자동 실행](../INFRASTRUCTURE-MIGRATION-CANON.md#배포에서-자동-실행)에 적었다.
+2026-12-05. PRD는 운영 DB와 배포 권한 분리(LQ-06·07)만 정해 고치지 않았다. 규칙은 [SQL 편집기 절차](../INFRASTRUCTURE-MIGRATION-CANON.md#이전-경로-2026-12-06까지)와 [배포에서 자동 실행](../INFRASTRUCTURE-MIGRATION-CANON.md#배포에서-자동-실행)에 적었다.
 
 | 바꾼 것 | 확인 |
 | --- | --- |
 | [적용 명령](../scripts/apply-migrations.mjs)의 SQL 편집기 단계와 기준선 뒤에 `-- lq:check <단계>` 조회를 붙인다. DB만 읽어 판본·드리즐 기록 수·마지막 시각이 맞을 때 `LQ_DONE_<단계>_V<판본>`, 아니면 `LQ_NOT_DONE_…`을 보인다. 실행 권한 단계는 기록 표 주석에 판본과 SQL 해시를 남기고 그것을 읽는다. | [시험](../verification/check_migration_tool.py)의 일회용 DB에서 단계마다 실행 전 `LQ_NOT_DONE`, 실행 후 `LQ_DONE`이었다. 중간에 끊긴 037 뒤에는 `LQ_NOT_DONE_037_V36`이었다. `--apply`로 적용한 DB도 실행 권한 확인 조회가 `LQ_DONE`이었다. |
 | [편집기 도구](../.agents/team/tools/neon_sql.py)가 단계를 실행한 뒤 실행되지 않은 문장과 오류가 없으면 같은 창에서 확인 조회를 따로 실행하고 그 결과 표로 판정한다. `--split`은 통과한 단계 다음으로 넘어간다. | 실제 편집기는 쓰지 않았다. 기준선 때 실제로 나온 `9: SELECT 1` · `10: COMMIT` · `11: SELECT 1` · `Statement executed successfully`를 시험에 넣었다. 이전 판정은 실패, 새 판정은 확인 조회가 `LQ_DONE_BASELINE_V36`이면 통과, `LQ_NOT_DONE`이나 `V360`이면 실패였다. 일회용 DB의 네 곳에서 기준선 확인 조회 결과로도 통과했다. |
-| [마이그레이션 작업](../.github/workflows/migrate.yml)에 `check_only` 입력과 `apply-migrations.mjs --check`를 넣었다. 세션을 읽기 전용으로 열고 판본, 드리즐 기록, 남은 파일, 두 실행 역할의 권한 수, 실행 권한 주석을 출력한다. | 같은 시험에서 확인 전후의 스키마 목록·드리즐 기록·주석이 같았다. 기준선 없는 DB, 기록이 다른 저널, 없는 실행 역할, 웹 역할로 연결, 풀 주소, 연결 실패가 각각 실패했고 주소의 비밀번호와 호스트는 출력에 없었다. |
+| 마이그레이션 작업(`migrate.yml`, 2026-12-06에 지움)에 `check_only` 입력과 `apply-migrations.mjs --check`를 넣었다. 세션을 읽기 전용으로 열고 판본, 드리즐 기록, 남은 파일, 두 실행 역할의 권한 수, 실행 권한 주석을 출력한다. | 같은 시험에서 확인 전후의 스키마 목록·드리즐 기록·주석이 같았다. 기준선 없는 DB, 기록이 다른 저널, 없는 실행 역할, 웹 역할로 연결, 풀 주소, 연결 실패가 각각 실패했고 주소의 비밀번호와 호스트는 출력에 없었다. |
 
 PR #214로 develop에 넣었다. 그 배포의 main 릴리스는 기준 폴더에 커밋하지 않은 `AGENTS.md`·`CLAUDE.md`가 있어 `develop must be clean`으로 멈췄다. 이어 develop에서 비밀값 없이 `gh workflow run migrate.yml --ref develop -f check_only=true`를 실행했다(실행 47516666431). 첫 단계 `소유자 연결 확인`이 `NEON_OWNER_DATABASE_URL이 없습니다`로 실패했고 나머지 단계는 모두 건너뛰었다.
 
@@ -565,3 +565,14 @@ macOS가 WebKit의 화면·GPU 프로세스를 브라우저의 자식이 아니�
 | [응답 정책](../src/proxy.ts)이 Next 파일·API·지도·MCP·확장자 있는 파일을 뺀 모든 경로에서 돈다. 요청마다 그리는 화면은 nonce, 그 밖은 없는 주소 화면이라 방문자 첫 화면과 같은 `'self' 'unsafe-inline'`을 붙인다. | 없는 주소는 404와 그 정책을 받았고 Chromium·WebKit에서 Next 라우터가 떴다(`window.next.router`). [응답 검사](../verification/check_operator_headers.py)가 경로 변형 16개(`/index`, `/%72anking`, `/runs`, `/admin/../ranking` 등)에서 `'unsafe-inline'`을 받은 응답은 모두 없는 주소 화면과 같은 본문이고, 그린 화면은 모두 nonce인 것을 확인했다. `/index`와 `/%72anking`은 라우터가 없는 주소로 답했다. |
 
 앱 안 이동으로 카메라·위치 허용이 참가자 화면 전체에 남는 문제는 화면별 호출을 세어 [참가자 화면의 카메라·위치](../OPERATOR-SECURITY-CANON.md#참가자-화면의-카메라위치)에 적었다. 카메라는 미션과 휴대폰 점검만 쓰고, 위치는 첫 화면·코스·미션이 연 직후 부른다. 헤더만 먼저 바꾸면 앱 안에서 미션으로 옮긴 참가자의 카메라가 막히므로, 그 두 화면으로 가는 링크를 문서를 새로 여는 이동으로 바꾸는 product 변경이 먼저 나가야 한다. 이번에는 헤더를 바꾸지 않았다.
+
+## 운영 DB를 Vercel이 관리하는 Neon으로
+
+2026-12-06. 사용자 결정("Vercel–Neon 구성으로 간다")에 따라 조정자가 `vercel integration add neon`으로 `locationquest-db`(sin1, production, 접두사 `LQ_NEON`)를 만들고 47개 마이그레이션·실행 권한 적용, `lq_web`·`lq_inspector` 생성, 코스 17개·장소 132곳 재등록까지 했다. server는 문서와 도구를 그에 맞췄다. PRD LQ-06은 "첫 운영은 Vercel·Neon"이라 고치지 않았다. 절차와 보안 조건은 [Vercel이 관리하는 Neon](../INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon)에 적었다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| [소유자 연결](../scripts/owner-connection.mjs): 운영 명령은 `LQ_NEON_DATABASE_URL_UNPOOLED`를 먼저, 없으면 `DATABASE_URL`을 쓴다. `VERCEL=1`이어도 맥에서는 돌고 Vercel 빌드·함수(Linux)에서만 거절한다. 적용 명령과 코스 등록이 쓴다. | [마이그레이션 시험](../verification/check_migration_tool.py)에서 `VERCEL=1`, `DATABASE_URL`=풀 연결(가짜), `LQ_NEON_DATABASE_URL_UNPOOLED`=일회용 DB로 `--check`가 그 DB를 읽어 `확인: 판본 48`을 냈고 출력에 주소가 없었다. |
+| [릴리스 스크립트](../.agents/team/release.sh)가 새 번호나 실행 권한 변경이 있으면 main 병합 전에 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <main 판본>`을 실행한다. 변수가 없으면 HELD, 실패하면 main 전에 멈춘다. `migrate.yml`을 지웠다. | [릴리스 시험](../verification/check_team_release.py)의 가짜 `vercel`로 보류, 실패(도구의 거절 문구 출력), 직접 적용한 판본, 적용→PR→배포 순서, 실행 권한만 바뀐 경우, 판본 없는 보류 해제를 확인했고 가짜 소유자 주소의 비밀번호가 출력에 없었다. |
+| [서버 시작 훅](../src/instrumentation.ts)이 요청을 받기 전에 `LQ_NEON_*`을 프로세스 환경에서 지운다. | [소유자 변수 검사](../verification/check-owner-variables.mjs): 훅이 `LQ_NEON_*`만 지우고 `DATABASE_URL`은 남기며, `src`에서 이 변수를 읽는 파일은 훅뿐이고, 운영 명령은 소유자 연결 모듈로만 읽으며, 빌드에 `instrumentation.js`가 있다. [빌드 검사](../verification/check-private-build.mjs)의 합성 값 목록에 `LQ_NEON_*` 다섯 개를 넣었다. |
+| 인프라·운영 보안 정본, 조정자 안내, 운영 DB 변경·코스 등록 스킬, 운영자 안내서의 첫 최고관리자 등록, 키 관리 정본을 새 절차로 고치고 SQL 편집기·GitHub 비밀값 경로를 이전 경로로 돌렸다. Mac Storage Guardian 정리 목록을 [로컬 산출물 보관](../INFRASTRUCTURE-MIGRATION-CANON.md#mac-storage-guardian-정리-목록)에 넣었다. | `check:docs` 통과. 실제 `vercel env run`은 실행하지 않았다(운영 변수를 읽는다). |

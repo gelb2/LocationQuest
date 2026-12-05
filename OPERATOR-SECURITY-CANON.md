@@ -186,7 +186,7 @@ Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권�
 
 웹 BFF, 사진 검사기, 마이그레이션·복구는 각각 자격을 쓴다. BFF와 검사기는 DB 객체를 소유하거나 역할을 만들 권한을 갖지 않는다. 감사 기록과 운영 권한의 직접 변경은 막고 권한·판본을 검사하는 함수에 허용한다. `SECURITY DEFINER`를 쓰는 함수는 검증된 스키마만 검색하고 `PUBLIC` 실행 권한을 제거한다. 앱 서버는 저장 과정에 필요한 쿼리만 쓰고, 참가자와 운영자 범위는 BFF와 DB의 저장 프로시저에서 확인한다. 커넥션 풀과 트랜잭션 경계를 유지하며 권한 검사에서 세션당 상시 쓰기나 타이머를 만들지 않는다. [PostgreSQL 권한](https://www.postgresql.org/docs/16/ddl-priv.html) · [PostgreSQL 함수 보안](https://www.postgresql.org/docs/16/sql-createfunction.html)
 
-운영 DB에는 소유자 직접 연결로 드리즐 마이그레이션과 `db/runtime-grants.sql`을 같은 실행에서 적용한다(`npm run db:migrate`). 로컬 일회용 DB에서는 `psql -v lq_web_role=… -v lq_worker_role=… -f db/runtime-grants.sql`로 실행 권한을 적용한다. [운영 DB 마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) 해당 역할은 미리 SQL로 만들며, DB 소유권·역할 관리·`BYPASSRLS`·다른 역할 멤버십이 있는 자격을 배정하지 않는다. Neon 콘솔 기본 역할은 `neon_superuser` 권한을 받으므로 런타임 자격에 사용하지 않는다. 서버의 `DATABASE_URL`은 웹 BFF에, `LOCATIONQUEST_EVIDENCE_DATABASE_URL`은 사진 검사기에 서버 환경으로 주입한다. SQL 등록·백업·복원은 별도 소유자 세션에서만 진행한다. [Neon 역할 관리](https://neon.com/docs/manage/roles)
+운영 DB에는 소유자 직접 연결로 드리즐 마이그레이션과 `db/runtime-grants.sql`을 같은 실행에서 적용한다. 운영은 조정자의 맥에서 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <판본>`이고, 로컬은 `npm run db:migrate`다. 로컬 일회용 DB에서는 `psql -v lq_web_role=… -v lq_worker_role=… -f db/runtime-grants.sql`로 실행 권한을 적용한다. [운영 DB 마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) 해당 역할은 미리 SQL로 만들며, DB 소유권·역할 관리·`BYPASSRLS`·다른 역할 멤버십이 있는 자격을 배정하지 않는다. Neon 콘솔 기본 역할은 `neon_superuser` 권한을 받으므로 런타임 자격에 사용하지 않는다. 서버의 `DATABASE_URL`은 웹 BFF에, `LOCATIONQUEST_EVIDENCE_DATABASE_URL`은 사진 검사기에 서버 환경으로 주입한다. SQL 등록·백업·복원은 별도 소유자 세션에서만 진행한다. [Neon 역할 관리](https://neon.com/docs/manage/roles)
 
 복원한 DB를 열기 전에 실행 역할 권한을 다시 적용한다. 데이터 행과 권한 이력을 대조한 뒤 두 런타임 자격으로 허용·거절 경로를 확인한다.
 
@@ -198,7 +198,7 @@ DB 추적에는 SQL 문장과 처리량을 남길 수 있다. 사진 해시·파
 | --- | --- |
 | 웹 BFF | 쿼리에 필요한 행 읽기, 웹 세션·퀘스트 초안 저장, 신규 게시 판본 추가, 발급·접수·심사·보상·계정 변경의 지정 함수 실행. 운영 계정·감사·증빙 검사 상태 직접 쓰기 금지. |
 | 사진 검사기 | 기한이 지난 발급 일괄 처리, 검사 임대, 검사 결과 확정. 참가자·운영자 테이블 조회와 미션 발급·보상·역할 변경 함수 실행 금지. |
-| DB 소유자 | 스키마·실행 권한 변경, 최초 최고관리자 등록과 다른 최고관리자가 없을 때의 등록 코드 발급, 코스 등록 도구·백업·복원. 이 자격은 GitHub Actions 비밀값 `NEON_OWNER_DATABASE_URL`에만 두고 마이그레이션 작업만 읽는다. 브라우저, 웹 런타임, Vercel 환경 변수, 저장소에 넣지 않는다. |
+| DB 소유자 | 스키마·실행 권한 변경, 최초 최고관리자 등록과 다른 최고관리자가 없을 때의 등록 코드 발급, 코스 등록 도구·백업·복원. 2026-12-06부터 Vercel이 관리하는 Neon 통합이 이 자격을 Vercel production 변수 `LQ_NEON_*`에 읽을 수 있는 설정으로 둔다(사용자 결정). 그래서 프로젝트의 환경 변수를 읽는 팀원과 production 함수의 환경에도 있다. 앱 코드는 읽지 않고, [서버 시작 훅](src/instrumentation.ts)이 요청을 받기 전에 프로세스 환경에서 지운다. 운영 명령은 조정자의 맥에서 `vercel env run`으로만 받고 주소를 출력하지 않는다. 브라우저 번들과 저장소에는 넣지 않는다. [보안 조건과 줄이는 방법](INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon) |
 
 Vercel에서는 운영 출처만 운영 OIDC 설정을 사용한다. 프리뷰에 별도 DB와 인가 클라이언트를 설정하고 Standard Protection 적용 후 과거 배포 URL·프리뷰 콜백에서도 운영 세션을 열 수 없는지 확인한다. [배포 접근 설정](https://vercel.com/docs/deployment-protection)
 
