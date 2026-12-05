@@ -572,6 +572,14 @@ Python 3.13.12에 requirements를 새로 설치했다(numpy 2.5.5). 경안천 �
 - **프레임 검사** 기준값 그대로 통과. Chrome 한 장면 내려오기 16.3·지상 16.4·위에서 15.8ms, WebKit 12.3·9.0·11.5ms. 단위 시험 82개 통과.
 - **사진.** 팀 폴더 `graphics-sources/captures/s4/`의 `drag-far-before.jpg`·`drag-far-after.jpg`(같은 끌기), `new-place-before.jpg`·`new-place-after.jpg`(같은 주소), `drag-phone.jpg`, `shortcut-phone.jpg`, `m-*.log`.
 
+### 보는 곳의 동네 이름과 배포 크기 · 2026-12-06
+
+끌어서 옆 동네로 가도 위쪽 이름이 "경안천 수변"에 머물던 것을 고쳤다(조정자 확인). [이어진 지도](../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
+
+- **이름.** 조각마다 120m 칸의 동네 이름을 `areas.json`(41.9KB)에 담았다. 이름은 23개로, 코스 구역 이름 16개와 그와 겹치지 않는 행정동 7개다. 상가정보의 광주시 상가 16,662곳이 행정동 16개에 모두 있다. 휴대폰 크기 Chrome에서 경안천 위에서 여덟 번 끌자 이름이 경안천 수변 → 경안동(1~3번) → 광남1동 → 태전동(코스 구역) → 광남2동(6~7번) → 광남1동으로 바뀌었다. 목록 값·주소(`region=gyeongan`)·장소 목록 제목은 그대로였다. 끌고 난 뒤 목록에서 경안천 수변을 고르면 보는 곳이 (-1,552, 1,096)에서 (-12, 14)m로 돌아왔다. 목록에서 퇴촌면을 고르는 바로가기도 그대로다(같은 페이지, `region=toechon`). 사진 `graphics-sources/captures/s4/area-title-drag.jpg`, `shortcut-phone2.jpg`. 프레임 검사는 기준값 그대로 통과했다(Chrome 한 장면 17.2·13.8·16.7ms, WebKit 9.5·10.5·10.5ms). 단위 시험 83개 통과.
+- **배포 크기.** 마지막 배포(#256)가 올린 것은 207MB·5,739개였다(`ship3.log`의 `upload`). 같은 방식(`.agents/team/release.sh`의 목록)으로 이 변경을 더한 작업 폴더를 세면 207.7MB·5,740개이고, 그중 `game-map/public/tiles` 114.9MB, `rings` 28.7MB, `data` 24.6MB, 수집 추출본 20.2MB다. 릴리스 스크립트의 상한 300MB까지 92MB, 파일 상한 15,000개까지 9,260개가 남는다. `public/game-map`은 `.vercelignore`에 있어 올리지 않고 Vercel이 빌드에서 만든다. 이 작업 폴더에서 `npm run build:map`을 하면 파일 바이트 합 212.7MB(8,245개, 조각 143.7MB는 원본과 gzip), `du` 234MB다. 조정자가 잰 262MB와는 재는 방식이나 빌드 폴더가 다를 수 있고 이 문서에서는 맞춰 보지 않았다.
+- **늘 여유.** 조각은 광주시 전체가 이미 들어 있다. 조각 내용이 10% 늘면 올리는 양이 약 11.5MB, 빌드 결과가 약 14.4MB 는다. 올리는 양이 300MB를 넘으면 [인프라 정본](../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)의 순서(조각을 `.json.gz`만 두기, 그다음 공개 저장소)를 따른다.
+
 ### 조각 빌드의 메모리 · 2026-12-06
 
 광주시 전체 조각 빌드(`--all --jobs 5`)가 작업자마다 21~24GB까지 늘며 스왑 75,057MB를 썼다(조정자 측정, 맥미니 메모리 24GB). 12-05 23:00의 맥미니 강제 재시작도 같은 빌드(작업자 7개) 중이었다. 조정자 지시로 PID 22708과 작업자 24916~24920에 SIGTERM을 보내 멈췄고 스왑은 4.7GB로 내려갔다. [땅 조각](../design/TERRAIN-DATA-CANON.md#땅-조각)
