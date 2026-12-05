@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import type { LocationAnswer } from '@/entities/account/contract'
 import { LocationQuestion } from '@/entities/account/location-question'
@@ -27,9 +27,10 @@ const unlocated = '위치 없이 찍습니다. 사진을 제출하면 운영자�
 /**
  * `answer` is what the participant said about sending the position. A first camera waits for that answer.
  * A mission that is `untimed` has no deadline, so its receipt does not say it came in time.
+ * `skip` sits under the live camera, so someone who finds nothing to photograph can pass the place over from there.
  */
-export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed = false }: {
-  issueId: string; spot: Spot; action: string; answer: LocationAnswer; untimed?: boolean
+export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed = false, skip }: {
+  issueId: string; spot: Spot; action: string; answer: LocationAnswer; untimed?: boolean; skip?: ReactNode
 }) {
   const router = useRouter()
   const answer = useRef(saved)
@@ -265,6 +266,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
         closeCamera()
       }}>카메라 닫기</button>
     </div>}
+    {camera && !photo && skip}
     {photo && <div className="actions">
       <button type="button" autoFocus disabled={pending} onClick={submit}>{pending ? '제출 확인 중' : '사진 제출'}</button>
       {!sentFile.current && <button type="button" className="secondary" disabled={pending} onClick={retake}>다시 찍기</button>}
