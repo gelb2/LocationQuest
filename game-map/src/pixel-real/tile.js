@@ -1,5 +1,5 @@
 import { drawBuilding } from './building.js';
-import { drawBridge, drawCar, drawClutter, drawFence, drawPost } from './furniture.js';
+import { drawBridge, drawCar, drawClutter, drawFence, drawPost, drawSpot } from './furniture.js';
 import { dot } from './grain.js';
 import { groundPaint } from './ground.js';
 import { tableFor } from './inks.js';
@@ -102,6 +102,7 @@ export function drawTile(world, { metres, dusk, ...frame }) {
   for (const item of world.cars(near)) drawCar(sheet, item);
   for (const item of strew(plan, metres)) drawClutter(sheet, item);
   for (const item of posts) drawPost(sheet, item);
+  for (const item of world.spots(near)) drawSpot(sheet, item);
   for (const item of trees) drawTree(sheet, item);
 
   // A thing stands out from what lies behind and below it.

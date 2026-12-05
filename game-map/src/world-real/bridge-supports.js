@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { bridgeRails, deckThickness } from '../mapped/bridge-details.js';
 import { areaIndex } from '../mapped/area-index.js';
+import { bridgeSites } from '../mapped/bridge-sites.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 
@@ -34,14 +35,52 @@ function appendAbutments(batch, deck, ground, street, open) {
   }
 }
 
-export function pierRows(deck, water, open) {
+/** A wall whose top and foot follow their own lines. `top` and `foot` give the height at a part of the way. */
+function screen(batch, a, b, top, foot, thick = .45, from = 0) {
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]), side = [(b[1] - a[1]) / length * thick, (a[0] - b[0]) / length * thick], count = Math.max(1, Math.round(length / 2));
+  const at = (part, back) => [a[0] + (b[0] - a[0]) * part + side[0] * back, a[1] + (b[1] - a[1]) * part + side[1] * back];
+  for (let step = 0; step < count; step++) {
+    const [p, q] = [step / count, (step + 1) / count], uv = (part, y) => [(from + part * length) / 5, y / 5];
+    for (const back of [0, 1]) {
+      const [[ax, az], [bx, bz]] = [at(p, back), at(q, back)], [t1, t2, f1, f2] = [top(p), top(q), foot(p), foot(q)];
+      const corners = [[[ax, t1, az], uv(p, t1)], [[bx, t2, bz], uv(q, t2)], [[ax, f1, az], uv(p, f1)], [[bx, f2, bz], uv(q, f2)]];
+      for (const face of back ? [[0, 1, 2], [1, 3, 2]] : [[0, 2, 1], [1, 2, 3]]) batch.triangle(...face.map(index => corners[index][0]), face.map(index => corners[index][1]));
+    }
+    const [[ax, az], [bx, bz], [cx, cz], [dx, dz]] = [at(p, 0), at(q, 0), at(q, 1), at(p, 1)];
+    batch.triangle([ax, top(p), az], [bx, top(q), bz], [cx, top(q), cz]);
+    batch.triangle([ax, top(p), az], [cx, top(q), cz], [dx, top(p), dz]);
+  }
+}
+
+/** The wall below each end of a photographed bridge and the wings that hold the bank beside it. */
+function appendEnds(batch, { deck, runs, run }, ground, open, wet) {
+  const line = (a, b) => [.1, .3, .5, .7, .9].map(part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]);
+  const free = (a, b) => !line(a, b).some(open), first = (list, fits) => list.find(fits) ?? list.at(-1);
+  const move = (point, along, by, out, off) => [0, 1].map(axis => point[axis] + along[axis] * by + out[axis] * off);
+  for (const [end, inward] of [['a', run.along], ['b', run.along.map(value => -value)]]) {
+    const corner = run[end], other = runs.find(item => item !== run), far = other && ['a', 'b'].map(key => other[key]).sort((p, q) => Math.hypot(p[0] - corner[0], p[1] - corner[1]) - Math.hypot(q[0] - corner[0], q[1] - corner[1]))[0];
+    const corners = [[corner, run.out], [far && Math.hypot(far[0] - corner[0], far[1] - corner[1]) < deck.widthM * 1.6 ? far : move(corner, inward, 0, run.out, -deck.widthM), run.out.map(value => -value)]];
+    const depth = first([3.4, 2.4, 1.4], by => free(...corners.map(([point, out]) => move(point, inward, by, out, 0)))), face = corners.map(([point, out]) => move(point, inward, depth, out, 1.1));
+    const top = deck.deckY - deckThickness + .04, low = ([x, z]) => Math.min(top, ground(x, z), ground(x + 3, z), ground(x - 3, z), ground(x, z + 3), ground(x, z - 3)) - 2.4;
+    const foot = (p, q) => { const levels = line(p, q).map(low); return part => levels[Math.round(part * 4)]; };
+    screen(batch, ...face, () => top, foot(...face));
+    for (const [index, [point, out]] of corners.entries()) {
+      const tip = first([7, 5.4, 4], off => free(face[index], move(point, inward, -6.5, out, off))), end = move(point, inward, -6.5, out, tip), drop = deck.deckY - .25 - ground(...end);
+      // A bank that is as high as the street, or falls straight into the water, needs no wing. The block ends in it.
+      if (drop < 1.6 || line(face[index], end).some(wet)) screen(batch, face[index], move(face[index], inward, -depth - 1.5, out, 0), () => top, foot(face[index], face[index]), .45, 3);
+      else screen(batch, face[index], end, part => deck.deckY - .25 - (drop - .4) * part ** 1.25, foot(face[index], end), .45, 3);
+    }
+  }
+}
+
+export function pierRows(deck, water, open, spans) {
   const side = bridgeRails(deck, water).map(run => ({ ...run, length: Math.hypot(run.end[0] - run.start[0], run.end[1] - run.start[1]) }))
     .sort((a, b) => b.length - a.length)[0];
   if (!side) return [];
   const { start, end, normal } = side;
   const inside = [1, -1].find(sign => containsPoint(deck, [0, 1].map(i => (start[i] + end[i]) / 2 + normal[i] * sign * 2)));
   if (!inside) return [];
-  return [.3, .7].map(part => {
+  return (spans ? Array.from({ length: spans - 1 }, (_, index) => (index + 1) / spans) : [.3, .7]).map(part => {
     const at = distance => [0, 1].map(i => start[i] + (end[i] - start[i]) * part + normal[i] * inside * distance);
     const columns = [];
     for (let distance = 1.6; containsPoint(deck, at(distance)) && containsPoint(deck, at(distance + 1)); distance += pierSpacing) {
@@ -53,14 +92,16 @@ export function pierRows(deck, water, open) {
 
 export function assembleBridgeSupports(group, data, ground, paths, { bridge: material }) {
   const street = areaIndex(data.street.roadSurfaces);
-  const { water } = data.surface, walls = new GeometryBatch(), columns = [], caps = [];
+  const { water } = data.surface, walls = new GeometryBatch(), columns = [], caps = [], sites = bridgeSites(data);
   const onPath = point => paths.some(path => containsPoint(path, point));
   const inWater = point => water.some(body => containsPoint(body, point));
   for (const deck of data.mobility.bridges.filter(item => item.role === 'official_deck_outline')) {
-    appendAbutments(walls, deck, ground, street, point => onPath(point) || inWater(point));
+    const site = sites.find(item => item.deck === deck), open = point => onPath(point) || inWater(point);
+    if (site) appendEnds(walls, site, ground, onPath, inWater);
+    else appendAbutments(walls, deck, ground, street, open);
     if (!deck.crossesWater) continue;
     const top = deck.deckY - deckThickness;
-    for (const row of pierRows(deck, water, onPath)) {
+    for (const row of pierRows(deck, water, onPath, site?.spans)) {
       for (const [x, z] of row) columns.push([x, Math.min(ground(x, z), data.elevation.waterY) - 1.5, z, top]);
       caps.push([row[0], row.at(-1), top]);
     }

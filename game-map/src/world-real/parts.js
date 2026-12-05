@@ -18,7 +18,11 @@ const boxFaces = (() => {
   });
 })();
 
-const up = new THREE.Vector3(0, 1, 0), point = new THREE.Vector3(), turn = new THREE.Quaternion(), tone = new THREE.Color();
+const up = new THREE.Vector3(0, 1, 0), point = new THREE.Vector3(), turn = new THREE.Quaternion(), place = new THREE.Matrix4(), turned = new THREE.Matrix3(), tones = new Map();
+const toneOf = hex => {
+  if (!tones.has(hex)) tones.set(hex, new THREE.Color(hex));
+  return tones.get(hex);
+};
 
 /** Many small solid parts in one geometry. Each part has its colour, its roughness, how metallic it is and how it shines at night. */
 export class Parts {
@@ -30,17 +34,18 @@ export class Parts {
 
   /** `move` is a matrix or a place [x, y, z]. */
   add(geometry, move, hex, { rough = .62, metal = 0, glow = 0, flip } = {}) {
-    const start = this.position.length / 3, { position, normal } = geometry.attributes, matrix = move?.isMatrix4 ? move : new THREE.Matrix4().makeTranslation(...move ?? [0, 0, 0]);
-    const turned = new THREE.Matrix3().getNormalMatrix(matrix);
-    tone.set(hex);
-    for (let at = 0; at < position.count; at++) {
-      this.position.push(...point.fromBufferAttribute(position, at).applyMatrix4(matrix));
-      this.normal.push(...point.fromBufferAttribute(normal, at).applyMatrix3(turned).normalize());
-      this.color.push(tone.r, tone.g, tone.b);
+    const start = this.position.length / 3, { r, g, b } = toneOf(hex), at = geometry.attributes.position.array, facing = geometry.attributes.normal.array;
+    const matrix = move?.isMatrix4 ? move : place.makeTranslation(...move ?? [0, 0, 0]), m = matrix.elements, n = turned.getNormalMatrix(matrix).elements;
+    for (let i = 0; i < at.length; i += 3) {
+      const x = at[i], y = at[i + 1], z = at[i + 2], u = facing[i], v = facing[i + 1], w = facing[i + 2];
+      const nx = n[0] * u + n[3] * v + n[6] * w, ny = n[1] * u + n[4] * v + n[7] * w, nz = n[2] * u + n[5] * v + n[8] * w, size = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      this.position.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
+      this.normal.push(nx / size, ny / size, nz / size);
+      this.color.push(r, g, b);
       this.finish.push(rough, metal, glow);
     }
-    const index = geometry.index?.array ?? Array.from({ length: position.count }, (_, at) => at), mirrored = matrix.determinant() < 0 !== Boolean(flip);
-    for (let at = 0; at < index.length; at += 3) this.index.push(start + index[at], start + index[at + (mirrored ? 2 : 1)], start + index[at + (mirrored ? 1 : 2)]);
+    const index = geometry.index?.array, count = index?.length ?? at.length / 3, mirrored = matrix.determinant() < 0 !== Boolean(flip), corner = i => start + (index ? index[i] : i);
+    for (let i = 0; i < count; i += 3) this.index.push(corner(i), corner(i + (mirrored ? 2 : 1)), corner(i + (mirrored ? 1 : 2)));
     return this;
   }
 
@@ -48,14 +53,14 @@ export class Parts {
   box(size, middle, hex, { soft = .008, turn: angles, ...finish } = {}) {
     const start = this.position.length / 3, cut = Math.min(soft, ...size.map(side => side * .3));
     if (angles) turn.setFromEuler(new THREE.Euler(...angles));
-    tone.set(hex);
+    const { r, g, b } = toneOf(hex);
     for (const { sign, axis } of corners) {
       point.set(...sign.map((value, at) => value * (size[at] / 2 - (at === axis ? 0 : cut))));
       const face = new THREE.Vector3().setComponent(axis, sign[axis]);
       if (angles) { point.applyQuaternion(turn); face.applyQuaternion(turn); }
       this.position.push(point.x + middle[0], point.y + middle[1], point.z + middle[2]);
       this.normal.push(...face);
-      this.color.push(tone.r, tone.g, tone.b);
+      this.color.push(r, g, b);
       this.finish.push(finish.rough ?? .62, finish.metal ?? 0, finish.glow ?? 0);
     }
     for (const at of boxFaces) this.index.push(start + at);

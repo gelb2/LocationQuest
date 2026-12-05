@@ -121,7 +121,10 @@ export function assembleBusStops(group, stops, ground, { solid, clear, sheet, pr
   put(() => farShelter().build(), pick(stop => stop.roofed), far);
   put(() => farPole().build(), pick(() => true, poles), far);
   // A stop without a paved footway brings its own.
-  put(() => new Parts().box([10.4, .34, 2.75], [.3, -.16, -1.43], '#8e877c', { soft: .02, rough: .9 }).box([10.4, .4, .16], [.3, -.155, 0], '#b0aca1', { soft: .03, rough: .85 }).build(), pick(stop => !stop.paved));
+  for (const roofed of [true, false]) {
+    const long = roofed ? 10.4 : 4.6, middle = roofed ? .3 : -2.2;
+    put(() => new Parts().box([long, .34, 2.75], [middle, -.16, -1.43], '#8e877c', { soft: .02, rough: .9 }).box([long, .4, .16], [middle, -.155, 0], '#b0aca1', { soft: .03, rough: .85 }).build(), pick(stop => !stop.paved && stop.roofed === roofed, roofed ? places : poles));
+  }
   const crowds = actors.map(() => []), way = new THREE.Matrix4();
   for (const stop of stops) for (const [actor, [x, z, turn]] of waiting(stop.seed, stop.roofed)) crowds[actor].push(poles.get(stop).clone().multiply(way.makeRotationY(turn).setPosition(x, 0, z)));
   actors.forEach((look, index) => put(() => { const parts = new Parts(); addPerson(parts, [0, 0, 0], 0, { ...dress(index * 3 + 1), ...look }); return parts.build(); }, crowds[index]));
@@ -150,8 +153,8 @@ export function assembleBusStops(group, stops, ground, { solid, clear, sheet, pr
 export const bandOf = stop => styles[stop.seed % 2].band;
 
 /** What the camera shows of a stop: the sign and the shelter together, from a slightly different place each time. */
-export const stopSubjects = stops => stops.map(({ point, toRoad, roofed, seed }) => ({
-  point, toRoad, small: true, narrow: 1.12, reach: 14, sun: 34, least: 26, ideal: 34 + (seed >> 3) % 5 * 5, wide: roofed ? 60 : 74,
+export const stopSubjects = stops => stops.map(({ name, number, point, toRoad, roofed, seed }) => ({
+  name, number, point, toRoad, small: true, narrow: 1.12, reach: 14, sun: 34, least: 26, ideal: 34 + (seed >> 3) % 5 * 5, wide: roofed ? 60 : 74,
   target: roofed ? [-.75, -1.1, 1.55] : [.6, -.8, 1.75], shown: roofed ? [[-3.05, -.8, 2.4], [0, -.6, 2.4], [1.6, -1.2, .9]] : [[0, -.8, 2.4], [0, -.8, 1.4]],
   away: (roofed ? [7.2, 8.4, 10] : [5.2, 6.4, 8]).map(away => away * (1 + (seed >> 6) % 4 * .05)), up: [1.7, 2.1 + (seed >> 5) % 3 * .5, 3.6],
 }));

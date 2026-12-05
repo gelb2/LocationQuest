@@ -56,10 +56,10 @@
       "license": "CC0",
       "role": "diff",
       "width": 768,
-      "quality": 60,
+      "quality": 50,
       "colorSpace": "sRGB",
       "inputSha256": "d570c10b1d5302f4fde9e0e94f4cbab0d5e112fc3fe2b3b91c38a98bd3ddaf4b",
-      "outputSha256": "a75fa2df87713328a9c3ee26c8d7cec2198bbd867ad99389c5977eeadd3413df"
+      "outputSha256": "0b56c428fe4ea15c36b0d9455e8dadeb2af1b33fc4c6a911e55bd66058cb031b"
     },
     {
       "file": "land-nor_gl.webp",
@@ -68,10 +68,10 @@
       "license": "CC0",
       "role": "nor_gl",
       "width": 768,
-      "quality": 60,
+      "quality": 50,
       "colorSpace": "linear data",
       "inputSha256": "f4f9d9671c660f4e509e96d5da3091887dfd557e1353e313fa2d1dc789499ffd",
-      "outputSha256": "261db215d5a65b34e918225333941fbaea2bbd25136332ff8ad2a56cb45194d7"
+      "outputSha256": "75ae4b9df784e6f0ca0c9a21029acc529f2b67940e0bd4d13b404f9802984f28"
     },
     {
       "file": "grass-diff.webp",
@@ -80,10 +80,10 @@
       "license": "CC0",
       "role": "diff",
       "width": 512,
-      "quality": 68,
+      "quality": 56,
       "colorSpace": "sRGB",
       "inputSha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
-      "outputSha256": "4385208e93386f6fb417ce734f090fe3dc69f8d3a2d30df69928a27f2c402453"
+      "outputSha256": "acea1d5c707332c90f302f70c35c643173fb99fe9d10283c011a3e22bc9e5218"
     },
     {
       "file": "grass-nor_gl.webp",
@@ -92,10 +92,10 @@
       "license": "CC0",
       "role": "nor_gl",
       "width": 512,
-      "quality": 68,
+      "quality": 56,
       "colorSpace": "linear data",
       "inputSha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826",
-      "outputSha256": "d234bc695635ad3ef7d95723017afccd7c04a18b0b0acf3f0b20b10964a55d29"
+      "outputSha256": "2b38f1c5a983ab7556e0130d45df10b1f3b22c8f4646aca7dfb60bb76171aecd"
     },
     {
       "file": "grass-rough.webp",
@@ -104,10 +104,10 @@
       "license": "CC0",
       "role": "rough",
       "width": 512,
-      "quality": 68,
+      "quality": 56,
       "colorSpace": "linear data",
       "inputSha256": "111341f948b7e073edf7ac6add8777e1bf10df8959400df3863243e89bbc8c08",
-      "outputSha256": "37f79de269b53e86b4ec1b1bd2b7359a5ba4a23d78c0538a0d74f27237d38b96"
+      "outputSha256": "6c71d475d5be2609b59811ce615542df03a45d26c0bc053f1e7dae5b4eb0bf0f"
     },
     {
       "file": "metal-diff.webp",

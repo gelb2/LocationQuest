@@ -232,7 +232,7 @@ test('the bank material spans the actual edge from submerged to terrain height',
     assert.ok(land[1] >= land[2] + 5 && land[2] < 0);
   }
   const data = {
-    manifest: { bounds: [-30, -30, 30, 30] },
+    manifest: { bounds: [-30, -30, 30, 30], originWgs84: [127, 37] }, mobility: { bridges: [] },
     elevation: { waterY: 0, origin: [-30, -30], pitch: 60, cols: 2, rows: 2, heights: [0, 0, 0, 0] },
     surface: { water: [{ ring: [[0, 0], [13, 0], [13, 7], [0, 7], [0, 0]], holes: [] }] },
   };

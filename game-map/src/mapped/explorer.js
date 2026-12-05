@@ -157,6 +157,9 @@ export function startMappedExplorer(configuration) {
     const mount=document.createElement('div');mount.className='surface';
     host.replaceChildren(mount);
     let candidate;
+    // The renderer arrives while the map data is still on its way.
+    const opening=next==='2d'?import('../pixel-real/map.js'):import('../world-real/map.js');
+    opening.catch(()=>{});
     try {
       data ??=await sceneData();
       if(!live){
@@ -167,7 +170,7 @@ export function startMappedExplorer(configuration) {
         await addFinishedPlaces(data);
       }
       if(signal.aborted)return;
-      const module=next==='2d'?await import('../pixel-real/map.js'):await import('../world-real/map.js');
+      const module=await opening;
       if(signal.aborted)return;
       candidate=await (next==='2d' ? module.makePixelScene(mount,data,select,signal) : module.makeMappedWorld(mount,data,select,signal,time));
       if(signal.aborted){dispose(candidate);return;}

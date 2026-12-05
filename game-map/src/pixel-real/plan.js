@@ -89,7 +89,9 @@ export function castShade({ width, height, tops }, metres, slope) {
 /** Trees of the woods, thickets and gardens, then the street trees on record. */
 export function plant(world, plan, metres) {
   const { kinds, tops, walls, area, at } = plan, trees = [], pitch = Math.max(6, 5 * metres), margin = pitch * 2;
-  const clear = (x, z, gap) => [[0, 0], [gap, 0], [-gap, 0], [0, gap], [0, -gap]].every(([dx, dz]) => {
+  // No crown hides a place that is photographed.
+  const spots = world.spots([area[0] - 30, area[1] - 30, area[2] + 30, area[3] + 30]), shows = (x, z) => spots.some(({ point: [px, pz] }) => Math.abs(x - px) < 14 && z - pz > -8 && z - pz < 22);
+  const clear = (x, z, gap) => !shows(x, z) && [[0, 0], [gap, 0], [-gap, 0], [0, gap], [0, -gap]].every(([dx, dz]) => {
     const here = at(x + dx, z + dz);
     return here < 0 || soil.has(kinds[here]) && tops[here] < -900;
   });
