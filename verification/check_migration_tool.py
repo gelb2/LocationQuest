@@ -84,6 +84,7 @@ def check_migration_tool():
             target = base / name
             (target / "scripts").mkdir(parents=True)
             shutil.copy2(ROOT / "scripts/apply-migrations.mjs", target / "scripts")
+            shutil.copy2(ROOT / "scripts/owner-connection.mjs", target / "scripts")
             shutil.copy2(ROOT / "drizzle.config.ts", target)
             shutil.copytree(ROOT / "db/migrations", target / "db/migrations")
             grants = (ROOT / "db/runtime-grants.sql").read_text()
@@ -235,6 +236,10 @@ def check_migration_tool():
         for address, problem in ((secret, "-pooler"), (secret.replace("-pooler", ""), "DB에 연결하지 못했습니다")):
             out = tool(now, "--check", WEB_ROLE, WORKER_ROLE, ok=False, environment={"DATABASE_URL": address})
             assert problem in out and "very-secret-word" not in out and "ep-check" not in out, out
+        # Under `vercel env run -e production` on this Mac: VERCEL=1, DATABASE_URL is the web role's pooled address, and the Neon
+        # integration's LQ_NEON_DATABASE_URL_UNPOOLED is the owner's direct one. The owner's is used and the run is not refused.
+        out = tool(with_note, "--check", WEB_ROLE, WORKER_ROLE, environment={"VERCEL": "1", "DATABASE_URL": secret, "LQ_NEON_DATABASE_URL_UNPOOLED": url("broken")})
+        assert "연결: LQ_NEON_DATABASE_URL_UNPOOLED" in out and f"확인: 판본 {note}" in out and "very-secret-word" not in out, out
 
         # 6. Rules for new files, checked before anything runs.
         for case, files, problem in (("transaction", [(note_tag, "BEGIN;\n" + NOTE.format(number=note) + "COMMIT;\n")], "BEGIN·COMMIT"),
@@ -284,7 +289,7 @@ def check_migration_tool():
                                                      "LQ_DONE_GRANTS_V38")
     check_editor_flow()
     print(f"마이그레이션 도구: 빈 DB의 드리즐 적용, 이전 도구로 036까지 적용한 DB의 기준선 뒤 037~{note:03d}만 실행, SQL 편집기 단계가 같은 스키마·함수·권한·드리즐 기록을 남겼습니다. "
-          "실패한 파일은 같은 실행의 파일을 모두 되돌리고 실행 권한을 건너뛰었으며, 읽기만 하는 확인, 풀 연결 거절, 주소 숨김, 새 파일 규칙, "
+          "실패한 파일은 같은 실행의 파일을 모두 되돌리고 실행 권한을 건너뛰었으며, 읽기만 하는 확인, 풀 연결 거절, 주소 숨김, vercel env run의 소유자 연결, 새 파일 규칙, "
           "편집기 결과와 단계별 확인 조회의 판정, 지난 결과 무시, 응답 없는 Run 다시 누르기, 같은 창에 결과가 없을 때 새 창에서 다시 읽기를 확인했습니다.")
 
 
