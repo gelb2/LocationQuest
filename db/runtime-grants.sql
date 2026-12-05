@@ -115,4 +115,11 @@ GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), appro
   begin_job_run(text,text,integer), finish_job_run(uuid,text,integer,integer,jsonb,text)
 TO :"lq_worker_role";
 
+-- Field checks of place features with a photo: SOURCE-PIPELINE-CANON.md#현장-확인
+GRANT SELECT ON place_feature_checks TO :"lq_web_role";
+GRANT EXECUTE ON FUNCTION
+  record_feature_check(uuid,uuid,uuid,integer,text,text,text,uuid,bytea,integer,text,double precision,double precision,real),
+  add_feature_on_site(uuid,uuid,text,text,text,uuid,bytea,integer,text,double precision,double precision,real), course_check_places(uuid,uuid)
+TO :"lq_web_role";
+
 COMMIT;

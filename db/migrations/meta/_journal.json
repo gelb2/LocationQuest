@@ -351,6 +351,13 @@
       "when": 1796504742290,
       "tag": "050_feature_missions",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796507688080,
+      "tag": "051_feature_field_checks",
+      "breakpoints": true
     }
   ]
 }

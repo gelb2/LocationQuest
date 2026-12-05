@@ -27,6 +27,7 @@
 | 새 판본에서 빠진 공개 장소의 영향 보기와 일괄 새 발급 중지 | 장소 관리자 | `/admin/sources/{판본}` · `POST /api/admin/places/availability-batch` | [일괄 중지 검사](verification/check_place_batches.py) |
 | 장소 특징 확인, 규칙으로 코스 짜기 | 장소 관리자 · 편집자 | `/admin/places/{id}`, `/admin/quests/compose` · `/api/admin/places/{id}/features`, `/api/admin/sources/compose` | [특징·조합기 검사](verification/check_features_composer.py) |
 | 특징의 원천 파일과 확인 상태(자료만·위치 일치·두 자료 일치·현장 확인), 특징 미션, 규칙 미션 후보 | 장소 관리자 · 편집자 · 게시자 | `/admin/places/{id}`, `/admin/quests/{id}` · `/api/admin/quest-drafts/{id}/candidates` | [특징 미션 검사](verification/check_feature_missions.py), [규칙 후보 검사](verification/check_rule_candidates.py) |
+| 현장 확인 할 일, 사진으로 하는 현장 확인(맞음·다름·현장에 없음), 원천 차이 | 장소 관리자 | `/admin/places/checks`, `/admin/places/checks/{코스}`, `/admin/places/checks/differences` · `/api/admin/places/{id}/features/{featureId}`, `/api/admin/feature-checks/{id}/photo` | [현장 확인 검사](verification/check_feature_field_checks.py) |
 | 프로그램 초대 코드 | 최고관리자 · 참가자 | `/admin/programs`, `/account/join` · `/api/admin/programs/{id}/invites` | [초대 코드 검사](verification/check_program_invites.py) |
 | 프로그램 운영 보고서와 CSV | 게시자 · 최고관리자 | `/admin/reports` · `GET /api/admin/reports/program` | [보고서 검사](verification/check_program_reports.py), 인수 시험 |
 | 운영 점검(서버 설정 이름·형식, DB 판본, 웹·사진 검사기 연결 분리, 사진 검사 지연) | 최고관리자 | `/admin/system` | 인수 시험, 역할별 검사 |
