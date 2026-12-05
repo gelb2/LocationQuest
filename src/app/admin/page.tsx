@@ -4,6 +4,8 @@ import { placeSkips } from '@/entities/quest/web.server'
 import { OperatorCodeForm } from '@/features/operator-accounts'
 import { readOwnEnrollment } from '@/features/operator-accounts/web.server'
 import { outdatedCourses } from '@/features/manage-quests/server/editions'
+import { switchState } from '@/features/manage-operations'
+import { lastCompletedRun, readOperationsSettings } from '@/features/manage-operations/web.server'
 import { missingPlaces } from '@/features/manage-sources/web.server'
 import { operatorFigures, operatorTasks } from '@/features/operator-tasks/web.server'
 import { operatorRoleLabel } from '@/shared/operator-roles'
@@ -23,6 +25,10 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     place ? missingPlaces() : [],
     roles.length ? operatorFigures() : [],
   ])
+  const watcher = roles.includes('super_admin') || roles.includes('quest_reviewer')
+  const [lastRun, switches] = await Promise.all([watcher ? lastCompletedRun() : undefined,
+    roles.includes('super_admin') ? readOperationsSettings().then(switchState) : []])
+  const stale = watcher && (!lastRun || Date.now() - lastRun.getTime() > 2 * 3_600_000)
   const tasks = await operatorTasks(roles, { skipped: skipped.length, missing: missing.length, outdated: outdated.length })
   const pending = actor && !actor.operatorVerified && (await readOperatorRoles(actor.accountId)).length > 0
     ? await readOwnEnrollment(actor.accountId) : undefined
@@ -30,6 +36,8 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     <h1>운영 관리</h1>
     {roles.length > 0 && <p>{roles.map(role => operatorRoleLabel[role]).join(' · ')}</p>}
     {roles.includes('super_admin') && !serviceProvider() && <p role="status">사업자 정보가 없어 위치 이용 동의를 묻지 않습니다. 일반 공개 전에 넣으세요.</p>}
+    {switches.length > 0 && <p role="status" className="state failed">{'지금 ' + switches.join(' · ') + ' · '}<Link href="/admin/settings">운영 스위치</Link></p>}
+    {stale && <p role="status" className="state failed">매시 사진 검사가 2시간 넘게 끝까지 실행되지 않았습니다. <Link href="/admin/jobs">예약 작업</Link></p>}
     {tasks.length > 0 && <>
       <h2>오늘 할 일</h2>
       <ul className="operator-list operator-menu">{tasks.map(task => <li key={task.label}>
@@ -58,6 +66,8 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
         {roles.includes('super_admin') && <li><Link href="/admin/accounts">운영 권한 관리</Link></li>}
         {roles.includes('super_admin') && <li><Link href="/admin/settings">운영 스위치</Link></li>}
         {roles.includes('super_admin') && <li><Link href="/admin/audit">변경·접속 기록</Link></li>}
+        {watcher && <li><Link href="/admin/jobs">예약 작업</Link></li>}
+        {(roles.includes('quest_publisher') || roles.includes('super_admin')) && <li><Link href="/admin/reports">운영 보고서</Link></li>}
       </ul>
     </>}
     {!actor?.operatorVerified && canSignIn && !pending?.nickname && <form method="post" action="/api/session/start?mode=operator">

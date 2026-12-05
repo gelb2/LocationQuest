@@ -2,16 +2,25 @@
 import * as THREE from 'three';
 import { drawPlan, planLayout } from './terrain-mask.js';
 import { dropOnUpload } from '../webgl-resources.js';
-import { knownWoodland } from '../mapped/woodland.js';
+import { knownWoodland, woodland } from '../mapped/woodland.js';
+import { paintedTile } from '../mapped/load-tiles.js';
+import { tileShapes } from './tile-shapes.js';
 
-let worker, asked = 0;
+let worker, asked = 0, idle;
 const waiting = new Map();
+// A worker that has read tiles keeps their memory until it is collected; an idle one is ended and made again when needed.
+const idleEnd = 1500;
+function settled() {
+  clearTimeout(idle);
+  // A region's worker keeps the region's bytes for the coarse plan that comes after its surroundings.
+  if (!waiting.size && worker && !worker.keepsScene) idle = setTimeout(() => { if (!waiting.size) closePlanWorker(); }, idleEnd);
+}
 function planWorker() {
   if (worker !== undefined) return worker;
   try {
     if (typeof OffscreenCanvas !== 'function' || !new OffscreenCanvas(1, 1).getContext('2d')) return worker = null;
     worker = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => { const job = waiting.get(data.id); waiting.delete(data.id); if (data.error) job.reject(new Error(data.error)); else job.resolve(data); };
+    worker.onmessage = ({ data }) => { const job = waiting.get(data.id); waiting.delete(data.id); settled(); if (data.error) job.reject(new Error(data.error)); else job.resolve(data); };
     worker.onerror = event => { event.preventDefault(); for (const job of waiting.values()) job.reject(new Error('지면 평면도를 그리지 못했습니다.')); waiting.clear(); worker.terminate(); worker = null; };
   } catch {
     worker = null;
@@ -21,6 +30,7 @@ function planWorker() {
 
 /** Lets the worker go once no plan is left to draw. */
 export function closePlanWorker() {
+  clearTimeout(idle);
   if (worker) worker.terminate();
   worker = undefined;
   waiting.clear();
@@ -33,6 +43,7 @@ function drawn(data, width, streets, bounds, bytes) {
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject });
     // The scene's bytes go once; a later plan of the same scene sends only its surroundings.
+    if (bytes.scene) thread.keepsScene = true;
     const buffers = [bytes.scene, bytes.ring].flatMap(part => part ? Object.values(part.layers).map(layer => layer.buffer) : []);
     const landmarks = data.places.landmarks.map(({ point, live }) => ({ point, live }));
     thread.postMessage({ id, scene: bytes.scene, ring: bytes.ring, landmarks, width, streets, bounds }, buffers);
@@ -59,4 +70,43 @@ export function planTextures(data, width, streets, anisotropy, bounds = data.man
     if (woods) knownWoodland(data, woods);
   });
   return { texture, area: new THREE.Vector4(...area), paved, plan, planTexel, ready };
+}
+
+/** The plan textures of one tile slot. They are made once; every tile the slot takes is drawn into the same ones. */
+export function slotTextures(width, streets, anisotropy) {
+  const mask = () => {
+    const texture = new THREE.DataTexture(null, width, width);
+    texture.magFilter = texture.minFilter = THREE.LinearFilter;
+    return texture;
+  };
+  const plan = new THREE.Texture();
+  plan.flipY = false;
+  plan.anisotropy = anisotropy;
+  return { texture: mask(), paved: mask(), plan, width, streets };
+}
+
+/** Draws a tile's plan into its slot's textures, in the worker where it can. Resolves with the tile's woodland.
+ * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. */
+export function drawTilePlan(slot, data, bytes, landmarks, replaced) {
+  const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
+  const done = ({ pixels, built, plan, woods, shapes }) => {
+    slot.texture.image = { data: pixels, width, height: width };
+    slot.paved.image = { data: built, width, height: width };
+    slot.plan.image = plan;
+    for (const each of [slot.texture, slot.paved, slot.plan]) {
+      dropOnUpload(each);
+      each.needsUpdate = true;
+    }
+    return { woods, shapes };
+  };
+  const here = () => {
+    const painted = { ...paintedTile(data), places: { landmarks } };
+    return { ...drawPlan(painted, width, streets, bounds), woods: woodland(painted), shapes: replaced && tileShapes(data, replaced) };
+  };
+  if (!thread) return Promise.resolve().then(() => done(here()));
+  const id = ++asked;
+  return new Promise((resolve, reject) => {
+    waiting.set(id, { resolve, reject });
+    thread.postMessage({ id, tile: { manifest: data.manifest, layers: bytes }, landmarks, width, streets, bounds, replaced: replaced && [...replaced] }, Object.values(bytes).map(part => part.buffer));
+  }).then(done, () => done(here()));
 }

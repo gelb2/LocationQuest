@@ -18,6 +18,13 @@ class LocalFrame:
         self.projected = spec["projection"]
         self.from_wgs = Transformer.from_crs("EPSG:4326", self.projected, always_xy=True)
         self.to_wgs = Transformer.from_crs(self.projected, "EPSG:4326", always_xy=True)
+        if "tile" in spec:
+            # A tile is a square of the city grid around its own middle. Its features are worked out `grow` metres past it.
+            tile = spec["tile"]
+            self.east, self.north = tile["center"]
+            half, grow = tile["size"] / 2, tile["grow"]
+            self.extent, self.focus = box(-half - grow, -half - grow, half + grow, half + grow), box(-half, -half, half, half)
+            return
         self.east, self.north = self.from_wgs.transform(*spec["origin"])
         # The region is drawn the same way as far as the fog lets anything be seen from inside it.
         self.source_bounds = widened(spec["bbox"], spec.get("reachM", 0))

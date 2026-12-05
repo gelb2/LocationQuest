@@ -21,19 +21,13 @@ LAYER_NAMES = ("elevation", "surface", "mobility", "structures", "vegetation", "
 KEEP = 60  # metres around the region whose features open with it. The rest comes after the region shows.
 
 
-def compile_scene(catalog, cache, fetch):
-    spec = json.loads(catalog.read_text())
-    sources = spec["sources"]
-    inputs = {
-        key: get_input(source, catalog.parent, cache, fetch=fetch)
-        for key, source in sources.items()
-    }
-    frame = LocalFrame(spec)
+def compile_layers(spec, inputs, sources, frame, level=None):
+    """The layers of a region, or of a tile when `level` gives the city's level of wide water."""
     osm = list(OsmRegion(inputs["osm"], frame).features())
     official = official_layers(inputs, sources, frame)
     narrow, brooks = find_brooks(osm, inputs, official, frame) if "streams" in inputs else ((), ())
-    river, water, surface = base_layers(osm, official, frame, narrow, brooks)
-    elevation = Elevation(inputs["elevation"], inputs["contours"], frame, river, spec["elevationPitch"], spec.get("elevationMargin", 0))
+    river, water, surface = base_layers(osm, official, frame, narrow, brooks, check=level is None)
+    elevation = Elevation(inputs["elevation"], inputs["contours"], frame, river, spec["elevationPitch"], spec.get("elevationMargin", 0), level)
     surveyed_street = compile_frontage(inputs["road_edges"], frame, osm, road_buffer) if "road_edges" in inputs else None
 
     mobility = build_mobility(osm, official, frame, elevation, water, surveyed_street, spec.get("roadWidths", {}), river if "streams" in inputs else None)
@@ -61,12 +55,25 @@ def compile_scene(catalog, cache, fetch):
                 if item["id"] in unique or item["source"] not in sources:
                     raise ValueError(f"Missing source or non-unique feature: {item['id']}")
                 unique.add(item["id"])
-    if min(counts[name] for name in ("roads", "buildings", "roadSurfaces", "landmarks")) < 1:
+    # A tile of fields or woods may have no street.
+    if level is None and min(counts[name] for name in ("roads", "buildings", "roadSurfaces", "landmarks")) < 1:
         raise ValueError("A required visual layer has no features")
 
     for label in LAYER_NAMES[1:]:
         for name, items in layers[label].items():
             layers[label][name] = [{key: value for key, value in item.items() if value is not None} for item in items]
+    return layers
+
+
+def compile_scene(catalog, cache, fetch):
+    spec = json.loads(catalog.read_text())
+    sources = spec["sources"]
+    inputs = {
+        key: get_input(source, catalog.parent, cache, fetch=fetch)
+        for key, source in sources.items()
+    }
+    frame = LocalFrame(spec)
+    layers = compile_layers(spec, inputs, sources, frame)
     layers, ring = split_ring(layers, frame) if spec.get("reachM") else (layers, None)
     counts = {name: len(features) for label in LAYER_NAMES[1:] for name, features in layers[label].items()}
     contents = {name: encoded({"schemaVersion": 1, "layer": name, "data": data}) for name, data in layers.items()}

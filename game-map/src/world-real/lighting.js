@@ -17,14 +17,16 @@ export function mappedLighting(scene, renderer, bounds, ground) {
   scene.background = new THREE.Color();
   const direction = new THREE.Vector3();
   const environments = new Map();
-  const middle = { x: (bounds[0] + bounds[2]) / 2, z: (bounds[1] + bounds[3]) / 2 };
+  // A map of tiles has no edge: its shadows follow where the camera looks.
+  const around = bounds.around, middle = around ? around() : { x: (bounds[0] + bounds[2]) / 2, z: (bounds[1] + bounds[3]) / 2 };
   let drawn;
 
   /** Keeps the whole shadow map on the ground the camera sees. A small move reuses the last one. */
   function follow(camera) {
     // Seen from above, the middle of the map stands for the ground. Up close it is what lies under the camera.
     const { x, z } = camera.isPerspectiveCamera ? camera.position : middle;
-    const floor = Math.max(6, ground(x, z)), area = shadowArea(camera, bounds, floor);
+    const shown = around ? [middle.x - 1600, middle.z - 1600, middle.x + 1600, middle.z + 1600] : bounds;
+    const floor = Math.max(6, ground(x, z)), area = shadowArea(camera, shown, floor);
     if (drawn && drawn.reach === area.reach && Math.hypot(drawn.x - area.x, drawn.z - area.z) < area.reach * .12) return;
     drawn = area;
     const { reach } = area, frame = sun.shadow.camera;
