@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
 import { within } from '../mapped/stop-sites.js';
 import { frameOf } from '../mapped/frame.js';
@@ -19,7 +20,7 @@ const dull = { rough: .92 };
 /** Every photographed gate, gate house and shrine of the fortress. z points out of its front. */
 export function hanokPlans(data, ground) {
   const { buildings } = data.structures, [west, north, east, south] = data.manifest.bounds, middle = [(west + east) / 2, (north + south) / 2];
-  return shotsIn(data.manifest).filter(({ kind }) => ['성문', '누문', '사당'].includes(kind)).flatMap(({ kind, name, point: [x, z] }) => {
+  return shotsIn(data.manifest).filter(({ kind }) => ['성문', '누문', '사당', '누각'].includes(kind)).flatMap(({ kind, name, point: [x, z] }) => {
     const item = buildings.filter(({ roof }) => roof === 'hanok').map(one => [Math.hypot(one.point[0] - x, one.point[1] - z), one]).sort((a, b) => a[0] - b[0])[0];
     if (!item || item[0] > 12) return [];
     const frame = frameOf(item[1].ring), out = [-frame.u[1], frame.u[0]], away = (frame.x - middle[0]) * out[0] + (frame.z - middle[1]) * out[1];
@@ -240,6 +241,31 @@ function building(plan, slopes) {
     frame(parts, l, w, deck + .1, 2.7, [3, 2]);
     roof(parts, long + .9, wide + .9, deck + 3.0);
     boardAt = [deck + 2.5, w + .3];
+  } else if (kind === '누각') {
+    // A raised floor behind a row of posts, with blue-green doors between red frames. https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=21,00050000,31
+    const l = long - .9, w = wide - .9, bays = Math.max(3, Math.round(l / 1.25)), deep = Math.max(2, Math.round(w / 1.25)), deck = 1.12, [il, iw] = [l - 1.35, w - 1.35], teal = '#2f7d74';
+    parts.box([long * 2 + 1.2, 1.5, wide * 2 + 1.2], [0, -.35, 0], '#aaa495', { soft: .03, rough: .92 }).box([long * 2 + 1.35, .16, wide * 2 + 1.35], [0, .36, 0], '#b7b1a2', { soft: .03, rough: .92 });
+    for (let at = 0; at <= bays; at++) for (const z of [-w, w]) parts.add(new THREE.DodecahedronGeometry(.36, 1), [-l + at * l * 2 / bays, .66, z], '#8f8778', dull);
+    parts.box([l * 2 + .3, .16, w * 2 + .3], [0, deck - .08, 0], red, { soft: .02, rough: .7 }).box([l * 2 - .1, .05, w * 2 - .1], [0, deck + .02, 0], '#9a6a44', { soft: .01, rough: .7 });
+    for (const z of [-w, w]) parts.box([l * 2, .22, .12], [0, deck - .06, z], red, { soft: .015, rough: .7 });
+    for (const x of [-l, l]) parts.box([.12, .22, w * 2], [x, deck - .06, 0], red, { soft: .015, rough: .7 });
+    const run = (count, place, size, turn) => {
+      for (let bay = 0; bay < count; bay++) for (const half of [-1, 1]) {
+        const own = size / count / 2 - .12, [x, z] = place((bay + .5) / count * 2 - 1 + half * (own / 2 + .02) / (size / 2)), at = (u, y, off) => [x + (turn ? off : u), y, z + (turn ? u : off)], shape = (a, y, b) => turn ? [b, y, a] : [a, y, b];
+        parts.box(shape(own, 2.05, .06), at(0, deck + 1.10, 0), teal, { soft: .01, rough: .75 });
+        for (const u of [-.32, -.11, .11, .32]) parts.box(shape(.03, 1.25, .10), at(u * own, deck + 1.42, 0), '#256860', { soft: .004, rough: .8 });
+        for (let row = 0; row < 6; row++) parts.box(shape(own, .025, .095), at(0, deck + .86 + row * .22, 0), '#256860', { soft: .004, rough: .8 });
+      }
+      for (let post = 0; post <= count; post++) { const [x, z] = place(post / count * 2 - 1); parts.box([.17, 2.5, .17], [x, deck + 1.25, z], red, { soft: .015, rough: .65 }); }
+    };
+    for (const side of [1, -1]) {
+      run(bays - 1, part => [part * il, side * iw], il * 2, false);
+      run(Math.max(1, deep - 1), part => [side * il, part * iw], iw * 2, true);
+      parts.box([il * 2, .34, .14], [0, deck + 2.32, side * iw], '#e4dcc7', dull).box([.14, .34, iw * 2], [side * il, deck + 2.32, 0], '#e4dcc7', dull);
+    }
+    stairs(parts, wide + .7, 2.4, .5);
+    frame(parts, l, w, deck - .2, 2.75, [bays, deep]);
+    roof(parts, long + .7, wide + .8, deck + 2.75);
   } else {
     parts.box([long * 2 + 1, 1.0, wide * 2 + 1], [0, -.1, 0], '#a9a395', { soft: .03, rough: .92 });
     stairs(parts, wide + .7, 3.4, .9);
@@ -258,7 +284,7 @@ function building(plan, slopes) {
   // Visitors, and the stone panel beside the path. A gate has them on both sides.
   const z = wide + ({ 성문: 3.4, 누문: 4.2 }[kind] ?? 2);
   const panels = (kind === '성문' ? [1, -1] : [1]).map(side => {
-    const drop = slopes[side > 0 ? 0 : 1] * .4, put = (x, y, out) => [x * side, y - drop, out * side], turn = side > 0 ? 0 : Math.PI, x = kind === '성문' ? plan.arch[0] / 2 + 1.9 : kind === '사당' ? long - 1.6 : 4.4;
+    const drop = slopes[side > 0 ? 0 : 1] * .4, put = (x, y, out) => [x * side, y - drop, out * side], turn = side > 0 ? 0 : Math.PI, x = kind === '성문' ? plan.arch[0] / 2 + 1.9 : kind === '누문' ? 4.4 : long - 1.6;
     parts.box([1.12, .7, .5], put(x, .02, z - .4), '#8d8779', { soft: .05, rough: .95 }).box([.98, 1.34, .10], put(x, 1.02, z - .4), '#1d2022', { soft: .02, rough: .3 });
     for (const [index, [px, out, angle]] of [[-2.4, 1.2, 2.6], [-4.2, .3, 1.2], [1.0, 3.4, 2.9]].entries()) addPerson(parts, put(px, 0, z + out), angle + turn, { ...dress(index * 3 + Math.round(long)), bag: ['#4a6b52', '#8a4a34', '#3b4f6e'][index], pose: index === 2 ? 'phone' : 'stand' });
     return { at: put(x, 1.02, z - .344), run: [side, 0], size: [.92, 1.2] };
@@ -294,9 +320,9 @@ export const inGate = plans => (x, z) => plans.some(plan => {
   return plan.kind === '성문' && Math.abs(along) < plan.long + 1.2 && Math.abs(out) < plan.wide + 4;
 });
 
-export const hanokSubjects = plans => plans.flatMap(({ kind, point, toRoad, long }) => [1, ...(kind === '성문' ? [-1] : [])].map(turn => ({
-  point, toRoad: toRoad.map(value => value * turn), reach: 25, better: turn > 0 ? 2.4 : 0, sun: 30, ideal: 24, wide: 52, target: [0, 1.5, kind === '사당' ? 3 : 5.4], shown: [[0, 7, 6], [0, 2.5, 8], [-long, 5, 6], [long, 5, 6]],
-  away: [0, 3, 8].map(more => long + more + ({ 사당: 9, 누문: 9 }[kind] ?? 16 + (long > 6 ? 2 : 0))), up: [1.8, 3, 5], narrow: 1.3,
+export const hanokSubjects = plans => plans.flatMap(({ name, kind, point, toRoad, long }) => [1, ...(kind === '성문' ? [-1] : [])].map(turn => ({
+  name, point, toRoad: toRoad.map(value => value * turn), reach: 25, better: turn > 0 ? 2.4 : 0, sun: 30, ideal: 24, wide: 52, target: [0, 1.5, { 사당: 3, 누각: 2.6 }[kind] ?? 5.4], shown: [[0, 7, 6], [0, 2.5, 8], [-long, 5, 6], [long, 5, 6]],
+  away: [0, 3, 8].map(more => long + more + ({ 사당: 9, 누문: 9, 누각: 8 }[kind] ?? 16 + (long > 6 ? 2 : 0))), up: [1.8, 3, 5], narrow: 1.3,
 })));
 
 export { assembleOldTown };

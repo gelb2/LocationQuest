@@ -13,7 +13,7 @@ const styles = [
   { post: '#aeb6b8', tube: '#bfc6c7', finish: { rough: .5, metal: .35 } }, { post: '#2f5d57', tube: '#3a6f67', finish: { rough: .45, metal: .3 } }, { post: '#8e959a', tube: '#7a8489', finish: { rough: .5, metal: .35 } },
 ];
 
-const petal = new THREE.PlaneGeometry(.10, .085), spot = new THREE.Object3D(), blooms = [['#d1447f', '#e98bb2'], ['#8a3fae', '#b57bd0'], ['#e8562f', '#f0a13a'], ['#f2e9ee', '#e27aa6']];
+const petal = new THREE.PlaneGeometry(.068, .06), spot = new THREE.Object3D(), blooms = [['#d1447f', '#e98bb2'], ['#8a3fae', '#b57bd0'], ['#e8562f', '#f0a13a'], ['#f2e9ee', '#e27aa6']];
 
 /** Places along a rail: metres from its near end, height over the deck and metres outwards. */
 const onRail = ({ a, along, out }, [ox, oz]) => (far, up, off) => [a[0] + along[0] * far + out[0] * off - ox, up, a[1] + along[1] * far + out[1] * off - oz];
@@ -47,10 +47,11 @@ function railing(parts, run, origin, height, style, near) {
   if (near && height > .8) for (let index = 1; index < Math.min(count, 9); index += 2) {
     const far = (index + .5) * pitch, color = blooms[(index >> 1) % blooms.length];
     parts.box([1.1, .20, .24], at(far, top - .20, .19), '#6f4632', { turn, soft: .03, rough: .8 });
-    for (let at2 = 0; at2 < 210; at2++) {
-      const x = at2 * .618 % 1 - .5, fall = (at2 * .381 % 1) ** 1.7, side = at2 * .755 % 1, out = Math.sin(side * 3.1) * .16;
+    for (let at2 = 0; at2 < 420; at2++) {
+      const x = at2 * .8192 % 1 - .5, fall = (at2 * .671 % 1) ** 1.7, side = at2 * .5497 % 1, out = Math.sin(side * 3.1) * .16;
       spot.position.set(...at(far + x * 1.24, top + .10 - fall * .46 + out * .3, .10 + side * .26));
       spot.lookAt(spot.position.x + run.out[0] + x * .6, spot.position.y + .9 - fall, spot.position.z + run.out[1] + Math.sin(at2) * .5);
+      spot.rotateZ(at2 * 2.4);
       spot.updateMatrix();
       parts.add(petal, spot.matrix, at2 % 3 ? color[at2 % 2] : ['#4c7a33', '#39612a'][at2 % 2], { rough: .85 });
     }
@@ -98,14 +99,14 @@ export function assembleCrossings(group, data, { sheet, prints, solid, bridges }
 /** From the bank beside a bridge, with its name at hand, the rail running off and the water below. */
 export function crossingSubjects(data) {
   const level = waterLevel(data), wet = areaIndex(data.surface.water);
-  return bridgeSites(data).map(({ run: { a, along, out, length }, deck, front }) => {
+  return bridgeSites(data).map(({ name, run: { a, along, out, length }, deck, front }) => {
     const far = along[0] * out[1] - along[1] * out[0] > 0 ? 1 : -1, steps = Array.from({ length: Math.ceil(length) }, (_, step) => step), at = (step, off) => [0, 1].map(axis => a[axis] + along[axis] * step + out[axis] * off);
     // The nearest place along the rail where water comes out below it.
-    const flows = [2, 5, 9].map(off => steps.filter(step => wet(...at(step, off)))).find(list => list.length) ?? [length / 2], flow = Math.min(flows[flows.length >> 1], flows[0] + 9);
+    const flows = [2, 5, 9].map(off => steps.filter(step => wet(...at(step, off)))).find(list => list.length) ?? [length / 2], flow = Math.min(flows[flows.length >> 1], flows[0] + 4);
     // Where the river comes up to the street there is no bank to stand on.
-    const brook = deck.deckY - level(...at(flow, 2)) < 3.6, above = front || !brook && flows[0] < 3;
-    return { point: a, toRoad: out, floor: deck.deckY, reach: 30, own: true, low: true, sun: 34, least: 4, ideal: above ? 50 : 30, wide: above ? 78 : 56, narrow: 1.3, level: above ? -.6 : undefined,
-      target: [far * Math.min(brook ? 8 : 3, .6 + flow * (brook ? .42 : .2)), 0, -.2], shown: [[far * -1.1, .3, 1.2], [far * 5, .2, 1], [far * -1.1, .3, .6], front ? [far * 16, .2, 1] : [far * flow, 2, level(...at(flow, 2)) - deck.deckY + .1]], away: [10, 12.5, 16].map(away => away * (brook ? Math.min(1.5, 1 + flow / 40) : 1)), up: [1.7, 2.6, 4] };
+    const brook = deck.deckY - level(...at(flow, 2)) < 4.2, above = !brook, near = above || flow < 9.5;
+    return { name, point: a, toRoad: out, floor: deck.deckY, reach: 60, low: true, sun: 34, least: 4, ideal: above ? 50 : near ? 38 : 30, wide: above ? 78 : 60, narrow: 1.3, level: above ? 1.2 : undefined, line: above ? undefined : far * flow * (near ? 1 : .5),
+      target: [far * Math.min(near ? 3 : 8, .6 + flow * (near ? .24 : .42)), 0, -.2], shown: [[far * -1.1, .3, 1.2], [far * 5, .2, 1], [far * -1.1, .3, .6], front ? [far * 16, .2, 1] : [far * flow, 2, level(...at(flow, 2)) - deck.deckY + .1]], away: [9.5, 12, 15].map(away => away * (near ? 1 : Math.min(1.5, 1 + flow / 40))), up: [1.7, 2.6, 4] };
   });
 }
 

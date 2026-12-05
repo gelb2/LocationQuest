@@ -67,7 +67,7 @@ function appendEnds(batch, { deck, runs, run }, ground, open, wet) {
     for (const [index, [point, out]] of corners.entries()) {
       const tip = first([7, 5.4, 4], off => free(face[index], move(point, inward, -6.5, out, off))), end = move(point, inward, -6.5, out, tip), drop = deck.deckY - .25 - ground(...end);
       // A bank that is as high as the street, or falls straight into the water, needs no wing. The block ends in it.
-      if (drop < .9 || line(face[index], end).some(wet)) screen(batch, face[index], move(face[index], inward, -depth - 1.5, out, 0), () => top, foot(face[index], face[index]), .45, 3);
+      if (drop < 1.6 || line(face[index], end).some(wet)) screen(batch, face[index], move(face[index], inward, -depth - 1.5, out, 0), () => top, foot(face[index], face[index]), .45, 3);
       else screen(batch, face[index], end, part => deck.deckY - .25 - (drop - .4) * part ** 1.25, foot(face[index], end), .45, 3);
     }
   }

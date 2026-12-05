@@ -102,14 +102,14 @@ function pagora(parts, seed) {
   // The climber covers one end and hangs over the edges.
   const greens = ['#4d7a33', '#5f8f3f', '#3c6229', '#73a04c'], purple = ['#8d6bc4', '#a88bd6', '#7552ad'];
   for (let at = 0; at < 900; at++) {
-    const u = (at * .618) % 1, v = (at * .381 + .1) % 1, edge = at % 4 === 0, x = -3.1 + u * (edge ? 6.2 : 5.2), z = edge ? (at % 8 ? 1.72 : -2.1) : -2.0 + v * 3.6;
-    spot.position.set(x, 3.06 + Math.sin(x * 3 + z * 2) * .07 + (edge ? ((at * .755) % 1) ** 2 * -.55 : ((at * .755) % 1) * .18), z);
+    const u = (at * .8192) % 1, v = (at * .671 + .1) % 1, edge = at % 4 === 0, x = -3.1 + u * (edge ? 6.2 : 5.2), z = edge ? (at % 8 ? 1.72 : -2.1) : -2.0 + v * 3.6;
+    spot.position.set(x, 3.06 + Math.sin(x * 3 + z * 2) * .07 + (edge ? ((at * .5497) % 1) ** 2 * -.55 : ((at * .5497) % 1) * .18), z);
     spot.rotation.set(-1.1 + Math.sin(at) * .8, at * 2.4, Math.cos(at * 1.7) * .7);
     spot.updateMatrix();
     parts.add(leaf, spot.matrix, greens[at % 4], { rough: .85 });
   }
   for (let cluster = 0; cluster < 26; cluster++) {
-    const x = -2.9 + (cluster * .618 % 1) * 5.8, z = cluster % 3 ? 1.62 - (cluster * .381 % 1) * .5 : -1.4 + (cluster * .755 % 1) * 2, long = .30 + (cluster * .27 % 1) * .30;
+    const x = -2.9 + (cluster * .8192 % 1) * 5.8, z = cluster % 3 ? 1.62 - (cluster * .671 % 1) * .5 : -1.4 + (cluster * .5497 % 1) * 2, long = .30 + (cluster * .5497 % 1) * .30;
     for (let at = 0; at < 26; at++) {
       const down = at / 26, wide = .10 * (1 - down) + .02;
       spot.position.set(x + Math.cos(at * 2.4) * wide, 2.80 - down * long, z + Math.sin(at * 2.4) * wide);
@@ -239,6 +239,6 @@ export const inPocket = plans => ({ x, z }) => plans.some(({ point, toRoad: [dx,
   return Math.abs(along) < (size ? size[1] + 1 : half[0] + 1) && out > (size ? -size[0] - 1 : -half[1] - .6) && out < (size ? size[0] + 2 : 14);
 });
 
-export const pocketSubjects = plans => plans.map(({ point, toRoad, thing, court: size }) => size
-  ? { point, toRoad, reach: 60, sun: 30, ideal: 16, wide: 50, target: [0, -size[0] + 3.4, 1.9], shown: [[0, -size[0] + 1, 3.2], [-size[1] + 1, -size[0] + 3.4, 1.2], [0, -size[0] + 4, 1]], away: [9.5, 11.5, 14], up: [1.7, 2.3, 3.2], narrow: 1.3 }
-  : { point, toRoad, reach: 14, sun: 30, ideal: 22, wide: 70, target: [-.5, 0, { 정자: 2.1, 벤치: 1 }[thing] ?? 1.5], shown: [[0, 0, 2.4], [-4.2, 1.9, 1.2], [2.4, 0, 1]], away: { 정자: [11, 12.5, 15], 파고라: [8.8, 10.5, 13] }[thing] ?? [7.8, 9.2, 11.5], up: [1.6, 2.1, 3], narrow: 1.35 });
+export const pocketSubjects = plans => plans.map(({ name, point, toRoad, thing, court: size }) => size
+  ? { name, point, toRoad, reach: 60, sun: 30, ideal: 16, wide: 50, target: [0, -size[0] + 3.4, 1.9], shown: [[0, -size[0] + 1, 3.2], [-size[1] + 1, -size[0] + 3.4, 1.2], [0, -size[0] + 4, 1]], away: [9.5, 11.5, 14], up: [1.7, 2.3, 3.2], narrow: 1.3 }
+  : { name, point, toRoad, reach: 14, sun: 30, ideal: 22, wide: 70, target: [-.5, 0, { 정자: 2.1, 벤치: 1 }[thing] ?? 1.5], shown: [[0, 0, 2.4], [-4.2, 1.9, 1.2], [2.4, 0, 1]], away: { 정자: [11, 12.5, 15], 파고라: [8.8, 10.5, 13] }[thing] ?? [7.8, 9.2, 11.5], up: [1.6, 2.1, 3], narrow: 1.35 });

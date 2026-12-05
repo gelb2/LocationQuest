@@ -11,7 +11,7 @@ const recorded = {
 const sites = new WeakMap();
 
 /** The bridges a course photographs. `run` is the rail beside the spot, from the end next to it. `front` ones are seen from the street that leads onto them. */
-export function bridgeSites({ manifest, mobility, surface }) {
+export function bridgeSites({ manifest, mobility, surface, street }) {
   if (sites.has(mobility)) return sites.get(mobility);
   const wet = areaIndex(surface.water);
   const found = shotsIn(manifest).filter(({ kind }) => kind === '다리').flatMap(({ name, point, thing }) => {
@@ -26,9 +26,12 @@ export function bridgeSites({ manifest, mobility, surface }) {
         return { a, b, length, along, out: containsPoint(deck, middle) ? side.map(value => -value) : side };
       });
     const off = ({ a, out }) => Math.abs((point[0] - a[0]) * out[0] + (point[1] - a[1]) * out[1]);
-    // Of the two sides the spot lies on one. A side without water below it cannot show the stream.
-    const flows = ({ a, along, out, length }) => Array.from({ length: Math.ceil(length) }, (_, far) => [0, 1].map(axis => a[axis] + along[axis] * far + out[axis] * 3)).some(spot => wet(...spot));
-    const run = runs.toSorted((p, q) => flows(q) - flows(p) || off(p) - off(q))[0], [rail = 1.1, spans] = recorded[deck.sourceId.split('/')[1]] ?? [];
+    // Of the two sides the spot lies on one. A side without water below it cannot show the stream, and a bus stop would hide the name.
+    const flow = ({ a, along, out, length }) => Array.from({ length: Math.ceil(length) }, (_, far) => far).find(far => wet(...[0, 1].map(axis => a[axis] + along[axis] * far + out[axis] * 3)));
+    const worth = run => off(run) + (flow(run) === undefined ? 100 : 0) + (street?.stops.some(({ point: [x, z] }) => Math.hypot(x - run.a[0], z - run.a[1]) < 5) ? 30 : 0);
+    const run = runs.toSorted((p, q) => worth(p) - worth(q))[0], [rail = 1.1, spans] = recorded[deck.sourceId.split('/')[1]] ?? [];
+    // The name stands at the end nearer to the water.
+    if (flow(run) > Math.max(14, run.length / 2)) for (const item of runs) Object.assign(item, { a: item.b, b: item.a, along: item.along.map(value => -value) });
     return [{ name, deck, run, runs, rail, spans: spans ?? Math.max(1, Math.round(deck.lengthM / 18)), front: thing === '앞' }];
   });
   sites.set(mobility, found);

@@ -3,6 +3,7 @@ import { makeBeacon } from './beacon.js';
 import { mappedCamera } from './camera.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimes } from '../mapped/day-time.js';
+import { shotsIn } from '../mapped/shots.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { makeMarkers } from './markers.js';
@@ -69,12 +70,14 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
         return building ? world.tops.get(building.id) ?? building.baseY + building.heightM : -Infinity;
       },
     };
+    const shots = shotsIn(data.manifest);
     const cameras = mappedCamera(renderer.domElement, data.manifest.bounds, {
       compact, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0),
       roofAt: space.topAt,
       shot(place) {
         const { x, y, z } = place, away = ({ point }) => Math.hypot(point[0] - x, point[1] - z);
-        const near = world.subjects.filter(item => away(item) < item.reach).sort((a, b) => away(a) - away(b));
+        const own = shots.find(({ point }) => Math.hypot(point[0] - x, point[1] - z) < 1), rank = item => away(item) - (own && item.name === own.name && item.number === own.number ? 100 : 0);
+        const near = world.subjects.filter(item => away(item) < item.reach).sort((a, b) => rank(a) - rank(b));
         // A gate has two fronts.
         const shot = near.filter(item => item.point === near[0].point).map(item => nearShot(space, item, { narrow: compact, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
         close = shot;

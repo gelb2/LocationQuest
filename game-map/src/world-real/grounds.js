@@ -129,6 +129,6 @@ export function assembleGrounds(group, plans, ground, { sheet, prints, solid, pl
   });
 }
 
-export const groundsSubjects = plans => plans.map(({ kind, point, toRoad }) => kind === '공원'
-  ? { point, toRoad, reach: 12, sun: 30, ideal: 22, wide: 60, target: [-.6, .4, 1.3], shown: [[0, 1, 1.2], [-3.9, .6, 1.5]], away: [8.5, 10, 12], up: [1.6, 2.2, 3], narrow: 1.4 }
-  : { point, toRoad, reach: 12, sun: 30, ideal: 20, wide: 60, target: [0, 0, 6.2], shown: [[0, 0, 11], [0, 3, 2]], away: [21, 24, 28], up: [1.7, 2.4, 4], narrow: 1.15 });
+export const groundsSubjects = plans => plans.map(({ name, kind, point, toRoad }) => kind === '공원'
+  ? { name, point, toRoad, reach: 12, sun: 30, ideal: 22, wide: 60, target: [-.6, .4, 1.3], shown: [[0, 1, 1.2], [-3.9, .6, 1.5]], away: [8.5, 10, 12], up: [1.6, 2.2, 3], narrow: 1.4 }
+  : { name, point, toRoad, reach: 12, sun: 30, ideal: 20, wide: 60, target: [0, 0, 6.2], shown: [[0, 0, 11], [0, 3, 2]], away: [21, 24, 28], up: [1.7, 2.4, 4], narrow: 1.15 });

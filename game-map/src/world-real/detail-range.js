@@ -72,7 +72,7 @@ export function makeDetailRange(world, compact) {
   /** Whether a post stands between the eye and what it looks at. */
   function blocks(x, z) {
     const [ex, ez, ax, az, length] = sight, ahead = (x - ex) * ax + (z - ez) * az;
-    return ahead > -2 && ahead < length && Math.abs((x - ex) * az - (z - ez) * ax) < 1 + Math.max(0, ahead) * .42;
+    return ahead > -2 && ahead < length && Math.abs((x - ex) * az - (z - ez) * ax) < 1 + Math.max(0, ahead) * .5;
   }
 
   function fill({ mesh, matrices, colors, total }, all) {

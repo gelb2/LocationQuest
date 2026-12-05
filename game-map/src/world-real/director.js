@@ -93,7 +93,8 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
       if ([[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([px, pz]) => stage.topAt(eye[0] + px, eye[2] + pz) > floor)) continue;
       // Nor may a bank rise before it.
       if ([.2, .4, .6, .75].some(part => (subject.low ? surface : stage.ground)(eye[0] + (target[0] - eye[0]) * part, eye[2] + (target[2] - eye[2]) * part) > eye[1] + (target[1] - eye[1]) * part - .8)) continue;
-      let score = 0;
+      // The eye of a brook's bridge looks up the brook.
+      let score = subject.line === undefined ? 0 : Math.abs(subject.target[0] + along - subject.line) * -.16;
       for (const part of shown) if (!subject.low || inSight(eye, part)) score += 6.6 / shown.length * clear(stage, eye, part);
       // A wall right beside the view would fill half of it.
       if (subject.small) for (const part of [.35, .6, .85]) for (const aside of [-1.6, 1.6]) {
@@ -102,7 +103,7 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
       }
       for (const [px, pz] of posts) for (const part of shown) {
         const [ax, az] = [part[0] - eye[0], part[2] - eye[2]], length = Math.hypot(ax, az), ahead = ((px - eye[0]) * ax + (pz - eye[2]) * az) / length;
-        if (ahead > -.3 && ahead < length - .4 && Math.abs((px - eye[0]) * az - (pz - eye[2]) * ax) / length < .55) score -= 4 / shown.length;
+        if (ahead > -.3 && ahead < length - .4 && Math.abs((px - eye[0]) * az - (pz - eye[2]) * ax) / length < (subject.low ? .9 : .55)) score -= 4 / shown.length;
       }
       // Nor should a wall run across the picture.
       for (const path of stage.walls ?? []) if (path.some((b, index) => index && crosses(eye, target, path[index - 1], b))) score -= 3;

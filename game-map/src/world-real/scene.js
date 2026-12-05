@@ -91,11 +91,14 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const shops = assembleGroundFloors(surroundingBuildings, data, terrainAt, replaced, faced, compact);
   // Only one region has an old town.
   const oldTown = data.structures.buildings.some(({ roof }) => roof === 'hanok') && await import('./hanok.js');
+  // Only one has a split rock and a station.
+  const gonjiam = fronts.some(({ kind }) => kind === '역') && await import('./gonjiam.js');
   signal?.throwIfAborted();
+  const rocks = gonjiam ? gonjiam.rockPlans(data, terrainAt) : [], stations = fronts.filter(({ kind }) => kind === '역');
   const halls = oldTown ? oldTown.hanokPlans(data, terrainAt) : [];
   if (oldTown) oldTown.assembleOldTown(surroundingBuildings, data, terrainAt, mats, new Set(halls.map(plan => plan.id)), oldTown.inGate(halls));
   assembleGreenhouses(surroundingBuildings, data.structures.buildings);
-  assembleParking(world, data, terrainAt, mats.laneWhite, compact);
+  assembleParking(world, data, terrainAt, mats.laneWhite, compact, inForecourt(fronts));
   if (hospital) {
     const exterior = hospitalMaterials(mats.street);
     resources.useMaterials(Object.values(exterior));
@@ -121,15 +124,15 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   ], mats);
   const trees = data.vegetation.trees.map(tree => frontage?.treeAt(tree) ?? tree);
   const around = groundAround(data.elevation, terrainAt);
-  const grounds = groundsPlans(data, terrainAt), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
-  const rows = treeRows(trees, woodland(data), around).filter(row => !overGrown(row) && !inParks(row));
+  const grounds = groundsPlans(data, terrainAt), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets), atRock = gonjiam ? gonjiam.aroundRock(rocks) : () => false;
+  const rows = treeRows(trees, woodland(data), around).filter(row => !overGrown(row) && !inParks(row) && !atRock(row));
   for (const row of treeRows([], shadeTrees(data, pockets), around)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
   const planting = makeTrees(world, renderer, rows, compact);
   lifetime.defer(planting.dispose);
   assembleSurroundings(scene, data, around, mats, { compact, anisotropy: renderer.capabilities.getMaxAnisotropy() });
-  const stops = stopSites(data), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data), taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] });
+  const stops = stopSites(data), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data), taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || atRock({ x: point[0], z: point[1] });
   const fixtures = assembleStreetObjects(world, data, roadAt, mats, stops, taken);
-  const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets) };
+  const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
   const prints = sheet.material(compact);
   // What carries no light of its own uses the same picture.
   const near = { ...shared, sheet, prints, unlit: calm(prints.clone()), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
@@ -137,6 +140,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   assembleCivicFronts(world, fronts, roadAt, near);
   if (oldTown) oldTown.assembleHanok(world, halls, terrainAt, near);
   assembleGrounds(world, grounds, terrainAt, near);
+  if (gonjiam) gonjiam.assembleGonjiam(world, rocks, stations, terrainAt, near);
   assemblePocketParks(world, pockets, terrainAt, near);
   assembleCrossings(world, data, near);
   assembleFixtures(world, data, roadAt, compact, taken);
@@ -217,7 +221,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     roadAt,
     leafAt: crownIndex(rows),
     posts: [...data.street.lamps, ...data.street.signals.filter(row => !row.role || row.role === 'utility_pole' || !taken(row.point))].map(item => item.point).concat(stops.map(stop => stop.point)),
-    subjects: [...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data)],
+    subjects: [...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, stations) : [])],
     /** Nothing that stands or drives in a street comes between an eye and what it looks at. */
     keepClear(eye, target) {
       traffic.keepClear(eye, target);
