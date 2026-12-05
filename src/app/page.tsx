@@ -2,7 +2,8 @@ import Link from '@/shared/ui/Link'
 import type { ReactNode } from 'react'
 import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { CourseBoard, Steps } from '@/entities/quest/board'
-import { byListing, CourseFacts, CourseMap, courseMinutes, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
+import { byListing, CourseFacts, CourseMap, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
+import { courseFacts } from '@/entities/quest/course-facts'
 import { CoursePicker, type ListedCourse } from '@/entities/quest/course-picker'
 import { walkedCourses } from '@/entities/quest/journey.server'
 import { MissionMap } from '@/entities/quest/mission-map'
@@ -112,7 +113,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
 }
 
 function listedCourse(course: { id: string; title: string | null; places: number }) {
-  return { id: course.id, ...courseSpot(course.title), minutes: courseMinutes(course.title, course.places) }
+  return { id: course.id, ...courseSpot(course.title), minutes: courseFacts(course.title, course.places).minutes }
 }
 
 function CourseCard({ course, children }: { course: { id: string; title: string | null }; children: ReactNode }) {

@@ -8,7 +8,8 @@ import { EnterRace } from '@/features/race-friends'
 import { QuestOfferPanel } from '@/features/start-quest'
 import { CourseBoard } from '@/entities/quest/board'
 import { courseBoards } from '@/entities/quest/course-boards'
-import { CourseFacts, courseMapFile, courseName, courseShareImage, courseSpot, courseSummary, HowTo } from '@/entities/quest/course'
+import { CourseFacts, courseMapFile, courseName, courseShareImage, courseSpot, HowTo } from '@/entities/quest/course'
+import { coursePath, courseSummary } from '@/entities/quest/course-facts'
 import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { courseJourney, currentEdition, offeredSpot, sharedCourse } from '@/entities/quest/journey.server'
 import { gameMapAt } from '@/entities/quest/game-map'
@@ -33,7 +34,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const runId = await params.then(item => requireUuid(item.runId)).catch(() => undefined)
   const course = runId && await sharedCourse(runId).catch(() => undefined)
   if (!runId || !course) return { title: '코스', robots: { index: false } }
-  const description = courseSummary(course.title, course.places), path = '/runs/' + runId
+  const description = courseSummary(course.title, course.places), path = coursePath(runId)
   return { title: course.title, description, alternates: { canonical: path }, ...((await searchParams).with ? { robots: { index: false } } : {}),
     openGraph: { title: course.title, description, url: path, images: courseShareImage(course.title), siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' } }
 }
@@ -109,7 +110,7 @@ async function intro(runId: string, accountId: string | null, code: string | nul
   const name = courseName(course), { start } = courseSpot(name), map = start && gameMapAt(start, { run: runId })
   return <section className="sheet run">
     <JsonLd data={{ '@type': 'TouristTrip', name, description: courseSummary(course.title, course.places), itinerary: { '@type': 'ItemList', numberOfItems: course.places },
-      ...(origin && { url: origin + '/runs/' + runId, image: origin + courseShareImage(course.title).url }) }} />
+      ...(origin && { url: origin + coursePath(runId), image: origin + courseShareImage(course.title).url }) }} />
     <div className="lead">
       <CourseBoard course={course} />
       <h1>{name}</h1>
