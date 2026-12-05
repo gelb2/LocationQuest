@@ -5,6 +5,7 @@ import { serviceProvider } from '@/shared/server/provider'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { ConnectionNotice } from '@/shared/ui/ConnectionNotice'
 import { FailureReports } from '@/shared/ui/FailureReports'
+import { IconSprite } from '@/shared/ui/Icon'
 import { ManifestLink } from '@/shared/ui/ManifestLink'
 import { SoundToggle } from '@/shared/ui/SoundToggle'
 import './styles.css'
@@ -23,6 +24,7 @@ export const viewport: Viewport = { themeColor: '#172c31', viewportFit: 'cover' 
 export default function Layout({ children }: { children: ReactNode }) {
   return <html lang="ko">
     <body>
+      <IconSprite />
       <a className="skip" href="#main">본문으로 이동</a>
       <header className="top">
         <Link className="logo" href="/">LocationQuest</Link>
