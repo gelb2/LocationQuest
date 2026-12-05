@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
-import { checkIndex, tileFrame, tileName, tileOf } from './mapped/tile-index.js';
+import { areaNamer, checkIndex, tileFrame, tileName, tileOf } from './mapped/tile-index.js';
 import { tileLayers } from './mapped/load-tiles.js';
 
 const root = new URL('../public/tiles/', import.meta.url);
@@ -80,4 +80,15 @@ test('a WGS84 position lands on its EPSG:5186 point anywhere on the tiles, and p
   const live = livePlaces(data, spot, onTiles);
   assert.equal(frame.at(...live.mission.point), '5_24');
   assert.equal(live.locate({ latitude: 35, longitude: 129 }), false);
+});
+
+test('every part of every tile names its neighbourhood: a course region in its frame, a dong in the city, nothing outside', () => {
+  const areas = JSON.parse(readFileSync(new URL('areas.json', root)));
+  assert.deepEqual(Object.keys(areas.tiles).sort(), Object.keys(index.tiles).sort());
+  for (const [id, row] of Object.entries(areas.tiles)) assert.ok(row.length === areas.cells ** 2 && [...row].every(digit => areas.names[parseInt(digit, 36)] !== undefined), id);
+  const frame = tileFrame(index, 'gyeongan'), named = areaNamer(areas, frame);
+  assert.equal(named(0, 0), '경안천 수변');
+  assert.equal(named(...frame.point(127.1751579, 37.3468404)), '능평동');
+  assert.equal(named(...frame.point(127.10, 37.40)), '', 'Seongnam, past the city boundary');
+  assert.equal(named(1e6, 1e6), '', 'no tile');
 });

@@ -2832,7 +2832,8 @@
   "commands": [
    "build_tiles.py <원자료 폴더> --day 2026-12-06 --output <새 폴더> [--all] --fetch --cover <ESA WorldCover N36E126>",
    "cp -R <새 폴더> public/tiles",
-   "build_tiles.py <원자료 폴더> --day 2026-12-06 --record --cover <ESA WorldCover N36E126>"
+   "build_tiles.py <원자료 폴더> --day 2026-12-06 --record --cover <ESA WorldCover N36E126>",
+   "build_tiles.py <원자료 폴더> --day 2026-12-06 --areas"
   ]
  }
 }
