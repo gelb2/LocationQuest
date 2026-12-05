@@ -2,16 +2,22 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { areaIndex } from './mapped/area-index.js';
+import { bridgeSites } from './mapped/bridge-sites.js';
+import { withHalls } from './mapped/halls.js';
 import { regions } from './mapped/regions.js';
 import { shotsIn } from './mapped/shots.js';
 import { stopSites } from './mapped/stop-sites.js';
 import { nearShot } from './world-real/director.js';
 import { Parts } from './world-real/parts.js';
 import { stopSubjects } from './world-real/bus-stops.js';
+import { civicPlans } from './world-real/civic.js';
+import { hanokPlans } from './world-real/hanok.js';
+import { pocketPlans } from './world-real/pocket-parks.js';
+import { groundSampler } from './mapped/spatial.js';
 
 function scene(id) {
   const base = new URL('../public/data/' + id + '/', import.meta.url), files = readdirSync(base), layer = name => JSON.parse(readFileSync(new URL(files.find(file => file.startsWith(name + '-')), base), 'utf8')).data;
-  return { manifest: JSON.parse(readFileSync(new URL('manifest.json', base), 'utf8')), street: layer('street'), structures: layer('structures'), mobility: layer('mobility'), vegetation: layer('vegetation') };
+  return withHalls({ manifest: JSON.parse(readFileSync(new URL('manifest.json', base), 'utf8')), street: layer('street'), structures: layer('structures'), mobility: layer('mobility'), vegetation: layer('vegetation'), surface: layer('surface'), elevation: layer('elevation') });
 }
 
 test('the map knows the name and the sign number of every place a course photographs', { skip: !existsSync(new URL('../../db/places/', import.meta.url)) }, async () => {
@@ -31,6 +37,32 @@ test('every photographed bus stop stands off the road and outside the buildings,
       assert.ok(!built(...at) && !road(...at), id + ' ' + name);
     }
   }
+});
+
+test('every photographed place has its own subject, and nothing recorded stands in it', () => {
+  const left = new Set(JSON.parse(readFileSync(new URL('./mapped/shots.json', import.meta.url), 'utf8')).map(([, , kind, name]) => kind + ' ' + name).filter(place => !place.startsWith('버스정류장')));
+  for (const { id } of regions) {
+    const data = scene(id), ground = groundSampler(data.elevation), built = areaIndex([...data.structures.buildings, ...data.surface.water]), wet = areaIndex(data.surface.water), found = [];
+    for (const { name, run, runs, deck } of bridgeSites(data)) {
+      found.push('다리 ' + name);
+      assert.equal(runs.length, 2, name);
+      assert.ok(Math.abs(run.length - deck.lengthM) < deck.lengthM * .45, name + ' ' + run.length);
+      // The brook or river comes out below the rail that carries the name.
+      assert.ok(Array.from({ length: Math.ceil(run.length) }, (_, far) => [0, 1].map(axis => run.a[axis] + run.along[axis] * far + run.out[axis] * 3)).some(spot => wet(...spot)), name);
+    }
+    for (const { name, point, court } of pocketPlans(data)) {
+      found.push('공원 ' + name);
+      assert.ok(court || !built(...point), name);
+    }
+    for (const { kind, name, height } of civicPlans(data, ground)) {
+      found.push(kind + ' ' + name);
+      assert.ok(height > 3, name);
+    }
+    for (const { kind, name } of hanokPlans(data, ground)) found.push(kind + ' ' + name);
+    for (const place of found) left.delete(place);
+  }
+  // The rock, the memorial and two parks with a name stone need nothing but their place.
+  assert.deepEqual([...left].sort(), ['공원 청석공원', '공원 태전 한아람공원', '기념물 현충탑', '바위 곤지암 바위']);
 });
 
 test('a part is a closed solid whose faces look outwards', () => {

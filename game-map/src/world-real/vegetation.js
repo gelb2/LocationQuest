@@ -147,9 +147,9 @@ export function makeTrees(group, renderer, rowsOfTrees, compact) {
 
   let depth = 36;
   return {
-    /** How far the eye is from what it looks at. Trees behind that place stay. */
+    /** How far the eye is from what it looks at. Trees well behind that place stay. */
     keepClear(away = 36) {
-      depth = Math.min(36, away - 3);
+      depth = Math.min(36, away + 1.5);
       nearTrees.z = 0;
     },
     dispose() { target.dispose(); far.customDepthMaterial.dispose(); },

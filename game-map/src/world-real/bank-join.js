@@ -28,13 +28,13 @@ export function bankStations(a, b, ground, levelAt) {
 function brookWalls(group, data, ground, level, material) {
   const batch = new GeometryBatch(), natural = areaIndex(data.surface.riverZone ?? []), held = embanked(data);
   for (const brook of [true, false]) for (const { a, b } of shoreline(data.surface.water.filter(water => isBrook(water) === brook), data.manifest.bounds)) {
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.ceil(length / 5), middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.ceil(length / (brook ? 5 : 1.1)), middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     if (length < .3 || (natural(...middle) || !brook) && !held(...middle)) continue;
     const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
     for (let piece = 0; piece < count; piece++) {
-      const wall = wallFrame(at(piece / count), at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0), foot = level(x, z), [bx, , bz] = wall.at(wall.length / 2, 0, brook ? 0 : 2.6), top = Math.max(ground(x, z), ground(bx, bz), ground(...at(piece / count)), ground(...at((piece + 1) / count))) + .16;
+      const wall = wallFrame(at(piece / count), at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0), foot = level(x, z), [bx, , bz] = wall.at(wall.length / 2, 0, brook ? 0 : 1), top = Math.max(ground(x, z), ground(bx, bz), ground(...at(piece / count)), ground(...at((piece + 1) / count))) + .16;
       // A street beside a photographed bridge stands on a quay where it meets the river.
-      if (brook || top - foot > 2.4) relief(batch, wall, -.2, wall.length + .2, foot - .9, top, -.55, -.1);
+      if (brook || top - foot > 2.4) relief(batch, wall, brook ? -.2 : 0, wall.length + (brook ? .2 : 0), foot - .9, top, -.55, -.1);
     }
   }
   const mesh = addBatch(group, batch, material);

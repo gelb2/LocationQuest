@@ -59,6 +59,29 @@ export function drawPost(sheet, { kind, point: [x, z], toRoad = [0, 1], heightM 
   }
 }
 
+const tiles = ink('#4d5660'), ridge = ink('#b9b5a6'), vine = ink('#5d8f45'), wisteria = ink('#9a78cf'), boulder = ink('#a39886'), juniper = ink('#2f5a35'), seatWood = ink('#b07c46');
+/** The thing a course photographs in a park, and the split rock with its tree. They stand a little south of the marker. */
+export function drawSpot(sheet, { kind, thing, point: [x, north] }) {
+  const { metres } = sheet, z = north + 5, y = sheet.ground(x, z), [cx, cy] = sheet.project(x, z, y).map(Math.round), px = value => Math.max(1, Math.round(value / metres)), up = value => Math.round(value * sheet.lift);
+  if (metres > 1) return;
+  if (kind === '바위') {
+    const heap = (dx, wide, tall) => { for (let col = -wide; col <= wide; col++) { const high = Math.round(tall * Math.sqrt(1 - (col / (wide + .5)) ** 2)); for (let row = 0; row <= high; row++) sheet.put(cx + dx + col, cy - row, y + 1, boulder, 6 + row / high * 4 - (col > 0 ? 1.4 : 0) + (dot(col + dx, row) > 190 ? -1 : 0)); } };
+    heap(px(-4), px(2), up(2));
+    heap(px(2), px(3), up(3.4));
+    for (let row = 0; row < up(7); row++) { const wide = px(1.9) * Math.sin(Math.PI * Math.min(1, (row + 1.5) / (up(7) + 1))) ** .6; for (let col = -Math.round(wide); col <= wide; col++) sheet.put(cx + px(1) + col, cy - up(2.6) - row, y + 4 + row / sheet.lift, juniper, 5.6 + row / up(7) * 3 - col / wide * 1.6 + (dot(col, row) > 170 ? 1.4 : 0)); }
+  } else if (thing === '파고라' || thing === '정자') {
+    const hall = thing === '정자', wide = px(hall ? 3.4 : 3.1), deep = up(hall ? 2.4 : 1.2) + px(1.4), tall = up(2.4);
+    for (const side of [-1, 1]) for (let row = 0; row <= tall; row++) sheet.put(cx + side * (wide - 1), cy - row, y + 1, hall ? red : ridge, 7);
+    for (let row = 0; row <= deep; row++) {
+      const half = hall ? Math.round(wide * (1 - row / (deep + 2) * .92)) : wide;
+      for (let col = -half; col <= half; col++) sheet.put(cx + col, cy - tall - row, y + 3 + row * .1, hall ? tiles : dot(cx + col, row) > 200 ? wisteria : vine, (hall ? 7.4 : 7) - col / half * 1.6 + (row === 0 ? -2 : 0) + (hall && Math.abs(col) === half ? 3 : 0));
+    }
+  } else if (thing === '벤치' || thing === '미세먼지 안내판') {
+    for (const side of [-1, 1]) for (let col = 0; col < px(1.8); col++) { sheet.put(cx + side * px(1.6) + col - (px(1.8) >> 1), cy, y + .6, seatWood, 9); sheet.put(cx + side * px(1.6) + col - (px(1.8) >> 1), cy - 1, y + .9, seatWood, 7); }
+    if (thing !== '벤치') for (let row = 0; row < up(3); row++) for (let col = 0; col <= px(.8); col++) sheet.put(cx + col, cy - row, y + 1 + row / sheet.lift, row > up(1) && (row + col) % 3 === 0 ? [green, yellow, red][row % 3] : plate, 7.5);
+  }
+}
+
 const walls = { garden_wall: [1.7, brick, 1.3], retaining_wall: [1.9, pier, 1.3], revetment: [1.4, pier, 1.3], median: [1, rail, 1], fence: [1.1, rail, .7], city_wall: [4.4, stone, 9] };
 /** Walls along a path. The fortress wall keeps its battlements at every step of the zoom. */
 export function drawFence(sheet, { role, path }) {

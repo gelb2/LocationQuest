@@ -30,20 +30,29 @@
 
 ## 촬영 지점의 모습
 
-3D 지도는 촬영 지점 96곳을 둘레의 건물보다 자세히 그린다. 표지판에는 [장소 목록](../game-map/src/mapped/shots.json)의 이름과 정류장 번호를 쓴다. 노선 번호, 시각표와 안내문은 읽히지 않는 무늬로 둔다. 장소가 바뀌면 `node game-map/tools/shots.mjs`로 목록을 다시 만든다.
+3D 지도는 촬영 지점 93곳에서 미션이 찍으라고 한 물건을 둘레보다 자세히 그린다. 표지판에는 [장소 목록](../game-map/src/mapped/shots.json)의 이름과 정류장 번호를 쓴다. 노선 번호, 시각표와 안내문은 읽히지 않는 무늬로 둔다. 장소가 바뀌면 `node game-map/tools/shots.mjs`로 목록을 다시 만든다. 공원은 목록의 마지막 칸에 적힌 물건을 그린다.
 
 | 종류 | 자료로 확인한 것 | 표현값 |
 | --- | --- | --- |
-| 정류장 84곳 | 이름, 번호, 위치, 길의 방향, 보도의 폭 | 쉘터 두 가지, 의자, 도착 안내기와 노선 안내판의 그림, 화분, 자전거, 사람. 보도가 좁으면 기둥 표지만 세운다. |
-| 우체국, 행정복지센터, 도서관, 터미널 | 이름, 건물의 외곽과 촬영 지점에 가까운 벽 | 정문, 차양, 계단, 경사로, 벽돌과 창, 태극기, 우체통 |
-| 성문 4곳, 한남루, 청량당 | 외곽, 성문 네 곳의 홍예 높이와 너비, 현판의 글자 | 돌의 크기, 문루의 칸과 높이, 깃발. 북문은 현판을 확인하지 못해 달지 않았다. |
-| 현충탑, 청석공원 | 이름, 위치, 가까운 길 | 탑과 표지석의 모양 |
+| 정류장 40곳 | 이름, 번호, 위치, 길의 방향, 보도의 폭 | 쉘터 두 가지, 의자, 도착 안내기와 노선 안내판의 그림, 화분, 자전거, 사람. 보도가 좁으면 기둥 표지만 세운다. |
+| 다리 14곳 | 이름, 외곽, 길이와 폭, 난간의 높이 13곳, 경간 수 6곳 | 난간의 모양과 화분, 이름을 새긴 돌과 그 자리, 교대와 날개벽, 경간 수가 없는 8곳의 교각. 선린교는 난간의 높이도 표현값이다. 소하천의 수면은 다리 밑이 보이게 3m 아래로 낮춘다. 지월아치교에 아치가 있는지는 확인하지 못해 그리지 않았다. |
+| 공원 8곳 | 이름, 위치, 찍을 물건의 이름. 농구장은 외곽과 방향 | 파고라, 정자, 벤치, 미세먼지 안내판과 농구대의 모양, 나무와 바닥. 안내판에는 `미세먼지`만 쓴다. |
+| 행정복지센터, 도서관, 체육관, 문화센터, 가족센터, 박물관, 보건진료소, 우체국, 터미널 | 이름, 건물의 외곽과 촬영 지점에 가까운 벽 | 정문, 차양, 계단, 경사로, 벽과 창, 태극기, 문 앞의 물건 |
+| 마을회관과 복지회관 5곳 | 이름, 건물의 외곽과 벽 | 정문, 평상, 확성기, 벽의 색 |
+| 곤지암 바위 | 두 덩이로 갈라진 바위, 바위 틈의 향나무, 받침대와 낮은 울타리. [사진](https://commons.wikimedia.org/wiki/File:Gonjiam.jpg) | 크기와 안내석 |
+| 곤지암역 1번 출구 | 출구의 위치, 표지판의 글자, 노란 기둥과 초록 유리. [사진](https://commons.wikimedia.org/wiki/File:Gonjiam_Station_Exit_1.jpg) | 크기, 기둥의 수, 위층의 유리 |
+| 성문 4곳, 한남루, 청량당, 침괘정 | 외곽, 성문 네 곳의 홍예 높이와 너비, 현판의 글자. 침괘정의 높은 마루와 청록색 문. [국가유산청 사진](https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=21,00050000,31) | 돌의 크기, 문루의 칸과 높이, 깃발, 침괘정의 칸 수. 북문은 현판을 확인하지 못해 달지 않았다. |
+| 현충탑, 청석공원, 태전 한아람공원 | 이름, 위치, 가까운 길 | 탑과 표지석의 모양 |
 
-홍예의 치수는 [광주시 남한산성 안내](https://www.gjcity.go.kr/tour/contents.do?mId=0101010100)를 따른다. 벽돌 여장, 흰 마루와 현판의 글자는 위키미디어 공용의 [남문](https://commons.wikimedia.org/wiki/File:Namhansanseong_South.jpg), [동문](https://commons.wikimedia.org/wiki/File:Namhansanseong_eastgate.jpg), [서문](https://commons.wikimedia.org/wiki/File:남한산성_서문_(2).jpg), [한남루](https://commons.wikimedia.org/wiki/File:한남루_(2).jpg) 사진에서 구조만 확인했다.
+홍예의 치수는 [광주시 남한산성 안내](https://www.gjcity.go.kr/tour/contents.do?mId=0101010100)를 따른다. 다리의 난간 높이와 경간 수는 [광주시 교량 자료](https://www.data.go.kr/data/15120675/fileData.do)의 값이다. 벽돌 여장, 흰 마루와 현판의 글자는 위키미디어 공용의 [남문](https://commons.wikimedia.org/wiki/File:Namhansanseong_South.jpg), [동문](https://commons.wikimedia.org/wiki/File:Namhansanseong_eastgate.jpg), [서문](https://commons.wikimedia.org/wiki/File:남한산성_서문_(2).jpg), [한남루](https://commons.wikimedia.org/wiki/File:한남루_(2).jpg) 사진에서 구조만 확인했다.
 
-정류장은 5~12m, 건물 정문은 12~22m, 성문은 20~32m 떨어진 사람 눈높이에 선다. 표지판과 주인공의 모서리가 건물, 나무, 성벽, 언덕에 가리지 않는 방향을 고르고 해가 앞면을 비추는 쪽을 먼저 쓴다. 앞을 가로막는 전봇대·가로등과 그 차로의 자동차는 그 자리에 있는 동안 그리지 않는다. 선택 표시의 고리와 마름모도 숨긴다. [자리 고르기](../game-map/src/world-real/director.js)
+건물 자료에 아직 없는 촬영 지점 세 곳은 [따로 적은 외곽](../game-map/src/mapped/halls.json)으로 2D와 3D에 함께 그린다. 신현행정문화체육센터와 태전국민체육센터의 외곽은 OpenStreetMap에서 왔다. 송정동 소규모체육관의 외곽과 세 건물의 높이는 표현값이다.
 
-작은 물건은 모서리를 깎은 상자와 둥근 막대로 짜 맞추고 색·거칠기·금속성을 꼭짓점에 담아 재질 하나로 그린다. 가까이 가야 모양을 만들고, 멀어지면 단순한 모양으로 바꾼다. [부품](../game-map/src/world-real/parts.js) · [정류장](../game-map/src/world-real/bus-stops.js) · [정문](../game-map/src/world-real/civic.js) · [성문](../game-map/src/world-real/hanok.js) · [탑과 공원](../game-map/src/world-real/grounds.js)
+정류장은 5~12m, 건물 정문은 8~22m, 공원은 7~15m, 다리는 10~23m, 성문은 20~32m 떨어진 사람 눈높이에 선다. 표지판과 주인공의 모서리가 건물, 나무, 성벽, 언덕에 가리지 않는 방향을 고르고 해가 앞면을 비추는 쪽을 먼저 쓴다. 다리는 이름, 난간, 물이 함께 보이는 쪽에 서고 물 위나 가파른 비탈에는 서지 않는다. 앞을 가로막는 나무·전봇대·가로등과 그 차로의 자동차는 그 자리에 있는 동안 그리지 않는다. 선택 표시의 고리와 마름모도 숨긴다. [자리 고르기](../game-map/src/world-real/director.js)
+
+작은 물건은 모서리를 깎은 상자와 둥근 막대로 짜 맞추고 색·거칠기·금속성을 꼭짓점에 담아 재질 하나로 그린다. 가까이 가야 모양을 만들고, 멀어지면 단순한 모양으로 바꾼다. [부품](../game-map/src/world-real/parts.js) · [정류장](../game-map/src/world-real/bus-stops.js) · [정문](../game-map/src/world-real/civic.js) · [다리](../game-map/src/world-real/crossings.js) · [작은 공원](../game-map/src/world-real/pocket-parks.js) · [곤지암](../game-map/src/world-real/gonjiam.js) · [성문](../game-map/src/world-real/hanok.js) · [탑과 공원](../game-map/src/world-real/grounds.js)
+
+2D 지도는 파고라, 정자, 벤치, 안내판과 곤지암 바위를 픽셀 그림으로 찍고, 촬영 지점의 앞에는 나무를 세우지 않는다. [2D 그림](../game-map/src/pixel-real/furniture.js)
 
 ## 카메라와 장면 복구
 
