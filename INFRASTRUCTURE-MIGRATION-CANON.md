@@ -58,6 +58,40 @@ node scripts/apply-migrations.mjs --sql lq_web lq_inspector <적용된 판본>
 3. DB와 사진을 [백업](#로컬-사진-백업과-복원)한다.
 4. Vercel 프로젝트의 로그인 보호를 끈다.
 
+## 지도 조각 전달
+
+**게임 지도 자료는 앱과 같은 Vercel 정적 배포에 둔다.** 같은 출처라 CORS·CSP·로그인 보호가 앱과 같고, 지도 코드와 자료 판본이 한 배포로 함께 바뀐다. 따로 저장소를 두지 않는다. 자료의 내용과 형식은 [지형 데이터 정본](design/TERRAIN-DATA-CANON.md)이 정하고, 이 절은 주소·캐시·압축·배포 크기를 정한다.
+
+| 파일 | 주소 | 응답의 `Cache-Control` |
+| --- | --- | --- |
+| 레이어 | `/game-map/<data\|rings\|tiles>/<구역 또는 조각 ID>/<레이어>-<12자리>.json`과 같은 이름에 `.gz`를 붙인 압축본 | `public, max-age=31536000, immutable` |
+| 지도 스크립트 | `/game-map/assets/<이름>-<8자리>.js`, `.css` | 같음 |
+| 이름이 고정된 파일 | `index.html`, `manifest.json`, 조각 목록 | Vercel 기본값 `public, max-age=0, must-revalidate`. 열 때마다 ETag로 물어 바뀌지 않았으면 304를 받는다. |
+
+- 12자리는 압축하기 전 내용의 SHA-256 앞 12자리 소문자 16진수다. 조각 ID와 레이어 이름은 소문자·숫자·`_`·`-`만 쓴다. 이름이 내용을 따르지 않는 파일에는 `immutable`을 붙이지 않는다. [응답 헤더](next.config.mjs)
+- 바뀌지 않은 조각은 배포가 바뀌어도 이름이 같아 Vercel 캐시와 휴대폰 캐시가 그대로 쓰인다. 바뀐 조각만 새 이름으로 받는다.
+- 조각마다 고정 이름의 목록을 두지 않고 광주시 조각 목록 하나에 조각별 레이어 이름·해시·크기를 적는다. 휴대폰은 지도를 열 때 그 목록 하나만 다시 묻는다.
+- 지도를 연 채 새 배포가 나가면 바뀐 조각의 옛 이름은 404가 된다. 지도는 조각 목록을 다시 받아 새 이름으로 요청한다.
+- Vercel은 JSON을 요청의 `Accept-Encoding`에 따라 gzip이나 br로 압축해 보낸다. 아래 스크립트 한 파일에서 Vercel이 보낸 크기와 미리 만든 gzip 9의 차이는 2% 안쪽이었다.
+- [릴리스 스크립트](.agents/team/release.sh)는 올릴 파일이 `LQ_DEPLOY_LIMIT_MB`(기본 300MB)나 `LQ_DEPLOY_LIMIT_FILES`(기본 15,000개, Vercel CLI의 상한)를 넘으면 main 병합 전에 멈춘다.
+
+2026-12-05에 잰 값이다.
+
+| 항목 | 값 |
+| --- | --- |
+| 운영 주소의 응답 | 첫 화면, 게임 지도, 레이어 파일 모두 Vercel 로그인으로 302, `cache-control: no-store, max-age=0`, 서울 엣지(`icn1`). 로그인 없이 정적 파일의 헤더를 읽을 수 없다. |
+| 같은 플랫폼의 공개 정적 사이트(3D 원본 OPEN CRAB)의 해시 붙은 스크립트 | `cache-control: public, max-age=0, must-revalidate`, `content-encoding: br`, `x-vercel-cache: HIT`, `icn1`. ETag로 다시 물으면 304가 맥미니에서 19~24ms에 왔다. 812,793바이트를 br 251,634바이트, gzip 248,629바이트로 보냈다. 맥에서 압축하면 br 품질 4가 244,466, gzip 6이 247,350, gzip 9가 246,823바이트다. |
+| 구역 11곳(85.8km², 구역과 둘레 파일 154개) | 원본 36.7MB, gzip 9 8.3MB, br 11 6.1MB. 1km²당 원본 0.13MB(남한산성)~0.79MB(경안천) |
+| 광주시 전체 추정(1km² 조각 404개, 건물 81,896채) | 구역 11곳에서 맞춘 식(1km²당 73KB + 건물 한 채당 1.06KB, 구역별 오차 최대 24%)으로 원본 116MB, gzip 27MB, br 20MB. 조각 하나에 레이어 6개면 파일 약 2,400개 |
+| 지금 올리는 양 | 마지막 운영 배포 39MB. 그래픽 작업 폴더(둘레 800m 판) 64.8MB·1,541개, 그중 구역 16.7MB, 둘레 19.9MB, 수집 추출본(`game-map/geodata/source`) 13.9MB |
+
+광주시 전체를 올리면 약 145MB(조각 116MB와 지도 밖 파일 28MB)이고 추출본이 늘면 더 커진다. Vercel CLI는 Hobby에서 100MB, Pro에서 1GB까지 받는다. [Vercel 한도](https://vercel.com/docs/limits) Hobby는 하루 한 번보다 잦은 예약 작업이 있으면 배포를 거절하는데 매시 예약 작업이 있는 배포가 READY이므로 지금 팀은 Pro나 Pro 체험판이다. 요금제 화면은 열지 않았다. 체험판은 14일 뒤 결제 수단이 없으면 Hobby로 돌아간다. [Pro 체험판](https://vercel.com/docs/plans/pro-plan/trials) 정적 파일 요청과 304도 CDN 요청 수에 들어가고 Hobby는 한 달 100만 건까지다. [CDN 사용량](https://vercel.com/docs/manage-cdn-usage) `immutable`이 없으면 다시 여는 휴대폰도 파일마다 304를 받으러 요청한다.
+
+Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다.
+
+1. 저장소의 조각을 `.json.gz`만 둔다. 광주시 전체 약 27MB다. `DecompressionStream`이 없는 브라우저(iOS 16.4 미만)는 지도를 열지 못한다.
+2. 그래도 넘으면 조각을 Vercel Blob 공개 저장소로 옮긴다. 읽기는 비밀값 없는 공개 주소로, 쓰기는 조정자의 게시 단계에서만 한다. 같은 이름·캐시 규칙을 쓰고, CSP가 있는 화면은 `connect-src`에 그 주소를 더한다.
+
 ## 2. 첫 운영 방식과 공급사 의존성
 
 - **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 예약 실행은 만료 상태 정리·수입·백로그 처리에 사용한다. Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)

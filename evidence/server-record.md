@@ -313,3 +313,30 @@ DB가 유휴 연결을 끊으면 연결 풀의 오류를 받는 코드가 없어
 | 고친 점검, 바닥마다 삼각형 하나를 뺀 지도 | 624 실패(면적 차이) |
 
 바닥 지물의 삼각형 수와 면적은 `indices`가 있던 때 기록한 [결과](audit-map-results.ndjson)와 모두 같았다. 다른 줄은 graphics가 바꾼 나무 291그루의 가지 수(3개 → 7~9개)뿐이어서 결과 파일을 새로 만들었다. `npm run check:audit`이 다시 통과한다. 이 점검은 배포 검사(`check:web`)에 들어 있지 않아 실패가 드러나지 않았다.
+
+## 운영 DB 마이그레이션 035 적용
+
+2026-12-05. 조정자가 [마이그레이션 035](../db/migrations/035_skip_places.sql)(장소 건너뛰기)를 Neon SQL 편집기로 운영 DB에 적용했다.
+
+| 확인 | 적용 전 | 적용 후 |
+| --- | --- | --- |
+| DB 판본 | 34 | 35 |
+| `quest_issues` | 1행, 허용 상태 밖 0행 | 1행(그대로) |
+| `quest_skips` | 없음 | `lq_web`에 SELECT |
+| `skip_quest(uuid,uuid,text)` | — | `lq_web`에 EXECUTE |
+
+`LQ_TEAM_STATE=… bash .agents/team/unhold.sh 35`로 배포했다(PR #176). 저장소로 옮긴 팀 스크립트로 한 첫 배포다. 배포는 READY, 올린 크기는 39MB였다. `/api/health`가 200을 주고 database·storage·schema·photos가 모두 true였다.
+
+## 지도 조각 전달과 캐시
+
+2026-12-05. graphics가 광주시 전체를 1km 조각으로 바꾸기 전에 전달 방식을 정했다. 자료는 앱과 같은 Vercel 정적 배포에 두고, 이름에 내용 해시가 붙은 파일은 1년 동안 다시 묻지 않게 했다. 결정, 잰 값, 추정과 요금제별 한도는 [인프라 정본](../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)에 있다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| [응답 헤더](../next.config.mjs): `/game-map/<data\|rings\|tiles>/<ID>/<레이어>-<12자리>.json(.gz)`와 Vite 스크립트 `<이름>-<8자리>.js·css`에 `public, max-age=31536000, immutable` | 로컬 `next start`에서 레이어와 스크립트는 `immutable`, `manifest.json`·`index.html`·`footbridge.glb`는 `public, max-age=0`. 없는 해시 이름은 404에 `private, no-cache, no-store`라 1년 동안 남지 않는다. Vercel에서는 재지 않았다. |
+| [릴리스 스크립트](../.agents/team/release.sh): 올릴 파일이 `LQ_DEPLOY_LIMIT_FILES`(기본 15,000개, Vercel CLI 상한)를 넘어도 main 전에 멈추고, 큰 폴더마다 파일 수를 보여 준다 | [시험](../verification/check_team_release.py)에 파일 30개·상한 25개를 넣었다. 고치기 전 스크립트는 main 병합과 배포까지 갔고, 고친 뒤에는 멈추고 `30 files public/tiles`를 보여 줬다. |
+| [운영 확인 도구](../.agents/team/tools/live.py)가 경안천 건물 레이어와 매니페스트의 `Cache-Control`을 출력한다 | 같은 스크립트를 로컬 서버의 헤드리스 Chrome에서 실행해 `200 structures-3893e2d2ebc6.json public, max-age=31536000, immutable \| manifest public, max-age=0`을 받았다. |
+
+운영 주소는 모든 경로가 Vercel 로그인으로 302를 줘서 정적 파일의 헤더를 읽지 못했다. 로그인 우회는 하지 않았다. 조정자가 다음 배포 뒤 `live.py`를 실행하면 운영의 레이어 헤더가 나온다.
+
+광주시 전체 크기는 [지도 크기 추정](../verification/measure-map-size.mjs)을 graphics 작업 폴더의 둘레 800m 판(7671c3a, 구역 11곳 85.8km²)에 돌린 값이다. 둘레가 들쭉날쭉한 develop 판에 돌리면 구역별 오차가 59%여서 쓰지 않았다.
