@@ -4,7 +4,7 @@ import { courseSpot } from '@/entities/quest/course'
 import { cityMap, courseRegions } from '@/entities/quest/course-notes'
 import { album } from '@/entities/quest/journey.server'
 import { FoundPhoto } from '@/entities/quest/place-still'
-import { questStateLabel } from '@/entities/quest/contract'
+import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { cityPlace, Fog } from '@/entities/quest/fog'
 import { RecordCard } from '@/entities/quest/record'
 import { claimedPoints, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
@@ -24,7 +24,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const [profile, points, record, quests, found, courses, roles] = actor ? await Promise.all([accountProfile(actor.accountId),
     claimedPoints(actor.accountId), participantRecord(actor.accountId), participantQuests(actor.accountId), album(actor.accountId),
     participantCourses(actor.accountId), readOperatorRoles(actor.accountId)]) : [null, 0, undefined, [], [], [], []]
-  const stamped = new Set(courses.filter(course => course.places > 0 && course.done >= course.places).map(course => courseSpot(course.title).region))
+  const stamped = new Set(courses.filter(course => courseFinished(course.places, course.done, course.skipped)).map(course => courseSpot(course.title).region))
   const config = webSignInConfig()
   const { sns } = await searchParams
   const provider = config && (snsNames[config.snsType] ?? 'SNS')

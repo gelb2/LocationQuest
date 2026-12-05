@@ -1,6 +1,7 @@
 import Link from '@/shared/ui/Link'
 import { headers } from 'next/headers'
 import { accountProfile } from '@/entities/account/web.server'
+import { placeSkips } from '@/entities/quest/web.server'
 import { OperatorCodeForm } from '@/features/operator-accounts'
 import { outdatedCourses } from '@/features/manage-quests/server/editions'
 import { pendingPlaceSubmissions } from '@/features/manage-places/web.server'
@@ -15,10 +16,11 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
   const config = webSignInConfig()
   const canSignIn = config?.operatorAcr && new URL(config.origin).host === (await headers()).get('host')
   const roles = actor?.operatorVerified ? await readOperatorRoles(actor.accountId) : []
-  const [photos, reports, outdated] = await Promise.all([
+  const [photos, reports, outdated, skipped = []] = await Promise.all([
     actor && roles.includes('quest_reviewer') ? reviewQueue(actor.accountId) : undefined,
     roles.includes('place_admin') ? pendingPlaceSubmissions() : undefined,
     roles.includes('quest_publisher') ? outdatedCourses() : [],
+    roles.includes('place_admin') ? placeSkips() : undefined,
   ])
   const pending = actor && !actor.operatorVerified && (await readOperatorRoles(actor.accountId)).length > 0
     ? await accountProfile(actor.accountId) : undefined
@@ -29,7 +31,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     {roles.length > 0 && <ul className="operator-list operator-menu">
       {photos && <li><Link href="/admin/submissions">사진 심사</Link>{photos.length > 0 && <strong>{photos.length === 25 ? '25건 이상' : photos.length + '건'} 대기</strong>}</li>}
       {reports && <li><a href="/admin/places">장소 관리</a>{reports.length > 0 && <strong>제보 {reports.length}건 대기</strong>}</li>}
-      {reports && <li><Link href="/admin/outcomes">현장 결과</Link></li>}
+      {reports && <li><Link href="/admin/outcomes">현장 결과</Link>{skipped.length > 0 && <strong>건너뛴 장소 {skipped.length}곳</strong>}</li>}
       {reports && <li><Link href="/admin/failures">현장 오류</Link></li>}
       {(roles.includes('quest_editor') || roles.includes('quest_publisher')) && <li><Link href="/admin/quests">코스 관리</Link>{outdated.length > 0 && <strong>완주할 수 없는 코스 {outdated.length}개</strong>}</li>}
       {(roles.includes('quest_publisher') || roles.includes('super_admin')) && <li><Link href="/admin/programs">프로그램과 참가자</Link></li>}

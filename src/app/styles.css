@@ -244,7 +244,7 @@ progress::-moz-progress-bar { background: #fac84d; }
 .state.approved::before { content: "✓ "; }
 .state.needs_resubmission { color: #735114; background: #f4e8c9; }
 .state.failed { color: #8c2830; background: #f7dddd; }
-.state:is(.expired, .cancelled) { color: #475852; background: #dce4dd; }
+.state:is(.expired, .cancelled, .skipped) { color: #475852; background: #dce4dd; }
 
 /* Success */
 .quest > :is(.wide, .button) + .button { margin-top: 8px; }
@@ -291,8 +291,8 @@ progress::-moz-progress-bar { background: #fac84d; }
 .collection .approved a { position: relative; }
 .collection .approved a::after { content: "✓"; position: absolute; inset: 0 0 auto auto; padding: 1px 7px; background: #fac84d; color: #172c31; font-weight: 800; }
 .collection em { display: block; font-style: normal; color: #fac84d; }
-.collection :is(.expired, .failed, .cancelled) { background: #475852; }
-.collection :is(.expired, .failed, .cancelled) .still { filter: grayscale(1); }
+.collection :is(.expired, .failed, .cancelled, .skipped) { background: #475852; }
+.collection :is(.expired, .failed, .cancelled, .skipped) .still { filter: grayscale(1); }
 
 /* Camera */
 .capture { margin-top: 16px; }
@@ -340,6 +340,12 @@ body:has(.shooting) .top, .sheet:has(.shooting) > :not(.capture, .clock) { visib
 .account > form { margin-top: 12px; }
 summary { min-height: 48px; padding-block: 11px; }
 .remove-photos { margin-top: 12px; }
+.skip-place { margin-top: 16px; border-block-start: 1px solid #748176; }
+.skip-place fieldset { margin: 0 0 12px; padding: 0; border: 0; }
+.skip-place legend { margin-bottom: 4px; padding: 0; font-weight: 700; }
+.skip-place label { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.skip-place input { width: 22px; height: 22px; margin: 0; accent-color: #172c31; }
+.skip-place button { width: 100%; }
 .wide + .wide { margin-top: 8px; }
 .operator-history { padding-inline-start: 24px; overflow-wrap: anywhere; }
 .operator-history li { margin-block: 12px; border-block-start: 1px solid #748176; padding-block-start: 8px; }

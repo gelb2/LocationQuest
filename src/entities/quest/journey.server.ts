@@ -33,7 +33,7 @@ export async function courseJourney(accountId: string, runId: string) {
            SELECT listed.quest_identity_id FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = $2))
        ORDER BY issue.started_at, issue.issue_id`, [accountId, runId]),
   ])
-  return course && { ...course, steps, found: steps.filter(step => step.state === 'approved') }
+  return course && { ...course, steps, found: steps.filter(step => step.state === 'approved'), skipped: steps.filter(step => step.state === 'skipped').length }
 }
 
 export type FoundPlace = { issueId: string; place: string; photoId: string | null }
