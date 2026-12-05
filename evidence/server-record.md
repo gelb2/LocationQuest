@@ -511,7 +511,7 @@ PR #214로 develop에 넣었다. 그 배포의 main 릴리스는 기준 폴더�
 
 | 바꾼 것 | 확인 |
 | --- | --- |
-| 마이그레이션 041: 클라이언트·연결·승인 코드·토큰 표와 발급·확인·철회 함수. 토큰과 코드는 SHA-256만 저장하고, 웹 실행 역할은 클라이언트와 연결 표만 읽는다. | [MCP 검사](../verification/check_mcp_lab.py)가 DB의 토큰 해시가 발급한 토큰의 SHA-256과 같은지 본다. |
+| 마이그레이션 042: 클라이언트·연결·승인 코드·토큰 표와 발급·확인·철회 함수. 토큰과 코드는 SHA-256만 저장하고, 웹 실행 역할은 클라이언트와 연결 표만 읽는다. | [MCP 검사](../verification/check_mcp_lab.py)가 DB의 토큰 해시가 발급한 토큰의 SHA-256과 같은지 본다. |
 | `/.well-known/oauth-authorization-server`, `/api/oauth/register·authorize·consent·token·revoke`, `/api/me/ai-connections`. 운영에서는 `LOCATIONQUEST_MCP=on`일 때만 열린다. | 위 검사가 일회용 앱에서 발견 문서부터 SDK 조회, 철회, 끊기까지 돈다. |
 | 외부 인가 서버의 토큰 상태 조회(`LOCATIONQUEST_MCP_LAB`, `…_ISSUER`, `…_INTROSPECTION_*`)를 지웠다. | 검사의 대역 인가 서버도 지웠다. |
 | 도구 호출 상한을 프로세스 메모리에서 DB(`count_request`, 계정마다 1분 20번)로 옮겼다. 클라이언트 등록과 토큰 요청은 통신망마다 시간당 30번·600번. | 같은 검사에서 22번째 호출 전에 429가 나오고 그 뒤로 계속 429였다. |

@@ -157,4 +157,4 @@ REVOKE EXECUTE ON FUNCTION mcp_register_client(text,text,text[]), mcp_approve(uu
   mcp_exchange_code(bytea,text,text,text,text,bytea,bytea,integer,integer), mcp_refresh(bytea,text,text,bytea,bytea,integer,integer),
   mcp_token_account(bytea,text), mcp_revoke(bytea,text), mcp_disconnect(uuid,uuid) FROM PUBLIC;
 
-INSERT INTO schema_migrations (version) VALUES (41);
+INSERT INTO schema_migrations (version) VALUES (42);

@@ -64,7 +64,8 @@ GRANT SELECT ON
   place_sources, place_version_sources, place_submissions, programs, program_participations,
   quest_issues, quest_missed_attempts, quest_skips, capture_sessions, quest_submissions, quest_reviews, evidence_files, test_reward_awards, test_reward_claims,
   course_runs, quest_definitions, quest_identities, quest_identity_aliases, quest_copy_variants, quest_course_drafts, race_friends, screen_failures, schema_migrations,
-  source_snapshots, place_candidates, operator_enrollment_audit, operations_settings, operations_settings_audit, mcp_clients, mcp_grants
+  source_snapshots, place_candidates, operator_enrollment_audit, quest_course_draft_revisions, operations_settings, operations_settings_audit,
+  mcp_clients, mcp_grants
 TO :"lq_web_role";
 
 GRANT SELECT (account_id, nickname, operator_ready, enroll_expires_at) ON account_credentials TO :"lq_web_role";
