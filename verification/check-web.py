@@ -443,6 +443,7 @@ def verify(port):
             assert status == 200 and "미션 열기" in inbox and 'href="/quests/' + issue + '"' in inbox
             assert "미션 수락" not in inbox
             check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, fixture_id("player"), cookie, (app_log, db_log))
+            from check_ai_connect_screen import check_ai_connect_screen; check_ai_connect_screen(request, origin, cookie)
             obsolete = "/api/quests/" + issue + "/hint"
             before_writes = writes()
             assert request("GET", obsolete, Cookie=cookie)[0] == 404
