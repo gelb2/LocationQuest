@@ -16,7 +16,9 @@ export function assembleWalls(group, rows, ground, carriageway, { garden, concre
         for (let at = .5; at < length; at += 1.25) {
           const seed = hashId(id + index + ':' + at), side = (seed % 100 / 100 - .5) * 1.7;
           const x = a[0] + (b[0] - a[0]) * at / length + (b[1] - a[1]) / length * side, z = a[1] + (b[1] - a[1]) * at / length - (b[0] - a[0]) / length * side;
-          rocks.push([x, ground(x, z), z, seed]);
+          // They lie at the foot of the bank, not on a street above it.
+          const y = ground(x, z);
+          if (y - Math.min(ground(x - 2.5, z), ground(x + 2.5, z), ground(x, z - 2.5), ground(x, z + 2.5)) < 1.6) rocks.push([x, y, z, seed]);
         }
         continue;
       }

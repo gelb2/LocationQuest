@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { frameOf } from './old-town.js';
+import { frameOf } from '../mapped/frame.js';
 
 /** Plastic greenhouses in the fields the map marks. Their rows and size are display estimates. */
 export function assembleGreenhouses(group, buildings) {

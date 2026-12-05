@@ -74,20 +74,27 @@ function crosses([ex, , ez], [tx, , tz], [ax, az], [bx, bz]) {
 /** Stands before a subject as a person would, with the street running on behind it. Its places are given along its front, out of it and up.
  * `least`, `ideal` and `wide` are the angles off its axis, `small` ones stand among walls, `sun` is how much further round to the side the sun stands than in a wide view. */
 export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) {
-  const { point: [x, z], toRoad: [dx, dz], sun, ideal, wide } = subject, floor = stage.ground(x, z), found = [];
+  const { point: [x, z], toRoad: [dx, dz], sun, ideal, wide } = subject, floor = subject.floor ?? stage.ground(x, z), surface = stage.surface ?? stage.ground, found = [];
   const spot = ([along, out, up]) => [x + dz * along + dx * out, floor + up, z - dx * along + dz * out], target = spot(subject.target), shown = subject.shown.map(spot);
-  const posts = stage.posts.filter(([px, pz]) => Math.hypot(px - x, pz - z) < 40);
-  for (const side of [-1, 1]) {
+  const posts = stage.posts.filter(([px, pz]) => { const away = Math.hypot(px - x, pz - z); return away < 40 && away > 1.5; });
+  // Whether no bank hides a place. Water lies lower than the ground recorded there.
+  const inSight = (eye, part) => [.12, .25, .4, .55, .7, .82, .92].every(way => {
+    const [px, py, pz] = eye.map((value, axis) => value + (part[axis] - value) * way);
+    return surface(px, pz) < py || stage.wet?.(px, pz);
+  });
+  for (const side of subject.sides ?? [-1, 1]) {
     let best, most = -Infinity;
     for (let off = subject.least ?? Math.max(0, ideal - 24); off <= wide; off += 4) for (const away of subject.away) for (const up of subject.up) {
       const reach = away * (narrow ? subject.narrow ?? 1.28 : 1), turn = off * Math.PI / 180, out = Math.cos(turn) * reach, along = side * Math.sin(turn) * reach;
       const eye = [target[0] + dz * along + dx * out, 0, target[2] - dx * along + dz * out];
-      eye[1] = Math.max(floor, stage.ground(eye[0], eye[2])) + up;
+      eye[1] = (subject.low ? surface(eye[0], eye[2]) : Math.max(floor, stage.ground(eye[0], eye[2]))) + up;
+      // Nobody stands in the water or on the steep side of a bank.
+      if (subject.low && (stage.wet?.(eye[0], eye[2]) || eye[1] < floor + (subject.level ?? -Infinity) || Math.abs(surface(eye[0] + 1.5, eye[2]) - surface(eye[0] - 1.5, eye[2])) + Math.abs(surface(eye[0], eye[2] + 1.5) - surface(eye[0], eye[2] - 1.5)) > 1.5)) continue;
       if ([[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([px, pz]) => stage.topAt(eye[0] + px, eye[2] + pz) > floor)) continue;
       // Nor may a bank rise before it.
-      if ([.2, .4, .6, .75].some(part => stage.ground(eye[0] + (target[0] - eye[0]) * part, eye[2] + (target[2] - eye[2]) * part) > eye[1] + (target[1] - eye[1]) * part - .8)) continue;
+      if ([.2, .4, .6, .75].some(part => (subject.low ? surface : stage.ground)(eye[0] + (target[0] - eye[0]) * part, eye[2] + (target[2] - eye[2]) * part) > eye[1] + (target[1] - eye[1]) * part - .8)) continue;
       let score = 0;
-      for (const part of shown) score += 6.6 / shown.length * clear(stage, eye, part);
+      for (const part of shown) if (!subject.low || inSight(eye, part)) score += 6.6 / shown.length * clear(stage, eye, part);
       // A wall right beside the view would fill half of it.
       if (subject.small) for (const part of [.35, .6, .85]) for (const aside of [-1.6, 1.6]) {
         const [ax, az] = [(target[0] - eye[0]) / reach, (target[2] - eye[2]) / reach];

@@ -2,7 +2,7 @@ import { Color, Float32BufferAttribute } from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { shoreline } from '../mapped/shoreline.js';
-import { isBrook, waterLevel } from '../mapped/water-level.js';
+import { embanked, isBrook, waterLevel } from '../mapped/water-level.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { groundTextureSpan, groundTint } from './ground-surface.js';
 
@@ -26,14 +26,15 @@ export function bankStations(a, b, ground, levelAt) {
 
 /** The masonry that holds both sides of a brook between streets. Its height is a display estimate. */
 function brookWalls(group, data, ground, level, material) {
-  const batch = new GeometryBatch(), natural = areaIndex(data.surface.riverZone ?? []);
-  for (const { a, b } of shoreline(data.surface.water.filter(isBrook), data.manifest.bounds)) {
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.ceil(length / 5);
-    if (length < .3 || natural((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue;
+  const batch = new GeometryBatch(), natural = areaIndex(data.surface.riverZone ?? []), held = embanked(data);
+  for (const brook of [true, false]) for (const { a, b } of shoreline(data.surface.water.filter(water => isBrook(water) === brook), data.manifest.bounds)) {
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.ceil(length / 5), middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (length < .3 || (natural(...middle) || !brook) && !held(...middle)) continue;
     const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
     for (let piece = 0; piece < count; piece++) {
-      const wall = wallFrame(at(piece / count), at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0);
-      relief(batch, wall, -.2, wall.length + .2, level(x, z) - .9, Math.max(ground(x, z), ground(...at(piece / count)), ground(...at((piece + 1) / count))) + .16, -.55, -.1);
+      const wall = wallFrame(at(piece / count), at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0), foot = level(x, z), [bx, , bz] = wall.at(wall.length / 2, 0, brook ? 0 : 2.6), top = Math.max(ground(x, z), ground(bx, bz), ground(...at(piece / count)), ground(...at((piece + 1) / count))) + .16;
+      // A street beside a photographed bridge stands on a quay where it meets the river.
+      if (brook || top - foot > 2.4) relief(batch, wall, -.2, wall.length + .2, foot - .9, top, -.55, -.1);
     }
   }
   const mesh = addBatch(group, batch, material);

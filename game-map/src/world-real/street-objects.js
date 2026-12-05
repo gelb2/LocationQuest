@@ -12,7 +12,9 @@ function quad(batch, ground, [x, z], [ax, az], along, across) {
     const px = x + ax * u - az * v, pz = z + az * u + ax * v;
     return [px, ground(px, pz) + paintLift, pz];
   };
-  const a = at(-along / 2, -across / 2), b = at(along / 2, -across / 2), c = at(along / 2, across / 2), d = at(-along / 2, across / 2);
+  const a = at(-along / 2, -across / 2), b = at(along / 2, -across / 2), c = at(along / 2, across / 2), d = at(-along / 2, across / 2), heights = [a, b, c, d].map(corner => corner[1]);
+  // Paint does not bridge the edge of a bank.
+  if (Math.max(...heights) - Math.min(...heights) > 1.2) return;
   batch.triangle(a, c, b);
   batch.triangle(a, d, c);
 }

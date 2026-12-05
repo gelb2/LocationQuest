@@ -86,6 +86,8 @@ function kerbs(batch, surfaces, crossings, ground) {
         const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2, side = [1, -1].find(sign => carriageway(x + nx * sign * .45, z + nz * sign * .45));
         if (!side || crossing(x + nx * side * .9, z + nz * side * .9)) continue;
         const profile = [[.10, -.06], [.08, .11], [-.10, .12], [-.42, -.02]].map(([out, lift]) => [p, q].map(([px, pz]) => [px + nx * side * out, ground(px, pz) + lift, pz + nz * side * out]));
+        // No kerb runs down the side of a bank.
+        if (Math.abs(profile[0][0][1] - profile[3][0][1]) + Math.abs(profile[0][1][1] - profile[3][1][1]) > 1.1) continue;
         for (let face = 1; face < profile.length; face++) {
           const [[c, d], [e, f]] = [profile[face - 1], profile[face]];
           batch.triangle(...(side > 0 ? [c, d, e] : [c, e, d]));

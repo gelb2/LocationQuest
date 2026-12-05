@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { regionLight } from '../lighting.js';
+import { areaIndex } from '../mapped/area-index.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { bridgeGrade } from '../mapped/bridge-grade.js';
 import { assembleBankJoin } from './bank-join.js';
@@ -22,7 +23,9 @@ import { sceneResources } from '../webgl-resources.js';
 import { makeDetailRange } from './detail-range.js';
 import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlans, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
+import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from './grounds.js';
+import { assemblePocketParks, inPocket, pocketPlans, pocketPrints, pocketSubjects, shadeTrees } from './pocket-parks.js';
 import { partsMaterial } from './parts.js';
 import { clearGlass } from './scenery.js';
 import { PrintSheet, calm } from './print-sheet.js';
@@ -112,20 +115,21 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     terminalMeshes(terminalBlock, terminal, exterior, apronSpan);
     world.add(terminalBlock);
   }
-  assembleBridges(world, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY);
+  assembleBridges(world, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data));
   assembleBridgeSupports(world, data, terrainAt, [
     ...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath),
   ], mats);
   const trees = data.vegetation.trees.map(tree => frontage?.treeAt(tree) ?? tree);
   const around = groundAround(data.elevation, terrainAt);
-  const grounds = groundsPlans(data, terrainAt), overGrown = onGrounds(grounds);
-  const rows = treeRows(trees, woodland(data), around).filter(row => !overGrown(row));
+  const grounds = groundsPlans(data, terrainAt), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
+  const rows = treeRows(trees, woodland(data), around).filter(row => !overGrown(row) && !inParks(row));
+  for (const row of treeRows([], shadeTrees(data, pockets), around)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
   const planting = makeTrees(world, renderer, rows, compact);
   lifetime.defer(planting.dispose);
   assembleSurroundings(scene, data, around, mats, { compact, anisotropy: renderer.capabilities.getMaxAnisotropy() });
-  const stops = stopSites(data), atStop = inStop(stops), atDoor = inForecourt(fronts), taken = point => atStop(point) || atDoor(point);
+  const stops = stopSites(data), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data), taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] });
   const fixtures = assembleStreetObjects(world, data, roadAt, mats, stops, taken);
-  const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds) };
+  const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets) };
   const prints = sheet.material(compact);
   // What carries no light of its own uses the same picture.
   const near = { ...shared, sheet, prints, unlit: calm(prints.clone()), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
@@ -133,13 +137,16 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   assembleCivicFronts(world, fronts, roadAt, near);
   if (oldTown) oldTown.assembleHanok(world, halls, terrainAt, near);
   assembleGrounds(world, grounds, terrainAt, near);
+  assemblePocketParks(world, pockets, terrainAt, near);
+  assembleCrossings(world, data, near);
   assembleFixtures(world, data, roadAt, compact, taken);
   const traffic = makeTraffic(world, data, roadHeight(data, roadAt), compact);
   const walkers = makeWalkers(world, data, roadAt, compact);
   const birds = makeBirds(world, data, compact);
   const cover = makeGroundCover(data, terrainAt, compact);
   world.add(cover.mesh);
-  assembleShoreDetails(world, shoreDetails(data), terrainAt);
+  // Nothing grows on a street that a bridge carries over the bank.
+  assembleShoreDetails(world, shoreDetails(data).filter(({ x, z }) => terrainAt(x, z) - ground(x, z) < .3 && !atBridge([x, z])), terrainAt);
   assembleBankJoin(world, data, terrainAt, mats.wetBank, mats.gardenWall);
 
   const detailRange = makeDetailRange(world, compact);
@@ -209,13 +216,15 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
     film,
     roadAt,
     leafAt: crownIndex(rows),
-    posts: [...data.street.lamps, ...data.street.signals.filter(row => !row.role || row.role === 'utility_pole' || !taken(row.point))].map(item => item.point),
-    subjects: [...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds)],
+    posts: [...data.street.lamps, ...data.street.signals.filter(row => !row.role || row.role === 'utility_pole' || !taken(row.point))].map(item => item.point).concat(stops.map(stop => stop.point)),
+    subjects: [...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data)],
     /** Nothing that stands or drives in a street comes between an eye and what it looks at. */
     keepClear(eye, target) {
       traffic.keepClear(eye, target);
       detailRange.keepClear(eye, target);
+      planting.keepClear(eye && eye.distanceTo(target));
     },
+    wet: areaIndex(data.surface.water),
     walls: data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path),
     // The three modelled buildings are taller than the height their record carries.
     tops: new Map([

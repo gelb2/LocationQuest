@@ -145,7 +145,13 @@ export function makeTrees(group, renderer, rowsOfTrees, compact) {
     });
   });
 
+  let depth = 36;
   return {
+    /** How far the eye is from what it looks at. Trees behind that place stay. */
+    keepClear(away = 36) {
+      depth = Math.min(36, away - 3);
+      nearTrees.z = 0;
+    },
     dispose() { target.dispose(); far.customDepthMaterial.dispose(); },
     update(camera, seconds) {
       sway.value = seconds;
@@ -157,7 +163,7 @@ export function makeTrees(group, renderer, rowsOfTrees, compact) {
       // A tree right before the eye would hide the place it looks at.
       const inSight = row => {
         const dx = row.x - x, dz = row.z - z, away = dx * ahead.x + dz * ahead.z;
-        return away > -5 && away < 36 && Math.abs(dx * ahead.z - dz * ahead.x) < 4 + row.spread && row.y + row.height > camera.position.y + ahead.y * away - 3;
+        return away > -5 && away < depth && Math.abs(dx * ahead.z - dz * ahead.x) < 4 + row.spread && row.y + row.height > camera.position.y + ahead.y * away - 3;
       };
       if (close) rowsOfTrees.forEach((row, index) => {
         if (Math.hypot(row.x - x, row.z - z) >= reach || inSight(row)) return;

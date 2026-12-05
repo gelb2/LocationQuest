@@ -121,7 +121,10 @@ export function assembleBusStops(group, stops, ground, { solid, clear, sheet, pr
   put(() => farShelter().build(), pick(stop => stop.roofed), far);
   put(() => farPole().build(), pick(() => true, poles), far);
   // A stop without a paved footway brings its own.
-  put(() => new Parts().box([10.4, .34, 2.75], [.3, -.16, -1.43], '#8e877c', { soft: .02, rough: .9 }).box([10.4, .4, .16], [.3, -.155, 0], '#b0aca1', { soft: .03, rough: .85 }).build(), pick(stop => !stop.paved));
+  for (const roofed of [true, false]) {
+    const long = roofed ? 10.4 : 4.6, middle = roofed ? .3 : -2.2;
+    put(() => new Parts().box([long, .34, 2.75], [middle, -.16, -1.43], '#8e877c', { soft: .02, rough: .9 }).box([long, .4, .16], [middle, -.155, 0], '#b0aca1', { soft: .03, rough: .85 }).build(), pick(stop => !stop.paved && stop.roofed === roofed, roofed ? places : poles));
+  }
   const crowds = actors.map(() => []), way = new THREE.Matrix4();
   for (const stop of stops) for (const [actor, [x, z, turn]] of waiting(stop.seed, stop.roofed)) crowds[actor].push(poles.get(stop).clone().multiply(way.makeRotationY(turn).setPosition(x, 0, z)));
   actors.forEach((look, index) => put(() => { const parts = new Parts(); addPerson(parts, [0, 0, 0], 0, { ...dress(index * 3 + 1), ...look }); return parts.build(); }, crowds[index]));

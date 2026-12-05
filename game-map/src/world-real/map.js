@@ -63,7 +63,7 @@ export async function makeMappedWorld(stage, data, select, signal, time) {
     const labelSample = () => measure?.setView([captionPlace, captionCamera, captionLight].join(' · '));
     const buildingAt = areaIndex(data.structures.buildings);
     const space = {
-      ground, leafAt: world.leafAt, posts: world.posts, walls: world.walls,
+      ground, surface: world.roadAt, wet: world.wet, leafAt: world.leafAt, posts: world.posts, walls: world.walls,
       topAt(x, z) {
         const building = buildingAt(x, z);
         return building ? world.tops.get(building.id) ?? building.baseY + building.heightM : -Infinity;

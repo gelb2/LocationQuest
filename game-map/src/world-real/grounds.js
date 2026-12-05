@@ -11,7 +11,7 @@ const granite = ['#b9b4a8', '#aea99d', '#c3beb2'], steel = '#3a4044', wood = '#8
 /** The memorial and the park entrance. Both face the nearest recorded path. */
 export function groundsPlans(data, ground) {
   const paths = [...data.mobility.roads, ...data.mobility.bikePaths].flatMap(road => road.ring);
-  return shotsIn(data.manifest).filter(({ kind }) => ['기념물', '공원'].includes(kind)).map(({ kind, name, point: [x, z] }) => {
+  return shotsIn(data.manifest).filter(({ kind, thing }) => ['기념물', '공원'].includes(kind) && !thing).map(({ kind, name, point: [x, z] }) => {
     const [px, pz] = paths.reduce((best, spot) => Math.hypot(spot[0] - x, spot[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? spot : best), away = Math.hypot(px - x, pz - z);
     return { kind, name, point: [x, z], toRoad: [(px - x) / away, (pz - z) / away], floor: ground(x, z) };
   });

@@ -1,6 +1,7 @@
 import { shotsIn } from '../mapped/shots.js';
 import { within } from '../mapped/stop-sites.js';
-import { assembleOldTown, frameOf } from './old-town.js';
+import { frameOf } from '../mapped/frame.js';
+import { assembleOldTown } from './old-town.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';

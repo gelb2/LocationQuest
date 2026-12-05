@@ -17,8 +17,9 @@ export const inStop = stops => point => stops.some(stop => {
 });
 
 /** Where each bus stop stands: the point on the kerb before it, the way to the road and whether the footway has room for a shelter. */
-export function stopSites({ manifest, street, structures, mobility, vegetation }) {
-  const built = areaIndex(structures.buildings);
+export function stopSites({ manifest, street, structures, mobility, vegetation, surface }) {
+  // No stop stands over a brook.
+  const built = areaIndex([...structures.buildings, ...surface?.water ?? []]);
   const road = areaIndex([...street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...mobility.roads.filter(item => !item.recorded && !roadIsFootpath(item))]);
   const footway = areaIndex(street.roadSurfaces.filter(shape => shape.role === 'sidewalk'));
   const until = (hit, [x, z], [dx, dz], most, from = 0) => {
