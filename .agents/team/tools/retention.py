@@ -3,7 +3,8 @@ Local outputs of LocationQuest, at most --limit-mb per kind on this Mac, summed 
 reports (run logs, captures and measurements under <team>/log-* and <team>/runs) and builds (.next, game-map/dist, public/game-map).
 Prints what each kind holds. Over the limit it removes what is known to be made again, oldest first: builds, and in the reports
 only captures (.jpg, .png, .webp, .gif, video), logs (.log, .txt, the ship's step logs). A folder in use stays whole: a file in it
-changed within --idle-minutes, a process names it in its arguments, or a process has a file in it open (lsof). Under log-* each
+changed within --idle-minutes, a process names it in its arguments, or a process has a file in it open (lsof); a build also
+stays while a process works inside its worktree (a server or check reads its build only now and then). Under log-* each
 folder is judged as a whole, and one that holds source data anywhere below it (.zip, .gz, .tif, .shp, .osm, .pbf, .json, .csv,
 .bin and the like) or a .keep-source file stays whole, as do files of any other kind (scripts, notes).
 It also removes the folders of runs whose process has ended and, in --own, a .next/cache larger than --cache-mb, and the runs'
@@ -81,14 +82,38 @@ def open_in(path):
         return True
 
 
-def in_use(path, newest, idle_before):
-    """Why a folder or file must stay because something may still use it, or None."""
+def ancestors():
+    """This process and the ones that started it: the ship that runs this tool works in its own worktree."""
+    out, pid = set(), os.getpid()
+    while pid > 1 and pid not in out:
+        out.add(pid)
+        parent = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+        pid = int(parent) if parent.isdigit() else 0
+    return out
+
+
+def working_in(tree):
+    """True while another process works inside the tree: a server or check started there reads its build only now and then."""
+    out = subprocess.run(["lsof", "-a", "-d", "cwd", "-Fpn"], capture_output=True, text=True).stdout
+    root, mine, pid = str(tree.resolve()), ancestors(), 0
+    for line in out.splitlines():
+        if line.startswith("p"):
+            pid = int(line[1:])
+        elif line.startswith("n") and pid not in mine and (line[1:] == root or line[1:].startswith(root + "/")):
+            return True
+    return False
+
+
+def in_use(path, newest, idle_before, tree=None):
+    """Why a folder or file must stay because something may still use it, or None. `tree` is the worktree a build belongs to."""
     if newest >= idle_before:
         return "changed recently"
     if used_by_process(path):
         return "named by a running process"
     if open_in(path):
         return "open in a running process"
+    if tree is not None and working_in(tree):
+        return "a process works in its worktree"
     return None
 
 
@@ -157,10 +182,10 @@ def main():
             path = tree / relative
             if path.is_dir() and not path.is_symlink() and ignored(tree, relative):
                 size, newest = walk(path)
-                builds.append({"path": path, "kind": relative, "size": size, "newest": newest, "own": args.own is not None and tree.resolve() == args.own.resolve()})
+                builds.append({"path": path, "kind": relative, "size": size, "newest": newest, "tree": tree, "own": args.own is not None and tree.resolve() == args.own.resolve()})
     for item in builds:
         if item["kind"] == ".next/cache" and item["own"] and item["size"] > args.cache_mb * 1e6:
-            if not in_use(item["path"], 0, idle_before):
+            if not in_use(item["path"], 0, idle_before, item["tree"]):
                 remove(item["path"], removed, f"cache over {args.cache_mb:g}MB", log)
                 item["size"] = 0
 
@@ -172,7 +197,7 @@ def main():
         for item in sorted((item for item in builds if item["kind"] == kind), key=lambda item: item["newest"]):
             if total_builds() <= limit:
                 break
-            if item["path"].exists() and not in_use(item["path"], item["newest"], idle_before):
+            if item["path"].exists() and not in_use(item["path"], item["newest"], idle_before, item["tree"]):
                 remove(item["path"], removed, "builds over the limit", log)
 
     # Under log-<role>, each first-level folder or file is judged whole: kept when it holds source data or a marker, when it is in use,

@@ -64,7 +64,7 @@ def check_operator_headers(request):
     # Inline scripts run only on that page: every other page at the web origin, even without a session and with the mark forged,
     # gets a nonce, and nothing outside the pages allows scripts at all.
     for path in ("/ranking", "/check", "/privacy", "/location-terms", "/account", "/account/data", "/places/report",
-                 "/runs/x", "/quests/x", "/admin", "/admin/places", "/index", "/./?signin=1"):
+                 "/runs/x", "/quests/x", "/admin", "/admin/places", "/./?signin=1"):
         _, headers, _ = request("GET", path, Host=HOST, **{"x-lq-visitor-home": "forged"})
         policy = dict((k.lower(), v) for k, v in headers.items())["content-security-policy"]
         assert "'nonce-" in policy and "'unsafe-inline'" not in policy.split("script-src", 1)[1].split(";", 1)[0], path
@@ -77,9 +77,27 @@ def check_operator_headers(request):
                            ("/admin", "same-origin"), ("/api/health", "strict-origin-when-cross-origin")):
         headers = {name.lower(): value for name, value in request("GET", path, Host=HOST)[1].items()}
         assert headers["strict-transport-security"] == "max-age=63072000" and headers["referrer-policy"] == referrer, path
-    _, headers, _ = request("GET", "/game-map/index.html")
-    headers = {name.lower(): value for name, value in headers.items()}
-    assert "content-security-policy" not in headers and headers["x-frame-options"] == "SAMEORIGIN"
-    assert "camera=()" in headers["permissions-policy"] and "geolocation=(self)" in headers["permissions-policy"]
-    print("운영·참가자 HTML의 요청별 nonce, 스크립트 일치, 미리 만든 방문자 첫 화면의 정책과 캐시, 인라인 스크립트가 그 화면에만 허용되는지, "
+    # The map is a file made ahead: its own scripts and workers only, framed by the same origin (the phone check).
+    for path in ("/game-map/index.html", "/game-map/missing.html"):
+        _, headers, _ = request("GET", path)
+        headers = {name.lower(): value for name, value in headers.items()}
+        policy = headers["content-security-policy"]
+        assert "script-src 'self';" in policy and "worker-src 'self'" in policy and "frame-ancestors 'self'" in policy, path
+        assert "unsafe" not in policy.split("script-src", 1)[1].split(";", 1)[0] and "nonce-" not in policy, path
+        assert headers["x-frame-options"] == "SAMEORIGIN" and "camera=()" in headers["permissions-policy"] and "geolocation=(self)" in headers["permissions-policy"]
+    # The not-found page is made ahead too: inline scripts without a nonce, and no other origin. Any page answered with that policy
+    # must be the not-found page itself, whatever the path looks like, and every page rendered for the request keeps its nonce.
+    status, headers, missing = request("GET", "/no-such-page", Host=HOST)
+    policy = dict((k.lower(), v) for k, v in headers.items())["content-security-policy"]
+    assert status == 404 and "script-src 'self' 'unsafe-inline';" in policy and "nonce-" not in policy and "frame-ancestors 'none'" in policy
+    assert "화면을 찾을 수 없습니다" in missing
+    for path in ("/index", "//", "//ranking", "/%72anking", "/ranking/", "/RANKING", "/runs", "/quests", "/account/", "/check/",
+                 "/places/report/", "/%61dmin", "/admin/../ranking", "/x/../ranking", "/places", "/visitor"):
+        status, headers, html = request("GET", path, Host=HOST)
+        policy = dict((k.lower(), v) for k, v in headers.items()).get("content-security-policy", "")
+        if "'unsafe-inline'" in policy.split("script-src", 1)[-1].split(";", 1)[0]:
+            assert status in (301, 307, 308) or html == missing, (path, status, html[:200])
+        elif 200 <= status < 300:
+            assert "'nonce-" in policy, (path, status, policy)
+    print("운영·참가자 HTML의 요청별 nonce, 스크립트 일치, 미리 만든 방문자 첫 화면과 없는 주소 화면의 정책, 인라인 스크립트가 그 두 화면에만 허용되는지(경로 변형 16개), "
           "HSTS·Referrer 정책, API와 게임 지도의 정책 범위를 확인했습니다.")
