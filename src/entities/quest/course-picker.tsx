@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { courseRegions } from './course-notes'
+import { cityMap, courseRegions } from './course-notes'
 import { distanceLabel, metersBetween, type Spot } from './distance'
 import { roughPosition } from './position'
 
@@ -34,7 +34,7 @@ export function CoursePicker({ courses, near: wanted = '' }: { courses: ListedCo
   const visible = all || region || rows.length <= shown + 1 ? rows.length : shown
   return <>
     {courses.length > shown && <div className="city">
-      <img src="/maps/city.webp" width={380} height={340} alt="경기도 광주시 지도" loading="lazy" />
+      <img src="/maps/city.webp" width={cityMap.width} height={cityMap.height} alt="경기도 광주시 지도" loading="lazy" />
       {Object.entries(courseRegions).map(([name, at]) => {
         const count = courses.filter(course => course.region === name).length
         return count > 0 && <button key={name} type="button" className="secondary" aria-pressed={region === name}

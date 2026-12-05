@@ -203,7 +203,8 @@ async function draw({ name, width, height, centre, metres, up, points = [], trai
 }
 
 const only = process.argv[3], wanted = name => !only || name.startsWith(only), boards = []
-if (wanted('city')) console.log('city', (await draw({ name: 'city', width: 380, height: 340, centre: [37.4145, 127.2535], metres: 20_500, up: 0.6 })).size)
+// The frame of build_city.py
+if (wanted('city')) console.log('city', (await draw({ name: 'city', width: 380, height: 400, centre: [37.4005, 127.2895], metres: 29_600, up: 0.6 })).size)
 for (const file of readdirSync(places).filter(file => file.endsWith('.json'))) {
   const area = JSON.parse(readFileSync(places + file, 'utf8')), name = file.slice(0, -5), points = area.places.map(place => [place.latitude, place.longitude])
   const [low, high] = [Math.min, Math.max].map(pick => [0, 1].map(axis => pick(...points.map(point => point[axis]))))

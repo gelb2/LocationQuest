@@ -1,0 +1,85 @@
+{
+  "areaCode": "gyeongan",
+  "program": {
+    "id": "c0f016bc-51bc-5de5-b000-8108ad7c14a8",
+    "name": "쌍령동 경안천 걷기"
+  },
+  "course": {
+    "runId": "6904d91f-273e-5b3f-bbe0-382c800c1290",
+    "version": 1
+  },
+  "source": {
+    "provider": "국토교통부·경기도 광주시",
+    "reuseScope": "이용허락범위 제한 없음",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do"
+  },
+  "publishReason": "광주시 공간정보·건축물대장·OpenStreetMap에서 좌표가 15m 안에서 맞는 곳과 두 자료가 8m 안에서 일치하는 정류장. 현장 확인 전",
+  "places": [
+    {
+      "name": "쌍령2통 마을회관",
+      "kind": "마을회관",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161010200102360011",
+      "latitude": 37.401608,
+      "longitude": 127.272403,
+      "address": "경기도 광주시",
+      "walkMeters": 0,
+      "durationSeconds": 780
+    },
+    {
+      "name": "새광주주유소 정류장",
+      "kind": "버스정류장",
+      "entrance": "38315번 승차장",
+      "record": "bus/38315",
+      "latitude": 37.404718,
+      "longitude": 127.267731,
+      "address": "경기도 광주시",
+      "walkMeters": 650,
+      "durationSeconds": 960
+    },
+    {
+      "name": "쌍령동 정류장",
+      "kind": "버스정류장",
+      "entrance": "38314번 승차장",
+      "record": "bus/38314",
+      "latitude": 37.405986,
+      "longitude": 127.266639,
+      "address": "경기도 광주시",
+      "walkMeters": 190,
+      "durationSeconds": 600
+    },
+    {
+      "name": "경안제1교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/10",
+      "latitude": 37.406421,
+      "longitude": 127.262863,
+      "address": "경기도 광주시",
+      "walkMeters": 360,
+      "durationSeconds": 660
+    },
+    {
+      "name": "역동사거리 정류장",
+      "kind": "버스정류장",
+      "entrance": "38300번 승차장",
+      "record": "bus/38300",
+      "latitude": 37.407934,
+      "longitude": 127.261043,
+      "address": "경기도 광주시",
+      "walkMeters": 290,
+      "durationSeconds": 600
+    },
+    {
+      "name": "쌍령교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/4",
+      "latitude": 37.413929,
+      "longitude": 127.268068,
+      "address": "경기도 광주시",
+      "walkMeters": 1090,
+      "durationSeconds": 1380
+    }
+  ]
+}
