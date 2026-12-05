@@ -20,7 +20,8 @@ process.on('uncaughtException', error => {
 });
 
 const recordOf = place => place.osm ?? place.record;
-const keyOf = (area, place) => area.source.provider + ' ' + recordOf(place);
+const sourceOf = (area, place) => ({ ...area.source, ...place.source });
+const keyOf = (area, place) => sourceOf(area, place).provider + ' ' + recordOf(place);
 const fields = (area, place) => [place.name, place.kind, area.areaCode, place.address, place.entrance, place.latitude, place.longitude];
 
 async function readAreas() {
@@ -60,7 +61,7 @@ const stateQuery = areas => `WITH saved AS (
     entry.entrance_id AS entrance, entry.verified_at AT TIME ZONE 'UTC' AS verified, coalesce(report.request_key LIKE 'area.%', false) AS managed,
     jsonb_build_array(version.name, version.kind, version.area_code, version.address, entry.label, entry.latitude, entry.longitude) AS fields
   FROM jsonb_to_recordset(${json([...new Map(areas.flatMap(area => area.places.map(place =>
-    [keyOf(area, place), { provider: area.source.provider, record: recordOf(place) }]))).values()])}) AS wanted (provider text, record text)
+    [keyOf(area, place), { provider: sourceOf(area, place).provider, record: recordOf(place) }]))).values()])}) AS wanted (provider text, record text)
   JOIN place_sources source ON (source.provider, source.external_id) = (wanted.provider, wanted.record)
   JOIN place_version_sources USING (source_id) JOIN place_versions origin USING (place_version_id)
   JOIN places place ON place.place_id = origin.place_id
@@ -93,11 +94,12 @@ const savedPlaces = places => new Map(places?.map(place => [place.provider + ' '
 
 /** `paused` in the file is a reason to stop, or false to open again. Without it the operator's choice stays. */
 function planPlaces(areas, { actor, state: { places, programs } }) {
-  const steps = [], names = { ...programs }, saved = savedPlaces(places);
+  const steps = [], names = {}, saved = savedPlaces(places);
   const results = areas.map(area => {
     const { id, name } = area.program;
-    if ((names[id] ?? name) !== name) throw new Error(area.file + ': 이미 등록한 프로그램의 이름이 다릅니다.');
-    if (!names[id]) steps.push(expect(`create_quest_program(${[actor, id, name, true].map(quote)})`, ['created'], name));
+    if ((names[id] ?? name) !== name) throw new Error(area.file + ': 다른 파일과 프로그램 이름이 다릅니다.');
+    if (!names[id] && !programs?.[id]) steps.push(expect(`create_quest_program(${[actor, id, name, true].map(quote)})`, ['created'], name));
+    else if (!names[id] && programs[id] !== name) steps.push(`  UPDATE programs SET name = ${quote(name)} WHERE program_id = ${quote(id)};`);
     names[id] = name;
     const counts = { created: 0, updated: 0, kept: 0, operatorEdited: 0, closed: 0, paused: 0, resumed: 0 };
     for (const place of area.places) {
@@ -109,10 +111,10 @@ function planPlaces(areas, { actor, state: { places, programs } }) {
       }
       if (same || (current && !current.managed)) counts[same ? 'kept' : 'operatorEdited'] += 1;
       else {
-        const key = 'area.' + digest([area.source.provider, recordOf(place), current?.version]);
+        const source = sourceOf(area, place), key = 'area.' + digest([source.provider, recordOf(place), current?.version]);
         const details = {
           name: place.name, kind: place.kind, areaCode: area.areaCode, address: place.address, items: [],
-          source: { ...area.source, externalId: recordOf(place), url: place.osm ? 'https://www.openstreetmap.org/' + place.osm : area.source.url },
+          source: { ...source, externalId: recordOf(place), url: place.osm ? 'https://www.openstreetmap.org/' + place.osm : source.url },
           entrances: [{ ...(current && { id: current.entrance }), label: place.entrance, latitude: place.latitude, longitude: place.longitude }],
         };
         steps.push(expect(`(SELECT outcome FROM submit_place(${[actor, key, current?.id ?? null, current?.version ?? null].map(quote)}, ${

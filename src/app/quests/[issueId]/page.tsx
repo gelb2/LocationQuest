@@ -10,6 +10,7 @@ import { checkingPhoto, courseJourney, foundCount, missionPlace } from '@/entiti
 import { MissionMap } from '@/entities/quest/mission-map'
 import { CourseBoard, Steps } from '@/entities/quest/board'
 import { FoundPhoto, PlaceStill } from '@/entities/quest/place-still'
+import { placeStories } from '@/entities/quest/place-stories'
 import { WayThere } from '@/entities/quest/way-there'
 import { raceGap } from '@/entities/quest/race'
 import { courseRace, ownedQuest } from '@/entities/quest/web.server'
@@ -48,7 +49,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
   const complete = journey && journey.found.length >= journey.places
   const state = <p role="status" className={'state ' + quest.state}>
     {quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : questStateLabel[quest.state]}</p>
-  const map = gameMapAt(quest.spot, { name: quest.place })
+  const map = gameMapAt(quest.spot, { name: quest.place }), story = quest.state === 'approved' && placeStories[quest.place]
   const photo = <FoundPhoto place={quest.place} photoId={step?.photoId ?? null} />
   return <article className={'sheet quest ' + quest.state + (fresh ? ' fresh' : '')}>
     {quest.state === 'approved' ? fresh && journey
@@ -56,6 +57,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
       : <div className="won">{photo}{state}</div>
       : canSubmit ? <MissionMap spot={quest.spot} place={quest.place} entrance={quest.entrance} /> : <PlaceStill place={quest.place} />}
     <h1>{quest.place}</h1>
+    {story && <p className="story">{story.text} <a href={story.source.url} target="_blank" rel="noreferrer">{story.source.label}</a></p>}
     {quest.state !== 'approved' && quest.state !== 'issued' && state}
     {canSubmit && <QuestTimer issueId={id} serverNow={quest.serverNow} deadlineAt={quest.deadlineAt} />}
     {journey && <Steps name="코스" done={journey.found.length} places={journey.places}>
@@ -77,7 +79,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     {fresh && raceGap(race) && <p className="order">{raceGap(race)}</p>}
     {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!fresh} />}
     {!!found && <Grade done={found} fresh={fresh} />}
-    {canSubmit ? <p className="back links"><a href={'/runs/' + quest.runId}>미션 목록</a><a href={'/places/report?place=' + placeId}>표지판이 없거나 다릅니다</a></p>
+    {canSubmit ? <p className="back links"><a href={'/runs/' + quest.runId}>미션 목록</a><a href={'/places/report?place=' + placeId}>찍을 것이 없거나 다릅니다</a></p>
       : <>{again && <ButtonLink href={'/runs/' + quest.runId + '?retry=1'}>한 번 더 하기</ButtonLink>}
         <ButtonLink secondary={again} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 보기'}</ButtonLink></>}
     {quest.state === 'in_review' && <><ReviewRefresh /><p className="back"><a href={'/quests/' + id}>심사 결과 다시 확인</a></p></>}

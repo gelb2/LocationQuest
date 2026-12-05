@@ -2,7 +2,7 @@
   "areaCode": "gyeongan",
   "program": {
     "id": "ae2b874e-ecd1-581e-8656-bd1d605882b2",
-    "name": "송정동 정류장 걷기"
+    "name": "송정동 걷기"
   },
   "course": {
     "runId": "aec5b24e-f66f-5402-906b-387127ea84c7",
@@ -16,23 +16,67 @@
   "publishReason": "전국 정류장 목록과 광주시 측량 좌표가 8m 안에서 일치. 현장 확인 전",
   "places": [
     {
-      "name": "송정119안전센터 정류장",
-      "kind": "버스정류장",
-      "entrance": "38751번 승차장",
-      "record": "bus/38751",
-      "latitude": 37.414976,
-      "longitude": 127.264233,
+      "name": "송정지구 3호 소공원",
+      "kind": "공원",
+      "entrance": "안에서 파고라가 보이게",
+      "record": "park/4161010300106630000",
+      "latitude": 37.420668,
+      "longitude": 127.255073,
       "address": "경기도 광주시",
       "walkMeters": 0,
       "durationSeconds": 780
     },
     {
-      "name": "송정교 정류장",
+      "name": "송정소8교",
+      "kind": "다리",
+      "entrance": "옆에서 다리와 하천이 함께 보이게",
+      "record": "bridge/130",
+      "latitude": 37.420774,
+      "longitude": 127.257441,
+      "address": "경기도 광주시",
+      "walkMeters": 290,
+      "durationSeconds": 600
+    },
+    {
+      "name": "평생학습관·송정동현대아파트 정류장",
       "kind": "버스정류장",
-      "entrance": "38295번 승차장",
-      "record": "bus/38295",
-      "latitude": 37.414485,
-      "longitude": 127.260008,
+      "entrance": "38535번 승차장",
+      "record": "bus/38535",
+      "latitude": 37.418262,
+      "longitude": 127.2588,
+      "address": "경기도 광주시",
+      "walkMeters": 370,
+      "durationSeconds": 660
+    },
+    {
+      "name": "광주시복지행정타운앞·파라다이스아파트 정류장",
+      "kind": "버스정류장",
+      "entrance": "38487번 승차장",
+      "record": "bus/38487",
+      "latitude": 37.417286,
+      "longitude": 127.25669,
+      "address": "경기도 광주시",
+      "walkMeters": 280,
+      "durationSeconds": 600
+    },
+    {
+      "name": "광주시가족센터",
+      "kind": "가족센터",
+      "entrance": "앞에서 건물이 보이게",
+      "record": "building/4161010300101150004",
+      "latitude": 37.416721,
+      "longitude": 127.255471,
+      "address": "경기도 광주시",
+      "walkMeters": 260,
+      "durationSeconds": 600
+    },
+    {
+      "name": "경안도시숲",
+      "kind": "공원",
+      "entrance": "안에서 파고라가 보이게",
+      "record": "park/4161010500107670001",
+      "latitude": 37.416797,
+      "longitude": 127.251763,
       "address": "경기도 광주시",
       "walkMeters": 470,
       "durationSeconds": 780
@@ -45,63 +89,19 @@
       "latitude": 37.414539,
       "longitude": 127.256268,
       "address": "경기도 광주시",
+      "walkMeters": 530,
+      "durationSeconds": 840
+    },
+    {
+      "name": "송정교 정류장",
+      "kind": "버스정류장",
+      "entrance": "38295번 승차장",
+      "record": "bus/38295",
+      "latitude": 37.414485,
+      "longitude": 127.260008,
+      "address": "경기도 광주시",
       "walkMeters": 390,
       "durationSeconds": 720
-    },
-    {
-      "name": "광주시복지행정타운앞·파라다이스아파트 정류장",
-      "kind": "버스정류장",
-      "entrance": "38487번 승차장",
-      "record": "bus/38487",
-      "latitude": 37.417286,
-      "longitude": 127.25669,
-      "address": "경기도 광주시",
-      "walkMeters": 360,
-      "durationSeconds": 660
-    },
-    {
-      "name": "평생학습관·송정동현대아파트 정류장",
-      "kind": "버스정류장",
-      "entrance": "38535번 승차장",
-      "record": "bus/38535",
-      "latitude": 37.418262,
-      "longitude": 127.2588,
-      "address": "경기도 광주시",
-      "walkMeters": 280,
-      "durationSeconds": 600
-    },
-    {
-      "name": "송정지구 정류장",
-      "kind": "버스정류장",
-      "entrance": "38550번 승차장",
-      "record": "bus/38550",
-      "latitude": 37.420288,
-      "longitude": 127.256029,
-      "address": "경기도 광주시",
-      "walkMeters": 410,
-      "durationSeconds": 720
-    },
-    {
-      "name": "파라다이스아파트앞 정류장",
-      "kind": "버스정류장",
-      "entrance": "38908번 승차장",
-      "record": "bus/38908",
-      "latitude": 37.418668,
-      "longitude": 127.254866,
-      "address": "경기도 광주시",
-      "walkMeters": 240,
-      "durationSeconds": 600
-    },
-    {
-      "name": "보건소·공설운동장 정류장",
-      "kind": "버스정류장",
-      "entrance": "38486번 승차장",
-      "record": "bus/38486",
-      "latitude": 37.4161,
-      "longitude": 127.251247,
-      "address": "경기도 광주시",
-      "walkMeters": 460,
-      "durationSeconds": 780
     }
   ]
 }
