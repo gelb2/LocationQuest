@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { skywardLayer } from '../detail-range.js';
 
 export function streetReflection(renderer, surroundings, skyMesh, { point, groundY, glazing }) {
   const position = new THREE.Vector3(...point);
@@ -40,6 +41,7 @@ export function streetReflection(renderer, surroundings, skyMesh, { point, groun
       if (!rig) {
         const target = new THREE.WebGLCubeRenderTarget(128);
         rig = new THREE.CubeCamera(.4, 430, target);
+        for (const side of rig.children) side.layers.enable(skywardLayer);
         rig.position.copy(position);
       }
       rig.update(renderer, scene);

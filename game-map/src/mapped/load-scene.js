@@ -44,7 +44,10 @@ async function fetchLayer(url, fetcher, signal, max) {
   return fetchChecked(url, fetcher, signal, max);
 }
 
-const readJson = bytes => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+/** The layers of a scene or of its surroundings as they arrived, for a worker that draws from them. Dropped once used. */
+export const layerBytes = new WeakMap();
+
+export const readJson = bytes => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
 
 async function sha256(bytes) {
   const digest = globalThis.crypto?.subtle
@@ -64,9 +67,11 @@ export async function loadMappedScene(base, { fetcher = fetch, signal, hash = sh
     }
     const layer = readJson(bytes);
     if (layer.schemaVersion !== 1 || layer.layer !== name) throw new Error('다른 종류의 장면 레이어입니다.');
-    return [name, layer.data];
+    return [name, layer.data, bytes];
   }));
-  return withHalls(validateScene(manifest, Object.fromEntries(raw)));
+  const scene = withHalls(validateScene(manifest, Object.fromEntries(raw.map(([name, data]) => [name, data]))));
+  layerBytes.set(scene, { manifest, layers: Object.fromEntries(raw.map(([name, , bytes]) => [name, bytes])) });
+  return scene;
 }
 
 /** The features past a region's fixtures, fetched after the region opens. Checked the same way as the region. */
@@ -79,9 +84,17 @@ export async function loadMappedRing(base, scene, { fetcher = fetch, signal, has
     if (bytes.byteLength !== file.bytes || await hash(bytes) !== file.sha256) throw new Error('둘레 레이어의 해시가 인계본과 다릅니다.');
     const layer = readJson(bytes);
     if (layer.schemaVersion !== 1 || layer.layer !== name || !Object.hasOwn(scene, name)) throw new Error('다른 종류의 둘레 레이어입니다.');
-    return [name, layer.data];
+    return [name, layer.data, bytes];
   }));
-  return Object.fromEntries(layers);
+  const ring = Object.fromEntries(layers.map(([name, data]) => [name, data]));
+  layerBytes.set(ring, { layers: Object.fromEntries(layers.map(([name, , bytes]) => [name, bytes])) });
+  return ring;
+}
+
+/** A scene and, if given, its surroundings, from the bytes `loadMappedScene` and `loadMappedRing` kept. Used by the worker. */
+export function sceneFromBytes({ manifest, layers }, ring) {
+  const scene = withHalls(validateScene(manifest, Object.fromEntries(Object.entries(layers).map(([name, bytes]) => [name, readJson(bytes).data]))));
+  return ring ? withRing(scene, Object.fromEntries(Object.entries(ring.layers).map(([name, bytes]) => [name, readJson(bytes).data]))) : scene;
 }
 
 /** The region and its surroundings as one scene. The region's own object stays as it was. */

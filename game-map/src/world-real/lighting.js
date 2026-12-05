@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { skywardLayer } from './detail-range.js';
 import './atmosphere.js';
 import { environmentLight } from './environment-light.js';
 import { shadowArea } from './shadow-area.js';
@@ -8,6 +9,7 @@ const sunDistance = 900;
 export function mappedLighting(scene, renderer, bounds, ground) {
   const hemisphere = new THREE.HemisphereLight();
   const sun = new THREE.DirectionalLight();
+  sun.shadow.camera.layers.enable(skywardLayer);
   let texels = 2048;
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(texels);

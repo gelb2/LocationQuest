@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drain } from './steps.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingStyle, districtPalette, hashId, isTower } from '../mapped/spatial.js';
 import { tiledRoof } from './buildings.js';
@@ -42,11 +43,15 @@ function wallServices(batches, item, seed, roofY, faced) {
 }
 
 /** Parapets, pipes and what stands on the roofs. */
-export function assembleBuildingDetails(group, data, replaced, faced) {
+export const assembleBuildingDetails = (...args) => drain(buildingDetailSteps(...args));
+
+/** Roof furniture and wall services, one building a step. */
+export function* buildingDetailSteps(group, data, replaced, faced) {
   const trims = new PaintedBatch();
   const copings = districtPalette.map(({ facade }) => trims.in('#' + new THREE.Color(facade).lerp(new THREE.Color('#b9b5aa'), .45).getHexString()));
   const batches = { ledge: trims.in('#aaa69b'), door: trims.in('#6b6860'), hut: trims.in('#b9aa95'), tank: trims.in('#c9a53c'), unit: trims.in('#c4c7c4'), pot: trims.in('#8a5a41'), leaf: trims.in('#5d7c3d'), tarp: trims.in('#2c5f9e'), solar: trims.in('#1c2740'), pipe: trims.in('#c8a02c'), fan: trims.in('#4b5052') };
   for (const item of data.structures.buildings) {
+    yield;
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM;
     const tiled = Boolean(tiledRoof(item));

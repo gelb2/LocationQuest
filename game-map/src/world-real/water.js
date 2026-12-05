@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { waterGeometry } from './water-mesh.js';
+import { waterGeometrySteps } from './water-mesh.js';
+import { drain } from './steps.js';
 import { detailNormal } from './water-normal.js';
 import { rapidCount, waterFragment } from './water-shader.js';
-import { detailLayer } from './detail-range.js';
+import { detailLayer, skywardLayer } from './detail-range.js';
 import { isBrook, waterLevel } from '../mapped/water-level.js';
 
 /** Where the river breaks: weirs, stepping stones and low crossings. */
@@ -14,25 +15,40 @@ function rapidLines({ surface, street, mobility }) {
 }
 
 /** The level river mirrors what stands around it. Brooks follow the land, so they only mirror the sky. */
-export function makeMappedWater(data, options) {
+export const makeMappedWater = (...args) => drain(mappedWaterSteps(...args));
+
+/** The river and brooks of `data`, a little of their surface a step. */
+export function* mappedWaterSteps(data, options) {
   const { waterY } = data.elevation, level = waterLevel(data), normalTexture = detailNormal();
   const river = data.surface.water.filter(water => !isBrook(water)), brooks = data.surface.water.filter(isBrook);
   const parts = [
-    river.length && waterSurface(data, river, { ...options, normalTexture }),
-    brooks.length && waterSurface(data, brooks, { ...options, normalTexture, reflection: false, level: (x, z) => level(x, z) - waterY }),
+    river.length && (yield* waterSurface(data, river, { ...options, normalTexture })),
+    brooks.length && (yield* waterSurface(data, brooks, { ...options, normalTexture, reflection: false, level: (x, z) => level(x, z) - waterY })),
   ].filter(Boolean);
+  // The mirror is drawn before the picture, not in the middle of drawing it. Drawn inside, three.js keeps a second set of lights,
+  // and every material looks its shader up again at each draw of both pictures.
+  const mirrors = parts.filter(({ mesh }) => mesh.isReflector).map(({ mesh }) => {
+    const draw = mesh.onBeforeRender;
+    mesh.onBeforeRender = () => {};
+    return { mesh, draw };
+  });
+  const sight = new THREE.Frustum(), viewing = new THREE.Matrix4();
+  let every = 1, count = 0;
   return {
     meshes: parts.map(part => part.mesh),
     tick: (...now) => parts.forEach(part => part.tick(...now)),
-    /** A step of the frame budget: the river mirror is drawn every third frame. */
-    lower() {
-      for (const { mesh } of parts) {
-        if (!mesh.isReflector) continue;
-        const draw = mesh.onBeforeRender;
-        let count = 0;
-        mesh.onBeforeRender = (...args) => { if (count++ % 3 === 0) draw.apply(mesh, args); };
+    /** Draws what the river mirrors, if the camera sees the river. */
+    reflect(renderer, scene, camera) {
+      if (!mirrors.length || count++ % every) return;
+      camera.updateMatrixWorld();
+      sight.setFromProjectionMatrix(viewing.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const { mesh, draw } of mirrors) {
+        mesh.updateWorldMatrix(true, false);
+        if (mesh.visible && sight.intersectsObject(mesh)) draw.call(mesh, renderer, scene, camera);
       }
     },
+    /** A step of the frame budget: the river mirror is drawn every third frame. */
+    lower() { every = 3; },
     light: profile => parts.forEach(part => part.light(profile)),
     dispose() {
       for (const { mesh } of parts) if (mesh.isReflector) mesh.dispose();
@@ -41,8 +57,8 @@ export function makeMappedWater(data, options) {
   };
 }
 
-function waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level }) {
-  const geometry=waterGeometry(polygons, 8, data.manifest.bounds, level);
+function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level }) {
+  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level);
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
     name:'GyeonganSurveyWater',
@@ -91,6 +107,7 @@ function waterSurface(data, polygons, { reflection, resolution, bedColor, materi
     mesh.getReflectionCamera = camera => {
       const reflected = mirror.call(mesh, camera);
       reflected.layers.disable(detailLayer);
+      reflected.layers.disable(skywardLayer);
       return reflected;
     };
   }

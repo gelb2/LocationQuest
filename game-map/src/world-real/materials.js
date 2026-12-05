@@ -3,7 +3,8 @@ import { imageTexture, surfaceMaps } from '../surfaces.js';
 import { seeded } from '../layout.js';
 import { districtPalette } from '../mapped/spatial.js';
 import { facadeMaterial } from './facade-material.js';
-import { terrainControlTexture } from './terrain-mask.js';
+import { closePlanWorker, planTextures } from './plan-textures.js';
+import { layerBytes } from '../mapped/load-scene.js';
 import { detailTexture } from './surface-texture.js';
 import { receiveContact } from './contact-receiver.js';
 import { pavingColors } from './street-surface.js';
@@ -96,18 +97,27 @@ export async function mappedMaterials(renderer, data) {
   // The ground a camera over the region can come close to keeps a fine plan; the rest of the extent shares a coarser one.
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()), { focus, bounds } = data.manifest;
   const near = focus ? [Math.max(bounds[0], focus[0] - nearGround), Math.max(bounds[1], focus[1] - nearGround), Math.min(bounds[2], focus[2] + nearGround), Math.min(bounds[3], focus[3] + nearGround)] : bounds;
-  const controls = terrainControlTexture(data, 1280, 3072, anisotropy, near);
-  // The coarse plan is made after the first picture. Until then the fine one stands in for it.
+  // The plan is drawn in a worker while the scene is built; the first picture waits for it.
+  const scene = layerBytes.get(data);
+  layerBytes.delete(data);
+  const controls = planTextures(data, 1280, 3072, anisotropy, near, scene && { scene });
+  // The coarse plan comes after the surroundings. Until then the fine one stands in for it.
   const far = { texture: { value: controls.texture }, area: { value: controls.area }, paved: { value: controls.paved }, plan: { value: controls.plan }, planTexel: { value: controls.planTexel } };
   const wet = { value: 0 };
   composeTerrain(ground, controls, detail, turf, { wet, far });
   composeTerrain(wetBank, controls, detail, turf, { wet, bank: true, far });
-  /** The coarse plan, drawn from the region with its surroundings. */
-  function widen(complete) {
-    if (!focus) return;
-    const coarse = terrainControlTexture(complete, 1024, 2048, anisotropy);
-    for (const key of Object.keys(far)) far[key].value = coarse[key];
-    ground.userData.extraTextures.push(coarse.texture, coarse.paved, coarse.plan);
+  if (!focus) controls.ready.then(closePlanWorker, closePlanWorker);
+  /** The coarse plan, drawn from the region with its surroundings. Resolves once the ground uses it. */
+  function widen(complete, ring) {
+    if (!focus) return Promise.resolve();
+    const bytes = layerBytes.get(ring);
+    layerBytes.delete(ring);
+    const coarse = planTextures(complete, 1024, 2048, anisotropy, bounds, bytes && scene && { ring: bytes });
+    return coarse.ready.then(() => {
+      closePlanWorker();
+      for (const key of Object.keys(far)) far[key].value = coarse[key];
+      ground.userData.extraTextures.push(coarse.texture, coarse.paved, coarse.plan);
+    });
   }
   const groundReceiver = options => receiveContact(material(options), controls);
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
@@ -117,6 +127,7 @@ export async function mappedMaterials(renderer, data) {
   return {
     terrain: ground,
     controls,
+    ready: controls.ready,
     widen,
     wetBank,
     wet,

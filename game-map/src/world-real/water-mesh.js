@@ -1,3 +1,4 @@
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { shoreline } from '../mapped/shoreline.js';
 import { boxIndex } from '../mapped/area-index.js';
@@ -33,7 +34,10 @@ export function currentAt(flows) {
   };
 }
 
-export function waterGeometry(polygons,pitch,bounds,level = () => 0) {
+export const waterGeometry = (...args) => drain(waterGeometrySteps(...args));
+
+/** The surface of `polygons` divided to `pitch`, one face of the outline a step. */
+export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0) {
   const positions=[], bank=[], current=[], corners=new Map();
   const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []));
   const edges = boxIndex(shoreline(polygons, bounds).map(({ a, b }) =>
@@ -62,7 +66,7 @@ export function waterGeometry(polygons,pitch,bounds,level = () => 0) {
         positions.push(point[0],-point[1],y);bank.push(shore);current.push(east, south);
       }
     }
-    for(const face of faces)subdivide(...face.map(i=>[points[i].x,points[i].y]),0);
+    for(const face of faces){yield;subdivide(...face.map(i=>[points[i].x,points[i].y]),0);}
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));

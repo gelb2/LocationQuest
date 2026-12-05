@@ -1,3 +1,4 @@
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { bridgeRails, deckThickness } from '../mapped/bridge-details.js';
 import { areaIndex } from '../mapped/area-index.js';
@@ -90,12 +91,15 @@ export function pierRows(deck, water, open, spans) {
   }).filter(columns => columns.length > 1);
 }
 
-export function assembleBridgeSupports(group, data, ground, paths, { bridge: material }) {
+export const assembleBridgeSupports = (...args) => drain(supportSteps(...args));
+
+export function* supportSteps(group, data, ground, paths, { bridge: material }) {
   const street = areaIndex(data.street.roadSurfaces);
   const { water } = data.surface, walls = new GeometryBatch(), columns = [], caps = [], sites = bridgeSites(data);
   const onPath = point => paths.some(path => containsPoint(path, point));
   const inWater = point => water.some(body => containsPoint(body, point));
   for (const deck of data.mobility.bridges.filter(item => item.role === 'official_deck_outline')) {
+    yield;
     const site = sites.find(item => item.deck === deck), open = point => onPath(point) || inWater(point);
     if (site) appendEnds(walls, site, ground, onPath, inWater);
     else appendAbutments(walls, deck, ground, street, open);
@@ -106,6 +110,7 @@ export function assembleBridgeSupports(group, data, ground, paths, { bridge: mat
       caps.push([row[0], row.at(-1), top]);
     }
   }
+  yield;
   const mesh = addBatch(group, walls, material, { cast: true });
   if (mesh) mesh.name = 'Bridge abutments';
   const helper = new THREE.Object3D();

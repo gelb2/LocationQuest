@@ -15,6 +15,11 @@ function within(shapes, reach, touch) {
     && (!around || around.some(([dx, dz]) => containsPoint(shape, [x + dx, z + dz]))));
 }
 
+/** Takes the woodland a worker worked out for `data`, so the page does not work it out again. */
+export function knownWoodland(data, trees) {
+  if (!planted.has(data)) planted.set(data, trees);
+}
+
 /** Trees stand where the satellite land cover records them, clear of buildings, streets and the river. Places stay in view. */
 export function woodland(data) {
   if (planted.has(data)) return planted.get(data);

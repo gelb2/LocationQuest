@@ -1,24 +1,31 @@
 import * as THREE from 'three';
+import { drain } from './steps.js';
 
 const cell = 120;
 export const detailLayer = 1;
+// Surfaces that face only the sky: roofs, paint on the road, bridge decks. A camera below the water, which draws the river's mirror, sees only their backs.
+export const skywardLayer = 2;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
 export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass', 'Shop signs', 'Blade signs',
   'Guard fences', 'Street walls', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Utility poles', 'Street signs', 'Street boxes']);
 
 const tiny = new Set(['Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
 
-/** Cuts one merged mesh into squares that share its vertices. */
-export function cutIntoSquares(mesh) {
-  const { geometry } = mesh, at = geometry.attributes.position.array, index = geometry.index.array, squares = new Map();
-  for (let i = 0; i < index.length; i += 3) {
-    const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3;
+/** Cuts one merged mesh into squares that share its vertices, some thousands of triangles a step. Returns the squares. */
+export function* squareSteps(mesh) {
+  const { geometry } = mesh, at = geometry.attributes.position.array, index = geometry.index?.array, squares = new Map();
+  const corner = index ? i => index[i] : i => i, count = index ? index.length : at.length / 3;
+  for (let i = 0; i < count; i += 3) {
+    if (i % 24000 === 23997) yield;
+    const a = corner(i) * 3, b = corner(i + 1) * 3, c = corner(i + 2) * 3;
     const key = Math.floor((at[a] + at[b] + at[c]) / 3 / cell) * 4096 + Math.floor((at[a + 2] + at[b + 2] + at[c + 2]) / 3 / cell);
     let square = squares.get(key);
     if (!square) squares.set(key, square = []);
-    square.push(index[i], index[i + 1], index[i + 2]);
+    square.push(corner(i), corner(i + 1), corner(i + 2));
   }
-  return [...squares.values()].map(indices => {
+  const parts = [];
+  for (const indices of squares.values()) {
+    yield;
     const piece = new THREE.BufferGeometry(), box = new THREE.Box3(), { min, max } = box;
     for (const [name, attribute] of Object.entries(geometry.attributes)) piece.setAttribute(name, attribute);
     piece.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
@@ -37,15 +44,18 @@ export function cutIntoSquares(mesh) {
     part.name = mesh.name;
     part.castShadow = mesh.castShadow;
     part.receiveShadow = mesh.receiveShadow;
-    return part;
-  });
+    parts.push(part);
+  }
+  return parts;
 }
+
+export const cutIntoSquares = mesh => drain(squareSteps(mesh));
 
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
 export function makeDetailRange(world) {
   const reach = 320, step = 14, squares = [], crowds = [];
-  /** Takes in the small parts under `root`. Parts built after the first frame join the same way. */
-  function add(root) {
+  /** Takes in the small parts under `root`, a step at a time. Parts built after the first frame join the same way. */
+  function* addSteps(root) {
     const found = [], joined = [];
     root.traverse(mesh => { if (mesh.isMesh && detailNames.has(mesh.name)) found.push(mesh); });
     for (const mesh of found) {
@@ -55,7 +65,7 @@ export function makeDetailRange(world) {
         joined.push(mesh);
         continue;
       }
-      const parts = cutIntoSquares(mesh);
+      const parts = yield* squareSteps(mesh);
       mesh.parent.add(...parts);
       mesh.removeFromParent();
       squares.push(...parts);
@@ -65,6 +75,7 @@ export function makeDetailRange(world) {
     for (const { layers } of joined) layers.set(detailLayer);
     anchor.set(Infinity, 0, 0);
   }
+  const add = root => drain(addSteps(root));
   const anchor = new THREE.Vector3(Infinity, 0, 0), eye = new THREE.Vector3();
   add(world);
   const posts = new Set(['Utility poles', 'Street posts', 'Street lamps', 'Signal light', 'Street boxes', 'Car paint']);
@@ -109,6 +120,7 @@ export function makeDetailRange(world) {
 
   return {
     add,
+    addSteps,
     keepClear(from, to) {
       const length = from && Math.hypot(to.x - from.x, to.z - from.z);
       sight = from && [from.x, from.z, (to.x - from.x) / length, (to.z - from.z) / length, length];

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drain } from './steps.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
@@ -14,11 +15,11 @@ const business = /근린|판매|업무|의료|숙박|위락|문화|운동|자동
 
 /** Every sign carries the registered name of a shop in that building. */
 function signMaterial(names) {
-  const ratio = 1, canvas = document.createElement('canvas');
-  canvas.width = 4096 * ratio;
-  canvas.height = 2048 * ratio;
+  // The picture is as tall as the rows of names in it. The coordinates of each sign count from its top.
+  const rows = Math.max(1, Math.ceil(names.size / signCell.columns)), canvas = document.createElement('canvas');
+  canvas.width = 4096;
+  canvas.height = rows * signCell.height;
   const ctx = canvas.getContext('2d');
-  ctx.scale(ratio, ratio);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '700 23px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
@@ -33,6 +34,8 @@ function signMaterial(names) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
+  map.repeat.set(1, 2048 / canvas.height);
+  map.offset.set(0, 1 - 2048 / canvas.height);
   return calm(new THREE.MeshStandardMaterial({ name: 'Shop signs', map, roughness: .62, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0 }));
 }
 
@@ -102,7 +105,10 @@ const shopLights = ({ sign, blade: board, glass }) => dusk => {
 };
 
 /** Shop fronts, doors, steps, awnings and signs at street level. The register gives the use and the shop names; the parts are drawn. */
-export function assembleGroundFloors(group, data, ground, replaced, faced) {
+export const assembleGroundFloors = (...args) => drain(groundFloorSteps(...args));
+
+/** Shop fronts, one building a step. Returns the switch of their lights. */
+export function* groundFloorSteps(group, data, ground, replaced, faced) {
   const names = new Map();
   const signOf = name => {
     if (!names.has(name) && names.size < signCell.columns * signCell.rows) names.set(name, names.size);
@@ -131,6 +137,7 @@ export function assembleGroundFloors(group, data, ground, replaced, faced) {
   };
 
   for (const item of buildings) {
+    yield;
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM, shops = item.shops ?? [];
     const fronts = streetWalls(item, street, built).filter(({ wall }) => !faced(wall));

@@ -1,3 +1,4 @@
+import { boxIndex, boxOf } from './area-index.js';
 import { hashId } from './spatial.js';
 import { shoreline } from './shoreline.js';
 
@@ -10,12 +11,10 @@ function encloses(ring, x, z) {
   return inside;
 }
 
+// Shapes are sorted into squares first, so a point is tested against its neighbours only.
 function exclusion(polygons) {
-  const regions = polygons.map(({ ring, holes }) => {
-    const x = ring.map(point => point[0]), z = ring.map(point => point[1]);
-    return { ring, holes, bounds: [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)] };
-  });
-  return (x, z) => regions.some(({ bounds: [west, north, east, south], ring, holes }) =>
+  const near = boxIndex(polygons.map(shape => [...boxOf(shape), shape]));
+  return (x, z) => near(x, z).some(([west, north, east, south, { ring, holes }]) =>
     x >= west && x <= east && z >= north && z <= south &&
     encloses(ring, x, z) && !holes.some(hole => encloses(hole, x, z))
   );

@@ -3,24 +3,25 @@ import { regionLight } from '../lighting.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { bridgeGrade } from '../mapped/bridge-grade.js';
-import { assembleBankJoin } from './bank-join.js';
-import { assembleBridgeSupports } from './bridge-supports.js';
-import { assembleBridges } from './bridges.js';
-import { assembleBuildingDetails } from './building-details.js';
-import { assembleGroundFloors } from './ground-floor.js';
-import { assembleBuildings, assembleFoundations } from './buildings.js';
+import { assembleBankJoin, bankJoinSteps } from './bank-join.js';
+import { assembleBridgeSupports, supportSteps } from './bridge-supports.js';
+import { assembleBridges, bridgeSteps } from './bridges.js';
+import { assembleBuildingDetails, buildingDetailSteps } from './building-details.js';
+import { assembleGroundFloors, groundFloorSteps } from './ground-floor.js';
+import { assembleBuildings, assembleFoundations, buildingSteps, foundationSteps } from './buildings.js';
 import { deckClearance } from './deck-clearance.js';
 import { assembleRoads } from './roads.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
 import { makeGroundCover } from './ground-cover.js';
-import { assembleParking } from './parked-cars.js';
-import { terrainMesh } from './terrain-mesh.js';
+import { assembleParking, parkingSteps } from './parked-cars.js';
+import { terrainMesh, terrainSteps } from './terrain-mesh.js';
 import { makeFilm } from './film.js';
 import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
+import { closePlanWorker } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
-import { sceneResources } from '../webgl-resources.js';
-import { makeDetailRange } from './detail-range.js';
+import { keepOnGpuOnly, sceneResources } from '../webgl-resources.js';
+import { makeDetailRange, skywardLayer } from './detail-range.js';
 import { opensWithRegion } from '../mapped/region-box.js';
 import { limitReach, reachAround } from './draw-reach.js';
 import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
@@ -32,20 +33,20 @@ import { partsMaterial } from './parts.js';
 import { clearGlass } from './scenery.js';
 import { PrintSheet, calm } from './print-sheet.js';
 import { stopPrints, tactilePrints } from './stop-prints.js';
-import { assembleFixtures } from './street-fixtures.js';
-import { assembleStreetObjects } from './street-objects.js';
+import { assembleFixtures, fixtureSteps } from './street-fixtures.js';
+import { assembleStreetObjects, streetObjectSteps } from './street-objects.js';
 import { inStop, stopSites } from '../mapped/stop-sites.js';
 import { woodland } from '../mapped/woodland.js';
 import { makeBirds } from './birds.js';
 import { assembleGreenhouses } from './greenhouses.js';
 import { roadHeight } from './road-height.js';
-import { makeTraffic } from './traffic.js';
+import { trafficSteps } from './traffic.js';
 import { makeWalkers } from './walkers.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
 import { crownIndex, makeTrees, treeRows } from './vegetation.js';
-import { makeMappedWater } from './water.js';
+import { makeMappedWater, mappedWaterSteps } from './water.js';
 import { terminalPlan } from './street-buildings/terminal-plan.js';
 import { terminalGrade } from './street-buildings/terminal-grade.js';
 import { terminalMaterials } from './street-buildings/terminal-materials.js';
@@ -100,8 +101,9 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   const fronts = civicPlans(data, roadAt), faced = facedBy(fronts);
   const surroundingBuildings = new THREE.Group();
   world.add(surroundingBuildings);
-  // The region is built before the first picture. Its surroundings arrive after it and are built one part per frame.
+  // The region is built before the first picture. Its surroundings arrive after it and are built a few milliseconds of each frame at a time.
   const later = [], shopLights = [], ringParts = [];
+  let building;
   let sight = [];
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
@@ -164,8 +166,8 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   assembleFixtures(world, data, roadAt, taken);
   // Moving cars, people, birds and grass blades come in the first frames after the region shows.
   let traffic = { light() {}, keepClear() {}, update() {} }, walkers = () => {}, birds = () => {}, cover = { update() {} };
-  later.push(group => {
-    traffic = makeTraffic(group, local, roadHeight(data, roadAt));
+  later.push(function* (group) {
+    traffic = yield* trafficSteps(group, local, roadHeight(data, roadAt));
     traffic.light(lampsOn);
     traffic.keepClear(...sight);
   }, group => { walkers = makeWalkers(group, local, roadAt); }, group => {
@@ -178,6 +180,11 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   assembleBankJoin(world, data, terrainAt, mats.wetBank, mats.gardenWall);
 
   const detailRange = makeDetailRange(world);
+  // The river's mirror leaves out what faces only the sky.
+  const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.deck]);
+  const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
+  faceSky(world);
+  keepOnGpuOnly(world);
   // Cars, people and birds move inside their own instances. No object of the world moves as a whole.
   world.updateMatrixWorld(true);
   world.updateMatrixWorld = () => {};
@@ -245,6 +252,9 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
     shore.light(dusk);
   }
   light(time, regionLight(time, { above: true }), ground(0, 0));
+  lifetime.defer(closePlanWorker);
+  await mats.ready;
+  signal?.throwIfAborted();
 
   return {
     scene,
@@ -299,64 +309,90 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
       return reflectionUpdated;
     },
     light,
+    /** Draws what has to be ready before the picture: the river mirror. */
+    beforePicture(camera) { water.reflect(renderer, scene, camera); },
     /** Queues the surroundings fetched after the region opened. `merged` is the region with them. */
     addRing(ring, merged) {
+      // The coarse ground plan and the woodland are worked out in the worker meanwhile.
+      let woods = false;
+      mats.widen(merged, ring).catch(console.error).finally(() => { woods = true; });
       const own = { ...merged, surface: { ...merged.surface, ...ring.surface }, mobility: { ...merged.mobility, ...ring.mobility }, structures: ring.structures, vegetation: ring.vegetation, street: { ...merged.street, ...ring.street } };
+      const near = nearRegion(own), nearStreet = { ...near, street: ring.street };
+      // What can be seen from far comes first; fixtures, shop fronts and roof details, which only show near a camera, come last.
       later.push(
-        group => group.add(terrainMesh(data.elevation, mats.terrain, approach, undefined, (x, z) => !opens(x, z))),
-        () => mats.widen(merged),
-        group => {
-          assembleBuildings(group, ring.structures.buildings, mats, replaced);
-          assembleFoundations(group, ring.structures.buildings, terrainAt, mats.bridge, replaced);
+        function* (group) { group.add(yield* terrainSteps(data.elevation, mats.terrain, approach, undefined, (x, z) => !opens(x, z))); },
+        function* (group) {
+          yield* buildingSteps(group, ring.structures.buildings, mats, replaced);
+          yield* foundationSteps(group, ring.structures.buildings, terrainAt, mats.bridge, replaced);
           assembleGreenhouses(group, ring.structures.buildings);
         },
-        group => {
-          assembleBridges(group, ring.mobility.bridges, merged.surface.water, mats, data.elevation.waterY, ownRail(own));
-          assembleBridgeSupports(group, own, terrainAt, [...ring.mobility.bikePaths, ...ring.mobility.roads.filter(roadIsFootpath)], mats);
+        function* (group) {
+          yield* bridgeSteps(group, ring.mobility.bridges, merged.surface.water, mats, data.elevation.waterY, ownRail(own));
+          yield* supportSteps(group, own, terrainAt, [...ring.mobility.bikePaths, ...ring.mobility.roads.filter(roadIsFootpath)], mats);
         },
-        // Fixtures, shop fronts, roof details and parked cars around the region, all of which only show near a camera. One kind per frame.
-        group => assembleBuildingDetails(group, nearRegion(own), replaced, faced),
-        group => shopLights.push(assembleGroundFloors(group, nearRegion(own), terrainAt, replaced, faced)),
-        group => {
-          const more = assembleStreetObjects(group, { ...nearRegion(own), street: ring.street }, roadAt, mats, [], () => false);
-          more.light(lampsOn);
-          ringLight.push(profile => more.light(profile.lamps));
-        },
-        group => assembleFixtures(group, { ...nearRegion(own), street: ring.street }, roadAt, () => false),
-        group => assembleParking(group, nearRegion(own), terrainAt, mats.laneWhite, () => false),
-        group => {
+        function* (group) {
           if (!ring.surface.water.length) return;
           // Water around the region follows its own land, so it mirrors only the sky.
-          const more = makeMappedWater(own, { reflection: false, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail });
+          const more = yield* mappedWaterSteps(own, { reflection: false, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail });
           group.add(...more.meshes);
           ringParts.push({ update: (seconds, camera, reduced) => more.tick(reduced ? 0 : seconds, camera.zoom) });
           more.light(lastProfile);
           ringLight.push(more.light);
-          assembleBankJoin(group, own, terrainAt, mats.wetBank, mats.gardenWall);
-          assembleShoreDetails(group, shoreDetails(own), terrainAt);
+          yield;
+          yield* bankJoinSteps(group, own, terrainAt, mats.wetBank, mats.gardenWall);
+          const shore = shoreDetails(own);
+          yield;
+          assembleShoreDetails(group, shore, terrainAt);
         },
-        group => {
-          const more = makeTrees(group, renderer, treeRows(ring.vegetation.trees, woodland(merged), terrainAt));
+        function* (group) {
+          while (!woods) yield;
+          const rows = treeRows(ring.vegetation.trees, woodland(merged), terrainAt);
+          yield;
+          const more = makeTrees(group, renderer, rows, planting.kit);
           lifetime.defer(more.dispose);
           ringParts.push({ update: (seconds, camera, reduced) => more.update(camera, reduced ? 0 : seconds), keepClear: more.keepClear });
         },
+        group => buildingDetailSteps(group, near, replaced, faced),
+        function* (group) { shopLights.push(yield* groundFloorSteps(group, near, terrainAt, replaced, faced)); },
+        function* (group) {
+          const more = yield* streetObjectSteps(group, nearStreet, roadAt, mats, [], () => false);
+          more.light(lampsOn);
+          ringLight.push(profile => more.light(profile.lamps));
+        },
+        group => fixtureSteps(group, nearStreet, roadAt, () => false),
+        group => parkingSteps(group, near, terrainAt, mats.laneWhite, () => false),
       );
     },
-    /** Builds the next part of the surroundings. Returns whether more are waiting. */
-    grow() {
-      const task = later.shift();
-      if (!task) return false;
-      const group = new THREE.Group();
-      task(group);
-      if (group.children.length) {
-        world.add(group);
-        detailRange.add(group);
-        reach.add(group);
-        group.updateMatrixWorld(true);
-        shops(lampsOn);
-        renderer.shadowMap.needsUpdate = true;
-      }
-      return later.length > 0;
+    /** Builds the surroundings a step at a time until `until` (a time of performance.now()); at least one step if `surely`.
+     * Returns whether more are waiting. */
+    grow(until = Infinity, surely = false) {
+      if (!surely && performance.now() >= until) return later.length > 0 || Boolean(building);
+      do {
+        if (!building) {
+          const task = later.shift();
+          if (!task) return false;
+          const group = new THREE.Group();
+          // The part is built, then its small pieces are cut into squares, before it joins the world.
+          building = { group, steps: (function* () {
+            const steps = task(group);
+            if (typeof steps?.next === 'function') yield* steps;
+            yield* detailRange.addSteps(group);
+          })() };
+        }
+        if (!building.steps.next().done) continue;
+        const { group } = building;
+        building = undefined;
+        if (group.children.length) {
+          faceSky(group);
+          world.add(group);
+          reach.add(group);
+          keepOnGpuOnly(world);
+          group.updateMatrixWorld(true);
+          shops(lampsOn);
+          renderer.shadowMap.needsUpdate = true;
+        }
+      } while (performance.now() < until);
+      return later.length > 0 || Boolean(building);
     },
     lower(step) {
       if (step === 'reflection') water.lower();

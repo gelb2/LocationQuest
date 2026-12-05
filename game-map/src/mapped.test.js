@@ -452,7 +452,7 @@ test('the first Songjeong approach meets road and deck without changing the wet 
   for (const p of last) {
     assert.equal(p[1], deck.deckY);
     assert.ok(deckBatch.vertices.some((x, i) => i % 3 === 0 && [x, deckBatch.vertices[i+1], deckBatch.vertices[i+2]]
-      .every((v, k) => v === p[k])));
+      .every((v, k) => v === Math.fround(p[k]))));
   }
   for (let z = -237; z < -204; z += .4) {
     for (let x = -28; x < 4; x += .4) {
@@ -487,7 +487,7 @@ test('the north Songjeong road is trimmed before the shore and shares deck verti
   inner.floor({ ...deck, ring: joined.deckRing }, () => deck.deckY);
   for (const [x, y, z] of link.frames.at(-1)) {
     assert.equal(y, deck.deckY);
-    assert.ok(inner.vertices.some((px, i) => i % 3 === 0 && px === x && inner.vertices[i+1] === y && inner.vertices[i+2] === z));
+    assert.ok(inner.vertices.some((px, i) => i % 3 === 0 && px === Math.fround(x) && inner.vertices[i+1] === Math.fround(y) && inner.vertices[i+2] === Math.fround(z)));
   }
 });
 

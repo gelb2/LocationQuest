@@ -14,11 +14,15 @@ import { frameShot, lightShot, nearShot } from './director.js';
 import { frameBudget } from './frame-budget.js';
 import { makeRouteLine } from './route-line.js';
 import { buildScene } from './scene.js';
+import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { sceneLifetime } from '../webgl-resources.js';
 
 // Phones report three device pixels per CSS pixel. Two keep text and edges sharp at a cost the frame budget can still lower.
 const startRatio = 2;
+// Building the surroundings takes what the picture leaves of a 60 Hz frame (16.7 ms), short of a margin for the browser's own work.
+// A late frame widens the margin; a run of frames on time narrows it, so each device finds what it can spare.
+const growMargin = { start: 6, least: 3, most: 12, late: 20, wider: 1.5, narrower: .5, run: 60 };
 
 async function firstFrame(renderer, world, camera) {
   let shaderError;
@@ -31,6 +35,7 @@ async function firstFrame(renderer, world, camera) {
   try {
     renderer.setRenderTarget(world.film.picture);
     await world.compile(camera);
+    world.beforePicture(camera);
     world.film.render(world.scene, camera, 0, camera.position);
     if (shaderError) throw shaderError;
   } finally {
@@ -111,22 +116,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring) {
     lifetime.defer(beacon.dispose);
     const markers = makeMarkers(stage, data.places.landmarks, select);
     lifetime.defer(markers.dispose);
-    // The surroundings are built one part per frame once the region shows.
-    let closed = false, growing = false;
+    // The surroundings are built in what is left of each frame, and not while the eye comes down to a place.
+    let closed = false, growing = true;
     lifetime.defer(() => { closed = true; });
-    const grow = () => {
-      // Nothing is built while the eye comes down to a place, so the descent stays smooth.
-      if (!closed && cameras.flying) return requestAnimationFrame(grow);
-      growing = !closed && world.grow();
-      dirty = true;
-      if (growing) requestAnimationFrame(grow);
-    };
-    const growLater = () => { if (!growing && !closed) { growing = true; requestAnimationFrame(grow); } };
-    growLater();
     ring?.then(found => {
+      if (!found) closePlanWorker();
       if (!found || closed) return;
       world.addRing(found, withRing(data, found));
-      growLater();
+      growing = true;
     });
     if (view.get('measure') === '1') {
       measure = measureRendering(stage, renderer, reflection ? '평면 반사' : '하늘 반사');
@@ -155,10 +152,25 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring) {
       },
       steps: ['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); dirty = true; }),
     });
+    let margin = growMargin.start, onTime = 0, previous, waited = 0;
     lifetime.defer(runFrames(now => {
+      const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
+      previous = now;
       cameras.update(now);
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
-      if (!dirty && reduced) return;
+      if (dirty || !reduced) draw(now);
+      if (growing && !cameras.flying) {
+        if (gap > growMargin.late) [margin, onTime] = [Math.min(growMargin.most, margin + growMargin.wider), 0];
+        else if (++onTime >= growMargin.run) [margin, onTime] = [Math.max(growMargin.least, margin - growMargin.narrower), 0];
+        // A device that never has time to spare still builds a step every half second.
+        const until = began + 16.7 - margin, spare = performance.now() < until;
+        waited = spare ? 0 : waited + 1;
+        growing = world.grow(until, waited >= growMargin.run / 2);
+        if (waited >= growMargin.run / 2) waited = 0;
+        dirty = true;
+      }
+    }));
+    function draw(now) {
       const camera = cameras.camera;
       const reflectionUpdated = world.update(now * .001, camera, reduced, cameras.target);
       route.follow(camera);
@@ -166,13 +178,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring) {
       beacon.draw(near || still);
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
+      world.beforePicture(camera);
       world.film.render(world.scene, camera, now * .001, cameras.target);
       markers.draw(camera, active, near);
       measure?.after();
       dirty = reflectionUpdated;
       if (last && !reduced) budget.frame(now - last);
       last = now;
-    }));
+    }
     function relight() {
       const { camera, target } = cameras;
       world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);

@@ -98,8 +98,14 @@ function farMaterial(target, nearTrees, shadow, sharp) {
 }
 
 /** Every tree of the map. Trees near the eye are modelled, the rest are one picture each. `rowsOfTrees` holds x, y, z, spread, height, turn, variant and tint. */
-export function makeTrees(group, renderer, rowsOfTrees) {
-  const models = treeModels(), pictures = leafPictures(), target = farPictures(renderer, models, pictures);
+/** The four tree shapes, their leaf pictures and their far pictures. Every planting of a scene shares one. */
+export function treeKit(renderer) {
+  const models = treeModels(), pictures = leafPictures();
+  return { models, pictures, target: farPictures(renderer, models, pictures) };
+}
+
+export function makeTrees(group, renderer, rowsOfTrees, kit) {
+  const own = !kit, { models, pictures, target } = kit ?? treeKit(renderer);
   const reach = 82, nearTrees = new THREE.Vector3(0, 0, -1), sway = { value: 0 }, ahead = new THREE.Vector3();
   const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, false, true), rowsOfTrees.length);
   far.customDepthMaterial = farMaterial(target, nearTrees, true);
@@ -152,7 +158,8 @@ export function makeTrees(group, renderer, rowsOfTrees) {
       depth = Math.min(36, away + 1.5);
       nearTrees.z = 0;
     },
-    dispose() { target.dispose(); far.customDepthMaterial.dispose(); },
+    kit: { models, pictures, target },
+    dispose() { if (own) target.dispose(); far.customDepthMaterial.dispose(); },
     update(camera, seconds) {
       sway.value = seconds;
       const { x, z } = camera.position, close = camera.isPerspectiveCamera;

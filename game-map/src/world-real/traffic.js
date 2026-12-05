@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drain } from './steps.js';
 import { driveRoutes } from '../mapped/drives.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { imageTexture } from '../surfaces.js';
@@ -8,12 +9,15 @@ import { paints } from './parked-cars.js';
 const gap = 95;
 
 /** Cars on the wider streets. They are dressing and do not show real traffic. */
-export function makeTraffic(group, data, height) {
+export const makeTraffic = (...args) => drain(trafficSteps(...args));
+
+export function* trafficSteps(group, data, height) {
   const routes = driveRoutes(data).map(points => {
     const marks = [0];
     for (let index = 1; index < points.length; index++) marks.push(marks[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]));
     return { points: points.map(([x, z]) => new THREE.Vector3(x, height(x, z) + .03, z)), marks, length: marks.at(-1) };
   });
+  yield;
   const cars = routes.flatMap((route, lane) => {
     const count = Math.floor(route.length / gap);
     return Array.from({ length: count }, (_, index) => ({
@@ -21,14 +25,18 @@ export function makeTraffic(group, data, height) {
     }));
   });
   if (!cars.length) return { update() {}, light() {}, keepClear() {} };
+  yield;
   const kinds = ['sedan', 'suv', 'sedan', 'truck'], material = carMaterial('Moving cars');
   const bodies = [...new Set(kinds)].map(kind => {
     const own = cars.map((car, index) => [car, index]).filter(([car, index]) => kinds[(car.color + index) % kinds.length] === kind);
     const mesh = new THREE.InstancedMesh(carModel(kind), material, Math.max(1, own.length));
+    // Every body carries colours, so the shared material keeps one shader.
+    mesh.setColorAt(0, paints[0]);
     own.forEach(([car], slot) => mesh.setColorAt(slot, paints[car.color]));
     mesh.count = own.length;
     return { mesh, cars: own.map(([, index]) => index) };
   });
+  yield;
   const soft = imageTexture(64, (ctx, size) => {
     for (let edge = 0; edge < 20; edge++) {
       ctx.fillStyle = `rgba(255,255,255,${edge / 110})`;

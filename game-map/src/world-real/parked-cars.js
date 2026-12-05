@@ -1,3 +1,4 @@
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { kerbsideCars, parkingBays } from '../mapped/parking.js';
 import { carMaterial, carModel } from './car-model.js';
@@ -7,9 +8,12 @@ export const paints = ['#e8e8e4', '#d9dbda', '#2b2e33', '#6d7378', '#f2f1ec', '#
 
 export const parkedKinds = ['sedan', 'suv', 'sedan', 'van', 'sedan', 'truck', 'suv'];
 
-export function assembleParking(group, data, ground, paint, taken) {
+export const assembleParking = (...args) => drain(parkingSteps(...args));
+
+export function* parkingSteps(group, data, ground, paint, taken) {
   const lines = new GeometryBatch(), cars = [];
   for (const { point: [x, z], axis: [ax, az], seed, car } of parkingBays(data, 5)) {
+    yield;
     for (const edge of [-1.3, 1.3]) {
       const corner = (du, dv) => {
         const px = x + ax * (edge + du) - az * dv, pz = z + az * (edge + du) + ax * dv;
@@ -21,12 +25,15 @@ export function assembleParking(group, data, ground, paint, taken) {
     }
     if (car && !taken([x, z])) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 3 ? 0 : Math.PI), seed]);
   }
+  yield;
   addBatch(group, lines, paint);
+  yield;
   for (const { point: [x, z], axis: [ax, az], seed } of kerbsideCars(data, 3)) if (!taken([x, z])) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 2 ? 0 : Math.PI), seed]);
   const model = new THREE.Object3D(), material = carMaterial('Car paint');
   for (const kind of new Set(parkedKinds)) {
     const own = cars.filter(([, , , , seed]) => parkedKinds[seed % parkedKinds.length] === kind);
     if (own.length) for (const range of [[0, 110], [110, 400]]) {
+      yield;
       const mesh = new THREE.InstancedMesh(carModel(kind, range[0] > 0), material, own.length);
       own.forEach(([x, z, color, facing], index) => {
         model.position.set(x, ground(x, z), z);
