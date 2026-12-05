@@ -1,0 +1,201 @@
+{
+  "id": "ssangnyeong",
+  "bbox": [
+    127.2595,
+    37.4006,
+    127.2739,
+    37.4149
+  ],
+  "origin": [
+    127.2667,
+    37.4078
+  ],
+  "projection": "EPSG:5186",
+  "reachM": 800,
+  "elevationPitch": 12,
+  "elevationMargin": 12,
+  "roadWidths": {
+    "trunk": 17,
+    "trunk_link": 7,
+    "primary_link": 7,
+    "secondary_link": 6,
+    "tertiary_link": 6,
+    "track": 3
+  },
+  "featured": [
+    {
+      "id": "osm-way-571243541",
+      "title": "쌍령교",
+      "ref": "osm/way/571243541",
+      "kind": "landmark"
+    },
+    {
+      "id": "osm-way-589180470",
+      "title": "경안제1교",
+      "ref": "osm/way/589180470",
+      "kind": "landmark"
+    }
+  ],
+  "sources": {
+    "river_zone": {
+      "file": "river.zip",
+      "catalog": "https://www.data.go.kr/data/15121086/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003540498&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-24",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "LT_C_UJ201",
+      "crs": "EPSG:5186",
+      "sha256": "baa1bf64d981e9f607a424663982c79280e3f9732bf4a9297cae6639c7dde838"
+    },
+    "bridges": {
+      "file": "bridges.zip",
+      "catalog": "https://www.data.go.kr/data/15120675/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003533802&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_BRDG_AS",
+      "crs": "EPSG:5186",
+      "sha256": "09ad16bdbd3d7f1f87f6815cb1e4775b8af91e8fa9e53dff938995c7a9e0b028"
+    },
+    "bike_paths": {
+      "file": "paths.zip",
+      "catalog": "https://www.data.go.kr/data/15121070/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003538554&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-24",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_BYCP_AS",
+      "crs": "EPSG:5186",
+      "sha256": "b59e02d91568507ab1a1eb90838693afccc2e1bdd780b7401e7bb4127b0ba5da"
+    },
+    "street_trees": {
+      "file": "trees.zip",
+      "catalog": "https://www.data.go.kr/data/15120830/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003533753&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_TREE_PS",
+      "crs": "EPSG:5186",
+      "sha256": "a430048c325d12526067410c5358d0ccbf6272b29cac3fc9b6557ba3910631c9"
+    },
+    "elevation": {
+      "file": "copernicus.tif",
+      "catalog": "https://registry.opendata.aws/copernicus-dem/",
+      "download": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E127_00_DEM/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif",
+      "publisher": "Copernicus · ESA",
+      "edition": "2021 release · N37 E127",
+      "license": "Copernicus DEM GLO-30 Public",
+      "format": "geotiff",
+      "crs": "EPSG:4326",
+      "sha256": "4f8fef79da8c18ed9a9a0fb97b3d2695c4681181e013e039d87044e5479f7df6"
+    },
+    "osm": {
+      "file": "ssangnyeong-osm.osm.gz",
+      "archive": "source/ssangnyeong-osm.osm.gz",
+      "catalog": "https://www.openstreetmap.org/copyright",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2501,37.3930,127.2833,37.4225",
+      "publisher": "OpenStreetMap 기여자",
+      "edition": "2026-12-05 KST snapshot",
+      "license": "ODbL-1.0",
+      "format": "osm-xml",
+      "crs": "EPSG:4326",
+      "sha256": "e4bab1b8e78a35b126d4f48df3e148b8e2c2782f70a7d084a08842807012a132"
+    },
+    "gis_buildings": {
+      "file": "ssangnyeong-gis-buildings.geojson.gz",
+      "archive": "source/ssangnyeong-gis-buildings.geojson.gz",
+      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+      "publisher": "국토교통부 GIS건물통합정보 · V-World",
+      "edition": "2026-11-09 경기도 전체데이터",
+      "license": "CC BY",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "5aa37e9b1c5d67e63028d6ad19161b4c1cf53cc1511c47d48dcf8796a8b1a188"
+    },
+    "building_register": {
+      "file": "ssangnyeong-building-register.geojson.gz",
+      "archive": "source/ssangnyeong-building-register.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15122760/fileData.do",
+      "publisher": "경기도 광주시 · 소상공인시장진흥공단",
+      "edition": "건축물대장 2026-05-29 · 상가정보 2026-09",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "e3861408f0ca8d5085d5f0b6cf6df487a2941d8a6b40ab9e2453145c29dcdd40"
+    },
+    "street_objects": {
+      "file": "ssangnyeong-street-objects.geojson.gz",
+      "archive": "source/ssangnyeong-street-objects.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120688/fileData.do",
+      "catalogs": [
+        "https://www.data.go.kr/data/15120688/fileData.do",
+        "https://www.data.go.kr/data/15120746/fileData.do",
+        "https://www.data.go.kr/data/15120737/fileData.do",
+        "https://www.data.go.kr/data/15120728/fileData.do",
+        "https://www.data.go.kr/data/15101144/fileData.do",
+        "https://www.data.go.kr/data/15120724/fileData.do",
+        "https://www.data.go.kr/data/15036910/fileData.do",
+        "https://www.data.go.kr/data/15091505/fileData.do",
+        "https://www.data.go.kr/data/15120742/fileData.do",
+        "https://www.data.go.kr/data/15036928/fileData.do",
+        "https://www.data.go.kr/data/15120686/fileData.do",
+        "https://www.data.go.kr/data/15120858/fileData.do",
+        "https://www.data.go.kr/data/15120863/fileData.do",
+        "https://www.data.go.kr/data/15101132/fileData.do",
+        "https://www.data.go.kr/data/15120850/fileData.do",
+        "https://www.data.go.kr/data/15120729/fileData.do",
+        "https://www.data.go.kr/data/15120739/fileData.do",
+        "https://www.data.go.kr/data/15120690/fileData.do",
+        "https://www.data.go.kr/data/15120708/fileData.do",
+        "https://www.data.go.kr/data/15121143/fileData.do",
+        "https://www.data.go.kr/data/15120820/fileData.do"
+      ],
+      "publisher": "경기도 광주시",
+      "edition": "공간정보 2025-11 · 신호등 2026-05-29",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "aa4713b28f8d0516da3bdfb01a5ded142fc69e91632a5b1fa09c9b127aa736db"
+    },
+    "contours": {
+      "file": "ssangnyeong-contours.geojson.gz",
+      "archive": "source/ssangnyeong-contours.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "be1218ee3a5705b47ce576d62578765da0f0b00c164033a819596f49e3bd64e0"
+    },
+    "streams": {
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-25",
+      "license": "이용허락범위 제한 없음",
+      "catalog": "https://www.data.go.kr/data/15120865/fileData.do",
+      "file": "ssangnyeong-streams.geojson.gz",
+      "archive": "source/ssangnyeong-streams.geojson.gz",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "077d7da99f5b72b62096d81d8fe30fdda8cd7ab5c31e01616820f3f8ed0ebc33"
+    },
+    "land_cover": {
+      "file": "ssangnyeong-land-cover.geojson.gz",
+      "archive": "source/ssangnyeong-land-cover.geojson.gz",
+      "catalog": "https://esa-worldcover.org/en",
+      "publisher": "ESA WorldCover",
+      "edition": "2021 v200",
+      "license": "CC BY 4.0",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "c398356bb0a88a99771ed63d1a6fcd77ae1cee54e2fc044f590466c82fc8b79a"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+// 정본: [지도 조작](../../../design/GRAPHICS-RENDERING-CANON.md#지도-조작)
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
@@ -7,6 +8,7 @@ const roofClearance = 3.6, besideReach = 34;
 const closeOffset = new THREE.Vector3(34, 14, 49);
 const flightTime = 3400, smooth = part => part * part * part * (part * (part * 6 - 15) + 10);
 
+/** `bounds` frames the first view and holds where the camera looks. */
 export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, roofAt = () => -Infinity, shot }) {
   const [west, north, east, south] = bounds;
   const center = new THREE.Vector3((west + east) / 2, 0, (north + south) / 2);
@@ -21,6 +23,11 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   for (const camera of [overview, close]) for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
   let streetView;
   const orbit = new OrbitControls(overview, canvas);
+  // As in a map app: one finger or the left button moves the map, the right button turns it, the wheel zooms.
+  // Two fingers are handled below: spread to zoom, turned to turn, moved up or down together to tilt.
+  orbit.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+  orbit.touches = { ONE: THREE.TOUCH.PAN, TWO: -1 };
+  orbit.screenSpacePanning = false;
   orbit.enableDamping = !reduced;
   orbit.dampingFactor = .125;
   orbit.minZoom = .75;
@@ -41,6 +48,36 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     }
     return false;
   }
+
+  const fingers = new Map();
+  let pair;
+  const twoFingers = () => {
+    const [a, b] = [...fingers.values()];
+    return { angle: Math.atan2(b.y - a.y, b.x - a.x), apart: Math.hypot(b.x - a.x, b.y - a.y), middle: (a.y + b.y) / 2 };
+  };
+  const touchDown = event => {
+    if (event.pointerType !== 'touch') return;
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    pair = fingers.size === 2 ? twoFingers() : undefined;
+  };
+  const touchMove = event => {
+    if (!fingers.has(event.pointerId)) return;
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (fingers.size !== 2 || !pair || !orbit.enabled) return;
+    const next = twoFingers(), turn = next.angle - pair.angle;
+    orbit.rotateLeft(-Math.atan2(Math.sin(turn), Math.cos(turn)));
+    orbit.rotateUp((pair.middle - next.middle) / Math.max(1, canvas.clientHeight) * Math.PI);
+    if (pair.apart > 0 && next.apart > 0) orbit.dollyOut(next.apart / pair.apart);
+    pair = next;
+    orbit.update();
+  };
+  const touchUp = event => {
+    fingers.delete(event.pointerId);
+    pair = fingers.size === 2 ? twoFingers() : undefined;
+  };
+  canvas.addEventListener('pointerdown', touchDown);
+  canvas.addEventListener('pointermove', touchMove);
+  for (const kind of ['pointerup', 'pointercancel']) canvas.addEventListener(kind, touchUp);
 
   orbit.addEventListener('change', () => {
     clamped.copy(orbit.target).clamp(lower, upper).sub(orbit.target);
@@ -129,7 +166,12 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     },
     land,
     arrive,
-    dispose() { orbit.dispose(); },
+    dispose() {
+      orbit.dispose();
+      canvas.removeEventListener('pointerdown', touchDown);
+      canvas.removeEventListener('pointermove', touchMove);
+      for (const kind of ['pointerup', 'pointercancel']) canvas.removeEventListener(kind, touchUp);
+    },
     reset,
     resize(width, height) {
       const aspect = width / height;

@@ -1,0 +1,201 @@
+{
+  "id": "paldang",
+  "bbox": [
+    127.3002,
+    37.493,
+    127.3183,
+    37.5131
+  ],
+  "origin": [
+    127.3092,
+    37.5031
+  ],
+  "projection": "EPSG:5186",
+  "reachM": 800,
+  "elevationPitch": 12,
+  "elevationMargin": 12,
+  "roadWidths": {
+    "trunk": 17,
+    "trunk_link": 7,
+    "primary_link": 7,
+    "secondary_link": 6,
+    "tertiary_link": 6,
+    "track": 3
+  },
+  "featured": [
+    {
+      "id": "osm-way-815481133",
+      "title": "팔당물안개공원",
+      "ref": "osm/way/815481133",
+      "kind": "landmark"
+    },
+    {
+      "id": "osm-way-814616528",
+      "title": "남종면 행정복지센터",
+      "ref": "osm/way/814616528",
+      "kind": "landmark"
+    }
+  ],
+  "sources": {
+    "river_zone": {
+      "file": "river.zip",
+      "catalog": "https://www.data.go.kr/data/15121086/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003540498&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-24",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "LT_C_UJ201",
+      "crs": "EPSG:5186",
+      "sha256": "baa1bf64d981e9f607a424663982c79280e3f9732bf4a9297cae6639c7dde838"
+    },
+    "bridges": {
+      "file": "bridges.zip",
+      "catalog": "https://www.data.go.kr/data/15120675/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003533802&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_BRDG_AS",
+      "crs": "EPSG:5186",
+      "sha256": "09ad16bdbd3d7f1f87f6815cb1e4775b8af91e8fa9e53dff938995c7a9e0b028"
+    },
+    "bike_paths": {
+      "file": "paths.zip",
+      "catalog": "https://www.data.go.kr/data/15121070/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003538554&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-24",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_BYCP_AS",
+      "crs": "EPSG:5186",
+      "sha256": "b59e02d91568507ab1a1eb90838693afccc2e1bdd780b7401e7bb4127b0ba5da"
+    },
+    "street_trees": {
+      "file": "trees.zip",
+      "catalog": "https://www.data.go.kr/data/15120830/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003533753&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_TREE_PS",
+      "crs": "EPSG:5186",
+      "sha256": "a430048c325d12526067410c5358d0ccbf6272b29cac3fc9b6557ba3910631c9"
+    },
+    "elevation": {
+      "file": "copernicus.tif",
+      "catalog": "https://registry.opendata.aws/copernicus-dem/",
+      "download": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E127_00_DEM/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif",
+      "publisher": "Copernicus · ESA",
+      "edition": "2021 release · N37 E127",
+      "license": "Copernicus DEM GLO-30 Public",
+      "format": "geotiff",
+      "crs": "EPSG:4326",
+      "sha256": "4f8fef79da8c18ed9a9a0fb97b3d2695c4681181e013e039d87044e5479f7df6"
+    },
+    "osm": {
+      "file": "paldang-osm.osm.gz",
+      "archive": "source/paldang-osm.osm.gz",
+      "catalog": "https://www.openstreetmap.org/copyright",
+      "download": "https://api.openstreetmap.org/api/0.6/map?bbox=127.2907,37.4854,127.3278,37.5207",
+      "publisher": "OpenStreetMap 기여자",
+      "edition": "2026-12-05 KST snapshot",
+      "license": "ODbL-1.0",
+      "format": "osm-xml",
+      "crs": "EPSG:4326",
+      "sha256": "d40f3ec8f978a5654658b242668c393b81bad42b8129d9d2dd310ec5c4c07384"
+    },
+    "gis_buildings": {
+      "file": "paldang-gis-buildings.geojson.gz",
+      "archive": "source/paldang-gis-buildings.geojson.gz",
+      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+      "publisher": "국토교통부 GIS건물통합정보 · V-World",
+      "edition": "2026-11-09 경기도 전체데이터",
+      "license": "CC BY",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "31dcf57a5461b352abbe40543367eb8d8c2a3405c09576b3ad19f34ff98fdf81"
+    },
+    "building_register": {
+      "file": "paldang-building-register.geojson.gz",
+      "archive": "source/paldang-building-register.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15122760/fileData.do",
+      "publisher": "경기도 광주시 · 소상공인시장진흥공단",
+      "edition": "건축물대장 2026-05-29 · 상가정보 2026-09",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "27f32784ce3c2f2da359851c23ff32364296609df9317b5c96c13e3f8889dc62"
+    },
+    "street_objects": {
+      "file": "paldang-street-objects.geojson.gz",
+      "archive": "source/paldang-street-objects.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120688/fileData.do",
+      "catalogs": [
+        "https://www.data.go.kr/data/15120688/fileData.do",
+        "https://www.data.go.kr/data/15120746/fileData.do",
+        "https://www.data.go.kr/data/15120737/fileData.do",
+        "https://www.data.go.kr/data/15120728/fileData.do",
+        "https://www.data.go.kr/data/15101144/fileData.do",
+        "https://www.data.go.kr/data/15120724/fileData.do",
+        "https://www.data.go.kr/data/15036910/fileData.do",
+        "https://www.data.go.kr/data/15091505/fileData.do",
+        "https://www.data.go.kr/data/15120742/fileData.do",
+        "https://www.data.go.kr/data/15036928/fileData.do",
+        "https://www.data.go.kr/data/15120686/fileData.do",
+        "https://www.data.go.kr/data/15120858/fileData.do",
+        "https://www.data.go.kr/data/15120863/fileData.do",
+        "https://www.data.go.kr/data/15101132/fileData.do",
+        "https://www.data.go.kr/data/15120850/fileData.do",
+        "https://www.data.go.kr/data/15120729/fileData.do",
+        "https://www.data.go.kr/data/15120739/fileData.do",
+        "https://www.data.go.kr/data/15120690/fileData.do",
+        "https://www.data.go.kr/data/15120708/fileData.do",
+        "https://www.data.go.kr/data/15121143/fileData.do",
+        "https://www.data.go.kr/data/15120820/fileData.do"
+      ],
+      "publisher": "경기도 광주시",
+      "edition": "공간정보 2025-11 · 신호등 2026-05-29",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "4b34685fa41776ea4d5bc58ab4ddc45de6d8d8e0d11093074e7092066534f2ff"
+    },
+    "contours": {
+      "file": "paldang-contours.geojson.gz",
+      "archive": "source/paldang-contours.geojson.gz",
+      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "ed6742a538ff6a68963aaec3ca199ba662a3fff44ad34821735737994b764ee2"
+    },
+    "streams": {
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-25",
+      "license": "이용허락범위 제한 없음",
+      "catalog": "https://www.data.go.kr/data/15120865/fileData.do",
+      "file": "paldang-streams.geojson.gz",
+      "archive": "source/paldang-streams.geojson.gz",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "cfe3fdf56687c2bd2b18eb37c2e593d81a76016363614f69fd70853f23817192"
+    },
+    "land_cover": {
+      "file": "paldang-land-cover.geojson.gz",
+      "archive": "source/paldang-land-cover.geojson.gz",
+      "catalog": "https://esa-worldcover.org/en",
+      "publisher": "ESA WorldCover",
+      "edition": "2021 v200",
+      "license": "CC BY 4.0",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "2fcfe6ff1d3b70a1081344b09355c9119aedd67df443fccebe504ca3777b7f75"
+    }
+  }
+}
