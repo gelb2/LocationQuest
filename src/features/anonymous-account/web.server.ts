@@ -3,6 +3,7 @@ import 'server-only'
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
+import { recordOperatorAuthFailure } from '@/shared/server/operator-auth-failures'
 import { rowsFor } from '@/shared/server/visitor-query'
 import { establishWebSession } from '@/shared/server/web-session/store'
 
@@ -72,6 +73,7 @@ export async function logIn(input: Record<string, unknown>) {
     'SELECT * FROM begin_nickname_login($1)', [nickname],
   )
   const matched = await passwordMatches(password, row?.password_hash ?? await decoy)
+  if (row && !matched) await recordOperatorAuthFailure(row.account_id, 'password')  // Kept only for operator accounts
   if (!row || !matched) throw new HttpError(401, 'LOGIN_FAILED')
   await db().query('SELECT finish_nickname_login($1, $2)', [row.account_id, row.password_hash])
   await establishWebSession('anonymous', row.account_id)
