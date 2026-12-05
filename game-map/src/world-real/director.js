@@ -121,7 +121,7 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
     if (!best) continue;
     // The sun should reach the subject and fall on its front.
     const { lit, sun: { position: [sx, , sz] } } = lightShot(stage, time, best, target, sun);
-    found.push({ eye: best, target, sun, score: most + (subject.better ?? 0) + lit * 1.6 + (sx * dx + sz * dz) * 1.2 });
+    found.push({ eye: best, target, sun, score: most + (subject.better ?? 0) + (lit * 1.6 + (sx * dx + sz * dz) * 1.2) * (subject.low ? .4 : 1) });
   }
   return found.sort((a, b) => b.score - a.score)[0];
 }

@@ -108,8 +108,8 @@ function rock() {
 function entrance() {
   const parts = new Parts(), glassy = [], half = 8.2, tall = 5.0, out = 5.0;
   parts.box([half * 2 + 9, .30, out + 5], [2, -.06, (out + 5) / 2], '#bdb9b0', { soft: .02, rough: .85 });
-  for (let row = 0; row < 9; row++) for (let at = 0; at < 22; at++) if ((row + at * 2) % 5 === 0) parts.box([1.08, .006, 1.04], [-9.6 + at * 1.12, .095, .7 + row * 1.08], '#a7a49d', { soft: .001, rough: .8 });
-  for (let at = 0; at < 17; at++) parts.box([.34, .02, .56], [-1.2 - Math.max(0, at - 9) * .10, .10, .9 + at * .58], '#e0b12e', { soft: .004, rough: .8 });
+  for (let row = 0; row < 9; row++) for (let at = 0; at < 22; at++) if ((row + at * 2) % 5 === 0) parts.box([1.08, .2, 1.04], [-9.6 + at * 1.12, -.005, .7 + row * 1.08], '#a7a49d', { soft: .001, rough: .8 });
+  for (let at = 0; at < 17; at++) parts.box([.34, .2, .56], [-1.2 - Math.max(0, at - 9) * .10, .015, .9 + at * .58], '#e0b12e', { soft: .004, rough: .8 });
   // Ceiling and the pale wall beside the doors.
   parts.box([half * 2 + .6, .62, out], [0, tall + .35, out / 2], '#dfe2dc', { soft: .04, rough: .5 });
   for (let at = 0; at < 16; at++) parts.box([half * 2 + .3, .012, .02], [0, tall + .035, .2 + at * .30], '#aeb3ab', { soft: .001 });

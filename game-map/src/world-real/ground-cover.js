@@ -30,7 +30,7 @@ function scatter(x, z) {
 }
 
 /** Grass around the close camera. Instances move with the view, so the map keeps one small mesh. */
-export function makeGroundCover(data, ground, compact) {
+export function makeGroundCover(data, ground, compact, paved = []) {
   const radius = compact ? 34 : 58;
   const capacity = Math.ceil(Math.PI * (radius / spacing) ** 2 * 1.03);
   const mesh = new THREE.InstancedMesh(tuft(), new THREE.MeshLambertMaterial({ vertexColors: true }), capacity);
@@ -43,7 +43,7 @@ export function makeGroundCover(data, ground, compact) {
     return { shape, west: Math.min(...xs), east: Math.max(...xs), north: Math.min(...zs), south: Math.max(...zs) };
   };
   const lawns = data.surface.green.filter(shape => shape.role !== 'wood').map(boxed);
-  const paths = [...data.mobility.roads, ...data.mobility.bikePaths, ...data.structures.buildings, ...data.surface.water].map(boxed);
+  const paths = [...data.mobility.roads, ...data.mobility.bikePaths, ...data.structures.buildings, ...data.surface.water, ...paved].map(boxed);
   const inside = ({ shape, west, east, north, south }, x, z) =>
     x >= west && x <= east && z >= north && z <= south && containsPoint(shape, [x, z]);
   const reach = ({ west, east, north, south }, x, z) => west < x + radius && east > x - radius && north < z + radius && south > z - radius;

@@ -25,7 +25,7 @@ import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlans, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from './grounds.js';
-import { assemblePocketParks, inPocket, pocketPlans, pocketPrints, pocketSubjects, shadeTrees } from './pocket-parks.js';
+import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints, pocketSubjects, shadeTrees } from './pocket-parks.js';
 import { partsMaterial } from './parts.js';
 import { clearGlass } from './scenery.js';
 import { PrintSheet, calm } from './print-sheet.js';
@@ -147,7 +147,7 @@ export async function buildScene(renderer, data, { compact, reflection, ground, 
   const traffic = makeTraffic(world, data, roadHeight(data, roadAt), compact);
   const walkers = makeWalkers(world, data, roadAt, compact);
   const birds = makeBirds(world, data, compact);
-  const cover = makeGroundCover(data, terrainAt, compact);
+  const cover = makeGroundCover(data, terrainAt, compact, pocketFloors(pockets));
   world.add(cover.mesh);
   // Nothing grows on a street that a bridge carries over the bank.
   assembleShoreDetails(world, shoreDetails(data).filter(({ x, z }) => terrainAt(x, z) - ground(x, z) < .3 && !atBridge([x, z])), terrainAt);

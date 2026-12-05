@@ -37,6 +37,12 @@ export function pocketPlans(data) {
   });
 }
 
+/** The floors they stand on. */
+export const pocketFloors = plans => plans.map(({ point: [x, z], toRoad: [dx, dz], court: size }) => {
+  const [wide, deep] = size ? [size[1] + .4, size[0] + .4] : half, ring = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([along, out]) => [x + dz * along * wide + dx * out * deep, z - dx * along * wide + dz * out * deep]);
+  return { ring, holes: [] };
+});
+
 /** Trees give shade behind the seats. They are drawn. */
 export function shadeTrees(data, plans) {
   const taken = areaIndex([...data.structures.buildings, ...data.street.roadSurfaces, ...data.surface.water]);
@@ -188,15 +194,15 @@ function pavilion(parts) {
 
 /** A court in its recorded size with painted lines. The hoop stands at its far end. */
 function basketball(parts, [long, wide]) {
-  parts.box([wide * 2 + .6, .4, long * 2 + .6], [0, -.16, 0], '#3c7a62', { soft: .02, rough: .85 }).box([wide * 2, .02, long * 2], [0, .05, 0], '#4a8fb3', { soft: .004, rough: .8 });
-  const end = -long + .9, line = (w, d, x, z) => parts.box([w, .006, d], [x, .064, z], '#eef0ec', { soft: .001, rough: .8 });
-  parts.box([4.9, .008, 5.8], [0, .062, end + 2.2], '#b5523c', { soft: .002, rough: .8 });
+  parts.box([wide * 2 + .6, .4, long * 2 + .6], [0, -.16, 0], '#3c7a62', { soft: .02, rough: .85 }).box([wide * 2, .3, long * 2], [0, -.09, 0], '#4a8fb3', { soft: .004, rough: .8 });
+  const end = -long + .9, line = (w, d, x, z) => parts.box([w, .2, d], [x, -.033, z], '#eef0ec', { soft: .001, rough: .8 });
+  parts.box([4.9, .25, 5.8], [0, -.061, end + 2.2], '#b5523c', { soft: .002, rough: .8 });
   for (const x of [-wide + .1, wide - .1]) line(.07, long * 2 - .2, x, 0);
   for (const z of [-long + .1, long - .1]) line(wide * 2 - .2, .07, 0, z);
   for (const x of [-2.45, 2.45]) line(.07, 5.8, x, end + 2.2);
   line(4.9, .07, 0, end + 5.1);
   const reach = Math.min(6.75, wide - .5);
-  for (let at = 0; at < 26; at++) { const [a, b] = [at, at + 1].map(step => Math.PI * step / 26); parts.box([reach * Math.PI / 26 + .03, .006, .07], [Math.cos((a + b) / 2) * reach, .066, end + 1.2 + Math.sin((a + b) / 2) * reach], '#eef0ec', { turn: [0, Math.PI / 2 - (a + b) / 2, 0], soft: .001, rough: .8 }); }
+  for (let at = 0; at < 26; at++) { const [a, b] = [at, at + 1].map(step => Math.PI * step / 26); parts.box([reach * Math.PI / 26 + .03, .2, .07], [Math.cos((a + b) / 2) * reach, -.031, end + 1.2 + Math.sin((a + b) / 2) * reach], '#eef0ec', { turn: [0, Math.PI / 2 - (a + b) / 2, 0], soft: .001, rough: .8 }); }
   // Post, arm, board, rim and net.
   parts.box([.9, .5, 1.3], [0, .25, end - 1.2], '#2d5f94', { soft: .06, rough: .5 }).bar([0, .4, end - 1.2], [0, 3.1, end - .9], .09, '#2d5f94', { sides: 12, ...painted }).bar([0, 2.5, end - .95], [0, 3.35, end], .06, '#2d5f94', { sides: 10, ...painted });
   parts.box([1.8, 1.05, .05], [0, 3.42, end], '#f2f3ef', { soft: .01, rough: .3 });
@@ -207,6 +213,7 @@ function basketball(parts, [long, wide]) {
   for (const [index, [x, z, turn]] of [[.4, end + 3.2, Math.PI], [-1.9, end + 2.4, 2.2], [2.6, end + 4.6, -2.6], [-3.4, end + 5.4, 2.7]].entries()) addPerson(parts, [x, .06, z], turn, { ...dress(index * 2 + 1), hair: '#1d1815' });
 }
 
+const signSpot = ({ thing, court: size }) => size ? [-size[1] + .8, -size[0] + 3.4] : [-4.25, thing === '미세먼지 안내판' ? .3 : 1.9];
 const things = { 파고라: pagora, 정자: pavilion, 벤치: benches, '미세먼지 안내판': dustBoard };
 
 function park({ thing, seed, court: size }) {
@@ -219,7 +226,7 @@ function park({ thing, seed, court: size }) {
     if (thing !== '벤치') addPlanter(parts, [-3.9, .05, -3.3], 2.2, seed % 3);
   }
   // The sign with the name of the park.
-  const [x, z] = size ? [-size[1] + .8, -size[0] + 3.4] : [-4.25, 1.9];
+  const [x, z] = signSpot({ thing, court: size });
   for (const side of [-.62, .62]) parts.box([.10, 1.5, .10], [x + side, .75, z - .06], '#5b4433', grain);
   parts.box([1.5, .56, .08], [x, 1.28, z + .02], '#5b4433', grain);
   return parts;
@@ -227,7 +234,7 @@ function park({ thing, seed, court: size }) {
 
 export function assemblePocketParks(group, plans, ground, { sheet, prints, solid, pockets }) {
   plans.forEach((plan, index) => {
-    const matrix = [seat(plan, ground, { across: plan.court ? 6 : 3, lift: .04 })], range = [0, 190], [x, z] = plan.court ? [-plan.court[1] + .8, -plan.court[0] + 3.4] : [-4.25, 1.9];
+    const matrix = [seat(plan, ground, { across: plan.court ? 6 : 3, lift: .04 })], range = [0, 190], [x, z] = signSpot(plan);
     crowd(group, () => park(plan).build(), solid, matrix, { range });
     crowd(group, () => sheet.quads([{ at: [x, 1.28, z + .075], run: [1, 0], size: [1.42, .44], box: pockets.names[index] }, ...(plan.thing === '미세먼지 안내판' ? [1, -1].map(side => ({ at: [0, 2.68, .115 * side], run: [side, 0], size: [1.0, .42], box: pockets.dust })) : [])]), prints, matrix, { range, cast: false });
   });
@@ -241,4 +248,4 @@ export const inPocket = plans => ({ x, z }) => plans.some(({ point, toRoad: [dx,
 
 export const pocketSubjects = plans => plans.map(({ name, point, toRoad, thing, court: size }) => size
   ? { name, point, toRoad, reach: 60, sun: 30, ideal: 16, wide: 50, target: [0, -size[0] + 3.4, 1.9], shown: [[0, -size[0] + 1, 3.2], [-size[1] + 1, -size[0] + 3.4, 1.2], [0, -size[0] + 4, 1]], away: [9.5, 11.5, 14], up: [1.7, 2.3, 3.2], narrow: 1.3 }
-  : { name, point, toRoad, reach: 14, sun: 30, ideal: 22, wide: 70, target: [-.5, 0, { 정자: 2.1, 벤치: 1 }[thing] ?? 1.5], shown: [[0, 0, 2.4], [-4.2, 1.9, 1.2], [2.4, 0, 1]], away: { 정자: [11, 12.5, 15], 파고라: [8.8, 10.5, 13] }[thing] ?? [7.8, 9.2, 11.5], up: [1.6, 2.1, 3], narrow: 1.35 });
+  : { name, point, toRoad, reach: 14, sun: 30, ideal: 22, wide: 70, target: [-.5, 0, { 정자: 2.1, 벤치: 1 }[thing] ?? 1.5], shown: [[0, 0, 2.4], [-4.2, 1.9, 1.2], [2.4, 0, 1]], away: { 정자: [11, 12.5, 15], 파고라: [8.8, 10.5, 13] }[thing] ?? [7.2, 8.4, 10], up: [1.6, 2.1, 3], narrow: 1.35 });
