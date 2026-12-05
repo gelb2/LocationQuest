@@ -20,57 +20,54 @@ npm run start -- --port 43944
 - `/game-map/index.html?view=3d&spot=37.390445,127.229677&name=장소이름`
 - `&light=dawn|day|dusk|night`를 붙이면 그 시각의 빛으로 연다. 장소 그림을 찍을 때는 `&still=1`로 내려오는 움직임을 끈다.
 
-구역을 더하는 방법은 다음과 같다. 원자료 폴더에는 공공데이터포털 파일을 번호대로, 상가정보에서 광주시만 고른 `shops.json`과 V-World 건물을 추린 `buildings.json.gz`를 둔다.
-
-```sh
-cd game-map
-P=.terrain-cache/venv/bin/python
-$P tools/geography/collect_region.py <원자료 폴더> <구역> --day <오늘 날짜>
-$P tools/geography/build_scene.py --catalog geodata/<구역>.json --output public/data/<구역>
-cd .. && npm run check:map && node verification/audit-map-features.mjs <구역>
-```
-
-촬영 지점의 이름과 정류장 번호, 공원에서 찍을 물건은 [장소 목록](src/mapped/shots.json)에 있다. `db/places`를 바꾸면 `node game-map/tools/shots.mjs`로 다시 만든다. 다르면 지도 검사가 실패한다. 건물 자료에 없는 촬영 지점의 외곽은 [따로 적은 건물](src/mapped/halls.json)에 더한다. [촬영 지점의 모습](../design/GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습)
-
-수집할 때 OpenStreetMap의 작성자·연락처·주소를 뺀다. 집에는 이름을 남기지 않고, 사람 이름일 수 있는 상호는 간판에 쓰지 않는다.
-
-## 경안천 자료
-
-| 자료 | 장면에서 쓰는 값 |
-| --- | --- |
-| 광주시 공공데이터 | 교량과 자전거도로의 외곽, 가로수 위치, 하천구역, 광주대로 차도·보도 경계. 하천구역은 실제 수체와 교차 검사에 쓴다. [교량](https://www.data.go.kr/data/15120675/fileData.do) · [자전거도로](https://www.data.go.kr/data/15121070/fileData.do) · [가로수](https://www.data.go.kr/data/15120830/fileData.do) · [하천구역](https://www.data.go.kr/data/15121086/fileData.do) · [도로경계](https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y) |
-| Copernicus GLO-30 | EGM2008 수치표면모형. 표고를 24m 격자로 다시 읽는다. 장면 상대 높이의 기준은 수면 부근 표본의 중간값 32.76m다. [원본 TIFF와 이용 조건](https://registry.opendata.aws/copernicus-dem/) |
-| OpenStreetMap과 Overture | 수면·길·녹지 폴리곤과 건물 외곽. 국토교통부 건물 파일은 로그인 다운로드 경로다. 이번 건물 장면에는 기준일을 고정한 공개 벡터를 사용했다. [국토교통부 건물 자료](https://www.data.go.kr/data/15083092/fileData.do) · [OpenStreetMap](https://www.openstreetmap.org/copyright) · [Overture](https://docs.overturemaps.org/guides/buildings/) · [Qian Shi 외 건물 외곽 원자료](https://zenodo.org/records/8174931) |
-| ESA WorldCover와 Overture | 10m 토지 피복과 지도 밖 건물·강의 외곽. 원경과 숲, 잔디·포장 구분에 쓴다. [지도 바깥의 도시와 산](../design/TERRAIN-DATA-CANON.md#지도-바깥의-도시와-산) |
-| 광주시 사진·장소 안내 | 청석공원 일대의 명칭, 물가·산책로·식생 외관을 확인했다. 지도 좌표는 원본 벡터 또는 교량 파일에서 받는다. [청석공원 안내](https://www.gjcity.go.kr/gjvision/apps/webzine/view/2010) · [수변 사진](https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=319612&mId=0206010000&ptIdx=26) |
-
-[판본 매니페스트](public/data/gyeongan/manifest.json)의 정규화 지물은 1,134건이다. 수체 2, 녹지 11, 하천구역 3, 도로·보행로 213, 자전거도로 45, 교량 14, 건물 551, 가로수 291, 장소 표시 4건이 포함된다. 건물·교량 높이와 건물의 재질·세부 파츠 일부는 게임 표현용이다. 장소 표시와 현장 인증점은 서로 다른 데이터다.
-
-## 인계본 생성과 코드
+구역을 새로 만들거나 다시 만드는 순서와 통과 조건은 [구역 만들기 스킬](../.agents/skills/build-locationquest-region/SKILL.md)에 있다. 원천 자료의 출처·판본·해시·보관 위치와 가공 단계는 [지형 데이터 정본](../design/TERRAIN-DATA-CANON.md#원천-자료)에, 구역마다 읽은 원천 파일과 만든 명령, 산출물 해시는 [제작 기록](geodata/builds.json)에 있다.
 
 ```sh
 cd game-map
 python3.13 -m venv .terrain-cache/venv
 .terrain-cache/venv/bin/pip install -r tools/geography/requirements.txt
+P=.terrain-cache/venv/bin/python
+$P tools/geography/get_public_data.py <원자료 폴더> 15120692 15120688 15120865 …
+$P tools/geography/collect_gis_buildings.py <AL_D010 폴더> <원자료 폴더>/buildings.json.gz --bbox 127.145 37.335 127.362 37.495
+$P tools/geography/collect_shops.py <15083033 ZIP> <원자료 폴더>/shops.json
+$P tools/geography/collect_region.py <원자료 폴더> <구역> --day <오늘 날짜>
+$P tools/geography/build_scene.py --fetch --catalog geodata/<구역>.json --output <새 폴더>/<구역>
+```
+
+촬영 지점의 이름과 정류장 번호, 공원에서 찍을 물건은 [장소 목록](src/mapped/shots.json)에 있다. `db/places`를 바꾸면 `node game-map/tools/shots.mjs`로 다시 만든다. 다르면 지도 검사가 실패한다. 건물 자료에 없는 촬영 지점의 외곽은 [따로 적은 건물](src/mapped/halls.json)에 더한다. [촬영 지점의 모습](../design/GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습)
+
+지도 화면, 장소 그림, 휴대폰 조건의 계측은 `npm run -s build:map` 뒤 [capture.mjs](tools/capture.mjs)로 만든다. 헤드리스 Chrome이 저장소의 `public/`을 직접 읽는다.
+
+## 경안천 자료
+
+경안천 수변의 건물은 국토교통부 GIS건물통합정보의 외곽·용도·구조·층수·높이를 쓴다. 대장에 없는 최근 건물은 OpenStreetMap에서 보충한다. 수면·길·녹지는 OpenStreetMap, 교량·자전거도로·가로수·하천구역·거리 시설·등고선은 광주시 공간정보, 광주대로 차도·보도는 광주시 도로경계선, 원경 건물과 강은 Overture에서 왔다. 출처와 판본은 [원천 자료](../design/TERRAIN-DATA-CANON.md#원천-자료), 자료값과 표현값의 구분은 [같은 정본](../design/TERRAIN-DATA-CANON.md#자료값과-표현값)에 있다.
+
+[판본 매니페스트](public/data/gyeongan/manifest.json)의 지물은 4,402건이다. 건물 1,065, 도로·보행로 213, 도로면 640, 횡단보도 168, 과속방지턱 54, 주차장 30, 가로등 561, 정류장 31, 신호등 1,050, 울타리 220, 가로수 291, 교량 14, 자전거도로 45, 녹지 11, 하천구역 3, 수체 2, 장소 표시 4건이다. 지면은 광주시 등고선을 12m 격자로 읽고, 장면 높이의 기준은 Copernicus 수면 부근 표본의 중간값 32.9m다. 장소 표시와 현장 인증점은 서로 다른 데이터다.
+
+## 인계본 생성과 코드
+
+```sh
+cd game-map
 staging=$(mktemp -d)
-.terrain-cache/venv/bin/python tools/geography/build_scene.py --fetch --output "$staging/gyeongan"
+.terrain-cache/venv/bin/python tools/geography/build_scene.py --fetch --catalog geodata/gyeongan.json --output "$staging/gyeongan"
 diff -qr public/data/gyeongan "$staging/gyeongan"
 cd ..
 npm run check:map
 npm test --workspace game-map
 ```
 
-[수집 목록](geodata/gyeongan.json)의 원본과 SHA-256이 맞아야 생성한다. 공공 파일이 개정되어 해시가 달라지면 판본과 내용을 검토해 수집 목록을 수정한다. OSM과 Overture는 [고정 입력](geodata/source/)을 사용한다. 출력은 기존 경로를 덮어쓰지 않는 새 디렉터리에 만든다. 렌더러는 인계본의 매니페스트와 레이어 6개를 한 번 읽는다. 카메라·물결·광원·지도 전환 중 DB 쓰기는 0회다.
+[수집 목록](geodata/gyeongan.json)의 원본과 SHA-256이 맞아야 생성한다. 공공 파일이 개정되어 해시가 달라지면 판본과 내용을 검토해 수집 목록을 수정한다. OSM과 Overture는 [고정 입력](geodata/source/)을 사용한다. 출력은 기존 경로를 덮어쓰지 않는 새 디렉터리에 만든다. 렌더러는 인계본의 매니페스트와 레이어 7개를 한 번 읽는다. 카메라·물결·광원·지도 전환 중 DB 쓰기는 0회다.
 
 광주대로 경계의 [고정 입력](geodata/source/gwangjudaero-20251120.json)은 광주시 SHP의 네 행에서 좌표를 읽은 자료다. 공식 ZIP의 압축을 푼 뒤 `python tools/geography/gwangjudaero.py <폴더>/RDL_RBLN_LS.shp <새 출력>.json`으로 행 좌표를 다시 추출한다. 이 명령은 SHP 해시와 PRJ 좌표계를 검사한다. [경계 행과 표현 범위](../design/TERRAIN-DATA-CANON.md#광주대로-차도와-보도)
 
 | 모듈 | 역할 |
 | --- | --- |
+| [내려받기](tools/geography/get_public_data.py) · [건물 추리기](tools/geography/collect_gis_buildings.py) · [상가 추리기](tools/geography/collect_shops.py) · [구역 수집](tools/geography/collect_region.py) | 원천 파일에서 구역의 수집 목록과 추출본 |
 | [취득](tools/geography/acquire.py) · [투영](tools/geography/projection.py) · [DSM](tools/geography/elevation.py) | 원본 해시, 좌표계와 표고 샘플 확인 |
 | [벡터 처리](tools/geography/layers.py) · [국토교통부 건물](tools/geography/official_buildings.py) | 범위 자르기, 하천·교량 교차 확인, 중복 건물 제거, 지물 출처와 표시값 분리 |
-| [장면 생성](tools/geography/build_scene.py) · [브라우저 인계](src/mapped/) | 레이어·판본 해시 발행과 검사. 화면의 버튼·핀과 장면 상태 연결 |
+| [장면 생성](tools/geography/build_scene.py) · [제작 기록](tools/geography/record_build.py) · [브라우저 인계](src/mapped/) | 레이어·판본 해시 발행과 검사, 구역별 제작 기록. 화면의 버튼·핀과 장면 상태 연결 |
 | [2D](src/pixel-real/) · [3D](src/world-real/) | 2D는 픽셀 바닥·가림·그림자·물결, 3D는 지면 메시·수면 마스크·PBR·광원·반사를 조립 |
-| [후보 검사](../verification/check-map-data.mjs) · [웹 검사](../verification/check-web.py) | Git 후보와 Next.js 응답의 파일 검사, 송정교 위치 대조 |
+| [후보 검사](../verification/check-map-data.mjs) · [웹 검사](../verification/check-web.py) · [기록 검사](src/builds.test.js) | Git 후보와 Next.js 응답의 파일 검사, 송정교 위치 대조, 제작 기록과 산출물의 해시 대조 |
 
 정규화 레이어에는 원본 ID, 공급원과 판본이 포함된다. OpenStreetMap 및 Overture 자료의 ODbL 레이어와 CC BY 출처는 지도에서 확인할 수 있다. 공공 시설과 표고의 출처도 함께 표시한다. [Overture 출처·이용 조건](https://docs.overturemaps.org/attribution/)
 
