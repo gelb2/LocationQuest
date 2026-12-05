@@ -24,6 +24,19 @@ export function CourseFacts({ title, places }: { title: string | null; places: n
   </ul>
 }
 
+/** The course in one sentence for link previews and search: where, how many places, and the numbers on its card. */
+export function courseSummary(title: string | null, places: number) {
+  const note = courseNotes[title ?? ''], minutes = courseMinutes(title, places)
+  return `경기도 광주시에서 장소 ${places}곳을 걸어서 찾아가 사진을 찍는 코스입니다.` + (note && minutes ? ` 거리 ${distanceLabel(note.meters)}, 예상 시간 ${durationLabel(minutes * 60)}, 난이도 ${courseLevel(minutes)}.` : '')
+    + (note?.untimed ? ' 미션에 제한 시간이 없습니다.' : '')
+}
+
+/** The course map with its numbered photo points, 1200 by 630, made by db/places/build_share.mjs. */
+export function courseShareImage(title: string | null) {
+  const note = courseNotes[title ?? '']
+  return { url: note ? '/share/' + note.map + '.jpg' : '/share.jpg', width: 1200, height: 630, alt: (title ?? 'LocationQuest') + ' 코스 지도' }
+}
+
 export function courseMapFile(title: string | null, small = false) {
   const note = courseNotes[title ?? '']
   return note ? '/maps/' + note.map + (small ? '-small.webp' : '.webp') : stillFile()

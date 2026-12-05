@@ -33,7 +33,7 @@ const told: Record<string, string> = {
   needs_resubmission: '미션에 나온 것이 다 보이게 다시 찍으세요.',
 }
 
-export const metadata = { title: '미션' }
+export const metadata = { title: '미션', robots: { index: false } }
 
 export default async function QuestPage({ params }: { params: Promise<{ issueId: string }> }) {
   const actor = await readActor()

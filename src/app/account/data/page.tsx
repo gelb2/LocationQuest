@@ -6,7 +6,7 @@ import { readActor } from '@/shared/server/auth'
 import { serviceProvider } from '@/shared/server/provider'
 import { formatQuestTime } from '@/shared/ui/quest-time'
 
-export const metadata = { title: '저장된 내 정보' }
+export const metadata = { title: '저장된 내 정보', robots: { index: false } }
 
 export default async function OwnData() {
   const actor = await readActor()

@@ -17,7 +17,7 @@ import { webSignInConfig } from '@/shared/server/web-session/config'
 
 const snsNames: Record<string, string> = { google: 'Google', kakao: '카카오' }
 
-export const metadata = { title: '내 기록' }
+export const metadata = { title: '내 기록', robots: { index: false } }
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ sns?: string }> }) {
   const actor = await readActor()

@@ -7,16 +7,16 @@ import { ConnectionNotice } from '@/shared/ui/ConnectionNotice'
 import { FailureReports } from '@/shared/ui/FailureReports'
 import { IconSprite } from '@/shared/ui/Icon'
 import { ManifestLink } from '@/shared/ui/ManifestLink'
+import { siteDescription as description } from '@/shared/ui/site'
 import { SoundToggle } from '@/shared/ui/SoundToggle'
 import './styles.css'
-
-const description = '경기도 광주시의 실제 장소를 찾아가 사진을 찍는 위치 미션 게임입니다.'
 
 export const metadata: Metadata = {
   metadataBase: webOrigin() ? new URL(webOrigin()!) : undefined,
   title: { default: 'LocationQuest', template: '%s · LocationQuest' },
   description,
-  openGraph: { title: 'LocationQuest', description, images: '/share.jpg', siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' },
+  openGraph: { title: 'LocationQuest', description, images: { url: '/share.jpg', width: 1200, height: 630, alt: 'LocationQuest. 실제 장소를 찾아가 사진을 찍으세요' }, siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' },
+  twitter: { card: 'summary_large_image' },
 }
 
 export const viewport: Viewport = { themeColor: '#172c31', viewportFit: 'cover' }

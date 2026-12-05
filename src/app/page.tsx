@@ -16,11 +16,17 @@ import { returnPath } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { Icon } from '@/shared/ui/Icon'
 import { InstallButton } from '@/shared/ui/InstallButton'
+import { JsonLd } from '@/shared/ui/JsonLd'
+import { homeMetadata, siteDescription } from '@/shared/ui/site'
+import { webOrigin } from '@/shared/server/web-session/origin'
+
+export const metadata = homeMetadata
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string; region?: string }> }) {
   const actor = await readActor()
   const hosted = await atWebOrigin()
   const { signin, next, region } = await searchParams
+  const origin = webOrigin()
   const destination = returnPath(next)
   // The three reads every screen needs go together. Points, finished courses, the streak and the open mission exist only after
   // a first mission, so they wait for it and are read together too.
@@ -49,6 +55,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     {item === daily && <p className="today">오늘의 코스</p>}
   </CourseCard> }))]
   return <section className="sheet home">
+    <JsonLd data={{ '@type': 'WebSite', name: 'LocationQuest', description: siteDescription, inLanguage: 'ko', ...(origin && { url: origin + '/' }) }} />
     <div className="lead">
       {mission ? <MissionMap place={mission.place} entrance={running?.entrance} spot={running?.spot} />
         : course ? <CourseBoard course={course} steps={quests} />

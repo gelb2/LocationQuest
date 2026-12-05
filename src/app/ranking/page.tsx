@@ -3,7 +3,7 @@ import { questRanking } from '@/entities/quest/web.server'
 import { readActor } from '@/shared/server/auth'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 
-export const metadata = { title: '순위' }
+export const metadata = { title: '순위', description: '누구나 참가하는 코스에서 찾은 장소 수가 많은 참가자 순위입니다.', robots: { index: false } }
 
 export default async function RankingPage() {
   const actor = await readActor()
