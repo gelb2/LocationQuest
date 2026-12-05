@@ -434,7 +434,7 @@ summary { min-height: 48px; padding-block: 11px; }
 .terms a { min-height: 48px; display: inline-flex; align-items: center; }
 .connect-facts { margin: 16px 0 20px; }
 .connect-facts dt { font-size: 0.875rem; line-height: 1.3125rem; font-weight: 500; color: #4b5f5b; }
-.connect-facts dd { margin: 0 0 12px; font-weight: 700; }
+.connect-facts dd { margin: 0 0 12px; font-weight: 700; overflow-wrap: anywhere; }
 .connect-facts .host { font-size: 1.375rem; line-height: 1.875rem; overflow-wrap: anywhere; }
 .connect-answer { display: grid; gap: 8px; margin-bottom: 16px; }
 .connect-scopes { margin: 0 0 12px; padding: 0; border: 0; }

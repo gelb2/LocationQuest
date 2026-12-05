@@ -72,7 +72,7 @@
 편집자가 자기 AI 앱으로 코스 초안을 만든다. [PRD LQ-07](PRD.md#첫-시험-범위) 2026-12-06 조정자가 정한 연결 조건(H3)을 따른다. 리소스는 `<게임 주소>/mcp/operator`이고 보호 리소스 문서는 `/.well-known/oauth-protected-resource/mcp/operator`(권한 `cms:draft` 하나)다. [도구](src/features/quest-mcp/server/operator-tools.ts) · [초안 검사와 저장](src/entities/quest/server/course/mcp-draft.ts) · [읽기](src/entities/quest/server/mcp-operator-repository.ts) · [검사](verification/check_mcp_operator.py)
 
 - **연결할 수 있는 앱.** 돌아갈 주소가 `claude.ai`나 `chatgpt.com`인 앱, 또는 [클라이언트 ID 메타데이터 문서](#클라이언트-id-메타데이터-문서)를 낸 앱만 받는다. 누구나 등록할 수 있는 다른 주소(이 컴퓨터 주소 포함)의 클라이언트는 연결 화면에서 `unauthorized_client`다. 권한은 `cms:draft` 하나만 받고 참가자 권한과 섞이면 `invalid_scope`다.
-- **승인.** 편집 역할(`quest_editor`·`quest_publisher`)과 등록한 인증 앱이 있고 30분 안에 인증 앱 코드를 확인한 계정만 연결한다. 코드 확인이 없으면 403 `OPERATOR_AUTH_REQUIRED`, 역할이나 인증 앱이 없으면 403 `QUEST_OPERATOR_REQUIRED`이고 DB 함수도 역할과 인증 앱을 다시 본다. 연결 화면은 `연결 기간: 12시간 뒤 끝납니다`를 보인다.
+- **승인.** 편집 역할(`quest_editor`·`quest_publisher`)과 등록한 인증 앱이 있고 30분 안에 인증 앱 코드를 확인한 계정만 연결한다. 코드 확인이 없으면 403 `OPERATOR_AUTH_REQUIRED`, 역할이나 인증 앱이 없으면 403 `QUEST_OPERATOR_REQUIRED`이고 DB 함수도 역할과 인증 앱을 다시 본다. 연결 화면은 `연결 기간: 12시간 뒤 끝납니다`, `… 앱이 LocationQuest 운영 화면에 연결하려고 합니다.`, `게시, 사진 판정, 권한 변경은 운영 화면에서만 합니다.`를 보인다. 연결이 거절되면 `운영 화면에서 인증 앱 코드를 넣은 뒤 30분 안에 연결하세요.`(코드 확인 없음), `이 계정은 운영 연결을 할 수 없습니다. 편집자나 게시자 역할을 받고 인증 앱을 등록한 뒤 다시 연결하세요.`(역할·인증 앱 없음)다.
 - **12시간.** 운영 연결은 승인 뒤 12시간에 끝난다(`mcp_grants.expires_at`). 접근 토큰은 1시간이고 갱신 토큰으로 바꿀 수 있지만 어느 토큰도 연결의 끝을 넘지 않는다. `expires_in`은 남은 초다. 끝난 뒤에는 갱신이 `invalid_grant`, 도구가 401이라 인증 앱 코드와 함께 다시 승인한다.
 - **호출마다.** 토큰의 리소스·만료·연결의 끝·계정이 열려 있는지, 지금 편집 역할과 등록한 인증 앱이 있는지 DB에서 본다. 역할이나 인증 앱이 없어지면 다음 호출부터 403 `QUEST_OPERATOR_REQUIRED`다. 참가자 토큰은 이 리소스에서, 운영 토큰은 참가자 리소스에서 401이다.
 - **도구.** 모두 ID로만 받는다.
@@ -136,7 +136,7 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 - **가져오기.** 호스트 이름이 풀리는 모든 주소가 공개 주소여야 하고(사설·공유·루프백·링크로컬(클라우드 메타데이터)·문서용·멀티캐스트·예약, IPv4 대응·호환·변환 IPv6 거절), 연결은 그 확인을 지난 주소로만 한다. 리다이렉트는 따르지 않는다. 응답은 200과 `application/json`, 5KB, 3초까지다.
 - **문서.** `client_id`가 그 주소와 같고, `client_name`(100자, 제어·방향 문자 없음), `redirect_uris`(1~5개, 등록과 같은 규칙)가 있어야 한다. 인증 방식은 `none`이거나, 다른 방식을 적었어도 `token_endpoint_auth_methods_supported`에 `none`이 있으면 공개 클라이언트로 받는다(ChatGPT 문서가 그렇다). 토큰 요청은 그 주소를 `client_id`로 보낸다.
 - **보관.** 읽은 문서는 `mcp_clients`에 이름·돌아갈 주소·읽은 시각으로 두고, 서버 프로세스 어디서든 10분 안에 읽은 것은 다시 가져오지 않는다. 거절은 프로세스마다 1분 기억한다.
-- **연결 화면.** 앱 이름과 함께 `앱 정보 문서`에 문서의 호스트를 보인다. `GET /api/oauth/consent`가 `clientHost`를 준다. 운영 리소스는 이 클라이언트를 받는다.
+- **연결 화면.** 앱 이름과 함께 `앱 정보를 받은 곳`에 문서의 호스트를 보인다(돌아갈 곳보다 작은 글자). `GET /api/oauth/consent`가 `clientHost`를 준다. 운영 리소스는 이 클라이언트를 받는다.
 
 ### 기술 검토 반영 (2026-12-06)
 
