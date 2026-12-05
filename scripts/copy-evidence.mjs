@@ -2,11 +2,12 @@ import { createHash } from 'node:crypto';
 import { isAbsolute } from 'node:path';
 import pg from 'pg';
 import { evidenceStore, localStore } from '../src/shared/server/evidence-store.mjs';
+import { onVercel, ownerConnection } from './owner-connection.mjs';
 
 const [direction, folder, ...extra] = process.argv.slice(2);
 const service = evidenceStore();
-if (!['save', 'restore'].includes(direction) || !folder || !isAbsolute(folder) || extra.length || !process.env.DATABASE_URL || !service) {
-  throw new Error('사용법: DATABASE_URL=<DB 소유자의 직접 연결> node scripts/copy-evidence.mjs save|restore <백업 폴더의 절대 경로>');
+if (!['save', 'restore'].includes(direction) || !folder || !isAbsolute(folder) || extra.length || !ownerConnection() || !service || onVercel) {
+  throw new Error('사용법: vercel env run -e production -- node scripts/copy-evidence.mjs save|restore <백업 폴더의 절대 경로> (로컬: DATABASE_URL=<DB 소유자의 직접 연결> …)');
 }
 const [from, to] = direction === 'save' ? [service, localStore(folder)] : [localStore(folder), service];
 const counts = { copied: 0, kept: 0, missing: 0, changed: 0 };
@@ -20,8 +21,9 @@ async function copy(path, hash, type) {
   return matches(bytes) && await to.create(path, bytes, type) ? 'copied' : 'changed';
 }
 
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 });
-await client.connect();
+const client = new pg.Client({ connectionString: ownerConnection(), connectionTimeoutMillis: 10_000 });
+// The driver's message can carry the user or host of the address.
+await client.connect().catch(error => { throw new Error(`DB에 연결하지 못했습니다 (${error.code ?? error.name}).`); });
 try {
   for (let last = null; ;) {
     const { rows } = await client.query(`SELECT file_id, object_key, encode(sha256, 'hex') AS hash, media_type,

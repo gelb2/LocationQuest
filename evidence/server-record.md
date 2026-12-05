@@ -609,3 +609,7 @@ macOS가 WebKit의 화면·GPU 프로세스를 브라우저의 자식이 아니�
 | M7: 유효한 토큰이나 바꾸지 않은 승인 코드가 남은 연결만, 20개씩 이어 읽기, 모두 끊기. L1: 주지 않는 권한이 섞인 토큰은 401. L6: 평문 토큰이 인가 표 어디에도 없는지 본다. L8: 보호 리소스 문서를 루트에도. S3·M2: 도구별 필요 권한을 SDK 전에 확인, 모자라면 403과 그 도구의 권한 전체, 거절은 `rejected`와 다음 할 일 한 줄, 도구마다 `_meta.securitySchemes`, 동의에서 참가를 끄면 읽기만 승인. | 모두 끊기 뒤 목록 `{"connections": [], "next": null}`, 섞인 권한 토큰 401, 루트 문서가 `/mcp` 문서와 같다. 참가자 코스 도구·개인 코스 검사도 그대로 통과. |
 
 남은 것(정본에 적음): CIMD(M4), `outputSchema`(L5), 2026-07-28 형식 시험(L11), `check_plan` HMAC 서명, ChatGPT `_meta["mcp/www_authenticate"]`, 연결 화면의 SNS 로그인·익명 안내·참가 끄기 스위치(product), 운영 MCP(S5)와 H3. S5는 시작한 부분을 브랜치에 넣지 않고 따로 두었다.
+
+## 운영 DB 백업 명령
+
+2026-12-06. cms 요청이다. `backup-database.py`와 `copy-evidence.mjs`가 [소유자 연결 규칙](../scripts/owner-connection.mjs)대로 `LQ_NEON_DATABASE_URL_UNPOOLED`를 먼저 쓰고 주소를 출력하지 않는다. 운영 명령은 `vercel env run -e production -- python3 scripts/backup-database.py <저장소 밖 파일.dump>`와 `vercel env run -e production -- node scripts/copy-evidence.mjs save <저장소 밖 폴더의 절대 경로>`다([백업과 복원](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)). [백업 검사](../verification/check_backup.py)가 `VERCEL=1`, 풀 연결 가짜 `DATABASE_URL`, 일회용 DB의 `LQ_NEON_DATABASE_URL_UNPOOLED`로 그 DB를 백업했고 가짜 비밀번호가 출력에 없었다. 운영 실행은 조정자가 한다.
