@@ -6,6 +6,7 @@ import { webOrigin } from '@/shared/server/web-session/origin'
 import { ConnectionNotice } from '@/shared/ui/ConnectionNotice'
 import { FailureReports } from '@/shared/ui/FailureReports'
 import { ManifestLink } from '@/shared/ui/ManifestLink'
+import { SoundToggle } from '@/shared/ui/SoundToggle'
 import './styles.css'
 
 const description = '경기도 광주시의 실제 장소를 찾아가 사진을 찍는 위치 미션 게임입니다.'
@@ -29,6 +30,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <a href="/game-map/index.html?view=3d">지도</a>
           <Link href="/ranking">순위</Link>
           <Link href="/account">내 기록</Link>
+          <SoundToggle />
         </nav>
       </header>
       <ConnectionNotice />

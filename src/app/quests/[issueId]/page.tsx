@@ -5,7 +5,7 @@ import { rewardForQuest } from '@/features/claim-reward/web.server'
 import { questStateLabel } from '@/entities/quest/contract'
 import { gameMapAt } from '@/entities/quest/game-map'
 import { DistanceNote } from '@/entities/quest/distance-note'
-import { Grade } from '@/entities/quest/grade'
+import { Grade, newGrade } from '@/entities/quest/grade'
 import { checkingPhoto, courseJourney, foundCount, missionPlace } from '@/entities/quest/journey.server'
 import { MissionMap } from '@/entities/quest/mission-map'
 import { CourseBoard, Steps } from '@/entities/quest/board'
@@ -21,6 +21,7 @@ import { requireUuid } from '@/shared/http/response'
 import { readActor } from '@/shared/server/auth'
 import { signInPage } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
+import { CueOnce } from '@/shared/ui/CueOnce'
 import { durationLabel, formatQuestTime } from '@/shared/ui/quest-time'
 
 const ended: Record<string, string> = {
@@ -77,7 +78,8 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
       <CaptureAndSubmit key={quest.stateVersion} issueId={id} spot={quest.spot} action={quest.action} answer={await locationAnswer(actor.accountId)} />
     </>}
     {fresh && raceGap(race) && <p className="order">{raceGap(race)}</p>}
-    {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!fresh} />}
+    {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!fresh} rose={fresh && newGrade(found ?? 0)} complete={!!complete} />}
+    {(quest.state === 'failed' || quest.state === 'expired') && <CueOnce id={id + ':' + quest.state} cue={quest.state === 'failed' ? 'fail' : 'timeout'} />}
     {!!found && <Grade done={found} fresh={fresh} />}
     {canSubmit ? <p className="back links"><a href={'/runs/' + quest.runId}>미션 목록</a><a href={'/places/report?place=' + placeId}>찍을 것이 없거나 다릅니다</a></p>
       : <>{again && <ButtonLink href={'/runs/' + quest.runId + '?retry=1'}>한 번 더 하기</ButtonLink>}

@@ -36,6 +36,11 @@ a { color: #245d70; }
 .top a { white-space: nowrap; min-height: 52px; display: inline-flex; align-items: center; color: #f6f9f6; text-decoration: none; }
 .top .logo { font-weight: 800; }
 .top .logo::before { content: "◆"; margin-right: 8px; color: #fac84d; }
+.top .sound { display: inline-flex; align-items: center; justify-content: center; width: 48px; min-height: 52px; margin: 0 -12px; padding: 0; border: 0; color: #f6f9f6; background: none; }
+@media (max-width: 400px) { .top nav { gap: 12px; } }
+@media (max-width: 359px) { .top nav { gap: 8px; } }
+.top .sound:is(:hover, :active) { background: #24434a; }
+.top .sound[aria-pressed="false"] { color: #9fb3ad; }
 .offline { margin: 0; padding: 10px var(--side); background: #f4e8c9; color: #735114; font-weight: 700; }
 main { max-width: 1080px; margin-inline: auto; padding: 24px 20px; }
 .sheet { max-width: 36rem; margin-inline: auto; padding: 24px; background: #f6f9f6; border: 1px solid #748176; }
