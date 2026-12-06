@@ -1,6 +1,6 @@
 # 참가자 AI 연동 연구 정본
 
-[PRD의 LQ-02](PRD.md#첫-시험-범위)를 따른다. 앱 안에서 받는 서버 과제가 기본이다. 참가자 AI는 별도 연결과 동의를 갖춘 뒤 제공할 선택 기능이다. 읽기 전용에서 참가자의 받기 제안, 운영자의 초안 작성으로 넓히는 기획안은 [참가자·운영자 AI 기획안](research/USER-LLM-QUEST-REVIEW.md)에 있다. 인가 서버를 계정 DB로 직접 만드는 것, 개인 코스, 운영 MCP는 정해졌다. 운영자는 자기 AI 앱의 요금제를 쓰고 서버는 LLM을 부르지 않는다(2026-12-06 조정자 결정). 실제 AI 앱에서의 시험과 운영 주소에서 MCP를 켜는 일은 결정 대기다.
+[PRD의 LQ-02](PRD.md#첫-시험-범위)를 따른다. 앱 안에서 받는 서버 과제가 기본이다. 참가자 AI는 별도 연결과 동의를 갖춘 뒤 제공할 선택 기능이다. 읽기 전용에서 참가자의 받기 제안, 운영자의 초안 작성으로 넓히는 기획안은 [참가자·운영자 AI 기획안](research/USER-LLM-QUEST-REVIEW.md)에 있다. 인가 서버를 계정 DB로 직접 만드는 것, 개인 코스, 운영 MCP는 정해졌다. 운영자는 자기 AI 앱의 요금제를 쓰고 서버는 LLM을 부르지 않는다(2026-12-06 조정자 결정). 2026-12-07 02:20 사용자 지시로 운영 주소에서 MCP를 켰다(`LOCATIONQUEST_MCP=on`). 실제 Claude·ChatGPT 계정에서의 연결은 사용자가 자기 계정으로 한다. [AI 앱 연결 조건](#ai-앱-연결-조건)
 
 ## 참가자가 받는 과제
 
@@ -50,7 +50,7 @@
 - **답의 모양과 길이.** 도구마다 `outputSchema`가 있고 SDK가 성공한 답을 그 스키마로 검사한다. DB에서 온 이름·문구는 스키마의 길이(코스·장소 이름 120자, 특징 값 60자 등)로 자른다. 입력 문자열과 배열에도 상한이 있고, 한 호출의 인수는 200개 원소까지다.
 - **오류와 기록.** 도구 안에서 예상하지 못한 오류가 나면 DB 문구 대신 `도구를 지금 실행하지 못했습니다. 잠시 뒤 다시 부르세요.`와 `TOOL_FAILED`를 돌려주고 서버 기록에 도구 이름과 문구를 남긴다. 참가자 리소스의 거절·실패는 `mcp_tool_events`에 도구·결과·코드·클라이언트만 남기고 계정은 남기지 않는다. 성공한 호출은 남기지 않는다. 인수와 대화 문장은 어디에도 저장하지 않는다. 1년 지난 행은 지운다. [마이그레이션 051](db/migrations/051_mcp_operator.sql)
 - **ChatGPT의 권한 요청.** ChatGPT는 HTTP 상태가 아니라 도구 결과의 `_meta["mcp/www_authenticate"]`로 다시 연결을 요청한다. 돌아갈 주소가 모두 `chatgpt.com`인 클라이언트가 권한이 모자란 도구를 부르면 200 응답의 오류 결과에 `Bearer resource_metadata=…, scope="…", error="insufficient_scope", error_description="…"`를 담는다. 다른 앱은 403과 `WWW-Authenticate`다. 도구마다 `_meta.securitySchemes`(`oauth2`와 필요한 권한)를 단다. [ChatGPT 인가](https://developers.openai.com/apps-sdk/build/auth)
-- **결정 대기.** 실제 AI 앱에서의 시험(6단계)과 운영 주소에서 MCP를 켜는 일. 개인 코스(4단계)는 2026-12-06 사용자가 정했다. 아래 [개인 코스](#개인-코스).
+- **운영.** 2026-12-07 운영 주소에서 켰다. 실제 AI 앱 계정에서의 시험(6단계)은 사용자가 자기 계정으로 한다. 개인 코스(4단계)는 2026-12-06 사용자가 정했다. 아래 [개인 코스](#개인-코스).
 
 ## 개인 코스
 
@@ -121,8 +121,10 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 
 - **저장.** 토큰과 승인 코드는 SHA-256만 DB에 둔다. 웹 실행 역할은 토큰·코드 표를 읽지 못하고 정해진 함수로만 발급·확인·철회한다. 연결(`mcp_grants`)은 계정, 클라이언트, 리소스, 권한, 만든 시각, 끊은 시각이다.
 - **수명.** 승인 코드는 10분에 한 번, 접근 토큰은 1시간, 갱신 토큰은 30일이고 쓸 때마다 새것으로 바뀐다. 이미 쓴 코드나 갱신 토큰이 다시 오면 그 연결을 끊는다. 다른 사람이 먼저 썼을 수 있어서다. [OAuth 2.0 보안 모범 사례](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2)
-- **승인.** 같은 계정이 같은 클라이언트를 다시 승인하면 앞 연결을 끊고 새로 만든다. 닫은 계정의 토큰은 바로 멈춘다.
-- **확인.** MCP 요청마다 토큰의 리소스·만료·연결(운영 연결은 12시간 끝까지)·계정을 DB에서 확인한다. 저장해 둔 결과를 쓰지 않으므로 철회와 끊기는 다음 요청부터 적용된다. 참가자 리소스는 [권한과 도구](#권한과-도구)의 조합, 운영 리소스는 `cms:draft` 하나만 받는다. 토큰 요청에 `resource`가 없으면 그 연결의 리소스를 쓴다(RFC 8707).
+- **승인.** 같은 계정이 같은 클라이언트를 다시 승인하면 앞 연결을 끊고 새로 만든다. 닫은 계정과 [이용 정지](OPERATOR-SECURITY-CANON.md#회원-관리)한 계정의 토큰·갱신·새 승인은 DB 함수가 바로 거절한다. 정지하면 그 회원의 AI 연결도 끝나고, 정지를 풀어도 되살리지 않는다. [마이그레이션 060](db/migrations/060_mcp_suspension_loopback.sql)
+- **이 컴퓨터 주소.** 등록하거나 클라이언트 문서에 적은 `http://127.0.0.1`·`localhost`·`[::1]` 주소는 포트를 적지 않았어도 요청의 포트와 관계없이 맞춘다(RFC 8252 7.3). Claude Code의 문서는 `http://localhost/callback`을 적고 `http://localhost:3118/callback`으로 돌아온다. 060 전의 승인 함수는 등록 주소에 포트가 있을 때만 포트를 무시해 Claude Code의 연결을 거절했다.
+- **확인.** MCP 요청마다 토큰의 리소스·만료·연결(운영 연결은 12시간 끝까지)·계정을 DB에서 확인한다. 저장해 둔 결과를 쓰지 않으므로 철회와 끊기는 다음 요청부터 적용된다. 참가자 리소스는 [권한과 도구](#권한과-도구)의 조합, 운영 리소스는 `cms:draft` 하나만 받는다. 토큰 요청에 `resource`가 없으면 그 연결의 리소스를 쓴다(RFC 8707). `resource`는 주소로 읽어 비교하므로 스킴·호스트의 대소문자는 달라도 같은 리소스다.
+- **Origin.** MCP 요청의 `Origin`은 없거나 게임 주소, `https://claude.ai`, `https://claude.com`, `https://chatgpt.com`이어야 하고 그 밖은 403이다. 두 회사 문서는 서버 쪽 호출에 `Origin`을 붙이는지 적지 않는다. 이 주소들에서 와도 토큰이 없으면 401이고, 다른 호스트로 온 요청은 MCP가 꺼진 것처럼 404라 DNS 재바인딩을 막는다.
 - **호출 상한.** 도구 호출은 계정마다 1분에 20번이고, `check_plan`은 시간당 60번, `join_course`는 미션 수락과 같은 시간당 200번을 함께 센다. 서버 프로세스가 여럿이어도 DB의 같은 칸에서 센다. 클라이언트 등록은 통신망마다 시간당 300번, 토큰 요청은 클라이언트마다 시간당 3,000번이다([같은 통신망의 상한](INFRASTRUCTURE-MIGRATION-CANON.md#같은-통신망의-상한)).
 - **연결 화면.** [연결 화면](#연결-화면과-내-기록) `/account/connect`는 질의를 그대로 `GET /api/oauth/consent?<질의>`에 보내 `{ client, redirectHost, scopes }`를 받아 보여 주고, 연결·거절을 `POST /api/oauth/consent`에 `{ query: "<질의>", allow: true|false }`로 보낸 뒤 돌려받은 `redirect`로 이동한다. 돌아갈 주소의 호스트를 크게 보여 준다. 로그인하지 않았으면 401이다.
 
@@ -153,14 +155,28 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 - **돌아올 주소(M6).** 로그인 뒤 `/account/connect?<질의>`로 돌아온다(1,800자까지).
 - **내 기록의 AI 연결(M7).** 끝나지 않았고 유효한 토큰이 남은 연결만 보인다. 30일 쓰지 않으면 갱신 토큰이 끝나 목록에서 빠진다. 20개씩 `?before=<마지막 createdAt>`으로 이어 읽고, `DELETE /api/me/ai-connections?all=1`이 모두 끊는다. 같은 계정이 같은 앱을 다시 승인하면 앞 연결이 끝난다.
 - **권한(L1·M2).** 이 리소스가 주지 않는 권한이 섞인 토큰은 401 `invalid_token`이다. 도구마다 필요한 권한이 토큰에 모두 있는지 SDK보다 먼저 이름으로 보고, 모자라면 403과 그 도구가 필요한 권한 전체(`scope="quest:read quest:join"`)를 준다. 도구는 목록에 늘 보인다. 승인 요청은 `quest:read quest:join`을 함께 청하고, 연결 화면이 참가를 끈 채 보내면(`POST /api/oauth/consent`의 `scopes`) `quest:read`만 승인한다. 도구마다 ChatGPT용 `_meta.securitySchemes`를 단다.
-- **도구 답(S3).** 거절은 `isError`와 `structuredContent { code, rejected, … }`, 다음에 할 일 한 줄이다(예: `find_courses가 돌려준 courseId만 쓰세요.`). 설명도 그렇게 적는다.
+- **도구 답(S3).** 거절은 `isError`와 `structuredContent { code, rejected, … }`, 다음에 할 일 한 줄이다(예: `find_courses가 돌려준 courseId만 쓰세요.`). 설명도 그렇게 적는다. 없는 도구 이름은 MCP 도구 명세대로 JSON-RPC 오류 `-32602`(`Unknown tool: …`)다. SDK는 이것을 도구 결과로 답해 전송 계층에서 바꾼다.
 - **발견 문서(L8).** 보호 리소스 문서를 `/.well-known/oauth-protected-resource`에도 둔다. MCP 주소는 정확히 `<게임 주소>/mcp`이다(끝 `/` 없음).
 - **저장하지 않는 값(L9).** ChatGPT가 보내는 `_meta["openai/userLocation"]` 같은 위치 값은 읽지도 저장하지도 않는다.
 
 - **2026-07-28 형식(L11).** 서버는 MCP 2025-11-25·2025-06-18·2025-03-26·2024-11-05를 쓴다. 2026-07-28 형식 요청(초기화 없이 `MCP-Protocol-Version: 2026-07-28`과 `_meta`의 판본)은 400과 JSON-RPC `-32000`을 받는다. 두 판본을 다 쓰는 앱은 이 답을 새 판본의 오류(`-32020`~`-32022`)로 보지 않고 `initialize`로 내려간다. `initialize`에 2026-07-28을 적으면 서버는 2025-11-25로 답한다. [판본 호환](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
 - **남은 기능(S5·M4·L5·L11, 2026-12-06).** [운영 MCP](#운영-mcp)(H3 조건 포함), [클라이언트 ID 메타데이터 문서](#클라이언트-id-메타데이터-문서), `outputSchema`·길이 상한·오류 기록, `check_plan`의 계정에 묶은 서명, ChatGPT의 `_meta["mcp/www_authenticate"]`, 2026-07-28 형식 시험을 넣었다. [검토 항목 검사](verification/check_mcp_review.py)
 
-남은 코드 항목은 없다. 연결 화면의 SNS 로그인·익명 계정 안내·권한 스위치는 product가 넣었다([연결 화면과 내 기록](#연결-화면과-내-기록)). 2026-12-06 사용자 지시로 운영 도메인을 열어 C1의 도메인 부분은 풀렸다([현재 운영 후보](INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보)). 운영에서 MCP(`LOCATIONQUEST_MCP=on`)를 켜는 일은 `check_plan` 계획 서명이 든 이 변경이 운영에 들어간 뒤 조정자가 정한다. 시험은 Claude Code CLI의 이 컴퓨터 주소나 로컬 DB에 붙인 터널로 한다.
+남은 코드 항목은 없다. 연결 화면의 SNS 로그인·익명 계정 안내·권한 스위치는 product가 넣었다([연결 화면과 내 기록](#연결-화면과-내-기록)). 2026-12-06 사용자 지시로 운영 도메인을 열어 C1의 도메인 부분은 풀렸다([현재 운영 후보](INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보)). 운영의 MCP는 2026-12-07 02:20 사용자 지시로 켰다.
+
+## AI 앱 연결 조건
+
+2026-12-07 사용자 지시("mcp 규약대로 구현 했는지, 사용자 ai 계정과 연동 되는지 다 확인해")로 MCP 명세(2026-07-28 인가·전송·판본, 2025-11-25 도구)와 Claude·ChatGPT 공식 문서를 다시 대조했다. 클라이언트 문서는 각 주소에서 그날 받은 것이다. [Claude 인증 요구](https://claude.com/docs/connectors/building/authentication) · [ChatGPT 인가](https://developers.openai.com/apps-sdk/build/auth) · [끝까지 시험](verification/check-mcp-ai-apps.mjs)
+
+| 앱 | 등록 방식 | 돌아갈 주소 | 인가 서버의 대응 |
+| --- | --- | --- | --- |
+| Claude 웹·데스크톱·휴대폰 앱 | 클라이언트 문서 `https://claude.ai/oauth/mcp-oauth-client-metadata`. 인가 서버 문서에 `client_id_metadata_document_supported: true`와 인증 방식 `none`이 함께 있을 때 쓰고, 없으면 동적 등록 | `https://claude.ai/api/mcp/auth_callback` | 두 값을 알린다. 동적 등록은 `claude.ai`·`claude.com` 주소만 적은 `Claude` 이름을 받는다 |
+| Claude Code | 클라이언트 문서 `https://claude.ai/oauth/claude-code-client-metadata`(`http://localhost/callback`, `http://127.0.0.1/callback`) | `http://localhost:<포트>/callback` | 포트를 무시하고 맞춘다(060) |
+| ChatGPT | 클라이언트 문서 `https://chatgpt.com/oauth/client.json`. 인가 응답에 `iss`가 빠지는 서버에는 콜백 ID가 붙은 문서 | `https://chatgpt.com/connector_platform_oauth_redirect` | 모든 인가 응답에 `iss`를 붙인다. 인증 방식은 두 목록이 겹치는 `none`이다. 권한이 모자란 도구는 결과의 `_meta["mcp/www_authenticate"]`로 알린다 |
+
+- **권한.** Claude는 첫 401의 `scope`(`quest:read`)를 청한다. 참가·개인 코스 도구에서 403 `insufficient_scope`를 받으면 두 권한을 합쳐 다시 승인을 받고 같은 호출을 다시 한다. 공식 SDK 클라이언트(1.32.2)는 갱신 토큰이 있으면 갱신만 하고 같은 403에서 멈춘다.
+- **판본.** 최신 MCP 판(2026-07-28)은 `initialize` 없이 요청마다 판본을 싣고, 세션과 GET 스트림을 없앴다. 공식 TypeScript SDK의 npm 최신판(1.32.2)은 서버에서 2025-11-25까지 지원한다. 2026-07-28 형식 요청은 400과 `-32000`이고 2026-07-28 오류 코드(`-32020`~`-32022`)가 아니라서, 두 판을 다 쓰는 앱은 `initialize`로 내려간다. 2026-07-28만 쓰는 앱은 연결하지 못한다. SDK가 그 판의 서버를 지원하면 옮긴다. 동적 등록은 2026-07-28에서 폐기 예정 기능(12개월 이상 유지)이 됐고 클라이언트 문서가 기본이다.
+- **확인한 것.** 일회용 앱에서 공식 SDK 클라이언트로 위 세 문서(Claude Code는 두 루프백 주소)와 Claude 동적 등록을 각각 발견 → 등록 → 연결 화면 승인 → 토큰 → `initialize` → `tools/list`(도구 7개) → 도구 호출까지 돌렸다. Claude는 403 뒤 다시 승인해 `join_course`가 됐고, ChatGPT는 200 결과에 `_meta["mcp/www_authenticate"]`를 받았다. 철회 뒤 같은 토큰은 401, 갱신은 `invalid_grant`, 정지한 회원은 토큰 401·갱신 `invalid_grant`·새 승인 거절이었다.
 
 ## 운영 후보 검사
 

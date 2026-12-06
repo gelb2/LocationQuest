@@ -16,9 +16,15 @@ export class ScopeNeeded extends HttpError {
   }
 }
 
+/**
+ * Origins a request may name (MCP Streamable HTTP: an invalid Origin gets 403): the game's own and the AI apps' sites. Neither app's
+ * documents say whether its servers send one. A token is still needed, and mcpForRequest's Host check stops DNS rebinding.
+ */
+const appOrigins = ['https://claude.ai', 'https://claude.com', 'https://chatgpt.com']
+
 function sameOrigin(config: McpConfig, request: Request) {
   const origin = request.headers.get('origin')
-  if (origin && origin !== config.origin) throw new HttpError(403, 'ORIGIN_DENIED')
+  if (origin && origin !== config.origin && !appOrigins.includes(origin)) throw new HttpError(403, 'ORIGIN_DENIED')
 }
 
 /** The participant tools take a token of quest:read with quest:join and course:personal or neither; any other scope is refused (PRD LQ-02). */
