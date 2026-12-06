@@ -43,6 +43,11 @@ function nicknameInput(value: unknown) {
   return name
 }
 
+/** The bucket that counts sign-in and recovery attempts at one nickname, matched the way the database matches it (`lower`). */
+export function nicknameBucket(value: unknown) {
+  return typeof value === 'string' && value.length <= 100 ? 'nickname:' + value.normalize('NFKC').trim().toLowerCase() : ''
+}
+
 function passwordInput(value: unknown) {
   if (typeof value !== 'string' || value.length < 8 || value.length > 100) throw new HttpError(400, 'INVALID_PASSWORD')
   return value
@@ -103,15 +108,22 @@ type OpenCourse = { id: string; programId: string; title: string | null; places:
 
 /**
  * Open courses not yet joined. The list is the same for everyone and read once for all; a participant's joined programs come from the
- * read their screen makes anyway. `runId` is the course someone followed a link to. It may be newer than the shared list.
+ * read their screen makes anyway, at the same time. `runId` is the course someone followed a link to. It may be newer than the shared list.
  * [공개 코스 자료](../../../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료)
  */
 export async function openCourses(accountId: string | null, runId?: string) {
-  return unjoinedCourses(accountId ? await joinedPrograms(accountId) : [], runId)
+  const [joined, listed] = await Promise.all([accountId ? joinedPrograms(accountId) : [] as string[], listedCourses(runId)])
+  return unjoined(listed, joined)
 }
 
 /** Open courses outside the programs given. */
 export async function unjoinedCourses(joined: string[], runId?: string) {
+  return unjoined(await listedCourses(runId), joined)
+}
+
+const unjoined = (listed: OpenCourse[], joined: string[]) => listed.filter(course => !joined.includes(course.programId)).slice(0, 50)
+
+async function listedCourses(runId?: string) {
   const sql = `SELECT course.run_id AS id, program.program_id AS "programId", coalesce(draft.title, program.name) AS title,
        (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
      FROM programs program JOIN course_runs course USING (program_id)
@@ -119,6 +131,5 @@ export async function unjoinedCourses(joined: string[], runId?: string) {
      WHERE program.open_join AND course.paused_at IS NULL
      ORDER BY course.course_version DESC, course.run_id LIMIT 100`
   const shared = await rowsFor<OpenCourse>(null, sql, [])
-  const listed = !runId || shared.some(course => course.id === runId) ? shared : (await db().query<OpenCourse>(sql)).rows
-  return listed.filter(course => !joined.includes(course.programId)).slice(0, 50)
+  return !runId || shared.some(course => course.id === runId) ? shared : (await db().query<OpenCourse>(sql)).rows
 }

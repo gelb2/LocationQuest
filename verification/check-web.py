@@ -631,7 +631,7 @@ def verify(port):
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)
             check_visitor_reads(request, query, origin, cookie)
-            check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]))
+            check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), query)
             check_failures(request, query, origin, cookie, db_log)
             from check_source_pipeline import check_source_pipeline; check_source_pipeline(request, query, origin, cookie, fixture_id, WEB_ROLE)
             from check_operations_settings import check_operations_settings; check_operations_settings(request, query, origin, cookie, fixture_id, PG["create_inspection_fixture"], psql, PG["ENV"], WEB_ROLE)

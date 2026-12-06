@@ -679,3 +679,32 @@ CSP 좁히기(작업 4)는 하지 않았다. develop에 graphics의 소리 버�
 세션 없이 요청마다 DB에 닿는 공개 주소(가짜 형식의 세션 쿠키, 없는 코스 ID, `/api/places/<ID>`, 화면 오류 보고, 로그인, 새 참가)는 [상태 점검](../INFRASTRUCTURE-MIGRATION-CANON.md#상태-점검)의 표에 적었다. 캐시가 안전한 것은 상태 점검 하나였다. `/api/places/<ID>`는 장소를 멈춰도 방문자 캐시를 비우지 않아 캐시하면 멈춘 장소가 공개로 보이고, 나머지는 새 값마다 DB를 봐야 하거나 쓰기다.
 
 조정자가 돌릴 것(배포 뒤 기준 폴더): `curl -s https://locationquest-self.vercel.app/api/health`(새 배포의 첫 답은 DB를 직접 본 값), MCP를 켜기 전후 `node scripts/check-mcp-deployment.mjs https://locationquest-self.vercel.app`(꺼져 있으면 `참가자 보호 리소스 문서가 404입니다. MCP가 꺼져 있습니다(LOCATIONQUEST_MCP).`, 켜면 [운영 후보 검사](../USER-LLM-CANON.md#운영-후보-검사)의 한 줄), 사진 백업 `vercel env run -e production -- node scripts/copy-evidence.mjs save <저장소 밖 폴더의 절대 경로>`(이제 현장 확인 사진 포함).
+
+## 공개 코스 자료, 같은 통신망의 상한, Vercel에서 달라지는 것
+
+2026-12-06. 조정자 요청 세 가지와 graphics·product 요청 하나씩이다. PRD는 바꾸지 않았다. LQ-07의 "계정과 통신망마다 한 시간에 보낼 수 있는 요청 수를 제한한다. 통신사 주소 하나를 함께 쓰는 참가자 1,000명이 이어서 참가해도 막지 않는다"가 그대로 기준이고, 공유 조회와 상한 값은 하위 정본의 구현 조건이다.
+
+| 바꾼 것 | 확인 |
+| --- | --- |
+| 코스 화면: 코스 정보([`publicCourse`](../src/entities/quest/journey.server.ts))와 제안한 촬영 지점을 모두가 함께 읽고, 이 참가자의 참가 여부·개인 코스·걸은 기록을 한 문장으로 읽는다. 순위의 공개 여부는 코스 정보로 본다. 화면은 세션 확인 뒤 제안·걸은 기록·순위·겨루기를 한꺼번에 보낸다([코스 화면](../src/app/runs/[runId]/page.tsx)의 조회 부분, product 영역이라 조회 줄만 고쳤다). | 한 명씩 걸으며 센 웹 역할 문장 9~10 → 5, DB 왕복 4 → 2. |
+| 참가자 첫 화면: 참가 코스·최근 미션·점수·끝까지 걸은 코스·참가한 프로그램을 한 문장([`participantOverview`](../src/entities/quest/server/participant-repository.ts))으로 읽고 화면에서는 React `cache`로 한 번만 부른다. 코스 목록은 방문자와 같은 공유 목록에서 참가한 프로그램을 뺀다. `/api/me/next`도 같은 문장을 한 번 부른다. | 첫 화면 4 → 2, 이어 하기 6 → 3. 처음에는 공유 목록을 참가자 조회 뒤에 읽어 첫 화면 p95가 1,362~1,814 → 1,810~2,028ms로 늘었다. 둘을 함께 읽게 고친 뒤 아래 표다. |
+| 끝까지 걸은 코스 조회가 모든 참가자의 미션을 해시하던 것(400건에서 3.4ms)을 이 참가자의 미션만 읽게, 겨루기 조회가 코스 참가자 모두의 코드를 만들던 것(71명에서 0.51~0.56ms)을 겨루는 사람만 만들게 고쳤다. | 각각 0.3ms, 0.37~0.40ms. 겨루기는 1,200명이 지나간 DB에서 세 경우 결과가 같았다. 끝까지 걸은 코스는 [여정 검사](../verification/check_journey.py)가 본다. 처음 고친 판에서 이 조회를 첫 화면마다 부르자 DB 시간이 1,159 → 1,247ms로 늘어 찾았다. |
+| 장소 중지·재개(한 곳·여러 곳), 장소 제보 심사, 장소 관리자의 직접 공개가 공유 사본(`visitors`)을 비운다. 그 뒤 공개 장소(`/api/places/<장소>`)도 함께 읽는다. | [장소 HTTP 검사](../verification/check_place_api.py): 한 번 읽은 장소를 멈추면 다음 요청 404, 다시 열면 200, 심사로 고치면 다음 요청에 판본 2, 먼저 읽은 장소를 직접 공개로 폐점하면 404. 같은 서버에서 같은 ID를 두 번 부르면 문장 1, 0. |
+| [같은 통신망의 상한](../INFRASTRUCTURE-MIGRATION-CANON.md#같은-통신망의-상한): 로그인·복구 통신망 1,000 → 5,000에 닉네임마다 20을 더했고, 휴대폰 점검 20 → 2,000(전체 60 → 3,000), MCP 토큰 120 → 3,000, MCP 401 300 → 3,000. 이유는 정본 표에 적었다. [웹 정본](../WEB-ARCHITECTURE-CANON.md)과 [참가자 AI 정본](../USER-LLM-CANON.md)의 수도 맞췄다(AI 정본 한 곳은 등록·토큰을 30·600번으로 적고 있었다). | [로그인 상한 시험](../verification/check_photo_holds.py), [휴대폰 점검 시험](../verification/check_phone.py). 틀린 비밀번호 한 번의 문장은 2 → 3이다. |
+| [Vercel에서 달라지는 것](../INFRASTRUCTURE-MIGRATION-CANON.md#vercel에서-달라지는-것): 로컬 한 프로세스의 상한, 배포 설정, Fluid compute, Neon 풀러, DB 시간, Data Cache를 문서와 저장소 설정으로만 적었다. | 운영 주소에 요청하지 않았다. Vercel 화면과 Neon 콘솔을 열지 않았다. |
+| graphics 요청(#291/#292): 먼 땅 파일 `/game-map/far/<이름>-<12자리>.bin`, `.webp`에 1년 `immutable`. `ground.json`은 그대로 다시 묻는다. [응답 헤더](../next.config.mjs) | 세 파일 이름의 12자리가 내용 SHA-256 앞자리와 같았다. 지금 빌드에서 세 파일은 `public, max-age=31536000, immutable`, `ground.json`은 `public, max-age=0`. [지도 묶음 검사](../verification/check_map_bundle.py)에 같은 단언을 더했다. |
+| product 변경 검토(#293/#294): [`provider.ts`](../src/shared/server/provider.ts)는 `LOCATIONQUEST_LEGAL_PAGES=on`과 사업자 정보 여섯 개가 모두 있을 때만 처리방침·위치 약관·위치 동의를 열고, 초안(`draft`)은 운영 배포(`VERCEL_ENV=production`)에서 열지 않는다. [`check_own_data.py`](../verification/check_own_data.py)는 그 시험 서버에 `on`을 준다. 운영 점검 화면의 항목도 같은 조건을 본다. 맞게 바뀌었다. 인프라 정본의 일반 공개 순서 1단계에 공개 설정을 더했다. | 코드와 시험을 읽어 확인했다. 운영 주소는 열지 않았다(조정자 전달: 운영에는 그 설정이 없어 `/privacy`·`/location-terms`가 404). |
+
+같은 조건(운영 빌드 한 프로세스, 일회용 PostgreSQL 18.3, 같은 `X-Forwarded-For`, 1,000명 10초 도착)에서 develop(564c350c)과 번갈아 세 번씩 잰 중앙값이다. 1분 부하 평균은 23~64였다. 표 전체는 [공개 코스 자료](../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료).
+
+| 요청 | 전 p95(ms) | 지금 p95(ms) |
+| --- | --- | --- |
+| 코스 화면 | 3,204 (3,109~4,145) | 1,862 (1,759~1,935) |
+| 첫 화면(참가자) | 1,798 (1,637~2,165) | 1,879 (1,784~1,898) |
+| 이어 하기 | 2,166 (1,985~3,444) | 1,798 (1,205~1,821) |
+| 미션 수락 | 3,760 (3,722~4,805) | 4,257 (4,025~4,453) |
+| 전체 시간 | 27.4~32.0초 | 24.3~26.2초 |
+
+목표(코스 화면·참가자 첫 화면 p95 절반 이하)는 코스 화면만 가까이 갔다(같은 쌍끼리 0.47~0.60배). 첫 화면은 0.88~1.15배다. 첫 화면은 고치기 전에도 DB 왕복이 2번이었고, 이 시험에서 서버는 내내 꽉 차 있어(이벤트 루프 사용률 95~100%) 한 요청이 빨라진 만큼 다른 요청이 늦어졌다. 요청마다 프로세스 CPU는 첫 화면 8.5 → 8.2ms, 코스 화면 6.8 → 6.4ms로 거의 그대로였고, 남은 비용은 Next.js·React의 화면 그리기다.
+
+시험 도구(작업 폴더 밖 scratch, 커밋하지 않음): 일회용 DB와 서버를 띄워 두는 `serve.py`, 이벤트 루프·연결 대기를 0.2초마다 적는 `preload.cjs`, 번갈아 재는 `ab.sh`, DB 시간을 모으는 `dbtime.sh`·`durations.py`.

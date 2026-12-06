@@ -10,7 +10,8 @@ type ParticipantQuest = { id: string; place: string; state: QuestState; unclaime
  * The joined courses, the latest missions, the claimed points, the courses walked to the end and every joined program, in one statement.
  * The home screen, the account screen and the next-mission API each ask for several of these; one request reads them once. Callers get
  * their own copy of each list, since screens sort them. React keeps one read per request only while rendering a page, so an API route
- * calls `participantOverview` once itself. [공개 코스 자료](../../../../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료)
+ * calls `participantOverview` once itself. The walked courses read only this participant's missions: written as `NOT EXISTS` over every
+ * mission, PostgreSQL hashed all participants' missions (3.4ms at 400 missions, growing with them). [공개 코스 자료](../../../../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료)
  */
 export async function participantOverview(accountId: string) {
   const { rows: [row] } = await readNamed<{ courses: JoinedCourse[]; quests: ParticipantQuest[]; points: number; walked: string[]; joined: string[] }>(
@@ -51,10 +52,11 @@ export async function participantOverview(accountId: string) {
         JOIN quest_issues issue ON issue.issue_id = award.issue_id AND issue.state = 'approved'
         WHERE participant.account_id = $1) AS points,
        ARRAY(SELECT course.run_id FROM program_participations participant JOIN course_runs course USING (program_id)
+         CROSS JOIN LATERAL (SELECT array_agg(issue.quest_identity_id) AS given FROM quest_issues issue
+           WHERE issue.participation_id = participant.participation_id AND NOT quest_retry_left(issue, statement_timestamp())) mine
          WHERE participant.account_id = $1 AND NOT EXISTS (
-           SELECT 1 FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = course.run_id AND NOT EXISTS (
-             SELECT 1 FROM quest_issues issue WHERE issue.participation_id = participant.participation_id
-               AND issue.quest_identity_id = listed.quest_identity_id AND NOT quest_retry_left(issue, statement_timestamp())))) AS walked,
+           SELECT 1 FROM course_slots slot JOIN quest_definitions listed USING (definition_id)
+           WHERE slot.run_id = course.run_id AND listed.quest_identity_id <> ALL (coalesce(mine.given, '{}')))) AS walked,
        ARRAY(SELECT program_id FROM program_participations WHERE account_id = $1) AS joined`,
     [accountId],
   )
