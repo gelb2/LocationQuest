@@ -1,6 +1,6 @@
 # 원본 조사 · 광원, 표면과 환경 효과
 
-[LocationQuest PRD](../PRD.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md)
 
 2026-12-03 · [경안천 조명·효과 정본](../design/LIGHTING-EFFECTS-CANON.md)
 

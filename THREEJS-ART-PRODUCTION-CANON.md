@@ -1,6 +1,6 @@
 # Three.js 채택 기준과 참고작
 
-[LocationQuest PRD](PRD.md)
+[정본](CANONICAL.md#문서-등급) · [LocationQuest PRD](PRD.md)
 
 2026-12-03 · LocationQuest
 

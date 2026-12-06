@@ -1,5 +1,7 @@
 # LocationQuest PRD
 
+[PRD](CANONICAL.md#문서-등급) · 하위 문서: [문서 관계도](CANONICAL.md)
+
 **이 문서는 LocationQuest의 최상위 기획 정본이다.**
 
 LocationQuest는 사용자가 실제 장소에서 정해진 시간 안에 미션을 수행하고 사진을 제출하는 모바일 웹이다. 운영자는 장소와 미션을 검수하고 제출 사진을 판정한다. 첫 시험에서는 한 구역의 코스로 두 사람이 같은 미션을 독립적으로 수행할 수 있는지 확인한다. [고객 요구 원문](CUSTOMER-REQUIREMENTS-20261202.md) · [개발 가능성 검토](FEASIBILITY-PLAN-20261202.md)

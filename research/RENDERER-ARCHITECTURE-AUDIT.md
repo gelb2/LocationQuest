@@ -1,6 +1,6 @@
 # 지도 렌더러 구조 전수진단
 
-[LocationQuest PRD](../PRD.md) · [렌더 객체와 장면 정본](../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md) · [렌더 객체와 장면 정본](../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임)
 
 조사 기준은 `a0917d1`이다. `game-map/src`의 JavaScript 66개를 진입점과 상대 import로 추적했다. 실제 렌더와 보존 시연판의 실행 코드 63개, 검사 3개가 있었다. Next.js에서는 홈·코스의 지도 링크와 제작 출력 경로를 확인했다.
 

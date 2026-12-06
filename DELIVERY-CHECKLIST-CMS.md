@@ -1,6 +1,6 @@
 # CMS 납품 점검표
 
-[PRD LQ-07](PRD.md#첫-시험-범위) · [운영 CMS·계정 정본](OPERATOR-SECURITY-CANON.md) · [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 인수인계서](OPERATIONS-HANDOVER.md) · [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기) · [작업 기록](evidence/cms-record.md)
+[안내](CANONICAL.md#문서-등급) · [PRD LQ-07](PRD.md#첫-시험-범위) · [운영 CMS·계정 정본](OPERATOR-SECURITY-CANON.md) · [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 인수인계서](OPERATIONS-HANDOVER.md) · [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기) · [작업 기록](evidence/cms-record.md)
 
 운영 CMS를 넘기기 전에 이 표의 기능을 확인한다. 자동 검사는 `npm run check:web`이 맥미니의 일회용 PostgreSQL과 로컬 Next.js 운영 빌드에서 실행한다. 아래 [전 흐름 인수 시험](#전-흐름-인수-시험)이 역할마다 처음부터 끝까지 한 번에 따라가고, 기능별 검사가 거절 조건과 경계를 따로 본다.
 

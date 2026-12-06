@@ -1,6 +1,6 @@
 # 지도 광원·그림자·반사·환경 효과 정본
 
-[LocationQuest PRD](../PRD.md)
+[정본](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md)
 
 2026-12-03 · [그래픽 렌더링](GRAPHICS-RENDERING-CANON.md) · [원본 조사](../research/RENDERING-LIGHT-AND-FX-20261203.md)
 

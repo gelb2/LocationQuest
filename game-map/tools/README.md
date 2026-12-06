@@ -1,6 +1,6 @@
 # 지도 제작 도구
 
-[LocationQuest PRD LQ-05](../../PRD.md#첫-시험-범위) · 정본: [3D 에셋 생성·적층·조립](../../design/ASSET-BUILD-CANON.md#지형과-모델-제작)
+[안내](../../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-05](../../PRD.md#첫-시험-범위) · 정본: [3D 에셋 생성·적층·조립](../../design/ASSET-BUILD-CANON.md#지형과-모델-제작)
 
 | 도구 | 만드는 것 | 담당 정본 |
 | --- | --- | --- |

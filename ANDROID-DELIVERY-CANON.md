@@ -1,5 +1,7 @@
 # Android 배포 후보와 App Links
 
+[정본](CANONICAL.md#문서-등급) · [PRD LQ-06](PRD.md#첫-시험-범위)
+
 [PRD의 LQ-06](PRD.md#첫-시험-범위)을 따른다. Android 후보는 Trusted Web Activity로 LocationQuest 웹을 연다. 미션과 사진·보상은 웹에 연결된 서버가 관리한다. [Chrome TWA 안내](https://developer.chrome.com/docs/android/trusted-web-activity/integration-guide/)
 
 ## 서명과 도메인 대조

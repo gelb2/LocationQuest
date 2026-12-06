@@ -2,13 +2,57 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const generatedPaths = ['public/game-map', 'android/.gradle', 'android/build', 'android/app/build', 'build'];
+// 정본: [문서 등급과 위계 줄](../CANONICAL.md#문서-등급)
+// The root references/ holds preserved copies of other repositories; a skill's own references/ folder is a project document.
+const generatedPaths = ['public/game-map', 'android/.gradle', 'android/build', 'android/app/build', 'build', 'references'];
 // .terrain-cache keeps downloaded source data outside Git; its pages are not project documents.
-const ignored = new Set(['.git', '.next', 'dist', 'node_modules', 'references', '.terrain-cache']);
+const ignored = new Set(['.git', '.next', 'dist', 'node_modules', '.terrain-cache']);
 
 function ignoredPath(path) {
   return generatedPaths.some(directory => path === directory || path.startsWith(directory + '/')) ||
     path.split('/').some(part => ignored.has(part));
+}
+
+export const GRADES = ['PRD', '정본', '안내', '기록'];
+const gradeLink = /^\[([^\]]+)\]\(([^)\s#]*)#문서-등급\)(?: · |$)/u;
+
+// The grade a file's name or folder fixes. Other documents take the grade their hierarchy line names.
+export function expectedGrade(path) {
+  const name = posix.basename(path);
+  if (path === 'PRD.md') return 'PRD';
+  if (/^(?:records|research|evidence)\//u.test(path) || /^AUDIT-/u.test(name) || /-\d{8}\.md$/u.test(name)) return '기록';
+  if (/-CANON\.md$/u.test(name)) return '정본';
+  if (/-GUIDE\.md$/u.test(name) || name === 'README.md' || name === 'SKILL.md' || path.startsWith('.claude/agents/')) return '안내';
+  return null;
+}
+
+// The hierarchy line: the first line after the title (# ), or after the front matter and @imports when there is no title.
+export function hierarchyLine(text) {
+  const lines = text.replace(/<!--[\s\S]*?-->/gu, '').replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gmu, '').split('\n');
+  let index = 0;
+  if (lines[0]?.trim() === '---') index = lines.findIndex((line, at) => at > 0 && line.trim() === '---') + 1;
+  const title = lines.findIndex((line, at) => at >= index && line.startsWith('# '));
+  if (title >= 0) index = title + 1;
+  while (index < lines.length && (!lines[index].trim() || lines[index].startsWith('@'))) index++;
+  return lines[index] ?? '';
+}
+
+function inspectHierarchy(path, text, listedInCanonical) {
+  const line = hierarchyLine(text);
+  const match = line.match(gradeLink);
+  const where = path + '의 위계 줄';
+  if (!match) return [where + '이 없습니다. 제목 다음 줄을 `[등급](CANONICAL.md#문서-등급) · [PRD](PRD.md) · …`로 시작하세요.'];
+  const [, grade, href] = match;
+  const errors = [];
+  const target = href ? posix.normalize(posix.join(dirname(path), href)) : path;
+  if (target !== 'CANONICAL.md') errors.push(where + '의 등급 링크가 CANONICAL.md#문서-등급을 가리키지 않습니다.');
+  if (!GRADES.includes(grade)) errors.push(where + `의 등급 ${grade}는 ${GRADES.join('·')} 중 하나여야 합니다.`);
+  const expected = expectedGrade(path);
+  if (expected && grade !== expected) errors.push(where + `의 등급은 ${expected}여야 합니다(지금 ${grade}).`);
+  if (grade === 'PRD' && path !== 'PRD.md') errors.push(where + '의 PRD 등급은 PRD.md만 씁니다.');
+  if (path !== 'PRD.md' && !linksToPrd(path, line)) errors.push(where + '에 PRD.md 링크가 없습니다.');
+  if (grade === '정본' && path !== 'CANONICAL.md' && !listedInCanonical.has(path)) errors.push(path + '는 정본인데 CANONICAL.md에 링크가 없습니다.');
+  return errors;
 }
 
 export function isProjectDocument(path) {
@@ -54,9 +98,12 @@ export function inspectDocumentAuthority(root) {
   const config = JSON.parse(read('lubyanka.json'));
   if (config.contract !== 'PRD.md') errors.push('lubyanka.json의 contract가 PRD.md를 가리켜야 합니다.');
 
+  const canonical = files.includes('CANONICAL.md') ? read('CANONICAL.md').replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gmu, '') : '';
+  const listed = new Set([...canonical.matchAll(/\]\(<?([^\s)>#]+)/gu)].map(([, href]) => posix.normalize(href)));
   for (const path of files) {
-    if (path === 'PRD.md') continue;
-    if (!linksToPrd(path, read(path))) errors.push(path + '에 PRD.md로 가는 직접 링크가 없습니다.');
+    const text = read(path);
+    if (path !== 'PRD.md' && !linksToPrd(path, text)) errors.push(path + '에 PRD.md로 가는 직접 링크가 없습니다.');
+    if (path.endsWith('.md')) errors.push(...inspectHierarchy(path, text, listed));
   }
   return { count: files.length, errors };
 }
@@ -67,6 +114,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.error(errors.join('\n'));
     process.exitCode = 1;
   } else {
-    console.log(`LocationQuest 문서 ${count}편에서 최상위 PRD 계약과 직접 링크를 확인했습니다.`);
+    console.log(`LocationQuest 문서 ${count}편에서 최상위 PRD 계약과 직접 링크, 위계 줄의 등급을 확인했습니다.`);
   }
 }

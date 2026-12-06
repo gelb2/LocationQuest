@@ -1,6 +1,6 @@
 # Next.js 진입점
 
-[LocationQuest PRD](../../PRD.md) · 정본: [약식 FSD와 의존성](../../WEB-ARCHITECTURE-CANON.md#약식-fsd와-의존성)
+[안내](../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../PRD.md) · 정본: [약식 FSD와 의존성](../../WEB-ARCHITECTURE-CANON.md#약식-fsd와-의존성)
 
 페이지와 Route Handler는 요청을 확인하고 기능의 `web.server.ts`를 호출해 화면이나 HTTP 응답을 만든다. 규칙은 아래 정본에 있다.
 

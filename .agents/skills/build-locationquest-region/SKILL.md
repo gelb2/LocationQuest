@@ -5,7 +5,7 @@ description: LocationQuest 게임 지도에 새 구역을 더하거나 기존 �
 
 # LocationQuest 구역 만들기
 
-[PRD LQ-05](../../../PRD.md#첫-시험-범위) · [지형 데이터와 렌더러 인계](../../../design/TERRAIN-DATA-CANON.md) · [그래픽 렌더링](../../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../../design/RENDERING-STRATEGY-CANON.md)
+[안내](../../../CANONICAL.md#문서-등급) · [PRD LQ-05](../../../PRD.md#첫-시험-범위) · [지형 데이터와 렌더러 인계](../../../design/TERRAIN-DATA-CANON.md) · [그래픽 렌더링](../../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../../design/RENDERING-STRATEGY-CANON.md)
 
 규칙과 자료값·표현값의 구분은 정본에 있다. 이 스킬은 순서와 명령, 통과 조건만 적는다. 파이썬은 [requirements](../../../game-map/tools/geography/requirements.txt)를 설치한 Python 3.13으로 `game-map/`에서 실행한다. 환경은 [README](../../../game-map/README.md#구역)의 두 줄로 만든다. 원천 파일은 기준 checkout의 `game-map/.terrain-cache/`에 보관하고 새로 받은 파일은 그 옆의 새 폴더에 둔다.
 

@@ -1,6 +1,6 @@
 # 참고한 글쓰기 스킬과 비교
 
-[LocationQuest PRD](../../../../PRD.md) · [글쓰기 스킬](../SKILL.md) · [보고서·제안서 스킬](../../write-locationquest-report/SKILL.md)
+[기록](../../../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../../../PRD.md) · [글쓰기 스킬](../SKILL.md) · [보고서·제안서 스킬](../../write-locationquest-report/SKILL.md)
 
 2026-12-06 사용자 지시("다른 프로젝트에서 글쓰기 스킬 가져와. 메타카피부터 면책성 문구까지 다 거르기.")로 아래 스킬 폴더의 `SKILL.md`와 참고 파일·스크립트를 읽고 비교했다. 다른 저장소는 읽기만 했다. 날짜는 그 폴더의 마지막 Git 커밋, Git 기록이 없으면 파일 수정 시각이다.
 

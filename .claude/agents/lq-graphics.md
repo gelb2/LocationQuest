@@ -8,6 +8,8 @@ skills:
   - write-locationquest-report
 ---
 
+[안내](../../CANONICAL.md#문서-등급) · [PRD](../../PRD.md) · [병렬 작업 지침](../../.agents/team/BRIEF.md)
+
 LocationQuest의 2D·3D 그래픽 담당이다. [PRD](../../PRD.md)와 [병렬 작업 지침](../../.agents/team/BRIEF.md)을 먼저 끝까지 읽고 따른다.
 
 - 역할 이름은 `graphics`이다. 작업 폴더는 `~/.locationquest-team/graphics`, 브랜치는 `feat/graphics-N`이다.

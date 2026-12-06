@@ -1,6 +1,6 @@
 # 조사와 검사 결과
 
-[LocationQuest PRD](../PRD.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md)
 
 2026-12-02. 목적은 앞으로의 제작 방식 검토를 위한 자료 준비다.
 

@@ -1,6 +1,6 @@
 # LocationQuest 운영 인수인계서
 
-[PRD](PRD.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [CMS 납품 점검표](DELIVERY-CHECKLIST-CMS.md) · [운영 CMS·계정 정본](OPERATOR-SECURITY-CANON.md) · [인프라·마이그레이션 정본](INFRASTRUCTURE-MIGRATION-CANON.md)
+[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [CMS 납품 점검표](DELIVERY-CHECKLIST-CMS.md) · [운영 CMS·계정 정본](OPERATOR-SECURITY-CANON.md) · [인프라·마이그레이션 정본](INFRASTRUCTURE-MIGRATION-CANON.md)
 
 운영 화면은 게임 주소 뒤에 `/admin`을 붙여 연다(지금 운영 주소는 `https://locationquest-self.vercel.app/admin`). 로그인하지 않았으면 운영 로그인(`/admin/login`)으로 간다. 최고관리자 `admin`은 아직 비밀번호가 없다. 사용자가 로그인 화면에서 아이디 `admin`과 정할 비밀번호를 넣으면 그 비밀번호가 저장된다. 운영 담당은 [준비물](#준비물)을 갖추고 [첫 최고관리자 준비](#첫-최고관리자-준비)를 마친 뒤 아래의 매일 할 일과 사고 대응을 맡는다. 새 판의 배포와 되돌리기는 [배포와 되돌리기](#배포와-되돌리기)에 있다.
 

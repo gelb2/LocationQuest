@@ -1,6 +1,6 @@
 # LocationQuest 추가 과제 1,000개
 
-[최상위 기획 정본](PRD.md) · [기존 100개 과제](AUDIT-BACKLOG.md) · [실행 기록](AUDIT-FOLLOWUP.md)
+[기록](CANONICAL.md#문서-등급) · [최상위 기획 정본](PRD.md) · [기존 100개 과제](AUDIT-BACKLOG.md) · [실행 기록](AUDIT-FOLLOWUP.md)
 
 | 추가 ID | 수량 | 과제 |
 | --- | ---: | --- |

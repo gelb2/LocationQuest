@@ -1,8 +1,6 @@
 # 브랜치 관리 정본
 
-[LocationQuest PRD](PRD.md)
-
-2026-12-02 · LocationQuest 저장소
+[정본](CANONICAL.md#문서-등급) · [PRD 작업과 릴리스](PRD.md#작업과-릴리스)
 
 **작업은 `develop`에서 시작해 `develop`으로 통합한다. 릴리스는 `develop`에서 `main`으로 한 방향으로 전달한다.**
 

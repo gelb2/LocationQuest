@@ -1,8 +1,6 @@
 # 퀘스트 발급·사진 인증 정본
 
-2026-12-02 · LocationQuest PRD와 구현 기준
-
-[PRD LQ-02·LQ-03·LQ-04](PRD.md#첫-시험-범위) · [정본 안내](CANONICAL.md)
+[정본](CANONICAL.md#문서-등급) · [PRD LQ-02·LQ-03·LQ-04](PRD.md#첫-시험-범위)
 
 운영 CMS에서 중지한 코스는 새 발급 후보와 유효 미션 수에서 제외한다. 전에 받은 발급·영수증은 기존 참가자에게 계속 보인다. [운영 코스 판본](OPERATOR-SECURITY-CANON.md#퀘스트-관리와-판본)
 

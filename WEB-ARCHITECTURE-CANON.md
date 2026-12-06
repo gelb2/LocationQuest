@@ -1,8 +1,6 @@
 # Next.js·React 웹 구조 정본
 
-2026-12-02 · LocationQuest 첫 웹 구현 기준
-
-[PRD LQ-05](PRD.md#첫-시험-범위) · [정본 안내](CANONICAL.md)
+[정본](CANONICAL.md#문서-등급) · [PRD LQ-05·LQ-06](PRD.md#첫-시험-범위)
 
 **Next.js App Router와 TypeScript로 웹·API를 한 앱에 둔다. React는 약식 FSD의 네 계층을 쓴다.** 서버에서 퀘스트·접수·심사 상태를 읽고, 카메라·위치·타이머·업로드만 브라우저에서 처리하도록 설계한다. 현재 웹판의 위치 채집은 후속 범위다. 첫 구현은 [시간 제한 퀘스트·사진 인증 구현 정본](TIMED-QUEST-EVIDENCE-CANON.md)을 따른다. 로컬·Vercel·Neon·GCP 배치는 [인프라·마이그레이션 정본](INFRASTRUCTURE-MIGRATION-CANON.md)에 있다.
 

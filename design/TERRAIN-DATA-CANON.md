@@ -1,6 +1,6 @@
 # 지형 데이터와 렌더러 인계
 
-[LocationQuest PRD LQ-05](../PRD.md#첫-시험-범위) · [문서 관계도](../CANONICAL.md)
+[정본](../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-05](../PRD.md#첫-시험-범위)
 
 경기도 광주시의 코스 17개가 지나는 구역 16곳을 공공·공개 자료로 그린다. 구역마다 촬영 지점을 담은 범위와 그 둘레 800m를 같은 자료와 같은 방식으로 담는다. 지물마다 원래 식별자와 출처를 유지한다. 원천 파일, 만든 명령, 산출물 해시는 구역마다 [제작 기록](../game-map/geodata/builds.json)에 남긴다. 새 구역은 [구역 만들기 스킬](../.agents/skills/build-locationquest-region/SKILL.md)의 순서로 만든다.
 

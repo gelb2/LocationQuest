@@ -1,6 +1,6 @@
 # 운영 CMS·계정·웹 보안 정본
 
-[PRD LQ-07](PRD.md#첫-시험-범위) · [문서 관계도](CANONICAL.md) · [Candidate 진단](research/CANDIDATE-CMS-PIPELINE-REVIEW.md) · [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md)
+[정본](CANONICAL.md#문서-등급) · [PRD LQ-07](PRD.md#첫-시험-범위) · [Candidate 진단](research/CANDIDATE-CMS-PIPELINE-REVIEW.md) · [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md)
 
 ## 운영자 역할
 
