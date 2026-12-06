@@ -6,6 +6,7 @@ import { outdatedCourses } from '@/features/manage-quests/server/editions'
 import { switchState } from '@/features/manage-operations'
 import { lastCompletedRun, readOperationsSettings } from '@/features/manage-operations/web.server'
 import { missingPlaces } from '@/features/manage-sources/web.server'
+import { memberFigures } from '@/features/manage-members/web.server'
 import { operatorFigures, operatorTasks } from '@/features/operator-tasks/web.server'
 import { operatorRoleLabel } from '@/shared/operator-roles'
 import { readOperator, readOperatorRoles } from '@/shared/server/auth'
@@ -22,11 +23,12 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
   if (!actor?.operatorVerified) redirect('/admin/login')
   const roles = await readOperatorRoles(actor.accountId)
   const place = roles.includes('place_admin')
-  const [outdated, skipped, missing, figures] = await Promise.all([
+  const [outdated, skipped, missing, figures, members] = await Promise.all([
     roles.includes('quest_publisher') ? outdatedCourses() : [],
     place ? placeSkips() : [],
     place ? missingPlaces() : [],
     roles.length ? operatorFigures() : [],
+    roles.length ? memberFigures() : undefined,
   ])
   const watcher = roles.includes('super_admin') || roles.includes('quest_reviewer')
   const [lastRun, switches] = await Promise.all([watcher ? lastCompletedRun() : undefined,
@@ -67,8 +69,10 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
         <div className="admin-panel-heading"><div><p className="admin-page-eyebrow">오늘과 최근 7일</p><h2 id="figures-title">운영 현황</h2></div></div>
         <table className="outcomes">
           <thead><tr><th scope="col">한국 시간 자정부터</th><th scope="col">오늘</th><th scope="col">7일</th></tr></thead>
-          <tbody>{figures.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td>{row.today}</td><td>{row.week}</td></tr>)}</tbody>
+          <tbody>{figures.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td>{row.today}</td><td>{row.week}</td></tr>)}
+            {members && <tr><th scope="row">새 회원</th><td>{members.today}</td><td>{members.week}</td></tr>}</tbody>
         </table>
+        {members && <p>{`전체 회원 ${members.total.toLocaleString('ko-KR')}명 · 닉네임 가입 ${members.named.toLocaleString('ko-KR')}명`}</p>}
       </section>}
     </div>}
   </div>

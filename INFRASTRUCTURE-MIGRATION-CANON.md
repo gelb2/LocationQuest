@@ -41,7 +41,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 `GET /api/health`는 DB 연결, DB 판본, 사진 저장소, 두 시간 넘게 검사를 기다린 사진을 확인한다. 하나라도 이상하면 503을 준다. DB가 답한 결과는 서버 프로세스마다 1분 동안 다시 쓴다([상태 점검](#상태-점검)). DB를 5분보다 짧은 간격으로 깨우면 Neon이 쉬지 못해 무료 사용 시간이 줄어든다. 무료 한도 100 CU-시간은 가장 작은 DB를 켠 채 400시간 쓰는 양이다. 다 쓰면 [다음 달까지 DB가 멈춘다](https://neon.com/docs/introduction/plans). 그래서 세션이 없는 방문자가 여는 화면은 조회 결과를 30분 동안 함께 쓰고, 방문자 첫 화면은 미리 만들어 둔다. 참가자 화면도 코스 정보와 코스 목록처럼 모두에게 같은 자료는 함께 쓴다([공개 코스 자료](#공개-코스-자료)). 운영 화면에서 코스나 장소를 바꾸면 바로 새로 읽는다. [공유 조회](src/shared/server/visitor-query.ts) · [방문자 첫 화면](#방문자-첫-화면) 매시 예약 작업은 하루 지난 미접수 사진과 만료된 로그인 세션도 지운다. 접수한 사진은 지우지 않는다.
 
- 익명 참가와 닉네임 로그인에는 `LOCATIONQUEST_WEB_ORIGIN`이 필요하다. 운영자 인증 앱 키는 `LOCATIONQUEST_OPERATOR_KEY`로 암호화한다. SNS 연동에 쓸 OIDC 클라이언트는 아직 등록하지 않았다.
+ 익명 참가와 닉네임 로그인에는 `LOCATIONQUEST_WEB_ORIGIN`이 필요하다. 운영자는 2026-12-06부터 아이디·비밀번호만으로 로그인한다. `LOCATIONQUEST_OPERATOR_KEY`는 그 전에 봉인한 인증 앱 기록을 열 때만 쓴다. SNS 연동에 쓸 OIDC 클라이언트는 아직 등록하지 않았다.
 
 ### 운영 도메인 공개 점검
 
@@ -516,7 +516,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 
 ### 옮긴 뒤 운영자 계정
 
-- 8이 옛 DB의 운영자 계정·역할·비밀번호 해시·인증 앱 등록과 기록을 그대로 옮긴다. `LOCATIONQUEST_OPERATOR_KEY`를 옛 값으로 두면 운영자는 인증 앱을 다시 등록하지 않는다.
+- 8이 옛 DB의 운영자 계정·역할·비밀번호 해시와 기록을 그대로 옮긴다. 운영자는 같은 아이디·비밀번호로 로그인한다.
 - 최고관리자 `admin`은 055를 적용할 때 비밀번호 없이 만들어진다. 비밀번호가 없는 계정은 로그인하지 못한다. 옛 DB에서 비밀번호를 정하지 않았으면 옮긴 뒤 `vercel env run -e production -- node scripts/set-operator-password.mjs admin`으로 정한다. 이 명령은 production 변수에 `LQ_NEON_DATABASE_URL_UNPOOLED`가 없으면 웹 역할 연결로 실행하지 않고 멈춘다. [최고관리자 계정](OPERATOR-SECURITY-CANON.md#최고관리자-계정)
 - 055는 참가자 계정이 갖던 운영 역할을 운영자 계정으로 옮겼다. 닉네임이 없던 계정은 아이디가 `op-<계정 ID 앞 8자리>`이고 비밀번호가 없다. 2026-12-06 운영 DB에는 장소 관리·게시 역할을 가진 코스 등록 계정 `op-e0ec472a` 하나가 있다. 이 계정은 코스 등록 명령의 등록 계정으로 쓴다. 로그인이 필요하면 같은 비밀번호 명령으로 비밀번호를 정한다. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md)
 
@@ -537,7 +537,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 | `LOCATIONQUEST_EVIDENCE_DATABASE_URL` | 사진 검사 역할 `lq_inspector`의 풀 연결 | 새 값 |
 | `BLOB_READ_WRITE_TOKEN` | 사진 저장소 | 새 Blob을 연결하면 Vercel이 넣는다 |
 | `LOCATIONQUEST_WEB_ORIGIN` | 게임 주소(`https://…`, 끝에 `/` 없음). 익명 참가·닉네임 로그인·방문자 첫 화면이 쓴다 | 같은 도메인이면 같은 값 |
-| `LOCATIONQUEST_OPERATOR_KEY` | 운영자 인증 앱 비밀을 봉인하는 키(무작위 32바이트, base64url). 봉인한 값이 DB에 있다 | **옛 값 그대로.** 바꾸면 운영자가 인증 앱을 다시 등록해야 한다 |
+| `LOCATIONQUEST_OPERATOR_KEY` | 2026-12-06 전 인증 앱 비밀을 봉인한 키(무작위 32바이트, base64url). 로그인에는 쓰지 않는다 | 옛 값 그대로 둔다. 인증 앱 단계를 다시 켤 때 예전 등록을 연다 |
 | `LOCATIONQUEST_OFFER_KEY` | 미션 제안 서명(무작위 32바이트, base64url) | 옛 값을 쓰면 전환 전에 연 제안을 그대로 수락한다. 새 값이면 그 제안은 새 제안으로 바뀐다 |
 | `CRON_SECRET` | 매시 사진 검사 재시도 요청의 인증(32자 이상) | 새 값 |
 | `LOCATIONQUEST_PROVIDER_NAME`, `LOCATIONQUEST_PROVIDER_ADDRESS`, `LOCATIONQUEST_PROVIDER_PHONE`, `LOCATIONQUEST_PROVIDER_EMAIL`, `LOCATIONQUEST_PRIVACY_OFFICER`, `LOCATIONQUEST_TERMS_DATE` | 사업자 정보. 여섯 개가 모두 있고 `LOCATIONQUEST_LEGAL_PAGES=on`이어야 처리방침, 위치 약관, 위치 동의가 열린다 | 같은 값 |

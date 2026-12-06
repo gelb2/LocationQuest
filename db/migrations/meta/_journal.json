@@ -400,6 +400,13 @@
       "when": 1796567175997,
       "tag": "057_operator_password_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796569784329,
+      "tag": "058_member_suspension",
+      "breakpoints": true
     }
   ]
 }
