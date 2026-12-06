@@ -1,4 +1,4 @@
-import { challenge, draftScope, handleOperatorMcp, mcpForRequest, operatorActor } from '@/features/quest-mcp/web.server'
+import { challenge, draftScope, handleOperatorMcp, mcpForRequest, mcpGet, operatorActor } from '@/features/quest-mcp/web.server'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { limitRequests } from '@/shared/server/request-limit'
 
@@ -27,8 +27,8 @@ export async function POST(request: Request) {
 
 export function GET(request: Request) {
   try {
-    mcpForRequest(request)
-    return new Response(null, { status: 405, headers: { Allow: 'POST', 'Cache-Control': 'private, no-store' } })
+    // A browser opening the address goes to the operator site's AI connections.
+    return mcpGet(mcpForRequest(request), request, '/admin/connect')
   } catch (error) {
     return errorResponse(error)
   }
