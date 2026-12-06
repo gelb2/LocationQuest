@@ -36,9 +36,25 @@ export function shopSignUV(index) {
   return [[1, bottom], [0, bottom], [0, top], [1, top]];
 }
 
-export function terminalMaterials({ concrete }) {
+/** Rain streaks, stains wider than a window and the grain of the pour on the terminal's concrete, whose photograph repeats every 5 m. */
+function weathered(material, detail) {
+  if (!detail) return material;
+  material.userData.extraTextures = [detail];
+  material.customProgramCacheKey = () => 'terminal-weathered';
+  material.onBeforeCompile = shader => {
+    shader.uniforms.wallDetail = { value: detail };
+    shader.fragmentShader = 'uniform sampler2D wallDetail;\n' + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec2 wallAt = vMapUv * 5.;
+      float runs = smoothstep(.52, .86, texture2D(wallDetail, vec2(wallAt.x / 1.9, wallAt.y / 47.)).g);
+      float blot = smoothstep(.30, .75, texture2D(wallDetail, wallAt / vec2(17., 11.)).b);
+      diffuseColor.rgb *= mix(.84, 1.06, blot) * (1. - .2 * runs) * (.92 + .16 * texture2D(wallDetail, wallAt / .6).r);`);
+  };
+  return material;
+}
+
+export function terminalMaterials({ concrete, detail }) {
   return {
-    slab: standard('Terminal concrete', { map: concrete, color: onConcrete('#b3b2ab'), roughness: .9 }),
+    slab: weathered(standard('Terminal concrete', { map: concrete, color: onConcrete('#b3b2ab'), roughness: .9 }), detail),
     roof: standard('Terminal roof', { map: concrete, color: onConcrete('#63717b'), roughness: .88 }),
     liner: standard('Terminal fascia', { color: '#8d989e', roughness: .57, metalness: .23 }),
     glass: standard('Terminal curtain wall', { color: '#5588a5', roughness: .24,
@@ -47,7 +63,7 @@ export function terminalMaterials({ concrete }) {
       metalness: .29, emissive: '#9b8054', emissiveIntensity: 0 }),
     frame: standard('Terminal frames', { color: '#2b424f', roughness: .52, metalness: .27 }),
     louver: standard('Terminal louvers', { color: '#756857', roughness: .65, metalness: .20 }),
-    white: standard('Terminal light trim', { map: concrete, color: onConcrete('#bebeb4'), roughness: .66 }),
+    white: weathered(standard('Terminal light trim', { map: concrete, color: onConcrete('#bebeb4'), roughness: .66 }), detail),
     board: standard('Terminal dark sign band', { color: '#25333a', roughness: .83 }),
     yellow: standard('Terminal yellow backing', { color: '#e0a91d', roughness: .63 }),
     southSign: sign('Terminal south sign', 'emart', '#e9ad22', '#3b3526', '700 108px sans-serif'),
