@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { KTXLoader } from 'three/examples/jsm/loaders/KTXLoader.js';
-import { fetchLayer } from './mapped/load-scene.js';
 import { dropOnUpload } from './webgl-resources.js';
 import { seeded } from './layout.js';
 
@@ -71,9 +70,21 @@ function compressedFormat(renderer) {
   return null;
 }
 
+// The packed copy beside each file comes first, as with the map's layers; a server that unpacks on its way leaves the plain bytes.
+async function packedBytes(url) {
+  if (typeof DecompressionStream === 'function') {
+    const packed = await fetch(url + '.gz').then(response => response.ok ? response.arrayBuffer() : null, () => null);
+    const head = packed?.byteLength > 2 ? new Uint8Array(packed, 0, 2) : [];
+    if (head[0] === 0x1f && head[1] === 0x8b) return new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    if (packed) return packed;
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('지도 표면 재질을 열 수 없습니다.');
+  return response.arrayBuffer();
+}
+
 async function compressedMap(url) {
-  const bytes = await fetchLayer(url, fetch, undefined, 600_000);
-  const { mipmaps, width, height, format } = new KTXLoader().parse(bytes.byteOffset ? bytes.slice().buffer : bytes.buffer, true);
+  const { mipmaps, width, height, format } = new KTXLoader().parse(await packedBytes(url), true);
   return new THREE.CompressedTexture(mipmaps, width, height, format);
 }
 

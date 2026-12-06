@@ -838,7 +838,8 @@ PRD LQ-05의 지도 요구는 바꿀 내용이 없었다("자동차·사람·간
 
 - 화질: 땅을 내려다본 구도, 둑의 풀, 공원 잔디, 시장 보도에서 WebP 판과 같은 구도를 원래 화소로 나란히 놓았다(`compare-t2-grass.jpg`, `crop-ktx2-ground.png`, `crop-ktx2-wall.png`, `crop-ktx-webp-etc-bc1.png`, WebKit `crop-ktx2-webkit-grass.png`). 구분되는 차이가 없었고, 같은 구도의 픽셀 차이 평균은 0.26~1.10(ETC2와 BC1 모두, 움직이는 풀과 차를 포함)이다. 인코더 수치는 ETC1S가 땅 색 39.2dB·노멀 35.9dB, UASTC가 45.6dB·41.5dB였다. UASTC를 쓸 차이가 보이지 않아 ETC1S로 정했다.
 - GPU: WebKit 경안시장 지상에서 텍스처 289.7 → 273.1MB(사진 8장이 RGBA8 약 19.9MB에서 ETC2 2.5MB로). GPU 프로세스 최고 RSS는 아래 표의 중앙값 574 → 562MB다.
-- 내려받는 양: 지도가 쓰는 사진 8장이 147KB(WebP)에서 727KB(ETC2, gzip) 또는 778KB(BC1, gzip)가 된다. 배포 업로드는 210.6 → 217.4MB(KTX 24개 6.8MB).
+- 내려받는 양: 지도가 쓰는 사진 8장이 147KB(WebP)에서 727KB(ETC2, gzip) 또는 778KB(BC1, gzip)가 된다. 배포 업로드는 210.6 → 217.4MB(KTX 24개 6.8MB). 지도 열림 중앙값은 develop 1,474ms, 작업 판 1,455ms(아래 표의 28번)였다.
+- KTX 로더를 넣자 Rollup이 GPU 자원 도우미가 든 묶음의 이름을 `webgl-resources`에서 다른 모듈 이름으로 바꿔 배포의 지도 묶음 검사(`check_map_bundle.py`)가 멈췄다. 그 모듈이 든 묶음의 이름을 빌드 설정에서 고정했다. 제작 실험 장면(`scene=illustration`)도 같은 사진 재질을 읽으며 오류 없이 열렸다(`compare-illustration.jpg`, 픽셀 차이 평균 0.75).
 - 처음 판은 받은 KTX 바이트를 놓는 시점을 따로 두지 않았다. 같은 빌드에서 WebP와 번갈아 19번씩 재자 탭 최고 중앙값이 WebP 750MB, KTX 769MB였다. 사진 재질마다 GPU에 올린 직후 바이트를 놓게 하고(`dropOnUpload`, 12초에 남은 바이트 0을 `dropped.mjs`로 확인) 아래 표처럼 develop과 측정 폭 안이 됐다.
 
 **고운 평면도.** 지도가 조각 자료로 그리는 그림이라 압축하려면 조각마다 미리 구워야 한다. 고운 평면도 세 장(1024² 마스크 둘, 2048² 도로 평면도)을 작업 스레드에서 원래 바이트로 받아 인코딩했다(`grabplan.mjs`).

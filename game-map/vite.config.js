@@ -21,4 +21,7 @@ const packedLayers = () => {
   };
 };
 
-export default { plugins: [packedLayers()] };
+// The chunk that holds the GPU resource helpers keeps their name whatever else Rollup puts in it; the bundle check looks for it.
+const chunkFileNames = chunk => chunk.moduleIds.some(id => id.endsWith('/src/webgl-resources.js')) ? 'assets/webgl-resources-[hash].js' : 'assets/[name]-[hash].js';
+
+export default { plugins: [packedLayers()], build: { rollupOptions: { output: { chunkFileNames } } } };
