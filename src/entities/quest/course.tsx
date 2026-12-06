@@ -29,10 +29,6 @@ export function courseMapFile(title: string | null, small = false) {
   return note ? '/maps/' + note.map + (small ? '-small.webp' : '.webp') : stillFile()
 }
 
-export function CourseMap({ title }: { title: string | null }) {
-  return <img className="still" src={courseMapFile(title, true)} width={96} height={96} alt="" loading="lazy" />
-}
-
 const listed = Object.keys(courseNotes)
 
 /** Recorded courses first and in their recorded order, then the ones operators made. */
