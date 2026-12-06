@@ -1,13 +1,13 @@
 ---
 name: build-locationquest-course
-description: LocationQuest에 새 지역 코스를 만들거나 기존 코스의 장소를 바꿀 때 쓴다. 공개 원천 자료에서 후보를 뽑아 장소를 고르고, 코스 파일·성공 화면 이야기·코스 지도 그림을 만들고, 원본 대조와 화면 확인까지 한다.
+description: LocationQuest에 새 지역 코스를 만들거나 기존 코스의 장소를 바꿀 때 쓴다. 공개 원천 자료에서 후보를 뽑아 장소를 고르고, 코스 파일(db/places)·성공 화면 이야기·코스 지도 그림을 만들고 원본과 대조한다. 지도 구역·촬영 지점·장소 그림은 build-locationquest-region, 운영 DB 등록은 register-locationquest-course가 맡는다.
 ---
 
 # 공개 자료로 코스 만들기
 
 [안내](../../../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-02](../../../PRD.md#첫-시험-범위) · 규칙: [코스 정책](../../../QUEST-COURSE-CANON.md#코스-정책) · [장소의 출처](../../../PLACE-DATA-CANON.md#공개-자료로-만든-장소의-출처) · 자료와 결과: [장소·코스 자료와 만든 과정](../../../db/places/README.md)
 
-규칙(두 자료 15m, 뺄 시설, 정류장 비율, 촬영 지점, 거리, 제한 시간, 이야기)은 정본에 있다. 아래는 순서다. `<폴더>`는 기준 폴더의 `game-map/.terrain-cache/public-data/world2`이고, 생략하면 명령이 그 자리를 찾는다. 다른 작업 폴더에서는 절대 경로를 준다.
+규칙(두 자료 15m, 뺄 시설, 정류장 비율, 촬영 지점, 거리, 제한 시간, 이야기)은 정본에 있다. 아래는 순서다. 이 스킬이 끝나면 [지도 자료 만들기](../build-locationquest-region/SKILL.md)로 지도 구역·촬영 지점·장소 그림을 만든다. `<폴더>`는 기준 폴더의 `game-map/.terrain-cache/public-data/world2`이고, 생략하면 명령이 그 자리를 찾는다. 다른 작업 폴더에서는 절대 경로를 준다.
 
 ## 1. 원천 자료를 맞춘다
 
@@ -48,14 +48,13 @@ git diff --stat db/places
 2. `python3 db/places/build_notes.py`
 3. `python3 db/places/check_places.py <폴더>`가 0으로 끝나는지 본다. 새 장소는 `통과`, 새 이야기는 `확인`이어야 한다. `실패`한 이야기는 원천에 있는 낱말로 고치거나 지운다.
 
-## 6. 지도 그림을 만든다
+## 6. 코스 지도 그림을 만든다
 
 ```sh
 node db/places/build_boards.mjs <폴더>
-node game-map/tools/shots.mjs
 ```
 
-새 코스 지도, 작은 그림, 촬영 지점 지도를 직접 연다. 바꾸지 않은 코스의 그림은 `git status`에 나오지 않아야 한다. 새 동네면 [build_city.py](../../../db/places/build_city.py)의 `REGIONS`와 [동네 도장](../../../QUEST-COURSE-CANON.md#코스-정책) 목록을 함께 고친다.
+새 코스 지도, 작은 그림, 촬영 지점 지도를 직접 연다. 3D 지도의 촬영 지점 목록(`shots.mjs`)과 장소 그림은 [지도 자료 만들기](../build-locationquest-region/SKILL.md)의 4·5단계에서 만든다. 바꾸지 않은 코스의 그림은 `git status`에 나오지 않아야 한다. 새 동네면 [build_city.py](../../../db/places/build_city.py)의 `REGIONS`와 [동네 도장](../../../QUEST-COURSE-CANON.md#코스-정책) 목록을 함께 고친다.
 
 ## 7. 화면과 등록을 확인한다
 

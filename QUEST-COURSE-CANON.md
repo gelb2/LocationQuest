@@ -98,7 +98,7 @@ node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish
 
 장소 수·거리·예상 시간·난이도·테마와 게임 주소는 [코스 사실](src/entities/quest/course-facts.ts)이 위 규칙으로 계산한다. 코스 카드, 링크 미리보기 설명과 참가자 AI 도구가 같은 함수를 쓴다. [검사](verification/check-course-facts.mjs)
 
-코스는 17개다. 후보는 [후보 찾기](db/places/find_places.py)로 뽑고 고른 장소를 [장소 목록](db/places/landmarks.csv)에 적는다. 남한산성을 뺀 16개의 순서와 거리는 [코스 생성](db/places/build_walks.py), 코스 카드 값과 장소 이야기는 [카드 값 생성](db/places/build_notes.py), 코스 지도는 [그림 생성](db/places/build_boards.mjs)으로 다시 만든다. 장소를 바꾸면 `node game-map/tools/shots.mjs`도 실행한다. 이미 코스에 있는 정류장을 먼저 고르므로 참가자가 찾은 곳이 되도록 남는다. 첫 화면의 광주시 지도는 시 경계 전체가 들어가게 [지도 생성](db/places/build_city.py)으로 만든다. 원천 자료, 단계별 명령과 코스별 입력은 [장소·코스 자료와 만든 과정](db/places/README.md)에, 작업 순서는 [코스 만들기 스킬](.agents/skills/build-locationquest-course/SKILL.md)에 있다. 운영 화면에서 만든 코스는 장소 수만 표시한다. [화면 배치](design/UI-CANON.md#화면-배치)
+코스는 30개, 미션은 232개다(2026-12-07에 13개 동네의 코스 13개·미션 100개를 더함). 후보는 [후보 찾기](db/places/find_places.py)로 뽑고 고른 장소를 [장소 목록](db/places/landmarks.csv)에 적는다. 남한산성을 뺀 29개의 순서와 거리는 [코스 생성](db/places/build_walks.py), 코스 카드 값과 장소 이야기는 [카드 값 생성](db/places/build_notes.py), 코스 지도는 [그림 생성](db/places/build_boards.mjs)으로 다시 만든다. 장소를 바꾸면 `node game-map/tools/shots.mjs`도 실행한다. 이미 코스에 있는 정류장을 먼저 고르므로 참가자가 찾은 곳이 되도록 남는다. 첫 화면의 광주시 지도는 시 경계 전체가 들어가게 [지도 생성](db/places/build_city.py)으로 만든다. 원천 자료, 단계별 명령과 코스별 입력은 [장소·코스 자료와 만든 과정](db/places/README.md)에, 작업 순서는 [코스 만들기 스킬](.agents/skills/build-locationquest-course/SKILL.md)에 있다. 더한 13개는 [백필 생성](db/places/backfill_courses.mjs)이 만든 [마이그레이션 059](db/migrations/059_backfill_area_courses.sql)로 운영 DB에 넣었다. 운영 화면에서 만든 코스는 장소 수만 표시한다. [화면 배치](design/UI-CANON.md#화면-배치)
 
 ## 코스 파일의 걷는 길
 
