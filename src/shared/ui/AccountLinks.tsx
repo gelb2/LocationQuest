@@ -28,8 +28,9 @@ export function AccountLinks() {
       window.removeEventListener(changed, read)
     }
   }, [])
-  if (name === undefined) return <div className="account-links" />
-  if (name) return <div className="account-links"><Link href="/account">{name}</Link><SignOutForm action="/api/session/end" label="로그아웃" className="sign-out" /></div>
+  const chat = <Link className="chat-link" href="/chat">AI 채팅</Link>
+  if (name === undefined) return <div className="account-links">{chat}</div>
+  if (name) return <div className="account-links">{chat}<Link href="/account">{name}</Link><SignOutForm action="/api/session/end" label="로그아웃" className="sign-out" /></div>
   const back = path && !/^\/(?:login|signup)$/u.test(path) ? '?next=' + encodeURIComponent(path) : ''
-  return <div className="account-links"><Link href={'/login' + back}>로그인</Link><span aria-hidden="true">·</span><Link href={'/signup' + back}>회원가입</Link></div>
+  return <div className="account-links">{chat}<Link href={'/login' + back}>로그인</Link><span aria-hidden="true">·</span><Link href={'/signup' + back}>회원가입</Link></div>
 }
