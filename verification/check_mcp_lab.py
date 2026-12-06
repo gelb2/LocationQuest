@@ -176,8 +176,8 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
         }))
         try {
           const { tools } = await client.listTools()
-          assert.deepEqual(tools.map(t => t.name), ['get_current_quest_brief', 'find_courses', 'get_course', 'check_plan', 'join_course', 'find_places', 'create_personal_course', 'accept_mission'])
-          assert.deepEqual(tools.map(t => t.annotations.readOnlyHint), [true, true, true, true, false, true, false, false])
+          assert.deepEqual(tools.map(t => t.name), ['get_current_quest_brief', 'find_courses', 'get_course', 'check_plan', 'join_course', 'find_places', 'create_personal_course', 'accept_mission', 'submit_photo'])
+          assert.deepEqual(tools.map(t => t.annotations.readOnlyHint), [true, true, true, true, false, true, false, false, false])
           assert.equal(tools[0].annotations.readOnlyHint, true)
           const result = await client.callTool({ name: tools[0].name, arguments: {} })
           assert.equal(result.isError, undefined)

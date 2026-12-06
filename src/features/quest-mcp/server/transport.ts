@@ -13,7 +13,8 @@ import { link, registerCourseTools, secured, showLink } from './course-tools'
 import { registerPlayTools } from './play-tools'
 import type { PersonalMeasure } from '@/entities/quest/web.server'
 
-const maxRequestBytes = 8192
+// A photo for submit_photo travels in the body as base64; the token is checked before the body is read. Vercel's limit is 4.5 MB.
+const maxRequestBytes = 4_500_000
 /** The scopes each tool needs; tools not listed need quest:read. */
 export const toolScopes: Record<string, string[]> = {
   join_course: [questReadScope, questJoinScope], create_personal_course: [questReadScope, personalScope],
@@ -173,7 +174,7 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
   }
   // Counted per account in the database, so every server process shares the count.
   if (calling !== undefined) await limitRequests('mcp_read', accountId)
-  if (calling === 'check_plan' || calling === 'create_personal_course') await limitRequests('mcp_plan', accountId)
+  if (calling === 'check_plan' || calling === 'create_personal_course' || calling === 'submit_photo') await limitRequests('mcp_plan', accountId)
   // Joining shares the hourly count of mission acceptance in the game.
   if (calling === 'join_course' || calling === 'accept_mission') await limitRequests('accept', accountId)
   return serveMcp(request, parsedBody, server => {
