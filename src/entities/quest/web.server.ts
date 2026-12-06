@@ -11,4 +11,4 @@ export { joinOpenProgram, mcpCourses, nextMission, placeAreas, placesIn, publicP
 export { createPersonalCourse, personalCourses, personalLimits, PersonalRefusal, type PersonalMeasure, type PersonalPlan } from './server/personal-course'
 export { operatorAreas, operatorFeatures, operatorPlaces, operatorTemplates, type OperatorPlace } from './server/mcp-operator-repository'
 export { DraftRefusal, previewMcpDraft, saveMcpDraft, type DraftPlan, type DraftRefusalCode, type DraftStop } from './server/course/mcp-draft'
-export { acceptForAiApp, type AiAccept } from './server/ai-play'
+export { acceptForAiApp, AiPhotoRefusal, submitAiPhoto, type AiAccept } from './server/ai-play'
