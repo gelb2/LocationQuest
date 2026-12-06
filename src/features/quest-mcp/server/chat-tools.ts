@@ -9,6 +9,7 @@ import { currentQuestBrief } from '@/entities/quest/web.server'
 import { outcomeOf, recordAiToolCall } from './ai-usage'
 import type { TokenActor } from './authorization'
 import { registerCourseTools } from './course-tools'
+import { registerPlayTools } from './play-tools'
 
 /**
  * The web chat calls the participant MCP tools themselves, in this process: the same registrations as /mcp, with the signed-in
@@ -17,8 +18,14 @@ import { registerCourseTools } from './course-tools'
  */
 export const readingTools = ['find_courses', 'get_course', 'check_plan', 'find_places', 'get_current_quest_brief'] as const
 export const proposedTools = ['join_course', 'create_personal_course'] as const
-export type ChatToolName = (typeof readingTools)[number] | (typeof proposedTools)[number]
-export const chatTool = (name: unknown): name is ChatToolName => [...readingTools, ...proposedTools].includes(name as ChatToolName)
+/**
+ * Accepting a mission and sending a photo: the engine sees them, and naming one shows the game's own card (미션 받기 with the browser's
+ * position, 카메라 열기 to the mission's camera). They are not run through the chat's tool API, which has no position or camera.
+ * [AI 앱 수락·제출](../../../../USER-LLM-CANON.md#ai-앱-수락제출)
+ */
+export const gameTools = ['accept_mission', 'submit_photo'] as const
+export type ChatToolName = (typeof readingTools)[number] | (typeof proposedTools)[number] | (typeof gameTools)[number]
+export const chatTool = (name: unknown): name is ChatToolName => [...readingTools, ...proposedTools].includes(name as (typeof readingTools)[number])
 export type ToolAnswer = { text: string; structured: Record<string, unknown> | null; isError: boolean }
 
 // Someone who has not started yet reads the open courses as an account that has joined none.
@@ -47,6 +54,7 @@ async function connected(origin: string, accountId: string | null) {
   const server = new McpServer({ name: 'locationquest-web-chat', version: '0.1.0' }, { maxToolInputElements: 200 })
   briefTool(server, origin, actor.accountId)
   registerCourseTools(server, origin, actor, measure)
+  registerPlayTools(server, origin, actor)
   const client = new Client({ name: 'locationquest-web-chat', version: '0.1.0' })
   const [here, there] = InMemoryTransport.createLinkedPair()
   await server.connect(there)
@@ -58,7 +66,7 @@ async function connected(origin: string, accountId: string | null) {
 export async function toolList(origin: string, accountId: string | null) {
   const { client, close } = await connected(origin, accountId)
   try {
-    return (await client.listTools()).tools.filter(tool => chatTool(tool.name))
+    return (await client.listTools()).tools.filter(tool => chatTool(tool.name) || (gameTools as readonly string[]).includes(tool.name))
   } finally {
     await close()
   }
