@@ -46,7 +46,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         <div className="city stamps">
           <img src="/maps/city.webp" width={cityMap.width} height={cityMap.height} alt="" />
           <Fog lit={found.flatMap(item => cityPlace(item.place))} columns={95} rows={100} reach={5} />
-          {Object.entries(courseRegions).map(([name, at]) => <Link key={name} href={'/?region=' + name + '#courses'} className={stamped.has(name) ? 'on' : undefined}
+          {Object.entries(courseRegions).sort(([, a], [, b]) => a.top - b.top).map(([name, at]) => <Link key={name} href={'/?region=' + name + '#courses'} className={stamped.has(name) ? 'on' : undefined}
             style={{ left: at.left + '%', top: at.top + '%' }}>{name}{stamped.has(name) && <span className="sr"> 도장 받음</span>}</Link>)}
         </div></>}
       {found.length > 0 && <><h2>장소 도감</h2>
