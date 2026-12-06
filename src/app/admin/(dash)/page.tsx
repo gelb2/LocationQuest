@@ -4,7 +4,7 @@ import Link from '@/shared/ui/Link'
 import { placeSkips } from '@/entities/quest/web.server'
 import { outdatedCourses } from '@/features/manage-quests/server/editions'
 import { switchState } from '@/features/manage-operations'
-import { lastCompletedRun, readOperationsSettings } from '@/features/manage-operations/web.server'
+import { jobRuns, lastCompletedRun, readOperationsSettings } from '@/features/manage-operations/web.server'
 import { missingPlaces } from '@/features/manage-sources/web.server'
 import { memberFigures } from '@/features/manage-members/web.server'
 import { operatorFigures, operatorTasks } from '@/features/operator-tasks/web.server'
@@ -31,9 +31,9 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     roles.length ? memberFigures() : undefined,
   ])
   const watcher = roles.includes('super_admin') || roles.includes('quest_reviewer')
-  const [lastRun, switches] = await Promise.all([watcher ? lastCompletedRun() : undefined,
-    roles.includes('super_admin') ? readOperationsSettings().then(switchState) : []])
-  const stale = watcher && (!lastRun || Date.now() - lastRun.getTime() > 2 * 3_600_000)
+  const [lastRun, switches, runs] = await Promise.all([watcher ? lastCompletedRun() : undefined,
+    roles.includes('super_admin') ? readOperationsSettings().then(switchState) : [], watcher ? jobRuns() : undefined])
+  const stale = watcher && (runs?.length ?? 0) > 0 && (!lastRun || Date.now() - lastRun.getTime() > 2 * 3_600_000)
   const tasks = await operatorTasks(roles, { skipped: skipped.length, missing: missing.length, outdated: outdated.length })
   const action = tasks[0] ?? (roles.includes('super_admin') ? { label: '계정·권한', href: '/admin/accounts' } : undefined)
   const waiting = tasks.reduce((sum, task) => sum + task.count, 0)
