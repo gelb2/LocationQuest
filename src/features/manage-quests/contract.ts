@@ -62,6 +62,7 @@ export interface MissionCandidates {
 /** The action templates by what they ask for. [행동 양식](../../../SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식) */
 export const templateLabel: Record<string, string> = {
   'sign/whole': '입구 표지', 'facility/inside': '시설이 보이게', 'pair/bridge-stream': '다리와 하천', 'sign/number': '정류장 표지 번호',
+  'time/sunset': '해 질 무렵 하늘', 'view/below': '내려다보이는 풍경',
 }
 
 export interface DraftRevision {

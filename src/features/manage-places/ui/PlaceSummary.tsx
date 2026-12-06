@@ -1,8 +1,12 @@
 import { placeTime, type PlaceDetails } from '../contract'
+import { dongAt } from '../dong'
 
+/** A place as reported or published. The area is the dong the first entrance lies in, not the course area code. */
 export function PlaceSummary({ details }: { details: PlaceDetails }) {
+  const [first] = details.entrances
+  const dong = first && dongAt(first.latitude, first.longitude)
   return <>
-    <p><strong>{details.name}</strong> · {details.kind}<br />{details.address} · 지역 코드 {details.areaCode}</p>
+    <p><strong>{details.name}</strong> · {details.kind}<br />{details.address} · {dong ? '광주시 ' + dong : first ? '광주시 밖' : '위치 없음'}</p>
     <ul>{details.entrances.map((entrance, index) => <li key={index}>
       {entrance.label} · {entrance.latitude}, {entrance.longitude}
     </li>)}</ul>
