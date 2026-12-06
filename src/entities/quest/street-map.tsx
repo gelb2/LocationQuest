@@ -7,11 +7,6 @@ import type { Spot } from './distance'
 const tile = { latitude: 0.01, longitude: 0.0125 }
 const widest = 300, tallest = 300
 
-/** Where a point lies on the map, in pixels from the middle. */
-export function streetOffset(point: Spot, middle: Spot, size: number) {
-  return { left: (point.longitude - middle.longitude) / tile.longitude * size, top: (middle.latitude - point.latitude) / tile.latitude * size }
-}
-
 /** The city's streets around a point, about two metres to a pixel. With `onMove` the map can be dragged and reports the point under its middle. */
 export function StreetMap({ at, onMove, label, size = 560, still, children }: {
   at: Spot; onMove?: (spot: Spot) => void; label: string; size?: number; still?: boolean; children?: ReactNode

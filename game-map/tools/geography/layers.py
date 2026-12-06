@@ -13,7 +13,7 @@ ROAD_WIDTHS = {
     "path": 1.7, "steps": 1.8,
 }
 PATH_ROLES = {"pedestrian", "footway", "cycleway", "path", "steps"}
-ROAD_LIFT = .08  # roadLift in src/mapped/bridge-approach.js
+ROAD_LIFT = .08  # metres a road's surface stands above the ground where it meets a bridge deck
 GREEN_TYPES = {("natural", "wood"), ("natural", "scrub"), ("landuse", "forest"),
                ("landuse", "grass"), ("landuse", "meadow"), ("leisure", "park"),
                ("leisure", "garden"), ("landuse", "recreation_ground"), ("leisure", "pitch")}
