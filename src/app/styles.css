@@ -365,10 +365,6 @@ body:has(.shooting) .top, .sheet:has(.shooting) > :not(.capture, .clock) { visib
 .scroll { overflow-x: auto; }
 /* A heading after a table (the report's 미션·코스·장소·화면 오류) keeps a gap from it at every width. */
 .scroll + h2, .scroll + h3 { margin-top: 28px; }
-.operator-nav { display: flex; gap: 4px; max-width: 1080px; margin: 0 auto 16px; overflow-x: auto; }
-.operator-nav a { flex: none; min-height: 48px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid #748176; border-radius: 6px; background: #f6f9f6; text-decoration: none; font-size: 0.9375rem; font-weight: 700; }
-.operator-nav a:hover { background: #fac84d; }
-.filtered { width: 100%; max-height: 70vh; overflow: auto; }
 .filter input { display: block; width: 100%; min-height: 48px; padding: 8px 10px; border: 1px solid #748176; font: inherit; }
 .review-image { margin-bottom: 16px; display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; background: #172c31; }
 .review-form { display: grid; gap: 12px; margin-top: 16px; justify-items: start; }
@@ -437,7 +433,6 @@ summary { min-height: 48px; padding-block: 11px; }
 @media (max-width: 599px) {
   main { padding: 0; }
   .sheet { max-width: none; min-height: calc(100dvh - 52px); border: 0; }
-  .operator-nav { margin: 0; padding: 10px; border-block-end: 1px solid #748176; }
 }
 @media (max-width: 359px) {
   :root { --side: 16px; }
