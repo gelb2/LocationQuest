@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { answerOf, requestProblem, serverError } from '@/shared/ui/request-problem'
 import { useSubmit } from '@/shared/ui/use-submit'
 import { within } from '@/shared/ui/within'
@@ -12,9 +11,11 @@ const errors: Record<string, string> = {
   TOO_MANY_REQUESTS: '로그인 시도가 너무 많습니다. 1시간 뒤 다시 시도하세요.',
 }
 
-/** The operator site's first step: username and password. The next step, the authenticator code, comes on the same page. */
-export function OperatorLoginForm() {
-  const router = useRouter()
+/**
+ * The operator site's sign-in: username and password, then the screen asked for. The first sign-in of an account without a password sets
+ * it and opens the dashboard, which says so. A whole new page, so the place screens get their own camera and location.
+ */
+export function OperatorLoginForm({ next }: { next: string }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const form = useSubmit(async data => {
@@ -23,7 +24,7 @@ export function OperatorLoginForm() {
     try {
       const response = await fetch('/api/admin/session', { method: 'POST', signal: within(20), headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: data.get('username'), password: data.get('password') }) })
-      if (response.ok) return router.refresh()
+      if (response.ok) return location.assign((await response.json()).first ? '/admin?password=set' : next)
       setMessage(errors[(await answerOf(response)).code ?? ''] ?? (response.status >= 500 ? serverError : '로그인하지 못했습니다. 다시 시도하세요.'))
     } catch (error) {
       setMessage(requestProblem(error))

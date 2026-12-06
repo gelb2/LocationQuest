@@ -186,14 +186,6 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
             cookie = next(value.split(";", 1)[0] for name, value in headers if name.lower() == "set-cookie" and value.startswith("__Host-lq-admin="))
             token = cookie.split("=", 1)[1]
             assert status == 200, status
-            secret = base64.b32encode(sha256(("hosted " + account).encode()).digest()[:20]).decode()
-            step = int(time.time()) // 30
-
-            def verify(code_step, **fields):
-                return request("POST", "/api/admin/session/code", json.dumps({"code": totp(secret, code_step), **fields}),
-                               Origin=ORIGIN, Cookie=cookie, **JSON)[0]
-
-            assert verify(step, secret=secret) == 200
 
             verifier = secrets.token_urlsafe(48)
             challenge = base64.urlsafe_b64encode(sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -212,8 +204,8 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
                 query(f"""UPDATE operator_sessions SET verified_at = clock_timestamp() - interval '{minutes} minutes'
                           WHERE token_digest = sha256(convert_to('{token}', 'UTF8'))""")
 
-            # 3. Approving needs the authenticator code within 30 minutes. The time is moved back in the database; the code path is
-            # the one production runs, with the web session.
+            # 3. Approving needs the operator site's sign-in (username and password since 2026-12-06), not an authenticator code: an
+            # old authenticator time changes nothing; a closed sign-in is refused. The code path is the one production runs.
             status, _, body = request("POST", "/api/oauth/register", json.dumps({"client_name": "운영 시험 앱", "redirect_uris": [CLAUDE]}), **JSON)
             assert status == 201, body
             app_id = json.loads(body)["client_id"]
@@ -222,14 +214,12 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
             status, answer = consent(ask(app_id, CLAUDE))
             assert status == 200 and answer["redirect"].startswith(CLAUDE + "?code="), answer
             operator_code_age(31)
+            assert consent(ask(app_id, CLAUDE))[0] == 200
+            query(f"UPDATE operator_sessions SET expires_at = clock_timestamp() - interval '1 second' WHERE token_digest = sha256(convert_to('{token}', 'UTF8'))")
             before = grants()
-            assert consent(ask(app_id, CLAUDE)) == (403, {"code": "OPERATOR_AUTH_REQUIRED"})
+            assert consent(ask(app_id, CLAUDE))[0] == 401
             assert grants() == before
-            operator_code_age(29)
-            assert consent(ask(app_id, CLAUDE))[0] == 200
-            operator_code_age(31)
-            assert verify(step + 1) == 200  # a fresh code
-            assert consent(ask(app_id, CLAUDE))[0] == 200
+            query(f"UPDATE operator_sessions SET expires_at = clock_timestamp() + interval '1 hour' WHERE token_digest = sha256(convert_to('{token}', 'UTF8'))")
 
             # 4. A client metadata document: the server fetches it over HTTPS, the connect screen names its host, and the code
             # becomes a token for the operator resource.
@@ -293,5 +283,5 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
             if made["account"]:
                 query(f"DELETE FROM account_roles WHERE account_id = '{made['account']}'; DELETE FROM operator_sessions WHERE account_id = '{made['account']}'")
     print("운영과 같은 설정의 서버: 상태 점검 60번에 DB 확인 1번, 1분 안에는 같은 답, 새 프로세스는 다시 확인. 운영 사이트에 로그인한 편집자의 운영 MCP 승인은(인가 요청은 /admin/connect로) "
-          "인증 앱 코드 29분 전이면 승인, 31분 전이면 403 OPERATOR_AUTH_REQUIRED(연결 안 만듦), 새 코드 뒤 승인. 서버가 로컬 HTTPS의 "
+          "운영 로그인 세션이면 인증 앱 시각과 관계없이 승인, 세션이 끝나면 401(연결 안 만듦). 서버가 로컬 HTTPS의 "
           "클라이언트 정보 문서를 한 번 가져와 연결 화면에 문서 호스트를 보이고 토큰과 도구 목록까지 갔으며, client_id가 다른 문서는 거절했습니다.")

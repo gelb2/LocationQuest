@@ -34,7 +34,7 @@ def check_mcp_draft_review(request, query, origin, cookie, fixture_id):
         return json.loads(body)["result"]
 
     def editor(app):
-        """An editor with a registered authenticator and a connection of the operator resource that ends in 12 hours."""
+        """An editor (an authenticator from before 2026-12-06 does not matter) and a connection of the operator resource that ends in 12 hours."""
         account = query("INSERT INTO accounts DEFAULT VALUES RETURNING account_id")
         made["accounts"].append(account)
         query(f"INSERT INTO operator_accounts (account_id, username, totp_sealed) VALUES ('{account}', 'ai{account[:8]}', 'sealed-fixture')")

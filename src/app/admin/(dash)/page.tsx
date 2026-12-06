@@ -13,8 +13,11 @@ import { serviceProvider } from '@/shared/server/provider'
 
 export const metadata = { title: '대시보드' }
 
-/** Candidate's dashboard: the work waiting for each role first, then today's and the last seven days' numbers. */
-export default async function OperatorHome() {
+/**
+ * Candidate's dashboard: the work waiting for each role first, then today's and the last seven days' numbers. After the first sign-in
+ * that set the account's password (`?password=set`) one line says so.
+ */
+export default async function OperatorHome({ searchParams }: { searchParams: Promise<{ password?: string }> }) {
   const actor = await readOperator()
   if (!actor?.operatorVerified) redirect('/admin/login')
   const roles = await readOperatorRoles(actor.accountId)
@@ -44,6 +47,7 @@ export default async function OperatorHome() {
       </div>
       {action && open(action.href, <>{action.label + ' 열기'}<ArrowIcon /></>, 'admin-primary-action')}
     </header>
+    {(await searchParams).password === 'set' && <p role="status" className="admin-notice">비밀번호를 정했습니다.</p>}
     {roles.includes('super_admin') && !serviceProvider() && <p role="status" className="admin-notice">처리방침과 위치 약관이 닫혀 있어 참가자에게 위치 이용 동의를 묻지 않습니다. 일반 공개 전에 법률 검토를 마치고 <Link href="/admin/system">운영 점검</Link>의 사업자 정보와 약관 공개를 채우세요.</p>}
     {switches.length > 0 && <p role="status" className="admin-alert">{'지금 ' + switches.join(' · ') + ' · '}<Link href="/admin/settings">설정</Link></p>}
     {stale && <p role="status" className="admin-alert">매시 사진 검사가 2시간 넘게 끝까지 실행되지 않았습니다. <Link href="/admin/jobs">예약 작업</Link></p>}

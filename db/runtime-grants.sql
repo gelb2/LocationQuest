@@ -129,12 +129,14 @@ GRANT EXECUTE ON FUNCTION recheck_source_features(uuid,uuid,uuid[],integer[],tex
 -- Operator accounts apart from participants, signed in at /admin/login: OPERATOR-SECURITY-CANON.md#최고관리자-계정
 -- The web reads names and states, never password hashes, authenticator secrets or session tokens; set_operator_password and
 -- ensure_admin_operator are the owner's alone. The participant-session operator functions before 055 are no longer granted.
+-- claim_operator_password stores the first password of an account without one at /admin/login (2026-12-06, 057).
 GRANT SELECT (account_id, username, has_password, enrolled, password_set_at, created_by, created_at, moved_from) ON operator_accounts TO :"lq_web_role";
 GRANT SELECT ON operator_account_audit TO :"lq_web_role";
 GRANT EXECUTE ON FUNCTION
   account_name(uuid), begin_operator_login(text), open_operator_session(uuid,text,bytea,integer), read_operator_session(bytea),
   close_operator_session(bytea), begin_operator_totp(uuid), enroll_operator_totp(uuid,text), finish_operator_totp(uuid,bytea,bigint),
-  create_operator_account(uuid,text,text[],text,text), reset_operator_totp(uuid,uuid,integer,text), change_operator_account_role(uuid,uuid,text,boolean,integer,text)
+  create_operator_account(uuid,text,text[],text,text), reset_operator_totp(uuid,uuid,integer,text), change_operator_account_role(uuid,uuid,text,boolean,integer,text),
+  claim_operator_password(text,text)
 TO :"lq_web_role";
 
 COMMIT;

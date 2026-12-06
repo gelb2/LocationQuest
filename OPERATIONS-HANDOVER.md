@@ -65,6 +65,8 @@
 | 복원한 로컬 사진 폴더 대조 | `DATABASE_URL=… LOCATIONQUEST_LOCAL_FILES=<절대 경로> node scripts/check-evidence-integrity.mjs` | `"examined":0`, `"fieldChecks":0`, `"issues":[]`. 현장 확인 사진도 검사하고 `fieldChecks`에 센다. 200건씩 검사하고 다음은 출력의 `nextAfter`를 `--after`로 넘긴다. |
 | 새 DB로 복원 | 새 DB에 실행 역할 두 개를 만들고 `DATABASE_URL=<새 DB 소유자의 직접 연결> npm run db:migrate -- 0` 뒤 `DATABASE_URL=<같은 연결> python3 scripts/backup-database.py --into <파일.dump>`. 순서는 [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기)의 2·3·8~10이다. | 같은 날 `check-web.py` 웹 시험의 [계정 이전 연습](verification/check_account_move.py)이 같은 명령으로 빈 새 DB와 새 사진 폴더에 옮겨 행·제약·인덱스·함수, 실행 역할 권한, 드리즐 기록, 사진 109개의 해시가 같았다. 쓰기를 멈춘 시간 1.8초. |
 
+장애로 운영 DB를 백업에서 되돌릴 때는 위 `새 DB로 복원`(계정 이전 경로) 대신 [로컬 사진 백업과 복원](INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)의 복원 순서를 따른다. 빈 새 DB에 `backup-database.py --restore`로 넣고, 드리즐 기록이 없는 백업이면 기준선을 쓴 뒤, 실행 역할과 실행 권한을 적용하고 `apply-migrations.mjs --check`로 확인한다.
+
 2026-12-06 조정자가 운영 DB 백업을 처음 실행했다. 운영 덤프 559,672바이트를 받았고, 그 덤프의 복원 확인은 `pg_attver`에서 멈췄다. server가 백업 도구를 고친 뒤 조정자가 운영 백업을 다시 받아 복원 대조를 통과했다(조정자 기록). 같은 날 server가 두 명령을 [소유자 연결 규칙](scripts/owner-connection.mjs)에 맞췄다. `vercel env run -e production`으로 부르면 production 변수의 `LQ_NEON_DATABASE_URL_UNPOOLED`(소유자 직접 연결)를 쓰고, 웹 실행 역할의 풀 연결인 `DATABASE_URL`은 쓰지 않으며 주소를 출력하지 않는다. [백업 검사](verification/check_backup.py)가 풀 연결 `DATABASE_URL`과 함께 그 변수를 일회용 DB로 주어 그 DB를 백업하는 것을 본다. 055를 적용하기 전에 받은 백업을 복원할 때는 마이그레이션 전에 [아이디 충돌 확인](OPERATOR-SECURITY-CANON.md#055-이전-백업을-복원할-때)을 한다.
 
 ## 운영 DB 변경

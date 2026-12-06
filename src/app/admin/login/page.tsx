@@ -1,8 +1,7 @@
 // 정본: [최고관리자 계정](../../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
 import { redirect } from 'next/navigation'
-import { OperatorCodeForm, OperatorLoginForm } from '@/features/operator-accounts'
+import { OperatorLoginForm } from '@/features/operator-accounts'
 import { readOperator } from '@/shared/server/auth'
-import { SignOutForm } from '@/shared/ui/SignOutForm'
 
 export const metadata = { title: '운영 로그인' }
 
@@ -13,13 +12,12 @@ function nextPath(value: unknown) {
 }
 
 /**
- * The operator site's own sign-in page, outside the shell like Candidate's: username and password, then the authenticator, registered here
- * the first time and its 6-digit code every time after.
+ * The operator site's own sign-in page, outside the shell like Candidate's: username and password, then the screen asked for. The
+ * authenticator step is not asked for since 2026-12-06 (사용자 지시); its tables and routes stay for turning it back on.
  */
 export default async function OperatorLogin({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = nextPath((await searchParams).next)
-  const operator = await readOperator()
-  if (operator?.operatorVerified) redirect(next)
+  if (await readOperator()) redirect(next)
   return <main className="admin-login">
     <section className="admin-login-card">
       <div className="admin-brand">
@@ -28,15 +26,8 @@ export default async function OperatorLogin({ searchParams }: { searchParams: Pr
           <span className="admin-brand-subtitle">운영자 전용 관리 사이트</span></span>
       </div>
       <h1>운영 로그인</h1>
-      {!operator ? <>
-        <p>운영자 계정 전용입니다. 게임 닉네임으로는 로그인할 수 없습니다.</p>
-        <OperatorLoginForm />
-      </> : <>
-        <p><strong>{operator.username}</strong>{operator.enrolled ? ' · 인증 앱의 6자리 코드를 넣으세요. 넣은 뒤 30분 동안 운영 화면이 열립니다.'
-          : ' · 처음 로그인했습니다. 인증 앱을 등록하세요.'}</p>
-        <OperatorCodeForm enrolled={!!operator.enrolled} username={operator.username ?? ''} next={next} />
-        <SignOutForm action="/api/admin/session/end" label="다른 아이디로 로그인" className="secondary" />
-      </>}
+      <p>운영자 계정 전용입니다. 게임 닉네임으로는 로그인할 수 없습니다.</p>
+      <OperatorLoginForm next={next} />
     </section>
   </main>
 }

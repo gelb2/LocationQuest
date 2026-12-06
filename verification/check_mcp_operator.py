@@ -1,5 +1,5 @@
 """The operator MCP resource on the disposable app: discovery, who may connect and from which app, the 12-hour end of a connection,
-the five tools with the CMS's own validator, a save that checks everything again, the role and authenticator checks on every call,
+the five tools with the CMS's own validator, a save that checks everything again, the role and account checks on every call,
 and a record of every call with its connection and client.
 정본: [운영 MCP](../USER-LLM-CANON.md#운영-mcp)"""
 import base64
@@ -100,8 +100,8 @@ def check_mcp_operator(request, query, origin, player, cookie):
         for refused in ("https://localhost/client.json", "https://127.0.0.1/client.json", "http://cimd.example.invalid/client.json"):
             assert consent_read(ask(refused, "https://cimd.example.invalid/cb")) == (400, {"code": "invalid_client"}), refused
 
-        # 2. Connecting needs an editorial role and a registered authenticator app; the grant ends 12 hours after approval and
-        # neither a new access token nor a refresh moves it.
+        # 2. Connecting needs an operator account with an editorial role (no authenticator app since 2026-12-06); the grant ends 12 hours
+        # after approval and neither a new access token nor a refresh moves it.
         roles_before = query(f"SELECT coalesce(string_agg(role, ',' ORDER BY role), '') FROM account_roles WHERE account_id = '{player}'")
         had_credentials = query(f"SELECT count(*) FROM operator_accounts WHERE account_id = '{player}'") == "1"
         sealed_before = query(f"SELECT coalesce(totp_sealed, '') FROM operator_accounts WHERE account_id = '{player}'") if had_credentials else ""
@@ -115,10 +115,8 @@ def check_mcp_operator(request, query, origin, player, cookie):
         assert consent(ask(app, CLAUDE)) == (403, {"code": "QUEST_OPERATOR_REQUIRED"})
         if not had_credentials:  # The local test sign-in stands for an operator account too
             query(f"INSERT INTO operator_accounts (account_id, username) VALUES ('{player}', 'pl{digest(player)[:8]}')")
-        query(f"UPDATE operator_accounts SET totp_sealed = NULL WHERE account_id = '{player}'")
+        query(f"UPDATE operator_accounts SET totp_sealed = NULL WHERE account_id = '{player}'")  # No authenticator app: still connects
         query(f"INSERT INTO account_roles VALUES ('{player}', 'quest_editor') ON CONFLICT DO NOTHING")
-        assert consent(ask(app, CLAUDE)) == (403, {"code": "QUEST_OPERATOR_REQUIRED"})  # no authenticator app
-        query(f"UPDATE operator_accounts SET totp_sealed = 'sealed-fixture' WHERE account_id = '{player}'")
         assert consent(ask(app, CLAUDE), allow=False)[1]["redirect"].startswith(CLAUDE + "?error=access_denied")
         status, answer = consent(ask(app, CLAUDE))
         assert status == 200 and answer["redirect"].startswith(CLAUDE + "?code="), answer
@@ -252,15 +250,14 @@ def check_mcp_operator(request, query, origin, player, cookie):
         assert query(f"SELECT count(*) FROM mcp_tool_events WHERE grant_id = '{third['grant']}' AND (account_id <> '{third['account']}' "
                      f"OR client_id <> '{app}')") == "0"
 
-        # 5. Every call checks the account now: its role, its authenticator app, that it is open, and the connection's end.
+        # 5. Every call checks the account now: its role, that it is open, and the connection's end. The authenticator app is not asked for.
         fourth = editor()
         query(f"DELETE FROM account_roles WHERE account_id = '{fourth['account']}'")
         assert rpc(fourth["token"], "tools/list")[:3:2] == (403, {"code": "QUEST_OPERATOR_REQUIRED"})
         query(f"INSERT INTO account_roles VALUES ('{fourth['account']}', 'quest_editor')")
         assert rpc(fourth["token"], "tools/list")[0] == 200
         query(f"UPDATE operator_accounts SET totp_sealed = NULL WHERE account_id = '{fourth['account']}'")
-        assert rpc(fourth["token"], "tools/list")[0] == 403
-        query(f"UPDATE operator_accounts SET totp_sealed = 'sealed-fixture' WHERE account_id = '{fourth['account']}'")
+        assert rpc(fourth["token"], "tools/list")[0] == 200
         query(f"UPDATE accounts SET closed_at = clock_timestamp() WHERE account_id = '{fourth['account']}'")
         assert rpc(fourth["token"], "tools/list")[0] == 401
         ended = editor(ends="-1 second")
@@ -298,7 +295,7 @@ def check_mcp_operator(request, query, origin, player, cookie):
                 query(f"UPDATE operator_accounts SET totp_sealed = {previous} WHERE account_id = '{player}'")
             else:
                 query(f"DELETE FROM operator_accounts WHERE account_id = '{player}'")
-    print("운영 MCP: 보호 리소스 문서(cms:draft), 루프백 클라이언트 거절과 claude.ai·메타데이터 문서 클라이언트 승인, 편집 역할·인증 앱 없는 승인 거절, "
+    print("운영 MCP: 보호 리소스 문서(cms:draft), 루프백 클라이언트 거절과 claude.ai·메타데이터 문서 클라이언트 승인, 편집 역할 없는 승인 거절과 인증 앱 없는 승인, "
           "연결 12시간 끝(갱신으로 늘지 않음), 도구 다섯 개의 출력 스키마와 권한 표시, CMS와 같은 미리보기 해시, 없는 ID·확인 안 한 특징·다른 지역 거절, "
-          "저장 직전 재검사(미리보기 뒤 멈춘 장소는 저장 안 함), 같은 초안 한 번만, 호출마다 역할·인증 앱·계정·연결 끝 확인, 게시 권한만으로는 저장 거절, "
+          "저장 직전 재검사(미리보기 뒤 멈춘 장소는 저장 안 함), 같은 초안 한 번만, 호출마다 역할·계정·연결 끝 확인(인증 앱은 묻지 않음), 게시 권한만으로는 저장 거절, "
           "저장마다 연결·클라이언트 기록을 확인했습니다.")

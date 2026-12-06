@@ -88,10 +88,10 @@ export async function systemChecks(): Promise<SystemCheck[]> {
       detail: state.queued ? `검사를 기다리는 사진 ${state.queued}장 · 가장 오래 ${waited(state.oldest!)}` : '검사를 기다리는 사진이 없습니다.',
       todo: late ? '사진 검사 DB 연결과 CRON_SECRET을 확인하세요.' : undefined },
     webOrigin(env.LOCATIONQUEST_WEB_ORIGIN),
-    { label: '인증 앱 봉인 키 LOCATIONQUEST_OPERATOR_KEY', ok: key.test(env.LOCATIONQUEST_OPERATOR_KEY ?? ''),
-      detail: key.test(env.LOCATIONQUEST_OPERATOR_KEY ?? '') ? '32바이트 base64url입니다. 새 계정으로 옮겨도 같은 값을 넣습니다.'
-        : '없거나 형식이 다릅니다. 운영자가 인증 앱 코드를 넣을 수 없습니다.',
-      todo: key.test(env.LOCATIONQUEST_OPERATOR_KEY ?? '') ? undefined : '옮기기 전 계정의 값을 그대로 넣으세요.' },
+    // Since 2026-12-06 the sign-in is username and password only; the key seals earlier authenticators, kept for turning the step back on.
+    { label: '인증 앱 봉인 키 LOCATIONQUEST_OPERATOR_KEY', ok: key.test(env.LOCATIONQUEST_OPERATOR_KEY ?? '') ? true : null,
+      detail: key.test(env.LOCATIONQUEST_OPERATOR_KEY ?? '') ? '32바이트 base64url입니다. 로그인은 아이디·비밀번호만 써서 이 키를 쓰지 않습니다. 새 계정으로 옮길 때는 같은 값을 넣습니다.'
+        : '없거나 형식이 다릅니다. 로그인은 아이디·비밀번호만 써서 영향이 없습니다.' },
     { label: '미션 제안 서명 키 LOCATIONQUEST_OFFER_KEY', ok: key.test(env.LOCATIONQUEST_OFFER_KEY ?? ''),
       detail: key.test(env.LOCATIONQUEST_OFFER_KEY ?? '') ? '32바이트 base64url입니다.' : '없거나 형식이 다릅니다. 미션을 수락할 수 없습니다.',
       todo: key.test(env.LOCATIONQUEST_OFFER_KEY ?? '') ? undefined : '무작위 32바이트를 base64url(43자)로 넣으세요.' },
