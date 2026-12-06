@@ -131,18 +131,34 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
   return found.sort((a, b) => b.score - a.score)[0];
 }
 
-/** Moves the sun around the upper left of the shot until it reaches the place, higher up if it must, and opens the lens for a place left in the shade. */
+/** The share of the ground 15 to 60 m ahead of the eye, up to 20° to either side of the look, that is water. */
+export function waterAhead(stage, eye, along) {
+  if (!stage.wet) return 0;
+  const length = Math.hypot(...along) || 1, heading = Math.atan2(along[1] / length, along[0] / length);
+  let wet = 0, all = 0;
+  for (const reach of [15, 25, 40, 60]) for (const aside of [-.35, 0, .35]) {
+    all++;
+    if (stage.wet(eye[0] + Math.cos(heading + aside) * reach, eye[2] + Math.sin(heading + aside) * reach)) wet++;
+  }
+  return wet / all;
+}
+
+/** Moves the sun around the upper left of the shot until it reaches the place, higher up if it must, and opens the lens for a place left in the shade.
+ * Looking over a river at dusk the sun comes round to 10° left of the look, low enough that its path on the water falls in the picture. */
 export function lightShot(stage, time, eye, target, side = 0) {
   const along = [target[0] - eye[0], target[2] - eye[2]];
+  const glint = time === 'dusk' && !side && waterAhead(stage, eye, along) >= .5, turns = [];
+  if (glint) turns.push(10 - regionLight(time).sun.side);
+  else for (let turn = -24; turn <= 30; turn += 6) turns.push(turn);
   let best, most = -Infinity;
-  for (const raise of side ? [0, 10, 20, 32] : [0, 10, 20]) for (let turn = -24; turn <= 30; turn += 6) {
+  for (const raise of side ? [0, 10, 20, 32] : [0, 10, 20]) for (const turn of turns) {
     const shift = turn + side, profile = regionLight(time, { along, shift, raise }), [dx, dy, dz] = profile.sun.position;
     let lit = 0;
     for (const [part, high] of [[1, .5], [1, 5], [.86, .5], [.7, .5], [.5, .5], [1.2, .5]]) {
       const x = eye[0] + along[0] * part, z = eye[2] + along[1] * part, y = stage.ground(x, z) + high;
       if (strides.every(reach => y + dy * reach > stage.topAt(x + dx * reach, z + dz * reach))) lit += part === 1 ? .25 : .125;
     }
-    const score = lit - Math.abs(turn) * .006 - raise * .016;
+    const score = lit - Math.abs(glint ? 0 : turn) * .006 - raise * .016;
     if (score > most) [best, most] = [{ ...profile, lit, exposure: profile.exposure * (1 + (side ? .5 : .3) * (1 - lit)), sky: { ...profile.sky, intensity: profile.sky.intensity * (side ? 3 - 2 * lit : 1) } }, score];
   }
   return best;
