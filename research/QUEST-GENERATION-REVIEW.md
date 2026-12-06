@@ -1,6 +1,6 @@
 # 퀘스트 생성 리서치와 기획안
 
-[LocationQuest PRD LQ-02](../PRD.md#첫-시험-범위) · [퀘스트 발급](../QUEST-SYSTEM-CANON.md) · [코스 정책](../QUEST-COURSE-CANON.md#코스-정책) · [원천 자료 파이프라인](../SOURCE-PIPELINE-CANON.md) · [지형 데이터](../design/TERRAIN-DATA-CANON.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-02](../PRD.md#첫-시험-범위) · [퀘스트 발급](../QUEST-SYSTEM-CANON.md) · [코스 정책](../QUEST-COURSE-CANON.md#코스-정책) · [원천 자료 파이프라인](../SOURCE-PIPELINE-CANON.md) · [지형 데이터](../design/TERRAIN-DATA-CANON.md)
 
 퀘스트는 공개 장소마다 확인한 특징 표와 미리 정한 행동 양식을 규칙으로 맞춰 여러 가지로 만들 수 있다. 장소·대상·조건·제한 시간은 규칙과 사람의 검수로 정하고, LLM은 쓰더라도 문구 변형과 운영자 요청을 파라미터로 바꾸는 두 곳에만 둔다. 이 문서는 기획안이다. PRD와 정본은 아직 바꾸지 않았고, 구현은 사용자 결정 뒤에 한다.
 

@@ -1,6 +1,6 @@
 # Candidate CMS·원천 자료 파이프라인 진단
 
-[LocationQuest PRD LQ-07](../PRD.md#첫-시험-범위) · [적용 정본: 운영 CMS](../OPERATOR-SECURITY-CANON.md) · [적용 정본: 원천 자료 파이프라인](../SOURCE-PIPELINE-CANON.md) · [이전 비교](OPERATOR-CMS-REVIEW.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-07](../PRD.md#첫-시험-범위) · [적용 정본: 운영 CMS](../OPERATOR-SECURITY-CANON.md) · [적용 정본: 원천 자료 파이프라인](../SOURCE-PIPELINE-CANON.md) · [이전 비교](OPERATOR-CMS-REVIEW.md)
 
 Candidate는 공식 원문을 불변 판본으로 쌓고, 규칙으로 묶고, LLM 초안을 결정적 검사로 막은 뒤 게시하는 파이프라인을 운영 중이다. 반대로 관리자 역할은 2026-10-14에 코드에서 되돌려져 지금은 모든 관리자 계정이 같은 권한을 가진다. LocationQuest는 원천 자료의 판본·해시·사용 기록과 실패 폐쇄 규칙을 가져오고, 계정·권한은 지금의 DB 함수 방식을 유지한다. 로그인은 2026-12-06 사용자 지시로 Candidate처럼 아이디·비밀번호만 쓴다.
 

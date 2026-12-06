@@ -1,6 +1,6 @@
 # 모바일 웹과 게임 지도 제작 검토
 
-[LocationQuest PRD](../PRD.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md)
 
 2026-12-02 · 첫 화면 설계안
 

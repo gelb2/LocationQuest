@@ -1,6 +1,6 @@
 # LocationQuest 실행 과제 100개
 
-[최상위 기획 정본 PRD](PRD.md) · [하위 정본](CANONICAL.md) · [실행 기록](AUDIT-FOLLOWUP.md)
+[기록](CANONICAL.md#문서-등급) · [최상위 기획 정본 PRD](PRD.md) · [실행 기록](AUDIT-FOLLOWUP.md)
 
 기존 01–100의 번호를 유지한다. 101–106은 앞선 갤럭시·MCP 후속 점검이며 새 1,000개와 분리해 센다. [추가 과제 1,000개](AUDIT-EXPANSION.md)
 

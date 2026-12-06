@@ -5,7 +5,7 @@ description: LocationQuest에 새 지역 코스를 만들거나 기존 코스의
 
 # 공개 자료로 코스 만들기
 
-[LocationQuest PRD LQ-02](../../../PRD.md#첫-시험-범위) · 규칙: [코스 정책](../../../QUEST-COURSE-CANON.md#코스-정책) · [장소의 출처](../../../PLACE-DATA-CANON.md#공개-자료로-만든-장소의-출처) · 자료와 결과: [장소·코스 자료와 만든 과정](../../../db/places/README.md)
+[안내](../../../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-02](../../../PRD.md#첫-시험-범위) · 규칙: [코스 정책](../../../QUEST-COURSE-CANON.md#코스-정책) · [장소의 출처](../../../PLACE-DATA-CANON.md#공개-자료로-만든-장소의-출처) · 자료와 결과: [장소·코스 자료와 만든 과정](../../../db/places/README.md)
 
 규칙(두 자료 15m, 뺄 시설, 정류장 비율, 촬영 지점, 거리, 제한 시간, 이야기)은 정본에 있다. 아래는 순서다. 이 스킬이 끝나면 [지도 자료 만들기](../build-locationquest-region/SKILL.md)로 지도 구역·촬영 지점·장소 그림을 만든다. `<폴더>`는 기준 폴더의 `game-map/.terrain-cache/public-data/world2`이고, 생략하면 명령이 그 자리를 찾는다. 다른 작업 폴더에서는 절대 경로를 준다.
 

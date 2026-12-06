@@ -5,7 +5,7 @@ description: LocationQuest 견적서·추가 개발 제안·청구 금액표를 
 
 # 견적서 쓰기
 
-[LocationQuest PRD](../../../PRD.md)
+[안내](../../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../../PRD.md)
 
 먼저 [write-locationquest-text](../write-locationquest-text/SKILL.md)와 [write-locationquest-report](../write-locationquest-report/SKILL.md)를 적용한다. 이 스킬은 그 위에 견적서만의 규칙을 더한다. 바탕: Candidate의 `write-candidate-report`(독자가 결정할 내용을 앞에, 개발을 모르는 사람이 읽는 말, 작성자 태도·변호 문장 금지)와 Sass의 `sass-applications`(근거 없는 구체성·요구사항 되풀이·추상적 약속 금지, 확인한 문제와 구체적 방법만).
 

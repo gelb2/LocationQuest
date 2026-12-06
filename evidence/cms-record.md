@@ -1,6 +1,6 @@
 # CMS 작업 기록
 
-[LocationQuest PRD LQ-07](../PRD.md#첫-시험-범위) · [원천 자료 파이프라인](../SOURCE-PIPELINE-CANON.md) · [운영 CMS](../OPERATOR-SECURITY-CANON.md) · [Candidate 진단](../research/CANDIDATE-CMS-PIPELINE-REVIEW.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-07](../PRD.md#첫-시험-범위) · [원천 자료 파이프라인](../SOURCE-PIPELINE-CANON.md) · [운영 CMS](../OPERATOR-SECURITY-CANON.md) · [Candidate 진단](../research/CANDIDATE-CMS-PIPELINE-REVIEW.md)
 
 ## 2026-12-05 원천 자료 파이프라인
 

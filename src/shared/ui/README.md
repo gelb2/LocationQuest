@@ -1,6 +1,6 @@
 # 공통 UI
 
-[LocationQuest PRD](../../../PRD.md) · 정본: [UI의 글자·여백·버튼](../../../design/UI-CANON.md#글자여백버튼)
+[안내](../../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../../PRD.md) · 정본: [UI의 글자·여백·버튼](../../../design/UI-CANON.md#글자여백버튼)
 
 업무와 무관하게 여러 화면에서 쓰는 버튼, 링크, 알림과 소리다.
 

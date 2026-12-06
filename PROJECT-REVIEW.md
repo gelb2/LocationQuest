@@ -1,6 +1,6 @@
 # 허브 하위 프로젝트 조사
 
-[LocationQuest PRD](PRD.md)
+[기록](CANONICAL.md#문서-등급) · 2026-12-02 · [LocationQuest PRD](PRD.md)
 
 2026-12-02 로컬 기준이다. 허브 루트의 독립 Git 저장소, 허브 Git 연결, 각 저장소의 worktree 목록을 대조했다. 게임·연구 대상은 HeavyMach, HeavyMach2, MachDefense, Unity, GameDevResearch다. LocationQuest는 이번 자료 수집 대상이다. Compatibility는 원본 비교용 실행기이며 별도 신작 게임으로 세지 않는다.
 

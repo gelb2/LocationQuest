@@ -1,6 +1,6 @@
 # LocationQuest 인계
 
-[최상위 기획 정본](PRD.md) · [문서 관계도](CANONICAL.md) · [작업 규칙](AGENTS.md)
+[기록](CANONICAL.md#문서-등급) · 2026-12-04 · [최상위 기획 정본](PRD.md) · [작업 규칙](AGENTS.md)
 
 **2026-12-04의 인계 기록이다.** 그때의 판본과 검증 상태를 남긴다. 작업 위치, `main` 판본, Safari 직접 확인과 남은 과제 수는 현행이 아니다. 현행 작업은 [작업 진입](AGENTS.md)과 [병렬 작업 지침](.agents/team/BRIEF.md)을, 요구별 정본은 [문서 관계도](CANONICAL.md)를 따른다.
 

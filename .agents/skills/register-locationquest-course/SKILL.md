@@ -5,7 +5,7 @@ description: develop이나 main에 들어간 LocationQuest 코스 파일(db/plac
 
 # 코스 운영 등록
 
-[LocationQuest PRD LQ-02](../../../PRD.md#첫-시험-범위) · 규칙: [여러 지역 한 번에 등록](../../../QUEST-COURSE-CANON.md#여러-지역-한-번에-등록) · [장소의 출처](../../../PLACE-DATA-CANON.md#공개-자료로-만든-장소의-출처) · [DB 연결 권한](../../../OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시) · [Vercel이 관리하는 Neon](../../../INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon) · [조정자 안내](../../team/COORDINATOR.md)
+[안내](../../../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-02](../../../PRD.md#첫-시험-범위) · 규칙: [여러 지역 한 번에 등록](../../../QUEST-COURSE-CANON.md#여러-지역-한-번에-등록) · [장소의 출처](../../../PLACE-DATA-CANON.md#공개-자료로-만든-장소의-출처) · [DB 연결 권한](../../../OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시) · [Vercel이 관리하는 Neon](../../../INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon) · [조정자 안내](../../team/COORDINATOR.md)
 
 조정자가 사용자의 확인을 받은 뒤, 등록할 판본(보통 main)을 받은 기준 폴더에서 한다. 작업 에이전트는 운영 DB를 건드리지 않는다. 소유자 주소는 `vercel env run`이 자식 명령에만 넘기고, 등록 명령은 주소 대신 변수 이름과 오류 코드만 출력한다. 2026-12-06까지 쓴 SQL 편집기 방식(`--sql`·`--state`)은 운영에 쓰지 않는다.
 

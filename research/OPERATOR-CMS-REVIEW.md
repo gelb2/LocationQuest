@@ -1,6 +1,6 @@
 # Candidate와 LocationQuest 운영 구현 비교
 
-[PRD LQ-07](../PRD.md#첫-시험-범위) · [적용 정본](../OPERATOR-SECURITY-CANON.md)
+[기록](../CANONICAL.md#문서-등급) · [PRD LQ-07](../PRD.md#첫-시험-범위) · [적용 정본](../OPERATOR-SECURITY-CANON.md)
 
 2026-12-06 결정: 사용자 정책(참가자는 익명, 최고관리자는 로그인, 아이디 `admin`, CMS는 별도 관리자 사이트)과 지시("cms 페이지 캔디데이트랑 똑같이 로그인페이지 콘텐츠 관리 페이지 다 따로 만들어놔")로 운영자 계정을 참가자 계정과 나눴다. 운영자는 별도 표 `operator_accounts`의 아이디·비밀번호로 별도 로그인(`/admin/login`)을 하고(같은 날 사용자 지시로 인증 앱 단계를 빼 Candidate와 같은 아이디·비밀번호 로그인이 됐다. 비밀번호가 없는 계정은 첫 로그인에서 정한다), 운영 화면은 Candidate 관리자처럼 `/admin` 셸 아래에 있다([마이그레이션 055](../db/migrations/055_separate_operator_accounts.sql)). 아래 표 `계정` 행의 '기존 인증 제공자를 계속 사용한다'는 이 결정으로 바뀌었다. 지금 규칙은 [최고관리자 계정](../OPERATOR-SECURITY-CANON.md#최고관리자-계정), 셸은 [브라우저 BFF와 응답](../OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답), Candidate와 다르게 둔 것(역할, 최고관리자만 하는 계정 만들기, 인증 앱)은 [Candidate 진단 1절](CANDIDATE-CMS-PIPELINE-REVIEW.md#1-cms와-최고관리자-계정)에 있다.
 
