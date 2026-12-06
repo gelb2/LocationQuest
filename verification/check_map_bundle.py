@@ -63,6 +63,13 @@ def check_map_bundle(request, html):
             status, headers, _ = request("GET", base + layer["file"], raw=True)
             assert status == 200 and header(headers, "cache-control") == IMMUTABLE, f"{base}{layer['file']}: {status} {headers}"
         fixed.append(base + "manifest.json")
+    # The far ground seen from above names its parts by content in far/ground.json.
+    far = json.loads(PUBLIC.joinpath("far/ground.json").read_text())
+    for part in ("heights", "picture", "boxes"):
+        address = "/game-map/far/" + far[part]["file"]
+        status, headers, _ = request("GET", address, raw=True)
+        assert status == 200 and header(headers, "cache-control") == IMMUTABLE, f"{address}: {status} {headers}"
+    fixed.append("/game-map/far/ground.json")
     for address in fixed:
         status, headers, _ = request("GET", address, raw=True)
         assert status == 200 and "immutable" not in header(headers, "cache-control"), f"{address}: 이름이 고정된 파일이 1년 동안 남습니다."

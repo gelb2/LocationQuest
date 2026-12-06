@@ -2,6 +2,7 @@
 import 'server-only'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
+import { rowsFor } from '@/shared/server/visitor-query'
 import type { AffectedPlace, PlaceDetails } from './contract'
 import { placeInput, reviewInput } from './place-input.server'
 
@@ -185,12 +186,14 @@ interface PublishedPlace extends Omit<PlaceDetails, 'source'> {
   placeId: string; versionId: string; versionNo: number; sources: PlaceDetails['source'][]
 }
 
+/** The same for everyone, so read once for all. Pausing, resuming or publishing a place reads it again. [공개 코스 자료](../../../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료) */
 export function publicPlace(id: string) {
-  return readPlace(id, ['active'])
+  return readPlace(id, ['active'], undefined, true)
 }
 
-async function readPlace(id: string, statuses: string[], versionId?: string) {
-  const { rows: [row] } = await db().query<PublishedPlace>(`
+async function readPlace(id: string, statuses: string[], versionId?: string, shared = false) {
+  const read = (text: string, values: unknown[]) => shared ? rowsFor<PublishedPlace>(null, text, values) : db().query<PublishedPlace>(text, values).then(result => result.rows)
+  const [row] = await read(`
     SELECT place.place_id AS "placeId", version.place_version_id AS "versionId",
       version.version_no AS "versionNo", version.name, version.kind, version.area_code AS "areaCode",
       version.address, version.published_at AS "publishedAt",
