@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { addSpots, nextStep } from './mapped/next-step.js';
 
-test('the map links to the next mission and keeps its link without the game server', async () => {
-  const link = { href: '/', textContent: '코스 고르기' }, title = { textContent: '경안천 수변' };
-  assert.deepEqual(await nextStep(link, title, async () => { throw new TypeError('offline'); }), {});
-  assert.deepEqual(await nextStep(link, title, async () => new Response('', { status: 503 })), {});
-  assert.equal(link.href + link.textContent + title.textContent, '/코스 고르기경안천 수변');
-  await nextStep(link, title, async () => Response.json({ href: '/runs/1', label: '다음 미션 받기', title: '경안천 한 바퀴', spots: [] }));
-  assert.equal(link.href + link.textContent + title.textContent, '/runs/1다음 미션 받기경안천 한 바퀴');
+test('the map links to the next mission on a line of its own and keeps its link without the game server', async () => {
+  const link = { href: '/', textContent: '코스 고르기' }, course = { textContent: '', hidden: true };
+  assert.deepEqual(await nextStep(link, course, async () => { throw new TypeError('offline'); }), {});
+  assert.deepEqual(await nextStep(link, course, async () => new Response('', { status: 503 })), {});
+  assert.deepEqual([link.href, link.textContent, course.textContent, course.hidden], ['/', '코스 고르기', '', true]);
+  await nextStep(link, course, async () => Response.json({ href: '/runs/1', label: '다음 미션 받기', title: '경안천 한 바퀴', spots: [] }));
+  assert.deepEqual([link.href, link.textContent, course.textContent, course.hidden], ['/runs/1', '다음 미션 받기', '경안천 한 바퀴', false]);
 });
 
 test('photo points outside the map are left out', () => {

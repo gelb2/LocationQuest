@@ -46,7 +46,7 @@ export function startMappedExplorer(configuration) {
   let live, watch, network, goal, walked;
   const locate=element('locate');
   let time=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):dayTimeNow();
-  const upcoming=nextStep(element('next'),heading);
+  const upcoming=nextStep(element('next'),element('next-course'));
   status.textContent='지도에서 장소를 누르세요.';
   stageNote.hidden=true;
   element('benchmark').hidden=true;
