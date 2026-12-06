@@ -94,20 +94,35 @@ export async function sourceAreas() {
 }
 
 /** The candidates added, removed or changed between two snapshots of a dataset, matched by their record number. A change in the
- * data date alone is not a change. `placeId` is the public place that a removed or changed record became. */
+ * data date alone is not a change. `renumbered` is the new record of a removed one: same kind and name, within 15 m, only in the new
+ * file. `placeId` is the public place that a removed or changed record became: through an approved
+ * candidate, or a registered place of the snapshot's area whose source names the record and this dataset's address. */
 const changes = (fresh: string, old: string) => `
   SELECT CASE WHEN old.record IS NULL THEN 'added' WHEN fresh.record IS NULL THEN 'removed' ELSE 'changed' END AS change,
     coalesce(fresh.record, old.record) AS record, coalesce(fresh.name, old.name) AS name, old.name AS "oldName",
     coalesce(fresh.candidate_id, old.candidate_id) AS "candidateId",
+    CASE WHEN fresh.record IS NULL THEN (SELECT added.record FROM place_candidates gone, place_candidates added
+      WHERE gone.candidate_id = old.candidate_id AND added.snapshot_id = ${fresh}
+        AND abs(added.latitude - gone.latitude) < 0.001 AND abs(added.longitude - gone.longitude) < 0.0013
+        AND NOT EXISTS (SELECT 1 FROM place_candidates before WHERE before.snapshot_id = ${old} AND before.record = added.record)
+        AND source_second_source_m(gone, added) IS NOT NULL
+      ORDER BY source_second_source_m(gone, added), added.record LIMIT 1) END AS renumbered,
     CASE WHEN fresh.record IS NOT NULL AND old.record IS NOT NULL THEN array_remove(ARRAY[
       CASE WHEN fresh.name <> old.name THEN '이름' END, CASE WHEN fresh.address <> old.address THEN '주소' END,
       CASE WHEN source_distance_m(old.latitude, old.longitude, fresh.latitude, fresh.longitude) > 1
         THEN '좌표 ' || round(source_distance_m(old.latitude, old.longitude, fresh.latitude, fresh.longitude)::numeric) || 'm' END,
       CASE WHEN fresh.labels <> old.labels THEN '찍을 것' END,
       CASE WHEN (fresh.facts - '데이터기준일자') <> (old.facts - '데이터기준일자') THEN '사실' END], NULL) ELSE '{}' END AS fields,
-    (SELECT report.place_id FROM place_candidates done JOIN place_submissions report ON report.submission_id = done.submission_id
+    coalesce((SELECT report.place_id FROM place_candidates done JOIN place_submissions report ON report.submission_id = done.submission_id
        JOIN places place ON place.place_id = report.place_id AND place.status IN ('active', 'paused')
-     WHERE done.record = coalesce(fresh.record, old.record) AND done.state = 'published' LIMIT 1) AS "placeId"
+     WHERE done.record = coalesce(fresh.record, old.record) AND done.state = 'published' LIMIT 1),
+     (SELECT place.place_id FROM source_snapshots this, place_sources source
+       JOIN place_version_sources link ON link.source_id = source.source_id
+       JOIN places place ON place.current_public_version_id = link.place_version_id AND place.status IN ('active', 'paused')
+       JOIN place_versions version ON version.place_version_id = link.place_version_id
+     WHERE this.snapshot_id = ${fresh} AND source.external_id = coalesce(fresh.record, old.record)
+       AND source.url LIKE '%/data/' || this.dataset || '/%' AND version.area_code = this.area_code
+     ORDER BY place.place_id LIMIT 1)) AS "placeId"
   FROM (SELECT * FROM place_candidates WHERE snapshot_id = ${fresh}) fresh
   FULL JOIN (SELECT * FROM place_candidates WHERE snapshot_id = ${old}) old ON old.record = fresh.record
   WHERE old.record IS NULL OR fresh.record IS NULL OR fresh.name <> old.name OR fresh.address <> old.address
@@ -126,29 +141,44 @@ export async function listSnapshots() {
        coalesce(diff.gone, 0) AS gone
      FROM source_snapshots s
      LEFT JOIN LATERAL (SELECT count(*) FILTER (WHERE change = 'added')::int AS added, count(*) FILTER (WHERE change = 'removed')::int AS removed,
-         count(*) FILTER (WHERE change = 'changed')::int AS changed, count("placeId") FILTER (WHERE change = 'removed')::int AS gone
+         count(*) FILTER (WHERE change = 'changed')::int AS changed, count("placeId") FILTER (WHERE change = 'removed' AND renumbered IS NULL)::int AS gone
        FROM (${changes('s.snapshot_id', 's.previous_snapshot_id')}) d) diff ON s.previous_snapshot_id IS NOT NULL
      ORDER BY received_at DESC, snapshot_id LIMIT 50`,
   )
   return rows
 }
 
-/** Public places whose record number is not in the latest file of the dataset they came from. They stay public until a place
- * administrator decides. */
+/** Public places whose record number is not in the latest file of the dataset they came from: places approved from a candidate, and
+ * registered places whose source names a record and the address of a dataset with a file uploaded for their area. They stay public
+ * until a place administrator decides. */
 export async function missingPlaces(placeId?: string) {
   const { rows } = await db().query<MissingPlace>(
-    `SELECT DISTINCT ON (report.place_id) report.place_id AS "placeId", version.name, done.record, latest.snapshot_id AS "snapshotId",
-       latest.file_name AS "fileName", latest.title
-     FROM place_candidates done
-     JOIN source_snapshots origin ON origin.snapshot_id = done.snapshot_id
-     JOIN place_submissions report ON report.submission_id = done.submission_id
-     JOIN places place ON place.place_id = report.place_id AND place.status IN ('active', 'paused')
-     JOIN place_versions version ON version.place_version_id = place.current_public_version_id
-     JOIN LATERAL (SELECT snapshot_id, file_name, title FROM source_snapshots s WHERE s.dataset = origin.dataset AND s.area_code = origin.area_code
-       ORDER BY s.received_at DESC, s.snapshot_id DESC LIMIT 1) latest ON latest.snapshot_id <> origin.snapshot_id
-     LEFT JOIN place_candidates fresh ON fresh.snapshot_id = latest.snapshot_id AND fresh.record = done.record
-     WHERE done.state = 'published' AND fresh.record IS NULL AND ($1::uuid IS NULL OR report.place_id = $1)
-     ORDER BY report.place_id LIMIT 200`, [placeId ? requireUuid(placeId) : null],
+    `SELECT DISTINCT ON ("placeId") * FROM (
+       SELECT report.place_id AS "placeId", version.name, done.record, latest.snapshot_id AS "snapshotId", latest.file_name AS "fileName", latest.title
+       FROM place_candidates done
+       JOIN source_snapshots origin ON origin.snapshot_id = done.snapshot_id
+       JOIN place_submissions report ON report.submission_id = done.submission_id
+       JOIN places place ON place.place_id = report.place_id AND place.status IN ('active', 'paused')
+       JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+       JOIN LATERAL (SELECT snapshot_id, file_name, title FROM source_snapshots s WHERE s.dataset = origin.dataset AND s.area_code = origin.area_code
+         ORDER BY s.received_at DESC, s.snapshot_id DESC LIMIT 1) latest ON latest.snapshot_id <> origin.snapshot_id
+       LEFT JOIN place_candidates fresh ON fresh.snapshot_id = latest.snapshot_id AND fresh.record = done.record
+       WHERE done.state = 'published' AND fresh.record IS NULL AND ($1::uuid IS NULL OR report.place_id = $1)
+       UNION ALL
+       SELECT place.place_id, version.name, source.external_id, latest.snapshot_id, latest.file_name, latest.title
+       FROM places place
+       JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+       JOIN place_version_sources link ON link.place_version_id = version.place_version_id
+       JOIN place_sources source ON source.source_id = link.source_id
+       JOIN LATERAL (SELECT snapshot_id, file_name, title,
+           (SELECT split_part(record, '/', 1) FROM place_candidates c WHERE c.snapshot_id = s.snapshot_id LIMIT 1) AS scheme
+         FROM source_snapshots s WHERE source.url LIKE '%/data/' || s.dataset || '/%' AND s.area_code = version.area_code
+         ORDER BY s.received_at DESC, s.snapshot_id DESC LIMIT 1) latest ON split_part(source.external_id, '/', 1) = latest.scheme
+       WHERE place.status IN ('active', 'paused') AND ($1::uuid IS NULL OR place.place_id = $1)
+         AND NOT EXISTS (SELECT 1 FROM place_candidates fresh WHERE fresh.snapshot_id = latest.snapshot_id AND fresh.record = source.external_id)
+         AND NOT EXISTS (SELECT 1 FROM place_candidates done JOIN place_submissions report USING (submission_id)
+           WHERE report.place_id = place.place_id AND done.state = 'published')) missing
+     ORDER BY "placeId" LIMIT 200`, [placeId ? requireUuid(placeId) : null],
   )
   return rows
 }
@@ -170,12 +200,13 @@ export async function readSnapshot(id: string) {
      FROM source_snapshots s WHERE snapshot_id = $1`, [snapshotId],
   )
   if (!snapshot) throw new HttpError(404, 'NOT_FOUND')
+  // Every change and every candidate: the screen shows them a hundred at a time with the total, so none falls off the list.
   const { rows: changed } = snapshot.previousId ? await db().query<SnapshotChange>(
-    `SELECT * FROM (${changes('$1', '$2')}) d ORDER BY "placeId" IS NULL, change DESC, name LIMIT 300`, [snapshotId, snapshot.previousId]) : { rows: [] }
+    `SELECT * FROM (${changes('$1', '$2')}) d ORDER BY "placeId" IS NULL, change DESC, name, record`, [snapshotId, snapshot.previousId]) : { rows: [] }
   const { rows: candidates } = await db().query<CandidateRow>(
     `SELECT ${candidateFields} FROM place_candidates candidate
      LEFT JOIN place_submissions report ON report.submission_id = candidate.submission_id
-     WHERE candidate.snapshot_id = $1 ORDER BY candidate.state = 'pending' DESC, candidate.row_no LIMIT 500`, [snapshotId],
+     WHERE candidate.snapshot_id = $1 ORDER BY candidate.row_no LIMIT 5000`, [snapshotId],
   )
   return { snapshot, candidates, changed }
 }

@@ -1,5 +1,6 @@
 // 정본: [규칙 매핑](../../../SOURCE-PIPELINE-CANON.md#규칙-매핑)
-// Turns a saved standard-data file or a city shapefile into place candidates by fixed rules. No model call and no network.
+// Turns a saved standard-data file, a city shapefile or the city's rows of the national bus stop list into place candidates by fixed
+// rules. No model call and no network.
 import { readShapefile, ShapefileError, type Feature } from './shapefile'
 
 export const maxSourceBytes = 1_000_000
@@ -14,7 +15,7 @@ export interface Dataset {
   reuseScope: string
   kind: string
   required: string[]
-  format: 'json' | 'shapefile'
+  format: 'json' | 'shapefile' | 'csv'
   parser: string
 }
 
@@ -38,7 +39,7 @@ export interface Candidate {
   shape?: Shape
 }
 
-export type Exclusion = '광주시 밖' | '좌표 없음' | '뺄 시설' | '걸어갈 수 없음' | '이름 없음' | '중복' | '다른 시설'
+export type Exclusion = '광주시 밖' | '좌표 없음' | '뺄 시설' | '걸어갈 수 없음' | '이름 없음' | '번호 없음' | '중복' | '다른 시설'
 
 export interface Mapping {
   dataDate: string | null
@@ -49,7 +50,7 @@ export interface Mapping {
 
 const reuse = '공공데이터포털 이용허락범위 제한 없음'
 
-const standard = 'standard-v2', city = 'city-shp-v1'
+const standard = 'standard-v2', city = 'city-shp-v1', stops = 'stops-csv-v1'
 
 export const datasets: Dataset[] = [
   { id: '15012890', title: '전국도시공원정보표준데이터', provider: '지방자치단체 · 공공데이터포털', kind: '공원', format: 'json', parser: standard,
@@ -66,6 +67,8 @@ export const datasets: Dataset[] = [
     url: 'https://www.data.go.kr/data/15120675/fileData.do', reuseScope: reuse, required: ['FTR_IDN', 'BRG_NAM', 'ABR_DES', 'UBD_WID'] },
   { id: '15120682', title: '경기도 광주시 기호건물(공간정보)', provider: '경기도 광주시 · 공공데이터포털', kind: '도서관·박물관', format: 'shapefile', parser: city,
     url: 'https://www.data.go.kr/data/15120682/fileData.do', reuseScope: reuse, required: ['BLD_NAM'] },
+  { id: '15067528', title: '국토교통부 전국 버스정류장 위치정보', provider: '국토교통부 · 공공데이터포털', kind: '버스정류장', format: 'csv', parser: stops,
+    url: 'https://www.data.go.kr/data/15067528/fileData.do', reuseScope: reuse, required: ['정류장번호', '정류장명', '위도', '경도', '모바일단축번호', '도시명'] },
 ]
 
 export function findDataset(id: unknown) {
@@ -117,6 +120,9 @@ function bridgeEnd(outline: [number, number][], inside: number): [number, number
   const along = Math.min(...points.map(([x, y]) => x * ux + y * uy)) + inside
   return [round(latitude0 + along * uy / metresNorth), round(longitude0 + along * ux / east)]
 }
+
+// Stops that are no place to send a walker, as db/places/build_walks.py leaves them out of the registered courses.
+const unfitStop = /초교|중교|고교|학교|초등|중학|고등|여고|초중|[가-힣]중·|[가-힣]초·|유치원|어린이|경찰|지구대|파출소|치안|미정차|가상|임시|경유|부대|차고지|회차|장례/u
 
 const buildingKind = (name: string) => /도서관/u.test(name) ? '도서관' : /박물관|미술관|기념관|역사관|문학관|전시관/u.test(name) ? '박물관' : ''
 
@@ -200,6 +206,17 @@ const mappers: Record<string, (row: Row, feature: Feature) => Mapped> = {
     return { record: `symbol/${plane[0].toFixed(2)},${plane[1].toFixed(2)}`, name, kind, address: '경기도 광주시', latitude, longitude: longitude!,
       labels: ['앞에서 건물이 보이게'], facts: {} }
   },
+  '15067528': row => {
+    if (text(row['도시명']) !== '경기도 광주시') return '광주시 밖'
+    const stop = text(row['모바일단축번호'])
+    if (!/^\d{1,10}$/u.test(stop) || /^0+$/u.test(stop)) return '번호 없음'
+    const name = text(row['정류장명']).replace(/[.,]/gu, '·')
+    if (unfitStop.test(name)) return '뺄 시설'
+    const latitude = number(row['위도']), longitude = number(row['경도'])
+    if (!inCity(latitude, longitude)) return '좌표 없음'
+    return { record: 'bus/' + stop, name: name && name + ' 정류장', kind: '버스정류장', address: '경기도 광주시', latitude, longitude: longitude!,
+      labels: [stop + '번 승차장'], facts: factsOf(row, ['정류장번호', '관리도시명']) }
+  },
 }
 
 export class SourceFileError extends Error {}
@@ -217,6 +234,39 @@ function jsonRows(bytes: Uint8Array) {
   return (rows as Row[]).map(row => ({ row, feature: { row: {}, parts: [], plane: [0, 0] } as Feature }))
 }
 
+/** A CSV file in UTF-8 or in the EUC-KR (CP949) the national lists come in, with a header row. Quoted fields may hold commas. */
+function csvRows(bytes: Uint8Array) {
+  let source: string
+  try {
+    source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes)
+  } catch {
+    source = new TextDecoder('euc-kr').decode(bytes)
+  }
+  const records: string[][] = []
+  let field = '', record: string[] = [], quoted = false
+  for (let index = 0; index < source.length; index++) {
+    const character = source[index]
+    if (quoted) {
+      if (character === '"' && source[index + 1] === '"') field += source[++index]
+      else if (character === '"') quoted = false
+      else field += character
+    } else if (character === '"') quoted = true
+    else if (character === ',') record.push(field), field = ''
+    else if (character === '\n' || character === '\r') {
+      if (character === '\r' && source[index + 1] === '\n') index++
+      record.push(field), field = ''
+      if (record.some(value => value)) records.push(record)
+      record = []
+    } else field += character
+  }
+  record.push(field)
+  if (record.some(value => value)) records.push(record)
+  const [header, ...rows] = records
+  if (!header || quoted || !rows.length || rows.length > 20_000) throw new SourceFileError('NOT_ROWS')
+  return rows.map(values => ({ row: Object.fromEntries(header.map((key, column) => [key.trim(), values[column] ?? ''])) as Row,
+    feature: { row: {}, parts: [], plane: [0, 0] } as Feature }))
+}
+
 function shapeRows(bytes: Uint8Array) {
   try {
     const features = readShapefile(bytes)
@@ -229,9 +279,9 @@ function shapeRows(bytes: Uint8Array) {
 }
 
 /** Every row is either a candidate or counted under one exclusion. Nothing is saved unless at least one row is usable.
- * A city's own file holds only that city, so only standard data is checked for 광주시. */
+ * A city's own file holds only that city, so standard data is checked for 광주시 here and the bus stop list by its city name. */
 export function mapSource(dataset: Dataset, bytes: Uint8Array): Mapping {
-  const items = dataset.format === 'json' ? jsonRows(bytes) : shapeRows(bytes)
+  const items = dataset.format === 'json' ? jsonRows(bytes) : dataset.format === 'csv' ? csvRows(bytes) : shapeRows(bytes)
   const columns = new Set(items.flatMap(({ row }) => Object.keys(row)))
   if (dataset.required.some(column => !columns.has(column))) throw new SourceFileError('MISSING_COLUMNS')
   const excluded: Mapping['excluded'] = {}
@@ -240,7 +290,7 @@ export function mapSource(dataset: Dataset, bytes: Uint8Array): Mapping {
   const count = (reason: Exclusion) => { excluded[reason] = (excluded[reason] ?? 0) + 1 }
   let dataDate: string | null = null
   items.forEach(({ row, feature }, rowNo) => {
-    const date = text(row['데이터기준일자'])
+    const date = text(row['데이터기준일자']) || text(row['정보수집일'])
     if (/^\d{4}-\d{2}-\d{2}$/u.test(date) && (!dataDate || date > dataDate)) dataDate = date
     if (dataset.format === 'json' && !inGwangju(row)) return count('광주시 밖')
     const mapped = mappers[dataset.id](row, feature)
