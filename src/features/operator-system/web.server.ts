@@ -82,9 +82,10 @@ export async function systemChecks(): Promise<SystemCheck[]> {
     { label: '미션 제안 서명 키 LOCATIONQUEST_OFFER_KEY', ok: key.test(env.LOCATIONQUEST_OFFER_KEY ?? ''),
       detail: key.test(env.LOCATIONQUEST_OFFER_KEY ?? '') ? '32바이트 base64url입니다.' : '없거나 형식이 다릅니다. 미션을 수락할 수 없습니다.',
       todo: key.test(env.LOCATIONQUEST_OFFER_KEY ?? '') ? undefined : '무작위 32바이트를 base64url(43자)로 넣으세요.' },
-    { label: '사업자 정보', ok: missingProvider.length === 0,
-      detail: missingProvider.length ? `없는 이름: ${missingProvider.join(', ')}. 처리방침·위치 약관·위치 동의가 열리지 않습니다.` : '6개 모두 있습니다.',
-      todo: missingProvider.length ? '여섯 이름을 모두 넣으세요.' : undefined },
+    { label: '사업자 정보와 약관 공개 LOCATIONQUEST_LEGAL_PAGES', ok: missingProvider.length === 0 && env.LOCATIONQUEST_LEGAL_PAGES === 'on',
+      detail: missingProvider.length ? `없는 이름: ${missingProvider.join(', ')}. 처리방침·위치 약관·위치 동의가 열리지 않습니다.`
+        : env.LOCATIONQUEST_LEGAL_PAGES === 'on' ? '6개 모두 있고 처리방침·위치 약관·위치 동의를 열었습니다.' : '6개 모두 있습니다. LOCATIONQUEST_LEGAL_PAGES가 on이 아니라 처리방침·위치 약관·위치 동의가 열리지 않습니다.',
+      todo: missingProvider.length ? '여섯 이름을 모두 넣으세요.' : env.LOCATIONQUEST_LEGAL_PAGES === 'on' ? undefined : '법률 검토를 마친 뒤 LOCATIONQUEST_LEGAL_PAGES=on을 넣으세요.' },
     { label: 'SNS 로그인', ok: missingSignIn.length === 0 ? true : missingSignIn.length === signIn.length ? null : false,
       detail: missingSignIn.length === 0 ? '5개 모두 있습니다.' : missingSignIn.length === signIn.length ? '꺼져 있습니다. 닉네임 로그인만 씁니다.'
         : `일부만 있습니다. 없는 이름: ${missingSignIn.join(', ')}`,
