@@ -2,6 +2,7 @@
 time check, joining with quest:join only, and what a read-only token, an unknown ID or an unjoined course cannot get.
 정본: [권한과 도구](../USER-LLM-CANON.md#권한과-도구)"""
 from hashlib import sha256
+from mcp_refusal import shown
 import json
 from secrets import token_urlsafe
 
@@ -32,7 +33,7 @@ def check_mcp_courses(request, query, origin, run_id):
     def tool(token, name, **arguments):
         status, _, body = rpc(token, "tools/call", {"name": name, "arguments": arguments})
         assert status == 200 and "result" in body, (name, status, body)
-        assert "structuredContent" in body["result"], (name, body["result"])
+        assert "structuredContent" in shown(body["result"]), (name, body["result"])
         return body["result"]
 
     try:
@@ -70,7 +71,8 @@ def check_mcp_courses(request, query, origin, run_id):
         assert query(f"SELECT count(*) FROM program_participations WHERE account_id = '{account}'") == "0"
         first = tool(join, "join_course", courseId=run_id)["structuredContent"]
         again = tool(join, "join_course", courseId=run_id)["structuredContent"]
-        assert first == {"courseId": run_id, "joined": True, "already": False, "planChecked": False, "address": origin + "/runs/" + run_id}, first
+        page = origin + "/runs/" + run_id
+        assert first == {"courseId": run_id, "joined": True, "already": False, "planChecked": False, "address": page, "url": page, "nextUrl": page}, first
         assert again == {**first, "already": True}
         assert query(f"SELECT count(*) FROM program_participations WHERE account_id = '{account}'") == "1"
         assert query("SELECT count(*) FROM quest_issues") == issues  # joining issues no mission

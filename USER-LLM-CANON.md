@@ -157,7 +157,7 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 - **돌아올 주소(M6).** 로그인 뒤 `/account/connect?<질의>`로 돌아온다(1,800자까지).
 - **내 기록의 AI 연결(M7).** 끝나지 않았고 유효한 토큰이 남은 연결만 보인다. 30일 쓰지 않으면 갱신 토큰이 끝나 목록에서 빠진다. 20개씩 `?before=<마지막 createdAt>`으로 이어 읽고, `DELETE /api/me/ai-connections?all=1`이 모두 끊는다. 같은 계정이 같은 앱을 다시 승인하면 앞 연결이 끝난다.
 - **권한(L1·M2).** 이 리소스가 주지 않는 권한이 섞인 토큰은 401 `invalid_token`이다. 도구마다 필요한 권한이 토큰에 모두 있는지 SDK보다 먼저 이름으로 보고, 모자라면 403과 그 도구가 필요한 권한 전체(`scope="quest:read quest:join"`)를 준다. 도구는 목록에 늘 보인다. 승인 요청은 `quest:read quest:join`을 함께 청하고, 연결 화면이 참가를 끈 채 보내면(`POST /api/oauth/consent`의 `scopes`) `quest:read`만 승인한다. 도구마다 ChatGPT용 `_meta.securitySchemes`를 단다.
-- **도구 답(S3).** 거절은 `isError`와 `structuredContent { code, rejected, … }`, 다음에 할 일 한 줄이다(예: `find_courses가 돌려준 courseId만 쓰세요.`). 설명도 그렇게 적는다. 없는 도구 이름은 MCP 도구 명세대로 JSON-RPC 오류 `-32602`(`Unknown tool: …`)다. SDK는 이것을 도구 결과로 답해 전송 계층에서 바꾼다.
+- **도구 답(S3).** 거절은 `isError`, 다음에 할 일 한 줄과 `열기:` 주소, 마지막 글 블록의 JSON `{ code, rejected, url, … }`이다(예: `find_courses가 돌려준 courseId만 쓰세요.`). 거절에는 `structuredContent`를 넣지 않는다. 공식 SDK 클라이언트(1.32.2, Claude Code가 쓴다)는 오류 결과의 `structuredContent`도 도구의 출력 스키마로 검사해, 넣으면 거절이 `-32602` 오류로 바뀌고 다음에 할 일 문장이 모델에 가지 않았다(2026-12-07 일회용 앱에서 재현). 설명도 그렇게 적는다. 없는 도구 이름은 MCP 도구 명세대로 JSON-RPC 오류 `-32602`(`Unknown tool: …`)다. SDK는 이것을 도구 결과로 답해 전송 계층에서 바꾼다.
 - **발견 문서(L8).** 보호 리소스 문서를 `/.well-known/oauth-protected-resource`에도 둔다. MCP 주소는 정확히 `<게임 주소>/mcp`이다(끝 `/` 없음).
 - **저장하지 않는 값(L9).** ChatGPT가 보내는 `_meta["openai/userLocation"]` 같은 위치 값은 읽지도 저장하지도 않는다.
 

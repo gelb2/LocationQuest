@@ -2,6 +2,7 @@
 the five tools with the CMS's own validator, a save that checks everything again, the role and account checks on every call,
 and a record of every call with its connection and client.
 정본: [운영 MCP](../USER-LLM-CANON.md#운영-mcp)"""
+from mcp_refusal import shown
 import base64
 from hashlib import sha256
 import json
@@ -62,7 +63,7 @@ def check_mcp_operator(request, query, origin, player, cookie):
     def tool(token, name, **arguments):
         status, _, body = rpc(token, "tools/call", {"name": name, "arguments": arguments})
         assert status == 200 and "result" in body, (name, status, body)
-        return body["result"]
+        return shown(body["result"])
 
     def events(grant):
         return query(f"SELECT coalesce(string_agg(tool || ':' || outcome || ':' || coalesce(code, '') || ':' || coalesce(draft_id::text, ''), ',' "

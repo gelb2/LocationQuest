@@ -3,6 +3,7 @@ save, its connection and the editor who approved it, and whether that connection
 with the CMS's own preview opens the course.
 정본: [운영 MCP 초안 계약](../OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)"""
 from hashlib import sha256
+from mcp_refusal import shown
 import json
 from secrets import token_urlsafe
 from uuid import uuid4
@@ -31,7 +32,7 @@ def check_mcp_draft_review(request, query, origin, cookie, fixture_id):
         status, _, body = request("POST", "/mcp/operator", json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}),
                                   Authorization="Bearer " + token, **RPC)
         assert status == 200, (method, status, body)
-        return json.loads(body)["result"]
+        return shown(json.loads(body)["result"])
 
     def editor(app):
         """An editor (an authenticator from before 2026-12-06 does not matter) and a connection of the operator resource that ends in 12 hours."""
