@@ -525,7 +525,7 @@ test('terminal meshes keep the mapped footprint and present the raised sign on t
   assert.equal(item.id, data.places.landmarks.find(place => place.id === 'terminal').ref + ':0');
   assert.equal(terminalPlan([{ ...item, sourceVersion: item.sourceVersion + 1 }]), undefined);
   const names = ['slab', 'roof', 'liner', 'glass', 'shop', 'frame', 'louver', 'white', 'board', 'yellow',
-    'southSign', 'northSign', 'plazaSign', 'paleBanner', 'shopSigns'];
+    'southSign', 'northSign', 'plazaSign', 'paleBanner', 'shopSigns', 'pane', 'joint'];
   const material = Object.fromEntries(names.map(name => [name, new MeshBasicMaterial({ name })]));
   const group = new Group();
   try {
@@ -542,6 +542,9 @@ test('terminal meshes keep the mapped footprint and present the raised sign on t
         && Math.abs(positions.getY(i) - (floor + eave)) < .001));
     }
     assert.equal(glass.geometry.getAttribute('color').count, glass.geometry.getAttribute('position').count);
+    // The rear windows are glass panes, each with its own tint, set in surrounds that stand off the wall.
+    const pane = group.children.find(mesh => mesh.material === material.pane);
+    assert.equal(pane.geometry.getAttribute('color').count, pane.geometry.getAttribute('position').count);
     const from = new Vector3(...west.at(10, floor + eave + 3, 12));
     const inward = new Vector3(...west.at(10, floor + eave + 3)).sub(from).normalize();
     const hits = new Raycaster(from, inward).intersectObjects(group.children, false);

@@ -12,6 +12,7 @@ const signCell = { width: 176, height: 32, columns: 23, rows: 64 };
 const boards = [['#f4f1e6', '#1e5a3a'], ['#a63a2c', '#fbf0d8'], ['#33363c', '#f2e3d2'], ['#e0a526', '#3d2413'], ['#23518f', '#f1f4f8'],
   ['#2d7f9a', '#eef7f8'], ['#eceae2', '#9b2c24'], ['#2f7d4f', '#fdf6d6'], ['#55606a', '#f6e6a0'], ['#f7f5ee', '#27406b']];
 const business = /근린|판매|업무|의료|숙박|위락|문화|운동|자동차/;
+const shutterColours = [['#aeb3b5', '#969b9d'], ['#7f929c', '#6e818b'], ['#73907a', '#647f6a'], ['#d0c9b6', '#bcb5a2']];
 
 /** Every sign carries the registered name of a shop in that building. */
 function signMaterial(names) {
@@ -85,8 +86,11 @@ function awning(trims, wall, from, to, height, seed) {
   }
 }
 
+/** Whether the register or the map gives the building a use with shops on its ground floor. */
+export const isTrading = item => (item.shops?.length ?? 0) > 0 || business.test(item.use ?? '') || ['retail', 'commercial'].includes(item.role);
+
 /** The walls that look onto a street: a short step out of them reaches a recorded street before another building. */
-function streetWalls(item, street, built) {
+export function streetWalls(item, street, built) {
   const walls = [];
   for (let index = 1; index < item.ring.length; index++) {
     const wall = wallFrame(item.ring[index - 1], item.ring[index]);
@@ -95,7 +99,7 @@ function streetWalls(item, street, built) {
       const [x, , z] = wall.at(wall.length / 2, 0, reach);
       if (built(x, z)) break;
       if (!street(x, z)) continue;
-      walls.push({ wall, reach });
+      walls.push({ wall, reach, index });
       break;
     }
   }
@@ -118,7 +122,15 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
     if (!names.has(name) && names.size < signCell.columns * signCell.rows) names.set(name, names.size);
     return names.get(name);
   };
-  const trims = new PaintedBatch({ textured: false }), batches = { glass: new GeometryBatch(), sign: new GeometryBatch(), blade: new GeometryBatch(), frame: trims.in('#4d5254'), pier: trims.in('#918b80'), door: trims.in('#5b4a3f'), step: trims.in('#8f8c84') };
+  const trims = new PaintedBatch({ textured: false }), batches = { glass: new GeometryBatch(), sign: new GeometryBatch(), blade: new GeometryBatch(), frame: trims.in('#4d5254'), pier: trims.in('#918b80'), door: trims.in('#5b4a3f'), step: trims.in('#8f8c84'), housing: trims.in('#7b8082'), lightbox: trims.in('#e4e2db') };
+  const slats = shutterColours.map(pair => pair.map(hex => trims.in(hex)));
+  // A rolling shutter: its slats, the bar at its foot and the rails it runs in.
+  const shutter = (wall, from, to, low, high, key) => {
+    const [light, dark] = slats[key % slats.length];
+    for (let y = high, strip = 0; y > low + .01; y -= .16, strip++) face(strip % 2 ? dark : light, wall, from, to, Math.max(low, y - .16), y, .1);
+    relief(batches.frame, wall, from, to, low, low + .07, .09, .14);
+    for (const side of [from - .05, to]) relief(batches.housing, wall, side, side + .05, low, high, .06, .13);
+  };
   const rooms = [], blades = [];
   const buildings = data.structures.buildings, built = areaIndex(buildings);
   const street = areaIndex([...data.street.roadSurfaces, ...data.street.parkingLots, ...data.mobility.roads.filter(road => !road.recorded)]);
@@ -146,7 +158,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
     const seed = hashId(item.id), roofY = item.baseY + item.heightM, shops = item.shops ?? [];
     const fronts = streetWalls(item, street, built).filter(({ wall }) => !faced(wall));
     if (!fronts.length || item.heightM < 2.6) continue;
-    const trading = shops.length > 0 || business.test(item.use ?? '') || ['retail', 'commercial'].includes(item.role);
+    const trading = isTrading(item);
     const levelOf = wall => Math.max(...[.1, .5, .9].map(part => wall.at(wall.length * part, 0, .3)).map(([x, , z]) => ground(x, z)), item.baseY - 1.2);
     if (!trading) {
       const { wall } = fronts[0], floor = levelOf(wall);
@@ -161,9 +173,12 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
       } else if (floor + 2.7 < roofY + 1) entrance(wall, Math.min(wall.length - 1.1, Math.max(1.1, wall.length * (.25 + seed % 50 / 100))), floor, seed, (item.floors ?? 1) > 2);
       continue;
     }
-    const named = shops.find(([storey, name]) => storey > 1 && name.length < 7 && !blades.includes(name)), [{ wall: main }] = fronts;
-    if (named && blades.length < blade.columns * blade.rows && item.heightM > 8 && main.length > 4) {
-      const low = item.baseY + storeys(item).height * 1.1, high = low + 3.2, along = main.length - .35, index = blades.push(named[1]) - 1;
+    // Each shop upstairs, up to three a building, hangs a sign out of the corners of the main front, one above another.
+    const [{ wall: main }] = fronts, upstairs = shops.filter(([storey, name]) => storey > 1 && name.length < 7 && !blades.includes(name)).slice(0, 3);
+    for (const [order, named] of upstairs.entries()) {
+      const low = item.baseY + storeys(item).height * 1.1 + (order >> 1) * 3.5, high = low + 3.2, along = order % 2 ? .3 : main.length - .35;
+      if (blades.length >= blade.columns * blade.rows || item.heightM <= 8 || main.length <= 4 || high > item.baseY + item.heightM) break;
+      const index = blades.push(named[1]) - 1;
       relief(trims.in('#3b4043'), main, along - .10, along + .10, low - .05, high + .05, .12, .86);
       const [u, v] = [index % blade.columns * blade.width / 1024, 1 - Math.floor(index / blade.columns) * blade.height / 1024], [w, h] = [blade.width / 1024, blade.height / 1024];
       for (const [side, from, to] of [[-.105, .83, .15], [.105, .15, .83]]) {
@@ -181,26 +196,37 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
       face(batches.pier, wall, .03, wall.length - .03, floor - .5, floor + 2.95, .045);
       if (first) entrance(wall, first / 2, floor, seed, true);
       for (let bay = 0; bay < bays; bay++) {
-        const left = first + bay * width, key = seed + shown * 37, shop = street1[(shown++) % Math.max(street1.length, 1)];
+        const left = first + bay * width, key = seed + shown * 37, shop = street1[shown++];
         const from = left + .24, to = left + width - .24, door = key % 3, pitch = (to - from) / 3;
-        pane(wall, from, to, floor + .12, floor + 2.62, floor, from, to - from, key, roomKinds.shop);
+        // A shop in the register opens its bay under its own sign. A bay with no registered shop is shut two times in five.
+        const shut = !shop && key % 5 < 2;
         relief(batches.pier, wall, left - .02, left + .24, floor - .4, floor + 2.95, 0, .17);
         relief(batches.pier, wall, left + width - .24, left + width + .02, floor - .4, floor + 2.95, 0, .17);
-        for (let mullion = 0; mullion <= 3; mullion++) relief(batches.frame, wall, from + mullion * pitch - .035, from + mullion * pitch + .035, floor, floor + 2.66, .06, .15);
-        relief(batches.frame, wall, from, to, floor + 2.12, floor + 2.18, .06, .14);
-        // Low panels beside the door, a threshold under it and its handle.
-        for (let part = 0; part < 3; part++) if (part !== door) relief(batches.frame, wall, from + part * pitch, from + (part + 1) * pitch, floor - .3, floor + .42, .05, .13);
-        relief(batches.step, wall, from + door * pitch - .1, from + (door + 1) * pitch + .1, floor - .3, floor + .10, 0, .42);
-        relief(batches.frame, wall, from + (door + .8) * pitch, from + (door + .8) * pitch + .04, floor + .85, floor + 1.45, .15, .2);
+        // The housing of the rolled-up shutter over every bay.
+        relief(batches.housing, wall, from - .05, to + .05, floor + 2.6, floor + 2.8, 0, .21);
+        if (shut) shutter(wall, from, to, floor - .02, floor + 2.6, key >>> 2);
+        else {
+          pane(wall, from, to, floor + .12, floor + 2.62, floor, from, to - from, key, roomKinds.shop);
+          for (let mullion = 0; mullion <= 3; mullion++) relief(batches.frame, wall, from + mullion * pitch - .035, from + mullion * pitch + .035, floor, floor + 2.66, .06, .15);
+          relief(batches.frame, wall, from, to, floor + 2.12, floor + 2.18, .06, .14);
+          // Low panels beside the door, a threshold under it and its handle.
+          for (let part = 0; part < 3; part++) if (part !== door) relief(batches.frame, wall, from + part * pitch, from + (part + 1) * pitch, floor - .3, floor + .42, .05, .13);
+          relief(batches.step, wall, from + door * pitch - .1, from + (door + 1) * pitch + .1, floor - .3, floor + .10, 0, .42);
+          relief(batches.frame, wall, from + (door + .8) * pitch, from + (door + .8) * pitch + .04, floor + .85, floor + 1.45, .15, .2);
+          // Some shops keep their shutter half down over the top of the glass.
+          if (shop && key % 7 === 0) shutter(wall, from, to, floor + 1.95, floor + 2.6, key >>> 2);
+        }
         const board = (name, low) => {
           const sign = signOf(name);
           if (sign === undefined) return;
-          relief(batches.frame, wall, left + .10, left + width - .10, low, low + .8, 0, .24);
-          face(batches.sign, wall, left + .14, left + width - .14, low + .04, low + .76, .262, signUv(sign));
+          // Light boxes stand deeper off the wall in a pale case; painted boards sit close in a dark frame.
+          const boxed = hashId(name) % 3 === 0, deep = boxed ? .36 : .24;
+          relief(boxed ? batches.lightbox : batches.frame, wall, left + .10, left + width - .10, low, low + .8, 0, deep);
+          face(batches.sign, wall, left + .14, left + width - .14, low + .04, low + .76, deep + .022, signUv(sign));
         };
-        if (shop && shown <= Math.max(street1.length, bays)) board(shop[1], floor + 2.78);
+        if (shop) board(shop[1], floor + 2.78);
         else relief(batches.frame, wall, left + .10, left + width - .10, floor + 2.78, floor + 3.34, 0, .2);
-        if (key % 5 < 2 && reach < 6) awning(trims, wall, left + .2, left + width - .2, floor + 2.76, key >>> 3);
+        if (!shut && (key >>> 5) % 5 < 2 && reach < 6) awning(trims, wall, left + .2, left + width - .2, floor + 2.76, key >>> 3);
         for (let storey = 2; storey <= 5; storey++) {
           const upstairs = side ? undefined : shops.filter(([level]) => level === storey)[bay];
           const low = item.baseY + (storey - .12) * storeys(item).height;
