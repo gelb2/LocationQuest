@@ -4,6 +4,8 @@ import { courseBoards } from './course-boards'
 import { courseMapFile, courseName } from './course'
 import { Fog } from './fog'
 
+export { Steps } from './steps'
+
 // Where a photo can be pinned on the board, and the part of it that the photo covers.
 const corners = [['left', 0, 53, 52, 100], ['right', 47, 100, 52, 100], ['left upper', 0, 53, 0, 48], ['right upper', 47, 100, 0, 48]] as const
 
@@ -35,13 +37,3 @@ export function CourseBoard({ course, steps, offered, just, ended, children }: {
 /** True when the course has a drawn board. Courses made in the operator screens or by a participant's AI have none. */
 export const hasBoard = (course: { id: string; title: string | null }) => Boolean(courseBoards[courseName(course)])
 
-/** One diamond for every place of the course. */
-export function Steps({ name, done, places, children }: { name: string; done: number; places: number; children?: ReactNode }) {
-  return <div className="steps-done">
-    <p>{children ?? `장소 ${places}곳 중 ${done}곳 찾음`}</p>
-    <progress max={places || 1} value={done} aria-label={name + ' 진행'} />
-    <div aria-hidden="true">
-      {Array.from({ length: Math.min(places, 24) }, (_, index) => <i key={index} className={index < done ? 'on' : undefined} />)}
-    </div>
-  </div>
-}
