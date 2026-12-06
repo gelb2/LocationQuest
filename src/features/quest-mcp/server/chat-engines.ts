@@ -42,6 +42,53 @@ const instructions = `너는 LocationQuest(경기도 광주시의 실제 장소�
 
 ${rules.promptStyle.join('\n')}`
 
+/** What the API said about a refused request: its error type and line, never the key or the conversation. */
+const refusalOf = (error: unknown) => {
+  const detail = error instanceof Anthropic.APIError ? (error.error as { error?: { type?: string; message?: string } } | undefined)?.error : undefined
+  return { type: detail?.type ?? (error as Error)?.name, message: detail?.message ?? '' }
+}
+
+/**
+ * The workspace for a key scoped to the organization, which must name one on every Claude API request (the API answers 400 "not scoped
+ * to a workspace" otherwise, seen in production 2026-12-07). ANTHROPIC_WORKSPACE_ID first; else the same key lists the organization's
+ * workspaces (List Workspaces takes a personal or service account key scoped to the organization, with its user's permissions) and the
+ * default one is used, or the first not archived. Kept for the life of the server process.
+ */
+let workspace = process.env.ANTHROPIC_WORKSPACE_ID?.trim() || undefined
+async function findWorkspace(client: Anthropic) {
+  try {
+    const listed = async (includeDefault: boolean) => {
+      const found: { id: string; archived: boolean }[] = []
+      for await (const each of client.organization.workspaces.list({ include_default: includeDefault, include_archived: false, limit: 100 })) {
+        found.push({ id: each.id, archived: !!each.archived_at })
+        if (found.length >= 1000) break
+      }
+      return found
+    }
+    const [all, others] = await Promise.all([listed(true), listed(false)])
+    const open = all.filter(each => !each.archived), named = new Set(others.map(each => each.id))
+    // The default workspace is the one listed only with include_default.
+    return (open.find(each => !named.has(each.id)) ?? open[0])?.id
+  } catch (error) {
+    console.error('Workspace list refused for the chat key', error instanceof Anthropic.APIError ? error.status : 'no status', refusalOf(error).type)
+    return undefined
+  }
+}
+
+/** One Messages request, in the key's workspace. A first 400 for a key without one finds the workspace and sends the request again. */
+async function ask(client: Anthropic, params: Anthropic.Beta.MessageCreateParamsNonStreaming) {
+  const send = () => client.beta.messages.create(params, workspace ? { headers: { 'anthropic-workspace-id': workspace } } : undefined)
+  try {
+    return await send()
+  } catch (error) {
+    if (!workspace && error instanceof Anthropic.BadRequestError && /not scoped to a workspace/u.test(refusalOf(error).message)) {
+      workspace = await findWorkspace(client)
+      if (workspace) return await send()
+    }
+    throw error
+  }
+}
+
 /** The site's fixed pages an answer may name without a tool having returned them. */
 const pages = (origin: string) => ['/', '/account', '/account/ai', '/signup', '/chat'].map(path => origin + path)
 
@@ -57,10 +104,8 @@ const claude: Engine = {
     // Forbidden requests get a fixed line before the model runs (Candidate's checkForbiddenRequest).
     const asked = screenQuestion(turns.at(-1)!.text)
     if (asked) return { text: refusalText[asked] + '\n' + home, cards: [], guard: { refused: asked, rewritten: false, problems: [] } }
-    // A key pasted with a line break would make an invalid header: the value is trimmed. A key not scoped to a workspace needs the
-    // workspace on every request (the API answers 400 without it, seen in production 2026-12-07): ANTHROPIC_WORKSPACE_ID, when set.
-    const workspace = process.env.ANTHROPIC_WORKSPACE_ID?.trim()
-    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim(), ...(workspace && { defaultHeaders: { 'anthropic-workspace-id': workspace } }) })
+    // A key pasted with a line break would make an invalid header: the value is trimmed.
+    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() })
     // The MCP schemas carry `$schema: draft-07`; the Messages API reads input_schema as JSON Schema 2020-12, so the marker is left out.
     const tools = (await toolList(origin, accountId)).map(tool => {
       const { $schema: _draft, ...schema } = tool.inputSchema as Record<string, unknown>
@@ -71,14 +116,14 @@ const claude: Engine = {
     // What the answer may rest on: the person's words and every tool result read for this answer.
     let evidence = turns.filter(turn => turn.role === 'user').map(turn => turn.text).join('\n'), rewritten = false
     for (let round = 0; round < 6; round++) {
-      const response = await client.beta.messages.create({
+      const response = await ask(client, {
         model: 'claude-opus-5-5', max_tokens: 16000, system: instructions, tools, messages, output_config: { effort: 'medium' },
         betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
       }).catch((error: unknown) => {
         // What the API refused, for the server log: status, error type and its line. Never the key or the conversation.
         if (error instanceof Anthropic.APIError) {
-          const detail = (error.error as { error?: { type?: string; message?: string } } | undefined)?.error
-          console.error('Claude API refused the chat request', error.status, detail?.type ?? error.name, (detail?.message ?? '').slice(0, 300))
+          const { type, message } = refusalOf(error)
+          console.error('Claude API refused the chat request', error.status, type, message.slice(0, 300))
         }
         throw error
       })
