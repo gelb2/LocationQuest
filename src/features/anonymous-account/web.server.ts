@@ -93,6 +93,10 @@ export async function logIn(input: Record<string, unknown>) {
   const matched = await passwordMatches(password, row?.password_hash ?? await decoyHash)
   if (!row || !matched) throw new HttpError(401, 'LOGIN_FAILED')
   await db().query('SELECT finish_nickname_login($1, $2)', [row.account_id, row.password_hash])
+  // A suspended member (058) is told so after the right password, instead of a session the site then ignores.
+  const { rows: [account] } = await db().query<{ suspended: boolean }>(
+    'SELECT suspended_at IS NOT NULL AS suspended FROM accounts WHERE account_id = $1', [row.account_id])
+  if (account?.suspended) throw new HttpError(403, 'ACCOUNT_SUSPENDED')
   await establishWebSession('anonymous', row.account_id)
 }
 

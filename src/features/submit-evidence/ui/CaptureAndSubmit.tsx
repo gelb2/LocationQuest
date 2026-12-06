@@ -6,7 +6,7 @@ import type { LocationAnswer } from '@/entities/account/contract'
 import { LocationQuestion } from '@/entities/account/location-question'
 import { approvalRadius, distanceLabel, metersBetween, type Spot } from '@/entities/quest/distance'
 import { followPosition, positionNow } from '@/entities/quest/position'
-import { cameraProblem, openBackCamera, photoFrom } from '@/entities/evidence/camera'
+import { cameraTrouble, openBackCamera, photoFrom } from '@/entities/evidence/camera'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
 import { formatQuestTime } from '@/shared/ui/quest-time'
 import { reportFailure } from '@/shared/ui/report-failure'
@@ -160,7 +160,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
       setCamera(true)
     } catch (error) {
       closeCamera()
-      setMessage(cameraProblem(error))
+      setMessage(await cameraTrouble(error))
     } finally {
       if (!kept) void opening.then(media => media.getTracks().forEach(track => track.stop()), () => undefined)
       setPending(false)
