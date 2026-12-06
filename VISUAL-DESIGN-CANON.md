@@ -13,9 +13,9 @@
 | [리깅 절차](design/RIGGING-CANON.md) | 피벗·셰이더·스킨 선택, 본 웨이트·클립·베이크·브라우저 재생 검사 |
 | [컬러 톤 앤 매너](design/COLOR-TONE-CANON.md) | 청록 수면과 회녹색 면, 노란 경로·행동, 상태색·대비와 3D 색 관리 |
 
-**2D 그래픽 품질 하한은 헤비멕 시리즈 원본, 3D 그래픽 품질 하한은 OPEN CRAB 원본이다.** 2D와 3D 게임 지도·환경을 각각 제작하고 각 기준으로 검수한다. 자기 기준에 못 미치거나 결과가 확인되지 않은 표현 방식은 제품에 채택하지 않는다. 렌더링 방식의 채택은 별도 결정이다. UI·퀘스트·보고 문구에 [LocationQuest 글쓰기 스킬](.agents/skills/write-locationquest-text/SKILL.md)을 적용한다. [웹 구조](WEB-ARCHITECTURE-CANON.md) · [Three.js 채택 기준](THREEJS-ART-PRODUCTION-CANON.md)
+2D·3D 그래픽의 품질 하한(헤비멕 시리즈, OPEN CRAB)과 비교 항목, 채택 기준은 [그래픽 렌더링](design/GRAPHICS-RENDERING-CANON.md)에 있다. UI·퀘스트·보고 문구에 [LocationQuest 글쓰기 스킬](.agents/skills/write-locationquest-text/SKILL.md)을 적용한다. [웹 구조](WEB-ARCHITECTURE-CANON.md) · [Three.js 채택 기준](THREEJS-ART-PRODUCTION-CANON.md)
 
-3D 지도의 기본 빛은 광주의 지금 시각을 따른다. 아침 안개, 한낮, 노을, 비 갠 밤을 같은 장소에서 OPEN CRAB과 나란히 비교했고 네 가지 모두 촬영 지점과 길이 읽혔다. 장소 그림은 아침 빛으로 만든다. 해가 옆에서 낮게 들어와 건물과 나무의 윤곽이 가장 잘 드러나고 간판과 길도 보이기 때문이다. [네 가지 빛](design/LIGHTING-EFFECTS-CANON.md#네-가지-시각의-빛)
+3D 지도의 기본 빛은 광주의 지금 시각을 따른다. 아침 안개, 한낮, 노을, 비 갠 밤을 같은 장소에서 OPEN CRAB과 나란히 비교했고 네 가지 모두 촬영 지점과 길이 읽혔다. 장소 그림은 아침 빛으로 만든다. 해가 옆에서 낮게 들어와 건물과 나무의 윤곽이 가장 잘 드러나고 간판과 길도 보이기 때문이다. 아침 빛에서 주인공이 그늘에 들거나 벽에 가리는 그림은 한낮 빛으로 만들고 [제작 기록](game-map/geodata/builds.json)의 `stills.day`에 적는다. [장소 그림 만들기](.agents/skills/build-locationquest-region/SKILL.md#5-장소-그림) [네 가지 빛](design/LIGHTING-EFFECTS-CANON.md#네-가지-시각의-빛)
 
 실제 지형과 지물은 [지형 데이터와 렌더러 인계](design/TERRAIN-DATA-CANON.md)의 같은 장면 판본을 사용한다.
 

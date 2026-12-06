@@ -59,5 +59,5 @@ node db/places/build_boards.mjs <폴더>
 ## 7. 화면과 등록을 확인한다
 
 1. 일회용 DB의 로컬 앱에서 새 코스를 열어 코스 지도, 미션 문구, 성공 화면의 이야기를 캡처해 본다.
-2. 일회용 DB에서 [코스 등록](../register-locationquest-course/SKILL.md)의 `--sql`·`--state` 순서로 `바뀐 내용이 없습니다`까지 간다.
+2. 일회용 DB를 가리키고 [코스 등록](../register-locationquest-course/SKILL.md)의 2~4단계(미리 보기, `--publish`로 저장, 다시 돌리기)로 모든 장소가 `kept`, 코스의 `outcome`이 `existing`이 될 때까지 간다.
 3. 코스·장소·정류장 수, 뺀 곳과 이유, 확인하지 못한 것을 [후속 기록](../../../AUDIT-FOLLOWUP.md)에, 코스 표를 [장소·코스 자료](../../../db/places/README.md#코스-17개)에 적는다.
