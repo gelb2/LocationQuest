@@ -11,7 +11,7 @@ import { usePosition } from '@/entities/quest/use-position'
 import { WayThere } from '@/entities/quest/way-there'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { Icon } from '@/shared/ui/Icon'
-import { cue } from '@/shared/ui/sound'
+import { cueAndLeave } from '@/shared/ui/sound'
 import { limitLabel, timeLimited } from '@/shared/ui/quest-time'
 import { answerOf, requestProblem } from '@/shared/ui/request-problem'
 import { tooMany } from '@/shared/ui/too-many'
@@ -101,10 +101,9 @@ export function QuestOfferPanel({ runId, initial, spots, place, retry: wanted, s
       if (!response.ok) throw new Error('Acceptance failed')
       const result = await response.json()
       const issueId = result.quest.issueId
-      cue('accept')
       setCurrent({ outcome: 'open', issueId })
-      // A new page, so the mission screen's camera permission applies.
-      window.location.assign('/quests/' + issueId + (arrived ? '#camera' : ''))
+      // A new page, so the mission screen's camera permission applies. It opens once the accept sound has played.
+      cueAndLeave('accept', () => window.location.assign('/quests/' + issueId + (arrived ? '#camera' : '')))
     } catch (error) {
       setMessage('수락 결과를 확인하지 못했습니다. ' + requestProblem(error))
     } finally {
