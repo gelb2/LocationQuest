@@ -1,11 +1,22 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Link from '@/shared/ui/Link'
 import { cityMap, courseRegions } from './course-notes'
 import { distanceLabel, metersBetween, type Spot } from './distance'
+import { FactList, type FactLabels } from './fact-list'
+import { PersonalMark } from './personal-mark'
 import { roughPosition } from './position'
+import { Steps } from './steps'
 
-export type ListedCourse = { id: string; card: ReactNode; state: 'started' | 'new' | 'done' | 'ended'; region?: string; start?: Spot; minutes?: number }
+/**
+ * A course card as data. The page sends only these fields and the card is drawn here, so the screen data a phone receives
+ * carries each card once as a few values instead of its whole markup. A started course has `found`, a new one `facts`.
+ */
+export type ListedCourse = {
+  id: string; name: string; image: string; state: 'started' | 'new' | 'done' | 'ended'; region?: string; start?: Spot; minutes?: number
+  places: number; found?: number; personal?: true; facts?: FactLabels; today?: true
+}
 
 const byState = { started: 0, new: 1, done: 2, ended: 2 }, shown = 5
 
@@ -15,6 +26,7 @@ export function CoursePicker({ courses, near: wanted = '' }: { courses: ListedCo
   const [region, setRegion] = useState(wanted in courseRegions ? wanted : '')
   const [easy, setEasy] = useState(false)
   const [all, setAll] = useState(false)
+  const list = useRef<HTMLUListElement>(null)
   const near = here !== null && !easy
 
   async function locate() {
@@ -48,9 +60,29 @@ export function CoursePicker({ courses, near: wanted = '' }: { courses: ListedCo
     </div>}
     {here === 'asking' && <p className="distance">현재 위치를 찾는 중입니다.</p>}
     {near && here === 'unknown' && <p className="distance">현재 위치를 확인하지 못했습니다. 브라우저 설정에서 위치를 켜세요.</p>}
-    <ul className="courses">{rows.map(({ id, card, state, meters }, index) => <li key={id} className={state} hidden={index >= visible}>
-      {card}{Number.isFinite(meters) && <p className="away">여기서 {distanceLabel(meters)}</p>}
+    {/* Courses not joined yet are drawn only on screen; the rest come with `코스 … 더 보기` or a region. Joined ones are few and stay in the page, folded. */}
+    <ul ref={list} className="courses">{rows.map((row, index) => (index < visible || row.state !== 'new') && <li key={row.id} className={row.state} hidden={index >= visible}>
+      <CourseCard course={row} />{Number.isFinite(row.meters) && <p className="away">여기서 {distanceLabel(row.meters)}</p>}
     </li>)}</ul>
-    {visible < rows.length && <button type="button" className="secondary wide" onClick={() => setAll(true)}>코스 {rows.length - visible}개 더 보기</button>}
+    {visible < rows.length && <button type="button" className="secondary wide" onClick={() => {
+      // The button goes away, so the keyboard and screen readers go on from the first card it brought.
+      setAll(true)
+      requestAnimationFrame(() => list.current?.querySelectorAll<HTMLAnchorElement>('.cover')[visible]?.focus())
+    }}>코스 {rows.length - visible}개 더 보기</button>}
+  </>
+}
+
+function CourseCard({ course }: { course: ListedCourse }) {
+  return <>
+    <img className="still" src={course.image} width={96} height={96} alt="" loading="lazy" />
+    <div><h3><Link className="cover" href={'/runs/' + course.id}>{course.name}</Link></h3>
+      {course.found === undefined ? <>
+        <FactList places={course.places} label={course.facts} />
+        {course.today && <p className="today">오늘의 코스</p>}
+      </> : <>
+        <Steps name={course.name} done={course.found} places={course.places} />
+        {course.personal && <PersonalMark />}
+      </>}
+    </div>
   </>
 }

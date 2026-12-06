@@ -1,8 +1,7 @@
 import Link from '@/shared/ui/Link'
-import type { ReactNode } from 'react'
 import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { CourseBoard, hasBoard, Steps } from '@/entities/quest/board'
-import { byListing, CourseFacts, CourseMap, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
+import { byListing, cardFacts, CourseFacts, courseMapFile, courseName, courseOfTheDay, courseSpot, HowTo } from '@/entities/quest/course'
 import { courseFacts } from '@/entities/quest/course-facts'
 import { CoursePicker, type ListedCourse } from '@/entities/quest/course-picker'
 import { walkedCourses } from '@/entities/quest/journey.server'
@@ -50,14 +49,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const first = mission || course ? undefined : quests.length ? daily : open[0]
   const listed: ListedCourse[] = [...courses.filter(item => item !== course).map(item => {
     const complete = courseFinished(item.places, item.done, item.skipped), ended = walked.includes(item.id)
-    return { ...listedCourse(item), state: complete ? 'done' as const : ended ? 'ended' as const : 'started' as const, card: <CourseCard course={item}>
-      <Steps name={courseName(item)} done={item.done} places={item.places} />
-      {item.personal && <PersonalMark />}
-    </CourseCard> }
-  }), ...open.filter(item => item !== first).map(item => ({ ...listedCourse(item), state: 'new' as const, card: <CourseCard course={item}>
-    <CourseFacts title={item.title} places={item.places} />
-    {item === daily && <p className="today">오늘의 코스</p>}
-  </CourseCard> }))]
+    return { ...listedCourse(item), state: complete ? 'done' as const : ended ? 'ended' as const : 'started' as const, found: item.done, ...(item.personal && { personal: true as const }) }
+  }), ...open.filter(item => item !== first).map(item => ({ ...listedCourse(item), state: 'new' as const, ...(item === daily && { today: true as const }) }))]
   return <section className="sheet home">
     <JsonLd data={{ '@type': 'WebSite', name: 'LocationQuest', description: siteDescription, inLanguage: 'ko', ...(origin && { url: origin + '/' }) }} />
     <div className="lead">
@@ -114,13 +107,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   </section>
 }
 
+/** What a card shows, as values only: the picker draws the card. A field without a value is left out rather than sent empty. */
 function listedCourse(course: { id: string; title: string | null; places: number }) {
-  return { id: course.id, ...courseSpot(course.title), minutes: courseFacts(course.title, course.places).minutes }
-}
-
-function CourseCard({ course, children }: { course: { id: string; title: string | null }; children: ReactNode }) {
-  return <>
-    <CourseMap title={course.title} />
-    <div><h3><Link className="cover" href={'/runs/' + course.id}>{courseName(course)}</Link></h3>{children}</div>
-  </>
+  const { start, region } = courseSpot(course.title), { minutes } = courseFacts(course.title, course.places), facts = cardFacts(course.title, course.places)
+  return { id: course.id, name: courseName(course), image: courseMapFile(course.title, true), places: course.places,
+    ...(region && { region }), ...(start && { start }), ...(minutes !== undefined && { minutes }), ...(facts && { facts }) }
 }
