@@ -407,6 +407,13 @@
       "when": 1796569784329,
       "tag": "058_member_suspension",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796578681899,
+      "tag": "059_backfill_area_courses",
+      "breakpoints": true
     }
   ]
 }
