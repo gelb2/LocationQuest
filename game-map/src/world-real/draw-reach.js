@@ -31,8 +31,13 @@ export function limitReach(root) {
   const uniforms = { drawAim: { value: new THREE.Vector3() }, drawEnd: { value: drawReach } }, seen = new Set();
   const add = part => part.traverse(object => {
     for (const material of [object.material].flat()) {
-      if (!material || seen.has(material) || material.isShaderMaterial) continue;
+      if (!material || seen.has(material)) continue;
       seen.add(material);
+      // A shader of its own that asks for the end of what is drawn shares it; other shaders are drawn whole.
+      if (material.isShaderMaterial) {
+        if (material.uniforms.drawEnd) Object.assign(material.uniforms, uniforms);
+        continue;
+      }
       const own = material.onBeforeCompile, key = material.customProgramCacheKey();
       material.onBeforeCompile = (shader, renderer) => {
         own.call(material, shader, renderer);

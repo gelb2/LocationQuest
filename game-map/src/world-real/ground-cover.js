@@ -1,23 +1,27 @@
 import * as THREE from 'three';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 
-const spacing = 1.15;
+// Tufts stand closer within `closeRadius` of the camera, where single blades can be made out.
+const spacing = 1.25, closeSpacing = .72, closeRadius = 24;
 const tones = ['#93a650', '#849a48', '#a6b060', '#7a9144'].map(value => new THREE.Color(value));
 // Uncut grass on banks and fields is darker and greener than a mown lawn.
 const rough = ['#5f7f30', '#56762b', '#6c8a37', '#4c6a26'].map(value => new THREE.Color(value));
+// A tuft in six is partly dry.
+const straw = ['#8f8a4a', '#7d7a3e'].map(value => new THREE.Color(value));
 
 function tuft() {
   const vertices = [], normals = [], shades = [];
-  for (let blade = 0; blade < 11; blade++) {
-    const angle = blade * 2.39996, reach = .10 + (blade % 4) * .13;
+  // Blades rise from a clump; the inner ones stand taller. Their feet are in the shade of the others.
+  for (let blade = 0; blade < 14; blade++) {
+    const angle = blade * 2.39996, reach = .03 + (blade % 5) * .07;
     const x = Math.cos(angle), z = Math.sin(angle);
-    const height = .20 + (blade % 5) * .055, width = .026;
+    const height = .34 - (blade % 5) * .04 + (blade % 3) * .03, width = .022, lean = .05 + (blade % 4) * .045;
     const left = [x * reach - z * width, 0, z * reach + x * width], right = [x * reach + z * width, 0, z * reach - x * width];
-    const tip = [x * (reach + .12), height, z * (reach + .12)];
+    const tip = [x * (reach + lean), height, z * (reach + lean)];
     // Both windings share the upward normal, so the back of a blade is lit like the lawn.
     vertices.push(...left, ...right, ...tip, ...right, ...left, ...tip);
     for (let corner = 0; corner < 6; corner++) normals.push(x * .16, 1, z * .16);
-    for (let side = 0; side < 2; side++) shades.push(.74, .74, .74, .74, .74, .74, 1.22, 1.22, 1.22);
+    for (let side = 0; side < 2; side++) shades.push(.30, .30, .30, .30, .30, .30, 1.10, 1.10, 1.10);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
@@ -47,7 +51,7 @@ function grassCover(cover) {
 /** Grass around the close camera: on lawns, and where the satellite cover is grass. Instances move with the view, so the map keeps one small mesh. */
 export function makeGroundCover(data, ground, paved = []) {
   const radius = 58;
-  const capacity = Math.ceil(Math.PI * (radius / spacing) ** 2 * 1.03);
+  const capacity = Math.ceil(Math.PI * ((radius / spacing) ** 2 + (closeRadius / closeSpacing) ** 2) * 1.03);
   const mesh = new THREE.InstancedMesh(tuft(), new THREE.MeshLambertMaterial({ vertexColors: true }), capacity);
   mesh.name = 'Close grass';
   mesh.frustumCulled = false;
@@ -81,20 +85,30 @@ export function makeGroundCover(data, ground, paved = []) {
       anchor.set(cx, cz);
       const nearLawns = lawns.filter(box => reach(box, cx, cz)), nearWilds = wilds.filter(box => reach(box, cx, cz)), nearPaths = paths.filter(box => reach(box, cx, cz));
       let count = 0;
-      const cells = Math.ceil(radius / spacing), column = Math.round(cx / spacing), row = Math.round(cz / spacing);
-      for (let i = -cells; i <= cells; i++) for (let j = -cells; j <= cells; j++) {
-        if (i * i + j * j > cells * cells || count >= capacity) continue;
-        const a = scatter(column + i, row + j), b = scatter(row + j, column + i);
-        const x = (column + i + a - .5) * spacing, z = (row + j + b - .5) * spacing;
+      const spots = [], { x: ex, z: ez } = camera.position;
+      for (const [step, middleX, middleZ, reach, close] of [[closeSpacing, ex, ez, closeRadius, true], [spacing, cx, cz, radius, false]]) {
+        const cells = Math.ceil(reach / step), column = Math.round(middleX / step), row = Math.round(middleZ / step);
+        for (let i = -cells; i <= cells; i++) for (let j = -cells; j <= cells; j++) {
+          const a = scatter(column + i + step, row + j), b = scatter(row + j, column + i + step);
+          const x = (column + i + a - .5) * step, z = (row + j + b - .5) * step;
+          if (Math.hypot(x - middleX, z - middleZ) < reach && (Math.hypot(x - ex, z - ez) < closeRadius) === close) spots.push([x, z, a, b]);
+        }
+      }
+      for (const [x, z, a, b] of spots) {
+        if (count >= capacity) break;
         const lawn = nearLawns.some(box => inside(box, x, z)), wild = !lawn && (grass(x, z) || nearWilds.some(box => inside(box, x, z)));
         if (!lawn && !wild || nearPaths.some(box => inside(box, x, z))) continue;
-        const edge = 1 - Math.hypot(x - cx, z - cz) / radius;
-        if (edge < b * .62) continue;
-        const scale = (.46 + a * .52) * Math.min(1, .35 + edge * 1.6), [wide, tall] = wild ? [2.3, 1.5] : [1.35, 1];
+        // Fewer and smaller tufts farther from the camera.
+        const edge = 1 - Math.hypot(x - ex, z - ez) / (radius * 1.7);
+        if (edge < b * .55) continue;
+        const scale = (.46 + a * .52) * Math.min(1, .40 + edge * 1.2), [wide, tall] = wild ? [2.0, 1.45] : [1.35, 1];
         turn.setFromAxisAngle(up, b * 6.283);
         matrix.compose(place.set(x, ground(x, z) - .02, z), turn, size.set(scale * wide, scale * tall, scale * wide));
         mesh.setMatrixAt(count, matrix);
-        mesh.setColorAt(count, tint.copy((wild ? rough : tones)[Math.floor(a * 4)]).lerp((wild ? rough : tones)[Math.floor(b * 4)], .5));
+        const own = wild ? rough : tones;
+        tint.copy(own[Math.floor(a * 4)]).lerp(own[Math.floor(b * 4)], .5);
+        if (Math.floor(a * 97) % 6 === 0) tint.lerp(straw[Math.floor(b * 2)], .65);
+        mesh.setColorAt(count, tint);
         count++;
       }
       mesh.count = count;
