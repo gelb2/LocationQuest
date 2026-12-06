@@ -146,6 +146,60 @@ const joined = await claudeSession.client.callTool({ name: 'join_course', argume
 note("Claude(CIMD) 403 뒤 다시 승인하고 join_course", joined.structuredContent?.outcome ?? joined);
 assert.ok(!joined.isError, JSON.stringify(joined));
 
+// Every participant tool's answer links the game (user instruction 2026-12-07): structuredContent.url, the text's last line
+// `열기: <url>`, and the page answers 200 for the signed-in participant.
+const linkRows = [];
+// A refusal has no structuredContent (clients check it against the output schema even for errors): its details are the last text block.
+const details = result => result.structuredContent ?? (result.isError ? JSON.parse(result.content.at(-1).text) : {});
+async function linked(tool, result, expected, extra = {}) {
+  const value = details(result), last = (result.content?.[0]?.text ?? '').split('\n').at(-1);
+  if (result.isError) assert.equal(result.structuredContent, undefined, `${tool} 거절에 structuredContent 없음`);
+  assert.equal(value.url, expected, `${tool} url`);
+  assert.equal(last, '열기: ' + expected, `${tool} 열기 줄`);
+  const page = await fetch(expected, { headers: { Cookie: cookie }, redirect: 'manual' });
+  const pages = { url: page.status };
+  for (const [key, address] of Object.entries(extra)) {
+    assert.ok(typeof address === 'string' && address.startsWith(origin + '/'), `${tool} ${key}`);
+    pages[key] = (await fetch(address, { headers: { Cookie: cookie }, redirect: 'manual' })).status;
+  }
+  assert.ok(Object.values(pages).every(status => status === 200), `${tool} ${JSON.stringify(pages)}`);
+  linkRows.push({ tool, url: expected.slice(origin.length), ...Object.fromEntries(Object.entries(extra).map(([key, address]) => [key, address.slice(origin.length, origin.length + 60)])), pages });
+}
+const coursePage = id => `${origin}/runs/${id}`;
+const issued = sql(`SELECT issue_id FROM quest_issues i JOIN program_participations p USING (participation_id) WHERE p.account_id = md5('player')::uuid
+  AND i.state IN ('issued', 'needs_resubmission') AND i.deadline_at >= now()`).split('\n').filter(Boolean);
+await linked('get_current_quest_brief', brief, issued.length === 1 ? `${origin}/quests/${issued[0]}` : origin + '/', { recordUrl: brief.structuredContent.recordUrl });
+await linked('find_courses', found, origin + '/');
+for (const each of found.structuredContent.courses) {
+  assert.equal(each.url, coursePage(each.id));
+  if (each.mapUrl) assert.ok(each.mapUrl.startsWith(origin + '/game-map/index.html?view=3d'), each.mapUrl);
+}
+const mapped = found.structuredContent.courses.find(each => each.mapUrl);
+note('find_courses 코스별 주소', { courses: found.structuredContent.courses.length, withMap: found.structuredContent.courses.filter(each => each.mapUrl).length,
+  mapStatus: mapped ? (await fetch(mapped.mapUrl)).status : null });
+await linked('join_course', joined, coursePage(course.id), { nextUrl: joined.structuredContent.nextUrl, ...(joined.structuredContent.mapUrl && { mapUrl: joined.structuredContent.mapUrl }) });
+const read = await claudeSession.client.callTool({ name: 'get_course', arguments: { courseId: course.id } });
+await linked('get_course', read, coursePage(course.id), { recordUrl: read.structuredContent.recordUrl, ...(read.structuredContent.mapUrl && { mapUrl: read.structuredContent.mapUrl }) });
+const plan = await claudeSession.client.callTool({ name: 'check_plan', arguments: { courseId: course.id, maxMinutes: 90 } });
+await linked('check_plan', plan, coursePage(course.id));
+const areas = await claudeSession.client.callTool({ name: 'find_places', arguments: {} });
+await linked('find_places(지역 목록)', areas, origin + '/');
+const area = areas.structuredContent.areas.toSorted((a, b) => b.places - a.places)[0];
+const places = await claudeSession.client.callTool({ name: 'find_places', arguments: { areaCode: area.areaCode } });
+await linked('find_places(장소)', places, origin + '/', places.structuredContent.places.find(each => each.mapUrl) ? { mapUrl: places.structuredContent.places.find(each => each.mapUrl).mapUrl } : {});
+// The personal course needs course:personal: the participant approves it with joining kept on.
+claude.fresh = true;
+claude.approval = { scopes: ['quest:join', 'course:personal'] };
+const stops = places.structuredContent.places.slice(0, 4).map(each => ({ placeId: each.id }));
+await assert.rejects(claudeSession.client.callTool({ name: 'create_personal_course', arguments: { stops } }), UnauthorizedError);
+await claudeSession.transport.finishAuth(claude.answer.code);
+const made = await claudeSession.client.callTool({ name: 'create_personal_course', arguments: { stops } });
+if (made.isError) await linked(`create_personal_course(${details(made).code})`, made, origin + '/account#my-courses');
+else await linked('create_personal_course', made, coursePage(made.structuredContent.runId), { recordUrl: made.structuredContent.recordUrl });
+const missing = await claudeSession.client.callTool({ name: 'get_course', arguments: { courseId: '00000000-0000-4000-8000-000000000000' } });
+await linked('get_course(UNKNOWN_COURSE)', missing, origin + '/');
+for (const row of linkRows) note('주소 ' + row.tool, row);
+
 // Unknown tool and wrong arguments.
 const unknown = await rpc(claude.saved.access_token, { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'no_such_tool', arguments: {} } }, { 'MCP-Protocol-Version': '2025-11-25' });
 note('없는 도구', unknown.body.error ?? unknown.body.result);

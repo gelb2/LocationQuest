@@ -77,6 +77,16 @@ function settle(tool: string, message: { result?: CallResult; error?: { code?: n
   return { outcome: 'failed', code: 'TOOL_FAILED' }
 }
 
+/**
+ * A refusal's details go as JSON in a last text block instead of structuredContent: clients that check structuredContent against the
+ * tool's output schema do it for error results too (the official SDK client 1.32.2 does), and a refusal does not fit the success schema.
+ */
+function unstructured(result?: CallResult & { structuredContent?: Record<string, unknown> }) {
+  if (!result?.isError || !result.structuredContent) return
+  result.content = [...(result.content ?? []), { type: 'text', text: JSON.stringify(result.structuredContent) }]
+  delete result.structuredContent
+}
+
 /** A tool call's event, kept without arguments or text. Never stops the answer. */
 export async function recordToolEvent(resource: 'participant' | 'operator', actor: TokenActor, tool: string, event: ToolOutcome,
   draftId: string | null = null) {
@@ -111,6 +121,7 @@ export async function serveMcp(request: Request, parsedBody: unknown, build: (se
       message = { jsonrpc: '2.0', id: message.id, error: { code: -32602, message: `Unknown tool: ${tool}` } }
     }
     const event = settle(tool, message, home)
+    unstructured(message.result)
     await after?.(tool, event)
     headers.delete('content-length')
     return new Response(JSON.stringify(message), { status: response.status, headers })
@@ -130,7 +141,7 @@ export function scopeResult(config: McpConfig, id: unknown, scope: string, metad
   return Response.json({
     jsonrpc: '2.0', id: id ?? null,
     result: {
-      isError: true, structuredContent: { code: 'INSUFFICIENT_SCOPE', scope, url }, content: [{ type: 'text', text: description + '\n열기: ' + url }],
+      isError: true, content: [{ type: 'text', text: description + '\n열기: ' + url }, { type: 'text', text: JSON.stringify({ code: 'INSUFFICIENT_SCOPE', scope, url }) }],
       _meta: { 'mcp/www_authenticate': [challenge(config, 'insufficient_scope', scope, description, metadata)] },
     },
   }, { headers: { 'Cache-Control': 'private, no-store' } })

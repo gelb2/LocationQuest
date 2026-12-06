@@ -3,6 +3,7 @@
 an unconfirmed feature) and only the plans within the rules make a course. Repeats, the daily limit, the scope and closing the
 account as well. 정본: [개인 코스](../USER-LLM-CANON.md#개인-코스)"""
 from hashlib import sha256
+from mcp_refusal import shown
 import json
 import math
 import random
@@ -98,7 +99,9 @@ def check_mcp_personal(request, query, origin):
         status, headers, body = request("POST", "/mcp", json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                                                                      "params": {"name": "create_personal_course", "arguments": arguments}}),
                                         Authorization="Bearer " + token, **RPC)
-        return status, {name.lower(): value for name, value in headers.items()}, json.loads(body)
+        parsed = json.loads(body)
+        shown(parsed.get("result"))
+        return status, {name.lower(): value for name, value in headers.items()}, parsed
 
     programs_before = int(query("SELECT count(*) FROM programs"))
     # Three plans an account at most: the daily limit is three, and tool calls are 20 a minute for each account.
@@ -154,7 +157,7 @@ def check_mcp_personal(request, query, origin):
     status, _, body = request("POST", "/mcp", json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                                                           "params": {"name": "join_course", "arguments": {"courseId": owned[0]}}}),
                               Authorization="Bearer " + other, **RPC)
-    assert json.loads(body)["result"]["structuredContent"]["code"] == "UNKNOWN_COURSE"
+    assert shown(json.loads(body)["result"])["structuredContent"]["code"] == "UNKNOWN_COURSE"
     # Closing the account deletes its personal courses and stops their runs.
     query(f"UPDATE accounts SET closed_at = clock_timestamp() WHERE account_id = '{account}'")
     assert query(f"SELECT count(*) FROM personal_courses WHERE account_id = '{account}'") == "0"
