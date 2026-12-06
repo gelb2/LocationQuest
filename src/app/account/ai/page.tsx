@@ -20,7 +20,7 @@ export default async function AiGuide() {
   </section>
   return <section className="sheet ai-guide">
     <h1>AI 앱에 연결하기</h1>
-    <p>Claude나 ChatGPT에 LocationQuest를 연결하면 대화로 코스를 찾고 참가하며, 공개 장소로 나만 보는 코스를 만듭니다. 미션 수락과 사진 제출은 게임에서 합니다.</p>
+    <p>Claude나 ChatGPT에 LocationQuest를 연결하면 대화로 코스를 찾고 참가하며, 공개 장소로 나만 보는 코스를 만들고, 허락하면 미션 수락과 사진 제출도 합니다.</p>
     <AiApps address={config.resource} />
     <h2>연결 주소</h2>
     <CopyAddress address={config.resource} />
@@ -34,11 +34,12 @@ export default async function AiGuide() {
     <h2>AI가 하는 일</h2>
     <ul>
       <li>{scopeNames['quest:read']}, 원하는 시간 안에 코스가 끝나는지 계산</li>
-      <li>{scopeNames['quest:join']} · 연결할 때 허락한 경우. 미션은 받지 않습니다.</li>
+      <li>{scopeNames['quest:join']} · 연결할 때 허락한 경우. 참가만 하고 미션은 받지 않습니다.</li>
       <li>{scopeNames['course:personal']} · 연결할 때 허락한 경우. 하루 3개까지</li>
+      <li>{scopeNames['quest:play']} · 연결할 때 허락한 경우. AI 앱으로 받은 미션은 위치 미확인 수락으로 표시되고, AI 앱으로 낸 사진은 운영자가 확인합니다.</li>
     </ul>
     <h2>게임에서만 하는 일</h2>
-    <p>미션 수락, 사진 찍기와 제출, 장소 건너뛰기는 게임에서 합니다. LocationQuest는 AI에 내 위치와 사진을 보내지 않습니다.</p>
+    <p>장소 건너뛰기는 게임에서 합니다. 위치 확인과 촬영 지점 15m 안 사진의 자동 승인은 게임 카메라로 찍을 때만 합니다. LocationQuest는 AI에 내 위치와 사진을 보내지 않습니다.</p>
     <h2>연결 끊기</h2>
     <p><Link href="/account#ai-connections">내 기록</Link>의 AI 연결에서 <b>끊기</b>를 누르면 그 앱은 다음 요청부터 내 기록을 읽지 못합니다. 30일 동안 쓰지 않은 연결도 끝납니다. AI 앱에 남은 커넥터는 그 앱에서 지웁니다. Claude는 <b>Customize</b> → <b>Connectors</b>에서 커넥터의 메뉴 → <b>Remove</b>입니다.</p>
   </section>
