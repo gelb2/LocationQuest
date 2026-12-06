@@ -35,7 +35,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
   return <section className="sheet operator-sheet narrow">
     <h1>운영 관리</h1>
     {roles.length > 0 && <p>{roles.map(role => operatorRoleLabel[role]).join(' · ')}</p>}
-    {roles.includes('super_admin') && !serviceProvider() && <p role="status">사업자 정보가 없어 위치 이용 동의를 묻지 않습니다. 일반 공개 전에 넣으세요.</p>}
+    {roles.includes('super_admin') && !serviceProvider() && <p role="status">처리방침과 위치 약관이 닫혀 있어 위치 이용 동의를 묻지 않습니다. 일반 공개 전에 사업자 정보 여섯 개와 LOCATIONQUEST_LEGAL_PAGES=on을 넣으세요.</p>}
     {switches.length > 0 && <p role="status" className="state failed">{'지금 ' + switches.join(' · ') + ' · '}<Link href="/admin/settings">운영 스위치</Link></p>}
     {stale && <p role="status" className="state failed">매시 사진 검사가 2시간 넘게 끝까지 실행되지 않았습니다. <Link href="/admin/jobs">예약 작업</Link></p>}
     {tasks.length > 0 && <>

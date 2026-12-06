@@ -1,17 +1,25 @@
 import Link from '@/shared/ui/Link'
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
-import { serviceProvider } from '@/shared/server/provider'
+import { mcpConfig } from '@/features/quest-mcp/web.server'
+import { legalDraft, serviceProvider } from '@/shared/server/provider'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 
-export const metadata = { title: '개인정보 처리방침', description: 'LocationQuest가 저장하는 정보와 보관 기간, 지우는 방법입니다.' }
+// 정본: [개인정보와 위치정보](../../../PRIVACY-CANON.md) · [처리방침 초안](../../../PRIVACY-TERMS-DRAFT.md)
+export async function generateMetadata(): Promise<Metadata> {
+  await connection()
+  return { title: '개인정보 처리방침', description: 'LocationQuest가 저장하는 정보와 보관 기간, 지우는 방법입니다.', ...!serviceProvider() && { robots: { index: false } } }
+}
 
 export default async function Privacy() {
   await connection()
-  const provider = serviceProvider()
+  const provider = serviceProvider() ?? legalDraft()
   if (!provider) notFound()
+  const ai = !!mcpConfig()
   return <article className="sheet">
     <h1>개인정보 처리방침</h1>
+    {!serviceProvider() && <p className="draft" role="note">법률 검토 전 초안입니다. 사업자 정보를 넣고 LOCATIONQUEST_LEGAL_PAGES=on으로 켜기 전에는 운영 주소에서 열리지 않습니다.</p>}
     <p>{provider.name}의 LocationQuest에 {provider.date}부터 적용합니다. 이름, 전화번호, 이메일은 받지 않습니다.</p>
     <h2>저장하는 정보와 보관 기간</h2>
     <ul>
@@ -21,17 +29,20 @@ export default async function Privacy() {
       {webSignInConfig() && <li><strong>SNS 연동</strong> · SNS가 알려 준 계정 번호. 계정을 지울 때까지 보관합니다.</li>}
       <li><strong>사진 확인</strong> · 낸 사진. 사진이나 계정을 지울 때까지 보관합니다. 같은 파일인지 확인하는 값은 지운 뒤에도 남습니다. 휴대폰 점검에서 찍은 사진은 검사한 뒤 바로 지웁니다.</li>
       <li><strong>촬영 지점 확인</strong> · 촬영 지점까지 거리와 위치 오차 30일, 확인한 시각 6개월. 위치 확인에 동의한 사람의 정보만 저장합니다.</li>
+      {ai && <li><strong>AI 앱 연결</strong> · 연결한 앱의 이름과 돌아갈 주소, 허락한 일, 연결하고 끊은 시각. 연결에 쓰는 열쇠는 원래 값을 알 수 없게 바꿔 저장하고 1시간(갱신용은 30일) 뒤 쓸 수 없습니다. AI와 나눈 대화는 받지 않습니다.</li>}
+      {ai && <li><strong>AI로 만든 내 코스</strong> · 고른 장소와 순서, 만든 앱의 이름. 계정을 지우면 코스를 지웁니다.</li>}
       <li><strong>장소 제보</strong> · 장소 이름, 입구 위치와 설명. 계정을 지워도 장소 정보로 남습니다.</li>
       <li><strong>로그인</strong> · 로그인을 유지하는 쿠키 한 개. 마지막으로 미션을 받은 날부터 90일 동안 씁니다. 브라우저에서 쿠키를 막으면 참가할 수 없습니다.</li>
       <li><strong>과도한 요청 차단</strong> · 원래 값을 알 수 없게 바꾼 접속 주소. 2시간 안에 지웁니다.</li>
-      <li><strong>오류 확인</strong> · 오류 종류, 화면 이름, 브라우저 종류, 앱 판본과 시각. 누구의 것인지 저장하지 않고 30일 뒤 지웁니다.</li>
+      <li><strong>오류 확인</strong> · 오류 종류, 화면 이름, 브라우저 종류, 앱 판본과 시각. 누구의 것인지 저장하지 않고 30일 뒤 지웁니다.{ai && ' 거절하거나 실패한 AI 도구 호출은 도구 이름, 사유, 앱과 시각만 1년 보관합니다.'}</li>
       <li><strong>접속 기록</strong> · 접속 시각, 연 화면, 접속 주소와 브라우저 종류. Vercel이 요금제에 따라 1시간에서 30일까지 보관합니다.</li>
+      <li><strong>운영자</strong> · 운영 화면을 연 계정, 화면, 접속 주소와 시각, 운영 로그인 실패. 1년 뒤 지웁니다.</li>
     </ul>
     <p>위치 확인은 동의를 받습니다. 요청 차단과 접속 기록은 서비스를 안전하게 운영하는 데 쓰고(「개인정보 보호법」 제15조 제1항 제6호), 나머지는 미션을 제공하는 데 씁니다(같은 항 제4호).</p>
     <h2>지우는 방법</h2>
-    <p><Link href="/account/data">저장된 내 정보</Link>에서 동의를 거두거나 계정을 지우고, <Link href="/account">내 기록</Link>에서 사진을 지웁니다. 지운 정보는 되살릴 수 없고 복구용 이력과 백업에서는 30일 안에 사라집니다.</p>
+    <p><Link href="/account/data">저장된 내 정보</Link>에서 동의를 거두거나 계정을 지우고, <Link href="/account">내 기록</Link>에서 사진을 지웁니다.{ai && ' AI 앱 연결은 내 기록의 AI 연결에서 끊습니다.'} 지운 정보는 되살릴 수 없고 복구용 이력과 백업에서는 30일 안에 사라집니다.</p>
     <h2>공개하거나 맡기는 정보</h2>
-    <p>순위에는 닉네임이나 가린 이름, 찾은 장소 수를 표시합니다. 겨루기 주소로 함께 참가한 사람에게는 걸린 시간도 표시합니다. 다른 회사에 정보를 제공하지 않습니다.</p>
+    <p>순위에는 닉네임이나 가린 이름, 찾은 장소 수를 표시합니다. 겨루기 주소로 함께 참가한 사람에게는 걸린 시간도 표시합니다.{ai && ' AI 앱을 연결하면 그 앱이 물을 때 허락한 범위에서 누구나 참가하는 코스, 참가한 코스의 찾은 수·건너뛴 수·남은 수, 지금 미션의 장소와 제한 시간을 그 앱에 보냅니다. 그 뒤의 처리는 앱을 운영하는 회사의 처리방침을 따릅니다.'} 그 밖에는 다른 회사에 정보를 제공하지 않습니다.</p>
     <p>정보를 보관하는 서버는 싱가포르에 있습니다. 계약을 이행하려고 맡긴 일이며(「개인정보 보호법」 제28조의8 제1항 제3호), 이용할 때마다 암호화한 통신으로 보내고 위에 적은 기간까지 보관합니다. 원하지 않으면 계정을 지우세요. 그 뒤에는 미션에 참가할 수 없습니다.</p>
     <ul>
       <li><strong>Vercel Inc.</strong> · 웹 서버와 사진 보관. 접속 기록은 미국 등 Vercel이 운영하는 나라에서도 처리합니다. privacy@vercel.com</li>

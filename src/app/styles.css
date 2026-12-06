@@ -18,7 +18,7 @@ h1, h2, h3, p, li, .order { word-break: keep-all; overflow-wrap: anywhere; }
 p { margin: 8px 0 16px; }
 a { color: #245d70; }
 :focus-visible { outline: 2px solid #1f596e; outline-offset: 2px; }
-.top :focus-visible, .shooting :focus-visible, .finish :focus-visible { outline-color: #fac84d; }
+.top :focus-visible, .shooting :focus-visible, .finish :focus-visible, .skip:focus-visible { outline-color: #fac84d; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Frame */
@@ -288,6 +288,8 @@ progress::-moz-progress-bar { background: #fac84d; }
 .collection li:has(.pixels) a { position: relative; }
 .collection .pixels + span::before { content: ""; position: absolute; top: 29px; left: calc(50% - 7px); width: 14px; height: 14px; rotate: 45deg; background: #fac84d; border: 2px solid #172c31; }
 .collection a { display: block; height: 100%; color: #f6f9f6; text-decoration: none; font-size: 0.875rem; line-height: 1.1875rem; }
+/* The ring goes outside the dark frame, onto the page. */
+.collection a:focus-visible { outline-offset: 3px; }
 .collection .still { width: 100%; height: 72px; margin: 0; }
 .collection span { display: block; padding: 6px 8px; }
 .collection .approved a { position: relative; }
@@ -299,7 +301,7 @@ progress::-moz-progress-bar { background: #fac84d; }
 /* Camera */
 .capture { margin-top: 16px; }
 .capture video:not([hidden]), .capture img { display: block; width: 100%; height: auto; max-height: 62vh; object-fit: contain; background: #172c31; }
-.capture:not(.shooting) > [role="status"] { margin: 12px 0 0; padding: 10px 14px; background: #f4e8c9; color: #735114; font-weight: 700; }
+.draft, .capture:not(.shooting) > [role="status"] { margin: 12px 0 0; padding: 10px 14px; background: #f4e8c9; color: #735114; font-weight: 700; }
 .capture .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .shooting {
   position: fixed;

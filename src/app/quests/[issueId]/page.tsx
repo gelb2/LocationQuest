@@ -89,7 +89,7 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     {reward && <ClaimReward awardId={reward.id} points={reward.points} claimed={!fresh} rose={fresh && newGrade(found ?? 0)} complete={!!complete} />}
     {(quest.state === 'failed' || quest.state === 'expired') && <CueOnce id={id + ':' + quest.state} cue={quest.state === 'failed' ? 'fail' : 'timeout'} />}
     {!!found && <Grade done={found} fresh={fresh} />}
-    {canSubmit ? <><p className="back"><a href={'/runs/' + quest.runId}>미션 목록</a></p><SkipPlace issueId={id} /></>
+    {canSubmit ? <><p className="back"><a href={'/runs/' + quest.runId}>코스 보기</a></p><SkipPlace issueId={id} /></>
       : <>{again && !skipped && <ButtonLink href={'/runs/' + quest.runId + '?retry=1'}>한 번 더 하기</ButtonLink>}
         <ButtonLink secondary={again && !skipped} href={'/runs/' + quest.runId}>{complete ? '완주 기록 보기' : '다음 미션 보기'}</ButtonLink>
         {again && skipped && <ButtonLink secondary href={'/runs/' + quest.runId + '?retry=1'}>한 번 더 하기</ButtonLink>}
