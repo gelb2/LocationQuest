@@ -277,7 +277,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | 1,000명 | 30MB(측정) | 약 0.14GB |
 | 1만 명 | 약 0.3GB | 약 1.4GB |
 
-- **늘어나는 방식.** 미션 행은 지우지 않는다. 참가자가 사진을 지우거나 판정 30일 뒤 거리를 지워도 행은 남아 DB는 미션 수에 비례해 는다. 웹 세션은 끝나면 지운다. 다시 찍기와 실패한 접수는 촬영 세션·요청 키 행을 더한다(측정은 한 장씩만 냈다). 1만 명 열은 1,000명 측정을 비례로 늘린 추정이다.
+- **늘어나는 방식.** 미션 행은 지우지 않는다. 참가자가 사진을 지우거나 판정 30일 뒤 거리를 지워도 행은 남아 DB는 미션 수에 비례해 는다. 웹 세션은 끝나면 지운다. 다시 찍기와 실패한 접수는 촬영 세션·요청 키 행을 더한다(측정은 한 장씩만 냈다). 1만 명 행과 40곳 열은 1,000명·8곳 측정을 비례로 늘린 추정이다.
 - **Neon 한도.** 무료는 프로젝트마다 1GB, 계정 전체 20GB이고 유료 저장 단가가 없다. Launch·Scale은 상한 없이 GB-월 0.35달러다. 저장량은 데이터의 논리 크기를 한 시간마다 재고, 되돌리기 기록은 Launch·Scale에서 GB-월 0.20달러로 따로 센다(무료는 6시간·변경 1GB까지). 1.4GB를 Launch에 두면 저장만 월 약 0.5달러이고 되돌리기 기록은 재지 않았다. [Neon 요금제](https://neon.com/docs/introduction/plans)(2026-12-01 갱신) · [사용량 지표](https://neon.com/docs/introduction/usage-metrics)
 - **운영 DB의 지금 크기.** 2026-12-05에 13MB였다([지도 조각 전달](#지도-조각-전달)). 다시 볼 때는 조정자가 기준 폴더에서 읽기 전용 조회를 돌린다: `vercel env run -e production -- sh -c '/opt/homebrew/opt/postgresql@18/bin/psql "$LQ_NEON_DATABASE_URL_UNPOOLED" -XAt -c "SELECT pg_database_size(current_database()), (SELECT count(*) FROM accounts), (SELECT count(*) FROM quest_issues)"'`
 
