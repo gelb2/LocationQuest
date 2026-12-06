@@ -18,10 +18,13 @@ class Scripts(HTMLParser):
 
 def check_operator_headers(request):
     nonce_values = []
+    # The operator site sends a visitor without its sign-in to its own login page, which carries the operator policies.
+    status, headers, _ = request("GET", "/admin")
+    assert status == 307 and {name.lower(): value for name, value in headers.items()}["location"].endswith("/admin/login"), status
     for supplied_policy in ("default-src *", "script-src 'unsafe-inline'"):
-        status, headers, html = request("GET", "/admin", **{"Content-Security-Policy": supplied_policy})
+        status, headers, html = request("GET", "/admin/login", **{"Content-Security-Policy": supplied_policy})
         headers = {name.lower(): value for name, value in headers.items()}
-        assert status == 200 and "운영 관리" in html
+        assert status == 200 and "운영 로그인" in html and "내 기록" not in html
         assert "no-store" in headers["cache-control"]
         assert headers["referrer-policy"] == "same-origin"  # no-referrer sends Origin: null on form POSTs
         assert all(f"{feature}=()" in headers["permissions-policy"] for feature in ("camera", "microphone", "geolocation"))

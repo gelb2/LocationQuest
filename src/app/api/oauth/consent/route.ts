@@ -1,15 +1,17 @@
 import { answerAuthorization, mcpForRequest, readAuthorizationRequest, redirectFacts } from '@/features/quest-mcp/web.server'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
-import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
+import { readOperator, requireActor, requireWriteOrigin } from '@/shared/server/auth'
 
 export const runtime = 'nodejs'
 
-// What the connect screen shows: the client's name, the host its answer goes to and the permission. Needs the game's sign-in.
+// What the connect screen shows: the client's name, the host its answer goes to and the permission. Needs the game's sign-in,
+// or the operator site's for the operator resource.
 export async function GET(request: Request) {
   try {
     const config = mcpForRequest(request)
-    await requireActor()
-    const read = await readAuthorizationRequest(config, new URL(request.url).searchParams)
+    const search = new URL(request.url).searchParams
+    await signedIn(config, search.get('resource'))
+    const read = await readAuthorizationRequest(config, search)
     if ('error' in read) return json({ code: read.error }, 400)
     // The client's name is what it registered or its metadata document says, not checked; the screen shows the redirect host first,
     // warns for unknown hosts, and names the document's host for a metadata document client. The operator resource is its own grant.
@@ -26,7 +28,6 @@ export async function POST(request: Request) {
   try {
     const config = mcpForRequest(request)
     requireWriteOrigin(request)
-    const actor = await requireActor()
     const text = await request.text()
     if (text.length > 8192) throw new HttpError(413, 'REQUEST_TOO_LARGE')
     let body: { query?: unknown; allow?: unknown; scopes?: unknown }
@@ -34,10 +35,23 @@ export async function POST(request: Request) {
     if (typeof body.query !== 'string' || typeof body.allow !== 'boolean') throw new HttpError(400, 'INVALID_REQUEST')
     // `scopes`: the requested permissions the participant left on, when the screen lets joining or personal courses be switched off.
     if (body.scopes !== undefined && (!Array.isArray(body.scopes) || body.scopes.some(scope => typeof scope !== 'string'))) throw new HttpError(400, 'INVALID_REQUEST')
-    const read = await readAuthorizationRequest(config, new URLSearchParams(body.query))
+    const search = new URLSearchParams(body.query)
+    const actor = await signedIn(config, search.get('resource'))
+    const read = await readAuthorizationRequest(config, search)
     if ('error' in read) return json({ code: read.error }, 400)
     return json({ redirect: await answerAuthorization(config, read.request, actor, body.allow, body.scopes as string[] | undefined) })
   } catch (error) {
     return errorResponse(error)
   }
+}
+
+/**
+ * The operator resource is approved from the operator site's sign-in, the participant's resource from the game's. Read before the
+ * request is checked, so nobody signed in makes the server fetch a client's metadata document.
+ */
+async function signedIn(config: ReturnType<typeof mcpForRequest>, resource: string | null) {
+  if (resource !== config.operatorResource) return requireActor()
+  const operator = await readOperator()
+  if (!operator) throw new HttpError(401, 'AUTH_REQUIRED')
+  return operator
 }

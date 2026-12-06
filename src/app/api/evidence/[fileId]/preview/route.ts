@@ -1,15 +1,22 @@
 import { ownedPreview } from '@/entities/evidence/web.server'
-import { errorResponse, requireUuid } from '@/shared/http/response'
-import { requireActor } from '@/shared/server/auth'
+import { errorResponse, HttpError, requireUuid } from '@/shared/http/response'
+import { readActor, readOperator } from '@/shared/server/auth'
 
 export const runtime = 'nodejs'
 
 export async function GET(request: Request, { params }: { params: Promise<{ fileId: string }> }) {
   try {
-    const actor = await requireActor()
-    const { fileId } = await params
+    // A verified photo reviewer on the operator site, or the participant who took the photo.
+    const [operator, actor] = await Promise.all([readOperator(), readActor()])
+    if (!actor && !operator?.operatorVerified) throw new HttpError(401, 'AUTH_REQUIRED')
+    const id = requireUuid((await params).fileId)
     const small = new URL(request.url).searchParams.get('size') === 'small'
-    const bytes = await ownedPreview(actor.accountId, requireUuid(fileId), actor.operatorVerified, small)
+    const bytes = operator?.operatorVerified
+      ? await ownedPreview(operator.accountId, id, true, small).catch(error => {
+        if (actor && error instanceof HttpError && error.status === 404) return ownedPreview(actor.accountId, id, false, small)
+        throw error
+      })
+      : await ownedPreview(actor!.accountId, id, false, small)
     return new Response(new Uint8Array(bytes), { headers: {
       'Content-Type': small ? 'image/webp' : 'image/jpeg',
       'Cache-Control': 'private, no-store',

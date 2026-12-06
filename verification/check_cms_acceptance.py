@@ -1,15 +1,18 @@
-"""CMS acceptance: one pass through the operator work in the order a new team does it, each step through the web with nickname
-sign-in and the authenticator code, each step refused for the roles that do not do it. DELIVERY-CHECKLIST-CMS.md"""
+"""CMS acceptance: one pass through the operator work in the order a new team does it, each step through the operator site with the
+operator account's password and authenticator, each step refused for the roles that do not do it and for a participant's sign-in.
+DELIVERY-CHECKLIST-CMS.md"""
 import base64
 import hashlib
 import hmac
 import json
 import re
+import secrets
 import struct
 import time
 import uuid
 from urllib.parse import quote
 
+from check_operator_accounts import make_operator, new_secret, operator_call, sign_in
 from check_operator_lists import check_operator_lists
 from check_web_oidc import HOST, ORIGIN
 
@@ -22,7 +25,11 @@ def totp(secret, step):
     return str((int.from_bytes(digest[offset:offset + 4], "big") & 0x7fffffff) % 1_000_000).zfill(6)
 
 
-def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, hidden=(), worker_role=None):
+def step():
+    return int(time.time()) // 30
+
+
+def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, hidden=(), worker_role=None, admin=None):
     steps = []
 
     def call(method, path, cookie="", value=None, origin=ORIGIN, raw=None, **headers):
@@ -30,7 +37,7 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
         kind = "image/jpeg" if raw is not None else "application/json"
         status, answer, text = request(method, path, body=body, header_pairs=True, Host=HOST, Origin=origin, Cookie=cookie,
                                        **{"Content-Type": kind, **headers})
-        fresh = next((v.split(";", 1)[0] for k, v in answer if k.lower() == "set-cookie" and v.startswith("__Host-lq-session=")), "")
+        fresh = next((v.split(";", 1)[0] for k, v in answer if k.lower() == "set-cookie" and v.startswith(("__Host-lq-session=", "__Host-lq-admin="))), "")
         return status, text, fresh
 
     def answer(response, expected):
@@ -41,60 +48,52 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     def refused(response, expected=403):
         assert response[0] == expected, (response[0], expected, response[1][:200])
 
-    def step():
-        return int(time.time()) // 30
+    def refused_for(person, response, expected=403):
+        """A participant's sign-in is no operator sign-in: operator APIs answer 401 and operator pages send to /admin/login."""
+        refused(response, (401 if expected == 403 else 307) if person is player else expected)
 
-    # 0. Accounts. A new participant starts anonymously by joining an open program and registers a nickname.
+    # 0. Accounts. The participant starts anonymously by joining an open program and registers a nickname. Operators have accounts
+    # apart from participants: `admin` comes with the migration and its password from the owner's command (check_operator_accounts.py).
     entry = fixture_id("acceptance entry program")
     query(f"INSERT INTO programs (program_id, open_join) VALUES ('{entry}', true)")
-    people = {}
-    for name in ("boss", "place", "editor", "publisher", "reviewer", "player"):
-        cookie = call("POST", f"/api/programs/{entry}/join")[2]
-        assert cookie, name
-        nickname = "인수" + name
-        answer(call("POST", "/api/session/nickname", cookie, {"nickname": nickname, "password": PASSWORD}), 201)
-        people[name] = {"cookie": cookie, "nickname": nickname,
-                        "account": query(f"SELECT account_id FROM account_credentials WHERE nickname = '{nickname}'"),
-                        "secret": base64.b32encode(hashlib.sha256(("acceptance " + name).encode()).digest()[:20]).decode()}
-    boss, place, editor, publisher, reviewer, player = (people[name] for name in ("boss", "place", "editor", "publisher", "reviewer", "player"))
-    operators = [boss, place, editor, publisher, reviewer]
+    cookie = call("POST", f"/api/programs/{entry}/join")[2]
+    assert cookie.startswith("__Host-lq-session=")
+    answer(call("POST", "/api/session/nickname", cookie, {"nickname": "인수player", "password": PASSWORD}), 201)
+    player = {"cookie": cookie, "nickname": "인수player", "account": query("SELECT account_id FROM account_credentials WHERE nickname = '인수player'")}
 
-    # 1. First super administrator: the database owner, once, with the person's enrollment code. The web login cannot.
-    assert query("SELECT count(*) FROM account_roles WHERE role = 'super_admin'") == "0", "Another check left a super administrator"
-    for function in ("grant_first_super_admin(text,text)", "issue_operator_enrollment_by_owner(text,text)"):
-        assert query(f"SELECT has_function_privilege('{web_role}', '{function}', 'EXECUTE')") == "f", function
-    assert query(f"SELECT grant_first_super_admin('{boss['nickname']}', '인수 시험 첫 최고관리자')") == boss["account"]
-    first = query(f"SELECT issue_operator_enrollment_by_owner('{boss['nickname']}', '인수 시험 첫 등록 코드')")
-    refused(call("GET", "/admin/accounts", boss["cookie"]), 404)  # The role alone opens nothing before the authenticator
-
-    def enroll(person, code):
-        answer(call("POST", "/api/session/operator", person["cookie"],
-                    {"code": totp(person["secret"], step()), "secret": person["secret"], "enrollmentCode": code}), 200)
-
-    enroll(boss, first)
+    # 1. The super administrator `admin`: signed in with the password the owner's command set and the authenticator registered at the
+    # first sign-in. The web login cannot set a password.
+    boss = {**admin, "nickname": admin["username"]}
+    assert query(f"SELECT has_function_privilege('{web_role}', 'set_operator_password(text,text,text)', 'EXECUTE')") == "f"
     assert call("GET", "/admin/accounts", boss["cookie"])[0] == 200
-    steps.append("최초 최고관리자 등록·등록 코드·인증 앱")
+    steps.append("최고관리자 admin(적용 명령의 백필·비밀번호 명령·첫 로그인 인증 앱)")
 
-    # 2. Roles, each with a reason and the version read on screen. A role given to a new operator answers with their one code.
-    def grant(person, role, reason):
-        version = answer(call("GET", f"/api/admin/accounts/{person['account']}/roles", boss["cookie"]), 200)["version"]
-        return answer(call("PATCH", f"/api/admin/accounts/{person['account']}/roles", boss["cookie"],
-                           {"role": role, "granted": True, "version": version, "reason": reason}), 200)
-
-    for person, role in ((place, "place_admin"), (editor, "quest_editor"), (publisher, "quest_publisher"), (reviewer, "quest_reviewer")):
-        enroll(person, grant(person, role, f"인수 시험 {role}")["enrollmentCode"])
+    # 2. Operator accounts made in the CMS, each with its role and reason; each operator types the first password and registers the
+    # authenticator at the first sign-in. Nobody else makes accounts or changes roles.
+    oper = operator_call(request)
+    people = {}
+    for name, role in (("place", "place_admin"), ("editor", "quest_editor"), ("publisher", "quest_publisher"), ("reviewer", "quest_reviewer")):
+        password = secrets.token_urlsafe(15)
+        username = "acceptance-" + name
+        account = make_operator(oper, boss["cookie"], username, [role], password, reason=f"인수 시험 {role}")
+        person = {"account": account, "nickname": username, "password": password, "secret": new_secret()}
+        person["cookie"] = sign_in(oper, username, password, person["secret"], enroll=True)
+        people[name] = person
+    place, editor, publisher, reviewer = (people[name] for name in ("place", "editor", "publisher", "reviewer"))
+    operators = [place, editor, publisher, reviewer]
     for person in (place, editor, publisher, reviewer, player):
-        refused(call("PATCH", f"/api/admin/accounts/{player['account']}/roles", person["cookie"],
-                     {"role": "quest_editor", "granted": True, "version": 1, "reason": "역할 없는 부여"}))
-        refused(call("GET", "/admin/accounts", person["cookie"]), 404)
-    # The next day's sign-in: a wrong password is refused and recorded, the right one needs a new authenticator code.
-    refused(call("POST", "/api/session/login", "", {"nickname": place["nickname"], "password": "wrong-password-9"}), 401)
-    status, _, signed_in = call("POST", "/api/session/login", "", {"nickname": place["nickname"], "password": PASSWORD})
+        refused_for(person, call("PATCH", f"/api/admin/accounts/{editor['account']}/roles", person["cookie"],
+                                 {"role": "quest_publisher", "granted": True, "version": 2, "reason": "역할 없는 부여"}))
+        refused_for(person, call("POST", "/api/admin/accounts", person["cookie"], {"username": "made-by-" + person["nickname"][:10]}))
+        refused_for(person, call("GET", "/admin/accounts", person["cookie"]), 404)
+    # The next day's sign-in: a wrong password is refused and recorded; the right one needs a new authenticator code.
+    refused(call("POST", "/api/admin/session", "", {"username": place["nickname"], "password": "wrong-password-9"}), 401)
+    status, _, signed_in = call("POST", "/api/admin/session", "", {"username": place["nickname"], "password": place["password"]})
     assert status == 200 and signed_in
-    refused(call("GET", "/admin/sources", signed_in), 404)
-    answer(call("POST", "/api/session/operator", signed_in, {"code": totp(place["secret"], step() + 1)}), 200)
+    refused(call("GET", "/admin/sources", signed_in), 307)
+    answer(call("POST", "/api/admin/session/code", signed_in, {"code": totp(place["secret"], step() + 1)}), 200)
     place["cookie"] = signed_in
-    steps.append("역할 부여와 새 운영자의 등록 코드, 다시 로그인과 추가 인증")
+    steps.append("CMS에서 역할별 운영자 계정 만들기와 첫 로그인 인증 앱, 다시 로그인과 추가 인증")
 
     # 3. Source files and candidates: the place administrator uploads, reads the original row and approves after a field check.
     area = "acceptance"
@@ -109,7 +108,7 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
                     f"&name={quote('std-acceptance-' + key + '.json')}", person["cookie"], raw=data, **{"Content-Type": "application/json"})
 
     for person in (boss, editor, publisher, reviewer, player):
-        refused(upload(person, parks, "15012890", "parks"))
+        refused_for(person, upload(person, parks, "15012890", "parks"))
     park_snapshot = answer(upload(place, parks, "15012890", "parks"), 201)["snapshotId"]
     library_snapshot = answer(upload(place, library, "15013109", "library"), 201)["snapshotId"]
     assert query(f"SELECT content_sha256 FROM source_snapshots WHERE snapshot_id = '{park_snapshot}'") == hashlib.sha256(parks).hexdigest()
@@ -205,8 +204,8 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     assert f"/admin/submissions/{submission}" in call("GET", "/admin/submissions", reviewer["cookie"])[1]
     review = {"stateVersion": int(version), "decision": "approved", "reason": "인수 시험 표지판 전체 확인"}
     for person in (boss, place, editor, publisher, player):
-        refused(call("POST", f"/api/admin/submissions/{submission}/review", person["cookie"], review, **{"Idempotency-Key": "acceptance-review"}))
-        refused(call("GET", f"/admin/submissions/{submission}", person["cookie"]), 404)
+        refused_for(person, call("POST", f"/api/admin/submissions/{submission}/review", person["cookie"], review, **{"Idempotency-Key": "acceptance-review"}))
+        refused_for(person, call("GET", f"/admin/submissions/{submission}", person["cookie"]), 404)
     answer(call("POST", f"/api/admin/submissions/{submission}/review", reviewer["cookie"], review, **{"Idempotency-Key": "acceptance-review"}), 201)
     seen = answer(call("GET", path, player["cookie"]), 200)
     assert seen["state"] == "approved" and seen["reviewReason"] == review["reason"], seen
@@ -216,7 +215,7 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     seoul = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
     report_path = f"/api/admin/reports/program?programId={program}&from={seoul}&to={seoul}"
     for person in (place, editor, reviewer, player):
-        refused(call("GET", report_path, person["cookie"]))
+        refused_for(person, call("GET", report_path, person["cookie"]))
     report = answer(call("GET", report_path, publisher["cookie"]), 200)
     assert report["registered"] == 1 and report["totals"]["issued"] == 1 and report["totals"]["approved"] == 1, report
     text = json.dumps(report, ensure_ascii=False)
@@ -231,11 +230,11 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
         return answer(call("GET", "/api/admin/audit" + arguments, boss["cookie"]), 200)["rows"]
 
     for person in (place, editor, publisher, reviewer, player):
-        refused(call("GET", "/api/admin/audit", person["cookie"]))
-        refused(call("GET", "/admin/audit", person["cookie"]), 404)
+        refused_for(person, call("GET", "/api/admin/audit", person["cookie"]))
+        refused_for(person, call("GET", "/admin/audit", person["cookie"]), 404)
     expected = {
         "role": (editor["nickname"], lambda row: row["detail"] == "quest_editor" and row["actorName"] == boss["nickname"]),
-        "enrollment": (reviewer["nickname"], lambda row: row["actorName"] == boss["nickname"]),
+        "account": (reviewer["nickname"], lambda row: row["detail"] == "created" and row["actorName"] == boss["nickname"]),
         "candidate": (place["nickname"], lambda row: row["subject"] == "인수 시험 소공원" and row["reason"] == "12월 6일 현장 확인"),
         "place": (place["nickname"], lambda row: row["reason"] == "인수 시험 공사 끝"),
         "publish": (publisher["nickname"], lambda row: row["subject"] == "인수 시험 코스"),
@@ -257,7 +256,7 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
 
     revision = int(query("SELECT revision FROM operations_settings"))
     for person in (place, editor, publisher, reviewer, player):
-        refused(switch(person, revision, "권한 없는 정지", issuancePaused=True))
+        refused_for(person, switch(person, revision, "권한 없는 정지", issuancePaused=True))
     assert answer(switch(boss, revision, "인수 시험 전체 정지", issuancePaused=True), 200)["outcome"] == "changed"
     next_offer = answer(call("GET", gameplay, player["cookie"]), 200)
     assert next_offer["outcome"] == "offer", next_offer
@@ -271,7 +270,7 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
 
     # 11. The system check: names and formats of the server settings, never their values; the web login's database powers.
     for person in (place, editor, publisher, reviewer, player):
-        refused(call("GET", "/admin/system", person["cookie"]), 404)
+        refused_for(person, call("GET", "/admin/system", person["cookie"]), 404)
 
     def system():
         status, text, _ = call("GET", "/admin/system", boss["cookie"])

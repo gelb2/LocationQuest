@@ -21,7 +21,7 @@ const errors: Record<string, string> = {
   FEATURE_DECIDED: '이미 확인 결과가 저장된 특징입니다. 새로고침하세요.',
   FEATURE_EXISTS: '이미 있는 특징입니다.',
   PHOTO_REQUIRED: '사진을 찍은 뒤 저장하세요.',
-  BLANK_PHOTO: '렌즈가 가려진 것 같습니다. 다시 찍으세요.',
+  BLANK_PHOTO: '사진 전체가 한 가지 색입니다. 렌즈를 가리지 말고 다시 찍으세요.',
   UNSUPPORTED_MEDIA: '사진을 읽지 못했습니다. 다시 찍으세요.',
   BODY_TOO_LARGE: '사진이 4MB보다 큽니다. 다시 찍으세요.',
   STORAGE_UNAVAILABLE: '사진 저장소에 연결하지 못했습니다. 잠시 뒤 다시 누르세요.',

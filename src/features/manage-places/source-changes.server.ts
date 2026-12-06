@@ -32,8 +32,8 @@ export async function featureChanges(snapshotId: string): Promise<FeatureChange[
          used.kind = 'facility' AND fresh.record IS NOT NULL
            AND EXISTS (SELECT 1 FROM unnest(old.labels) label WHERE substring(label FROM '^안에서 (.+)[이가] 보이게$') = used.value)
            AND NOT EXISTS (SELECT 1 FROM unnest(fresh.labels) label WHERE substring(label FROM '^안에서 (.+)[이가] 보이게$') = used.value) AS facility_gone,
-         (SELECT jsonb_build_object('at', r.decided_at, 'by', coalesce(n.nickname, r.decided_by::text)) FROM place_feature_rechecks r
-            LEFT JOIN account_credentials n ON n.account_id = r.decided_by WHERE r.feature_id = used.feature_id AND r.snapshot_id = snap.snapshot_id) AS marked
+         (SELECT jsonb_build_object('at', r.decided_at, 'by', coalesce(account_name(r.decided_by), r.decided_by::text)) FROM place_feature_rechecks r
+            WHERE r.feature_id = used.feature_id AND r.snapshot_id = snap.snapshot_id) AS marked
        FROM used CROSS JOIN snap
        LEFT JOIN place_candidates old ON old.snapshot_id = snap.previous_snapshot_id AND old.record = used.record
        LEFT JOIN place_candidates fresh ON fresh.snapshot_id = snap.snapshot_id AND fresh.record = used.record)

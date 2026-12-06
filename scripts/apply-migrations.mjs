@@ -267,5 +267,9 @@ async function apply(client) {
   const { rows: [{ closed }] } = await client.query('SELECT now() = statement_timestamp() AS closed');
   if (done !== expect || !closed) throw new Error(`실행 권한을 끝까지 적용하지 못했습니다 (${done}).`);
   console.log('실행 권한 적용');
+  // The super administrator `admin`, without a password, from 055 on. Calling it again changes nothing. OPERATOR-SECURITY-CANON.md#최고관리자-계정
+  const { rows: [{ admin }] } = await client.query('SELECT ensure_admin_operator() AS admin');
+  console.log({ created: '최고관리자 admin을 비밀번호 없이 만들었습니다', granted: '최고관리자 admin에 최고관리자 역할을 줬습니다',
+    exists: '최고관리자 admin이 있습니다' }[admin]);
   await report(client, '적용 후');
 }

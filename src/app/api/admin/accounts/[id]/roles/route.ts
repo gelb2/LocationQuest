@@ -9,7 +9,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   try {
     const actor = await requireOperatorActor()
     if (!await hasRole(actor.accountId, 'super_admin')) throw new HttpError(403, 'SUPER_ADMIN_REQUIRED')
-    return json(await readOperatorAccount(actor.accountId, requireUuid((await params).id)))
+    const account = await readOperatorAccount(actor.accountId, requireUuid((await params).id))
+    if (!account) throw new HttpError(404, 'NOT_FOUND')
+    return json(account)
   } catch (error) {
     return errorResponse(error)
   }

@@ -161,7 +161,7 @@ def check_photo_reuse(request, query, cookie):
         assert status == 200
         assert (notice in html) == expected, f"Photo reuse notice expected={expected} for {page}"
         assert '<option value="approved"' in html
-    assert request("GET", duplicate)[0] == 404
+    assert request("GET", duplicate)[0] == 307  # Without the operator sign-in: to /admin/login
     print("운영 심사에서 같은 프로그램의 이전 검사 완료 파일과 일치할 때 중복 표시를 확인했습니다.")
 
 
@@ -647,8 +647,9 @@ def verify(port):
             from check_mcp_draft_review import check_mcp_draft_review; check_mcp_draft_review(request, query, origin, cookie, fixture_id)
             from check_program_invites import check_program_invites; check_program_invites(request, query, origin, cookie, fixture_id)
             from check_program_reports import check_program_reports; check_program_reports(request, query, origin, cookie, fixture_id)
-            from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE)
-            from check_cms_acceptance import check_cms_acceptance; check_cms_acceptance(request, query, fixture_id, WEB_ROLE, inspect_oidc_photo, test_photo(1300), [app_env[k] for k in ("LOCATIONQUEST_OPERATOR_KEY", "LOCATIONQUEST_OFFER_KEY", "LOCATIONQUEST_OIDC_CLIENT_SECRET", "LOCATIONQUEST_OIDC_COOKIE_KEY", "LOCATIONQUEST_LOCAL_SECRET", "DATABASE_URL")], WORKER_ROLE)
+            from check_operator_accounts import check_operator_login; admin = check_operator_login(request, query, guarded_node, owner_env, fixture_id)
+            from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE, admin, guarded_node, owner_env)
+            from check_cms_acceptance import check_cms_acceptance; check_cms_acceptance(request, query, fixture_id, WEB_ROLE, inspect_oidc_photo, test_photo(1300), [app_env[k] for k in ("LOCATIONQUEST_OPERATOR_KEY", "LOCATIONQUEST_OFFER_KEY", "LOCATIONQUEST_OIDC_CLIENT_SECRET", "LOCATIONQUEST_OIDC_COOKIE_KEY", "LOCATIONQUEST_LOCAL_SECRET", "DATABASE_URL")], WORKER_ROLE, admin)
             from check_hosted_server import check_hosted_server; check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, app_log.with_name("hosted-server.log"))
             if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1": subprocess.run(["node", "verification/check-sign-out.mjs", str(port), fixture_id("acceptance entry program")], cwd=ROOT, check=True, timeout=60)
             query("DELETE FROM participant_web_sessions")
@@ -689,6 +690,7 @@ if __name__ == "__main__":
         port = listener.getsockname()[1]
     check_team_release()
     check_migration_tool()
+    from check_operator_accounts import check_operator_migration; check_operator_migration()
     check_team_artifacts(browser=os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1")
     from check_team_queue import check_team_queue; check_team_queue()
     subprocess.run(["node", "verification/check-machine-lock.mjs"], cwd=ROOT, check=True, timeout=60)

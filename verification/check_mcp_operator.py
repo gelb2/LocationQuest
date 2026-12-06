@@ -44,8 +44,8 @@ def check_mcp_operator(request, query, origin, player, cookie):
     def editor(roles=("quest_editor",), ready=True, client_id=None, ends="12 hours"):
         account = query("INSERT INTO accounts DEFAULT VALUES RETURNING account_id")
         made["accounts"].append(account)
-        query(f"""INSERT INTO account_credentials (account_id, nickname, password_hash, recovery_digest, totp_sealed)
-                  VALUES ('{account}', 'op{account[:8]}', 'fixture', '\\x{digest(account)}', {"'sealed-fixture'" if ready else 'NULL'})""")
+        query(f"""INSERT INTO operator_accounts (account_id, username, totp_sealed)
+                  VALUES ('{account}', 'op{account[:8]}', {"'sealed-fixture'" if ready else 'NULL'})""")
         for role in roles:
             query(f"INSERT INTO account_roles VALUES ('{account}', '{role}')")
         token = "lqa_" + token_urlsafe(32)
@@ -103,8 +103,8 @@ def check_mcp_operator(request, query, origin, player, cookie):
         # 2. Connecting needs an editorial role and a registered authenticator app; the grant ends 12 hours after approval and
         # neither a new access token nor a refresh moves it.
         roles_before = query(f"SELECT coalesce(string_agg(role, ',' ORDER BY role), '') FROM account_roles WHERE account_id = '{player}'")
-        had_credentials = query(f"SELECT count(*) FROM account_credentials WHERE account_id = '{player}'") == "1"
-        sealed_before = query(f"SELECT coalesce(totp_sealed, '') FROM account_credentials WHERE account_id = '{player}'") if had_credentials else ""
+        had_credentials = query(f"SELECT count(*) FROM operator_accounts WHERE account_id = '{player}'") == "1"
+        sealed_before = query(f"SELECT coalesce(totp_sealed, '') FROM operator_accounts WHERE account_id = '{player}'") if had_credentials else ""
         query(f"DELETE FROM account_roles WHERE account_id = '{player}' AND role IN ('quest_editor', 'quest_publisher')")
 
         def consent(query_string, allow=True):
@@ -113,13 +113,12 @@ def check_mcp_operator(request, query, origin, player, cookie):
             return status, json.loads(body)
 
         assert consent(ask(app, CLAUDE)) == (403, {"code": "QUEST_OPERATOR_REQUIRED"})
-        if not had_credentials:
-            query(f"""INSERT INTO account_credentials (account_id, nickname, password_hash, recovery_digest)
-                      VALUES ('{player}', 'pl{token_urlsafe(6)[:8]}', 'fixture', '\\x{digest(player)}')""")
-        query(f"UPDATE account_credentials SET totp_sealed = NULL WHERE account_id = '{player}'")
+        if not had_credentials:  # The local test sign-in stands for an operator account too
+            query(f"INSERT INTO operator_accounts (account_id, username) VALUES ('{player}', 'pl{digest(player)[:8]}')")
+        query(f"UPDATE operator_accounts SET totp_sealed = NULL WHERE account_id = '{player}'")
         query(f"INSERT INTO account_roles VALUES ('{player}', 'quest_editor') ON CONFLICT DO NOTHING")
         assert consent(ask(app, CLAUDE)) == (403, {"code": "QUEST_OPERATOR_REQUIRED"})  # no authenticator app
-        query(f"UPDATE account_credentials SET totp_sealed = 'sealed-fixture' WHERE account_id = '{player}'")
+        query(f"UPDATE operator_accounts SET totp_sealed = 'sealed-fixture' WHERE account_id = '{player}'")
         assert consent(ask(app, CLAUDE), allow=False)[1]["redirect"].startswith(CLAUDE + "?error=access_denied")
         status, answer = consent(ask(app, CLAUDE))
         assert status == 200 and answer["redirect"].startswith(CLAUDE + "?code="), answer
@@ -259,9 +258,9 @@ def check_mcp_operator(request, query, origin, player, cookie):
         assert rpc(fourth["token"], "tools/list")[:3:2] == (403, {"code": "QUEST_OPERATOR_REQUIRED"})
         query(f"INSERT INTO account_roles VALUES ('{fourth['account']}', 'quest_editor')")
         assert rpc(fourth["token"], "tools/list")[0] == 200
-        query(f"UPDATE account_credentials SET totp_sealed = NULL WHERE account_id = '{fourth['account']}'")
+        query(f"UPDATE operator_accounts SET totp_sealed = NULL WHERE account_id = '{fourth['account']}'")
         assert rpc(fourth["token"], "tools/list")[0] == 403
-        query(f"UPDATE account_credentials SET totp_sealed = 'sealed-fixture' WHERE account_id = '{fourth['account']}'")
+        query(f"UPDATE operator_accounts SET totp_sealed = 'sealed-fixture' WHERE account_id = '{fourth['account']}'")
         query(f"UPDATE accounts SET closed_at = clock_timestamp() WHERE account_id = '{fourth['account']}'")
         assert rpc(fourth["token"], "tools/list")[0] == 401
         ended = editor(ends="-1 second")
@@ -288,7 +287,7 @@ def check_mcp_operator(request, query, origin, player, cookie):
                     OR client_id = ANY (ARRAY[{", ".join(f"'{each}'" for each in made["clients"])}]::text[]);""")
         if made["accounts"]:
             listed = ", ".join(f"'{account}'" for account in made["accounts"])
-            query(f"DELETE FROM account_roles WHERE account_id IN ({listed}); DELETE FROM account_credentials WHERE account_id IN ({listed})")
+            query(f"DELETE FROM account_roles WHERE account_id IN ({listed}); DELETE FROM operator_accounts WHERE account_id IN ({listed})")
         query("DELETE FROM mcp_clients WHERE client_id = ANY (ARRAY[" + ", ".join(f"'{each}'" for each in made["clients"]) + "]::text[])")
         if "roles_before" in locals():
             query(f"DELETE FROM account_roles WHERE account_id = '{player}' AND role IN ('quest_editor', 'quest_publisher')")
@@ -296,9 +295,9 @@ def check_mcp_operator(request, query, origin, player, cookie):
                 query(f"INSERT INTO account_roles VALUES ('{player}', '{role}') ON CONFLICT DO NOTHING")
             if had_credentials:
                 previous = f"$sealed${sealed_before}$sealed$" if sealed_before else "NULL"
-                query(f"UPDATE account_credentials SET totp_sealed = {previous} WHERE account_id = '{player}'")
+                query(f"UPDATE operator_accounts SET totp_sealed = {previous} WHERE account_id = '{player}'")
             else:
-                query(f"DELETE FROM account_credentials WHERE account_id = '{player}'")
+                query(f"DELETE FROM operator_accounts WHERE account_id = '{player}'")
     print("운영 MCP: 보호 리소스 문서(cms:draft), 루프백 클라이언트 거절과 claude.ai·메타데이터 문서 클라이언트 승인, 편집 역할·인증 앱 없는 승인 거절, "
           "연결 12시간 끝(갱신으로 늘지 않음), 도구 다섯 개의 출력 스키마와 권한 표시, CMS와 같은 미리보기 해시, 없는 ID·확인 안 한 특징·다른 지역 거절, "
           "저장 직전 재검사(미리보기 뒤 멈춘 장소는 저장 안 함), 같은 초안 한 번만, 호출마다 역할·인증 앱·계정·연결 끝 확인, 게시 권한만으로는 저장 거절, "

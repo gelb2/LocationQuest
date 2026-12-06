@@ -69,7 +69,7 @@ export function inviteDigest(code: string) {
 export async function listInvites() {
   const { rows } = await db().query<ProgramInvite>(
     `SELECT invite_id AS id, program_id AS "programId", max_uses AS "maxUses", used_count AS "usedCount", expires_at AS "expiresAt",
-       created_at AS "createdAt", coalesce((SELECT nickname FROM account_credentials WHERE account_id = created_by), created_by::text) AS "createdBy",
+       created_at AS "createdAt", coalesce(account_name(created_by), created_by::text) AS "createdBy",
        revoked_at AS "revokedAt", revoke_reason AS "revokeReason"
      FROM program_invites ORDER BY created_at DESC, invite_id LIMIT 50`)
   return rows

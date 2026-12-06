@@ -8,7 +8,10 @@ export const runtime = 'nodejs'
 export async function GET(request: Request) {
   try {
     const config = mcpForRequest(request)
-    const location = config.origin + '/account/connect?' + new URL(request.url).searchParams.toString()
+    // The operator resource is approved on the operator site, with its own sign-in.
+    const search = new URL(request.url).searchParams
+    const screen = search.get('resource') === config.operatorResource ? '/admin/connect?' : '/account/connect?'
+    const location = config.origin + screen + search.toString()
     return new Response(null, { status: 303, headers: { Location: location, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
   } catch (error) {
     return errorResponse(error)
