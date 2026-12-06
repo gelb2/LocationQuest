@@ -565,6 +565,7 @@ def verify(port):
                 subprocess.run(["node", "--no-warnings", "verification/check-help-and-errors.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=90)
                 subprocess.run(["node", "verification/check-taps.mjs", origin], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 subprocess.run(["node", "verification/check-a11y.mjs", origin, fixture_id("morning"), issue], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=180)
+                subprocess.run(["node", "verification/check-a11y.mjs", origin, fixture_id("morning"), issue, "webkit"], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=180)
                 subprocess.run(["node", "--conditions=react-server", "--experimental-strip-types", "--no-warnings", "verification/check-legal-pages.mjs"], cwd=ROOT, check=True, timeout=30)
                 subprocess.run(["node", "verification/check-sound.mjs"], cwd=ROOT, check=True, timeout=90)
                 subprocess.run(["node", "verification/check-page-policies.mjs", origin], cwd=ROOT, check=True, timeout=300)
