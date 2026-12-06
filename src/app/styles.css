@@ -413,6 +413,9 @@ summary { min-height: 48px; padding-block: 11px; }
 .photo-board a { min-height: 44px; padding-inline: 10px; display: inline-flex; align-items: center; }
 .board-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; margin-inline: -24px; padding: 12px 24px calc(12px + env(safe-area-inset-bottom)); background: #e8efeb; border-block-start: 1px solid #748176; }
 .board-actions button { flex: 1 1 8rem; }
+.board-actions p { flex: 1 1 100%; margin: 0; }
+/* The bar sticks over the list; a photo brought into view by the keyboard stops above it. */
+.photo-board li { scroll-margin-bottom: 180px; }
 .outdated { margin-block: 12px; padding: 12px 16px; border-inline-start: 4px solid #8c2830; background: #f7dddd; }
 .outdated p { margin: 0 0 12px; }
 

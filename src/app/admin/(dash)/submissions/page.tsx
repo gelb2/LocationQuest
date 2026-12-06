@@ -15,7 +15,7 @@ export default async function ReviewQueuePage() {
   return <section className="sheet operator-sheet">
     <h1>사진 심사</h1>
     {photos.length ? <PhotoBoard photos={photos.map(photo => ({ id: photo.id, version: photo.version, place: photo.place, action: photo.action,
-      fileId: photo.inspection === 'ready' ? photo.fileId : null,
+      fileId: photo.inspection === 'ready' ? photo.fileId : null, inspection: photo.inspection,
       note: [photo.hold && holds[photo.hold], checks[photo.inspection], photo.distance === null ? '촬영 위치 없음' : `촬영 지점에서 ${Math.round(photo.distance)}m`,
         formatQuestTime(photo.acceptedAt.toISOString())].filter(Boolean).join(' · ') }))} /> : <p>심사할 사진이 없습니다.</p>}
     <p className="back"><Link href="/admin/submissions/decided">지난 판정</Link></p>
