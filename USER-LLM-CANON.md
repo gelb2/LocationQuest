@@ -49,7 +49,7 @@
 - **웹 주소.** 2026-12-07 사용자 지시("mcp에서 응답 날아오면 무조건 웹링크 열게 링크 첨부하게 해")로 모든 도구 답의 `structuredContent`에 `url`을, 글 답의 마지막 줄에 `열기: <주소>`를 붙이고 도구 설명마다 답할 때 url을 링크로 보이라고 적는다. 코스는 코스 화면(`/runs/<코스>`)과 기록된 코스의 3D 지도(`mapUrl`, 코스 화면과 같은 링크), 진행 중 미션은 미션 화면(`/quests/<미션>`)이고 없으면 첫 화면, 참가는 코스 화면(`nextUrl`, 코스 이름 아래에서 다음 미션을 받는다), 개인 코스는 만든 코스와 `내 기록`의 `내 코스`, 내 진행은 `/account`(`recordUrl`), 장소는 3D 지도다. 운영 도구는 `/admin/places`·`/admin/places/<장소>`·`/admin/places/checks`·`/admin/quests/compose`·`/admin/quests/<초안>`이다. 거절·실패 답과 ChatGPT용 재승인 결과도 주소를 담고, 401·403 본문은 `/account/ai`와 `/signup`(운영은 `/admin/connect`)을 담는다.
 - **값.** 도구가 돌려주는 장소 수·거리·예상 시간·난이도·테마와 게임 주소는 [코스 사실](#코스-사실과-게임-주소)의 값이다. AI가 보낸 이름·숫자는 쓰지 않고 ID로만 받는다. 없는 ID나 규칙 위반은 `UNKNOWN_COURSE`·`UNKNOWN_PLACE`·`UNVERIFIED_FEATURE`·`RULE_FAILED`를 도구 실행 오류(`isError: true`)로 돌려주고 아무것도 쓰지 않는다.
 - **운영 MCP.** 연결 조건, 도구, 저장 직전 재검사와 기록은 [운영 MCP](#운영-mcp)에 있다. 게시·발급 중지·사진 판정·권한 변경 도구는 없다.
-- **호출 상한.** 읽기 도구는 계정마다 1분에 20번이다. `check_plan`·`preview_draft`는 시간당 60번, `join_course`는 미션 수락과 같은 시간당 200번을 함께 쓴다.
+- **호출 상한.** 도구 호출은 계정마다 `mcp_read`, `check_plan`·`create_personal_course`·`submit_photo`는 함께 `mcp_plan`, `join_course`·`accept_mission`은 미션 수락과 같은 `accept`를 센다. 값은 [요청 상한](WEB-ARCHITECTURE-CANON.md#요청-상한)에 있다.
 - **답의 모양과 길이.** 도구마다 `outputSchema`가 있고 SDK가 성공한 답을 그 스키마로 검사한다. DB에서 온 이름·문구는 스키마의 길이(코스·장소 이름 120자, 특징 값 60자 등)로 자른다. 입력 문자열과 배열에도 상한이 있고, 한 호출의 인수는 200개 원소까지다.
 - **오류와 기록.** 도구 안에서 예상하지 못한 오류가 나면 DB 문구 대신 `도구를 지금 실행하지 못했습니다. 잠시 뒤 다시 부르세요.`와 `TOOL_FAILED`를 돌려주고 서버 기록에 도구 이름과 문구를 남긴다. 참가자 리소스의 거절·실패는 `mcp_tool_events`에 도구·결과·코드·클라이언트만 남기고 계정은 남기지 않는다. 보관 기간은 [개인정보 정본](PRIVACY-CANON.md#저장-항목)을 따른다. 2026-12-07부터 성공을 포함한 모든 호출을 계정·연결 앱·인수 요약과 함께 90일 남긴다([AI 사용 기록](#ai-사용-기록)). [마이그레이션 051](db/migrations/051_mcp_operator.sql)
 - **ChatGPT의 권한 요청.** ChatGPT는 HTTP 상태가 아니라 도구 결과의 `_meta["mcp/www_authenticate"]`로 다시 연결을 요청한다. 돌아갈 주소가 모두 `chatgpt.com`인 클라이언트가 권한이 모자란 도구를 부르면 200 응답의 오류 결과에 `Bearer resource_metadata=…, scope="…", error="insufficient_scope", error_description="…"`를 담는다. 다른 앱은 403과 `WWW-Authenticate`다. 도구마다 `_meta.securitySchemes`(`oauth2`와 필요한 권한)를 단다. [ChatGPT 인가](https://developers.openai.com/apps-sdk/build/auth)
@@ -102,7 +102,7 @@
 - **저장 직전 재검사.** `save_draft`는 미리보기 해시를 믿지 않는다. 저장 트랜잭션 안에서 `quest_editor` 역할을 잠그고 판본·제한 시간·검사를 처음부터 다시 한 뒤 통과한 것만 출처 `assist-mcp`와 클라이언트 이름으로 저장한다. 미리보기 뒤에 장소가 멈추면 저장하지 않는다. 같은 `draftId`에 같은 내용이면 `existing`, 다른 내용이면 `DRAFT_EXISTS`다. 게시 권한만 있는 계정은 미리보기는 되고 저장은 `QUEST_OPERATOR_REQUIRED`다.
 - **거절.** `UNKNOWN_PROGRAM`, `UNKNOWN_PLACE`(공개 판본이 없는 ID), `UNKNOWN_ENTRANCE`(그 장소의 검수 입구가 아님), `UNKNOWN_TEMPLATE`(쓰지 않는 양식), `RULE_FAILED`와 검증기의 `blockers`(멈춘 장소, 다른 지역, 현장 확인 전 특징 등), `DRAFT_EXISTS`. 모두 `rejected`와 다음에 할 일 한 줄을 담고 아무것도 쓰지 않는다.
 - **기록.** 운영 리소스의 모든 도구 호출을 `mcp_tool_events`에 도구·결과·코드와 연결(`grant_id`)·클라이언트·계정으로 남긴다. 저장한 초안은 그 행을 저장과 같은 트랜잭션에 쓰고 초안 ID를 함께 남긴다. 인수와 대화 문장은 남기지 않는다.
-- **호출 상한.** 계정마다 도구 호출 1분에 20번, `preview_draft`·`save_draft`는 함께 시간당 60번이다.
+- **호출 상한.** 계정마다 도구 호출은 `mcp_read`, `preview_draft`·`save_draft`는 함께 `mcp_plan`을 센다. 값은 [요청 상한](WEB-ARCHITECTURE-CANON.md#요청-상한)에 있다.
 - **요금.** 운영자는 자기 AI 앱의 요금제를 쓴다. 운영 MCP에서 서버는 LLM을 부르지 않는다.
 
 ## 연결 화면과 내 기록
@@ -140,7 +140,7 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 - **확인.** MCP 요청마다 토큰의 리소스·만료·연결(운영 연결은 12시간 끝까지)·계정을 DB에서 확인한다. 저장해 둔 결과를 쓰지 않으므로 철회와 끊기는 다음 요청부터 적용된다. 참가자 리소스는 [권한과 도구](#권한과-도구)의 조합, 운영 리소스는 `cms:draft` 하나만 받는다. 토큰 요청에 `resource`가 없으면 그 연결의 리소스를 쓴다(RFC 8707). `resource`는 주소로 읽어 비교하므로 스킴·호스트의 대소문자는 달라도 같은 리소스다.
 - **브라우저로 연 주소.** `GET /mcp`·`/mcp/operator`에 `Accept`가 `text/html`을 담고 `text/event-stream`이 없으면 303으로 `/account/ai`·`/admin/connect`에 보낸다. 그 밖의 GET은 405와 JSON-RPC 오류(`application/json`)다.
 - **Origin.** MCP 요청의 `Origin`은 없거나 게임 주소, `https://claude.ai`, `https://claude.com`, `https://chatgpt.com`이어야 하고 그 밖은 403이다. 두 회사 문서는 서버 쪽 호출에 `Origin`을 붙이는지 적지 않는다. 이 주소들에서 와도 토큰이 없으면 401이고, 다른 호스트로 온 요청은 MCP가 꺼진 것처럼 404라 DNS 재바인딩을 막는다.
-- **호출 상한.** 도구 호출은 계정마다 1분에 20번이고, `check_plan`은 시간당 60번, `join_course`는 미션 수락과 같은 시간당 200번을 함께 센다. 서버 프로세스가 여럿이어도 DB의 같은 칸에서 센다. 클라이언트 등록은 통신망마다 시간당 300번, 토큰 요청은 클라이언트마다 시간당 3,000번이다([같은 통신망의 상한](INFRASTRUCTURE-MIGRATION-CANON.md#같은-통신망의-상한)).
+- **호출 상한.** 도구 호출은 [권한과 도구](#권한과-도구)의 상한을 센다. 서버 프로세스가 여럿이어도 DB의 같은 칸에서 센다. 클라이언트 등록은 `mcp_client`, 토큰 요청은 `mcp_token`, MCP 경로의 401은 `mcp_unauthorized`다. 값은 [요청 상한](WEB-ARCHITECTURE-CANON.md#요청-상한)에 있고, 같은 나가는 주소를 함께 쓰는 AI 앱 사용자를 고려한 이유는 [같은 통신망의 상한](INFRASTRUCTURE-MIGRATION-CANON.md#같은-통신망의-상한)에 있다.
 - **연결 화면.** [연결 화면](#연결-화면과-내-기록) `/account/connect`는 질의를 그대로 `GET /api/oauth/consent?<질의>`에 보내 `{ client, redirectHost, scopes }`를 받아 보여 주고, 연결·거절을 `POST /api/oauth/consent`에 `{ query: "<질의>", allow: true|false }`로 보낸 뒤 돌려받은 `redirect`로 이동한다. 돌아갈 주소의 호스트를 크게 보여 준다. 로그인하지 않았으면 401이다.
 
 [MCP 검사](verification/check_mcp_lab.py)는 일회용 앱에서 발견 문서, 등록 주소 검사, 승인·거절, PKCE와 코드 재사용, 갱신 회전과 재사용, 호스트 철회와 게임에서 끊기, 만료·닫은 계정·추가 권한, 헤더 밖 토큰과 게임 API 재사용, 공식 SDK 조회, 호출 상한, 해시만 저장과 로그 미노출, 게임 DB 쓰기 0건을 확인한다.
@@ -161,7 +161,7 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 - **동의 전 되돌려 보내지 않는다(H1).** `/api/oauth/authorize`는 늘 같은 질의로 연결 화면에 보낸다. 모르는 클라이언트·주소를 포함한 모든 잘못은 연결 화면에 보이고(`GET /api/oauth/consent`가 400 `{ code }`), 요청이 적은 주소로는 보내지 않는다. 참가자가 연결하거나 거절한 뒤에만 그 앱의 주소로 간다.
 - **연결 화면(H1).** 돌아갈 호스트를 맨 위에 쓰고 앱 이름은 `앱이 밝힌 이름, 확인하지 않음`으로 보인다. `claude.ai`·`chatgpt.com`이 아니면 경고를, 이 컴퓨터 주소면 그 사실을 보인다. `GET /api/oauth/consent`가 `{ client, clientVerified: false, redirectHost, knownHost, loopback, scopes }`를 준다.
 - **등록(H1·H2·L3).** Claude·Anthropic·ChatGPT·OpenAI·LocationQuest로 보이는 이름은 돌아갈 주소가 모두 그 제품의 호스트일 때만 받는다(LocationQuest는 받지 않는다). 방향을 바꾸는 제어 문자(U+202A~202E, U+2066~2069 등)도 거절한다. 같은 이름과 주소 묶음은 먼저 등록한 클라이언트를 돌려준다. 다른 인증 방식을 청하면 `none`으로 답한다.
-- **호출 상한(H2·L2).** 토큰 요청은 클라이언트마다 시간당 3,000번(클라이언트 ID가 없거나 문서 주소면 통신망), 등록은 통신망마다 시간당 300번이다. AI 앱들은 같은 나가는 주소를 함께 쓴다. MCP 경로의 401은 통신망마다 시간당 3,000번까지 센다. 2026-12-06에 토큰 120번과 401 300번을 올렸다. 한 AI 앱을 쓰는 참가자 1,000명의 교환·매시 갱신이 그 수를 넘기 때문이다([같은 통신망의 상한](INFRASTRUCTURE-MIGRATION-CANON.md#같은-통신망의-상한)). 넘으면 429와 `Retry-After`, 인가 서버 경로는 `{ error: "temporarily_unavailable" }`이다.
+- **호출 상한.** 토큰 요청은 클라이언트마다(클라이언트 ID가 없거나 문서 주소면 통신망), 등록과 MCP 경로의 401은 통신망마다 센다. 넘으면 429와 `Retry-After`, 인가 서버 경로는 `{ error: "temporarily_unavailable" }`이다. 값은 [요청 상한](WEB-ARCHITECTURE-CANON.md#요청-상한)에 있다.
 - **동시 갱신(M1).** 바로 앞에 쓴 갱신 토큰이 60초 안에 한 번 더 오면 연결을 끊지 않고 새 쌍을 준다. 더 새 갱신 토큰을 쓴 뒤 옛 토큰이 오면 그 연결을 끊는다. [마이그레이션 049](db/migrations/049_mcp_review_fixes.sql)
 - **`iss`(M3).** 인가 응답은 코드든 `access_denied`든 `iss`(게임 주소)를 붙인다. 발견 문서에 `authorization_response_iss_parameter_supported: true`.
 - **이 컴퓨터 주소의 포트(M5).** 등록한 `http://127.0.0.1`·`localhost`·`[::1]` 주소는 포트만 달라도 같은 주소로 본다. 경로와 질의는 같아야 한다.
