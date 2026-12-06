@@ -36,6 +36,17 @@ const courseMap = (origin: string, course: { id: string; title: string | null })
   return path ? { mapUrl: origin + path } : {}
 }
 
+/**
+ * Whether a course's name holds every word of a name search, spaces ignored and generic words such as 코스 left out: "경안천 코스" finds
+ * 경안천 한 바퀴 and 쌍령동 경안천 걷기.
+ */
+const generic = new Set(['코스', '걷기', '산책', '길', '루트', '한바퀴'])
+export function nameMatches(name: string, search: string) {
+  const plain = (text: string) => text.replace(/\s+/gu, '').toLowerCase()
+  const words = search.split(/\s+/u).map(plain).filter(word => word && !generic.has(word))
+  return words.every(word => plain(name).includes(word))
+}
+
 /** What a tool says about a course, as its card does. Joined courses add the account's progress. */
 function described(origin: string, course: McpCourse) {
   const facts = courseFacts(course.title, course.places), label = factLabels(facts)
@@ -109,22 +120,22 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
   const unknownCourse = (id: string) => failed('UNKNOWN_COURSE', '그 ID의 코스가 없습니다. find_courses가 돌려준 courseId만 쓰세요.', { rejected: { courseId: id }, url: home })
   server.registerTool('find_courses', {
     title: '코스 찾기',
-    description: '누구나 참가하는 코스와 참가한 코스를 지역·시간·난이도·테마로 찾습니다(10개까지). 장소 수·거리·예상 시간·난이도는 게임의 코스 카드와 같은 값입니다. 코스마다 url(코스 화면)과 mapUrl(3D 지도)이 있습니다.' + showLink,
+    description: '누구나 참가하는 코스와 참가한 코스를 이름·지역·시간·난이도·테마로 찾습니다(10개까지). name은 코스 이름의 일부입니다. 띄어쓰기는 무시하고, 여러 낱말이면 모두 든 코스를 찾습니다(예: "경안천" → 경안천 한 바퀴, 쌍령동 경안천 걷기). 사람이 코스 이름을 말하면 name으로 찾으세요. 장소 수·거리·예상 시간·난이도는 게임의 코스 카드와 같은 값입니다. 코스마다 url(코스 화면)과 mapUrl(3D 지도)이 있습니다.' + showLink,
     _meta: secured('quest:read'),
     inputSchema: z.strictObject({
-      region: z.enum(regions).optional(), maxMinutes: z.number().int().min(10).max(600).optional(),
+      name: z.string().trim().min(1).max(40).optional(), region: z.enum(regions).optional(), maxMinutes: z.number().int().min(10).max(600).optional(),
       level: z.enum(['쉬움', '보통', '어려움']).optional(), untimed: z.boolean().optional(), theme: z.enum(themes).optional(),
     }),
     outputSchema: z.strictObject({ courses: z.array(z.strictObject(courseShape)).max(10), url: link }),
     annotations: read,
-  }, async ({ region, maxMinutes, level, untimed, theme }) => {
+  }, async ({ name: search, region, maxMinutes, level, untimed, theme }) => {
     const found = (await mcpCourses(accountId)).map(course => described(origin, course)).filter(course =>
-      (!region || course.region === region) && (maxMinutes === undefined || (course.minutes !== null && course.minutes <= maxMinutes))
+      (!search || nameMatches(course.name, search)) && (!region || course.region === region) && (maxMinutes === undefined || (course.minutes !== null && course.minutes <= maxMinutes))
       && (!level || course.level === level) && (untimed === undefined || course.untimed === untimed)
       && (!theme || (course.themes[theme] ?? 0) > 0)).slice(0, 10)
     return answered({ courses: found, url: home }, found.length
       ? found.map(course => [course.name, course.places + '곳', course.distance, course.time, course.level, 'courseId ' + course.id, course.url].filter(Boolean).join(' · ')).join('\n')
-      : '조건에 맞는 코스가 없습니다. 게임에서 코스를 고르세요.')
+      : (search ? `이름에 "${search}"가 든 코스가 없습니다. ` : '조건에 맞는 코스가 없습니다. ') + '게임에서 코스를 고르세요.')
   })
 
   server.registerTool('get_course', {
