@@ -31,6 +31,17 @@ function webOrigin(value: string | undefined): SystemCheck {
   return { label, ok: false, detail: '형식이 맞지 않습니다.', todo: 'https://로 시작하고 경로와 끝의 /가 없는 주소로 고치세요.' }
 }
 
+/** The six provider values and the switch that publishes the privacy policy and the location terms. Closed, the location question is
+ * not asked. [사용자가 할 일](../../../PRIVACY-CANON.md#사용자가-할-일) */
+function legalPages(missing: string[], published: boolean): SystemCheck {
+  const closed = '처리방침과 위치 약관이 닫혀 있고, 참가자에게 동의를 묻지 않고 위치를 확인합니다.'
+  return { label: '사업자 정보와 약관 공개 LOCATIONQUEST_LEGAL_PAGES', ok: !missing.length && published,
+    detail: missing.length ? `없는 이름: ${missing.join(', ')}. ${closed}` : published ? '6개 모두 있고 처리방침·위치 약관·위치 동의를 열었습니다.'
+      : `6개 모두 있고 LOCATIONQUEST_LEGAL_PAGES가 on이 아닙니다. ${closed}`,
+    todo: published && !missing.length ? undefined : [missing.length && '없는 이름을 넣고', !published && '법률 검토를 마친 뒤 LOCATIONQUEST_LEGAL_PAGES=on을 넣고']
+      .filter(Boolean).join(' ') + ' 다시 배포하세요.' }
+}
+
 export async function systemChecks(): Promise<SystemCheck[]> {
   const env = process.env
   const { rows: [state] } = await db().query<{
@@ -82,10 +93,7 @@ export async function systemChecks(): Promise<SystemCheck[]> {
     { label: '미션 제안 서명 키 LOCATIONQUEST_OFFER_KEY', ok: key.test(env.LOCATIONQUEST_OFFER_KEY ?? ''),
       detail: key.test(env.LOCATIONQUEST_OFFER_KEY ?? '') ? '32바이트 base64url입니다.' : '없거나 형식이 다릅니다. 미션을 수락할 수 없습니다.',
       todo: key.test(env.LOCATIONQUEST_OFFER_KEY ?? '') ? undefined : '무작위 32바이트를 base64url(43자)로 넣으세요.' },
-    { label: '사업자 정보와 약관 공개 LOCATIONQUEST_LEGAL_PAGES', ok: missingProvider.length === 0 && env.LOCATIONQUEST_LEGAL_PAGES === 'on',
-      detail: missingProvider.length ? `없는 이름: ${missingProvider.join(', ')}. 처리방침·위치 약관·위치 동의가 열리지 않습니다.`
-        : env.LOCATIONQUEST_LEGAL_PAGES === 'on' ? '6개 모두 있고 처리방침·위치 약관·위치 동의를 열었습니다.' : '6개 모두 있습니다. LOCATIONQUEST_LEGAL_PAGES가 on이 아니라 처리방침·위치 약관·위치 동의가 열리지 않습니다.',
-      todo: missingProvider.length ? '여섯 이름을 모두 넣으세요.' : env.LOCATIONQUEST_LEGAL_PAGES === 'on' ? undefined : '법률 검토를 마친 뒤 LOCATIONQUEST_LEGAL_PAGES=on을 넣으세요.' },
+    legalPages(missingProvider, env.LOCATIONQUEST_LEGAL_PAGES === 'on'),
     { label: 'SNS 로그인', ok: missingSignIn.length === 0 ? true : missingSignIn.length === signIn.length ? null : false,
       detail: missingSignIn.length === 0 ? '5개 모두 있습니다.' : missingSignIn.length === signIn.length ? '꺼져 있습니다. 닉네임 로그인만 씁니다.'
         : `일부만 있습니다. 없는 이름: ${missingSignIn.join(', ')}`,
