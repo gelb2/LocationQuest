@@ -18,7 +18,7 @@ const fieldOutcomes: Record<string, string> = { confirmed: '맞음', mismatch: '
 const accountActions: Record<string, string> = { created: '계정 만듦', password: '비밀번호 정함', moved: '참가자 계정의 권한을 옮겨 옴' }
 
 const subjects: Record<AuditRow['kind'], string> = {
-  account: '운영자 계정', role: '권한', enrollment: '인증 앱', place: '장소', course: '코스', publish: '코스', archive: '코스 초안', photo: '사진',
+  account: '운영자 계정', role: '권한', enrollment: '인증 앱(12월 6일 전)', place: '장소', course: '코스', publish: '코스', archive: '코스 초안', photo: '사진',
   report: '장소 제보·수정', candidate: '장소 후보', feature: '장소 특징', access: '화면 열기', failure: '로그인 실패',
 }
 

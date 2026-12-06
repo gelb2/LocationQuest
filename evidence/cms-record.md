@@ -474,3 +474,25 @@ PRD·점검표·인수인계서·정본의 cms 몫 "아직·확인하지 않음�
 브라우저 확인(2026-12-06, 일회용 DB와 로컬 운영 빌드, Playwright Chromium 1280px): 제보 상세는 문서 정책이 위치·카메라 `false`였고 `장소 관리`를 누르자 `/admin/places`가 새 문서(내비게이션 항목이 `/admin/places`)로 열려 둘 다 `true`가 됐다. 반려 판정을 저장하자 `/admin/place-submissions`로 돌아왔다. `course-ops`의 인증을 31분 전으로 돌린 뒤 `끊기`를 누르자 `/admin/login?next=%2Fadmin%2Fconnect`로 갔고, 코드를 넣자 `/admin/connect`로 돌아와 `끊기`가 `Claude 연결을 끊었습니다.`로 끝났다. 게시자의 `CSV 내려받기`도 `/admin/login?next=%2Fadmin%2Freports`를 거쳐 돌아온 뒤 `program-report-2026-11-07-2026-12-06.csv`를 받았다. 빈 초안은 `보완할 것 1개 · 미션을 1개 이상 넣으세요.`였고 미션 하나를 넣어 저장하자 새로고침 없이 `게시 준비 완료 · 저장한 판본 2`와 저장 이력 판본 2가 나왔다. 인증 앱 해제 뒤 양식은 사라지고(0개) 문구는 남았다(1개). 가로 넘침은 모두 0px였다.
 
 1차 묶음 검사: `npx tsc`, `check:fsd`, `check:docs`, 마이그레이션 시험 2.2초, `workflow:db` 통과, 빌드(최대 RSS 670MB)와 `LOCATIONQUEST_TEST_BROWSER=1 npm run check:web` 374초 통과(최대 RSS 660MB).
+
+## 2026-12-06~07 아이디·비밀번호 로그인과 첫 로그인 비밀번호(사용자 지시)
+
+사용자 지시(조정자 전달): 운영자 로그인은 Candidate처럼 아이디·비밀번호만으로 하고("내가 이딴거 하라 그랬어?"), 비밀번호가 없는 계정은 로그인 화면에서 처음 넣은 비밀번호를 그 계정의 비밀번호로 쓴다. 코드는 커밋 a47f272d(마이그레이션 057)로 PR #347·#348에 들어가 운영에 배포됐다. 조정자가 운영 로그인 화면에 인증 앱 칸이 없는 것을 확인했다. 운영 DB의 `admin`은 사용자가 직접 첫 로그인을 한다.
+
+- 화면: 로그인은 비밀번호가 맞으면 바로 운영 화면을 연다. 첫 로그인으로 비밀번호를 정하면 대시보드에 `비밀번호를 정했습니다.`가 나온다. 계정·권한 화면에서 인증 앱 열과 해제 양식을 뺐고, 운영 점검에서 인증 앱 봉인 키 줄을 뺐다(11줄). 변경·접속 기록의 예전 종류는 `인증 앱(12월 6일 전)`으로 보인다.
+- DB: 057의 `claim_operator_password`(비밀번호가 비어 있고 055가 옮긴 계정이 아닐 때만, 기록 `첫 로그인`), `mcp_approve`에서 인증 앱 조건 제거. 인증 앱 표·열·함수는 지우지 않았다.
+- 문서: PRD LQ-07과 계정 정책 문단, 운영 CMS 정본, 운영자 안내서, 인수인계서, 납품 점검표, Candidate 비교 두 편, 운영 MCP 연결 줄(USER-LLM-CANON)을 "아이디·비밀번호 로그인, 비밀번호가 없는 계정은 첫 로그인에서 정함"으로 맞췄다. 안내서 캡처 61장면(로그인·계정 화면 포함)을 지금의 관리자 사이트로 다시 찍어 넣고, 쓰지 않는 캡처 02·05(코드 다시 묻기)·21(인증 앱 해제)을 지웠다.
+- 확인: 일회용 DB와 로컬 앱 브라우저(1280px·390px)에서 비밀번호 없는 `admin` 첫 로그인 → 대시보드 → 로그아웃 → 다른 비밀번호 거절 → 같은 비밀번호 재로그인, 운영 점검 11줄과 인증 앱 봉인 키 줄 0개. 타입·구조·문서 검사 통과. 고친 시험 파일로 전체 웹 시험은 돌리지 않았다(배포 대기열의 시험은 사용자 지시로 꺼져 있다).
+- 위험 작업(계정 만들기·권한 변경·운영 스위치)의 비밀번호 재입력은 조정자 지시로 만들지 않았다.
+
+### server에 알릴 변경
+
+로그인 수정 때 cms가 server 담당 파일을 고쳤다. server가 다음 작업에서 이 변경을 기준으로 삼는다.
+
+| 파일 | 바꾼 것 |
+| --- | --- |
+| `db/runtime-grants.sql` | 웹 실행 역할에 `claim_operator_password(text,text)` 실행 권한 한 줄과 주석 |
+| `src/shared/server/web-session/operator-store.ts` | 살아 있는 운영자 세션이면 `operatorVerified`를 참으로 둔다. `read_operator_session`의 `verified`·`enrolled`는 읽지 않는다 |
+| `src/shared/server/auth.ts` | `Operator`에서 `enrolled`를 빼고 주석을 12시간 세션 기준으로. 403 `OPERATOR_AUTH_REQUIRED` 분기는 다시 켤 때를 위해 남김 |
+| `src/features/quest-mcp/server/authorization.ts`, `access.ts` | 운영 연결과 도구 호출이 인증 앱 등록 대신 운영자 계정과 편집 역할만 확인 |
+| `scripts/reset-operator-authenticator.mjs`(새 파일), `scripts/README.md` 한 줄 | 예전 인증 앱 등록을 지우는 DB 소유자 명령. 지금은 쓰지 않는다 |
