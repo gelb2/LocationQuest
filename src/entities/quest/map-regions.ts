@@ -12,4 +12,9 @@ export const mapRegions: { id: string; title: string; bounds: [number, number, n
   { id: 'gonjiam', title: '곤지암읍', bounds: [127.3381, 37.344, 127.3529, 37.3542] },
   { id: 'jiwol', title: '지월리', bounds: [127.2859, 37.4118, 127.2973, 37.4197] },
   { id: 'namhansanseong', title: '남한산성', bounds: [127.1746, 37.4722, 127.1955, 37.4858] },
+  { id: 'ssangnyeong', title: '쌍령동', bounds: [127.2595, 37.4006, 127.2739, 37.4149] },
+  { id: 'tanbeol', title: '탄벌동', bounds: [127.2412, 37.4116, 127.2564, 37.422] },
+  { id: 'toechon', title: '퇴촌면', bounds: [127.3036, 37.4657, 127.3147, 37.4784] },
+  { id: 'paldang', title: '남종면 팔당', bounds: [127.3002, 37.493, 127.3183, 37.5131] },
+  { id: 'docheok', title: '도척면', bounds: [127.3252, 37.2925, 127.3345, 37.3056] },
 ]
