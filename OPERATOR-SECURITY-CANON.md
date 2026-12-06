@@ -88,7 +88,7 @@ Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권�
 | 사진 검사 대기 | 검사를 2시간 넘게 기다린 사진이 없다. `/api/health`의 `photos`와 같은 기준이다. |
 | 게임 주소 `LOCATIONQUEST_WEB_ORIGIN` | `https://`로 시작하고 경로와 끝의 `/`가 없다. |
 | `LOCATIONQUEST_OPERATOR_KEY`, `LOCATIONQUEST_OFFER_KEY` | base64url 43자(32바이트)다. |
-| 사업자 정보 | 여섯 이름이 모두 있다. |
+| 사업자 정보와 약관 공개 `LOCATIONQUEST_LEGAL_PAGES` | 여섯 이름이 모두 있고 공개 설정이 `on`이다. 하나라도 아니면 처리방침·위치 약관이 닫혀 참가자에게 동의를 묻지 않고 위치를 확인하므로, 법률 검토 뒤 채우라고 적는다. 최고관리자 첫 화면도 이 줄로 가는 링크와 함께 알린다. [사용자가 할 일](PRIVACY-CANON.md#사용자가-할-일) |
 | SNS 로그인 | 다섯 이름이 모두 있다. 모두 없으면 `참고`, 일부만 있으면 `확인 필요`다. |
 | 로컬 시험 전용 설정 | `LOCATIONQUEST_LOCAL_`·`LOCATIONQUEST_MCP`로 시작하는 이름이 없다. |
 
