@@ -9,7 +9,6 @@ import { cityPlace, Fog } from '@/entities/quest/fog'
 import { RecordCard } from '@/entities/quest/record'
 import { PersonalMark, personalNote } from '@/entities/quest/personal-mark'
 import { claimedPoints, participantCourses, participantQuests, participantRecord, personalCourses } from '@/entities/quest/web.server'
-import { AccountForm } from '@/features/anonymous-account'
 import { AiConnections } from '@/features/quest-mcp'
 import { aiConnections, mcpConfig } from '@/features/quest-mcp/web.server'
 import { RemovePhotos } from '@/features/remove-photos'
@@ -72,8 +71,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     </>}
     {profile && !profile.nickname && <>
       <h2>다른 기기에서 이어 하기</h2>
-      <p>닉네임을 등록하면 다른 기기에서 이 기록을 엽니다. 등록하지 않고 로그아웃하면 다시 열 수 없습니다. 닉네임은 순위에 표시됩니다.</p>
-      <AccountForm mode="register" />
+      <p>회원가입하면 지금까지 찾은 장소와 점수를 다른 기기에서도 엽니다. 가입하지 않고 로그아웃하면 이 기록을 다시 열 수 없습니다.</p>
+      <ButtonLink href="/signup?next=%2Faccount">회원가입</ButtonLink>
     </>}
     {profile && config && <>
       <h2>SNS 연동</h2>
@@ -87,21 +86,16 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     </>}
     {profile && ai && <AiConnections connections={ai.map(item => ({ id: item.id, client: item.client, scope: item.scope, since: day.format(new Date(item.createdAt)) }))} />}
     {!profile && <>
-      <p>로그인하지 않고 바로 시작합니다. 코스에 참가하면 찾은 장소와 점수가 여기에 모입니다.</p>
+      <p>로그인하지 않았습니다. 가입하지 않고도 코스에 참가할 수 있고, 찾은 장소와 점수가 여기에 모입니다.</p>
       <ButtonLink href="/">코스 고르기</ButtonLink>
-      <h2>등록한 닉네임으로 이어 하기</h2>
-      <AccountForm mode="login" next={destination ?? '/'} />
+      <p className="links"><Link href="/login?next=%2Faccount">로그인</Link><Link href="/signup?next=%2Faccount">회원가입</Link></p>
       {config && <form method="post" action={'/api/session/start' + (destination ? '?next=' + encodeURIComponent(destination) : '')}><button className="secondary wide" type="submit">{provider}로 로그인</button></form>}
     </>}
-    {profile && !profile.nickname && <details><summary>다른 계정으로 로그인</summary>
-      <p>다른 계정으로 로그인하면 지금 기록은 다시 열 수 없습니다.</p>
-      <AccountForm mode="login" next="/" />
-    </details>}
-    {!profile?.nickname && <details><summary>비밀번호를 잊었습니다</summary><AccountForm mode="recover" next="/" /></details>}
+    {profile && !profile.nickname && <p className="links"><Link href="/login">다른 닉네임으로 로그인</Link></p>}
     {quests.length > 0 && <RemovePhotos />}
     {profile && <p className="back"><Link href="/account/data">저장된 내 정보</Link></p>}
     {profile && (quests.length > 0 && !profile.nickname && !profile.snsIds.length ? <details><summary>로그아웃</summary>
-      <p>닉네임을 등록하지 않아 로그아웃하면 지금 기록을 다시 열 수 없습니다.</p>{signOut}
+      <p>가입하지 않아 로그아웃하면 지금 기록을 다시 열 수 없습니다.</p>{signOut}
     </details> : signOut)}
   </section>
 }

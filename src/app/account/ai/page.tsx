@@ -26,7 +26,7 @@ export default async function AiGuide() {
     <p>끝에 /를 붙이지 않고 그대로 넣습니다.</p>
     <h2>연결하기 전에</h2>
     <ul>
-      <li>휴대폰 게임의 <Link href="/account">내 기록</Link>에서 닉네임을 등록한 계정이어야 합니다. 연결 화면에서 그 닉네임으로 로그인합니다.</li>
+      <li>게임에 <Link href="/signup?next=%2Faccount">회원가입</Link>한 계정이어야 합니다. 연결 화면에서 그 닉네임으로 로그인합니다.</li>
       <li>대화는 내 Claude·ChatGPT 요금제로 처리됩니다. LocationQuest 서버는 AI를 부르지 않고 코스·미션 자료만 돌려줍니다.</li>
     </ul>
     <h2>Claude</h2>

@@ -43,6 +43,21 @@ a { color: #245d70; }
 .top .sound { display: inline-flex; align-items: center; justify-content: center; width: 48px; min-height: 52px; margin: 0 -12px 0 0; padding: 0; border: 0; color: #f6f9f6; background: none; }
 .top .sound:is(:hover, :active) { background: #24434a; }
 .top .sound[aria-pressed="false"] { color: #9fb3ad; }
+.top .account-links { display: flex; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; min-height: 44px; border-block-start: 1px solid #2c464c; color: #9fb3ad; }
+.top .account-links :is(a, button) { min-height: 44px; padding: 0 8px; border: 0; color: #f6f9f6; background: none; font: inherit; font-weight: 400; }
+.top .account-links button:is(:hover, :active) { background: #24434a; }
+@media (min-width: 768px) {
+  .top nav { margin-inline-start: auto; }
+  .top .account-links { width: auto; min-height: 52px; margin-inline-start: 12px; border: 0; }
+  .top .account-links :is(a, button) { min-height: 52px; }
+}
+.recovery { margin: 0; padding: 12px var(--side); background: #f4e8c9; color: #4a3a12; }
+.recovery p { margin: 0 0 8px; }
+.recovery .pair { max-width: 36rem; }
+.refusal { margin: -4px 0 8px; color: #9b2c1f; font-weight: 700; }
+.join-entry { display: grid; gap: 8px; }
+.join-entry p { margin: 0 0 4px; }
+.sheet:not(.operator-sheet) button.link, button.link { min-height: 44px; padding: 0 4px; border: 0; border-image: none; background: none; color: #24434a; font-weight: 400; text-decoration: underline; justify-self: center; }
 .offline { margin: 0; padding: 10px var(--side); background: #f4e8c9; color: #735114; font-weight: 700; }
 main { max-width: 1080px; margin-inline: auto; padding: 24px 20px; }
 .sheet { max-width: 36rem; margin-inline: auto; padding: 24px; background: #f6f9f6; border: 1px solid #748176; }
