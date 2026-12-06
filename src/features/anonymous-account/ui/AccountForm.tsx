@@ -2,12 +2,12 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { announceAccount } from '@/shared/ui/AccountLinks'
 import { cameraPage } from '@/shared/ui/camera-page'
 import { useSubmit } from '@/shared/ui/use-submit'
 import { sessionRequest } from './session-request'
 
 const modes = {
-  register: { path: '/api/session/nickname', button: '닉네임 등록', password: '비밀번호', autoComplete: 'new-password' },
   login: { path: '/api/session/login', button: '로그인', password: '비밀번호', autoComplete: 'current-password' },
   recover: { path: '/api/session/recover', button: '비밀번호 바꾸기', password: '새 비밀번호', autoComplete: 'new-password' },
 }
@@ -20,6 +20,7 @@ export function AccountForm({ mode, next = '/account' }: { mode: keyof typeof mo
   const form = modes[mode]
   // A mission or the phone check loads as a new page, so its own camera permission applies.
   const go = () => {
+    announceAccount()
     if (cameraPage(next)) return window.location.assign(next)
     router.push(next)
     router.refresh()
@@ -53,7 +54,7 @@ export function AccountForm({ mode, next = '/account' }: { mode: keyof typeof mo
     <label>닉네임<input name="nickname" required minLength={2} maxLength={20} autoComplete="username" /></label>
     {mode === 'recover' && <label>복구코드<input name="recoveryCode" required maxLength={60} autoComplete="off" /></label>}
     <label>{form.password}<input name="password" type="password" required minLength={8} maxLength={100} autoComplete={form.autoComplete} /></label>
-    <button type="submit" className={mode === 'login' ? 'secondary' : undefined} disabled={busy}>{form.button}</button>
+    <button type="submit" disabled={busy}>{form.button}</button>
     {message && <p role="status">{message}</p>}
   </form>
 }
