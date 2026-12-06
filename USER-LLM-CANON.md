@@ -2,7 +2,7 @@
 
 [정본](CANONICAL.md#문서-등급) · [PRD LQ-02·LQ-07](PRD.md#첫-시험-범위)
 
-[PRD의 LQ-02](PRD.md#첫-시험-범위)를 따른다. 앱 안에서 받는 서버 과제가 기본이다. 참가자 AI는 별도 연결과 동의를 갖춘 뒤 제공할 선택 기능이다. 읽기 전용에서 참가자의 받기 제안, 운영자의 초안 작성으로 넓히는 기획안은 [참가자·운영자 AI 기획안](research/USER-LLM-QUEST-REVIEW.md)에 있다. 인가 서버를 계정 DB로 직접 만드는 것, 개인 코스, 운영 MCP는 정해졌다. 운영자는 자기 AI 앱의 요금제를 쓰고 서버는 LLM을 부르지 않는다(2026-12-06 조정자 결정). 2026-12-07 02:20 사용자 지시로 운영 주소에서 MCP를 켰다(`LOCATIONQUEST_MCP=on`). 실제 Claude·ChatGPT 계정에서의 연결은 사용자가 자기 계정으로 한다. [AI 앱 연결 조건](#ai-앱-연결-조건)
+[PRD의 LQ-02](PRD.md#첫-시험-범위)를 따른다. 앱 안에서 받는 서버 과제가 기본이다. 참가자 AI는 별도 연결과 동의를 갖춘 뒤 제공할 선택 기능이다. 읽기 전용에서 참가자의 받기 제안, 운영자의 초안 작성으로 넓히는 기획안은 [참가자·운영자 AI 기획안](research/USER-LLM-QUEST-REVIEW.md)에 있다. 인가 서버를 계정 DB로 직접 만드는 것, 개인 코스, 운영 MCP는 정해졌다. MCP로 연결한 AI 앱의 대화는 참가자·운영자 자기 AI 앱의 요금제로 처리되고, 이때 서버는 LLM을 부르지 않는다(2026-12-06 조정자 결정). 서버가 LLM을 부르는 곳은 웹 채팅(`/chat`)의 엔진 하나로, 서버 키로 Claude API를 부른다(2026-12-07 사용자 지시, [웹 안 채팅](#웹-안-채팅)). 2026-12-07 02:20 사용자 지시로 운영 주소에서 MCP를 켰다(`LOCATIONQUEST_MCP=on`). 실제 Claude·ChatGPT 계정에서의 연결은 사용자가 자기 계정으로 한다. [AI 앱 연결 조건](#ai-앱-연결-조건)
 
 ## 참가자가 받는 과제
 
@@ -14,9 +14,9 @@
 
 사용자가 자기 AI 호스트에 LocationQuest MCP를 연결하면, AI 호스트는 사용자가 이미 인증한 모델 계정을 사용한다. LocationQuest 서버는 그 모델의 키나 로그인 토큰을 받지 않는다. 사용자는 LocationQuest 계정으로 따로 로그인해 미션 공개 지시의 읽기 권한을 승인한다. 공급자별 외부 연결 지원과 이용 조건, 해당 계정의 실제 청구 방식은 출시 전에 실계정으로 확인한다. [MCP HTTP 인증](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
 
-`get_current_quest_brief`는 연결한 본인의 진행 중 미션을 찾아 공개 지시와 촬영 조건만 반환한다. 코스 도구는 [권한과 도구](#권한과-도구)에 있다. 도구 인수로 사용자 ID나 사진·위치·인증 값을 받지 않는다. 수락·사진 접수·판정·보상 지급은 게임 화면과 기존 게임 서버 경로를 쓴다.
+`get_current_quest_brief`는 연결한 본인의 진행 중 미션을 찾아 공개 지시와 촬영 조건만 반환한다. 코스 도구는 [권한과 도구](#권한과-도구)에 있다. 도구 인수로 사용자 ID나 위치·인증 값을 받지 않는다. 미션 수락과 사진 제출은 `quest:play` 권한의 도구로도 하고([AI 앱 수락·제출](#ai-앱-수락제출)), 판정과 보상 지급은 게임 서버와 운영자가 한다.
 
-토큰 권한은 [권한과 도구](#권한과-도구)를 따른다. 참가자 리소스는 `quest:read` 하나, 또는 `quest:read quest:join`을 담은 토큰만 받는다. [추가 과제 A0975·A0979](AUDIT-EXPANSION.md)
+토큰 권한은 [권한과 도구](#권한과-도구)를 따른다. 참가자 리소스는 `quest:read`에 `quest:join`·`course:personal`·`quest:play`를 0~3개 더한 토큰만 받는다. [추가 과제 A0975·A0979](AUDIT-EXPANSION.md)
 
 - `POST /mcp`는 게임 계정 DB의 [인가 서버](#인가-서버)가 발급한 토큰만 받는다. 요청마다 토큰의 리소스 대상·만료·연결·계정을 DB에서 확인하고 그 연결의 계정으로 미션을 찾는다. 원래 내부 계정 UUID나 다른 서비스의 토큰을 보내도 이 서버가 발급하지 않았으면 401이다. 도구 토큰은 일반 게임 세션에 쓸 수 없다. [MCP HTTP 인증](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
 - 여러 프로그램에 진행 중인 미션이 동시에 있으면 도구에서 대상을 추측하지 않는다. 게임에서 확인하라고 알리고 과제 내용을 반환하지 않는다.
@@ -39,13 +39,13 @@
 
 | 리소스 | 받는 토큰의 권한 | 도구 |
 | --- | --- | --- |
-| `<게임 주소>/mcp` | `quest:read`에 `quest:join`·`course:personal`을 0~2개 더한 것 | 읽기: `get_current_quest_brief`, `find_courses`, `get_course`, `check_plan`, `find_places`. 참가(`quest:join`): `join_course`. 개인 코스(`course:personal`): `create_personal_course` |
+| `<게임 주소>/mcp` | `quest:read`에 `quest:join`·`course:personal`·`quest:play`를 0~3개 더한 것 | 읽기: `get_current_quest_brief`, `find_courses`, `get_course`, `check_plan`, `find_places`. 참가(`quest:join`): `join_course`. 개인 코스(`course:personal`): `create_personal_course`. 수락·사진(`quest:play`): `accept_mission`, `submit_photo` |
 | `<게임 주소>/mcp/operator` | `cms:draft` 하나 | `list_places`, `list_place_features`, `list_action_templates`, `preview_draft`, `save_draft` |
 
 - **조합.** 표 밖의 조합, 다른 리소스의 권한이 섞인 토큰은 거절한다(403). 승인 요청의 범위는 순서와 관계없이 받고 `quest:read quest:join` 순서로 저장한다. `join_course`는 모든 토큰의 도구 목록에 나오고, `quest:join`이 없는 토큰으로 부르면 도구가 돌기 전에 403과 `WWW-Authenticate: … scope="quest:read quest:join", error="insufficient_scope"`를 돌려준다. AI 앱은 그 범위로 다시 승인을 받는다.
 - **읽기 도구가 돌려주는 것.** `find_courses`(이름·지역 9곳·최대 분·난이도·제한 시간 없음·테마로 거름, 10개까지. 이름은 띄어쓰기를 무시한 부분 일치이고, 여러 낱말이면 모두 든 코스이며 `코스`·`걷기` 같은 일반어는 뺀다: `경안천 코스` → 경안천 한 바퀴, 쌍령동 경안천 걷기)와 `get_course`는 ID, 이름, 지역, 장소 수, 거리, 예상 시간, 난이도, 제한 시간 없음, 테마별 장소 수, 참가 여부, 게임 주소를 준다. 참가한 코스는 찾은 수·건너뛴 수·남은 수를 더하고, `get_course`는 게임의 코스 화면이 지금 보여 줄 미션의 장소와 제한 시간(분)을 쓰기 없이 읽어 준다. 참가하지 않은 코스의 장소 이름은 주지 않는다. 걸은 길이가 없는 코스(운영 화면에서 만든 코스)는 예상 시간이 없어 시간으로 거르면 빠진다.
 - **`check_plan`.** 아직 시작하지 않은 코스는 코스 카드의 예상 시간을, 진행 중이면 남은 미션의 제한 시간 합(분)을 요청한 분과 비교해 `fits`와 사유(`OVER_TIME`, 다 마치면 `FINISHED`)를 준다. 제한 시간은 앞 장소에서 걷는 시간에 5분을 더한 값이라 그 합은 남은 시간의 위쪽 한계다. 제한 시간이 없는 코스가 진행 중이면 계산하지 않고 `UNTIMED_PARTWAY`를 준다. 남은 미션의 순서별 제한 시간은 웹 실행 역할이 슬롯 순서를 읽지 못해 주지 않는다. 답에는 `plan`(`p1.<코스>.<분>.<끝 시각>.<계산 해시>.<서명>`)과 `planExpiresAt`이 있다. 서명은 서버 키로 연결한 계정·코스·분·계산 해시·끝(30분)을 묶은 HMAC이다. `join_course`에 `plan`을 함께 보내면 다른 계정의 것·바꾼 것은 `PLAN_INVALID`, 끝난 것은 `PLAN_EXPIRED`, 그 사이 코스나 진행이 바뀌어 계산이 달라졌으면 `PLAN_CHANGED`(지금 계산을 함께 준다)로 거절하고 아무것도 쓰지 않는다. 다른 사람의 대화에 옮겨 붙인 `plan`은 쓸모가 없다. [계획 서명](src/features/quest-mcp/server/plan-handle.ts)
-- **참가.** `join_course`는 지금 참가 API의 함수로 공개 프로그램에 참가만 하고 미션을 발급하지 않는다. 같은 요청에는 같은 답을 준다. 미션 수락은 게임에서 한다. 제한 시간 안에 갈 수 있는지는 휴대폰의 위치로 확인하고, 좌표를 AI 대화로 보내지 않는다. [위치정보 정본](PRIVACY-CANON.md)
+- **참가.** `join_course`는 지금 참가 API의 함수로 공개 프로그램에 참가만 하고 미션을 발급하지 않는다. 같은 요청에는 같은 답을 준다. 미션 수락은 게임이나 `accept_mission`([AI 앱 수락·제출](#ai-앱-수락제출))으로 한다. 게임은 제한 시간 안에 갈 수 있는지 휴대폰의 위치로 확인하고, 좌표를 AI 대화로 보내지 않는다. [위치정보 정본](PRIVACY-CANON.md)
 - **웹 주소.** 2026-12-07 사용자 지시("mcp에서 응답 날아오면 무조건 웹링크 열게 링크 첨부하게 해")로 모든 도구 답의 `structuredContent`에 `url`을, 글 답의 마지막 줄에 `열기: <주소>`를 붙이고 도구 설명마다 답할 때 url을 링크로 보이라고 적는다. 코스는 코스 화면(`/runs/<코스>`)과 기록된 코스의 3D 지도(`mapUrl`, 코스 화면과 같은 링크), 진행 중 미션은 미션 화면(`/quests/<미션>`)이고 없으면 첫 화면, 참가는 코스 화면(`nextUrl`, 코스 이름 아래에서 다음 미션을 받는다), 개인 코스는 만든 코스와 `내 기록`의 `내 코스`, 내 진행은 `/account`(`recordUrl`), 장소는 3D 지도다. 운영 도구는 `/admin/places`·`/admin/places/<장소>`·`/admin/places/checks`·`/admin/quests/compose`·`/admin/quests/<초안>`이다. 거절·실패 답과 ChatGPT용 재승인 결과도 주소를 담고, 401·403 본문은 `/account/ai`와 `/signup`(운영은 `/admin/connect`)을 담는다.
 - **값.** 도구가 돌려주는 장소 수·거리·예상 시간·난이도·테마와 게임 주소는 [코스 사실](#코스-사실과-게임-주소)의 값이다. AI가 보낸 이름·숫자는 쓰지 않고 ID로만 받는다. 없는 ID나 규칙 위반은 `UNKNOWN_COURSE`·`UNKNOWN_PLACE`·`UNVERIFIED_FEATURE`·`RULE_FAILED`를 도구 실행 오류(`isError: true`)로 돌려주고 아무것도 쓰지 않는다.
 - **운영 MCP.** 연결 조건, 도구, 저장 직전 재검사와 기록은 [운영 MCP](#운영-mcp)에 있다. 게시·발급 중지·사진 판정·권한 변경 도구는 없다.
@@ -103,7 +103,7 @@
 - **거절.** `UNKNOWN_PROGRAM`, `UNKNOWN_PLACE`(공개 판본이 없는 ID), `UNKNOWN_ENTRANCE`(그 장소의 검수 입구가 아님), `UNKNOWN_TEMPLATE`(쓰지 않는 양식), `RULE_FAILED`와 검증기의 `blockers`(멈춘 장소, 다른 지역, 현장 확인 전 특징 등), `DRAFT_EXISTS`. 모두 `rejected`와 다음에 할 일 한 줄을 담고 아무것도 쓰지 않는다.
 - **기록.** 운영 리소스의 모든 도구 호출을 `mcp_tool_events`에 도구·결과·코드와 연결(`grant_id`)·클라이언트·계정으로 남긴다. 저장한 초안은 그 행을 저장과 같은 트랜잭션에 쓰고 초안 ID를 함께 남긴다. 인수와 대화 문장은 남기지 않는다.
 - **호출 상한.** 계정마다 도구 호출 1분에 20번, `preview_draft`·`save_draft`는 함께 시간당 60번이다.
-- **요금.** 운영자는 자기 AI 앱의 요금제를 쓴다. 서버는 LLM을 부르지 않는다.
+- **요금.** 운영자는 자기 AI 앱의 요금제를 쓴다. 운영 MCP에서 서버는 LLM을 부르지 않는다.
 
 ## 연결 화면과 내 기록
 
@@ -123,9 +123,9 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 
 | 주소 | 하는 일 |
 | --- | --- |
-| `/.well-known/oauth-protected-resource/mcp` | 보호 리소스(`<게임 주소>/mcp`), 인가 서버, 권한 `quest:read`·`quest:join`·`course:personal` (RFC 9728) |
+| `/.well-known/oauth-protected-resource/mcp` | 보호 리소스(`<게임 주소>/mcp`), 인가 서버, 권한 `quest:read`·`quest:join`·`course:personal`·`quest:play` (RFC 9728) |
 | `/.well-known/oauth-protected-resource/mcp/operator` | [운영 리소스](#운영-mcp)(`<게임 주소>/mcp/operator`), 권한 `cms:draft` |
-| `/.well-known/oauth-authorization-server` | 인가 서버 발견 문서. 승인 코드와 PKCE S256, 비밀 없는 공개 클라이언트, 갱신 토큰, 권한 네 개, `client_id_metadata_document_supported: true` (RFC 8414) |
+| `/.well-known/oauth-authorization-server` | 인가 서버 발견 문서. 승인 코드와 PKCE S256, 비밀 없는 공개 클라이언트, 갱신 토큰, 권한 다섯 개, `client_id_metadata_document_supported: true` (RFC 8414) |
 | `POST /api/oauth/register` | AI 호스트가 클라이언트를 등록한다. 돌아갈 주소는 HTTPS 또는 이 컴퓨터의 루프백 HTTP만, 다섯 개까지, 조각(`#`) 없이 정확히 받는다 (RFC 7591) |
 | `GET /api/oauth/authorize` | 클라이언트와 돌아갈 주소를 모르면 400이다. 그 밖의 잘못은 돌아갈 주소로 OAuth 오류를 보낸다. 맞으면 같은 질의로 게임의 연결 화면 `/account/connect`로, 운영 리소스면 관리자 사이트의 `/admin/connect`로 보낸다 |
 | `GET·POST /api/oauth/consent` | 연결 화면이 클라이언트 이름, 돌아갈 주소의 호스트, 권한을 읽고, 참가자의 연결·거절을 보낸다. 게임 로그인이 필요하고 POST는 같은 출처만 받는다 |
@@ -192,7 +192,7 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 
 - **권한.** Claude는 첫 401의 `scope`(`quest:read`)를 청한다. 참가·개인 코스 도구에서 403 `insufficient_scope`를 받으면 두 권한을 합쳐 다시 승인을 받고 같은 호출을 다시 한다. 공식 SDK 클라이언트(1.32.2)는 갱신 토큰이 있으면 갱신만 하고 같은 403에서 멈춘다. 승인 요청의 `offline_access`(갱신 토큰 요청)는 받고 버린다. 갱신 토큰은 늘 주고, ChatGPT 도움말은 앱에 이 값을 보내라고 적는다. 보호 리소스 문서와 401에는 넣지 않는다(MCP 인가 명세).
 - **판본.** 최신 MCP 판(2026-07-28)은 `initialize` 없이 요청마다 판본을 싣고, 세션과 GET 스트림을 없앴다. 공식 TypeScript SDK의 npm 최신판(1.32.2)은 서버에서 2025-11-25까지 지원한다. 2026-07-28 형식 요청은 400과 `-32000`이고 2026-07-28 오류 코드(`-32020`~`-32022`)가 아니라서, 두 판을 다 쓰는 앱은 `initialize`로 내려간다. 2026-07-28만 쓰는 앱은 연결하지 못한다. SDK가 그 판의 서버를 지원하면 옮긴다. 동적 등록은 2026-07-28에서 폐기 예정 기능(12개월 이상 유지)이 됐고 클라이언트 문서가 기본이다.
-- **확인한 것.** 일회용 앱에서 공식 SDK 클라이언트로 위 세 문서(Claude Code는 두 루프백 주소)와 Claude 동적 등록을 각각 발견 → 등록 → 연결 화면 승인 → 토큰 → `initialize` → `tools/list`(도구 7개) → 도구 호출까지 돌렸다. Claude는 403 뒤 다시 승인해 `join_course`가 됐고, ChatGPT는 200 결과에 `_meta["mcp/www_authenticate"]`를 받았다. 철회 뒤 같은 토큰은 401, 갱신은 `invalid_grant`, 정지한 회원은 토큰 401·갱신 `invalid_grant`·새 승인 거절이었다.
+- **확인한 것.** 일회용 앱에서 공식 SDK 클라이언트로 위 세 문서(Claude Code는 두 루프백 주소)와 Claude 동적 등록을 각각 발견 → 등록 → 연결 화면 승인 → 토큰 → `initialize` → `tools/list`(그때 도구 7개) → 도구 호출까지 돌렸다. Claude는 403 뒤 다시 승인해 `join_course`가 됐고, ChatGPT는 200 결과에 `_meta["mcp/www_authenticate"]`를 받았다. 철회 뒤 같은 토큰은 401, 갱신은 `invalid_grant`, 정지한 회원은 토큰 401·갱신 `invalid_grant`·새 승인 거절이었다.
 
 ## 운영 후보 검사
 
@@ -222,7 +222,7 @@ ChatGPT 계정에 로그인된 Codex에서 별도 모델 API 키 없이 로컬�
 
 | 항목 | 규칙 |
 | --- | --- |
-| 도구 | 채팅은 참가자 MCP 도구(`find_courses`, `get_course`, `check_plan`, `find_places`, `get_current_quest_brief`, `join_course`, `create_personal_course`)를 `/mcp`와 같은 등록으로 서버 안에서 부른다. 토큰 대신 로그인한 참가자 세션이 계정을 정하고, 로그인하지 않은 사람은 참가한 코스가 없는 계정으로 읽는다. [도구 연결](src/features/quest-mcp/server/chat-tools.ts) · [도구 API](src/app/api/chat/tools/route.ts) |
+| 도구 | 채팅은 참가자 MCP 도구(`find_courses`, `get_course`, `check_plan`, `find_places`, `get_current_quest_brief`, `join_course`, `create_personal_course`)를 `/mcp`와 같은 등록으로 서버 안에서 부른다. 엔진은 `accept_mission`·`submit_photo`도 보지만 게임의 카드로만 띄운다([AI 앱 수락·제출](#ai-앱-수락제출)). 토큰 대신 로그인한 참가자 세션이 계정을 정하고, 로그인하지 않은 사람은 참가한 코스가 없는 계정으로 읽는다. [도구 연결](src/features/quest-mcp/server/chat-tools.ts) · [도구 API](src/app/api/chat/tools/route.ts) |
 | 바꾸는 일 | 읽는 도구는 바로 답한다. 코스 참가와 개인 코스 만들기는 채팅 안에 카드로 띄우고 사람이 `이 코스에 참가하기`·`개인 코스 만들기`를 눌러야 실행한다. Mac Storage Guardian의 AI 도우미가 규칙 제안과 휴지통 이동을 제안 카드로 띄우는 방식과 같다. 로그인하지 않은 사람에게는 회원가입을 먼저 안내한다. |
 | 미션 수락 | 참가한 코스의 `미션 받기` 카드가 코스 화면과 같은 제안(`/api/runs/<코스>/quests`)을 읽고 `수락하기`를 누르면 브라우저 위치를 물은 뒤 서버가 서명한 제안 토큰으로 수락한다. 수락 API는 제안 토큰만 받아 위치를 저장하지 않는다. 먼 곳 경고와 길 찾기는 코스 화면에 있다. |
 | 사진 | 진행 중인 미션 카드의 `카메라 열기`가 기존 미션 화면(`/quests/<미션>#camera`)을 열어 게임 촬영 화면을 쓴다. |

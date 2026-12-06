@@ -1,5 +1,4 @@
 import 'server-only'
-import type { PoolClient } from 'pg'
 import { checkMissionSpec, DraftBlocked } from '@/entities/quest/server/course/mission-spec'
 import { publishCourse } from '@/entities/quest/server/course/repository.mjs'
 import { HttpError } from '@/shared/http/response'

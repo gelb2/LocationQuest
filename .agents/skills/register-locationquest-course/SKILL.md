@@ -1,6 +1,6 @@
 ---
 name: register-locationquest-course
-description: develop이나 main에 들어간 LocationQuest 코스 파일(db/places/*.json)을 운영 DB(Vercel이 관리하는 Neon)에 넣을 때 쓴다. 조정자의 맥에서 vercel env run으로 등록 명령을 직접 연결로 실행해 미리 보고, 저장하고, "바뀐 내용이 없습니다"가 나올 때까지 반복한다.
+description: develop이나 main에 들어간 LocationQuest 코스 파일(db/places/*.json)을 운영 DB(Vercel이 관리하는 Neon)에 넣을 때 쓴다. 조정자의 맥에서 vercel env run으로 등록 명령을 직접 연결로 실행해 미리 보고, 저장하고, 모든 장소가 kept이고 코스가 existing으로 나올 때까지 반복한다.
 ---
 
 # 코스 운영 등록
@@ -33,7 +33,7 @@ python3 db/places/check_places.py
 vercel env run -e production -- node scripts/register-area-course.mjs db/places <등록 계정 ID>
 ```
 
-`--publish` 없이 돌리면 장소 차례를 실행하고 되돌린다. 코스마다 한 줄이 나온다. `places`에 새로 만들 장소(`created`), 바뀔 장소(`updated`), 그대로인 장소(`kept`), 운영 화면에서 고쳐 파일로 덮어쓰지 않을 장소(`operatorEdited`), 폐점이라 뺀 장소(`closed`)가 있고 `outcome`은 `preview`다. 등록하려는 변경과 대조하고 예상과 다르면 멈춘다. 장소가 모두 `kept`이고 이미 등록한 코스면 5로 간다.
+`--publish` 없이 돌리면 장소 차례를 실행하고 되돌린다. 코스마다 한 줄이 나온다. `places`에 새로 만들 장소(`created`), 바뀔 장소(`updated`), 그대로인 장소(`kept`), 운영 화면에서 고쳐 파일로 덮어쓰지 않을 장소(`operatorEdited`), 폐점이라 뺀 장소(`closed`), 파일의 `paused`로 멈추거나 다시 열 장소(`paused`·`resumed`)가 있고 `outcome`은 `preview`다. 등록하려는 변경과 대조하고 예상과 다르면 멈춘다. 장소가 모두 `kept`이고 이미 등록한 코스면 5로 간다.
 
 ## 3. 저장한다
 
@@ -45,7 +45,13 @@ vercel env run -e production -- node scripts/register-area-course.mjs db/places 
 
 ## 4. 다시 돌린다
 
-3을 다시 실행해 모든 장소가 `kept`이고 코스의 `outcome`이 `existing`(이미 같은 판본)으로 나올 때까지 반복한다.
+3을 다시 실행해 모든 장소가 `kept`이고 코스의 `outcome`이 `existing`(이미 같은 판본)으로 나올 때까지 반복한다. `바뀐 내용이 없습니다`는 2026-12-06까지 쓴 SQL 편집기 방식(`--state`)에서만 나온다.
+
+새 장소가 생겼으면 정류장 표지 번호와 다리 아래 하천 특징을 넣는 함수를 한 번 실행한다. 이미 있는 특징은 그대로 둔다. [장소 특징](../../../SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식)
+
+```sh
+vercel env run -e production -- sh -c 'psql "$LQ_NEON_DATABASE_URL_UNPOOLED" -XAt -c "SELECT public_source_features()"'
+```
 
 ## 5. 확인하고 기록한다
 

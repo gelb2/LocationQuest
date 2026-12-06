@@ -5,7 +5,8 @@ import { readOperator, requireWebOrigin } from '@/shared/server/auth'
 
 export const runtime = 'nodejs'
 
-// The authenticator step after the password: { code } or, for the first one, { code, secret }.
+// The authenticator step after the password: { code } or, for the first one, { code, secret }. The sign-in has not asked for it since
+// 2026-12-06; the route stays for turning it back on.
 export async function POST(request: Request) {
   try {
     requireWebOrigin(request)

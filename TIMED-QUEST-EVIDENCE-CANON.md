@@ -71,10 +71,10 @@ FOR UPDATE SKIP LOCKED;
 
 | 테이블 | 첫 구현 필드와 제약 |
 | --- | --- |
-| `quest_issues` | `issue_id`, `participation_id`, `run_id`, `quest_identity_id`, 버전 고정 참조·표시 문구, `started_at timestamptz`, `deadline_at timestamptz`, `state`, `state_version`. `deadline_at > started_at`. 발급 중복 범위는 [퀘스트 정본](QUEST-SYSTEM-CANON.md#2-퀘스트-중복과-동일-코스-재현)을 따른다. |
+| `quest_issues` | `issue_id`, `participation_id`, `run_id`, `quest_identity_id`, 버전 고정 참조·표시 문구, `started_at timestamptz`, `deadline_at timestamptz`, `state`, `state_version`, AI 앱이 위치 없이 받은 미션이면 참인 `accepted_without_location`(062). `deadline_at > started_at`. 발급 중복 범위는 [퀘스트 정본](QUEST-SYSTEM-CANON.md#2-퀘스트-중복과-동일-코스-재현)을 따른다. |
 | `quest_start_requests` | `participation_id`, `request_key`, `request_digest`, 반환할 `issue_id`. `UNIQUE(participation_id, request_key)`. 참여 행을 잠근 발급 트랜잭션에서 저장한다. |
 | `capture_sessions` | `capture_session_id`, `issue_id`, `created_at`, `expires_at`, 예상 객체 키, `state`. 요청 키와 세션의 연결은 `capture_requests`에 저장한다. 외부 경로는 서버가 결정하고 세션 만료는 퀘스트 마감 이내로 제한한다. 한 발급에 현재 사용 가능한 촬영 세션은 하나다. |
-| `quest_submissions` | `submission_id`, `issue_id`, `capture_session_id`, `attempt_no`, `request_key`, `request_digest`, `accepted_at timestamptz`, `status`, 자동 승인 보류 사유 `hold`. `UNIQUE(issue_id, request_key)`, `UNIQUE(issue_id, attempt_no)`, `UNIQUE(capture_session_id)`. 제출의 세션이 같은 발급에 속하도록 복합 외래 키를 둔다. |
+| `quest_submissions` | `submission_id`, `issue_id`, `capture_session_id`, `attempt_no`, `request_key`, `request_digest`, `accepted_at timestamptz`, `status`, 자동 승인 보류 사유 `hold`, 제출 경로 `submitted_via`(`game`·`mcp`·`chat`, 기본 `game`)와 AI 앱으로 낸 경우 그 앱 `mcp_client_id`(062). `UNIQUE(issue_id, request_key)`, `UNIQUE(issue_id, attempt_no)`, `UNIQUE(capture_session_id)`. 제출의 세션이 같은 발급에 속하도록 복합 외래 키를 둔다. |
 | `evidence_files` | `file_id`, `submission_id`, 비공개 객체 키와 불변 버전, 실제 형식·크기·해시, 검수용 미리보기 버전과 검사 상태, EXIF 상태. 검사 결과와 EXIF 상태는 파일 행에 한 번에 저장한다. 참가자가 지운 사진은 `removed` 상태와 지운 시각, 같은 파일을 가려낼 해시만 남는다. MVP는 접수마다 사진 하나를 연결한다. 객체 키·버전의 재연결을 유일 제약으로 막는다. |
 | `evidence_observations` (설계) | `observation_id`, `submission_id`, 기기 보고 위치·정확도·보고 시각 또는 제한된 EXIF, 거리 구간, 정책 버전, 검사 시각. 원본 좌표·EXIF 접근을 통제하고 보존 기한과 파생 결과를 구분한다. |
 | `quest_skips` | `issue_id`, `place_id`, `reason`, `skipped_at`. 건너뛸 때마다 한 행을 더한다. 다시 받은 뒤 또 건너뛰면 행이 둘이다. 운영 화면은 장소의 현재 판본 공개 뒤에 건너뛴 참가자를 센다. |

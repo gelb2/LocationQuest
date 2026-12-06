@@ -25,7 +25,7 @@ const bulky = /^(?:photo|image|file|data|content|bytes|base64|blob)$/iu
 export const conversationOf = (value: unknown) => typeof value === 'string' && uuid.test(value) ? value.toLowerCase() : null
 
 /** Arguments as kept: no coordinates, no handles, no file contents, strings to 200 characters, 20 entries per level, three levels, 2,000 bytes in all. */
-export function argumentSummary(value: unknown): Record<string, unknown> {
+function argumentSummary(value: unknown): Record<string, unknown> {
   const cut = (item: unknown, depth: number): unknown => {
     if (typeof item === 'string') return item.slice(0, 200)
     if (typeof item === 'number' || typeof item === 'boolean' || item === null) return item

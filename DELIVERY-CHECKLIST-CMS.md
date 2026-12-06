@@ -20,7 +20,7 @@
 | 운영 MCP로 저장한 초안의 구분(앱, 저장 시각, 연결과 승인한 편집자, 연결 중·끝남·끊김)과 게시 담당자만 하는 게시 | 편집자 · 게시자 | `/admin/quests`, `/admin/quests/{id}` · `/mcp/operator`의 `save_draft` | [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py), [운영 MCP 시험](verification/check_mcp_operator.py) |
 | 게시 전 확인 목록, 미리보기 해시로 게시, 코스 새 발급 중지·재개 | 게시자 | `/admin/quests/{id}` · `/preview`, `/publish`, `/api/admin/quest-courses/{id}/availability` | 편집 시험, 퀘스트 CMS 검사, 인수 시험 |
 | 장소가 바뀐 코스를 같은 순서의 새 판본으로 다시 열기 | 게시자 | `/admin/places` · `/api/admin/quest-courses/{id}/edition` | [코스 새 판본 검사](verification/check_course_edition.py) |
-| 사진 심사, 여러 장 한 번에 판정, 지난 판정 바꾸기 | 사진 심사자 | `/admin/submissions` · `/api/admin/submissions/{id}/review` | [사진 심사 검사](verification/check_evidence_review.py), 인수 시험 |
+| 사진 심사, 여러 장 한 번에 판정, 지난 판정 바꾸기, AI 앱·웹 AI 채팅 제출과 위치 미확인 수락 표시·걸러보기(`?from=ai`) | 사진 심사자 | `/admin/submissions` · `/api/admin/submissions/{id}/review` | [사진 심사 검사](verification/check_evidence_review.py), 인수 시험 |
 | 현장 결과(건너뛴 장소)와 참가자 화면 오류 | 장소 관리자 | `/admin/outcomes`, `/admin/failures` | [건너뛰기 검사](verification/check_skip_place.py), [화면 오류 검사](verification/check_failures.py) |
 | 변경·접속 기록(읽기만) | 최고관리자 | `/admin/audit` · `GET /api/admin/audit` | 역할별 검사, 인수 시험 |
 | 운영 스위치(새 발급 중지, 장소 제보 중지, 사진 자동 승인) | 최고관리자 | `/admin/settings` · `PATCH /api/admin/settings` | [운영 스위치 검사](verification/check_operations_settings.py), 인수 시험 |
@@ -32,6 +32,7 @@
 | 새 판본이 바꾼 장소 특징(번호·원본 번호·이름·15m 넘는 위치·시설 목록)과 그 값을 쓰는 열린 코스, 고른 특징을 현장 확인 전으로 돌리기 | 장소 관리자(보기는 편집자도) | `/admin/sources/{판본}` · `POST /api/admin/sources/{판본}/rechecks` | [새 판본 시험](verification/check_source_editions.py) |
 | 프로그램 초대 코드 | 최고관리자 · 참가자 | `/admin/programs`, `/account/join` · `/api/admin/programs/{id}/invites` | [초대 코드 검사](verification/check_program_invites.py) |
 | 회원 관리(참가자 계정 목록·찾기·정렬·50명씩, 상세의 참가 기록·제출 사진, 최고관리자의 이용 정지·해제와 기록, 대시보드의 새 회원·전체 회원) | 최고관리자 · 게시자 · 사진 심사자(정지는 최고관리자) | `/admin/members`, `/admin/members/{계정}` · `POST /api/admin/members/{계정}/suspension` | 역할별 검사 |
+| AI 사용 기록(참가자 MCP·웹 채팅 도구 호출과 채팅 대화, 도구별·회원별, 미션 수락·사진 제출 호출, 90일 보관) | 최고관리자 | `/admin/ai-usage`, `/admin/ai-usage?member={계정}` | 없음 |
 | 프로그램 운영 보고서와 CSV | 게시자 · 최고관리자 | `/admin/reports` · `GET /api/admin/reports/program` | [보고서 검사](verification/check_program_reports.py), 인수 시험 |
 | 운영 점검(서버 설정 이름·형식, DB 판본, 웹·사진 검사기 연결 분리, 사진 검사 지연) | 최고관리자 | `/admin/system` | 인수 시험, 역할별 검사 |
 | 응답 헤더, 다른 출처 거절, DB 실행 역할 분리 | 서버 | 모든 운영 화면·API | [응답 검사](verification/check_operator_headers.py), [실행 역할 시험](verification/check_runtime_roles.py) |
