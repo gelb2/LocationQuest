@@ -62,7 +62,7 @@
 - 실제 휴대폰 브라우저로는 아직 확인하지 않았다. 캡처와 자동 검사는 Playwright Chromium의 390px·1280px 화면이다.
 - 운영자는 2026-12-06부터 OpenID Connect로 로그인하지 않는다. 비밀번호 명령과 첫 로그인은 일회용 DB와 로컬 앱에서만 실행했고 운영 DB에서는 아직 실행하지 않았다.
 - 운영 첫 시험은 운영팀 하나를 전제로 한다. 역할은 프로그램과 관계없이 서비스 전체에 적용된다. 여러 조직에 운영 역할을 주려면 프로그램별 운영 범위를 먼저 만든다.
-- 운영 MCP(`/mcp/operator`)는 운영 주소에서 꺼져 있고 실제 Claude·ChatGPT 앱으로 연결해 초안을 저장해 보지 않았다. 일회용 앱의 `save_draft`로 저장한 초안이 CMS에 구분되어 나오고 게시되지 않는 것은 [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py)이 본다. 지킬 것은 [운영 MCP 초안 계약](OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)이다.
+- 운영 MCP(`/mcp/operator`)는 2026-12-07부터 운영 주소에서 켜져 있다([`LOCATIONQUEST_MCP`](INFRASTRUCTURE-MIGRATION-CANON.md#새-프로젝트의-환경-변수)). 같은 날 운영 주소의 보호 리소스 문서(`/.well-known/oauth-protected-resource/mcp/operator`)가 200이었다. 실제 Claude·ChatGPT 앱으로 운영 MCP에 연결해 초안을 저장한 기록은 작업 기록에 없다. 일회용 앱의 `save_draft`로 저장한 초안이 CMS에 구분되어 나오고 게시되지 않는 것은 [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py)이 본다. 지킬 것은 [운영 MCP 초안 계약](OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)이다.
 - 저장하지 못한 편집 입력은 `로그아웃` 단추를 누르면 그 탭에서 지워진다. 화면 스크립트가 오기 전에 누르거나 다른 탭에서 로그아웃하면 남고, 다시 로그인해 편집 화면을 열 때 지워진다. 어느 경우든 다른 계정이 복원할 수는 없다.
 - 운영자 본인이 비밀번호를 바꾸는 화면은 없다. DB 소유자가 비밀번호 명령(`scripts/set-operator-password.mjs <아이디>`)으로 정하고, 정하면 그 계정의 운영 로그인이 모두 닫힌다. PRD에 운영자 비밀번호 변경 요구가 없어 만들지 않았다.
 - 원천 새 판본 비교는 CMS에 올리는 여덟 자료에서만 한다. 다리 아래 하천의 나머지 두 자료(광주시 하천 15120865, OpenStreetMap 물)와 정류장 위치를 맞춘 광주시 정류장(15120724)의 새 판은 올리는 자료가 아니어서, 바뀌면 [다리 아래 하천](src/features/manage-sources/build_bridge_streams.py)을 다시 실행해 새 마이그레이션으로 표를 고친다. [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식)
