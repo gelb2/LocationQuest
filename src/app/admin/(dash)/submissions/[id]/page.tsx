@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from '@/shared/ui/Link'
 import { RetryInspection } from '@/features/manage-operations'
-import { DecisionHistory, ReviewForm } from '@/features/review-evidence'
+import { DecisionHistory, photoOrigin, ReviewForm, withoutLocationLabel } from '@/features/review-evidence'
 import { reviewQueue, reviewState } from '@/features/review-evidence/web.server'
 import { requireUuid } from '@/shared/http/response'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
@@ -26,6 +26,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     <div>
     <h1>사진 심사</h1>
     <p className="order">{item.instructions}</p>
+    {(item.via !== 'game' || item.withoutLocation) && <p className="state in_review">{[photoOrigin(item.via, item.app), item.withoutLocation && withoutLocationLabel]
+      .filter(Boolean).join(' · ')}. 자동 승인하지 않고 운영자가 판정합니다.</p>}
     <p>{item.distance === null ? '촬영 위치 없음'
       : `촬영 지점에서 ${Math.round(item.distance)}m · 위치 오차 ${Math.round(item.accuracy ?? 0)}m`}</p>
     {item.exifStatus && <p>{exifLabels[item.exifStatus]}</p>}
