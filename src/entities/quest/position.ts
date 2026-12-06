@@ -36,14 +36,15 @@ export function roughPosition(): Promise<GeolocationCoordinates | null | 'silent
 }
 
 /** A moving phone keeps reporting, so a reading from the last half minute is where it stands. After that a new one gets four seconds,
-    and a browser that never answers does not hold the photo back. */
+    and a browser that never answers does not hold the photo back. An older reading is never sent: automatic approval only takes a
+    position measured within 30 seconds of the photo (QUEST-SYSTEM-CANON.md#촬영-반경과-메타데이터). */
 export function positionNow(): Promise<GeolocationCoordinates | null> {
-  const recent = (age: number) => latest && Date.now() - latest.timestamp <= age ? latest.coords : null
-  const now = recent(30_000)
+  const recent = () => latest && Date.now() - latest.timestamp <= 30_000 ? latest.coords : null
+  const now = recent()
   if (now || !('geolocation' in navigator)) return Promise.resolve(now)
   return new Promise(resolve => {
-    setTimeout(() => resolve(recent(60_000)), 6_000)
+    setTimeout(() => resolve(recent()), 6_000)
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve(coords), () => resolve(recent(60_000)), { enableHighAccuracy: true, maximumAge: 0, timeout: 4_000 })
+      ({ coords }) => resolve(coords), () => resolve(recent()), { enableHighAccuracy: true, maximumAge: 0, timeout: 4_000 })
   })
 }
