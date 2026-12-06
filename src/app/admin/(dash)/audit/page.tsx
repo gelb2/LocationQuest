@@ -19,7 +19,7 @@ const accountActions: Record<string, string> = { created: '계정 만듦', passw
 
 const subjects: Record<AuditRow['kind'], string> = {
   account: '운영자 계정', role: '권한', enrollment: '인증 앱(12월 6일 전)', place: '장소', course: '코스', publish: '코스', archive: '코스 초안', photo: '사진',
-  report: '장소 제보·수정', candidate: '장소 후보', feature: '장소 특징', access: '화면 열기', failure: '로그인 실패',
+  report: '장소 제보·수정', candidate: '장소 후보', feature: '장소 특징', member: '회원', access: '화면 열기', failure: '로그인 실패',
 }
 
 function action(row: AuditRow) {
@@ -27,6 +27,7 @@ function action(row: AuditRow) {
     case 'role': return `${operatorRoleLabel[row.detail as OperatorRole] ?? row.detail} ${row.flag ? '부여' : '철회'}`
     case 'account': return accountActions[row.detail ?? ''] ?? row.detail ?? ''
     case 'enrollment': return row.flag ? '등록 해제' : '등록 코드 발급'
+    case 'member': return row.flag ? '이용 정지' : '정지 해제'
     case 'place': return row.flag ? '새 발급 일시 중지' : '새 발급 재개'
     case 'course': return row.flag ? '새 발급 중지' : '새 발급 재개'
     case 'publish': return '게시'
@@ -50,6 +51,7 @@ function screen(row: AuditRow, roles: OperatorRole[]) {
   if (['place', 'feature'].includes(row.kind) && may('place_admin')) return '/admin/places/' + row.targetId
   if (['course', 'publish', 'archive'].includes(row.kind) && may('quest_editor', 'quest_publisher')) return '/admin/quests/' + row.targetId
   if (row.kind === 'photo' && may('quest_reviewer')) return '/admin/submissions/' + row.targetId
+  if (row.kind === 'member') return '/admin/members/' + row.targetId
   if (row.kind === 'report' && may('place_admin')) return '/admin/place-submissions/' + row.targetId
   if (row.kind === 'candidate' && may('place_admin', 'quest_editor')) return '/admin/sources/candidates/' + row.targetId
   return null
