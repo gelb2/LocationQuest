@@ -57,7 +57,12 @@ function farPictures(renderer, models, pictures) {
   renderer.setClearColor(before[1], before[2]);
   bark.dispose();
   leaf.dispose();
-  return target;
+  // Only the resolved picture is read from now on. A copy of it keeps neither the multisampled buffers nor the depth (15 MB at 768 × 576).
+  const picture = new THREE.FramebufferTexture(target.width, target.height);
+  Object.assign(picture, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  renderer.copyTextureToTexture(target.texture, picture);
+  target.dispose();
+  return { texture: picture, dispose: () => picture.dispose() };
 }
 
 const facing = shadow => `

@@ -29,11 +29,12 @@ class Growing {
   get fitted() { return this.array.length > this.length * 1.15 ? this.array.slice(0, this.length) : this.view; }
 }
 
-// Corners are added straight to typed arrays of 32-bit numbers, as the GPU takes them, and each triangle's direction with them,
-// so making the mesh copies nothing large.
+// Corners are added straight to typed arrays, as the GPU takes them, and each triangle's direction with them,
+// so making the mesh copies nothing large. A direction is four signed bytes (x, y, z and a pad that keeps each corner on 4 bytes, which
+// Metal needs or the browser copies the buffer): a third of three floats, within half a degree, and the shader normalises it again.
 export class GeometryBatch {
   positions = new Growing(Float32Array);
-  normals = new Growing(Float32Array);
+  normals = new Growing(Int8Array);
   rimValues = new Growing(Float32Array);
   low = [Infinity, Infinity, Infinity];
   high = [-Infinity, -Infinity, -Infinity];
@@ -52,9 +53,9 @@ export class GeometryBatch {
     }
     // No triangle shares a corner with another, so each has one direction.
     const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];
-    const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,length=Math.sqrt(x*x+y*y+z*z)||1;
-    const n = this.normals.take(9), normals = this.normals.array;
-    for (let corner = n; corner < n + 9; corner += 3) { normals[corner]=x/length; normals[corner+1]=y/length; normals[corner+2]=z/length; }
+    const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,scale=127/(Math.sqrt(x*x+y*y+z*z)||1);
+    const n = this.normals.take(12), normals = this.normals.array, nx = Math.round(x*scale), ny = Math.round(y*scale), nz = Math.round(z*scale);
+    for (let corner = n; corner < n + 12; corner += 4) { normals[corner]=nx; normals[corner+1]=ny; normals[corner+2]=nz; }
     if (!this.uvs) return;
     const t = this.uvs.take(6), uvs = this.uvs.array;
     if(uv){uvs[t]=uv[0][0];uvs[t+1]=uv[0][1];uvs[t+2]=uv[1][0];uvs[t+3]=uv[1][1];uvs[t+4]=uv[2][0];uvs[t+5]=uv[2][1];}
@@ -113,7 +114,7 @@ export class GeometryBatch {
     if(!this.positions.length)return undefined;
     const geometry=new THREE.BufferGeometry(), at=this.positions.fitted;
     geometry.setAttribute('position',new THREE.BufferAttribute(at,3));
-    geometry.setAttribute('normal',new THREE.BufferAttribute(this.normals.fitted,3));
+    geometry.setAttribute('normal',new THREE.BufferAttribute(this.normals.fitted,4,true));
     if(this.uvs)geometry.setAttribute('uv',new THREE.BufferAttribute(this.uvs.fitted,2));
     if(this.rimValues.length)geometry.setAttribute('rim',new THREE.BufferAttribute(this.rimValues.fitted,3));
     geometry.boundingBox=new THREE.Box3(new THREE.Vector3(...this.low),new THREE.Vector3(...this.high));
