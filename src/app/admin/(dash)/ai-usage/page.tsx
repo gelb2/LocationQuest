@@ -23,7 +23,7 @@ export default async function AiUsage({ searchParams }: { searchParams: Promise<
   const asked = await searchParams
   const days = aiUsageDays.find(value => String(value) === asked.days) ?? 30
   const member = uuid.test(String(asked.member ?? '')) ? String(asked.member).toLowerCase() : null
-  const { figures, tools, members, turns, calls } = await aiUsage(days, member)
+  const { figures, tools, members, turns, calls, acts } = await aiUsage(days, member)
   const link = (to: { days?: number; member?: string | null }) => '/admin/ai-usage?' + new URLSearchParams(Object.entries({
     days: (to.days ?? days) === 30 ? '' : String(to.days ?? days), member: to.member === undefined ? member ?? '' : to.member ?? '',
   }).filter(([, value]) => value))
@@ -47,6 +47,16 @@ export default async function AiUsage({ searchParams }: { searchParams: Promise<
       <tbody>{tools.map(row => <tr key={row.tool + row.via}><th scope="row">{aiToolName(row.tool)} <code>{row.tool}</code></th><td>{aiViaLabel[row.via]}</td>
         <td>{row.calls}</td><td>{row.refused}</td><td>{row.failed}</td><td>{row.members}</td></tr>)}</tbody>
     </table></div> : <p>이 기간에 도구 호출이 없습니다.</p>}
+
+    <h2>미션 수락·사진 제출</h2>
+    {acts.length ? <div className="scroll" tabIndex={0} role="region" aria-label="미션 수락과 사진 제출"><table className="outcomes">
+      <thead><tr><th scope="col">시각</th><th scope="col">회원</th><th scope="col">도구</th><th scope="col">경로</th><th scope="col">AI 앱</th><th scope="col">넘긴 조건</th><th scope="col">결과</th></tr></thead>
+      <tbody>{acts.map((row, index) => <tr key={index}><th scope="row">{kst.format(new Date(row.at))}</th>
+        <td>{row.accountId ? <Link href={link({ member: row.accountId })}>{row.nickname ?? '익명'}</Link> : '로그인하지 않은 방문자'}</td>
+        <td>{aiToolName(row.tool)}</td><td>{aiViaLabel[row.via]}</td><td>{row.app ?? '없음'}</td><td><code>{summary(row.arguments)}</code></td>
+        <td>{(aiOutcomeLabel[row.outcome] ?? row.outcome) + (row.code ? ` ${row.code}` : '')}</td></tr>)}</tbody>
+    </table></div> : <p>이 기간에 AI로 미션을 수락하거나 사진을 낸 기록이 없습니다.</p>}
+    {acts.length > 0 && <p>AI 앱으로 낸 사진은 자동 승인 없이 <Link href="/admin/submissions?from=ai">사진 심사</Link>로 갑니다.</p>}
 
     {!member && <>
       <h2>회원별</h2>
