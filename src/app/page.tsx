@@ -9,6 +9,8 @@ import { MissionMap } from '@/entities/quest/mission-map'
 import { PersonalMark } from '@/entities/quest/personal-mark'
 import { claimedPoints, ownedQuest, participantCourses, participantQuests, participantRecord } from '@/entities/quest/web.server'
 import { JoinButton } from '@/features/anonymous-account'
+import { AiApps } from '@/features/quest-mcp'
+import { mcpConfig } from '@/features/quest-mcp/web.server'
 import { openCourses } from '@/features/anonymous-account/web.server'
 import { QuestTimer } from '@/features/submit-evidence'
 import { atWebOrigin, readActor } from '@/shared/server/auth'
@@ -28,7 +30,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const actor = await readActor()
   const hosted = await atWebOrigin()
   const { signin, next, region } = await searchParams
-  const origin = webOrigin()
+  const origin = webOrigin(), mcp = mcpConfig()
   const destination = returnPath(next)
   // The three reads every screen needs go together. Points, finished courses, the streak and the open mission exist only after
   // a first mission, so they wait for it and are read together too.
@@ -88,6 +90,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         <ul className="rows">{missions.slice(1).map(quest => <li key={quest.id}><a href={'/quests/' + quest.id}>{quest.place}</a><span>{questStateLabel[quest.state]}</span></li>)}</ul></>}
       {listed.length > 0 && <><h2 id="courses">{mission || course || first ? '다른 코스' : '코스'}</h2><CoursePicker key={region} courses={listed} near={region} /></>}
       {quests.length > 0 && <InstallButton />}
+      {mcp && <AiApps address={mcp.resource} />}
       <nav className="links" aria-label="다른 화면">
         {actor && <Link href="/places/report">장소 제보</Link>}
         {!actor && hosted && <Link href="/login">로그인</Link>}

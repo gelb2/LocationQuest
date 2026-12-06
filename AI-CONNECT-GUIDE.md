@@ -20,10 +20,11 @@ https://locationquest-self.vercel.app/mcp
 ## Claude
 
 1. claude.ai에서 `Customize` → `Connectors`(claude.ai/customize/connectors)를 연다.
-2. `+ Add` → `Add custom connector`를 누르고 연결 주소를 넣은 뒤 `Continue`.
-3. 이름과 로그인 방식(OAuth)을 확인하고 `Add`.
-4. LocationQuest 연결 화면이 열리면 허락할 일을 고르고 `연결하기`. 열리지 않으면 커넥터 목록에서 LocationQuest의 `Connect`.
-5. 대화창 왼쪽 아래 `+` → `Connectors`에서 LocationQuest를 켠다.
+2. `Add custom connector`를 누르고 연결 주소를 넣은 뒤 `Add`.
+3. LocationQuest 연결 화면이 열리면 게임 닉네임으로 로그인하고, 허락할 일을 고른 뒤 `연결하기`. 열리지 않으면 커넥터 목록에서 LocationQuest의 `Connect`.
+4. 대화창 왼쪽 아래 `+` → `Connectors`에서 LocationQuest를 켠다.
+
+2026-12-07 아이폰의 Claude 실계정에서 이 순서로 연결하고 코스를 조회했다.
 
 - 무료 요금제는 사용자 지정 커넥터를 1개까지 추가한다.
 - Team·Enterprise는 조직 소유자(Owner·Primary Owner)가 `Organization settings` → `Connectors`에서 먼저 추가하고, 구성원은 `Customize` → `Connectors`에서 `Connect`를 누른다.
