@@ -6,6 +6,7 @@ export const scopeNames: Record<string, string> = {
   'quest:read': '읽기: 진행 중인 미션·공개 코스·내 진행',
   'quest:join': '코스 참가',
   'course:personal': '나만 보는 코스 만들기',
+  'quest:play': '미션 수락·사진 제출',
   'cms:draft': '운영 화면에 코스 초안 저장',
 }
 /** The permissions of a scope, one name each, in the order granted. */

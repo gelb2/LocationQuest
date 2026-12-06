@@ -2,7 +2,7 @@
 import 'server-only'
 export {
   aiConnectionPage, aiConnections, answerAuthorization, authorizationMetadata, draftScope, endAiConnection, issueTokens, mcpConfig, mcpForRequest,
-  knownHosts, participantScope, personalScope, questJoinScope, questReadScope, readAuthorizationRequest, readForm, redirectFacts, registerClient, revokeToken,
+  knownHosts, participantScope, personalScope, playScope, questJoinScope, questReadScope, readAuthorizationRequest, readForm, redirectFacts, registerClient, revokeToken,
   endAllAiConnections,
 } from './server/authorization'
 export { challenge, mcpActor, mcpGet, operatorActor, ScopeNeeded } from './server/access'
