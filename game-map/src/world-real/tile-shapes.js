@@ -1,7 +1,7 @@
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import { districtPalette } from '../mapped/spatial.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
-import { assembleRoads } from './roads.js';
+import { assembleRoadPaint } from './roads.js';
 import { terrainSteps } from './terrain-mesh.js';
 import { drain } from './steps.js';
 import { tileGrounds } from './tile-grounds.js';
@@ -25,8 +25,8 @@ export function tileShapes(data, replaced) {
   const skip = new Set(replaced);
   drain(buildingSteps(group, data.structures.buildings, { roof: { key: 'roof' }, facades: key('facade', districtPalette.length), roofTile: { key: 'tile' } }, skip));
   drain(foundationSteps(group, data.structures.buildings, terrainAt, { key: 'foundation' }, skip));
-  // Kerbs, road paint and the railings between lanes.
-  assembleRoads(group, data, roadAt, Object.fromEntries(['kerb', 'laneWhite', 'laneYellow', 'darkMetal'].map(name => [name, { key: name }])));
+  // Road paint. Kerbs and the railings between lanes come with the near parts of the page, square by square.
+  assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow'].map(name => [name, { key: name }])));
   const shells = meshes.map(mesh => ({ key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow, arrays: arrays(mesh),
     box: [...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()] }));
   return { ground: arrays(ground), shells };
