@@ -123,9 +123,9 @@ export async function assistSaves(ids: string[]) {
   if (!ids.length) return new Map<string, AssistSave>()
   const { rows } = await db().query<AssistSave & { draftId: string }>(
     `SELECT DISTINCT ON (e.draft_id) e.draft_id AS "draftId", g.grant_id AS "grantId",
-       coalesce(n.nickname, g.account_id::text) AS editor, g.created_at AS "approvedAt", e.created_at AS "savedAt",
+       coalesce(account_name(g.account_id), g.account_id::text) AS editor, g.created_at AS "approvedAt", e.created_at AS "savedAt",
        g.expires_at AS "endsAt", coalesce(g.expires_at <= clock_timestamp(), false) AS ended, g.revoked_at AS "revokedAt"
-     FROM mcp_tool_events e JOIN mcp_grants g ON g.grant_id = e.grant_id LEFT JOIN account_credentials n ON n.account_id = g.account_id
+     FROM mcp_tool_events e JOIN mcp_grants g ON g.grant_id = e.grant_id
      WHERE e.draft_id = ANY ($1::uuid[]) AND e.resource = 'operator' AND e.tool = 'save_draft' AND e.outcome = 'ok'
      ORDER BY e.draft_id, e.created_at, e.event_id`, [ids])
   return new Map(rows.map(({ draftId, ...save }) => [draftId, save]))
@@ -135,7 +135,7 @@ export async function assistSaves(ids: string[]) {
 export async function draftRevisions(id: string) {
   const { rows } = await db().query<DraftRevision>(
     `SELECT revision, state, title, jsonb_array_length(missions)::integer AS missions, updated_by AS "actorId",
-       (SELECT nickname FROM account_credentials WHERE account_id = updated_by) AS "actorName", updated_at AS "updatedAt"
+       account_name(updated_by) AS "actorName", updated_at AS "updatedAt"
      FROM quest_course_draft_revisions WHERE draft_id = $1 ORDER BY revision DESC LIMIT 100`, [id])
   return rows
 }

@@ -5,7 +5,7 @@ import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
 
 export const auditKinds = {
-  all: '전체', role: '권한', enrollment: '인증 앱', place: '장소 발급', course: '코스 발급', publish: '코스 게시', archive: '초안 폐기',
+  all: '전체', account: '운영자 계정', role: '권한', enrollment: '인증 앱', place: '장소 발급', course: '코스 발급', publish: '코스 게시', archive: '초안 폐기',
   photo: '사진 판정', report: '장소 제보·수정 검수', candidate: '장소 후보 판정', feature: '장소 특징 현장 확인', access: '화면 열기', failure: '로그인 실패',
 } as const
 export type AuditKind = keyof typeof auditKinds
@@ -46,9 +46,15 @@ export function readAuditFilter(get: (name: string) => string | null | undefined
   return filter
 }
 
+/** An operator's username first, then a participant's nickname or an account ID. */
+async function operatorOrAccount(value: string) {
+  const { rows: [row] } = await db().query<{ id: string }>('SELECT account_id AS id FROM operator_accounts WHERE username = lower(btrim($1))', [value])
+  return row?.id ?? await findAccount(value)
+}
+
 /** Fifty rows, newest first, and the cursor of the next page. An unknown account gives no rows rather than everyone's. */
 export async function readAudit(actorId: string, filter: AuditFilter) {
-  const who = filter.who ? await findAccount(filter.who) : null
+  const who = filter.who ? await operatorOrAccount(filter.who) : null
   if (who === undefined) return { rows: [] as AuditRow[], next: null, unknownWho: true }
   const [beforeAt, beforeKey] = filter.before ? filter.before.split('|') : [null, null]
   if (beforeAt && Number.isNaN(Date.parse(beforeAt))) throw new HttpError(400, 'INVALID_AUDIT_FILTER')

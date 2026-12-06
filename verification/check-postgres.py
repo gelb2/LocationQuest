@@ -128,37 +128,48 @@ def run_checks(socket):
 
 
 def verify_operator_roles(query):
+    """Operator accounts apart from participants: `admin` comes with the migration, roles go to operator accounts only, and of two
+    super administrators revoking themselves at once one stays. OPERATOR-SECURITY-CANON.md#최고관리자-계정"""
     query("""
-      INSERT INTO participant_web_identities VALUES ('https://test.invalid', 'operator', md5('outsider')::uuid);
       CREATE ROLE lq_fixture_web NOLOGIN;
-      GRANT EXECUTE ON FUNCTION change_operator_role(uuid, uuid, text, boolean, integer, text) TO lq_fixture_web;
+      GRANT EXECUTE ON FUNCTION change_operator_account_role(uuid, uuid, text, boolean, integer, text),
+        create_operator_account(uuid, text, text[], text, text) TO lq_fixture_web;
     """)
-    operator = "md5('outsider')::uuid"
-    visitor = "md5('visitor')::uuid"
-    bootstrap = "SELECT bootstrap_operator('https://test.invalid', 'operator', '권한 시험')"
-    for sql in (bootstrap, f"INSERT INTO account_roles VALUES ({visitor}, 'super_admin')",
-                "DELETE FROM operator_role_audit", "CREATE TABLE public.forbidden (id int)"):
+    assert query("SELECT ensure_admin_operator()") == "created"  # What the apply command does after the migrations
+    admin = "'" + query("SELECT account_id FROM operator_accounts WHERE username = 'admin'") + "'::uuid"
+    participant = "md5('outsider')::uuid"
+    fixture_hash = "s1." + "A" * 22 + "." + "B" * 43
+    assert query(f"SELECT has_password, enrolled FROM operator_accounts WHERE username = 'admin'") == "f|f"
+    assert query(f"SELECT array_agg(role) FROM account_roles WHERE account_id = {admin}") == "{super_admin}"
+    for sql in (f"SELECT set_operator_password('admin', '{fixture_hash}', '권한 시험')", "SELECT ensure_admin_operator()", f"INSERT INTO account_roles VALUES ({participant}, 'super_admin')",
+                "DELETE FROM operator_role_audit", "SELECT password_hash FROM operator_accounts", "SELECT * FROM operator_sessions",
+                "CREATE TABLE public.forbidden (id int)"):
         try:
             query("SET ROLE lq_fixture_web; " + sql, suppress_error=True)
         except subprocess.CalledProcessError as error:
             assert "permission denied" in error.stderr, error.stderr
         else:
             raise AssertionError("Restricted DB role ran a privileged statement")
-    assert query(bootstrap) == query(f"SELECT {operator}")
-    grant = f"SELECT change_operator_role({operator}, {visitor}, 'super_admin', true, 1, '두 번째 담당자')"
-    assert query("SET ROLE lq_fixture_web; " + grant) == "changed"
+    assert query("SET ROLE lq_fixture_web; SELECT change_operator_account_role(" + admin + ", " + participant +
+                 ", 'quest_editor', true, 1, '참가자 계정')") == "not_operator"
+    made = query("SET ROLE lq_fixture_web; SELECT outcome || ' ' || account_id FROM create_operator_account(" + admin +
+                 f", 'second', ARRAY['super_admin'], '{fixture_hash}', '두 번째 담당자')")
+    assert made.startswith("created "), made
+    second = f"'{made.split()[1]}'::uuid"
+    assert query("SET ROLE lq_fixture_web; SELECT outcome FROM create_operator_account(" + admin +
+                 f", 'admin', ARRAY['quest_editor'], '{fixture_hash}', '같은 아이디')") == "taken"
 
     def revoke(account):
-        return query("SET ROLE lq_fixture_web; SELECT change_operator_role(" + account + ', ' + account +
+        return query("SET ROLE lq_fixture_web; SELECT change_operator_account_role(" + account + ', ' + account +
                      ", 'super_admin', false, 2, '동시 권한 철회')")
 
     with ThreadPoolExecutor(2) as pool:
-        results = list(pool.map(revoke, (operator, visitor)))
+        results = list(pool.map(revoke, (admin, second)))
     assert sorted(results) == ["changed", "last_super_admin"]
     assert query("SELECT count(*) FROM account_roles WHERE role = 'super_admin'") == "1"
     assert query("SELECT count(*) FROM operator_role_audit") == "3"
-    revoked = operator if results[0] == "changed" else visitor
-    assert query(f"SELECT change_operator_role({revoked}, {revoked}, 'quest_editor', true, 3, '철회된 권한')") == "forbidden"
+    revoked = admin if results[0] == "changed" else second
+    assert query(f"SELECT change_operator_account_role({revoked}, {revoked}, 'quest_editor', true, 3, '철회된 권한')") == "forbidden"
 
 
 def verify_evidence(query, issue):

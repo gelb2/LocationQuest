@@ -87,10 +87,8 @@ GRANT EXECUTE ON FUNCTION
   submit_place(uuid,text,uuid,uuid,jsonb,text), review_place_submission(uuid,uuid,text,text,text),
   create_anonymous_account(), register_nickname(uuid,text,text,bytea), begin_nickname_login(text), finish_nickname_login(uuid,text),
   recover_nickname(text,bytea,text,bytea), link_sns(uuid,text,text,text), join_open_program(uuid,uuid),
-  enroll_operator_code(uuid,text), enroll_operator_code(uuid,text,bytea), begin_operator_code(uuid), finish_operator_code(uuid,bytea,bigint),
   change_place_availability(uuid,uuid,boolean,text), cancel_place_missions(uuid,uuid,text),
-  change_operator_role(uuid,uuid,text,boolean,integer,text), change_operator_role(uuid,uuid,text,boolean,integer,text,bytea),
-  issue_operator_enrollment(uuid,uuid,integer,text,bytea), record_operator_auth_failure(uuid,text,bytea), begin_operator_attempt(uuid),
+  record_operator_auth_failure(uuid,text,bytea),
   list_operator_audit(uuid,text,uuid,text,timestamptz,timestamptz,timestamptz,text,integer), lock_quest_operator(uuid,text[]),
   create_quest_program(uuid,uuid,text,boolean), register_quest_participant(uuid,uuid,uuid),
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[]),
@@ -126,5 +124,16 @@ TO :"lq_web_role";
 -- Features a new source file changed, put back to waiting for a field check: SOURCE-PIPELINE-CANON.md#새-판본이-바꾼-장소-특징
 GRANT SELECT ON place_feature_rechecks TO :"lq_web_role";
 GRANT EXECUTE ON FUNCTION recheck_source_features(uuid,uuid,uuid[],integer[],text[],text) TO :"lq_web_role";
+
+-- Operator accounts apart from participants, signed in at /admin/login: OPERATOR-SECURITY-CANON.md#최고관리자-계정
+-- The web reads names and states, never password hashes, authenticator secrets or session tokens; set_operator_password and
+-- ensure_admin_operator are the owner's alone. The participant-session operator functions before 055 are no longer granted.
+GRANT SELECT (account_id, username, has_password, enrolled, password_set_at, created_by, created_at, moved_from) ON operator_accounts TO :"lq_web_role";
+GRANT SELECT ON operator_account_audit TO :"lq_web_role";
+GRANT EXECUTE ON FUNCTION
+  account_name(uuid), begin_operator_login(text), open_operator_session(uuid,text,bytea,integer), read_operator_session(bytea),
+  close_operator_session(bytea), begin_operator_totp(uuid), enroll_operator_totp(uuid,text), finish_operator_totp(uuid,bytea,bigint),
+  create_operator_account(uuid,text,text[],text,text), reset_operator_totp(uuid,uuid,integer,text), change_operator_account_role(uuid,uuid,text,boolean,integer,text)
+TO :"lq_web_role";
 
 COMMIT;

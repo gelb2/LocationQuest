@@ -249,7 +249,7 @@ export async function placeHistory(id: string) {
         FROM place_observations observation JOIN place_items item USING (place_id, item_id)
         WHERE observation.place_version_id = version.place_version_id ORDER BY observation.observation_id) AS items,
       report.reason, report.reviewed_by AS "reviewerId",
-      (SELECT nickname FROM account_credentials WHERE account_id = report.reviewed_by) AS "reviewerName"
+      account_name(report.reviewed_by) AS "reviewerName"
     FROM place_versions version JOIN places place USING (place_id)
     LEFT JOIN place_submissions report ON report.published_version_id = version.place_version_id
     WHERE version.place_id = $1 ORDER BY version.version_no DESC LIMIT 50`, [id])

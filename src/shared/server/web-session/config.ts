@@ -20,13 +20,11 @@ export function webSignInConfig() {
   const clientId = process.env.LOCATIONQUEST_OIDC_CLIENT_ID
   const clientSecret = process.env.LOCATIONQUEST_OIDC_CLIENT_SECRET
   const seal = process.env.LOCATIONQUEST_OIDC_COOKIE_KEY
-  const acr = process.env.LOCATIONQUEST_OPERATOR_OIDC_ACR
   if (!origin || !issuer || !issuerUrl || !clientId || !clientSecret ||
       !seal || !/^[A-Za-z0-9_-]{43}$/u.test(seal)) return undefined
   return {
     origin, issuer, snsType: snsTypes[issuerUrl.host] ?? issuerUrl.host.replace(/:/gu, '-'), issuerUrl, clientId, clientSecret, key: Buffer.from(seal, 'base64url'),
     callback: origin + '/api/session/callback',
-    operatorAcr: acr && /^[a-zA-Z0-9:_./-]{1,180}$/u.test(acr) ? acr : undefined,
   }
 }
 

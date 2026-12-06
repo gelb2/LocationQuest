@@ -9,8 +9,8 @@
 | 기능 | 하는 역할 | 화면 · API | 자동 검사 |
 | --- | --- | --- | --- |
 | 운영 로그인과 추가 인증(닉네임·비밀번호 뒤 인증 앱 코드, 30분, 5분에 5번) | 모든 운영자 | `/admin` · `POST /api/session/login`, `POST /api/session/operator` | [역할별 검사](verification/check_operator_roles.py), [인수 시험](verification/check_cms_acceptance.py) |
-| 최초 최고관리자와 그 등록 코드 | DB 소유자 | 관리 연결의 `grant_first_super_admin`, `issue_operator_enrollment_by_owner` | 역할별 검사, 인수 시험 |
-| 역할 부여·철회, 새 운영자의 등록 코드, 인증 앱 해제 | 최고관리자 | `/admin/accounts` · `/api/admin/accounts/{id}/roles`, `/enrollment` | 역할별 검사, 인수 시험 |
+| 최고관리자 `admin`과 비밀번호 | 적용 명령, 사용자(DB 소유자 연결) | `apply-migrations.mjs --apply`의 `ensure_admin_operator()`, `scripts/set-operator-password.mjs <아이디>`(숨김 입력 두 번, 해시만 저장) | 운영자 계정 시험, 인수 시험 |
+| 운영자 계정 만들기, 역할 부여·철회, 인증 앱 해제 | 최고관리자 | `/admin/accounts` · `/api/admin/accounts`, `/api/admin/accounts/{id}/roles`, `/enrollment` | 운영자 계정 시험, 역할별 검사, 인수 시험 |
 | 오늘 할 일과 운영 현황(한국 자정 기준) | 운영 역할 전체 | `/admin` | 역할별 검사 |
 | 프로그램 등록 · 참가자 등록 | 게시자 · 최고관리자 | `/admin/programs` · `/api/admin/programs`, `/participants` | [프로그램 검사](verification/check_program_admin.py), 인수 시험 |
 | 원천 파일 올리기(표준데이터 JSON, 광주시 공간정보 ZIP, 광주시 줄만 자른 정류장 CSV), 후보 승인·제외, 새 판본 비교, 빠진 공개 장소 표시(등록 코스 장소 포함), 후보·변경 100개씩 넘기기 | 장소 관리자 | `/admin/sources` · `/api/admin/sources`, `/api/admin/source-candidates/{id}` | [원천 자료 시험](verification/check_source_pipeline.py), [새 판본 시험](verification/check_source_editions.py), 인수 시험 |
@@ -41,15 +41,15 @@
 
 | 단계 | 하는 사람 | 확인하는 것 | 거절을 보는 계정 |
 | --- | --- | --- | --- |
-| 1. 최초 최고관리자 | DB 소유자 → 최고관리자 | 웹 실행 역할은 두 함수를 실행할 수 없다. 역할만 받고 인증 앱이 없으면 `/admin/accounts`가 404다. 등록 코드로 인증 앱을 등록하면 열린다. | 웹 실행 역할 |
-| 2. 역할 부여 | 최고관리자 | 역할 4개를 사유·권한 판본과 함께 주고, 응답의 등록 코드로 각자 인증 앱을 등록한다. 장소 관리자가 다시 로그인하면 비밀번호를 틀린 시도는 401로 기록되고, 맞는 비밀번호 뒤에도 인증 앱 코드를 넣기 전에는 운영 화면이 닫혀 있다. | 나머지 5명의 역할 변경 |
+| 1. 최고관리자 `admin` | 사용자 → 최고관리자 | 웹 실행 역할은 비밀번호 명령 함수를 실행할 수 없다. 비밀번호 명령 뒤 `/admin/login`에서 로그인하고 첫 인증 앱을 등록하면 `계정·권한`이 열린다. | 웹 실행 역할 |
+| 2. 운영자 계정 | 최고관리자 | 역할마다 운영자 계정을 사유와 함께 만들고, 각자 첫 비밀번호를 넣고 첫 로그인에서 인증 앱을 등록한다. 장소 관리자가 다시 로그인하면 비밀번호를 틀린 시도는 401로 기록되고, 맞는 비밀번호 뒤에도 인증 앱 코드를 넣기 전에는 운영 화면이 닫혀 있다. | 나머지 5명의 역할 변경 |
 | 3. 원천 자료·후보 승인 | 장소 관리자 | 표준 공원·도서관 파일을 올리면 판본의 SHA-256이 파일과 같다. 후보 화면에 원래 행이 나오고, 현장 확인으로 두 곳을 승인해 공개한다. | 최고관리자·편집자·게시자·심사자·참가자의 업로드, 장소 관리자가 아닌 운영자의 승인 |
 | 4. 장소·코스 목록 | 장소 관리자 · 게시자 | 승인한 장소를 이름으로 찾는다. 같은 이름 글자를 가진 장소 150곳이 100곳과 50곳으로 나뉘어 이름순으로 빠짐없이 나오고 쪽마다 `1–100번째`·`101–150번째`, 제목에 전체 수가 나온다. 새 발급을 멈춘 장소가 표시되고 `%`·`_`는 글자 그대로 찾는다. 제보 51건은 먼저 들어온 50건이 전체 건수와 함께 나온다. 게시자가 연 코스 화면에서 시험용 코스 60개를 더한 게시 코스 전체가 최근 판본부터 50개씩 빠짐없이 나오고 편집 중인 초안 수가 제목에 나온다. | 다른 역할의 장소 화면 404는 역할별 검사가 본다 |
 | 5. 프로그램·코스 초안·게시 전 확인 | 게시자 · 편집자 · 장소 관리자 | 게시자가 이름으로 프로그램을 등록한다. 편집자가 승인한 후보 두 곳으로 초안을 만들면 출처가 `rule`이다. 장소 관리자가 둘째 장소의 새 발급을 멈추면 초안 화면이 `보완할 것 1개`와 그 이유를, 미리보기가 409 `COURSE_INPUT_REJECTED`와 미션 2를 돌려준다. 다시 열면 `게시 준비 완료`다. | 프로그램은 게시자 외 4명, 초안 만들기는 편집자 외 4명, 초안 고치기는 게시자 |
 | 6. 게시·참가자·중지 | 게시자 · 최고관리자 | 미리보기 해시로 게시한다. 참가자 등록 전에는 코스가 404이고 등록 뒤 첫 미션이 미리보기 문구로 나온다. 코스 새 발급을 멈추면 앞서 본 제안의 수락이 409 `OFFER_CHANGED`, 새 제안이 없음(`no_candidate`)이고, 다시 열면 제안이 돌아온다. | 게시는 게시자 외 4명, 참가자 등록은 최고관리자 외 4명, 중지·재개는 게시자 외 4명 |
 | 7. 사진 심사 | 참가자 · 사진 심사자 | 위치 없이 낸 사진이 파일 검사 뒤 심사 목록에 오른다. 승인하면 참가자의 미션이 승인과 그 사유로 바뀐다. | 심사자 외 운영자 4명과 참가자의 판정 요청과 사진 화면 |
 | 8. 운영 보고서 | 게시자 | 그 프로그램의 오늘 보고서가 등록 참가자 1명, 받은 미션 1, 승인 1이고 참가자의 계정 ID와 닉네임이 없다. CSV에 프로그램 이름이 있고 닉네임이 없다. 보고서 화면에 `CSV 내려받기`가 나온다. | 장소 관리자·편집자·심사자·참가자 |
-| 9. 변경·접속 기록 | 최고관리자 | 위 단계의 권한 부여, 등록 코드, 후보 승인, 장소 중지, 코스 게시, 코스 중지, 사진 판정, 운영 화면 열기, 로그인 실패가 각 종류와 담당자 필터로 나온다. | 최고관리자 외 5명의 기록 API와 화면 |
+| 9. 변경·접속 기록 | 최고관리자 | 위 단계의 계정 만들기, 권한 부여, 후보 승인, 장소 중지, 코스 게시, 코스 중지, 사진 판정, 운영 화면 열기, 로그인 실패가 각 종류와 담당자 필터로 나온다. | 최고관리자 외 5명의 기록 API와 화면 |
 | 10. 운영 스위치 | 최고관리자 | 새 발급 중지를 사유와 함께 저장하면 다음 미션 수락이 409 `ISSUANCE_PAUSED`이고 이미 승인된 미션은 그대로 보인다. 설정 화면에 사유가 남고, 다시 켜면 같은 요청 키로 수락이 201이다. | 최고관리자 외 5명 |
 | 11. 운영 점검 | 최고관리자 | 서버 설정 12항목이 나오고 시험 환경에서 없는 사진 검사 DB 연결·`CRON_SECRET`, 있는 로컬 시험 설정이 `확인 필요`다. 인증 앱 봉인 키, 제안 서명 키, OIDC 비밀, 웹 DB 주소의 값이 화면에 없다. 웹 실행 역할에 다른 역할 멤버십을 붙이면 `웹 DB 연결`이 `확인 필요`로 바뀌고 떼면 `정상`으로 돌아온다. | 최고관리자 외 5명의 화면 |
 
@@ -58,7 +58,7 @@
 ## 알려진 한계
 
 - 실제 휴대폰 브라우저와 실제 인증 앱으로는 아직 확인하지 않았다. 캡처와 자동 검사는 Playwright Chromium의 390px·1280px 화면과 합성 인증 앱 코드다.
-- OpenID Connect 운영 로그인은 합성 인가 서버로만 시험했다. 실제 공급자가 `LOCATIONQUEST_OPERATOR_OIDC_ACR`에서 다중 인증을 강제하는지는 공개 시험 전에 확인한다.
+- 운영자는 2026-12-06부터 OpenID Connect로 로그인하지 않는다. 비밀번호 명령과 첫 로그인은 일회용 DB와 로컬 앱에서만 실행했고 운영 DB에서는 아직 실행하지 않았다.
 - 운영 첫 시험은 운영팀 하나를 전제로 한다. 역할은 프로그램과 관계없이 서비스 전체에 적용된다. 여러 조직에 운영 역할을 주려면 프로그램별 운영 범위를 먼저 만든다.
 - 운영 MCP(`/mcp/operator`)는 운영 주소에서 꺼져 있고 실제 Claude·ChatGPT 앱으로 연결해 초안을 저장해 보지 않았다. 일회용 앱의 `save_draft`로 저장한 초안이 CMS에 구분되어 나오고 게시되지 않는 것은 [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py)이 본다. 지킬 것은 [운영 MCP 초안 계약](OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)이다.
 - 저장하지 못한 편집 입력은 `로그아웃` 단추를 누르면 그 탭에서 지워진다. 화면 스크립트가 오기 전에 누르거나 다른 탭에서 로그아웃하면 남고, 다시 로그인해 편집 화면을 열 때 지워진다. 어느 경우든 다른 계정이 복원할 수는 없다.
@@ -71,8 +71,8 @@
 새 Vercel·Neon 계정으로 옮길 때는 [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기)의 1~13을 차례로 실행한다. CMS 때문에 따로 챙길 것은 아래다.
 
 1. 옮기기 전에 기준 폴더에서 `npm run check:web`을 돌려 인수 시험이 통과하는 판본을 배포 대상으로 정한다.
-2. `LOCATIONQUEST_OPERATOR_KEY`는 옛 값을 그대로 넣는다. 인증 앱 비밀은 이 키로 봉인돼 DB에 있어서, 키를 바꾸면 모든 운영자가 새 등록 코드로 인증 앱을 다시 등록해야 한다.
-3. 행을 옮긴 새 DB에는 최고관리자와 역할이 그대로 있다. `grant_first_super_admin`을 다시 실행하지 않는다(이미 최고관리자가 있으면 오류로 멈춘다). 빈 DB로 새로 시작할 때만 [처음 준비하는 순서](OPERATOR-GUIDE.md#처음-준비하는-순서)를 따른다. 조정자가 2026-12-06에 전한 바로는 운영 DB를 Vercel 관리형 Neon으로 바꾸면서 장소와 코스 17개만 다시 등록해 운영자 계정이 없고, 등록 전용 익명 계정 하나만 `place_admin`·`quest_publisher`를 가진다. 이 DB는 빈 DB의 경우라 DB 소유자가 처음 준비하는 순서 2로 최초 최고관리자를 등록하고 등록 코드를 발급해야 운영 화면을 쓸 수 있다.
+2. `LOCATIONQUEST_OPERATOR_KEY`는 옛 값을 그대로 넣는다. 인증 앱 비밀은 이 키로 봉인돼 DB에 있어서, 키를 바꾸면 모든 운영자의 인증 앱 등록을 지우고 다시 등록해야 한다.
+3. 행을 옮긴 새 DB에는 운영자 계정과 역할, 비밀번호 해시가 그대로 있다. 비밀번호 명령을 다시 실행하지 않아도 된다. 빈 DB로 새로 시작할 때만 [처음 준비하는 순서](OPERATOR-GUIDE.md#처음-준비하는-순서)를 따른다. 조정자가 2026-12-06에 전한 바로는 운영 DB를 Vercel 관리형 Neon으로 바꾸면서 장소와 코스 17개만 다시 등록해 운영자 계정이 없고, 등록 전용 익명 계정 하나만 `place_admin`·`quest_publisher`를 가진다. 이 DB는 빈 DB의 경우라 DB 소유자가 처음 준비하는 순서 2로 최초 최고관리자를 등록하고 등록 코드를 발급해야 운영 화면을 쓸 수 있다.
 4. 옮기기 절차의 10(새 DB 확인) 뒤 새 DB의 소유자 연결에서 아래를 조회한다. `version`은 저장소의 마지막 마이그레이션 번호 이상, 나머지 열은 `t`, `super_admins`는 1 이상이어야 한다.
 
    ```sql
@@ -81,11 +81,12 @@
      to_regclass('operations_settings') IS NOT NULL AS switches,
      to_regclass('quest_course_draft_revisions') IS NOT NULL AS revisions,
      to_regprocedure('list_operator_audit(uuid,text,uuid,text,timestamptz,timestamptz,timestamptz,text,integer)') IS NOT NULL AS audit,
-     NOT has_function_privilege('lq_web', 'grant_first_super_admin(text,text)', 'EXECUTE') AS owner_only,
+     NOT has_function_privilege('lq_web', 'set_operator_password(text,text,text)', 'EXECUTE') AS owner_only,
      NOT has_table_privilege('lq_web', 'operator_role_audit', 'INSERT') AS audit_locked,
      NOT has_function_privilege('lq_web', 'check_place_feature(uuid,uuid,integer,text)', 'EXECUTE') AS memo_check_off,
-     (SELECT count(*) FROM account_roles WHERE role = 'super_admin') AS super_admins;
+     (SELECT count(*) FROM account_roles WHERE role = 'super_admin') AS super_admins,
+     (SELECT has_password FROM operator_accounts WHERE username = 'admin') AS admin_password;
    ```
 
-5. 옮기기 절차의 11(배포) 뒤 최고관리자가 새 주소에서 로그인하고 인증 앱 코드를 넣어 `/admin`을 연다. 주소가 바뀌었으면 브라우저 세션이 따라오지 않으므로 운영자마다 닉네임으로 다시 로그인한다. `운영 스위치`가 모두 꺼져 있는지, `기록`에 옮기기 전의 권한 변경이 남아 있는지 본다.
+5. 옮기기 절차의 11(배포) 뒤 최고관리자가 새 주소에서 로그인하고 인증 앱 코드를 넣어 `/admin`을 연다. 주소가 바뀌었으면 브라우저 세션이 따라오지 않으므로 운영자마다 `/admin/login`에서 다시 로그인한다. `설정`의 스위치가 모두 꺼져 있는지, `변경·접속 기록`에 옮기기 전의 권한 변경이 남아 있는지 본다.
 6. 최고관리자가 메뉴 `운영 점검`을 연다. SNS 로그인을 쓰지 않으면 그 줄만 `참고`이고 나머지가 모두 `정상`이어야 한다. `확인 필요`가 있으면 그 줄의 `할 일`대로 고치고 다시 배포한다. [운영 점검](OPERATOR-GUIDE.md#17-운영-점검)

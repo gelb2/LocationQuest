@@ -1,31 +1,13 @@
 // 정본: [익명 계정](../../../WEB-ARCHITECTURE-CANON.md#익명-계정)
 import 'server-only'
-import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto'
+import { createHash, randomInt } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
+import { decoyHash, hashPassword, passwordMatches } from '@/shared/server/password'
 import { db } from '@/shared/server/postgres'
-import { recordOperatorAuthFailure } from '@/shared/server/operator-auth-failures'
 import { rowsFor } from '@/shared/server/visitor-query'
 import { establishWebSession } from '@/shared/server/web-session/store'
 
 const letters = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-const cost = { N: 32_768, r: 8, p: 2, maxmem: 64 * 1024 * 1024 }
-
-function stretch(password: string, salt: Buffer) {
-  return new Promise<Buffer>((resolve, reject) => scrypt(password.normalize('NFKC'), salt, 32, cost,
-    (error, key) => error ? reject(error) : resolve(key)))
-}
-
-async function hashPassword(password: string) {
-  const salt = randomBytes(16)
-  return ['s1', salt.toString('base64url'), (await stretch(password, salt)).toString('base64url')].join('.')
-}
-
-async function passwordMatches(password: string, stored: string) {
-  const [, salt, key] = stored.split('.')
-  return timingSafeEqual(await stretch(password, Buffer.from(salt, 'base64url')), Buffer.from(key, 'base64url'))
-}
-
-const decoy = hashPassword(randomBytes(16).toString('hex'))
 
 function recoveryCode() {
   return Array.from({ length: 20 }, () => letters[randomInt(32)]).join('').replace(/(.{5})(?=.)/gu, '$1-')
@@ -77,8 +59,7 @@ export async function logIn(input: Record<string, unknown>) {
   const { rows: [row] } = await db().query<{ account_id: string; password_hash: string }>(
     'SELECT * FROM begin_nickname_login($1)', [nickname],
   )
-  const matched = await passwordMatches(password, row?.password_hash ?? await decoy)
-  if (row && !matched) await recordOperatorAuthFailure(row.account_id, 'password')  // Kept only for operator accounts
+  const matched = await passwordMatches(password, row?.password_hash ?? await decoyHash)
   if (!row || !matched) throw new HttpError(401, 'LOGIN_FAILED')
   await db().query('SELECT finish_nickname_login($1, $2)', [row.account_id, row.password_hash])
   await establishWebSession('anonymous', row.account_id)

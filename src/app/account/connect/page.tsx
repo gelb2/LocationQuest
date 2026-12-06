@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { reopenableAccount } from '@/entities/quest/server/reopenable-account'
 import { AccountForm } from '@/features/anonymous-account'
 import { ConnectAnswer, scopeName } from '@/features/quest-mcp'
@@ -19,6 +19,8 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
   const query = new URLSearchParams(Object.entries(await searchParams).flatMap(([key, value]) => [value].flat().map(one => [key, one]))).toString()
   const config = mcpConfig()
   if (!config) notFound()
+  // The operator resource is approved on the operator site with its own sign-in.
+  if (new URLSearchParams(query).get('resource') === config.operatorResource) redirect('/admin/connect?' + query)
   const read = await readAuthorizationRequest(config, new URLSearchParams(query)).catch(() => undefined)
   // A bad request is shown here and never sent back to an address it names (MCP 기술 검토 H1).
   if (!read || 'error' in read) return <section className="sheet connect">

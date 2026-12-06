@@ -125,13 +125,13 @@ export async function checkPhoto(checkId: string, small: boolean) {
 }
 
 const featureColumns = `jsonb_build_object('id', f.feature_id, 'kind', f.kind, 'value', f.value, 'status', f.status, 'revision', f.revision,
-  'checkedAt', f.checked_at, 'checkedBy', coalesce((SELECT nickname FROM account_credentials WHERE account_id = f.checked_by), f.checked_by::text),
+  'checkedAt', f.checked_at, 'checkedBy', coalesce(account_name(f.checked_by), f.checked_by::text),
   'checkNote', f.check_note,
   'sources', ARRAY(SELECT jsonb_build_object('dataset', dataset, 'title', title, 'record', record, 'sha256', sha256)
     FROM place_feature_sources WHERE feature_id = f.feature_id ORDER BY position),
   'check', (SELECT jsonb_build_object('id', c.check_id, 'outcome', c.outcome, 'note', c.note, 'seen', c.seen, 'distanceM', round(c.distance_m),
-      'sha256', encode(c.photo_sha256, 'hex'), 'at', c.checked_at, 'by', coalesce(n.nickname, c.checked_by::text))
-    FROM place_feature_checks c LEFT JOIN account_credentials n ON n.account_id = c.checked_by
+      'sha256', encode(c.photo_sha256, 'hex'), 'at', c.checked_at, 'by', coalesce(account_name(c.checked_by), c.checked_by::text))
+    FROM place_feature_checks c
     WHERE c.feature_id = f.feature_id ORDER BY c.checked_at DESC, c.check_id LIMIT 1),
   'recheck', (SELECT jsonb_build_object('change', r.change, 'dataDate', to_char(s.data_date, 'YYYY-MM-DD'), 'title', s.title, 'at', r.decided_at)
     FROM place_feature_rechecks r JOIN source_snapshots s USING (snapshot_id)

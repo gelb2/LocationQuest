@@ -1,60 +1,89 @@
 // 정본: [운영자 역할](../../../OPERATOR-SECURITY-CANON.md#운영자-역할) · [최고관리자 계정](../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
+// Operator accounts live apart from participant accounts: their own table, their own sign-in at /admin/login and their own session.
 import 'server-only'
-import { createHash, createHmac, randomInt } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
 import { isOperatorRole, operatorRoles } from '@/shared/operator-roles'
 import { readOperatorRoles } from '@/shared/server/auth'
 import { recordOperatorAuthFailure } from '@/shared/server/operator-auth-failures'
+import { decoyHash, hashPassword, passwordMatches } from '@/shared/server/password'
 import { db } from '@/shared/server/postgres'
 import { matchingStep, openOperatorSecret, sealOperatorSecret } from '@/shared/server/web-session/operator-code'
-import { readSessionDigest } from '@/shared/server/web-session/store'
-import type { OperatorAccount } from './contract'
+import { openOperatorSession, operatorSessionDigest } from '@/shared/server/web-session/operator-store'
+import type { OperatorAccount, OperatorAccountRow } from './contract'
 
-const letters = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+const usernameRule = /^[a-z][a-z0-9_.-]{2,31}$/u
 
-/** 75 random bits shown once; the database keeps only the SHA-256. */
-function enrollmentCode() {
-  return Array.from({ length: 15 }, () => letters[randomInt(32)]).join('').replace(/(.{5})(?=.)/gu, '$1-')
+/** Lower case, 3 to 32 characters: letters, digits, `.`, `_`, `-`, starting with a letter. */
+function username(value: unknown) {
+  return typeof value === 'string' && value.length <= 100 ? value.normalize('NFKC').trim().toLowerCase() : ''
 }
 
-function enrollmentDigest(code: string) {
-  const plain = code.toUpperCase().replace(/[\s-]/gu, '').replace(/O/gu, '0').replace(/[IL]/gu, '1')
-  return createHash('sha256').update(plain).digest()
+/** The bucket that counts sign-in attempts at one username from anywhere. */
+export function usernameBucket(value: unknown) {
+  const name = username(value)
+  return name ? 'operator:' + name : ''
 }
 
-export async function readOperatorAccount(actorId: string, accountId: string) {
-  const { rows: [account] } = await db().query<OperatorAccount>(
-    `SELECT target.account_id AS "accountId", target.operator_role_version AS version,
-       ARRAY(SELECT role FROM account_roles WHERE account_id = target.account_id AND role = ANY($3::text[]) ORDER BY role) AS roles,
-       coalesce((SELECT jsonb_agg(a.entry ORDER BY a.version DESC) FROM (
-         SELECT role_version AS version, jsonb_build_object('version', role_version, 'actorId', actor_id, 'role', role,
-           'granted', granted, 'reason', reason, 'occurredAt', occurred_at,
-           'actorName', (SELECT nickname FROM account_credentials WHERE account_id = actor_id)) AS entry
-         FROM operator_role_audit WHERE account_id = target.account_id ORDER BY role_version DESC LIMIT 25
-       ) a), '[]'::jsonb) AS audit,
-       credential.nickname, coalesce(credential.operator_ready, false) AS enrolled,
-       CASE WHEN credential.enroll_expires_at > clock_timestamp() THEN credential.enroll_expires_at END AS "codeExpiresAt",
-       coalesce((SELECT jsonb_agg(e.entry ORDER BY e.audit_id DESC) FROM (
-         SELECT audit_id, jsonb_build_object('id', audit_id, 'actorId', actor_id, 'removed', removed, 'reason', reason,
-           'occurredAt', occurred_at, 'actorName', (SELECT nickname FROM account_credentials WHERE account_id = actor_id)) AS entry
-         FROM operator_enrollment_audit WHERE account_id = target.account_id ORDER BY audit_id DESC LIMIT 10
-       ) e), '[]'::jsonb) AS enrollments
-     FROM accounts target LEFT JOIN account_credentials credential USING (account_id)
-     WHERE target.account_id = $2 AND EXISTS (
-       SELECT 1 FROM account_roles WHERE account_id = $1 AND role = 'super_admin'
-     )`, [actorId, accountId, operatorRoles],
-  )
-  if (!account) throw new HttpError(404, 'NOT_FOUND')
-  return account
+function passwordInput(value: unknown) {
+  if (typeof value !== 'string' || value.length < 8 || value.length > 100) throw new HttpError(400, 'INVALID_PASSWORD')
+  return value
 }
 
-/** The signed-in account's own enrollment state for the operator code form. */
-export async function readOwnEnrollment(accountId: string) {
-  const { rows: [row] } = await db().query<{ nickname: string; enrolled: boolean; codeReady: boolean }>(
-    `SELECT nickname, operator_ready AS enrolled, coalesce(enroll_expires_at > clock_timestamp(), false) AS "codeReady"
-     FROM account_credentials WHERE account_id = $1`, [accountId],
-  )
-  return row
+/**
+ * Username and password. Ten tries in five minutes for one username are counted before the password is compared; a missing username
+ * or an account without a password yet compares against a decoy so it takes as long. Opens a session that still needs the
+ * authenticator code.
+ */
+export async function operatorLogIn(input: Record<string, unknown>) {
+  const name = username(input.username)
+  const password = typeof input.password === 'string' && input.password.length <= 100 ? input.password : ''
+  const { rows: [row] } = usernameRule.test(name)
+    ? await db().query<{ account_id: string; password_hash: string | null; limited: boolean }>('SELECT * FROM begin_operator_login($1)', [name])
+    : { rows: [] }
+  if (row?.limited) {
+    await recordOperatorAuthFailure(row.account_id, 'limited')
+    throw Object.assign(new HttpError(429, 'LOGIN_LIMITED'), { retryAfter: 300 })
+  }
+  const matched = await passwordMatches(password, row?.password_hash ?? await decoyHash)
+  if (!row?.password_hash || !matched) {
+    if (row) await recordOperatorAuthFailure(row.account_id, 'password')
+    throw new HttpError(401, 'LOGIN_FAILED')
+  }
+  if (!await openOperatorSession(row.account_id, row.password_hash)) throw new HttpError(401, 'LOGIN_FAILED')
+}
+
+async function refuse(accountId: string, kind: 'code' | 'limited'): Promise<never> {
+  await recordOperatorAuthFailure(accountId, kind)
+  throw new HttpError(401, 'OPERATOR_CODE_FAILED')
+}
+
+/**
+ * The authenticator step of the sign-in. Without an authenticator yet, `secret` is the key the browser made for the QR code and the
+ * code proves the app has it; it is sealed with the server key and stored. Five tries in five minutes are counted before any code is
+ * compared, a time step is taken once, and each failure is recorded.
+ */
+export async function verifyOperatorCode(accountId: string, input: Record<string, unknown>) {
+  const { code, secret } = input
+  if (typeof code !== 'string' || (secret !== undefined && typeof secret !== 'string')) throw new HttpError(400, 'INVALID_OPERATOR_CODE')
+  if (!(await readOperatorRoles(accountId)).length) throw new HttpError(403, 'OPERATOR_ROLE_REQUIRED')
+  const session = await operatorSessionDigest()
+  if (!session) throw new HttpError(401, 'AUTH_REQUIRED')
+  const { rows: [counted] } = await db().query<{ sealed: string | null }>('SELECT sealed FROM begin_operator_totp($1)', [accountId])
+  if (!counted) return refuse(accountId, 'limited')
+  let sealed = counted.sealed
+  if (typeof secret === 'string') {
+    if (sealed) throw new HttpError(409, 'OPERATOR_ALREADY_ENROLLED')
+    if (matchingStep(secret, code) === undefined) return refuse(accountId, 'code')
+    sealed = sealOperatorSecret(accountId, secret)
+    const { rows: [row] } = await db().query<{ outcome: string }>('SELECT enroll_operator_totp($1, $2) AS outcome', [accountId, sealed])
+    if (row.outcome === 'enrolled') throw new HttpError(409, 'OPERATOR_ALREADY_ENROLLED')
+    if (row.outcome !== 'saved') throw new HttpError(403, 'OPERATOR_ROLE_REQUIRED')
+  }
+  const step = sealed ? matchingStep(openOperatorSecret(accountId, sealed), code) : undefined
+  if (step === undefined) return refuse(accountId, 'code')
+  const { rows: [result] } = await db().query<{ verified: boolean }>('SELECT finish_operator_totp($1, $2, $3) AS verified', [accountId, session, step])
+  if (!result.verified) return refuse(accountId, 'code')
 }
 
 const errors: Record<string, [number, string]> = {
@@ -63,8 +92,76 @@ const errors: Record<string, [number, string]> = {
   conflict: [409, 'ROLE_VERSION_CHANGED'],
   last_super_admin: [409, 'LAST_SUPER_ADMIN'],
   self: [409, 'OWN_AUTHENTICATOR'],
-  no_nickname: [409, 'NO_NICKNAME'],
-  invalid: [400, 'INVALID_ROLE_CHANGE'],
+  not_operator: [409, 'NOT_OPERATOR_ACCOUNT'],
+  not_enrolled: [409, 'NOT_ENROLLED'],
+  taken: [409, 'USERNAME_TAKEN'],
+  invalid: [400, 'INVALID_ACCOUNT_CHANGE'],
+}
+
+function reasonInput(value: unknown) {
+  if (typeof value !== 'string' || value.trim() === '' || value.length > 300) throw new HttpError(400, 'INVALID_ACCOUNT_CHANGE')
+  return value.trim()
+}
+
+/**
+ * A super administrator makes an operator account: username, roles and reason, and the first password the operator types on the same
+ * screen. The account, its roles and their records are written in one transaction.
+ */
+export async function createOperatorAccount(actorId: string, input: Record<string, unknown>) {
+  const name = username(input.username)
+  if (!usernameRule.test(name)) throw new HttpError(400, 'INVALID_USERNAME')
+  const roles = Array.isArray(input.roles) ? [...new Set(input.roles)] : []
+  if (!roles.length || roles.length > operatorRoles.length || !roles.every(isOperatorRole)) throw new HttpError(400, 'INVALID_ROLES')
+  const password = passwordInput(input.password)
+  if (input.passwordAgain !== password) throw new HttpError(400, 'PASSWORD_MISMATCH')
+  const reason = reasonInput(input.reason)
+  const { rows: [row] } = await db().query<{ outcome: string; account_id: string | null }>(
+    'SELECT * FROM create_operator_account($1, $2, $3, $4, $5)', [actorId, name, roles, await hashPassword(password), reason])
+  if (row.outcome === 'created') return { accountId: row.account_id!, username: name }
+  const error = errors[row.outcome]
+  if (error) throw new HttpError(...error)
+  throw new Error('Unexpected account outcome')
+}
+
+/** Every operator account with its roles, for a super administrator. */
+export async function listOperatorAccounts(actorId: string) {
+  const { rows } = await db().query<OperatorAccountRow>(
+    `SELECT o.account_id AS "accountId", o.username, o.has_password AS "hasPassword", o.enrolled,
+       ARRAY(SELECT role FROM account_roles r WHERE r.account_id = o.account_id AND role = ANY($2::text[]) ORDER BY role) AS roles
+     FROM operator_accounts o
+     WHERE EXISTS (SELECT 1 FROM account_roles WHERE account_id = $1 AND role = 'super_admin')
+     ORDER BY o.username LIMIT 500`, [actorId, operatorRoles])
+  return rows
+}
+
+/** One operator account by username or account ID, with its role changes and account events. */
+export async function readOperatorAccount(actorId: string, wanted: string) {
+  const value = wanted.trim().toLowerCase()
+  const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(value) ? value : null
+  const { rows: [account] } = await db().query<OperatorAccount>(
+    `SELECT o.account_id AS "accountId", o.username, o.has_password AS "hasPassword", o.enrolled, a.operator_role_version AS version,
+       o.created_at AS "createdAt", account_name(o.created_by) AS "createdBy", o.moved_from AS "movedFrom",
+       ARRAY(SELECT role FROM account_roles WHERE account_id = o.account_id AND role = ANY($4::text[]) ORDER BY role) AS roles,
+       coalesce((SELECT jsonb_agg(x.entry ORDER BY x.version DESC) FROM (
+         SELECT role_version AS version, jsonb_build_object('version', role_version, 'actorId', actor_id, 'role', role,
+           'granted', granted, 'reason', reason, 'occurredAt', occurred_at, 'actorName', account_name(actor_id)) AS entry
+         FROM operator_role_audit WHERE account_id = o.account_id ORDER BY role_version DESC LIMIT 25
+       ) x), '[]'::jsonb) AS audit,
+       coalesce((SELECT jsonb_agg(e.entry ORDER BY e.at DESC) FROM ((
+         SELECT occurred_at AS at, jsonb_build_object('key', 'account:' || audit_id, 'kind', action, 'actorId', actor_id,
+           'actorName', account_name(actor_id), 'reason', reason, 'occurredAt', occurred_at) AS entry
+         FROM operator_account_audit WHERE account_id = o.account_id ORDER BY audit_id DESC LIMIT 20
+       ) UNION ALL (
+         SELECT occurred_at, jsonb_build_object('key', 'enrollment:' || audit_id, 'kind', 'authenticator', 'actorId', actor_id,
+           'actorName', account_name(actor_id), 'reason', reason, 'occurredAt', occurred_at)
+         FROM operator_enrollment_audit WHERE account_id = o.account_id AND removed ORDER BY audit_id DESC LIMIT 20
+       )) e), '[]'::jsonb) AS events
+     FROM operator_accounts o JOIN accounts a USING (account_id)
+     WHERE (o.account_id = $2::uuid OR o.username = $3)
+       AND EXISTS (SELECT 1 FROM account_roles WHERE account_id = $1 AND role = 'super_admin')`,
+    [actorId, id, value, operatorRoles],
+  )
+  return account
 }
 
 function versionAndReason({ version, reason }: Record<string, unknown>) {
@@ -72,77 +169,36 @@ function versionAndReason({ version, reason }: Record<string, unknown>) {
     typeof reason === 'string' && reason.trim() !== '' && reason.length <= 300
 }
 
-/** A role given to a nickname account that has no authenticator yet comes with a one-time enrollment code. */
+/** Grants or revokes one role of an operator account with a reason, against the role version the screen read. */
 export async function changeOperatorRole(actorId: string, accountId: string, input: Record<string, unknown>) {
   const { role, granted, version, reason } = input
   if (!isOperatorRole(role) || typeof granted !== 'boolean' || !versionAndReason(input)) {
     throw new HttpError(400, 'INVALID_ROLE_CHANGE')
   }
-  const code = enrollmentCode()
   const { rows: [result] } = await db().query<{ outcome: string }>(
-    'SELECT change_operator_role($1, $2, $3, $4, $5, $6, $7) AS outcome',
-    [actorId, accountId, role, granted, version, (reason as string).trim(), granted ? enrollmentDigest(code) : null],
+    'SELECT change_operator_account_role($1, $2, $3, $4, $5, $6) AS outcome', [actorId, accountId, role, granted, version, (reason as string).trim()],
   )
-  if (result.outcome === 'issued') return { outcome: 'changed', enrollmentCode: code }
   if (result.outcome === 'changed' || result.outcome === 'unchanged') return { outcome: result.outcome }
   const error = errors[result.outcome]
   if (error) throw new HttpError(...error)
   throw new Error('Unexpected role change outcome')
 }
 
-/** Removes another operator's authenticator, or replaces an unused code, and returns the new enrollment code once. */
-export async function issueOperatorEnrollment(actorId: string, accountId: string, input: Record<string, unknown>) {
+/** Removes another operator's authenticator with a reason. Their sessions close and they register a new one at the next sign-in. */
+export async function resetOperatorAuthenticator(actorId: string, accountId: string, input: Record<string, unknown>) {
   if (!versionAndReason(input)) throw new HttpError(400, 'INVALID_ENROLLMENT')
-  const code = enrollmentCode()
   const { rows: [result] } = await db().query<{ outcome: string }>(
-    'SELECT issue_operator_enrollment($1, $2, $3, $4, $5) AS outcome',
-    [actorId, accountId, input.version, (input.reason as string).trim(), enrollmentDigest(code)],
+    'SELECT reset_operator_totp($1, $2, $3, $4) AS outcome', [actorId, accountId, input.version, (input.reason as string).trim()],
   )
-  if (result.outcome === 'reset' || result.outcome === 'issued') return { outcome: result.outcome, enrollmentCode: code }
+  if (result.outcome === 'reset') return { outcome: 'reset' }
   const error = errors[result.outcome]
   if (error) throw new HttpError(...error)
   throw new Error('Unexpected enrollment outcome')
 }
 
-async function refuse(accountId: string, kind: 'code' | 'enrollment' | 'limited', code = 'OPERATOR_CODE_FAILED'): Promise<never> {
-  await recordOperatorAuthFailure(accountId, kind)
-  throw new HttpError(401, code)
-}
-
-/**
- * Enrolls the authenticator with the enrollment code a super administrator issued, then marks this session as verified.
- * Every try counts toward the five in five minutes before any code is compared, and each failure is recorded.
- */
-export async function verifyOperatorCode(accountId: string, input: Record<string, unknown>) {
-  const { code, secret, enrollmentCode: given } = input
-  if (typeof code !== 'string') throw new HttpError(400, 'INVALID_OPERATOR_CODE')
-  if (!(await readOperatorRoles(accountId)).length) throw new HttpError(403, 'OPERATOR_ROLE_REQUIRED')
-  const { rows: [counted] } = await db().query<{ sealed: string | null }>('SELECT sealed FROM begin_operator_attempt($1)', [accountId])
-  if (!counted) return refuse(accountId, 'limited')
-  let sealed = counted.sealed
-  if (typeof secret === 'string') {
-    if (matchingStep(secret, code) === undefined) return refuse(accountId, 'code')
-    sealed = sealOperatorSecret(accountId, secret)
-    const digest = typeof given === 'string' && given.length <= 40 ? enrollmentDigest(given) : null
-    const { rows: [row] } = await db().query<{ outcome: string }>(
-      'SELECT enroll_operator_code($1, $2, $3) AS outcome', [accountId, sealed, digest],
-    )
-    if (row.outcome === 'enrolled') throw new HttpError(409, 'OPERATOR_ALREADY_ENROLLED')
-    if (row.outcome !== 'saved') return refuse(accountId, 'enrollment', 'ENROLLMENT_CODE_FAILED')
-  }
-  const step = sealed ? matchingStep(openOperatorSecret(accountId, sealed), code) : undefined
-  const session = await readSessionDigest()
-  if (!session) throw new HttpError(401, 'OPERATOR_CODE_FAILED')
-  if (step === undefined) return refuse(accountId, 'code')
-  const { rows: [result] } = await db().query<{ verified: boolean }>(
-    'SELECT finish_operator_code($1, $2, $3) AS verified', [accountId, session, step],
-  )
-  if (!result.verified) return refuse(accountId, 'code')
-}
-
 /** A name for this sign-in under which a tab keeps input that failed to save. A new sign-in gets a new name. */
 export async function inputOwner(accountId: string) {
-  const session = await readSessionDigest()
+  const session = await operatorSessionDigest()
   return createHmac('sha256', process.env.LOCATIONQUEST_OFFER_KEY ?? 'local').update(`kept-input:${accountId}:${session?.toString('hex') ?? 'local'}`)
     .digest('base64url').slice(0, 16)
 }

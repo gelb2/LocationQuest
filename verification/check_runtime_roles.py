@@ -39,7 +39,10 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "UPDATE capture_sessions SET state = 'open'",
             "UPDATE places SET status = 'active'",
             "SELECT take_evidence_job()",
-            "SELECT bootstrap_operator('https://test.invalid','unauthorized','role check')",
+            "SELECT set_operator_password('admin','s1.AAAAAAAAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB','role check')",
+            "SELECT password_hash FROM operator_accounts LIMIT 1",
+            "SELECT * FROM operator_sessions LIMIT 1",
+            "UPDATE operator_accounts SET totp_sealed = NULL",
             "CREATE TEMP TABLE no_temporary_tables (id int)",
             # Source records change only through receive_source_snapshot and decide_place_candidate.
             "INSERT INTO source_snapshots SELECT * FROM source_snapshots LIMIT 0",
@@ -52,6 +55,8 @@ def provision_runtime_roles(psql, env, *, quiet=False):
         WORKER_ROLE: (
             "SELECT account_id FROM accounts LIMIT 1",
             "SELECT * FROM participant_web_sessions LIMIT 1",
+            "SELECT * FROM operator_accounts LIMIT 1",
+            "SELECT read_operator_session(NULL)",
             "SELECT * FROM capture_sessions LIMIT 1",
             "SELECT * FROM issue_next_quest(NULL,NULL,'role-check',NULL)",
             "SELECT * FROM claim_test_reward(NULL,NULL)",

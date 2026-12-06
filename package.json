@@ -21,6 +21,7 @@
     "workflow:db": "python3 verification/check-postgres.py",
     "db:migrate": "node scripts/apply-migrations.mjs --apply lq_web lq_inspector",
     "db:new": "node scripts/new-migration.mjs",
+    "admin:password": "node scripts/set-operator-password.mjs",
     "dev": "npm run build:map && next dev --hostname 127.0.0.1",
     "build": "npm run check:map && npm run build:map && next build",
     "start": "next start --hostname 127.0.0.1",

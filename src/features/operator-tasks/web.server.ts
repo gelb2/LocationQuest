@@ -45,7 +45,7 @@ export async function operatorTasks(roles: OperatorRole[], counted: { skipped: n
   const tasks: (OperatorTask | false)[] = [
     reviewer && { label: '심사할 사진', count: count.photos, unit: '장', href: '/admin/submissions',
       detail: count.oldest ? `가장 오래 기다린 사진 ${waited(count.oldest)}` : undefined },
-    place && { label: '검수할 장소 제보', count: count.reports, unit: '건', href: '/admin/places' },
+    place && { label: '검수할 장소 제보', count: count.reports, unit: '건', href: '/admin/place-submissions' },
     place && { label: '승인을 기다리는 장소 후보', count: count.candidates, unit: '곳',
       href: count.snapshots.length === 1 ? '/admin/sources/' + count.snapshots[0] : '/admin/sources' },
     place && { label: '현장 확인을 기다리는 장소 특징', count: count.features, unit: '개', href: '/admin/places/checks' },

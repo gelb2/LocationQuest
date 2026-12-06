@@ -46,7 +46,7 @@ def check_failures(request, query, origin, operator_cookie, db_log):
     status, _, html = page(operator_cookie)
     assert status == 200 and "카메라 권한 꺼짐" in html and "iPhone Safari" in html and ">200<" in html
     query("DELETE FROM account_roles WHERE account_id = md5('player')::uuid AND role = 'place_admin'")
-    assert page(operator_cookie)[0] == page("")[0] == 404
+    assert page(operator_cookie)[0] == 404 and page("")[0] == 307  # No role; no operator sign-in goes to /admin/login
     if held == "1":
         query("INSERT INTO account_roles VALUES (md5('player')::uuid, 'place_admin')")
     print(f"휴대폰 400대가 함께 보낸 오류를 DB에 {writes}번 나누어 저장했습니다. 종류·화면·브라우저·앱 판본·시각만 남고 30일 뒤 지워졌습니다.")
