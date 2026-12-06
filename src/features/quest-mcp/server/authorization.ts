@@ -177,7 +177,8 @@ export async function readAuthorizationRequest(config: McpConfig, search: URLSea
   if (one('response_type') !== 'code') return { error: 'unsupported_response_type' }
   const challenge = one('code_challenge')
   if (one('code_challenge_method') !== 'S256' || !challenge || !/^[A-Za-z0-9_-]{43}$/u.test(challenge)) return { error: 'invalid_request' }
-  const resource = namedResource(config, one('resource')), asked = one('scope')
+  // offline_access asks for a refresh token, which every grant gets (ChatGPT's guide tells apps to send it): taken and dropped.
+  const resource = namedResource(config, one('resource')), asked = one('scope')?.split(' ').filter(part => part && part !== 'offline_access').join(' ') || undefined
   if (!resource) return { error: 'invalid_target' }
   const operator = resource === config.operatorResource
   // Each resource takes its own scopes: the participant's quest scopes, or cms:draft alone.

@@ -174,7 +174,7 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 | Claude Code | 클라이언트 문서 `https://claude.ai/oauth/claude-code-client-metadata`(`http://localhost/callback`, `http://127.0.0.1/callback`) | `http://localhost:<포트>/callback` | 포트를 무시하고 맞춘다(060) |
 | ChatGPT | 클라이언트 문서 `https://chatgpt.com/oauth/client.json`. 인가 응답에 `iss`가 빠지는 서버에는 콜백 ID가 붙은 문서 | `https://chatgpt.com/connector_platform_oauth_redirect` | 모든 인가 응답에 `iss`를 붙인다. 인증 방식은 두 목록이 겹치는 `none`이다. 권한이 모자란 도구는 결과의 `_meta["mcp/www_authenticate"]`로 알린다 |
 
-- **권한.** Claude는 첫 401의 `scope`(`quest:read`)를 청한다. 참가·개인 코스 도구에서 403 `insufficient_scope`를 받으면 두 권한을 합쳐 다시 승인을 받고 같은 호출을 다시 한다. 공식 SDK 클라이언트(1.32.2)는 갱신 토큰이 있으면 갱신만 하고 같은 403에서 멈춘다.
+- **권한.** Claude는 첫 401의 `scope`(`quest:read`)를 청한다. 참가·개인 코스 도구에서 403 `insufficient_scope`를 받으면 두 권한을 합쳐 다시 승인을 받고 같은 호출을 다시 한다. 공식 SDK 클라이언트(1.32.2)는 갱신 토큰이 있으면 갱신만 하고 같은 403에서 멈춘다. 승인 요청의 `offline_access`(갱신 토큰 요청)는 받고 버린다. 갱신 토큰은 늘 주고, ChatGPT 도움말은 앱에 이 값을 보내라고 적는다. 보호 리소스 문서와 401에는 넣지 않는다(MCP 인가 명세).
 - **판본.** 최신 MCP 판(2026-07-28)은 `initialize` 없이 요청마다 판본을 싣고, 세션과 GET 스트림을 없앴다. 공식 TypeScript SDK의 npm 최신판(1.32.2)은 서버에서 2025-11-25까지 지원한다. 2026-07-28 형식 요청은 400과 `-32000`이고 2026-07-28 오류 코드(`-32020`~`-32022`)가 아니라서, 두 판을 다 쓰는 앱은 `initialize`로 내려간다. 2026-07-28만 쓰는 앱은 연결하지 못한다. SDK가 그 판의 서버를 지원하면 옮긴다. 동적 등록은 2026-07-28에서 폐기 예정 기능(12개월 이상 유지)이 됐고 클라이언트 문서가 기본이다.
 - **확인한 것.** 일회용 앱에서 공식 SDK 클라이언트로 위 세 문서(Claude Code는 두 루프백 주소)와 Claude 동적 등록을 각각 발견 → 등록 → 연결 화면 승인 → 토큰 → `initialize` → `tools/list`(도구 7개) → 도구 호출까지 돌렸다. Claude는 403 뒤 다시 승인해 `join_course`가 됐고, ChatGPT는 200 결과에 `_meta["mcp/www_authenticate"]`를 받았다. 철회 뒤 같은 토큰은 401, 갱신은 `invalid_grant`, 정지한 회원은 토큰 401·갱신 `invalid_grant`·새 승인 거절이었다.
 
