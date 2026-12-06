@@ -34,6 +34,12 @@ const sounds: Record<Cue, { level: number; tones?: Tone[]; hiss?: Hiss[] }> = {
 
 export const cues = Object.keys(sounds) as Cue[]
 
+/** Seconds from the start of a sound to the end of its last tone or burst. */
+export function length(cue: Cue) {
+  const { tones = [], hiss = [] } = sounds[cue]
+  return Math.max(...tones.map(([at, , span]) => at + span), ...hiss.map(([at, span]) => at + span)) + 0.02
+}
+
 const noises = new WeakMap<BaseAudioContext, AudioBuffer>()
 function noise(context: BaseAudioContext) {
   let buffer = noises.get(context)
