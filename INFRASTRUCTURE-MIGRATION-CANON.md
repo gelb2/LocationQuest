@@ -31,7 +31,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 | 대상 | 설정 |
 | --- | --- |
-| 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 2026-12-06 사용자 지시로 운영 도메인 `locationquest-self.vercel.app`을 로그인 없이 연다. Vercel 보호는 표준 보호(`prod_deployment_urls_and_all_previews`)라 배포마다 붙는 주소와 미리보기는 Vercel 로그인이 그대로 필요하다. MCP는 `LOCATIONQUEST_MCP`가 없어 꺼져 있다(`/mcp` 404). [공개 화면 점검](#운영-도메인-공개-점검) |
+| 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 2026-12-06 사용자 지시로 운영 도메인 `locationquest-self.vercel.app`을 로그인 없이 연다. Vercel 보호는 표준 보호(`prod_deployment_urls_and_all_previews`)라 배포마다 붙는 주소와 미리보기는 Vercel 로그인이 그대로 필요하다. MCP는 2026-12-07 02:20 사용자 지시로 켰다(`LOCATIONQUEST_MCP=on`). [공개 화면 점검](#운영-도메인-공개-점검) |
 | DB | 2026-12-06부터 Vercel이 관리하는 Neon의 `locationquest-db`(싱가포르 `sin1`, production 환경에만 연결). 사용자 결정("Vercel–Neon 구성으로 간다")에 따라 조정자가 `vercel integration add neon`으로 만들었다. 이전 Neon 무료 조직 `LocationQuest`의 프로젝트는 그대로 두었고 그 시험 데이터는 옮기지 않았다. [Vercel이 관리하는 Neon](#vercel이-관리하는-neon) |
 | 사진 | 싱가포르의 Vercel Blob 비공개 저장소 |
 | 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. 조정자가 임의 비밀번호로 만들고 풀 연결 주소를 Vercel production의 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`(민감 변수)에 넣었다. DB 소유자 연결은 Neon 통합이 넣은 `LQ_NEON_*` 변수에 있다. 마이그레이션과 코스 등록은 조정자의 맥에서 `vercel env run -e production`으로 한다. [운영 DB 마이그레이션](#운영-db-마이그레이션) |
@@ -541,7 +541,9 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 | `LOCATIONQUEST_OFFER_KEY` | 미션 제안 서명(무작위 32바이트, base64url) | 옛 값을 쓰면 전환 전에 연 제안을 그대로 수락한다. 새 값이면 그 제안은 새 제안으로 바뀐다 |
 | `CRON_SECRET` | 매시 사진 검사 재시도 요청의 인증(32자 이상) | 새 값 |
 | `LOCATIONQUEST_PROVIDER_NAME`, `LOCATIONQUEST_PROVIDER_ADDRESS`, `LOCATIONQUEST_PROVIDER_PHONE`, `LOCATIONQUEST_PROVIDER_EMAIL`, `LOCATIONQUEST_PRIVACY_OFFICER`, `LOCATIONQUEST_TERMS_DATE` | 사업자 정보. 여섯 개가 모두 있고 `LOCATIONQUEST_LEGAL_PAGES=on`이어야 처리방침, 위치 약관, 위치 동의가 열린다 | 같은 값 |
-| `LOCATIONQUEST_MCP` | `on`이면 참가자·운영 MCP와 인가 서버를 연다. 없거나 다른 값이면 `/mcp`와 보호 리소스 문서가 404다. 2026-12-06 운영은 꺼져 있다. [운영 후보 검사](USER-LLM-CANON.md#운영-후보-검사) | 옛 프로젝트와 같은 값. 켜는 결정은 조정자가 한다 |
+| `LOCATIONQUEST_MCP` | `on`이면 참가자·운영 MCP와 인가 서버를 연다. 없거나 다른 값이면 `/mcp`와 보호 리소스 문서가 404다. 운영은 2026-12-07부터 `on`이다. [운영 후보 검사](USER-LLM-CANON.md#운영-후보-검사) | 옛 프로젝트와 같은 값 |
+| `ANTHROPIC_API_KEY` | 웹 채팅(`/chat`)의 Claude API 엔진. 없으면 엔진이 꺼지고 채팅은 빠른 단추만 쓴다. 2026-12-07 운영에 넣었다. [웹 안 채팅](USER-LLM-CANON.md#웹-안-채팅) | 같은 키 또는 새 키 |
+| `ANTHROPIC_WORKSPACE_ID` | 워크스페이스에 묶이지 않은 키가 쓸 워크스페이스. 넣지 않으면 엔진이 같은 키로 워크스페이스 목록을 읽어 기본 워크스페이스를 쓴다. 운영에는 넣지 않았다 | 넣지 않아도 된다 |
 | `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY` | 참가자 SNS 로그인. 등록한 경우만. 콜백은 게임 주소의 `/api/session/callback`. 2026-12-06부터 운영자는 SNS로 로그인하지 않아 `LOCATIONQUEST_OPERATOR_OIDC_ACR`를 읽지 않는다. | 주소가 바뀌면 인가 서버의 콜백도 바꾼다 |
 
 넣지 않는 것: `LQ_NEON_*`(1의 Neon 통합이 넣는다), `LOCATIONQUEST_LOCAL_*`와 `LOCATIONQUEST_MCP_ORIGIN`·`LOCATIONQUEST_MCP_QA_BEARER`(로컬 시험 전용). 2026-12-06에 쓰지 않게 된 GitHub 비밀값 `NEON_OWNER_DATABASE_URL`은 새 계정에 만들지 않는다. [이전 경로](#이전-경로-2026-12-06까지)

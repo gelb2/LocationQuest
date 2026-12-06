@@ -46,11 +46,6 @@ async function readSessionToken() {
   return token && /^[A-Za-z0-9_-]{43}$/u.test(token) ? token : undefined
 }
 
-export async function readSessionDigest() {
-  const token = await readSessionToken()
-  return token ? digest(token) : undefined
-}
-
 export async function readWebActor() {
   const config = webSignInConfig()
   const token = await readSessionToken()
