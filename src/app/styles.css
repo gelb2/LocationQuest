@@ -491,6 +491,15 @@ summary { min-height: 48px; padding-block: 11px; }
 .mcp-address code { display: block; padding: 12px; border: 1px solid #748176; background: #e8efeb; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
 .ai-guide :is(ol, ul) { margin: 8px 0 16px; padding-inline-start: 22px; }
 .ai-guide li { margin-block-end: 8px; }
+.ai-apps { margin-top: 24px; }
+.ai-apps > .button { margin-bottom: 8px; }
+.ai-apps :is(ol, ul) { margin: 8px 0 12px; padding-inline-start: 22px; }
+.ai-apps li { margin-block-end: 6px; }
+.ai-app-pair { display: grid; gap: 8px 24px; }
+@media (min-width: 768px) { .ai-app-pair { grid-template-columns: 1fr 1fr; } }
+.ai-apps .ai-examples { display: grid; gap: 8px; padding: 0; list-style: none; }
+.ai-apps .ai-examples li { justify-self: start; margin: 0; padding: 8px 12px; background: #172c31; color: #f6f9f6; }
+.chat-page .ai-apps { margin: 0 0 20px; padding-bottom: 8px; border-bottom: 1px solid #c9d2cc; }
 
 /* A course a participant's AI made. [개인 코스](../../QUEST-COURSE-CANON.md#코스-정책) */
 .personal-mark { display: inline-block; margin: 4px 0 8px; padding: 3px 10px; border: 2px solid #245d70; color: #245d70; background: #dfebef; font-size: 0.875rem; font-weight: 700; line-height: 1.3125rem; }

@@ -1,5 +1,6 @@
 import { connection } from 'next/server'
-import { Chat } from '@/features/quest-mcp'
+import { AiApps, Chat } from '@/features/quest-mcp'
+import { mcpConfig } from '@/features/quest-mcp/web.server'
 import { engineOn } from '@/features/quest-mcp/server/chat-engines'
 
 // 정본: [웹 안 채팅](../../../USER-LLM-CANON.md#웹-안-채팅)
@@ -8,9 +9,10 @@ export const metadata = { title: 'AI 채팅', robots: { index: false } }
 export default async function ChatPage() {
   // Per request: an engine is on only while its key is in the environment.
   await connection()
-  const engine = engineOn()
+  const engine = engineOn(), mcp = mcpConfig()
   return <section className="sheet chat-page">
     <h1>AI 채팅</h1>
+    {mcp && <AiApps address={mcp.resource} />}
     <Chat engine={engine?.name ?? null} />
   </section>
 }
