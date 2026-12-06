@@ -59,6 +59,7 @@
 
 - **`accept_mission`(`courseId`).** 참가한 코스에서 게임의 코스 화면이 지금 보여 줄 제안을 서버가 읽어 게임과 같은 발급 함수로 수락한다(제한 시간이 그때 시작한다). 이미 받은 미션이 있으면 그 미션을 준다. AI 앱은 위치를 보내지 않으므로(ChatGPT의 대략 위치나 대화에 적은 위치도 쓰지 않는다) 새로 받은 미션은 `quest_issues.accepted_without_location`이 참이다. 답은 장소·행동·남은 분과 미션 화면(`url`), 촬영 화면(`cameraUrl`, `/quests/<미션>#camera`), 코스 화면이다. 참가하지 않은 코스는 `NOT_JOINED`, 받을 미션이 없으면 `NO_MISSION`, 발급 중지면 `ISSUANCE_PAUSED`다. 미션 수락과 같은 시간당 상한을 함께 쓴다.
 - **`submit_photo`.** 진행 중인 미션(`issueId`를 빼면 진행 중인 미션 하나)에 사진을 낸다. 입력은 `image`(base64 `data`와 `mimeType`: JPEG·PNG·WebP), `imageUrl`(https), ChatGPT가 넘기는 파일의 `file.download_url`(`_meta["openai/fileParams"]`) 가운데 하나다. 주소는 클라이언트 문서처럼 공개 주소만, 리다이렉트 두 번, 4MB·10초까지 가져온다. 사진은 게임과 같은 순서(촬영 세션 → 저장할 때 형식·크기 검사 → 접수 확정)를 지나고 같은 이미지는 같은 접수를 받는다. 답은 `사진 접수 완료. 운영자가 확인합니다.`와 미션 화면·촬영 화면 링크다. 이미지를 넘길 수 없는 앱에는 `IMAGE_REQUIRED`와 촬영 화면 링크를 준다. 요청 본문은 사진이 들어가도록 4.5MB(Vercel 한도)까지 받고, 토큰을 확인한 뒤에 읽는다. 시간당 상한은 `check_plan`과 함께 센다.
+- **웹 채팅.** 엔진도 두 도구를 보고, 부르면 실행하지 않고 게임의 카드로 띄운다. `accept_mission`은 `미션 받기` 카드(브라우저 위치를 물은 뒤 서버가 서명한 제안으로 수락, 게임 수락과 같아 위치 없이 수락 표시가 붙지 않는다), `submit_photo`는 그 미션의 `카메라 열기`(`/quests/<미션>#camera`, 게임 촬영 화면)다. 채팅의 도구 API(`/api/chat/tools`)로는 두 도구를 부르지 않는다. [도구 연결](src/features/quest-mcp/server/chat-tools.ts)
 - **사진.** AI 앱으로 낸 사진은 `quest_submissions.submitted_via`가 `mcp`이고 `mcp_client_id`가 그 앱이다(앱 이름은 `mcp_clients.client_name`). 자동 승인(촬영 지점 15m)은 게임에서 낸 사진(`submitted_via = 'game'`)만 하고, AI 앱·채팅으로 낸 사진은 운영자가 심사한다.
 
 ## 개인 코스
