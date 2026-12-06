@@ -48,7 +48,7 @@ export function planDigest(accountId: string, plan: PersonalPlan) {
  * Checks the plan without writing. Unknown places or features refuse at once; every broken course rule is listed. Returns the stops
  * with the walk to each and the course's minutes as the composer counts them: 63 m a minute and 2 minutes a place, in fives.
  */
-export async function reviewPlan(plan: PersonalPlan, measure: PersonalMeasure) {
+async function reviewPlan(plan: PersonalPlan, measure: PersonalMeasure) {
   const ids = plan.stops.map(stop => stop.placeId.toLowerCase())
   const places = await publicPlaces([...new Set(ids)])
   const unknown = [...new Set(ids.filter(id => !places.has(id)))]

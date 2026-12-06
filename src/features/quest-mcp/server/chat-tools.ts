@@ -16,7 +16,7 @@ import { registerPlayTools } from './play-tools'
  * participant in place of the token. Reading tools answer at once. Joining a course and making a personal course change the account,
  * so the chat shows them as cards and runs them only when the person presses (the Mac Storage Guardian assistant's proposal cards).
  */
-export const readingTools = ['find_courses', 'get_course', 'check_plan', 'find_places', 'get_current_quest_brief'] as const
+const readingTools = ['find_courses', 'get_course', 'check_plan', 'find_places', 'get_current_quest_brief'] as const
 export const proposedTools = ['join_course', 'create_personal_course'] as const
 /**
  * Accepting a mission and sending a photo: the engine sees them, and naming one shows the game's own card (미션 받기 with the browser's

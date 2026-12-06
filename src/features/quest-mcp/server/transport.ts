@@ -16,7 +16,7 @@ import type { PersonalMeasure } from '@/entities/quest/web.server'
 // A photo for submit_photo travels in the body as base64; the token is checked before the body is read. Vercel's limit is 4.5 MB.
 const maxRequestBytes = 4_500_000
 /** The scopes each tool needs; tools not listed need quest:read. */
-export const toolScopes: Record<string, string[]> = {
+const toolScopes: Record<string, string[]> = {
   join_course: [questReadScope, questJoinScope], create_personal_course: [questReadScope, personalScope],
   accept_mission: [questReadScope, playScope], submit_photo: [questReadScope, playScope],
 }
@@ -138,7 +138,7 @@ export async function serveMcp(request: Request, parsedBody: unknown, build: (se
  * ChatGPT asks the person to connect again from a tool result carrying the challenge, not from the HTTP status: an error result with
  * `_meta["mcp/www_authenticate"]`. Other hosts get 403 and the WWW-Authenticate header. [ChatGPT 인가](https://developers.openai.com/apps-sdk/build/auth)
  */
-export function scopeResult(config: McpConfig, id: unknown, scope: string, metadata = config.metadata, guide = '/account/ai', needed = scope) {
+function scopeResult(config: McpConfig, id: unknown, scope: string, metadata = config.metadata, guide = '/account/ai', needed = scope) {
   const description = needed.includes(questJoinScope) ? '코스에 참가하려면 참가 권한으로 다시 연결하세요.'
     : needed.includes(personalScope) ? '개인 코스를 만들려면 개인 코스 권한으로 다시 연결하세요.'
     : needed.includes(playScope) ? '미션을 수락하거나 사진을 내려면 미션 수락·사진 제출 권한으로 다시 연결하세요.' : '권한을 다시 승인하세요.'

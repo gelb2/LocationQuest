@@ -21,7 +21,7 @@ interface Checked {
  * Every reason the publish transaction would refuse this draft, one line for each mission, read without locks. The conditions are
  * those of collectCourse and collectPreview; the caller still runs the real validation when this list is empty.
  */
-export async function specBlockers(client: Pick<PoolClient, 'query'>, draft: Pick<MissionSpec, 'areaCode' | 'missions'>): Promise<DraftBlocker[]> {
+async function specBlockers(client: Pick<PoolClient, 'query'>, draft: Pick<MissionSpec, 'areaCode' | 'missions'>): Promise<DraftBlocker[]> {
   if (!draft.missions.length) return [{ mission: null, reason: '미션을 1개 이상 넣으세요.' }]
   const { rows } = await client.query<Checked>(
     `SELECT chosen.position::integer AS position, place.status,
