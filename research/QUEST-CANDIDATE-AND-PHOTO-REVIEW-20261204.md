@@ -24,7 +24,7 @@
 | 접수 시각 | 마감은 DB가 기록한 접수 시각으로 판단한다. 이 시각은 사진이 생성된 시각과 별개다. [사진 접수 정본](../TIMED-QUEST-EVIDENCE-CANON.md) |
 | EXIF | Chrome 158.0.8127.108에서 EXIF가 포함된 JPEG는 파일 선택용 시험 경로에서 바이트를 유지했다. 같은 사진을 캔버스로 저장하거나 검수용 미리보기로 바꾸자 EXIF가 빠졌다. 시험 카메라에서 만든 새 JPEG에도 EXIF가 없었다. EXIF 누락만으로 정상 사진을 거절하면 이 직접 촬영 결과도 거절한다. [합성 재현](../verification/check-photo-evidence.mjs) · [WHATWG 캔버스 저장](https://html.spec.whatwg.org/multipage/canvas.html#serializing-bitmaps-to-a-file) · [CIPA Exif](https://www.cipa.jp/e/std/std-sec.html) |
 | 기기 위치 | 시험 브라우저에 주입한 위치와 보고 정확도 12m가 웹 API로 전달됐다. 제품에는 위치 수집이 연결되지 않아 반경 판정과 스푸핑 탐지율은 측정할 수 없다. 먼저 실제 입구·인접 장소·실내에서 정상 사용자의 반경 밖 판정과 재촬영 비율을 잰다. 모의 위치를 사용한 별도 표본에서 탐지율과 통과율을 잰다. [W3C Geolocation](https://www.w3.org/TR/geolocation/) |
-| 같은 원본 파일 | 두 파일이 같은 원본 해시라면 재사용을 검토할 근거가 된다. EXIF만 다른 합성 JPEG 두 장은 디코딩한 픽셀이 같고 SHA-256은 달랐다. 재압축·화면 재촬영·합성 이미지에는 다른 해시가 나올 수 있다. 동일 해시 자체로 촬영 시각이나 생성·편집 이력을 판단할 수 없다. [합성 재현](../verification/check-photo-evidence.mjs) |
+| 같은 원본 파일 | 두 파일이 같은 원본 해시라면 재사용을 검토할 근거가 된다. EXIF만 다른 합성 JPEG 두 장은 디코딩한 픽셀이 같고 SHA-256은 달랐다. 재압축·화면 재촬영·합성 이미지는 해시가 달라진다. 동일 해시 자체로 촬영 시각이나 생성·편집 이력을 판단할 수 없다. [합성 재현](../verification/check-photo-evidence.mjs) |
 | AI 생성·편집 및 출처 | 사진 내용과 당시 미션의 장소·행동 조건을 운영자가 비교한다. 현재 자동 탐지기와 평가용 정답 사진은 없다. 모델을 시험할 때 실제 미션의 정상 사진이 잘못 걸리는 비율과 생성·편집 사진을 놓치는 비율을 따로 잰다. 출처 서명은 서명된 기록과 파일의 연결을 확인하는 추가 근거다. [NIST AI 100-4](https://www.nist.gov/publications/reducing-risks-posed-synthetic-content-overview-technical-approaches-digital-content) · [C2PA 설명](https://spec.c2pa.org/specifications/specifications/2.4/explainer/Explainer.html) |
 
 현장과 실기기 표본을 수집하지 않았으므로 위치·AI 판정의 실제 오판율은 산출하지 않았다. [사진과 메타데이터 조사](PHOTO-EVIDENCE-REVIEW-20261203.md)

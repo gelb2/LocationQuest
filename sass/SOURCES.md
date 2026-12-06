@@ -24,9 +24,9 @@
 
 ## 무작위 퀘스트와 인프라
 
-사용자는 LLM 연동 전에 규칙과 무작위 선택으로 챌린지 다양성을 시험하고, 로컬 검증 뒤 Vercel·Neon으로 첫 운영을 하며 필요할 때 GCP로 이전하는 방향을 제시했다. 로컬에서는 HTTP 동시 요청, 브라우저 타이머, 사진·보상, DB 덤프·복원을 실행했다. 참가자 체감, Vercel·Neon 운영과 GCP 이전은 정본에서 정한 시험 항목이다. [로컬 실행 결과](../AUDIT-FOLLOWUP.md#퀘스트-서버-로컬-검증) [퀘스트 선택 기준](../QUEST-SYSTEM-CANON.md#llm-없이-다양한-퀘스트를-제공하는-방법) · [인프라 정본](../INFRASTRUCTURE-MIGRATION-CANON.md)
+사용자는 LLM 연동 전에 규칙과 무작위 선택으로 챌린지 다양성을 시험하고, 로컬 검증 뒤 Vercel·Neon으로 첫 운영을 하며 필요할 때 GCP로 이전하는 방향을 제시했다. 로컬에서는 HTTP 동시 요청, 브라우저 타이머, 사진·보상, DB 덤프·복원을 실행했다. 참가자 체감, Vercel·Neon 운영과 GCP 이전은 정본에서 정한 시험 항목이다. [로컬 실행 결과](../AUDIT-FOLLOWUP.md#퀘스트-서버-로컬-검증) [퀘스트 선택 기준](../QUEST-SYSTEM-CANON.md#llm-없이-퀘스트-종류를-늘리는-방법) · [인프라 정본](../INFRASTRUCTURE-MIGRATION-CANON.md)
 
-[퀘스트 DB 부하 시험](../AUDIT-FOLLOWUP.md#퀘스트-db-부하-시험)은 PostgreSQL 16.13에서 동시 요청 1·4·16건의 쓰기 행 수와 연결 풀·SQL·잠금 대기를 측정했다. 동일 재전송의 추가 쓰기 0행과, 의도적으로 잠금을 보유한 조건에서 발급·심사·수령의 이전·수정 후 값을 인용할 수 있다. Safari 화면이나 행사 규모의 처리량은 이 자료에서 확인할 수 없다.
+[퀘스트 DB 부하 시험](../AUDIT-FOLLOWUP.md#퀘스트-db-부하-시험)은 PostgreSQL 16.13에서 동시 요청 1·4·16건의 쓰기 행 수와 연결 풀·SQL·잠금 대기를 측정했다. 동일 재전송의 추가 쓰기 0행과, 잠금을 보유한 조건에서 발급·심사·수령의 이전·수정 후 값을 인용할 수 있다. Safari 화면이나 행사 규모의 처리량은 이 자료에서 확인할 수 없다.
 
 ## 사진 인증과 플랫폼 선택
 
@@ -84,4 +84,6 @@ GameDevResearch `ff3ee8a`의 어선 제작 계획은 OPEN CRAB을 원본 참고�
 | `WritingAuthoringKit/packages/writing-authoring/skills/write-with-voice/SKILL.md`, Lubyanka·Grimoire의 `write-project-text` | UI에 필요한 말부터 만들고, 수정 뒤 버튼·결과·캡션·화자·수치의 의미를 대조한다. 원문에 없는 중립적 결론이나 교훈을 보태지 않는다. |
 | `vasariArtwork/analysis/docs/skills/public-design/anthropics/frontend-design/SKILL.md` | 디자인은 제품의 실제 소재로 시작한다. 번호·테두리·레이블은 화면의 순서와 조작을 설명하는 데 쓴다. |
 
-다른 프로젝트의 원문·업무 양식·게시 절차는 해당 저장소에서 관리한다. LocationQuest에 맞춰 쓴 기준은 [글쓰기 스킬](../.agents/skills/write-locationquest-text/SKILL.md)과 [시각 디자인 정본](../VISUAL-DESIGN-CANON.md)에 있다.
+2026-12-06에 GameDev 허브·HeavyMach 1·2·MachDefense·Grimoire·Lubyanka의 `write-project-text`, Lubyanka `gemini-writing`, Candidate `write-candidate-report`를 다시 비교해 금지 표현 목록·바꿔 쓰기 표·검사를 더했다. [비교와 가져온 규칙](../.agents/skills/write-locationquest-text/references/sources.md)
+
+다른 프로젝트의 원문·업무 양식·게시 절차는 해당 저장소에서 관리한다. LocationQuest에 맞춰 쓴 기준은 [글쓰기 스킬](../.agents/skills/write-locationquest-text/SKILL.md), [보고서·제안서 스킬](../.agents/skills/write-locationquest-report/SKILL.md)과 [시각 디자인 정본](../VISUAL-DESIGN-CANON.md)에 있다.
