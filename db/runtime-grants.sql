@@ -143,4 +143,10 @@ TO :"lq_web_role";
 GRANT SELECT ON account_suspension_audit TO :"lq_web_role";
 GRANT EXECUTE ON FUNCTION change_account_suspension(uuid,uuid,boolean,text) TO :"lq_web_role";
 
+-- AI usage: participant MCP and web chat tool calls and web chat exchanges, written through two functions, read by the AI 사용 기록
+-- screen and the record screen, deleted only by the participant's own forget_ai_usage. USER-LLM-CANON.md#ai-사용-기록
+GRANT SELECT ON ai_chat_turns, ai_tool_calls TO :"lq_web_role";
+GRANT EXECUTE ON FUNCTION record_ai_tool_call(text,uuid,text,uuid,text,jsonb,text,text), record_ai_chat_turn(uuid,uuid,text,text,text,jsonb,jsonb,jsonb),
+  forget_ai_usage(uuid) TO :"lq_web_role";
+
 COMMIT;

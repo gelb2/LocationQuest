@@ -7,6 +7,7 @@ import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
 import { limitRequests } from '@/shared/server/request-limit'
 import { challenge, ScopeNeeded } from './access'
+import { recordAiToolCall } from './ai-usage'
 import { chatGptClient, personalScope, questJoinScope, questReadScope, type McpConfig, type TokenActor } from './authorization'
 import { link, registerCourseTools, secured, showLink } from './course-tools'
 import type { PersonalMeasure } from '@/entities/quest/web.server'
@@ -47,7 +48,7 @@ export async function readPayload(request: Request) {
   }
   // The tools need neither transport sessions nor a message batch.
   if (Array.isArray(parsed)) throw new HttpError(400, 'MCP_BATCH_UNSUPPORTED')
-  return parsed as { id?: unknown; method?: unknown; params?: { name?: unknown } } | null
+  return parsed as { id?: unknown; method?: unknown; params?: { name?: unknown; arguments?: unknown } } | null
 }
 
 /** The tool a tools/call request names, or undefined for any other request. */
@@ -161,6 +162,7 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
   const granted = actor.scope.split(' '), required = toolScopes[calling ?? ''] ?? [questReadScope]
   if (calling !== undefined && !required.every(part => granted.includes(part))) {
     await recordToolEvent('participant', actor, calling, { outcome: 'refused', code: 'INSUFFICIENT_SCOPE' })
+    await recordAiToolCall(accountId, calling, parsedBody?.params?.arguments, { outcome: 'refused', code: 'INSUFFICIENT_SCOPE' }, actor.clientId)
     if (chatGptClient(actor)) return scopeResult(config, parsedBody?.id, required.join(' '))
     throw new ScopeNeeded(required.join(' '))
   }
@@ -195,5 +197,7 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
     registerCourseTools(server, config.origin, actor, measure)
   }, async (tool, event) => {
     if (event.outcome !== 'ok') await recordToolEvent('participant', actor, tool, event)
+    // Every call, ok included, with its account, app and arguments less coordinates. [AI 사용 기록](../../../../USER-LLM-CANON.md#ai-사용-기록)
+    await recordAiToolCall(accountId, tool, parsedBody?.params?.arguments, event, actor.clientId)
   }, config.origin + '/')
 }

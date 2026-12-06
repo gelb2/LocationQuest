@@ -1,3 +1,4 @@
+import { conversationOf, inChat } from '@/features/quest-mcp/server/ai-usage'
 import { chatTool, runTool } from '@/features/quest-mcp/server/chat-tools'
 import { parseJsonBody } from '@/shared/http/json-body.server'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
@@ -7,7 +8,7 @@ import { webOrigin } from '@/shared/server/web-session/origin'
 
 export const runtime = 'nodejs'
 
-/** { name, arguments }: one participant MCP tool for the web chat, as the signed-in participant. [웹 안 채팅](../../../../../USER-LLM-CANON.md#웹-안-채팅) */
+/** { name, arguments, conversation? }: one participant MCP tool for the web chat, as the signed-in participant. [웹 안 채팅](../../../../../USER-LLM-CANON.md#웹-안-채팅) */
 export async function POST(request: Request) {
   try {
     requireWriteOrigin(request)
@@ -17,7 +18,8 @@ export async function POST(request: Request) {
     if (!chatTool(body.name)) throw new HttpError(400, 'UNKNOWN_TOOL')
     const args = body.arguments && typeof body.arguments === 'object' && !Array.isArray(body.arguments) ? body.arguments as Record<string, unknown> : {}
     if (body.name === 'join_course' || body.name === 'create_personal_course') await limitRequests('accept', actor?.accountId ?? request)
-    return json(await runTool(webOrigin() ?? new URL(request.url).origin, actor?.accountId ?? null, body.name, args))
+    const name = body.name, origin = webOrigin() ?? new URL(request.url).origin
+    return json(await inChat(conversationOf(body.conversation), () => runTool(origin, actor?.accountId ?? null, name, args)))
   } catch (error) {
     return errorResponse(error)
   }
