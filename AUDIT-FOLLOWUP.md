@@ -1,8 +1,8 @@
 # 전수진단 후속 기록
 
-[기록](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [전수진단 2026-12-03](REPOSITORY-AUDIT-20261203.md)
+[기록](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [전수진단 2026-12-03](records/REPOSITORY-AUDIT-20261203.md)
 
-[진단](REPOSITORY-AUDIT-20261203.md)은 `e8f9116` 시점의 상태다. 아래 기록은 이후 바뀐 범위와 시험을 이어 적는다. 제품 요구는 [PRD](PRD.md)에 있다.
+[진단](records/REPOSITORY-AUDIT-20261203.md)은 `e8f9116` 시점의 상태다. 아래 기록은 이후 바뀐 범위와 시험을 이어 적는다. 제품 요구는 [PRD](PRD.md)에 있다.
 
 | 범위 | 실행 기록 |
 | --- | --- |
@@ -12,7 +12,7 @@
 | 웹 발급과 타이머 | Next.js 16.5.0 빌드에서 동시 시작 두 건의 `201`·`200`과 같은 발급, 재전송·충돌·비인증·다른 Origin, 기존 발급 GET과 서버 렌더를 확인했다. Chrome 390×844에서 실제 버튼 클릭과 초 감소를 확인했다. 관측한 4초 동안 API·문서 요청 0건이었다. [웹 검사](verification/check-web.py) · [브라우저 검사](verification/check-browser.mjs) |
 | 사진 저장 | 촬영 세션과 접수 SQL에서 소유권·객체 키·롤백·동시 접수·마감 후 재전송을 확인했다. Chrome 시험 카메라에서 JPEG를 촬영·전송해 새로고침 후 영수증을 봤다. 작업 실행기가 그 파일의 해시와 형식을 확인해 미리보기를 만들었다. PostgreSQL에서 작업 재임대, 오래된 임대의 판정 차단, 심사 권한과 동시 보상 수령을 확인했다. 운영자 권한 확인, 비공개 미리보기, 심사 재전송과 시험 포인트 수령을 로컬 HTTP에서 실행했다. 실제 휴대폰 카메라·위치와 현장 운영은 진행 대상이다. [저장 함수](db/migrations/003_evidence_receipts.sql) |
 | 지도 | 광주시 공간정보·Copernicus 표고·공개 벡터로 경안천 지물 1,129건을 만들었다. 매니페스트와 레이어 6개를 새 경로에 같은 바이트로 생성했다. 공식 루비얀카 판정에 지형 인계 검사를 연결하고 수면 변경 후보의 차단을 확인했다. Next.js에 두 지도 연결을 추가하고 맥미니 Safari에서 장소 선택과 낮·저녁의 유지, 2D·3D 전환을 확인했다. [지형 정본](design/TERRAIN-DATA-CANON.md) · [지도 제작 기록](game-map/README.md) |
-| 현장·운영 | 실제 입구·경로 검증, 사진 판정 운영, 상금, Vercel·Neon 운영과 GCP 시험 이전의 실행 증거가 필요하다. [현장 시험](FIELD-QUEST-REVIEW.md) · [인프라 정본](INFRASTRUCTURE-MIGRATION-CANON.md) |
+| 현장·운영 | 실제 입구·경로 검증, 사진 판정 운영, 상금, Vercel·Neon 운영과 GCP 시험 이전의 실행 증거가 필요하다. [현장 시험](records/FIELD-QUEST-REVIEW-20261202.md) · [인프라 정본](INFRASTRUCTURE-MIGRATION-CANON.md) |
 
 
 ## 퀘스트 서버 로컬 검증
@@ -27,7 +27,7 @@
 | 쓰기와 외부 연결 | 서로 다른 키로 동시에 발급을 요청하면 3행, 이미 열린 발급을 새 키로 요청하면 1행이 바뀌었다. 촬영 세션 2행, 사진 접수 6행, 승인 5행, 동시 수령 1행을 관측했다. 동일 키로 발급·접수·심사를 재전송하면 추가 쓰기는 0행이었다. 로컬 Next.js·사진 작업 실행기에서 외부 연결 시도는 0건이었다. [로컬 통합 검사](verification/check-web.py) |
 | 복원 | 완주한 시험 DB를 `pg_dump`와 `pg_restore`로 별도 로컬 DB에 복원했다. 장소·퀘스트·사진·심사·보상 핵심 테이블 12개의 행 해시가 일치했다. [로컬 복원 검사](verification/check-web.py) |
 
-실제 휴대폰 카메라·위치, 참가자 두 명의 현장 코스, 행사 피크의 지연과 비용, 클라우드 인증·객체 저장소, Neon에서 Cloud SQL로 옮기는 시험은 남아 있다. 업로드에 담은 파일과 미션 조건은 운영자가 대조한다. 외부 AI 판별이나 실제 상금 지급은 첫 시험 범위 밖이다. [인프라 계획](INFRASTRUCTURE-MIGRATION-CANON.md) · [현장 시험](FIELD-QUEST-REVIEW.md)
+실제 휴대폰 카메라·위치, 참가자 두 명의 현장 코스, 행사 피크의 지연과 비용, 클라우드 인증·객체 저장소, Neon에서 Cloud SQL로 옮기는 시험은 남아 있다. 업로드에 담은 파일과 미션 조건은 운영자가 대조한다. 외부 AI 판별이나 실제 상금 지급은 첫 시험 범위 밖이다. [인프라 계획](INFRASTRUCTURE-MIGRATION-CANON.md) · [현장 시험](records/FIELD-QUEST-REVIEW-20261202.md)
 
 
 ## 퀘스트 DB 부하 시험

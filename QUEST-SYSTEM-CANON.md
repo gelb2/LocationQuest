@@ -8,7 +8,7 @@
 
 마감·접수와 상태 전이의 상세 구현은 [시간 제한 퀘스트·사진 인증 구현 정본](TIMED-QUEST-EVIDENCE-CANON.md)에 있다.
 
-[장소 데이터·등록 정본](PLACE-DATA-CANON.md)은 장소 공개와 등록 권한의 기준이다. 이 문서는 공개된 자료를 써서 미션을 발급하고 심사하는 기준이다. [개발 가능성 검토](FEASIBILITY-PLAN-20261202.md)와 [PRD 전 기술 진단](PRE-PRD-TECHNICAL-REVIEW-20261202.md)은 사업 범위와 지도 표현 방식의 판단 근거를 담는다.
+[장소 데이터·등록 정본](PLACE-DATA-CANON.md)은 장소 공개와 등록 권한의 기준이다. 이 문서는 공개된 자료를 써서 미션을 발급하고 심사하는 기준이다. [개발 가능성 검토](records/FEASIBILITY-PLAN-20261202.md)와 [PRD 전 기술 진단](records/PRE-PRD-TECHNICAL-REVIEW-20261202.md)은 사업 범위와 지도 표현 방식의 판단 근거를 담는다.
 
 ## 1. 지역 퀘스트를 만들고 내려주는 방법
 

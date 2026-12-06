@@ -37,7 +37,7 @@ flowchart TD
 | PRD | [PRD](PRD.md) | 사용자 정책과 요구의 최상위다. 요구를 바꾸는 사용자 지시가 오면 PRD부터 고친다. PRD에 인용한 사용자 정책 원문은 그대로 둔다. |
 | 정본 | `*-CANON.md`, `design/*-CANON.md`, [브랜치 관리](BRANCH-MANAGEMENT.md), [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md), [작업 규칙](AGENTS.md), 이 관계도 | 규칙의 유일한 출처다. 규칙 하나는 담당 정본 한 곳에 쓰고 다른 문서는 그 절을 링크한다. PRD에 없는 요구를 더하거나 빼지 않는다. 시험 결과·배포 경위·날짜별 경과는 기록에 쓰고 정본에는 현행 규칙과 그 근거 링크만 둔다. |
 | 안내 | `*-GUIDE.md`, [운영 인수인계서](OPERATIONS-HANDOVER.md), [고객 시연 순서](DEMO-SCRIPT.md), [실기기 리허설 순서](DEVICE-REHEARSAL.md), [CMS 납품 점검표](DELIVERY-CHECKLIST-CMS.md), [루비얀카 실행 절차](LUBYANKA-ORACLE.md), [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [처리방침·위치 약관 초안](PRIVACY-TERMS-DRAFT.md), README, 스킬, 에이전트, 병렬 작업 지침 | 정본을 따르는 사용법과 순서다. 새 규칙을 만들지 않고 규칙은 정본 링크로 적는다. 정본과 다르면 정본을 따르고 안내를 고친다. |
-| 기록 | `AUDIT-*.md`, 이름에 날짜가 붙은 문서, [research/](research/), [evidence/](evidence/), [지난 인계](HANDOVER-CLAUDE.md), [자료 색인](SOURCE-INDEX.md), [SaaS 진척](sass/PROGRESS.md)·[원문](sass/SOURCES.md) | 조사·결정·시험 시점의 사실이다. 지난 기록은 고치지 않고 새 기록을 더한다. 깨진 링크와 옮긴 문서 경로만 고친다. 현행 규칙의 출처로 인용하지 않는다. 적용할 결론은 PRD나 담당 정본으로 옮기고 기록에는 그 정본 링크를 남긴다. |
+| 기록 | `AUDIT-*.md`, 이름에 날짜가 붙은 문서, [records/](records/), [research/](research/), [evidence/](evidence/), [자료 색인](SOURCE-INDEX.md), [SaaS 진척](sass/PROGRESS.md)·[원문](sass/SOURCES.md) | 조사·결정·시험 시점의 사실이다. 지난 기록은 고치지 않고 새 기록을 더한다. 깨진 링크와 옮긴 문서 경로만 고친다. 현행 규칙의 출처로 인용하지 않는다. 적용할 결론은 PRD나 담당 정본으로 옮기고 기록에는 그 정본 링크를 남긴다. |
 
 [`references/`](references/)는 다른 저장소에서 가져온 보존 사본이다. 원문과 해시를 보존하므로 등급을 매기지 않고 고치지 않는다. 코드·에셋을 채택할 때는 원래 저장소에서 의존성과 사용 조건을 다시 확인한다. 출처는 [자료 색인](SOURCE-INDEX.md)에 있다.
 
@@ -50,7 +50,7 @@ flowchart TD
 [기록](../CANONICAL.md#문서-등급) · 2026-12-03 · [PRD LQ-03·LQ-04](../PRD.md#첫-시험-범위) · [시간 제한과 접수 정본](../TIMED-QUEST-EVIDENCE-CANON.md)
 ```
 
-파일 이름과 위치로 등급이 정해지는 문서가 있다. `*-CANON.md`는 정본, `*-GUIDE.md`·README·스킬·에이전트는 안내, `AUDIT-*`·이름 끝에 날짜(`-20261203`)가 붙은 문서·`research/`·`evidence/` 아래 문서는 기록이다. 새 조사는 `research/`, 작업·검사 기록은 `evidence/`에 두고, 한 번 쓰고 끝나는 기록은 이름 끝에 날짜를 붙인다.
+파일 이름과 위치로 등급이 정해지는 문서가 있다. `*-CANON.md`는 정본, `*-GUIDE.md`·README·스킬·에이전트는 안내, `AUDIT-*`·이름 끝에 날짜(`-20261203`)가 붙은 문서·`records/`·`research/`·`evidence/` 아래 문서는 기록이다. 새 조사는 `research/`, 이어 쓰는 작업·검사 기록은 `evidence/`, 한 번 쓰고 끝나는 결정·검토·인계 기록은 이름 끝에 날짜를 붙여 `records/`에 둔다. `AUDIT-*.md`는 [과제 검사](verification/check-audit-goal.mjs)가 읽고 여러 담당이 이어 쓰므로 루트에 둔다.
 
 ## PRD 요구별 정본·코드·검사
 
@@ -106,20 +106,20 @@ flowchart TD
 | --- | --- | --- |
 | 안내 | [README](README.md) · [게임 지도](game-map/README.md) · [디자인 검토](design-review/index.html) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 인수인계서](OPERATIONS-HANDOVER.md) · [고객 시연 순서](DEMO-SCRIPT.md) · [실기기 리허설 순서](DEVICE-REHEARSAL.md) · [참가자 AI 연결 안내](AI-CONNECT-GUIDE.md) | 실행 주소와 제작 기록, 역할별 운영 화면 사용법, 고객 운영 담당의 매일 할 일·사고 대응·백업, 10분 시연 흐름과 시연 기록 넣기·지우기, 시연 휴대폰으로 30분 동안 실기기 항목을 확인하는 순서, 참가자가 Claude·ChatGPT에 연결하는 순서와 출처 |
 | 안내 | [SaaS 집필 자료](sass/README.md) | 대외 보고와 제안서를 쓸 때 근거를 읽는 순서 |
-| 기록 | [고객 발언](CUSTOMER-REQUIREMENTS-20261202.md) · [제공 화면](FIELD-QUEST-REVIEW.md) | 전달받은 요구와 제공 자료에서 직접 관측한 동작 |
-| 기록 | [개발 가능성 검토](FEASIBILITY-PLAN-20261202.md) · [PRD 전 기술 진단](PRE-PRD-TECHNICAL-REVIEW-20261202.md) · [구현 방식 비교](IMPLEMENTATION-OPTIONS.md) · [평가 기준](ASSESSMENT-GUIDE.md) | 기획을 만든 근거와 당시 검토한 대안 |
-| 기록 | [게임 프로젝트 조사](PROJECT-REVIEW.md) · [자료 색인](SOURCE-INDEX.md) · [연구](research/) | 게임·거지맵·공공데이터·화면과 그래픽의 출처 |
+| 기록 | [고객 발언](records/CUSTOMER-REQUIREMENTS-20261202.md) · [제공 화면](records/FIELD-QUEST-REVIEW-20261202.md) | 전달받은 요구와 제공 자료에서 직접 관측한 동작 |
+| 기록 | [개발 가능성 검토](records/FEASIBILITY-PLAN-20261202.md) · [PRD 전 기술 진단](records/PRE-PRD-TECHNICAL-REVIEW-20261202.md) · [구현 방식 비교](records/IMPLEMENTATION-OPTIONS-20261202.md) · [평가 기준](records/ASSESSMENT-GUIDE-20261202.md) | 기획을 만든 근거와 당시 검토한 대안 |
+| 기록 | [게임 프로젝트 조사](records/PROJECT-REVIEW-20261202.md) · [자료 색인](SOURCE-INDEX.md) · [연구](research/) | 게임·거지맵·공공데이터·화면과 그래픽의 출처 |
 | 기록 | [실행 과제](AUDIT-BACKLOG.md) · [추가 과제](AUDIT-EXPANSION.md) | 1,100개 과제의 실행 순서와 통과 조건 |
-| 기록 | [전수진단 2026-12-03](REPOSITORY-AUDIT-20261203.md) · [후속 기록](AUDIT-FOLLOWUP.md) · [그래픽 검사 기록](evidence/verification.md) · [서버 작업 기록](evidence/server-record.md) · [CMS 작업 기록](evidence/cms-record.md) · [CMS 납품 기능 기록](evidence/cms-delivery-record.md) | 판본별 차이, 실제 관측, 남은 검증 |
+| 기록 | [전수진단 2026-12-03](records/REPOSITORY-AUDIT-20261203.md) · [후속 기록](AUDIT-FOLLOWUP.md) · [그래픽 검사 기록](evidence/verification.md) · [서버 작업 기록](evidence/server-record.md) · [CMS 작업 기록](evidence/cms-record.md) · [CMS 납품 기능 기록](evidence/cms-delivery-record.md) | 판본별 차이, 실제 관측, 남은 검증 |
 | 기록 | [SaaS 진척](sass/PROGRESS.md) · [원문·출처](sass/SOURCES.md) | 대외 보고와 제안서에 인용할 실행 근거 |
-| 기록 | [2026-12-04 인계](HANDOVER-CLAUDE.md) | 그때의 판본·남은 검증. 작업 위치, Safari 직접 확인, main 판본은 현행이 아니다. 현행 작업은 [작업 진입](AGENTS.md)과 [병렬 작업 지침](.agents/team/BRIEF.md)을 따른다. |
+| 기록 | [2026-12-04 인계](records/HANDOVER-CLAUDE-20261204.md) | 그때의 판본·남은 검증. 작업 위치, Safari 직접 확인, main 판본은 현행이 아니다. 현행 작업은 [작업 진입](AGENTS.md)과 [병렬 작업 지침](.agents/team/BRIEF.md)을 따른다. |
 | 등급 밖 | [비교용 사본](references/) | 다른 저장소의 보존 사본. 출처는 [자료 색인](SOURCE-INDEX.md) |
 
 폴더의 README(예: [scripts](scripts/README.md), [마이그레이션](db/migrations/README.md))는 그 폴더의 파일과 담당 정본을 잇는 목록이다. 규칙은 정본에 둔다.
 
 ## 문서와 코드의 연결 검사
 
-`npm run check:docs`가 세 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지 본다. [글쓰기 검사](verification/check_writing.py)는 정본·안내 문서와 화면 문구에서 [금지 표현](.agents/skills/write-locationquest-text/references/banned-phrases.md)을 찾고, 그 목록의 바꿔 쓰기 표로 검사 자신을 시험한다. 꼭 둘 문장은 [예외 목록](verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유로 둔다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다. 루트의 `references/`는 보존 사본이라 세 검사 모두 건너뛰고, 스킬 안의 `references/` 문서는 검사한다.
+`npm run check:docs`가 세 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지, 모든 `.md` 문서의 [위계 줄](#위계-줄)이 `[등급](CANONICAL.md#문서-등급)`로 시작하고 PRD를 링크하는지, 파일 이름·위치로 정해진 등급과 맞는지, 정본 등급 문서가 이 관계도에 링크돼 있는지 본다. [글쓰기 검사](verification/check_writing.py)는 정본·안내 문서와 화면 문구에서 [금지 표현](.agents/skills/write-locationquest-text/references/banned-phrases.md)을 찾고, 그 목록의 바꿔 쓰기 표로 검사 자신을 시험한다. 꼭 둘 문장은 [예외 목록](verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유로 둔다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다. 루트의 `references/`는 보존 사본이라 세 검사 모두 건너뛰고, 스킬 안의 `references/` 문서는 검사한다.
 
 - 문서의 상대 링크가 있는 파일·폴더를 가리키고, `#절`이 그 문서의 제목에 있다. `#L12`는 그 줄이 있으면 통과한다.
 - 관계도, 정본, `design/`, 스킬·에이전트 안내, README에 백틱으로 적은 저장소 경로가 있다. 저장소에 없는 첫 폴더로 시작하는 경로와 `<이름>`처럼 자리 표시가 든 경로는 건너뛴다.
