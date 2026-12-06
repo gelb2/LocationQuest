@@ -72,6 +72,12 @@ function dropPicture(texture) {
   texture.onUpdate = null;
 }
 
+/** Both the GPU and the page let go of `texture`. Given a new picture and `needsUpdate`, it is sent again. */
+export function letGo(texture) {
+  dropPicture(texture);
+  texture.dispose();
+}
+
 /** The page keeps no copy of `texture` once the GPU has it. */
 export function dropOnUpload(texture) {
   texture.onUpdate = dropPicture;

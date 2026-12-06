@@ -28,7 +28,8 @@ const cut = `
 
 /** Nothing of the world is drawn past `drawReach` from where the camera looks. The fog has hidden it there already. */
 export function limitReach(root) {
-  const uniforms = { drawAim: { value: new THREE.Vector3() }, drawEnd: { value: drawReach } }, seen = new Set();
+  // A tile's materials go with the tile. A strong set kept every one, and through their shader closures the tile's meshes and arrays.
+  const uniforms = { drawAim: { value: new THREE.Vector3() }, drawEnd: { value: drawReach } }, seen = new WeakSet();
   const add = part => part.traverse(object => {
     for (const material of [object.material].flat()) {
       if (!material || seen.has(material)) continue;

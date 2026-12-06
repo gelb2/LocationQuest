@@ -53,7 +53,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   const view = new URLSearchParams(location.search);
   const reflection = view.get('reflection') !== 'sky';
   let ground = tiles ? undefined : groundSampler(data.elevation);
-  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  // The film draws the picture into its own targets; the canvas takes one pass without depth testing, so it has no depth buffer.
+  const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, powerPreference: 'high-performance' });
   const lifetime = sceneLifetime();
   lifetime.defer(() => {
     renderer.dispose();

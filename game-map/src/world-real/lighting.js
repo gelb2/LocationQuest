@@ -6,6 +6,14 @@ import { shadowArea } from './shadow-area.js';
 
 const sunDistance = 900;
 
+/** The sun's shadow map. PCF reads only its depth, but a three.js target always has a colour picture: here one byte a texel, not four. */
+function shadowMap(size) {
+  const map = new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat });
+  map.depthTexture = Object.assign(new THREE.DepthTexture(size, size, THREE.UnsignedIntType),
+    { format: THREE.DepthFormat, compareFunction: THREE.LessEqualCompare, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  return map;
+}
+
 export function mappedLighting(scene, renderer, bounds, ground) {
   const hemisphere = new THREE.HemisphereLight();
   const sun = new THREE.DirectionalLight();
@@ -13,6 +21,7 @@ export function mappedLighting(scene, renderer, bounds, ground) {
   let texels = 2048;
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(texels);
+  sun.shadow.map = shadowMap(texels);
   scene.add(hemisphere, sun, sun.target);
   scene.background = new THREE.Color();
   const direction = new THREE.Vector3();
@@ -72,7 +81,7 @@ export function mappedLighting(scene, renderer, bounds, ground) {
       texels = 1024;
       sun.shadow.mapSize.setScalar(texels);
       sun.shadow.map?.dispose();
-      sun.shadow.map = null;
+      sun.shadow.map = shadowMap(texels);
       drawn = undefined;
     },
     dispose() {
