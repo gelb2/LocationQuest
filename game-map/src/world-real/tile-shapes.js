@@ -6,6 +6,9 @@ import { terrainSteps } from './terrain-mesh.js';
 import { drain } from './steps.js';
 import { tileGrounds } from './tile-grounds.js';
 
+// Metres of wall under a tile's edge, where the far ground beyond lies lower than it.
+export const tileSkirt = 30;
+
 /** The arrays of a mesh's geometry, ready to go to the page without a copy. */
 function arrays(mesh) {
   const { geometry } = mesh, out = {};
@@ -19,7 +22,7 @@ function arrays(mesh) {
 export function tileShapes(data, replaced) {
   const { approach, terrainAt, roadAt } = tileGrounds(data), [west, north, east, south] = data.manifest.bounds;
   const inside = (x, z) => x >= west && x < east && z >= north && z < south;
-  const ground = drain(terrainSteps(data.elevation, { key: 'ground' }, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY }));
+  const ground = drain(terrainSteps(data.elevation, { key: 'ground' }, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt }));
   const meshes = [], group = { add: mesh => meshes.push(mesh) };
   const key = (kind, count) => Array.from({ length: count }, (_, index) => ({ key: kind + ' ' + index }));
   const skip = new Set(replaced);

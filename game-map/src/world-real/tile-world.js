@@ -6,6 +6,7 @@ import { shoreDetails } from '../mapped/shore-details.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
 import { stopSites, inStop } from '../mapped/stop-sites.js';
 import { tileFrame } from '../mapped/tile-index.js';
+import { shotsIn } from '../mapped/shots.js';
 import { loadTile, tileLayers, tileScene } from '../mapped/load-tiles.js';
 import { readJson } from '../mapped/load-scene.js';
 import { bankJoinSteps } from './bank-join.js';
@@ -19,6 +20,7 @@ import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
 import { parkingSteps } from './parked-cars.js';
 import { terrainSteps } from './terrain-mesh.js';
+import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
@@ -51,7 +53,7 @@ import { riverSky } from './sky.js';
 import { crownIndex, makeTrees, treeKit, treeRows } from './vegetation.js';
 import { mappedWaterSteps, sharedMirror } from './water.js';
 import { waterCells } from './water-cells.js';
-import { isBrook } from '../mapped/water-level.js';
+import { isWide, wideLevels } from '../mapped/water-level.js';
 import { terminalMaterials } from './street-buildings/terminal-materials.js';
 import { terminalMeshes } from './street-buildings/terminal-mesh.js';
 import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
@@ -289,7 +291,9 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
   function* prepare(tile) {
     const { data, slot } = tile;
     const { plain, terminal, frontage, roadAt, terrainAt, approach } = tileGrounds(data);
-    slot.waterY.value = data.elevation.waterY;
+    // The ground inside the water mask gives way above this. A lake or river of the stream records lies at its own shore, which may lie below the tile's river level.
+    const levels = wideLevels(data);
+    slot.waterY.value = Math.min(data.elevation.waterY, ...data.surface.water.filter(isWide).flatMap(item => [item.point, ...item.ring].map(([x, z]) => levels(item)(x, z) - .6)));
     slot.shift.value.set(...data.manifest.anchor);
     const hospital = hospitalPlan(data.structures.buildings);
     const gaTower = gaTowerPlan(data.structures.buildings);
@@ -306,6 +310,15 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     const grounds = groundsPlans(data, terrainAt), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
     yield;
     let rocks = [], halls = [], oldTown, gonjiam, woods;
+    // Only the old town and the station square with the rock have their own models. They load before the tile's steps are queued:
+    // a step that waits lets the next step of the same tile run, and those use the models. The rock stands on a tile of its own, away from the station.
+    const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
+    const station = fronts.some(({ kind }) => kind === '역') || shotsIn(data.manifest).some(({ kind }) => kind === '바위');
+    if (hanokRoofs || station) {
+      yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js')])
+        .then(([hanok, square]) => { oldTown = hanok || undefined; gonjiam = square || undefined; }, error => console.error(error));
+      if (tile.state === 'gone') return;
+    }
     const taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || (gonjiam ? gonjiam.aroundRock(rocks)({ x: point[0], z: point[1] }) : false);
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
     let shapes;
@@ -324,7 +337,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     const far = [
       function* (group) {
         if (!woods) yield plan;
-        group.add(shapes ? groundIn(slot, shapes.ground) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY }));
+        group.add(shapes ? groundIn(slot, shapes.ground) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt }));
         // The slot's own buffers now hold the ground. The worker's arrays go, or every closure of this tile keeps them as long as it stands.
         if (shapes) shapes.ground = undefined;
       },
@@ -344,11 +357,6 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
         assembleGreenhouses(group, data.structures.buildings);
-      },
-      function* () {
-        // Only the old town and the station square have their own models.
-        yield Promise.all([data.structures.buildings.some(({ roof }) => roof === 'hanok') && import('./hanok.js'), fronts.some(({ kind }) => kind === '역') && import('./gonjiam.js')])
-          .then(([hanok, station]) => { oldTown = hanok; gonjiam = station; });
       },
       function* (group) {
         if (oldTown) {
@@ -385,7 +393,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         // The squares of the river that reads the mirror, to draw the mirror only while one of them is in view.
         if (mirror) {
           const [ox, oz] = tile.offset, y = data.elevation.waterY;
-          tile.waterBoxes = waterCells(data.surface.water.filter(item => !isBrook(item))).map(([x0, z0, x1, z1]) => new THREE.Box3(new THREE.Vector3(ox + x0, y - 12, oz + z0), new THREE.Vector3(ox + x1, y + 12, oz + z1)));
+          tile.waterBoxes = waterCells(data.surface.water.filter(item => item.role !== 'stream')).map(([x0, z0, x1, z1]) => new THREE.Box3(new THREE.Vector3(ox + x0, y - 12, oz + z0), new THREE.Vector3(ox + x1, y + 12, oz + z1)));
         }
         group.add(...water.meshes);
         water.light(profile);

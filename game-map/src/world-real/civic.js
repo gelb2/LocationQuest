@@ -206,8 +206,12 @@ function coach(parts, x, z, tone, turn = 0) {
   parts.box([1.5, .24, .06], at(0, 3.1, -.03), '#262321', { glow: -1, ...angle }).box([2.4, .32, .16], at(0, .6, -.03), '#2b2e31', { soft: .04, ...angle });
   for (const side of [-.92, .92]) parts.box([.36, .13, .05], at(side, .98, -.04), '#f2f0e6', { glow: 3, ...angle });
   parts.box([.04, 2.05, 1.05], at(1.25, 1.42, 1.25), '#5d7380', glass);
+  // The wheels stand under the body in dark arches; below the body only their lower part shows.
   const wheel = new THREE.CylinderGeometry(.5, .5, .3, 14).rotateZ(Math.PI / 2).rotateY(turn);
-  for (const w of [2.4, long - 2.7]) for (const side of [-1, 1]) parts.add(wheel, at(side * 1.1, .5, w), '#151617', { rough: .9 });
+  for (const w of [2.4, long - 2.7]) for (const side of [-1, 1]) {
+    parts.add(wheel, at(side * 1.02, .5, w), '#151617', { rough: .9 });
+    parts.box([.02, .56, 1.22], at(side * 1.245, .64, w), '#1b1d1f', { rough: .9, ...angle });
+  }
 }
 
 /** People about a door, the first ones most often. Each is [x, y, z, turn, clothes, pose, more]. */

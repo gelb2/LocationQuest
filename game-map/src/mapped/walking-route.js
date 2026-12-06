@@ -88,7 +88,8 @@ export function walkingNetwork({ roads, bridges }, crosswalks = []) {
   }
   const group = components(edges), sizes = new Map();
   for (const value of group) sizes.set(value, (sizes.get(value) ?? 0) + 1);
-  const main = [...sizes].sort((a, b) => b[1] - a[1])[0][0];
+  // A tile without streets has an empty network, and no walk or drive on it.
+  const main = [...sizes].sort((a, b) => b[1] - a[1])[0]?.[0];
   return { nodes, edges, inside: group.map(value => value === main) };
 }
 
@@ -120,9 +121,10 @@ function entry({ nodes, edges, inside }, point) {
   return best;
 }
 
-/** The shortest walk along the network, with its length in metres. */
+/** The shortest walk along the network, with its length in metres, or undefined on a network without streets. */
 export function walkingRoute(network, from, to) {
   const { nodes, edges } = network, start = entry(network, from), end = entry(network, to);
+  if (!start || !end) return undefined;
   const cost = new Map([start.a, start.b].map(index => [index, span(start.on, nodes[index])])), back = new Map(), done = new Set();
   const leave = new Map([end.a, end.b].map(index => [index, span(end.on, nodes[index])]));
   let total = Infinity, last;
