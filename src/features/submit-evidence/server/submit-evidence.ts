@@ -50,13 +50,14 @@ export async function discardSession(accountId: string, issueId: string, session
 
 async function ownedCapture(accountId: string, issueId: string, sessionId: string, key: string | null = null) {
   const { rows: [result] } = await db().query<{
-    object_key: string; can_upload: boolean; receipt_id: string | null; receipt_at: Date | null
+    object_key: string; deadline_passed: boolean; issue_open: boolean; session_open: boolean; receipt_id: string | null; receipt_at: Date | null
     receipt_session_id: string | null; receipt_digest: Buffer | null
   }>(
     `SELECT receipt.submission_id AS receipt_id, receipt.accepted_at AS receipt_at,
            receipt.capture_session_id AS receipt_session_id, receipt.request_digest AS receipt_digest,
-           session.object_key, (session.state = 'open' AND session.expires_at >= clock_timestamp()
-           AND issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at >= clock_timestamp()) AS can_upload
+           session.object_key, issue.deadline_at < clock_timestamp() AS deadline_passed,
+           issue.state IN ('issued', 'needs_resubmission') AS issue_open,
+           (session.state = 'open' AND session.expires_at >= clock_timestamp()) AS session_open
      FROM capture_sessions session JOIN quest_issues issue USING (issue_id)
      JOIN program_participations participant USING (participation_id)
      LEFT JOIN quest_submissions receipt ON receipt.issue_id = issue.issue_id AND receipt.request_key = $4
@@ -67,9 +68,13 @@ async function ownedCapture(accountId: string, issueId: string, sessionId: strin
   return result
 }
 
+// In finalize_evidence's order: a capture session ends at the deadline when that comes first (003), so an upload after the deadline
+// is told so rather than that the camera was open too long. [시간 제한과 사진 접수](../../../../TIMED-QUEST-EVIDENCE-CANON.md)
 export async function uploadPhoto(request: Request, accountId: string, issueId: string, sessionId: string) {
-  const { object_key, can_upload } = await ownedCapture(accountId, issueId, sessionId)
-  if (!can_upload) throw new HttpError(409, 'CAPTURE_EXPIRED')
+  const { object_key, deadline_passed, issue_open, session_open } = await ownedCapture(accountId, issueId, sessionId)
+  if (deadline_passed) throw new HttpError(409, 'DEADLINE_PASSED')
+  if (!issue_open) throw new HttpError(409, 'STATE_CHANGED')
+  if (!session_open) throw new HttpError(409, 'CAPTURE_EXPIRED')
   const bytes = await readBoundedBody(request, maxEvidenceBytes)
   await putEvidence(object_key, bytes)
 }
