@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { fetchChecked, readJson } from '../mapped/load-scene.js';
 import { detailLayer } from './detail-range.js';
+import { dropOnUpload } from '../webgl-resources.js';
 
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
 const cells = 96, sink = 1.5;
@@ -36,6 +37,17 @@ export function readBoxes(bytes, count) {
 const walls = ['#d9d6cf', '#cfc9bd', '#e4e2dc', '#bfc3c4', '#d3c7b4'].map(hex => new THREE.Color(hex));
 const roofs = ['#c6c4bd', '#c6c4bd', '#b9b8b2', '#7fa38b', '#7b98ab'].map(hex => new THREE.Color(hex)), pitched = new THREE.Color('#8b6d5c');
 
+// Which of the 5 × 5 tiles around the tile under the aim are built: one bit for each, row by row from the north-west.
+const builtAt = `
+  uniform int farCells;
+  uniform vec2 farCellCorner;
+  uniform float farCellSize;
+  bool farBuilt(vec2 at) {
+    ivec2 cell = ivec2(floor((at - farCellCorner) / farCellSize));
+    if (any(lessThan(cell, ivec2(0))) || any(greaterThan(cell, ivec2(4)))) return false;
+    return ((farCells >> (cell.y * 5 + cell.x)) & 1) == 1;
+  }`;
+
 const heightAt = `
   uniform highp sampler2D farHeights;
   uniform vec2 farFirst;
@@ -51,14 +63,17 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   const { size, pitch } = meta.heights;
   const field = new THREE.DataTexture(heights, size, size, THREE.RedFormat, THREE.FloatType);
   field.needsUpdate = true;
-  const map = new THREE.Texture(picture);
+  // The page keeps no copy of the heights and the picture once the GPU has them.
+  dropOnUpload(field);
+  const map = dropOnUpload(new THREE.Texture(picture));
   Object.assign(map, { colorSpace: THREE.SRGBColorSpace, flipY: false, anisotropy, needsUpdate: true });
   // Scene x and z of the first height and of the picture's north-west corner.
   const first = new THREE.Vector2(meta.west - east0 + pitch / 2, north0 - meta.north + pitch / 2);
   const corner = new THREE.Vector2(meta.west - east0, north0 - meta.north);
   const uniforms = {
     farHeights: { value: field }, farFirst: { value: first }, farCorner: { value: corner }, farSpan: { value: meta.span },
-    farPitch: { value: pitch }, farSize: { value: size }, farAim: { value: new THREE.Vector2() }, farInner: { value: 800 }, farDetail: { value: detail },
+    farPitch: { value: pitch }, farSize: { value: size }, farAim: { value: new THREE.Vector2() }, farInner: { value: 800 }, farOuter: { value: 1e9 }, farDetail: { value: detail },
+    farCells: { value: 0 }, farCellCorner: { value: new THREE.Vector2() }, farCellSize: { value: 960 },
   };
   const material = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
   material.customProgramCacheKey = () => 'far-ground';
@@ -82,14 +97,16 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       vMapUv = (farWorld - farCorner) / farSpan;
     `).replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, farHere - ${sink.toFixed(1)}, position.z);`);
     shader.fragmentShader = `
+      ${builtAt}
       uniform vec2 farAim;
-      uniform float farInner;
+      uniform float farInner, farOuter;
       uniform sampler2D farDetail;
       varying vec2 farWorld;
       varying float farOutside;
     ` + shader.fragmentShader.replace('void main() {', `void main() {
-      // Inside the built tiles their own ground is drawn.
-      if (farOutside > .5 || distance(farWorld, farAim) < farInner) discard;`).replace('#include <map_fragment>', `#include <map_fragment>
+      // A built tile draws its own ground as far as the tiles are drawn; the far ground fills the rest, and the tiles not built yet.
+      float farAway = distance(farWorld, farAim);
+      if (farOutside > .5 || farAway > farOuter || (farAway < farInner && farBuilt(farWorld))) discard;`).replace('#include <map_fragment>', `#include <map_fragment>
       // The picture's pixels are 18.75 m; the ground's own grain breaks them up.
       // The picture is drawn as the tiles' ground reads from above; their own shading of plots and joints takes this much off it.
       diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);`);
@@ -107,7 +124,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   box.setIndex(kept.flatMap(group => [...shape.index.array.slice(group * 6, group * 6 + 6)]));
   shape.dispose();
   const step = meta.span / 65535;
-  let room = 0, placed = new THREE.Vector2(Infinity, Infinity);
+  let room = 0, placed = new THREE.Vector2(Infinity, Infinity), pickedFor = '';
   function grow(need) {
     room = Math.max(4096, 2 ** Math.ceil(Math.log2(need)));
     box.setAttribute('farBox', new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4));
@@ -118,13 +135,18 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   // The boxes sorted into squares of `bucket` metres once, so picking reads only the squares near the aim.
   const bucket = 480, across = Math.ceil(meta.span / bucket), buckets = Array.from({ length: across * across }, () => []);
   for (let i = 0; i < boxes.count; i++) buckets[Math.min(across - 1, Math.floor(boxes.z[i] * step / bucket)) * across + Math.min(across - 1, Math.floor(boxes.x[i] * step / bucket))].push(i);
-  /** Puts the boxes within boxReach of `target` into the drawn set. */
-  function pick(target) {
+  /** Puts the boxes within boxReach (and `outer`) of `target` into the drawn set, leaving out those a built tile draws itself. */
+  function pick(target, { inner, outer, cells, corner: [cx, cz], size }) {
     placed.set(target.x, target.z);
-    const found = [], [c0, c1, r0, r1] = [target.x - corner.x - boxReach, target.x - corner.x + boxReach, target.z - corner.y - boxReach, target.z - corner.y + boxReach]
+    const reach = Math.min(boxReach, outer);
+    const found = [], [c0, c1, r0, r1] = [target.x - corner.x - reach, target.x - corner.x + reach, target.z - corner.y - reach, target.z - corner.y + reach]
       .map(value => Math.max(0, Math.min(across - 1, Math.floor(value / bucket))));
     for (let row = r0; row <= r1; row++) for (let column = c0; column <= c1; column++) for (const i of buckets[row * across + column]) {
-      if (Math.hypot(corner.x + boxes.x[i] * step - target.x, corner.y + boxes.z[i] * step - target.z) < boxReach) found.push(i);
+      const x = corner.x + boxes.x[i] * step, z = corner.y + boxes.z[i] * step, away = Math.hypot(x - target.x, z - target.z);
+      if (away >= reach) continue;
+      const cell = [Math.floor((x - cx) / size), Math.floor((z - cz) / size)];
+      if (away < inner && cell.every(value => value >= 0 && value < 5) && cells >> (cell[1] * 5 + cell[0]) & 1) continue;
+      found.push(i);
     }
     if (found.length > room) grow(found.length);
     const { farBox, farSide, farWall, farRoof } = box.attributes;
@@ -150,8 +172,9 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = `
       ${heightAt}
+      ${builtAt}
       uniform vec2 farAim;
-      uniform float farInner;
+      uniform float farInner, farOuter;
       attribute vec4 farBox;
       attribute vec2 farSide;
       attribute vec3 farWall, farRoof;
@@ -167,7 +190,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
         + vec3(0., position.y * (farBox.w + 2.), 0.);
     `).replace('#include <project_vertex>', `#include <project_vertex>
       // Buildings inside the built tiles are the tiles' own.
-      if (distance(farBox.xy, farAim) < farInner) gl_Position = vec4(0., 0., 2., 1.);`);
+      float farAway = distance(farBox.xy, farAim);
+      if (farAway > farOuter || (farAway < farInner && farBuilt(farBox.xy))) gl_Position = vec4(0., 0., 2., 1.);`);
     shader.fragmentShader = 'varying vec3 farTint;\n' + shader.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= farTint;');
   };
   const buildings = new THREE.Mesh(box, boxMaterial);
@@ -182,14 +206,23 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     mesh: group,
     /** Reach of the grid from where the camera looks. */
     reach: cells * pitch / 2,
-    /** Shown from above only, past `inner` metres of the aim; the grid's nodes stay on the heights' nodes. */
-    update(camera, target, inner) {
-      group.visible = !camera.isPerspectiveCamera;
+    /** Drawn past `inner` metres of the aim and where a tile is not built yet (`cells`, whose north-west corner is at `corner`),
+     * out to `outer` metres. On the ground it is drawn only while a tile near the camera is not built. The grid's nodes stay on the heights' nodes. */
+    update(camera, target, { inner, outer = 1e9, cells, corner, size, shown }) {
+      group.visible = shown;
       if (!group.visible) return;
       mesh.position.set(first.x + Math.round((target.x - first.x) / pitch) * pitch, 0, first.y + Math.round((target.z - first.y) / pitch) * pitch);
-      if (Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep) pick(target);
+      const state = [inner, outer, cells, corner, size].join();
+      if (Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || state !== pickedFor) {
+        pickedFor = state;
+        pick(target, { inner, outer, cells, corner, size });
+      }
       uniforms.farAim.value.set(target.x, target.z);
       uniforms.farInner.value = inner;
+      uniforms.farOuter.value = outer;
+      uniforms.farCells.value = cells;
+      uniforms.farCellCorner.value.set(...corner);
+      uniforms.farCellSize.value = size;
     },
     dispose() {
       for (const item of [geometry, material, box, boxMaterial, field, map]) item.dispose();

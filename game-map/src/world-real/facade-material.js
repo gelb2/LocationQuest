@@ -150,6 +150,17 @@ export function facadeMaterial(palette, index, normalMap, detail) {
       wallTexel.rgb = mix(wallTexel.rgb, vec3(.56, .53, .48), worn * .34);
       float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - .7 * run.g;
       wallTexel.rgb *= mix(vec3(.44, .42, .39), vec3(1.), smoothstep(-.2, 1.5, foot));
+      // Every floor's ledge shades a hand's breadth of wall under it, and its top edge catches the sky.
+      float ledge = smoothstep(37.4, 38.2, sill.y) * (1. - smoothstep(38.2, 42., sill.y)) + (1. - smoothstep(0., 1.6, sill.y)) * .5;
+      wallTexel.rgb *= 1. - wall * (.24 * ledge - .10 * smoothstep(35.6, 36., sill.y) * (1. - smoothstep(36.4, 36.8, sill.y)));
+      // Stains wider than a window and streaks that run the height of the wall; each repeat of the windows a shade apart,
+      // so the same five by three never reads twice. Close up, the plaster's grain.
+      vec4 stain = texture2D(wallDetail, wallAt / vec2(31., 23.) + vRim.z * 5.);
+      float streaks = smoothstep(.56, .86, texture2D(wallDetail, vec2(wallAt.x / 1.7 + vRim.z * 3., wallAt.y / 60.)).g) * exp(-vRim.y / 9.);
+      float repeat = paneNoise(floor(vMapUv) + vRim.z * 17.);
+      float grain = texture2D(wallDetail, wallAt / .55).r;
+      wallTexel.rgb *= mix(vec3(1.), mix(vec3(.84, .82, .80), vec3(1.07, 1.05, 1.0), smoothstep(.3, .7, stain.b)) * (.94 + .12 * repeat) * (1. - .16 * streaks)
+        * mix(1., .90 + .20 * grain, nearWall), wall);
       diffuseColor *= wallTexel;
     `).replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
