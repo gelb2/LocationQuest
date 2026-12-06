@@ -766,3 +766,14 @@ CSP 좁히기(작업 4)는 하지 않았다. develop에 graphics의 소리 버�
 | 클라이언트 문서를 User-Agent 없이 가져왔다. | `LocationQuest-OAuth/1`을 붙인다. 이 맥에서 세 문서 모두 200이었다. Vercel에서 가져오는 것은 운영 로그인 없이 확인할 수 없다. |
 
 [끝까지 시험](../verification/check-mcp-ai-apps.mjs)은 팀 일회용 앱(`LOCATIONQUEST_MCP=on`)에서 공식 SDK 클라이언트 1.32.2로 Claude 웹·앱 문서, Claude 동적 등록, Claude Code 문서(두 루프백 주소), ChatGPT 문서를 각각 연결해 36개 항목(둘째 묶음 뒤 37개)을 통과했다. 첫 묶음은 develop [#381](https://github.com/gelb2/LocationQuest/pull/381)·main [#382](https://github.com/gelb2/LocationQuest/pull/382)로 배포됐고 운영 DB는 60이다. 배포 뒤 운영 `/mcp`에 `Origin: https://claude.ai`·`https://chatgpt.com`을 단 토큰 없는 요청은 401, 바깥 주소는 403이었다. 저장소의 [운영 MCP 검사](../verification/check_mcp_operator.py)도 같은 앱에서 통과했다. 코스 도구 검사와 연결 화면 검사는 전체 웹 시험의 시험 계정(닉네임 계정, 정해진 코스)이 필요해 이 앱에서는 돌리지 않았다.
+
+## AI 연결 승인의 익명 계정 거절
+
+2026-12-07. 보고서 전수검사에서 "회원가입한 계정만 연결"이 화면에서만 지켜지는 것을 찾았다. 연결 화면은 익명 계정에 `연결하기`를 두지 않지만, 승인 API(`POST /api/oauth/consent`)는 로그인만 확인했다. 조정자 지시로 서버에서도 막았다.
+
+| 바꾼 것 | 결과 |
+| --- | --- |
+| [승인](../src/features/quest-mcp/server/authorization.ts)이 참가자 리소스의 `allow: true`에서 [익명 판정](../src/entities/quest/server/reopenable-account.ts)(닉네임·SNS·익명 아닌 로그인 연결이 없는 계정)을 보고 `403 SIGNUP_REQUIRED`로 거절한다. [승인 API](../src/app/api/oauth/consent/route.ts)는 화면과 같은 문장을 `message`로 준다. 문장은 [한 곳](../src/features/quest-mcp/ui/scopes.ts)에 두고 연결 화면과 `연결하기` 단추의 오류도 같은 문장을 쓴다. | 팀 일회용 앱(`LOCATIONQUEST_MCP=on`)에서 [끝까지 시험](../verification/check-mcp-ai-apps.mjs) 58개 항목 통과. 시험 참가자의 SNS 로그인 연결을 잠시 빼자 승인은 `403 SIGNUP_REQUIRED`와 화면 문장, 거절은 `access_denied`였고 승인 수는 10개 그대로였다. |
+| [연결 화면 시험](../verification/check_personal_screens.py)의 익명 안내 문장을 지금 화면 문장으로 고치고, 익명 계정의 승인 API 거절을 더했다. | 배포 검사가 꺼져 있어 이 시험은 돌리지 않았다. |
+
+운영 DB(읽기 전용, 2026-12-07 08:40): 참가자 승인 5개 가운데 익명 계정의 승인은 0개였다.
