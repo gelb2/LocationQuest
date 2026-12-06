@@ -1,0 +1,4 @@
+interface:
+  display_name: "LocationQuest 보고서·제안서"
+  short_description: "결론·결과·근거를 먼저 쓰는 LocationQuest 보고서·제안서·최종 보고"
+  default_prompt: "Use $write-locationquest-report with $write-locationquest-text to write or edit the requested LocationQuest report or proposal."

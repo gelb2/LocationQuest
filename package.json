@@ -28,7 +28,7 @@
     "check:fsd": "node verification/check-fsd.mjs",
     "check:web": "python3 verification/check-web.py",
     "evidence:inspect": "node scripts/process-evidence-jobs.mjs",
-    "check:docs": "node verification/document-authority.mjs && node verification/check-doc-links.mjs",
+    "check:docs": "node verification/document-authority.mjs && python3 verification/check_writing.py && node verification/check-doc-links.mjs",
     "check:audit": "node verification/check-audit-goal.mjs",
     "check:map": "node verification/check-map-data.mjs",
     "build:map": "npm run build --workspace game-map -- --base /game-map/ --outDir ../public/game-map --emptyOutDir"

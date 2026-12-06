@@ -13,7 +13,7 @@
 | MachDefense `410fdb86` | 원본 `BG_01_01.jpg` 512×1024에 땅 오염과 금속 판의 이음·명암이 들어 있다. 복원 Apple 렌더러는 불투명·알파·사전곱 알파·가산을 각각 설정한다. 반투명 궤적의 정점 알파는 수명에 따라 낮아진다. [원본 배경](../../MachDefense/Resources/OriginalImages/BG_01_01.jpg) · [합성 코드](../../MachDefense/Sources/Platform/Apple/MDRenderer.mm#L153) · [궤적](../../MachDefense/Sources/Core/Simulation/Trail.cpp#L62) | 바닥 색 무늬와 이음의 어두움을 편집 가능한 레이어로 두고, 밝은 효과만 가산한다. 알파 가장자리와 깊이 순서를 달라진 배율에서 검수한다. |
 | OPEN CRAB · 연구 사본 `ff3ee8af` | 방향광과 반구광, 2048 그림자, 별도 하늘 PMREM을 사용한다. 수면은 GPU 정점 파도와 여러 스케일의 잔물결 노멀을 합친다. 태양·하늘·절벽색을 시선 방향으로 계산해 반사하며 장면 반사용 다시 그리기 패스는 없다. 선체의 AO·거칠기·금속성, 발광, 데칼·컷아웃과 별도로 절벽 노멀을 쓴다. 물보라 배열은 고정 크기로 재사용한다. [원본 실행](https://open-crab-canyon.vercel.app/) · [셰이더·재질·리깅·후처리 계측](../references/GameDevResearch/research/analysis/open-crab-graphics-20261109.md#수면반사항적) | 광원·물결·반사·표면·투명 효과를 한 색 보정으로 섞지 않는다. 계산 반사를 같은 구도로 비교하고, 먼 입자와 잔노멀을 줄인다. |
 
-위 소스 관측을 원작 Blender 작업 과정이나 작가의 광원 좌표 추정으로 확대하지 않는다. HeavyMach 1의 배경 SHA-256은 `01f6235a81254a0403df3f6b746d49fd99d87e49f1dd99247b74bc897b7b7837`, SmokeTrail은 `cf48a5304e87762a517278abd7fd9fb336ac079b43f15e0f8380eb0b0c7d3be3`이다. HeavyMach 2 복원 캡처는 `f6e776e1ca17a89875cf44baf4ec7ea4f4444e16ea9e8abe9750395eae6077d8`, MachDefense 배경은 `fab1206ee509fe405ae9c989d35fddd29b52e2ee45eb110218c40962d87db6c5`다.
+HeavyMach 1의 배경 SHA-256은 `01f6235a81254a0403df3f6b746d49fd99d87e49f1dd99247b74bc897b7b7837`, SmokeTrail은 `cf48a5304e87762a517278abd7fd9fb336ac079b43f15e0f8380eb0b0c7d3be3`이다. HeavyMach 2 복원 캡처는 `f6e776e1ca17a89875cf44baf4ec7ea4f4444e16ea9e8abe9750395eae6077d8`, MachDefense 배경은 `fab1206ee509fe405ae9c989d35fddd29b52e2ee45eb110218c40962d87db6c5`다.
 
 ## 효과를 만들 때 분리할 입력과 검사
 

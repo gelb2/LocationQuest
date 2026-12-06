@@ -1,6 +1,6 @@
 # LocationQuest 문서 관계도
 
-[PRD](PRD.md)는 LocationQuest의 최상위 기획 정본이다. 이 페이지에서 요구별 담당 정본, 그 정본을 따르는 코드와 검사를 찾는다. 모든 LocationQuest 문서는 PRD를 직접 참조한다. 변경 순서는 [PRD의 문서 권한과 변경 순서](PRD.md#문서-권한과-변경-순서)를 따른다.
+[PRD](PRD.md)는 LocationQuest의 최상위 기획 정본이다. 모든 LocationQuest 문서는 PRD를 직접 참조한다. 변경 순서는 [PRD의 문서 권한과 변경 순서](PRD.md#문서-권한과-변경-순서)를 따른다.
 
 ```mermaid
 flowchart TD
@@ -58,7 +58,8 @@ flowchart TD
 
 | 대상 | 문서 | 쓰는 때 |
 | --- | --- | --- |
-| 글쓰기 | [write-locationquest-text](.agents/skills/write-locationquest-text/SKILL.md) | 화면·퀘스트 문구, 정본, 보고서, 대화 |
+| 글쓰기 | [write-locationquest-text](.agents/skills/write-locationquest-text/SKILL.md) · [금지 표현과 바꿔 쓰기](.agents/skills/write-locationquest-text/references/banned-phrases.md) | 화면·퀘스트 문구, 정본, 보고서, 대화. 메타카피·면책·얼버무림·작성자 태도·자기합리화·AI 상투문·과장·근거 없는 수치를 걷어 낸다 |
+| 보고서·제안서 | [write-locationquest-report](.agents/skills/write-locationquest-report/SKILL.md) | 보고서, 제안서, 고객 보고, 에이전트 진행·최종 보고, 작업 기록. 결론·결과·근거·확인하지 못한 것·요청 순서 |
 | 표면·광원·효과 | [render-locationquest-environments](.agents/skills/render-locationquest-environments/SKILL.md) | 2D·3D 지면·수면·접촉 음영·반사 |
 | 지도 구역 만들기 | [build-locationquest-region](.agents/skills/build-locationquest-region/SKILL.md) | 새 구역을 더하거나 원천 자료에서 다시 만들 때. 경계·원천·장면 자료·검사·장소 그림·성능·배포 |
 | 운영 DB 변경 | [apply-locationquest-migration](.agents/skills/apply-locationquest-migration/SKILL.md) | 배포가 HELD로 멈췄을 때 마이그레이션을 읽고, 영향 행을 조회하고, 적용·확인한 뒤 배포 |
@@ -86,7 +87,7 @@ flowchart TD
 
 ## 문서와 코드의 연결 검사
 
-`npm run check:docs`가 두 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지 본다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다.
+`npm run check:docs`가 세 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지 본다. [글쓰기 검사](verification/check_writing.py)는 정본·안내 문서와 화면 문구에서 [금지 표현](.agents/skills/write-locationquest-text/references/banned-phrases.md)을 찾고, 그 목록의 바꿔 쓰기 표로 검사 자신을 시험한다. 꼭 둘 문장은 [예외 목록](verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유로 둔다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다.
 
 - 문서의 상대 링크가 있는 파일·폴더를 가리키고, `#절`이 그 문서의 제목에 있다. `#L12`는 그 줄이 있으면 통과한다.
 - 관계도, 정본, `design/`, 스킬·에이전트 안내, README에 백틱으로 적은 저장소 경로가 있다. 저장소에 없는 첫 폴더로 시작하는 경로와 `<이름>`처럼 자리 표시가 든 경로는 건너뛴다.

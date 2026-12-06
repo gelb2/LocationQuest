@@ -1,4 +1,4 @@
 interface:
   display_name: "LocationQuest 글쓰기"
-  short_description: "LocationQuest 화면 문구와 근거가 있는 보고서·제안서 작성"
+  short_description: "LocationQuest 화면 문구와 문서에서 메타카피·면책·얼버무림·상투문을 걷어 내고 검사"
   default_prompt: "Use $write-locationquest-text to write or edit the requested LocationQuest text."
