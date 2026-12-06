@@ -3,7 +3,7 @@
 // and web chat exchanges. Read only; rows go after 90 days, with a closed account, or when the participant deletes them.
 import 'server-only'
 import { db } from '@/shared/server/postgres'
-import type { AiCallRow, AiFigures, AiMemberRow, AiToolRow, AiTurnRow } from './contract'
+import type { AiActRow, AiCallRow, AiFigures, AiMemberRow, AiToolRow, AiTurnRow } from './contract'
 
 const since = `created_at >= statement_timestamp() - make_interval(days => $1)`
 
@@ -11,7 +11,7 @@ const since = `created_at >= statement_timestamp() - make_interval(days => $1)`
 export async function aiUsage(days: number, member: string | null) {
   const one = member ? ' AND account_id = $2' : ''
   const args = member ? [days, member] : [days]
-  const [figures, tools, members, turns, calls] = await Promise.all([
+  const [figures, tools, members, turns, calls, acts] = await Promise.all([
     db().query<AiFigures>(
       `SELECT (SELECT count(*)::integer FROM ai_chat_turns WHERE ${since}${one}) AS turns,
          (SELECT count(DISTINCT conversation_id)::integer FROM ai_chat_turns WHERE ${since}${one}) AS conversations,
@@ -44,6 +44,13 @@ export async function aiUsage(days: number, member: string | null) {
       `SELECT tool_call.created_at AS at, tool_call.via, tool_call.tool, client.client_name AS app, tool_call.arguments, tool_call.outcome, tool_call.code
        FROM ai_tool_calls tool_call LEFT JOIN mcp_clients client USING (client_id)
        WHERE tool_call.${since} AND tool_call.account_id = $2 ORDER BY tool_call.created_at DESC LIMIT 100`, args) : Promise.resolve({ rows: [] as AiCallRow[] }),
+    // Accepting a mission and sending a photo change the game: their latest fifty calls, whoever made them.
+    db().query<AiActRow>(
+      `SELECT tool_call.created_at AS at, tool_call.account_id AS "accountId", credential.nickname, tool_call.via, tool_call.tool, client.client_name AS app,
+         tool_call.arguments, tool_call.outcome, tool_call.code
+       FROM ai_tool_calls tool_call LEFT JOIN mcp_clients client USING (client_id) LEFT JOIN account_credentials credential USING (account_id)
+       WHERE tool_call.${since}${member ? ' AND tool_call.account_id = $2' : ''} AND tool_call.tool IN ('accept_mission', 'submit_photo')
+       ORDER BY tool_call.created_at DESC LIMIT 50`, args),
   ])
-  return { figures: figures.rows[0], tools: tools.rows, members: members.rows, turns: turns.rows, calls: calls.rows }
+  return { figures: figures.rows[0], tools: tools.rows, members: members.rows, turns: turns.rows, calls: calls.rows, acts: acts.rows }
 }
