@@ -41,7 +41,7 @@ const courseMap = (origin: string, course: { id: string; title: string | null })
  * 경안천 한 바퀴 and 쌍령동 경안천 걷기.
  */
 const generic = new Set(['코스', '걷기', '산책', '길', '루트', '한바퀴'])
-export function nameMatches(name: string, search: string) {
+function nameMatches(name: string, search: string) {
   const plain = (text: string) => text.replace(/\s+/gu, '').toLowerCase()
   const words = search.split(/\s+/u).map(plain).filter(word => word && !generic.has(word))
   return words.every(word => plain(name).includes(word))

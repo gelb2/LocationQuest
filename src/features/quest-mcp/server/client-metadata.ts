@@ -93,7 +93,7 @@ function fetchDocument(url: URL, options: Options) {
 }
 
 /** The document's client: its own address as client_id, a name, exact redirect addresses, and no client secret the server cannot check. */
-export function readDocument(clientId: string, text: string, redirectAddress: Options['redirectAddress']): ClientMetadata {
+function readDocument(clientId: string, text: string, redirectAddress: Options['redirectAddress']): ClientMetadata {
   let value: Record<string, unknown>
   try {
     value = JSON.parse(text)
