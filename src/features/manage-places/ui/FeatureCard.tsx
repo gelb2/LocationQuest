@@ -34,6 +34,7 @@ export function FeatureCard({ place, feature, heading, open = false }: { place: 
   return <li>
     {heading && <div><a href={'/admin/places/' + place.id}>{heading}</a></div>}
     <strong>{waiting ? featureQuestion(feature.kind, feature.value) : `${featureKindLabel[feature.kind]} · ${feature.value}`}</strong>
+    {waiting && feature.recheck && <div className="state">{`새 판본${feature.recheck.dataDate ? ' ' + feature.recheck.dataDate : ''}: ${feature.recheck.change}`}</div>}
     {open ? <>
       {waiting && <div>{`${featureKindLabel[feature.kind]} · ${featureStatusLabel[feature.status]} · 현장 확인 전`}</div>}
       {files}
