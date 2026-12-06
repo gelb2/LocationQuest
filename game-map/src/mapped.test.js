@@ -898,6 +898,37 @@ test('cutting a merged mesh into squares keeps every triangle and gives each pie
   assert.ok(pieces.every(piece => piece.geometry.boundingSphere.radius < 110));
 });
 
+test('a batch keeps each direction in four signed bytes within a degree of the face it belongs to', async () => {
+  const { MeshBasicMaterial } = await import('three');
+  const batch = new GeometryBatch();
+  batch.triangle([0, 0, 0], [3, 1, 0], [0, 2, 5]);
+  batch.triangle([0, 0, 0], [0, 1, 0], [1, 0, 0]);
+  const normal = batch.mesh(new MeshBasicMaterial()).geometry.attributes.normal;
+  assert.ok(normal.array instanceof Int8Array && normal.itemSize === 4 && normal.normalized);
+  const faces = [[5, -15, 6], [0, 0, -1]].map(v => v.map(c => c / Math.hypot(...v)));
+  for (let corner = 0; corner < 6; corner++) {
+    const [x, y, z] = [normal.getX(corner), normal.getY(corner), normal.getZ(corner)], length = Math.hypot(x, y, z), face = faces[Math.floor(corner / 3)];
+    assert.ok(Math.acos(Math.min(1, (x * face[0] + y * face[1] + z * face[2]) / length)) < Math.PI / 180);
+  }
+});
+
+test('a print sheet lays its pictures in rows from the tallest down, none on another, and no taller than in the order they came', async () => {
+  const { PrintSheet } = await import('./world-real/print-sheet.js');
+  const sizes = [[128, 128], [128, 128], [640, 300], [350, 500], [350, 500], ...Array.from({ length: 22 }, () => [900, 76]), ...Array.from({ length: 22 }, () => [200, 262]), [240, 160], [360, 220], [760, 190], [360, 140]];
+  const sheet = new PrintSheet(), boxes = sizes.map(([w, h]) => sheet.add(w, h, () => {}));
+  sheet.place();
+  let x = 4, y = 4, tall = 0, bottom = 4;
+  for (const [w, h] of sizes) {
+    if (x + w + 4 > 2048) [x, y, tall] = [4, bottom, 0];
+    x += w + 4; tall = Math.max(tall, h); bottom = Math.max(bottom, y + h + 4);
+  }
+  assert.ok(sheet.height <= bottom);
+  for (const [i, [ax, ay, aw, ah]] of boxes.entries()) {
+    assert.ok(ax >= 4 && ay >= 4 && ax + aw <= 2044 && ay + ah <= sheet.height - 4);
+    for (const [bx, by, bw, bh] of boxes.slice(i + 1)) assert.ok(ax + aw <= bx || bx + bw <= ax || ay + ah <= by || by + bh <= ay);
+  }
+});
+
 test('the drawing resolution drops for a device that keeps missing frames and comes back when that does not help', async () => {
   const { frameBudget } = await import('./world-real/frame-budget.js');
   const run = (gapAt, count = 600) => {

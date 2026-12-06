@@ -24,7 +24,7 @@ import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, slotTextures } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
-import { keepOnGpuOnly, sceneResources } from '../webgl-resources.js';
+import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
 import { loadFarGround } from './far-ground.js';
@@ -218,7 +218,9 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
   function shellMesh({ key, name, cast, receive, arrays, box }) {
     const [kind, number] = key.split(' '), material = kind === 'facade' ? mats.facades[number] : { roof: mats.roof, tile: mats.roofTile, foundation: mats.bridge }[kind] ?? mats[kind];
     const geometry = new THREE.BufferGeometry();
-    for (const [attribute, size] of [['position', 3], ['normal', 3], ['uv', 2], ['rim', 3], ['color', 3]]) if (arrays[attribute]) geometry.setAttribute(attribute, new THREE.BufferAttribute(arrays[attribute], size));
+    for (const [attribute, size] of [['position', 3], ['uv', 2], ['rim', 3], ['color', 3]]) if (arrays[attribute]) geometry.setAttribute(attribute, new THREE.BufferAttribute(arrays[attribute], size));
+    // Directions come as four signed bytes a corner (geometry.js).
+    geometry.setAttribute('normal', new THREE.BufferAttribute(arrays.normal, 4, true));
     geometry.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));
     geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
     const mesh = new THREE.Mesh(geometry, material);
@@ -277,8 +279,8 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       }
       material.dispose();
     }
-    tile.slot.tile = null;
     coarse(tile);
+    emptySlot(tile.slot);
     tiles.delete(tile.id);
     renderer.shadowMap.needsUpdate = true;
   }
@@ -311,8 +313,10 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       .then(found => {
         woods = found.woods;
         shapes = found.shapes;
+        // A tile that went while its plan was drawn leaves no pictures on the page.
+        if (tile.state === 'gone') return planPictures(slot.textures).forEach(letGo);
         // The plan's three pictures go up before the ground that reads them joins the picture.
-        for (const texture of [slot.textures.texture, slot.textures.paved, slot.textures.plan]) arriving.push({ tile, texture, bytes: textureBytes(texture) });
+        for (const texture of planPictures(slot.textures)) arriving.push({ tile, texture, bytes: textureBytes(texture) });
       }, error => { console.error(error); woods = []; });
     tile.bytes = undefined;
     const shops = [];
@@ -389,6 +393,8 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         tile.tick.push((seconds, camera) => water.tick(seconds, camera.zoom));
         tile.lifetime.push(() => water.dispose());
         yield;
+        // The wet bank reads the slot's plan like the ground, so this group too joins after the plan's pictures have gone up.
+        if (!woods) yield plan;
         yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall);
         yield;
         assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => inside(x, z) && terrainAt(x, z) - plain(x, z) < .3 && !atBridge([x, z])), terrainAt);
@@ -504,11 +510,23 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     plan.then(() => { tile.planned = true; renderer.shadowMap.needsUpdate = true; });
   }
 
-  /** Gives a tile back its own plan and frees its fine one. */
+  const planPictures = textures => [textures.texture, textures.paved, textures.plan];
+  /** A slot a tile leaves gives back its plan pictures and its ground's buffers. The next tile draws and sends its own anyway,
+   * and the pooled ground, still a child of the old tile's group, kept that whole group alive. */
+  function emptySlot(slot) {
+    slot.tile = null;
+    planPictures(slot.textures).forEach(letGo);
+    slot.groundMesh?.removeFromParent();
+    slot.groundMesh?.geometry.dispose();
+    slot.groundMesh = undefined;
+  }
+
+  /** Gives a tile back its own plan and frees its fine one, whose pictures leave the GPU until another tile is drawn into them. */
   function coarse(tile) {
     const fine = fines.find(each => each.tile === tile);
     if (!fine) return;
     fine.tile = null;
+    planPictures(fine.textures).forEach(letGo);
     const { near, textures } = tile.slot;
     Object.assign(near.texture, { value: textures.texture });
     near.paved.value = textures.paved;
@@ -538,8 +556,9 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     refining = loadTile(base, index, tile.id, { signal: tile.controller.signal })
       .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere))
       .then(drawn => {
-        if (!drawn || fine.tile !== tile || tile.state === 'gone') return;
-        for (const texture of [fine.textures.texture, fine.textures.paved, fine.textures.plan]) arriving.push({ tile, texture, bytes: textureBytes(texture) });
+        if (!drawn) return;
+        if (fine.tile !== tile || tile.state === 'gone') return planPictures(fine.textures).forEach(letGo);
+        for (const texture of planPictures(fine.textures)) arriving.push({ tile, texture, bytes: textureBytes(texture) });
         // The ground reads the fine plan once its pictures are on the GPU.
         arriving.push({ tile, bytes: 1, run() {
           if (fine.tile !== tile) return;

@@ -28,22 +28,31 @@ export function write(ctx, name, [x, y, width, height], color, weight = 800) {
 /** Everything printed or lettered near the photographed places shares one picture. */
 export class PrintSheet {
   height = space;
-  row = { x: space, y: space, tall: 0 };
   items = [];
 
-  /** Keeps room for a picture and returns its box. `draw` gets the canvas with the box at 0, 0. */
+  /** Keeps room for a picture and returns its box. The box gets its place on the sheet when the sheet is painted.
+   * `draw` gets the canvas with the box at 0, 0. */
   add(width, height, draw) {
-    if (this.row.x + width + space > wide) this.row = { x: space, y: this.height, tall: 0 };
-    const box = [this.row.x, this.row.y, width, height];
-    this.row.x += width + space;
-    this.row.tall = Math.max(this.row.tall, height);
-    this.height = Math.max(this.height, this.row.y + height + space);
+    const box = [0, 0, width, height];
     this.items.push([box, draw]);
     return box;
   }
 
+  /** Lays the pictures in rows from the tallest down, so a short one does not leave a tall row half empty. The sheet is that much shorter. */
+  place() {
+    let x = space, y = space, tall = 0;
+    for (const [box] of [...this.items].sort((a, b) => b[0][3] - a[0][3])) {
+      if (x + box[2] + space > wide) [x, y, tall] = [space, y + tall + space, 0];
+      [box[0], box[1]] = [x, y];
+      x += box[2] + space;
+      tall = Math.max(tall, box[3]);
+    }
+    this.height = y + tall + space;
+  }
+
   /** Paints all of it once. */
   material() {
+    this.place();
     const canvas = document.createElement('canvas'), ratio = 1;
     canvas.width = wide * ratio;
     canvas.height = this.height * ratio;
