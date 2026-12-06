@@ -9,7 +9,7 @@ description: LocationQuest의 게임·웹 UI, 퀘스트 지시, 오류·알림, 
 
 최신 사용자 지시와 요청한 원문·기능 정본을 읽는다. 첫 문장에 질문의 답, 현재 상태 또는 독자가 할 일을 쓴다. 원문 조회·검토 요청은 편집 요청과 구분한다. 수정할 때 인용·수치·부정 조건·화자의 말투를 보존하고 번역에서도 주장과 완료 상태를 맞춘다. 제품 문구는 화면을 그리기 전에 쓴다. [시각 디자인 정본](../../../VISUAL-DESIGN-CANON.md)
 
-보고서·제안서·에이전트 최종 보고·작업 기록은 [write-locationquest-report](../write-locationquest-report/SKILL.md)의 형식을 함께 따른다. 표현 목록과 바꿔 쓴 예는 [금지 표현과 바꿔 쓰기](references/banned-phrases.md)에 있다.
+보고서·제안서·에이전트 최종 보고·작업 기록은 [write-locationquest-report](../write-locationquest-report/SKILL.md)의 형식을 함께 따른다. 견적서는 [write-locationquest-quote](../write-locationquest-quote/SKILL.md)를 함께 적용한다. 표현 목록과 바꿔 쓴 예는 [금지 표현과 바꿔 쓰기](references/banned-phrases.md)에 있다.
 
 ## 쉬운 말
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "LocationQuest 견적서"
+  short_description: "항목마다 금액 하나, 완료와 미착수를 나누는 LocationQuest 견적서"
+  default_prompt: "Use $write-locationquest-quote with $write-locationquest-text and $write-locationquest-report to write or edit the requested LocationQuest quote."

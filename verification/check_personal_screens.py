@@ -40,7 +40,7 @@ def check_personal_screens(request, query, origin, cookie, cookie_host=None, mcp
                          "resource": origin + "/mcp", "code_challenge": challenge, "code_challenge_method": "S256"})
     status, text = page("/account/connect?" + connect, cookie, cookie_host)
     assert status == 200 and "연결하기" in text and text.count('type="checkbox"') == 3, text[-1500:]
-    assert all(name in text for name in ("진행 중인 미션, 누구나 참가하는 코스와 내 진행 읽기", "누구나 참가하는 코스에 참가", "공개 장소로 나만 보는 개인 코스 만들기"))
+    assert all(name in text for name in ("읽기: 진행 중인 미션·공개 코스·내 진행", "코스 참가", "나만 보는 코스 만들기"))
     status, text = page("/account/connect?" + connect, anonymous)
     assert "휴대폰 게임에서 닉네임을 먼저 등록한 뒤 연결하세요" in text and "연결하기" not in text and "닉네임" in text
     status, text = page("/account/connect?" + connect, "")

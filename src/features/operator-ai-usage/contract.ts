@@ -10,6 +10,7 @@ export const aiViaLabel: Record<AiVia, string> = { mcp: 'AI 앱(MCP)', chat_engi
 export const aiToolLabel: Record<string, string> = {
   find_courses: '코스 찾기', get_course: '코스 읽기', check_plan: '시간 안에 끝나는지 계산', join_course: '코스 참가',
   find_places: '장소 찾기', create_personal_course: '개인 코스 만들기', get_current_quest_brief: '진행 중인 미션 읽기',
+  accept_mission: '미션 수락', submit_photo: '사진 제출',
 }
 export const aiToolName = (tool: string) => aiToolLabel[tool] ?? tool
 // The web chat's answer check (chat-guard): why a fixed line answered.
@@ -25,3 +26,4 @@ export type AiTurnRow = {
   guard: { refused?: string; replaced?: string; rewritten: boolean; problems: string[] } | null
 }
 export type AiCallRow = { at: Date; via: AiVia; tool: string; app: string | null; arguments: Record<string, unknown>; outcome: string; code: string | null }
+export type AiActRow = AiCallRow & { accountId: string | null; nickname: string | null }

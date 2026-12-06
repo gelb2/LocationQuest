@@ -12,7 +12,7 @@ def check_ai_guide(request, origin, cookie):
     assert status == 200 and "<code>" + origin + "/mcp</code>" in text, status
     for words in ("Customize", "Add custom connector", "무료 요금제는 사용자 지정 커넥터를 1개까지", "Add custom MCP server", "휴대폰 앱에서는 추가할 수 없습니다",
                   "관리자가 허용해야", "Pro 요금제는 읽기만", "닉네임을 등록한 계정", "서버는 AI를 부르지 않고", "미션 수락, 사진 찍기와 제출", "끊기",
-                  "진행 중인 미션, 누구나 참가하는 코스와 내 진행 읽기", "누구나 참가하는 코스에 참가", "공개 장소로 나만 보는 개인 코스 만들기", "noindex"):
+                  "읽기: 진행 중인 미션·공개 코스·내 진행", "코스 참가", "나만 보는 코스 만들기", "noindex"):
         assert words in text, words
     assert "준비 중" not in text
     status, text = page("/account", Cookie=cookie)

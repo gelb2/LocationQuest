@@ -53,6 +53,15 @@
 - **ChatGPT의 권한 요청.** ChatGPT는 HTTP 상태가 아니라 도구 결과의 `_meta["mcp/www_authenticate"]`로 다시 연결을 요청한다. 돌아갈 주소가 모두 `chatgpt.com`인 클라이언트가 권한이 모자란 도구를 부르면 200 응답의 오류 결과에 `Bearer resource_metadata=…, scope="…", error="insufficient_scope", error_description="…"`를 담는다. 다른 앱은 403과 `WWW-Authenticate`다. 도구마다 `_meta.securitySchemes`(`oauth2`와 필요한 권한)를 단다. [ChatGPT 인가](https://developers.openai.com/apps-sdk/build/auth)
 - **운영.** 2026-12-07 운영 주소에서 켰다. 실제 AI 앱 계정에서의 시험(6단계)은 사용자가 자기 계정으로 한다. 개인 코스(4단계)는 2026-12-06 사용자가 정했다. 아래 [개인 코스](#개인-코스).
 
+## AI 앱 수락·제출
+
+사용자 지시(2026-12-07): "일부러 막지 마". 참가자 AI 앱이 미션 수락과 사진 제출도 한다. 권한은 `quest:play`(연결 화면·AI 연결 목록의 `미션 수락·사진 제출`)이고, 연결 화면에서 끌 수 있으며 같은 앱을 다시 승인하면 기존 권한에 더해진다. [도구](src/features/quest-mcp/server/play-tools.ts) · [수락](src/entities/quest/server/ai-play.ts) · [마이그레이션 062](db/migrations/062_ai_app_play.sql)
+
+- **`accept_mission`(`courseId`).** 참가한 코스에서 게임의 코스 화면이 지금 보여 줄 제안을 서버가 읽어 게임과 같은 발급 함수로 수락한다(제한 시간이 그때 시작한다). 이미 받은 미션이 있으면 그 미션을 준다. AI 앱은 위치를 보내지 않으므로(ChatGPT의 대략 위치나 대화에 적은 위치도 쓰지 않는다) 새로 받은 미션은 `quest_issues.accepted_without_location`이 참이다. 답은 장소·행동·남은 분과 미션 화면(`url`), 촬영 화면(`cameraUrl`, `/quests/<미션>#camera`), 코스 화면이다. 참가하지 않은 코스는 `NOT_JOINED`, 받을 미션이 없으면 `NO_MISSION`, 발급 중지면 `ISSUANCE_PAUSED`다. 미션 수락과 같은 시간당 상한을 함께 쓴다.
+- **`submit_photo`.** 진행 중인 미션(`issueId`를 빼면 진행 중인 미션 하나)에 사진을 낸다. 입력은 `image`(base64 `data`와 `mimeType`: JPEG·PNG·WebP), `imageUrl`(https), ChatGPT가 넘기는 파일의 `file.download_url`(`_meta["openai/fileParams"]`) 가운데 하나다. 주소는 클라이언트 문서처럼 공개 주소만, 리다이렉트 두 번, 4MB·10초까지 가져온다. 사진은 게임과 같은 순서(촬영 세션 → 저장할 때 형식·크기 검사 → 접수 확정)를 지나고 같은 이미지는 같은 접수를 받는다. 답은 `사진 접수 완료. 운영자가 확인합니다.`와 미션 화면·촬영 화면 링크다. 이미지를 넘길 수 없는 앱에는 `IMAGE_REQUIRED`와 촬영 화면 링크를 준다. 요청 본문은 사진이 들어가도록 4.5MB(Vercel 한도)까지 받고, 토큰을 확인한 뒤에 읽는다. 시간당 상한은 `check_plan`과 함께 센다.
+- **웹 채팅.** 엔진도 두 도구를 보고, 부르면 실행하지 않고 게임의 카드로 띄운다. `accept_mission`은 `미션 받기` 카드(브라우저 위치를 물은 뒤 서버가 서명한 제안으로 수락, 게임 수락과 같아 위치 없이 수락 표시가 붙지 않는다), `submit_photo`는 그 미션의 `카메라 열기`(`/quests/<미션>#camera`, 게임 촬영 화면)다. 채팅의 도구 API(`/api/chat/tools`)로는 두 도구를 부르지 않는다. [도구 연결](src/features/quest-mcp/server/chat-tools.ts)
+- **사진.** AI 앱으로 낸 사진은 `quest_submissions.submitted_via`가 `mcp`이고 `mcp_client_id`가 그 앱이다(앱 이름은 `mcp_clients.client_name`). 자동 승인(촬영 지점 15m)은 게임에서 낸 사진(`submitted_via = 'game'`)만 하고, AI 앱·채팅으로 낸 사진은 운영자가 심사한다.
+
 ## 개인 코스
 
 2026-12-06 사용자 결정으로 만든다. 세부는 조정자가 정했다. [PRD LQ-02](PRD.md#첫-시험-범위)
@@ -96,9 +105,9 @@
 
 ## 연결 화면과 내 기록
 
-AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/connect`를 연다. 화면은 돌아갈 주소의 호스트를 맨 위에, 앱 이름(앱이 등록할 때 밝힌 이름, 확인하지 않음)과 `허락하는 일`을 보여 주고 `연결하기`와 `거절`을 둔다. `허락하는 일`에서 `quest:read`(`진행 중인 미션, 누구나 참가하는 코스와 내 진행 읽기`)는 늘 포함하고, 앱이 청한 `quest:join`(`누구나 참가하는 코스에 참가`)과 `course:personal`(`공개 장소로 나만 보는 개인 코스 만들기`)은 켜진 스위치로 보여 참가자가 끌 수 있다. `연결하기`는 켜 둔 것만 `POST /api/oauth/consent`의 `scopes`로 보내고, 답에 있는 주소로 이동한다. 게임 세션이 없으면 닉네임 로그인과(설정한 경우) SNS 로그인을 보여 주고, 로그인하면 같은 질의로 돌아온다. 닉네임·SNS 로그인이 없는 익명 계정이면 `휴대폰 게임에서 닉네임을 먼저 등록한 뒤 연결하세요. 등록했으면 그 닉네임으로 로그인합니다.`와 로그인 양식을 보여 주고 `연결하기`는 두지 않는다. 익명 계정은 이 브라우저를 떠나면 다시 열 수 없어 AI 앱이 빈 기록에 묶이기 때문이다. 잘못된 요청은 모두 이 화면에 `연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.`로 보이고 돌아갈 주소로 보내지 않는다. MCP가 꺼져 있으면 404다. [화면](src/app/account/connect/page.tsx) · [권한 스위치](src/features/quest-mcp/ui/ConnectAnswer.tsx)
+AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/connect`를 연다. 화면은 돌아갈 주소의 호스트를 맨 위에, 앱 이름(앱이 등록할 때 밝힌 이름, 확인하지 않음)과 `허락하는 일`을 보여 주고 `연결하기`와 `거절`을 둔다. `허락하는 일`에서 `quest:read`(`읽기: 진행 중인 미션·공개 코스·내 진행`)는 늘 포함하고, 앱이 청한 `quest:join`(`코스 참가`)과 `course:personal`(`나만 보는 코스 만들기`)은 켜진 스위치로 보여 참가자가 끌 수 있다. `연결하기`는 켜 둔 것만 `POST /api/oauth/consent`의 `scopes`로 보내고, 답에 있는 주소로 이동한다. 게임 세션이 없으면 닉네임 로그인과(설정한 경우) SNS 로그인을 보여 주고, 로그인하면 같은 질의로 돌아온다. 닉네임·SNS 로그인이 없는 익명 계정이면 `휴대폰 게임에서 닉네임을 먼저 등록한 뒤 연결하세요. 등록했으면 그 닉네임으로 로그인합니다.`와 로그인 양식을 보여 주고 `연결하기`는 두지 않는다. 익명 계정은 이 브라우저를 떠나면 다시 열 수 없어 AI 앱이 빈 기록에 묶이기 때문이다. 잘못된 요청은 모두 이 화면에 `연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.`로 보이고 돌아갈 주소로 보내지 않는다. MCP가 꺼져 있으면 404다. [화면](src/app/account/connect/page.tsx) · [권한 스위치](src/features/quest-mcp/ui/ConnectAnswer.tsx)
 
-내 기록의 SNS 연동 아래 `AI 연결`은 MCP가 켜져 있을 때 나온다. 끊지 않은 연결마다 앱 이름, 허락한 일, 연결한 날과 `끊기`를 보여 준다. `끊기`는 `DELETE /api/me/ai-connections?id=`로 그 연결의 토큰을 모두 멈춘다. 연결이 없으면 `연결한 AI 앱이 없습니다.` [목록](src/features/quest-mcp/ui/AiConnections.tsx) · [검사](verification/check_ai_connect_screen.py)
+내 기록의 SNS 연동 아래 `AI 연결`은 MCP가 켜져 있을 때 나온다. 끊지 않은 연결마다 앱 이름, 허락한 일(권한마다 한 줄: `읽기: 진행 중인 미션·공개 코스·내 진행`, `코스 참가`, `나만 보는 코스 만들기`), 연결한 날과 `끊기`를 보여 준다. 읽기 이름에 `참가`를 넣지 않아 참가 권한으로 읽히지 않게 한다(2026-12-07 아이폰 재확인). 참가 권한이 없는 연결에서 AI가 참가를 부르면 도구가 돌기 전에 권한 부족으로 거절되고, AI 앱이 연결 화면을 다시 열어 참가를 허락받으면 그 권한이 기존 권한에 더해져 이 목록에 `코스 참가`가 한 줄 늘어난다. `끊기`는 `DELETE /api/me/ai-connections?id=`로 그 연결의 토큰을 모두 멈춘다. 연결이 없으면 `연결한 AI 앱이 없습니다.` [목록](src/features/quest-mcp/ui/AiConnections.tsx) · [검사](verification/check_ai_connect_screen.py)
 
 ### 연결 안내
 
@@ -274,7 +283,7 @@ ChatGPT 계정에 로그인된 Codex에서 별도 모델 API 키 없이 로컬�
 
 | 화면 | 보이는 것 |
 | --- | --- |
-| 운영 `AI 사용 기록`(`/admin/ai-usage`, 최고관리자만) | 최근 7·30·90일의 채팅 질문·대화·도구 호출 수, 쓴 회원 수, 로그인하지 않은 방문자의 질문 수, 도구별 호출·거절·실패·회원 수, 회원별 질문·호출·연결 앱·마지막 사용(많이 쓴 50명), 최근 대화 30개와 각 답의 답 검사 결과. 회원을 고르면 그 회원의 대화와 도구 호출을 100개씩 보인다. 회원 상세에 이 화면으로 가는 링크가 있다. 연 기록은 운영자 접속 기록에 남는다. [화면](src/app/admin/(dash)/ai-usage/page.tsx) · [조회](src/features/operator-ai-usage/web.server.ts) |
+| 운영 `AI 사용 기록`(`/admin/ai-usage`, 최고관리자만) | 최근 7·30·90일의 채팅 질문·대화·도구 호출 수, 쓴 회원 수, 로그인하지 않은 방문자의 질문 수, 도구별 호출·거절·실패·회원 수, 회원별 질문·호출·연결 앱·마지막 사용(많이 쓴 50명), 최근 대화 30개와 각 답의 답 검사 결과, 미션 수락(`accept_mission`)·사진 제출(`submit_photo`) 호출 50개. 회원을 고르면 그 회원의 대화와 도구 호출을 100개씩 보인다. 회원 상세에 이 화면으로 가는 링크가 있다. 연 기록은 운영자 접속 기록에 남는다. [화면](src/app/admin/%28dash%29/ai-usage/page.tsx) · [조회](src/features/operator-ai-usage/web.server.ts) |
 | 참가자 `내 기록`의 `AI 사용 기록` | 채팅 질문 수, 도구 호출 수, 마지막 사용, 최근 질문 5개, `AI 사용 기록 지우기`(한 번 더 확인). [화면](src/features/quest-mcp/ui/AiHistory.tsx) · [삭제 API](src/app/api/me/ai-history/route.ts) |
 | `/privacy` | 항목·목적·보관 기간·지우는 방법, 엔진을 켰을 때 맡기는 곳(Anthropic) |
 

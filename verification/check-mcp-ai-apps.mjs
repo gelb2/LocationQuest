@@ -8,6 +8,7 @@
 // 정본: [인가 서버](../USER-LLM-CANON.md#인가-서버) · [AI 앱 연결 조건](../USER-LLM-CANON.md#ai-앱-연결-조건)
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import zlib from 'node:zlib';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
@@ -123,7 +124,7 @@ assert.deepEqual([claude.answer.facts.client, claude.answer.facts.redirectHost, 
   ['Claude', 'claude.ai', 'claude.ai', true]);
 const tools = (await claudeSession.client.listTools()).tools.map(tool => tool.name).sort();
 note('Claude(CIMD) 도구 목록', tools);
-assert.deepEqual(tools, ['check_plan', 'create_personal_course', 'find_courses', 'find_places', 'get_course', 'get_current_quest_brief', 'join_course']);
+assert.deepEqual(tools, ['accept_mission', 'check_plan', 'create_personal_course', 'find_courses', 'find_places', 'get_course', 'get_current_quest_brief', 'join_course', 'submit_photo']);
 const brief = await claudeSession.client.callTool({ name: 'get_current_quest_brief', arguments: {} });
 note('Claude(CIMD) get_current_quest_brief', brief.structuredContent.status);
 const found = await claudeSession.client.callTool({ name: 'find_courses', arguments: {} });
@@ -222,6 +223,33 @@ note('이름으로 보낸 개인 코스', namedOutcome);
 const made = await claudeSession.client.callTool({ name: 'create_personal_course', arguments: { stops } });
 if (made.isError) await linked(`create_personal_course(${details(made).code})`, made, origin + '/account#my-courses');
 else await linked('create_personal_course', made, coursePage(made.structuredContent.runId), { recordUrl: made.structuredContent.recordUrl });
+// Accepting a mission needs quest:play: approved again, it is added, and the mission is marked as received without a location.
+claude.fresh = true;
+claude.approval = { scopes: ['quest:play'] };
+await assert.rejects(claudeSession.client.callTool({ name: 'accept_mission', arguments: { courseId: course.id } }), UnauthorizedError);
+await claudeSession.transport.finishAuth(claude.answer.code);
+assert.equal(claude.saved.scope, 'quest:read quest:join course:personal quest:play');
+const accepted = await claudeSession.client.callTool({ name: 'accept_mission', arguments: { courseId: course.id } });
+if (accepted.isError) note('accept_mission 거절', details(accepted));
+else {
+  const issue = accepted.structuredContent.issueId;
+  await linked('accept_mission', accepted, `${origin}/quests/${issue}`, { cameraUrl: accepted.structuredContent.cameraUrl, courseUrl: accepted.structuredContent.courseUrl });
+  note('accept_mission', { outcome: accepted.structuredContent.outcome, minutesLeft: accepted.structuredContent.minutesLeft,
+    withoutLocation: sql(`SELECT accepted_without_location FROM quest_issues WHERE issue_id = '${issue}'`) });
+  // A photo: without an image the camera screen is offered; with one (a 1×1 PNG made here) the receipt is marked as the app's.
+  const noImage = await claudeSession.client.callTool({ name: 'submit_photo', arguments: {} });
+  await linked('submit_photo(IMAGE_REQUIRED)', noImage, `${origin}/quests/${issue}#camera`);
+  const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type), data]), size = Buffer.alloc(4), crc = Buffer.alloc(4);
+    size.writeUInt32BE(data.length); crc.writeUInt32BE(zlib.crc32(body)); return Buffer.concat([size, body, crc]); };
+  const header = Buffer.alloc(13); header.writeUInt32BE(1, 0); header.writeUInt32BE(1, 4); header[8] = 8; header[9] = 2;
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', zlib.deflateSync(Buffer.from([0, 200, 120, 40]))), chunk('IEND', Buffer.alloc(0))]);
+  const sent = await claudeSession.client.callTool({ name: 'submit_photo', arguments: { image: { data: png.toString('base64'), mimeType: 'image/png' } } });
+  if (sent.isError) note('submit_photo 거절', details(sent));
+  else {
+    await linked('submit_photo', sent, `${origin}/quests/${issue}`, { cameraUrl: sent.structuredContent.cameraUrl });
+    note('submit_photo', { review: sent.structuredContent.review, row: sql(`SELECT submitted_via || ' ' || (mcp_client_id = '${documents.claude.id}') FROM quest_submissions WHERE submission_id = '${sent.structuredContent.submissionId}'`) });
+  }
+}
 const missing = await claudeSession.client.callTool({ name: 'get_course', arguments: { courseId: '00000000-0000-4000-8000-000000000000' } });
 await linked('get_course(UNKNOWN_COURSE)', missing, origin + '/');
 for (const row of linkRows) note('주소 ' + row.tool, row);

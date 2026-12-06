@@ -1,8 +1,14 @@
-/** What each MCP permission lets an AI app do, in the participant's words. [권한과 도구](../../../../USER-LLM-CANON.md#권한과-도구) */
+/**
+ * What each MCP permission lets an AI app do, in the participant's words: one short name each, and the reading one does not say
+ * 참가 so it is not taken for joining. [권한과 도구](../../../../USER-LLM-CANON.md#권한과-도구)
+ */
 export const scopeNames: Record<string, string> = {
-  'quest:read': '진행 중인 미션, 누구나 참가하는 코스와 내 진행 읽기',
-  'quest:join': '누구나 참가하는 코스에 참가',
-  'course:personal': '공개 장소로 나만 보는 개인 코스 만들기',
+  'quest:read': '읽기: 진행 중인 미션·공개 코스·내 진행',
+  'quest:join': '코스 참가',
+  'course:personal': '나만 보는 코스 만들기',
+  'quest:play': '미션 수락·사진 제출',
   'cms:draft': '운영 화면에 코스 초안 저장',
 }
-export const scopeName = (scope: string) => scope.split(' ').map(one => scopeNames[one] ?? one).join(', ')
+/** The permissions of a scope, one name each, in the order granted. */
+export const scopeList = (scope: string) => scope.split(' ').filter(Boolean).map(one => scopeNames[one] ?? one)
+export const scopeName = (scope: string) => scopeList(scope).join(' · ')
