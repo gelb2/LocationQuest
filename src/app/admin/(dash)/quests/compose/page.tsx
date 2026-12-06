@@ -1,6 +1,7 @@
 import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { listPrograms } from '@/entities/program/web.server'
+import { templateLabel } from '@/features/manage-quests'
 import { ComposeForm } from '@/features/manage-sources'
 import { actionTemplates, composerAreas } from '@/features/manage-sources/web.server'
 import { hasRole, readOperator } from '@/shared/server/auth'
@@ -25,7 +26,7 @@ export default async function ComposeCourse() {
         <h2>행동 양식</h2>
         <p>지금 초안은 표지 양식으로 만듭니다. 다른 양식은 장소 특징을 현장에서 확인한 뒤 씁니다.</p>
         <ul className="operator-list">{templates.map(template => <li key={template.id + template.version}>
-          <strong>{`${template.id} · 판본 ${template.version}${template.active ? '' : ' · 쓰지 않음'}`}</strong>
+          <strong>{`${templateLabel[template.id] ?? '행동 양식'} · 판본 ${template.version}${template.active ? '' : ' · 쓰지 않음'}`}</strong>
           <div>{template.copy}</div>
           <div>{`필요한 특징 ${needsLabel[template.needs] ?? template.needs}${template.fieldCheck ? '(현장 확인)' : ''} · 난이도 ${template.difficulty}`}</div>
         </li>)}</ul>
