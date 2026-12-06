@@ -4,7 +4,7 @@ import { shoreline } from '../mapped/shoreline.js';
 import { boxIndex } from '../mapped/area-index.js';
 import { triangulate } from './geometry.js';
 
-const farthest = 40;
+const farthest = 40, curtain = 8;
 
 function distanceToSegment(x,z,a,b) {
   const dx=b[0]-a[0],dz=b[1]-a[1];
@@ -61,12 +61,25 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0) {
       for(const point of (clockwise?[a,c,b]:[a,b,c])){
         // Neighbouring triangles share their corners, so each corner is measured once.
         const key = point[0] + ',' + point[1];
-        if (!corners.has(key)) corners.set(key, [level(...point), shoreDistance(point), ...flowAt(...point)]);
+        if (!corners.has(key)) corners.set(key, [level(point[0], point[1], polygon), shoreDistance(point), ...flowAt(...point)]);
         const [y, shore, east, south] = corners.get(key);
         positions.push(point[0],-point[1],y);bank.push(shore);current.push(east, south);
       }
     }
     for(const face of faces){yield;subdivide(...face.map(i=>[points[i].x,points[i].y]),0);}
+    // Where the tile's edge cuts the water, a curtain of it hangs down, so the far ground past an edge not built yet
+    // shows no gap under the water's edge.
+    if (bounds) for (const ring of [polygon.ring, ...polygon.holes]) for (let i = 1; i < ring.length; i++) {
+      const a = ring[i - 1], b = ring[i];
+      if (!bounds.some((edge, index) => Math.abs(a[index % 2] - edge) < .05 && Math.abs(b[index % 2] - edge) < .05)) continue;
+      const [ya, yb] = [a, b].map(point => level(point[0], point[1], polygon)), flow = flowAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      const top = [[a, ya], [b, yb]], foot = [[a, ya - curtain], [b, yb - curtain]];
+      for (const [[p, py], [q, qy], [r, ry]] of [[top[0], foot[0], top[1]], [top[1], foot[0], foot[1]], [top[0], top[1], foot[0]], [top[1], foot[1], foot[0]]]) {
+        positions.push(p[0], -p[1], py, q[0], -q[1], qy, r[0], -r[1], ry);
+        bank.push(farthest, farthest, farthest);
+        current.push(...flow, ...flow, ...flow);
+      }
+    }
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));

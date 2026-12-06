@@ -1,24 +1,305 @@
-import { areaIndex } from './area-index.js';
+import { areaIndex, boxIndex } from './area-index.js';
 import { bridgeSites } from './bridge-sites.js';
 import { groundSampler } from './spatial.js';
 
 const wall = 2.1, bank = .7, opening = 3, reach = [[10, 0], [7, 7], [0, 10], [-7, 7], [-10, 0], [-7, -7], [0, -10], [7, -7]];
+// As tools/geography/brooks.py: water wider than this lies level. A sliver smaller than `sliver` at a tile's corner follows its brook.
+const wideWidth = 18, sliver = 1000;
+// A wide water lies this far below the low ground of its own shore.
+const below = .2;
 
 /** The river lies level. A brook runs down with the land: low between grass banks in a river zone, and a wall's height below the street elsewhere.
- * Below a photographed bridge it runs deeper, so the opening shows. The contours do not record its bed. */
+ * Below a photographed bridge it runs deeper, so the opening shows. The contours do not record its bed.
+ * Wide water of the city's stream records and of the satellite cover lies at the level of its own shore (`wideLevels`). */
 export function waterLevel(data) {
   const { elevation, surface } = data, ground = groundSampler(elevation), zone = areaIndex(surface.riverZone ?? []), sites = bridgeSites(data).map(({ deck }) => [...deck.point, deck.deckY - opening]);
-  return (x, z) => {
+  const brook = (x, z) => {
     let level = Math.min(...reach.map(([dx, dz]) => ground(x + dx, z + dz))) - (zone(x, z) ? bank : wall);
-    for (const [px, pz, below] of sites) {
+    for (const [px, pz, under] of sites) {
       const away = Math.hypot(px - x, pz - z);
-      if (away < 90 && level > below) level += (below - level) * (1 - Math.max(0, away - 35) / 55);
+      if (away < 90 && level > under) level += (under - level) * (1 - Math.max(0, away - 35) / 55);
     }
     return Math.max(elevation.waterY, level);
+  };
+  const wide = surface.water.filter(isWide);
+  if (!wide.length) return brook;
+  const levels = wideLevels(data), inside = areaIndex(wide), shores = boxIndex(wide.flatMap(item => edgesOf(item, data.manifest.bounds).map(([a, b]) => [Math.min(a[0], b[0]) - 6, Math.min(a[1], b[1]) - 6, Math.max(a[0], b[0]) + 6, Math.max(a[1], b[1]) + 6, a, b, item])));
+  return (x, z) => {
+    const item = inside(x, z) ?? shores(x, z).find(([, , , , a, b]) => distanceToSegment(x, z, a, b) < 6)?.[6];
+    return item ? levels(item)(x, z) : brook(x, z);
   };
 }
 
 /** Whether masonry holds both sides of a brook, as it does beside a photographed bridge. */
 export const embanked = data => (x, z) => bridgeSites(data).some(({ deck: { point } }) => Math.hypot(point[0] - x, point[1] - z) < 60);
 
-export const isBrook = water => water.role === 'stream';
+export const isWide = water => water.role === 'stream' && water.wide === true;
+export const isBrook = water => water.role === 'stream' && !water.wide;
+
+function distanceToSegment(x, z, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], length = dx * dx + dz * dz;
+  const part = length ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / length)) : 0;
+  return Math.hypot(x - a[0] - dx * part, z - a[1] - dz * part);
+}
+
+const signedArea = ring => ring.slice(1).reduce((sum, b, index) => sum + ring[index][0] * b[1] - b[0] * ring[index][1], 0) / 2;
+
+/** The edges of an area that are its shore: not those the tile or region cut, as in shoreline.js. */
+function edgesOf(item, bounds) {
+  const cut = (a, b) => bounds.some((edge, index) => Math.abs(a[index % 2] - edge) < 7 && Math.abs(b[index % 2] - edge) < 7);
+  return [item.ring, ...item.holes].flatMap(ring => ring.slice(1).map((b, index) => [ring[index], b]).filter(([a, b]) => !cut(a, b)));
+}
+
+/** The cells of a square grid `step` metres apart over `bounds` that lie inside any of `areas`, row by row. Edges are crossed along each row. */
+function rasterize(areas, [west, north, east, south], step) {
+  const cols = Math.round((east - west) / step) + 1, rows = Math.round((south - north) / step) + 1, inside = new Uint8Array(cols * rows);
+  for (const { ring, holes } of areas) {
+    const rings = [ring, ...holes];
+    for (let row = 0; row < rows; row++) {
+      // The rows on the edges are read just inside, where a neighbour's outline that ends at the edge is read alike.
+      const z = Math.min(south - .01, Math.max(north + .01, north + row * step)), crossings = [];
+      for (const each of rings) for (let i = 1; i < each.length; i++) {
+        const [ax, az] = each[i - 1], [bx, bz] = each[i];
+        if ((az > z) !== (bz > z)) crossings.push(ax + (bx - ax) * (z - az) / (bz - az));
+      }
+      crossings.sort((p, q) => p - q);
+      for (let k = 0; k + 1 < crossings.length; k += 2) {
+        const from = Math.max(0, Math.ceil((crossings[k] - west) / step - 1e-6)), to = Math.min(cols - 1, Math.floor((crossings[k + 1] - west) / step + 1e-6));
+        for (let col = from; col <= to; col++) inside[row * cols + col] ^= 1;
+      }
+    }
+  }
+  return { inside, cols, rows };
+}
+
+/** Closed outlines where `field` (values on the grid's points, row by row) crosses one half, by marching squares.
+ * Points outside the grid count as dry, so water that reaches the edge is closed along it. Outlines keep water on the same side as the data's outer rings. */
+function outlines(field, cols, rows, [west, north, east, south], step) {
+  const value = (col, row) => col < 0 || row < 0 || col >= cols || row >= rows ? 0 : field[row * cols + col];
+  const point = (col, row) => [Math.min(east, Math.max(west, west + col * step)), Math.min(south, Math.max(north, north + row * step))];
+  // Where the outline crosses the side between two grid points.
+  const cross = (c0, r0, c1, r1) => {
+    // Never on a grid point itself, where two outlines would meet.
+    const a = value(c0, r0), b = value(c1, r1), part = Math.min(.999, Math.max(.001, Math.abs(b - a) < 1e-9 ? .5 : (.5 - a) / (b - a)));
+    return point(c0 + (c1 - c0) * part, r0 + (r1 - r0) * part);
+  };
+  const next = new Map(), key = ([x, z]) => x.toFixed(3) + ',' + z.toFixed(3);
+  const link = (a, b) => { if (key(a) !== key(b)) next.set(key(a), [a, b]); };
+  for (let row = -1; row < rows; row++) for (let col = -1; col < cols; col++) {
+    const nw = value(col, row) > .5, ne = value(col + 1, row) > .5, se = value(col + 1, row + 1) > .5, sw = value(col, row + 1) > .5;
+    const n = () => cross(col, row, col + 1, row), e = () => cross(col + 1, row, col + 1, row + 1), s = () => cross(col, row + 1, col + 1, row + 1), w = () => cross(col, row, col, row + 1);
+    // Each segment runs with the water on its right as the grid is drawn (x east, z south); the rings come out with a positive area.
+    switch (nw | ne << 1 | se << 2 | sw << 3) {
+      case 1: link(n(), w()); break;
+      case 2: link(e(), n()); break;
+      case 3: link(e(), w()); break;
+      case 4: link(s(), e()); break;
+      case 5: if ((value(col, row) + value(col + 1, row) + value(col + 1, row + 1) + value(col, row + 1)) / 4 > .5) { link(s(), w()); link(n(), e()); } else { link(n(), w()); link(s(), e()); } break;
+      case 6: link(s(), n()); break;
+      case 7: link(s(), w()); break;
+      case 8: link(w(), s()); break;
+      case 9: link(n(), s()); break;
+      case 10: if ((value(col, row) + value(col + 1, row) + value(col + 1, row + 1) + value(col, row + 1)) / 4 > .5) { link(w(), n()); link(e(), s()); } else { link(e(), n()); link(w(), s()); } break;
+      case 11: link(e(), s()); break;
+      case 12: link(w(), e()); break;
+      case 13: link(n(), e()); break;
+      case 14: link(w(), n()); break;
+    }
+  }
+  const rings = [];
+  for (const start of [...next.keys()]) {
+    if (!next.has(start)) continue;
+    const ring = [];
+    let at = start;
+    while (next.has(at)) {
+      const [a, b] = next.get(at);
+      next.delete(at);
+      ring.push(a);
+      at = key(b);
+    }
+    if (ring.length > 2) rings.push(simplify([...ring, ring[0]], .6));
+  }
+  return rings;
+}
+
+/** Douglas–Peucker over a closed ring, keeping its first point. */
+function simplify(ring, tolerance) {
+  const keep = new Uint8Array(ring.length);
+  keep[0] = keep[ring.length - 1] = 1;
+  const stack = [[0, ring.length - 1]];
+  // A closed ring's two ends are one point: its farthest point splits it first.
+  let far = 0, most = -1;
+  for (let i = 1; i < ring.length - 1; i++) { const d = Math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]); if (d > most) [far, most] = [i, d]; }
+  if (far) { keep[far] = 1; stack.splice(0, 1, [0, far], [far, ring.length - 1]); }
+  while (stack.length) {
+    const [from, to] = stack.pop();
+    let index = 0, distance = tolerance;
+    for (let i = from + 1; i < to; i++) {
+      const d = distanceToSegment(ring[i][0], ring[i][1], ring[from], ring[to]);
+      if (d > distance) [index, distance] = [i, d];
+    }
+    if (index) { keep[index] = 1; stack.push([from, index], [index, to]); }
+  }
+  return ring.filter((_, i) => keep[i]).map(([x, z]) => [Math.round(x * 100) / 100, Math.round(z * 100) / 100]);
+}
+
+/** Marks the stream outlines wide enough to lie level: twice the area over the shore, as tools/geography/brooks.py measures,
+ * where the edges the tile cut are not shore. A tile at the city's edge has its lake or river only where the city's records reach;
+ * where the satellite cover (ESA WorldCover 2021, class 80) shows open water no outline holds, the tile's wide water is drawn again
+ * from both at `step` metres. Runs alike on the page and in the worker, so the ground's water mask and the water meet. */
+export function settleWideWater(data, step = 6) {
+  const { bounds } = data.manifest, water = data.surface.water;
+  for (const item of water) {
+    if (item.role !== 'stream') continue;
+    const area = Math.abs(signedArea(item.ring)) - item.holes.reduce((sum, hole) => sum + Math.abs(signedArea(hole)), 0);
+    const shore = edgesOf(item, bounds).reduce((sum, [a, b]) => sum + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+    if (area >= sliver && (!shore || 2 * area / shore >= wideWidth)) item.wide = true;
+  }
+  const cover = data.elevation.cover;
+  if (!cover?.cells) return data;
+  let cells = 0;
+  for (let row = 0; row < cover.rows; row++) for (let col = 0; col < cover.cols; col++) {
+    const x = cover.origin[0] + col * cover.pitch, z = cover.origin[1] + row * cover.pitch;
+    if (cover.cells[row * cover.cols + col] === '7' && x >= bounds[0] && x <= bounds[2] && z >= bounds[1] && z <= bounds[3]) cells++;
+  }
+  if (cells * cover.pitch * cover.pitch < 20000) return data;
+  const grid = rasterize(water, bounds, step), others = rasterize(water.filter(item => !isWide(item)), bounds, step), { cols, rows } = grid;
+  // Open water of the cover, read between its 10 m cells, away from the river and brooks the map already has.
+  const open = Uint8Array.from(cover.cells, cell => cell === '7' ? 1 : 0);
+  const at = (col, row) => col >= 0 && row >= 0 && col < cover.cols && row < cover.rows ? open[row * cover.cols + col] : 0;
+  const wet = (x, z) => {
+    const u = (x - cover.origin[0]) / cover.pitch, v = (z - cover.origin[1]) / cover.pitch, c = Math.floor(u), r = Math.floor(v), a = u - c, b = v - r;
+    return at(c, r) * (1 - a) * (1 - b) + at(c + 1, r) * a * (1 - b) + at(c, r + 1) * (1 - a) * b + at(c + 1, r + 1) * a * b;
+  };
+  // Within 3 points of the other water, along the row and then along the column.
+  const clear = 3, spread = (from, line, count, index) => {
+    const into = new Uint8Array(from.length), sums = new Int32Array(count + 1);
+    for (let a = 0; a < line; a++) {
+      for (let b = 0; b < count; b++) sums[b + 1] = sums[b] + from[index(a, b)];
+      for (let b = 0; b < count; b++) into[index(a, b)] = sums[Math.min(count, b + clear + 1)] - sums[Math.max(0, b - clear)] > 0 ? 1 : 0;
+    }
+    return into;
+  };
+  const near = spread(spread(others.inside, rows, cols, (row, col) => row * cols + col), cols, rows, (col, row) => row * cols + col);
+  const field = new Float32Array(cols * rows);
+  let missing = 0;
+  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+    const index = row * cols + col, water = near[index] ? 0 : wet(bounds[0] + col * step, bounds[1] + row * step);
+    if (water > .5 && !grid.inside[index]) missing++;
+    field[index] = Math.max(water, grid.inside[index] && !others.inside[index] ? 1 : 0);
+  }
+  // Fewer than 2 ha of open water the outlines leave out keeps the tile's own outlines.
+  if (missing * step * step < 20000) return data;
+  const wide = water.filter(isWide), rings = outlines(field, cols, rows, bounds, step);
+  const outer = rings.filter(ring => signedArea(ring) > 0 && signedArea(ring) > sliver), holes = rings.filter(ring => signedArea(ring) < 0);
+  const made = outer.map((ring, index) => ({ id: 'cover/water:' + data.manifest.id + ':' + index, source: 'cover', sourceId: 'esa-worldcover-2021', role: 'stream', wide: true, ring, holes: [],
+    flows: wide.flatMap(item => item.flows ?? []), weirs: index ? [] : wide.flatMap(item => item.weirs ?? []) }));
+  for (const hole of holes) made.find(item => insideRing(hole[0], item.ring))?.holes.push(hole);
+  for (const item of made) item.point = interiorPoint(item);
+  data.surface.water = [...water.filter(item => !isWide(item)), ...made];
+  return data;
+}
+
+function insideRing([x, z], ring) {
+  let inside = false;
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, az] = ring[i - 1], [bx, bz] = ring[i];
+    if ((az > z) !== (bz > z) && x < ax + (bx - ax) * (z - az) / (bz - az)) inside = !inside;
+  }
+  return inside;
+}
+
+/** A point inside an area: the middle of the longest run across it along the row through its middle. */
+function interiorPoint({ ring, holes }) {
+  const zs = ring.map(([, z]) => z), z = (Math.min(...zs) + Math.max(...zs)) / 2 + .013, crossings = [];
+  for (const each of [ring, ...holes]) for (let i = 1; i < each.length; i++) {
+    const [ax, az] = each[i - 1], [bx, bz] = each[i];
+    if ((az > z) !== (bz > z)) crossings.push(ax + (bx - ax) * (z - az) / (bz - az));
+  }
+  crossings.sort((p, q) => p - q);
+  let best = [ring[0][0], ring[0][1]], longest = -1;
+  for (let k = 0; k + 1 < crossings.length; k += 2) if (crossings[k + 1] - crossings[k] > longest) [best, longest] = [[(crossings[k] + crossings[k + 1]) / 2, z], crossings[k + 1] - crossings[k]];
+  return best.map(value => Math.round(value * 100) / 100);
+}
+
+const settled = new WeakMap();
+/** The level of each wide water: the low ground of its own shore, carried across it. Each shore point takes the lowest shore ground
+ * within 300 m, and the water between them the average of these weighted by the inverse square of the distance, so a lake lies flat
+ * and a river runs down with its banks without standing above them. Without shore it lies on the middle of its ground.
+ * Within 120 m of the tile's edge it turns to the lowest ground where it crosses the edge, which the tile beyond reads alike. */
+export function wideLevels(data) {
+  if (settled.has(data)) return settled.get(data);
+  const ground = groundSampler(data.elevation), bounds = data.manifest.bounds, made = new Map(), blend = 120;
+  const levels = item => {
+    if (made.has(item)) return made.get(item);
+    const samples = [];
+    for (const [a, b] of edgesOf(item, bounds)) {
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let along = 0; along < length; along += 8) {
+        const x = a[0] + (b[0] - a[0]) * along / length, z = a[1] + (b[1] - a[1]) * along / length;
+        samples.push([x, z, ground(x, z)]);
+      }
+    }
+    let base;
+    if (!samples.length) {
+      const [west, north, east, south] = bounds, heights = [];
+      for (let z = north + 12; z < south; z += 24) for (let x = west + 12; x < east; x += 24) if (insideRing([x, z], item.ring)) heights.push(ground(x, z));
+      const middle = (heights.sort((p, q) => p - q)[heights.length >> 1] ?? data.elevation.waterY) - below;
+      base = () => middle;
+    } else {
+      const low = samples.map(([x, z, y]) => {
+        let least = y;
+        for (const [sx, sz, sy] of samples) if (sy < least && (sx - x) ** 2 + (sz - z) ** 2 < 90000) least = sy;
+        return [x, z, least];
+      });
+      // The average is worked out on a grid 32 m apart over the water from at most 400 of the shore points, and read between its points.
+      const used = low.filter((_, index) => index % Math.ceil(low.length / 400) === 0);
+      const xs = item.ring.map(([x]) => x), zs = item.ring.map(([, z]) => z), west = Math.min(...xs), north = Math.min(...zs), span = 32;
+      const cols = Math.ceil((Math.max(...xs) - west) / span) + 2, rows = Math.ceil((Math.max(...zs) - north) / span) + 2, grid = new Float32Array(cols * rows);
+      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+        const x = west + col * span, z = north + row * span;
+        let sum = 0, weight = 0;
+        for (const [sx, sz, sy] of used) {
+          const w = 1 / ((sx - x) ** 2 + (sz - z) ** 2 + 1);
+          sum += sy * w;
+          weight += w;
+        }
+        grid[row * cols + col] = sum / weight - below;
+      }
+      base = (x, z) => {
+        const u = Math.max(0, Math.min(cols - 1.001, (x - west) / span)), v = Math.max(0, Math.min(rows - 1.001, (z - north) / span)), c = Math.floor(u), r = Math.floor(v), a = u - c, b = v - r;
+        return grid[r * cols + c] * (1 - a) * (1 - b) + grid[r * cols + c + 1] * a * (1 - b) + grid[(r + 1) * cols + c] * (1 - a) * b + grid[(r + 1) * cols + c + 1] * a * b;
+      };
+    }
+    // Where the water crosses each edge of the tile: runs along the edge, each with the lowest ground on it.
+    const crossings = bounds.map((edge, side) => {
+      const axis = side % 2, runs = [];
+      for (const ring of [item.ring, ...item.holes]) for (let i = 1; i < ring.length; i++) {
+        const a = ring[i - 1], b = ring[i];
+        if (Math.abs(a[axis] - edge) < .05 && Math.abs(b[axis] - edge) < .05) runs.push([Math.min(a[1 - axis], b[1 - axis]), Math.max(a[1 - axis], b[1 - axis])]);
+      }
+      runs.sort((p, q) => p[0] - q[0]);
+      const merged = [];
+      for (const run of runs) merged.length && run[0] - merged.at(-1)[1] < .5 ? merged.at(-1)[1] = Math.max(merged.at(-1)[1], run[1]) : merged.push([...run]);
+      return merged.map(([from, to]) => {
+        let least = Infinity;
+        for (let along = from; along <= to + 1e-6; along += Math.max(.5, Math.min(6, (to - from) / 2))) least = Math.min(least, axis ? ground(along, edge) : ground(edge, along));
+        return [from, to, least - below];
+      });
+    });
+    const level = (x, z) => {
+      let side = -1, away = blend;
+      bounds.forEach((edge, index) => { const d = Math.abs((index % 2 ? z : x) - edge); if (d < away && crossings[index].length) [side, away] = [index, d]; });
+      if (side < 0) return base(x, z);
+      const along = side % 2 ? x : z, run = crossings[side].reduce((best, each) => {
+        const gap = Math.max(0, each[0] - along, along - each[1]);
+        return gap < best[1] ? [each, gap] : best;
+      }, [null, Infinity])[0], t = 1 - away / blend, smooth = t * t * (3 - 2 * t);
+      return base(x, z) + (run[2] - base(x, z)) * smooth;
+    };
+    made.set(item, level);
+    return level;
+  };
+  settled.set(data, levels);
+  return levels;
+}

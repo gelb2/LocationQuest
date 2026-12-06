@@ -3,6 +3,7 @@
 import { readJson, sceneFromBytes } from '../mapped/load-scene.js';
 import { paintedTile } from '../mapped/load-tiles.js';
 import { withHalls } from '../mapped/halls.js';
+import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
 import { woodland } from '../mapped/woodland.js';
 import { shapeBuffers, tileShapes } from './tile-shapes.js';
@@ -15,7 +16,8 @@ onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds,
     if (tile) {
       // A tile of the city grid, with what its neighbours stand near its edge. Its ground and building walls are made here too.
       const layers = Object.fromEntries(Object.entries(tile.layers).map(([name, bytes]) => [name, readJson(bytes).data]));
-      const own = withHalls({ manifest: tile.manifest, ...layers, places: { landmarks: [] } });
+      // The wide water is settled as the page settles it, so the ground's water mask meets the water.
+      const own = settleWideWater(withHalls({ manifest: tile.manifest, ...layers, places: { landmarks: [] } }));
       if (replaced) shapes = tileShapes(own, replaced);
       data = paintedTile({ ...own, places: { landmarks } });
     } else {

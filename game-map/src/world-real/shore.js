@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { shoreline } from '../mapped/shoreline.js';
-import { waterLevel } from '../mapped/water-level.js';
+import { isWide, waterLevel, wideLevels } from '../mapped/water-level.js';
 
 export function makeShoreHighlights(data) {
-  const positions=[], uv=[], level=waterLevel(data);
+  const positions=[], uv=[], brook=waterLevel(data), levels=wideLevels(data), owners=new Map(data.surface.water.map(item=>[item.id,item]));
   let along=0;
-  for (const { a, b } of shoreline(data.surface.water, data.manifest.bounds)) {
+  for (const { a, b, id } of shoreline(data.surface.water, data.manifest.bounds)) {
+    const owner=owners.get(id.slice(0,id.lastIndexOf(':',id.lastIndexOf(':')-1))), level=owner&&isWide(owner)?levels(owner):brook;
     const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
     if(length<.45)continue;
     const n=[-dz/length,dx/length];
