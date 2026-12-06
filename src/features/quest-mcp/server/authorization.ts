@@ -9,16 +9,21 @@ import { clientMetadata, ClientMetadataRefused } from './client-metadata'
 export const questReadScope = 'quest:read'
 export const questJoinScope = 'quest:join'
 export const personalScope = 'course:personal'
+/** Accepting a mission and sending its photo from an AI app (user instruction 2026-12-07 "일부러 막지 마"). */
+export const playScope = 'quest:play'
 /** The operator resource takes a token of exactly this and nothing of the participant's. [운영 MCP](../../../../USER-LLM-CANON.md#운영-mcp) */
 export const draftScope = 'cms:draft'
-/** The participant resource takes quest:read, alone or with quest:join and course:personal; nothing else (PRD LQ-02). Written in this order. */
-const participantScopes = [questReadScope, `${questReadScope} ${questJoinScope}`, `${questReadScope} ${personalScope}`,
-  `${questReadScope} ${questJoinScope} ${personalScope}`]
+/** What the participant resource adds to quest:read, in the order a scope is written. */
+const participantExtras = [questJoinScope, personalScope, playScope]
 
-/** The scope as stored and granted, or undefined when it is not one the participant resource takes. */
+/**
+ * The scope as stored and granted: quest:read with any of joining, personal courses and play, in that order; undefined for anything
+ * else (PRD LQ-02).
+ */
 export function participantScope(value: string) {
   const asked = [...new Set(value.split(' ').filter(Boolean))]
-  return participantScopes.find(scope => scope.split(' ').length === asked.length && asked.every(part => scope.split(' ').includes(part)))
+  if (!asked.includes(questReadScope) || asked.some(part => part !== questReadScope && !participantExtras.includes(part))) return undefined
+  return [questReadScope, ...participantExtras.filter(part => asked.includes(part))].join(' ')
 }
 const accessSeconds = 3600
 const refreshSeconds = 30 * 86400
@@ -91,7 +96,7 @@ export function authorizationMetadata(config: McpConfig) {
     code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none'],
     revocation_endpoint_auth_methods_supported: ['none'],
-    scopes_supported: [questReadScope, questJoinScope, personalScope, draftScope],
+    scopes_supported: [questReadScope, questJoinScope, personalScope, playScope, draftScope],
     authorization_response_iss_parameter_supported: true,
     client_id_metadata_document_supported: true,
   }

@@ -53,6 +53,13 @@
 - **ChatGPT의 권한 요청.** ChatGPT는 HTTP 상태가 아니라 도구 결과의 `_meta["mcp/www_authenticate"]`로 다시 연결을 요청한다. 돌아갈 주소가 모두 `chatgpt.com`인 클라이언트가 권한이 모자란 도구를 부르면 200 응답의 오류 결과에 `Bearer resource_metadata=…, scope="…", error="insufficient_scope", error_description="…"`를 담는다. 다른 앱은 403과 `WWW-Authenticate`다. 도구마다 `_meta.securitySchemes`(`oauth2`와 필요한 권한)를 단다. [ChatGPT 인가](https://developers.openai.com/apps-sdk/build/auth)
 - **운영.** 2026-12-07 운영 주소에서 켰다. 실제 AI 앱 계정에서의 시험(6단계)은 사용자가 자기 계정으로 한다. 개인 코스(4단계)는 2026-12-06 사용자가 정했다. 아래 [개인 코스](#개인-코스).
 
+## AI 앱 수락·제출
+
+사용자 지시(2026-12-07): "일부러 막지 마". 참가자 AI 앱이 미션 수락과 사진 제출도 한다. 권한은 `quest:play`(연결 화면·AI 연결 목록의 `미션 수락·사진 제출`)이고, 연결 화면에서 끌 수 있으며 같은 앱을 다시 승인하면 기존 권한에 더해진다. [도구](src/features/quest-mcp/server/play-tools.ts) · [수락](src/entities/quest/server/ai-play.ts) · [마이그레이션 062](db/migrations/062_ai_app_play.sql)
+
+- **`accept_mission`(`courseId`).** 참가한 코스에서 게임의 코스 화면이 지금 보여 줄 제안을 서버가 읽어 게임과 같은 발급 함수로 수락한다(제한 시간이 그때 시작한다). 이미 받은 미션이 있으면 그 미션을 준다. AI 앱은 위치를 보내지 않으므로(ChatGPT의 대략 위치나 대화에 적은 위치도 쓰지 않는다) 새로 받은 미션은 `quest_issues.accepted_without_location`이 참이다. 답은 장소·행동·남은 분과 미션 화면(`url`), 촬영 화면(`cameraUrl`, `/quests/<미션>#camera`), 코스 화면이다. 참가하지 않은 코스는 `NOT_JOINED`, 받을 미션이 없으면 `NO_MISSION`, 발급 중지면 `ISSUANCE_PAUSED`다. 미션 수락과 같은 시간당 상한을 함께 쓴다.
+- **사진.** AI 앱으로 낸 사진은 `quest_submissions.submitted_via`가 `mcp`이고 `mcp_client_id`가 그 앱이다(앱 이름은 `mcp_clients.client_name`). 자동 승인(촬영 지점 15m)은 게임에서 낸 사진(`submitted_via = 'game'`)만 하고, AI 앱·채팅으로 낸 사진은 운영자가 심사한다.
+
 ## 개인 코스
 
 2026-12-06 사용자 결정으로 만든다. 세부는 조정자가 정했다. [PRD LQ-02](PRD.md#첫-시험-범위)

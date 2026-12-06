@@ -93,7 +93,7 @@ GRANT EXECUTE ON FUNCTION
   list_operator_audit(uuid,text,uuid,text,timestamptz,timestamptz,timestamptz,text,integer), lock_quest_operator(uuid,text[]),
   create_quest_program(uuid,uuid,text,boolean), register_quest_participant(uuid,uuid,uuid),
   change_course_availability(uuid,uuid,integer,boolean,text), lock_course_program(uuid), lock_course_sources(uuid[],uuid[],uuid[]),
-  begin_personal_course(uuid,text,bytea,uuid,uuid,text,integer), mcp_live_grants(uuid),
+  begin_personal_course(uuid,text,bytea,uuid,uuid,text,integer), mcp_live_grants(uuid), mark_issue_without_location(uuid,uuid), mark_mcp_submission(uuid,uuid,text),
   receive_source_snapshot(uuid,uuid,jsonb,text,jsonb), decide_place_candidate(uuid,uuid,integer,text,text,text,text),
   source_distance_m(double precision,double precision,double precision,double precision),
   source_names_agree(text,text), source_shape_points(double precision,double precision,jsonb,double precision,double precision),

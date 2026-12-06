@@ -8,7 +8,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 
 const protocol = '2025-11-25'
 const briefTool = 'get_current_quest_brief'
-const participantTools = ['check_plan', 'create_personal_course', 'find_courses', 'find_places', 'get_course', briefTool, 'join_course']
+const participantTools = ['accept_mission', 'check_plan', 'create_personal_course', 'find_courses', 'find_places', 'get_course', briefTool, 'join_course', 'submit_photo']
 
 function httpsUrl(value) {
   const url = new URL(value)
