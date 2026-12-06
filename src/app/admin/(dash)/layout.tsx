@@ -1,5 +1,5 @@
 // 정본: [브라우저 BFF와 응답](../../../../OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답) · [최고관리자 계정](../../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
-// The guard and the shell. Without an operator sign-in verified by the authenticator in the last 30 minutes it sends to /admin/login.
+// The guard and the shell. Without a live operator sign-in (12 hours, username and password) it sends to /admin/login?next=<page>.
 // Each page and API checks the role again; the database functions check it a third time.
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
