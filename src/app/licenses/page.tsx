@@ -45,7 +45,6 @@ const software: { name: string; pkg: string; use: string; license: string }[] = 
   { name: 'Vercel Blob', pkg: '@vercel/blob', use: '사진 저장', license: 'Apache-2.0' },
   { name: 'openid-client', pkg: 'openid-client', use: 'SNS 로그인', license: 'MIT' },
   { name: 'MCP TypeScript SDK', pkg: '@modelcontextprotocol/sdk', use: 'AI 앱 연결', license: 'MIT' },
-  { name: 'qrcode-generator', pkg: 'qrcode-generator', use: 'QR 코드', license: 'MIT' },
   { name: 'Vite', pkg: 'vite', use: '3D 지도 만들기', license: 'MIT' },
   { name: 'TypeScript', pkg: 'typescript', use: '코드 검사와 변환', license: 'Apache-2.0' },
 ]
