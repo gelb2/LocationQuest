@@ -92,10 +92,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         {actor && <Link href="/places/report">장소 제보</Link>}
         {!actor && hosted && <Link href="/account">로그인</Link>}
       </nav>
-      <details className="fine"><summary>지도 자료</summary>
-        <p>국토교통부, 경기도 광주시, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 기여자</a>, <a href="https://esa-worldcover.org/en">© ESA WorldCover 2021</a></p>
-        <p lang="en">Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
-      </details>
       {!actor && webSignInConfig() && hosted && destination && <form method="post" action={'/api/session/start?next=' + encodeURIComponent(destination)}>
         <button className="secondary" type="submit">SNS로 로그인하고 이어가기</button>
       </form>}
