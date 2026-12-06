@@ -75,6 +75,17 @@ export function cue(name: Cue) {
   sound(name, 0, true)
 }
 
+/**
+ * A moment that leaves the page: opening a new page cuts off the sound and the vibration, and the new page has no audio until the
+ * next tap. `leave` runs once both have played.
+ */
+export function cueAndLeave(name: Cue, leave: () => void) {
+  cue(name)
+  const shaking = calm() ? 0 : shakes[name].reduce((sum, part) => sum + part, 0)
+  const playing = ready && soundOn() && context && context.state !== 'closed' && !document.hidden ? ready.length(name) * 1000 : 0
+  window.setTimeout(leave, Math.max(shaking, playing))
+}
+
 /** True the first time this phone meets `key`, so reopening the same result stays quiet. */
 function firstTime(key: string) {
   try {

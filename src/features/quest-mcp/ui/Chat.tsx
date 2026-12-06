@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type
 import { metersBetween } from '@/entities/quest/distance'
 import { roughPosition } from '@/entities/quest/position'
 import { answerOf, requestProblem } from '@/shared/ui/request-problem'
+import { cueAndLeave } from '@/shared/ui/sound'
 import { within } from '@/shared/ui/within'
 
 type Answer = { text: string; structured: Record<string, any> | null; isError: boolean }
@@ -62,7 +63,8 @@ function MissionCard({ runId }: { runId: string }) {
       const response = await fetch('/api/runs/' + runId + '/quests', { method: 'POST', signal: within(15),
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key.current }, body: JSON.stringify({ offerToken: offer.offerToken }) })
       if (!response.ok) return setState({ text: '수락하지 못했습니다. 코스 화면에서 다시 수락하세요.', href: '/runs/' + runId })
-      location.assign('/quests/' + (await response.json()).quest.issueId)
+      const issueId = (await response.json()).quest.issueId
+      cueAndLeave('accept', () => location.assign('/quests/' + issueId))
     } catch (error) {
       setState({ text: requestProblem(error) })
     }
