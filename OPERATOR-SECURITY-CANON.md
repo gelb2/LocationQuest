@@ -24,12 +24,12 @@
 | 운영자 계정 | `operator_accounts`에 아이디(영문 소문자로 시작하는 3~32자, 영문 소문자·숫자·`.`·`_`·`-`), 비밀번호 해시, 봉인한 인증 앱 비밀값, 시도 횟수를 둔다. 계정 ID는 운영 기록의 담당자 열이 가리키는 `accounts`에 있다. 운영자 계정에는 참가자 신원(`participant_web_identities`)이 없어서 참가자 세션·프로그램 참가·순위·도장에 들어가지 않는다. 최고관리자가 운영자 계정 ID를 프로그램 참가자로 등록하면 없는 계정과 같이 거절한다. 역할은 운영자 계정에만 준다(`not_operator`). |
 | 최고관리자 `admin` | 운영 DB 변경을 적용하는 [명령](scripts/apply-migrations.mjs)(`--apply`)이 마이그레이션과 실행 권한 뒤에 `ensure_admin_operator()`로 아이디 `admin` 계정과 `super_admin` 역할을 비밀번호 없이 넣는다. 다시 실행해도 바뀌지 않는다(`최고관리자 admin이 있습니다`). 마이그레이션 파일은 넣지 않아서, 파일만 적용한 빈 DB에는 최고관리자가 없다. 웹 실행 역할은 이 함수를 실행할 수 없다. 비밀번호가 없는 동안은 로그인할 수 없다. 만들기와 역할 부여는 담당자 없음(DB 소유자)과 사유 `최고관리자 admin 백필`로 기록한다. |
 | 비밀번호 명령 | 사용자가 자기 맥에서 `vercel env run -e production -- node scripts/set-operator-password.mjs admin`을 실행한다([명령](scripts/set-operator-password.mjs)). 숨김 입력으로 비밀번호(8~100자)를 두 번 묻고, 같으면 scrypt 해시만 DB 소유자 연결로 `set_operator_password`에 보낸다. 비밀번호는 인수·화면·로그·셸 기록에 남지 않는다. 같은 명령이 다른 아이디의 비밀번호도 정하거나 바꾼다. 바꾸면 그 계정의 운영 로그인을 모두 닫고 `operator_account_audit`에 `password`(DB 소유자, 사유 `DB 소유자의 비밀번호 명령`)로 남긴다. 웹 실행 역할은 이 함수를 실행할 수 없다. 무인 시험은 `--stdin`으로 표준 입력의 두 줄을 읽는다. |
-| 로그인과 추가 인증 | `/admin/login`에서 아이디와 비밀번호를 넣으면(`POST /api/admin/session`) 서버가 아이디마다 5분에 10번을 비교 전에 세고, 넘으면 `429 LOGIN_LIMITED`로 맞는 비밀번호도 거절한다. 통신망마다 한 시간 5,000번, 아이디마다 한 시간 20번의 요청 상한도 적용한다. 없는 아이디와 비밀번호가 아직 없는 계정도 같은 시간이 걸리게 가짜 해시와 비교한다. 맞으면 `__Host-lq-admin` 쿠키(Secure·HttpOnly·SameSite=Lax·Path=/)에 무작위 토큰을 주고 `operator_sessions`에는 SHA-256과 12시간 만료만 둔다. 이어서 같은 화면에서 인증 앱 코드를 넣는다(`POST /api/admin/session/code`). 계정마다 5분에 5번까지 확인하고, 한 번 쓴 30초 구간은 다시 받지 않는다. 코드를 넣은 뒤 30분 동안만 운영 화면과 운영 요청이 열린다. 참가자 로그인은 운영 화면을 열지 않는다. |
+| 로그인과 추가 인증 | `/admin/login`에서 아이디와 비밀번호를 넣으면(`POST /api/admin/session`) 서버가 아이디마다 5분에 10번을 비교 전에 세고, 넘으면 `429 LOGIN_LIMITED`로 맞는 비밀번호도 거절한다. 통신망마다 한 시간 5,000번, 아이디마다 한 시간 20번의 요청 상한도 적용한다. 없는 아이디와 비밀번호가 아직 없는 계정도 같은 시간이 걸리게 가짜 해시와 비교한다. 맞으면 `__Host-lq-admin` 쿠키(Secure·HttpOnly·SameSite=Lax·Path=/)에 무작위 토큰을 주고 `operator_sessions`에는 SHA-256과 12시간 만료만 둔다. 이어서 같은 화면에서 인증 앱 코드를 넣는다(`POST /api/admin/session/code`). 계정마다 5분에 5번까지 확인하고, 한 번 쓴 30초 구간은 다시 받지 않는다. 코드를 넣은 뒤 30분 동안만 운영 화면과 운영 요청이 열린다. 운영 화면의 요청이 401(운영 로그인 없음)이나 403 `OPERATOR_AUTH_REQUIRED`(코드 30분 지남)를 받으면 화면은 `/admin/login?next=<지금 화면>`으로 보내고, 코드를 넣으면 그 화면으로 돌아온다([공용 도우미](src/shared/ui/operator-sign-in.ts)). AI 연결 끊기와 보고서 CSV가 이렇게 한다. 참가자 로그인은 운영 화면을 열지 않는다. |
 | 첫 인증 앱 등록 | 인증 앱이 없는 계정은 비밀번호를 넣은 뒤 같은 화면에서 등록한다. 브라우저가 만든 키를 QR 코드로 보여 주고, 그 키로 만든 6자리가 맞으면 서버 키로 봉인해 저장한다. 등록한 계정은 다시 등록할 수 없다(`409 OPERATOR_ALREADY_ENROLLED`). 역할이 없는 계정은 등록하지 않는다. 비밀번호를 정한 사람이 첫 로그인을 하기 전에 비밀번호를 아는 다른 사람이 먼저 등록할 수 있으므로, 비밀번호를 정하면 바로 첫 로그인을 한다. |
 | 운영자 계정 만들기 | 최고관리자가 `/admin/accounts`의 `운영자 계정 만들기`에 아이디, 역할(하나 이상), 사유를 넣고, 운영자 본인이 그 자리에서 첫 비밀번호를 두 번 넣는다(`POST /api/admin/accounts`). `create_operator_account`가 최고관리자 역할을 다시 확인하고 계정, 역할, 권한 기록(역할마다), 계정 기록을 한 트랜잭션에 쓴다. 같은 아이디가 있으면 `409 USERNAME_TAKEN`이다. 비밀번호를 잊은 운영자는 DB 소유자가 비밀번호 명령으로 다시 정한다. |
-| 권한 부여·철회 | `/admin/accounts`의 운영자 계정 목록에서 계정을 골라 역할을 고르고 사유를 적는다. 고르기 전에는 본인 계정을 `내 계정`으로 보여 준다. 요청에는 대상의 권한 판본이 들어가고, 화면을 연 뒤 다른 사람이 바꿨으면 충돌을 돌려준다. 권한 변경과 감사 기록(담당자·대상·역할·부여 여부·판본·사유·시각)은 한 트랜잭션이라 기록을 쓰지 못하면 권한도 바뀌지 않는다. 화면은 계정마다 최근 권한 변경 25건과 계정 기록을 담당자 아이디와 함께 보여 준다. |
-| 인증 앱 해제 | 최고관리자가 `/admin/accounts`에서 다른 운영자의 인증 앱 등록을 사유와 함께 해제한다. 요청에는 대상의 권한 판본이 들어가고, 해제는 판본을 올린다. 같은 트랜잭션에서 봉인한 비밀값을 지우고, 그 계정의 운영 로그인을 모두 닫고, 기록(담당자·대상·판본·사유·시각)을 남긴다. 해제된 운영자는 다음 로그인에서 비밀번호를 넣은 뒤 새 인증 앱을 등록한다. 본인의 인증 앱은 해제할 수 없다. 최고관리자가 한 명뿐이면 DB 소유자가 비밀번호 명령을 실행한 뒤 소유자 연결에서 `UPDATE operator_accounts SET totp_sealed = NULL WHERE username = '<아이디>'`로 등록을 지운다. |
-| 기존 권한 옮기기 | 마이그레이션 055는 참가자 계정이 가진 역할을 새 운영자 계정으로 옮긴다. 아이디는 닉네임이 아이디 규칙에 맞고 비어 있으면 그 닉네임(소문자), 아니면 `op-<예전 계정 ID 앞 8자리>`다. 비밀번호 해시도 옮겨 같은 비밀번호로 `/admin/login`에 로그인한다. 인증 앱 비밀값은 예전 계정 ID에 묶여 봉인돼 있어 옮기지 않고, 첫 로그인에서 다시 등록한다. 두 계정의 역할 변경을 `operator_role_audit`에 남기고(DB 소유자), 새 계정에 `moved`를 기록한다. 참가자 계정의 참가 기록은 그대로다. |
+| 권한 부여·철회 | `/admin/accounts`의 운영자 계정 목록에서 계정을 골라 역할을 고르고 사유를 적는다. 고르기 전에는 본인 계정을 `내 계정`으로 보여 준다. 요청에는 대상의 권한 판본이 들어가고, 화면을 연 뒤 다른 사람이 바꿨으면 충돌을 돌려준다. 권한 변경과 감사 기록(담당자·대상·역할·부여 여부·판본·사유·시각)은 한 트랜잭션이라 기록을 쓰지 못하면 권한도 바뀌지 않는다. 화면은 계정마다 최근 권한 변경 25건과 계정 기록을 담당자 아이디와 함께 보여 준다. 지금 주지 않는 역할(055가 참가자 계정에서 함께 옮긴 `reward_admin`)은 목록과 계정에 `<역할>(예전 역할)`로 보이고 철회만 한다. 부여 요청은 `400 INVALID_ROLE_CHANGE`다. [후속 마이그레이션](db/migrations/056_operator_account_followups.sql) |
+| 인증 앱 해제 | 최고관리자가 `/admin/accounts`에서 다른 운영자의 인증 앱 등록을 사유와 함께 해제한다. 요청에는 대상의 권한 판본이 들어가고, 해제는 판본을 올린다. 같은 트랜잭션에서 봉인한 비밀값을 지우고, 그 계정의 운영 로그인을 모두 닫고, 기록(담당자·대상·판본·사유·시각)을 남긴다. 해제된 운영자는 다음 로그인에서 비밀번호를 넣은 뒤 새 인증 앱을 등록한다. 본인의 인증 앱은 해제할 수 없다. 최고관리자가 한 명뿐이면 DB 소유자가 자기 맥에서 `vercel env run -e production -- node scripts/reset-operator-authenticator.mjs <아이디>`를 실행한다([명령](scripts/reset-operator-authenticator.mjs)). `remove_operator_authenticator`가 한 트랜잭션에서 판본을 올리고 봉인한 비밀값을 지우고 그 계정의 운영 로그인을 닫고, `operator_enrollment_audit`에 담당자 없음(DB 소유자)과 사유 `DB 소유자의 인증 앱 해제 명령`으로 남긴다. 웹 실행 역할은 이 함수를 실행할 수 없다. 비밀번호도 잊었으면 먼저 비밀번호 명령으로 정한다. 최고관리자를 두 명 이상 두면 이 명령 없이 서로 해제한다. |
+| 기존 권한 옮기기 | 마이그레이션 055는 참가자 계정이 가진 역할을 새 운영자 계정으로 옮긴다. 아이디는 닉네임이 아이디 규칙에 맞고 비어 있으면 그 닉네임(소문자), 아니면 `op-<예전 계정 ID 앞 8자리>`다. 비밀번호 해시도 옮겨 같은 비밀번호로 `/admin/login`에 로그인한다. 인증 앱 비밀값은 예전 계정 ID에 묶여 봉인돼 있어 옮기지 않고, 첫 로그인에서 다시 등록한다. 두 계정의 역할 변경을 `operator_role_audit`에 남기고(DB 소유자), 새 계정에 `moved`를 기록한다. 참가자 계정의 참가 기록은 그대로다. 옮긴 계정에 비밀번호가 없으면(닉네임 없는 익명 계정이거나 해시 형식이 다름) 로그인할 수 없다. 처리는 [옮겨 온 계정](#옮겨-온-계정)에 있다. 055 이전 백업에 055를 다시 적용할 때는 [아이디 충돌 확인](#055-이전-백업을-복원할-때)을 먼저 한다. |
 | 마지막 최고관리자 | 최고관리자가 한 명뿐이면 그 사람의 `super_admin`을 거둘 수 없다. 모든 권한 변경이 같은 잠금을 잡아 동시에 두 요청이 와도 한 명은 남는다. |
 | 권한 확인 | 요청마다 DB의 현재 역할을 읽는다. 브라우저가 보낸 역할을 쓰지 않는다. 철회하면 다음 요청부터 거절한다. |
 | 기록 | 운영자가 연 화면마다 계정·화면·접속 주소·시각을 남기고 1년 뒤 지운다. 운영자 계정의 로그인 실패(비밀번호 틀림, 인증 앱 코드 틀림, 시도 상한 넘김)도 1년 남긴다. 계정 기록, 권한 변경과 인증 앱 기록은 지우지 않는다. 웹 실행 역할은 세 변경 기록을 읽기만 하고, 화면 열기와 로그인 실패는 [변경·접속 기록](#변경접속-기록)의 함수로만 읽는다. 비밀번호 해시·인증 앱 비밀값·세션 토큰 열은 읽지 못한다. |
@@ -37,6 +37,27 @@
 참가자 로그인(닉네임·SNS), 만료된 추가 인증, MCP 토큰에는 운영 권한을 열지 않는다. 2026-12-06부터 OpenID Connect 운영 로그인(`LOCATIONQUEST_OPERATOR_OIDC_ACR`)은 쓰지 않는다. 운영 MCP 토큰은 예외로 초안 미리보기와 저장만 연다. [운영 MCP 초안 계약](#운영-mcp-초안-계약) 로컬 시험은 기존 루프백 세션을 사용한다. [OpenID Connect Core 인증 요청·ID 토큰](https://openid.net/specs/openid-connect-core-1_0.html) · [OWASP 권한 검사](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
 
 Candidate는 관리자를 공개 사이트와 분리된 `/admin` 셸과 별도 `admins` 표(아이디·비밀번호 해시), 별도 로그인(`/admin/login`)으로 둔다. LocationQuest도 이 구조를 따른다. 다만 Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권한을 갖고, 아무 관리자나 계정을 만들고 지우며, 추가 인증이 없다. LocationQuest는 역할, 최고관리자만 하는 계정 만들기, 인증 앱 추가 인증을 유지한다. [Candidate 조사 1.1](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#1-cms와-최고관리자-계정) [Candidate 진단](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#1-cms와-최고관리자-계정)
+
+### 옮겨 온 계정
+
+055가 참가자 계정에서 옮긴 운영자 계정은 닉네임이나 `op-<예전 계정 ID 앞 8자리>`를 아이디로 쓴다. 비밀번호가 옮겨 오지 않은 계정은 로그인할 수 없고 역할만 남는다. 2026-12-06 운영 DB의 `op-e0ec472a`(장소 관리자·퀘스트 게시자)가 그렇다. [코스 등록 명령](scripts/register-area-course.mjs)은 장소 관리자·퀘스트 게시자 역할을 함께 가진 계정을 등록 계정으로 고르므로 지금은 이 계정이 그 일을 한다. 사람이 이 역할로 일하려면 최고관리자가 그 사람의 운영자 계정을 새로 만들어 역할을 준다. 등록 명령이 쓸 다른 계정을 정한 뒤에는 최고관리자가 `계정·권한`에서 이 계정의 역할을 모두 철회한다. 계정과 기록은 지우지 않는다. 로그인이 필요하면 DB 소유자가 비밀번호 명령으로 그 아이디의 비밀번호를 정한다.
+
+### 055 이전 백업을 복원할 때
+
+055는 역할을 가진 참가자 계정마다 운영자 계정을 만들고, 닉네임이 아이디 규칙에 맞지 않거나 이미 쓰였으면 `op-<계정 ID 앞 8자리>`로 짓는다. 역할을 가진 다른 참가자의 닉네임이 그 이름과 같거나 두 계정의 앞 8자리가 같으면 아이디가 겹쳐 055 전체와 그 뒤 파일이 되돌아간다. 운영 DB는 2026-12-06 055를 이미 적용했다. 055를 적용하기 전에 받은 백업을 새 DB에 복원했으면 마이그레이션을 적용하기 전에 소유자 연결에서 아래를 실행한다.
+
+```sql
+-- 055 아이디 충돌 확인: 행이 없으면 마이그레이션을 적용한다
+WITH holders AS (
+  SELECT DISTINCT r.account_id, 'op-' || left(replace(r.account_id::text, '-', ''), 8) AS generated FROM account_roles r
+)
+SELECT h.account_id, h.generated FROM holders h
+WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.generated = h.generated)
+   OR EXISTS (SELECT 1 FROM holders o JOIN account_credentials c ON c.account_id = o.account_id
+              WHERE o.account_id <> h.account_id AND lower(c.nickname) = h.generated);
+```
+
+행이 나오면 그 계정의 역할을 지운 뒤(`DELETE FROM account_roles WHERE account_id = '<나온 계정 ID>'`) 마이그레이션을 적용하고, 최고관리자가 그 사람의 운영자 계정을 `운영자 계정 만들기`로 새로 만든다. [마이그레이션 시험](verification/check_operator_accounts.py)이 일회용 DB에서 이 충돌로 055가 멈추는 것, 위 조회가 그 계정을 찾는 것, 그 계정의 역할을 지우면 055가 들어가는 것을 본다.
 
 ## 운영 첫 화면
 
@@ -66,7 +87,7 @@ Candidate는 관리자를 공개 사이트와 분리된 `/admin` 셸과 별도 `
 | --- | --- | --- |
 | 운영자 계정 | `operator_account_audit` | 대상 아이디, 계정 만듦·비밀번호 명령·참가자 계정에서 권한 옮김, 사유, 담당자(백필·명령·옮기기는 DB 소유자) |
 | 권한 | `operator_role_audit` | 대상, 역할, 부여·철회, 사유, 담당자(백필·옮기기는 DB 소유자) |
-| 인증 앱 | `operator_enrollment_audit` | 대상, 등록 해제(2026-12-06 전 기록은 등록 코드 발급도), 사유, 담당자 |
+| 인증 앱 | `operator_enrollment_audit` | 대상, 등록 해제(2026-12-06 전 기록은 등록 코드 발급도), 사유, 담당자(인증 앱 해제 명령은 DB 소유자) |
 | 장소 발급 | `place_availability_audit` | 장소, 새 발급 일시 중지·재개, 사유, 담당자 |
 | 코스 발급 | `course_availability_audit` | 코스, 새 발급 중지·재개, 사유, 담당자 |
 | 코스 게시 · 초안 폐기 | 게시하거나 폐기한 코스 초안 | 코스, 담당자, 시각 |
@@ -77,7 +98,7 @@ Candidate는 관리자를 공개 사이트와 분리된 `/admin` 셸과 별도 `
 | 화면 열기 | `operator_access` | 운영 화면 주소, 접속 주소, 계정 |
 | 로그인 실패 | `operator_auth_failures` | 운영자 계정의 비밀번호 틀림, 인증 앱 코드 틀림, 시도 상한 넘김(2026-12-06 전 기록은 등록 코드 틀림도)과 접속 주소 해시 앞 8자리 |
 
-웹 실행 역할은 `operator_access`와 `operator_auth_failures`를 직접 읽거나 고치지 못한다. 최고관리자에게만 행을 돌려주는 `list_operator_audit` 함수로 읽고, 로그인 실패는 `record_operator_auth_failure` 함수로만 남긴다. 이 함수는 운영자 계정이 아니고 운영 역할도 없는 계정의 실패를 남기지 않고, 기록할 때 1년 지난 행을 지운다. 이름은 `account_name`이 운영자 아이디를, 예전 기록이면 참가자 닉네임을 돌려준다. 접속 주소는 서버 키로 해시해 저장한다.
+웹 실행 역할은 `operator_access`와 `operator_auth_failures`를 직접 읽거나 고치지 못한다. 최고관리자에게만 행을 돌려주는 `list_operator_audit` 함수로 읽고, 로그인 실패는 `record_operator_auth_failure` 함수로만 남긴다. 이 함수는 운영자 계정이 아니고 운영 역할도 없는 계정의 실패를 남기지 않고, 기록할 때 1년 지난 행을 지운다. 이름은 `account_name`이 운영자 아이디를, 055 전에 운영 역할을 가졌던 참가자 계정이면 `참가자 <닉네임>`을 돌려준다. 055가 닉네임을 아이디로 쓴 운영자 계정과 그 예전 참가자 계정이 기록에 같은 이름으로 나란히 보였기 때문이다. 접속 주소는 서버 키로 해시해 저장한다.
 
 ## 운영 점검
 
@@ -95,7 +116,7 @@ Candidate는 관리자를 공개 사이트와 분리된 `/admin` 셸과 별도 `
 | `LOCATIONQUEST_OPERATOR_KEY`, `LOCATIONQUEST_OFFER_KEY` | base64url 43자(32바이트)다. |
 | 사업자 정보와 약관 공개 `LOCATIONQUEST_LEGAL_PAGES` | 여섯 이름이 모두 있고 공개 설정이 `on`이다. 하나라도 아니면 처리방침·위치 약관이 닫혀 참가자에게 동의를 묻지 않고 위치를 확인하므로, 법률 검토 뒤 채우라고 적는다. 최고관리자 첫 화면도 이 줄로 가는 링크와 함께 알린다. [사용자가 할 일](PRIVACY-CANON.md#사용자가-할-일) |
 | SNS 로그인 | 참가자 SNS 로그인의 네 이름이 모두 있다. 모두 없으면 `참고`, 일부만 있으면 `확인 필요`다. 운영자는 SNS로 로그인하지 않는다. |
-| 로컬 시험 전용 설정 | `LOCATIONQUEST_LOCAL_`·`LOCATIONQUEST_MCP`로 시작하는 이름이 없다. |
+| 로컬 시험 전용 설정 | `LOCATIONQUEST_LOCAL_`·`LOCATIONQUEST_MCP_`로 시작하는 이름이 없다. 운영에서 MCP를 켜는 `LOCATIONQUEST_MCP=on`은 세지 않는다. |
 
 ## 운영 목록
 
@@ -110,7 +131,7 @@ Candidate는 관리자를 공개 사이트와 분리된 `/admin` 셸과 별도 `
 1. 편집자는 등록된 프로그램에서 코스 초안을 연다. 한 초안에서 정해진 행동 양식, 현재 공개 장소·검수 입구·상품과 시간 제한으로 미션을 추가·수정·삭제한다. 발급 전에 미리보기에서 실제 안내문·제한 시간·중복과 장소 근거를 확인한다.
 2. 초안은 판본을 올려 저장한다. 이미 바뀐 초안을 수정·폐기하면 충돌을 보여 준다. 폐기에는 시각과 담당자를 저장한다. 검색·목록은 건수와 요청 크기를 제한한다.
 3. 게시자는 확인한 초안 판본과 미리보기 해시로 게시한다. 서버는 게시 트랜잭션에서 원천 장소·입구·관측, 역할, 판본과 해시를 다시 확인한다. 편집 또는 장소 변경이 먼저 처리되면 다시 미리 본 뒤 게시한다. 과정은 기존 코스 등록의 중복·문구 규칙을 재사용한다. [코스 작성 정본](QUEST-COURSE-CANON.md)
-4. 초안 화면 맨 위에 `게시 준비 완료` 또는 `보완할 것 N개`와 미션별 이유를 보여 준다. 이유는 장소 없음, 장소 새 발급 중지, 폐점·병합, 장소 판본이 바뀜, 코스 지역과 다른 장소, 검수하지 않은 입구, 입구에 표지 대상이 여러 개, 상품 가격 관측이 없거나 기한이 지남, 특징 미션의 특징이 그 장소에 없음·양식이 쓰는 중인 판본이 아니거나 특징에 맞지 않음·현장 확인 전, 앞 미션과 같은 미션이다. 목록이 비면 게시 트랜잭션과 같은 검증을 한 번 더 돌리고, 거기서 나온 거절도 목록에 넣는다. 미리보기와 게시는 같은 목록으로 거절한다(`COURSE_INPUT_REJECTED`와 `blockers`). 이 검증기는 [미션 명세 검증기](src/entities/quest/server/course/mission-spec.ts) 하나이고 CMS 초안 화면·미리보기·게시와 운영 MCP의 `preview_draft`가 함께 쓴다. 초안은 출처 `origin`(CMS 양식 `manual`, 원천 후보 `rule`, 운영 MCP `assist-mcp`)과 MCP 클라이언트 이름을 만들 때 저장하고 초안 화면에 보여 준다. 웹 실행 역할은 출처를 고치지 못한다. 출처를 남기기 전의 초안은 빈 값이다. [출처 마이그레이션](db/migrations/043_draft_origin.sql)
+4. 초안 화면 맨 위에 `게시 준비 완료` 또는 `보완할 것 N개`와 미션별 이유를 보여 준다. 이유는 장소 없음, 장소 새 발급 중지, 폐점·병합, 장소 판본이 바뀜, 코스 지역과 다른 장소, 검수하지 않은 입구, 입구에 표지 대상이 여러 개, 상품 가격 관측이 없거나 기한이 지남, 특징 미션의 특징이 그 장소에 없음·양식이 쓰는 중인 판본이 아니거나 특징에 맞지 않음·현장 확인 전, 앞 미션과 같은 미션이다. 목록이 비면 게시 트랜잭션과 같은 검증을 한 번 더 돌리고, 거기서 나온 거절도 목록에 넣는다. 초안을 저장하면 화면이 저장한 판본으로 이 목록과 저장 이력을 다시 읽는다. 미리보기와 게시는 같은 목록으로 거절한다(`COURSE_INPUT_REJECTED`와 `blockers`). 이 검증기는 [미션 명세 검증기](src/entities/quest/server/course/mission-spec.ts) 하나이고 CMS 초안 화면·미리보기·게시와 운영 MCP의 `preview_draft`가 함께 쓴다. 초안은 출처 `origin`(CMS 양식 `manual`, 원천 후보 `rule`, 운영 MCP `assist-mcp`)과 MCP 클라이언트 이름을 만들 때 저장하고 초안 화면에 보여 준다. 웹 실행 역할은 출처를 고치지 못한다. 출처를 남기기 전의 초안은 빈 값이다. [출처 마이그레이션](db/migrations/043_draft_origin.sql)
 5. 초안을 만들거나 저장·게시·폐기할 때마다 DB 트리거가 같은 트랜잭션에서 판본·상태·제목·미션·담당자·시각을 `quest_course_draft_revisions`에 남긴다. 초안 화면과 `GET /api/admin/quest-drafts/{id}/revisions`는 최근 100개를 보여 준다. 웹 실행 역할은 이 표를 읽기만 한다. [초안 판본 마이그레이션](db/migrations/041_draft_revisions.sql)
 6. 초안이나 장소 양식을 저장하지 못하면(추가 인증 만료, 권한, 판본 충돌, 연결 실패) 입력을 그 탭의 `sessionStorage`에 둔다. 키는 이 로그인의 이름(세션 해시를 서버 키로 다시 해시한 값), 대상, 저장한 판본이다. 같은 대상을 다시 열면 `입력 복원`과 `버리기`를 보여 주고, 저장하면 지운다. 다른 탭은 보지 못한다. 로그아웃 단추를 누르면 그 탭의 보존 입력을 모두 지운다. 다른 탭에 남은 입력은 다시 로그인하면 이름이 바뀌어 복원하지 않고, 편집 화면을 열 때 이전 로그인과 이전 판본의 입력을 지운다. [입력 보존](src/shared/ui/kept-input.ts) · [로그아웃 단추](src/shared/ui/SignOutForm.tsx)
 7. 게시한 정의와 발급은 보존한다. 수정은 새 초안과 새 게시 판본으로 반영한다. 게시 중지는 새 제안과 새 수락부터 적용한다. 중지 뒤에도 기존 발급을 조회하고 기한 안에 사진을 접수할 수 있다. 새 수락과 게시 중지의 경쟁을 DB에서 순서대로 처리한다.
@@ -119,7 +140,7 @@ Candidate는 관리자를 공개 사이트와 분리된 `/admin` 셸과 별도 `
 
 원천 자료에서 공개한 장소로 초안을 만드는 방법은 [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md#코스-초안)에 있다. 그렇게 만든 초안도 위 순서로 미리 보고 게시한다.
 
-`/admin/quests`는 최근 초안·게시 코스와 새 초안 입력을 제공한다. 초안 화면은 선택한 지역의 공개 장소와 검수 입구·상품 목록을 보여 준다. 입구에 대해 기존에 검수한 표지 대상이 한 개면 그 ID를 재사용한다. 기존 매핑이 없으면 해당 입구 ID를 쓴다. 서로 다른 대표 표지 대상이 여러 개면 이 양식으로 게시하지 않고 검수 결과를 바로잡는다. 상품은 자체 ID를 사용한다. 게시한 코스의 중지와 재개는 상태 판본·담당자·시각·사유를 저장한다. [두 트랜잭션의 행 잠금](https://www.postgresql.org/docs/16/explicit-locking.html#LOCKING-ROWS)
+`/admin/quests`는 최근 초안·게시 코스와 새 초안 입력을 제공한다. 초안 화면은 선택한 지역의 공개 장소와 검수 입구·상품 목록을 보여 준다. 입구에 대해 기존에 검수한 표지 대상이 한 개면 그 ID를 재사용한다. 기존 매핑이 없으면 해당 입구 ID를 쓴다. 서로 다른 대표 표지 대상이 여러 개면 이 양식으로 게시하지 않고 검수 결과를 바로잡는다. 상품은 자체 ID를 사용한다. 게시한 코스의 중지와 재개는 상태 판본·담당자·시각·사유를 저장한다. [두 트랜잭션의 행 잠금](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-ROWS)
 
 ### 운영 MCP 초안 계약
 
@@ -176,7 +197,7 @@ server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 �
 | 화면 오류 | 기간의 종류별 횟수 상위 5개. 오류 기록은 계정과 연결하지 않아 프로그램을 가리지 않은 전체 수다. |
 
 - 계정 ID, 닉네임, 좌표, 촬영 거리는 화면과 CSV에 넣지 않는다.
-- `CSV 내려받기`는 같은 집계를 UTF-8(BOM)·CRLF로 준다(`GET /api/admin/reports/program?programId&from&to&format=csv`). `=`, `+`, `-`, `@`, 탭, 줄바꿈으로 시작하는 칸은 앞에 `'`를 붙여 표 계산기가 식으로 실행하지 않게 한다. 내려받기는 운영자 화면 기록(`operator_access`)에 프로그램과 기간과 함께 남는다.
+- `CSV 내려받기`는 같은 집계를 UTF-8(BOM)·CRLF로 준다(`GET /api/admin/reports/program?programId&from&to&format=csv`). `=`, `+`, `-`, `@`, 탭, 줄바꿈으로 시작하는 칸은 앞에 `'`를 붙여 표 계산기가 식으로 실행하지 않게 한다. 내려받기는 운영자 화면 기록(`operator_access`)에 프로그램과 기간과 함께 남는다. 화면은 파일을 먼저 받아 보고, 추가 인증이 끝났으면 오류를 파일로 저장하지 않고 운영 로그인으로 보낸 뒤 같은 보고서로 돌아온다.
 - 읽기만 한다. 발급·판정·상태 쓰기가 없다.
 
 ## 초대 코드
@@ -197,7 +218,7 @@ server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 �
 
 운영 HTML의 Referrer 정책은 `same-origin`이다. `no-referrer`에서는 브라우저가 같은 출처의 폼 요청에도 `Origin: null`을 보내 운영 로그인이 거절된다. 다른 출처에는 운영 주소를 보내지 않는다. [Fetch 명세의 Origin 헤더](https://fetch.spec.whatwg.org/#origin-header)
 
-운영 HTML은 응답마다 난수 nonce를 발급한다. 참가자 화면 가운데 요청마다 그리는 화면도 같은 방식을 쓰고 본인 화면의 카메라와 위치만 허용한다. 세션 없는 방문자의 첫 화면은 미리 만들어 모두에게 같은 HTML을 보내므로 nonce 대신 같은 출처와 인라인 스크립트를 허용하고 나머지 정책은 같다. 이 화면에는 요청에서 온 값이 들어가지 않는다. [방문자 첫 화면](INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면) 서버 렌더가 Next.js 초기 스크립트에 그 값을 전달하고 브라우저에 같은 정책을 보낸다. 운영 HTML에서 외부 프레임, 타 출처로 보내는 화면 요청, 카메라·마이크·위치 사용을 막는다. 운영 API에는 스크립트 실행을 허용하지 않는다. 변경 요청은 Origin과 Host를 먼저 검증한다. 브라우저가 `Sec-Fetch-Site`를 보내면 `same-origin`만 허용한다. 운영 로그인에서 승인한 인가 서버로 이동하는 동선은 유지한다. [Next.js CSP 설정](https://nextjs.org/docs/app/guides/content-security-policy) · [OWASP 출처 확인](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+운영 HTML은 응답마다 난수 nonce를 발급한다. 참가자 화면 가운데 요청마다 그리는 화면도 같은 방식을 쓰고 본인 화면의 카메라와 위치만 허용한다. 세션 없는 방문자의 첫 화면은 미리 만들어 모두에게 같은 HTML을 보내므로 nonce 대신 같은 출처와 인라인 스크립트를 허용하고 나머지 정책은 같다. 이 화면에는 요청에서 온 값이 들어가지 않는다. [방문자 첫 화면](INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면) 서버 렌더가 Next.js 초기 스크립트에 그 값을 전달하고 브라우저에 같은 정책을 보낸다. 운영 HTML에서 외부 프레임, 타 출처로 보내는 화면 요청, 카메라·마이크·위치 사용을 막는다. 운영 API에는 스크립트 실행을 허용하지 않는다. 변경 요청은 Origin과 Host를 먼저 검증한다. 브라우저가 `Sec-Fetch-Site`를 보내면 `same-origin`만 허용한다. 운영 MCP 연결 화면(`/admin/connect`)은 승인한 뒤 AI 앱의 돌아갈 주소로 화면을 옮긴다(`location.assign`). [Next.js CSP 설정](https://nextjs.org/docs/app/guides/content-security-policy) · [OWASP 출처 확인](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 
 모든 응답은 [`next.config.mjs`](next.config.mjs)에서 아래 헤더를 받는다. 같은 이름의 헤더는 뒤에 적은 경로가 앞의 것을 바꾼다.
 
@@ -223,13 +244,13 @@ server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 �
 | 휴대폰 점검 `/check` | 없음 | `점검 시작`: 카메라, 위치 |
 | 순위, 내 기록, 저장된 내 정보, 처리방침, 위치 약관 | 없음 | |
 
-카메라는 미션과 휴대폰 점검 두 화면만 쓴다. 위치는 참가 동선(첫 화면→코스→미션) 전체가 쓰므로 모든 참가자 화면에 둔다. 2026-12-06 product가 두 화면으로 가는 링크와 이동(`ButtonLink`·목록 링크는 `<a href>`, 미션 수락 뒤는 `location.assign`, [카메라 화면 판정](src/shared/ui/camera-page.ts))을 문서를 새로 여는 이동으로 바꿔 배포한 뒤, server가 [응답 헤더](next.config.mjs)에서 두 경로만 `camera=(self)`로 두고 나머지 참가자 화면을 `camera=()`로 바꿨다. 로그인 뒤 돌아가는 곳이 두 화면이면 [로그인 양식](src/features/anonymous-account/ui/AccountForm.tsx)도 화면을 새로 연다. 새 링크나 이동이 앱 안에서 두 화면으로 가면 그 화면의 카메라가 막히므로 같은 판정을 쓴다. 장소 화면(`/admin/places/…`)이 같은 방식으로 위치와 카메라를 연다. 촬영 지점을 현장에서 넣고, 장소 특징을 [현장 확인](SOURCE-PIPELINE-CANON.md#현장-확인)하는 사진을 찍기 때문이다. 다른 운영 화면에서 그 화면으로 가는 링크(운영 메뉴, 오늘 할 일, 변경·접속 기록, 현장 결과, 원천 후보)는 문서를 새로 연다.
+카메라는 미션과 휴대폰 점검 두 화면만 쓴다. 위치는 참가 동선(첫 화면→코스→미션) 전체가 쓰므로 모든 참가자 화면에 둔다. 2026-12-06 product가 두 화면으로 가는 링크와 이동(`ButtonLink`·목록 링크는 `<a href>`, 미션 수락 뒤는 `location.assign`, [카메라 화면 판정](src/shared/ui/camera-page.ts))을 문서를 새로 여는 이동으로 바꿔 배포한 뒤, server가 [응답 헤더](next.config.mjs)에서 두 경로만 `camera=(self)`로 두고 나머지 참가자 화면을 `camera=()`로 바꿨다. 로그인 뒤 돌아가는 곳이 두 화면이면 [로그인 양식](src/features/anonymous-account/ui/AccountForm.tsx)도 화면을 새로 연다. 새 링크나 이동이 앱 안에서 두 화면으로 가면 그 화면의 카메라가 막히므로 같은 판정을 쓴다. 장소 화면(`/admin/places/…`)이 같은 방식으로 위치와 카메라를 연다. 촬영 지점을 현장에서 넣고, 장소 특징을 [현장 확인](SOURCE-PIPELINE-CANON.md#현장-확인)하는 사진을 찍기 때문이다. 다른 운영 화면에서 그 화면으로 가는 링크(운영 메뉴, 오늘 할 일, 변경·접속 기록, 현장 결과, 원천 후보, 제보 심사의 `장소 관리`)는 문서를 새로 연다. 제보 판정을 저장하면 `제보 심사` 목록으로 돌아간다.
 
 참가자 세션 쿠키 `__Host-lq-session`, 로그인 확인 쿠키 `__Host-lq-signin`, 운영자 세션 쿠키 `__Host-lq-admin`은 `Secure; HttpOnly; SameSite=Lax; Path=/`이고 도메인을 정하지 않는다. 운영 화면과 운영 API는 `__Host-lq-admin`만 읽고, 참가자 화면과 참가자 API는 `__Host-lq-session`만 읽는다. 로컬 시험 로그인 `lq_session`은 루프백에서만 켜지고 `SameSite=Strict`다. [응답 검사](verification/check_operator_headers.py)는 세션 없는 웹 주소의 다른 화면 13개에 방문자 표시 헤더를 위조해 보내도 응답마다 nonce를 쓰고 인라인 스크립트를 허용하지 않는지 확인한다.
 
 ## DB 연결과 운영 출시
 
-웹 BFF, 사진 검사기, 마이그레이션·복구는 각각 자격을 쓴다. BFF와 검사기는 DB 객체를 소유하거나 역할을 만들 권한을 갖지 않는다. 감사 기록과 운영 권한의 직접 변경은 막고 권한·판본을 검사하는 함수에 허용한다. `SECURITY DEFINER`를 쓰는 함수는 검증된 스키마만 검색하고 `PUBLIC` 실행 권한을 제거한다. 앱 서버는 저장 과정에 필요한 쿼리만 쓰고, 참가자와 운영자 범위는 BFF와 DB의 저장 프로시저에서 확인한다. 커넥션 풀과 트랜잭션 경계를 유지하며 권한 검사에서 세션당 상시 쓰기나 타이머를 만들지 않는다. [PostgreSQL 권한](https://www.postgresql.org/docs/16/ddl-priv.html) · [PostgreSQL 함수 보안](https://www.postgresql.org/docs/16/sql-createfunction.html)
+웹 BFF, 사진 검사기, 마이그레이션·복구는 각각 자격을 쓴다. BFF와 검사기는 DB 객체를 소유하거나 역할을 만들 권한을 갖지 않는다. 감사 기록과 운영 권한의 직접 변경은 막고 권한·판본을 검사하는 함수에 허용한다. `SECURITY DEFINER`를 쓰는 함수는 검증된 스키마만 검색하고 `PUBLIC` 실행 권한을 제거한다. 앱 서버는 저장 과정에 필요한 쿼리만 쓰고, 참가자와 운영자 범위는 BFF와 DB의 저장 프로시저에서 확인한다. 커넥션 풀과 트랜잭션 경계를 유지하며 권한 검사에서 세션당 상시 쓰기나 타이머를 만들지 않는다. [PostgreSQL 권한](https://www.postgresql.org/docs/18/ddl-priv.html) · [PostgreSQL 함수 보안](https://www.postgresql.org/docs/18/sql-createfunction.html)
 
 운영 DB에는 소유자 직접 연결로 드리즐 마이그레이션과 `db/runtime-grants.sql`을 같은 실행에서 적용한다. 운영은 조정자의 맥에서 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <판본>`이고, 로컬은 `npm run db:migrate`다. 로컬 일회용 DB에서는 `psql -v lq_web_role=… -v lq_worker_role=… -f db/runtime-grants.sql`로 실행 권한을 적용한다. [운영 DB 마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) 해당 역할은 미리 SQL로 만들며, DB 소유권·역할 관리·`BYPASSRLS`·다른 역할 멤버십이 있는 자격을 배정하지 않는다. Neon 콘솔 기본 역할은 `neon_superuser` 권한을 받으므로 런타임 자격에 사용하지 않는다. 서버의 `DATABASE_URL`은 웹 BFF에, `LOCATIONQUEST_EVIDENCE_DATABASE_URL`은 사진 검사기에 서버 환경으로 주입한다. SQL 등록·백업·복원은 별도 소유자 세션에서만 진행한다. [Neon 역할 관리](https://neon.com/docs/manage/roles)
 
@@ -237,7 +258,7 @@ server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 �
 
 운영자가 연 화면마다 계정, 화면 주소, 접속 주소, 시각을 `operator_access`에 남기고 1년 뒤 지운다. 웹 실행 역할은 행을 추가할 수만 있다.
 
-DB 추적에는 SQL 문장과 처리량을 남길 수 있다. 사진 해시·파일 토큰·인증 정보 등 바인딩 값은 기록하지 않는다. 소유자에게 설정 권한이 있으면 실행 역할의 해당 DB에서 `log_parameter_max_length`를 0으로 둔다. 두 실행 역할 모두 `log_parameter_max_length_on_error`를 0으로 둔다. 관리형 DB에서 설정할 권한이 없으면 로그에 매개변수가 남지 않는지 운영 후보에서 확인한 뒤 추적을 적용한다. [PostgreSQL 로그 매개변수](https://www.postgresql.org/docs/16/runtime-config-logging.html)
+DB 추적에는 SQL 문장과 처리량을 남길 수 있다. 사진 해시·파일 토큰·인증 정보 등 바인딩 값은 기록하지 않는다. 소유자에게 설정 권한이 있으면 실행 역할의 해당 DB에서 `log_parameter_max_length`를 0으로 둔다. 두 실행 역할 모두 `log_parameter_max_length_on_error`를 0으로 둔다. 관리형 DB에서 설정할 권한이 없으면 로그에 매개변수가 남지 않는지 운영 후보에서 확인한 뒤 추적을 적용한다. [PostgreSQL 로그 매개변수](https://www.postgresql.org/docs/18/runtime-config-logging.html)
 
 | DB 연결 | 허용 범위 |
 | --- | --- |
@@ -245,7 +266,7 @@ DB 추적에는 SQL 문장과 처리량을 남길 수 있다. 사진 해시·파
 | 사진 검사기 | 기한이 지난 발급 일괄 처리, 검사 임대, 검사 결과 확정. 참가자·운영자 테이블 조회와 미션 발급·보상·역할 변경 함수 실행 금지. |
 | DB 소유자 | 스키마·실행 권한 변경, 운영자 비밀번호 명령(`set_operator_password`), 코스 등록 도구·백업·복원. 2026-12-06부터 Vercel이 관리하는 Neon 통합이 이 자격을 Vercel production 변수 `LQ_NEON_*`에 읽을 수 있는 설정으로 둔다(사용자 결정). 그래서 프로젝트의 환경 변수를 읽는 팀원과 production 함수의 환경에도 있다. 앱 코드는 읽지 않고, [서버 시작 훅](src/instrumentation.ts)이 요청을 받기 전에 프로세스 환경에서 지운다. 운영 명령은 조정자의 맥에서 `vercel env run`으로만 받고 주소를 출력하지 않는다. 브라우저 번들과 저장소에는 넣지 않는다. [보안 조건과 줄이는 방법](INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon) |
 
-Vercel에서는 운영 출처만 운영 OIDC 설정을 사용한다. 프리뷰에 별도 DB와 인가 클라이언트를 설정하고 Standard Protection 적용 후 과거 배포 URL·프리뷰 콜백에서도 운영 세션을 열 수 없는지 확인한다. [배포 접근 설정](https://vercel.com/docs/deployment-protection)
+운영자 세션은 운영 출처(`LOCATIONQUEST_WEB_ORIGIN`)의 Host에서만 읽는다([운영자 확인](src/shared/server/auth.ts)). 쿠키 `__Host-lq-admin`은 그 Host에만 붙어 배포마다 붙는 주소와 미리보기로 가지 않는다. 미리보기에는 별도 DB를 두고, 표준 보호를 켠 뒤 배포 주소에서 운영 화면이 운영 로그인으로 가는지 확인한다. [배포 접근 설정](https://vercel.com/docs/deployment-protection)
 
 | 실행 순서 | 공개 전 확인 |
 | --- | --- |

@@ -287,6 +287,9 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     for label, words in (("사진 검사 DB 연결 LOCATIONQUEST_EVIDENCE_DATABASE_URL", "없습니다"), ("매시 사진 재검사 CRON_SECRET", "없습니다"),
                          ("로컬 시험 전용 설정", "LOCATIONQUEST_LOCAL_SECRET")):
         assert checks[label][0] == "확인 필요" and words in checks[label][1], (label, checks[label])
+    # The app runs with LOCATIONQUEST_MCP=on and LOCATIONQUEST_MCP_ORIGIN: only the origin is local. The switch that turns the MCP on is not.
+    local = checks["로컬 시험 전용 설정"][1]
+    assert "LOCATIONQUEST_MCP_ORIGIN" in local and not re.search(r"LOCATIONQUEST_MCP(?!_)", local), local
     assert all(value and value not in text for value in hidden), "A setting's value is on the page"
     if worker_role:  # A web login that is a member of another role is reported, then the membership goes away again.
         query(f'GRANT "{worker_role}" TO "{web_role}"')

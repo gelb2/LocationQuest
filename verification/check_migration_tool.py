@@ -36,6 +36,14 @@ $$;
 REVOKE EXECUTE ON FUNCTION lq_check_note(text) FROM PUBLIC;
 INSERT INTO schema_migrations (version) VALUES ({number});
 """
+# Rows written, changed and removed, one of them inside a DO block, and a row changed in a table whose count stays: the rehearsal
+# shows each, and the real run applies them once.
+MOVING = """INSERT INTO lq_check_notes VALUES (1, 'a'), (2, 'b');
+UPDATE lq_check_notes SET body = 'c' WHERE note_id = 2;
+UPDATE operations_settings SET revision = revision + 1;
+DO $$ BEGIN DELETE FROM lq_check_notes WHERE note_id = 1; END $$;
+INSERT INTO schema_migrations (version) VALUES ({number});
+"""
 BROKEN = """CREATE TABLE lq_check_broken (id integer);
 SELECT 1 / 0;
 INSERT INTO schema_migrations (version) VALUES ({number});
@@ -112,6 +120,7 @@ def check_migration_tool():
         now = repo("now")
         with_note = repo("note", [(note_tag, NOTE.format(number=note))], grant_note)
         broken = repo("broken", [(note_tag, NOTE.format(number=note)), (f"{bad:03d}_check_broken", BROKEN.format(number=bad))], grant_note)
+        moving = repo("moving", [(note_tag, NOTE.format(number=note)), (f"{bad:03d}_check_moving", MOVING.format(number=bad))])
         legacy = base / "legacy"
         (legacy / "scripts").mkdir(parents=True)
         (legacy / "db/migrations").mkdir(parents=True)
@@ -120,18 +129,26 @@ def check_migration_tool():
         for path in ["scripts/apply-migrations.mjs", "db/runtime-grants.sql", *[name for name in names if name.endswith(".sql")]]:
             (legacy / path).write_bytes(subprocess.check_output(["git", "show", f"{LEGACY}:{path}"], cwd=ROOT))
         psql("postgres", f"CREATE ROLE {WEB_ROLE} LOGIN; CREATE ROLE {WORKER_ROLE} LOGIN;")
-        for database in ("fresh", "earlier", "editor", "session", "broken", "unmarked", "kit"):
+        for database in ("fresh", "earlier", "editor", "session", "broken", "unmarked", "kit", "written", "moving"):
             psql("postgres", f"CREATE DATABASE {database}")
 
         # 1. A blank database takes every file from drizzle, then the grants on the same connection.
         out = tool(with_note, "--apply", WEB_ROLE, WORKER_ROLE, database="fresh")
         assert f"{note_tag} 적용" in out and "실행 권한 적용" in out and f'"적용 후":{{"version":{note},"drizzle":{note}' in out, out
+        # Each file ran once first in a transaction that was rolled back, with the rows it changed.
+        assert f"{note_tag} 시험 실행: INSERT 1행. 행 수: lq_check_notes 없음→0, schema_migrations " in out and "001_" in out.split(" 시험 실행:")[0], out
+        assert out.index(f"{note_tag} 시험 실행") < out.index(f"{note_tag} 적용"), out
+        out = tool(moving, "--apply", WEB_ROLE, WORKER_ROLE, database="moving")
+        assert (f"{bad:03d}_check_moving 시험 실행: INSERT 3행, UPDATE 2행. 행 수: lq_check_notes 0→1, operations_settings 1행 내용 바뀜, "
+                "schema_migrations ") in out, out
+        assert psql("moving", "SELECT string_agg(note_id || ':' || body, ',') FROM lq_check_notes") == "2:c" and version("moving") == bad
+        assert psql("moving", "SELECT revision FROM operations_settings") == "2"
         assert psql("fresh", f"SET ROLE {WEB_ROLE}; SELECT lq_check_note('web')") == "1"
         assert "permission denied" in psql("fresh", f"SET ROLE {WEB_ROLE}; SELECT * FROM lq_check_notes", ok=False)
         psql("fresh", "DELETE FROM lq_check_notes")
 
         # 2. The earlier tool brought production to 036. The baseline records those files; drizzle then runs only the later ones.
-        for database in ("earlier", "editor", "session", "unmarked", "kit"):
+        for database in ("earlier", "editor", "session", "unmarked", "kit", "written"):
             assert "실행 권한 적용" in tool(legacy, "--apply", WEB_ROLE, WORKER_ROLE, database=database)
         out = tool(with_note, "--apply", WEB_ROLE, WORKER_ROLE, "36", database="unmarked", ok=False)
         assert "드리즐 기준선이 없습니다" in out and version("unmarked") == 36, out
@@ -148,6 +165,11 @@ def check_migration_tool():
             assert NEON.verdict(EDITOR_BASELINE, psql(database, baseline_check), baseline_expect) is None
         assert "드리즐 기록이 이미 있습니다" in psql("earlier", baseline_step, ok=False)
         baseline_rows = psql("earlier", RECORD)
+        # The same baseline written over the connection, as for a database restored from a dump without the drizzle schema.
+        out = tool(now, "--write-baseline", "36", database="written")
+        assert "드리즐 기준선: 판본 36까지 파일 36개를 적용한 것으로 기록했습니다" in out and psql("written", RECORD) == baseline_rows, out
+        assert "드리즐 기록이 이미 있습니다" in tool(now, "--write-baseline", "36", database="written", ok=False)
+        assert "적용된 판본이 35이 아닙니다" in tool(now, "--write-baseline", "35", database="unmarked", ok=False)
         psql("earlier", """CREATE SCHEMA watch; CREATE TABLE watch.ddl (tag text, object text);
           CREATE FUNCTION watch.seen() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN
             INSERT INTO watch.ddl SELECT command_tag, object_identity FROM pg_event_trigger_ddl_commands(); END $$;
@@ -240,6 +262,10 @@ def check_migration_tool():
         # integration's LQ_NEON_DATABASE_URL_UNPOOLED is the owner's direct one. The owner's is used and the run is not refused.
         out = tool(with_note, "--check", WEB_ROLE, WORKER_ROLE, environment={"VERCEL": "1", "DATABASE_URL": secret, "LQ_NEON_DATABASE_URL_UNPOOLED": url("broken")})
         assert "연결: LQ_NEON_DATABASE_URL_UNPOOLED" in out and f"확인: 판본 {note}" in out and "very-secret-word" not in out, out
+        # Without the owner's address there, the web role's DATABASE_URL is never used in its place.
+        for args in (("--check", WEB_ROLE, WORKER_ROLE), ("--apply", WEB_ROLE, WORKER_ROLE, str(note)), ("--write-baseline", "36")):
+            out = tool(with_note, *args, ok=False, environment={"VERCEL": "1", "DATABASE_URL": url("broken")})
+            assert "직접 연결(LQ_NEON_DATABASE_URL_UNPOOLED)이 없습니다" in out and "연결: DATABASE_URL" not in out, out
 
         # 6. Rules for new files, checked before anything runs.
         for case, files, problem in (("transaction", [(note_tag, "BEGIN;\n" + NOTE.format(number=note) + "COMMIT;\n")], "BEGIN·COMMIT"),
@@ -289,7 +315,7 @@ def check_migration_tool():
                                                      "LQ_DONE_GRANTS_V38")
     check_editor_flow()
     print(f"마이그레이션 도구: 빈 DB의 드리즐 적용, 이전 도구로 036까지 적용한 DB의 기준선 뒤 037~{note:03d}만 실행, SQL 편집기 단계가 같은 스키마·함수·권한·드리즐 기록을 남겼습니다. "
-          "실패한 파일은 같은 실행의 파일을 모두 되돌리고 실행 권한을 건너뛰었으며, 읽기만 하는 확인, 풀 연결 거절, 주소 숨김, vercel env run의 소유자 연결, 새 파일 규칙, "
+          "적용 전 시험 실행은 파일마다 바꾼 행 수(DO 블록은 표의 행 수)를 출력하고 되돌렸으며 데이터를 옮기는 파일은 한 번만 적용됐습니다. 연결로 쓴 드리즐 기준선은 SQL 기준선과 같았습니다. 실패한 파일은 같은 실행의 파일을 모두 되돌리고 실행 권한을 건너뛰었으며, 읽기만 하는 확인, 풀 연결 거절, 주소 숨김, vercel env run의 소유자 연결(없으면 웹 역할 연결로 실행하지 않음), 새 파일 규칙, "
           "편집기 결과와 단계별 확인 조회의 판정, 지난 결과 무시, 응답 없는 Run 다시 누르기, 같은 창에 결과가 없을 때 새 창에서 다시 읽기를 확인했습니다.")
 
 

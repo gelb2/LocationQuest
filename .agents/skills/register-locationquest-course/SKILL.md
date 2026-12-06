@@ -9,7 +9,13 @@ description: develop이나 main에 들어간 LocationQuest 코스 파일(db/plac
 
 조정자가 사용자의 확인을 받은 뒤, 등록할 판본(보통 main)을 받은 기준 폴더에서 한다. 작업 에이전트는 운영 DB를 건드리지 않는다. 소유자 주소는 `vercel env run`이 자식 명령에만 넘기고, 등록 명령은 주소 대신 변수 이름과 오류 코드만 출력한다. 2026-12-06까지 쓴 SQL 편집기 방식(`--sql`·`--state`)은 운영에 쓰지 않는다.
 
-`<등록 계정 ID>`는 장소 관리(`place_admin`)와 게시(`quest_publisher`) 역할을 가진 계정이다. 2026-12-06 운영 DB는 등록 전용 익명 계정으로 코스 17개와 장소 132곳을 등록했다.
+`<등록 계정 ID>`는 장소 관리(`place_admin`)와 게시(`quest_publisher`) 역할을 함께 가진 운영자 계정의 ID다. 2026-12-06 운영 DB는 등록 전용 익명 계정으로 코스 17개와 장소 132곳을 등록했고, 같은 날 055가 그 역할을 운영자 계정 `op-e0ec472a`로 옮겼다. 055 뒤 참가자 계정에는 운영 역할이 없다. 등록 계정 ID는 읽기 전용 세션으로 찾는다.
+
+```sh
+vercel env run -e production -- sh -c 'PGOPTIONS="-c default_transaction_read_only=on" psql "$LQ_NEON_DATABASE_URL_UNPOOLED" -XAt -c "SELECT o.account_id, o.username FROM operator_accounts o JOIN account_roles r USING (account_id) WHERE r.role IN ('\''place_admin'\'', '\''quest_publisher'\'') GROUP BY o.account_id, o.username HAVING count(*) = 2 ORDER BY o.username"'
+```
+
+`<계정 ID>|op-e0ec472a`처럼 한 줄에 하나씩 나온다. 여러 줄이면 코스를 등록할 담당의 계정을 고른다. 한 줄도 없으면 최고관리자가 운영 화면에서 두 역할을 가진 계정을 만든 뒤 다시 찾는다. [옮긴 뒤 운영자 계정](../../../INFRASTRUCTURE-MIGRATION-CANON.md#옮긴-뒤-운영자-계정)
 
 ## 1. 등록할 파일을 확인한다
 

@@ -8,9 +8,9 @@
 
 | 기능 | 하는 역할 | 화면 · API | 자동 검사 |
 | --- | --- | --- | --- |
-| 운영 로그인과 추가 인증(닉네임·비밀번호 뒤 인증 앱 코드, 30분, 5분에 5번) | 모든 운영자 | `/admin` · `POST /api/session/login`, `POST /api/session/operator` | [역할별 검사](verification/check_operator_roles.py), [인수 시험](verification/check_cms_acceptance.py) |
-| 최고관리자 `admin`과 비밀번호 | 적용 명령, 사용자(DB 소유자 연결) | `apply-migrations.mjs --apply`의 `ensure_admin_operator()`, `scripts/set-operator-password.mjs <아이디>`(숨김 입력 두 번, 해시만 저장) | 운영자 계정 시험, 인수 시험 |
-| 운영자 계정 만들기, 역할 부여·철회, 인증 앱 해제 | 최고관리자 | `/admin/accounts` · `/api/admin/accounts`, `/api/admin/accounts/{id}/roles`, `/enrollment` | 운영자 계정 시험, 역할별 검사, 인수 시험 |
+| 운영 로그인과 추가 인증(운영자 아이디·비밀번호 뒤 인증 앱 코드, 30분, 5분에 5번, 코드가 끝난 뒤의 요청은 운영 로그인으로 보내고 같은 화면으로 돌아옴) | 모든 운영자 | `/admin/login` · `POST /api/admin/session`, `POST /api/admin/session/code`, `POST /api/admin/session/end` | [운영자 계정 시험](verification/check_operator_accounts.py), [역할별 검사](verification/check_operator_roles.py), [인수 시험](verification/check_cms_acceptance.py) |
+| 최고관리자 `admin`과 비밀번호, 혼자인 최고관리자의 인증 앱 해제 | 적용 명령, 사용자(DB 소유자 연결) | `apply-migrations.mjs --apply`의 `ensure_admin_operator()`, `scripts/set-operator-password.mjs <아이디>`(숨김 입력 두 번, 해시만 저장), `scripts/reset-operator-authenticator.mjs <아이디>`(기록에 DB 소유자로 남김) | 운영자 계정 시험, 역할별 검사, 인수 시험 |
+| 운영자 계정 만들기, 역할 부여·철회(055가 옮긴 예전 역할 `reward_admin`은 철회만), 인증 앱 해제 | 최고관리자 | `/admin/accounts` · `/api/admin/accounts`, `/api/admin/accounts/{id}/roles`, `/enrollment` | 운영자 계정 시험, 역할별 검사, 인수 시험 |
 | 오늘 할 일과 운영 현황(한국 자정 기준) | 운영 역할 전체 | `/admin` | 역할별 검사 |
 | 프로그램 등록 · 참가자 등록 | 게시자 · 최고관리자 | `/admin/programs` · `/api/admin/programs`, `/participants` | [프로그램 검사](verification/check_program_admin.py), 인수 시험 |
 | 원천 파일 올리기(표준데이터 JSON, 광주시 공간정보 ZIP, 광주시 줄만 자른 정류장 CSV), 후보 승인·제외, 새 판본 비교, 빠진 공개 장소 표시(등록 코스 장소 포함), 후보·변경 100개씩 넘기기 | 장소 관리자 | `/admin/sources` · `/api/admin/sources`, `/api/admin/source-candidates/{id}` | [원천 자료 시험](verification/check_source_pipeline.py), [새 판본 시험](verification/check_source_editions.py), 인수 시험 |
@@ -53,7 +53,7 @@
 | 10. 운영 스위치 | 최고관리자 | 새 발급 중지를 사유와 함께 저장하면 다음 미션 수락이 409 `ISSUANCE_PAUSED`이고 이미 승인된 미션은 그대로 보인다. 설정 화면에 사유가 남고, 다시 켜면 같은 요청 키로 수락이 201이다. | 최고관리자 외 5명 |
 | 11. 운영 점검 | 최고관리자 | 서버 설정 12항목이 나오고 시험 환경에서 없는 사진 검사 DB 연결·`CRON_SECRET`, 있는 로컬 시험 설정이 `확인 필요`다. 인증 앱 봉인 키, 제안 서명 키, OIDC 비밀, 웹 DB 주소의 값이 화면에 없다. 웹 실행 역할에 다른 역할 멤버십을 붙이면 `웹 DB 연결`이 `확인 필요`로 바뀌고 떼면 `정상`으로 돌아온다. | 최고관리자 외 5명의 화면 |
 
-끝나면 만든 운영 역할을 지워 뒤따르는 로그인 시험의 최초 최고관리자 등록을 막지 않는다. 2026-12-06 일회용 DB에서 이 시험만 실행했을 때 11단계가 2.2초에 통과했다.
+끝나면 이 시험이 만든 운영자 계정의 역할을 지워, 뒤따르는 시험이 최고관리자를 `admin` 하나로 본다. 2026-12-06 일회용 DB에서 이 시험만 실행했을 때 11단계가 2.2초에 통과했다.
 
 ## 알려진 한계
 
@@ -62,7 +62,7 @@
 - 운영 첫 시험은 운영팀 하나를 전제로 한다. 역할은 프로그램과 관계없이 서비스 전체에 적용된다. 여러 조직에 운영 역할을 주려면 프로그램별 운영 범위를 먼저 만든다.
 - 운영 MCP(`/mcp/operator`)는 운영 주소에서 꺼져 있고 실제 Claude·ChatGPT 앱으로 연결해 초안을 저장해 보지 않았다. 일회용 앱의 `save_draft`로 저장한 초안이 CMS에 구분되어 나오고 게시되지 않는 것은 [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py)이 본다. 지킬 것은 [운영 MCP 초안 계약](OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)이다.
 - 저장하지 못한 편집 입력은 `로그아웃` 단추를 누르면 그 탭에서 지워진다. 화면 스크립트가 오기 전에 누르거나 다른 탭에서 로그아웃하면 남고, 다시 로그인해 편집 화면을 열 때 지워진다. 어느 경우든 다른 계정이 복원할 수는 없다.
-- 운영자 본인이 비밀번호를 바꾸는 화면은 없다. 복구코드로 새 비밀번호를 정한다. PRD에 운영자 비밀번호 변경 요구가 없어 만들지 않았다.
+- 운영자 본인이 비밀번호를 바꾸는 화면은 없다. DB 소유자가 비밀번호 명령(`scripts/set-operator-password.mjs <아이디>`)으로 정하고, 정하면 그 계정의 운영 로그인이 모두 닫힌다. PRD에 운영자 비밀번호 변경 요구가 없어 만들지 않았다.
 - 원천 새 판본 비교는 CMS에 올리는 여덟 자료에서만 한다. 다리 아래 하천의 나머지 두 자료(광주시 하천 15120865, OpenStreetMap 물)와 정류장 위치를 맞춘 광주시 정류장(15120724)의 새 판은 올리는 자료가 아니어서, 바뀌면 [다리 아래 하천](src/features/manage-sources/build_bridge_streams.py)을 다시 실행해 새 마이그레이션으로 표를 고친다. [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식)
 - Vercel 프리뷰 배포와 운영 배포의 자격 분리, 운영 DB의 로그 매개변수 설정은 운영 후보에서 확인할 항목으로 남아 있다. [DB 연결과 운영 출시](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)
 
@@ -72,7 +72,7 @@
 
 1. 옮기기 전에 기준 폴더에서 `npm run check:web`을 돌려 인수 시험이 통과하는 판본을 배포 대상으로 정한다.
 2. `LOCATIONQUEST_OPERATOR_KEY`는 옛 값을 그대로 넣는다. 인증 앱 비밀은 이 키로 봉인돼 DB에 있어서, 키를 바꾸면 모든 운영자의 인증 앱 등록을 지우고 다시 등록해야 한다.
-3. 행을 옮긴 새 DB에는 운영자 계정과 역할, 비밀번호 해시가 그대로 있다. 비밀번호 명령을 다시 실행하지 않아도 된다. 빈 DB로 새로 시작할 때만 [처음 준비하는 순서](OPERATOR-GUIDE.md#처음-준비하는-순서)를 따른다. 조정자가 2026-12-06에 전한 바로는 운영 DB를 Vercel 관리형 Neon으로 바꾸면서 장소와 코스 17개만 다시 등록해 운영자 계정이 없고, 등록 전용 익명 계정 하나만 `place_admin`·`quest_publisher`를 가진다. 이 DB는 빈 DB의 경우라 DB 소유자가 처음 준비하는 순서 2로 최초 최고관리자를 등록하고 등록 코드를 발급해야 운영 화면을 쓸 수 있다.
+3. 행을 옮긴 새 DB에는 운영자 계정과 역할, 비밀번호 해시가 그대로 있다. 비밀번호 명령을 다시 실행하지 않아도 된다. 빈 DB로 새로 시작할 때만 [처음 준비하는 순서](OPERATOR-GUIDE.md#처음-준비하는-순서)를 따른다. 2026-12-06 조정자가 조회한 운영 DB(판본 55)에는 운영자 계정이 둘이다. `admin`(최고관리자, 비밀번호 아직 없음)과 055가 코스 등록 계정에서 옮긴 `op-e0ec472a`(장소 관리자·퀘스트 게시자, 비밀번호 없음)다. 사용자가 [처음 준비하는 순서](OPERATOR-GUIDE.md#처음-준비하는-순서) 1·2로 `admin`의 비밀번호를 정하고 첫 로그인을 해야 운영 화면을 쓸 수 있다. `op-` 계정은 [옮겨 온 계정](OPERATOR-SECURITY-CANON.md#옮겨-온-계정)대로 둔다.
 4. 옮기기 절차의 10(새 DB 확인) 뒤 새 DB의 소유자 연결에서 아래를 조회한다. `version`은 저장소의 마지막 마이그레이션 번호 이상, 나머지 열은 `t`, `super_admins`는 1 이상이어야 한다.
 
    ```sql
@@ -81,7 +81,8 @@
      to_regclass('operations_settings') IS NOT NULL AS switches,
      to_regclass('quest_course_draft_revisions') IS NOT NULL AS revisions,
      to_regprocedure('list_operator_audit(uuid,text,uuid,text,timestamptz,timestamptz,timestamptz,text,integer)') IS NOT NULL AS audit,
-     NOT has_function_privilege('lq_web', 'set_operator_password(text,text,text)', 'EXECUTE') AS owner_only,
+     NOT has_function_privilege('lq_web', 'set_operator_password(text,text,text)', 'EXECUTE')
+       AND NOT has_function_privilege('lq_web', 'remove_operator_authenticator(text,text)', 'EXECUTE') AS owner_only,
      NOT has_table_privilege('lq_web', 'operator_role_audit', 'INSERT') AS audit_locked,
      NOT has_function_privilege('lq_web', 'check_place_feature(uuid,uuid,integer,text)', 'EXECUTE') AS memo_check_off,
      (SELECT count(*) FROM account_roles WHERE role = 'super_admin') AS super_admins,

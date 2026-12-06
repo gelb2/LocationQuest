@@ -86,8 +86,13 @@ def check_operator_headers(request):
                            ("/admin", "same-origin"), ("/api/health", "strict-origin-when-cross-origin")):
         headers = {name.lower(): value for name, value in request("GET", path, Host=HOST)[1].items()}
         assert headers["strict-transport-security"] == "max-age=63072000" and headers["referrer-policy"] == referrer, path
-    # The map is a file made ahead: its own scripts and workers only, framed by the same origin (the phone check).
-    for path in ("/game-map/index.html", "/game-map/missing.html"):
+    # The map is a file made ahead: its own scripts and workers only, framed by the same origin (the phone check). `/game-map` itself
+    # is the map too, as production serves it, under the map's policy: the proxy once gave it the not-found page's.
+    status, headers, html = request("GET", "/game-map")
+    assert status == 200 and "/game-map/assets/" in html, (status, html[:200])
+    status, headers, _ = request("GET", "/game-map/")
+    assert status == 308 and {name.lower(): value for name, value in headers.items()}["location"] == "/game-map", status
+    for path in ("/game-map/index.html", "/game-map/missing.html", "/game-map", "/game-map?view=3d"):
         _, headers, _ = request("GET", path)
         headers = {name.lower(): value for name, value in headers.items()}
         policy = headers["content-security-policy"]

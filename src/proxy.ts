@@ -62,6 +62,7 @@ export function proxy(request: NextRequest) {
   return response
 }
 
-// Every page: not Next's files, the API, the map, the MCP routes or a file with an extension, which next.config.mjs answers for.
-// A page rendered for each request gets a nonce; a prerendered page cannot carry one, so `rendered` lists the pages that can.
-export const config = { matcher: ['/((?!_next/|api/|game-map/|mcp$|\\.well-known/|.*\\.[A-Za-z0-9]+$).*)'] }
+// Every page: not Next's files, the API, the map (`/game-map` itself as well), the MCP routes or a file with an extension, which
+// next.config.mjs answers for. A page rendered for each request gets a nonce; a prerendered page cannot carry one, so `rendered`
+// lists the pages that can.
+export const config = { matcher: ['/((?!_next/|api/|game-map/|game-map$|mcp$|\\.well-known/|.*\\.[A-Za-z0-9]+$).*)'] }

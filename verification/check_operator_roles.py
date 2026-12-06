@@ -8,12 +8,13 @@ import json
 import re
 import secrets
 import struct
+import subprocess
 import time
 import uuid
 from urllib.parse import quote
 
 from check_cms_editing import check_cms_editing
-from check_operator_accounts import make_operator, new_secret, operator_call, sign_in, step, totp
+from check_operator_accounts import ROOT, make_operator, new_secret, operator_call, sign_in, step, totp
 from check_web_oidc import ORIGIN
 
 ROLES = ("quest_editor", "quest_publisher", "place_admin", "quest_reviewer", "super_admin")
@@ -120,6 +121,17 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     assert query(f"SELECT count(*) FROM operator_enrollment_audit WHERE account_id = '{editor}'") == "0"
     assert code(change(editor, PLACE, True, version=1)) == "ROLE_VERSION_CHANGED"
     assert code(change(boss["account"], SUPER, False)) == "LAST_SUPER_ADMIN"
+    # A role no longer given (055 moved reward_admin off participant accounts with the others) shows, and is revoked but never given.
+    old = people[REVIEW]
+    query(f"INSERT INTO account_roles VALUES ('{old['account']}', 'reward_admin')")
+    shown = call("GET", "/admin/accounts?account=" + quote(old["nickname"]), boss["cookie"])[1]
+    assert "reward_admin(예전 역할)" in shown and "reward_admin(예전 역할, 철회만)" in shown
+    assert code(change(old["account"], "reward_admin", True)) == "INVALID_ROLE_CHANGE"
+    assert json.loads(change(old["account"], "reward_admin", False, reason="예전 역할 정리")[1]) == {"outcome": "changed"}
+    assert query(f"""SELECT (SELECT count(*) FROM account_roles WHERE account_id = '{old['account']}' AND role = 'reward_admin'),
+                            (SELECT actor_id || ' ' || role || ' ' || granted || ' ' || reason FROM operator_role_audit
+                             WHERE account_id = '{old['account']}' ORDER BY audit_id DESC LIMIT 1)""") == f"0|{boss['account']} reward_admin false 예전 역할 정리"
+    assert "reward_admin" not in call("GET", "/admin/accounts?account=" + quote(old["nickname"]), boss["cookie"])[1].split("최근 권한 변경")[0]
 
     # The role and its audit row are one transaction: a failing audit insert leaves the role and version as they were.
     query("""CREATE FUNCTION fail_role_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'audit unavailable'; END; $$;
@@ -293,9 +305,29 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     shown = call("GET", "/admin/accounts?account=" + quote(reviewer["nickname"]), boss["cookie"])[1]
     assert "인증 앱 등록 해제" in shown and "휴대폰 분실" in shown and "인증 앱을 등록했습니다" in shown
 
-    # The only super administrator who lost the app: the database owner removes the registration, and after the password the
-    # next sign-in registers a new one. Nobody else's role changes.
-    query("UPDATE operator_accounts SET totp_sealed = NULL WHERE username = 'admin'")
+    # The only super administrator who lost the app: the database owner's command removes the registration with a record, and after the
+    # password the next sign-in registers a new one. Nobody else's role changes. The web login cannot run the command's function.
+    assert not web_may("has_function_privilege('{role}', 'remove_operator_authenticator(text,text)', 'EXECUTE')")
+    command = lambda *names: subprocess.run([*node, "scripts/reset-operator-authenticator.mjs", *names], cwd=ROOT, env=owner_env, timeout=60,
+                                            capture_output=True, text=True)
+    usage = command()
+    assert usage.returncode == 2 and "사용법" in usage.stderr, usage
+    unknown = command("nobody-here")
+    assert unknown.returncode == 1 and "운영자 계정이 없습니다" in unknown.stderr, unknown
+    version = int(query(f"SELECT operator_role_version FROM accounts WHERE account_id = '{boss['account']}'"))
+    others = query("SELECT string_agg(account_id || role, ',' ORDER BY account_id, role) FROM account_roles")
+    removed = command("admin")
+    assert removed.returncode == 0 and "admin 인증 앱 등록을 해제했습니다" in removed.stdout and "운영 로그인" in removed.stdout, removed
+    assert query(f"SELECT operator_role_version, totp_sealed IS NULL FROM accounts JOIN operator_accounts USING (account_id) "
+                 f"WHERE account_id = '{boss['account']}'") == f"{version + 1}|t"
+    assert query(f"""SELECT actor_id IS NULL, removed, role_version, reason, expires_at IS NULL
+                     FROM operator_enrollment_audit WHERE account_id = '{boss['account']}' ORDER BY audit_id DESC LIMIT 1""") == \
+        f"t|t|{version + 1}|DB 소유자의 인증 앱 해제 명령|t"
+    assert query(f"SELECT count(*) FROM operator_sessions WHERE account_id = '{boss['account']}'") == "0"
+    assert query("SELECT string_agg(account_id || role, ',' ORDER BY account_id, role) FROM account_roles") == others
+    assert call("GET", "/admin/accounts", boss["cookie"])[0] == 307
+    again = command("admin")
+    assert again.returncode == 1 and "인증 앱을 등록하지 않았습니다" in again.stderr, again
     status, _, fresh = call("POST", "/api/admin/session", value={"username": "admin", "password": boss["password"]})
     assert status == 200 and fresh
     phone = new_secret()
@@ -303,7 +335,7 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     boss.update(cookie=fresh, secret=phone)
     admin.update(cookie=fresh, secret=phone)
     status, shown, _ = call("GET", "/admin/accounts", boss["cookie"])
-    assert status == 200 and "admin · 내 계정" in shown
+    assert status == 200 and "admin · 내 계정" in shown and "DB 소유자의 인증 앱 해제 명령" in shown
     assert f"<h2>{reviewer['nickname']}</h2>" in call("GET", "/admin/accounts?account=" + quote(reviewer["nickname"]), boss["cookie"])[1]
 
     # Change, access and failed sign-in records: super administrators only, newest first, fifty a page. Read only.
@@ -393,7 +425,7 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
               DELETE FROM operator_sessions WHERE account_id IN ('{accounts}')""")
     print(f"운영 역할 6종(역할 없음 포함)으로 운영 화면 {len(PAGES)}개와 운영 API {len(APIS)}개를 {checked}번 호출해 허용·거절을 확인했습니다. "
           "웹 실행 역할의 비밀번호·인증 앱·세션 열 거절, CMS에서 만든 역할별 운영자 계정의 첫 로그인 등록, 참가자 계정에 역할 거절, 인증 앱 해제의 판본·본인·기록 실패 거절과 "
-          "로그인 종료·재등록, 혼자인 최고관리자의 DB 소유자 해제, 역할별 오늘 할 일의 건수·순서·화면 연결과 한국 자정 기준 운영 현황, "
+          "로그인 종료·재등록, 혼자인 최고관리자의 DB 소유자 해제 명령과 그 기록, 예전 역할 reward_admin의 철회와 부여 거절, 역할별 오늘 할 일의 건수·순서·화면 연결과 한국 자정 기준 운영 현황, "
           "변경·접속 기록의 종류별 건수·50건 이어 읽기·계정·대상·기간 필터·1년 지난 접속 숨김·로그인 실패 기록과 잘못된 조건 거절, "
           "인증 앱 봉인·5회 제한·30분 만료, 권한 판본 충돌, 감사 실패 시 권한 미변경, "
           "마지막 최고관리자 보호, 철회 직후 거절을 확인했습니다. "

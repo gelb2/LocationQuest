@@ -6,14 +6,15 @@ DB 소유자 연결로 실행하는 명령이다. 운영 DB에는 조정자의 �
 
 | 명령 | 하는 일 | 담당 정본 |
 | --- | --- | --- |
-| [`apply-migrations.mjs`](apply-migrations.mjs) | 드리즐로 남은 마이그레이션을 적용하고 같은 연결에서 실행 권한 적용(`npm run db:migrate`), 그 뒤 최고관리자 `admin`이 없으면 비밀번호 없이 넣기. 이전 경로의 SQL 편집기용 단계별 SQL과 드리즐 기준선 SQL 출력 | [운영 DB 마이그레이션](../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) · [운영 DB 변경 스킬](../.agents/skills/apply-locationquest-migration/SKILL.md) |
-| [`owner-connection.mjs`](owner-connection.mjs) | 운영 명령의 소유자 연결 선택과 Vercel 빌드·함수에서의 실행 거절 | [Vercel이 관리하는 Neon](../INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon) |
+| [`apply-migrations.mjs`](apply-migrations.mjs) | 남은 마이그레이션을 시험 실행하고 되돌려 파일마다 바꾼 행 수를 출력한 뒤 드리즐로 적용하고 같은 연결에서 실행 권한 적용(`npm run db:migrate`), 그 뒤 최고관리자 `admin`이 없으면 비밀번호 없이 넣기. 드리즐 기록 없이 복원한 DB에 기준선 쓰기(`--write-baseline`). 이전 경로의 SQL 편집기용 단계별 SQL과 드리즐 기준선 SQL 출력 | [운영 DB 마이그레이션](../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) · [운영 DB 변경 스킬](../.agents/skills/apply-locationquest-migration/SKILL.md) |
+| [`owner-connection.mjs`](owner-connection.mjs) | 운영 명령의 소유자 연결 선택(`vercel env run` 아래에서는 `LQ_NEON_DATABASE_URL_UNPOOLED`만, 없으면 웹 역할 연결로 실행하지 않음)과 Vercel 빌드·함수에서의 실행 거절 | [Vercel이 관리하는 Neon](../INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon) |
 | [`set-operator-password.mjs`](set-operator-password.mjs) | 운영자 계정의 비밀번호를 숨김 입력으로 두 번 받아 해시만 저장하고 그 계정의 운영 로그인을 닫는다(`npm run admin:password -- <아이디>`). 사용자가 자기 맥에서 `vercel env run -e production -- node scripts/set-operator-password.mjs admin`으로 실행한다. 시험은 `--stdin` | [최고관리자 계정](../OPERATOR-SECURITY-CANON.md#최고관리자-계정) |
 | [`new-migration.mjs`](new-migration.mjs) | 다음 번호의 마이그레이션 파일과 드리즐 저널 항목 만들기(`npm run db:new -- <이름>`) | [새 마이그레이션 작성](../INFRASTRUCTURE-MIGRATION-CANON.md#새-마이그레이션-작성) |
 | [`register-area-course.mjs`](register-area-course.mjs) | `db/places`의 장소와 코스를 미리 보기·등록(직접 연결), 이전 경로의 SQL 편집기용 출력 | [여러 지역 한 번에 등록](../QUEST-COURSE-CANON.md#여러-지역-한-번에-등록) |
 | [`publish-quest-course.mjs`](publish-quest-course.mjs) | 검수한 코스 입력 하나를 미리 보기 해시로 등록 | [입력과 등록](../QUEST-COURSE-CANON.md#입력과-등록) |
 | [`inspect-quest-inventory.mjs`](inspect-quest-inventory.mjs) | 지역의 지물·공개 장소·발급 가능한 미션 수를 읽기만 해서 보고 | [지역별 미션 수량과 소진](../QUEST-SYSTEM-CANON.md#지역별-미션-수량과-소진) |
 | [`process-evidence-jobs.mjs`](process-evidence-jobs.mjs) | 사진 검사 역할로 대기 중인 사진 검사 | [저장 데이터와 상태 전이](../TIMED-QUEST-EVIDENCE-CANON.md#3-저장-데이터와-상태-전이) |
-| [`backup-database.py`](backup-database.py) · [`copy-evidence.mjs`](copy-evidence.mjs) · [`check-evidence-integrity.mjs`](check-evidence-integrity.mjs) | DB 백업·복원 대조, 참가자 사진과 현장 확인 사진의 백업·복원, 복원한 사진의 해시 대조 | [로컬 사진 백업과 복원](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원) |
+| [`backup-database.py`](backup-database.py) · [`copy-evidence.mjs`](copy-evidence.mjs) · [`check-evidence-integrity.mjs`](check-evidence-integrity.mjs) | DB 백업(`public`과 드리즐 기록)·복원 대조, 빈 새 DB로 복원(`--restore`), 참가자 사진과 현장 확인 사진의 백업·복원, 복원한 사진의 해시 대조 | [로컬 사진 백업과 복원](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원) |
 | [`check-mcp-deployment.mjs`](check-mcp-deployment.mjs) | MCP를 켠 배포의 참가자·운영 리소스와 인가 서버 검사, 시험 토큰이 있으면 참가자 도구와 진행 중 미션 읽기 | [운영 후보 검사](../USER-LLM-CANON.md#운영-후보-검사) |
 | [`prepare-android-app-links.mjs`](prepare-android-app-links.mjs) | APK 서명과 웹의 App Links 선언 대조 | [서명과 도메인 대조](../ANDROID-DELIVERY-CANON.md#서명과-도메인-대조) |
+| [`reset-operator-authenticator.mjs`](reset-operator-authenticator.mjs) | 혼자인 최고관리자처럼 CMS에서 해제할 사람이 없을 때 그 아이디의 인증 앱 등록을 지우고 운영 로그인을 닫는다. 기록에 DB 소유자로 남는다. 사용자가 자기 맥에서 `vercel env run -e production -- node scripts/reset-operator-authenticator.mjs admin`으로 실행한다 | [최고관리자 계정](../OPERATOR-SECURITY-CANON.md#최고관리자-계정) |
