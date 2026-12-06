@@ -37,8 +37,8 @@ export function livePlaces(data, configuration, tiles) {
 }
 
 /** Marks the places the participant has finished. The page works the same without a session or a server.
- * The server answers one row for each finished mission, so a place with two missions, or a course opened again after the place
- * changed, comes more than once, each at the entrance its mission used. A name already marked within 60 m is the same place. */
+ * The server answers one row for each place, at the entrance of its latest finished mission. A name already marked within 60 m
+ * is still taken as the same place, so a list given twice marks each place once. */
 export async function addFinishedPlaces(data, fetcher = fetch, tiles) {
   let places = [];
   try {

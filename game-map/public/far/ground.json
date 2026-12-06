@@ -1,0 +1,25 @@
+{
+ "schemaVersion": 1,
+ "projection": "EPSG:5186",
+ "west": 206400.0,
+ "north": 552960.0,
+ "span": 38400,
+ "heights": {
+  "file": "heights-ee46930de15d.bin",
+  "size": 512,
+  "pitch": 75.0
+ },
+ "picture": {
+  "file": "ground-b35fe106ebc0.webp",
+  "size": 2048
+ },
+ "boxes": {
+  "file": "boxes-d2901676cf44.bin",
+  "count": 67307
+ },
+ "range": [
+  3.5,
+  843.4982299804688
+ ],
+ "fromTiles": 0.3476
+}

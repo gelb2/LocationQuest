@@ -26,6 +26,7 @@ import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, sceneResources } from '../webgl-resources.js';
 import { makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
+import { loadFarGround } from './far-ground.js';
 import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlans, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
@@ -61,8 +62,10 @@ export const tileSlots = 16;
 const needed = 820, heading = 1.6, kept = 1500, fetching = 3;
 const maskTexels = 512, planTexels = 1024;
 // The four tiles nearest a close camera get a plan twice as fine, as fine as a region's near its photo points.
-const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200, fineRest = 500;
+const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200, fineRest = 500, fineQuiet = 1500;
 const longest = 1600, shortest = 800;
+// Milliseconds the camera stays still before the near work of what it sees goes on.
+const stillFor = 400;
 
 /** Copies of the camera whose position is in the metres of one tile. Directions and projections stay the camera's own. */
 function localCameras([x, z]) {
@@ -151,6 +154,17 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
   // The river mirrors what stands around it, as in a region. One mirror serves every tile.
   const mirror = reflection ? sharedMirror(640) : undefined;
   if (mirror) lifetime.defer(() => mirror.dispose());
+  // The ground past the built tiles, fetched the first time the map is seen from above.
+  let far, closed = false;
+  lifetime.defer(() => { closed = true; far?.dispose(); });
+  function fetchFar() {
+    far = null;
+    loadFarGround(base, index.regions[region], { signal, anisotropy, detail: mats.detail }).then(ground => {
+      if (closed) return ground.dispose();
+      far = ground;
+      scene.add(ground.mesh);
+    }, error => { if (!signal?.aborted) console.error(error); });
+  }
   const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.deck]);
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
 
@@ -471,17 +485,20 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     near.planTexel.value = half * 2 / planTexels;
   }
 
-  let refining;
+  let refining, lastStep = 0;
   /** The tiles nearest a close camera, or nearest where an enlarged view from above looks, get the fine plan, one at a time. */
   function refine(camera, target) {
     // The fine plans wait until what stands near the eye is made, so the two do not take memory at the same time.
-    if (refining || [...tiles.values()].some(tile => tile.state !== 'built' || tile.tasks.some(task => task.klass === 2) && closeEnough(tile))) return;
+    if (refining || [...tiles.values()].some(tile => tile.state !== 'built' || tile.tasks.some(task => task.klass === 2) && closeEnough(tile) && inView(tile))) return;
+    // They also wait until nothing has been built for a while, so the memory the last steps threw away is taken back first.
+    if (performance.now() - lastStep < fineQuiet) return;
     const close = camera.isPerspectiveCamera || camera.zoom > 2;
     const at = camera.isPerspectiveCamera ? camera.position : target;
     // The finer plan shows within about 150 m of a close camera; tiles within 200 m of it get one.
     const want = close ? frame.around(at.x, at.z, fineReach).slice(0, fineSlots).map(({ id }) => tiles.get(id)).filter(tile => tile?.planned) : [];
     for (const fine of fines) if (fine.tile && !want.includes(fine.tile)) coarse(fine.tile);
-    const tile = want.find(each => !fines.some(fine => fine.tile === each));
+    // A tile out of sight keeps the plan it has and gets a fine one when the camera turns to it.
+    const tile = want.find(each => inView(each) && !fines.some(fine => fine.tile === each));
     const fine = fines.find(each => !each.tile);
     if (!tile || !fine) return;
     fine.tile = tile;
@@ -516,11 +533,29 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
   let eye = new THREE.Vector3(Infinity, 0, Infinity);
   const pieceSize = 240;
   const pieceNear = (tile, [x0, z0, x1, z1]) => Math.hypot(Math.max(0, x0 - (eye.x - tile.offset[0]), (eye.x - tile.offset[0]) - x1), Math.max(0, z0 - (eye.z - tile.offset[1]), (eye.z - tile.offset[1]) - z1)) < nearDetail;
+  // Once the first picture is up, the near work of a tile waits until the camera has stopped and the tile is in its view,
+  // so the tiles behind a camera on the ground take no memory until it turns to them.
+  let sightFrustum, movedAt = 0;
+  const sightMatrix = new THREE.Matrix4(), sightBox = new THREE.Box3(), lastEye = new THREE.Vector3(Infinity), lastTurn = new THREE.Quaternion();
+  function watch(camera) {
+    camera.updateMatrixWorld();
+    if (camera.position.distanceToSquared(lastEye) > .0025 || camera.quaternion.angleTo(lastTurn) > .002) movedAt = performance.now();
+    lastEye.copy(camera.position);
+    lastTurn.copy(camera.quaternion);
+    sightFrustum ??= new THREE.Frustum();
+    sightFrustum.setFromProjectionMatrix(sightMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  }
+  function inView(tile, [x0, z0, x1, z1] = [-half, -half, half, half]) {
+    if (!sightFrustum) return true;
+    if (performance.now() - movedAt < stillFor) return false;
+    const [ox, oz] = tile.offset;
+    return sightFrustum.intersectsBox(sightBox.set(new THREE.Vector3(ox + x0 - 30, -100, oz + z0 - 30), new THREE.Vector3(ox + x1 + 30, 900, oz + z1 + 30)));
+  }
   /** Queues the squares of near tiles that the eye has come within reach of. */
   function queuePieces() {
     if (eye.x === Infinity) return;
     for (const tile of tiles.values()) for (const piece of tile.pieces ?? []) {
-      if (piece.queued || !pieceNear(tile, piece.box)) continue;
+      if (piece.queued || !pieceNear(tile, piece.box) || !inView(tile, piece.box)) continue;
       piece.queued = true;
       tile.tasks.push(...piece.run());
     }
@@ -531,11 +566,12 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     let best, score = Infinity;
     for (const tile of tiles.values()) {
       const task = tile.resumed[0] ?? tile.tasks[0];
-      if (!task || (task.klass === 2 && !tile.resumed.length && !closeEnough(tile))) continue;
+      if (!task || (task.klass === 2 && !tile.resumed.length && !(closeEnough(tile) && inView(tile)))) continue;
       const value = order(task) + Math.hypot(tile.offset[0] - cameraTarget.x, tile.offset[1] - cameraTarget.z);
       if (value < score) [best, score] = [tile, value];
     }
     if (!best) return undefined;
+    lastStep = performance.now();
     const resumed = best.resumed.shift();
     if (resumed) return resumed;
     const task = best.tasks.shift(), group = new THREE.Group(), tile = best;
@@ -754,12 +790,16 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       if (camera.isPerspectiveCamera) eye.copy(camera.position);
       else if (camera.zoom > 2) eye.copy(target);
       else eye.set(Infinity, 0, Infinity);
+      watch(camera);
       stream(target, seconds);
       queuePieces();
       refine(camera, target);
       const end = reachAt(target);
       reach.aim(target, end);
       film.reach(end);
+      if (far === undefined && !camera.isPerspectiveCamera) fetchFar();
+      far?.update(camera, target, end - 40);
+      film.far(far?.mesh.visible ? far.reach : 0);
       each(tile => {
         const local = tile.camera(camera);
         const localTarget = new THREE.Vector3(target.x - tile.offset[0], target.y, target.z - tile.offset[1]);
