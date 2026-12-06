@@ -104,8 +104,12 @@ export async function serveMcp(request: Request, parsedBody: unknown, build: (se
     if (tool === undefined || !headers.get('content-type')?.includes('application/json')) {
       return new Response(response.body, { status: response.status, headers })
     }
-    const message = await response.json().catch(() => null)
+    let message = await response.json().catch(() => null)
     if (!message) return new Response(null, { status: response.status, headers })
+    // MCP tools: an unknown tool is a protocol error (-32602), not a tool result. The SDK answers it as a result.
+    if (message.result?.isError && /^MCP error -32602: Tool \S+ not found$/u.test(message.result.content?.[0]?.text ?? '')) {
+      message = { jsonrpc: '2.0', id: message.id, error: { code: -32602, message: `Unknown tool: ${tool}` } }
+    }
     const event = settle(tool, message)
     await after?.(tool, event)
     headers.delete('content-length')
