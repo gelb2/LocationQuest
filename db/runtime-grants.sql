@@ -108,12 +108,19 @@ GRANT EXECUTE ON FUNCTION
   mcp_token_grant(bytea,text), mcp_token_seconds(bytea), record_mcp_tool_event(text,text,text,text,text,uuid,uuid,uuid), retry_evidence_inspection(uuid,uuid,text),
   set_place_availability(uuid,uuid,boolean,text,boolean), pause_places(uuid,uuid[],uuid[],text,boolean),
   create_program_invite(uuid,uuid,uuid,bytea,integer,timestamptz), revoke_program_invite(uuid,uuid,text), redeem_program_invite(uuid,bytea),
-  program_invite_state(bytea), check_place_feature(uuid,uuid,integer,text), add_place_feature(uuid,uuid,text,text,text)
+  program_invite_state(bytea)
 TO :"lq_web_role";
 
 GRANT EXECUTE ON FUNCTION expire_due_quests(integer), take_evidence_job(), approve_located_evidence(integer), hold_blank_photo(uuid,uuid), finish_evidence_job(uuid,uuid,text,text,text),
   abandoned_captures(integer), forget_captures(uuid[]), remove_expired_sessions(integer),
   begin_job_run(text,text,integer), finish_job_run(uuid,text,integer,integer,jsonb,text)
 TO :"lq_worker_role";
+
+-- Field checks of place features with a photo: SOURCE-PIPELINE-CANON.md#현장-확인
+GRANT SELECT ON place_feature_checks TO :"lq_web_role";
+GRANT EXECUTE ON FUNCTION
+  record_feature_check(uuid,uuid,uuid,integer,text,text,text,uuid,bytea,integer,text,double precision,double precision,real),
+  add_feature_on_site(uuid,uuid,text,text,text,uuid,bytea,integer,text,double precision,double precision,real), course_check_places(uuid,uuid)
+TO :"lq_web_role";
 
 COMMIT;

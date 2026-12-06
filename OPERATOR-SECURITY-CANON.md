@@ -23,7 +23,7 @@
 | --- | --- |
 | 최초 등록 | 최고관리자가 한 명도 없을 때만 DB 소유자가 관리 연결에서 한 번 실행한다. 닉네임을 등록한 계정은 `grant_first_super_admin(닉네임, 사유)`, OpenID Connect로 연결한 계정은 `bootstrap_operator(issuer, subject, 사유)`다. 이미 최고관리자가 있으면 예외로 멈춘다. 등록도 감사 기록에 남는다. 닉네임 계정이면 이어서 `issue_operator_enrollment_by_owner(닉네임, 사유)`로 등록 코드를 발급해 본인에게 전한다. 웹 실행 역할은 세 함수를 실행할 수 없다. |
 | 로그인과 추가 인증 | 닉네임·비밀번호로 로그인한 뒤 인증 앱 코드를 입력한다. 인증 앱의 비밀값은 서버 키로 봉인해 저장한다. 계정마다 5분에 5번까지 확인하고, 한 번 쓴 30초 구간은 다시 받지 않는다. OpenID Connect 운영 로그인은 `LOCATIONQUEST_OPERATOR_OIDC_ACR`에 지정한 인증 수준과 재인증을 요구한다. 어느 쪽이든 추가 인증 뒤 30분 동안만 운영 요청이 열린다. 실제 공급자가 그 `acr`에서 다중 인증을 강제하는지 공개 시험 전에 확인한다. |
-| 권한 부여·철회 | `/admin/accounts`에서 기존 계정 ID를 찾아 역할을 고르고 사유를 적는다. 요청에는 대상의 권한 판본이 들어가고, 화면을 연 뒤 다른 사람이 바꿨으면 충돌을 돌려준다. 권한 변경과 감사 기록(담당자·대상·역할·부여 여부·판본·사유·시각)은 한 트랜잭션이라 기록을 쓰지 못하면 권한도 바뀌지 않는다. 화면은 최근 25건을 담당자 닉네임과 함께 보여 준다. |
+| 권한 부여·철회 | `/admin/accounts`에서 기존 계정을 닉네임이나 계정 ID로 찾아 역할을 고르고 사유를 적는다. 찾는 칸은 빈 칸으로 열리고, 찾기 전에는 본인 계정을 `현재 권한 · 내 계정`으로 보여 준다. 요청에는 대상의 권한 판본이 들어가고, 화면을 연 뒤 다른 사람이 바꿨으면 충돌을 돌려준다. 권한 변경과 감사 기록(담당자·대상·역할·부여 여부·판본·사유·시각)은 한 트랜잭션이라 기록을 쓰지 못하면 권한도 바뀌지 않는다. 화면은 최근 25건을 담당자 닉네임과 함께 보여 준다. |
 | 첫 인증 앱 등록 | 첫 등록에는 등록 코드가 필요하다. 최고관리자가 인증 앱이 없는 닉네임 계정에 역할을 주면 서버가 75비트 코드를 만들어 권한 변경과 같은 트랜잭션에 SHA-256만 저장하고, 응답 화면에 한 번 보여 준다. 최고관리자가 본인에게 직접 전한다. 코드는 발급 뒤 24시간 동안 한 번 쓰고, 새 코드를 발급하면 이전 코드는 쓸 수 없다. 코드를 넣는 시도도 인증 앱 코드와 같은 5분 5번에 센다. 비밀번호만 아는 사람은 인증 앱을 등록할 수 없다. |
 | 인증 앱 해제 | 최고관리자가 `/admin/accounts`에서 다른 운영자의 인증 앱 등록을 사유와 함께 해제한다. 요청에는 대상의 권한 판본이 들어가고, 해제는 판본을 올린다. 같은 트랜잭션에서 봉인한 비밀값을 지우고, 그 인증 앱으로 연 운영 세션을 닫고, 새 등록 코드를 저장하고, 기록(담당자·대상·해제 여부·판본·사유·코드 만료·시각)을 남긴다. 해제된 운영자는 다음 운영 로그인에서 새 코드로 다시 등록한다. 아직 등록하지 않은 계정에는 같은 화면에서 코드만 다시 발급한다. 본인의 인증 앱은 해제할 수 없다. 최고관리자가 한 명뿐이라 해제해 줄 사람이 없으면 DB 소유자가 `issue_operator_enrollment_by_owner`를 실행한다. |
 | 마지막 최고관리자 | 최고관리자가 한 명뿐이면 그 사람의 `super_admin`을 거둘 수 없다. 모든 권한 변경이 같은 잠금을 잡아 동시에 두 요청이 와도 한 명은 남는다. |
@@ -45,6 +45,7 @@ Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권�
 | 사진 심사자 | 심사할 사진 | 심사 중인 미션의 대기 사진과 가장 오래 기다린 시간 | `/admin/submissions` |
 | 장소 관리자 | 검수할 장소 제보 | 접수 상태의 제보 | `/admin/places` |
 | 장소 관리자 | 승인을 기다리는 장소 후보 | 새 판본이 나오지 않은 판본의 검수 대기 후보 | 그 판본. 판본이 둘 이상이면 `/admin/sources` |
+| 장소 관리자 | 현장 확인을 기다리는 장소 특징 | 공개 장소의 `자료만`·`위치 일치`·`두 자료 일치` 특징 | `/admin/places/checks` |
 | 퀘스트 게시자 | 게시를 기다리는 코스 초안 · 완주할 수 없는 코스 | 초안 상태의 코스 · 장소가 바뀌어 다시 열어야 하는 코스 | `/admin/quests` |
 | 퀘스트 편집자 | 편집 중인 코스 초안 | 초안 상태의 코스. 게시자이면 위 항목으로 센다. | `/admin/quests` |
 | 장소 관리자 | 최근 30일 참가자가 건너뛴 장소 | 현재 판본을 공개한 뒤 건너뛴 공개 장소 | `/admin/outcomes` |
@@ -67,6 +68,7 @@ Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권�
 | 사진 판정 | `quest_reviews`(서버 자동 승인 제외) | 장소, 판정, 사유, 심사자 |
 | 장소 제보 판정 | `place_submissions`(원천 후보 승인으로 만든 제보 제외) | 장소, 공개·반려·보완 요청, 사유, 담당자 |
 | 장소 후보 판정 | `place_candidates` | 후보 이름, 공개·제외, 사유, 담당자 |
+| 장소 특징 현장 확인 | `place_feature_checks` | 장소와 특징 값, 맞음·다름·현장에 없음, 사진 SHA-256 앞 12자리, 현장 값과 사유, 담당자 ([현장 확인](SOURCE-PIPELINE-CANON.md#현장-확인)) |
 | 화면 열기 | `operator_access` | 운영 화면 주소, 접속 주소, 계정 |
 | 로그인 실패 | `operator_auth_failures` | 운영 역할이 있는 계정의 비밀번호 틀림, 인증 앱 코드 틀림, 등록 코드 틀림, 5분 5번 넘김과 접속 주소 해시 앞 8자리 |
 
@@ -116,18 +118,19 @@ Candidate는 2026-10-14 코드 복구 뒤 모든 관리자 계정이 같은 권�
 
 ### 운영 MCP 초안 계약
 
-운영 MCP(`/mcp/operator`, server가 만든다)의 `preview_draft`와 `save_draft`는 CMS와 같은 검증기와 같은 초안 표를 쓴다. 아래대로 만들면 MCP로 저장한 초안이 CMS 초안 화면·미리보기·게시에서 다른 초안과 똑같이 다뤄진다. 운영 MCP 토큰은 추가 인증 30분을 담지 못하므로 이 두 도구만 연다. 게시, 코스·장소 새 발급 중지, 사진 판정, 권한 변경, 운영 스위치 도구는 만들지 않는다. [기획안 4절](research/USER-LLM-QUEST-REVIEW.md#4-운영자-내-ai로-코스퀘스트-초안-만들기)
+운영 MCP(`/mcp/operator`)는 `cms:draft` 권한으로 출처 `assist-mcp`인 초안을 저장하는 데까지만 하고 게시는 CMS의 기존 게시 전 확인을 거치며, 연결은 `claude.ai`·`chatgpt.com` 앱이나 [CIMD](USER-LLM-CANON.md#클라이언트-id-메타데이터-문서) 클라이언트만 편집 역할과 30분 안에 확인한 인증 앱 코드가 있을 때 받고 승인 뒤 12시간에 끝난다([인가 서버](USER-LLM-CANON.md#인가-서버)). 운영 MCP의 `preview_draft`와 `save_draft`는 CMS와 같은 검증기와 같은 초안 표를 쓴다. 아래대로 만들면 MCP로 저장한 초안이 CMS 초안 화면·미리보기·게시에서 다른 초안과 똑같이 다뤄진다. 운영 MCP 토큰은 추가 인증 30분을 담지 못하므로 이 두 도구만 연다. 게시, 코스·장소 새 발급 중지, 사진 판정, 권한 변경, 운영 스위치 도구는 만들지 않는다. [기획안 4절](research/USER-LLM-QUEST-REVIEW.md#4-운영자-내-ai로-코스퀘스트-초안-만들기)
 
 | 항목 | 계약 |
 | --- | --- |
 | 권한 | 토큰 범위 `cms:draft`와 그 토큰 계정의 지금 역할을 요청마다 확인한다. 두 도구 모두 트랜잭션을 열고 먼저 `lock_quest_operator(계정, ARRAY['quest_editor'])`를 부른다. 거짓이면 `QUEST_OPERATOR_REQUIRED`로 끝낸다. 게시자 역할만 있는 계정은 CMS에서 미리 보고 게시한다. |
-| 입력 | [미션 명세](src/entities/quest/mission-spec.ts)의 `MissionSpec`. `id`는 MCP가 만든 UUID이고 그대로 초안 ID와 게시할 코스 ID가 된다. `programId`·`areaCode`·`title`(1~120자), `missions`는 1~50개의 `DraftMission`이다. 장소·장소 판본·입구·상품·관측은 ID로만 받고 이름으로 찾지 않는다. 형식은 CMS 초안 저장의 미션 형식([입력 검사](src/features/manage-quests/server/input.ts)의 `mission`)과 같다. 미리보기의 `revision`은 1이다. |
+| 입력 | `draftId`(앱이 정한 새 UUID, 미리보기와 저장에 같은 값이고 그대로 초안 ID와 게시할 코스 ID가 된다), `programId`, `areaCode`, `title`(1~120자), `stops`(1~50개: 장소·검수 입구와 미션 종류, 상품 가격이면 상품·관측, 특징이면 양식·특징). 장소·입구·상품·관측·특징은 ID로만 받고 이름으로 찾지 않는다. 서버가 장소의 지금 공개 판본과 양식 판본을 넣어 [미션 명세](src/entities/quest/mission-spec.ts)의 `DraftMission`으로 바꾼다. 자세한 형식은 [운영 MCP](USER-LLM-CANON.md#운영-mcp)에 있다. |
 | 제한 시간 | 도구 인수의 `durationSeconds`는 쓰지 않는다. 고른 순서대로 각 장소의 첫 검수 입구 좌표를 [걷는 시간](src/entities/quest/walk.ts)의 `missionSeconds`에 넣은 값으로 채운다. 원천 후보로 만든 초안과 같은 값이다. 기능 슬라이스끼리는 부르지 못하므로(`check:fsd`) `walk.ts`와 [걷는 길 격자](src/entities/quest/walk-grid.ts)를 엔티티 층에 두어 운영 MCP와 원천 자료 기능이 같은 함수를 부른다. |
 | `preview_draft` | 위 트랜잭션에서 [미션 명세 검증기](src/entities/quest/server/course/mission-spec.ts)의 `checkMissionSpec(client, spec)`을 부르고 `ROLLBACK`한다. 쓰기는 없다. 통과하면 `preview`의 `missions`(문구·장소·입구·제한 시간), `digest`, `edition`을 돌려준다. `DraftBlocked`이면 도구 실행 오류(`isError: true`)로 `RULE_FAILED`와 `blockers`(미션 번호는 1부터, 코스 전체는 `null`, 사유는 CMS 초안 화면과 같은 문장)를 돌려준다. |
-| `save_draft` | 명세와 `preview_draft`가 돌려준 `digest`를 받는다. 같은 트랜잭션에서 `checkMissionSpec`을 다시 부르고 결과 해시가 받은 값과 다르면 `PREVIEW_CHANGED`로 저장하지 않는다. 그사이 같은 프로그램에 다른 코스가 게시되면 판본 번호가 올라 해시가 바뀐다. 같으면 `quest_course_drafts`에 `state = 'draft'`, `revision = 1`, `created_by = updated_by = 토큰 계정`, `origin = 'assist-mcp'`, `origin_client = 토큰 클라이언트의 mcp_clients.client_name`으로 넣는다(`ON CONFLICT (draft_id) DO NOTHING`). 같은 ID·계정·제목·미션의 재요청은 기존 초안을 돌려주고, 다른 내용이면 `DRAFT_CREATE_CONFLICT`다. 돌려주는 것은 초안 ID와 CMS 주소 `/admin/quests/<초안 ID>`다. |
+| `save_draft` | 같은 입력을 받는다. 미리보기 해시를 믿지 않고 저장 트랜잭션 안에서 `quest_editor`를 잠근 뒤 판본·제한 시간·`checkMissionSpec`을 처음부터 다시 돌려, 통과한 것만 `quest_course_drafts`에 `state = 'draft'`, `revision = 1`, `created_by = updated_by = 토큰 계정`, `origin = 'assist-mcp'`, `origin_client = 토큰 클라이언트의 mcp_clients.client_name`으로 넣는다(`ON CONFLICT (draft_id) DO NOTHING`). 같은 트랜잭션에서 `mcp_tool_events`에 도구 `save_draft`, 연결(`grant_id`), 클라이언트, 계정, 초안 ID를 남긴다. 같은 ID·계정·제목·미션의 재요청은 `existing`, 다른 내용이면 `DRAFT_EXISTS`다. 돌려주는 것은 미리보기와 CMS 주소 `/admin/quests/<초안 ID>`다. |
 | 이후 | 초안 저장 이력 트리거가 판본 1을 남긴다. 클라이언트 이름은 도구 인수에서 받지 않는다. 웹 실행 역할은 `origin`·`origin_client`를 고치지 못하므로 편집자가 CMS에서 고쳐도 출처는 남는다. 게시는 게시자가 CMS에서 추가 인증 뒤 지금의 미리보기 해시로 한다. |
+| CMS 표시 | 초안 목록은 출처 `assist-mcp`인 초안에만 `AI 앱 <클라이언트 이름> · <저장 시각> 저장 · <연결 상태>` 줄을 붙인다. 초안 화면은 코스 이름 아래 `AI 앱이 저장한 초안`에 앱, 저장 시각, 연결 ID 앞 8자와 그 연결을 승인한 편집자·승인 시각, 연결 상태(`연결 중 · <끝나는 시각>에 끝남`, 12시간이 지나면 `연결 끝남`, 내 기록의 `끊기`나 같은 앱의 새 승인으로 끊기면 `연결 끊김`)를 보여 주고, 초안 상태에서는 AI 앱이 게시하지 못하며 게시 담당자가 게시 검수의 미리보기를 확인한 뒤 `검수한 코스 게시`를 눌러야 열린다고 적는다. 저장 이력의 판본 1에는 `AI 앱(<이름>)이 저장`이 붙는다. 값은 그 초안의 첫 `save_draft` 기록과 `mcp_grants`에서 읽는다([초안 조회](src/features/manage-quests/server/drafts.ts)의 `assistSaves`, 053의 `mcp_tool_events_by_draft` 인덱스). |
 
-server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 미리 본 해시가 같은지, 편집 역할이 없는 토큰과 범위가 다른 토큰의 거절, 쓰기 도구가 위 두 개뿐인지를 본다.
+server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 미리 본 해시가 같은지, 편집 역할이 없는 토큰과 범위가 다른 토큰의 거절, 쓰기 도구가 위 두 개뿐인지를 본다. [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py)은 실제 `/mcp/operator`의 `save_draft`로 저장한 초안이 게시되지 않고(초안 판본 1, 코스 없음), 초안 목록과 화면에 앱·저장 시각·연결·승인한 편집자와 `연결 중`·`연결 끝남`·`연결 끊김`이 나오며 직접 만든 초안에는 나오지 않는지, 게시 권한 없는 편집자의 게시 403, 다른 미리보기 해시 409, CMS 미리보기 해시로 게시 201을 본다.
 
 ## 운영 스위치
 
@@ -199,7 +202,7 @@ server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 �
 | 참가자 화면 | 위치 `self`, 카메라·마이크·결제 금지. 미션(`/quests/…`)과 휴대폰 점검(`/check`)만 카메라 `self`다. 앱 안에서 화면을 옮기면 처음 연 화면의 정책이 남으므로 두 화면으로 가는 이동은 화면을 새로 연다. [참가자 화면의 카메라·위치](#참가자-화면의-카메라위치) |
 | 운영 화면·운영 API | 카메라·마이크·위치 금지, `private, no-store`, Referrer `same-origin`. 장소 화면(`/admin/places`)만 위치를 허용하고 그곳으로 가는 링크는 화면을 새로 연다. |
 | API·`/mcp`·`/.well-known` | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'`. JSON 응답은 `private, no-store`다. 로그인 응답 `/api/session/callback`은 주소에 인가 코드가 있어 `Referrer-Policy: no-referrer`다. 참가자 AI의 인가 서버 발견 문서와 `/api/oauth/register·token·revoke`는 다른 사이트의 AI 호스트가 부르므로 `Access-Control-Allow-Origin: *`이고 쿠키를 읽지 않는다. [인가 서버](USER-LLM-CANON.md#인가-서버) |
-| 게임 지도 `/game-map/` | 카메라 금지, 위치 `self`. 미리 만든 파일이라 nonce 없이 `script-src 'self'`, `worker-src 'self'`(2D 조각·3D 평면도 작업 스레드), `connect-src 'self'`, `img-src 'self' data:`(CSS 무늬·아이콘), `style-src 'self' 'unsafe-inline'`(소리 버튼이 `<style>`을 더한다), `frame-ancestors 'self'`(휴대폰 점검이 프레임으로 연다), 나머지 `none`. 하나라도 더 줄이면 Chromium이 각각 인라인 스타일·작업 스레드·`data:` 그림을 막았다. 같은 출처에서만 프레임으로 열린다. |
+| 게임 지도 `/game-map/` | 카메라 금지, 위치 `self`. 미리 만든 파일이라 nonce 없이 `script-src 'self'`, `worker-src 'self'`(2D 조각·3D 평면도 작업 스레드), `connect-src 'self'`, `img-src 'self' data:`(CSS 무늬·아이콘), `style-src 'self'`(소리 버튼 스타일도 `style.css`에 있다. 2026-12-06 graphics가 `<style>` 요소를 옮긴 뒤 `'unsafe-inline'`을 뺐다), `frame-ancestors 'self'`(휴대폰 점검이 프레임으로 연다), 나머지 `none`. 작업 스레드나 `data:`를 빼면 Chromium이 작업 스레드·`data:` 그림을 막았다. 같은 출처에서만 프레임으로 열린다. |
 | 없는 주소 화면 | 미리 만든 화면이라 방문자 첫 화면과 같은 정책(`script-src 'self' 'unsafe-inline'`, nonce 없음)이다. [응답 정책](src/proxy.ts)이 요청마다 그리는 화면의 경로 목록 밖이면 이 정책을 붙인다. 이 정책을 받은 응답은 경로를 바꿔 보내도(`/index`, `/%72anking`, `/runs`, `/visitor` 등 16개) 없는 주소 화면 그대로여야 하고, 요청마다 그린 화면은 nonce를 받아야 한다. API·지도 아래의 없는 주소는 각자의 정책을 따른다. |
 
 ### 참가자 화면의 카메라·위치
@@ -215,7 +218,7 @@ server의 검사(S6)는 MCP로 저장한 초안과 같은 명세를 CMS에서 �
 | 휴대폰 점검 `/check` | 없음 | `점검 시작`: 카메라, 위치 |
 | 순위, 내 기록, 저장된 내 정보, 처리방침, 위치 약관 | 없음 | |
 
-카메라는 미션과 휴대폰 점검 두 화면만 쓴다. 위치는 참가 동선(첫 화면→코스→미션) 전체가 쓰므로 모든 참가자 화면에 둔다. 2026-12-06 product가 두 화면으로 가는 링크와 이동(`ButtonLink`·목록 링크는 `<a href>`, 미션 수락 뒤는 `location.assign`, [카메라 화면 판정](src/shared/ui/camera-page.ts))을 문서를 새로 여는 이동으로 바꿔 배포한 뒤, server가 [응답 헤더](next.config.mjs)에서 두 경로만 `camera=(self)`로 두고 나머지 참가자 화면을 `camera=()`로 바꿨다. 로그인 뒤 돌아가는 곳이 두 화면이면 [로그인 양식](src/features/anonymous-account/ui/AccountForm.tsx)도 화면을 새로 연다. 새 링크나 이동이 앱 안에서 두 화면으로 가면 그 화면의 카메라가 막히므로 같은 판정을 쓴다. 장소 화면(`/admin/places`)이 같은 방식으로 위치를 연다.
+카메라는 미션과 휴대폰 점검 두 화면만 쓴다. 위치는 참가 동선(첫 화면→코스→미션) 전체가 쓰므로 모든 참가자 화면에 둔다. 2026-12-06 product가 두 화면으로 가는 링크와 이동(`ButtonLink`·목록 링크는 `<a href>`, 미션 수락 뒤는 `location.assign`, [카메라 화면 판정](src/shared/ui/camera-page.ts))을 문서를 새로 여는 이동으로 바꿔 배포한 뒤, server가 [응답 헤더](next.config.mjs)에서 두 경로만 `camera=(self)`로 두고 나머지 참가자 화면을 `camera=()`로 바꿨다. 로그인 뒤 돌아가는 곳이 두 화면이면 [로그인 양식](src/features/anonymous-account/ui/AccountForm.tsx)도 화면을 새로 연다. 새 링크나 이동이 앱 안에서 두 화면으로 가면 그 화면의 카메라가 막히므로 같은 판정을 쓴다. 장소 화면(`/admin/places/…`)이 같은 방식으로 위치와 카메라를 연다. 촬영 지점을 현장에서 넣고, 장소 특징을 [현장 확인](SOURCE-PIPELINE-CANON.md#현장-확인)하는 사진을 찍기 때문이다. 다른 운영 화면에서 그 화면으로 가는 링크(운영 메뉴, 오늘 할 일, 변경·접속 기록, 현장 결과, 원천 후보)는 문서를 새로 연다.
 
 세션 쿠키 `__Host-lq-session`과 로그인 확인 쿠키 `__Host-lq-signin`은 `Secure; HttpOnly; SameSite=Lax; Path=/`이고 도메인을 정하지 않는다. 로컬 시험 로그인 `lq_session`은 루프백에서만 켜지고 `SameSite=Strict`다. [응답 검사](verification/check_operator_headers.py)는 세션 없는 웹 주소의 다른 화면 13개에 방문자 표시 헤더를 위조해 보내도 응답마다 nonce를 쓰고 인라인 스크립트를 허용하지 않는지 확인한다.
 

@@ -2,7 +2,7 @@
 import 'server-only'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
-import type { AffectedPlace, PlaceDetails, PlaceFeature } from './contract'
+import type { AffectedPlace, PlaceDetails } from './contract'
 import { placeInput, reviewInput } from './place-input.server'
 
 
@@ -255,50 +255,4 @@ export async function placeHistory(id: string) {
     return { ...row, changed: before ? compared.filter(([field]) =>
       JSON.stringify(row[field]) !== JSON.stringify(before[field])).map(([, label]) => label) : [] }
   })
-}
-
-/** The place's features, checked ones first. [장소 특징](../../../SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식) */
-export async function placeFeatures(placeId: string) {
-  const { rows } = await db().query<PlaceFeature>(
-    `SELECT feature_id AS id, kind, value, source, status, checked_at AS "checkedAt", check_note AS "checkNote", revision,
-       (SELECT nickname FROM account_credentials WHERE account_id = checked_by) AS "checkedBy",
-       ARRAY(SELECT jsonb_build_object('dataset', dataset, 'title', title, 'record', record, 'sha256', sha256)
-         FROM place_feature_sources WHERE feature_id = f.feature_id ORDER BY position) AS sources
-     FROM place_features f WHERE place_id = $1
-     ORDER BY array_position(ARRAY['field_check', 'second_source', 'location_matched', 'unverified'], status), kind, value LIMIT 100`, [placeId])
-  return rows
-}
-
-const featureErrors: Record<string, [number, string]> = {
-  forbidden: [403, 'PLACE_ADMIN_REQUIRED'],
-  invalid: [400, 'INVALID_FEATURE'],
-  not_found: [404, 'NOT_FOUND'],
-  conflict: [409, 'FEATURE_CHANGED'],
-}
-
-function featureOutcome(outcome: string, done: string[]) {
-  if (done.includes(outcome)) return { outcome }
-  const error = featureErrors[outcome]
-  if (error) throw new HttpError(...error)
-  throw new Error('Unexpected feature outcome')
-}
-
-export async function checkFeature(actor: string, place: string, feature: string, input: Record<string, unknown>) {
-  const { revision, note } = input
-  if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || typeof note !== 'string' || !note.trim() || note.length > 500) {
-    throw new HttpError(400, 'INVALID_FEATURE')
-  }
-  const { rows: [owned] } = await db().query('SELECT 1 FROM place_features WHERE feature_id = $1 AND place_id = $2', [feature, place])
-  if (!owned) throw new HttpError(404, 'NOT_FOUND')
-  const { rows: [row] } = await db().query<{ outcome: string }>('SELECT check_place_feature($1, $2, $3, $4) AS outcome', [actor, feature, revision, note.trim()])
-  return featureOutcome(row.outcome, ['checked', 'unchanged'])
-}
-
-export async function addFeature(actor: string, place: string, input: Record<string, unknown>) {
-  const { kind, value, note } = input
-  if (typeof kind !== 'string' || typeof value !== 'string' || typeof note !== 'string' || !value.trim() || value.length > 60 || !note.trim() || note.length > 500) {
-    throw new HttpError(400, 'INVALID_FEATURE')
-  }
-  const { rows: [row] } = await db().query<{ outcome: string }>('SELECT add_place_feature($1, $2, $3, $4, $5) AS outcome', [actor, place, kind, value.trim(), note.trim()])
-  return featureOutcome(row.outcome, ['added', 'exists'])
 }

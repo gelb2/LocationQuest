@@ -12,11 +12,11 @@ const operatorHeaders = [
 const apiPolicy = { key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" };
 
 // The game map is a page made ahead, so its policy is fixed: its scripts and workers are its own files and it draws with WebGL.
-// The sound button adds a <style> element, hence inline styles. The phone check opens the map in a frame of the same origin.
+// Its styles are its own files too: the sound button's moved from a <style> element to style.css. The phone check opens the map in a frame of the same origin.
 const mapPolicy = {
   key: 'Content-Security-Policy',
   value: ["default-src 'none'", "script-src 'self'", "worker-src 'self'", "connect-src 'self'", "img-src 'self' data:",
-    "style-src 'self' 'unsafe-inline'", "font-src 'self'", "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
+    "style-src 'self'", "font-src 'self'", "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
 };
 
 // A file whose name carries its content hash never changes, so a phone keeps it for a year without asking again.
@@ -55,8 +55,9 @@ export default {
       { source: '/game-map/:dir(data|rings|tiles)/:area/:file([a-z]+-[0-9a-f]{12}\\.json(?:\\.gz)?)', headers: immutable },
       { source: '/game-map/assets/:file([^/]+-[A-Za-z0-9_-]{8}\\.(?:js|css))', headers: immutable },
       { source: '/admin/:path*', headers: operatorHeaders },
-      // An operator standing at the sign fills in the photo point from the phone. Links here load the page anew to get this policy.
-      { source: '/admin/places/:path*', headers: [{ key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), payment=()' }] },
+      // An operator standing at the sign fills in the photo point from the phone, and photographs a place feature there for its field check.
+      // Links here from other operator pages load the page anew to get this policy.
+      { source: '/admin/places/:path*', headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self), payment=()' }] },
       { source: '/api/admin/:path*', headers: operatorHeaders },
       // The sign-in answer carries the authorization code in its address; the page it shows sends no referrer at all.
       { source: '/api/session/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },

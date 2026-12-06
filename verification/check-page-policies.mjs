@@ -38,6 +38,7 @@ try {
     const policy = response.headers()['content-security-policy'] ?? '';
     assert.match(policy, /script-src 'self';/u, name + ' map policy');
     assert.doesNotMatch(policy.split('script-src')[1].split(';')[0], /unsafe/u);
+    assert.match(policy, /style-src 'self';/u, name + ' map styles are its own files');
     await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '2d', null, { timeout: 60_000 });
     await page.waitForFunction(() => document.querySelector('#scene canvas')?.width > 100, null, { timeout: 60_000 });
     // The first touch wakes the sound: an AudioContext and its code loaded then. The button's style comes from style.css, not a style element.

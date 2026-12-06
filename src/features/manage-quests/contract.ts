@@ -16,6 +16,20 @@ export interface QuestDraft {
   originClient: string | null
 }
 
+/**
+ * How an AI app saved a draft through the operator MCP: the connection it used (its editor and approval), when, and whether the
+ * connection has ended at its 12 hours or was cut. [운영 MCP 초안 계약](../../../OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)
+ */
+export interface AssistSave {
+  grantId: string
+  editor: string
+  approvedAt: string
+  savedAt: string
+  endsAt: string | null
+  ended: boolean
+  revokedAt: string | null
+}
+
 export interface EditorialPlace {
   id: string
   versionId: string
