@@ -127,7 +127,8 @@ export async function createOperatorAccount(actorId: string, input: Record<strin
 export async function listOperatorAccounts(actorId: string) {
   const { rows } = await db().query<OperatorAccountRow>(
     `SELECT o.account_id AS "accountId", o.username, o.has_password AS "hasPassword", o.enrolled,
-       ARRAY(SELECT role FROM account_roles r WHERE r.account_id = o.account_id AND role = ANY($2::text[]) ORDER BY role) AS roles
+       ARRAY(SELECT role FROM account_roles r WHERE r.account_id = o.account_id AND role = ANY($2::text[]) ORDER BY role) AS roles,
+       ARRAY(SELECT role FROM account_roles r WHERE r.account_id = o.account_id AND role <> ALL($2::text[]) ORDER BY role) AS "otherRoles"
      FROM operator_accounts o
      WHERE EXISTS (SELECT 1 FROM account_roles WHERE account_id = $1 AND role = 'super_admin')
      ORDER BY o.username LIMIT 500`, [actorId, operatorRoles])
@@ -142,6 +143,7 @@ export async function readOperatorAccount(actorId: string, wanted: string) {
     `SELECT o.account_id AS "accountId", o.username, o.has_password AS "hasPassword", o.enrolled, a.operator_role_version AS version,
        o.created_at AS "createdAt", account_name(o.created_by) AS "createdBy", o.moved_from AS "movedFrom",
        ARRAY(SELECT role FROM account_roles WHERE account_id = o.account_id AND role = ANY($4::text[]) ORDER BY role) AS roles,
+       ARRAY(SELECT role FROM account_roles WHERE account_id = o.account_id AND role <> ALL($4::text[]) ORDER BY role) AS "otherRoles",
        coalesce((SELECT jsonb_agg(x.entry ORDER BY x.version DESC) FROM (
          SELECT role_version AS version, jsonb_build_object('version', role_version, 'actorId', actor_id, 'role', role,
            'granted', granted, 'reason', reason, 'occurredAt', occurred_at, 'actorName', account_name(actor_id)) AS entry
@@ -169,10 +171,13 @@ function versionAndReason({ version, reason }: Record<string, unknown>) {
     typeof reason === 'string' && reason.trim() !== '' && reason.length <= 300
 }
 
+/** A role given now, or for revoking only, a role no longer given (055 moved reward_admin with the others). */
+const roleInput = (role: unknown, granted: unknown) => isOperatorRole(role) || (granted === false && typeof role === 'string' && /^[a-z_]{1,40}$/u.test(role))
+
 /** Grants or revokes one role of an operator account with a reason, against the role version the screen read. */
 export async function changeOperatorRole(actorId: string, accountId: string, input: Record<string, unknown>) {
   const { role, granted, version, reason } = input
-  if (!isOperatorRole(role) || typeof granted !== 'boolean' || !versionAndReason(input)) {
+  if (!roleInput(role, granted) || typeof granted !== 'boolean' || !versionAndReason(input)) {
     throw new HttpError(400, 'INVALID_ROLE_CHANGE')
   }
   const { rows: [result] } = await db().query<{ outcome: string }>(

@@ -78,6 +78,8 @@ GRANT INSERT (account_id, page, network) ON operator_access TO :"lq_web_role";
 GRANT INSERT ON quest_course_drafts, course_runs, quest_definitions, quest_identities, quest_copy_variants, course_slots TO :"lq_web_role";
 GRANT UPDATE (title, missions, state, revision, published_run_id, updated_by, updated_at) ON quest_course_drafts TO :"lq_web_role";
 
+-- Not granted: change_place_availability and cancel_place_missions run inside set_place_availability and pause_places (045) and from
+-- the owner's course command; mcp_token_grant (051) replaced mcp_token_account.
 GRANT EXECUTE ON FUNCTION
   quest_offer_for_run(uuid,uuid), quest_retry_left(quest_issues,timestamptz), issue_next_quest(uuid,uuid,text,bytea), expire_owned_quest(uuid,uuid), skip_quest(uuid,uuid,text),
   count_request(bytea,integer), count_failures(jsonb), open_capture(uuid,uuid,text), discard_capture(uuid,uuid,uuid),
@@ -87,7 +89,6 @@ GRANT EXECUTE ON FUNCTION
   submit_place(uuid,text,uuid,uuid,jsonb,text), review_place_submission(uuid,uuid,text,text,text),
   create_anonymous_account(), register_nickname(uuid,text,text,bytea), begin_nickname_login(text), finish_nickname_login(uuid,text),
   recover_nickname(text,bytea,text,bytea), link_sns(uuid,text,text,text), join_open_program(uuid,uuid),
-  change_place_availability(uuid,uuid,boolean,text), cancel_place_missions(uuid,uuid,text),
   record_operator_auth_failure(uuid,text,bytea),
   list_operator_audit(uuid,text,uuid,text,timestamptz,timestamptz,timestamptz,text,integer), lock_quest_operator(uuid,text[]),
   create_quest_program(uuid,uuid,text,boolean), register_quest_participant(uuid,uuid,uuid),
@@ -102,7 +103,7 @@ GRANT EXECUTE ON FUNCTION
   change_operations_settings(uuid,integer,boolean,boolean,boolean,text),
   mcp_register_client(text,text,text[]), mcp_approve(uuid,text,text,text,text,text,bytea),
   mcp_exchange_code(bytea,text,text,text,text,bytea,bytea,integer,integer), mcp_refresh(bytea,text,text,bytea,bytea,integer,integer),
-  mcp_token_account(bytea,text), mcp_revoke(bytea,text), mcp_disconnect(uuid,uuid), mcp_keep_metadata_client(text,text,text[]),
+  mcp_revoke(bytea,text), mcp_disconnect(uuid,uuid), mcp_keep_metadata_client(text,text,text[]),
   mcp_token_grant(bytea,text), mcp_token_seconds(bytea), record_mcp_tool_event(text,text,text,text,text,uuid,uuid,uuid), retry_evidence_inspection(uuid,uuid,text),
   set_place_availability(uuid,uuid,boolean,text,boolean), pause_places(uuid,uuid[],uuid[],text,boolean),
   create_program_invite(uuid,uuid,uuid,bytea,integer,timestamptz), revoke_program_invite(uuid,uuid,text), redeem_program_invite(uuid,bytea),

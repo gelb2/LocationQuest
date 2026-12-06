@@ -4,13 +4,14 @@
 // scrypt hash goes to the database, in the format the web compares (src/shared/server/password.ts). The account's operator sessions
 // close and the change is recorded in operator_account_audit (actor: the database owner).
 // Production, on the user's own Mac: vercel env run -e production -- node scripts/set-operator-password.mjs admin
+// There only the Neon integration's owner address counts; the web role's DATABASE_URL is refused before anything is typed.
 // A disposable database: DATABASE_URL=<owner's direct address> node scripts/set-operator-password.mjs admin
 // Unattended checks give both lines on standard input with --stdin.
 import { randomBytes, scrypt } from 'node:crypto';
 import { closeSync, openSync } from 'node:fs';
 import tty from 'node:tty';
 import pg from 'pg';
-import { onVercel, ownerConnection, ownerSource } from './owner-connection.mjs';
+import { missingOwner, onVercel, ownerConnection, ownerSource } from './owner-connection.mjs';
 
 const usage = `사용법: node scripts/set-operator-password.mjs <운영자 아이디>
   운영 DB: vercel env run -e production -- node scripts/set-operator-password.mjs admin
@@ -20,7 +21,7 @@ const fromStdin = args.includes('--stdin');
 const names = args.filter(arg => arg !== '--stdin');
 const username = (names[0] ?? '').normalize('NFKC').trim().toLowerCase();
 if (names.length !== 1 || args.length > 2 || !/^[a-z][a-z0-9_.-]{2,31}$/u.test(username) || !ownerConnection() || onVercel) {
-  console.error(usage);
+  console.error(missingOwner() ? `${missingOwner()} 바꾸지 않았습니다.` : usage);
   process.exit(2);
 }
 
@@ -102,12 +103,14 @@ try {
 try {
   const { rows: [row] } = await client.query('SELECT set_operator_password($1, $2, $3) AS closed', [username, await hash(first), 'DB 소유자의 비밀번호 명령']);
   console.log(`${username} 비밀번호를 저장했습니다. 열려 있던 운영 로그인 ${row.closed}개를 닫았습니다. 연결: ${ownerSource()}`);
-  console.log(`다음: 게임 주소의 /admin/login에서 ${username}와 이 비밀번호로 로그인합니다. 인증 앱이 없으면 그 자리에서 등록합니다.`);
+  console.log(`다음: 게임 주소의 /admin/login을 열고 아이디 ${username}, 비밀번호는 방금 정한 것으로 로그인합니다. 인증 앱이 없으면 그 자리에서 등록합니다.`);
 } catch (error) {
+  // 42501: the web role reaches the database too, but may not run this function. 42883: the function is not there yet.
   const message = String(error?.message ?? '');
   console.error(message.includes('No operator account') ? `${username} 운영자 계정이 없습니다. 바꾸지 않았습니다.`
-    : message.includes('set_operator_password') ? '이 DB에 비밀번호 명령 함수가 없습니다. 마이그레이션을 먼저 적용하세요.'
-    : '비밀번호를 저장하지 못했습니다. DB 소유자 연결인지 확인하세요.');
+    : error?.code === '42501' ? `DB 소유자 연결이 아닙니다(연결: ${ownerSource()}). 바꾸지 않았습니다.`
+    : error?.code === '42883' ? '이 DB에 비밀번호 명령 함수가 없습니다. 마이그레이션 055를 먼저 적용하세요. 바꾸지 않았습니다.'
+    : `비밀번호를 저장하지 못했습니다(오류 코드 ${error?.code ?? '없음'}). 바꾸지 않았습니다.`);
   process.exitCode = 1;
 } finally {
   await client.end();

@@ -63,7 +63,8 @@ export async function systemChecks(): Promise<SystemCheck[]> {
   const store = evidenceStore()
   const missingProvider = provider.filter(name => !env[name])
   const missingSignIn = signIn.filter(name => !env[name])
-  const local = Object.keys(env).filter(name => name.startsWith('LOCATIONQUEST_LOCAL_') || name.startsWith('LOCATIONQUEST_MCP')).sort()
+  // LOCATIONQUEST_MCP=on turns the MCP on in production; only the LOCATIONQUEST_MCP_… names (origin, fixtures, test token) are local.
+  const local = Object.keys(env).filter(name => name.startsWith('LOCATIONQUEST_LOCAL_') || name.startsWith('LOCATIONQUEST_MCP_')).sort()
   const late = state.oldest !== null && Date.now() - state.oldest.getTime() > 2 * 3_600_000
   return [
     { label: '웹 DB 연결 DATABASE_URL', ok: separated,

@@ -8,6 +8,7 @@ import hmac
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import secrets
 import struct
@@ -15,6 +16,7 @@ import subprocess
 import time
 from urllib.parse import quote
 
+from check_runtime_roles import WEB_ROLE
 from check_web_oidc import HOST, ORIGIN
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -99,13 +101,29 @@ def check_operator_migration():
             (md5('old place')::uuid, '장소담당', 'not-a-hash', sha256('y'), NULL);
           INSERT INTO account_roles VALUES (md5('old boss')::uuid, 'super_admin'), (md5('old boss')::uuid, 'quest_reviewer'),
             (md5('old place')::uuid, 'place_admin');""")
+        place_name = "op-" + query("SELECT left(replace(md5('old place')::uuid::text, '-', ''), 8)")
+        # 055 stops as a whole when a generated op-<8> name is taken by a role holder's nickname (or by another holder with the same first
+        # eight digits). The check in OPERATOR-SECURITY-CANON.md finds it before 055 runs, and removing the listed account's roles lets 055 in.
+        names = re.search(r"```sql\n(-- 055 아이디 충돌 확인.*?)```", (ROOT / "OPERATOR-SECURITY-CANON.md").read_text(), re.S).group(1)
+        assert query(names) == "", "The fixture itself has no clash"
+        a, b = "00000000-0000-4000-8000-0000000000aa", "ffffffff-0000-4000-8000-0000000000bb"
+        clash = f"""INSERT INTO accounts (account_id) VALUES ('{a}'), ('{b}');
+          INSERT INTO account_credentials (account_id, nickname, password_hash, recovery_digest) VALUES
+            ('{a}', 'op-ffffffff', 'not-a-hash', sha256('a')), ('{b}', '정류장담당', 'not-a-hash', sha256('b'));
+          INSERT INTO account_roles VALUES ('{a}', 'quest_reviewer'), ('{b}', 'place_admin');"""
+        assert query(f"BEGIN; {clash} {names} ROLLBACK;") == f"{b}|op-ffffffff"
+        failed = subprocess.run(psql, input=f"BEGIN; {clash} {target.read_text()} ROLLBACK;", text=True, capture_output=True, timeout=60, env=pg["ENV"])
+        assert failed.returncode != 0 and "operator_accounts_username_key" in failed.stderr, failed.stderr[-400:]
+        listed = names.strip().rstrip(";")
+        fixed = query(f"""BEGIN; {clash} DELETE FROM account_roles WHERE account_id IN (SELECT account_id FROM ({listed}
+          ) clashes); {target.read_text()} SELECT string_agg(username, ',' ORDER BY username) FROM operator_accounts; ROLLBACK;""")
+        assert fixed == ",".join(sorted(["oldboss", place_name, "op-ffffffff"])), fixed
         query(target.read_text())
         assert query("SELECT count(*) FROM operator_accounts WHERE username = 'admin'") == "0"  # The apply command makes it
         assert query("SELECT ensure_admin_operator()") == "created" and query("SELECT ensure_admin_operator()") == "exists"
         moved = query("""SELECT username, coalesce(password_hash, '-'), enrolled, coalesce(moved_from = md5('old boss')::uuid, false),
                            (SELECT string_agg(role, ',' ORDER BY role) FROM account_roles r WHERE r.account_id = o.account_id)
                          FROM operator_accounts o ORDER BY username""").splitlines()
-        place_name = "op-" + query("SELECT left(replace(md5('old place')::uuid::text, '-', ''), 8)")
         assert moved == [f"admin|-|f|f|super_admin", f"oldboss|{hashed}|f|t|quest_reviewer,super_admin",
                          f"{place_name}|-|f|f|place_admin"], moved
         assert query("SELECT count(*) FROM account_roles WHERE account_id IN (md5('old boss')::uuid, md5('old place')::uuid)") == "0"
@@ -122,8 +140,15 @@ def check_operator_migration():
         query("SELECT ensure_admin_operator()")
         assert query("SELECT (SELECT count(*) FROM operator_accounts), (SELECT count(*) FROM account_roles), (SELECT count(*) FROM operator_role_audit), "
                      "(SELECT count(*) FROM operator_account_audit), (SELECT operator_role_version FROM accounts JOIN operator_accounts USING (account_id) WHERE username = 'admin')") == before
+        # After the later files: the old participant account reads `참가자 <nickname>` beside the operator account that took its roles.
+        for path in files[files.index(target) + 1:]:
+            query(path.read_text())
+        assert query("SELECT account_name(md5('old boss')::uuid), account_name(account_id) FROM operator_accounts WHERE username = 'oldboss'") == \
+            "참가자 OldBoss|oldboss"
     print("운영자 계정 분리 마이그레이션: 참가자 계정 2개의 역할 3개를 새 운영자 계정으로 옮기고(아이디 oldboss·op-…, 비밀번호 해시는 형식이 맞는 것만, "
-          "인증 앱은 옮기지 않음) 적용 명령의 ensure_admin_operator()가 admin을 비밀번호 없이 최고관리자로 넣었으며(두 번째는 exists), 옮기기 블록과 admin 함수를 다시 실행해도 계정·역할·기록이 그대로였습니다.")
+          "인증 앱은 옮기지 않음) 적용 명령의 ensure_admin_operator()가 admin을 비밀번호 없이 최고관리자로 넣었으며(두 번째는 exists), 옮기기 블록과 admin 함수를 다시 실행해도 계정·역할·기록이 그대로였습니다. "
+          "역할 가진 참가자의 닉네임이 다른 참가자의 op- 이름과 같으면 055가 멈추고, 정본의 충돌 확인이 그 계정을 찾으며, 그 계정의 역할을 지우면 055가 들어갔습니다. "
+          "뒤 마이그레이션을 적용하면 기록의 예전 참가자 계정 이름이 `참가자 OldBoss`, 옮긴 운영자 계정이 `oldboss`였습니다.")
 
 
 def check_password_command(query, node, owner_env, username="admin"):
@@ -141,9 +166,18 @@ def check_password_command(query, node, owner_env, username="admin"):
         assert refused.returncode == 1 and expected in refused.stderr and password not in refused.stdout + refused.stderr, refused
     unknown = set_password(node, owner_env, "nobody-here", password)
     assert unknown.returncode == 1 and "운영자 계정이 없습니다" in unknown.stderr, unknown
+    # The web role's connection reaches the database but may not run the function.
+    web_env = {**owner_env, "DATABASE_URL": re.sub(r"^postgresql://[^@/]+@", f"postgresql://{WEB_ROLE}@", owner_env["DATABASE_URL"])}
+    as_web = set_password(node, web_env, username, password)
+    assert as_web.returncode == 1 and "DB 소유자 연결이 아닙니다(연결: DATABASE_URL)" in as_web.stderr, as_web
+    # Under `vercel env run` (VERCEL=1) without the Neon integration's owner address, DATABASE_URL is the web role's: refused before asking.
+    no_owner = set_password(node, {**owner_env, "VERCEL": "1"}, username, password)
+    assert no_owner.returncode == 2 and "직접 연결(LQ_NEON_DATABASE_URL_UNPOOLED)이 없습니다" in no_owner.stderr, no_owner
+    assert password not in as_web.stdout + as_web.stderr + no_owner.stdout + no_owner.stderr
     assert state() == before
     saved = set_password(node, owner_env, username, password)
     assert saved.returncode == 0 and f"{username} 비밀번호를 저장했습니다" in saved.stdout, saved
+    assert f"/admin/login을 열고 아이디 {username}, 비밀번호는 방금 정한 것으로 로그인합니다" in saved.stdout, saved.stdout
     assert password not in saved.stdout + saved.stderr
     assert query(f"""SELECT password_hash ~ '^s1\\.', password_set_at > now() - interval '1 minute', position('{password}' IN row_to_json(o)::text) = 0
                      FROM operator_accounts o WHERE username = '{username}'""") == "t|t|t"
