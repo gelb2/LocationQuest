@@ -123,7 +123,7 @@ assert.deepEqual([claude.answer.facts.client, claude.answer.facts.redirectHost, 
   ['Claude', 'claude.ai', 'claude.ai', true]);
 const tools = (await claudeSession.client.listTools()).tools.map(tool => tool.name).sort();
 note('Claude(CIMD) 도구 목록', tools);
-assert.deepEqual(tools, ['check_plan', 'create_personal_course', 'find_courses', 'find_places', 'get_course', 'get_current_quest_brief', 'join_course']);
+assert.deepEqual(tools, ['accept_mission', 'check_plan', 'create_personal_course', 'find_courses', 'find_places', 'get_course', 'get_current_quest_brief', 'join_course']);
 const brief = await claudeSession.client.callTool({ name: 'get_current_quest_brief', arguments: {} });
 note('Claude(CIMD) get_current_quest_brief', brief.structuredContent.status);
 const found = await claudeSession.client.callTool({ name: 'find_courses', arguments: {} });
@@ -222,6 +222,20 @@ note('이름으로 보낸 개인 코스', namedOutcome);
 const made = await claudeSession.client.callTool({ name: 'create_personal_course', arguments: { stops } });
 if (made.isError) await linked(`create_personal_course(${details(made).code})`, made, origin + '/account#my-courses');
 else await linked('create_personal_course', made, coursePage(made.structuredContent.runId), { recordUrl: made.structuredContent.recordUrl });
+// Accepting a mission needs quest:play: approved again, it is added, and the mission is marked as received without a location.
+claude.fresh = true;
+claude.approval = { scopes: ['quest:play'] };
+await assert.rejects(claudeSession.client.callTool({ name: 'accept_mission', arguments: { courseId: course.id } }), UnauthorizedError);
+await claudeSession.transport.finishAuth(claude.answer.code);
+assert.equal(claude.saved.scope, 'quest:read quest:join course:personal quest:play');
+const accepted = await claudeSession.client.callTool({ name: 'accept_mission', arguments: { courseId: course.id } });
+if (accepted.isError) note('accept_mission 거절', details(accepted));
+else {
+  const issue = accepted.structuredContent.issueId;
+  await linked('accept_mission', accepted, `${origin}/quests/${issue}`, { cameraUrl: accepted.structuredContent.cameraUrl, courseUrl: accepted.structuredContent.courseUrl });
+  note('accept_mission', { outcome: accepted.structuredContent.outcome, minutesLeft: accepted.structuredContent.minutesLeft,
+    withoutLocation: sql(`SELECT accepted_without_location FROM quest_issues WHERE issue_id = '${issue}'`) });
+}
 const missing = await claudeSession.client.callTool({ name: 'get_course', arguments: { courseId: '00000000-0000-4000-8000-000000000000' } });
 await linked('get_course(UNKNOWN_COURSE)', missing, origin + '/');
 for (const row of linkRows) note('주소 ' + row.tool, row);
