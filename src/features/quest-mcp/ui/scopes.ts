@@ -12,3 +12,8 @@ export const scopeNames: Record<string, string> = {
 /** The permissions of a scope, one name each, in the order granted. */
 export const scopeList = (scope: string) => scope.split(' ').filter(Boolean).map(one => scopeNames[one] ?? one)
 export const scopeName = (scope: string) => scopeList(scope).join(' · ')
+/**
+ * Why an account with neither a nickname nor an SNS sign-in is not connected: the connect screen shows it, and the server's refusal of
+ * such an approval (403 SIGNUP_REQUIRED) carries it. [연결 화면과 내 기록](../../../../USER-LLM-CANON.md#연결-화면과-내-기록)
+ */
+export const signupFirst = '휴대폰 게임에서 먼저 회원가입한 뒤 연결하세요. 가입했으면 그 닉네임으로 로그인합니다.'
