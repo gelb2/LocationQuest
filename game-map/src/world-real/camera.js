@@ -66,7 +66,8 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     if (fingers.size !== 2 || !pair || !orbit.enabled) return;
     const next = twoFingers(), turn = next.angle - pair.angle;
     orbit.rotateLeft(-Math.atan2(Math.sin(turn), Math.cos(turn)));
-    orbit.rotateUp((pair.middle - next.middle) / Math.max(1, canvas.clientHeight) * Math.PI);
+    // As the right button: moved up, the view tilts towards the horizon, as map apps do.
+    orbit.rotateUp((next.middle - pair.middle) / Math.max(1, canvas.clientHeight) * Math.PI);
     if (pair.apart > 0 && next.apart > 0) orbit.dollyOut(next.apart / pair.apart);
     pair = next;
     orbit.update();
@@ -186,6 +187,15 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
       overview.updateProjectionMatrix();
       close.updateProjectionMatrix();
       changed();
+    },
+    /** Where the camera stands and looks, to open the map again as it was left. */
+    get state() {
+      const camera = orbit.object;
+      return { close: camera === close, target: orbit.target.toArray(), offset: camera.position.clone().sub(orbit.target).toArray(), zoom: camera.zoom };
+    },
+    restore({ close: near, target, offset, zoom }) {
+      streetView = undefined;
+      view(near ? close : overview, new THREE.Vector3(...target), new THREE.Vector3(...offset), zoom);
     },
     /** Looks from above at another neighbourhood, keeping the angle and the enlargement. */
     moveTo([x, z]) {

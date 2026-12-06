@@ -12,7 +12,7 @@ export function waterFragment(reflection) {
       varying vec2 stream;
       varying vec4 reflectionUv;
       uniform vec3 color,sun,sunColor,skyTop,skyLow,fogColor;
-      uniform float timeAt,fogDistance,detailScale;
+      uniform float timeAt,fogDistance,detailScale,flowing;
       uniform vec4 rapids[${rapidCount}];
       uniform sampler2D tDiffuse,detailNormals,bedColor,materialLayers;
       uniform vec3 drawAim;
@@ -61,7 +61,8 @@ export function waterFragment(reflection) {
         // Streaks of faster and slower water, drawn out along the current.
         float streak = 0.;
         for (int i = -3; i <= 3; i++) streak += texture2D(materialLayers, (position - run * (float(i) * 8. + timeAt * 1.1)) / 71.).r;
-        streak = smoothstep(.36, .66, streak / 7.);
+        // A lake's slow water has faint streaks; drawn as strongly as a river's they band the whole lake seen from above.
+        streak = mix(.5, smoothstep(.36, .66, streak / 7.), flowing);
 
         vec3 bounce = reflect(-view, normal);
         float facing = max(0., dot(view, normal));

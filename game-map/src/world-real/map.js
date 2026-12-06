@@ -77,8 +77,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (tiles) {
       ground = world.ground;
       world.places(data.places.landmarks);
-      const spot = data.places.landmarks.find(place => place.id === 'mission');
-      await world.opening(new THREE.Vector3(...(spot ? [spot.point[0], 0, spot.point[1]] : [middle[0], 0, middle[1]])), Boolean(spot));
+      // A map opened again where it was left builds the tiles there first.
+      const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
+      const begin = kept ? [kept.target[0], 0, kept.target[2]] : spot ? [spot.point[0], 0, spot.point[1]] : [middle[0], 0, middle[1]];
+      await world.opening(new THREE.Vector3(...begin), kept ? kept.close : Boolean(spot));
       // The places' heights come from the tiles now that the ground under them has arrived.
       for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
     }
@@ -257,6 +259,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         relight();
       },
       tiled: Boolean(tiles),
+      /** The camera as it is now, and back to such a camera. */
+      view: () => cameras.state,
+      restore(state) {
+        cameras.restore(state);
+        relight();
+      },
       /** Where the camera looks on the ground, in the scene's metres. */
       looking() { return [cameras.target.x, cameras.target.z]; },
       refresh() { dirty = true; },

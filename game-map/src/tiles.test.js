@@ -96,3 +96,37 @@ test('every part of every tile names its neighbourhood: a course region in its f
   assert.equal(named(...frame.point(127.10, 37.40)), '', 'Seongnam, past the city boundary');
   assert.equal(named(1e6, 1e6), '', 'no tile');
 });
+
+test('wide water of the stream records lies level, meets its neighbours at the same height and never stands above its shore', async () => {
+  const { tileScene } = await import('./mapped/load-tiles.js');
+  const { isWide, waterLevel, wideLevels } = await import('./mapped/water-level.js');
+  const { areaIndex } = await import('./mapped/area-index.js');
+  const { groundSampler } = await import('./mapped/spatial.js');
+  const scenes = new Map([...layers].map(([id, found]) => [id, tileScene(index, id, Object.fromEntries(Object.entries(found).map(([name, { layer }]) => [name, layer])))]));
+  const wide = new Map([...scenes].map(([id, data]) => [id, data.surface.water.filter(isWide)]).filter(([, list]) => list.length));
+  // Paldang lake is in the stream records only; past the city boundary the satellite cover adds the rest of it.
+  assert.ok(wide.get('16_6').some(item => item.sourceId?.startsWith('streams/') || item.source === 'streams'), 'Paldang lake');
+  for (const id of ['16_5', '17_4', '18_3']) assert.ok(scenes.get(id).surface.water.some(item => item.source === 'cover'), id + ' past the city boundary');
+  let seams = 0, worst = 0;
+  for (const [id, list] of wide) {
+    const [east, south] = tileOf(id), here = { inside: areaIndex(list), level: waterLevel(scenes.get(id)) };
+    for (const [next, dx] of [[tileName(east + 1, south), 1], [tileName(east, south + 1), 0]]) {
+      if (!wide.has(next)) continue;
+      const there = { inside: areaIndex(wide.get(next)), level: waterLevel(scenes.get(next)) };
+      for (let along = -476; along <= 476; along += 8) {
+        const [ax, az, bx, bz] = dx ? [half - .5, along, -half + .5, along] : [along, half - .5, along, -half + .5];
+        if (!here.inside(ax, az) || !there.inside(bx, bz)) continue;
+        worst = Math.max(worst, Math.abs(here.level(ax, az) - there.level(bx, bz)));
+        seams++;
+      }
+    }
+    // At its own shore the water lies below the ground.
+    const data = scenes.get(id), levels = wideLevels(data), ground = groundSampler(data.elevation);
+    for (const item of list) for (let i = 1; i < item.ring.length; i += 7) {
+      const [x, z] = item.ring[i];
+      if (Math.abs(x) < half - 130 && Math.abs(z) < half - 130) assert.ok(levels(item)(x, z) < ground(x, z) + .3, `${id} ${item.id} at ${x},${z}`);
+    }
+  }
+  assert.ok(seams > 1000, String(seams));
+  assert.ok(worst < .5, worst.toFixed(2) + ' m');
+});

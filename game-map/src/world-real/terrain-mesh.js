@@ -6,9 +6,11 @@ import { groundTextureSpan, groundTint } from './ground-surface.js';
 /** `keep` picks the 12 m cells to build, so a region and its surroundings can come one after the other. */
 export const terrainMesh = (...args) => drain(terrainSteps(...args));
 
-/** `shift` is where the grid lies in the city's metres and `waterY` the level its colour is reckoned from, for a tile. */
-export function* terrainSteps(grid, material, approach, clearance, keep = () => true, { shift: [sx, sz] = [0, 0], waterY = 0 } = {}) {
-  const vertices = [], uv = [], indexes = [], colors = [];
+/** `shift` is where the grid lies in the city's metres and `waterY` the level its colour is reckoned from, for a tile.
+ * `skirt` hangs a wall that many metres down from the edge of the kept cells, lit as the ground at its top. The far ground past a tile
+ * lies on heights 75 m apart; where it lies lower than the tile's edge the wall closes the gap the sky showed through. */
+export function* terrainSteps(grid, material, approach, clearance, keep = () => true, { shift: [sx, sz] = [0, 0], waterY = 0, skirt = 0 } = {}) {
+  const vertices = [], uv = [], indexes = [], colors = [], edges = [];
   const vertexByGridPosition = new Map();
   const ground = clearance?.surface ?? approach?.surface ?? groundSampler(grid);
   const patches = [...(approach?.boxes ?? []), ...(clearance ? [clearance.box] : [])];
@@ -39,6 +41,14 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
       const intersects = ([left, top, right, bottom]) =>
         x < right && x + grid.pitch > left && z < bottom && z + grid.pitch > top;
       const step = patches.some(intersects) ? 1 : streetPatches.some(intersects) ? 2 : division;
+      if (skirt) for (const [dc, dr, from, to] of [[0, -1, [0, 0], [1, 0]], [1, 0, [1, 0], [1, 1]], [0, 1, [1, 1], [0, 1]], [-1, 0, [0, 1], [0, 0]]]) {
+        const nx = x + dc * grid.pitch, nz = z + dr * grid.pitch;
+        if (keep(nx + grid.pitch / 2, nz + grid.pitch / 2) && col + dc >= 0 && row + dr >= 0 && col + dc < grid.cols - 1 && row + dr < grid.rows - 1) continue;
+        for (let u = 0; u < division; u += step) {
+          const at = part => [col * division + (from[0] + (to[0] - from[0]) * part / division) * division, row * division + (from[1] + (to[1] - from[1]) * part / division) * division];
+          edges.push([vertex(...at(u)), vertex(...at(u + step))]);
+        }
+      }
       for (let v = 0; v < division; v += step) {
         for (let u = 0; u < division; u += step) {
           const xx = col * division + u, zz = row * division + v;
@@ -57,6 +67,26 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indexes);
   geometry.computeVertexNormals();
+  if (edges.length) {
+    // The wall's corners are new, so the ground keeps its own directions at the edge; the wall takes them too.
+    const normals = [...geometry.attributes.normal.array], first = vertices.length / 3;
+    edges.forEach(([a, b], index) => {
+      for (const [corner, down] of [[a, 0], [b, 0], [a, skirt], [b, skirt]]) {
+        vertices.push(vertices[corner * 3], vertices[corner * 3 + 1] - down, vertices[corner * 3 + 2]);
+        uv.push(uv[corner * 2], uv[corner * 2 + 1]);
+        colors.push(colors[corner * 3], colors[corner * 3 + 1], colors[corner * 3 + 2]);
+        normals.push(normals[corner * 3], normals[corner * 3 + 1], normals[corner * 3 + 2]);
+      }
+      const [top0, top1, foot0, foot1] = [0, 1, 2, 3].map(offset => first + index * 4 + offset);
+      // Each edge runs clockwise round the kept cells as seen from above; these faces look outwards.
+      indexes.push(top0, top1, foot0, top1, foot1, foot0);
+    });
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geometry.setIndex(indexes);
+  }
   const terrain = new THREE.Mesh(geometry, material);
   terrain.receiveShadow = true;
   return terrain;
