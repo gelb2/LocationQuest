@@ -201,3 +201,24 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 실제 AI 호스트의 사용자 승인과 해제, 청구는 호스트 안에서 각각 확인한다. 연결을 해제하고 같은 토큰이 거절되는지 재확인한다. 운영 청구 결과와 게임 서버 비용은 별도로 기록한다.
 
 ChatGPT 계정에 로그인된 Codex에서 별도 모델 API 키 없이 로컬의 합성 미션을 MCP로 한 번 읽었다. MCP 조회용 임시 토큰은 모델 키와 별개다. 호출 전후 게임 DB 쓰기는 0건이었고, 임시 토큰도 실행 출력에 남지 않았다. Codex는 입력 38,185토큰, 그중 캐시 입력 32,768토큰, 출력 162토큰을 보고했다. 이 수치는 실행 사용량이며 실제 청구 기록은 별도다. [Codex MCP 안내](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+
+## 웹 안 채팅
+
+사용자 지시(2026-12-07): LocationQuest 웹 안에 AI 채팅 화면을 만들어 MCP 도구와 연동한다. 참가자 화면의 `/chat`(머리글 `AI 채팅`)에서 대화 말풍선과 입력창, 빠른 단추로 코스를 찾고 진행 중인 미션을 확인한다. 답 안의 이 사이트 주소는 게임 화면으로 바로 가는 링크가 된다. [채팅 화면](src/features/quest-mcp/ui/Chat.tsx)
+
+| 항목 | 규칙 |
+| --- | --- |
+| 도구 | 채팅은 참가자 MCP 도구(`find_courses`, `get_course`, `check_plan`, `find_places`, `get_current_quest_brief`, `join_course`, `create_personal_course`)를 `/mcp`와 같은 등록으로 서버 안에서 부른다. 토큰 대신 로그인한 참가자 세션이 계정을 정하고, 로그인하지 않은 사람은 참가한 코스가 없는 계정으로 읽는다. [도구 연결](src/features/quest-mcp/server/chat-tools.ts) · [도구 API](src/app/api/chat/tools/route.ts) |
+| 바꾸는 일 | 읽는 도구는 바로 답한다. 코스 참가와 개인 코스 만들기는 채팅 안에 카드로 띄우고 사람이 `이 코스에 참가하기`·`개인 코스 만들기`를 눌러야 실행한다. Mac Storage Guardian의 AI 도우미가 규칙 제안과 휴지통 이동을 제안 카드로 띄우는 방식과 같다. 로그인하지 않은 사람에게는 회원가입을 먼저 안내한다. |
+| 미션 수락 | 참가한 코스의 `미션 받기` 카드가 코스 화면과 같은 제안(`/api/runs/<코스>/quests`)을 읽고 `수락하기`를 누르면 브라우저 위치를 물은 뒤 서버가 서명한 제안 토큰으로 수락한다. 수락 API는 제안 토큰만 받아 위치를 저장하지 않는다. 먼 곳 경고와 길 찾기는 코스 화면에 있다. |
+| 사진 | 진행 중인 미션 카드의 `카메라 열기`가 기존 미션 화면(`/quests/<미션>#camera`)을 열어 게임 촬영 화면을 쓴다. |
+| 엔진 없이 | 빠른 단추 `코스 찾기`·`내 미션`·`근처 장소`가 같은 도구를 직접 불러 결과를 보여 준다. `근처 장소`는 공개 장소를 받아 브라우저 위치에서 가까운 5곳을 보여 준다. |
+
+답을 만드는 엔진은 공급자마다 하나씩 끼우고, 키가 서버 환경에 있을 때만 켠다. 키를 요청하거나 저장하지 않는다. [엔진](src/features/quest-mcp/server/chat-engines.ts) · [답 API](src/app/api/chat/answer/route.ts)
+
+| 엔진 | 상태(2026-12-07) |
+| --- | --- |
+| 서버 AI · Claude API | `ANTHROPIC_API_KEY`가 있을 때만 켠다. 운영에는 키가 없어 꺼져 있다. 모델은 `claude-opus-5-5`(거절 때 서버 쪽 대체 모델), 참가자 MCP 도구의 JSON 스키마를 그대로 도구로 준다. 바꾸는 도구를 부르면 실행하지 않고 카드로 돌려준다. |
+| 서버 AI · OpenAI API | OpenAI API는 원격 MCP 서버를 도구로 붙인다([OpenAI MCP 도구](https://developers.openai.com/api/docs/guides/tools-connectors-mcp)). 같은 엔진 자리에 이 사이트의 `/mcp`를 붙이는 방식으로 넣을 수 있게 엔진 층을 나눴다. 아직 만들지 않았다. |
+| 사용자 AI로 넘기기 | 엔진이 꺼져 있으면 입력한 질문을 내 Claude·ChatGPT로 넘기는 단추를 보인다. 연결한 LocationQuest 커넥터가 답하고 답의 링크로 게임에 돌아온다. 데스크톱은 Claude Desktop의 새 대화 링크(`claude://claude.ai/new?q=…`, [Claude 도움말](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link))로 질문을 채워 연다. 휴대폰 Claude 앱의 일반 대화와 ChatGPT는 질문을 미리 채우는 링크가 공식 문서에 없어 질문을 복사하고 앱을 연다. 휴대폰 Claude 앱의 링크(`claude://code/new?q=`)는 Claude Code 세션용이라 쓰지 않는다([Claude 도움말](https://support.claude.com/en/articles/14898120-open-the-claude-mobile-app-with-a-link)). |
+| 컴퓨터의 Claude Code·Codex | 설계 메모만 둔다. Mac Storage Guardian의 `InstalledAgentClient`는 질문마다 설치된 Codex나 Claude Code를 자기 MCP 서버를 붙여 실행하고 그 앱의 로그인과 요금제로 답한다(API 키 없음). LocationQuest에서는 사용자 컴퓨터의 작은 도우미가 `codex exec`나 `claude`를 원격 MCP(`https://locationquest-self.vercel.app/mcp`)와 함께 실행하고, 웹 채팅은 그 도우미에 질문을 넘겨 답을 받는 방식이 된다. 도우미 배포와 웹과의 연결 방식은 정하지 않았다. |

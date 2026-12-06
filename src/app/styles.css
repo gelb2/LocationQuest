@@ -46,6 +46,21 @@ a { color: #245d70; }
 .top .account-links { display: flex; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; min-height: 44px; border-block-start: 1px solid #2c464c; color: #9fb3ad; }
 .top .account-links :is(a, button) { min-height: 44px; padding: 0 8px; border: 0; color: #f6f9f6; background: none; font: inherit; font-weight: 400; }
 .top .account-links button:is(:hover, :active) { background: #24434a; }
+.top .account-links .chat-link { margin-inline-end: auto; font-weight: 700; color: #fac84d; }
+@media (min-width: 768px) { .top .account-links .chat-link { margin-inline-end: 8px; } }
+.chat .bubbles { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.chat .bubble { max-width: 92%; padding: 10px 12px; border: 1px solid #748176; background: #fff; overflow-wrap: anywhere; }
+.chat .bubble.me { justify-self: end; background: #172c31; color: #f6f9f6; border-color: #172c31; }
+.chat .bubble.ai { justify-self: start; }
+.chat .bubble p { margin: 0 0 6px; }
+.chat .bubble a { display: inline-flex; align-items: center; min-height: 44px; margin-inline-end: 8px; }
+.chat-list { list-style: none; margin: 0; padding: 0; }
+.chat-list li { padding-block: 8px; border-block-start: 1px solid #c9d2cc; }
+.chat-card { display: grid; gap: 6px; margin-top: 6px; }
+.chat-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.chat-quick button { flex: 1 1 30%; }
+.chat-input { display: flex; gap: 8px; }
+.chat-input input { flex: 1; min-height: 52px; padding: 0 12px; font: inherit; border: 1px solid #748176; }
 @media (min-width: 768px) {
   .top nav { margin-inline-start: auto; }
   .top .account-links { width: auto; min-height: 52px; margin-inline-start: 12px; border: 0; }
