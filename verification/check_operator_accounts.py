@@ -8,6 +8,7 @@ import hmac
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import secrets
 import struct
@@ -15,6 +16,7 @@ import subprocess
 import time
 from urllib.parse import quote
 
+from check_runtime_roles import WEB_ROLE
 from check_web_oidc import HOST, ORIGIN
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -141,9 +143,18 @@ def check_password_command(query, node, owner_env, username="admin"):
         assert refused.returncode == 1 and expected in refused.stderr and password not in refused.stdout + refused.stderr, refused
     unknown = set_password(node, owner_env, "nobody-here", password)
     assert unknown.returncode == 1 and "운영자 계정이 없습니다" in unknown.stderr, unknown
+    # The web role's connection reaches the database but may not run the function.
+    web_env = {**owner_env, "DATABASE_URL": re.sub(r"^postgresql://[^@/]+@", f"postgresql://{WEB_ROLE}@", owner_env["DATABASE_URL"])}
+    as_web = set_password(node, web_env, username, password)
+    assert as_web.returncode == 1 and "DB 소유자 연결이 아닙니다(연결: DATABASE_URL)" in as_web.stderr, as_web
+    # Under `vercel env run` (VERCEL=1) without the Neon integration's owner address, DATABASE_URL is the web role's: refused before asking.
+    no_owner = set_password(node, {**owner_env, "VERCEL": "1"}, username, password)
+    assert no_owner.returncode == 2 and "직접 연결(LQ_NEON_DATABASE_URL_UNPOOLED)이 없습니다" in no_owner.stderr, no_owner
+    assert password not in as_web.stdout + as_web.stderr + no_owner.stdout + no_owner.stderr
     assert state() == before
     saved = set_password(node, owner_env, username, password)
     assert saved.returncode == 0 and f"{username} 비밀번호를 저장했습니다" in saved.stdout, saved
+    assert f"/admin/login을 열고 아이디 {username}, 비밀번호는 방금 정한 것으로 로그인합니다" in saved.stdout, saved.stdout
     assert password not in saved.stdout + saved.stderr
     assert query(f"""SELECT password_hash ~ '^s1\\.', password_set_at > now() - interval '1 minute', position('{password}' IN row_to_json(o)::text) = 0
                      FROM operator_accounts o WHERE username = '{username}'""") == "t|t|t"

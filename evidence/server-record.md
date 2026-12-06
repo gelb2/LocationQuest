@@ -66,7 +66,7 @@ DB가 유휴 연결을 끊으면 연결 풀의 오류를 받는 코드가 없어
 | 렌즈를 가린 사진, 주머니 속 사진 | 운영자 심사 |
 | 통신망 주소 하나를 쓰는 참가자 1,000명이 참가·수락·카메라 열기, 그중 100명이 닉네임 등록과 로그인 | 4,200건 모두 성공 |
 
-구간 이동은 계산한 값이고 사진은 코드로 만든 그림이다. 1,000명 시험은 맥미니의 운영 빌드와 일회용 PostgreSQL에서 16개 연결로 6초 동안 실행했다. Chrome의 시험 카메라는 같은 시각에 같은 그림을 내므로 같은 DB에서 여러 번 촬영하면 이미 낸 파일로 보류될 수 있다.
+구간 이동은 계산한 값이고 사진은 코드로 만든 그림이다. 1,000명 시험은 맥미니의 운영 빌드와 일회용 PostgreSQL에서 16개 연결로 6초 동안 실행했다. Chrome의 시험 카메라는 같은 시각에 같은 그림을 내므로 같은 DB에서 같은 시각에 다시 촬영하면 같은 파일이 되어 이미 낸 파일로 보류된다.
 
 발급 10만 건과 사진 9만 건에서 최대 50장을 한 번에 판정하는 데 중앙값 22ms가 걸렸다. [규모 측정](../verification/measure-scale.py)
 
@@ -483,7 +483,7 @@ PR #214로 develop에 넣었다. 그 배포의 main 릴리스는 기준 폴더�
 | 바꾼 것 | 확인 |
 | --- | --- |
 | [적용 명령](../scripts/apply-migrations.mjs)의 `--freeze <웹 역할> <사진 검사 역할>`: 두 실행 역할의 쓰기·함수 실행 권한을 거두고 모든 테이블에 공유 잠금을 잡아 진행 중인 쓰기가 끝나기를 기다린다. 실행 권한 주석을 `LQ writes frozen …`으로 바꿔 `--check`가 멈춘 상태를 알아본다. 되돌리기는 지금의 `--apply`다. | 멈춘 DB에서 웹 역할의 `SELECT`는 되고 `INSERT INTO accounts`는 `permission denied`였다. `--apply` 뒤 두 역할의 테이블·열·함수 권한과 역할 설정이 멈추기 전과 같았다. |
-| [백업 도구](../scripts/backup-database.py)의 `--into <파일.dump>`: 드리즐로 만든 새 DB의 제약·인덱스·함수가 백업과 같을 때만, 외래 키를 내리고 표를 비운 뒤 행과 시퀀스를 넣고 외래 키를 다시 검사해 올린다. 트랜잭션 하나다. 끝나면 백업과 같은 방법으로 행 수·행 해시와 제약·인덱스·함수를 대조한다. 참가 기록이 있는 DB는 거절한다. | 처음에 `accounts`에 행이 있으면 거절하게 했더니 빈 새 DB도 거절했다. 마이그레이션 023이 계정 한 줄을 넣기 때문이다. 기준을 참가·미션·사진 표로 바꿨다. 자기 자신을 가리키는 외래 키(`places.merged_into_place_id`, `source_snapshots.previous_snapshot_id`)가 있어 표 단위 순서로는 행 순서를 보장할 수 없어 외래 키를 내렸다 올린다. |
+| [백업 도구](../scripts/backup-database.py)의 `--into <파일.dump>`: 드리즐로 만든 새 DB의 제약·인덱스·함수가 백업과 같을 때만, 외래 키를 내리고 표를 비운 뒤 행과 시퀀스를 넣고 외래 키를 다시 검사해 올린다. 트랜잭션 하나다. 끝나면 백업과 같은 방법으로 행 수·행 해시와 제약·인덱스·함수를 대조한다. 참가 기록이 있는 DB는 거절한다. | 처음에 `accounts`에 행이 있으면 거절하게 했더니 빈 새 DB도 거절했다. 마이그레이션 023이 계정 한 줄을 넣기 때문이다. 기준을 참가·미션·사진 표로 바꿨다. 자기 자신을 가리키는 외래 키(`places.merged_into_place_id`, `source_snapshots.previous_snapshot_id`)가 있어 표 단위로 넣으면 같은 표 안에서 가리키는 행이 뒤에 올 때 외래 키 검사에 걸려, 외래 키를 내렸다 올린다. |
 | [연습 검사](../verification/check_account_move.py): 원본 DB와 사진 폴더를 빈 PostgreSQL과 빈 폴더로 runbook 명령 그대로 옮기고 행·제약·인덱스·함수, 실행 역할 권한·설정, 드리즐 기록, 시퀀스, 사진 SHA-256을 비교한다. [전체 시험](../verification/check-web.py)이 시험이 끝난 DB로 돈다. | 앱으로 참가자 300명이 참가·수락·사진 제출·건너뛰기를 한 DB(14MB, 미션 600건, 사진 300장과 미리보기 300장)에서 쓰기를 멈춘 시간은 2.5초였다. 30명(사진 60개)은 2.8초였다. |
 
 고정된 계정 이름은 이 문서의 현재 운영 후보 표(Vercel 프로젝트 `locationquest`, Neon 조직 `LocationQuest`)와 날짜가 있는 운영 기록뿐이었다. 운영 주소, Neon 프로젝트·브랜치·엔드포인트 ID, Vercel 프로젝트·팀 ID, Blob 저장소 ID는 추적 파일과 전체 이력에 없었다. 릴리스 스크립트는 기준 폴더의 Vercel 연결(`.vercel/`, Git이 무시)을 따르고, SQL 편집기와 운영 주소는 도구가 환경 변수로 받는다. 그래서 코드에서 변수로 바꿀 곳은 없었고, 절차에 연결을 바꾸는 단계를 넣었다.
@@ -734,3 +734,18 @@ CSP 좁히기(작업 4)는 하지 않았다. develop에 graphics의 소리 버�
 | [DB 크기 측정](../verification/measure-db-growth.mjs): 참가자 1,000명이 실제 API로 미션 8,000건을 내고 자동 승인받고 점수를 받았다. | 참가자 한 명 약 1,170바이트(4행), 미션 한 건 약 3,540바이트(12행). DB는 30MB 늘었다. 1만 명·8곳은 약 0.3GB, 1만 명·40곳은 약 1.4GB로 Neon 무료 1GB를 넘는다. [DB 크기 전망](../INFRASTRUCTURE-MIGRATION-CANON.md#db-크기-전망) |
 
 측정 명령: `LQ_PORT=43910 LQ_SOCK=<일회용 DB 소켓 폴더> node verification/probe-spoofing.mjs`(약 9분), `… node verification/measure-db-growth.mjs 1000`(138초, 최대 RSS 109MB). 운영 주소와 운영 DB에는 요청하지 않았다. 앱 쪽 수단(Play Integrity, `isMock`, App Attest, DeviceCheck, `isSimulatedBySoftware`)은 공식 문서로만 정리했고 기기에서 시험하지 않았다.
+
+## 운영 도구·복원·권한 정리 (전체 정상 동작 분석의 server 몫)
+
+2026-12-06. 조정자가 전한 서버·문서·참가자 흐름 분석의 server 항목이다. PRD의 요구는 바뀌지 않아 고치지 않았다(LQ-03·LQ-06·LQ-07 범위의 운영 도구와 API 오류 코드). 운영 DB에는 접속하지 않았다. 조정자가 전한 운영 읽기 조회 값은 판본 55, 실행 권한 표식 일치, 참가자 계정의 운영 역할 0, `reward_admin` 0, 매시 작업 24시간 18회 성공, DB 14MB다.
+
+| 고친 것 | 결과 |
+| --- | --- |
+| [비밀번호 명령](../scripts/set-operator-password.mjs)이 웹 역할 연결에서 권한 거절(`42501`)을 받으면 "비밀번호 명령 함수가 없습니다"로 안내했다. `vercel env run` 아래에 소유자 변수가 없으면 웹 역할의 `DATABASE_URL`을 썼다. 성공 안내가 "admin와"였다. | `42501`은 `DB 소유자 연결이 아닙니다(연결: DATABASE_URL)`, 함수 없음(`42883`)은 따로 안내한다. [소유자 연결](../scripts/owner-connection.mjs)은 `VERCEL=1`이면 `LQ_NEON_DATABASE_URL_UNPOOLED`만 쓰고 없으면 입력을 받기 전에 멈춘다. 같은 모듈을 쓰는 적용·백업·사진 복사·코스 등록 명령도 같다. 성공 안내는 `아이디 admin, 비밀번호는 방금 정한 것으로`다. [검사](../verification/check_operator_accounts.py) |
+| 백업이 `public`만 담아 복원한 DB에 드리즐 기록이 없었다. `--check`가 `드리즐 기준선이 없습니다`로 멈췄다. | 백업이 `drizzle` 스키마를 함께 담고 대조한다. 빈 새 DB로 복원하는 `backup-database.py --restore`, 기록 없는 이전 백업에 기준선을 연결로 쓰는 `apply-migrations.mjs --write-baseline <판본>`을 더했다. 순서는 [복원](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)에 적었다. 일회용 PostgreSQL 18에서 백업 → 빈 새 DB 복원 → 실행 권한 → `--check`가 판본 55, 드리즐 기록 55개, `db/runtime-grants.sql과 같음`으로 통과했다. 드리즐 기록을 뺀 이전 형식 백업은 기준선을 쓴 뒤 같았다. [검사](../verification/check_backup.py) |
+| 자동 경로(릴리스)는 기존 행을 고치는 마이그레이션도 묻지 않고 적용하는데, 스킬과 정본은 사용자에게 먼저 묻는다고 했다. | 적용 명령이 남은 파일을 트랜잭션 하나에서 시험 실행하고 되돌린 뒤 적용한다. 파일마다 문장별 행 수와 행이 바뀐 표를 출력하고 릴리스 출력에 남긴다. 054 DB에서 055는 `INSERT 1행. 행 수: account_roles 3행 내용 바뀜, accounts 4→6, operator_account_audit 없음→2, operator_accounts 없음→2, operator_role_audit 0→6, operator_sessions 없음→0, schema_migrations 54→55`였다. 규칙은 "머리 주석에 바뀔 행의 조건, 릴리스는 묻지 않고 적용, 조정자가 시험 실행 줄과 비교"로 [정본](../INFRASTRUCTURE-MIGRATION-CANON.md#새-마이그레이션-작성)·[스킬](../.agents/skills/apply-locationquest-migration/SKILL.md)·[조정자 안내](../.agents/team/COORDINATOR.md)를 맞췄다. [검사](../verification/check_migration_tool.py) |
+| [릴리스 스크립트](../.agents/team/release.sh)가 `admin` 백필 줄을 버렸고, 배포 직전에 기준 폴더가 main의 파일인지 보지 않았다. | `최고관리자 …`와 `시험 실행` 줄을 남긴다. `vercel deploy` 직전에 기준 폴더 `HEAD` 트리와 `origin/main` 트리가 다르거나 바뀐 파일이 있으면 `DEPLOY STOPPED: this folder …`로 멈춘다. 고치기 전 스크립트로 같은 시험을 돌리면 `admin` 줄 단언에서 실패했다. [검사](../verification/check_team_release.py) |
+| [프록시](../src/proxy.ts) matcher가 `/game-map`(슬래시 없음)을 받아 없는 주소 화면의 정책을 붙였다. 운영 주소의 `/game-map`은 Vercel이 지도 HTML을 200으로 주는데 그 정책(`script-src 'self' 'unsafe-inline'`, `frame-ancestors 'none'`)이 붙어 있었다(2026-12-06 GET 한 번). 로컬 `next start`는 폴더 색인이 없어 404였다. | matcher에서 `game-map$`도 뺐고, [`next.config.mjs`](../next.config.mjs)가 `/game-map`을 `/game-map/index.html`로 바꿔 로컬도 운영처럼 지도를 준다. 로컬 빌드에서 `/game-map`·`/game-map?view=3d`는 200과 지도 정책, `/game-map/`은 `/game-map`으로 308이었다. [헤더 검사](../verification/check_operator_headers.py)가 이것을 본다. |
+| 웹 실행 권한에 쓰지 않는 함수 3개가 있었다. | `change_place_availability`·`cancel_place_missions`는 `set_place_availability`·`pause_places`(045, SECURITY DEFINER) 안과 소유자 코스 등록 명령에서만 부르고, `mcp_token_account`는 051의 `mcp_token_grant`로 바뀌어 `src`에서 부르지 않는다(`src`·`scripts` 검색). [실행 권한](../db/runtime-grants.sql)에서 뺐다. 웹 역할로 부르던 [규모 측정](../verification/measure-scale.py)의 장소 중지는 `set_place_availability`로 바꿨다. |
+| 마감이 카메라 2분보다 먼저 오는 미션에서 마감 뒤 사진을 올리면 `CAPTURE_EXPIRED`가 나가 화면이 "카메라를 연 지 2분이 지났습니다"를 보였다. 촬영 세션은 `least(마감, 연 시각+120초)`에 끝난다(003). | [업로드](../src/features/submit-evidence/server/submit-evidence.ts)가 접수 확정과 같은 순서로 마감 지남 `DEADLINE_PASSED`, 촬영 상태 아님 `STATE_CHANGED`, 세션만 끝남 `CAPTURE_EXPIRED`를 돌려준다. [API 계약](../TIMED-QUEST-EVIDENCE-CANON.md#2-api-계약)에 업로드 행을 더했다. [검사](../verification/check_participant_evidence.py)는 마감을 1초 뒤로 두고 연 세션이 마감과 같이 끝나는지, 1.2초 뒤 업로드가 `DEADLINE_PASSED`인지, 마감을 되돌리면 같은 세션이 `CAPTURE_EXPIRED`인지 본다. |
+| 문서 | 코스 등록 스킬의 등록 계정을 055 뒤 `op-` 계정으로 바꾸고 ID를 찾는 읽기 전용 조회를 적었다(일회용 DB에서 `op-…` 한 줄을 돌려줬다). 인프라 정본의 방문자 첫 화면 측정 문장, 쓰지 않는 GitHub 비밀값, 새 계정 이전 1·13단계 순서, 옮긴 뒤 운영자 계정, 환경 변수 `LOCATIONQUEST_MCP`, 참가자 AI 정본의 운영 연결 끊기(`AI 연결`)를 고쳤다. 이전 순서는 Neon 문서(2026-12-06 확인)대로 Vercel 관리형 통합이 새 Neon 프로젝트를 만드는 것을 1단계로 두었다. |
