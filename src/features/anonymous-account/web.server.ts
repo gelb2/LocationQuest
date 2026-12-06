@@ -34,6 +34,22 @@ function passwordInput(value: unknown) {
   return value
 }
 
+/**
+ * Logging in only compares with the stored hash, so it takes any name and password a stored one can be: new nicknames follow
+ * `nicknameInput` and new passwords `passwordInput`, but the demo participants (scripts/demo-data.mjs) have a space in the name and
+ * a password the owner set with `demo-data.mjs password`.
+ */
+function loginNickname(value: unknown) {
+  const name = typeof value === 'string' ? value.normalize('NFKC').trim() : ''
+  if (name.length < 2 || name.length > 20 || /\p{Cc}/u.test(name)) throw new HttpError(400, 'INVALID_NICKNAME')
+  return name
+}
+
+function loginPassword(value: unknown) {
+  if (typeof value !== 'string' || !value || value.length > 100) throw new HttpError(400, 'INVALID_PASSWORD')
+  return value
+}
+
 export async function startAnonymously() {
   const { rows: [row] } = await db().query<{ id: string }>('SELECT create_anonymous_account() AS id')
   if (!await establishWebSession('anonymous', row.id)) throw new Error('Anonymous session was not created')
@@ -85,8 +101,8 @@ export async function signUp(accountId: string | undefined, input: Record<string
 }
 
 export async function logIn(input: Record<string, unknown>) {
-  const nickname = nicknameInput(input.nickname)
-  const password = passwordInput(input.password)
+  const nickname = loginNickname(input.nickname)
+  const password = loginPassword(input.password)
   const { rows: [row] } = await db().query<{ account_id: string; password_hash: string }>(
     'SELECT * FROM begin_nickname_login($1)', [nickname],
   )
