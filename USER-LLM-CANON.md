@@ -281,7 +281,7 @@ ChatGPT 계정에 로그인된 Codex에서 별도 모델 API 키 없이 로컬�
 
 | 화면 | 보이는 것 |
 | --- | --- |
-| 운영 `AI 사용 기록`(`/admin/ai-usage`, 최고관리자만) | 최근 7·30·90일의 채팅 질문·대화·도구 호출 수, 쓴 회원 수, 로그인하지 않은 방문자의 질문 수, 도구별 호출·거절·실패·회원 수, 회원별 질문·호출·연결 앱·마지막 사용(많이 쓴 50명), 최근 대화 30개와 각 답의 답 검사 결과. 회원을 고르면 그 회원의 대화와 도구 호출을 100개씩 보인다. 회원 상세에 이 화면으로 가는 링크가 있다. 연 기록은 운영자 접속 기록에 남는다. [화면](src/app/admin/%28dash%29/ai-usage/page.tsx) · [조회](src/features/operator-ai-usage/web.server.ts) |
+| 운영 `AI 사용 기록`(`/admin/ai-usage`, 최고관리자만) | 최근 7·30·90일의 채팅 질문·대화·도구 호출 수, 쓴 회원 수, 로그인하지 않은 방문자의 질문 수, 도구별 호출·거절·실패·회원 수, 회원별 질문·호출·연결 앱·마지막 사용(많이 쓴 50명), 최근 대화 30개와 각 답의 답 검사 결과, 미션 수락(`accept_mission`)·사진 제출(`submit_photo`) 호출 50개. 회원을 고르면 그 회원의 대화와 도구 호출을 100개씩 보인다. 회원 상세에 이 화면으로 가는 링크가 있다. 연 기록은 운영자 접속 기록에 남는다. [화면](src/app/admin/%28dash%29/ai-usage/page.tsx) · [조회](src/features/operator-ai-usage/web.server.ts) |
 | 참가자 `내 기록`의 `AI 사용 기록` | 채팅 질문 수, 도구 호출 수, 마지막 사용, 최근 질문 5개, `AI 사용 기록 지우기`(한 번 더 확인). [화면](src/features/quest-mcp/ui/AiHistory.tsx) · [삭제 API](src/app/api/me/ai-history/route.ts) |
 | `/privacy` | 항목·목적·보관 기간·지우는 방법, 엔진을 켰을 때 맡기는 곳(Anthropic) |
 

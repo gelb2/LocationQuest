@@ -26,11 +26,13 @@ export async function reviewState(reviewer: string, submissionId: string) {
     state: string; version: number; instructions: string; fileId: string; inspection: 'queued' | 'ready' | 'bad_file' | 'inspection_failed' | 'removed'
     exifStatus: 'present' | 'absent' | 'unreadable' | 'not_applicable' | null
     hasEarlierIdenticalPhoto: boolean; hold: 'blank' | 'reused' | 'too_fast' | 'exact_point' | null; distance: number | null; accuracy: number | null
-    changeTo: 'approved' | 'failed' | null
+    changeTo: 'approved' | 'failed' | null; via: 'game' | 'mcp' | 'chat'; app: string | null; withoutLocation: boolean
     history: { decision: 'approved' | 'failed' | 'needs_resubmission'; reason: string; reviewer: string; at: string }[]
   }>(`SELECT issue.state, issue.state_version AS version, issue.published_copy AS instructions,
               file.file_id AS "fileId", file.inspection_state AS inspection,
               file.exif_status AS "exifStatus", session.distance_m AS distance, session.accuracy_m AS accuracy,
+              submission.submitted_via AS via, (SELECT client_name FROM mcp_clients WHERE client_id = submission.mcp_client_id) AS app,
+              issue.accepted_without_location AS "withoutLocation",
               submission.hold, submission.hold IS DISTINCT FROM 'reused' AND file.inspection_state = 'ready' AND EXISTS (
                 SELECT 1 FROM evidence_files previous_file
                 JOIN quest_submissions previous_submission USING (submission_id)

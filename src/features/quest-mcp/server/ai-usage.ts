@@ -18,11 +18,13 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
 // a call is kept before the schema refuses it. Signed handles and keys are kept as a mark only.
 const placing = /^(?:lat|lng|lon|latitude|longitude|accuracy|accuracy_?m|coords?|coordinates|position|location)$/iu
 const sealed = /^(?:plan|token|code|key|secret|password)$/iu
+// A photo or file sent as an argument (submit_photo) is kept as its length only.
+const bulky = /^(?:photo|image|file|data|content|bytes|base64|blob)$/iu
 
 /** The conversation a web chat request names, or none. */
 export const conversationOf = (value: unknown) => typeof value === 'string' && uuid.test(value) ? value.toLowerCase() : null
 
-/** Arguments as kept: no coordinates, no handles, strings to 200 characters, 20 entries per level, three levels, 2,000 bytes in all. */
+/** Arguments as kept: no coordinates, no handles, no file contents, strings to 200 characters, 20 entries per level, three levels, 2,000 bytes in all. */
 export function argumentSummary(value: unknown): Record<string, unknown> {
   const cut = (item: unknown, depth: number): unknown => {
     if (typeof item === 'string') return item.slice(0, 200)
@@ -31,7 +33,8 @@ export function argumentSummary(value: unknown): Record<string, unknown> {
     if (typeof item === 'object') {
       if (depth > 2) return '{…}'
       return Object.fromEntries(Object.entries(item as Record<string, unknown>).filter(([key]) => !placing.test(key)).slice(0, 20)
-        .map(([key, entry]) => [key.slice(0, 40), sealed.test(key) ? '(가림)' : cut(entry, depth + 1)]))
+        .map(([key, entry]) => [key.slice(0, 40), sealed.test(key) ? '(가림)'
+          : bulky.test(key) && typeof entry === 'string' ? `(파일 ${entry.length.toLocaleString('ko-KR')}자)` : cut(entry, depth + 1)]))
     }
     return null
   }
