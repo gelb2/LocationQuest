@@ -17,6 +17,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 :is(.modes,.tools,.overlay,.panel-foot) button:hover,.next:hover{filter:brightness(.96)}
 :is(.modes,.tools,.overlay,.panel-foot) button:active,.next:active{translate:0 3px;filter:brightness(.9)}
 .next{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:12px;color:var(--ink);text-decoration:none}
+.next-course{margin-top:14px;color:var(--ink);font-weight:800}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,20rem);min-height:calc(100svh - 52px);max-width:1700px;margin:auto}
 .stage{position:relative;min-height:570px;isolation:isolate;background:#1b363b;overflow:hidden}
 #scene{position:absolute;inset:0}
