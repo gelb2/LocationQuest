@@ -2,6 +2,7 @@ import { areaIndex } from '../mapped/area-index.js';
 import { aside } from '../mapped/aside.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
+import { drain } from './steps.js';
 
 /** Road paint floats this far above the ground it is sprayed on. */
 export const paintLift = .05;
@@ -57,33 +58,45 @@ function markStretch({ white, yellow }, { path, widthM, stops }, ground) {
   });
 }
 
-function medianRails(metal, caps, line, ground) {
+/** Rails and posts along the middle of a road. Only the stretches whose middle lies in `inBox` are made; posts keep their spacing along the whole line. */
+function medianRails(metal, caps, line, ground, inBox = () => true) {
   let nextPost = 0;
   for (let i = 1; i < line.length; i++) {
     const wall = wallFrame(line[i - 1], line[i]);
     if (wall.length < .05) continue;
-    const [x, , z] = wall.at(wall.length / 2, 0), y = ground(x, z);
-    for (const rail of [.32, .62]) relief(metal, wall, 0, wall.length, y + rail, y + rail + .055, -.028, .028);
+    const [x, , z] = wall.at(wall.length / 2, 0), y = ground(x, z), made = inBox(x, z);
+    if (made) for (const rail of [.32, .62]) relief(metal, wall, 0, wall.length, y + rail, y + rail + .055, -.028, .028);
     while (nextPost < wall.length) {
-      relief(metal, wall, nextPost - .047, nextPost + .047, y, y + .81, -.047, .047);
-      relief(caps, wall, nextPost - .049, nextPost + .049, y + .7, y + .82, -.049, .049);
+      if (made) {
+        relief(metal, wall, nextPost - .047, nextPost + .047, y, y + .81, -.047, .047);
+        relief(caps, wall, nextPost - .049, nextPost + .049, y + .7, y + .82, -.049, .049);
+      }
       nextPost += 2.6;
     }
     nextPost -= wall.length;
   }
 }
 
-/** Stones along the edge of a footway where it meets the carriageway. They stop at crossings. */
-function kerbs(batch, surfaces, crossings, ground) {
-  const carriageway = areaIndex(surfaces.filter(shape => shape.role !== 'sidewalk')), crossing = areaIndex(crossings);
-  for (const { ring } of surfaces.filter(shape => shape.role === 'sidewalk')) {
+/** Stones along the edge of a footway where it meets the carriageway. They stop at crossings.
+ * Only the stones whose middle lies in `inBox` are made; a footway whose bounds miss `box` is passed over. Yields every few footways. */
+function* kerbSteps(batch, sidewalks, carriageway, crossing, ground, box, inBox) {
+  let looked = 0;
+  for (const { ring } of sidewalks) {
+    if (++looked % 64 === 0) yield;
+    if (box) {
+      let west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
+      for (const [x, z] of ring) { west = Math.min(west, x); east = Math.max(east, x); north = Math.min(north, z); south = Math.max(south, z); }
+      if (east < box[0] || west >= box[2] || south < box[1] || north >= box[3]) continue;
+    }
     for (let index = 1; index < ring.length; index++) {
       const [a, b] = [ring[index - 1], ring[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (length < .15) continue;
       const [nx, nz] = [(b[1] - a[1]) / length, (a[0] - b[0]) / length], count = Math.ceil(length / 3);
       for (let step = 0; step < count; step++) {
         const [p, q] = [step / count, (step + 1) / count].map(part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]);
-        const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2, side = [1, -1].find(sign => carriageway(x + nx * sign * .45, z + nz * sign * .45));
+        const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2;
+        if (!inBox(x, z)) continue;
+        const side = [1, -1].find(sign => carriageway(x + nx * sign * .45, z + nz * sign * .45));
         if (!side || crossing(x + nx * side * .9, z + nz * side * .9)) continue;
         const profile = [[.10, -.06], [.08, .11], [-.10, .12], [-.42, -.02]].map(([out, lift]) => [p, q].map(([px, pz]) => [px + nx * side * out, ground(px, pz) + lift, pz + nz * side * out]));
         // No kerb runs down the side of a bank.
@@ -99,23 +112,44 @@ function kerbs(batch, surfaces, crossings, ground) {
 }
 
 /** Streets are coloured on the ground itself. This adds their kerbs, their paint and the railings between the lanes. */
-export function assembleRoads(group, { mobility, street }, ground, mats) {
-  const white = new GeometryBatch(), yellow = new GeometryBatch(), metal = new GeometryBatch(), caps = new GeometryBatch();
+export function assembleRoads(group, data, ground, mats) {
+  assembleRoadPaint(group, data, ground, mats);
+  drain(roadEdges(data, ground)(group, mats));
+}
+
+/** The paint of the lanes, which shows as far as the roads do. */
+export function assembleRoadPaint(group, { mobility }, ground, mats) {
+  const white = new GeometryBatch(), yellow = new GeometryBatch();
   for (const road of mobility.roads) {
     for (const stretch of road.middles ?? []) markStretch({ white, yellow }, stretch, ground);
     for (const { type, points } of road.markings ?? []) paintLine(type === 'median' ? yellow : white, points, ground, .13, type === 'median' ? undefined : [3.25, 8]);
-    if (road.divider) medianRails(metal, caps, road.divider, ground);
   }
   for (const { deckY, middles = [] } of mobility.bridges) for (const stretch of middles) markStretch({ white, yellow }, stretch, () => deckY);
-  for (const { role, path } of street.fences) if (role === 'median') medianRails(metal, caps, path, ground);
-  const stones = new GeometryBatch();
-  kerbs(stones, street.roadSurfaces, street.crosswalks, ground);
-  const edge = addBatch(group, stones, mats.kerb);
-  if (edge) edge.name = 'Road kerbs';
   addBatch(group, white, mats.laneWhite);
   addBatch(group, yellow, mats.laneYellow);
-  for (const [batch, material] of [[metal, mats.darkMetal], [caps, mats.laneYellow]]) {
-    const mesh = addBatch(group, batch, material, { cast: batch === metal });
-    if (mesh) mesh.name = 'Guard fences';
-  }
+}
+
+/** Kerbs and the railings between the lanes, which cannot be made out past the reach of small parts.
+ * Returns steps that make those whose middle lies in a square `[x0, z0, x1, z1]` (all of them without one); a side at ±Infinity is open. */
+export function roadEdges({ mobility, street }, ground) {
+  let carriageway, crossing, sidewalks;
+  return function* (group, mats, box) {
+    if (!sidewalks) {
+      sidewalks = street.roadSurfaces.filter(shape => shape.role === 'sidewalk');
+      carriageway = areaIndex(street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'));
+      crossing = areaIndex(street.crosswalks);
+    }
+    const inBox = box ? (x, z) => x >= box[0] && x < box[2] && z >= box[1] && z < box[3] : () => true;
+    const metal = new GeometryBatch(), caps = new GeometryBatch(), stones = new GeometryBatch();
+    for (const road of mobility.roads) if (road.divider) medianRails(metal, caps, road.divider, ground, inBox);
+    for (const { role, path } of street.fences) if (role === 'median') medianRails(metal, caps, path, ground, inBox);
+    yield;
+    yield* kerbSteps(stones, sidewalks, carriageway, crossing, ground, box, inBox);
+    const edge = addBatch(group, stones, mats.kerb);
+    if (edge) edge.name = 'Road kerbs';
+    for (const [batch, material] of [[metal, mats.darkMetal], [caps, mats.laneYellow]]) {
+      const mesh = addBatch(group, batch, material, { cast: batch === metal });
+      if (mesh) mesh.name = 'Guard fences';
+    }
+  };
 }

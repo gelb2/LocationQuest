@@ -16,7 +16,7 @@ import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { tileGrounds } from './tile-grounds.js';
-import { assembleRoads } from './roads.js';
+import { assembleRoadPaint, roadEdges } from './roads.js';
 import { parkingSteps } from './parked-cars.js';
 import { terrainSteps } from './terrain-mesh.js';
 import { makeFilm } from './film.js';
@@ -178,7 +178,10 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
 
   const landmarks = [];
 
-  /** Puts a tile's ground, made by the worker, into its slot's own mesh. The slot keeps the buffers, so a new tile reuses them unless it needs more. */
+  /** The page lets go of a pooled array once the GPU has the written part. */
+  function dropArray() { this.array = null; }
+  /** Puts a tile's ground, made by the worker, into its slot's own mesh. The slot keeps the GPU buffers, so a new tile reuses them unless it needs more.
+   * The page's copy goes once it is sent and comes back, as large as the buffer, for the next tile. */
   function groundIn(slot, arrays) {
     const vertices = arrays.position.length / 3, indices = arrays.index.length;
     let pooled = slot.groundMesh;
@@ -193,17 +196,14 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       pooled.userData = { vertices: room, indices: indexRoom };
     }
     const { geometry } = pooled;
-    for (const name of ['position', 'normal', 'uv', 'color']) {
-      const attribute = geometry.attributes[name];
+    for (const [name, attribute] of [...Object.entries(geometry.attributes), ['index', geometry.index]]) {
+      attribute.array ??= new (name === 'index' ? Uint32Array : Float32Array)(attribute.count * attribute.itemSize);
       attribute.array.set(arrays[name]);
       attribute.clearUpdateRanges();
       attribute.addUpdateRange(0, arrays[name].length);
+      attribute.onUpload(dropArray);
       attribute.needsUpdate = true;
     }
-    geometry.index.array.set(arrays.index);
-    geometry.index.clearUpdateRanges();
-    geometry.index.addUpdateRange(0, indices);
-    geometry.index.needsUpdate = true;
     geometry.setDrawRange(0, indices);
     geometry.boundingBox = null;
     geometry.boundingSphere = null;
@@ -223,6 +223,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = name;
+    mesh.userData.part = kind;
     mesh.castShadow = cast;
     mesh.receiveShadow = receive;
     return mesh;
@@ -323,10 +324,10 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         // The slot's own buffers now hold the ground. The worker's arrays go, or every closure of this tile keeps them as long as it stands.
         if (shapes) shapes.ground = undefined;
       },
-      // Roads come with the building walls from the worker.
+      // Road paint comes with the building walls from the worker.
       function* (group) {
         if (!woods) yield plan;
-        if (!shapes) assembleRoads(group, data, roadAt, mats);
+        if (!shapes) assembleRoadPaint(group, data, roadAt, mats);
       },
       function* (group) {
         if (!woods) yield plan;
@@ -402,6 +403,8 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         const rows = treeRows(data.vegetation.trees, woods, terrainAt).filter(row => !overGrown(row) && !inParks(row) && !atRock(row));
         for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
         yield;
+        // The worker's list of woods is planted now; only the rows stay.
+        woods = [];
         const planting = makeTrees(group, renderer, rows, kit);
         tile.lifetime.push(planting.dispose);
         tile.leafAt = crownIndex(rows);
@@ -464,8 +467,10 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     ];
     tile.tasks.push(...far.map((run, index) => ({ klass: 1, label: 'far ' + index, run })), ...near.map((run, index) => ({ klass: 2, label: 'near ' + index, run })));
     // Building trims, shop fronts and the objects of the street come by squares, each when the eye comes within reach of it.
-    const pieces = [];
+    const pieces = [], edges = roadEdges(data, roadAt);
     for (let z = -half; z < half; z += pieceSize) for (let x = -half; x < half; x += pieceSize) pieces.push([x, z, x + pieceSize, z + pieceSize]);
+    // A square at the tile's edge also takes the kerbs that run just past it.
+    const edgeBox = ([x0, z0, x1, z1]) => [x0 <= -half ? -Infinity : x0, z0 <= -half ? -Infinity : z0, x1 >= half ? Infinity : x1, z1 >= half ? Infinity : z1];
     tile.pieces = pieces.map(box => ({ box, queued: false, run: () => pieceTasks(box) }));
     function pieceTasks([x0, z0, x1, z1]) {
       const inside = ({ point: [x, z] }) => x >= x0 && x < x1 && z >= z0 && z < z1, pick = list => list.filter(inside);
@@ -485,6 +490,8 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
           tile.light.push(() => fixtures.light(lampsOn));
         },
         group => parkingSteps(group, street, terrainAt, mats.laneWhite, atDoor),
+        // Kerbs and the railings between lanes are smaller than a pixel past the reach of small parts.
+        group => edges(group, mats, edgeBox([x0, z0, x1, z1])),
       ].map((run, index) => ({ klass: 2, label: 'piece ' + index, run }));
     }
     yield;
@@ -624,9 +631,34 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     });
     return bytes;
   }
-  function attach(tile, group) {
+  function attach(tile, group, label) {
     if (!group.children.length) return;
     arriving.push({ tile, group, bytes: bytesOf(group) });
+    tally(tile, group, label);
+  }
+  /** The arrays an object keeps on the page: its geometry's, unless pooled, and its instances'. */
+  const arraysOf = object => [...Object.values(object.geometry && !object.geometry.userData.pooled ? { ...object.geometry.attributes, index: object.geometry.index } : {}), object.instanceMatrix, object.instanceColor]
+    .filter(attribute => attribute?.array);
+  /** Adds up the bytes of the arrays under `root` by the kind `kindOf` gives each object, for measuring. */
+  function bytesByKind(root, kindOf, into = {}) {
+    const seen = new Set();
+    root.traverse(object => {
+      for (const attribute of arraysOf(object)) {
+        if (seen.has(attribute)) continue;
+        seen.add(attribute);
+        into[kindOf(object)] = (into[kindOf(object)] ?? 0) + attribute.array.byteLength;
+      }
+    });
+    return into;
+  }
+  /** What a tile's parts still keep on the page now, by mesh name. */
+  function heldBytes(tile) {
+    const pooled = tile.slot.groundMesh?.geometry;
+    return bytesByKind(tile.group, object => object.name || object.type, pooled ? { 'Pooled ground': [...Object.values(pooled.attributes), pooled.index].reduce((sum, attribute) => sum + (attribute.array?.byteLength ?? 0), 0) } : {});
+  }
+  /** What each kind of part holds as it joins: the arrays that go to the GPU and the instances the page keeps. */
+  function tally(tile, group, label) {
+    tile.made = bytesByKind(group, object => object.userData.part ? label + ' ' + object.userData.part : label, tile.made);
   }
   // A picture with its smaller copies: a third more than its own size.
   const textureBytes = texture => texture.image ? Math.round((texture.image.width ?? 0) * (texture.image.height ?? 0) * 4 * (texture.generateMipmaps && !texture.isDataTexture ? 4 / 3 : 1)) : 0;
@@ -678,7 +710,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       if (current.tile.state === 'gone') { building = undefined; continue; }
       if (done) {
         building = undefined;
-        attach(current.tile, current.group);
+        attach(current.tile, current.group, current.label);
         // What shows only near comes in many parts; after one is made the rest of the frame is left to the garbage collector.
         if (current.klass === 2) until = 0;
         if (!current.tile.tasks.some(task => task.klass < 2) && !current.tile.resumed.length && !current.tile.parked) current.tile.state = 'built';
@@ -879,7 +911,9 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       else film.lower(step);
     },
     /** What the tiles hold now, for measuring. */
-    count: () => ({ tiles: tiles.size, built: [...tiles.values()].filter(tile => tile.state === 'built').length, slots: slots.length, props: props.counts(), propBytes: props.bytes() }),
+    count: () => ({ tiles: tiles.size, built: [...tiles.values()].filter(tile => tile.state === 'built').length, slots: slots.length, props: props.counts(), propBytes: props.bytes(),
+      held: Object.fromEntries([...tiles.values()].map(tile => [tile.id, heldBytes(tile)])),
+      made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(Math.hypot(Math.max(0, Math.abs(tile.offset[0] - eye.x) - half), Math.max(0, Math.abs(tile.offset[1] - eye.z) - half))), state: tile.state, ...tile.made, ground: tile.slot.groundMesh ? (tile.slot.groundMesh.userData.vertices * 11 + tile.slot.groundMesh.userData.indices) * 4 : 0 }])) }),
     /** Milliseconds spent on each kind of step, in all and the longest single step. */
     timings: () => Object.fromEntries(Object.entries(timings).map(([key, [all, most]]) => [key, [Math.round(all), Math.round(most)]])),
   };
