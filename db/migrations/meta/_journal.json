@@ -414,6 +414,13 @@
       "when": 1796578681899,
       "tag": "059_backfill_area_courses",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796578843656,
+      "tag": "060_mcp_suspension_loopback",
+      "breakpoints": true
     }
   ]
 }

@@ -24,11 +24,14 @@ const accessSeconds = 3600
 const refreshSeconds = 30 * 86400
 
 const loopback = (url: URL) => ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
-/** Hosts whose AI apps the connect screen names without a warning. [연결 화면](../../../../USER-LLM-CANON.md#연결-화면과-내-기록) */
-export const knownHosts = ['claude.ai', 'chatgpt.com']
-// Names a client may not take unless every redirect address is that product's own host: the connect screen would mislead.
-const guarded = [{ pattern: /claude|anthropic/iu, host: 'claude.ai' }, { pattern: /chat\s*gpt|openai/iu, host: 'chatgpt.com' },
-  { pattern: /location\s*quest|로케이션\s*퀘스트/iu, host: '' }]
+/**
+ * Hosts whose AI apps the connect screen names without a warning. Claude returns to claude.ai and may move to claude.com.
+ * [연결 화면](../../../../USER-LLM-CANON.md#연결-화면과-내-기록)
+ */
+export const knownHosts = ['claude.ai', 'claude.com', 'chatgpt.com']
+// Names a client may not take unless every redirect address is on that product's own hosts: the connect screen would mislead.
+const guarded = [{ pattern: /claude|anthropic/iu, hosts: ['claude.ai', 'claude.com'] }, { pattern: /chat\s*gpt|openai/iu, hosts: ['chatgpt.com'] },
+  { pattern: /location\s*quest|로케이션\s*퀘스트/iu, hosts: [] as string[] }]
 const bidirectional = /[\u202a-\u202e\u2066-\u2069\u200e\u200f\u061c]/u
 
 /** Whether a presented redirect address matches a registered one: exact, except a loopback HTTP port may differ (RFC 8252 7.3). */
@@ -58,6 +61,16 @@ export function mcpConfig() {
     operatorResource: url.origin + '/mcp/operator', operatorMetadata: url.origin + '/.well-known/oauth-protected-resource/mcp/operator' }
 }
 export type McpConfig = NonNullable<ReturnType<typeof mcpConfig>>
+
+/**
+ * The resource a request names, compared as a parsed URL so an uppercase scheme or host is the same resource (MCP canonical URI).
+ * undefined when not named, null when it is neither of this server's resources.
+ */
+function namedResource(config: McpConfig, value: string | undefined) {
+  if (value === undefined) return undefined
+  const href = URL.parse(value)?.href
+  return href === config.resource ? config.resource : href === config.operatorResource ? config.operatorResource : null
+}
 
 /** The request must reach the address the server announces. Other hosts get 404, as when MCP is off. */
 export function mcpForRequest(request: Request) {
@@ -104,7 +117,7 @@ export async function registerClient(body: unknown) {
   if (!name || name.length > 100 || /[\u0000-\u001f\u007f]/u.test(name) || bidirectional.test(name)) throw new HttpError(400, 'invalid_client_metadata')
   if (!redirects.length || redirects.length > 5 || redirects.some(value => !value)) throw new HttpError(400, 'invalid_redirect_uri')
   const hosts = (redirects as string[]).map(value => new URL(value).hostname)
-  if (guarded.some(({ pattern, host }) => pattern.test(name) && !(host && hosts.every(each => each === host)))) {
+  if (guarded.some(({ pattern, hosts: own }) => pattern.test(name) && !(own.length && hosts.every(each => own.includes(each))))) {
     throw new HttpError(400, 'invalid_client_metadata')
   }
   // Public clients only: a request for another method gets a client that uses none, said so in the answer (RFC 7591 3.2.1).
@@ -164,8 +177,8 @@ export async function readAuthorizationRequest(config: McpConfig, search: URLSea
   if (one('response_type') !== 'code') return { error: 'unsupported_response_type' }
   const challenge = one('code_challenge')
   if (one('code_challenge_method') !== 'S256' || !challenge || !/^[A-Za-z0-9_-]{43}$/u.test(challenge)) return { error: 'invalid_request' }
-  const resource = one('resource'), asked = one('scope')
-  if (resource !== config.resource && resource !== config.operatorResource) return { error: 'invalid_target' }
+  const resource = namedResource(config, one('resource')), asked = one('scope')
+  if (!resource) return { error: 'invalid_target' }
   const operator = resource === config.operatorResource
   // Each resource takes its own scopes: the participant's quest scopes, or cms:draft alone.
   const scope = operator ? ((asked ?? draftScope).trim() === draftScope ? draftScope : undefined) : participantScope(asked ?? questReadScope)
@@ -235,8 +248,8 @@ export async function issueTokens(config: McpConfig, form: URLSearchParams) {
   const one = (key: string) => form.getAll(key).length === 1 ? form.get(key)! : undefined
   const clientId = one('client_id') ?? ''
   // RFC 8707: a request without `resource` gets the grant's own, which the database knows.
-  const named = one('resource'), resource = named ?? null
-  if (named !== undefined && named !== config.resource && named !== config.operatorResource) throw tokenError('invalid_target')
+  const resource = namedResource(config, one('resource')) ?? null
+  if (resource === null && one('resource') !== undefined) throw tokenError('invalid_target')
   const access = secret('lqa_'), refresh = secret('lqr_')
   let scope: string | null
   if (one('grant_type') === 'authorization_code') {

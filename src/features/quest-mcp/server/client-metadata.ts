@@ -54,7 +54,7 @@ function fetchDocument(url: URL, options: Options) {
   return new Promise<string>((done, fail) => {
     const refuse = (why: string) => fail(new ClientMetadataRefused(why))
     const call = request(url, {
-      method: 'GET', headers: { accept: 'application/json' }, ca: options.ca, timeout: timeoutMs,
+      method: 'GET', headers: { accept: 'application/json', 'user-agent': 'LocationQuest-OAuth/1' }, ca: options.ca, timeout: timeoutMs,
       // Every address the name resolves to must be public; the connection uses the first of them, so nothing resolves twice.
       lookup: (host, lookupOptions, answer) => resolve(host, { ...lookupOptions, all: true }, (error, found) => {
         const addresses = (found ?? []) as unknown as LookupAddress[]

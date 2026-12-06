@@ -749,3 +749,19 @@ CSP 좁히기(작업 4)는 하지 않았다. develop에 graphics의 소리 버�
 | 웹 실행 권한에 쓰지 않는 함수 3개가 있었다. | `change_place_availability`·`cancel_place_missions`는 `set_place_availability`·`pause_places`(045, SECURITY DEFINER) 안과 소유자 코스 등록 명령에서만 부르고, `mcp_token_account`는 051의 `mcp_token_grant`로 바뀌어 `src`에서 부르지 않는다(`src`·`scripts` 검색). [실행 권한](../db/runtime-grants.sql)에서 뺐다. 웹 역할로 부르던 [규모 측정](../verification/measure-scale.py)의 장소 중지는 `set_place_availability`로 바꿨다. |
 | 마감이 카메라 2분보다 먼저 오는 미션에서 마감 뒤 사진을 올리면 `CAPTURE_EXPIRED`가 나가 화면이 "카메라를 연 지 2분이 지났습니다"를 보였다. 촬영 세션은 `least(마감, 연 시각+120초)`에 끝난다(003). | [업로드](../src/features/submit-evidence/server/submit-evidence.ts)가 접수 확정과 같은 순서로 마감 지남 `DEADLINE_PASSED`, 촬영 상태 아님 `STATE_CHANGED`, 세션만 끝남 `CAPTURE_EXPIRED`를 돌려준다. [API 계약](../TIMED-QUEST-EVIDENCE-CANON.md#2-api-계약)에 업로드 행을 더했다. [검사](../verification/check_participant_evidence.py)는 마감을 1초 뒤로 두고 연 세션이 마감과 같이 끝나는지, 1.2초 뒤 업로드가 `DEADLINE_PASSED`인지, 마감을 되돌리면 같은 세션이 `CAPTURE_EXPIRED`인지 본다. |
 | 문서 | 코스 등록 스킬의 등록 계정을 055 뒤 `op-` 계정으로 바꾸고 ID를 찾는 읽기 전용 조회를 적었다(일회용 DB에서 `op-…` 한 줄을 돌려줬다). 인프라 정본의 방문자 첫 화면 측정 문장, 쓰지 않는 GitHub 비밀값, 새 계정 이전 1·13단계 순서, 옮긴 뒤 운영자 계정, 환경 변수 `LOCATIONQUEST_MCP`, 참가자 AI 정본의 운영 연결 끊기(`AI 연결`)를 고쳤다. 이전 순서는 Neon 문서(2026-12-06 확인)대로 Vercel 관리형 통합이 새 Neon 프로젝트를 만드는 것을 1단계로 두었다. |
+
+## MCP 규약 대조와 Claude·ChatGPT 연결 조건
+
+2026-12-07. 사용자 지시("mcp 규약대로 구현 했는지, 사용자 ai 계정과 연동 되는지 다 확인해")로 운영에서 켠 MCP를 MCP 명세(2026-07-28 인가·전송·판본, 2025-11-25 도구)와 Claude·ChatGPT 공식 문서에 대조했다. 운영 주소에는 토큰 없는 요청만 보냈고 계정·토큰을 만들지 않았다. [AI 앱 연결 조건](../USER-LLM-CANON.md#ai-앱-연결-조건)
+
+| 찾은 것 | 고친 것과 결과 |
+| --- | --- |
+| Claude Code의 클라이언트 문서는 돌아갈 주소를 포트 없이(`http://localhost/callback`) 적고 실제로는 `http://localhost:3118/callback`으로 돌아온다. 화면 쪽 검사는 통과하는데 DB 승인 함수(057)는 등록 주소에 포트가 있을 때만 포트를 무시해 `연결하기`가 400이었다. | [060](../db/migrations/060_mcp_suspension_loopback.sql)의 승인 함수가 포트 없는 루프백 주소도 맞춘다. 일회용 DB에서 060 전 `f`, 뒤 `t`였고 경로·스킴·호스트가 다른 주소는 그대로 `f`였다. |
+| 이용 정지(058)는 웹 세션만 끝내고, MCP 토큰 확인·갱신·승인 함수는 탈퇴(`closed_at`)만 봤다. | 060의 함수 다섯 개가 `suspended_at`도 본다. 정지 함수는 그 회원의 AI 연결을 끝낸다. 일회용 앱에서 정지 뒤 토큰 401, 갱신 `invalid_grant`, 새 승인 400, 남은 연결 0이었다. |
+| 운영 `/mcp`에 `Origin: https://claude.ai`·`https://chatgpt.com`을 단 요청이 403이었다(토큰 없이 확인). 두 회사 문서는 서버 쪽 호출에 `Origin`을 붙이는지 적지 않는다. | 두 앱과 `claude.com` 주소를 허용했다. 바깥 주소는 그대로 403이다. |
+| 동적 등록에서 `Claude` 이름은 돌아갈 주소가 모두 `claude.ai`여야 했다. Claude 문서는 `claude.com`으로 옮길 수 있다고 적는다. | `claude.ai`·`claude.com` 주소만 적은 `Claude` 등록을 받는다. 연결 화면도 `claude.com`을 아는 앱 주소로 본다. |
+| 없는 도구를 부르면 SDK가 도구 결과(`isError`)로 답했다. 도구 명세는 JSON-RPC 오류 `-32602`다. | 전송 계층이 `-32602`(`Unknown tool: …`)로 바꾼다. |
+| `resource`를 글자 그대로 비교했다. 명세는 스킴·호스트 대문자도 받으라고 한다. | 주소로 읽어 비교한다. `HTTP://127.0.0.1:43910/mcp`로 승인이 됐다. |
+| 클라이언트 문서를 User-Agent 없이 가져왔다. | `LocationQuest-OAuth/1`을 붙인다. 이 맥에서 세 문서 모두 200이었다. Vercel에서 가져오는 것은 운영 로그인 없이 확인할 수 없다. |
+
+[끝까지 시험](../verification/check-mcp-ai-apps.mjs)은 팀 일회용 앱(`LOCATIONQUEST_MCP=on`)에서 공식 SDK 클라이언트 1.32.2로 Claude 웹·앱 문서, Claude 동적 등록, Claude Code 문서(두 루프백 주소), ChatGPT 문서를 각각 연결해 36개 항목을 통과했다. 저장소의 [운영 MCP 검사](../verification/check_mcp_operator.py)도 같은 앱에서 통과했다. 코스 도구 검사와 연결 화면 검사는 전체 웹 시험의 시험 계정(닉네임 계정, 정해진 코스)이 필요해 이 앱에서는 돌리지 않았다.
