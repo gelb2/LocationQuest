@@ -7,7 +7,7 @@ description: LocationQuest develop의 마이그레이션을 운영 DB(Vercel이 
 
 [안내](../../../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-06](../../../PRD.md#첫-시험-범위) · 규칙: [운영 DB 마이그레이션](../../../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) · [Vercel이 관리하는 Neon](../../../INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon) · [DB 연결 권한](../../../OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시) · [조정자 안내](../../team/COORDINATOR.md)
 
-조정자가 기준 폴더(Vercel 프로젝트에 연결된 폴더)에서 한다. 작업 에이전트는 `npm run db:new -- <이름>`으로 마이그레이션을 만들어 코드에 넣는다. 소유자 주소는 `vercel env run`이 자식 명령에만 넘긴다. 주소를 출력하거나 파일·대화에 옮기지 않는다(`vercel env pull`로 내려받지 않는다). 2026-12-06까지 쓴 SQL 편집기와 GitHub 비밀값 경로는 쓰지 않는다. [이전 경로](../../../INFRASTRUCTURE-MIGRATION-CANON.md#이전-경로-2026-12-06까지)
+조정자가 기준 폴더(Vercel 프로젝트에 연결된 폴더)에서 한다. 작업 에이전트는 `npm run db:new -- <이름>`으로 마이그레이션을 만들어 코드에 넣는다. 소유자 주소는 `vercel env run`이 자식 명령에만 넘긴다. 주소를 출력하거나 파일·대화에 옮기지 않는다(`vercel env pull`로 내려받지 않는다). 2026-12-06까지 쓴 SQL 편집기와 GitHub 비밀값 경로는 쓰지 않는다. [이전 경로](../../../records/INFRA-RECORD-20261207.md#이전-경로-2026-12-06까지)
 
 ## 0. 배포 출력을 읽는다
 

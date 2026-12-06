@@ -1,7 +1,7 @@
 """What the MCP technical review left, on the disposable app: output schemas, tool failures that reach the host as one line and are
 recorded, ChatGPT's challenge in a tool result, check_plan's handle bound to the account, and a request in the 2026-07-28 shape that a
 host speaking both versions falls back from.
-정본: [기술 검토 반영](../USER-LLM-CANON.md#기술-검토-반영-2026-12-06)"""
+정본: [보안·호환 규칙](../USER-LLM-CANON.md#보안호환-규칙)"""
 from mcp_refusal import shown
 import base64
 from hashlib import sha256
