@@ -35,10 +35,10 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     {item.state === 'in_review' && item.inspection === 'inspection_failed' && <><p>재시도 한도까지 사진 검사를 완료하지 못했습니다.</p><RetryInspection id={id} /></>}
     {item.state === 'in_review' && item.inspection !== 'queued' &&
       <ReviewForm id={id} version={item.version} valid={item.inspection === 'ready'}
-        next={'/admin/submissions' + (next ? '/' + next.id : '')} />}
+        next={'/admin/submissions' + (next ? '/' + next.id : '')} owner={actor.accountId} />}
     {item.state !== 'in_review' && <><p className="state approved">판정이 저장됐습니다.</p>
       {next ? <ButtonLink href={'/admin/submissions/' + next.id}>다음 사진 심사</ButtonLink> : <p>심사할 사진이 더 없습니다.</p>}</>}
-    {item.history.length > 0 && <DecisionHistory id={id} item={item} />}
+    {item.history.length > 0 && <DecisionHistory id={id} item={item} owner={actor.accountId} />}
     <p className="back"><Link href="/admin/submissions">사진 심사 목록</Link></p>
     </div>
   </section>
