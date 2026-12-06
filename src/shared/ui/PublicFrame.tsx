@@ -5,7 +5,9 @@ import { usePathname } from 'next/navigation'
 import { ConnectionNotice } from './ConnectionNotice'
 import { FailureReports } from './FailureReports'
 import Link from './Link'
+import { AccountLinks } from './AccountLinks'
 import { ManifestLink } from './ManifestLink'
+import { RecoveryNotice } from './RecoveryNotice'
 import { SoundToggle } from './SoundToggle'
 
 export const isOperatorSite = (path: string | null) => /^\/admin(?:\/|$)/u.test(path ?? '')
@@ -27,8 +29,10 @@ export function PublicFrame({ terms, children }: { terms: boolean; children: Rea
         <Link href="/account">내 기록</Link>
         <SoundToggle />
       </nav>
+      <AccountLinks />
     </header>
     <ConnectionNotice />
+    <RecoveryNotice />
     <FailureReports />
     <ManifestLink />
     <main id="main">{children}</main>
