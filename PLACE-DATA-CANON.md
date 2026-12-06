@@ -72,7 +72,7 @@
 | `GET /api/admin/place-submissions` | 장소 관리자가 최근 접수 대기 건을 최대 50개 조회한다. 상세는 동일한 제보 조회 경로를 사용한다. |
 | `POST /api/admin/place-submissions/[submissionId]/review` | 장소 관리자가 `published`, `rejected`, `revision_requested` 중 하나와 사유를 저장한다. |
 | `PATCH /api/admin/places/[placeId]/availability` | 장소 관리자가 새 발급을 일시 중지하거나 재개한다. 사유·담당자·시각을 저장한다. 중지한 장소는 공개 조회와 새 제안에서 빠진다. 중지한 동안 내용을 고쳐도 중지 상태로 둔다. 이미 받은 미션은 유지한다. `stopActive`를 함께 보내면 사진을 내지 않은 미션을 중지하고 참가자에게 사유를 보여 준다. 장소 중지와 미션 중지는 한 트랜잭션이라 장소만 멈추고 미션이 남지 않는다. |
-| `POST /api/admin/places/availability-batch` | 장소 관리자가 원천 판본 화면에서 고른 장소(50곳까지)의 새 발급을 사유 하나로 함께 멈춘다. 장소마다 본 공개 판본을 보내고, 한 곳이라도 바뀌었으면 아무것도 바꾸지 않는다. [새 판본의 영향](SOURCE-PIPELINE-CANON.md#새-판본의-영향과-일괄-새-발급-중지) |
+| `POST /api/admin/places/availability-batch` | 장소 관리자가 원천 판본 화면에서 고른 장소의 새 발급을 사유 하나로 함께 멈춘다. 한 번에 고르는 수, 판본 확인과 전체 거절은 [새 판본의 영향과 일괄 새 발급 중지](SOURCE-PIPELINE-CANON.md#새-판본의-영향과-일괄-새-발급-중지)가 정한다. |
 
 장소 관리자는 `/admin/places`에서 등록·수정·검수·중지·폐점을 처리한다. 제보 심사 상세는 지역 코드 대신 첫 입구 좌표가 든 광주시 행정동 이름(`광주시 <동>`, 밖이면 `광주시 밖`)을 보여 준다. 경계는 통계청 SGIS 행정동 경계(vuski/admdongkor ver20261001, CC BY 4.0)의 광주시 16개 동을 [경계 만들기](src/features/manage-places/build_dong_outlines.py)가 줄인 [동 경계](src/features/manage-places/dong-outlines.ts)다. 참가자는 `/places/report`에서 새 장소와 수정·폐점을 제보하고 판정 사유를 본다. 보완 요청을 받은 제보는 이전 내용을 채운 입력에서 고쳐 다시 보낸다. 입구 좌표는 `위도, 경도` 순서로 받고 가격 시각은 한국 시각으로 해석한다. 참가자는 좌표를 적지 않고 현재 위치를 넣거나 광주시 도로 지도를 끌어 입구를 고른다. 참가자 화면은 지역 코드와 자료 이용 범위를 묻지 않고, 현장에서 확인했는지 공개 자료를 봤는지 고르게 한다. 공개 자료를 고르면 주소를 받는다.
 
