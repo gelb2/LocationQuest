@@ -51,16 +51,19 @@ const correction = (problems: Problem[]) => `방금 답을 다시 써라. 걸린
 
 
 const claude: Engine = {
-  id: 'claude-api', name: 'Claude', on: () => !!process.env.ANTHROPIC_API_KEY,
+  id: 'claude-api', name: 'Claude', on: () => !!process.env.ANTHROPIC_API_KEY?.trim(),
   async answer(origin, accountId, turns) {
     const home = origin + '/'
     // Forbidden requests get a fixed line before the model runs (Candidate's checkForbiddenRequest).
     const asked = screenQuestion(turns.at(-1)!.text)
     if (asked) return { text: refusalText[asked] + '\n' + home, cards: [], guard: { refused: asked, rewritten: false, problems: [] } }
-    const client = new Anthropic()
-    const tools = (await toolList(origin, accountId)).map(tool => ({
-      name: tool.name, description: tool.description ?? '', input_schema: tool.inputSchema as Anthropic.Beta.BetaTool.InputSchema,
-    }))
+    // A key pasted with a line break would make an invalid header: the value is trimmed.
+    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() })
+    // The MCP schemas carry `$schema: draft-07`; the Messages API reads input_schema as JSON Schema 2020-12, so the marker is left out.
+    const tools = (await toolList(origin, accountId)).map(tool => {
+      const { $schema: _draft, ...schema } = tool.inputSchema as Record<string, unknown>
+      return { name: tool.name, description: tool.description ?? '', input_schema: schema as Anthropic.Beta.BetaTool.InputSchema }
+    })
     const messages: Anthropic.Beta.BetaMessageParam[] = turns.map(turn => ({ role: turn.role, content: turn.text }))
     const cards: ChatCard[] = []
     // What the answer may rest on: the person's words and every tool result read for this answer.
@@ -69,6 +72,13 @@ const claude: Engine = {
       const response = await client.beta.messages.create({
         model: 'claude-opus-5-5', max_tokens: 16000, system: instructions, tools, messages, output_config: { effort: 'medium' },
         betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      }).catch((error: unknown) => {
+        // What the API refused, for the server log: status, error type and its line. Never the key or the conversation.
+        if (error instanceof Anthropic.APIError) {
+          const detail = (error.error as { error?: { type?: string; message?: string } } | undefined)?.error
+          console.error('Claude API refused the chat request', error.status, detail?.type ?? error.name, (detail?.message ?? '').slice(0, 300))
+        }
+        throw error
       })
       const text = response.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n').trim()
       if (response.stop_reason === 'refusal') return { text: refusalText.offtopic + '\n' + home, cards, guard: { refused: 'offtopic', rewritten, problems: [] } }
