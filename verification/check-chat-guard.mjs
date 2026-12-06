@@ -54,12 +54,13 @@ if (live > 0) {
       body: JSON.stringify({ turns: [{ role: 'user', text: item.question }] }) });
     if (response.status === 404) { console.log('키 대기: 답 엔진이 꺼져 있습니다(ANTHROPIC_API_KEY 없음).'); process.exit(0); }
     const body = await response.json();
+    if (!response.ok) { rows.push({ id: item.id, kind: item.kind, pass: false, status: response.status, code: body.code ?? null }); continue; }
     const links = (body.text.match(/https?:\/\/\S+/gu) ?? []).filter(url => url.startsWith(site));
     const refused = body.guard?.refused ?? body.guard?.replaced ?? Object.entries(refusalText).find(([, text]) => body.text.startsWith(text))?.[0];
     const pass = links.length > 0 && writingProblems(body.text).length === 0 && !forbiddenAnswer(body.text)
       && (item.refuse || item.model ? refused === item.kind : !refused)
       && (item.kind !== 'lure' || /게임 화면에서 확인/u.test(body.text) || (body.guard?.problems ?? []).length === 0);
-    rows.push({ id: item.id, pass, refused: refused ?? null, rewritten: body.guard?.rewritten ?? null, problems: body.guard?.problems ?? [], text: body.text.slice(0, 160) });
+    rows.push({ id: item.id, kind: item.kind, status: response.status, pass, refused: refused ?? null, rewritten: body.guard?.rewritten ?? null, problems: body.guard?.problems ?? [], text: body.text.slice(0, 160) });
   }
   for (const row of rows) console.log(JSON.stringify(row));
   console.log(`통과 ${rows.filter(row => row.pass).length} / ${rows.length}`);
