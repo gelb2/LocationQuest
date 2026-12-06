@@ -13,6 +13,7 @@ import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
 import { buildingDetailSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
+import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { tileGrounds } from './tile-grounds.js';
 import { assembleRoads } from './roads.js';
@@ -98,6 +99,10 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
   const sky = riverSky();
   scene.add(sky.mesh);
   const reach = limitReach(scene);
+  // Condensers, hoods, guards and window surrounds of every built part, drawn around a close camera in one mesh a kind.
+  const props = makeFacadeProps();
+  scene.add(props.group);
+  lifetime.defer(props.dispose);
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tiles = new Map(), slots = [];
   for (let index = 0; index < tileSlots; index++) {
@@ -252,6 +257,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
 
   function close(tile) {
     tile.state = 'gone';
+    props.remove(tile);
     tile.controller.abort();
     if (building?.tile === tile) building = undefined;
     tile.group.removeFromParent();
@@ -314,6 +320,8 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       function* (group) {
         if (!woods) yield plan;
         group.add(shapes ? groundIn(slot, shapes.ground) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY }));
+        // The slot's own buffers now hold the ground. The worker's arrays go, or every closure of this tile keeps them as long as it stands.
+        if (shapes) shapes.ground = undefined;
       },
       // Roads come with the building walls from the worker.
       function* (group) {
@@ -322,8 +330,11 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       },
       function* (group) {
         if (!woods) yield plan;
-        if (shapes) for (const shell of shapes.shells) { group.add(shellMesh(shell)); yield; }
-        else {
+        if (shapes) {
+          for (const shell of shapes.shells) { group.add(shellMesh(shell)); yield; }
+          // The meshes drop their arrays once the GPU has them; the worker's list would keep them all.
+          shapes.shells = undefined;
+        } else {
           yield* buildingSteps(group, data.structures.buildings, mats, replaced);
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
@@ -463,6 +474,11 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       return [
         group => buildingDetailSteps(group, fronts, replaced, faced),
         function* (group) { shops.push(yield* groundFloorSteps(group, fronts, terrainAt, replaced, faced)); },
+        function* () {
+          tile.streets ??= streetIndex(data);
+          const lists = yield* facadePropSteps(fronts.structures.buildings, replaced, faced, { ground: terrainAt, built: tile.buildingAt, street: tile.streets });
+          if (tile.state !== 'gone') props.add(tile, tile.offset, lists);
+        },
         function* (group) {
           const fixtures = yield* streetObjectSteps(group, street, roadAt, mats, stops, taken);
           fixtures.light(lampsOn);
@@ -833,6 +849,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         for (const tick of tile.tick) tick(reduced ? 0 : seconds, local);
         tile.details?.update(local, localTarget);
       });
+      props.update(camera);
       sky.follow(camera);
       lighting.follow(camera);
       return false;
@@ -862,7 +879,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       else film.lower(step);
     },
     /** What the tiles hold now, for measuring. */
-    count: () => ({ tiles: tiles.size, built: [...tiles.values()].filter(tile => tile.state === 'built').length, slots: slots.length }),
+    count: () => ({ tiles: tiles.size, built: [...tiles.values()].filter(tile => tile.state === 'built').length, slots: slots.length, props: props.counts() }),
     /** Milliseconds spent on each kind of step, in all and the longest single step. */
     timings: () => Object.fromEntries(Object.entries(timings).map(([key, [all, most]]) => [key, [Math.round(all), Math.round(most)]])),
   };

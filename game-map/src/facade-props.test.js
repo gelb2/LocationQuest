@@ -1,0 +1,73 @@
+// 정본: [거리별로 그리는 것](../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import test from 'node:test';
+import { tileLayers, tileScene } from './mapped/load-tiles.js';
+import { areaIndex } from './mapped/area-index.js';
+import { containsPoint } from './mapped/polygon-coverage.js';
+import { facadePropSteps, makeFacadeProps, propKinds, streetIndex } from './world-real/facade-props.js';
+import { isTrading, streetWalls } from './world-real/ground-floor.js';
+import { drain } from './world-real/steps.js';
+
+const tiles = new URL('../public/tiles/', import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', tiles)));
+// The market's tile: the densest streets of the city.
+const id = '13_17', files = readdirSync(new URL(id + '/', tiles)), layers = {};
+for (const name of tileLayers) layers[name] = JSON.parse(readFileSync(new URL(`${id}/${files.find(file => file.startsWith(name + '-') && file.endsWith('.json'))}`, tiles)));
+const data = tileScene(index, id, layers), built = areaIndex(data.structures.buildings);
+const placed = drain(facadePropSteps(data.structures.buildings, new Set(), () => false, { ground: () => -Infinity, built, street: streetIndex(data) }));
+
+test('wall props hang outside their walls, never inside a building that stands higher', () => {
+  for (const kind of ['frame', 'unit', 'hood']) {
+    const list = placed[kind];
+    assert.ok(list.length / 10 > 1000, kind);
+    for (let at = 0; at < list.length; at += 10) {
+      const [x, y, z, ox, oz] = list.subarray(at, at + 5);
+      assert.ok(Math.abs(Math.hypot(ox, oz) - 1) < 1e-4);
+      const out = [x + ox * .6, z + oz * .6], inside = data.structures.buildings.find(item => containsPoint(item, out));
+      assert.ok(!inside || inside.baseY + inside.heightM < y + .1, `${kind} at ${x}, ${z}`);
+    }
+  }
+});
+
+test('the ground floor of a shop front carries no window props', () => {
+  const street = streetIndex(data);
+  let checked = 0;
+  for (const item of data.structures.buildings.filter(isTrading)) for (const { wall } of streetWalls(item, street, built).slice(0, 3)) {
+    for (let at = 0; at < placed.frame.length; at += 10) {
+      const [along, off] = wall.project(placed.frame[at], placed.frame[at + 2]);
+      if (Math.abs(off) > .02 || along < 0 || along > wall.length) continue;
+      assert.ok(placed.frame[at + 1] > item.baseY + 2.9, item.id);
+      checked++;
+    }
+  }
+  assert.ok(checked > 500);
+  assert.ok(placed.guard.length > 0 && placed.rail.length > 0 && placed.pipe.length > 0);
+});
+
+test('the props shown around a close camera stay within their reach and leave out what is behind it', async () => {
+  const THREE = await import('three');
+  const props = makeFacadeProps(), copy = Object.fromEntries(Object.entries(placed).map(([kind, list]) => [kind, list.slice()]));
+  props.add('tile', [0, 0], copy);
+  const [x, , z] = [placed.frame[0], 0, placed.frame[2]];
+  const camera = new THREE.PerspectiveCamera(47, 1.6, .5, 2000);
+  camera.position.set(x + placed.frame[3] * 20, 10, z + placed.frame[4] * 20);
+  camera.lookAt(x, 8, z);
+  camera.updateMatrixWorld();
+  props.update(camera);
+  const counts = props.counts();
+  assert.ok(counts.frame > 0 && counts.unit > 0);
+  const ahead = new THREE.Vector3();
+  camera.getWorldDirection(ahead);
+  props.group.children.forEach(mesh => {
+    const reach = propKinds[mesh.name.split(' ').at(-1)], m = mesh.instanceMatrix.array;
+    for (let i = 0; i < mesh.count; i++) {
+      const dx = m[i * 16 + 12] - camera.position.x, dz = m[i * 16 + 14] - camera.position.z, away = Math.hypot(dx, dz);
+      assert.ok(away <= reach + 1e-3, mesh.name);
+      assert.ok(away < 12 || (dx * ahead.x + dz * ahead.z) > 0, mesh.name);
+    }
+  });
+  // Seen from above, none are drawn.
+  props.update(new THREE.OrthographicCamera());
+  assert.equal(props.group.visible, false);
+  props.dispose();
+});

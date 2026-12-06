@@ -29,14 +29,37 @@ function glazedWall(batches, tint, wall, low, high, shade) {
   }
 }
 
-function rearWall({ white, frame }, wall, low, high) {
-  face(white, wall, 0, wall.length, low, high, .03);
+// Texture coordinates in units of 5 m, as the concrete photograph is laid.
+const metric = (from, to, bottom, top) => [[from / 5, bottom / 5], [to / 5, bottom / 5], [to / 5, top / 5], [from / 5, top / 5]];
+
+/** The service side: precast panels with their joints, and windows set back in deep surrounds with a sill, a mullion and a transom.
+ * Each pane is tinted a little differently and some have a blind let down behind them. */
+function rearWall({ white, frame, pane, joint }, wall, low, high, tint) {
+  face(white, wall, 0, wall.length, low, high, .03, metric(0, wall.length, 0, high - low));
   const storeys = 4, bays = Math.max(1, Math.round(wall.length / 5.2));
-  const height = (high - low) / storeys, width = wall.length / bays;
+  const height = (high - low) / storeys, width = wall.length / bays, paint = new Color();
+  for (let storey = 1; storey < storeys; storey++) face(joint, wall, 0, wall.length, low + storey * height - .015, low + storey * height + .015, .034);
+  for (let bay = 1; bay < bays; bay++) face(joint, wall, bay * width - .015, bay * width + .015, low, high, .034);
   for (let storey = 0; storey < storeys; storey++) {
     for (let bay = 0; bay < bays; bay++) {
-      face(frame, wall, (bay + .12) * width, (bay + .88) * width,
-        low + (storey + .34) * height, low + (storey + .78) * height, .07);
+      const from = (bay + .12) * width, to = (bay + .88) * width, bottom = low + (storey + .34) * height, top = low + (storey + .78) * height;
+      const mid = (from + to) / 2, cross = bottom + (top - bottom) * .7, key = (storey * 7 + bay * 13 + storey * bay * 5) % 17 / 16;
+      for (const [left, right] of [[from, mid], [mid, to]]) {
+        // A blind behind the glass shows pale over the part it covers; bare panes reflect the sky.
+        const covered = key > .62 ? .35 + key * .5 : 0;
+        paint.setRGB(.30, .37, .40).multiplyScalar(.86 + key * .3);
+        if (covered) paint.lerp(new Color(.62, .61, .57), covered);
+        face(pane, wall, left, right, bottom, top, .045);
+        for (let i = 0; i < 6; i++) tint.push(paint.r, paint.g, paint.b);
+      }
+      relief(white, wall, from - .16, from, bottom - .1, top + .14, .03, .22);
+      relief(white, wall, to, to + .16, bottom - .1, top + .14, .03, .22);
+      relief(white, wall, from - .16, to + .16, top, top + .16, .03, .24);
+      relief(white, wall, from - .22, to + .22, bottom - .13, bottom, .03, .3);
+      relief(frame, wall, mid - .035, mid + .035, bottom, top, .045, .1);
+      relief(frame, wall, from, to, cross - .03, cross + .03, .045, .1);
+      relief(frame, wall, from, to, bottom, bottom + .05, .045, .1);
+      relief(frame, wall, from, to, top - .05, top, .045, .1);
     }
   }
 }
@@ -112,7 +135,8 @@ export function terminalMeshes(group, plan, materials, surveyedApronSpan) {
     glazedWall(batches, tint, wall, floor + podium, top - .18, shade);
   }
 
-  for (const wall of plan.rear) rearWall(batches, wall, floor - .3, top - .4);
+  const rearTint = [];
+  for (const wall of plan.rear) rearWall(batches, wall, floor - .3, top - .4, rearTint);
   storefront(batches, west, floor, podium, streetBays, shopSignsByBay);
   storefront(batches, north, floor, podium, Array(10).fill(1));
   louverBand(batches, north, 1.3, north.length * .83, floor + 7.4, floor + 10.4);
@@ -132,7 +156,8 @@ export function terminalMeshes(group, plan, materials, surveyedApronSpan) {
     relief(batches.liner, west, from, to, floor - .66, pavement.y + .03, pavement.width - .19, pavement.width + .11);
   }
   for (const [name, batch] of Object.entries(batches)) {
-    const mesh = addBatch(group, batch, materials[name], { cast: name !== 'glass' && name !== 'shop' });
+    const mesh = addBatch(group, batch, materials[name], { cast: !['glass', 'shop', 'pane', 'joint'].includes(name) });
     if (name === 'glass') mesh?.geometry.setAttribute('color', new Float32BufferAttribute(tint, 3));
+    if (name === 'pane') mesh?.geometry.setAttribute('color', new Float32BufferAttribute(rearTint, 3));
   }
 }

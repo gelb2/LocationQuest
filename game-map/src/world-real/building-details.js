@@ -3,9 +3,8 @@ import { drain } from './steps.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingStyle, districtPalette, hashId, isTower } from '../mapped/spatial.js';
 import { tiledRoof } from './buildings.js';
-import { storeys } from '../mapped/facade-grid.js';
 import { PaintedBatch, addBatch } from './geometry.js';
-import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
+import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
 function box(batch, x, z, width, depth, turn, low, high) {
   const c = Math.cos(turn), s = Math.sin(turn);
@@ -26,19 +25,12 @@ function tank(batch, x, z, radius, low, high) {
   batch.floor(shape, () => high);
 }
 
-/** Gas pipes and the outdoor halves of air conditioners, hung between the windows. */
+/** Gas pipes up the walls. Condensers, hoods and guards hang on the windows as instanced props ([wall props](facade-props.js)). */
 function wallServices(batches, item, seed, roofY, faced) {
-  const { count, height } = storeys(item);
   for (let index = 1; index < item.ring.length; index++) {
     const wall = wallFrame(item.ring[index - 1], item.ring[index]), key = hashId(item.id + index);
     if (wall.length < 5 || faced(wall)) continue;
     if (key % 3 === 0) relief(batches.pipe, wall, .34, .39, item.baseY, roofY - .6, 0, .07);
-    if (key % 4 > 1 || item.heightM > 34) continue;
-    for (let storey = item.shops?.length ? 2 : 1; storey < count; storey++) for (let bay = key % 3; bay * 2.344 + 3 < wall.length; bay += 2 + (key >>> storey) % 3) {
-      const left = bay * 2.344 + 2.02, low = item.baseY + storey * height + .42;
-      relief(batches.unit, wall, left, left + .72, low, low + .56, .06, .36);
-      face(batches.fan, wall, left + .10, left + .50, low + .08, low + .48, .365);
-    }
   }
 }
 
