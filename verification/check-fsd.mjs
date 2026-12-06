@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
@@ -33,7 +33,9 @@ for (const file of files) {
       argument = node.arguments[0];
       if (!argument || !ts.isStringLiteral(argument)) errors.push(relative(root, file) + ' has an untracked import');
     }
-    if (argument && ts.isStringLiteral(argument) && !argument.text.endsWith('.css')) {
+    // A data file beside the module (a .json in the same folder) is not a module of any layer.
+    const data = argument && ts.isStringLiteral(argument) && /^\.\/[^/]+\.json$/u.test(argument.text) && existsSync(resolve(dirname(file), argument.text));
+    if (argument && ts.isStringLiteral(argument) && !argument.text.endsWith('.css') && !data) {
       const dependency = reference(file, argument.text);
       if (dependency === undefined) errors.push(relative(root, file) + ' cannot resolve ' + argument.text);
       outgoing.push({ dependency, specifier: argument.text });
