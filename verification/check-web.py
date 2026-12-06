@@ -11,6 +11,7 @@ import secrets
 import shutil
 import socket
 import subprocess
+import sys
 import time
 from uuid import UUID
 
@@ -692,7 +693,13 @@ if __name__ == "__main__":
     subprocess.run(["node", "--no-warnings", "verification/check-owner-variables.mjs"], cwd=ROOT, check=True, timeout=60)
     subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-mcp-deployment.mjs"], cwd=ROOT, check=True, timeout=60)
     verify(port)
-    # After the app and its database have stopped. The check waits for any other frame check on this Mac, and measures a disturbed
-    # run again once the Mac is quiet, for up to 20 minutes each.
+    # After the app and its database have stopped. The check waits for any other frame check on this Mac and for the Mac to be quiet,
+    # for up to 20 minutes each. Exit 75 means the Mac stayed busy: nothing above failed and the frames were not judged.
+    # [프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
-        subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, check=True, timeout=2700)
+        frames = subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, timeout=2700)
+        if frames.returncode == 75:
+            print("3D 지도 프레임: 맥이 바빠 재지 못했습니다. 다른 검사는 모두 통과했습니다. 맥이 조용할 때 다시 배포하세요.", file=sys.stderr)
+            sys.exit(75)
+        if frames.returncode:
+            raise subprocess.CalledProcessError(frames.returncode, frames.args)

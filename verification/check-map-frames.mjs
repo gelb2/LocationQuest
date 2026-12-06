@@ -5,12 +5,13 @@
 // node verification/check-map-frames.mjs          compare with verification/map-frames-baseline.json
 // node verification/check-map-frames.mjs --save   write the values measured now as the baseline
 // LOCATIONQUEST_FRAMES_DELAY=<ms> makes each map frame that much slower, to see the check fail.
-// One frame check runs at a time on this Mac, and a run during which other programs kept the Mac busy is measured again.
+// One frame check runs at a time on this Mac. Each run waits until the rest of the Mac is quiet (CPU, load average and GPU), and a run
+// during which it got busy decides nothing but a pass. Exit 1 is a slower map; exit 75 is a Mac that stayed busy, to run again later.
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { cpus } from 'node:os';
-import { dirname, extname, join, normalize } from 'node:path';
+import { cpus, loadavg } from 'node:os';
+import { extname, join, normalize } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { devices, webkit } from 'playwright-core';
 import { launchBrowser } from './browser.mjs';
@@ -26,19 +27,29 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 // Every worktree, ship folder and clone on this Mac takes the same lock, so two frame checks never draw at once.
 const lockDir = process.env.LOCATIONQUEST_FRAMES_LOCK ?? '/tmp/locationquest-map-frames.lock';
-// A run counts as disturbed when other programs kept the GPU busy, or nearly all the cores, while it drew. The GPU share is GPU
-// time per second from macOS's count for each process. On 2026-12-06 the display and terminals took 0.16 to 0.28, and a second
-// frame check alongside made it 0.44 to 0.51 and pushed both over the margin; ten busy cores of twelve alone did not.
+// The rest of the Mac is quiet when other programs use less than this GPU time per second, fewer cores than this, and the one-minute
+// load average is under this. On 2026-12-06 other sessions used 6 to 8 of the 12 cores (load average 12 to 137) and WebKit's ground
+// frame took 14ms against 7.3ms in the baseline, whatever map build was drawn; a second frame check alongside took the GPU to 0.44.
+const cores = cpus().length;
 const gpuLimit = Number(process.env.LOCATIONQUEST_FRAMES_GPU ?? 0.35);
-const coreLimit = Number(process.env.LOCATIONQUEST_FRAMES_CORES ?? Math.round(cpus().length * 0.9));
-// How long the check waits for the lock, and for the Mac to quiet down before a run.
+const coreLimit = Number(process.env.LOCATIONQUEST_FRAMES_CORES ?? Math.max(2, Math.round(cores * 0.25)));
+const loadLimit = Number(process.env.LOCATIONQUEST_FRAMES_LOAD ?? cores * 0.5);
+// How long the check waits for the lock, and for the Mac to quiet down.
 const patience = Number(process.env.LOCATIONQUEST_FRAMES_PATIENCE ?? 1200) * 1000;
+const BUSY = 75;
 
 const lines = (program, args) => { try { return execFileSync(program, args, { encoding: 'utf8', maxBuffer: 16 << 20 }).split('\n').filter(Boolean); } catch { return []; } };
-const descendants = pid => lines('pgrep', ['-P', String(pid)]).flatMap(child => [child, ...descendants(child)]);
 const cpuSeconds = text => text.trim().split(/[-:]/u).reverse().reduce((sum, part, index) => sum + Number(part) * [1, 60, 3600, 86400][index], 0);
-// macOS starts WebKit's page, GPU and network processes itself, not as children of the browser: they are found by their folder.
-const webkitFolder = dirname(webkit.executablePath());
+
+/** Every process as PID, parent and CPU seconds. No names, command lines or environments are read. */
+function processes() {
+  const out = new Map();
+  for (const line of lines('ps', ['-A', '-o', 'pid=,ppid=,time='])) {
+    const [pid, parent, time] = line.trim().split(/\s+/u);
+    out.set(pid, { parent, seconds: cpuSeconds(time) });
+  }
+  return out;
+}
 
 /** GPU seconds so far of every GPU client, by client: { pid, seconds }. */
 function gpuClients() {
@@ -51,61 +62,64 @@ function gpuClients() {
 }
 
 /**
- * How busy the rest of the Mac kept the cores and the GPU since `start()`, as averages per second: all of the Mac's CPU time
- * and every GPU client's time, less this check's (node, the processes it started and WebKit's helpers). Reads PIDs and times only.
+ * How busy the rest of the Mac kept the cores and the GPU since `start()`, as averages per second, and the highest one-minute load
+ * average seen. Cores are all of the Mac's CPU time less this check's: node, the processes under it, and the processes launchd
+ * started during the window, which are WebKit's page, GPU and network helpers (macOS does not start them under the browser).
  */
 function loadMeter() {
   const machine = () => cpus().reduce((sum, cpu) => sum + cpu.times.user + cpu.times.nice + cpu.times.sys + cpu.times.irq, 0) / 1000;
-  let began, cpuFirst, cpuSeen, gpuFirst, gpuSeen, own, foreign, last, timer;
+  let began, before, seen, gpuFirst, gpuSeen, own, last, load, timer;
   const sample = () => {
-    const pids = [...new Set([...descendants(process.pid), ...lines('pgrep', ['-f', webkitFolder + '/']).filter(pid => !foreign.has(pid))])];
-    for (const pid of pids) own.add(pid);
-    for (const line of pids.length ? lines('ps', ['-o', 'pid=,time=', '-p', pids.join(',')]) : []) {
-      const [pid, time] = line.trim().split(/\s+/u);
-      cpuSeen.set(pid, Math.max(cpuSeen.get(pid) ?? 0, cpuSeconds(time)));
+    const now = processes();
+    for (const [pid, entry] of now) {
+      if (!before.has(pid) && entry.parent === '1') own.add(pid);
+      for (let up = entry.parent, hops = 0; up && up !== '0' && hops < 64; up = now.get(up)?.parent, hops++) if (up === String(process.pid) || own.has(up)) { own.add(pid); break; }
+      if (own.has(pid)) seen.set(pid, Math.max(seen.get(pid) ?? 0, entry.seconds - (before.get(pid)?.seconds ?? 0)));
     }
     for (const [id, client] of gpuClients()) gpuSeen.set(id, { pid: client.pid, seconds: Math.max(gpuSeen.get(id)?.seconds ?? 0, client.seconds) });
     const usage = process.cpuUsage();
+    load = Math.max(load, loadavg()[0]);
     last = { at: Date.now(), machine: machine(), node: (usage.user + usage.system) / 1e6 };
   };
   return {
-    /** Call before the browser starts: WebKit processes already running then belong to another program. */
+    /** Call before the browser starts: processes already running then belong to other programs. */
     start() {
-      own = new Set(); cpuSeen = new Map(); gpuSeen = new Map();
-      const children = new Set(descendants(process.pid));
-      foreign = new Set(lines('pgrep', ['-f', webkitFolder + '/']).filter(pid => !children.has(pid)));
+      before = processes(); own = new Set(); seen = new Map(); gpuSeen = new Map(); load = 0;
       sample();
-      began = last; cpuFirst = new Map(cpuSeen); gpuFirst = new Map(gpuSeen);
+      began = last; gpuFirst = new Map(gpuSeen);
       timer = setInterval(sample, 1000).unref();
     },
-    /** { cores, gpu } used outside this check since start, per second. */
+    /** { cores, gpu, load } used outside this check since start. */
     stop() {
       if (!timer) return undefined;
       clearInterval(timer);
       timer = undefined;
       sample();
       let mine = last.node - began.node, others = 0;
-      for (const [pid, time] of cpuSeen) mine += time - (cpuFirst.get(pid) ?? 0);
-      for (const [id, client] of gpuSeen) if (!own.has(client.pid)) others += client.seconds - (gpuFirst.get(id)?.seconds ?? 0);
+      for (const time of seen.values()) mine += time;
+      for (const [id, client] of gpuSeen) if (!own.has(client.pid) && client.pid !== String(process.pid)) others += client.seconds - (gpuFirst.get(id)?.seconds ?? 0);
       const seconds = (last.at - began.at) / 1000, round = value => Math.max(0, Math.round(value / seconds * 100) / 100);
-      return { cores: round(last.machine - began.machine - mine), gpu: round(others) };
+      return { cores: round(last.machine - began.machine - mine), gpu: round(others), load: Math.round(load * 100) / 100 };
     },
   };
 }
 const meter = loadMeter();
+// A run is judged by what the rest of the Mac did while it drew. Its own browser adds to the load average, so the load average is
+// checked before each run, with the cores and the GPU.
 const disturbed = busy => busy.cores >= coreLimit || busy.gpu >= gpuLimit;
-const busyText = busy => `다른 프로그램 GPU ${busy.gpu} · 코어 ${busy.cores}개`;
+const busyText = busy => `다른 프로그램 GPU ${busy.gpu} · 코어 ${busy.cores}개 · 1분 부하 평균 ${busy.load}`;
 
-/** Waits until the rest of the Mac has stayed under the limits for five seconds, or the deadline passes. Returns the seconds waited. */
+/** Waits until the rest of the Mac has stayed quiet for ten seconds. Returns the seconds waited, or undefined at the deadline. */
 async function quiet(deadline) {
   const began = Date.now();
   let told = false;
   for (;;) {
     meter.start();
-    await sleep(5000);
+    await sleep(10_000);
     const busy = meter.stop();
-    if (!disturbed(busy) || Date.now() > deadline) return Math.round((Date.now() - began) / 1000);
-    if (!told) console.log(`${busyText(busy)}: 조용해질 때까지 기다립니다.`);
+    if (!disturbed(busy) && busy.load < loadLimit) return Math.round((Date.now() - began) / 1000);
+    if (Date.now() > deadline) return undefined;
+    if (!told) console.log(`${busyText(busy)}: 조용해질 때까지 기다립니다(GPU ${gpuLimit}·코어 ${coreLimit}개·부하 평균 ${loadLimit} 아래).`);
     told = true;
   }
 }
@@ -224,13 +238,6 @@ async function run(browserName) {
   }
 }
 
-/** A run after the Mac has quieted down, or once the deadline has passed. */
-async function calmRun(browserName, deadline) {
-  const waited = await quiet(deadline), result = await run(browserName);
-  if (waited) result.waited = waited;
-  return result;
-}
-
 /** Values over the margin, as readable lines. */
 function worse(base, now) {
   const lines = [];
@@ -243,12 +250,14 @@ function worse(base, now) {
   return lines;
 }
 
-const line = (browserName, r) => [browserName + ` · ${busyText(r.busy)}` + (disturbed(r.busy) ? ' (방해받은 측정)' : '') + (r.waited ? ` · 조용해지기를 ${r.waited}초 기다림` : ''),
+const line = (browserName, r) => [browserName + ` · ${busyText(r.busy)}` + (disturbed(r.busy) ? ' (바빠진 맥에서 잰 값)' : '') + (r.waited ? ` · 조용해지기를 ${r.waited}초 기다림` : ''),
   `열림 ${(r.ready / 1000).toFixed(1)}초`, `첫 내려오기 p50 ${r.firstDescent.p50} p95 ${r.firstDescent.p95}`,
   ...['descent', 'ground', 'above'].map(view => `${view} 간격 p50 ${r[view].p50} p95 ${r[view].p95} · 한 장면 ${r[view].frame} (95% ${r[view].frame95}) · ${r[view].size} 배율 ${r[view].ratio}`)].join('\n  ');
 
-const started = Date.now(), measured = {}, failures = [], busyNotes = [];
+const started = Date.now(), measured = {}, failures = [];
+let busyReason;
 const baseline = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')) : null;
+const compared = baseline && !save && baseline.machine === machine;
 const combine = (runs, pick) => {
   const result = structuredClone(runs[0]);
   for (const again of runs.slice(1)) for (const view of ['descent', 'ground', 'above']) for (const key of ['p50', 'p95', 'frame', 'frame95']) result[view][key] = pick(result[view][key], again[view][key]);
@@ -256,25 +265,43 @@ const combine = (runs, pick) => {
   delete result.waited;
   return result;
 };
-const waitedForLock = await holdMachineLock(lockDir, patience, '다른 프레임 검사');
-if (waitedForLock > 1000) console.log(`다른 프레임 검사를 ${Math.round(waitedForLock / 1000)}초 기다렸습니다.`);
+const busyExit = text => {
+  console.error(`맥이 바빠 3D 지도 프레임을 재지 못했습니다(성능 회귀 아님). ${text} 이 맥의 다른 작업이 끝난 뒤 다시 실행하세요.`);
+  server.close();
+  process.exit(BUSY);
+};
+try {
+  const waitedForLock = await holdMachineLock(lockDir, patience, '다른 프레임 검사');
+  if (waitedForLock > 1000) console.log(`다른 프레임 검사를 ${Math.round(waitedForLock / 1000)}초 기다렸습니다.`);
+} catch (error) {
+  busyExit(error.message);
+}
 const deadline = Date.now() + patience;
 try {
   for (const browserName of ['chrome', 'webkit']) {
-    // The first run starts at once. Other work on the same Mac slows a run now and then, so a value counts as worse only when it is
-    // over in every run and in two calm runs, during which the rest of the Mac stayed under the limits; a run under the margin
-    // settles it. Runs after the first wait for the Mac to quiet down. The baseline keeps the slower of two calm runs.
-    const runs = [await run(browserName)], calm = () => runs.filter(r => !disturbed(r.busy));
-    const compared = baseline && !save && baseline.machine === machine;
-    let over = compared ? worse(baseline[browserName], combine(runs, Math.min)) : [];
-    while ((save ? calm().length < 2 : over.length && calm().length < 2) && Date.now() < deadline && runs.length < 6) {
-      if (!save) console.log(`${browserName} 다시 잽니다: ${over.join(', ')}` + (disturbed(runs.at(-1).busy) ? ` (${busyText(runs.at(-1).busy)}인 측정)` : ''));
-      runs.push(await calmRun(browserName, deadline));
-      if (compared) over = worse(baseline[browserName], combine(runs, Math.min));
+    // Every run starts once the rest of the Mac has been quiet for ten seconds. A value counts as worse only when it is over in every
+    // run and in two runs during which the Mac stayed quiet; a run under the margin settles it, since a busy Mac only slows the map.
+    // A run that got busy partway decides nothing else and is measured again. The baseline keeps the slower of two quiet runs.
+    const runs = [], calm = () => runs.filter(r => !disturbed(r.busy));
+    let over = [];
+    while (runs.length < 6) {
+      const waited = await quiet(deadline);
+      if (waited === undefined) break;
+      const result = await run(browserName);
+      if (waited) result.waited = waited;
+      runs.push(result);
+      if (save ? calm().length >= 2 : !compared) break;
+      over = worse(baseline[browserName], combine(runs, Math.min));
+      if (!over.length || calm().length >= 2) break;
+      console.log(`${browserName} 다시 잽니다: ${over.join(', ')}` + (disturbed(result.busy) ? ` (${busyText(result.busy)}인 측정)` : ''));
     }
-    const result = save ? combine(calm().length ? calm() : runs, Math.max) : combine(runs, Math.min);
-    if (calm().length < 2 && (save || over.length)) busyNotes.push(`${browserName}: 다른 프로그램이 GPU ${gpuLimit}·코어 ${coreLimit}개 아래로 쓴 조용한 측정이 ${calm().length}번뿐입니다(측정 ${runs.length}번: ${runs.map(r => busyText(r.busy)).join(' / ')}).`);
     for (const r of runs) console.log(line(browserName, r));
+    const enough = save ? calm().length >= 2 : runs.length > 0 && (!compared || !over.length || calm().length >= 2);
+    if (!enough) {
+      busyReason = `${browserName}: ${patience / 60_000}분 동안 조용한 측정이 ${calm().length}번이었습니다(측정 ${runs.length}번` + (runs.length ? ': ' + runs.map(r => busyText(r.busy)).join(' / ') : '') + `). 조용함은 다른 프로그램 GPU ${gpuLimit}·코어 ${coreLimit}개·1분 부하 평균 ${loadLimit} 아래다.` + (over.length ? ` 바쁠 때 잰 값: ${over.join(', ')}` : '');
+      break;
+    }
+    const result = save ? combine(calm(), Math.max) : combine(runs, Math.min);
     measured[browserName] = result;
     const resized = baseline && !save ? ['descent', 'ground', 'above'].filter(view => result[view].size !== baseline[browserName][view].size || result[view].ratio !== baseline[browserName][view].ratio) : [];
     if (resized.length) console.log(`  그리는 해상도가 기준과 다릅니다: ${resized.map(view => `${view} ${baseline[browserName][view].size} 배율 ${baseline[browserName][view].ratio}`).join(', ')}`);
@@ -283,16 +310,16 @@ try {
 } finally {
   server.close();
 }
+if (busyReason) busyExit(busyReason);
 const seconds = Math.round((Date.now() - started) / 1000);
 const note = '이 맥(' + machine + ')의 GPU로 그린 값이다. 휴대폰 GPU가 아니므로 휴대폰의 60fps 판단은 /check의 결과로 한다. Chrome은 CPU만 4배 느리게 했다.';
 if (save) {
-  if (busyNotes.length) console.log(busyNotes.join('\n'));
   writeFileSync(baselineFile, JSON.stringify({ machine, measured: new Date().toISOString().slice(0, 10), note, address: address.replace(/^http:\/\/[^/]+/, ''), ...measured }, null, 2) + '\n');
   console.log(`기준값을 저장했습니다. ${seconds}초`);
-} else if (!baseline || baseline.machine !== machine) {
+} else if (!compared) {
   console.log(`기준값이 이 맥(${machine})에서 잰 것이 아니라 비교하지 않았습니다. ${seconds}초`);
 } else if (failures.length) {
-  console.error('3D 지도 프레임이 기준보다 나빠졌습니다.\n' + failures.join('\n') + (busyNotes.length ? '\n' + busyNotes.join('\n') + ` ${patience / 60_000}분 안에 조용해지지 않았습니다. 이 맥에서 도는 다른 작업이 끝난 뒤 다시 실행하세요.` : '\n고칠 수 없는 변화라면 이유를 기록하고 --save로 기준값을 다시 저장하세요.'));
+  console.error('3D 지도 프레임이 기준보다 나빠졌습니다. 조용한 측정 두 번 모두 넘었습니다.\n' + failures.join('\n') + '\n고칠 수 없는 변화라면 이유를 기록하고 --save로 기준값을 다시 저장하세요.');
   process.exit(1);
 } else {
   console.log(`3D 지도 프레임이 기준(${baseline.measured}) 안에 있습니다. ${note} ${seconds}초`);

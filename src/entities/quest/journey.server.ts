@@ -9,14 +9,14 @@ export { walkedCourses } from './server/participant-repository'
 export type Step = { issueId: string; place: string; state: QuestState; seconds: number | null; photoId: string | null }
 
 /**
- * What every participant of a course sees the same: its name, size, program and whether it is paused. Read once for everyone and
+ * What every participant of a course sees the same: its name, size, program and whether anyone may join. Read once for everyone and
  * read again after an operator changes a course, a program or a place. The link preview, the journey and the ranking of one page ask
  * for it, and Next.js does not share `unstable_cache` reads within a request, so React keeps one. [공개 코스 자료](../../../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료)
  */
 export const publicCourse = cache(async (runId: string) => {
-  const [course] = await rowsFor<{ programId: string; title: string | null; places: number; paused: boolean; open: boolean }>(null,
-    `SELECT course.program_id AS "programId", coalesce(draft.title, program.name) AS title, course.paused_at IS NOT NULL AS paused,
-       program.open_join AS open, (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
+  const [course] = await rowsFor<{ programId: string; title: string | null; places: number; open: boolean }>(null,
+    `SELECT course.program_id AS "programId", coalesce(draft.title, program.name) AS title, program.open_join AS open,
+       (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
      FROM course_runs course JOIN programs program USING (program_id) LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
      WHERE course.run_id = $1`, [runId])
   return course
@@ -24,11 +24,13 @@ export const publicCourse = cache(async (runId: string) => {
 
 /**
  * One course as this participant has walked it, in the order the missions were accepted. Undefined when the participant has not joined it.
- * `personal` names the AI app when the course is this participant's own. [개인 코스](../../../USER-LLM-CANON.md#개인-코스)
+ * `personal` names the AI app when the course is this participant's own. Whether the course is paused is read with the steps, so a pause
+ * made by the operator command shows at once. [개인 코스](../../../USER-LLM-CANON.md#개인-코스)
  */
 export async function courseJourney(accountId: string, runId: string) {
-  const [course, { rows: [walked] }] = await Promise.all([publicCourse(runId), readNamed<{ client: string | null; steps: Step[] }>(
-    `SELECT (SELECT personal.origin_client FROM personal_courses personal WHERE personal.run_id = $2 AND personal.account_id = $1) AS client,
+  const [course, { rows: [walked] }] = await Promise.all([publicCourse(runId), readNamed<{ paused: boolean; client: string | null; steps: Step[] }>(
+    `SELECT (SELECT paused_at IS NOT NULL FROM course_runs WHERE run_id = $2) AS paused,
+       (SELECT personal.origin_client FROM personal_courses personal WHERE personal.run_id = $2 AND personal.account_id = $1) AS client,
        coalesce((SELECT json_agg(json_build_object('issueId', issue.issue_id, 'place', place.name,
            'state', CASE WHEN issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at < statement_timestamp() THEN 'expired' ELSE issue.state END,
            'seconds', extract(epoch FROM receipt.accepted_at - issue.started_at)::integer, 'photoId', file.file_id) ORDER BY issue.started_at, issue.issue_id)
@@ -45,7 +47,7 @@ export async function courseJourney(accountId: string, runId: string) {
      WHERE participant.account_id = $1 AND participant.program_id = (SELECT program_id FROM course_runs WHERE run_id = $2)`, [accountId, runId])])
   if (!course || !walked) return undefined
   const { steps } = walked
-  return { title: course.title, places: course.places, paused: course.paused, steps, personal: walked.client === null ? undefined : { client: walked.client },
+  return { title: course.title, places: course.places, paused: walked.paused, steps, personal: walked.client === null ? undefined : { client: walked.client },
     found: steps.filter(step => step.state === 'approved'), skipped: steps.filter(step => step.state === 'skipped').length }
 }
 

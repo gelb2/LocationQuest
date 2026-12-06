@@ -2,7 +2,7 @@ import { courseFinished } from '@/entities/quest/contract'
 import { byListing, courseName } from '@/entities/quest/course'
 import { remainingSpots } from '@/entities/quest/journey.server'
 import { ownedQuest, participantOverview } from '@/entities/quest/web.server'
-import { unjoinedCourses } from '@/features/anonymous-account/web.server'
+import { openCourses } from '@/features/anonymous-account/web.server'
 import { errorResponse, json } from '@/shared/http/response'
 import { readActor } from '@/shared/server/auth'
 
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     const mission = open && actor && await ownedQuest(actor.accountId, open.id)
     const run = new URL(request.url).searchParams.get('run')
     const going = joined.sort(byListing).filter(course => !walked.includes(course.id) && !courseFinished(course.places, course.done, course.skipped))
-    const courses = mission ? [] : [...going, ...(await unjoinedCourses(lists?.joined ?? [])).sort(byListing), ...joined]
+    const courses = mission ? [] : [...going, ...(await openCourses(actor?.accountId ?? null)).sort(byListing), ...joined]
     const course = courses.find(item => item.id === run) ?? courses[0]
     return json({
       ...(mission ? { title: mission.place, label: '미션 열기', href: '/quests/' + mission.issueId, spot: mission.spot }
