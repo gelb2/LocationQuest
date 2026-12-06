@@ -18,7 +18,8 @@ export async function POST(request: Request) {
     if (!chatTool(body.name)) throw new HttpError(400, 'UNKNOWN_TOOL')
     const args = body.arguments && typeof body.arguments === 'object' && !Array.isArray(body.arguments) ? body.arguments as Record<string, unknown> : {}
     if (body.name === 'join_course' || body.name === 'create_personal_course') await limitRequests('accept', actor?.accountId ?? request)
-    return json(await inChat(conversationOf(body.conversation), () => runTool(webOrigin() ?? new URL(request.url).origin, actor?.accountId ?? null, body.name, args)))
+    const name = body.name, origin = webOrigin() ?? new URL(request.url).origin
+    return json(await inChat(conversationOf(body.conversation), () => runTool(origin, actor?.accountId ?? null, name, args)))
   } catch (error) {
     return errorResponse(error)
   }
