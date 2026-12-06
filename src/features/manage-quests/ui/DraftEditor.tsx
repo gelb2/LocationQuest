@@ -63,6 +63,7 @@ export function DraftEditor({ draft, places, canEdit, canPublish, owner }: { dra
       setMissions(current.missions)
       setPreview(undefined)
       setMessage('초안을 저장했습니다.')
+      router.refresh() // The checklist above and the revisions below read the saved revision again
     })
   }
 
