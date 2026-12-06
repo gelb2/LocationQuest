@@ -9,8 +9,8 @@ import { cityPlace, Fog } from '@/entities/quest/fog'
 import { RecordCard } from '@/entities/quest/record'
 import { PersonalMark, personalNote } from '@/entities/quest/personal-mark'
 import { claimedPoints, participantCourses, participantQuests, participantRecord, personalCourses } from '@/entities/quest/web.server'
-import { AiConnections } from '@/features/quest-mcp'
-import { aiConnections, mcpConfig } from '@/features/quest-mcp/web.server'
+import { AiConnections, AiHistory } from '@/features/quest-mcp'
+import { aiConnections, aiHistory, mcpConfig } from '@/features/quest-mcp/web.server'
 import { RemovePhotos } from '@/features/remove-photos'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
@@ -26,11 +26,11 @@ export const metadata = { title: '내 기록', robots: { index: false } }
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ sns?: string; next?: string }> }) {
   const actor = await readActor()
-  const [profile, points, record, quests, found, courses, roles, ai, personal] = actor ? await Promise.all([accountProfile(actor.accountId),
+  const [profile, points, record, quests, found, courses, roles, ai, personal, used] = actor ? await Promise.all([accountProfile(actor.accountId),
     claimedPoints(actor.accountId), participantRecord(actor.accountId), participantQuests(actor.accountId), album(actor.accountId),
     participantCourses(actor.accountId), readOperatorRoles(actor.accountId), mcpConfig() ? aiConnections(actor.accountId) : undefined,
-    personalCourses(actor.accountId)])
-    : [null, 0, undefined, [], [], [], [], undefined, []]
+    personalCourses(actor.accountId), aiHistory(actor.accountId)])
+    : [null, 0, undefined, [], [], [], [], undefined, [], undefined]
   // Personal courses give no stamp. [개인 코스](../../../USER-LLM-CANON.md#개인-코스)
   const stamped = new Set(courses.filter(course => !course.personal && courseFinished(course.places, course.done, course.skipped)).map(course => courseSpot(course.title).region))
   const config = webSignInConfig()
@@ -85,6 +85,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <form method="post" action="/api/session/start?mode=link"><button className="secondary wide" type="submit">{provider} 연동</button></form>
     </>}
     {profile && ai && <AiConnections connections={ai.map(item => ({ id: item.id, client: item.client, scope: item.scope, since: day.format(new Date(item.createdAt)) }))} />}
+    {profile && used && <AiHistory turns={used.turns} calls={used.calls} last={used.last && day.format(new Date(used.last))}
+      recent={used.recent.map(item => ({ at: day.format(new Date(item.at)), question: item.question }))} />}
     {!profile && <>
       <p>로그인하지 않았습니다. 가입하지 않고도 코스에 참가할 수 있고, 찾은 장소와 점수가 여기에 모입니다.</p>
       <ButtonLink href="/">코스 고르기</ButtonLink>

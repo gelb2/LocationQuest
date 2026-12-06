@@ -29,6 +29,7 @@ const menu: { label: string; items: Item[] }[] = [
   ] },
   { label: '운영', items: [
     { href: '/admin/members', label: '회원 관리', icon: 'member', roles: ['super_admin', 'quest_publisher', 'quest_reviewer'] },
+    { href: '/admin/ai-usage', label: 'AI 사용 기록', icon: 'chat', roles: ['super_admin'] },
     { href: '/admin/outcomes', label: '현장 결과', icon: 'pulse', roles: ['place_admin'] },
     { href: '/admin/failures', label: '현장 오류', icon: 'alert', roles: ['place_admin'] },
     { href: '/admin/reports', label: '보고서', icon: 'report', roles: ['quest_publisher', 'super_admin'] },

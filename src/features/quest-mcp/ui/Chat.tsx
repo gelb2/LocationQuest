@@ -1,6 +1,6 @@
 'use client'
 // 정본: [웹 안 채팅](../../../../USER-LLM-CANON.md#웹-안-채팅)
-import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { metersBetween } from '@/entities/quest/distance'
 import { roughPosition } from '@/entities/quest/position'
 import { answerOf, requestProblem } from '@/shared/ui/request-problem'
@@ -15,8 +15,13 @@ type Item = { id: number; who: 'me' | 'ai'; text?: string; tool?: string; answer
 const desktopClaude = (question: string) => 'claude://claude.ai/new?q=' + encodeURIComponent(question)
 const onPhone = () => /iPhone|iPad|Android/u.test(navigator.userAgent)
 
+// One id per opened chat, made at its first request and dropped when the chat closes, sent with its questions, buttons and cards so the
+// server keeps them as one conversation ([AI 사용 기록](../../../../USER-LLM-CANON.md#ai-사용-기록)). An insecure origin has no randomUUID.
+let conversation: string | null = null
+const conversationId = () => conversation ??= globalThis.crypto?.randomUUID?.() ?? null
+
 async function callTool(name: string, args: Record<string, unknown> = {}): Promise<Answer> {
-  const response = await fetch('/api/chat/tools', { method: 'POST', signal: within(30), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, arguments: args }) })
+  const response = await fetch('/api/chat/tools', { method: 'POST', signal: within(30), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, arguments: args, conversation: conversationId() }) })
   if (!response.ok) return { text: response.status === 429 ? '요청이 너무 많습니다. 잠시 뒤 다시 누르세요.' : '도구를 부르지 못했습니다. 다시 누르세요.', structured: (await answerOf(response)) as Record<string, any>, isError: true }
   return response.json()
 }
@@ -131,6 +136,7 @@ export function Chat({ engine }: { engine: string | null }) {
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState('')
   const next = useRef(0)
+  useEffect(() => () => { conversation = null }, [])
   const add = (item: Omit<Item, 'id'>) => setItems(list => [...list, { ...item, id: next.current++ }])
 
   async function quick(label: string, run: () => Promise<{ tool: string; answer: Answer }>) {
@@ -164,7 +170,7 @@ export function Chat({ engine }: { engine: string | null }) {
     setBusy(true)
     try {
       const turns = [...items, { who: 'me', text: question }].filter(item => item.text).map(item => ({ role: item.who === 'me' ? 'user' : 'assistant', text: item.text }))
-      const response = await fetch('/api/chat/answer', { method: 'POST', signal: within(120), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ turns }) })
+      const response = await fetch('/api/chat/answer', { method: 'POST', signal: within(120), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ turns, conversation: conversationId() }) })
       if (!response.ok) return add({ who: 'ai', text: '답을 받지 못했습니다. 빠른 단추를 쓰거나 내 AI 앱에서 물어보세요.', handoff: question })
       const answer = await response.json()
       add({ who: 'ai', text: answer.text, cards: answer.cards })
