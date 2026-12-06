@@ -1,0 +1,173 @@
+{
+  "id": "maesan",
+  "bbox": [
+    127.2415,
+    37.3501,
+    127.2605,
+    37.3646
+  ],
+  "origin": [
+    127.251,
+    37.3573
+  ],
+  "projection": "EPSG:5186",
+  "reachM": 800,
+  "elevationPitch": 12,
+  "elevationMargin": 12,
+  "roadWidths": {
+    "trunk": 17,
+    "trunk_link": 7,
+    "primary_link": 7,
+    "secondary_link": 6,
+    "tertiary_link": 6,
+    "track": 3
+  },
+  "featured": [],
+  "sources": {
+    "river_zone": {
+      "file": "river.zip",
+      "catalog": "https://www.data.go.kr/data/15121086/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003540498&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-24",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "LT_C_UJ201",
+      "crs": "EPSG:5186",
+      "sha256": "baa1bf64d981e9f607a424663982c79280e3f9732bf4a9297cae6639c7dde838"
+    },
+    "bridges": {
+      "file": "bridges.zip",
+      "catalog": "https://www.data.go.kr/data/15120675/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003533802&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_BRDG_AS",
+      "crs": "EPSG:5186",
+      "sha256": "09ad16bdbd3d7f1f87f6815cb1e4775b8af91e8fa9e53dff938995c7a9e0b028"
+    },
+    "bike_paths": {
+      "file": "paths.zip",
+      "catalog": "https://www.data.go.kr/data/15121070/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003538554&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-24",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_BYCP_AS",
+      "crs": "EPSG:5186",
+      "sha256": "b59e02d91568507ab1a1eb90838693afccc2e1bdd780b7401e7bb4127b0ba5da"
+    },
+    "street_trees": {
+      "file": "trees.zip",
+      "catalog": "https://www.data.go.kr/data/15120830/fileData.do",
+      "download": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003533753&fileDetailSn=1",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20",
+      "license": "이용허락범위 제한 없음",
+      "format": "shapefile",
+      "layer": "RDL_TREE_PS",
+      "crs": "EPSG:5186",
+      "sha256": "a430048c325d12526067410c5358d0ccbf6272b29cac3fc9b6557ba3910631c9"
+    },
+    "elevation": {
+      "file": "copernicus.tif",
+      "catalog": "https://registry.opendata.aws/copernicus-dem/",
+      "download": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E127_00_DEM/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif",
+      "publisher": "Copernicus · ESA",
+      "edition": "2021 release · N37 E127",
+      "license": "Copernicus DEM GLO-30 Public",
+      "format": "geotiff",
+      "crs": "EPSG:4326",
+      "sha256": "4f8fef79da8c18ed9a9a0fb97b3d2695c4681181e013e039d87044e5479f7df6"
+    },
+    "osm": {
+      "catalog": "https://www.openstreetmap.org/copyright",
+      "publisher": "OpenStreetMap 기여자",
+      "edition": "2026-12-05 KST snapshot · 광주시 땅 조각(2026-12-06 빌드, 판본 e9ac831991ce)에서 잘라 모음",
+      "license": "ODbL-1.0",
+      "format": "osm-xml",
+      "crs": "EPSG:4326",
+      "sha256": "e9ac831991ce82f9fa8254c6240f238b125cb62f847d17e4ef1ff931aa7fff61"
+    },
+    "gis_buildings": {
+      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+      "publisher": "국토교통부 GIS건물통합정보 · V-World",
+      "edition": "2026-11-09 경기도 전체데이터 · 광주시 땅 조각(2026-12-06 빌드, 판본 e9ac831991ce)에서 잘라 모음",
+      "license": "CC BY",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "ed20476def120e60214d6ee7d55c45af29136d84088276a55491feebe4ede8c9"
+    },
+    "building_register": {
+      "catalog": "https://www.data.go.kr/data/15122760/fileData.do",
+      "publisher": "경기도 광주시 · 소상공인시장진흥공단",
+      "edition": "건축물대장 2026-05-29 · 상가정보 2026-09 · 광주시 땅 조각(2026-12-06 빌드, 판본 e9ac831991ce)에서 잘라 모음",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "616f4bf61f1b6429de0d44c572bdb3c813586e849b84320a2b2709050feb1280"
+    },
+    "street_objects": {
+      "catalog": "https://www.data.go.kr/data/15120688/fileData.do",
+      "catalogs": [
+        "https://www.data.go.kr/data/15120688/fileData.do",
+        "https://www.data.go.kr/data/15120746/fileData.do",
+        "https://www.data.go.kr/data/15120737/fileData.do",
+        "https://www.data.go.kr/data/15120728/fileData.do",
+        "https://www.data.go.kr/data/15101144/fileData.do",
+        "https://www.data.go.kr/data/15120724/fileData.do",
+        "https://www.data.go.kr/data/15036910/fileData.do",
+        "https://www.data.go.kr/data/15091505/fileData.do",
+        "https://www.data.go.kr/data/15120742/fileData.do",
+        "https://www.data.go.kr/data/15036928/fileData.do",
+        "https://www.data.go.kr/data/15120686/fileData.do",
+        "https://www.data.go.kr/data/15120858/fileData.do",
+        "https://www.data.go.kr/data/15120863/fileData.do",
+        "https://www.data.go.kr/data/15101132/fileData.do",
+        "https://www.data.go.kr/data/15120850/fileData.do",
+        "https://www.data.go.kr/data/15120729/fileData.do",
+        "https://www.data.go.kr/data/15120739/fileData.do",
+        "https://www.data.go.kr/data/15120690/fileData.do",
+        "https://www.data.go.kr/data/15120708/fileData.do",
+        "https://www.data.go.kr/data/15121143/fileData.do",
+        "https://www.data.go.kr/data/15120820/fileData.do"
+      ],
+      "publisher": "경기도 광주시",
+      "edition": "공간정보 2025-11 · 신호등 2026-05-29 · 광주시 땅 조각(2026-12-06 빌드, 판본 e9ac831991ce)에서 잘라 모음",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "68ed2c9713bb6eeec104b80dc4058be078367eef48b5f3c5efe10e15b132272b"
+    },
+    "contours": {
+      "catalog": "https://www.data.go.kr/data/15120692/fileData.do",
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-20 · 광주시 땅 조각(2026-12-06 빌드, 판본 e9ac831991ce)에서 잘라 모음",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "0a509d0a54656a1c04a54014c72545e2a747ef3572751879d3944d7293988a71"
+    },
+    "streams": {
+      "publisher": "경기도 광주시",
+      "edition": "2025-11-25 · 광주시 땅 조각(2026-12-06 빌드, 판본 e9ac831991ce)에서 잘라 모음",
+      "license": "이용허락범위 제한 없음",
+      "catalog": "https://www.data.go.kr/data/15120865/fileData.do",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "aad0206350e3afb65397d070c8cdb9a10389bc1166680d5977ca6938c363866d"
+    },
+    "land_cover": {
+      "catalog": "https://esa-worldcover.org/en",
+      "publisher": "ESA WorldCover",
+      "edition": "2021 v200 · 광주시 땅 조각(2026-12-06 빌드, 판본 e9ac831991ce)에서 잘라 모음",
+      "license": "CC BY 4.0",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "e9ac831991ce82f9fa8254c6240f238b125cb62f847d17e4ef1ff931aa7fff61"
+    }
+  }
+}
