@@ -96,7 +96,7 @@ VoiceOver나 TalkBack을 켠다. 코스 화면으로 돌아가 다음 미션(경
 
 ### 0:20 운영자 사진 심사
 
-[운영자 안내서 1. 로그인](OPERATOR-GUIDE.md#1-로그인과-추가-인증) · [7. 사진 심사](OPERATOR-GUIDE.md#7-사진-심사)
+[운영자 안내서 1. 로그인](OPERATOR-GUIDE.md#1-로그인) · [7. 사진 심사](OPERATOR-GUIDE.md#7-사진-심사)
 
 | 확인 | 기대 결과 | 안 되면 보낼 것 |
 | --- | --- | --- |
