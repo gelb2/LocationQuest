@@ -66,7 +66,7 @@ def check_mcp_review(request, query, origin, run_id, offer_key, web_role):
             broken = tool(token, "find_courses")
         finally:
             query(f"GRANT SELECT ON course_runs TO {web_role}")
-        assert broken["isError"] is True and broken["structuredContent"] == {"code": "TOOL_FAILED"}, broken
+        assert broken["isError"] is True and broken["structuredContent"] == {"code": "TOOL_FAILED", "url": origin + "/"}, broken
         assert "course_runs" not in json.dumps(broken) and "permission" not in json.dumps(broken)
         assert query(f"SELECT code FROM mcp_tool_events WHERE client_id = '{clients['plain']}' ORDER BY created_at DESC LIMIT 1") == "TOOL_FAILED"
 
