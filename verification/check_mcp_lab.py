@@ -181,7 +181,7 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
           assert.equal(tools[0].annotations.readOnlyHint, true)
           const result = await client.callTool({ name: tools[0].name, arguments: {} })
           assert.equal(result.isError, undefined)
-          assert.deepEqual(Object.keys(result.structuredContent).sort(), ['instructions', 'photoPoint', 'place', 'status'])
+          assert.deepEqual(Object.keys(result.structuredContent).sort(), ['instructions', 'photoPoint', 'place', 'recordUrl', 'status', 'url'])
         } finally {
           await client.close()
         }

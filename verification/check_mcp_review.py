@@ -2,6 +2,7 @@
 recorded, ChatGPT's challenge in a tool result, check_plan's handle bound to the account, and a request in the 2026-07-28 shape that a
 host speaking both versions falls back from.
 정본: [기술 검토 반영](../USER-LLM-CANON.md#기술-검토-반영-2026-12-06)"""
+from mcp_refusal import shown
 import base64
 from hashlib import sha256
 import hmac
@@ -40,7 +41,7 @@ def check_mcp_review(request, query, origin, run_id, offer_key, web_role):
     def tool(token, name, **arguments):
         status, _, body = rpc(token, "tools/call", {"name": name, "arguments": arguments})
         assert status == 200 and "result" in body, (name, status, body)
-        return body["result"]
+        return shown(body["result"])
 
     def participant_events():
         return int(query(f"SELECT count(*) FROM mcp_tool_events WHERE client_id = '{clients['plain']}' AND account_id IS NULL AND grant_id IS NULL"))
