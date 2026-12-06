@@ -84,7 +84,11 @@ def check_places(request, query, origin, cookie, fixture_id, issue):
                                   **{"Content-Type": "application/json"})
         assert status == expected, body
 
+    # Everyone reads a public place from one shared copy, and each change empties it, so the next request already sees the change.
+    # [공개 코스 자료](../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료)
+    assert get(place_path, None)[0] == 200
     available(True, " ", 400)
+    assert get(place_path, None)[0] == 200
     available(True)
     available(True)
     assert get(place_path, None)[0] == 404
@@ -122,6 +126,7 @@ def check_places(request, query, origin, cookie, fixture_id, issue):
     assert query("SELECT count(*) FROM place_observations WHERE value_krw = 1200") == "2"
 
     park = fixture_id("park")
+    assert get("/api/places/" + park, None)[0] == 200
     closure = {"operation": "close", "placeId": park, "baseVersionId": fixture_id("park v1"),
                "publishReason": "폐점 확인"}
     assert post(reports, "close-park", closure)[0] == 201

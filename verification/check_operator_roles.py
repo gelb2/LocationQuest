@@ -41,7 +41,7 @@ APIS = {
     ("POST", "/api/admin/sources"): {PLACE}, ("POST", "/api/admin/source-candidates/{unknown}"): {PLACE},
     ("POST", "/api/admin/source-candidates/draft"): {EDIT}, ("POST", "/api/admin/submissions/{unknown}/review"): {REVIEW},
     ("PATCH", "/api/admin/settings"): {SUPER}, ("POST", "/api/admin/submissions/{unknown}/inspection"): {REVIEW},
-    ("POST", "/api/admin/places/availability-batch"): {PLACE},
+    ("POST", "/api/admin/places/availability-batch"): {PLACE}, ("POST", "/api/admin/sources/{unknown}/rechecks"): {PLACE},
     ("GET", "/api/admin/reports/program"): {PUBLISH, SUPER},
     ("POST", "/api/admin/places/{unknown}/features"): {PLACE}, ("POST", "/api/admin/places/{unknown}/features/{unknown}"): {PLACE},
     ("GET", "/api/admin/feature-checks/{unknown}/photo"): {PLACE},

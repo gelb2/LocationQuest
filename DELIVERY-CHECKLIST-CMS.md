@@ -13,7 +13,7 @@
 | 역할 부여·철회, 새 운영자의 등록 코드, 인증 앱 해제 | 최고관리자 | `/admin/accounts` · `/api/admin/accounts/{id}/roles`, `/enrollment` | 역할별 검사, 인수 시험 |
 | 오늘 할 일과 운영 현황(한국 자정 기준) | 운영 역할 전체 | `/admin` | 역할별 검사 |
 | 프로그램 등록 · 참가자 등록 | 게시자 · 최고관리자 | `/admin/programs` · `/api/admin/programs`, `/participants` | [프로그램 검사](verification/check_program_admin.py), 인수 시험 |
-| 원천 파일 올리기, 후보 승인·제외, 새 판본 비교, 빠진 공개 장소 표시 | 장소 관리자 | `/admin/sources` · `/api/admin/sources`, `/api/admin/source-candidates/{id}` | [원천 자료 시험](verification/check_source_pipeline.py), 인수 시험 |
+| 원천 파일 올리기(표준데이터 JSON, 광주시 공간정보 ZIP, 광주시 줄만 자른 정류장 CSV), 후보 승인·제외, 새 판본 비교, 빠진 공개 장소 표시(등록 코스 장소 포함), 후보·변경 100개씩 넘기기 | 장소 관리자 | `/admin/sources` · `/api/admin/sources`, `/api/admin/source-candidates/{id}` | [원천 자료 시험](verification/check_source_pipeline.py), [새 판본 시험](verification/check_source_editions.py), 인수 시험 |
 | 장소 제보 검수, 장소 공개·수정·새 발급 중지, 판본 이력 | 장소 관리자 | `/admin/places` · `/api/place-submissions`, `/api/admin/places/{id}/availability` | [장소 검사](verification/check_place_api.py), [편집 시험](verification/check_cms_editing.py) |
 | 공개 장소 이름 찾기·100곳씩 넘기기·전체 수, 먼저 들어온 제보부터 검수, 게시한 코스 50개씩 넘기기, 참가자가 고칠 장소 찾기·넘기기 | 장소 관리자 · 편집자·게시자 · 참가자 | `/admin/places?q=…&after=…`, `/admin/quests?after=…`, `/places/report?q=…&after=…` | [운영 목록 검사](verification/check_operator_lists.py), 인수 시험 |
 | 코스 초안 만들기·고치기·폐기, 원천 후보로 초안, 출처, 저장 이력, 저장하지 못한 입력 | 편집자 | `/admin/quests` · `/api/admin/quest-drafts`, `/api/admin/source-candidates/draft` | [퀘스트 CMS 검사](verification/check_quest_cms.py), 편집 시험, 원천 자료 시험 |
@@ -29,6 +29,7 @@
 | 장소 특징 확인, 규칙으로 코스 짜기 | 장소 관리자 · 편집자 | `/admin/places/{id}`, `/admin/quests/compose` · `/api/admin/places/{id}/features`, `/api/admin/sources/compose` | [특징·조합기 검사](verification/check_features_composer.py) |
 | 특징의 원천 파일과 확인 상태(자료만·위치 일치·두 자료 일치·현장 확인), 특징 미션, 규칙 미션 후보 | 장소 관리자 · 편집자 · 게시자 | `/admin/places/{id}`, `/admin/quests/{id}` · `/api/admin/quest-drafts/{id}/candidates` | [특징 미션 검사](verification/check_feature_missions.py), [규칙 후보 검사](verification/check_rule_candidates.py) |
 | 현장 확인 할 일(질문과 촬영 단추 먼저, 원천 근거는 접힌 `근거 자료`), 사진으로 하는 현장 확인(맞음·다름·현장에 없음), 원천 차이, 047 메모 함수의 웹 실행 권한 회수 | 장소 관리자 | `/admin/places/checks`, `/admin/places/checks/{코스}`, `/admin/places/checks/differences` · `/api/admin/places/{id}/features/{featureId}`, `/api/admin/feature-checks/{id}/photo` | [현장 확인 검사](verification/check_feature_field_checks.py) |
+| 새 판본이 바꾼 장소 특징(번호·원본 번호·이름·15m 넘는 위치·시설 목록)과 그 값을 쓰는 열린 코스, 고른 특징을 현장 확인 전으로 돌리기 | 장소 관리자(보기는 편집자도) | `/admin/sources/{판본}` · `POST /api/admin/sources/{판본}/rechecks` | [새 판본 시험](verification/check_source_editions.py) |
 | 프로그램 초대 코드 | 최고관리자 · 참가자 | `/admin/programs`, `/account/join` · `/api/admin/programs/{id}/invites` | [초대 코드 검사](verification/check_program_invites.py) |
 | 프로그램 운영 보고서와 CSV | 게시자 · 최고관리자 | `/admin/reports` · `GET /api/admin/reports/program` | [보고서 검사](verification/check_program_reports.py), 인수 시험 |
 | 운영 점검(서버 설정 이름·형식, DB 판본, 웹·사진 검사기 연결 분리, 사진 검사 지연) | 최고관리자 | `/admin/system` | 인수 시험, 역할별 검사 |
@@ -61,7 +62,8 @@
 - 운영 첫 시험은 운영팀 하나를 전제로 한다. 역할은 프로그램과 관계없이 서비스 전체에 적용된다. 여러 조직에 운영 역할을 주려면 프로그램별 운영 범위를 먼저 만든다.
 - 운영 MCP(`/mcp/operator`)는 운영 주소에서 꺼져 있고 실제 Claude·ChatGPT 앱으로 연결해 초안을 저장해 보지 않았다. 일회용 앱의 `save_draft`로 저장한 초안이 CMS에 구분되어 나오고 게시되지 않는 것은 [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py)이 본다. 지킬 것은 [운영 MCP 초안 계약](OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)이다.
 - 저장하지 못한 편집 입력은 `로그아웃` 단추를 누르면 그 탭에서 지워진다. 화면 스크립트가 오기 전에 누르거나 다른 탭에서 로그아웃하면 남고, 다시 로그인해 편집 화면을 열 때 지워진다. 어느 경우든 다른 계정이 복원할 수는 없다.
-- 운영자 본인이 비밀번호를 바꾸는 화면은 없다. 복구코드로 새 비밀번호를 정한다.
+- 운영자 본인이 비밀번호를 바꾸는 화면은 없다. 복구코드로 새 비밀번호를 정한다. PRD에 운영자 비밀번호 변경 요구가 없어 만들지 않았다.
+- 원천 새 판본 비교는 CMS에 올리는 여덟 자료에서만 한다. 다리 아래 하천의 나머지 두 자료(광주시 하천 15120865, OpenStreetMap 물)와 정류장 위치를 맞춘 광주시 정류장(15120724)의 새 판은 올리는 자료가 아니어서, 바뀌면 [다리 아래 하천](src/features/manage-sources/build_bridge_streams.py)을 다시 실행해 새 마이그레이션으로 표를 고친다. [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식)
 - Vercel 프리뷰 배포와 운영 배포의 자격 분리, 운영 DB의 로그 매개변수 설정은 운영 후보에서 확인할 항목으로 남아 있다. [DB 연결과 운영 출시](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)
 
 ## 운영 이전 시 할 일

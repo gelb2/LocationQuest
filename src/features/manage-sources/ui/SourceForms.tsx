@@ -15,7 +15,7 @@ const errors: Record<string, string> = {
   SOURCE_BROKEN_SHAPEFILE: '공간정보 파일이 손상돼 읽지 못했습니다. 공공데이터포털에서 다시 받아 올리세요.',
   SOURCE_SHRUNK: '직전 판본보다 후보가 절반 넘게 줄어 저장하지 않았습니다. 파일이 잘렸는지 확인하세요.',
   SOURCE_NOT_JSON: 'JSON 파일이 아닙니다.',
-  SOURCE_NOT_ROWS: '행 목록(JSON 배열)이 아닙니다.',
+  SOURCE_NOT_ROWS: '행 목록(JSON 배열이나 머리 행이 있는 CSV)을 읽지 못했습니다.',
   SOURCE_MISSING_COLUMNS: '고른 데이터셋의 필수 열이 없습니다. 데이터셋 번호를 확인하세요.',
   SOURCE_NO_CANDIDATES: '광주시에서 쓸 수 있는 행이 없어 저장하지 않았습니다.',
   SOURCE_CHANGED: '같은 요청이 다른 파일로 저장돼 있습니다. 새로고침한 뒤 다시 올리세요.',
@@ -60,7 +60,8 @@ export function SourceUploadForm({ datasets, areas }: { datasets: { id: string; 
     try {
       const query = new URLSearchParams({ id: key.current, dataset: String(form.get('dataset')), area: String(form.get('area')), name: file.name })
       const { status: code, data } = await send('/api/admin/sources?' + query, {
-        method: 'POST', headers: { 'Content-Type': /\.json$/iu.test(file.name) ? 'application/json' : 'application/zip' }, body: await file.arrayBuffer(),
+        method: 'POST', body: await file.arrayBuffer(),
+        headers: { 'Content-Type': /\.json$/iu.test(file.name) ? 'application/json' : /\.csv$/iu.test(file.name) ? 'text/csv' : 'application/zip' },
       })
       key.current = null
       router.push('/admin/sources/' + data.snapshotId + (code === 200 ? '?same=1' : ''))
@@ -76,7 +77,7 @@ export function SourceUploadForm({ datasets, areas }: { datasets: { id: string; 
     <label>데이터셋<select name="dataset" required>{datasets.map(dataset =>
       <option key={dataset.id} value={dataset.id}>{dataset.title} ({dataset.id})</option>)}</select></label>
     <label>지역<select name="area" required>{areas.map(area => <option key={area}>{area}</option>)}</select></label>
-    <label>파일(JSON·ZIP, 1MB 이하)<input name="file" type="file" accept=".json,.zip,.bin,application/json,application/zip" required /></label>
+    <label>파일(JSON·ZIP·CSV, 1MB 이하)<input name="file" type="file" accept=".json,.zip,.bin,.csv,application/json,application/zip,text/csv" required /></label>
     <button type="submit" disabled={busy}>{busy ? '올리는 중' : '파일 올리기'}</button>
     {status && <p role="status">{status}</p>}
   </form>

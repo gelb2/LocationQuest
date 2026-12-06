@@ -11,6 +11,7 @@ import secrets
 import shutil
 import socket
 import subprocess
+import sys
 import time
 from uuid import UUID
 
@@ -564,6 +565,7 @@ def verify(port):
                 subprocess.run(["node", "--no-warnings", "verification/check-help-and-errors.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=90)
                 subprocess.run(["node", "verification/check-taps.mjs", origin], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
                 subprocess.run(["node", "verification/check-a11y.mjs", origin, fixture_id("morning"), issue], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=180)
+                subprocess.run(["node", "verification/check-a11y.mjs", origin, fixture_id("morning"), issue, "webkit"], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=180)
                 subprocess.run(["node", "--conditions=react-server", "--experimental-strip-types", "--no-warnings", "verification/check-legal-pages.mjs"], cwd=ROOT, check=True, timeout=30)
                 subprocess.run(["node", "verification/check-sound.mjs"], cwd=ROOT, check=True, timeout=90)
                 subprocess.run(["node", "verification/check-page-policies.mjs", origin], cwd=ROOT, check=True, timeout=300)
@@ -631,7 +633,7 @@ def verify(port):
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)
             check_visitor_reads(request, query, origin, cookie)
-            check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]))
+            check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), query)
             check_failures(request, query, origin, cookie, db_log)
             from check_source_pipeline import check_source_pipeline; check_source_pipeline(request, query, origin, cookie, fixture_id, WEB_ROLE)
             from check_operations_settings import check_operations_settings; check_operations_settings(request, query, origin, cookie, fixture_id, PG["create_inspection_fixture"], psql, PG["ENV"], WEB_ROLE)
@@ -641,6 +643,7 @@ def verify(port):
             from check_feature_missions import check_feature_missions; check_feature_missions(request, query, origin, cookie, fixture_id)
             from check_rule_candidates import check_rule_candidates; check_rule_candidates(request, query, origin, cookie, fixture_id)
             from check_feature_field_checks import check_feature_field_checks; check_feature_field_checks(request, query, origin, cookie, fixture_id, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), psql, PG["ENV"], WEB_ROLE)
+            from check_source_editions import check_source_editions; check_source_editions(request, query, origin, cookie, fixture_id, psql, PG["ENV"], WEB_ROLE)
             from check_mcp_draft_review import check_mcp_draft_review; check_mcp_draft_review(request, query, origin, cookie, fixture_id)
             from check_program_invites import check_program_invites; check_program_invites(request, query, origin, cookie, fixture_id)
             from check_program_reports import check_program_reports; check_program_reports(request, query, origin, cookie, fixture_id)
@@ -692,7 +695,13 @@ if __name__ == "__main__":
     subprocess.run(["node", "--no-warnings", "verification/check-owner-variables.mjs"], cwd=ROOT, check=True, timeout=60)
     subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-mcp-deployment.mjs"], cwd=ROOT, check=True, timeout=60)
     verify(port)
-    # After the app and its database have stopped. The check waits for any other frame check on this Mac, and measures a disturbed
-    # run again once the Mac is quiet, for up to 20 minutes each.
+    # After the app and its database have stopped. The check waits for any other frame check on this Mac and for the Mac to be quiet,
+    # for up to 20 minutes each. Exit 75 means the Mac stayed busy: nothing above failed and the frames were not judged.
+    # [프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
-        subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, check=True, timeout=2700)
+        frames = subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, timeout=2700)
+        if frames.returncode == 75:
+            print("3D 지도 프레임: 맥이 바빠 재지 못했습니다. 다른 검사는 모두 통과했습니다. 맥이 조용할 때 다시 배포하세요.", file=sys.stderr)
+            sys.exit(75)
+        if frames.returncode:
+            raise subprocess.CalledProcessError(frames.returncode, frames.args)

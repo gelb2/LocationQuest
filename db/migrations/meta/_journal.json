@@ -372,6 +372,13 @@
       "when": 1796512776430,
       "tag": "053_retire_memo_feature_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796515682437,
+      "tag": "054_source_feature_rechecks",
+      "breakpoints": true
     }
   ]
 }

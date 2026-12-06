@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   try {
     requireWriteOrigin(request)
     const type = request.headers.get('content-type') ?? ''
-    if (!type.startsWith('application/json') && !type.startsWith('application/zip')) throw new HttpError(415, 'JSON_OR_ZIP_REQUIRED')
+    if (!['application/json', 'application/zip', 'text/csv'].some(kind => type.startsWith(kind))) throw new HttpError(415, 'JSON_OR_ZIP_REQUIRED')
     const actor = await sourceActor(['place_admin'])
     const result = await receiveSource(actor.accountId, new URL(request.url).searchParams, await readBoundedBody(request, maxSourceBytes))
     return json({ snapshotId: result.snapshotId }, result.status)
