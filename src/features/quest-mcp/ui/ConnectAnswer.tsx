@@ -28,10 +28,10 @@ export function ConnectAnswer({ query, scopes }: { query: string; scopes: string
       window.location.assign(result.redirect)
     } catch (error) {
       const { status, code } = error as { status?: number; code?: string }
-      // The operator resource needs the authenticator app's code of the last 30 minutes and an editorial role.
+      // The operator resource needs the operator site's sign-in and an editorial role.
       setMessage(status === 401 ? '로그인이 끝났습니다. 다시 로그인한 뒤 연결하세요.'
-        : code === 'OPERATOR_AUTH_REQUIRED' ? '운영 화면에서 인증 앱 코드를 넣은 뒤 30분 안에 연결하세요.'
-        : code === 'QUEST_OPERATOR_REQUIRED' ? '이 계정은 운영 연결을 할 수 없습니다. 편집자나 게시자 역할을 받고 인증 앱을 등록한 뒤 다시 연결하세요.'
+        : code === 'OPERATOR_AUTH_REQUIRED' ? '운영 로그인을 다시 한 뒤 연결하세요.'
+        : code === 'QUEST_OPERATOR_REQUIRED' ? '이 계정은 운영 연결을 할 수 없습니다. 편집자나 게시자 역할을 받은 뒤 다시 연결하세요.'
         : status ? (status >= 500 ? serverError : '연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.') : requestProblem(error))
       setBusy(false)
     }

@@ -97,11 +97,11 @@ export async function readActor(): Promise<{ accountId: string } | undefined> {
   return actor && { accountId: actor.accountId }
 }
 
-export type Operator = { accountId: string; operatorVerified: boolean; username?: string; enrolled?: boolean }
+export type Operator = { accountId: string; operatorVerified: boolean; username?: string }
 
 /**
- * The operator signed in at /admin/login: the operator site's own cookie and table, never the participant's sign-in. `operatorVerified` is
- * true for 30 minutes after an authenticator code. A verified operator's page view is recorded.
+ * The operator signed in at /admin/login with username and password: the operator site's own cookie and table, never the participant's
+ * sign-in. `operatorVerified` is true for the whole 12-hour session. A verified operator's page view is recorded.
  * [최고관리자 계정](../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
  */
 export async function readOperator(): Promise<Operator | undefined> {
@@ -133,7 +133,7 @@ export async function requireActor() {
   return actor
 }
 
-/** A verified operator, or 401 without an operator sign-in and 403 when the authenticator code is older than 30 minutes. */
+/** A signed-in operator, or 401 without an operator sign-in. */
 export async function requireOperatorActor() {
   const operator = await readOperator()
   if (!operator) throw new HttpError(401, 'AUTH_REQUIRED')

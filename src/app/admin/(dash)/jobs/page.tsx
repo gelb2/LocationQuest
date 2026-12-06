@@ -34,7 +34,7 @@ export default async function JobsPage() {
         {reviewer && <> · <Link href={'/admin/submissions/' + photo.id}>자세히 보기</Link></>}</div>
       {reviewer && <RetryInspection id={photo.id} />}
     </li>)}</ul> : <p>재시도 한도를 넘긴 사진이 없습니다.</p>}
-    {!reviewer && failed.length > 0 && <p>사진 심사자가 `다시 검사`로 대기열에 다시 넣습니다.</p>}
+    {!reviewer && failed.length > 0 && <p>사진 심사자가 사진마다 다시 검사 단추로 대기열에 다시 넣습니다.</p>}
     <h2>최근 실행 50번</h2>
     {runs.length ? <div className="scroll" tabIndex={0} role="region" aria-label="최근 예약 작업 실행"><table className="outcomes">
       <thead><tr><th scope="col">시작</th><th scope="col">결과</th><th scope="col">걸린 시간</th><th scope="col">사진 검사</th><th scope="col">보관 정리</th><th scope="col">배포</th></tr></thead>
