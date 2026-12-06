@@ -62,7 +62,7 @@
 
 | 넣는 것 | 값 |
 | --- | --- |
-| 참가자 | 닉네임 `시연 참가자 1`~`시연 참가자 5`. 이름·연락처·좌표 없음. 비밀번호 자리에 아무 비밀번호와도 맞지 않는 값을 넣어 로그인할 수 없다. |
+| 참가자 | 닉네임 `시연 참가자 1`~`시연 참가자 5`. 이름·연락처·좌표 없음. `password`로 정한 비밀번호 하나로 다섯 계정 모두 `/login`에서 로그인한다. 정하기 전에는 아무 비밀번호와도 맞지 않는 값이 들어 있다. `seed`로 다시 넣어도 정한 비밀번호는 그대로다. |
 | 코스 | 공개 코스 `경안천 한 바퀴`, `경안동 걷기`, `남한산성 성문 걷기`의 지금 판본. 이름으로 찾는다. |
 | 기록 | 서버 자동 승인(15m 안)된 미션 32건과 점수. 5일 전부터 오늘 20분 전까지. 찾은 장소는 12·9·5·4·2곳이고, 시연 참가자 1은 `경안천 한 바퀴` 8곳을 모두 찾았다. |
 | 표시 | 닉네임의 `시연 참가자`와, 고정 문자열에서 만든 계정·미션 ID. `remove`는 이 ID의 계정과 그 아래 기록만 지운다. |
@@ -76,9 +76,11 @@ vercel env run -e production -- node scripts/demo-data.mjs                 # 지
 vercel env run -e production -- node scripts/demo-data.mjs seed            # 미리 보기
 vercel env run -e production -- node scripts/demo-data.mjs seed --apply    # 넣기
 vercel env run -e production -- node scripts/demo-data.mjs remove --apply  # 지우기
+vercel env run -e production -- node scripts/demo-data.mjs password        # 다섯 계정의 로그인 비밀번호 정하기(숨김 입력 두 번, 바로 저장)
 ```
 
 - 로컬이나 일회용 DB는 `DATABASE_URL=<소유자 연결> node scripts/demo-data.mjs …`로 같다.
+- `password`는 비밀번호를 인수로 받지 않고 화면에 보이지 않게 두 번 묻는다. 1~100자이고, 출력과 기록에 남기지 않는다. 시험은 `--stdin`으로 표준 입력의 두 줄을 읽는다.
 - 출력은 한 줄 JSON이다. 주소는 출력하지 않는다. `from`(연결을 가져온 변수 이름), `user`, `database`로 연결한 DB를 확인하고, `before`·`after`의 `participants`·`missions`·`approved`로 결과를 본다. 넣은 뒤에는 `5`·`32`·`32`, 지운 뒤에는 `0`·`0`·`0`이다.
 - 이미 시연 기록이 있으면 `seed`가 지우고 지금 시각 기준으로 다시 넣는다. 시연 당일 아침에 다시 넣으면 운영 현황의 `오늘` 수가 채워진다.
 - 시연이 끝나면 `remove --apply`로 지운다. 발표자가 시연에서 만든 계정과 사진은 사이트에서 만든 기록이라 지우지 않는다. 발표자가 `내 기록` → `저장된 내 정보` → `계정 지우기`로 지운다.
