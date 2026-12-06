@@ -14,3 +14,6 @@
 /sass
 /game-map/.terrain-cache
 **/__pycache__
+
+# 사용자 비밀키 보관 폴더: 배포 파일에 넣지 않는다
+.secrets

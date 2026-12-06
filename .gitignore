@@ -20,3 +20,6 @@ __pycache__/
 .idea/
 .vscode/
 Thumbs.db
+
+# 사용자 비밀키 보관 폴더(.secrets/): 깃과 배포에 절대 올리지 않는다
+/.secrets/
