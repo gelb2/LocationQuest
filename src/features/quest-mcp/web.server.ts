@@ -5,7 +5,7 @@ export {
   knownHosts, participantScope, personalScope, questJoinScope, questReadScope, readAuthorizationRequest, readForm, redirectFacts, registerClient, revokeToken,
   endAllAiConnections,
 } from './server/authorization'
-export { challenge, mcpActor, operatorActor, ScopeNeeded } from './server/access'
+export { challenge, mcpActor, mcpGet, operatorActor, ScopeNeeded } from './server/access'
 export { openly } from './server/open'
 export { handleQuestMcp } from './server/transport'
 export { handleOperatorMcp } from './server/operator-tools'
