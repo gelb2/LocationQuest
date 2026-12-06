@@ -5,6 +5,8 @@ export interface OperatorAccountRow {
   accountId: string
   username: string
   roles: OperatorRole[]
+  /** Roles no longer given, such as reward_admin, that migration 055 moved from a participant account. They can only be revoked. */
+  otherRoles: string[]
   hasPassword: boolean
   enrolled: boolean
 }

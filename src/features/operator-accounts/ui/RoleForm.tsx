@@ -11,6 +11,7 @@ const errors: Record<string, string> = {
   SUPER_ADMIN_REQUIRED: '최고관리자 권한을 확인하세요.',
   OPERATOR_AUTH_REQUIRED: '운영 로그인을 다시 하세요.',
   NOT_OPERATOR_ACCOUNT: '운영자 계정에만 역할을 줄 수 있습니다.',
+  INVALID_ROLE_CHANGE: '예전 역할은 철회만 할 수 있습니다.',
 }
 
 export function RoleForm({ account }: { account: OperatorAccount }) {
@@ -47,7 +48,8 @@ export function RoleForm({ account }: { account: OperatorAccount }) {
 
   return <form className="review-form operator-form" onSubmit={submit}>
     <label>역할<select name="role">{operatorRoles.map(role =>
-      <option key={role} value={role}>{operatorRoleLabel[role]}</option>)}</select></label>
+      <option key={role} value={role}>{operatorRoleLabel[role]}</option>)}
+      {account.otherRoles.map(role => <option key={role} value={role}>{`${role}(예전 역할, 철회만)`}</option>)}</select></label>
     <label>권한 변경<select name="action"><option value="grant">부여</option><option value="revoke">철회</option></select></label>
     <label>변경 사유<textarea name="reason" required maxLength={300} rows={2} /></label>
     <button type="submit" disabled={busy}>{busy ? '저장 확인 중' : '권한 변경'}</button>
