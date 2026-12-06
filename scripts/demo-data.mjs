@@ -1,5 +1,7 @@
 // 정본: [시연 기록 넣기와 지우기](../DEMO-SCRIPT.md#시연-기록-넣기와-지우기)
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, scrypt } from 'node:crypto';
+import { closeSync, openSync } from 'node:fs';
+import tty from 'node:tty';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
 import { onVercel, ownerConnection, ownerSource } from './owner-connection.mjs';
@@ -8,16 +10,18 @@ const usage = `사용법
 node scripts/demo-data.mjs                    지금 있는 시연 기록을 센다
 node scripts/demo-data.mjs seed [--apply]     시연 참가자와 진행 기록을 넣는다. 이미 있으면 지우고 다시 넣는다
 node scripts/demo-data.mjs remove [--apply]   시연 참가자와 그 기록을 모두 지운다
---apply가 없으면 같은 일을 한 뒤 되돌린다. 운영 DB는 vercel env run -e production -- node scripts/demo-data.mjs …로 DB 소유자 연결을 받는다.`;
+node scripts/demo-data.mjs password           시연 참가자 5명의 로그인 비밀번호를 정한다. 숨김 입력으로 두 번 묻고 바로 저장한다
+--apply가 없으면 같은 일을 한 뒤 되돌린다(password는 바로 저장). --stdin은 비밀번호 두 줄을 표준 입력에서 읽는다. 운영 DB는 vercel env run -e production -- node scripts/demo-data.mjs …로 DB 소유자 연결을 받는다.`;
 
 process.on('uncaughtException', error => {
   // A PostgreSQL error says what was refused. A connection error can carry the address, so only its code is printed.
   console.error(!error.code ? error.message : /^[0-9A-Z]{5}$/u.test(error.code) ? `DB가 거절했습니다(${error.code}). ${error.message}` : `DB에 연결하지 못했습니다(${error.code}).`);
   process.exitCode = 1;
 });
-const { values: options, positionals: [command = 'count', ...extra] } = parseArgs({ allowPositionals: true, options: { apply: { type: 'boolean' } } });
+const { values: options, positionals: [command = 'count', ...extra] } = parseArgs({ allowPositionals: true,
+  options: { apply: { type: 'boolean' }, stdin: { type: 'boolean' } } });
 const connectionString = ownerConnection();
-if (extra.length || !['count', 'seed', 'remove'].includes(command) || !connectionString || onVercel) throw new Error(usage);
+if (extra.length || !['count', 'seed', 'remove', 'password'].includes(command) || !connectionString || onVercel) throw new Error(usage);
 
 /** Every row this script writes hangs off these accounts. The same label always gives the same ID, so `remove` finds them again. */
 const demoId = label => {
@@ -71,6 +75,9 @@ async function remove(client) {
     `DELETE FROM quest_missed_attempts WHERE issue_id IN (${issues})`,
     `DELETE FROM quest_issues WHERE issue_id IN (${issues})`,
     `DELETE FROM race_friends WHERE host_id IN (${joined}) OR guest_id IN (${joined})`,
+    // A demo participant who logged in during the demo may have asked the AI chat.
+    `DELETE FROM ai_tool_calls WHERE account_id = ANY($1)`,
+    `DELETE FROM ai_chat_turns WHERE account_id = ANY($1)`,
     `DELETE FROM program_invite_redemptions WHERE participation_id IN (${joined})`,
     `DELETE FROM program_participations WHERE account_id = ANY($1)`,
     `DELETE FROM accounts WHERE account_id = ANY($1)`,
@@ -128,8 +135,11 @@ function plan(found, now) {
 }
 
 async function seed(client) {
+  // A password set with `password` stays, so seeding again does not lock the demo out.
+  const { rows: kept } = await client.query('SELECT account_id, password_hash FROM account_credentials WHERE account_id = ANY($1)', [accounts]);
   await remove(client);
   const rows = plan(await courses(client), Date.now());
+  for (const row of rows.accounts) row.password = kept.find(old => old.account_id === row.account)?.password_hash ?? row.password;
   const missions = JSON.stringify(rows.missions);
   const given = `jsonb_to_recordset($1::jsonb) AS m (issue uuid, session uuid, submission uuid, participation uuid, program uuid, run uuid, account uuid,
     definition uuid, identity uuid, copy text, seconds integer, started timestamptz, accepted timestamptz, distance real, accuracy real)`;
@@ -138,6 +148,9 @@ async function seed(client) {
   await client.query(`INSERT INTO account_credentials (account_id, nickname, password_hash, recovery_digest)
     SELECT account, nickname, password, sha256(convert_to(account::text || password, 'UTF8')) FROM jsonb_to_recordset($1::jsonb) AS a (account uuid, nickname text, password text)`,
     [JSON.stringify(rows.accounts)]);
+  // Logging in opens a web session on the account's anonymous identity, as signing up writes it.
+  await client.query(`INSERT INTO participant_web_identities (issuer, subject, account_id) SELECT 'anonymous', account::text, account FROM unnest($1::uuid[]) AS account`,
+    [accounts]);
   await client.query(`INSERT INTO program_participations (participation_id, program_id, account_id, registered_by, registered_at)
     SELECT participation, program, account, account, at FROM jsonb_to_recordset($1::jsonb) AS j (participation uuid, program uuid, account uuid, at timestamptz)`,
     [JSON.stringify(rows.joined)]);
@@ -158,6 +171,73 @@ async function seed(client) {
   ]) await client.query(statement, [missions]);
 }
 
+/** One line typed without echo. Backspace removes the last character; Ctrl-C stops. */
+function hiddenLine(input, output, question) {
+  output.write(question);
+  input.setRawMode(true);
+  input.setEncoding('utf8');
+  input.resume();
+  return new Promise((resolve, reject) => {
+    let value = '';
+    const finish = error => {
+      input.removeListener('data', typed);
+      input.setRawMode(false);
+      input.pause();
+      output.write('\n');
+      if (error) reject(error); else resolve(value);
+    };
+    function typed(chunk) {
+      for (const letter of chunk) {
+        if (letter === '\r' || letter === '\n' || letter === '\u0004') return finish();
+        if (letter === '\u0003') return finish(new Error('취소했습니다. 비밀번호를 바꾸지 않았습니다.'));
+        if (letter === '\u007f' || letter === '\b') value = [...value].slice(0, -1).join('');
+        else if (letter >= ' ') value += letter;
+      }
+    }
+    input.on('data', typed);
+  });
+}
+
+/** The password twice, from a hidden prompt or, with --stdin, the first two lines of standard input. Never an argument. */
+async function readTwice() {
+  if (options.stdin) {
+    const chunks = [];
+    for await (const chunk of process.stdin) chunks.push(chunk);
+    const lines = Buffer.concat(chunks).toString('utf8').split(/\r?\n/u);
+    return [lines[0] ?? '', lines[1] ?? ''];
+  }
+  // `vercel env run` may hand the command a pipe; the terminal itself is still there.
+  let fd;
+  const input = process.stdin.isTTY ? process.stdin : new tty.ReadStream(fd = openSync('/dev/tty', 'r+'));
+  const output = process.stdin.isTTY ? process.stdout : new tty.WriteStream(fd);
+  try {
+    return [await hiddenLine(input, output, '시연 참가자 비밀번호(화면에 보이지 않음): '), await hiddenLine(input, output, '한 번 더: ')];
+  } finally {
+    if (fd !== undefined) { input.destroy(); output.destroy(); try { closeSync(fd); } catch { /* closed with the streams */ } }
+  }
+}
+
+/** scrypt N=32768, r=8, p=2 over the NFKC form: `s1.<salt>.<key>` in base64url, as the web hashes (src/shared/server/password.ts). */
+function hash(password) {
+  const salt = randomBytes(16);
+  return new Promise((resolve, reject) => scrypt(password.normalize('NFKC'), salt, 32, { N: 32_768, r: 8, p: 2, maxmem: 64 * 1024 * 1024 },
+    (error, key) => error ? reject(error) : resolve(['s1', salt.toString('base64url'), key.toString('base64url')].join('.'))));
+}
+
+// The login screen takes 1 to 100 characters, so this command takes the same; the owner chooses the length.
+let chosen;
+if (command === 'password') {
+  let first, second;
+  try {
+    [first, second] = await readTwice();
+  } catch (error) {
+    throw new Error(error instanceof Error && error.message.startsWith('취소') ? error.message : '터미널에서 실행하세요. 숨김 입력을 열지 못했습니다.');
+  }
+  if (!first || first.length > 100) throw new Error('비밀번호는 1~100자로 정하세요. 바꾸지 않았습니다.');
+  if (first !== second) throw new Error('두 번 넣은 비밀번호가 다릅니다. 바꾸지 않았습니다.');
+  chosen = await hash(first);
+}
+
 const client = new pg.Client({ connectionString, connectionTimeoutMillis: 5000 });
 await client.connect();
 try {
@@ -169,9 +249,18 @@ try {
   const before = await count(client);
   if (command === 'seed') await seed(client);
   if (command === 'remove') await remove(client);
-  const after = await count(client);
-  await client.query(options.apply && command !== 'count' ? 'COMMIT' : 'ROLLBACK');
-  console.log(JSON.stringify({ from: ownerSource(), user: who?.user, database: who?.database, command, applied: Boolean(options.apply && command !== 'count'), before, after }));
+  if (command === 'password') {
+    const { rowCount } = await client.query('UPDATE account_credentials SET password_hash = $2, login_attempts = 0 WHERE account_id = ANY($1)', [accounts, chosen]);
+    if (!rowCount) throw new Error('시연 참가자가 없습니다. 먼저 seed --apply로 넣으세요. 바꾸지 않았습니다.');
+    await client.query(`INSERT INTO participant_web_identities (issuer, subject, account_id)
+      SELECT 'anonymous', account_id::text, account_id FROM account_credentials WHERE account_id = ANY($1) ON CONFLICT DO NOTHING`, [accounts]);
+    await client.query('COMMIT');
+    console.log(`시연 참가자 ${rowCount}명의 비밀번호를 저장했습니다(연결: ${ownerSource()}). /login에서 닉네임 \`시연 참가자 1\`~\`시연 참가자 ${rowCount}\`와 방금 정한 비밀번호로 로그인합니다.`);
+  } else {
+    const after = await count(client);
+    await client.query(options.apply && command !== 'count' ? 'COMMIT' : 'ROLLBACK');
+    console.log(JSON.stringify({ from: ownerSource(), user: who?.user, database: who?.database, command, applied: Boolean(options.apply && command !== 'count'), before, after }));
+  }
 } finally {
   await client.end();
 }
