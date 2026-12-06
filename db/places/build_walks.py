@@ -49,6 +49,19 @@ COURSES = [  # file, centre, radius in metres, number of bus stops, and for the 
     ("walk-docheok", (37.2995, 127.3310), 800, 2, "paths"),
     ("walk-tanbeol", (37.4185, 127.2470), 800, 3, "paths"),
     ("walk-ssangnyeong", (37.4080, 127.2670), 900, 3, "paths"),
+    ("walk-neungpyeong", (37.3475, 127.1780), 800, 4, "paths"),
+    ("walk-yangbeol", (37.3945, 127.2510), 800, 4, "paths"),
+    ("walk-yangbeol-ri", (37.3760, 127.2490), 900, 3, "paths"),
+    ("walk-jungdae", (37.4040, 127.2120), 1000, 4, "paths"),
+    ("walk-dojagi", (37.3540, 127.3300), 800, 2, "paths"),
+    ("walk-chowol-station", (37.3765, 127.3035), 800, 3, "paths"),
+    ("walk-jeongji", (37.4520, 127.3070), 900, 3, "paths"),
+    ("walk-maesan", (37.3545, 127.2510), 900, 3, "paths"),
+    ("walk-gosan", (37.3680, 127.2190), 1000, 4, "paths"),
+    ("walk-sangnim", (37.3060, 127.3210), 900, 3, "paths"),
+    ("walk-gonjiamcheon", (37.3475, 127.3480), 800, 3, "paths"),
+    ("walk-seoha", (37.4300, 127.3130), 1100, 3, "paths"),
+    ("walk-eommi", (37.4680, 127.2420), 900, 4, "paths"),
 ]
 
 
