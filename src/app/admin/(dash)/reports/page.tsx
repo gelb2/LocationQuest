@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { programLabel } from '@/entities/program/contract'
 import { listPrograms } from '@/entities/program/web.server'
-import { reportColumns, type ReportRow } from '@/features/manage-operations'
+import { ReportDownload, reportColumns, type ReportRow } from '@/features/manage-operations'
 import { programReport, reportPeriod } from '@/features/manage-operations/web.server'
 import { HttpError } from '@/shared/http/response'
 import { readOperator, readOperatorRoles } from '@/shared/server/auth'
@@ -40,7 +40,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     {program && !period && <p role="status">기간을 확인하세요. 첫날이 마지막 날보다 늦지 않고 366일 안이어야 합니다.</p>}
     {report && <>
       <h2>{`${report.program.name} · ${report.from} ~ ${report.to} (한국 시간)`}</h2>
-      <p><a href={csv!} download>CSV 내려받기</a></p>
+      <ReportDownload href={csv!} />
       <ul className="operator-list">
         <li>{`등록한 참가자 ${report.registered}명 · 기간에 미션을 받은 참가자 ${report.active}명`}</li>
         <li>{`사진 접수 ${report.photos.submitted}장 · 자동 승인 ${report.photos.automatic} · 운영자 승인 ${report.photos.approved} · 재촬영 요청 ${report.photos.resubmit} · 실패 판정 ${report.photos.failed}`}</li>

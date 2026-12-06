@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { EnrollmentForm, NewOperatorForm, RoleForm } from '@/features/operator-accounts'
+import { EnrollmentForm, NewOperatorForm, RoleForm, type OperatorAccountRow } from '@/features/operator-accounts'
 import { listOperatorAccounts, readOperatorAccount } from '@/features/operator-accounts/web.server'
 import { operatorRoleLabel } from '@/shared/operator-roles'
 import { hasRole, readOperator } from '@/shared/server/auth'
@@ -9,6 +9,9 @@ export const metadata = { title: '계정·권한' }
 
 const when = (value: string) => new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short',
   timeZone: 'Asia/Seoul' }).format(new Date(value))
+
+/** The roles given now, then any role no longer given (055 moved reward_admin with the others), which can only be revoked. */
+const rolesOf = (row: OperatorAccountRow) => [...row.roles.map(role => operatorRoleLabel[role]), ...row.otherRoles.map(role => role + '(예전 역할)')].join(' · ')
 
 const eventName = { created: '계정 만듦', password: '비밀번호를 비밀번호 명령으로 정함', moved: '참가자 계정의 권한을 옮겨 옴',
   authenticator: '인증 앱 등록 해제' } as const
@@ -30,20 +33,20 @@ export default async function OperatorAccounts({ searchParams }: { searchParams:
       <tbody>{accounts.map(row => <tr key={row.accountId} aria-current={row.accountId === account?.accountId ? 'true' : undefined}>
         <th scope="row"><Link href={'/admin/accounts?account=' + encodeURIComponent(row.username)}>{row.username}</Link>
           {row.accountId === actor.accountId && ' (내 계정)'}</th>
-        <td>{row.roles.length ? row.roles.map(role => operatorRoleLabel[role]).join(' · ') : '없음'}</td>
+        <td>{rolesOf(row) || '없음'}</td>
         <td>{row.hasPassword ? '정함' : '아직 없음'}</td>
         <td>{row.enrolled ? '등록함' : '등록 전'}</td>
       </tr>)}</tbody>
     </table>
     {!account ? <p role="status">{`${asked} 운영자 계정이 없습니다.`}</p> : <>
       <h2>{account.accountId === actor.accountId ? `${account.username} · 내 계정` : account.username}</h2>
-      <p>{account.roles.length ? account.roles.map(role => operatorRoleLabel[role]).join(' · ') : '부여된 운영 권한 없음'}</p>
+      <p>{rolesOf(account) || '부여된 운영 권한 없음'}</p>
       <RoleForm key={account.accountId} account={account} />
       <h3>비밀번호와 인증 앱</h3>
       <p>{account.hasPassword ? '비밀번호를 정했습니다.' : '비밀번호가 아직 없어 로그인할 수 없습니다. DB 소유자가 비밀번호 명령으로 정합니다.'}
         {' '}{account.enrolled ? '인증 앱을 등록했습니다.' : '인증 앱은 첫 로그인에서 등록합니다.'}</p>
       {account.accountId === actor.accountId ? <p>본인의 인증 앱은 다른 최고관리자가 해제합니다.</p>
-        : account.enrolled && <EnrollmentForm key={account.accountId} account={account} />}
+        : <EnrollmentForm key={account.accountId} account={account} />}
       <h3>최근 권한 변경</h3>
       {account.audit.length ? <ol className="operator-history">{account.audit.map(event => <li key={event.version}>
         <span>{operatorRoleLabel[event.role] ?? event.role} {event.granted ? '부여' : '철회'}</span>
