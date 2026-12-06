@@ -174,6 +174,11 @@ function measure({ kind, length, count, step, nudge }) {
   // and timed four at a time because WebKit's clock counts whole milliseconds.
   const gl = window.__gl, pixel = new Uint8Array(4), times = [];
   let now = performance.now();
+  // Thirty frames of the same moment back to back first. Between frames that each wait for the GPU it idles, and macOS lowers its clock:
+  // on 2026-12-06, with nothing else drawing, WebKit's ground frame took 14.3 ms without them and 6.3 ms with them, whatever the build.
+  for (let warm = 0; warm < 30; warm++) window.__frame(now);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
   for (let index = 0; index < count; index += 4) {
     const began = performance.now();
     for (let part = 0; part < 4; part++) {
