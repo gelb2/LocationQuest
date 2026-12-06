@@ -10,12 +10,12 @@ function courseRegion(run: string) {
 
 /** Opens the game map at a photo point, or the whole region around it with the course to go on with.
  * Regions overlap, so a point not on a recorded course takes the smallest region that holds it. A course outside every region (the
- * courses added on 2026-12-07) opens the city's tiled map at its first photo point. */
+ * courses added on 2026-12-07) opens the city's tiled map from above over its start. */
 export function gameMapAt(spot: Spot, to: { name: string } | { run: string }) {
   const area = ([west, south, east, north]: [number, number, number, number]) => (east - west) * (north - south)
   const region = ('run' in to && courseRegion(to.run)) || mapRegions.filter(({ bounds: [west, south, east, north] }) =>
     spot.longitude > west && spot.longitude < east && spot.latitude > south && spot.latitude < north).sort((a, b) => area(a.bounds) - area(b.bounds))[0]
-  const at = { spot: spot.latitude + ',' + spot.longitude }
-  if (!region) return 'run' in to ? '/game-map/index.html?' + new URLSearchParams({ view: '3d', ...at, ...to }) : undefined
-  return '/game-map/index.html?' + new URLSearchParams({ view: '3d', ...'name' in to ? at : { region: region.id }, ...to })
+  // A photo point opens anywhere on the tiles. A course past the regions opens from above over its start (`at`), with no mission marked there.
+  const place = spot.latitude + ',' + spot.longitude
+  return '/game-map/index.html?' + new URLSearchParams({ view: '3d', ...'name' in to ? { spot: place } : region ? { region: region.id } : { at: place }, ...to })
 }

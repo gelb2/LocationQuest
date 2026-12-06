@@ -58,10 +58,12 @@ export function startMappedExplorer(configuration) {
   showCredit(panel);
 
   // The address names the region or a place in it. Without either, the current mission picks one.
-  const asked=configuration.get('spot')?.split(',').map(Number);
-  let region=regionFor(configuration.get('region'),asked&&{latitude:asked[0],longitude:asked[1]});
+  // `at` opens the map of tiles from above over a point, as a course page does for a course past the regions; `spot` comes down to a place.
+  const asked=configuration.get('spot')?.split(',').map(Number), over=configuration.get('at')?.split(',').map(Number);
+  const near=asked??over;
+  let region=regionFor(configuration.get('region'),near&&{latitude:near[0],longitude:near[1]});
   showRegion();
-  const settled=configuration.has('region')||asked?undefined:upcoming.then(step=>{
+  const settled=configuration.has('region')||near?undefined:upcoming.then(step=>{
     region=regionFor(null,step.spot??step.spots?.[0]);
     showRegion();
   });
@@ -282,7 +284,7 @@ export function startMappedExplorer(configuration) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,signal)
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,time,undefined,{index:tileIndex,region:opened,base:import.meta.env.BASE_URL,view:restoring?kept.view:undefined})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,time,undefined,{index:tileIndex,region:opened,base:import.meta.env.BASE_URL,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
         : module.makeMappedWorld(mount,data,select,signal,time,ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(time);
