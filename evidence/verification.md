@@ -950,4 +950,6 @@ PRD LQ-05의 지도 요구는 바꿀 내용이 없었다(사진 재질은 같은
 
 **실기기 측정법.** 맥의 측정은 실제 아이폰이 어느 값에서 탭을 끝내는지 알려 주지 않는다. 시연용 아이폰 리허설에서 맥 Safari 웹 속성으로 연결해 `Timelines`의 `Memory`를 켜고, 경안시장 지도를 다시 읽어 지상에 선 뒤 10초까지 기록하는 순서와 판정을 [실기기에서 재는 법](../design/RENDERING-STRATEGY-CANON.md#실기기에서-재는-법)에 적었다. 판정에는 페이지가 다시 열리는 것(탭 프로세스의 메모리 초과)과 `3D 지도가 중단됐습니다.`(GPU 프로세스)를 넣었다. Web Inspector의 Memory 타임라인 범주(JavaScript·Images·Layers·Page)와 메모리 압박 표시는 [WebKit의 설명](https://webkit.org/blog/6425/memory-debugging-with-web-inspector/)을 따랐다. 실제 아이폰으로는 아직 재지 않았다.
 
+배포(PR #321 develop, #322 main, Vercel READY, 업로드 217MB)의 전체 시험에서도 프레임 검사가 기준 안이었다(Chrome 한 장면 내려오기 16.7·지상 16·위에서 15.2ms, WebKit 8.5·7·7ms).
+
 PRD LQ-05의 지도 요구는 바꿀 내용이 없었다(경계석과 도로 가운데 난간은 "카메라와의 거리에 따라 그리는 작은 세부"이고 화면은 같다). 하위 정본(거리별로 그리는 것, 이어진 지도, 메모리와 끊김, 실기기에서 재는 법, 다음에 시험할 것)을 고쳤다.
