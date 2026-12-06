@@ -42,7 +42,12 @@ def check_personal_screens(request, query, origin, cookie, cookie_host=None, mcp
     assert status == 200 and "연결하기" in text and text.count('type="checkbox"') == 3, text[-1500:]
     assert all(name in text for name in ("읽기: 진행 중인 미션·공개 코스·내 진행", "코스 참가", "나만 보는 코스 만들기"))
     status, text = page("/account/connect?" + connect, anonymous)
-    assert "휴대폰 게임에서 닉네임을 먼저 등록한 뒤 연결하세요" in text and "연결하기" not in text and "닉네임" in text
+    assert "휴대폰 게임에서 먼저 회원가입한 뒤 연결하세요" in text and "연결하기" not in text and "닉네임" in text
+    # The server refuses the approval too, with the same words: the screen is not the only lock.
+    status, _, body = request("POST", "/api/oauth/consent", json.dumps({"query": connect, "allow": True}), Cookie=anonymous, Origin=origin,
+                              **at(mcp_host), **{"Content-Type": "application/json"})
+    assert status == 403 and json.loads(body) == {"code": "SIGNUP_REQUIRED",
+                                                 "message": "휴대폰 게임에서 먼저 회원가입한 뒤 연결하세요. 가입했으면 그 닉네임으로 로그인합니다."}, body
     status, text = page("/account/connect?" + connect, "")
     assert "로그인한 뒤 연결합니다" in text and "로 로그인" in text and "/api/session/start?next=" + quote("/account/connect?" + connect, safe="") in text.replace("&amp;", "&")
 

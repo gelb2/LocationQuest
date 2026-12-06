@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { reopenableAccount } from '@/entities/quest/server/reopenable-account'
 import { AccountForm } from '@/features/anonymous-account'
-import { ConnectAnswer, scopeName } from '@/features/quest-mcp'
+import { ConnectAnswer, scopeName, signupFirst } from '@/features/quest-mcp'
 import { mcpConfig, readAuthorizationRequest, redirectFacts } from '@/features/quest-mcp/web.server'
 import { readActor } from '@/shared/server/auth'
 import { webSignInConfig } from '@/shared/server/web-session/config'
@@ -52,7 +52,7 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
       <ConnectAnswer query={query} scopes={asked} />
       <p>{operator ? '게시, 사진 판정, 권한 변경은 운영 화면에서만 합니다.' : '장소 건너뛰기는 게임에서만 합니다. AI 앱으로 낸 사진은 운영자가 확인합니다.'} 연결은 내 기록에서 끊습니다.</p>
     </> : actor ? <>
-      <p role="status">휴대폰 게임에서 먼저 회원가입한 뒤 연결하세요. 가입했으면 그 닉네임으로 로그인합니다.</p>
+      <p role="status">{signupFirst}</p>
       {signIn}
     </> : <>
       <p>게임 기록이 있는 계정으로 로그인한 뒤 연결합니다.</p>

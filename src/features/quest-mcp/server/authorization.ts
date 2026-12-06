@@ -1,5 +1,6 @@
 import 'server-only'
 import { createHash, randomBytes } from 'node:crypto'
+import { reopenableAccount } from '@/entities/quest/server/reopenable-account'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
 import { webOrigin } from '@/shared/server/web-session/origin'
@@ -231,6 +232,9 @@ export async function answerAuthorization(config: McpConfig, request: Authorizat
   if (!scope) throw new HttpError(400, 'INVALID_SCOPE')
   if (allow && operator && !actor.operatorVerified) throw new HttpError(403, 'OPERATOR_AUTH_REQUIRED')
   if (allow && operator && !await operatorReady(accountId)) throw new HttpError(403, 'QUEST_OPERATOR_REQUIRED')
+  // Only an account that opens again from another browser is connected; the screen hides `연결하기` for the others, and the server
+  // refuses them too, so an AI app is never tied to a record that goes with one browser. Refusing still answers the app.
+  if (allow && !operator && !await reopenableAccount(accountId)) throw new HttpError(403, 'SIGNUP_REQUIRED')
   if (allow) {
     const code = secret('lqo_')
     const { rows: [{ approved }] } = await db().query<{ approved: boolean }>(

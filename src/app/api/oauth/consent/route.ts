@@ -1,4 +1,4 @@
-import { answerAuthorization, mcpForRequest, readAuthorizationRequest, redirectFacts } from '@/features/quest-mcp/web.server'
+import { answerAuthorization, mcpForRequest, readAuthorizationRequest, redirectFacts, signupFirst } from '@/features/quest-mcp/web.server'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { readOperator, requireActor, requireWriteOrigin } from '@/shared/server/auth'
 
@@ -41,6 +41,8 @@ export async function POST(request: Request) {
     if ('error' in read) return json({ code: read.error }, 400)
     return json({ redirect: await answerAuthorization(config, read.request, actor, body.allow, body.scopes as string[] | undefined) })
   } catch (error) {
+    // An account with neither a nickname nor an SNS sign-in gets the connect screen's own words.
+    if (error instanceof HttpError && error.code === 'SIGNUP_REQUIRED') return json({ code: error.code, message: signupFirst }, 403)
     return errorResponse(error)
   }
 }

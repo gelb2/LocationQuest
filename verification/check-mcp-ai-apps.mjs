@@ -36,19 +36,22 @@ async function signIn() {
   return response.headers.getSetCookie().map(each => each.split(';')[0]).join('; ');
 }
 let cookie = await signIn();
+// The local sign-in's player stands for a signed-up participant: an SNS sign-in makes the account one that opens again from another
+// browser, and only such an account is connected (the anonymous one is checked below).
+sql("INSERT INTO participant_web_identities (issuer, subject, account_id) VALUES ('https://sign-in.test', 'player', md5('player')::uuid) ON CONFLICT DO NOTHING");
 
 /** The participant on the connect screen: what the screen reads, then the answer with the switches left on. */
-async function approve(authorizationUrl, { allow = true, scopes } = {}) {
+async function approve(authorizationUrl, { allow = true, scopes, who = cookie } = {}) {
   const first = await fetch(authorizationUrl, { redirect: 'manual' });
   assert.equal(first.status, 303);
   const screen = new URL(first.headers.get('location'));
   assert.equal(screen.pathname, '/account/connect');
   const query = screen.search.slice(1);
-  const shown = await fetch(`${origin}/api/oauth/consent?${query}`, { headers: { Cookie: cookie } });
+  const shown = await fetch(`${origin}/api/oauth/consent?${query}`, { headers: { Cookie: who } });
   const facts = await shown.json();
   if (shown.status !== 200) return { status: shown.status, facts };
   const answer = await fetch(origin + '/api/oauth/consent', {
-    method: 'POST', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, allow, scopes }),
+    method: 'POST', headers: { Cookie: who, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, allow, scopes }),
   });
   const body = await answer.json();
   if (answer.status !== 200) return { status: answer.status, facts, body };
@@ -349,6 +352,21 @@ note('운영 리소스 Origin https://claude.ai', (await fetch(origin + '/mcp/op
   headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Origin: 'https://claude.ai' } })).status);
 note('운영 리소스 Origin https://outside.invalid', (await fetch(origin + '/mcp/operator', { method: 'POST', body: JSON.stringify(listTools),
   headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Origin: 'https://outside.invalid' } })).status);
+
+// --- An account with neither a nickname nor an SNS sign-in: the approval is refused with the connect screen's words; refusing still answers -
+// The local sign-in reads only its own session at this origin, so the player loses its SNS sign-in for this step and gets it back after.
+const grantsBefore = sql("SELECT count(*) FROM mcp_grants WHERE account_id = md5('player')::uuid");
+sql("DELETE FROM participant_web_identities WHERE issuer = 'https://sign-in.test' AND subject = 'player'");
+const anonymousAllow = await approve(claude.asked.href);
+const anonymousRefuse = await approve(claude.asked.href, { allow: false });
+const grantsAfter = sql("SELECT count(*) FROM mcp_grants WHERE account_id = md5('player')::uuid");
+sql("INSERT INTO participant_web_identities (issuer, subject, account_id) VALUES ('https://sign-in.test', 'player', md5('player')::uuid)");
+note('익명 계정의 승인', { allow: `${anonymousAllow.status} ${anonymousAllow.body?.code}`, message: anonymousAllow.body?.message,
+  refuse: `${anonymousRefuse.status} ${anonymousRefuse.back?.searchParams.get('error')}`, grants: `${grantsBefore} → ${grantsAfter}` });
+assert.equal(anonymousAllow.status, 403);
+assert.deepEqual(anonymousAllow.body, { code: 'SIGNUP_REQUIRED', message: '휴대폰 게임에서 먼저 회원가입한 뒤 연결하세요. 가입했으면 그 닉네임으로 로그인합니다.' });
+assert.equal(anonymousRefuse.back?.searchParams.get('error'), 'access_denied');
+assert.equal(grantsAfter, grantsBefore);
 
 // --- A suspended member: the token, the refresh and a new approval stop; the connections end ---------------------------------------
 const player = sql("SELECT md5('player')::uuid"), admin = sql("SELECT md5('visitor')::uuid");
