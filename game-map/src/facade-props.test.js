@@ -5,7 +5,9 @@ import test from 'node:test';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
 import { areaIndex } from './mapped/area-index.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
-import { facadePropSteps, makeFacadeProps, propKinds, streetIndex } from './world-real/facade-props.js';
+import { facadePropSteps, makeFacadeProps, propKinds, propStride, streetIndex } from './world-real/facade-props.js';
+import { districtPalette, buildingStyle } from './mapped/spatial.js';
+import { wallFrame } from './world-real/street-buildings/exterior-geometry.js';
 import { isTrading, streetWalls } from './world-real/ground-floor.js';
 import { drain } from './world-real/steps.js';
 
@@ -19,10 +21,9 @@ const placed = drain(facadePropSteps(data.structures.buildings, new Set(), () =>
 test('wall props hang outside their walls, never inside a building that stands higher', () => {
   for (const kind of ['frame', 'unit', 'hood']) {
     const list = placed[kind];
-    assert.ok(list.length / 10 > 1000, kind);
-    for (let at = 0; at < list.length; at += 10) {
-      const [x, y, z, ox, oz] = list.subarray(at, at + 5);
-      assert.ok(Math.abs(Math.hypot(ox, oz) - 1) < 1e-4);
+    assert.ok(list.length / propStride > 1000, kind);
+    for (let at = 0; at < list.length; at += propStride) {
+      const [x, y, z, angle] = list.subarray(at, at + 4), ox = Math.cos(angle), oz = Math.sin(angle);
       const out = [x + ox * .6, z + oz * .6], inside = data.structures.buildings.find(item => containsPoint(item, out));
       assert.ok(!inside || inside.baseY + inside.heightM < y + .1, `${kind} at ${x}, ${z}`);
     }
@@ -33,7 +34,7 @@ test('the ground floor of a shop front carries no window props', () => {
   const street = streetIndex(data);
   let checked = 0;
   for (const item of data.structures.buildings.filter(isTrading)) for (const { wall } of streetWalls(item, street, built).slice(0, 3)) {
-    for (let at = 0; at < placed.frame.length; at += 10) {
+    for (let at = 0; at < placed.frame.length; at += propStride) {
       const [along, off] = wall.project(placed.frame[at], placed.frame[at + 2]);
       if (Math.abs(off) > .02 || along < 0 || along > wall.length) continue;
       assert.ok(placed.frame[at + 1] > item.baseY + 2.9, item.id);
@@ -44,13 +45,29 @@ test('the ground floor of a shop front carries no window props', () => {
   assert.ok(placed.guard.length > 0 && placed.rail.length > 0 && placed.pipe.length > 0);
 });
 
+test('a cut window gets parts no wider than what shows, and a ribbon of glass gets a sill, a head and mullions', () => {
+  // Every frame lies within the wall it hangs on: its centre and half its scaled width (0.95 m at full width) stay inside.
+  const walls = data.structures.buildings.flatMap(item => item.ring.slice(1).map((point, index) => wallFrame(item.ring[index], point)));
+  let cut = 0;
+  for (let at = 0; at < placed.frame.length; at += propStride * 7) {
+    const width = placed.frame[at + 4], wall = walls.find(each => { const [along, off] = each.project(placed.frame[at], placed.frame[at + 2]); return Math.abs(off) < .02 && along > -.01 && along < each.length + .01; });
+    assert.ok(wall, 'frame on a wall');
+    const [along] = wall.project(placed.frame[at], placed.frame[at + 2]);
+    assert.ok(along - .85 * width > 0 && along + .85 * width < wall.length + 1e-3, `${along} ${width} ${wall.length}`);
+    if (width < .999) cut++;
+  }
+  assert.ok(cut > 20, `cut ${cut}`);
+  const ribbons = data.structures.buildings.filter(item => districtPalette[buildingStyle(item)].pattern === 'glass' && item.heightM > 6);
+  assert.ok(ribbons.length > 0 && placed.band.length / propStride > ribbons.length && placed.fin.length > placed.band.length);
+});
+
 test('the props shown around a close camera stay within their reach and leave out what is behind it', async () => {
   const THREE = await import('three');
   const props = makeFacadeProps(), copy = Object.fromEntries(Object.entries(placed).map(([kind, list]) => [kind, list.slice()]));
   props.add('tile', [0, 0], copy);
   const [x, , z] = [placed.frame[0], 0, placed.frame[2]];
   const camera = new THREE.PerspectiveCamera(47, 1.6, .5, 2000);
-  camera.position.set(x + placed.frame[3] * 20, 10, z + placed.frame[4] * 20);
+  camera.position.set(x + Math.cos(placed.frame[3]) * 20, 10, z + Math.sin(placed.frame[3]) * 20);
   camera.lookAt(x, 8, z);
   camera.updateMatrixWorld();
   props.update(camera);

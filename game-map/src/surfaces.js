@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { KTXLoader } from 'three/examples/jsm/loaders/KTXLoader.js';
+import { fetchLayer } from './mapped/load-scene.js';
+import { dropOnUpload } from './webgl-resources.js';
 import { seeded } from './layout.js';
 
 export function imageTexture(size, paint, color=true) {
@@ -58,26 +61,53 @@ export function shopSign(name,palette) {
   });
 }
 
-export async function surfaceMaps(renderer, name, roles, repeat=[1,1]) {
+// 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+// The photographed surfaces are read in a GPU's own compressed format at the same size and with the same mipmaps:
+// ETC2 on phones and Apple GPUs, BC1 on other desktops (tools/build_surfaces.py makes both). A browser with neither keeps the WebP.
+function compressedFormat(renderer) {
+  const has = name => renderer.extensions.has(name);
+  if (has('WEBGL_compressed_texture_etc')) return 'etc';
+  if (has('WEBGL_compressed_texture_s3tc') && has('WEBGL_compressed_texture_s3tc_srgb')) return 'bc1';
+  return null;
+}
+
+async function compressedMap(url) {
+  const bytes = await fetchLayer(url, fetch, undefined, 600_000);
+  const { mipmaps, width, height, format } = new KTXLoader().parse(bytes.byteOffset ? bytes.slice().buffer : bytes.buffer, true);
+  return new THREE.CompressedTexture(mipmaps, width, height, format);
+}
+
+async function pictureMaps(base, roles) {
   // Pictures are decoded before they are needed, on a thread of their own.
   const loader=new THREE.ImageBitmapLoader().setOptions({imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});
-  const names={map:'diff',normalMap:'nor_gl',roughnessMap:'rough',aoMap:'ao'};
-  const loaded=await Promise.allSettled(roles.map(role=>
-    loader.loadAsync(import.meta.env.BASE_URL+'assets/surfaces/'+name+'-'+names[role]+'.webp'),
-  ));
+  const loaded=await Promise.allSettled(roles.map(role=>loader.loadAsync(base(role)+'.webp')));
   const missing=loaded.find(result=>result.status==='rejected');
   if(missing){
     for(const result of loaded)if(result.status==='fulfilled')result.value.close();
     throw new Error('수변 재질을 열 수 없습니다.',{cause:missing.reason});
   }
-  return Object.fromEntries(loaded.map(({value:image},i)=>{
-    const role=roles[i], texture=new THREE.Texture(image);
+  return loaded.map(({value:image})=>{ const texture=new THREE.Texture(image); texture.flipY=false; return texture; });
+}
+
+export async function surfaceMaps(renderer, name, roles, repeat=[1,1]) {
+  const names={map:'diff',normalMap:'nor_gl',roughnessMap:'rough',aoMap:'ao'};
+  const base=role=>import.meta.env.BASE_URL+'assets/surfaces/'+name+'-'+names[role];
+  const format=compressedFormat(renderer);
+  let textures;
+  if(format){
+    const loaded=await Promise.allSettled(roles.map(role=>compressedMap(base(role)+'.'+format+'.ktx')));
+    if(loaded.every(result=>result.status==='fulfilled'))textures=loaded.map(result=>result.value);
+    else for(const result of loaded)if(result.status==='fulfilled')result.value.dispose();
+  }
+  textures??=await pictureMaps(base, roles);
+  return Object.fromEntries(textures.map((texture,i)=>{
+    const role=roles[i];
     texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
     texture.repeat.set(...repeat);
     texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     if(role==='map')texture.colorSpace=THREE.SRGBColorSpace;
-    texture.flipY=false;
     texture.needsUpdate=true;
-    return [role,texture];
+    // The page keeps no copy once the GPU has it: the compressed bytes or the decoded picture go after the first upload.
+    return [role,dropOnUpload(texture)];
   }));
 }

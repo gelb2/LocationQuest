@@ -88,18 +88,18 @@ npm test --workspace game-map
 
 경안천 중심선은 [OpenStreetMap 원천](https://api.openstreetmap.org/api/0.6/map?bbox=127.2545,37.4068,127.2695,37.4153)의 way 160461741을 변환했다. 데이터의 [라이선스와 기여자 표기](https://www.openstreetmap.org/copyright)를 적용한다. 하천 밖 지형의 높이와 건물·보행로·상점은 게임용으로 제작했다. 좌표와 현장 통행을 아직 검증하지 않았다. 청석공원은 지역 맥락에 참고했다. [광주시 청석공원 자료](https://www.gjcity.go.kr/gjvision/apps/webzine/view/2010)
 
-3D 재질은 Poly Haven의 CC0 자료를 축소한 로컬 WebP를 사용한다. 콘크리트는 Charlotte Baglioni, Dario Barresi, Rico Cilliers의 자료를 썼다. 지형과 금속은 Amal Kumar의 자료를 썼다. [Concrete Wall 007](https://polyhaven.com/a/concrete_wall_007) · [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) · [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet)
+3D 재질은 Poly Haven의 CC0 자료를 축소한 로컬 파일을 사용한다. 지도는 GPU 압축판(ETC2·BC1 KTX)을 먼저 읽고, 둘 다 못 읽는 브라우저는 WebP를 읽는다. [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) 콘크리트는 Charlotte Baglioni, Dario Barresi, Rico Cilliers의 자료를 썼다. 지형과 금속은 Amal Kumar의 자료를 썼다. [Concrete Wall 007](https://polyhaven.com/a/concrete_wall_007) · [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) · [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet)
 
 ## 제작 파일 다시 만들기
 
-Blender 5.2.0 LTS와 cwebp를 썼다. 아래 명령은 새 출력 폴더를 만든다. 내보낸 교량이나 재질을 현재 실행 경로에 넣기 전에 해시와 검사 결과를 대조한다.
+Blender 5.2.0 LTS, cwebp·dwebp, Basis Universal v2.50(`basisu`, [공식 원본](https://github.com/BinomialLLC/basis_universal)에서 빌드)을 썼다. 아래 명령은 새 출력 폴더를 만든다. 내보낸 교량이나 재질을 현재 실행 경로에 넣기 전에 해시와 검사 결과를 대조한다.
 
 ```sh
 cd game-map
 staging=$(mktemp -d)
 blender --background --factory-startup --python-exit-code 1 \
   --python tools/build_bridge.py -- --output-dir "$staging/bridge"
-python3 tools/build_surfaces.py --output-dir "$staging/surfaces"
+python3 tools/build_surfaces.py --output-dir "$staging/surfaces" --basisu <Basis Universal v2.50의 basisu>
 cmp "$staging/bridge/public/assets/footbridge.glb" public/assets/footbridge.glb
 cmp "$staging/surfaces/surface-sources.json" atlas/surface-sources.json
 npm test

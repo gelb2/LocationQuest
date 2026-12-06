@@ -1,5 +1,11 @@
 {
   "encoder": "cwebp 1.6.0",
+  "compressor": "Basis Universal LDR/HDR GPU Texture Supercompression System v2.50.0",
+  "compressorSource": {
+    "url": "https://github.com/BinomialLLC/basis_universal/archive/refs/tags/v2_50.tar.gz",
+    "sha256": "216e49e1f4213d4bfa4afaa07527e16bac28533dddd444197d3aa19230ac130c",
+    "license": "Apache-2.0"
+  },
   "files": [
     {
       "file": "concrete-diff.webp",
@@ -12,7 +18,21 @@
       "method": 6,
       "colorSpace": "sRGB",
       "inputSha256": "1a5ff668a66e147d9fb795d8407ca67a144a1ca010779a5b8386137a4917a086",
-      "outputSha256": "4354bde2e1e93a48490e8f9b940f54971da597dfd8f01e98f6caee1929cb5047"
+      "outputSha256": "4354bde2e1e93a48490e8f9b940f54971da597dfd8f01e98f6caee1929cb5047",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -srgb",
+      "basisSha256": "155338f9b485028b6675cab42dea2f816f8db062a79190812f2f94d29e656b28",
+      "compressed": [
+        {
+          "file": "concrete-diff.etc.ktx",
+          "format": "etc",
+          "sha256": "7ded70761f8edb811ca65e0bf1117155368df2ebf02c26f677197adc021fbce6"
+        },
+        {
+          "file": "concrete-diff.bc1.ktx",
+          "format": "bc1",
+          "sha256": "35a2511eb751bce5439138d23dcaea42aa85b3479dca430e542b518efbb5d474"
+        }
+      ]
     },
     {
       "file": "concrete-nor_gl.webp",
@@ -25,7 +45,21 @@
       "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "cccb1841908ced8b89b65b5de97c1926f717dab63a14559264703a99639c291f",
-      "outputSha256": "d8ae55d17ede741e8627d185f5e007f54fabd62635c53eabb77392eb914618dd"
+      "outputSha256": "d8ae55d17ede741e8627d185f5e007f54fabd62635c53eabb77392eb914618dd",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -linear -mip_linear -normal_map",
+      "basisSha256": "5205b37d1759a3960da5ddc90d3cc3a622f61ea68495b961416a7da0d35b2022",
+      "compressed": [
+        {
+          "file": "concrete-nor_gl.etc.ktx",
+          "format": "etc",
+          "sha256": "58af6dcb9c01228817ec7b2b37697a829b325385a1661ce53ca02a886b60e7b1"
+        },
+        {
+          "file": "concrete-nor_gl.bc1.ktx",
+          "format": "bc1",
+          "sha256": "fb29473e428afd98be6b8f60414651cad861d4cd5b96b904a667aac07ecd6c66"
+        }
+      ]
     },
     {
       "file": "concrete-rough.webp",
@@ -38,7 +72,21 @@
       "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "5de46a478cbcb4cf4851be9b1dc4a58609c580e498fe758a6959119d45e7a5cb",
-      "outputSha256": "424c996b6aed832ea6be9da75b13140ef15b9ee293b8e7606854fcccfb0098a6"
+      "outputSha256": "424c996b6aed832ea6be9da75b13140ef15b9ee293b8e7606854fcccfb0098a6",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -linear -mip_linear",
+      "basisSha256": "ead4d75c66d973d9522ba41e15bfe67c353b70b14d62437540b37809193f72f8",
+      "compressed": [
+        {
+          "file": "concrete-rough.etc.ktx",
+          "format": "etc",
+          "sha256": "94d33e8767552fce50ed3b2b9bf7a596c4796ec05b18853985f3597f2d1077f7"
+        },
+        {
+          "file": "concrete-rough.bc1.ktx",
+          "format": "bc1",
+          "sha256": "5f613ee429eef941060c2f972c9f0059f1d4f6fd7b970f4478215303a30da1f3"
+        }
+      ]
     },
     {
       "file": "concrete-ao.webp",
@@ -51,7 +99,21 @@
       "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "e7238ca8a296265ed6f84fd54f9157dc6c4c7270ebba4e5c24c24d2543303eaa",
-      "outputSha256": "0a19a35ebf479219c86d2e8cec6609779355c77d19e18e8292b222d92e87201c"
+      "outputSha256": "0a19a35ebf479219c86d2e8cec6609779355c77d19e18e8292b222d92e87201c",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -linear -mip_linear",
+      "basisSha256": "4c500a86ee319b3c47cdf5b6342d4c8db50b6520a2186c80816acf26c57911b5",
+      "compressed": [
+        {
+          "file": "concrete-ao.etc.ktx",
+          "format": "etc",
+          "sha256": "c16685232ed86c50d28f6a8ca31bc9aac69c0011ab7d7bb4ed015760ad777a11"
+        },
+        {
+          "file": "concrete-ao.bc1.ktx",
+          "format": "bc1",
+          "sha256": "dbdedb13e3b507625c13f57e1c339a49e917c7ec0858417ef2a8533f9cf1dd5e"
+        }
+      ]
     },
     {
       "file": "land-diff.webp",
@@ -64,7 +126,21 @@
       "method": 6,
       "colorSpace": "sRGB",
       "inputSha256": "d570c10b1d5302f4fde9e0e94f4cbab0d5e112fc3fe2b3b91c38a98bd3ddaf4b",
-      "outputSha256": "c7d33676e4ae86d0988712f319eab4c739c6f3f94b30dc1b3798ce9d77531556"
+      "outputSha256": "c7d33676e4ae86d0988712f319eab4c739c6f3f94b30dc1b3798ce9d77531556",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -srgb",
+      "basisSha256": "99732ce777c05408c724528cc7fee82992d5aa76985d31fcb7a493c2298de82a",
+      "compressed": [
+        {
+          "file": "land-diff.etc.ktx",
+          "format": "etc",
+          "sha256": "2001f8d1d5e79bf9bb9c25f5675ad8936f00bceb8bc8a7b09d43de288e310331"
+        },
+        {
+          "file": "land-diff.bc1.ktx",
+          "format": "bc1",
+          "sha256": "1ecc4bb4a022ab7eed476923871ae32109ac497044d42966d7bfe093d11ecaaa"
+        }
+      ]
     },
     {
       "file": "land-nor_gl.webp",
@@ -77,7 +153,21 @@
       "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "f4f9d9671c660f4e509e96d5da3091887dfd557e1353e313fa2d1dc789499ffd",
-      "outputSha256": "66f9beda380f6bacbe2d49326f05b5d6c12b4ac8ade53ed13443056547aa860d"
+      "outputSha256": "66f9beda380f6bacbe2d49326f05b5d6c12b4ac8ade53ed13443056547aa860d",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -linear -mip_linear -normal_map",
+      "basisSha256": "66605d248ce1be6ffdc16baaef44889995546071f4afd89c76e4daa00ac7b8b7",
+      "compressed": [
+        {
+          "file": "land-nor_gl.etc.ktx",
+          "format": "etc",
+          "sha256": "cd5aa0e0536cafff9300e67d9d99a924d352e09ad0a9cf8ce7d8ca1a86c07a24"
+        },
+        {
+          "file": "land-nor_gl.bc1.ktx",
+          "format": "bc1",
+          "sha256": "ea77c20d34f07ff3b531a2d2b9c249a93aa6ef41fc42ca8b819a8ce7fd79e9ca"
+        }
+      ]
     },
     {
       "file": "grass-diff.webp",
@@ -90,7 +180,21 @@
       "method": 6,
       "colorSpace": "sRGB",
       "inputSha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
-      "outputSha256": "c3d890107c90f4e8aed424308ef4c71c4ef9b799f5bc5c91298fb80cb7eadc18"
+      "outputSha256": "c3d890107c90f4e8aed424308ef4c71c4ef9b799f5bc5c91298fb80cb7eadc18",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -srgb",
+      "basisSha256": "85ddc63bbaff1df8783ae33ffeceeb9ee6284077424857676ea1429cfa37d59a",
+      "compressed": [
+        {
+          "file": "grass-diff.etc.ktx",
+          "format": "etc",
+          "sha256": "6c65d7593586989990b5c1583bf413b6bbda6ecb7ad07bf593b0971c03b9d5e0"
+        },
+        {
+          "file": "grass-diff.bc1.ktx",
+          "format": "bc1",
+          "sha256": "29768a4558dda809484628e3af490547c42fe93a0dbdc843c9839c16cc4851a4"
+        }
+      ]
     },
     {
       "file": "grass-nor_gl.webp",
@@ -103,7 +207,21 @@
       "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826",
-      "outputSha256": "25d0d89a09d2a5a06a1bbdb03f01f89a7b58ae40f40a40a796d9377ddab3cc66"
+      "outputSha256": "25d0d89a09d2a5a06a1bbdb03f01f89a7b58ae40f40a40a796d9377ddab3cc66",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -linear -mip_linear -normal_map",
+      "basisSha256": "6a993e3a94e5253d0ba1e27c0e0cd857bba6746888ea1f58db64c286a439a416",
+      "compressed": [
+        {
+          "file": "grass-nor_gl.etc.ktx",
+          "format": "etc",
+          "sha256": "c4f4199d7ca2b8650a67b60627f025aa13dee766e55faa69b32e97ffdedfefaa"
+        },
+        {
+          "file": "grass-nor_gl.bc1.ktx",
+          "format": "bc1",
+          "sha256": "f095112113664f95819806de5b3b6a4f8df15247ee03f7084db6c3d20876a69b"
+        }
+      ]
     },
     {
       "file": "grass-rough.webp",
@@ -116,7 +234,21 @@
       "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "111341f948b7e073edf7ac6add8777e1bf10df8959400df3863243e89bbc8c08",
-      "outputSha256": "6c71d475d5be2609b59811ce615542df03a45d26c0bc053f1e7dae5b4eb0bf0f"
+      "outputSha256": "6c71d475d5be2609b59811ce615542df03a45d26c0bc053f1e7dae5b4eb0bf0f",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -linear -mip_linear",
+      "basisSha256": "aaba30570113717975300e5fcf37f73e6e4505261d80aae0bc0a864e92cf0d8b",
+      "compressed": [
+        {
+          "file": "grass-rough.etc.ktx",
+          "format": "etc",
+          "sha256": "d53965016a05067988df5213cd8ae1adad363320032af53e3b2c31dcbaefddcf"
+        },
+        {
+          "file": "grass-rough.bc1.ktx",
+          "format": "bc1",
+          "sha256": "6c9020cb6a72aebd6b74267b844727af88e059b6d3d761290f7a4d2767eb8ba6"
+        }
+      ]
     },
     {
       "file": "metal-diff.webp",
@@ -129,7 +261,21 @@
       "method": 6,
       "colorSpace": "sRGB",
       "inputSha256": "ecfacdea466b43162b63867b419576b7d35d34ea37c96969cf05e5a07faeb705",
-      "outputSha256": "17cd55f49f3abc5ff394db21c9c00e5dd5439c0beaf5eb721616943b92df684e"
+      "outputSha256": "17cd55f49f3abc5ff394db21c9c00e5dd5439c0beaf5eb721616943b92df684e",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -srgb",
+      "basisSha256": "c69e1657f760d531c4556a741e27c4bb16d8ae5188293e0ab0e17d674d479fb7",
+      "compressed": [
+        {
+          "file": "metal-diff.etc.ktx",
+          "format": "etc",
+          "sha256": "df05f61420d3a3b22e903d43136474ec5a789337c1de1b45d66aa097e89b22ab"
+        },
+        {
+          "file": "metal-diff.bc1.ktx",
+          "format": "bc1",
+          "sha256": "9644b9c50093528cb3a611c3ff9170d60b682888077a237d47c2337bccc97df0"
+        }
+      ]
     },
     {
       "file": "metal-nor_gl.webp",
@@ -142,7 +288,21 @@
       "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "473e8ec4079a8be8c9bef59df8d95f61fd43f9961f4ec42421f21dee07713a5d",
-      "outputSha256": "d269c85ddcc056e19da0a35e6ead8e189c0803b2c05e2f07c701d5ea6a3e4b82"
+      "outputSha256": "d269c85ddcc056e19da0a35e6ead8e189c0803b2c05e2f07c701d5ea6a3e4b82",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -linear -mip_linear -normal_map",
+      "basisSha256": "218ee1fb775014052bc62771dd088f9b2988da6b67e252cd1c6e6f9c3f9cbb19",
+      "compressed": [
+        {
+          "file": "metal-nor_gl.etc.ktx",
+          "format": "etc",
+          "sha256": "955c7c8ce635c4879e4abfe1828098aa7f2d8113c1d1aac753a96b531932d777"
+        },
+        {
+          "file": "metal-nor_gl.bc1.ktx",
+          "format": "bc1",
+          "sha256": "e34767dec54a8271d5d2b2d224687cd694d9aa27a33f38750c299821b5d2bc54"
+        }
+      ]
     },
     {
       "file": "metal-rough.webp",
@@ -155,7 +315,21 @@
       "method": 6,
       "colorSpace": "linear data",
       "inputSha256": "8d40e8422a234ecc036ad17be6669f9544e66c9a80816e159b9a5a7ac06a4a65",
-      "outputSha256": "bb756e212e657b05877da1745adf7cb39e3b3f1da19dda89683d36c278fb2223"
+      "outputSha256": "bb756e212e657b05877da1745adf7cb39e3b3f1da19dda89683d36c278fb2223",
+      "basis": "-etc1s -q 255 -mipmap -mip_filter box -y_flip -ktx2 -linear -mip_linear",
+      "basisSha256": "5bf7c75dc27fc29f021b87e7a5096fad5d777c7dd0f7498aed3e318f285b5edc",
+      "compressed": [
+        {
+          "file": "metal-rough.etc.ktx",
+          "format": "etc",
+          "sha256": "ae99964889e167b4134df74c78278c734f9053b693ad9e1bc81f2aaad6c8b476"
+        },
+        {
+          "file": "metal-rough.bc1.ktx",
+          "format": "bc1",
+          "sha256": "0a380917caf94587a3790d465b7084a1cf7da373a7c9fa1a84c9d9e00a6886d5"
+        }
+      ]
     }
   ]
 }
