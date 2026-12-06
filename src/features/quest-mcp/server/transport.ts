@@ -8,14 +8,16 @@ import { db } from '@/shared/server/postgres'
 import { limitRequests } from '@/shared/server/request-limit'
 import { challenge, ScopeNeeded } from './access'
 import { recordAiToolCall } from './ai-usage'
-import { chatGptClient, participantScope, personalScope, questJoinScope, questReadScope, type McpConfig, type TokenActor } from './authorization'
+import { chatGptClient, participantScope, personalScope, playScope, questJoinScope, questReadScope, type McpConfig, type TokenActor } from './authorization'
 import { link, registerCourseTools, secured, showLink } from './course-tools'
+import { registerPlayTools } from './play-tools'
 import type { PersonalMeasure } from '@/entities/quest/web.server'
 
 const maxRequestBytes = 8192
 /** The scopes each tool needs; tools not listed need quest:read. */
 export const toolScopes: Record<string, string[]> = {
   join_course: [questReadScope, questJoinScope], create_personal_course: [questReadScope, personalScope],
+  accept_mission: [questReadScope, playScope], submit_photo: [questReadScope, playScope],
 }
 
 export async function readPayload(request: Request) {
@@ -137,7 +139,8 @@ export async function serveMcp(request: Request, parsedBody: unknown, build: (se
  */
 export function scopeResult(config: McpConfig, id: unknown, scope: string, metadata = config.metadata, guide = '/account/ai', needed = scope) {
   const description = needed.includes(questJoinScope) ? '코스에 참가하려면 참가 권한으로 다시 연결하세요.'
-    : needed.includes(personalScope) ? '개인 코스를 만들려면 개인 코스 권한으로 다시 연결하세요.' : '권한을 다시 승인하세요.'
+    : needed.includes(personalScope) ? '개인 코스를 만들려면 개인 코스 권한으로 다시 연결하세요.'
+    : needed.includes(playScope) ? '미션을 수락하거나 사진을 내려면 미션 수락·사진 제출 권한으로 다시 연결하세요.' : '권한을 다시 승인하세요.'
   const url = config.origin + guide
   return Response.json({
     jsonrpc: '2.0', id: id ?? null,
@@ -172,7 +175,7 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
   if (calling !== undefined) await limitRequests('mcp_read', accountId)
   if (calling === 'check_plan' || calling === 'create_personal_course') await limitRequests('mcp_plan', accountId)
   // Joining shares the hourly count of mission acceptance in the game.
-  if (calling === 'join_course') await limitRequests('accept', accountId)
+  if (calling === 'join_course' || calling === 'accept_mission') await limitRequests('accept', accountId)
   return serveMcp(request, parsedBody, server => {
     server.registerTool('get_current_quest_brief', {
       title: '진행 중인 미션 읽기',
@@ -197,6 +200,7 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
       }
     })
     registerCourseTools(server, config.origin, actor, measure)
+    registerPlayTools(server, config.origin, actor)
   }, async (tool, event) => {
     if (event.outcome !== 'ok') await recordToolEvent('participant', actor, tool, event)
     // Every call, ok included, with its account, app and arguments less coordinates. [AI 사용 기록](../../../../USER-LLM-CANON.md#ai-사용-기록)

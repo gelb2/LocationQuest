@@ -5,7 +5,7 @@ import { within } from '@/shared/ui/within'
 import { scopeNames } from './scopes'
 
 /** Permissions the participant may leave out. Reading is what every connection does. */
-const optional = ['quest:join', 'course:personal']
+const optional = ['quest:join', 'course:personal', 'quest:play']
 
 /**
  * What the app asked for, with joining and personal courses switched on, then connect or refuse. Either way the AI app gets its answer

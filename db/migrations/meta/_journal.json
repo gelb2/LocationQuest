@@ -428,6 +428,13 @@
       "when": 1796584138669,
       "tag": "061_ai_usage_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796586624407,
+      "tag": "062_ai_app_play",
+      "breakpoints": true
     }
   ]
 }

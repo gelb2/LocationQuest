@@ -48,8 +48,8 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     status, _, body = request("GET", "/.well-known/oauth-authorization-server")
     server = json.loads(body)
     assert status == 200 and server["issuer"] == origin and server["code_challenge_methods_supported"] == ["S256"]
-    assert server["token_endpoint_auth_methods_supported"] == ["none"] and server["scopes_supported"] == [SCOPE, "quest:join", "course:personal", "cms:draft"]
-    assert resource["scopes_supported"] == [SCOPE, "quest:join", "course:personal"] and server["client_id_metadata_document_supported"] is True
+    assert server["token_endpoint_auth_methods_supported"] == ["none"] and server["scopes_supported"] == [SCOPE, "quest:join", "course:personal", "quest:play", "cms:draft"]
+    assert resource["scopes_supported"] == [SCOPE, "quest:join", "course:personal", "quest:play"] and server["client_id_metadata_document_supported"] is True
     assert server["authorization_response_iss_parameter_supported"] is True
     assert json.loads(request("GET", "/.well-known/oauth-protected-resource")[2]) == resource  # the root path too (RFC 9728)
     assert all(server[key].startswith(origin + "/api/oauth/") for key in ("authorization_endpoint", "token_endpoint",
@@ -176,8 +176,8 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
         }))
         try {
           const { tools } = await client.listTools()
-          assert.deepEqual(tools.map(t => t.name), ['get_current_quest_brief', 'find_courses', 'get_course', 'check_plan', 'join_course', 'find_places', 'create_personal_course'])
-          assert.deepEqual(tools.map(t => t.annotations.readOnlyHint), [true, true, true, true, false, true, false])
+          assert.deepEqual(tools.map(t => t.name), ['get_current_quest_brief', 'find_courses', 'get_course', 'check_plan', 'join_course', 'find_places', 'create_personal_course', 'accept_mission'])
+          assert.deepEqual(tools.map(t => t.annotations.readOnlyHint), [true, true, true, true, false, true, false, false])
           assert.equal(tools[0].annotations.readOnlyHint, true)
           const result = await client.callTool({ name: tools[0].name, arguments: {} })
           assert.equal(result.isError, undefined)
