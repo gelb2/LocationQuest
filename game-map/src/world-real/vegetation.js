@@ -111,16 +111,18 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, false, true), rowsOfTrees.length);
   far.customDepthMaterial = farMaterial(target, nearTrees, true);
   far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
-  const model = new THREE.Object3D(), tint = new THREE.Color();
-  const matrices = rowsOfTrees.map((row, index) => {
+  const model = new THREE.Object3D(), tint = new THREE.Color(), bounds = new THREE.Box2();
+  rowsOfTrees.forEach((row, index) => {
     model.position.set(row.x, row.y, row.z);
     model.rotation.y = row.turn;
     model.scale.set(row.spread, row.height, row.spread);
     model.updateMatrix();
     far.setMatrixAt(index, model.matrix);
     far.setColorAt(index, tint.set(row.tint));
-    return model.matrix.clone();
+    bounds.expandByPoint(new THREE.Vector2(row.x, row.z));
   });
+  // The modelled trees copy their placing from the far pictures', which the page keeps.
+  const placing = far.instanceMatrix.array;
   far.frustumCulled = false;
   far.castShadow = far.receiveShadow = true;
   far.name = 'Distant trees';
@@ -138,10 +140,12 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       // Sunlight that passes through the thin leaves.
       totalEmissiveRadiance += diffuseColor.rgb * vec3(.10, .12, .03);`);
   };
-  const pools = models.map(({ wood, leaves }, variant) => {
-    const capacity = rowsOfTrees.filter(row => row.variant === variant).length;
+  // The modelled trees get room for every tree here the first time a close camera comes within their reach of one.
+  // Until then each holds one, so the materials join the picture with the rest.
+  let roomy = false;
+  const pools = models.map(({ wood, leaves }) => {
     return [[wood, bark], [leaves, leaf]].map(([geometry, material]) => {
-      const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, capacity));
+      const mesh = new THREE.InstancedMesh(geometry, material, 1);
       mesh.count = 0;
       mesh.frustumCulled = false;
       mesh.castShadow = mesh.receiveShadow = true;
@@ -166,6 +170,17 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       const { x, z } = camera.position, close = camera.isPerspectiveCamera;
       if (close === nearTrees.z > 0 && (!close || Math.hypot(x - nearTrees.x, z - nearTrees.y) < 7)) return;
       nearTrees.set(x, z, close ? reach : -1);
+      if (!roomy) {
+        if (!close || bounds.distanceToPoint(new THREE.Vector2(x, z)) >= reach) return;
+        roomy = true;
+        pools.forEach((pool, variant) => {
+          const capacity = Math.max(1, rowsOfTrees.filter(row => row.variant === variant).length);
+          for (const mesh of pool) {
+            mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
+            mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
+          }
+        });
+      }
       const counts = [0, 0, 0, 0];
       camera.getWorldDirection(ahead);
       // A tree right before the eye would hide the place it looks at.
@@ -176,7 +191,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       if (close) rowsOfTrees.forEach((row, index) => {
         if (Math.hypot(row.x - x, row.z - z) >= reach || inSight(row)) return;
         for (const mesh of pools[row.variant]) {
-          mesh.setMatrixAt(counts[row.variant], matrices[index]);
+          mesh.instanceMatrix.array.set(placing.subarray(index * 16, index * 16 + 16), counts[row.variant] * 16);
           mesh.setColorAt(counts[row.variant], mesh.material === leaf ? tint.set(row.tint) : tint.set('#fff'));
         }
         counts[row.variant]++;
