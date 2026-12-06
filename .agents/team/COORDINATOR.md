@@ -5,7 +5,7 @@
 에이전트를 띄우고 배포 보류, 코스 등록, 운영 DB 변경을 맡는 세션이 읽는다. 명령은 기준 폴더(원래 저장소 폴더, `develop`)에서 실행한다. 스크립트는 사용자 폴더 경로를 쓰지 않는다. 잠금, 세션별 기록과 보류 파일은 `<git 공통 폴더>/team`에 둔다. 이미 다른 폴더에 잠금과 보류 파일을 두고 일하던 팀은 `LQ_TEAM_STATE=<그 폴더>`로 같은 곳을 쓴다.
 
 ## 시작
-1. `bash .agents/team/setup.sh`를 실행한다. 역할별 작업 폴더와 포트가 나온다. CMS 담당까지 띄우면 `bash .agents/team/setup.sh server product graphics cms`이고 cms 포트는 43940이다.
+1. `LQ_TEAM_DIR=<팀 상태 폴더>/wt bash .agents/team/setup.sh`를 실행한다. 역할별 작업 폴더(`<팀 상태 폴더>/wt/<역할>`), 브랜치(`feat/<역할>-<월일시분>`)와 포트가 나온다. CMS 담당까지 띄우면 끝에 `server product graphics cms`를 붙이고 cms 포트는 43940이다.
 2. `lq-server`, `lq-product`, `lq-graphics` 에이전트를 띄운다. 운영 CMS·원천 자료 파이프라인 일은 `lq-cms`에 맡긴다. 각자 할 일, 이미 끝난 일, 건드리지 않을 파일을 적는다.
 3. 한 번에 세 개까지만 띄운다. 맥미니의 메모리는 24GB다.
 4. 끝난 에이전트의 결과는 화면을 직접 찍어 확인한 뒤 다음 일을 맡긴다.
@@ -41,7 +41,7 @@ echo "<사유 한 줄>" > "${LQ_TEAM_STATE:-$(git rev-parse --path-format=absolu
 파일이 있는 동안 릴리스 스크립트는 `RELEASE HELD by the coordinator: <사유>`를 표시한다. 일이 끝나면 파일을 지우고 `bash .agents/team/unhold.sh <운영 DB 판본> "<제목>"`으로 배포한다.
 
 ## 2. 코스 등록
-main에 들어간 `db/places/*.json` 코스를 운영 DB에 넣는다. [코스 등록 스킬](../skills/register-locationquest-course/SKILL.md)의 순서로 상태를 조회하고, `--state`로 미리 보고, 저장한다. 다시 조회해 `바뀐 내용이 없습니다`가 나올 때까지 반복한다. develop에만 있는 코스는 main 배포 뒤에 등록한다.
+main에 들어간 `db/places/*.json` 코스를 운영 DB에 넣는다. [코스 등록 스킬](../skills/register-locationquest-course/SKILL.md)의 순서대로 기준 폴더에서 `vercel env run`으로 등록 명령을 실행해 미리 보고(`--publish` 없이), 저장하고(`--publish`), 모든 장소가 `kept`이고 코스가 `existing`으로 나올 때까지 반복한다. develop에만 있는 코스는 main 배포 뒤에 등록한다.
 
 ## 3. 운영 DB 변경
 운영 DB는 2026-12-06부터 Vercel이 관리하는 Neon(`locationquest-db`)이다. 소유자 직접 연결은 Neon 통합이 production 변수 `LQ_NEON_DATABASE_URL_UNPOOLED`에 넣었다. [Vercel이 관리하는 Neon](../../INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon)
@@ -49,7 +49,7 @@ main에 들어간 `db/places/*.json` 코스를 운영 DB에 넣는다. [코스 �
 develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌면 [릴리스 스크립트](release.sh)가 main에 병합하기 전에 이 맥에서 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <main의 마지막 번호>`를 실행한다. 성공하면 main에 병합하고 배포한다. 실패하면 `MIGRATION FAILED`와 적용 명령의 마지막 줄을 출력하고 main 전에 멈춘다. production 변수에 소유자 직접 연결이 없으면 `HELD: ... version <N>`으로 멈춘다. 그때는 [운영 DB 변경 스킬](../skills/apply-locationquest-migration/SKILL.md)의 순서로 SQL을 읽고, `--check`로 판본과 영향 행을 읽고, 적용하고, 확인한 뒤 `bash .agents/team/unhold.sh <N> "<제목>"`으로 배포한다. 판본 없이 `unhold.sh "<제목>"`을 부르면 릴리스가 적용까지 한다. 보류 해제 스크립트는 진행 중인 배포를 기다리고, 기준 폴더를 develop에 맞춘 뒤, 판본을 주면 develop의 마지막 마이그레이션이 `<N>`일 때만 배포한다. 기존 행을 지우거나 고치는 파일은 머리 주석에 바뀔 행의 조건과 이유를 적고, 릴리스는 묻지 않고 적용한다. 적용 명령이 먼저 시험 실행하고 되돌려 파일마다 바꾼 행 수를 `<번호>_<이름> 시험 실행: …`으로 출력하고, 이 줄이 릴리스 출력에 남는다. 조정자는 그 수를 주석과 비교한다. 새 마이그레이션 작성 규칙과 소유자 연결의 보안 조건은 [운영 DB 마이그레이션](../../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)에 있다. GitHub 비밀값·Actions 작업과 SQL 편집기 경로는 쓰지 않는다. [이전 경로](../../INFRASTRUCTURE-MIGRATION-CANON.md#이전-경로-2026-12-06까지)
 
 ## 배포 크기
-올릴 파일이 `LQ_DEPLOY_LIMIT_MB`(기본 300MB)나 `LQ_DEPLOY_LIMIT_FILES`(기본 15,000개)를 넘으면 릴리스 스크립트가 main 병합 전에 멈추고 큰 폴더 다섯 곳을 크기·파일 수와 함께 보여 준다. 광주시 지도 조각의 추정과 요금제별 한도는 [지도 조각 전달](../../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)에 있다. Vercel CLI는 `.gitignore`가 아니라 `.vercelignore`와 자체 기본값만 보고 올린다. 그 폴더를 `.vercelignore`에 넣고 다시 배포한다. 2026-12-05 server 작업 폴더에서 같은 방법으로 잰 크기는 35MB, 1,489개 파일이었다.
+올릴 파일의 크기·개수 상한, 광주시 지도 조각의 추정과 요금제별 한도는 [인프라 정본의 지도 조각 전달](../../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)에 있다. 상한을 넘으면 릴리스 스크립트가 main 병합 전에 멈추고 큰 폴더 다섯 곳을 크기·파일 수와 함께 보여 준다. Vercel CLI는 `.gitignore`가 아니라 `.vercelignore`와 자체 기본값만 보고 올린다. 그 폴더를 `.vercelignore`에 넣고 다시 배포한다.
 
 ## 로컬 산출물과 검사 브라우저
 Mac Storage Guardian이 지워도 되는 것과 지우면 안 되는 것은 [Mac Storage Guardian 정리 목록](../../INFRASTRUCTURE-MIGRATION-CANON.md#mac-storage-guardian-정리-목록)에 있다.
