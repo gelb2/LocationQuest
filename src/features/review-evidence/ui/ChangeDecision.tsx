@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { saveDecision } from './decision'
+import { saveDecision, signingIn, SigningInAgain } from './decision'
 
 /** Turns a saved decision around. The earlier one stays in the history. */
 export function ChangeDecision({ id, version, to }: { id: string; version: number; to: 'approved' | 'failed' }) {
@@ -19,8 +19,8 @@ export function ChangeDecision({ id, version, to }: { id: string; version: numbe
     try {
       if (!await saveDecision({ id, version }, to, reason)) setMessage('판정이 먼저 바뀌었습니다. 다시 확인하세요.')
       router.refresh()
-    } catch {
-      setMessage('판정을 저장하지 못했습니다. 다시 누르세요.')
+    } catch (error) {
+      setMessage(error instanceof SigningInAgain ? signingIn : '판정을 저장하지 못했습니다. 다시 누르세요.')
     } finally {
       setBusy(false)
     }

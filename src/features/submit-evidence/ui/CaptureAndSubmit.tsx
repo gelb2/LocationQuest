@@ -25,6 +25,9 @@ function approach(coords: GeolocationCoordinates, spot: Spot) {
   return distance <= approvalRadius ? '촬영 지점 안입니다.' : `촬영 지점까지 약 ${Math.round(distance).toLocaleString('ko-KR')}m`
 }
 
+/** How long a refusal that ends the capture stays on screen before the page shows the mission's new state. */
+const reading = 2500
+
 const unlocated = '위치 없이 찍습니다. 사진을 제출하면 운영자가 확인합니다.'
 
 /** The server's code for a refused request, or the status when a failing host sent a page instead. */
@@ -185,6 +188,17 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
     void source.current?.play()
   }
 
+  /** Forgets a photo that this capture session can no longer send. */
+  function dropCapture() {
+    session.current = null
+    startKey.current = null
+    submitKey.current = null
+    sentFile.current = false
+    setPhoto(null)
+    setPreview(null)
+    closeCamera()
+  }
+
   async function uploadPhoto(file: Blob) {
     const path = session.current?.uploadPath
     if (!path) throw new Error('Capture expired')
@@ -237,16 +251,15 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
       router.refresh()
     } catch (error) {
       const code = error instanceof Error ? error.message : ''
-      if (code === 'DEADLINE_PASSED') setMessage('제출 시간이 지났습니다.')
-      else if (code === 'TOO_MANY_REQUESTS') setMessage(tooMany)
+      if (code === 'DEADLINE_PASSED' || code === 'STATE_CHANGED') {
+        // The photo can no longer be sent (TIMED-QUEST-EVIDENCE-CANON.md: retakes only before the deadline). After the message has been
+        // read the page reloads into the mission's new state, which offers the second chance or the next mission.
+        dropCapture()
+        setMessage(code === 'DEADLINE_PASSED' ? '제출 시간이 지났습니다.' : '미션 상태가 바뀌었습니다.')
+        window.setTimeout(() => active.current && router.refresh(), reading)
+      } else if (code === 'TOO_MANY_REQUESTS') setMessage(tooMany)
       else if (code === 'CAPTURE_EXPIRED' || code === 'Capture expired') {
-        session.current = null
-        startKey.current = null
-        submitKey.current = null
-        sentFile.current = false
-        setPhoto(null)
-        setPreview(null)
-        closeCamera()
+        dropCapture()
         setMessage(`카메라를 연 지 ${captureMinutes}분이 지났습니다. 카메라를 다시 열고 찍으세요.`)
       } else {
         reportFailure('photo_failed')
