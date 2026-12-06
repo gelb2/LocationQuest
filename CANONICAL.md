@@ -60,6 +60,7 @@ flowchart TD
 | --- | --- | --- |
 | 글쓰기 | [write-locationquest-text](.agents/skills/write-locationquest-text/SKILL.md) · [금지 표현과 바꿔 쓰기](.agents/skills/write-locationquest-text/references/banned-phrases.md) | 화면·퀘스트 문구, 정본, 보고서, 대화. 메타카피·면책·얼버무림·작성자 태도·자기합리화·AI 상투문·과장·근거 없는 수치를 걷어 낸다 |
 | 보고서·제안서 | [write-locationquest-report](.agents/skills/write-locationquest-report/SKILL.md) | 보고서, 제안서, 고객 보고, 에이전트 진행·최종 보고, 작업 기록. 결론·결과·근거·확인하지 못한 것·요청 순서 |
+| 견적서 | [write-locationquest-quote](.agents/skills/write-locationquest-quote/SKILL.md) | 견적서, 추가 개발 제안, 청구 금액표. 항목마다 금액 하나, 완료와 미착수 구분, 시키지 않은 기능 빼기, 합계 일치 |
 | 표면·광원·효과 | [render-locationquest-environments](.agents/skills/render-locationquest-environments/SKILL.md) | 2D·3D 지면·수면·접촉 음영·반사 |
 | 지도 구역 만들기 | [build-locationquest-region](.agents/skills/build-locationquest-region/SKILL.md) | 새 구역을 더하거나 원천 자료에서 다시 만들 때. 경계·원천·장면 자료·검사·장소 그림·성능·배포 |
 | 운영 DB 변경 | [apply-locationquest-migration](.agents/skills/apply-locationquest-migration/SKILL.md) | 배포가 HELD로 멈췄을 때 마이그레이션을 읽고, 영향 행을 조회하고, 적용·확인한 뒤 배포 |

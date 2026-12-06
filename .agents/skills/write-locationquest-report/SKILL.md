@@ -7,7 +7,7 @@ description: LocationQuest의 보고서, 제안서, 고객 보고, 에이전트 
 
 [LocationQuest PRD](../../../PRD.md)
 
-먼저 [LocationQuest 글쓰기](../write-locationquest-text/SKILL.md)를 읽는다. 금지 표현과 검사는 그 스킬과 [바꿔 쓰기 표](../write-locationquest-text/references/banned-phrases.md)를 따른다. 이 스킬은 보고서와 제안서의 순서와 형식을 정한다.
+먼저 [LocationQuest 글쓰기](../write-locationquest-text/SKILL.md)를 읽는다. 금지 표현과 검사는 그 스킬과 [바꿔 쓰기 표](../write-locationquest-text/references/banned-phrases.md)를 따른다. 이 스킬은 보고서와 제안서의 순서와 형식을 정한다. 견적서는 [write-locationquest-quote](../write-locationquest-quote/SKILL.md)를 함께 적용한다.
 
 ## 첫머리
 
