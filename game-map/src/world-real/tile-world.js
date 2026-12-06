@@ -137,10 +137,11 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
   }
 
   // The ground under a point of the scene: the tile that holds it, else the nearest tile that has arrived.
-  const loaded = () => [...tiles.values()].filter(tile => tile.data);
+  // A tile's samplers come a step after its data, and a frame may be drawn in between.
+  const loaded = () => [...tiles.values()].filter(tile => tile.ground);
   function owner(x, z) {
     const tile = tiles.get(frame.at(x, z));
-    if (tile?.data) return tile;
+    if (tile?.ground) return tile;
     let best, distance = Infinity;
     for (const each of loaded()) {
       const away = Math.hypot(each.offset[0] - x, each.offset[1] - z);
@@ -802,7 +803,8 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
   }
 
   function each(fn) { for (const tile of tiles.values()) if (tile.data) fn(tile); }
-  function tileAt(x, z) { const tile = tiles.get(frame.at(x, z)); return tile?.data ? tile : undefined; }
+  // Its building and water lookups come at the end of the tile's preparation.
+  function tileAt(x, z) { const tile = tiles.get(frame.at(x, z)); return tile?.buildingAt ? tile : undefined; }
 
   function light(next, nextProfile, floor) {
     profile = nextProfile;
