@@ -159,7 +159,8 @@ GitHub 비밀값(`NEON_OWNER_DATABASE_URL`)과 Actions 작업(`migrate.yml`), Ne
 | --- | --- | --- |
 | 레이어 | `/game-map/<data\|rings\|tiles>/<구역 또는 조각 ID>/<레이어>-<12자리>.json`과 같은 이름에 `.gz`를 붙인 압축본 | `public, max-age=31536000, immutable` |
 | 지도 스크립트 | `/game-map/assets/<이름>-<8자리>.js`, `.css` | 같음 |
-| 이름이 고정된 파일 | `index.html`, `manifest.json`, 조각 목록 | Vercel 기본값 `public, max-age=0, must-revalidate`. 열 때마다 ETag로 물어 바뀌지 않았으면 304를 받는다. |
+| 위에서 본 먼 땅 | `/game-map/far/<높이·그림·건물 상자>-<12자리>.bin`, `.webp`(2026-12-06 graphics #291) | 같음 |
+| 이름이 고정된 파일 | `index.html`, `manifest.json`, 조각 목록, 먼 땅 목록 `far/ground.json` | Vercel 기본값 `public, max-age=0, must-revalidate`. 열 때마다 ETag로 물어 바뀌지 않았으면 304를 받는다. |
 
 - 12자리는 압축하기 전 내용의 SHA-256 앞 12자리 소문자 16진수다. 레이어 이름은 소문자 영문만, 조각 ID는 소문자·숫자·`_`·`-`만 쓴다. 이름이 내용을 따르지 않는 파일에는 `immutable`을 붙이지 않는다. [응답 헤더](next.config.mjs)
 - 바뀌지 않은 조각은 배포가 바뀌어도 이름이 같아 Vercel 캐시와 휴대폰 캐시가 그대로 쓰인다. 바뀐 조각만 새 이름으로 받는다.

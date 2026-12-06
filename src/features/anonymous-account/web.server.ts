@@ -6,6 +6,7 @@ import { db } from '@/shared/server/postgres'
 import { recordOperatorAuthFailure } from '@/shared/server/operator-auth-failures'
 import { rowsFor } from '@/shared/server/visitor-query'
 import { establishWebSession } from '@/shared/server/web-session/store'
+import { joinedPrograms } from '@/entities/quest/web.server'
 
 const letters = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 const cost = { N: 32_768, r: 8, p: 2, maxmem: 64 * 1024 * 1024 }
@@ -100,15 +101,24 @@ export async function joinProgram(accountId: string, programId: string) {
 
 type OpenCourse = { id: string; programId: string; title: string | null; places: number }
 
-/** `runId` is the course someone followed a link to. It may be newer than the list visitors share. */
+/**
+ * Open courses not yet joined. The list is the same for everyone and read once for all; a participant's joined programs come from the
+ * read their screen makes anyway. `runId` is the course someone followed a link to. It may be newer than the shared list.
+ * [공개 코스 자료](../../../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료)
+ */
 export async function openCourses(accountId: string | null, runId?: string) {
+  return unjoinedCourses(accountId ? await joinedPrograms(accountId) : [], runId)
+}
+
+/** Open courses outside the programs given. */
+export async function unjoinedCourses(joined: string[], runId?: string) {
   const sql = `SELECT course.run_id AS id, program.program_id AS "programId", coalesce(draft.title, program.name) AS title,
        (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
      FROM programs program JOIN course_runs course USING (program_id)
      LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
-     WHERE program.open_join AND course.paused_at IS NULL AND NOT EXISTS (
-       SELECT 1 FROM program_participations joined WHERE joined.program_id = program.program_id AND joined.account_id = $1)
-     ORDER BY course.course_version DESC, course.run_id LIMIT 50`
-  const listed = await rowsFor<OpenCourse>(accountId, sql, [accountId])
-  return accountId || !runId || listed.some(course => course.id === runId) ? listed : (await db().query<OpenCourse>(sql, [null])).rows
+     WHERE program.open_join AND course.paused_at IS NULL
+     ORDER BY course.course_version DESC, course.run_id LIMIT 100`
+  const shared = await rowsFor<OpenCourse>(null, sql, [])
+  const listed = !runId || shared.some(course => course.id === runId) ? shared : (await db().query<OpenCourse>(sql)).rows
+  return listed.filter(course => !joined.includes(course.programId)).slice(0, 50)
 }

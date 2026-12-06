@@ -1,39 +1,52 @@
 import 'server-only'
+import { cache } from 'react'
 import { db, readNamed } from '@/shared/server/postgres'
 import { rowsFor } from '@/shared/server/visitor-query'
 import type { QuestState } from './contract'
 import type { Spot } from './distance'
+export { walkedCourses } from './server/participant-repository'
 
 export type Step = { issueId: string; place: string; state: QuestState; seconds: number | null; photoId: string | null }
 
-/** One course as this participant has walked it, in the order the missions were accepted. */
+/**
+ * What every participant of a course sees the same: its name, size, program and whether it is paused. Read once for everyone and
+ * read again after an operator changes a course, a program or a place. The link preview, the journey and the ranking of one page ask
+ * for it, and Next.js does not share `unstable_cache` reads within a request, so React keeps one. [공개 코스 자료](../../../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료)
+ */
+export const publicCourse = cache(async (runId: string) => {
+  const [course] = await rowsFor<{ programId: string; title: string | null; places: number; paused: boolean; open: boolean }>(null,
+    `SELECT course.program_id AS "programId", coalesce(draft.title, program.name) AS title, course.paused_at IS NOT NULL AS paused,
+       program.open_join AS open, (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
+     FROM course_runs course JOIN programs program USING (program_id) LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
+     WHERE course.run_id = $1`, [runId])
+  return course
+})
+
+/**
+ * One course as this participant has walked it, in the order the missions were accepted. Undefined when the participant has not joined it.
+ * `personal` names the AI app when the course is this participant's own. [개인 코스](../../../USER-LLM-CANON.md#개인-코스)
+ */
 export async function courseJourney(accountId: string, runId: string) {
-  const [{ rows: [course] }, { rows: steps }] = await Promise.all([
-    db().query<{ title: string | null; places: number; paused: boolean }>(
-      `SELECT coalesce(draft.title, program.name) AS title, course.paused_at IS NOT NULL AS paused,
-         (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
-       FROM course_runs course JOIN programs program USING (program_id)
-       JOIN program_participations participant USING (program_id)
-       LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
-       WHERE course.run_id = $2 AND participant.account_id = $1`, [accountId, runId]),
-    db().query<Step>(
-      `SELECT issue.issue_id AS "issueId", place.name AS place,
-         CASE WHEN issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at < statement_timestamp()
-              THEN 'expired' ELSE issue.state END AS state,
-         extract(epoch FROM receipt.accepted_at - issue.started_at)::integer AS seconds, file.file_id AS "photoId"
-       FROM quest_issues issue
-       JOIN program_participations participant USING (participation_id)
-       JOIN quest_definitions definition USING (definition_id)
-       JOIN place_versions place USING (place_version_id)
-       LEFT JOIN LATERAL (SELECT submission_id, accepted_at FROM quest_submissions WHERE issue_id = issue.issue_id
-         ORDER BY attempt_no DESC LIMIT 1) receipt ON TRUE
-       LEFT JOIN evidence_files file ON file.submission_id = receipt.submission_id AND file.inspection_state = 'ready'
-       WHERE participant.account_id = $1 AND issue.program_id = (SELECT program_id FROM course_runs WHERE run_id = $2)
-         AND (issue.run_id = $2 OR issue.quest_identity_id IN (
-           SELECT listed.quest_identity_id FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = $2))
-       ORDER BY issue.started_at, issue.issue_id`, [accountId, runId]),
-  ])
-  return course && { ...course, steps, found: steps.filter(step => step.state === 'approved'), skipped: steps.filter(step => step.state === 'skipped').length }
+  const [course, { rows: [walked] }] = await Promise.all([publicCourse(runId), readNamed<{ client: string | null; steps: Step[] }>(
+    `SELECT (SELECT personal.origin_client FROM personal_courses personal WHERE personal.run_id = $2 AND personal.account_id = $1) AS client,
+       coalesce((SELECT json_agg(json_build_object('issueId', issue.issue_id, 'place', place.name,
+           'state', CASE WHEN issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at < statement_timestamp() THEN 'expired' ELSE issue.state END,
+           'seconds', extract(epoch FROM receipt.accepted_at - issue.started_at)::integer, 'photoId', file.file_id) ORDER BY issue.started_at, issue.issue_id)
+         FROM quest_issues issue
+         JOIN quest_definitions definition USING (definition_id)
+         JOIN place_versions place USING (place_version_id)
+         LEFT JOIN LATERAL (SELECT submission_id, accepted_at FROM quest_submissions WHERE issue_id = issue.issue_id
+           ORDER BY attempt_no DESC LIMIT 1) receipt ON TRUE
+         LEFT JOIN evidence_files file ON file.submission_id = receipt.submission_id AND file.inspection_state = 'ready'
+         WHERE issue.participation_id = participant.participation_id AND issue.program_id = participant.program_id
+           AND (issue.run_id = $2 OR issue.quest_identity_id IN (
+             SELECT listed.quest_identity_id FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = $2))), '[]') AS steps
+     FROM program_participations participant
+     WHERE participant.account_id = $1 AND participant.program_id = (SELECT program_id FROM course_runs WHERE run_id = $2)`, [accountId, runId])])
+  if (!course || !walked) return undefined
+  const { steps } = walked
+  return { title: course.title, places: course.places, paused: course.paused, steps, personal: walked.client === null ? undefined : { client: walked.client },
+    found: steps.filter(step => step.state === 'approved'), skipped: steps.filter(step => step.state === 'skipped').length }
 }
 
 export type FoundPlace = { issueId: string; place: string; photoId: string | null }
@@ -68,24 +81,10 @@ export async function missionPlace(issueId: string) {
   return row?.id
 }
 
-/** Courses in which every mission has been given out and no missed one can be taken again. */
-export async function walkedCourses(accountId: string) {
-  const { rows } = await readNamed<{ id: string }>(
-    `SELECT course.run_id AS id FROM program_participations participant JOIN course_runs course USING (program_id)
-     WHERE participant.account_id = $1 AND NOT EXISTS (
-       SELECT 1 FROM course_slots slot JOIN quest_definitions listed USING (definition_id) WHERE slot.run_id = course.run_id AND NOT EXISTS (
-         SELECT 1 FROM quest_issues issue WHERE issue.participation_id = participant.participation_id
-           AND issue.quest_identity_id = listed.quest_identity_id AND NOT quest_retry_left(issue, statement_timestamp())))`, [accountId])
-  return rows.map(row => row.id)
-}
-
 /** For the link preview. Courses outside open programs stay unnamed. */
 export async function sharedCourse(runId: string) {
-  const [course] = await rowsFor<{ title: string; places: number }>(null,
-    `SELECT coalesce(draft.title, program.name) AS title, (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
-     FROM course_runs course JOIN programs program USING (program_id) LEFT JOIN quest_course_drafts draft ON draft.published_run_id = course.run_id
-     WHERE course.run_id = $1 AND program.open_join`, [runId])
-  return course
+  const course = await publicCourse(runId)
+  return course?.open && course.title !== null ? { title: course.title, places: course.places } : undefined
 }
 
 /** The open edition that replaced this one, so old links and bookmarks still lead to the course. */
@@ -100,9 +99,9 @@ export async function currentEdition(runId: string) {
   return row?.id
 }
 
-/** The photo point behind an offer, so the participant can see how far it is before the clock starts. */
+/** The photo point behind an offer, so the participant can see how far it is before the clock starts. The same for everyone who is offered it. */
 export async function offeredSpot(action: string, place: string) {
-  const { rows: [spot] } = await db().query<Spot>(
+  const [spot] = await rowsFor<Spot>(null,
     `SELECT entry.latitude, entry.longitude
      FROM place_versions version
      JOIN places ON places.current_public_version_id = version.place_version_id
