@@ -36,25 +36,28 @@ export function shopSignUV(index) {
   return [[1, bottom], [0, bottom], [0, top], [1, top]];
 }
 
-/** Rain streaks, stains wider than a window and the grain of the pour on the terminal's concrete, whose photograph repeats every 5 m. */
-function weathered(material, detail) {
+/** Rain streaks, stains wider than a window and the grain of the pour on the terminal's concrete. The photograph repeats every 5 m and its
+ * veins read as marble, so only a quarter of its variation is kept over the painted colour `paint`. */
+function weathered(material, detail, paint) {
   if (!detail) return material;
   material.userData.extraTextures = [detail];
   material.customProgramCacheKey = () => 'terminal-weathered';
   material.onBeforeCompile = shader => {
     shader.uniforms.wallDetail = { value: detail };
-    shader.fragmentShader = 'uniform sampler2D wallDetail;\n' + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    shader.uniforms.paint = { value: new THREE.Color(paint) };
+    shader.fragmentShader = 'uniform sampler2D wallDetail; uniform vec3 paint;\n' + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.rgb = mix(paint, diffuseColor.rgb, .25);
       vec2 wallAt = vMapUv * 5.;
       float runs = smoothstep(.52, .86, texture2D(wallDetail, vec2(wallAt.x / 1.9, wallAt.y / 47.)).g);
       float blot = smoothstep(.30, .75, texture2D(wallDetail, wallAt / vec2(17., 11.)).b);
-      diffuseColor.rgb *= mix(.84, 1.06, blot) * (1. - .2 * runs) * (.92 + .16 * texture2D(wallDetail, wallAt / .6).r);`);
+      diffuseColor.rgb *= mix(.86, 1.05, blot) * (1. - .22 * runs) * (.94 + .12 * texture2D(wallDetail, wallAt / .6).r);`);
   };
   return material;
 }
 
 export function terminalMaterials({ concrete, detail }) {
   return {
-    slab: weathered(standard('Terminal concrete', { map: concrete, color: onConcrete('#b3b2ab'), roughness: .9 }), detail),
+    slab: weathered(standard('Terminal concrete', { map: concrete, color: onConcrete('#b3b2ab'), roughness: .9 }), detail, '#b3b2ab'),
     roof: standard('Terminal roof', { map: concrete, color: onConcrete('#63717b'), roughness: .88 }),
     liner: standard('Terminal fascia', { color: '#8d989e', roughness: .57, metalness: .23 }),
     glass: standard('Terminal curtain wall', { color: '#5588a5', roughness: .24,
@@ -63,7 +66,10 @@ export function terminalMaterials({ concrete, detail }) {
       metalness: .29, emissive: '#9b8054', emissiveIntensity: 0 }),
     frame: standard('Terminal frames', { color: '#2b424f', roughness: .52, metalness: .27 }),
     louver: standard('Terminal louvers', { color: '#756857', roughness: .65, metalness: .20 }),
-    white: weathered(standard('Terminal light trim', { map: concrete, color: onConcrete('#bebeb4'), roughness: .66 }), detail),
+    white: weathered(standard('Terminal light trim', { map: concrete, color: onConcrete('#bebeb4'), roughness: .66 }), detail, '#bebeb4'),
+    // The rear windows: tinted glass that shows the sky, with blinds behind some panes.
+    pane: standard('Terminal rear glass', { color: '#ffffff', vertexColors: true, roughness: .08, metalness: .55 }),
+    joint: standard('Terminal panel joints', { color: '#77766f', roughness: .92 }),
     board: standard('Terminal dark sign band', { color: '#25333a', roughness: .83 }),
     yellow: standard('Terminal yellow backing', { color: '#e0a91d', roughness: .63 }),
     southSign: sign('Terminal south sign', 'emart', '#e9ad22', '#3b3526', '700 108px sans-serif'),

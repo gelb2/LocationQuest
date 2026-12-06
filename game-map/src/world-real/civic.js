@@ -199,12 +199,13 @@ function facade(parts, glassy, { width, height, floors, look }, door, windows = 
 
 /** A coach. Its nose is at [x, z] and its body runs back along z, or along x when `turn` is a right angle. The door is on its right. */
 function coach(parts, x, z, tone, turn = 0) {
-  const long = 11.2, c = Math.cos(turn), s = Math.sin(turn), at = (u, y, w) => [x + u * c + w * s, y, z + w * c - u * s], angle = { turn: [0, turn, 0] }, glass = { soft: .03, rough: .08, metal: .6, ...angle };
+  const long = 11.2, c = Math.cos(turn), s = Math.sin(turn), at = (u, y, w) => [x + u * c + w * s, y, z + w * c - u * s], angle = { turn: [0, turn, 0] }, glass = { soft: .03, rough: .06, metal: .7, ...angle };
   parts.box([2.48, 2.6, long], at(0, 1.66, long / 2), '#eceeec', { soft: .2, rough: .35, metal: .2, ...angle }).box([2.5, .34, long - .5], at(0, 1.18, long / 2), tone, { soft: .03, ...painted, ...angle });
-  parts.box([2.51, .95, long - 2.2], at(0, 2.36, long / 2 + .7), '#1a2125', { ...glass, glow: -.5 }).box([2.3, 1.42, .08], at(0, 2.2, -.01), '#1a2125', glass);
+  // Tinted windows that show the sky and the yard, not black panels.
+  parts.box([2.51, .95, long - 2.2], at(0, 2.36, long / 2 + .7), '#5d7380', glass).box([2.3, 1.42, .08], at(0, 2.2, -.01), '#5d7380', glass);
   parts.box([1.5, .24, .06], at(0, 3.1, -.03), '#262321', { glow: -1, ...angle }).box([2.4, .32, .16], at(0, .6, -.03), '#2b2e31', { soft: .04, ...angle });
   for (const side of [-.92, .92]) parts.box([.36, .13, .05], at(side, .98, -.04), '#f2f0e6', { glow: 3, ...angle });
-  parts.box([.04, 2.05, 1.05], at(1.25, 1.42, 1.25), '#1a2125', glass);
+  parts.box([.04, 2.05, 1.05], at(1.25, 1.42, 1.25), '#5d7380', glass);
   const wheel = new THREE.CylinderGeometry(.5, .5, .3, 14).rotateZ(Math.PI / 2).rotateY(turn);
   for (const w of [2.4, long - 2.7]) for (const side of [-1, 1]) parts.add(wheel, at(side * 1.1, .5, w), '#151617', { rough: .9 });
 }
