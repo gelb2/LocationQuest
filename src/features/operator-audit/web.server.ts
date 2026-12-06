@@ -5,7 +5,7 @@ import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
 
 export const auditKinds = {
-  all: '전체', account: '운영자 계정', role: '권한', enrollment: '인증 앱', place: '장소 발급', course: '코스 발급', publish: '코스 게시', archive: '초안 폐기',
+  all: '전체', account: '운영자 계정', role: '권한', enrollment: '인증 앱(12월 6일 전)', place: '장소 발급', course: '코스 발급', publish: '코스 게시', archive: '초안 폐기',
   photo: '사진 판정', report: '장소 제보·수정 검수', candidate: '장소 후보 판정', feature: '장소 특징 현장 확인', access: '화면 열기', failure: '로그인 실패',
 } as const
 export type AuditKind = keyof typeof auditKinds

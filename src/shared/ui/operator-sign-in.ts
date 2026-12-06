@@ -1,8 +1,9 @@
-// An operator request answered 401 (no operator sign-in) or 403 OPERATOR_AUTH_REQUIRED (the authenticator code is older than 30 minutes)
-// cannot succeed by pressing again. The operator site's sign-in asks for the code and comes back to the screen open now.
+// An operator request answered 401 cannot succeed by pressing again: there is no operator sign-in, or the 12-hour sign-in ended. The
+// operator site's sign-in asks for the username and password and comes back to the screen open now. 403 OPERATOR_AUTH_REQUIRED was the
+// 30-minute authenticator window, not asked for since 2026-12-06; it is still read here in case the step is turned back on.
 // [최고관리자 계정](../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
 
-/** The sign-in that returns to this screen after the code. */
+/** The sign-in that returns to this screen after the username and password. */
 export const operatorSignInHref = () => '/admin/login?next=' + encodeURIComponent(location.pathname + location.search)
 
 /** True for an answer that needs the operator to sign in again. */
