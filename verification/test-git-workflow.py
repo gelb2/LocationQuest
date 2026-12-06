@@ -64,7 +64,7 @@ def verify(repo):
     git("add", "--", str(handbook))
     git("commit", "-m", "Hidden PRD link", rejected="WORKFLOW-CANON")
     assert git("rev-parse", "HEAD") == passing
-    handbook.write_text("# 후보 안내\n\n[최상위 기획 정본](../PRD.md)\n")
+    handbook.write_text("# 후보 안내\n\n[안내](../CANONICAL.md#문서-등급) · [최상위 기획 정본](../PRD.md)\n")
     git("add", "--", str(handbook))
     git("commit", "-m", "Document linked to the PRD")
     passing = git("rev-parse", "HEAD")

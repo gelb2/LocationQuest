@@ -17,7 +17,7 @@
 | GameDevResearch `ff3ee8a`의 harbor-scene | Blender GLB, Three.js 카메라·조명·부두 장면과 이동 시뮬레이션을 확인했다. 현재 소스는 수면 정점·노멀을 매 프레임 갱신한다. | 로더·카메라·작은 장면을 검증하는 방법을 참고한다. 정적 평면으로 좌표와 가림을 먼저 확인한 뒤, 채택 비교에서는 수면 재질·움직임과 조명을 적용한 대표 장면을 시험한다. [시제품 코드](../references/GameDevResearch/prototypes/harbor-scene/src/main.ts) |
 | GameDevResearch의 Sakura Crossing·OPEN CRAB | Sakura 연구는 건물·소품 재사용과 고정 카메라 비교, 이동 미검증과 종료 경로의 정리 누락을 기록했다. OPEN CRAB 연구에는 데스크톱 캡처에서 그림자·후처리를 포함한 프레임당 평균 1,670회 그리기 호출이 남아 있다. | 같은 카메라에서 측정하고 재진입 시 렌더러·재질·텍스처가 회수되는지 확인한다. 조명·그림자·후처리와 움직임은 완성도 개선과 비용을 한 항목씩 대조한다. [Sakura 연구](../references/GameDevResearch/research/analysis/sakura-crossing-20261114.md) · [OPEN CRAB 연구](../references/GameDevResearch/research/analysis/open-crab-graphics-20261109.md) |
 
-harbor-scene의 기존 `npm run check`를 다시 실행해 TypeScript 검사와 시뮬레이션 4개 검사를 통과했다. 이번 재실행은 브라우저나 휴대폰 프레임 측정까지 포함하지 않는다. 기존 게임의 그림·레벨·화면 배치는 가져오지 않고 LocationQuest의 지도와 UI는 새로 설계한다. [프로젝트별 확인 범위](../PROJECT-REVIEW.md)
+harbor-scene의 기존 `npm run check`를 다시 실행해 TypeScript 검사와 시뮬레이션 4개 검사를 통과했다. 이번 재실행은 브라우저나 휴대폰 프레임 측정까지 포함하지 않는다. 기존 게임의 그림·레벨·화면 배치는 가져오지 않고 LocationQuest의 지도와 UI는 새로 설계한다. [프로젝트별 확인 범위](../records/PROJECT-REVIEW-20261202.md)
 
 참가자와 운영자의 화면 배치·토큰·그래픽은 [시각 디자인 정본](../VISUAL-DESIGN-CANON.md)을 따른다.
 
