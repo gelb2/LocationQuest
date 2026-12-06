@@ -2,16 +2,20 @@ import { courseNotes } from './course-notes'
 import { courseFacts, factLabels } from './course-facts'
 import { approvalRadius } from './distance'
 import { Icon } from '@/shared/ui/Icon'
+import { FactList, type FactLabels } from './fact-list'
 import { stillFile } from './place-still'
 
 /** Length, time and difficulty from the shared course facts. Courses made in the operator screens only have a place count. */
 export function CourseFacts({ title, places }: { title: string | null; places: number }) {
-  const facts = courseFacts(title, places), label = factLabels(facts)
-  if (facts.minutes === undefined) return <ul className="facts"><li><Icon name="place" />장소 {places}곳</li></ul>
-  return <ul className="facts">
-    <li><Icon name="place" /><span className="sr">장소 </span>{places}곳</li><li><Icon name="walk" /><span className="sr">거리 </span>{label.distance}</li>
-    <li><Icon name="clock" /><span className="sr">예상 시간 </span>{label.time}</li><li><Icon name="hill" /><span className="sr">난이도 </span>{label.level}</li>
-  </ul>
+  return <FactList places={places} label={cardFacts(title, places)} />
+}
+
+/** The labels of a course card, or nothing for a course without recorded facts. */
+export function cardFacts(title: string | null, places: number): FactLabels | undefined {
+  const facts = courseFacts(title, places)
+  if (facts.minutes === undefined) return undefined
+  const { distance, time, level } = factLabels(facts)
+  return { distance, time, level }
 }
 
 /** The course map with its numbered photo points, 1200 by 630, made by db/places/build_share.mjs. */
