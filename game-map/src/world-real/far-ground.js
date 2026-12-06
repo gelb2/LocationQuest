@@ -1,0 +1,199 @@
+// 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
+import * as THREE from 'three';
+import { fetchChecked, readJson } from '../mapped/load-scene.js';
+import { detailLayer } from './detail-range.js';
+
+// One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
+const cells = 96, sink = 1.5;
+// Boxes stand within this many metres of the aim; a new set is picked when the aim moves a step.
+const boxReach = 2600, boxStep = 240;
+
+/** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
+ * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
+export async function loadFarGround(base, origin, { signal, anisotropy = 4, detail, fetcher = fetch } = {}) {
+  const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
+  const { size, pitch } = meta.heights, count = meta.boxes?.count;
+  if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
+  const [bytes, picture, boxBytes] = await Promise.all([
+    fetchChecked(base + 'far/' + meta.heights.file, fetcher, signal, size * size * 2),
+    fetchChecked(base + 'far/' + meta.picture.file, fetcher, signal, 8_000_000).then(data => createImageBitmap(new Blob([data], { type: 'image/webp' }))),
+    fetchChecked(base + 'far/' + meta.boxes.file, fetcher, signal, count * 9),
+  ]);
+  if (bytes.byteLength !== size * size * 2 || boxBytes.byteLength !== count * 9) throw new Error('먼 땅 자료의 크기가 다릅니다.');
+  const raw = new Uint16Array(bytes.slice().buffer), heights = new Float32Array(size * size);
+  for (let i = 0; i < raw.length; i++) heights[i] = raw[i] / 10;
+  return makeFarGround(meta, heights, picture, readBoxes(boxBytes, count), origin, { anisotropy, detail });
+}
+
+/** The boxes' planes as boxes-<hash>.bin holds them. */
+export function readBoxes(bytes, count) {
+  const at = bytes.slice().buffer;
+  return { count, x: new Uint16Array(at, 0, count), z: new Uint16Array(at, count * 2, count), width: new Uint8Array(at, count * 4, count),
+    depth: new Uint8Array(at, count * 5, count), turn: new Uint8Array(at, count * 6, count), height: new Uint8Array(at, count * 7, count), roof: new Uint8Array(at, count * 8, count) };
+}
+
+// Wall and roof tones of far buildings, as the tiles' facades and roofs read from above.
+const walls = ['#d9d6cf', '#cfc9bd', '#e4e2dc', '#bfc3c4', '#d3c7b4'].map(hex => new THREE.Color(hex));
+const roofs = ['#c6c4bd', '#c6c4bd', '#b9b8b2', '#7fa38b', '#7b98ab'].map(hex => new THREE.Color(hex)), pitched = new THREE.Color('#8b6d5c');
+
+const heightAt = `
+  uniform highp sampler2D farHeights;
+  uniform vec2 farFirst;
+  uniform float farPitch, farSize;
+  float farHeight(ivec2 node) { return texelFetch(farHeights, clamp(node, ivec2(0), ivec2(int(farSize) - 1)), 0).r; }
+  float farGround(vec2 at) {
+    vec2 grid = (at - farFirst) / farPitch, part = fract(grid);
+    ivec2 node = ivec2(floor(grid));
+    return mix(mix(farHeight(node), farHeight(node + ivec2(1, 0)), part.x), mix(farHeight(node + ivec2(0, 1)), farHeight(node + ivec2(1, 1)), part.x), part.y);
+  }`;
+
+export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail } = {}) {
+  const { size, pitch } = meta.heights;
+  const field = new THREE.DataTexture(heights, size, size, THREE.RedFormat, THREE.FloatType);
+  field.needsUpdate = true;
+  const map = new THREE.Texture(picture);
+  Object.assign(map, { colorSpace: THREE.SRGBColorSpace, flipY: false, anisotropy, needsUpdate: true });
+  // Scene x and z of the first height and of the picture's north-west corner.
+  const first = new THREE.Vector2(meta.west - east0 + pitch / 2, north0 - meta.north + pitch / 2);
+  const corner = new THREE.Vector2(meta.west - east0, north0 - meta.north);
+  const uniforms = {
+    farHeights: { value: field }, farFirst: { value: first }, farCorner: { value: corner }, farSpan: { value: meta.span },
+    farPitch: { value: pitch }, farSize: { value: size }, farAim: { value: new THREE.Vector2() }, farInner: { value: 800 }, farDetail: { value: detail },
+  };
+  const material = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
+  material.customProgramCacheKey = () => 'far-ground';
+  material.userData.uniforms = uniforms;
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = `
+      ${heightAt}
+      uniform vec2 farCorner;
+      uniform float farSpan;
+      varying vec2 farWorld;
+      varying float farOutside;
+    ` + shader.vertexShader.replace('#include <beginnormal_vertex>', `
+      farWorld = (modelMatrix * vec4(position, 1.)).xz;
+      vec2 farGrid = (farWorld - farFirst) / farPitch;
+      ivec2 farNode = ivec2(round(farGrid));
+      farOutside = any(lessThan(farGrid, vec2(0.))) || any(greaterThan(farGrid, vec2(farSize - 1.))) ? 1. : 0.;
+      float farHere = farHeight(farNode);
+      vec3 objectNormal = normalize(vec3(farHeight(farNode - ivec2(1, 0)) - farHeight(farNode + ivec2(1, 0)), 2. * farPitch,
+        farHeight(farNode - ivec2(0, 1)) - farHeight(farNode + ivec2(0, 1))));
+      vMapUv = (farWorld - farCorner) / farSpan;
+    `).replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, farHere - ${sink.toFixed(1)}, position.z);`);
+    shader.fragmentShader = `
+      uniform vec2 farAim;
+      uniform float farInner;
+      uniform sampler2D farDetail;
+      varying vec2 farWorld;
+      varying float farOutside;
+    ` + shader.fragmentShader.replace('void main() {', `void main() {
+      // Inside the built tiles their own ground is drawn.
+      if (farOutside > .5 || distance(farWorld, farAim) < farInner) discard;`).replace('#include <map_fragment>', `#include <map_fragment>
+      // The picture's pixels are 18.75 m; the ground's own grain breaks them up.
+      // The picture is drawn as the tiles' ground reads from above; their own shading of plots and joints takes this much off it.
+      diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);`);
+  };
+  const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geometry, material);
+  Object.assign(mesh, { frustumCulled: false, name: 'Far ground' });
+  // The river's mirror leaves out this layer.
+  mesh.layers.set(detailLayer);
+
+  // A box for each building past the tiles: top and four sides, one draw for all of them.
+  const shape = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), kept = [0, 1, 2, 4, 5];
+  const box = new THREE.InstancedBufferGeometry();
+  for (const name of ['position', 'normal']) box.setAttribute(name, shape.attributes[name]);
+  box.setIndex(kept.flatMap(group => [...shape.index.array.slice(group * 6, group * 6 + 6)]));
+  shape.dispose();
+  const step = meta.span / 65535;
+  let room = 0, placed = new THREE.Vector2(Infinity, Infinity);
+  function grow(need) {
+    room = Math.max(4096, 2 ** Math.ceil(Math.log2(need)));
+    box.setAttribute('farBox', new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4));
+    box.setAttribute('farSide', new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2));
+    box.setAttribute('farWall', new THREE.InstancedBufferAttribute(new Float32Array(room * 3), 3));
+    box.setAttribute('farRoof', new THREE.InstancedBufferAttribute(new Float32Array(room * 3), 3));
+  }
+  // The boxes sorted into squares of `bucket` metres once, so picking reads only the squares near the aim.
+  const bucket = 480, across = Math.ceil(meta.span / bucket), buckets = Array.from({ length: across * across }, () => []);
+  for (let i = 0; i < boxes.count; i++) buckets[Math.min(across - 1, Math.floor(boxes.z[i] * step / bucket)) * across + Math.min(across - 1, Math.floor(boxes.x[i] * step / bucket))].push(i);
+  /** Puts the boxes within boxReach of `target` into the drawn set. */
+  function pick(target) {
+    placed.set(target.x, target.z);
+    const found = [], [c0, c1, r0, r1] = [target.x - corner.x - boxReach, target.x - corner.x + boxReach, target.z - corner.y - boxReach, target.z - corner.y + boxReach]
+      .map(value => Math.max(0, Math.min(across - 1, Math.floor(value / bucket))));
+    for (let row = r0; row <= r1; row++) for (let column = c0; column <= c1; column++) for (const i of buckets[row * across + column]) {
+      if (Math.hypot(corner.x + boxes.x[i] * step - target.x, corner.y + boxes.z[i] * step - target.z) < boxReach) found.push(i);
+    }
+    if (found.length > room) grow(found.length);
+    const { farBox, farSide, farWall, farRoof } = box.attributes;
+    found.forEach((i, at) => {
+      const own = farBox.array, side = farSide.array;
+      own[at * 4] = corner.x + boxes.x[i] * step;
+      own[at * 4 + 1] = corner.y + boxes.z[i] * step;
+      own[at * 4 + 2] = boxes.turn[i] * Math.PI / 256;
+      own[at * 4 + 3] = boxes.height[i] / 2;
+      side[at * 2] = boxes.width[i] / 2;
+      side[at * 2 + 1] = boxes.depth[i] / 2;
+      walls[i % walls.length].toArray(farWall.array, at * 3);
+      (boxes.roof[i] ? pitched : roofs[(i * 7) % roofs.length]).toArray(farRoof.array, at * 3);
+    });
+    for (const attribute of [farBox, farSide, farWall, farRoof]) attribute.needsUpdate = true;
+    box.instanceCount = found.length;
+  }
+  grow(4096);
+  box.instanceCount = 0;
+  const boxMaterial = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 });
+  boxMaterial.customProgramCacheKey = () => 'far-boxes';
+  boxMaterial.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = `
+      ${heightAt}
+      uniform vec2 farAim;
+      uniform float farInner;
+      attribute vec4 farBox;
+      attribute vec2 farSide;
+      attribute vec3 farWall, farRoof;
+      varying vec3 farTint;
+    ` + shader.vertexShader.replace('#include <beginnormal_vertex>', `
+      // The rectangle's width runs at farBox.z from east towards north; the scene's z runs south.
+      vec3 farAlong = vec3(cos(farBox.z), 0., -sin(farBox.z)), farAcross = vec3(sin(farBox.z), 0., cos(farBox.z));
+      vec3 objectNormal = normal.x * farAlong + normal.y * vec3(0., 1., 0.) + normal.z * farAcross;
+      // Walls without their windows read lighter than the tiles' facades, so they are toned down.
+      farTint = normal.y > .5 ? farRoof * .85 : farWall * (.60 + .12 * fract(farBox.x * .137 + farBox.y * .071));
+    `).replace('#include <begin_vertex>', `
+      vec3 transformed = vec3(farBox.x, farGround(farBox.xy) - 2., farBox.y) + position.x * farSide.x * farAlong + position.z * farSide.y * farAcross
+        + vec3(0., position.y * (farBox.w + 2.), 0.);
+    `).replace('#include <project_vertex>', `#include <project_vertex>
+      // Buildings inside the built tiles are the tiles' own.
+      if (distance(farBox.xy, farAim) < farInner) gl_Position = vec4(0., 0., 2., 1.);`);
+    shader.fragmentShader = 'varying vec3 farTint;\n' + shader.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= farTint;');
+  };
+  const buildings = new THREE.Mesh(box, boxMaterial);
+  Object.assign(buildings, { frustumCulled: false, name: 'Far buildings' });
+  buildings.layers.set(detailLayer);
+  // The boxes stand in scene metres; the grid moves under them.
+  const group = new THREE.Group();
+  group.add(mesh, buildings);
+  group.visible = false;
+
+  return {
+    mesh: group,
+    /** Reach of the grid from where the camera looks. */
+    reach: cells * pitch / 2,
+    /** Shown from above only, past `inner` metres of the aim; the grid's nodes stay on the heights' nodes. */
+    update(camera, target, inner) {
+      group.visible = !camera.isPerspectiveCamera;
+      if (!group.visible) return;
+      mesh.position.set(first.x + Math.round((target.x - first.x) / pitch) * pitch, 0, first.y + Math.round((target.z - first.y) / pitch) * pitch);
+      if (Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep) pick(target);
+      uniforms.farAim.value.set(target.x, target.z);
+      uniforms.farInner.value = inner;
+    },
+    dispose() {
+      for (const item of [geometry, material, box, boxMaterial, field, map]) item.dispose();
+      picture.close?.();
+    },
+  };
+}

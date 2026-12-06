@@ -15,6 +15,8 @@ export function waterFragment(reflection) {
       uniform float timeAt,fogDistance,detailScale;
       uniform vec4 rapids[${rapidCount}];
       uniform sampler2D tDiffuse,detailNormals,bedColor,materialLayers;
+      uniform vec3 drawAim;
+      uniform float drawEnd;
 
       vec2 waves(vec2 at, float perPixel) {
         vec2 long_ = texture2D(detailNormals, at / 43.).rg * 2. - 1.;
@@ -23,6 +25,8 @@ export function waterFragment(reflection) {
         return long_ * .11 * (1. - smoothstep(3., 14., perPixel)) + chop * .17 * (1. - smoothstep(.5, 3., perPixel)) + fine * .15 * (1. - smoothstep(.08, .7, perPixel));
       }
       void main(){
+        // Past the end of what is drawn the far ground shows the water.
+        if (distance(point.xz, drawAim.xz) > drawEnd) discard;
         vec2 position = point.xz, run = normalize(stream + vec2(1e-4));
         vec3 eye = cameraPosition - point;
         float distanceToEye = length(eye) / detailScale;

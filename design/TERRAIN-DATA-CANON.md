@@ -147,6 +147,7 @@ flowchart LR
 | 성문 4곳, 한남루, 청량당, 침괘정 | 외곽. 성문 네 곳의 홍예 높이와 너비는 [광주시 남한산성 안내](https://www.gjcity.go.kr/tour/contents.do?mId=0101010100). 벽돌 여장, 흰 마루, 현판 글자는 [남문](https://commons.wikimedia.org/wiki/File:Namhansanseong_South.jpg), [동문](https://commons.wikimedia.org/wiki/File:Namhansanseong_eastgate.jpg), [서문](https://commons.wikimedia.org/wiki/File:남한산성_서문_(2).jpg), [한남루](https://commons.wikimedia.org/wiki/File:한남루_(2).jpg) 사진. 침괘정의 높은 마루와 청록색 문은 [국가유산청 사진](https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=21,00050000,31) | 돌의 크기, 문루의 칸과 높이, 깃발, 침괘정의 칸 수. 북문은 현판을 확인하지 못해 달지 않았다 |
 | 현충탑, 청석공원, 태전 한아람공원 | 이름, 위치, 가까운 길 | 탑과 표지석의 모양 |
 | 사람과 차 | — | 사람과 차의 수·모양·움직임, 세워 둔 차와 전조등. 실제 교통량이 아니다. 촬영 지점의 사람 수는 아침 70%, 노을 60%, 밤 30%로 줄고 적어도 한 명 남는다 |
+| 먼 땅 | 조각의 고도 격자, 조각 밖은 Copernicus GLO-30. ESA WorldCover 2021의 피복 구분. 조각의 물·잔디밭·도로면·주차장·건물 외곽과 높이 | 피복과 지물마다의 색, 숲의 덩어리 무늬, 높은 건물 둘레의 그늘, 그림을 받는 지면의 밝기(0.62배). 건물마다 외곽을 감싸는 가장 작은 직사각형 상자와 벽·지붕 색 |
 | 빛 | 광주의 지금 시각에서 계산한 해의 높이로 아침·한낮·노을·밤을 고른다 | 시각마다의 빛 색, 하늘, 안개 |
 
 ## 어떤 자료를 우선하는가
@@ -155,7 +156,7 @@ flowchart LR
 | --- | --- |
 | 교량·자전거도로·가로수·공원 시설 | 경기도 광주시가 공개한 공간정보와 현장 확인을 쓴다. 교량 위치가 확인돼도 상판 높이·형식·보행 허용은 별도 확인한다. 자전거도로 데이터에서 보행 가능 여부를 추정하지 않는다. 광주시의 [공간시설 목록](https://www.data.go.kr/data/15123012/fileData.do)은 위치 형상이 없어 폴리곤으로 변환하지 않는다. |
 | 하천구역 | 법적 범위와 교차 확인에 쓴다. 실제 수면은 관측된 수체 폴리곤을 별도로 받는다. 하천구역 전체를 물로 칠하지 않는다. [국토교통부 경안천 고시](https://www.molit.go.kr/srocm/USR/BORD0201/m_13077/DTL.jsp?id=scmo0401&idx=15538&mode=view) |
-| 고도 | 구역의 지면은 광주시 등고선으로 만든다. Copernicus GLO-30은 건물·수목 높이가 섞인 표면 모형이라 수면 기준 높이에만 쓴다. 제방·물높이·상판 측량값으로 취급하지 않는다. [Copernicus 자료 범위](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) |
+| 고도 | 구역의 지면은 광주시 등고선으로 만든다. Copernicus GLO-30은 건물·수목 높이가 섞인 표면 모형이라 수면 기준 높이와 조각 밖의 [먼 땅](#먼-땅)에만 쓴다. 제방·물높이·상판 측량값으로 취급하지 않는다. [Copernicus 자료 범위](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) |
 | 건물·도로·수체 | 재사용 가능한 공공 벡터 원본을 우선한다. 건물은 GIS건물통합정보이고 OpenStreetMap은 대장에 없는 최근 건물을 보충하며 그 자리의 이전 건물은 뺀다. 공공 자료가 비면 공개 지도의 수체·길·건물 형상을 쓰고 출처를 구분한다. |
 | 위치 대조와 길 찾기 | 카카오맵·네이버맵은 공급사가 제공하는 화면과 허용된 공식 SDK·링크로 위치를 대조한다. 재가공하는 지형의 원본은 가공·재사용 조건이 확인된 공개 파일이나 API를 쓴다. [카카오맵 API 이용 범위](https://devtalk.kakao.com/t/faq-api/125610) · [네이버 클라우드 Maps 안내](https://guide.ncloud-docs.com/docs/application-maps-start-vpc) |
 
@@ -185,6 +186,16 @@ ESA WorldCover의 10m 토지 피복은 구역 전체의 숲 위치와 잔디·�
 - **동네 이름.** 빌드는 목록 옆에 `areas.json`을 둔다. 조각을 8×8칸(120m)으로 나눠 칸 가운데가 코스 구역의 틀(`geodata/regions.json`, 앞의 것이 먼저) 안이면 그 구역 이름, 광주시 행정동 16개의 경계 안이면 그 행정동, 어느 행정동에도 들지 않으면 빈 이름을 적는다. 경계는 원자료 폴더의 `admin/HangJeongDong_ver20261001.geojson`(통계청 SGIS 행정동 경계를 vuski/admdongkor가 가공한 2026-10-01 판)에서 시군구 코드 41610의 행을 읽는다. 2026-12-06까지는 상가정보에서 가장 가까운 상가의 행정동을 썼고, 행정동 경계로 바꾸자 35,584칸 가운데 1,818칸(5.1%)의 이름이 바뀌었다. 가장 많이 바뀐 것은 산과 호숫가의 퇴촌면 → 남종면 196칸, 남한산성면 → 퇴촌면 148칸, 곤지암읍 → 퇴촌면 138칸이다. 광주시 경계(OpenStreetMap 관계 2409170, 430.12㎢)와 행정동 16개의 합(428.53㎢)은 2.93㎢와 1.34㎢씩 어긋나고 대부분 팔당호와 강가다. 칸마다 이름 번호 한 글자(0-9a-z)이고 광주시 전체 41.9KB다. 조각을 다시 만들지 않고 `--areas`로 다시 쓰며, 그때 경계 파일의 SHA-256을 [기록](../game-map/geodata/tiles.json)의 원자료에 더한다. 3D 지도의 위쪽 이름이 이것을 읽는다. [Python](../game-map/tools/geography/tile_areas.py) · [지도](../game-map/src/mapped/tile-index.js)
 - **만들기.** `build_tiles.py <원자료 폴더> --day <날짜> --output <새 폴더>`는 코스 17개 구역과 그 둘레 800m에 닿는 조각을, `--all`은 광주시 경계에 닿는 모든 조각과 코스 조각을 만든다. 경계는 원자료 폴더의 `city-boundary.osm`(OpenStreetMap 관계 2409170을 길과 점까지 받은 것)에서 읽는다. 원자료 폴더의 `osm/<조각 ID>.osm.gz`가 조각의 OpenStreetMap 추출본이고 `--fetch`가 없는 것을 받는다. 옆의 `.url`에 받은 주소와 날짜를 적는다. 원자료 폴더는 팀 보관 도구가 지우는 리포트 폴더(`log-*`, `runs`) 밖에 둔다. 결과를 `game-map/public/tiles`로 옮긴 뒤 [기록](../game-map/geodata/tiles.json)에 원자료와 추출본의 해시를 남긴다.
 - **메모리.** 빌드는 다른 세션과 함께 쓰는 맥에서 합계 8GB를 넘지 않는다. 작업자는 기본 2개이고 조각 8개마다 새 프로세스로 바뀐다. 건물과 상가는 끝나는 자식 프로세스 하나가 조각별 파일로 나누고, 작업자는 자기 조각 파일만 읽는다. 조각을 끝내면 바로 디스크에 쓰고 부모는 고도 격자만 들고 있다. 작업자마다 1초마다 물리 메모리(phys_footprint)를 재서 3,000MB(`--limit`)를 넘으면 빌드를 멈춘다. 최근 1분 사이 스왑이 1GB 넘게 늘었거나 memory_pressure의 여유가 20% 밑이면 새 조각을 주지 않고 기다린다(시작 때와 비교하던 판은 2026-12-06 03:56에 스왑이 시작보다 2.7GB 늘어 있는 동안 새 조각을 주지 않고 멈춰 있었다). 대기를 시작하고 끝낼 때 이유와 기다린 시간을 로그에 쓴다. `LQ_PAUSE_WHILE=<파일>=<글자>`를 주면 그 파일이 그 글자를 담는 동안(팀 배포 잠금이 이 역할을 가리키는 동안)도 기다린다. 멈춘 빌드는 `--resume`으로 같은 출력 폴더에서 이어 간다. 조각마다 끝나면 고도 격자를 옆에 두었다가 빌드가 끝날 때 지운다. 압축 파일 안의 shapefile은 파일마다 Reader를 프로세스당 하나만 만든다. pyshp 3.1은 Reader의 메서드를 functools.cache로 저장해 만든 Reader와 그 바이트를 놓지 않는다. 조각마다 Reader를 새로 만들던 2026-12-05 빌드는 조각당 약 250MB씩 쌓여 작업자 하나가 15~24GB가 됐고, 작업자 5개가 맥미니(메모리 24GB)를 스왑 75GB까지 몰아 재시작시켰다. 고친 뒤 코스 조각 14개를 작업자 2개로 만들 때 작업자 최고 1,171MB, 스왑 증가 0MB였다. 광주시 전체 556조각(2026-12-06, 작업자 2개)은 22분 13초 걸렸고 작업자 최고 1,196MB, 부모 최고 321MB, 스왑은 4,604MB에서 3,636MB로 줄어 시작보다 늘지 않았다. [압축 shapefile](../game-map/tools/geography/zipped.py) · [기록](../evidence/verification.md#조각-빌드의-메모리--2026-12-06)
+
+## 먼 땅
+
+위에서 본 지도는 다 만든 조각이 닿는 거리(그리는 끝) 너머에 먼 땅을 그린다. 광주시 조각 범위의 가운데를 중심으로 한 변 38.4km(조각 범위 둘레로 동서 3.84km, 남북 4.8km)를 덮는 높이 격자 하나, 그림 하나, 건물 상자 목록 하나다. [만들기](../game-map/tools/geography/build_far_ground.py) · [그리기](../game-map/src/world-real/far-ground.js) · [안개와 그리는 끝](RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
+
+- **높이.** 75m 간격 512×512점이다. 조각이 있는 곳은 조각의 고도 격자, 없는 곳은 Copernicus GLO-30을 쌍선형으로 읽는다. Copernicus는 건물과 숲의 높이가 섞인 표면 모형이라 광주시 밖의 먼 산과 도시에만 쓴다. 점의 34.8%가 조각에서 왔다. 파일은 데시미터 단위 uint16(512KB)이다.
+- **그림.** 2048×2048(한 칸 18.75m)이다. 4096×4096으로 칠해 2×2를 평균한다. ESA WorldCover 2021 N36E126 타일에서 이 범위의 창을 잘라 쓴다(원자료 폴더 `far/`에 받은 주소, 창, SHA-256). 피복 위에 조각의 물, 잔디밭(`park`·`pitch`·`garden`·`green`, 피복이 나무인 곳은 빼고), 도로면, 주차장, 지붕을 칠한다. 숲(`wood`)은 조각이 나무를 심는 피복의 나무 칸을 그대로 둔다. 높은 건물 둘레의 땅은 높이를 18m 폭으로 흐린 만큼 최대 32% 어둡게 한다. 숲은 30%, 그 밖은 10% 폭의 덩어리 무늬를 고정 씨앗으로 곱한다. WebP 품질 82, 약 1MB다.
+- **건물 상자.** 조각의 건물 67,307채마다 외곽을 감싸는 가장 작은 직사각형의 가운데, 폭, 깊이, 방향과 건물 높이, 경사 지붕 여부를 9바이트로 담는다(605KB).
+- **파일.** `game-map/public/far/`에 `heights-<해시>.bin`, `ground-<해시>.webp`, `boxes-<해시>.bin`, `ground.json`을 둔다. 해시는 SHA-256 앞 12자리다. 지도는 처음 위에서 볼 때 받는다.
+- **만들기.** `build_far_ground.py <WorldCover 창 GeoTIFF> <copernicus.tif>`는 `game-map/public/tiles`의 조각을 읽는다. 조각을 다시 만들면 먼 땅도 다시 만든다. 2026-12-06 맥미니에서 9.7초, 최대 RSS 1,480MB였다.
 
 ## 수집부터 장면까지
 

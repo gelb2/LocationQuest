@@ -137,7 +137,7 @@ const filmShader = `
   uniform vec3 eye, sun, sunMist, mistColor, hazeColor;
   uniform vec2 airTexel, reach;
   uniform vec3 aim, forward;
-  uniform float hazeFar, glowAmount;
+  uniform float hazeFar, glowAmount, farEnd;
   uniform bool overview, mirrors;
 
   #ifdef EDGES
@@ -193,6 +193,9 @@ const filmShader = `
     // A face cut at the end of what is drawn reads deeper than it is. From above, its depth would move it towards the middle,
     // so the point where the sight line meets the ground where the camera looks counts too.
     if (overview) haze = max(haze, smoothstep(reach.x, reach.y, length(hit.xz + forward.xz * (aim.y - hit.y) / forward.y - aim.xz)));
+    // From above with the far ground past the tiles, the air thickens towards the far side of the picture as towards a horizon,
+    // and covers the ground only where the far ground ends.
+    if (overview && farEnd > 0.) haze = max(1. - exp(-pow(max(0., dot(hit - aim, forward) + 200.) / hazeFar, 1.5)), smoothstep(farEnd * .75, farEnd, fromAim));
     if (depth == 1.) haze = overview || ray.y < 0. ? 1. : 0.;
     if (overview) {
       scene = mix(scene, hazeColor, haze);
@@ -255,7 +258,7 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
   const filmPass = pass(filmShader, {
     ...shared, picture: value(picture.texture), air: value(air.texture), glow: value(glow.texture),
     mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
-    airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), mirrors: value(false),
+    airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), farEnd: value(0), mirrors: value(false),
   }, { toneMapped: true });
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   let wet = false, plain = false, part = 2;
@@ -307,6 +310,8 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
       f.glowAmount.value = own.glow;
     },
     reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
+    /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
+    far(end) { filmPass.uniforms.farEnd.value = end; },
     render(scene, camera, seconds, target) {
       filmPass.uniforms.aim.value.copy(target);
       camera.getWorldDirection(filmPass.uniforms.forward.value);
