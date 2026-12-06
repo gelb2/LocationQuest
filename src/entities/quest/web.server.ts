@@ -7,7 +7,7 @@ export { participantRecord, questRanking, type ParticipantRecord, type RankingEn
 export { courseRace, enterRace, type Runner } from './server/race-repository'
 export { placeOutcomes, type PlaceOutcome } from './server/place-outcomes-repository'
 export { placeSkips, skipReason, type PlaceSkips } from './server/skip-repository'
-export { joinOpenProgram, mcpCourses, nextMission, placeAreas, placesIn, type McpCourse } from './server/mcp-course-repository'
+export { joinOpenProgram, mcpCourses, nextMission, placeAreas, placesIn, publicPlaceIdsByName, type McpCourse } from './server/mcp-course-repository'
 export { createPersonalCourse, personalCourses, personalLimits, PersonalRefusal, type PersonalMeasure, type PersonalPlan } from './server/personal-course'
 export { operatorAreas, operatorFeatures, operatorPlaces, operatorTemplates, type OperatorPlace } from './server/mcp-operator-repository'
 export { DraftRefusal, previewMcpDraft, saveMcpDraft, type DraftPlan, type DraftRefusalCode, type DraftStop } from './server/course/mcp-draft'

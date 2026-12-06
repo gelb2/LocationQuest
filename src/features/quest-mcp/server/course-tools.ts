@@ -5,7 +5,7 @@ import { courseFacts, coursePath, factLabels, themeCounts, themes } from '@/enti
 import { courseNotes, courseRegions } from '@/entities/quest/course-notes'
 import { gameMapAt } from '@/entities/quest/game-map'
 import {
-  createPersonalCourse, joinOpenProgram, mcpCourses, nextMission, personalLimits, PersonalRefusal, placeAreas, placesIn,
+  createPersonalCourse, joinOpenProgram, mcpCourses, nextMission, personalLimits, PersonalRefusal, placeAreas, placesIn, publicPlaceIdsByName,
   type McpCourse, type PersonalMeasure,
 } from '@/entities/quest/web.server'
 import type { TokenActor } from './authorization'
@@ -61,8 +61,13 @@ export const failed = (code: string, text: string, extra: Record<string, unknown
   ({ isError: true, structuredContent: { code, ...extra }, content: [{ type: 'text' as const, text: opened(text, extra.url) }] })
 /** For ChatGPT: the OAuth scopes each tool needs, as the challenge would name them. */
 export const secured = (...scopes: string[]) => ({ securitySchemes: [{ type: 'oauth2', scopes }] })
+/**
+ * A tool's answer: a short text ending with the address to open, and the same values as JSON in a second text block. MCP asks for the
+ * serialized structured content in text too, and Claude hands the model the text only: without it the IDs never reached the model
+ * (2026-12-07 iPhone Claude test: create_personal_course got place names).
+ */
 export const answered = <T extends Record<string, unknown>>(value: T, text: string) =>
-  ({ structuredContent: value, content: [{ type: 'text' as const, text: opened(clip(text, 3400), value.url) }] })
+  ({ structuredContent: value, content: [{ type: 'text' as const, text: opened(clip(text, 3400), value.url) }, { type: 'text' as const, text: JSON.stringify(value) }] })
 
 async function oneCourse(accountId: string, id: string) {
   const [course] = await mcpCourses(accountId, id)
@@ -118,7 +123,7 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
       && (!level || course.level === level) && (untimed === undefined || course.untimed === untimed)
       && (!theme || (course.themes[theme] ?? 0) > 0)).slice(0, 10)
     return answered({ courses: found, url: home }, found.length
-      ? found.map(course => [course.name, course.places + '곳', course.distance, course.time, course.level, course.url].filter(Boolean).join(' · ')).join('\n')
+      ? found.map(course => [course.name, course.places + '곳', course.distance, course.time, course.level, 'courseId ' + course.id, course.url].filter(Boolean).join(' · ')).join('\n')
       : '조건에 맞는 코스가 없습니다. 게임에서 코스를 고르세요.')
   })
 
@@ -223,17 +228,19 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
       return { ...place, name: clip(place.name, 120), kind: clip(place.kind, 40), ...(path && { mapUrl: origin + path }) }
     })
     return answered({ areaCode, places, url: home },
-      places.length ? places.map(place => [`${place.name} (${place.kind})`, place.mapUrl].filter(Boolean).join(' · ')).join('\n') : '공개 장소가 없습니다.')
+      places.length ? places.map(place => [`${place.name} (${place.kind})`, 'placeId ' + place.id,
+        place.features.length ? 'featureId ' + place.features.map(feature => `${feature.value}=${feature.id}`).join(', ') : '', place.mapUrl].filter(Boolean).join(' · ')).join('\n')
+        : '공개 장소가 없습니다.')
   })
 
   server.registerTool('create_personal_course', {
     title: '개인 코스 만들기',
     description: `고른 공개 장소와 순서로 본인만 보는 코스를 만듭니다. 장소 ${personalLimits.fewest}~${personalLimits.most}곳, 한 지역, 버스 정류장은 절반까지, `
       + `걷는 거리 ${personalLimits.shortest}~${personalLimits.longest}m. 거리와 제한 시간은 서버가 계산합니다. 공개 순위·동네 도장·겨루기에는 들어가지 않습니다. `
-      + 'find_places가 돌려준 장소·특징 ID만 쓰세요. 답의 url은 만든 코스 화면입니다.' + showLink,
+      + 'placeId에는 find_places가 준 장소 id(UUID)를 씁니다. 장소 이름을 보내면 같은 이름의 공개 장소가 하나일 때만 그 장소로 바꿉니다. 답의 url은 만든 코스 화면입니다.' + showLink,
     _meta: secured('quest:read', 'course:personal'),
     inputSchema: z.strictObject({
-      stops: z.array(z.strictObject({ placeId: uuid, featureId: uuid.optional() })).min(1).max(30),
+      stops: z.array(z.strictObject({ placeId: z.string().trim().min(1).max(120), featureId: uuid.optional() })).min(1).max(30),
       maxMinutes: z.number().int().min(15).max(240).optional(),
     }),
     outputSchema: z.strictObject({
@@ -242,7 +249,16 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
       limitsMinutes: z.array(z.number().int()).max(30).optional(),
     }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, async plan => {
+  }, async input => {
+    // An app that sent place names gets the public place of that name when exactly one carries it; otherwise it is told to look first.
+    const names = input.stops.map(stop => stop.placeId).filter(value => !uuid.safeParse(value).success)
+    const byName = names.length ? await publicPlaceIdsByName(names) : new Map<string, string>()
+    const unknown = names.filter(name => !byName.has(name))
+    if (unknown.length) {
+      return failed('UNKNOWN_PLACE', 'find_places로 장소를 먼저 찾아 그 placeId(UUID)를 보내세요. 이름이 같은 공개 장소가 없거나 여럿입니다.',
+        { rejected: { placeIds: unknown }, url: home })
+    }
+    const plan = { ...input, stops: input.stops.map(stop => ({ ...stop, placeId: byName.get(stop.placeId) ?? stop.placeId })) }
     try {
       const made = await createPersonalCourse(accountId, client, plan, measure)
       const url = origin + coursePath(made.runId)

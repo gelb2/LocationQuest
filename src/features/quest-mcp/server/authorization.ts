@@ -215,7 +215,14 @@ export async function answerAuthorization(config: McpConfig, request: Authorizat
   allow: boolean, granted?: string[]) {
   const url = new URL(request.redirectUri), accountId = actor.accountId
   const operator = request.resource === config.operatorResource, asked = request.scope.split(' ')
-  const scope = operator || !granted ? request.scope : participantScope([questReadScope, ...granted.filter(part => asked.includes(part))].join(' '))
+  // Approving again adds to what this app already holds on this account (a step-up asks only for the new scope; the 2026-12-07 iPhone
+  // Claude test lost quest:join this way). The participant ends a permission by disconnecting the app.
+  const { rows: [held] } = operator ? { rows: [] } : await db().query<{ scope: string }>(
+    `SELECT scope FROM mcp_grants WHERE account_id = $1 AND client_id = $2 AND resource = $3 AND revoked_at IS NULL
+       AND (expires_at IS NULL OR expires_at > clock_timestamp()) ORDER BY created_at DESC LIMIT 1`, [accountId, request.clientId, request.resource])
+  const kept = held?.scope.split(' ') ?? []
+  const chosen = operator || !granted ? asked : [questReadScope, ...granted.filter(part => asked.includes(part))]
+  const scope = operator ? request.scope : participantScope([...new Set([...chosen, ...kept])].join(' '))
   if (!scope) throw new HttpError(400, 'INVALID_SCOPE')
   if (allow && operator && !actor.operatorVerified) throw new HttpError(403, 'OPERATOR_AUTH_REQUIRED')
   if (allow && operator && !await operatorReady(accountId)) throw new HttpError(403, 'QUEST_OPERATOR_REQUIRED')

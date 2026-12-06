@@ -66,6 +66,20 @@ export async function placeAreas() {
   return rows
 }
 
+/**
+ * Public places with a checked entrance by exact name, for an AI app that sent names instead of IDs. A name more than one such place
+ * carries maps to nothing, so a guess is never made.
+ */
+export async function publicPlaceIdsByName(names: string[]) {
+  const { rows } = await db().query<{ name: string; ids: string[] }>(
+    `SELECT version.name, array_agg(place.place_id) AS ids
+     FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+     WHERE place.status = 'active' AND version.name = ANY($1::text[]) AND EXISTS (SELECT 1 FROM place_entrance_versions entrance
+       WHERE entrance.place_version_id = version.place_version_id AND entrance.verified_at <= statement_timestamp())
+     GROUP BY version.name`, [names])
+  return new Map(rows.filter(row => row.ids.length === 1).map(row => [row.name, row.ids[0]]))
+}
+
 /** Public places of an area with a checked entrance, and their features a place admin confirmed on site. */
 export async function placesIn(areaCode: string, kind: string | null) {
   const { rows } = await db().query<{ id: string; name: string; kind: string; latitude: number; longitude: number;
