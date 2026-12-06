@@ -25,6 +25,13 @@
 - 사용자가 작업을 여러 에이전트로 나누라고 하면 [조정자 안내](.agents/team/COORDINATOR.md), [병렬 작업 지침](.agents/team/BRIEF.md)과 `lq-server`·`lq-product`·`lq-graphics` 에이전트를 쓴다.
 - 기존 원본, 조사 근거, 미커밋 작업과 데이터를 보존한다.
 
+## Mac Storage Guardian 정리 대상 신고
+
+- 프로젝트와 작업 폴더에서 실제로 있는 경로를 확인한다. `~/Library/Application Support/MacStorageGuardian/owner-answers/LocationQuest.json`에 UTF-8 JSON으로 기록한다. 산출물의 위치나 용도가 바뀌면 같은 파일을 갱신한다.
+- JSON에는 `project`, `root`, `delete`, `keep`, `hidden_folders`, `public_folders`를 넣는다. `root`와 폴더 목록에는 절대 경로를 쓴다. `delete`에는 경로, 유형, 다시 만드는 방법, 최소 보존 일수, 삭제해도 되는 이유를 적는다. `keep`에는 경로와 보존 이유를 적는다. 파일 크기는 256KB 이하다.
+- Guardian은 주간·월간 정리에서 신고한 항목을 휴지통 없이 지운다. Git이 무시하는 경로 중 다시 만들 수 있고 개발이나 배포에 필요 없는 항목을 신고한다. 최소 보존 일수는 3일 이상으로 적는다. 보존 신고는 삭제 신고보다 우선한다.
+- 지도 원천 자료(`game-map/.terrain-cache`), Git 훅에 필요한 의존성, 배포 입력, 인증 설정, 시험 증거는 보존한다. 이름에 `cache`, `build` 또는 `node_modules`가 있더라도 실제 용도를 확인한다.
+
 <!-- lubyanka-managed -->
 ## 루비얀카
 작업 지시와 [PRD](PRD.md), 관련 하위 정본, [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [실행 정답지](lubyanka-oracle.json)를 먼저 읽는다. [실행 절차](LUBYANKA-ORACLE.md)에서 계획 검사, 기능·통합 후보 판정과 결과 기록 방법을 확인한다.
