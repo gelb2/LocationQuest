@@ -74,7 +74,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         <h1>{courseName(first)}</h1>
         {quests.length > 0 && <p className="state">오늘의 코스</p>}
         <CourseFacts title={first.title} places={first.places} />
-        <JoinButton programId={first.programId} runId={first.id} />
+        <JoinButton programId={first.programId} runId={first.id} guest={!actor} />
       </>}
       {!mission && !course && !first && <h1>LocationQuest</h1>}
       {!quests.length && <HowTo title={first?.title} />}
@@ -90,7 +90,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {quests.length > 0 && <InstallButton />}
       <nav className="links" aria-label="다른 화면">
         {actor && <Link href="/places/report">장소 제보</Link>}
-        {!actor && hosted && <Link href="/account">로그인</Link>}
+        {!actor && hosted && <Link href="/login">로그인</Link>}
       </nav>
       {!actor && webSignInConfig() && hosted && destination && <form method="post" action={'/api/session/start?next=' + encodeURIComponent(destination)}>
         <button className="secondary" type="submit">SNS로 로그인하고 이어가기</button>

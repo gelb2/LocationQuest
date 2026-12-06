@@ -28,7 +28,7 @@ function policyFor(scripts: string, operator: boolean) {
 
 // Pages rendered for each request. Any other path that reaches the proxy gets the not-found page, made ahead like the visitor home.
 // The router matches the path as it comes: an escaped letter (`/%72anking`) or `/index` is not found either.
-const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|runs\/|quests\/|places\/report$|check$|admin(?:\/|$))/u
+const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|login$|signup$|runs\/|quests\/|places\/report$|check$|admin(?:\/|$))/u
 
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl

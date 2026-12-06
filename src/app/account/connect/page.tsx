@@ -52,7 +52,7 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
       <ConnectAnswer query={query} scopes={asked} />
       <p>{operator ? '게시, 사진 판정, 권한 변경은 운영 화면에서만 합니다.' : '미션 수락과 사진 제출은 게임에서만 합니다.'} 연결은 내 기록에서 끊습니다.</p>
     </> : actor ? <>
-      <p role="status">휴대폰 게임에서 닉네임을 먼저 등록한 뒤 연결하세요. 등록했으면 그 닉네임으로 로그인합니다.</p>
+      <p role="status">휴대폰 게임에서 먼저 회원가입한 뒤 연결하세요. 가입했으면 그 닉네임으로 로그인합니다.</p>
       {signIn}
     </> : <>
       <p>게임 기록이 있는 계정으로 로그인한 뒤 연결합니다.</p>

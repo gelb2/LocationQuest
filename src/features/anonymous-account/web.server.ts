@@ -53,6 +53,37 @@ export async function registerNickname(accountId: string, input: Record<string, 
   return { recoveryCode: code }
 }
 
+/**
+ * Sign-up with a nickname and a password typed twice (사용자 지시 2026-12-07: 닉네임 / 암호 / 암호재입력 -> 무조건 가입). A participant who
+ * already played without signing up keeps that record under the new nickname. Without one, the account and its nickname are made together,
+ * so a nickname already in use leaves nothing behind. [익명 계정](../../../WEB-ARCHITECTURE-CANON.md#익명-계정)
+ */
+export async function signUp(accountId: string | undefined, input: Record<string, unknown>) {
+  const nickname = nicknameInput(input.nickname)
+  const plain = passwordInput(input.password)
+  if (input.passwordAgain !== plain) throw new HttpError(400, 'PASSWORD_MISMATCH')
+  if (accountId) return registerNickname(accountId, input)
+  const password = await hashPassword(plain), code = recoveryCode()
+  const client = await db().connect()
+  let created: string | undefined
+  try {
+    await client.query('BEGIN')
+    const { rows: [account] } = await client.query<{ id: string }>('SELECT create_anonymous_account() AS id')
+    const { rows: [row] } = await client.query<{ outcome: string }>('SELECT register_nickname($1, $2, $3, $4) AS outcome',
+      [account.id, nickname, password, recoveryDigest(code)])
+    if (row.outcome === 'saved') created = account.id
+    await client.query(created ? 'COMMIT' : 'ROLLBACK')
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined)
+    throw error
+  } finally {
+    client.release()
+  }
+  if (!created) throw new HttpError(409, 'NICKNAME_TAKEN')
+  if (!await establishWebSession('anonymous', created)) throw new Error('Session was not created')
+  return { recoveryCode: code }
+}
+
 export async function logIn(input: Record<string, unknown>) {
   const nickname = nicknameInput(input.nickname)
   const password = passwordInput(input.password)
