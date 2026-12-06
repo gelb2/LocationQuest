@@ -1,4 +1,4 @@
-import { cameraProblem, openBackCamera, photoFrom } from '@/entities/evidence/camera'
+import { cameraTrouble, openBackCamera, photoFrom } from '@/entities/evidence/camera'
 import { distanceLabel, metersBetween, type Spot } from '@/entities/quest/distance'
 import { browserName } from '@/shared/browser-name'
 import { tooMany } from '@/shared/ui/too-many'
@@ -41,7 +41,7 @@ export async function checkCamera(video: HTMLVideoElement): Promise<{ finding: F
       next: !back ? '맨 아래 사진에 휴대폰 뒤쪽이 찍혔는지 확인하세요.' : large ? undefined : '사진이 작아 표지판 글자가 흐릴 수 있습니다. ' + otherBrowser,
     } }
   } catch (error) {
-    return { finding: { name: '카메라', result: '문제', found: '열리지 않음', next: cameraProblem(error) } }
+    return { finding: { name: '카메라', result: '문제', found: '열리지 않음', next: await cameraTrouble(error) } }
   } finally {
     stop()
     video.srcObject = null
