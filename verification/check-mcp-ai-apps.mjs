@@ -217,6 +217,11 @@ note('토큰을 주소에', (await fetch(`${mcp.href}?access_token=${token}`, { 
   headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' } })).status);
 note('운영 리소스에 참가자 토큰', (await fetch(origin + '/mcp/operator', { method: 'POST', body: JSON.stringify(listTools),
   headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: 'Bearer ' + token } })).status);
+// offline_access (a refresh token, which every grant gets) is taken and dropped, not refused as an unknown scope.
+const withOffline = new URL(claude.asked); withOffline.searchParams.set('scope', 'quest:read offline_access');
+const offline = await approve(withOffline.href);
+assert.deepEqual([offline.status, offline.facts.scopes], [200, ['quest:read']]);
+note('scope에 offline_access', { status: offline.status, scopes: offline.facts.scopes });
 const resourceUpper = await approve(claude.asked.href.replace(encodeURIComponent(mcp.href), encodeURIComponent(mcp.href.replace('http://127.0.0.1', 'HTTP://127.0.0.1'))));
 note('resource 스킴 대문자', resourceUpper.status);
 
