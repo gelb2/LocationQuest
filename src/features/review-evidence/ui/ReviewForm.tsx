@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { decisions, saveDecision, usualReason, type Decision } from './decision'
+import { decisions, saveDecision, signingIn, SigningInAgain, usualReason, type Decision } from './decision'
 
 /** Saving opens the next photo. */
 export function ReviewForm({ id, version, valid, next }: { id: string; version: number; valid: boolean; next: string }) {
@@ -20,8 +20,8 @@ export function ReviewForm({ id, version, valid, next }: { id: string; version: 
       if (await saveDecision({ id, version }, decision, reason)) router.push(next)
       else setMessage('접수 상태가 바뀌었습니다. 다시 확인하세요.')
       router.refresh()
-    } catch {
-      setMessage('판정을 저장하지 못했습니다. 다시 누르세요.')
+    } catch (error) {
+      setMessage(error instanceof SigningInAgain ? signingIn : '판정을 저장하지 못했습니다. 다시 누르세요.')
     } finally {
       setBusy(false)
     }
