@@ -167,7 +167,7 @@ DB 함수의 역할 확인은 그대로 둬서 두 겹이다. 화면에서는 �
 
 ### 운영 DB
 
-038은 `account_credentials`에 빈 값 허용 열 두 개와 쌍 검사, 표 `operator_enrollment_audit`, 함수 다섯 개를 더한다. 기존 행을 고치거나 지우지 않는다. 지금 배포된 코드와의 관계는 아래와 같다.
+038은 `account_credentials`에 빈 값 허용 열 두 개와 쌍 검사, 표 `operator_enrollment_audit`, 함수 다섯 개를 더한다. 기존 행을 고치거나 지우지 않는다. 그때 배포돼 있던 코드와 함께 돈 방식:
 
 - 인자 6개 `change_operator_role`은 그대로라 이전 코드의 권한 변경은 돈다. 이전 코드로 역할을 준 미등록 계정은 코드가 없어 새 코드 배포 뒤 최고관리자가 `등록 코드 발급`을 눌러야 한다.
 - 이전 코드가 쓰는 2인자 `enroll_operator_code`는 지우지 않고 `false`만 돌려주게 바꿨다. 038을 적용하고 main을 배포하기 전까지 이전 코드의 첫 등록은 409(`이미 등록한 인증 앱이 있습니다`)로 거절된다. 이미 등록한 운영자의 코드 확인은 그대로다.
@@ -452,3 +452,25 @@ PRD·점검표·인수인계서·정본의 cms 몫 "아직·확인하지 않음�
 - 운영 MCP 승인은 관리자 사이트 [`/admin/connect`](../src/app/admin/%28dash%29/connect/page.tsx)에서 운영자 로그인으로 하고 같은 화면에서 끊는다.
 - 시험: [운영자 계정 시험](../verification/check_operator_accounts.py)을 새로 만들고, 역할별 검사·인수 시험·호스팅 서버·OIDC·MCP·DB 권한 검사를 운영자 계정으로 바꿨다. 결과와 캡처 경로는 최종 보고에 적는다.
 
+
+## 2026-12-06 정상 동작 분석의 CMS 몫(055 뒤 정리)
+
+조정자가 넘긴 CMS·문서·서버 분석에서 cms 몫 9건과 고객 문서를 고쳤다. PRD LQ-07에 혼자인 최고관리자의 인증 앱 해제 명령과 인증 30분 뒤 요청의 운영 로그인 이동을 더하고, [운영 CMS 정본](../OPERATOR-SECURITY-CANON.md#최고관리자-계정)을 먼저 고쳤다.
+
+| 분석 지적 | 고친 곳 | 확인 |
+| --- | --- | --- |
+| 제보 심사에서 장소 화면으로 갈 때 위치·카메라가 막힘 | 제보 상세의 `장소 관리`를 `<a>`로, 판정 저장 뒤 이동을 `/admin/place-submissions`로 | 브라우저 확인 아래 |
+| 인증 30분 뒤 AI 연결 끊기·CSV가 "다시 누르세요"와 `program.json` | [공용 도우미](../src/shared/ui/operator-sign-in.ts)가 401·403 `OPERATOR_AUTH_REQUIRED`에 `/admin/login?next=<지금 화면>`으로 보낸다. AI 연결 끊기와 [CSV 내려받기](../src/features/manage-operations/ui/ReportDownload.tsx)가 쓴다. 사진 판정 화면(product 몫)은 같은 도우미를 쓰면 된다. | 브라우저 확인 아래 |
+| 운영 점검이 `LOCATIONQUEST_MCP`를 로컬 전용으로 셈 | `LOCATIONQUEST_MCP_`로 시작하는 이름만 센다. 정본 운영 점검 표도 같다. | 인수 시험 11단계에 `LOCATIONQUEST_MCP=on`이 목록에 없고 `LOCATIONQUEST_MCP_ORIGIN`은 있음을 더함 |
+| 초안 저장 뒤 `보완할 것`이 저장 전 판본 기준 | 저장 성공 뒤 `router.refresh()` | 브라우저 확인 아래 |
+| 인증 앱 해제 성공 문구가 양식과 함께 사라짐 | 문구를 양식 밖에 두고 해제 뒤에도 남김 | 브라우저 확인 아래 |
+| 055가 옮긴 `reward_admin`을 철회할 수 없음 | 마이그레이션 056의 `change_operator_account_role`이 철회만은 모든 역할 이름을 받는다. 계정 화면에 `reward_admin(예전 역할)`과 철회 선택지 | 역할별 검사: 보이고, 부여 400, 철회 200과 기록 |
+| `op-<8자리>` 이름이 겹치면 055 롤백 | 운영은 적용을 마쳐 055는 고치지 않았다. 정본에 [055 이전 백업 복원 때의 충돌 확인](../OPERATOR-SECURITY-CANON.md#055-이전-백업을-복원할-때) 조회와 처리 | 마이그레이션 시험: 충돌로 055가 멈추고, 정본의 조회가 그 계정을 찾고, 역할을 지우면 들어감 |
+| 기록에서 예전 참가자 계정과 새 운영자 계정이 같은 이름 | 056의 `account_name`이 참가자 계정을 `참가자 <닉네임>`으로 | 마이그레이션 시험: `참가자 OldBoss`·`oldboss` |
+| 혼자인 최고관리자의 인증 앱 해제가 기록 없는 SQL | 056의 `remove_operator_authenticator`와 [명령](../scripts/reset-operator-authenticator.mjs). 웹 실행 역할은 실행할 수 없다. | 역할별 검사: 사용법·없는 아이디·등록 없음 거절, 해제 뒤 판본+1·세션 0·기록(담당 없음, 사유)·다른 역할 그대로 |
+
+문서: 인수인계서(지금 상태, 준비물, 배포와 되돌리기, 사고 연락, 운영 백업 실행 기록, `op-` 계정), 납품 점검표(새 로그인 경로, 명령, 이전 시 상태), 운영자 안내서(최고관리자 두 명, `op-` 계정, 예전 역할, 혼자인 최고관리자 명령, 30분 뒤 요청, 제보 심사), 정본(OIDC 문장 두 곳, PostgreSQL 문서 링크 18판), [Candidate 비교](../research/OPERATOR-CMS-REVIEW.md)에 12-06 결정을 적었다.
+
+브라우저 확인(2026-12-06, 일회용 DB와 로컬 운영 빌드, Playwright Chromium 1280px): 제보 상세는 문서 정책이 위치·카메라 `false`였고 `장소 관리`를 누르자 `/admin/places`가 새 문서(내비게이션 항목이 `/admin/places`)로 열려 둘 다 `true`가 됐다. 반려 판정을 저장하자 `/admin/place-submissions`로 돌아왔다. `course-ops`의 인증을 31분 전으로 돌린 뒤 `끊기`를 누르자 `/admin/login?next=%2Fadmin%2Fconnect`로 갔고, 코드를 넣자 `/admin/connect`로 돌아와 `끊기`가 `Claude 연결을 끊었습니다.`로 끝났다. 게시자의 `CSV 내려받기`도 `/admin/login?next=%2Fadmin%2Freports`를 거쳐 돌아온 뒤 `program-report-2026-11-07-2026-12-06.csv`를 받았다. 빈 초안은 `보완할 것 1개 · 미션을 1개 이상 넣으세요.`였고 미션 하나를 넣어 저장하자 새로고침 없이 `게시 준비 완료 · 저장한 판본 2`와 저장 이력 판본 2가 나왔다. 인증 앱 해제 뒤 양식은 사라지고(0개) 문구는 남았다(1개). 가로 넘침은 모두 0px였다.
+
+1차 묶음 검사: `npx tsc`, `check:fsd`, `check:docs`, 마이그레이션 시험 2.2초, `workflow:db` 통과, 빌드(최대 RSS 670MB)와 `LOCATIONQUEST_TEST_BROWSER=1 npm run check:web` 374초 통과(최대 RSS 660MB).

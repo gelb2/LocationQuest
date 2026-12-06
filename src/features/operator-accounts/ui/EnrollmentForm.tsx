@@ -13,7 +13,10 @@ const errors: Record<string, string> = {
   OPERATOR_AUTH_REQUIRED: '운영 로그인을 다시 하세요.',
 }
 
-/** Removes another operator's authenticator with a reason. They register a new one after the password at their next sign-in. */
+/**
+ * Removes another operator's authenticator with a reason. They register a new one after the password at their next sign-in.
+ * The form shows only while an authenticator is registered; the result stays under it after the page reads the account again.
+ */
 export function EnrollmentForm({ account }: { account: OperatorAccount }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
@@ -43,9 +46,11 @@ export function EnrollmentForm({ account }: { account: OperatorAccount }) {
     }
   })
 
-  return <form ref={element} className="review-form operator-form" {...form}>
-    <label>해제 사유<textarea name="reason" required maxLength={300} rows={2} /></label>
-    <button type="submit" disabled={busy}>{busy ? '저장 확인 중' : '인증 앱 등록 해제'}</button>
+  return <>
+    {account.enrolled && <form ref={element} className="review-form operator-form" {...form}>
+      <label>해제 사유<textarea name="reason" required maxLength={300} rows={2} /></label>
+      <button type="submit" disabled={busy}>{busy ? '저장 확인 중' : '인증 앱 등록 해제'}</button>
+    </form>}
     {message && <p role="status">{message}</p>}
-  </form>
+  </>
 }

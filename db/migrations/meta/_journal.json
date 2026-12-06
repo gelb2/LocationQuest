@@ -386,6 +386,13 @@
       "when": 1796556854909,
       "tag": "055_separate_operator_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796564537105,
+      "tag": "056_operator_account_followups",
+      "breakpoints": true
     }
   ]
 }

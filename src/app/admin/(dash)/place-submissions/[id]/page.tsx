@@ -1,4 +1,3 @@
-import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { PlaceSummary, ReviewPlaceForm, placeOperationLabel, placeStateLabel } from '@/features/manage-places'
 import { editablePlace, readPlaceSubmission } from '@/features/manage-places/web.server'
@@ -17,7 +16,8 @@ export default async function ReviewPlace({ params }: { params: Promise<{ id: st
   }
   const { operation, details } = report.proposal
   return <section className="sheet operator-sheet">
-    <nav aria-label="운영 경로"><Link href="/admin/places">장소 관리</Link></nav>
+    {/* The place screens get the camera and location as a whole page: a link there opens a new document. */}
+    <nav aria-label="운영 경로"><a href="/admin/places">장소 관리</a></nav>
     <h1>{placeOperationLabel[operation]} 제보</h1>
     <div className="quest-workspace">
       <section>

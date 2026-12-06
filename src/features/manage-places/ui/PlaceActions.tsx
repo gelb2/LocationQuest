@@ -64,7 +64,7 @@ export function ClosePlaceForm({ target, publish, next }: { target: PlaceTarget;
 }
 
 export function ReviewPlaceForm({ submissionId }: { submissionId: string }) {
-  const { busy, message, run } = useAction('/admin/places')
+  const { busy, message, run } = useAction('/admin/place-submissions')
   return <form className="review-form operator-form" onSubmit={event => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
