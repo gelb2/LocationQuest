@@ -9,6 +9,19 @@ export function challenge(config: McpConfig, error?: 'insufficient_scope' | 'inv
     description ? `error_description="${description.replace(/["\\]/gu, '')}"` : ''].filter(Boolean).join(', ')
 }
 
+/**
+ * GET on an MCP address. A browser that opens it (HTML, not an event stream) goes to the guide screen: an empty 405 made iPhone Safari
+ * save a 0 KB file named "mcp". Anything else is 405 with a JSON-RPC error; the tools need no GET stream.
+ */
+export function mcpGet(config: McpConfig, request: Request, guide: string) {
+  const accept = request.headers.get('accept') ?? ''
+  if (accept.includes('text/html') && !accept.includes('text/event-stream')) {
+    return new Response(null, { status: 303, headers: { Location: config.origin + guide, 'Cache-Control': 'no-store' } })
+  }
+  return Response.json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Method not allowed: send MCP requests with POST.' } },
+    { status: 405, headers: { Allow: 'POST', 'Cache-Control': 'private, no-store' } })
+}
+
 /** A refusal that names the scope the AI host should ask the participant for (RFC 6750 3.1). */
 export class ScopeNeeded extends HttpError {
   constructor(readonly scope: string) {

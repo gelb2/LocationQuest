@@ -209,6 +209,13 @@ assert.ok(![-32020, -32021, -32022].includes(modern.body.error?.code));
 note('2026-07-28 형식 요청', { status: modern.status, error: modern.body.error?.code });
 note('Accept: application/json 만', (await rpc(token, listTools, { Accept: 'application/json' })).status);
 note('배치', (await rpc(token, [listTools, listTools])).status);
+for (const [path, guide] of [['/mcp', '/account/ai'], ['/mcp/operator', '/admin/connect']]) {
+  const opened = await fetch(origin + path, { redirect: 'manual', headers: { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' } });
+  assert.deepEqual([opened.status, opened.headers.get('location')], [303, origin + guide]);
+  const stream = await fetch(origin + path, { headers: { Accept: 'text/event-stream' } });
+  assert.deepEqual([stream.status, stream.headers.get('content-type')], [405, 'application/json']);
+  note(`브라우저로 연 ${path}`, { html: `${opened.status} ${guide}`, stream: `${stream.status} ${(await stream.json()).error.code}` });
+}
 for (const method of ['GET', 'DELETE']) note(`${method} /mcp`, (await fetch(mcp, { method, headers: { Authorization: 'Bearer ' + token } })).status);
 for (const each of ['https://claude.ai', 'https://claude.com', 'https://chatgpt.com', origin, 'https://outside.invalid']) {
   note(`Origin ${each}`, (await rpc(token, listTools, { Origin: each, 'MCP-Protocol-Version': '2025-11-25' })).status);
