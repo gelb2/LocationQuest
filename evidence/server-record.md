@@ -762,6 +762,7 @@ CSP 좁히기(작업 4)는 하지 않았다. develop에 graphics의 소리 버�
 | 동적 등록에서 `Claude` 이름은 돌아갈 주소가 모두 `claude.ai`여야 했다. Claude 문서는 `claude.com`으로 옮길 수 있다고 적는다. | `claude.ai`·`claude.com` 주소만 적은 `Claude` 등록을 받는다. 연결 화면도 `claude.com`을 아는 앱 주소로 본다. |
 | 없는 도구를 부르면 SDK가 도구 결과(`isError`)로 답했다. 도구 명세는 JSON-RPC 오류 `-32602`다. | 전송 계층이 `-32602`(`Unknown tool: …`)로 바꾼다. |
 | `resource`를 글자 그대로 비교했다. 명세는 스킴·호스트 대문자도 받으라고 한다. | 주소로 읽어 비교한다. `HTTP://127.0.0.1:43910/mcp`로 승인이 됐다. |
+| 승인 요청의 `offline_access`를 모르는 권한으로 보고 `invalid_scope`였다. ChatGPT 도움말은 갱신 토큰을 받으려면 이 값을 보내라고 적는다. | 받고 버린다. 갱신 토큰은 원래 늘 준다. 연결 화면에는 `quest:read`만 보였다. |
 | 클라이언트 문서를 User-Agent 없이 가져왔다. | `LocationQuest-OAuth/1`을 붙인다. 이 맥에서 세 문서 모두 200이었다. Vercel에서 가져오는 것은 운영 로그인 없이 확인할 수 없다. |
 
-[끝까지 시험](../verification/check-mcp-ai-apps.mjs)은 팀 일회용 앱(`LOCATIONQUEST_MCP=on`)에서 공식 SDK 클라이언트 1.32.2로 Claude 웹·앱 문서, Claude 동적 등록, Claude Code 문서(두 루프백 주소), ChatGPT 문서를 각각 연결해 36개 항목을 통과했다. 저장소의 [운영 MCP 검사](../verification/check_mcp_operator.py)도 같은 앱에서 통과했다. 코스 도구 검사와 연결 화면 검사는 전체 웹 시험의 시험 계정(닉네임 계정, 정해진 코스)이 필요해 이 앱에서는 돌리지 않았다.
+[끝까지 시험](../verification/check-mcp-ai-apps.mjs)은 팀 일회용 앱(`LOCATIONQUEST_MCP=on`)에서 공식 SDK 클라이언트 1.32.2로 Claude 웹·앱 문서, Claude 동적 등록, Claude Code 문서(두 루프백 주소), ChatGPT 문서를 각각 연결해 36개 항목(둘째 묶음 뒤 37개)을 통과했다. 첫 묶음은 develop [#381](https://github.com/gelb2/LocationQuest/pull/381)·main [#382](https://github.com/gelb2/LocationQuest/pull/382)로 배포됐고 운영 DB는 60이다. 배포 뒤 운영 `/mcp`에 `Origin: https://claude.ai`·`https://chatgpt.com`을 단 토큰 없는 요청은 401, 바깥 주소는 403이었다. 저장소의 [운영 MCP 검사](../verification/check_mcp_operator.py)도 같은 앱에서 통과했다. 코스 도구 검사와 연결 화면 검사는 전체 웹 시험의 시험 계정(닉네임 계정, 정해진 코스)이 필요해 이 앱에서는 돌리지 않았다.
