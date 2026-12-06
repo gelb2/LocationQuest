@@ -32,8 +32,12 @@ export default {
   env: { LQ_SCHEMA_VERSION: String(schemaVersion), LQ_BUILD: process.env.LQ_BUILD },
   // `/` for a visitor without a session is the page made ahead. The proxy decides and marks the request; before the file routes,
   // or app/page.tsx would answer. [방문자 첫 화면](INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)
+  // `/game-map` is the map's own page, as Vercel's file serving answers it in production; `next start` has no folder index.
   async rewrites() {
-    return { beforeFiles: [{ source: '/', has: [{ type: 'header', key: 'x-lq-visitor-home', value: '(?<edition>[\\w-]{1,64})' }], destination: '/visitor/:edition' }] };
+    return {
+      beforeFiles: [{ source: '/', has: [{ type: 'header', key: 'x-lq-visitor-home', value: '(?<edition>[\\w-]{1,64})' }], destination: '/visitor/:edition' }],
+      afterFiles: [{ source: '/game-map', destination: '/game-map/index.html' }],
+    };
   },
   async headers() {
     return [
