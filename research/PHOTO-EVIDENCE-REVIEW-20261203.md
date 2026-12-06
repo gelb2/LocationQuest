@@ -6,12 +6,12 @@ PRD의 직접 촬영, 서버 마감과 운영자 심사 조건을 유지한다. 
 
 ## 첫 시험에서 적용할 판정
 
-현재 웹 카메라로 직접 촬영해도 제출 JPEG에 EXIF가 없을 수 있다. 이를 정상 동선으로 취급한다. 서버는 접수 트랜잭션의 `accepted_at`으로 마감 준수 여부를 판정한다. 촬영 세션은 계정·퀘스트·파일과 제출 가능 구간을 연결한다. 운영자는 시도에 고정한 장소·입구·대상·행동 조건을 사진에서 확인한다. [시간 제한과 사진 접수](../TIMED-QUEST-EVIDENCE-CANON.md) · [PostgreSQL 시각 함수](https://www.postgresql.org/docs/16/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT)
+웹 카메라로 직접 찍은 제출 JPEG에 EXIF가 없어도 정상 동선으로 취급한다. 서버는 접수 트랜잭션의 `accepted_at`으로 마감 준수 여부를 판정한다. 촬영 세션은 계정·퀘스트·파일과 제출 가능 구간을 연결한다. 운영자는 시도에 고정한 장소·입구·대상·행동 조건을 사진에서 확인한다. [시간 제한과 사진 접수](../TIMED-QUEST-EVIDENCE-CANON.md) · [PostgreSQL 시각 함수](https://www.postgresql.org/docs/16/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT)
 
 | 신호 | 해석과 판정 |
 | --- | --- |
 | EXIF 태그나 파일 위치 없음 | 기기 설정, 공유나 변환, 페이지의 JPEG 인코딩 중 어디서든 빠질 수 있다. 누락으로 표시하고 사진·다른 근거의 심사는 계속한다. [Apple 사진 위치 메타데이터](https://support.apple.com/guide/personal-safety/manage-location-metadata-in-photos-ips0d7a5df82/1.0/web/1.0) · [WHATWG 캔버스 저장](https://html.spec.whatwg.org/multipage/canvas.html#serializing-bitmaps-to-a-file) |
-| EXIF 시간·위치가 있음 | EXIF 촬영 시각과 시간대 오프셋, GPS 날짜·시각을 구분한다. 촬영 기기의 시계가 틀릴 수 있고, 편집이나 변환 중 태그 값도 바뀔 수 있다. 오프셋이 없는 촬영 시각을 임의로 UTC로 바꾸지 않는다. 파일 선택의 `lastModified`는 파일 수정 시각이다. 파일 기록은 서버 시각, 위치 보고, 사진 내용과 대조한다. [CIPA Exif 표준](https://www.cipa.jp/e/std/std-sec.html) · [W3C File API](https://www.w3.org/TR/FileAPI/#file-section) |
+| EXIF 시간·위치가 있음 | EXIF 촬영 시각과 시간대 오프셋, GPS 날짜·시각을 구분한다. 촬영 기기의 시계가 틀리면 촬영 시각도 틀리고, 편집이나 변환이 태그 값을 바꾸기도 한다. 오프셋이 없는 촬영 시각을 임의로 UTC로 바꾸지 않는다. 파일 선택의 `lastModified`는 파일 수정 시각이다. 파일 기록은 서버 시각, 위치 보고, 사진 내용과 대조한다. [CIPA Exif 표준](https://www.cipa.jp/e/std/std-sec.html) · [W3C File API](https://www.w3.org/TR/FileAPI/#file-section) |
 | 위치 권한 거부·시간 초과·높은 오차·사진과 다른 좌표 | 각각 기록한다. 다시 측정하거나 사진과 장소 단서로 심사한다. 다른 출입구, 실내 오차, 변환된 사진의 과거 위치를 확인한다. 의심이 남으면 마감 안에 재촬영을 요청한다. [W3C Geolocation](https://www.w3.org/TR/geolocation/) · [위치 판정 정본](../QUEST-SYSTEM-CANON.md#촬영-반경과-메타데이터) |
 | 바이트 해시가 같음·다름 | 같은 해시는 같은 바이트의 재사용 여부를 확인하는 단서다. 다른 해시의 사진도 같은 픽셀을 담을 수 있다. 원본과 미리보기의 해시는 용도가 다르다. [합성 사진 검사 결과](../evidence/photo-evidence-probe-20261203.json) |
 | 불변 객체의 해시·크기 불일치 또는 디코딩 실패 | 현재 검사 작업의 파일 무결성 오류로 기록한다. 파일을 복구하거나 재촬영을 요청할 사유다. 미션 내용이나 AI 사용에 대한 판정은 운영 심사에서 근거를 남긴다. [검사 작업](../scripts/process-evidence-jobs.mjs) |
@@ -27,7 +27,7 @@ PRD의 직접 촬영, 서버 마감과 운영자 심사 조건을 유지한다. 
 
 ## iOS Safari와 Android Chrome
 
-- **iOS Safari.** 사용자는 Safari에서 사이트 카메라와 위치를 각각 요청·허용·거부할 수 있다. iOS 위치 서비스와 정밀 위치 설정도 영향을 준다. 카메라로 찍은 파일의 위치 태그는 촬영 앱 권한과 공유 설정에 따라 달라질 수 있다. Safari 안에서 카메라, 사진 보관함, 파일 선택기를 거쳐 받은 자료의 형식과 태그는 실제 iPhone에서 비교한다. [Safari 사이트 설정](https://support.apple.com/en-eg/guide/iphone/-iphb01fc3c85/ios) · [iOS 위치 서비스](https://support.apple.com/en-us/102647) · [Apple 사진 위치 메타데이터](https://support.apple.com/guide/personal-safety/manage-location-metadata-in-photos-ips0d7a5df82/1.0/web/1.0)
+- **iOS Safari.** 사용자는 Safari에서 사이트 카메라와 위치를 각각 요청·허용·거부할 수 있다. iOS 위치 서비스와 정밀 위치 설정도 영향을 준다. 카메라로 찍은 파일의 위치 태그는 촬영 앱 권한과 공유 설정에 따라 달라진다. Safari 안에서 카메라, 사진 보관함, 파일 선택기를 거쳐 받은 자료의 형식과 태그는 실제 iPhone에서 비교한다. [Safari 사이트 설정](https://support.apple.com/en-eg/guide/iphone/-iphb01fc3c85/ios) · [iOS 위치 서비스](https://support.apple.com/en-us/102647) · [Apple 사진 위치 메타데이터](https://support.apple.com/guide/personal-safety/manage-location-metadata-in-photos-ips0d7a5df82/1.0/web/1.0)
 - **Android Chrome.** 사이트 카메라·위치 권한과 OS에서 Chrome에 부여한 권한을 각각 확인한다. 사용자는 대략적 위치를 선택할 수 있다. 기기에서 카메라 접근을 끈 상태, 위치만 거부한 상태, 허용 후 앱 복귀를 테스트한다. 여러 제조사의 카메라·사진 선택기가 돌려주는 파일과 메타데이터는 실제 기기에서 비교한다. [Chrome 사이트 권한](https://support.google.com/chrome/answer/114662?co=GENIE.Platform%3DAndroid&hl=en-GB%3B) · [Android 12 권한과 기기 토글](https://developer.android.com/about/versions/12/behavior-changes-all#mic-camera-toggles)
 - **공통.** 웹 위치는 WGS84 좌표, 미터 단위의 보고 정확도, 취득 시각을 준다. GPS 외에 Wi-Fi·이동통신 등 여러 신호를 쓸 수 있다. 높은 정확도 요청은 힌트다. 위치 취득 시각에는 브라우저·기기 시계와 캐시의 영향이 있고 셔터 시각과 별개다. 권한 대화·페이지 비가시 상태의 대기까지 위치 취득 `timeout`이 제한하는 것은 아니므로 앱의 남은 시간을 따로 표시한다. 실제 마감은 계속 DB 시각으로 판정한다. [W3C Geolocation의 정확도와 옵션](https://www.w3.org/TR/geolocation/#positionoptions)
 
