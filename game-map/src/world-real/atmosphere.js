@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 
-// A last grade on top of the tone curve: deeper shadows, a little more colour and cooler darks. It costs no extra pass.
+// A last grade on top of the tone curve: deeper shadows down to black, colour as the scene has it and cooler darks. It costs no extra pass.
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
 vec3 CustomToneMapping(vec3 color) {
   vec3 tone = ACESFilmicToneMapping(color);
-  float light = dot(tone, vec3(.2126, .7152, .0722));
-  tone = mix(vec3(light), tone, 1.10);
   tone = mix(tone, tone * tone * (3. - 2. * tone), .48);
+  tone = max(tone - .005, 0.) / .995;
+  float light = dot(tone, vec3(.2126, .7152, .0722));
   return saturate(tone * mix(vec3(.90, .98, 1.12), vec3(1.03, 1.005, .96), smoothstep(.02, .50, light)));
 }`);
 
