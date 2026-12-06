@@ -5,7 +5,7 @@
 사용자 지시(2026-12-05): DB·서버, 화면·기획·기능, 2D·3D 그래픽 세 세션이 병렬로 일하고 서로 충돌 없이 develop → main → 배포까지 절차대로 진행한다. 지금 실제 이용자는 없다. 사용자는 되묻기, 조기 중단, 남은 일 나열을 매우 싫어한다. 하나씩 고치지 말고 **원천 데이터로 여러 개를 한꺼번에 만들고 한 번에 검증·배포**한다.
 
 ## 작업 폴더
-- 본인 폴더만 수정한다: `~/.locationquest-team/<server|product|graphics|cms>`. 조정자가 기준 폴더에서 `bash .agents/team/setup.sh`로 만든다.
+- 본인 폴더만 수정한다: `<팀 상태 폴더>/wt/<server|product|graphics|cms>`. 브랜치는 `feat/<작업 폴더 이름>-N`이다. [배포 스크립트](ship.sh)는 작업 폴더 이름과 같은 `feat/<이름>-*` 브랜치만 받는다. 조정자가 기준 폴더에서 `LQ_TEAM_DIR=<팀 상태 폴더>/wt bash .agents/team/setup.sh`로 만든다(`LQ_TEAM_DIR`이 없으면 [준비 스크립트](setup.sh)는 `~/.locationquest-team`에 만든다). 팀 상태 폴더는 `LQ_TEAM_STATE`(없으면 `<git 공통 폴더>/team`)다.
 - 기준 폴더 LocationQuest의 원래 저장소 폴더와 다른 세션의 폴더는 읽기만 한다. 다른 저장소는 건드리지 않는다.
 - Bash 작업 위치는 매 호출마다 초기화되므로 명령마다 본인 폴더로 `cd`한다.
 
