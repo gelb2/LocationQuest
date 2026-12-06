@@ -31,7 +31,8 @@ echo '"readyState": "READY"'
 APPLY = """import { appendFileSync } from 'node:fs';
 appendFileSync(process.env.LQ_FAKE_LOG, `apply ${process.argv.slice(2).join(' ')} owner=${process.env.LQ_NEON_DATABASE_URL_UNPOOLED ? 'set' : 'unset'} vercel=${process.env.VERCEL}\\n`);
 if (process.env.LQ_FAKE_MIGRATE !== 'success') { console.error('운영 DB 판본이 1이 아니라 0입니다. 아무것도 바꾸지 않았습니다.'); process.exit(1); }
-console.log('연결: LQ_NEON_DATABASE_URL_UNPOOLED'); console.log('002_more 적용'); console.log('실행 권한 적용');
+console.log('연결: LQ_NEON_DATABASE_URL_UNPOOLED'); console.log('002_more 시험 실행: UPDATE 2행. 행 수: account_roles 3→0. 되돌렸습니다.');
+console.log('002_more 적용'); console.log('실행 권한 적용'); console.log('최고관리자 admin이 있습니다');
 """
 OWNER = "postgresql://owner:not-for-the-log@ep-fixture.example.invalid/neondb"
 
@@ -103,12 +104,30 @@ def check_team_release():
         develop_adds("db/migrations/003_again.sql")
         code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="success")
         assert code == 0 and "production database at 3" in out and "002_more 적용" in out and "main = develop" in out, out
+        # The rehearsal's rows and the `admin` line of the tool reach the release output.
+        assert "002_more 시험 실행: UPDATE 2행. 행 수: account_roles 3→0" in out and "최고관리자 admin이 있습니다" in out, out
         assert calls.index("apply --apply lq_web lq_inspector 2") < calls.index("pr create") < calls.index("vercel deploy"), calls
         assert "not-for-the-log" not in out
         # Changed runtime grants alone also go to the database first.
         develop_adds("db/runtime-grants.sql")
         code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="success")
         assert code == 0 and "apply --apply lq_web lq_inspector 3" in calls and "main = develop" in out, out
+
+        # The CLI uploads this folder. When it is not at main's tree (develop moved on without it), nothing is deployed.
+        other = base / "other"
+        git("clone", "-q", "--branch", "develop", str(base / "origin.git"), str(other), cwd=base)
+        for setting in (("user.name", "fixture"), ("user.email", "fixture@example.invalid"), ("commit.gpgsign", "false")):
+            git("config", "--local", *setting, cwd=other)
+        (other / "src").mkdir(exist_ok=True)
+        (other / "src/elsewhere.ts").write_text("x")
+        git("add", "src/elsewhere.ts", cwd=other)
+        git("commit", "-qm", "elsewhere", cwd=other)
+        git("push", "-q", "origin", "develop", cwd=other)
+        code, out, calls = release()
+        assert code == 1 and "DEPLOY STOPPED: this folder" in out and "vercel deploy" not in calls, out
+        git("merge", "-q", "--ff-only", "origin/develop")
+        code, out, calls = release()
+        assert code == 0 and "main = develop" in out and "vercel deploy --prod --yes" in calls, out
 
         # Python checks run in the main checkout leave bytecode caches, which must not count as changes.
         write("db/places/__pycache__/check.cpython-314.pyc")
@@ -165,7 +184,7 @@ def check_team_release():
         git("worktree", "add", "-q", "-b", "feat/other-1", str(base / "server"), "develop")
         code, out, _ = script("ship.sh", "제목", cwd=base / "server")
         assert code == 1 and "unexpected branch feat/other-1" in out, out
-    print("팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 이 맥에서 vercel env run으로 DB에 먼저 적용(소유자 주소 없음은 보류, 실패는 main 전에 멈추고 주소는 출력하지 않음), __pycache__는 무시, 올릴 크기나 파일 수 초과는 main 전에 멈춤, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
+    print("팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 이 맥에서 vercel env run으로 DB에 먼저 적용(소유자 주소 없음은 보류, 실패는 main 전에 멈추고 주소는 출력하지 않음, 시험 실행 행 수와 admin 줄은 출력에 남음), 기준 폴더가 main의 트리가 아니면 배포 전에 멈춤, __pycache__는 무시, 올릴 크기나 파일 수 초과는 main 전에 멈춤, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
 
 
 if __name__ == "__main__":

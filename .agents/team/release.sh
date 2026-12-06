@@ -38,7 +38,8 @@ if { [ "$APPLIED" != "$LATEST" ] || [ -n "$GRANTS" ]; } && [ "$2" != "$LATEST" ]
   if ! echo "$OUT" | grep -qx 'LQ_MIGRATE_EXIT=0'; then
     echo "MIGRATION FAILED: main and production are unchanged."; echo "$OUT" | grep -v '^LQ_' | tail -8 | cut -c1-300; exit 1
   fi
-  echo "$OUT" | grep -E '^(연결|[0-9]{3}_[a-z0-9_]+ 적용|실행 권한 적용|판본 )' | cut -c1-200
+  # The tool's own lines: the connection, each file's rehearsal (rows it changed, rolled back) and application, the grants, `admin`.
+  echo "$OUT" | grep -E '^(연결|[0-9]{3}_[a-z0-9_]+ (시험 실행|적용)|실행 권한 적용|판본 |최고관리자 )' | cut -c1-600
   echo "production database at $LATEST"
 fi
 if ! git diff --quiet origin/main origin/develop; then
@@ -49,6 +50,11 @@ if ! git diff --quiet origin/main origin/develop; then
   git fetch -q --prune; git fetch origin main:main >/dev/null 2>&1
 fi
 git diff --quiet origin/main origin/develop && echo "main = develop" || { echo "main differs from develop"; exit 1; }
+# The CLI uploads the files of this folder, not main. They must be main's files: this folder's develop at main's tree, nothing changed.
+if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'origin/main^{tree}')" ] || [ -n "$(git status --porcelain)" ]; then
+  echo "DEPLOY STOPPED: this folder ($(git rev-parse --short HEAD)) is not main's tree ($(git rev-parse --short origin/main)). main moved, production did not."
+  git status --short | head -5; exit 1
+fi
 echo "upload ${MB}MB, ${FILES} files"
 OUT=$(vercel deploy --prod --yes 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
 echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version. See: vercel inspect <url> --logs"; exit 1; }

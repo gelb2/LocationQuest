@@ -1,4 +1,5 @@
-"""Back up the tested database while rows are being added, restore it, then look for a changed row count."""
+"""Back up the tested database while rows are being added, restore it, then look for a changed row count. Restore a backup into an
+empty new database and bring it to a database the migration tool accepts: the drizzle record, then the runtime grants."""
 import os
 from pathlib import Path
 import re
@@ -59,6 +60,72 @@ def check_other_major(run, folder):
     return saved.stdout.strip()
 
 
+def check_restore(database_url, run, folder):
+    """Backup -> an empty new database -> `npm run db:migrate -- <version>` (the grants) -> `--check` passes. A dump made before the
+    backup carried the drizzle schema needs the baseline first. [복원](../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)"""
+    from check_runtime_roles import WEB_ROLE, WORKER_ROLE
+    rows_sql = runpy.run_path(str(ROOT / "scripts/backup-database.py"))["ROWS"]
+    target = lambda name, user=None: re.sub(r"^postgresql://[^@/]+@", f"postgresql://{user}@", database_url.replace("/postgres?", f"/{name}?")) \
+        if user else database_url.replace("/postgres?", f"/{name}?")
+    sql = lambda text, url, ok=True: (lambda done: done.stdout.strip() if ok else done.stderr)(subprocess.run(
+        ["psql", "-XqAt", "-v", "ON_ERROR_STOP=1", url], input=text, text=True, env=PG["ENV"], capture_output=True, check=ok))
+    kept = {key: value for key, value in os.environ.items() if key not in ("DATABASE_URL", "VERCEL") and not key.startswith("LQ_NEON_")}
+
+    def restore(dump, name, **env):
+        return subprocess.run(["python3", "scripts/backup-database.py", "--restore", str(dump)], cwd=ROOT, text=True, capture_output=True,
+                              timeout=60, env={**kept, "DATABASE_URL": target(name), **env})
+
+    def tool(name, *args, ok=True):
+        done = subprocess.run(["node", "scripts/apply-migrations.mjs", *args], cwd=ROOT, text=True, capture_output=True, timeout=60,
+                              env={**kept, "DATABASE_URL": target(name)})
+        assert (done.returncode == 0) == ok, (args, done.stdout[-600:], done.stderr[-600:])
+        return done.stdout + done.stderr
+
+    version = sql("SELECT max(version) FROM schema_migrations", database_url)
+    names = ("lq_restored", "lq_restored_old")
+    for name in names:
+        sql(f"CREATE DATABASE {name}", database_url)
+    try:
+        dump = Path(folder) / "restore.dump"
+        assert run(dump, DATABASE_URL=database_url).returncode == 0
+        restored = restore(dump, "lq_restored")
+        assert restored.returncode == 0 and f"새 DB에 판본 {version}을 복원했습니다." in restored.stdout, restored.stdout + restored.stderr
+        assert f"npm run db:migrate -- {version}" in restored.stdout and "--write-baseline" not in restored.stdout, restored.stdout
+        # The drizzle record came along; the runtime roles have no rights yet and the grants mark says so.
+        before = tool("lq_restored", "--check", WEB_ROLE, WORKER_ROLE)
+        assert f"확인: 판본 {version}, 드리즐 기록 {version}개, 남은 파일 0개" in before and '"grants":"기록 없음"' in before, before
+        rights = f"SELECT has_schema_privilege('{WEB_ROLE}', 'public', 'USAGE'), has_table_privilege('{WEB_ROLE}', 'public.accounts', 'SELECT')"
+        assert sql(rights, target("lq_restored")) == "f|f"
+        assert "실행 권한 적용" in tool("lq_restored", "--apply", WEB_ROLE, WORKER_ROLE, version)
+        checked = tool("lq_restored", "--check", WEB_ROLE, WORKER_ROLE)
+        assert f"확인: 판본 {version}, 드리즐 기록 {version}개, 남은 파일 0개" in checked and "db/runtime-grants.sql과 같음" in checked, checked
+        assert sql(rights, target("lq_restored")) == "t|t" and sql("SELECT count(*) > 0 FROM accounts", target("lq_restored", WEB_ROLE)) == "t"
+        refused = restore(dump, "lq_restored")
+        assert refused.returncode and "빈 DB에만 복원합니다" in refused.stderr, refused.stderr
+        no_owner = restore(dump, "lq_restored_old", VERCEL="1")
+        assert no_owner.returncode and "직접 연결(LQ_NEON_DATABASE_URL_UNPOOLED)이 없습니다" in no_owner.stderr, no_owner.stderr
+
+        # A backup from before: only the public schema, and no drizzle line among its facts.
+        old = Path(folder) / "old.dump"
+        with old.open("wb") as file:
+            subprocess.run(["pg_dump", "-Fc", "-n", "public", target("lq_restored")], env=PG["ENV"], stdout=file, check=True)
+        facts = subprocess.run(["psql", "-XqAt", "-v", "ON_ERROR_STOP=1", target("lq_restored")], input=rows_sql, text=True, env=PG["ENV"],
+                               capture_output=True, check=True).stdout.splitlines()
+        old.with_suffix(".txt").write_text("".join(line + "\n" for line in facts if not line.startswith("drizzle|")))
+        restored = restore(old, "lq_restored_old")
+        assert restored.returncode == 0 and f"--write-baseline {version}" in restored.stdout, restored.stdout + restored.stderr
+        assert f"드리즐 기준선이 없습니다(판본 {version})" in tool("lq_restored_old", "--check", WEB_ROLE, WORKER_ROLE, ok=False)
+        assert "드리즐 기준선:" in tool("lq_restored_old", "--write-baseline", version)
+        assert "실행 권한 적용" in tool("lq_restored_old", "--apply", WEB_ROLE, WORKER_ROLE, version)
+        checked_old = tool("lq_restored_old", "--check", WEB_ROLE, WORKER_ROLE)
+        assert f"확인: 판본 {version}, 드리즐 기록 {version}개, 남은 파일 0개" in checked_old and "db/runtime-grants.sql과 같음" in checked_old, checked_old
+    finally:
+        for name in names:
+            sql(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)", database_url)
+    return (f"백업을 빈 새 DB에 복원하고 실행 권한을 적용해 --check(판본 {version}, 드리즐 기록 {version}개, 실행 권한 같음)를 통과했습니다. "
+            "드리즐 기록이 없는 이전 백업은 기준선을 쓴 뒤 같은 결과였습니다.")
+
+
 def check_backup(query, database_url):
     def run(dump, **env):
         kept = {key: value for key, value in os.environ.items() if key != "DATABASE_URL"}
@@ -97,3 +164,4 @@ def check_backup(query, database_url):
         print("쓰기가 이어지는 동안 백업했습니다. " + saved.stdout.strip())
         print("열 판본이 붙은 DB: " + check_column_versions(database_url, run, folder))
         print("PostgreSQL 16 DB: " + check_other_major(run, folder))
+        print(check_restore(database_url, run, folder))
