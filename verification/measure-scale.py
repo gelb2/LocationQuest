@@ -125,7 +125,7 @@ def main(rounds=15):
                                      ("expire batch", WORKER_ROLE, "SELECT expire_due_quests(100)"),
                                      ("take job", WORKER_ROLE, "SELECT take_evidence_job()"),
                                      ("hourly cleanup", WORKER_ROLE, "SELECT remove_expired_sessions(1000)"),
-                                     ("stop place", WEB_ROLE, f"SELECT cancel_place_missions('{player}', md5('scale place 3')::uuid, '공사')")):
+                                     ("stop place", WEB_ROLE, f"SELECT * FROM set_place_availability('{player}', md5('scale place 3')::uuid, true, '공사', true)")):
                 for _ in range(rounds):
                     subprocess.run([*psql, "-U", role, "-c", sql], env=PG["ENV"], check=True, capture_output=True, timeout=20)
         finally:

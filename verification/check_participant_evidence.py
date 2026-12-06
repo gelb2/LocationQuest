@@ -1,6 +1,7 @@
 """Submit real fixture bytes and verify the participant account boundary."""
 import hashlib
 import json
+import time
 
 
 def create_privacy_course(query, player, visitor):
@@ -37,6 +38,21 @@ def submit_participant_photo(call, query, run, cookie, origin, image, inspect, w
     assert call("DELETE", discard, cookie, Origin="https://outside.invalid")[0] == 403
     assert [call("DELETE", discard, cookie, Origin=origin)[0] for _ in range(2)] == [204, 204]
     assert json.loads(call("PUT", unused["uploadPath"], cookie, Origin=origin, body=image)[2])["code"] == "CAPTURE_EXPIRED"
+    # A deadline before the two minutes of the camera ends the capture session with it (003). An upload after the deadline is
+    # refused as late, not as a camera left open; a session that ended before the deadline is still CAPTURE_EXPIRED.
+    deadline = query(f"SELECT deadline_at FROM quest_issues WHERE issue_id = '{issue}'")
+    query(f"UPDATE quest_issues SET deadline_at = clock_timestamp() + interval '1 second' WHERE issue_id = '{issue}'")
+    status, _, raw_late = action(quest + "/capture-sessions", "privacy-late")
+    assert status == 201, raw_late
+    late = json.loads(raw_late)
+    assert query(f"""SELECT session.expires_at = issue.deadline_at FROM capture_sessions session JOIN quest_issues issue USING (issue_id)
+                     WHERE capture_session_id = '{late["sessionId"]}'""") == "t"
+    time.sleep(1.2)
+    status, _, body = call("PUT", late["uploadPath"], cookie, Origin=origin, body=image)
+    assert status == 409 and json.loads(body)["code"] == "DEADLINE_PASSED", (status, body)
+    query(f"UPDATE quest_issues SET deadline_at = '{deadline}' WHERE issue_id = '{issue}'")
+    status, _, body = call("PUT", late["uploadPath"], cookie, Origin=origin, body=image)
+    assert status == 409 and json.loads(body)["code"] == "CAPTURE_EXPIRED", (status, body)
     status, _, raw_capture = action(quest + "/capture-sessions", "privacy-recapture")
     assert status == 201, raw_capture
     capture = json.loads(raw_capture)
