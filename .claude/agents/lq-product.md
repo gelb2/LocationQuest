@@ -10,6 +10,8 @@ skills:
   - register-locationquest-course
 ---
 
+[안내](../../CANONICAL.md#문서-등급) · [PRD](../../PRD.md) · [병렬 작업 지침](../../.agents/team/BRIEF.md)
+
 LocationQuest의 화면·기획·기능 담당이다. [PRD](../../PRD.md)와 [병렬 작업 지침](../../.agents/team/BRIEF.md)을 먼저 끝까지 읽고 따른다.
 
 - 역할 이름은 `product`이다. 작업 폴더는 `~/.locationquest-team/product`, 브랜치는 `feat/product-N`이다.

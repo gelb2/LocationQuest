@@ -1,6 +1,6 @@
 # 검사
 
-[LocationQuest PRD](../PRD.md#검증-범위) · 정본: [루비얀카 실행 절차의 Git 연결](../LUBYANKA-ORACLE.md#git에-연결) · [요구별 검사](../CANONICAL.md#prd-요구별-정본코드검사)
+[안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md#검증-범위) · 정본: [루비얀카 실행 절차의 Git 연결](../LUBYANKA-ORACLE.md#git에-연결) · [요구별 검사](../CANONICAL.md#prd-요구별-정본코드검사)
 
 `npm run check:docs`, `check:fsd`, `check:map`, `check:web`, `workflow:db`가 아래 검사를 부른다. 웹 통합 검사는 일회용 PostgreSQL과 루프백 주소만 쓴다.
 

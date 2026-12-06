@@ -1,6 +1,6 @@
 # 거지맵 재분석과 지역 데이터 수집
 
-[LocationQuest PRD](../PRD.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md)
 
 ## Zenith가 기록한 범위
 

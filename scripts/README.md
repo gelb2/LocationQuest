@@ -1,6 +1,6 @@
 # 운영 명령
 
-[LocationQuest PRD LQ-06](../PRD.md#첫-시험-범위) · 정본: [인프라·마이그레이션](../INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보)
+[안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-06](../PRD.md#첫-시험-범위) · 정본: [인프라·마이그레이션](../INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보)
 
 DB 소유자 연결로 실행하는 명령이다. 운영 DB에는 조정자의 맥에서 `vercel env run -e production -- node scripts/<명령>`으로 실행하고, [소유자 연결](owner-connection.mjs)이 Neon 통합의 `LQ_NEON_DATABASE_URL_UNPOOLED`를 먼저 쓴다. 웹 요청과 타이머는 이 명령을 부르지 않는다.
 

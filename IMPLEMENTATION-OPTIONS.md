@@ -1,6 +1,6 @@
 # 제작 방식 비교
 
-[LocationQuest PRD](PRD.md)
+[기록](CANONICAL.md#문서-등급) · 2026-12-02 · [LocationQuest PRD](PRD.md)
 
 이 표는 이미 가진 제작 경험과 구현 근거의 비교다. 아직 제시되지 않은 게임의 제작 가능 여부나 기술 선택을 확정하지 않는다.
 

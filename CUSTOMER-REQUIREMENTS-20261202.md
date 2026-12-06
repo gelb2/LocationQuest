@@ -1,6 +1,6 @@
 # 예비 고객사 요구사항
 
-[LocationQuest PRD](PRD.md)
+[기록](CANONICAL.md#문서-등급) · 2026-12-02 · [LocationQuest PRD](PRD.md)
 
 2026-12-02에 사용자가 전달한 발언에서 반복 입력을 걷어내고 뜻이 분명한 오타를 고쳤다.
 

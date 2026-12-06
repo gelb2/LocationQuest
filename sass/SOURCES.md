@@ -1,6 +1,6 @@
 # LocationQuest 출처와 원문
 
-[LocationQuest PRD](../PRD.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md)
 
 ## 사용자 후속 발언
 

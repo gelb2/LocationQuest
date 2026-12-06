@@ -1,6 +1,6 @@
 # 호보스 식당·장소 데이터는 어디서 오는가
 
-[LocationQuest PRD](../PRD.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md)
 
 2026-12-02 공개 웹 후속 조사. [브라우저·배포 파일 관측 기록](../evidence/hobos-data-origin-20261202.json)
 

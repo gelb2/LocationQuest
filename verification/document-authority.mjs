@@ -2,9 +2,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const generatedPaths = ['public/game-map', 'android/.gradle', 'android/build', 'android/app/build', 'build'];
+// 정본: [문서 등급과 위계 줄](../CANONICAL.md#문서-등급)
+// The root references/ holds preserved copies of other repositories; a skill's own references/ folder is a project document.
+const generatedPaths = ['public/game-map', 'android/.gradle', 'android/build', 'android/app/build', 'build', 'references'];
 // .terrain-cache keeps downloaded source data outside Git; its pages are not project documents.
-const ignored = new Set(['.git', '.next', 'dist', 'node_modules', 'references', '.terrain-cache']);
+const ignored = new Set(['.git', '.next', 'dist', 'node_modules', '.terrain-cache']);
 
 function ignoredPath(path) {
   return generatedPaths.some(directory => path === directory || path.startsWith(directory + '/')) ||

@@ -5,6 +5,8 @@ description: LocationQuest 2D 픽셀 지도와 3D(Three.js) 지도의 지면·�
 
 # LocationQuest 환경 그래픽
 
+[안내](../../../CANONICAL.md#문서-등급) · [PRD LQ-05](../../../PRD.md#첫-시험-범위) · [그래픽 렌더링](../../../design/GRAPHICS-RENDERING-CANON.md) · [광원과 효과](../../../design/LIGHTING-EFFECTS-CANON.md)
+
 자료가 있는 구역의 화면을 고칠 때 쓴다. 구역과 자료는 [지도 자료 만들기](../build-locationquest-region/SKILL.md)로 먼저 만든다. [PRD LQ-05](../../../PRD.md#첫-시험-범위)와 [그래픽 렌더링](../../../design/GRAPHICS-RENDERING-CANON.md), [광원과 효과](../../../design/LIGHTING-EFFECTS-CANON.md)를 읽는다. 2D는 헤비멕 시리즈 원본, 3D는 OPEN CRAB 원본에서 같은 크기의 표면과 전경·중경·배경을 대조한다. 변경마다 검증한 작업 브랜치 커밋과 실행 근거를 남긴다. 자료에 없는 장식·추정값은 [자료값과 표현값](../../../design/TERRAIN-DATA-CANON.md#자료값과-표현값)에 적는다.
 
 - 넓은 지면 색, 중간 크기의 흙·풀·젖은 경계, 가까운 결을 서로 다른 축척으로 합성한다. 경사진 면에서 반복 무늬가 늘어나면 정면·측면·윗면 투영을 비교한다. 미세한 색과 노멀은 실제 축척을 적는다. [GPU Gems 지형 텍스처](https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-1-generating-complex-procedural-terrains-using-gpu)

@@ -1,6 +1,6 @@
 # 참가자 AI 연결 안내
 
-[PRD LQ-02](PRD.md#첫-시험-범위) · [참가자 AI 정본](USER-LLM-CANON.md#연결-안내) · [게임 안내 화면](src/app/account/ai/page.tsx)
+[안내](CANONICAL.md#문서-등급) · [PRD LQ-02](PRD.md#첫-시험-범위) · [참가자 AI 정본](USER-LLM-CANON.md#연결-안내) · [게임 안내 화면](src/app/account/ai/page.tsx)
 
 참가자가 자기 Claude나 ChatGPT에 LocationQuest를 붙이는 방법이다. 게임에서는 `내 기록` → `AI 연결` → `Claude·ChatGPT에 연결하는 방법`(`/account/ai`)에 같은 내용이 나오고, 첫 화면 바닥과 `AI 채팅`(`/chat`) 맨 위의 `Claude 앱·ChatGPT 앱에서 쓰기`에 같은 연결 단추와 순서가 있다. 참가자 AI 연결(`/mcp`)이 꺼져 있는 동안 `내 기록`에는 `AI 연결`이 없고, `/account/ai`는 `AI 연결은 준비 중입니다.`만 보여 준다. 2026-12-07 사용자 지시로 운영에서 켰다.
 

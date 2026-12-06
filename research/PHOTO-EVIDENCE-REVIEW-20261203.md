@@ -1,6 +1,6 @@
 # 사진 인증과 메타데이터 조사
 
-2026-12-03 · [PRD LQ-03·LQ-04](../PRD.md#첫-시험-범위) · [시간 제한과 접수 정본](../TIMED-QUEST-EVIDENCE-CANON.md) · [위치와 판정 정본](../QUEST-SYSTEM-CANON.md#4-사진위치마감-판정)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-03 · [PRD LQ-03·LQ-04](../PRD.md#첫-시험-범위) · [시간 제한과 접수 정본](../TIMED-QUEST-EVIDENCE-CANON.md) · [위치와 판정 정본](../QUEST-SYSTEM-CANON.md#4-사진위치마감-판정)
 
 PRD의 직접 촬영, 서버 마감과 운영자 심사 조건을 유지한다. 로컬 합성 사진으로 파일 선택과 JPEG 재인코딩을 비교하고 실제 제품 흐름의 카메라·접수·검사를 실행한다.
 
