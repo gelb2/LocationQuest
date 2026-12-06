@@ -133,7 +133,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
     world.add(towerBlock);
   }
   const terminalBlock = new THREE.Group();
-  const exterior = terminal ? terminalMaterials({ concrete: mats.street.map }) : undefined;
+  const exterior = terminal ? terminalMaterials({ concrete: mats.street.map, detail: mats.detail }) : undefined;
   if (terminal) {
     resources.useMaterials(Object.values(exterior));
     terminalMeshes(terminalBlock, terminal, exterior, apronSpan);
