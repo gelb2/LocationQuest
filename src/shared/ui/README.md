@@ -11,3 +11,4 @@
 | [`FailureReports.tsx`](FailureReports.tsx), [`report-failure.ts`](report-failure.ts) | [현장 시험의 화면 오류](../../../FIELD-CHECK-GUIDE.md#현장-시험) |
 | [`kept-input.ts`](kept-input.ts), [`SignOutForm.tsx`](SignOutForm.tsx) | [편집 입력 보존](../../../OPERATOR-SECURITY-CANON.md#퀘스트-관리와-판본) |
 | [`InstallButton.tsx`](InstallButton.tsx), [`ManifestLink.tsx`](ManifestLink.tsx) | [웹과 지도의 홈 화면 추가](../../../PRD.md#첫-시험-범위) |
+| [`PublicFrame.tsx`](PublicFrame.tsx) | 참가자 사이트의 머리말·알림·바닥글. `/admin` 운영 사이트에는 그리지 않는다. [브라우저 BFF와 응답](../../../OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답) |

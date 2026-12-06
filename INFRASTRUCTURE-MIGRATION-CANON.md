@@ -524,7 +524,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 | `LOCATIONQUEST_OFFER_KEY` | 미션 제안 서명(무작위 32바이트, base64url) | 옛 값을 쓰면 전환 전에 연 제안을 그대로 수락한다. 새 값이면 그 제안은 새 제안으로 바뀐다 |
 | `CRON_SECRET` | 매시 사진 검사 재시도 요청의 인증(32자 이상) | 새 값 |
 | `LOCATIONQUEST_PROVIDER_NAME`, `LOCATIONQUEST_PROVIDER_ADDRESS`, `LOCATIONQUEST_PROVIDER_PHONE`, `LOCATIONQUEST_PROVIDER_EMAIL`, `LOCATIONQUEST_PRIVACY_OFFICER`, `LOCATIONQUEST_TERMS_DATE` | 사업자 정보. 여섯 개가 모두 있고 `LOCATIONQUEST_LEGAL_PAGES=on`이어야 처리방침, 위치 약관, 위치 동의가 열린다 | 같은 값 |
-| `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY`, `LOCATIONQUEST_OPERATOR_OIDC_ACR` | SNS 로그인. 등록한 경우만. 콜백은 게임 주소의 `/api/session/callback` | 주소가 바뀌면 인가 서버의 콜백도 바꾼다 |
+| `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY` | 참가자 SNS 로그인. 등록한 경우만. 콜백은 게임 주소의 `/api/session/callback`. 2026-12-06부터 운영자는 SNS로 로그인하지 않아 `LOCATIONQUEST_OPERATOR_OIDC_ACR`를 읽지 않는다. | 주소가 바뀌면 인가 서버의 콜백도 바꾼다 |
 
 넣지 않는 것: `NEON_OWNER_DATABASE_URL`(GitHub 비밀값에만), `LOCATIONQUEST_LOCAL_*`와 `LOCATIONQUEST_MCP_*`(로컬 시험 전용).
 

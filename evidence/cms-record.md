@@ -440,3 +440,15 @@ PRD·점검표·인수인계서·정본의 cms 몫 "아직·확인하지 않음�
 | #291 이전 develop(2c811766)을 따로 빌드 | 11.8·15, 15·15 | 0 · 7.3~7.4 |
 
 기준은 7.3ms, 한도는 11.5ms다. #291(그래픽 먼 땅) 이전 코드도 지금은 같은 값으로 실패하므로 코드 변화보다 이 맥의 상태(다른 세션이 코어 5~9개를 쓰는 동안 GPU 기준으로만 조용함을 판정)로 보인다. 같은 날 product 배포(09:30)는 10.5ms로 통과했다. 기준값을 다시 저장하거나 지도 코드를 고치는 것은 cms 몫이 아니라 하지 않았다. 측정용 임시 작업 트리(`cms-scratch/c14/frames-2c81`, 분리 HEAD)는 측정 직후 지웠다. 작업 브랜치 `feat/cms-14`는 원격에 올려 두었다.
+
+## 2026-12-06 운영자 계정 분리와 Candidate 골격의 관리자 사이트
+
+사용자 정책(2026-12-04·12-06): 참가자는 익명, 최고관리자는 로그인, 아이디 `admin`, CMS는 별도 관리자 사이트. 사용자 지시 "cms 페이지 캔디데이트랑 똑같이 로그인페이지 콘텐츠 관리 페이지 다 따로 만들어놔"에 따라 PRD LQ-07과 계정 정책 문단, [운영 CMS 정본](../OPERATOR-SECURITY-CANON.md#최고관리자-계정)을 먼저 고쳤다.
+
+- 계정: 마이그레이션 `055_separate_operator_accounts.sql`이 `operator_accounts`(아이디·비밀번호 해시·봉인한 인증 앱), `operator_sessions`(토큰 SHA-256, 12시간), `operator_account_audit`을 만든다. 참가자 계정이 가진 역할은 새 운영자 계정으로 옮긴다(비밀번호 해시는 옮기고 인증 앱은 옮기지 않음). `admin`은 적용 명령(`apply-migrations.mjs --apply`)이 마이그레이션 뒤에 `ensure_admin_operator()`로 비밀번호 없이 넣고, 다시 불러도 바뀌지 않는다. 기준 폴더의 커밋 훅이 develop의 DB 검사(빈 DB에서 첫 최고관리자 등록, 015의 역할 변경)로 새 트리를 판정하므로, 이전 함수는 지우거나 바꾸지 않고 새 함수(`change_operator_account_role`)를 더했다. 이전 함수는 웹 실행 역할에 주지 않는다.
+- 로그인: `/admin/login`(셸 밖 독립 페이지)에서 아이디·비밀번호 → 첫 로그인은 인증 앱 등록, 그 뒤는 6자리 코드. 쿠키는 `__Host-lq-admin` 하나이고 운영 화면·운영 API는 참가자 세션을 읽지 않는다. OpenID Connect 운영 로그인은 뺐다.
+- 비밀번호: [`scripts/set-operator-password.mjs`](../scripts/set-operator-password.mjs)가 숨김 입력 두 번으로 받고 해시만 DB 소유자 연결로 쓴다. 다른 운영자 계정은 최고관리자가 `계정·권한`에서 만들고 그 자리에서 운영자 본인이 첫 비밀번호를 넣는다. 이 방식을 고른 이유: 기존 구조에서 운영자 수명 주기는 최고관리자가 CMS의 BFF와 역할을 다시 확인하는 DB 함수로 한 트랜잭션에 기록하고, DB 소유자 연결은 처음 준비와 복구에만 쓴다. 명령으로만 첫 비밀번호를 넣으면 운영자를 추가할 때마다 사용자의 터미널이 필요하다. 명령은 `admin`의 첫 비밀번호와 다시 정하기에 쓴다.
+- 사이트: Candidate `src/app/admin`의 골격(뿌리 레이아웃 noindex, 독립 로그인, `(dash)` 그룹 레이아웃의 가드, `AdminShell`·`SidebarNav`, 대시보드)을 LocationQuest 색으로 옮겼다. 768px 이상은 248px 옆 메뉴와 현재 위치 줄, 그보다 좁으면 `<dialog>` 서랍이다. 메뉴는 업무·콘텐츠·운영으로 묶었고 `제보 심사`(`/admin/place-submissions`)를 따로 만들었다. 참가자 머리말·바닥글은 [참가자 틀](../src/shared/ui/PublicFrame.tsx)이 `/admin`에서 그리지 않는다.
+- 운영 MCP 승인은 관리자 사이트 [`/admin/connect`](../src/app/admin/%28dash%29/connect/page.tsx)에서 운영자 로그인으로 하고 같은 화면에서 끊는다.
+- 시험: [운영자 계정 시험](../verification/check_operator_accounts.py)을 새로 만들고, 역할별 검사·인수 시험·호스팅 서버·OIDC·MCP·DB 권한 검사를 운영자 계정으로 바꿨다. 결과와 캡처 경로는 최종 보고에 적는다.
+

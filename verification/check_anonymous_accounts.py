@@ -92,32 +92,19 @@ def check_anonymous_accounts(request, query, fixture_id, oidc, logs):
     account = query("SELECT account_id FROM account_credentials")
     assert query(f"SELECT cardinality(sns_ids), sns_ids[1] LIKE '%:%' FROM accounts WHERE account_id = '{account}'") == "1|t"
 
-    operator = "/api/session/operator"
-    secret = base64.b32encode(hashlib.sha256(b"fixture").digest()[:20]).decode()
-    now = int(time.time()) // 30
-    expect(403, operator, {"code": totp(secret, now), "secret": secret}, recovered)
-    query("SELECT grant_first_super_admin('경안천WALKER', '첫 관리자 시험')")
-    enrollment = query("SELECT issue_operator_enrollment_by_owner('경안천WALKER', '첫 관리자 시험')")
-    assert "인증 앱 코드" in call("GET", "/admin", cookie=recovered)[1]
-    assert call("GET", "/admin/accounts", cookie=recovered)[0] == 404
-    expect(401, operator, {"code": totp(secret, now - 9), "secret": secret}, recovered)
-    now = int(time.time()) // 30
-    expect(200, operator, {"code": totp(secret, now), "secret": secret, "enrollmentCode": enrollment}, recovered)
-    assert "최고관리자" in call("GET", "/admin", cookie=recovered)[1]
-    assert call("GET", "/admin/accounts?account=" + urlencode({"": "경안천Walker"})[1:], cookie=recovered)[0] == 200
-    _, second = expect(200, login, changed)
-    assert call("GET", "/admin/accounts", cookie=second)[0] == 404
-    expect(401, operator, {"code": totp(secret, now)}, second)
-    expect(409, operator, {"code": totp(secret, int(time.time()) // 30), "secret": secret}, second)
-    query("UPDATE account_credentials SET totp_step = 0")
-    expect(200, operator, {"code": totp(secret, int(time.time()) // 30)}, second)
-    assert call("GET", "/admin/accounts", cookie=second)[0] == 200
+    # The participant's sign-in is not an operator sign-in: the operator site sends it to its own login, which takes no nickname.
+    status, _, _, headers = call("GET", "/admin", cookie=recovered)
+    assert status == 307 and dict((k.lower(), v) for k, v in headers)["location"].endswith("/admin/login"), status
+    assert call("GET", "/admin/accounts", cookie=recovered)[0] == 307
+    expect(401, "/api/admin/session", {"username": changed["nickname"], "password": changed["password"]})
+    expect(401, "/api/admin/session/code", {"code": "000000"}, recovered)
+    assert query(f"SELECT count(*) FROM operator_auth_failures WHERE account_id = '{account}'") == "0"
 
     for path in logs:
         contents = path.read_text()
-        for value in (changed["password"], code, renewed["recoveryCode"], secret, enrollment, guest.split("=", 1)[1]):
+        for value in (changed["password"], code, renewed["recoveryCode"], guest.split("=", 1)[1]):
             assert value not in contents, path.name
     query(f"""DELETE FROM account_roles WHERE account_id = '{account}';
               DELETE FROM participant_web_sessions;
               DELETE FROM participant_web_identities WHERE issuer <> 'anonymous' AND account_id = '{account}'""")
-    print("가입 화면 없는 참가, 닉네임 등록과 로그인, 시도 제한, 복구코드, SNS ID 배열, 최고관리자 인증 앱 확인을 실행했습니다.")
+    print("가입 화면 없는 참가, 닉네임 등록과 로그인, 시도 제한, 복구코드, SNS ID 배열, 참가자 로그인으로 운영 사이트를 열 수 없음을 실행했습니다.")

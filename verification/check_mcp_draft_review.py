@@ -37,8 +37,7 @@ def check_mcp_draft_review(request, query, origin, cookie, fixture_id):
         """An editor with a registered authenticator and a connection of the operator resource that ends in 12 hours."""
         account = query("INSERT INTO accounts DEFAULT VALUES RETURNING account_id")
         made["accounts"].append(account)
-        query(f"""INSERT INTO account_credentials (account_id, nickname, password_hash, recovery_digest, totp_sealed)
-                  VALUES ('{account}', 'ai{account[:8]}', 'fixture', '\\x{digest(account)}', 'sealed-fixture')""")
+        query(f"INSERT INTO operator_accounts (account_id, username, totp_sealed) VALUES ('{account}', 'ai{account[:8]}', 'sealed-fixture')")
         query(f"INSERT INTO account_roles VALUES ('{account}', 'quest_editor')")
         token = "lqa_" + token_urlsafe(32)
         grant = query(f"""INSERT INTO mcp_grants (account_id, client_id, resource, scope, expires_at)
@@ -139,6 +138,6 @@ def check_mcp_draft_review(request, query, origin, cookie, fixture_id):
                   DELETE FROM mcp_grants WHERE client_id IN ({clients});
                   DELETE FROM mcp_clients WHERE client_id IN ({clients});
                   DELETE FROM account_roles WHERE account_id IN ({accounts});
-                  DELETE FROM account_credentials WHERE account_id IN ({accounts})""")
+                  DELETE FROM operator_accounts WHERE account_id IN ({accounts})""")
     print("운영 MCP 초안 검토: 저장은 게시하지 않음(초안 판본 1, 코스 0개), 도구에 게시 없음, 초안 목록에서 AI 앱 초안만 앱·저장 시각·연결 상태로 구분, "
           "초안 화면의 앱·연결 ID·승인한 편집자·연결 중/끝남/끊김, 게시 권한 없는 편집자 403, 다른 미리보기 해시 409, CMS 미리보기 해시로 게시 201.")

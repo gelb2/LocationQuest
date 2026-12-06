@@ -77,7 +77,7 @@ def check_changed_records(request, query, inspect, photo, storage, origin, revie
     query(f"UPDATE quest_issues SET started_at = now() - interval '1 hour', deadline_at = now() - interval '1 minute' WHERE issue_id = '{second}'; SELECT expire_due_quests(100)")
     assert decide(second, submission, "approved") == 201 and score(walker)[0] == 2
     assert AREA["places"][1]["name"] in request("GET", "/admin/submissions/decided", Cookie=reviewer_cookie)[2]
-    assert request("GET", "/admin/submissions/decided")[0] == 404
+    assert request("GET", "/admin/submissions/decided")[0] == 307  # Without the operator sign-in: to /admin/login
 
     # A moved photo point starts a new record of distances.
     place, version, entrance = query(f"""SELECT place_id, place_version_id, entrance_id FROM quest_issues JOIN quest_definitions USING (definition_id)

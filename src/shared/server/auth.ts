@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers'
 import { cache } from 'react'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { operatorRoles, type OperatorRole } from '@/shared/operator-roles'
+import { readOperatorSession } from './web-session/operator-store'
 import { webOrigin } from './web-session/origin'
 import { readWebActor } from './web-session/store'
 
@@ -67,13 +68,14 @@ export async function closeLocalSession(request: Request) {
   })
 }
 
-async function readLocalActor(config: NonNullable<ReturnType<typeof localConfig>>) {
+/** The loopback test sign-in stands for a participant and for a verified operator at once. */
+async function readLocalAccount(config: NonNullable<ReturnType<typeof localConfig>>) {
   const value = (await cookies()).get(sessionCookie)?.value
   if (!value) return undefined
   const [id, expiry, seal, extra] = value.split('.')
   if (extra !== undefined || id !== config.account || !/^\d{10}$/u.test(expiry ?? '') ||
       Number(expiry) <= Date.now() / 1000 || !seal || !same(seal, signature(config.secret, id + '.' + expiry))) return undefined
-  return { accountId: id, operatorVerified: true }
+  return id
 }
 
 /** One row for each operator page, kept for a year. */
@@ -82,13 +84,38 @@ const recordAccess = cache(async (accountId: string, page: string, network: stri
   await db().query('INSERT INTO operator_access (account_id, page, network) VALUES ($1, $2, $3)', [accountId, page.slice(0, 200), network.slice(0, 64)])
 })
 
-export async function readActor() {
+/** The participant signed in on this browser. Operator accounts never have one. */
+export async function readActor(): Promise<{ accountId: string } | undefined> {
+  const host = (await headers()).get('host')
+  const local = localConfig(), origin = webOrigin()
+  if (local && host === new URL(local.origin).host) {
+    const accountId = await readLocalAccount(local)
+    return accountId ? { accountId } : undefined
+  }
+  if (!origin || host !== new URL(origin).host) return undefined
+  const actor = await readWebActor()
+  return actor && { accountId: actor.accountId }
+}
+
+export type Operator = { accountId: string; operatorVerified: boolean; username?: string; enrolled?: boolean }
+
+/**
+ * The operator signed in at /admin/login: the operator site's own cookie and table, never the participant's sign-in. `operatorVerified` is
+ * true for 30 minutes after an authenticator code. A verified operator's page view is recorded.
+ * [최고관리자 계정](../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
+ */
+export async function readOperator(): Promise<Operator | undefined> {
   const sent = await headers(), host = sent.get('host'), page = sent.get('x-operator-page')
   const local = localConfig(), origin = webOrigin()
-  const actor = local && host === new URL(local.origin).host ? await readLocalActor(local)
-    : origin && host === new URL(origin).host ? await readWebActor() : undefined
-  if (page && actor?.operatorVerified) await recordAccess(actor.accountId, page, sent.get('x-forwarded-for')?.split(',')[0].trim() ?? '')
-  return actor
+  let operator: Operator | undefined
+  if (local && host === new URL(local.origin).host) {
+    const accountId = await readLocalAccount(local)
+    operator = accountId ? { accountId, operatorVerified: true } : undefined
+  } else if (origin && host === new URL(origin).host) {
+    operator = await readOperatorSession()
+  }
+  if (page && operator?.operatorVerified) await recordAccess(operator.accountId, page, sent.get('x-forwarded-for')?.split(',')[0].trim() ?? '')
+  return operator
 }
 
 /**
@@ -106,14 +133,12 @@ export async function requireActor() {
   return actor
 }
 
-export function requireOperatorVerification(actor: { operatorVerified: boolean }) {
-  if (!actor.operatorVerified) throw new HttpError(403, 'OPERATOR_AUTH_REQUIRED')
-}
-
+/** A verified operator, or 401 without an operator sign-in and 403 when the authenticator code is older than 30 minutes. */
 export async function requireOperatorActor() {
-  const actor = await requireActor()
-  requireOperatorVerification(actor)
-  return actor
+  const operator = await readOperator()
+  if (!operator) throw new HttpError(401, 'AUTH_REQUIRED')
+  if (!operator.operatorVerified) throw new HttpError(403, 'OPERATOR_AUTH_REQUIRED')
+  return operator
 }
 
 export async function hasRole(accountId: string, role: OperatorRole) {

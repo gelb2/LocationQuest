@@ -1,0 +1,40 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { answerOf, requestProblem, serverError } from '@/shared/ui/request-problem'
+import { useSubmit } from '@/shared/ui/use-submit'
+import { within } from '@/shared/ui/within'
+
+const errors: Record<string, string> = {
+  LOGIN_FAILED: '아이디나 비밀번호가 맞지 않습니다.',
+  LOGIN_LIMITED: '여러 번 틀려 이 아이디의 로그인을 5분 동안 막았습니다. 5분 뒤 다시 시도하세요.',
+  TOO_MANY_REQUESTS: '로그인 시도가 너무 많습니다. 1시간 뒤 다시 시도하세요.',
+}
+
+/** The operator site's first step: username and password. The next step, the authenticator code, comes on the same page. */
+export function OperatorLoginForm() {
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const form = useSubmit(async data => {
+    setBusy(true)
+    setMessage('')
+    try {
+      const response = await fetch('/api/admin/session', { method: 'POST', signal: within(20), headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: data.get('username'), password: data.get('password') }) })
+      if (response.ok) return router.refresh()
+      setMessage(errors[(await answerOf(response)).code ?? ''] ?? (response.status >= 500 ? serverError : '로그인하지 못했습니다. 다시 시도하세요.'))
+    } catch (error) {
+      setMessage(requestProblem(error))
+    } finally {
+      setBusy(false)
+    }
+  })
+  return <form className="review-form operator-form" {...form}>
+    <label>아이디<input name="username" required minLength={3} maxLength={32} autoComplete="username" autoCapitalize="none" spellCheck={false} /></label>
+    <label>비밀번호<input name="password" type="password" required minLength={8} maxLength={100} autoComplete="current-password" /></label>
+    <button type="submit" disabled={busy}>{busy ? '확인 중' : '로그인'}</button>
+    {message && <p role="status">{message}</p>}
+  </form>
+}

@@ -9,8 +9,8 @@ export interface SystemCheck { label: string; ok: boolean | null; detail: string
 const key = /^[A-Za-z0-9_-]{43}$/u
 const provider = ['LOCATIONQUEST_PROVIDER_NAME', 'LOCATIONQUEST_PROVIDER_ADDRESS', 'LOCATIONQUEST_PROVIDER_PHONE', 'LOCATIONQUEST_PROVIDER_EMAIL',
   'LOCATIONQUEST_PRIVACY_OFFICER', 'LOCATIONQUEST_TERMS_DATE']
-const signIn = ['LOCATIONQUEST_OIDC_ISSUER', 'LOCATIONQUEST_OIDC_CLIENT_ID', 'LOCATIONQUEST_OIDC_CLIENT_SECRET', 'LOCATIONQUEST_OIDC_COOKIE_KEY',
-  'LOCATIONQUEST_OPERATOR_OIDC_ACR']
+// Participants' SNS sign-in. Operators sign in with a username on the operator site and never through it.
+const signIn = ['LOCATIONQUEST_OIDC_ISSUER', 'LOCATIONQUEST_OIDC_CLIENT_ID', 'LOCATIONQUEST_OIDC_CLIENT_SECRET', 'LOCATIONQUEST_OIDC_COOKIE_KEY']
 
 function waited(since: Date) {
   const minutes = Math.max(0, Math.floor((Date.now() - since.getTime()) / 60_000))
@@ -49,7 +49,8 @@ export async function systemChecks(): Promise<SystemCheck[]> {
   }>(`SELECT r.rolname AS role, r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls AS powerful,
        EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relowner = r.oid) AS owner,
        EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid) AS member,
-       has_table_privilege('public.operator_role_audit', 'INSERT') OR has_table_privilege('public.operations_settings', 'UPDATE') AS audit,
+       has_table_privilege('public.operator_role_audit', 'INSERT') OR has_table_privilege('public.operations_settings', 'UPDATE')
+         OR has_table_privilege('public.operator_accounts', 'UPDATE') OR has_table_privilege('public.operator_sessions', 'SELECT') AS audit,
        (SELECT max(version) FROM schema_migrations)::integer AS version,
        (SELECT count(*)::integer FROM quest_submissions photo JOIN evidence_files file USING (submission_id)
         WHERE photo.status = 'pending' AND file.inspection_state = 'queued') AS queued,
@@ -95,9 +96,9 @@ export async function systemChecks(): Promise<SystemCheck[]> {
       todo: key.test(env.LOCATIONQUEST_OFFER_KEY ?? '') ? undefined : '무작위 32바이트를 base64url(43자)로 넣으세요.' },
     legalPages(missingProvider, env.LOCATIONQUEST_LEGAL_PAGES === 'on'),
     { label: 'SNS 로그인', ok: missingSignIn.length === 0 ? true : missingSignIn.length === signIn.length ? null : false,
-      detail: missingSignIn.length === 0 ? '5개 모두 있습니다.' : missingSignIn.length === signIn.length ? '꺼져 있습니다. 닉네임 로그인만 씁니다.'
+      detail: missingSignIn.length === 0 ? '4개 모두 있습니다.' : missingSignIn.length === signIn.length ? '꺼져 있습니다. 참가자는 닉네임 로그인만 씁니다.'
         : `일부만 있습니다. 없는 이름: ${missingSignIn.join(', ')}`,
-      todo: missingSignIn.length && missingSignIn.length < signIn.length ? '다섯 이름을 모두 넣거나 모두 빼세요.' : undefined },
+      todo: missingSignIn.length && missingSignIn.length < signIn.length ? '네 이름을 모두 넣거나 모두 빼세요.' : undefined },
     { label: '로컬 시험 전용 설정', ok: local.length === 0,
       detail: local.length ? `있습니다: ${local.join(', ')}` : '없습니다.',
       todo: local.length ? '운영 프로젝트에서는 빼세요.' : undefined },

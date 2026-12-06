@@ -14,12 +14,12 @@ export async function POST(request: Request) {
     if (request.headers.get('origin') !== config.origin) throw new HttpError(403, 'ORIGIN_DENIED')
     const search = new URL(request.url).searchParams
     const mode = search.get('mode')
-    if (mode !== null && mode !== 'operator' && mode !== 'link') throw new HttpError(400, 'INVALID_SIGN_IN_MODE')
-    if (mode === 'operator' && !config.operatorAcr) throw new HttpError(404, 'NOT_FOUND')
+    // Operators sign in on the operator site with a username (/admin/login), not through the participant's provider.
+    if (mode !== null && mode !== 'link') throw new HttpError(400, 'INVALID_SIGN_IN_MODE')
     const link = mode === 'link' ? (await requireActor()).accountId : undefined
     let location
     try {
-      location = await signInUrl(config, mode === 'operator', returnPath(search.get('next')), link)
+      location = await signInUrl(config, returnPath(search.get('next')), link)
     } catch {
       location = '/?signin=retry'
     }

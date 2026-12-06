@@ -6,13 +6,12 @@ import { webSignInConfig } from './config'
 
 const sessionCookie = '__Host-lq-session'
 const participantSeconds = 90 * 24 * 3600
-const operatorSeconds = 3600
 const cookieOptions = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' } as const
 const digest = (raw: string) => createHash('sha256').update(raw).digest()
 
-export async function establishWebSession(issuer: string, subject: string, operator?: { acr: string; authenticatedAt: number }) {
+export async function establishWebSession(issuer: string, subject: string) {
   const token = randomBytes(32).toString('base64url')
-  const seconds = operator ? operatorSeconds : participantSeconds
+  const seconds = participantSeconds
   const result = await db().query(
     `WITH expired AS (
        SELECT token_digest FROM participant_web_sessions
@@ -20,10 +19,10 @@ export async function establishWebSession(issuer: string, subject: string, opera
      ), removed AS (
        DELETE FROM participant_web_sessions WHERE token_digest IN (SELECT token_digest FROM expired)
      )
-     INSERT INTO participant_web_sessions (token_digest, issuer, subject, account_id, expires_at, operator_acr, operator_authenticated_at)
-     SELECT $1, issuer, subject, account_id, statement_timestamp() + make_interval(secs => $4), $5, to_timestamp($6)
+     INSERT INTO participant_web_sessions (token_digest, issuer, subject, account_id, expires_at)
+     SELECT $1, issuer, subject, account_id, statement_timestamp() + make_interval(secs => $4)
      FROM participant_web_identities WHERE issuer = $2 AND subject = $3`,
-    [digest(token), issuer, subject, seconds, operator?.acr ?? null, operator?.authenticatedAt ?? null],
+    [digest(token), issuer, subject, seconds],
   )
   if (result.rowCount !== 1) return false
   const jar = await cookies()
@@ -56,14 +55,12 @@ export async function readWebActor() {
   const config = webSignInConfig()
   const token = await readSessionToken()
   if (!token) return undefined
-  const { rows: [actor] } = await readNamed<{ accountId: string; operatorVerified: boolean }>(
-    `SELECT identity.account_id AS "accountId",
-       coalesce(session.operator_acr IN ('totp', $3) AND session.operator_authenticated_at > statement_timestamp() - interval '30 minutes', false)
-         AS "operatorVerified"
+  const { rows: [actor] } = await readNamed<{ accountId: string }>(
+    `SELECT identity.account_id AS "accountId"
      FROM participant_web_sessions session
      JOIN participant_web_identities identity USING (issuer, subject, account_id)
      WHERE session.token_digest = $1 AND session.issuer IN ('anonymous', $2) AND session.expires_at > statement_timestamp()`,
-    [digest(token), config?.issuer ?? null, config?.operatorAcr ?? null],
+    [digest(token), config?.issuer ?? null],
   )
   return actor
 }

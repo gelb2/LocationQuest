@@ -48,7 +48,7 @@ def check_evidence_review(request, query, writes, origin, cookie, guarded_node, 
             FROM evidence_files WHERE file_id = '{file_id}'
         """).split("|")
         assert exif == expected_exif
-        assert request("GET", page)[0] == 404
+        assert request("GET", page)[0] == 307  # Without the operator sign-in: to /admin/login
         page_status, _, html = request("GET", page, Cookie=cookie)
         assert page_status == 200 and label in html
         assert request("GET", preview)[0] == 401

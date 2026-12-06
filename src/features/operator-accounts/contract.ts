@@ -1,9 +1,20 @@
 import type { OperatorRole } from '@/shared/operator-roles'
 
-export interface OperatorAccount {
+/** One operator account in the list of the accounts screen. */
+export interface OperatorAccountRow {
   accountId: string
-  version: number
+  username: string
   roles: OperatorRole[]
+  hasPassword: boolean
+  enrolled: boolean
+}
+
+export interface OperatorAccount extends OperatorAccountRow {
+  version: number
+  createdAt: string
+  createdBy: string | null
+  /** The participant account whose roles moved here when operator accounts were separated. */
+  movedFrom: string | null
   audit: {
     version: number
     actorId: string | null
@@ -13,15 +24,12 @@ export interface OperatorAccount {
     reason: string
     occurredAt: string
   }[]
-  /** Null for an account signed in only through OpenID Connect, which has no authenticator. */
-  nickname: string | null
-  enrolled: boolean
-  codeExpiresAt: string | null
-  enrollments: {
-    id: number
+  /** Accounts made, passwords set by the owner's command, roles moved, and authenticators removed, newest first. */
+  events: {
+    key: string
+    kind: 'created' | 'password' | 'moved' | 'authenticator'
     actorId: string | null
     actorName: string | null
-    removed: boolean
     reason: string
     occurredAt: string
   }[]

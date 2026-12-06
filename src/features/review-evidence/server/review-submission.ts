@@ -45,8 +45,8 @@ export async function reviewState(reviewer: string, submissionId: string) {
                 WHEN submission.status = 'approved' THEN 'failed' WHEN file.inspection_state = 'ready' THEN 'approved' END AS "changeTo",
               (SELECT coalesce(jsonb_agg(jsonb_build_object('decision', review.decision, 'reason', review.reason, 'at', review.reviewed_at,
                   'reviewer', CASE review.reviewer_id WHEN '00000000-0000-4000-8000-000000000015' THEN '자동'
-                    WHEN participant.account_id THEN '참가자' ELSE coalesce(credential.nickname, '운영자') END) ORDER BY review.state_version), '[]')
-               FROM quest_reviews review LEFT JOIN account_credentials credential ON credential.account_id = review.reviewer_id
+                    WHEN participant.account_id THEN '참가자' ELSE coalesce(account_name(review.reviewer_id), '운영자') END) ORDER BY review.state_version), '[]')
+               FROM quest_reviews review
                WHERE review.submission_id = submission.submission_id) AS history
        FROM quest_submissions submission JOIN quest_issues issue USING (issue_id)
        JOIN evidence_files file USING (submission_id) JOIN program_participations participant USING (participation_id)

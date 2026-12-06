@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { open } from './app.mjs';
 const sock = readFileSync('/tmp/locationquest-sock-' + process.env.LQ_PORT, 'utf8').trim();
@@ -16,15 +16,18 @@ await q.getByRole('button', { name: '미션 수락' }).click(); await q.waitForU
 await q.getByRole('button', { name: '카메라 열기' }).click(); await q.getByRole('button', { name: '사진 찍기' }).waitFor(); await q.waitForTimeout(1200); await q.getByRole('button', { name: '사진 찍기' }).click();
 await q.getByRole('button', { name: '사진 제출' }).click(); await q.waitForTimeout(6000); await v.browser.close();
 
-const name = '관리' + Date.now() % 100000, wide = process.argv[3] === 'wide', a = await open(wide ? { width: 1200, height: 800, scale: 1 } : {}), p = a.page;
-await p.goto('https://preview.example/'); await p.getByRole('button', { name: '참가하기' }).first().click(); await p.waitForURL('**/runs/**');
-await p.goto('https://preview.example/account'); const form = p.locator('form').filter({ has: p.getByRole('button', { name: '닉네임 등록' }) });
-await form.getByLabel('닉네임').fill(name); await form.getByLabel('비밀번호').fill('review-only-12'); await form.getByRole('button').click(); await p.waitForTimeout(1500);
-sql("DELETE FROM account_roles WHERE role='super_admin'"); sql(`SELECT grant_first_super_admin('${name}', '화면 확인')`);
-sql(`INSERT INTO account_roles SELECT account_id, role FROM account_credentials, unnest(ARRAY['quest_editor','quest_publisher','place_admin','quest_reviewer']) role WHERE nickname='${name}' ON CONFLICT DO NOTHING`);
-await p.goto('https://preview.example/admin'); await a.shot('인증 앱 등록');
-const secret = await p.evaluate(() => [...document.querySelectorAll('input,code,strong,p,span')].map(e => (e.value ?? '') + ' ' + e.textContent).join(' ').replace(/(?<=[A-Z2-7]{4}) (?=[A-Z2-7]{4})/g, '').match(/[A-Z2-7]{32}/)?.[0]);
-if (secret) { await p.getByRole('textbox', { name: '인증 앱 코드' }).fill(totp(secret)); await p.getByRole('button', { name: '인증 앱 등록' }).click(); await p.waitForTimeout(2000); } else console.log('no secret', (await p.locator('main').innerText()).slice(0, 400));
-for (const path of ['/admin', '/admin/submissions', '/admin/places', '/admin/quests', '/admin/programs', '/admin/accounts']) { await p.goto('https://preview.example' + path); await a.shot(path); }
+// An operator account apart from participants (OPERATOR-SECURITY-CANON.md#최고관리자-계정): a random password through the owner's command,
+// every role, then the sign-in at /admin/login and the first authenticator.
+const name = 'review' + Date.now() % 100000, password = randomBytes(12).toString('base64url'), wide = process.argv[3] === 'wide';
+sql(`WITH a AS (INSERT INTO accounts DEFAULT VALUES RETURNING account_id) INSERT INTO operator_accounts (account_id, username) SELECT account_id, '${name}' FROM a`);
+sql(`INSERT INTO account_roles SELECT account_id, role FROM operator_accounts, unnest(ARRAY['quest_editor','quest_publisher','place_admin','quest_reviewer','super_admin']) role WHERE username='${name}'`);
+execFileSync('node', ['scripts/set-operator-password.mjs', name, '--stdin'], { cwd: process.env.LQ_ROOT, input: `${password}\n${password}\n`,
+  env: { ...process.env, DATABASE_URL: `postgresql://${process.env.USER}@localhost/postgres?host=${sock}` } });
+const a = await open(wide ? { width: 1200, height: 800, scale: 1 } : {}), p = a.page;
+await p.goto('https://preview.example/admin/login'); await p.getByLabel('아이디').fill(name); await p.getByLabel('비밀번호').fill(password);
+await p.getByRole('button', { name: '로그인' }).click(); await p.getByRole('img', { name: '인증 앱 등록 QR 코드' }).waitFor(); await a.shot('인증 앱 등록');
+const secret = (await p.locator('.recovery-code').textContent()).replace(/\s/g, '');
+await p.getByLabel('인증 앱 코드').fill(totp(secret)); await p.getByRole('button', { name: '인증 앱 등록' }).click(); await p.waitForURL('**/admin');
+for (const path of ['/admin', '/admin/submissions', '/admin/place-submissions', '/admin/places', '/admin/quests', '/admin/programs', '/admin/accounts']) { await p.goto('https://preview.example' + path); await a.shot(path); }
 await p.goto('https://preview.example/admin/submissions'); const first = p.locator('main a[href^="/admin/submissions/"]').first(); if (await first.count()) { await first.click(); await p.waitForURL('**/submissions/*'); await a.shot('심사 상세'); }
 await a.sheet(process.argv[2], wide ? 2 : 4, wide ? 620 : 1000); await a.browser.close();

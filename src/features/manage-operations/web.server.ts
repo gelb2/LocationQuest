@@ -9,7 +9,7 @@ export { programReport, recordReportDownload, reportCsv, reportPeriod } from './
 export async function readOperationsSettings() {
   const { rows: [row] } = await db().query<OperationsSettings>(
     `SELECT issuance_paused AS "issuancePaused", reports_paused AS "reportsPaused", auto_approve AS "autoApprove", revision,
-       updated_at AS "updatedAt", (SELECT nickname FROM account_credentials WHERE account_id = updated_by) AS "updatedBy"
+       updated_at AS "updatedAt", account_name(updated_by) AS "updatedBy"
      FROM operations_settings`)
   return row
 }
@@ -17,7 +17,7 @@ export async function readOperationsSettings() {
 export async function operationsHistory() {
   const { rows } = await db().query<OperationsChange>(
     `SELECT revision, issuance_paused AS "issuancePaused", reports_paused AS "reportsPaused", auto_approve AS "autoApprove", reason,
-       changed_at AS "changedAt", coalesce((SELECT nickname FROM account_credentials WHERE account_id = actor_id), actor_id::text) AS "actorName"
+       changed_at AS "changedAt", coalesce(account_name(actor_id), actor_id::text) AS "actorName"
      FROM operations_settings_audit ORDER BY revision DESC LIMIT 20`)
   return rows
 }

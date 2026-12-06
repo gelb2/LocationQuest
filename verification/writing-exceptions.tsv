@@ -2,4 +2,3 @@
 TIMED-QUEST-EVIDENCE-CANON.md	파일 불변성을 공급사가 보장할 수 없으면 확정 전 서버가 전용 불변 키로 옮기고 그 객체를 등록한다.	실제 제한	저장소 공급사가 불변성을 보장하는지에 따라 서버가 하는 일이 갈린다. 작성자의 면책이 아니라 처리 조건이다.
 research/SPOOFING-DEFENSE-REVIEW.md	W3C 명세는 기기의 실제 위치를 돌려준다고 보장하지 않으며 자동화·시험용 위치 흉내를 정의한다.	출처 요약	W3C Geolocation 명세의 내용을 옮긴 문장이다. 웹 위치 API로 위치 조작을 막지 못하는 근거다.
 research/SPOOFING-DEFENSE-REVIEW.md	실제 위치를 보장하지 않는다는 문장	출처 요약	출처 목록에서 W3C 명세의 어느 문장을 읽었는지 가리킨다.
-src/features/manage-places/ui/FieldCheck.tsx	렌즈가 가려진 것 같습니다	담당 대기	cms 담당 화면이고 2026-12-06 cms가 이 영역을 고치는 중이다. 고칠 문구(`사진 전체가 한 가지 색입니다. 렌즈를 가리지 말고 다시 찍으세요.`)를 cms에 넘겼다. 고치면 이 줄을 지운다.

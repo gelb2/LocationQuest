@@ -33,6 +33,15 @@ JSON = {"Content-Type": "application/json"}
 HEALTH_SQL = "FROM schema_migrations) >= $1 AS schema"
 
 
+def operator_hash(password):
+    """The password format of src/shared/server/password.ts: scrypt N=32768, r=8, p=2 over the NFKC form, `s1.<salt>.<key>`."""
+    import hashlib, unicodedata
+    salt = secrets.token_bytes(16)
+    key = hashlib.scrypt(unicodedata.normalize("NFKC", password).encode(), salt=salt, n=32768, r=8, p=2, dklen=32, maxmem=64 * 1024 * 1024)
+    encode = lambda raw: base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    return f"s1.{encode(salt)}.{encode(key)}"
+
+
 @contextmanager
 def https_server(folder, host, answer):
     """`answer(method, path, headers, body)` -> (status, headers, body) over HTTPS on 127.0.0.1, with a certificate for `host` made
@@ -164,25 +173,27 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
             finally:
                 query(f"INSERT INTO schema_migrations VALUES ({latest})")
 
-            # 2. An editor signed in on the web: nickname, the role, the authenticator app registered with the owner's code.
-            entry = fixture_id("acceptance entry program")
-            status, headers, _ = request("POST", f"/api/programs/{entry}/join", "{}", Origin=ORIGIN, **JSON)
-            cookie = next(value.split(";", 1)[0] for name, value in headers if name.lower() == "set-cookie" and value.startswith("__Host-lq-session="))
-            token = cookie.split("=", 1)[1]
-            nickname = "운영연결" + secrets.token_hex(3)
-            assert request("POST", "/api/session/nickname", json.dumps({"nickname": nickname, "password": "hosted-check-12"}),
-                           Origin=ORIGIN, Cookie=cookie, **JSON)[0] == 201
-            account = made["account"] = query(f"SELECT account_id FROM account_credentials WHERE nickname = '{nickname}'")
+            # 2. An editor signed in on the operator site: an operator account with the role, its password and the authenticator
+            # registered at the first sign-in.
+            username = "hosted-" + secrets.token_hex(3)
+            password = secrets.token_urlsafe(15)
+            account = made["account"] = query(f"""WITH a AS (INSERT INTO accounts DEFAULT VALUES RETURNING account_id),
+                o AS (INSERT INTO operator_accounts (account_id, username, password_hash, password_set_at)
+                      SELECT account_id, '{username}', '{operator_hash(password)}', clock_timestamp() FROM a RETURNING account_id)
+                SELECT account_id FROM o""")
             query(f"INSERT INTO account_roles VALUES ('{account}', 'quest_editor')")
-            enrollment = query(f"SELECT issue_operator_enrollment_by_owner('{nickname}', '운영 MCP 시험')")
+            status, headers, _ = request("POST", "/api/admin/session", json.dumps({"username": username, "password": password}), Origin=ORIGIN, **JSON)
+            cookie = next(value.split(";", 1)[0] for name, value in headers if name.lower() == "set-cookie" and value.startswith("__Host-lq-admin="))
+            token = cookie.split("=", 1)[1]
+            assert status == 200, status
             secret = base64.b32encode(sha256(("hosted " + account).encode()).digest()[:20]).decode()
             step = int(time.time()) // 30
 
             def verify(code_step, **fields):
-                return request("POST", "/api/session/operator", json.dumps({"code": totp(secret, code_step), **fields}),
+                return request("POST", "/api/admin/session/code", json.dumps({"code": totp(secret, code_step), **fields}),
                                Origin=ORIGIN, Cookie=cookie, **JSON)[0]
 
-            assert verify(step, secret=secret, enrollmentCode=enrollment) == 200
+            assert verify(step, secret=secret) == 200
 
             verifier = secrets.token_urlsafe(48)
             challenge = base64.urlsafe_b64encode(sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -198,7 +209,7 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
                 return status, json.loads(body)
 
             def operator_code_age(minutes):
-                query(f"""UPDATE participant_web_sessions SET operator_authenticated_at = clock_timestamp() - interval '{minutes} minutes'
+                query(f"""UPDATE operator_sessions SET verified_at = clock_timestamp() - interval '{minutes} minutes'
                           WHERE token_digest = sha256(convert_to('{token}', 'UTF8'))""")
 
             # 3. Approving needs the authenticator code within 30 minutes. The time is moved back in the database; the code path is
@@ -224,13 +235,13 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
             # becomes a token for the operator resource.
             status, headers, _ = request("GET", "/api/oauth/authorize?" + ask(DOCUMENT, CALLBACK))
             location = next(value for name, value in headers if name.lower() == "location")
-            assert status in (302, 303, 307) and location.startswith(ORIGIN + "/account/connect?"), (status, location)
+            assert status in (302, 303, 307) and location.startswith(ORIGIN + "/admin/connect?"), (status, location)  # The operator site
             assert asked == [], asked  # the redirect itself fetches nothing; the connect screen reads the request
             status, _, body = request("GET", "/api/oauth/consent?" + ask(DOCUMENT, CALLBACK), Cookie=cookie)
             shown = json.loads(body)
             assert asked == ["/client.json"], asked
             assert status == 200 and shown["client"] == "문서 시험 앱" and shown["clientHost"] == DOCUMENT_HOST and shown["operator"] is True, shown
-            status, _, page = request("GET", "/account/connect?" + ask(DOCUMENT, CALLBACK), Cookie=cookie)
+            status, _, page = request("GET", "/admin/connect?" + ask(DOCUMENT, CALLBACK), Cookie=cookie)
             assert status == 200 and f'<dt>앱 정보를 받은 곳</dt><dd>{DOCUMENT_HOST}</dd>' in page and "12시간 뒤 끝납니다" in page
             status, answer = consent(ask(DOCUMENT, CALLBACK))
             assert status == 200 and answer["redirect"].startswith(CALLBACK + "?code="), answer
@@ -254,7 +265,8 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
             # 5. The deployment check the coordinator runs after turning MCP on, against the game over HTTPS, with a test account's
             # participant token for the tool list and the brief.
             qa = "lqa_" + secrets.token_urlsafe(32)
-            query(f"""WITH g AS (INSERT INTO mcp_grants (account_id, client_id, resource, scope) VALUES ('{account}', '{app_id}', '{ORIGIN}/mcp', 'quest:read')
+            participant = query("INSERT INTO accounts DEFAULT VALUES RETURNING account_id")
+            query(f"""WITH g AS (INSERT INTO mcp_grants (account_id, client_id, resource, scope) VALUES ('{participant}', '{app_id}', '{ORIGIN}/mcp', 'quest:read')
                         RETURNING grant_id) INSERT INTO mcp_tokens SELECT '\\x{sha256(qa.encode()).hexdigest()}', grant_id, 'access',
                         clock_timestamp() + interval '1 hour' FROM g""")
             probe = {**{key: env[key] for key in ("PATH", "HOME") if key in env}, "NODE_EXTRA_CA_CERTS": str(game_cert),
@@ -279,7 +291,7 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
                       DELETE FROM mcp_tokens WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE client_id IN ({clients}));
                       DELETE FROM mcp_grants WHERE client_id IN ({clients}); DELETE FROM mcp_clients WHERE client_id IN ({clients})""")
             if made["account"]:
-                query(f"DELETE FROM account_roles WHERE account_id = '{made['account']}'")
-    print("운영과 같은 설정의 서버: 상태 점검 60번에 DB 확인 1번, 1분 안에는 같은 답, 새 프로세스는 다시 확인. 웹 로그인 편집자의 운영 MCP 승인은 "
+                query(f"DELETE FROM account_roles WHERE account_id = '{made['account']}'; DELETE FROM operator_sessions WHERE account_id = '{made['account']}'")
+    print("운영과 같은 설정의 서버: 상태 점검 60번에 DB 확인 1번, 1분 안에는 같은 답, 새 프로세스는 다시 확인. 운영 사이트에 로그인한 편집자의 운영 MCP 승인은(인가 요청은 /admin/connect로) "
           "인증 앱 코드 29분 전이면 승인, 31분 전이면 403 OPERATOR_AUTH_REQUIRED(연결 안 만듦), 새 코드 뒤 승인. 서버가 로컬 HTTPS의 "
           "클라이언트 정보 문서를 한 번 가져와 연결 화면에 문서 호스트를 보이고 토큰과 도구 목록까지 갔으며, client_id가 다른 문서는 거절했습니다.")
