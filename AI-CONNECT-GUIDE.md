@@ -70,4 +70,4 @@ https://locationquest-self.vercel.app/mcp
 
 - 단계 이름과 요금제 조건은 위 공식 문서에서 2026-12-06에 읽었다. 조정자가 전한 `설정 > 커넥터`는 Claude 문서에서 `Customize > Connectors`였고, ChatGPT의 개발자 모드는 지금 문서에서 필요하지 않다고 적혀 있어 문서 쪽을 따랐다.
 - 게임 안내 화면은 일회용 앱에서 MCP를 켠 경우와 끈 경우를 Playwright 내장 Chromium 390px·1280px로 열어 확인했다. 기록은 [후속 기록](AUDIT-FOLLOWUP.md#ai-앱-연결-안내와-공개-주소의-검색공유-미리보기)에 있다.
-- 실제 Claude·ChatGPT 계정에서 위 순서로 연결하지는 않았다. 실제 AI 앱 시험은 사용자 결정 대기다. [PRD LQ-02](PRD.md#첫-시험-범위)
+- 2026-12-07 아이폰의 Claude 실계정으로 위 Claude 순서대로 연결해 11가지를 시험했고 10가지가 동작했다. 나머지 하나는 개인 코스의 최소 3곳 규칙에 걸렸다. ChatGPT 실계정으로는 연결하지 않았다. [PRD LQ-02](PRD.md#첫-시험-범위)
