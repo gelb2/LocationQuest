@@ -75,7 +75,8 @@ export async function runTool(origin: string, accountId: string | null, name: Ch
   let answer: ToolAnswer | null = null
   try {
     const result = await client.callTool({ name, arguments: args })
-    const text = (result.content as { type: string; text?: string }[]).filter(part => part.type === 'text').map(part => part.text).join('\n')
+    // The first text is the answer; a second one repeats the structured values as JSON, which `structured` already carries.
+    const text = (result.content as { type: string; text?: string }[]).find(part => part.type === 'text')?.text ?? ''
     answer = { text, structured: (result.structuredContent as Record<string, unknown> | undefined) ?? null, isError: !!result.isError }
     return answer
   } finally {

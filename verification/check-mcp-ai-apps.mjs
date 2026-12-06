@@ -186,10 +186,16 @@ const areas = await claudeSession.client.callTool({ name: 'find_places', argumen
 await linked('find_places(지역 목록)', areas, origin + '/');
 const area = areas.structuredContent.areas.toSorted((a, b) => b.places - a.places)[0];
 const places = await claudeSession.client.callTool({ name: 'find_places', arguments: { areaCode: area.areaCode } });
+// The model sees the text only: the second text block repeats the values as JSON, so the place IDs reach it.
+const placeJson = JSON.parse(places.content[1].text);
+assert.deepEqual(placeJson.places.map(each => each.id), places.structuredContent.places.map(each => each.id));
+assert.ok(places.content[0].text.includes('placeId ' + places.structuredContent.places[0].id));
+note('find_places 글 답의 장소 ID', { inText: true, jsonPlaces: placeJson.places.length });
 await linked('find_places(장소)', places, origin + '/', places.structuredContent.places.find(each => each.mapUrl) ? { mapUrl: places.structuredContent.places.find(each => each.mapUrl).mapUrl } : {});
-// The personal course needs course:personal: the participant approves it with joining kept on.
+// The personal course needs course:personal. The challenge names what the token holds with it, and approving only the new switch
+// keeps joining: approval adds to the app's grant.
 claude.fresh = true;
-claude.approval = { scopes: ['quest:join', 'course:personal'] };
+claude.approval = { scopes: ['course:personal'] };
 // Three or four places 250–1,200 m apart, so the plan can pass the course rules and the created course's address is checked too.
 const apart = (a, b) => { const t = Math.PI / 180; return 6371000 * Math.hypot((b.longitude - a.longitude) * t * Math.cos((a.latitude + b.latitude) / 2 * t), (b.latitude - a.latitude) * t); };
 const pool = places.structuredContent.places;
@@ -205,7 +211,14 @@ for (const start of pool) {
 }
 const stops = chain.map(each => ({ placeId: each.id }));
 await assert.rejects(claudeSession.client.callTool({ name: 'create_personal_course', arguments: { stops } }), UnauthorizedError);
+assert.match(claudeSession.record.seen.at(-1).challenge, /scope="quest:read quest:join course:personal"/u);
 await claudeSession.transport.finishAuth(claude.answer.code);
+assert.equal(claude.saved.scope, 'quest:read quest:join course:personal');
+note('개인 코스 권한만 켠 재승인 뒤 권한', claude.saved.scope);
+// Names instead of IDs: a name one public place carries is that place, so the call is not refused as UNKNOWN_PLACE.
+const named = await claudeSession.client.callTool({ name: 'create_personal_course', arguments: { stops: chain.map(each => ({ placeId: each.name })) } });
+const namedOutcome = named.isError ? details(named).code : named.structuredContent.outcome;
+note('이름으로 보낸 개인 코스', namedOutcome);
 const made = await claudeSession.client.callTool({ name: 'create_personal_course', arguments: { stops } });
 if (made.isError) await linked(`create_personal_course(${details(made).code})`, made, origin + '/account#my-courses');
 else await linked('create_personal_course', made, coursePage(made.structuredContent.runId), { recordUrl: made.structuredContent.recordUrl });

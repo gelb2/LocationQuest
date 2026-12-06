@@ -8,7 +8,7 @@ import { db } from '@/shared/server/postgres'
 import { limitRequests } from '@/shared/server/request-limit'
 import { challenge, ScopeNeeded } from './access'
 import { recordAiToolCall } from './ai-usage'
-import { chatGptClient, personalScope, questJoinScope, questReadScope, type McpConfig, type TokenActor } from './authorization'
+import { chatGptClient, participantScope, personalScope, questJoinScope, questReadScope, type McpConfig, type TokenActor } from './authorization'
 import { link, registerCourseTools, secured, showLink } from './course-tools'
 import type { PersonalMeasure } from '@/entities/quest/web.server'
 
@@ -135,9 +135,9 @@ export async function serveMcp(request: Request, parsedBody: unknown, build: (se
  * ChatGPT asks the person to connect again from a tool result carrying the challenge, not from the HTTP status: an error result with
  * `_meta["mcp/www_authenticate"]`. Other hosts get 403 and the WWW-Authenticate header. [ChatGPT 인가](https://developers.openai.com/apps-sdk/build/auth)
  */
-export function scopeResult(config: McpConfig, id: unknown, scope: string, metadata = config.metadata, guide = '/account/ai') {
-  const description = scope.includes(questJoinScope) ? '코스에 참가하려면 참가 권한으로 다시 연결하세요.'
-    : scope.includes(personalScope) ? '개인 코스를 만들려면 개인 코스 권한으로 다시 연결하세요.' : '권한을 다시 승인하세요.'
+export function scopeResult(config: McpConfig, id: unknown, scope: string, metadata = config.metadata, guide = '/account/ai', needed = scope) {
+  const description = needed.includes(questJoinScope) ? '코스에 참가하려면 참가 권한으로 다시 연결하세요.'
+    : needed.includes(personalScope) ? '개인 코스를 만들려면 개인 코스 권한으로 다시 연결하세요.' : '권한을 다시 승인하세요.'
   const url = config.origin + guide
   return Response.json({
     jsonrpc: '2.0', id: id ?? null,
@@ -163,8 +163,10 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
   if (calling !== undefined && !required.every(part => granted.includes(part))) {
     await recordToolEvent('participant', actor, calling, { outcome: 'refused', code: 'INSUFFICIENT_SCOPE' })
     await recordAiToolCall(accountId, calling, parsedBody?.params?.arguments, { outcome: 'refused', code: 'INSUFFICIENT_SCOPE' }, actor.clientId)
-    if (chatGptClient(actor)) return scopeResult(config, parsedBody?.id, required.join(' '))
-    throw new ScopeNeeded(required.join(' '))
+    // The challenge names what the token holds with what the tool needs: apps do not reliably carry an earlier step-up forward.
+    const asked = participantScope([...granted, ...required].join(' ')) ?? required.join(' ')
+    if (chatGptClient(actor)) return scopeResult(config, parsedBody?.id, asked, config.metadata, '/account/ai', required.join(' '))
+    throw new ScopeNeeded(asked)
   }
   // Counted per account in the database, so every server process shares the count.
   if (calling !== undefined) await limitRequests('mcp_read', accountId)
