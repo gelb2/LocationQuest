@@ -18,7 +18,7 @@ import { PlaceStill, stillFile } from '@/entities/quest/place-still'
 import { PersonalMark, personalNote } from '@/entities/quest/personal-mark'
 import { Race } from '@/entities/quest/race'
 import { Ranking } from '@/entities/quest/ranking'
-import { courseRace, personalCourses, questRanking } from '@/entities/quest/web.server'
+import { courseRace, questRanking } from '@/entities/quest/web.server'
 import { questOfferForRun } from '@/features/start-quest/web.server'
 import { requireUuid } from '@/shared/http/response'
 import { readActor } from '@/shared/server/auth'
@@ -44,10 +44,11 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const actor = await readActor()
   const runId = await params.then(item => item.runId).then(requireUuid).catch(() => notFound())
   const { retry, with: sender } = await searchParams, code = sender && /^[0-9a-f]{12}$/u.test(sender) ? sender : null
-  const [offer, journey, ranking, mine] = actor ? await Promise.all([questOfferForRun(actor.accountId, runId),
-    courseJourney(actor.accountId, runId), questRanking(actor.accountId, runId), personalCourses(actor.accountId)]) : []
+  // Everything this participant's screen reads goes together. [공개 코스 자료](../../../../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료)
+  const [offer, journey, ranking, race = []] = actor ? await Promise.all([questOfferForRun(actor.accountId, runId),
+    courseJourney(actor.accountId, runId), questRanking(actor.accountId, runId), courseRace(actor.accountId, runId, null)]) : []
   // A personal course is its maker's alone: no course ranking, stamp or race. [개인 코스](../../../../USER-LLM-CANON.md#개인-코스)
-  const personal = mine?.find(course => course.runId === runId)
+  const personal = journey?.personal
   if (!journey || journey.paused) {
     const newer = await currentEdition(runId)
     if (newer) redirect('/runs/' + newer + (code ? '?with=' + code : ''))
@@ -57,7 +58,6 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const spots = offer.outcome === 'offer' ? await Promise.all([offer.offer, offer.missed].map(item => item && offeredSpot(item.action, item.place))) : []
   const reviewing = steps.filter(step => step.state === 'in_review').length
   const missed = steps.filter(step => ['expired', 'failed', 'cancelled'].includes(step.state)).length
-  const race = await courseRace(actor.accountId, runId, null)
   const me = race.find(runner => runner.me), total = me?.finds.at(-1) ?? 0
   const complete = courseFinished(places, found.length, skipped)
   const panel = (complete ? !!retry && offer.outcome === 'offer' : offer.outcome !== 'no_candidate')

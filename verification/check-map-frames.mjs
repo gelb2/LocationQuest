@@ -6,6 +6,7 @@
 // node verification/check-map-frames.mjs --save   write the values measured now as the baseline
 // LOCATIONQUEST_FRAMES_DELAY=<ms> makes each map frame that much slower, to see the check fail.
 // One frame check runs at a time on this Mac, and a run during which other programs kept the Mac busy is measured again.
+// Exit 1 is a slower map. Exit 75 is a Mac that stayed busy: no lock, or not two quiet runs, within the patience. Run it again later.
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -33,6 +34,7 @@ const gpuLimit = Number(process.env.LOCATIONQUEST_FRAMES_GPU ?? 0.35);
 const coreLimit = Number(process.env.LOCATIONQUEST_FRAMES_CORES ?? Math.round(cpus().length * 0.9));
 // How long the check waits for the lock, and for the Mac to quiet down before a run.
 const patience = Number(process.env.LOCATIONQUEST_FRAMES_PATIENCE ?? 1200) * 1000;
+const BUSY = 75;
 
 const lines = (program, args) => { try { return execFileSync(program, args, { encoding: 'utf8', maxBuffer: 16 << 20 }).split('\n').filter(Boolean); } catch { return []; } };
 const descendants = pid => lines('pgrep', ['-P', String(pid)]).flatMap(child => [child, ...descendants(child)]);
@@ -261,8 +263,17 @@ const combine = (runs, pick) => {
   delete result.waited;
   return result;
 };
-const waitedForLock = await holdMachineLock(lockDir, patience, '다른 프레임 검사');
-if (waitedForLock > 1000) console.log(`다른 프레임 검사를 ${Math.round(waitedForLock / 1000)}초 기다렸습니다.`);
+const busyExit = text => {
+  console.error(`맥이 바빠 3D 지도 프레임을 재지 못했습니다(성능 회귀 아님). ${text} 이 맥의 다른 작업이 끝난 뒤 다시 실행하세요.`);
+  if (server.listening) server.close();
+  process.exit(BUSY);
+};
+try {
+  const waitedForLock = await holdMachineLock(lockDir, patience, '다른 프레임 검사');
+  if (waitedForLock > 1000) console.log(`다른 프레임 검사를 ${Math.round(waitedForLock / 1000)}초 기다렸습니다.`);
+} catch (error) {
+  busyExit(error.message);
+}
 const deadline = Date.now() + patience;
 try {
   for (const browserName of ['chrome', 'webkit']) {
@@ -290,14 +301,15 @@ try {
 }
 const seconds = Math.round((Date.now() - started) / 1000);
 const note = '이 맥(' + machine + ')의 GPU로 그린 값이다. 휴대폰 GPU가 아니므로 휴대폰의 60fps 판단은 /check의 결과로 한다. Chrome은 CPU만 4배 느리게 했다.';
+// Not two quiet runs where they decide: a value over the margin in busy runs only, or a baseline to save.
+if (busyNotes.length) busyExit(busyNotes.join(' ') + (failures.length ? ' 바쁠 때 넘은 값: ' + failures.join(', ') : ''));
 if (save) {
-  if (busyNotes.length) console.log(busyNotes.join('\n'));
   writeFileSync(baselineFile, JSON.stringify({ machine, measured: new Date().toISOString().slice(0, 10), note, address: address.replace(/^http:\/\/[^/]+/, ''), ...measured }, null, 2) + '\n');
   console.log(`기준값을 저장했습니다. ${seconds}초`);
 } else if (!baseline || baseline.machine !== machine) {
   console.log(`기준값이 이 맥(${machine})에서 잰 것이 아니라 비교하지 않았습니다. ${seconds}초`);
 } else if (failures.length) {
-  console.error('3D 지도 프레임이 기준보다 나빠졌습니다.\n' + failures.join('\n') + (busyNotes.length ? '\n' + busyNotes.join('\n') + ` ${patience / 60_000}분 안에 조용해지지 않았습니다. 이 맥에서 도는 다른 작업이 끝난 뒤 다시 실행하세요.` : '\n고칠 수 없는 변화라면 이유를 기록하고 --save로 기준값을 다시 저장하세요.'));
+  console.error('3D 지도 프레임이 기준보다 나빠졌습니다.\n' + failures.join('\n') + '\n고칠 수 없는 변화라면 이유를 기록하고 --save로 기준값을 다시 저장하세요.');
   process.exit(1);
 } else {
   console.log(`3D 지도 프레임이 기준(${baseline.measured}) 안에 있습니다. ${note} ${seconds}초`);

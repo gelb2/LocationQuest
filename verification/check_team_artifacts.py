@@ -283,6 +283,26 @@ esac
             working.wait(timeout=30)
         out = subprocess.run(retention_run, env=env, capture_output=True, text=True, timeout=300)
         assert out.returncode == 0 and not (server / "game-map/dist").exists(), out.stdout + out.stderr
+        # 2026-12-06 10:18 graphics' public/game-map went while its static server, started elsewhere with the root in LQ_ROOT and keeping
+        # no file open, served it on the map port. A build stays while a process listens on its role's team port from anywhere, while one
+        # listens on another team port from inside the worktree, or while one names the worktree in its arguments. Ports from 47310 here.
+        first = 47310
+        listen = lambda port, folder: subprocess.Popen(["python3", "-c", "import socket, sys, time; s = socket.socket(); "
+            f"s.bind(('127.0.0.1', {port})); s.listen(); print('up', flush=True); time.sleep(120)"], cwd=folder, stdout=subprocess.PIPE, text=True)
+        cases = [(lambda: listen(first + 1, base), "its role's map port, from outside"), (lambda: listen(first + 25, server / "public"), "another team port, from inside"),
+                 (lambda: subprocess.Popen(["python3", "-c", "import time; print('up', flush=True); time.sleep(120)", str(server.resolve())], cwd=base, stdout=subprocess.PIPE, text=True), "the worktree in its arguments")]
+        for start, case in cases:
+            write(server / "public/game-map/index.js", 200_000, old)
+            process = start()
+            try:
+                assert process.stdout.readline().strip() == "up", case
+                out = subprocess.run(retention_run + ["--first-port", str(first)], env=env, capture_output=True, text=True, timeout=300)
+                assert out.returncode == 0 and (server / "public/game-map/index.js").exists(), (case, out.stdout + out.stderr)
+            finally:
+                process.terminate()
+                process.wait(timeout=30)
+        out = subprocess.run(retention_run + ["--first-port", str(first)], env=env, capture_output=True, text=True, timeout=300)
+        assert out.returncode == 0 and not (server / "public/game-map").exists(), out.stdout + out.stderr
 
         # 3. SIGTERM to a check closes its Playwright Chromium: no browser process and no profile folder stay.
         if browser:
@@ -306,7 +326,7 @@ esac
           "브랜치와 파일 사이에서 멈춘 일은 다음 실행이 마쳤으며, 겹치는 수정이 있으면 움직이지 않았습니다.")
     print("팀 실행 폴더: 성공·실패·Ctrl-C·SIGTERM 뒤 로그는 역할의 마지막 성공·실패로 남고 실행 폴더는 지웠습니다. 실행이 띄운 프로세스가 남으면 폴더를 두고 알렸습니다. "
           "보관 상한을 넘으면 다시 만들 수 있는 빌드와 오래된 캡처·로그만 지우고 지운 경로와 크기를 기록했으며, 최근 것·원천 자료나 표시가 든 폴더·"
-          "열거나 인수로 쓰는 폴더·프로세스가 일하는 작업 폴더의 빌드·스크립트·소스·마지막 로그는 남겼고, 그사이 없어진 파일은 건너뛰었습니다."
+          "열거나 인수로 쓰는 폴더·프로세스가 일하는 작업 폴더의 빌드, 그 역할의 팀 포트나 작업 폴더 안에서 대기하는 서버·작업 폴더를 인수로 받은 프로세스가 있는 빌드, 스크립트·소스·마지막 로그는 남겼고, 그사이 없어진 파일은 건너뛰었습니다."
           + (" SIGTERM을 받은 검사가 Playwright Chromium을 닫아 프로세스와 프로필 폴더가 남지 않았습니다." if browser else ""))
 
 

@@ -42,6 +42,11 @@ function nicknameInput(value: unknown) {
   return name
 }
 
+/** The bucket that counts sign-in and recovery attempts at one nickname, matched the way the database matches it (`lower`). */
+export function nicknameBucket(value: unknown) {
+  return typeof value === 'string' && value.length <= 100 ? 'nickname:' + value.normalize('NFKC').trim().toLowerCase() : ''
+}
+
 function passwordInput(value: unknown) {
   if (typeof value !== 'string' || value.length < 8 || value.length > 100) throw new HttpError(400, 'INVALID_PASSWORD')
   return value
@@ -100,7 +105,11 @@ export async function joinProgram(accountId: string, programId: string) {
 
 type OpenCourse = { id: string; programId: string; title: string | null; places: number }
 
-/** `runId` is the course someone followed a link to. It may be newer than the list visitors share. */
+/**
+ * Open courses not yet joined. Visitors share one list read once in half an hour; a participant reads their own, so a course registered by
+ * the operator command shows at once. `runId` is the course someone followed a link to. It may be newer than the visitors' list.
+ * [공개 코스 자료](../../../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료)
+ */
 export async function openCourses(accountId: string | null, runId?: string) {
   const sql = `SELECT course.run_id AS id, program.program_id AS "programId", coalesce(draft.title, program.name) AS title,
        (SELECT count(*)::integer FROM course_slots slot WHERE slot.run_id = course.run_id) AS places
