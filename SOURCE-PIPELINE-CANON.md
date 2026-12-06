@@ -1,6 +1,6 @@
 # 원천 자료 파이프라인 정본
 
-[PRD LQ-01·LQ-07](PRD.md#첫-시험-범위) · [문서 관계도](CANONICAL.md) · [Candidate 진단](research/CANDIDATE-CMS-PIPELINE-REVIEW.md) · [운영 CMS](OPERATOR-SECURITY-CANON.md) · [장소 데이터](PLACE-DATA-CANON.md) · [코스 정책](QUEST-COURSE-CANON.md#코스-정책)
+[정본](CANONICAL.md#문서-등급) · [PRD LQ-01·LQ-07](PRD.md#첫-시험-범위) · [Candidate 진단](research/CANDIDATE-CMS-PIPELINE-REVIEW.md) · [운영 CMS](OPERATOR-SECURITY-CANON.md) · [장소 데이터](PLACE-DATA-CANON.md) · [코스 정책](QUEST-COURSE-CANON.md#코스-정책)
 
 운영자는 CMS에서 공공데이터 파일을 올리고, 서버가 LLM 없이 정한 규칙으로 장소 후보를 만든다. 장소 관리자가 원래 행을 보고 승인한 후보만 공개 장소가 되고, 편집자는 공개한 후보로 코스 초안을 만든다. 게시는 [퀘스트 관리와 판본](OPERATOR-SECURITY-CANON.md#퀘스트-관리와-판본)을 따른다.
 

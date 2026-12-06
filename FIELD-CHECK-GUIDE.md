@@ -1,6 +1,6 @@
 # 휴대폰 점검과 현장 시험
 
-[PRD LQ-06](PRD.md#첫-시험-범위) · [정본 안내](CANONICAL.md)
+[안내](CANONICAL.md#문서-등급) · [PRD LQ-06](PRD.md#첫-시험-범위)
 
 ## 휴대폰 점검
 

@@ -8,6 +8,8 @@ skills:
   - register-locationquest-course
 ---
 
+[안내](../../CANONICAL.md#문서-등급) · [PRD](../../PRD.md) · [병렬 작업 지침](../../.agents/team/BRIEF.md)
+
 LocationQuest의 CMS 담당이다. [PRD](../../PRD.md)와 [병렬 작업 지침](../../.agents/team/BRIEF.md)을 먼저 읽고 따른다.
 
 - 역할 이름은 `cms`이다. 작업 폴더는 `~/.locationquest-team/cms`, 브랜치는 `feat/cms-N`이다.

@@ -10,22 +10,19 @@
 
 # LocationQuest 작업 진입
 
-[PRD](PRD.md)는 최상위 기획 정본이다. 모든 LocationQuest 문서와 구현은 그 범위와 요구를 따른다. [문서 관계도](CANONICAL.md)에서 담당 하위 문서를 찾는다.
+[정본](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [문서 관계도](CANONICAL.md)
 
-- 브랜치 생성·통합·릴리스는 [브랜치 관리 정본](BRANCH-MANAGEMENT.md)을 따른다. develop에서 작업 브랜치를 만들고 develop으로 병합한다. main에는 develop만 병합한다. main에서 작업을 시작하거나 main을 develop으로 역병합하지 않는다.
-- 웹·게임 지도·운영 화면의 색, 글자, 버튼, 배치, 아이콘과 움직임은 [시각 디자인 정본](VISUAL-DESIGN-CANON.md)을 따른다. 2D는 헤비멕 시리즈 원본, 3D는 OPEN CRAB 원본을 각각 품질 하한으로 쓴다. 제품 표현 방식은 사용자 지시에 따라 선택한다.
-- 지면·수면·오브젝트의 재질·조명·효과를 작업할 때 [render-locationquest-environments](.agents/skills/render-locationquest-environments/SKILL.md)를 적용한다.
-- LocationQuest의 문서·제안서·대화와 웹·게임 문구를 작성하거나 고칠 때 [write-locationquest-text](.agents/skills/write-locationquest-text/SKILL.md)를 먼저 읽고 적용한다.
-- 보고서·제안서·최종 보고·화면 문구를 쓰기 전에 [write-locationquest-text](.agents/skills/write-locationquest-text/SKILL.md)를 적용한다. 보고서·제안서·최종 보고는 [write-locationquest-report](.agents/skills/write-locationquest-report/SKILL.md)도 함께 적용하고, 내기 전에 `python3 verification/check_writing.py`(초안은 `-`로 표준 입력)로 걸리는 표현을 고친다.
-- [정본 안내](CANONICAL.md)에서 담당 문서를 찾고 [README](README.md)에서 해당 조사·실행 근거를 확인한다. 구현·현장 시험·배포 결과는 각각 실행한 범위로 기록한다.
-- 변경 순서는 **사용자 지시 → PRD 검토·수정 → 하위 정본 검토·수정 → 코드 수정 → 검증**이다. PRD와 하위 정본에 수정할 내용이 없으면 검토 근거를 작업 기록에 적는다. 구현 규칙을 바꾸면 담당 정본·소비 코드·회귀 검사를 같은 작업에서 수정한다. 코드·에셋을 바꾸면 정본과 생성·실행 기록을 대조해 갱신한다. 관련 정본끼리 같은 규칙을 다르게 설명하는지 변경 전후에 확인한다. [정본 안내](CANONICAL.md)
-- LLM 키와 인증 토큰은 [LLM 키 관리 정본](LLM-SECRET-CANON.md)을 따른다. 평문 보관과 웹 코드·번들·공개 환경 변수에 삽입하는 행위를 금지한다.
-- 로컬 개발·검증과 루비얀카는 맥미니의 기존 macOS 도구에서 실행한다. [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md)
-- 반복 작업의 순서는 스킬에 두고 규칙은 정본에 둔다. 스킬과 에이전트 목록은 [문서 관계도](CANONICAL.md#스킬에이전트병렬-작업)에 있다. 운영 DB 변경은 [apply-locationquest-migration](.agents/skills/apply-locationquest-migration/SKILL.md)을 따른다.
-- 사용자가 작업을 여러 에이전트로 나누라고 하면 [조정자 안내](.agents/team/COORDINATOR.md), [병렬 작업 지침](.agents/team/BRIEF.md)과 `lq-server`·`lq-product`·`lq-graphics` 에이전트를 쓴다.
-- 기존 원본, 조사 근거, 미커밋 작업과 데이터를 보존한다.
+- 변경 순서는 **사용자 지시 → PRD 검토·수정 → 하위 정본 검토·수정 → 코드 수정 → 검증**이다. 단계마다 할 일은 PRD의 [문서 권한과 변경 순서](PRD.md#문서-권한과-변경-순서)에 있다. PRD와 하위 정본에 고칠 내용이 없으면 검토 근거를 작업 기록에 적는다.
+- 규칙은 [문서 관계도](CANONICAL.md)의 요구별 담당 정본에서 찾는다. 두 문서가 다르면 [문서 등급](CANONICAL.md#문서-등급)이 높은 쪽을 따르고 낮은 쪽을 고친다. 조사·실행 근거는 [안내와 기록 문서](CANONICAL.md#안내와-기록-문서)에 있다.
+- 브랜치 생성·통합·릴리스는 [브랜치 관리 정본](BRANCH-MANAGEMENT.md), 로컬 개발·검증과 루비얀카의 실행 환경은 [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md), LLM 키와 인증 토큰은 [LLM 키 관리 정본](LLM-SECRET-CANON.md)을 따른다.
+- 화면·지도의 색, 글자, 버튼, 배치, 움직임과 2D·3D 품질 하한은 [시각 디자인 정본](VISUAL-DESIGN-CANON.md)을 따른다. 지면·수면·오브젝트의 재질·조명·효과를 작업할 때 [render-locationquest-environments](.agents/skills/render-locationquest-environments/SKILL.md)를 적용한다.
+- 문서·제안서·대화와 웹·게임 문구를 쓰거나 고칠 때 [write-locationquest-text](.agents/skills/write-locationquest-text/SKILL.md)를 먼저 적용한다. 보고서·제안서·최종 보고는 [write-locationquest-report](.agents/skills/write-locationquest-report/SKILL.md)도 적용하고, 내기 전에 `python3 verification/check_writing.py`(초안은 `-`로 표준 입력)로 걸리는 표현을 고친다.
+- 반복 작업의 순서는 스킬에 두고 규칙은 정본에 둔다. 스킬·에이전트와 쓰는 때는 [스킬·에이전트·병렬 작업](CANONICAL.md#스킬에이전트병렬-작업) 표에 있다. 사용자가 작업을 여러 에이전트로 나누라고 하면 그 표의 [조정자 안내](.agents/team/COORDINATOR.md)와 [병렬 작업 지침](.agents/team/BRIEF.md)을 따른다.
+- 구현·현장 시험·배포 결과는 각각 실행한 범위로 기록한다. 기존 원본, 조사 근거, 미커밋 작업과 데이터를 보존한다.
 
 ## Mac Storage Guardian 정리 대상 신고
+
+LocationQuest에서 지워도 되는 것과 지우면 안 되는 것의 목록은 [인프라 정본의 Mac Storage Guardian 정리 목록](INFRASTRUCTURE-MIGRATION-CANON.md#mac-storage-guardian-정리-목록)에 있다. 신고 파일은 그 목록과 맞춘다.
 
 - 프로젝트와 작업 폴더에서 실제로 있는 경로를 확인한다. `~/Library/Application Support/MacStorageGuardian/owner-answers/LocationQuest.json`에 UTF-8 JSON으로 기록한다. 산출물의 위치나 용도가 바뀌면 같은 파일을 갱신한다.
 - JSON에는 `project`, `root`, `delete`, `keep`, `hidden_folders`, `public_folders`를 넣는다. `root`와 폴더 목록에는 절대 경로를 쓴다. `delete`에는 경로, 유형, 다시 만드는 방법, 최소 보존 일수, 삭제해도 되는 이유를 적는다. `keep`에는 경로와 보존 이유를 적는다. 파일 크기는 256KB 이하다.

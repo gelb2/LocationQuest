@@ -1,6 +1,6 @@
 # ADR-001 맥미니에서 개발과 검증 실행
 
-채택 · 2026-12-04. [최상위 기획 정본](PRD.md#작업과-릴리스) · [인프라 정본](INFRASTRUCTURE-MIGRATION-CANON.md)
+[정본](CANONICAL.md#문서-등급) · 채택 2026-12-04 · [PRD 작업과 릴리스](PRD.md#작업과-릴리스) · [인프라 정본](INFRASTRUCTURE-MIGRATION-CANON.md)
 
 LocationQuest의 로컬 개발, 빌드, Git 후보 검사, 루비얀카와 Safari 시각 검수는 맥미니의 macOS에서 직접 실행한다. 잠금 파일에 있는 Node.js 패키지와 맥미니에 설치된 Node.js, Python 3, PostgreSQL(운영 Neon과 같은 주 판본 18, Homebrew `postgresql@18`) 및 macOS 도구를 사용한다. [로컬 PostgreSQL 판본](INFRASTRUCTURE-MIGRATION-CANON.md#로컬-postgresql-판본)
 

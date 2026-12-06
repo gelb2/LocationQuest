@@ -1,6 +1,6 @@
 # 게임 지도
 
-[LocationQuest PRD LQ-05](../PRD.md#첫-시험-범위) · [지형 데이터와 렌더러 인계](../design/TERRAIN-DATA-CANON.md)
+[안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-05](../PRD.md#첫-시험-범위) · [지형 데이터와 렌더러 인계](../design/TERRAIN-DATA-CANON.md)
 
 경기도 광주시의 코스 30개가 지나는 구역 29곳을 실제 자료로 그린다. 3D 지도는 광주시 전체를 땅 조각으로 이어 그린다. 지도 왼쪽 위의 이름을 눌러 다른 구역을 연다. 장소를 고르면 그 장소로 시점을 옮긴다. 2D와 3D를 전환하면 장소와 시각을 유지한다.
 

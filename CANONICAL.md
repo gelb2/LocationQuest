@@ -1,6 +1,8 @@
 # LocationQuest 문서 관계도
 
-[PRD](PRD.md)는 LocationQuest의 최상위 기획 정본이다. 모든 LocationQuest 문서는 PRD를 직접 참조한다. 변경 순서는 [PRD의 문서 권한과 변경 순서](PRD.md#문서-권한과-변경-순서)를 따른다.
+[정본](#문서-등급) · [PRD 문서 권한과 변경 순서](PRD.md#문서-권한과-변경-순서)
+
+[PRD](PRD.md)는 LocationQuest의 최상위 기획 정본이다. 모든 LocationQuest 문서는 머리의 위계 줄에서 PRD를 직접 링크한다. 변경 순서는 PRD의 [문서 권한과 변경 순서](PRD.md#문서-권한과-변경-순서)를 따른다.
 
 ```mermaid
 flowchart TD
@@ -25,6 +27,30 @@ flowchart TD
 ```
 
 정본에는 규칙을, 스킬에는 순서를 둔다. 같은 사실은 담당 정본 한 곳에 쓰고 다른 문서는 링크로 가리킨다.
+
+## 문서 등급
+
+문서는 네 등급으로 나눈다. 두 문서가 다르게 말하면 등급이 높은 문서를 따르고 낮은 문서를 고친다. 같은 규칙을 정본 둘이 각자 정하면 [요구별 표](#prd-요구별-정본코드검사)의 담당 정본이 주인이다. 다른 정본은 본문을 지우고 주인 정본의 절을 링크한다.
+
+| 등급 | 해당 문서 | 지킬 것 |
+| --- | --- | --- |
+| PRD | [PRD](PRD.md) | 사용자 정책과 요구의 최상위다. 요구를 바꾸는 사용자 지시가 오면 PRD부터 고친다. PRD에 인용한 사용자 정책 원문은 그대로 둔다. |
+| 정본 | `*-CANON.md`, `design/*-CANON.md`, [브랜치 관리](BRANCH-MANAGEMENT.md), [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md), [작업 규칙](AGENTS.md), 이 관계도 | 규칙의 유일한 출처다. 규칙 하나는 담당 정본 한 곳에 쓰고 다른 문서는 그 절을 링크한다. PRD에 없는 요구를 더하거나 빼지 않는다. 시험 결과·배포 경위·날짜별 경과는 기록에 쓰고 정본에는 현행 규칙과 그 근거 링크만 둔다. |
+| 안내 | `*-GUIDE.md`, [운영 인수인계서](OPERATIONS-HANDOVER.md), [고객 시연 순서](DEMO-SCRIPT.md), [실기기 리허설 순서](DEVICE-REHEARSAL.md), [CMS 납품 점검표](DELIVERY-CHECKLIST-CMS.md), [루비얀카 실행 절차](LUBYANKA-ORACLE.md), [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [처리방침·위치 약관 초안](PRIVACY-TERMS-DRAFT.md), README, 스킬, 에이전트, 병렬 작업 지침 | 정본을 따르는 사용법과 순서다. 새 규칙을 만들지 않고 규칙은 정본 링크로 적는다. 정본과 다르면 정본을 따르고 안내를 고친다. |
+| 기록 | `AUDIT-*.md`, 이름에 날짜가 붙은 문서, [research/](research/), [evidence/](evidence/), [지난 인계](HANDOVER-CLAUDE.md), [자료 색인](SOURCE-INDEX.md), [SaaS 진척](sass/PROGRESS.md)·[원문](sass/SOURCES.md) | 조사·결정·시험 시점의 사실이다. 지난 기록은 고치지 않고 새 기록을 더한다. 깨진 링크와 옮긴 문서 경로만 고친다. 현행 규칙의 출처로 인용하지 않는다. 적용할 결론은 PRD나 담당 정본으로 옮기고 기록에는 그 정본 링크를 남긴다. |
+
+[`references/`](references/)는 다른 저장소에서 가져온 보존 사본이다. 원문과 해시를 보존하므로 등급을 매기지 않고 고치지 않는다. 코드·에셋을 채택할 때는 원래 저장소에서 의존성과 사용 조건을 다시 확인한다. 출처는 [자료 색인](SOURCE-INDEX.md)에 있다.
+
+### 위계 줄
+
+모든 문서는 제목 바로 다음 줄에 등급과 상위 문서를 한 줄로 적는다. 첫 칸은 이 절로 가는 등급 링크, 다음 칸은 PRD 링크, 그다음은 따르는 정본이나 관련 문서다. 기록은 등급 다음 칸에 날짜를 적는다. 제목이 없는 에이전트 정의와 `CLAUDE.md`는 머리말과 `@` 가져오기 줄 다음 첫 줄에 둔다.
+
+```text
+[정본](CANONICAL.md#문서-등급) · [PRD LQ-07](PRD.md#첫-시험-범위) · [Candidate 진단](research/CANDIDATE-CMS-PIPELINE-REVIEW.md)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-03 · [PRD LQ-03·LQ-04](../PRD.md#첫-시험-범위) · [시간 제한과 접수 정본](../TIMED-QUEST-EVIDENCE-CANON.md)
+```
+
+파일 이름과 위치로 등급이 정해지는 문서가 있다. `*-CANON.md`는 정본, `*-GUIDE.md`·README·스킬·에이전트는 안내, `AUDIT-*`·이름 끝에 날짜(`-20261203`)가 붙은 문서·`research/`·`evidence/` 아래 문서는 기록이다. 새 조사는 `research/`, 작업·검사 기록은 `evidence/`에 두고, 한 번 쓰고 끝나는 기록은 이름 끝에 날짜를 붙인다.
 
 ## PRD 요구별 정본·코드·검사
 
@@ -58,42 +84,48 @@ flowchart TD
 
 | 대상 | 문서 | 쓰는 때 |
 | --- | --- | --- |
-| 글쓰기 | [write-locationquest-text](.agents/skills/write-locationquest-text/SKILL.md) · [금지 표현과 바꿔 쓰기](.agents/skills/write-locationquest-text/references/banned-phrases.md) | 화면·퀘스트 문구, 정본, 보고서, 대화. 메타카피·면책·얼버무림·작성자 태도·자기합리화·AI 상투문·과장·근거 없는 수치를 걷어 낸다 |
-| 보고서·제안서 | [write-locationquest-report](.agents/skills/write-locationquest-report/SKILL.md) | 보고서, 제안서, 고객 보고, 에이전트 진행·최종 보고, 작업 기록. 결론·결과·근거·확인하지 못한 것·요청 순서 |
-| 견적서 | [write-locationquest-quote](.agents/skills/write-locationquest-quote/SKILL.md) | 견적서, 추가 개발 제안, 청구 금액표. 항목마다 금액 하나, 완료와 미착수 구분, 시키지 않은 기능 빼기, 합계 일치 |
-| 표면·광원·효과 | [render-locationquest-environments](.agents/skills/render-locationquest-environments/SKILL.md) | 2D·3D 지면·수면·접촉 음영·반사 |
-| 지도 구역 만들기 | [build-locationquest-region](.agents/skills/build-locationquest-region/SKILL.md) | 새 구역을 더하거나 원천 자료에서 다시 만들 때. 경계·원천·장면 자료·검사·장소 그림·성능·배포 |
-| 운영 DB 변경 | [apply-locationquest-migration](.agents/skills/apply-locationquest-migration/SKILL.md) | 배포가 HELD로 멈췄을 때 마이그레이션을 읽고, 영향 행을 조회하고, 적용·확인한 뒤 배포 |
-| 코스 만들기 | [build-locationquest-course](.agents/skills/build-locationquest-course/SKILL.md) | 공개 자료에서 후보를 뽑아 코스 파일·이야기·지도 그림을 만들고 원본과 대조 |
-| 코스 운영 등록 | [register-locationquest-course](.agents/skills/register-locationquest-course/SKILL.md) | 코스 파일을 SQL 편집기로 조회·미리 보기·저장하고 `바뀐 내용이 없습니다`까지 반복 |
-| 에이전트 | [lq-server](.claude/agents/lq-server.md) · [lq-product](.claude/agents/lq-product.md) · [lq-graphics](.claude/agents/lq-graphics.md) · [lq-cms](.claude/agents/lq-cms.md) | 사용자가 작업을 여러 에이전트로 나누라고 할 때. `lq-cms`는 운영 CMS·최고관리자·원천 자료 파이프라인과 다른 프로젝트 조사 |
+| 글쓰기 | [write-locationquest-text](.agents/skills/write-locationquest-text/SKILL.md) · [금지 표현과 바꿔 쓰기](.agents/skills/write-locationquest-text/references/banned-phrases.md) | LocationQuest의 게임·웹 UI, 퀘스트 지시, 오류·알림, 정본·보고서·제안서·발표·대화·에이전트 보고 문구를 쓰거나 고칠 때 적용한다. 실제 행동과 근거를 쓰고 메타카피, 면책·얼버무림, 작성자 태도, 자기합리화, AI 상투문, 과장, 근거 없는 수치를 걷어 낸다. 보고서·제안서·최종 보고는 write-locationquest-report를, 견적서는 write-locationquest-quote를 함께 적용한다. |
+| 보고서·제안서 | [write-locationquest-report](.agents/skills/write-locationquest-report/SKILL.md) | LocationQuest의 보고서, 제안서, 고객 보고, 에이전트 진행·최종 보고, 배포 기록과 작업 기록(AUDIT-FOLLOWUP·evidence)을 쓰거나 고칠 때 적용한다. 결론·결과·근거·남은 확인을 정한 순서로 쓰고 write-locationquest-text의 금지 표현을 걸러 낸다. |
+| 견적서 | [write-locationquest-quote](.agents/skills/write-locationquest-quote/SKILL.md) | LocationQuest 견적서·추가 개발 제안·청구 금액표를 쓰거나 고칠 때 반드시 적용한다. 항목마다 금액 하나, 완료와 미착수를 섞지 않기, 시키지 않은 기능 빼기, 고객이 읽는 이름, 합계 일치, 메타카피·면책·얼버무림 금지. |
+| 코스·장소 자료 | [build-locationquest-course](.agents/skills/build-locationquest-course/SKILL.md) | LocationQuest에 새 지역 코스를 만들거나 기존 코스의 장소를 바꿀 때 쓴다. 공개 원천 자료에서 후보를 뽑아 장소를 고르고, 코스 파일(db/places)·성공 화면 이야기·코스 지도 그림을 만들고 원본과 대조한다. 지도 구역·촬영 지점·장소 그림은 build-locationquest-region, 운영 DB 등록은 register-locationquest-course가 맡는다. |
+| 지도 자료 | [build-locationquest-region](.agents/skills/build-locationquest-region/SKILL.md) | LocationQuest 지도 자료를 만들 때 쓴다. 새 코스의 지도 구역(땅 조각에서 자르거나 원천에서 수집), 2D·3D 검사, 촬영 지점의 주인공, 성공 화면 장소 그림, 성능 측정, 배포를 순서대로 하고 단계마다 통과 조건을 확인한다. 코스·장소 자료는 build-locationquest-course, 화면 품질은 render-locationquest-environments가 맡는다. |
+| 지도 화면 품질 | [render-locationquest-environments](.agents/skills/render-locationquest-environments/SKILL.md) | LocationQuest 2D 픽셀 지도와 3D(Three.js) 지도의 지면·물·빛·접촉 음영·반사·효과와 건물 표면을 고치고, 헤비멕·OPEN CRAB 원본과 플레이 화면에서 대조해 화면과 비용을 검수할 때 쓴다. 지도 자료(구역·촬영 지점·장소 그림)는 build-locationquest-region이 맡는다. |
+| 코스 운영 등록 | [register-locationquest-course](.agents/skills/register-locationquest-course/SKILL.md) | develop이나 main에 들어간 LocationQuest 코스 파일(db/places/*.json)을 운영 DB(Vercel이 관리하는 Neon)에 넣을 때 쓴다. 조정자의 맥에서 vercel env run으로 등록 명령을 직접 연결로 실행해 미리 보고, 저장하고, 모든 장소가 kept이고 코스가 existing으로 나올 때까지 반복한다. |
+| 운영 DB 변경 | [apply-locationquest-migration](.agents/skills/apply-locationquest-migration/SKILL.md) | LocationQuest develop의 마이그레이션을 운영 DB(Vercel이 관리하는 Neon)에 적용한다. 배포가 MIGRATION FAILED나 HELD로 멈췄거나 직접 적용해야 할 때, 조정자의 맥에서 vercel env run으로 읽기 확인·적용·확인을 하고 main 배포 보류를 푼다. |
+| 에이전트 | [lq-server](.claude/agents/lq-server.md) | LocationQuest의 DB·서버·API·운영 도구·성능·안정성을 맡는다. 사용자가 LocationQuest 작업을 여러 에이전트로 나누라고 할 때 쓴다. |
+| 에이전트 | [lq-product](.claude/agents/lq-product.md) | LocationQuest의 화면·버튼·기획 정책·게임 기능·코스를 맡는다. 사용자가 LocationQuest 작업을 여러 에이전트로 나누라고 할 때 쓴다. |
+| 에이전트 | [lq-graphics](.claude/agents/lq-graphics.md) | LocationQuest의 실제 데이터로 2D·3D 게임 지도를 만들고 개선한다. 사용자가 LocationQuest 작업을 여러 에이전트로 나누라고 할 때 쓴다. |
+| 에이전트 | [lq-cms](.claude/agents/lq-cms.md) | LocationQuest의 운영 CMS, 최고관리자 계정, 외부 데이터 수집·매핑·파싱과 LLM 최소 개입 산출 파이프라인을 맡는다. 다른 프로젝트(Candidate 등) 조사와 문서화를 함께 한다. |
 | 병렬 작업 | [병렬 작업 지침](.agents/team/BRIEF.md) · [조정자 안내](.agents/team/COORDINATOR.md) | 작업 폴더·담당 파일·배포 순서, 배포 보류·코스 등록·운영 DB 변경, 배포 크기 상한 |
 
-스킬은 `.agents/skills/<이름>/SKILL.md`에 두고 `.claude/skills/<이름>`이 같은 폴더를 가리킨다.
+스킬은 `.agents/skills/<이름>/SKILL.md`에 두고 `.claude/skills/<이름>`이 같은 폴더를 가리킨다. 지도 스킬은 코스·장소 자료 → 지도 자료 → 지도 화면 품질 순서로 이어진다. 쓰는 때 칸은 각 스킬·에이전트 머리말의 `description`을 그대로 옮긴다. 설명을 바꿀 때는 그 파일을 먼저 고치고 이 표를 맞춘다. [문서·코드 연결 검사](verification/check-doc-links.mjs)가 둘이 같은지 본다.
 
-## 정본이 아닌 문서
+## 안내와 기록 문서
 
-| 상태 | 문서 | 읽을 내용 |
+| 등급 | 문서 | 읽을 내용 |
 | --- | --- | --- |
-| 근거 | [고객 발언](CUSTOMER-REQUIREMENTS-20261202.md) · [제공 화면](FIELD-QUEST-REVIEW.md) | 전달받은 요구와 제공 자료에서 직접 관측한 동작 |
-| 근거 | [개발 가능성 검토](FEASIBILITY-PLAN-20261202.md) · [PRD 전 기술 진단](PRE-PRD-TECHNICAL-REVIEW-20261202.md) · [구현 방식 비교](IMPLEMENTATION-OPTIONS.md) · [평가 기준](ASSESSMENT-GUIDE.md) | 기획을 만든 근거와 당시 검토한 대안 |
-| 근거 | [게임 프로젝트 조사](PROJECT-REVIEW.md) · [자료 색인](SOURCE-INDEX.md) · [연구](research/) · [비교용 사본](references/) | 게임·거지맵·공공데이터·화면과 그래픽의 출처 |
-| 실행 과제 | [실행 과제](AUDIT-BACKLOG.md) · [추가 과제](AUDIT-EXPANSION.md) | 1,100개 과제의 실행 순서와 통과 조건 |
+| 안내 | [README](README.md) · [게임 지도](game-map/README.md) · [디자인 검토](design-review/index.html) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 인수인계서](OPERATIONS-HANDOVER.md) · [고객 시연 순서](DEMO-SCRIPT.md) · [실기기 리허설 순서](DEVICE-REHEARSAL.md) · [참가자 AI 연결 안내](AI-CONNECT-GUIDE.md) | 실행 주소와 제작 기록, 역할별 운영 화면 사용법, 고객 운영 담당의 매일 할 일·사고 대응·백업, 10분 시연 흐름과 시연 기록 넣기·지우기, 시연 휴대폰으로 30분 동안 실기기 항목을 확인하는 순서, 참가자가 Claude·ChatGPT에 연결하는 순서와 출처 |
+| 안내 | [SaaS 집필 자료](sass/README.md) | 대외 보고와 제안서를 쓸 때 근거를 읽는 순서 |
+| 기록 | [고객 발언](CUSTOMER-REQUIREMENTS-20261202.md) · [제공 화면](FIELD-QUEST-REVIEW.md) | 전달받은 요구와 제공 자료에서 직접 관측한 동작 |
+| 기록 | [개발 가능성 검토](FEASIBILITY-PLAN-20261202.md) · [PRD 전 기술 진단](PRE-PRD-TECHNICAL-REVIEW-20261202.md) · [구현 방식 비교](IMPLEMENTATION-OPTIONS.md) · [평가 기준](ASSESSMENT-GUIDE.md) | 기획을 만든 근거와 당시 검토한 대안 |
+| 기록 | [게임 프로젝트 조사](PROJECT-REVIEW.md) · [자료 색인](SOURCE-INDEX.md) · [연구](research/) | 게임·거지맵·공공데이터·화면과 그래픽의 출처 |
+| 기록 | [실행 과제](AUDIT-BACKLOG.md) · [추가 과제](AUDIT-EXPANSION.md) | 1,100개 과제의 실행 순서와 통과 조건 |
 | 기록 | [전수진단 2026-12-03](REPOSITORY-AUDIT-20261203.md) · [후속 기록](AUDIT-FOLLOWUP.md) · [그래픽 검사 기록](evidence/verification.md) · [서버 작업 기록](evidence/server-record.md) · [CMS 작업 기록](evidence/cms-record.md) · [CMS 납품 기능 기록](evidence/cms-delivery-record.md) | 판본별 차이, 실제 관측, 남은 검증 |
-| 실행 안내 | [README](README.md) · [게임 지도](game-map/README.md) · [디자인 검토](design-review/index.html) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 인수인계서](OPERATIONS-HANDOVER.md) · [고객 시연 순서](DEMO-SCRIPT.md) · [실기기 리허설 순서](DEVICE-REHEARSAL.md) · [참가자 AI 연결 안내](AI-CONNECT-GUIDE.md) | 실행 주소와 제작 기록, 역할별 운영 화면 사용법, 고객 운영 담당의 매일 할 일·사고 대응·백업, 10분 시연 흐름과 시연 기록 넣기·지우기, 시연 휴대폰으로 30분 동안 실기기 항목을 확인하는 순서, 참가자가 Claude·ChatGPT에 연결하는 순서와 출처 |
-| 대외 자료 | [SaaS 집필 자료](sass/README.md) · [진척](sass/PROGRESS.md) · [원문·출처](sass/SOURCES.md) | 대외 보고와 제안서에 인용할 실행 근거 |
-| 지난 인계 | [2026-12-04 인계](HANDOVER-CLAUDE.md) | 그때의 판본·남은 검증. 작업 위치, Safari 직접 확인, main 판본은 현행이 아니다. 현행 작업은 [작업 진입](AGENTS.md)과 [병렬 작업 지침](.agents/team/BRIEF.md)을 따른다. |
+| 기록 | [SaaS 진척](sass/PROGRESS.md) · [원문·출처](sass/SOURCES.md) | 대외 보고와 제안서에 인용할 실행 근거 |
+| 기록 | [2026-12-04 인계](HANDOVER-CLAUDE.md) | 그때의 판본·남은 검증. 작업 위치, Safari 직접 확인, main 판본은 현행이 아니다. 현행 작업은 [작업 진입](AGENTS.md)과 [병렬 작업 지침](.agents/team/BRIEF.md)을 따른다. |
+| 등급 밖 | [비교용 사본](references/) | 다른 저장소의 보존 사본. 출처는 [자료 색인](SOURCE-INDEX.md) |
 
 폴더의 README(예: [scripts](scripts/README.md), [마이그레이션](db/migrations/README.md))는 그 폴더의 파일과 담당 정본을 잇는 목록이다. 규칙은 정본에 둔다.
 
 ## 문서와 코드의 연결 검사
 
-`npm run check:docs`가 세 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지 본다. [글쓰기 검사](verification/check_writing.py)는 정본·안내 문서와 화면 문구에서 [금지 표현](.agents/skills/write-locationquest-text/references/banned-phrases.md)을 찾고, 그 목록의 바꿔 쓰기 표로 검사 자신을 시험한다. 꼭 둘 문장은 [예외 목록](verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유로 둔다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다.
+`npm run check:docs`가 세 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지 본다. [글쓰기 검사](verification/check_writing.py)는 정본·안내 문서와 화면 문구에서 [금지 표현](.agents/skills/write-locationquest-text/references/banned-phrases.md)을 찾고, 그 목록의 바꿔 쓰기 표로 검사 자신을 시험한다. 꼭 둘 문장은 [예외 목록](verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유로 둔다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다. 루트의 `references/`는 보존 사본이라 세 검사 모두 건너뛰고, 스킬 안의 `references/` 문서는 검사한다.
 
 - 문서의 상대 링크가 있는 파일·폴더를 가리키고, `#절`이 그 문서의 제목에 있다. `#L12`는 그 줄이 있으면 통과한다.
 - 관계도, 정본, `design/`, 스킬·에이전트 안내, README에 백틱으로 적은 저장소 경로가 있다. 저장소에 없는 첫 폴더로 시작하는 경로와 `<이름>`처럼 자리 표시가 든 경로는 건너뛴다.
 - 모듈마다 진입 파일 하나 또는 폴더 README의 첫 12줄에 `정본: [이름](경로.md#절)` 링크가 있다. 모듈은 `src/features/*`, `src/entities/*`, `src/shared/*`, `src/app`, `game-map/src/*`, `game-map/tools/*`, `db/migrations`, `scripts`, `verification`이다.
 - 이 관계도가 모든 `*-CANON.md`, `design/` 정본, 스킬, 에이전트, 병렬 작업 문서와 모듈을 링크한다.
+- [스킬·에이전트 표](#스킬에이전트병렬-작업)의 쓰는 때 칸이 각 파일 머리말의 `description`과 같다.
 - 문서와 `game-map/geodata/*.json`에 지워질 임시 작업 폴더 경로가 없다.
 
 새 모듈을 만들면 진입 파일에 담당 정본 링크를 넣고 이 표의 해당 요구 행에 더한다.

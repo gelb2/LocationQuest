@@ -1,6 +1,6 @@
 # 실기기 리허설 순서
 
-[PRD](PRD.md) · [고객 시연 순서](DEMO-SCRIPT.md) · [휴대폰 점검과 현장 시험](FIELD-CHECK-GUIDE.md) · [운영자 안내서](OPERATOR-GUIDE.md)
+[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [고객 시연 순서](DEMO-SCRIPT.md) · [휴대폰 점검과 현장 시험](FIELD-CHECK-GUIDE.md) · [운영자 안내서](OPERATOR-GUIDE.md)
 
 시연에 쓸 휴대폰 한 대와 노트북 한 대로 아래 순서를 30분 안에 한 번 한다. 줄마다 기대 결과와 다르면 `안 되면 보낼 것`을 찍어 보낸다. 여기 모은 항목은 맥미니의 자동 시험(Playwright Chromium·WebKit, 맥 Chrome의 휴대폰 조건)으로는 확인하지 못하고 각 담당이 실기기나 현장으로 남긴 것이다. 출처는 [맨 아래 표](#모은-항목과-출처)에 있다.
 

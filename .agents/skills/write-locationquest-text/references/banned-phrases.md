@@ -1,6 +1,6 @@
 # 금지 표현과 바꿔 쓰기
 
-[LocationQuest PRD](../../../../PRD.md) · [글쓰기 스킬](../SKILL.md) · [검사](../../../../verification/check_writing.py)
+[안내](../../../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../../../PRD.md) · [글쓰기 스킬](../SKILL.md) · [검사](../../../../verification/check_writing.py)
 
 아래 표현은 [검사](../../../../verification/check_writing.py)가 찾는다. 걸리면 실제 조건·수치·행동으로 바꾸거나 지운다. 지워도 뜻이 통하면 새 문장을 붙이지 않는다. 직접 인용, 출처 요약, 법적 고지처럼 꼭 둘 문장은 [예외 목록](../../../../verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유를 적는다.
 

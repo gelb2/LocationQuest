@@ -1,8 +1,6 @@
 # 인프라·마이그레이션 정본
 
-2026-12-02 · LocationQuest 개발·배포·이전 기준
-
-[PRD LQ-06](PRD.md#첫-시험-범위) · [정본 안내](CANONICAL.md)
+[정본](CANONICAL.md#문서-등급) · [PRD LQ-06](PRD.md#첫-시험-범위) · [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md)
 
 **MVP는 로컬에서 먼저 검증한다. 첫 호스팅은 Vercel, 첫 운영 DB는 Neon PostgreSQL로 한다. 규모가 커져 현행 구성의 병목이 반복되면 GCP로 이전한다.** 같은 앱과 PostgreSQL 스키마를 단계별로 쓴다. 발급·사진·보상 규칙은 [퀘스트 발급·사진 인증 정본](QUEST-SYSTEM-CANON.md)을 따른다. 앱과 작업 실행기의 파일 경계는 [Next.js·React 웹 구조 정본](WEB-ARCHITECTURE-CANON.md)에 있다.
 

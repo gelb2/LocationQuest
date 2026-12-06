@@ -1,6 +1,6 @@
 # 장소·코스 자료와 만든 과정
 
-정본: [코스 작성](../../QUEST-COURSE-CANON.md#코스-정책) · [장소 데이터](../../PLACE-DATA-CANON.md#공개-자료로-만든-장소의-출처) · [LocationQuest PRD](../../PRD.md)
+[안내](../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../PRD.md) · 정본: [코스 작성](../../QUEST-COURSE-CANON.md#코스-정책) · [장소 데이터](../../PLACE-DATA-CANON.md#공개-자료로-만든-장소의-출처)
 
 이 폴더는 코스 17개의 장소 파일과, 그 파일·성공 화면의 이야기·코스 지도 그림을 공개 자료에서 만드는 명령을 담는다. 원천 자료 65개는 기준 폴더의 `game-map/.terrain-cache/public-data/world2/`에 두고 이름·출처·해시를 [sources.csv](sources.csv)에 적는다. 규칙(15m 확인, 뺄 시설, 거리, 제한 시간)은 [코스 정책](../../QUEST-COURSE-CANON.md#코스-정책)에, 작업 순서는 [코스 만들기 스킬](../../.agents/skills/build-locationquest-course/SKILL.md)과 [코스 등록 스킬](../../.agents/skills/register-locationquest-course/SKILL.md)에 있다.
 

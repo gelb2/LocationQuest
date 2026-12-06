@@ -1,6 +1,6 @@
 # 참가자·운영자의 AI로 퀘스트를 받고 만드는 구조: 사례 조사와 구현 계획
 
-[LocationQuest PRD LQ-02·LQ-07](../PRD.md#첫-시험-범위) · [참가자 AI 연구](../USER-LLM-CANON.md) · [퀘스트 생성 기획안](QUEST-GENERATION-REVIEW.md) · [퀘스트 발급](../QUEST-SYSTEM-CANON.md) · [코스 정책](../QUEST-COURSE-CANON.md#코스-정책) · [LLM 키 관리](../LLM-SECRET-CANON.md) · [운영 CMS](../OPERATOR-SECURITY-CANON.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-02·LQ-07](../PRD.md#첫-시험-범위) · [참가자 AI 연구](../USER-LLM-CANON.md) · [퀘스트 생성 기획안](QUEST-GENERATION-REVIEW.md) · [퀘스트 발급](../QUEST-SYSTEM-CANON.md) · [코스 정책](../QUEST-COURSE-CANON.md#코스-정책) · [LLM 키 관리](../LLM-SECRET-CANON.md) · [운영 CMS](../OPERATOR-SECURITY-CANON.md)
 
 참가자와 운영자가 자기 AI 호스트(ChatGPT, Claude 같은 앱)를 LocationQuest MCP에 연결하면, AI는 서버 도구가 돌려준 공개 장소·코스·규칙 값 안에서만 조합을 고르고, 서버가 정본 규칙으로 다시 계산해 통과한 것만 참가·초안으로 저장한다. 제한 시간이 시작되는 미션 수락, 사진 제출, 게시는 지금처럼 게임과 운영 화면에서만 한다. 모델 사용료는 각자의 AI 호스트 요금제나 키에서 나가고 LocationQuest 서버는 LLM을 부르지 않는다. 그래서 [퀘스트 생성 기획안](QUEST-GENERATION-REVIEW.md#10-사용자가-정할-것)의 결정 5(LLM 사용 여부와 공급자·월 호출 상한)는 "서버 LLM 없음, MCP 도구 호출 상한만 둔다"로 답할 수 있다.
 

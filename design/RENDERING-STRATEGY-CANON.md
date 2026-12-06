@@ -1,6 +1,6 @@
 # 3D 지도 렌더링 전략 정본
 
-[LocationQuest PRD](../PRD.md) · [그래픽 렌더링 정본](GRAPHICS-RENDERING-CANON.md)
+[정본](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md) · [그래픽 렌더링 정본](GRAPHICS-RENDERING-CANON.md)
 
 2026-12-05
 

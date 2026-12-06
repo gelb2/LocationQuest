@@ -1,8 +1,6 @@
 # LocationQuest 저장소 전수진단
 
-[LocationQuest PRD](PRD.md)
-
-2026-12-03 · 기준 커밋 `e8f9116f692fff2e958c4bd3519f39391835749c`
+[기록](CANONICAL.md#문서-등급) · 2026-12-03 · 기준 커밋 `e8f9116f692fff2e958c4bd3519f39391835749c` · [LocationQuest PRD](PRD.md)
 
 현재 저장소에는 **기획·설계, 합성 PostgreSQL 검사, 경안천 2D·3D 지도 실험**이 있다. 제품에 필요한 장소 DB, Next.js 앱, 발급·사진 접수·심사 API는 파일 구조와 계약까지만 있다. 2D의 채택 기준은 헤비멕 시리즈 원본, 3D는 OPEN CRAB 원본이다. 두 장면을 각각 제작하고 검사하며, 한쪽의 판정으로 다른 쪽을 채택하지 않는다. 현재 장면은 두 기준을 통과하지 못했다. [지도 검사 기록](game-map/README.md#제작-실험-검사) · [시각 디자인 정본](VISUAL-DESIGN-CANON.md)
 

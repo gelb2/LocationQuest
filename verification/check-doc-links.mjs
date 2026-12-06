@@ -6,7 +6,8 @@ import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isProjectDocument } from './document-authority.mjs';
 
-const skipDirs = new Set(['.git', '.next', 'node_modules', 'references', '.terrain-cache', '.vercel', 'build', '__pycache__']);
+// The root references/ holds preserved copies of other repositories; a skill's references/ folder is checked.
+const skipDirs = new Set(['.git', '.next', 'node_modules', '.terrain-cache', '.vercel', 'build', '__pycache__']);
 const untrackedRoots = ['public/game-map/', 'game-map/.terrain-cache/', '.terrain-cache/', 'node_modules/', '.next/', '.git/'];
 const scheme = /^(?:[a-z][a-z\d+.-]*:|\/\/)/iu;
 
@@ -20,7 +21,7 @@ function walk(root, prefix = '') {
   const out = [];
   for (const entry of readdirSync(resolve(root, prefix), { withFileTypes: true })) {
     const path = posix.join(prefix, entry.name);
-    if (entry.isDirectory()) { if (!skipDirs.has(entry.name)) out.push(...walk(root, path)); }
+    if (entry.isDirectory()) { if (!skipDirs.has(entry.name) && path !== 'references') out.push(...walk(root, path)); }
     else out.push(path);
   }
   return out;
@@ -131,6 +132,12 @@ export function inspectDocumentLinks(root) {
     '.agents/team/BRIEF.md', '.agents/team/COORDINATOR.md',
   ];
   for (const path of required) if (!listed.has(path)) errors.push(`CANONICAL.md에 ${path} 링크가 없습니다.`);
+  // 스킬·에이전트 표의 쓰는 때 칸은 그 파일 머리말의 description과 같아야 한다.
+  for (const path of required.filter(path => path.startsWith('.agents/skills/') || path.startsWith('.claude/agents/'))) {
+    const description = read(path).match(/^---\n[\s\S]*?^description:[ \t]*(.+?)[ \t]*$[\s\S]*?^---$/mu)?.[1];
+    if (!description) errors.push(`${path}: 머리말에 description이 없습니다.`);
+    else if (!canonical.includes(`| ${description} |`)) errors.push(`CANONICAL.md의 ${path} 줄 설명이 머리말 description과 다릅니다.`);
+  }
   for (const dir of modules) {
     if (![...listed].some(path => path === dir || posix.dirname(path) === dir)) errors.push(`CANONICAL.md에 ${dir}/ 모듈 링크가 없습니다.`);
   }

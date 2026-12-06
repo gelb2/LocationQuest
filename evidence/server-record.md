@@ -1,6 +1,6 @@
 # 서버 작업 기록
 
-[LocationQuest PRD](../PRD.md)
+[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md)
 
 ## 순위와 완료 기록 조회
 
