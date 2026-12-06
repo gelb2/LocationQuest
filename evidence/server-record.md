@@ -374,7 +374,7 @@ Neon 무료 요금제에는 연결 수 항목이 따로 없고 DB 크기에 따�
 
 | 바꾼 것 | 확인 |
 | --- | --- |
-| [적용 명령](../scripts/apply-migrations.mjs)이 drizzle-orm 0.45.2의 마이그레이터로 남은 파일을 트랜잭션 하나에 적용하고 같은 연결에서 실행 권한을 적용한다. Candidate Web과 같은 [설정](../drizzle.config.ts)·[저널](../db/migrations/meta/_journal.json)·`npm run db:migrate`를 쓴다. | 빈 DB의 드리즐 적용, 이전 도구(`07a07cb`)로 036까지 적용하고 [기준선](../INFRASTRUCTURE-MIGRATION-CANON.md#이전-경로-2026-12-06까지)을 넣은 뒤 037만 적용, SQL 편집기 단계 적용의 세 DB가 스키마·함수 본문·SECURITY DEFINER·권한·역할 설정·드리즐 기록까지 같았다(목록 1,000줄 이상). 두 번째 DB의 DDL 이벤트에는 037의 테이블·인덱스·함수만 있었다. 다른 세션이 실제 037을 더한 뒤로 시험은 저널의 마지막 파일 다음 번호로 시험용 파일을 만든다. |
+| [적용 명령](../scripts/apply-migrations.mjs)이 drizzle-orm 0.45.2의 마이그레이터로 남은 파일을 트랜잭션 하나에 적용하고 같은 연결에서 실행 권한을 적용한다. Candidate Web과 같은 [설정](../drizzle.config.ts)·[저널](../db/migrations/meta/_journal.json)·`npm run db:migrate`를 쓴다. | 빈 DB의 드리즐 적용, 이전 도구(`07a07cb`)로 036까지 적용하고 [기준선](../records/INFRA-RECORD-20261207.md#이전-경로-2026-12-06까지)을 넣은 뒤 037만 적용, SQL 편집기 단계 적용의 세 DB가 스키마·함수 본문·SECURITY DEFINER·권한·역할 설정·드리즐 기록까지 같았다(목록 1,000줄 이상). 두 번째 DB의 DDL 이벤트에는 037의 테이블·인덱스·함수만 있었다. 다른 세션이 실제 037을 더한 뒤로 시험은 저널의 마지막 파일 다음 번호로 시험용 파일을 만든다. |
 | 001~036에서 `BEGIN;`·`COMMIT;` 줄만 지웠다. 드리즐 트랜잭션 안에서 파일의 `COMMIT`이 그 트랜잭션을 먼저 끝내기 때문이다. | 위 비교에서 원래 파일로 만든 DB와 같았다. |
 | 037에 0으로 나누는 038을 붙여 적용하면 037까지 되돌려지고 실행 권한은 적용되지 않는다. 판본이 다르면, 기준선이 없으면, 두 기록이 다르면, 풀 주소면 아무것도 바꾸지 않는다. 연결 실패는 오류 코드만 출력한다. | [시험](../verification/check_migration_tool.py) 14초. 실행 역할 설정을 1s로 바꿔 둔 DB에서 실패 뒤에도 1s였다. 비밀번호를 넣은 가짜 주소가 출력에 나오지 않았다. |
 | GitHub Actions 작업(`migrate.yml`, 2026-12-06에 지움)과 [릴리스 스크립트](../.agents/team/release.sh): 새 번호나 실행 권한 변경이 있으면 develop에서 작업을 부르고, 성공해야 main에 병합한다. 비밀값이 없으면 HELD, 실패하면 main 전에 멈춘다. | [팀 배포 시험](../verification/check_team_release.py)에서 `gh`를 대역으로 바꿔 세 경우와 판본 없는 `unhold.sh`를 확인했다. |
@@ -419,13 +419,13 @@ PR #196·#197로 배포했다. 그 배포의 `check:web`에서 화면·누름·�
 
 | 작업 | 적용 전 | 실행 | 적용 후(단독 조회) |
 | --- | --- | --- | --- |
-| [드리즐 기준선](../INFRASTRUCTURE-MIGRATION-CANON.md#이전-경로-2026-12-06까지) | 판본 36, 드리즐 기록 없음 | `node scripts/apply-migrations.mjs --baseline 36`의 출력(해시 36개, 첫 `76279ccd…`, 끝 `32e57b92…`) | 판본 36, 드리즐 기록 36행, 마지막 `created_at` 1796461231000, 장소 193곳 |
+| [드리즐 기준선](../records/INFRA-RECORD-20261207.md#이전-경로-2026-12-06까지) | 판본 36, 드리즐 기록 없음 | `node scripts/apply-migrations.mjs --baseline 36`의 출력(해시 36개, 첫 `76279ccd…`, 끝 `32e57b92…`) | 판본 36, 드리즐 기록 36행, 마지막 `created_at` 1796461231000, 장소 193곳 |
 | [037](../db/migrations/037_source_versions.sql) | 판본 36, 후보 0, 스냅숏 0, 장소 193곳 | `--run --split`. `[037] 실패: 끝 행 LQ_DONE_037_V37이 없습니다`로 멈춰 실행 권한 단계가 돌지 않았다. | 판본 37, 드리즐 기록 37행, 새 열 2개, 장소 193곳 |
 | 037의 실행 권한 | — | `--sql lq_web lq_inspector 37`의 실행 권한 단계만. 같은 실패 문구가 나왔다. | `source_second_source_m` EXECUTE 있음, 기존 웹 표 권한 44개 유지 |
 
 ## SQL 편집기 판정과 비밀값 확인 실행
 
-2026-12-05. PRD는 운영 DB와 배포 권한 분리(LQ-06·07)만 정해 고치지 않았다. 규칙은 [SQL 편집기 절차](../INFRASTRUCTURE-MIGRATION-CANON.md#이전-경로-2026-12-06까지)와 [배포에서 자동 실행](../INFRASTRUCTURE-MIGRATION-CANON.md#배포에서-자동-실행)에 적었다.
+2026-12-05. PRD는 운영 DB와 배포 권한 분리(LQ-06·07)만 정해 고치지 않았다. 규칙은 [SQL 편집기 절차](../records/INFRA-RECORD-20261207.md#이전-경로-2026-12-06까지)와 [배포에서 자동 실행](../INFRASTRUCTURE-MIGRATION-CANON.md#배포에서-자동-실행)에 적었다.
 
 | 바꾼 것 | 확인 |
 | --- | --- |
@@ -599,7 +599,7 @@ macOS가 WebKit의 화면·GPU 프로세스를 브라우저의 자식이 아니�
 
 ## MCP 기술 검토 반영
 
-2026-12-06. 사용자 지시("MCP는 처음 만들어 보는 거니까 기술검토 하고 진행해")로 받은 독립 검토의 목록을 순서대로 고쳤다. 규칙은 [기술 검토 반영](../USER-LLM-CANON.md#기술-검토-반영-2026-12-06)에 적었다. 운영 주소에서는 MCP가 꺼져 있다(`LOCATIONQUEST_MCP`, 켜는 일은 사용자 결정).
+2026-12-06. 사용자 지시("MCP는 처음 만들어 보는 거니까 기술검토 하고 진행해")로 받은 독립 검토의 목록을 순서대로 고쳤다. 규칙은 [보안·호환 규칙](../USER-LLM-CANON.md#보안호환-규칙)에 적었다. 운영 주소에서는 MCP가 꺼져 있다(`LOCATIONQUEST_MCP`, 켜는 일은 사용자 결정).
 
 | 고친 것 | 확인(로컬 운영 빌드의 `check-web` 웹 단계) |
 | --- | --- |

@@ -95,12 +95,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 ### Vercel이 관리하는 Neon
 
-2026-12-06 조정자가 한 일이다.
-
-- `vercel integration add neon`으로 DB `locationquest-db`를 만들었다. 지역 `sin1`, production 환경에만 연결, 변수 접두사 `LQ_NEON`. 통합이 DB 소유자 연결을 Vercel production 변수 `LQ_NEON_*`(직접 연결 `LQ_NEON_DATABASE_URL_UNPOOLED` 포함)로 넣었다. 이 변수들은 읽을 수 있는 설정이다.
-- `vercel env run -e production -- sh -c 'env -u VERCEL DATABASE_URL="$LQ_NEON_DATABASE_URL_UNPOOLED" node scripts/apply-migrations.mjs --apply lq_web lq_inspector'`로 47개 마이그레이션과 실행 권한을 적용했다. 이제는 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <지금 판본>`만으로 같다.
-- `lq_web`·`lq_inspector`를 임의 비밀번호로 만들고 풀 연결 주소를 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`(민감 변수)에 넣은 뒤 다시 배포했다. `/api/health`가 200이었다.
-- 코스 17개와 장소 132곳을 등록 전용 익명 계정으로 다시 등록했다. 이전 DB의 시험 데이터는 옮기지 않았다. 같은 날 055가 이 계정의 역할(장소 관리·게시)을 운영자 계정 `op-e0ec472a`로 옮겼다(조정자의 운영 읽기 조회). 코스 등록은 이제 이 계정으로 한다. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md)
+운영 DB는 Vercel의 Neon 통합이 만든 `locationquest-db`다. 지역 `sin1`, production 환경에만 연결하고 변수 접두사는 `LQ_NEON`이다. 통합이 DB 소유자 연결을 Vercel production 변수 `LQ_NEON_*`(직접 연결 `LQ_NEON_DATABASE_URL_UNPOOLED` 포함)로 넣고, 이 변수들은 읽을 수 있는 설정이다. 실행 역할 `lq_web`·`lq_inspector`의 풀 연결 주소는 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`(민감 변수)에 있다. 마이그레이션은 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <판본>`으로 적용한다. 코스 등록 계정은 운영자 계정 `op-e0ec472a`다. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md) · [구성 경위](records/INFRA-RECORD-20261207.md)
 
 **보안 조건.** 이 구성은 편의를 위해 다음을 받아들인다.
 
@@ -110,8 +105,6 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 | 같은 주소가 production 함수의 환경에도 들어간다. | 앱은 쓰지 않지만, 서버 코드 실행이나 환경 변수 노출 취약점이 생기면 소유자 주소가 함께 샌다. | [서버 시작 훅](src/instrumentation.ts)이 요청을 받기 전에 `LQ_NEON_*`을 프로세스 환경에서 지운다(운영체제가 넘긴 원래 환경 블록은 남는다). 앱 코드는 이 변수를 읽지 않고, 운영 명령은 [한 모듈](scripts/owner-connection.mjs)로만 읽는다. [검사](verification/check-owner-variables.mjs)가 둘을 확인하고, [빌드 검사](verification/check-private-build.mjs)가 합성 값을 넣어 브라우저 파일에 나오지 않는 것을 본다. `NEXT_PUBLIC_` 접두사가 없어 번들에 들어가지 않는다. |
 | 마이그레이션이 조정자의 맥에서 돈다. | 그 맥의 Vercel CLI 로그인이 운영 DB 변경 권한이 된다. | 적용 명령은 판본이 기대와 다르면 아무것도 바꾸지 않고, 풀 연결을 거절하고, 주소 대신 변수 이름과 오류 코드만 출력한다. 릴리스 스크립트는 주소를 자식 환경에만 두고 그 명령의 줄과 종료 코드만 받는다. |
 
-GitHub 비밀값(`NEON_OWNER_DATABASE_URL`)과 Actions 작업(`migrate.yml`), Neon 콘솔 SQL 편집기 경로는 2026-12-06에 쓰지 않게 됐다. 작업 파일은 지웠다. 아래 [이전 경로](#이전-경로-2026-12-06까지)는 기록이다.
-
 ### 배포에서 자동 실행
 
 [릴리스 스크립트](.agents/team/release.sh)는 develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌었으면, main에 병합하기 전에 이 맥에서 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <main의 마지막 번호>`를 실행한다. 성공하면 main에 병합하고 배포한다. 릴리스 출력에는 적용 명령의 줄 가운데 연결 변수, 파일마다의 `시험 실행` 행 수와 `적용`, `실행 권한 적용`, `최고관리자 admin…` 줄이 남는다. DB를 먼저 바꾸고 코드를 나중에 배포하므로 새 파일은 이전 코드와 함께 돌아야 한다. `vercel deploy`는 기준 폴더의 파일을 올리므로, 배포 직전에 기준 폴더의 `HEAD` 트리가 `origin/main` 트리와 같고 바뀐 파일이 없는지 본다. 다르면 `DEPLOY STOPPED: this folder …`로 멈추고 운영 주소는 그대로다. 실패하면 main과 운영 주소를 그대로 두고 `MIGRATION FAILED`와 적용 명령의 마지막 줄을 출력한다. production 변수에 `LQ_NEON_DATABASE_URL_UNPOOLED`가 없으면 `HELD`로 멈춘다. 조정자가 직접 적용한 뒤 `unhold.sh <판본> "<제목>"`으로 배포한다. 판본 없이 `unhold.sh "<제목>"`을 부르면 같은 적용을 한다. [릴리스 시험](verification/check_team_release.py)은 가짜 `vercel`로 보류, 실패, 직접 적용한 판본, 적용 뒤 병합의 순서, 시험 실행 줄과 `admin` 줄이 출력에 남는 것, 기준 폴더가 main의 트리가 아닐 때 배포 전에 멈추는 것과 주소가 출력에 나오지 않는 것을 확인한다.
@@ -119,14 +112,6 @@ GitHub 비밀값(`NEON_OWNER_DATABASE_URL`)과 Actions 작업(`migrate.yml`), Ne
 `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector`는 아무것도 바꾸지 않는 확인이다. 세션을 읽기 전용(`default_transaction_read_only`)으로 열고 PostgreSQL 판본, DB 소유자 여부, `schema_migrations` 판본, 드리즐 기록 수, 남은 파일, 두 실행 역할의 설정과 읽기·쓰기 테이블 수·실행 함수 수, 실행 권한 주석이 지금 `db/runtime-grants.sql`과 같은지를 출력한다. 소유자 연결이 아니거나, 두 기록이 다르거나, 실행 역할이 없으면 실패한다.
 
 코스 등록도 같은 방식이다. `vercel env run -e production -- node scripts/register-area-course.mjs db/places <등록 계정 ID> --publish`. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md)
-
-### 이전 경로 (2026-12-06까지)
-
-이전 Neon 프로젝트에서 쓴 방법이다. 지금 운영에는 쓰지 않는다.
-
-- **GitHub 비밀값과 Actions.** 릴리스 스크립트가 `gh workflow run migrate.yml`로 develop에서 작업을 불렀고, 비밀값 `NEON_OWNER_DATABASE_URL`이 없으면 `HELD`로 멈췄다. 사용자가 비밀값을 등록하지 않아 한 번도 운영에 적용하지 않았다. 작업 파일은 지웠다.
-- **드리즐 기준선.** 이전 DB는 이전 도구로 036까지 적용돼 있어, 조정자가 `node scripts/apply-migrations.mjs --baseline 36`의 SQL을 편집기에서 한 번 실행해 001~036의 해시와 저널 시각만 기록했다. 새 DB는 빈 DB에 드리즐로 처음부터 적용해 기준선이 필요 없다. [시험](verification/check_migration_tool.py)은 빈 DB에 드리즐로 적용한 DB, 이전 도구(`07a07cb`)로 036까지 적용하고 기준선을 넣은 뒤 037부터 적용한 DB, SQL 편집기 단계로 적용한 DB가 테이블·열·제약·인덱스·트리거·함수 본문·SECURITY DEFINER·권한·역할 설정·`schema_migrations`·드리즐 기록까지 같은지 계속 본다.
-- **SQL 편집기.** `node scripts/apply-migrations.mjs --sql lq_web lq_inspector <지금 판본>`이 만든 단계(파일마다 트랜잭션 하나, 끝에 `-- lq:check` 확인 조회)를 [편집기 도구](.agents/team/tools/neon_sql.py)로 Neon 콘솔에서 실행했다. 편집기는 문장 여러 개를 실행하면 마지막 SELECT의 행을 보여 주지 않았고, 2026-12-05·06에 커밋된 단계가 실패로 판정된 일이 있었다. 도구는 Run 뒤 새로 나온 줄과 행으로만 판정하고, 같은 창에 행이 없으면 새 창에서 확인 조회를 다시 실행하게 고쳤다(실제 편집기에서는 다시 돌리지 않았다). 결과 패널을 읽는 코드는 AppleScript 문자열 안의 `\n`이 줄바꿈으로 바뀌어 Safari에서 문법 오류였다. [Safari 도구](.agents/team/tools/safari.py)가 이제 따옴표와 역슬래시를 그대로 넘긴다.
 
 ### 새 마이그레이션 작성
 
@@ -275,7 +260,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | 1,000명 | 30MB(측정) | 약 0.14GB |
 | 1만 명 | 약 0.3GB | 약 1.4GB |
 
-- **늘어나는 방식.** 미션 행은 지우지 않는다. 참가자가 사진을 지우거나 판정 30일 뒤 거리를 지워도 행은 남아 DB는 미션 수에 비례해 는다. 웹 세션은 끝나면 지운다. 다시 찍기와 실패한 접수는 촬영 세션·요청 키 행을 더한다(측정은 한 장씩만 냈다). 1만 명 행과 40곳 열은 1,000명·8곳 측정을 비례로 늘린 추정이다.
+- **늘어나는 방식.** 미션 행은 지우지 않는다. 참가자가 사진을 지우거나 [보관 기간](PRIVACY-CANON.md#저장-항목)이 지나 거리를 지워도 행은 남아 DB는 미션 수에 비례해 는다. 웹 세션은 끝나면 지운다. 다시 찍기와 실패한 접수는 촬영 세션·요청 키 행을 더한다(측정은 한 장씩만 냈다). 1만 명 행과 40곳 열은 1,000명·8곳 측정을 비례로 늘린 추정이다.
 - **Neon 한도.** 무료는 프로젝트마다 1GB, 계정 전체 20GB이고 유료 저장 단가가 없다. Launch·Scale은 상한 없이 GB-월 0.35달러다. 저장량은 데이터의 논리 크기를 한 시간마다 재고, 되돌리기 기록은 Launch·Scale에서 GB-월 0.20달러로 따로 센다(무료는 6시간·변경 1GB까지). 1.4GB를 Launch에 두면 저장만 월 약 0.5달러이고 되돌리기 기록은 재지 않았다. [Neon 요금제](https://neon.com/docs/introduction/plans)(2026-12-01 갱신) · [사용량 지표](https://neon.com/docs/introduction/usage-metrics)
 - **운영 DB의 지금 크기.** 2026-12-05에 13MB였다([지도 조각 전달](#지도-조각-전달)). 다시 볼 때는 조정자가 기준 폴더에서 읽기 전용 조회를 돌린다: `vercel env run -e production -- sh -c '/opt/homebrew/opt/postgresql@18/bin/psql "$LQ_NEON_DATABASE_URL_UNPOOLED" -XAt -c "SELECT pg_database_size(current_database()), (SELECT count(*) FROM accounts), (SELECT count(*) FROM quest_issues)"'`
 
@@ -515,7 +500,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 ### 옮긴 뒤 운영자 계정
 
 - 8이 옛 DB의 운영자 계정·역할·비밀번호 해시와 기록을 그대로 옮긴다. 운영자는 같은 아이디·비밀번호로 로그인한다.
-- 최고관리자 `admin`은 055를 적용할 때 비밀번호 없이 만들어진다. 비밀번호가 없는 계정은 로그인하지 못한다. 옛 DB에서 비밀번호를 정하지 않았으면 옮긴 뒤 `vercel env run -e production -- node scripts/set-operator-password.mjs admin`으로 정한다. 이 명령은 production 변수에 `LQ_NEON_DATABASE_URL_UNPOOLED`가 없으면 웹 역할 연결로 실행하지 않고 멈춘다. [최고관리자 계정](OPERATOR-SECURITY-CANON.md#최고관리자-계정)
+- 최고관리자 `admin`을 만드는 때와 첫 비밀번호는 [최고관리자 계정](OPERATOR-SECURITY-CANON.md#최고관리자-계정)을 따른다. 옮긴 뒤 비밀번호를 다시 정할 때는 `vercel env run -e production -- node scripts/set-operator-password.mjs admin`을 쓴다. 이 명령은 production 변수에 `LQ_NEON_DATABASE_URL_UNPOOLED`가 없으면 웹 역할 연결로 실행하지 않고 멈춘다.
 - 055는 참가자 계정이 갖던 운영 역할을 운영자 계정으로 옮겼다. 닉네임이 없던 계정은 아이디가 `op-<계정 ID 앞 8자리>`이고 비밀번호가 없다. 2026-12-06 운영 DB에는 장소 관리·게시 역할을 가진 코스 등록 계정 `op-e0ec472a` 하나가 있다. 이 계정은 코스 등록 명령의 등록 계정으로 쓴다. 로그인이 필요하면 같은 비밀번호 명령으로 비밀번호를 정한다. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md)
 
 ### 되돌리기
@@ -523,7 +508,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 - **도메인을 옮기기 전, 8~10의 대조가 실패했을 때.** `DATABASE_URL=$OLD_OWNER npm run db:migrate -- <판본>`으로 옛 DB의 실행 권한을 다시 적용해 쓰기를 연다. 옛 주소를 그대로 쓴다. `--into`가 실패하면 그 트랜잭션이 되돌려져 새 DB가 비어 있으므로 원인을 고치고 8부터 다시 한다. 행을 넣은 뒤 대조가 어긋났으면 새 DB를 지우고 다시 만들어 3부터 한다.
 - **새 주소로 연 뒤, 새 DB에 쓰기가 생기기 전.** 도메인을 옛 프로젝트로 되돌리고 위 명령으로 옛 DB를 연다.
 - **새 DB에 쓰기가 생긴 뒤.** 새 DB를 7로 멈추고, 옛 계정에 만든 빈 DB에 3·8·9·10을 같은 방향으로 실행한 뒤 옛 프로젝트를 그 DB에 연결한다. 옛 DB에는 이미 행이 있어 `--into`가 거절한다.
-- 옛 Neon 프로젝트, Blob 저장소, Vercel 프로젝트와 백업 파일은 새 운영을 확인할 때까지 지우지 않는다. 백업 파일은 30일 안에 지운다. [로컬 사진 백업과 복원](#로컬-사진-백업과-복원)
+- 옛 Neon 프로젝트, Blob 저장소, Vercel 프로젝트와 백업 파일은 새 운영을 확인할 때까지 지우지 않는다. 백업 파일의 보관 기간은 [로컬 사진 백업과 복원](#로컬-사진-백업과-복원)을 따른다.
 
 ### 새 프로젝트의 환경 변수
 
@@ -544,7 +529,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 | `ANTHROPIC_WORKSPACE_ID` | 워크스페이스에 묶이지 않은 키가 쓸 워크스페이스. 넣지 않으면 엔진이 같은 키로 워크스페이스 목록을 읽어 기본 워크스페이스를 쓴다. 운영에는 넣지 않았다 | 넣지 않아도 된다 |
 | `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY` | 참가자 SNS 로그인. 등록한 경우만. 콜백은 게임 주소의 `/api/session/callback`. 2026-12-06부터 운영자는 SNS로 로그인하지 않아 `LOCATIONQUEST_OPERATOR_OIDC_ACR`를 읽지 않는다. | 주소가 바뀌면 인가 서버의 콜백도 바꾼다 |
 
-넣지 않는 것: `LQ_NEON_*`(1의 Neon 통합이 넣는다), `LOCATIONQUEST_LOCAL_*`와 `LOCATIONQUEST_MCP_ORIGIN`·`LOCATIONQUEST_MCP_QA_BEARER`(로컬 시험 전용). 2026-12-06에 쓰지 않게 된 GitHub 비밀값 `NEON_OWNER_DATABASE_URL`은 새 계정에 만들지 않는다. [이전 경로](#이전-경로-2026-12-06까지)
+넣지 않는 것: `LQ_NEON_*`(1의 Neon 통합이 넣는다), `LOCATIONQUEST_LOCAL_*`와 `LOCATIONQUEST_MCP_ORIGIN`·`LOCATIONQUEST_MCP_QA_BEARER`(로컬 시험 전용). 2026-12-06에 쓰지 않게 된 GitHub 비밀값 `NEON_OWNER_DATABASE_URL`은 새 계정에 만들지 않는다. [이전 경로](records/INFRA-RECORD-20261207.md#이전-경로-2026-12-06까지)
 
 ### 연습
 
