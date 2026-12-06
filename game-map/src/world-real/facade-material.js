@@ -130,10 +130,32 @@ export function facadeMaterial(palette, index, normalMap, detail) {
       vec2 recessed = recess(vec2(vMapUv.x, max(vMapUv.y, .003)), vViewPosition, normalize(vNormal), paneAt, paneEdge, paneSide);
       vec4 wallTexel = textureGrad(map, recessed, dFdx(vMapUv), dFdy(vMapUv));
       float pane = paneEdge.x;
-      // Blinds and curtains differ from window to window.
+      // What hangs behind the glass differs from window to window: nothing, a blind let down part way, a pair of curtains
+      // drawn to the sides, a sheer across the whole pane or a frosted film. Bare rooms show their back wall and floor.
       float tenant = paneNoise(floor(vMapUv * vec2(${facadeGrid.columns}., ${facadeGrid.rows}.)) + floor(vMapUv) * 3.);
-      float blind = pane * step(.74, tenant) * step(paneAt.y, .28 + .62 * fract(tenant * 17.));
-      wallTexel.rgb = mix(wallTexel.rgb, vec3(.33, .31, .27) * (.75 + .25 * fract(tenant * 41.)), blind * .62);
+      float kind = fract(tenant * 5.7), fold = fract(tenant * 17.), shade = fract(tenant * 41.);
+      vec3 cloth = shade < .3 ? vec3(.80, .74, .60) : shade < .55 ? vec3(.84, .83, .78) : shade < .75 ? vec3(.66, .57, .45) : shade < .9 ? vec3(.50, .56, .62) : vec3(.74, .58, .55);
+      float fine = 1. - smoothstep(.15, .5, max(length(dFdx(paneAt)), length(dFdy(paneAt))) * 18.);
+      float cover = 0.;
+      if (kind < .3) {
+        // The room: a darker ceiling, a lighter floor and the back wall a shade apart in every window.
+        wallTexel.rgb *= (.78 + .44 * fract(tenant * 29.)) * mix(.8, 1.25, smoothstep(.35, 1., paneAt.y));
+      } else if (kind < .5) {
+        cover = step(paneAt.y, .2 + .7 * fold) * .82;
+        cloth = mix(vec3(.78, .77, .72), cloth, .35) * mix(1., .86 + .14 * step(.5, fract(paneAt.y * 26.)), fine);
+      } else if (kind < .72) {
+        float side = .16 + .26 * fold;
+        cover = max(step(paneAt.x, side), step(1. - side * (.55 + .9 * shade), paneAt.x)) * .9;
+        cloth *= mix(1., .88 + .12 * sin(paneAt.x * 60.), fine);
+      } else if (kind < .88) {
+        cover = .45;
+        cloth = mix(cloth, vec3(.92, .91, .87), .6);
+      } else {
+        cover = .7;
+        cloth = vec3(.72, .76, .76);
+      }
+      cover *= pane;
+      wallTexel.rgb = mix(wallTexel.rgb, cloth * .55, cover);
       // The top of the pane sits in the shade of its lintel.
       wallTexel.rgb *= 1. - pane * .42 * (1. - smoothstep(.0, .20, paneAt.y));
       wallTexel.rgb = mix(wallTexel.rgb, paneSide, paneEdge.y);
@@ -174,9 +196,10 @@ export function facadeMaterial(palette, index, normalMap, detail) {
       normal = normalize(mix(nonPerturbedNormal, normal, smoothstep(.22, .58, roughnessFactor)));
       // No two panes hang quite alike, so each shows another piece of sky.
       normal = normalize(normal + pane * .045 * (vec3(fract(tenant * 13.), fract(tenant * 31.), .5) - .5));
-      roughnessFactor = mix(roughnessFactor, .07, pane * (1. - blind));`)
+      // Glass reflects more where the room behind it is dark, and some panes are a little greener or bluer than others.
+      roughnessFactor = mix(roughnessFactor, .05 + .06 * fract(tenant * 53.), pane);`)
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-      material.specularColor = material.specularColorBlended = mix(material.specularColorBlended, vec3(.11), pane * (1. - .6 * blind));`);
+      material.specularColor = material.specularColorBlended = mix(material.specularColorBlended, mix(vec3(.10, .115, .11), vec3(.09, .105, .125), fract(tenant * 61.)) * (1.25 - .7 * cover), pane);`);
   };
   return facade;
 }
