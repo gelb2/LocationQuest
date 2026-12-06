@@ -173,3 +173,28 @@ const python = value => Array.isArray(value) ? '[' + value.map(python).join(', '
 writeFileSync(map + 'geodata/regions.json', '[\n' + regions.map(item => '  ' + python(item)).join(',\n') + '\n]\n');
 writeFileSync(tilesDir + 'index.json', JSON.stringify(index));
 for (const { region, counts, landmarks, bytes, largest, reach } of made) console.log(region.id, region.title, JSON.stringify(region.bbox), 'reach', reach, 'roads', counts.roads, 'buildings', counts.buildings, 'places', landmarks.join('/'), Math.round(bytes / 1024) + 'KB', 'largest', Math.round(largest / 1024) + 'KB');
+
+// The names over the tiles (areas.json): a cell whose middle lies in one of these regions' boxes takes the region's title,
+// unless a region listed before it holds the cell, as tools/geography/tile_areas.py lays them out. Names are one character each (0-9a-z).
+{
+  const areasFile = tilesDir + 'areas.json', areas = JSON.parse(readFileSync(areasFile)), digits = '0123456789abcdefghijklmnopqrstuvwxyz', cells = areas.cells, step = size / cells;
+  const quad = bbox => [[bbox[0], bbox[1]], [bbox[2], bbox[1]], [bbox[2], bbox[3]], [bbox[0], bbox[3]]].map(([lon, lat]) => epsg5186(lon, lat));
+  const holds = (ring, x, y) => { let inside = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; } return inside; };
+  const ids = new Set(made.map(({ region }) => region.id)), earlier = regions.filter(region => !ids.has(region.id)).map(region => quad(region.bbox));
+  const added = regions.filter(region => ids.has(region.id)).map(region => {
+    if (!areas.names.includes(region.title)) areas.names.push(region.title);
+    return { ring: quad(region.bbox), digit: digits[areas.names.indexOf(region.title)] };
+  });
+  if (areas.names.length > digits.length) throw new Error(areas.names.length + ' names do not fit one character each');
+  for (const [id, row] of Object.entries(areas.tiles)) {
+    const [east, south] = id.split('_').map(Number), next = [...row];
+    for (let k = 0; k < cells * cells; k++) {
+      const x = gridWest + size * east + (k % cells + .5) * step, y = gridNorth - size * south - (Math.floor(k / cells) + .5) * step;
+      if (earlier.some(ring => holds(ring, x, y))) continue;
+      const first = added.find(({ ring }) => holds(ring, x, y));
+      if (first) next[k] = first.digit;
+    }
+    areas.tiles[id] = next.join('');
+  }
+  writeFileSync(areasFile, JSON.stringify(areas));
+}
