@@ -45,7 +45,7 @@ vercel env run -e production -- sh -c 'PGOPTIONS="-c default_transaction_read_on
 vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <2에서 읽은 판본>
 ```
 
-판본이 다르면 아무것도 바꾸지 않는다. 남은 파일을 시험 실행하고 되돌린 뒤, 트랜잭션 하나로 적용하고 같은 연결에서 실행 권한을 적용한다. 하나라도 실패하면 모두 되돌린다. `<번호>_<이름> 시험 실행: …`, `<번호>_<이름> 적용`, `실행 권한 적용`이 나와야 한다.
+판본이 다르면 아무것도 바꾸지 않는다. 남은 파일을 시험 실행하고 되돌린 뒤, 트랜잭션 하나로 적용하고 같은 연결에서 실행 권한을 적용한다. 하나라도 실패하면 모두 되돌린다. `<번호>_<이름> 시험 실행: …`, `<번호>_<이름> 적용`, `실행 권한 적용`이 나와야 한다. 그 뒤 `ensure_admin_operator()`가 `최고관리자 admin이 있습니다`(빈 DB면 `최고관리자 admin을 비밀번호 없이 만들었습니다`)를 출력한다. [최고관리자 admin](../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
 
 ## 4. 확인한다
 

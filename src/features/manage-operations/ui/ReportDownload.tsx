@@ -6,7 +6,7 @@ import { answerOf, requestProblem, serverError } from '@/shared/ui/request-probl
 import { within } from '@/shared/ui/within'
 
 /**
- * The report's CSV. The file is asked for first, so an expired authenticator code opens the sign-in (which comes back to this report)
+ * The report's CSV. The file is asked for first, so an ended operator sign-in opens the sign-in (which comes back to this report)
  * instead of saving the error as a file. [프로그램 운영 보고서](../../../../OPERATOR-SECURITY-CANON.md#프로그램-운영-보고서)
  */
 export function ReportDownload({ href }: { href: string }) {
