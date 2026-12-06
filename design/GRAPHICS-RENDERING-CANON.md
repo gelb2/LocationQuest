@@ -11,7 +11,7 @@
 | 2D · 헤비멕 시리즈 | HeavyMach 1·2와 MachDefense의 실제 게임 크기를 참고한다. 실루엣과 픽셀 밀도, 타일·부품의 접합, 접지·그림자와 가림, 배경 속 입구·핀·HUD의 가독성을 완성 구도에서 대조한다. |
 | 3D · OPEN CRAB | 원본의 형상·재질·빛·수면·공간 깊이와 모션을 실제 렌더에서 대조하고 실기기 비용을 측정한다. |
 
-[헤비멕 시리즈 조사](../PROJECT-REVIEW.md) · [OPEN CRAB 품질 기준](../THREEJS-ART-PRODUCTION-CANON.md)
+[헤비멕 시리즈 조사](../records/PROJECT-REVIEW-20261202.md) · [OPEN CRAB 품질 기준](../THREEJS-ART-PRODUCTION-CANON.md)
 
 
 두 장면의 공통 입력은 [지형 데이터와 렌더러 인계](TERRAIN-DATA-CANON.md)를 따른다. 자료로 확인한 값과 표현값의 구분은 [자료값과 표현값](TERRAIN-DATA-CANON.md#자료값과-표현값) 한 곳에 둔다.

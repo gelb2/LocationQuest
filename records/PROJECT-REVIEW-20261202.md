@@ -1,6 +1,6 @@
 # 허브 하위 프로젝트 조사
 
-[기록](CANONICAL.md#문서-등급) · 2026-12-02 · [LocationQuest PRD](PRD.md)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-02 · [LocationQuest PRD](../PRD.md)
 
 2026-12-02 로컬 기준이다. 허브 루트의 독립 Git 저장소, 허브 Git 연결, 각 저장소의 worktree 목록을 대조했다. 게임·연구 대상은 HeavyMach, HeavyMach2, MachDefense, Unity, GameDevResearch다. LocationQuest는 이번 자료 수집 대상이다. Compatibility는 원본 비교용 실행기이며 별도 신작 게임으로 세지 않는다.
 
@@ -14,7 +14,7 @@
 | Unity | 복구 브랜치 `e7e5f57d` | 허브 아래 작업 checkout 없음. Documents/Codex의 bare Git 저장소에서 조회 |
 | GameDevResearch | HEAD `ff3ee8af` | 조사 시작 시 clean. 자체 시제품과 외부 사례 연구 보유 |
 
-전체 SHA·브랜치·dirty 상태·worktree는 [관측값](evidence/repositories.json)에 있다. 로컬 main과 실제 원격 최신·설치된 앱의 버전은 같은 것으로 간주하지 않는다.
+전체 SHA·브랜치·dirty 상태·worktree는 [관측값](../evidence/repositories.json)에 있다. 로컬 main과 실제 원격 최신·설치된 앱의 버전은 같은 것으로 간주하지 않는다.
 
 ## HeavyMach 1
 
@@ -24,7 +24,7 @@
 
 원작 소스를 확보한 사례로 쓰지 않는다. 호환 실행기와 새 C++ 복원 제품도 구분한다. 원작 수치와 데이터에 결합된 게임 코드를 범용 2D 엔진으로 바로 옮길 수 있다고 단정하지 않는다.
 
-근거: [구조](references/HeavyMach/docs/public/architecture.md), [GameSession](references/HeavyMach/Sources/Core/GameSession.cpp), [유닛 제작](references/HeavyMach/tools/prepare_unit_data.md), [후속 자원 수정](references/HeavyMach/docs/reviews/new-unit-resource-hotfix-20261109.md), [검증 범위](references/HeavyMach/docs/public/validation.md).
+근거: [구조](../references/HeavyMach/docs/public/architecture.md), [GameSession](../references/HeavyMach/Sources/Core/GameSession.cpp), [유닛 제작](../references/HeavyMach/tools/prepare_unit_data.md), [후속 자원 수정](../references/HeavyMach/docs/reviews/new-unit-resource-hotfix-20261109.md), [검증 범위](../references/HeavyMach/docs/public/validation.md).
 
 ## HeavyMach 2
 
@@ -34,7 +34,7 @@
 
 기능별 근거에는 모든 공격 분기·BOT 획득/복귀·일부 시설 출입과 장시간 기기 실행의 남은 범위가 명시돼 있다. 공통 코드 검사와 전체 원작 동등성은 별개다.
 
-근거: [구조](references/HeavyMach2/docs/public/architecture.md), [GameSession](references/HeavyMach2/Sources/Core/Session/GameSession.cpp), [기능별 근거](references/HeavyMach2/docs/feature-verification.md), [디자인·에셋](references/HeavyMach2/docs/design-and-asset-rules.md), [저장 검사](references/HeavyMach2/tests/SaveTests.cpp).
+근거: [구조](../references/HeavyMach2/docs/public/architecture.md), [GameSession](../references/HeavyMach2/Sources/Core/Session/GameSession.cpp), [기능별 근거](../references/HeavyMach2/docs/feature-verification.md), [디자인·에셋](../references/HeavyMach2/docs/design-and-asset-rules.md), [저장 검사](../references/HeavyMach2/tests/SaveTests.cpp).
 
 ## MachDefense
 
@@ -44,7 +44,7 @@
 
 기본 checkout의 ‘Android 미구현’ 문구를 현행 제품 상태로 옮기면 오류가 된다. main 문서와 실제 소스·빌드 등록을 기준으로 비교해야 한다.
 
-근거: [구조](references/MachDefense/docs/public/architecture.md), [GameSession](references/MachDefense/Sources/Core/Session/GameSession.cpp), [상태](references/MachDefense/docs/current-status.md), [TODO](references/MachDefense/docs/usability-todo.md), [신규 미술 오류 사례](references/MachDefense/docs/evidence/new-unit-art-errors-20261108.md).
+근거: [구조](../references/MachDefense/docs/public/architecture.md), [GameSession](../references/MachDefense/Sources/Core/Session/GameSession.cpp), [상태](../references/MachDefense/docs/current-status.md), [TODO](../references/MachDefense/docs/usability-todo.md), [신규 미술 오류 사례](../references/MachDefense/docs/evidence/new-unit-art-errors-20261108.md).
 
 ## Unity
 
@@ -54,7 +54,7 @@
 
 기존 연구는 당시 checkout에서 베이크 출력 213개가 없고 보존 사본은 해시가 일치했다고 기록했다. 현재는 checkout 자체가 제거됐다. Git 객체 존재만으로 LFS·베이크 입력까지 완전하게 복원된다고 결론 내릴 수 없다. 새 요청이 Unity를 요구하면 해당 자원과 최소 장면 재실행을 먼저 검증할 근거다.
 
-근거: [현재 작업 기록](references/Unity/docs/current-work.md), [아트 제작 경로](references/Unity/docs/art-production.md), [자산 목록](references/Unity/art/production/current.json), [복구 및 남은 실패](references/Unity/HANDOVER-FIRST-FUNCTIONAL-CHANGE.md).
+근거: [현재 작업 기록](../references/Unity/docs/current-work.md), [아트 제작 경로](../references/Unity/docs/art-production.md), [자산 목록](../references/Unity/art/production/current.json), [복구 및 남은 실패](../references/Unity/HANDOVER-FIRST-FUNCTIONAL-CHANGE.md).
 
 ## GameDevResearch
 
@@ -67,6 +67,6 @@
 | Unity·웹 제작 비교 | UV·Boolean·출력 연결·실제 게임 크기 문제와 기술 대안 비교 | 과거 관측이다. 새 게임 일정이나 생산성 수치를 보장하지 않음 |
 | Candidate 분석 보존본 | 세션·사례·모델 비교 실험 계획의 비공개 연구 자료로 등록 | 게임 구현 근거가 아님. 비교 실험 미실행. 이 폴더로 원문을 복사하지 않음 |
 
-근거: [준비 점검](references/GameDevResearch/docs/readiness.md), [harbor-scene 소스](references/GameDevResearch/prototypes/harbor-scene/src/main.ts), [Blender 생성 도구](references/GameDevResearch/tools/build_boat.py), [외부 사례 후속 관측](references/GameDevResearch/research/external-webgames-20261108/resumed-findings.md), [Sakura 분석](references/GameDevResearch/research/analysis/sakura-crossing-20261114.md).
+근거: [준비 점검](../references/GameDevResearch/docs/readiness.md), [harbor-scene 소스](../references/GameDevResearch/prototypes/harbor-scene/src/main.ts), [Blender 생성 도구](../references/GameDevResearch/tools/build_boat.py), [외부 사례 후속 관측](../references/GameDevResearch/research/external-webgames-20261108/resumed-findings.md), [Sakura 분석](../references/GameDevResearch/research/analysis/sakura-crossing-20261114.md).
 
 허브의 Builds·Media·Measurements·Recovery·Toolchains는 산출물·증거·도구 보관 위치다. prompt-engineering은 기획·작업 지침이다. 이를 별도 구현 게임이나 검증된 제작 능력으로 세지 않았다. 각 게임의 추가 worktree는 같은 제품의 후속·미완료 작업이며 목록에 보존했다. 모든 작업 사본의 미커밋 코드를 전수 감사한 것은 아니다.

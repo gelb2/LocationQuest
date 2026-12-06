@@ -1,6 +1,6 @@
 # 제작 방식 비교
 
-[기록](CANONICAL.md#문서-등급) · 2026-12-02 · [LocationQuest PRD](PRD.md)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-02 · [LocationQuest PRD](../PRD.md)
 
 이 표는 이미 가진 제작 경험과 구현 근거의 비교다. 아직 제시되지 않은 게임의 제작 가능 여부나 기술 선택을 확정하지 않는다.
 
@@ -27,7 +27,7 @@
 | C++ 기반 신규 실시간 3D | 기존 C++ 게임 코어·플랫폼 이식 경험, 별도 그래픽 시험 제안 | C++ 공통 규칙과 직접 네이티브 출력을 반드시 유지해야 할 때 | 3D 자산 로더·깊이·카메라·재질·조명·애니메이션 등 별도 구현. 연구의 native/web 동일 장면은 미실행 |
 | 다른 2D·3D 엔진·웹 라이브러리 | 이번 하위 저장소 조사에서 제품 근거를 확보하지 않음 | 새 요청이 기존 경로보다 다른 기술에 명확히 유리할 때 비교 대상에 추가 | 해당 시점 공식 문서·작은 실행 시험으로 확인. 이 조사만으로 검증된 선택이라고 쓰지 않는다 |
 
-근거: [세 게임과 Unity 조사](PROJECT-REVIEW.md), [3D 제작 경로 연구](references/GameDevResearch/research/external-webgames-20261108/report.md), [그래픽 계획](references/GameDevResearch/docs/autonomous-graphics-plan.md).
+근거: [세 게임과 Unity 조사](PROJECT-REVIEW-20261202.md), [3D 제작 경로 연구](../references/GameDevResearch/research/external-webgames-20261108/report.md), [그래픽 계획](../references/GameDevResearch/docs/autonomous-graphics-plan.md).
 
 ## 방식별 제작 부담
 
