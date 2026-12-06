@@ -23,11 +23,13 @@ export async function operatorTasks(roles: OperatorRole[], counted: { skipped: n
   const editor = roles.includes('quest_editor'), reviewer = roles.includes('quest_reviewer')
   if (!place && !publisher && !editor && !reviewer) return []
   const { rows: [count] } = await db().query<{
-    photos: number; oldest: Date | null; reports: number; candidates: number; snapshots: string[]; drafts: number; failures: number; features: number
+    photos: number; aiPhotos: number; oldest: Date | null; reports: number; candidates: number; snapshots: string[]; drafts: number; failures: number; features: number
   }>(
     `SELECT
        CASE WHEN $1 THEN (SELECT count(*) FROM quest_submissions submission JOIN quest_issues issue USING (issue_id)
         WHERE submission.status = 'pending' AND issue.state = 'in_review')::integer END AS photos,
+       CASE WHEN $1 THEN (SELECT count(*) FROM quest_submissions submission JOIN quest_issues issue USING (issue_id)
+        WHERE submission.status = 'pending' AND issue.state = 'in_review' AND (submission.submitted_via <> 'game' OR issue.accepted_without_location))::integer END AS "aiPhotos",
        CASE WHEN $1 THEN (SELECT min(submission.accepted_at) FROM quest_submissions submission JOIN quest_issues issue USING (issue_id)
         WHERE submission.status = 'pending' AND issue.state = 'in_review') END AS oldest,
        CASE WHEN $2 THEN (SELECT count(*) FROM place_submissions WHERE state = 'submitted')::integer END AS reports,
@@ -45,6 +47,8 @@ export async function operatorTasks(roles: OperatorRole[], counted: { skipped: n
   const tasks: (OperatorTask | false)[] = [
     reviewer && { label: '심사할 사진', count: count.photos, unit: '장', href: '/admin/submissions',
       detail: count.oldest ? `가장 오래 기다린 사진 ${waited(count.oldest)}` : undefined },
+    // An AI app's photos never pass automatically. [AI 앱 수락·제출](../../../USER-LLM-CANON.md#ai-앱-수락제출)
+    reviewer && { label: 'AI 앱 제출·위치 미확인 수락 사진', count: count.aiPhotos, unit: '장', href: '/admin/submissions?from=ai' },
     place && { label: '검수할 장소 제보', count: count.reports, unit: '건', href: '/admin/place-submissions' },
     place && { label: '승인을 기다리는 장소 후보', count: count.candidates, unit: '곳',
       href: count.snapshots.length === 1 ? '/admin/sources/' + count.snapshots[0] : '/admin/sources' },
@@ -99,9 +103,11 @@ export async function operatorFigures() {
        UNION ALL SELECT 4, reviewed_at FROM quest_reviews WHERE decision = 'needs_resubmission' AND reviewed_at >= $2
        UNION ALL SELECT 5, deadline_at FROM quest_issues WHERE state = 'expired' AND deadline_at >= $2 AND deadline_at <= statement_timestamp()
        UNION ALL SELECT 6, at FROM courses WHERE done >= missions AND at >= $2
+       UNION ALL SELECT 7, accepted_at FROM quest_submissions WHERE submitted_via <> 'game' AND accepted_at >= $2
+       UNION ALL SELECT 8, accepted_at FROM quest_submissions WHERE submitted_via <> 'game' AND status = 'pending' AND accepted_at >= $2
      )
      SELECT listed.label, count(events.at) FILTER (WHERE events.at >= $1)::integer AS today, count(events.at)::integer AS week
-     FROM (VALUES (1, '미션 발급'), (2, '사진 접수'), (3, '승인'), (4, '재촬영 요청'), (5, '시간 초과'), (6, '코스 완주')) AS listed (rank, label)
+     FROM (VALUES (1, '미션 발급'), (2, '사진 접수'), (3, '승인'), (4, '재촬영 요청'), (5, '시간 초과'), (6, '코스 완주'), (7, 'AI 앱 사진 접수'), (8, 'AI 앱 제출 심사 대기')) AS listed (rank, label)
      LEFT JOIN events USING (rank) GROUP BY listed.rank, listed.label ORDER BY listed.rank`, [today, week])
   return rows
 }
