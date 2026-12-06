@@ -27,7 +27,7 @@ export default async function AiGuide() {
     <p>끝에 /를 붙이지 않고 그대로 넣습니다.</p>
     <h2>알아 둘 것</h2>
     <ul>
-      <li>대화는 내 Claude·ChatGPT 요금제로 처리됩니다. LocationQuest 서버는 AI를 부르지 않고 코스·미션 자료만 돌려줍니다.</li>
+      <li>AI 앱으로 연결하면 대화는 내 Claude·ChatGPT 요금제로 처리됩니다. 이때 LocationQuest 서버는 AI를 부르지 않고 코스·미션 자료만 돌려줍니다.</li>
       <li>Claude 무료 요금제는 사용자 지정 커넥터를 1개까지 추가합니다. Team·Enterprise 요금제는 조직 소유자가 먼저 추가해야 합니다. 추가한 커넥터는 Claude 휴대폰 앱에서도 씁니다. 대화창 왼쪽 아래 <b>+</b> → <b>Connectors</b>에서 LocationQuest를 켭니다.</li>
       <li>ChatGPT Business·Enterprise·Edu 워크스페이스는 관리자가 허용해야 추가할 수 있습니다. Pro 요금제는 읽기만 되어 코스 참가와 개인 코스 만들기는 쓸 수 없습니다.</li>
     </ul>
