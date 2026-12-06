@@ -77,9 +77,23 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         vec3 grassColor = texture2D(turfColor,turfUv).rgb;
         float turfPatch = smoothstep(.28,.72,terrainPatch.b*.46+coverage.b*.54);
         vec3 grassTint = mix(vec3(.115,.215,.070),vec3(.255,.370,.125),turfPatch);
-        vec3 grass = mix(grassColor * vec3(.72,1.35,.80), grassTint, .52-.16*closeDetail);
+        vec3 grass = mix(grassColor * vec3(.72,1.35,.80), grassTint, .52-.30*closeDetail);
+        // Patches of straw and darker clumps a few metres across; close up, blades with shade between them, in tufts.
+        float footprint = max(length(dFdx(meters)), length(dFdy(meters)));
+        float straw = smoothstep(.56, .86, terrainPatch.g * .50 + coverage.g * .25 + fineGrain.b * .40);
+        grass = mix(grass, vec3(.31, .27, .13), straw * .42);
+        grass *= .80 + .34 * smoothstep(.25, .75, texture2D(terrainDetail, meters / 5.3).r);
+        float bladeNear = 1. - smoothstep(.006, .05, footprint);
+        float tufts = texture2D(terrainDetail, meters / 2.3).b;
+        float blades = texture2D(terrainDetail, mat2(.8,-.6,.6,.8) * meters / .61).r * .55 + texture2D(terrainDetail, mat2(.5,.87,-.87,.5) * meters / .23).g * .45;
+        float lit = smoothstep(.28, .82, blades * .72 + tufts * .42);
+        grass *= mix(1., mix(.40, 1.30, lit), bladeNear * .92);
+        grass = mix(grass, grass * vec3(1.16, 1.08, .64), bladeNear * smoothstep(.70, .95, lit) * .55);
         vec3 dampSilt = mix(vec3(.044,.040,.029),vec3(.161,.122,.064),coverage.r*.49+fineGrain.r*.51);
         vec3 albedo = mix(soil,gravel,stones * .67);
+        // Close up, bare ground shows grit and small stones.
+        float grit = texture2D(terrainDetail, mat2(.6,.8,-.8,.6) * meters / .37).r * .6 + texture2D(terrainDetail, meters / 1.1).g * .4;
+        albedo *= mix(1., .70 + .55 * grit, bladeNear);
         albedo = mix(albedo,grass,green * (.80+.20*fineGrain.b));
         // Every plot has its own floor: poured slabs or asphalt.
         float perPixel = max(length(dFdx(meters)), length(dFdy(meters)));
@@ -134,6 +148,8 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       vec3 groundNormal = texture2D(normalMap, (vNormalMapUv - vMapUv) + meters / ${groundTextureSpan.toFixed(1)}).xyz * 2.-1.;
       vec3 greenNormal = texture2D(turfNormal,turfUv).xyz * 2.-1.;
+      // Close up the blades tilt the turf's normal more, at a finer scale too.
+      greenNormal.xy = greenNormal.xy * (1. + 1.6 * bladeNear) + (texture2D(turfNormal, meters / .9).xy * 2. - 1.) * 1.4 * bladeNear;
       vec3 surfaceNormal = mix(groundNormal,greenNormal,green);
       surfaceNormal.xy *= normalScale * (1.-.27*wet) * (1. - .72*max(street, paved)) * (1. - .95 * pooled);
       normal = normalize(tbn * surfaceNormal);
