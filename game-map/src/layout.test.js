@@ -125,12 +125,19 @@ test('the 3D route follows the exported deck rather than the design equation',as
   assert.equal(deckHeight(bridge.x,bridge.z+32),bridgeHeight(bridge.x,bridge.z+32));
 });
 
-test('shipped WebP textures match their reproducible inputs receipt',()=>{
+test('shipped KTX2 textures match their reproducible inputs receipt',()=>{
   const receipt=JSON.parse(readFileSync(new URL('../atlas/surface-sources.json',import.meta.url)));
   assert.ok(receipt.files.some(({role})=>role==='ao'));
-  for(const {file,outputSha256} of receipt.files){
+  for(const {file,outputSha256,compressed} of receipt.files){
     const texture=readFileSync(new URL('../public/assets/surfaces/'+file,import.meta.url));
     assert.equal(createHash('sha256').update(texture).digest('hex'),outputSha256,file);
+    // The GPU's own formats the map reads first: ETC2 and BC1, each with every mipmap.
+    assert.deepEqual(compressed.map(({format})=>format),['etc','bc1'],file);
+    for(const {file:name,sha256} of compressed){
+      const bytes=readFileSync(new URL('../public/assets/surfaces/'+name,import.meta.url));
+      assert.equal(createHash('sha256').update(bytes).digest('hex'),sha256,name);
+      assert.equal(bytes.readUInt32LE(28),name.includes('.etc.')?0x9274:0x83F0,name);
+    }
   }
 });
 

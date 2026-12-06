@@ -64,6 +64,8 @@ function dropPicture(texture) {
   if (!image) return;
   // A texture still waiting for its picture keeps asking.
   if (image.data) image.data = null;
+  // A compressed texture's bytes are in its mipmaps.
+  else if (texture.isCompressedTexture && texture.mipmaps?.length) texture.mipmaps = [];
   else if (typeof image.close === 'function') image.close();
   else if ('getContext' in image && image.width) image.width = image.height = 0;
   else return;

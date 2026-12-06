@@ -9,10 +9,18 @@ import { wallFrame } from './street-buildings/exterior-geometry.js';
 
 // What hangs on a wall, each kind one instanced mesh for the whole map, drawn within its reach of a close camera.
 // Window surrounds and guards are a few centimetres deep and go first; condensers and hoods cast shadows and stay longest.
-export const propKinds = { frame: 70, guard: 45, rail: 90, hood: 120, unit: 150, pipe: 150 };
+// A band of glass across a whole storey gets a sill and a head over the wall's length and mullions on its painted frames.
+export const propKinds = { frame: 70, fin: 70, guard: 45, rail: 90, hood: 120, band: 120, unit: 150, pipe: 150 };
 const casting = new Set(['hood', 'unit']);
-// Each placed prop: where it stands, the wall's outward direction, its width and height scale, and its tint.
-const stride = 10;
+// Each placed prop: where it stands, the angle of the wall's outward direction, its width and height scale, and its tint's number.
+export const propStride = 7;
+const stride = propStride;
+const tints = [], tintNumbers = new Map();
+function tintOf(colour) {
+  const key = colour.getHex();
+  if (!tintNumbers.has(key)) { tintNumbers.set(key, tints.length); tints.push(colour.clone()); }
+  return tintNumbers.get(key);
+}
 
 /** Triangles for a box in a prop's own metres: x along the wall, y up, z out of it. `skip` names faces nobody sees. */
 function box(out, [x0, x1], [y0, y1], [z0, z1], shade, skip = '') {
@@ -92,6 +100,15 @@ const shapes = {
   }),
   // A downpipe from the parapet to the ground.
   pipe: () => geometryOf(out => box(out, [-.05, .05], [0, 1], [.04, .14], 1, 'top bottom')),
+  // The sill and the head of a ribbon of glass, stretched to the length of the wall.
+  band: () => geometryOf(out => {
+    box(out, [-.5, .5], [-.07, 0], [0, .13], 1.02);
+    box(out, [-.5, .5], [1, 1.035], [0, .07], .9);
+  }),
+  // The aluminium mullions on both edges and the middle of a frame painted on the ribbon.
+  fin: () => geometryOf(out => {
+    for (const x of [-.844, 0, .844]) box(out, [x - .026, x + .026], [0, 1], [0, .06], .8, 'top bottom');
+  }),
 };
 
 const hoodColours = ['#5f8f9a', '#9a9c98', '#7a5a44', '#d8cfb8', '#4f7a5c'].map(hex => new THREE.Color(hex));
@@ -99,7 +116,7 @@ const guardColours = ['#e6e6e0', '#b8bcbc', '#3f5a4c', '#2b2d2e'].map(hex => new
 const railColours = ['#2b2d2e', '#e2e2dc', '#5b4a3c', '#43494c'].map(hex => new THREE.Color(hex));
 const pipeColours = ['#8d9192', '#c9bfa8', '#4f5253', '#d9d6cc'].map(hex => new THREE.Color(hex));
 const unitColours = ['#e3e4df', '#d6d7d1', '#ece8dc', '#c9cbc6'].map(hex => new THREE.Color(hex));
-const residential = /주택/, stone = new THREE.Color('#dedad0');
+const residential = /주택/, stone = new THREE.Color('#dedad0'), metal = new THREE.Color('#8c9396');
 
 /** The streets a wall can look onto, for `facadePropSteps`. */
 export const streetIndex = data => areaIndex([...data.street.roadSurfaces, ...data.street.parkingLots, ...data.mobility.roads.filter(road => !road.recorded)]);
@@ -111,13 +128,12 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
   const metre = facadeGrid.width / facadeGrid.size;
   const put = (kind, wall, along, y, width, height, colour) => {
     const [x, , z] = wall.at(along, 0, 0), [ox, , oz] = wall.at(0, 0, 1), [sx, , sz] = wall.at(0, 0, 0);
-    lists[kind].push(x, y, z, ox - sx, oz - sz, width, height, colour.r, colour.g, colour.b);
+    lists[kind].push(x, y, z, Math.atan2(oz - sz, ox - sx), width, height, tintOf(colour));
   };
   for (const item of buildings) {
     yield;
     if (replaced.has(item.id) || item.heightM < 2.6 || item.roof === 'hanok') continue;
-    const palette = districtPalette[buildingStyle(item)];
-    if (palette.pattern === 'glass') continue;
+    const palette = districtPalette[buildingStyle(item)], ribbon = palette.pattern === 'glass';
     const seed = hashId(item.id), { count, height } = storeys(item), roofY = item.baseY + item.heightM, year = item.year ?? 0, floors = item.floors || count;
     const trading = isTrading(item), house = residential.test(item.use ?? '') || ['house', 'apartments', 'residential'].includes(item.role);
     const tower = isTower(item) || palette.pattern === 'tower';
@@ -133,8 +149,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
       if (floors >= 4 && year >= 2002 && wall.length > 6) shopWalls.add(index);
       else doors.set(index, Math.min(wall.length - 1.1, Math.max(1.1, wall.length * (.25 + seed % 50 / 100))));
     }
-    // Stone sills and lintels, paler than the wall so the windows read at a distance.
-    const frameTint = new THREE.Color(palette.trim).lerp(stone, .6);
+    // Stone sills and lintels, paler than the wall so the windows read at a distance; a ribbon's frames are its own metal.
+    const frameTint = ribbon ? new THREE.Color(palette.frame).lerp(metal, .35) : new THREE.Color(palette.trim).lerp(stone, .6);
     for (let index = 1; index < item.ring.length; index++) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);
       if (wall.length < 2.6 || faced(wall)) continue;
@@ -146,9 +162,22 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
         const along = key % 2 ? .3 : wall.length - .3, [px, , pz] = wall.at(along, 0, .5), foot = Math.max(ground(px, pz), item.baseY) - .3;
         if (!built(px, pz)) put('pipe', wall, along, foot, 1, roofY + .7 - foot, pipeColours[key % pipeColours.length]);
       }
+      // A ribbon's sill and head run the length of the wall on every storey above the shop fronts and neighbours.
+      if (ribbon) {
+        const [wx, , wz] = wall.at(wall.length / 2, 0, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity, floor = ground(wx, wz);
+        for (let storey = 0; storey < count; storey++) {
+          const turn = storey % 3, row = 2 - turn, level = px => item.baseY + (storey - turn + 3 * (1 - px / facadeGrid.size)) * height;
+          const bottom = level(row * 42 + 27), top = level(row * 42 + 7);
+          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && shopWalls.has(index))) continue;
+          put('band', wall, wall.length / 2, bottom, wall.length - .1, top - bottom, frameTint);
+        }
+      }
       for (let left = 0; left < wall.length; left += facadeGrid.width) for (let column = 0; column < facadeGrid.columns; column++) {
-        const centre = left + (column * 25 + 4 + 9) * metre;
-        if (centre - .85 < 0 || centre + .85 > wall.length) continue;
+        const drawn = left + (column * 25 + 4 + 9) * metre;
+        // A window the end of the wall cuts gets parts as wide as the piece of it that shows.
+        const from = Math.max(.05, drawn - .85), to = Math.min(wall.length - .05, drawn + .85), part = (to - from) / 1.7;
+        if (part < .3) continue;
+        const centre = (from + to) / 2, whole = part > .999;
         // Nothing hangs where the wall meets a neighbour, up to the neighbour's roof.
         const [wx, , wz] = wall.at(centre, 0, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity;
         const floor = ground(wx, wz);
@@ -157,17 +186,22 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
           const bottom = level(row * 42 + 28), top = level(row * 42 + 6), tall = top - bottom;
           if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
           if (storey === 0 && (shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
+          if (ribbon) {
+            if (whole) put('fin', wall, centre, level(row * 42 + 27), 1, level(row * 42 + 7) - level(row * 42 + 27), frameTint);
+            continue;
+          }
           const pane = hashId(item.id + ':' + index + ':' + left + ':' + column + ':' + storey);
-          put('frame', wall, centre, bottom, 1, tall, frameTint);
+          put('frame', wall, centre, bottom, part, tall, frameTint);
           // Guards on the low windows of older houses; brick walls already paint them on every other column.
           const painted = palette.pattern === 'brick' && column % 2 === 0;
-          if (house && older && low && storey <= 1 && !painted && pane % 3) put('guard', wall, centre, bottom, 1, tall, guardColours[pane % guardColours.length]);
-          else if (house && !older && floors >= 3 && floors <= 6 && storey >= 1 && pane % 4 === 0) put('rail', wall, centre, bottom, 1, 1, railColours[(seed >>> 3) % railColours.length]);
+          if (house && older && low && storey <= 1 && !painted && pane % 3) put('guard', wall, centre, bottom, part, tall, guardColours[pane % guardColours.length]);
+          else if (house && !older && floors >= 3 && floors <= 6 && storey >= 1 && pane % 4 === 0) put('rail', wall, centre, bottom, part, 1, railColours[(seed >>> 3) % railColours.length]);
           // Blade signs of the shops upstairs stand out of both ends of the main front.
           const blade = trading && boards.size && index === fronts[0]?.index && (centre < 1.5 || centre > wall.length - 1.5);
-          if (older && low && storey >= (trading ? 1 : 0) && !blade && !boards.has(index + ':' + (storey + 1)) && pane % 20 < 7) put('hood', wall, centre, top + .14, 1, 1, hoodColours[(seed + pane % 2) % hoodColours.length]);
-          // Condensers under some windows, none on towers.
-          if (!tower && floors <= 10 && storey >= 1 && !boards.has(index + ':' + storey) && pane % 9 < (house ? 2 : 3)) put('unit', wall, centre + (pane % 5 - 2) * .12, bottom - .66, 1, 1, unitColours[pane % unitColours.length]);
+          if (older && low && storey >= (trading ? 1 : 0) && !blade && !boards.has(index + ':' + (storey + 1)) && pane % 20 < 7) put('hood', wall, centre, top + .14, part, 1, hoodColours[(seed + pane % 2) % hoodColours.length]);
+          // Condensers under some windows, none on towers; a cut window needs room for the whole unit.
+          const shift = (pane % 5 - 2) * .12;
+          if (!tower && floors <= 10 && storey >= 1 && !boards.has(index + ':' + storey) && pane % 9 < (house ? 2 : 3) && centre + shift - .45 > 0 && centre + shift + .45 < wall.length) put('unit', wall, centre + shift, bottom - .66, 1, 1, unitColours[pane % unitColours.length]);
         }
       }
     }
@@ -209,7 +243,7 @@ export function makeFacadeProps() {
     const [fx, fz] = flat > .35 ? [heading.x / flat, heading.z / flat] : [0, 0];
     for (const [kind, reach] of Object.entries(propKinds)) {
       let mesh = meshes[kind], count = 0;
-      for (const { lists, box } of owners.values()) {
+      for (const parts of owners.values()) for (const { lists, box } of parts) {
         if (Math.max(box[0] - ex, ex - box[2], 0) > reach || Math.max(box[1] - ez, ez - box[3], 0) > reach) continue;
         const list = lists[kind];
         for (let at = 0; at < list.length; at += stride) {
@@ -235,26 +269,29 @@ export function makeFacadeProps() {
   }
 
   function write(mesh, slot, list, at) {
-    const m = mesh.instanceMatrix.array, o = slot * 16, ox = list[at + 3], oz = list[at + 4], sx = list[at + 5], sy = list[at + 6];
+    const m = mesh.instanceMatrix.array, o = slot * 16, ox = Math.cos(list[at + 3]), oz = Math.sin(list[at + 3]), sx = list[at + 4], sy = list[at + 5];
     // x runs against the wall's own direction so that x, y and the outward z turn the right way round.
     m[o] = oz * sx; m[o + 1] = 0; m[o + 2] = -ox * sx; m[o + 3] = 0;
     m[o + 4] = 0; m[o + 5] = sy; m[o + 6] = 0; m[o + 7] = 0;
     m[o + 8] = ox; m[o + 9] = 0; m[o + 10] = oz; m[o + 11] = 0;
     m[o + 12] = list[at]; m[o + 13] = list[at + 1]; m[o + 14] = list[at + 2]; m[o + 15] = 1;
-    mesh.instanceColor.array.set(list.subarray(at + 7, at + 10), slot * 3);
+    const tint = tints[list[at + 6]];
+    mesh.instanceColor.array[slot * 3] = tint.r; mesh.instanceColor.array[slot * 3 + 1] = tint.g; mesh.instanceColor.array[slot * 3 + 2] = tint.b;
   }
 
   return {
     group,
-    /** Adds what was placed in one part of the map, in the metres of the tile at `offset`. `owner` takes it away again. */
+    /** Adds what was placed in one part of the map, in the metres of the tile at `offset`. Each part keeps its own lists and box;
+     * `remove(owner)` takes all of an owner's parts away again. */
     add(owner, offset, lists) {
       const box = [Infinity, Infinity, -Infinity, -Infinity];
       for (const list of Object.values(lists)) for (let at = 0; at < list.length; at += stride) {
         list[at] += offset[0]; list[at + 2] += offset[1];
         box[0] = Math.min(box[0], list[at]); box[1] = Math.min(box[1], list[at + 2]); box[2] = Math.max(box[2], list[at]); box[3] = Math.max(box[3], list[at + 2]);
       }
-      const old = owners.get(owner);
-      owners.set(owner, old ? { lists: merge(old.lists, lists), box: [Math.min(old.box[0], box[0]), Math.min(old.box[1], box[1]), Math.max(old.box[2], box[2]), Math.max(old.box[3], box[3])] } : { lists, box });
+      if (box[0] > box[2]) return;
+      if (!owners.has(owner)) owners.set(owner, []);
+      owners.get(owner).push({ lists, box });
       changed = true;
     },
     remove(owner) { if (owners.delete(owner)) changed = true; },
@@ -269,20 +306,13 @@ export function makeFacadeProps() {
     },
     /** How many props are drawn now, for measuring. */
     counts: () => Object.fromEntries(Object.entries(meshes).map(([kind, mesh]) => [kind, mesh.visible ? mesh.count : 0])),
+    /** Bytes of the placed lists and of the instance buffers, for measuring. */
+    bytes: () => ({ lists: [...owners.values()].flat().reduce((sum, { lists }) => sum + Object.values(lists).reduce((a, list) => a + list.byteLength, 0), 0),
+      instances: Object.values(meshes).reduce((sum, mesh) => sum + mesh.instanceMatrix.array.byteLength + mesh.instanceColor.array.byteLength, 0) }),
     dispose() {
       for (const mesh of Object.values(meshes)) mesh.dispose();
       for (const geometry of Object.values(geometries)) geometry.dispose();
       material.dispose();
     },
   };
-}
-
-function merge(old, lists) {
-  if (!old) return lists;
-  return Object.fromEntries(Object.keys(lists).map(kind => {
-    const both = new Float32Array(old[kind].length + lists[kind].length);
-    both.set(old[kind]);
-    both.set(lists[kind], old[kind].length);
-    return [kind, both];
-  }));
 }
