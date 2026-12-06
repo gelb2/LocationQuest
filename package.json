@@ -11,7 +11,7 @@
     "@types/react-dom": "19.3.0",
     "drizzle-kit": "0.31.10",
     "drizzle-orm": "0.45.2",
-    "lubyanka-oracle-scaffold": "https://github.com/gelb2/ProjectLubyanka/releases/download/v0.14.6/lubyanka-oracle-scaffold-0.14.6.tgz",
+    "lubyanka-oracle-scaffold": "https://github.com/gelb2/ProjectLubyanka/releases/download/v0.14.7/lubyanka-oracle-scaffold-0.14.7.tgz",
     "playwright-core": "1.65.2",
     "typescript": "6.0.3"
   },
