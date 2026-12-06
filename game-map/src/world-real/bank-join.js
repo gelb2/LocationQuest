@@ -3,7 +3,7 @@ import { Color, Float32BufferAttribute } from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { shoreline } from '../mapped/shoreline.js';
-import { embanked, isBrook, waterLevel } from '../mapped/water-level.js';
+import { embanked, isBrook, isWide, waterLevel, wideLevels } from '../mapped/water-level.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { groundTextureSpan, groundTint } from './ground-surface.js';
 
@@ -45,7 +45,12 @@ function brookWalls(group, data, ground, level, material) {
 export const assembleBankJoin = (...args) => drain(bankJoinSteps(...args));
 
 export function* bankJoinSteps(group, data, ground, material, masonry) {
-  const batch = new GeometryBatch(), level = waterLevel(data);
+  const batch = new GeometryBatch(), level = waterLevel(data), levels = wideLevels(data);
+  // A shore of wide water takes that water's own level; the shore knows which water it belongs to.
+  const owners = new Map(data.surface.water.map(item => [item.id, item])), levelOf = ({ id }) => {
+    const item = owners.get(id.slice(0, id.lastIndexOf(':', id.lastIndexOf(':') - 1)));
+    return item && isWide(item) ? levels(item) : level;
+  };
   const moisture = [];
   const endAt = new Map();
   const startAt = new Map();
@@ -53,9 +58,9 @@ export function* bankJoinSteps(group, data, ground, material, masonry) {
     batch.triangle(a, b, c, [a, b, c].map(([x, , z]) => [x / groundTextureSpan, z / groundTextureSpan]));
     moisture.push(aWet, bWet, cWet);
   }
-  for (const { a, b } of shoreline(data.surface.water, data.manifest.bounds)) {
+  for (const edge of shoreline(data.surface.water, data.manifest.bounds)) {
     yield;
-    const sections = bankStations(a, b, ground, level);
+    const { a, b } = edge, sections = bankStations(a, b, ground, levelOf(edge));
     if (!sections.length) continue;
     for (let i = 1; i < sections.length; i++) {
       const previous = sections[i - 1], next = sections[i];

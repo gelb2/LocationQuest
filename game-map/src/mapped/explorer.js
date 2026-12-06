@@ -41,7 +41,7 @@ export function startMappedExplorer(configuration) {
   const buttons=[...document.querySelectorAll('.modes button')];
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
-  let lite, full, tileIndex, opened, areas;
+  let lite, full, tileIndex, opened, areas, kept;
   const indexed=loadTileIndex(import.meta.env.BASE_URL).catch(error=>{console.error(error);return null;});
   let live, watch, network, goal, walked;
   const locate=element('locate');
@@ -195,7 +195,9 @@ export function startMappedExplorer(configuration) {
       const streets=data.mobility?data:full;
       if(!streets?.mobility)return;
       network ??=walkingNetwork(streets.mobility,streets.street.crosswalks);
-      walked={from:[...from],...walkingRoute(network,from,to)};
+      const found=walkingRoute(network,from,to);
+      if(!found)return;
+      walked={from:[...from],...found};
     }
     renderer.route(walked.points);
     const metres=Math.max(10,Math.round(walked.metres/10)*10);
@@ -230,6 +232,8 @@ export function startMappedExplorer(configuration) {
     controller?.abort();
     controller=new AbortController();
     const signal=controller.signal;
+    // The 3D map opens again where it was left.
+    if(renderer?.tiled)kept={view:renderer.view(),opened};
     dispose(renderer);renderer=null;mode=null;loading=next;
     controls.hidden=true;
     stopButtons.forEach(button=>button.disabled=true);
@@ -237,7 +241,7 @@ export function startMappedExplorer(configuration) {
     newOverlay((next==='2d'?'2D':'3D')+' 지도 여는 중');
     const mount=document.createElement('div');mount.className='surface';
     host.replaceChildren(mount);
-    let candidate;
+    let candidate, restoring=false;
     // The renderer arrives while the map data is still on its way.
     const opening=next==='2d'?import('../pixel-real/map.js'):import('../world-real/map.js');
     opening.catch(()=>{});
@@ -250,6 +254,12 @@ export function startMappedExplorer(configuration) {
       // A new map of tiles is laid out around the region shown now.
       if(tiled&&!data)opened=region.id;
       data ??=tiled?await placesData(opened):await sceneData();
+      // A view left on a map laid out around another region moves into this one's metres.
+      restoring=tiled&&Boolean(kept);
+      if(restoring&&kept.opened!==opened){
+        const [dx,dz]=tileFrame(tileIndex,opened).shift(kept.opened), [x,y,z]=kept.view.target;
+        kept={opened,view:{...kept.view,target:[x+dx,y,z+dz]}};
+      }
       if(!live){
         const step=await upcoming, {spot}=step;
         if(spot&&!configuration.has('spot')){configuration.set('spot',spot.latitude+','+spot.longitude);configuration.set('name',step.title);}
@@ -264,20 +274,23 @@ export function startMappedExplorer(configuration) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,signal)
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,time,undefined,{index:tileIndex,region:opened,base:import.meta.env.BASE_URL})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,time,undefined,{index:tileIndex,region:opened,base:import.meta.env.BASE_URL,view:restoring?kept.view:undefined})
         : module.makeMappedWorld(mount,data,select,signal,time,ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(time);
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
+      if (restoring) candidate.restore(kept.view);
       printStops();
       renderer=candidate;loading=null;mode=next;
       if(selected>=0)highlightSelected();
-      else if(live.mission){
+      else if(live.mission&&!restoring){
         select(data.places.landmarks.indexOf(live.mission));
         renderer.detailView();
       }
       guide();
+      // The 2D map draws one region: the title names it, not the neighbourhood the 3D camera looked at.
       if(tiled)watchArea(candidate,signal);
+      else showRegion();
       controls.hidden=false;detail.hidden=false;
       stopButtons.forEach(button=>button.disabled=false);
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===next)));
