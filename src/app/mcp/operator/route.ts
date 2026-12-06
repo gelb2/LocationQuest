@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     } catch (error) {
       if (error instanceof HttpError && error.status === 401) {
         await limitRequests('mcp_unauthorized', request)
-        const response = json({ code: error.code }, 401)
+        const response = json({ code: error.code, url: config.origin + '/admin/connect' }, 401)
         response.headers.set('WWW-Authenticate', challenge(config, error.code === 'INVALID_TOKEN' ? 'invalid_token' : undefined, draftScope,
           undefined, config.operatorMetadata))
         return response

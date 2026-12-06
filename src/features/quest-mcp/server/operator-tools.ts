@@ -7,7 +7,7 @@ import {
 } from '@/entities/quest/web.server'
 import { limitRequests } from '@/shared/server/request-limit'
 import { draftScope, type McpConfig, type TokenActor } from './authorization'
-import { answered, clip, failed, read, secured, uuid } from './course-tools'
+import { answered, clip, failed, link, read, secured, showLink, uuid } from './course-tools'
 import { calledTool, readPayload, recordToolEvent, serveMcp } from './transport'
 
 // The operator resource: an editor's AI app reads public places, their features and the action templates, previews a course draft
@@ -49,24 +49,26 @@ function described(origin: string, plan: DraftPlan, result: Awaited<ReturnType<t
   }
 }
 
-function refused(error: unknown) {
+function refused(error: unknown, url: string) {
   if (!(error instanceof DraftRefusal)) throw error
-  return failed(error.code, refusalText[error.code], error.details)
+  return failed(error.code, refusalText[error.code], { ...error.details, url })
 }
 
 function registerOperatorTools(server: McpServer, config: McpConfig, actor: TokenActor) {
   const { accountId } = actor
+  // The operator screens each answer links to (user instruction 2026-12-07).
+  const placesUrl = config.origin + '/admin/places', composeUrl = config.origin + '/admin/quests/compose', draftsUrl = config.origin + '/admin/quests'
   server.registerTool('list_places', {
     title: '공개 장소 읽기',
-    description: '지역 없이 부르면 공개 장소가 있는 지역과 초안을 넣을 프로그램을, 지역을 주면 그 지역의 공개 장소와 검수한 입구, 가격을 확인한 상품, 현장 확인한 특징 수를 100곳까지 돌려줍니다.',
+    description: '지역 없이 부르면 공개 장소가 있는 지역과 초안을 넣을 프로그램을, 지역을 주면 그 지역의 공개 장소와 검수한 입구, 가격을 확인한 상품, 현장 확인한 특징 수를 100곳까지 돌려줍니다. 장소마다 운영 화면 url이 있습니다.' + showLink,
     _meta: secured(draftScope),
     inputSchema: z.strictObject({ areaCode: area.optional(), kind: z.string().min(1).max(40).optional() }),
     outputSchema: z.strictObject({
       areas: z.array(z.strictObject({ areaCode: z.string().max(80), places: z.number().int() })).max(100).optional(),
       programs: z.array(z.strictObject({ programId: uuid, name: z.string().max(120).nullable() })).max(50).optional(),
-      areaCode: z.string().max(80).optional(), more: z.boolean().optional(),
+      areaCode: z.string().max(80).optional(), more: z.boolean().optional(), url: link,
       places: z.array(z.strictObject({
-        placeId: uuid, name: z.string().max(120), kind: z.string().max(40), checkedFeatures: z.number().int(),
+        placeId: uuid, name: z.string().max(120), kind: z.string().max(40), checkedFeatures: z.number().int(), url: link,
         entrances: z.array(z.strictObject({ entranceId: uuid, label: z.string().max(80) })).max(10),
         items: z.array(z.strictObject({ itemId: uuid, observationId: uuid, name: z.string().max(80), unit: z.string().max(20), priceKrw: z.number() })).max(10),
       })).max(100).optional(),
@@ -75,69 +77,75 @@ function registerOperatorTools(server: McpServer, config: McpConfig, actor: Toke
   }, async ({ areaCode, kind }) => {
     if (!areaCode) {
       const value = await operatorAreas()
-      return answered(value, value.areas.map(each => `${each.areaCode} · ${each.places}곳`).join('\n'))
+      return answered({ ...value, url: placesUrl }, value.areas.map(each => `${each.areaCode} · ${each.places}곳`).join('\n'))
     }
-    const { places, more } = await operatorPlaces(areaCode, kind ?? null)
-    return answered({ areaCode, places, more }, places.length ? places.map(place => `${place.name} (${place.kind})`).join('\n') : '공개 장소가 없습니다.')
+    const found = await operatorPlaces(areaCode, kind ?? null)
+    const places = found.places.map(place => ({ ...place, url: placesUrl + '/' + place.placeId }))
+    return answered({ areaCode, places, more: found.more, url: placesUrl },
+      places.length ? places.map(place => `${place.name} (${place.kind}) · ${place.url}`).join('\n') : '공개 장소가 없습니다.')
   })
 
   server.registerTool('list_place_features', {
     title: '장소 특징 읽기',
-    description: '장소마다 특징의 종류·값·확인 상태와 읽어 온 원천 파일(데이터셋, 제목, 원본 번호, SHA-256 앞 12자)을 돌려줍니다. 미션에는 확인 상태가 field_check인 특징만 씁니다.',
+    description: '장소마다 특징의 종류·값·확인 상태와 읽어 온 원천 파일(데이터셋, 제목, 원본 번호, SHA-256 앞 12자)을 돌려줍니다. 미션에는 확인 상태가 field_check인 특징만 씁니다. 특징마다 그 장소의 운영 화면 url이 있습니다.' + showLink,
     _meta: secured(draftScope),
     inputSchema: z.strictObject({ placeIds: z.array(uuid).min(1).max(20) }),
     outputSchema: z.strictObject({
       features: z.array(z.strictObject({
         featureId: uuid, placeId: uuid, kind: z.string().max(20), value: z.string().max(60), status: z.string().max(20),
         sources: z.array(z.strictObject({ dataset: z.string().max(10), title: z.string().max(120), record: z.string().max(120), sha256: z.string().max(12) })).max(4),
+        url: link,
       })).max(200),
+      url: link,
     }),
     annotations: read,
   }, async ({ placeIds }) => {
-    const features = await operatorFeatures(placeIds)
-    return answered({ features }, features.length ? features.map(each => `${each.kind} · ${each.value} · ${each.status}`).join('\n') : '특징이 없습니다.')
+    const features = (await operatorFeatures(placeIds)).map(each => ({ ...each, url: placesUrl + '/' + each.placeId }))
+    return answered({ features, url: placesUrl + '/checks' },
+      features.length ? features.map(each => `${each.kind} · ${each.value} · ${each.status} · ${each.url}`).join('\n') : '특징이 없습니다.')
   })
 
   server.registerTool('list_action_templates', {
     title: '행동 양식 읽기',
-    description: '쓰는 중인 행동 양식을 가장 새 판본으로 돌려줍니다. 특징 미션은 양식의 needs와 같은 종류의 field_check 특징으로 만듭니다. 입구 표지(entrance-sign)와 상품 가격(product-price) 미션은 양식 없이 입구와 상품으로 만듭니다.',
+    description: '쓰는 중인 행동 양식을 가장 새 판본으로 돌려줍니다. 특징 미션은 양식의 needs와 같은 종류의 field_check 특징으로 만듭니다. 입구 표지(entrance-sign)와 상품 가격(product-price) 미션은 양식 없이 입구와 상품으로 만듭니다. url은 CMS의 새 코스 화면입니다.' + showLink,
     _meta: secured(draftScope),
     inputSchema: z.strictObject({}),
     outputSchema: z.strictObject({
       templates: z.array(z.strictObject({ templateId: z.string().max(60), version: z.number().int(), needs: z.string().max(20), copy: z.string().max(200),
         judging: z.string().max(40), difficulty: z.number().int() })).max(50),
+      url: link,
     }),
     annotations: read,
   }, async () => {
     const templates = await operatorTemplates()
-    return answered({ templates }, templates.map(each => `${each.templateId} v${each.version} · ${each.copy}`).join('\n'))
+    return answered({ templates, url: composeUrl }, templates.map(each => `${each.templateId} v${each.version} · ${each.copy}`).join('\n'))
   })
 
   const describe = '장소 ID, 검수한 입구 ID, 미션 종류(entrance-sign, product-price는 itemId·observationId, feature는 templateId·featureId)를 순서대로 보냅니다. '
     + '서버가 장소의 공개 판본, 양식의 판본, 앞 장소에서 걷는 시간에 5분을 더한 제한 시간을 정하고 CMS와 같은 검사를 돌립니다. draftId는 새 UUID로 정하고 save_draft에 같은 값을 씁니다.'
   server.registerTool('preview_draft', {
     title: '코스 초안 미리보기',
-    description: '코스 초안이 CMS 검사를 지나는지와 서버가 만든 미션 문구·제한 시간·미리보기 해시를 돌려줍니다. 아무것도 저장하지 않습니다. ' + describe,
+    description: '코스 초안이 CMS 검사를 지나는지와 서버가 만든 미션 문구·제한 시간·미리보기 해시를 돌려줍니다. 아무것도 저장하지 않습니다. url은 CMS의 새 코스 화면입니다. ' + describe + showLink,
     _meta: secured(draftScope),
     inputSchema: draftInput,
-    outputSchema: z.strictObject({ ...preview, address: z.string().max(300) }),
+    outputSchema: z.strictObject({ ...preview, address: z.string().max(300), url: link }),
     annotations: read,
   }, async plan => {
     try {
       const result = await previewMcpDraft(accountId, plan)
       const { origin, ...value } = described(config.origin, plan, result)
-      return answered({ ...value, address: origin + '/admin/quests' }, value.missions.map(each => `${each.position}. ${each.action} · ${each.limitMinutes}분`).join('\n'))
+      return answered({ ...value, address: origin + '/admin/quests', url: composeUrl }, value.missions.map(each => `${each.position}. ${each.action} · ${each.limitMinutes}분`).join('\n'))
     } catch (error) {
-      return refused(error)
+      return refused(error, composeUrl)
     }
   })
 
   server.registerTool('save_draft', {
     title: '코스 초안 저장',
-    description: '코스 초안을 CMS에 저장합니다. 저장 직전에 미리보기와 같은 검사를 처음부터 다시 돌리고, 지나지 못하면 저장하지 않습니다. 게시하지 않습니다. 게시는 게시 권한자가 CMS에서 합니다. ' + describe,
+    description: '코스 초안을 CMS에 저장합니다. 저장 직전에 미리보기와 같은 검사를 처음부터 다시 돌리고, 지나지 못하면 저장하지 않습니다. 게시하지 않습니다. 게시는 게시 권한자가 CMS에서 합니다. url은 저장한 초안의 CMS 화면입니다. ' + describe + showLink,
     _meta: secured(draftScope),
     inputSchema: draftInput,
-    outputSchema: z.strictObject({ ...preview, outcome: z.enum(['created', 'existing']), revision: z.number().int(), address: z.string().max(300) }),
+    outputSchema: z.strictObject({ ...preview, outcome: z.enum(['created', 'existing']), revision: z.number().int(), address: z.string().max(300), url: link }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async plan => {
     try {
@@ -148,10 +156,10 @@ function registerOperatorTools(server: McpServer, config: McpConfig, actor: Toke
       })
       const { origin, ...value } = described(config.origin, plan, result)
       const address = origin + '/admin/quests/' + plan.draftId
-      return answered({ ...value, outcome: result.outcome, revision: 1, address },
-        (result.outcome === 'existing' ? '같은 초안이 이미 있습니다. ' : '초안을 저장했습니다. ') + 'CMS에서 확인하고 게시합니다: ' + address)
+      return answered({ ...value, outcome: result.outcome, revision: 1, address, url: address },
+        (result.outcome === 'existing' ? '같은 초안이 이미 있습니다. ' : '초안을 저장했습니다. ') + 'CMS에서 확인하고 게시합니다.')
     } catch (error) {
-      return refused(error)
+      return refused(error, draftsUrl)
     }
   })
 }
@@ -168,5 +176,5 @@ export async function handleOperatorMcp(request: Request, config: McpConfig, act
     // A saved draft's record was written with the draft.
     if (tool === 'save_draft' && event.outcome === 'ok') return
     if ((tools as readonly string[]).includes(tool)) await recordToolEvent('operator', actor, tool, event)
-  })
+  }, config.origin + '/admin/quests')
 }
