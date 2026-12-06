@@ -71,7 +71,13 @@ export function startMappedExplorer(configuration) {
     list.setAttribute('aria-label','지도 구역');
     list.append(...regions.map(({id,title})=>new Option(title,id,false,id===region.id)));
     // On the map of tiles a region is a shortcut to its neighbourhood. The 2D map opens it anew.
-    list.addEventListener('change',()=>renderer?.tiled?moveRegion(list.value):location.assign('?'+new URLSearchParams({view:mode??loading??'3d',region:list.value})));
+    // The address keeps the course the map was opened from (`run`) and the light; only the view, the region and the place change.
+    list.addEventListener('change',()=>{
+      if(renderer?.tiled)return moveRegion(list.value);
+      const address=new URLSearchParams(location.search);
+      address.set('view',mode??loading??'3d');address.set('region',list.value);address.delete('spot');address.delete('name');
+      location.assign('?'+address);
+    });
     document.querySelector('.stage-title h1').replaceChildren(list);
     document.querySelector('.stage').setAttribute('aria-label',region.title+' 게임 지도');
     document.title=region.title+' 게임 지도 · LocationQuest';
@@ -284,6 +290,9 @@ export function startMappedExplorer(configuration) {
       if (restoring) candidate.restore(kept.view);
       printStops();
       renderer=candidate;loading=null;mode=next;
+      // The address names the view now shown, so the page opens it again.
+      const address=new URLSearchParams(location.search);
+      if(address.get('view')!==next){address.set('view',next);history.replaceState(null,'','?'+address);}
       if(selected>=0)highlightSelected();
       else if(live.mission&&!restoring){
         select(data.places.landmarks.indexOf(live.mission));
