@@ -72,7 +72,7 @@ function subjectParticle(word) {
 }
 
 /** An action template's wording with the place name and the feature value in it. The candidate list and the course use the same. */
-export function templateAction(copy, placeName, value) {
+function templateAction(copy, placeName, value) {
   return copy.replaceAll('{장소}', placeName).replaceAll('{대상}', value).replaceAll('{조사}', subjectParticle(value));
 }
 

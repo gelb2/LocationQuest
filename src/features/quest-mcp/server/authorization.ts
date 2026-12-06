@@ -40,7 +40,7 @@ const guarded = [{ pattern: /claude|anthropic/iu, hosts: ['claude.ai', 'claude.c
 const bidirectional = /[\u202a-\u202e\u2066-\u2069\u200e\u200f\u061c]/u
 
 /** Whether a presented redirect address matches a registered one: exact, except a loopback HTTP port may differ (RFC 8252 7.3). */
-export function sameRedirect(registered: string, presented: string) {
+function sameRedirect(registered: string, presented: string) {
   if (registered === presented) return true
   try {
     const a = new URL(registered), b = new URL(presented)
