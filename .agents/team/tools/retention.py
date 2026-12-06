@@ -1,10 +1,12 @@
-"""retention.py <team folder> <main checkout> [--own <worktree>] [--limit-mb 1000] [--cache-mb 300] [--idle-minutes 60]
+"""retention.py <team folder> <main checkout> [--own <worktree>] [--limit-mb 1000] [--cache-mb 300] [--idle-minutes 60] [--first-port 43910]
 Local outputs of LocationQuest, at most --limit-mb per kind on this Mac, summed over the main checkout and every worktree:
 reports (run logs, captures and measurements under <team>/log-* and <team>/runs) and builds (.next, game-map/dist, public/game-map).
 Prints what each kind holds. Over the limit it removes what is known to be made again, oldest first: builds, and in the reports
 only captures (.jpg, .png, .webp, .gif, video), logs (.log, .txt, the ship's step logs). A folder in use stays whole: a file in it
 changed within --idle-minutes, a process names it in its arguments, or a process has a file in it open (lsof); a build also
-stays while a process works inside its worktree (a server or check reads its build only now and then). Under log-* each
+stays while a process works inside its worktree or names the worktree in its arguments, and while a process listens on the team
+port of the worktree's role or on any team port (43910-43941) from inside the worktree (a server or check reads its build only now
+and then, and a static server keeps no file open). Under log-* each
 folder is judged as a whole, and one that holds source data anywhere below it (.zip, .gz, .tif, .shp, .osm, .pbf, .json, .csv,
 .bin and the like) or a .keep-source file stays whole, as do files of any other kind (scripts, notes).
 It also removes the folders of runs whose process has ended and, in --own, a .next/cache larger than --cache-mb, and the runs'
@@ -12,7 +14,8 @@ shared Node compile cache (<team>/cache) when larger than --cache-mb. Every remo
 Never removes: anything git tracks or a build folder git does not ignore, uncommitted work, game-map/.terrain-cache, databases,
 the last-success and last-failure logs of each role, folders outside <team>/log-*, <team>/runs and the build folders.
 2026-12-06 an earlier version removed OpenStreetMap extracts graphics kept in log-graphics/s3, file by file once each was an hour
-old, while the job that read them still ran.
+old, while the job that read them still ran. At 10:18 the same day it removed graphics' public/game-map while graphics' static
+server (tools/serve.mjs, root from LQ_ROOT, on the map port 43931) was serving it, and the map answered 404 for a while.
 정본: [로컬 산출물 보관](../../../INFRASTRUCTURE-MIGRATION-CANON.md#로컬-산출물-보관)"""
 import argparse
 import os
@@ -69,9 +72,16 @@ def alive(pid):
         return True
 
 
+# Each role's LQ_PORT is the team's first port plus 10 per role in this order, and its LQ_MAP_PORT the next one. .agents/team/BRIEF.md
+ROLES = ("server", "product", "graphics", "cms")
+FIRST_PORT = 43910
+
+
 def used_by_process(path):
-    """True while a process runs with the path in its arguments. Only the count of matches is read."""
-    return subprocess.run(["pgrep", "-f", str(path)], capture_output=True).returncode == 0
+    """True while a process other than this tool and the ones that started it runs with the path in its arguments. PIDs only are read."""
+    found = subprocess.run(["pgrep", "-f", str(path)], capture_output=True, text=True).stdout.split()
+    mine = ancestors()
+    return any(pid.isdigit() and int(pid) not in mine for pid in found)
 
 
 def open_in(path):
@@ -104,6 +114,34 @@ def working_in(tree):
     return False
 
 
+def inside(folder, tree):
+    root = str(tree.resolve())
+    return folder == root or folder.startswith(root + "/")
+
+
+def serving(tree):
+    """True while a process listens on the team port of the tree's role, or on any team port from inside the tree. Only the team ports
+    are asked about (lsof -iTCP:43910-43941 -sTCP:LISTEN), then the working folder of those processes alone. No names are read."""
+    out = subprocess.run(["lsof", "-nP", f"-iTCP:{FIRST_PORT}-{FIRST_PORT + 10 * len(ROLES) - 9}", "-sTCP:LISTEN", "-Fpn"], capture_output=True, text=True).stdout
+    role = FIRST_PORT + 10 * ROLES.index(tree.name) if tree.name in ROLES else None
+    ports, listening, pid = {role, role + 1} if role else set(), {}, 0
+    for line in out.splitlines():
+        if line.startswith("p"):
+            pid = int(line[1:])
+        elif line.startswith("n") and line.rsplit(":", 1)[-1].isdigit():
+            listening.setdefault(pid, set()).add(int(line.rsplit(":", 1)[-1]))
+    mine = ancestors()
+    for pid, bound in listening.items():
+        if pid in mine:
+            continue
+        if bound & ports:
+            return True
+        cwd = subprocess.run(["lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"], capture_output=True, text=True).stdout
+        if any(line.startswith("n") and inside(line[1:], tree) for line in cwd.splitlines()):
+            return True
+    return False
+
+
 def in_use(path, newest, idle_before, tree=None):
     """Why a folder or file must stay because something may still use it, or None. `tree` is the worktree a build belongs to."""
     if newest >= idle_before:
@@ -114,6 +152,10 @@ def in_use(path, newest, idle_before, tree=None):
         return "open in a running process"
     if tree is not None and working_in(tree):
         return "a process works in its worktree"
+    if tree is not None and used_by_process(tree):
+        return "its worktree is named by a running process"
+    if tree is not None and serving(tree):
+        return "a process serves from its worktree on a team port"
     return None
 
 
@@ -163,7 +205,10 @@ def main():
     parser.add_argument("--limit-mb", type=float, default=1000)
     parser.add_argument("--cache-mb", type=float, default=300)
     parser.add_argument("--idle-minutes", type=float, default=60)
+    parser.add_argument("--first-port", type=int, default=43910, help="the team's first port; tests move it")
     args = parser.parse_args()
+    global FIRST_PORT
+    FIRST_PORT = args.first_port
     limit, idle_before, removed, log = args.limit_mb * 1e6, time.time() - args.idle_minutes * 60, [], args.team / "retention-log"
 
     runs = args.team / "runs"

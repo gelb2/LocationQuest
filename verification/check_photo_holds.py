@@ -80,15 +80,28 @@ def check_photo_holds(request, query, inspect, photo, used_elsewhere, reviewer_c
     assert [call("PUT", "/api/me/location", {"agreed": agreed}, cheat)[0] for agreed in (False, True)] == [200, 200]
     assert call("DELETE", "/api/me/photos", cookie=cheat)[0] == 200 and play(cheat, area, pace=40)[0] == "too_fast"
 
-    # Every phone of one network joins until the limit, and another network is not affected.
+    # Phones of one network sign in until the network's limit (5,000 an hour), and another network is not affected. Attempts at one
+    # nickname are also counted from every network (20 an hour), so a carrier's crowd is not stopped by one guesser and one account is
+    # not guessed from many networks. [같은 통신망의 상한](../INFRASTRUCTURE-MIGRATION-CANON.md#같은-통신망의-상한)
     near, far = {"X-Forwarded-For": "2001:db8:1:2:a::1"}, {"X-Forwarded-For": "2001:db8:1:3::1"}
-    login = {"nickname": "없는사람", "password": "wrong-password"}
-    assert [call("POST", "/api/session/login", login, **near)[0] for _ in range(3)] == [401] * 3
-    assert query("SELECT count(*) FROM request_counts WHERE used = 3") >= "1"
-    query("UPDATE request_counts SET used = 1000 WHERE used = 3")
-    assert call("POST", "/api/session/login", login, **{"X-Forwarded-For": "2001:db8:1:2::9, 10.0.0.1"})[0] == 429
-    assert call("POST", "/api/session/login", login, **far)[0] == 401
+    login = lambda name: {"nickname": name, "password": "wrong-password"}
+    # Counts made from here on end after this mark; earlier ones (accepts, photos) are left alone.
+    mark = query("SELECT clock_timestamp() + interval '1 hour'")
+    assert [call("POST", "/api/session/login", login(f"없는사람{n}"), **near)[0] for n in range(7)] == [401] * 7
+    assert query(f"SELECT string_agg(used::text, ',' ORDER BY used DESC) FROM request_counts WHERE ends_at > '{mark}'") == "7" + ",1" * 7
+    query(f"UPDATE request_counts SET used = 5000 WHERE ends_at > '{mark}' AND used = 7")
+    assert call("POST", "/api/session/login", login("없는사람7"), **{"X-Forwarded-For": "2001:db8:1:2::9, 10.0.0.1"})[0] == 429
+    assert call("POST", "/api/session/login", login("없는사람7"), **far)[0] == 401
+    networks = [{"X-Forwarded-For": f"2001:db8:2:{n}::1"} for n in range(11)]
+    mark = query("SELECT clock_timestamp() + interval '1 hour'")
+    assert [call("POST", "/api/session/login", login("guess노리기"), **networks[n])[0] for n in range(9)] == [401] * 9
+    assert query(f"SELECT string_agg(used::text, ',' ORDER BY used DESC) FROM request_counts WHERE ends_at > '{mark}'") == "9" + ",1" * 9
+    query(f"UPDATE request_counts SET used = 20 WHERE ends_at > '{mark}' AND used = 9")
+    assert call("POST", "/api/session/login", login("guess노리기"), **networks[9])[0] == 429
+    assert call("POST", "/api/session/login", login("GUESS노리기"), **networks[9])[0] == 429
+    assert call("POST", "/api/session/recover", {**login("guess노리기"), "recoveryCode": "AAAAA-AAAAA-AAAAA-AAAAA"}, **networks[10])[0] == 429
+    assert call("POST", "/api/session/login", login("다른이름"), **networks[9])[0] == 401
     query("UPDATE request_counts SET ends_at = clock_timestamp() - interval '1 second'")
-    assert call("POST", "/api/session/login", login, **near)[0] == 401
+    assert call("POST", "/api/session/login", login("guess노리기"), **near)[0] == 401
     assert query("SELECT count(*) FROM request_counts WHERE position('2001'::bytea IN bucket) > 0") == "0"
-    print(f"달리는 속도로 코스 두 개를 완주한 사진 {honest}장을 모두 자동 승인했습니다. 순간 이동·재사용 두 종류·가린 렌즈·좌표 복사는 운영자 심사에 남았습니다. 상한을 넘은 통신망의 로그인만 거절했습니다.")
+    print(f"달리는 속도로 코스 두 개를 완주한 사진 {honest}장을 모두 자동 승인했습니다. 순간 이동·재사용 두 종류·가린 렌즈·좌표 복사는 운영자 심사에 남았습니다. 상한을 넘은 통신망과 상한을 넘은 닉네임의 로그인만 거절했습니다.")
