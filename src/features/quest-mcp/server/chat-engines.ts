@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { cardProblems, evidenceLinks, finish, forbiddenAnswer, groundingProblems, refusalText, screenQuestion, writingProblems, type Problem,
   type RefusalKind } from './chat-guard'
 import rules from './chat-rules.json' with { type: 'json' }
-import { proposedTools, runTool, toolList, type ChatToolName } from './chat-tools'
+import { gameTools, proposedTools, runTool, toolList, type ChatToolName } from './chat-tools'
 
 /**
  * Engines that write the chat's answers. Each one is on only while its key is in the server's environment; nothing asks for a key or
@@ -33,7 +33,7 @@ const instructions = `너는 LocationQuest(경기도 광주시의 실제 장소�
 
 바꾸는 일
 - 코스 참가(join_course)와 개인 코스 만들기(create_personal_course)는 화면에 확인 카드로만 뜬다. 카드를 띄웠으면 "아래 카드를 누르면 참가합니다"처럼 쓰고, 참가했다거나 만들었다고 쓰지 않는다.
-- 미션 수락과 사진 제출은 게임 화면에서 한다. 사진은 미션 화면의 카메라 열기로 찍는다.
+- 미션 수락(accept_mission)과 사진 제출(submit_photo)도 카드로 뜬다. 수락 카드는 브라우저 위치를 물은 뒤 수락하고, 사진 카드는 그 미션의 카메라 화면을 연다. 카드를 띄웠으면 "아래 카드를 누르면 …"처럼 쓰고 수락했다거나 냈다고 쓰지 않는다.
 
 거절할 때는 아래 문장을 그대로 쓰고 첫 화면 주소 하나만 붙인다.
 - 게임과 관계없는 질문: "${refusalText.offtopic}"
@@ -148,7 +148,7 @@ const claude: Engine = {
       const results: Anthropic.Beta.BetaToolResultBlockParam[] = []
       for (const call of calls) {
         const name = call.name as ChatToolName, input = (call.input ?? {}) as Record<string, unknown>
-        if ((proposedTools as readonly string[]).includes(name)) {
+        if ((proposedTools as readonly string[]).includes(name) || (gameTools as readonly string[]).includes(name)) {
           cards.push({ tool: name, arguments: input })
           results.push({ type: 'tool_result', tool_use_id: call.id, content: '사용자 화면에 확인 카드로 보냈습니다. 사용자가 누르면 실행됩니다. 아직 실행하지 않았습니다.' })
           continue

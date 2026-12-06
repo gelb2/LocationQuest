@@ -7,7 +7,7 @@ import { answerOf, requestProblem } from '@/shared/ui/request-problem'
 import { within } from '@/shared/ui/within'
 
 type Answer = { text: string; structured: Record<string, any> | null; isError: boolean }
-type Card = { tool: 'join_course' | 'create_personal_course'; arguments: Record<string, any> }
+type Card = { tool: 'join_course' | 'create_personal_course' | 'accept_mission' | 'submit_photo'; arguments: Record<string, any> }
 type Item = { id: number; who: 'me' | 'ai'; text?: string; tool?: string; answer?: Answer; cards?: Card[]; handoff?: string }
 
 /** Claude Desktop opens a new chat with the prompt filled in (support.claude.com, "Open Claude Desktop with a link"). Nothing like it is
@@ -80,6 +80,13 @@ function MissionCard({ runId }: { runId: string }) {
 /** A change to the account waits for the person: joining a course or making a personal course runs when the card is pressed. */
 function ProposalCard({ card }: { card: Card }) {
   const [done, setDone] = useState<Answer | 'busy' | null>(null)
+  // Accepting and photos use the game's own steps: 미션 받기 asks for the browser's position, the camera opens on the mission screen.
+  if (card.tool === 'accept_mission') return <MissionCard runId={card.arguments.courseId} />
+  if (card.tool === 'submit_photo') return card.arguments.issueId
+    ? <p className="pair"><a className="button" href={'/quests/' + card.arguments.issueId + '#camera'}>카메라 열기</a></p>
+    : done && done !== 'busy' ? <AnswerView tool="get_current_quest_brief" answer={done} />
+    : <button type="button" disabled={done === 'busy'} onClick={async () => { setDone('busy'); setDone(await callTool('get_current_quest_brief', {})) }}>
+      {done === 'busy' ? '확인 중' : '진행 중인 미션의 카메라 열기'}</button>
   const label = card.tool === 'join_course' ? '이 코스에 참가하기' : `개인 코스 만들기 · 장소 ${card.arguments.stops?.length ?? 0}곳`
   if (done && done !== 'busy') return <AnswerView tool={card.tool} answer={done} />
   return <div className="chat-card">
