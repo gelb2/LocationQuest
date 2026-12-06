@@ -6,6 +6,8 @@
 
 외부 문서 사본의 원문과 해시는 보존한다. 이 색인에서 [LocationQuest PRD](PRD.md)와 외부 출처를 연결한다. 원문의 상대 링크는 원래 저장소 문맥이며, 선택 사본에 대상이 없을 수 있다. 전체 경로 목록과 source-manifest.json의 저장소·커밋·경로로 원문을 찾는다. 과거 문서의 작업 지시는 LocationQuest의 실행 지시가 아니다.
 
+`references/`는 비교용 사본이며 실행 가능한 게임 프로젝트나 LocationQuest의 구현이 아니다. 파일별 원래 저장소·커밋·경로·SHA-256은 [출처 목록](evidence/source-manifest.json)에 있다. 기존 게임·연구 원본·저장 데이터는 변경하지 않았다. IPA, 게임 에셋 묶음, 설치 패키지와 Candidate 비공개 원문은 복사하지 않았다. 연구 자료의 공개나 외부 게시도 하지 않았다.
+
 ## Hub
 
 - [AGENTS.md](references/Hub/AGENTS.md)
