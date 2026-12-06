@@ -13,7 +13,7 @@ export const isOperatorSite = (path: string | null) => /^\/admin(?:\/|$)/u.test(
 /**
  * The participant site's frame: header, notices and footer. The operator site under /admin is a separate site with its own frame
  * (src/app/admin/layout.tsx); the header is drawn here rather than passed in, so nothing of it reaches an operator page.
- * `terms` shows the footer links once the legal pages are published.
+ * The footer links the licenses of the map data and software on every page, and the legal pages once they are published (`terms`).
  */
 export function PublicFrame({ terms, children }: { terms: boolean; children: ReactNode }) {
   if (isOperatorSite(usePathname())) return children
@@ -32,6 +32,9 @@ export function PublicFrame({ terms, children }: { terms: boolean; children: Rea
     <FailureReports />
     <ManifestLink />
     <main id="main">{children}</main>
-    {terms && <footer className="terms"><Link href="/privacy">개인정보 처리방침</Link><Link href="/location-terms">위치기반서비스 이용약관</Link></footer>}
+    <footer className="terms">
+      {terms && <><Link href="/privacy">개인정보 처리방침</Link><Link href="/location-terms">위치기반서비스 이용약관</Link></>}
+      <Link href="/licenses">라이선스</Link>
+    </footer>
   </>
 }
