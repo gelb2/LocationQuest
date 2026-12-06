@@ -18,7 +18,8 @@ export async function POST(request: Request) {
       if (error instanceof HttpError && error.status === 401) await limitRequests('mcp_unauthorized', request)
       if (error instanceof HttpError && (error.status === 401 || error.code === 'INSUFFICIENT_SCOPE')) {
         const failure = error.code === 'INSUFFICIENT_SCOPE' ? 'insufficient_scope' : error.code === 'INVALID_TOKEN' ? 'invalid_token' : undefined
-        const response = json({ code: error.code }, error.status)
+        // Where the person connects again, and signs up first when the account has no nickname.
+        const response = json({ code: error.code, url: config.origin + '/account/ai', signup: config.origin + '/signup' }, error.status)
         response.headers.set('WWW-Authenticate', challenge(config, failure, error instanceof ScopeNeeded ? error.scope : undefined))
         return response
       }

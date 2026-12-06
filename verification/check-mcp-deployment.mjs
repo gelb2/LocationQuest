@@ -90,9 +90,11 @@ test('MCP preflight rejects MCP turned off, unprotected endpoints, wrong destina
 })
 
 test('MCP read probe permits only the approved public fields and the participant tools', () => {
-  const active = { status: 'active_quest', place: '공원', instructions: '표지를 찍으세요', photoPoint: '정문' }
+  const links = { url: 'https://game.example/quests/1', recordUrl: 'https://game.example/account' }
+  const active = { status: 'active_quest', place: '공원', instructions: '표지를 찍으세요', photoPoint: '정문', ...links }
   assert.equal(checkBrief(active), 'active_quest')
-  assert.equal(checkBrief({ status: 'no_active_quest' }), 'no_active_quest')
+  assert.equal(checkBrief({ status: 'no_active_quest', ...links, url: 'https://game.example/' }), 'no_active_quest')
+  assert.throws(() => checkBrief({ status: 'no_active_quest' }), /허용하지/u)
   assert.throws(() => checkBrief({ ...active, accountId: 'fixture' }), /허용하지/u)
   assert.throws(() => checkBrief({ status: 'multiple_active', coordinates: [] }), /허용하지/u)
   const brief = { name: 'get_current_quest_brief', annotations: { readOnlyHint: true } }

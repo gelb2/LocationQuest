@@ -1,11 +1,11 @@
 import 'server-only'
 import { db } from '@/shared/server/postgres'
 
-export type QuestBrief = { place: string; instructions: string; photoPoint: string }
+export type QuestBrief = { issueId: string; place: string; instructions: string; photoPoint: string }
 
 export async function currentQuestBrief(accountId: string) {
   const { rows } = await db().query<QuestBrief>(
-    `SELECT place.name AS place, issue.published_copy AS instructions, entry.label AS "photoPoint"
+    `SELECT issue.issue_id AS "issueId", place.name AS place, issue.published_copy AS instructions, entry.label AS "photoPoint"
      FROM program_participations participant
      JOIN quest_issues issue USING (participation_id)
      JOIN quest_definitions definition USING (definition_id)

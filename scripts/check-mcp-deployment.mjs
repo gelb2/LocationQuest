@@ -104,11 +104,13 @@ export async function checkDiscovery(gameAddress, issuerIdentifier = new URL(gam
 export function checkBrief(data) {
   if (!data || typeof data !== 'object') throw new Error('MCP 읽기 응답이 없습니다.')
   const keys = Object.keys(data).sort().join(',')
-  if (data.status === 'active_quest' && keys === 'instructions,photoPoint,place,status' &&
+  // Every answer links the game: the mission or the first screen (url) and the record (recordUrl).
+  const linked = [data.url, data.recordUrl].every(value => typeof value === 'string' && /^https?:\/\//u.test(value))
+  if (data.status === 'active_quest' && keys === 'instructions,photoPoint,place,recordUrl,status,url' && linked &&
       [data.instructions, data.photoPoint, data.place].every(value => typeof value === 'string' && value.length)) {
     return data.status
   }
-  if (keys === 'status' && ['multiple_active', 'no_active_quest'].includes(data.status)) return data.status
+  if (keys === 'recordUrl,status,url' && linked && ['multiple_active', 'no_active_quest'].includes(data.status)) return data.status
   throw new Error('MCP 읽기 응답에 허용하지 않은 필드 또는 상태가 있습니다.')
 }
 

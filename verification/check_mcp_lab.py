@@ -188,6 +188,7 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     """], env={**app_env, "LOCATIONQUEST_MCP_FIXTURE_URL": origin + "/mcp", "LOCATIONQUEST_MCP_FIXTURE_TOKEN": token}, check=True, timeout=15)
     assert call(token)[2]["result"]["structuredContent"] == {
         "place": "park", "instructions": "공원 입구 표지판 전체를 찍으세요.", "photoPoint": "fixture entrance", "status": "active_quest",
+        "url": f"{origin}/quests/{issue}", "recordUrl": origin + "/account",
     }
     rejected = {**accepted, "params": {**accepted["params"], "arguments": {"accountId": account_id, "issueId": issue}}}
     denials = call(token, rejected)[2]

@@ -8,7 +8,7 @@ import { db } from '@/shared/server/postgres'
 import { limitRequests } from '@/shared/server/request-limit'
 import { challenge, ScopeNeeded } from './access'
 import { chatGptClient, personalScope, questJoinScope, questReadScope, type McpConfig, type TokenActor } from './authorization'
-import { registerCourseTools, secured } from './course-tools'
+import { link, registerCourseTools, secured, showLink } from './course-tools'
 import type { PersonalMeasure } from '@/entities/quest/web.server'
 
 const maxRequestBytes = 8192
@@ -63,7 +63,7 @@ const failedText = '도구를 지금 실행하지 못했습니다. 잠시 뒤 �
  * What became of a tools/call. A thrown error reaches the host as the SDK's message, which can be a database's: it is logged here
  * with the tool's name and replaced by one line and the code TOOL_FAILED. Argument errors (-32602) keep the SDK's line.
  */
-function settle(tool: string, message: { result?: CallResult; error?: { code?: number } }): ToolOutcome {
+function settle(tool: string, message: { result?: CallResult; error?: { code?: number } }, home?: string): ToolOutcome {
   if (message.error) return { outcome: 'refused', code: message.error.code === -32602 ? 'INVALID_PARAMS' : 'PROTOCOL_ERROR' }
   const result = message.result
   if (!result?.isError) return { outcome: 'ok', code: null }
@@ -72,8 +72,8 @@ function settle(tool: string, message: { result?: CallResult; error?: { code?: n
   const text = result.content?.[0]?.text ?? ''
   if (/^MCP error -32602\b/u.test(text)) return { outcome: 'refused', code: 'INVALID_PARAMS' }
   console.error(`MCP tool ${tool} failed: ${text.slice(0, 200)}`)
-  result.structuredContent = { code: 'TOOL_FAILED' }
-  result.content = [{ type: 'text', text: failedText }]
+  result.structuredContent = { code: 'TOOL_FAILED', ...(home && { url: home }) }
+  result.content = [{ type: 'text', text: failedText + (home ? '\n열기: ' + home : '') }]
   return { outcome: 'failed', code: 'TOOL_FAILED' }
 }
 
@@ -91,7 +91,7 @@ export async function recordToolEvent(resource: 'participant' | 'operator', acto
  * in the 2026-07-28 shape gets the SDK's 400, which tells a host that speaks both to fall back). `after` sees how a tool call ended.
  */
 export async function serveMcp(request: Request, parsedBody: unknown, build: (server: McpServer) => void,
-  after?: (tool: string, event: ToolOutcome) => Promise<void>) {
+  after?: (tool: string, event: ToolOutcome) => Promise<void>, home?: string) {
   const server = new McpServer({ name: 'locationquest', version: '0.3.0' }, { maxToolInputElements: 200 })
   build(server)
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
@@ -110,7 +110,7 @@ export async function serveMcp(request: Request, parsedBody: unknown, build: (se
     if (message.result?.isError && /^MCP error -32602: Tool \S+ not found$/u.test(message.result.content?.[0]?.text ?? '')) {
       message = { jsonrpc: '2.0', id: message.id, error: { code: -32602, message: `Unknown tool: ${tool}` } }
     }
-    const event = settle(tool, message)
+    const event = settle(tool, message, home)
     await after?.(tool, event)
     headers.delete('content-length')
     return new Response(JSON.stringify(message), { status: response.status, headers })
@@ -123,20 +123,21 @@ export async function serveMcp(request: Request, parsedBody: unknown, build: (se
  * ChatGPT asks the person to connect again from a tool result carrying the challenge, not from the HTTP status: an error result with
  * `_meta["mcp/www_authenticate"]`. Other hosts get 403 and the WWW-Authenticate header. [ChatGPT 인가](https://developers.openai.com/apps-sdk/build/auth)
  */
-export function scopeResult(config: McpConfig, id: unknown, scope: string, metadata = config.metadata) {
+export function scopeResult(config: McpConfig, id: unknown, scope: string, metadata = config.metadata, guide = '/account/ai') {
   const description = scope.includes(questJoinScope) ? '코스에 참가하려면 참가 권한으로 다시 연결하세요.'
     : scope.includes(personalScope) ? '개인 코스를 만들려면 개인 코스 권한으로 다시 연결하세요.' : '권한을 다시 승인하세요.'
+  const url = config.origin + guide
   return Response.json({
     jsonrpc: '2.0', id: id ?? null,
     result: {
-      isError: true, structuredContent: { code: 'INSUFFICIENT_SCOPE', scope }, content: [{ type: 'text', text: description }],
+      isError: true, structuredContent: { code: 'INSUFFICIENT_SCOPE', scope, url }, content: [{ type: 'text', text: description + '\n열기: ' + url }],
       _meta: { 'mcp/www_authenticate': [challenge(config, 'insufficient_scope', scope, description, metadata)] },
     },
   }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
 const brief = z.looseObject({
-  status: z.enum(['active_quest', 'multiple_active', 'no_active_quest']),
+  status: z.enum(['active_quest', 'multiple_active', 'no_active_quest']), url: link, recordUrl: link,
   place: z.string().max(200).optional(), instructions: z.string().max(500).optional(), photoPoint: z.string().max(200).optional(),
 })
 
@@ -160,27 +161,28 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
   return serveMcp(request, parsedBody, server => {
     server.registerTool('get_current_quest_brief', {
       title: '진행 중인 미션 읽기',
-      description: '연결된 참가자의 진행 중인 미션에서 공개 문구와 촬영점 안내만 읽습니다.',
+      description: '연결된 참가자의 진행 중인 미션에서 공개 문구와 촬영점 안내만 읽습니다. url은 그 미션 화면, 미션이 없으면 코스를 고르는 첫 화면입니다. recordUrl은 내 진행입니다.' + showLink,
       _meta: secured(questReadScope),
       inputSchema: z.strictObject({}),
       outputSchema: brief,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     }, async () => {
-      const result = await currentQuestBrief(accountId).catch(() => null)
-      if (!result) return { isError: true, structuredContent: { code: 'UNAVAILABLE' }, content: [{ type: 'text', text: '미션을 지금 읽을 수 없습니다.' }] }
-      if (result.status !== 'active_quest') {
-        const text = result.status === 'multiple_active'
+      const found = await currentQuestBrief(accountId).catch(() => null), home = config.origin + '/', recordUrl = config.origin + '/account'
+      if (!found) return { isError: true, structuredContent: { code: 'UNAVAILABLE', url: home }, content: [{ type: 'text', text: '미션을 지금 읽을 수 없습니다.\n열기: ' + home }] }
+      if (found.status !== 'active_quest') {
+        const text = found.status === 'multiple_active'
           ? '진행 중인 미션이 여러 개입니다. 게임에서 미션을 확인하세요.'
-          : '진행 중인 미션이 없습니다.'
-        return { structuredContent: result, content: [{ type: 'text', text }] }
+          : '진행 중인 미션이 없습니다. 게임에서 코스를 고르세요.'
+        return { structuredContent: { ...found, url: home, recordUrl }, content: [{ type: 'text', text: text + '\n열기: ' + home }] }
       }
+      const { issueId, ...result } = found, url = config.origin + '/quests/' + issueId
       return {
-        structuredContent: result,
-        content: [{ type: 'text', text: [result.place, result.instructions, '촬영 지점 · ' + result.photoPoint].join('\n') }],
+        structuredContent: { ...result, url, recordUrl },
+        content: [{ type: 'text', text: [result.place, result.instructions, '촬영 지점 · ' + result.photoPoint, '열기: ' + url].join('\n') }],
       }
     })
     registerCourseTools(server, config.origin, actor, measure)
   }, async (tool, event) => {
     if (event.outcome !== 'ok') await recordToolEvent('participant', actor, tool, event)
-  })
+  }, config.origin + '/')
 }
