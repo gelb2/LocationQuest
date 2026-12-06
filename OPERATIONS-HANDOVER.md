@@ -2,12 +2,12 @@
 
 [PRD](PRD.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [CMS 납품 점검표](DELIVERY-CHECKLIST-CMS.md) · [운영 CMS·계정 정본](OPERATOR-SECURITY-CANON.md) · [인프라·마이그레이션 정본](INFRASTRUCTURE-MIGRATION-CANON.md)
 
-운영 화면은 게임 주소 뒤에 `/admin`을 붙여 연다. 지금 운영 DB에는 운영자 계정이 없으므로, 운영 담당은 먼저 [첫 최고관리자 준비](#첫-최고관리자-준비)를 마친 뒤 아래의 매일 할 일과 사고 대응을 맡는다.
+운영 화면은 게임 주소 뒤에 `/admin`을 붙여 연다(지금 운영 주소는 `https://locationquest-self.vercel.app/admin`). 지금 운영 DB에는 운영자 계정이 없으므로, 운영 담당은 먼저 [첫 최고관리자 준비](#첫-최고관리자-준비)를 마친 뒤 아래의 매일 할 일과 사고 대응을 맡는다.
 
 ## 지금 상태
 
 - 2026-12-06 운영 DB를 Vercel이 관리하는 Neon으로 옮겼다. 조정자가 전한 바로는 코스 17개와 장소를 등록 전용 익명 계정 하나로 다시 등록했고, 그 계정만 장소 관리자·퀘스트 게시자 역할을 가진다. 최고관리자와 다른 운영자는 없다.
-- 이 문서의 화면은 맥미니의 일회용 PostgreSQL과 로컬 운영 빌드에서 확인했다. 운영 주소에서는 운영자 계정이 없어 운영 화면을 연 적이 없다.
+- 이 문서의 화면은 맥미니의 일회용 PostgreSQL과 로컬 운영 빌드에서 확인했다. 운영 주소에서는 운영자 계정이 없어 운영 화면 안쪽을 연 적이 없다. 2026-12-06 운영 주소가 공개로 바뀐 뒤 로그인 없이 `/admin`을 열면 200과 `운영 관리 · 운영 계정으로 로그인`만 나왔고, `/api/health`는 `{"database":true,"storage":true,"schema":true,"photos":true}`였다. 배포마다 바뀌는 주소와 미리보기는 Vercel 로그인으로 막혀 있다(조정자 기록).
 - 각 화면의 확인 근거는 두 가지다. [운영자 안내서](OPERATOR-GUIDE.md)의 캡처(2026-12-05·06, 휴대폰 390px·데스크톱 1280px)와, 배포마다 `npm run check:web`이 실행하는 [인수 시험](verification/check_cms_acceptance.py)·기능별 검사다.
 
 ## 매일 할 일
@@ -47,7 +47,7 @@
 
 ## 운영 DB 변경
 
-운영 DB 변경은 DB 소유자 권한이 있는 사람이 [운영 DB 마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)과 [운영 DB 변경 적용](.agents/skills/apply-locationquest-migration/SKILL.md)을 따른다. server가 이 두 문서를 Vercel이 관리하는 Neon 방식으로 고치고 있다. 거기 적힌 명령은 아래 모양이다. cms는 운영 DB에서 실행하지 않았다.
+운영 DB 변경은 DB 소유자 권한이 있는 사람이 [운영 DB 마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)과 [운영 DB 변경 적용](.agents/skills/apply-locationquest-migration/SKILL.md)을 따른다. 지금은 [릴리스 스크립트](.agents/team/release.sh)가 main에 병합하기 전에 Vercel CLI가 로그인된 맥에서 아래 `--apply`를 실행하고, 성공해야 병합·배포한다([배포에서 자동 실행](INFRASTRUCTURE-MIGRATION-CANON.md#배포에서-자동-실행)). 2026-12-06 cms 변경(053)도 이 경로로 적용됐다(릴리스 출력 `production database 52 -> 53`, `production database at 53`). 사람이 직접 실행할 때의 명령은 아래 모양이다.
 
 ```sh
 vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector            # 바꾸지 않고 판본·실행 권한을 읽는다

@@ -49,6 +49,8 @@ import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
 import { crownIndex, makeTrees, treeKit, treeRows } from './vegetation.js';
 import { mappedWaterSteps, sharedMirror } from './water.js';
+import { waterCells } from './water-cells.js';
+import { isBrook } from '../mapped/water-level.js';
 import { terminalMaterials } from './street-buildings/terminal-materials.js';
 import { terminalMeshes } from './street-buildings/terminal-mesh.js';
 import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
@@ -152,9 +154,10 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
   lifetime.defer(film.dispose);
   lifetime.defer(() => blank.dispose());
   // The river mirrors what stands around it, as in a region. One mirror serves every tile.
-  const mirror = reflection ? sharedMirror(640) : undefined;
+  const mirror = reflection ? sharedMirror(640) : undefined, mirrorSight = new THREE.Frustum(), mirrorMatrix = new THREE.Matrix4();
   if (mirror) lifetime.defer(() => mirror.dispose());
-  // The ground past the built tiles, fetched the first time the map is seen from above.
+  // The ground past the built tiles and in place of the tiles still to come, fetched the first time the map is seen from above
+  // or a tile near where a camera on the ground looks is still to come.
   let far, closed = false;
   lifetime.defer(() => { closed = true; far?.dispose(); });
   function fetchFar() {
@@ -347,7 +350,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         yield;
         if (terminal) {
           const apron = data.mobility.roads.find(road => road.role === 'terminal_paving'), apronZ = apron?.ring.map(([, z]) => z);
-          const exterior = terminalMaterials({ concrete: mats.street.map });
+          const exterior = terminalMaterials({ concrete: mats.street.map, detail: mats.detail });
           terminalMeshes(group, terminal, exterior, apronZ && [Math.min(...apronZ), Math.max(...apronZ)]);
           tile.light.push(() => { exterior.shop.emissiveIntensity = lampsOn ? .4 : 0; });
         }
@@ -363,6 +366,11 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         // Wide water lies at the city's level, which runs down with the river from tile to tile.
         const water = yield* mappedWaterSteps(data, { reflection: false, mirror, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: level });
         if (data.surface.water.some(item => item.role !== 'stream')) tile.river = true;
+        // The squares of the river that reads the mirror, to draw the mirror only while one of them is in view.
+        if (mirror) {
+          const [ox, oz] = tile.offset, y = data.elevation.waterY;
+          tile.waterBoxes = waterCells(data.surface.water.filter(item => !isBrook(item))).map(([x0, z0, x1, z1]) => new THREE.Box3(new THREE.Vector3(ox + x0, y - 12, oz + z0), new THREE.Vector3(ox + x1, y + 12, oz + z1)));
+        }
         group.add(...water.meshes);
         water.light(profile);
         tile.light.push(() => water.light(profile));
@@ -696,11 +704,26 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     }
   }
 
-  /** As far as built tiles reach on every side of the aim, at least 800 m and at most 1,600 m. */
-  function reachAt(target) {
+  /** As far as built tiles reach on every side of the aim, at least 800 m and at most 1,600 m.
+   * Once the far ground has come it stands in for the tiles near the aim that are still being built, so they do not shorten it. */
+  function reachAt(target, covered) {
     let end = longest;
-    for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built') end = Math.min(end, away);
+    for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built' && !(covered && away < needed)) end = Math.min(end, away);
     return Math.max(shortest, end);
+  }
+
+  /** Which of the 5 × 5 tiles around the tile under the aim are built, as bits row by row from the north-west, and that square's north-west corner.
+   * `filled` also counts the squares where the city has no tile, so on the ground the far ground stands in only for tiles still being built. */
+  function builtCells(target) {
+    const [mx, mz] = frame.middle(frame.at(target.x, target.z)), corner = [mx - half - 2 * frame.size, mz - half - 2 * frame.size];
+    let cells = 0, filled = 0, missing = false;
+    for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
+      const id = frame.at(corner[0] + (column + .5) * frame.size, corner[1] + (row + .5) * frame.size), bit = 1 << (row * 5 + column);
+      if (tiles.get(id)?.state === 'built') { cells |= bit; filled |= bit; }
+      else if (!index.tiles[id]) filled |= bit;
+      else if (Math.hypot(Math.max(0, Math.abs(corner[0] + (column + .5) * frame.size - target.x) - half), Math.max(0, Math.abs(corner[1] + (row + .5) * frame.size - target.z) - half)) < needed) missing = true;
+    }
+    return { cells, filled, corner, missing };
   }
 
   function each(fn) { for (const tile of tiles.values()) if (tile.data) fn(tile); }
@@ -791,15 +814,19 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       else if (camera.zoom > 2) eye.copy(target);
       else eye.set(Infinity, 0, Infinity);
       watch(camera);
+      const above = !camera.isPerspectiveCamera;
       stream(target, seconds);
       queuePieces();
       refine(camera, target);
-      const end = reachAt(target);
-      reach.aim(target, end);
+      const end = reachAt(target, Boolean(far)), { cells, filled, corner, missing } = builtCells(target);
+      // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the air hides everything past the end,
+      // and the far ground fills the tiles near the aim that are not built yet.
+      const shown = Boolean(far) && (above || missing), drawn = shown && above ? longest : end;
+      reach.aim(target, drawn);
       film.reach(end);
-      if (far === undefined && !camera.isPerspectiveCamera) fetchFar();
-      far?.update(camera, target, end - 40);
-      film.far(far?.mesh.visible ? far.reach : 0);
+      if (far === undefined && (above || missing)) fetchFar();
+      far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown });
+      film.far(shown && above ? far.reach : 0);
       each(tile => {
         const local = tile.camera(camera);
         const localTarget = new THREE.Vector3(target.x - tile.offset[0], target.y, target.z - tile.offset[1]);
@@ -811,11 +838,14 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       return false;
     },
     light,
-    /** Draws the river's mirror before the picture when a tile with a river is near where the camera looks. */
+    /** Draws the river's mirror before the picture when some of a river near where the camera looks is in the camera's view.
+     * On the terminal's ground view the river is behind the camera: the mirror took a quarter of the draws and 30% of the triangles. */
     beforePicture(camera) {
       if (!mirror) return;
       const { x, z } = cameraTarget;
-      if (![...tiles.values()].some(tile => tile.river && Math.hypot(tile.offset[0] - x, tile.offset[1] - z) < half + longest)) return;
+      camera.updateMatrixWorld();
+      mirrorSight.setFromProjectionMatrix(mirrorMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      if (![...tiles.values()].some(tile => tile.river && Math.hypot(tile.offset[0] - x, tile.offset[1] - z) < half + longest && tile.waterBoxes?.some(box => mirrorSight.intersectsBox(box)))) return;
       const level = frame.level(x, z);
       if (level === undefined) return;
       mirror.draw(renderer, scene, camera, x, level + .07, z);

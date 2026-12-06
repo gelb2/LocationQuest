@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { imageTexture } from '../surfaces.js';
 
+/** A tiling field of wavelets. Red and green hold the slope across and along, blue twice its square.
+ * The texture's smaller copies average both, so the water reads from them how much slope a pixel averaged away
+ * and turns it into roughness. */
 export function detailNormal() {
   const waves = [
     [3, 2, 1.07, .088], [-4, 7, 4.3, .053], [8, 4, 6.1, .045], [11, 11, 1.8, .024],
@@ -19,16 +22,17 @@ export function detailNormal() {
           dx += i * slope;
           dy += j * slope;
         }
-        const norm = Math.hypot(dx, dy, 2.3);
+        const norm = Math.hypot(dx, dy, 2.3), sx = dx / norm, sy = dy / norm;
         const offset = (y * size + x) * 4;
-        image.data[offset] = Math.round((dx / norm * .5 + .5) * 255);
-        image.data[offset + 1] = Math.round((dy / norm * .5 + .5) * 255);
-        image.data[offset + 2] = Math.round((2.3 / norm * .5 + .5) * 255);
+        image.data[offset] = Math.round((sx * .5 + .5) * 255);
+        image.data[offset + 1] = Math.round((sy * .5 + .5) * 255);
+        image.data[offset + 2] = Math.round(Math.min(1, (sx * sx + sy * sy) * 2) * 255);
         image.data[offset + 3] = 255;
       }
     }
     ctx.putImageData(image, 0, 0);
   }, false);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
   return texture;
 }

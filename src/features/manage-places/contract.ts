@@ -50,6 +50,8 @@ export interface PlaceFeature {
   /** The latest field check: outcome, why, the value seen for a mismatch, the distance to the photo point and the photo's SHA-256. */
   check: { id: string; outcome: 'confirmed' | 'mismatch' | 'absent'; note: string | null; seen: string | null; distanceM: number
     sha256: string; at: string; by: string } | null
+  /** While it waits again: what a new source file changed, the file's data date and when it was put back. */
+  recheck: { change: string; dataDate: string | null; title: string; at: string } | null
 }
 
 /** A public place with its reviewed entrances (photo points) and features. */
@@ -91,4 +93,42 @@ function josa(word: string, closed: string, open: string) {
 
 export const featureKindLabel: Record<PlaceFeature['kind'], string> = {
   facility: '시설', stream: '옆을 흐르는 하천', stop_number: '정류장 표지 번호', view: '내려다보이는 것', sunset: '노을 대상',
+}
+
+/**
+ * A feature whose record a new source snapshot dropped or changed. `renumbered` is the new record of the same kind and name within 15 m,
+ * `moved` the metres between the two records, `marked` who put it back to waiting with this snapshot.
+ * [새 판본이 바꾼 장소 특징](../../../SOURCE-PIPELINE-CANON.md#새-판본이-바꾼-장소-특징)
+ */
+export interface FeatureChange {
+  featureId: string
+  placeId: string
+  place: string
+  kind: PlaceFeature['kind']
+  value: string
+  status: PlaceFeature['status']
+  revision: number
+  record: string
+  oldName: string | null
+  freshName: string | null
+  inFresh: boolean
+  moved: number | null
+  renumbered: string | null
+  facilityGone: boolean
+  /** Open courses whose missions at the place use the value: a feature mission, or the value in the entrance or the mission text. */
+  courses: string[]
+  marked: { at: string; by: string } | null
+  change: string
+}
+
+/** What changed, in the words the screens and the recheck record use. */
+export function featureChangeText(change: Pick<FeatureChange, 'kind' | 'value' | 'record' | 'oldName' | 'freshName' | 'inFresh' | 'moved' | 'renumbered' | 'facilityGone'>) {
+  if (!change.inFresh) {
+    if (!change.renumbered) return `새 판본에 없음(${change.record})`
+    return change.kind === 'stop_number' && change.renumbered.startsWith('bus/') ? `번호 ${change.value} → ${change.renumbered.slice(4)}`
+      : `원본 번호 ${change.record} → ${change.renumbered}`
+  }
+  return [change.oldName !== change.freshName && `이름 ${change.oldName} → ${change.freshName}`,
+    change.moved !== null && change.moved > 15 && `위치 ${change.moved}m 이동`,
+    change.facilityGone && `시설 목록에서 ${change.value} 빠짐`].filter(Boolean).join(' · ')
 }

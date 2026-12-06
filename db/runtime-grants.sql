@@ -123,4 +123,8 @@ GRANT EXECUTE ON FUNCTION
   add_feature_on_site(uuid,uuid,text,text,text,uuid,bytea,integer,text,double precision,double precision,real), course_check_places(uuid,uuid)
 TO :"lq_web_role";
 
+-- Features a new source file changed, put back to waiting for a field check: SOURCE-PIPELINE-CANON.md#새-판본이-바꾼-장소-특징
+GRANT SELECT ON place_feature_rechecks TO :"lq_web_role";
+GRANT EXECUTE ON FUNCTION recheck_source_features(uuid,uuid,uuid[],integer[],text[],text) TO :"lq_web_role";
+
 COMMIT;

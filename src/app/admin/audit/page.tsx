@@ -1,6 +1,7 @@
 import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
 import { auditKinds, readAudit, readAuditFilter, type AuditFilter, type AuditRow } from '@/features/operator-audit/web.server'
+import { featureStatusLabel, type PlaceFeature } from '@/features/manage-places'
 import { HttpError } from '@/shared/http/response'
 import { operatorRoleLabel, type OperatorRole } from '@/shared/operator-roles'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
@@ -32,6 +33,7 @@ function action(row: AuditRow) {
     case 'candidate': return row.detail === 'rejected' ? '제외' : decisions[row.detail ?? ''] ?? ''
     case 'feature': {
       const [outcome, hash] = (row.detail ?? '').split(' ')
+      if (outcome === 'recheck') return `현장 확인 전으로 돌림 · 이전 상태 ${featureStatusLabel[hash as PlaceFeature['status']] ?? hash}`
       return `현장 확인 ${fieldOutcomes[outcome] ?? outcome} · 사진 SHA-256 ${hash?.slice(0, 12) ?? ''}`
     }
     default: return decisions[row.detail ?? ''] ?? row.detail ?? ''
