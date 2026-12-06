@@ -6,6 +6,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { missionSeconds, walk } from '@/entities/quest/walk'
 import { currentQuestBrief } from '@/entities/quest/web.server'
+import { outcomeOf, recordAiToolCall } from './ai-usage'
 import type { TokenActor } from './authorization'
 import { registerCourseTools } from './course-tools'
 
@@ -66,14 +67,20 @@ export async function toolList(origin: string, accountId: string | null) {
 /** One tool call. A proposed tool runs only for a signed-in participant, after the person pressed its card. */
 export async function runTool(origin: string, accountId: string | null, name: ChatToolName, args: Record<string, unknown>): Promise<ToolAnswer> {
   if (!accountId && (proposedTools as readonly string[]).includes(name)) {
-    return { text: '코스에 참가하거나 개인 코스를 만들려면 먼저 회원가입하세요.', structured: { code: 'SIGN_UP', url: origin + '/signup?next=%2Fchat' }, isError: true }
+    const answer = { text: '코스에 참가하거나 개인 코스를 만들려면 먼저 회원가입하세요.', structured: { code: 'SIGN_UP', url: origin + '/signup?next=%2Fchat' }, isError: true }
+    await recordAiToolCall(null, name, args, outcomeOf(answer))
+    return answer
   }
   const { client, close } = await connected(origin, accountId)
+  let answer: ToolAnswer | null = null
   try {
     const result = await client.callTool({ name, arguments: args })
     const text = (result.content as { type: string; text?: string }[]).filter(part => part.type === 'text').map(part => part.text).join('\n')
-    return { text, structured: (result.structuredContent as Record<string, unknown> | undefined) ?? null, isError: !!result.isError }
+    answer = { text, structured: (result.structuredContent as Record<string, unknown> | undefined) ?? null, isError: !!result.isError }
+    return answer
   } finally {
+    // Kept with its account, the chat's conversation and arguments less coordinates. [AI 사용 기록](../../../../USER-LLM-CANON.md#ai-사용-기록)
+    await recordAiToolCall(accountId, name, args, outcomeOf(answer))
     await close()
   }
 }

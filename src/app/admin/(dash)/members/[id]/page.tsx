@@ -29,6 +29,7 @@ export default async function Member({ params }: { params: Promise<{ id: string 
       <li>{`${memberSignUp(member)} · 가입 ${kst.format(new Date(member.joinedAt))} · 마지막 활동 ${kst.format(new Date(member.lastActive))}`}</li>
       <li>{`상태 ${memberStateLabel[member.state]} · 참가 코스 ${member.courses}개 · 점수(승인 미션) ${member.score}`}</li>
       <li>계정 ID <code className="recovery-code">{member.accountId}</code></li>
+      {roles.includes('super_admin') && <li><Link href={'/admin/ai-usage?member=' + member.accountId}>AI 사용 기록</Link></li>}
     </ul>
     <h2>참가 기록</h2>
     {courses.length ? <div className="scroll" tabIndex={0} role="region" aria-label="참가 기록"><table className="outcomes">

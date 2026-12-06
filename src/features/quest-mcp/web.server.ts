@@ -8,4 +8,5 @@ export {
 export { challenge, mcpActor, mcpGet, operatorActor, ScopeNeeded } from './server/access'
 export { openly } from './server/open'
 export { handleQuestMcp } from './server/transport'
+export { aiHistory, forgetAiHistory } from './server/ai-usage'
 export { handleOperatorMcp } from './server/operator-tools'
