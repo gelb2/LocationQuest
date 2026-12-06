@@ -19,7 +19,7 @@
 
 로컬에는 합성 계정·장소·사진과 승인된 현장 표본을 사용한다. 빈 DB에 마이그레이션을 적용한 뒤 시드 데이터를 넣고, 동일한 시드와 알고리즘 버전으로 실패를 재현한다. 로컬 파일은 공개 정적 디렉터리 밖에 두고, 운영과 같은 업로드 자격·소유권·열람 규칙을 거친다. 데스크톱에서 위치와 시간을 고정해 경계값을 검사하고, 휴대폰에서 이동·위치 오차·권한 거부·브라우저 복귀를 검사한다.
 
-Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links 준비](ANDROID-DELIVERY-CANON.md)에서 대조한다. 참가자 웹 로그인은 [웹 정본의 운영 후보 인증](WEB-ARCHITECTURE-CANON.md#운영-후보의-참가자-로그인)을 따른다. 미션 목록과 수락은 AI 자격 증명 없이 운영한다. 보호된 MCP 연동은 [참가자 AI 정본](USER-LLM-CANON.md)에서 검증하고, 비밀 관리는 [LLM 키 관리 정본](LLM-SECRET-CANON.md)을 따른다.
+Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links 준비](ANDROID-DELIVERY-CANON.md)에서 대조한다. 참가자 웹 로그인은 [웹 정본의 운영 후보 인증](WEB-ARCHITECTURE-CANON.md#운영-후보의-참가자-로그인)을 따른다. 코스 화면의 미션 제안과 수락은 AI 자격 증명 없이 운영한다. 보호된 MCP 연동은 [참가자 AI 정본](USER-LLM-CANON.md)에서 검증하고, 비밀 관리는 [LLM 키 관리 정본](LLM-SECRET-CANON.md)을 따른다.
 
 운영 후보의 웹 로그인은 `LOCATIONQUEST_WEB_ORIGIN`, `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY`를 서버에 설정해 켠다. 쿠키 암호화 키는 무작위 32바이트를 base64url로 인코딩한 값이다. 미션 제안의 서명에는 같은 형식의 별도 값을 `LOCATIONQUEST_OFFER_KEY`로 설정한다. 이 값이 없으면 새 미션 제안을 열 수 없다. 로컬 시험 로그인의 비밀은 제안 서명에 쓰지 않는다. 인가 서버의 등록 콜백은 게임 출처의 `/api/session/callback`으로 고정한다. 마이그레이션 012 적용 뒤 운영자가 인가 서버의 발급자·사용자 식별자와 내부 참가자 계정을 연결한다. 기존 연결을 교체할 때는 옛 연결을 삭제해 그 연결로 발급한 세션을 함께 종료한다. 주기적인 DB 호출 없이 다음 로그인 때 해당 계정의 만료 세션을 최대 16건 정리한다.
 
@@ -377,7 +377,7 @@ Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실�
 | `LOCATIONQUEST_OPERATOR_KEY` | 운영자 인증 앱 비밀을 봉인하는 키(무작위 32바이트, base64url). 봉인한 값이 DB에 있다 | **옛 값 그대로.** 바꾸면 운영자가 인증 앱을 다시 등록해야 한다 |
 | `LOCATIONQUEST_OFFER_KEY` | 미션 제안 서명(무작위 32바이트, base64url) | 옛 값을 쓰면 전환 전에 연 제안을 그대로 수락한다. 새 값이면 그 제안은 새 제안으로 바뀐다 |
 | `CRON_SECRET` | 매시 사진 검사 재시도 요청의 인증(32자 이상) | 새 값 |
-| `LOCATIONQUEST_PROVIDER_NAME`, `LOCATIONQUEST_PROVIDER_ADDRESS`, `LOCATIONQUEST_PROVIDER_PHONE`, `LOCATIONQUEST_PROVIDER_EMAIL`, `LOCATIONQUEST_PRIVACY_OFFICER`, `LOCATIONQUEST_TERMS_DATE` | 사업자 정보. 여섯 개가 모두 있어야 처리방침과 위치 약관이 열린다 | 같은 값 |
+| `LOCATIONQUEST_PROVIDER_NAME`, `LOCATIONQUEST_PROVIDER_ADDRESS`, `LOCATIONQUEST_PROVIDER_PHONE`, `LOCATIONQUEST_PROVIDER_EMAIL`, `LOCATIONQUEST_PRIVACY_OFFICER`, `LOCATIONQUEST_TERMS_DATE` | 사업자 정보. 여섯 개가 모두 있고 `LOCATIONQUEST_LEGAL_PAGES=on`이어야 처리방침, 위치 약관, 위치 동의가 열린다 | 같은 값 |
 | `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY`, `LOCATIONQUEST_OPERATOR_OIDC_ACR` | SNS 로그인. 등록한 경우만. 콜백은 게임 주소의 `/api/session/callback` | 주소가 바뀌면 인가 서버의 콜백도 바꾼다 |
 
 넣지 않는 것: `NEON_OWNER_DATABASE_URL`(GitHub 비밀값에만), `LOCATIONQUEST_LOCAL_*`와 `LOCATIONQUEST_MCP_*`(로컬 시험 전용).
