@@ -16,7 +16,7 @@ export interface SnapshotRow {
   added: number
   removed: number
   changed: number
-  /** Removed records that had become public places. */
+  /** Removed records that had become public places, not counting those the new file gives a new number. */
   gone: number
 }
 
@@ -37,6 +37,8 @@ export interface SnapshotChange {
   name: string
   oldName: string | null
   candidateId: string
+  /** For a removed record, the new record of the same kind and name within 15 m that only the new file has. */
+  renumbered: string | null
   fields: string[]
   placeId: string | null
 }

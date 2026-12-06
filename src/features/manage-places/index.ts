@@ -3,6 +3,7 @@ export { ClosePlaceForm, PlaceAvailabilityForm, ReviewPlaceForm } from './ui/Pla
 export { AddFeatureForm, FieldCheckForm } from './ui/FieldCheck'
 export { FeatureCard } from './ui/FeatureCard'
 export { PauseAffectedPlaces } from './ui/PauseAffectedPlaces'
+export { RecheckFeatures } from './ui/RecheckFeatures'
 export { PlaceSummary } from './ui/PlaceSummary'
 export { featureKindLabel, featureStatusLabel, featureWaiting, placeOperationLabel, placeStateLabel } from './contract'
-export type { AffectedPlace, CheckCourse, CheckPlace, PlaceFeature } from './contract'
+export type { AffectedPlace, CheckCourse, CheckPlace, FeatureChange, PlaceFeature } from './contract'

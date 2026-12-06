@@ -132,7 +132,10 @@ const featureColumns = `jsonb_build_object('id', f.feature_id, 'kind', f.kind, '
   'check', (SELECT jsonb_build_object('id', c.check_id, 'outcome', c.outcome, 'note', c.note, 'seen', c.seen, 'distanceM', round(c.distance_m),
       'sha256', encode(c.photo_sha256, 'hex'), 'at', c.checked_at, 'by', coalesce(n.nickname, c.checked_by::text))
     FROM place_feature_checks c LEFT JOIN account_credentials n ON n.account_id = c.checked_by
-    WHERE c.feature_id = f.feature_id ORDER BY c.checked_at DESC, c.check_id LIMIT 1))`
+    WHERE c.feature_id = f.feature_id ORDER BY c.checked_at DESC, c.check_id LIMIT 1),
+  'recheck', (SELECT jsonb_build_object('change', r.change, 'dataDate', to_char(s.data_date, 'YYYY-MM-DD'), 'title', s.title, 'at', r.decided_at)
+    FROM place_feature_rechecks r JOIN source_snapshots s USING (snapshot_id)
+    WHERE r.feature_id = f.feature_id AND f.status IN ('unverified', 'location_matched', 'second_source') ORDER BY r.decided_at DESC LIMIT 1))`
 
 const placeColumns = `place.place_id AS id, version.name, version.address,
   ARRAY(SELECT jsonb_build_object('label', label, 'latitude', latitude, 'longitude', longitude) FROM place_entrance_versions
