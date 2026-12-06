@@ -15,7 +15,7 @@
 | 첫 배포 | Vercel 웹·API, Neon PostgreSQL, 비공개 객체 저장소, 운영자 실행 또는 예약 작업 | 실제 외부 접근, HTTPS·인증 리디렉션, Vercel 실행·업로드 제약, Neon 연결 풀·유휴 복귀 지연, 외부 저장소 권한, 작업 지연·재시도와 실제 비용 |
 | GCP 이전 목표 | Cloud Run 서비스, Cloud SQL for PostgreSQL, 비공개 Cloud Storage, Cloud Run Jobs와 Cloud Scheduler, Secret Manager | 운영 DB·증빙·권한 이전, 배치와 실시간 요청 병행, 복구 시간과 데이터 대조, 전환·중단·복구 훈련. 처리량을 보고 기존 서비스의 일부를 먼저 옮길 수 있다. |
 
-내 컴퓨터에서 여는 `localhost`는 로컬 브라우저의 카메라 시험에 쓸 수 있다. 휴대폰에서 입력한 `localhost`는 휴대폰 자신을 가리킨다. 휴대폰이 다른 컴퓨터의 사설 IP에 일반 HTTP로 접속하면 카메라·위치 API가 요구하는 보안 컨텍스트를 충족하지 못할 수 있다. 모바일 시험은 LAN의 신뢰된 HTTPS 주소를 사용한다. [W3C Secure Contexts](https://www.w3.org/TR/secure-contexts/#is-origin-trustworthy) · [W3C 카메라 API](https://www.w3.org/TR/mediacapture-streams/#dom-mediadevices-getusermedia) · [W3C 위치 API](https://www.w3.org/TR/geolocation/)
+내 컴퓨터에서 여는 `localhost`는 로컬 브라우저의 카메라 시험에 쓸 수 있다. 휴대폰에서 입력한 `localhost`는 휴대폰 자신을 가리킨다. 휴대폰이 다른 컴퓨터의 사설 IP에 일반 HTTP로 접속하면 보안 컨텍스트가 아니어서 카메라·위치 API를 쓸 수 없다. 모바일 시험은 LAN의 신뢰된 HTTPS 주소를 사용한다. [W3C Secure Contexts](https://www.w3.org/TR/secure-contexts/#is-origin-trustworthy) · [W3C 카메라 API](https://www.w3.org/TR/mediacapture-streams/#dom-mediadevices-getusermedia) · [W3C 위치 API](https://www.w3.org/TR/geolocation/)
 
 로컬에는 합성 계정·장소·사진과 승인된 현장 표본을 사용한다. 빈 DB에 마이그레이션을 적용한 뒤 시드 데이터를 넣고, 동일한 시드와 알고리즘 버전으로 실패를 재현한다. 로컬 파일은 공개 정적 디렉터리 밖에 두고, 운영과 같은 업로드 자격·소유권·열람 규칙을 거친다. 데스크톱에서 위치와 시간을 고정해 경계값을 검사하고, 휴대폰에서 이동·위치 오차·권한 거부·브라우저 복귀를 검사한다.
 

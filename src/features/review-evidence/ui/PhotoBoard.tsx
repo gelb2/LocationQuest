@@ -3,7 +3,7 @@
 import Link from '@/shared/ui/Link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { decisions, saveDecision, type Decision } from './decision'
+import { decisions, saveDecision, signingIn, SigningInAgain, type Decision } from './decision'
 
 export interface BoardPhoto {
   id: string
@@ -26,16 +26,17 @@ export function PhotoBoard({ photos }: { photos: BoardPhoto[] }) {
   async function decide(decision: Decision) {
     setBusy(true)
     setMessage('')
-    let saved = 0
+    let saved = 0, leaving = false
     try {
       for (const photo of chosen) if (await saveDecision(photo, decision)) saved += 1
       setMessage(`${decisions[decision]} ${saved}장을 저장했습니다.` + (saved < chosen.length ? ` ${chosen.length - saved}장은 다른 심사자가 먼저 판정했습니다.` : ''))
-    } catch {
-      setMessage(`${saved}장을 저장했습니다. 나머지는 저장하지 못했습니다. 다시 누르세요.`)
+    } catch (error) {
+      leaving = error instanceof SigningInAgain
+      setMessage(`${saved}장을 저장했습니다. ` + (leaving ? signingIn : '나머지는 저장하지 못했습니다. 다시 누르세요.'))
     } finally {
       setPicked([])
       setBusy(false)
-      router.refresh()
+      if (!leaving) router.refresh()
     }
   }
 

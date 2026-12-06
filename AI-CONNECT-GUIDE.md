@@ -2,7 +2,7 @@
 
 [PRD LQ-02](PRD.md#첫-시험-범위) · [참가자 AI 정본](USER-LLM-CANON.md#연결-안내) · [게임 안내 화면](src/app/account/ai/page.tsx)
 
-참가자가 자기 Claude나 ChatGPT에 LocationQuest를 붙이는 방법이다. 게임에서는 `내 기록` → `AI 연결` → `Claude·ChatGPT에 연결하는 방법`(`/account/ai`)에 같은 내용이 나온다. 운영 MCP가 꺼져 있는 동안 `내 기록`에는 `AI 연결`이 없고, `/account/ai`는 `AI 연결은 준비 중입니다.`만 보여 준다. 2026-12-06 현재 운영 주소의 MCP는 꺼져 있다(`/mcp` 404).
+참가자가 자기 Claude나 ChatGPT에 LocationQuest를 붙이는 방법이다. 게임에서는 `내 기록` → `AI 연결` → `Claude·ChatGPT에 연결하는 방법`(`/account/ai`)에 같은 내용이 나온다. 참가자 AI 연결(`/mcp`)이 꺼져 있는 동안 `내 기록`에는 `AI 연결`이 없고, `/account/ai`는 `AI 연결은 준비 중입니다.`만 보여 준다. 2026-12-06 현재 운영 주소의 참가자 AI 연결은 꺼져 있다(`/mcp` 404).
 
 ## 연결 주소
 

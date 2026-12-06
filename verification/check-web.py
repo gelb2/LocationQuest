@@ -572,6 +572,7 @@ def verify(port):
                 subprocess.run(["node", "verification/check-search-meta.mjs", origin], cwd=ROOT, check=True, timeout=45)
                 subprocess.run(["node", "--no-warnings", "verification/check-course-facts.mjs"], cwd=ROOT, check=True, timeout=45)
                 subprocess.run(["node", "--no-warnings", "verification/check-draft-walks.mjs"], cwd=ROOT, check=True, timeout=60)
+                subprocess.run(["node", "--no-warnings", "verification/check-review-sign-in.mjs"], cwd=ROOT, check=True, timeout=30)
                 browser_phase("next", issue)
                 following = query("SELECT issue_id FROM quest_issues WHERE state = 'issued'")
                 query(f"""
