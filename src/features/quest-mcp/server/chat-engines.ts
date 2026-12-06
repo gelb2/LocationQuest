@@ -57,8 +57,10 @@ const claude: Engine = {
     // Forbidden requests get a fixed line before the model runs (Candidate's checkForbiddenRequest).
     const asked = screenQuestion(turns.at(-1)!.text)
     if (asked) return { text: refusalText[asked] + '\n' + home, cards: [], guard: { refused: asked, rewritten: false, problems: [] } }
-    // A key pasted with a line break would make an invalid header: the value is trimmed.
-    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() })
+    // A key pasted with a line break would make an invalid header: the value is trimmed. A key not scoped to a workspace needs the
+    // workspace on every request (the API answers 400 without it, seen in production 2026-12-07): ANTHROPIC_WORKSPACE_ID, when set.
+    const workspace = process.env.ANTHROPIC_WORKSPACE_ID?.trim()
+    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim(), ...(workspace && { defaultHeaders: { 'anthropic-workspace-id': workspace } }) })
     // The MCP schemas carry `$schema: draft-07`; the Messages API reads input_schema as JSON Schema 2020-12, so the marker is left out.
     const tools = (await toolList(origin, accountId)).map(tool => {
       const { $schema: _draft, ...schema } = tool.inputSchema as Record<string, unknown>
