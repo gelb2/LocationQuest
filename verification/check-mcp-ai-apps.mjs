@@ -190,7 +190,20 @@ await linked('find_places(장소)', places, origin + '/', places.structuredConte
 // The personal course needs course:personal: the participant approves it with joining kept on.
 claude.fresh = true;
 claude.approval = { scopes: ['quest:join', 'course:personal'] };
-const stops = places.structuredContent.places.slice(0, 4).map(each => ({ placeId: each.id }));
+// Three or four places 250–1,200 m apart, so the plan can pass the course rules and the created course's address is checked too.
+const apart = (a, b) => { const t = Math.PI / 180; return 6371000 * Math.hypot((b.longitude - a.longitude) * t * Math.cos((a.latitude + b.latitude) / 2 * t), (b.latitude - a.latitude) * t); };
+const pool = places.structuredContent.places;
+let chain = [];
+for (const start of pool) {
+  chain = [start];
+  while (chain.length < 4) {
+    const next = pool.find(each => !chain.includes(each) && apart(chain.at(-1), each) > 250 && apart(chain.at(-1), each) < 1200);
+    if (!next) break;
+    chain.push(next);
+  }
+  if (chain.length >= 3) break;
+}
+const stops = chain.map(each => ({ placeId: each.id }));
 await assert.rejects(claudeSession.client.callTool({ name: 'create_personal_course', arguments: { stops } }), UnauthorizedError);
 await claudeSession.transport.finishAuth(claude.answer.code);
 const made = await claudeSession.client.callTool({ name: 'create_personal_course', arguments: { stops } });
