@@ -32,7 +32,7 @@ export async function mcpActor(config: McpConfig, request: Request): Promise<Tok
 
 /**
  * The operator tools take a token of exactly cms:draft for the operator resource, checked on every call with the account behind it:
- * open (the token lookup), an editorial role now and a registered authenticator app. [운영 MCP](../../../../USER-LLM-CANON.md#운영-mcp)
+ * open (the token lookup) and an editorial role now. [운영 MCP](../../../../USER-LLM-CANON.md#운영-mcp)
  */
 export async function operatorActor(config: McpConfig, request: Request): Promise<TokenActor> {
   sameOrigin(config, request)

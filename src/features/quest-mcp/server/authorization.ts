@@ -182,20 +182,20 @@ export function redirectFacts(redirectUri: string) {
 }
 
 /**
- * True when the account may connect an AI app to the operator resource: an operator account with an editorial role and a registered
- * authenticator app. [최고관리자 계정](../../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
+ * True when the account may connect an AI app to the operator resource: an operator account with an editorial role. The registered
+ * authenticator app is not asked for since 2026-12-06. [최고관리자 계정](../../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
  */
 export async function operatorReady(accountId: string) {
   const { rows: [row] } = await db().query<{ ready: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM account_roles WHERE account_id = $1 AND role IN ('quest_editor', 'quest_publisher'))
-       AND coalesce((SELECT enrolled FROM operator_accounts WHERE account_id = $1), false) AS ready`, [accountId])
+       AND EXISTS (SELECT 1 FROM operator_accounts WHERE account_id = $1) AS ready`, [accountId])
   return row.ready
 }
 
 /**
  * The participant's answer: a code for the client, or access_denied, both with `iss` (RFC 9207). `granted` is the part of the requested
  * scope the participant left on (joining can be switched off); quest:read always stays. Connecting the operator resource needs the
- * operator site's sign-in, an editorial role, a registered authenticator app and its code within the last 30 minutes (PRD LQ-07).
+ * operator site's sign-in and an editorial role (PRD LQ-07).
  */
 export async function answerAuthorization(config: McpConfig, request: AuthorizationRequest, actor: { accountId: string; operatorVerified?: boolean },
   allow: boolean, granted?: string[]) {

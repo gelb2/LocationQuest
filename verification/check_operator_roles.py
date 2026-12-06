@@ -1,6 +1,7 @@
 """Operator accounts as OPERATOR-SECURITY-CANON.md describes them, each made in the CMS by `admin` and signed in at /admin/login
-with its password and authenticator: roles given at creation, removing an authenticator, the 30-minute window, role versions,
-audit in the same transaction, the last super administrator, and every operator page and API route for each role."""
+with username and password only (2026-12-06): roles given at creation, the session's 12-hour end, the owner's authenticator command kept
+for the turned-off step, role versions, audit in the same transaction, the last super administrator, and every operator page and API
+route for each role."""
 import base64
 import hashlib
 import hmac
@@ -99,8 +100,8 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     none = people["none"]
     assert code(call("PATCH", f"/api/admin/accounts/{none['account']}/roles", boss["cookie"],
                      {"role": EDIT, "granted": False, "version": 2, "reason": "역할 없음 시험"})) is None
-    sealed = query(f"SELECT totp_sealed FROM operator_accounts WHERE account_id = '{people[EDIT]['account']}'")
-    assert sealed and people[EDIT]["secret"] not in sealed and people[EDIT]["secret"] not in base64.urlsafe_b64decode(sealed + "==").decode("latin-1")
+    # Username and password alone: no authenticator is registered at the first sign-in.
+    assert query(f"SELECT totp_sealed IS NULL FROM operator_accounts WHERE account_id = '{people[EDIT]['account']}'") == "t"
     # A participant account takes no role.
     participant = query("SELECT md5('visitor')::uuid")
     assert code(call("PATCH", f"/api/admin/accounts/{participant}/roles", boss["cookie"],
@@ -244,69 +245,20 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     assert call("GET", "/admin/quests", people[EDIT]["cookie"])[0] == 404
     assert call("POST", "/api/admin/quest-drafts", people[EDIT]["cookie"], {"role": EDIT, "actorId": boss["account"]})[0] == 403
 
-    # Thirty minutes after the code, operator requests close until the next code.
+    # Username and password alone (2026-12-06): an old authenticator time changes nothing; the 12-hour end of the session closes requests.
     place = people[PLACE]
     query(f"UPDATE operator_sessions SET verified_at = statement_timestamp() - interval '31 minutes' WHERE account_id = '{place['account']}'")
-    assert code(call("GET", "/api/admin/place-submissions", place["cookie"])) == "OPERATOR_AUTH_REQUIRED"
-    assert call("GET", "/admin/places", place["cookie"])[0] == 307  # To /admin/login, which asks for the code again
-    assert "운영 화면 열기" in call("GET", "/admin/login?next=%2Fadmin%2Fplaces", place["cookie"])[1]
-    codes = "/api/admin/session/code"
-    for _ in range(5):
-        assert call("POST", codes, place["cookie"], {"code": "000000"})[0] == 401
-    fresh = {"code": totp(place["secret"], step() + 1)}  # A step after the one used to enroll
-    assert call("POST", codes, place["cookie"], fresh)[0] == 401  # The sixth try in five minutes, though the code is right
-    query(f"UPDATE operator_accounts SET totp_window = clock_timestamp() - interval '6 minutes' WHERE account_id = '{place['account']}'")
-    assert call("POST", codes, place["cookie"], fresh)[0] == 200
+    assert call("GET", "/api/admin/place-submissions", place["cookie"])[0] == 200 and call("GET", "/admin/places", place["cookie"])[0] == 200
+    query(f"UPDATE operator_sessions SET expires_at = statement_timestamp() - interval '1 second' WHERE account_id = '{place['account']}'")
+    assert code(call("GET", "/api/admin/place-submissions", place["cookie"])) == "AUTH_REQUIRED"
+    assert call("GET", "/admin/places", place["cookie"])[0] == 307  # To /admin/login
+    place["cookie"] = sign_in(operator, place["nickname"], place["password"])
     assert call("GET", "/api/admin/place-submissions", place["cookie"])[0] == 200
 
-    # A super administrator removes another operator's authenticator: one transaction, the operator's sign-ins close,
-    # and after the password the next sign-in registers a new one. Never one's own.
     reviewer = people[REVIEW]
-    def reset(account, version=None, reason="휴대폰 분실"):
-        version = roles_of(account)["version"] if version is None else version
-        return call("POST", f"/api/admin/accounts/{account}/enrollment", boss["cookie"], {"version": version, "reason": reason})
-
-    assert code(reset(boss["account"])) == "OWN_AUTHENTICATOR"
-    assert code(reset(reviewer["account"], version=1)) == "ROLE_VERSION_CHANGED"
-    assert code(reset(reviewer["account"], reason=" ")) == "INVALID_ENROLLMENT"
-    before = int(roles_of(reviewer["account"])["version"])
-    query("""CREATE FUNCTION fail_enrollment_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'audit unavailable'; END; $$;
-             CREATE TRIGGER fail_enrollment_audit BEFORE INSERT ON operator_enrollment_audit FOR EACH ROW EXECUTE FUNCTION fail_enrollment_audit();""")
-    try:
-        failed = reset(reviewer["account"])
-        assert failed[0] >= 500, failed[:2]
-    finally:
-        query("DROP TRIGGER fail_enrollment_audit ON operator_enrollment_audit; DROP FUNCTION fail_enrollment_audit();")
-    state = f"SELECT operator_role_version, totp_sealed IS NULL FROM accounts JOIN operator_accounts USING (account_id) WHERE account_id = '{reviewer['account']}'"
-    assert query(state) == f"{before}|f"
-    assert call("GET", "/admin/submissions", reviewer["cookie"])[0] == 200
-    status, text, _ = reset(reviewer["account"])
-    assert status == 200 and json.loads(text) == {"outcome": "reset"}, text
-    assert query(state) == f"{before + 1}|t"
-    assert query(f"""SELECT actor_id, removed, role_version, reason, expires_at IS NULL
-                     FROM operator_enrollment_audit WHERE account_id = '{reviewer['account']}' ORDER BY audit_id DESC LIMIT 1""") == \
-        f"{boss['account']}|t|{before + 1}|휴대폰 분실|t"
-    assert query(f"SELECT count(*) FROM operator_sessions WHERE account_id = '{reviewer['account']}'") == "0"
-    assert call("GET", "/admin/submissions", reviewer["cookie"])[0] == 307
-    assert code(reset(reviewer["account"])) == "NOT_ENROLLED"
-    phone = new_secret()
-    status, _, fresh = call("POST", "/api/admin/session", value={"username": reviewer["nickname"], "password": reviewer["password"]})
-    assert status == 200 and fresh
-    assert "처음 로그인했습니다" in call("GET", "/admin/login", fresh)[1]
-    assert code(call("POST", "/api/admin/session/code", fresh, {"code": totp(reviewer["secret"], step() + 1)})) == "OPERATOR_CODE_FAILED"
-    for _ in range(4):  # Wrong codes for the new app count toward the same five tries in five minutes
-        assert code(call("POST", "/api/admin/session/code", fresh, {"code": "000000", "secret": phone})) == "OPERATOR_CODE_FAILED"
-    assert code(call("POST", "/api/admin/session/code", fresh, {"code": totp(phone, step()), "secret": phone})) == "OPERATOR_CODE_FAILED"
-    assert query(f"SELECT totp_sealed IS NULL FROM operator_accounts WHERE account_id = '{reviewer['account']}'") == "t"
-    query(f"UPDATE operator_accounts SET totp_window = clock_timestamp() - interval '6 minutes' WHERE account_id = '{reviewer['account']}'")
-    assert call("POST", "/api/admin/session/code", fresh, {"code": totp(phone, step()), "secret": phone})[0] == 200
-    reviewer.update(cookie=fresh, secret=phone)
-    assert call("GET", "/admin/submissions", reviewer["cookie"])[0] == 200
-    shown = call("GET", "/admin/accounts?account=" + quote(reviewer["nickname"]), boss["cookie"])[1]
-    assert "인증 앱 등록 해제" in shown and "휴대폰 분실" in shown and "인증 앱을 등록했습니다" in shown
-
-    # The only super administrator who lost the app: the database owner's command removes the registration with a record, and after the
-    # password the next sign-in registers a new one. Nobody else's role changes. The web login cannot run the command's function.
+    # The owner's command that removes an authenticator, kept for the step turned off on 2026-12-06: a registration from before (made here
+    # by SQL) goes with a record and the account's sign-ins close. Nobody else's role changes. The web login cannot run its function.
+    query("UPDATE operator_accounts SET totp_sealed = 'sealed-before-2026-12-06' WHERE username = 'admin'")
     assert not web_may("has_function_privilege('{role}', 'remove_operator_authenticator(text,text)', 'EXECUTE')")
     command = lambda *names: subprocess.run([*node, "scripts/reset-operator-authenticator.mjs", *names], cwd=ROOT, env=owner_env, timeout=60,
                                             capture_output=True, text=True)
@@ -328,12 +280,9 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     assert call("GET", "/admin/accounts", boss["cookie"])[0] == 307
     again = command("admin")
     assert again.returncode == 1 and "인증 앱을 등록하지 않았습니다" in again.stderr, again
-    status, _, fresh = call("POST", "/api/admin/session", value={"username": "admin", "password": boss["password"]})
-    assert status == 200 and fresh
-    phone = new_secret()
-    assert call("POST", "/api/admin/session/code", fresh, {"code": totp(phone, step()), "secret": phone})[0] == 200
-    boss.update(cookie=fresh, secret=phone)
-    admin.update(cookie=fresh, secret=phone)
+    fresh = sign_in(operator, "admin", boss["password"])
+    boss.update(cookie=fresh)
+    admin.update(cookie=fresh)
     status, shown, _ = call("GET", "/admin/accounts", boss["cookie"])
     assert status == 200 and "admin · 내 계정" in shown and "DB 소유자의 인증 앱 해제 명령" in shown
     assert f"<h2>{reviewer['nickname']}</h2>" in call("GET", "/admin/accounts?account=" + quote(reviewer["nickname"]), boss["cookie"])[1]
@@ -378,15 +327,14 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     assert any(row["subject"] == people[EDIT]["nickname"] and row["detail"] == EDIT and row["flag"] is True and
                row["reason"] == "quest_editor 부여" and row["actorName"] == boss["nickname"] for row in roles_listed), roles_listed
     assert any(row["actorId"] is None and row["detail"] == SUPER for row in audit("?kind=role&who=" + quote(boss["nickname"]))[1]["rows"])
-    removed = audit("?kind=enrollment&who=" + quote(reviewer["nickname"]))[1]["rows"]
-    assert (removed[0]["flag"], removed[0]["reason"], removed[0]["actorName"]) == (True, "휴대폰 분실", boss["nickname"]), removed
+    removed = audit("?kind=enrollment&who=admin")[1]["rows"]
+    assert (removed[0]["flag"], removed[0]["reason"], removed[0]["actorId"]) == (True, "DB 소유자의 인증 앱 해제 명령", None), removed
     paused = audit("?kind=place&who=" + quote(place["nickname"]))[1]["rows"]
     assert [(row["flag"], row["reason"]) for row in paused[:2]] == [(False, "기록 시험 재개"), (True, "기록 시험 일시 중지")], paused
     named = query(f"SELECT name FROM place_versions WHERE place_version_id = (SELECT current_public_version_id FROM places WHERE place_id = '{found['place']}')")
     assert audit(f"?kind=place&target={quote(named)}")[1]["rows"][:2] == paused[:2]
     failed = {row["detail"] for row in audit("?kind=failure&who=" + quote(place["nickname"]))[1]["rows"]}
-    assert {"password", "code", "limited"} <= failed, failed
-    assert {"code", "limited"} <= {row["detail"] for row in audit("?kind=failure&who=" + quote(reviewer["nickname"]))[1]["rows"]}
+    assert {"password"} <= failed, failed
     made = audit("?kind=account&who=" + quote(people[EDIT]["nickname"]))[1]["rows"]
     assert [(row["detail"], row["actorName"], row["reason"]) for row in made] == [("created", "admin", "quest_editor 부여")], made
     theirs = audit("?who=" + quote(people[EDIT]["nickname"]))[1]["rows"]
@@ -425,8 +373,8 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
               DELETE FROM operator_sessions WHERE account_id IN ('{accounts}')""")
     print(f"운영 역할 6종(역할 없음 포함)으로 운영 화면 {len(PAGES)}개와 운영 API {len(APIS)}개를 {checked}번 호출해 허용·거절을 확인했습니다. "
           "웹 실행 역할의 비밀번호·인증 앱·세션 열 거절, CMS에서 만든 역할별 운영자 계정의 첫 로그인 등록, 참가자 계정에 역할 거절, 인증 앱 해제의 판본·본인·기록 실패 거절과 "
-          "로그인 종료·재등록, 혼자인 최고관리자의 DB 소유자 해제 명령과 그 기록, 예전 역할 reward_admin의 철회와 부여 거절, 역할별 오늘 할 일의 건수·순서·화면 연결과 한국 자정 기준 운영 현황, "
+          "인증 앱 해제 명령과 그 기록, 예전 역할 reward_admin의 철회와 부여 거절, 역할별 오늘 할 일의 건수·순서·화면 연결과 한국 자정 기준 운영 현황, "
           "변경·접속 기록의 종류별 건수·50건 이어 읽기·계정·대상·기간 필터·1년 지난 접속 숨김·로그인 실패 기록과 잘못된 조건 거절, "
-          "인증 앱 봉인·5회 제한·30분 만료, 권한 판본 충돌, 감사 실패 시 권한 미변경, "
+          "비밀번호만의 로그인(인증 앱 등록 없음), 인증 시각과 관계없는 요청과 12시간 뒤 세션 종료, 권한 판본 충돌, 감사 실패 시 권한 미변경, "
           "마지막 최고관리자 보호, 철회 직후 거절을 확인했습니다. "
           f"게시 전 확인 목록의 차단 조건 {edited}가지와 게시 거절, 초안 출처, 초안 저장 이력, 장소 판본 이력·이전 판본 채우기·새 판본 공개·판본 충돌을 확인했습니다.")

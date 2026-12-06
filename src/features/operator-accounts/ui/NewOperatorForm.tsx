@@ -14,7 +14,7 @@ const errors: Record<string, string> = {
   PASSWORD_MISMATCH: '두 비밀번호가 다릅니다. 다시 입력하세요.',
   USERNAME_TAKEN: '이미 있는 아이디입니다. 다른 아이디를 정하세요.',
   SUPER_ADMIN_REQUIRED: '최고관리자 권한을 확인하세요.',
-  OPERATOR_AUTH_REQUIRED: '인증 앱 확인이 끝났습니다. 다시 로그인하세요.',
+  OPERATOR_AUTH_REQUIRED: '운영 로그인을 다시 하세요.',
 }
 
 /** A super administrator makes an operator account. The operator types the first password on this screen themselves. */
@@ -33,7 +33,7 @@ export function NewOperatorForm() {
       if (response.ok) {
         const { username } = await response.json() as { username: string }
         element.current?.reset()
-        setMessage(`${username} 계정을 만들었습니다. 운영자가 /admin/login에서 로그인하면 인증 앱을 등록합니다.`)
+        setMessage(`${username} 계정을 만들었습니다. 운영자는 /admin/login에서 이 아이디와 비밀번호로 로그인합니다.`)
         router.push('/admin/accounts?account=' + encodeURIComponent(username))
         router.refresh()
         return

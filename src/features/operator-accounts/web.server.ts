@@ -31,9 +31,10 @@ function passwordInput(value: unknown) {
 }
 
 /**
- * Username and password. Ten tries in five minutes for one username are counted before the password is compared; a missing username
- * or an account without a password yet compares against a decoy so it takes as long. Opens a session that still needs the
- * authenticator code.
+ * Username and password open the operator session (2026-12-06: no authenticator step). Ten tries in five minutes for one username are
+ * counted before the password is compared; a missing username compares against a decoy so it takes as long. An account made without a
+ * password (`admin` before its first sign-in) takes the password typed here as its own, stored as a hash and recorded; an account moved
+ * by 055 never does. Returns whether the password was set now.
  */
 export async function operatorLogIn(input: Record<string, unknown>) {
   const name = username(input.username)
@@ -45,12 +46,18 @@ export async function operatorLogIn(input: Record<string, unknown>) {
     await recordOperatorAuthFailure(row.account_id, 'limited')
     throw Object.assign(new HttpError(429, 'LOGIN_LIMITED'), { retryAfter: 300 })
   }
+  if (row && !row.password_hash && password.length >= 8) {
+    const hash = await hashPassword(password)
+    const { rows: [claimed] } = await db().query<{ account: string | null }>('SELECT claim_operator_password($1, $2) AS account', [name, hash])
+    if (claimed.account && await openOperatorSession(claimed.account, hash)) return { first: true }
+  }
   const matched = await passwordMatches(password, row?.password_hash ?? await decoyHash)
   if (!row?.password_hash || !matched) {
     if (row) await recordOperatorAuthFailure(row.account_id, 'password')
     throw new HttpError(401, 'LOGIN_FAILED')
   }
   if (!await openOperatorSession(row.account_id, row.password_hash)) throw new HttpError(401, 'LOGIN_FAILED')
+  return { first: false }
 }
 
 async function refuse(accountId: string, kind: 'code' | 'limited'): Promise<never> {
@@ -59,7 +66,7 @@ async function refuse(accountId: string, kind: 'code' | 'limited'): Promise<neve
 }
 
 /**
- * The authenticator step of the sign-in. Without an authenticator yet, `secret` is the key the browser made for the QR code and the
+ * The authenticator step of the sign-in, not asked for since 2026-12-06 (the route stays for turning it back on). Without an authenticator yet, `secret` is the key the browser made for the QR code and the
  * code proves the app has it; it is sealed with the server key and stored. Five tries in five minutes are counted before any code is
  * compared, a time step is taken once, and each failure is recorded.
  */

@@ -61,15 +61,15 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     answer(call("POST", "/api/session/nickname", cookie, {"nickname": "인수player", "password": PASSWORD}), 201)
     player = {"cookie": cookie, "nickname": "인수player", "account": query("SELECT account_id FROM account_credentials WHERE nickname = '인수player'")}
 
-    # 1. The super administrator `admin`: signed in with the password the owner's command set and the authenticator registered at the
-    # first sign-in. The web login cannot set a password.
+    # 1. The super administrator `admin`: its first sign-in at /admin/login set the password, the owner's command replaced it, and
+    # username and password alone open the operator site. The web login cannot run the owner's password command.
     boss = {**admin, "nickname": admin["username"]}
     assert query(f"SELECT has_function_privilege('{web_role}', 'set_operator_password(text,text,text)', 'EXECUTE')") == "f"
     assert call("GET", "/admin/accounts", boss["cookie"])[0] == 200
-    steps.append("최고관리자 admin(적용 명령의 백필·비밀번호 명령·첫 로그인 인증 앱)")
+    steps.append("최고관리자 admin(적용 명령의 백필·첫 로그인 비밀번호·비밀번호 명령)")
 
-    # 2. Operator accounts made in the CMS, each with its role and reason; each operator types the first password and registers the
-    # authenticator at the first sign-in. Nobody else makes accounts or changes roles.
+    # 2. Operator accounts made in the CMS, each with its role and reason; each operator types the first password there and signs in with
+    # it. Nobody else makes accounts or changes roles.
     oper = operator_call(request)
     people = {}
     for name, role in (("place", "place_admin"), ("editor", "quest_editor"), ("publisher", "quest_publisher"), ("reviewer", "quest_reviewer")):
@@ -77,7 +77,7 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
         username = "acceptance-" + name
         account = make_operator(oper, boss["cookie"], username, [role], password, reason=f"인수 시험 {role}")
         person = {"account": account, "nickname": username, "password": password, "secret": new_secret()}
-        person["cookie"] = sign_in(oper, username, password, person["secret"], enroll=True)
+        person["cookie"] = sign_in(oper, username, password, person["secret"])
         people[name] = person
     place, editor, publisher, reviewer = (people[name] for name in ("place", "editor", "publisher", "reviewer"))
     operators = [place, editor, publisher, reviewer]
@@ -86,14 +86,13 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
                                  {"role": "quest_publisher", "granted": True, "version": 2, "reason": "역할 없는 부여"}))
         refused_for(person, call("POST", "/api/admin/accounts", person["cookie"], {"username": "made-by-" + person["nickname"][:10]}))
         refused_for(person, call("GET", "/admin/accounts", person["cookie"]), 404)
-    # The next day's sign-in: a wrong password is refused and recorded; the right one needs a new authenticator code.
+    # The next day's sign-in: a wrong password is refused and recorded; the right one opens the operator site at once.
     refused(call("POST", "/api/admin/session", "", {"username": place["nickname"], "password": "wrong-password-9"}), 401)
-    status, _, signed_in = call("POST", "/api/admin/session", "", {"username": place["nickname"], "password": place["password"]})
-    assert status == 200 and signed_in
-    refused(call("GET", "/admin/sources", signed_in), 307)
-    answer(call("POST", "/api/admin/session/code", signed_in, {"code": totp(place["secret"], step() + 1)}), 200)
+    status, text, signed_in = call("POST", "/api/admin/session", "", {"username": place["nickname"], "password": place["password"]})
+    assert status == 200 and signed_in and json.loads(text) == {"first": False}, text
+    assert call("GET", "/admin/sources", signed_in)[0] == 200
     place["cookie"] = signed_in
-    steps.append("CMS에서 역할별 운영자 계정 만들기와 첫 로그인 인증 앱, 다시 로그인과 추가 인증")
+    steps.append("CMS에서 역할별 운영자 계정 만들기와 비밀번호 로그인, 다시 로그인")
 
     # 3. Source files and candidates: the place administrator uploads, reads the original row and approves after a field check.
     area = "acceptance"
