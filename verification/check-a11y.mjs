@@ -1,14 +1,15 @@
-// 참가자 화면을 화면 낭독기와 키보드로 쓸 수 있는지 Playwright Chromium으로 잰다: 버튼·링크·입력의 접근성 이름, 제목 순서,
+// 참가자 화면을 화면 낭독기와 키보드로 쓸 수 있는지 Playwright Chromium과 WebKit(iPhone 15 설정)으로 잰다: 버튼·링크·입력의 접근성 이름, 제목 순서,
 // Tab 순서와 초점 표시, 글자 대비(본문 4.5:1, 큰 글자 3:1), 누를 수 있는 크기(44px). 정본: [화면 검수](../design/UI-CANON.md#움직임과-화면-검수)
-// node verification/check-a11y.mjs <origin> <run> <issue>   LOCATIONQUEST_TEST_SECRET가 시험 로그인을 연다. 화면을 읽기만 한다.
+// node verification/check-a11y.mjs <origin> <run> <issue> [webkit]   LOCATIONQUEST_TEST_SECRET가 시험 로그인을 연다. 화면을 읽기만 한다.
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
+import { devices, webkit } from 'playwright-core';
 import { launchBrowser } from './browser.mjs';
 
 const NAMED = new Set(['button', 'link', 'textbox', 'searchbox', 'combobox', 'checkbox', 'radio', 'switch', 'slider', 'spinbutton', 'menuitem', 'tab', 'listbox', 'image', 'img']);
 
-/** Everything measured on the page as it is now. Marks focusable elements with data-a11y; reading only otherwise. */
-export async function measure(page) {
+/** Chromium's own accessibility tree (CDP): headings and controls without a name. */
+async function chromiumTree(page) {
   const cdp = await page.context().newCDPSession(page);
   const { nodes } = await cdp.send('Accessibility.getFullAXTree');
   const unnamed = [], headings = [];
@@ -23,6 +24,27 @@ export async function measure(page) {
     }
   }
   await cdp.detach();
+  return { unnamed, headings };
+}
+
+/** Other engines have no CDP: Playwright's aria snapshot, computed in the page from that engine's DOM and styles. */
+async function snapshotTree(page) {
+  const unnamed = [], headings = [];
+  const walk = nodes => nodes?.forEach(node => {
+    if (typeof node !== 'object' || !node) return;
+    const name = (node.name ?? '').trim();
+    if (node.role === 'heading') headings.push({ level: node.level, name: name.slice(0, 40) });
+    if (NAMED.has(node.role) && !name) unnamed.push({ role: node.role, html: JSON.stringify(node).slice(0, 120) });
+    walk(node.children);
+  });
+  walk(await page.ariaSnapshotJSON());
+  return { unnamed, headings };
+}
+
+/** Everything measured on the page as it is now. Marks focusable elements with data-a11y; reading only otherwise. */
+export async function measure(page) {
+  const engine = page.context().browser()?.browserType().name() ?? 'chromium';
+  const { unnamed, headings } = engine === 'chromium' ? await chromiumTree(page) : await snapshotTree(page);
   const skips = headings.flatMap((item, i) => i && item.level > headings[i - 1].level + 1 ? [`${headings[i - 1].level}→${item.level} ${item.name}`] : []);
 
   const found = await page.evaluate(() => {
@@ -100,19 +122,23 @@ export async function measure(page) {
 
   // Tab from the top of the page until focus leaves it or comes round again.
   await page.evaluate(() => { window.scrollTo(0, 0); document.body.tabIndex = -1; document.body.focus(); document.body.removeAttribute('tabindex'); });
-  const order = [];
+  // WebKit's Tab reaches only text fields and <summary>, as Safari does until "Press Tab to highlight each item" is on; Option-Tab reaches every control.
+  const order = [], tab = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
   for (let step = 0; step < 120; step++) {
-    await page.keyboard.press('Tab');
-    const item = await page.evaluate(() => {
+    await page.keyboard.press(tab);
+    const item = await page.evaluate(reveal => {
       const el = document.activeElement;
       if (!el || el === document.body || el === document.documentElement) return null;
+      // Playwright's WebKit (iPhone and desktop settings alike) does not scroll a text field that gets focus from the keyboard, even on a bare
+      // page with nothing else; buttons and links it does. Bring the field into view as Safari and Chromium do, then judge it.
+      if (reveal && el.matches('input, textarea, select')) el.scrollIntoView({ block: 'nearest' });
       const s = getComputedStyle(el), r = el.getBoundingClientRect();
       const changed = el.dataset.a11yLook === undefined || el.dataset.a11yLook !== [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.backgroundColor, s.borderColor, s.color, s.textDecorationLine].join('|');
       const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1), y = Math.min(Math.max(r.top + Math.min(r.height / 2, 20), 1), innerHeight - 1);
       const at = document.elementFromPoint(x, y), { behind, ratio, rgb } = window.__a11y;
-      // An outline must stand out by 3:1 (WCAG 1.4.11) from what is under it. Read under the inner part of the ring on each side in view;
-      // it passes when at least half of those sides do.
-      const d = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth) * 0.25, middle = [r.left + r.width / 2, r.top + r.height / 2];
+      // An outline must stand out by 3:1 (WCAG 1.4.11) from what is under it. Read under the middle of the ring on each side in view;
+      // it passes when at least half of those sides do. WebKit hit-tests whole pixels, so a point half a pixel inside the ring reads the box next to it.
+      const d = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth) * 0.5, middle = [r.left + r.width / 2, r.top + r.height / 2];
       const sides = s.outlineStyle === 'none' || !(parseFloat(s.outlineWidth) > 0) ? [] : [[r.left - d, middle[1]], [r.right + d, middle[1]], [middle[0], r.top - d], [middle[0], r.bottom + d]]
         .filter(([px, py]) => px >= 0 && py >= 0 && px < innerWidth && py < innerHeight)
         .map(([px, py]) => document.elementsFromPoint(px, py).find(node => node !== el && !el.contains(node)))
@@ -122,14 +148,14 @@ export async function measure(page) {
         skip: el.matches('.skip'), seen: r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && !el.closest('[aria-hidden=true]'),
         covered: !!at && !el.contains(at) && !at.contains(el), unchanged: !changed, outline,
         top: Math.round(r.top + scrollY), left: Math.round(r.left) };
-    });
+    }, engine === 'webkit');
     if (!item || order.length && order[0].i === item.i && order[0].name === item.name) break;
     order.push(item);
   }
   const reached = new Set(order.map(item => item.i));
   const back = order.flatMap((item, n) => n && item.top < order[n - 1].top - 30 && !order[n - 1].skip ? [`${order[n - 1].name} → ${item.name}`] : []);
   return {
-    path: new URL(page.url()).pathname, camera: found.camera, title: found.title, lang: found.lang, over: found.over, h1: headings.filter(item => item.level === 1).length,
+    engine, path: new URL(page.url()).pathname, camera: found.camera, title: found.title, lang: found.lang, over: found.over, h1: headings.filter(item => item.level === 1).length,
     headings: headings.map(item => item.level + ' ' + item.name), skips, unnamed, low: found.low, picture: found.picture, small: found.small, positive: found.positive,
     tab: { count: order.length, missing: found.tabbable.filter(item => !reached.has(item.group)).map(item => item.name), noRing: order.filter(item => item.unchanged).map(item => item.name),
       hidden: order.filter(item => !item.seen).map(item => item.name), faint: order.filter(item => item.outline !== null && item.outline < 3).map(item => `${item.name} ${item.outline}:1`), covered: order.filter(item => item.covered).map(item => item.name), back },
@@ -154,17 +180,20 @@ export function problems(result) {
     ...result.tab.hidden.map(item => '초점이 보이지 않는 곳에 갑니다 ' + item),
     ...result.tab.faint.map(item => '초점 테두리 대비가 3:1보다 낮습니다 ' + item),
     ...result.tab.covered.map(item => '초점 받은 요소가 가려집니다 ' + item),
+    // On a phone the page is one column, so Tab going back up means it no longer follows what is on screen (WCAG 2.4.3).
+    ...result.tab.back.map(item => 'Tab이 화면 위로 되돌아갑니다 ' + item),
   ].filter(Boolean);
 }
 
 async function main() {
-  const [origin, run, issue] = process.argv.slice(2);
-  assert.ok(origin && run && issue, 'node verification/check-a11y.mjs <origin> <run> <issue>');
-  const browser = await launchBrowser({ headless: true });
+  const [origin, run, issue, engine = 'chromium'] = process.argv.slice(2);
+  assert.ok(origin && run && issue && ['chromium', 'webkit'].includes(engine), 'node verification/check-a11y.mjs <origin> <run> <issue> [webkit]');
+  const browser = engine === 'webkit' ? await webkit.launch({ headless: true }) : await launchBrowser({ headless: true });
+  const screen = engine === 'webkit' ? devices['iPhone 15'] : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 };
   try {
     const failed = [], counted = [];
     for (const signedIn of [false, true]) {
-      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+      const context = await browser.newContext(screen);
       if (signedIn) await context.request.post(origin + '/api/local-session', { headers: { Origin: origin, Authorization: 'Bearer ' + process.env.LOCATIONQUEST_TEST_SECRET } });
       const page = await context.newPage();
       const paths = signedIn ? ['/', '/runs/' + run, '/quests/' + issue, '/ranking', '/account', '/account/ai', '/account/data'] : ['/', '/ranking', '/account', '/account/ai'];
@@ -177,8 +206,8 @@ async function main() {
       await context.close();
     }
     assert.deepEqual(failed, []);
-    console.log(`참가자 화면 ${counted.length}개(390px)에서 이름 없는 버튼·링크·입력, 건너뛴 제목 단계, 기준보다 낮은 글자 대비, 44px보다 작은 누르는 영역이 없고 `
-      + `Tab ${counted.reduce((a, b) => a + b, 0)}번이 모든 버튼·링크에 보이는 초점 표시와 함께 닿습니다.`);
+    console.log(`${engine === 'webkit' ? 'WebKit(iPhone 15 설정)' : 'Chromium(390px)'}의 참가자 화면 ${counted.length}개에서 이름 없는 버튼·링크·입력, 건너뛴 제목 단계, 기준보다 낮은 글자 대비, 44px보다 작은 누르는 영역이 없고 `
+      + `${engine === 'webkit' ? 'Option-Tab' : 'Tab'} ${counted.reduce((a, b) => a + b, 0)}번이 화면 위에서 아래 순서로 모든 버튼·링크에 보이는 초점 표시와 함께 닿습니다.`);
   } finally {
     await browser.close();
   }
