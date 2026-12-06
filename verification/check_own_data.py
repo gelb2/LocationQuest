@@ -28,7 +28,7 @@ def check_own_data(request, query, inspect, photo, storage, guarded_node, app_en
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
     app = subprocess.Popen([*guarded_node, "node_modules/.bin/next", "start", "--hostname", "127.0.0.1", "--port", str(port)],
-                           cwd=ROOT, env={**app_env, **PROVIDER}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                           cwd=ROOT, env={**app_env, **PROVIDER, "LOCATIONQUEST_LEGAL_PAGES": "on"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def call(method, path, body=None, cookie="", key=""):
         raw = isinstance(body, bytes)

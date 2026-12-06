@@ -1,16 +1,22 @@
 import Link from '@/shared/ui/Link'
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
-import { serviceProvider } from '@/shared/server/provider'
+import { legalDraft, serviceProvider } from '@/shared/server/provider'
 
-export const metadata = { title: '위치기반서비스 이용약관', description: 'LocationQuest가 사진을 낼 때 받는 위치 정보의 이용 목적과 보관 기간입니다.' }
+// 정본: [개인정보와 위치정보](../../../PRIVACY-CANON.md) · [위치 약관 초안](../../../PRIVACY-TERMS-DRAFT.md#위치기반서비스-이용약관)
+export async function generateMetadata(): Promise<Metadata> {
+  await connection()
+  return { title: '위치기반서비스 이용약관', description: 'LocationQuest가 사진을 낼 때 받는 위치 정보의 이용 목적과 보관 기간입니다.', ...!serviceProvider() && { robots: { index: false } } }
+}
 
 export default async function LocationTerms() {
   await connection()
-  const provider = serviceProvider()
+  const provider = serviceProvider() ?? legalDraft()
   if (!provider) notFound()
   return <article className="sheet">
     <h1>위치기반서비스 이용약관</h1>
+    {!serviceProvider() && <p className="draft" role="note">법률 검토 전 초안입니다. 사업자 정보를 넣고 LOCATIONQUEST_LEGAL_PAGES=on으로 켜기 전에는 운영 주소에서 열리지 않습니다.</p>}
     <p>{provider.date}부터 적용합니다.</p>
     <h2>사업자</h2>
     <p>{provider.name}<br />{provider.address}<br />{provider.phone} · {provider.email}<br />위치정보관리책임자 · {provider.officer}</p>
