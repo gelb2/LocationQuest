@@ -1,9 +1,18 @@
+import { courseNotes } from './course-notes'
 import type { Spot } from './distance'
 import { mapRegions } from './map-regions'
 
-/** Opens the game map at a photo point, or the whole region around it with the course to go on with. */
+/** The region a recorded course walks in: its map is named after the region, with `walk-` and `-stops` aside. */
+function courseRegion(run: string) {
+  const id = Object.values(courseNotes).find(note => note.runId === run)?.map.replace(/^walk-/, '').replace(/-stops$/, '')
+  return mapRegions.find(region => region.id === id)
+}
+
+/** Opens the game map at a photo point, or the whole region around it with the course to go on with.
+ * Regions overlap, so a point not on a recorded course takes the smallest region that holds it. */
 export function gameMapAt(spot: Spot, to: { name: string } | { run: string }) {
-  const region = mapRegions.find(({ bounds: [west, south, east, north] }) =>
-    spot.longitude > west && spot.longitude < east && spot.latitude > south && spot.latitude < north)
+  const area = ([west, south, east, north]: [number, number, number, number]) => (east - west) * (north - south)
+  const region = ('run' in to && courseRegion(to.run)) || mapRegions.filter(({ bounds: [west, south, east, north] }) =>
+    spot.longitude > west && spot.longitude < east && spot.latitude > south && spot.latitude < north).sort((a, b) => area(a.bounds) - area(b.bounds))[0]
   return region && '/game-map/index.html?' + new URLSearchParams({ view: '3d', ...'name' in to ? { spot: spot.latitude + ',' + spot.longitude } : { region: region.id }, ...to })
 }
