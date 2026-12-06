@@ -31,6 +31,7 @@
 | 현장 확인 할 일(질문과 촬영 단추 먼저, 원천 근거는 접힌 `근거 자료`), 사진으로 하는 현장 확인(맞음·다름·현장에 없음), 원천 차이, 047 메모 함수의 웹 실행 권한 회수 | 장소 관리자 | `/admin/places/checks`, `/admin/places/checks/{코스}`, `/admin/places/checks/differences` · `/api/admin/places/{id}/features/{featureId}`, `/api/admin/feature-checks/{id}/photo` | [현장 확인 검사](verification/check_feature_field_checks.py) |
 | 새 판본이 바꾼 장소 특징(번호·원본 번호·이름·15m 넘는 위치·시설 목록)과 그 값을 쓰는 열린 코스, 고른 특징을 현장 확인 전으로 돌리기 | 장소 관리자(보기는 편집자도) | `/admin/sources/{판본}` · `POST /api/admin/sources/{판본}/rechecks` | [새 판본 시험](verification/check_source_editions.py) |
 | 프로그램 초대 코드 | 최고관리자 · 참가자 | `/admin/programs`, `/account/join` · `/api/admin/programs/{id}/invites` | [초대 코드 검사](verification/check_program_invites.py) |
+| 회원 관리(참가자 계정 목록·찾기·정렬·50명씩, 상세의 참가 기록·제출 사진, 최고관리자의 이용 정지·해제와 기록, 대시보드의 새 회원·전체 회원) | 최고관리자 · 게시자 · 사진 심사자(정지는 최고관리자) | `/admin/members`, `/admin/members/{계정}` · `POST /api/admin/members/{계정}/suspension` | 역할별 검사 |
 | 프로그램 운영 보고서와 CSV | 게시자 · 최고관리자 | `/admin/reports` · `GET /api/admin/reports/program` | [보고서 검사](verification/check_program_reports.py), 인수 시험 |
 | 운영 점검(서버 설정 이름·형식, DB 판본, 웹·사진 검사기 연결 분리, 사진 검사 지연) | 최고관리자 | `/admin/system` | 인수 시험, 역할별 검사 |
 | 응답 헤더, 다른 출처 거절, DB 실행 역할 분리 | 서버 | 모든 운영 화면·API | [응답 검사](verification/check_operator_headers.py), [실행 역할 시험](verification/check_runtime_roles.py) |

@@ -59,6 +59,7 @@ export async function readWebActor() {
     `SELECT identity.account_id AS "accountId"
      FROM participant_web_sessions session
      JOIN participant_web_identities identity USING (issuer, subject, account_id)
+     JOIN accounts account ON account.account_id = identity.account_id AND account.suspended_at IS NULL
      WHERE session.token_digest = $1 AND session.issuer IN ('anonymous', $2) AND session.expires_at > statement_timestamp()`,
     [digest(token), config?.issuer ?? null],
   )

@@ -139,4 +139,8 @@ GRANT EXECUTE ON FUNCTION
   claim_operator_password(text,text)
 TO :"lq_web_role";
 
+-- Members (participant accounts) for the operator site: suspension by a super administrator, recorded. OPERATOR-SECURITY-CANON.md#회원-관리
+GRANT SELECT ON account_suspension_audit TO :"lq_web_role";
+GRANT EXECUTE ON FUNCTION change_account_suspension(uuid,uuid,boolean,text) TO :"lq_web_role";
+
 COMMIT;

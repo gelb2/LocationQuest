@@ -16,7 +16,7 @@ from urllib.parse import quote
 
 from check_cms_editing import check_cms_editing
 from check_operator_accounts import ROOT, make_operator, new_secret, operator_call, sign_in, step, totp
-from check_web_oidc import ORIGIN
+from check_web_oidc import HOST, ORIGIN
 
 ROLES = ("quest_editor", "quest_publisher", "place_admin", "quest_reviewer", "super_admin")
 EDIT, PUBLISH, PLACE, REVIEW, SUPER = ROLES
@@ -30,6 +30,7 @@ PAGES = {
     "/admin/quests": {EDIT, PUBLISH}, "/admin/quests/{draft}": {EDIT, PUBLISH},
     "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER}, "/admin/audit": {SUPER}, "/admin/system": {SUPER},
     "/admin/jobs": {REVIEW, SUPER}, "/admin/reports": {PUBLISH, SUPER}, "/admin/quests/compose": {EDIT}, "/admin/connect": {EDIT, PUBLISH},
+    "/admin/members": {SUPER, PUBLISH, REVIEW}, "/admin/members/{member}": {SUPER, PUBLISH, REVIEW},
 }
 # Routes answer 403 to anyone without the role, before they read the body. Changes get an empty body or an unknown ID.
 APIS = {
@@ -52,6 +53,7 @@ APIS = {
     ("GET", "/api/admin/feature-checks/{unknown}/photo"): {PLACE},
     ("POST", "/api/admin/sources/compose"): {EDIT}, ("POST", "/api/admin/sources/compose/draft"): {EDIT},
     ("POST", "/api/admin/programs/{unknown}/invites"): {SUPER}, ("DELETE", "/api/admin/programs/{unknown}/invites/{unknown}"): {SUPER},
+    ("POST", "/api/admin/members/{unknown}/suspension"): {SUPER},
 }
 
 
@@ -155,7 +157,7 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
         "draft": query(f"""INSERT INTO quest_course_drafts (draft_id, program_id, title, area_code, missions, created_by, updated_by)
                            VALUES ('{fixture_id("operator roles draft" + suffix)}', '{program}', '권한 시험 초안', 'roles-check', '[]', '{editor}',
                                    '{editor}') RETURNING draft_id"""),
-        "target": editor, "unknown": str(uuid.uuid4()),
+        "target": editor, "unknown": str(uuid.uuid4()), "member": participant,
     }
     assert all(found.values()), found
     checked = 0
@@ -223,7 +225,7 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
         return {label: (int(today), int(week)) for label, today, week in
                 re.findall(r'<tr><th scope="row">([^<]+)</th><td>(\d+)</td><td>(\d+)</td></tr>', home)}
     before = figures(boss["cookie"])
-    assert list(before) == ["미션 발급", "사진 접수", "승인", "재촬영 요청", "시간 초과", "코스 완주"], before
+    assert list(before) == ["미션 발급", "사진 접수", "승인", "재촬영 요청", "시간 초과", "코스 완주", "새 회원"], before
     model = query("SELECT review_id FROM quest_reviews ORDER BY reviewed_at LIMIT 1")
     midnight = "date_trunc('day', statement_timestamp() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul'"
     query(f"""INSERT INTO quest_reviews (issue_id, submission_id, reviewer_id, request_key, state_version, decision, reason, reviewed_at)
@@ -356,6 +358,36 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     assert "새 발급 재개" in shown and "기록 시험 재개" in shown and f"담당 {place['nickname']}" in shown
     query(f"DELETE FROM operator_access WHERE page = '/admin/old-page-{suffix}'")
 
+    # Members (participant accounts, never operator accounts): found by the account ID's start, suspended by a super administrator only,
+    # with a reason; the suspension ends the member's sessions, shows in the records and lifts again. No password hash on the screens.
+    status, headers, _ = request("POST", f"/api/programs/{program}/join", header_pairs=True, Host=HOST, Origin=ORIGIN)
+    member_cookie = next(v.split(";", 1)[0] for k, v in headers if k.lower() == "set-cookie" and v.startswith("__Host-lq-session="))
+    member = query(f"SELECT account_id FROM participant_web_sessions WHERE token_digest = sha256(convert_to('{member_cookie.split('=', 1)[1]}', 'UTF8'))")
+    assert member, "the join made no member session"
+    listed = call("GET", "/admin/members?q=" + member[:8], boss["cookie"])[1]
+    assert f'href="/admin/members/{member}"' in listed and "익명" in listed and "role-quest-editor" not in listed, listed[-1500:]
+    assert ">admin<" not in call("GET", "/admin/members?q=admin", boss["cookie"])[1]
+    suspend = lambda who, value, reason="안내를 따르지 않고 다른 사람의 사진을 냄": call(
+        "POST", f"/api/admin/members/{member}/suspension", who["cookie"], {"suspended": value, "reason": reason})
+    assert suspend(people[REVIEW], True)[0] == 403 and suspend(people[PUBLISH], True)[0] == 403
+    assert code(suspend(boss, True, reason=" ")) == "INVALID_SUSPENSION"
+    assert code(call("POST", f"/api/admin/members/{editor}/suspension", boss["cookie"], {"suspended": True, "reason": "운영자 계정"})) == "OPERATOR_ACCOUNT"
+    assert call("GET", "/api/me/record", member_cookie)[0] == 200
+    status, text, _ = suspend(boss, True)
+    assert status == 200 and json.loads(text) == {"outcome": "changed"}, text
+    assert query(f"SELECT suspended_at IS NOT NULL, (SELECT count(*) FROM participant_web_sessions WHERE account_id = '{member}') FROM accounts WHERE account_id = '{member}'") == "t|0"
+    assert call("GET", "/api/me/record", member_cookie)[0] == 401
+    assert json.loads(suspend(boss, True)[1]) == {"outcome": "unchanged"}
+    detail = call("GET", f"/admin/members/{member}", boss["cookie"])[1]
+    assert "이용 정지" in detail and "안내를 따르지 않고" in detail and "정지 해제</button>" in detail
+    assert "정지 해제</button>" not in call("GET", f"/admin/members/{member}", people[REVIEW]["cookie"])[1]
+    recorded = audit("?kind=member")[1]["rows"]
+    assert (recorded[0]["targetId"], recorded[0]["flag"], recorded[0]["actorName"]) == (member, True, boss["nickname"]), recorded
+    assert json.loads(suspend(boss, False, reason="소명을 받고 풂")[1]) == {"outcome": "changed"}
+    assert query(f"SELECT suspended_at IS NULL, (SELECT count(*) FROM account_suspension_audit WHERE account_id = '{member}') FROM accounts WHERE account_id = '{member}'") == "t|2"
+    assert not web_may("has_table_privilege('{role}', 'account_suspension_audit', 'INSERT')")
+    assert not web_may("has_column_privilege('{role}', 'accounts', 'suspended_at', 'UPDATE')")
+
     # Pre-publish checklist, course draft revisions and place versions, with the editor's role given back.
     assert change(editor, EDIT, True, reason="편집 시험")[0] == 200
     edited = check_cms_editing(call, query, fixture_id, people, (EDIT, PUBLISH, PLACE), web_may, suffix)
@@ -376,5 +408,5 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
           "인증 앱 해제 명령과 그 기록, 예전 역할 reward_admin의 철회와 부여 거절, 역할별 오늘 할 일의 건수·순서·화면 연결과 한국 자정 기준 운영 현황, "
           "변경·접속 기록의 종류별 건수·50건 이어 읽기·계정·대상·기간 필터·1년 지난 접속 숨김·로그인 실패 기록과 잘못된 조건 거절, "
           "비밀번호만의 로그인(인증 앱 등록 없음), 인증 시각과 관계없는 요청과 12시간 뒤 세션 종료, 권한 판본 충돌, 감사 실패 시 권한 미변경, "
-          "마지막 최고관리자 보호, 철회 직후 거절을 확인했습니다. "
+          "마지막 최고관리자 보호, 철회 직후 거절, 회원 목록·상세와 최고관리자만의 이용 정지(사유, 로그인 종료, 기록, 해제)를 확인했습니다. "
           f"게시 전 확인 목록의 차단 조건 {edited}가지와 게시 거절, 초안 출처, 초안 저장 이력, 장소 판본 이력·이전 판본 채우기·새 판본 공개·판본 충돌을 확인했습니다.")
