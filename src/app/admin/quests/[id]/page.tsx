@@ -1,7 +1,7 @@
 import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
-import { DraftEditor } from '@/features/manage-quests'
-import { draftChecklist, draftRevisions, placeOptions, readDraft } from '@/features/manage-quests/web.server'
+import { AssistSaved, DraftEditor } from '@/features/manage-quests'
+import { assistSaves, draftChecklist, draftRevisions, placeOptions, readDraft } from '@/features/manage-quests/web.server'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { inputOwner } from '@/features/operator-accounts/web.server'
 import { readActor, readOperatorRoles } from '@/shared/server/auth'
@@ -20,16 +20,19 @@ export default async function QuestDraftPage({ params }: { params: Promise<{ id:
   const { id } = await params
   const draft = await lookup(id)
   if (draft.state === 'archived') notFound()
-  const [places, blockers, revisions] = await Promise.all([
+  const assisted = draft.origin === 'assist-mcp'
+  const [places, blockers, revisions, saves] = await Promise.all([
     draft.state === 'draft' && canEdit ? placeOptions(draft.areaCode) : [],
     draft.state === 'draft' ? draftChecklist(actor.accountId, draft.id) : [],
     draftRevisions(draft.id),
+    assisted ? assistSaves([draft.id]) : undefined,
   ])
   const owner = await inputOwner(actor.accountId)
   return <section className="sheet operator-sheet">
     <nav aria-label="운영 경로"><Link href="/admin/quests">코스 관리</Link></nav>
     <h1>{draft.title}</h1>
-    <p>{[draft.areaCode, draft.origin && '출처 ' + origins[draft.origin] + (draft.originClient ? ` · ${draft.originClient}` : '')].filter(Boolean).join(' · ')}</p>
+    <p>{[draft.areaCode, draft.origin && '출처 ' + origins[draft.origin]].filter(Boolean).join(' · ')}</p>
+    {assisted && <AssistSaved client={draft.originClient} save={saves?.get(draft.id) ?? null} draft={draft.state === 'draft'} />}
     {draft.state === 'draft' && (blockers.length ? <div role="status" className="state failed">
       <h2>{`보완할 것 ${blockers.length}개`}</h2>
       <ul>{blockers.map((blocker, index) => <li key={index}>{(blocker.mission ? `미션 ${blocker.mission}: ` : '') + blocker.reason}</li>)}</ul>
@@ -43,7 +46,7 @@ export default async function QuestDraftPage({ params }: { params: Promise<{ id:
         <span>{`판본 ${row.revision} · ${states[row.state]} · 미션 ${row.missions}개`}</span>
         <p>{row.title}</p>
         <time dateTime={row.updatedAt}>{when.format(new Date(row.updatedAt))}</time>
-        <div>{`담당 ${row.actorName ?? row.actorId}`}</div>
+        <div>{`담당 ${row.actorName ?? row.actorId}` + (assisted && row.revision === 1 ? ` · AI 앱(${draft.originClient ?? '이름 없음'})이 저장` : '')}</div>
       </li>)}</ol>
     </>}
   </section>

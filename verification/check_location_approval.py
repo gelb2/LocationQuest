@@ -55,6 +55,26 @@ def check_location_approval(request, query, inspect, images, area):
     seen = json.loads(call("GET", "/api/me/places", cookie=cookie)[1])["places"]
     assert len(seen) == 2 and seen[0]["name"] == view["place"] and set(seen[0]) == {"name", "latitude", "longitude"}
     assert json.loads(call("GET", "/api/me/places")[1]) == {"places": []}
+    # The same place finished again under another mission (as when it is in two courses): the map still gets it once, newest first.
+    again = query(f"""WITH source AS (SELECT issue.*, participant.account_id FROM quest_issues issue JOIN program_participations participant
+                        USING (participation_id) WHERE issue_id = '{last}'),
+      program AS (INSERT INTO programs (program_id) VALUES (gen_random_uuid()) RETURNING program_id),
+      course AS (INSERT INTO course_runs (program_id, course_version) SELECT program_id, 1 FROM program RETURNING run_id, program_id),
+      copied AS (INSERT INTO quest_definitions (quest_identity_id, place_id, place_version_id, entrance_id, copy_id, evidence_policy_version, duration_seconds)
+        SELECT quest_identity_id, place_id, place_version_id, entrance_id, copy_id, evidence_policy_version, duration_seconds
+        FROM quest_definitions WHERE definition_id = (SELECT definition_id FROM source) RETURNING definition_id, quest_identity_id),
+      slot AS (INSERT INTO course_slots SELECT run_id, 1, definition_id FROM course, copied RETURNING run_id),
+      joined AS (INSERT INTO program_participations (program_id, account_id) SELECT course.program_id, source.account_id FROM course, source
+        RETURNING participation_id, program_id)
+      INSERT INTO quest_issues (program_id, participation_id, run_id, quest_identity_id, definition_id, published_copy, started_at, deadline_at, state)
+      SELECT joined.program_id, joined.participation_id, slot.run_id, copied.quest_identity_id, copied.definition_id, source.published_copy,
+             clock_timestamp(), clock_timestamp() + interval '5 minutes', 'approved' FROM joined, slot, copied, source
+      RETURNING issue_id, participation_id, run_id, definition_id, program_id""").split("|")
+    regrouped = json.loads(call("GET", "/api/me/places", cookie=cookie)[1])["places"]
+    assert regrouped == seen, (regrouped, seen)
+    query(f"""DELETE FROM quest_issues WHERE issue_id = '{again[0]}'; DELETE FROM program_participations WHERE participation_id = '{again[1]}';
+              DELETE FROM course_slots WHERE run_id = '{again[2]}'; DELETE FROM quest_definitions WHERE definition_id = '{again[3]}';
+              DELETE FROM course_runs WHERE run_id = '{again[2]}'; DELETE FROM programs WHERE program_id = '{again[4]}'""")
     assert query(f"SELECT count(*) FROM test_reward_awards WHERE issue_id = '{last}'") == "1"
     assert "새로 성공한 미션" in call("GET", "/", cookie=cookie)[1]
     base = "/api/runs/" + run + "/quests"
