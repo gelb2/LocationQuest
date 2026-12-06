@@ -8,6 +8,8 @@ import { assembleBridgeSupports, supportSteps } from './bridge-supports.js';
 import { assembleBridges, bridgeSteps } from './bridges.js';
 import { assembleBuildingDetails, buildingDetailSteps } from './building-details.js';
 import { assembleGroundFloors, groundFloorSteps } from './ground-floor.js';
+import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
+import { drain } from './steps.js';
 import { assembleBuildings, assembleFoundations, buildingSteps, foundationSteps } from './buildings.js';
 import { deckClearance } from './deck-clearance.js';
 import { assembleRoads } from './roads.js';
@@ -109,6 +111,11 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
   assembleBuildingDetails(surroundingBuildings, local, replaced, faced);
   shopLights.push(assembleGroundFloors(surroundingBuildings, local, terrainAt, replaced, faced));
+  // Condensers, hoods, guards and window surrounds, drawn around a close camera.
+  const props = makeFacadeProps();
+  scene.add(props.group);
+  lifetime.defer(props.dispose);
+  props.add('region', [0, 0], drain(facadePropSteps(local.structures.buildings, replaced, faced, { ground: terrainAt, built: areaIndex(data.structures.buildings), street: streetIndex(local) })));
   const shops = dusk => shopLights.forEach(light => light(dusk));
   // Only one region has an old town.
   const oldTown = data.structures.buildings.some(({ roof }) => roof === 'hanok') && await import('./hanok.js');
@@ -304,6 +311,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
       planting.update(camera, reduced ? 0 : seconds);
       cover.update(camera);
       detailRange.update(camera, target);
+      props.update(camera);
       sky.follow(camera);
       lighting.follow(camera);
       return reflectionUpdated;
@@ -354,6 +362,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
         },
         group => buildingDetailSteps(group, near, replaced, faced),
         function* (group) { shopLights.push(yield* groundFloorSteps(group, near, terrainAt, replaced, faced)); },
+        function* () { props.add('ring', [0, 0], yield* facadePropSteps(near.structures.buildings, replaced, faced, { ground: terrainAt, built: areaIndex(own.structures.buildings), street: streetIndex(near) })); },
         function* (group) {
           const more = yield* streetObjectSteps(group, nearStreet, roadAt, mats, [], () => false);
           more.light(lampsOn);

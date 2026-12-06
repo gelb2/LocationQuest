@@ -29,6 +29,14 @@ test('a shot stands in the open, sees its place and has the sun to the upper lef
   }
 });
 
+test('looking over a river at dusk the sun stands 10° left of the look, and elsewhere at least 20°', () => {
+  const river = { ...street, topAt: () => -Infinity, wet: (x, z) => z > 10 }, eye = [0, 7, 0], place = [0, 5, 60];
+  const offAxis = sun => (Math.atan2(place[2] - eye[2], place[0] - eye[0]) - Math.atan2(sun.position[2], sun.position[0])) * 180 / Math.PI;
+  assert.ok(Math.abs(offAxis(lightShot(river, 'dusk', eye, place).sun) - 10) < .01);
+  for (const time of ['dawn', 'day']) assert.ok(offAxis(lightShot(river, time, eye, place).sun) >= 20, time);
+  assert.ok(offAxis(lightShot({ ...river, wet: () => false }, 'dusk', eye, place).sun) >= 20);
+});
+
 test('the flight to a place starts above the neighbourhood and any touch ends it at the shot', () => {
   const open = reduced => {
     const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
