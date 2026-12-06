@@ -117,7 +117,7 @@ npm test
 
 macOS Chrome 세로 창에서 2D와 3D를 열었다. 시장에서 교량과 공원으로 이동하고, 지도 전환으로 목적지와 조명이 유지되는 것을 확인했다. 3D 근접 시점에서 교량 메시와 수면 반사를 확인했다. 지도 조작·물결·이동은 브라우저에서 처리한다. 지도에는 DB·LLM 연결이나 타이머 쓰기가 없다.
 
-2D는 헤비멕 시리즈 원본, 3D는 OPEN CRAB 원본을 제품 채택의 품질 하한으로 적용한다. 참조 화면과 직접 비교했을 때 2D의 지형과 오브젝트 미술, 3D의 표면 마모와 자연물·물결에는 차이가 있다. 수정한 압축 빌드에서 두 모드를 열고 보행교까지 이동했다. Chrome에서 2D 경사 구간과 3D 상판 위 인물, 물결과 제방 표시를 가까운 시점에서 확인했다. iOS와 Android 실기기 처리 비용과 현장 동선은 별도 검증 범위다. [그래픽 렌더링 정본](../design/GRAPHICS-RENDERING-CANON.md) · [OPEN CRAB 원본](https://open-crab-canyon.vercel.app/) · [헤비멕 시리즈 조사](../PROJECT-REVIEW.md)
+2D는 헤비멕 시리즈 원본, 3D는 OPEN CRAB 원본을 제품 채택의 품질 하한으로 적용한다. 참조 화면과 직접 비교했을 때 2D의 지형과 오브젝트 미술, 3D의 표면 마모와 자연물·물결에는 차이가 있다. 수정한 압축 빌드에서 두 모드를 열고 보행교까지 이동했다. Chrome에서 2D 경사 구간과 3D 상판 위 인물, 물결과 제방 표시를 가까운 시점에서 확인했다. iOS와 Android 실기기 처리 비용과 현장 동선은 별도 검증 범위다. [그래픽 렌더링 정본](../design/GRAPHICS-RENDERING-CANON.md) · [OPEN CRAB 원본](https://open-crab-canyon.vercel.app/) · [헤비멕 시리즈 조사](../records/PROJECT-REVIEW-20261202.md)
 
 
 ## 실제 지형의 표면층
