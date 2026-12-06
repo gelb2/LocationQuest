@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import type { LocationAnswer } from '@/entities/account/contract'
 import { LocationQuestion } from '@/entities/account/location-question'
-import { approvalRadius, metersBetween, type Spot } from '@/entities/quest/distance'
+import { approvalRadius, distanceLabel, metersBetween, type Spot } from '@/entities/quest/distance'
 import { followPosition, positionNow } from '@/entities/quest/position'
 import { cameraProblem, openBackCamera, photoFrom } from '@/entities/evidence/camera'
 import type { CaptureView, SubmissionReceipt } from '@/entities/evidence/contract'
@@ -22,7 +22,7 @@ const captureMinutes = 2
 function approach(coords: GeolocationCoordinates, spot: Spot) {
   if (coords.accuracy > widestError) return `위치 오차가 약 ${Math.round(coords.accuracy)}m입니다. 하늘이 보이는 곳에서 잠시 기다리세요.`
   const distance = metersBetween(coords, spot)
-  return distance <= approvalRadius ? '촬영 지점 안입니다.' : `촬영 지점까지 약 ${Math.round(distance).toLocaleString('ko-KR')}m`
+  return distance <= approvalRadius ? '촬영 지점 안입니다.' : `촬영 지점까지 약 ${distanceLabel(distance)}`
 }
 
 /** How long a refusal that ends the capture stays on screen before the page shows the mission's new state. */
@@ -108,7 +108,7 @@ export function CaptureAndSubmit({ issueId, spot, action, answer: saved, untimed
     }
     const distance = metersBetween(coords, spot)
     setPlace(distance <= approvalRadius ? '촬영 지점 안에서 찍었습니다.'
-      : `촬영 지점까지 약 ${Math.round(distance).toLocaleString('ko-KR')}m입니다. ${approvalRadius}m 안에서 찍으면 바로 확인됩니다.`)
+      : `촬영 지점까지 약 ${distanceLabel(distance)}입니다. ${approvalRadius}m 안에서 찍으면 바로 확인됩니다.`)
   }
 
   function closeCamera() {

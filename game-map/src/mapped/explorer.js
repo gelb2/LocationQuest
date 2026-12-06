@@ -29,6 +29,8 @@ function showCredit(foot) {
   notice.className='geo-credit';
   notice.textContent='produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved';
   panel.append(notice);
+  // Every source with its license, and the software, on the game's licenses page.
+  const all=document.createElement('a');all.className='attribution';all.textContent='오픈소스·지도 자료 라이선스';all.href='/licenses';panel.append(all);
 }
 
 export function startMappedExplorer(configuration) {
