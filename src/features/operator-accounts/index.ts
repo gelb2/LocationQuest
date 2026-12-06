@@ -1,6 +1,4 @@
-export { EnrollmentForm } from './ui/EnrollmentForm'
 export { NewOperatorForm } from './ui/NewOperatorForm'
-export { OperatorCodeForm } from './ui/OperatorCodeForm'
 export { OperatorLoginForm } from './ui/OperatorLoginForm'
 export { RoleForm } from './ui/RoleForm'
 export { OperatorConnections } from './ui/OperatorConnections'
