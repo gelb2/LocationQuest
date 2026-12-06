@@ -1,3 +1,4 @@
+import { forgetInput, keepInput, keptKey, readKept } from '@/shared/ui/kept-input'
 import { signInAgainIfNeeded } from '@/shared/ui/operator-sign-in'
 import { answerOf } from '@/shared/ui/request-problem'
 
@@ -10,11 +11,31 @@ export const usualReason: Record<Decision, string> = {
   failed: '다른 장소의 사진입니다.',
 }
 
-/** Told while the sign-in opens: pressing again cannot save until the authenticator code is entered again. */
-export const signingIn = '인증 앱 확인이 끝났습니다. 로그인 화면으로 이동합니다.'
+/** Told while the sign-in opens: the operator's 12-hour sign-in ended, or was closed, so pressing again cannot save. */
+export const signingIn = '로그인이 끝났습니다. 로그인 화면으로 이동합니다.'
 
-/** The sign-in page is already opening; it comes back to this screen after the code (OPERATOR-SECURITY-CANON.md#최고관리자-계정). */
+/** The sign-in page is already opening; it comes back to this screen after the password (OPERATOR-SECURITY-CANON.md#최고관리자-계정). */
 export class SigningInAgain extends Error {}
+
+type Typed = { decision: Decision; reason: string }
+
+/**
+ * What the operator typed before the sign-in opened, kept in this tab under the operator's account, the photo, its version and the form.
+ * A new sign-in has a new session, so the account (not the session, as for place and course drafts) brings it back to the same person;
+ * another account signing in here does not see it, and the sign-out button clears it. [UI](../../../../design/UI-CANON.md#화면-배치)
+ */
+const typedKey = (owner: string, photo: { id: string; version: number }, form: string) => keptKey(owner, 'review:' + photo.id, String(photo.version), form)
+
+export function keepTyped(owner: string, photo: { id: string; version: number }, form: string, typed: Typed) {
+  keepInput(typedKey(owner, photo, form), typed)
+}
+
+/** The typed decision and reason, once: reading it forgets it, and a failed save keeps it again. */
+export function takeTyped(owner: string, photo: { id: string; version: number }, form: string) {
+  const key = typedKey(owner, photo, form), kept = readKept<Typed>(key)
+  forgetInput(key)
+  return kept?.value
+}
 
 /** Resolves to false when someone else decided first. */
 export async function saveDecision(photo: { id: string; version: number }, decision: Decision, reason = usualReason[decision]) {
