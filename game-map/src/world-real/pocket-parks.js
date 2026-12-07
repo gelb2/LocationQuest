@@ -18,7 +18,8 @@ const levels = ['#2f7fd1', '#3f9c4a', '#e7b62f', '#cf3f36'];
 export function pocketPlans(data) {
   const { street, structures, surface, manifest, mobility } = data;
   const taken = areaIndex([...structures.buildings, ...street.roadSurfaces, ...surface.water]), ways = [...street.roadSurfaces, ...mobility.roads].flatMap(way => way.ring);
-  return shotsIn(manifest).filter(({ kind, thing }) => kind === '공원' && thing).map(({ name, thing, point: [x, z] }) => {
+  // A park whose thing has no model yet (a splash pad, exercise machines, a fountain) is left as it stands, as a place with no thing named.
+  return shotsIn(manifest).filter(({ kind, thing }) => kind === '공원' && (Object.hasOwn(things, thing) || thing === '농구장')).map(({ name, thing, point: [x, z] }) => {
     const court = thing === '농구장' && surface.green.find(shape => shape.role === 'pitch' && containsPoint({ ...shape, holes: [] }, [x, z]) || Math.hypot(shape.point[0] - x, shape.point[1] - z) < 25 && shape.role === 'pitch');
     if (court) {
       // The spot lies at one end of the recorded court. The hoop stands at the other.

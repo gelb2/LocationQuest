@@ -18,7 +18,9 @@ test('every region records its raw files, commands and the scene they made', () 
     assert.equal(entry.manifest, hash(manifest), id + ' manifest');
     assert.equal(entry.revision, JSON.parse(manifest).revision, id);
     assert.deepEqual(entry.layers, Object.fromEntries(Object.entries(layers).map(([name, layer]) => [name, layer.sha256])), id);
-    assert.ok(entry.commands.some(command => command.includes(`build_scene.py --catalog geodata/${id}.json`)), id);
+    // A region is built from the raw files, or cut from the city's tiles (the region skill's 2-A) with nothing raw of its own.
+    if (entry.cut === 'tiles') assert.ok(entry.commands.some(command => command.includes(`regions_from_tiles.mjs ${id}`)) && !Object.keys(entry.raw).length, id);
+    else assert.ok(entry.commands.some(command => command.includes(`build_scene.py --catalog geodata/${id}.json`)), id);
     // The surroundings fetched after the region opens belong to this same scene.
     const ring = new URL(`../public/rings/${id}/manifest.json`, import.meta.url);
     if (existsSync(ring)) assert.equal(entry.ring, hash(readFileSync(ring)), id + ' surroundings');
