@@ -4,7 +4,8 @@
 // The region's box holds the course's places and 200 m around them, its frame is the box's middle in EPSG:5186 as every region's,
 // and its layers hold the tiles' features that lie wholly within the box and 800 m around it (less where a layer would pass 1.9 MB),
 // moved into that frame (lamps and signals within 330 m).
-// Its places are named parks, bridges and buildings of the tiles inside the box. It is added to geodata/regions.json and to the tiles' list.
+// Its places are named parks, bridges and buildings of the tiles inside the box. It is added to geodata/regions.json and to the tiles' list,
+// and geodata/builds.json records the command and the hashes of what it made (the build record test reads them).
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { epsg5186 } from '../../src/mapped/tile-index.js';
@@ -172,6 +173,17 @@ const python = value => Array.isArray(value) ? '[' + value.map(python).join(', '
   : value && typeof value === 'object' ? '{' + Object.entries(value).map(([key, item]) => JSON.stringify(key) + ': ' + python(item)).join(', ') + '}' : JSON.stringify(value);
 writeFileSync(map + 'geodata/regions.json', '[\n' + regions.map(item => '  ' + python(item)).join(',\n') + '\n]\n');
 writeFileSync(tilesDir + 'index.json', JSON.stringify(index));
+// The record lists the regions in the order of regions.json; a region cut from the tiles has no raw files of its own.
+const builds = JSON.parse(readFileSync(map + 'geodata/builds.json')), day = new Date().toLocaleDateString('sv', { timeZone: 'Asia/Seoul' });
+const recorded = { ...builds.regions };
+for (const { region } of made) {
+  const manifestBytes = readFileSync(map + 'public/data/' + region.id + '/manifest.json'), manifest = JSON.parse(manifestBytes);
+  recorded[region.id] = { collected: day, cut: 'tiles', raw: {}, commands: ['node game-map/tools/geography/regions_from_tiles.mjs ' + region.id], bbox: region.bbox,
+    catalog: sha(readFileSync(map + 'geodata/' + region.id + '.json')), manifest: sha(manifestBytes), revision: manifest.revision,
+    layers: Object.fromEntries(Object.entries(manifest.layers).map(([name, layer]) => [name, layer.sha256])), ring: sha(readFileSync(map + 'public/rings/' + region.id + '/manifest.json')) };
+}
+builds.regions = Object.fromEntries(regions.map(({ id }) => [id, recorded[id]]).filter(([, entry]) => entry));
+writeFileSync(map + 'geodata/builds.json', JSON.stringify(builds, null, 1) + '\n');
 for (const { region, counts, landmarks, bytes, largest, reach } of made) console.log(region.id, region.title, JSON.stringify(region.bbox), 'reach', reach, 'roads', counts.roads, 'buildings', counts.buildings, 'places', landmarks.join('/'), Math.round(bytes / 1024) + 'KB', 'largest', Math.round(largest / 1024) + 'KB');
 
 // The names over the tiles (areas.json): a cell whose middle lies in one of these regions' boxes takes the region's title,

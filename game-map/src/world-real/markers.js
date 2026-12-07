@@ -1,6 +1,11 @@
+// 정본: [지도 조작](../../../design/GRAPHICS-RENDERING-CANON.md#지도-조작)
 import * as THREE from 'three';
 
-export function makeMarkers(stage, landmarks, select) {
+// A finger that lands on a mark still moves the map: the marks take no touches, and a tap on the map picks the mark under it.
+// A touch that began on a mark used to go to the mark, and the browser took it over, so the map stood still under the finger.
+const tapSlop = 8, tapTime = 600;
+
+export function makeMarkers(stage, landmarks, select, canvas = stage.querySelector('canvas')) {
   const overlay=document.createElement('div');
   overlay.className='map-markers';
   overlay.setAttribute('aria-hidden','true');
@@ -10,12 +15,35 @@ export function makeMarkers(stage, landmarks, select) {
     marker.type='button';marker.className='real-marker';marker.tabIndex=-1;
     marker.setAttribute('aria-label',item.title);
     const label=document.createElement('span');label.textContent=item.title;marker.append(label);
-    marker.addEventListener('click',()=>select(index));
     overlay.append(marker);
     if(item.live)marker.classList.add('self');
     if(item.done)marker.classList.add('done');
     return {id:item.id,marker,item};
   });
+  /** The mark whose square holds the point, nearest its middle; the chosen one stands above the rest. */
+  const pick=(x,y)=>{
+    let best,distance=Infinity;
+    items.forEach(({marker},index)=>{
+      if(marker.hidden)return;
+      const box=marker.getBoundingClientRect();
+      if(x<box.left||x>box.right||y<box.top||y>box.bottom)return;
+      const away=Math.hypot(x-(box.left+box.right)/2,y-(box.top+box.bottom)/2)-(marker.classList.contains('chosen')?box.width:0);
+      if(away<distance)[best,distance]=[index,away];
+    });
+    return best;
+  };
+  let down;
+  const press=event=>{down=event.isPrimary&&event.button===0?{id:event.pointerId,x:event.clientX,y:event.clientY,at:performance.now()}:undefined;};
+  const release=event=>{
+    const start=down;down=undefined;
+    if(!start||start.id!==event.pointerId||Math.hypot(event.clientX-start.x,event.clientY-start.y)>tapSlop||performance.now()-start.at>tapTime)return;
+    const index=pick(event.clientX,event.clientY);
+    if(index!==undefined)select(index);
+  };
+  const drop=()=>{down=undefined;};
+  canvas?.addEventListener('pointerdown',press);
+  canvas?.addEventListener('pointerup',release);
+  canvas?.addEventListener('pointercancel',drop);
   const projected=new THREE.Vector3();
   return {
     draw(camera,active,near){
@@ -33,6 +61,11 @@ export function makeMarkers(stage, landmarks, select) {
         item.marker.style.top=(1-projected.y)*halfHeight+'px';
       }
     },
-    dispose(){overlay.remove();},
+    dispose(){
+      canvas?.removeEventListener('pointerdown',press);
+      canvas?.removeEventListener('pointerup',release);
+      canvas?.removeEventListener('pointercancel',drop);
+      overlay.remove();
+    },
   };
 }

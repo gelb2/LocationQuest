@@ -144,7 +144,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     lifetime.defer(route.dispose);
     const beacon = makeBeacon(world.scene, world.roadAt);
     lifetime.defer(beacon.dispose);
-    let markers = makeMarkers(stage, data.places.landmarks, select);
+    let markers = makeMarkers(stage, data.places.landmarks, select, renderer.domElement);
     lifetime.defer(() => markers.dispose());
     // The surroundings are built in what is left of each frame, and not while the eye comes down to a place.
     let closed = false, growing = true;
@@ -252,7 +252,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         markers.dispose();
         world.places(places);
         for (const place of places) if (place.point) place.baseY = ground(...place.point);
-        markers = makeMarkers(stage, places, select);
+        markers = makeMarkers(stage, places, select, renderer.domElement);
         active = undefined;
         close = undefined;
         beacon.hide();
