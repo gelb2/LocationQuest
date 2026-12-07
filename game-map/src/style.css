@@ -75,8 +75,8 @@ summary{min-height:44px;padding-block:10px;font-size:.875rem;color:var(--muted)}
 .modes button { min-height:52px }
 .tools button { min-width:48px;min-height:52px }
 .real-pixel { image-rendering:pixelated }
-.map-markers { position:absolute;inset:0;pointer-events:none }
-.real-marker { position:absolute;transform:translate(-50%,-50%);min-width:48px;min-height:48px;background:transparent;border:0;pointer-events:auto;display:grid;place-items:center }
+.map-markers { position:absolute;inset:0;pointer-events:none;touch-action:none }
+.real-marker { position:absolute;transform:translate(-50%,-50%);min-width:48px;min-height:48px;background:transparent;border:0;pointer-events:none;display:grid;place-items:center }
 .real-marker::before { content:"";width:16px;height:16px;background:#f3ecd9;border:3px solid #172c31;transform:rotate(45deg) }
 .real-marker span { display:none;position:absolute;left:50%;bottom:40px;transform:translateX(-50%);width:max-content;max-width:12rem;word-break:keep-all;padding:3px 7px;background:var(--ink);color:var(--paper);font-size:.75rem;border-left:3px solid var(--current) }
 .real-marker.chosen::before { background:var(--current);width:22px;height:22px }
