@@ -48,7 +48,7 @@
 ### LOD: 일부
 
 - 나무: 82m 안은 줄기·가지·잎 모형, 밖은 세 높이에서 찍은 그림 한 장(인스턴스). [vegetation.js:115](../game-map/src/world-real/vegetation.js) `reach = 82`
-- 작은 부품: 건물 장식, 1층 상가, 간판, 가로등, 표지 등은 14m 칸으로 잘라 눈 320m 안의 칸만 보인다. [detail-range.js:64](../game-map/src/world-real/detail-range.js)
+- 작은 부품: 건물 장식, 1층 상가, 간판, 가로등, 표지 등은 120m 칸으로 잘라 눈 320m 안의 칸만 보인다. [detail-range.js:4](../game-map/src/world-real/detail-range.js) `cell = 120` · [detail-range.js:64](../game-map/src/world-real/detail-range.js)
 - 가까운 세부는 눈 330m 안의 240m 사각형만 짓는다. [tile-world.js:591](../game-map/src/world-real/tile-world.js)
 - 차는 110m 밖에서 바퀴·등·거울 없는 모형이다. [car-model.js:54](../game-map/src/world-real/car-model.js) 전봇대는 120~400m에서 단순 모형이다. [street-fixtures.js:161](../game-map/src/world-real/street-fixtures.js)
 - 평면도는 눈 200m 안 조각에서 두 배 고운 판을 쓴다. [tile-world.js:70](../game-map/src/world-real/tile-world.js)
@@ -65,7 +65,7 @@
 - 직접 만든 것
   - 카메라가 멈춘 뒤 시야(사방 30m 넓힌 상자)에 든 조각과 사각형의 세부만 짓는다. [tile-world.js:607](../game-map/src/world-real/tile-world.js) `inView()`
   - 강 거울은 거울을 읽는 강의 120m 칸이 시야에 들 때만 그린다. 광주종합터미널 지상에서 그리기 명령이 441 → 332회, 삼각형이 109만 → 77만 개가 됐다. [tile-world.js:921](../game-map/src/world-real/tile-world.js) · [water-cells.js](../game-map/src/world-real/water-cells.js)
-  - 작은 부품은 14m 칸으로 잘라 칸마다 경계 상자를 가지므로 기본 컬링이 칸 단위로 뺀다. [detail-range.js](../game-map/src/world-real/detail-range.js)
+  - 작은 부품은 120m 칸으로 잘라 칸마다 경계 상자를 가지므로 기본 컬링이 칸 단위로 뺀다. [detail-range.js](../game-map/src/world-real/detail-range.js)
 - 하지 않는 것: 인스턴스 하나하나의 컬링, 건물에 가려진 물체를 빼는 가림 컬링.
 - 잰 값(2026-12-05): 모든 메시를 150m 칸으로 나누자 삼각형은 40.8만으로 줄었지만 그리기 명령이 223회로 늘어 3.4~4.1ms로 느려졌다. [지도 렌더링 경과 기록](MAP-RENDERING-HISTORY-20261207.md#2026-12-05-이전-실험)
 
