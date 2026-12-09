@@ -1,0 +1,4 @@
+interface:
+  display_name: "LocationQuest 기술 문서"
+  short_description: "LocationQuest 정본·ADR·설계·운영 절차·장애 분석 문서의 틀, 숫자 근거, 용어, 그림, 독자 시험"
+  default_prompt: "Use $write-locationquest-techdoc with $write-locationquest-text to write, restructure, or review the requested LocationQuest technical document."
