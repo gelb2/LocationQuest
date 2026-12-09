@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocationQuest 기술 브리핑</title>
+<meta name="claude:search" content="위치 기반 사진 미션 게임 LocationQuest를 어떻게 만들었는지 정리한 기술 브리핑 문서입니다. 공공 원천 자료, 3D 지도를 조각으로 나눈 이유와 브라우저 동작, 메쉬·텍스처 절차, 에이전트 구성과 배포 흐름, 기획 결정과 최소 기준선을 장별로 읽습니다. 흰 바탕에 표가 많은 기술 보고서 형식입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 기술 보고서, 차분하고 정확하게
+   IDEA: 도면집의 판(plate): 결론 표 다음에 장별 본문
+   PICTURE: 원천에서 화면까지의 흐름 한 줄 그림
+   COLOUR and TYPE: 흰 바탕, 먹 #10131a, 카민 #c1121f, 프러시안 #0b4f8a / Literata + Noto Sans KR
+   LAYOUT: 머리 → 핵심 숫자 → 흐름 그림 → 장 목록 → 장별 본문 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8e9ec);--mute:light-dark(#5a6070,#9aa1ad);--line:light-dark(#d9dce2,#2a2f38);--red:light-dark(#c1121f,#ff6b6b);--blue:light-dark(#0b4f8a,#7fb6ea);--panel:light-dark(#f5f6f8,#161a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,h3,h4{font-family:Literata,"Noto Sans KR",serif;font-weight:600;line-height:1.2;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px);margin:0 0 12px}
+.lede{font-size:18px;max-width:760px;color:var(--ink)}
+.meta{color:var(--mute);font-size:14px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:28px}
+.nums div{background:var(--bg);padding:14px 16px}
+.nums b{display:block;font-family:Literata,serif;font-size:clamp(22px,3vw,30px);color:var(--blue);white-space:nowrap}
+.nums span{font-size:13px;color:var(--mute)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin-top:28px;border-top:3px solid var(--ink)}
+.flow div{flex:1 1 170px;padding:14px 16px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);position:relative}
+.flow div:last-child{border-right:0}
+.flow em{font-style:normal;font-size:12px;color:var(--red);font-weight:600}
+.flow strong{display:block;font-family:Literata,serif;font-size:18px;margin:2px 0 4px}
+.flow p{margin:0;font-size:14px;color:var(--mute);line-height:1.5}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;min-height:40px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--blue);color:var(--blue);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+.part{border-top:3px solid var(--ink)}
+.part>.wrap>h2{font-size:clamp(26px,3.6vw,36px);margin:0 0 6px}
+.part .tag{font-size:13px;color:var(--red);font-weight:600}
+.part h3{font-size:24px;margin:40px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+.part h4{font-size:19px;margin:28px 0 8px}
+.part h5{font-size:16px;margin:22px 0 6px}
+.part p,.part li{max-width:820px}
+.part a{color:var(--blue)}
+.ref{color:var(--blue);border-bottom:1px dotted var(--blue)}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--panel);padding:12px;border-radius:4px;font-size:13px}
+pre code{background:none;padding:0}
+.tbl{overflow-x:auto;margin:14px 0 20px}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px;vertical-align:bottom}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+blockquote{margin:14px 0;padding:6px 16px;border-left:3px solid var(--red);color:var(--mute)}
+.loading{color:var(--mute)}
+.flowfig{margin:18px 0 28px}.flowscroll{overflow-x:auto;border:1px solid var(--line);padding:8px;background:var(--bg)}.flowfig figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:820px}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 7px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<p class="meta">2026-12-09 · 기준 커밋 develop 9f5c65e8 · 운영 주소는 12-07부터 일시 정지</p>
+<h1>LocationQuest 기술 브리핑</h1>
+<p class="lede">경기도 광주시의 실제 장소를 걸으며 사진 미션을 하는 모바일 웹입니다. 공공 원천 자료로 광주시 전체를 960m 조각 556개로 나눈 3D 지도를 브라우저에서 실시간으로 그립니다. Claude Code 조정 세션 하나가 담당 에이전트 넷과 Codex를 동시에 돌려 엿새 만에 만들었습니다. 블렌더 렌더링이 아니라 Three.js 실시간 렌더링입니다.</p>
+<div class="nums">
+<div><b>6일</b><span>12-02 요구 → 12-07 운영</span></div>
+<div><b>911</b><span>커밋(병합 포함)</span></div>
+<div><b>41,308줄</b><span>제품 코드, 시험·생성 파일 제외(3D 11,078줄)</span></div>
+<div><b>49 · 92 · 73</b><span>화면 · API · DB 표</span></div>
+<div><b>245,412동</b><span>원천 건물(광주시 58,364동)</span></div>
+<div><b>556조각</b><span>3D 지도, 한 변 960m</span></div>
+<div><b>30 · 232</b><span>코스 · 미션</span></div>
+<div><b>29 · 232</b><span>근접 구역 · 촬영 지점</span></div>
+</div>
+<div class="flow" aria-label="원천에서 화면까지">
+<div><em>1 원천</em><strong>공공 자료</strong><p>GIS 건물, 상가, 정류장, OSM 길·강·나무, 위성 고도</p></div>
+<div><em>2 빌드</em><strong>파이썬 조각 빌드</strong><p>960m 격자로 자르고 층 7개로 나눠 저장</p></div>
+<div><em>3 전달</em><strong>조각 556개</strong><p>정적 파일, 조각 층 최대 587KB</p></div>
+<div><em>4 브라우저</em><strong>Three.js 스트리밍</strong><p>둘레 820m만 받고 1,500m 밖은 내림, 칸 16개 재사용</p></div>
+<div><em>5 근접</em><strong>촬영 지점 장면</strong><p>미션을 열면 3.4초에 걸쳐 촬영 지점까지 내려감</p></div>
+</div>
+</div></header>
+<nav class="scroll" id="toc" aria-label="장 목록"></nav>
+<main id="parts"><p class="band loading">본문을 불러오는 중입니다.</p></main>
+<footer class="band"><div class="wrap">각 장은 저장소의 코드·정본·기록·git log를 근거로 담당 에이전트가 썼고, 근거를 찾지 못한 항목은 본문에 "기록 없음"으로 적었습니다.</div></footer>
+<!--MD-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+{
+const parts=__PARTS__;
+const slug=(t,i)=>'s-'+i;
+const main=document.getElementById('parts'),toc=document.getElementById('toc');
+if(!window.marked){main.innerHTML='<p class="band">본문 표시 도구를 불러오지 못했습니다. 새로고침해 주세요.</p>';}
+else{
+ marked.use({walkTokens(t){if(t.type==='heading')t.depth=Math.min(t.depth+1,6)}});
+ let html='',nav='',n=0;
+ for(const p of parts){
+  const md=document.getElementById(p.src).textContent;
+  if(!md.trim())continue;
+  const box=document.createElement('div');box.innerHTML=marked.parse(md);
+  box.querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(!/^https?:/.test(h)){const s=document.createElement('span');s.className='ref';s.textContent=a.textContent;a.replaceWith(s)}else{a.target='_blank';a.rel='noopener'}});
+  box.querySelectorAll('table').forEach(t=>{const w=document.createElement('div');w.className='tbl';t.replaceWith(w);w.appendChild(t)});
+  const h2=box.querySelector('h2');const title=h2?h2.textContent.replace(/\s*\((graphics|cms|product|server|조정자)[^)]*\)\s*$/,'').replace(/^(\d+(-\d+)?장|별첨)[.:]?\s*/,''):p.id;
+  if(h2){h2.id=p.id;h2.textContent=title;h2.insertAdjacentHTML('beforebegin','<p class="tag">'+p.tag+'</p>')}
+  box.querySelectorAll('h3').forEach(h=>{h.id=slug(h.textContent,n++)});
+  nav+='<a href="#'+p.id+'">'+p.tag+' '+title.replace(/^LocationQuest\s*/,'').slice(0,26)+'</a>';
+  html+='<section class="part band"><div class="wrap">'+box.innerHTML+'</div></section>';
+ }
+ main.innerHTML=html;toc.innerHTML=nav;
+}
+}
+</script>
+</body>
+</html>
