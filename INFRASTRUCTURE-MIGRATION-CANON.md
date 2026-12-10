@@ -123,6 +123,12 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 - 이전 코드와 함께 도는 순방향 변경만 넣는다. 기존 행을 지우거나 고치는 문장(`DELETE`·`UPDATE`·`TRUNCATE`, 행을 옮기는 `DO` 블록)이 있으면 파일 머리 주석에 바뀔 행의 조건과 이유를 적는다. 릴리스는 묻지 않고 적용한다. 대신 적용 명령의 시험 실행 줄(파일마다 바꾼 행 수)이 릴리스 출력에 남고, 조정자는 그 수를 주석의 조건과 비교한다. [운영 DB 변경 적용](.agents/skills/apply-locationquest-migration/SKILL.md) 적용한 파일은 고치지 않는다.
 - 실행 역할에 줄 권한은 `db/runtime-grants.sql`에 더한다. `SECURITY DEFINER` 함수는 `SET search_path`를 두고 `PUBLIC` 실행 권한을 거둔다.
 
+### 사이트 접근 암호의 저장과 전달
+
+마이그레이션은 사용자 지정 초기값의 scrypt 해시와 첫 판본을 저장한다. 웹 서버는 `LOCATIONQUEST_OFFER_KEY`를 용도별로 나눠 승인 쿠키에 서명하고 접속 주소를 해시한다. 사진 검사기 DB 역할에는 접근 암호 관련 권한을 주지 않는다. 프록시는 서명이 맞는 쿠키를 받은 뒤 판본을 확인한다. 서버 프로세스당 최대 30초 동안 조회한 판본을 쓰며, 만료된 뒤 DB 조회에 실패하면 접근을 막는다. 접속 주소는 Vercel이 붙인 헤더에서 읽는다. [Vercel 요청 헤더](https://vercel.com/docs/headers/request-headers) · [접근 암호 규칙](OPERATOR-SECURITY-CANON.md#사이트-접근-암호)
+
+프록시는 인증 뒤에 방문자 첫 화면으로의 주소 전환과 지도 파일 전달을 허용한다. 보호된 응답에는 브라우저와 공유 캐시 모두에 저장 금지 지시를 보낸다. 방문자 첫 화면의 서버 내부 재생성 캐시는 기존 주기를 쓴다.
+
 ### 드리즐과 이전 도구
 
 | 항목 | 이전 도구 | 드리즐 |
@@ -138,16 +144,18 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 **게임 지도 자료는 앱과 같은 Vercel 정적 배포에 둔다.** 같은 출처라 CORS·CSP·로그인 보호가 앱과 같고, 지도 코드와 자료 판본이 한 배포로 함께 바뀐다. 따로 저장소를 두지 않는다. **지도 자료와 원천 파일은 DB에 넣지 않는다.** 2026-12-05 운영 DB는 13MB(표 44개, 장소 193곳)이고 Neon 무료 한도는 1GB다. 광주시 전체 조각만으로 원본 116MB다. 자료의 내용과 형식은 [지형 데이터 정본](design/TERRAIN-DATA-CANON.md)이 정하고, 이 절은 주소·캐시·압축·배포 크기를 정한다.
 
-| 파일 | 주소 | 응답의 `Cache-Control` |
-| --- | --- | --- |
-| 레이어 | `/game-map/<data\|rings\|tiles>/<구역 또는 조각 ID>/<레이어>-<12자리>.json`과 같은 이름에 `.gz`를 붙인 압축본 | `public, max-age=31536000, immutable` |
-| 지도 스크립트 | `/game-map/assets/<이름>-<8자리>.js`, `.css` | 같음 |
-| 위에서 본 먼 땅 | `/game-map/far/<높이·그림·건물 상자>-<12자리>.bin`, `.webp`(2026-12-06 graphics #291) | 같음 |
-| 이름이 고정된 파일 | `index.html`, `manifest.json`, 조각 목록, 먼 땅 목록 `far/ground.json` | Vercel 기본값 `public, max-age=0, must-revalidate`. 열 때마다 ETag로 물어 바뀌지 않았으면 304를 받는다. |
+지도 응답은 접근 암호 확인 뒤에 보내며 `Cache-Control: private, no-store`를 쓴다.
 
-- 12자리는 압축하기 전 내용의 SHA-256 앞 12자리 소문자 16진수다. 레이어 이름은 소문자 영문만, 조각 ID는 소문자·숫자·`_`·`-`만 쓴다. 이름이 내용을 따르지 않는 파일에는 `immutable`을 붙이지 않는다. [응답 헤더](next.config.mjs)
-- 바뀌지 않은 조각은 배포가 바뀌어도 이름이 같아 Vercel 캐시와 휴대폰 캐시가 그대로 쓰인다. 바뀐 조각만 새 이름으로 받는다.
-- 조각마다 고정 이름의 목록을 두지 않고 광주시 조각 목록 하나에 조각별 레이어 이름·해시·크기를 적는다. 휴대폰은 지도를 열 때 그 목록 하나만 다시 묻는다.
+| 파일 | 주소 |
+| --- | --- |
+| 레이어 | `/game-map/<data\|rings\|tiles>/<구역 또는 조각 ID>/<레이어>-<12자리>.json`과 같은 이름에 `.gz`를 붙인 압축본 |
+| 지도 스크립트 | `/game-map/assets/<이름>-<8자리>.js`, `.css` |
+| 위에서 본 먼 땅 | `/game-map/far/<높이·그림·건물 상자>-<12자리>.bin`, `.webp`(2026-12-06 graphics #291) |
+| 이름이 고정된 파일 | `index.html`, `manifest.json`, 조각 목록, 먼 땅 목록 `far/ground.json` |
+
+- 12자리는 압축하기 전 내용의 SHA-256 앞 12자리 소문자 16진수다. 레이어 이름은 소문자 영문만, 조각 ID는 소문자·숫자·`_`·`-`만 쓴다. [응답 헤더](next.config.mjs)
+- 내용이 바뀐 조각은 새 파일 이름을 받는다.
+- 조각마다 고정 이름의 목록을 두지 않고 광주시 조각 목록 하나에 조각별 레이어 이름·해시·크기를 적는다. 휴대폰은 목록에서 현재 조각의 주소를 찾는다.
 - 지도를 연 채 새 배포가 나가면 바뀐 조각의 옛 이름은 404가 된다. 지도는 조각 목록을 다시 받아 새 이름으로 요청한다.
 - Vercel은 JSON을 요청의 `Accept-Encoding`에 따라 gzip이나 br로 압축해 보낸다. 아래 스크립트 한 파일에서 Vercel이 보낸 크기와 미리 만든 gzip 9의 차이는 2% 안쪽이었다.
 - [릴리스 스크립트](.agents/team/release.sh)는 올릴 파일이 `LQ_DEPLOY_LIMIT_MB`(기본 300MB)나 `LQ_DEPLOY_LIMIT_FILES`(기본 15,000개, Vercel CLI의 상한)를 넘으면 main 병합 전에 멈춘다.
@@ -162,7 +170,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 | 광주시 전체 추정(1km² 조각 404개, 건물 81,896채) | 구역 11곳에서 맞춘 식(1km²당 73KB + 건물 한 채당 1.06KB, 구역별 오차 최대 24%)으로 원본 116MB, gzip 27MB, br 20MB. 조각 하나에 레이어 6개면 파일 약 2,400개 |
 | 지금 올리는 양 | 마지막 운영 배포 39MB. 그래픽 작업 폴더(둘레 800m 판) 64.8MB·1,541개, 그중 구역 16.7MB, 둘레 19.9MB, 수집 추출본(`game-map/geodata/source`) 13.9MB |
 
-광주시 전체를 올리면 약 145MB(조각 116MB와 지도 밖 파일 28MB)이고 추출본이 늘면 더 커진다. Vercel CLI는 Hobby에서 100MB, Pro에서 1GB까지 받는다. [Vercel 한도](https://vercel.com/docs/limits) Hobby는 하루 한 번보다 잦은 예약 작업이 있으면 배포를 거절하는데 매시 예약 작업이 있는 배포가 READY이므로 지금 팀은 Pro나 Pro 체험판이다. 요금제 화면은 열지 않았다. 체험판은 14일 뒤 결제 수단이 없으면 Hobby로 돌아간다. [Pro 체험판](https://vercel.com/docs/plans/pro-plan/trials) 정적 파일 요청과 304도 CDN 요청 수에 들어가고 Hobby는 한 달 100만 건까지다. [CDN 사용량](https://vercel.com/docs/manage-cdn-usage) `immutable`이 없으면 다시 여는 휴대폰도 파일마다 304를 받으러 요청한다.
+광주시 전체를 올리면 약 145MB(조각 116MB와 지도 밖 파일 28MB)이고 추출본이 늘면 더 커진다. Vercel CLI는 Hobby에서 100MB, Pro에서 1GB까지 받는다. [Vercel 한도](https://vercel.com/docs/limits) Hobby는 하루 한 번보다 잦은 예약 작업이 있으면 배포를 거절하는데 매시 예약 작업이 있는 배포가 READY이므로 지금 팀은 Pro나 Pro 체험판이다. 요금제 화면은 열지 않았다. 체험판은 14일 뒤 결제 수단이 없으면 Hobby로 돌아간다. [Pro 체험판](https://vercel.com/docs/plans/pro-plan/trials) 정적 파일 요청과 304도 CDN 요청 수에 들어가고 Hobby는 한 달 100만 건까지다. [CDN 사용량](https://vercel.com/docs/manage-cdn-usage)
 
 Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다. DB로 옮기지 않는다.
 
@@ -226,7 +234,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 - **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 예약 실행은 만료 상태 정리·수입·백로그 처리에 사용한다. Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
 - **DB.** 앱의 짧은 요청은 트랜잭션을 지원하는 Neon 풀 연결을 사용한다. 다단계 검사는 같은 트랜잭션 안에서 실행한다. DB가 끊은 연결로 보낸 단일 쿼리는 새 연결로 다시 보낸다. 쓰기 쿼리는 같은 내용을 두 번 받아도 결과가 한 건이어야 한다. 마이그레이션·논리 백업·복원은 직접 연결과 별도 관리 역할을 쓴다. 웹 실행 역할과 사진 검사 역할의 허용·거절 범위는 [운영 DB 권한](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)을 따른다. 로컬과 첫 운영에서 같은 PostgreSQL 메이저 버전을 맞추고 버전 변경은 복원 검사 뒤 채택한다. API와 DB는 선택 가능한 인접 리전에서 실제 왕복 지연을 측정한다. [Neon 연결 풀과 직접 연결](https://neon.com/docs/connect/connection-pooling)
-- **권한 적용.** 전용 데이터베이스에 마이그레이션과 역할 권한을 적용한다. 로컬 통합 시험에서도 웹 실행 계정과 사진 검사 계정으로 각각 접속한다. 사진 검사기는 `LOCATIONQUEST_EVIDENCE_DATABASE_URL`을 사용한다. 사진을 접수하면 응답을 보낸 뒤 검사를 시작한다. 실패한 검사는 매시 한 번 예약 실행이 다시 처리하며 `CRON_SECRET`이 맞는 요청만 받는다. DB 제한 시간은 연결 옵션 대신 실행 역할에 저장해 Neon 풀 연결에서도 적용한다. [DB 권한 적용 SQL](db/runtime-grants.sql)
+- **권한 적용.** 전용 데이터베이스에 마이그레이션과 역할 권한을 적용한다. 로컬 통합 시험에서도 웹 실행 계정과 사진 검사 계정으로 각각 접속한다. 사진 검사기는 `LOCATIONQUEST_EVIDENCE_DATABASE_URL`을 사용한다. 사진을 접수하면 응답을 보낸 뒤 검사를 시작한다. 매시 사진 재검사에는 `CRON_SECRET` 인증을 쓴다. 사이트 접근 암호를 적용하면 이 주소에 브라우저 쿠키 없이 보내는 예약 요청은 401을 받는다. DB 제한 시간은 연결 옵션 대신 실행 역할에 저장해 Neon 풀 연결에서도 적용한다. [DB 권한 적용 SQL](db/runtime-grants.sql)
 - **증빙 사진.** 브라우저가 같은 출처의 웹 서버로 사진을 보내고 서버가 소유권을 확인한 뒤 Vercel Blob 비공개 저장소(싱가포르)에 저장한다. 촬영본은 긴 변 1280px의 JPEG이고 파일당 4 MiB까지 받으므로 Vercel 요청 한도 4.5MB 안에 있다. 같은 경로에 다른 파일을 덮어쓰지 않는다. 더 큰 원본을 받게 되면 브라우저 직접 업로드로 바꾼다. 로컬에서는 `LOCATIONQUEST_LOCAL_FILES` 폴더를 쓴다. 검수 화면은 권한 검사 후 작은 미리보기를 제공한다. 큰 원본을 열람해야 하면 인증된 전송 경로와 Vercel 응답 한도를 함께 검증한다. DB에는 논리 객체 키, 실제 버전 또는 불변 파일 키, 해시와 접근 정책을 기록한다. 저장소 주소나 토큰은 서버가 필요할 때 만든다. 클라우드마다 다른 업로드·열람·삭제는 저장소 연결부에서 처리한다. [Vercel Blob 비공개 저장소](https://vercel.com/docs/vercel-blob/private-storage) · [Vercel 파일 전송 한도](https://vercel.com/docs/errors/function_payload_too_large)
 - **환경과 배포.** 로컬·미리보기·운영은 서로 다른 연결·인증 비밀·저장 범위를 쓴다. 미리보기에는 합성 데이터를 사용한다. 스키마 변경은 버전이 붙은 SQL로 관리하고 Vercel 인스턴스 시작 때마다 실행하지 않는다. 운영 배포 전에 백업과 복원 경로를 확인한다. 배포를 되돌릴 때 직전 앱이 새 스키마를 읽고 쓸 수 있는지도 확인한다. 삭제가 필요한 스키마 정리는 이전 앱의 사용을 끝낸 뒤 실행한다.
 - **이전 가능한 데이터.** 퀘스트 의미 ID, 사용자 내부 ID, 발급·제출 기한, 문구 버전, 파일 기록, 심사·수령은 PostgreSQL에 남긴다. 인증 공급사의 계정은 내부 사용자와 연결한다. PostgreSQL 표준 제약과 트랜잭션을 우선 사용하고 확장은 목록과 버전을 기록한다. PostGIS가 필요해지면 로컬·Neon·Cloud SQL에서 함수와 인덱스 호환을 먼저 검사한다. 작업 큐는 DB의 작업 상태와 재시도 키로 관리하며 실행 환경을 교체해도 같은 일을 두 번 적용하지 않는다. [Neon PostGIS](https://neon.com/docs/extensions/postgis) · [Cloud SQL 지원 확장](https://docs.cloud.google.com/sql/docs/postgres/extensions)
@@ -436,9 +444,9 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 
 ### 방문자 첫 화면
 
-**세션 쿠키가 없는 방문자가 웹 주소의 `/`를 열면 미리 만든 화면을 보낸다.** 2026-12-05 product가 요청했다. 방문자 첫 화면은 요청마다 약 3ms를 그렸고 300명이 한꺼번에 열면 마지막 응답까지 0.75~0.8초였다. [프록시](src/proxy.ts)가 요청에 배포 ID를 표시로 붙이고 [`next.config.mjs`](next.config.mjs)가 표시된 요청을 `/visitor/<배포 ID>`로 바꾼다. 로컬 서버는 배포 ID 대신 시작할 때 만든 값을 쓰므로, 다시 띄운 서버가 앞서 다른 DB로 만든 화면을 보내지 않는다. [미리 만든 화면](src/app/visitor/)은 참가자 첫 화면과 같은 코드를 요청 없이 그린다.
+**접근 암호를 통과하고 세션 쿠키가 없는 방문자가 웹 주소의 `/`를 열면 미리 만든 화면을 보낸다.** 2026-12-05 product가 요청했다. 방문자 첫 화면은 요청마다 약 3ms를 그렸고 300명이 한꺼번에 열면 마지막 응답까지 0.75~0.8초였다. [프록시](src/proxy.ts)가 요청에 배포 ID를 표시로 붙이고 [`next.config.mjs`](next.config.mjs)가 표시된 요청을 `/visitor/<배포 ID>`로 바꾼다. 로컬 서버는 배포 ID 대신 시작할 때 만든 값을 쓰므로, 다시 띄운 서버가 앞서 다른 DB로 만든 화면을 보내지 않는다. [미리 만든 화면](src/app/visitor/)은 참가자 첫 화면과 같은 코드를 요청 없이 그린다.
 
-- 조건은 셋이다. Host가 웹 주소(`LOCATIONQUEST_WEB_ORIGIN`)와 같고, 세션 쿠키(`__Host-lq-session`, `lq_session`)가 없고, 홈이 읽는 쿼리(`signin`, `next`, `region`)가 없다. 하나라도 어긋나면 지금처럼 요청마다 그린다. 요청이 보낸 표시 헤더는 프록시가 지운다. `/visitor/…`를 직접 요청하면 404다.
+- 접근 암호를 확인한 다음 조건 세 가지를 본다. Host가 웹 주소(`LOCATIONQUEST_WEB_ORIGIN`)와 같고, 세션 쿠키(`__Host-lq-session`, `lq_session`)가 없고, 홈이 읽는 쿼리(`signin`, `next`, `region`)가 없다. 하나라도 어긋나면 지금처럼 요청마다 그린다. 요청이 보낸 표시 헤더는 프록시가 지운다. `/visitor/…`를 직접 요청하면 404다.
 - 첫 요청에서 만들고 30분 동안 같은 화면을 보낸다. 30분이 지난 뒤 첫 방문은 이전 화면을 받고, 그 요청이 화면을 다시 만든다. 다시 만들 때는 30분 공유 조회를 거치지 않고 DB를 읽는다.
 - 운영 화면에서 코스를 바꾸면 `visitors` 표지를 비워 다음 요청이 새 화면을 만든다.
 - 운영 명령으로 코스를 등록하거나 바꾸면 앱은 알지 못한다. 첫 화면은 만든 지 30분이 지난 뒤 첫 방문에서 다시 만들어지고, 그다음 방문부터 바뀐다. 다시 배포하면 새 배포의 첫 요청이 새로 만든다. 새 코스의 주소(`/runs/<ID>`)는 바로 열린다. 재생성 주기를 15초로 줄인 빌드에서 SQL로 코스를 멈추자 15초 뒤 첫 요청은 이전 화면(`STALE`), 그다음 요청은 코스가 빠진 화면이었다. 공유 조회를 거쳐 다시 만들게 한 빌드는 두 번 다시 만든 뒤에도 코스가 남았다.
@@ -453,7 +461,7 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 | 300명 동시, 마지막 응답까지 | 747~800ms | 196~247ms |
 | HTML | 66,872바이트 | 67,873바이트 |
 
-Vercel 문서에 따르면 미리 만든 화면은 CDN 캐시에서 함수 실행 없이 나가고, 프록시는 요청마다 실행된다. [Vercel ISR](https://vercel.com/docs/incremental-static-regeneration) Vercel에서의 값은 재지 않았다. 측정한 2026-12-05에는 운영 주소가 Vercel 로그인 뒤에 있었고, 2026-12-06부터 운영 도메인 `locationquest-self.vercel.app`은 로그인 없이 열린다([운영 도메인 공개 점검](#운영-도메인-공개-점검)).
+접근 암호 도입 전에는 미리 만든 화면을 CDN에서 보냈다. 접근 암호를 확인하는 프록시는 요청마다 실행한다. [Vercel ISR](https://vercel.com/docs/incremental-static-regeneration) Vercel에서의 값은 재지 않았다. 측정한 2026-12-05에는 운영 주소가 Vercel 로그인 뒤에 있었고, 2026-12-06부터 운영 도메인 `locationquest-self.vercel.app`은 로그인 없이 열린다([운영 도메인 공개 점검](#운영-도메인-공개-점검)).
 
 ## 새 계정으로 옮기기
 

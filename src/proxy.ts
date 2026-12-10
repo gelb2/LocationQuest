@@ -1,5 +1,8 @@
 import { randomBytes } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
+import { accessCookie, signedAccessVersion } from '@/shared/server/site-access/cookie'
+import { currentAccessVersion } from '@/shared/server/site-access/version'
+import { accessReturnPath } from '@/shared/site-access/contract'
 import { webOrigin } from '@/shared/server/web-session/origin'
 
 // `/` at the web origin without a session cookie and without the query the home reads is the visitor home made ahead.
@@ -28,16 +31,61 @@ function policyFor(scripts: string, operator: boolean) {
 
 // Pages rendered for each request. Any other path that reaches the proxy gets the not-found page, made ahead like the visitor home.
 // The router matches the path as it comes: an escaped letter (`/%72anking`) or `/index` is not found either.
-const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|login$|signup$|chat$|runs\/|quests\/|places\/report$|check$|admin(?:\/|$))/u
+const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|login$|signup$|chat$|runs\/|quests\/|places\/report$|check$|access$|admin(?:\/|$))/u
 
-export function proxy(request: NextRequest) {
+const publicEndpoints = new Set([
+  '/access', '/api/access', '/api/health', '/favicon.ico', '/icon.svg', '/mcp', '/mcp/operator',
+  // The hourly Vercel cron calls it without the access cookie; the route checks CRON_SECRET itself.
+  '/api/jobs/evidence',
+  '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
+])
+const publicFiles = /^\/(?:_next\/static|\.well-known)\//u
+const resource = /^\/(?:api|game-map|_next)(?:\/|$)|\.[^/]+$/u
+
+function noStore(response: NextResponse) {
+  response.headers.set('Cache-Control', 'private, no-store')
+  response.headers.set('Vercel-CDN-Cache-Control', 'private, no-store')
+  return response
+}
+
+async function hasAccess(request: NextRequest) {
+  const key = process.env.LOCATIONQUEST_OFFER_KEY
+  const token = request.cookies.get(accessCookie)?.value
+  if (!key || !token) return false
+  const version = signedAccessVersion(key, token)
+  if (!version) return false
+  try {
+    return version === await currentAccessVersion()
+  } catch {
+    return false
+  }
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
+  const covered = !publicEndpoints.has(pathname) && !publicFiles.test(pathname)
+  if (covered && !await hasAccess(request)) {
+    if (resource.test(pathname) || (request.method !== 'GET' && request.method !== 'HEAD')) {
+      return noStore(NextResponse.json({ code: 'SITE_ACCESS_REQUIRED' }, { status: 401 }))
+    }
+    const destination = request.nextUrl.clone()
+    destination.pathname = '/access'
+    destination.search = ''
+    const original = request.nextUrl.clone()
+    if (searchParams.has('_rsc')) original.searchParams.delete('_rsc')
+    destination.searchParams.set('next', accessReturnPath(pathname + original.search))
+    return noStore(NextResponse.redirect(destination))
+  }
+
   // Only in place of `/`.
-  if (pathname.startsWith('/visitor/')) return new NextResponse(null, { status: 404 })
+  if (pathname.startsWith('/visitor/')) return noStore(new NextResponse(null, { status: 404 }))
   if (!rendered.test(pathname)) {
-    // The not-found page cannot carry a nonce for each response either, and shows nothing from the request.
     const response = NextResponse.next()
-    response.headers.set('Content-Security-Policy', policyFor("'self' 'unsafe-inline'", false))
+    if (covered) noStore(response)
+    if (covered && !resource.test(pathname)) {
+      // The not-found page cannot carry a nonce for each response.
+      response.headers.set('Content-Security-Policy', policyFor("'self' 'unsafe-inline'", false))
+    }
     return response
   }
   const origin = webOrigin()
@@ -49,7 +97,7 @@ export function proxy(request: NextRequest) {
     forwarded.set(visitorMark, edition)
     const response = NextResponse.next({ request: { headers: forwarded } })
     response.headers.set('Content-Security-Policy', policyFor("'self' 'unsafe-inline'", false))
-    return response
+    return noStore(response)
   }
 
   const nonce = randomBytes(18).toString('base64')
@@ -59,10 +107,8 @@ export function proxy(request: NextRequest) {
   if (operator) forwarded.set('x-operator-page', pathname)
   const response = NextResponse.next({ request: { headers: forwarded } })
   response.headers.set('Content-Security-Policy', policy)
-  return response
+  return noStore(response)
 }
 
-// Every page: not Next's files, the API, the map (`/game-map` itself as well), the MCP routes or a file with an extension, which
-// next.config.mjs answers for. A page rendered for each request gets a nonce; a prerendered page cannot carry one, so `rendered`
-// lists the pages that can.
-export const config = { matcher: ['/((?!_next/|api/|game-map/|game-map$|mcp$|\\.well-known/|.*\\.[A-Za-z0-9]+$).*)'] }
+// Next.js가 화면·API·파일을 보내기 전에 접근 쿠키를 확인한다.
+export const config = { matcher: '/:path*' }

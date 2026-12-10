@@ -60,7 +60,7 @@ def check_operator_headers(request):
         headers = {name.lower(): value for name, value in headers.items()}
         policy = headers["content-security-policy"]
         assert status == 200 and "nonce-" not in policy and "script-src 'self' 'unsafe-inline';" in policy and "frame-ancestors 'none'" in policy
-        assert "s-maxage=1800" in headers["cache-control"] and "/game-map/index.html" in html
+        assert "no-store" in headers["cache-control"] and "/game-map/index.html" in html
         seen.append(headers["x-nextjs-cache"])
     assert seen[-1] == "HIT", seen
     for extra in ({"Cookie": "lq_session=x"}, {"Cookie": "__Host-lq-session=x", "x-lq-visitor-home": "1"}):

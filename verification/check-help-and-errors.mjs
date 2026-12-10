@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { webkit } from 'playwright-core';
-import { launchBrowser } from './browser.mjs';
+import { newSiteContext, launchBrowser } from './browser.mjs';
 
 // The app imports `@/…` without file extensions. Node needs the folder and the extension.
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(specifier, context, next) {
@@ -44,7 +44,7 @@ for (const engine of ['chrome', 'webkit']) {
     const errors = [];
     // The phone check keeps its results while the person tries the game, and copies a summary line first.
     if (engine === 'chrome') {
-      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: iPhone, permissions: ['clipboard-read', 'clipboard-write'] });
+      const context = await newSiteContext(browser, origin, { viewport: { width: 390, height: 844 }, userAgent: iPhone, permissions: ['clipboard-read', 'clipboard-write'] });
       await context.addInitScript(value => localStorage.getItem('lq-check') || localStorage.setItem('lq-check', value), JSON.stringify(saved));
       const page = await context.newPage();
       page.on('pageerror', error => errors.push(error.message));
@@ -67,7 +67,7 @@ for (const engine of ['chrome', 'webkit']) {
     }
 
     // An accepted mission is not sent anywhere: the server is busy, then the phone goes offline.
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['geolocation'], geolocation: { latitude: 37.3, longitude: 127.26, accuracy: 20 } });
+    const context = await newSiteContext(browser, origin, { viewport: { width: 390, height: 844 }, permissions: ['geolocation'], geolocation: { latitude: 37.3, longitude: 127.26, accuracy: 20 } });
     await context.request.post(origin + '/api/local-session', { headers: { Origin: origin, Authorization: 'Bearer ' + process.env.LOCATIONQUEST_TEST_SECRET } });
     let offline = false;
     await context.route('**/api/runs/*/quests', route => route.request().method() !== 'POST' ? route.fallback()

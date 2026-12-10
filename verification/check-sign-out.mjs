@@ -3,12 +3,12 @@
 //   node verification/check-sign-out.mjs <app port> <open program ID>
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { launchBrowser } from './browser.mjs';
+import { newSiteContext, launchBrowser } from './browser.mjs';
 
 const [port, program] = process.argv.slice(2), origin = 'https://preview.example';
 const browser = await launchBrowser({ headless: true });
 try {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await newSiteContext(browser, origin, { viewport: { width: 390, height: 844 } });
   await context.route(origin + '/**', async route => {
     const request = route.request(), url = new URL(request.url()), headers = { ...await request.allHeaders(), host: 'preview.example' };
     for (const key of Object.keys(headers)) if (key.startsWith(':') || key === 'accept-encoding') delete headers[key];
