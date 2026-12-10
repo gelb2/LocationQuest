@@ -35,6 +35,8 @@ const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|logi
 
 const publicEndpoints = new Set([
   '/access', '/api/access', '/api/health', '/favicon.ico', '/icon.svg', '/mcp', '/mcp/operator',
+  // The hourly Vercel cron calls it without the access cookie; the route checks CRON_SECRET itself.
+  '/api/jobs/evidence',
   '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
 ])
 const publicFiles = /^\/(?:_next\/static|\.well-known)\//u
