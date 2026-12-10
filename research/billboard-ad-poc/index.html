@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="locationquest-prd" content="../../PRD.md">
+<title>3D 광고판 시험</title>
+<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+<style>
+  body { margin: 0; color: #f2f7fb; background: #182b3b; font: 14px system-ui; }
+  #stage { position: fixed; inset: 0; }
+  canvas, .css-scene { position: absolute; inset: 0; }
+  .css-scene { z-index: 1; pointer-events: none; }
+  main { position: fixed; inset: 0 0 auto; z-index: 2; padding: 12px;
+    background: #0e202eee; }
+  h1 { margin: 0 0 8px; font-size: 19px; }
+  nav { display: flex; flex-wrap: wrap; gap: 5px; }
+  button { border: 1px solid #879baa; background: #223e52; color: inherit; padding: 6px 8px; border-radius: 4px; }
+  output { display: block; margin-top: 6px; min-height: 20px; }
+</style>
+<div id="stage"></div>
+<main>
+  <h1>3D 광고판 시험</h1>
+  <nav aria-label="시험 종류">
+    <button type="button" data-case="image">이미지</button>
+    <button type="button" data-case="fallback">이미지 차단</button>
+    <button type="button" data-case="native">네이티브</button>
+    <button type="button" data-case="vast">VAST 동영상</button>
+    <button type="button" data-case="iframe">iframe 가림</button>
+  </nav>
+  <output>준비 중</output>
+</main>
+<script type="module" src="/scene.mjs"></script>
+</html>
