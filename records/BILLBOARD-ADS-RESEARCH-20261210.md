@@ -107,7 +107,7 @@ CPM은 과금 노출 1,000회당 광고주가 내는 비용이다. Marketing Bre
 
 사용자가 제공한 조건은 HTML5 웹 게임, itch.io 공개, 도시 지도 2종이다. 지도 안 기존 구조물에 정적 후원판을 넣는 방식이면 광고 서버 없이 배포 후보를 검토할 수 있다. 플레이어가 적이나 이동 경로를 확인하는 구역과 조작 화면을 피하고, 배경의 간판과 닮은 자리에서도 광고임을 표시한다. 외부 광고 태그 없이 만든 후보도 itch.io의 품질 지침과 게임 운영자의 공개 조건을 먼저 확인한다. [itch.io 광고 품질 지침](https://itch.io/docs/creators/quality-guidelines#avoid-obtrusive-advertisements-or-third-party-logins)
 
-전면·보상형은 게임 진행 중보다 라운드 사이에 배치할 후보가 있다. itch.io 임베드 안에서 실제 SDK 승인·쿠키·동의·광고 표시 동작을 적용할 수 있는지, 별도 도메인이나 포털판에서 진행해야 하는지는 배포 경로를 정할 때 확인한다. Poki 웹 독점은 itch.io 공개 유지에 영향을 주고 CrazyGames판은 포털 SDK를 쓴다. 공개 검색으로 Dusk Sortie의 확정 itch.io 주소를 찾지 못해 빌드·도시 지도 화면·트래픽은 확인하지 못했다. [Poki 계약 유형](https://developers.poki.com/guide/revenue-deal-types) · [CrazyGames 광고 요건](https://docs.crazygames.com/requirements/ads/)
+전면·보상형은 게임 진행 중보다 라운드 사이에 배치할 후보가 있다. itch.io 임베드 안에서 실제 SDK 승인·쿠키·동의·광고 표시 동작을 적용할 수 있는지, 별도 도메인이나 포털판에서 진행해야 하는지는 배포 경로를 정할 때 확인한다. Poki 웹 독점은 itch.io 공개 유지에 영향을 주고 CrazyGames판은 포털 SDK를 쓴다. Dusk Sortie는 2026-12-10 itch.io에 공개됐다([itch.io](https://sassstudio.itch.io/dusksortie), 0달러 또는 기부, 웹 HTML5와 맥·윈도 설치판, [운영 웹판](https://gamedev-research-prototypes.vercel.app/dusk-patrol/)). 공개 첫날이라 트래픽 수치는 없다(Dusk Sortie 감독 세션 확인). [Poki 계약 유형](https://developers.poki.com/guide/revenue-deal-types) · [CrazyGames 광고 요건](https://docs.crazygames.com/requirements/ads/)
 
 ## 구현 전에 정할 것
 
@@ -128,4 +128,4 @@ CPM은 과금 노출 1,000회당 광고주가 내는 비용이다. Marketing Bre
 | 후보 외벽·옥상·전광판의 위치·권리, 소재 승인, 제휴를 오인하지 않는 화면 표시 | 지도·광고 운영 담당 | 첫 계약 전 |
 | 실제 참가자의 지도 사용·광고로 과금되는 시야 비율, 휴대폰·데스크톱 성능 | 제품·지도 담당 | 운영 재개와 광고 후보 제작 뒤 |
 | 실제 업체 데이터 전송, 국외 이전, 아동 처리, 광고 고지와 게임 등급·신고 | 개인정보·출시 담당 | 광고 공개 전 |
-| Dusk Sortie의 공개 주소·빌드와 itch.io 배포판의 광고 제공 조건 | Dusk Sortie 운영 담당 | 두 지도에 후원 소재를 넣기 전 |
+| Dusk Sortie 트래픽과 itch.io 배포판의 광고 제공 조건 | Dusk Sortie 운영 담당 | 두 지도에 후원 소재를 넣기 전 |
