@@ -29,3 +29,14 @@ export async function launchBrowser({ gpu = false, ...options } = {}) {
   browser.on('disconnected', () => open.delete(browser));
   return browser;
 }
+
+// HTTP 시험에서 발급받은 접근 쿠키를 각 시험 브라우저의 출처에만 넣는다.
+export async function newSiteContext(browser, origin, options) {
+  const cookie = process.env.LOCATIONQUEST_TEST_ACCESS_COOKIE;
+  if (!cookie) return browser.newContext(options);
+  const url = new URL(origin);
+  return browser.newContext({ ...options, storageState: { origins: [], cookies: [{
+    name: '__Host-lq-access', value: cookie.slice(cookie.indexOf('=') + 1), domain: url.hostname, path: '/',
+    httpOnly: true, secure: true, sameSite: 'Lax', expires: -1,
+  }] } });
+}

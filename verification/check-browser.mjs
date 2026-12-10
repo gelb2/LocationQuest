@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { launchBrowser } from './browser.mjs';
+import { newSiteContext, launchBrowser } from './browser.mjs';
 
 const { LOCATIONQUEST_TEST_ORIGIN: origin, LOCATIONQUEST_TEST_SECRET: secret, LOCATIONQUEST_TEST_RUN: run,
   LOCATIONQUEST_TEST_DB_LOG: dbLog, LOCATIONQUEST_TEST_PHASE: phase,
@@ -12,7 +12,7 @@ const browser = await launchBrowser({
   args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
 });
 try {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const context = await newSiteContext(browser, origin, { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const session = await context.request.post(origin + '/api/local-session', {
     headers: { Origin: origin, Authorization: 'Bearer ' + secret },
   });

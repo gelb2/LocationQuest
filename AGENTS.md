@@ -20,6 +20,10 @@
 - 반복 작업의 순서는 스킬에 두고 규칙은 정본에 둔다. 스킬·에이전트와 쓰는 때는 [스킬·에이전트·병렬 작업](CANONICAL.md#스킬에이전트병렬-작업) 표에 있다. 사용자가 작업을 여러 에이전트로 나누라고 하면 그 표의 [조정자 안내](.agents/team/COORDINATOR.md)와 [병렬 작업 지침](.agents/team/BRIEF.md)을 따른다.
 - 구현·현장 시험·배포 결과는 각각 실행한 범위로 기록한다. 기존 원본, 조사 근거, 미커밋 작업과 데이터를 보존한다.
 
+## 검사 브라우저 종료
+
+이 작업에서 띄운 Chrome·Chromium은 성공·실패·중단 뒤 정상 종료하고 해당 프로세스가 남았는지 확인한다. 사용자가 연 브라우저와 다른 세션의 프로세스는 건드리지 않는다. 정상 종료에 실패했을 때만 기록한 PID를 강제 종료한다. [검사 브라우저 절차](INFRASTRUCTURE-MIGRATION-CANON.md#검사-브라우저)
+
 ## Mac Storage Guardian 정리 대상 신고
 
 LocationQuest에서 지워도 되는 것과 지우면 안 되는 것의 목록은 [인프라 정본의 Mac Storage Guardian 정리 목록](INFRASTRUCTURE-MIGRATION-CANON.md#mac-storage-guardian-정리-목록)에 있다. 신고 파일은 그 목록과 맞춘다.

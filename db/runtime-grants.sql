@@ -149,4 +149,9 @@ GRANT SELECT ON ai_chat_turns, ai_tool_calls TO :"lq_web_role";
 GRANT EXECUTE ON FUNCTION record_ai_tool_call(text,uuid,text,uuid,text,jsonb,text,text), record_ai_chat_turn(uuid,uuid,text,text,text,jsonb,jsonb,jsonb),
   forget_ai_usage(uuid) TO :"lq_web_role";
 
+-- 접근 암호 확인과 판본 읽기는 웹 역할에서만 한다.
+GRANT SELECT (singleton, version, changed_at) ON site_access_settings TO :"lq_web_role";
+GRANT EXECUTE ON FUNCTION begin_site_access_attempt(bytea), record_site_access_failure(bytea),
+  change_site_access_password(uuid,integer,text) TO :"lq_web_role";
+
 COMMIT;
