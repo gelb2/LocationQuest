@@ -57,6 +57,22 @@
 | HUD | 없음 | 조작 중 화면에 보이는 시간·상태 등의 정보(head-up display) | [화면 디자인](design/UI-CANON.md) | 예 |
 | 광고 SDK | 없음 | 광고를 요청하고 응답과 재생 상태를 받는 개발 도구 | [Google 광고 배치 API](https://developers.google.com/ad-placement) | 예 |
 | CPM | 없음 | 과금 노출 1,000회당 비용(cost per mille) | [근거: 광고판 수익화 조사](records/BILLBOARD-ADS-RESEARCH-20261210.md#월-수익-추정) | 예 |
+| 광고 지면 | 광고 인벤토리(풀이 없이) | 광고를 표시하고 노출을 보고할 수 있는 자리(ad inventory) | [메타모아 자리 규격](https://metamoa.com/ads/docs) | 예 |
+| 유효 노출 | 방문 수, 고유 시청자 수 | 소재가 실제로 표시되고 면적·시간과 무효 트래픽 제외 기준을 통과해 집계된 횟수(valid viewable impression) | [IAB·MRC 지침](https://www.mediaratingcouncil.org/sites/default/files/Standards/In-Game%20Advertising%20Measurement%20Guidelines%2008-31-22.pdf) | 예 |
+| 공급률 | 필레이트(풀이 없이) | 광고를 요청한 횟수 가운데 광고가 배정된 비율(fill rate) | [광고판 수익 추정](records/BILLBOARD-ADS-RESEARCH-20261210.md#월-수익-추정) | 예 |
+| 프로그래매틱 광고 | 없음 | 시스템이 지면을 거래하고 광고를 배정하는 방식(programmatic advertising) | [OpenRTB 표준](https://iabtechlab.com/standards/openrtb/) | 예 |
+| DSP | 없음 | 광고주가 여러 광고 지면을 구입하는 플랫폼(demand-side platform) | [OpenRTB 2.6](https://github.com/InteractiveAdvertisingBureau/openrtb2.x/blob/main/2.6.md) | 예 |
+| SSP | 없음 | 광고 지면을 구매자에게 판매하는 플랫폼(supply-side platform) | [OpenRTB 2.6](https://github.com/InteractiveAdvertisingBureau/openrtb2.x/blob/main/2.6.md) | 예 |
+| OpenRTB | 없음 | 광고 거래에서 입찰 요청과 응답을 주고받는 공개 규격(Open Real-Time Bidding) | [OpenRTB 표준](https://iabtechlab.com/standards/openrtb/) | 예 |
+| OpenRTB Native | 없음 | 제목과 이미지 등 광고 소재를 구조화한 자산 데이터로 보내는 규격 | [Native 1.2](https://iabtechlab.com/standards/openrtb-native/) | 예 |
+| VAST | 없음 | 동영상 광고 파일의 주소와 재생 추적 정보를 전하는 XML 규격(Video Ad Serving Template) | [VAST 원문](https://iabtechlab.com/standards/vast/) | 예 |
+| Prebid.js | 없음 | 웹 지면을 여러 구매자에게 제시하고 광고 입찰을 비교하는 공개 JavaScript 도구 | [Prebid 문서](https://docs.prebid.org/dev-docs/getting-started.html) | 예 |
+| 헤더 비딩 | 없음 | 광고를 표시하기 전에 여러 구매자에게 입찰을 받고 비교하는 방식(header bidding) | [Prebid 문서](https://docs.prebid.org/dev-docs/getting-started.html) | 예 |
+| ads.txt | 없음 | 웹 사이트가 정식 광고 판매자 목록을 제공하는 파일(Authorized Digital Sellers) | [IAB Tech Lab 규격](https://iabtechlab.com/ads-txt/) | 예 |
+| GLB | 없음 | glTF 장면의 구조와 모델 데이터 등을 담는 이진 파일 형식 | [Khronos glTF 규격](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#glb-file-format-specification) | 예 |
+| WebXR | 없음 | 브라우저에서 가상현실·증강현실 기기와 상호작용하는 웹 API | [W3C WebXR 규격](https://www.w3.org/TR/webxr/) | 예 |
+| iframe | 없음 | 한 웹 문서 안에 다른 웹 문서를 표시하는 HTML 요소 | [MDN iframe](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe) | 예 |
+| CORS | 없음 | 브라우저가 다른 출처의 자원을 읽도록 서버가 허용하는 규칙(Cross-Origin Resource Sharing) | [MDN CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) | 예 |
 | p95 | 없음 | 잰 값의 95%가 그 값 이하인 95백분위수 | [프레임과 메모리 목표](design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) | 예 |
 | 메쉬 | 메시 | 지오메트리와 머티리얼을 묶어 화면에 그리는 물체 하나(mesh). Unity·Unreal 한국어 문서는 메시로 적는다 | [모델 적층 순서](design/ASSET-BUILD-CANON.md#모델-적층-순서) | 예 |
 | 지오메트리 | 모양 묶음, 모양 | 메쉬의 버텍스·트라이앵글 목록(geometry, three.js `BufferGeometry`). 코드 이름 `GeometryBatch`는 그대로 둔다 | [GPU에 올리는 것](design/RENDERING-STRATEGY-CANON.md#gpu에-올리는-것) | 예 |
