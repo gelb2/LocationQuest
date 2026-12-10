@@ -1,0 +1,735 @@
+{
+  "observedAt": "2026-12-10T04:50:19.724Z",
+  "node": "v22.19.0",
+  "cpu": "Apple M4 Pro",
+  "os": {
+    "platform": "darwin",
+    "release": "27.0.0",
+    "arch": "arm64"
+  },
+  "checks": {
+    "이미지 CORS 허용": {
+      "data": {
+        "outcome": "texture",
+        "upload": {
+          "uploads": 1,
+          "errors": []
+        },
+        "size": [
+          512,
+          256
+        ],
+        "pixels": [
+          [
+            243,
+            182,
+            35,
+            255
+          ],
+          [
+            60,
+            225,
+            187,
+            255
+          ]
+        ],
+        "baseline": [
+          [
+            41,
+            98,
+            78,
+            255
+          ],
+          [
+            41,
+            98,
+            78,
+            255
+          ]
+        ],
+        "capture": {
+          "file": "image-open.png",
+          "centerRgba": [
+            17,
+            78,
+            114,
+            255
+          ]
+        }
+      },
+      "pass": true
+    },
+    "이미지 CORS 차단과 기본 소재": {
+      "data": {
+        "outcome": "fallback",
+        "error": "EncodingError: The source image cannot be decoded.",
+        "webglError": "SecurityError: Failed to execute 'texImage2D' on 'WebGL2RenderingContext': The image element contains cross-origin data, and may not be loaded.",
+        "baseline": [
+          [
+            41,
+            98,
+            78,
+            255
+          ],
+          [
+            41,
+            98,
+            78,
+            255
+          ]
+        ],
+        "pixels": [
+          [
+            41,
+            98,
+            78,
+            255
+          ],
+          [
+            41,
+            98,
+            78,
+            255
+          ]
+        ],
+        "capture": {
+          "file": "image-fallback.png",
+          "centerRgba": [
+            41,
+            98,
+            78,
+            255
+          ]
+        }
+      },
+      "pass": true
+    },
+    "네이티브 소재와 추적": {
+      "data": {
+        "creative": {
+          "kind": "image",
+          "src": "http://127.0.0.1:57616/creative-open.svg",
+          "clickUrl": "http://127.0.0.1:57617/hidden-probe",
+          "impressionUrls": [
+            "/pixel/legacy-imp",
+            "/pixel/event-imp"
+          ],
+          "viewableUrls": [
+            "/pixel/event-viewable"
+          ],
+          "title": "Learn about this awesome thing"
+        },
+        "base": [
+          41,
+          98,
+          78,
+          255
+        ],
+        "drawn": [
+          17,
+          78,
+          114,
+          255
+        ],
+        "renderedAtMs": 142.39999997615814,
+        "upload": {
+          "uploads": 1,
+          "errors": []
+        },
+        "capture": {
+          "file": "native.png",
+          "centerRgba": [
+            17,
+            78,
+            114,
+            255
+          ]
+        },
+        "view": {
+          "continuousMs": 1000,
+          "sent": true,
+          "latest": {
+            "screenShare": 0.10535765214213896,
+            "creativeShare": 1,
+            "projectedShare": 0.10535765214213896,
+            "angleDegrees": 0
+          },
+          "reports": [
+            {
+              "screenShare": 0.10535765214213896,
+              "creativeShare": 1,
+              "projectedShare": 0.10535765214213896,
+              "angleDegrees": 0,
+              "continuousMs": 1000,
+              "pageMs": 1145.5
+            }
+          ],
+          "visibilityEvents": [],
+          "hidden": false
+        },
+        "events": [
+          {
+            "group": "native",
+            "phase": "impression",
+            "index": "0",
+            "target": "/pixel/legacy-imp",
+            "pageMs": "142.50",
+            "renderedAtMs": "142.39999997615814",
+            "receivedMs": 540.768708
+          },
+          {
+            "group": "native",
+            "phase": "impression",
+            "index": "1",
+            "target": "/pixel/event-imp",
+            "pageMs": "142.60",
+            "renderedAtMs": "142.39999997615814",
+            "receivedMs": 541.029625
+          },
+          {
+            "group": "native",
+            "phase": "viewable",
+            "index": "0",
+            "target": "/pixel/event-viewable",
+            "pageMs": "1145.60",
+            "continuousMs": "1000.00",
+            "receivedMs": 1543.843042
+          }
+        ]
+      },
+      "pass": true
+    },
+    "CSS3D와 교차 출처 iframe": {
+      "data": {
+        "errors": {
+          "document": "SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://127.0.0.1:57617\" from accessing a cross-origin frame.",
+          "canvas": "TypeError: Failed to execute 'drawImage' on 'CanvasRenderingContext2D': The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'.",
+          "webgl": "TypeError: Failed to execute 'texImage2D' on 'WebGL2RenderingContext': Overload resolution failed."
+        },
+        "iframeZ": 0.05,
+        "buildingZ": 1,
+        "buildingPixel": [
+          150,
+          169,
+          182,
+          255
+        ],
+        "visibility": {
+          "screenShare": 0,
+          "creativeShare": 0,
+          "projectedShare": 0.10535765214213896,
+          "angleDegrees": 0
+        },
+        "overlay": {
+          "file": "iframe-css3d.png",
+          "centerRgba": [
+            209,
+            57,
+            126,
+            255
+          ]
+        },
+        "webgl": {
+          "file": "iframe-webgl.png",
+          "centerRgba": [
+            150,
+            169,
+            182,
+            255
+          ]
+        }
+      },
+      "pass": true
+    },
+    "시야와 연속 노출": {
+      "data": {
+        "observations": {
+          "가림": {
+            "screenShare": 0,
+            "creativeShare": 0,
+            "projectedShare": 0.10535765214213896,
+            "angleDegrees": 0
+          },
+          "일부 가림": {
+            "screenShare": 0.05267882607106941,
+            "creativeShare": 0.49999999999999933,
+            "projectedShare": 0.10535765214213896,
+            "angleDegrees": 0
+          },
+          "화면 경계": {
+            "screenShare": 0.04609397281218572,
+            "creativeShare": 0.4374999999999995,
+            "projectedShare": 0.10535765214213891,
+            "angleDegrees": 10.85010462979736
+          },
+          "작은 광고판": {
+            "screenShare": 0.012906312387412012,
+            "creativeShare": 1,
+            "projectedShare": 0.012906312387412012,
+            "angleDegrees": 0
+          },
+          "비스듬한 각도": {
+            "screenShare": 0.04553862694131751,
+            "creativeShare": 1,
+            "projectedShare": 0.04553862694131751,
+            "angleDegrees": 65.00000000000001
+          }
+        },
+        "rejected": {
+          "continuousMs": 0,
+          "sent": false,
+          "latest": {
+            "screenShare": 0.04553862694131751,
+            "creativeShare": 1,
+            "projectedShare": 0.04553862694131751,
+            "angleDegrees": 65.00000000000001
+          },
+          "reports": [],
+          "visibilityEvents": [],
+          "hidden": false
+        },
+        "beforeHidden": {
+          "continuousMs": 316.60000000000036,
+          "sent": false,
+          "latest": {
+            "screenShare": 0.10535765214213896,
+            "creativeShare": 1,
+            "projectedShare": 0.10535765214213896,
+            "angleDegrees": 0
+          },
+          "reports": [],
+          "visibilityEvents": [],
+          "hidden": false
+        },
+        "hidden": [
+          {
+            "hidden": true,
+            "trusted": true,
+            "pageMs": 2714.699999988079,
+            "beforeResetMs": 316.60000000000036,
+            "afterResetMs": 0
+          }
+        ],
+        "whileHidden": [],
+        "restoredFromCache": true,
+        "afterRestore": {
+          "continuousMs": 2116.6,
+          "sent": true,
+          "latest": {
+            "screenShare": 0.10535765214213896,
+            "creativeShare": 1,
+            "projectedShare": 0.10535765214213896,
+            "angleDegrees": 0
+          },
+          "reports": [
+            {
+              "screenShare": 0.10535765214213896,
+              "creativeShare": 1,
+              "projectedShare": 0.10535765214213896,
+              "angleDegrees": 0,
+              "continuousMs": 1016.7000000000003,
+              "pageMs": 4992
+            }
+          ],
+          "visibilityEvents": [
+            {
+              "hidden": true,
+              "trusted": true,
+              "pageMs": 2714.699999988079,
+              "beforeResetMs": 316.60000000000036,
+              "afterResetMs": 0
+            },
+            {
+              "hidden": false,
+              "trusted": true,
+              "pageMs": 3975.5,
+              "beforeResetMs": 0,
+              "afterResetMs": 0
+            }
+          ],
+          "hidden": false
+        },
+        "events": [
+          {
+            "group": "view",
+            "phase": "viewable",
+            "index": "0",
+            "target": "/pixel/event-viewable",
+            "pageMs": "4992.00",
+            "continuousMs": "1016.70",
+            "receivedMs": 5390.139875
+          }
+        ]
+      },
+      "pass": true
+    },
+    "VAST 공개 샘플": {
+      "data": {
+        "attempts": [
+          {
+            "source": "google",
+            "host": "redirector.gvt1.com",
+            "outcome": "played",
+            "version": "3.0",
+            "size": [
+              640,
+              360
+            ],
+            "duration": 10.0078,
+            "timings": {
+              "impression": 0.014829,
+              "start": 0.014829,
+              "firstQuartile": 2.515672,
+              "complete": 10.0078
+            },
+            "samples": [
+              [
+                0.014829,
+                [
+                  253,
+                  253,
+                  253,
+                  255
+                ]
+              ],
+              [
+                5.01512,
+                [
+                  253,
+                  253,
+                  253,
+                  255
+                ]
+              ]
+            ],
+            "upload": {
+              "uploads": 300,
+              "errors": []
+            },
+            "trackingErrors": [],
+            "view": [
+              {
+                "screenShare": 0.10535765214213896,
+                "creativeShare": 1,
+                "projectedShare": 0.10535765214213896,
+                "angleDegrees": 0,
+                "continuousMs": 2012.2910000000002,
+                "pageMs": 8709.600000023842
+              }
+            ],
+            "trackingCounts": {
+              "start": 1,
+              "firstQuartile": 1,
+              "complete": 1
+            }
+          },
+          {
+            "source": "iab",
+            "host": "iab-publicfiles.s3.amazonaws.com",
+            "phase": "video",
+            "outcome": "fallback",
+            "error": "Error: MediaError 4: ",
+            "mediaError": ""
+          }
+        ],
+        "events": [
+          {
+            "group": "vast-google",
+            "phase": "impression",
+            "index": "0",
+            "target": "securepubads.g.doubleclick.net",
+            "pageMs": "6655.40",
+            "mediaTime": "0.015",
+            "duration": "10.008",
+            "receivedMs": 7053.746375
+          },
+          {
+            "group": "vast-google",
+            "phase": "start",
+            "index": "0",
+            "target": "pubads.g.doubleclick.net",
+            "pageMs": "6655.50",
+            "mediaTime": "0.015",
+            "duration": "10.008",
+            "receivedMs": 7053.920542
+          },
+          {
+            "group": "vast-google",
+            "phase": "viewable",
+            "index": "0",
+            "target": "/local/viewable",
+            "pageMs": "8709.60",
+            "continuousMs": "2012.29",
+            "receivedMs": 9108.102792
+          },
+          {
+            "group": "vast-google",
+            "phase": "firstQuartile",
+            "index": "0",
+            "target": "pubads.g.doubleclick.net",
+            "pageMs": "9195.80",
+            "mediaTime": "2.516",
+            "duration": "10.008",
+            "receivedMs": 9593.913583
+          },
+          {
+            "group": "vast-google",
+            "phase": "complete",
+            "index": "0",
+            "target": "pubads.g.doubleclick.net",
+            "pageMs": "16709.40",
+            "mediaTime": "10.008",
+            "duration": "10.008",
+            "receivedMs": 17107.969375
+          }
+        ]
+      },
+      "pass": true
+    },
+    "광고판 0개 성능": {
+      "data": {
+        "count": 0,
+        "warmup": 45,
+        "frames": 180,
+        "frameP95Ms": 16.700000000000728,
+        "cpuRenderP95Ms": 0.10000002384185791,
+        "drawCalls": 1,
+        "triangles": 12,
+        "rendererTextureCount": 1,
+        "adTextureBytes": 0
+      },
+      "pass": true
+    },
+    "광고판 3개 성능": {
+      "data": {
+        "count": 3,
+        "warmup": 45,
+        "frames": 180,
+        "frameP95Ms": 16.799999999999272,
+        "cpuRenderP95Ms": 0.10000002384185791,
+        "drawCalls": 4,
+        "triangles": 18,
+        "rendererTextureCount": 4,
+        "adTextureBytes": 1572864
+      },
+      "pass": true
+    },
+    "광고판 10개 성능": {
+      "data": {
+        "count": 10,
+        "warmup": 45,
+        "frames": 180,
+        "frameP95Ms": 16.700000000000728,
+        "cpuRenderP95Ms": 0.10000002384185791,
+        "drawCalls": 11,
+        "triangles": 32,
+        "rendererTextureCount": 11,
+        "adTextureBytes": 5242880
+      },
+      "pass": true
+    }
+  },
+  "requests": [
+    {
+      "url": "http://127.0.0.1:57616/creative-closed.svg",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "http://127.0.0.1:57617/vast?source=google",
+      "status": 200,
+      "cors": null
+    },
+    {
+      "url": "https://redirector.gvt1.com/…",
+      "status": 302,
+      "cors": "http://127.0.0.1:57617"
+    },
+    {
+      "url": "https://rr4---sn-n3cgv5qc5oq-bh26z.gvt1.com/…",
+      "status": 206,
+      "cors": "null"
+    },
+    {
+      "url": "http://127.0.0.1:57617/vast?source=iab",
+      "status": 200,
+      "cors": null
+    },
+    {
+      "url": "https://iab-publicfiles.s3.amazonaws.com/vast/VAST-4.0-Short-Intro-low-resolution.mp4",
+      "error": "net::ERR_FAILED"
+    }
+  ],
+  "browserMessages": [
+    {
+      "type": "error",
+      "text": "Access to image at 'http://127.0.0.1:57616/creative-closed.svg' from origin 'http://127.0.0.1:57617' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource."
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "type": "error",
+      "text": "Access to image at 'http://127.0.0.1:57616/creative-closed.svg' from origin 'http://127.0.0.1:57617' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource."
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "type": "error",
+      "text": "Access to video at 'https://iab-publicfiles.s3.amazonaws.com/vast/VAST-4.0-Short-Intro-low-resolution.mp4' from origin 'http://127.0.0.1:57617' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource."
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    }
+  ],
+  "origins": {
+    "pid": 65483,
+    "page": "http://127.0.0.1:57617",
+    "media": "http://127.0.0.1:57616"
+  },
+  "environment": {
+    "chrome": "159.0.8154.58",
+    "channel": "chrome",
+    "headless": true,
+    "three": "187",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "viewport": [
+      390,
+      844
+    ],
+    "buffer": [
+      390,
+      844
+    ],
+    "dpr": 1
+  },
+  "events": [
+    {
+      "group": "native",
+      "phase": "impression",
+      "index": "0",
+      "target": "/pixel/legacy-imp",
+      "pageMs": "142.50",
+      "renderedAtMs": "142.39999997615814",
+      "receivedMs": 540.768708
+    },
+    {
+      "group": "native",
+      "phase": "impression",
+      "index": "1",
+      "target": "/pixel/event-imp",
+      "pageMs": "142.60",
+      "renderedAtMs": "142.39999997615814",
+      "receivedMs": 541.029625
+    },
+    {
+      "group": "native",
+      "phase": "viewable",
+      "index": "0",
+      "target": "/pixel/event-viewable",
+      "pageMs": "1145.60",
+      "continuousMs": "1000.00",
+      "receivedMs": 1543.843042
+    },
+    {
+      "group": "view",
+      "phase": "impression",
+      "index": "0",
+      "target": "/pixel/legacy-imp",
+      "pageMs": "1227.00",
+      "renderedAtMs": "1227",
+      "receivedMs": 1624.9805
+    },
+    {
+      "group": "view",
+      "phase": "impression",
+      "index": "1",
+      "target": "/pixel/event-imp",
+      "pageMs": "1227.00",
+      "renderedAtMs": "1227",
+      "receivedMs": 1625.159792
+    },
+    {
+      "group": "view",
+      "phase": "viewable",
+      "index": "0",
+      "target": "/pixel/event-viewable",
+      "pageMs": "4992.00",
+      "continuousMs": "1016.70",
+      "receivedMs": 5390.139875
+    },
+    {
+      "group": "vast-google",
+      "phase": "impression",
+      "index": "0",
+      "target": "securepubads.g.doubleclick.net",
+      "pageMs": "6655.40",
+      "mediaTime": "0.015",
+      "duration": "10.008",
+      "receivedMs": 7053.746375
+    },
+    {
+      "group": "vast-google",
+      "phase": "start",
+      "index": "0",
+      "target": "pubads.g.doubleclick.net",
+      "pageMs": "6655.50",
+      "mediaTime": "0.015",
+      "duration": "10.008",
+      "receivedMs": 7053.920542
+    },
+    {
+      "group": "vast-google",
+      "phase": "viewable",
+      "index": "0",
+      "target": "/local/viewable",
+      "pageMs": "8709.60",
+      "continuousMs": "2012.29",
+      "receivedMs": 9108.102792
+    },
+    {
+      "group": "vast-google",
+      "phase": "firstQuartile",
+      "index": "0",
+      "target": "pubads.g.doubleclick.net",
+      "pageMs": "9195.80",
+      "mediaTime": "2.516",
+      "duration": "10.008",
+      "receivedMs": 9593.913583
+    },
+    {
+      "group": "vast-google",
+      "phase": "complete",
+      "index": "0",
+      "target": "pubads.g.doubleclick.net",
+      "pageMs": "16709.40",
+      "mediaTime": "10.008",
+      "duration": "10.008",
+      "receivedMs": 17107.969375
+    }
+  ],
+  "shutdown": {
+    "runner": 65482,
+    "server": 65483,
+    "chrome": 65486,
+    "recorded": [
+      65483,
+      65486,
+      65491,
+      65492,
+      65493,
+      65494,
+      65508,
+      65510,
+      65511,
+      65630
+    ],
+    "remaining": [],
+    "forced": false,
+    "errors": []
+  }
+}

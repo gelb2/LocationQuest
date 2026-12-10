@@ -80,7 +80,9 @@
 | GLB | 없음 | glTF 장면의 구조와 모델 데이터 등을 담는 이진 파일 형식 | [Khronos glTF 규격](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#glb-file-format-specification) | 예 |
 | WebXR | 없음 | 브라우저에서 가상현실·증강현실 기기와 상호작용하는 웹 API | [W3C WebXR 규격](https://www.w3.org/TR/webxr/) | 예 |
 | iframe | 없음 | 한 웹 문서 안에 다른 웹 문서를 표시하는 HTML 요소 | [MDN iframe](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe) | 예 |
+| CSS3DRenderer | 없음 | Three.js 카메라에 맞춰 HTML 요소를 CSS 3D 변환으로 배치하는 렌더러. WebGL 메쉬와 깊이 정보를 공유하지 않는다 | [Three.js CSS3DRenderer](https://threejs.org/docs/#CSS3DRenderer) | 예 |
 | CORS | 없음 | 브라우저가 다른 출처의 자원을 읽도록 서버가 허용하는 규칙(Cross-Origin Resource Sharing) | [MDN CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) | 예 |
+| 뒤로 가기 캐시 | BFCache(풀이 없이) | 브라우저가 문서와 실행 상태를 메모리에 보존했다가 뒤로 또는 앞으로 갈 때 복원하는 기능 | [MDN bfcache](https://developer.mozilla.org/en-US/docs/Glossary/bfcache) | 예 |
 | p95 | 없음 | 잰 값의 95%가 그 값 이하인 95백분위수 | [프레임과 메모리 목표](design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) | 예 |
 | 메쉬 | 메시 | 지오메트리와 머티리얼을 묶어 화면에 그리는 물체 하나(mesh). Unity·Unreal 한국어 문서는 메시로 적는다 | [모델 적층 순서](design/ASSET-BUILD-CANON.md#모델-적층-순서) | 예 |
 | 지오메트리 | 모양 묶음, 모양 | 메쉬의 버텍스·트라이앵글 목록(geometry, three.js `BufferGeometry`). 코드 이름 `GeometryBatch`는 그대로 둔다 | [GPU에 올리는 것](design/RENDERING-STRATEGY-CANON.md#gpu에-올리는-것) | 예 |
@@ -91,6 +93,7 @@
 | 노멀맵 | 노말맵, 법선 맵 | 픽셀마다 노멀을 바꿔 평면에 요철이 있는 것처럼 보이게 하는 텍스처(normal map) | [텍스처·재질 제작](design/ASSET-BUILD-CANON.md#텍스처재질-제작) | 예 |
 | 섀도우맵 | 그림자 지도, 그림자 맵, 섀도맵 | 라이트 쪽에서 본 깊이 텍스처로 그림자 위치를 계산한다(shadow map). 기본 2,048, 느리면 1,024 | [화질 낮추기](design/RENDERING-STRATEGY-CANON.md#화질-낮추기) | 예 |
 | 드로우콜 | 그리기 명령 | CPU가 GPU에 메쉬 하나를 그리라고 시키는 한 번(draw call). Unity 한국어 문서는 드로우 콜로 띄어 쓴다 | [거리별로 그리는 것](design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) | 예 |
+| 레이캐스트 | 없음 | 시작점에서 한 방향으로 뻗는 선에 어떤 물체가 닿는지 재는 방법(raycast) | [Three.js Raycaster](https://threejs.org/docs/#Raycaster) | 예 |
 | 인스턴싱 | 같은 모양 반복 그리기 | 같은 메쉬를 위치만 바꿔 드로우콜 한 번으로 여러 개 그리는 것(instancing, three.js `InstancedMesh`) | [거리별로 그리는 것](design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) | 예 |
 | LOD | 거리별 단순화 | 멀리 있는 것을 폴리곤이 적은 메쉬로 바꿔 그리는 것(level of detail) | [거리별로 그리는 것](design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) | 예 |
 | 밉맵 | 없음 | 텍스처를 반씩 줄여 둔 사본 묶음. 멀리 있는 면은 작은 사본을 읽는다(mipmap) | [GPU에 올리는 것](design/RENDERING-STRATEGY-CANON.md#gpu에-올리는-것) | 예 |

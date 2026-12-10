@@ -1,0 +1,39 @@
+{
+  "normal": {
+    "runner": 65482,
+    "server": 65483,
+    "chrome": 65486,
+    "recorded": [
+      65483,
+      65486,
+      65491,
+      65492,
+      65493,
+      65494,
+      65508,
+      65510,
+      65511,
+      65630
+    ],
+    "remaining": [],
+    "forced": false,
+    "errors": []
+  },
+  "interrupted": {
+    "signal": "SIGTERM",
+    "runner": 67417,
+    "server": 67418,
+    "chrome": 67420,
+    "recorded": [
+      67418,
+      67420,
+      67430,
+      67431,
+      67432,
+      67433
+    ],
+    "remaining": [],
+    "forced": false,
+    "errors": []
+  }
+}
