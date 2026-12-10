@@ -57,6 +57,14 @@
 | HUD | 없음 | 조작 중 화면에 보이는 시간·상태 등의 정보(head-up display) | [화면 디자인](design/UI-CANON.md) | 예 |
 | 광고 SDK | 없음 | 광고를 요청하고 응답과 재생 상태를 받는 개발 도구 | [Google 광고 배치 API](https://developers.google.com/ad-placement) | 예 |
 | CPM | 없음 | 과금 노출 1,000회당 비용(cost per mille) | [근거: 광고판 수익화 조사](records/BILLBOARD-ADS-RESEARCH-20261210.md#월-수익-추정) | 예 |
+| CPA | 없음 | 합의한 행동 1건당 광고비(cost per action). 메타모아에서는 광고 클릭 또는 브랜드 공간 입장을 센다 | [과금 규격](https://metamoa.com/ads/docs) | 예 |
+| 광고 소재 | 크리에이티브(풀이 없이) | 광고판에 표시하는 이미지·모델·영상과 그 정보(ad creative) | [광고 거래 규격](https://iabtechlab.com/standards/openrtb/) | 아니요 |
+| 네이티브 광고 | 없음 | 이미지·제목 등 공급사가 내려주는 소재를 승인한 배치에 맞게 조합하는 광고(native ad) | [OpenRTB Native](https://iabtechlab.com/standards/openrtb-native/) | 예 |
+| 무효 트래픽 | 없음 | 봇·인위적 반복 등 집계와 과금에서 제외하는 활동(invalid traffic, IVT) | [MRC 지침](https://www.mediaratingcouncil.org/standards-and-guidelines) | 예 |
+| 콘텐츠 보안 정책(CSP) | 없음 | 웹 문서가 불러오거나 실행할 수 있는 스크립트·프레임 등의 출처를 지정하는 규칙(Content Security Policy) | [MDN 콘텐츠 보안 정책](https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/CSP) | 예 |
+| 리퍼러 | 없음 | 브라우저가 요청을 시작한 문서의 주소. HTTP 헤더 이름은 Referer다 | [MDN Referer](https://developer.mozilla.org/ko/docs/Web/HTTP/Reference/Headers/Referer) | 예 |
+| CDN | 없음 | 여러 서버에서 웹 파일을 제공하는 콘텐츠 전송망(content delivery network) | [MDN CDN](https://developer.mozilla.org/en-US/docs/Glossary/CDN) | 예 |
+| GraphQL | 없음 | 서버가 제공하는 데이터와 연산을 클라이언트가 지정하는 요청 규격 | [GraphQL 명세](https://spec.graphql.org/) | 예 |
 | 광고 지면 | 광고 인벤토리(풀이 없이) | 광고를 표시하고 노출을 보고할 수 있는 자리(ad inventory) | [메타모아 자리 규격](https://metamoa.com/ads/docs) | 예 |
 | 유효 노출 | 방문 수, 고유 시청자 수 | 소재가 실제로 표시되고 면적·시간과 무효 트래픽 제외 기준을 통과해 집계된 횟수(valid viewable impression) | [IAB·MRC 지침](https://www.mediaratingcouncil.org/sites/default/files/Standards/In-Game%20Advertising%20Measurement%20Guidelines%2008-31-22.pdf) | 예 |
 | 공급률 | 필레이트(풀이 없이) | 광고를 요청한 횟수 가운데 광고가 배정된 비율(fill rate) | [광고판 수익 추정](records/BILLBOARD-ADS-RESEARCH-20261210.md#월-수익-추정) | 예 |
