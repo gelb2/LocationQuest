@@ -1,0 +1,52 @@
+# 3D 광고판 로컬 시험
+
+[기록](../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../PRD.md) · [앞선 광고판 기술 검토](../../records/BILLBOARD-ADS-ADAPTER-REVIEW-20261210.md)
+
+저장소 루트에서 시험을 실행하면 Chrome에서 광고판을 표시하고 추적 시점과 프레임 시간을 기록한다.
+
+## 준비
+
+저장소의 `three`와 `playwright-core`, Node.js, 설치된 Google Chrome이 필요하다. 의존성이 기준 폴더에만 있으면 아래 명령으로 링크를 만들고 시험과 문서 검사가 끝난 뒤 링크만 지운다. [로컬 실행 환경](../../ADR-001-MACOS-NATIVE.md)
+
+```sh
+ln -s /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/node_modules node_modules
+```
+
+## 실행
+
+1. 저장소 루트에서 실행한다. 서버는 루프백 주소 두 곳에서 열리고 실행기는 헤드리스 Chrome을 사용한다. 공개 VAST 태그와 동영상은 이때 받아 재생한다.
+
+   ```sh
+   node research/billboard-ad-poc/measure.mjs /tmp/locationquest-billboard
+   ```
+
+2. 지정한 폴더에서 `results.json`, `processes.json`, PNG 5장을 확인한다. 최종 판정이 실패해도 관측값과 오류를 기록한다. 원본 태그의 추적 주소는 로컬 기록기로 바꿔 부른다.
+3. 실행기가 띄운 Chrome과 서버는 완료, 실패, 중단 뒤에 닫힌다. `results.json`의 `shutdown.remaining`이 빈 목록이면 기록한 PID가 모두 종료됐다. 임시 링크를 만들었다면 `unlink node_modules`로 링크를 지운다. [검사 브라우저 정리](../../INFRASTRUCTURE-MIGRATION-CANON.md#검사-브라우저)
+
+직접 조작하려면 `node research/billboard-ad-poc/server.mjs`를 실행하고 출력된 `page` 주소를 연다. 각 버튼으로 소재와 가림을 확인한다. Google과 IAB 샘플은 자동 실행에서 둘 다 확인한다. 서버는 실행한 터미널에서 Ctrl-C로 닫는다.
+
+## 소재와 추적
+
+```mermaid
+flowchart LR
+    engines["이미지 · VAST · 네이티브"] --> normalize["응답 어댑터"]
+    normalize --> display["Three.js 메쉬에 텍스처 표시"]
+    display --> timing["렌더 시작 · 재생 시점 · 시야 판정"]
+    timing --> record["로컬 추적 기록기"]
+```
+
+각 공급 응답에서 소재와 추적 주소를 꺼내면 광고판은 같은 방식으로 텍스처를 표시한다. VAST 선형 광고는 브라우저가 MP4를 재생하고, 네이티브는 이미지 아래에 제목을 그린 캔버스를 텍스처로 쓴다.
+
+시야 판정은 레이캐스트(raycast, 시선 위 가림 물체 확인)로 보이는 면을 구한다. 현재 브라우저 판정과 측정값은 작업 기록에 있다. [시험 결과](../../records/BILLBOARD-ADS-POC-20261210.md)
+
+## 시험 계획
+
+PRD LQ-05와 그래픽 렌더링·렌더링 전략·웹 구조 정본을 검토했다. 독립 장면에서 송출 경로를 검증하는 작업이므로 제품 요구와 지도 렌더링 규칙은 유지한다. 배포 제외 목록의 `research/`에 시험 코드를 둔다. [그래픽 렌더링](../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../design/RENDERING-STRATEGY-CANON.md) · [웹 구조](../../WEB-ARCHITECTURE-CANON.md)
+
+| 입력 | 확인할 결과 |
+| --- | --- |
+| 교차 출처 이미지, 응답 헤더 켬·끔 | 텍스처 업로드 및 기본 소재 복구 |
+| 공개 VAST와 네이티브 응답 예시 | 첫 프레임·추적 시점·웹 요청·보이는 픽셀 |
+| 교차 출처 iframe과 건물 | 브라우저 예외와 CSS3D 앞뒤 두 장면 |
+| 정면·가림·작은 면적·큰 각도·탭 숨김 | 연속 시간 초기화와 한 번의 시야 노출 |
+| 광고판 0·3·10개 | 프레임 간격, 렌더 시간, 드로우콜, 메모리 추정치 |
