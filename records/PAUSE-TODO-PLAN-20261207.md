@@ -69,10 +69,21 @@
 ### E. 나중 개발 후보
 
 - 도시 맵 안 광고판 수익화 조사: Dusk Sortie 쪽에서 넘겨받은 과제(2026-12-10 사용자 "내가 광고판 연구 해보라고 한거, 그거 로케이션퀘스트 세션한테도 전달해라. 원문 포함해서. 이유: 그쪽은 도시 맵 만드는 거니까 광고판 연구는 그쪽이 효율이 더 높을것 같음"). 원래 과제(12-09): "지금 당장 아니고, 나중에 알아볼 거다 - 맵 안에 광고판을 삽입해서 광고를 받는방법도 있고요. 이거 로블록스나 마인크래프트가 하는 방식이더라구요 - 알라미 다니는 안드개발자가 트래픽을 돈으로 바꾸라는 의도로, 이렇게 하는걸 생각해보라고 하더라". 범위: 게임 내 광고 사례(로블록스 Immersive Ads 등), 웹 게임 광고 네트워크 조건, 플랫폼 정책·개인정보·아동 규정·등급분류, 실제 건물 외벽·전광판 자리와 장소 데이터의 관계, HUD·60프레임 영향 없음, Dusk Sortie 적용 가능성. 시작 시점은 사용자 결정. 조사 문서: [광고판 수익화 조사](BILLBOARD-ADS-RESEARCH-20261210.md)
+- 광고판 공급사는 메타모아가 첫 후보, 타겟픽이 다음 후보다. 로컬에서 광고 송출과 시야 노출 검사를 통과했다. 업체 계정 승인 뒤 실제 소재 수신·집계·정산을 확인한다. [광고판 조사](BILLBOARD-ADS-RESEARCH-20261210.md) · [연결 검토](BILLBOARD-ADS-ADAPTER-REVIEW-20261210.md) · [로컬 검증](BILLBOARD-ADS-POC-20261210.md)
+- LocationQuest를 사용자 소유의 지도 광고판 수익 서비스와 국내 이용자용 서비스로 키우는 방향을 검토한다. [서울 지도 재검토](SEOUL-REVIEW-20261210.md)
 - 정본의 그래픽 직역어를 업계 통용어로 바꾸기: 2026-12-10 사용자 지시("업계 통용어로 바꾸는건 나중에 한다"). 정본 26편 중 14편 약 388곳(문자열 기준, `design/RENDERING-STRATEGY-CANON.md` 191곳), 대응표는 [용어 사전](../GLOSSARY.md)과 기술 문서 스킬의 업계 통용어 절(#500).
 - 빌드 스크립트 건물 파일 NDJSON 전환, 조각 메시 버퍼 풀링, 먼 조각 단순화, 인스턴스 단위 컬링: [지도 성능 기법 검토](MAP-PERFORMANCE-TECHNIQUES-REVIEW-20261207.md).
-- 사진을 브라우저에서 저장소로 바로 올리기(Vercel 전송 비용 절감), Cloudflare 이전 때 바꿀 곳(sharp, Blob, 예약 작업, `after()`·`unstable_cache`, 프록시): [호스팅 비용 기술검토](HOSTING-COST-REVIEW-20261207.md).
+- Cloudflare 이전 때 바꿀 곳(예약 작업, `unstable_cache`, 프록시, 환경 변수 판단, 헤더). 사진 관련 항목(sharp, Blob, 사진 직접 올리기)은 G절에서 사진 기능째 없앤다: [호스팅 비용 기술검토](HOSTING-COST-REVIEW-20261207.md).
 - 견적서 "아직 만들지 않은 것" 여덟 품목은 고객 계약 뒤 시작한다. 안드로이드 시험판 코드와 검색 노출 코드는 그 품목의 바탕으로 그대로 둔다.
+
+### G. 사진 기록·사진 검증 걷어 내기
+
+2026-12-10 사용자 지시: "사진으로 기록한다 사진을 올려서 검증한다 다 정본에서 빼버리고 없애는 작업을 투두로 남긴다". 미션 완료는 위치 도착 판정(15m·오차 30m)과 건너뛰기로만 남긴다. 서울 계획과 Cloudflare 진단에서는 사진을 이미 범위에서 뺀다.
+
+- **정본에서 빼기.** 사진 촬영·업로드·사진 검사·운영자 사진 심사·사진 보관 기간·사진 삭제 문장을 걷어 낸다. 2026-12-10 "사진·촬영·photo" 문자열 수: `INFRASTRUCTURE-MIGRATION-CANON.md` 65, `QUEST-SYSTEM-CANON.md` 52, `OPERATOR-GUIDE.md` 52, `OPERATOR-SECURITY-CANON.md` 38, `TIMED-QUEST-EVIDENCE-CANON.md` 37, `design/UI-CANON.md` 23, `PRD.md` 19, `WEB-ARCHITECTURE-CANON.md` 18, `USER-LLM-CANON.md` 18, `PRIVACY-CANON.md` 16, `QUEST-COURSE-CANON.md` 13, `PRIVACY-TERMS-DRAFT.md` 13, `FIELD-CHECK-GUIDE.md` 10, 그 밖 정본 12편. 그래픽 정본(`design/ASSET-BUILD-CANON.md`·`TERRAIN-DATA-CANON.md`·`GRAPHICS-RENDERING-CANON.md` 등)의 "사진"은 항공사진·참고 사진일 수 있어 기능 문장만 고른다. 정본 위계는 PRD부터 고친다.
+- **코드에서 없애기.** 사진 제출(`src/features/submit-evidence`), 사진 검사(`src/features/inspect-evidence`), 운영자 사진 심사(`src/features/review-evidence`), 사진 삭제(`src/features/remove-photos`), 장소 현장 확인의 사진 미리보기(`src/features/phone-check`), 증거 엔티티(`src/entities/evidence`), 퀘스트 엔티티의 사진 경로(`src/entities/quest`), MCP 사진 받기(`src/features/quest-mcp/server/photo-fetch.ts`), 관련 API·관리 화면(`src/app/api`, `src/app/admin`), sharp 의존성, Vercel Blob 사진 저장소. DB는 사진 열·표를 지우는 새 마이그레이션으로 정리하고 기존 마이그레이션 21개 파일은 이력으로 둔다. 안드로이드 시험판 코드와 검색 노출 코드는 지우지 않는다(E절).
+- **같이 줄어드는 것.** Cloudflare 이전 때 막히는 곳 중 sharp 3곳, `photo-fetch.ts`, 사진 검사용 `after()`, Blob이 사라진다. 사진 저장·전송 비용이 0이 된다. [호스팅 비용 기술검토](HOSTING-COST-REVIEW-20261207.md)
+- **순서.** 정본 → 코드·DB 마이그레이션 → 운영 DB의 기존 사진(시험 데이터)과 Blob 파일 정리. 운영을 다시 열기 전에 끝낸다.
 
 ### F. 사용자가 실행하는 명령
 
