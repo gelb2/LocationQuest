@@ -53,6 +53,11 @@
 | 2D 지도 | 2D 맵 | 3D와 같은 장면 자료를 북쪽을 위로 두고 픽셀 그림으로 그린 지도. 품질 하한은 헤비멕이다 | [2D 지도와 핀](design/GRAPHICS-RENDERING-CANON.md#2d-지도와-핀) | 아니요 |
 | 헤비멕 | HeavyMach(본문에서 풀이 없이) | 2D 지도의 품질 하한으로 삼는 픽셀 게임 시리즈 원본(HeavyMach 1·2) | [그래픽 렌더링](design/GRAPHICS-RENDERING-CANON.md) | 예 |
 | OPEN CRAB | 오픈크랩 | 3D 지도의 품질 하한으로 삼는 GameDevResearch 분석 원본 Three.js 장면 | [Three.js 제작·검수](THREEJS-ART-PRODUCTION-CANON.md) | 예 |
+| WebGL | 없음 | 브라우저에서 GPU로 3D 그래픽을 그리는 웹 규격 | [Khronos 규격](https://www.khronos.org/webgl/) | 예 |
+| HUD | 없음 | 조작 중 화면에 보이는 시간·상태 등의 정보(head-up display) | [화면 디자인](design/UI-CANON.md) | 예 |
+| 광고 SDK | 없음 | 광고를 요청하고 응답과 재생 상태를 받는 개발 도구 | [Google 광고 배치 API](https://developers.google.com/ad-placement) | 예 |
+| CPM | 없음 | 과금 노출 1,000회당 비용(cost per mille) | [근거: 광고판 수익화 조사](records/BILLBOARD-ADS-RESEARCH-20261210.md#월-수익-추정) | 예 |
+| p95 | 없음 | 잰 값의 95%가 그 값 이하인 95백분위수 | [프레임과 메모리 목표](design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) | 예 |
 | 메쉬 | 메시 | 지오메트리와 머티리얼을 묶어 화면에 그리는 물체 하나(mesh). Unity·Unreal 한국어 문서는 메시로 적는다 | [모델 적층 순서](design/ASSET-BUILD-CANON.md#모델-적층-순서) | 예 |
 | 지오메트리 | 모양 묶음, 모양 | 메쉬의 버텍스·트라이앵글 목록(geometry, three.js `BufferGeometry`). 코드 이름 `GeometryBatch`는 그대로 둔다 | [GPU에 올리는 것](design/RENDERING-STRATEGY-CANON.md#gpu에-올리는-것) | 예 |
 | 텍스처 | 텍스쳐 | GPU에 올린 그림. 면에 붙여 색과 결을 준다(texture) | [텍스처·재질 제작](design/ASSET-BUILD-CANON.md#텍스처재질-제작) | 예 |
