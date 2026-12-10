@@ -32,6 +32,33 @@ def with_postgres(env, major=PG_MAJOR):
 ENV = with_postgres({key: value for key, value in os.environ.items() if not key.startswith("PG")})
 
 
+def verify_site_access(query):
+    first = "decode(repeat('1a', 32), 'hex')"
+    other = "decode(repeat('2b', 32), 'hex')"
+
+    def attempt(network):
+        return query(
+            f"SELECT concat(version, ':', password_hash IS NOT NULL, ':', retry_after > 0)"
+            f" FROM begin_site_access_attempt({network});"
+        )
+
+    assert attempt(first) == "1:t:f"
+    # 실패를 저장한 뒤 다음 요청을 보낸다. 다섯 번째 실패에서 잠근다.
+    for _ in range(5):
+        result = query(
+            f"BEGIN; SELECT retry_after FROM begin_site_access_attempt({first});"
+            f" SELECT record_site_access_failure({first}); COMMIT;"
+        )
+        assert result.splitlines()[0] == "0"
+    assert attempt(first) == "1:f:t"
+    assert attempt(other) == "1:t:f"
+    assert query("SELECT action || ':' || count(*) FROM site_access_audit GROUP BY action ORDER BY action") == "failed:5\nlocked:1"
+    query(f"UPDATE site_access_audit SET occurred_at = clock_timestamp() - interval '16 minutes' WHERE network = {first}")
+    assert attempt(first) == "1:t:f"
+    query(f"BEGIN; SELECT retry_after FROM begin_site_access_attempt({first}); SELECT record_site_access_failure({first}); COMMIT;")
+    assert attempt(first) == "1:t:f"
+
+
 def run_checks(socket):
     psql = ["psql", "-XqAt", "-h", str(socket), "-d", "postgres", "-v", "ON_ERROR_STOP=1"]
 
@@ -54,6 +81,8 @@ def run_checks(socket):
         runtime_access = True
     except (AssertionError, subprocess.CalledProcessError):
         runtime_access = False
+
+    verify_site_access(query)
 
     # Two real sessions race for the same participant row. Release the owner
     # only after PostgreSQL reports the waiter blocked on the row.

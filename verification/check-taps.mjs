@@ -1,11 +1,11 @@
 // Taps that used to be lost: a login sent before the scripts arrive, and a button on the city map that moved away when pressed.
 import assert from 'node:assert/strict';
-import { launchBrowser } from './browser.mjs';
+import { newSiteContext, launchBrowser } from './browser.mjs';
 
 const origin = process.argv[2];
 const browser = await launchBrowser({ headless: true });
 try {
-  const context = await browser.newContext({ hasTouch: true }), page = await context.newPage();
+  const context = await newSiteContext(browser, origin, { hasTouch: true }), page = await context.newPage();
   let scripts;
   const held = new Promise(resolve => { scripts = resolve; });
   await page.route('**/_next/static/**/*.js', async route => { await held; await route.continue(); });

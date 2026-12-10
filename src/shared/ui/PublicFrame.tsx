@@ -18,7 +18,8 @@ export const isOperatorSite = (path: string | null) => /^\/admin(?:\/|$)/u.test(
  * The footer links the licenses of the map data and software on every page, and the legal pages once they are published (`terms`).
  */
 export function PublicFrame({ terms, children }: { terms: boolean; children: ReactNode }) {
-  if (isOperatorSite(usePathname())) return children
+  const pathname = usePathname()
+  if (pathname === '/access' || isOperatorSite(pathname)) return children
   return <>
     <a className="skip" href="#main">본문으로 이동</a>
     <header className="top">

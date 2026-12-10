@@ -37,6 +37,7 @@ from check_second_chance import check_second_chance
 from check_untimed_course import check_untimed_course
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
 from check_hosted_offer import check_hosted_offer
+from check_hosted_server import operator_hash
 from check_location_approval import check_location_approval
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab
@@ -310,6 +311,8 @@ def verify(port):
                   VALUES ('{oidc["settings"]["LOCATIONQUEST_OIDC_ISSUER"]}', 'enrolled-player', md5('player')::uuid)""")
         provision_runtime_roles(psql, PG["ENV"])
         writes = measure_writes(query, db_log)
+        access_password = secrets.token_urlsafe(18)
+        query(f"UPDATE site_access_settings SET password_hash = '{operator_hash(access_password)}'")
 
         def local_database_url(role, database="postgres"):
             return f"postgresql://{role}@localhost/{database}?host={pg_socket}&application_name=locationquest-web"
@@ -342,7 +345,11 @@ def verify(port):
                 cwd=ROOT, stdout=server_output, stderr=subprocess.STDOUT, env=app_env,
             )
 
+        access_cookie = ""
+
         def request(method, path, body=None, raw=False, header_pairs=False, **headers):
+            if access_cookie:
+                headers["Cookie"] = "; ".join(filter(None, (access_cookie, headers.get("Cookie"))))
             with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as client:
                 client.request(method, path, body=body, headers=headers)
                 response = client.getresponse()
@@ -354,7 +361,7 @@ def verify(port):
             for _ in range(50):
                 assert app.poll() is None, "Next.js stopped"
                 try:
-                    assert request("GET", "/")[0] == 200
+                    assert request("GET", "/access")[0] == 200
                     break
                 except ConnectionRefusedError:
                     time.sleep(0.1)
@@ -362,6 +369,18 @@ def verify(port):
                 raise AssertionError("Next.js did not listen on loopback")
 
             map_path = "/game-map/index.html"
+            assert request("GET", "/")[0] == 307
+            for path in (map_path, "/share.jpg", "/api/rankings"):
+                assert request("GET", path)[0] == 401
+            status, headers, _ = request("POST", "/api/access", json.dumps({"password": access_password}),
+                                         Origin=origin, **{"Content-Type": "application/json"})
+            assert status == 200
+            signed = next(value for key, value in headers.items() if key.lower() == "set-cookie")
+            assert all(flag in signed.lower() for flag in ("secure", "httponly", "samesite=lax", "max-age=2592000"))
+            access_cookie = signed.split(";", 1)[0]
+            browser_env = {**os.environ, "LOCATIONQUEST_TEST_ACCESS_COOKIE": access_cookie,
+                           "LOCATIONQUEST_TEST_ORIGIN": origin, "LOCATIONQUEST_TEST_SECRET": secret}
+
             status, _, html = request("GET", "/")
             assert status == 200 and map_path in html
             status, _, html = request("GET", map_path)
@@ -396,7 +415,7 @@ def verify(port):
             assert request("GET", path, Cookie=cookie)[0] == 200
             assert writes() - before_writes == 0
             assert query("SELECT count(*) FROM quest_issues") == "0"
-            check_hosted_offer(query, app_env, guarded_node, fixture_id("morning"), token, app_log.with_name("hosted.log"))
+            check_hosted_offer(query, app_env, guarded_node, fixture_id("morning"), token, app_log.with_name("hosted.log"), access_cookie)
 
             def start(key, run="morning", offered=token):
                 return request("POST", "/api/runs/" + fixture_id(run) + "/quests",
@@ -460,8 +479,7 @@ def verify(port):
             if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
                 def browser_phase(phase, browser_issue):
                     subprocess.run(["node", "verification/check-browser.mjs"], cwd=ROOT, env={
-                        **os.environ, "LOCATIONQUEST_TEST_ORIGIN": origin, "LOCATIONQUEST_TEST_SECRET": secret,
-                        "LOCATIONQUEST_TEST_RUN": fixture_id("morning"), "LOCATIONQUEST_TEST_DB_LOG": str(db_log),
+                        **browser_env, "LOCATIONQUEST_TEST_RUN": fixture_id("morning"), "LOCATIONQUEST_TEST_DB_LOG": str(db_log),
                         "LOCATIONQUEST_TEST_PHASE": phase, "LOCATIONQUEST_TEST_ISSUE": browser_issue,
                     }, check=True, timeout=45)
 
@@ -561,15 +579,15 @@ def verify(port):
                 assert "새로 성공한 미션" not in request("GET", "/", Cookie=cookie)[2]
                 html = request("GET", "/quests/" + issue, Cookie=cookie)[2]
                 assert 'approved"' in html and "다음 미션 보기" in html
-                subprocess.run(["node", "verification/check-far-offer.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
-                subprocess.run(["node", "--no-warnings", "verification/check-help-and-errors.mjs", origin, fixture_id("morning")], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=90)
-                subprocess.run(["node", "verification/check-taps.mjs", origin], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=45)
-                subprocess.run(["node", "verification/check-a11y.mjs", origin, fixture_id("morning"), issue], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=180)
-                subprocess.run(["node", "verification/check-a11y.mjs", origin, fixture_id("morning"), issue, "webkit"], cwd=ROOT, env={**os.environ, "LOCATIONQUEST_TEST_SECRET": secret}, check=True, timeout=180)
+                subprocess.run(["node", "verification/check-far-offer.mjs", origin, fixture_id("morning")], cwd=ROOT, env=browser_env, check=True, timeout=45)
+                subprocess.run(["node", "--no-warnings", "verification/check-help-and-errors.mjs", origin, fixture_id("morning")], cwd=ROOT, env=browser_env, check=True, timeout=90)
+                subprocess.run(["node", "verification/check-taps.mjs", origin], cwd=ROOT, env=browser_env, check=True, timeout=45)
+                subprocess.run(["node", "verification/check-a11y.mjs", origin, fixture_id("morning"), issue], cwd=ROOT, env=browser_env, check=True, timeout=180)
+                subprocess.run(["node", "verification/check-a11y.mjs", origin, fixture_id("morning"), issue, "webkit"], cwd=ROOT, env=browser_env, check=True, timeout=180)
                 subprocess.run(["node", "--conditions=react-server", "--experimental-strip-types", "--no-warnings", "verification/check-legal-pages.mjs"], cwd=ROOT, check=True, timeout=30)
                 subprocess.run(["node", "verification/check-sound.mjs"], cwd=ROOT, check=True, timeout=90)
-                subprocess.run(["node", "verification/check-page-policies.mjs", origin], cwd=ROOT, check=True, timeout=300)
-                subprocess.run(["node", "verification/check-search-meta.mjs", origin], cwd=ROOT, check=True, timeout=45)
+                subprocess.run(["node", "verification/check-page-policies.mjs", origin], cwd=ROOT, env=browser_env, check=True, timeout=300)
+                subprocess.run(["node", "verification/check-search-meta.mjs", origin], cwd=ROOT, env=browser_env, check=True, timeout=45)
                 subprocess.run(["node", "--no-warnings", "verification/check-course-facts.mjs"], cwd=ROOT, check=True, timeout=45)
                 subprocess.run(["node", "--no-warnings", "verification/check-draft-walks.mjs"], cwd=ROOT, check=True, timeout=60)
                 subprocess.run(["node", "--no-warnings", "verification/check-review-sign-in.mjs"], cwd=ROOT, check=True, timeout=30)
@@ -651,8 +669,8 @@ def verify(port):
             from check_operator_accounts import check_operator_login; admin = check_operator_login(request, query, guarded_node, owner_env, fixture_id)
             from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE, admin, guarded_node, owner_env)
             from check_cms_acceptance import check_cms_acceptance; check_cms_acceptance(request, query, fixture_id, WEB_ROLE, inspect_oidc_photo, test_photo(1300), [app_env[k] for k in ("LOCATIONQUEST_OPERATOR_KEY", "LOCATIONQUEST_OFFER_KEY", "LOCATIONQUEST_OIDC_CLIENT_SECRET", "LOCATIONQUEST_OIDC_COOKIE_KEY", "LOCATIONQUEST_LOCAL_SECRET", "DATABASE_URL")], WORKER_ROLE, admin)
-            from check_hosted_server import check_hosted_server; check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, app_log.with_name("hosted-server.log"))
-            if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1": subprocess.run(["node", "verification/check-sign-out.mjs", str(port), fixture_id("acceptance entry program")], cwd=ROOT, check=True, timeout=60)
+            from check_hosted_server import check_hosted_server; check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, app_log.with_name("hosted-server.log"), access_cookie)
+            if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1": subprocess.run(["node", "verification/check-sign-out.mjs", str(port), fixture_id("acceptance entry program")], cwd=ROOT, env=browser_env, check=True, timeout=60)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
             older_snapshot = storage.parent / "objects-before-two-submissions"

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { devices, webkit } from 'playwright-core';
-import { launchBrowser } from './browser.mjs';
+import { newSiteContext, launchBrowser } from './browser.mjs';
 
 const NAMED = new Set(['button', 'link', 'textbox', 'searchbox', 'combobox', 'checkbox', 'radio', 'switch', 'slider', 'spinbutton', 'menuitem', 'tab', 'listbox', 'image', 'img']);
 
@@ -193,7 +193,7 @@ async function main() {
   try {
     const failed = [], counted = [];
     for (const signedIn of [false, true]) {
-      const context = await browser.newContext(screen);
+      const context = await newSiteContext(browser, origin, screen);
       if (signedIn) await context.request.post(origin + '/api/local-session', { headers: { Origin: origin, Authorization: 'Bearer ' + process.env.LOCATIONQUEST_TEST_SECRET } });
       const page = await context.newPage();
       const paths = signedIn ? ['/', '/runs/' + run, '/quests/' + issue, '/ranking', '/account', '/account/ai', '/account/data'] : ['/', '/ranking', '/account', '/account/ai'];

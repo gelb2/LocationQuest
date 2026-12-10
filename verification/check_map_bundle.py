@@ -3,13 +3,14 @@ import argparse
 from html.parser import HTMLParser
 from http.client import HTTPConnection
 import json
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public/game-map"
 MAP = "/game-map/index.html"
-IMMUTABLE = "public, max-age=31536000, immutable"
+CACHE_CONTROL = "private, no-store"
 
 
 class EntryAssets(HTMLParser):
@@ -52,27 +53,27 @@ def check_map_bundle(request, html):
         assert status == 200 and mime in allowed and payload == path.read_bytes(), (
             f"{address}: HTTP {status}, {mime}. 빌드 시점의 파일이 이 서버에서 열리지 않습니다."
         )
-        assert header(headers, "cache-control") == IMMUTABLE, f"{address}: 해시가 붙은 스크립트는 다시 묻지 않아야 합니다."
+        assert header(headers, "cache-control") == CACHE_CONTROL, f"{address}: 보호된 스크립트를 캐시에 저장하는 헤더입니다."
 
-    # A layer named by its content never changes; the fixed names beside it are asked again on every open.
+    # 파일 이름이 고정돼 있거나 내용 해시를 포함해도 같은 접근·캐시 정책을 쓴다.
     # [지도 조각 전달](../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달)
     fixed = [MAP]
     for manifest in sorted(PUBLIC.glob("*/*/manifest.json")):
         base = "/" + manifest.parent.relative_to(PUBLIC.parent).as_posix() + "/"
         for layer in json.loads(manifest.read_text())["layers"].values():
             status, headers, _ = request("GET", base + layer["file"], raw=True)
-            assert status == 200 and header(headers, "cache-control") == IMMUTABLE, f"{base}{layer['file']}: {status} {headers}"
+            assert status == 200 and header(headers, "cache-control") == CACHE_CONTROL, f"{base}{layer['file']}: {status} {headers}"
         fixed.append(base + "manifest.json")
     # The far ground seen from above names its parts by content in far/ground.json.
     far = json.loads(PUBLIC.joinpath("far/ground.json").read_text())
     for part in ("heights", "picture", "boxes"):
         address = "/game-map/far/" + far[part]["file"]
         status, headers, _ = request("GET", address, raw=True)
-        assert status == 200 and header(headers, "cache-control") == IMMUTABLE, f"{address}: {status} {headers}"
+        assert status == 200 and header(headers, "cache-control") == CACHE_CONTROL, f"{address}: {status} {headers}"
     fixed.append("/game-map/far/ground.json")
     for address in fixed:
         status, headers, _ = request("GET", address, raw=True)
-        assert status == 200 and "immutable" not in header(headers, "cache-control"), f"{address}: 이름이 고정된 파일이 1년 동안 남습니다."
+        assert status == 200 and header(headers, "cache-control") == CACHE_CONTROL, f"{address}: 보호된 파일을 캐시에 저장하는 헤더입니다."
     assert any(path.name.startswith("explorer-") for path in sources.values())
     assert any(path.name.startswith("webgl-resources-") for path in sources.values())
     return len(sources)
@@ -86,10 +87,14 @@ if __name__ == "__main__":
     if address.scheme != "http" or address.hostname != "127.0.0.1" or not address.port or address.path not in ("", "/"):
         parser.error("서버는 http://127.0.0.1:PORT 주소여야 합니다.")
 
+    cookie = os.environ.get("LOCATIONQUEST_TEST_ACCESS_COOKIE")
+    if not cookie:
+        parser.error("로컬 검증에서 발급받은 쿠키를 LOCATIONQUEST_TEST_ACCESS_COOKIE에 넣으세요.")
+
     def request(method, path, raw=False):
         connection = HTTPConnection("127.0.0.1", address.port, timeout=4)
         try:
-            connection.request(method, path)
+            connection.request(method, path, headers={"Cookie": cookie})
             response = connection.getresponse()
             payload = response.read()
             return response.status, dict(response.getheaders()), payload if raw else payload.decode()

@@ -4,7 +4,7 @@
 // 정본: [브라우저 BFF와 응답](../OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답)
 import assert from 'node:assert/strict';
 import { webkit } from 'playwright-core';
-import { launchBrowser } from './browser.mjs';
+import { newSiteContext, launchBrowser } from './browser.mjs';
 
 const origin = process.argv[2];
 assert.ok(origin, 'node verification/check-page-policies.mjs <origin>');
@@ -16,7 +16,7 @@ function watch() {
 }
 
 async function open(browser, name) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 1 });
+  const context = await newSiteContext(browser, origin, { viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 1 });
   await context.addInitScript(watch);
   const page = await context.newPage(), problems = [];
   page.on('pageerror', error => problems.push('error: ' + error.message));

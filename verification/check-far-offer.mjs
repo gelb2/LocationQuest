@@ -1,7 +1,7 @@
 // Accepting from a place that cannot be reached in time must not start the clock.
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
-import { launchBrowser } from './browser.mjs';
+import { newSiteContext, launchBrowser } from './browser.mjs';
 
 // Some in-app browsers never answer a position request. The photo is sent without one after six seconds.
 mock.timers.enable({ apis: ['setTimeout'] });
@@ -31,7 +31,7 @@ mock.timers.reset();
 const [origin, run] = process.argv.slice(2);
 const browser = await launchBrowser({ headless: true });
 try {
-  const context = await browser.newContext({ permissions: ['geolocation'], geolocation: { latitude: 37.3, longitude: 127.26, accuracy: 20 } });
+  const context = await newSiteContext(browser, origin, { permissions: ['geolocation'], geolocation: { latitude: 37.3, longitude: 127.26, accuracy: 20 } });
   await context.request.post(origin + '/api/local-session', { headers: { Origin: origin, Authorization: 'Bearer ' + process.env.LOCATIONQUEST_TEST_SECRET } });
   const page = await context.newPage(), accepted = [];
   page.on('request', request => request.method() === 'POST' && accepted.push(request.url()));

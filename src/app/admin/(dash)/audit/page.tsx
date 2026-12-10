@@ -19,7 +19,7 @@ const accountActions: Record<string, string> = { created: '계정 만듦', passw
 
 const subjects: Record<AuditRow['kind'], string> = {
   account: '운영자 계정', role: '권한', enrollment: '인증 앱(12월 6일 전)', place: '장소', course: '코스', publish: '코스', archive: '코스 초안', photo: '사진',
-  report: '장소 제보·수정', candidate: '장소 후보', feature: '장소 특징', member: '회원', access: '화면 열기', failure: '로그인 실패',
+  report: '장소 제보·수정', candidate: '장소 후보', feature: '장소 특징', member: '회원', access: '화면 열기', failure: '로그인 실패', sitegate: '접근 암호',
 }
 
 function action(row: AuditRow) {
@@ -33,6 +33,7 @@ function action(row: AuditRow) {
     case 'publish': return '게시'
     case 'archive': return '폐기'
     case 'access': return ''
+    case 'sitegate': return row.detail === 'changed' ? '변경' : row.detail === 'locked' ? '입력 잠금' : '암호 틀림'
     case 'candidate': return row.detail === 'rejected' ? '제외' : decisions[row.detail ?? ''] ?? ''
     case 'feature': {
       const [outcome, hash] = (row.detail ?? '').split(' ')
@@ -96,8 +97,8 @@ export default async function OperatorAudit({ searchParams }: { searchParams: Pr
             <p>{link?.startsWith('/admin/places') ? <a href={link}>{row.subject}</a> : link ? <Link href={link}>{row.subject}</Link> : row.subject}</p>
             {row.reason && <p>{`사유 ${row.reason}`}</p>}
             <time dateTime={row.occurredAt}>{when.format(new Date(row.occurredAt))}</time>
-            <div>{[row.kind === 'failure' ? '계정 ' + (row.actorName ?? row.actorId) : row.actorId ? '담당 ' + (row.actorName ?? row.actorId) : 'DB 소유자',
-              row.network && (row.kind === 'failure' ? '접속 주소 해시 ' : '접속 주소 ') + row.network].filter(Boolean).join(' · ')}</div>
+            <div>{[row.kind === 'sitegate' && !row.actorId ? '' : row.kind === 'failure' ? '계정 ' + (row.actorName ?? row.actorId) : row.actorId ? '담당 ' + (row.actorName ?? row.actorId) : 'DB 소유자',
+              row.network && (row.kind === 'failure' || row.kind === 'sitegate' ? '접속 주소 해시 ' : '접속 주소 ') + row.network].filter(Boolean).join(' · ')}</div>
           </li>
         })}</ol>
         {result.next && <p><Link href={more(filter, result.next)}>다음 50건</Link></p>}
