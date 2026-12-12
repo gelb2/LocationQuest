@@ -15,7 +15,7 @@ from pathlib import Path
 import osmium
 
 OUT = Path(__file__).resolve().parents[2] / "geodata/cities/seoul/landmarks.json"
-# kind, name, thing, and where: an OpenStreetMap way or relation whose outline's middle it stands on, or [latitude, longitude].
+# kind, name, thing, and where: an OpenStreetMap way, relation or node, or [latitude, longitude].
 LANDMARKS = [
     ("성문", "숭례문", "2층", "r10647050"),
     ("성문", "광화문", "2층 3홍예", "w170199440"),
@@ -32,6 +32,11 @@ LANDMARKS = [
     ("케이블카", "남산 케이블카", None, "w61855801"),
     ("동상", "세종대왕상", "좌상", [37.57292, 126.97691]),
     ("동상", "이순신장군상", "입상", [37.57097, 126.97695]),
+    # Gate 1, across from Sungnyemun: market street w78503333 meets marketplace w78503350.
+    ("시장문", "남대문시장 1번 출입구", "1", [37.559946, 126.976045]),
+    # HGIS's measured point for the marker at the south entrance (Insadong-gil 6).
+    ("거리입구", "남인사마당", "박자혜 산파 터", [37.571347, 126.987464]),
+    ("거리입구", "북인사마당", "일획을 긋다", "w1118577997"),
 ]
 FIXTURES = {("leisure", "fitness_station"): "운동기구", ("amenity", "shelter"): "정자", ("leisure", "playground"): "생태놀이시설", ("amenity", "fountain"): "바닥분수"}
 

@@ -29,9 +29,13 @@ import { Icon } from '@/shared/ui/Icon'
 import { JsonLd } from '@/shared/ui/JsonLd'
 import { ShareButton } from '@/shared/ui/ShareButton'
 import { durationLabel } from '@/shared/ui/quest-time'
+import { ownPersonalCourse } from '@/entities/quest/server/personal-places'
+import { fullGame } from '@/shared/service'
+import { LineIcon } from '@/shared/ui/LineIcon'
 
 /** A course anyone can join is found by search under its plain address. A race link shows the sender's name, so it is not. */
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ runId: string }>; searchParams: Promise<{ with?: string }> }): Promise<Metadata> {
+  if (!fullGame()) return { title: '내 코스', robots: { index: false } }
   const runId = await params.then(item => requireUuid(item.runId)).catch(() => undefined)
   const course = runId && await sharedCourse(runId).catch(() => undefined)
   if (!runId || !course) return { title: '코스', robots: { index: false } }
@@ -43,6 +47,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
 export default async function RunPage({ params, searchParams }: { params: Promise<{ runId: string }>; searchParams: Promise<{ retry?: string; with?: string }> }) {
   const actor = await readActor()
   const runId = await params.then(item => item.runId).then(requireUuid).catch(() => notFound())
+  if (!fullGame()) return servicePersonalCourse(actor?.accountId, runId)
   const { retry, with: sender } = await searchParams, code = sender && /^[0-9a-f]{12}$/u.test(sender) ? sender : null
   // Everything this participant's screen reads goes together. [공개 코스 자료](../../../../INFRASTRUCTURE-MIGRATION-CANON.md#공개-코스-자료)
   const [offer, journey, ranking, race = []] = actor ? await Promise.all([questOfferForRun(actor.accountId, runId),
@@ -131,4 +136,21 @@ async function intro(runId: string, accountId: string | null, code: string | nul
       <p className="back"><ShareButton path={'/runs/' + runId} text={name}>코스 공유</ShareButton></p>
     </div>
   </section>
+}
+
+const madeOn = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' })
+
+/** While the game is paused only one's own personal course opens: its places and the map at the first of them. */
+async function servicePersonalCourse(accountId: string | undefined, runId: string) {
+  // Any other course, an old shared address among them, goes to the first screen with the city maps.
+  const course = accountId && await ownPersonalCourse(accountId, runId)
+  if (!course) redirect('/')
+  const [start] = course.places
+  return <div className="s-page s-course">
+    <p className="s-back"><Link href="/account"><LineIcon name="back" />내 코스</Link></p>
+    <h1>{course.name}</h1>
+    <p className="s-lede">{course.client}에서 {madeOn.format(new Date(course.createdAt))} 만든 개인 코스 · 장소 {course.places.length}곳</p>
+    <ul className="s-stops">{course.places.map((place, index) => <li key={index}><span>{place.name}<small>{place.kind}</small></span></li>)}</ul>
+    {start && <a className="s-button" href={gameMapAt(start, { run: runId })}>3D 지도에서 보기<LineIcon name="arrow" /></a>}
+  </div>
 }

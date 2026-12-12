@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHash, randomBytes } from 'node:crypto'
 import { reopenableAccount } from '@/entities/quest/server/reopenable-account'
+import { fullGame } from '@/shared/service'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
 import { webOrigin } from '@/shared/server/web-session/origin'
@@ -228,13 +229,16 @@ export async function answerAuthorization(config: McpConfig, request: Authorizat
        AND (expires_at IS NULL OR expires_at > clock_timestamp()) ORDER BY created_at DESC LIMIT 1`, [accountId, request.clientId, request.resource])
   const kept = held?.scope.split(' ') ?? []
   const chosen = operator || !granted ? asked : [questReadScope, ...granted.filter(part => asked.includes(part))]
-  const scope = operator ? request.scope : participantScope([...new Set([...chosen, ...kept])].join(' '))
+  // While the game is paused a participant's app reads and makes personal courses only (src/shared/service.ts).
+  const paused = !operator && !fullGame(), allowed = (part: string) => !paused || part === questReadScope || part === 'course:personal'
+  const scope = operator ? request.scope : participantScope([...new Set([...chosen, ...kept])].filter(allowed).join(' '))
   if (!scope) throw new HttpError(400, 'INVALID_SCOPE')
   if (allow && operator && !actor.operatorVerified) throw new HttpError(403, 'OPERATOR_AUTH_REQUIRED')
   if (allow && operator && !await operatorReady(accountId)) throw new HttpError(403, 'QUEST_OPERATOR_REQUIRED')
   // Only an account that opens again from another browser is connected; the screen hides `연결하기` for the others, and the server
   // refuses them too, so an AI app is never tied to a record that goes with one browser. Refusing still answers the app.
-  if (allow && !operator && !await reopenableAccount(accountId)) throw new HttpError(403, 'SIGNUP_REQUIRED')
+  // While the game is paused the connection itself is the account's way back, so any account connects.
+  if (allow && !operator && !paused && !await reopenableAccount(accountId)) throw new HttpError(403, 'SIGNUP_REQUIRED')
   if (allow) {
     const code = secret('lqo_')
     const { rows: [{ approved }] } = await db().query<{ approved: boolean }>(

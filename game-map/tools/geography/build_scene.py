@@ -13,7 +13,7 @@ from projection import LocalFrame
 from vector_sources import OsmRegion
 from gwangjudaero import compile_frontage
 from official_buildings import build_official
-from street_layer import build_street
+from street_layer import SOURCE as STREET_SOURCE, build_street
 from land_cover import build_cover
 
 PROJECT = Path(__file__).resolve().parents[2]
@@ -37,7 +37,8 @@ def compile_layers(spec, inputs, sources, frame, level=None):
     # A city that paves its squares (Seoul's 광화문광장) lays footway paving over OpenStreetMap's squares and pedestrian areas.
     squares = [geom for _, geom, tags, _ in osm if geom.geom_type in ("Polygon", "MultiPolygon") and (tags.get("place") == "square" or tags.get("highway") == "pedestrian")] \
         if spec.get("pavedSquares") else []
-    street = build_street(inputs["street_objects"], frame, elevation, water, river, mobility, squares)
+    street = build_street(inputs["street_objects"], frame, elevation, water, river, mobility, squares,
+                          osm=osm, official_bridges=official["bridges"])
     street["fences"] += city_walls(osm, frame)
     layers = {
         "elevation": {**elevation.document(), "cover": build_cover(inputs, frame)},
@@ -56,9 +57,10 @@ def compile_layers(spec, inputs, sources, frame, level=None):
     unique = set()
     for label in LAYER_NAMES[1:]:
         counts.update({name: len(features) for name, features in layers[label].items()})
-        for features in layers[label].values():
+        for name, features in layers[label].items():
             for item in features:
-                if item["id"] in unique or item["source"] not in sources:
+                source = STREET_SOURCE if (label, name) == ("street", "footbridges") else item["source"]
+                if item["id"] in unique or source not in sources:
                     raise ValueError(f"Missing source or non-unique feature: {item['id']}")
                 unique.add(item["id"])
     # A tile of fields or woods may have no street.

@@ -57,10 +57,11 @@
     "https://www.data.go.kr/data/15067528/fileData.do",
     "https://data.seoul.go.kr/dataList/OA-15554/S/1/datasetView.do",
     "https://data.seoul.go.kr/dataList/OA-21134/S/1/datasetView.do",
-    "https://data.seoul.go.kr/dataList/OA-21306/S/1/datasetView.do"
+    "https://data.seoul.go.kr/dataList/OA-21306/S/1/datasetView.do",
+    "https://data.seoul.go.kr/dataList/OA-21210/S/1/datasetView.do"
    ],
    "publisher": "서울특별시 · 국토교통부",
-   "edition": "가로등 2026-11-18 · 신호등 부착대 · 도로표지 2025-04-17 · 버스정류장 2026-11-09 · 횡단보도 2021-08-09 · 도시계획시설(도로) 2026-09 · 소방용수 2026",
+   "edition": "가로등 2026-11-18 · 신호등 부착대 · 도로표지 2025-04-17 · 버스정류장 2026-11-09 · 횡단보도 2021-08-09 · 도시계획시설(도로) 2026-09 · 소방용수 2026 · 육교 2026-12-12",
    "license": "이용허락범위 제한 없음",
    "format": "geojson",
    "crs": "EPSG:4326"

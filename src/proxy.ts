@@ -5,6 +5,7 @@ import { currentAccessVersion } from '@/shared/server/site-access/version'
 import { mapStoreHeaders } from '@/shared/server/map-store/request'
 import { accessReturnPath } from '@/shared/site-access/contract'
 import { webOrigin } from '@/shared/server/web-session/origin'
+import { fullGame } from '@/shared/service'
 
 // `/` at the web origin without a session cookie and without the query the home reads is the visitor home made ahead.
 // The proxy marks the request and next.config.mjs rewrites what it marked. [방문자 첫 화면](../INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)
@@ -33,6 +34,9 @@ function policyFor(scripts: string, operator: boolean) {
 // Pages rendered for each request. Any other path that reaches the proxy gets the not-found page, made ahead like the visitor home.
 // The router matches the path as it comes: an escaped letter (`/%72anking`) or `/index` is not found either.
 const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|login$|signup$|chat$|runs\/|quests\/|places\/report$|check$|access$|admin(?:\/|$))/u
+
+// Screens paused with the game (src/shared/service.ts). They answer with the not-found page, which cannot carry a nonce either.
+const paused = /^\/(?:signup|login|ranking|chat|check|account\/join|quests\/[^/]+)$/u
 
 const publicEndpoints = new Set([
   '/access', '/api/access', '/api/health', '/favicon.ico', '/icon.svg', '/mcp', '/mcp/operator',
@@ -98,7 +102,7 @@ export async function proxy(request: NextRequest) {
   if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
   // Only in place of `/`.
   if (pathname.startsWith('/visitor/')) return noStore(new NextResponse(null, { status: 404 }))
-  if (!rendered.test(pathname)) {
+  if (!rendered.test(pathname) || (paused.test(pathname) && !fullGame())) {
     const response = NextResponse.next()
     if (covered) noStore(response)
     if (covered && !resource.test(pathname)) {
