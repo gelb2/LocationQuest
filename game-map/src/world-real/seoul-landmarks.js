@@ -74,22 +74,46 @@ function beacons(parts) {
 }
 
 /** A statue on its pedestal: 세종대왕상 seated, 이순신장군상 standing in armour with his sword. Bronze on granite. */
-function statue(parts, thing) {
-  const seated = thing === '좌상', base = seated ? 4.2 : 10.5;
-  parts.box([seated ? 9 : 5.2, seated ? 4.2 : 3, seated ? 7 : 5.2], [0, (seated ? 4.2 : 3) / 2, 0], granite[2], { soft: .06, ...dull });
-  if (!seated) parts.box([3, 7.5, 3], [0, 3 + 3.75, 0], granite[0], { soft: .05, ...dull });
-  const s = seated ? 2.6 : 2.4;
+function statue(parts, thing, name = '') {
+  const seated = thing === '좌상', metal = { rough: .42, metal: .8 }, cast = (size, at, turn) => parts.box(size, at, bronze, { soft: .08, turn, ...metal });
+  const round = (top, bottom, height, at, sides = 14) => parts.add(new THREE.CylinderGeometry(top, bottom, height, sides), at, bronze, metal);
   if (seated) {
-    parts.box([2.4 * s / 2, .5 * s, 1.8 * s / 2], [0, base + .25 * s, 0], bronze, { rough: .45, metal: .8 });
-    parts.box([1.1 * s / 2, 1.2 * s / 2, 1 * s / 2], [0, base + .55 * s + .3 * s, -.1 * s], bronze, { rough: .45, metal: .8 });
-    parts.box([1.3 * s / 2, .35 * s, .9 * s / 2], [0, base + .5 * s, .25 * s], bronze, { rough: .45, metal: .8 });
-    parts.ball([.4 * s, .45 * s, .4 * s], [0, base + 1.35 * s, -.1 * s], bronze, { rough: .45, metal: .8 });
-    parts.box([.55 * s, .15 * s, .55 * s], [0, base + 1.62 * s, -.1 * s], bronze, { rough: .45, metal: .8 });
+    // 세종대왕상 (2009): the king seated 6.2 m tall on a stone base 4.2 m high, facing south (+z), a book in his left hand, the right
+    // hand held out open, in a dragon robe and the winged cap (익선관).
+    parts.box([9, 4.2, 7], [0, 2.1, 0], granite[2], { soft: .06, ...dull });
+    parts.box([9.4, .35, 7.4], [0, 4.2 - .18, 0], granite[0], { soft: .04, ...dull });
+    const b = 4.2;
+    cast([4.4, 1.3, 3.0], [0, b + .65, -.4]);
+    cast([4.0, 3.4, .5], [0, b + 2.4, -1.85]);
+    for (const side of [-1, 1]) cast([.45, 1.6, 2.6], [side * 2.15, b + 1.8, -.5]);
+    // The robe over the knees falls to the base.
+    round(1.25, 1.75, 1.9, [0, b + .95, .55]);
+    for (const side of [-1, 1]) cast([.95, .75, 2.1], [side * .62, b + 1.75, .55], [-.08, 0, 0]);
+    // Body, shoulders and arms.
+    round(1.0, 1.25, 2.2, [0, b + 3.0, -.45]);
+    cast([2.6, .65, 1.3], [0, b + 3.95, -.45]);
+    parts.bar([-1.15, b + 3.85, -.45], [-1.05, b + 2.55, .15], .36, bronze, { sides: 10, ...metal }).bar([-1.05, b + 2.55, .15], [-.45, b + 2.4, 1.0], .32, bronze, { sides: 10, ...metal });
+    cast([.95, .18, 1.25], [-.45, b + 2.5, 1.15]);
+    parts.bar([1.15, b + 3.85, -.45], [1.1, b + 2.6, .2], .36, bronze, { sides: 10, ...metal }).bar([1.1, b + 2.6, .2], [1.15, b + 2.75, 1.25], .32, bronze, { sides: 10, ...metal });
+    cast([.36, .55, .22], [1.15, b + 2.95, 1.42]);
+    // Head and the winged cap.
+    parts.ball([.95, 1.15, 1.0], [0, b + 4.75, -.35], bronze, metal);
+    round(.48, .52, .55, [0, b + 5.35, -.42]);
+    parts.ball([.95, .5, .9], [0, b + 5.62, -.52], bronze, metal);
+    for (const side of [-1, 1]) cast([.5, .55, .06], [side * .35, b + 5.85, -.95], [0, 0, side * .25]);
   } else {
-    for (const side of [-.18, .18]) parts.bar([side * s, base, 0], [side * s, base + .9 * s, 0], .13 * s, bronze, { sides: 8, rough: .45, metal: .8 });
-    parts.add(new THREE.CylinderGeometry(.3 * s, .38 * s, .9 * s, 10), [0, base + 1.35 * s, 0], bronze, { rough: .45, metal: .8 });
-    parts.ball([.3 * s, .34 * s, .3 * s], [0, base + 2.0 * s, 0], bronze, { rough: .45, metal: .8 });
-    parts.bar([.22 * s, base + .2 * s, .15 * s], [.32 * s, base + 1.6 * s, .2 * s], .035 * s, '#3a3226', { sides: 6, rough: .4, metal: .8 });
+    // 이순신장군상 (1968, 6.5 m on a base of 10.5 m) and 백범 김구 상: a standing figure in a long coat or armour, facing +z.
+    parts.box([5.2, 3, 5.2], [0, 1.5, 0], granite[2], { soft: .06, ...dull });
+    parts.box([3, 7.5, 3], [0, 3 + 3.75, 0], granite[0], { soft: .05, ...dull });
+    const b = 10.5;
+    cast([1.6, .4, 1.4], [0, b + .2, 0]);
+    round(.55, .95, 2.6, [0, b + 1.7, 0]);
+    round(.7, .6, 1.6, [0, b + 3.75, 0]);
+    cast([1.75, .5, .9], [0, b + 4.45, 0]);
+    for (const side of [-1, 1]) parts.bar([side * .82, b + 4.4, 0], [side * .9, b + 2.9, .25], .24, bronze, { sides: 10, ...metal });
+    parts.ball([.62, .78, .66], [0, b + 5.15, 0], bronze, metal);
+    // 이순신 holds his long sword upright before him; 김구 stands in a coat with empty hands.
+    if (name.includes('이순신')) parts.bar([.95, b + 2.75, .4], [.95, b + .4, .55], .07, '#3a3226', { sides: 6, rough: .4, metal: .8 });
   }
 }
 
@@ -152,9 +176,14 @@ function cableCar(parts, [a, b], floor) {
   parts.bar(a.map((v, i) => v - [0, floor, 0][i]), b.map((v, i) => v - [0, floor, 0][i]), .04, '#2b2e30', { sides: 4 });
   for (const part of [.3, .68]) {
     const [x, y, z] = a.map((v, i) => v + (b[i] - v) * part - [0, floor, 0][i]);
-    parts.bar([x, y, z], [x, y - 2.6, z], .05, '#3a3d40', { sides: 6 });
-    parts.box([3.4, 2.3, 2.6], [x, y - 3.9, z], part < .5 ? '#c8322b' : '#e3a92b', { soft: .25, rough: .4, metal: .2 });
-    parts.box([3.42, .9, 2.62], [x, y - 3.4, z], '#3d5560', { soft: .2, rough: .1, metal: .5 });
+    // The grip on the cable, the hanger arm and the car: 48 people, red or yellow, glazed all round above the waist, a rounded roof.
+    parts.box([1.4, .45, .5], [x, y - .2, z], '#3a3d40', { soft: .08, rough: .5, metal: .6 });
+    parts.bar([x, y - .4, z], [x, y - 2.5, z], .09, '#3a3d40', { sides: 8, rough: .5, metal: .6 });
+    const colour = part < .5 ? '#c8322b' : '#e3a92b';
+    parts.box([3.6, 1.2, 2.7], [x, y - 4.65, z], colour, { soft: .35, rough: .4, metal: .2 });
+    parts.box([3.62, 1.1, 2.72], [x, y - 3.5, z], '#33505c', { soft: .25, rough: .08, metal: .5 });
+    for (const along of [-1.2, -.4, .4, 1.2]) parts.box([.1, 1.1, 2.76], [x + along, y - 3.5, z], colour, { rough: .4, metal: .2 });
+    parts.ball([3.7, .7, 2.8], [x, y - 2.95, z], colour, { rough: .4, metal: .2 });
   }
 }
 
@@ -167,7 +196,7 @@ export function assembleSeoul(group, plans, ground, { solid }) {
       const parts = new Parts();
       if (plan.kind === '팔각정') pavilion(parts);
       else if (plan.kind === '봉수대') beacons(parts);
-      else if (plan.kind === '동상') statue(parts, plan.thing);
+      else if (plan.kind === '동상') statue(parts, plan.thing, plan.name);
       else if (plan.kind === '성당') cathedral(parts, plan);
       else if (plan.kind === '조형물') spring(parts);
       else if (plan.kind === '비석') stele(parts);

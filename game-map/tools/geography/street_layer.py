@@ -3,6 +3,7 @@ from gzip import open as gzip_open
 import json
 import math
 
+import shapely
 from shapely import make_valid
 from shapely.geometry import LineString, MultiLineString, Point, Polygon, shape
 from shapely.ops import unary_union
@@ -114,6 +115,16 @@ def build_street(path, frame, elevation, water, river, mobility, squares=()):
     roads_tree = STRtree(drawn)
     painted = [road for road in mobility["roads"] if road["role"] not in PATH_ROLES]
     edge = getattr(frame, "focus", frame.extent)
+    # Paint lies on the drawn carriageway only: Seoul's lane records (2021) predate 광화문광장's rebuilding (2022), and their old
+    # lanes would run across the square's lawns.
+    paint = []
+
+    def paintable():
+        if not paint:
+            paint.append(carriageway.buffer(.3))
+            shapely.prepare(paint[0])
+        return paint[0]
+    on_paint = lambda line: line if paintable().contains(line) else line.intersection(paintable())
     for index, square in enumerate(squares):
         for feature in polygons(SOURCE, f"{SOURCE}/square/{index}", land(make_valid(square).difference(decks)), frame.extent, tolerance=.08, role="sidewalk"):
             layer["roadSurfaces"].append(feature)
@@ -121,19 +132,19 @@ def build_street(path, frame, elevation, water, river, mobility, squares=()):
         kind, name = item["properties"]["kind"], item["properties"].get("name")
         geometry = frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326")
         if kind == "lane":
-            for line in parts(geometry.intersection(edge), "LineString"):
+            for line in parts(on_paint(geometry.intersection(edge)), "LineString"):
                 if line.length < .5 or not drawn:
                     continue
                 road = painted[roads_tree.nearest(line)]
                 road.setdefault("markings", []).append({"type": item["properties"]["paint"], "points": coordinates(line.coords)})
             continue
         if kind == "road_text":
-            if geometry.geom_type == "LineString" and geometry.within(edge) and drawn:
+            if geometry.geom_type == "LineString" and geometry.within(edge) and drawn and paintable().contains(geometry):
                 road = painted[roads_tree.nearest(geometry)]
                 road.setdefault("markings", []).append({"type": "text", "text": item["properties"]["text"], "points": coordinates(geometry.coords)})
             continue
         if kind == "road_arrow":
-            if geometry.geom_type == "Polygon" and geometry.within(edge) and drawn:
+            if geometry.geom_type == "Polygon" and geometry.within(edge) and drawn and paintable().contains(geometry):
                 road = painted[roads_tree.nearest(geometry)]
                 road.setdefault("markings", []).append({"type": "fill", "points": coordinates(geometry.exterior.coords[:-1])})
             continue

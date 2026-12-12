@@ -13,12 +13,12 @@
  },
  "build": {
   "collected": "2026-12-11",
-  "revision": "400f7f98e28e930dcd247fff965ad2f8fb7f92b6d7f86a4769860524e4029e8a",
+  "revision": "b7e507906489e4e0deefc6c23bdb3d853bdc0c86edab1673c77a6ae892fba188",
   "tiles": 90,
   "raw": {
    "buildings.ndjson.gz": "b0fc0ac28f3175154138db8a71faa2b593958ffee0ffc68469fa94a3b793571a",
    "shops.ndjson": "7881740223660b94eca52afdf4679fcce1b0d9259c5db8490b74a038615f0708",
-   "street.ndjson.gz": "e3db388c942b76d9e4e35073cd11c6423dad6c140f61ed0851a226e0635fed61",
+   "street.ndjson.gz": "6fba0fd1802cb7e041c600d6a4e6ddb88458e8cae36575eb174e73a3985882c4",
    "contours.ndjson.gz": "289b8bd3b87c6572bbe4747186f9680794d226e63630957c54317ca42840ed02",
    "streams.ndjson.gz": "0c2ce84c02343cf3124c46fa0e1c58ec6c7b14c272ae3e9711f2cca96f8adbc3",
    "trees.ndjson.gz": "abc8d136c71ec9368ab7a45c6715e0223cf8ee0e6461eae92d9d24a479793b0a",
