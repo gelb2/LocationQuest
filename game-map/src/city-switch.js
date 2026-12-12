@@ -28,6 +28,9 @@ export function showCities(page, here, base) {
     keys.append(key);
   }
   page.querySelector('.stage-title')?.append(keys);
+  // The top bar's 지도 is this page: it opens the city on screen.
+  const map = page.querySelector('.bar nav a[aria-current=page]');
+  if (map) map.href = cityAddress(here, base);
   if (here.id !== 'seoul') return;
   const note = page.createElement('p');
   note.className = 'city-empty';
