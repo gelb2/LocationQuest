@@ -625,6 +625,7 @@ def verify(port):
             from check_course_address import check_course_address; check_course_address(request)
             from check_mcp_personal import check_mcp_personal; check_mcp_personal(request, query, origin)
             from check_mcp_cities import check_mcp_cities; check_mcp_cities(request, query, origin)
+            from check_mcp_paused import check_mcp_paused; check_mcp_paused(query, guarded_node, app_env, ROOT)
             from check_mcp_operator import check_mcp_operator; check_mcp_operator(request, query, origin, fixture_id("player"), cookie)
             from check_personal_screens import check_personal_screens; check_personal_screens(request, query, origin, cookie, fixture_id("player"))
 
@@ -710,6 +711,8 @@ def verify(port):
 
 
 if __name__ == "__main__":
+    # Every server this run starts plays the whole game; check_service_screens.py starts the paused one (src/shared/service.ts).
+    os.environ["LOCATIONQUEST_FULL_GAME"] = PG["ENV"]["LOCATIONQUEST_FULL_GAME"] = "on"
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
