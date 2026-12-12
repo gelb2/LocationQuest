@@ -27,6 +27,10 @@ const kinds = {
   마을회관: { style: 'hall', small: true, prints: ['board', 'stone'], looks: [
     { wall: 'tile', tones: ['#a45c45', '#9a533d', '#ae6750'], accent: '#f3efe3', ink: '#23402f' }, { wall: 'render', tones: ['#ddd3bd', '#d3c8b0', '#e5dcc8'], accent: '#2c6149', ink: '#fff' }, { wall: 'stone', tones: ['#b5ab9b', '#a99f8f', '#c1b7a7'], accent: '#f3efe3', ink: '#1f3f66' },
   ] },
+  // Seoul's halls, galleries and church halls of the 강남역 list (db/places/seoul/gangnam.json) sit in the ground floor of an office or a hall of their own.
+  공연장: { style: 'recess', wall: 'stone', tones: ['#b9b3a8', '#aea89c', '#c4beb3'], over: '#23262b', band: '#8c1f2a', ink: '#f6efe0', span: 9.6, side: 1, prints: ['letters'] },
+  미술관: { style: 'recess', wall: 'render', tones: ['#e7e5df', '#dddbd4', '#efede8'], over: '#ecebe6', band: '#2a2c2e', ink: '#1f2124', span: 7.2, side: -1, prints: ['letters'] },
+  종교시설: { style: 'portico', wall: 'stone', tones: ['#c9c3b6', '#bfb9ab', '#d3cdc1'], ink: '#2b2f36', prints: ['letters', 'plaque', 'stone'] },
   // The stations of the 경강선 share 곤지암역's entrance, built from its photographs (stations.js); another station has no model yet and is left as it stands.
   역: {},
 };

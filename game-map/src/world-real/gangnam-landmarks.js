@@ -4,17 +4,19 @@ import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
 import { drawHongmun, drawSangsang } from './hongdae-landmarks.js';
 import { drawCoex, drawJabeolle, drawParnas, drawSamseongTower } from './samseong-landmarks.js';
+import { gangnamTowers } from './gangnam/towers.js';
 
 export const civicKind = '서울공공건물';
 
-// GIS source IDs are stable across tile splits. The front hints choose the side of the outline
+// GIS source IDs are the 14-digit building numbers of the 2026 tiles (district code, number, part). The front hints choose the side of the outline
 // facing the photographed entrance. See TERRAIN-DATA-CANON for the underlying survey and photos.
 const buildings = {
-  도산안창호기념관: { sources: ['gis_buildings/5369', 'osm/way/608019614'], facing: 340, surveyHeight: 7.35, draw: memorial },
-  '국립중앙도서관 본관': { sources: ['gis_buildings/13536', 'gis_buildings/14339'], facing: 69, draw: library },
-  서초문화예술회관: { sources: ['gis_buildings/6887', 'osm/way/175353456'], facing: 52, surveyHeight: 22.8, draw: seocho },
+  ...gangnamTowers,
+  도산안창호기념관: { sources: ['gis_buildings/11680000053690', 'osm/way/608019614'], facing: 340, surveyHeight: 7.35, draw: memorial },
+  '국립중앙도서관 본관': { sources: ['gis_buildings/11650000135360', 'gis_buildings/11650000143390'], facing: 69, draw: library },
+  서초문화예술회관: { sources: ['gis_buildings/11650000068870', 'osm/way/175353456'], facing: 52, surveyHeight: 22.8, draw: seocho },
   한전아트센터: {
-    sources: ['gis_buildings/2484', 'gis_buildings/6184', 'gis_buildings/19899', 'gis_buildings/22191', 'osm/way/379417019'],
+    sources: ['gis_buildings/11650000024840', 'gis_buildings/11650000061840', 'gis_buildings/11650000198990', 'gis_buildings/11650000221910', 'osm/way/379417019'],
     facing: 326, surveyHeight: 92.43, draw: kepco,
   },
   평화시장: {
@@ -153,7 +155,7 @@ export function civicPlan(plan, available) {
     if (spec.draw === library) {
       // The GIS rows for the same parcel group the main block and the lower connecting volumes.
       // Assign the seven-storey height to the outline that contains the main-building point.
-      heightM = item === primary ? shells.find(other => isSource(other, 'gis_buildings/14339'))?.heightM ?? 23 : primary.heightM;
+      heightM = item === primary ? shells.find(other => isSource(other, 'gis_buildings/11650000143390'))?.heightM ?? 23 : primary.heightM;
     }
     if (spec.draw === kepco && item !== primary) heightM = primary.heightM * podiumRatio;
     return { ...item, heightM };
@@ -261,19 +263,23 @@ function memorial(parts, [item], ground) {
 
 function library(parts, [item, connecting], ground) {
   if (connecting) envelope(parts, connecting, foundation(connecting, ground), flat(connecting.baseY + connecting.heightM), '#c6c7bd', '#8f9890');
-  const { baseY: y, heightM: h } = item;
-  envelope(parts, item, foundation(item, ground), flat(y + h * .88), '#d4d2c8', '#64766b');
-  const inset = point => point.map((value, n) => item.point[n] + (value - item.point[n]) * .91);
-  const crown = { ring: item.ring.map(inset), holes: (item.holes ?? []).map(ring => ring.map(inset)) };
-  envelope(parts, crown, flat(y + h * .873), flat(y + h), '#c4c4ba', '#64766b');
+  const { baseY: y, heightM: h } = item, attic = y + h * .8;
+  // The photographed front: a glass wall behind deep stone piers under a heavy attic that overhangs the body on every side.
+  envelope(parts, item, foundation(item, ground), flat(attic), '#d4d2c8', '#64766b');
+  const scaled = (ring, by) => ring.map(point => point.map((value, n) => item.point[n] + (value - item.point[n]) * by));
+  envelope(parts, { ring: scaled(item.ring, 1.045), holes: (item.holes ?? []).map(ring => scaled(ring, 1.045)) }, flat(attic), flat(y + h), '#dcdad2', '#64766b');
   const edges = faces(item.ring), front = frontOf(edges, 69);
   for (const edge of edges.filter(edge => edge.length > 9)) {
-    for (const portion of [.31, .46, .61, .76]) ribbonWindows(parts, edge, y + h * portion, h * .105, 3.7);
-    panel(parts, edge, edge.length / 2, y + h * .862, edge.length, h * .035, '#dbd9ce', stone, { depth: .24 });
+    ribbonWindows(parts, edge, y + h * .87, h * .05, 3.7, '#3f4f57');
+    panel(parts, edge, edge.length / 2, attic - .25, edge.length, .5, '#bdbbb2', stone, { depth: 1.2, inset: -.2 });
+    if (edge === front) continue;
+    for (const portion of [.31, .46, .61]) ribbonWindows(parts, edge, y + h * portion, h * .105, 3.7);
   }
-  panel(parts, front, front.length / 2, y + h * .137, front.length * .58, h * .225, '#4a6573', glazing);
-  panel(parts, front, front.length / 2, y + h * .257, front.length * .64, h * .035, '#e0ddd0', stone, { depth: .72 });
-  for (let i = -4; i <= 4; i++) panel(parts, front, front.length * (.5 + .065 * i), y + h * .14, .48, h * .235, '#d4d2c8', stone, { depth: .3 });
+  const bays = Math.max(6, Math.round(front.length / 4.6)), bay = front.length / bays;
+  panel(parts, front, front.length / 2, (y + attic) / 2, front.length * .98, attic - y - .6, '#4f6a78', glazing, { depth: .2 });
+  for (let floor = 1; floor < 7; floor++) panel(parts, front, front.length / 2, y + (attic - y) * floor / 7, front.length * .98, .45, '#cfcdc4', stone, { depth: .5 });
+  for (let i = 0; i <= bays; i++) panel(parts, front, i * bay, (y + attic) / 2, .9, attic - y, '#dedcd3', stone, { depth: 1.6 });
+  panel(parts, front, front.length / 2, y + h * .09, front.length * .98, .7, '#e0ddd0', stone, { depth: 2.2 });
 }
 
 function seocho(parts, [item], ground) {
