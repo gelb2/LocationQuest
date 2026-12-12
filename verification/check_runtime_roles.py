@@ -28,6 +28,10 @@ def provision_runtime_roles(psql, env, *, quiet=False):
         assert run("SHOW statement_timeout; SHOW lock_timeout;", role).stdout.splitlines() == ["3500ms", "1500ms"]
     assert run("SELECT pg_catalog.has_table_privilege(current_user, 'capture_sessions', 'SELECT')", WEB_ROLE).stdout.strip() == "t"
     run("SELECT capture_session_id FROM capture_sessions LIMIT 0", WEB_ROLE)
+    # A course's walking order is readable; the slots stay insert-only for the web (no update or delete).
+    run("SELECT run_id, position, definition_id FROM course_slots ORDER BY run_id, position LIMIT 0", WEB_ROLE)
+    assert run("SELECT has_table_privilege(current_user, 'course_slots', 'UPDATE') OR has_table_privilege(current_user, 'course_slots', 'DELETE')",
+               WEB_ROLE).stdout.strip() == "f"
     forbidden = {
         WEB_ROLE: (
             "INSERT INTO account_roles SELECT account_id, 'super_admin' FROM accounts LIMIT 1",
