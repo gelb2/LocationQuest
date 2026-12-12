@@ -1,4 +1,5 @@
-import { redirect } from 'next/navigation'
+import { fullGame } from '@/shared/service'
+import { redirect, notFound } from 'next/navigation'
 import { accountProfile } from '@/entities/account/web.server'
 import { AccountForm, afterSignIn } from '@/features/anonymous-account'
 import { readActor } from '@/shared/server/auth'
@@ -8,6 +9,8 @@ import Link from '@/shared/ui/Link'
 export const metadata = { title: '로그인', robots: { index: false } }
 
 export default async function LogIn({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  // Paused with the game (src/shared/service.ts).
+  if (!fullGame()) notFound()
   const next = afterSignIn((await searchParams).next)
   const actor = await readActor()
   const profile = actor && await accountProfile(actor.accountId)

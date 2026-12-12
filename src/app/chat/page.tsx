@@ -1,3 +1,5 @@
+import { fullGame } from '@/shared/service'
+import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { AiApps, Chat } from '@/features/quest-mcp'
 import { mcpConfig } from '@/features/quest-mcp/web.server'
@@ -7,6 +9,8 @@ import { engineOn } from '@/features/quest-mcp/server/chat-engines'
 export const metadata = { title: 'AI 채팅', robots: { index: false } }
 
 export default async function ChatPage() {
+  // Paused with the game (src/shared/service.ts).
+  if (!fullGame()) notFound()
   // Per request: an engine is on only while its key is in the environment.
   await connection()
   const engine = engineOn(), mcp = mcpConfig()

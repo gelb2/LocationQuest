@@ -1,3 +1,5 @@
+import { fullGame } from '@/shared/service'
+import { notFound } from 'next/navigation'
 import { Ranking } from '@/entities/quest/ranking'
 import { personalCourses, questRanking } from '@/entities/quest/web.server'
 import { readActor } from '@/shared/server/auth'
@@ -6,6 +8,8 @@ import { ButtonLink } from '@/shared/ui/ButtonLink'
 export const metadata = { title: '순위', description: '누구나 참가하는 코스에서 찾은 장소 수가 많은 참가자 순위입니다.', robots: { index: false } }
 
 export default async function RankingPage() {
+  // Paused with the game (src/shared/service.ts).
+  if (!fullGame()) notFound()
   const actor = await readActor()
   const [entries = [], personal = []] = await Promise.all([questRanking(actor?.accountId ?? null), actor ? personalCourses(actor.accountId) : []])
   return <section className="sheet">

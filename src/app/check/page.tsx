@@ -1,3 +1,5 @@
+import { fullGame } from '@/shared/service'
+import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { photoSpots } from '@/entities/quest/server/photo-spots'
 import { PhoneCheck } from '@/features/phone-check'
@@ -5,6 +7,8 @@ import { PhoneCheck } from '@/features/phone-check'
 export const metadata = { title: '휴대폰 점검', robots: { index: false } }
 
 export default async function Check() {
+  // Paused with the game (src/shared/service.ts).
+  if (!fullGame()) notFound()
   await connection()
   return <section className="sheet">
     <h1>휴대폰 점검</h1>

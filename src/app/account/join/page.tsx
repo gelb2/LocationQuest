@@ -1,9 +1,13 @@
+import { fullGame } from '@/shared/service'
+import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { JoinForm } from '@/features/manage-programs'
 
 export const metadata = { title: '프로그램 참가', robots: { index: false } }
 
 export default async function JoinProgram() {
+  // Paused with the game (src/shared/service.ts).
+  if (!fullGame()) notFound()
   // Rendered for each request, so the page carries the script nonce. [브라우저 BFF와 응답](../../../../OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답)
   await connection()
   return <section className="sheet narrow">

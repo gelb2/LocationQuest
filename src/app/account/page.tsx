@@ -18,6 +18,8 @@ import { InstallButton } from '@/shared/ui/InstallButton'
 import { SignOutForm } from '@/shared/ui/SignOutForm'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 import { returnPath } from '@/shared/server/web-session/return-path'
+import { fullGame } from '@/shared/service'
+import { LineIcon } from '@/shared/ui/LineIcon'
 
 const snsNames: Record<string, string> = { google: 'Google', kakao: '카카오' }
 const day = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' })
@@ -26,6 +28,7 @@ export const metadata = { title: '내 기록', robots: { index: false } }
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ sns?: string; next?: string }> }) {
   const actor = await readActor()
+  if (!fullGame()) return serviceAccount(actor?.accountId)
   const [profile, points, record, quests, found, courses, roles, ai, personal, used] = actor ? await Promise.all([accountProfile(actor.accountId),
     claimedPoints(actor.accountId), participantRecord(actor.accountId), participantQuests(actor.accountId), album(actor.accountId),
     participantCourses(actor.accountId), readOperatorRoles(actor.accountId), mcpConfig() ? aiConnections(actor.accountId) : undefined,
@@ -100,4 +103,27 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <p>가입하지 않아 로그아웃하면 지금 기록을 다시 열 수 없습니다.</p>{signOut}
     </details> : signOut)}
   </section>
+}
+
+/** The participant's page while the game is paused: their own courses, the AI apps connected, their data and signing out. */
+async function serviceAccount(accountId: string | undefined) {
+  const [personal, ai, roles] = accountId ? await Promise.all([personalCourses(accountId), mcpConfig() ? aiConnections(accountId) : undefined,
+    readOperatorRoles(accountId)]) : [[], undefined, []]
+  return <div className="s-page s-account">
+    <h1>내 코스</h1>
+    {!accountId && <p className="s-lede">Claude나 ChatGPT에서 LocationQuest에 연결하면 이 브라우저에 기록이 생기고, 그 앱으로 만든 개인 코스가 여기 나옵니다. <Link href="/#s-ai">연결하는 방법</Link></p>}
+    {accountId && (personal.length ? <ul className="s-rows">{personal.map(item => <li key={item.runId}>
+      <Link href={'/runs/' + item.runId}><span>{item.name}<small>{item.client}에서 {day.format(new Date(item.createdAt))} 만듦</small></span>
+        <span className="s-area">장소 {item.places}곳</span><LineIcon name="arrow" /></Link>
+    </li>)}</ul> : <p className="s-lede">아직 만든 코스가 없습니다. 연결한 AI 앱에 개인 코스를 만들어 달라고 하세요.</p>)}
+    {ai && <AiConnections connections={ai.map(item => ({ id: item.id, client: item.client, scope: item.scope, since: day.format(new Date(item.createdAt)) }))} />}
+    {accountId && <nav className="s-links" aria-label="내 정보">
+      <Link href="/account/data">저장된 내 정보</Link>
+      {roles.length > 0 && <Link href="/admin">운영 관리</Link>}
+    </nav>}
+    {accountId && <details className="s-out"><summary>이 브라우저에서 로그아웃</summary>
+      <p>로그아웃하면 이 브라우저에서는 이 기록을 다시 열 수 없습니다. 연결한 AI 앱은 끊기 전까지 이 기록을 씁니다.</p>
+      <SignOutForm action="/api/session/end" label="로그아웃" className="s-button quiet" />
+    </details>}
+  </div>
 }

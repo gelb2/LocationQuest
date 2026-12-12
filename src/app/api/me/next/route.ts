@@ -1,3 +1,5 @@
+import { fullGame } from '@/shared/service'
+import { ownPersonalCourse } from '@/entities/quest/server/personal-places'
 import { courseFinished } from '@/entities/quest/contract'
 import { byListing, courseName } from '@/entities/quest/course'
 import { remainingSpots } from '@/entities/quest/journey.server'
@@ -12,6 +14,11 @@ export const runtime = 'nodejs'
 export async function GET(request: Request) {
   try {
     const actor = await readActor()
+    // While the game is paused the map leads only back to the participant's own course it was opened from (src/shared/service.ts).
+    if (!fullGame()) {
+      const run = new URL(request.url).searchParams.get('run'), own = actor && run && /^[0-9a-f-]{36}$/u.test(run) && await ownPersonalCourse(actor.accountId, run)
+      return json(own ? { title: own.name, label: '코스 보기', href: '/runs/' + run, spots: own.places.map(({ latitude, longitude }) => ({ latitude, longitude })) } : { spots: [] })
+    }
     const lists = actor && await participantOverview(actor.accountId)
     const { quests, courses: joined, walked } = lists || { quests: [], courses: [], walked: [] as string[] }
     const open = quests.find(quest => quest.state === 'issued' || quest.state === 'needs_resubmission')

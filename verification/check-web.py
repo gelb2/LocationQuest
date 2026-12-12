@@ -655,6 +655,7 @@ def verify(port):
             check_access(request, query, photos[0])
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie, access_cookie)
+            from check_service_screens import check_service_screens; check_service_screens(query, guarded_node, app_env, access_cookie)
             check_visitor_reads(request, query, origin, cookie)
             check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), query, browser_env)
             check_failures(request, query, origin, cookie, db_log)
@@ -708,6 +709,8 @@ def verify(port):
 
 
 if __name__ == "__main__":
+    # Every server this run starts plays the whole game; check_service_screens.py starts the paused one (src/shared/service.ts).
+    os.environ["LOCATIONQUEST_FULL_GAME"] = PG["ENV"]["LOCATIONQUEST_FULL_GAME"] = "on"
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
