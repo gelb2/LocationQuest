@@ -828,3 +828,7 @@ CSP 좁히기(작업 4)는 하지 않았다. develop에 graphics의 소리 버�
 2026-12-12. 사용자 지시("맥미니로 플젝 2,3개 돌리는게 불가능하다고 지금 이러는 건가?")로 여러 프로젝트가 함께 쓰는 GPU 측정 잠금 `~/.gpu-measure.lock`을 만들었다. 3D 지도 프레임 검사는 LocationQuest 안의 잠금 다음에 이 잠금을 잡고, 다른 프로젝트가 잡고 있으면 최대 30분 기다린 뒤 못 잡으면 `맥이 바빠 재지 못함`(75)으로 끝난다. 측정 기준(다른 프로그램 GPU 0.35)은 그대로다. 다른 프로젝트는 [셸 도구](../.agents/team/tools/gpu-lock.sh)로 잡고 푼다. 기다림이 길어져 `check:web`의 프레임 검사 상한을 45분에서 90분으로, 팀 배포 줄의 포기 시간을 45분에서 90분으로 늘렸다. [GPU 측정 잠금](../INFRASTRUCTURE-MIGRATION-CANON.md#gpu-측정-잠금)
 
 - [시험](../verification/check-machine-lock.mjs): 셸 도구로 다른 프로젝트(살아 있는 프로세스)가 잡은 동안 검사가 기다렸고, 그 프로세스가 끝나자 약 3초 뒤 가져가 자기 pid·`LocationQuest`·시작 시각을 적었다. 끝나면 잠금을 놓았다. 셸 도구는 상한이 지나면 75로 끝났고, 다른 pid의 잠금은 풀지 않았다.
+
+## 프레임 측정 미룸
+
+2026-12-13 사용자 승인. 배포의 전체 시험이 3D 지도 프레임만 재지 못하고 75로 끝나면 develop까지 병합하고 커밋을 `frames-pending`에 남긴다. 조정자가 맥이 조용할 때 `measure-pending-frames.sh`로 develop 최신 커밋을 잰다. 일회용 저장소 시험에서 75인 배포는 병합되고 시험한 커밋이 `frames-pending`에 남았으며 develop의 조상이었다. 다른 실패(1)는 develop 전에 멈췄다. 측정 기준은 그대로다. [프레임 측정 미룸](../INFRASTRUCTURE-MIGRATION-CANON.md#프레임-측정-미룸)

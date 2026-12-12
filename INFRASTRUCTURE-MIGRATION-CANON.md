@@ -276,6 +276,12 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
   - 풀기(자기 PID의 잠금만 푼다): `bash /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.agents/team/tools/gpu-lock.sh release $$`
   - [셸 도구](.agents/team/tools/gpu-lock.sh)는 `GPU_MEASURE_LOCK`(폴더)와 `GPU_MEASURE_PATIENCE`(초)로 바꿀 수 있다.
 
+### 프레임 측정 미룸
+
+2026-12-13 사용자 승인("그렇게 바꾸고 계속 진행해"). 여러 프로젝트가 같은 맥을 쓰는 밤에 배포가 3D 지도 프레임을 재지 못해 연달아 멈췄다(12-12 22:06~23:52 server 배포 네 번, 다른 프로그램 GPU 0.89~0.98). 이제 [배포 스크립트](.agents/team/ship.sh)는 전체 시험이 프레임만 재지 못하고 75로 끝나면 병합을 이어 가고 `프레임 측정 미룸` 한 줄과 함께 그 커밋을 `.git/team/frames-pending/<커밋>`에 적는다. 다른 프레임 검사나 [GPU 측정 잠금](#gpu-측정-잠금)을 오래 기다리다 끝난 경우도 같다. 조용한 측정에서 기준(다른 프로그램 GPU 0.35·코어 11개 아래, 프레임 문턱)을 넘으면 지금처럼 실패한다. 기준값은 바꾸지 않았다.
+
+- **나중에 재기.** `bash .agents/team/tools/measure-pending-frames.sh`(미룬 것이 없어도 재려면 `--now`). develop 최신 커밋을 따로 빌드해 프레임 검사만 돌린다. 이 검사는 두 잠금을 잡고 잰다. 0이면 잰 커밋에 든 미룬 커밋을 지우고, 1이면 `.git/team/frames-regressed`에 커밋과 값을 남기며, 75면 그대로 둔다. [도구](.agents/team/tools/measure-pending-frames.sh) · [시험](verification/check_team_queue.py)
+
 ## 2. 첫 운영 방식과 공급사 의존성
 
 - **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 2026-12-12부터 예약 실행이 없다. 보관 기간이 지난 기록·미제출 사진·끝난 로그인 정리는 사진 접수나 미션 수락 뒤 서버마다 한 시간에 한 번까지 돈다([예약 작업 기록](OPERATOR-SECURITY-CANON.md#예약-작업-기록)). Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
