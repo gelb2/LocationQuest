@@ -270,14 +270,14 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
                 "resource": ORIGIN + "/mcp", "operatorResource": ORIGIN + "/mcp/operator", "issuer": ORIGIN, "registration": "CIMD+DCR",
                 "toolStatus": "untested"}, (checked.stdout, checked.stderr)
             with_token = run({"LOCATIONQUEST_MCP_QA_BEARER": qa})
-            assert with_token.returncode == 0 and json.loads(with_token.stdout)["toolStatus"] == {"tools": 7, "brief": "no_active_quest"}, (
+            assert with_token.returncode == 0 and json.loads(with_token.stdout)["toolStatus"] == {"tools": 9, "brief": "no_active_quest"}, (
                 with_token.stdout, with_token.stderr)
             assert qa not in with_token.stdout + with_token.stderr
             print("배포 검사 출력: " + checked.stdout.strip())
         finally:
             stop(app)
             clients = ", ".join(f"'{each}'" for each in made["clients"])
-            query(f"""DELETE FROM mcp_tool_events WHERE client_id IN ({clients});
+            query(f"""DELETE FROM ai_tool_calls WHERE client_id IN ({clients}); DELETE FROM mcp_tool_events WHERE client_id IN ({clients});
                       DELETE FROM mcp_codes WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE client_id IN ({clients}));
                       DELETE FROM mcp_tokens WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE client_id IN ({clients}));
                       DELETE FROM mcp_grants WHERE client_id IN ({clients}); DELETE FROM mcp_clients WHERE client_id IN ({clients})""")

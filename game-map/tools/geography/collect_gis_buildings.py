@@ -1,14 +1,16 @@
-"""Reduce the national GIS건물통합정보 (dt_d010, one province per file) to the buildings of one region."""
+"""Reduce the national GIS건물통합정보 (dt_d010, one province per file) to the buildings of one region, a building a line.
+
+Usage: collect_gis_buildings.py <unpacked AL_D010 folder> <raw folder>/buildings.ndjson.gz --bbox W S E N
+Only the rows whose box meets the given box are read from the shapefiles (through their index), whatever the province's size."""
 import argparse
-import gzip
-from hashlib import sha256
-import io
-import json
+from hashlib import file_digest
 import mmap
 from pathlib import Path
 import struct
 
 from pyproj import Transformer
+
+import ndjson
 
 # Column codes of AL_D010: source shape, parcel, use, structure, approval date, total area, height, names, floors.
 KEPT = {"A0": "shape", "A2": "pnu", "A9": "use", "A11": "structure", "A13": "approved", "A14": "totalM2",
@@ -74,15 +76,14 @@ if __name__ == "__main__":
     west, south, east, north = args.bbox
     forward = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform
     backward = Transformer.from_crs("EPSG:5186", "EPSG:4326", always_xy=True).transform
-    features = []
-    for rings, values in records(args.folder, (*forward(west, south), *forward(east, north))):
-        kept = properties(values)
-        polygon = [[[round(value, 8) for value in backward(x, y)] for x, y in ring] for ring in rings]
-        features.append({"type": "Feature", "id": kept.pop("shape"), "properties": kept,
-                         "geometry": {"type": "Polygon", "coordinates": polygon}})
-    features.sort(key=lambda item: int(item["id"]))
-    packed = io.BytesIO()
-    with gzip.GzipFile(fileobj=packed, mode="wb", mtime=0, filename="") as stream:
-        stream.write(json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, separators=(",", ":")).encode())
-    args.output.write_bytes(packed.getvalue())
-    print(len(features), len(packed.getvalue()), sha256(packed.getvalue()).hexdigest())
+
+    def features():
+        for rings, values in records(args.folder, (*forward(west, south), *forward(east, north))):
+            kept = properties(values)
+            polygon = [[[round(value, 8) for value in backward(x, y)] for x, y in ring] for ring in rings]
+            yield {"type": "Feature", "id": kept.pop("shape"), "properties": kept, "geometry": {"type": "Polygon", "coordinates": polygon}}
+
+    # A building a line, in the order of the shapefiles, so no more than one building is held at a time.
+    count = ndjson.write(args.output, features())
+    with args.output.open("rb") as stream:
+        print(count, args.output.stat().st_size, file_digest(stream, "sha256").hexdigest())

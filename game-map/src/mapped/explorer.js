@@ -4,22 +4,31 @@ import { loadMappedRing, loadMappedScene, loadRegionPlaces, withRing } from './l
 import { loadTileAreas, loadTileIndex } from './load-tiles.js';
 import { areaNamer, tileFrame } from './tile-index.js';
 import { addSpots, nextStep } from './next-step.js';
-import { regionFor, regions } from './regions.js';
+import { regionFor } from './regions.js';
+import { cityFor } from './city.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
 
 function element(id) { return document.getElementById(id); }
 
-function showCredit(foot) {
+// Sources a city's map is drawn from besides those every city shares.
+const ownCredits = {
+  gwangju: [
+    ['경기도 광주시 공간정보','https://www.data.go.kr/data/15120675/fileData.do'],
+    ['광주시 도로경계선','https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y'],
+  ],
+  seoul: [],
+};
+
+function showCredit(foot, city) {
   const panel=document.createElement('details'), summary=document.createElement('summary');
   summary.textContent='지도 자료 출처';panel.append(summary);foot.append(panel);
   for (const [text,url] of [
-    ['경기도 광주시 공간정보','https://www.data.go.kr/data/15120675/fileData.do'],
-    ['광주시 도로경계선','https://www.data.go.kr/data/15121076/fileData.do?recommendDataYn=Y'],
+    ...ownCredits[city.id]??[],
     ['© OpenStreetMap 기여자 · ODbL','https://www.openstreetmap.org/copyright'],
     ['국토교통부 GIS건물통합정보 · CC BY','https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18'],
     ['소상공인시장진흥공단 상가정보','https://www.data.go.kr/data/15083033/fileData.do'],
     ['행정동 경계 · 통계청 SGIS · vuski/admdongkor · CC BY 4.0','https://github.com/vuski/admdongkor'],
-    ['주변 건물 · Overture Maps','https://docs.overturemaps.org/attribution/'],
+    ...city.id==='gwangju'?[['주변 건물 · Overture Maps','https://docs.overturemaps.org/attribution/']]:[],
     ['토지 피복 · © ESA WorldCover 2021','https://esa-worldcover.org/en'],
     ['Copernicus GLO-30 출처','https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM'],
   ]) {
@@ -44,7 +53,9 @@ export function startMappedExplorer(configuration) {
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
   let lite, full, tileIndex, opened, areas, kept;
-  const indexed=loadTileIndex(import.meta.env.BASE_URL).catch(error=>{console.error(error);return null;});
+  // The city the address names (geodata/cities.json): its files lie under its own path, and it has its own regions.
+  const city=cityFor(configuration), base=import.meta.env.BASE_URL+city.path, regions=city.regions;
+  const indexed=loadTileIndex(base).catch(error=>{console.error(error);return null;});
   let live, watch, network, goal, walked;
   const locate=element('locate');
   let time=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):dayTimeNow();
@@ -55,16 +66,20 @@ export function startMappedExplorer(configuration) {
   overlay.querySelector('p').remove();
   panel.querySelector('p').remove();
   station.hidden=true;
-  showCredit(panel);
+  showCredit(panel,city);
 
   // The address names the region or a place in it. Without either, the current mission picks one.
   // `at` opens the map of tiles from above over a point, as a course page does for a course past the regions; `spot` comes down to a place.
   const asked=configuration.get('spot')?.split(',').map(Number), over=configuration.get('at')?.split(',').map(Number);
   const near=asked??over;
-  let region=regionFor(configuration.get('region'),near&&{latitude:near[0],longitude:near[1]});
+  let region=regionFor(configuration.get('region'),near&&{latitude:near[0],longitude:near[1]},regions);
   showRegion();
+  // The mission picks the region only in the city it lies in.
+  const inCity=spot=>{const [west,south,east,north]=city.bbox;return spot&&spot.longitude>west&&spot.longitude<east&&spot.latitude>south&&spot.latitude<north;};
   const settled=configuration.has('region')||near?undefined:upcoming.then(step=>{
-    region=regionFor(null,step.spot??step.spots?.[0]);
+    const spot=step.spot??step.spots?.[0];
+    if(!inCity(spot))return;
+    region=regionFor(null,spot,regions);
     showRegion();
   });
 
@@ -98,11 +113,11 @@ export function startMappedExplorer(configuration) {
 
   /** Looks twice a second where the camera of the map of tiles points and names that neighbourhood in the title. */
   function watchArea(rendered,signal) {
-    areas??=loadTileAreas(import.meta.env.BASE_URL);
+    areas??=loadTileAreas(base);
     let named;
     const look=()=>{
       if(renderer!==rendered||!named)return;
-      const name=named(...rendered.looking())||'광주시 밖';
+      const name=named(...rendered.looking())||city.title+' 밖';
       if(document.querySelector('.stage-title option[data-here]')?.textContent!==name)showArea(name);
     };
     areas.then(found=>{
@@ -116,7 +131,7 @@ export function startMappedExplorer(configuration) {
 
   async function sceneData() {
     await settled;
-    loaded ??= loadMappedScene(import.meta.env.BASE_URL+'data/'+region.id+'/').catch(error=>{
+    loaded ??= loadMappedScene(base+'data/'+region.id+'/').catch(error=>{
       loaded=undefined;throw error;
     });
     return await loaded;
@@ -126,7 +141,7 @@ export function startMappedExplorer(configuration) {
   async function placesData(id) {
     await settled;
     lite ??= {};
-    lite[id] ??= loadRegionPlaces(import.meta.env.BASE_URL+'data/'+id+'/').catch(error=>{
+    lite[id] ??= loadRegionPlaces(base+'data/'+id+'/').catch(error=>{
       delete lite[id];throw error;
     });
     // The map adds the participant's own places to the list it gets; the kept copy stays as it arrived, or a view opened again would add them twice.
@@ -159,7 +174,7 @@ export function startMappedExplorer(configuration) {
 
   /** The surroundings of the region, or nothing if they cannot be read. The region shows without them. */
   function ringData(scene) {
-    ringLoaded ??= loadMappedRing(import.meta.env.BASE_URL+'data/'+region.id+'/', scene).catch(() => null);
+    ringLoaded ??= loadMappedRing(base+'data/'+region.id+'/', scene).catch(() => null);
     return ringLoaded;
   }
 
@@ -272,7 +287,7 @@ export function startMappedExplorer(configuration) {
       }
       if(!live){
         const step=await upcoming, {spot}=step;
-        if(spot&&!configuration.has('spot')){configuration.set('spot',spot.latitude+','+spot.longitude);configuration.set('name',step.title);}
+        if(spot&&!configuration.has('spot')&&inCity(spot)){configuration.set('spot',spot.latitude+','+spot.longitude);configuration.set('name',step.title);}
         // On the map of tiles a place may lie anywhere a tile lies, not only inside the region it opened with.
         const frame=tiled?tileFrame(tileIndex,opened):undefined, onTiles=frame&&{point:frame.point,holds:(x,z)=>Boolean(tileIndex.tiles[frame.at(x,z)])};
         live=livePlaces(data,configuration,onTiles);
@@ -284,7 +299,7 @@ export function startMappedExplorer(configuration) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,signal)
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,time,undefined,{index:tileIndex,region:opened,base:import.meta.env.BASE_URL,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,time,undefined,{index:tileIndex,region:opened,base,city,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
         : module.makeMappedWorld(mount,data,select,signal,time,ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(time);

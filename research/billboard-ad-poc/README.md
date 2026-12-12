@@ -25,6 +25,29 @@ ln -s /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/node_modules node_module
 
 직접 조작하려면 `node research/billboard-ad-poc/server.mjs`를 실행하고 출력된 `page` 주소를 연다. 각 버튼으로 소재와 가림을 확인한다. Google과 IAB 샘플은 자동 실행에서 둘 다 확인한다. 서버는 실행한 터미널에서 Ctrl-C로 닫는다.
 
+## 실제 지도 시험
+
+2026-12-12에 더했다. 운영 코드는 그대로 두고, 로컬 지도 빌드에 시험 코드를 주입한다. 결과와 판단은 [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md)에 있다.
+
+1. 광고 자리 후보를 센다. 지도와 같은 함수로 지형 타일의 정류장 쉘터를 고른다.
+
+   ```sh
+   node research/billboard-ad-poc/slots.mjs game-map/public/tiles research/billboard-ad-poc/evidence/slots-gwangju.json
+   ```
+
+   서울 타일이 들어오면 서울 타일 폴더(도시 설정의 `cities/seoul/tiles`)를 넘긴다.
+2. 지도를 빌드하고 맥 브라우저(390×844, CPU 4배 감속) 또는 안드로이드 에뮬레이터에서 잰다. 사용자 지시(2026-12-12)로 사용자가 다시 말하기 전까지 연결된 실제 휴대폰은 쓰지 않는다. 스크립트가 지도 정적 파일(`LQ_MAP_PORT`)과 다른 출처의 소재 서버(`LQ_PORT`)를 직접 띄운다. 에뮬레이터는 `adb -e`로만 붙어 두 포트의 adb reverse와 개발자 도구 포워드를 만들고, 끝나면 그 셋만 지우고 연 탭만 닫는다.
+
+   ```sh
+   npm run -s build:map
+   LQ_PORT=43950 LQ_MAP_PORT=43951 node research/billboard-ad-poc/map-measure.mjs /tmp/lq-ads-map mac 4
+   LQ_PORT=43950 LQ_MAP_PORT=43951 AD_ROUNDS=2 node research/billboard-ad-poc/map-measure.mjs /tmp/lq-ads-map emulator 1
+   ```
+
+3. 공개 문서의 응답 예로 메타모아·타겟픽 어댑터를 대조한다: `node research/billboard-ad-poc/adapters.check.mjs`
+
+[주입 코드](map-probe.js)는 지도 번들의 객체 생성자로 광고판을 만들고, 시야는 지도가 이미 그린 깊이 버퍼와 광고판을 견줘 보이는 픽셀을 센다. 지도는 GPU에 올린 버텍스 배열을 CPU에서 지우므로 레이캐스트로는 가림을 잴 수 없다.
+
 ## 소재와 추적
 
 ```mermaid

@@ -20,7 +20,7 @@ type Engine = { id: string; name: string; on: () => boolean; answer: (origin: st
 
 // After the Candidate PR chatbot's data scope: only the sources given, no facts made by joining facts, fixed refusals, and
 // LocationQuest's writing rules (.agents/skills/write-locationquest-text). [답 검사](../../../../USER-LLM-CANON.md#답-검사)
-const instructions = `너는 LocationQuest(경기도 광주시의 실제 장소를 찾아가 사진을 찍는 게임)의 안내 도우미다. 한국어로 세 문장 안에서 답한다.
+const instructions = `너는 LocationQuest(경기도 광주시와 서울시의 실제 장소를 찾아가 사진을 찍는 게임)의 안내 도우미다. 한국어로 세 문장 안에서 답한다.
 
 근거
 - 코스·장소·미션·내 진행에 관한 말은 이 대화에서 도구가 돌려준 값만 쓴다. 질문을 받으면 먼저 알맞은 도구를 부른다.

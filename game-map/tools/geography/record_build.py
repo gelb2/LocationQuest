@@ -14,7 +14,7 @@ from collect_street import DATASETS, SIGNALS
 PROJECT = Path(__file__).resolve().parents[2]
 BUILDS = PROJECT / "geodata/builds.json"
 # Everything collect_region.py opens in the raw folder.
-READ = ("buildings.json.gz", "shops.json", "15120692.bin", "15120688.bin", "15120865.bin", *(f"{key}.bin" for key in DATASETS), f"{SIGNALS}.bin")
+READ = ("buildings.ndjson.gz", "shops.ndjson", "15120692.bin", "15120688.bin", "15120865.bin", *(f"{key}.bin" for key in DATASETS), f"{SIGNALS}.bin")
 
 
 def digest(path):

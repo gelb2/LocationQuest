@@ -1,7 +1,10 @@
 # 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅)
 """The far ground seen from above past the built tiles: one height grid and one picture of the city and 4 km around it.
 
-Usage: build_far_ground.py <WorldCover window GeoTIFF> <Copernicus GLO-30 GeoTIFF> --output <folder>
+Usage: [LQ_CITY=seoul] build_far_ground.py <WorldCover window GeoTIFF> <Copernicus GLO-30 GeoTIFF>... [--buildings <buildings.ndjson.gz>] --output <folder>
+The city (geodata/cities.json) gives the tiles read, the folder written (its far/) and the span (far.spanM).
+Several Copernicus tiles may be given (Seoul lies across E126 and E127); each fills the part it covers.
+--buildings adds a box for every building of the raw file outside the built tiles, so the city past them stands up from above.
 Heights come from the tiles' own grids where a tile exists and from Copernicus elsewhere, every 75 m.
 The picture is 2048 x 2048 (18.75 m a pixel): ESA WorldCover classes, then the tiles' water, lawns, road surfaces,
 parking lots and roofs, drawn at twice the size and averaged. Woods stay as WorldCover has them, as the tiles plant trees only there; a lawn on wooded ground is left wooded.
@@ -23,10 +26,12 @@ from rasterio.transform import Affine
 from scipy.ndimage import gaussian_filter, map_coordinates
 from shapely.geometry import Polygon
 
-from tiles import NORTH, SIZE, WEST
+import ndjson
+from city import CITY, PUBLIC
+from pack_tiles import read_layer
+from tiles import NORTH, SIZE, WEST, forward
 
-PUBLIC = Path(__file__).resolve().parents[2] / "public"
-SPAN, HEIGHTS, PICTURE, DRAWN = 38400, 512, 2048, 4096
+SPAN, HEIGHTS, PICTURE, DRAWN = CITY["far"]["spanM"] or 38400, 512, 2048, 4096
 PITCH = SPAN / HEIGHTS
 backward = Transformer.from_crs("EPSG:5186", "EPSG:4326", always_xy=True).transform
 # sRGB colours of the classes of ESA WorldCover 2021 (10 tree, 20 shrub, 30 grass, 40 crop, 50 built, 60 bare, 80 water, 90 wetland).
@@ -54,7 +59,9 @@ def frame(index):
 
 
 def layer(identity, entry, name):
-    return json.loads((PUBLIC / "tiles" / identity / f"{name}-{entry['layers'][name][0][:12]}.json").read_text())["data"]
+    """A tile's layer, plain or packed (pack_tiles.py)."""
+    path = PUBLIC / "tiles" / identity / f"{name}-{entry['layers'][name][0][:12]}.json"
+    return json.loads(read_layer(path if path.is_file() else path.with_name(path.name + ".gz")))["data"]
 
 
 def box_of(outline, item):
@@ -77,16 +84,40 @@ def pack_boxes(boxes, west, north):
     return b"".join(plane.tobytes() for plane in planes)
 
 
-def build(cover_path, dem_path, output):
+def extra_boxes(path, index, west, north):
+    """Boxes of the raw file's buildings that stand outside every built tile and inside the square, with heights as build_official gives them."""
+    from official_buildings import height
+    from shapely.geometry import Polygon as Outline
+    built = {tuple(map(int, key.split("_"))) for key in index["tiles"]}
+    for item in ndjson.read(path):
+        ring = [forward(lon, lat) for lon, lat in item["geometry"]["coordinates"][0]]
+        outline = Outline(ring)
+        if not outline.is_valid or outline.area < 20:
+            continue
+        middle = outline.centroid
+        if (math.floor((middle.x - WEST) / SIZE), math.floor((NORTH - middle.y) / SIZE)) in built:
+            continue
+        if not (west < middle.x < west + SPAN and north - SPAN < middle.y < north):
+            continue
+        _, tall, _ = height(item["properties"], outline.area)
+        yield box_of(outline, {"heightM": tall})
+
+
+def build(cover_path, dem_paths, output, buildings=None):
     index = json.loads((PUBLIC / "tiles/index.json").read_text())
     west, north = frame(index)
     # Heights: Copernicus first, then each tile's grid where it lies.
     nodes = west + PITCH * (np.arange(HEIGHTS) + .5), north - PITCH * (np.arange(HEIGHTS) + .5)
     east_grid, north_grid = np.meshgrid(*nodes)
     lon, lat = backward(east_grid, north_grid)
-    with rasterio.open(dem_path) as dem:
-        col, row = ~dem.transform * (lon, lat)
-        heights = map_coordinates(dem.read(1), [row - .5, col - .5], order=1, mode="nearest").astype(np.float32)
+    heights = np.zeros(lon.shape, np.float32)
+    for dem_path in dem_paths:
+        with rasterio.open(dem_path) as dem:
+            col, row = ~dem.transform * (lon, lat)
+            found = map_coordinates(dem.read(1), [row - .5, col - .5], order=1, mode="nearest").astype(np.float32)
+            west_, south_, east_, north_ = dem.bounds
+            covered = (lon >= west_) & (lon < east_) & (lat >= south_) & (lat < north_)
+            heights[covered] = found[covered]
     from_tiles = np.zeros_like(heights, bool)
     for identity, entry in index["tiles"].items():
         c, r = map(int, identity.split("_"))
@@ -143,6 +174,8 @@ def build(cover_path, dem_path, output):
             shapes["pitched" if item.get("roof") == "pitched" else "roof"].append(polygon(item))
             tall.append((polygon(item), min(60, item.get("heightM", 6))))
             boxes.append(box_of(polygon(item), item))
+    if buildings:
+        boxes += list(extra_boxes(buildings, index, west, north))
     for name, hex_color in (("park", PARK), ("water", WATER), ("lot", LOT), ("road", ROAD)):
         mask = rasterize(((shape, 1) for shape in shapes[name] if shape.is_valid and not shape.is_empty), (DRAWN, DRAWN), transform=drawn, dtype=np.uint8).astype(bool)
         if name == "park":
@@ -185,7 +218,8 @@ def build(cover_path, dem_path, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("cover")
-    parser.add_argument("dem")
+    parser.add_argument("dem", nargs="+")
+    parser.add_argument("--buildings", type=Path)
     parser.add_argument("--output", type=Path, default=PUBLIC / "far")
     arguments = parser.parse_args()
-    build(arguments.cover, arguments.dem, arguments.output)
+    build(arguments.cover, arguments.dem, arguments.output, arguments.buildings)

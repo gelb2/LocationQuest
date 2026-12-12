@@ -51,7 +51,8 @@ try {
     sessionStorage.setItem('lq-kept:abcdef0123456789:place:new:0', JSON.stringify({ savedAt: Date.now(), value: { name: '저장 못 한 장소' } }));
     sessionStorage.setItem('lq-other', 'stays');
   });
-  await page.getByRole('button', { name: '로그아웃', exact: true }).click();
+  // The record page's own button; the header carries another since the 2026-12-07 sign-up screens.
+  await page.locator('#main').getByRole('button', { name: '로그아웃', exact: true }).click();
   await page.waitForURL(origin + '/');
   const left = await page.evaluate(() => Object.keys(sessionStorage));
   assert.ok(left.includes('lq-other') && !left.some(key => key.startsWith('lq-kept:')), left.join(', '));
