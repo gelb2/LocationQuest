@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { accessCookie, signedAccessVersion } from '@/shared/server/site-access/cookie'
 import { currentAccessVersion } from '@/shared/server/site-access/version'
+import { mapStoreHeaders } from '@/shared/server/map-store/request'
 import { accessReturnPath } from '@/shared/site-access/contract'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { fullGame } from '@/shared/service'
@@ -58,8 +59,10 @@ const mapStore = process.env.LQ_MAP_STORE ?? ''
 const storedMap = new RegExp(`^/game-map/cities/(?:${(process.env.LQ_MAP_CITIES ?? '').split(' ').filter(Boolean).join('|') || '(?!)'})/[\\w./-]+$`, 'u')
 const mapHeaders: Record<string, string> = JSON.parse(process.env.LQ_MAP_HEADERS ?? '{}')
 
-function fromMapStore(pathname: string) {
-  const response = NextResponse.rewrite(new URL(mapStore + pathname))
+function fromMapStore(request: NextRequest, pathname: string) {
+  const sent = mapStoreHeaders(request.method, request.headers)
+  if (!sent) return noStore(NextResponse.json({ code: 'METHOD_NOT_ALLOWED' }, { status: 405, headers: { Allow: 'GET, HEAD' } }))
+  const response = NextResponse.rewrite(new URL(mapStore + pathname), { request: { headers: sent } })
   for (const [key, value] of Object.entries(mapHeaders)) response.headers.set(key, value)
   response.headers.set('Cache-Control', 'private, no-store')
   response.headers.set('x-vercel-enable-rewrite-caching', '1')
@@ -96,7 +99,7 @@ export async function proxy(request: NextRequest) {
     return noStore(NextResponse.redirect(destination))
   }
 
-  if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(pathname)
+  if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
   // Only in place of `/`.
   if (pathname.startsWith('/visitor/')) return noStore(new NextResponse(null, { status: 404 }))
   if (!rendered.test(pathname) || (paused.test(pathname) && !fullGame())) {
