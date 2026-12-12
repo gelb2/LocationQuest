@@ -20,11 +20,13 @@ const styles = [
 ];
 const hanok = look('timber', '#cdb78d', '#7a4330', '#5d3626', ['#4b4f55'], 'hanok');
 const greenhouse = look('film', '#a9bcae', '#cfdcd0', '#cfdcd0', ['#b7cabb'], 'film');
-// The three buildings modelled in 3D keep their own colours here.
+// The buildings modelled in 3D keep their own colours here.
 const modelled = {
   'osm/way/280058713:0': look('glass', '#3d7f9e', '#c9cdc9', '#2c5266', ['#6b7274']),
   'osm/way/750882342:0': look('stone', '#e6e8e2', '#2f9183', '#35575a', ['#7c8482']),
   'osm/way/1574990981:0': look('glass', '#39657a', '#e0a526', '#22404f', ['#646868']),
+  // 동대문디자인플라자: the silver aluminium skin of its 3D model (world-real/ddp.js), not a tiled roof.
+  'osm/relation/10647068:0': look('stone', '#c3c8cc', '#9aa1a6', '#7d8388', ['#b4bac1']),
 };
 
 export function exteriorOf(item) {

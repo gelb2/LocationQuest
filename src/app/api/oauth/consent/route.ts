@@ -3,6 +3,7 @@ import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { readActor, readOperator, requireActor, requireWriteOrigin } from '@/shared/server/auth'
 import { startAnonymously } from '@/features/anonymous-account/web.server'
 import { fullGame } from '@/shared/service'
+import { limitRequests } from '@/shared/server/request-limit'
 
 export const runtime = 'nodejs'
 
@@ -43,7 +44,12 @@ export async function POST(request: Request) {
     const actor = making ? undefined : await signedIn(config, search.get('resource'))
     const read = await readAuthorizationRequest(config, search)
     if ('error' in read) return json({ code: read.error }, 400)
-    if (making) return json({ redirect: await answerAuthorization(config, read.request, { accountId: await startAnonymously() }, true, body.scopes as string[] | undefined) })
+    if (making) {
+      // A new account, as every other start without one: counted by network (`join`). The address is public, so without the count a
+      // script made an account, a session and a grant on every call. [보안 시험 기록](../../../../../records/SECURITY-PROBE-20261213.md)
+      await limitRequests('join', request)
+      return json({ redirect: await answerAuthorization(config, read.request, { accountId: await startAnonymously() }, true, body.scopes as string[] | undefined) })
+    }
     return json({ redirect: await answerAuthorization(config, read.request, actor!, body.allow, body.scopes as string[] | undefined) })
   } catch (error) {
     // An account with neither a nickname nor an SNS sign-in gets the connect screen's own words.

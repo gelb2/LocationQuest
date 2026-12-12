@@ -7,7 +7,7 @@ import { digest, editionId, noTimeLimit, readApprovedCourse, reviewMission } fro
 import { onVercel, ownerConnection } from './owner-connection.mjs';
 
 const usage = `사용법
-운영: vercel env run -e production -- node scripts/register-area-course.mjs <지역.json 또는 폴더>… <운영 계정 ID> [--publish]
+운영: vercel env run -e production -- node scripts/register-area-course.mjs <지역.json 또는 폴더>… <운영 계정 ID 또는 auto> [--publish]
 로컬: DATABASE_URL=… node scripts/register-area-course.mjs <지역.json 또는 폴더>… <운영 계정 ID> [--publish]
 SQL 편집기(2026-12-06 운영에서 쓰지 않음): … --sql, 조회 결과를 저장한 뒤 --state <결과 파일> [--publish]`;
 const { values: options, positionals: sources } = parseArgs({ allowPositionals: true,
@@ -213,7 +213,12 @@ else if (byHand) {
   await client.connect().catch(error => { throw new Error(`DB에 연결하지 못했습니다 (${error.code ?? error.name}).`); });
   const apply = async plan => {
     const { rows: [{ result }] } = await client.query(readQuery(areas));
-    const current = { ...JSON.parse(result), actor: operator }, planned = plan(areas, current);
+    // "auto": the account that registered areas last, or any account holding both place_admin and quest_publisher, read from the
+    // database itself, so the coordinator needs no ID and no query of their own.
+    const read = JSON.parse(result), actor = operator === 'auto' ? read.actor : operator;
+    if (!actor) throw new Error('장소 관리와 게시 권한을 함께 가진 운영 계정이 없습니다.');
+    if (operator === 'auto' && plan === planPlaces) console.error('운영 계정 ' + actor);
+    const current = { ...read, actor }, planned = plan(areas, current);
     await client.query(applyQuery(areas, current, planned)).catch(error => { if (error.code !== 'LQ000') throw error; });
     return planned.results;
   };

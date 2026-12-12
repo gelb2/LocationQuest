@@ -90,6 +90,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   const frontage = terminal ? terminalGrade(terminal, ground) : undefined;
   const base = frontage?.surface ?? ground;
   const grade = bridgeGrade(data), roadAt = grade.over(base);
+  const travelAt = roadHeight(data, roadAt);
   // Paths pass under the main bridge.
   const deck = data.mobility.bridges.find(item => item.sourceId === 'bridges/9');
   const clearance = deck ? deckClearance(deck, data.surface.water, base) : undefined;
@@ -174,7 +175,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   // Moving cars, people, birds and grass blades come in the first frames after the region shows.
   let traffic = { light() {}, keepClear() {}, update() {} }, walkers = () => {}, birds = () => {}, cover = { update() {} };
   later.push(function* (group) {
-    traffic = yield* trafficSteps(group, local, roadHeight(data, roadAt));
+    traffic = yield* trafficSteps(group, local, roadHeight(local, roadAt));
     traffic.light(lampsOn);
     traffic.keepClear(...sight);
   }, group => { walkers = makeWalkers(group, local, roadAt); }, group => {
@@ -266,7 +267,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   return {
     scene,
     film,
-    roadAt,
+    roadAt, travelAt,
     leafAt: crownIndex(rows),
     posts: [...data.street.lamps, ...data.street.signals.filter(row => !row.role || row.role === 'utility_pole' || !taken(row.point))].map(item => item.point).concat(stops.map(stop => stop.point)),
     subjects: [...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, stations) : [])],
