@@ -1,0 +1,157 @@
+/* 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
+   The participant site while the game is paused (src/shared/ui/ServiceFrame.tsx). Dark ground, one amber accent, thin rules and
+   type that carries the order: a large light title, a quiet lede, small spaced section names. No pixel keys, plates or cards. */
+body:has(.s-site) { background: #0e1416; }
+.s-site {
+  --s-bg: #0e1416; --s-ink: #eef2ee; --s-dim: #9aaba6; --s-line: #26343a; --s-edge: #3e5057; --s-accent: #fac84d; --s-link: #f5d98f;
+  min-height: 100svh; display: flex; flex-direction: column; color: var(--s-ink); background: var(--s-bg); line-height: 1.6;
+}
+.s-site a { color: var(--s-link); text-underline-offset: 3px; }
+.s-site :focus-visible { outline: 2px solid var(--s-accent); outline-offset: 3px; }
+.s-site .skip:focus { background: var(--s-ink); color: var(--s-bg); }
+
+/* Header and footer */
+.s-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px;
+  padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); border-block-end: 1px solid var(--s-line); }
+.s-top a { display: inline-flex; align-items: center; min-height: 48px; color: var(--s-dim); text-decoration: none; white-space: nowrap; }
+.s-top a:hover { color: var(--s-ink); }
+.s-top .s-name { color: var(--s-ink); font-weight: 600; letter-spacing: 0.02em; }
+.s-top nav { display: flex; gap: 4px; }
+.s-top nav a { min-width: 44px; padding-inline: 8px; justify-content: center; }
+@media (max-width: 359px) { .s-top { padding-inline: 16px; } .s-top nav a { padding-inline: 4px; } }
+.s-main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 40px 20px 96px; }
+.s-foot { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 20px max(20px, env(safe-area-inset-left)) calc(20px + env(safe-area-inset-bottom)); border-block-start: 1px solid var(--s-line); font-size: 0.875rem; }
+.s-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--s-dim); }
+
+/* Type */
+.s-site h1 { margin: 0 0 20px; font-size: clamp(2rem, 7vw, 3.5rem); line-height: 1.18; font-weight: 300; letter-spacing: -0.015em; color: var(--s-ink); }
+.s-site h2 { margin: 64px 0 20px; padding-block-start: 16px; border-block-start: 1px solid var(--s-line); font-size: 0.8125rem; line-height: 1.4;
+  font-weight: 600; letter-spacing: 0.14em; color: var(--s-dim); }
+.s-site h3 { margin: 28px 0 8px; font-size: 1.0625rem; font-weight: 600; color: var(--s-ink); }
+.s-site p, .s-site li { color: var(--s-ink); }
+.s-lede { max-width: 34rem; margin: 0 0 32px; font-size: 1.0625rem; line-height: 1.75; color: var(--s-dim) !important; }
+.s-lead p { max-width: 34rem; margin: 0; font-size: 1.0625rem; line-height: 1.75; color: var(--s-dim); }
+.s-lead { padding-block: 24px 48px; }
+.s-site small { display: block; margin-top: 2px; font-size: 0.8125rem; color: var(--s-dim); }
+.s-site code { font: 0.9375rem/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--s-ink); overflow-wrap: anywhere; }
+
+/* City links: two large rows under thin rules, the city's name first. */
+.s-cities { display: grid; border-block-start: 1px solid var(--s-line); }
+.s-cities a { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "city arrow" "area arrow"; align-items: center; column-gap: 16px;
+  padding: 24px 4px; border-block-end: 1px solid var(--s-line); color: var(--s-ink); text-decoration: none; }
+.s-cities .s-city { grid-area: city; font-size: clamp(1.75rem, 6vw, 2.5rem); font-weight: 300; line-height: 1.2; }
+.s-cities .s-area { grid-area: area; margin-top: 6px; }
+.s-cities .line-icon { grid-area: arrow; color: var(--s-dim); transition: transform 160ms ease, color 160ms ease; }
+.s-cities a:hover .line-icon { transform: translateX(4px); color: var(--s-accent); }
+.s-area { font-size: 0.875rem; color: var(--s-dim); }
+
+/* Lists of rows */
+.s-rows { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--s-line); }
+.s-rows a { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 12px 4px; border-block-end: 1px solid var(--s-line); color: var(--s-ink); text-decoration: none; }
+.s-rows a > span:first-child { flex: 1; }
+.s-rows .line-icon { color: var(--s-dim); }
+.s-stops { margin: 0 0 32px; padding: 0; list-style: none; border-block-start: 1px solid var(--s-line); }
+.s-stops li { display: flex; gap: 16px; padding: 14px 4px; border-block-end: 1px solid var(--s-line); }
+.s-back { margin: 0 0 24px; }
+.s-back a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--s-dim); text-decoration: none; }
+.s-links { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 40px; }
+.s-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.s-out { margin-top: 32px; }
+
+/* Buttons: amber for the one action, an outline for the rest. */
+.s-site :is(button, .button, .s-button),
+.s-site .sheet:not(.operator-sheet) :is(button, .button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 20px;
+  border: 1px solid var(--s-accent); border-image: none; border-radius: 2px; color: var(--s-bg); background: var(--s-accent);
+  font: inherit; font-weight: 600; text-decoration: none; translate: none; filter: none; cursor: pointer;
+}
+.s-site :is(button, .button, .s-button):hover { background: #ffd970; border-color: #ffd970; }
+.s-site :is(button, .button, .s-button):is(.secondary, .quiet),
+.s-site .sheet:not(.operator-sheet) :is(button, .button):is(.secondary, .quiet) { color: var(--s-ink); background: transparent; border-color: var(--s-edge); }
+.s-site :is(button, .button, .s-button):is(.secondary, .quiet):hover { border-color: var(--s-ink); background: transparent; }
+.s-site button:disabled { opacity: 0.5; cursor: default; }
+.s-site .wide { width: 100%; }
+
+/* The AI guide */
+.s-ai { margin-top: 24px; }
+.s-ai > p:first-of-type { max-width: 36rem; color: var(--s-dim); }
+.s-address { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 24px 0 0; padding: 16px 0; border-block: 1px solid var(--s-line); }
+.s-address code { flex: 1 1 16rem; }
+.s-told { min-height: 1.6em; margin: 8px 0 0; font-size: 0.875rem; color: var(--s-dim) !important; }
+.s-steps { display: grid; gap: 8px 48px; }
+@media (min-width: 768px) { .s-steps { grid-template-columns: 1fr 1fr; } }
+.s-steps ol { margin: 0 0 20px; padding-inline-start: 1.25em; }
+.s-steps li { margin-block: 6px; }
+.s-steps li::marker { color: var(--s-dim); }
+.s-fine { font-size: 0.875rem; color: var(--s-dim) !important; }
+.s-asks { margin: 0; padding: 0; list-style: none; }
+.s-asks li { padding: 10px 0; border-block-end: 1px solid var(--s-line); color: var(--s-dim); }
+.s-asks li::before { content: "“"; color: var(--s-accent); margin-inline-end: 4px; }
+.s-asks li::after { content: "”"; color: var(--s-accent); margin-inline-start: 2px; }
+
+/* The connect screen */
+.s-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 0 0 24px; }
+.s-facts dt { color: var(--s-dim); font-size: 0.875rem; }
+.s-facts dd { margin: 0; }
+.s-host { font-size: 1.25rem; font-weight: 600; }
+.s-site .connect-answer { display: grid; gap: 12px; margin-block: 24px; }
+.s-site .connect-scopes { margin: 0; padding: 16px 0; border: 0; border-block: 1px solid var(--s-line); }
+.s-site .connect-scopes legend { padding: 0; font-size: 0.8125rem; letter-spacing: 0.14em; color: var(--s-dim); }
+.s-site .connect-scopes ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.s-site .connect-scopes label { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.s-site .connect-scopes input { width: 20px; height: 20px; accent-color: var(--s-accent); }
+.s-site [role="alert"] { padding: 12px 16px; border-inline-start: 2px solid var(--s-accent); background: #1a2326; }
+
+/* Older parts shown in the paused site: pages written on the game's sheet, AI connections, data and the legal pages. */
+.s-site .sheet { max-width: 44rem; padding: 0; background: none; border: 0; }
+.s-site .sheet:not(.operator-sheet) h1 { margin: 0 0 20px; padding: 0; border: 0; background: none; color: var(--s-ink); }
+.s-site .sheet:not(.operator-sheet) > h1:first-child::before { content: none; }
+.s-site .rows li { border-color: var(--s-line); }
+.s-site .connections { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--s-line); }
+.s-site .connections li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-block-end: 1px solid var(--s-line); }
+.s-site .connections li div { display: grid; gap: 2px; }
+.s-site .connections li span { font-size: 0.875rem; color: var(--s-dim); }
+.s-site .credits { padding: 0; list-style: none; }
+.s-site .credits li { padding: 12px 0; border-block-end: 1px solid var(--s-line); }
+.s-site details summary { color: var(--s-dim); }
+@media (prefers-reduced-motion: reduce) { .s-cities .line-icon { transition: none; } }
+
+/* Forms and the access gate */
+.s-site label { display: grid; gap: 8px; color: var(--s-dim); font-size: 0.875rem; }
+.s-site :is(input[type="password"], input[type="text"], input:not([type]), textarea, select) {
+  min-height: 48px; padding: 0 14px; border: 1px solid var(--s-edge); border-radius: 2px; color: var(--s-ink); background: #141c1f; font: inherit; font-size: 1rem; }
+.s-site :is(input, textarea, select):focus { border-color: var(--s-accent); outline: none; }
+.s-gate .s-main { max-width: 28rem; padding-top: 18vh; }
+.s-gate .s-mark { margin: 0 0 40px; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.14em; color: var(--s-dim); }
+.s-gate form { display: grid; gap: 12px; margin-top: 32px; }
+
+/* Facts in pairs, lists without links, and the forms of 장소 제보 and 저장된 내 정보 */
+.s-pairs { margin: 0; border-block-start: 1px solid var(--s-line); }
+.s-pairs div { display: flex; justify-content: space-between; gap: 16px; padding: 14px 4px; border-block-end: 1px solid var(--s-line); }
+.s-pairs dt { color: var(--s-dim); }
+.s-pairs dd { margin: 0; }
+.s-plain li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 4px; border-block-end: 1px solid var(--s-line); }
+.s-site :is(input[type="number"], input[type="url"], input[type="search"], input[type="datetime-local"]) {
+  min-height: 48px; padding: 0 14px; border: 1px solid var(--s-edge); border-radius: 2px; color: var(--s-ink); background: #141c1f; font: inherit; color-scheme: dark; }
+.s-site textarea { padding: 12px 14px; }
+.s-site .review-form { display: grid; gap: 16px; justify-items: stretch; margin-top: 24px; }
+.s-site .review-form label { width: 100%; }
+.s-site fieldset { margin: 8px 0 0; padding: 16px 0 0; border: 0; border-block-start: 1px solid var(--s-line); display: grid; gap: 12px; }
+.s-site legend { padding: 0; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.14em; color: var(--s-dim); }
+.s-site .pair, .s-site .operator-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-site .pair > * { flex: 1 1 0; }
+.s-site .state { padding: 12px 16px; border-inline-start: 2px solid var(--s-accent); background: #1a2326; }
+.s-site .operator-list { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--s-line); }
+.s-site .operator-list li { display: grid; gap: 4px; padding: 14px 4px; border-block-end: 1px solid var(--s-line); }
+.s-site .operator-list li div { color: var(--s-dim); font-size: 0.875rem; }
+.s-site .rows li { min-height: 52px; }
+.s-site .rows a { color: var(--s-ink); text-decoration: none; }
+.s-site .filter { display: grid; gap: 8px; }
+.s-site .filter input { width: 100%; }
+/* The city map and street map pickers: the maps stay as drawn, the keys on them are the site's. */
+.s-site .picker .city { margin: 8px 0 12px; border: 1px solid var(--s-line); }
+.s-site .picker .city img { border: 0; }
+.s-site .sheet:not(.operator-sheet) .picker .city button { position: absolute; translate: -50% -50%; min-height: 44px; padding: 0 10px; font-size: 0.875rem;
+  white-space: nowrap; color: var(--s-ink); background: rgba(14, 20, 22, 0.88); border-color: var(--s-edge); }
+.s-site .streets { border-color: var(--s-line); }
+.s-site .picker p { color: var(--s-dim); }

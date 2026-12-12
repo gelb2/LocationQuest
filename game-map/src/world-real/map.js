@@ -137,12 +137,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     cameras.reset();
     if (tiles?.at) cameras.moveTo(tiles.at);
     resize();
-    // 서울 지도의 하늘 광고(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 로딩 중에 모형·그림·셰이더를 준비한다. 실패해도 지도는 연다.
-    let sky;
+    // 서울 지도의 하늘 광고와 지상 광고판(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 로딩 중에 모형·그림·자리·셰이더를 준비한다. 실패해도 지도는 연다.
+    let ads;
     if (tiles && skyAdsEnabled(tiles.city, view)) {
       try {
-        sky = await (await import('../ads/index.js')).prepareSkyAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, signal });
-        lifetime.defer(() => sky.dispose());
+        ads = await (await import('../ads/index.js')).prepareAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, world, signal });
+        lifetime.defer(() => ads.dispose());
       } catch (error) {
         if (signal?.aborted) throw error;
         console.error(error);
@@ -172,7 +172,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       // Measuring tools read the triangles of each mesh and where the camera is from here.
       window.__scene = world.scene;
       window.__timings = () => world.timings?.();
-      window.__skyAds = sky;
+      window.__skyAds = ads?.sky;
+      window.__groundAds = ads?.ground;
       window.__view = () => ({ position: cameras.camera.position.toArray(), target: cameras.target.toArray(), zoom: cameras.camera.zoom, ...world.count?.() });
       labelSample();
       lifetime.defer(measure.destroy);
@@ -224,9 +225,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
       world.beforePicture(camera);
-      if (sky && !reduced) sky.update(now, camera, world.film.picture.depthTexture);
+      ads?.update(now, camera, world.film.picture.depthTexture, reduced);
       world.film.render(world.scene, camera, now * .001, cameras.target);
-      sky?.measure(now, camera, world.film.picture.depthTexture);
+      ads?.measure(now, camera, world.film.picture.depthTexture);
       markers.draw(camera, active, near);
       measure?.after(now);
       dirty = reflectionUpdated;
@@ -238,6 +239,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
       const profile = camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun) : regionLight(time, { above: true });
       world.light(time, profile, ground(target.x, target.z));
+      ads?.light(profile.lamps);
     }
     return {
       focus(place) {

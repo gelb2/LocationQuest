@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { airshipPanel, bannerPanel, testCreative } from './ads/catalog.js';
+import * as THREE from 'three';
+import { airshipPanel, bannerPanel, groundSlot, testCreative } from './ads/catalog.js';
 import { skyAdsEnabled } from './ads/enabled.js';
 import { exposureGate, limits, meets } from './ads/exposure.js';
+import { boardPieces, ledPitch, lift } from './ads/ground-parts.js';
+import { farthestCounted, glow } from './ads/ground.js';
 import { readSkyModels } from './ads/models.js';
 import { planOrbit, planRacetrack, stepOrbit, stepRoute } from './ads/routes.js';
 
@@ -120,4 +123,79 @@ test('DuskSortie 모형 파일: L 30과 C-130J의 근거리·원거리, m 단위
     assert(lod.index.every(i => i < lod.vertices));
     assert(lod.triangles > 1000 && lod.triangles < 6000);
   }
+});
+
+const groundFile = JSON.parse(readFileSync(new URL('../public/ads/seoul-ground-sites.json', import.meta.url), 'utf8'));
+const seoulIndex = JSON.parse(readFileSync(new URL('../public/cities/seoul/tiles/index.json', import.meta.url), 'utf8'));
+
+test('지상 광고판 자리: 남산·종로에 실제 광고물·쉘터 광고 상자·교차로 전광판이 있고 모두 지도 조각 위에 선다', () => {
+  assert.equal(groundFile.city, 'seoul');
+  const kinds = region => new Set(groundFile.sites.filter(site => site.region === region).map(site => site.kind));
+  for (const region of ['namsan', 'jongno']) {
+    assert.ok(kinds(region).has('shelter'), region + ' 쉘터');
+    assert.ok(kinds(region).has('wall-screen'), region + ' 외벽 전광판');
+  }
+  assert.ok(kinds('jongno').has('roof-screen'));
+  // OpenStreetMap advertising=column(광화문 neo_qled_8k 구조물)이 실제 자리로 들어온다. 지도 건물 안이라 그 건물의 큰 길 쪽 벽 전광판이 된다.
+  assert.ok(groundFile.sites.some(site => site.source === 'osm/way/1215689843' && site.kind === 'wall-screen'));
+  // 보는 자리가 있고, 판 앞쪽에 있다.
+  for (const site of groundFile.sites) {
+    assert.equal(site.view?.length, 2, site.id);
+    const m = site.matrix;
+    assert.ok((site.view[0] - m[12]) * m[8] + (site.view[1] - m[14]) * m[10] > 0, site.id + ' 보는 자리');
+  }
+  const ids = new Set();
+  for (const site of groundFile.sites) {
+    assert.ok(seoulIndex.tiles[site.tile], site.id + ' 타일');
+    assert.ok(groundSlot[site.kind], site.id + ' 소재 칸');
+    assert.equal(site.matrix.length, 16);
+    assert.ok(Math.abs(site.matrix[12]) <= seoulIndex.grid.size / 2 + 10 && Math.abs(site.matrix[14]) <= seoulIndex.grid.size / 2 + 10, site.id + ' 타일 안(경계 정류장 10m)');
+    assert.ok(!ids.has(site.id));
+    ids.add(site.id);
+    // 판은 세워져 있다(앞쪽이 수평). 쉘터 광고 판은 비탈에 앉은 정류장 모형을 따라 기운다.
+    const tilt = Math.abs(new THREE.Vector3(0, 0, 1).transformDirection(new THREE.Matrix4().fromArray(site.matrix)).y);
+    assert.ok(site.kind === 'shelter' ? tilt < .2 : tilt < 1e-6, site.id);
+  }
+});
+
+test('지상 전광판 간격 규칙: 외벽 전광판 80m, 옥상 전광판 150m 안에 둘이 서지 않고 전광판은 16:9', () => {
+  const { grid: { west, north, size } } = groundFile, half = size / 2;
+  const plane = site => { const [east, south] = site.tile.split('_').map(Number); return [west + size * east + half + site.matrix[12], north - size * south - half - site.matrix[14]]; };
+  for (const [kind, reach] of [['wall-screen', groundFile.rule.wallSpacing], ['roof-screen', groundFile.rule.roofSpacing]]) {
+    const list = groundFile.sites.filter(site => site.kind === kind).map(site => ({ site, at: plane(site) }));
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) assert.ok(Math.hypot(list[i].at[0] - list[j].at[0], list[i].at[1] - list[j].at[1]) >= reach, `${list[i].site.id} ${list[j].site.id}`);
+    for (const { site } of list) assert.ok(Math.abs(site.size[0] / site.size[1] - 16 / 9) < .01, site.id);
+  }
+});
+
+test('지상 광고판 조각: 테두리·함체·기둥/브래킷/트러스·판, 전광판은 픽셀 격자, 쉘터는 판만', () => {
+  const names = (kind, size) => boardPieces(kind, size).map(item => item.piece);
+  assert.deepEqual(names('shelter', [.98, 1.6]), ['panel']);
+  for (const [kind, must] of [['wall-screen', ['bracket']], ['roof-screen', ['truss', 'bracket']], ['pole-board', ['pole', 'truss', 'bracket', 'walk']], ['pole-screen', ['pole', 'walk']], ['column', ['plinth']]]) {
+    const list = names(kind, kind === 'column' ? [1.2, 2.4] : [12, 6.75]);
+    for (const piece of ['panel', 'frame', 'cabinet', ...must]) assert.ok(list.includes(piece), kind + ' ' + piece);
+    assert.equal(list.includes('grid'), kind.endsWith('screen'), kind + ' 격자');
+  }
+  const pieces = boardPieces('pole-screen', [8, 4.5]);
+  const grid = pieces.find(item => item.piece === 'grid').geometry, uv = grid.attributes.uv;
+  assert.ok(Math.abs(Math.max(...Array.from({ length: uv.count }, (_, i) => uv.getX(i))) - 8 / ledPitch) < 1e-6);
+  // 테두리와 함체는 판 앞으로 나오지 않는다(판을 가리지 않는다). 기둥은 땅(판 아랫변 아래 lift)까지 내려간다.
+  const bounds = piece => { const box = new THREE.Box3(); for (const item of pieces.filter(each => each.piece === piece)) box.union(new THREE.Box3().setFromBufferAttribute(item.geometry.attributes.position)); return box; };
+  assert.ok(bounds('cabinet').max.z <= 0);
+  assert.ok(Math.abs(bounds('pole').min.y - (-4.5 / 2 - lift['pole-screen'])) < 1e-6);
+  const frame = bounds('frame');
+  assert.ok(frame.min.x < -4 && frame.max.x > 4 && frame.min.y < -2.25 && frame.max.y > 2.25);
+});
+
+test('지상 광고판 소재·빛·판정 거리: 칸마다 시험 소재, 밤에 더 밝고, 정면 1.5%를 채우는 거리', () => {
+  for (const slot of new Set(Object.values(groundSlot))) {
+    const creative = testCreative('/game-map/', slot, 'metamoa', [2, 1]);
+    assert.match(creative.src, /^\/game-map\/ads\/test-.+\.svg$/);
+    assert.deepEqual(creative.panel, [2, 1]);
+    assert.ok(glow[slot][1] > glow[slot][0], slot);
+  }
+  assert.throws(() => testCreative('/', 'nothing'));
+  const camera = new THREE.PerspectiveCamera(57, 390 / 574, .8, 9500);
+  assert.ok(Math.abs(farthestCounted([12, 6.75], camera) - 82) < 2);
+  assert.ok(Math.abs(farthestCounted([.98, 1.6], camera) - 11.4) < .5);
 });

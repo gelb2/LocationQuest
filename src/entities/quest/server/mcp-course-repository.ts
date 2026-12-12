@@ -15,7 +15,8 @@ export type McpCourse = {
  * a course card shows none before joining, and neither do the tools. `remainingSeconds` are the time limits of the missions
  * the account has neither had approved nor skipped.
  */
-export async function mcpCourses(accountId: string, runId: string | null = null) {
+/** `personalOnly`: while the game is paused only the account's own personal courses are listed (PAUSE-TODO-PLAN H). */
+export async function mcpCourses(accountId: string, runId: string | null = null, personalOnly = false) {
   const { rows } = await db().query<McpCourse>(
     `SELECT course.run_id AS id, program.program_id AS "programId", coalesce(draft.title, program.name) AS title,
        participant.participation_id IS NOT NULL AS joined, count(*)::integer AS places,
@@ -39,9 +40,10 @@ export async function mcpCourses(accountId: string, runId: string | null = null)
      ) progress ON true
      WHERE course.paused_at IS NULL AND (program.open_join OR participant.participation_id IS NOT NULL)
        AND ($2::uuid IS NULL OR course.run_id = $2)
+       AND (NOT $3::boolean OR EXISTS (SELECT 1 FROM personal_courses own WHERE own.run_id = course.run_id AND own.account_id = $1))
      GROUP BY course.run_id, course.course_version, program.program_id, draft.title, participant.participation_id
      ORDER BY course.course_version DESC, course.run_id LIMIT 60`,
-    [accountId, runId],
+    [accountId, runId, personalOnly],
   )
   return rows
 }

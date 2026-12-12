@@ -24,11 +24,16 @@ import { JsonLd } from '@/shared/ui/JsonLd'
 import { SignOutForm } from '@/shared/ui/SignOutForm'
 import { homeMetadata, siteDescription } from '@/shared/ui/site'
 import { webOrigin } from '@/shared/server/web-session/origin'
+import { fullGame } from '@/shared/service'
+import { personalCourses } from '@/entities/quest/web.server'
+import { ServiceHome } from './service-home'
 
 export const metadata = homeMetadata
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string; region?: string }> }) {
   const actor = await readActor()
+  // While the game is paused: the city maps, the participant's own courses and the AI guide (src/shared/service.ts).
+  if (!fullGame()) return <ServiceHome courses={actor ? await personalCourses(actor.accountId) : null} mcp={mcpConfig()?.resource ?? null} />
   const hosted = await atWebOrigin()
   const { signin, next, region } = await searchParams
   const origin = webOrigin(), mcp = mcpConfig()

@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: '오픈소스·지도 자료 라이�
 
 const data: { name: string; from: string; license: string; url: string }[] = [
   { name: '광주시 공간정보(도로경계선, 교량, 하천구역, 자전거도로, 가로수, 건축물대장 등)', from: '경기도 광주시 · 공공데이터포털', license: '이용허락범위 제한 없음', url: 'https://www.data.go.kr/data/15120675/fileData.do' },
+  { name: '서울시 공간정보(등고선, 가로수, 교량, 가로등, 신호등 부착대, 도로표지, 횡단보도, 도시계획시설(도로), 소방용수)', from: '서울특별시 · 서울 열린데이터광장', license: '이용허락범위 제한 없음', url: 'https://data.seoul.go.kr/' },
   { name: 'GIS건물통합정보', from: '국토교통부 · 브이월드', license: 'CC BY(출처 표시)', url: 'https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18' },
   { name: '전국 버스정류장 위치정보', from: '국토교통부 · 공공데이터포털', license: '이용허락범위 제한 없음', url: 'https://www.data.go.kr/data/15067528/fileData.do' },
   { name: '상가(상권)정보', from: '소상공인시장진흥공단 · 공공데이터포털', license: '이용허락범위 제한 없음', url: 'https://www.data.go.kr/data/15083033/fileData.do' },

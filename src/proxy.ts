@@ -2,8 +2,10 @@ import { randomBytes } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { accessCookie, signedAccessVersion } from '@/shared/server/site-access/cookie'
 import { currentAccessVersion } from '@/shared/server/site-access/version'
+import { mapStoreHeaders } from '@/shared/server/map-store/request'
 import { accessReturnPath } from '@/shared/site-access/contract'
 import { webOrigin } from '@/shared/server/web-session/origin'
+import { fullGame } from '@/shared/service'
 
 // `/` at the web origin without a session cookie and without the query the home reads is the visitor home made ahead.
 // The proxy marks the request and next.config.mjs rewrites what it marked. [방문자 첫 화면](../INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)
@@ -33,6 +35,9 @@ function policyFor(scripts: string, operator: boolean) {
 // The router matches the path as it comes: an escaped letter (`/%72anking`) or `/index` is not found either.
 const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|login$|signup$|chat$|runs\/|quests\/|places\/report$|check$|access$|admin(?:\/|$))/u
 
+// Screens paused with the game (src/shared/service.ts). They answer with the not-found page, which cannot carry a nonce either.
+const paused = /^\/(?:signup|login|ranking|chat|check|account\/join|quests\/[^/]+)$/u
+
 const publicEndpoints = new Set([
   '/access', '/api/access', '/api/health', '/favicon.ico', '/icon.svg', '/mcp', '/mcp/operator',
   '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
@@ -54,8 +59,10 @@ const mapStore = process.env.LQ_MAP_STORE ?? ''
 const storedMap = new RegExp(`^/game-map/cities/(?:${(process.env.LQ_MAP_CITIES ?? '').split(' ').filter(Boolean).join('|') || '(?!)'})/[\\w./-]+$`, 'u')
 const mapHeaders: Record<string, string> = JSON.parse(process.env.LQ_MAP_HEADERS ?? '{}')
 
-function fromMapStore(pathname: string) {
-  const response = NextResponse.rewrite(new URL(mapStore + pathname))
+function fromMapStore(request: NextRequest, pathname: string) {
+  const sent = mapStoreHeaders(request.method, request.headers)
+  if (!sent) return noStore(NextResponse.json({ code: 'METHOD_NOT_ALLOWED' }, { status: 405, headers: { Allow: 'GET, HEAD' } }))
+  const response = NextResponse.rewrite(new URL(mapStore + pathname), { request: { headers: sent } })
   for (const [key, value] of Object.entries(mapHeaders)) response.headers.set(key, value)
   response.headers.set('Cache-Control', 'private, no-store')
   response.headers.set('x-vercel-enable-rewrite-caching', '1')
@@ -92,10 +99,10 @@ export async function proxy(request: NextRequest) {
     return noStore(NextResponse.redirect(destination))
   }
 
-  if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(pathname)
+  if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
   // Only in place of `/`.
   if (pathname.startsWith('/visitor/')) return noStore(new NextResponse(null, { status: 404 }))
-  if (!rendered.test(pathname)) {
+  if (!rendered.test(pathname) || (paused.test(pathname) && !fullGame())) {
     const response = NextResponse.next()
     if (covered) noStore(response)
     if (covered && !resource.test(pathname)) {

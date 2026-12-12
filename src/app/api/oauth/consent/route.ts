@@ -1,6 +1,8 @@
 import { answerAuthorization, mcpForRequest, readAuthorizationRequest, redirectFacts, signupFirst } from '@/features/quest-mcp/web.server'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
-import { readOperator, requireActor, requireWriteOrigin } from '@/shared/server/auth'
+import { readActor, readOperator, requireActor, requireWriteOrigin } from '@/shared/server/auth'
+import { startAnonymously } from '@/features/anonymous-account/web.server'
+import { fullGame } from '@/shared/service'
 
 export const runtime = 'nodejs'
 
@@ -36,10 +38,13 @@ export async function POST(request: Request) {
     // `scopes`: the requested permissions the participant left on, when the screen lets joining or personal courses be switched off.
     if (body.scopes !== undefined && (!Array.isArray(body.scopes) || body.scopes.some(scope => typeof scope !== 'string'))) throw new HttpError(400, 'INVALID_REQUEST')
     const search = new URLSearchParams(body.query)
-    const actor = await signedIn(config, search.get('resource'))
+    // While the game is paused an AI app's connection is where a participant's account is made (src/shared/service.ts).
+    const making = !fullGame() && body.allow && search.get('resource') !== config.operatorResource && !await readActor()
+    const actor = making ? undefined : await signedIn(config, search.get('resource'))
     const read = await readAuthorizationRequest(config, search)
     if ('error' in read) return json({ code: read.error }, 400)
-    return json({ redirect: await answerAuthorization(config, read.request, actor, body.allow, body.scopes as string[] | undefined) })
+    if (making) return json({ redirect: await answerAuthorization(config, read.request, { accountId: await startAnonymously() }, true, body.scopes as string[] | undefined) })
+    return json({ redirect: await answerAuthorization(config, read.request, actor!, body.allow, body.scopes as string[] | undefined) })
   } catch (error) {
     // An account with neither a nickname nor an SNS sign-in gets the connect screen's own words.
     if (error instanceof HttpError && error.code === 'SIGNUP_REQUIRED') return json({ code: error.code, message: signupFirst }, 403)

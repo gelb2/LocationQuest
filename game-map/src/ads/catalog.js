@@ -11,23 +11,31 @@ const testCreatives = {
   metamoa: 'test-metamoa-2.6x1.svg',
   targetpick: 'test-targetpick-6.4x1.svg',
   banner: 'test-banner-3x1.svg',
+  // 지상 광고판(SKY-ADS-CANON.md 지상 광고판 자리): 전광판 16:9, 기둥 광고판 2:1, 쉘터 광고 상자 0.61:1, 광고탑 1:2.
+  screen: 'test-screen-16x9.svg',
+  board: 'test-board-2x1.svg',
+  shelter: 'test-shelter-0.6x1.svg',
+  column: 'test-column-1x2.svg',
 };
+/** 지상 자리 종류마다 받는 소재 칸. */
+export const groundSlot = { 'wall-screen': 'screen', 'roof-screen': 'screen', 'pole-screen': 'screen', 'pole-board': 'board', shelter: 'shelter', column: 'column' };
 
 let issued = 0;
 
 /**
  * 시험 소재를 내준다. 업체 응답이 오면 이 자리에서 메타모아 `ad.faces[].image_url`·`ad.token`,
  * 타겟픽 네이티브 그림 주소·추적 주소를 같은 모양으로 바꾼다(research/billboard-ad-poc/adapters.mjs).
- * `slot`: 'airship' | 'banner'. `provider`: 'metamoa' | 'targetpick'.
+ * `slot`: 'airship' | 'banner' | 'screen' | 'board' | 'shelter' | 'column'. `provider`: 'metamoa' | 'targetpick'.
+ * `panel`이 있으면 그 판 크기를 그대로 돌려준다(지상 자리마다 크기가 다르다).
  */
-export function testCreative(base, slot, provider = 'metamoa') {
-  const file = slot === 'banner' ? testCreatives.banner : testCreatives[provider];
-  if (!file) throw new Error('알 수 없는 광고 업체입니다: ' + provider);
+export function testCreative(base, slot, provider = 'metamoa', panel) {
+  const file = slot === 'airship' ? testCreatives[provider] : testCreatives[slot];
+  if (!file || !['metamoa', 'targetpick'].includes(provider)) throw new Error(`알 수 없는 광고 칸이나 업체입니다: ${slot} ${provider}`);
   return {
     provider, slot, kind: 'image', src: base + 'ads/' + file,
     // 업체 토큰 자리. 시험 소재는 이 지도 안에서만 쓰는 번호다.
     token: `test-${slot}-${++issued}`,
-    panel: slot === 'banner' ? bannerPanel : airshipPanel[provider],
+    panel: panel ?? (slot === 'banner' ? bannerPanel : airshipPanel[provider]),
     clickUrl: null, impressionUrls: [], viewableUrls: [],
   };
 }

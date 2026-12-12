@@ -5,6 +5,7 @@ import { ConnectAnswer, scopeName, signupFirst } from '@/features/quest-mcp'
 import { mcpConfig, readAuthorizationRequest, redirectFacts } from '@/features/quest-mcp/web.server'
 import { readActor } from '@/shared/server/auth'
 import { webSignInConfig } from '@/shared/server/web-session/config'
+import { fullGame } from '@/shared/service'
 
 const snsNames: Record<string, string> = { google: 'Google', kakao: '카카오' }
 
@@ -28,6 +29,21 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
     <p role="status">연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.</p>
   </section>
   const actor = await readActor(), { request } = read, facts = redirectFacts(request.redirectUri)
+  if (!fullGame() && request.resource !== config.operatorResource) {
+    // While the game is paused connecting makes the account when this browser has none, and allows reading and personal courses only.
+    return <div className="s-page s-connect">
+      <h1>AI 연결</h1>
+      <dl className="s-facts">
+        <dt>돌아갈 곳</dt><dd className="s-host">{facts.redirectHost}</dd>
+        {request.clientHost && <><dt>앱 정보를 받은 곳</dt><dd>{request.clientHost}</dd></>}
+      </dl>
+      {!facts.knownHost && <p role="alert">{facts.loopback ? '이 컴퓨터의 프로그램으로 돌아갑니다.' : 'Claude나 ChatGPT가 아닌 곳으로 돌아갑니다.'} 직접 연결을 시작한 앱인지 확인하세요.</p>}
+      <p><strong>{request.clientName}</strong>(앱이 밝힌 이름, 확인하지 않음) 앱이 LocationQuest에 연결하려고 합니다.</p>
+      <p className="s-lede">{actor ? '이 브라우저의 기록에 연결합니다.' : '연결하면 이 앱이 쓸 기록을 새로 만들고 이 브라우저에도 엽니다. 회원가입은 없습니다.'}</p>
+      <ConnectAnswer query={query} scopes={request.scope.split(' ').filter(scope => scope === 'quest:read' || scope === 'course:personal')} />
+      <p>연결은 <a href="/account">내 코스</a>에서 끊습니다.</p>
+    </div>
+  }
   // An account with neither a nickname nor an SNS sign-in lives only in this browser, so it is not connected.
   const named = !!actor && await reopenableAccount(actor.accountId)
   const asked = request.scope.split(' '), back = '/account/connect?' + query, sns = webSignInConfig()
