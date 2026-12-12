@@ -97,6 +97,7 @@ button:disabled { background: #d7e1da; color: #4b5f5b; }
 :is(button, .button).secondary:is(:hover, :active) { background: #e8efeb; }
 button.secondary[aria-pressed="true"]:is(:hover, *) { background: #fac84d; }
 :is(.home .lead, .run .lead, .quest, .mission-offer, .capture, .account) > :is(button, .button), .wide { width: 100%; }
+.home .lead > .city-map { margin-top: 8px; }
 .pair { display: flex; gap: 8px; }
 div.pair { margin-bottom: 12px; }
 .pair :is(button, .button) { flex: 1 1 0; }
