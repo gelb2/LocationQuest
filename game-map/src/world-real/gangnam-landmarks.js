@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
 import { drawHongmun, drawSangsang } from './hongdae-landmarks.js';
+import { drawCoex, drawJabeolle, drawParnas, drawSamseongTower } from './samseong-landmarks.js';
 
 export const civicKind = '서울공공건물';
 
@@ -57,6 +58,58 @@ const buildings = {
   마포평생학습관: {
     sources: ['gis_buildings/11440000024020', 'osm/way/298530917'], facing: 300, surveyHeight: 26.9,
     wall: '#a6a8a6', roof: '#737c7a', windows: [.31, .48, .65, .82], glass: [.15, .23], draw: facade,
+  },
+  코엑스: {
+    sources: ['gis_buildings/28017', 'gis_buildings/28021', 'osm/way/74013220'], facing: 73, surveyHeight: 39.02,
+    wall: '#a5a8a2', roof: '#777e7c', draw: drawCoex,
+  },
+  트레이드타워: {
+    sources: ['gis_buildings/28023', 'osm/way/74056379'], facing: 72, surveyHeight: 227, storeys: 52,
+    wall: '#506873', trim: '#a3aeb0', roof: '#838e90', crown: [[18, .88, '#647880'], [10, .73, '#7f8d90'], [4, .57, '#a1aaaa']],
+    draw: drawSamseongTower,
+  },
+  아셈타워: {
+    sources: ['gis_buildings/28015', 'osm/way/74056384'], facing: 72, surveyHeight: 171.28, storeys: 41,
+    wall: '#496570', trim: '#8c9da6', roof: '#818d90', piers: '#b3b7b5', draw: drawSamseongTower,
+  },
+  '파르나스타워·그랜드 인터컨티넨탈 서울 파르나스': {
+    sources: ['gis_buildings/28014', 'osm/way/74056390'], facing: 163, surveyHeight: 111.63,
+    trim: '#87999c', roof: '#788384', draw: drawParnas,
+  },
+  '코엑스 신한카드 아티움': {
+    sources: ['gis_buildings/28022', 'osm/way/74056387'], facing: 72, surveyHeight: 39.9,
+    wall: '#687377', roof: '#83898b', glass: [.57, .65], windows: [.17], draw: facade,
+  },
+  '국가무형유산전수교육관(민속극장 풍류)': {
+    sources: ['gis_buildings/27819'], facing: 252,
+    wall: '#b3a89c', roof: '#85817b', windows: [.23, .39, .55, .71, .87], glass: [.20, .28], draw: facade,
+  },
+  강남구민회관: {
+    sources: ['gis_buildings/26368', 'osm/way/775919572'], facing: 252, surveyHeight: 32.7,
+    wall: '#a2a39f', roof: '#797d7e', windows: [.34, .50, .66, .82], glass: [.43, .65], draw: facade,
+  },
+  송파어린이도서관: {
+    sources: ['gis_buildings/15689', 'osm/way/259584100'], facing: 255, surveyHeight: 14.57,
+    wall: '#bcb7aa', roof: '#858783', windows: [.25, .55, .8], glass: [.44, .34], draw: facade,
+  },
+  백암아트홀: {
+    sources: ['gis_buildings/5603', 'osm/way/170336981'], facing: 70, surveyHeight: 19.8,
+    wall: '#c6a15e', roof: '#77736d', windows: [.20, .43, .68], sign: ['#353432', '#9d7a3f'], draw: facade,
+  },
+  '강남구립 개포하늘꿈도서관': {
+    sources: ['osm/way/1457457511'], facing: 72, surveyHeight: 19.4,
+    wall: '#8f6f56', roof: '#7d8986', windows: [.26, .46, .66, .84], glass: [.44, .72], draw: facade,
+  },
+  '한국문화의집 KOUS': {
+    sources: ['gis_buildings/13320'], facing: 265,
+    wall: '#a69886', roof: '#727973', windows: [.38, .68], glass: [.26, .40], draw: facade,
+  },
+  송파문화원: {
+    sources: ['gis_buildings/17517'], facing: 195, displayHeight: 7,
+    wall: '#915a46', roof: '#657469', windows: [.30, .70], glass: [.28, .40], draw: facade,
+  },
+  '뚝섬 자벌레(한강이야기전시관)': {
+    sources: ['osm/way/275617366'], facing: 223, surveyHeight: 27, draw: drawJabeolle,
   },
 };
 

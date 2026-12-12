@@ -72,6 +72,9 @@
     "crosswalk": {"file": "seoul/seoul-open/OA-15554/횡단보도 위치 및 부착대 정보.zip", "member": "A004", "crs": "EPSG:5186"},
     "right_of_way": {"file": "seoul/seoul-open/OA-21134/536_UQ151_도시계획시설(도로)_202609.zip", "member": "UPIS_C_UQ151", "crs": "EPSG:5174", "keep": {"DGM_NM": "name"}}
    },
+   "hump_points": {
+    "gwangjin_hump": {"file": "seoul/national/15086272.bin", "kind": "hump", "lon": "경도", "lat": "위도"}
+   },
    "osm": "seoul/osm/seoul-261211.osm.pbf",
    "footbridges": {"file": "seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv"},
    "lamps": {"file": "seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx", "lon": 2, "lat": 3},
@@ -86,7 +89,9 @@
      "dongdaemun_security_lamp": {"file": "seoul/national/15012186.bin", "kind": "alley_lamp", "lon": "경도", "lat": "위도"},
      "dongdaemun_street_lamp": {"file": "seoul/national/15166254.bin", "kind": "lamp"},
      "seodaemun_security_lamp": {"file": "seoul/national/15128090.bin", "kind": "alley_lamp", "lon": "경도", "lat": "위도"},
-     "seodaemun_road_lamp": {"file": "seoul/national/15109206.bin", "kind": "lamp", "lon": "경도", "lat": "위도"}
+     "seodaemun_road_lamp": {"file": "seoul/national/15109206.bin", "kind": "lamp", "lon": "경도", "lat": "위도"},
+     "gwangjin_street_lamp": {"file": "seoul/national/15070592.bin", "kind": "lamp", "lon": "경도", "lat": "위도"},
+     "songpa_road_lamp": {"file": "seoul/national/15097746.bin", "kind": "lamp", "lon": "경도", "lat": "위도"}
     }
    },
    "hydrants": {"file": "seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx", "type": 1, "lat": 7, "lon": 8},
