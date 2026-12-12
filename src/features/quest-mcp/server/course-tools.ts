@@ -85,8 +85,8 @@ export const secured = (...scopes: string[]) => ({ securitySchemes: [{ type: 'oa
 export const answered = <T extends Record<string, unknown>>(value: T, text: string) =>
   ({ structuredContent: value, content: [{ type: 'text' as const, text: opened(clip(text, 3400), value.url) }, { type: 'text' as const, text: JSON.stringify(value) }] })
 
-async function oneCourse(accountId: string, id: string) {
-  const [course] = await mcpCourses(accountId, id)
+async function oneCourse(accountId: string, id: string, paused = false) {
+  const [course] = await mcpCourses(accountId, id, paused)
   return course
 }
 
@@ -119,7 +119,7 @@ const refusalText: Record<PersonalRefusal['code'], string> = {
  * join_course and create_personal_course are listed for every token; calling them without quest:join or course:personal gets
  * 403 insufficient_scope before they run. The AI host's registered name is kept with a personal course.
  */
-export function registerCourseTools(server: McpServer, origin: string, actor: TokenActor, measure: PersonalMeasure) {
+export function registerCourseTools(server: McpServer, origin: string, actor: TokenActor, measure: PersonalMeasure, paused = false) {
   const { accountId, client } = actor
   const home = origin + '/', record = origin + '/account'
   const unknownCourse = (id: string) => failed('UNKNOWN_COURSE', '그 ID의 코스가 없습니다. find_courses가 돌려준 courseId만 쓰세요.', { rejected: { courseId: id }, url: home })
@@ -134,7 +134,7 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
     outputSchema: z.strictObject({ courses: z.array(z.strictObject(courseShape)).max(10), url: link }),
     annotations: read,
   }, async ({ name: search, region, maxMinutes, level, untimed, theme, city }) => {
-    const found = (await mcpCourses(accountId)).filter(course => inCity(city, course)).map(course => described(origin, course)).filter(course =>
+    const found = (await mcpCourses(accountId, null, paused)).filter(course => inCity(city, course)).map(course => described(origin, course)).filter(course =>
       (!search || nameMatches(course.name, search)) && (!region || course.region === region) && (maxMinutes === undefined || (course.minutes !== null && course.minutes <= maxMinutes))
       && (!level || course.level === level) && (untimed === undefined || course.untimed === untimed)
       && (!theme || (course.themes[theme] ?? 0) > 0)).slice(0, 10)
@@ -156,7 +156,7 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
     }),
     annotations: read,
   }, async ({ courseId: id }) => {
-    const course = await oneCourse(accountId, id)
+    const course = await oneCourse(accountId, id, paused)
     if (!course) return unknownCourse(id)
     const value: Record<string, unknown> = described(origin, course)
     if (course.joined) {
@@ -180,7 +180,7 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
     }),
     annotations: read,
   }, async ({ courseId: id, maxMinutes }) => {
-    const course = await oneCourse(accountId, id)
+    const course = await oneCourse(accountId, id, paused)
     if (!course) return unknownCourse(id)
     const plan = planFor(origin, course, maxMinutes)
     const value = { ...plan, ...planHandle(accountId, course.id, maxMinutes, planDigest(plan)) }
@@ -189,7 +189,8 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
     return answered(value, text)
   })
 
-  server.registerTool('join_course', {
+  // Paused: joining a public course is frozen (transport.ts); the code stays for LOCATIONQUEST_FULL_GAME=on.
+  if (!paused) server.registerTool('join_course', {
     title: '코스 참가',
     description: '누구나 참가하는 코스에 참가합니다. 미션은 받지 않습니다. 답의 nextUrl(코스 화면)을 열고 장소 가까이에서 다음 미션을 받아 수락하세요. check_plan의 plan을 함께 보내면 그 계산이 지금도 같을 때만 참가합니다. find_courses가 돌려준 courseId만 쓰세요.' + showLink,
     _meta: secured('quest:read', 'quest:join'),
@@ -197,7 +198,7 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
     outputSchema: z.strictObject({ courseId: uuid, joined: z.literal(true), already: z.boolean(), planChecked: z.boolean(), address, url: link, nextUrl: link, mapUrl: link.optional() }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async ({ courseId: id, plan: handle }) => {
-    const course = await oneCourse(accountId, id)
+    const course = await oneCourse(accountId, id, paused)
     if (!course) return unknownCourse(id)
     if (handle !== undefined) {
       const checked = readPlanHandle(accountId, handle)

@@ -40,27 +40,80 @@ npx tsc --noEmit --incremental false > "$LOG/tsc" 2>&1 || fail tsc "$LOG/tsc"
 npm run -s check:docs > "$LOG/docs" 2>&1 || fail docs "$LOG/docs"; npm run -s check:fsd > "$LOG/fsd" 2>&1 || fail fsd "$LOG/fsd"
 npm test --workspace game-map > "$LOG/map" 2>&1 || { grep -E "^not ok|  error:" "$LOG/map" | head -20; fail "map tests"; }
 stamp checked
-take_lock "$ROLE" || fail "lock: the line did not move for $(( ${LQ_LOCK_PATIENCE:-5400} / 60 )) minutes; $(cat "$TEAM/lock/who" 2>/dev/null) holds it"
-git fetch -q --prune
-# develop comes first, because the hook checks a commit against everything develop already requires
-if ! git merge-base --is-ancestor origin/develop HEAD; then
-  git merge --no-edit origin/develop > "$LOG/merge" 2>&1 || {
-    git diff --name-only --diff-filter=U; git merge --abort
-    fail "develop changed the same lines. In $WT: git merge origin/develop, resolve the marked files, then ship again"; }
-  git diff --quiet "$PIN" HEAD -- package-lock.json || npm install --silent --ignore-scripts > "$LOG/npm" 2>&1
-  npm test --workspace game-map > "$LOG/map" 2>&1 || { grep -E "^not ok|  error:" "$LOG/map" | head; fail "map tests after merging develop"; }
-fi
-stamp merged
-npm run -s build > "$LOG/build" 2>&1 || fail build "$LOG/build"
-# Exit 75 from check:web: every other check passed and the 3D frames were not judged, because the Mac stayed busy or another frame
-# check kept the lock. The ship goes on and the commit waits in $TEAM/frames-pending for measure-pending-frames.sh (2026-12-13 사용자 승인).
-# A slower map measured on a quiet Mac still fails here. [프레임 측정 미룸](../../INFRASTRUCTURE-MIGRATION-CANON.md#프레임-측정-미룸)
-LOCATIONQUEST_TEST_BROWSER=1 npm run -s check:web > "$LOG/web" 2>&1; WEB=$?
-if [ "$WEB" = 75 ]; then
+# 3. Tests before the turn (2026-12-13, the line took 15 to 20 minutes a ship). The pinned commit is merged with what develop will be when
+#    its turn comes: the commit the ship ahead tested, or develop when none is ahead. Only the two ships right behind the head do this.
+#    Merge, map tests, build and check:web then run outside the lock. At the turn, when merging the tested commit with develop leaves
+#    exactly its tree, that result counts; otherwise the ship tests again inside the lock as before. No check is left out.
+#    $TEAM/spec/<place in line> holds "<commit> ok|deferred|fail|conflict" for the ships behind. [조정자 안내](COORDINATOR.md#배포-순서와-작업-폴더)
+SPECS=$TEAM/spec; mkdir -p "$SPECS"; MINE=${TICKET##*/}; at_exit 'rm -f "$SPECS/$MINE"'
+mark_deferred() {
   mkdir -p "$TEAM/frames-pending"; echo "$(date '+%F %T') $ROLE $B" > "$TEAM/frames-pending/$(git rev-parse HEAD)"
   why="맥이 바빠 3D 지도 프레임을 재지 못했다"; [ -e "$TEAM/frames-off" ] && why="frames-off(사용자 지시로 측정 중지)라 3D 지도 프레임을 재지 않았다"
   echo "프레임 측정 미룸: $why. $(git rev-parse --short HEAD)를 frames-pending에 남기고 병합한다."; stamp "frames deferred"
-elif [ "$WEB" != 0 ]; then fail check:web "$LOG/web"; fi
+}
+# Merges $1 into the pinned commit when it is not in it yet. STATE: merged, or conflict with the merge undone.
+merge_onto() {
+  git reset -q --hard "$PIN"; STATE=merged
+  git merge-base --is-ancestor "$1" HEAD && return
+  git merge --no-edit "$1" > "$LOG/merge" 2>&1 || { CONFLICT=$(git diff --name-only --diff-filter=U); git merge --abort; STATE=conflict; return; }
+  git diff --quiet "$PIN" HEAD -- package-lock.json || npm install --silent --ignore-scripts > "$LOG/npm" 2>&1
+  npm test --workspace game-map > "$LOG/map" 2>&1 || STATE=map
+}
+# Exit 75 from check:web: every other check passed and the 3D frames were not judged (a busy Mac, a lock kept, or frames-off). The ship
+# goes on and the commit waits in $TEAM/frames-pending (2026-12-13 사용자 승인). A slower map measured on a quiet Mac still fails.
+# [프레임 측정 미룸](../../INFRASTRUCTURE-MIGRATION-CANON.md#프레임-측정-미룸)
+run_tests() {
+  [ "$STATE" = merged ] || return
+  npm run -s build > "$LOG/build" 2>&1 || { STATE=build; return; }
+  LOCATIONQUEST_TEST_BROWSER=1 npm run -s check:web > "$LOG/web" 2>&1; case $? in 0) STATE=ok ;; 75) STATE=deferred ;; *) STATE=fail ;; esac
+}
+# The commit to test on: the latest the ships ahead tested with success, "wait" while the one right ahead is still testing.
+expected_base() {
+  local place ahead=()
+  for place in $(ls "$TEAM/queue" | sort); do [ "$place" = "$MINE" ] && break; kill -0 "${place##*-}" 2>/dev/null && ahead+=("$place"); done
+  [ ${#ahead[@]} -le 2 ] || { echo wait; return; }
+  for (( i = ${#ahead[@]} - 1; i >= 0; i-- )); do
+    case "$(cat "$SPECS/${ahead[$i]}" 2>/dev/null)" in
+      *" ok"|*" deferred") cut -d' ' -f1 "$SPECS/${ahead[$i]}"; return ;;
+      *" fail"|*" conflict"|*" map"|*" build") ;;
+      *) echo wait; return ;;
+    esac
+  done
+  echo origin/develop
+}
+SPEC=""; SPEC_BASE=""; SHOWN=""; FETCHED=-60
+while :; do
+  head=$(ls "$TEAM/queue" | sort | while read -r place; do kill -0 "${place##*-}" 2>/dev/null && { echo "$place"; break; }; done)
+  if [ "$head" != "$SHOWN" ] && [ "$head" != "$MINE" ]; then
+    SHOWN=$head; echo "waiting: $(ls "$TEAM/queue" | sort | sed -n "/^${MINE}\$/=") in line, $(cat "$TEAM/queue/$head" 2>/dev/null) first"
+  fi
+  base=$(expected_base)
+  if [ "$base" = origin/develop ] && [ $((SECONDS - FETCHED)) -ge 20 ]; then git fetch -q --prune; FETCHED=$SECONDS; fi
+  if [ "$base" != wait ] && [ "$(git rev-parse "$base^{tree}")" != "$SPEC_BASE" ]; then
+    SPEC_BASE=$(git rev-parse "$base^{tree}"); stamp "testing on $(git rev-parse --short "$base")"
+    merge_onto "$base"; run_tests; SPEC=$(git rev-parse HEAD); echo "$SPEC $STATE" > "$SPECS/$MINE"; stamp "tested ahead: $STATE"
+    continue
+  fi
+  [ "$head" = "$MINE" ] && [ ! -d "$TEAM/lock" ] && [ "$base" = origin/develop ] && break
+  sleep 3
+done
+take_lock "$ROLE" || fail "lock: the line did not move for $(( ${LQ_LOCK_PATIENCE:-5400} / 60 )) minutes; $(cat "$TEAM/lock/who" 2>/dev/null) holds it"
+git fetch -q --prune
+if [ -n "$SPEC" ] && [ "$STATE" != conflict ] && [ "$(git merge-tree --write-tree "$SPEC" origin/develop 2>/dev/null | head -1)" = "$(git rev-parse "$SPEC^{tree}")" ]; then
+  echo "앞서 시험한 트리 $(git rev-parse --short "$SPEC^{tree}")가 develop과 합친 트리와 같아 그 결과를 쓴다."; stamp "reused"
+else
+  # develop moved past what was tested: merge and test again inside the lock, as before. Develop comes first, because the hook checks
+  # a commit against everything develop already requires.
+  merge_onto origin/develop
+  [ "$STATE" = conflict ] && { echo "$CONFLICT"; fail "develop changed the same lines. In $WT: git merge origin/develop, resolve the marked files, then ship again"; }
+  stamp merged; run_tests
+fi
+case $STATE in
+  map) grep -E "^not ok|  error:" "$LOG/map" | head; fail "map tests after merging develop" ;;
+  build) fail build "$LOG/build" ;;
+  fail) fail check:web "$LOG/web" ;;
+  deferred) mark_deferred ;;
+esac
 [ -z "$(git status --porcelain)" ] || { git status --short | head; fail "tests left changes in the ship folder"; }
 LEFT=$(running_from "$TMPDIR"); PROFILES=$(ls -d "$TMPDIR"/playwright_* 2>/dev/null | wc -l | tr -d ' ')
 echo "tests ok; browsers or databases still running from the tests: ${LEFT:-none}, browser profiles left: $PROFILES"; stamp tested
