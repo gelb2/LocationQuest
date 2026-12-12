@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
-import { drawHongmun, drawSangsang } from './hongdae-landmarks.js';
+import { hongdaeBuildings } from './hongdae/buildings.js';
 import { drawCoex, drawJabeolle, drawParnas, drawSamseongTower } from './samseong-landmarks.js';
 
 export const civicKind = '서울공공건물';
@@ -49,16 +49,7 @@ const buildings = {
   아르코예술극장: { sources: ['gis_buildings/11110000103110'], facing: 215, wall: '#89513e', roof: '#625752', windows: [.26], draw: facade },
   아르코미술관: { sources: ['gis_buildings/11110000028520'], facing: 295, wall: '#985744', roof: '#645953', windows: [.46], draw: facade },
   대학로예술극장: { sources: ['gis_buildings/11110000099600'], facing: 55, wall: '#837f77', roof: '#565c5b', glass: [.31, .45], draw: facade },
-  '홍익대학교 정문(홍문관)': {
-    sources: ['gis_buildings/11440000248140', 'osm/way/1441620363'], facing: 315, surveyHeight: 64.75, draw: drawHongmun,
-  },
-  'KT&G 상상마당 홍대': {
-    sources: ['gis_buildings/11440000282410', 'osm/way/299797614'], facing: 90, surveyHeight: 28.1, draw: drawSangsang,
-  },
-  마포평생학습관: {
-    sources: ['gis_buildings/11440000024020', 'osm/way/298530917'], facing: 300, surveyHeight: 26.9,
-    wall: '#a6a8a6', roof: '#737c7a', windows: [.31, .48, .65, .82], glass: [.15, .23], draw: facade,
-  },
+  ...hongdaeBuildings,
   코엑스: {
     sources: ['gis_buildings/28017', 'gis_buildings/28021', 'osm/way/74013220'], facing: 73, surveyHeight: 39.02,
     wall: '#a5a8a2', roof: '#777e7c', draw: drawCoex,

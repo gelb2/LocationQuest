@@ -9,7 +9,7 @@ import { assembleBongeunsa, bongeunsaKind, bongeunsaPlan, bongeunsaShells, jinye
 import { hanokFrame, hanokRoof } from './hanok.js';
 import { assembleDdp, ddpPlan } from './ddp.js';
 import { assembleGangnamBuildings, civicKind, civicPlan, dosanGrave, dosanStatue } from './gangnam-landmarks.js';
-import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeGateKind } from './hongdae-landmarks.js';
+import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeFraming, hongdaeGateKind } from './hongdae-landmarks.js';
 import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-landmarks.js';
 import { addPerson } from './people.js';
 import { crowd, dress } from './scenery.js';
@@ -374,5 +374,5 @@ const framing = {
 };
 export const seoulSubjects = plans => plans.map(({ name, point, kind, thing, axis }) => ({
   name, point, toRoad: kind === samseongKind ? axis ?? [0, 1] : entranceKind(kind) || kind === civicKind || kind === hongdaeGateKind || kind === hongdaeFixtureKind || kind === bongeunsaKind || Object.hasOwn(dosanFronts, name) ? axis : [0, 1], reach: 40, sun: 30, ideal: kind === '동상' ? 26 : 22, wide: 60, target: [0, 4, 0], shown: [[0, 6, 0], [-5, 3, 0], [5, 3, 0]], away: [16, 19, 24], up: [2, 3, 5], narrow: 1.3,
-  ...(kind === samseongKind ? framing[thing] : kind === bongeunsaKind ? framing[thing] ?? framing[kind] : framing[kind === '거리입구' ? thing : kind]),
+  ...(kind === samseongKind ? framing[thing] : kind === bongeunsaKind ? framing[thing] ?? framing[kind] : hongdaeFraming[thing ?? name] ?? framing[kind === '거리입구' ? thing : kind]),
 }));
