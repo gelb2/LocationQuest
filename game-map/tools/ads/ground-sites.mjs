@@ -31,7 +31,7 @@ const major = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary'])
 // 규칙 값(SKY-ADS-CANON.md 지상 광고판 자리).
 export const rule = Object.freeze({
   margin: 300, crossing: 35, wallReach: [12, 45], wallFacing: .6, wallLength: 10, wallHeight: 12, wallBottom: 5, wallsPerCrossing: 2,
-  wallSpacing: 80, poleKerb: 1.5, poleReach: 45, poleSide: 1.5, pole: [1.35, 2.4], sightStep: 2, frontClear: 3, fitShare: .6, openReach: 40, roofHeight: 20, roofArea: 300, roofRoad: 40, roofsPerTile: 4, roofSpacing: 150, screen: [12, 6.75], board: [8, 4], column: [1.2, 2.4],
+  wallSpacing: 80, bigCrossing: 60, bigReach: 70, poleKerb: 1.5, poleReach: 45, poleSide: 1.5, pole: [1.35, 2.4], sightStep: 2, frontClear: 5, fitShare: .6, openReach: 40, roofHeight: 20, roofArea: 300, roofRoad: 40, roofsPerTile: 4, roofLook: 30, roofEdge: 6, roofCounted: 70, roofSpacing: 150, screen: [12, 6.75], board: [8, 4], column: [1.2, 2.4],
 });
 
 const read = (id, name, digest) => {
@@ -76,17 +76,20 @@ for (const region of regions) {
     for (const name of tileLayers) layers[name] = read(id, name, entry.layers[name][0].slice(0, 12));
     const data = tileScene(index, id, layers), inside = point => near(box, wgs(entry.center, point), rule.margin);
     const ground = groundSampler(data.elevation), { roadAt } = tileGrounds(data), buildingAt = areaIndex(data.structures.buildings);
-    // 판 앞이 트였는가: 판 가운데와 앞쪽 frontClear m 지점이 건물 안이 아니다.
+    const onStreet = areaIndex(data.mobility.roads.filter(road => road.ring?.length));
+    // 판 앞이 트였는가: 판 가운데와 앞쪽 1m·frontClear/2·frontClear m 지점이 건물 안이 아니다.
     const frontOpen = matrix => {
       const e = matrix.elements, [x, z, nx, nz] = [e[12], e[14], e[8], e[10]];
-      return !buildingAt(x, z) && !buildingAt(x + nx * rule.frontClear, z + nz * rule.frontClear);
+      return !buildingAt(x, z) && [1, rule.frontClear / 2, rule.frontClear].every(d => !buildingAt(x + nx * d, z + nz * d));
     };
+    // 길 중심선 위에 걸친 건물 면(역·지하상가 외곽처럼 차도를 덮는 면)은 시야를 가리지 않는 것으로 본다.
+    const overRoad = new Set(data.mobility.roads.filter(road => major.has(road.role)).flatMap(road => (road.centerlines ?? []).flat()).map(([x, z]) => buildingAt(x, z)?.id).filter(Boolean));
     // 보는 자리에서 판까지 sightStep m마다 짚어, 판 아랫변보다 높은 다른 건물이 가로막지 않는가.
     const sightClear = ([ax, az], [bx, bz], below, own) => {
       const length = Math.hypot(bx - ax, bz - az);
       for (let d = rule.sightStep; d < length - 1; d += rule.sightStep) {
         const hit = buildingAt(ax + (bx - ax) * d / length, az + (bz - az) * d / length);
-        if (hit && hit.id !== own && hit.baseY + hit.heightM > below) return false;
+        if (hit && hit.id !== own && !overRoad.has(hit.id) && hit.baseY + hit.heightM > below) return false;
       }
       return true;
     };
@@ -191,12 +194,27 @@ for (const region of regions) {
       if (cluster) { cluster.sum[0] += point[0]; cluster.sum[1] += point[1]; cluster.count++; }
       else crossings.push({ sum: [...point], count: 1 });
     }
+    // 큰 길 두 개(이름이 다른 큰 길 중심선)가 만나는 점도 교차로다. 넓은 사거리는 신호등이 35m 넘게 흩어져 묶이지 않는다.
+    // 이런 교차로는 신호등 무리를 대신하고, 벽까지 거리 상한을 bigReach m로 넓힌다.
+    const named = data.mobility.roads.filter(road => major.has(road.role) && road.name).flatMap(road => (road.centerlines ?? []).flatMap(line => line.slice(1).map((b, i) => ({ name: road.name, a: line[i], b }))));
+    for (let i = 0; i < named.length; i++) for (let j = i + 1; j < named.length; j++) {
+      const p = named[i], q = named[j];
+      if (p.name === q.name) continue;
+      const [[x1, z1], [x2, z2], [x3, z3], [x4, z4]] = [p.a, p.b, q.a, q.b], d = (x2 - x1) * (z4 - z3) - (z2 - z1) * (x4 - x3);
+      if (!d) continue;
+      const t = ((x3 - x1) * (z4 - z3) - (z3 - z1) * (x4 - x3)) / d, u = ((x3 - x1) * (z2 - z1) - (z3 - z1) * (x2 - x1)) / d;
+      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      const point = [x1 + (x2 - x1) * t, z1 + (z2 - z1) * t];
+      for (const near of crossings.filter(c => Math.hypot(c.sum[0] / c.count - point[0], c.sum[1] / c.count - point[1]) < rule.bigCrossing)) near.count = 0;
+      if (!crossings.some(c => c.big && Math.hypot(c.sum[0] - point[0], c.sum[1] - point[1]) < rule.bigCrossing)) crossings.push({ sum: point, count: 1, big: true });
+    }
     for (const crossing of crossings) {
-      const centre = [crossing.sum[0] / crossing.count, crossing.sum[1] / crossing.count];
-      if (crossing.count < 2 || !inside(centre)) continue;
+      const centre = crossing.big ? crossing.sum : [crossing.sum[0] / crossing.count, crossing.sum[1] / crossing.count];
+      if ((!crossing.big && crossing.count < 2) || !inside(centre)) continue;
+      const reach = crossing.big ? rule.bigReach : rule.wallReach[1];
       const walls = [];
       for (const item of data.structures.buildings) {
-        if (item.heightM < rule.wallHeight || !item.ring?.length) continue;
+        if (item.heightM < rule.wallHeight || !item.ring?.length || overRoad.has(item.id)) continue;
         for (let i = 1; i < item.ring.length; i++) {
           const [a, b] = [item.ring[i - 1], item.ring[i]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
           if (length < rule.wallLength) continue;
@@ -204,7 +222,7 @@ for (const region of regions) {
           let n = [(b[1] - a[1]) / length, -(b[0] - a[0]) / length];
           if ((item.point[0] - mid[0]) * n[0] + (item.point[1] - mid[1]) * n[1] > 0) n = n.map(v => -v);
           const away = Math.hypot(centre[0] - mid[0], centre[1] - mid[1]), facing = ((centre[0] - mid[0]) * n[0] + (centre[1] - mid[1]) * n[1]) / (away || 1);
-          if (away < rule.wallReach[0] || away > rule.wallReach[1] || facing < rule.wallFacing) continue;
+          if (away < rule.wallReach[0] || away > reach || facing < rule.wallFacing) continue;
           walls.push({ item, mid, n, length, score: facing * Math.min(length, 20) / away });
         }
       }
@@ -228,12 +246,41 @@ for (const region of regions) {
     let roofCount = 0;
     for (const { item, road: [, [[ax, az], [bx, bz]]] } of roofs) {
       if (roofCount >= rule.roofsPerTile || screensUsed.has(id + item.id) || !spaced(id, item.point, rule.roofSpacing, 'roof-screen')) continue;
+      // 판은 지붕 가운데가 아니라 길 쪽 지붕 끝(그 벽에서 1m 안쪽)에 세운다. 가운데에 세우면 아래에서 볼 때 지붕 끝이 판 아랫부분을 가린다.
+      const [px, pz] = item.point, t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (pz - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)));
+      const road = [ax + (bx - ax) * t, az + (bz - az) * t];
+      const edge = item.ring.slice(1).map((b, k) => {
+        const a = item.ring[k], length = Math.hypot(b[0] - a[0], b[1] - a[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        let n = [(b[1] - a[1]) / (length || 1), -(b[0] - a[0]) / (length || 1)];
+        if ((px - mid[0]) * n[0] + (pz - mid[1]) * n[1] > 0) n = n.map(v => -v);
+        const away = Math.hypot(road[0] - mid[0], road[1] - mid[1]) || 1;
+        return { length, mid, n, score: ((road[0] - mid[0]) * n[0] + (road[1] - mid[1]) * n[1]) / away };
+      }).filter(face => face.length >= rule.roofEdge).sort((p, q) => q.score - p.score)[0];
+      if (!edge || edge.score < rule.wallFacing) { drop('옥상에 길을 보는 지붕 끝이 없음'); continue; }
+      const width = Math.min(rule.screen[0], edge.length - 1), size = [+width.toFixed(2), +(width * 9 / 16).toFixed(2)];
+      const [x, z] = [edge.mid[0] - edge.n[0], edge.mid[1] - edge.n[1]], facing = Math.atan2(edge.n[0], edge.n[1]), y = item.baseY + item.heightM + lift['roof-screen'] + size[1] / 2;
+      // 길에서 셀 수 있는가: 눈높이에서 판 가운데를 roofLook°로 올려다보는 자리부터 판까지 곧은 거리 roofCounted m 안에서 셀 자리를 찾는다.
+      // 볼 자리: 판 앞으로 30°로 올려다보는 거리에서 시작해 5m씩, 판 가운데까지 곧은 거리 70m까지 물러나며, 길 면 위이고 3m 안에 건물이 없고 시선이 트인 첫 자리.
+      const rise = y - ground(x, z) - 1.7, nearest = rise / Math.tan(rule.roofLook * Math.PI / 180);
+      if (Math.hypot(nearest, rise) > rule.roofCounted) { drop('옥상이 높아 길에서 셀 수 없음'); continue; }
+      const bottom = y - size[1] / 2, open = ([vx, vz]) => onStreet(vx, vz) && !buildingAt(vx, vz) && Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).every(a => !buildingAt(vx + Math.sin(a) * 3, vz + Math.cos(a) * 3));
+      const seen = (view, away) => {
+        const eyeY = ground(...view) + 1.7;
+        for (let d = rule.sightStep; d < away - 1; d += rule.sightStep) {
+          const hit = buildingAt(view[0] + (x - view[0]) * d / away, view[1] + (z - view[1]) * d / away);
+          if (hit && hit.id !== item.id && !overRoad.has(hit.id) && hit.baseY + hit.heightM > eyeY + (bottom - eyeY) * d / away) return false;
+        }
+        return true;
+      };
+      let view;
+      for (let away = nearest; Math.hypot(away, rise) <= rule.roofCounted && !view; away += 5) {
+        const spot = [x + Math.sin(facing) * away, z + Math.cos(facing) * away];
+        if (open(spot) && seen(spot, away)) view = spot;
+      }
+      if (!view) { drop('옥상 전광판을 볼 자리가 막힘'); continue; }
       screensUsed.add(id + item.id);
       roofCount++;
-      const [x, z] = item.point, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)));
-      const facing = Math.atan2(ax + (bx - ax) * t - x, az + (bz - az) * t - z);
-      add(id, region.id, 'roof-screen', 'rule/roof', panelAt(x, item.baseY + item.heightM + lift['roof-screen'] + rule.screen[1] / 2, z, facing), rule.screen,
-        { lit: true, building: item.id, view: round([ax + (bx - ax) * t, az + (bz - az) * t]) });
+      add(id, region.id, 'roof-screen', 'rule/roof', panelAt(x, y, z, facing), size, { lit: true, building: item.id, view: round(view) });
     }
   }
 }

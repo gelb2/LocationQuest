@@ -15,6 +15,8 @@ import { tileFrame } from '../../game-map/src/mapped/tile-index.js';
 const output = resolve(process.argv[2] ?? '/tmp/locationquest-ground-check');
 // 둘째 인자: 볼 구역(기본 남산·종로). 강남역은 gangnam, 동대문은 dongdaemun.
 const area = process.argv[3] ?? 'jongno';
+// 셋째 인자(쉼표로 나눈 자리 종류): 그 종류만 다시 볼 때.
+const only = process.argv[4]?.split(',');
 await mkdir(output, { recursive: true });
 const project = resolve(new URL('../../', import.meta.url).pathname), port = Number(process.env.LQ_MAP_PORT);
 const tilesBase = join(project, 'game-map/public/cities/seoul/tiles');
@@ -51,7 +53,7 @@ const spotOf = (site, name) => {
   return `spot=${lat},${lon}&name=${encodeURIComponent(name)}`;
 };
 // 구역을 넘기면 그 구역의 자리 종류마다 하나씩, 그리고 구역 위에서 내려다본 한 장(overview)을 찍는다.
-const kindsHere = [...new Set(sites.filter(site => site.region === area).map(site => site.kind))];
+const kindsHere = [...new Set(sites.filter(site => site.region === area).map(site => site.kind))].filter(kind => !only || only.includes(kind));
 const views = area === 'jongno' ? [
   ['wall-screen', pick(site => site.kind === 'wall-screen' && site.source === 'rule/crossing'), 0, 1.7, ['day', 'night']],
   ['osm-screen', pick(site => site.source.startsWith('osm/')), 0, 1.7, ['day']],
@@ -60,7 +62,7 @@ const views = area === 'jongno' ? [
   ['namsan-screen', pick(site => site.kind === 'wall-screen', 'namsan'), 0, 1.7, ['day']],
 ] : kindsHere.map(kind => {
   const site = pick(each => each.kind === kind && (kind !== 'wall-screen' || each.source === 'rule/crossing'), area) ?? pick(each => each.kind === kind, area);
-  return [`${area}-${kind}`, site, kind === 'roof-screen' ? 70 : 0, kind === 'roof-screen' ? 20 : kind === 'shelter' ? 1.6 : 1.7, kind.includes('screen') || kind.startsWith('media') ? ['day', 'night'] : ['day']];
+  return [`${area}-${kind}`, site, 0, kind === 'shelter' ? 1.6 : 1.7, kind.includes('screen') || kind.startsWith('media') ? ['day', 'night'] : ['day']];
 });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream', '.gz': 'application/gzip' };
 const server = createServer((q, r) => {
@@ -74,12 +76,14 @@ const cases = [
   { name: 'gwangju', query: 'measure=1&view=3d', seconds: 0 },
   { name: 'seoul-off', query: `city=seoul&region=${views[0][1].region}&measure=1&view=3d&${spotOf(views[0][1], '광고판 확인')}`, seconds: 0 },
 ];
-// 구역 위에서 내려다본 한 장: 구역 범위 남쪽 가운데 높이 70m에서 북쪽 가운데 땅을 본다(전광판 자리가 큰 길·교차로를 보는지 확인).
-if (area !== 'jongno') {
+// 구역을 내려다본 한 장: 실제 길가 시설(강남대로 미디어폴)이 있으면 그 시작 위 35m에서 끝 쪽 길을, 없으면 구역 남쪽 가운데 위 70m에서 북쪽을 본다.
+if (area !== 'jongno' && !only) {
   const region = JSON.parse(readFileSync(join(project, 'game-map/geodata/cities/seoul/regions.json'), 'utf8')).find(each => each.id === area);
+  const line = JSON.parse(readFileSync(join(project, 'game-map/tools/ads/seoul-real-ads.json'), 'utf8')).lines.find(each => each.region === area);
   const frame = tileFrame(index, area), [w, s0, e0, n] = region.bbox, mid = (w + e0) / 2;
-  const [ex, ez] = frame.point(mid, s0), [tx, tz] = frame.point(mid, (s0 + n) / 2 + (n - s0) / 4);
-  for (const light of ['day', 'night']) cases.push({ name: `seoul-${area}-overview-${light}`, query: `city=seoul&region=${area}&measure=1&view=3d&ads=1&light=${light}&${spotOf(views[0][1], '광고판 확인')}&eye=${[ex, 70, ez, tx, 5, tz].map(v => +v.toFixed(1)).join(',')}`, seconds: 6, shot: true });
+  const [ex, ez] = line ? frame.point(...line.from) : frame.point(mid, s0), [tx, tz] = line ? frame.point(...line.to) : frame.point(mid, (s0 + n) / 2 + (n - s0) / 4);
+  const [eh, th] = line ? [35, 8] : [70, 5];
+  for (const light of ['day', 'night']) cases.push({ name: `seoul-${area}-overview-${light}`, query: `city=seoul&region=${area}&measure=1&view=3d&ads=1&light=${light}&${spotOf(views[0][1], '광고판 확인')}&eye=${[ex, eh, ez, tx, th, tz].map(v => +v.toFixed(1)).join(',')}`, seconds: 6, shot: true });
 }
 for (const [kind, site, away, eye, lights] of views) {
   const { eye: e, target: t } = shot(site, away, eye), place = `eye=${[...e, ...t].map(v => +v.toFixed(1)).join(',')}`;
