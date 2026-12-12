@@ -52,12 +52,18 @@ if (existsSync(settings)) {
 }
 // The map store (Cloudflare R2): the setting reaches the proxy through the build. Off, there is no origin; on, Seoul's files go there.
 const store = JSON.parse(readFileSync(new URL('../map-store.json', import.meta.url), 'utf8'))
-const built = async origin => {
+const built = async (origin, vercel) => {
   if (origin) process.env.LQ_MAP_ORIGIN = origin
   else delete process.env.LQ_MAP_ORIGIN
-  return (await import('../next.config.mjs?' + (origin ?? 'off'))).default.env
+  if (vercel) process.env.VERCEL = '1'
+  else delete process.env.VERCEL
+  const { env } = (await import(`../next.config.mjs?${origin ?? 'off'}-${vercel ?? ''}`)).default
+  delete process.env.VERCEL
+  return env
 }
-if (!store.enabled) assert.equal((await built()).LQ_MAP_STORE, '')
+// A local build never takes the store; Vercel's takes it when the setting is on.
+assert.equal((await built()).LQ_MAP_STORE, '')
+assert.equal((await built(undefined, true)).LQ_MAP_STORE, store.enabled ? store.origin : '')
 const on = await built('http://127.0.0.1:9/')
 assert.equal(on.LQ_MAP_STORE, 'http://127.0.0.1:9')
 assert.equal(on.LQ_MAP_CITIES, 'seoul')

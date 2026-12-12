@@ -723,8 +723,15 @@ if __name__ == "__main__":
     # After the app and its database have stopped. The check waits for any other frame check on this Mac and for the Mac to be quiet,
     # for up to 20 minutes each. Exit 75 means the Mac stayed busy: nothing above failed and the frames were not judged.
     # [프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)
+    # While <team state>/frames-off exists (user instruction 2026-12-13, until 2026-12-15 00:50 KST) the frames are not measured at all:
+    # no lock is waited for, and the ship records the commit in frames-pending as for a busy Mac. [프레임 측정 미룸](../INFRASTRUCTURE-MIGRATION-CANON.md#프레임-측정-미룸)
+    common = Path(subprocess.check_output(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, text=True).strip())
+    if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1" and Path(os.environ.get("LQ_TEAM_STATE") or common / "team").joinpath("frames-off").exists():
+        print("3D 지도 프레임: frames-off(2026-12-13 사용자 지시)로 재지 않았습니다. 다른 검사는 모두 통과했습니다.", file=sys.stderr)
+        sys.exit(75)
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
-        frames = subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, timeout=2700)
+        # Up to 20 minutes for another frame check, 30 for another project's GPU measurement, then the runs.
+        frames = subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, timeout=5400)
         if frames.returncode == 75:
             print("3D 지도 프레임: 맥이 바빠 재지 못했습니다. 다른 검사는 모두 통과했습니다. 맥이 조용할 때 다시 배포하세요.", file=sys.stderr)
             sys.exit(75)

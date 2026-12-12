@@ -205,7 +205,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | 무료 한도 | 저장 10GB-월, 쓰기(Class A) 월 100만 건, 읽기(Class B) 월 1,000만 건, 내려받기 전송료 0 |
 | 버킷 | `locationquest-maps`, 위치 자동(아시아태평양), 저장 등급 Standard(무료 한도는 Standard에만 적용) |
 | 공개 주소 | 공개 개발 주소 `https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev`(2026-12-12 사용자 승인으로 켬). Cloudflare는 이 주소를 개발용으로 두고 운영에는 사용자 도메인 연결을 권한다. 요청 수 제한(넘으면 429)이 있고 Cloudflare 캐시·Access를 쓸 수 없다. [R2 공개 버킷](https://developers.cloudflare.com/r2/buckets/public-buckets/) |
-| 앱과 잇는 방법 | 설정 파일 [`map-store.json`](map-store.json)의 `enabled` 하나로 켠다(지금 `false`). 켜면 브라우저는 지금처럼 `/game-map/cities/<도시>/…`를 요청하고, [프록시](src/proxy.ts)가 접근 암호를 확인한 뒤 R2 공개 주소의 같은 경로(객체 키 `game-map/cities/<도시>/…`)로 rewrite한다. `next.config.mjs`의 외부 rewrite는 `next start`에서 설정 헤더가 붙지 않아(2026-12-12 로컬 확인) 프록시가 지도 헤더(보안 정책·권한 정책 등, `next.config.mjs`의 값)를 직접 붙인다. 브라우저에는 광주 파일과 같은 `Cache-Control: private, no-store`, Vercel 캐시에는 `x-vercel-enable-rewrite-caching: 1`과 `Vercel-CDN-Cache-Control`(이름에 해시가 붙은 파일 `max-age=31536000, immutable`, 목록·매니페스트 `max-age=60`)이다. Vercel 문서상 라우팅 미들웨어는 캐시보다 먼저 돌아 캐시된 파일도 접근 암호를 거친다. 꺼져 있으면 앱 배포의 파일을 쓴다. 로컬에서는 `LQ_MAP_ORIGIN`에 시험용 정적 서버를 넣고 빌드해 확인한다. [Vercel rewrite 캐시](https://vercel.com/docs/routing/rewrites#caching-rewrites-to-external-origins) · [라우팅 미들웨어](https://vercel.com/docs/routing-middleware) |
+| 앱과 잇는 방법 | 설정 파일 [`map-store.json`](map-store.json)의 `enabled` 하나로 켠다(2026-12-12 운영 업로드가 278MB가 되어 `true`로 켰다). 켜도 Vercel의 빌드(`VERCEL=1`)만 저장소를 쓰고, 로컬 빌드와 그 시험은 이 폴더의 파일을 써서 밖으로 연결하지 않는다. 켜면 브라우저는 지금처럼 `/game-map/cities/<도시>/…`를 요청하고, [프록시](src/proxy.ts)가 접근 암호를 확인한 뒤 R2 공개 주소의 같은 경로(객체 키 `game-map/cities/<도시>/…`)로 rewrite한다. `next.config.mjs`의 외부 rewrite는 `next start`에서 설정 헤더가 붙지 않아(2026-12-12 로컬 확인) 프록시가 지도 헤더(보안 정책·권한 정책 등, `next.config.mjs`의 값)를 직접 붙인다. 브라우저에는 광주 파일과 같은 `Cache-Control: private, no-store`, Vercel 캐시에는 `x-vercel-enable-rewrite-caching: 1`과 `Vercel-CDN-Cache-Control`(이름에 해시가 붙은 파일 `max-age=31536000, immutable`, 목록·매니페스트 `max-age=60`)이다. Vercel 문서상 라우팅 미들웨어는 캐시보다 먼저 돌아 캐시된 파일도 접근 암호를 거친다. 꺼져 있으면 앱 배포의 파일을 쓴다. 로컬에서는 `LQ_MAP_ORIGIN`에 시험용 정적 서버를 넣고 빌드해 확인한다. [Vercel rewrite 캐시](https://vercel.com/docs/routing/rewrites#caching-rewrites-to-external-origins) · [라우팅 미들웨어](https://vercel.com/docs/routing-middleware) |
 | 노출 | r2.dev 주소를 직접 아는 사람은 접근 암호 없이 지도 파일을 받는다 |
 | 올리기 | 조정자의 맥에서만 한다. Wrangler OAuth 로그인(2026-12-12 사용자 승인, 조정자 실행)을 쓰고 토큰·비밀값은 저장소에 두지 않는다. [올리기 명령](scripts/upload-map-store.mjs)이 `npm run build:map` 산출물 `public/game-map/cities/<도시>/` 아래 파일을 같은 경로로 올린다: `env -u CLOUDFLARE_API_TOKEN WRANGLER_HIDE_BANNER=true CLOUDFLARE_ACCOUNT_ID=ddd3cdd10f0209a5ef923759826a7ec0 ~/.local/share/lq-wrangler/node_modules/.bin/wrangler r2 object put locationquest-maps/<경로> --file <파일> --content-type <형식> --cache-control <캐시> --remote`(Wrangler 4.173.1). 셸에 R2 권한이 없는 다른 Cloudflare 토큰이 있어 `CLOUDFLARE_API_TOKEN`을 빼고 실행해야 OAuth 로그인이 쓰인다. 그 값은 읽거나 출력하지 않는다. `.gz`는 원래 파일의 형식에 `--content-encoding gzip`(Wrangler 도움말로 확인)을 붙이고, 지도는 압축된 바이트와 풀린 바이트를 모두 읽는다. 이름에 해시가 붙은 파일은 r2.dev에 HEAD로 물어 같은 크기가 있으면 건너뛴다. 4개씩 병렬로 올리고, 끝나면 조각 목록·매니페스트·해시 파일 하나씩을 공개 주소에서 크기로 다시 확인한다. 하나라도 실패하면 0이 아닌 값으로 끝난다. `enabled`가 `true`면 [릴리스 스크립트](.agents/team/release.sh)가 main을 옮기기 전에 지도 빌드와 올리기를 하고, 실패하면 main과 운영을 그대로 두고 멈춘다. 그 도시 파일(`game-map/public/cities/<도시>`)은 업로드 크기 계산과 `vercel deploy` 동안의 `.vercelignore`에서 빠진다. 서울 남산 첫 업로드는 조정자 확인 뒤 릴리스 때 한다 |
 | 운영 정지 때 | Vercel 프로젝트 일시 정지와 함께 버킷 Settings → Public Development URL → Disable로 r2.dev를 끈다. 다시 열 때 Enable(확인 입력 `allow`) |
@@ -265,6 +265,23 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | 설치된 Chrome | `game-map/tools/capture.mjs`, `.agents/team/tools/app.mjs`, `regions.mjs`, `flat.mjs` | 3D 지도의 화면을 GPU로 그려 보고 판단한다. 실패·신호에서도 닫도록 했다. |
 
 배포 스크립트는 `check:web` 뒤 테스트가 띄운 브라우저·DB 프로세스와 남은 프로필 수를 출력한다. 실행 폴더를 지울 때도 같은 것을 다시 확인한다.
+
+### GPU 측정 잠금
+
+사용자 지시(2026-12-12): "맥미니로 플젝 2,3개 돌리는게 불가능하다고 지금 이러는 건가?" 이 맥에서 여러 프로젝트가 함께 돌 때 GPU 수치를 재는 작업은 맥 공용 잠금을 잡은 동안에만 잰다. 잠금은 `~/.gpu-measure.lock` 폴더(원자적 `mkdir`)이고 안에 `pid`·`project`·`started`가 있다. 주인 프로세스가 끝났거나 폴더를 만든 뒤 10초 동안 `pid`가 없으면 다음 사람이 치우고 가져간다.
+
+- **LocationQuest.** [3D 지도 프레임 회귀 검사](verification/check-map-frames.mjs)가 LocationQuest 안의 프레임 검사 잠금을 잡은 뒤 이 잠금을 잡는다. 다른 프로젝트가 잡고 있으면 최대 30분 기다리고, 그래도 놓지 않으면 실패가 아니라 `맥이 바빠 재지 못함`(종료 코드 75)으로 끝난다. 측정 기준(다른 프로그램 GPU 0.35 아래, 코어 90% 아래)은 그대로다. [잠금](verification/machine-lock.mjs) · [시험](verification/check-machine-lock.mjs)
+- **다른 프로젝트(셸).** 측정하는 셸에서 한 줄씩 쓴다. `$$`는 측정이 끝날 때까지 살아 있는 그 셸의 PID다.
+  - 잡기(최대 30분 기다림, 잡으면 0, 못 잡으면 75): `bash /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.agents/team/tools/gpu-lock.sh take DuskSortie $$`
+  - 풀기(자기 PID의 잠금만 푼다): `bash /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.agents/team/tools/gpu-lock.sh release $$`
+  - [셸 도구](.agents/team/tools/gpu-lock.sh)는 `GPU_MEASURE_LOCK`(폴더)와 `GPU_MEASURE_PATIENCE`(초)로 바꿀 수 있다.
+
+### 프레임 측정 미룸
+
+2026-12-13 사용자 승인("그렇게 바꾸고 계속 진행해"). 여러 프로젝트가 같은 맥을 쓰는 밤에 배포가 3D 지도 프레임을 재지 못해 연달아 멈췄다(12-12 22:06~23:52 server 배포 네 번, 다른 프로그램 GPU 0.89~0.98). 이제 [배포 스크립트](.agents/team/ship.sh)는 전체 시험이 프레임만 재지 못하고 75로 끝나면 병합을 이어 가고 `프레임 측정 미룸` 한 줄과 함께 그 커밋을 `.git/team/frames-pending/<커밋>`에 적는다. 다른 프레임 검사나 [GPU 측정 잠금](#gpu-측정-잠금)을 오래 기다리다 끝난 경우도 같다. 조용한 측정에서 기준(다른 프로그램 GPU 0.35·코어 11개 아래, 프레임 문턱)을 넘으면 지금처럼 실패한다. 기준값은 바꾸지 않았다.
+
+- **측정 중지(frames-off).** 2026-12-13 사용자 지시("내가 말 할때까진 프레임 재지마", "앞으로 48시간동안 프레임 재지 말고 배포해")로 2026-12-15 00:50 KST까지 프레임 측정을 멈췄다. `<팀 상태 폴더>/frames-off`가 있는 동안 전체 시험은 3D 지도 프레임 검사를 아예 돌리지 않고 잠금도 기다리지 않으며, 배포는 그 커밋을 `frames-pending`에 남기고 develop까지 간다. `measure-pending-frames.sh`도 돌지 않는다. 기한이 지나면 조정자가 파일을 지운다. [전체 시험](verification/check-web.py)
+- **나중에 재기.** `bash .agents/team/tools/measure-pending-frames.sh`(미룬 것이 없어도 재려면 `--now`). develop 최신 커밋을 따로 빌드해 프레임 검사만 돌린다. 이 검사는 두 잠금을 잡고 잰다. 0이면 잰 커밋에 든 미룬 커밋을 지우고, 1이면 `.git/team/frames-regressed`에 커밋과 값을 남기며, 75면 그대로 둔다. [도구](.agents/team/tools/measure-pending-frames.sh) · [시험](verification/check_team_queue.py)
 
 ## 2. 첫 운영 방식과 공급사 의존성
 
