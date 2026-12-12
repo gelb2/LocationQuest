@@ -1,0 +1,201 @@
+// 정본: [종로·광화문 랜드마크](../../../../design/JONGNO-LANDMARKS-CANON.md#광화문광장과-청계광장)
+import * as THREE from 'three';
+import { bakeVerticalAO, chiseled, lofted, turned } from './mesh-utils.js';
+
+// The statues, fixtures and stone of 광화문광장 and 청계광장. Every model faces +z (south) and stands on y = 0.
+const bronze = '#5b4a33', patina = '#4f5a49', dark = '#3b3226', gilt = '#a6874a';
+const granite = ['#bdb7aa', '#b3ad9f', '#c6c0b3'], paler = '#d3cdbf';
+const cast = { rough: .42, metal: .78 }, dull = { rough: .88 };
+const curve = points => new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+
+/** A stone block whose edges are worn: ShuraHall's chiseled stone. */
+function block(parts, [w, h, d], at, hex, seed, finish = dull) {
+  parts.add(chiseled(w, h, d, seed), at, hex, finish);
+}
+
+/** 세종대왕상 (2009, 김영원): the king seated 6.2 m high on a granite pedestal 4.2 m high, a book in his left hand, the right hand held out. */
+export function sejong(parts) {
+  const start = parts.position.length / 3, bronze = '#94743f', dark = '#7a5f34';
+  block(parts, [11.6, .5, 9.4], [0, .25, 0], granite[1], 3);
+  block(parts, [10.6, .5, 8.4], [0, .75, 0], granite[0], 4);
+  block(parts, [9.2, 2.7, 7.0], [0, 2.35, 0], granite[2], 5);
+  block(parts, [9.6, .5, 7.4], [0, 3.95, 0], paler, 6);
+  // Carved panels on the long sides and the bronze name plate on the front.
+  for (const side of [-1, 1]) block(parts, [.08, 1.7, 5.2], [side * 4.62, 2.35, 0], '#a49e91', 7 + side);
+  parts.box([3.4, .9, .06], [0, 2.5, 3.52], dark, { soft: .02, ...cast });
+  const b = 4.2;
+  // The throne: a low seat, a back panel with a curved crest and arm rests.
+  block(parts, [4.6, 1.2, 3.2], [0, b + .6, -.5], bronze, 11, cast);
+  parts.add(lofted(curve([[-2.1, b + 1.2, -1.95], [-1.8, b + 4.6, -2.0], [0, b + 5.1, -2.05], [1.8, b + 4.6, -2.0], [2.1, b + 1.2, -1.95]]), () => [.24, .5], 32, 8), undefined, bronze, cast);
+  parts.box([3.9, 3.5, .35], [0, b + 2.9, -2.0], bronze, { soft: .1, ...cast });
+  for (const side of [-1, 1]) parts.add(lofted(curve([[side * 2.2, b + 1.2, -1.7], [side * 2.25, b + 2.0, -.6], [side * 2.2, b + 2.0, .7]]), () => .2, 12, 8), undefined, bronze, cast);
+  // The robe falls over the knees to the seat's front; the boots show below its hem.
+  parts.add(lofted(curve([[0, b + 1.0, 1.45], [0, b + 1.5, 1.2], [0, b + 1.9, .2], [0, b + 2.2, -.6]]), u => [1.4 - u * .35, .75 - u * .2], 18, 16, .03), undefined, bronze, cast);
+  for (const side of [-1, 1]) {
+    parts.add(lofted(curve([[side * .6, b + 1.85, -.4], [side * .62, b + 1.9, .6], [side * .64, b + 1.75, 1.15]]), () => .48, 14, 12, .02), undefined, bronze, cast);
+    parts.add(lofted(curve([[side * .64, b + 1.6, 1.25], [side * .66, b + .7, 1.35], [side * .68, b + .05, 1.45]]), u => .46 + u * .12, 12, 12, .03), undefined, bronze, cast);
+    parts.add(turned([[.22, 0], [.24, .1], [.18, .22]], 12).scale(1.4, 1, 2.2), [side * .66, b - .02, 1.7], dark, cast);
+  }
+  // Body: the dragon robe with its jade belt and the round badge on the chest.
+  parts.add(lofted(curve([[0, b + 1.9, -.55], [0, b + 2.8, -.6], [0, b + 3.7, -.62], [0, b + 4.2, -.6]]), u => [1.05 - u * .1 + Math.sin(u * Math.PI) * .08, .72 - u * .12], 16, 18, .025), undefined, bronze, cast);
+  parts.add(new THREE.TorusGeometry(1.02, .08, 6, 28).scale(1, 1, .7).rotateX(Math.PI / 2), [0, b + 2.55, -.6], gilt, cast);
+  parts.add(new THREE.CylinderGeometry(.42, .42, .05, 20).rotateX(Math.PI / 2), [0, b + 3.45, -.02], gilt, cast);
+  // Arms in wide sleeves: the left rests the open book on the lap, the right is held out, palm forward.
+  const arm = (points, wide) => parts.add(lofted(curve(points), u => .28 + u * wide, 18, 12, .02), undefined, bronze, cast);
+  arm([[-1.05, b + 4.0, -.6], [-1.25, b + 3.2, -.4], [-1.1, b + 2.65, .2], [-.6, b + 2.55, .85]], .18);
+  arm([[1.05, b + 4.0, -.6], [1.3, b + 3.2, -.35], [1.25, b + 3.0, .35], [1.0, b + 3.35, .95]], .16);
+  parts.ball([.3, .42, .14], [1.0, b + 3.65, 1.1], bronze, cast);
+  for (let finger = 0; finger < 4; finger++) parts.bar([.9 + finger * .07, b + 3.85, 1.1], [.9 + finger * .075, b + 4.12, 1.12], .035, bronze, { sides: 6, ...cast });
+  block(parts, [.95, .12, .7], [-.45, b + 2.62, 1.0], dark, 13, cast);
+  parts.box([.9, .02, .62], [-.45, b + 2.69, 1.0], '#6a5a40', { rough: .5, metal: .6 });
+  // Head with the short beard and the winged cap (익선관).
+  parts.add(lofted(curve([[0, b + 4.15, -.55], [0, b + 4.4, -.55]]), () => .3, 4, 12), undefined, bronze, cast);
+  parts.ball([.7, .92, .78], [0, b + 4.85, -.45], bronze, cast);
+  parts.add(turned([[.06, 0], [.22, -.3], [.08, -.45]], 10), [0, b + 4.6, -.12], bronze, cast);
+  parts.add(turned([[.42, 0], [.44, .32], [.36, .5], [.22, .58]], 20), [0, b + 5.1, -.48], dark, cast);
+  for (const side of [-1, 1]) parts.add(lofted(curve([[side * .12, b + 5.5, -.85], [side * .35, b + 5.85, -.88], [side * .45, b + 6.05, -.82]]), u => [.15 + u * .05, .03], 6, 6), undefined, dark, cast);
+  bakeVerticalAO(parts, start, .62, 1);
+}
+
+/** 이순신장군상 (1968, 김세중): the admiral in armour, his long sword held upright in his right hand, 6.5 m on a pedestal 10.5 m high. */
+export function yiSunsin(parts) {
+  const start = parts.position.length / 3;
+  block(parts, [7.8, .6, 7.8], [0, .3, 0], granite[1], 21);
+  block(parts, [6.4, 2.4, 6.4], [0, 1.8, 0], granite[2], 22);
+  block(parts, [6.8, .4, 6.8], [0, 3.2, 0], paler, 23);
+  // The tall pedestal narrows a little to its cornice.
+  parts.add(turned([[2.0, 3.4], [1.82, 9.7], [2.1, 9.9], [2.15, 10.5]], 4).rotateY(Math.PI / 4), undefined, granite[0], dull);
+  parts.box([1.6, 3.2, .06], [0, 6.6, 1.95], '#9a948a', { soft: .02, ...dull });
+  for (let row = 0; row < 3; row++) parts.box([.18, 2.6, .07], [-.4 + row * .4, 6.6, 1.97], '#2d2a25', dull);
+  const b = 10.5;
+  block(parts, [2.2, .3, 1.8], [0, b + .15, 0], bronze, 24, cast);
+  // Legs in boots under the armour skirt, which reaches the knees.
+  for (const side of [-1, 1]) {
+    parts.add(lofted(curve([[side * .36, b + .3, .05], [side * .38, b + 1.4, 0], [side * .38, b + 2.4, -.02]]), u => .32 - u * .05, 10, 12), undefined, bronze, cast);
+    parts.add(turned([[.3, 0], [.32, .1], [.22, .25]], 12).scale(1, 1, 1.5), [side * .36, b + .3, .18], dark, cast);
+  }
+  parts.add(lofted(curve([[0, b + 1.6, 0], [0, b + 2.6, -.02], [0, b + 3.5, -.05]]), u => [1.25 - u * .4, .8 - u * .25], 12, 18, .05), undefined, bronze, cast);
+  // Plates of the armour in rows down the skirt.
+  for (let row = 0; row < 5; row++) parts.add(new THREE.TorusGeometry(1.18 - row * .08, .035, 4, 26).scale(1, 1, .66).rotateX(Math.PI / 2), [0, b + 1.75 + row * .35, 0], patina, cast);
+  parts.add(lofted(curve([[0, b + 3.4, -.05], [0, b + 4.3, -.08], [0, b + 4.9, -.1]]), u => [.95 + Math.sin(u * Math.PI) * .12, .62], 12, 18, .02), undefined, bronze, cast);
+  // The cape falls behind from the shoulders.
+  parts.skin([0, .25, .5, .75, 1].map(t => Array.from({ length: 9 }, (_, at) => { const a = (at / 8 - .5) * 2.2; return [Math.sin(a) * (1.0 + t * .35), b + 4.8 - t * 3.3, -.35 - Math.cos(a) * (.5 + t * .25) - t * .2]; })), bronze, cast);
+  parts.add(lofted(curve([[-1.0, b + 4.7, -.1], [1.0, b + 4.7, -.1]]), () => .32, 8, 10), undefined, bronze, cast);
+  // Arms: the right hand grips the sword before the body, the left rests at the side.
+  parts.add(lofted(curve([[.95, b + 4.65, -.05], [1.15, b + 3.9, .2], [.75, b + 3.4, .55]]), u => .27 - u * .05, 12, 10), undefined, bronze, cast);
+  parts.add(lofted(curve([[-.95, b + 4.65, -.05], [-1.12, b + 3.8, .05], [-1.05, b + 3.05, .12]]), u => .27 - u * .05, 12, 10), undefined, bronze, cast);
+  parts.ball([.26, .3, .26], [.7, b + 3.35, .62], bronze, cast);
+  parts.ball([.24, .28, .24], [-1.05, b + 2.9, .14], bronze, cast);
+  // The sword in its scabbard, tip down at the feet, hilt and guard at the hand.
+  parts.bar([.68, b + .35, .78], [.68, b + 3.15, .66], .075, dark, { sides: 8, ...cast });
+  parts.box([.5, .07, .16], [.68, b + 3.2, .65], gilt, { soft: .02, ...cast });
+  parts.bar([.68, b + 3.25, .65], [.68, b + 3.75, .63], .05, dark, { sides: 8, ...cast });
+  // Head in the helmet with its neck guard and the tassel on top.
+  parts.ball([.62, .78, .66], [0, b + 5.25, .02], bronze, cast);
+  parts.add(turned([[.42, 0], [.44, .3], [.34, .48], [.1, .62]], 20), [0, b + 5.42, 0], dark, cast);
+  parts.add(turned([[.55, 0], [.5, .1], [.42, .3]], 20), [0, b + 5.1, -.05], dark, cast);
+  parts.bar([0, b + 6.0, 0], [0, b + 6.35, 0], .05, gilt, { sides: 6, ...cast });
+  parts.ball([.14, .28, .14], [0, b + 6.45, 0], '#7d2a1f', { rough: .7 });
+  bakeVerticalAO(parts, start, .6, 1);
+}
+
+/** 스프링 (2006, Claes Oldenburg·Coosje van Bruggen): a band coiled into a cone 20 m high, blue outside and red inside, in a shallow pool. */
+export function spring(parts) {
+  parts.add(turned([[4.8, 0], [4.8, .35], [4.4, .4], [4.4, .3]], 40), undefined, granite[1], dull);
+  parts.add(new THREE.CylinderGeometry(4.4, 4.4, .05, 40), [0, .3, 0], '#3f5459', { rough: .08, metal: .3, glow: .15 });
+  const turns = 9, steps = 360, band = .42, thick = .1;
+  const at = (t, out, lift) => { const angle = t * turns * Math.PI * 2, r = (3.1 * (1 - t) ** 1.1 + .22) + out, y = .3 + t * 19.4 + lift; return [Math.cos(angle) * r, y, Math.sin(angle) * r]; };
+  const sheet = (out, hex) => parts.skin([-band, band].map(lift => Array.from({ length: steps + 1 }, (_, s) => at(s / steps, out, lift * (1 - s / steps * .55)))), hex, { rough: .38, metal: .25 });
+  sheet(thick, '#25479a');
+  sheet(-thick, '#c8362c');
+  for (const lift of [-band, band]) parts.skin([thick, -thick].map(out => Array.from({ length: steps + 1 }, (_, s) => at(s / steps, out, lift * (1 - s / steps * .55)))), '#e9e6de', { rough: .5 });
+}
+
+/** 해치상 before 광화문's terrace: the beast sits up on its haunches on a stone block, front legs straight, head raised,
+ * a single horn and curled mane, facing south. Statue about 2.4 m on a block 0.9 m high (표현값 from photographs). */
+export function haechi(parts) {
+  const start = parts.position.length / 3, stoneHex = '#b9b2a4', shade = '#aaa395', b = .9;
+  block(parts, [1.6, b, 2.3], [0, b / 2, 0], granite[0], 31);
+  block(parts, [1.75, .14, 2.45], [0, b + .07, 0], paler, 32);
+  // Haunches and the body rising from them to the chest.
+  for (const side of [-1, 1]) parts.add(lofted(curve([[side * .38, b + .45, -.75], [side * .45, b + .55, -.35], [side * .36, b + .4, .05]]), u => .36 - u * .1, 10, 12), undefined, stoneHex, dull);
+  parts.add(lofted(curve([[0, b + .55, -.7], [0, b + .95, -.3], [0, b + 1.45, .15], [0, b + 1.75, .38]]), u => [.48 - u * .06, .44 - u * .05], 16, 16, .02), undefined, stoneHex, dull);
+  // Front legs straight down to the paws; hind paws tucked forward under the haunches.
+  for (const side of [-1, 1]) {
+    parts.add(lofted(curve([[side * .27, b + 1.55, .42], [side * .29, b + .8, .55], [side * .3, b + .14, .62]]), u => .16 - u * .03, 10, 10), undefined, stoneHex, dull);
+    parts.ball([.26, .16, .34], [side * .3, b + .14, .74], shade, dull);
+    parts.ball([.28, .17, .38], [side * .52, b + .12, -.15], shade, dull);
+  }
+  // Head held high, a broad snout, round eyes, the single horn; the mane curls round the neck in rows.
+  parts.ball([.72, .66, .7], [0, b + 2.15, .52], stoneHex, dull);
+  parts.ball([.5, .34, .4], [0, b + 2.02, .86], stoneHex, dull);
+  parts.ball([.34, .12, .2], [0, b + 1.86, .9], shade, dull);
+  for (const side of [-1, 1]) parts.ball([.14, .14, .1], [side * .17, b + 2.24, .86], '#8f887b', dull);
+  parts.add(turned([[.07, 0], [.06, .18], [.02, .32]], 8), [0, b + 2.45, .45], stoneHex, dull);
+  for (let row = 0; row < 3; row++) for (let curl = 0; curl < 9; curl++) {
+    const a = (curl / 8 - .5) * 3.4, r = .42 + row * .04;
+    parts.ball([.17, .17, .14], [Math.sin(a) * r, b + 2.05 - row * .2, .4 + Math.cos(a) * r * .5 - row * .06], row % 2 ? shade : stoneHex, dull);
+  }
+  // The tail curls up the back.
+  parts.add(lofted(curve([[0, b + .5, -.95], [0, b + .95, -1.0], [0, b + 1.25, -.75], [0, b + 1.15, -.55]]), u => .12 - u * .05, 12, 8), undefined, stoneHex, dull);
+  for (const [x, y, z] of [[0, b + 1.3, -.7], [.1, b + 1.2, -.6], [-.1, b + 1.2, -.6]]) parts.ball([.18, .16, .16], [x, y, z], shade, dull);
+  bakeVerticalAO(parts, start, .62, 1);
+}
+
+/** 광화문 월대 (restored 2023): a granite terrace 48.7 m by 29.7 m before the gate, its royal path raised in the middle,
+ * stone railings round it and steps at the south end. Its front edge lies at z = +half length. */
+export function woldae(parts, length = 48.7, width = 29.7, rise = .9) {
+  const start = parts.position.length / 3, half = length / 2, wide = width / 2;
+  // The platform is laid in dressed blocks, larger along the edge.
+  for (let x = -wide + 1.5; x < wide; x += 3) for (const z of [-half + .75, half - .75]) block(parts, [2.95, rise, 1.45], [x, rise / 2, z], granite[Math.abs(Math.round(x * 3)) % 3], Math.round(x * 7 + z));
+  for (let z = -half + 2.25; z < half - 1; z += 3) for (const x of [-wide + .75, wide - .75]) block(parts, [1.45, rise, 2.95], [x, rise / 2, z], granite[Math.abs(Math.round(z * 3)) % 3], Math.round(z * 5 + x));
+  parts.box([width - 2.9, rise - .04, length - 2.9], [0, (rise - .04) / 2, 0], '#b9b3a6', { soft: .02, ...dull });
+  // The royal path (어도): a raised strip 7 m wide down the middle, between two rows of stone.
+  parts.box([7, .22, length - .4], [0, rise + .11, 0], paler, { soft: .03, ...dull });
+  for (const side of [-1, 1]) parts.box([.35, .3, length - .4], [side * 3.6, rise + .15, 0], '#a7a194', { soft: .03, ...dull });
+  // Railing: posts every 2.4 m with a rail of round stone between them, open at the steps.
+  const post = (x, z) => { block(parts, [.32, .95, .32], [x, rise + .47, z], paler, Math.round(x * 13 + z)); parts.add(turned([[.16, 0], [.12, .14], [.05, .24]], 10), [x, rise + .95, z], paler, dull); };
+  const rail = (a, b) => parts.add(lofted(curve([[a[0], rise + .62, a[1]], [b[0], rise + .62, b[1]]]), () => .07, 2, 8), undefined, paler, dull);
+  for (let z = -half + .4; z <= half - .3; z += 2.4) for (const x of [-wide + .3, wide - .3]) { post(x, z); if (z + 2.4 <= half - .3) rail([x, z], [x, z + 2.4]); }
+  for (let x = -wide + .3; x <= wide - .3; x += 2.4) if (Math.abs(x) > 9) { post(x, half - .3); if (x + 2.4 <= wide - .3 && Math.abs(x + 2.4) > 9) rail([x, half - .3], [x + 2.4, half - .3]); }
+  // Steps at the south end: the middle flight for the royal path, two flights beside it.
+  for (let step = 0; step < 4; step++) for (const [x, w] of [[0, 7.4], [-6.4, 4.2], [6.4, 4.2]]) block(parts, [w, rise / 4, .42], [x, rise / 4 * (step + .5), half + .42 * (3.5 - step)], granite[(step + 1) % 3], step * 3 + x);
+  bakeVerticalAO(parts, start, .7, 1);
+}
+
+/** The floor fountain of 12·23 (in winter its jets are off): wet dark granite with rings of nozzles round the admiral. */
+export function fountainFloor(parts, ring) {
+  const start = parts.position.length / 3, shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+  parts.add(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), [0, .02, 0], '#555a5b', { rough: .25, metal: .15 });
+  const xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  for (let x = Math.min(...xs) + 1.2; x < Math.max(...xs) - .8; x += 1.6) for (let z = Math.min(...zs) + 1.2; z < Math.max(...zs) - .8; z += 1.6) {
+    if (Math.hypot(x - cx, z - cz) < 5) continue;
+    parts.add(new THREE.CylinderGeometry(.07, .09, .04, 10), [x, .04, z], '#8d9294', { rough: .3, metal: .8 });
+  }
+  bakeVerticalAO(parts, start, .9, 1);
+}
+
+/** The armillary sphere (혼천의), rain gauge (측우기) and hemispherical sundial (앙부일구) before 세종대왕상, on granite plinths. */
+export function instruments(parts) {
+  const start = parts.position.length / 3;
+  for (const [x, size] of [[-4.5, 1], [0, 1.3], [4.5, 1]]) block(parts, [1.4 * size, .8, 1.4 * size], [x, .4, 0], granite[2], x * 3 + 41);
+  for (const [tilt, turn] of [[0, 0], [Math.PI / 2, 0], [.41, .6]]) parts.add(new THREE.TorusGeometry(.72, .04, 6, 40).rotateX(tilt).rotateY(turn), [0, 1.85, 0], bronze, cast);
+  parts.bar([0, .8, 0], [0, 1.2, 0], .12, bronze, cast).ball([.1, .1, .1], [0, 1.85, 0], gilt, cast);
+  parts.add(turned([[.16, 0], [.18, .62], [.2, .66]], 16), [-4.5, .8, 0], bronze, cast);
+  parts.add(new THREE.SphereGeometry(.55, 20, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), [4.5, 1.45, 0], bronze, { ...cast, flip: true });
+  for (let leg = 0; leg < 4; leg++) { const a = leg * Math.PI / 2 + .78; parts.bar([4.5 + Math.cos(a) * .4, .8, Math.sin(a) * .4], [4.5 + Math.cos(a) * .48, 1.3, Math.sin(a) * .48], .05, bronze, cast); }
+  parts.bar([4.5, 1.45, -.4], [4.5, 1.2, .2], .02, gilt, cast);
+  bakeVerticalAO(parts, start, .75, 1);
+}
+
+/** The turtle ship (거북선) model before the admiral: a hull with a spiked plated roof and the dragon head at the bow. */
+export function turtleShip(parts) {
+  const start = parts.position.length / 3, wood = '#5b3d28', plate = '#3d3f3c';
+  block(parts, [2.4, .4, 5.8], [0, .2, 0], granite[0], 51);
+  parts.add(lofted(curve([[0, .95, -2.3], [0, .9, 0], [0, 1.05, 2.3]]), u => [.95 - Math.abs(u - .5) * .9, .5], 16, 14), undefined, wood, { rough: .8 });
+  parts.add(lofted(curve([[0, 1.35, -2.0], [0, 1.45, 0], [0, 1.4, 1.9]]), u => [.85 - Math.abs(u - .5) * .7, .35], 16, 14), undefined, plate, { rough: .6, metal: .4 });
+  for (let z = -1.6; z < 1.7; z += .35) for (const x of [-.45, 0, .45]) parts.add(new THREE.ConeGeometry(.04, .14, 5), [x, 1.8 - Math.abs(x) * .4, z], '#2a2a28', cast);
+  parts.ball([.36, .42, .5], [0, 1.4, 2.55], '#6a4b33', { rough: .7 });
+  for (let oar = 0; oar < 8; oar++) for (const side of [-1, 1]) parts.bar([side * .8, .95, -1.6 + oar * .45], [side * 1.25, .5, -1.6 + oar * .45], .025, wood, { sides: 5, rough: .8 });
+  bakeVerticalAO(parts, start, .7, 1);
+}
