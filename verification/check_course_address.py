@@ -13,7 +13,13 @@ def check_course_address(request):
     run = json.loads((ROOT / "db/places/gyeongan.json").read_text())["course"]["runId"]
     path, back = "/runs/" + run, quote("/runs/" + run, safe="")
     status, _, page = request("GET", path, Host=HOST)
-    assert status == 200 and "참가하기" in page and f'href="/account?next={back}"' in page and "로그인하고 이어 하기" in page
+    # Since 2026-12-07 the link opens the sign-in page, which keeps the course for after signing in (and for signing up instead).
+    assert status == 200 and "참가하기" in page and f'href="/login?next={back}"' in page and "로그인하고 이어 하기" in page
+    status, _, page = request("GET", "/login?next=" + back, Host=HOST)
+    assert status == 200 and f'href="/signup?next={back}"' in page
+    status, _, page = request("GET", "/login?next=" + quote("https://outside.invalid/runs/" + run, safe=""), Host=HOST)
+    assert status == 200 and 'href="/signup?next=' not in page
+    # The SNS sign-in on /account comes back the same way.
     status, _, page = request("GET", "/account?next=" + back, Host=HOST)
     assert status == 200 and f'action="/api/session/start?next={back}"' in page
     # Only course, mission and report addresses come back; anything else signs in to the first screen.

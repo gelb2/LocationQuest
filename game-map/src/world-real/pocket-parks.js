@@ -214,8 +214,120 @@ function basketball(parts, [long, wide]) {
   for (const [index, [x, z, turn]] of [[.4, end + 3.2, Math.PI], [-1.9, end + 2.4, 2.2], [2.6, end + 4.6, -2.6], [-3.4, end + 5.4, 2.7]].entries()) addPerson(parts, [x, .06, z], turn, { ...dress(index * 2 + 1), hair: '#1d1815' });
 }
 
+/** A floor fountain: jets in rows from flush nozzles on a wet granite floor, and the pump's cabinet at the side. */
+function floorFountain(parts) {
+  parts.box([7.4, .03, 5.0], [-.3, .045, -.6], '#6f6c66', { soft: .001, rough: .12, metal: .1 });
+  for (let row = 0; row < 4; row++) for (let at = 0; at < 6; at++) {
+    const x = -3.1 + at * 1.16, z = -2.3 + row * 1.12, tall = .45 + ((row * 7 + at * 5) % 6) * .2;
+    parts.bar([x, .055, z], [x, .066, z], .045, '#4b4f52', { sides: 10, ...painted });
+    // A jet thins as it rises and breaks into drops where it falls back onto the wet floor.
+    parts.bar([x, .066, z], [x, .066 + tall, z], .014, '#e4f3f6', { sides: 6, end: .006, rough: .05, glow: .2 });
+    for (let drop = 0; drop < 6; drop++) {
+      const turn = drop * 1.05 + row, out = .08 + drop % 3 * .05;
+      parts.ball([.035, .05, .035], [x + Math.cos(turn) * out, .066 + tall * (.94 - drop % 3 * .12), z + Math.sin(turn) * out], '#eef7f8', { rough: .05, glow: .2 });
+    }
+    parts.ball([.36, .012, .36], [x, .062, z], '#5c6a6c', { rough: .04, metal: .1 });
+  }
+  parts.box([.9, 1.1, .6], [4.3, .55, -2.6], '#8c949a', { soft: .02, ...painted }).box([.7, .18, .02], [4.3, .82, -2.29], '#2f6f8f', { soft: .004, rough: .4 });
+  addPerson(parts, [-1.8, .05, 1.0], .4, { ...dress(4), legs: '#d9c27a', hair: '#1d1815' });
+  addPerson(parts, [2.2, .05, 2.6], -2.8, { ...dress(2), pose: 'phone', bag: '#4a6b52' });
+}
+
+/** A wall fountain: water falls in a sheet from the lip of a stone wall into a long basin. */
+function wallFountain(parts) {
+  for (let row = 0; row < 5; row++) for (let at = 0; at < 7; at++) {
+    const shift = row % 2 ? .45 : 0, x = -3.5 + at * 1.05 + shift, w = .98, h = .40;
+    if (x + w / 2 > 4.1) continue;
+    parts.box([w, h, .7], [x, .32 + row * .42, -2.6], ['#8f8a80', '#9d978c', '#837e75'][(row + at) % 3], { soft: .05, rough: .95 });
+  }
+  parts.box([8.0, .16, .9], [.2, 2.42, -2.55], '#b8b2a6', { soft: .04, rough: .8 });
+  // Water falls in strands a hand off the wall, the stone showing between them, and breaks into foam at the basin.
+  parts.box([7.4, 2.0, .02], [.2, 1.3, -2.24], '#5f6a68', { soft: .002, rough: .05, metal: .2 });
+  for (let strand = 0; strand < 34; strand++) {
+    const x = -3.3 + strand * .22 + (strand * .37 % .08), wide = .035 + (strand * 7 % 5) * .012;
+    parts.box([wide, 2.06, .012], [x, 1.33, -2.2], strand % 4 ? '#7f9ea6' : '#c4dbe0', { soft: .001, rough: .04, metal: .1, glow: .04 });
+  }
+  for (let at = 0; at < 14; at++) parts.ball([.7, .16, .4], [-3.2 + at * .5, .34, -2.05], '#eef6f6', { rough: .3 });
+  parts.box([8.2, .5, 1.6], [.2, .25, -1.5], '#a7a196', { soft: .04, rough: .9 }).box([7.8, .05, 1.25], [.2, .44, -1.5], '#4d7f8a', { soft: .002, rough: .03, metal: .15 });
+  bench(parts, [-2.6, .05, 1.6], Math.PI, 1.9);
+  bench(parts, [2.4, .05, 1.6], Math.PI, 1.9);
+  addPerson(parts, [-2.2, .05, 1.62], Math.PI, { ...dress(3), pose: 'sit', hair: '#b9b5ad' });
+  addPerson(parts, [1.0, .05, .2], -2.9, { ...dress(6), bag: '#7a5a3a' });
+}
+
+/** A play frame of logs and ropes: a deck on posts, a net to climb, balance logs and a short slide. */
+function ecoPlay(parts) {
+  const log = '#8a6644', bark = '#6e4f33', rope = '#c9b48a';
+  parts.box([10, .12, 7], [0, .02, -.4], '#b08f62', { soft: .01, rough: 1 });
+  for (const [x, z] of [[-1.6, -2.6], [1.6, -2.6], [-1.6, -.2], [1.6, -.2]]) parts.bar([x, 0, z], [x, 2.6, z], .14, log, { sides: 9, rough: .85 });
+  parts.box([3.6, .12, 2.8], [0, 1.4, -1.4], '#9b7650', { soft: .02, rough: .8 });
+  for (let at = 0; at < 9; at++) parts.bar([-1.7 + at * .42, 1.46, -2.75], [-1.7 + at * .42, 2.1, -2.75], .03, log, { sides: 6 });
+  parts.bar([-1.8, 2.1, -2.75], [1.8, 2.1, -2.75], .06, bark, { sides: 8 });
+  // The roof of four slopes.
+  for (const side of [-1, 1]) parts.box([4.1, .06, 1.8], [0, 2.95, -1.4 + side * .75], '#6c4a2f', { turn: [side * .55, 0, 0], soft: .01, rough: .9 });
+  // A rope net from the deck to the ground.
+  for (let at = 0; at < 7; at++) {
+    parts.bar([-1.5 + at * .5, 1.4, -.1], [-1.5 + at * .5, 0, 1.4], .018, rope, { sides: 4, rough: .95 });
+    parts.bar([-1.6, 1.4 - at * .2, -.1 + at * .215], [1.6, 1.4 - at * .2, -.1 + at * .215], .018, rope, { sides: 4, rough: .95 });
+  }
+  parts.box([.9, .06, 3.2], [2.4, .9, -.4], '#2f8a56', { turn: [-.5, 0, 0], soft: .02, rough: .4 });
+  for (const [x, z, turn] of [[-3.6, 1.2, .3], [-3.9, -1.6, -.6], [3.8, 1.9, .9]]) parts.add(new THREE.CylinderGeometry(.16, .18, 2.4, 9).rotateZ(Math.PI / 2).rotateY(turn), [x, .32, z], bark, { rough: .9 });
+  for (const [x, z] of [[-4.3, -.2], [-3.4, -.4], [4.4, .4]]) parts.bar([x, 0, z], [x, .35 + (x * 7 % 3) * .1, z], .2, log, { sides: 9, rough: .85 });
+  addPerson(parts, [-.6, 1.46, -1.5], .3, { ...dress(5), legs: '#3b5a8a', hair: '#1d1815' });
+  addPerson(parts, [-3.6, .5, 1.2], 1.9, { ...dress(7), hair: '#1d1815' });
+}
+
+/** A splash frame: posts and decks in strong colours, a tipping bucket on top, sprays and a slide into the shallow floor. */
+function splashFrame(parts, seed) {
+  const colours = [['#2f7fd1', '#f0c232', '#d9463a'], ['#3aa06a', '#f08a2f', '#2f7fd1']][seed % 2], [frame, deck, accent] = colours;
+  parts.box([9.6, .04, 6.8], [0, .055, -.4], '#3f8fa8', { soft: .002, rough: .15, metal: .1 });
+  for (const [x, z] of [[-1.7, -2.5], [1.7, -2.5], [-1.7, .3], [1.7, .3]]) parts.bar([x, 0, z], [x, 3.6, z], .11, frame, { sides: 12, ...painted });
+  parts.box([3.6, .12, 3.0], [0, 1.5, -1.1], deck, { soft: .03, rough: .5 });
+  parts.box([3.8, .14, 3.2], [0, 3.6, -1.1], accent, { soft: .04, rough: .5 });
+  // The bucket tips when it fills: here it pours.
+  parts.bar([0, 3.66, -1.1], [0, 4.3, -1.1], .06, frame, { sides: 8, ...painted });
+  parts.add(new THREE.CylinderGeometry(.75, .5, .9, 18, 1, true).rotateZ(.6), [0, 4.75, -1.1], deck, { rough: .45 });
+  for (let strand = 0; strand < 5; strand++) parts.bar([.45 + strand * .04, 4.2, -1.2 + strand * .05], [.75 + strand * .09, .1, -1.3 + strand * .1], .025, '#cfe6ec', { sides: 6, end: .05, rough: .05, glow: .15 });
+  for (const x of [-1.7, 1.7]) for (let at = 0; at < 3; at++) parts.bar([x, 2.2 + at * .3, .3], [x + (x < 0 ? -.6 : .6), 1.4 + at * .3, .9], .02, '#d7eef3', { sides: 6, end: .05, rough: .05, glow: .2 });
+  // A curved slide down one side and the steps up the other.
+  for (let at = 0; at < 10; at++) parts.box([.8, .08, .42], [2.3 + at * .14, 1.42 - at * .14, -1.6 + at * .38], accent, { turn: [-.35, 0, 0], soft: .02, rough: .35 });
+  for (let step = 0; step < 6; step++) parts.box([1.0, .1, .32], [-2.4, .25 * (step + 1), .2 - step * .3], deck, { soft: .02, rough: .6 });
+  for (const [x, z] of [[-3.6, 2.0], [3.4, 2.2]]) parts.bar([x, 0, z], [x, 1.1, z], .09, frame, { sides: 10, ...painted }).ball([.5, .3, .5], [x, 1.2, z], accent, { rough: .4 });
+  addPerson(parts, [-.9, .05, 1.4], .5, { ...dress(4), legs: '#d9c27a', hair: '#1d1815' });
+  addPerson(parts, [3.2, .05, -2.9], 2.4, { ...dress(8), pose: 'phone', bag: '#7a5a3a' });
+}
+
+/** Outdoor exercise machines in the colours parks paint them: a waist twister, an air walker, a back roller and pull-up bars. */
+function exercise(parts) {
+  const yellow = '#e9b92b', green = '#3b8a52', grey = '#8f969a';
+  parts.box([10, .06, 6.8], [0, .03, -.4], '#7a6a58', { soft: .004, rough: 1 });
+  const post = (x, z, tall, hex = green) => parts.bar([x, 0, z], [x, tall, z], .07, hex, { sides: 12, ...painted }).ball([.18, .12, .18], [x, tall, z], yellow, painted);
+  // Waist twister: a post, a round step and a handle bar.
+  post(-3.6, -1.8, 1.3);
+  parts.add(new THREE.CylinderGeometry(.34, .34, .08, 20), [-3.6, .32, -1.4], grey, painted);
+  parts.bar([-4.0, 1.1, -1.8], [-3.2, 1.1, -1.8], .03, yellow, { sides: 8, ...painted });
+  // Air walker: an A frame with two swinging legs.
+  for (const x of [-1.2, -.2]) parts.bar([x, 0, -2.3], [-.7, 1.6, -1.8], .06, green, { sides: 10, ...painted }).bar([x, 0, -1.3], [-.7, 1.6, -1.8], .06, green, { sides: 10, ...painted });
+  for (const [x, swing] of [[-.95, .25], [-.45, -.2]]) {
+    parts.bar([x, 1.55, -1.8], [x, .35, -1.8 + swing], .03, yellow, { sides: 8, ...painted });
+    parts.box([.16, .04, .3], [x, .32, -1.8 + swing], grey, painted);
+  }
+  parts.bar([-1.1, 1.4, -1.5], [-.3, 1.4, -1.5], .03, yellow, { sides: 8, ...painted });
+  // Back roller: a curved board on two posts.
+  post(1.3, -2.2, 1.2);
+  post(2.5, -2.2, 1.2);
+  for (let at = 0; at < 6; at++) parts.box([1.2, .06, .16], [1.9, .55 + Math.sin(at / 5 * Math.PI) * .25, -2.6 + at * .16], yellow, { soft: .02, ...painted });
+  // Pull-up bars at three heights.
+  for (const [x, tall] of [[3.4, 1.6], [4.1, 2.0], [4.8, 2.4]]) post(x, .6, tall);
+  for (const [a, b, tall] of [[3.4, 4.1, 1.55], [4.1, 4.8, 1.95]]) parts.bar([a, tall, .6], [b, tall, .6], .025, grey, { sides: 8, metal: .7, rough: .3 });
+  parts.box([1.2, .9, .06], [-3.9, .9, 1.6], '#f2efe4', { soft: .01, rough: .5 }).box([.06, .9, .06], [-4.4, .45, 1.6], grey).box([.06, .9, .06], [-3.4, .45, 1.6], grey);
+  addPerson(parts, [-3.6, .36, -1.4], 0, { ...dress(2), hair: '#b9b5ad' });
+  addPerson(parts, [-.7, .38, -1.65], .1, { ...dress(6), hair: '#8d8a84' });
+}
+
 const signSpot = ({ thing, court: size }) => size ? [-size[1] + .8, -size[0] + 3.4] : [-4.25, thing === '미세먼지 안내판' ? .3 : 1.9];
-const things = { 파고라: pagora, 정자: pavilion, 벤치: benches, '미세먼지 안내판': dustBoard };
+// The things as their parks' records name them. A fountain, a frame or a machine that a park's photographs have not shown is drawn in the way parks of the city build them.
+const things = { 파고라: pagora, 정자: pavilion, 벤치: benches, '미세먼지 안내판': dustBoard, 바닥분수: floorFountain, 벽천: wallFountain, 생태놀이시설: ecoPlay, 물놀이대: splashFrame, 운동기구: exercise };
 
 function park({ thing, seed, court: size }) {
   const parts = new Parts();

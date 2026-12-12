@@ -15,7 +15,7 @@ PROVIDER = {"LOCATIONQUEST_PROVIDER_NAME": "시험 사업자", "LOCATIONQUEST_PR
             "LOCATIONQUEST_PROVIDER_EMAIL": "test@example.invalid", "LOCATIONQUEST_PRIVACY_OFFICER": "시험 책임자", "LOCATIONQUEST_TERMS_DATE": "2026-12-05"}
 
 
-def check_own_data(request, query, inspect, photo, storage, guarded_node, app_env, operator_cookie):
+def check_own_data(request, query, inspect, photo, storage, guarded_node, app_env, operator_cookie, access_cookie):
     for page in ("/privacy", "/location-terms"):
         assert request("GET", page, Host=HOST)[0] == 404
     assert "이용약관" not in request("GET", "/", Host=HOST)[2]
@@ -32,7 +32,8 @@ def check_own_data(request, query, inspect, photo, storage, guarded_node, app_en
 
     def call(method, path, body=None, cookie="", key=""):
         raw = isinstance(body, bytes)
-        headers = {"Host": HOST, "Origin": ORIGIN, "Cookie": cookie, "Content-Type": "image/jpeg" if raw else "application/json"}
+        # The second server signs the site access cookie with the same key and reads the same database: the first server's cookie opens it.
+        headers = {"Host": HOST, "Origin": ORIGIN, "Cookie": "; ".join(filter(None, (access_cookie, cookie))), "Content-Type": "image/jpeg" if raw else "application/json"}
         with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as client:
             client.request(method, path, body if raw or body is None else json.dumps(body), {**headers, **({"Idempotency-Key": key} if key else {})})
             answer = client.getresponse()

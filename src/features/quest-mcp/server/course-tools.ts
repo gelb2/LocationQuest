@@ -1,6 +1,7 @@
 import 'server-only'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
+import { cityAt, cityIds } from '@/shared/city'
 import { courseFacts, coursePath, factLabels, themeCounts, themes } from '@/entities/quest/course-facts'
 import { courseNotes, courseRegions } from '@/entities/quest/course-notes'
 import { gameMapAt } from '@/entities/quest/game-map'
@@ -16,6 +17,10 @@ import { planDigest, planHandle, readPlanHandle } from './plan-handle'
 // schemas give. [권한과 도구](../../../../USER-LLM-CANON.md#권한과-도구)
 
 const regions = Object.keys(courseRegions) as [string, ...string[]]
+/** Gwangju or Seoul. Without it the tools answer for every city, as before Seoul. */
+const cityOption = z.enum(cityIds).optional()
+const inCity = (city: string | undefined, point: { latitude: number | null; longitude: number | null }) =>
+  !city || (point.latitude !== null && point.longitude !== null && cityAt({ latitude: point.latitude, longitude: point.longitude }) === city)
 // Course IDs are any UUID-shaped value, as the app's routes take them (some are md5 based, not RFC 4122).
 export const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u)
 const courseId = uuid
@@ -120,16 +125,16 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
   const unknownCourse = (id: string) => failed('UNKNOWN_COURSE', '그 ID의 코스가 없습니다. find_courses가 돌려준 courseId만 쓰세요.', { rejected: { courseId: id }, url: home })
   server.registerTool('find_courses', {
     title: '코스 찾기',
-    description: '누구나 참가하는 코스와 참가한 코스를 이름·지역·시간·난이도·테마로 찾습니다(10개까지). name은 코스 이름의 일부입니다. 띄어쓰기는 무시하고, 여러 낱말이면 모두 든 코스를 찾습니다(예: "경안천" → 경안천 한 바퀴, 쌍령동 경안천 걷기). 사람이 코스 이름을 말하면 name으로 찾으세요. 장소 수·거리·예상 시간·난이도는 게임의 코스 카드와 같은 값입니다. 코스마다 url(코스 화면)과 mapUrl(3D 지도)이 있습니다.' + showLink,
+    description: '누구나 참가하는 코스와 참가한 코스를 이름·지역·시간·난이도·테마로 찾습니다(10개까지). name은 코스 이름의 일부입니다. 띄어쓰기는 무시하고, 여러 낱말이면 모두 든 코스를 찾습니다(예: "경안천" → 경안천 한 바퀴, 쌍령동 경안천 걷기). 사람이 코스 이름을 말하면 name으로 찾으세요. 장소 수·거리·예상 시간·난이도는 게임의 코스 카드와 같은 값입니다. 코스마다 url(코스 화면)과 mapUrl(3D 지도)이 있습니다. city(gwangju 광주시, seoul 서울시)를 주면 그 도시의 코스만 찾습니다.' + showLink,
     _meta: secured('quest:read'),
     inputSchema: z.strictObject({
       name: z.string().trim().min(1).max(40).optional(), region: z.enum(regions).optional(), maxMinutes: z.number().int().min(10).max(600).optional(),
-      level: z.enum(['쉬움', '보통', '어려움']).optional(), untimed: z.boolean().optional(), theme: z.enum(themes).optional(),
+      level: z.enum(['쉬움', '보통', '어려움']).optional(), untimed: z.boolean().optional(), theme: z.enum(themes).optional(), city: cityOption,
     }),
     outputSchema: z.strictObject({ courses: z.array(z.strictObject(courseShape)).max(10), url: link }),
     annotations: read,
-  }, async ({ name: search, region, maxMinutes, level, untimed, theme }) => {
-    const found = (await mcpCourses(accountId)).map(course => described(origin, course)).filter(course =>
+  }, async ({ name: search, region, maxMinutes, level, untimed, theme, city }) => {
+    const found = (await mcpCourses(accountId)).filter(course => inCity(city, course)).map(course => described(origin, course)).filter(course =>
       (!search || nameMatches(course.name, search)) && (!region || course.region === region) && (maxMinutes === undefined || (course.minutes !== null && course.minutes <= maxMinutes))
       && (!level || course.level === level) && (untimed === undefined || course.untimed === untimed)
       && (!theme || (course.themes[theme] ?? 0) > 0)).slice(0, 10)
@@ -216,9 +221,9 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
 
   server.registerTool('find_places', {
     title: '장소 찾기',
-    description: '개인 코스에 넣을 수 있는 공개 장소를 찾습니다. 지역 없이 부르면 공개 장소가 있는 지역 목록을, 지역을 주면 그 지역의 장소와 현장 확인한 특징, 장소의 3D 지도(mapUrl)를 돌려줍니다.' + showLink,
+    description: '개인 코스에 넣을 수 있는 공개 장소를 찾습니다. 지역 없이 부르면 공개 장소가 있는 지역 목록을, 지역을 주면 그 지역의 장소와 현장 확인한 특징, 장소의 3D 지도(mapUrl)를 돌려줍니다. city(gwangju 광주시, seoul 서울시)를 주면 그 도시의 지역과 장소만 돌려줍니다.' + showLink,
     _meta: secured('quest:read'),
-    inputSchema: z.strictObject({ areaCode: z.string().regex(/^[a-z0-9-]{1,80}$/u).optional(), kind: z.string().min(1).max(40).optional() }),
+    inputSchema: z.strictObject({ areaCode: z.string().regex(/^[a-z0-9-]{1,80}$/u).optional(), kind: z.string().min(1).max(40).optional(), city: cityOption }),
     outputSchema: z.strictObject({
       areas: z.array(z.strictObject({ areaCode: z.string().max(80), places: z.number().int(), kinds: z.array(z.string().max(40)) })).max(100).optional(),
       areaCode: z.string().max(80).optional(),
@@ -229,12 +234,13 @@ export function registerCourseTools(server: McpServer, origin: string, actor: To
       url: link,
     }),
     annotations: read,
-  }, async ({ areaCode, kind }) => {
+  }, async ({ areaCode, kind, city }) => {
     if (!areaCode) {
-      const areas = (await placeAreas()).map(area => ({ ...area, kinds: area.kinds.map(each => clip(each, 40)) }))
+      const areas = (await placeAreas()).filter(area => inCity(city, area))
+        .map(({ areaCode: code, places, kinds }) => ({ areaCode: code, places, kinds: kinds.map(each => clip(each, 40)) }))
       return answered({ areas, url: home }, areas.map(area => `${area.areaCode} · ${area.places}곳`).join('\n'))
     }
-    const places = (await placesIn(areaCode, kind ?? null)).map(place => {
+    const places = (await placesIn(areaCode, kind ?? null)).filter(place => inCity(city, place)).map(place => {
       const path = gameMapAt(place, { name: place.name })
       return { ...place, name: clip(place.name, 120), kind: clip(place.kind, 40), ...(path && { mapUrl: origin + path }) }
     })

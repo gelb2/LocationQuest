@@ -123,7 +123,7 @@ def check_mcp_review(request, query, origin, run_id, offer_key, web_role):
             assert status == 200 and len(body["result"]["tools"]) == len(listed), (answered, status)
     finally:
         listed_accounts = ", ".join(f"'{each}'" for each in accounts) or "NULL"
-        query(f"""DELETE FROM mcp_tool_events WHERE client_id IN ('{clients["plain"]}', '{clients["chatgpt"]}');
+        query(f"""DELETE FROM ai_tool_calls WHERE client_id IN ('{clients["plain"]}', '{clients["chatgpt"]}'); DELETE FROM mcp_tool_events WHERE client_id IN ('{clients["plain"]}', '{clients["chatgpt"]}');
                   DELETE FROM mcp_tokens WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE account_id IN ({listed_accounts}));
                   DELETE FROM mcp_grants WHERE account_id IN ({listed_accounts});
                   DELETE FROM mcp_clients WHERE client_id IN ('{clients["plain"]}', '{clients["chatgpt"]}');
