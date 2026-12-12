@@ -140,7 +140,7 @@ async function intro(runId: string, accountId: string | null, code: string | nul
 
 const madeOn = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' })
 
-/** While the game is paused only one's own personal course opens: its places and the map at the first of them. */
+/** While the game is paused only one's own personal course opens: its places in walking order and the map at the first of them. */
 async function servicePersonalCourse(accountId: string | undefined, runId: string) {
   // Any other course, an old shared address among them, goes to the first screen with the city maps.
   const course = accountId && await ownPersonalCourse(accountId, runId)
@@ -150,7 +150,7 @@ async function servicePersonalCourse(accountId: string | undefined, runId: strin
     <p className="s-back"><Link href="/account"><LineIcon name="back" />내 코스</Link></p>
     <h1>{course.name}</h1>
     <p className="s-lede">{course.client}에서 {madeOn.format(new Date(course.createdAt))} 만든 개인 코스 · 장소 {course.places.length}곳</p>
-    <ul className="s-stops">{course.places.map((place, index) => <li key={index}><span>{place.name}<small>{place.kind}</small></span></li>)}</ul>
+    <ol className="s-stops">{course.places.map((place, index) => <li key={index}><span className="s-num">{index + 1}</span><span>{place.name}<small>{place.kind}</small></span></li>)}</ol>
     {start && <a className="s-button" href={gameMapAt(start, { run: runId })}>3D 지도에서 보기<LineIcon name="arrow" /></a>}
   </div>
 }

@@ -6,6 +6,7 @@ import { Parts, partsMaterial } from '../parts.js';
 // Total height 236.7 m above the ground (the operator's figure). The split between the concrete shaft, the observation drum and the
 // steel mast, and every radius, are display values read from photographs, not survey (TERRAIN-DATA-CANON 자료값과 표현값).
 const site = [198958.1, 550191.7];
+const height = 236.7, plazaRoof = 9.4;
 const concrete = '#d8d6cf', paleRing = '#eeede8', glass = '#36505c', steel = '#e9e9e6', red = '#c8402f';
 
 /** The tower's place in a tile, or undefined if the tile does not hold it. `grid` is the tiles' grid, `anchor` the tile's middle from its corner. */
@@ -16,6 +17,17 @@ export function namsanTowerPlan(data, grid) {
   const inside = ring => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
   const item = data.structures.buildings.filter(found => inside(found.ring)).sort((a, b) => a.baseY - b.baseY)[0];
   return { x, z, base: item?.baseY, item };
+}
+
+/** Show the mast and the plaza together from above the surrounding hillside. */
+export function namsanTowerSubject({ x, z, base }, ground) {
+  return {
+    name: 'N서울타워', point: [x, z], floor: base ?? ground(x, z),
+    toRoad: [0, 1], reach: 55, least: 0, ideal: 30, wide: 120,
+    target: [0, 0, height / 2],
+    shown: [[0, 0, height], [-18, 10, plazaRoof], [18, 10, plazaRoof]],
+    away: [350, 385, 420], up: [132, 150, 175], narrow: 1.15,
+  };
 }
 
 /** A round part turned about the tower's axis: [radius, height] from the bottom up. */
@@ -35,7 +47,7 @@ function plaza(parts, ring, y) {
   layer(y + .2, y + 4.2, glass, { rough: .1, metal: .6, glow: 3 });
   layer(y + 4.2, y + 4.6, paleRing, { rough: .5, glow: .6 }, .35);
   layer(y + 4.6, y + 8.8, concrete, { rough: .7 });
-  layer(y + 8.8, y + 9.4, paleRing, { rough: .5, glow: .6 }, .3);
+  layer(y + 8.8, y + plazaRoof, paleRing, { rough: .5, glow: .6 }, .3);
 }
 
 export function namsanTowerMeshes(group, plan, ground, detail) {
@@ -54,7 +66,7 @@ export function namsanTowerMeshes(group, plan, ground, detail) {
   turned(parts, x, y, z, [[13.2, 139.9], [13.6, 140.4], [11.5, 143.5], [8.6, 145.5], [8.6, 146]], paleRing, { rough: .5 });
   turned(parts, x, y, z, [[7.4, 146], [7.6, 147], [7.6, 150.5], [6.2, 152]], glass, { rough: .15, metal: .5, glow: 1 });
   // The steel mast in white sections with red bands, narrowing to the tip.
-  const mast = [[3.4, 152], [3.1, 172], [2.4, 190], [1.7, 206], [1.1, 220], [.55, 232], [.12, 236.7]];
+  const mast = [[3.4, 152], [3.1, 172], [2.4, 190], [1.7, 206], [1.1, 220], [.55, 232], [.12, height]];
   for (let part = 1; part < mast.length; part++) {
     const [[r0, y0], [r1, y1]] = [mast[part - 1], mast[part]];
     // The mast is floodlit at night; its tip carries the red warning lamp.
@@ -66,5 +78,5 @@ export function namsanTowerMeshes(group, plan, ground, detail) {
   mesh.receiveShadow = true;
   mesh.name = 'N Seoul Tower';
   group.add(mesh);
-  return { top: y + 236.7, material: mesh.material };
+  return { top: y + height, material: mesh.material };
 }

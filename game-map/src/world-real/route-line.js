@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { roadHeight } from './road-height.js';
 
 /** The walk to a place, laid on the streets. Where a building hides it, a faint copy shows through. */
-export function makeRouteLine(scene, data, roadAt) {
+export function makeRouteLine(scene, surface) {
   const geometry = new THREE.BufferGeometry(), group = new THREE.Group();
   const layer = options => new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, toneMapped: false, ...options }));
   const behind = layer({ transparent: true, opacity: .34, depthFunc: THREE.GreaterDepth, depthWrite: false });
@@ -11,7 +10,7 @@ export function makeRouteLine(scene, data, roadAt) {
   group.visible = false;
   for (const mesh of group.children) mesh.frustumCulled = false;
   scene.add(group);
-  const surface = roadHeight(data, roadAt), height = (x, z) => surface(x, z) + .3;
+  const height = (x, z) => surface(x, z) + .3;
   let shown, scale = 1;
   const line = {
     /** The whole-map view needs a wider line to stay readable. */

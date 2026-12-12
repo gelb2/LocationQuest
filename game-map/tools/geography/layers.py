@@ -202,8 +202,12 @@ def tunnels(field):
 
 
 def city_walls(osm, frame):
+    # Stretches of Seoul's 한양도성 mapped only as a named embankment or as historic=citywalls (the park north of 흥인지문 to 낙산)
+    # are the same wall.
     for sid, geom, tags, _ in osm:
-        if tags.get("barrier") != "city_wall":
+        # A path, stair or building named for the wall (한양도성 순성길) is not the wall.
+        named = "한양도성" in tags.get("name", "") and not tags.keys() & {"highway", "building", "amenity", "tourism", "leisure", "route"}
+        if tags.get("barrier") != "city_wall" and not named:
             continue
         lines = [line for line in parts(geom.intersection(frame.extent), "LineString") if line.length > 2]
         for index, line in enumerate(lines):

@@ -52,7 +52,7 @@ export function startMappedExplorer(configuration) {
   const buttons=[...document.querySelectorAll('.modes button')];
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
-  let lite, full, tileIndex, opened, areas, kept;
+  let lite, tileIndex, opened, areas, kept;
   // The city the address names (geodata/cities.json): its files lie under its own path, and it has its own regions.
   const city=cityFor(configuration), base=import.meta.env.BASE_URL+city.path, regions=city.regions;
   const indexed=loadTileIndex(base).catch(error=>{console.error(error);return null;});
@@ -131,10 +131,15 @@ export function startMappedExplorer(configuration) {
 
   async function sceneData() {
     await settled;
-    loaded ??= loadMappedScene(base+'data/'+region.id+'/').catch(error=>{
-      loaded=undefined;throw error;
-    });
-    return await loaded;
+    const id=region.id;
+    if(loaded?.id!==id){
+      const promise=loadMappedScene(base+'data/'+id+'/').catch(error=>{
+        if(loaded?.promise===promise)loaded=undefined;
+        throw error;
+      });
+      loaded={id,promise};
+    }
+    return loaded.promise;
   }
 
   /** The places of a region for the map of tiles, and its frame. */
@@ -161,7 +166,8 @@ export function startMappedExplorer(configuration) {
     data={...found,places:{...found.places,landmarks:[...kept,...found.places.landmarks.map(moved)]}};
     const [west,north,east,south]=found.manifest.focus??found.manifest.bounds;
     renderer.moveTo(data.places.landmarks,[(west+east)/2+dx,(north+south)/2+dz]);
-    selected=-1;goal=undefined;walked=undefined;network=undefined;loaded=undefined;ringLoaded=undefined;full=undefined;
+    selected=-1;goal=undefined;walked=undefined;network=undefined;loaded=undefined;ringLoaded=undefined;
+    stageNote.hidden=true;
     stops.replaceChildren();stopButtons=[];printStops();
     showRegion();
     const address=new URLSearchParams(location.search);
@@ -210,23 +216,25 @@ export function startMappedExplorer(configuration) {
   }
 
   // Draws the walk from the current position to the place last chosen, or to the mission.
-  function guide() {
-    const from=live?.self.point, to=(goal??live?.mission)?.point;
-    if(!renderer||!from||!to)return;
+  async function guide() {
+    const rendered=renderer, viewData=data, destination=goal??live?.mission;
+    const from=live?.self.point, to=destination?.point;
+    if(!rendered||!from||!to)return;
     if(!walked||Math.hypot(from[0]-walked.from[0],from[1]-walked.from[1])>8){
-      // The map of tiles reads the streets of the region it opened with when a walk is first asked for.
-      if(!data.mobility&&region.id!==opened)return;
-      if(!data.mobility&&!full){full=sceneData().then(scene=>{full=scene;guide();},()=>{});return;}
-      const streets=data.mobility?data:full;
-      if(!streets?.mobility)return;
-      network ??=walkingNetwork(streets.mobility,streets.street.crosswalks);
+      // The regional walking network uses the same origin as the tiles only in the opening region.
+      if(viewData.lite&&region.id!==opened)return;
+      if(!network){
+        const streets=viewData.lite?await sceneData().catch(()=>null):viewData;
+        if(!streets||renderer!==rendered||data!==viewData||live.self.point!==from||(goal??live.mission)!==destination)return;
+        network ??=walkingNetwork(streets.mobility,streets.street.crosswalks);
+      }
       const found=walkingRoute(network,from,to);
       if(!found)return;
       walked={from:[...from],...found};
     }
     renderer.route(walked.points);
     const metres=Math.max(10,Math.round(walked.metres/10)*10);
-    status.textContent=(goal??live.mission).title+'까지 약 '+metres.toLocaleString('ko-KR')+'m · 걸어서 '+Math.ceil(walked.metres/67)+'분';
+    status.textContent=destination.title+'까지 약 '+metres.toLocaleString('ko-KR')+'m · 걸어서 '+Math.ceil(walked.metres/67)+'분';
     stageNote.textContent='횡단보도로 건너세요';
     stageNote.hidden=false;
   }
@@ -274,8 +282,13 @@ export function startMappedExplorer(configuration) {
       // `tiles=0` opens the region alone, as before the tiles, for comparing the two.
       tileIndex ??= next==='3d'&&configuration.get('tiles')!=='0' ? await indexed : null;
       const tiled=next==='3d'&&Boolean(tileIndex);
+      const goalId=goal?.id;
       // A region's places carry over from one view to the other; each view keeps its own copy of the region.
-      if(tiled?!data?.lite:data?.lite){data=undefined;live=undefined;}
+      if(tiled?!data?.lite:data?.lite){
+        if(data&&!data.lite)loaded=undefined;
+        data=undefined;live=undefined;network=undefined;walked=undefined;goal=undefined;
+        stageNote.hidden=true;
+      }
       // A new map of tiles is laid out around the region shown now.
       if(tiled&&!data)opened=region.id;
       data ??=tiled?await placesData(opened):await sceneData();
@@ -293,12 +306,13 @@ export function startMappedExplorer(configuration) {
         live=livePlaces(data,configuration,onTiles);
         addSpots(data,step,onTiles);
         await addFinishedPlaces(data,undefined,onTiles);
+        if(goalId)goal=data.places.landmarks.find(place=>place.id===goalId);
       }
       if(signal.aborted)return;
       const module=await opening;
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
-      candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,signal)
+      candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,{city,region})
         : tiled ? module.makeMappedWorld(mount,data,select,signal,time,undefined,{index:tileIndex,region:opened,base,city,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
         : module.makeMappedWorld(mount,data,select,signal,time,ringData(data)));
       if(signal.aborted){dispose(candidate);return;}

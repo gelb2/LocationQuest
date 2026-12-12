@@ -1,12 +1,13 @@
-"""Turns the Namsan zone's place candidates (two sources agreeing, made by src/features/manage-sources/seoul/namsan_places.py) into a
-places-only area file for scripts/register-area-course.mjs. No course: courses are frozen and participants make personal courses
-(PAUSE-TODO-PLAN H). 정본: [서울 장소](../SOURCE-PIPELINE-CANON.md#서울-원천)
-Usage: python3 scripts/build-seoul-places.py <seoul cache folder> db/places/seoul/namsan.json
+"""Turns Seoul zones' place candidates (two sources agreeing, made by src/features/manage-sources/seoul/zone_places.py) into
+places-only area files for scripts/register-area-course.mjs, one a zone (area code = zone name). No course: courses are frozen and
+participants make personal courses (PAUSE-TODO-PLAN H). Zones overlap: a place goes to the first zone that has it, in the order given.
+정본: [서울 장소](../SOURCE-PIPELINE-CANON.md#서울-원천)
+Usage: python3 scripts/build-seoul-places.py <seoul cache folder> db/places/seoul namsan jongno dongdaemun gangnam hongdae
 """
 import csv, io, json, math, sys
 from pathlib import Path
 
-BASE, OUT = Path(sys.argv[1]), Path(sys.argv[2])
+BASE, OUT, ZONES = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
 SOURCES = {
     'std-15012890': ('공공데이터포털 전국도시공원정보표준데이터', 'https://www.data.go.kr/data/15012890/standard.do', '이용허락범위 제한 없음'),
     'OA-394': ('서울특별시 주요 공원현황', 'https://data.seoul.go.kr/dataList/OA-394/S/1/datasetView.do', '이용허락범위 제한 없음'),
@@ -21,6 +22,7 @@ SOURCES = {
 LANDMARKS = {
     'tourism=museum': '박물관', 'tourism=gallery': '미술관', 'amenity=theatre': '공연장', 'amenity=library': '도서관',
     'amenity=arts_centre': '문화센터', 'amenity=place_of_worship': '종교시설', 'historic=city_gate': '성문', 'historic=castle': '성곽',
+    'historic=building': '문화유산', 'historic=monument': '기념물',
 }
 BUILDINGS = {'박물관', '미술관', '공연장', '도서관', '문화센터', '종교시설'}
 
@@ -35,38 +37,40 @@ def ars_numbers():
     return {row['정류장번호']: row['모바일단축번호'] for row in csv.DictReader(io.StringIO(text)) if row['도시코드'] == '11'}
 
 
-features = json.loads((BASE / 'places/namsan-places.geojson').read_text())['features']
-signs, places, seen = ars_numbers(), [], []
-for feature in features:
-    props, point = feature['properties'], feature['geometry']['coordinates']
-    public = next(source for source in props['sources'] if source['source'] != 'osm')
-    osm = next(source for source in props['sources'] if source['source'] == 'osm')
-    if props['kind'] == 'stop':
-        number = signs.get(public['id'])
-        if not number:
-            continue
-        name, kind, entrance, record = props['name'] + ' 정류장', '버스정류장', number + '번 승차장', 'bus/' + number
-    elif props['kind'] == 'park':
-        name, kind, entrance, record = props['name'], '공원', '앞에서 공원 안쪽이 보이게', public['source'] + '/' + public['id']
-    else:
-        kind = LANDMARKS.get(osm.get('tag'), '명소')
-        entrance = '앞에서 건물이 보이게' if kind in BUILDINGS else '앞에서 성문 전체가 보이게' if kind == '성문' else '앞에서 전체가 보이게'
-        name, record = props['name'], public['source'] + '/' + public['id']
-    # Two public files can name the same park or hall: one place where the names agree within 200 m.
-    if kind != '버스정류장' and any(other[0] == name and metres(other[1], point) < 200 for other in seen):
-        continue
-    seen.append((name, point))
-    provider, url, scope = SOURCES[public['source']]
-    places.append({'name': name, 'kind': kind, 'entrance': entrance, 'record': record, 'latitude': round(point[1], 6),
-                   'longitude': round(point[0], 6), 'address': '서울특별시', 'source': {'provider': provider, 'url': url, 'reuseScope': scope}})
-
-# One record a place: the national stop list can give two rows the same sign number.
-places = list({place['source']['provider'] + ' ' + place['record']: place for place in places}.values())
-area = {'areaCode': 'namsan', 'city': 'seoul', 'program': None, 'course': None,
-        'source': {'provider': '서울특별시 공공데이터', 'reuseScope': '이용허락범위 제한 없음'},
-        'publishReason': '공공 자료와 OpenStreetMap이 이름·위치로 일치하는 남산 구역 장소(두 원천 대조). 현장 확인 전',
-        'places': sorted(places, key=lambda place: (place['kind'], place['name'], place['record']))}
-OUT.parent.mkdir(parents=True, exist_ok=True)
-OUT.write_text(json.dumps(area, ensure_ascii=False, indent=1) + '\n')
+TITLES = {'namsan': '남산', 'jongno': '종로·광화문', 'dongdaemun': '동대문', 'gangnam': '강남역', 'hongdae': '홍대'}
+signs, kept, seen = ars_numbers(), set(), []
 from collections import Counter
-print(len(area['places']), dict(Counter(place['kind'] for place in area['places'])))
+for zone in ZONES:
+    features = json.loads((BASE / f'places/{zone}-places.geojson').read_text())['features']
+    places = []
+    for feature in features:
+        props, point = feature['properties'], feature['geometry']['coordinates']
+        public = next(source for source in props['sources'] if source['source'] != 'osm')
+        osm = next(source for source in props['sources'] if source['source'] == 'osm')
+        if props['kind'] == 'stop':
+            number = signs.get(public['id'])
+            if not number:
+                continue
+            name, kind, entrance, record = props['name'] + ' 정류장', '버스정류장', number + '번 승차장', 'bus/' + number
+        elif props['kind'] == 'park':
+            name, kind, entrance, record = props['name'], '공원', '앞에서 공원 안쪽이 보이게', public['source'] + '/' + public['id']
+        else:
+            kind = LANDMARKS.get(osm.get('tag'), '명소')
+            entrance = '앞에서 건물이 보이게' if kind in BUILDINGS else '앞에서 성문 전체가 보이게' if kind == '성문' else '앞에서 전체가 보이게'
+            name, record = props['name'], public['source'] + '/' + public['id']
+        provider, url, scope = SOURCES[public['source']]
+        # One record a place across every zone, and two public files naming the same park or hall within 200 m are one place.
+        if (provider, record) in kept or (kind != '버스정류장' and any(other[0] == name and metres(other[1], point) < 200 for other in seen)):
+            continue
+        kept.add((provider, record))
+        if kind != '버스정류장':
+            seen.append((name, point))
+        places.append({'name': name, 'kind': kind, 'entrance': entrance, 'record': record, 'latitude': round(point[1], 6),
+                       'longitude': round(point[0], 6), 'address': '서울특별시', 'source': {'provider': provider, 'url': url, 'reuseScope': scope}})
+    area = {'areaCode': zone, 'city': 'seoul', 'program': None, 'course': None,
+            'source': {'provider': '서울특별시 공공데이터', 'reuseScope': '이용허락범위 제한 없음'},
+            'publishReason': f'공공 자료와 OpenStreetMap이 이름·위치로 일치하는 {TITLES.get(zone, zone)} 구역 장소(두 원천 대조). 현장 확인 전',
+            'places': sorted(places, key=lambda place: (place['kind'], place['name'], place['record']))}
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f'{zone}.json').write_text(json.dumps(area, ensure_ascii=False, indent=1) + '\n')
+    print(zone, len(places), dict(Counter(place['kind'] for place in places)))
