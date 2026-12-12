@@ -7,7 +7,8 @@ export const storeHeaders = ['accept', 'accept-encoding', 'if-modified-since', '
 /** The headers to send for a GET or HEAD, or undefined for any other method (the proxy answers 405). */
 export function mapStoreHeaders(method: string, headers: Headers) {
   if (method !== 'GET' && method !== 'HEAD') return undefined
-  const sent = new Headers()
+  // Next.js forwards every header when the list it is given is empty (16.5.0, measured 2026-12-13), so `accept` is always on it.
+  const sent = new Headers({ accept: '*/*' })
   for (const name of storeHeaders) {
     const value = headers.get(name)
     if (value !== null) sent.set(name, value)

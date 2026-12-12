@@ -21,3 +21,8 @@ test('지도 저장소에는 쿠키·토큰·출처·접속 주소를 보내지 
   const sent = Object.fromEntries(mapStoreHeaders('GET', browser))
   assert.deepEqual(sent, { accept: 'application/json', 'accept-encoding': 'gzip, br', 'if-none-match': '"e"', range: 'bytes=0-99', 'user-agent': 'phone' })
 })
+
+test('보낼 헤더가 하나도 없는 요청에도 accept를 넣는다(빈 목록이면 Next.js가 헤더를 모두 넘긴다)', () => {
+  const bare = new Headers({ cookie: '__Host-lq-session=s', authorization: 'Bearer lqa_x' })
+  assert.deepEqual(Object.fromEntries(mapStoreHeaders('GET', bare)), { accept: '*/*' })
+})
