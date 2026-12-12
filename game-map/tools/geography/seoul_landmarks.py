@@ -1,0 +1,89 @@
+# 정본: [도시](../../../design/TERRAIN-DATA-CANON.md#도시)
+"""The landmarks and park fixtures of Seoul's built regions, as rows of src/mapped/shots.json, into geodata/cities/seoul/landmarks.json.
+
+Usage: seoul_landmarks.py <seoul .osm.pbf> <namsan-places.geojson> --bbox W S E N
+Rows are [latitude, longitude, kind, name, thing]. The map builds a model for each where the kind or thing has one:
+  - the named landmarks below, placed on the middle of their OpenStreetMap outline (way or relation id) or on a recorded point;
+  - park fixtures that OpenStreetMap maps as points: fitness stations (운동기구), shelters (정자), playgrounds (생태놀이시설) and
+    fountains (바닥분수), one within 20 m (a shelter only as a gazebo or picnic shelter), named after the nearest park of the region's place list within 250 m, else 쉼터.
+The order is fixed (landmarks, then fixtures by latitude and longitude), so the same sources give the same file."""
+import argparse
+import json
+import math
+from pathlib import Path
+
+import osmium
+
+OUT = Path(__file__).resolve().parents[2] / "geodata/cities/seoul/landmarks.json"
+# kind, name, thing, and where: an OpenStreetMap way or relation whose outline's middle it stands on, or [latitude, longitude].
+LANDMARKS = [
+    ("성문", "숭례문", "2층", "r10647050"),
+    ("성문", "광화문", "2층 3홍예", "w170199440"),
+    ("누각", "보신각", None, "w141957163"),
+    ("타워", "N서울타워", None, "r16474080"),
+    ("팔각정", "남산팔각정", None, "w1555991263"),
+    ("봉수대", "남산 봉수대", None, "w378371654"),
+    ("케이블카", "남산 케이블카", None, "w61855801"),
+    ("동상", "세종대왕상", "좌상", [37.57292, 126.97691]),
+    ("동상", "이순신장군상", "입상", [37.57097, 126.97695]),
+]
+FIXTURES = {("leisure", "fitness_station"): "운동기구", ("amenity", "shelter"): "정자", ("leisure", "playground"): "생태놀이시설", ("amenity", "fountain"): "바닥분수"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("pbf", type=Path)
+    parser.add_argument("places", type=Path)
+    parser.add_argument("--bbox", nargs=4, type=float, required=True)
+    args = parser.parse_args()
+    west, south, east, north = args.bbox
+    wanted = {where[1:]: where[0] for _, _, _, where in LANDMARKS if isinstance(where, str)}
+    middles, fixtures = {}, []
+    for item in osmium.FileProcessor(str(args.pbf), osmium.osm.NODE | osmium.osm.WAY | osmium.osm.RELATION).with_locations():
+        if item.is_node():
+            if not item.tags or not item.location.valid() or not (west < item.location.lon < east and south < item.location.lat < north):
+                continue
+            # A shelter is a park's only as a gazebo or picnic shelter; bus shelters come with the stops.
+            if item.tags.get("amenity") == "shelter" and item.tags.get("shelter_type") not in ("gazebo", "picnic_shelter", "pavilion") \
+                    and "정" not in item.tags.get("name", ""):
+                continue
+            for (key, value), thing in FIXTURES.items():
+                if item.tags.get(key) == value:
+                    fixtures.append((round(item.location.lat, 6), round(item.location.lon, 6), thing))
+        elif item.is_way() and str(item.id) in wanted and wanted[str(item.id)] == "w":
+            points = [(node.lat, node.lon) for node in item.nodes if node.location.valid()]
+            middles["w" + str(item.id)] = [sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points)]
+        elif item.is_relation() and str(item.id) in wanted and wanted[str(item.id)] == "r":
+            middles["r" + str(item.id)] = None
+    # A relation's middle: its outer way's, read in a second pass.
+    for key in [key for key, value in middles.items() if value is None]:
+        ways = set()
+        for item in osmium.FileProcessor(str(args.pbf), osmium.osm.RELATION):
+            if "r" + str(item.id) == key:
+                ways = {member.ref for member in item.members if member.type == "w"}
+        for item in osmium.FileProcessor(str(args.pbf), osmium.osm.NODE | osmium.osm.WAY).with_locations():
+            if item.is_way() and item.id in ways:
+                points = [(node.lat, node.lon) for node in item.nodes if node.location.valid()]
+                middles[key] = [sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points)]
+    rows = []
+    for kind, name, thing, where in LANDMARKS:
+        at = where if isinstance(where, list) else middles.get(where)
+        if at and south < at[0] < north and west < at[1] < east:
+            rows.append([round(at[0], 6), round(at[1], 6), kind, name, *([thing] if thing else [])])
+    parks = [(item["geometry"]["coordinates"][1], item["geometry"]["coordinates"][0], item["properties"]["name"])
+             for item in json.loads(args.places.read_text())["features"] if item["properties"]["kind"] == "park"]
+    metres = lambda a, b: math.hypot((a[0] - b[0]) * 110940, (a[1] - b[1]) * 88200)
+    kept = []
+    for lat, lon, thing in sorted(fixtures):
+        if any(metres((lat, lon), other[:2]) < 20 for other in kept):
+            continue
+        near = min(parks, key=lambda park: metres((lat, lon), park), default=None)
+        name = near[2] if near and metres((lat, lon), near) < 250 else "쉼터"
+        kept.append((lat, lon, thing, name))
+    rows += [[lat, lon, "공원", name, thing] for lat, lon, thing, name in kept]
+    OUT.write_text("[\n" + ",\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n]\n")
+    print(OUT, len(rows), "rows,", len(kept), "park fixtures")
+
+
+if __name__ == "__main__":
+    main()

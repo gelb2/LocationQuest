@@ -8,7 +8,7 @@ from pathlib import Path
 from acquire import encoded, get_input, publish
 from brooks import find_brooks
 from elevation import Elevation
-from layers import base_layers, build_mobility, build_places, build_structures, build_vegetation, city_walls, official_layers, road_buffer
+from layers import base_layers, city_records, build_mobility, build_places, build_structures, build_vegetation, city_walls, official_layers, road_buffer
 from projection import LocalFrame
 from vector_sources import OsmRegion
 from gwangjudaero import compile_frontage
@@ -24,7 +24,7 @@ KEEP = 60  # metres around the region whose features open with it. The rest come
 def compile_layers(spec, inputs, sources, frame, level=None):
     """The layers of a region, or of a tile when `level` gives the city's level of wide water."""
     osm = list(OsmRegion(inputs["osm"], frame).features())
-    official = official_layers(inputs, sources, frame)
+    official = official_layers(inputs, sources, frame) | city_records(inputs, frame)
     narrow, brooks = find_brooks(osm, inputs, official, frame) if "streams" in inputs else ((), ())
     river, water, surface = base_layers(osm, official, frame, narrow, brooks, check=level is None)
     # A city without contour lines (Seoul) takes its ground from the surface model, its buildings and crowns taken off.
@@ -32,7 +32,8 @@ def compile_layers(spec, inputs, sources, frame, level=None):
                           cover=inputs.get("land_cover"))
     surveyed_street = compile_frontage(inputs["road_edges"], frame, osm, road_buffer) if "road_edges" in inputs else None
 
-    mobility = build_mobility(osm, official, frame, elevation, water, surveyed_street, spec.get("roadWidths", {}), river if "streams" in inputs else None)
+    mobility = build_mobility(osm, official, frame, elevation, water, surveyed_street, spec.get("roadWidths", {}), river if "streams" in inputs else None,
+                              spec.get("skipTunnels", False))
     street = build_street(inputs["street_objects"], frame, elevation, water, river, mobility)
     street["fences"] += city_walls(osm, frame)
     layers = {
