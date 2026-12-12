@@ -2,24 +2,24 @@
  "schemaVersion": 1,
  "projection": "EPSG:5186",
  "west": 180000.0,
- "north": 570240.0,
+ "north": 571200.0,
  "span": 38400,
  "heights": {
-  "file": "heights-fd043d0440f7.bin",
+  "file": "heights-f57fa66b8a3c.bin",
   "size": 512,
   "pitch": 75.0
  },
  "picture": {
-  "file": "ground-62e77146ba26.webp",
+  "file": "ground-36575314b9d1.webp",
   "size": 2048
  },
  "boxes": {
-  "file": "boxes-8dbfe782bbe6.bin",
-  "count": 305966
+  "file": "boxes-ccc998884d07.bin",
+  "count": 308140
  },
  "range": [
-  1.5536235570907593,
-  783.8117065429688
+  1.0446869134902954,
+  791.9566040039062
  ],
- "fromTiles": 0.0451
+ "fromTiles": 0.0566
 }

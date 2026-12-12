@@ -13,13 +13,15 @@
  },
  "build": {
   "collected": "2026-12-11",
-  "revision": "fde6aa97e5ea7b144208e7f3ab663e1dff4de00de7c6cbed08a62cd7957593f9",
-  "tiles": 72,
+  "revision": "c78503416688a208732aab6fbb65a153f6c429cc044b3aa9312e30d799d63f27",
+  "tiles": 90,
   "raw": {
-   "buildings.ndjson.gz": "9c180973d0f0ff2ae350abc3b4c237d95d2d470927c220ab82f517b6bac12e59",
-   "shops.ndjson": "dfe8c91f70664c0aff11772513a05c7b2c56f7f5a4666e9e48cce2bef6694dc8",
-   "street.ndjson.gz": "bee13fbe4258fc03d975b4a1c7f1094270a611d12addf2b290fcdfa02e9f5e0d",
-   "contours.ndjson.gz": "17ba849a7ac32983bdeb28966457547e015071a20427d044e189b19fbf5af976",
+   "buildings.ndjson.gz": "f7a8cbd028207ef5a0a8322ea79466fed32b07790d0349e67f3bfe72c7a9c8df",
+   "shops.ndjson": "7881740223660b94eca52afdf4679fcce1b0d9259c5db8490b74a038615f0708",
+   "street.ndjson.gz": "02fbd2d4ea0483875e1b2a5ac3af57485e17ea54081f3c848b31731203575b39",
+   "contours.ndjson.gz": "289b8bd3b87c6572bbe4747186f9680794d226e63630957c54317ca42840ed02",
+   "trees.ndjson.gz": "abc8d136c71ec9368ab7a45c6715e0223cf8ee0e6461eae92d9d24a479793b0a",
+   "bridges.ndjson.gz": "0c8ab43569b6449ca2e93e1795742af32f3641c7ecad2fe2e708cc2648fd8a3c",
    "admin/HangJeongDong_ver20261001.geojson": "843ece3a0b3429742cd4a1b699cc13987a88b5e5401f382e7fdaaa194ea5e605"
   },
   "cover": {
@@ -27,365 +29,455 @@
    "sha256": "86574fae69d2bf203b60325439b7cba5e0f89789d355653427f90b31cd24f342"
   },
   "osm": {
-   "-16_-4": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.939750,37.583010,126.955177,37.595290",
+   "-16_-6": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939736,37.600309,126.955166,37.612589",
     "fetched": "2026-12-11",
-    "sha256": "23d09cbade076ac9902d372a4f7534e2df9d8d7badce792c171a319f8a2918d3"
+    "sha256": "4428f0ea39c1c987b869fae5c01e2feb6995c73c5f35812fa47ac7499daca283"
+   },
+   "-16_-5": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939743,37.591659,126.955172,37.603940",
+    "fetched": "2026-12-11",
+    "sha256": "e04ecfea2963cdd55c22aef30b483ad810a8598bbfd8efd56c6001f6c9d71cf7"
+   },
+   "-16_-4": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939750,37.583010,126.955177,37.595290",
+    "fetched": "2026-12-11",
+    "sha256": "b162fad72d7b4754d7a200ce6656695add4efd0cb7254983712ab40c79420b52"
    },
    "-16_-3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.939757,37.574360,126.955182,37.586640",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939757,37.574360,126.955182,37.586640",
     "fetched": "2026-12-11",
-    "sha256": "347a717d2161334de1fe680117b0295c66dc2de6a8d16c4f469eb127f337abf9"
+    "sha256": "3742194e658a646b913e728e7bccfaa8ec30d30a02858800738fba7c31e8775e"
    },
    "-16_-2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.939764,37.565711,126.955187,37.577991",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939764,37.565711,126.955187,37.577991",
     "fetched": "2026-12-11",
-    "sha256": "4ab19a9c2e66142fc9b67f36dea71d768ade0b41604faa3ff8b15899a010230e"
+    "sha256": "d3b525bb6fc501aea1498efd3a140ffbddd22e1a05d2e0fa7e9babfa04fe7141"
    },
    "-16_-1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.939771,37.557061,126.955192,37.569341",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939771,37.557061,126.955192,37.569341",
     "fetched": "2026-12-11",
-    "sha256": "60e113d21aeb203c826b10217172e52fdbec59c18823fb592ff3f9b86242ff78"
+    "sha256": "c534189e35baceb7b04e6bad8789b5e6e8509bf26bb2214ca3bcd30598d34bd7"
    },
    "-16_0": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.939778,37.548411,126.955198,37.560692",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939778,37.548411,126.955198,37.560692",
     "fetched": "2026-12-11",
-    "sha256": "da9c10d01e4127acf139171a5ec889404ed241071e68d3571c3dfde1cf773609"
+    "sha256": "2a6cf4aa4d79bb32cb551635bf4ae610aafff3c7bf7546f33fff0e78cb4966c9"
    },
    "-16_1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.939785,37.539762,126.955203,37.552042",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939785,37.539762,126.955203,37.552042",
     "fetched": "2026-12-11",
-    "sha256": "1e81bb880e19b8bbb80796dfdd85561695857bac4e44b922f2bd2f196e5b9cbc"
+    "sha256": "7af69a0b65b688278cd740f8c7c15dcd0be958bd1470d7c5eb238cdc9901e30e"
    },
    "-16_2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.939791,37.531112,126.955208,37.543393",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939791,37.531112,126.955208,37.543393",
     "fetched": "2026-12-11",
     "sha256": "ea6640411be8d209ce444d28bbceedf6158845fbe28b827ae83fcd09cdb45021"
    },
    "-16_3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.939798,37.522463,126.955213,37.534743",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939798,37.522463,126.955213,37.534743",
     "fetched": "2026-12-11",
-    "sha256": "58280c8ad65ba1dd9d250a927bae1154ea326e1012a545fb4210c06f38645b1d"
+    "sha256": "591269e3aae4e11a0b9bb9b62ac5f45ee4c5a40e495d49dc46fe78ce0d900b65"
+   },
+   "-15_-6": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950609,37.600314,126.966038,37.612593",
+    "fetched": "2026-12-11",
+    "sha256": "7720a7018d42a0f72764fdcb22d2f392f28d345ee859050d5593ca1c3d7e0f96"
+   },
+   "-15_-5": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950614,37.591664,126.966042,37.603943",
+    "fetched": "2026-12-11",
+    "sha256": "e6d24b314fcca455e0bfd1131af1868a428b9887da5ada060150dfadd223f1e4"
    },
    "-15_-4": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.950620,37.583015,126.966045,37.595294",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950620,37.583015,126.966045,37.595294",
     "fetched": "2026-12-11",
-    "sha256": "05effb2ed6b905c443effb90df26d3eba52a7b818e060a0f38f7089fc3248a65"
+    "sha256": "1210e92a886988647930c58d57ad486c48b4c8e6bf99d70f6b1cce00da987ffb"
    },
    "-15_-3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.950626,37.574365,126.966049,37.586644",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950626,37.574365,126.966049,37.586644",
     "fetched": "2026-12-11",
     "sha256": "c2c8c0dac97dbf5ebfb77f7fab0093eba6d773658c8067440d8eafdbb40f9bb6"
    },
    "-15_-2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.950632,37.565716,126.966053,37.577995",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950632,37.565716,126.966053,37.577995",
     "fetched": "2026-12-11",
     "sha256": "4fcd02718f70dff0e76473209b166e7d6fbfe08c9105f024d713bd6bb4cd3692"
    },
    "-15_-1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.950637,37.557066,126.966057,37.569345",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950637,37.557066,126.966057,37.569345",
     "fetched": "2026-12-11",
     "sha256": "1ee311b63c4b5ea5a1adc51f6df6d10addc7713b17623d713aba1217cdb0073b"
    },
    "-15_0": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.950643,37.548416,126.966061,37.560695",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950643,37.548416,126.966061,37.560695",
     "fetched": "2026-12-11",
     "sha256": "fef3b3e51c02f35d7f86f3262acba9cdc2082a18a394000b52f25313549073db"
    },
    "-15_1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.950649,37.539767,126.966065,37.552046",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950649,37.539767,126.966065,37.552046",
     "fetched": "2026-12-11",
     "sha256": "9d0fedbd7236f7cbcde7d2dce44a79d5a9539b1d2de030c9fe290cd25d2a0185"
    },
    "-15_2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.950654,37.531117,126.966069,37.543396",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950654,37.531117,126.966069,37.543396",
     "fetched": "2026-12-11",
     "sha256": "44385db4b4a11ad44aa722df2683ea41a44f3f33c15b840a1d7bc8e090a64dea"
    },
    "-15_3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.950660,37.522468,126.966073,37.534747",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950660,37.522468,126.966073,37.534747",
     "fetched": "2026-12-11",
-    "sha256": "ad9dee8380e921fdfbe836c7d73f29124082da3a4e5ee5f3a8d6dd810e40e96d"
+    "sha256": "d6a9b32930cec7be368c930b13b3d22f9eba068ee0b2231847068fb7b3388b9e"
+   },
+   "-14_-6": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961482,37.600318,126.976909,37.612595",
+    "fetched": "2026-12-11",
+    "sha256": "ee5e12a8a960830a4cf53445df4fab1017ddc00d0da597384f8095928e3850c0"
+   },
+   "-14_-5": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961486,37.591668,126.976911,37.603946",
+    "fetched": "2026-12-11",
+    "sha256": "720021a4a2b8cae36135a47945f570bedd707a981ccd6cc2171038a9993108c7"
    },
    "-14_-4": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.961491,37.583019,126.976914,37.595296",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961491,37.583019,126.976914,37.595296",
     "fetched": "2026-12-11",
-    "sha256": "3d3f8b7af58981a9f13efb3fc9aa27af37cbfff230fd133055237bf3544543b8"
+    "sha256": "736622f465a02dbd9131c52ed52bd5606cc8425a58a7d649309450a7e24d5b82"
    },
    "-14_-3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.961495,37.574369,126.976917,37.586647",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961495,37.574369,126.976917,37.586647",
     "fetched": "2026-12-11",
-    "sha256": "0605bef4f0da4366fa2f630d6589982d24c08ed55db4ab23edbe555ae4b65baf"
+    "sha256": "be0ba2323cd2b0b1b426e918260c783d2d79874f3eca6e55ba8e2ca50c4ba288"
    },
    "-14_-2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.961499,37.565720,126.976919,37.577997",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961499,37.565720,126.976919,37.577997",
     "fetched": "2026-12-11",
-    "sha256": "d094b257799922dad04bfbd963c8b573f0db177985c72d744561dd5384efd667"
+    "sha256": "1758e37bf21c63449f5584db2071d8eb795ab323060359111b499b33d282c535"
    },
    "-14_-1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.961504,37.557070,126.976922,37.569348",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961504,37.557070,126.976922,37.569348",
     "fetched": "2026-12-11",
-    "sha256": "5839b03d9e82a406b7eaab91aff334afd353afb8097e0c5008927e42ade1a100"
+    "sha256": "5b25f57175da1c0e7fb0c5683bc7d8f3361fb99690214adb60c8b8262dfbbbbb"
    },
    "-14_0": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.961508,37.548421,126.976925,37.560698",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961508,37.548421,126.976925,37.560698",
     "fetched": "2026-12-11",
     "sha256": "9c46390950772fd32602c1e3751e488973aec45c85dab16acba7ec0bd39890d7"
    },
    "-14_1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.961513,37.539771,126.976927,37.552049",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961513,37.539771,126.976927,37.552049",
     "fetched": "2026-12-11",
     "sha256": "ba9443df70a8572651d9be9763d06e97985bf7ac4989e0a0e7b123b3de79023d"
    },
    "-14_2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.961517,37.531121,126.976930,37.543399",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961517,37.531121,126.976930,37.543399",
     "fetched": "2026-12-11",
     "sha256": "996d58a56935c8e6c522312831adf9f989ca23f5eafe44b14258e4307cee8652"
    },
    "-14_3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.961522,37.522472,126.976933,37.534749",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961522,37.522472,126.976933,37.534749",
     "fetched": "2026-12-11",
-    "sha256": "511d5a695e9e7f871db7615efdf2fedbe03060842913138c848c66d4aa692183"
+    "sha256": "39f076e5443441b6c9ada80899948a0c81c342bf82dd2240020c5030d04044de"
+   },
+   "-13_-6": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972355,37.600321,126.987780,37.612597",
+    "fetched": "2026-12-11",
+    "sha256": "fdcb1a15e44bab60d58acfc66904d3c1dbde0158f24bb6720a1f3e82157da270"
+   },
+   "-13_-5": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972358,37.591671,126.987781,37.603947",
+    "fetched": "2026-12-11",
+    "sha256": "653a533e39ecd5155ad92927b3295d816021fff45cb4c9af6fb922af5ef07978"
    },
    "-13_-4": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.972361,37.583022,126.987783,37.595298",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972361,37.583022,126.987783,37.595298",
     "fetched": "2026-12-11",
-    "sha256": "7050624d898cc5694def1dcf471630140ce1b25b038262aa774ccd57d96cb799"
+    "sha256": "275fb9bd314473d0cbb5a0d4142599a83bc40cd4f0938d440032c6d8de7373b0"
    },
    "-13_-3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.972364,37.574372,126.987784,37.586648",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972364,37.574372,126.987784,37.586648",
     "fetched": "2026-12-11",
-    "sha256": "6d6757a7438c10751767181825c567527c754011553cecb6dfa868d0e20fc39c"
+    "sha256": "11a978c2f226b4eb66e0fc4c8ecd78a720096d3f0ebc1a1688bb667fc4729478"
    },
    "-13_-2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.972367,37.565723,126.987786,37.577999",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972367,37.565723,126.987786,37.577999",
     "fetched": "2026-12-11",
-    "sha256": "df7b29ea64d474344fa716e90492a5c7a1c561f8eab242a6654275081c48b7f7"
+    "sha256": "3301787b55227fce01374108a40f5326f2a1f0bbcd3854dddc2cd0358e6746e3"
    },
    "-13_-1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.972371,37.557073,126.987787,37.569349",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972371,37.557073,126.987787,37.569349",
     "fetched": "2026-12-11",
-    "sha256": "affdab6a1c12626f98f353b8da966ad9a245db7488e3c01888407907b7cb5d1d"
+    "sha256": "fecad55001ea7ea99f9e90474163654440ca1f0780ad3f3f0b644e09b16e6d50"
    },
    "-13_0": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.972374,37.548424,126.987788,37.560700",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972374,37.548424,126.987788,37.560700",
     "fetched": "2026-12-11",
     "sha256": "48397013c22e6dfc43d6d0661f6d54ed577d88dff40e8aa861ad147776f21925"
    },
    "-13_1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.972377,37.539774,126.987790,37.552050",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972377,37.539774,126.987790,37.552050",
     "fetched": "2026-12-11",
     "sha256": "f92800276d750833424120403972fab55e8f17d2851e6a640f60216e97a0dfe1"
    },
    "-13_2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.972380,37.531124,126.987791,37.543401",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972380,37.531124,126.987791,37.543401",
     "fetched": "2026-12-11",
     "sha256": "b6f1a4d23ea7ac3d9b28a1d82105d7c5ffad80f6ac599de8dcfd9663a9f33c2c"
    },
    "-13_3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.972383,37.522475,126.987793,37.534751",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972383,37.522475,126.987793,37.534751",
     "fetched": "2026-12-11",
-    "sha256": "ed78e4705c634c251f4ed5fac3d9397127da1a3fdba7604eee0b6aee41b4bb5c"
+    "sha256": "f4805eddcf56fea672d69a837beefbc57ec887df379febcfb325e25d03088807"
+   },
+   "-12_-6": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983228,37.600323,126.998651,37.612598",
+    "fetched": "2026-12-11",
+    "sha256": "0b3edcd12af0388a357be642e996dc45d5e2d8ece4023a232d6449314ceefd98"
+   },
+   "-12_-5": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983229,37.591673,126.998651,37.603948",
+    "fetched": "2026-12-11",
+    "sha256": "666a3f70e0e9c46962f30b633fb0da173829fba63271445cc9a306fd14546a06"
    },
    "-12_-4": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.983231,37.583024,126.998651,37.595299",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983231,37.583024,126.998651,37.595299",
     "fetched": "2026-12-11",
-    "sha256": "2b6ce98a3a0eb249ca2425608384694edf6ff9250a09674a8a2563ea3522af2a"
+    "sha256": "0a9be2b60daff7d93c24ba0fbcd7da1b0566c5c0e37f6f8c91b1d45422aaead7"
    },
    "-12_-3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.983233,37.574374,126.998652,37.586649",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983233,37.574374,126.998652,37.586649",
     "fetched": "2026-12-11",
-    "sha256": "119f7fb9b7857a71a89d306ec23711726461a75b2dab79e5c77f6609f0fd3565"
+    "sha256": "996c072bb7e04577bee66acd1302036f72ca816bdc8f223c7b4672ae9ef074c9"
    },
    "-12_-2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.983235,37.565725,126.998652,37.577999",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983235,37.565725,126.998652,37.577999",
     "fetched": "2026-12-11",
-    "sha256": "074fc20539965a999a2ded22974c9b09ed37ef03ecbbf529bdb131cfb8f835fa"
+    "sha256": "3822c7717c5630d158b239c38b580b55ea4439560b66e3f967be80331f902f4c"
    },
    "-12_-1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.983237,37.557075,126.998652,37.569350",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983237,37.557075,126.998652,37.569350",
     "fetched": "2026-12-11",
-    "sha256": "533d12956bc02b59d57be72014346962ecdedf2378ff0e825234c4c77cb9fa55"
+    "sha256": "67ce62bb0a8bec9f1ff0eab9da0a703c5ee8ebba36260d8b0092ead0440664f4"
    },
    "-12_0": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.983239,37.548426,126.998652,37.560700",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983239,37.548426,126.998652,37.560700",
     "fetched": "2026-12-11",
-    "sha256": "aa9c1550ced00d763db67112407d2a075c0723a602666856abb955697a729162"
+    "sha256": "acd14581e5e24aa345f45705681ee4438bf89bda7510d5f7d32b3f2f0b5c7189"
    },
    "-12_1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.983241,37.539776,126.998652,37.552051",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983241,37.539776,126.998652,37.552051",
     "fetched": "2026-12-11",
     "sha256": "65040cb478e5645cdd4c9116cb8fde4aa1919489b5d18ae83ed300d348a43923"
    },
    "-12_2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.983243,37.531126,126.998652,37.543401",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983243,37.531126,126.998652,37.543401",
     "fetched": "2026-12-11",
     "sha256": "de00efd672c5d7f2e66aef8df44c8816b46a45686f229089d9fbb5ff076bc3b6"
    },
    "-12_3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.983245,37.522477,126.998653,37.534752",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983245,37.522477,126.998653,37.534752",
     "fetched": "2026-12-11",
-    "sha256": "07ddba31d847e1f9291845530c38531d218a8c439026210acf7bdd5e630c0676"
+    "sha256": "07c49b37ee128f5a81f983c889014dd133469c8542634cf06d462336bf86ea54"
+   },
+   "-11_-6": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994100,37.600324,127.009524,37.612597",
+    "fetched": "2026-12-11",
+    "sha256": "5abeacff8943d8fb68bb6f02eee233c8dc8c60cbae4674c7180c9a0810a8d446"
+   },
+   "-11_-5": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994101,37.591674,127.009523,37.603948",
+    "fetched": "2026-12-11",
+    "sha256": "7a67954b99b8fb088b3732be426b13e86791125477437deaf97e808df11e0dc6"
    },
    "-11_-4": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.994102,37.583025,127.009522,37.595298",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994102,37.583025,127.009522,37.595298",
     "fetched": "2026-12-11",
-    "sha256": "970f662d6c374d5acfc7478e9ddba83b528808f3a980ffdb7d279fb433a7a637"
+    "sha256": "93eb04e4580e3bba6bd65e022ad74cac9beaa1bd7589e46ec5dbddb81fd21beb"
    },
    "-11_-3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.994103,37.574375,127.009521,37.586649",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994103,37.574375,127.009521,37.586649",
     "fetched": "2026-12-11",
-    "sha256": "da63353675082abcc57e04c614cbceae3444be67197f637e15ac368164c24a45"
+    "sha256": "b68953afbf615dcab76a602d8b1503f60fb1980fb68573a011d1128a61b00640"
    },
    "-11_-2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.994103,37.565726,127.009519,37.577999",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994103,37.565726,127.009519,37.577999",
     "fetched": "2026-12-11",
     "sha256": "29976526db510a4f1b103ce65b126bde217739879c688a415850f2c5eb4d5a43"
    },
    "-11_-1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.994104,37.557076,127.009518,37.569350",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994104,37.557076,127.009518,37.569350",
     "fetched": "2026-12-11",
-    "sha256": "2a8f3b9d55d6595b3bd4933b35ba51cd300048b1c4406130298f69662d87e1e9"
+    "sha256": "c5a340153b94e65f1bd837f13a9e84f013d17794e25ceb3e259386f4b4675870"
    },
    "-11_0": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.994105,37.548426,127.009517,37.560700",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994105,37.548426,127.009517,37.560700",
     "fetched": "2026-12-11",
-    "sha256": "87b37f14904924675ebe5c83c100c6c4f94e7c02f77e11093c816ce5372b28d9"
+    "sha256": "764672ba3c973c6e45829b3b64148c3e7f0ba32d9215edde105f360974c8b0f8"
    },
    "-11_1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.994105,37.539777,127.009516,37.552051",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994105,37.539777,127.009516,37.552051",
     "fetched": "2026-12-11",
     "sha256": "43bff8e71f8710df6fa7672254f897fee762368a4b9265adb44bf267fce47fd8"
    },
    "-11_2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.994106,37.531127,127.009515,37.543401",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994106,37.531127,127.009515,37.543401",
     "fetched": "2026-12-11",
     "sha256": "470b19172532e10be32489359f242a4d3af0ab8dfd93949eb593ce75c99415f9"
    },
    "-11_3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=126.994107,37.522478,127.009514,37.534751",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994107,37.522478,127.009514,37.534751",
     "fetched": "2026-12-11",
-    "sha256": "a3b9672d716352c379024da7408c484e007a339be0188c4c4f72560a3d918ec7"
+    "sha256": "bd400fe9fbb57e466f299f8665350784bb3e48c799c884aa73656dddda2605f5"
+   },
+   "-10_-6": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004973,37.600322,127.020397,37.612597",
+    "fetched": "2026-12-11",
+    "sha256": "234a3dc75e8fc49c61b75596ed7b1751ffa3f1b286d5363ba1686de5f604217c"
+   },
+   "-10_-5": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004972,37.591673,127.020394,37.603948",
+    "fetched": "2026-12-11",
+    "sha256": "85a43efb45ae2818cb5cb063e9ed05b70c7e9796bbd87ef366c06312b31f4fd9"
    },
    "-10_-4": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.004971,37.583023,127.020392,37.595298",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004971,37.583023,127.020392,37.595298",
     "fetched": "2026-12-11",
-    "sha256": "5a65ea7910604f06ef6f49159006d80fd9ba4c556dbe6b33f727165e9d569b2d"
+    "sha256": "f6e49632cab9d38566d28964a7da70e4f591631a9c6500a1a524fcefbfb21163"
    },
    "-10_-3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.004971,37.574374,127.020390,37.586649",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004971,37.574374,127.020390,37.586649",
     "fetched": "2026-12-11",
     "sha256": "e23484721e2b33c41a06326bd58e23d2f612ea56ff3b0cdbbed459b2c63f9abe"
    },
    "-10_-2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.004970,37.565724,127.020387,37.577999",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004970,37.565724,127.020387,37.577999",
     "fetched": "2026-12-11",
     "sha256": "33b8aa8c7c24615a681dbabbad4dfbbb38b07e608579df877011ca44aab12b17"
    },
    "-10_-1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.004970,37.557075,127.020385,37.569350",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004970,37.557075,127.020385,37.569350",
     "fetched": "2026-12-11",
     "sha256": "964ac7dd3409a427e06521f30302a2dee878ee70abd73a65d3b9b49df78de56c"
    },
    "-10_0": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.004969,37.548425,127.020383,37.560700",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004969,37.548425,127.020383,37.560700",
     "fetched": "2026-12-11",
     "sha256": "2ba6d8996d7c4f0ab09be6396f9e1c00a883221404b3d6bac64e02ee09d81add"
    },
    "-10_1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.004969,37.539775,127.020380,37.552051",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004969,37.539775,127.020380,37.552051",
     "fetched": "2026-12-11",
     "sha256": "31bd421b813d271ae6f71d6b8e08809a6a8141bec9ed6ef540ed4c59921b7419"
    },
    "-10_2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.004968,37.531126,127.020378,37.543401",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004968,37.531126,127.020378,37.543401",
     "fetched": "2026-12-11",
     "sha256": "d70c315f2716fb27727eabb646f264c235010559eb56a298f787f90015bc55fe"
    },
    "-10_3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.004967,37.522476,127.020376,37.534751",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004967,37.522476,127.020376,37.534751",
     "fetched": "2026-12-11",
-    "sha256": "7b5bb59030f653a5f627650ff51aa1e2b44854cc26011e357899227de153297f"
+    "sha256": "ff90c502d46a276568ef9b11778544e27e3a6db413ae03122feee1a97776ea33"
+   },
+   "-9_-6": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015844,37.600320,127.031270,37.612596",
+    "fetched": "2026-12-11",
+    "sha256": "4babc51c8613609b5e5cb1e81144869ab5f23306cac2f209ccb445565bf4a84b"
+   },
+   "-9_-5": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015842,37.591670,127.031266,37.603947",
+    "fetched": "2026-12-11",
+    "sha256": "7e8648f39d1ecccd0f52d505dbb19385b0de43d328f71f8f07c98e0414e41664"
    },
    "-9_-4": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.015840,37.583021,127.031262,37.595297",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015840,37.583021,127.031262,37.595297",
     "fetched": "2026-12-11",
-    "sha256": "0652e47f029c1d4dba1ed68e0b506628cc54e9e7e8621d99c48a903d6b79eb8c"
+    "sha256": "819abed3637e3fbfd29d195dec98a24e9cc1a8084a0200a157be3fe89d7e8831"
    },
    "-9_-3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.015838,37.574371,127.031259,37.586648",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015838,37.574371,127.031259,37.586648",
     "fetched": "2026-12-11",
     "sha256": "58abce005288507bfcc26874ff6c87e54d4aff4adf6774a2935e7bee21646186"
    },
    "-9_-2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.015836,37.565722,127.031255,37.577998",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015836,37.565722,127.031255,37.577998",
     "fetched": "2026-12-11",
     "sha256": "774299787c4d47dc138036e01d3f5eb2cf2bffce3fb67c9dbbd61641aea4ed4b"
    },
    "-9_-1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.015835,37.557072,127.031252,37.569349",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015835,37.557072,127.031252,37.569349",
     "fetched": "2026-12-11",
     "sha256": "feb6eb2b35580638cc7a701a3e0965806f51cc4567eed4c74e33e2ba24e47943"
    },
    "-9_0": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.015833,37.548423,127.031248,37.560699",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015833,37.548423,127.031248,37.560699",
     "fetched": "2026-12-11",
     "sha256": "a2b0afd584df3eae331ddc11c81d4a32a2975e353e4030cad0d9365381cfed6b"
    },
    "-9_1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.015831,37.539773,127.031244,37.552050",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015831,37.539773,127.031244,37.552050",
     "fetched": "2026-12-11",
     "sha256": "bd828cab79e7bb72bd022d7c01c7c9a5b3ba6dd9ba7eb9cd574d688224a2e792"
    },
    "-9_2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.015829,37.531123,127.031241,37.543400",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015829,37.531123,127.031241,37.543400",
     "fetched": "2026-12-11",
     "sha256": "96f52397d19f4cf6e5db8bf7440888494147677fe71429a3e877a21b14a31428"
    },
    "-9_3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.015827,37.522474,127.031237,37.534751",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015827,37.522474,127.031237,37.534751",
     "fetched": "2026-12-11",
-    "sha256": "bd4d1c2070e9f4c2b1369a9d21b302fc197259bfc88175df2e36011a35116abb"
+    "sha256": "74dabf2ea9ef976714d5b9bdc5a6f0d770c08142fe9af5d1252eeed47500780b"
+   },
+   "-8_-6": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026715,37.600317,127.042143,37.612595",
+    "fetched": "2026-12-11",
+    "sha256": "0920805ced94cd5a934e3fc39de8167579196fa35373efc7224b6b1236e68582"
+   },
+   "-8_-5": {
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026712,37.591667,127.042138,37.603945",
+    "fetched": "2026-12-11",
+    "sha256": "62f53ae97a10b44f13f1d4113927f3e1c49d9dc0f4171955ee57d01fbbc858df"
    },
    "-8_-4": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.026709,37.583018,127.042133,37.595295",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026709,37.583018,127.042133,37.595295",
     "fetched": "2026-12-11",
-    "sha256": "d6b8912c79cb2d94307fbfc61fdf7ed4692f1613f5e8f31a51839285ff860f0c"
+    "sha256": "51a5d227467a56f33f50413d07cfaab2c678dd0618d7600f2ebecb3b1237ac8f"
    },
    "-8_-3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.026706,37.574368,127.042128,37.586646",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026706,37.574368,127.042128,37.586646",
     "fetched": "2026-12-11",
-    "sha256": "fbe4e1c0556c0b70e46d277104a13082a9acb81ee916a9a9f691175e00906a7f"
+    "sha256": "9645c38eab7bee8e681e75027a6c7a1dc5238b83bff3ad1deb6a0879bf32a48a"
    },
    "-8_-2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.026703,37.565718,127.042123,37.577996",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026703,37.565718,127.042123,37.577996",
     "fetched": "2026-12-11",
     "sha256": "de27ca9ac57f4145eb4789eb79925ff38cdf1bbc5500d6fe8932e028ad859dc1"
    },
    "-8_-1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.026699,37.557069,127.042118,37.569347",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026699,37.557069,127.042118,37.569347",
     "fetched": "2026-12-11",
-    "sha256": "f1af6ce1473a63f876937d7779bcff2bc3092a178cbfcfb1e913f6a942dc8682"
+    "sha256": "b614dead45477551d63805e35cbaeb510aff4987eed679c5336a58b1c200f4b9"
    },
    "-8_0": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.026696,37.548419,127.042113,37.560697",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026696,37.548419,127.042113,37.560697",
     "fetched": "2026-12-11",
-    "sha256": "70245faf2f96b62fdc8617165af43488befe3e4f313ddfecefc6463980c553b7"
+    "sha256": "1681fd0fdc61c2d9263dc6a818fd8a6dbf354121edc052be40b083dd563bbca6"
    },
    "-8_1": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.026693,37.539770,127.042109,37.552048",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026693,37.539770,127.042109,37.552048",
     "fetched": "2026-12-11",
-    "sha256": "de5f97b671589fd37cd745864854c2aba97236c98a1e9da35389ac6e2c04319c"
+    "sha256": "a2a3750f5ea17b4baedc55b82fe051534179028c3f63685a03495952c9569e89"
    },
    "-8_2": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.026690,37.531120,127.042104,37.543398",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026690,37.531120,127.042104,37.543398",
     "fetched": "2026-12-11",
     "sha256": "ddded0e76a4aad74cc6fa29cea4f2d45be0b84c4d749f068fc86deb1c1943a95"
    },
    "-8_3": {
-    "download": "geofabrik:south-korea-261211.osm.pbf#bbox=127.026687,37.522470,127.042099,37.534749",
+    "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026687,37.522470,127.042099,37.534749",
     "fetched": "2026-12-11",
-    "sha256": "4af1c256bc6503c70d7ee1944e4746786832760bcbefc90cb86031c664791783"
+    "sha256": "d28cf73c72cc333e2607059831d4d75295475a0437f853227a9a2803211694d0"
    }
   },
   "commands": [
