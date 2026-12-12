@@ -67,21 +67,31 @@ try {
     vp.loaded = await page.evaluate(async o => { window.dusk = await import(o + '/dusk-probe.js'); return window.dusk.loadDusk(o + '/dusk'); }, origin);
     result.budget ??= await page.evaluate(() => window.dusk.budget());
     const caption = () => page.evaluate(() => document.querySelector('.render-measure')?.textContent ?? '');
-    for (const [name, kind, ms] of [['none', null, 0], ['airship', 'airship', airshipMs], ['transport', 'transport', transportMs]].filter(([name]) => !process.env.AD_CONDITIONS || process.env.AD_CONDITIONS.split(',').includes(name))) {
-      const run = await page.evaluate(async ([k, d]) => {
-        const flying = k ? window.dusk.fly(k, d) : null;
+    // 첫 판: 없음·비행선·수송기. 둘째 판(AD_PLAN=layouts): 수송기 경기장형 길과 비행선 판 배치 네 가지.
+    const plan = process.env.AD_PLAN === 'layouts'
+      ? [['transport', 'transport', transportMs], ...['full', 'ratio', 'pair', 'filler'].map(layout => ['airship-' + layout, 'airship', Number(process.env.AD_LAYOUT_MS ?? 34000), layout])]
+      : [['none', null, 0], ['airship', 'airship', airshipMs], ['transport', 'transport', transportMs]];
+    for (const [name, kind, ms, layout] of plan.filter(([name]) => !process.env.AD_CONDITIONS || process.env.AD_CONDITIONS.split(',').includes(name))) {
+      const running = page.evaluate(async ([k, d, l]) => {
+        const flying = k ? window.dusk.fly(k, d, { layout: l }) : null;
         // 기체가 화면을 지나는 동안의 프레임을 잡도록 첫 지나감 무렵부터 잰다.
         if (k) await new Promise(r => setTimeout(r, 4000));
         const measured = await window.dusk.frames(600, { viewEvery: Infinity });
         return { measured, exposure: flying ? await flying : null };
-      }, [kind, ms]);
+      }, [kind, ms, layout]);
+      // 둘째 판은 매체가 화면 가운데쯤일 때 한 장씩 남긴다.
+      if (process.env.AD_PLAN === 'layouts' && label === 'overlook') {
+        await page.waitForTimeout(kind === 'airship' ? 9000 : 9500);
+        await page.screenshot({ path: join(output, `dusk-${name}.png`) });
+      }
+      const run = await running;
       run.caption = await caption();
       vp.runs.push({ name, ...run });
       const passes = run.exposure?.passes ?? [];
       console.log(label, name, 'p95', run.measured.p95.toFixed(1), run.caption.split('·').slice(-3).join('·'),
         run.exposure ? `띄움 ${run.exposure.launched} 지나감 ${passes.length} 노출 ${passes.filter(p => p.impression !== null).length}` : '');
     }
-    if (label === 'overlook') {
+    if (label === 'overlook' && process.env.AD_PLAN !== 'layouts') {
       // 화면 한가운데를 지날 때 한 장씩: 비행선은 띄운 뒤 약 6초, 수송기 플래카드는 약 4초.
       for (const [kind, wait, file] of [['airship', 9000, 'dusk-airship.png'], ['transport', 7000, 'dusk-transport.png']]) {
         await page.evaluate(k => { window.dusk.fly(k, 20000); }, kind);
