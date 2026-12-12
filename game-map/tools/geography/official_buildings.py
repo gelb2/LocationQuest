@@ -14,8 +14,9 @@ from layers import base_at, polygons
 SOURCE = "gis_buildings"
 FLOOR = 3.2
 REACH = 6
-# Three buildings are modelled by hand from street views and keep their own outlines.
-MODELLED = ("osm/way/280058713", "osm/way/1574990981", "osm/way/750882342")
+# Three buildings of Gwangju are modelled by hand from street views and keep their own outlines, and so does the base of N서울타워
+# (OpenStreetMap relation 16474080), where the tower's model stands (src/world-real/street-buildings/namsan-tower.js).
+MODELLED = ("osm/way/280058713", "osm/way/1574990981", "osm/way/750882342", "osm/relation/16474080")
 ROLES = (("공동주택", "apartments"), ("교육", "school"), ("의료", "hospital"), ("판매", "retail"), ("근린", "retail"),
          ("업무", "commercial"), ("공장", "industrial"), ("단독주택", "house"))
 

@@ -54,8 +54,8 @@ function routes(ctx) {
   });
 }
 
-/** The lit poster shows the river and the hills. */
-function poster(ctx) {
+/** The lit poster shows the river and the hills, and the name of the city. */
+const posterOf = place => ctx => {
   const sky = ctx.createLinearGradient(0, 0, 0, 500), box = boxes(ctx);
   for (const [at, color] of [[0, '#f7c98b'], [.42, '#f4e3c0'], [.55, '#9fc3c4']]) sky.addColorStop(at, color);
   ctx.fillStyle = sky;
@@ -71,8 +71,8 @@ function poster(ctx) {
   box(0, 340, 350, 160, '#4f8d94');
   for (let wave = 0; wave < 26; wave++) box(wave * 67 % 320, 350 + wave * 37 % 140, 20 + wave * 13 % 50, 3, '#cfe3dc88', 2);
   box(0, 438, 350, 62, '#f3efe2');
-  write(ctx, '경기도 광주시', [16, 440, 318, 58], '#254a43');
-}
+  write(ctx, place, [16, 440, 318, 58], '#254a43');
+};
 
 /** Raised dots and bars that can be felt underfoot. */
 const tactile = bars => ctx => {
@@ -92,8 +92,8 @@ const tactile = bars => ctx => {
 export const tactilePrints = sheet => ({ dots: sheet.add(128, 128, tactile(false)), bars: sheet.add(128, 128, tactile(true)) });
 
 /** Pictures every stop shares, and the name and number of each stop: a long band and an upright plate. */
-export function stopPrints(sheet, stops, bandOf) {
-  const shared = { screen: sheet.add(640, 300, screen), routes: sheet.add(350, 500, routes), poster: sheet.add(350, 500, poster) };
+export function stopPrints(sheet, stops, bandOf, place = '경기도 광주시') {
+  const shared = { screen: sheet.add(640, 300, screen), routes: sheet.add(350, 500, routes), poster: sheet.add(350, 500, posterOf(place)) };
   const names = stops.map(stop => ({ name: stop.name ?? '버스정류장', number: stop.number, ground: bandOf(stop) }));
   const bands = names.map(({ name, number, ground }) => sheet.add(900, 76, (ctx, width, height) => {
     ctx.fillStyle = ground;

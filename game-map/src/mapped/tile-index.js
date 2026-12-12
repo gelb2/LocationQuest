@@ -21,7 +21,7 @@ export function checkIndex(index) {
   if (index?.schemaVersion !== 1 || grid?.projection !== 'EPSG:5186' || !Number.isFinite(grid.size) || !Number.isFinite(grid.west) || !Number.isFinite(grid.north) ||
       !tiles || !regions) throw new Error('지도 조각 목록의 형식이 다릅니다.');
   for (const [id, entry] of Object.entries(tiles)) {
-    if (!/^\d+_\d+$/.test(id) || !Array.isArray(entry.center) || !Number.isFinite(entry.waterY) ||
+    if (!/^-?\d+_-?\d+$/.test(id) || !Array.isArray(entry.center) || !Number.isFinite(entry.waterY) ||
         Object.values(entry.layers ?? {}).some(([hash, bytes]) => !/^[a-f0-9]{64}$/.test(hash) || !Number.isInteger(bytes) || bytes > 3_000_000)) {
       throw new Error('지도 조각 목록의 조각 정보가 잘못됐습니다.');
     }
@@ -83,12 +83,14 @@ export function tileFrame(index, region) {
 
 /** The name of the neighbourhood under a scene point: a course region inside its frame, else the administrative dong, else ''. */
 export function areaNamer(areas, frame) {
-  const { cells, names, tiles } = areas, step = frame.size / cells;
+  // A name's number takes `digits` base-36 characters a square: one in Gwangju's file, two where a city has more than 36 names.
+  const { cells, names, tiles, digits = 1 } = areas, step = frame.size / cells;
   const cell = value => Math.min(cells - 1, Math.max(0, Math.floor(value / step)));
   return (x, z) => {
     const id = frame.at(x, z), row = tiles[id];
     if (!row) return '';
     const [mx, mz] = frame.middle(id);
-    return names[parseInt(row[cell(z - mz + frame.half) * cells + cell(x - mx + frame.half)], 36)] ?? '';
+    const at = (cell(z - mz + frame.half) * cells + cell(x - mx + frame.half)) * digits;
+    return names[parseInt(row.slice(at, at + digits), 36)] ?? '';
   };
 }

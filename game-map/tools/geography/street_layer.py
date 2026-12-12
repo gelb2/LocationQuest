@@ -142,6 +142,9 @@ def build_street(path, frame, elevation, water, river, mobility):
                 # Small fixtures stand on the drawn ground, so they carry no height.
                 feature = {"id": identity, "source": SOURCE, "point": feature["point"], "role": kind,
                            **({"toRoad": [round(value, 2) for value in feature["toRoad"]], "code": item["properties"].get("code")} if kind.endswith("sign") else {})}
+            if kind == "stop" and item["properties"].get("number"):
+                # A city's own stop list (Seoul's) gives the number its signs show.
+                feature["number"] = item["properties"]["number"]
             if kind == "alley_lamp":
                 feature["heightM"] = 4.6
             elif item["properties"].get("heightM"):

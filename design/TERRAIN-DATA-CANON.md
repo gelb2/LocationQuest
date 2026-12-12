@@ -29,6 +29,24 @@
 | 재질 12장 | Poly Haven · CC0 | CC0 | 1k JPG | [변환 기록](../game-map/atlas/surface-sources.json) | 저장소 `game-map/public/assets/surfaces/`(GPU 압축판 ETC2·BC1 KTX와 WebP) | 없음 | [재질 생성](../game-map/tools/build_surfaces.py). 압축 변환기는 [Basis Universal](https://github.com/BinomialLLC/basis_universal) v2.50(Apache-2.0)을 받은 원본(`v2_50.tar.gz`, SHA-256 `216e49e1f4213d4bfa4afaa07527e16bac28533dddd444197d3aa19230ac130c`)에서 빌드했다 |
 | 장소 사진 | 위키미디어 공용 · 국가유산청 · 광주시 누리집 | 각 사진의 조건 | — | — | 받지 않고 링크만 둔다 | 없음 | 모양을 확인하는 데만 쓴다. [자료값과 표현값](#자료값과-표현값) |
 
+### 서울 원천
+
+보관 위치는 `game-map/.terrain-cache/seoul/` 아래다. 판본·해시·이용 조건의 전체 기록은 cms의 서울 원천 기록에 있다. 남산 조각이 읽는 것은 [도시 원천 자르기](../game-map/tools/geography/collect_city.py)가 빌드 범위만 한 번 읽어 만든 줄 파일이다. [도시](#도시)
+
+| 자료 | 제공처 · 내려받는 곳 | 이용 조건 | 판본 | SHA-256 | 보관 위치 | 로그인 | 읽는 코드 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GIS건물통합정보 서울특별시 전체(AL_D010_11) | 국토교통부 · [V-World](https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18) | CC BY | 2026-12-09 | `.shp` `1e1522427dee` | `seoul/vworld/AL_D010_11_20261209/` | 필요. 조정자가 받았다 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py) |
+| 상가(상권)정보 서울 | 소상공인시장진흥공단 · [15083033](https://www.data.go.kr/data/15083033/fileData.do)의 서울 CSV | 이용허락범위 제한 없음 | 2026-09-30 | `c83b30e7a1d1` | `seoul/public-data/15083033.bin` | 없음 | [상가 추리기](../game-map/tools/geography/collect_shops.py) |
+| Copernicus GLO-30 DSM N37 E126 | Copernicus · ESA · AWS 공개 TIFF | Copernicus DEM GLO-30 Public | 2021 | `f530dd28308e` | `seoul/dem/` | 없음 | [조각 만들기](../game-map/tools/geography/build_tiles.py) · [먼 땅](../game-map/tools/geography/build_far_ground.py) |
+| 서울시 등고선·표고점 1:5,000 | 서울특별시 · 열린데이터광장 OA-22241 | 이용허락범위 제한 없음 | 2025-03-20 | `4fbe3c7e061b` | `seoul/seoul-open/OA-22241/서울시 등고선.zip` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py)(EPSG:5174를 바꿔 읽음) |
+| OpenStreetMap 서울 | Geofabrik 한국 추출본에서 자름 | ODbL 1.0 | 2026-12-11T21:21:20Z | 한국 `01e61622be8f` · 서울 `a3585c9dd8f5` | `seoul/osm/` | 없음 | [국가 추출본에서 자르기](../game-map/tools/geography/osm_tiles.py) |
+| 행정동 경계 서울 | vuski/admdongkor ver20261001 | CC BY 4.0 · 공공누리 제1유형 | ver20261001 | `843ece3a0b34` | `seoul/admin/` | 없음 | [동네 이름](../game-map/tools/geography/tile_areas.py) |
+| 서울 도보 네트워크 | 서울특별시 · OA-21208 | 이용허락범위 제한 없음 | 2026-12-12 내보내기 | `6d1a12508fd5` | `seoul/seoul-open/OA-21208/` | 없음 | 아직 읽지 않음 |
+| 서울 도시계획 도로·공간시설 면 | 서울특별시 · OA-21134 · OA-21129 | 이용허락범위 제한 없음 | 2026-09 | `f308443e39a2` · `d85d814efcfc` | `seoul/seoul-open/` | 없음 | 아직 읽지 않음 |
+| 서울 가로등·신호등 부착대·도로표지 | 서울특별시 · OA-22205 · OA-15546 · OA-15017 | 이용허락범위 제한 없음 | 2026-11-18 · — · 2025-04-17 | cms 기록 | `seoul/seoul-open/` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py). 신호등 부착대는 `X좌표`·`Y좌표`를 EPSG:5186으로 읽는다 |
+| 전국 버스정류장 서울 줄 | 국토교통부 · [15067528](https://www.data.go.kr/data/15067528/fileData.do) | 이용허락범위 제한 없음 | 2026-11-09 | cms 기록 | `seoul/public-data/15067528.bin` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py) |
+| 서울 횡단보도·교량·가로수 | 서울특별시 · OA-15554 · OA-11674 · OA-22904 | 이용허락범위 제한 없음 | 2021-08-09 · 2020-03-02 · 2026 | cms 기록 | `seoul/seoul-open/` | 없음 | 아직 읽지 않음 |
+
 ### 광주시 공간정보 파일
 
 파일 이름의 날짜가 판본이다. 2026-12-05에 [내려받기 도구](../game-map/tools/geography/get_public_data.py)로 다시 받은 23개와 교량·하천구역·자전거도로·가로수 4개의 SHA-256이 보관본과 같았다.
@@ -182,6 +200,17 @@ ESA WorldCover의 10m 토지 피복은 구역 전체의 숲 위치와 잔디·�
 - **동네 이름.** 빌드는 목록 옆에 `areas.json`을 둔다. 조각을 8×8칸(120m)으로 나눠 칸 가운데가 코스 구역의 틀(`geodata/regions.json`, 앞의 것이 먼저) 안이면 그 구역 이름, 광주시 행정동 16개의 경계 안이면 그 행정동, 어느 행정동에도 들지 않으면 빈 이름을 적는다. 경계는 원자료 폴더의 `admin/HangJeongDong_ver20261001.geojson`(통계청 SGIS 행정동 경계를 vuski/admdongkor가 가공한 2026-10-01 판)에서 시군구 코드 41610의 행을 읽는다. 광주시 경계(OpenStreetMap 관계 2409170, 430.12㎢)와 행정동 16개의 합(428.53㎢)은 2.93㎢와 1.34㎢씩 어긋나고 대부분 팔당호와 강가다. 칸마다 이름 번호 한 글자(0-9a-z)이고 광주시 전체 41.9KB다. 조각을 다시 만들지 않고 `--areas`로 다시 쓰며, 그때 경계 파일의 SHA-256을 [기록](../game-map/geodata/tiles.json)의 원자료에 더한다. 3D 지도의 위쪽 이름이 이것을 읽는다. [Python](../game-map/tools/geography/tile_areas.py) · [지도](../game-map/src/mapped/tile-index.js)
 - **만들기.** `build_tiles.py <원자료 폴더> --day <날짜> --output <새 폴더>`는 `regions.json`의 코스 구역과 그 둘레 800m에 닿는 조각을, `--all`은 광주시 경계에 닿는 모든 조각과 코스 조각을 만든다. 경계는 원자료 폴더의 `city-boundary.osm`(OpenStreetMap 관계 2409170을 길과 점까지 받은 것)에서 읽는다. 원자료 폴더의 `osm/<조각 ID>.osm.gz`가 조각의 OpenStreetMap 추출본이고 `--fetch`가 없는 것을 받는다. 옆의 `.url`에 받은 주소와 날짜를 적는다. 원자료 폴더는 팀 보관 도구가 지우는 리포트 폴더(`log-*`, `runs`) 밖에 둔다. 결과를 `game-map/public/tiles`로 옮긴 뒤 [기록](../game-map/geodata/tiles.json)에 원자료와 추출본의 해시를 남긴다.
 - **메모리.** 빌드는 다른 세션과 함께 쓰는 맥에서 합계 8GB를 넘지 않는다. 작업자는 기본 2개이고 조각 8개마다 새 프로세스로 바뀐다. 건물과 상가는 끝나는 자식 프로세스 하나가 조각별 파일로 나누고, 작업자는 자기 조각 파일만 읽는다. 조각을 끝내면 바로 디스크에 쓰고 부모는 고도 격자만 들고 있다. 작업자마다 1초마다 물리 메모리(phys_footprint)를 재서 3,000MB(`--limit`)를 넘으면 빌드를 멈춘다. 최근 1분 사이 스왑이 1GB 넘게 늘었거나 memory_pressure의 여유가 20% 밑이면 새 조각을 주지 않고 기다린다(시작 때와 비교하던 판은 2026-12-06 03:56에 스왑이 시작보다 2.7GB 늘어 있는 동안 새 조각을 주지 않고 멈춰 있었다). 대기를 시작하고 끝낼 때 이유와 기다린 시간을 로그에 쓴다. `LQ_PAUSE_WHILE=<파일>=<글자>`를 주면 그 파일이 그 글자를 담는 동안(팀 배포 잠금이 이 역할을 가리키는 동안)도 기다린다. 멈춘 빌드는 `--resume`으로 같은 출력 폴더에서 이어 간다. 조각마다 끝나면 고도 격자를 옆에 두었다가 빌드가 끝날 때 지운다. 압축 파일 안의 shapefile은 파일마다 Reader를 프로세스당 하나만 만든다. [압축 shapefile](../game-map/tools/geography/zipped.py) · [기록](../evidence/verification.md#조각-빌드의-메모리--2026-12-06)
+
+## 도시
+
+광주시와 서울시를 같은 코드로 만든다. 도시마다 다른 값은 [도시 설정](../game-map/geodata/cities.json) 한 파일에 있고, 빌드 도구는 `LQ_CITY=<gwangju|seoul>`(없으면 광주)로, 지도는 주소의 `city=`로 도시를 고른다. [Python](../game-map/tools/geography/city.py) · [지도](../game-map/src/mapped/city.js)
+
+- **격자.** 두 도시가 같은 전국 격자(위의 원점, 960m)를 쓴다. 서울 조각 번호는 음수가 된다(N서울타워 조각 `-12_0`). 같은 자리는 어느 도시에서 만들어도 같은 번호다. 조각 번호는 `^-?\d+_-?\d+$`이다.
+- **파일 자리.** 광주는 `game-map/public/tiles`·`game-map/public/far`·`game-map/public/data` 그대로이고 서울은 `game-map/public/cities/seoul/` 아래 같은 이름의 폴더다. 구역 목록·제작 기록도 서울은 `geodata/cities/seoul/`에 둔다. 서울 조각 레이어는 저장소에 `.json.gz`로만 둔다(압축이 더 큰 작은 레이어는 `.json`). 배포가 저장소의 `game-map/public`을 올리므로 8,400만 바이트가 1,730만 바이트가 된다. 지도는 `.gz`를 먼저 받는다. [압축](../game-map/tools/geography/pack_tiles.py)
+- **건물 번호.** `homeSigungu`가 없는 도시(서울, 25개 구가 번호를 다시 시작한다)는 모든 건물 번호 앞에 시군구 코드를 붙인다. 광주는 광주 밖 건물에만 붙인다.
+- **동네 이름.** `areaDigits`가 2인 도시(서울 행정동 427개)는 칸마다 이름 번호 두 글자를 쓰고 `areas.json`에 `"digits": 2`를 적는다. 광주는 한 글자 그대로다.
+- **빌드 입력.** 건물(`buildings.ndjson.gz`)과 상가(`shops.ndjson`)는 한 줄에 하나(NDJSON)다. 나누기 단계는 한 줄씩 읽어 조각별 파일에 256줄씩 덧붙인다. 광주의 전체 파일은 [변환 도구](../game-map/tools/geography/ndjson.py)로 같은 순서의 줄 파일로 바꾼다. 서울처럼 큰 원천은 [도시 원천 자르기](../game-map/tools/geography/collect_city.py)가 빌드 범위만 한 번 읽어 건물·상가·등고선·거리 시설 줄 파일을 만들고, 조각은 자기 범위만 읽는다. OpenStreetMap 조각 추출본은 [국가 추출본에서 자르기](../game-map/tools/geography/osm_tiles.py)로 만든다. 편집 API의 `map?bbox=`와 같은 내용(상자에 점이 든 길, 그 길의 모든 점, 그 길을 담은 관계, 지도가 쓰는 태그)이다.
+- **서울 원천.** 건물은 국토교통부 GIS건물통합정보 서울(AL_D010_11, 기준일 2026-12-09), 등고선은 서울 열린데이터광장 등고선(OA-22241, 1:5,000, EPSG:5174를 EPSG:5186으로 바꿔 읽음), 거리 시설은 가로등(OA-22205)·신호등 부착대(OA-15546)·도로표지(OA-15017)·전국 버스정류장의 서울 줄(15067528, 정류장 이름과 번호)이다. 광주시 공간정보의 도로면·횡단보도·하천구역·교량·가로수에 해당하는 서울 파일은 아직 읽지 않아 길과 물은 OpenStreetMap으로 그린다. 원천의 판본과 이용 조건은 cms의 서울 원천 기록에 있다.
 
 ## 먼 땅
 

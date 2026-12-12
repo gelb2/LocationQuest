@@ -1,4 +1,5 @@
-"""Bare ground from the city's contour lines. The Copernicus surface model only sets the water level."""
+"""Bare ground from the city's contour lines. The Copernicus surface model only sets the water level.
+A city without contour lines (Seoul) takes its ground from the surface model itself, with tree crowns and buildings taken off."""
 from gzip import open as gzip_open
 import json
 import math
@@ -7,17 +8,21 @@ from statistics import median
 import numpy as np
 import rasterio
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, grey_opening, map_coordinates
 from shapely.geometry import Point, shape
 
 from geometry import parts
 
 SPACING = 8  # metres between samples along a contour
+# The surface model of a city without contours. Display values (TERRAIN-DATA-CANON 자료값과 표현값), checked on Namsan:
+CROWN = 8  # metres the radar surface stands above the ground under woods (ESA WorldCover class 10)
+OPENING = 84  # metres: a building or a clump narrower than this is taken off the surface by a grey opening
 
 
 class Elevation:
-    def __init__(self, path, contours, frame, water, pitch, margin, level=None):
-        """`level` gives the city's level of wide water at a local point. With it heights are above sea level, as on every tile."""
+    def __init__(self, path, contours, frame, water, pitch, margin, level=None, cover=None):
+        """`level` gives the city's level of wide water at a local point. With it heights are above sea level, as on every tile.
+        Without `contours` the ground comes from the surface model at `path`, and `cover` (the land cover feature) tells woods."""
         self.frame = frame
         self.water = water
         self.level = level
@@ -29,7 +34,7 @@ class Elevation:
         self.rows = math.ceil((south + margin - self.z) / pitch) + 1
         if level:
             self.datum = 0
-            ground = self.contour_ground(contours)
+            ground = self.contour_ground(contours) if contours else self.surface_ground(path, cover)
             here = level(0, 0)
             self.waterY = round(here, 2) if not water.is_empty and here is not None else math.floor(min(ground)) - 1
             self.heights = [round(self.clear_surface(x, z, y), 2) for (x, z), y in zip(self.positions(), ground)]
@@ -68,14 +73,42 @@ class Elevation:
                     levels.append(item["properties"]["altitudeM"])
         for polygon in parts(self.water, "Polygon") if self.datum is not None else ():
             for x, z in polygon.exterior.segmentize(SPACING).coords:
-                points.append((x, z))
-                levels.append(self.level(x, z) if self.level else self.datum)
+                level = self.level(x, z) if self.level else self.datum
+                # Without a level of wide water (a city's first tiles on a hill) a pond's shore lies on the contours as they are.
+                if level is not None:
+                    points.append((x, z))
+                    levels.append(level)
         positions = np.array(list(self.positions()))
         values = LinearNDInterpolator(points, levels)(positions)
         missing = np.isnan(values)
         values[missing] = NearestNDInterpolator(points, levels)(positions[missing])
         # Straight facets between contours would show as terraces.
         return gaussian_filter(values.reshape(self.rows, self.cols), 18 / self.pitch, mode="nearest").ravel().tolist()
+
+    def surface_ground(self, path, cover):
+        """Ground from a Copernicus surface model: woods lowered by CROWN, then whatever stands narrower than OPENING taken off,
+        then smoothed as the contour ground is. Only the window of the model around the frame is read."""
+        import rasterio
+        from rasterio.windows import from_bounds
+        positions = np.array(list(self.positions()))
+        lon, lat = (np.array(values) for values in self.frame.to_wgs.transform(self.frame.east + positions[:, 0], self.frame.north - positions[:, 1]))
+        with rasterio.open(path) as dataset:
+            window = from_bounds(lon.min() - .002, lat.min() - .002, lon.max() + .002, lat.max() + .002, dataset.transform).round_offsets().round_lengths()
+            values = dataset.read(1, window=window).astype(np.float64)
+            col, row = ~dataset.window_transform(window) * (lon, lat)
+        surface = map_coordinates(values, [row - .5, col - .5], order=1, mode="nearest").reshape(self.rows, self.cols)
+        if cover:
+            with gzip_open(cover, "rt", encoding="utf-8") as stream:
+                found = json.load(stream)["features"][0]["properties"]
+            cells = np.frombuffer(found["cells"].encode(), np.uint8).reshape(found["rows"], found["cols"]) - ord("0")
+            c = np.clip(((lon - found["west"]) / found["step"]).astype(int), 0, found["cols"] - 1)
+            r = np.clip(((found["north"] - lat) / found["step"]).astype(int), 0, found["rows"] - 1)
+            # Digit 0 is class 10, tree cover.
+            woods = (cells[r, c] == 0).astype(np.float64).reshape(self.rows, self.cols)
+            surface -= CROWN * gaussian_filter(woods, 24 / self.pitch, mode="nearest")
+        size = max(1, round(OPENING / self.pitch)) | 1
+        opened = grey_opening(surface, size=(size, size), mode="nearest")
+        return gaussian_filter(opened, 18 / self.pitch, mode="nearest").ravel().tolist()
 
     def positions(self):
         for row in range(self.rows):
@@ -99,9 +132,13 @@ class Elevation:
     def clear_surface(self, x, z, height):
         if self.water.is_empty:
             return height
+        known = self.level(x, z) if self.level else 0
+        if known is None:
+            # A tile of a city whose built tiles hold no wide water: its ponds lie on the ground as it is.
+            return height
         distance = self.water.distance(Point(x, z))
         blend = min(1, distance / 15.6)
-        below = (self.level(x, z) if self.level else 0) - 0.55
+        below = known - 0.55
         return (below * (1-blend) + height*blend) if blend < 1 else height
 
     def ground_at(self, x, z):
