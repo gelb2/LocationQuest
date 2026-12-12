@@ -37,6 +37,13 @@ export function paintLine(batch, line, ground, width, dash) {
   }
 }
 
+/** A convex piece of painted mark (a direction arrow's shaft or head), laid on the ground facing up as paintLine's strokes do. */
+export function paintPiece(batch, points, ground) {
+  const area = points.reduce((sum, [x, z], i) => { const [u, w] = points[(i + 1) % points.length]; return sum + x * w - z * u; }, 0);
+  const ring = (area > 0 ? points : [...points].reverse()).map(([x, z]) => [x, ground(x, z) + paintLift, z]);
+  for (let i = 1; i + 1 < ring.length; i++) batch.triangle(ring[0], ring[i], ring[i + 1]);
+}
+
 /** Middle, lane and edge lines for one stretch between junctions, and the stop line before a crossing. */
 function markStretch({ white, yellow }, { path, widthM, stops }, ground) {
   const half = widthM / 2;
@@ -130,6 +137,9 @@ export function assembleRoadPaint(group, { mobility }, ground, mats) {
   for (const road of mobility.roads) {
     for (const stretch of road.middles ?? []) markStretch({ white, yellow }, stretch, ground);
     for (const { type, points } of road.markings ?? []) {
+      if (type === 'fill') { paintPiece(white, points, ground); continue; }
+      // Painted words come from road-text.js, which draws their letters.
+      if (type === 'text') continue;
       const [colour, width, dash] = lines[type] ?? lines.separator;
       paintLine(batches[colour], points, ground, width, dash);
     }

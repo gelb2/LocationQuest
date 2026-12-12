@@ -64,6 +64,8 @@
    "lanes": {"file": "seoul/seoul-open/OA-15537/A058_L_차선.zip", "member": "A058", "crs": "EPSG:5186",
     "islands": {"file": "seoul/seoul-open/OA-15533/A005_A(20250417).zip", "member": "A005", "crs": "EPSG:5186"}},
    "signs": {"file": "seoul/seoul-open/OA-15540/A064_P_안전표시_20260213.zip", "member": "A064", "crs": "EPSG:5186"},
+   "arrows": {"file": "seoul/seoul-open/OA-15536/A055_P_방향표시_20260910.zip", "member": "A055", "crs": "EPSG:5186"},
+   "words": {"file": "seoul/seoul-open/OA-15535/A054_P(노면표시).zip", "member": "A054", "crs": "EPSG:5186"},
    "streams": {"file": "seoul/national/15165046.bin", "member": "tb_riverlist", "crs": "EPSG:3857"},
    "areas": {
     "hump": {"file": "seoul/seoul-open/OA-15541/A067_A(험프20250417).zip", "member": "A067", "crs": "EPSG:5186"},

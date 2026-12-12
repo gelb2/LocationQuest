@@ -127,6 +127,16 @@ def build_street(path, frame, elevation, water, river, mobility, squares=()):
                 road = painted[roads_tree.nearest(line)]
                 road.setdefault("markings", []).append({"type": item["properties"]["paint"], "points": coordinates(line.coords)})
             continue
+        if kind == "road_text":
+            if geometry.geom_type == "LineString" and geometry.within(edge) and drawn:
+                road = painted[roads_tree.nearest(geometry)]
+                road.setdefault("markings", []).append({"type": "text", "text": item["properties"]["text"], "points": coordinates(geometry.coords)})
+            continue
+        if kind == "road_arrow":
+            if geometry.geom_type == "Polygon" and geometry.within(edge) and drawn:
+                road = painted[roads_tree.nearest(geometry)]
+                road.setdefault("markings", []).append({"type": "fill", "points": coordinates(geometry.exterior.coords[:-1])})
+            continue
         if kind == "right_of_way":
             kind, geometry, item = "sidewalk", geometry.intersection(near_roads).difference(carriageway), {**item, "properties": {**item["properties"], "code": FOOTWAY}}
             name = None

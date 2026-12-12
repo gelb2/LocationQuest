@@ -18,6 +18,7 @@ import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
+import { roadTexts } from './road-text.js';
 import { parkingSteps } from './parked-cars.js';
 import { terrainSteps } from './terrain-mesh.js';
 import { tileSkirt } from './tile-shapes.js';
@@ -467,6 +468,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.walls = data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path);
       },
       group => fixtureSteps(group, data, roadAt, taken),
+      group => roadTexts(group, data, roadAt),
       function* (group) {
         const traffic = yield* trafficSteps(group, data, roadHeight(data, roadAt));
         traffic.light(lampsOn);

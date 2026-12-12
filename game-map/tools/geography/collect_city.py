@@ -109,7 +109,9 @@ def inner_shapes(archive, member, crs, bbox, encoding="cp949"):
         packed = zipfile.ZipFile(io.BytesIO(outer.read(next(name for name in names if name.startswith(member) and name.endswith(".zip"))))) \
             if not any(name.lower().endswith(".shp") for name in names) else outer
         stem = next(name for name in packed.namelist() if name.lower().endswith(".shp") and member in name)[:-4]
-        reader = shapefile.Reader(**{part: io.BytesIO(packed.read(stem + "." + part)) for part in ("shp", "shx", "dbf")}, encoding=encoding, encodingErrors="replace")
+        # One archive names its table A055_P.dbf.dbf.
+        member_of = lambda part: next(name for name in packed.namelist() if name.startswith(stem + ".") and name.lower().endswith("." + part))
+        reader = shapefile.Reader(**{part: io.BytesIO(packed.read(member_of(part))) for part in ("shp", "shx", "dbf")}, encoding=encoding, encodingErrors="replace")
         for row in reader.iterShapeRecords(bbox=area.bounds):
             if row.shape.shapeType == shapefile.NULL:
                 continue
@@ -194,6 +196,65 @@ def lanes(cache, entry, bbox):
                    "geometry": rounded(transform(from_grid, LineString(line.coords)))}
 
 
+# Direction arrows painted in the lanes (방향표시 A055), by the city's table definition (교통안전시설물 테이블 정의서(방향표시), 2022-11-15):
+# the arrows each code draws. The 금지 marks, 양보, 오르막경사 and the bicycle marks are not drawn.
+ARROWS = {"005": "L", "006": "R", "007": "S", "008": "SL", "009": "SR", "010": "U", "011": "LU", "013": "LR", "014": "SLR", "015": "SU", "020": "u"}
+
+
+def arrow_pieces(heads):
+    """An arrow 5 m long as convex pieces in its own metres (forward, left): a shaft 0.3 m wide and heads 0.9 m wide, 1.4 m long."""
+    shaft = lambda u0, u1, w=0: [(u0, w - .15), (u1, w - .15), (u1, w + .15), (u0, w + .15)]
+    arm = lambda u, side: [(u - .15, 0), (u - .15, side * 1.0), (u + .15, side * 1.0), (u + .15, 0)]
+    pieces = [shaft(-2.5, 1.1 if "S" in heads else .5)]
+    if "S" in heads:
+        pieces.append([(1.1, -.45), (2.5, 0), (1.1, .45)])
+    for letter, side in (("L", 1), ("R", -1)):
+        if letter in heads:
+            u = -.4 if "S" in heads else .35
+            pieces += [arm(u, side), [(u - .45, side * 1.0), (u, side * 2.3), (u + .45, side * 1.0)]]
+    for letter, side in (("U", 1), ("u", -1)):
+        if letter in heads:
+            top = 1.1 if "S" not in heads else -.2
+            if "S" not in heads:
+                pieces[0] = shaft(-2.5, top + .15)
+            pieces += [[(top - .15, 0), (top - .15, side * 1.3), (top + .15, side * 1.3), (top + .15, 0)], shaft(-.6, top + .15, side * 1.3),
+                       [(-.6, side * 1.3 - .45), (-2.0, side * 1.3), (-.6, side * 1.3 + .45)]]
+    return pieces
+
+
+def arrows(cache, entry, bbox):
+    """Direction arrows (방향표시 A055): DRN is the arrow's heading in degrees, anticlockwise from east (checked against the lanes)."""
+    import math
+    from shapely.geometry import Polygon
+    into = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform
+    for row, geometry, record in inner_shapes(cache / entry["file"], entry["member"], entry["crs"], bbox):
+        heads = ARROWS.get(record.get("A055_KND_C"))
+        if not heads or geometry.geom_type != "Point" or record.get("DRN") is None:
+            continue
+        x, y = into(geometry.x, geometry.y)
+        angle = math.radians(record["DRN"])
+        fx, fy, lx, ly = math.cos(angle), math.sin(angle), -math.sin(angle), math.cos(angle)
+        for index, piece in enumerate(arrow_pieces(heads)):
+            ring = [(x + u * fx + w * lx, y + u * fy + w * ly) for u, w in piece]
+            yield {"type": "Feature", "id": f"arrow/{row}-{index}", "properties": {"kind": "road_arrow"},
+                   "geometry": rounded(transform(from_grid, Polygon(ring)))}
+
+
+def words(cache, entry, bbox):
+    """Words painted in the lanes (노면 문자 A054, CTT): a line through the record's point along DRN (as the arrows read it), 3 m a letter."""
+    import math
+    from shapely.geometry import LineString
+    into = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform
+    for row, geometry, record in inner_shapes(cache / entry["file"], entry["member"], entry["crs"], bbox):
+        text = "".join((record.get("CTT") or "").split())
+        if not text or len(text) > 8 or geometry.geom_type != "Point" or record.get("DRN") is None:
+            continue
+        x, y = into(geometry.x, geometry.y)
+        angle, half = math.radians(record["DRN"]), len(text) * 1.5
+        line = LineString([(x - math.cos(angle) * half, y - math.sin(angle) * half), (x + math.cos(angle) * half, y + math.sin(angle) * half)])
+        yield {"type": "Feature", "id": f"word/{row}", "properties": {"kind": "road_text", "text": text}, "geometry": rounded(transform(from_grid, line))}
+
+
 def signs(cache, entry, bbox):
     """Road safety signs (교통 안전표지 A064): a plate on a post where the city records one."""
     for row, geometry, record in inner_shapes(cache / entry["file"], entry["member"], entry["crs"], bbox):
@@ -273,6 +334,40 @@ def osm_points(cache, entry, bbox):
                 yield "street", {"type": "Feature", "id": f"osm-{kind}/{item.id}", "properties": {"kind": kind}, "geometry": point}
 
 
+# OpenStreetMap barriers as the street layer's lines, where the city publishes no file of its fences, walls or guard rails.
+OSM_LINES = {"guard_rail": "fence", "fence": "fence", "wall": "garden_wall", "retaining_wall": "retaining_wall"}
+
+
+def osm_lines(cache, entry, bbox):
+    """Fences, walls, guard rails and retaining walls OpenStreetMap maps as ways, and its open-air car parks (amenity=parking drawn
+    as an area, not underground or in a building), inside the box."""
+    import osmium
+    from shapely.geometry import LineString
+    area = box(*bbox)
+    for item in osmium.FileProcessor(str(cache / entry), osmium.osm.NODE | osmium.osm.WAY).with_locations():
+        if not item.is_way():
+            continue
+        kind = OSM_LINES.get(item.tags.get("barrier"))
+        parking = item.tags.get("amenity") == "parking" and item.is_closed() and item.tags.get("parking", "surface") == "surface" and "building" not in item.tags
+        if not kind and not parking:
+            continue
+        try:
+            coords = [(node.lon, node.lat) for node in item.nodes]
+        except osmium.InvalidLocationError:
+            continue
+        if len(coords) < 2:
+            continue
+        if parking:
+            from shapely.geometry import Polygon
+            outline = make_valid(Polygon(coords))
+            if len(coords) > 3 and outline.intersects(area):
+                yield {"type": "Feature", "id": f"osm-parking/{item.id}", "properties": {"kind": "parking"}, "geometry": rounded(outline.intersection(area))}
+            continue
+        line = LineString(coords)
+        if line.intersects(area):
+            yield {"type": "Feature", "id": f"osm-{kind}/{item.id}", "properties": {"kind": kind}, "geometry": rounded(line.intersection(area))}
+
+
 def bridges(cache, entry, bbox):
     for row, geometry, record in inner_shapes(cache / entry["file"], entry["member"], entry["crs"], bbox):
         # The bridge numbers start again in each district: the row number names a deck once.
@@ -305,22 +400,28 @@ def main():
     parser.add_argument("raw", type=Path)
     parser.add_argument("--bbox", nargs=4, type=float, required=True)
     parser.add_argument("--cache", type=Path, default=PROJECT / ".terrain-cache")
+    parser.add_argument("--only", nargs="*", help="rewrite only these files of the raw folder (street.ndjson.gz, …)")
     args = parser.parse_args()
     spec, cache, raw = CITY["collect"], args.cache, args.raw
     raw.mkdir(parents=True, exist_ok=True)
     found = list(osm_points(cache, spec["osm"], args.bbox))
-    counts = {
-        "buildings.ndjson.gz": ndjson.write(raw / "buildings.ndjson.gz", buildings(cache / spec["buildings"], args.bbox)),
-        "shops.ndjson": ndjson.write(raw / "shops.ndjson", collect_shops.rows(cache / spec["shops"]["file"], spec["shops"]["province"], "", args.bbox)),
-        "contours.ndjson.gz": ndjson.write(raw / "contours.ndjson.gz", contours(cache / spec["contours"]["file"], spec["contours"]["crs"], spec["contours"]["field"], args.bbox)),
-        "street.ndjson.gz": ndjson.write(raw / "street.ndjson.gz", __import__("itertools").chain(
+    chain = __import__("itertools").chain
+    outputs = {
+        "buildings.ndjson.gz": lambda: buildings(cache / spec["buildings"], args.bbox),
+        "shops.ndjson": lambda: collect_shops.rows(cache / spec["shops"]["file"], spec["shops"]["province"], "", args.bbox),
+        "contours.ndjson.gz": lambda: contours(cache / spec["contours"]["file"], spec["contours"]["crs"], spec["contours"]["field"], args.bbox),
+        "street.ndjson.gz": lambda: chain(
             street(cache, spec["street"], args.bbox), areas(cache, spec["areas"], args.bbox), hydrants(cache, spec["hydrants"], args.bbox),
             walk_lamps(cache, spec["lamps"], args.bbox), (item for kind, item in found if kind == "street"),
-            lanes(cache, spec["lanes"], args.bbox), signs(cache, spec["signs"], args.bbox))),
-        "streams.ndjson.gz": ndjson.write(raw / "streams.ndjson.gz", streams(cache, spec["streams"], args.bbox)),
-        "trees.ndjson.gz": ndjson.write(raw / "trees.ndjson.gz", __import__("itertools").chain(trees(cache, spec["trees"], args.bbox), (item for kind, item in found if kind == "tree"))),
-        "bridges.ndjson.gz": ndjson.write(raw / "bridges.ndjson.gz", bridges(cache, spec["bridges"], args.bbox)),
+            lanes(cache, spec["lanes"], args.bbox), arrows(cache, spec["arrows"], args.bbox), words(cache, spec["words"], args.bbox), osm_lines(cache, spec["osm"], args.bbox), signs(cache, spec["signs"], args.bbox)),
+        "streams.ndjson.gz": lambda: streams(cache, spec["streams"], args.bbox),
+        "trees.ndjson.gz": lambda: chain(trees(cache, spec["trees"], args.bbox), (item for kind, item in found if kind == "tree")),
+        "bridges.ndjson.gz": lambda: bridges(cache, spec["bridges"], args.bbox),
     }
+    counts = {name: ndjson.write(raw / name, make()) for name, make in outputs.items() if not args.only or name in args.only}
+    if args.only and "buildings.ndjson.gz" not in args.only:
+        print(json.dumps(counts, ensure_ascii=False))
+        return
     counts["registered"] = registered(cache, spec["register"], raw)
     (raw / ADMIN).parent.mkdir(parents=True, exist_ok=True)
     if not (raw / ADMIN).exists():
