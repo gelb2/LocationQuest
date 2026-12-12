@@ -241,7 +241,7 @@ def arrows(cache, entry, bbox):
 
 
 def words(cache, entry, bbox):
-    """Words painted in the lanes (노면 문자 A054, CTT): a line through the record's point along DRN (as the arrows read it), 3 m a letter."""
+    """Words painted in the lanes (노면 문자 A054, CTT): a line through the record's point along DRN (as the arrows read it): the map reads its middle and its direction."""
     import math
     from shapely.geometry import LineString
     into = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform
