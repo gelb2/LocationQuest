@@ -833,3 +833,12 @@ CSP 좁히기(작업 4)는 하지 않았다. develop에 graphics의 소리 버�
 
 2026-12-13 사용자 승인. 배포의 전체 시험이 3D 지도 프레임만 재지 못하고 75로 끝나면 develop까지 병합하고 커밋을 `frames-pending`에 남긴다. 조정자가 맥이 조용할 때 `measure-pending-frames.sh`로 develop 최신 커밋을 잰다. 일회용 저장소 시험에서 75인 배포는 병합되고 시험한 커밋이 `frames-pending`에 남았으며 develop의 조상이었다. 다른 실패(1)는 develop 전에 멈췄다. 측정 기준은 그대로다. [프레임 측정 미룸](../INFRASTRUCTURE-MIGRATION-CANON.md#프레임-측정-미룸)
 - **측정 중지(frames-off).** 2026-12-13 사용자 지시("내가 말 할때까진 프레임 재지마", "앞으로 48시간동안 프레임 재지 말고 배포해")로 `.git/team/frames-off`가 있는 동안(기한 2026-12-15 00:50 KST) 전체 시험이 프레임 검사를 돌리지 않고 75로 끝난다. 배포는 커밋을 `frames-pending`에 남기고 develop까지 간다. 일회용 저장소 시험에서 frames-off 아래 배포가 이유와 함께 병합됐다.
+
+## 서울 장소와 개인 코스(남산 구역)
+
+2026-12-13. 서비스 방향(PAUSE-TODO-PLAN H절: 회원가입 없이 MCP 계정, 코스 동결·개인 코스만)이 서울에서 되는지 봤다. DB에 서울 장소가 없어 AI 도구가 서울을 찾지 못했다. 마이그레이션 없이 기존 등록 명령으로 넣는다.
+
+- **장소만 등록.** 등록 명령이 `"program": null`, `"course": null` 파일을 받아 장소만 공개하고 프로그램·코스를 만들지 않는다(1,000곳까지). 광주 코스 파일의 등록은 그대로다. 같은 광주 자료를 바꾸기 전·뒤 명령으로 넣은 앱에서 AI 도구 답·API 응답 74개가 같았다.
+- **남산 523곳.** cms의 남산 장소 후보(두 원천 대조, 5×5 조각)에서 공원 37, 박물관 35·공연장 21·미술관 16·도서관 6·문화센터 4·성곽 1·성문 1, 명소 16, 버스정류장 386곳을 `db/places/seoul/namsan.json`으로 만들었다(지역 `namsan`). 정류장 입구는 전국 정류장 목록의 모바일 단축번호다.
+- **흐름 시험.** 일회용 DB에서 523곳을 등록하고 다시 등록해도 그대로였다. 프로그램·코스 수는 늘지 않았다. `find_places(city=seoul)`이 `namsan` 523곳을, 공원 목록이 `city=seoul` 지도 링크를 줬다. 250m~1.5km씩 떨어진 공원 3곳으로 개인 코스를 만들고 참가했다. 위치 없이 미션을 수락했고, 진행 중 미션 읽기(`get_current_quest_brief`)가 같은 장소와 미션 주소를 돌려줬다. 광주의 `find_places(city=gwangju)` 답은 등록 전과 같았다. [시험](../verification/check_seoul_places.py)
+- **운영.** DB 변경이 없어 배포는 보류되지 않는다. 운영 DB에는 조정자가 `vercel env run -e production -- node scripts/register-area-course.mjs db/places/seoul <운영 계정 ID> --publish`로 넣는다.

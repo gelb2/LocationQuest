@@ -40,15 +40,17 @@ async function readAreas() {
   for (const file of files) {
     const area = JSON.parse(await readFile(file, 'utf8'));
     const require = (valid, what) => { if (!valid) throw new Error(file + ': ' + what); };
-    require(area.areaCode && area.program?.id && area.program.name && area.course?.runId && area.source?.provider && area.source.reuseScope && area.publishReason, '지역·프로그램·코스·출처·공개 사유를 확인하세요.');
-    require(area.places?.length >= 1 && area.places.length <= 50, '장소는 1~50곳이어야 합니다.');
-    require(!areas.some(other => other.course.runId === area.course.runId), '다른 파일과 코스 ID가 같습니다.');
-    require([undefined, false].includes(area.course.timeLimit), '제한 시간이 없는 코스는 "timeLimit": false로 적으세요.');
+    // A file with "course": null registers places only: courses are frozen and participants make personal ones (PAUSE-TODO-PLAN H).
+    const placesOnly = area.course === null && area.program === null
+    require(area.areaCode && (placesOnly || (area.program?.id && area.program.name && area.course?.runId)) && area.source?.provider && area.source.reuseScope && area.publishReason, '지역·프로그램·코스·출처·공개 사유를 확인하세요.');
+    require(area.places?.length >= 1 && area.places.length <= (placesOnly ? 1000 : 50), placesOnly ? '장소만 등록하는 파일은 1~1,000곳이어야 합니다.' : '장소는 1~50곳이어야 합니다.');
+    require(placesOnly || !areas.some(other => other.course?.runId === area.course.runId), '다른 파일과 코스 ID가 같습니다.');
+    require(placesOnly || [undefined, false].includes(area.course.timeLimit), '제한 시간이 없는 코스는 "timeLimit": false로 적으세요.');
     for (const place of area.places) {
       require(place.name && place.kind && place.entrance && place.address && recordOf(place), '장소의 이름·종류·입구·주소·원본 번호를 확인하세요.');
       require(place.latitude > 33 && place.latitude < 39 && place.longitude > 124 && place.longitude < 132, place.name + '의 좌표를 확인하세요.');
-      require(area.course.timeLimit === false ? place.durationSeconds === undefined
-        : Number.isInteger(place.durationSeconds) && place.durationSeconds >= 60 && place.durationSeconds <= 86400, place.name + '의 제한 시간을 확인하세요.');
+      require(placesOnly || (area.course.timeLimit === false ? place.durationSeconds === undefined
+        : Number.isInteger(place.durationSeconds) && place.durationSeconds >= 60 && place.durationSeconds <= 86400), place.name + '의 제한 시간을 확인하세요.');
       require(recordOf(place).startsWith('bus/') || urlOf(area, place) !== stopList, place.name + '의 출처 주소가 전국 정류장 목록입니다. 정류장이 아닌 장소는 원본 자료의 주소를 적으세요.');
       const written = JSON.stringify(fields(area, place));
       require((seen.get(keyOf(area, place)) ?? written) === written, place.name + '의 내용이 다른 파일과 다릅니다.');
@@ -82,7 +84,7 @@ const stateQuery = areas => `WITH saved AS (
   SELECT run_id AS id, program_id AS program, course_version AS version, paused_at IS NOT NULL AS paused, ARRAY(
     SELECT place_version_id || ' ' || entrance_id || ' ' || duration_seconds FROM course_slots slot JOIN quest_definitions USING (definition_id)
     JOIN places place USING (place_id) WHERE slot.run_id = course_runs.run_id AND place.status = 'active' ORDER BY position) AS missions
-  FROM course_runs WHERE program_id = ANY(${quote('{' + [...new Set(areas.map(area => area.program.id))] + '}')}::uuid[])
+  FROM course_runs WHERE program_id = ANY(${quote('{' + [...new Set(areas.filter(area => area.program).map(area => area.program.id))] + '}')}::uuid[])
 )
 SELECT jsonb_build_object(
   'places', (SELECT jsonb_agg(to_jsonb(saved) ORDER BY provider, record) FROM saved),
@@ -104,11 +106,11 @@ const savedPlaces = places => new Map(places?.map(place => [place.provider + ' '
 function planPlaces(areas, { actor, state: { places, programs } }) {
   const steps = [], names = {}, saved = savedPlaces(places);
   const results = areas.map(area => {
-    const { id, name } = area.program;
-    if ((names[id] ?? name) !== name) throw new Error(area.file + ': 다른 파일과 프로그램 이름이 다릅니다.');
-    if (!names[id] && !programs?.[id]) steps.push(expect(`create_quest_program(${[actor, id, name, true].map(quote)})`, ['created'], name));
-    else if (!names[id] && programs[id] !== name) steps.push(`  UPDATE programs SET name = ${quote(name)} WHERE program_id = ${quote(id)};`);
-    names[id] = name;
+    const { id, name } = area.program ?? { name: area.areaCode };
+    if (id && (names[id] ?? name) !== name) throw new Error(area.file + ': 다른 파일과 프로그램 이름이 다릅니다.');
+    if (id && !names[id] && !programs?.[id]) steps.push(expect(`create_quest_program(${[actor, id, name, true].map(quote)})`, ['created'], name));
+    else if (id && !names[id] && programs[id] !== name) steps.push(`  UPDATE programs SET name = ${quote(name)} WHERE program_id = ${quote(id)};`);
+    if (id) names[id] = name;
     const counts = { created: 0, updated: 0, kept: 0, operatorEdited: 0, closed: 0, paused: 0, resumed: 0 };
     for (const place of area.places) {
       let current = saved.get(keyOf(area, place)), { paused } = place;
@@ -148,6 +150,7 @@ function planCourses(areas, { actor, state }) {
   const steps = [], courses = [], saved = savedPlaces(state.places), runs = [...state.courses ?? []];
   const results = areas.map(area => {
     const { course, program } = area;
+    if (!course) return { name: area.areaCode, outcome: 'places only' };
     const setCourse = (run, paused, reason) => steps.push(expect(`(SELECT change_course_availability(${quote(actor)}, run_id, distribution_version, ${paused}, ${
       quote(reason)}) FROM course_runs WHERE run_id = ${quote(run)})`, ['changed'], program.name));
     const open = area.places.map(place => ({ ...saved.get(keyOf(area, place)), durationSeconds: secondsOf(area, place) })).filter(place => place.status === 'active');
