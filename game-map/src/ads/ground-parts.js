@@ -1,0 +1,68 @@
+// 정본: [지상 광고판 모형](../../../SKY-ADS-CANON.md#지상-광고판-모형)
+// 지상 광고판 한 자리를 메쉬 조각으로 깎는다: 테두리, 함체(판 뒤 상자), 기둥·브래킷·트러스, 점검 발판, 광고 판, 전광판 픽셀 격자.
+// 자리 좌표: 판 가운데가 원점, 판 앞쪽이 +z, 판 크기 w×h(m). 쉘터 광고 상자는 정류장 모형에 이미 있으니 광고 판만 붙인다.
+import * as THREE from 'three';
+
+/** 조각 색(철재·함체). */
+export const pieceColor = { frame: '#24282d', cabinet: '#353a40', pole: '#6b7177', bracket: '#4b5157', truss: '#5f666d', walk: '#565d66', plinth: '#8c8f8f' };
+/** 전광판 픽셀 격자 간격(m). */
+export const ledPitch = .08;
+/** 판 종류마다 땅(또는 옥상·벽)에서 판 아랫변까지 높이. */
+export const lift = { 'pole-board': 4, 'pole-screen': 4, 'roof-screen': 2, column: .3 };
+export const screens = new Set(['wall-screen', 'roof-screen', 'pole-screen']);
+
+const box = (size, at) => new THREE.BoxGeometry(...size).translate(...at);
+/** 두 점 사이를 잇는 각재(굵기 t). */
+function beam(a, b, t) {
+  const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b), length = from.distanceTo(to);
+  const geometry = new THREE.BoxGeometry(t, length, t);
+  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()));
+  return geometry.translate(...from.add(to).multiplyScalar(.5).toArray());
+}
+function frame(w, h, t, depth, z) {
+  return [box([w + 2 * t, t, depth], [0, h / 2 + t / 2, z]), box([w + 2 * t, t, depth], [0, -h / 2 - t / 2, z]),
+    box([t, h, depth], [-w / 2 - t / 2, 0, z]), box([t, h, depth], [w / 2 + t / 2, 0, z])];
+}
+
+/** 자리 종류와 크기로 조각 목록을 만든다. 돌려준 조각: { piece, geometry }. piece는 pieceColor의 이름 또는 'panel'·'grid'. */
+export function boardPieces(kind, [w, h]) {
+  const pieces = [], put = (piece, ...geometries) => geometries.forEach(geometry => pieces.push({ piece, geometry }));
+  put('panel', new THREE.PlaneGeometry(w, h));
+  if (kind === 'shelter') return pieces;
+  if (screens.has(kind)) {
+    const grid = new THREE.PlaneGeometry(w, h).translate(0, 0, .015), uv = grid.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / ledPitch, uv.getY(i) * h / ledPitch);
+    put('grid', grid);
+  }
+  const t = kind === 'column' ? .06 : Math.max(.12, Math.min(.3, w * .02));
+  put('frame', ...frame(w, h, t, kind === 'column' ? .12 : .32, kind === 'column' ? -.04 : -.1));
+  if (kind === 'wall-screen') {
+    // 벽에서 0.35m 나온 함체와 벽에 박는 브래킷 네 개.
+    put('cabinet', box([w, h, .3], [0, 0, -.16]));
+    for (const x of [-w / 2 + .4, w / 2 - .4]) for (const y of [-h / 2 + .3, h / 2 - .3]) put('bracket', box([.16, .16, .1], [x, y, -.33]));
+  } else if (kind === 'roof-screen') {
+    // 옥상 바닥(판 아래 2m)에서 서는 다리와 뒤로 버티는 빗대, 가로 보.
+    const legs = Math.max(2, Math.round(w / 4)), floor = -h / 2 - lift[kind];
+    put('cabinet', box([w, h, .5], [0, 0, -.26]));
+    for (let i = 0; i < legs; i++) {
+      const x = -w / 2 + .5 + (w - 1) * i / (legs - 1);
+      put('truss', box([.22, h + lift[kind], .22], [x, floor + (h + lift[kind]) / 2, -1.1]), beam([x, floor, -3], [x, h / 4, -1.1], .16));
+      for (const y of [-h / 2 + .4, h / 2 - .4]) put('bracket', box([.14, .14, .6], [x, y, -.8]));
+    }
+    for (const y of [floor + .9, 0, h / 2 - .2]) put('truss', box([w, .14, .14], [0, y, -1.1]));
+  } else if (kind === 'pole-board' || kind === 'pole-screen') {
+    // 땅에서 판 가운데까지 오는 기둥, 머리 보와 버팀대, 판 아래 점검 발판과 난간.
+    const ground = -h / 2 - lift[kind];
+    put('cabinet', box([w, h, .45], [0, 0, -.24]));
+    put('pole', new THREE.CylinderGeometry(.32, .38, -ground, 12).translate(0, ground / 2, -.95));
+    put('truss', box([w * .8, .26, .26], [0, 0, -.62]), box([w * .8, .26, .26], [0, -h / 3, -.62]));
+    for (const x of [-w * .35, w * .35]) put('bracket', beam([0, -h / 2 - .6, -.95], [x, -h / 3, -.62], .14), beam([0, h / 2 * .6, -.95], [x, 0, -.62], .14));
+    put('walk', box([w, .06, .7], [0, -h / 2 - .24, .3]), box([w, .04, .04], [0, -h / 2 + .76, .64]));
+    for (let x = -w / 2; x <= w / 2 + 1e-6; x += w / 4) put('walk', box([.04, 1, .04], [x, -h / 2 + .26, .64]));
+  } else if (kind === 'column') {
+    // 광고탑: 받침, 몸통, 덮개.
+    put('cabinet', box([w + .1, h + .1, .46], [0, 0, -.25]));
+    put('plinth', box([w + .4, lift[kind], .8], [0, -h / 2 - lift[kind] / 2, -.25]), box([w + .4, .14, .8], [0, h / 2 + .12, -.25]));
+  }
+  return pieces;
+}

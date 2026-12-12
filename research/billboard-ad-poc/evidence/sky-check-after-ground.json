@@ -1,0 +1,114 @@
+{
+ "observedAt": "2026-12-12T17:45:23.080Z",
+ "cases": {
+  "gwangju": {
+   "ready": 1810,
+   "adRequests": [],
+   "errors": [],
+   "skyAds": false,
+   "flights": [],
+   "shots": [],
+   "log": null,
+   "header": null
+  },
+  "seoul-off": {
+   "ready": 2573,
+   "adRequests": [],
+   "errors": [],
+   "skyAds": false,
+   "flights": [],
+   "shots": [],
+   "log": null,
+   "header": null
+  },
+  "seoul-ads": {
+   "ready": 2914,
+   "adRequests": [
+    "/game-map/assets/ads-QlXdw5P8.js",
+    "/game-map/ads/sky-models.bin",
+    "/game-map/ads/test-metamoa-2.6x1.svg",
+    "/game-map/ads/test-banner-3x1.svg",
+    "/game-map/ads/seoul-ground-sites.json",
+    "/game-map/ads/test-shelter-0.6x1.svg",
+    "/game-map/ads/test-screen-16x9.svg"
+   ],
+   "errors": [],
+   "skyAds": true,
+   "flights": [
+    {
+     "at": 5,
+     "kind": "airship",
+     "band": 0.55,
+     "token": "test-airship-379",
+     "best": 8902.5,
+     "done": true
+    },
+    {
+     "at": 41,
+     "kind": "transport",
+     "band": 0.55,
+     "token": "test-banner-380",
+     "best": 5048.200000047684,
+     "done": true
+    },
+    {
+     "at": 67,
+     "kind": "airship",
+     "band": 0.55,
+     "token": "test-airship-381",
+     "best": 0,
+     "done": false
+    }
+   ],
+   "shots": [
+    {
+     "kind": "airship",
+     "file": "sky-airship.png",
+     "at": 18
+    },
+    {
+     "kind": "transport",
+     "file": "sky-transport.png",
+     "at": 57
+    }
+   ],
+   "log": [
+    {
+     "token": "test-airship-379",
+     "provider": "metamoa",
+     "slot": "airship",
+     "at": 29783,
+     "continuousMs": 2172,
+     "screen": 0.0259,
+     "inside": 1,
+     "angle": 26,
+     "kind": "airship",
+     "band": 0.55
+    },
+    {
+     "token": "test-banner-380",
+     "provider": "metamoa",
+     "slot": "banner",
+     "at": 69671,
+     "continuousMs": 2186,
+     "screen": 0.022,
+     "inside": 0.963,
+     "angle": 11,
+     "kind": "transport",
+     "band": 0.55
+    }
+   ],
+   "header": {
+    "repository": "DuskSortie",
+    "commit": "c57c7ab",
+    "files": [
+     "prototypes/dusk-patrol/gfx/shared.js",
+     "prototypes/dusk-patrol/gfx/parts.js",
+     "prototypes/dusk-patrol/gfx/targets.js",
+     "prototypes/dusk-patrol/gfx/targets-air.js"
+    ]
+   }
+  }
+ },
+ "errors": []
+}
