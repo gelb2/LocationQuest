@@ -199,3 +199,21 @@ test('지상 광고판 소재·빛·판정 거리: 칸마다 시험 소재, 밤�
   assert.ok(Math.abs(farthestCounted([12, 6.75], camera) - 82) < 2);
   assert.ok(Math.abs(farthestCounted([.98, 1.6], camera) - 11.4) < .5);
 });
+
+test('강남대로 미디어폴: 세 면 기둥의 인도 쪽 두 면에 9:16 광고, 자리 파일에 강남역 구역이 있으면 18기·36면이 120° 벌어져 선다', () => {
+  const names = kind => boardPieces(kind, [1.35, 2.4]).map(item => item.piece);
+  for (const piece of ['panel', 'frame', 'grid', 'cabinet', 'plinth']) assert.ok(names('media-pole').includes(piece), piece);
+  assert.deepEqual(names('media-pole-face').sort(), ['frame', 'frame', 'frame', 'frame', 'grid', 'panel'].sort());
+  assert.equal(groundSlot['media-pole'], 'pole');
+  assert.equal(testCreative('/', 'pole').src, '/ads/test-pole-9x16.svg');
+  const real = JSON.parse(readFileSync(new URL('../tools/ads/seoul-real-ads.json', import.meta.url), 'utf8')).lines.find(line => line.id === 'g-light');
+  assert.equal(real.count, 18);
+  const faces = groundFile.sites.filter(site => site.source.startsWith('g-light/'));
+  if (!groundFile.sites.some(site => site.region === 'gangnam')) return;
+  assert.equal(new Set(faces.map(site => site.source)).size, 18);
+  assert.equal(faces.length, 36);
+  for (const pole of new Set(faces.map(site => site.source))) {
+    const [a, b] = faces.filter(site => site.source === pole).map(site => new THREE.Vector3(0, 0, 1).transformDirection(new THREE.Matrix4().fromArray(site.matrix)));
+    assert.ok(Math.abs(a.dot(b) + .5) < .01, pole);
+  }
+});
