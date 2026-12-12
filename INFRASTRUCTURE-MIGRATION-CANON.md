@@ -38,7 +38,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 마이그레이션의 적용, 배포에서의 자동 실행, 소유자 연결의 보안 조건과 새 파일 작성 규칙은 [운영 DB 마이그레이션](#운영-db-마이그레이션)에 있다.
 
-`GET /api/health`는 DB 연결, DB 판본, 사진 저장소, 두 시간 넘게 검사를 기다린 사진을 확인한다. 하나라도 이상하면 503을 준다. DB가 답한 결과는 서버 프로세스마다 1분 동안 다시 쓴다([상태 점검](#상태-점검)). DB를 5분보다 짧은 간격으로 깨우면 Neon이 쉬지 못해 무료 사용 시간이 줄어든다. 무료 한도 100 CU-시간은 가장 작은 DB를 켠 채 400시간 쓰는 양이다. 다 쓰면 [다음 달까지 DB가 멈춘다](https://neon.com/docs/introduction/plans). 그래서 세션이 없는 방문자가 여는 화면은 조회 결과를 30분 동안 함께 쓰고, 방문자 첫 화면은 미리 만들어 둔다. 참가자 화면도 코스 정보와 코스 목록처럼 모두에게 같은 자료는 함께 쓴다([공개 코스 자료](#공개-코스-자료)). 운영 화면에서 코스나 장소를 바꾸면 바로 새로 읽는다. [공유 조회](src/shared/server/visitor-query.ts) · [방문자 첫 화면](#방문자-첫-화면) 매시 예약 작업은 하루 지난 미접수 사진과 만료된 로그인 세션도 지운다. 접수한 사진은 지우지 않는다.
+`GET /api/health`는 DB 연결, DB 판본, 사진 저장소, 두 시간 넘게 검사를 기다린 사진을 확인한다. 하나라도 이상하면 503을 준다. DB가 답한 결과는 서버 프로세스마다 1분 동안 다시 쓴다([상태 점검](#상태-점검)). DB를 5분보다 짧은 간격으로 깨우면 Neon이 쉬지 못해 무료 사용 시간이 줄어든다. 무료 한도 100 CU-시간은 가장 작은 DB를 켠 채 400시간 쓰는 양이다. 다 쓰면 [다음 달까지 DB가 멈춘다](https://neon.com/docs/introduction/plans). 그래서 세션이 없는 방문자가 여는 화면은 조회 결과를 30분 동안 함께 쓰고, 방문자 첫 화면은 미리 만들어 둔다. 참가자 화면도 코스 정보와 코스 목록처럼 모두에게 같은 자료는 함께 쓴다([공개 코스 자료](#공개-코스-자료)). 운영 화면에서 코스나 장소를 바꾸면 바로 새로 읽는다. [공유 조회](src/shared/server/visitor-query.ts) · [방문자 첫 화면](#방문자-첫-화면) 보관 정리(사진 접수나 미션 수락 뒤 서버마다 한 시간에 한 번까지)는 하루 지난 미접수 사진과 만료된 로그인 세션도 지운다. 접수한 사진은 지우지 않는다. 두 시간 넘게 검사를 기다린 사진은 예약 재검사가 없는 지금 다음 사진 접수 전까지 그대로 남으므로, 상태 점검이 503으로 알리면 운영자가 사진 검사 DB 연결을 확인한다.
 
  익명 참가와 닉네임 로그인에는 `LOCATIONQUEST_WEB_ORIGIN`이 필요하다. 운영자는 2026-12-06부터 아이디·비밀번호만으로 로그인한다. `LOCATIONQUEST_OPERATOR_KEY`는 그 전에 봉인한 인증 앱 기록을 열 때만 쓴다. SNS 연동에 쓸 OIDC 클라이언트는 아직 등록하지 않았다.
 
@@ -64,7 +64,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 | --- | --- | --- |
 | `GET /api/health` | 첫 번째 1, 두 번째 0 | 이번에 고쳤다 |
 | `GET /`, `/ranking`, `/runs/<코스>`, `/api/rankings`, `/api/rankings?course=<코스>`, `/check`, `/api/me/next` | 첫 번째 1~2, 두 번째 0 | 이미 방문자 조회를 30분 함께 쓴다 |
-| `/sitemap.xml`, `/account`, `/admin`, `/api/me/places`, `/places/report`, MCP가 꺼진 `/mcp`·발견 문서, 비밀이 없는 `/api/jobs/evidence` | 0 | — |
+| `/sitemap.xml`, `/account`, `/admin`, `/api/me/places`, `/places/report`, MCP가 꺼진 `/mcp`·발견 문서 | 0 | — |
 | `GET /runs/<없는 ID>`(307), `GET /api/rankings?course=<없는 ID>`(404) | 매번 새 ID면 1~3 | 같은 ID는 30분 함께 쓴다. 새 ID마다 DB가 있는지 봐야 하므로 캐시로 막을 수 없다 |
 | `GET /api/places/<장소>`(있는 장소 200, 없는 ID 404) | 같은 ID면 첫 번째 1, 두 번째 0 | 처음에는 장소를 멈춰도 방문자 캐시를 비우지 않아 캐시하지 않았다. 장소 쓰기가 공유 사본을 비우게 한 뒤 함께 읽는다([공개 코스 자료](#공개-코스-자료)). 새 ID마다 1이다 |
 | 형식이 맞는 가짜 세션 쿠키(`__Host-lq-session=` 43자)로 여는 모든 화면 | 매번 1(세션 조회) | 고치지 않았다. 세션은 DB에서만 확인할 수 있고 쿠키 값을 바꾸면 캐시를 비켜 간다 |
@@ -171,7 +171,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 | 광주시 전체 추정(1km² 조각 404개, 건물 81,896채) | 구역 11곳에서 맞춘 식(1km²당 73KB + 건물 한 채당 1.06KB, 구역별 오차 최대 24%)으로 원본 116MB, gzip 27MB, br 20MB. 조각 하나에 레이어 6개면 파일 약 2,400개 |
 | 지금 올리는 양 | 마지막 운영 배포 39MB. 그래픽 작업 폴더(둘레 800m 판) 64.8MB·1,541개, 그중 구역 16.7MB, 둘레 19.9MB, 수집 추출본(`game-map/geodata/source`) 13.9MB |
 
-광주시 전체를 올리면 약 145MB(조각 116MB와 지도 밖 파일 28MB)이고 추출본이 늘면 더 커진다. Vercel CLI는 Hobby에서 100MB, Pro에서 1GB까지 받는다. [Vercel 한도](https://vercel.com/docs/limits) Hobby는 하루 한 번보다 잦은 예약 작업이 있으면 배포를 거절하는데 매시 예약 작업이 있는 배포가 READY이므로 지금 팀은 Pro나 Pro 체험판이다. 요금제 화면은 열지 않았다. 체험판은 14일 뒤 결제 수단이 없으면 Hobby로 돌아간다. [Pro 체험판](https://vercel.com/docs/plans/pro-plan/trials) 정적 파일 요청과 304도 CDN 요청 수에 들어가고 Hobby는 한 달 100만 건까지다. [CDN 사용량](https://vercel.com/docs/manage-cdn-usage)
+광주시 전체를 올리면 약 145MB(조각 116MB와 지도 밖 파일 28MB)이고 추출본이 늘면 더 커진다. Vercel CLI는 Hobby에서 100MB, Pro에서 1GB까지 받는다. [Vercel 한도](https://vercel.com/docs/limits) Hobby는 하루 한 번보다 잦은 예약 작업이 있으면 배포를 거절한다. 2026-12-11까지 매시 예약 작업이 있는 배포가 READY였으므로 그때 팀은 Pro나 Pro 체험판이었다. 2026-12-12 매시 사진 재검사 예약 작업을 뺐고(사용자 지시 "사진 기능은 걷어낸다기 보단 재검사 작업을 빼라") 지금 배포에는 예약 작업이 없어 이 거절 조건은 더 걸리지 않는다. 요금제 화면은 열지 않았다. 체험판은 14일 뒤 결제 수단이 없으면 Hobby로 돌아간다. [Pro 체험판](https://vercel.com/docs/plans/pro-plan/trials) 정적 파일 요청과 304도 CDN 요청 수에 들어가고 Hobby는 한 달 100만 건까지다. [CDN 사용량](https://vercel.com/docs/manage-cdn-usage)
 
 Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다. DB로 옮기지 않는다.
 
@@ -205,9 +205,9 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | 무료 한도 | 저장 10GB-월, 쓰기(Class A) 월 100만 건, 읽기(Class B) 월 1,000만 건, 내려받기 전송료 0 |
 | 버킷 | `locationquest-maps`, 위치 자동(아시아태평양), 저장 등급 Standard(무료 한도는 Standard에만 적용) |
 | 공개 주소 | 공개 개발 주소 `https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev`(2026-12-12 사용자 승인으로 켬). Cloudflare는 이 주소를 개발용으로 두고 운영에는 사용자 도메인 연결을 권한다. 요청 수 제한(넘으면 429)이 있고 Cloudflare 캐시·Access를 쓸 수 없다. [R2 공개 버킷](https://developers.cloudflare.com/r2/buckets/public-buckets/) |
-| 앱과 잇는 방법(설계) | 브라우저는 지금처럼 `*.vercel.app/game-map/cities/<도시>/…`를 요청하고, Vercel이 외부 rewrite로 R2 공개 주소에서 받는다. 프록시가 rewrite보다 먼저 돌아 접근 암호가 그대로 걸린다. 지도 요청·전송량은 Vercel CDN 사용량으로 잡힌다. 외부 rewrite 응답의 Vercel 캐시는 2026-04-06 이전에 만든 프로젝트면 따로 켠다(캐시는 지역별). [Vercel rewrite 캐시](https://vercel.com/docs/routing/rewrites#caching-rewrites-to-external-origins) |
+| 앱과 잇는 방법 | 설정 파일 [`map-store.json`](map-store.json)의 `enabled` 하나로 켠다(지금 `false`). 켜면 브라우저는 지금처럼 `/game-map/cities/<도시>/…`를 요청하고, [프록시](src/proxy.ts)가 접근 암호를 확인한 뒤 R2 공개 주소의 같은 경로(객체 키 `game-map/cities/<도시>/…`)로 rewrite한다. `next.config.mjs`의 외부 rewrite는 `next start`에서 설정 헤더가 붙지 않아(2026-12-12 로컬 확인) 프록시가 지도 헤더(보안 정책·권한 정책 등, `next.config.mjs`의 값)를 직접 붙인다. 브라우저에는 광주 파일과 같은 `Cache-Control: private, no-store`, Vercel 캐시에는 `x-vercel-enable-rewrite-caching: 1`과 `Vercel-CDN-Cache-Control`(이름에 해시가 붙은 파일 `max-age=31536000, immutable`, 목록·매니페스트 `max-age=60`)이다. Vercel 문서상 라우팅 미들웨어는 캐시보다 먼저 돌아 캐시된 파일도 접근 암호를 거친다. 꺼져 있으면 앱 배포의 파일을 쓴다. 로컬에서는 `LQ_MAP_ORIGIN`에 시험용 정적 서버를 넣고 빌드해 확인한다. [Vercel rewrite 캐시](https://vercel.com/docs/routing/rewrites#caching-rewrites-to-external-origins) · [라우팅 미들웨어](https://vercel.com/docs/routing-middleware) |
 | 노출 | r2.dev 주소를 직접 아는 사람은 접근 암호 없이 지도 파일을 받는다 |
-| 올리기 | 조정자의 맥에서만 한다. 방법(Wrangler 로그인 등)은 첫 업로드 때 정해 이 표에 적는다. 2026-12-12 현재 버킷은 비어 있다 |
+| 올리기 | 조정자의 맥에서만 한다. Wrangler OAuth 로그인(2026-12-12 사용자 승인, 조정자 실행)을 쓰고 토큰·비밀값은 저장소에 두지 않는다. [올리기 명령](scripts/upload-map-store.mjs)이 `npm run build:map` 산출물 `public/game-map/cities/<도시>/` 아래 파일을 같은 경로로 올린다: `env -u CLOUDFLARE_API_TOKEN WRANGLER_HIDE_BANNER=true CLOUDFLARE_ACCOUNT_ID=ddd3cdd10f0209a5ef923759826a7ec0 ~/.local/share/lq-wrangler/node_modules/.bin/wrangler r2 object put locationquest-maps/<경로> --file <파일> --content-type <형식> --cache-control <캐시> --remote`(Wrangler 4.173.1). 셸에 R2 권한이 없는 다른 Cloudflare 토큰이 있어 `CLOUDFLARE_API_TOKEN`을 빼고 실행해야 OAuth 로그인이 쓰인다. 그 값은 읽거나 출력하지 않는다. `.gz`는 원래 파일의 형식에 `--content-encoding gzip`(Wrangler 도움말로 확인)을 붙이고, 지도는 압축된 바이트와 풀린 바이트를 모두 읽는다. 이름에 해시가 붙은 파일은 r2.dev에 HEAD로 물어 같은 크기가 있으면 건너뛴다. 4개씩 병렬로 올리고, 끝나면 조각 목록·매니페스트·해시 파일 하나씩을 공개 주소에서 크기로 다시 확인한다. 하나라도 실패하면 0이 아닌 값으로 끝난다. `enabled`가 `true`면 [릴리스 스크립트](.agents/team/release.sh)가 main을 옮기기 전에 지도 빌드와 올리기를 하고, 실패하면 main과 운영을 그대로 두고 멈춘다. 그 도시 파일(`game-map/public/cities/<도시>`)은 업로드 크기 계산과 `vercel deploy` 동안의 `.vercelignore`에서 빠진다. 서울 남산 첫 업로드는 조정자 확인 뒤 릴리스 때 한다 |
 | 운영 정지 때 | Vercel 프로젝트 일시 정지와 함께 버킷 Settings → Public Development URL → Disable로 r2.dev를 끈다. 다시 열 때 Enable(확인 입력 `allow`) |
 | GCP로 옮길 때 | 파일을 Google Cloud Storage로 그대로 복사하고 rewrite 대상 주소만 바꾼다 |
 
@@ -268,9 +268,9 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 ## 2. 첫 운영 방식과 공급사 의존성
 
-- **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 예약 실행은 만료 상태 정리·수입·백로그 처리에 사용한다. Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
+- **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 2026-12-12부터 예약 실행이 없다. 보관 기간이 지난 기록·미제출 사진·끝난 로그인 정리는 사진 접수나 미션 수락 뒤 서버마다 한 시간에 한 번까지 돈다([예약 작업 기록](OPERATOR-SECURITY-CANON.md#예약-작업-기록)). Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
 - **DB.** 앱의 짧은 요청은 트랜잭션을 지원하는 Neon 풀 연결을 사용한다. 다단계 검사는 같은 트랜잭션 안에서 실행한다. DB가 끊은 연결로 보낸 단일 쿼리는 새 연결로 다시 보낸다. 쓰기 쿼리는 같은 내용을 두 번 받아도 결과가 한 건이어야 한다. 마이그레이션·논리 백업·복원은 직접 연결과 별도 관리 역할을 쓴다. 웹 실행 역할과 사진 검사 역할의 허용·거절 범위는 [운영 DB 권한](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)을 따른다. 로컬과 첫 운영에서 같은 PostgreSQL 메이저 버전을 맞추고 버전 변경은 복원 검사 뒤 채택한다. API와 DB는 선택 가능한 인접 리전에서 실제 왕복 지연을 측정한다. [Neon 연결 풀과 직접 연결](https://neon.com/docs/connect/connection-pooling)
-- **권한 적용.** 전용 데이터베이스에 마이그레이션과 역할 권한을 적용한다. 로컬 통합 시험에서도 웹 실행 계정과 사진 검사 계정으로 각각 접속한다. 사진 검사기는 `LOCATIONQUEST_EVIDENCE_DATABASE_URL`을 사용한다. 사진을 접수하면 응답을 보낸 뒤 검사를 시작한다. 매시 사진 재검사에는 `CRON_SECRET` 인증을 쓴다. 사이트 접근 암호를 적용하면 이 주소에 브라우저 쿠키 없이 보내는 예약 요청은 401을 받는다. DB 제한 시간은 연결 옵션 대신 실행 역할에 저장해 Neon 풀 연결에서도 적용한다. [DB 권한 적용 SQL](db/runtime-grants.sql)
+- **권한 적용.** 전용 데이터베이스에 마이그레이션과 역할 권한을 적용한다. 로컬 통합 시험에서도 웹 실행 계정과 사진 검사 계정으로 각각 접속한다. 사진 검사기는 `LOCATIONQUEST_EVIDENCE_DATABASE_URL`을 사용한다. 사진을 접수하면 응답을 보낸 뒤 검사를 시작하고, 읽지 못하면 11초·21초 뒤 다시 검사한다. 그래도 남은 사진은 다음 사진을 접수할 때 함께 검사한다. 매시 재검사 예약 작업과 `CRON_SECRET`은 2026-12-12에 뺐다. DB 제한 시간은 연결 옵션 대신 실행 역할에 저장해 Neon 풀 연결에서도 적용한다. [DB 권한 적용 SQL](db/runtime-grants.sql)
 - **증빙 사진.** 브라우저가 같은 출처의 웹 서버로 사진을 보내고 서버가 소유권을 확인한 뒤 Vercel Blob 비공개 저장소(싱가포르)에 저장한다. 촬영본은 긴 변 1280px의 JPEG이고 파일당 4 MiB까지 받으므로 Vercel 요청 한도 4.5MB 안에 있다. 같은 경로에 다른 파일을 덮어쓰지 않는다. 더 큰 원본을 받게 되면 브라우저 직접 업로드로 바꾼다. 로컬에서는 `LOCATIONQUEST_LOCAL_FILES` 폴더를 쓴다. 검수 화면은 권한 검사 후 작은 미리보기를 제공한다. 큰 원본을 열람해야 하면 인증된 전송 경로와 Vercel 응답 한도를 함께 검증한다. DB에는 논리 객체 키, 실제 버전 또는 불변 파일 키, 해시와 접근 정책을 기록한다. 저장소 주소나 토큰은 서버가 필요할 때 만든다. 클라우드마다 다른 업로드·열람·삭제는 저장소 연결부에서 처리한다. [Vercel Blob 비공개 저장소](https://vercel.com/docs/vercel-blob/private-storage) · [Vercel 파일 전송 한도](https://vercel.com/docs/errors/function_payload_too_large)
 - **환경과 배포.** 로컬·미리보기·운영은 서로 다른 연결·인증 비밀·저장 범위를 쓴다. 미리보기에는 합성 데이터를 사용한다. 스키마 변경은 버전이 붙은 SQL로 관리하고 Vercel 인스턴스 시작 때마다 실행하지 않는다. 운영 배포 전에 백업과 복원 경로를 확인한다. 배포를 되돌릴 때 직전 앱이 새 스키마를 읽고 쓸 수 있는지도 확인한다. 삭제가 필요한 스키마 정리는 이전 앱의 사용을 끝낸 뒤 실행한다.
 - **이전 가능한 데이터.** 퀘스트 의미 ID, 사용자 내부 ID, 발급·제출 기한, 문구 버전, 파일 기록, 심사·수령은 PostgreSQL에 남긴다. 인증 공급사의 계정은 내부 사용자와 연결한다. PostgreSQL 표준 제약과 트랜잭션을 우선 사용하고 확장은 목록과 버전을 기록한다. PostGIS가 필요해지면 로컬·Neon·Cloud SQL에서 함수와 인덱스 호환을 먼저 검사한다. 작업 큐는 DB의 작업 상태와 재시도 키로 관리하며 실행 환경을 교체해도 같은 일을 두 번 적용하지 않는다. [Neon PostGIS](https://neon.com/docs/extensions/postgis) · [Cloud SQL 지원 확장](https://docs.cloud.google.com/sql/docs/postgres/extensions)
@@ -515,7 +515,7 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
    CREATE ROLE lq_inspector WITH LOGIN PASSWORD '<다른 긴 무작위 값>';
    ```
 3. **스키마와 실행 권한.** `DATABASE_URL=$NEW_OWNER npm run db:migrate -- 0`. 드리즐이 빈 DB에 모든 마이그레이션을 적용하고 같은 연결에서 `db/runtime-grants.sql`을 적용한다. 출력의 `적용 후`에서 두 역할의 읽기·쓰기 테이블 수와 실행 함수 수를 본다. 적용 명령은 최고관리자 `admin`을 비밀번호 없이 만든다(`최고관리자 admin을 비밀번호 없이 만들었습니다`). 이 계정은 8에서 옛 DB의 행으로 바뀐다. `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --check lq_web lq_inspector`의 `server`가 지금 운영과 같은 주 판본 18인지 본다. [운영 DB 마이그레이션](#운영-db-마이그레이션)
-4. **Blob.** 1의 Vercel 프로젝트의 Storage에서 비공개 Blob 저장소를 싱가포르에 만들어 연결하면 `BLOB_READ_WRITE_TOKEN`이 환경 변수로 들어간다. 함수 지역(`sin1`)과 매시 예약 작업은 [`vercel.json`](vercel.json)이 정한다.
+4. **Blob.** 1의 Vercel 프로젝트의 Storage에서 비공개 Blob 저장소를 싱가포르에 만들어 연결하면 `BLOB_READ_WRITE_TOKEN`이 환경 변수로 들어간다. 함수 지역(`sin1`)과 Vercel 빌드 명령은 [`vercel.json`](vercel.json)이 정한다. 예약 작업은 없다.
 5. **환경 변수.** 아래 [표](#새-프로젝트의-환경-변수)의 값을 Production 환경에 넣는다.
 6. **사진 미리 복사.** `DATABASE_URL=$OLD_OWNER BLOB_READ_WRITE_TOKEN=$OLD_BLOB node scripts/copy-evidence.mjs save <폴더>`. 접수한 사진은 바뀌지 않으므로 이때 대부분이 옮겨진다. 없는 파일만 복사하고 해시를 확인한다.
 
@@ -565,7 +565,6 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 | `LOCATIONQUEST_WEB_ORIGIN` | 게임 주소(`https://…`, 끝에 `/` 없음). 익명 참가·닉네임 로그인·방문자 첫 화면이 쓴다 | 같은 도메인이면 같은 값 |
 | `LOCATIONQUEST_OPERATOR_KEY` | 2026-12-06 전 인증 앱 비밀을 봉인한 키(무작위 32바이트, base64url). 로그인에는 쓰지 않는다 | 옛 값 그대로 둔다. 인증 앱 단계를 다시 켤 때 예전 등록을 연다 |
 | `LOCATIONQUEST_OFFER_KEY` | 미션 제안 서명(무작위 32바이트, base64url) | 옛 값을 쓰면 전환 전에 연 제안을 그대로 수락한다. 새 값이면 그 제안은 새 제안으로 바뀐다 |
-| `CRON_SECRET` | 매시 사진 검사 재시도 요청의 인증(32자 이상) | 새 값 |
 | `LOCATIONQUEST_PROVIDER_NAME`, `LOCATIONQUEST_PROVIDER_ADDRESS`, `LOCATIONQUEST_PROVIDER_PHONE`, `LOCATIONQUEST_PROVIDER_EMAIL`, `LOCATIONQUEST_PRIVACY_OFFICER`, `LOCATIONQUEST_TERMS_DATE` | 사업자 정보. 여섯 개가 모두 있고 `LOCATIONQUEST_LEGAL_PAGES=on`이어야 처리방침, 위치 약관, 위치 동의가 열린다 | 같은 값 |
 | `LOCATIONQUEST_MCP` | `on`이면 참가자·운영 MCP와 인가 서버를 연다. 없거나 다른 값이면 `/mcp`와 보호 리소스 문서가 404다. 운영은 2026-12-07부터 `on`이다. [운영 후보 검사](USER-LLM-CANON.md#운영-후보-검사) | 옛 프로젝트와 같은 값 |
 | `ANTHROPIC_API_KEY` | 웹 채팅(`/chat`)의 Claude API 엔진. 없으면 엔진이 꺼지고 채팅은 빠른 단추만 쓴다. 2026-12-07 운영에 넣었다. [웹 안 채팅](USER-LLM-CANON.md#웹-안-채팅) | 같은 키 또는 새 키 |

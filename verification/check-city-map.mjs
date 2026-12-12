@@ -50,4 +50,49 @@ if (existsSync(settings)) {
     assert.deepEqual({ title, fullName, bbox }, web[city], city)
   }
 }
-console.log(`도시별 지도 주소: 광주 장소 ${places}곳은 광주 지도, 서울 지점은 city=seoul로 엽니다.`)
+// The map store (Cloudflare R2): the setting reaches the proxy through the build. Off, there is no origin; on, Seoul's files go there.
+const store = JSON.parse(readFileSync(new URL('../map-store.json', import.meta.url), 'utf8'))
+const built = async origin => {
+  if (origin) process.env.LQ_MAP_ORIGIN = origin
+  else delete process.env.LQ_MAP_ORIGIN
+  return (await import('../next.config.mjs?' + (origin ?? 'off'))).default.env
+}
+if (!store.enabled) assert.equal((await built()).LQ_MAP_STORE, '')
+const on = await built('http://127.0.0.1:9/')
+assert.equal(on.LQ_MAP_STORE, 'http://127.0.0.1:9')
+assert.equal(on.LQ_MAP_CITIES, 'seoul')
+assert.ok(JSON.parse(on.LQ_MAP_HEADERS)['Content-Security-Policy'].includes("connect-src 'self'"))
+
+// The upload: content types and encodings, and which names count as hashed.
+const { hashed, headersOf } = await import('../scripts/upload-map-store.mjs')
+assert.deepEqual(headersOf('x/street-b16cfbc35264.json.gz'), { type: 'application/json', encoding: 'gzip', cache: 'public, max-age=31536000, immutable' })
+assert.deepEqual(headersOf('x/tiles/index.json'), { type: 'application/json', encoding: undefined, cache: 'public, max-age=60' })
+assert.deepEqual(headersOf('x/far/ground-62e77146ba26.webp').type, 'image/webp')
+assert.ok(hashed('far/boxes-8dbfe782bbe6.bin') && !hashed('data/namsan/manifest.json') && !hashed('far/ground.json'))
+
+// A dry run against a local origin that already holds the built files: every hashed file is passed over, every other would go up.
+const output = new URL('../public/', import.meta.url)
+if (existsSync(new URL('game-map/cities/seoul', output))) {
+  const { createServer } = await import('node:http')
+  const { statSync } = await import('node:fs')
+  const server = createServer((request, response) => {
+    try {
+      const file = new URL('.' + decodeURIComponent(new URL(request.url, 'http://x').pathname), output)
+      response.writeHead(200, { 'Content-Length': statSync(file).size }).end(request.method === 'HEAD' ? undefined : readFileSync(file))
+    } catch { response.writeHead(404).end() }
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  try {
+    // Not the synchronous call: this process answers the script's requests meanwhile.
+    const { execFile } = await import('node:child_process')
+    const { promisify } = await import('node:util')
+    const { stdout: said } = await promisify(execFile)('node', [new URL('../scripts/upload-map-store.mjs', import.meta.url).pathname, '--dry-run', '--origin', `http://127.0.0.1:${server.address().port}`],
+      { encoding: 'utf8', env: { ...process.env, LQ_WRANGLER: '/nonexistent' } })
+    const all = readdirSync(new URL('game-map/cities/seoul/', output), { recursive: true }).filter(name => statSync(new URL('game-map/cities/seoul/' + name, output)).isFile())
+    const named = all.filter(name => hashed(name)).length
+    assert.ok(said.includes(`파일 ${all.length}개 중 올림 ${all.length - named}, 이미 있음 ${named}, 실패 0`), said)
+  } finally {
+    server.close()
+  }
+}
+console.log(`도시별 지도 주소: 광주 장소 ${places}곳은 광주 지도, 서울 지점은 city=seoul로 엽니다. 지도 저장소 설정과 올리기 시험 실행을 확인했습니다.`)

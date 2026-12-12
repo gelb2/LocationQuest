@@ -6,7 +6,7 @@ import { Pool } from 'pg'
 import { evidenceStore, type EvidenceStore } from '@/shared/server/evidence-store.mjs'
 import { putEvidence, readEvidence, removeEvidence } from '@/shared/server/object-storage'
 import { prepareEvidencePreview } from './server/evidence-image.mjs'
-import { processEvidence, runEvidenceJob } from './server/process-evidence.mjs'
+import { processEvidence, runCleanupJob } from './server/process-evidence.mjs'
 
 async function withWorker<T>(task: (pool: Pool, store: EvidenceStore) => Promise<T>) {
   const connectionString = process.env.LOCATIONQUEST_EVIDENCE_DATABASE_URL
@@ -20,10 +20,15 @@ async function withWorker<T>(task: (pool: Pool, store: EvidenceStore) => Promise
   }
 }
 
-/** The hourly run, recorded in job_runs. [예약 작업 기록](../../../OPERATOR-SECURITY-CANON.md#예약-작업-기록) */
-export function inspectAndClean() {
+// Uploads never submitted, ended sessions and records past their keeping go at most once an hour on each server, after a photo's
+// inspection or a mission's acceptance: there is no scheduled job (user instruction 2026-12-12). [예약 작업 기록](../../../OPERATOR-SECURITY-CANON.md#예약-작업-기록)
+let cleaned = 0
+export async function cleanUpHourly() {
+  if (Date.now() - cleaned < 3_600_000) return
+  cleaned = Date.now()
   const deployment = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || process.env.VERCEL_DEPLOYMENT_ID?.slice(0, 64) || null
-  return withWorker((pool, store) => runEvidenceJob(pool, store, deployment))
+  await withWorker((pool, store) => runCleanupJob(pool, store, deployment))
+    .catch(error => console.error('Evidence cleanup failed', error instanceof Error ? error.name : typeof error))
 }
 
 type Outcomes = Awaited<ReturnType<typeof processEvidence>> | undefined
@@ -43,11 +48,12 @@ export async function inspectAcceptedEvidence() {
   try {
     for (const seconds of [0, 11, 21]) {
       await sleep(seconds * 1000)
-      if (!(await inspectTogether())?.retry) return
+      if (!(await inspectTogether())?.retry) break
     }
   } catch (error) {
     console.error('Evidence inspection failed', error instanceof Error ? error.name : typeof error)
   }
+  await cleanUpHourly()
 }
 
 /** Stores a photo, reads it back and inspects it the way a submission is, then removes it. The database is not involved. */

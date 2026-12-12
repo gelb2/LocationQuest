@@ -67,23 +67,21 @@ export async function removeExpired(pool, store) {
 }
 
 /**
- * The scheduled run: inspects, removes what expired, and records the run in `job_runs`. While another run of the job holds a live
- * lease this one does nothing. An error ends the run as failed with its code and goes on to the caller.
+ * The cleanup run: removes what expired and records the run in `job_runs` (job `evidence`). Photos are inspected when they are accepted;
+ * this run does not inspect again. While another run holds a live lease this one does nothing. An error ends the run as failed with its
+ * code and goes on to the caller. [예약 작업 기록](../../../../OPERATOR-SECURITY-CANON.md#예약-작업-기록)
  * @param {import('pg').Pool} pool
  * @param {import('../../../shared/server/evidence-store.mjs').EvidenceStore} store
  * @param {string | null} deployment
  */
-export async function runEvidenceJob(pool, store, deployment) {
+export async function runCleanupJob(pool, store, deployment) {
   const { rows: [{ run }] } = await pool.query('SELECT begin_job_run($1, $2, $3) AS run', ['evidence', deployment, 300]);
   if (!run) return { skipped: true };
   try {
-    const inspected = await processEvidence(pool, store);
     const removed = await removeExpired(pool, store);
-    const failed = inspected.retry + removed.failed;
-    await pool.query('SELECT finish_job_run($1, $2, $3, $4, $5, NULL)', [run, failed ? 'partial' : 'succeeded',
-      inspected.ready + inspected.bad_file + removed.uploads + removed.sessions, failed,
-      { ...inspected, uploads: removed.uploads, sessions: removed.sessions, unremoved: removed.failed }]);
-    return { run, ...inspected, removed };
+    await pool.query('SELECT finish_job_run($1, $2, $3, $4, $5, NULL)', [run, removed.failed ? 'partial' : 'succeeded',
+      removed.uploads + removed.sessions, removed.failed, { uploads: removed.uploads, sessions: removed.sessions, unremoved: removed.failed }]);
+    return { run, removed };
   } catch (error) {
     const code = String(error?.code ?? error?.name ?? 'unknown').replace(/[^A-Za-z0-9_]/gu, '_').slice(0, 64);
     await pool.query('SELECT finish_job_run($1, $2, 0, 0, NULL, $3)', [run, 'failed', code || 'unknown']).catch(() => undefined);

@@ -24,7 +24,7 @@
 | 현장 결과(건너뛴 장소)와 참가자 화면 오류 | 장소 관리자 | `/admin/outcomes`, `/admin/failures` | [건너뛰기 검사](verification/check_skip_place.py), [화면 오류 검사](verification/check_failures.py) |
 | 변경·접속 기록(읽기만) | 최고관리자 | `/admin/audit` · `GET /api/admin/audit` | 역할별 검사, 인수 시험 |
 | 운영 스위치(새 발급 중지, 장소 제보 중지, 사진 자동 승인) | 최고관리자 | `/admin/settings` · `PATCH /api/admin/settings` | [운영 스위치 검사](verification/check_operations_settings.py), 인수 시험 |
-| 매시 예약 작업 기록, 검사가 네 번 실패한 사진 다시 검사 | 최고관리자 · 사진 심사자 | `/admin/jobs` · `POST /api/admin/submissions/{id}/inspection` | [예약 작업 검사](verification/check_job_runs.py) |
+| 보관 정리 실행 기록, 검사가 네 번 실패한 사진 다시 검사 | 최고관리자 · 사진 심사자 | `/admin/jobs` · `POST /api/admin/submissions/{id}/inspection` | [예약 작업 검사](verification/check_job_runs.py) |
 | 새 판본에서 빠진 공개 장소의 영향 보기와 일괄 새 발급 중지 | 장소 관리자 | `/admin/sources/{판본}` · `POST /api/admin/places/availability-batch` | [일괄 중지 검사](verification/check_place_batches.py) |
 | 장소 특징 확인, 규칙으로 코스 짜기 | 장소 관리자 · 편집자 | `/admin/places/{id}`, `/admin/quests/compose` · `/api/admin/places/{id}/features`, `/api/admin/sources/compose` | [특징·조합기 검사](verification/check_features_composer.py) |
 | 특징의 원천 파일과 확인 상태(자료만·위치 일치·두 자료 일치·현장 확인), 특징 미션, 규칙 미션 후보 | 장소 관리자 · 편집자 · 게시자 | `/admin/places/{id}`, `/admin/quests/{id}` · `/api/admin/quest-drafts/{id}/candidates` | [특징 미션 검사](verification/check_feature_missions.py), [규칙 후보 검사](verification/check_rule_candidates.py) |
@@ -53,7 +53,7 @@
 | 8. 운영 보고서 | 게시자 | 그 프로그램의 오늘 보고서가 등록 참가자 1명, 받은 미션 1, 승인 1이고 참가자의 계정 ID와 닉네임이 없다. CSV에 프로그램 이름이 있고 닉네임이 없다. 보고서 화면에 `CSV 내려받기`가 나온다. | 장소 관리자·편집자·심사자·참가자 |
 | 9. 변경·접속 기록 | 최고관리자 | 위 단계의 계정 만들기, 권한 부여, 후보 승인, 장소 중지, 코스 게시, 코스 중지, 사진 판정, 운영 화면 열기, 로그인 실패가 각 종류와 담당자 필터로 나온다. | 최고관리자 외 5명의 기록 API와 화면 |
 | 10. 운영 스위치 | 최고관리자 | 새 발급 중지를 사유와 함께 저장하면 다음 미션 수락이 409 `ISSUANCE_PAUSED`이고 이미 승인된 미션은 그대로 보인다. 설정 화면에 사유가 남고, 다시 켜면 같은 요청 키로 수락이 201이다. | 최고관리자 외 5명 |
-| 11. 운영 점검 | 최고관리자 | 서버 설정 11항목이 나오고 시험 환경에서 없는 사진 검사 DB 연결·`CRON_SECRET`, 있는 로컬 시험 설정이 `확인 필요`다. 제안 서명 키, OIDC 비밀, 웹 DB 주소의 값이 화면에 없다. 웹 실행 역할에 다른 역할 멤버십을 붙이면 `웹 DB 연결`이 `확인 필요`로 바뀌고 떼면 `정상`으로 돌아온다. | 최고관리자 외 5명의 화면 |
+| 11. 운영 점검 | 최고관리자 | 서버 설정 10항목이 나오고 시험 환경에서 없는 사진 검사 DB 연결, 있는 로컬 시험 설정이 `확인 필요`다. 제안 서명 키, OIDC 비밀, 웹 DB 주소의 값이 화면에 없다. 웹 실행 역할에 다른 역할 멤버십을 붙이면 `웹 DB 연결`이 `확인 필요`로 바뀌고 떼면 `정상`으로 돌아온다. | 최고관리자 외 5명의 화면 |
 
 끝나면 이 시험이 만든 운영자 계정의 역할을 지워, 뒤따르는 시험이 최고관리자를 `admin` 하나로 본다. 2026-12-06 일회용 DB에서 이 시험만 실행했을 때 11단계가 2.2초에 통과했다.
 
