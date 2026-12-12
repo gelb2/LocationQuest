@@ -1,0 +1,163 @@
+{
+ "observedAt": "2026-12-12T16:20:55.810Z",
+ "cases": {
+  "gwangju": {
+   "ready": 2131,
+   "adRequests": [],
+   "errors": [],
+   "skyAds": false,
+   "flights": [],
+   "shots": [],
+   "log": null,
+   "header": null
+  },
+  "seoul-off": {
+   "ready": 2279,
+   "adRequests": [],
+   "errors": [],
+   "skyAds": false,
+   "flights": [],
+   "shots": [],
+   "log": null,
+   "header": null
+  },
+  "seoul-ads": {
+   "ready": 3000,
+   "adRequests": [
+    "/game-map/assets/ads-C4SA_wDo.js",
+    "/game-map/ads/sky-models.bin",
+    "/game-map/ads/test-metamoa-2.6x1.svg",
+    "/game-map/ads/test-banner-3x1.svg"
+   ],
+   "errors": [],
+   "skyAds": true,
+   "flights": [
+    {
+     "at": 5,
+     "kind": "airship",
+     "band": 0.55,
+     "token": "test-airship-3",
+     "best": 8788.600000023842,
+     "done": true
+    },
+    {
+     "at": 41,
+     "kind": "transport",
+     "band": 0.55,
+     "token": "test-banner-4",
+     "best": 4995.5,
+     "done": true
+    },
+    {
+     "at": 67,
+     "kind": "airship",
+     "band": 0.55,
+     "token": "test-airship-5",
+     "best": 8804.399999976158,
+     "done": true
+    },
+    {
+     "at": 102,
+     "kind": "transport",
+     "band": 0.55,
+     "token": "test-banner-6",
+     "best": 4934.100000023842,
+     "done": true
+    },
+    {
+     "at": 129,
+     "kind": "airship",
+     "band": 0.55,
+     "token": "test-airship-7",
+     "best": 8716.899999976158,
+     "done": true
+    }
+   ],
+   "shots": [
+    {
+     "kind": "airship",
+     "file": "sky-airship.png",
+     "at": 18
+    },
+    {
+     "kind": "transport",
+     "file": "sky-transport.png",
+     "at": 58
+    }
+   ],
+   "log": [
+    {
+     "token": "test-airship-3",
+     "provider": "metamoa",
+     "slot": "airship",
+     "at": 29877,
+     "continuousMs": 2122,
+     "screen": 0.0259,
+     "inside": 1,
+     "angle": 26,
+     "kind": "airship",
+     "band": 0.55
+    },
+    {
+     "token": "test-banner-4",
+     "provider": "metamoa",
+     "slot": "banner",
+     "at": 69888,
+     "continuousMs": 2081,
+     "screen": 0.022,
+     "inside": 0.964,
+     "angle": 11,
+     "kind": "transport",
+     "band": 0.55
+    },
+    {
+     "token": "test-airship-5",
+     "provider": "metamoa",
+     "slot": "airship",
+     "at": 92410,
+     "continuousMs": 2060,
+     "screen": 0.0257,
+     "inside": 0.999,
+     "angle": 26,
+     "kind": "airship",
+     "band": 0.55
+    },
+    {
+     "token": "test-banner-6",
+     "provider": "metamoa",
+     "slot": "banner",
+     "at": 132334,
+     "continuousMs": 2079,
+     "screen": 0.022,
+     "inside": 0.965,
+     "angle": 11,
+     "kind": "transport",
+     "band": 0.55
+    },
+    {
+     "token": "test-airship-7",
+     "provider": "metamoa",
+     "slot": "airship",
+     "at": 154882,
+     "continuousMs": 2035,
+     "screen": 0.0257,
+     "inside": 0.999,
+     "angle": 26,
+     "kind": "airship",
+     "band": 0.55
+    }
+   ],
+   "header": {
+    "repository": "DuskSortie",
+    "commit": "c57c7ab",
+    "files": [
+     "prototypes/dusk-patrol/gfx/shared.js",
+     "prototypes/dusk-patrol/gfx/parts.js",
+     "prototypes/dusk-patrol/gfx/targets.js",
+     "prototypes/dusk-patrol/gfx/targets-air.js"
+    ]
+   }
+  }
+ },
+ "errors": []
+}
