@@ -30,7 +30,7 @@ def public(tags):
 
 
 # Past what the API extracts keep: the style a building is built in, so a palace hall gets its tiled roof (Seoul's 광화문).
-MORE_TAGS = {"building:architecture"}
+MORE_TAGS = {"building:architecture", "place"}
 
 
 def kept(tags):

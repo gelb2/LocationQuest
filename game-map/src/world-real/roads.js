@@ -37,6 +37,13 @@ export function paintLine(batch, line, ground, width, dash) {
   }
 }
 
+/** A convex piece of painted mark (a direction arrow's shaft or head), laid on the ground facing up as paintLine's strokes do. */
+export function paintPiece(batch, points, ground) {
+  const area = points.reduce((sum, [x, z], i) => { const [u, w] = points[(i + 1) % points.length]; return sum + x * w - z * u; }, 0);
+  const ring = (area > 0 ? points : [...points].reverse()).map(([x, z]) => [x, ground(x, z) + paintLift, z]);
+  for (let i = 1; i + 1 < ring.length; i++) batch.triangle(ring[0], ring[i], ring[i + 1]);
+}
+
 /** Middle, lane and edge lines for one stretch between junctions, and the stop line before a crossing. */
 function markStretch({ white, yellow }, { path, widthM, stops }, ground) {
   const half = widthM / 2;
@@ -118,15 +125,29 @@ export function assembleRoads(group, data, ground, mats) {
 }
 
 /** The paint of the lanes, which shows as far as the roads do. */
+// Paint of a recorded line by its kind: colour, width and dash (paint and gap in metres). Gwangju-daero's survey names median and
+// separator; Seoul's lane records the rest (tools/geography/collect_city.py LANES). Korean lane dashes are 3 m of paint and 5 m apart.
+const lines = {
+  median: ['yellow', .13], separator: ['white', .13, [3.25, 8]], dashed: ['white', .15, [3, 8]], solid: ['white', .15], stop: ['white', .45],
+  yellow: ['yellow', .15], 'yellow-dashed': ['yellow', .15, [3, 8]], bus: ['blue', .2],
+};
+
 export function assembleRoadPaint(group, { mobility }, ground, mats) {
-  const white = new GeometryBatch(), yellow = new GeometryBatch();
+  const white = new GeometryBatch(), yellow = new GeometryBatch(), blue = new GeometryBatch(), batches = { white, yellow, blue };
   for (const road of mobility.roads) {
     for (const stretch of road.middles ?? []) markStretch({ white, yellow }, stretch, ground);
-    for (const { type, points } of road.markings ?? []) paintLine(type === 'median' ? yellow : white, points, ground, .13, type === 'median' ? undefined : [3.25, 8]);
+    for (const { type, points } of road.markings ?? []) {
+      if (type === 'fill') { paintPiece(white, points, ground); continue; }
+      // Painted words come from road-text.js, which draws their letters.
+      if (type === 'text') continue;
+      const [colour, width, dash] = lines[type] ?? lines.separator;
+      paintLine(batches[colour], points, ground, width, dash);
+    }
   }
   for (const { deckY, middles = [] } of mobility.bridges) for (const stretch of middles) markStretch({ white, yellow }, stretch, () => deckY);
   addBatch(group, white, mats.laneWhite);
   addBatch(group, yellow, mats.laneYellow);
+  if (mats.laneBlue) addBatch(group, blue, mats.laneBlue);
 }
 
 /** Kerbs and the railings between the lanes, which cannot be made out past the reach of small parts.

@@ -222,7 +222,10 @@ def build_structures(osm, frame, elevation, water):
         for item in polygons("osm", sid, geom.difference(water), frame.extent, name=tags.get("name"),
                              version=version, role=tags["building"], heightM=height, heightQuality=quality):
             item["baseY"] = base_at(elevation, item)
-            traditional = tags.get("historic") in ("building", "city_gate", "monument") or tags.get("building:architecture") in ("joseon", "hanok", "korean_traditional")
+            # A whole palace or residence mapped as one building (Seoul's 운현궁, 9,343 m²) would grow a hill of a roof; the largest
+            # single hall (근정전) covers about 1,200 m². Gwangju's largest is 413 m².
+            traditional = (tags.get("historic") in ("building", "city_gate", "monument") or tags.get("building:architecture") in ("joseon", "hanok", "korean_traditional")) \
+                and geom.area <= 1500
             item["roof"] = "hanok" if traditional else "pitched" if tags.get("roof:shape") in ("gabled", "hipped") else "flat"
             if tags.get("historic") == "city_gate":
                 item["role"] = "gate"
