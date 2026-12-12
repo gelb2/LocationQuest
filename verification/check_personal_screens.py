@@ -16,7 +16,7 @@ CALLBACK = "http://127.0.0.1:49092/callback"
 RPC = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
 
 
-def check_personal_screens(request, query, origin, cookie, cookie_host=None, mcp_host=None):
+def check_personal_screens(request, query, origin, cookie, local_account, cookie_host=None, mcp_host=None):
     """`cookie` signs in at `cookie_host` (the test sign-in's address when None); MCP and its authorization answer at `mcp_host`."""
     def at(host):
         return {"Host": host} if host else {}
@@ -43,9 +43,29 @@ def check_personal_screens(request, query, origin, cookie, cookie_host=None, mcp
     assert all(name in text for name in ("읽기: 진행 중인 미션·공개 코스·내 진행", "코스 참가", "나만 보는 코스 만들기"))
     status, text = page("/account/connect?" + connect, anonymous)
     assert "휴대폰 게임에서 먼저 회원가입한 뒤 연결하세요" in text and "연결하기" not in text and "닉네임" in text
-    # The server refuses the approval too, with the same words: the screen is not the only lock.
-    status, _, body = request("POST", "/api/oauth/consent", json.dumps({"query": connect, "allow": True}), Cookie=anonymous, Origin=origin,
-                              **at(mcp_host), **{"Content-Type": "application/json"})
+    # The server refuses the approval too, with the same words: the screen is not the only lock. The approval answers only at the MCP
+    # address, where `cookie` is the signed-in account, and the anonymous session above belongs to the web address. So for one request
+    # the signed-in account is made anonymous: its nickname, SNS and other sign-ins are set aside and put back.
+    owner = f"account_id = '{local_account}'"
+    # Generated columns are left out when the rows go back.
+    stored = {table: query(f"""SELECT string_agg(column_name, ', ' ORDER BY ordinal_position) FROM information_schema.columns
+                               WHERE table_schema = 'public' AND table_name = '{table}' AND is_generated = 'NEVER'""")
+              for table in ("account_credentials", "participant_web_identities", "participant_web_sessions")}
+    query(f"""CREATE TABLE kept_credentials AS SELECT * FROM account_credentials WHERE {owner};
+              CREATE TABLE kept_identities AS SELECT * FROM participant_web_identities WHERE {owner} AND issuer <> 'anonymous';
+              CREATE TABLE kept_sessions AS SELECT * FROM participant_web_sessions WHERE {owner} AND issuer <> 'anonymous';
+              CREATE TABLE kept_sns AS SELECT account_id, sns_ids FROM accounts WHERE {owner};
+              DELETE FROM account_credentials WHERE {owner}; DELETE FROM participant_web_identities WHERE {owner} AND issuer <> 'anonymous';
+              UPDATE accounts SET sns_ids = '{{}}' WHERE {owner}""")
+    try:
+        status, _, body = request("POST", "/api/oauth/consent", json.dumps({"query": connect, "allow": True}), Cookie=cookie, Origin=origin,
+                                  **at(mcp_host), **{"Content-Type": "application/json"})
+    finally:
+        query(f"""INSERT INTO account_credentials ({stored["account_credentials"]}) SELECT {stored["account_credentials"]} FROM kept_credentials;
+                  INSERT INTO participant_web_identities ({stored["participant_web_identities"]}) SELECT {stored["participant_web_identities"]} FROM kept_identities;
+                  INSERT INTO participant_web_sessions ({stored["participant_web_sessions"]}) SELECT {stored["participant_web_sessions"]} FROM kept_sessions;
+                  UPDATE accounts SET sns_ids = kept.sns_ids FROM kept_sns kept WHERE accounts.account_id = kept.account_id;
+                  DROP TABLE kept_credentials, kept_identities, kept_sessions, kept_sns""")
     assert status == 403 and json.loads(body) == {"code": "SIGNUP_REQUIRED",
                                                  "message": "휴대폰 게임에서 먼저 회원가입한 뒤 연결하세요. 가입했으면 그 닉네임으로 로그인합니다."}, body
     status, text = page("/account/connect?" + connect, "")

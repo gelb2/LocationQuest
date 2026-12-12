@@ -1,5 +1,6 @@
 import 'server-only'
 import { createHash, randomUUID } from 'node:crypto'
+import { cityAt } from '@/shared/city'
 import { db } from '@/shared/server/postgres'
 import { courseLevel } from '../course-facts'
 import { checkMissionSpec, DraftBlocked } from './course/mission-spec'
@@ -70,6 +71,9 @@ async function reviewPlan(plan: PersonalPlan, measure: PersonalMeasure) {
   ids.forEach((id, index) => { if (ids.indexOf(id) !== index) blockers.push({ code: 'SAME_PLACE', reason: '같은 장소를 두 번 넣었습니다.', stop: index + 1 }) })
   const areas = [...new Set(stops.map(stop => stop.areaCode))]
   if (areas.length > 1) blockers.push({ code: 'AREAS_DIFFER', reason: '한 지역의 장소로만 만듭니다.', areas })
+  // An area is a city's, but nothing in the place tables says which: the entrances do. Walks are not measured between cities.
+  const cities = [...new Set(stops.map(stop => cityAt(stop)))]
+  if (cities.length > 1) blockers.push({ code: 'CITIES_DIFFER', reason: '한 도시의 장소로만 만듭니다.', cities })
   const busStops = stops.filter(stop => stop.kind === stopKind).length
   if (busStops > stopShare * stops.length) blockers.push({ code: 'TOO_MANY_STOPS', reason: '버스 정류장은 장소의 절반까지입니다.', stops: busStops, places: stops.length })
   const legs = stops.map((stop, index) => index ? Math.round(measure.walkMeters(stops[index - 1], stop) / 10) * 10 : 0)
