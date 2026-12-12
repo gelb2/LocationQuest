@@ -49,7 +49,7 @@
    "ground": "contours",
    "skipTunnels": true,
    "pavedSquares": true,
-   "dsm": ["seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif", "copernicus.tif"],
+   "dsm": ["seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif", "seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif", "copernicus.tif"],
    "datasets": {"street": "street.ndjson.gz", "contours": "contours.ndjson.gz", "streams": "streams.ndjson.gz", "trees": "trees.ndjson.gz", "bridges": "bridges.ndjson.gz"},
    "catalog": "geodata/cities/seoul/sources.json",
    "record": "geodata/cities/seoul/tiles.json",
@@ -75,6 +75,20 @@
    "osm": "seoul/osm/seoul-261211.osm.pbf",
    "footbridges": {"file": "seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv"},
    "lamps": {"file": "seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx", "lon": 2, "lat": 3},
+   "fixtures": {
+    "csv": {
+     "seocho_security_lamp": {"file": "seoul/national/15128039.bin", "kind": "alley_lamp", "lon": "경도", "lat": "위도"},
+     "seocho_power_box": {"file": "seoul/national/15164090.bin", "kind": "power_box", "lon": "경도", "lat": "위도"},
+     "gangnam_bench": {"file": "seoul/national/15127620.bin", "kind": "bench", "lon": "경도", "lat": "위도"}
+    },
+    "safe_routes": {"file": "seoul/seoul-open/OA-21696/안심귀갓길 안전시설물 통합데이터_SHP.zip"},
+    "additional_csv": {
+     "dongdaemun_security_lamp": {"file": "seoul/national/15012186.bin", "kind": "alley_lamp", "lon": "경도", "lat": "위도"},
+     "dongdaemun_street_lamp": {"file": "seoul/national/15166254.bin", "kind": "lamp"},
+     "seodaemun_security_lamp": {"file": "seoul/national/15128090.bin", "kind": "alley_lamp", "lon": "경도", "lat": "위도"},
+     "seodaemun_road_lamp": {"file": "seoul/national/15109206.bin", "kind": "lamp", "lon": "경도", "lat": "위도"}
+    }
+   },
    "hydrants": {"file": "seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx", "type": 1, "lat": 7, "lon": 8},
    "trees": {"file": "seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx", "lon": "좌표(경도)", "lat": "좌표(위도)", "species": "수종"},
    "bridges": {"file": "seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip", "member": "TL_SPOT_BRIDGE", "crs": "EPSG:5186", "key": "BRIDGE_SN", "name": "KOR_BRI_NM"},
