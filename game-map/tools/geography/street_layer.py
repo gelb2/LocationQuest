@@ -9,12 +9,14 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 from geometry import coordinates, parts
-from layers import polygons
+from layers import PATH_ROLES, polygons
 
 SOURCE = "street_objects"
 AREAS = {"road_surface": "roadSurfaces", "sidewalk": "roadSurfaces", "crosswalk": "crosswalks", "hump": "humps", "parking": "parkingLots"}
 POINTS = {"lamp": "lamps", "alley_lamp": "lamps", "stop": "stops", "signal": "signals",
-          "traffic_sign": "signals", "guide_sign": "signals", "hydrant": "signals", "power_box": "signals", "utility_pole": "signals"}
+          "traffic_sign": "signals", "guide_sign": "signals", "hydrant": "signals", "power_box": "signals", "utility_pole": "signals",
+          # Seoul's, from OpenStreetMap points.
+          "subway_entrance": "signals", "bench": "signals"}
 LINES = {"fence", "garden_wall", "retaining_wall", "revetment", "revetment_low", "weir", "median"}
 FOOTWAY = "AE002"  # The road surface records split every street into its carriageway and its footways.
 MARKED = {"trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street"}
@@ -104,9 +106,18 @@ def build_street(path, frame, elevation, water, river, mobility):
     surveyed = unary_union([Polygon(road["ring"]) for road in mobility["roads"] if road["source"] == "road_edges"])
     with gzip_open(path, "rt", encoding="utf-8") as stream:
         features = json.load(stream)["features"]
+    # A city that records its roads' land (Seoul's 도시계획시설 도로) paves what the carriageways leave of it near a road as footway.
+    # Land kept for a road that is not built, or that runs in a tunnel, lies away from every drawn road and stays as it is.
+    drawn = [Polygon(road["ring"], road["holes"]) for road in mobility["roads"] if road["role"] not in PATH_ROLES]
+    carriageway, near_roads = unary_union(drawn), unary_union([outline.buffer(9) for outline in drawn])
     for item in features:
         kind, name = item["properties"]["kind"], item["properties"].get("name")
         geometry = frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326")
+        if kind == "right_of_way":
+            kind, geometry, item = "sidewalk", geometry.intersection(near_roads).difference(carriageway), {**item, "properties": {**item["properties"], "code": FOOTWAY}}
+            name = None
+            if geometry.is_empty:
+                continue
         identity = f"{SOURCE}/{item['id']}"
         if kind == "median":
             geometry = unary_union([spine(part) for part in parts(geometry.difference(surveyed), "Polygon")])
@@ -141,7 +152,8 @@ def build_street(path, frame, elevation, water, river, mobility):
             if POINTS[kind] == "signals" and kind != "signal":
                 # Small fixtures stand on the drawn ground, so they carry no height.
                 feature = {"id": identity, "source": SOURCE, "point": feature["point"], "role": kind,
-                           **({"toRoad": [round(value, 2) for value in feature["toRoad"]], "code": item["properties"].get("code")} if kind.endswith("sign") else {})}
+                           **({"toRoad": [round(value, 2) for value in feature["toRoad"]], "code": item["properties"].get("code")} if kind.endswith("sign") else {}),
+                           **({"toRoad": [round(value, 2) for value in feature["toRoad"]]} if kind in ("subway_entrance", "bench") else {})}
             if kind == "stop" and item["properties"].get("number"):
                 # A city's own stop list (Seoul's) gives the number its signs show.
                 feature["number"] = item["properties"]["number"]

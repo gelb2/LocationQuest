@@ -63,6 +63,7 @@ const tiles = ink('#4d5660'), ridge = ink('#b9b5a6'), vine = ink('#5d8f45'), wis
 /** The thing a course photographs in a park, and the split rock with its tree. They stand a little south of the marker. */
 export function drawSpot(sheet, { kind, thing, point: [x, north] }) {
   const { metres } = sheet, z = north + 5, y = sheet.ground(x, z), [cx, cy] = sheet.project(x, z, y).map(Math.round), px = value => Math.max(1, Math.round(value / metres)), up = value => Math.round(value * sheet.lift);
+  if (kind === '타워') return drawTower(sheet, x, north);
   if (metres > 1) return;
   if (kind === '바위') {
     const heap = (dx, wide, tall) => { for (let col = -wide; col <= wide; col++) { const high = Math.round(tall * Math.sqrt(1 - (col / (wide + .5)) ** 2)); for (let row = 0; row <= high; row++) sheet.put(cx + dx + col, cy - row, y + 1, boulder, 6 + row / high * 4 - (col > 0 ? 1.4 : 0) + (dot(col + dx, row) > 190 ? -1 : 0)); } };
@@ -79,6 +80,24 @@ export function drawSpot(sheet, { kind, thing, point: [x, north] }) {
   } else if (thing === '벤치' || thing === '미세먼지 안내판') {
     for (const side of [-1, 1]) for (let col = 0; col < px(1.8); col++) { sheet.put(cx + side * px(1.6) + col - (px(1.8) >> 1), cy, y + .6, seatWood, 9); sheet.put(cx + side * px(1.6) + col - (px(1.8) >> 1), cy - 1, y + .9, seatWood, 7); }
     if (thing !== '벤치') for (let row = 0; row < up(3); row++) for (let col = 0; col <= px(.8); col++) sheet.put(cx + col, cy - row, y + 1 + row / sheet.lift, row > up(1) && (row + col) % 3 === 0 ? [green, yellow, red][row % 3] : plate, 7.5);
+  }
+}
+
+const towerWhite = ink('#e9e7e1'), towerGlass = ink('#3c5966'), towerRed = ink('#c8402f');
+/** N서울타워 as 3D draws it (street-buildings/namsan-tower.js): the shaft, the drum of glazed floors and the banded mast, lit from the upper left.
+ * It stands on its base building's roof, about 9 m up. It shows at every step of the zoom. */
+function drawTower(sheet, x, z) {
+  const { metres } = sheet, base = sheet.ground(x, z) + 9, [cx, cy] = sheet.project(x, z, base).map(Math.round);
+  const profile = [[0, 7.6], [117, 5.9], [119, 9], [121.5, 12.6], [140, 13.4], [145.5, 8.6], [146, 7.6], [152, 6.2], [152, 3.4], [236.7, .12]];
+  const radius = h => { for (let at = 1; at < profile.length; at++) { const [h0, r0] = profile[at - 1], [h1, r1] = profile[at]; if (h <= h1) return r0 + (r1 - r0) * (h - h0) / Math.max(.01, h1 - h0); } return 0; };
+  const rows = Math.round(236.7 * sheet.lift);
+  for (let row = 0; row <= rows; row++) {
+    const h = row / sheet.lift, half = Math.max(.5, radius(h) / metres), band = h > 121.5 && h < 140 && (h - 121.5) % 5.8 > 1.6;
+    const ink = h > 152 ? (Math.floor((h - 152) / 12) % 2 ? towerRed : towerWhite) : band ? towerGlass : towerWhite;
+    for (let col = -Math.ceil(half); col <= Math.ceil(half); col++) {
+      if (Math.abs(col) > half + .5) continue;
+      sheet.put(cx + col, cy - row, base + h + 2, ink, 7.6 - col / Math.max(1, half) * 2.2 + (band ? 1 : 0), band ? 1 : 0);
+    }
   }
 }
 

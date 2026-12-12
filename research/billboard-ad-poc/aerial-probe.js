@@ -99,7 +99,7 @@ function blimp() {
   return { kind: 'blimp', group, panels: sides, local, tris: parts.reduce((sum, part) => sum + triangles(part.geometry), 0) + sides.length * 2 };
 }
 
-/** 배너 견인 비행기: 동체·날개·꼬리 상자와 45m 뒤 27.4×9.1m 배너(앞뒤 두 장, 뒷장은 글자가 바로 읽히게 뒤집는다). */
+/** 배너 견인 비행기: 동체·날개·꼬리 상자와 45m 뒤 27.4×9.1m 배너(앞뒤 두 장). */
 function plane() {
   const { length, span, banner, tow } = spec.plane, group = new sample.Group(), parts = [];
   for (const [box, at, color] of [[[length, 1.2, 1.1], [0, 0, 0], '#e8e2d4'], [[1.6, .15, span], [.8, .4, 0], '#d24a3a'], [[1, .1, 3.6], [-length / 2 + .5, .3, 0], '#d24a3a'], [[.9, 1.4, .1], [-length / 2 + .5, .9, 0], '#d24a3a']]) {
@@ -107,12 +107,9 @@ function plane() {
   }
   parts.push(new sample.Mesh(bufferGeometry(new M.CylinderGeometry(.03, .03, tow, 4).rotateZ(Math.PI / 2).translate(-length / 2 - tow / 2, 0, 0)), material({ color: '#333333' })));
   parts.forEach(part => group.add(part));
+  // 뒷장은 판을 뒤로 돌려 세웠으므로 같은 그림이 바로 읽힌다(그림을 뒤집으면 거울 글자가 된다).
   const map = canvasTexture(spec.plane.texel, creative('배너 광고 시험', '#f7f2e6', '#b22a20'));
-  const back = map.clone();
-  back.repeat.set(-1, 1);
-  back.offset.set(1, 0);
-  back.needsUpdate = true;
-  const sides = [panel(banner, map, true), panel(banner, back, true)];
+  const sides = [panel(banner, map, true), panel(banner, map, true)];
   const x = -length / 2 - tow - banner[0] / 2;
   const local = [new M.Matrix4().makeTranslation(x, -banner[1] / 2, .05), new M.Matrix4().makeTranslation(x, -banner[1] / 2, -.05).multiply(new M.Matrix4().makeRotationY(Math.PI))];
   return { kind: 'plane', group, panels: sides, local, tris: parts.reduce((sum, part) => sum + triangles(part.geometry), 0) + sides.length * 2 };

@@ -47,8 +47,9 @@
    "areaDigits": 2,
    "far": {"spanM": 38400},
    "ground": "contours",
+   "skipTunnels": true,
    "dsm": ["seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif", "copernicus.tif"],
-   "datasets": {"street": "street.ndjson.gz", "contours": "contours.ndjson.gz"},
+   "datasets": {"street": "street.ndjson.gz", "contours": "contours.ndjson.gz", "trees": "trees.ndjson.gz", "bridges": "bridges.ndjson.gz"},
    "catalog": "geodata/cities/seoul/sources.json",
    "record": "geodata/cities/seoul/tiles.json",
    "regions": "geodata/cities/seoul/regions.json",
@@ -58,7 +59,16 @@
     "shops": {"file": "seoul/public-data/15083033.bin", "province": "서울"},
     "contours": {"file": "seoul/seoul-open/OA-22241/서울시 등고선.zip", "crs": "EPSG:5174", "field": "HEIGHT"},
     "admin": "seoul/admin/HangJeongDong_ver20261001.geojson",
-    "street": {
+    "areas": {
+    "crosswalk": {"file": "seoul/seoul-open/OA-15554/횡단보도 위치 및 부착대 정보.zip", "member": "A004", "crs": "EPSG:5186"},
+    "right_of_way": {"file": "seoul/seoul-open/OA-21134/536_UQ151_도시계획시설(도로)_202609.zip", "member": "UPIS_C_UQ151", "crs": "EPSG:5174", "keep": {"DGM_NM": "name"}}
+   },
+   "osm": "seoul/osm/seoul-261211.osm.pbf",
+   "lamps": {"file": "seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx", "lon": 2, "lat": 3},
+   "hydrants": {"file": "seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx", "type": 1, "lat": 7, "lon": 8},
+   "trees": {"file": "seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx", "lon": "좌표(경도)", "lat": "좌표(위도)", "species": "수종"},
+   "bridges": {"file": "seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip", "member": "TL_SPOT_BRIDGE", "crs": "EPSG:5186", "key": "BRIDGE_SN", "name": "KOR_BRI_NM"},
+   "street": {
      "lamp": {"file": "seoul/seoul-open/OA-22205/서울시 가로등 위치 정보_20261118.csv", "lon": "경도", "lat": "위도"},
      "signal": {
       "file": "seoul/seoul-open/OA-15546/신호등(부착대).csv",

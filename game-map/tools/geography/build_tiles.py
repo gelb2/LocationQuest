@@ -213,6 +213,11 @@ def gathered(east, south):
         found["contours"] = list(contour_lines_in(raw / name, wide)) if ".ndjson" in name else contour_lines(raw / name, wide)
     if has("streams"):
         found["streams"] = list(rivers(raw / CITY["datasets"]["streams"], inner.buffer(40), 7))
+    # A city's own street trees and bridge decks, where it lists them as line files (Seoul's).
+    if has("trees"):
+        found["street_tree_points"] = list(features_in(raw / CITY["datasets"]["trees"], wide))
+    if has("bridges"):
+        found["bridge_outlines"] = list(features_in(raw / CITY["datasets"]["bridges"], wide))
     found["land_cover"] = [cover((x, y), reach, 1)]
     return found
 
@@ -225,8 +230,22 @@ def street_objects(raw, bbox):
         return street(raw, bbox)
     if not name:
         return []
+    return list(features_in(raw / name, bbox))
+
+
+def features_in(path, bbox):
+    """The features of a city's line file whose points meet a WGS84 box."""
     west, south, east, north = bbox
-    return [item for item in ndjson.read(raw / name) if west < item["geometry"]["coordinates"][0] < east and south < item["geometry"]["coordinates"][1] < north]
+    for item in ndjson.read(path):
+        geometry = item["geometry"]
+        if geometry["type"] == "Point":
+            x, y = geometry["coordinates"]
+            if west < x < east and south < y < north:
+                yield item
+            continue
+        points = [point for ring in (geometry["coordinates"] if geometry["type"] == "Polygon" else [ring for polygon in geometry["coordinates"] for ring in polygon]) for point in ring]
+        if min(x for x, _ in points) < east and max(x for x, _ in points) > west and min(y for _, y in points) < north and max(y for _, y in points) > south:
+            yield item
 
 
 def dsm_for(cache, east, south):
@@ -279,7 +298,7 @@ def survey(job):
 def tile_spec(east, south):
     first = catalog()
     return {"id": tile_id(east, south), "projection": GRID["projection"], "elevationPitch": GRID["pitch"], "elevationMargin": GRID["pitch"],
-            "roadWidths": first["roadWidths"], "featured": [], "tile": {"center": list(center(east, south)), "size": SIZE, "grow": GROW}}
+            "roadWidths": first["roadWidths"], "featured": [], **({"skipTunnels": True} if CITY.get("skipTunnels") else {}), "tile": {"center": list(center(east, south)), "size": SIZE, "grow": GROW}}
 
 
 class Shifted:
@@ -326,8 +345,10 @@ def compile_tile(job):
     level = river_level(levels)
     tmp = raw / "work" / identity
     tmp.mkdir(parents=True, exist_ok=True)
-    shared = [key for key in SHARED if key in first["sources"]]
+    shared = [key for key in SHARED if "file" in first["sources"].get(key, {})]
     inputs, sources = {}, {key: first["sources"][key] for key in shared}
+    # Records a city lists without a file of its own (Seoul's street trees and bridges come through its line files) are still named.
+    sources |= {key: first["sources"][key] for key in SHARED if key in first["sources"] and key not in shared}
     for key in shared:
         inputs[key] = state["cache"] / first["sources"][key]["file"]
     if "road_edges" in first["sources"]:

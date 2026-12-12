@@ -24,6 +24,19 @@ const pole = loaded => mergeGeometries([post(.11, .18, poleHeight, '#a6a297'), .
 const hydrant = () => mergeGeometries([post(.10, .13, .62, '#b3261c', 9), can(.14, .10, 0, .64, 0, '#b3261c'), can(.05, .42, 0, .42, 0, '#d8c24a'), bar(.36, .12, .12, 0, .44, 0, '#b3261c')]);
 const cabinet = () => mergeGeometries([bar(.95, 1.25, .42, 0, .75, 0, '#7f8a83'), bar(1.02, .07, .48, 0, 1.41, 0, '#6b756f'), bar(1.0, .14, .46, 0, .07, 0, '#8f8c84'), bar(.02, 1.0, .02, 0, .78, .215, '#4f5853')]);
 
+/** A Seoul subway entrance: a steel frame over the stair with a glass roof and sides, and the line's sign post at its open end.
+ * Its long side lies along the street; the stair opens along the footway. Sizes are display values from street photographs. */
+const subwayEntrance = () => mergeGeometries([
+  ...[-1.55, 1.55].flatMap(x => [-2.9, 2.9].map(z => post(.07, .07, 2.75, '#5b6266', 8).translate(x, 0, z))),
+  bar(3.4, .14, 6.2, 0, 2.82, 0, '#5b6266'), bar(3.3, .05, 6.1, 0, 2.93, 0, '#8fb3bd'),
+  bar(.04, 2.1, 5.7, -1.55, 1.6, 0, '#9cc0c8'), bar(.04, 2.1, 5.7, 1.55, 1.6, 0, '#9cc0c8'), bar(3.1, 2.1, .04, 0, 1.6, -2.9, '#9cc0c8'),
+  bar(3.2, .9, .16, 0, .45, -2.9, '#b9b5aa'), bar(.16, .9, 5.8, -1.62, .45, 0, '#b9b5aa'), bar(.16, .9, 5.8, 1.62, .45, 0, '#b9b5aa'),
+  post(.06, .06, 2.6, '#4a4f52', 8).translate(1.95, 0, 3.2), bar(.55, .7, .1, 1.95, 2.55, 3.2, '#2a64ad'), bar(.56, .16, .11, 1.95, 2.12, 3.2, '#f2f2ee'),
+]);
+/** A park bench of slats on two cast legs. */
+const bench = () => mergeGeometries([bar(1.7, .05, .42, 0, .44, 0, '#9a6a3c'), bar(1.7, .4, .05, 0, .66, -.2, '#8a5f3c'),
+  ...[-.72, .72].map(x => bar(.06, .44, .46, x, .22, 0, '#3a4044'))]);
+
 const farPole = () => mergeGeometries([post(.11, .18, poleHeight, '#a6a297', 5), bar(.09, .09, 1.9, 0, poleHeight - .5, 0, '#6f7573'), bar(.36, 1.1, .36, 0, 1.1, 0, '#c7a03a')]);
 
 function stand(group, geometry, rows, ground, material, turn = () => 0, range) {
@@ -165,6 +178,10 @@ export function* fixtureSteps(group, data, ground, taken) {
   const boxes = plain('Street boxes');
   stand(group, hydrant(), rows.get('hydrant') ?? [], ground, boxes);
   stand(group, cabinet(), rows.get('power_box') ?? [], ground, boxes, ({ id }) => hashId(id) % 4 * Math.PI / 2);
+  // Seoul's subway entrances and benches face the street.
+  const facing = ({ toRoad: [dx, dz] = [0, 1] }) => Math.atan2(dx, dz);
+  stand(group, subwayEntrance(), rows.get('subway_entrance') ?? [], ground, boxes, row => facing(row) + Math.PI / 2);
+  stand(group, bench(), rows.get('bench') ?? [], ground, boxes, facing);
   yield;
   signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground);
 }
