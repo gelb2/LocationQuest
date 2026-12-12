@@ -130,7 +130,7 @@ function makeRegion(course, reach) {
   // The features the region's list names come first, in its order.
   const named = Object.keys(featured), rank = item => named.includes(item.sourceId) ? named.indexOf(item.sourceId) - 1e9 : near(item.point);
   const candidates = [...layers.surface.green.filter(item => item.source === 'osm' && item.name), ...layers.mobility.bridges.filter(item => item.source === 'bridges' && item.name),
-    ...layers.structures.buildings.filter(item => item.source === 'osm' && item.name)].filter(item => inside(item.point, shrunk)).sort((a, b) => rank(a) - rank(b));
+    ...layers.structures.buildings.filter(item => item.source === 'osm' && (item.name || named.includes(item.sourceId)))].filter(item => inside(item.point, shrunk)).sort((a, b) => rank(a) - rank(b));
   const titles = new Set(), landmarks = [];
   for (const item of candidates) {
     // The bridge record calls a bridge without a name 무명교.
@@ -150,7 +150,8 @@ function makeRegion(course, reach) {
   const throughTiles = { osm: build.revision, gis_buildings: raw('buildings.json.gz'), building_register: raw('shops.json'), street_objects: build.raw['15120688.bin'] ?? build.raw['street.ndjson.gz'],
     contours: build.raw['15120692.bin'] ?? build.raw['contours.ndjson.gz'], streams: build.raw['15120865.bin'], land_cover: build.revision };
   const sources = Object.fromEntries(Object.entries(template.sources).map(([key, source]) => {
-    if (!throughTiles[key]) return [key, source];
+    // Another city's records that reach the region only through its tiles (Seoul's street trees and bridges) carry the tiles' revision.
+    if (!throughTiles[key]) return [key, source.sha256 || own ? source : { ...source, sha256: build.revision }];
     const { archive, file, download, ...rest } = source;
     return [key, { ...rest, sha256: throughTiles[key], edition: `${rest.edition ?? ''} · ${city.title} 땅 조각(${build.collected} 빌드, 판본 ${build.revision.slice(0, 12)})에서 잘라 모음`.replace(/^ · /, '') }];
   }));

@@ -29,8 +29,12 @@ def public(tags):
         or tags.keys() & {"amenity", "tourism", "historic", "leisure", "railway"}
 
 
+# Past what the API extracts keep: the style a building is built in, so a palace hall gets its tiled roof (Seoul's 광화문).
+MORE_TAGS = {"building:architecture"}
+
+
 def kept(tags):
-    return {key: tags[key] for key in sorted(tags.keys() & (KEPT_TAGS | ({"name"} if public(tags) else set())))}
+    return {key: tags[key] for key in sorted(tags.keys() & (KEPT_TAGS | MORE_TAGS | ({"name"} if public(tags) else set())))}
 
 
 def cut(pbf, boxes):

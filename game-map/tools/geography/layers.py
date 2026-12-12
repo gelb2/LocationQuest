@@ -111,7 +111,7 @@ def bank_top(elevation, deck):
     return levels[int(len(levels) * .8)] + ROAD_LIFT
 
 
-def build_mobility(osm, official, frame, elevation, water, surveyed_street=None, more_roads={}, river=None):
+def build_mobility(osm, official, frame, elevation, water, surveyed_street=None, more_roads={}, river=None, skip_tunnels=False):
     widths = ROAD_WIDTHS | more_roads
     bike = [item for sid, geom, props in official["bike_paths"] for item in polygons(
         "bike_paths", f"bike_paths/{sid}", geom.difference(water), frame.extent, name=props["BYC_NAM"], role="cycleway")]
@@ -120,6 +120,9 @@ def build_mobility(osm, official, frame, elevation, water, surveyed_street=None,
     for sid, geom, tags, version in osm:
         road = tags.get("highway")
         if road not in widths or geom.geom_type != "LineString":
+            continue
+        # A road in a tunnel runs under the ground (Seoul's 남산 tunnels). Gwangju's tiles were built drawing them, and keep them.
+        if skip_tunnels and tags.get("tunnel", "no") not in ("no", "false"):
             continue
         width = widths[road]
         crossing = tags.get("bridge", "no") not in ("no", "false")
@@ -219,7 +222,8 @@ def build_structures(osm, frame, elevation, water):
         for item in polygons("osm", sid, geom.difference(water), frame.extent, name=tags.get("name"),
                              version=version, role=tags["building"], heightM=height, heightQuality=quality):
             item["baseY"] = base_at(elevation, item)
-            item["roof"] = "hanok" if tags.get("historic") in ("building", "city_gate", "monument") else "pitched" if tags.get("roof:shape") in ("gabled", "hipped") else "flat"
+            traditional = tags.get("historic") in ("building", "city_gate", "monument") or tags.get("building:architecture") in ("joseon", "hanok", "korean_traditional")
+            item["roof"] = "hanok" if traditional else "pitched" if tags.get("roof:shape") in ("gabled", "hipped") else "flat"
             if tags.get("historic") == "city_gate":
                 item["role"] = "gate"
             buildings.append(item)
@@ -255,6 +259,23 @@ def build_places(osm, official, spec, frame, elevation):
             "use": "map_landmark", "fieldValidated": False,
         })
     return {"landmarks": result}
+
+
+def city_records(inputs, frame):
+    """A city's street trees and bridge decks from its line files (Seoul's), in the shape official_records gives Gwangju's."""
+    from gzip import open as gzip_open
+    import json
+    from shapely import make_valid
+    from shapely.geometry import shape
+    read = lambda key: json.load(gzip_open(inputs[key], "rt", encoding="utf-8"))["features"] if key in inputs else None
+    found = {}
+    if (trees := read("street_tree_points")) is not None:
+        found["street_trees"] = [(item["id"].split("/")[-1], frame.to_local(shape(item["geometry"]), "EPSG:4326"), {"TRE_CDE": item["properties"].get("species")})
+                                 for item in trees]
+    if (decks := read("bridge_outlines")) is not None:
+        found["bridges"] = [(item["id"].split("/")[-1], frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326"),
+                             {"BRG_NAM": item["properties"].get("name"), "ALL_WID": None, "TOT_LEN": None}) for item in decks]
+    return found
 
 
 def official_layers(sources, registry, frame):

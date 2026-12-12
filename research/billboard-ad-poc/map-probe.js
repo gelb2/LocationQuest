@@ -149,8 +149,10 @@ function idTarget(width, height) {
 const idValue = index => (index + 1) * 20;
 
 /** 광고판마다 화면에 투영한 넓이와 각도. */
+// 광고 면 크기는 판마다 `userData.size`([가로, 세로] m)로 받는다. 없으면 쉘터 면 크기다.
+const halfOf = mesh => (mesh.userData.size ?? [size.width, size.height]).map(v => v / 2);
 function projected(mesh, cam) {
-  const w = size.width / 2, h = size.height / 2;
+  const [w, h] = halfOf(mesh);
   const corners = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => new M.Vector3(x, y, 0).applyMatrix4(mesh.matrixWorld));
   const centrePoint = new M.Vector3(0, 0, 0).applyMatrix4(mesh.matrixWorld), normal = new M.Vector3(0, 0, 1).transformDirection(mesh.matrixWorld);
   const angleDegrees = Math.acos(Math.min(1, Math.max(-1, normal.dot(cam.position.clone().sub(centrePoint).normalize())))) * 180 / Math.PI;
@@ -173,9 +175,13 @@ void main() {
 }`;
 let idMesh;
 function mergedIds() {
-  if (idMesh) return idMesh;
-  const positions = [], ids = [], index = [], corner = new M.Vector3(), w = size.width / 2, h = size.height / 2;
+  // 판 목록이 바뀌었거나 움직이는 판(하늘 매체)이 있으면 판정마다 지금 위치로 다시 만든다.
+  const key = ads.children.map(mesh => mesh.uuid).join();
+  if (idMesh && idMesh.userData.key === key && !ads.children.some(mesh => mesh.userData.moving)) return idMesh;
+  dropIds();
+  const positions = [], ids = [], index = [], corner = new M.Vector3();
   ads.children.forEach((mesh, id) => {
+    const [w, h] = halfOf(mesh);
     const start = positions.length / 3;
     for (const [x, y] of [[-w, -h], [w, -h], [w, h], [-w, h]]) {
       corner.set(x, y, 0).applyMatrix4(mesh.matrixWorld);
@@ -188,9 +194,10 @@ function mergedIds() {
   geometry.setAttribute('position', new M.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('adId', new M.Float32BufferAttribute(ids, 1));
   geometry.setIndex(index);
-  const material = new M.ShaderMaterial({ vertexShader: depthVertex, fragmentShader: depthFragment, depthTest: false, depthWrite: false, toneMapped: false,
+  const material = new M.ShaderMaterial({ vertexShader: depthVertex, fragmentShader: depthFragment, depthTest: true, depthWrite: true, toneMapped: false,
     uniforms: { depthMap: { value: null }, size: { value: new M.Vector2() }, near: { value: 1 }, far: { value: 2 }, ortho: { value: 0 } } });
   idMesh = new M.Mesh(geometry, material);
+  idMesh.userData.key = key;
   idMesh.frustumCulled = false;
   return idMesh;
 }
@@ -200,11 +207,29 @@ function dropIds() {
   idMesh = undefined;
 }
 
+// 지도 위에 얹힌 화면 요소(구역 선택, 2D·3D 버튼, 아래 단추 줄)도 광고를 가린다(IAB·MRC 3.2.4 UI 가림).
+// 판정 대상 픽셀마다 그 자리 맨 위 요소가 지도 캔버스인지 본다. 계측 표시(.render-measure)는 계측 때만 있어 뺀다.
+let uiMask;
+function maskFor(width, height) {
+  const canvas = renderer.domElement, box = canvas.getBoundingClientRect();
+  const key = [width, height, box.left, box.top, box.width, box.height, scrollY].join();
+  if (uiMask?.key === key) return uiMask.covered;
+  const covered = new Uint8Array(width * height), step = 2;
+  for (let y = 0; y < height; y += step) for (let x = 0; x < width; x += step) {
+    const cssX = box.left + (x + .5) / width * box.width, cssY = box.top + (1 - (y + .5) / height) * box.height;
+    const top = document.elementFromPoint(cssX, cssY);
+    const hidden = top && top !== canvas && !top.closest('.render-measure') ? 1 : 0;
+    for (let dy = 0; dy < step && y + dy < height; dy++) for (let dx = 0; dx < step && x + dx < width; dx++) covered[(y + dy) * width + x + dx] = hidden;
+  }
+  uiMask = { key, covered };
+  return covered;
+}
+
 function tally(pixels, width, height, cam, started, mode) {
-  const counts = new Array(ads.children.length).fill(0);
+  const counts = new Array(ads.children.length).fill(0), covered = maskFor(width, height);
   for (let i = 0; i < pixels.length; i += 4) {
     const red = pixels[i];
-    if (!red) continue;
+    if (!red || covered[i / 4]) continue;
     const index = Math.round(red / 20) - 1;
     if (index >= 0 && index < counts.length && Math.abs(red - idValue(index)) <= 2) counts[index]++;
   }
@@ -317,7 +342,7 @@ export async function frames(count, { viewEvery = 200, mode = 'depth' } = {}) {
 }
 
 export const count = () => ads.children.length;
-export { clear };
+export { clear, ads, sample, M as math, idValue };
 
 /** 200ms마다 시야를 재며 판마다 기준을 연속으로 채운 시간을 센다. 1초를 넘긴 판은 노출 1건으로 기록한다(정지 광고 기준). */
 export async function gate(duration = 2000, every = 200) {

@@ -42,10 +42,11 @@
 | OpenStreetMap 서울 | Geofabrik 한국 추출본에서 자름 | ODbL 1.0 | 2026-12-11T21:21:20Z | 한국 `01e61622be8f` · 서울 `a3585c9dd8f5` | `seoul/osm/` | 없음 | [국가 추출본에서 자르기](../game-map/tools/geography/osm_tiles.py) |
 | 행정동 경계 서울 | vuski/admdongkor ver20261001 | CC BY 4.0 · 공공누리 제1유형 | ver20261001 | `843ece3a0b34` | `seoul/admin/` | 없음 | [동네 이름](../game-map/tools/geography/tile_areas.py) |
 | 서울 도보 네트워크 | 서울특별시 · OA-21208 | 이용허락범위 제한 없음 | 2026-12-12 내보내기 | `6d1a12508fd5` | `seoul/seoul-open/OA-21208/` | 없음 | 아직 읽지 않음 |
-| 서울 도시계획 도로·공간시설 면 | 서울특별시 · OA-21134 · OA-21129 | 이용허락범위 제한 없음 | 2026-09 | `f308443e39a2` · `d85d814efcfc` | `seoul/seoul-open/` | 없음 | 아직 읽지 않음 |
+| 서울 도시계획 도로·공간시설 면 | 서울특별시 · OA-21134 · OA-21129 | 이용허락범위 제한 없음 | 2026-09 | `f308443e39a2` · `d85d814efcfc` | `seoul/seoul-open/` | 없음 | 도로 면(OA-21134)만: 그린 차도 9m 안의 차도 밖 부분을 보도로 깐다([거리층](../game-map/tools/geography/street_layer.py)). 짓지 않은 도로·터널 위 땅은 그린 차도에서 멀어 남지 않는다 |
 | 서울 가로등·신호등 부착대·도로표지 | 서울특별시 · OA-22205 · OA-15546 · OA-15017 | 이용허락범위 제한 없음 | 2026-11-18 · — · 2025-04-17 | cms 기록 | `seoul/seoul-open/` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py). 신호등 부착대는 `X좌표`·`Y좌표`를 EPSG:5186으로 읽는다 |
 | 전국 버스정류장 서울 줄 | 국토교통부 · [15067528](https://www.data.go.kr/data/15067528/fileData.do) | 이용허락범위 제한 없음 | 2026-11-09 | cms 기록 | `seoul/public-data/15067528.bin` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py) |
-| 서울 횡단보도·교량·가로수 | 서울특별시 · OA-15554 · OA-11674 · OA-22904 | 이용허락범위 제한 없음 | 2021-08-09 · 2020-03-02 · 2026 | cms 기록 | `seoul/seoul-open/` | 없음 | 아직 읽지 않음 |
+| 서울 횡단보도·교량·가로수·소방용수·보행등 | 서울특별시 · OA-15554(횡단보도 면 A004, EPSG:5186) · OA-11674 · OA-22904 · OA-21306(지상식만) · OA-22354 | 이용허락범위 제한 없음 | 2021-08-09 · 2020-03-02 · 2026 · 2026 · 2026-02-13 | cms 기록 | `seoul/seoul-open/` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py) |
+| OpenStreetMap 점 | 지하철 출입구·벤치·가로등·나무(natural=tree), 공원 운동기구·정자·놀이터·분수, 남산 케이블카 길 | ODbL 1.0 | 2026-12-11 | 위 OpenStreetMap 서울 | `seoul/osm/seoul-261211.osm.pbf` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py) · [서울 랜드마크](../game-map/tools/geography/seoul_landmarks.py) |
 
 ### 광주시 공간정보 파일
 
@@ -210,7 +211,8 @@ ESA WorldCover의 10m 토지 피복은 구역 전체의 숲 위치와 잔디·�
 - **건물 번호.** `homeSigungu`가 없는 도시(서울, 25개 구가 번호를 다시 시작한다)는 모든 건물 번호 앞에 시군구 코드를 붙인다. 광주는 광주 밖 건물에만 붙인다.
 - **동네 이름.** `areaDigits`가 2인 도시(서울 행정동 427개)는 칸마다 이름 번호 두 글자를 쓰고 `areas.json`에 `"digits": 2`를 적는다. 광주는 한 글자 그대로다.
 - **빌드 입력.** 건물(`buildings.ndjson.gz`)과 상가(`shops.ndjson`)는 한 줄에 하나(NDJSON)다. 나누기 단계는 한 줄씩 읽어 조각별 파일에 256줄씩 덧붙인다. 광주의 전체 파일은 [변환 도구](../game-map/tools/geography/ndjson.py)로 같은 순서의 줄 파일로 바꾼다. 서울처럼 큰 원천은 [도시 원천 자르기](../game-map/tools/geography/collect_city.py)가 빌드 범위만 한 번 읽어 건물·상가·등고선·거리 시설 줄 파일을 만들고, 조각은 자기 범위만 읽는다. OpenStreetMap 조각 추출본은 [국가 추출본에서 자르기](../game-map/tools/geography/osm_tiles.py)로 만든다. 편집 API의 `map?bbox=`와 같은 내용(상자에 점이 든 길, 그 길의 모든 점, 그 길을 담은 관계, 지도가 쓰는 태그)이다.
-- **서울 원천.** 건물은 국토교통부 GIS건물통합정보 서울(AL_D010_11, 기준일 2026-12-09), 등고선은 서울 열린데이터광장 등고선(OA-22241, 1:5,000, EPSG:5174를 EPSG:5186으로 바꿔 읽음), 거리 시설은 가로등(OA-22205)·신호등 부착대(OA-15546)·도로표지(OA-15017)·전국 버스정류장의 서울 줄(15067528, 정류장 이름과 번호)이다. 광주시 공간정보의 도로면·횡단보도·하천구역·교량·가로수에 해당하는 서울 파일은 아직 읽지 않아 길과 물은 OpenStreetMap으로 그린다. 원천의 판본과 이용 조건은 cms의 서울 원천 기록에 있다.
+- **서울 랜드마크.** 숭례문·광화문(2층 성문, 광화문은 홍예 3개)·보신각·N서울타워·남산팔각정·남산 봉수대·남산 케이블카·세종대왕상·이순신장군상과 공원 시설(운동기구·정자·놀이터·바닥분수) 212곳을 [랜드마크 목록](../game-map/geodata/cities/seoul/landmarks.json)에 둔다. 광주 코스의 촬영 지점 목록과 같은 줄 형식이고 지도는 두 목록을 함께 읽어 같은 모형을 세운다. 위치는 OpenStreetMap 외곽의 가운데나 기록된 점이고 크기·모양은 사진을 보고 정한 표현값이다. [만들기](../game-map/tools/geography/seoul_landmarks.py) · [모형](../game-map/src/world-real/seoul-landmarks.js)
+- **서울 원천.** 건물은 국토교통부 GIS건물통합정보 서울(AL_D010_11, 기준일 2026-12-09), 등고선은 서울 열린데이터광장 등고선(OA-22241, 1:5,000, EPSG:5174를 EPSG:5186으로 바꿔 읽음), 거리 시설은 가로등(OA-22205)·신호등 부착대(OA-15546)·도로표지(OA-15017)·전국 버스정류장의 서울 줄(15067528, 정류장 이름과 번호)이다. 도로 면(도시계획시설)·횡단보도 면·가로수·교량·지상식 소화전·보행등을 읽고, 지하철 출입구·벤치·나무는 OpenStreetMap 점으로 채운다. 하천구역 파일은 서울에 없어 물은 OpenStreetMap으로 그린다. 터널 안 도로(`tunnel=yes`)는 서울에서 그리지 않는다(`skipTunnels`, 광주 조각은 만든 그대로). 원천의 판본과 이용 조건은 cms의 서울 원천 기록에 있다.
 
 ## 먼 땅
 
