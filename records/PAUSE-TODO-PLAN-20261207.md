@@ -13,6 +13,7 @@
 - **내린 방법:** Vercel 프로젝트 일시 정지(`POST /v1/projects/prj_ecro6ZJrPS8dnoOm6ZPJjbo79Hzk/pause`, 2026-12-07 08:5x KST).
 - **확인:** 첫 화면, 관리자 로그인, `/api/health`, `/mcp`, `/chat`, 코스 화면, 회원가입, 3D 지도, 공유 그림이 모두 `503 DEPLOYMENT_PAUSED`를 돌려준다. 매시 예약 작업도 돌지 않는다.
 - **남은 자원:** 운영 DB(Neon Launch, 17MB)와 사진 저장소(Vercel Blob)는 지우지 않았다. 접속이 없으므로 DB 계산은 자동 정지 상태로 있고 저장 요금만 남는다.
+- **R2 지도 저장소(2026-12-12부터):** 운영을 다시 내릴 때는 Vercel 일시 정지와 함께 R2 버킷 `locationquest-maps`의 공개 개발 주소(r2.dev)도 끈다. [Cloudflare R2 지도 저장소](../INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
 - **다시 열기:** 저장소 폴더에서 `vercel api /v1/projects/prj_ecro6ZJrPS8dnoOm6ZPJjbo79Hzk/unpause -X POST`를 실행하고 `/api/health`가 200인지 본다.
 - **우회 경로 확인(2026-12-07):**
   - 예전 배포 주소: 최근 배포는 503이고, 나머지는 Vercel 로그인으로 넘어간다(보호 범위 `prod_deployment_urls_and_all_previews`). 팀 구성원은 소유자 1명이고, 보호 우회 비밀값·허용 IP·비밀번호 예외는 없다.
