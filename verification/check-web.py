@@ -674,6 +674,8 @@ def verify(port):
             from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE, admin, guarded_node, owner_env)
             from check_cms_acceptance import check_cms_acceptance; check_cms_acceptance(request, query, fixture_id, WEB_ROLE, inspect_oidc_photo, test_photo(1300), [app_env[k] for k in ("LOCATIONQUEST_OPERATOR_KEY", "LOCATIONQUEST_OFFER_KEY", "LOCATIONQUEST_OIDC_CLIENT_SECRET", "LOCATIONQUEST_OIDC_COOKIE_KEY", "LOCATIONQUEST_LOCAL_SECRET", "DATABASE_URL")], WORKER_ROLE, admin)
             from check_hosted_server import check_hosted_server; check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, app_log.with_name("hosted-server.log"), access_cookie)
+            # Late: 523 more public places would change the counts the operator screen checks above read.
+            from check_seoul_places import check_seoul_places; check_seoul_places(request, query, origin, guarded_node, owner_env, fixture_id("visitor"))
             if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1": subprocess.run(["node", "verification/check-sign-out.mjs", str(port), fixture_id("acceptance entry program")], cwd=ROOT, env=browser_env, check=True, timeout=60)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
