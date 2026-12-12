@@ -9,10 +9,10 @@ import { engineOn } from '@/features/quest-mcp/server/chat-engines'
 export const metadata = { title: 'AI 채팅', robots: { index: false } }
 
 export default async function ChatPage() {
-  // Paused with the game (src/shared/service.ts).
+  // Paused with the game (src/shared/service.ts). Read per request, so the build does not keep the answer it had.
+  await connection()
   if (!fullGame()) notFound()
   // Per request: an engine is on only while its key is in the environment.
-  await connection()
   const engine = engineOn(), mcp = mcpConfig()
   return <section className="sheet chat-page">
     <h1>AI 채팅</h1>

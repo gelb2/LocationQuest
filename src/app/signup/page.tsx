@@ -1,3 +1,4 @@
+import { connection } from 'next/server'
 import { fullGame } from '@/shared/service'
 import { redirect, notFound } from 'next/navigation'
 import { accountProfile } from '@/entities/account/web.server'
@@ -9,7 +10,8 @@ import Link from '@/shared/ui/Link'
 export const metadata = { title: '회원가입', robots: { index: false } }
 
 export default async function SignUp({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  // Paused with the game (src/shared/service.ts).
+  // Paused with the game (src/shared/service.ts). Read per request, so the build does not keep the answer it had.
+  await connection()
   if (!fullGame()) notFound()
   const next = afterSignIn((await searchParams).next)
   const actor = await readActor()
