@@ -36,12 +36,12 @@ ln -s /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/node_modules node_module
    ```
 
    서울 타일이 들어오면 서울 타일 폴더(도시 설정의 `cities/seoul/tiles`)를 넘긴다.
-2. 지도를 빌드하고 맥(390×844, CPU 4배 감속) 또는 adb로 연결한 갤럭시에서 잰다. 스크립트가 지도 정적 파일(`LQ_MAP_PORT`)과 다른 출처의 소재 서버(`LQ_PORT`)를 직접 띄운다. 갤럭시는 두 포트의 adb reverse와 개발자 도구 포워드를 만들고, 끝나면 그 셋만 지우고 연 탭만 닫는다.
+2. 지도를 빌드하고 맥 브라우저(390×844, CPU 4배 감속) 또는 안드로이드 에뮬레이터에서 잰다. 사용자 지시(2026-12-12)로 사용자가 다시 말하기 전까지 연결된 실제 휴대폰은 쓰지 않는다. 스크립트가 지도 정적 파일(`LQ_MAP_PORT`)과 다른 출처의 소재 서버(`LQ_PORT`)를 직접 띄운다. 에뮬레이터는 `adb -e`로만 붙어 두 포트의 adb reverse와 개발자 도구 포워드를 만들고, 끝나면 그 셋만 지우고 연 탭만 닫는다.
 
    ```sh
    npm run -s build:map
    LQ_PORT=43950 LQ_MAP_PORT=43951 node research/billboard-ad-poc/map-measure.mjs /tmp/lq-ads-map mac 4
-   LQ_PORT=43950 LQ_MAP_PORT=43951 AD_ROUNDS=2 node research/billboard-ad-poc/map-measure.mjs /tmp/lq-ads-map galaxy 1
+   LQ_PORT=43950 LQ_MAP_PORT=43951 AD_ROUNDS=2 node research/billboard-ad-poc/map-measure.mjs /tmp/lq-ads-map emulator 1
    ```
 
 3. 공개 문서의 응답 예로 메타모아·타겟픽 어댑터를 대조한다: `node research/billboard-ad-poc/adapters.check.mjs`

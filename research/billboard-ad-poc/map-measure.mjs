@@ -1,6 +1,6 @@
 // 정본: [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md#실제-지도-측정)
 // 로컬 지도 빌드(public/game-map)를 열고 정류장 쉘터 광고 면에 소재를 올려 광고판 0·3·10개의 프레임·드로우콜·메모리를 잰다.
-// 사용: LQ_PORT=43950 LQ_MAP_PORT=43951 node research/billboard-ad-poc/map-measure.mjs <결과 폴더> [mac|galaxy] [CPU 감속 배율]
+// 사용: LQ_PORT=43950 LQ_MAP_PORT=43951 node research/billboard-ad-poc/map-measure.mjs <결과 폴더> [mac|emulator] [CPU 감속 배율]
 import { execFileSync } from 'node:child_process';
 import { createReadStream, statSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -16,7 +16,9 @@ const rate = Number(rateArg ?? (target === 'mac' ? 4 : 1));
 const project = resolve(new URL('../../', import.meta.url).pathname);
 const mapPort = Number(process.env.LQ_MAP_PORT), creativePort = Number(process.env.LQ_PORT);
 if (!mapPort || !creativePort) throw new Error('LQ_PORT와 LQ_MAP_PORT가 필요합니다');
+// 실제 휴대폰(adb 실기기)은 쓰지 않는다(2026-12-12 사용자 지시). `-e`로 안드로이드 에뮬레이터에만 붙는다.
 const adb = `${process.env.HOME}/Library/Android/sdk/platform-tools/adb`;
+const emu = args => ['-e', ...args];
 const devtoolsPort = mapPort + 8;
 // 경기광주역입구 정류장(쉘터, 번호 54150): slots.mjs가 고른 쉘터가 가장 많은 조각 12_18에 있다.
 const spot = process.env.AD_SPOT ?? '37.398346,127.253888';
@@ -64,16 +66,16 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { result.
 
 try {
   let mapOrigin = `http://127.0.0.1:${mapPort}`, creativeOrigin = `http://127.0.0.1:${creativePort}`;
-  if (target === 'galaxy') {
+  if (target === 'emulator') {
     // 휴대폰의 같은 포트를 이 맥의 서버로 돌리고, 휴대폰 Chrome의 개발자 도구 소켓을 이 맥의 포트로 연다. 끝나면 이 세 줄만 지운다.
-    execFileSync(adb, ['reverse', `tcp:${mapPort}`, `tcp:${mapPort}`]);
-    cleanups.push(() => execFileSync(adb, ['reverse', '--remove', `tcp:${mapPort}`]));
-    execFileSync(adb, ['reverse', `tcp:${creativePort}`, `tcp:${creativePort}`]);
-    cleanups.push(() => execFileSync(adb, ['reverse', '--remove', `tcp:${creativePort}`]));
-    execFileSync(adb, ['forward', `tcp:${devtoolsPort}`, 'localabstract:chrome_devtools_remote']);
-    cleanups.push(() => execFileSync(adb, ['forward', '--remove', `tcp:${devtoolsPort}`]));
-    result.device = execFileSync(adb, ['shell', 'getprop', 'ro.product.model']).toString().trim();
-    result.android = execFileSync(adb, ['shell', 'getprop', 'ro.build.version.release']).toString().trim();
+    execFileSync(adb, emu(['reverse', `tcp:${mapPort}`, `tcp:${mapPort}`]));
+    cleanups.push(() => execFileSync(adb, emu(['reverse', '--remove', `tcp:${mapPort}`])));
+    execFileSync(adb, emu(['reverse', `tcp:${creativePort}`, `tcp:${creativePort}`]));
+    cleanups.push(() => execFileSync(adb, emu(['reverse', '--remove', `tcp:${creativePort}`])));
+    execFileSync(adb, emu(['forward', `tcp:${devtoolsPort}`, 'localabstract:chrome_devtools_remote']));
+    cleanups.push(() => execFileSync(adb, emu(['forward', '--remove', `tcp:${devtoolsPort}`])));
+    result.device = execFileSync(adb, emu(['shell', 'getprop', 'ro.product.model'])).toString().trim();
+    result.android = execFileSync(adb, emu(['shell', 'getprop', 'ro.build.version.release'])).toString().trim();
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${devtoolsPort}`);
     const context = browser.contexts()[0];
     page = await context.newPage();
