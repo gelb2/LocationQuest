@@ -45,9 +45,17 @@ def check_seoul_places(request, query, origin, guarded_node, owner_env, actor):
         assert result.returncode == 0, result.stderr
         return [json.loads(line) for line in result.stdout.splitlines()]
 
-    first = register()
+    # Registering needs place_admin and quest_publisher; checks before this one take roles off the fixture account and put them back.
+    lent = query(f"""INSERT INTO account_roles SELECT '{actor}', role FROM unnest(ARRAY['place_admin', 'quest_publisher']) role
+                     ON CONFLICT DO NOTHING RETURNING role""").split()
+    try:
+        first = register()
+        again = register()
+    finally:
+        if lent:
+            query(f"DELETE FROM account_roles WHERE account_id = '{actor}' AND role = ANY(ARRAY{lent}::text[])")
     assert first[0]["places"]["created"] == len(area["places"]) and first[0]["outcome"] == "places only", first
-    assert register()[0]["places"]["kept"] == len(area["places"]), "registering again changes nothing"
+    assert again[0]["places"]["kept"] == len(area["places"]), "registering again changes nothing"
     # Places only: no program and no course came with them.
     assert query("SELECT count(*) FROM course_runs") == runs and query("SELECT count(*) FROM programs") == courses
 
