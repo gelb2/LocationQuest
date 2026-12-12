@@ -1,13 +1,20 @@
-// 정본: [화면 배치](../../../design/UI-CANON.md#화면-배치)
+// 정본: [화면 배치](../../../design/UI-CANON.md#화면-배치) · [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
+import seoulRegions from '../../../game-map/geodata/cities/seoul/regions.json' with { type: 'json' }
+
 /** The game map of each city, at the addresses the map's own city keys open (game-map/src/city-switch.js). */
 export const cityMaps = {
   gwangju: '/game-map/index.html?city=gwangju&view=3d',
   seoul: '/game-map/index.html?city=seoul&view=3d',
 } as const
 
-/** What each city's map holds, for the first screen. Seoul's names follow game-map/geodata/cities/seoul/regions.json
- * (verification/check_service_screens.py compares them). */
+/** Names of a city's regions for one line: all of them up to four, else the first three and how many more. */
+export function regionLine(titles: string[]) {
+  return titles.length <= 4 ? titles.join(' · ') : titles.slice(0, 3).join(' · ') + ` 외 ${titles.length - 3}곳`
+}
+
+/** What each city's map holds, for the first screen. Seoul's regions are read from the map's own list when the site is built,
+ * so a region the map gains shows here with the next build. */
 export const cityAreas = {
   gwangju: '경기도 광주시 전역',
-  seoul: ['남산', '종로·광화문', '강남역·신논현', '동대문·흥인지문'],
+  seoul: regionLine(seoulRegions.map(region => region.title)),
 } as const

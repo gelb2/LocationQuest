@@ -15,7 +15,7 @@ export function ServiceHome({ courses, mcp }: { courses: Course[] | null; mcp: s
     </section>
     <nav className="s-cities" aria-label="도시 지도">
       <a href={cityMaps.gwangju}><span className="s-city">광주시</span><span className="s-area">{cityAreas.gwangju}</span><LineIcon name="arrow" size={24} /></a>
-      <a href={cityMaps.seoul}><span className="s-city">서울시</span><span className="s-area">{cityAreas.seoul.join(' · ')}</span><LineIcon name="arrow" size={24} /></a>
+      <a href={cityMaps.seoul}><span className="s-city">서울시</span><span className="s-area">{cityAreas.seoul}</span><LineIcon name="arrow" size={24} /></a>
     </nav>
     {courses && courses.length > 0 && <section aria-labelledby="s-mine">
       <h2 id="s-mine">내 코스</h2>
