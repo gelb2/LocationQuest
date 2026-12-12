@@ -16,13 +16,14 @@ import csv
 import io
 from itertools import chain
 import json
-from math import floor
+from math import atan2, floor
 from pathlib import Path
 import zipfile
 
 from pyproj import Transformer
 from shapely import STRtree, from_wkt, line_merge, make_valid, union_all
-from shapely.geometry import box, mapping, shape
+from shapely.affinity import rotate
+from shapely.geometry import LineString, Point, box, mapping, shape
 from shapely.ops import transform
 
 import collect_gis_buildings
@@ -30,6 +31,7 @@ import collect_shops
 import ndjson
 from city import CITY, PROJECT
 from geometry import parts
+from layers import PATH_ROLES, ROAD_WIDTHS
 from tile_areas import ADMIN
 from zipped import zipped_reader
 
@@ -345,7 +347,6 @@ def osm_lines(cache, entry, bbox):
     """Fences, walls, guard rails and retaining walls OpenStreetMap maps as ways, and its open-air car parks (amenity=parking drawn
     as an area, not underground or in a building), inside the box."""
     import osmium
-    from shapely.geometry import LineString
     area = box(*bbox)
     for item in osmium.FileProcessor(str(cache / entry), osmium.osm.NODE | osmium.osm.WAY).with_locations():
         if not item.is_way():
@@ -460,6 +461,61 @@ def add_street_points(existing, additional):
         yield feature
 
 
+def osm_carriageways(path, widths, skip_tunnels):
+    """OSM centerlines for the carriageways the map draws, in metres."""
+    import osmium
+    for way in osmium.FileProcessor(str(path), osmium.osm.NODE | osmium.osm.WAY).with_locations():
+        if not way.is_way():
+            continue
+        role = way.tags.get("highway")
+        if role not in widths or role in PATH_ROLES or way.tags.get("area") == "yes":
+            continue
+        if skip_tunnels and way.tags.get("tunnel", "no") not in ("no", "false"):
+            continue
+        if len(way.nodes) < 2 or any(not node.location.valid() for node in way.nodes):
+            continue
+        line = LineString([to_grid(node.lon, node.lat) for node in way.nodes])
+        if line.length:
+            yield line, way.id, widths[role]
+
+
+def hump_areas(cache, spec, bbox):
+    """Supplement A067 with estimated hump polygons across the nearest drawn carriageway."""
+    points = list(street(cache, spec["hump_points"], bbox))
+    if not points:
+        return
+    # Include official polygons within 5 m of a point even at the edge of the cut.
+    search = transform(from_grid, transform(to_grid, box(*bbox)).buffer(5)).bounds
+    entry = spec["areas"]["hump"]
+    official = STRtree([transform(to_grid, geometry) for _, geometry, _ in
+                        inner_shapes(cache / entry["file"], entry["member"], entry["crs"], search)])
+    widths = ROAD_WIDTHS | json.loads((PROJECT / CITY["catalog"]).read_text())["roadWidths"]
+    roads = list(osm_carriageways(cache / spec["osm"], widths, CITY.get("skipTunnels", False)))
+    nearest = STRtree([line for line, _, _ in roads])
+    half_length = 1.8
+    for feature in points:
+        point = Point(*to_grid(*feature["geometry"]["coordinates"]))
+        if official.query(point, predicate="dwithin", distance=5).size:
+            continue
+        matches = nearest.query_nearest(point)
+        if not matches.size:
+            continue
+        # Break equal-distance ties by way ID so the result has a fixed order.
+        line, way_id, width = roads[min(matches, key=lambda index: roads[index][1])]
+        distance = line.project(point)
+        middle = line.interpolate(distance)
+        start = line.interpolate(max(0, distance - half_length))
+        end = line.interpolate(min(line.length, distance + half_length))
+        if start.equals(end):
+            end = middle
+        angle = atan2(end.y - start.y, end.x - start.x)
+        x, y = middle.coords[0]
+        outline = box(x - half_length, y - width / 2, x + half_length, y + width / 2)
+        outline = rotate(outline, angle, origin=(x, y), use_radians=True)
+        yield {**feature, "properties": {"kind": "hump", "osmWayId": way_id},
+               "geometry": rounded(transform(from_grid, outline))}
+
+
 def street_features(cache, spec, bbox, found):
     existing = chain(
         street(cache, spec["street"], bbox), areas(cache, spec["areas"], bbox), hydrants(cache, spec["hydrants"], bbox),
@@ -472,11 +528,12 @@ def street_features(cache, spec, bbox, found):
         return existing
     fixtures = spec["fixtures"]
     # Keep the existing district and safe-route points ahead of later supplementary CSVs.
-    return add_street_points(existing, chain(
+    points = add_street_points(existing, chain(
         street(cache, fixtures["csv"], bbox),
         safe_route_fixtures(cache, fixtures["safe_routes"], bbox),
         street(cache, fixtures.get("additional_csv", {}), bbox),
     ))
+    return chain(points, hump_areas(cache, spec, bbox)) if "hump_points" in spec else points
 
 
 def main():
