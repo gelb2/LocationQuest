@@ -46,6 +46,9 @@
 | 서울 가로등·신호등 부착대·도로표지 | 서울특별시 · OA-22205 · OA-15546 · OA-15017 | 이용허락범위 제한 없음 | 2026-11-18 · — · 2025-04-17 | cms 기록 | `seoul/seoul-open/` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py). 신호등 부착대는 `X좌표`·`Y좌표`를 EPSG:5186으로 읽는다 |
 | 전국 버스정류장 서울 줄 | 국토교통부 · [15067528](https://www.data.go.kr/data/15067528/fileData.do) | 이용허락범위 제한 없음 | 2026-11-09 | cms 기록 | `seoul/public-data/15067528.bin` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py) |
 | 서울 횡단보도·교량·가로수·소방용수·보행등 | 서울특별시 · OA-15554(횡단보도 면 A004, EPSG:5186) · OA-11674 · OA-22904 · OA-21306(지상식만) · OA-22354 | 이용허락범위 제한 없음 | 2021-08-09 · 2020-03-02 · 2026 · 2026 · 2026-02-13 | cms 기록 | `seoul/seoul-open/` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py) |
+| 서울 차선·안전지대·과속방지턱·안전표지 | 서울특별시 · OA-15537(차선 A058, 차선 종류는 같은 폴더 `차선시설물현황` 표의 점을 선에 맞춰 읽음) · OA-15533(안전지대 A005) · OA-15541(험프 A067) · OA-15540(안전표지 A064) | 이용허락범위 제한 없음 | 2021-08-09 · 2025-04-17 · 2025-04-17 · 2026-02-13 | cms 기록 | `seoul/seoul-open/` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py). 차선은 가장 가까운 그린 차도의 칠로 붙고([도로 칠](../game-map/src/world-real/roads.js)), 안전지대는 외곽과 1.5m 빗금으로 칠한다 |
+| 하천 면 | 기후에너지환경부 · [15165046](https://www.data.go.kr/data/15165046/fileData.do) | 이용허락범위 제한 없음 | 2026-10-06 | cms 기록 | `seoul/national/15165046.bin` | 없음 | 광주 하천 기록(15120865)과 같은 자리에서 읽는다(청계천·한강) |
+| 건축물대장 표제부 | 서울특별시 · OA-22424 | 이용허락범위 제한 없음 | 2026-12-12 | cms 기록 | `seoul/seoul-open/OA-22424/` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py): 지번(PNU)과 동 이름으로 건물에 지상층수·높이·지붕 재료를 채운다. 지붕이 기와이고 3층 이하·600㎡ 이하면 경사 지붕(목구조면 한옥 지붕) |
 | OpenStreetMap 점 | 지하철 출입구·벤치·가로등·나무(natural=tree), 공원 운동기구·정자·놀이터·분수, 남산 케이블카 길 | ODbL 1.0 | 2026-12-11 | 위 OpenStreetMap 서울 | `seoul/osm/seoul-261211.osm.pbf` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py) · [서울 랜드마크](../game-map/tools/geography/seoul_landmarks.py) |
 
 ### 광주시 공간정보 파일

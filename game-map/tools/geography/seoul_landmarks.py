@@ -19,7 +19,11 @@ OUT = Path(__file__).resolve().parents[2] / "geodata/cities/seoul/landmarks.json
 LANDMARKS = [
     ("성문", "숭례문", "2층", "r10647050"),
     ("성문", "광화문", "2층 3홍예", "w170199440"),
-    ("누각", "보신각", None, "w141957163"),
+    ("누문", "보신각", None, "w141957163"),
+    ("성당", "명동대성당", None, "w210335697"),
+    ("구역사", "문화역서울284", None, "w759569673"),
+    ("조형물", "스프링", None, "n3806620356"),
+    ("동상", "백범김구선생상", "입상", "n7296411712"),
     ("타워", "N서울타워", None, "r16474080"),
     ("팔각정", "남산팔각정", None, "w1555991263"),
     ("봉수대", "남산 봉수대", None, "w378371654"),
@@ -40,6 +44,8 @@ def main():
     wanted = {where[1:]: where[0] for _, _, _, where in LANDMARKS if isinstance(where, str)}
     middles, fixtures = {}, []
     for item in osmium.FileProcessor(str(args.pbf), osmium.osm.NODE | osmium.osm.WAY | osmium.osm.RELATION).with_locations():
+        if item.is_node() and str(item.id) in wanted and wanted[str(item.id)] == "n":
+            middles["n" + str(item.id)] = [item.location.lat, item.location.lon]
         if item.is_node():
             if not item.tags or not item.location.valid() or not (west < item.location.lon < east and south < item.location.lat < north):
                 continue

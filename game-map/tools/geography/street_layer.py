@@ -96,7 +96,7 @@ def street_middles(roads, carriageway, crossings):
             road["middles"] = middles
 
 
-def build_street(path, frame, elevation, water, river, mobility):
+def build_street(path, frame, elevation, water, river, mobility, squares=()):
     layer = {name: [] for name in (*AREAS.values(), *POINTS.values(), "fences")}
     decks = unary_union([shape({"type": "Polygon", "coordinates": [deck["ring"], *deck["holes"]]}).buffer(-.3)
                          for deck in mobility["bridges"]] + [water])
@@ -108,11 +108,25 @@ def build_street(path, frame, elevation, water, river, mobility):
         features = json.load(stream)["features"]
     # A city that records its roads' land (Seoul's 도시계획시설 도로) paves what the carriageways leave of it near a road as footway.
     # Land kept for a road that is not built, or that runs in a tunnel, lies away from every drawn road and stays as it is.
-    drawn = [Polygon(road["ring"], road["holes"]) for road in mobility["roads"] if road["role"] not in PATH_ROLES]
+    drawn = [make_valid(Polygon(road["ring"], road["holes"])) for road in mobility["roads"] if road["role"] not in PATH_ROLES]
     carriageway, near_roads = unary_union(drawn), unary_union([outline.buffer(9) for outline in drawn])
+    # A city's recorded lane paint (Seoul's 차선) goes onto the drawn road it lies on, as Gwangju-daero's surveyed lanes do.
+    roads_tree = STRtree(drawn)
+    painted = [road for road in mobility["roads"] if road["role"] not in PATH_ROLES]
+    edge = getattr(frame, "focus", frame.extent)
+    for index, square in enumerate(squares):
+        for feature in polygons(SOURCE, f"{SOURCE}/square/{index}", land(make_valid(square).difference(decks)), frame.extent, tolerance=.08, role="sidewalk"):
+            layer["roadSurfaces"].append(feature)
     for item in features:
         kind, name = item["properties"]["kind"], item["properties"].get("name")
         geometry = frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326")
+        if kind == "lane":
+            for line in parts(geometry.intersection(edge), "LineString"):
+                if line.length < .5 or not drawn:
+                    continue
+                road = painted[roads_tree.nearest(line)]
+                road.setdefault("markings", []).append({"type": item["properties"]["paint"], "points": coordinates(line.coords)})
+            continue
         if kind == "right_of_way":
             kind, geometry, item = "sidewalk", geometry.intersection(near_roads).difference(carriageway), {**item, "properties": {**item["properties"], "code": FOOTWAY}}
             name = None

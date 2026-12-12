@@ -19,6 +19,7 @@ from pathlib import Path
 import zipfile
 
 from pyproj import Transformer
+from shapely import make_valid
 from shapely.geometry import box, mapping, shape
 from shapely.ops import transform
 
@@ -163,6 +164,93 @@ def walk_lamps(cache, entry, bbox):
             yield {"type": "Feature", "id": f"walk_lamp/{index}", "properties": {"kind": "alley_lamp"}, "geometry": {"type": "Point", "coordinates": [round(lon, 7), round(lat, 7)]}}
 
 
+# Lane lines (교통안전시설물 차선 A058_KND_C), by what the city's 차선시설물현황 table names each code (its points matched to the lines):
+# 001 중앙선 황색, 003 유턴구역선, 004 정지선, 005·017 버스전용차선 청색, 006 차선 백색점선, 007 가장자리, 008 진로변경제한선,
+# 009 주차금지 황색점선, 010 주정차금지 황색실선, 011 주차구획, 012 주행유도선, 013 자전거횡단도, 014 정차금지지대, 015 버스정차구획, 018 자전거우선도로.
+LANES = {"001": "median", "003": "dashed", "004": "stop", "005": "bus", "006": "dashed", "007": "solid", "008": "solid", "009": "yellow-dashed",
+         "010": "yellow", "011": "solid", "012": "dashed", "013": "dashed", "014": "solid", "015": "solid", "017": "bus", "018": "solid"}
+
+
+def lanes(cache, entry, bbox):
+    """Painted lines of the roads, and the hatching of the safety islands (안전지대) as lines across them every 1.5 m."""
+    from shapely import affinity
+    from shapely.geometry import LineString
+    for row, geometry, record in inner_shapes(cache / entry["file"], entry["member"], entry["crs"], bbox):
+        kind = LANES.get(record.get("A058_KND_C"))
+        if kind:
+            yield {"type": "Feature", "id": f"lane/{row}", "properties": {"kind": "lane", "paint": kind}, "geometry": rounded(geometry)}
+    into = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform
+    for row, geometry, record in inner_shapes(cache / entry["islands"]["file"], entry["islands"]["member"], entry["islands"]["crs"], bbox):
+        local = make_valid(transform(into, geometry))
+        if local.area < 2 or local.geom_type != "Polygon":
+            continue
+        west, south, east, north = local.bounds
+        hatch = []
+        for offset in range(int(west - (north - south)) - 1, int(east) + 2, 2):
+            cut = LineString([(offset, south - 1), (offset + (north - south) + 2, north + 1)]).intersection(local)
+            hatch += [part for part in getattr(cut, "geoms", [cut]) if part.geom_type == "LineString" and part.length > .5]
+        for index, line in enumerate([local.exterior, *hatch]):
+            yield {"type": "Feature", "id": f"island/{row}-{index}", "properties": {"kind": "lane", "paint": "solid"},
+                   "geometry": rounded(transform(from_grid, LineString(line.coords)))}
+
+
+def signs(cache, entry, bbox):
+    """Road safety signs (교통 안전표지 A064): a plate on a post where the city records one."""
+    for row, geometry, record in inner_shapes(cache / entry["file"], entry["member"], entry["crs"], bbox):
+        if geometry.geom_type == "Point":
+            yield {"type": "Feature", "id": f"safety_sign/{row}", "properties": {"kind": "traffic_sign"}, "geometry": rounded(geometry)}
+
+
+def streams(cache, entry, bbox):
+    """River and stream outlines (하천 면, Web Mercator), simplified to 0.2 m on the grid."""
+    into = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform
+    for row, geometry, record in inner_shapes(cache / entry["file"], entry["member"], entry["crs"], bbox):
+        local = transform(into, geometry).intersection(transform(into, box(*bbox))).simplify(.2)
+        if local.area > 30:
+            yield {"type": "Feature", "id": f"water/{row}", "properties": {"kind": "water"}, "geometry": rounded(transform(from_grid, local))}
+
+
+def registered(cache, entry, raw):
+    """Fills what the GIS buildings lack from the building register (건축물대장 표제부): storeys, height and the roof's material,
+    joined on the parcel number (PNU) and the building's 동 name. The register names districts and 법정동 in words; the shop list
+    of the same box gives their codes. Rewrites buildings.ndjson.gz a line at a time; returns how many buildings gained a value."""
+    codes = {(shop["시군구명"], shop["법정동명"]): shop["법정동코드"] for shop in ndjson.read(raw / "shops.ndjson") if shop.get("법정동코드")}
+    wanted = {item["properties"].get("pnu") for item in ndjson.read(raw / "buildings.ndjson.gz")}
+    found = {}
+    for row in table(cache / entry["file"]):
+        if row.get("주부속구분코드명") != "주건축물":
+            continue
+        code = codes.get((row["시군구코드명"].split()[-1], row["법정동코드명"]))
+        if not code:
+            continue
+        pnu = code + ("2" if row["대지구분코드명"] == "산" else "1") + row["주지번"].zfill(4) + row["부지번"].zfill(4)
+        if pnu not in wanted:
+            continue
+        number = lambda text: float(text) if text.replace(".", "", 1).isdigit() else 0
+        found.setdefault(pnu, []).append({"block": row["동명"].strip(), "floors": int(number(row["지상층수"])), "heightM": round(number(row["높이"]), 2),
+                                          "roofMaterial": row["지붕코드명"].strip()})
+    filled = 0
+
+    def lines():
+        nonlocal filled
+        for item in ndjson.read(raw / "buildings.ndjson.gz"):
+            rows = found.get(item["properties"].get("pnu"), [])
+            # The 동 that names the building, else the parcel's only main building.
+            row = next((one for one in rows if one["block"] and one["block"] == item["properties"].get("block")), rows[0] if len(rows) == 1 else None)
+            if row:
+                own = item["properties"]
+                more = {key: value for key, value in row.items() if key != "block" and value and not own.get(key)}
+                if more:
+                    filled += 1
+                    item = {**item, "properties": {**own, **more}}
+            yield item
+
+    staged = raw / "buildings.registered.ndjson.gz"
+    ndjson.write(staged, lines())
+    staged.replace(raw / "buildings.ndjson.gz")
+    return filled
+
+
 OSM_POINTS = {("railway", "subway_entrance"): "subway_entrance", ("amenity", "bench"): "bench", ("highway", "street_lamp"): "lamp"}
 
 
@@ -227,10 +315,13 @@ def main():
         "contours.ndjson.gz": ndjson.write(raw / "contours.ndjson.gz", contours(cache / spec["contours"]["file"], spec["contours"]["crs"], spec["contours"]["field"], args.bbox)),
         "street.ndjson.gz": ndjson.write(raw / "street.ndjson.gz", __import__("itertools").chain(
             street(cache, spec["street"], args.bbox), areas(cache, spec["areas"], args.bbox), hydrants(cache, spec["hydrants"], args.bbox),
-            walk_lamps(cache, spec["lamps"], args.bbox), (item for kind, item in found if kind == "street"))),
+            walk_lamps(cache, spec["lamps"], args.bbox), (item for kind, item in found if kind == "street"),
+            lanes(cache, spec["lanes"], args.bbox), signs(cache, spec["signs"], args.bbox))),
+        "streams.ndjson.gz": ndjson.write(raw / "streams.ndjson.gz", streams(cache, spec["streams"], args.bbox)),
         "trees.ndjson.gz": ndjson.write(raw / "trees.ndjson.gz", __import__("itertools").chain(trees(cache, spec["trees"], args.bbox), (item for kind, item in found if kind == "tree"))),
         "bridges.ndjson.gz": ndjson.write(raw / "bridges.ndjson.gz", bridges(cache, spec["bridges"], args.bbox)),
     }
+    counts["registered"] = registered(cache, spec["register"], raw)
     (raw / ADMIN).parent.mkdir(parents=True, exist_ok=True)
     if not (raw / ADMIN).exists():
         (raw / ADMIN).symlink_to(cache / spec["admin"])
