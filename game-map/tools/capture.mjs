@@ -47,7 +47,7 @@ if (command === 'look') {
   const [out, list] = rest, tiles = [];
   for (const [query, [dx, dy] = [0, 0], zoom = 0] of JSON.parse(list)) {
     const page = await browser.newPage({ viewport: { width: 1262, height: 752 } });
-    page.on('pageerror', error => console.log('ERR', error.message));
+    page.on('pageerror', error => console.log('ERR', error.stack ?? error.message));
     await page.goto(map('measure=1&' + query));
     await opened(page);
     await page.waitForTimeout(2500);
@@ -116,7 +116,7 @@ if (command === 'look') {
     const urls = new Map();
     cdp.on('Network.requestWillBeSent', event => urls.set(event.requestId, event.request.url));
     cdp.on('Network.loadingFinished', event => { bytes += event.encodedDataLength; });
-    page.on('pageerror', error => console.log('ERR', error.message));
+    page.on('pageerror', error => console.log('ERR', error.stack ?? error.message));
     const start = Date.now();
     await page.goto(map('measure=1&view=3d&name=x&' + query.replace(/^desk:/, '')));
     await opened(page);
