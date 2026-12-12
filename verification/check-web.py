@@ -656,6 +656,7 @@ def verify(port):
             check_access(request, query, photos[0])
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie, access_cookie)
+            from check_service_screens import check_service_screens; check_service_screens(query, guarded_node, app_env, access_cookie)
             check_visitor_reads(request, query, origin, cookie)
             check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), query, browser_env)
             check_failures(request, query, origin, cookie, db_log)

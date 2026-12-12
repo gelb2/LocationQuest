@@ -1,0 +1,88 @@
+"""The participant site while the game is paused (PRD 서비스 방향, design/UI-CANON.md#서비스-화면): a second server without
+LOCATIONQUEST_FULL_GAME shows the city maps and personal courses, closes sign-up, sign-in and the paused screens, and makes the account
+when an AI app connects."""
+import base64
+from contextlib import closing
+from hashlib import sha256
+import html
+from http.client import HTTPConnection
+import json
+from pathlib import Path
+from secrets import token_urlsafe
+import socket
+import subprocess
+import time
+from urllib.parse import urlencode
+
+from check_web_oidc import HOST, ORIGIN
+
+ROOT = Path(__file__).resolve().parent.parent
+CALLBACK = "http://127.0.0.1:49091/callback"
+AREA = json.loads((ROOT / "db/places/walk-songjeong.json").read_text())
+
+
+def check_service_screens(query, guarded_node, app_env, access_cookie):
+    # The first screen names Seoul's regions as the map's own list does.
+    seoul = [region["title"] for region in json.loads((ROOT / "game-map/geodata/cities/seoul/regions.json").read_text())]
+    areas = (ROOT / "src/shared/ui/city-maps.ts").read_text()
+    assert all(f"'{title}'" in areas for title in seoul), seoul
+
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    env = {key: value for key, value in app_env.items() if key != "LOCATIONQUEST_FULL_GAME"}
+    env["LOCATIONQUEST_MCP_ORIGIN"] = ORIGIN
+    app = subprocess.Popen([*guarded_node, "node_modules/.bin/next", "start", "--hostname", "127.0.0.1", "--port", str(port)],
+                           cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def call(method, path, body=None, cookie=""):
+        headers = {"Host": HOST, "Origin": ORIGIN, "Cookie": "; ".join(filter(None, (access_cookie, cookie))), "Content-Type": "application/json"}
+        with closing(HTTPConnection("127.0.0.1", port, timeout=10)) as client:
+            client.request(method, path, None if body is None else json.dumps(body), headers)
+            answer = client.getresponse()
+            return answer.status, html.unescape(answer.read().decode().replace("<!-- -->", "")), answer.getheader("set-cookie") or ""
+
+    try:
+        for _ in range(50):
+            try:
+                call("GET", "/api/health")
+                break
+            except OSError:
+                time.sleep(0.2)
+        status, text, _ = call("GET", "/")
+        assert status == 200 and "공개 자료로 그린 광주시와 서울시" in text, status
+        assert "city=gwangju&view=3d" in text and "city=seoul" in text and all(title in text for title in seoul)
+        assert 'href="/signup' not in text and 'href="/login' not in text and "회원가입" in text and "연결하기" in text
+        for page in ("/signup", "/login", "/ranking", "/chat", "/check", "/account/join", "/quests/" + AREA["course"]["runId"]):
+            status, text, _ = call("GET", page)
+            assert status == 404 and "화면을 찾을 수 없습니다" in text, page
+        # A course that is not one's own, an old shared address among them, goes to the first screen.
+        assert call("GET", "/runs/" + AREA["course"]["runId"])[0] in (303, 307), "a public course opened while paused"
+        for path in ("/api/session/signup", "/api/session/login", "/api/session/recover", "/api/programs/" + AREA["program"]["id"] + "/join"):
+            assert call("POST", path, {})[0] == 404, path
+        status, text, _ = call("GET", "/account")
+        assert status == 200 and "AI 연결" not in text and "연결하는 방법" in text
+
+        # An AI app connects from a browser with no record: the account and its session are made, and the grant reads and makes personal courses.
+        status, body, _ = call("POST", "/api/oauth/register", {"client_name": "멈춤 시험 앱", "redirect_uris": [CALLBACK]})
+        assert status == 201, (status, body)
+        client = json.loads(body)["client_id"]
+        challenge = base64.urlsafe_b64encode(sha256(token_urlsafe(48).encode()).digest()).decode().rstrip("=")
+        asked = urlencode({"response_type": "code", "client_id": client, "redirect_uri": CALLBACK, "state": "s1",
+                           "scope": "quest:read quest:join course:personal quest:play", "resource": ORIGIN + "/mcp",
+                           "code_challenge": challenge, "code_challenge_method": "S256"})
+        status, text, _ = call("GET", "/account/connect?" + asked)
+        assert status == 200 and "멈춤 시험 앱" in text and "새로 만들고" in text and "나만 보는 코스 만들기" in text
+        assert "코스 참가" not in text and "미션 수락" not in text and "로그인" not in text
+        accounts = int(query("SELECT count(*) FROM accounts"))
+        status, body, cookie = call("POST", "/api/oauth/consent", {"query": asked, "allow": True, "scopes": ["course:personal", "quest:join"]})
+        assert status == 200 and json.loads(body)["redirect"].startswith(CALLBACK + "?code="), (status, body)
+        assert int(query("SELECT count(*) FROM accounts")) == accounts + 1
+        assert query(f"SELECT scope FROM mcp_grants JOIN mcp_clients USING (client_id) WHERE client_name = '멈춤 시험 앱'") == "quest:read course:personal"
+        session = cookie.split(";", 1)[0]
+        status, text, _ = call("GET", "/account", cookie=session)
+        assert status == 200 and "멈춤 시험 앱" in text and "아직 만든 코스가 없습니다" in text and "로그아웃" in text
+    finally:
+        app.terminate()
+        app.wait(timeout=10)
+    print("게임을 멈춘 화면이 두 도시 지도와 내 코스를 보이고, 회원가입·로그인·멈춘 화면을 닫으며, AI 앱 연결에서 기록을 만들고 읽기·개인 코스만 허락했습니다.")
