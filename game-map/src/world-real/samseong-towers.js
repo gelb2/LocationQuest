@@ -30,7 +30,7 @@ const slab = (parts, frame, a, b, y, size, hex, finish) => {
 };
 
 /** A curtain wall over every face of an outline: the glass, a storey line at each floor and mullions at `bay` metres. */
-export function glassSkin(parts, ring, low, high, { glass, line, mullion, storey, bay = 1.6, finish = glassFinish, faces }) {
+export function glassSkin(parts, ring, low, high, { glass, line, mullion, storey, bay = 1.6, finish = glassFinish, faces, lit = .22 }) {
   faces(ring).forEach(edge => {
     const { a: [ax, az], tx, tz, nx, nz, length } = edge, turn = [0, Math.atan2(-tz, tx), 0];
     const at = (along, out) => [ax + tx * along + nx * out, az + tz * along + nz * out];
@@ -40,6 +40,13 @@ export function glassSkin(parts, ring, low, high, { glass, line, mullion, storey
     for (let y = low + storey; y < high - .3; y += storey) {
       const [x, z] = at(length / 2, .07);
       parts.box([length, .28, .1], [x, y, z], line, { turn, ...aluminium });
+    }
+    // Offices lit behind the glass after dusk: about a third of the cells of three bays by one storey, warm light (negative glow).
+    const cells = Math.max(1, Math.round(length / (bay * 3)));
+    for (let y = low, row = 0; y < high - storey * .5; y += storey, row++) for (let c = 0; c < cells; c++) {
+      if (((row * 73 + c * 151 + Math.round(ax * 7)) % 100) / 100 > lit) continue;
+      const [x, z] = at(length * (c + .5) / cells, .055);
+      parts.box([length / cells * .96, storey * .82, .02], [x, y + storey * .5, z], glass, { turn, rough: .1, metal: .55, glow: -.25 });
     }
     const count = Math.max(1, Math.round(length / bay));
     for (let n = 1; n < count; n++) {
