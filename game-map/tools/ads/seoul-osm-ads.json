@@ -1,0 +1,167 @@
+{
+ "source": "seoul-261211.osm.pbf",
+ "features": [
+  {
+   "id": "osm/node/11504824940",
+   "kind": "billboard",
+   "lon": 126.9442581,
+   "lat": 37.5170803,
+   "tags": {}
+  },
+  {
+   "id": "osm/node/11892722660",
+   "kind": "billboard",
+   "lon": 126.8419248,
+   "lat": 37.4788409,
+   "tags": {
+    "name": "천왕이펜하우스6단지 단지안내도",
+    "support": "ground"
+   }
+  },
+  {
+   "id": "osm/node/11892747967",
+   "kind": "billboard",
+   "lon": 126.8460876,
+   "lat": 37.4697764,
+   "tags": {
+    "name": "애완견 준수사항"
+   }
+  },
+  {
+   "id": "osm/node/12097002457",
+   "kind": "billboard",
+   "lon": 127.186725,
+   "lat": 37.5348569,
+   "tags": {
+    "lit": "no",
+    "name": "현대해상 하이카운전자보험"
+   }
+  },
+  {
+   "id": "osm/node/12655446627",
+   "kind": "billboard",
+   "lon": 126.9215903,
+   "lat": 37.5523664,
+   "tags": {
+    "animated": "yes",
+    "lit": "yes",
+    "operator": "마포구청",
+    "support": "pole"
+   }
+  },
+  {
+   "id": "osm/node/12655446628",
+   "kind": "billboard",
+   "lon": 126.9212351,
+   "lat": 37.5507172,
+   "tags": {
+    "animated": "yes",
+    "lit": "yes",
+    "operator": "마포구청",
+    "support": "pole"
+   }
+  },
+  {
+   "id": "osm/node/12655446629",
+   "kind": "billboard",
+   "lon": 126.9203726,
+   "lat": 37.5483663,
+   "tags": {
+    "animated": "yes",
+    "lit": "yes",
+    "operator": "마포구청",
+    "support": "pole"
+   }
+  },
+  {
+   "id": "osm/node/12814912256",
+   "kind": "billboard",
+   "lon": 126.9038386,
+   "lat": 37.592737,
+   "tags": {}
+  },
+  {
+   "id": "osm/node/12814912257",
+   "kind": "billboard",
+   "lon": 126.9036061,
+   "lat": 37.5925946,
+   "tags": {}
+  },
+  {
+   "id": "osm/node/13357321479",
+   "kind": "billboard",
+   "lon": 126.9207527,
+   "lat": 37.6190591,
+   "tags": {}
+  },
+  {
+   "id": "osm/node/13522627405",
+   "kind": "billboard",
+   "lon": 127.1558062,
+   "lat": 37.5866154,
+   "tags": {
+    "support": "pole"
+   }
+  },
+  {
+   "id": "osm/node/14219590153",
+   "kind": "billboard",
+   "lon": 127.1972494,
+   "lat": 37.5557687,
+   "tags": {}
+  },
+  {
+   "id": "osm/node/14426846477",
+   "kind": "billboard",
+   "lon": 126.9823885,
+   "lat": 37.5611749,
+   "tags": {}
+  },
+  {
+   "id": "osm/node/14426846478",
+   "kind": "billboard",
+   "lon": 126.9820705,
+   "lat": 37.5611357,
+   "tags": {}
+  },
+  {
+   "id": "osm/node/14426863815",
+   "kind": "billboard",
+   "lon": 126.9827661,
+   "lat": 37.5612246,
+   "tags": {}
+  },
+  {
+   "id": "osm/node/5836393945",
+   "kind": "billboard",
+   "lon": 126.9768859,
+   "lat": 37.5052935,
+   "tags": {
+    "support": "trunk"
+   }
+  },
+  {
+   "id": "osm/node/9067484077",
+   "kind": "billboard",
+   "lon": 127.0068503,
+   "lat": 37.5637924,
+   "tags": {}
+  },
+  {
+   "id": "osm/way/1215689843",
+   "kind": "column",
+   "lon": 126.9763126,
+   "lat": 37.5706107,
+   "tags": {}
+  },
+  {
+   "id": "osm/way/1421388863",
+   "kind": "billboard",
+   "lon": 126.7411695,
+   "lat": 37.6092842,
+   "tags": {
+    "support": "ground"
+   }
+  }
+ ]
+}

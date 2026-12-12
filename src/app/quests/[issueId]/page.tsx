@@ -1,3 +1,5 @@
+import { connection } from 'next/server'
+import { fullGame } from '@/shared/service'
 import { notFound, redirect } from 'next/navigation'
 import { locationAnswer } from '@/entities/account/web.server'
 import { ClaimReward } from '@/features/claim-reward'
@@ -36,6 +38,9 @@ const told: Record<string, string> = {
 export const metadata = { title: '미션', robots: { index: false } }
 
 export default async function QuestPage({ params }: { params: Promise<{ issueId: string }> }) {
+  // Paused with the game (src/shared/service.ts). Read per request, so the build does not keep the answer it had.
+  await connection()
+  if (!fullGame()) notFound()
   const actor = await readActor()
   const id = await params.then(item => item.issueId).then(requireUuid).catch(() => notFound())
   if (!actor) redirect(signInPage('/quests/' + id))

@@ -4,3 +4,10 @@ export const cityMaps = {
   gwangju: '/game-map/index.html?city=gwangju&view=3d',
   seoul: '/game-map/index.html?city=seoul&view=3d',
 } as const
+
+/** What each city's map holds, for the first screen. Seoul's names follow game-map/geodata/cities/seoul/regions.json
+ * (verification/check_service_screens.py compares them). */
+export const cityAreas = {
+  gwangju: '경기도 광주시 전역',
+  seoul: ['남산', '종로·광화문'],
+} as const

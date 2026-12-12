@@ -1,0 +1,55 @@
+/* 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
+   The map's buttons, panels and text drawn as on the site: dark ground, thin rules, one amber accent, flat keys that do not sink.
+   Loaded after style.css and overrides only its chrome; the map's drawing, markers and labels stay as style.css and the renderers make them. */
+:root{--c-bg:#0e1416;--c-glass:rgba(14,20,22,.9);--c-ink:#eef2ee;--c-dim:#9aaba6;--c-line:#26343a;--c-edge:rgba(238,242,238,.2);--c-accent:#fac84d}
+body{color:var(--c-ink);background:var(--c-bg)}
+:focus-visible{outline-color:var(--c-accent);box-shadow:none}
+
+/* Header */
+.bar{background:var(--c-bg);border-bottom-color:var(--c-line);min-height:56px}
+.bar a{min-height:48px;color:var(--c-dim)}
+.bar a:hover,.bar a[aria-current=page]{color:var(--c-ink)}
+.bar .brand{color:var(--c-ink);font-weight:600;letter-spacing:.02em}
+.brand span{display:none}
+
+/* Keys over the map and in the panel */
+:is(.modes,.tools,.overlay,.panel-foot) button,.next,.stage-title .cities a{
+  border:1px solid var(--c-edge);border-image:none;border-radius:2px;background:var(--c-glass);color:var(--c-ink);
+  font-weight:500;letter-spacing:0;image-rendering:auto;translate:none;filter:none}
+:is(.modes,.tools,.overlay,.panel-foot) button:hover,.next:hover,.stage-title .cities a:hover{border-color:var(--c-ink);filter:none}
+:is(.modes,.tools,.overlay,.panel-foot) button:active,.next:active,.stage-title .cities a:active{translate:none;filter:brightness(.92)}
+:is(.modes,.tools,.panel-foot) button[aria-pressed=true],.overlay button,.next,.stage-title .cities a[aria-current=page]{
+  border-color:var(--c-accent);background:var(--c-accent);color:var(--c-bg);font-weight:600}
+.modes{gap:4px}
+.tools{gap:4px}
+
+/* Title over the map */
+.stage-title{background:var(--c-glass);border:1px solid var(--c-line);border-left:1px solid var(--c-line);border-radius:2px;padding:10px 12px}
+.stage-title h1{font-weight:400;letter-spacing:-.01em}
+.stage-title select{background:linear-gradient(45deg,#0000 50%,var(--c-dim) 50%) right .34em top 52%/.32em .32em no-repeat,linear-gradient(-45deg,#0000 50%,var(--c-dim) 50%) right 0 top 52%/.32em .32em no-repeat}
+.stage-title option{color:var(--c-bg)}
+.stage-note,.render-measure{border:1px solid var(--c-line);border-image:none;background:var(--c-glass);border-radius:2px}
+
+/* The first choice of 2D or 3D */
+.overlay{background:var(--c-bg);border:1px solid var(--c-line);border-radius:2px;color:var(--c-ink)}
+.overlay h2{font-weight:300;font-size:1.5rem}
+.overlay p{color:var(--c-dim)}
+
+/* Panel beside or below the map */
+.trail-panel{background:var(--c-bg);border-left-color:var(--c-line);color:var(--c-ink)}
+.panel-head h2{margin:0 0 12px;padding:0;border:0;background:none;color:var(--c-ink);font-weight:300;font-size:1.75rem;letter-spacing:-.01em}
+.panel-head p,.panel-foot p{color:var(--c-dim)}
+.next-course{color:var(--c-ink)}
+.next{min-height:48px}
+.stop{border-top-color:var(--c-line);color:var(--c-ink)}
+.stop:hover{background:#141c1f}
+.stop .node{width:10px;height:10px;margin:.5em 0 0 4px;background:none;border:1.5px solid var(--c-dim);border-radius:50%;transform:none}
+.stop[aria-pressed=true]{background:#161f22;font-weight:600}
+.stop[aria-pressed=true] .node{background:var(--c-accent);border-color:var(--c-accent)}
+.stop small{color:var(--c-dim)}
+.attribution{color:#f5d98f}
+summary,.geo-credit{color:var(--c-dim)}
+@media (width < 768px){
+  .trail-panel{border-top-color:var(--c-line)}
+  .panel-head h2{margin:0 0 10px}
+}
