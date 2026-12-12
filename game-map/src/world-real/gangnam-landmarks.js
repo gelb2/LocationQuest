@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
 import { drawHongmun, drawSangsang } from './hongdae-landmarks.js';
-import { drawCoex, drawJabeolle, drawParnas, drawSamseongTower } from './samseong-landmarks.js';
+import { drawJabeolle, drawParnas } from './samseong-landmarks.js';
+import { drawArtium, drawCoex } from './samseong-coex.js';
+import { drawAsemTower, drawGlassBlock, drawPunchedBlock, drawTradeTower } from './samseong-towers.js';
 
 export const civicKind = '서울공공건물';
 
@@ -60,40 +62,72 @@ const buildings = {
     wall: '#a6a8a6', roof: '#737c7a', windows: [.31, .48, .65, .82], glass: [.15, .23], draw: facade,
   },
   코엑스: {
-    sources: ['gis_buildings/28017', 'gis_buildings/28021', 'osm/way/74013220'], facing: 73, surveyHeight: 39.02,
-    wall: '#a5a8a2', roof: '#777e7c', draw: drawCoex,
+    sources: ['gis_buildings/11680000280170', 'gis_buildings/11680000280210', 'osm/way/74013220'], facing: 73, surveyHeight: 39.02,
+    wall: '#a9aaa4', roof: '#8d9392', glass: '#41606c', trim: '#b8bcbb', rib: '#bdbdb4', eaveColour: '#3a3f42', glassHeight: 11, eave: 12, eaveDrop: 9,
+    vault: 5, vaultColour: '#b7bbb9', gate: { at: .45, width: 22, height: 24, canopy: 6 }, draw: drawCoex,
   },
+  // Part tables: design/SAMSEONG-LANDMARKS.md.
   트레이드타워: {
-    sources: ['gis_buildings/28023', 'osm/way/74056379'], facing: 72, surveyHeight: 227, storeys: 52,
-    wall: '#506873', trim: '#a3aeb0', roof: '#838e90', crown: [[18, .88, '#647880'], [10, .73, '#7f8d90'], [4, .57, '#a1aaaa']],
-    draw: drawSamseongTower,
+    sources: ['gis_buildings/11680000280230', 'osm/way/74056379'], facing: 72, surveyHeight: 227,
+    glass: '#9db2bf', line: '#c4ced3', mullion: '#d3d8d9', roof: '#838e90', storey: 227 / 54, pylonColour: '#dadddb',
+    pylon: { depth: 13.5, share: .72 }, slot: '#25323b', crown: { height: 7 },
+    stages: [[0, .27, 0], [.27, .62, 4.5], [.62, .86, 9], [.86, 1, 13]], draw: drawTradeTower,
   },
   아셈타워: {
-    sources: ['gis_buildings/28015', 'osm/way/74056384'], facing: 72, surveyHeight: 171.28, storeys: 41,
-    wall: '#496570', trim: '#8c9da6', roof: '#818d90', piers: '#b3b7b5', draw: drawSamseongTower,
+    sources: ['gis_buildings/11680000280150', 'osm/way/74056384'], facing: 72, surveyHeight: 171.28,
+    glass: '#46667c', line: '#6d8797', mullion: '#8fa2ad', roof: '#818d90', crownGlass: '#5c7d92', storey: 171.28 / 41, crown: 9,
+    draw: drawAsemTower,
   },
   '파르나스타워·그랜드 인터컨티넨탈 서울 파르나스': {
-    sources: ['gis_buildings/28014', 'osm/way/74056390'], facing: 163, surveyHeight: 111.63,
-    trim: '#87999c', roof: '#788384', draw: drawParnas,
+    sources: ['gis_buildings/11680000280140', 'osm/way/74056390'], facing: 163, surveyHeight: 111.63, roof: '#788384',
+    hotel: { wall: '#cbbd9f', window: '#3b4a52', crownWall: '#d8cdb5', storey: 3.1, bay: 3.9, crown: 6.5 },
+    tower: { glass: '#86a6bb', line: '#a3b8c4', mullion: '#b2c3cc', roof: '#7d8a90', storey: 161.5 / 33,
+      wedge: { side: -1, from: .52, topWidth: 9, bottomWidth: 2.5, near: .55 } },
+    draw: drawParnas,
+  },
+  '웨스틴 서울 파르나스': {
+    sources: ['gis_buildings/11680000280160'], facing: 20, surveyHeight: 105.72,
+    wall: '#d8d4c8', window: '#3a4850', storey: 3.25, bay: 4.1, crown: 7, crownWall: '#e4e1d8', roof: '#8a8f8e', draw: drawPunchedBlock,
+  },
+  도심공항타워: {
+    sources: ['gis_buildings/11680000280200', 'osm/way/74056381'], facing: 340, surveyHeight: 114.53,
+    wall: '#b9b9b2', window: '#34444c', storey: 4.2, bay: 3.2, crown: 5, roof: '#80888a', draw: drawPunchedBlock,
+  },
+  글라스타워: {
+    sources: ['gis_buildings/11680000253040', 'osm/way/85032873'], facing: 0, surveyHeight: 138,
+    glass: '#4f7387', line: '#7b97a6', mullion: '#93a8b3', roof: '#7f8a8e', storey: 138 / 32, crown: 4, crownColour: '#d6dadb', draw: drawGlassBlock,
+  },
+  '파크 하얏트 서울': {
+    sources: ['gis_buildings/11680000079990', 'osm/way/85032870'], facing: 290, surveyHeight: 100.9,
+    glass: '#2f383d', line: '#4a5458', mullion: '#566064', roof: '#5f686b', storey: 100.9 / 24, bay: 2.4, draw: drawGlassBlock,
+  },
+  현대아이파크타워: {
+    sources: ['gis_buildings/11680000247990', 'osm/way/85032872'], facing: 250, surveyHeight: 48.6,
+    glass: '#e3e3de', line: '#cfcfca', mullion: '#d9d9d4', roof: '#9a9f9f', storey: 48.6 / 15, bay: 3,
+    slashes: [[.22, .5], [.48, -.35], [.7, .6], [.86, -.25]], finish: { rough: .45, metal: .1 }, draw: drawGlassBlock,
+  },
+  '현대백화점 무역센터점': {
+    sources: ['gis_buildings/11680000279420'], facing: 160, surveyHeight: 35.8,
+    wall: '#cbbfa8', window: '#5b5146', storey: 3.3, bay: 7, crown: 3, roof: '#8d8f8c', draw: drawPunchedBlock,
   },
   '코엑스 신한카드 아티움': {
-    sources: ['gis_buildings/28022', 'osm/way/74056387'], facing: 72, surveyHeight: 39.9,
-    wall: '#687377', roof: '#83898b', glass: [.57, .65], windows: [.17], draw: facade,
+    sources: ['gis_buildings/11680000280220', 'osm/way/74056387'], facing: 135, surveyHeight: 39.9,
+    wall: '#3d4a51', roof: '#83898b', screens: [72, 162], draw: drawArtium,
   },
   '국가무형유산전수교육관(민속극장 풍류)': {
-    sources: ['gis_buildings/27819'], facing: 252,
+    sources: ['gis_buildings/11680000278190'], facing: 252,
     wall: '#b3a89c', roof: '#85817b', windows: [.23, .39, .55, .71, .87], glass: [.20, .28], draw: facade,
   },
   강남구민회관: {
-    sources: ['gis_buildings/26368', 'osm/way/775919572'], facing: 252, surveyHeight: 32.7,
+    sources: ['gis_buildings/11680000263680', 'osm/way/775919572'], facing: 252, surveyHeight: 32.7,
     wall: '#a2a39f', roof: '#797d7e', windows: [.34, .50, .66, .82], glass: [.43, .65], draw: facade,
   },
   송파어린이도서관: {
-    sources: ['gis_buildings/15689', 'osm/way/259584100'], facing: 255, surveyHeight: 14.57,
+    sources: ['gis_buildings/11710000156890', 'osm/way/259584100'], facing: 255, surveyHeight: 14.57,
     wall: '#bcb7aa', roof: '#858783', windows: [.25, .55, .8], glass: [.44, .34], draw: facade,
   },
   백암아트홀: {
-    sources: ['gis_buildings/5603', 'osm/way/170336981'], facing: 70, surveyHeight: 19.8,
+    sources: ['gis_buildings/11680000056030', 'osm/way/170336981'], facing: 70, surveyHeight: 19.8,
     wall: '#c6a15e', roof: '#77736d', windows: [.20, .43, .68], sign: ['#353432', '#9d7a3f'], draw: facade,
   },
   '강남구립 개포하늘꿈도서관': {
@@ -101,11 +135,11 @@ const buildings = {
     wall: '#8f6f56', roof: '#7d8986', windows: [.26, .46, .66, .84], glass: [.44, .72], draw: facade,
   },
   '한국문화의집 KOUS': {
-    sources: ['gis_buildings/13320'], facing: 265,
+    sources: ['gis_buildings/11680000133200'], facing: 265,
     wall: '#a69886', roof: '#727973', windows: [.38, .68], glass: [.26, .40], draw: facade,
   },
   송파문화원: {
-    sources: ['gis_buildings/17517'], facing: 195, displayHeight: 7,
+    sources: ['gis_buildings/11710000175170'], facing: 195, displayHeight: 7,
     wall: '#915a46', roof: '#657469', windows: [.30, .70], glass: [.28, .40], draw: facade,
   },
   '뚝섬 자벌레(한강이야기전시관)': {

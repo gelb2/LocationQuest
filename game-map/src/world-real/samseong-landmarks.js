@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { frameOf } from '../mapped/frame.js';
 import { GeometryBatch } from './geometry.js';
+import { drawParnasTower, groundShade, punchedWall } from './samseong-towers.js';
 
 export const samseongKind = '삼성거리시설';
 const metal = { rough: .43, metal: .48 };
@@ -41,8 +42,6 @@ const parnasHeight = 183.48; // OA-22424 삼성동 159-8, 업무시설동, 38층
 const oldKepco = new Set([
   'gis_buildings/11680000195560', 'gis_buildings/11680000010740',
   'gis_buildings/11680000209340', 'gis_buildings/11680000069470',
-  // Older tiles used row numbers for the same footprints.
-  'gis_buildings/19556', 'gis_buildings/1074', 'gis_buildings/20934', 'gis_buildings/6947',
 ]);
 
 export function samseongPlan(plan, local, ground, buildings) {
@@ -77,59 +76,18 @@ function curtainWall(parts, item, low, high, spec, { envelope, faces, panel }, b
   }
 }
 
-export function drawCoex(parts, shells, ground, local, spec, tools) {
-  const { envelope, faces, foundation, frontOf, panel } = tools;
-  for (const item of shells) {
-    const y = item.baseY, roof = y + item.heightM;
-    envelope(parts, item, foundation(item, ground), flat(roof), spec.wall, spec.roof);
-    const edges = faces(item.ring);
-    for (const edge of edges.filter(({ length }) => length > 8)) {
-      panel(parts, edge, edge.length / 2, roof - 2.4, edge.length, 1.2, '#b9b9b1', metal, { depth: .3 });
-    }
-    const front = frontOf(edges, spec.facing);
-    const span = front.length * .92;
-    panel(parts, front, front.length / 2, y + 9, span, 14, '#4f646b', glass, { depth: .22 });
-    for (let n = 1; n < 13; n++) {
-      panel(parts, front, front.length * .04 + span * n / 13, y + 9, .20, 14, '#9babad', metal, { depth: .3 });
-    }
-    panel(parts, front, front.length / 2, y + 3.9, span * .85, .58, '#c1c3bd', metal, { depth: 2.3 });
-  }
-}
-
-function inset(item, ratio) {
-  const { x, z } = frameOf(item.ring);
-  const scaled = ring => ring.map(point => mix([x, z], point, ratio));
-  return { ring: scaled(item.ring), holes: (item.holes ?? []).map(scaled) };
-}
-
-export function drawSamseongTower(parts, [item], ground, local, spec, tools) {
-  const y = item.baseY, h = item.heightM;
-  const { envelope, foundation, faces, panel } = tools;
-  const top = y + h;
-  const shaft = top - (spec.crown?.[0]?.[0] ?? 0);
-  curtainWall(parts, item, y, shaft, { ...spec, storey: (shaft - y) / spec.storeys }, tools, foundation(item, ground));
-  const crown = spec.crown ?? [];
-  for (const [index, [below, ratio, finish]] of crown.entries()) {
-    const next = crown[index + 1]?.[0] ?? 0;
-    envelope(parts, inset(item, ratio), flat(top - below - .12), flat(top - next), finish, spec.roof);
-  }
-  for (const edge of faces(item.ring).filter(({ length }) => length > 9)) {
-    panel(parts, edge, edge.length / 2, y + 2.8, edge.length * .65, 4.7, '#384a51', glass);
-    if (spec.piers) {
-      for (const at of [.16, .84]) panel(parts, edge, edge.length * at, (y + shaft) / 2, 1.25, shaft - y, spec.piers, metal, { depth: .44 });
-    }
-  }
-}
-
 export function drawParnas(parts, [item], ground, local, spec, tools) {
-  const { envelope, foundation } = tools, y = item.baseY;
+  const { envelope, foundation } = tools, y = item.baseY, start = parts.position.length / 3;
   const podium = y + 22;
-  envelope(parts, item, foundation(item, ground), flat(podium), '#687174', '#777c7a');
+  envelope(parts, item, foundation(item, ground), flat(podium), '#9c9483', '#777c7a');
   // The GIS outline groups both towers and the podium. The two named OSM outlines separate the towers above it.
-  curtainWall(parts, { ring: project(hotel, local) }, podium - .1, y + item.heightM,
-    { ...spec, wall: '#37464a', storey: (item.heightM - 22) / 28 }, tools);
-  curtainWall(parts, { ring: project(parnas, local) }, podium - .1, y + parnasHeight,
-    { ...spec, wall: '#3d6274', storey: (parnasHeight - 22) / 33 }, tools);
+  const hotelRing = project(hotel, local), top = y + item.heightM;
+  envelope(parts, { ring: hotelRing }, flat(podium - .1), flat(top), spec.hotel.wall, spec.roof);
+  punchedWall(parts, hotelRing, podium, top - spec.hotel.crown, { ...spec.hotel, faces: tools.faces });
+  // The hotel's crown: a plain band over the last storeys with the name.
+  curtainWall(parts, { ring: hotelRing }, top - spec.hotel.crown, top, { wall: spec.hotel.crownWall, trim: spec.hotel.wall, roof: spec.roof, storey: spec.hotel.crown / 2 }, tools);
+  groundShade(parts, start, y);
+  drawParnasTower(parts, project(parnas, local), podium - .1, y + parnasHeight, spec.tower, tools);
 }
 
 function stations(path, count) {
