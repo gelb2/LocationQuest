@@ -31,7 +31,7 @@ DuskSortie는 사용자 본인 게임이고, 비행기 모형은 실물을 보�
 
 ## 지상 광고판 자리
 
-켜는 조건은 하늘 광고와 같다(서울 지도에서 `ads=1` 또는 도시 설정 `ads`). [자리 정하기 도구](game-map/tools/ads/ground-sites.mjs)가 구역마다 자리를 정해 [자리 파일](game-map/public/ads/seoul-ground-sites.json)로 쓰고, 지도는 그 파일만 읽는다. 구역은 지도 구역(남산, 종로·광화문)과 다음 구역 강남역(127.0205~127.0345, 37.4925~37.5035)이다. 구역 경계 밖 300m까지 본다. 강남역은 서울 지도 조각이 그 자리를 덮으면 같은 도구로 자리가 나온다.
+켜는 조건은 하늘 광고와 같다(서울 지도에서 `ads=1` 또는 도시 설정 `ads`). [자리 정하기 도구](game-map/tools/ads/ground-sites.mjs)가 [서울 구역 목록](game-map/geodata/cities/seoul/regions.json)의 모든 구역마다 자리를 정해 [자리 파일](game-map/public/ads/seoul-ground-sites.json)로 쓰고, 지도는 그 파일만 읽는다. 구역 경계 밖 300m까지, 지도 조각이 있는 곳만 본다. 서울 구역이 늘거나 조각이 바뀌면 [구역 만들기 절차](.agents/skills/build-locationquest-region/SKILL.md)의 광고 자리 단계에서 같은 명령 하나(`node game-map/tools/ads/ground-sites.mjs`)로 다시 쓴다. 자리 번호는 구역 안에서 세므로 구역이 더해져도 이미 있는 구역의 번호는 그대로다.
 
 실제 자리를 먼저 쓰고, 실제 자리가 없는 곳에만 규칙으로 새 자리를 정한다.
 

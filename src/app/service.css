@@ -124,3 +124,34 @@ body:has(.s-site) { background: #0e1416; }
 .s-gate .s-main { max-width: 28rem; padding-top: 18vh; }
 .s-gate .s-mark { margin: 0 0 40px; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.14em; color: var(--s-dim); }
 .s-gate form { display: grid; gap: 12px; margin-top: 32px; }
+
+/* Facts in pairs, lists without links, and the forms of 장소 제보 and 저장된 내 정보 */
+.s-pairs { margin: 0; border-block-start: 1px solid var(--s-line); }
+.s-pairs div { display: flex; justify-content: space-between; gap: 16px; padding: 14px 4px; border-block-end: 1px solid var(--s-line); }
+.s-pairs dt { color: var(--s-dim); }
+.s-pairs dd { margin: 0; }
+.s-plain li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 4px; border-block-end: 1px solid var(--s-line); }
+.s-site :is(input[type="number"], input[type="url"], input[type="search"], input[type="datetime-local"]) {
+  min-height: 48px; padding: 0 14px; border: 1px solid var(--s-edge); border-radius: 2px; color: var(--s-ink); background: #141c1f; font: inherit; color-scheme: dark; }
+.s-site textarea { padding: 12px 14px; }
+.s-site .review-form { display: grid; gap: 16px; justify-items: stretch; margin-top: 24px; }
+.s-site .review-form label { width: 100%; }
+.s-site fieldset { margin: 8px 0 0; padding: 16px 0 0; border: 0; border-block-start: 1px solid var(--s-line); display: grid; gap: 12px; }
+.s-site legend { padding: 0; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.14em; color: var(--s-dim); }
+.s-site .pair, .s-site .operator-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-site .pair > * { flex: 1 1 0; }
+.s-site .state { padding: 12px 16px; border-inline-start: 2px solid var(--s-accent); background: #1a2326; }
+.s-site .operator-list { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--s-line); }
+.s-site .operator-list li { display: grid; gap: 4px; padding: 14px 4px; border-block-end: 1px solid var(--s-line); }
+.s-site .operator-list li div { color: var(--s-dim); font-size: 0.875rem; }
+.s-site .rows li { min-height: 52px; }
+.s-site .rows a { color: var(--s-ink); text-decoration: none; }
+.s-site .filter { display: grid; gap: 8px; }
+.s-site .filter input { width: 100%; }
+/* The city map and street map pickers: the maps stay as drawn, the keys on them are the site's. */
+.s-site .picker .city { margin: 8px 0 12px; border: 1px solid var(--s-line); }
+.s-site .picker .city img { border: 0; }
+.s-site .sheet:not(.operator-sheet) .picker .city button { position: absolute; translate: -50% -50%; min-height: 44px; padding: 0 10px; font-size: 0.875rem;
+  white-space: nowrap; color: var(--s-ink); background: rgba(14, 20, 22, 0.88); border-color: var(--s-edge); }
+.s-site .streets { border-color: var(--s-line); }
+.s-site .picker p { color: var(--s-dim); }

@@ -6,6 +6,7 @@ import { HttpError, requireUuid } from '@/shared/http/response'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { readActor } from '@/shared/server/auth'
 import { signInPage } from '@/shared/server/web-session/return-path'
+import { fullGame } from '@/shared/service'
 
 export const metadata = { title: '장소 제보', robots: { index: false } }
 
@@ -15,7 +16,8 @@ export default async function ReportPlace({ searchParams }: {
   searchParams: Promise<{ place?: string; from?: string; sent?: string; q?: string | string[]; after?: string | string[] }>
 }) {
   const actor = await readActor()
-  if (!actor) redirect(signInPage('/places/report'))
+  // While the game is paused a record comes from an AI app's connection, and 내 코스 says how (src/shared/service.ts).
+  if (!actor) redirect(fullGame() ? signInPage('/places/report') : '/account')
   const asked = await searchParams, { place, from, sent } = asked
   const search = String(asked.q ?? '').trim().slice(0, 120), after = String(asked.after ?? '')
   let target, details
@@ -31,7 +33,7 @@ export default async function ReportPlace({ searchParams }: {
   }
   const [reports, places] = await Promise.all([ownPlaceSubmissions(actor.accountId), findPlaces(search, uuid.test(after) ? after : undefined, false)])
   const more = (query: Record<string, string>) => '/places/report?' + new URLSearchParams(Object.entries(query).filter(([, value]) => value)) + '#places'
-  return <section className="sheet">
+  return <section className={fullGame() ? 'sheet' : 'sheet s-report'}>
     <h1>{target ? '장소 수정 제보' : '장소 제보'}</h1>
     {sent && <><p role="status" className="state approved">제보를 접수했습니다. 운영자가 확인합니다.</p><ButtonLink href="/">첫 화면으로</ButtonLink><h2>다른 장소 제보</h2></>}
     {target && <p className="order">{details?.name}</p>}

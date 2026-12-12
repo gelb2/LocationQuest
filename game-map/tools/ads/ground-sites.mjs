@@ -19,8 +19,8 @@ import { lift } from '../../src/ads/ground-parts.js';
 const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, '../..');
 const tilesBase = join(root, 'public/cities/seoul/tiles'), output = join(root, 'public/ads/seoul-ground-sites.json');
 const index = JSON.parse(readFileSync(join(tilesBase, 'index.json'), 'utf8'));
-// 지도 구역(남산·종로)과 광고 다음 구역(강남역). 강남역은 지도 조각이 그 자리를 덮을 때부터 자리가 나온다.
-const regions = [...JSON.parse(readFileSync(join(root, 'geodata/cities/seoul/regions.json'), 'utf8')), { id: 'gangnam', bbox: [127.0205, 37.4925, 127.0345, 37.5035] }];
+// 서울 구역 목록(geodata/cities/seoul/regions.json)의 모든 구역. 구역이 늘면 이 명령을 다시 돌려 자리 파일을 새로 쓴다(이미 있는 구역의 자리는 같게 나온다).
+const regions = JSON.parse(readFileSync(join(root, 'geodata/cities/seoul/regions.json'), 'utf8'));
 const osm = JSON.parse(readFileSync(join(here, 'seoul-osm-ads.json'), 'utf8'));
 const { west, north, size } = index.grid, half = size / 2;
 const major = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary']);
@@ -57,8 +57,11 @@ const spaced = (tile, [x, z], reach, kind) => {
   const [e, n] = plane(tile, x, z);
   return !sites.some(site => { if (site.kind !== kind) return false; const [se, sn] = plane(site.tile, site.matrix[12], site.matrix[14]); return Math.hypot(se - e, sn - n) < reach; });
 };
+// 자리 번호는 구역 안에서 센다. 다른 구역이 더해져도 이미 있는 구역의 번호는 그대로다.
+const perRegion = {};
 const add = (tile, region, kind, source, matrix, size, extra = {}) => {
-  sites.push({ id: `${region}/${kind}/${sites.length}`, region, kind, source, tile, matrix: round(matrix.elements), size, ...extra });
+  perRegion[region] = (perRegion[region] ?? -1) + 1;
+  sites.push({ id: `${region}/${kind}/${perRegion[region]}`, region, kind, source, tile, matrix: round(matrix.elements), size, ...extra });
 };
 
 for (const region of regions) {

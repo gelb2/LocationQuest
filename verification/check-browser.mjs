@@ -89,7 +89,10 @@ try {
     await page.getByText('제출 상태를 확인하지 못했습니다. 다시 시도하세요.').waitFor();
     await page.getByRole('button', { name: '다시 찍기' }).click();
     await page.getByRole('button', { name: '카메라 열기' }).click();
-    await page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0);
+    // The fake camera starts its picture over with each stream, and the store keeps an upload of the same bytes as the first one
+    // (evidence-store.mjs). Taken at the same moment of the new stream, the second photo matched the first now and then: the upload
+    // went through without the 409, the screen kept its session, and the count below fell from 11 to 8. A second into the stream it differs.
+    await page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0 && document.querySelector('video').currentTime > 1);
     await page.getByRole('button', { name: '사진 찍기' }).click();
     await page.getByAltText('찍은 사진').waitFor();
     const stored = page.waitForResponse(response => response.url().endsWith('/submissions') && response.request().method() === 'POST');
