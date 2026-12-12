@@ -5,17 +5,17 @@
  "north": 571200.0,
  "span": 38400,
  "heights": {
-  "file": "heights-f57fa66b8a3c.bin",
+  "file": "heights-1422c6c7eb5b.bin",
   "size": 512,
   "pitch": 75.0
  },
  "picture": {
-  "file": "ground-36575314b9d1.webp",
+  "file": "ground-8097bcffd292.webp",
   "size": 2048
  },
  "boxes": {
-  "file": "boxes-ccc998884d07.bin",
-  "count": 308140
+  "file": "boxes-cb2cd8b4dfe6.bin",
+  "count": 308128
  },
  "range": [
   1.0446869134902954,

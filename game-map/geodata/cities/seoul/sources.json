@@ -112,6 +112,14 @@
    "license": "이용허락범위 제한 없음",
    "format": "geojson",
    "crs": "EPSG:4326"
+  },
+  "streams": {
+   "catalog": "https://www.data.go.kr/data/15165046/fileData.do",
+   "publisher": "기후에너지환경부",
+   "edition": "하천 면 2026-10-06",
+   "license": "이용허락범위 제한 없음",
+   "format": "geojson",
+   "crs": "EPSG:4326"
   }
  }
 }
