@@ -9,7 +9,7 @@ import { crowd, dress } from './scenery.js';
 
 // Landmarks of Seoul's regions that have a model of their own: where they stand comes from geodata/cities/seoul/landmarks.json
 // (OpenStreetMap outlines and recorded points). Sizes are display values from photographs (TERRAIN-DATA-CANON 자료값과 표현값).
-export const kinds = ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사'];
+export const kinds = ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석'];
 const red = '#7b2f22', green = '#2c6a58', tile = '#3d4144', granite = ['#b9b4a8', '#aea99d', '#c3beb2'], bronze = '#5c4a32', dull = { rough: .9 };
 // 남산 케이블카, OpenStreetMap way 61855801 (aerialway=cable_car): its lower and upper stations.
 const cable = [[126.9840462, 37.5565905], [126.9872924, 37.5523732]];
@@ -139,6 +139,14 @@ function spring(parts) {
   }
 }
 
+/** 안중근의사기념관 앞 유묵비: a dark granite slab 2.4 m tall on a low plinth, the calligraphy cut in a pale panel on its face. */
+function stele(parts) {
+  parts.box([1.9, .45, 1.1], [0, .225, 0], '#a9a49a', { soft: .04, rough: .85 });
+  parts.box([1.3, 2.4, .38], [0, .45 + 1.2, 0], '#3b3d3f', { soft: .03, rough: .35 });
+  parts.box([.9, 1.7, .02], [0, .45 + 1.25, .2], '#8c8f8e', { rough: .6 });
+  for (let row = 0; row < 4; row++) parts.box([.1, 1.4, .025], [-.3 + row * .2, .45 + 1.25, .205], '#26282a', { rough: .5 });
+}
+
 /** Cars on the cable between the stations. */
 function cableCar(parts, [a, b], floor) {
   parts.bar(a.map((v, i) => v - [0, floor, 0][i]), b.map((v, i) => v - [0, floor, 0][i]), .04, '#2b2e30', { sides: 4 });
@@ -162,6 +170,7 @@ export function assembleSeoul(group, plans, ground, { solid }) {
       else if (plan.kind === '동상') statue(parts, plan.thing);
       else if (plan.kind === '성당') cathedral(parts, plan);
       else if (plan.kind === '조형물') spring(parts);
+      else if (plan.kind === '비석') stele(parts);
       else if (plan.kind === '구역사') oldStation(parts, plan);
       else cableCar(parts, plan.ends.map(([ex, ey, ez]) => [ex - x, ey, ez - z]), plan.floor);
       return parts.build();
