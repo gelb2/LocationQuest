@@ -8,6 +8,7 @@ import { bench } from './pocket-parks.js';
 import { write } from './print-sheet.js';
 import { addBicycle, addPlanter, crowd, dress, panes, seat } from './scenery.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
+import { gyeonggangStations } from './stations.js';
 
 // How each kind of building meets the street at its main door. What the building register and photographs confirm is in the graphics canon. The rest is expression.
 const kinds = {
@@ -26,7 +27,7 @@ const kinds = {
   마을회관: { style: 'hall', small: true, prints: ['board', 'stone'], looks: [
     { wall: 'tile', tones: ['#a45c45', '#9a533d', '#ae6750'], accent: '#f3efe3', ink: '#23402f' }, { wall: 'render', tones: ['#ddd3bd', '#d3c8b0', '#e5dcc8'], accent: '#2c6149', ink: '#fff' }, { wall: 'stone', tones: ['#b5ab9b', '#a99f8f', '#c1b7a7'], accent: '#f3efe3', ink: '#1f3f66' },
   ] },
-  // The station built with its map is 곤지암역, from its photographs; another station has no model yet and is left as it stands.
+  // The stations of the 경강선 share 곤지암역's entrance, built from its photographs (stations.js); another station has no model yet and is left as it stands.
   역: {},
 };
 const steel = '#3a4044', pale = '#bcc1c2', granite = '#a19b90', concrete = '#cac5b9', asphalt = '#3c3e40';
@@ -37,7 +38,7 @@ const share = { dawn: .7, day: 1, dusk: .6, night: .3 };
 /** The wall of each public building that holds its main door: on the building that holds the place, near the spot and with room before it. A bus terminal opens onto its yard. */
 export function civicPlans(data, ground) {
   const { buildings } = data.structures, built = areaIndex(buildings), street = areaIndex(data.street.roadSurfaces);
-  return shotsIn(data.manifest).filter(shot => kinds[shot.kind] && (shot.kind !== '역' || shot.name === '곤지암역')).flatMap(({ point: [x, z], kind, name }) => {
+  return shotsIn(data.manifest).filter(shot => kinds[shot.kind] && (shot.kind !== '역' || Object.hasOwn(gyeonggangStations, shot.name))).flatMap(({ point: [x, z], kind, name }) => {
     const { small, style } = kinds[kind], yard = style === 'terminal', inside = built(x, z), near = item => item === inside ? 0 : Math.min(...item.ring.map(([px, pz]) => Math.hypot(px - x, pz - z)));
     const host = buildings.filter(item => Math.hypot(item.point[0] - x, item.point[1] - z) < 120).map(item => ({ item, away: near(item) })).sort((a, b) => a.away - b.away)[0] ?? {};
     const walls = buildings.flatMap(item => item.ring.slice(1).map((end, index) => ({ item, wall: wallFrame(item.ring[index], end) })))
