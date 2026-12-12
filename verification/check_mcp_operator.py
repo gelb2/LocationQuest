@@ -286,7 +286,8 @@ def check_mcp_operator(request, query, origin, player, cookie):
         if made["accounts"]:
             listed = ", ".join(f"'{account}'" for account in made["accounts"])
             query(f"DELETE FROM account_roles WHERE account_id IN ({listed}); DELETE FROM operator_accounts WHERE account_id IN ({listed})")
-        query("DELETE FROM mcp_clients WHERE client_id = ANY (ARRAY[" + ", ".join(f"'{each}'" for each in made["clients"]) + "]::text[])")
+        made_clients = "ARRAY[" + ", ".join(f"'{each}'" for each in made["clients"]) + "]::text[]"
+        query(f"DELETE FROM ai_tool_calls WHERE client_id = ANY ({made_clients}); DELETE FROM mcp_clients WHERE client_id = ANY ({made_clients})")
         if "roles_before" in locals():
             query(f"DELETE FROM account_roles WHERE account_id = '{player}' AND role IN ('quest_editor', 'quest_publisher')")
             for role in filter(None, roles_before.split(",")):

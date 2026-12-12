@@ -277,7 +277,7 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
         finally:
             stop(app)
             clients = ", ".join(f"'{each}'" for each in made["clients"])
-            query(f"""DELETE FROM mcp_tool_events WHERE client_id IN ({clients});
+            query(f"""DELETE FROM ai_tool_calls WHERE client_id IN ({clients}); DELETE FROM mcp_tool_events WHERE client_id IN ({clients});
                       DELETE FROM mcp_codes WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE client_id IN ({clients}));
                       DELETE FROM mcp_tokens WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE client_id IN ({clients}));
                       DELETE FROM mcp_grants WHERE client_id IN ({clients}); DELETE FROM mcp_clients WHERE client_id IN ({clients})""")
