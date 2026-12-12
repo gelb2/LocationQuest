@@ -67,7 +67,7 @@
 
 이름 있는 건물과 랜드마크는 하나마다 근거 사진, [부위별 정본 표](landmarks/NAMSAN-SUMMIT-CANON.md), 모형, 18구도 시트, 실물 대조 시트, WebGL 오류 결과를 한 묶음으로 낸다. 이미 있는 캡처를 새 검수로 쓰지 않는다.
 
-- 대상은 [근접 구도 목록](../game-map/geodata/closeups.json)에 한 줄씩 적는다: `id`, `region`, `city`, `name`, 위도·경도, 높이, 정면이 보는 방위(`front`), 다가설 거리(`reach`), 출입구 높이(`door`), 필요하면 `near`·`doorAway`, 실물 사진(`photos`: 파일, 출처, 찍은 방위·거리·눈높이·겨냥 높이·세로 화각 `fov`).
+- 대상은 구역마다 [근접 구도 목록](../game-map/geodata/closeups/namsan.json)과 같은 `game-map/geodata/closeups/<구역>.json`에 그 구역 담당이 한 줄씩 적는다: `id`, `region`, `city`, `name`, 위도·경도, 높이, 정면이 보는 방위(`front`), 다가설 거리(`reach`), 출입구 높이(`door`), 필요하면 `near`·`doorAway`, 실물 사진(`photos`: 파일, 출처, 찍은 방위·거리·눈높이·겨냥 높이·세로 화각 `fov`).
 - `npm run -s build:map` 뒤 `node game-map/tools/closeups.mjs <출력> [--only <id 정규식>] --photos <사진 폴더>`. 여섯 구도(정면 근접, 정면 중거리, 왼쪽·오른쪽 모서리, 높은 사선, 출입구)를 한낮·노을·밤에 찍고 한낮은 후처리를 끈 화면도 찍는다(24장). 사진마다 같은 방위·같은 화각의 근접과 중거리를 세 빛으로 찍어 사진 옆에 놓는다. 페이지 오류나 WebGL 오류가 하나라도 나면 종료 코드 1이고 `result.json`에 남는다.
 - 전후 비교: 이전 판본을 저장소 밖 새 폴더에서 `build:map` 한 뒤 `--public <그 폴더>/public`으로 같은 출력 이름으로 찍고, `--pair <이전 출력>`으로 나란히 붙인다.
 - 지도는 `measure=1`일 때 `window.__point(위도, 경도)`, `__restore(카메라)`, `__fov(도)`, `__post(켬/끔)`, `__subject()`(도착 구도가 고른 주인공)를 연다. [지도](../game-map/src/world-real/map.js)

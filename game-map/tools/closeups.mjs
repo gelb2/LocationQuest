@@ -1,6 +1,6 @@
 // 정본: [근접 18구도 검수](../../design/GRAPHICS-RENDERING-CANON.md#근접-18구도-검수)
 // node game-map/tools/closeups.mjs <출력 폴더> [--only <id 정규식>] [--photos <사진 폴더>] [--public <다른 판본의 public 폴더>]
-//   geodata/closeups.json의 건물마다 여섯 구도(정면 근접·정면 중거리·왼쪽 모서리·오른쪽 모서리·높은 사선·출입구)를 한낮·노을·밤에 찍고,
+//   geodata/closeups/<구역>.json의 건물마다 여섯 구도(정면 근접·정면 중거리·왼쪽 모서리·오른쪽 모서리·높은 사선·출입구)를 한낮·노을·밤에 찍고,
 //   한낮은 후처리를 끈 화면도 찍는다(24장, <id>.jpg). 사진이 있으면 같은 화각·같은 방향의 실물 대조 시트를 만든다(<id>-photo-<n>.jpg).
 //   페이지 오류나 WebGL 오류가 하나라도 나면 종료 코드 1이다. 결과 표는 <출력>/result.json.
 // node game-map/tools/closeups.mjs <출력 폴더> --pair <이전 출력 폴더>
@@ -36,7 +36,8 @@ if (pair) {
   process.exit(0);
 }
 
-const items = JSON.parse(readFileSync(join(root, 'game-map/geodata/closeups.json'), 'utf8')).filter(item => new RegExp(only).test(item.id));
+const listed = join(root, 'game-map/geodata/closeups');
+const items = readdirSync(listed).filter(file => file.endsWith('.json')).sort().flatMap(file => JSON.parse(readFileSync(join(listed, file), 'utf8'))).filter(item => new RegExp(only).test(item.id));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.gz': 'application/gzip' };
 const server = createServer((request, response) => {
   if (request.url.startsWith('/api/me/')) return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"places":[]}');
