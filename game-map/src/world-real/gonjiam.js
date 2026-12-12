@@ -5,6 +5,7 @@ import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
 import { crowd, dress, panes, seat } from './scenery.js';
+import { gyeonggangStations } from './stations.js';
 
 // The shapes follow two photographs: https://commons.wikimedia.org/wiki/File:Gonjiam.jpg and https://commons.wikimedia.org/wiki/File:Gonjiam_Station_Exit_1.jpg
 const steel = '#3d4450', pale = '#c9cdcc', lime = '#b9c71f', panel = '#cfd6c9', painted = { rough: .45, metal: .3 };
@@ -27,7 +28,7 @@ export const gonjiamPrints = sheet => ({
     ctx.fillStyle = '#9a9c98';
     for (let line = 0; line < 14; line++) ctx.fillRect(20, 108 + line * 15, width - 40 - (line % 5 === 4 ? 90 : line * 7 % 13), 4);
   }),
-  entrance: sheet.add(1500, 180, (ctx, width, height) => {
+  entrances: Object.fromEntries(Object.entries(gyeonggangStations).map(([name, { code, title, english, hanja }]) => [name, sheet.add(1500, 180, (ctx, width, height) => {
     ctx.fillStyle = '#2350c4';
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = '#fff';
@@ -35,15 +36,15 @@ export const gonjiamPrints = sheet => ({
     ctx.beginPath();
     ctx.arc(130, 90, 66, 0, 7);
     ctx.stroke();
-    write(ctx, 'K415', [80, 44, 100, 40], '#fff');
+    write(ctx, code, [80, 44, 100, 40], '#fff');
     write(ctx, '경강선', [76, 86, 108, 48], '#fff');
-    write(ctx, '곤지암', [430, 14, 360, 152], '#fff', 900);
-    write(ctx, 'Gonjiam', [810, 26, 230, 70], '#fff', 600);
-    write(ctx, '昆池岩', [810, 96, 160, 58], '#fff', 600);
+    write(ctx, title, [430, 14, 360, 152], '#fff', 900);
+    write(ctx, english, [810, 26, 230, 70], '#fff', 600);
+    write(ctx, hanja, [810, 96, 160, 58], '#fff', 600);
     write(ctx, '출입구', [1180, 34, 150, 58], '#fff', 700);
     write(ctx, 'Entrance', [1180, 96, 150, 46], '#fff', 600);
     write(ctx, '1', [1340, 10, 130, 160], '#fff', 900);
-  }),
+  })])),
 });
 
 /** A block broken along flat faces. */
@@ -161,7 +162,7 @@ export function assembleGonjiam(group, rocks, stations, ground, { sheet, prints,
     const body = () => built ??= entrance();
     crowd(group, () => body().solid.build(), solid, matrix, { range });
     crowd(group, () => body().glass, clear, matrix, { range, cast: false });
-    crowd(group, () => sheet.quads([{ at: [0, 4.0, 4.63], run: [1, 0], size: [9.2, 1.1], box: gonjiam.entrance }]), prints, matrix, { range, cast: false });
+    crowd(group, () => sheet.quads([{ at: [0, 4.0, 4.63], run: [1, 0], size: [9.2, 1.1], box: gonjiam.entrances[plan.name] }]), prints, matrix, { range, cast: false });
   }
 }
 

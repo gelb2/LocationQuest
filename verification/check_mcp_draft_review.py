@@ -134,7 +134,7 @@ def check_mcp_draft_review(request, query, origin, cookie, fixture_id):
         clients = ", ".join(f"'{each}'" for each in made["clients"]) or "NULL"
         query(f"""DELETE FROM quest_course_draft_revisions WHERE draft_id IN ({drafts}) AND draft_id NOT IN (SELECT run_id FROM course_runs);
                   DELETE FROM quest_course_drafts WHERE draft_id IN ({drafts}) AND state = 'draft';
-                  DELETE FROM mcp_tool_events WHERE client_id IN ({clients});
+                  DELETE FROM ai_tool_calls WHERE client_id IN ({clients}); DELETE FROM mcp_tool_events WHERE client_id IN ({clients});
                   DELETE FROM mcp_tokens WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE client_id IN ({clients}));
                   DELETE FROM mcp_grants WHERE client_id IN ({clients});
                   DELETE FROM mcp_clients WHERE client_id IN ({clients});

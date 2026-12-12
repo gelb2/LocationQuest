@@ -6,6 +6,8 @@ import { db } from '@/shared/server/postgres'
 export type McpCourse = {
   id: string; programId: string; title: string | null; places: number; kinds: string[]
   joined: boolean; done: number; skipped: number; remainingSeconds: number[]
+  /** The middle of the course's mission points, for telling its city. */
+  latitude: number; longitude: number
 }
 
 /**
@@ -21,7 +23,8 @@ export async function mcpCourses(accountId: string, runId: string | null = null)
        count(*) FILTER (WHERE progress.approved)::integer AS done,
        count(*) FILTER (WHERE progress.skipped AND NOT progress.approved)::integer AS skipped,
        coalesce(array_agg(definition.duration_seconds ORDER BY definition.definition_id)
-         FILTER (WHERE NOT (coalesce(progress.approved, false) OR coalesce(progress.skipped, false))), '{}') AS "remainingSeconds"
+         FILTER (WHERE NOT (coalesce(progress.approved, false) OR coalesce(progress.skipped, false))), '{}') AS "remainingSeconds",
+       avg(entry.latitude) AS latitude, avg(entry.longitude) AS longitude
      FROM course_runs course
      JOIN programs program USING (program_id)
      LEFT JOIN program_participations participant ON participant.program_id = program.program_id AND participant.account_id = $1
@@ -29,6 +32,7 @@ export async function mcpCourses(accountId: string, runId: string | null = null)
      JOIN course_slots slot ON slot.run_id = course.run_id
      JOIN quest_definitions definition ON definition.definition_id = slot.definition_id
      JOIN place_versions place ON place.place_version_id = definition.place_version_id
+     JOIN place_entrance_versions entry ON entry.place_version_id = definition.place_version_id AND entry.entrance_id = definition.entrance_id
      LEFT JOIN LATERAL (
        SELECT bool_or(issue.state = 'approved') AS approved, bool_or(issue.state = 'skipped') AS skipped FROM quest_issues issue
        WHERE issue.participation_id = participant.participation_id AND issue.quest_identity_id = definition.quest_identity_id
@@ -57,11 +61,17 @@ export async function joinOpenProgram(accountId: string, programId: string) {
   return row.joined
 }
 
-/** Areas that have public places, with how many and of which kinds, for an AI host to start from. */
+/**
+ * Areas that have public places, with how many and of which kinds, for an AI host to start from. The middle of their checked entrances
+ * tells the area's city; an area without one has none.
+ */
 export async function placeAreas() {
-  const { rows } = await db().query<{ areaCode: string; places: number; kinds: string[] }>(
-    `SELECT version.area_code AS "areaCode", count(*)::integer AS places, array_agg(DISTINCT version.kind ORDER BY version.kind) AS kinds
+  const { rows } = await db().query<{ areaCode: string; places: number; kinds: string[]; latitude: number | null; longitude: number | null }>(
+    `SELECT version.area_code AS "areaCode", count(*)::integer AS places, array_agg(DISTINCT version.kind ORDER BY version.kind) AS kinds,
+       avg(entrance.latitude) AS latitude, avg(entrance.longitude) AS longitude
      FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+     LEFT JOIN LATERAL (SELECT latitude, longitude FROM place_entrance_versions WHERE place_version_id = version.place_version_id
+       AND verified_at <= statement_timestamp() ORDER BY verified_at, entrance_id LIMIT 1) entrance ON true
      WHERE place.status = 'active' GROUP BY version.area_code ORDER BY version.area_code LIMIT 100`)
   return rows
 }
