@@ -8,6 +8,7 @@ import Link from './Link'
 import { AccountLinks } from './AccountLinks'
 import { ManifestLink } from './ManifestLink'
 import { RecoveryNotice } from './RecoveryNotice'
+import { ServiceFrame } from './ServiceFrame'
 import { SoundToggle } from './SoundToggle'
 
 export const isOperatorSite = (path: string | null) => /^\/admin(?:\/|$)/u.test(path ?? '')
@@ -17,9 +18,11 @@ export const isOperatorSite = (path: string | null) => /^\/admin(?:\/|$)/u.test(
  * (src/app/admin/layout.tsx); the header is drawn here rather than passed in, so nothing of it reaches an operator page.
  * The footer links the licenses of the map data and software on every page, and the legal pages once they are published (`terms`).
  */
-export function PublicFrame({ terms, children }: { terms: boolean; children: ReactNode }) {
+export function PublicFrame({ terms, full, children }: { terms: boolean; full: boolean; children: ReactNode }) {
   const pathname = usePathname()
   if (pathname === '/access' || isOperatorSite(pathname)) return children
+  // While the game is paused the site has its own frame (src/shared/service.ts).
+  if (!full) return <ServiceFrame terms={terms}>{children}</ServiceFrame>
   return <>
     <a className="skip" href="#main">본문으로 이동</a>
     <header className="top">

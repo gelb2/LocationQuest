@@ -15,13 +15,16 @@ trap 'EXIT_CODE=$?; for task in "${EXIT_TASKS[@]}"; do eval "$task"; done' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# queue <who> — take a place in line now: TEAM/queue/<nanoseconds>-<pid>. The place goes when the script ends.
+# queue <who> — take a place in line now: TEAM/queue/<nanoseconds>-<pid> (the coordinator's 0-<nanoseconds>-<pid>, ahead of every ship).
+# The place goes when the script ends.
 # take_lock <who> — wait until every earlier place has gone, then hold the lock: one ship or release at a time across all worktrees,
 # first asked first served. A place without its process (killed, crashed) is passed over. Gives up when the head of the line has not
 # changed for LQ_LOCK_PATIENCE seconds (90 minutes: a ship's frame check may wait 30 for the GPU measuring lock); LQ_LOCK_POLL is how often it looks.
 queue() {
   [ -n "$TICKET" ] && return 0
-  mkdir -p "$TEAM/queue"; TICKET=$TEAM/queue/$(python3 -c 'import time; print(time.time_ns())')-$$
+  # The coordinator's release only merges and deploys: its place sorts before every ship's, so it goes as soon as the lock is free.
+  local first=""; [ "$1" = coordinator ] && first=0-
+  mkdir -p "$TEAM/queue"; TICKET=$TEAM/queue/$first$(python3 -c 'import time; print(time.time_ns())')-$$
   echo "$1" > "$TICKET"; at_exit 'rm -f "$TICKET"'
 }
 take_lock() {

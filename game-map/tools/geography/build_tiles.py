@@ -445,6 +445,10 @@ def cut_tile(layers, middle):
         if label in ("elevation", "places"):
             continue
         for name, items in data.items():
+            if (label, name) == ("street", "footbridges"):
+                # The street layer already gives each whole footbridge to the tile with its midpoint.
+                out[label][name] = items
+                continue
             kept = []
             for item in items:
                 if (label, name) in CUT:
