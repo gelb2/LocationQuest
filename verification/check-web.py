@@ -35,6 +35,7 @@ from check_ranking import check_ranking
 from check_quest_cms import check_quest_cms
 from check_second_chance import check_second_chance
 from check_untimed_course import check_untimed_course
+from check_security_probe import check_security_probe
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
 from check_hosted_offer import check_hosted_offer
 from check_hosted_server import operator_hash
@@ -374,6 +375,7 @@ def verify(port):
             assert request("GET", "/")[0] == 307
             for path in (map_path, "/share.jpg", "/api/rankings", "/game-map/cities/seoul/tiles/index.json"):
                 assert request("GET", path)[0] == 401
+            check_security_probe(port)
             status, headers, _ = request("POST", "/api/access", json.dumps({"password": access_password}),
                                          Origin=origin, **{"Content-Type": "application/json"})
             assert status == 200

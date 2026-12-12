@@ -442,6 +442,13 @@
       "when": 1796935435567,
       "tag": "063_access_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797093206706,
+      "tag": "064_access_gate_ceiling",
+      "breakpoints": true
     }
   ]
 }
