@@ -1,15 +1,23 @@
-// 정본: [홍대 건물 외관](../../../../design/HONGDAE-EXTERIORS.md)
+// 정본: [홍대 건물 외관](../../../../design/landmarks/HONGDAE-CANON.md)
 // 건물 외관을 부위별 정본 표(hongdae/buildings.js)대로 세운다. 외곽은 GIS건물통합정보의 외곽 그대로이고,
 // 벽은 기둥·층 띠·창틀처럼 길게 이어지는 부재로 짜서 상자 하나를 그대로 세우지 않는다.
 import * as THREE from 'three';
 import { triangulate } from '../geometry.js';
-import { chiseled, seeded, shade } from './mesh-utils.js';
+import { chiseled, seeded } from '../mesh-utils.js';
 
 const unit = new THREE.BoxGeometry(1, 1, 1), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), size = new THREE.Vector3(), place = new THREE.Vector3();
 export const finishes = {
   stone: { rough: .86 }, concrete: { rough: .91 }, brick: { rough: .93 }, render: { rough: .88 }, tile: { rough: .55 },
   metal: { rough: .42, metal: .62 }, paint: { rough: .5, metal: .25 }, glass: { rough: .12, metal: .55 }, dark: { rough: .3, metal: .4 },
 };
+
+/** Darker towards the foot over the parts added since `from`: the lowest `reach` metres above `base` (bakeVerticalAO's curve). */
+function shade(parts, from, base, reach, bottom = .62) {
+  for (let i = from; i < parts.position.length / 3; i++) {
+    const ao = bottom + (1 - bottom) * Math.pow(Math.min(1, Math.max(0, (parts.position[i * 3 + 1] - base) / reach)), .55);
+    for (let k = 0; k < 3; k++) parts.color[i * 3 + k] *= ao;
+  }
+}
 
 /** The edges of a ring with their outward normals. */
 export function edgesOf(ring) {
@@ -37,12 +45,11 @@ export function member(parts, edge, along, out, y, [width, height, depth], hex, 
   parts.add(unit, matrix, hex, finish);
 }
 
-/** A worn stone or concrete block (mesh-utils `chiseled`) on an edge's frame, its foot darker. */
+/** A worn stone or concrete block (mesh-utils `chiseled`) on an edge's frame; Parts.add multiplies its baked foot shade. */
 export function block(parts, edge, along, out, y, [width, height, depth], hex, finish, seed = 1) {
   turn.setFromAxisAngle(up, Math.atan2(-edge.tz, edge.tx));
-  const geometry = chiseled(width, height, depth, seed), from = parts.position.length / 3, ao = geometry.attributes.color.array;
+  const geometry = chiseled(width, height, depth, seed);
   parts.add(geometry, new THREE.Matrix4().compose(place.set(...onEdge(edge, along, out, y)), turn, size.set(1, 1, 1)), hex, finish);
-  for (let i = 0; i < ao.length / 3; i++) for (let k = 0; k < 3; k++) parts.color[(from + i) * 3 + k] *= ao[i * 3];
   geometry.dispose();
 }
 

@@ -1,10 +1,10 @@
-// 정본: [홍대 건물 외관](../../../../design/HONGDAE-EXTERIORS.md)
+// 정본: [홍대 건물 외관](../../../../design/landmarks/HONGDAE-CANON.md)
 // 홍대 구역의 이름 있는 건물: 외곽과 높이는 GIS건물통합정보, 층수는 건축물대장, 부위의 색·재료·창 분할은 실물 사진에서 읽은 값이다.
 // 표의 값과 근거 사진은 정본 문서의 건물별 부위 표에 있다.
 import * as THREE from 'three';
 import { drawHongmun, drawSangsang } from '../hongdae-landmarks.js';
 import { edgesOf, facadeVolume, finishes, frontEdge, hippedRoof, member, onEdge, pane } from './exterior.js';
-import { lofted } from './mesh-utils.js';
+import { lofted } from '../mesh-utils.js';
 
 const draw = (parts, shells, ground, _local, spec) => {
   for (const [index, item] of shells.entries()) {

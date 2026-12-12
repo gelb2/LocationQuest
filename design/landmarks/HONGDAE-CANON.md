@@ -1,8 +1,8 @@
 # 홍대 건물 외관
 
-[정본](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md) · [그래픽 렌더링](GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습) · [지형 데이터](TERRAIN-DATA-CANON.md#도시) · [Three.js 제작·검수](../THREEJS-ART-PRODUCTION-CANON.md)
+[정본](../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../PRD.md) · [그래픽 렌더링](../GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습) · [지형 데이터](../TERRAIN-DATA-CANON.md#도시) · [Three.js 제작·검수](../../THREEJS-ART-PRODUCTION-CANON.md)
 
-2026-12-13 · 홍대 구역(`hongdae`)의 장소 건물과 이름 있는 건물을 실물 외관대로 세우는 부위 표다. 모형은 [홍대 건물](../game-map/src/world-real/hongdae/buildings.js)과 [외관 부재](../game-map/src/world-real/hongdae/exterior.js)에 있다.
+2026-12-13 · 홍대 구역(`hongdae`)의 장소 건물과 이름 있는 건물을 실물 외관대로 세우는 부위 표다. 모형은 [홍대 건물](../../game-map/src/world-real/hongdae/buildings.js)과 [외관 부재](../../game-map/src/world-real/hongdae/exterior.js)에 있다.
 
 ## 만드는 방법
 
@@ -61,4 +61,4 @@
 
 ## 근접 검수
 
-건물마다 여섯 구도(정면 근접, 정면 중거리, 왼쪽·오른쪽 모서리, 높은 사선, 출입구)를 한낮·노을·밤에 찍고, 한낮은 후처리를 끈 화면도 찍는다. 같은 화각의 실물 사진 대조 시트는 사진 옆에 근접과 중거리를 세 빛으로 둔다. WebGL 오류나 페이지 오류가 나면 실패다. 결과와 시트 경로는 [검사 기록](../evidence/verification.md)에 적는다.
+건물마다 여섯 구도(정면 근접, 정면 중거리, 왼쪽·오른쪽 모서리, 높은 사선, 출입구)를 한낮·노을·밤에 찍고, 한낮은 후처리를 끈 화면도 찍는다. 같은 화각의 실물 사진 대조 시트는 사진 옆에 근접과 중거리를 세 빛으로 둔다. WebGL 오류나 페이지 오류가 나면 실패다. 결과와 시트 경로는 [검사 기록](../../evidence/verification.md)에 적는다.

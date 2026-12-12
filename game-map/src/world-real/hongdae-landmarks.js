@@ -1,7 +1,7 @@
 // 정본: [서울 랜드마크](../../../design/TERRAIN-DATA-CANON.md#도시)
 import * as THREE from 'three';
 import { triangulate } from './geometry.js';
-import { chiseled, lofted } from './hongdae/mesh-utils.js';
+import { chiseled, lofted } from './mesh-utils.js';
 
 export const hongdaeGateKind = '홍대정문';
 export const hongdaeFixtureKind = '홍대시설';
@@ -41,7 +41,7 @@ const hongmunParts = [
   ] },
 ];
 
-// Colours and openings from the gate photographs (design/HONGDAE-EXTERIORS.md): salmon-pink stone, orange brick wings with
+// Colours and openings from the gate photographs (design/landmarks/HONGDAE-CANON.md): salmon-pink stone, orange brick wings with
 // square windows, a green ribbon of glass with thin sunshades along the raised span and the tower.
 const hongmunLooks = [
   { wall: '#d98e6c', roof: '#a7735c', ribbon: false },
@@ -190,7 +190,7 @@ const parkFixtures = {
 const plazaEdge = [[126.9271572, 37.5565659], [126.9268144, 37.5565332]];
 
 // Street landmarks placed on a recorded point (geodata/cities/seoul/landmarks.json) whose long side runs along a bearing:
-// the street (양화로, 어울마당로) or the park edge they stand beside. Sizes are display values from photographs (HONGDAE-EXTERIORS.md).
+// the street (양화로, 어울마당로) or the park edge they stand beside. Sizes are display values from photographs (design/landmarks/HONGDAE-CANON.md).
 const streetSites = { 출구9: 55, 출구1: 55, 버스킹존: 50, 숲길표지: 40 };
 
 export function hongdaeFixturePlan(plan, local, ground) {
@@ -254,9 +254,8 @@ const stone = { rough: .86 }, metal = { rough: .4, metal: .6 };
 
 /** A block with worn edges (mesh-utils `chiseled`), its foot darker. */
 function stoneBlock(parts, size, at, hex, seed) {
-  const geometry = chiseled(...size, seed), from = parts.position.length / 3, ao = geometry.attributes.color.array;
+  const geometry = chiseled(...size, seed);
   parts.add(geometry, at, hex, stone);
-  for (let i = 0; i < ao.length / 3; i++) for (let k = 0; k < 3; k++) parts.color[(from + i) * 3 + k] *= ao[i * 3];
   geometry.dispose();
 }
 
