@@ -181,6 +181,12 @@ def check_team_queue():
         git(github, "fetch", "-q", "origin")
         assert "FAILED: check:web" in broken.stdout and "broken.txt" not in git(github, "ls-tree", "--name-only", "origin/develop"), broken.stdout
         assert len(list((team / "frames-pending").iterdir())) == 1
+        # frames-off (user instruction 2026-12-13): check:web skips the frames with 75 and the ship says why.
+        (team / "frames-off").write_text("until 2026-12-15 00:50 KST\n")
+        (server / "off.txt").write_text("o\n")
+        off = subprocess.run(["bash", str(main / ".agents/team/ship.sh"), "frames off", "body"], cwd=server,
+                             env={**env, "LQ_FAKE_WEB": "75"}, capture_output=True, text=True, timeout=120)
+        assert off.returncode == 0 and "frames-off" in off.stdout and len(list((team / "frames-pending").iterdir())) == 2, off.stdout
     print("배포 순서: 잠금을 기다리던 요청 네 개가 요청한 순서대로 잠금을 받았고, 기다리다 죽은 요청은 건너뛰었습니다. "
           "두 배포가 요청 순간에 작업 폴더를 커밋한 뒤 순서대로 그 커밋만 develop에 넣었고, 그동안 작업 폴더에서 고친 파일은 그대로 남았습니다. "
           "시험한 트리가 develop에 들어간 트리와 같았고 배포 폴더·브랜치·대기 표·잠금은 남지 않았습니다. "

@@ -58,7 +58,8 @@ npm run -s build > "$LOG/build" 2>&1 || fail build "$LOG/build"
 LOCATIONQUEST_TEST_BROWSER=1 npm run -s check:web > "$LOG/web" 2>&1; WEB=$?
 if [ "$WEB" = 75 ]; then
   mkdir -p "$TEAM/frames-pending"; echo "$(date '+%F %T') $ROLE $B" > "$TEAM/frames-pending/$(git rev-parse HEAD)"
-  echo "프레임 측정 미룸: 맥이 바빠 3D 지도 프레임을 재지 못했다. $(git rev-parse --short HEAD)를 frames-pending에 남기고 병합한다."; stamp "frames deferred"
+  why="맥이 바빠 3D 지도 프레임을 재지 못했다"; [ -e "$TEAM/frames-off" ] && why="frames-off(사용자 지시로 측정 중지)라 3D 지도 프레임을 재지 않았다"
+  echo "프레임 측정 미룸: $why. $(git rev-parse --short HEAD)를 frames-pending에 남기고 병합한다."; stamp "frames deferred"
 elif [ "$WEB" != 0 ]; then fail check:web "$LOG/web"; fi
 [ -z "$(git status --porcelain)" ] || { git status --short | head; fail "tests left changes in the ship folder"; }
 LEFT=$(running_from "$TMPDIR"); PROFILES=$(ls -d "$TMPDIR"/playwright_* 2>/dev/null | wc -l | tr -d ' ')

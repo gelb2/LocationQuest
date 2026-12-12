@@ -11,6 +11,8 @@ cd "$ROOT" || exit 1
 git fetch -q --prune
 PENDING=$(ls "$TEAM/frames-pending" 2>/dev/null)
 HEAD=$(git rev-parse origin/develop)
+# Not while frames-off holds (user instruction 2026-12-13, until 2026-12-15 00:50 KST).
+[ -e "$TEAM/frames-off" ] && { echo "frames-off가 있어 재지 않는다: $(cat "$TEAM/frames-off")"; exit 75; }
 # --now measures even with nothing put off.
 [ -n "$PENDING" ] || [ "$1" = --now ] || { echo "미룬 프레임 측정이 없습니다."; exit 0; }
 DIR=$TEAM/runs/frames-$$

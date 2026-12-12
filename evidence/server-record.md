@@ -832,3 +832,4 @@ CSP 좁히기(작업 4)는 하지 않았다. develop에 graphics의 소리 버�
 ## 프레임 측정 미룸
 
 2026-12-13 사용자 승인. 배포의 전체 시험이 3D 지도 프레임만 재지 못하고 75로 끝나면 develop까지 병합하고 커밋을 `frames-pending`에 남긴다. 조정자가 맥이 조용할 때 `measure-pending-frames.sh`로 develop 최신 커밋을 잰다. 일회용 저장소 시험에서 75인 배포는 병합되고 시험한 커밋이 `frames-pending`에 남았으며 develop의 조상이었다. 다른 실패(1)는 develop 전에 멈췄다. 측정 기준은 그대로다. [프레임 측정 미룸](../INFRASTRUCTURE-MIGRATION-CANON.md#프레임-측정-미룸)
+- **측정 중지(frames-off).** 2026-12-13 사용자 지시("내가 말 할때까진 프레임 재지마", "앞으로 48시간동안 프레임 재지 말고 배포해")로 `.git/team/frames-off`가 있는 동안(기한 2026-12-15 00:50 KST) 전체 시험이 프레임 검사를 돌리지 않고 75로 끝난다. 배포는 커밋을 `frames-pending`에 남기고 develop까지 간다. 일회용 저장소 시험에서 frames-off 아래 배포가 이유와 함께 병합됐다.
