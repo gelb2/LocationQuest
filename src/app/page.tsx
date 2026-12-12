@@ -17,6 +17,7 @@ import { atWebOrigin, readActor } from '@/shared/server/auth'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 import { returnPath } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
+import { cityMaps } from '@/shared/ui/city-maps'
 import { Icon } from '@/shared/ui/Icon'
 import { InstallButton } from '@/shared/ui/InstallButton'
 import { JsonLd } from '@/shared/ui/JsonLd'
@@ -79,6 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         <JoinButton programId={first.programId} runId={first.id} guest={!actor} />
       </>}
       {!mission && !course && !first && <h1>LocationQuest</h1>}
+      <a className="button secondary city-map" href={cityMaps.seoul}>서울시 지도 열기</a>
       {!quests.length && <HowTo title={first?.title} />}
     </div>
     <div className="rest">
