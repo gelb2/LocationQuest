@@ -7,6 +7,7 @@ skills:
   - write-locationquest-text
   - write-locationquest-report
   - apply-locationquest-migration
+effort: medium
 ---
 
 [안내](../../CANONICAL.md#문서-등급) · [PRD](../../PRD.md) · [병렬 작업 지침](../../.agents/team/BRIEF.md)
