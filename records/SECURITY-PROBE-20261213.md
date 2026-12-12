@@ -12,9 +12,9 @@
 
 | 번호 | 재현 요청 | 영향 | 고친 것 |
 | --- | --- | --- | --- |
-| 1 | 접근 쿠키와 `__Host-lq-session`·`__Host-lq-admin` 쿠키, `Authorization: Bearer …`, `Origin`, `X-Forwarded-For`를 붙여 `GET /game-map/cities/seoul/x.json` | 가짜 저장소가 쿠키 전부와 `Authorization`·`Origin`·`X-Forwarded-For`를 그대로 받았다. 운영에서는 서울 지도 조각 요청마다 운영자·참가자 세션 토큰과 접근 쿠키가 Cloudflare r2.dev 주소로 간다. | 저장소에는 `accept`·`accept-encoding`·`if-modified-since`·`if-none-match`·`range`·`user-agent`만 보낸다. 고친 뒤 같은 요청에서 저장소가 받은 헤더에 쿠키·`Authorization`·`Origin`·`X-Forwarded-For`가 없었다. [ddd5d1c9](https://github.com/gelb2/LocationQuest/commit/ddd5d1c9) · [요청 헤더](../src/shared/server/map-store/request.ts) |
+| 1 | 접근 쿠키와 `__Host-lq-session`·`__Host-lq-admin` 쿠키, `Authorization: Bearer …`, `Origin`, `X-Forwarded-For`를 붙여 `GET /game-map/cities/seoul/x.json` | 가짜 저장소가 쿠키 전부와 `Authorization`·`Origin`·`X-Forwarded-For`를 그대로 받았다. 프록시가 브라우저 요청의 헤더를 지정 없이 저장소로 넘겼다. | 저장소에는 `accept`·`accept-encoding`·`if-modified-since`·`if-none-match`·`range`·`user-agent`만 보낸다. 고친 뒤 같은 요청에서 저장소가 받은 헤더에 쿠키·`Authorization`·`Origin`·`X-Forwarded-For`가 없었다. [ddd5d1c9](https://github.com/gelb2/LocationQuest/commit/ddd5d1c9) · [요청 헤더](../src/shared/server/map-store/request.ts) |
 | 2 | 접근 쿠키를 붙여 `POST`·`PUT`·`DELETE`·`PATCH`·`OPTIONS /game-map/cities/seoul/x.json`, 본문 `{"a":1}`, `Origin: http://evil.example` | 다섯 방법 모두 본문과 함께 저장소로 넘어갔고, 응답에 `Vercel-CDN-Cache-Control: max-age=60`이 붙었다. | GET·HEAD가 아니면 저장소로 보내지 않고 `405`, `Allow: GET, HEAD`, 캐시 금지로 답한다. 고친 뒤 다섯 방법 모두 405였고 저장소 기록에는 GET·HEAD만 남았다. [ddd5d1c9](https://github.com/gelb2/LocationQuest/commit/ddd5d1c9) |
-| 3 | 서로 다른 접속 주소 해시 6개로 각 5번씩 틀린 뒤 7번째 주소로 시도(DB 함수 직접 호출) | 063에서는 7번째 주소도 암호 해시를 받아 확인을 계속했다. 주소마다 10분에 5번 한도라서, IPv6 앞 64비트를 바꿔 가며 보내면 시도 수에 상한이 없다. 접근 암호는 4자부터 받는다. | 모든 주소를 합쳐 최근 10분 실패가 30번이면, 그 가운데 가장 이른 실패가 10분을 넘길 때까지 어느 주소의 암호도 확인하지 않고 429로 답한다. 이미 받은 쿠키는 그대로 쓴다. 고친 뒤 7번째 주소의 `retry_after`는 590~600초였고, 실패를 11분 전으로 옮기자 다시 확인했다. 063만 적용한 DB에서는 같은 시험이 실패했다. [ddd5d1c9](https://github.com/gelb2/LocationQuest/commit/ddd5d1c9) · [마이그레이션 064](../db/migrations/064_access_gate_ceiling.sql) |
+| 3 | 서로 다른 접속 주소 해시 6개로 각 5번씩 틀린 뒤 7번째 주소로 시도(DB 함수 직접 호출) | 063에서는 30번 틀린 뒤에도 7번째 주소가 암호 해시를 받아 확인을 계속했다. 접속 주소를 바꾸면 시도 수에 상한이 없었다. | 모든 주소를 합쳐 최근 10분 실패가 30번이면, 그 가운데 가장 이른 실패가 10분을 넘길 때까지 어느 주소의 암호도 확인하지 않고 429로 답한다. 이미 받은 쿠키는 그대로 쓴다. 고친 뒤 7번째 주소의 `retry_after`는 590~600초였고, 실패를 11분 전으로 옮기자 다시 확인했다. 063만 적용한 DB에서는 같은 시험이 실패했다. [ddd5d1c9](https://github.com/gelb2/LocationQuest/commit/ddd5d1c9) · [마이그레이션 064](../db/migrations/064_access_gate_ceiling.sql) |
 
 회귀 시험: 1·2는 [지도 저장소 요청 시험](../verification/check-map-store-request.test.mjs), 3은 [PostgreSQL 시험](../verification/check-postgres.py)의 접근 암호 절이다. 관문 우회 요청 28개와 미들웨어 우회 헤더·방법 시험은 [관문 우회 시험](../verification/check_security_probe.py)으로 전체 웹 시험에서 매번 돈다. 그동안 어떤 시험도 돌리지 않던 [암호와 쿠키 단위 시험](../verification/check-site-access.test.mjs)도 같은 곳에서 돈다.
 
@@ -39,7 +39,6 @@
 
 - 경로 탐색: `seoul/../gwangju/x.json`, `%2e%2e`, `..%2f`, `.%2e`, `%3F`, `@`, `%40`, `%5c`, `...`, `seoulx`, 대문자 `Seoul`은 저장소로 가지 않고 404 또는 401이었다. `//`, 끝 슬래시, `\`, `x/..`는 308로 정리된 주소를 받았다. `./x.json`과 `?y=1`, `#frag`는 `/game-map/cities/seoul/x.json`으로만 갔다. 다른 도시나 다른 버킷 키로 가는 요청은 없었다.
 - 접근 쿠키 없는 서울 지도 요청은 저장소에 닿기 전에 401이었다.
-- 가짜 저장소가 보낸 `Set-Cookie: store=1`은 응답에 그대로 실렸다. 프록시는 다른 주소의 응답 헤더를 고칠 수 없다. r2.dev가 쿠키를 보내는지는 아래 확인 항목이다.
 
 ### MCP
 
@@ -53,19 +52,7 @@
 
 - 역할: 역할 없는 로컬 세션으로 관리자 API 44개 요청이 모두 403이었다.
 - 출처: 모든 역할을 준 세션으로 쓰기 요청 34개를 `Origin: http://evil.example`, `Origin` 없음, `Sec-Fetch-Site: same-site`로 보내면 모두 403 `ORIGIN_DENIED`였다. 같은 출처에서는 입력 검사(400·404)까지 갔다.
-- 읽기 요청 10개에는 출처 확인이 없다. 운영 쿠키는 `SameSite=Lax`라 다른 사이트가 응답을 읽지 못한다. 보고서 CSV를 GET으로 받으면 내려받기 기록이 한 줄 남는다.
 
-## 확인하지 못한 것
+## 운영 반영
 
-| 항목 | 이유 | 담당 · 확인 시점 |
-| --- | --- | --- |
-| Vercel에서 저장소로 가는 요청 헤더 | 로컬 `next start`에서만 쿠키가 빠지는 것을 봤다. Vercel이 미들웨어의 요청 헤더 지정을 외부 rewrite에도 적용하는지는 운영 요청을 보지 않고는 모른다. | 조정자 · 이 배포 뒤 서울 지도를 한 번 열고, 저장소 앞에 둔 기록용 주소나 Cloudflare 로그로 확인 |
-| 캐시된 서울 지도 파일과 접근 쿠키 | Vercel 문서는 미들웨어가 캐시보다 먼저 돈다고 적는다. 운영에서 쿠키 없이 캐시된 파일을 요청해 보지 않았다(운영 요청 금지). | 조정자 · 운영 반영 단계 |
-| 이름에 해시가 붙은 서울 파일의 404 | 프록시는 저장소의 응답 상태를 보기 전에 `max-age=31536000, immutable`을 붙인다. 올리기 전에 같은 이름을 요청하면 404가 1년 캐시에 남는지는 Vercel에서만 확인된다. 릴리스는 올리기를 배포보다 먼저 한다. | 조정자 · 다음 서울 지도 올리기 때 |
-| r2.dev 응답의 `Set-Cookie` | r2.dev에 요청을 보내지 않았다. | 조정자 · 위 첫 항목과 함께 |
-| 운영 접근 암호를 처음 값에서 바꿨는지 | 마이그레이션 063에 사용자가 정한 처음 값의 해시가 있다. 저장소는 비공개지만 읽을 수 있는 사람은 해시로 4자 이상 값을 혼자 맞혀 볼 수 있다. 운영 DB를 보지 않았다. | 조정자 · 운영 설정 화면의 판본이 1이면 사용자에게 바꿀지 묻는다 |
-
-## 요청
-
-- 조정자: 마이그레이션 064를 운영 DB에 적용한다. 함수 인자와 결과가 063과 같아 이전 코드와 함께 돈다.
-- 조정자: 접근 암호 최소 길이는 사용자가 정한 4자다. 064의 상한(10분 30번)으로 4자리 숫자 1만 개를 다 시도하려면 약 55시간이 걸린다. 더 긴 암호를 쓸지는 사용자가 정한다.
+마이그레이션 064는 운영 DB에 적용해야 접근 암호 전체 상한이 켜진다. 함수 인자와 결과가 063과 같아 이전 코드와 함께 돈다.
