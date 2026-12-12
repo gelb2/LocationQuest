@@ -270,7 +270,7 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
                 "resource": ORIGIN + "/mcp", "operatorResource": ORIGIN + "/mcp/operator", "issuer": ORIGIN, "registration": "CIMD+DCR",
                 "toolStatus": "untested"}, (checked.stdout, checked.stderr)
             with_token = run({"LOCATIONQUEST_MCP_QA_BEARER": qa})
-            assert with_token.returncode == 0 and json.loads(with_token.stdout)["toolStatus"] == {"tools": 7, "brief": "no_active_quest"}, (
+            assert with_token.returncode == 0 and json.loads(with_token.stdout)["toolStatus"] == {"tools": 9, "brief": "no_active_quest"}, (
                 with_token.stdout, with_token.stderr)
             assert qa not in with_token.stdout + with_token.stderr
             print("배포 검사 출력: " + checked.stdout.strip())

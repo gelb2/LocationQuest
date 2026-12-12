@@ -8,7 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def check_phone(request, writes, origin, photo, covered, storage, query):
+def check_phone(request, writes, origin, photo, covered, storage, query, browser_env=None):
     files = lambda: {path for path in storage.rglob("*") if path.is_file()}
     kept, before = files(), writes()
 
@@ -33,6 +33,6 @@ def check_phone(request, writes, origin, photo, covered, storage, query):
     manifest = lambda page: re.findall(r'<link rel="manifest"[^>]*>', request("GET", page)[2])
     assert ["use-credentials" in link for link in manifest("/")] == [True] and manifest("/admin") == []
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
-        subprocess.run(["node", "verification/check-phone.mjs", origin], cwd=ROOT, check=True, timeout=120)
+        subprocess.run(["node", "verification/check-phone.mjs", origin], cwd=ROOT, env=browser_env, check=True, timeout=120)
     assert files() == kept and writes() == before, "The phone check left a photo or a mission record"
     print("휴대폰 점검의 사진을 저장하고 검사한 뒤 파일과 미션 기록이 남지 않았습니다. 한 통신망에서 한 시간에 2,000번까지 받고 다음 통신망은 따로 셌습니다.")

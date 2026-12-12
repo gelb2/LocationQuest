@@ -1,6 +1,6 @@
 // The whole phone check in Chrome, then the same screen on a phone that refuses everything.
 import assert from 'node:assert/strict';
-import { launchBrowser } from './browser.mjs';
+import { launchBrowser, newSiteContext } from './browser.mjs';
 
 const [origin] = process.argv.slice(2);
 const browser = await launchBrowser({
@@ -21,7 +21,8 @@ async function run(context) {
 
 try {
   const viewport = { width: 390, height: 844 };
-  const ready = await browser.newContext({ viewport, geolocation: { latitude: 37.408807, longitude: 127.261098, accuracy: 6 },
+  // The site access cookie of the local check, as every page behind the access password needs it.
+  const ready = await newSiteContext(browser, origin, { viewport, geolocation: { latitude: 37.408807, longitude: 127.261098, accuracy: 6 },
     permissions: ['camera', 'geolocation', 'clipboard-read', 'clipboard-write'] });
   const page = await run(ready);
   await page.getByRole('button', { name: '결과 복사' }).click();
@@ -33,7 +34,7 @@ try {
   assert.match(report, /\n기기 PC · GPU .+ · 화면 390×844 · 배율 1\n/u, report);
   assert(!/37\.4\d{3}|127\.2\d{3}/u.test(report), 'The report holds coordinates');
 
-  const refused = await browser.newContext({ viewport, userAgent: 'Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36 KAKAOTALK 26.1.0' });
+  const refused = await newSiteContext(browser, origin, { viewport, userAgent: 'Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36 KAKAOTALK 26.1.0' });
   await refused.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'));
     navigator.vibrate = undefined;

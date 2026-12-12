@@ -87,17 +87,17 @@ def check_mcp_operator(request, query, origin, player, cookie):
         assert consent_read(ask(loopback, "http://127.0.0.1:49091/callback")) == (400, {"code": "unauthorized_client"})
         assert consent_read(ask(app, CLAUDE, scope="cms:draft quest:read")) == (400, {"code": "invalid_scope"})
         assert consent_read(ask(app, CLAUDE, scope="quest:read", target=operator_resource)) == (400, {"code": "invalid_scope"})
-        status, shown = consent_read(ask(app, CLAUDE))
-        assert status == 200 and shown["operator"] is True and shown["redirectHost"] == "claude.ai" and shown["knownHost"] is True, shown
-        assert shown["clientHost"] is None and shown["scopes"] == ["cms:draft"]
+        status, consent = consent_read(ask(app, CLAUDE))
+        assert status == 200 and consent["operator"] is True and consent["redirectHost"] == "claude.ai" and consent["knownHost"] is True, consent
+        assert consent["clientHost"] is None and consent["scopes"] == ["cms:draft"]
         # A metadata document client: its address is the client ID. One read in the last 10 minutes is used as kept; this computer's
         # name and an IP address are refused without fetching anything.
         cimd = "https://cimd.example.invalid/client.json"
         query(f"""INSERT INTO mcp_clients (client_id, client_name, redirect_uris, metadata_read_at)
                   VALUES ('{cimd}', '문서 시험 앱', ARRAY['https://cimd.example.invalid/cb'], clock_timestamp())""")
         made["clients"].append(cimd)
-        status, shown = consent_read(ask(cimd, "https://cimd.example.invalid/cb"))
-        assert status == 200 and shown["clientHost"] == "cimd.example.invalid" and shown["client"] == "문서 시험 앱" and shown["operator"] is True, shown
+        status, consent = consent_read(ask(cimd, "https://cimd.example.invalid/cb"))
+        assert status == 200 and consent["clientHost"] == "cimd.example.invalid" and consent["client"] == "문서 시험 앱" and consent["operator"] is True, consent
         for refused in ("https://localhost/client.json", "https://127.0.0.1/client.json", "http://cimd.example.invalid/client.json"):
             assert consent_read(ask(refused, "https://cimd.example.invalid/cb")) == (400, {"code": "invalid_client"}), refused
 
@@ -195,9 +195,9 @@ def check_mcp_operator(request, query, origin, player, cookie):
                       "featureId": feature})
         plan = {"draftId": str(uuid4()), "programId": program, "areaCode": area, "title": "AI 초안 시험", "stops": stops}
         drafts_before = query("SELECT count(*) FROM quest_course_drafts")
-        shown = tool(first["token"], "preview_draft", **plan)
-        assert not shown.get("isError"), shown
-        preview = shown["structuredContent"]
+        answer = tool(first["token"], "preview_draft", **plan)
+        assert not answer.get("isError"), answer
+        preview = answer["structuredContent"]
         assert len(preview["missions"]) == 4 and preview["missions"][0]["limitMinutes"] == 13, preview  # the first place counts 500 m
         assert min(each["limitMinutes"] for each in preview["missions"]) >= 10 and "시험 파고라" in preview["missions"][3]["action"]
         assert tool(first["token"], "preview_draft", **plan)["structuredContent"]["digest"] == preview["digest"]

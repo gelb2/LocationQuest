@@ -624,7 +624,7 @@ def verify(port):
             from check_mcp_personal import check_mcp_personal; check_mcp_personal(request, query, origin)
             from check_mcp_cities import check_mcp_cities; check_mcp_cities(request, query, origin)
             from check_mcp_operator import check_mcp_operator; check_mcp_operator(request, query, origin, fixture_id("player"), cookie)
-            from check_personal_screens import check_personal_screens; check_personal_screens(request, query, origin, cookie)
+            from check_personal_screens import check_personal_screens; check_personal_screens(request, query, origin, cookie, fixture_id("player"))
 
             def inspect_oidc_photo():
                 return json.loads(subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT,
@@ -652,9 +652,9 @@ def verify(port):
             from check_skip_place import check_skip_place; check_skip_place(request, query, inspect_oidc_photo, test_photo, cookie, fixture_id("player"))
             check_access(request, query, photos[0])
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
-            check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)
+            check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie, access_cookie)
             check_visitor_reads(request, query, origin, cookie)
-            check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), query)
+            check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), query, browser_env)
             check_failures(request, query, origin, cookie, db_log)
             from check_source_pipeline import check_source_pipeline; check_source_pipeline(request, query, origin, cookie, fixture_id, WEB_ROLE)
             from check_operations_settings import check_operations_settings; check_operations_settings(request, query, origin, cookie, fixture_id, PG["create_inspection_fixture"], psql, PG["ENV"], WEB_ROLE)

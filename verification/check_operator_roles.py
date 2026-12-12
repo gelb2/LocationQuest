@@ -225,7 +225,8 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
         return {label: (int(today), int(week)) for label, today, week in
                 re.findall(r'<tr><th scope="row">([^<]+)</th><td>(\d+)</td><td>(\d+)</td></tr>', home)}
     before = figures(boss["cookie"])
-    assert list(before) == ["미션 발급", "사진 접수", "승인", "재촬영 요청", "시간 초과", "코스 완주", "새 회원"], before
+    # The two AI app rows came with the AI app's acceptance and photos (2026-12-07).
+    assert list(before) == ["미션 발급", "사진 접수", "승인", "재촬영 요청", "시간 초과", "코스 완주", "AI 앱 사진 접수", "AI 앱 제출 심사 대기", "새 회원"], before
     model = query("SELECT review_id FROM quest_reviews ORDER BY reviewed_at LIMIT 1")
     midnight = "date_trunc('day', statement_timestamp() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul'"
     query(f"""INSERT INTO quest_reviews (issue_id, submission_id, reviewer_id, request_key, state_version, decision, reason, reviewed_at)
@@ -366,7 +367,10 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     assert member, "the join made no member session"
     listed = call("GET", "/admin/members?q=" + member[:8], boss["cookie"])[1]
     assert f'href="/admin/members/{member}"' in listed and "익명" in listed and "role-quest-editor" not in listed, listed[-1500:]
-    assert ">admin<" not in call("GET", "/admin/members?q=admin", boss["cookie"])[1]
+    # The operator account `admin` is not a member. Its name stays in the page's own header (the signed-in operator), so the list is
+    # judged by its member links.
+    assert f'href="/admin/members/{boss["account"]}"' not in call("GET", "/admin/members?q=admin", boss["cookie"])[1]
+    assert f'href="/admin/members/{boss["account"]}"' not in call("GET", "/admin/members?q=" + boss["account"][:8], boss["cookie"])[1]
     suspend = lambda who, value, reason="안내를 따르지 않고 다른 사람의 사진을 냄": call(
         "POST", f"/api/admin/members/{member}/suspension", who["cookie"], {"suspended": value, "reason": reason})
     assert suspend(people[REVIEW], True)[0] == 403 and suspend(people[PUBLISH], True)[0] == 403
