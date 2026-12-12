@@ -40,6 +40,11 @@ echo "<사유 한 줄>" > "${LQ_TEAM_STATE:-$(git rev-parse --path-format=absolu
 
 파일이 있는 동안 릴리스 스크립트는 `RELEASE HELD by the coordinator: <사유>`를 표시한다. 일이 끝나면 파일을 지우고 `bash .agents/team/unhold.sh <운영 DB 판본> "<제목>"`으로 배포한다.
 
+### 모아서 배포 (2026-12-12부터)
+사용자 지시: "데브에 머지하고 메인에 머지하기 전에 로컬호스트로 검증하고, 문제 생기면 다시 디버깅 하고, 문제 없으면 메인까지 올려서 배포하는 식으로 하면, 실제 버셀 사용량도 줄일 수 있는거 아닌가?" · "그렇게 바꾸고 계속 진행해". 운영 배포마다 Vercel 빌드가 한 번 돈다(2026-12-01~07 LocationQuest 사용량 $3.56 중 빌드 CPU $3.47). 그래서 보류 파일을 늘 둔다. ship은 로컬 전체 시험을 통과하면 develop까지만 병합한다. 조정자는 여러 변경이 develop에 모이면 보류 파일을 잠시 지우고 `unhold.sh`로 한 번 배포한 뒤 다시 만든다. Git 자동 배포가 연결돼 있지 않아 develop·main 병합만으로는 Vercel 빌드가 돌지 않는다.
+
+맥에서 빌드해 결과만 올리는 방식(`vercel build --prod` 뒤 `vercel deploy --prebuilt --prod`)은 2026-12-12 시험 빌드에서 막혔다. 맥 빌드가 함수에 macOS용 sharp 바이너리(`@img/sharp-darwin-arm64`)를 넣어 Vercel의 Linux 함수에서 사진 처리가 돌지 않는다. 사진 기능을 걷어 내면(할 일 G) 다시 시험한다. [할 일](../../records/PAUSE-TODO-PLAN-20261207.md#g-사진-기록사진-검증-걷어-내기)
+
 ## 2. 코스 등록
 main에 들어간 `db/places/*.json` 코스를 운영 DB에 넣는다. [코스 등록 스킬](../skills/register-locationquest-course/SKILL.md)의 순서대로 기준 폴더에서 `vercel env run`으로 등록 명령을 실행해 미리 보고(`--publish` 없이), 저장하고(`--publish`), 모든 장소가 `kept`이고 코스가 `existing`으로 나올 때까지 반복한다. develop에만 있는 코스는 main 배포 뒤에 등록한다.
 
