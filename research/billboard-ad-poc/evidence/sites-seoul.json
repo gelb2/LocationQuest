@@ -1,0 +1,597 @@
+{
+ "observedAt": "2026-12-12T08:57:26.073Z",
+ "base": "/Users/sokol/.claude/jobs/6b9d0ebb/tmp/team/wt/ads/game-map/public/cities/seoul/tiles",
+ "revision": "fde6aa97e5ea7b144208e7f3ab663e1dff4de00de7c6cbed08a62cd7957593f9",
+ "tileCount": 72,
+ "rule": {
+  "roofHeight": 20,
+  "roofArea": 300,
+  "roofRoad": 40,
+  "wallHeight": 15,
+  "wallLength": 12,
+  "wallRoad": 25,
+  "crossing": 35
+ },
+ "summit": {
+  "wgs84": [
+   126.98818,
+   37.55118
+  ],
+  "reachM": 600,
+  "shelters": 9,
+  "roofs": 0,
+  "walls": 3,
+  "crossings": 13
+ },
+ "total": {
+  "shelters": 1511,
+  "roofs": 1028,
+  "walls": 4578,
+  "wallMetres": 95391,
+  "crossings": 1575
+ },
+ "topTiles": [
+  {
+   "id": "-12_-1",
+   "shelters": 18,
+   "roofs": 53,
+   "walls": 268,
+   "crossings": 40
+  },
+  {
+   "id": "-12_-2",
+   "shelters": 25,
+   "roofs": 20,
+   "walls": 225,
+   "crossings": 35
+  },
+  {
+   "id": "-13_-1",
+   "shelters": 61,
+   "roofs": 49,
+   "walls": 151,
+   "crossings": 37
+  },
+  {
+   "id": "-11_-1",
+   "shelters": 18,
+   "roofs": 36,
+   "walls": 160,
+   "crossings": 44
+  },
+  {
+   "id": "-9_-2",
+   "shelters": 22,
+   "roofs": 33,
+   "walls": 161,
+   "crossings": 28
+  },
+  {
+   "id": "-15_1",
+   "shelters": 25,
+   "roofs": 38,
+   "walls": 153,
+   "crossings": 25
+  },
+  {
+   "id": "-14_-1",
+   "shelters": 41,
+   "roofs": 42,
+   "walls": 144,
+   "crossings": 44
+  },
+  {
+   "id": "-11_-2",
+   "shelters": 21,
+   "roofs": 19,
+   "walls": 161,
+   "crossings": 48
+  }
+ ],
+ "tiles": [
+  {
+   "id": "-16_-4",
+   "shelters": 24,
+   "roofs": 6,
+   "walls": 29,
+   "crossings": 16
+  },
+  {
+   "id": "-16_-3",
+   "shelters": 9,
+   "roofs": 8,
+   "walls": 19,
+   "crossings": 9
+  },
+  {
+   "id": "-16_-2",
+   "shelters": 4,
+   "roofs": 0,
+   "walls": 1,
+   "crossings": 2
+  },
+  {
+   "id": "-16_-1",
+   "shelters": 12,
+   "roofs": 7,
+   "walls": 37,
+   "crossings": 4
+  },
+  {
+   "id": "-16_0",
+   "shelters": 28,
+   "roofs": 24,
+   "walls": 106,
+   "crossings": 25
+  },
+  {
+   "id": "-16_1",
+   "shelters": 37,
+   "roofs": 49,
+   "walls": 128,
+   "crossings": 45
+  },
+  {
+   "id": "-16_2",
+   "shelters": 27,
+   "roofs": 30,
+   "walls": 60,
+   "crossings": 34
+  },
+  {
+   "id": "-16_3",
+   "shelters": 2,
+   "roofs": 2,
+   "walls": 6,
+   "crossings": 2
+  },
+  {
+   "id": "-15_-4",
+   "shelters": 3,
+   "roofs": 0,
+   "walls": 0,
+   "crossings": 0
+  },
+  {
+   "id": "-15_-3",
+   "shelters": 3,
+   "roofs": 9,
+   "walls": 27,
+   "crossings": 5
+  },
+  {
+   "id": "-15_-2",
+   "shelters": 33,
+   "roofs": 7,
+   "walls": 43,
+   "crossings": 20
+  },
+  {
+   "id": "-15_-1",
+   "shelters": 19,
+   "roofs": 11,
+   "walls": 25,
+   "crossings": 19
+  },
+  {
+   "id": "-15_0",
+   "shelters": 22,
+   "roofs": 21,
+   "walls": 60,
+   "crossings": 37
+  },
+  {
+   "id": "-15_1",
+   "shelters": 25,
+   "roofs": 38,
+   "walls": 153,
+   "crossings": 25
+  },
+  {
+   "id": "-15_2",
+   "shelters": 51,
+   "roofs": 13,
+   "walls": 90,
+   "crossings": 46
+  },
+  {
+   "id": "-15_3",
+   "shelters": 17,
+   "roofs": 19,
+   "walls": 40,
+   "crossings": 18
+  },
+  {
+   "id": "-14_-4",
+   "shelters": 9,
+   "roofs": 0,
+   "walls": 4,
+   "crossings": 18
+  },
+  {
+   "id": "-14_-3",
+   "shelters": 18,
+   "roofs": 3,
+   "walls": 43,
+   "crossings": 27
+  },
+  {
+   "id": "-14_-2",
+   "shelters": 28,
+   "roofs": 22,
+   "walls": 62,
+   "crossings": 38
+  },
+  {
+   "id": "-14_-1",
+   "shelters": 41,
+   "roofs": 42,
+   "walls": 144,
+   "crossings": 44
+  },
+  {
+   "id": "-14_0",
+   "shelters": 38,
+   "roofs": 22,
+   "walls": 61,
+   "crossings": 34
+  },
+  {
+   "id": "-14_1",
+   "shelters": 21,
+   "roofs": 15,
+   "walls": 73,
+   "crossings": 26
+  },
+  {
+   "id": "-14_2",
+   "shelters": 33,
+   "roofs": 16,
+   "walls": 59,
+   "crossings": 21
+  },
+  {
+   "id": "-14_3",
+   "shelters": 24,
+   "roofs": 8,
+   "walls": 47,
+   "crossings": 33
+  },
+  {
+   "id": "-13_-4",
+   "shelters": 5,
+   "roofs": 1,
+   "walls": 11,
+   "crossings": 7
+  },
+  {
+   "id": "-13_-3",
+   "shelters": 19,
+   "roofs": 0,
+   "walls": 22,
+   "crossings": 14
+  },
+  {
+   "id": "-13_-2",
+   "shelters": 53,
+   "roofs": 44,
+   "walls": 125,
+   "crossings": 46
+  },
+  {
+   "id": "-13_-1",
+   "shelters": 61,
+   "roofs": 49,
+   "walls": 151,
+   "crossings": 37
+  },
+  {
+   "id": "-13_0",
+   "shelters": 18,
+   "roofs": 9,
+   "walls": 66,
+   "crossings": 36
+  },
+  {
+   "id": "-13_1",
+   "shelters": 18,
+   "roofs": 2,
+   "walls": 31,
+   "crossings": 19
+  },
+  {
+   "id": "-13_2",
+   "shelters": 8,
+   "roofs": 0,
+   "walls": 2,
+   "crossings": 6
+  },
+  {
+   "id": "-13_3",
+   "shelters": 0,
+   "roofs": 0,
+   "walls": 0,
+   "crossings": 0
+  },
+  {
+   "id": "-12_-4",
+   "shelters": 19,
+   "roofs": 0,
+   "walls": 0,
+   "crossings": 3
+  },
+  {
+   "id": "-12_-3",
+   "shelters": 12,
+   "roofs": 3,
+   "walls": 19,
+   "crossings": 6
+  },
+  {
+   "id": "-12_-2",
+   "shelters": 25,
+   "roofs": 20,
+   "walls": 225,
+   "crossings": 35
+  },
+  {
+   "id": "-12_-1",
+   "shelters": 18,
+   "roofs": 53,
+   "walls": 268,
+   "crossings": 40
+  },
+  {
+   "id": "-12_0",
+   "shelters": 5,
+   "roofs": 0,
+   "walls": 7,
+   "crossings": 6
+  },
+  {
+   "id": "-12_1",
+   "shelters": 9,
+   "roofs": 2,
+   "walls": 9,
+   "crossings": 9
+  },
+  {
+   "id": "-12_2",
+   "shelters": 22,
+   "roofs": 6,
+   "walls": 65,
+   "crossings": 19
+  },
+  {
+   "id": "-12_3",
+   "shelters": 14,
+   "roofs": 7,
+   "walls": 36,
+   "crossings": 16
+  },
+  {
+   "id": "-11_-4",
+   "shelters": 23,
+   "roofs": 8,
+   "walls": 85,
+   "crossings": 35
+  },
+  {
+   "id": "-11_-3",
+   "shelters": 28,
+   "roofs": 9,
+   "walls": 48,
+   "crossings": 23
+  },
+  {
+   "id": "-11_-2",
+   "shelters": 21,
+   "roofs": 19,
+   "walls": 161,
+   "crossings": 48
+  },
+  {
+   "id": "-11_-1",
+   "shelters": 18,
+   "roofs": 36,
+   "walls": 160,
+   "crossings": 44
+  },
+  {
+   "id": "-11_0",
+   "shelters": 4,
+   "roofs": 0,
+   "walls": 3,
+   "crossings": 11
+  },
+  {
+   "id": "-11_1",
+   "shelters": 5,
+   "roofs": 0,
+   "walls": 14,
+   "crossings": 11
+  },
+  {
+   "id": "-11_2",
+   "shelters": 20,
+   "roofs": 14,
+   "walls": 88,
+   "crossings": 19
+  },
+  {
+   "id": "-11_3",
+   "shelters": 10,
+   "roofs": 14,
+   "walls": 62,
+   "crossings": 23
+  },
+  {
+   "id": "-10_-4",
+   "shelters": 33,
+   "roofs": 22,
+   "walls": 137,
+   "crossings": 37
+  },
+  {
+   "id": "-10_-3",
+   "shelters": 16,
+   "roofs": 11,
+   "walls": 26,
+   "crossings": 15
+  },
+  {
+   "id": "-10_-2",
+   "shelters": 16,
+   "roofs": 20,
+   "walls": 115,
+   "crossings": 32
+  },
+  {
+   "id": "-10_-1",
+   "shelters": 20,
+   "roofs": 18,
+   "walls": 117,
+   "crossings": 42
+  },
+  {
+   "id": "-10_0",
+   "shelters": 20,
+   "roofs": 9,
+   "walls": 63,
+   "crossings": 17
+  },
+  {
+   "id": "-10_1",
+   "shelters": 36,
+   "roofs": 18,
+   "walls": 52,
+   "crossings": 27
+  },
+  {
+   "id": "-10_2",
+   "shelters": 20,
+   "roofs": 17,
+   "walls": 72,
+   "crossings": 18
+  },
+  {
+   "id": "-10_3",
+   "shelters": 9,
+   "roofs": 3,
+   "walls": 14,
+   "crossings": 2
+  },
+  {
+   "id": "-9_-4",
+   "shelters": 25,
+   "roofs": 9,
+   "walls": 65,
+   "crossings": 20
+  },
+  {
+   "id": "-9_-3",
+   "shelters": 13,
+   "roofs": 25,
+   "walls": 132,
+   "crossings": 14
+  },
+  {
+   "id": "-9_-2",
+   "shelters": 22,
+   "roofs": 33,
+   "walls": 161,
+   "crossings": 28
+  },
+  {
+   "id": "-9_-1",
+   "shelters": 28,
+   "roofs": 19,
+   "walls": 55,
+   "crossings": 25
+  },
+  {
+   "id": "-9_0",
+   "shelters": 60,
+   "roofs": 22,
+   "walls": 68,
+   "crossings": 38
+  },
+  {
+   "id": "-9_1",
+   "shelters": 30,
+   "roofs": 17,
+   "walls": 39,
+   "crossings": 16
+  },
+  {
+   "id": "-9_2",
+   "shelters": 0,
+   "roofs": 0,
+   "walls": 0,
+   "crossings": 2
+  },
+  {
+   "id": "-9_3",
+   "shelters": 6,
+   "roofs": 15,
+   "walls": 37,
+   "crossings": 16
+  },
+  {
+   "id": "-8_-4",
+   "shelters": 21,
+   "roofs": 10,
+   "walls": 54,
+   "crossings": 24
+  },
+  {
+   "id": "-8_-3",
+   "shelters": 30,
+   "roofs": 20,
+   "walls": 104,
+   "crossings": 33
+  },
+  {
+   "id": "-8_-2",
+   "shelters": 25,
+   "roofs": 21,
+   "walls": 90,
+   "crossings": 30
+  },
+  {
+   "id": "-8_-1",
+   "shelters": 29,
+   "roofs": 23,
+   "walls": 109,
+   "crossings": 27
+  },
+  {
+   "id": "-8_0",
+   "shelters": 52,
+   "roofs": 9,
+   "walls": 41,
+   "crossings": 22
+  },
+  {
+   "id": "-8_1",
+   "shelters": 15,
+   "roofs": 2,
+   "walls": 5,
+   "crossings": 9
+  },
+  {
+   "id": "-8_2",
+   "shelters": 2,
+   "roofs": 0,
+   "walls": 0,
+   "crossings": 2
+  },
+  {
+   "id": "-8_3",
+   "shelters": 20,
+   "roofs": 17,
+   "walls": 47,
+   "crossings": 18
+  }
+ ]
+}

@@ -46,6 +46,15 @@ ln -s /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/node_modules node_module
 
 3. 공개 문서의 응답 예로 메타모아·타겟픽 어댑터를 대조한다: `node research/billboard-ad-poc/adapters.check.mjs`
 
+4. 하늘 광고(비행선·배너 견인 비행기)와 전광판을 서울 남산 지도에 띄워 잰다. 서울 쉘터와 새 전광판 자리 후보는 `slots.mjs`·`seoul-sites.mjs`에 서울 타일 폴더를 넘겨 센다.
+
+   ```sh
+   node research/billboard-ad-poc/seoul-sites.mjs game-map/public/cities/seoul/tiles research/billboard-ad-poc/evidence/sites-seoul.json
+   LQ_PORT=43950 LQ_MAP_PORT=43951 node research/billboard-ad-poc/aerial-measure.mjs /tmp/lq-ads-aerial 4
+   ```
+
+   [하늘 매체 주입 코드](aerial-probe.js)는 띄우기 전에 화면 위쪽 띠의 시야를 깊이 판정으로 확인하고, 띠가 가려져 있으면 띄우지 않는다.
+
 [주입 코드](map-probe.js)는 지도 번들의 객체 생성자로 광고판을 만들고, 시야는 지도가 이미 그린 깊이 버퍼와 광고판을 견줘 보이는 픽셀을 센다. 지도는 GPU에 올린 버텍스 배열을 CPU에서 지우므로 레이캐스트로는 가림을 잴 수 없다.
 
 ## 소재와 추적
