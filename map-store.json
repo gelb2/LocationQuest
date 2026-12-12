@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "origin": "https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev",
+  "bucket": "locationquest-maps",
+  "account": "ddd3cdd10f0209a5ef923759826a7ec0",
+  "cities": ["seoul"]
+}

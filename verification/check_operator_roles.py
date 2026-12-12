@@ -204,7 +204,7 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     for name, person in people.items():
         home = call("GET", "/admin", person["cookie"])[1]
         assert ("오늘 할 일" in home) == bool(tasks[name]) and ("운영 현황" in home) == (name != "none"), name
-        shown = [match.groups() for item in re.findall(r"<li[^>]*>(.*?)</li>", home)
+        shown = [match.groups() for item in re.findall(r"<li(?:\s[^>]*)?>(.*?)</li>", home)
                  for match in [re.search(r'<a href="([^"]+)"[^>]*>([^<]+)</a>.*?<(strong|span)>(\d+)([^<]+)</', item)]
                  if match and match.group(2) in labels]
         numbers = {label: int(number) for _, label, _, number, _ in shown}

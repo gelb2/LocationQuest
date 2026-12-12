@@ -323,6 +323,8 @@ def verify(port):
                 "LOCATIONQUEST_MCP_ORIGIN": origin,
                 # The checks change what the health answer reports and read it at once. check_hosted_server.py keeps the deployed minute.
                 "LOCATIONQUEST_HEALTH_SECONDS": "0",
+                # The cleanup after a photo or an acceptance would add its own writes to the counted ones; check_job_runs runs it directly.
+                "LOCATIONQUEST_CLEANUP": "off",
                 **oidc["settings"],
                 "DATABASE_URL": local_database_url(WEB_ROLE),
                 "LOCATIONQUEST_LOCAL_ORIGIN": origin,
