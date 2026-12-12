@@ -47,7 +47,8 @@ try {
     await page.getByRole('button', { name: '3D 환경', exact: true }).first().click();
     await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '3d', null, { timeout: 90_000 });
     await page.waitForTimeout(3000);
-    const soundButton = await page.locator('.bar .sound').evaluate(button => getComputedStyle(button).width);
+    // The 3D scene draws on the CPU here (SwiftShader) and can hold the page's thread past the default 30 s while other checks run.
+    const soundButton = await page.locator('.bar .sound').evaluate(button => getComputedStyle(button).width, null, { timeout: 90_000 });
     assert.equal(soundButton, '48px', name + ' the sound button takes its style');
     assert.deepEqual(await refused(tab), [], name + ' map');
     await tab.context.close();
