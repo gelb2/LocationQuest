@@ -24,7 +24,8 @@ async function withWorker<T>(task: (pool: Pool, store: EvidenceStore) => Promise
 // inspection or a mission's acceptance: there is no scheduled job (user instruction 2026-12-12). [예약 작업 기록](../../../OPERATOR-SECURITY-CANON.md#예약-작업-기록)
 let cleaned = 0
 export async function cleanUpHourly() {
-  if (Date.now() - cleaned < 3_600_000) return
+  // The local checks that count each request's writes turn it off; the cleanup run has its own check.
+  if (process.env.LOCATIONQUEST_CLEANUP === 'off' || Date.now() - cleaned < 3_600_000) return
   cleaned = Date.now()
   const deployment = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || process.env.VERCEL_DEPLOYMENT_ID?.slice(0, 64) || null
   await withWorker((pool, store) => runCleanupJob(pool, store, deployment))
