@@ -110,6 +110,8 @@ function madeOf(renderer, [land, concrete, turf], contact, walls) {
     kerb: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide }),
     laneWhite: material({ color: '#e4e3da', roughness: .85, side: THREE.DoubleSide, ...painted }),
     laneYellow: material({ color: '#e0a52c', roughness: .78, side: THREE.DoubleSide, ...painted }),
+    // Bus lanes (Seoul's recorded lane paint).
+    laneBlue: material({ color: '#2f5fb8', roughness: .78, side: THREE.DoubleSide, ...painted }),
     bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide,shadowSide:THREE.BackSide }),
     deck: roadDeck(material({ ...concrete, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), detail),
     gardenWall, fortress,

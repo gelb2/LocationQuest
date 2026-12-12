@@ -103,7 +103,7 @@ class OsmRegion:
             if line is None:
                 continue
             if source_id not in members and line.is_closed and len(line.coords) >= 4 and (
-                tags.get("area") == "yes" or any(key in tags for key in ("building", "landuse", "leisure", "natural", "amenity"))
+                tags.get("area") == "yes" or tags.get("place") == "square" or any(key in tags for key in ("building", "landuse", "leisure", "natural", "amenity"))
             ):
                 yield from self.local_feature("way", way, make_valid(Polygon(line)), tags)
             elif tags.get("highway") or tags.get("waterway") or tags.get("barrier") == "city_wall":
