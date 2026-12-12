@@ -266,6 +266,16 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 배포 스크립트는 `check:web` 뒤 테스트가 띄운 브라우저·DB 프로세스와 남은 프로필 수를 출력한다. 실행 폴더를 지울 때도 같은 것을 다시 확인한다.
 
+### GPU 측정 잠금
+
+사용자 지시(2026-12-12): "맥미니로 플젝 2,3개 돌리는게 불가능하다고 지금 이러는 건가?" 이 맥에서 여러 프로젝트가 함께 돌 때 GPU 수치를 재는 작업은 맥 공용 잠금을 잡은 동안에만 잰다. 잠금은 `~/.gpu-measure.lock` 폴더(원자적 `mkdir`)이고 안에 `pid`·`project`·`started`가 있다. 주인 프로세스가 끝났거나 폴더를 만든 뒤 10초 동안 `pid`가 없으면 다음 사람이 치우고 가져간다.
+
+- **LocationQuest.** [3D 지도 프레임 회귀 검사](verification/check-map-frames.mjs)가 LocationQuest 안의 프레임 검사 잠금을 잡은 뒤 이 잠금을 잡는다. 다른 프로젝트가 잡고 있으면 최대 30분 기다리고, 그래도 놓지 않으면 실패가 아니라 `맥이 바빠 재지 못함`(종료 코드 75)으로 끝난다. 측정 기준(다른 프로그램 GPU 0.35 아래, 코어 90% 아래)은 그대로다. [잠금](verification/machine-lock.mjs) · [시험](verification/check-machine-lock.mjs)
+- **다른 프로젝트(셸).** 측정하는 셸에서 한 줄씩 쓴다. `$$`는 측정이 끝날 때까지 살아 있는 그 셸의 PID다.
+  - 잡기(최대 30분 기다림, 잡으면 0, 못 잡으면 75): `bash /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.agents/team/tools/gpu-lock.sh take DuskSortie $$`
+  - 풀기(자기 PID의 잠금만 푼다): `bash /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.agents/team/tools/gpu-lock.sh release $$`
+  - [셸 도구](.agents/team/tools/gpu-lock.sh)는 `GPU_MEASURE_LOCK`(폴더)와 `GPU_MEASURE_PATIENCE`(초)로 바꿀 수 있다.
+
 ## 2. 첫 운영 방식과 공급사 의존성
 
 - **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 2026-12-12부터 예약 실행이 없다. 보관 기간이 지난 기록·미제출 사진·끝난 로그인 정리는 사진 접수나 미션 수락 뒤 서버마다 한 시간에 한 번까지 돈다([예약 작업 기록](OPERATOR-SECURITY-CANON.md#예약-작업-기록)). Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)

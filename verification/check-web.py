@@ -724,7 +724,8 @@ if __name__ == "__main__":
     # for up to 20 minutes each. Exit 75 means the Mac stayed busy: nothing above failed and the frames were not judged.
     # [프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)
     if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1":
-        frames = subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, timeout=2700)
+        # Up to 20 minutes for another frame check, 30 for another project's GPU measurement, then the runs.
+        frames = subprocess.run(["node", "verification/check-map-frames.mjs"], cwd=ROOT, timeout=5400)
         if frames.returncode == 75:
             print("3D 지도 프레임: 맥이 바빠 재지 못했습니다. 다른 검사는 모두 통과했습니다. 맥이 조용할 때 다시 배포하세요.", file=sys.stderr)
             sys.exit(75)

@@ -40,7 +40,7 @@ npx tsc --noEmit --incremental false > "$LOG/tsc" 2>&1 || fail tsc "$LOG/tsc"
 npm run -s check:docs > "$LOG/docs" 2>&1 || fail docs "$LOG/docs"; npm run -s check:fsd > "$LOG/fsd" 2>&1 || fail fsd "$LOG/fsd"
 npm test --workspace game-map > "$LOG/map" 2>&1 || { grep -E "^not ok|  error:" "$LOG/map" | head -20; fail "map tests"; }
 stamp checked
-take_lock "$ROLE" || fail "lock: the line did not move for $(( ${LQ_LOCK_PATIENCE:-2700} / 60 )) minutes; $(cat "$TEAM/lock/who" 2>/dev/null) holds it"
+take_lock "$ROLE" || fail "lock: the line did not move for $(( ${LQ_LOCK_PATIENCE:-5400} / 60 )) minutes; $(cat "$TEAM/lock/who" 2>/dev/null) holds it"
 git fetch -q --prune
 # develop comes first, because the hook checks a commit against everything develop already requires
 if ! git merge-base --is-ancestor origin/develop HEAD; then
