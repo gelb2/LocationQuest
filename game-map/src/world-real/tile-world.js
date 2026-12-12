@@ -18,6 +18,7 @@ import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
+import { roadTexts } from './road-text.js';
 import { parkingSteps } from './parked-cars.js';
 import { terrainSteps } from './terrain-mesh.js';
 import { tileSkirt } from './tile-shapes.js';
@@ -319,7 +320,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
     const station = fronts.some(({ kind }) => kind === '역') || shotsIn(data.manifest).some(({ kind }) => kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
-    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상'].includes(kind));
+    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석'].includes(kind));
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
         .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => console.error(error));
@@ -467,6 +468,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.walls = data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path);
       },
       group => fixtureSteps(group, data, roadAt, taken),
+      group => roadTexts(group, data, roadAt),
       function* (group) {
         const traffic = yield* trafficSteps(group, data, roadHeight(data, roadAt));
         traffic.light(lampsOn);

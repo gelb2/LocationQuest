@@ -34,7 +34,10 @@ def compile_layers(spec, inputs, sources, frame, level=None):
 
     mobility = build_mobility(osm, official, frame, elevation, water, surveyed_street, spec.get("roadWidths", {}), river if "streams" in inputs else None,
                               spec.get("skipTunnels", False))
-    street = build_street(inputs["street_objects"], frame, elevation, water, river, mobility)
+    # A city that paves its squares (Seoul's 광화문광장) lays footway paving over OpenStreetMap's squares and pedestrian areas.
+    squares = [geom for _, geom, tags, _ in osm if geom.geom_type in ("Polygon", "MultiPolygon") and (tags.get("place") == "square" or tags.get("highway") == "pedestrian")] \
+        if spec.get("pavedSquares") else []
+    street = build_street(inputs["street_objects"], frame, elevation, water, river, mobility, squares)
     street["fences"] += city_walls(osm, frame)
     layers = {
         "elevation": {**elevation.document(), "cover": build_cover(inputs, frame)},
