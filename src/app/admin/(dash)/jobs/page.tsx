@@ -6,7 +6,6 @@ import { readOperator, readOperatorRoles } from '@/shared/server/auth'
 import { durationLabel } from '@/shared/ui/quest-time'
 
 const kst = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' })
-const late = 2 * 3600 * 1000
 
 function took(run: JobRun) {
   if (!run.finishedAt) return '실행 중'
@@ -21,13 +20,13 @@ export default async function JobsPage() {
   if (!roles.includes('super_admin') && !roles.includes('quest_reviewer')) notFound()
   const reviewer = roles.includes('quest_reviewer')
   const [runs, last, failed] = await Promise.all([jobRuns(), lastCompletedRun(), failedInspections()])
-  // A new database has no run yet: that is told apart from runs that have stopped finishing.
-  const stale = runs.length > 0 && (!last || Date.now() - last.getTime() > late)
+  // No schedule since 2026-12-12: the cleanup runs after photos and acceptances, at most hourly on each server. A failed last run is shown.
+  const stale = runs[0]?.status === 'failed'
   return <section className="sheet operator-sheet">
     <h1>예약 작업</h1>
-    <p>사진 검사와 보관 정리를 매시 한 번 실행합니다. 검사하지 못한 사진은 다음 실행에서 다시 검사하고, 네 번 실패하면 아래 목록에 남습니다.</p>
-    <p role="status" className={stale ? 'state failed' : undefined}>{last ? `마지막 완료 ${kst.format(last)}` : runs.length ? '끝까지 실행한 기록이 없습니다.' : '아직 실행 기록이 없습니다. 배포 뒤 첫 매시 실행을 기다립니다.'}
-      {stale && ' 2시간 넘게 끝까지 실행하지 못했습니다. 배포의 예약 작업 설정과 로그를 확인하세요.'}</p>
+    <p>사진은 접수할 때 바로 검사합니다. 읽지 못한 사진은 다음 사진을 접수할 때 함께 다시 검사하고, 네 번 실패하면 아래 목록에 남습니다. 보관 정리(미제출 사진, 끝난 로그인, 보관 기간이 지난 기록)는 사진 접수나 미션 수락 뒤 서버마다 한 시간에 한 번까지 실행합니다.</p>
+    <p role="status" className={stale ? 'state failed' : undefined}>{last ? `마지막 완료 ${kst.format(last)}` : runs.length ? '끝까지 실행한 기록이 없습니다.' : '아직 실행 기록이 없습니다. 사진 접수나 미션 수락 뒤 첫 정리가 돕니다.'}
+      {stale && ' 마지막 실행이 실패했습니다. 아래 표의 오류 코드를 확인하세요.'}</p>
     <h2>재시도 한도를 넘긴 사진 검사</h2>
     {failed.length ? <ul className="operator-list">{failed.map(photo => <li key={photo.id}>
       <strong>{photo.place}</strong> <span>{photo.mission}</span>

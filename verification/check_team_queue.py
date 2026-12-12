@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ENV = {key: value for key, value in os.environ.items() if not key.startswith(("GIT_", "LQ_"))}
 # Every script passes. The full check writes down the tree it tested and takes a moment, as the real one takes minutes.
 NPM = """#!/bin/sh
-case "$*" in *check:web*) echo "$(git rev-parse HEAD^{tree})" >> "$LQ_FAKE_TESTED"; sleep 1 ;; esac
+case "$*" in *check:web*) echo "$(git rev-parse HEAD^{tree})" >> "$LQ_FAKE_TESTED"; sleep 1; exit "${LQ_FAKE_WEB:-0}" ;; esac
 """
 GH = """#!/bin/sh
 case "$1 $2" in
@@ -164,10 +164,34 @@ def check_team_queue():
         assert holder.wait(timeout=10) == 0 and third.returncode == 0, out
         assert len(git(main, "worktree", "list").splitlines()) == 3 and not git(main, "branch", "--list", "ship/*"), git(main, "worktree", "list")
         assert not list((team / "queue").iterdir()) and not (team / "lock").exists()
+
+        # 4. Frames put off (check:web 75: the Mac stayed busy) still merge and leave the tested commit in frames-pending; another
+        # failure of check:web stops before develop. (2026-12-13 사용자 승인)
+        (server / "deferred.txt").write_text("d\n")
+        put_off = subprocess.run(["bash", str(main / ".agents/team/ship.sh"), "frames put off", "body"], cwd=server,
+                                 env={**env, "LQ_FAKE_WEB": "75"}, capture_output=True, text=True, timeout=120)
+        assert put_off.returncode == 0 and "프레임 측정 미룸" in put_off.stdout, put_off.stdout + put_off.stderr
+        pending = list((team / "frames-pending").iterdir())
+        git(github, "fetch", "-q", "origin")
+        assert len(pending) == 1 and git(github, "show", "origin/develop:deferred.txt") == "d", pending
+        assert subprocess.run(["git", "merge-base", "--is-ancestor", pending[0].name, "origin/develop"], cwd=github, env=env).returncode == 0
+        (server / "broken.txt").write_text("b\n")
+        broken = subprocess.run(["bash", str(main / ".agents/team/ship.sh"), "web broken", "body"], cwd=server,
+                                env={**env, "LQ_FAKE_WEB": "1"}, capture_output=True, text=True, timeout=120)
+        git(github, "fetch", "-q", "origin")
+        assert "FAILED: check:web" in broken.stdout and "broken.txt" not in git(github, "ls-tree", "--name-only", "origin/develop"), broken.stdout
+        assert len(list((team / "frames-pending").iterdir())) == 1
+        # frames-off (user instruction 2026-12-13): check:web skips the frames with 75 and the ship says why.
+        (team / "frames-off").write_text("until 2026-12-15 00:50 KST\n")
+        (server / "off.txt").write_text("o\n")
+        off = subprocess.run(["bash", str(main / ".agents/team/ship.sh"), "frames off", "body"], cwd=server,
+                             env={**env, "LQ_FAKE_WEB": "75"}, capture_output=True, text=True, timeout=120)
+        assert off.returncode == 0 and "frames-off" in off.stdout and len(list((team / "frames-pending").iterdir())) == 2, off.stdout
     print("배포 순서: 잠금을 기다리던 요청 네 개가 요청한 순서대로 잠금을 받았고, 기다리다 죽은 요청은 건너뛰었습니다. "
           "두 배포가 요청 순간에 작업 폴더를 커밋한 뒤 순서대로 그 커밋만 develop에 넣었고, 그동안 작업 폴더에서 고친 파일은 그대로 남았습니다. "
           "시험한 트리가 develop에 들어간 트리와 같았고 배포 폴더·브랜치·대기 표·잠금은 남지 않았습니다. "
-          "기다리다 강제로 죽은 배포가 남긴 폴더와 브랜치는 다음 배포가 지웠습니다.")
+          "기다리다 강제로 죽은 배포가 남긴 폴더와 브랜치는 다음 배포가 지웠습니다. 프레임 측정을 미룬 배포(check:web 75)는 병합되고 "
+          "시험한 커밋이 frames-pending에 남았으며, 다른 실패는 develop 전에 멈췄습니다.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1533 @@
+{
+ "note": "2026-12-12 둘째 판: 수송기 경기장형 길(보급기 경유점 비행, 15m/s)과 비행선 판 배치 네 가지. 정상 전망 시점, 맥 Chrome 헤드리스 390×844 CPU 4배 감속.",
+ "transportRacetrack": {
+  "observedAt": "2026-12-12T12:54:58.391Z",
+  "target": "mac-browser",
+  "cpuThrottle": 4,
+  "spot": "37.551081,126.990927",
+  "airshipMs": 160000,
+  "transportMs": 180000,
+  "errors": [],
+  "browser": "159.0.8154.58",
+  "viewpoints": {
+   "overlook": {
+    "runs": [
+     {
+      "name": "transport",
+      "measured": {
+       "frames": 600,
+       "p50": 16.700000000000728,
+       "p95": 16.799999999999272,
+       "p99": 16.80000000000291,
+       "max": 300,
+       "viewChecks": 0,
+       "viewMsMedian": 0,
+       "viewMsMax": 0,
+       "render": {
+        "textures": 100,
+        "geometries": 176
+       },
+       "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.8ms · 드로콜 196 · 삼각형 1255093 · 텍스처 100",
+       "heapMB": 242.201153
+      },
+      "exposure": {
+       "kind": "transport",
+       "layout": null,
+       "launched": true,
+       "band": 0.55,
+       "checked": [
+        [
+         0.66,
+         0.78
+        ],
+        [
+         0.55,
+         0.99
+        ]
+       ],
+       "tris": 3576,
+       "size": {
+        "length": 29.79000032391032,
+        "width": 40.40999896306791,
+        "height": 11.670000313364438
+       },
+       "path": "racetrack",
+       "lapSeconds": null,
+       "passes": [
+        {
+         "at": 0,
+         "polls": 125,
+         "passing": 25,
+         "best": 5000,
+         "impression": 18172,
+         "maxScreen": 2.21,
+         "panels": [
+          {
+           "best": 5000,
+           "impression": 18172,
+           "maxScreen": 2.21
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          }
+         ],
+         "ms": 25491,
+         "angle": [
+          11,
+          20
+         ]
+        },
+        {
+         "at": 49058,
+         "polls": 50,
+         "passing": 0,
+         "best": 0,
+         "impression": null,
+         "maxScreen": 0.36,
+         "panels": [
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0.36
+          }
+         ],
+         "ms": 10554,
+         "angle": null
+        },
+        {
+         "at": 62601,
+         "polls": 7,
+         "passing": 0,
+         "best": 0,
+         "impression": null,
+         "maxScreen": 0.2,
+         "panels": [
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0.2
+          }
+         ],
+         "ms": 1239,
+         "angle": null
+        },
+        {
+         "at": 77325,
+         "polls": 119,
+         "passing": 24,
+         "best": 4800,
+         "impression": 17650,
+         "maxScreen": 2.21,
+         "panels": [
+          {
+           "best": 4800,
+           "impression": 17650,
+           "maxScreen": 2.21
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          }
+         ],
+         "ms": 24985,
+         "angle": [
+          11,
+          20
+         ]
+        },
+        {
+         "at": 125902,
+         "polls": 50,
+         "passing": 0,
+         "best": 0,
+         "impression": null,
+         "maxScreen": 0.36,
+         "panels": [
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0.36
+          }
+         ],
+         "ms": 10338,
+         "angle": null
+        },
+        {
+         "at": 139434,
+         "polls": 7,
+         "passing": 0,
+         "best": 0,
+         "impression": null,
+         "maxScreen": 0.2,
+         "panels": [
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0.2
+          }
+         ],
+         "ms": 1237,
+         "angle": null
+        },
+        {
+         "at": 154087,
+         "polls": 123,
+         "passing": 25,
+         "best": 5000,
+         "impression": 17680,
+         "maxScreen": 2.21,
+         "panels": [
+          {
+           "best": 5000,
+           "impression": 17680,
+           "maxScreen": 2.21
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          }
+         ],
+         "ms": 25081,
+         "angle": [
+          11,
+          20
+         ]
+        }
+       ]
+      },
+      "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.7ms · 드로콜 200 · 삼각형 1239134 · 텍스처 108"
+     }
+    ],
+    "loaded": {
+     "flight": true,
+     "targets": true
+    }
+   }
+  },
+  "budget": {
+   "airship": {
+    "tris": 5102,
+    "size": {
+     "length": 197.99999571077657,
+     "width": 23.974000145044773,
+     "height": 28.096999282405527
+    }
+   },
+   "transport": {
+    "tris": 3576,
+    "size": {
+     "length": 29.79000032391032,
+     "width": 40.40999896306791,
+     "height": 11.670000313364438
+    }
+   }
+  }
+ },
+ "transportRacetrackFirstTry": {
+  "observedAt": "2026-12-12T12:10:19.361Z",
+  "target": "mac-browser",
+  "cpuThrottle": 4,
+  "spot": "37.551081,126.990927",
+  "airshipMs": 160000,
+  "transportMs": 120000,
+  "errors": [],
+  "browser": "159.0.8154.58",
+  "viewpoints": {
+   "overlook": {
+    "runs": [
+     {
+      "name": "transport",
+      "measured": {
+       "frames": 600,
+       "p50": 16.700000000000728,
+       "p95": 16.799999999999272,
+       "p99": 16.80000000000291,
+       "max": 166.60000000000218,
+       "viewChecks": 0,
+       "viewMsMedian": 0,
+       "viewMsMax": 0,
+       "render": {
+        "textures": 101,
+        "geometries": 186
+       },
+       "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.7ms · 드로콜 203 · 삼각형 1250521 · 텍스처 101",
+       "heapMB": 229.226375
+      },
+      "exposure": {
+       "kind": "transport",
+       "layout": null,
+       "launched": true,
+       "band": 0.55,
+       "checked": [
+        [
+         0.66,
+         0.78
+        ],
+        [
+         0.55,
+         0.99
+        ]
+       ],
+       "tris": 3576,
+       "size": {
+        "length": 29.79000032391032,
+        "width": 40.40999896306791,
+        "height": 11.670000313364438
+       },
+       "path": "racetrack",
+       "lapSeconds": null,
+       "passes": [
+        {
+         "at": 0,
+         "polls": 128,
+         "passing": 27,
+         "best": 5400,
+         "impression": 18313,
+         "maxScreen": 2.21,
+         "panels": [
+          {
+           "best": 5400,
+           "impression": 18313,
+           "maxScreen": 2.21
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          }
+         ],
+         "ms": 25549,
+         "angle": [
+          11,
+          20
+         ]
+        },
+        {
+         "at": 62064,
+         "polls": 85,
+         "passing": 0,
+         "best": 0,
+         "impression": null,
+         "maxScreen": 0.41,
+         "panels": [
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0.41
+          }
+         ],
+         "ms": 17079,
+         "angle": null
+        },
+        {
+         "at": 84779,
+         "polls": 4,
+         "passing": 0,
+         "best": 0,
+         "impression": null,
+         "maxScreen": 0.01,
+         "panels": [
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0.01
+          }
+         ],
+         "ms": 648,
+         "angle": null
+        },
+        {
+         "at": 105945,
+         "polls": 70,
+         "passing": 0,
+         "best": 0,
+         "impression": null,
+         "maxScreen": 0,
+         "panels": [
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          },
+          {
+           "best": 0,
+           "impression": null,
+           "maxScreen": 0
+          }
+         ],
+         "angle": null
+        }
+       ]
+      },
+      "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.8ms · 드로콜 200 · 삼각형 1239134 · 텍스처 108"
+     }
+    ],
+    "loaded": {
+     "flight": true,
+     "targets": true
+    }
+   }
+  },
+  "budget": {
+   "airship": {
+    "tris": 5102,
+    "size": {
+     "length": 197.99999571077657,
+     "width": 23.974000145044773,
+     "height": 28.096999282405527
+    }
+   },
+   "transport": {
+    "tris": 3576,
+    "size": {
+     "length": 29.79000032391032,
+     "width": 40.40999896306791,
+     "height": 11.670000313364438
+    }
+   }
+  }
+ },
+ "airshipLayouts": {
+  "full": {
+   "observedAt": "2026-12-12T12:20:37.866Z",
+   "target": "mac-browser",
+   "cpuThrottle": 4,
+   "spot": "37.551081,126.990927",
+   "airshipMs": 160000,
+   "transportMs": 120000,
+   "errors": [],
+   "browser": "159.0.8154.58",
+   "viewpoints": {
+    "overlook": {
+     "runs": [
+      {
+       "name": "airship-full",
+       "measured": {
+        "frames": 600,
+        "p50": 16.700000000000728,
+        "p95": 16.799999999999272,
+        "p99": 16.80000000000291,
+        "max": 166.59999999999854,
+        "viewChecks": 0,
+        "viewMsMedian": 0,
+        "viewMsMax": 0,
+        "render": {
+         "textures": 103,
+         "geometries": 185
+        },
+        "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.8ms · 드로콜 202 · 삼각형 1248196 · 텍스처 103",
+        "heapMB": 143.727006
+       },
+       "exposure": {
+        "kind": "airship",
+        "layout": "full",
+        "launched": true,
+        "band": 0.55,
+        "checked": [
+         [
+          0.66,
+          0.76
+         ],
+         [
+          0.55,
+          0.98
+         ]
+        ],
+        "tris": 5102,
+        "size": {
+         "length": 197.99999571077657,
+         "width": 23.974000145044773,
+         "height": 28.096999282405527
+        },
+        "path": "orbit",
+        "lapSeconds": 78.5,
+        "passes": [
+         {
+          "at": 0,
+          "polls": 111,
+          "passing": 37,
+          "best": 7400,
+          "impression": 7107,
+          "maxScreen": 2.74,
+          "panels": [
+           {
+            "best": 7400,
+            "impression": 7107,
+            "maxScreen": 2.74,
+            "side": 1,
+            "index": 0,
+            "area": 640
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 640
+           }
+          ],
+          "ms": 22193,
+          "angle": [
+           9,
+           35
+          ]
+         },
+         {
+          "at": 29808,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 640
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 640
+           }
+          ],
+          "ms": 200,
+          "angle": null
+         },
+         {
+          "at": 30208,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 640
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 640
+           }
+          ],
+          "ms": 200,
+          "angle": null
+         },
+         {
+          "at": 30811,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 640
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 640
+           }
+          ],
+          "ms": 219,
+          "angle": null
+         },
+         {
+          "at": 31229,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 640
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 640
+           }
+          ],
+          "ms": 200,
+          "angle": null
+         },
+         {
+          "at": 31842,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 640
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 640
+           }
+          ],
+          "ms": 201,
+          "angle": null
+         },
+         {
+          "at": 32243,
+          "polls": 3,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 640
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 640
+           }
+          ],
+          "ms": 400,
+          "angle": null
+         },
+         {
+          "at": 33045,
+          "polls": 4,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 640
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 640
+           }
+          ],
+          "ms": 614,
+          "angle": null
+         },
+         {
+          "at": 33860,
+          "polls": 1,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 640
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 640
+           }
+          ],
+          "angle": null
+         }
+        ]
+       },
+       "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.7ms · 드로콜 206 · 삼각형 1249346 · 텍스처 109"
+      }
+     ],
+     "loaded": {
+      "flight": true,
+      "targets": true
+     }
+    }
+   },
+   "budget": {
+    "airship": {
+     "tris": 5102,
+     "size": {
+      "length": 197.99999571077657,
+      "width": 23.974000145044773,
+      "height": 28.096999282405527
+     }
+    },
+    "transport": {
+     "tris": 3576,
+     "size": {
+      "length": 29.79000032391032,
+      "width": 40.40999896306791,
+      "height": 11.670000313364438
+     }
+    }
+   }
+  },
+  "ratio": {
+   "observedAt": "2026-12-12T12:50:42.009Z",
+   "target": "mac-browser",
+   "cpuThrottle": 4,
+   "spot": "37.551081,126.990927",
+   "airshipMs": 160000,
+   "transportMs": 120000,
+   "errors": [],
+   "browser": "159.0.8154.58",
+   "viewpoints": {
+    "overlook": {
+     "runs": [
+      {
+       "name": "airship-ratio",
+       "measured": {
+        "frames": 600,
+        "p50": 16.700000000000728,
+        "p95": 16.799999999999272,
+        "p99": 33.20000000000073,
+        "max": 183.29999999999927,
+        "viewChecks": 0,
+        "viewMsMedian": 0,
+        "viewMsMax": 0,
+        "render": {
+         "textures": 103,
+         "geometries": 187
+        },
+        "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.8ms · 드로콜 203 · 삼각형 1246915 · 텍스처 103",
+        "heapMB": 238.254186
+       },
+       "exposure": {
+        "kind": "airship",
+        "layout": "ratio",
+        "launched": true,
+        "band": 0.55,
+        "checked": [
+         [
+          0.66,
+          0.76
+         ],
+         [
+          0.55,
+          0.98
+         ]
+        ],
+        "tris": 5102,
+        "size": {
+         "length": 197.99999571077657,
+         "width": 23.974000145044773,
+         "height": 28.096999282405527
+        },
+        "path": "orbit",
+        "lapSeconds": 78.5,
+        "passes": [
+         {
+          "at": 0,
+          "polls": 108,
+          "passing": 36,
+          "best": 7200,
+          "impression": 7019,
+          "maxScreen": 2.85,
+          "panels": [
+           {
+            "best": 7200,
+            "impression": 7019,
+            "maxScreen": 2.85,
+            "side": 1,
+            "index": 0,
+            "area": 585
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 585
+           }
+          ],
+          "ms": 22147,
+          "angle": [
+           9,
+           34
+          ]
+         },
+         {
+          "at": 31377,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 585
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 585
+           }
+          ],
+          "ms": 200,
+          "angle": null
+         },
+         {
+          "at": 31779,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 585
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 585
+           }
+          ],
+          "ms": 203,
+          "angle": null
+         },
+         {
+          "at": 32182,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 585
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 585
+           }
+          ],
+          "ms": 199,
+          "angle": null
+         },
+         {
+          "at": 32813,
+          "polls": 3,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 585
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 585
+           }
+          ],
+          "ms": 430,
+          "angle": null
+         },
+         {
+          "at": 33880,
+          "polls": 1,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 585
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 585
+           }
+          ],
+          "angle": null
+         }
+        ]
+       },
+       "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.8ms · 드로콜 205 · 삼각형 1251821 · 텍스처 109"
+      }
+     ],
+     "loaded": {
+      "flight": true,
+      "targets": true
+     }
+    }
+   },
+   "budget": {
+    "airship": {
+     "tris": 5102,
+     "size": {
+      "length": 197.99999571077657,
+      "width": 23.974000145044773,
+      "height": 28.096999282405527
+     }
+    },
+    "transport": {
+     "tris": 3576,
+     "size": {
+      "length": 29.79000032391032,
+      "width": 40.40999896306791,
+      "height": 11.670000313364438
+     }
+    }
+   }
+  },
+  "pair": {
+   "observedAt": "2026-12-12T12:52:06.529Z",
+   "target": "mac-browser",
+   "cpuThrottle": 4,
+   "spot": "37.551081,126.990927",
+   "airshipMs": 160000,
+   "transportMs": 120000,
+   "errors": [],
+   "browser": "159.0.8154.58",
+   "viewpoints": {
+    "overlook": {
+     "runs": [
+      {
+       "name": "airship-pair",
+       "measured": {
+        "frames": 600,
+        "p50": 16.69999999999709,
+        "p95": 16.799999999999272,
+        "p99": 33.30000000000291,
+        "max": 183.3000000000029,
+        "viewChecks": 0,
+        "viewMsMedian": 0,
+        "viewMsMax": 0,
+        "render": {
+         "textures": 105,
+         "geometries": 189
+        },
+        "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.8ms · 드로콜 205 · 삼각형 1252477 · 텍스처 105",
+        "heapMB": 216.374618
+       },
+       "exposure": {
+        "kind": "airship",
+        "layout": "pair",
+        "launched": true,
+        "band": 0.55,
+        "checked": [
+         [
+          0.66,
+          0.76
+         ],
+         [
+          0.55,
+          0.98
+         ]
+        ],
+        "tris": 5102,
+        "size": {
+         "length": 197.99999571077657,
+         "width": 23.974000145044773,
+         "height": 28.096999282405527
+        },
+        "path": "orbit",
+        "lapSeconds": 78.5,
+        "passes": [
+         {
+          "at": 3,
+          "polls": 108,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 1.3,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 1.16,
+            "side": 1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 1.3,
+            "side": 1,
+            "index": 1,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 1,
+            "area": 261
+           }
+          ],
+          "ms": 22179,
+          "angle": null
+         },
+         {
+          "at": 30289,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 1,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 1,
+            "area": 261
+           }
+          ],
+          "ms": 223,
+          "angle": null
+         },
+         {
+          "at": 31803,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 1,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 1,
+            "area": 261
+           }
+          ],
+          "ms": 202,
+          "angle": null
+         },
+         {
+          "at": 32426,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 1,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 1,
+            "area": 261
+           }
+          ],
+          "ms": 210,
+          "angle": null
+         },
+         {
+          "at": 33043,
+          "polls": 3,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 1,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 1,
+            "area": 261
+           }
+          ],
+          "ms": 434,
+          "angle": null
+         },
+         {
+          "at": 33682,
+          "polls": 2,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 1,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 1,
+            "area": 261
+           }
+          ],
+          "angle": null
+         }
+        ]
+       },
+       "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.8ms · 드로콜 209 · 삼각형 1249352 · 텍스처 111"
+      }
+     ],
+     "loaded": {
+      "flight": true,
+      "targets": true
+     }
+    }
+   },
+   "budget": {
+    "airship": {
+     "tris": 5102,
+     "size": {
+      "length": 197.99999571077657,
+      "width": 23.974000145044773,
+      "height": 28.096999282405527
+     }
+    },
+    "transport": {
+     "tris": 3576,
+     "size": {
+      "length": 29.79000032391032,
+      "width": 40.40999896306791,
+      "height": 11.670000313364438
+     }
+    }
+   }
+  },
+  "filler": {
+   "observedAt": "2026-12-12T12:53:30.694Z",
+   "target": "mac-browser",
+   "cpuThrottle": 4,
+   "spot": "37.551081,126.990927",
+   "airshipMs": 160000,
+   "transportMs": 120000,
+   "errors": [],
+   "browser": "159.0.8154.58",
+   "viewpoints": {
+    "overlook": {
+     "runs": [
+      {
+       "name": "airship-filler",
+       "measured": {
+        "frames": 600,
+        "p50": 16.700000000000728,
+        "p95": 16.799999999999272,
+        "p99": 33.400000000001455,
+        "max": 216.60000000000218,
+        "viewChecks": 0,
+        "viewMsMedian": 0,
+        "viewMsMax": 0,
+        "render": {
+         "textures": 103,
+         "geometries": 191
+        },
+        "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.7ms · 드로콜 208 · 삼각형 1248156 · 텍스처 103",
+        "heapMB": 244.824494
+       },
+       "exposure": {
+        "kind": "airship",
+        "layout": "filler",
+        "launched": true,
+        "band": 0.55,
+        "checked": [
+         [
+          0.66,
+          0.76
+         ],
+         [
+          0.55,
+          0.98
+         ]
+        ],
+        "tris": 5102,
+        "size": {
+         "length": 197.99999571077657,
+         "width": 23.974000145044773,
+         "height": 28.096999282405527
+        },
+        "path": "orbit",
+        "lapSeconds": 78.5,
+        "passes": [
+         {
+          "at": 0,
+          "polls": 105,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 1.31,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 1.31,
+            "side": 1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 261
+           }
+          ],
+          "ms": 22359,
+          "angle": null
+         },
+         {
+          "at": 32623,
+          "polls": 3,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 261
+           }
+          ],
+          "ms": 430,
+          "angle": null
+         },
+         {
+          "at": 33268,
+          "polls": 4,
+          "passing": 0,
+          "best": 0,
+          "impression": null,
+          "maxScreen": 0,
+          "panels": [
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": 1,
+            "index": 0,
+            "area": 261
+           },
+           {
+            "best": 0,
+            "impression": null,
+            "maxScreen": 0,
+            "side": -1,
+            "index": 0,
+            "area": 261
+           }
+          ],
+          "ms": 631,
+          "angle": null
+         }
+        ]
+       },
+       "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.8ms · 드로콜 212 · 삼각형 1249358 · 텍스처 109"
+      }
+     ],
+     "loaded": {
+      "flight": true,
+      "targets": true
+     }
+    }
+   },
+   "budget": {
+    "airship": {
+     "tris": 5102,
+     "size": {
+      "length": 197.99999571077657,
+      "width": 23.974000145044773,
+      "height": 28.096999282405527
+     }
+    },
+    "transport": {
+     "tris": 3576,
+     "size": {
+      "length": 29.79000032391032,
+      "width": 40.40999896306791,
+      "height": 11.670000313364438
+     }
+    }
+   }
+  }
+ }
+}

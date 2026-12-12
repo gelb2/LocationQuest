@@ -15,7 +15,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { devices, webkit } from 'playwright-core';
 import { launchBrowser } from './browser.mjs';
-import { holdMachineLock } from './machine-lock.mjs';
+import { holdGpuMeasureLock, holdMachineLock } from './machine-lock.mjs';
 
 const root = new URL('../public', import.meta.url).pathname, baselineFile = new URL('map-frames-baseline.json', import.meta.url);
 const save = process.argv.includes('--save'), machine = cpus()[0].model;
@@ -271,6 +271,9 @@ const busyExit = text => {
 try {
   const waitedForLock = await holdMachineLock(lockDir, patience, '다른 프레임 검사');
   if (waitedForLock > 1000) console.log(`다른 프레임 검사를 ${Math.round(waitedForLock / 1000)}초 기다렸습니다.`);
+  // Then the Mac's GPU measuring lock, shared with the other projects: up to 30 minutes, and a Mac that stayed busy is not a failure.
+  const waitedForGpu = await holdGpuMeasureLock(Number(process.env.GPU_MEASURE_PATIENCE ?? 1800) * 1000);
+  if (waitedForGpu > 1000) console.log(`다른 프로젝트의 GPU 측정을 ${Math.round(waitedForGpu / 1000)}초 기다렸습니다.`);
 } catch (error) {
   busyExit(error.message);
 }
