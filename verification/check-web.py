@@ -370,7 +370,7 @@ def verify(port):
 
             map_path = "/game-map/index.html"
             assert request("GET", "/")[0] == 307
-            for path in (map_path, "/share.jpg", "/api/rankings"):
+            for path in (map_path, "/share.jpg", "/api/rankings", "/game-map/cities/seoul/tiles/index.json"):
                 assert request("GET", path)[0] == 401
             status, headers, _ = request("POST", "/api/access", json.dumps({"password": access_password}),
                                          Origin=origin, **{"Content-Type": "application/json"})
@@ -589,6 +589,7 @@ def verify(port):
                 subprocess.run(["node", "verification/check-page-policies.mjs", origin], cwd=ROOT, env=browser_env, check=True, timeout=300)
                 subprocess.run(["node", "verification/check-search-meta.mjs", origin], cwd=ROOT, env=browser_env, check=True, timeout=45)
                 subprocess.run(["node", "--no-warnings", "verification/check-course-facts.mjs"], cwd=ROOT, check=True, timeout=45)
+                subprocess.run(["node", "--no-warnings", "verification/check-city-map.mjs"], cwd=ROOT, check=True, timeout=45)
                 subprocess.run(["node", "--no-warnings", "verification/check-draft-walks.mjs"], cwd=ROOT, check=True, timeout=60)
                 subprocess.run(["node", "--no-warnings", "verification/check-review-sign-in.mjs"], cwd=ROOT, check=True, timeout=30)
                 browser_phase("next", issue)
@@ -621,6 +622,7 @@ def verify(port):
             from check_demo_data import check_demo_data; check_demo_data(request, query, guarded_node, owner_env, local_database_url(WEB_ROLE))
             from check_course_address import check_course_address; check_course_address(request)
             from check_mcp_personal import check_mcp_personal; check_mcp_personal(request, query, origin)
+            from check_mcp_cities import check_mcp_cities; check_mcp_cities(request, query, origin)
             from check_mcp_operator import check_mcp_operator; check_mcp_operator(request, query, origin, fixture_id("player"), cookie)
             from check_personal_screens import check_personal_screens; check_personal_screens(request, query, origin, cookie)
 
