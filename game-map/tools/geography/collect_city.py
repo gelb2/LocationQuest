@@ -405,7 +405,7 @@ def street(cache, spec, bbox):
     point = lambda lon, lat: {"type": "Point", "coordinates": [round(lon, 7), round(lat, 7)]}
     for source, entry in spec.items():
         if "grid" not in entry and not {"lon", "lat"} <= entry.keys():
-            continue  # Road-level inventories have no fixture coordinates.
+            continue  # Address-only and road-level inventories have no fixture coordinates.
         kind = entry.get("kind", source)
         for index, row in enumerate(table(cache / entry["file"])):
             if entry.get("where") and row.get(entry["where"][0]) != entry["where"][1]:
@@ -471,6 +471,7 @@ def street_features(cache, spec, bbox, found):
     if "fixtures" not in spec:
         return existing
     fixtures = spec["fixtures"]
+    # Keep the existing district and safe-route points ahead of later supplementary CSVs.
     return add_street_points(existing, chain(
         street(cache, fixtures["csv"], bbox),
         safe_route_fixtures(cache, fixtures["safe_routes"], bbox),

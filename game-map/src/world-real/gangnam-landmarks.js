@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
+import { drawHongmun, drawSangsang } from './hongdae-landmarks.js';
 
 export const civicKind = '서울공공건물';
 
@@ -47,6 +48,16 @@ const buildings = {
   아르코예술극장: { sources: ['gis_buildings/11110000103110'], facing: 215, wall: '#89513e', roof: '#625752', windows: [.26], draw: facade },
   아르코미술관: { sources: ['gis_buildings/11110000028520'], facing: 295, wall: '#985744', roof: '#645953', windows: [.46], draw: facade },
   대학로예술극장: { sources: ['gis_buildings/11110000099600'], facing: 55, wall: '#837f77', roof: '#565c5b', glass: [.31, .45], draw: facade },
+  '홍익대학교 정문(홍문관)': {
+    sources: ['gis_buildings/11440000248140', 'osm/way/1441620363'], facing: 315, surveyHeight: 64.75, draw: drawHongmun,
+  },
+  'KT&G 상상마당 홍대': {
+    sources: ['gis_buildings/11440000282410', 'osm/way/299797614'], facing: 90, surveyHeight: 28.1, draw: drawSangsang,
+  },
+  마포평생학습관: {
+    sources: ['gis_buildings/11440000024020', 'osm/way/298530917'], facing: 300, surveyHeight: 26.9,
+    wall: '#a6a8a6', roof: '#737c7a', windows: [.31, .48, .65, .82], glass: [.15, .23], draw: facade,
+  },
 };
 
 const stone = { rough: .89 }, metal = { rough: .53, metal: .38 };
@@ -97,10 +108,12 @@ export function civicPlan(plan, available) {
   return { ...plan, point: primary.point, floor: primary.baseY, axis: [edge.nx, edge.nz], shells: assigned };
 }
 
-function envelope(parts, item, bottom, top, wall, roof) {
+function envelope(parts, item, bottom, top, wall, roof, skipEdge) {
   for (const [index, ring] of [item.ring, ...(item.holes ?? [])].entries()) {
     const reverse = ccw(ring) === (index === 0);
-    const sides = faces(ring).flatMap(({ a: [ax, az], b: [bx, bz] }) => {
+    const sides = faces(ring).flatMap(edge => {
+      if (index === 0 && skipEdge?.(edge)) return [];
+      const { a: [ax, az], b: [bx, bz] } = edge;
       const a = [ax, bottom(ax, az), az], b = [bx, bottom(bx, bz), bz];
       const c = [bx, top(bx, bz), bz], d = [ax, top(ax, az), az];
       return (reverse ? [a, c, b, a, d, c] : [a, b, c, a, c, d]).flat();
@@ -258,9 +271,10 @@ function kepco(parts, shells, ground, local) {
 /** Walls, glass, trim and roofs share one geometry and material per tile. */
 export function assembleGangnamBuildings(group, plans, ground, local, material) {
   const parts = new Parts();
+  const drawTools = { envelope, faces, foundation, frontOf, panel };
   for (const { name, shells } of plans) {
     const spec = buildings[name];
-    spec.draw(parts, shells, ground, local, spec);
+    spec.draw(parts, shells, ground, local, spec, drawTools);
   }
   const mesh = new THREE.Mesh(parts.build(), material);
   mesh.castShadow = mesh.receiveShadow = true;
