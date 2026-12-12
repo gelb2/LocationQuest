@@ -32,7 +32,7 @@
 
 ## 촬영 지점의 모습
 
-3D 지도는 코스 30개의 촬영 지점 232곳에서 미션이 찍으라고 한 물건을 둘레보다 자세히 그린다. 표지판에는 [장소 목록](../game-map/src/mapped/shots.json)의 이름과 정류장 번호를 쓴다. 노선 번호, 시각표와 안내문은 읽히지 않는 무늬로 둔다. 장소가 바뀌면 `node game-map/tools/shots.mjs`로 목록을 다시 만든다. 공원은 목록의 마지막 칸에 적힌 물건을 그린다.
+3D 지도는 코스 30개의 촬영 지점 232곳에서 미션이 찍으라고 한 물건을 둘레보다 자세히 그린다. 표지판에는 [장소 목록](../game-map/src/mapped/shots.json)의 이름과 정류장 번호를 쓴다. 노선 번호, 시각표와 안내문은 읽히지 않는 무늬로 둔다. 장소가 바뀌면 `node game-map/tools/shots.mjs`로 목록을 다시 만든다. 목록은 광주의 `db/places/*.json`과 도시별 `db/places/<도시>/*.json`을 모두 읽는다. 서울 건물 장소에서 80m 안에 자기 모형(`서울공공건물` 행)이 있으면 그 모형이 주인공이다. 서울 구역의 랜드마크 행은 구역마다 `game-map/geodata/cities/seoul/landmarks/<구역>.json`에 그 구역 담당이 적는다. 장소 그림은 `capture.mjs stills`가 도시 장소를 그 도시로 열어 `<도시>-<기록 번호>`로 찍고, 장소마다 도착 구도가 고른 주인공을 `subjects.json`에 적는다. `build_courses.py`는 목록별 그림 유무를 [장소 그림 대조](../game-map/geodata/place-pictures.json)에 쓰고, 그림 없는 장소가 하나라도 있으면 멈춘다. 공원은 목록의 마지막 칸에 적힌 물건을 그린다.
 
 종류별로 자료에서 확인한 것과 표현값, 그 근거 사진은 [자료값과 표현값](TERRAIN-DATA-CANON.md#자료값과-표현값)에 있다.
 
@@ -62,6 +62,15 @@
 사람의 수는 지도를 연 시각에 따라 줄어든다. 아침은 70%, 노을은 60%, 밤은 30%이고 적어도 한 명은 남는다.
 
 2D 지도는 파고라, 정자, 벤치, 안내판과 곤지암 바위를 픽셀 그림으로 찍고, 촬영 지점의 앞에는 나무를 세우지 않는다. [2D 그림](../game-map/src/pixel-real/furniture.js)
+
+## 근접 18구도 검수
+
+이름 있는 건물과 랜드마크는 하나마다 근거 사진, [부위별 정본 표](landmarks/NAMSAN-SUMMIT-CANON.md), 모형, 18구도 시트, 실물 대조 시트, WebGL 오류 결과를 한 묶음으로 낸다. 이미 있는 캡처를 새 검수로 쓰지 않는다.
+
+- 대상은 [근접 구도 목록](../game-map/geodata/closeups.json)에 한 줄씩 적는다: `id`, `region`, `city`, `name`, 위도·경도, 높이, 정면이 보는 방위(`front`), 다가설 거리(`reach`), 출입구 높이(`door`), 필요하면 `near`·`doorAway`, 실물 사진(`photos`: 파일, 출처, 찍은 방위·거리·눈높이·겨냥 높이·세로 화각 `fov`).
+- `npm run -s build:map` 뒤 `node game-map/tools/closeups.mjs <출력> [--only <id 정규식>] --photos <사진 폴더>`. 여섯 구도(정면 근접, 정면 중거리, 왼쪽·오른쪽 모서리, 높은 사선, 출입구)를 한낮·노을·밤에 찍고 한낮은 후처리를 끈 화면도 찍는다(24장). 사진마다 같은 방위·같은 화각의 근접과 중거리를 세 빛으로 찍어 사진 옆에 놓는다. 페이지 오류나 WebGL 오류가 하나라도 나면 종료 코드 1이고 `result.json`에 남는다.
+- 전후 비교: 이전 판본을 저장소 밖 새 폴더에서 `build:map` 한 뒤 `--public <그 폴더>/public`으로 같은 출력 이름으로 찍고, `--pair <이전 출력>`으로 나란히 붙인다.
+- 지도는 `measure=1`일 때 `window.__point(위도, 경도)`, `__restore(카메라)`, `__fov(도)`, `__post(켬/끔)`, `__subject()`(도착 구도가 고른 주인공)를 연다. [지도](../game-map/src/world-real/map.js)
 
 ## 카메라와 장면 복구
 

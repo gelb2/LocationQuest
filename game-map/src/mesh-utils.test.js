@@ -16,7 +16,7 @@ test('mesh-utils: a lofted tube is closed around and still parts merge into one 
   const tube = lofted(new THREE.LineCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 4, 0)), u => .5 - u * .2, 4, 8);
   assert.equal(tube.attributes.position.count, 5 * 9);
   const group = new THREE.Group(), material = new THREE.MeshStandardMaterial();
-  for (let i = 0; i < 3; i++) group.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(), material), { position: new THREE.Vector3(i, 0, 0) }));
+  for (let i = 0; i < 3; i++) { const mesh = new THREE.Mesh(new THREE.BoxGeometry(), material); mesh.position.x = i; group.add(mesh); }
   batchStaticParts(group);
   assert.equal(group.children.length, 1);
 });

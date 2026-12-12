@@ -15,8 +15,13 @@ if __name__ == "__main__":
         HEAD + "/** West, south, east and north of every region of the game map. */\n"
         f"export const mapRegions: {{ id: string; title: string; bounds: [number, number, number, number] }}[] = [\n{rows}]\n")
     output = QUEST / "place-stills.ts"
-    current = {place["name"]: re.sub(r"[^A-Za-z0-9_]", "-", place.get("osm") or place["record"])
-               for path in sorted((ROOT / "db/places").glob("*.json")) for place in json.loads(path.read_text())["places"]}
+    # Gwangju's lists sit in db/places, each other city's in db/places/<city>/; a city's picture is named '<city>-<record>' (capture.mjs stills).
+    lists = [(path, "") for path in sorted((ROOT / "db/places").glob("*.json"))] + [(path, path.parent.name + "-") for path in sorted((ROOT / "db/places").glob("*/*.json"))]
+    picture = lambda place, prefix: prefix + re.sub(r"[^A-Za-z0-9_]", "-", place.get("osm") or place["record"])
+    current = {place["name"]: picture(place, prefix) for path, prefix in lists for place in json.loads(path.read_text())["places"]}
+    # Every list against the pictures on disk, so a list whose places have no picture shows by itself.
+    cover = {str(path.relative_to(ROOT / "db/places")): [place["name"] for place in json.loads(path.read_text())["places"] if not (PICTURES / f"{picture(place, prefix)}.webp").is_file()] for path, prefix in lists}
+    (ROOT / "game-map/geodata/place-pictures.json").write_text(json.dumps({name: {"places": len(json.loads((ROOT / "db/places" / name).read_text())["places"]), "missing": len(left), "first": left[:20]} for name, left in cover.items()}, ensure_ascii=False, indent=1) + "\n")
     # Missions received under an earlier name keep their picture. A place that left its course is shown on its street map.
     mapped, kept = set(re.findall(r"^  '(.+)': \[", (QUEST / "place-maps.ts").read_text(), re.M)), set(current.values())
     files = {name: file for name, file in re.findall(r"^  '(.+)': '(.+)',$", output.read_text(), re.M) if name not in mapped or file in kept} | current
