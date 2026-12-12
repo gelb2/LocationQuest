@@ -32,7 +32,9 @@ const mapHeaders = [{ key: 'Permissions-Policy', value: 'camera=(), geolocation=
 // The proxy fetches them (src/proxy.ts) with the headers below: `next start` drops this file's headers on a rewrite to another origin.
 // [Cloudflare R2 지도 저장소](INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
 const mapStore = JSON.parse(readFileSync('map-store.json', 'utf8'));
-const mapOrigin = (process.env.LQ_MAP_ORIGIN || (mapStore.enabled ? mapStore.origin : '')).replace(/\/$/, '');
+// Only Vercel's build takes the store: that upload leaves the store's cities out (release.sh), while a local build and its checks serve
+// the files of this folder and make no outside connection.
+const mapOrigin = (process.env.LQ_MAP_ORIGIN || (mapStore.enabled && process.env.VERCEL ? mapStore.origin : '')).replace(/\/$/, '');
 
 // Korean time, the same for every process of one build.
 process.env.LQ_BUILD ??= new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 16);
