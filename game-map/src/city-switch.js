@@ -1,20 +1,16 @@
 // 정본: [화면 배치](../../design/UI-CANON.md#화면-배치)
 // The keys under the map title that open the map of the other city; the current city's key stays pressed.
+// The pressed key follows the city the map opens: `city=`, else the city whose region `region` names.
 // How the two cities join on one map is decided later, so each key opens its own map. The map code is left alone.
 // Seoul has no course yet: its panel hides the course link and says so.
 
-export const cities = [
-  { id: 'gwangju', name: '광주시', query: { city: 'gwangju', view: '3d' } },
-  { id: 'seoul', name: '서울시', query: { city: 'seoul', view: '3d' } },
-];
+import { cities as config, cityFor } from './mapped/city.js';
 
-/** The city the address names. An unknown or missing `city` is Gwangju, as every map address made before Seoul;
- * without `city`, a region of Seoul (`seoulRegions`) opens Seoul. */
-export function cityOf(search, seoulRegions = []) {
-  const address = new URLSearchParams(search), asked = address.get('city');
-  if (!asked && seoulRegions.includes(address.get('region'))) return cities[1];
-  return cities.find(city => city.id === asked) ?? cities[0];
-}
+/** Each city in the order of its key, named as geodata/cities.json names it, with the address that opens it in 3D. */
+export const cities = Object.entries(config.cities).map(([id, { title }]) => ({ id, name: title, query: { city: id, view: '3d' } }));
+
+/** The city the map opens for this address, as the map itself decides it (mapped/city.js). */
+export const cityOf = search => cities.find(city => city.id === cityFor(new URLSearchParams(search)).id);
 
 export const cityAddress = (city, base = '/game-map/') => base + 'index.html?' + new URLSearchParams(city.query);
 
