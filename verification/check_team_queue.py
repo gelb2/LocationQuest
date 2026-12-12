@@ -94,10 +94,13 @@ def check_team_queue():
             until(lambda: len(list((team / "queue").iterdir())) == len(waiting) + 1, f"{name} took no place")
         os.kill(waiting[1].pid, signal.SIGKILL)
         waiting[1].wait(timeout=10)
+        # The coordinator asks last and goes first once the lock is free (its release only merges and deploys).
+        waiting.append(contender("coordinator"))
+        until(lambda: len(list((team / "queue").iterdir())) == len(waiting) + 1 - 1, "the coordinator took no place")
         (base / "go").touch()
-        for process in (holder, waiting[0], waiting[2], waiting[3]):
+        for process in (holder, waiting[0], waiting[2], waiting[3], waiting[4]):
             assert process.wait(timeout=60) == 0, process.stdout.read()
-        assert (base / "order").read_text().split() == ["holder", "first", "second", "third"], (base / "order").read_text()
+        assert (base / "order").read_text().split() == ["holder", "coordinator", "first", "second", "third"], (base / "order").read_text()
         assert not (team / "lock").exists() and not list((team / "queue").iterdir())
         for name in ("holding", "go", "order"):
             (base / name).unlink()
@@ -205,7 +208,7 @@ def check_team_queue():
         off = subprocess.run(["bash", str(main / ".agents/team/ship.sh"), "frames off", "body"], cwd=server,
                              env={**env, "LQ_FAKE_WEB": "75"}, capture_output=True, text=True, timeout=120)
         assert off.returncode == 0 and "frames-off" in off.stdout and len(list((team / "frames-pending").iterdir())) == 2, off.stdout
-    print("배포 순서: 잠금을 기다리던 요청 네 개가 요청한 순서대로 잠금을 받았고, 기다리다 죽은 요청은 건너뛰었습니다. "
+    print("배포 순서: 잠금을 기다리던 요청 네 개가 요청한 순서대로 잠금을 받았고, 기다리다 죽은 요청은 건너뛰었으며, 마지막에 줄을 선 조정자는 잠금이 풀리자 맨 먼저 받았습니다. "
           "두 배포가 요청 순간에 작업 폴더를 커밋한 뒤 순서대로 그 커밋만 develop에 넣었고, 그동안 작업 폴더에서 고친 파일은 그대로 남았습니다. "
           "시험한 트리가 develop에 들어간 트리와 같았고 배포 폴더·브랜치·대기 표·잠금은 남지 않았습니다. "
           "기다리다 강제로 죽은 배포가 남긴 폴더와 브랜치는 다음 배포가 지웠습니다. 프레임 측정을 미룬 배포(check:web 75)는 병합되고 "
