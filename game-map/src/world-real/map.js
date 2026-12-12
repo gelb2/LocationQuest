@@ -152,7 +152,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
 
-    const route = makeRouteLine(world.scene, data, world.roadAt);
+    const route = makeRouteLine(world.scene, world.travelAt);
     lifetime.defer(route.dispose);
     const beacon = makeBeacon(world.scene, world.roadAt);
     lifetime.defer(beacon.dispose);
@@ -272,6 +272,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         markers = makeMarkers(stage, places, select, renderer.domElement);
         active = undefined;
         close = undefined;
+        route.show();
         beacon.hide();
         cameras.moveTo([x, z]);
         relight();

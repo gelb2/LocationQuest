@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
 import { within } from '../mapped/stop-sites.js';
 import { frameOf } from '../mapped/frame.js';
+import { scenePoint } from '../mapped/live-places.js';
 import { assembleOldTown } from './old-town.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
@@ -17,20 +18,67 @@ const known = {
   // the middle one higher. Display values where the records give no size (TERRAIN-DATA-CANON 자료값과 표현값).
   '숭례문': { arch: [4.6, 6.4], board: '門禮崇', storeys: 2, south: true },
   '광화문': { arch: [4.4, 6.2], board: '門化光', storeys: 2, arches: 3, south: true },
+  '흥인지문': { arch: [4.2, 4.8], board: '興仁之門', squareBoard: true, storeys: 2, bays: [5, 2] },
   // 보신각 stands in a recorded square with no tiled-roof outline of its own: its size is the pavilion's, five bays by four.
   '보신각': { free: [7.8, 6.2], south: true },
 };
+const heunginjimunId = 'osm/way/320783808', heunginjimunName = '흥인지문';
+// The two faces of the gate's stone base on w320783808, between the side wings and beside the courtyard.
+const heunginjimunFoot = [
+  [127.0096372, 37.5712814], [127.0096933, 37.5710291], [127.00952763, 37.57100576],
+  [127.00947497, 37.57125855], [127.0096372, 37.5712814],
+];
+// w765957003 in the Seoul 2026-12-11 extract. The two runs keep the courtyard and the north entrance open.
+const ongseongOuter = [
+  [127.0097821, 37.5713605], [127.0098294, 37.5713490], [127.0098625, 37.5713383],
+  [127.0098974, 37.5713183], [127.0099254, 37.5712941], [127.0099576, 37.5712599],
+  [127.0099748, 37.5712288], [127.0099866, 37.5712008], [127.0099903, 37.5711749],
+  [127.0099912, 37.5711421], [127.0099893, 37.5711131], [127.0099876, 37.5711046],
+  [127.0099833, 37.5710896], [127.0099750, 37.5710741], [127.0099731, 37.5710718],
+  [127.0099614, 37.5710549], [127.0099424, 37.5710348], [127.0099019, 37.5710038],
+  [127.0098489, 37.5709755], [127.0097784, 37.5709563], [127.0097348, 37.5709552],
+  [127.0096852, 37.5709532],
+];
+const ongseongInner = [
+  [127.0097826, 37.5713015], [127.0098363, 37.5712846], [127.0098630, 37.5712686],
+  [127.0098832, 37.5712507], [127.0099054, 37.5712167], [127.0099187, 37.5711846],
+  [127.0099233, 37.5711620], [127.0099222, 37.5711416], [127.0099129, 37.5711114],
+  [127.0099018, 37.5710905], [127.0098806, 37.5710604], [127.0098613, 37.5710457],
+  [127.0098365, 37.5710318], [127.0098099, 37.5710219], [127.0097747, 37.5710157],
+  [127.0096972, 37.5710127], [127.0096933, 37.5710291],
+];
 const red = '#7b2f22', green = '#2c6a58', tile = '#3d4144', lime = '#aca89b', timber = '#5d2a1e', rock = ['#8d877c', '#9a9488', '#7f796f', '#a39c8e', '#87796a', '#928b7c', '#75706a'];
 const dull = { rough: .92 };
 
 const inside = (ring, x, z) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
 
+function heunginjimunPlan(manifest, ground, id, name) {
+  const project = ([lon, lat]) => scenePoint(manifest, lon, lat);
+  const { x, z, u, long, wide } = frameOf(heunginjimunFoot.map(project));
+  const floor = ground(x, z), out = [-u[1], u[0]], toRoad = out[0] > 0 ? out : out.map(value => -value);
+  const plan = { kind: '성문', name, id, point: [x, z], toRoad, floor, long: long - 1.3, wide: wide - 1.2, ...known[heunginjimunName] };
+  plan.ongseong = [ongseongOuter, ongseongInner].map(run => run.map(location => {
+    const point = project(location);
+    return [...within(plan, point), Math.min(-.6, ground(...point) - floor - .35)];
+  }));
+  return plan;
+}
+
 /** Every photographed gate, gate house and shrine of the fortress. z points out of its front. */
 export function hanokPlans(data, ground) {
   const { buildings } = data.structures, [west, north, east, south] = data.manifest.focus ?? data.manifest.bounds, middle = [(west + east) / 2, (north + south) / 2];
-  return shotsIn(data.manifest).filter(({ kind }) => ['성문', '누문', '사당', '누각'].includes(kind)).flatMap(({ kind, name, point: [x, z] }) => {
+  const shots = shotsIn(data.manifest);
+  const heunginjimun = buildings.find(item => item.sourceId === heunginjimunId && item.roof === 'hanok');
+  // Older landmark lists lack the shot, but the structures layer already holds the gate.
+  if (heunginjimun && !shots.some(shot => shot.kind === '성문' && shot.name.match(/([가-힣]+)\)?$/)?.[1] === heunginjimunName)) {
+    const [x, z] = scenePoint(data.manifest, 127.009584, 37.571143);
+    if (x > west && x < east && z > north && z < south) shots.push({ kind: '성문', name: heunginjimunName, point: [x, z] });
+  }
+  return shots.filter(({ kind }) => ['성문', '누문', '사당', '누각'].includes(kind)).flatMap(({ kind, name, point: [x, z] }) => {
+    const key = name.match(/([가-힣]+)\)?$/)?.[1], own = known[key];
+    if (kind === '성문' && key === heunginjimunName) return heunginjimun ? [heunginjimunPlan(data.manifest, ground, heunginjimun.id, name)] : [];
     const item = buildings.filter(({ roof }) => roof === 'hanok').map(one => [Math.hypot(one.point[0] - x, one.point[1] - z), one]).sort((a, b) => a[0] - b[0])[0];
-    const free = known[name.match(/([가-힣]+)\)?$/)?.[1]]?.free;
+    const free = own?.free;
     if (free && (!item || item[0] > 12)) {
       // The building recorded on its spot, if any, gives way to the model.
       const under = buildings.find(one => one.ring && inside(one.ring, x, z));
@@ -39,21 +87,25 @@ export function hanokPlans(data, ground) {
     if (!item || item[0] > 12) return [];
     const frame = frameOf(item[1].ring), out = [-frame.u[1], frame.u[0]], away = (frame.x - middle[0]) * out[0] + (frame.z - middle[1]) * out[1];
     // Gates look away from the fortress, the palace gate down its slope.
-    const down = ground(frame.x - out[0] * 12, frame.z - out[1] * 12) - ground(frame.x + out[0] * 12, frame.z + out[1] * 12), own = known[name.match(/([가-힣]+)\)?$/)[1]];
+    const down = ground(frame.x - out[0] * 12, frame.z - out[1] * 12) - ground(frame.x + out[0] * 12, frame.z + out[1] * 12);
     // Seoul's gates face south, as the palace and the city wall were laid out.
     const turn = own?.south ? (out[1] < 0 ? -1 : 1) : (kind === '성문' ? away : down) < 0 ? -1 : 1;
-    return [{ kind, name, id: item[1].id, long: frame.long, wide: frame.wide, point: [frame.x, frame.z], toRoad: out.map(value => value * turn), floor: ground(frame.x, frame.z), ...known[name.match(/([가-힣]+)\)?$/)[1]] }];
+    return [{ kind, name, id: item[1].id, long: frame.long, wide: frame.wide, point: [frame.x, frame.z], toRoad: out.map(value => value * turn), floor: ground(frame.x, frame.z), ...own }];
   });
 }
 
 export function hanokPrints(sheet, plans) {
-  return plans.map(({ name, board }) => ({
-    board: board && sheet.add(300, 112, (ctx, width, height) => {
+  return plans.map(({ name, board, squareBoard }) => ({
+    board: board && sheet.add(squareBoard ? 160 : 300, squareBoard ? 160 : 112, (ctx, width, height) => {
       ctx.fillStyle = '#e7dfc9';
       ctx.fillRect(0, 0, width, height);
       ctx.fillStyle = '#15130f';
       ctx.fillRect(9, 9, width - 18, height - 18);
-      write(ctx, board.split('').join(' '), [20, 12, width - 40, height - 24], '#f3eedf', 700);
+      if (squareBoard) {
+        for (const [index, letter] of [...board].entries()) {
+          write(ctx, letter, [index < 2 ? 80 : 20, index % 2 ? 80 : 20, 60, 60], '#f3eedf', 700);
+        }
+      } else write(ctx, board.split('').join(' '), [20, 12, width - 40, height - 24], '#f3eedf', 700);
     }),
     // The stone panel beside the path names the place. Its small print is not legible.
     panel: sheet.add(260, 340, (ctx, width, height) => {
@@ -167,8 +219,57 @@ function stones(parts, at, [from, to], [low, high], { tall = .36, long = .62, co
   }
 }
 
+/** The curved stone wall and its crenellated outer parapet. */
+function buildOngseong(parts, [outer, inner], plain) {
+  const top = 4.2, parapetWidth = .65, parapetBase = .4, parapetTop = 1.05;
+  const ring = [...outer, ...inner.toReversed()];
+  const contour = ring.map(([x, z]) => new THREE.Vector2(x, z));
+  const deck = THREE.ShapeUtils.triangulateShape(contour, []).flatMap(face =>
+    face.toReversed().flatMap(index => [ring[index][0], top, ring[index][1]]));
+  parts.flat(deck, '#9a9282', dull);
+  for (const [index, [x, z, low]] of ring.entries()) {
+    const [endX, endZ, endLow] = ring[(index + 1) % ring.length];
+    const length = Math.hypot(endX - x, endZ - z);
+    const dx = (endX - x) / length, dz = (endZ - z) / length;
+    const at = (s, y, out = 0) => [x + s * dx + out * dz, y, z + s * dz - out * dx];
+    parts.skin([[at(0, top), at(length, top)], [at(0, low), at(length, endLow)]], '#817a6e', dull);
+    if (!plain) stones(parts, at, [0, length], [Math.min(low, endLow), top], { tall: .45, long: .9, seed: index });
+  }
+
+  // Offset the parapet inwards along the mapped edge, keeping its width through corners.
+  const normals = outer.slice(1).map(([x, z], index) => {
+    const [ax, az] = outer[index];
+    return new THREE.Vector2(az - z, x - ax).normalize();
+  });
+  const inset = outer.map(([x, z], index) => {
+    const before = normals[Math.max(0, index - 1)], after = normals[Math.min(index, normals.length - 1)];
+    const offset = before.clone().add(after).normalize();
+    return offset.multiplyScalar(parapetWidth / offset.dot(after)).add(new THREE.Vector2(x, z));
+  });
+  for (let index = 1, run = 0; index < outer.length; index++) {
+    const [x, z] = outer[index - 1], [endX, endZ] = outer[index], length = Math.hypot(endX - x, endZ - z);
+    const edge = t => [x + (endX - x) * t, z + (endZ - z) * t];
+    const back = t => inset[index - 1].clone().lerp(inset[index], t).toArray();
+    const strip = (start, end, low, high, color) => {
+      const corners = [edge(start), edge(end), back(end), back(start)];
+      const at = y => corners.map(([px, pz]) => [px, y, pz]);
+      const [bottom, crest] = [at(top + low), at(top + high)];
+      const close = row => [...row, row[0]];
+      parts.skin([close(bottom), close(crest)], color, dull);
+      parts.skin([[crest[0], crest[1]], [crest[3], crest[2]]], color, dull);
+    };
+    strip(0, 1, -.02, parapetBase, '#625e55');
+    const pitch = 2.15, merlon = 1.42;
+    for (let start = Math.floor(run / pitch) * pitch; start < run + length; start += pitch) {
+      const from = Math.max(0, start - run), to = Math.min(length, start + merlon - run);
+      if (to > from) strip(from / length, to / length, parapetBase, parapetTop, '#706a5f');
+    }
+    run += length;
+  }
+}
+
 /** The stone body with its arched passage, the brick parapet and the doors. */
-function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1 }) {
+function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1 }, plain = false) {
   const half = open / 2, spring = tallest - half, top = Math.max(5.2, tallest + 1.5), l = long + 1.3, w = wide + 1.2, ring = half + .62;
   // Side arches (광화문's) are four fifths of the middle one and stand a pier's width from it.
   const openings = arches === 3 ? [[0, 1], [-(open + 3.2), .8], [open + 3.2, .8]] : [[0, 1]];
@@ -178,6 +279,8 @@ function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1 }) {
     // The dark bed behind the stones, with the opening left free.
     const steps = 14, curve = Array.from({ length: steps + 1 }, (_, step) => { const angle = Math.PI * step / steps; return [Math.cos(angle) * half, spring + Math.sin(angle) * half]; });
     parts.skin([[[l, -2.5], ...curve.map(([x]) => [x * l / half, top]), [-l, -2.5]], [[half, -2.5], ...curve, [-half, -2.5]]].map(line => line.map(([x, y]) => at(x, y, 0))), '#6a6358', dull);
+    parts.skin([-2.5, top].map(y => [-w, w].map(z => [l * turn, y, z])), '#6a6358', dull);
+    if (plain) continue;
     stones(parts, at, [-l, l], [-1.2, top], { skip: (x, y) => inArch(x, y, ring + .1), seed: turn + 2 });
     // Wedge stones of each arch and the tall blocks it stands on.
     for (const [cx, size] of openings) for (let wedge = 0; wedge < 13; wedge++) {
@@ -204,7 +307,6 @@ function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1 }) {
     parts.box([l * 2 + .1, .09, .86], edge(0, top + 1.2, -.2), '#55585a', { soft: .03, rough: .9 }).box([l * 2, .10, .34], edge(0, top + 1.29, -.2), '#4a4d4f', { soft: .04, rough: .9 });
     // The two short sides.
     const flank = (x, y, out) => [(l + out) * turn, y, -x * turn];
-    parts.skin([[-2.5, top], [2.5, top]].map((_, at2) => [-w, w].map(z => [l * turn, at2 ? top : -2.5, z])), '#6a6358', dull);
     stones(parts, flank, [-w, w], [-1.2, top], { seed: 20 + turn });
   }
   // The vault, its floor and the terrace the pavilion stands on.
@@ -227,24 +329,31 @@ function banner(parts, x, y, z, way, hex, seed) {
   parts.skin([.02, .12].map(down => Array.from({ length: 7 }, (_, at) => [x + way * at * .2, y + 3.52 - down - at * at * .006, z + .012 + Math.sin(at * 1.1 + seed) * .03 * at])), '#a3321f', { rough: .9 });
 }
 
+function gatePavilion(parts, { long, wide, storeys, bays, squareBoard }, top, plain = false) {
+  if (plain) parts.box([2 * (long - .9), 2.5, 2 * (wide - .7)], [0, top + 1.25, 0], red, dull);
+  else frame(parts, long - .9, wide - .7, top, 2.5, bays ?? [3, wide > 5 ? 3 : 2]);
+  roof(parts, long + .7, wide + .8, top + 2.75, plain || storeys === 2);
+  if (storeys !== 2) return [top + 2.18, wide - .5];
+
+  if (squareBoard) {
+    // The outer plaque hangs under the lower eaves; the upper storey has wooden shutters.
+    parts.box([1.2, 1.2, .13], [0, top + 2.1, wide - .55], timber);
+    parts.box([(long - 2.02) * 2, 2.4, (wide - 1.82) * 2], [0, top + 4.5, 0], '#683127', dull);
+  }
+  if (!plain) frame(parts, long - 1.8, wide - 1.6, top + 3.3, 2.4, bays ?? [3, 2]);
+  parts.box([(long - 1.6) * 2, 1.1, (wide - 1.4) * 2], [0, top + 3.1, 0], red, { soft: .02, rough: .7 });
+  roof(parts, long + .2, wide + .3, top + 5.8, plain);
+  return squareBoard ? [top + 2.1, wide - .48] : [top + 5.2, wide - 1.4];
+}
+
 function building(plan, slopes) {
   const [slope] = slopes, parts = new Parts(), { kind, long, wide } = plan;
   let boardAt;
   if (kind === '성문') {
     const top = gateBody(parts, plan);
-    frame(parts, long - .9, wide - .7, top, 2.5, [3, plan.wide > 5 ? 3 : 2]);
-    if (plan.storeys === 2) {
-      // A two-storey gate (숭례문, 광화문): eaves over the lower floor, the upper floor set in from them under the main roof.
-      roof(parts, long + .7, wide + .8, top + 2.75, true);
-      frame(parts, long - 1.8, wide - 1.6, top + 3.3, 2.4, [3, 2]);
-      parts.box([(long - 1.6) * 2, 1.1, (wide - 1.4) * 2], [0, top + 3.1, 0], '#7b2f22', { soft: .02, rough: .7 });
-      roof(parts, long + .2, wide + .3, top + 5.8);
-      boardAt = [top + 5.2, wide - 1.4];
-    } else {
-      roof(parts, long + .7, wide + .8, top + 2.75);
-      boardAt = [top + 2.18, wide - .5];
-    }
-    for (const [index, [x, z]] of [[-1, 1], [1, 1], [-1, -1], [1, -1]].entries()) banner(parts, x * (long + 1.2), top + .2, z * (wide + 1.0), x, ['#d8a52c', '#2d5f94', '#8d2f27', '#d8a52c'][index], index);
+    boardAt = gatePavilion(parts, plan, top);
+    if (plan.ongseong) buildOngseong(parts, plan.ongseong, false);
+    else for (const [index, [x, z]] of [[-1, 1], [1, 1], [-1, -1], [1, -1]].entries()) banner(parts, x * (long + 1.2), top + .2, z * (wide + 1.0), x, ['#d8a52c', '#2d5f94', '#8d2f27', '#d8a52c'][index], index);
   } else if (kind === '누문') {
     // Stone posts and red doors below, an open floor with a railing above.
     const l = long - 1.1, w = wide - 1.1, deck = 3.5;
@@ -322,8 +431,14 @@ function building(plan, slopes) {
 }
 
 /** The same building from far away. */
-function farBuilding({ kind, long, wide, arch }) {
+function farBuilding(plan) {
+  const { kind, long, wide, arch, ongseong } = plan;
   const parts = new Parts(), gate = kind === '성문', top = gate ? Math.max(5.2, arch[1] + 1.5) : kind === '누문' ? 3.5 : .4;
+  if (ongseong) {
+    gatePavilion(parts, plan, gateBody(parts, plan, true), true);
+    buildOngseong(parts, ongseong, true);
+    return parts.build();
+  }
   if (gate) parts.box([long * 2 + 2.6, top + 2.5, wide * 2 + 2.4], [0, top / 2 - 1.25, 0], rock[0], dull).box([long * 2 + 2.6, 1.2, wide * 2 + 2.1], [0, top + .6, 0], '#8b8780', dull).box([arch[0], arch[1], wide * 2 + 2.6], [0, arch[1] / 2, 0], '#3a342c', dull);
   else parts.box([long * 2, top + 1, wide * 2], [0, top / 2 - .5, 0], kind === '누문' ? red : '#a9a395', dull);
   parts.box([long * 2 - 2, 2.6, wide * 2 - 2], [0, top + 1.3, 0], kind === '사당' ? '#c7bda2' : '#5a2c20', dull);
@@ -339,7 +454,7 @@ export function assembleHanok(group, plans, ground, { sheet, prints, solid, boar
     const own = () => built ??= building(plan, slopes), { board, panel } = boards[index], range = [0, 170];
     crowd(group, () => own().parts.build(), solid, matrix, { range });
     crowd(group, () => farBuilding(plan), solid, matrix, { range: [170, 3000] });
-    crowd(group, () => sheet.quads([...own().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...own().boardAt], run: [1, 0], size: [1.9, .71], box: board }] : [])]), prints, matrix, { range, cast: false });
+    crowd(group, () => sheet.quads([...own().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...own().boardAt], run: [1, 0], size: plan.squareBoard ? [1.2, 1.2] : [1.9, .71], box: board }] : [])]), prints, matrix, { range, cast: false });
   });
 }
 

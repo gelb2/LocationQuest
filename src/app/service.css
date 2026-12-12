@@ -52,6 +52,7 @@ body:has(.s-site) { background: #0e1416; }
 .s-rows .line-icon { color: var(--s-dim); }
 .s-stops { margin: 0 0 32px; padding: 0; list-style: none; border-block-start: 1px solid var(--s-line); }
 .s-stops li { display: flex; gap: 16px; padding: 14px 4px; border-block-end: 1px solid var(--s-line); }
+.s-num { flex: none; width: 2ch; font: 600 1.0625rem/1.5 "Barlow Condensed", "Noto Sans KR", sans-serif; color: var(--s-accent); }
 .s-back { margin: 0 0 24px; }
 .s-back a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--s-dim); text-decoration: none; }
 .s-links { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 40px; }
