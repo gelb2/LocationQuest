@@ -65,7 +65,10 @@ export function makeDetailRange(world) {
   /** Takes in the small parts under `root`, a step at a time. Parts built after the first frame join the same way. */
   function* addSteps(root) {
     const found = [], joined = [];
-    root.traverse(mesh => { if (mesh.isMesh && detailNames.has(mesh.name)) found.push(mesh); });
+    root.traverse(mesh => {
+      // Bongeunsa's deferred models share their material with full-size civic meshes.
+      if (mesh.isMesh && (detailNames.has(mesh.name) || (mesh.isInstancedMesh && mesh.name === 'Seoul civic buildings'))) found.push(mesh);
+    });
     for (const mesh of found) {
       if (mesh.isInstancedMesh) {
         crowds.push({ mesh, matrices: mesh.instanceMatrix.array.slice(), colors: mesh.instanceColor?.array.slice(), total: mesh.count });
