@@ -72,6 +72,10 @@ cd .. && npm run check:map && node verification/audit-map-features.mjs <구역> 
 - 통과: 세 검사가 모두 통과한다. 구역 검사는 구역과 둘레를 압축한 합이 상한 안인지, 하천이 둑보다 낮은지, 간판과 집에 사람 이름일 수 있는 이름이 없는지 본다. 제작 기록 검사는 둘레 매니페스트의 해시도 대조한다.
 - 통과: 다시 만든 경우 수집 목록, 추출본, 장면 파일이 저장소와 같다. 다르면 OSM 갱신, 원천 판 변경, 도구 변경 가운데 무엇인지 찾아 [제작 기록](../../../game-map/geodata/builds.json)과 [검사 기록](../../../evidence/verification.md)에 적는다.
 
+### 2-C. 서울 광고 자리(ads)
+
+서울 구역 목록이나 서울 조각이 바뀌면 저장소 루트에서 `node game-map/tools/ads/ground-sites.mjs`를 돌려 [지상 광고판 자리](../../../SKY-ADS-CANON.md#지상-광고판-자리) 파일을 다시 쓰고 `npm test --workspace game-map`의 광고 시험을 통과시킨다.
+
 ## 3. 2D·3D 검사
 
 ```sh
