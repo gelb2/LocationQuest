@@ -261,7 +261,9 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
     airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), farEnd: value(0), mirrors: value(false),
   }, { toneMapped: true });
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
-  let wet = false, plain = false, part = 2;
+  // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
+  const rawPass = pass('varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
+  let wet = false, plain = false, part = 2, raw = false;
   const quad = new FullScreenQuad(), size = new THREE.Vector2();
 
   function draw(material, target) {
@@ -310,6 +312,8 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
       f.glowAmount.value = own.glow;
     },
     reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
+    /** `false` shows the picture without air, mirrors, glow and grade. */
+    post(on) { raw = !on; },
     /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
     far(end) { filmPass.uniforms.farEnd.value = end; },
     render(scene, camera, seconds, target) {
@@ -317,6 +321,7 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
       camera.getWorldDirection(filmPass.uniforms.forward.value);
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);
+      if (raw) return draw(rawPass, null);
       camera.updateMatrixWorld();
       shared.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
       shared.eye.value.copy(camera.position);
@@ -336,7 +341,7 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
     dispose() {
       for (const target of [picture, air, mirror, glow]) target.dispose();
       picture.depthTexture.dispose();
-      for (const material of [airPass, mirrorPass, filmPass, shrink]) material.dispose();
+      for (const material of [airPass, mirrorPass, filmPass, shrink, rawPass]) material.dispose();
       quad.dispose();
     },
   };
