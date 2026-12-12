@@ -18,6 +18,7 @@ import { buildTileWorld } from './tile-world.js';
 import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { sceneLifetime } from '../webgl-resources.js';
+import { skyAdsEnabled } from '../ads/enabled.js';
 
 // Phones report three device pixels per CSS pixel. Two keep text and edges sharp at a cost the frame budget can still lower.
 const startRatio = 2;
@@ -136,6 +137,17 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     cameras.reset();
     if (tiles?.at) cameras.moveTo(tiles.at);
     resize();
+    // 서울 지도의 하늘 광고(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 로딩 중에 모형·그림·셰이더를 준비한다. 실패해도 지도는 연다.
+    let sky;
+    if (tiles && skyAdsEnabled(tiles.city, view)) {
+      try {
+        sky = await (await import('../ads/index.js')).prepareSkyAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, signal });
+        lifetime.defer(() => sky.dispose());
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        console.error(error);
+      }
+    }
     await firstFrame(renderer, world, cameras.camera);
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
@@ -160,6 +172,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       // Measuring tools read the triangles of each mesh and where the camera is from here.
       window.__scene = world.scene;
       window.__timings = () => world.timings?.();
+      window.__skyAds = sky;
       window.__view = () => ({ position: cameras.camera.position.toArray(), target: cameras.target.toArray(), zoom: cameras.camera.zoom, ...world.count?.() });
       labelSample();
       lifetime.defer(measure.destroy);
@@ -211,7 +224,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
       world.beforePicture(camera);
+      if (sky && !reduced) sky.update(now, camera, world.film.picture.depthTexture);
       world.film.render(world.scene, camera, now * .001, cameras.target);
+      sky?.measure(now, camera, world.film.picture.depthTexture);
       markers.draw(camera, active, near);
       measure?.after(now);
       dirty = reflectionUpdated;

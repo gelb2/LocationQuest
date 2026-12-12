@@ -9,6 +9,8 @@ description: LocationQuest의 보고서, 제안서, 고객 보고, 에이전트 
 
 먼저 [LocationQuest 글쓰기](../write-locationquest-text/SKILL.md)를 읽는다. 금지 표현과 검사는 그 스킬과 [바꿔 쓰기 표](../write-locationquest-text/references/banned-phrases.md)를 따른다. 이 스킬은 보고서와 제안서의 순서와 형식을 정한다. 견적서는 [write-locationquest-quote](../write-locationquest-quote/SKILL.md)를 함께 적용한다.
 
+[안전 연극·책임 회피 금지](../write-locationquest-text/SKILL.md#안전-연극책임-회피-금지)를 함께 따른다. 소프트웨어 공학상 지킬 것(백엔드·웹 취약점 방어, 시크릿 관리, 불필요한 외부 API·인프라 비용 예방) 외에 시키지 않은 확인 절차·면책·책임 회피 문장을 1%도 넣지 않는다.
+
 ## 첫머리
 
 첫 문장에 결론을 쓴다. 된 것과 안 된 것, 독자가 결정할 것, 독자가 할 일 가운데 이 보고에서 가장 중요한 것이다. 인사, 작업 경위, 이 보고가 무엇을 담는지에 대한 예고로 시작하지 않는다. 고객 보고는 제품에서 확인한 결과와 결정에 필요한 비용·시간·조건을 먼저 쓴다.

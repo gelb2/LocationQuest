@@ -9,6 +9,8 @@ description: LocationQuest 견적서·추가 개발 제안·청구 금액표를 
 
 먼저 [write-locationquest-text](../write-locationquest-text/SKILL.md)와 [write-locationquest-report](../write-locationquest-report/SKILL.md)를 적용한다. 이 스킬은 그 위에 견적서만의 규칙을 더한다. 바탕: Candidate의 `write-candidate-report`(독자가 결정할 내용을 앞에, 개발을 모르는 사람이 읽는 말, 작성자 태도·변호 문장 금지)와 Sass의 `sass-applications`(근거 없는 구체성·요구사항 되풀이·추상적 약속 금지, 확인한 문제와 구체적 방법만).
 
+[안전 연극·책임 회피 금지](../write-locationquest-text/SKILL.md#안전-연극책임-회피-금지)를 함께 따른다. 소프트웨어 공학상 지킬 것(백엔드·웹 취약점 방어, 시크릿 관리, 불필요한 외부 API·인프라 비용 예방) 외에 시키지 않은 확인 절차·면책·책임 회피 문장을 1%도 넣지 않는다.
+
 ## 규칙
 
 1. **금액은 항목마다 하나.** 범위, 최소·최대, "범위 안에서 확정" 같은 말을 쓰지 않는다. 보고서의 최소·예상·최대는 내부 산정이고 견적서에는 옮기지 않는다.
