@@ -1,7 +1,7 @@
 # 정본: [도시](../../../design/TERRAIN-DATA-CANON.md#도시)
 """The landmarks and park fixtures of Seoul's built regions, as rows of src/mapped/shots.json, into geodata/cities/seoul/landmarks.json.
 
-Usage: seoul_landmarks.py <seoul .osm.pbf> <namsan-places.geojson> --bbox W S E N
+Usage: seoul_landmarks.py <seoul .osm.pbf> <places.geojson> [places.geojson ...] --bbox W S E N
 Rows are [latitude, longitude, kind, name, thing]. The map builds a model for each where the kind or thing has one:
   - the named landmarks below, placed on the middle of their OpenStreetMap outline (way or relation id) or on a recorded point;
   - park fixtures that OpenStreetMap maps as points: fitness stations (운동기구), shelters (정자), playgrounds (생태놀이시설) and
@@ -37,6 +37,53 @@ LANDMARKS = [
     # HGIS's measured point for the marker at the south entrance (Insadong-gil 6).
     ("거리입구", "남인사마당", "박자혜 산파 터", [37.571347, 126.987464]),
     ("거리입구", "북인사마당", "일획을 긋다", "w1118577997"),
+    ("서울공공건물", "도산안창호기념관", None, "n368635852"),
+    ("동상", "도산 안창호 선생상", "입상", "n5761152203"),
+    # The grave's memorial stone, OpenStreetMap node 5761152204 (historic=memorial) in front of the mound.
+    ("묘소", "안창호와 이혜련 묘소", None, "n5761152204"),
+    ("서울공공건물", "국립중앙도서관 본관", None, "n5735953082"),
+    ("서울공공건물", "서초문화예술회관", None, "w175353456"),
+    ("서울공공건물", "한전아트센터", None, "n13805209954"),
+    # 동대문: 흥인지문 (the gate w320783808, its 옹성 w765957003) and 동대문디자인플라자 (relation 10647068).
+    ("성문", "흥인지문", "2층 옹성", "w320783808"),
+    ("디디피", "동대문디자인플라자", None, "r10647068"),
+    # Each market block needs a point in the tile that owns its GIS outline.
+    ("서울공공건물", "평화시장", None, "w759409643"),
+    ("서울공공건물", "평화시장", None, "w628936822"),
+    ("서울공공건물", "동대문종합시장", None, "w358098018"),
+    ("서울공공건물", "동대문종합시장", None, [37.5708753, 127.0069405]),
+    ("서울공공건물", "광장시장", None, "w607083156"),
+    ("서울공공건물", "서울풍물시장", None, "w416556412"),
+    # The theatre shell is across the tile edge from the OSM entrance point.
+    ("서울공공건물", "드라마센터", None, [37.5588796, 126.9883155]),
+    ("서울공공건물", "삼일로창고극장", None, "n13805210289"),
+    ("서울공공건물", "소월아트홀", None, "w468973437"),
+    ("서울공공건물", "전태일기념관", None, "w355937418"),
+    ("서울공공건물", "충무아트센터", None, "w400847810"),
+    ("서울공공건물", "청계천박물관", None, "w487580779"),
+    ("서울공공건물", "아라리오뮤지엄 인 스페이스", None, "n4243951690"),
+    ("서울공공건물", "아르코예술극장", None, "w416291717"),
+    ("서울공공건물", "아르코미술관", None, "w750371348"),
+    ("서울공공건물", "대학로예술극장", None, "w357951927"),
+    # Hongdae: named outlines for the three buildings, a mapped table on Red Road.
+    ("홍대정문", "홍익대학교 정문(홍문관)", None, "w1441620363"),
+    ("서울공공건물", "KT&G 상상마당 홍대", None, "w299797614"),
+    ("서울공공건물", "마포평생학습관", None, "w298530917"),
+    # 홍대 조각의 장소 후보 가운데 자기 외곽이 있는 건물(공연장·극장 점은 건물 안이라 건물 그대로 둔다).
+    ("서울공공건물", "연세대학교 김대중도서관", None, "w932154816"),
+    ("서울공공건물", "마포중앙도서관", None, "w688833853"),
+    ("서울공공건물", "마포소금나루도서관", None, "w1546680609"),
+    ("서울공공건물", "탈영역우정국", None, "w755098280"),
+    ("홍대시설", "레드로드 광장 피크닉 탁자", None, "n6411666804"),
+    # The park continues north of the focus box, in the requested tiles. Point benches use the street layer.
+    ("홍대시설", "경의선숲길 돌 벤치", "w605263231", "w605263231"),
+    ("홍대시설", "경의선숲길 벤치", "w605263234", "w605263234"),
+    ("홍대시설", "경의선숲길 벤치", "w605263257", "w605263257"),
+    ("홍대시설", "경의선숲길 벤치", "w605263258", "w605263258"),
+    ("홍대시설", "경의선숲길 벤치", "w605263259", "w605263259"),
+    ("홍대시설", "경의선숲길 벤치", "w605263260", "w605263260"),
+    ("홍대시설", "경의선숲길 벤치", "w605545319", "w605545319"),
+    ("홍대시설", "경의선숲길 자전거 거치대", "w605545321", "w605545321"),
 ]
 FIXTURES = {("leisure", "fitness_station"): "운동기구", ("amenity", "shelter"): "정자", ("leisure", "playground"): "생태놀이시설", ("amenity", "fountain"): "바닥분수"}
 
@@ -44,7 +91,7 @@ FIXTURES = {("leisure", "fitness_station"): "운동기구", ("amenity", "shelter
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pbf", type=Path)
-    parser.add_argument("places", type=Path)
+    parser.add_argument("places", type=Path, nargs="+")
     parser.add_argument("--bbox", nargs=4, type=float, required=True)
     args = parser.parse_args()
     west, south, east, north = args.bbox
@@ -84,7 +131,7 @@ def main():
         if at and south < at[0] < north and west < at[1] < east:
             rows.append([round(at[0], 6), round(at[1], 6), kind, name, *([thing] if thing else [])])
     parks = [(item["geometry"]["coordinates"][1], item["geometry"]["coordinates"][0], item["properties"]["name"])
-             for item in json.loads(args.places.read_text())["features"] if item["properties"]["kind"] == "park"]
+             for places in args.places for item in json.loads(places.read_text())["features"] if item["properties"]["kind"] == "park"]
     metres = lambda a, b: math.hypot((a[0] - b[0]) * 110940, (a[1] - b[1]) * 88200)
     kept = []
     for lat, lon, thing in sorted(fixtures):

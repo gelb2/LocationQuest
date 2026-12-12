@@ -2,7 +2,7 @@
 import { isDark } from '../mapped/day-time.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { groundSampler } from '../mapped/spatial.js';
-import { pixelCamera } from './camera.js';
+import { openingPlaces, pixelCamera } from './camera.js';
 import { drawLife } from './life.js';
 import { pixelMarkers } from './markers.js';
 import { pixelPointer } from './pointer.js';
@@ -14,13 +14,14 @@ const tick = 83;
 /** Screen pixels for one pixel of the picture. Always a whole number, so every pixel is the same square. */
 const unitFor = (width, ratio) => Math.max(ratio >= 2.6 ? 4 : ratio >= 1.5 ? 3 : 2, Math.ceil(width * ratio / 760));
 
-export async function makePixelScene(stage, data, select) {
+export async function makePixelScene(stage, data, select, { city, region }) {
   const canvas = document.createElement('canvas'), names = document.createElement('div'), ctx = canvas.getContext('2d', { alpha: false });
   canvas.className = 'real-pixel';
   canvas.setAttribute('aria-label', '2D 지형');
   if (!ctx) throw new Error('2D 지도를 열 수 없습니다.');
   names.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
-  const ground = groundSampler(data.elevation), viewport = pixelCamera(canvas, data.manifest.bounds, ground, data.manifest.focus), tiles = pixelTiles(data, () => { dirty = true; });
+  const priority = openingPlaces(city, region, data.places.landmarks);
+  const ground = groundSampler(data.elevation), viewport = pixelCamera(canvas, data.manifest.bounds, ground, data.manifest.focus, priority), tiles = pixelTiles(data, () => { dirty = true; });
   const markers = pixelMarkers(canvas, names, data.places.landmarks, select), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let route, active = null, dusk = false, dirty = true, last = -tick, scale = 1, before;
 

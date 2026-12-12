@@ -14,7 +14,9 @@ and links the 행정동 boundary file to admin/. Each file is written a line at 
 import argparse
 import csv
 import io
+from itertools import chain
 import json
+from math import floor
 from pathlib import Path
 import zipfile
 
@@ -401,7 +403,10 @@ def street(cache, spec, bbox):
     """Street fixtures of the city's own records, as collect_street gives them: a kind and a point (lon, lat)."""
     inside = lambda lon, lat: bbox[0] < lon < bbox[2] and bbox[1] < lat < bbox[3]
     point = lambda lon, lat: {"type": "Point", "coordinates": [round(lon, 7), round(lat, 7)]}
-    for kind, entry in spec.items():
+    for source, entry in spec.items():
+        if "grid" not in entry and not {"lon", "lat"} <= entry.keys():
+            continue  # Address-only and road-level inventories have no fixture coordinates.
+        kind = entry.get("kind", source)
         for index, row in enumerate(table(cache / entry["file"])):
             if entry.get("where") and row.get(entry["where"][0]) != entry["where"][1]:
                 continue
@@ -409,13 +414,69 @@ def street(cache, spec, bbox):
                 if "grid" in entry:
                     lon, lat = from_grid(float(row[entry["grid"][0]]), float(row[entry["grid"][1]]))
                 else:
-                    lon, lat = float(row[entry["lon"]]), float(row[entry["lat"]])
+                    lon, lat = float(row.get(entry["lon"])), float(row.get(entry["lat"]))
             except (TypeError, ValueError):
                 continue
             if not inside(lon, lat):
                 continue
             properties = {"kind": kind, **{name: row[key].strip() for key, name in entry.get("keep", {}).items() if row.get(key, "").strip()}}
-            yield {"type": "Feature", "id": f"{kind}/{index}", "properties": properties, "geometry": point(lon, lat)}
+            yield {"type": "Feature", "id": f"{source}/{index}", "properties": properties, "geometry": point(lon, lat)}
+
+
+# OA-21696's code sheet defines 305 as 보안등. The other codes have no matching fixture model.
+SAFE_ROUTE_KINDS = {"305": "alley_lamp"}
+
+
+def safe_route_fixtures(cache, entry, bbox):
+    """Read the single WGS84 shapefile in Seoul's safe-route archive."""
+    for index, geometry, record in inner_shapes(cache / entry["file"], "", "EPSG:4326", bbox, encoding="euc-kr"):
+        kind = SAFE_ROUTE_KINDS.get(record["시설코드"])
+        if kind and geometry.geom_type == "Point":
+            yield {"type": "Feature", "id": f"safe_route/{index}", "properties": {"kind": kind}, "geometry": rounded(geometry)}
+
+
+def add_street_points(existing, additional):
+    """Keep all existing rows and discard new points within 2 m of any retained point."""
+    cells = {}
+    radius = 2
+
+    def location(feature):
+        x, y = to_grid(*feature["geometry"]["coordinates"])
+        return (x, y), (floor(x / radius), floor(y / radius))
+
+    for feature in existing:
+        if feature["geometry"]["type"] == "Point":
+            point, cell = location(feature)
+            cells.setdefault(cell, []).append(point)
+        yield feature
+
+    for feature in additional:
+        (x, y), (col, row) = location(feature)
+        if any((x - px) ** 2 + (y - py) ** 2 <= radius ** 2
+               for c in range(col - 1, col + 2) for r in range(row - 1, row + 2)
+               for px, py in cells.get((c, r), ())):
+            continue
+        cells.setdefault((col, row), []).append((x, y))
+        yield feature
+
+
+def street_features(cache, spec, bbox, found):
+    existing = chain(
+        street(cache, spec["street"], bbox), areas(cache, spec["areas"], bbox), hydrants(cache, spec["hydrants"], bbox),
+        walk_lamps(cache, spec["lamps"], bbox), (item for kind, item in found if kind == "street"),
+        lanes(cache, spec["lanes"], bbox), arrows(cache, spec["arrows"], bbox), words(cache, spec["words"], bbox),
+        osm_lines(cache, spec["osm"], bbox), signs(cache, spec["signs"], bbox),
+        footbridges(cache, spec["footbridges"], bbox) if "footbridges" in spec else (),
+    )
+    if "fixtures" not in spec:
+        return existing
+    fixtures = spec["fixtures"]
+    # Keep the existing district and safe-route points ahead of later supplementary CSVs.
+    return add_street_points(existing, chain(
+        street(cache, fixtures["csv"], bbox),
+        safe_route_fixtures(cache, fixtures["safe_routes"], bbox),
+        street(cache, fixtures.get("additional_csv", {}), bbox),
+    ))
 
 
 def main():
@@ -428,16 +489,11 @@ def main():
     spec, cache, raw = CITY["collect"], args.cache, args.raw
     raw.mkdir(parents=True, exist_ok=True)
     found = list(osm_points(cache, spec["osm"], args.bbox))
-    chain = __import__("itertools").chain
     outputs = {
         "buildings.ndjson.gz": lambda: buildings(cache / spec["buildings"], args.bbox),
         "shops.ndjson": lambda: collect_shops.rows(cache / spec["shops"]["file"], spec["shops"]["province"], "", args.bbox),
         "contours.ndjson.gz": lambda: contours(cache / spec["contours"]["file"], spec["contours"]["crs"], spec["contours"]["field"], args.bbox),
-        "street.ndjson.gz": lambda: chain(
-            street(cache, spec["street"], args.bbox), areas(cache, spec["areas"], args.bbox), hydrants(cache, spec["hydrants"], args.bbox),
-            walk_lamps(cache, spec["lamps"], args.bbox), (item for kind, item in found if kind == "street"),
-            lanes(cache, spec["lanes"], args.bbox), arrows(cache, spec["arrows"], args.bbox), words(cache, spec["words"], args.bbox), osm_lines(cache, spec["osm"], args.bbox),
-            signs(cache, spec["signs"], args.bbox), footbridges(cache, spec["footbridges"], args.bbox) if "footbridges" in spec else ()),
+        "street.ndjson.gz": lambda: street_features(cache, spec, args.bbox, found),
         "streams.ndjson.gz": lambda: streams(cache, spec["streams"], args.bbox),
         "trees.ndjson.gz": lambda: chain(trees(cache, spec["trees"], args.bbox), (item for kind, item in found if kind == "tree")),
         "bridges.ndjson.gz": lambda: bridges(cache, spec["bridges"], args.bbox),
