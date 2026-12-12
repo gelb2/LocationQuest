@@ -177,6 +177,22 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 1. 저장소의 조각을 `.json.gz`만 둔다. 광주시 전체 약 27MB다. `DecompressionStream`이 없는 브라우저(iOS 16.4 미만)는 지도를 열지 못한다.
 2. 그래도 넘으면 조각을 Vercel Blob 공개 저장소로 옮긴다. 읽기는 비밀값 없는 공개 주소로, 쓰기는 조정자의 게시 단계에서만 한다. 같은 이름·캐시 규칙을 쓰고, CSP가 있는 화면은 `connect-src`에 그 주소를 더한다.
 
+### 도시별 지도 자료
+
+2026-12-12 서울 남산 구역부터 지도가 도시 둘을 연다. 도시 식별자는 `gwangju`·`seoul`이고, 도시가 없거나 모르는 값이면 `gwangju`다. 도시별 격자·조각 번호·경로는 지도의 도시 설정 파일(`cities.json`, [지형 데이터 정본](design/TERRAIN-DATA-CANON.md))이 정하고, 웹은 이름과 경위도 상자만 [도시 설정](src/shared/city/)에 같은 값으로 둔다. [검사](verification/check-city-map.mjs)가 두 파일을 대조한다.
+
+- **주소.** 광주 파일의 주소·이름·해시는 그대로다. 서울 파일은 모두 `/game-map/cities/seoul/` 아래(조각 목록 `tiles/index.json`, 조각 레이어 `tiles/<조각>/<레이어>-<12자리>.json`, 구역 `data/<구역>/manifest.json`)에 있고, 지도 화면은 같은 `/game-map/index.html`에 `city=seoul`을 붙여 연다.
+- **헤더와 접근.** [응답 헤더](next.config.mjs)의 `/game-map/:path*` 규칙과 [프록시](src/proxy.ts)가 서울 파일에도 그대로 걸린다. 접근 쿠키가 없으면 401 `SITE_ACCESS_REQUIRED`, 있으면 광주 파일과 같은 보안 정책·권한 정책·`private, no-store`다. [지도 파일 검사](verification/check_map_bundle.py)가 서울 조각 목록·구역 목록을 광주 조각 목록과 비교한다. 서울 파일 때문에 새 API는 없다.
+- **장소의 도시.** 장소 표에 도시 열은 없다. 입구 좌표가 광주 상자 안이면 광주, 아니면 그 좌표를 담은 다른 도시다. 두 상자가 겹치는 서울 남동쪽(남한산성 일대)은 광주로 읽는다. 서울 동남부 구역을 만들 때 이 규칙을 시 경계 다각형으로 바꾼다. 지도 주소([지도 주소](src/entities/quest/game-map.ts))는 서울 좌표에 `city=seoul&view=3d&spot=…`(코스는 `at=…`)를 쓰고, 광주 좌표의 주소는 바뀌지 않는다.
+- **배포 크기.** Vercel의 빌드는 지도 빌드와 Next.js 빌드만 한다([Vercel 설정](vercel.json)). 지도 자료 검사(`npm run check:map`)는 병합 전 배포 스크립트의 빌드에서 돌기 때문에, 그 검사만 읽는 수집 추출본(`game-map/geodata/source`, 19MB)과 빌드에 쓰지 않는 기록·검사·운영 명령·지도 제작 도구 폴더는 올리지 않는다([제외 목록](.vercelignore)). 2026-12-12 올리는 양은 268.0MB·6,357개에서 245.0MB·6,005개로 줄었다.
+
+| 남산 구역 계산 | 조각 25개(4.8km 사방) | 근거 |
+| --- | --- | --- |
+| 조각 | 16.8MB / 24.6MB (조각당 672KB / 986KB) | [서울 전달 진단](records/SEOUL-DIAG-DELIVERY-20261207.md) 예상·최대 밀도 |
+| 구역과 둘레 | 5MB + 3.3MB | 광주 구역 상한 5MB, 둘레는 광주 평균 1MB × 3.3 |
+| 먼 땅 | 0 | 남산 단계는 먼 땅 없음(도시 설정 `far.spanM` 0) |
+| 합계 | 270.1MB / 277.9MB, 파일 약 6,200개 | 상한 300MB·15,000개 안. 남는 22MB면 최대 밀도로 조각 22개를 더 받는다 |
+
 ## 로컬 산출물 보관
 
 2026-12-05 사용자 지시로 HeavyMach 1·2와 MachDefense의 규칙(허브의 `tools/maintenance`와 작업 지침의 로컬 산출물 보관 절)을 LocationQuest 팀 배포 도구에 적용했다. 분류마다 이 맥에 1GB까지 둔다. 분류는 리포트·검증 자료(실행 로그, 캡처, 측정)와 빌드(`.next`, game-map/dist, `public/game-map`)이고 기준 폴더와 모든 작업 폴더를 합산한다.

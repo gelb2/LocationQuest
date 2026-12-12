@@ -46,7 +46,12 @@ def check_feature_missions(request, query, origin, cookie, fixture_id):
         assert int(query("SELECT count(*) FROM place_features WHERE kind = 'stop_number' AND status = 'location_matched'")) == stops
         assert sources("stop_number", "location_matched") == f"15067528 {NATIONAL},15120724 {CITY}"
         streams = int(query("SELECT count(DISTINCT place_id) FROM place_features WHERE kind = 'stream' AND status = 'second_source'"))
-        assert streams == bridges, (streams, bridges)
+        # A bridge whose two sources name no common stream within 15 m has none (장지교, registered with the 2026-12-07 courses).
+        unnamed = query("""SELECT string_agg(DISTINCT version.name, ',') FROM places place JOIN place_versions version ON version.place_version_id = place.current_public_version_id
+                           JOIN place_version_sources link ON link.place_version_id = place.current_public_version_id JOIN place_sources source USING (source_id)
+                           WHERE place.status IN ('active', 'paused') AND source.external_id ~ '^bridge/[0-9]+$'
+                             AND NOT EXISTS (SELECT 1 FROM bridge_streams stream WHERE stream.bridge_record = source.external_id)""")
+        assert streams == bridges - len(unnamed.split(",")) and unnamed == "장지교", (streams, bridges, unnamed)
         assert sources("stream", "second_source") == f"15120675 {BRIDGES},15120865 {RIVERS},osm {WATER}"
         # 오리교: the city's polygons give 우산천 and 경안천, OpenStreetMap only 우산천, so only 우산천 is kept.
         assert query("""SELECT string_agg(f.value, ',') FROM place_features f JOIN place_versions v ON v.place_id = f.place_id

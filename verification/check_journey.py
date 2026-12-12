@@ -16,7 +16,8 @@ def check_journey(request, query, fixture_id, area):
     status, intro, _ = call("GET", "/runs/" + run)
     assert status == 200 and area["program"]["name"] in intro and "참가하기" in intro and "미션 수락" not in intro
     assert call("GET", "/runs/" + fixture_id("morning"))[0] == 307  # a closed course still asks for a sign-in
-    assert "로그인하지 않고 바로 시작합니다." in call("GET", "/account")[1]
+    # A visitor's record page says a course starts without signing up (the words of 2026-12-07's sign-up screens).
+    assert "가입하지 않고도 코스에 참가할 수 있고" in call("GET", "/account")[1]
     assert json.loads(call("GET", "/api/me/next")[1])["label"] == "코스 보기"
     before = set(query("SELECT account_id FROM accounts").split())
     cookie = call("POST", "/api/programs/" + program + "/join")[2]
