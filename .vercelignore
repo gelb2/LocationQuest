@@ -13,6 +13,12 @@
 /research
 /sass
 /game-map/.terrain-cache
+# The build on Vercel is build:map and next build (vercel.json). The map data check and its source archives run before the merge, not there.
+/game-map/geodata/**/source
+/game-map/tools
+/records
+/verification
+/scripts
 **/__pycache__
 
 # 사용자 비밀키 보관 폴더: 배포 파일에 넣지 않는다

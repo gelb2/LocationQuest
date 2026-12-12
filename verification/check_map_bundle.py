@@ -64,6 +64,16 @@ def check_map_bundle(request, html):
             status, headers, _ = request("GET", base + layer["file"], raw=True)
             assert status == 200 and header(headers, "cache-control") == CACHE_CONTROL, f"{base}{layer['file']}: {status} {headers}"
         fixed.append(base + "manifest.json")
+    # Another city's files sit under cities/<city>/ with the same rules as Gwangju's: the same policy, the same answer without the
+    # access cookie (check-web), no cache. [도시별 지도 자료](../INFRASTRUCTURE-MIGRATION-CANON.md#도시별-지도-자료)
+    policy = lambda headers: (header(headers, "content-security-policy"), header(headers, "permissions-policy"), header(headers, "cache-control"))
+    _, gwangju, _ = request("GET", "/game-map/tiles/index.json", raw=True)
+    for city in sorted(PUBLIC.glob("cities/*/")):
+        listed = [city / "tiles/index.json", city / "tiles/areas.json", *sorted(city.glob("data/*/manifest.json"))]
+        for path in [path for path in listed if path.exists()]:
+            address = "/" + path.relative_to(PUBLIC.parent).as_posix()
+            status, headers, payload = request("GET", address, raw=True)
+            assert status == 200 and payload == path.read_bytes() and policy(headers) == policy(gwangju), f"{address}: {status} {policy(headers)}"
     # The far ground seen from above names its parts by content in far/ground.json.
     far = json.loads(PUBLIC.joinpath("far/ground.json").read_text())
     for part in ("heights", "picture", "boxes"):

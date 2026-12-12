@@ -86,7 +86,7 @@ def check_mcp_courses(request, query, origin, run_id):
         query(f"UPDATE mcp_grants SET scope = 'cms:draft' WHERE account_id = '{account}' AND scope = 'quest:read'")
         assert rpc(read, "tools/list")[0] == 401  # a scope this resource never grants: invalid_token
     finally:
-        query(f"""DELETE FROM mcp_tool_events WHERE client_id = '{client}';
+        query(f"""DELETE FROM ai_tool_calls WHERE client_id = '{client}'; DELETE FROM mcp_tool_events WHERE client_id = '{client}';
                   DELETE FROM mcp_tokens WHERE grant_id IN (SELECT grant_id FROM mcp_grants WHERE account_id = '{account}');
                   DELETE FROM mcp_grants WHERE account_id = '{account}'; DELETE FROM mcp_clients WHERE client_id = '{client}';
                   DELETE FROM program_participations WHERE account_id = '{account}'; DELETE FROM accounts WHERE account_id = '{account}';
