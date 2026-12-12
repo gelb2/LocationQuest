@@ -5,7 +5,7 @@
 사용자 지시(2026-12-05): DB·서버, 화면·기획·기능, 2D·3D 그래픽 세 세션이 병렬로 일하고 서로 충돌 없이 develop → main → 배포까지 절차대로 진행한다. 지금 실제 이용자는 없다. 사용자는 되묻기, 조기 중단, 남은 일 나열을 매우 싫어한다. 하나씩 고치지 말고 **원천 데이터로 여러 개를 한꺼번에 만들고 한 번에 검증·배포**한다.
 
 ## 작업 폴더
-- 본인 폴더만 수정한다: `<팀 상태 폴더>/wt/<server|product|graphics|cms>`. 브랜치는 `feat/<작업 폴더 이름>-N`이다. [배포 스크립트](ship.sh)는 작업 폴더 이름과 같은 `feat/<이름>-*` 브랜치만 받는다. 조정자가 기준 폴더에서 `LQ_TEAM_DIR=<팀 상태 폴더>/wt bash .agents/team/setup.sh`로 만든다(`LQ_TEAM_DIR`이 없으면 [준비 스크립트](setup.sh)는 `~/.locationquest-team`에 만든다). 팀 상태 폴더는 `LQ_TEAM_STATE`(없으면 `<git 공통 폴더>/team`)다.
+- 본인 폴더만 수정한다: `<팀 상태 폴더>/wt/<server|product|graphics|cms|ads>`. 브랜치는 `feat/<작업 폴더 이름>-N`이다. [배포 스크립트](ship.sh)는 작업 폴더 이름과 같은 `feat/<이름>-*` 브랜치만 받는다. 조정자가 기준 폴더에서 `LQ_TEAM_DIR=<팀 상태 폴더>/wt bash .agents/team/setup.sh`로 만든다(`LQ_TEAM_DIR`이 없으면 [준비 스크립트](setup.sh)는 `~/.locationquest-team`에 만든다). 팀 상태 폴더는 `LQ_TEAM_STATE`(없으면 `<git 공통 폴더>/team`)다.
 - 기준 폴더 LocationQuest의 원래 저장소 폴더와 다른 세션의 폴더는 읽기만 한다. 다른 저장소는 건드리지 않는다.
 - Bash 작업 위치는 매 호출마다 초기화되므로 명령마다 본인 폴더로 `cd`한다.
 
@@ -29,6 +29,7 @@
 | product | `src/app/**/page.tsx`, `layout.tsx`, `styles.css`, `src/features/*/ui`, `src/shared/ui`, `src/entities/**/*.tsx`, `db/places`, `design/UI-CANON.md`, 기획 정본 | `AUDIT-FOLLOWUP.md` |
 | graphics | `game-map/`, `public/places`, `design/`(UI-CANON 제외), `THREEJS-ART-PRODUCTION-CANON.md` | `evidence/verification.md` |
 | cms | `src/app/admin`, `src/app/api/admin`, `src/features/manage-*`, `src/features/operator-*`, `OPERATOR-SECURITY-CANON.md`, `SOURCE-PIPELINE-CANON.md`, 새로 만드는 CMS·파이프라인 문서와 코드. DB 변경은 `db/migrations`에 새 파일로 | `evidence/cms-record.md` |
+| ads | `research/billboard-ad-poc/`(배포 제외 시험 코드), `records/BILLBOARD-ADS-*.md`. 운영 코드(`src/`, `game-map/src/`)는 고치지 않고 바뀔 파일을 기록에 적는다 | `records/BILLBOARD-ADS-*.md` |
 - `PRD.md`는 본인 요구(LQ 행)만 고친다. 남의 영역이 꼭 필요하면 새 파일로 분리하거나, 최종 보고에 요청으로 적는다.
 - product는 읽기 전용 조회가 필요하면 `src/entities/quest/server/`에 **새 파일**로 추가할 수 있다. `verification/`에는 새 검사 파일만 추가하고 `check-web.py`에는 호출 한 줄만 넣는다.
 
@@ -37,7 +38,7 @@
 
 ## 확인 도구 (`.agents/team/tools`)
 먼저 환경을 정한다. 포트는 세션별로 고정이다.
-`export LQ_ROOT=<본인 폴더> LQ_PORT=<server 43910 | product 43920 | graphics 43930 | cms 43940> LQ_MAP_PORT=<43911 | 43921 | 43931 | 43941>`
+`export LQ_ROOT=<본인 폴더> LQ_PORT=<server 43910 | product 43920 | graphics 43930 | cms 43940 | ads 43950> LQ_MAP_PORT=<43911 | 43921 | 43931 | 43941 | 43951>`
 - 앱 전체: `npm run -s build` 뒤 `python3 .agents/team/tools/server.py`를 백그라운드로 실행(약 16초). 일회용 DB에 실제 코스가 등록된다. `play.mjs out.jpg`(촬영부터 보상), `admin.mjs out.jpg`(운영 화면), 새 흐름은 `app.mjs`의 `open()`을 써서 만든다.
 - 지도만: `npm run -s build:map` 뒤 `node .agents/team/tools/serve.mjs`를 백그라운드로 실행. `look.mjs out.jpg '[["위도,경도",[드래그x,y],확대횟수], …]'`(네 장), `stills.mjs out.jpg [접두어]`(장소 그림 27장 재생성, 약 4분), `phone.mjs`(휴대폰 조건 계측), `route.mjs out.jpg`.
 - 결과 이미지는 Read로 직접 본다. 끝나면 본인이 띄운 프로세스만 정리한다.

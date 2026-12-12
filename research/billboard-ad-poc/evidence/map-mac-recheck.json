@@ -1,0 +1,794 @@
+{
+ "observedAt": "2026-12-12T06:30:26.445Z",
+ "target": "mac",
+ "cpuThrottle": 4,
+ "spot": "37.398346,127.253888",
+ "rounds": 1,
+ "framesPerRun": 240,
+ "runs": [
+  {
+   "round": 0,
+   "count": 0,
+   "mode": "depth",
+   "placed": {
+    "placed": 0,
+    "loadMs": 0,
+    "distances": [],
+    "eyeDistances": [],
+    "textureBytes": 0
+   },
+   "view": {
+    "ms": 0,
+    "mode": "depth",
+    "results": []
+   },
+   "measured": {
+    "frames": 240,
+    "p50": 16.69999999999709,
+    "p95": 16.700000000000728,
+    "p99": 16.799999999999272,
+    "max": 16.80000000000291,
+    "viewChecks": 0,
+    "viewMsMedian": 0,
+    "viewMsMax": 0,
+    "render": {
+     "textures": 91,
+     "geometries": 480
+    },
+    "caption": "광고판 시험 · 근접 · 한낮 · 평면 반사 · 120프레임 · p95 16.7ms · 드로콜 208 · 삼각형 413043 · 텍스처 91",
+    "heapMB": 114.537002
+   }
+  },
+  {
+   "round": 0,
+   "count": 3,
+   "mode": "depth",
+   "placed": {
+    "placed": 3,
+    "loadMs": 76.20000004768372,
+    "distances": [
+     2.7,
+     2.9,
+     120.7
+    ],
+    "eyeDistances": [
+     8,
+     8,
+     125
+    ],
+    "textureBytes": 5111808
+   },
+   "view": {
+    "ms": 9.100000023841858,
+    "mode": "depth",
+    "idPass": [
+     195,
+     287
+    ],
+    "results": [
+     {
+      "slot": {
+       "index": 0,
+       "distance": 2.6998737316396966
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 113.65509760275312,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 1,
+       "distance": 2.86875923188916
+      },
+      "visiblePixels": 795,
+      "projectedShare": 0.014202941593157726,
+      "screenShare": 0.014205306888233718,
+      "creativeShare": 1,
+      "angleDegrees": 67.4792305507205,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 2,
+       "distance": 120.7350722463813
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0.0009740888540163972,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 10.238074892277757,
+      "passes": false
+     }
+    ]
+   },
+   "measured": {
+    "frames": 240,
+    "p50": 16.69999999999709,
+    "p95": 16.700000000000728,
+    "p99": 16.80000000000291,
+    "max": 16.80000000000291,
+    "viewChecks": 20,
+    "viewMsMedian": 0.8000000715255737,
+    "viewMsMax": 1.899999976158142,
+    "render": {
+     "textures": 94,
+     "geometries": 483
+    },
+    "caption": "광고판 시험 · 근접 · 한낮 · 평면 반사 · 120프레임 · p95 16.8ms · 드로콜 210 · 삼각형 413047 · 텍스처 94",
+    "heapMB": 89.946068
+   }
+  },
+  {
+   "round": 0,
+   "count": 10,
+   "mode": "depth",
+   "placed": {
+    "placed": 10,
+    "loadMs": 179,
+    "distances": [
+     2.7,
+     2.9,
+     120.7,
+     120.9,
+     127.3,
+     127.5,
+     128.2,
+     128.4,
+     139.9,
+     140
+    ],
+    "eyeDistances": [
+     8,
+     8,
+     125,
+     125.2,
+     135.8,
+     135.9,
+     136.6,
+     136.8,
+     148.3,
+     148.4
+    ],
+    "textureBytes": 17039360
+   },
+   "view": {
+    "ms": 3,
+    "mode": "depth",
+    "idPass": [
+     195,
+     287
+    ],
+    "results": [
+     {
+      "slot": {
+       "index": 0,
+       "distance": 2.699873731639681
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 113.65509760275312,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 1,
+       "distance": 2.868759231889144
+      },
+      "visiblePixels": 795,
+      "projectedShare": 0.014202941593157726,
+      "screenShare": 0.014205306888233718,
+      "creativeShare": 1,
+      "angleDegrees": 67.4792305507205,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 2,
+       "distance": 120.73507224638132
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0.0009740888540163972,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 10.238074892277757,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 3,
+       "distance": 120.90217697234299
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 169.77592180715374,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 4,
+       "distance": 127.31458054471008
+      },
+      "visiblePixels": 6,
+      "projectedShare": 0.00011887001474059078,
+      "screenShare": 0.00010720986330742428,
+      "creativeShare": 0.9019083874212318,
+      "angleDegrees": 19.560691189640004,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 5,
+       "distance": 127.47775986565674
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 160.46357975123317,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 6,
+       "distance": 128.18276871812495
+      },
+      "visiblePixels": 5,
+      "projectedShare": 0.00012257556125346708,
+      "screenShare": 0.0000893415527561869,
+      "creativeShare": 0.728869212121677,
+      "angleDegrees": 11.670542276029567,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 7,
+       "distance": 128.35187121203103
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 168.3440296929223,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 8,
+       "distance": 139.8886901835706
+      },
+      "visiblePixels": 4,
+      "projectedShare": 0.00009928385656655936,
+      "screenShare": 0.00007147324220494952,
+      "creativeShare": 0.7198878516270593,
+      "angleDegrees": 24.916936090612776,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 9,
+       "distance": 140.0461147005887
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 155.11103928810698,
+      "passes": false
+     }
+    ]
+   },
+   "measured": {
+    "frames": 240,
+    "p50": 16.69999999999709,
+    "p95": 16.700000000004366,
+    "p99": 16.80000000000291,
+    "max": 16.80000000000291,
+    "viewChecks": 20,
+    "viewMsMedian": 0.8999999761581421,
+    "viewMsMax": 1.5,
+    "render": {
+     "textures": 100,
+     "geometries": 489
+    },
+    "caption": "광고판 시험 · 근접 · 한낮 · 평면 반사 · 120프레임 · p95 16.7ms · 드로콜 222 · 삼각형 413071 · 텍스처 100",
+    "heapMB": 102.414357
+   }
+  },
+  {
+   "round": 0,
+   "count": 10,
+   "mode": "off",
+   "placed": {
+    "placed": 10,
+    "loadMs": 198.20000004768372,
+    "distances": [
+     2.7,
+     2.9,
+     120.7,
+     120.9,
+     127.3,
+     127.5,
+     128.2,
+     128.4,
+     139.9,
+     140
+    ],
+    "eyeDistances": [
+     8,
+     8,
+     125,
+     125.2,
+     135.8,
+     135.9,
+     136.6,
+     136.8,
+     148.3,
+     148.4
+    ],
+    "textureBytes": 17039360
+   },
+   "view": {
+    "ms": 3.799999952316284,
+    "mode": "depth",
+    "idPass": [
+     195,
+     287
+    ],
+    "results": [
+     {
+      "slot": {
+       "index": 0,
+       "distance": 2.699873731639681
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 113.65509760275312,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 1,
+       "distance": 2.868759231889144
+      },
+      "visiblePixels": 795,
+      "projectedShare": 0.014202941593157726,
+      "screenShare": 0.014205306888233718,
+      "creativeShare": 1,
+      "angleDegrees": 67.4792305507205,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 2,
+       "distance": 120.73507224638132
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0.0009740888540163972,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 10.238074892277757,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 3,
+       "distance": 120.90217697234299
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 169.77592180715374,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 4,
+       "distance": 127.31458054471008
+      },
+      "visiblePixels": 6,
+      "projectedShare": 0.00011887001474059078,
+      "screenShare": 0.00010720986330742428,
+      "creativeShare": 0.9019083874212318,
+      "angleDegrees": 19.560691189640004,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 5,
+       "distance": 127.47775986565674
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 160.46357975123317,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 6,
+       "distance": 128.18276871812495
+      },
+      "visiblePixels": 5,
+      "projectedShare": 0.00012257556125346708,
+      "screenShare": 0.0000893415527561869,
+      "creativeShare": 0.728869212121677,
+      "angleDegrees": 11.670542276029567,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 7,
+       "distance": 128.35187121203103
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 168.3440296929223,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 8,
+       "distance": 139.8886901835706
+      },
+      "visiblePixels": 4,
+      "projectedShare": 0.00009928385656655936,
+      "screenShare": 0.00007147324220494952,
+      "creativeShare": 0.7198878516270593,
+      "angleDegrees": 24.916936090612776,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 9,
+       "distance": 140.0461147005887
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 155.11103928810698,
+      "passes": false
+     }
+    ]
+   },
+   "measured": {
+    "frames": 240,
+    "p50": 16.69999999999709,
+    "p95": 16.700000000004366,
+    "p99": 16.80000000000291,
+    "max": 16.80000000000291,
+    "viewChecks": 0,
+    "viewMsMedian": 0,
+    "viewMsMax": 0,
+    "render": {
+     "textures": 100,
+     "geometries": 488
+    },
+    "caption": "광고판 시험 · 근접 · 한낮 · 평면 반사 · 120프레임 · p95 16.7ms · 드로콜 222 · 삼각형 413071 · 텍스처 100",
+    "heapMB": 100.382069
+   }
+  },
+  {
+   "round": 0,
+   "count": 10,
+   "mode": "scene",
+   "placed": {
+    "placed": 10,
+    "loadMs": 217.80000007152557,
+    "distances": [
+     2.7,
+     2.9,
+     120.7,
+     120.9,
+     127.3,
+     127.5,
+     128.2,
+     128.4,
+     139.9,
+     140
+    ],
+    "eyeDistances": [
+     8,
+     8,
+     125,
+     125.2,
+     135.8,
+     135.9,
+     136.6,
+     136.8,
+     148.3,
+     148.4
+    ],
+    "textureBytes": 17039360
+   },
+   "view": {
+    "ms": 32.5,
+    "mode": "scene",
+    "idPass": [
+     195,
+     287
+    ],
+    "results": [
+     {
+      "slot": {
+       "index": 0,
+       "distance": 2.699873731639681
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 113.65509760275312,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 1,
+       "distance": 2.868759231889144
+      },
+      "visiblePixels": 795,
+      "projectedShare": 0.014202941593157726,
+      "screenShare": 0.014205306888233718,
+      "creativeShare": 1,
+      "angleDegrees": 67.4792305507205,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 2,
+       "distance": 120.73507224638132
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0.0009740888540163972,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 10.238074892277757,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 3,
+       "distance": 120.90217697234299
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 169.77592180715374,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 4,
+       "distance": 127.31458054471008
+      },
+      "visiblePixels": 6,
+      "projectedShare": 0.00011887001474059078,
+      "screenShare": 0.00010720986330742428,
+      "creativeShare": 0.9019083874212318,
+      "angleDegrees": 19.560691189640004,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 5,
+       "distance": 127.47775986565674
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 160.46357975123317,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 6,
+       "distance": 128.18276871812495
+      },
+      "visiblePixels": 5,
+      "projectedShare": 0.00012257556125346708,
+      "screenShare": 0.0000893415527561869,
+      "creativeShare": 0.728869212121677,
+      "angleDegrees": 11.670542276029567,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 7,
+       "distance": 128.35187121203103
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 168.3440296929223,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 8,
+       "distance": 139.8886901835706
+      },
+      "visiblePixels": 4,
+      "projectedShare": 0.00009928385656655936,
+      "screenShare": 0.00007147324220494952,
+      "creativeShare": 0.7198878516270593,
+      "angleDegrees": 24.916936090612776,
+      "passes": false
+     },
+     {
+      "slot": {
+       "index": 9,
+       "distance": 140.0461147005887
+      },
+      "visiblePixels": 0,
+      "projectedShare": 0,
+      "screenShare": 0,
+      "creativeShare": 0,
+      "angleDegrees": 155.11103928810698,
+      "passes": false
+     }
+    ]
+   },
+   "measured": {
+    "frames": 240,
+    "p50": 16.69999999999709,
+    "p95": 16.700000000004366,
+    "p99": 16.80000000000291,
+    "max": 33.400000000001455,
+    "viewChecks": 20,
+    "viewMsMedian": 10.899999976158142,
+    "viewMsMax": 17.300000071525574,
+    "render": {
+     "textures": 100,
+     "geometries": 488
+    },
+    "caption": "광고판 시험 · 근접 · 한낮 · 평면 반사 · 120프레임 · p95 16.7ms · 드로콜 222 · 삼각형 413071 · 텍스처 100",
+    "heapMB": 70.282337
+   }
+  }
+ ],
+ "errors": [],
+ "chromePid": null,
+ "browser": "159.0.8154.58",
+ "readyMs": 3620,
+ "environment": {
+  "width": 390,
+  "height": 844,
+  "dpr": 3,
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
+ },
+ "faces": {
+  "loaded": 28,
+  "nearest": [
+   2.7,
+   2.8,
+   120.7,
+   120.9,
+   127.3,
+   127.5,
+   128.2,
+   128.3,
+   139.9,
+   140,
+   141.6,
+   141.8
+  ],
+  "view": {
+   "position": [
+    235.4108070820273,
+    45.537404800000004,
+    -349.2330131559753
+   ],
+   "target": [
+    226.54392999998646,
+    43.9874048,
+    -349.4709649999795
+   ],
+   "zoom": 1,
+   "tiles": 7,
+   "built": 1
+  }
+ },
+ "facing": {
+  "eye": {
+   "eye": [
+    223.19235885154083,
+    1.6,
+    -346.64055591656233
+   ],
+   "target": [
+    228.0102723069056,
+    1.18,
+    -351.71097637794355
+   ]
+  },
+  "camera": {
+   "position": [
+    223.19000000000005,
+    44.298904999999245,
+    -346.64
+   ],
+   "target": [
+    228.01000000000005,
+    43.60827999999919,
+    -351.71
+   ]
+  },
+  "placed": {
+   "placed": 2,
+   "loadMs": 89.70000004768372,
+   "distances": [
+    0,
+    0.2
+   ],
+   "eyeDistances": [
+    7,
+    7.2
+   ],
+   "textureBytes": 3407872
+  },
+  "view": {
+   "ms": 8.399999976158142,
+   "mode": "depth",
+   "idPass": [
+    195,
+    287
+   ],
+   "results": [
+    {
+     "slot": {
+      "index": 0,
+      "distance": 0.030562451682402597
+     },
+     "visiblePixels": 1727,
+     "projectedShare": 0.03946256809504453,
+     "screenShare": 0.030858572321986955,
+     "creativeShare": 0.781970708233304,
+     "angleDegrees": 3.095075363495572,
+     "passes": true
+    },
+    {
+     "slot": {
+      "index": 1,
+      "distance": 0.17450022434844947
+     },
+     "visiblePixels": 0,
+     "projectedShare": 0,
+     "screenShare": 0,
+     "creativeShare": 0,
+     "angleDegrees": 176.97888962642585,
+     "passes": false
+    }
+   ]
+  },
+  "gate": {
+   "checks": 10,
+   "impressions": [
+    {
+     "index": 0,
+     "atMs": 1008
+    }
+   ],
+   "passing": [
+    true,
+    false
+   ]
+  }
+ }
+}
