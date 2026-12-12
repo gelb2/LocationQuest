@@ -118,6 +118,7 @@ async function serviceAccount(accountId: string | undefined) {
     </li>)}</ul> : <p className="s-lede">아직 만든 코스가 없습니다. 연결한 AI 앱에 개인 코스를 만들어 달라고 하세요.</p>)}
     {ai && <AiConnections connections={ai.map(item => ({ id: item.id, client: item.client, scope: item.scope, since: day.format(new Date(item.createdAt)) }))} />}
     {accountId && <nav className="s-links" aria-label="내 정보">
+      <Link href="/places/report">장소 제보</Link>
       <Link href="/account/data">저장된 내 정보</Link>
       {roles.length > 0 && <Link href="/admin">운영 관리</Link>}
     </nav>}
