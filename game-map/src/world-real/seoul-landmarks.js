@@ -6,18 +6,33 @@ import { frameOf } from '../mapped/frame.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { crowd, dress } from './scenery.js';
+import { write } from './print-sheet.js';
 
 // Landmarks of Seoul's regions that have a model of their own: where they stand comes from geodata/cities/seoul/landmarks.json
-// (OpenStreetMap outlines and recorded points). Sizes are display values from photographs (TERRAIN-DATA-CANON 자료값과 표현값).
-export const kinds = ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석'];
+// (OpenStreetMap and published coordinates). See TERRAIN-DATA-CANON for sources and display sizes.
+export const kinds = ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구'];
 const red = '#7b2f22', green = '#2c6a58', tile = '#3d4144', granite = ['#b9b4a8', '#aea99d', '#c3beb2'], bronze = '#5c4a32', dull = { rough: .9 };
 // 남산 케이블카, OpenStreetMap way 61855801 (aerialway=cable_car): its lower and upper stations.
 const cable = [[126.9840462, 37.5565905], [126.9872924, 37.5523732]];
+// OSM w78503333 and w26658460: points along the street, ordered toward the entrance.
+const entranceRoads = {
+  '남대문시장 1번 출입구': [[126.9765574, 37.560026], [126.975967, 37.5599335]],
+  남인사마당: [[126.9871718, 37.5714413], [126.9874249, 37.571179]],
+  북인사마당: [[126.9834422, 37.575289], [126.9830871, 37.5754855]],
+};
+const entranceKind = kind => kind === '시장문' || kind === '거리입구';
+const gateFace = '#343939', stoneFace = '#aea69a';
 
 export function seoulPlans(data, ground) {
   const [ox, oz] = data.manifest.anchor, local = (lon, lat) => { const [e, n] = epsg5186(lon, lat); return [e - 210240 - ox, 551040 - n - oz]; };
   return shotsIn(data.manifest).filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
     const plan = { kind, name, thing, point: [x, z], floor: ground(x, z) };
+    if (entranceKind(kind)) {
+      const [[ax, az], [bx, bz]] = entranceRoads[name].map(([lon, lat]) => local(lon, lat));
+      const length = Math.hypot(bx - ax, bz - az), axis = [(bx - ax) / length, (bz - az) / length];
+      // The south marker stands beside the street and faces across it.
+      plan.axis = name === '남인사마당' ? [-axis[1], axis[0]] : axis;
+    }
     if (kind === '성당' || kind === '구역사') {
       // The cathedral stands on its recorded outline: its nave along the outline's long side, the tower at its lower end.
       const own = data.structures.buildings.filter(item => item.ring).map(item => [Math.hypot(item.point[0] - x, item.point[1] - z), item]).sort((a, b) => a[0] - b[0])[0]?.[1];
@@ -46,7 +61,7 @@ export function standsIn(plans, buildings) {
   const inside = (ring, x, z) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
   // A ring's nearest edge: an outline drawn over an underground hall (세종이야기 under 세종대왕상) ends a step from the statue.
   const edge = (ring, x, z) => Math.min(...ring.slice(1).map(([bx, bz], at) => { const [ax, az] = ring[at], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); }));
-  return plans.filter(({ kind }) => kind !== '케이블카').flatMap(({ point: [x, z] }) => buildings.filter(item => item.ring && (inside(item.ring, x, z) || edge(item.ring, x, z) < 3)).map(item => item.id));
+  return plans.filter(({ kind }) => kind !== '케이블카' && !entranceKind(kind)).flatMap(({ point: [x, z] }) => buildings.filter(item => item.ring && (inside(item.ring, x, z) || edge(item.ring, x, z) < 3)).map(item => item.id));
 }
 
 /** 남산 팔각정: eight red posts on a stone floor under an eight-sided tiled roof. */
@@ -171,6 +186,66 @@ function stele(parts) {
   for (let row = 0; row < 4; row++) parts.box([.1, 1.4, .025], [-.3 + row * .2, .45 + 1.25, .205], '#26282a', { rough: .5 });
 }
 
+function marketGate(parts) {
+  const frame = '#383d3d', trim = '#9c7950', metal = { rough: .56, metal: .48 };
+  for (const x of [-3.65, 3.65]) {
+    parts.box([.7, .22, .78], [x, .11, 0], '#77746f', { soft: .05 });
+    parts.box([.49, 4.6, .55], [x, 2.43, 0], frame, metal);
+    parts.box([.055, 4.2, .022], [x, 2.43, .279], trim, metal);
+  }
+  parts.box([8, .98, .66], [0, 4.71, 0], frame, { ...metal, soft: .06 });
+  parts.box([7.6, .66, .04], [0, 4.71, .34], gateFace);
+  for (const y of [4.29, 5.13]) parts.box([7.9, .055, .035], [0, y, .35], trim, metal);
+}
+
+function southMarker(parts) {
+  parts.box([.55, .51, .4], [0, .255, 0], '#878076', { ...dull, soft: .04 });
+  parts.box([.53, .13, .4], [0, .51, 0], stoneFace, { ...dull, soft: .022, turn: [.16, 0, 0] });
+}
+
+function northBrush(parts) {
+  const ink = '#242626', handle = '#332e2a', cast = { rough: .45, metal: .46 };
+  parts.bar([0, -.09, 0], [0, .13, 0], 3.5, '#a7a49a', { sides: 48, ...dull });
+  const stroke = new THREE.RingGeometry(2.74, 3.5, 56, 1, .55, Math.PI * 1.8).rotateX(-Math.PI / 2);
+  parts.add(stroke, [0, .134, 0], ink, { rough: .64 });
+  const tuft = new THREE.LatheGeometry([
+    new THREE.Vector2(.035, 0), new THREE.Vector2(.18, .24), new THREE.Vector2(.33, .65),
+    new THREE.Vector2(.38, 1.05), new THREE.Vector2(.29, 1.57), new THREE.Vector2(.18, 1.85),
+  ], 26);
+  const positions = tuft.attributes.position;
+  for (let i = 0; i < positions.count; i++) {
+    const bend = 1 - positions.getY(i) / 1.85;
+    positions.setX(i, positions.getX(i) + .76 * bend * bend);
+  }
+  tuft.computeVertexNormals();
+  parts.add(tuft, [2, .14, -.25], ink, cast);
+  parts.bar([2, 1.92, -.25], [1.6, 6.9, -.65], .18, handle, { ...cast, end: .15, sides: 18 });
+  parts.ball([.3, .2, .3], [1.6, 6.9, -.65], handle, cast);
+}
+
+export function seoulPrints(sheet, plans) {
+  const boxes = new Map();
+  for (const plan of plans) {
+    if (plan.kind === '시장문') {
+      const box = sheet.add(608, 52, (ctx, width, height) => {
+        ctx.fillStyle = gateFace;
+        ctx.fillRect(0, 0, width, height);
+        write(ctx, '남대문시장', [75, 2, 458, 45], '#f9efdb');
+        write(ctx, `${plan.thing} GATE`, [8, 6, 105, 39], '#fff1d3');
+      });
+      boxes.set(plan, { at: [0, 4.71, .362], size: [7.6, .65], box });
+    } else if (plan.thing === '박자혜 산파 터') {
+      const box = sheet.add(128, 64, (ctx, width, height) => {
+        ctx.fillStyle = stoneFace;
+        ctx.fillRect(0, 0, width, height);
+        write(ctx, plan.thing, [4, 3, 120, 56], '#282723');
+      });
+      boxes.set(plan, { at: [0, .577, .01], size: [.48, .24], box, flat: true });
+    }
+  }
+  return boxes;
+}
+
 /** Cars on the cable between the stations. */
 function cableCar(parts, [a, b], floor) {
   parts.bar(a.map((v, i) => v - [0, floor, 0][i]), b.map((v, i) => v - [0, floor, 0][i]), .04, '#2b2e30', { sides: 4 });
@@ -187,10 +262,10 @@ function cableCar(parts, [a, b], floor) {
   }
 }
 
-export function assembleSeoul(group, plans, ground, { solid }) {
+export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoulBoards }) {
   for (const plan of plans) {
     const [x, z] = plan.point, range = plan.kind === '케이블카' ? [0, 3000] : [0, 900];
-    // A model with an axis (the cathedral) turns its z along it.
+    // A model with an axis turns its local front (+z) along it.
     const matrix = [plan.axis ? new THREE.Matrix4().makeRotationY(Math.atan2(plan.axis[0], plan.axis[1])).setPosition(x, plan.floor, z) : new THREE.Matrix4().makeTranslation(x, plan.floor, z)];
     crowd(group, () => {
       const parts = new Parts();
@@ -201,9 +276,21 @@ export function assembleSeoul(group, plans, ground, { solid }) {
       else if (plan.kind === '조형물') spring(parts);
       else if (plan.kind === '비석') stele(parts);
       else if (plan.kind === '구역사') oldStation(parts, plan);
+      else if (plan.kind === '시장문') marketGate(parts);
+      else if (plan.thing === '박자혜 산파 터') southMarker(parts);
+      else if (plan.kind === '거리입구') northBrush(parts);
       else cableCar(parts, plan.ends.map(([ex, ey, ez]) => [ex - x, ey, ez - z]), plan.floor);
       return parts.build();
     }, solid, matrix, { range });
+    const board = seoulBoards?.get(plan);
+    if (board) {
+      const sign = () => {
+        const quad = sheet.quads([{ ...board, run: [1, 0] }]);
+        if (board.flat) quad.translate(0, -.577, 0).rotateX(.16).translate(0, .579, 0);
+        return quad;
+      };
+      crowd(group, sign, unlit, matrix, { range: [0, 180], cast: false });
+    }
   }
 }
 
@@ -212,8 +299,11 @@ const framing = {
   성당: { target: [0, 18, 0], shown: [[0, 45, 0], [-12, 10, 0], [12, 10, 0]], away: [70, 85, 100], up: [8, 14, 22] },
   구역사: { target: [0, 10, 0], shown: [[0, 26, 0], [-30, 8, 0], [30, 8, 0]], away: [70, 85, 100], up: [8, 12, 18] },
   케이블카: { target: [0, 20, 0], shown: [[0, 30, 0], [-60, 20, 0], [60, 20, 0]], away: [90, 110, 140], up: [15, 25, 40] },
+  시장문: { target: [0, 0, 2.6], shown: [[0, 0, 5.2], [-3.7, 0, 1], [3.7, 0, 1]], away: [11, 15, 19], up: [1.8, 2.6, 4] },
+  '박자혜 산파 터': { small: true, target: [0, 0, .38], shown: [[0, 0, .58], [-.25, 0, .3], [.25, 0, .3]], away: [2.3, 3.1, 4], up: [1.1, 1.5, 1.8] },
+  '일획을 긋다': { target: [0, 0, 3], shown: [[1.6, -.65, 7], [2.7, -.25, .2], [-3, 0, .14]], away: [11, 14, 17], up: [1.8, 2.6, 4] },
 };
-export const seoulSubjects = plans => plans.map(({ name, point, kind }) => ({
-  name, point, toRoad: [0, 1], reach: 40, sun: 30, ideal: kind === '동상' ? 26 : 22, wide: 60, target: [0, 4, 0], shown: [[0, 6, 0], [-5, 3, 0], [5, 3, 0]], away: [16, 19, 24], up: [2, 3, 5], narrow: 1.3,
-  ...framing[kind],
+export const seoulSubjects = plans => plans.map(({ name, point, kind, thing, axis }) => ({
+  name, point, toRoad: entranceKind(kind) ? axis : [0, 1], reach: 40, sun: 30, ideal: kind === '동상' ? 26 : 22, wide: 60, target: [0, 4, 0], shown: [[0, 6, 0], [-5, 3, 0], [5, 3, 0]], away: [16, 19, 24], up: [2, 3, 5], narrow: 1.3,
+  ...framing[kind === '거리입구' ? thing : kind],
 }));

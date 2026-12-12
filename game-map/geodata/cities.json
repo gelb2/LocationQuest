@@ -73,6 +73,7 @@
     "right_of_way": {"file": "seoul/seoul-open/OA-21134/536_UQ151_도시계획시설(도로)_202609.zip", "member": "UPIS_C_UQ151", "crs": "EPSG:5174", "keep": {"DGM_NM": "name"}}
    },
    "osm": "seoul/osm/seoul-261211.osm.pbf",
+   "footbridges": {"file": "seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv"},
    "lamps": {"file": "seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx", "lon": 2, "lat": 3},
    "hydrants": {"file": "seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx", "type": 1, "lat": 7, "lon": 8},
    "trees": {"file": "seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx", "lon": "좌표(경도)", "lat": "좌표(위도)", "species": "수종"},

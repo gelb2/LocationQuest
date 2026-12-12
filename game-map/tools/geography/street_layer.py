@@ -97,7 +97,34 @@ def street_middles(roads, carriageway, crossings):
             road["middles"] = middles
 
 
-def build_street(path, frame, elevation, water, river, mobility, squares=()):
+def footbridge_rows(features, frame, elevation, mobility, osm, official_bridges):
+    drawn = STRtree([Polygon(deck["ring"], deck["holes"]) for deck in mobility["bridges"]])
+    existing = STRtree([geometry for _, geometry, _ in official_bridges] + [
+        geometry for _, geometry, tags, _ in osm
+        if tags.get("highway") and tags.get("bridge", "no") not in ("no", "false")
+    ])
+    west, south, east, north = getattr(frame, "focus", frame.extent).bounds
+    for item in features:
+        geometry = shape(item["geometry"])
+        local = frame.to_local(geometry, "EPSG:4326")
+        # The recorded network can branch or leave gaps. Use its longest continuous line for the deck.
+        line = max(parts(local, "LineString"), key=lambda part: part.length).simplify(.1)
+        middle = line.interpolate(.5, normalized=True)
+        if not (west <= middle.x < east and south <= middle.y < north):
+            continue
+        # Allow for small offsets between the sources when comparing the whole group.
+        search = frame.to_local(geometry.buffer(.0003), "EPSG:4326")
+        if len(existing.query(search, predicate="intersects")) or len(drawn.query(local, predicate="intersects")):
+            continue
+        # Sample below the whole deck so a hillside does not bury either approach.
+        steps = math.ceil(line.length / 2)
+        ground = max(elevation.ground_at(point.x, point.y)
+                     for point in (line.interpolate(step / steps, normalized=True) for step in range(steps + 1)))
+        yield {"id": f"{SOURCE}/{item['id']}", "path": coordinates(line.coords),
+               "deckY": round(ground + 5.5, 2)}
+
+
+def build_street(path, frame, elevation, water, river, mobility, squares=(), *, osm=(), official_bridges=()):
     layer = {name: [] for name in (*AREAS.values(), *POINTS.values(), "fences")}
     decks = unary_union([shape({"type": "Polygon", "coordinates": [deck["ring"], *deck["holes"]]}).buffer(-.3)
                          for deck in mobility["bridges"]] + [water])
@@ -107,6 +134,11 @@ def build_street(path, frame, elevation, water, river, mobility, squares=()):
     surveyed = unary_union([Polygon(road["ring"]) for road in mobility["roads"] if road["source"] == "road_edges"])
     with gzip_open(path, "rt", encoding="utf-8") as stream:
         features = json.load(stream)["features"]
+    footbridges = [item for item in features if item["properties"]["kind"] == "footbridge"]
+    if footbridges:
+        rows = list(footbridge_rows(footbridges, frame, elevation, mobility, osm, official_bridges))
+        if rows:
+            layer["footbridges"] = rows
     # A city that records its roads' land (Seoul's 도시계획시설 도로) paves what the carriageways leave of it near a road as footway.
     # Land kept for a road that is not built, or that runs in a tunnel, lies away from every drawn road and stays as it is.
     drawn = [make_valid(Polygon(road["ring"], road["holes"])) for road in mobility["roads"] if road["role"] not in PATH_ROLES]
@@ -130,6 +162,8 @@ def build_street(path, frame, elevation, water, river, mobility, squares=()):
             layer["roadSurfaces"].append(feature)
     for item in features:
         kind, name = item["properties"]["kind"], item["properties"].get("name")
+        if kind == "footbridge":
+            continue
         geometry = frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326")
         if kind == "lane":
             for line in parts(on_paint(geometry.intersection(edge)), "LineString"):

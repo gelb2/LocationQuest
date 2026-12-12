@@ -19,7 +19,7 @@ from pathlib import Path
 import zipfile
 
 from pyproj import Transformer
-from shapely import make_valid
+from shapely import STRtree, from_wkt, line_merge, make_valid, union_all
 from shapely.geometry import box, mapping, shape
 from shapely.ops import transform
 
@@ -27,6 +27,7 @@ import collect_gis_buildings
 import collect_shops
 import ndjson
 from city import CITY, PROJECT
+from geometry import parts
 from tile_areas import ADMIN
 from zipped import zipped_reader
 
@@ -374,6 +375,28 @@ def bridges(cache, entry, bbox):
         yield {"type": "Feature", "id": f"bridge/{row}", "properties": {"name": record.get(entry["name"]) or None}, "geometry": rounded(geometry)}
 
 
+def footbridges(cache, entry, bbox):
+    """Group Seoul's pedestrian links by overlap of their 0.0002° buffers."""
+    area, links, ids = box(*bbox), [], []
+    with (cache / entry["file"]).open(encoding="cp949", newline="") as stream:
+        for row in csv.DictReader(stream):
+            if row["노드링크 유형"] != "LINK" or not row["링크 WKT"]:
+                continue
+            for line in parts(from_wkt(row["링크 WKT"]), "LineString"):
+                if line.length and area.intersects(line):
+                    links.append(line)
+                    ids.append(int(row["링크 ID"]))
+    index = STRtree(links)
+    groups = []
+    for outline in parts(union_all([line.buffer(.0002) for line in links]), "Polygon"):
+        members = sorted(index.query(outline, predicate="intersects"), key=ids.__getitem__)
+        merged = line_merge(union_all([links[i] for i in members]))
+        groups.append((ids[members[0]], merged))
+    for identity, geometry in sorted(groups, key=lambda group: group[0]):
+        yield {"type": "Feature", "id": f"footbridge/{identity}", "properties": {"kind": "footbridge"},
+               "geometry": rounded(geometry)}
+
+
 def street(cache, spec, bbox):
     """Street fixtures of the city's own records, as collect_street gives them: a kind and a point (lon, lat)."""
     inside = lambda lon, lat: bbox[0] < lon < bbox[2] and bbox[1] < lat < bbox[3]
@@ -413,7 +436,8 @@ def main():
         "street.ndjson.gz": lambda: chain(
             street(cache, spec["street"], args.bbox), areas(cache, spec["areas"], args.bbox), hydrants(cache, spec["hydrants"], args.bbox),
             walk_lamps(cache, spec["lamps"], args.bbox), (item for kind, item in found if kind == "street"),
-            lanes(cache, spec["lanes"], args.bbox), arrows(cache, spec["arrows"], args.bbox), words(cache, spec["words"], args.bbox), osm_lines(cache, spec["osm"], args.bbox), signs(cache, spec["signs"], args.bbox)),
+            lanes(cache, spec["lanes"], args.bbox), arrows(cache, spec["arrows"], args.bbox), words(cache, spec["words"], args.bbox), osm_lines(cache, spec["osm"], args.bbox),
+            signs(cache, spec["signs"], args.bbox), footbridges(cache, spec["footbridges"], args.bbox) if "footbridges" in spec else ()),
         "streams.ndjson.gz": lambda: streams(cache, spec["streams"], args.bbox),
         "trees.ndjson.gz": lambda: chain(trees(cache, spec["trees"], args.bbox), (item for kind, item in found if kind == "tree")),
         "bridges.ndjson.gz": lambda: bridges(cache, spec["bridges"], args.bbox),
