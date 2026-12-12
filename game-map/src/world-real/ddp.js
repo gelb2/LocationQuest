@@ -66,6 +66,7 @@ function capOf(points) {
   return { faces, perimeter };
 }
 
+const registerHeight = 29;
 const silver = new THREE.Color('#b4bac1'), concrete = new THREE.Color('#797b78'), turf = new THREE.Color('#658448');
 
 export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, ground, material) {
@@ -74,7 +75,9 @@ export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, g
   const offsets = insets(ring), cap = ring.map((point, i) => point.clone().add(offsets[i]));
   const { faces, perimeter } = capOf(cap);
   const position = [], color = [], finish = [], index = [];
-  const height = main.heightM;
+  // The building register (서울시 건축물대장 표제부, 을지로7가 143, 을지로 281) records 29 m over four storeys above ground;
+  // OpenStreetMap's relation says 20 m.
+  const height = Math.max(main.heightM, registerHeight);
   const lawn = (x, z) => {
     const across = x + 9 - (z - 96) * .34;
     return 1 - smoothstep(Math.hypot(across / 28, (z - 96) / 14), .78, 1.05);
