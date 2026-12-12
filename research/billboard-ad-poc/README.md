@@ -55,6 +55,12 @@ ln -s /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/node_modules node_module
 
    [하늘 매체 주입 코드](aerial-probe.js)는 띄우기 전에 화면 위쪽 띠의 시야를 깊이 판정으로 확인하고, 띠가 가려져 있으면 띄우지 않는다.
 
+5. DuskSortie 비행선(L 30)·수송기(C-130J) 모형과 비행 계산을 DuskSortie 저장소에서 읽기만 해서 불러와 남산 지도에 띄우고 광고판·플래카드를 단다. `DUSK_ROOT`가 DuskSortie 저장소다(기본값은 이 맥의 경로).
+
+   ```sh
+   LQ_PORT=43950 LQ_MAP_PORT=43951 node research/billboard-ad-poc/dusk-measure.mjs /tmp/lq-ads-dusk 4
+   ```
+
 [주입 코드](map-probe.js)는 지도 번들의 객체 생성자로 광고판을 만들고, 시야는 지도가 이미 그린 깊이 버퍼와 광고판을 견줘 보이는 픽셀을 센다. 지도는 GPU에 올린 버텍스 배열을 CPU에서 지우므로 레이캐스트로는 가림을 잴 수 없다.
 
 ## 소재와 추적

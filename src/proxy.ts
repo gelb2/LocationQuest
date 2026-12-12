@@ -35,8 +35,6 @@ const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|logi
 
 const publicEndpoints = new Set([
   '/access', '/api/access', '/api/health', '/favicon.ico', '/icon.svg', '/mcp', '/mcp/operator',
-  // The hourly Vercel cron calls it without the access cookie; the route checks CRON_SECRET itself.
-  '/api/jobs/evidence',
   '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
 ])
 const publicFiles = /^\/(?:_next\/static|\.well-known)\//u
@@ -45,6 +43,23 @@ const resource = /^\/(?:api|game-map|_next)(?:\/|$)|\.[^/]+$/u
 function noStore(response: NextResponse) {
   response.headers.set('Cache-Control', 'private, no-store')
   response.headers.set('Vercel-CDN-Cache-Control', 'private, no-store')
+  return response
+}
+
+// With the map store on (map-store.json), another city's map files come from Cloudflare R2. The proxy fetches them after the access
+// check, with the map's own headers (next.config.mjs): `next start` drops the config's headers on a rewrite to another origin. Vercel keeps
+// what it fetched, a file named by its content a year and a list or manifest a minute; the browser keeps nothing.
+// [Cloudflare R2 지도 저장소](../INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
+const mapStore = process.env.LQ_MAP_STORE ?? ''
+const storedMap = new RegExp(`^/game-map/cities/(?:${(process.env.LQ_MAP_CITIES ?? '').split(' ').filter(Boolean).join('|') || '(?!)'})/[\\w./-]+$`, 'u')
+const mapHeaders: Record<string, string> = JSON.parse(process.env.LQ_MAP_HEADERS ?? '{}')
+
+function fromMapStore(pathname: string) {
+  const response = NextResponse.rewrite(new URL(mapStore + pathname))
+  for (const [key, value] of Object.entries(mapHeaders)) response.headers.set(key, value)
+  response.headers.set('Cache-Control', 'private, no-store')
+  response.headers.set('x-vercel-enable-rewrite-caching', '1')
+  response.headers.set('Vercel-CDN-Cache-Control', /-[0-9a-f]{12}\.[a-z0-9.]+$/u.test(pathname) ? 'max-age=31536000, immutable' : 'max-age=60')
   return response
 }
 
@@ -77,6 +92,7 @@ export async function proxy(request: NextRequest) {
     return noStore(NextResponse.redirect(destination))
   }
 
+  if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(pathname)
   // Only in place of `/`.
   if (pathname.startsWith('/visitor/')) return noStore(new NextResponse(null, { status: 404 }))
   if (!rendered.test(pathname)) {

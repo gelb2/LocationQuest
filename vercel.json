@@ -4,11 +4,5 @@
   "buildCommand": "npm run build:map && next build",
   "regions": [
     "sin1"
-  ],
-  "crons": [
-    {
-      "path": "/api/jobs/evidence",
-      "schedule": "17 * * * *"
-    }
   ]
 }

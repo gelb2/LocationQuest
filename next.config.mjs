@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const schemaVersion = Math.max(...readdirSync('db/migrations').map(name => Number.parseInt(name, 10)).filter(Number.isFinite));
 
@@ -19,6 +19,21 @@ const mapPolicy = {
     "style-src 'self'", "font-src 'self'", "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
 };
 
+const everyPage = [
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), geolocation=(self), microphone=(), payment=()' },
+];
+const mapHeaders = [{ key: 'Permissions-Policy', value: 'camera=(), geolocation=(self), microphone=(), payment=()' }, mapPolicy];
+
+// Another city's map files come from the map store (Cloudflare R2) when map-store.json is enabled, or from LQ_MAP_ORIGIN for a local check.
+// The proxy fetches them (src/proxy.ts) with the headers below: `next start` drops this file's headers on a rewrite to another origin.
+// [Cloudflare R2 지도 저장소](INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
+const mapStore = JSON.parse(readFileSync('map-store.json', 'utf8'));
+const mapOrigin = (process.env.LQ_MAP_ORIGIN || (mapStore.enabled ? mapStore.origin : '')).replace(/\/$/, '');
+
 // Korean time, the same for every process of one build.
 process.env.LQ_BUILD ??= new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 16);
 
@@ -26,7 +41,8 @@ export default {
   poweredByHeader: false,
   // 앱은 원본 이미지 파일을 쓴다. Next.js 이미지 변환 경로에서 파생 이미지를 보내지 않는다.
   images: { unoptimized: true },
-  env: { LQ_SCHEMA_VERSION: String(schemaVersion), LQ_BUILD: process.env.LQ_BUILD },
+  env: { LQ_SCHEMA_VERSION: String(schemaVersion), LQ_BUILD: process.env.LQ_BUILD, LQ_MAP_STORE: mapOrigin, LQ_MAP_CITIES: mapStore.cities.join(' '),
+    LQ_MAP_HEADERS: JSON.stringify(Object.fromEntries([...everyPage, ...mapHeaders].map(({ key, value }) => [key, value]))) },
   // `/` for a visitor without a session is the page made ahead. The proxy decides and marks the request; before the file routes,
   // or app/page.tsx would answer. [방문자 첫 화면](INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)
   // `/game-map` is the map's own page, as Vercel's file serving answers it in production; `next start` has no folder index.
@@ -41,18 +57,12 @@ export default {
       // A later entry with the same key replaces an earlier one. Pages that load in the app keep the policy of the page that loaded first:
       // location is used along the whole way (home, course, mission), the camera only by a mission and the phone check, and every link
       // to those two loads the page anew. [참가자 화면의 카메라·위치](OPERATOR-SECURITY-CANON.md#참가자-화면의-카메라위치)
-      { source: '/:path*', headers: [
-        { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
-        { key: 'X-Content-Type-Options', value: 'nosniff' },
-        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        { key: 'Permissions-Policy', value: 'camera=(), geolocation=(self), microphone=(), payment=()' },
-      ] },
+      { source: '/:path*', headers: everyPage },
       ...['/quests/:path*', '/check'].map(source => ({ source, headers: [{ key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=()' }] })),
       // JSON, photos and redirects: nothing in them runs or frames.
       ...['/api/:path*', '/mcp', '/.well-known/:path*'].map(source => ({ source, headers: [apiPolicy] })),
       // The map is its own page and never takes photos.
-      { source: '/game-map/:path*', headers: [{ key: 'Permissions-Policy', value: 'camera=(), geolocation=(self), microphone=(), payment=()' }, mapPolicy] },
+      { source: '/game-map/:path*', headers: mapHeaders },
       { source: '/admin/:path*', headers: operatorHeaders },
       // An operator standing at the sign fills in the photo point from the phone, and photographs a place feature there for its field check.
       // Links here from other operator pages load the page anew to get this policy.

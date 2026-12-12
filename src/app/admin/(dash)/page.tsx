@@ -4,7 +4,7 @@ import Link from '@/shared/ui/Link'
 import { placeSkips } from '@/entities/quest/web.server'
 import { outdatedCourses } from '@/features/manage-quests/server/editions'
 import { switchState } from '@/features/manage-operations'
-import { jobRuns, lastCompletedRun, readOperationsSettings } from '@/features/manage-operations/web.server'
+import { jobRuns, readOperationsSettings } from '@/features/manage-operations/web.server'
 import { missingPlaces } from '@/features/manage-sources/web.server'
 import { memberFigures } from '@/features/manage-members/web.server'
 import { operatorFigures, operatorTasks } from '@/features/operator-tasks/web.server'
@@ -31,9 +31,9 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     roles.length ? memberFigures() : undefined,
   ])
   const watcher = roles.includes('super_admin') || roles.includes('quest_reviewer')
-  const [lastRun, switches, runs] = await Promise.all([watcher ? lastCompletedRun() : undefined,
-    roles.includes('super_admin') ? readOperationsSettings().then(switchState) : [], watcher ? jobRuns() : undefined])
-  const stale = watcher && (runs?.length ?? 0) > 0 && (!lastRun || Date.now() - lastRun.getTime() > 2 * 3_600_000)
+  const [switches, runs] = await Promise.all([roles.includes('super_admin') ? readOperationsSettings().then(switchState) : [], watcher ? jobRuns() : undefined])
+  // There is no schedule since 2026-12-12: the cleanup runs after photos and acceptances, so only a failed last run is a sign.
+  const stale = watcher && runs?.[0]?.status === 'failed'
   const tasks = await operatorTasks(roles, { skipped: skipped.length, missing: missing.length, outdated: outdated.length })
   const action = tasks[0] ?? (roles.includes('super_admin') ? { label: '계정·권한', href: '/admin/accounts' } : undefined)
   const waiting = tasks.reduce((sum, task) => sum + task.count, 0)
@@ -52,7 +52,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     {(await searchParams).password === 'set' && <p role="status" className="admin-notice">비밀번호를 정했습니다.</p>}
     {roles.includes('super_admin') && !serviceProvider() && <p role="status" className="admin-notice">처리방침과 위치 약관이 닫혀 있어 참가자에게 위치 이용 동의를 묻지 않습니다. 일반 공개 전에 법률 검토를 마치고 <Link href="/admin/system">운영 점검</Link>의 사업자 정보와 약관 공개를 채우세요.</p>}
     {switches.length > 0 && <p role="status" className="admin-alert">{'지금 ' + switches.join(' · ') + ' · '}<Link href="/admin/settings">설정</Link></p>}
-    {stale && <p role="status" className="admin-alert">매시 사진 검사가 2시간 넘게 끝까지 실행되지 않았습니다. <Link href="/admin/jobs">예약 작업</Link></p>}
+    {stale && <p role="status" className="admin-alert">마지막 보관 정리가 실패했습니다. <Link href="/admin/jobs">예약 작업</Link></p>}
     {(tasks.length > 0 || figures.length > 0) && <div className="admin-dashboard-columns">
       {tasks.length > 0 && <section className="admin-panel" aria-labelledby="tasks-title">
         <div className="admin-panel-heading">

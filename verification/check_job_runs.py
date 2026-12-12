@@ -1,6 +1,6 @@
-"""Scheduled job runs and inspection retries as OPERATOR-SECURITY-CANON.md#예약-작업-기록 describes them: every run of the hourly
-photo job is recorded with its counts, one run at a time, a run stopped midway is closed, and a photo reviewer sends a photo whose
-inspection used up its tries back to the queue once."""
+"""Cleanup runs and inspection retries as OPERATOR-SECURITY-CANON.md#예약-작업-기록 describes them: every cleanup run (after a photo's
+inspection, at most hourly; no scheduled job since 2026-12-12) is recorded with its counts, one run at a time, a run stopped midway is
+closed, and a photo reviewer sends a photo whose inspection used up its tries back to the queue once."""
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
@@ -9,14 +9,14 @@ import subprocess
 from check_runtime_roles import WORKER_ROLE
 
 ROOT = Path(__file__).resolve().parent.parent
-# What /api/jobs/evidence runs, with the photo worker's own database login.
+# The cleanup run, with the photo worker's own database login.
 RUN = """
 import pg from 'pg';
-import { runEvidenceJob } from './src/features/inspect-evidence/server/process-evidence.mjs';
+import { runCleanupJob } from './src/features/inspect-evidence/server/process-evidence.mjs';
 import { evidenceStore } from './src/shared/server/evidence-store.mjs';
 const pool = new pg.Pool({ connectionString: process.env.LOCATIONQUEST_EVIDENCE_DATABASE_URL, max: 4 });
 try {
-  console.log(JSON.stringify(await runEvidenceJob(pool, evidenceStore(), process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? null)));
+  console.log(JSON.stringify(await runCleanupJob(pool, evidenceStore(), process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? null)));
 } catch (error) {
   console.log(JSON.stringify({ error: error.code ?? error.name }));
 } finally {
@@ -35,22 +35,16 @@ def check_job_runs(request, query, origin, cookie, fixture_id, create_inspection
                                                   text=True, timeout=30))
 
     def last():
-        return query("""SELECT status, processed, failed, coalesce(error_code, '-'), coalesce(deployment, '-'), counts ? 'ready'
+        return query("""SELECT status, processed, failed, coalesce(error_code, '-'), coalesce(deployment, '-'), counts ? 'uploads'
                         FROM job_runs ORDER BY started_at DESC LIMIT 1""").split("|")
 
-    # A run records itself. Photos left by earlier checks may be tried again, so it may end partial.
-    assert run(VERCEL_GIT_COMMIT_SHA="0123456789abcdef")["run"]
-    status, _, _, error, deployment, counted = last()
-    assert status in ("succeeded", "partial") and error == "-" and deployment == "0123456789ab" and counted == "t", last()
-    # The storage cannot read the photo: the run ends partial and the photo is due again.
+    # A run records itself and inspects nothing: a queued photo stays as it was.
     _, receipt, job = create_inspection_fixture(query, "job runs photographer", photo="job runs photo")
-    assert run()["retry"] >= 1
-    status, _, failed, *_ = last()
-    assert status == "partial" and int(failed) >= 1, last()
-    assert query(f"SELECT state, attempt FROM evidence_jobs WHERE job_id = '{job}'") == "queued|1"
-    # Nothing due: the run ends succeeded with nothing failed.
-    run()
-    assert last()[0] == "succeeded" and last()[2] == "0", last()
+    queued = query(f"SELECT state, attempt FROM evidence_jobs WHERE job_id = '{job}'")
+    assert run(VERCEL_GIT_COMMIT_SHA="0123456789abcdef")["run"]
+    status, _, failed, error, deployment, counted = last()
+    assert status == "succeeded" and failed == "0" and error == "-" and deployment == "0123456789ab" and counted == "t", last()
+    assert query(f"SELECT state, attempt FROM evidence_jobs WHERE job_id = '{job}'") == queued
     # One run at a time: while another holds its lease, a run does nothing.
     holder = query("SELECT begin_job_run('evidence', 'holder', 60)")
     assert run() == {"skipped": True}
@@ -60,11 +54,11 @@ def check_job_runs(request, query, origin, cookie, fixture_id, create_inspection
     assert run()["run"]
     assert query(f"SELECT status, error_code, finished_at IS NOT NULL FROM job_runs WHERE run_id = '{holder}'") == "failed|lease_expired|t"
     # An error ends the run as failed with its code only.
-    query(f"REVOKE EXECUTE ON FUNCTION take_evidence_job() FROM {WORKER_ROLE}")
+    query(f"REVOKE EXECUTE ON FUNCTION abandoned_captures(integer) FROM {WORKER_ROLE}")
     try:
         assert run() == {"error": "42501"}
     finally:
-        query(f"GRANT EXECUTE ON FUNCTION take_evidence_job() TO {WORKER_ROLE}")
+        query(f"GRANT EXECUTE ON FUNCTION abandoned_captures(integer) TO {WORKER_ROLE}")
     assert last()[0] == "failed" and last()[3] == "42501", last()
     assert query("SELECT count(*) FROM job_runs WHERE status = 'running'") == "0"
 
@@ -112,5 +106,5 @@ def check_job_runs(request, query, origin, cookie, fixture_id, create_inspection
     finally:
         query(f"DELETE FROM account_roles WHERE account_id = '{player}' AND role IN ('quest_reviewer', 'super_admin')")
         query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))
-    print("예약 작업 기록: 실행마다 시작·끝·건수·배포 판본, 읽지 못한 사진의 일부 실패, 리스 중 두 번째 실행 건너뜀, 끝나지 않은 실행의 실패 처리, "
+    print("정리 실행 기록: 실행마다 시작·끝·건수·배포 판본, 대기 사진을 다시 검사하지 않음, 리스 중 두 번째 실행 건너뜀, 끝나지 않은 실행의 실패 처리, "
           "DB 오류 코드 기록을 확인했습니다. 재시도 한도를 넘긴 사진은 사진 심사자가 동시 2건 중 1건만 대기열로 되돌렸고 같은 키는 같은 결과였습니다.")

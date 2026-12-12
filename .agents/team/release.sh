@@ -12,16 +12,25 @@ if [ -f "$TEAM/hold-release" ]; then echo "RELEASE HELD by the coordinator: $(ca
 cd "$ROOT" || exit 1
 [ "$(git branch --show-current)" = develop ] && [ -z "$(git status --porcelain)" ] || { echo "develop must be clean"; git status --short | head -5; exit 1; }
 git fetch -q --prune
+# With the map store on (map-store.json), its cities' map files go to Cloudflare R2 before main moves and stay out of the Vercel upload.
+# [Cloudflare R2 지도 저장소](../../INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
+STORED=$([ -f map-store.json ] && node -e "const s = require('./map-store.json'); if (s.enabled) console.log(s.cities.map(c => '/game-map/public/cities/' + c).join(' '))")
+KEEP_OUT=(); for path in $STORED; do KEEP_OUT+=(--exclude="$path"); done
 # The CLI uploads every file .vercelignore leaves, whether git ignores it or not. A forgotten data folder once made that 5.5GB.
 # This lists the same files: an empty index makes every file untracked, and only .vercelignore and the CLI's own defaults exclude.
 LIMIT=${LQ_DEPLOY_LIMIT_MB:-300}; MAXFILES=${LQ_DEPLOY_LIMIT_FILES:-15000}
 SIZES=$(GIT_INDEX_FILE=$(mktemp -u) git ls-files -z --others --exclude-from=.vercelignore --exclude=node_modules --exclude=.git \
-  --exclude=.next --exclude=.vercel --exclude=.cache --exclude=.venv --exclude=__pycache__ --exclude=.DS_Store | xargs -0 stat -f '%z %N')
+  --exclude=.next --exclude=.vercel --exclude=.cache --exclude=.venv --exclude=__pycache__ --exclude=.DS_Store "${KEEP_OUT[@]}" | xargs -0 stat -f '%z %N')
 MB=$(echo "$SIZES" | awk '{ total += $1 } END { printf "%d", total / 1e6 }'); FILES=$(echo "$SIZES" | grep -c .)
 if [ "$MB" -gt "$LIMIT" ] || [ "$FILES" -gt "$MAXFILES" ]; then
   echo "DEPLOY STOPPED before main: the upload would be ${MB}MB in ${FILES} files, over ${LIMIT}MB or ${MAXFILES} files. Largest folders, to add to .vercelignore:"
   echo "$SIZES" | awk '{ n = split($2, part, "/"); key = n > 2 ? part[1] "/" part[2] : part[1]; size[key] += $1; count[key]++ } END { for (k in size) printf "%8.1fMB %6d files %s\n", size[k] / 1e6, count[k], k }' | sort -rn | head -5
   exit 1
+fi
+if [ -n "$STORED" ]; then
+  BUILT=$(mktemp)
+  npm run -s build:map > "$BUILT" 2>&1 || { echo "MAP STORE: the map build failed. main and production are unchanged."; tail -5 "$BUILT" | cut -c1-300; exit 1; }
+  node scripts/upload-map-store.mjs || { echo "MAP STORE UPLOAD FAILED: main and production are unchanged."; exit 1; }
 fi
 # Production runs main, so its database stands at main's last migration. The database goes first; old code keeps working on it.
 APPLIED=$(latest_migration origin/main); LATEST=$(latest_migration origin/develop)
@@ -56,5 +65,10 @@ if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'origin/main^{tree}')"
   git status --short | head -5; exit 1
 fi
 echo "upload ${MB}MB, ${FILES} files"
+if [ -n "$STORED" ]; then
+  # Only for the upload: the CLI reads .vercelignore, and the store's cities are not in it while the store is off.
+  IGNORED=$(mktemp); cp .vercelignore "$IGNORED"; at_exit "cp '$IGNORED' '$ROOT/.vercelignore'"
+  for path in $STORED; do echo "$path" >> .vercelignore; done
+fi
 OUT=$(vercel deploy --prod --yes 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
 echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version. See: vercel inspect <url> --logs"; exit 1; }
