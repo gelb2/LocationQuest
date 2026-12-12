@@ -1,0 +1,487 @@
+// 정본: [남산 정상 부위 · 정상 시설](../../../design/landmarks/NAMSAN-SUMMIT-CANON.md#정상-시설)
+import * as THREE from 'three';
+import { bakeVerticalAO, chiseled, lofted, seeded, turnedProfile } from './mesh-utils.js';
+
+const stone = '#bdb6a8', red = '#a83a2c', paint = ['#2f8a72', '#2b5f8e', '#b0372a'];
+const tile = '#4a4e51', channel = '#3a3d40', white = '#d6d2c6', iron = '#8c9094';
+const silver = '#c9ccce', glass = '#4d5c63', dark = '#1c1c1c';
+const rock = { rough: .9 }, metal = { metal: .6, rough: .3 }, lacquer = { rough: .6 };
+const series = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
+const tau = Math.PI * 2;
+// Write the repeated lock, flagstone and masonry faces straight into Parts.
+// This avoids allocating a BufferGeometry and six vertices per small face.
+const tint = new THREE.Color(), normal = new THREE.Vector3(), tangent = new THREE.Vector3();
+function quad(p, a, b, c, d, color, { rough = .62, metal = 0, glow = 0 } = {}) {
+  const start = p.position.length / 3;
+  normal.set(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
+  tangent.set(d[0]-a[0], d[1]-a[1], d[2]-a[2]);
+  normal.cross(tangent).normalize();
+  tint.set(color);
+  for (const point of [a, b, c, d]) {
+    p.position.push(...point);
+    p.normal.push(normal.x, normal.y, normal.z);
+    p.color.push(tint.r, tint.g, tint.b);
+    p.finish.push(rough, metal, glow);
+  }
+  p.index.push(start, start+1, start+2, start, start+2, start+3);
+}
+const box = (p, size, at, color, finish, yaw = 0) => p.box(size, at, color, { soft: .08, turn: [0, yaw, 0], ...finish });
+const pin = (p, a, b, r, color, finish) => p.add(lofted(new THREE.LineCurve3(new THREE.Vector3(...a), new THREE.Vector3(...b)), () => r, 1, 5), null, color, finish);
+
+// Stroke paths on the stone face use the same opaque batch as the rest of the structure.
+const letters = {
+  팔: ['11 61', '14 64', '21 24', '51 54', '80 85', '82 A2', '26 86 88 28 2A 8A'],
+  각: ['11 61 65', '80 86', '83 A3', '27 87 8A'],
+  정: ['11 61', '41 33 15', '33 65', '53 83', '80 86', '47 67 88 89 6A 4A 29 28 47'],
+  봉: ['20 24 84 80', '22 82', '54 56', '06 A6', '47 67 88 89 6A 4A 29 28 47'],
+  수: ['50 52 14', '52 94', '06 A6', '56 5A'],
+  대: ['11 51', '11 19 59', '70 7A', '75 95', '90 9A'],
+};
+function marker(p, name, x, y, z) {
+  const small = name === '팔각정', scale = small ? .49 : 1;
+  const front = z + (small ? .237 : .34);
+  if (small) {
+    p.add(chiseled(1.6, .9, .43, 8, { rough: .35 }), [x, y+.45, z], stone, rock);
+    box(p, [1.51, .64, .07], [x, y+.48, z+.19], dark, { rough: .42 });
+  } else p.add(chiseled(3.3, 1.25, .64, 8, { rough: .45 }), [x, y + .55, z], stone, { ...rock, glow: .24 });
+  name.split('').forEach((letter, i) => {
+    for (const path of letters[letter]) {
+      const pts = path.split(' ').map(code => [x + scale*((i-1)*.88 + (parseInt(code[0], 16)-5)*.068), y + (small ? .48 : .555) + (5-parseInt(code[1], 16))*(small ? .042 : .071)]);
+      for (let j = 1; j < pts.length; j++) {
+        const [a, b] = pts[j - 1], [c, d] = pts[j], angle = Math.atan2(d - b, c - a);
+        const stroke = small ? .022 : .038, u = Math.cos(angle)*stroke, v = Math.sin(angle)*stroke;
+        quad(p, [a-u+v, b-v-u, front], [c+u+v, d+v-u, front], [c+u-v, d+v+u, front], [a-u-v, b-v+u, front], small ? '#f4f4f2' : dark, { glow: small ? .68 : 0 });
+      }
+    }
+  });
+}
+
+function pavilion(p, markerY) {
+  const eighth = Math.PI / 8;
+  p.add(turnedProfile([[6.5, -1.4], [6.5, .12], [6.37, .2], [6.37, .7], [6.5, .76], [6.5, .86], [6.43, .9], [0, .9]], 8).rotateY(eighth), null, stone, rock);
+  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const h = (i + 1) * .225;
+    p.add(chiseled(4.6, h + .58, .51, i + 3, { rough: .32 }), [0, (h - .58) / 2, side * (7.39 - .4 * i)], stone, rock);
+  }
+  const post = turnedProfile([[.24, 0], [.24, .09], [.18, .16], [.18, 3.44], [.22, 3.5], [.22, 3.6]], 12);
+  for (const count of [8, 4]) for (let i = 0; i < count; i++) {
+    const a = tau * (i + .5) / count, r = count === 8 ? 5.2 : 2.6, x = r * Math.sin(a), z = r * Math.cos(a);
+    p.add(post, [x, .9, z], red, lacquer);
+    for (let j = 0; j < 5; j++) {
+      const length = .6 + .3 * j;
+      // Set the top crosspiece back under the hip, clear of both tiled slopes.
+      const inset = j === 4 && count === 8 ? .58 : 0;
+      box(p, [length, .26, .45], [x-inset*Math.sin(a), 4.63+j*.26, z-inset*Math.cos(a)], paint[j%3], lacquer, a + j * Math.PI / 2);
+    }
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = tau * i / 8, sin = Math.sin(a), cos = Math.cos(a);
+    const at = (x, y, z) => [cos*x + sin*z, y, cos*z - sin*x];
+    // A concave slope with a cubic sweep at either end of each eave, as on the hanok hips.
+    const half = 7.1 * Math.sin(eighth), run = 7.1 * Math.cos(eighth);
+    const roof = (s, t, h = 0) => at(half*s*(1-t), 5.2 + 3.4*(.38*t+.62*t*t) + .6*Math.abs(s)**3*(1-t)**2+h, run*(1-t));
+    const steps = series(8, j => j / 7), across = series(19, j => j / 9 - 1);
+    p.skin(steps.map(t => across.map(s => roof(s, t))), channel, rock);
+    p.skin([0, .32, .65, 1].map(t => across.filter((_, j) => j%2 === 0).map(s => roof(s, t, -.21))), paint[0], rock);
+    for (let j = 0; j < 3; j++) {
+      box(p, [4.13, .18, .34], at(0, 4.31+j*.18, 4.8), paint[2-j], lacquer, a);
+      p.skin([j, j+1].map(k => across.map(s => roof(s, 0, -.07*k))), paint[j], lacquer);
+    }
+    for (let j = 0; j < 18; j++) {
+      const s = j / 9 - 1, hip = j === 0;
+      p.skin([-1, 0, 1].map(edge => steps.map(t => roof(s + edge*(hip ? .064 : .038), t, edge ? .004 : hip ? .22 : .078))), tile, rock);
+      const mid = s + 1/18;
+      for (const [t, end, h, color] of [[.01, .32, -.29, paint[0]], [.04, .2, -.41, paint[2]]]) {
+        pin(p, roof(mid, t, h), roof(mid, end, h), .085, color, lacquer);
+        const [x, y, z] = roof(mid, t, h);
+        const disc = series(6, k => {
+          const u = .073*Math.cos(tau*k/6);
+          return [x+cos*u, y+.073*Math.sin(tau*k/6), z-sin*u];
+        });
+        p.flat(disc.slice(2).flatMap((b, k) => [...disc[0], ...disc[k+1], ...b]), white, lacquer);
+      }
+    }
+  }
+  p.add(turnedProfile([[.36, 0], [.38, .09], [.22, .18], [.32, .36], [.29, .52], [.15, .64], [.19, .71], [0, 1]], 16), [0, 8.6, 0], channel, rock);
+  marker(p, '팔각정', -4.22, markerY, 6.19);
+}
+
+function beacon(p, x) {
+  // Quarter ellipse above the straight body. The last 50 cm across close in a shallow dome.
+  const radius = y => .25 + .9*Math.sqrt(Math.max(0, 1-(Math.max(0, y-1.5)/1.26)**2));
+  const at = (a, y, inset = 0) => [x + Math.sin(a)*(radius(y)-inset), 1.4+y, Math.cos(a)*(radius(y)-inset)];
+  const levels = [...series(9, i => i*1.5/8), 1.7, 1.9, 2.1, 2.28, 2.46, 2.61, 2.71, 2.76];
+  const gap = y => Math.asin(.225/radius(y));
+  for (let j = 1; j < levels.length; j++) {
+    const lo = levels[j-1], hi = levels[j], middle = (lo+hi)/2;
+    const open = lo >= 1.5 && hi <= 2.1;
+    const n = Math.round((tau-(open ? 2*gap(middle) : 0))*radius(middle)/.45);
+    // The inset lining bridges the staggered seams without crossing the opening.
+    const lining = y => {
+      const a = gap(Math.min(y, 2.1));
+      return series(17, k => at(a+(tau-2*a)*k/16, y, .048));
+    };
+    p.skin([lining(lo), lining(hi)], '#5f5c57', rock);
+    if (!open) {
+      const lip = y => at(gap(Math.min(y, 2.1)), y, .048);
+      const other = y => [2*x-lip(y)[0], ...lip(y).slice(1)];
+      quad(p, other(lo), lip(lo), lip(hi), other(hi), '#5f5c57', rock);
+    }
+    const angle = (k, y) => open ? gap(y)+(tau-2*gap(y))*k/n : tau*(k+(j%2)*.5)/n;
+    for (let k = 0; k < n; k++) {
+      const edge = (y, margin) => {
+        const a = angle(k, y), b = angle(k+1, y), inset = margin ? 0 : .009;
+        return [at(a+margin, y, inset), at(b-margin, y, inset)];
+      };
+      quad(p, ...edge(lo, 0), ...edge(hi, 0).reverse(), '#a6a198', rock);
+      const pad = Math.min(.011, (hi-lo)*.1), seam = .011/radius(middle);
+      quad(p, ...edge(lo+pad, seam), ...edge(hi-pad, seam).reverse(), '#5f5c57', rock);
+    }
+    if (open) for (const side of [-1, 1]) {
+      const jamb = y => [x+side*.225, 1.4+y, .55];
+      quad(p, at(side*gap(lo), lo), at(side*gap(hi), hi), jamb(hi), jamb(lo), channel, rock);
+    }
+  }
+  for (const y of [1.5, 2.1]) quad(p, at(-gap(y), y), at(gap(y), y), [x+.225, 1.4+y, .55], [x-.225, 1.4+y, .55], channel, rock);
+  quad(p, [x-.225, 2.9, .55], [x+.225, 2.9, .55], [x+.225, 3.5, .55], [x-.225, 3.5, .55], dark, rock);
+  const cap = new THREE.LatheGeometry([[.42, 2.73], [.25, 2.76], [.16, 2.79], [0, 2.8]].map(([r,y]) => new THREE.Vector2(r,y)), 16);
+  p.add(bakeVerticalAO(cap, .88), [x, 1.4, 0], '#5f5c57', rock);
+}
+
+function beacons(p) {
+  const rand = seeded(16);
+  p.add(bakeVerticalAO(chiseled(16.9, 4.28, 6.8, 16, {rough: .28})), [0, -.86, 0], '#76716a', rock);
+  for (const side of [-1, 1]) for (const cross of [false, true]) {
+    const width = cross ? 6.9 : 17;
+    for (let j = -3; j < 3; j++) for (let start = -width/2; start < width/2-.05;) {
+      const w = Math.min(width/2-start, .57 + rand()*.6), mid = start+w/2;
+      const at = (u, v, d) => cross ? [side*(8.39+d), v, u] : [u, v, side*(3.34+d)];
+      const y = j*1.4/3;
+      const face = [[-.49, .09], [-.37, .015], [.36, .02], [.49, .13], [.47, .36], [.32, .45], [-.4, .44], [-.49, .32]]
+        .map(([u, v]) => at(mid+w*u, y+v+rand()*.018, .105+rand()*.012));
+      p.flat(face.flatMap((b, k) => [...at(mid, y+.24, .122), ...b, ...face[(k+1)%8]]), '#76716a', rock);
+      start += w;
+    }
+  }
+  // Recess the mortar bed below the uneven capstones and the rear wall.
+  const rubble = '#76716a', mortar = new THREE.Color(rubble).multiplyScalar(.53).getHex();
+  quad(p, [-8.5, 1.34, -3.45], [-8.5, 1.34, 3.45], [8.5, 1.34, 3.45], [8.5, 1.34, -3.45], mortar, rock);
+  box(p, [17, .94, .55], [0, 1.83, -3.15], mortar, rock);
+  for (const vertical of [false, true]) {
+    const samples = faces(.88, vertical ? .3 : .1, !vertical);
+    for (let row = 0; row < (vertical ? 3 : 9); row++) {
+      for (let left = -8.5; left < 8.49;) {
+        const w = Math.min(8.5-left, .66+rand()*.56);
+        const face = samples[Math.floor(rand()*samples.length)];
+        const shade = new THREE.Color(rubble).multiplyScalar(.75+rand()*.25).getHex();
+        const points = face.map(([a,b,c]) => {
+          const x = left+w*(.5+a/.91);
+          return vertical ? [x, 1.55+row*.3+b*.94, -2.93+c] : [x, 1.36+c, -3.45+(row+.5+b/.89)*6.9/9];
+        });
+        quad(p, ...points, shade, rock);
+        left += w;
+      }
+    }
+  }
+  for (let i = -2; i <= 2; i++) beacon(p, i*3.25);
+  for (let i = -4; i <= 4; i++) {
+    const x = i*2.2;
+    box(p, [.13, 1.2, .16], [x, .6, 3.61], white, rock);
+    if (i === 4) continue;
+    for (const y of [.12, .71, 1.12]) box(p, [2.2, .1, .13], [x+1.1, y, 3.61], white, rock);
+    for (let j = 0; j < 6; j++) {
+      const u = x+.19+j*.364;
+      pin(p, [u, .16, 3.61], [u, .7, 3.61], .032, white, rock);
+      const loop = series(9, k => [u+.166*Math.sin(k*tau/8), .915+.166*Math.cos(k*tau/8), 3.61]);
+      p.skin([loop, loop.map(([a, b, c]) => [u+(a-u)*.72, .915+(b-.915)*.72, c])], white, rock);
+    }
+  }
+  marker(p, '봉수대', -5, 0, 3.99);
+}
+
+function station(p, plan, ground) {
+  const { ring, length, low, point: [x, z], axis: [dx, dz], floor } = plan;
+  const wall = '#d9d8d2', roof = '#2f3436';
+  const shape = new THREE.Shape(ring.map(([u, v]) => new THREE.Vector2(u, -v)));
+  for (const [base, top, color] of [[-10, 4.2, wall], [11.4, 12.55, wall], [12.55, 12.77, roof]]) {
+    const slab = new THREE.ExtrudeGeometry(shape, { depth: top-base-.08, bevelSize: .08, bevelThickness: .04, bevelSegments: 1 }).rotateX(-Math.PI/2);
+    p.add(bakeVerticalAO(slab), [0, base+.04, 0], color, rock);
+  }
+  for (let i = 1; i < ring.length; i++) {
+    const [a, b] = ring[i-1], [c, d] = ring[i], w = Math.hypot(c-a, d-b), yaw = Math.atan2(b-d, c-a);
+    const spot = (t, y) => [a+(c-a)*t, y, b+(d-b)*t];
+    const open = Math.min(b, d) > 8;
+    // 표현값: GIS 외곽 위에 두 층의 콘크리트 벽과 띠창, 옥상 파라펫을 올린다.
+    const strip = (bottom, top, depth, color, finish = rock) =>
+      box(p, [w, top-bottom, depth], spot(.5, (bottom+top)/2), color, finish, yaw);
+    strip(12.72, 13.34, .26, wall);
+    strip(13.32, 13.4, .34, roof, metal);
+    strip(3.76, 3.98, .36, iron);
+    if (open) {
+      strip(10.99, 11.65, .78, wall);
+      strip(11.18, 11.32, .81, roof);
+      for (const t of [.045, .955]) box(p, [.8, 7.1, .76], spot(t, 7.72), wall, rock, yaw);
+      strip(3.95, 4.28, .52, roof);
+    } else {
+      const entrance = Math.max(b, d) < -9;
+      strip(4.15, 6.1, .49, wall);
+      strip(6.1, 7.87, .19, glass, { rough: .18, metal: .4 });
+      strip(7.87, 11.5, .49, wall);
+      strip(5.94, 6.1, .62, roof);
+      const bays = Math.ceil(w/3);
+      for (let j = 0; j <= bays; j++) box(p, [j && j < bays ? .09 : .48, 1.83, .41], spot(j/bays, 6.99), wall, rock, yaw);
+      if (entrance) {
+        box(p, [5.8, 3.4, .46], spot(.5, 1.76), glass, metal, yaw);
+        box(p, [7, .38, 3], [0, 3.68, -11.55], roof, metal, yaw);
+        for (const side of [-1, 1]) box(p, [.21, 3.6, .21], [side*3, 1.8, -12.6], iron, metal);
+      }
+    }
+  }
+  for (const z of [-5, -2]) {
+    box(p, [3.6, .59, 2.2], [-1, 13.06, z], iron, metal);
+    for (const x of [-1.86, -.14]) p.add(turnedProfile([[.74, 0], [.69, .09], [.59, .09], [.57, .02], [0, .02]], 12), [x, 13.35, z], roof, metal);
+  }
+  // Two recessed platforms, with the cables tangent to the tops of the sheaves.
+  box(p, [8.7, 7.16, .36], [0, 7.8, -5.4], roof, rock);
+  box(p, [1.81, .32, 15.9], [0, 4.36, 2.74], wall, rock);
+  const wheel = turnedProfile([[1.31, -.14], [1.46, -.14], [1.5, -.1], [1.46, 0], [1.5, .1], [1.46, .14], [1.31, .14], [1.31, -.14]], 24).rotateZ(Math.PI/2);
+  for (const side of [-1, 1]) {
+    const lane = side*2.35;
+    p.add(wheel, [lane, 9.34, 0], iron, metal);
+    pin(p, [lane-.61, 9.34, 0], [lane+.61, 9.34, 0], .23, silver, metal);
+    for (let i = 0; i < 8; i++) pin(p, [lane, 9.34, 0], [lane, 9.34+1.34*Math.cos(i*tau/8), 1.34*Math.sin(i*tau/8)], .08, iron, metal);
+    for (const x of [lane-.52, lane+.52]) box(p, [.18, 2.15, .38], [x, 10.36, 0], roof, metal);
+    box(p, [2.7, .12, 16], [lane, 4.28, 2.8], roof, metal);
+    for (const edge of [-1, 1]) {
+      const x = lane+edge*1.39;
+      box(p, [.12, .25, 16], [x, 4.43, 2.8], silver, metal);
+      for (let k = 0; k < 6; k++) pin(p, [x, 4.5, 10.5-k*3], [x, 5.55, 10.5-k*3], .052, iron, metal);
+      for (const y of [5, 5.55]) pin(p, [x, y, -4.5], [x, y, 10.5], .054, silver, metal);
+    }
+  }
+  const line = s => 10.8 + (low-10.8)*s/length;
+  const support = length*.32, base = ground(x+dx*support, z+dz*support)-floor-1;
+  const level = line(support);
+  const leg = (i, j, t) => [i*(2.4-1.5*t), base+(level-base)*t, support+j*(2.4-1.5*t)];
+  for (const i of [-1, 1]) for (const j of [-1, 1]) {
+    pin(p, leg(i, j, 0), leg(i, j, 1), .14, iron, metal);
+    for (let k = 0; k < 8; k++) {
+      const a = k/8, b = (k+1)/8;
+      pin(p, leg(i, j, a), leg(-i, j, b), .072, iron, metal);
+      pin(p, leg(i, j, a), leg(i, -j, b), .072, iron, metal);
+      if (i > 0) pin(p, leg(i, j, a), leg(-i, j, a), .065, iron, metal);
+    }
+  }
+  box(p, [7, .42, 1.9], [0, level-.21, support], iron, metal);
+  for (const side of [-1, 1]) {
+    const u = side*2.35;
+    pin(p, [u, 10.8, 0], [u, low, length], .05, roof, metal);
+    const s = side < 0 ? 23 : length-23, h = line(s);
+    box(p, [.34, .38, 1.9], [u, h-.13, s], roof, metal);
+    for (const dir of [-1, 1]) pin(p, [u, h-.2, s], [u, h-1.95, s+dir*1.12], .087, iron, metal);
+    for (const [height, offset, color] of [[.3, 2.05, silver], [1.55, 2.975, glass], [.75, 4.125, silver]]) {
+      box(p, [2.4, height, 4.2], [u, h-offset, s], color, { ...metal, rough: .48, soft: .21 });
+    }
+    for (const dir of [-1, 1]) {
+      for (let j = -2; j <= 2; j++) box(p, [.076, 1.58, .08], [u+dir*1.19, h-2.975, s+j*.98], silver, metal);
+      box(p, [.09, 1.58, .09], [u, h-2.975, s+dir*2.095], silver, metal);
+      box(p, [2.4, .12, 4.22], [u, h-3.72+dir*.15, s], silver, metal);
+    }
+  }
+}
+
+export function summitPlan(plan, data, ground, cable) {
+  const buildings = data.structures.buildings;
+  const find = id => buildings.find(item => item.id.split(':')[0] === id);
+  if (plan.kind === '팔각정') {
+    plan.plaza = find('osm/relation/16474080');
+    plan.walls = data.street.fences.filter(item => item.role === 'city_wall').map(item => item.path);
+    plan.floor += .26;
+    plan.markerY = ground(plan.point[0]-4.22, plan.point[1]+6.19)-plan.floor+.1;
+  } else if (plan.kind === '봉수대') {
+    const item = find('osm/way/378371654');
+    if (item) {
+      plan.point = item.point;
+      const [[a, b], [c, d]] = item.ring, n = Math.hypot(a-c, b-d);
+      plan.axis = [(d-b)/n, (a-c)/n];
+      plan.floor = ground(...item.point) + 1.42;
+    }
+  } else {
+    const [[ax, az], [x, z]] = cable, length = Math.hypot(ax-x, az-z), dx = (ax-x)/length, dz = (az-z)/length;
+    const item = find('gis_buildings/11140000194840');
+    const local = ([u, v]) => [(u-x)*dz-(v-z)*dx, (u-x)*dx+(v-z)*dz];
+    const ring = item?.ring.map(local) ?? [[-4.6, -10], [4.6, -10], [4.6, 10], [-4.6, 10], [-4.6, -10]];
+    const floor = item?.baseY ?? ground(x, z);
+    let low = ground(ax, az)+12-floor;
+    for (let i = 1; i < 40; i++) {
+      const t = i/40, terrain = ground(x+(ax-x)*t, z+(az-z)*t)-floor;
+      low = Math.max(low, 10.8+(terrain+8-10.8)/t);
+    }
+    Object.assign(plan, { pin: plan.point, point: [x, z], axis: [dx, dz], floor, length, low, ring,
+      removed: [item, find('osm/way/304260844')].filter(Boolean).map(b => b.id) });
+  }
+  return plan;
+}
+
+export function summitSubject(plan) {
+  const { kind, floor, axis = [0, 1], point, pin } = plan;
+  const subject = { name: plan.name, point: pin ?? point, floor, toRoad: axis, reach: 32, sun: 30, narrow: 1.35 };
+  if (kind === '팔각정') return { ...subject, ideal: 12, wide: 32, target: [0, 0, 4.04], shown: [[0, 0, 9.6], [-7, 0, 5.8], [7, 0, 5.8], [-4.22, 6.19, .6]], away: [21, 23, 25], up: [2, 3, 5] };
+  if (kind === '봉수대') return { ...subject, ideal: 12, wide: 28, target: [0, 0, 1.97], shown: [[-6.5, 0, 4.2], [6.5, 0, 4.2], [-5, 4, .6], [8, 3.6, 1.2]], away: [20, 22, 24], up: [2, 3, 4] };
+  // Keep the original shot pin on the cable. Director offsets are along, out and up from that pin.
+  const u = point[0]-pin[0], v = point[1]-pin[1], [dx, dz] = axis;
+  const spot = (a, b, h) => [a+u*dz-v*dx, b+u*dx+v*dz, h];
+  return { ...subject, ideal: 32, wide: 56, target: spot(0, 10, 7), shown: [spot(0, 0, 13.4), spot(-5, 10, 4), spot(5, 10, 4), spot(-2.35, 23, 3)], away: [37, 40, 46], up: [6, 10, 14] };
+}
+
+export function drawSummit(p, plan, ground) {
+  if (plan.kind === '팔각정') {
+    pavilion(p, plan.markerY);
+    surroundings(p, plan, ground);
+  } else if (plan.kind === '봉수대') beacons(p);
+  else station(p, plan, ground);
+}
+
+// Keep only the exposed corners of a dressed face. Full blocks under the ground
+// or behind the existing city wall would cost 128 triangles per stone.
+function faces(width, height, horizontal) {
+  return series(19, i => {
+    const at = chiseled(width, height, horizontal ? width : .18, i+1, { rough: horizontal ? .3 : 1 }).attributes.position;
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+      let best = -Infinity, result;
+      for (let j = 0; j < at.count; j++) {
+        const x = at.getX(j), y = at.getY(j), z = at.getZ(j);
+        // The widest vertices are halfway down. Only sample the raised, chipped top.
+        if (horizontal && y <= 0) continue;
+        const score = a*x + (horizontal ? b*z+y : b*y+z);
+        if (score > best) { best = score; result = horizontal ? [x, z, y] : [x, y, z]; }
+      }
+      return result;
+    });
+  });
+}
+
+function pave(p, height, rand) {
+  const flags = faces(.6, .078, true);
+  const colors = series(13, i => new THREE.Color('#a7a39b').multiplyScalar(.29*(.94+i*.01)).getHex());
+  const joint = new THREE.Color('#8a867f').multiplyScalar(.21).getHex();
+  // The two plazas share a seam. Sample the four corners so the thin paving follows the hillside.
+  for (let j = -21; j < 28; j++) for (let i = -19; i < 48; i++) {
+    const x = (i+.5)*.6, z = (j+.5)*.6;
+    if (!(Math.hypot(x, z) < 12.5 || (x > 6 && z > -3 && z < 16 && x < 24 && z < 19-x*.25))) continue;
+    if (Math.hypot(x, z) < 5.3) continue;
+    const corner = (u, v, h) => [x+u, height(x+u, z+v)+.105+h, z+v];
+    quad(p, corner(-.3, -.3, 0), corner(-.3, .3, 0), corner(.3, .3, 0), corner(.3, -.3, 0), joint, rock);
+    const face = flags[Math.floor(rand()*flags.length)];
+    quad(p, ...face.map(([u,v,h]) => corner(u, v, h)).reverse(), colors[Math.floor(rand()*colors.length)], rock);
+  }
+}
+
+const locks = ['#d8b23a', '#c43a3a', '#3b6fb6', '#e07ab0', '#4fa36a', '#8a8f96', '#f0f0ec', '#2d2d2d'];
+function padlock(p, rand, at) {
+  const tilt = (rand()-.5)*.045;
+  if (tilt > .0205) p.skin([.022, .013].map(r => [at(-r, .032), at(-r, .04+r), at(r, .04+r), at(r, .032)]), iron, metal);
+  quad(p, at(-.034+tilt, -.04), at(.034+tilt, -.04), at(.033, .038), at(-.033, .038), locks[Math.floor(rand()*8)], metal);
+}
+
+function deck(p, start, end, y, rand, trees, height) {
+  const [x, z] = start, dx = end[0]-x, dz = end[1]-z, width = Math.hypot(dx, dz), yaw = Math.atan2(-dz, dx);
+  const at = (u, h, v = 0) => [x+(u*dx-v*dz)/width, y+h, z+(u*dz+v*dx)/width];
+  const rail = (size, u, h, v, color, finish) => box(p, size, at(u, h, v), color, finish, yaw);
+  for (let i = 0; i <= 4; i++) {
+    const u = .2 + (width-.4)*i/4;
+    rail([.18, .18, 4], u, -.31, 2, '#7a5a3c', rock);
+    for (const side of [.22, 3.78]) {
+      const [a, , b] = at(u, 0, side), drop = y-height(a, b)+.18;
+      if (drop > .3) rail([.21, drop, .21], u, -drop/2, side, '#7a5a3c', rock);
+    }
+  }
+  rail([width, .23, 4], width/2, -.13, 2, '#7a5a3c', rock);
+  for (let j = 0; j < 28; j++) {
+    const b = j*.14;
+    quad(p, at(0, 0, b), at(0, 0, b+.135), at(width, 0, b+.135), at(width, 0, b), '#8a6848', rock);
+  }
+  rail([width, .55, .14], width/2, .275, 0, '#7a5a3c', rock);
+  for (let u = 0; u < width; u += .14) {
+    quad(p, at(u, .01, .072), at(u+.13, .01, .072), at(u+.13, .54, .072), at(u, .54, .072), '#8a6848', rock);
+  }
+  for (const h of [.55, 1.22]) rail([width, .06, .11], width/2, h, 0, iron, metal);
+  const bays = Math.ceil(width/2);
+  for (let j = 0; j <= bays; j++) rail([.075, 1.25, .1], width*j/bays, .625, 0, iron, metal);
+  for (let u = -.7; u < width; u += .14) for (const side of [-1, 1]) {
+    const a = Math.max(0, u), b = Math.min(width, u+.7), h = v => .9+side*(v-u-.35);
+    quad(p, at(a, h(a)), at(b, h(b)), at(b, h(b)+.012), at(a, h(a)+.012), iron, metal);
+  }
+  for (let u = .035; u < width; u += .07) for (let j = 0; j < 10; j++) {
+    if (rand() < .13) continue;
+    const h = .58+j*.07+rand()*.018, depth = .06+rand()*.06;
+    padlock(p, rand, (s, t) => at(u+s, h+t, depth));
+  }
+  for (let k = 0; k < trees; k++) {
+    const u = width/2 + (k-(trees-1)/2)*1.67;
+    p.add(turnedProfile([[.60, 0], [.61, .17], [.01, 2.96]], 12), at(u, 0, 1), channel, metal);
+    for (let j = 0; j < 42; j++) {
+      const h = .05+j*.07, r = .7*(1-h/3), n = Math.ceil(tau*r/.07);
+      for (let i = 0; i < n; i++) {
+        const a = tau*(i+rand()*.35)/n, c = Math.cos(a), s = Math.sin(a);
+        padlock(p, rand, (v, t) => at(u+r*c-v*s, h+t, 1+r*s+v*c));
+      }
+    }
+  }
+  for (const side of [-1, 1]) {
+    const u = width/2+side*1.36;
+    for (let i = 0; i < 4; i++) {
+      rail([2.28, .075, .13], u, .48, 2.45+i*.14, '#f4f4f2', metal);
+      rail([2.28, .12, .07], u, .58+i*.14, 2.44-i*.04, '#f4f4f2', metal);
+    }
+    for (const a of [-.91, .91]) for (const b of [2.46, 2.87]) rail([.065, .48, .065], u+a, .24, b, '#f4f4f2', metal);
+  }
+}
+
+// Follow the five-metre sections of old-town.js. Dress both exposed faces
+// over its continuous core, keeping its gaps and its path for the camera.
+function rampart(p, path, height, rand) {
+  const stones = faces(.592, .39, false), granite = '#a19a8c';
+  for (let i = 1; i < path.length; i++) {
+    const [x, z] = path[i-1], dx = path[i][0]-x, dz = path[i][1]-z;
+    const length = Math.hypot(dx, dz), n = Math.max(1, Math.round(length/5)), w = length/n;
+    for (let j = 0; j < n; j++) {
+      const a = x+dx*(j+.5)/n, b = z+dz*(j+.5)/n;
+      if (Math.hypot(a, b) > 112) continue;
+      const y = height(a, b), yaw = Math.atan2(-dz, dx);
+      const at = (u, v, d) => [a+(u*dx-d*dz)/length, y+v, b+(u*dz+d*dx)/length];
+      box(p, [w+.09, .31, 1.8], at(0, 2.445, 0), granite, rock, yaw);
+      box(p, [w-.26, .9, 1.02], at(0, 3.05, 0), granite, rock, yaw);
+      box(p, [w-.09, .22, 1.29], at(0, 3.39, 0), granite, rock, yaw);
+      for (const side of [-1, 1]) {
+        for (let row = -3; row < 8; row++) {
+          const parapet = row >= 6, edge = w/2-(parapet ? .16 : 0);
+          const bottom = .2+row*.4;
+          for (let start = -edge-(row%2 ? .3 : 0); start < edge-.03; start += .6) {
+            const left = Math.max(-edge, start), right = Math.min(edge, start+.6);
+            const face = stones[Math.floor(rand()*stones.length)];
+            const points = face.map(([u, v, d]) => at((left+right)/2+u*(right-left)/.6, bottom+.2+v, side*((parapet ? .44 : .83)+d)));
+            quad(p, ...points, granite, rock);
+          }
+        }
+      }
+    }
+  }
+}
+
+function surroundings(p, { point: [x, z], floor, walls, plaza }, ground) {
+  const local = ([a, b]) => [a-x, b-z], height = (a, b) => ground(x+a, z+b)-floor, rand = seeded(1555991263);
+  pave(p, height, rand);
+  for (const path of walls) rampart(p, path.map(local), height, rand);
+  deck(p, [-6, -13], [6, -13], height(0, -10)+.17, rand, 3, height);
+  if (!plaza) return;
+  // Use the long outer edges of the plaza footprint; keep the entrance clear.
+  const ring = plaza.ring.map(local);
+  for (const i of [1, 12]) {
+    if (!ring[i+1]) continue;
+    const [a, b] = ring[i], [c, d] = ring[i+1];
+    const length = Math.hypot(c-a, d-b), ux = (c-a)/length, uz = (d-b)/length;
+    const edge = t => [(a+c)/2+t*ux+3.9*uz, (b+d)/2+t*uz-3.9*ux];
+    deck(p, edge(-4), edge(4), Math.max(plaza.baseY-floor+.2, height(...edge(-4))+.12, height(...edge(4))+.12), rand, 0, height);
+  }
+}

@@ -2,7 +2,7 @@
 
 [정본](../../CANONICAL.md#문서-등급) · [PRD LQ-05](../../PRD.md#첫-시험-범위) · [에셋 제작](../ASSET-BUILD-CANON.md#실제-건물-외관-제작-투두) · [자료값과 표현값](../TERRAIN-DATA-CANON.md#자료값과-표현값) · [Three.js 제작·검수](../../THREEJS-ART-PRODUCTION-CANON.md)
 
-2026-12-13. N서울타워, 타워 받침 건물(서울타워플라자), 팔각정, 남산 봉수대, 케이블카 상부 승차동, 자물쇠 난간, 한양도성 성곽길, 정상 포장의 치수·색·재질이다. 모형 코드는 이 표의 값만 쓴다. 값을 바꾸면 이 표를 먼저 고친다. [타워](../../game-map/src/world-real/street-buildings/namsan-tower.js)
+2026-12-13. N서울타워, 타워 받침 건물(서울타워플라자), 팔각정, 남산 봉수대, 케이블카 상부 승차동, 자물쇠 난간, 한양도성 성곽길, 정상 포장의 치수·색·재질이다. 모형 코드는 이 표의 값만 쓴다. 값을 바꾸면 이 표를 먼저 고친다. [타워](../../game-map/src/world-real/street-buildings/namsan-tower.js) · [받침 건물](../../game-map/src/world-real/street-buildings/namsan-tower-plaza.js) · [정상 시설](../../game-map/src/world-real/namsan-summit.js)
 
 ## 근거
 
