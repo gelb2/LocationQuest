@@ -88,17 +88,45 @@ function panel([width, height], map) {
 // 광고 면. 비행선 면은 타겟픽 네이티브 320×50(6.4:1)에 맞춘 64×10m, 플래카드는 30×90피트(9.1×27.4m).
 export const spec = {
   airship: { role: 'gunboat', panel: [64, 10], texel: [1024, 160], speed: 12, range: 180, radius: 150 },
-  transport: { role: 'transport', banner: [27.4, 9.1], texel: [768, 256], tow: 60, speed: 22, range: 120, radius: 150 },
+  // 첫 판(선회 원 반지름 150m, 22m/s, flight.js 선회 조종)은 연속 충족이 2.4초였다. 둘째 판은 화면을 곧게 가로지르는 경기장형 길(경유점 넷)을
+  // DuskSortie 보급기 경유점 비행으로 15m/s에 난다. flight.js 선회 조종으로 경유점을 돌게 한 시험은 둘째 바퀴의 가까운 다리를 벗어났다.
+  transport: { role: 'transport', banner: [27.4, 9.1], texel: [768, 256], tow: 60, speed: 15, range: 120, radius: 150, path: 'racetrack', depth: 200 },
 };
 
-/** 비행선: DuskSortie L 30에 양옆 광고판. 기수는 −z, 옆면은 ±x. 외피 반지름 11.95m 바깥 0.4m에 세운다. */
-function airship() {
+// 메타모아 면 그림(낮은 빌보드 2048:784 = 2.61:1)을 비행선 판(6.4:1)에 올리는 네 방법. 판마다 [가로, 세로, 판 가운데의 앞뒤 위치, 종류].
+// creative는 광고 그림이 들어가는 판(노출 판정 대상), filler는 여백을 브랜드색으로 칠한 판(판정 대상 아님).
+export const layouts = {
+  full: [[64, 10, 0, 'creative']],
+  ratio: [[39, 15, 0, 'creative']],
+  pair: [[26.1, 10, -13.05, 'creative'], [26.1, 10, 13.05, 'creative']],
+  filler: [[26.1, 10, 0, 'creative'], [18.95, 10, -22.53, 'filler'], [18.95, 10, 22.53, 'filler']],
+};
+
+/** 비행선: DuskSortie L 30에 양옆 광고판. 기수는 −z, 옆면은 ±x. 외피 반지름 11.95m 바깥 0.4m에 세운다. `layout`은 판 배치(layouts). */
+function airship(layout = 'full') {
   const model = duskModel(spec.airship.role), group = new sample.Group();
   group.add(model.mesh);
-  const map = canvasTexture(spec.airship.texel, '하늘 광고 시험', '#123b5c', '#f3c13a');
-  const panels = [panel(spec.airship.panel, map), panel(spec.airship.panel, map)];
-  const local = [1, -1].map(side => new M.Matrix4().makeTranslation(side * 12.35, 0, -12).multiply(new M.Matrix4().makeRotationY(side * Math.PI / 2)));
-  return { kind: 'airship', group, panels, local, tris: model.tris, size: model.size };
+  const panels = [], local = [], creatives = [];
+  for (const side of [1, -1]) {
+    layouts[layout].forEach(([width, height, dz, kind], index) => {
+      const place = new M.Matrix4().makeTranslation(side * 12.35, 0, -12 + dz).multiply(new M.Matrix4().makeRotationY(side * Math.PI / 2));
+      if (kind === 'filler') {
+        // 여백은 광고 그림의 가장자리 색(브랜드색)으로 칠한 판. 비행선 묶음에 두고 판정에는 넣지 않는다.
+        const g = new M.PlaneGeometry(width, height).applyMatrix4(place), geometry = new sample.Geometry();
+        for (const name of ['position', 'normal']) geometry.setAttribute(name, new sample.Attribute(g.attributes[name].array.slice(), 3));
+        geometry.setIndex(Array.from(g.index.array));
+        g.dispose();
+        group.add(new sample.Mesh(geometry, new sample.Material({ color: '#123b5c', emissive: '#123b5c', emissiveIntensity: .25, roughness: .7 })));
+        return;
+      }
+      const ratio = width / height, texel = ratio > 4 ? spec.airship.texel : [1024, Math.round(1024 / ratio)];
+      const map = canvasTexture(texel, layout === 'full' ? '하늘 광고 시험' : '광고 ' + (index + 1), '#123b5c', '#f3c13a');
+      panels.push(panel([width, height], map));
+      local.push(place);
+      creatives.push({ side, index, area: width * height });
+    });
+  }
+  return { kind: 'airship', layout, group, panels, local, creatives, tris: model.tris, size: model.size };
 }
 
 /** 수송기: DuskSortie C-130J와 꼬리 뒤 60m의 플래카드(양면 두 장). */
@@ -177,8 +205,24 @@ function orbitFor(cam, s, band) {
   return { centre, y: anchor.y, radius: s.radius, a0, sense, start: a0 - sense * reach };
 }
 
-function startFlight(kind, cam, band) {
-  const s = spec[kind], vehicle = kind === 'airship' ? airship() : transport(), orbit = orbitFor(cam, s, band);
+/** 경기장형 길: 화면을 왼쪽 밖에서 오른쪽 밖까지 곧게 가로지르는 가까운 다리(카메라에서 `range`m)와 그 뒤 `depth`m의 먼 다리.
+ * DuskSortie 보급기(C-130J) 경유점 비행(stepSupplyRoute)을 그대로 쓴다. 가까운 다리에서는 플래카드가 곧게 끌려 각도가 그대로다. */
+function racetrackFor(cam, s, band, length) {
+  const forward = new M.Vector3();
+  cam.getWorldDirection(forward);
+  const flat = new M.Vector3(forward.x, 0, forward.z).normalize(), right = new M.Vector3(-flat.z, 0, flat.x);
+  const near = new M.Vector3(0, band, -1).unproject(cam), far = new M.Vector3(0, band, 1).unproject(cam);
+  const anchor = near.clone().add(far.sub(near).normalize().multiplyScalar(s.range));
+  // 화면 오른쪽 방향을 카메라 투영으로 확인한다.
+  if (anchor.clone().add(right).project(cam).x < anchor.clone().project(cam).x) right.negate();
+  const reach = .3687 * s.range * 1.6 + s.tow + s.banner[0] + length;
+  const a = anchor.clone().addScaledVector(right, -reach), b = anchor.clone().addScaledVector(right, reach);
+  return { anchor, y: anchor.y, waypoints: [b, b.clone().addScaledVector(flat, s.depth), a.clone().addScaledVector(flat, s.depth), a], start: a, sense: 1, centre: anchor, radius: reach, a0: 0 };
+}
+
+function startFlight(kind, cam, band, layout) {
+  const s = spec[kind], vehicle = kind === 'airship' ? airship(layout) : transport();
+  const orbit = kind === 'transport' && s.path === 'racetrack' ? racetrackFor(cam, s, band, vehicle.size.length) : orbitFor(cam, s, band);
   vehicles.add(vehicle.group);
   vehicle.group.matrixAutoUpdate = false;
   const flight = { ...vehicle, s, orbit, angle: orbit.start, band, started: performance.now(), passes: [], current: null };
@@ -187,10 +231,12 @@ function startFlight(kind, cam, band) {
     const F = window.DuskFlight;
     flight.frame = F.makeFrame({ cruise: s.speed * unitsPerMetre, maxAb: s.speed * unitsPerMetre * 1.4, corner: s.speed * unitsPerMetre * .85,
       vFloor: s.speed * unitsPerMetre * .5, nMax: 2, maxBank: .5, rollRate: .5, maxGamma: .15 });
-    const p = new M.Vector3(orbit.centre.x + Math.cos(orbit.start) * orbit.radius, orbit.y, orbit.centre.z + Math.sin(orbit.start) * orbit.radius);
-    // 진행 방향: 원의 접선. DuskSortie 전방 = (−sin yaw, 0, −cos yaw).
-    const tangent = new M.Vector3(-Math.sin(orbit.start), 0, Math.cos(orbit.start)).multiplyScalar(orbit.sense);
+    const p = orbit.waypoints ? orbit.start.clone() : new M.Vector3(orbit.centre.x + Math.cos(orbit.start) * orbit.radius, orbit.y, orbit.centre.z + Math.sin(orbit.start) * orbit.radius);
+    // 진행 방향: 원의 접선이나 첫 경유점 쪽. DuskSortie 전방 = (−sin yaw, 0, −cos yaw).
+    const tangent = orbit.waypoints ? orbit.waypoints[0].clone().sub(p).normalize()
+      : new M.Vector3(-Math.sin(orbit.start), 0, Math.cos(orbit.start)).multiplyScalar(orbit.sense);
     flight.origin = p.clone();
+    flight.next = 0;
     flight.ac = F.makeAircraft({ x: 0, y: 0, z: 0, yaw: Math.atan2(-tangent.x, -tangent.z), speed: s.speed * unitsPerMetre });
   }
   return flight;
@@ -210,15 +256,33 @@ function advance(flight, dt) {
     const F = window.DuskFlight, ac = flight.ac, R = orbit.radius * unitsPerMetre;
     const cx = (orbit.centre.x - flight.origin.x) * unitsPerMetre, cz = (orbit.centre.z - flight.origin.z) * unitsPerMetre;
     // enemy-ai.js orbit: 접선 방향에 반지름 어긋남을 더해 목표 방향을 잡고, 뱅크로 돈다.
-    const ox = ac.x - cx, oz = ac.z - cz, r = Math.hypot(ox, oz) || 1, turn = orbit.sense;
-    const tangent = Math.atan2(-(-oz * turn), -(ox * turn));
-    const heading = tangent - turn * F.clamp((r - R) / R, -.6, .6) * 1.1;
-    const error = F.wrapAngle(heading - ac.yaw);
-    const cmd = { bank: F.clamp(error * 2.2, -1, 1) * flight.frame.maxBank * .85, gamma: F.clamp(-ac.y * .035, -.1, .1), speed: s.speed * unitsPerMetre };
-    for (let left = dt; left > 0; left -= 1 / 60) F.step(ac, cmd, Math.min(1 / 60, left), flight.frame);
-    position = new M.Vector3(flight.origin.x + ac.x * toMetre, flight.origin.y + ac.y * toMetre, flight.origin.z + ac.z * toMetre);
-    yaw = ac.yaw;
-    bank = ac.bank;
+    let heading;
+    if (orbit.waypoints) {
+      // DuskSortie 보급기(C-130J) 경유점 비행 stepSupplyRoute: 다음 경유점으로 곧게 일정 속도로 가고, 닿으면 다음 경유점으로 바꾼다.
+      let goal = orbit.waypoints[flight.next], gx = (goal.x - flight.origin.x) * unitsPerMetre - ac.x, gz = (goal.z - flight.origin.z) * unitsPerMetre - ac.z;
+      let distance = Math.hypot(gx, gz);
+      if (distance < 1e-6) {
+        flight.next = (flight.next + 1) % orbit.waypoints.length;
+        goal = orbit.waypoints[flight.next];
+        gx = (goal.x - flight.origin.x) * unitsPerMetre - ac.x; gz = (goal.z - flight.origin.z) * unitsPerMetre - ac.z;
+        distance = Math.hypot(gx, gz);
+      }
+      const step = Math.min(distance, s.speed * unitsPerMetre * dt) / (distance || 1);
+      ac.x += gx * step; ac.z += gz * step;
+      ac.yaw = Math.atan2(-gx, -gz);
+      position = new M.Vector3(flight.origin.x + ac.x * toMetre, flight.origin.y, flight.origin.z + ac.z * toMetre);
+      yaw = ac.yaw;
+    } else {
+      const ox = ac.x - cx, oz = ac.z - cz, r = Math.hypot(ox, oz) || 1, turn = orbit.sense;
+      const tangent = Math.atan2(-(-oz * turn), -(ox * turn));
+      heading = tangent - turn * F.clamp((r - R) / R, -.6, .6) * 1.1;
+      const error = F.wrapAngle(heading - ac.yaw);
+      const cmd = { bank: F.clamp(error * 2.2, -1, 1) * flight.frame.maxBank * .85, gamma: F.clamp(-ac.y * .035, -.1, .1), speed: s.speed * unitsPerMetre };
+      for (let left = dt; left > 0; left -= 1 / 60) F.step(ac, cmd, Math.min(1 / 60, left), flight.frame);
+      position = new M.Vector3(flight.origin.x + ac.x * toMetre, flight.origin.y + ac.y * toMetre, flight.origin.z + ac.z * toMetre);
+      yaw = ac.yaw;
+      bank = ac.bank;
+    }
     flight.angle = Math.atan2(position.z - orbit.centre.z, position.x - orbit.centre.x);
   }
   e.set(0, yaw, bank, 'YXZ');
@@ -236,12 +300,12 @@ function remove(flight) {
 }
 
 /** 기체 하나를 선회시키며 200ms마다 판정한다. 화면에 들어온 한 번을 한 '지나감'으로 세고, 그동안 2초 연속 기준을 채우면 노출 1건. */
-export async function fly(kind, durationMs) {
+export async function fly(kind, durationMs, { layout = 'full' } = {}) {
   const cam = currentCamera();
   if (!cam?.isPerspectiveCamera) return { error: '원근 카메라가 아니다' };
   const s = spec[kind], clear = await clearBand(cam, kind === 'airship' ? s.panel : s.banner, s.range);
   if (clear.band === null) return { kind, launched: false, checked: clear.checked };
-  const flight = startFlight(kind, cam, clear.band);
+  const flight = startFlight(kind, cam, clear.band, layout);
   let last = performance.now(), running = true;
   const loop = now => {
     if (!running) return;
@@ -258,8 +322,15 @@ export async function fly(kind, durationMs) {
     const faces = results.filter((r, i) => flight.panels.includes(ads.children[i]));
     const best = faces.sort((a, b) => b.screenShare - a.screenShare)[0];
     const onScreen = best && best.projectedShare > 0;
-    if (onScreen && !pass) passes.push(pass = { at: Math.round(t0 - started), polls: 0, passing: 0, run: 0, best: 0, impression: null, maxScreen: 0, angles: [] });
+    if (onScreen && !pass) passes.push(pass = { at: Math.round(t0 - started), polls: 0, passing: 0, run: 0, best: 0, impression: null, maxScreen: 0, angles: [], panels: flight.panels.map(() => ({ run: 0, best: 0, impression: null, maxScreen: 0 })) });
     if (pass) {
+      // 판마다(광고 그림마다) 따로 센다.
+      flight.panels.forEach((mesh, i) => {
+        const r = results[ads.children.indexOf(mesh)], one = pass.panels[i];
+        one.maxScreen = Math.max(one.maxScreen, +((r?.screenShare ?? 0) * 100).toFixed(2));
+        if (r?.passes) { one.run += 200; one.best = Math.max(one.best, one.run); if (one.run >= 2000 && one.impression === null) one.impression = Math.round(t0 - started - pass.at); }
+        else one.run = 0;
+      });
       pass.polls++;
       pass.maxScreen = Math.max(pass.maxScreen, +(best?.screenShare * 100 || 0).toFixed(2));
       if (best?.passes) {
@@ -275,8 +346,13 @@ export async function fly(kind, durationMs) {
   }
   running = false;
   remove(flight);
-  for (const p of passes) { p.angle = p.angles.length ? [Math.min(...p.angles), Math.max(...p.angles)] : null; delete p.angles; delete p.run; }
-  return { kind, launched: true, band: clear.band, checked: clear.checked, tris: flight.tris, size: flight.size, lapSeconds: +(2 * Math.PI * s.radius / s.speed).toFixed(1), passes };
+  for (const p of passes) {
+    p.angle = p.angles.length ? [Math.min(...p.angles), Math.max(...p.angles)] : null;
+    delete p.angles; delete p.run;
+    p.panels = p.panels.map(({ run, ...rest }, i) => ({ ...rest, ...(flight.creatives?.[i] ?? {}) }));
+  }
+  return { kind, layout: flight.layout ?? null, launched: true, band: clear.band, checked: clear.checked, tris: flight.tris, size: flight.size,
+    path: s.path ?? 'orbit', lapSeconds: s.path === 'racetrack' ? null : +(2 * Math.PI * s.radius / s.speed).toFixed(1), passes };
 }
 
 /** 트리스와 크기만 본다. */
