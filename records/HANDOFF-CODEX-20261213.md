@@ -20,7 +20,7 @@
 - 이름 있는 건물은 실물 외관대로 만든다.
 - 에이전트는 지시하면 복제해 병렬로 돌린다.
 
-## 진행 중인 작업 (작업 사본 `/Users/sokol/.claude/jobs/6b9d0ebb/tmp/team/wt/`)
+## 진행 중인 작업 (팀 작업 사본)
 | 사본 | 담당 | 내용 |
 | --- | --- | --- |
 | graphics | 남산·공통 파일 소유자 | 남산 정밀화. shots.mjs, build_courses.py, cities/seoul/landmarks.json, game-map/src/mapped/*, mesh 도구, 18구도 검수 도구를 소유한다. 잠실 WIP는 stash에 있다 |
