@@ -118,12 +118,12 @@ export function facadeVolume(parts, volume, ground, table, seed = 1) {
     for (let row = 0; row < upper; row++) for (let bay = 0; bay < bays; bay++) {
       const low = start + row * storey + (kind === 'curtain' ? .06 : grid.sill), high = start + (row + 1) * storey - (kind === 'curtain' ? .06 : .12);
       const lit = random() < (table.lit ?? .45);
-      pane(parts, edge, (bay + .5) * width, .015, (low + high) / 2, width - .1, high - low, lit ? table.litGlass ?? table.glass : table.glass, { ...finishes.glass, glow: lit ? -(.55 + random() * .4) : 0 });
+      pane(parts, edge, (bay + .5) * width, .015, (low + high) / 2, width - .1, high - low, lit ? table.litGlass ?? '#5f6260' : table.glass, { ...finishes.glass, glow: lit ? .5 + random() * .4 : 0 });
     }
     for (const band of table.bands ?? []) member(parts, edge, edge.length / 2, (band.depth ?? .3) / 2, y + band.y, [edge.length + .2, band.h, band.depth ?? .3], band.color, finishes[band.finish ?? 'stone']);
     if (groundFloor.h) {
       const mullions = Math.max(1, Math.round(edge.length / (groundFloor.bay ?? 2.4)));
-      pane(parts, edge, edge.length / 2, .03, y + groundFloor.h * .45, edge.length - .5, groundFloor.h * .86, groundFloor.glass ?? '#3c4c52', { ...finishes.glass, glow: -.5 });
+      pane(parts, edge, edge.length / 2, .03, y + groundFloor.h * .45, edge.length - .5, groundFloor.h * .86, groundFloor.glass ?? '#3c4c52', { ...finishes.glass, glow: .4 });
       for (let i = 0; i <= mullions; i++) member(parts, edge, Math.min(edge.length - .05, Math.max(.05, i * edge.length / mullions)), .06, y + groundFloor.h / 2, [.09, groundFloor.h, .12], groundFloor.frame ?? '#3a3f42', finishes.metal);
       member(parts, edge, edge.length / 2, .2, y + groundFloor.h - .25, [edge.length, .5, .4], table.wall, wallFinish);
     }

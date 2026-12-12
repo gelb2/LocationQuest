@@ -55,9 +55,9 @@
 
 | 지물 | 위치(자료값) | 모양(표현값) | 근거 사진 |
 | --- | --- | --- | --- |
-| 홍대입구역 9번·1번 출구 | OSM 노드 [3404932011](https://www.openstreetmap.org/node/3404932011)(9번), [3404932012](https://www.openstreetmap.org/node/3404932012)(1번). 긴 변은 양화로 방향(55°) | 지붕 10×4.5m(9번)·12×4m(1번), 높이 3.3m. 회색 석재 난간(#a5a49c) 위 유리 바람막이, 가는 금속 기둥, 앞 띠의 노선색 원과 노란 번호판 | [위키미디어 공용](https://commons.wikimedia.org/wiki/File:Hongik-university-station-entrance-9-20181121-083316.jpg) · [블로그](https://blog.naver.com/simjihun407/224401879584) |
-| 걷고싶은거리 버스킹존 1~4 | 어울마당로 107·111·127·143 앞, 카카오맵 구역 핀([버스커메이트](https://buskermate.com/busking/hongdae.html)). 긴 변은 어울마당로 방향(50°) | 지름 6m의 짙은 회색 원형 바닥(#62616a), 원을 감싸며 한쪽으로 풀리는 석재 3단(#cbc8c2, 단 높이 0.18~0.58m), 굽은 파란 가로등 두 개(#2f7fc1) | [마포구 관광](http://blog.naver.com/mapotour7878/223605250168) · [뉴데일리](https://www.newdaily.co.kr/site/data/html/2022/03/31/2022033100259.html) |
-| 경의선숲길 표지 | 3번 출구 북쪽 공원 경계와 진입로가 만나는 곳(37.55865, 126.92542, 추정). 긴 변 40° | 길이 8m·높이 0.95m의 내후성 강판(#6e3a24), 금색 이름 글자 자리, 흰 자갈 바닥 | [블로그 1](https://blog.naver.com/rosehjo/220408118306) · [블로그 2](https://blog.naver.com/onesun012/223223722421) |
+| 홍대입구역 9번·1번 출구 | OSM 노드 [3404932011](https://www.openstreetmap.org/node/3404932011)(9번), [3404932012](https://www.openstreetmap.org/node/3404932012)(1번) | 서울 지도의 지하철 출입구 모형(돌 난간·유리·평지붕)이 OSM 출입구 점에 이미 선다. 새 모형을 겹쳐 세우지 않고 근접 18구도로 확인한다 | [위키미디어 공용](https://commons.wikimedia.org/wiki/File:Hongik-university-station-entrance-9-20181121-083316.jpg) |
+| 걷고싶은거리 버스킹존 2~4 | 어울마당로 111·127·143 앞 카카오맵 구역 핀([버스커메이트](https://buskermate.com/busking/hongdae.html))이 건물 안에 찍혀 있어, 어울마당로 중심선에서 핀 쪽으로 5.5m 옮긴 자리에 둔다. 1존 핀은 홍익로 쪽 중심선에 더 가까워 넣지 않았다. 긴 변은 그 자리의 길 방향(31°·53°·82°) | 지름 6m의 짙은 회색 원형 바닥(#62616a), 원을 감싸며 한쪽으로 풀리는 석재 3단(#cbc8c2, 단 높이 0.18~0.58m), 굽은 파란 가로등 두 개(#2f7fc1) | [마포구 관광](http://blog.naver.com/mapotour7878/223605250168) · [뉴데일리](https://www.newdaily.co.kr/site/data/html/2022/03/31/2022033100259.html) |
+| 경의선숲길 표지 | 3번 출구 북쪽 공원 경계와 진입로가 만나는 곳(37.55865, 126.92542, 추정)을 가장 가까운 보행로 중심선(37.5586386, 126.9253987)으로 옮겼다. 긴 변은 보행로 방향 146° | 길이 8m·높이 0.95m의 내후성 강판(#6e3a24), 금색 이름 글자 자리, 흰 자갈 바닥 | [블로그 1](https://blog.naver.com/rosehjo/220408118306) · [블로그 2](https://blog.naver.com/onesun012/223223722421) |
 
 ## 근접 검수
 

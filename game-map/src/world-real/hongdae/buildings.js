@@ -64,6 +64,22 @@ const stairDown = (width, length, color, at = .2) => (parts, item, edges, table)
   for (const side of [-1, 1]) member(parts, edge, edge.length * at + side * width / 2, length / 2 + .2, item.baseY + .55, [.05, 1.1, length], color, finishes.metal);
 };
 
+/** A full-height glass strip set into the front at one end: the stair tower glazing of a stone building. */
+const glassStrip = (width, glass, mullion, at) => (parts, item, edges, table) => {
+  const edge = front(edges, table), h = item.heightM, along = edge.length * at;
+  pane(parts, edge, along, .13, item.baseY + h / 2, width, h - 1, glass, { ...finishes.glass, glow: .3 });
+  for (let x = -width / 2; x <= width / 2 + .01; x += width / 3) member(parts, edge, along + x, .2, item.baseY + h / 2, [.1, h - 1, .16], mullion, finishes.metal);
+  for (let y = item.baseY + 3.6; y < item.baseY + h - 1; y += 3.6) member(parts, edge, along, .2, y, [width, .1, .16], mullion, finishes.metal);
+};
+
+/** A round emblem on the wall (the university seal): a navy disc with a light rim. */
+const emblem = (diameter, y, color, at) => (parts, item, edges, table) => {
+  const edge = front(edges, table), [x, , z] = onEdge(edge, edge.length * at, .18, 0);
+  const turn = new THREE.Matrix4().makeRotationY(Math.atan2(edge.nx, edge.nz)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)).setPosition(x, item.baseY + y, z);
+  parts.add(new THREE.CylinderGeometry(diameter / 2, diameter / 2, .12, 32), turn, color, finishes.paint);
+  parts.add(new THREE.TorusGeometry(diameter / 2, .06, 6, 32).rotateX(Math.PI / 2), turn, '#e8ecf0', finishes.metal);
+};
+
 /** Folded vertical fins over the front: white zigzag blades, each storey turning the other way (머큐어 정면). */
 const zigzagFins = (spacing, color) => (parts, item, edges, table) => {
   const edge = front(edges, table), count = Math.floor(edge.length / spacing), h = item.heightM, start = item.baseY + 8, storey = (h - 8) / Math.max(1, table.floors - 2);
@@ -98,9 +114,9 @@ export const hongdaeBuildings = {
   // 사진: 가로 줄눈의 갈색 석판, 창이 거의 없는 계단식 측벽, 중앙의 청록 유리 세로 띠와 유리 캐노피.
   '연세대학교 김대중도서관': {
     sources: ['gis_buildings/11440000208660', 'gis_buildings/11440000269630'], facing: 200, draw,
-    table: { facing: 200, floors: 5, kind: 'blank', frontKind: 'curtain', wall: '#a78b73', jointColor: '#86705d', glass: '#3f8a86', mullion: '#9aa4a3',
-      roof: '#6f726f', finish: 'stone', grid: { bay: 1.6 }, parapet: { h: 1.0, color: '#8f7764' } },
-    extra: canopy(7, 2.8, 3.6, '#c9d6d6'),
+    table: { facing: 200, floors: 5, kind: 'blank', wall: '#a78b73', jointColor: '#86705d', glass: '#3f8a86',
+      roof: '#6f726f', finish: 'stone', parapet: { h: 1.0, color: '#8f7764' } },
+    extra: both(glassStrip(4.2, '#3f8a86', '#9aa4a3', .92), canopy(7, 2.8, 3.6, '#c9d6d6'), emblem(2.4, 19, '#2a4f8f', .72)),
   },
   // 사진: 회백색 판재의 두 날개와 중앙 푸른 격자 커튼월, 기둥 뒤로 물러난 1층.
   마포중앙도서관: {
@@ -118,22 +134,22 @@ export const hongdaeBuildings = {
   },
   // 사진: 왼쪽 옅은 청록 커튼월 상자와 오른쪽 베이지 석재 수직 벽, 하부 긴 차양.
   마포구립서강도서관: {
-    sources: ['gis_buildings/11440000140610'], facing: 180, draw,
-    table: { facing: 180, floors: 5, kind: 'punched', frontKind: 'curtain', wall: '#c5b69f', glass: '#8fbcc0', mullion: '#b8c4c4', roof: '#7c817f', finish: 'stone',
+    sources: ['gis_buildings/11440000140610'], facing: 181, draw,
+    table: { facing: 181, floors: 5, kind: 'punched', frontKind: 'curtain', wall: '#c5b69f', glass: '#8fbcc0', mullion: '#b8c4c4', roof: '#7c817f', finish: 'stone',
       grid: { bay: 1.5, pier: .7, sill: 1.0 }, ground: { h: 4.2, glass: '#3e5358', frame: '#33383a' }, parapet: { h: 1, color: '#bdb6a8' } },
     extra: canopy(20, 3, 4, '#d9dad6', .45),
   },
   // 사진: 황회색 석판, 정면의 작은 세로창, 비어 있는 1층과 ㄱ자 문틀, 돌출 석판 명패.
   이한열기념관: {
-    sources: ['gis_buildings/11440000295700'], facing: 270, draw,
-    table: { facing: 270, floors: 4, kind: 'punched', wall: '#bbae99', glass: '#2c3a3f', roof: '#5f625f', finish: 'stone',
+    sources: ['gis_buildings/11440000295700'], facing: 25, draw,
+    table: { facing: 25, floors: 4, kind: 'punched', wall: '#bbae99', glass: '#2c3a3f', roof: '#5f625f', finish: 'stone',
       grid: { bay: 3.6, pier: 2.6, sill: 1.0 }, ground: { h: 3.2, glass: '#1d2123', frame: '#6b5a48' }, parapet: { h: .8, color: '#ad9f89' }, lit: .3 },
     extra: band(3.9, .7, '#c7bba6', .45, .3, .3),
   },
   // 사진: 적벽돌과 밝은 석재의 2층 주택, 녹색 기와 우진각 지붕, 흰 처마선.
   '최규하 가옥': {
-    sources: ['gis_buildings/11440000288390'], facing: 200, draw,
-    table: { facing: 200, floors: 2, kind: 'punched', wall: '#975d49', glass: '#2f3b3f', roof: '#4b4f53', finish: 'brick',
+    sources: ['gis_buildings/11440000288390'], facing: 237, draw,
+    table: { facing: 237, floors: 2, kind: 'punched', wall: '#975d49', glass: '#2f3b3f', roof: '#4b4f53', finish: 'brick',
       grid: { bay: 2.6, pier: 1.2, sill: .9 }, plinth: { h: 1.0, color: '#c5baac' }, parapet: { h: .3, color: '#e8e4da' }, lit: .2 },
     extra: (parts, item) => hippedRoof(parts, item.ring, item.baseY + item.heightM, 2.2, '#5f8f6a'),
   },
@@ -145,137 +161,138 @@ export const hongdaeBuildings = {
   },
   // 극장은 지하에 있다. 사진의 주인공은 입구 위로 깊게 돌출한 푸른 간판 상자와 남색 계단 벽이다. 위층 외관은 표현값.
   극장PLOT: {
-    sources: ['gis_buildings/11410000427650'], facing: 270, draw,
-    table: { facing: 270, floors: 5, kind: 'punched', wall: '#8c8a86', glass: '#303b3f', roof: '#6d706f', finish: 'concrete',
+    sources: ['gis_buildings/11410000427650'], facing: 137, draw,
+    table: { facing: 137, floors: 5, kind: 'punched', wall: '#8c8a86', glass: '#303b3f', roof: '#6d706f', finish: 'concrete',
       grid: { bay: 3, pier: .8 }, ground: { h: 3.6, glass: '#24344d', frame: '#334969' }, parapet: { h: .8, color: '#7c7a76' } },
     extra: both(signBox([2.6, 1.6, 1.8], 4.6, '#334969', .3), stairDown(1.6, 4, '#2f6bd1', .3)),
   },
   // 사진: 은회색 패널, 광장 쪽 푸른 격자 커튼월, 떠 있는 곡선 차양.
   마포아트센터: {
-    sources: ['gis_buildings/11440000321610'], facing: 0, draw,
-    table: { facing: 0, floors: 5, kind: 'ribbon', frontKind: 'curtain', wall: '#cdd0d1', glass: '#3e6578', mullion: '#5b6266', roof: '#7f8482',
+    sources: ['gis_buildings/11440000321610'], facing: 113, draw,
+    table: { facing: 113, floors: 5, kind: 'ribbon', frontKind: 'curtain', wall: '#cdd0d1', glass: '#3e6578', mullion: '#5b6266', roof: '#7f8482',
       grid: { bay: 2.2, sill: 1.6 }, ground: { h: 5.4, glass: '#3c5158' }, parapet: { h: 1.4, color: '#c3c6c7' } },
     extra: curvedCanopy(26, 6, 9, '#e6e7e3'),
   },
   // 사진: 미색 벽과 층마다 두른 주황색 띠, 모서리를 감싼 통유리.
   신촌문화발전소: {
-    sources: ['gis_buildings/11410001216200'], facing: 90, draw,
-    table: { facing: 90, floors: 4, kind: 'punched', frontKind: 'curtain', wall: '#e4dcd1', glass: '#3a5560', mullion: '#4a5054', roof: '#606463', finish: 'render',
+    sources: ['gis_buildings/11410001216200'], facing: 143, draw,
+    table: { facing: 143, floors: 4, kind: 'punched', frontKind: 'curtain', wall: '#e4dcd1', glass: '#3a5560', mullion: '#4a5054', roof: '#606463', finish: 'render',
       grid: { bay: 3, pier: 1.4, sill: 1.1 }, parapet: { h: 1.1, color: '#be7d39' },
       bands: [{ y: 4, h: .7, color: '#be7d39', depth: .45, finish: 'paint' }, { y: 8, h: .7, color: '#be7d39', depth: .45, finish: 'paint' }] },
   },
   // 메세나폴리스몰 안의 곡면 상가 벽: 갈색 금속 루버, 검은 띠에 흰 이름.
   '신한카드 SOL페이 스퀘어': {
-    sources: ['gis_buildings/11440000019930'], facing: 180, draw,
-    table: { facing: 180, floors: 1, kind: 'curtain', wall: '#675440', glass: '#2a3238', mullion: '#675440', roof: '#4c5052',
+    sources: ['gis_buildings/11440000019930'], facing: 360, draw,
+    table: { facing: 360, floors: 1, kind: 'curtain', wall: '#675440', glass: '#2a3238', mullion: '#675440', roof: '#4c5052',
       grid: { bay: .6 }, parapet: { h: .6, color: '#26292c' }, lit: .8 },
     extra: band(4.3, .9, '#151617', .9, .5, .3),
   },
   // 지하 극장: 녹슨 갈색 금속 띠와 청록 유리로 둘러싼 지하 계단 마당, 검은 돌출 간판(B1).
   연희예술극장: {
-    sources: ['gis_buildings/11410001094410'], facing: 90, draw,
-    table: { facing: 90, floors: 8, kind: 'punched', wall: '#c3bcb0', glass: '#2f5a5c', roof: '#757a78', finish: 'stone',
+    sources: ['gis_buildings/11410001094410'], facing: 216, draw,
+    table: { facing: 216, floors: 8, kind: 'punched', wall: '#c3bcb0', glass: '#2f5a5c', roof: '#757a78', finish: 'stone',
       grid: { bay: 2.8, pier: .8 }, ground: { h: 3.6, glass: '#2c5856' }, parapet: { h: .9, color: '#a99d8b' } },
     extra: both(band(.6, 1.1, '#784d38', .7, .5, 2.2), signBox([1.6, 1.6, 1.6], 3.2, '#121314', .85), stairDown(2.4, 5, '#1f2224', .5)),
   },
   // 지하 공연장. 지상은 연회색 석재의 4층 상가, 상층 한 줄 다섯 칸의 사각창, 1층 유리 점포.
   '콘서트홀 나누': {
-    sources: ['gis_buildings/11440000028170'], facing: 180, draw,
-    table: { facing: 180, floors: 4, kind: 'punched', wall: '#c3bcae', glass: '#2f3c40', roof: '#686b69', finish: 'stone',
+    sources: ['gis_buildings/11440000028170'], facing: 255, draw,
+    table: { facing: 255, floors: 4, kind: 'punched', wall: '#c3bcae', glass: '#2f3c40', roof: '#686b69', finish: 'stone',
       grid: { bay: 2.6, pier: .9 }, ground: { h: 3.4, glass: '#34464c' }, parapet: { h: .8, color: '#b3ab9c' } },
   },
   // 사진: 적벽돌, 둥근 벽돌 기둥과 반원통 유리창, 검은 세로판의 노랑·녹색 이름.
   포스트극장: {
-    sources: ['gis_buildings/11440000295740'], facing: 90, draw,
-    table: { facing: 90, floors: 7, kind: 'punched', wall: '#914e3f', glass: '#34464c', roof: '#777c7a', finish: 'brick',
+    sources: ['gis_buildings/11440000295740'], facing: 103, draw,
+    table: { facing: 103, floors: 7, kind: 'punched', wall: '#914e3f', glass: '#34464c', roof: '#777c7a', finish: 'brick',
       grid: { bay: 2.8, pier: .8 }, ground: { h: 3.6 }, parapet: { h: .9, color: '#7f4436' } },
     extra: both(column(1.1, 24, '#8a4a3c', .2), band(9, 6, '#141516', .08, .72, .3)),
   },
   // 사진(2023): 높은 건물 옆에 낮게 나온 붉은 입구 벽과 상자형 차양, 흰 'Rollinghall'.
   '홍대 롤링홀': {
-    sources: ['gis_buildings/11440000245540'], facing: 90, draw,
-    table: { facing: 90, floors: 6, kind: 'punched', wall: '#bfbeb9', glass: '#2c363a', roof: '#666967', finish: 'render',
+    sources: ['gis_buildings/11440000245540'], facing: 114, draw,
+    table: { facing: 114, floors: 6, kind: 'punched', wall: '#bfbeb9', glass: '#2c363a', roof: '#666967', finish: 'render',
       grid: { bay: 2.8, pier: .8 }, ground: { h: 3.6, glass: '#262e31' }, parapet: { h: .8, color: '#a9a8a3' } },
     extra: both(band(3.2, 6.4, '#a4302a', .35, .25, .9), canopy(3.4, 1.8, 3, '#1b1c1d', .25)),
   },
   // 높이 상위·이름 있는 건물. 근거 사진은 정본 문서의 부위 표.
   'AK플라자 홍대': {
-    sources: ['gis_buildings/11440000676010', 'gis_buildings/11440000676000'], facing: 225, draw,
-    table: { facing: 225, floors: 13, kind: 'ribbon', wall: '#d7d8d6', glass: '#4c6878', roof: '#8a8e8f', finish: 'metal',
+    sources: ['gis_buildings/11440000676010', 'gis_buildings/11440000676000'], facing: 317, draw,
+    table: { facing: 317, floors: 13, kind: 'ribbon', wall: '#d7d8d6', glass: '#4c6878', roof: '#8a8e8f', finish: 'metal',
       grid: { bay: 3, sill: 1.5 }, ground: { h: 6, glass: '#2f3d44', frame: '#52565b' }, parapet: { h: 1.6, color: '#c9cac8' } },
     extra: both(band(11, 7.5, '#101214', .55, .5, .5), (parts, item, edges, table) => { const edge = front(edges, table); pane(parts, edge, edge.length / 2, .52, item.baseY + 11, edge.length * .48, 6.4, '#d9e8f5', { ...finishes.glass, glow: .9 }); }),
   },
   '롯데호텔 L7 홍대': {
-    sources: ['gis_buildings/11440000490260'], facing: 225, draw,
-    table: { facing: 225, floors: 20, kind: 'curtain', wall: '#46494d', glass: '#4d6271', mullion: '#b0b3b3', roof: '#55595c',
+    sources: ['gis_buildings/11440000490260'], facing: 317, draw,
+    table: { facing: 317, floors: 20, kind: 'curtain', wall: '#46494d', glass: '#4d6271', mullion: '#b0b3b3', roof: '#55595c',
       grid: { bay: 1.8 }, ground: { h: 6, glass: '#3a4348', frame: '#b08a3a' }, parapet: { h: 2.2, color: '#46494d' } },
     extra: band(78.6, 1.6, '#f2c230', .25, .2, .3),
   },
   라이즈호텔: {
-    sources: ['gis_buildings/11440000544140'], facing: 225, draw,
-    table: { facing: 225, floors: 20, kind: 'punched', frontKind: 'punched', wall: '#414247', glass: '#3d5466', roof: '#4b4d50', finish: 'stone',
+    sources: ['gis_buildings/11440000544140'], facing: 138, draw,
+    table: { facing: 138, floors: 20, kind: 'punched', frontKind: 'punched', wall: '#414247', glass: '#3d5466', roof: '#4b4d50', finish: 'stone',
       grid: { bay: 3.2, pier: 1.1, sill: 1.1 }, ground: { h: 7, glass: '#2f3a40', frame: '#1e1f21' }, parapet: { h: 1.2, color: '#38393d' } },
   },
   'MERCURE 앰배서더 HOTEL 홍대': {
-    sources: ['gis_buildings/11440000617670'], facing: 225, draw,
-    table: { facing: 225, floors: 18, kind: 'punched', frontKind: 'curtain', wall: '#d6d3cc', glass: '#4f6270', mullion: '#c8c4bc', roof: '#7a7470', finish: 'render',
+    sources: ['gis_buildings/11440000617670'], facing: 156, draw,
+    table: { facing: 156, floors: 18, kind: 'punched', frontKind: 'curtain', wall: '#d6d3cc', glass: '#4f6270', mullion: '#c8c4bc', roof: '#7a7470', finish: 'render',
       grid: { bay: 1.6, pier: 1, sill: 1 }, ground: { h: 6, glass: '#333b40', frame: '#1c1d1f' }, parapet: { h: 1.4, color: '#cfcbc3' } },
+    extra: zigzagFins(1.6, '#ece8df'),
   },
   서교타워: {
-    sources: ['gis_buildings/11440000223990'], facing: 225, draw,
-    table: { facing: 225, floors: 19, kind: 'punched', wall: '#b49891', glass: '#4e6b62', roof: '#857570', finish: 'stone',
+    sources: ['gis_buildings/11440000223990'], facing: 137, draw,
+    table: { facing: 137, floors: 19, kind: 'punched', wall: '#b49891', glass: '#4e6b62', roof: '#857570', finish: 'stone',
       grid: { bay: 2.6, pier: .8, sill: 1 }, ground: { h: 5, glass: '#3e5a52' }, parapet: { h: 1.4, color: '#a88c85' } },
   },
   LG팰리스빌딩: {
-    sources: ['gis_buildings/11440000291480'], facing: 315, draw,
-    table: { facing: 315, floors: 18, kind: 'ribbon', wall: '#d8d7ce', glass: '#2f5f63', roof: '#8a8c86', finish: 'stone',
+    sources: ['gis_buildings/11440000291480'], facing: 317, draw,
+    table: { facing: 317, floors: 18, kind: 'ribbon', wall: '#d8d7ce', glass: '#2f5f63', roof: '#8a8c86', finish: 'stone',
       grid: { bay: 3.4, sill: 1.3 }, ground: { h: 5, glass: '#3a4b50' }, parapet: { h: 1.2, color: '#cfcec5' } },
   },
   파라다이스텔: {
-    sources: ['gis_buildings/11440000027680'], facing: 135, draw,
-    table: { facing: 135, floors: 19, kind: 'curtain', wall: '#bcb9af', glass: '#3f6e62', mullion: '#939d9b', roof: '#878a85',
+    sources: ['gis_buildings/11440000027680'], facing: 136, draw,
+    table: { facing: 136, floors: 19, kind: 'curtain', wall: '#bcb9af', glass: '#3f6e62', mullion: '#939d9b', roof: '#878a85',
       grid: { bay: 1.5 }, ground: { h: 5, glass: '#3a4a46' }, parapet: { h: 1.2, color: '#bcb9af' } },
   },
   '마젤란21 오피스텔': {
-    sources: ['gis_buildings/11440000030340'], facing: 135, draw,
-    table: { facing: 135, floors: 18, kind: 'curtain', wall: '#cbbca4', glass: '#3e6a8c', mullion: '#a6adb2', roof: '#878580',
+    sources: ['gis_buildings/11440000030340'], facing: 136, draw,
+    table: { facing: 136, floors: 18, kind: 'curtain', wall: '#cbbca4', glass: '#3e6a8c', mullion: '#a6adb2', roof: '#878580',
       grid: { bay: 1.6 }, ground: { h: 8, glass: '#33474f' }, plinth: { h: 1.2, color: '#b9aa91' }, parapet: { h: 1.2, color: '#cbbca4' } },
     extra: both(column(.55, 8, '#cbbca4', .2, 1.4), column(.55, 8, '#cbbca4', .4, 1.4), column(.55, 8, '#cbbca4', .6, 1.4), column(.55, 8, '#cbbca4', .8, 1.4)),
   },
   미래프라자: {
-    sources: ['gis_buildings/11440000306670'], facing: 135, draw,
-    table: { facing: 135, floors: 15, kind: 'curtain', wall: '#b5ada1', glass: '#1f3a6a', mullion: '#393f4b', roof: '#7f7a73',
+    sources: ['gis_buildings/11440000306670'], facing: 47, draw,
+    table: { facing: 47, floors: 15, kind: 'curtain', wall: '#b5ada1', glass: '#1f3a6a', mullion: '#393f4b', roof: '#7f7a73',
       grid: { bay: 1.3 }, ground: { h: 5, glass: '#2a3a50' }, parapet: { h: 1.2, color: '#b5ada1' } },
   },
   '토로스 쇼핑타워': {
-    sources: ['gis_buildings/11440000027340'], facing: 135, draw,
-    table: { facing: 135, floors: 11, kind: 'blank', wall: '#878291', jointColor: '#dadae1', joint: 1.6, glass: '#3a3236', roof: '#76737a',
+    sources: ['gis_buildings/11440000027340'], facing: 317, draw,
+    table: { facing: 317, floors: 11, kind: 'blank', wall: '#878291', jointColor: '#dadae1', joint: 1.6, glass: '#3a3236', roof: '#76737a',
       ground: { h: 9, glass: '#3a2f33', frame: '#1f1f22' }, parapet: { h: 1.2, color: '#9c97a5' } },
     extra: stripes(2.2, '#e4e3ea'),
   },
   제2기숙사: {
-    sources: ['gis_buildings/11440000393870'], facing: 0, draw,
-    table: { facing: 0, floors: 24, kind: 'punched', wall: '#d3d1c9', glass: '#3e5560', roof: '#7d8180', finish: 'stone',
+    sources: ['gis_buildings/11440000393870'], facing: 344, draw,
+    table: { facing: 344, floors: 24, kind: 'punched', wall: '#d3d1c9', glass: '#3e5560', roof: '#7d8180', finish: 'stone',
       grid: { bay: 2.4, pier: 1, sill: 1.1 }, parapet: { h: 1.2, color: '#62676b' } },
   },
   메세나폴리스: {
-    sources: ['gis_buildings/11440000239600'], facing: 180, draw,
-    table: { facing: 180, floors: 39, kind: 'ribbon', wall: '#8d949a', glass: '#4a6b7c', roof: '#6e7275', finish: 'metal',
+    sources: ['gis_buildings/11440000239600'], facing: 256, draw,
+    table: { facing: 256, floors: 39, kind: 'ribbon', wall: '#8d949a', glass: '#4a6b7c', roof: '#6e7275', finish: 'metal',
       grid: { bay: 1.8, sill: 1.2 }, parapet: { h: 2, color: '#8d949a' }, lit: .55 },
   },
   '마포 한강 2차 푸르지오': {
-    sources: ['gis_buildings/11440000396820'], facing: 180, draw,
-    table: { facing: 180, floors: 36, kind: 'punched', wall: '#dfdfd8', glass: '#3f5a60', roof: '#365354', finish: 'render',
+    sources: ['gis_buildings/11440000396820'], facing: 257, draw,
+    table: { facing: 257, floors: 36, kind: 'punched', wall: '#dfdfd8', glass: '#3f5a60', roof: '#365354', finish: 'render',
       grid: { bay: 2.2, pier: 1.1, sill: 1 }, parapet: { h: 3, color: '#365354' }, lit: .55 },
   },
   'DMC 래미안 e편한세상': {
-    sources: ['gis_buildings/11410000340210'], facing: 180, draw,
-    table: { facing: 180, floors: 35, kind: 'punched', wall: '#e2dad0', glass: '#3d4e55', roof: '#826d60', finish: 'render',
+    sources: ['gis_buildings/11410000340210'], facing: 173, draw,
+    table: { facing: 173, floors: 35, kind: 'punched', wall: '#e2dad0', glass: '#3d4e55', roof: '#826d60', finish: 'render',
       grid: { bay: 2.4, pier: 1.2, sill: 1 }, parapet: { h: 2.5, color: '#826d60' }, lit: .55 },
   },
   '세브란스병원 본관': {
-    sources: ['gis_buildings/11410000467150'], facing: 180, draw,
-    table: { facing: 180, floors: 21, kind: 'ribbon', wall: '#e3e5e5', glass: '#5d7380', roof: '#9a9d9e', finish: 'metal',
+    sources: ['gis_buildings/11410000467150'], facing: 318, draw,
+    table: { facing: 318, floors: 21, kind: 'ribbon', wall: '#e3e5e5', glass: '#5d7380', roof: '#9a9d9e', finish: 'metal',
       grid: { bay: 2.4, sill: 1.4 }, ground: { h: 8, glass: '#3b4a52' }, parapet: { h: 1.6, color: '#e3e5e5' } },
   },
 };
