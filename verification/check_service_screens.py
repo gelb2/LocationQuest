@@ -23,10 +23,8 @@ AREA = json.loads((ROOT / "db/places/walk-songjeong.json").read_text())
 
 
 def check_service_screens(query, guarded_node, app_env, access_cookie):
-    # The first screen names Seoul's regions from the map's own list (src/shared/ui/city-maps.ts reads it at build): all of them up to
-    # four, else the first three and how many more.
-    titles = [region["title"] for region in json.loads((ROOT / "game-map/geodata/cities/seoul/regions.json").read_text())]
-    seoul_line = " · ".join(titles) if len(titles) <= 4 else " · ".join(titles[:3]) + f" 외 {len(titles) - 3}곳"
+    # The first screen names every Seoul region from the map's own list (src/shared/ui/city-maps.ts reads it at build).
+    seoul_line = " · ".join(region["title"] for region in json.loads((ROOT / "game-map/geodata/cities/seoul/regions.json").read_text()))
 
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))

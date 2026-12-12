@@ -7,14 +7,9 @@ export const cityMaps = {
   seoul: '/game-map/index.html?city=seoul&view=3d',
 } as const
 
-/** Names of a city's regions for one line: all of them up to four, else the first three and how many more. */
-export function regionLine(titles: string[]) {
-  return titles.length <= 4 ? titles.join(' · ') : titles.slice(0, 3).join(' · ') + ` 외 ${titles.length - 3}곳`
-}
-
-/** What each city's map holds, for the first screen. Seoul's regions are read from the map's own list when the site is built,
- * so a region the map gains shows here with the next build. */
+/** What each city's map holds, for the first screen. Seoul's regions are read from the map's own list when the site is built, so a
+ * region the map gains shows here with the next build; every one of them is named. */
 export const cityAreas = {
   gwangju: '경기도 광주시 전역',
-  seoul: regionLine(seoulRegions.map(region => region.title)),
+  seoul: seoulRegions.map(region => region.title).join(' · '),
 } as const

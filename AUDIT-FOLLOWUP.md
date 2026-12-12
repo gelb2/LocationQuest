@@ -1245,4 +1245,4 @@ WebKit에서만 나온 두 가지는 화면이 아니라 엔진과 검사 방법
 
 ## 첫 화면 서울 구역 이름을 지도 목록에서 읽기
 
-2026-12-13 graphics의 강남·동대문 배포가 [서비스 화면 검사](verification/check_service_screens.py)에서 실패했다. 첫 화면의 서울 구역 이름을 [도시 지도 주소](src/shared/ui/city-maps.ts)에 손으로 적어 두어서 지도의 구역 목록과 달라졌기 때문이다. 이제 이 파일이 사이트 빌드 때 `game-map/geodata/cities/seoul/regions.json`을 읽는다. 구역이 네 곳까지면 모두, 넘으면 앞의 세 곳과 `외 N곳`을 보인다(서울 구역은 40곳까지 늘어날 예정). [의존성 검사](verification/check-fsd.mjs)는 `game-map/geodata` 아래 JSON 읽기를 자료로 본다. 검사는 같은 규칙으로 만든 줄이 첫 화면에 있는지 본다. 390×844 Chrome 첫 화면에 `남산 · 종로·광화문 · 강남역·신논현 · 동대문·흥인지문`이 나왔다.
+2026-12-13 graphics의 강남·동대문 배포가 [서비스 화면 검사](verification/check_service_screens.py)에서 실패했다. 첫 화면의 서울 구역 이름을 [도시 지도 주소](src/shared/ui/city-maps.ts)에 손으로 적어 두어서 지도의 구역 목록과 달라졌기 때문이다. 이제 이 파일이 사이트 빌드 때 `game-map/geodata/cities/seoul/regions.json`을 읽는다. 구역 이름을 모두 보인다(서울 구역은 40곳까지 늘어날 예정). [의존성 검사](verification/check-fsd.mjs)는 `game-map/geodata` 아래 JSON 읽기를 자료로 본다. 검사는 같은 규칙으로 만든 줄이 첫 화면에 있는지 본다. 홍대를 더한 develop과 합친 뒤 390×844 Chrome 첫 화면에 다섯 구역이 모두 나왔다.
