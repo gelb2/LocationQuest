@@ -1,3 +1,4 @@
+import { fullGame } from '@/shared/service'
 import 'server-only'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
@@ -15,6 +16,13 @@ import type { PersonalMeasure } from '@/entities/quest/web.server'
 
 // A photo for submit_photo travels in the body as base64; the token is checked before the body is read. Vercel's limit is 4.5 MB.
 const maxRequestBytes = 4_500_000
+/**
+ * While the game is paused (src/shared/service.ts, PAUSE-TODO-PLAN H) public courses, missions and photos are frozen: these tools
+ * are not listed and a call to one is refused with GAME_PAUSED, and any token acts with reading and personal courses only. The code
+ * stays for LOCATIONQUEST_FULL_GAME=on. [권한과 도구](../../../../USER-LLM-CANON.md#권한과-도구)
+ */
+export const frozenTools = new Set(['join_course', 'accept_mission', 'submit_photo'])
+const pausedScopes = new Set([questReadScope, personalScope])
 /** The scopes each tool needs; tools not listed need quest:read. */
 const toolScopes: Record<string, string[]> = {
   join_course: [questReadScope, questJoinScope], create_personal_course: [questReadScope, personalScope],
@@ -152,6 +160,14 @@ function scopeResult(config: McpConfig, id: unknown, scope: string, metadata = c
   }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
+/** A call to a frozen tool while the game is paused: an error result the AI app shows, nothing written. */
+function pausedResult(config: McpConfig, id: unknown) {
+  const url = config.origin + '/', text = '지금은 공개 코스·미션 수락·사진 제출을 멈췄습니다. 장소를 골라 개인 코스를 만들 수 있습니다.'
+  return Response.json({ jsonrpc: '2.0', id: id ?? null, result: { isError: true,
+    content: [{ type: 'text', text: text + '\n열기: ' + url }, { type: 'text', text: JSON.stringify({ code: 'GAME_PAUSED', url }) }] } },
+  { headers: { 'Cache-Control': 'private, no-store' } })
+}
+
 const brief = z.looseObject({
   status: z.enum(['active_quest', 'multiple_active', 'no_active_quest']), url: link, recordUrl: link,
   place: z.string().max(200).optional(), instructions: z.string().max(500).optional(), photoPoint: z.string().max(200).optional(),
@@ -163,7 +179,12 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
   const calling = calledTool(parsedBody)
   // Each tool's required scope must be within the token's, checked by name before the SDK runs anything. The challenge names the
   // whole set the tool needs; nothing is written.
-  const granted = actor.scope.split(' '), required = toolScopes[calling ?? ''] ?? [questReadScope]
+  const paused = !fullGame()
+  if (paused && calling !== undefined && frozenTools.has(calling)) {
+    await recordAiToolCall(accountId, calling, parsedBody?.params?.arguments, { outcome: 'refused', code: 'GAME_PAUSED' }, actor.clientId)
+    return pausedResult(config, parsedBody?.id)
+  }
+  const granted = actor.scope.split(' ').filter(part => !paused || pausedScopes.has(part)), required = toolScopes[calling ?? ''] ?? [questReadScope]
   if (calling !== undefined && !required.every(part => granted.includes(part))) {
     await recordToolEvent('participant', actor, calling, { outcome: 'refused', code: 'INSUFFICIENT_SCOPE' })
     await recordAiToolCall(accountId, calling, parsedBody?.params?.arguments, { outcome: 'refused', code: 'INSUFFICIENT_SCOPE' }, actor.clientId)
@@ -200,8 +221,8 @@ export async function handleQuestMcp(request: Request, config: McpConfig, actor:
         content: [{ type: 'text', text: [result.place, result.instructions, '촬영 지점 · ' + result.photoPoint, '열기: ' + url].join('\n') }],
       }
     })
-    registerCourseTools(server, config.origin, actor, measure)
-    registerPlayTools(server, config.origin, actor)
+    registerCourseTools(server, config.origin, actor, measure, paused)
+    if (!paused) registerPlayTools(server, config.origin, actor)
   }, async (tool, event) => {
     if (event.outcome !== 'ok') await recordToolEvent('participant', actor, tool, event)
     // Every call, ok included, with its account, app and arguments less coordinates. [AI 사용 기록](../../../../USER-LLM-CANON.md#ai-사용-기록)

@@ -40,16 +40,16 @@
     "osm": {
       "catalog": "https://www.openstreetmap.org/copyright",
       "publisher": "OpenStreetMap 기여자 · Geofabrik",
-      "edition": "south-korea-261211.osm.pbf · 서울시 땅 조각(2026-12-11 빌드, 판본 65030f17da73)에서 잘라 모음",
+      "edition": "south-korea-261211.osm.pbf · 서울시 땅 조각(2026-12-11 빌드, 판본 fa52d94bfd9d)에서 잘라 모음",
       "license": "ODbL-1.0",
       "format": "osm-xml",
       "crs": "EPSG:4326",
-      "sha256": "65030f17da73a23fb8d385aba1376f2217a4fcfee4e262a71b8893192809cefd"
+      "sha256": "fa52d94bfd9d04994eeaa746252a9a6606207ec802c4c4a36cad7f1f0f4e42cb"
     },
     "gis_buildings": {
       "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
       "publisher": "국토교통부 GIS건물통합정보 · V-World",
-      "edition": "서울특별시 전체데이터(AL_D010_11) · 서울시 땅 조각(2026-12-11 빌드, 판본 65030f17da73)에서 잘라 모음",
+      "edition": "서울특별시 전체데이터(AL_D010_11) · 서울시 땅 조각(2026-12-11 빌드, 판본 fa52d94bfd9d)에서 잘라 모음",
       "license": "CC BY",
       "format": "geojson",
       "crs": "EPSG:4326",
@@ -58,7 +58,7 @@
     "building_register": {
       "catalog": "https://www.data.go.kr/data/15083033/fileData.do",
       "publisher": "소상공인시장진흥공단",
-      "edition": "상가정보 2026-09 · 서울시 땅 조각(2026-12-11 빌드, 판본 65030f17da73)에서 잘라 모음",
+      "edition": "상가정보 2026-09 · 서울시 땅 조각(2026-12-11 빌드, 판본 fa52d94bfd9d)에서 잘라 모음",
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
@@ -73,28 +73,29 @@
         "https://www.data.go.kr/data/15067528/fileData.do",
         "https://data.seoul.go.kr/dataList/OA-15554/S/1/datasetView.do",
         "https://data.seoul.go.kr/dataList/OA-21134/S/1/datasetView.do",
-        "https://data.seoul.go.kr/dataList/OA-21306/S/1/datasetView.do"
+        "https://data.seoul.go.kr/dataList/OA-21306/S/1/datasetView.do",
+        "https://data.seoul.go.kr/dataList/OA-21210/S/1/datasetView.do"
       ],
       "publisher": "서울특별시 · 국토교통부",
-      "edition": "가로등 2026-11-18 · 신호등 부착대 · 도로표지 2025-04-17 · 버스정류장 2026-11-09 · 횡단보도 2021-08-09 · 도시계획시설(도로) 2026-09 · 소방용수 2026 · 서울시 땅 조각(2026-12-11 빌드, 판본 65030f17da73)에서 잘라 모음",
+      "edition": "가로등 2026-11-18 · 신호등 부착대 · 도로표지 2025-04-17 · 버스정류장 2026-11-09 · 횡단보도 2021-08-09 · 도시계획시설(도로) 2026-09 · 소방용수 2026 · 육교 2026-12-12 · 서울시 땅 조각(2026-12-11 빌드, 판본 fa52d94bfd9d)에서 잘라 모음",
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "6fba0fd1802cb7e041c600d6a4e6ddb88458e8cae36575eb174e73a3985882c4"
+      "sha256": "31fc47c493706b9c7e5350f4335cfd8405f35db29386ad84839c0f5075ea92c6"
     },
     "land_cover": {
       "catalog": "https://esa-worldcover.org/en",
       "publisher": "ESA WorldCover",
-      "edition": "2021 v200 · 서울시 땅 조각(2026-12-11 빌드, 판본 65030f17da73)에서 잘라 모음",
+      "edition": "2021 v200 · 서울시 땅 조각(2026-12-11 빌드, 판본 fa52d94bfd9d)에서 잘라 모음",
       "license": "CC BY 4.0",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "65030f17da73a23fb8d385aba1376f2217a4fcfee4e262a71b8893192809cefd"
+      "sha256": "fa52d94bfd9d04994eeaa746252a9a6606207ec802c4c4a36cad7f1f0f4e42cb"
     },
     "contours": {
       "catalog": "https://data.seoul.go.kr/dataList/OA-22241/S/1/datasetView.do",
       "publisher": "서울특별시 · 서울 열린데이터광장",
-      "edition": "서울시 등고선 1:5,000 (2025-03-20) · 서울시 땅 조각(2026-12-11 빌드, 판본 65030f17da73)에서 잘라 모음",
+      "edition": "서울시 등고선 1:5,000 (2025-03-20) · 서울시 땅 조각(2026-12-11 빌드, 판본 fa52d94bfd9d)에서 잘라 모음",
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
@@ -107,7 +108,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "65030f17da73a23fb8d385aba1376f2217a4fcfee4e262a71b8893192809cefd"
+      "sha256": "fa52d94bfd9d04994eeaa746252a9a6606207ec802c4c4a36cad7f1f0f4e42cb"
     },
     "street_trees": {
       "catalog": "https://data.seoul.go.kr/dataList/OA-22904/S/1/datasetView.do",
@@ -116,7 +117,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "65030f17da73a23fb8d385aba1376f2217a4fcfee4e262a71b8893192809cefd"
+      "sha256": "fa52d94bfd9d04994eeaa746252a9a6606207ec802c4c4a36cad7f1f0f4e42cb"
     },
     "bridge_outlines": {
       "catalog": "https://data.seoul.go.kr/dataList/OA-11674/S/1/datasetView.do",
@@ -125,7 +126,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "65030f17da73a23fb8d385aba1376f2217a4fcfee4e262a71b8893192809cefd"
+      "sha256": "fa52d94bfd9d04994eeaa746252a9a6606207ec802c4c4a36cad7f1f0f4e42cb"
     },
     "bridges": {
       "catalog": "https://data.seoul.go.kr/dataList/OA-11674/S/1/datasetView.do",
@@ -134,7 +135,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "65030f17da73a23fb8d385aba1376f2217a4fcfee4e262a71b8893192809cefd"
+      "sha256": "fa52d94bfd9d04994eeaa746252a9a6606207ec802c4c4a36cad7f1f0f4e42cb"
     },
     "streams": {
       "catalog": "https://www.data.go.kr/data/15165046/fileData.do",
@@ -143,7 +144,7 @@
       "license": "이용허락범위 제한 없음",
       "format": "geojson",
       "crs": "EPSG:4326",
-      "sha256": "65030f17da73a23fb8d385aba1376f2217a4fcfee4e262a71b8893192809cefd"
+      "sha256": "fa52d94bfd9d04994eeaa746252a9a6606207ec802c4c4a36cad7f1f0f4e42cb"
     }
   }
 }

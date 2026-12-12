@@ -50,6 +50,8 @@ node scripts/register-area-course.mjs db/places <운영 계정 ID>
 node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish
 ```
 
+- **장소만 등록(2026-12-12).** 코스는 동결하고 참가자가 개인 코스를 만드는 방향(PAUSE-TODO-PLAN H절)이라, `"program": null`, `"course": null`인 파일은 장소만 공개하고 프로그램·코스를 만들지 않는다. 장소는 1,000곳까지, 제한 시간은 적지 않는다. 서울 남산 구역 523곳(공원 37, 박물관·미술관·공연장 등 85, 명소 16, 버스정류장 386)이 [`db/places/seoul/namsan.json`](db/places/seoul/namsan.json)에 있고, [만드는 명령](scripts/build-seoul-places.py)이 두 원천이 맞은 [남산 장소 후보](SOURCE-PIPELINE-CANON.md#서울-원천)에서 이 파일을 만든다. 정류장 입구는 전국 정류장 목록의 모바일 단축번호(`<번호>번 승차장`)다. 운영에는 조정자가 `vercel env run -e production -- node scripts/register-area-course.mjs db/places/seoul <운영 계정 ID> --publish`로 넣는다. [시험](verification/check_seoul_places.py)
+
 운영 DB는 2026-12-06부터 조정자의 맥에서 `vercel env run -e production -- node scripts/register-area-course.mjs db/places <등록 계정 ID> [--publish]`로 직접 등록한다. [코스 등록 스킬](.agents/skills/register-locationquest-course/SKILL.md) 아래 SQL 편집기 방법은 이전 Neon 프로젝트에서 쓴 기록이다. DB 비밀번호 없이 SQL 편집기에서 등록할 때는 다음 순서로 실행한다. 작업 순서는 [코스 등록 스킬](.agents/skills/register-locationquest-course/SKILL.md)에 있다. `--publish`를 뺀 SQL은 같은 내용을 실행하고 되돌린 뒤 `미리 보기를 마치고 되돌렸습니다`를 표시한다.
 
 1. `node scripts/register-area-course.mjs db/places --sql`이 출력한 조회문을 편집기에서 실행하고 결과를 `result.txt`에 저장한다. 편집기 화면 전체를 복사해도 된다.

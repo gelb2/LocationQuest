@@ -42,7 +42,24 @@ async function present(key, bytes) {
   }
 }
 
-function put(key, path) {
+/** A server error or a lost connection is tried again; a refusal (4xx) is not. */
+export const retryable = message => /\b5\d\d\b|bad gateway|service unavailable|gateway timeout|internal server error|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|fetch failed|network/iu.test(message)
+  && !/\b4\d\d\b|unauthori[sz]ed|forbidden|not found/iu.test(message.replace(/\b5\d\d\b.*$/su, ''))
+const pause = Number(process.env.LQ_UPLOAD_RETRY_MS ?? 1000)
+
+/** One file, up to four tries with waits of 1, 2 and 4 seconds after a 5xx or a network error (2026-12-13: one 502 stopped a release). */
+async function put(key, path) {
+  let error = ''
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, pause * 2 ** (attempt - 1)))
+    error = await putOnce(key, path)
+    if (!error || !retryable(error)) break
+  }
+  const line = error.split('\n').filter(Boolean).at(-1)?.slice(0, 200) ?? ''
+  return error && retryable(error) ? line + ' (4번 시도)' : line
+}
+
+function putOnce(key, path) {
   const { type, encoding, cache } = headersOf(path)
   const args = ['r2', 'object', 'put', `${store.bucket}/${key}`, '--file', path, '--content-type', type, '--cache-control', cache, '--remote',
     ...encoding ? ['--content-encoding', encoding] : []]
@@ -53,7 +70,7 @@ function put(key, path) {
     const child = spawn(wrangler, args, { env, stdio: ['ignore', 'ignore', 'pipe'] })
     let error = ''
     child.stderr.on('data', chunk => { error += chunk })
-    child.on('close', code => resolve(code === 0 ? '' : (error.trim().split('\n').at(-1) ?? 'exit ' + code).slice(0, 200)))
+    child.on('close', code => resolve(code === 0 ? '' : error.trim() || 'exit ' + code))
     child.on('error', failure => resolve(failure.message))
   })
 }
