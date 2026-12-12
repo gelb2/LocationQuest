@@ -23,7 +23,12 @@ def check_program_reports(request, query, origin, cookie, fixture_id):
     # Four missions in different states, one received a day after the period ends.
     query(f"""UPDATE quest_issues SET state = 'approved' WHERE issue_id = '{issues[0]}';
               UPDATE quest_issues SET state = 'skipped' WHERE issue_id = '{issues[1]}';
-              UPDATE quest_issues SET deadline_at = clock_timestamp() - interval '1 minute', started_at = clock_timestamp() - interval '10 minutes' WHERE issue_id = '{issues[2]}';
+              -- The expired one starts and ends today in Seoul. In the first ten minutes after midnight it starts at midnight and ends halfway
+              -- to now, or ten minutes back would be yesterday and the next day's report would miss it.
+              WITH clock AS (SELECT clock_timestamp() AS now),
+                   span AS (SELECT now, greatest(now - interval '10 minutes', ((now AT TIME ZONE 'Asia/Seoul')::date)::timestamp AT TIME ZONE 'Asia/Seoul') AS start FROM clock)
+              UPDATE quest_issues SET started_at = span.start, deadline_at = greatest(span.now - interval '1 minute', span.start + (span.now - span.start) / 2)
+                FROM span WHERE issue_id = '{issues[2]}';
               UPDATE quest_issues SET started_at = ((now() AT TIME ZONE 'Asia/Seoul')::date + 1)::timestamp AT TIME ZONE 'Asia/Seoul',
                 deadline_at = ((now() AT TIME ZONE 'Asia/Seoul')::date + 1)::timestamp AT TIME ZONE 'Asia/Seoul' + interval '1 hour' WHERE issue_id = '{issues[3]}';""")
     today = query("SELECT to_char(now() AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD')")
