@@ -57,6 +57,18 @@ def verify_site_access(query):
     assert attempt(first) == "1:t:f"
     query(f"BEGIN; SELECT retry_after FROM begin_site_access_attempt({first}); SELECT record_site_access_failure({first}); COMMIT;")
     assert attempt(first) == "1:t:f"
+    # 주소를 바꿔 가며 틀려도 모든 주소의 최근 10분 실패가 30번이면 새 시도를 받지 않는다(064). [보안 시험 기록](../records/SECURITY-PROBE-20261213.md)
+    query("DELETE FROM site_access_audit")
+    for network in [f"decode(repeat('{n:02x}', 32), 'hex')" for n in range(0x30, 0x36)]:
+        for _ in range(5):
+            assert query(f"BEGIN; SELECT retry_after FROM begin_site_access_attempt({network});"
+                         f" SELECT record_site_access_failure({network}); COMMIT;").splitlines()[0] == "0"
+    assert query("SELECT count(*) FROM site_access_audit WHERE action = 'failed'") == "30"
+    assert attempt(other) == "1:f:t"
+    retry = int(query(f"SELECT retry_after FROM begin_site_access_attempt({other})"))
+    assert 590 <= retry <= 600, retry
+    query("UPDATE site_access_audit SET occurred_at = clock_timestamp() - interval '11 minutes'")
+    assert attempt(other) == "1:t:f"
 
 
 def run_checks(socket):

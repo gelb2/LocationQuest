@@ -68,6 +68,14 @@ ln -s /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/node_modules node_module
    bash .agents/team/tools/gpu-lock.sh take LocationQuest-ads $$ && LQ_MAP_PORT=43951 node research/billboard-ad-poc/sky-check.mjs /tmp/lq-sky 150; bash .agents/team/tools/gpu-lock.sh release $$
    ```
 
+7. 지도에 붙인 지상 광고판·전광판을 확인한다. 광주·광고를 끈 서울은 광고 파일을 받지 않고, `ads=1`인 서울은 자리 파일의 보는 자리에 카메라를 세워 외벽 전광판(교차로 규칙·OpenStreetMap), 옥상 전광판, 쉘터 광고 면, 남산 전광판의 노출 기록과 낮·밤 화면을 남긴다. 자리를 다시 정할 때는 먼저 자리 정하기 도구를 돌린다(OpenStreetMap 추출은 `osm_ads.py`).
+
+   ```sh
+   node game-map/tools/ads/ground-sites.mjs
+   npm run -s build:map
+   bash .agents/team/tools/gpu-lock.sh take LocationQuest-ads $$ && LQ_MAP_PORT=43951 node research/billboard-ad-poc/ground-check.mjs /tmp/lq-ground; bash .agents/team/tools/gpu-lock.sh release $$
+   ```
+
 [주입 코드](map-probe.js)는 지도 번들의 객체 생성자로 광고판을 만들고, 시야는 지도가 이미 그린 깊이 버퍼와 광고판을 견줘 보이는 픽셀을 센다. 지도는 GPU에 올린 버텍스 배열을 CPU에서 지우므로 레이캐스트로는 가림을 잴 수 없다.
 
 ## 소재와 추적

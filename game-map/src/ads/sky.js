@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { airshipPanel, bannerPanel, testCreative } from './catalog.js';
 import { exposureGate, exposureLog, limits } from './exposure.js';
+import { idPass } from './id-pass.js';
 import { readSkyModels, skyMesh } from './models.js';
+import { loadTexture } from './texture.js';
 import { planOrbit, planRacetrack, stepOrbit, stepRoute } from './routes.js';
 
 // 매체 규격. 비행선: 카메라 앞 180m 호를 12m/s로 도는 반지름 150m 원. 수송기: 카메라 앞 120m를 15m/s로 곧게 가로지르는 경기장형 길.
@@ -15,23 +17,6 @@ const media = {
 // 화면 위쪽 띠(화면 높이의 위 66%·55%·44%). 지도 머리 버튼 줄 아래부터 본다. 보인 몫 평균 0.9 이상인 가장 높은 띠를 쓴다.
 const bands = [.66, .55, .44], clearNeed = .9, retryMs = 10000, gapMs = 1500, halfWidth = .3687;
 
-function loadTexture(src) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.decoding = 'async';
-    image.onload = () => {
-      const texture = new THREE.Texture(image);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.generateMipmaps = false;
-      texture.minFilter = THREE.LinearFilter;
-      texture.needsUpdate = true;
-      resolve(texture);
-    };
-    image.onerror = () => reject(new Error('광고 소재를 읽지 못했습니다: ' + src));
-    image.src = src;
-  });
-}
-
 function adPanel([width, height], map) {
   const material = new THREE.MeshStandardMaterial({ name: 'Sky ad panel', map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .25, roughness: .7 });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
@@ -40,93 +25,10 @@ function adPanel([width, height], map) {
   return mesh;
 }
 
-// 판정: 광고 판만 판마다 다른 색으로 작은 대상(화면의 절반)에 그리고, 지도가 그린 깊이보다 5cm 넘게 뒤인 조각은 버린다.
-const idVertex = 'attribute float adId; varying float vId; void main() { vId = adId; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-const idFragment = `uniform sampler2D depthMap; uniform vec2 size; uniform float near, far; varying float vId;
-float linear(float d) { return near * far / (far - d * (far - near)); }
-void main() {
-  if (linear(gl_FragCoord.z) > linear(texture2D(depthMap, gl_FragCoord.xy / size).r) + .05) discard;
-  gl_FragColor = vec4((vId + 1.) * 20. / 255., 0., 0., 1.);
-}`;
-
-function idPass(renderer) {
-  const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-  const material = new THREE.ShaderMaterial({ vertexShader: idVertex, fragmentShader: idFragment, toneMapped: false,
-    uniforms: { depthMap: { value: null }, size: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 2 } } });
-  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
-  mesh.frustumCulled = false;
-  const corner = new THREE.Vector3(), color = new THREE.Color();
-  let mask, maskKey;
-  // 지도 위에 얹힌 화면 요소(버튼·패널)가 가린 픽셀. 화면 크기가 바뀔 때만 다시 본다.
-  function uiMask(width, height) {
-    const canvas = renderer.domElement, box = canvas.getBoundingClientRect(), key = [width, height, box.left, box.top, box.width, box.height, scrollY].join();
-    if (key === maskKey) return mask;
-    mask = new Uint8Array(width * height);
-    for (let y = 0; y < height; y += 2) for (let x = 0; x < width; x += 2) {
-      const top = document.elementFromPoint(box.left + (x + .5) / width * box.width, box.top + (1 - (y + .5) / height) * box.height);
-      if (!top || top === canvas || top.closest('.render-measure')) continue;
-      for (let dy = 0; dy < 2 && y + dy < height; dy++) for (let dx = 0; dx < 2 && x + dx < width; dx++) mask[(y + dy) * width + x + dx] = 1;
-    }
-    maskKey = key;
-    return mask;
-  }
-  /** 판 목록(world 행렬과 크기)의 보인 몫을 잰다. 결과는 판마다 { screenShare, creativeShare, angleDegrees }. */
-  async function measure(panels, camera, depthTexture) {
-    const canvas = renderer.domElement, width = Math.max(1, Math.round(canvas.clientWidth / 2)), height = Math.max(1, Math.round(canvas.clientHeight / 2));
-    if (target.width !== width || target.height !== height) target.setSize(width, height);
-    const positions = [], ids = [], index = [];
-    panels.forEach(({ matrix, size: [w, h] }, id) => {
-      const start = positions.length / 3;
-      for (const [x, y] of [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]) {
-        corner.set(x, y, 0).applyMatrix4(matrix);
-        positions.push(corner.x, corner.y, corner.z);
-        ids.push(id);
-      }
-      index.push(start, start + 1, start + 2, start, start + 2, start + 3);
-    });
-    mesh.geometry.dispose();
-    mesh.geometry = new THREE.BufferGeometry();
-    mesh.geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    mesh.geometry.setAttribute('adId', new THREE.Float32BufferAttribute(ids, 1));
-    mesh.geometry.setIndex(index);
-    Object.assign(material.uniforms.depthMap, { value: depthTexture });
-    material.uniforms.size.value.set(width, height);
-    material.uniforms.near.value = camera.near;
-    material.uniforms.far.value = camera.far;
-    const previous = renderer.getRenderTarget(), autoClear = renderer.autoClear, clearAlpha = renderer.getClearAlpha();
-    renderer.getClearColor(color);
-    renderer.setRenderTarget(target);
-    renderer.setClearColor(0x000000, 1);
-    renderer.clear(true, true, true);
-    renderer.autoClear = false;
-    renderer.render(mesh, camera);
-    renderer.autoClear = autoClear;
-    renderer.setClearColor(color, clearAlpha);
-    renderer.setRenderTarget(previous);
-    const pixels = new Uint8Array(width * height * 4);
-    await renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height, pixels);
-    const covered = uiMask(width, height), counts = new Array(panels.length).fill(0);
-    for (let i = 0; i < pixels.length; i += 4) {
-      const red = pixels[i];
-      if (!red || covered[i / 4]) continue;
-      const id = Math.round(red / 20) - 1;
-      if (id >= 0 && id < counts.length) counts[id]++;
-    }
-    return panels.map(({ matrix, size: [w, h] }, id) => {
-      const centre = new THREE.Vector3().setFromMatrixPosition(matrix), normal = new THREE.Vector3(0, 0, 1).transformDirection(matrix);
-      const angleDegrees = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(normal.dot(camera.position.clone().sub(centre).normalize()), -1, 1)));
-      const p = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => corner.set(x, y, 0).applyMatrix4(matrix).project(camera).clone());
-      const behind = angleDegrees >= 90 || p.some(q => q.z < -1 || q.z > 1);
-      const area = behind ? 0 : Math.abs(p.reduce((sum, q, i) => sum + q.x * p[(i + 1) % 4].y - p[(i + 1) % 4].x * q.y, 0)) / 8;
-      const screenShare = counts[id] / (width * height);
-      return { screenShare, creativeShare: area ? Math.min(1, screenShare / area) : 0, angleDegrees };
-    });
-  }
-  return { measure, mesh, dispose() { target.dispose(); material.dispose(); mesh.geometry.dispose(); } };
-}
-
 /** 지도 로딩 중에 모형·그림·셰이더를 준비한다. 돌려준 조절기를 그리기 고리에서 부른다. */
-export async function prepareSkyAds({ renderer, scene, base, provider = 'metamoa', signal }) {
+/** `id`·`log`를 넘기면 지상 광고판과 판정 그리기·노출 기록을 함께 쓴다. 넘기지 않으면 자기 것을 만들고 dispose 때 지운다. */
+export async function prepareSkyAds({ renderer, scene, base, provider = 'metamoa', signal, id: sharedId, log = exposureLog() }) {
+  const id = sharedId ?? idPass(renderer);
   const response = await fetch(base + 'ads/sky-models.bin', { signal });
   if (!response.ok) throw new Error('하늘 광고 모형을 받지 못했습니다');
   const { header, models } = readSkyModels(await response.arrayBuffer());
@@ -171,7 +73,6 @@ export async function prepareSkyAds({ renderer, scene, base, provider = 'metamoa
     vehicle.body.matrixAutoUpdate = false;
     group.add(vehicle.body);
   }
-  const id = idPass(renderer);
   // 셰이더를 미리 컴파일한다: 매체 몸체·광고 판·판정 셰이더. 첫 비행이나 첫 판정 때 컴파일로 멈추지 않는다.
   {
     const warm = new THREE.Scene(), camera = new THREE.PerspectiveCamera(57, 1, .8, 9500);
@@ -181,7 +82,7 @@ export async function prepareSkyAds({ renderer, scene, base, provider = 'metamoa
     warm.remove(id.mesh);
   }
 
-  const log = exposureLog(), order = ['airship', 'transport'];
+  const order = ['airship', 'transport'];
   let current = null, waitUntil = 0, launching = false, turn = 0, measuring = false, lastMeasure = 0, lastUpdate = 0;
   const forward = new THREE.Vector3(), point = new THREE.Vector3(), farPoint = new THREE.Vector3();
   const pageActive = () => document.visibilityState === 'visible' && (typeof document.hasFocus !== 'function' || document.hasFocus());
@@ -240,6 +141,7 @@ export async function prepareSkyAds({ renderer, scene, base, provider = 'metamoa
 
   return {
     header, log: log.entries,
+    get busy() { return measuring; },
     get flying() { return current && { kind: current.kind, band: current.band, token: current.creative.token, best: current.gate.best, done: current.gate.done }; },
     /** 그리기 전: 매체를 움직이거나, 원근 근접 카메라이고 쉴 때가 지났으면 새 매체를 띄운다. */
     update(now, camera, depthTexture) {
@@ -282,7 +184,7 @@ export async function prepareSkyAds({ renderer, scene, base, provider = 'metamoa
       airshipMap.dispose();
       bannerMap.dispose();
       material.dispose();
-      id.dispose();
+      if (!sharedId) id.dispose();
     },
   };
 }

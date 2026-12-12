@@ -11,6 +11,8 @@ from tempfile import TemporaryDirectory
 import time
 
 ROOT = Path(__file__).resolve().parent.parent
+# The retention runs here judge team ports from this base, not the sessions' live 43910-43941 (.agents/team/tools/retention.py --first-port).
+TEST_PORTS = 47310
 ENV = {key: value for key, value in os.environ.items() if not key.startswith(("GIT_", "LQ_"))}
 
 
@@ -232,8 +234,9 @@ esac
         naming = subprocess.Popen(["python3", "-c", "import time; time.sleep(120)", str(team / "log-graphics/named")])
         try:
             assert holding.stdout.readline().strip() == "open"
+            # Team ports moved off 43910-43941: a session's own server there (01:31 2026-12-13, server's app on 43910) kept server/.next.
             out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--own", str(server),
-                                  "--limit-mb", "0.5", "--cache-mb", "0.3"], env=env, capture_output=True, text=True, timeout=300)
+                                  "--limit-mb", "0.5", "--cache-mb", "0.3", "--first-port", str(TEST_PORTS)], env=env, capture_output=True, text=True, timeout=300)
         finally:
             for process in (holding, naming):
                 process.terminate()
@@ -267,7 +270,7 @@ esac
         write(quiet_team / "log-graphics/old.jpg", 300_000, old)
         write(quiet_team / f"runs/server-20261206-000000-{os.getpid()}/ship/node_modules/big", 2_000_000, old)
         write(quiet_team / f"runs/server-20261206-000000-{os.getpid()}/logs/web", 10, old)
-        out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(quiet_team), str(main), "--limit-mb", "0.5"],
+        out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(quiet_team), str(main), "--limit-mb", "0.5", "--first-port", str(TEST_PORTS)],
                              env=env, capture_output=True, text=True, timeout=300)
         assert out.returncode == 0 and (quiet_team / "log-graphics/old.jpg").exists() and "reports 0MB" in out.stdout, out.stdout + out.stderr
         # A build stays while a process works in its worktree, as a server or a check does between the files it reads.
@@ -275,7 +278,7 @@ esac
         working = subprocess.Popen(["python3", "-c", "import time; print('in', flush=True); time.sleep(120)"], cwd=server, stdout=subprocess.PIPE, text=True)
         try:
             assert working.stdout.readline().strip() == "in"
-            retention_run = ["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--limit-mb", "0.1"]
+            retention_run = ["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--limit-mb", "0.1", "--first-port", str(TEST_PORTS)]
             out = subprocess.run(retention_run, env=env, capture_output=True, text=True, timeout=300)
             assert out.returncode == 0 and (server / "game-map/dist/index.js").exists(), out.stdout + out.stderr
         finally:
@@ -286,7 +289,7 @@ esac
         # 2026-12-06 10:18 graphics' public/game-map went while its static server, started elsewhere with the root in LQ_ROOT and keeping
         # no file open, served it on the map port. A build stays while a process listens on its role's team port from anywhere, while one
         # listens on another team port from inside the worktree, or while one names the worktree in its arguments. Ports from 47310 here.
-        first = 47310
+        first = TEST_PORTS
         listen = lambda port, folder: subprocess.Popen(["python3", "-c", "import socket, sys, time; s = socket.socket(); "
             f"s.bind(('127.0.0.1', {port})); s.listen(); print('up', flush=True); time.sleep(120)"], cwd=folder, stdout=subprocess.PIPE, text=True)
         cases = [(lambda: listen(first + 1, base), "its role's map port, from outside"), (lambda: listen(first + 25, server / "public"), "another team port, from inside"),
@@ -296,12 +299,12 @@ esac
             process = start()
             try:
                 assert process.stdout.readline().strip() == "up", case
-                out = subprocess.run(retention_run + ["--first-port", str(first)], env=env, capture_output=True, text=True, timeout=300)
+                out = subprocess.run(retention_run, env=env, capture_output=True, text=True, timeout=300)
                 assert out.returncode == 0 and (server / "public/game-map/index.js").exists(), (case, out.stdout + out.stderr)
             finally:
                 process.terminate()
                 process.wait(timeout=30)
-        out = subprocess.run(retention_run + ["--first-port", str(first)], env=env, capture_output=True, text=True, timeout=300)
+        out = subprocess.run(retention_run, env=env, capture_output=True, text=True, timeout=300)
         assert out.returncode == 0 and not (server / "public/game-map").exists(), out.stdout + out.stderr
 
         # 3. SIGTERM to a check closes its Playwright Chromium: no browser process and no profile folder stay.

@@ -5,6 +5,8 @@ import { ownData } from '@/features/own-data/web.server'
 import { readActor } from '@/shared/server/auth'
 import { serviceProvider } from '@/shared/server/provider'
 import { formatQuestTime } from '@/shared/ui/quest-time'
+import { fullGame } from '@/shared/service'
+import { LineIcon } from '@/shared/ui/LineIcon'
 
 export const metadata = { title: '저장된 내 정보', robots: { index: false } }
 
@@ -20,6 +22,21 @@ export default async function OwnData() {
     ['보관 중인 사진', data.photos + '장'],
     ['장소 제보', data.reports + '건'],
   ]
+  // The paused site draws the same facts in its own style (src/app/service.css).
+  if (!fullGame()) return <div className="s-page s-data">
+    <p className="s-back"><Link href="/account"><LineIcon name="back" />내 코스</Link></p>
+    <h1>저장된 내 정보</h1>
+    <dl className="s-pairs">{rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+    <h2>위치를 확인한 기록 {data.checks.length}건</h2>
+    {data.checks.length > 0 && <ul className="s-rows s-plain">{data.checks.map(check => <li key={check.at}><span>{check.place}</span>
+      <span className="s-area">{formatQuestTime(check.at)}{check.meters === null ? '' : ` · ${check.meters}m`}</span></li>)}</ul>}
+    {serviceProvider() && <>
+      {data.agreed && data.answeredAt && <p>{formatQuestTime(data.answeredAt.toISOString())}에 동의했습니다.</p>}
+      <LocationSetting agreed={!!data.agreed} />
+    </>}
+    <h2>계정 지우기</h2>
+    <CloseAccount nickname={!!data.nickname} />
+  </div>
   return <section className="sheet account">
     <h1>저장된 내 정보</h1>
     <ul className="rows">{rows.map(([name, value]) => <li key={name}>{name}<span>{value}</span></li>)}</ul>

@@ -35,6 +35,7 @@ from check_ranking import check_ranking
 from check_quest_cms import check_quest_cms
 from check_second_chance import check_second_chance
 from check_untimed_course import check_untimed_course
+from check_security_probe import check_security_probe
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
 from check_hosted_offer import check_hosted_offer
 from check_hosted_server import operator_hash
@@ -374,6 +375,7 @@ def verify(port):
             assert request("GET", "/")[0] == 307
             for path in (map_path, "/share.jpg", "/api/rankings", "/game-map/cities/seoul/tiles/index.json"):
                 assert request("GET", path)[0] == 401
+            check_security_probe(port)
             status, headers, _ = request("POST", "/api/access", json.dumps({"password": access_password}),
                                          Origin=origin, **{"Content-Type": "application/json"})
             assert status == 200
@@ -485,9 +487,12 @@ def verify(port):
                         "LOCATIONQUEST_TEST_PHASE": phase, "LOCATIONQUEST_TEST_ISSUE": browser_issue,
                     }, check=True, timeout=45)
 
-                before_writes = writes()
+                before_writes, log_from = writes(), db_log.stat().st_size
                 browser_phase("camera", issue)
-                assert writes() - before_writes == 11  # two sessions and keys, one discarded session, then six receipt writes
+                camera_writes = [line.split("lq_row_write ", 1)[1] for line in db_log.read_bytes()[log_from:].decode(errors="replace").splitlines()
+                                 if "[locationquest-web] LOG:" in line and "lq_row_write" in line]
+                # two sessions and keys, one discarded session, then six receipt writes
+                assert writes() - before_writes == 11, camera_writes
                 assert query("SELECT count(*) FROM quest_start_requests") == "2"
                 assert query("SELECT count(*) FROM quest_issues") == "1"
                 assert query("SELECT count(*) FROM quest_submissions") == "1"
@@ -625,6 +630,7 @@ def verify(port):
             from check_course_address import check_course_address; check_course_address(request)
             from check_mcp_personal import check_mcp_personal; check_mcp_personal(request, query, origin)
             from check_mcp_cities import check_mcp_cities; check_mcp_cities(request, query, origin)
+            from check_mcp_paused import check_mcp_paused; check_mcp_paused(query, guarded_node, app_env, ROOT)
             from check_mcp_operator import check_mcp_operator; check_mcp_operator(request, query, origin, fixture_id("player"), cookie)
             from check_personal_screens import check_personal_screens; check_personal_screens(request, query, origin, cookie, fixture_id("player"))
 
@@ -655,6 +661,7 @@ def verify(port):
             check_access(request, query, photos[0])
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie, access_cookie)
+            from check_service_screens import check_service_screens; check_service_screens(query, guarded_node, app_env, access_cookie)
             check_visitor_reads(request, query, origin, cookie)
             check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), query, browser_env)
             check_failures(request, query, origin, cookie, db_log)
@@ -674,6 +681,8 @@ def verify(port):
             from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE, admin, guarded_node, owner_env)
             from check_cms_acceptance import check_cms_acceptance; check_cms_acceptance(request, query, fixture_id, WEB_ROLE, inspect_oidc_photo, test_photo(1300), [app_env[k] for k in ("LOCATIONQUEST_OPERATOR_KEY", "LOCATIONQUEST_OFFER_KEY", "LOCATIONQUEST_OIDC_CLIENT_SECRET", "LOCATIONQUEST_OIDC_COOKIE_KEY", "LOCATIONQUEST_LOCAL_SECRET", "DATABASE_URL")], WORKER_ROLE, admin)
             from check_hosted_server import check_hosted_server; check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, app_log.with_name("hosted-server.log"), access_cookie)
+            # Late: 523 more public places would change the counts the operator screen checks above read.
+            from check_seoul_places import check_seoul_places; check_seoul_places(request, query, origin, guarded_node, owner_env, fixture_id("visitor"))
             if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1": subprocess.run(["node", "verification/check-sign-out.mjs", str(port), fixture_id("acceptance entry program")], cwd=ROOT, env=browser_env, check=True, timeout=60)
             query("DELETE FROM participant_web_sessions")
             storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
@@ -708,18 +717,28 @@ def verify(port):
 
 
 if __name__ == "__main__":
+    # Every server this run starts plays the whole game; check_service_screens.py starts the paused one (src/shared/service.ts).
+    os.environ["LOCATIONQUEST_FULL_GAME"] = PG["ENV"]["LOCATIONQUEST_FULL_GAME"] = "on"
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
-    check_team_release()
-    check_migration_tool()
-    from check_operator_accounts import check_operator_migration; check_operator_migration()
-    check_team_artifacts(browser=os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1")
-    from check_team_queue import check_team_queue; check_team_queue()
-    subprocess.run(["node", "verification/check-machine-lock.mjs"], cwd=ROOT, check=True, timeout=60)
-    subprocess.run(["node", "--no-warnings", "verification/check-owner-variables.mjs"], cwd=ROOT, check=True, timeout=60)
-    subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-mcp-deployment.mjs"], cwd=ROOT, check=True, timeout=60)
-    verify(port)
+    from check_operator_accounts import check_operator_migration
+    from check_team_queue import check_team_queue
+    # These checks build their own throwaway repositories, databases and folders and never touch the app below: they run alongside
+    # it (2026-12-13, about 90 s of the ship's lock). Each one still has to pass. They run one after another among themselves.
+    def apart():
+        check_team_release()
+        check_migration_tool()
+        check_operator_migration()
+        check_team_artifacts(browser=os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1")
+        check_team_queue()
+        subprocess.run(["node", "verification/check-machine-lock.mjs"], cwd=ROOT, check=True, timeout=60)
+        subprocess.run(["node", "--no-warnings", "verification/check-owner-variables.mjs"], cwd=ROOT, check=True, timeout=60)
+        subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-mcp-deployment.mjs"], cwd=ROOT, check=True, timeout=60)
+    with ThreadPoolExecutor(1) as pool:
+        alongside = pool.submit(apart)
+        verify(port)
+        alongside.result()
     # After the app and its database have stopped. The check waits for any other frame check on this Mac and for the Mac to be quiet,
     # for up to 20 minutes each. Exit 75 means the Mac stayed busy: nothing above failed and the frames were not judged.
     # [프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)
