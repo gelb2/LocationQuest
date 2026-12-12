@@ -102,6 +102,10 @@ export const layouts = {
   filler: [[26.1, 10, 0, 'creative'], [18.95, 10, -22.53, 'filler'], [18.95, 10, 22.53, 'filler']],
 };
 
+/** 둘째 판(2026-12-12)에서 정한 배치: 메타모아 면 그림(2.61:1)은 39×15m 판, 타겟픽 네이티브 320×50 그림(6.4:1)은 64×10m 판.
+ * 두 장 나란히·브랜드색 여백은 그림 한 장이 화면 1.5%에 못 미쳐 쓰지 않는다. */
+export const layoutFor = provider => (provider === 'metamoa' ? 'ratio' : 'full');
+
 /** 비행선: DuskSortie L 30에 양옆 광고판. 기수는 −z, 옆면은 ±x. 외피 반지름 11.95m 바깥 0.4m에 세운다. `layout`은 판 배치(layouts). */
 function airship(layout = 'full') {
   const model = duskModel(spec.airship.role), group = new sample.Group();
