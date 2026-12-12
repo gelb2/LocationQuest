@@ -1,0 +1,59 @@
+{
+ "observedAt": "2026-12-12T10:30:29.226Z",
+ "target": "mac-browser",
+ "cpuThrottle": 4,
+ "spot": "37.551081,126.990927",
+ "airshipMs": 160000,
+ "transportMs": 90000,
+ "errors": [],
+ "browser": "159.0.8154.58",
+ "viewpoints": {
+  "overlook": {
+   "runs": [
+    {
+     "name": "none",
+     "measured": {
+      "frames": 600,
+      "p50": 16.69999999999709,
+      "p95": 16.70000000001164,
+      "p99": 16.80000000000291,
+      "max": 16.80000000000291,
+      "viewChecks": 0,
+      "viewMsMedian": 0,
+      "viewMsMax": 0,
+      "render": {
+       "textures": 106,
+       "geometries": 183
+      },
+      "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.7ms · 드로콜 200 · 삼각형 1239134 · 텍스처 106",
+      "heapMB": 71.029709
+     },
+     "exposure": null,
+     "caption": "하늘 광고 시험 · 근접 · 밤 · 평면 반사 · 120프레임 · p95 16.7ms · 드로콜 200 · 삼각형 1239134 · 텍스처 106"
+    }
+   ],
+   "loaded": {
+    "flight": true,
+    "targets": true
+   }
+  }
+ },
+ "budget": {
+  "airship": {
+   "tris": 5102,
+   "size": {
+    "length": 197.99999571077657,
+    "width": 23.974000145044773,
+    "height": 28.096999282405527
+   }
+  },
+  "transport": {
+   "tris": 3576,
+   "size": {
+    "length": 29.79000032391032,
+    "width": 40.40999896306791,
+    "height": 11.670000313364438
+   }
+  }
+ }
+}

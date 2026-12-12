@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { cleanUpHourly } from '@/features/inspect-evidence/web.server'
 import { acceptQuestOffer, questOfferForRun } from '@/features/start-quest/web.server'
 import { parseJsonBody } from '@/shared/http/json-body.server'
 import { errorResponse, HttpError, json, requestKey, requireUuid } from '@/shared/http/response'
@@ -31,6 +33,8 @@ export async function POST(request: Request, { params }: Context) {
     if (Object.keys(body).length !== 1) throw new HttpError(400, 'OFFER_REQUIRED')
     const result = await acceptQuestOffer(actor.accountId, requireUuid(runId), requestKey(request), body.offerToken)
     await extendWebSession()
+    // Records past their keeping go after an acceptance too, at most hourly: there is no scheduled job.
+    if (result.status < 300) after(cleanUpHourly)
     return json(result.body, result.status)
   } catch (error) {
     return errorResponse(error)

@@ -18,7 +18,7 @@ trap 'exit 143' TERM
 # queue <who> — take a place in line now: TEAM/queue/<nanoseconds>-<pid>. The place goes when the script ends.
 # take_lock <who> — wait until every earlier place has gone, then hold the lock: one ship or release at a time across all worktrees,
 # first asked first served. A place without its process (killed, crashed) is passed over. Gives up when the head of the line has not
-# changed for LQ_LOCK_PATIENCE seconds (45 minutes); LQ_LOCK_POLL is how often it looks.
+# changed for LQ_LOCK_PATIENCE seconds (90 minutes: a ship's frame check may wait 30 for the GPU measuring lock); LQ_LOCK_POLL is how often it looks.
 queue() {
   [ -n "$TICKET" ] && return 0
   mkdir -p "$TEAM/queue"; TICKET=$TEAM/queue/$(python3 -c 'import time; print(time.time_ns())')-$$
@@ -41,7 +41,7 @@ take_lock() {
       last=$head; since=$SECONDS
       echo "waiting: $(ls "$TEAM/queue" | sort | sed -n "/^${TICKET##*/}\$/=") in line, $(cat "$TEAM/queue/$head" 2>/dev/null) first"
     fi
-    [ $((SECONDS - since)) -lt "${LQ_LOCK_PATIENCE:-2700}" ] || return 1
+    [ $((SECONDS - since)) -lt "${LQ_LOCK_PATIENCE:-5400}" ] || return 1
     sleep "${LQ_LOCK_POLL:-3}"
   done
 }

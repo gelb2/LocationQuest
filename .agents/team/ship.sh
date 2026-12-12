@@ -40,7 +40,7 @@ npx tsc --noEmit --incremental false > "$LOG/tsc" 2>&1 || fail tsc "$LOG/tsc"
 npm run -s check:docs > "$LOG/docs" 2>&1 || fail docs "$LOG/docs"; npm run -s check:fsd > "$LOG/fsd" 2>&1 || fail fsd "$LOG/fsd"
 npm test --workspace game-map > "$LOG/map" 2>&1 || { grep -E "^not ok|  error:" "$LOG/map" | head -20; fail "map tests"; }
 stamp checked
-take_lock "$ROLE" || fail "lock: the line did not move for $(( ${LQ_LOCK_PATIENCE:-2700} / 60 )) minutes; $(cat "$TEAM/lock/who" 2>/dev/null) holds it"
+take_lock "$ROLE" || fail "lock: the line did not move for $(( ${LQ_LOCK_PATIENCE:-5400} / 60 )) minutes; $(cat "$TEAM/lock/who" 2>/dev/null) holds it"
 git fetch -q --prune
 # develop comes first, because the hook checks a commit against everything develop already requires
 if ! git merge-base --is-ancestor origin/develop HEAD; then
@@ -52,7 +52,15 @@ if ! git merge-base --is-ancestor origin/develop HEAD; then
 fi
 stamp merged
 npm run -s build > "$LOG/build" 2>&1 || fail build "$LOG/build"
-LOCATIONQUEST_TEST_BROWSER=1 npm run -s check:web > "$LOG/web" 2>&1 || fail check:web "$LOG/web"
+# Exit 75 from check:web: every other check passed and the 3D frames were not judged, because the Mac stayed busy or another frame
+# check kept the lock. The ship goes on and the commit waits in $TEAM/frames-pending for measure-pending-frames.sh (2026-12-13 사용자 승인).
+# A slower map measured on a quiet Mac still fails here. [프레임 측정 미룸](../../INFRASTRUCTURE-MIGRATION-CANON.md#프레임-측정-미룸)
+LOCATIONQUEST_TEST_BROWSER=1 npm run -s check:web > "$LOG/web" 2>&1; WEB=$?
+if [ "$WEB" = 75 ]; then
+  mkdir -p "$TEAM/frames-pending"; echo "$(date '+%F %T') $ROLE $B" > "$TEAM/frames-pending/$(git rev-parse HEAD)"
+  why="맥이 바빠 3D 지도 프레임을 재지 못했다"; [ -e "$TEAM/frames-off" ] && why="frames-off(사용자 지시로 측정 중지)라 3D 지도 프레임을 재지 않았다"
+  echo "프레임 측정 미룸: $why. $(git rev-parse --short HEAD)를 frames-pending에 남기고 병합한다."; stamp "frames deferred"
+elif [ "$WEB" != 0 ]; then fail check:web "$LOG/web"; fi
 [ -z "$(git status --porcelain)" ] || { git status --short | head; fail "tests left changes in the ship folder"; }
 LEFT=$(running_from "$TMPDIR"); PROFILES=$(ls -d "$TMPDIR"/playwright_* 2>/dev/null | wc -l | tr -d ' ')
 echo "tests ok; browsers or databases still running from the tests: ${LEFT:-none}, browser profiles left: $PROFILES"; stamp tested

@@ -278,12 +278,12 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
                 re.findall(r'<span class="state[^"]*">([^<]+)</span><h2>([^<]+)</h2>(.*?)</li>', text.replace("<!-- -->", ""))}, text
 
     checks, text = system()
-    assert len(checks) == 11, list(checks)
+    assert len(checks) == 10, list(checks)
     for label in ("웹 DB 연결 DATABASE_URL", "DB 판본", "사진 저장소", "게임 주소 LOCATIONQUEST_WEB_ORIGIN",
                   "미션 제안 서명 키 LOCATIONQUEST_OFFER_KEY", "SNS 로그인"):
         assert checks[label][0] == "정상", (label, checks[label])
     assert ORIGIN in checks["게임 주소 LOCATIONQUEST_WEB_ORIGIN"][1]
-    for label, words in (("사진 검사 DB 연결 LOCATIONQUEST_EVIDENCE_DATABASE_URL", "없습니다"), ("매시 사진 재검사 CRON_SECRET", "없습니다"),
+    for label, words in (("사진 검사 DB 연결 LOCATIONQUEST_EVIDENCE_DATABASE_URL", "없습니다"),
                          ("로컬 시험 전용 설정", "LOCATIONQUEST_LOCAL_SECRET")):
         assert checks[label][0] == "확인 필요" and words in checks[label][1], (label, checks[label])
     # The app runs with LOCATIONQUEST_MCP=on and LOCATIONQUEST_MCP_ORIGIN: only the origin is local. The switch that turns the MCP on is not.
