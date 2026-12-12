@@ -38,7 +38,12 @@ const parnas = [
   [127.0612391, 37.5097457], [127.0609304, 37.5096386],
 ];
 const parnasHeight = 183.48; // OA-22424 삼성동 159-8, 업무시설동, 38층.
-const oldKepco = new Set(['gis_buildings/19556', 'gis_buildings/1074', 'gis_buildings/20934', 'gis_buildings/6947']);
+const oldKepco = new Set([
+  'gis_buildings/11680000195560', 'gis_buildings/11680000010740',
+  'gis_buildings/11680000209340', 'gis_buildings/11680000069470',
+  // Older tiles used row numbers for the same footprints.
+  'gis_buildings/19556', 'gis_buildings/1074', 'gis_buildings/20934', 'gis_buildings/6947',
+]);
 
 export function samseongPlan(plan, local, ground, buildings) {
   const relative = ([x, z]) => [x - plan.point[0], z - plan.point[1]];
