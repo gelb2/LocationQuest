@@ -1,0 +1,31 @@
+{
+ "regions": {
+  "namsan": {
+   "collected": "2026-12-12",
+   "cut": "tiles",
+   "raw": {},
+   "commands": [
+    "LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs namsan"
+   ],
+   "bbox": [
+    126.982,
+    37.5465,
+    126.995,
+    37.5555
+   ],
+   "catalog": "6556d58bf771595ecd6265eef2e0ee2d2a1f51d8123dace808f6d7bf3fa20043",
+   "manifest": "6dd0563587937ecd24b5fa3b58dd5d23ba01e9842de1250b4f52d142f3992a23",
+   "revision": "9a1be0143249c1b69ab7ad63760b330ad3a2054dc26d25877fad6d0a76d29765",
+   "layers": {
+    "elevation": "f61262421033b57bd576b3ff374f43db2305d3bba5770b34a398ef98a3ce8201",
+    "surface": "bd2470ffffb153934f95ed4c0d0389cb0f4603d66cec8d9da9881fedf0952921",
+    "mobility": "057d4dc029c5a074ededaa175799e299a04ce4e4598081317640c3730ebe086c",
+    "structures": "77fd14cc2783bd3b4e3802070699607c74778971829ca5a86052bd6fb1f9c1bb",
+    "vegetation": "ebf9c67b5c009ef57576bbceb3ec13ce6bb91cde3e583c18be52e163e0f01ad0",
+    "places": "bc9d590c681905c79163be0a004caa1904dfd5397b46f0fdaf45e4288c952f88",
+    "street": "b16cfbc35264e98876f4ebbdd0bbddc554559a1d53c903cbee5574ba9f299d85"
+   },
+   "ring": "188241c2507aa4320ea4e04b1871e3fbcf302ff2f955a4a6f530ebf3aaa2bea5"
+  }
+ }
+}

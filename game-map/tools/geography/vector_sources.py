@@ -9,6 +9,7 @@ import shapefile
 from shapely.geometry import Point, LineString, Polygon, shape
 from shapely.ops import polygonize, unary_union
 from shapely import make_valid
+from shapely.errors import GEOSException
 
 from zipped import zipped_reader
 
@@ -70,9 +71,16 @@ class OsmRegion:
             if line is None:
                 return None
             lines[role].append(line)
-        shells = unary_union(list(polygonize(lines["outer"])))
-        holes = unary_union(list(polygonize(lines["inner"])))
-        return shells.difference(holes)
+        try:
+            shells = unary_union(list(polygonize(lines["outer"])))
+            holes = unary_union(list(polygonize(lines["inner"])))
+            return shells.difference(holes)
+        except GEOSException:
+            # Rings that cross themselves (some of Seoul's) are mended part by part; a relation that still fails is left out.
+            try:
+                return unary_union([make_valid(part) for part in polygonize(lines["outer"])]).difference(unary_union([make_valid(part) for part in polygonize(lines["inner"])]))
+            except GEOSException:
+                return None
 
     def features(self):
         members = set()

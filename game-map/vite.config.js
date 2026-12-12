@@ -1,5 +1,5 @@
 // 정본: [구역](../design/RENDERING-STRATEGY-CANON.md#구역)
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
@@ -13,9 +13,16 @@ const packedLayers = () => {
     closeBundle() {
       // The photographed surfaces in a GPU's own format compress as well; the map asks for the packed copy first.
       for (const file of readdirSync(join(out, 'assets/surfaces')).filter(name => name.endsWith('.ktx'))) writeFileSync(join(out, 'assets/surfaces', file + '.gz'), gzipSync(readFileSync(join(out, 'assets/surfaces', file)), { level: 9 }));
-      for (const folder of ['data', 'rings', 'tiles']) for (const region of readdirSync(join(out, folder))) for (const file of statSync(join(out, folder, region)).isDirectory() ? readdirSync(join(out, folder, region)) : []) {
-        const path = join(out, folder, region, file);
-        if (/^[a-z]+-[0-9a-f]{12}\.json$/.test(file)) writeFileSync(path + '.gz', gzipSync(readFileSync(path), { level: 9 }));
+      // Every city's files lie under its own path (geodata/cities.json): Gwangju's at the top, Seoul's under cities/seoul/.
+      const cities = Object.values(JSON.parse(readFileSync(new URL('./geodata/cities.json', import.meta.url))).cities).map(city => join(out, city.path));
+      for (const root of cities) for (const folder of ['data', 'rings', 'tiles'].map(name => join(root, name)).filter(existsSync)) for (const region of readdirSync(folder)) for (const file of statSync(join(folder, region)).isDirectory() ? readdirSync(join(folder, region)) : []) {
+        const path = join(folder, region, file);
+        if (!/^[a-z]+-[0-9a-f]{12}\.json$/.test(file)) continue;
+        const plain = readFileSync(path), packed = gzipSync(plain, { level: 9 });
+        writeFileSync(path + '.gz', packed);
+        // A city past the first goes out packed only, so the deployment stays within its size: the map asks for the packed copy first.
+        // The map takes a packed copy only up to the plain size, so a small layer that packs larger stays plain.
+        if (root !== cities[0] && packed.length < plain.length) unlinkSync(path);
       }
     },
   };

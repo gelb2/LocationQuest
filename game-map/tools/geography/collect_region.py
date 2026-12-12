@@ -1,8 +1,9 @@
 """Collect every source of the map regions listed in geodata/regions.json and write their catalogs.
 
 Usage: collect_region.py <raw folder> <region>...
-The folder holds data.go.kr files named by number, the national shop list (15083033) as rows of this city in shops.json,
-and the buildings collect_gis_buildings.py cut from the province file in buildings.json.gz."""
+The folder holds data.go.kr files named by number, the national shop list (15083033) as rows of this city in shops.ndjson,
+and the buildings collect_gis_buildings.py cut from the province file in buildings.ndjson.gz, both a row a line (ndjson.py).
+The older whole-file buildings.json.gz and shops.json are read when the line files are not there."""
 import argparse
 import gzip
 from hashlib import sha256
@@ -12,6 +13,7 @@ from pathlib import Path
 import urllib.request
 import xml.etree.ElementTree as ET
 
+import ndjson
 from collect_register import tenants
 from collect_street import collect as street
 from collect_contours import contour_lines, forward
@@ -56,10 +58,15 @@ def mapped(bbox):
     return address, ET.tostring(root, encoding="utf-8")
 
 
+def raw_input(raw, name):
+    """The line file of buildings or shops in the raw folder, else the older whole file."""
+    return next(path for path in (raw / f"{name}.ndjson.gz", raw / f"{name}.ndjson", raw / f"{name}.json.gz", raw / f"{name}.json") if path.is_file())
+
+
 def buildings(path, bbox):
     west, south, east, north = bbox
     seen = {}
-    for item in json.loads(gzip.open(path).read())["features"]:
+    for item in ndjson.read(path):
         points = item["geometry"]["coordinates"][0]
         if min(x for x, _ in points) < east and max(x for x, _ in points) > west and min(y for _, y in points) < north and max(y for _, y in points) > south:
             # Record numbers repeat outside the city. A building of a neighbouring city carries its city code and how often its number came before.
@@ -80,14 +87,14 @@ def collect(raw, region):
     reach = max(abs(value) for value in (inner.bounds[0] - x, inner.bounds[2] - x, inner.bounds[1] - y, inner.bounds[3] - y)) + 40
     # A building keeps its name unless it is a home.
     inside = [{**item, "properties": {key: value for key, value in item["properties"].items() if key != "block" and (key != "name" or item["properties"].get("use") not in HOMES)}}
-              for item in buildings(raw / "buildings.json.gz", wide) if shape(item["geometry"]).intersects(box(*wide))]
+              for item in buildings(raw_input(raw, "buildings"), wide) if shape(item["geometry"]).intersects(box(*wide))]
     homes = {item["properties"].get("pnu") for item in inside if item["properties"].get("use") in HOMES}
     homes -= {item["properties"].get("pnu") for item in inside if item["properties"].get("use") not in HOMES}
     address, osm = mapped(wide)
     return address, {
         "osm": osm,
         "gis_buildings": inside,
-        "building_register": tenants(json.loads((raw / "shops.json").read_text()), near, homes),
+        "building_register": tenants(ndjson.read(raw_input(raw, "shops")), near, homes),
         "street_objects": street(raw, wide, fixtures=False) + street(raw, near, ground=False),
         "contours": contour_lines(raw / "15120692.bin", wide),
         "streams": list(rivers(raw / "15120865.bin", inner.buffer(40), 7)),

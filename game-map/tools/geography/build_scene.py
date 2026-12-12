@@ -27,7 +27,9 @@ def compile_layers(spec, inputs, sources, frame, level=None):
     official = official_layers(inputs, sources, frame)
     narrow, brooks = find_brooks(osm, inputs, official, frame) if "streams" in inputs else ((), ())
     river, water, surface = base_layers(osm, official, frame, narrow, brooks, check=level is None)
-    elevation = Elevation(inputs["elevation"], inputs["contours"], frame, river, spec["elevationPitch"], spec.get("elevationMargin", 0), level)
+    # A city without contour lines (Seoul) takes its ground from the surface model, its buildings and crowns taken off.
+    elevation = Elevation(inputs["elevation"], inputs.get("contours"), frame, river, spec["elevationPitch"], spec.get("elevationMargin", 0), level,
+                          cover=inputs.get("land_cover"))
     surveyed_street = compile_frontage(inputs["road_edges"], frame, osm, road_buffer) if "road_edges" in inputs else None
 
     mobility = build_mobility(osm, official, frame, elevation, water, surveyed_street, spec.get("roadWidths", {}), river if "streams" in inputs else None)

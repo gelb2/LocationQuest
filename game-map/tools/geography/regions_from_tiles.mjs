@@ -1,22 +1,30 @@
 // 정본: [구역을 더할 때 정한 것](../../../design/TERRAIN-DATA-CANON.md#구역을-더할-때-정한-것)
 // Makes a map region for each recorded course outside the regions, from the city's tiles instead of the raw files.
 // node game-map/tools/geography/regions_from_tiles.mjs <course id>...   (course ids as in db/places/walk-<id>.json)
+// LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs <region id>...   (a region of the city's own list, with its box
+//   and the OpenStreetMap features to name in `featured`): the city's tiles, region list and records, as geodata/cities.json names them.
 // The region's box holds the course's places and 200 m around them, its frame is the box's middle in EPSG:5186 as every region's,
 // and its layers hold the tiles' features that lie wholly within the box and 800 m around it (less where a layer would pass 1.9 MB),
 // moved into that frame (lamps and signals within 330 m).
 // Its places are named parks, bridges and buildings of the tiles inside the box. It is added to geodata/regions.json and to the tiles' list,
 // and geodata/builds.json records the command and the hashes of what it made (the build record test reads them).
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { epsg5186 } from '../../src/mapped/tile-index.js';
 import { groundSampler } from '../../src/mapped/spatial.js';
 
-const root = new URL('../../../', import.meta.url).pathname, map = root + 'game-map/', tilesDir = map + 'public/tiles/';
+const root = new URL('../../../', import.meta.url).pathname, map = root + 'game-map/';
+const cities = JSON.parse(readFileSync(map + 'geodata/cities.json')), cityId = process.env.LQ_CITY || cities.default, city = cities.cities[cityId];
+const own = cityId === cities.default, publicDir = map + 'public/' + city.path, tilesDir = publicDir + 'tiles/';
+const regionsFile = map + city.regions, catalogs = dirname(regionsFile) + '/';
 const margin = 200, pitch = 12, near330 = 330, layerLimit = 1_900_000;
 const index = JSON.parse(readFileSync(tilesDir + 'index.json')), { west: gridWest, north: gridNorth, size } = index.grid, half = size / 2;
-const regions = JSON.parse(readFileSync(map + 'geodata/regions.json'));
-const build = JSON.parse(readFileSync(map + 'geodata/tiles.json')).build;
-const template = JSON.parse(readFileSync(map + 'geodata/docheok.json'));
+const regions = JSON.parse(readFileSync(regionsFile));
+const build = JSON.parse(readFileSync(map + city.record)).build;
+// Gwangju's regions take their sources' descriptions from 도척면's; another city's from its own list of sources.
+const template = JSON.parse(readFileSync(map + (own ? 'geodata/docheok.json' : city.catalog)));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const round = (value, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
 
@@ -32,7 +40,8 @@ function wgs84(east, north) {
 }
 
 const tileCenter = id => { const [e, s] = id.split('_').map(Number); return [gridWest + size * e + half, gridNorth - size * s - half]; };
-const layer = (id, name) => JSON.parse(readFileSync(tilesDir + id + '/' + readdirSync(tilesDir + id).find(file => file.startsWith(name + '-')))).data;
+// A layer is plain, or packed where its city keeps its layers packed (pack_tiles.py).
+const layer = (id, name) => { const file = tilesDir + id + '/' + readdirSync(tilesDir + id).find(file => file.startsWith(name + '-')), bytes = readFileSync(file); return JSON.parse(file.endsWith('.gz') ? gunzipSync(bytes) : bytes).data; };
 
 // Coordinates are moved wherever a feature keeps points; directions (axis, toRoad) and a building's shops (floor and name) stay.
 const pointKeys = new Set(['point', 'center', 'endpoints']), lineKeys = new Set(['ring', 'path', 'divider']), nestKeys = new Set(['holes', 'centerlines', 'flows', 'weirs']);
@@ -51,12 +60,23 @@ function moved(feature, [dx, dz]) {
 }
 const pointsOf = feature => [feature.point, ...(feature.ring ?? []), ...(feature.holes ?? []).flat(), ...(feature.path ?? [])].filter(Boolean);
 
-function makeRegion(course, reach) {
+/** A course of Gwangju: its places and its box (the places and 200 m around them). A region of another city: its listed box and its middle. */
+function regionSpec(course) {
+  if (!own) {
+    const listed = regions.find(item => item.id === course);
+    if (!listed) throw new Error(course + ' is not in ' + city.regions);
+    const [w, s, e, n] = listed.bbox;
+    return { title: listed.title, bbox: listed.bbox, places: [{ longitude: (w + e) / 2, latitude: (s + n) / 2 }], featured: listed.featured ?? {} };
+  }
   const file = root + 'db/places/walk-' + course + '.json', walk = JSON.parse(readFileSync(file)), places = walk.places;
-  const title = walk.program.name.replace(/ 걷기$/, '');
   const lats = places.map(p => p.latitude), lons = places.map(p => p.longitude), middleLat = (Math.min(...lats) + Math.max(...lats)) / 2;
   const dLon = margin / (111320 * Math.cos(middleLat * Math.PI / 180)), dLat = margin / 110940;
-  const bbox = [round(Math.min(...lons) - dLon, 4), round(Math.min(...lats) - dLat, 4), round(Math.max(...lons) + dLon, 4), round(Math.max(...lats) + dLat, 4)];
+  return { title: walk.program.name.replace(/ 걷기$/, ''), places, featured: {},
+    bbox: [round(Math.min(...lons) - dLon, 4), round(Math.min(...lats) - dLat, 4), round(Math.max(...lons) + dLon, 4), round(Math.max(...lats) + dLat, 4)] };
+}
+
+function makeRegion(course, reach) {
+  const { title, bbox, places, featured } = regionSpec(course);
   const origin = [round((bbox[0] + bbox[2]) / 2, 4), round((bbox[1] + bbox[3]) / 2, 4)], [east0, north0] = epsg5186(...origin);
   const local = (lon, lat) => { const [e, n] = epsg5186(lon, lat); return [e - east0, north0 - n]; };
   const corners = [[bbox[0], bbox[1]], [bbox[2], bbox[1]], [bbox[0], bbox[3]], [bbox[2], bbox[3]]].map(([lon, lat]) => local(lon, lat));
@@ -107,15 +127,18 @@ function makeRegion(course, reach) {
   // Named parks, bridges and buildings of OpenStreetMap and the city's bridge record inside the box, nearest the places first.
   const shrunk = [focus[0] + 20, focus[1] + 20, focus[2] - 20, focus[3] - 20], spots = places.map(p => local(p.longitude, p.latitude));
   const near = point => Math.min(...spots.map(([x, z]) => Math.hypot(x - point[0], z - point[1])));
+  // The features the region's list names come first, in its order.
+  const named = Object.keys(featured), rank = item => named.includes(item.sourceId) ? named.indexOf(item.sourceId) - 1e9 : near(item.point);
   const candidates = [...layers.surface.green.filter(item => item.source === 'osm' && item.name), ...layers.mobility.bridges.filter(item => item.source === 'bridges' && item.name),
-    ...layers.structures.buildings.filter(item => item.source === 'osm' && item.name)].filter(item => inside(item.point, shrunk)).sort((a, b) => near(a.point) - near(b.point));
+    ...layers.structures.buildings.filter(item => item.source === 'osm' && item.name)].filter(item => inside(item.point, shrunk)).sort((a, b) => rank(a) - rank(b));
   const titles = new Set(), landmarks = [];
   for (const item of candidates) {
     // The bridge record calls a bridge without a name 무명교.
-    if (titles.has(item.name) || item.name === '무명교' || landmarks.length >= 4) continue;
-    titles.add(item.name);
+    const name = featured[item.sourceId] ?? item.name;
+    if (titles.has(name) || name === '무명교' || landmarks.length >= 4) continue;
+    titles.add(name);
     const { id, shift: [sx, sz] } = holder(...item.point), [e, n] = [east0 + item.point[0], north0 - item.point[1]];
-    landmarks.push({ id: item.sourceId.replace(/\W/g, '-'), title: item.name, ref: item.sourceId, kind: 'landmark', source: item.source, point: item.point, wgs84: wgs84(e, n),
+    landmarks.push({ id: item.sourceId.replace(/\W/g, '-'), title: name, ref: item.sourceId, kind: 'landmark', source: item.source, point: item.point, wgs84: wgs84(e, n),
       baseY: round(grounds.get(id).ground(item.point[0] - sx, item.point[1] - sz)), use: 'map_landmark', fieldValidated: false });
   }
   if (!landmarks.length) throw new Error(course + ': no named park, bridge or building inside the box');
@@ -123,15 +146,16 @@ function makeRegion(course, reach) {
   const order = ['elevation', 'surface', 'mobility', 'structures', 'vegetation', 'places', 'street'];
   const files = { elevation, ...layers };
   // The region's sources: the shared records as every region has them; the rest came through the tiles' build.
-  const throughTiles = { osm: build.revision, gis_buildings: build.raw['buildings.json.gz'], building_register: build.raw['shops.json'], street_objects: build.raw['15120688.bin'],
-    contours: build.raw['15120692.bin'], streams: build.raw['15120865.bin'], land_cover: build.revision };
+  const raw = name => build.raw[name] ?? build.raw[name.replace('.json', '.ndjson')];
+  const throughTiles = { osm: build.revision, gis_buildings: raw('buildings.json.gz'), building_register: raw('shops.json'), street_objects: build.raw['15120688.bin'] ?? build.raw['street.ndjson.gz'],
+    contours: build.raw['15120692.bin'] ?? build.raw['contours.ndjson.gz'], streams: build.raw['15120865.bin'], land_cover: build.revision };
   const sources = Object.fromEntries(Object.entries(template.sources).map(([key, source]) => {
     if (!throughTiles[key]) return [key, source];
     const { archive, file, download, ...rest } = source;
-    return [key, { ...rest, sha256: throughTiles[key], edition: `${rest.edition ?? ''} · 광주시 땅 조각(${build.collected} 빌드, 판본 ${build.revision.slice(0, 12)})에서 잘라 모음`.replace(/^ · /, '') }];
+    return [key, { ...rest, sha256: throughTiles[key], edition: `${rest.edition ?? ''} · ${city.title} 땅 조각(${build.collected} 빌드, 판본 ${build.revision.slice(0, 12)})에서 잘라 모음`.replace(/^ · /, '') }];
   }));
   const catalog = { id: course, bbox, origin, projection: 'EPSG:5186', reachM: reach, elevationPitch: pitch, elevationMargin: pitch, roadWidths: template.roadWidths, featured: [], sources };
-  const out = map + 'public/data/' + course + '/';
+  const out = publicDir + 'data/' + course + '/';
   if (existsSync(out)) rmSync(out, { recursive: true });
   mkdirSync(out, { recursive: true });
   const entries = {}, checks = {}, counts = {};
@@ -147,20 +171,22 @@ function makeRegion(course, reach) {
     bounds, focus, axes: { x: 'east', y: 'up', z: 'south' }, units: 'm', layers: entries, sources, counts };
   writeFileSync(out + 'manifest.json', JSON.stringify(manifest));
   // The region holds its surroundings itself: its ring has no layers, so the 2D map asks for nothing more.
-  const ring = map + 'public/rings/' + course + '/';
+  const ring = publicDir + 'rings/' + course + '/';
   if (existsSync(ring)) rmSync(ring, { recursive: true });
   mkdirSync(ring, { recursive: true });
   writeFileSync(ring + 'manifest.json', JSON.stringify({ schemaVersion: 1, id: course, scene: manifest.revision, layers: {} }));
-  writeFileSync(map + 'geodata/' + course + '.json', JSON.stringify(catalog, null, 2) + '\n');
-  return { region: { id: course, title, bbox }, origin: [round(east0, 3), round(north0, 3)], counts, landmarks: landmarks.map(item => item.title), reach,
+  writeFileSync(catalogs + course + '.json', JSON.stringify(catalog, null, 2) + '\n');
+  return { region: { id: course, title, bbox, ...(Object.keys(featured).length ? { featured } : {}) }, origin: [round(east0, 3), round(north0, 3)], counts, landmarks: landmarks.map(item => item.title), reach,
     bytes: Object.values(entries).reduce((sum, e) => sum + e.bytes, 0), largest: Math.max(...Object.values(entries).map(e => e.bytes)) };
 }
 
-// A layer may hold 2,000,000 bytes (contract.js). A region of the city's middle draws less around it: 800 m, else 600 m, else 400 m.
+// A layer may hold 2,000,000 bytes (contract.js). A region of the city's middle draws less around it: 800 m, else 600 m, else 400 m,
+// and in a denser city (Seoul) 200 m or nothing.
+const reaches = own ? [800, 600, 400] : [800, 600, 400, 200, 0];
 const made = process.argv.slice(2).map(course => {
-  for (const reach of [800, 600, 400]) {
+  for (const reach of reaches) {
     const region = makeRegion(course, reach);
-    if (region.largest <= layerLimit || reach === 400) return region;
+    if (region.largest <= layerLimit || reach === reaches.at(-1)) return region;
   }
 });
 for (const { region, origin } of made) {
@@ -171,35 +197,38 @@ for (const { region, origin } of made) {
 // The list keeps the layout Python's json.dumps gives it.
 const python = value => Array.isArray(value) ? '[' + value.map(python).join(', ') + ']'
   : value && typeof value === 'object' ? '{' + Object.entries(value).map(([key, item]) => JSON.stringify(key) + ': ' + python(item)).join(', ') + '}' : JSON.stringify(value);
-writeFileSync(map + 'geodata/regions.json', '[\n' + regions.map(item => '  ' + python(item)).join(',\n') + '\n]\n');
+writeFileSync(regionsFile, '[\n' + regions.map(item => '  ' + python(item)).join(',\n') + '\n]\n');
 writeFileSync(tilesDir + 'index.json', JSON.stringify(index));
 // The record lists the regions in the order of regions.json; a region cut from the tiles has no raw files of its own.
-const builds = JSON.parse(readFileSync(map + 'geodata/builds.json')), day = new Date().toLocaleDateString('sv', { timeZone: 'Asia/Seoul' });
+// Another city keeps the record beside its region list.
+const buildsFile = own ? map + 'geodata/builds.json' : catalogs + 'builds.json';
+const builds = existsSync(buildsFile) ? JSON.parse(readFileSync(buildsFile)) : { regions: {} }, day = new Date().toLocaleDateString('sv', { timeZone: 'Asia/Seoul' });
 const recorded = { ...builds.regions };
 for (const { region } of made) {
-  const manifestBytes = readFileSync(map + 'public/data/' + region.id + '/manifest.json'), manifest = JSON.parse(manifestBytes);
-  recorded[region.id] = { collected: day, cut: 'tiles', raw: {}, commands: ['node game-map/tools/geography/regions_from_tiles.mjs ' + region.id], bbox: region.bbox,
-    catalog: sha(readFileSync(map + 'geodata/' + region.id + '.json')), manifest: sha(manifestBytes), revision: manifest.revision,
-    layers: Object.fromEntries(Object.entries(manifest.layers).map(([name, layer]) => [name, layer.sha256])), ring: sha(readFileSync(map + 'public/rings/' + region.id + '/manifest.json')) };
+  const manifestBytes = readFileSync(publicDir + 'data/' + region.id + '/manifest.json'), manifest = JSON.parse(manifestBytes);
+  recorded[region.id] = { collected: day, cut: 'tiles', raw: {}, commands: [(own ? '' : 'LQ_CITY=' + cityId + ' ') + 'node game-map/tools/geography/regions_from_tiles.mjs ' + region.id], bbox: region.bbox,
+    catalog: sha(readFileSync(catalogs + region.id + '.json')), manifest: sha(manifestBytes), revision: manifest.revision,
+    layers: Object.fromEntries(Object.entries(manifest.layers).map(([name, layer]) => [name, layer.sha256])), ring: sha(readFileSync(publicDir + 'rings/' + region.id + '/manifest.json')) };
 }
 builds.regions = Object.fromEntries(regions.map(({ id }) => [id, recorded[id]]).filter(([, entry]) => entry));
-writeFileSync(map + 'geodata/builds.json', JSON.stringify(builds, null, 1) + '\n');
+writeFileSync(buildsFile, JSON.stringify(builds, null, 1) + '\n');
 for (const { region, counts, landmarks, bytes, largest, reach } of made) console.log(region.id, region.title, JSON.stringify(region.bbox), 'reach', reach, 'roads', counts.roads, 'buildings', counts.buildings, 'places', landmarks.join('/'), Math.round(bytes / 1024) + 'KB', 'largest', Math.round(largest / 1024) + 'KB');
 
 // The names over the tiles (areas.json): a cell whose middle lies in one of these regions' boxes takes the region's title,
-// unless a region listed before it holds the cell, as tools/geography/tile_areas.py lays them out. Names are one character each (0-9a-z).
+// unless a region listed before it holds the cell, as tools/geography/tile_areas.py lays them out. Names are `width` base-36 characters each.
 {
   const areasFile = tilesDir + 'areas.json', areas = JSON.parse(readFileSync(areasFile)), digits = '0123456789abcdefghijklmnopqrstuvwxyz', cells = areas.cells, step = size / cells;
+  const width = areas.digits ?? 1, code = number => number.toString(36).padStart(width, '0');
   const quad = bbox => [[bbox[0], bbox[1]], [bbox[2], bbox[1]], [bbox[2], bbox[3]], [bbox[0], bbox[3]]].map(([lon, lat]) => epsg5186(lon, lat));
   const holds = (ring, x, y) => { let inside = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; } return inside; };
   const ids = new Set(made.map(({ region }) => region.id)), earlier = regions.filter(region => !ids.has(region.id)).map(region => quad(region.bbox));
   const added = regions.filter(region => ids.has(region.id)).map(region => {
     if (!areas.names.includes(region.title)) areas.names.push(region.title);
-    return { ring: quad(region.bbox), digit: digits[areas.names.indexOf(region.title)] };
+    return { ring: quad(region.bbox), digit: code(areas.names.indexOf(region.title)) };
   });
-  if (areas.names.length > digits.length) throw new Error(areas.names.length + ' names do not fit one character each');
+  if (areas.names.length > digits.length ** width) throw new Error(areas.names.length + ' names do not fit ' + width + ' characters each');
   for (const [id, row] of Object.entries(areas.tiles)) {
-    const [east, south] = id.split('_').map(Number), next = [...row];
+    const [east, south] = id.split('_').map(Number), next = row.match(new RegExp('.{' + width + '}', 'g'));
     for (let k = 0; k < cells * cells; k++) {
       const x = gridWest + size * east + (k % cells + .5) * step, y = gridNorth - size * south - (Math.floor(k / cells) + .5) * step;
       if (earlier.some(ring => holds(ring, x, y))) continue;

@@ -1,13 +1,16 @@
 # 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
-"""Build the square tiles of the city grid from the raw files and steps that build the regions.
+"""Build the square tiles of a city's grid from the raw files and steps that build the regions.
 
-Usage: build_tiles.py <raw folder> --day <date> --output <new folder> [--all | --only 12_14,13_14] [--fetch] [--jobs 8]
-The raw folder holds what collect_region.py reads: data.go.kr files named by number, buildings.json.gz and shops.json.
-osm/<tile>.osm.gz is the OpenStreetMap extract of a tile; --fetch downloads the missing ones on the day given.
-Without --all the tiles are those around the courses (geodata/regions.json); --all every tile that touches the city boundary,
-which city-boundary.osm in the raw folder holds (OpenStreetMap relation 2409170 with its ways and nodes).
-The output holds a folder per tile, index.json and areas.json. Copy it to public/tiles, then --record writes geodata/tiles.json.
---areas writes areas.json again for the tiles already in public/tiles."""
+Usage: [LQ_CITY=seoul] build_tiles.py <raw folder> --day <date> --output <new folder> [--all | --only 12_14,-12_0] [--fetch] [--jobs 8]
+LQ_CITY names the city in geodata/cities.json (gwangju without it): its grid, codes, region list and where its files go.
+The raw folder holds what collect_region.py reads: data.go.kr files named by number, buildings.ndjson.gz and shops.ndjson
+(a feature or a shop a line; ndjson.py turns the older buildings.json.gz and shops.json into them).
+osm/<tile>.osm.gz is the OpenStreetMap extract of a tile; --fetch downloads the missing ones on the day given,
+osm_tiles.py cuts them from a country extract instead.
+Without --all the tiles are those around the courses (the city's region list); --all every tile that touches the city boundary,
+which city-boundary.osm in the raw folder holds (the city's OpenStreetMap relation with its ways and nodes).
+The output holds a folder per tile, index.json and areas.json. Copy it to the city's tiles folder, then --record writes its build record.
+--areas writes areas.json again for the tiles already in the city's tiles folder."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import gc
@@ -31,13 +34,15 @@ from shapely.ops import transform
 
 import collect_region
 import gwangjudaero
+import ndjson
 from acquire import encoded
 from build_scene import compile_layers
-from collect_contours import contour_lines
+from collect_contours import contour_lines, contour_lines_in
 from collect_cover import cover, rivers
 from collect_register import tenants
 from collect_street import collect as street
 from geometry import coordinates, parts
+from city import CITY, PROJECT, PUBLIC, RECORD, REGION_FOLDER, own_building, regions as city_regions
 from projection import LocalFrame, widened
 from tiles import GEODATA, GRID, NORTH, SIZE, WEST, backward, center, covering, forward, river_level, square, tile_id, wgs_bounds
 from vector_sources import OsmRegion
@@ -58,9 +63,13 @@ state = {}
 
 
 def catalog():
-    """The sources every tile shares with the first region, and its road widths."""
-    first = json.loads((GEODATA / "gyeongan.json").read_text())
-    return first
+    """The sources every tile of the city shares, and its road widths: Gwangju's first region, or the city's own list."""
+    return json.loads((PROJECT / CITY["catalog"]).read_text())
+
+
+def has(name):
+    """Whether the city has a dataset of the kind (street, contours, streams) in geodata/cities.json."""
+    return bool(CITY.get("datasets", {}).get(name))
 
 
 def osm_path(raw, identity):
@@ -92,22 +101,59 @@ def fetch_osm(raw, tiles):
         time.sleep(1)
 
 
+def raw_input(raw, name):
+    """buildings or shops in the raw folder: the NDJSON file, else the older whole-file JSON, else nothing (a city whose
+    buildings have not come yet is built from OpenStreetMap's)."""
+    try:
+        return collect_region.raw_input(raw, name)
+    except StopIteration:
+        return None
+
+
+class Spill:
+    """Lines for each tile's file, written out a batch at a time, so splitting holds a few lines per tile rather than the city."""
+    BATCH = 256
+
+    def __init__(self, work, tiles, name):
+        self.paths = {tile: work / tile_id(*tile) / name for tile in tiles}
+        self.waiting = {tile: [] for tile in tiles}
+        for path in self.paths.values():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("")
+
+    def add(self, tile, item):
+        self.waiting[tile].append(ndjson.line(item))
+        if len(self.waiting[tile]) >= self.BATCH:
+            self.flush(tile)
+
+    def flush(self, tile):
+        with self.paths[tile].open("a", encoding="utf-8") as stream:
+            stream.writelines(self.waiting[tile])
+        self.waiting[tile] = []
+
+    def close(self):
+        for tile in self.waiting:
+            self.flush(tile)
+
+
 def split_inputs(raw, tiles, work):
     """Writes, for every tile, the city's buildings and shops that reach within GROW metres of it, so a worker reads only those.
+    The inputs are read a line at a time and each tile's file is appended to as it goes.
     Runs in a process of its own, which gives its memory back when it ends."""
-    buildings = json.loads(gzip.open(raw / "buildings.json.gz").read())["features"]
-    shops = json.loads((raw / "shops.json").read_text())
     bounds = {tile: wgs_bounds(*tile, GROW) for tile in tiles}
     wanted = set(tiles)
     near = lambda lon, lat: [(col + dc, row + dr) for col, row in [(math.floor((forward(lon, lat)[0] - WEST) / SIZE), math.floor((NORTH - forward(lon, lat)[1]) / SIZE))]
                              for dc in (-1, 0, 1) for dr in (-1, 0, 1) if (col + dc, row + dr) in wanted]
-    held = {tile: ([], []) for tile in tiles}
-    # Record numbers repeat outside the city. As in collect_region, a neighbouring city's building carries its city code and how often
-    # its number came before, counted over the whole file so that every tile gives it the same id.
+    held, counted = Spill(work, tiles, "buildings.ndjson"), [0, 0]
+    # Record numbers repeat from one 시군구 to the next. As in collect_region, a building of another 시군구 than the city's own carries its
+    # 시군구 code and how often its number came before, counted over the whole file so that every tile gives it the same id.
+    # A city without a code of its own (Seoul, whose 25 districts each start again) gives every building its code.
     seen = {}
-    for item in buildings:
-        city = item["properties"].get("pnu", collect_region.CITY)[:5]
-        if city != collect_region.CITY:
+    source = raw_input(raw, "buildings")
+    for item in ndjson.read(source) if source else ():
+        counted[0] += 1
+        city = item["properties"].get("pnu", CITY["homeSigungu"] or "")[:5]
+        if not own_building(city):
             key = f"{city}{int(item['id']):08d}"
             seen[key] = seen.get(key, -1) + 1
             item = {**item, "id": f"{key}{seen[key]}"}
@@ -116,20 +162,19 @@ def split_inputs(raw, tiles, work):
         for tile in near((left + right) / 2, (low + high) / 2):
             west, south, east, north = bounds[tile]
             if left < east and right > west and low < north and high > south:
-                held[tile][0].append(item)
-    for shop in shops:
+                held.add(tile, item)
+    held.close()
+    held, source = Spill(work, tiles, "shops.ndjson"), raw_input(raw, "shops")
+    for shop in ndjson.read(source) if source else ():
+        counted[1] += 1
         if shop["경도"] and shop["위도"]:
             lon, lat = float(shop["경도"]), float(shop["위도"])
             for tile in near(lon, lat):
                 west, south, east, north = bounds[tile]
                 if west < lon < east and south < lat < north:
-                    held[tile][1].append(shop)
-    for tile, (found, tenants_here) in held.items():
-        folder = work / tile_id(*tile)
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "buildings.json").write_text(json.dumps(found, ensure_ascii=False))
-        (folder / "shops.json").write_text(json.dumps(tenants_here, ensure_ascii=False))
-    return len(buildings), len(shops)
+                    held.add(tile, shop)
+    held.close()
+    return tuple(counted)
 
 
 def start(raw, cover_path, cache, work):
@@ -139,7 +184,7 @@ def start(raw, cover_path, cache, work):
 def city_buildings(identity, bbox):
     """collect_region.buildings over the buildings split out for the tile."""
     west, south, east, north = bbox
-    for item in json.loads((state["work"] / identity / "buildings.json").read_text()):
+    for item in ndjson.read(state["work"] / identity / "buildings.ndjson"):
         points = item["geometry"]["coordinates"][0]
         if min(x for x, _ in points) < east and max(x for x, _ in points) > west and min(y for _, y in points) < north and max(y for _, y in points) > south:
             yield item
@@ -158,14 +203,43 @@ def gathered(east, south):
     homes -= {item["properties"].get("pnu") for item in inside if item["properties"].get("use") not in collect_region.HOMES}
     collect_cover = __import__("collect_cover")
     collect_cover.COVER = state["cover"]
-    return {
+    found = {
         "gis_buildings": inside,
-        "building_register": tenants(json.loads((state["work"] / tile_id(east, south) / "shops.json").read_text()), wide, homes),
-        "street_objects": street(raw, wide),
-        "contours": contour_lines(raw / "15120692.bin", wide),
-        "streams": list(rivers(raw / "15120865.bin", inner.buffer(40), 7)),
-        "land_cover": [cover((x, y), reach, 1)],
+        "building_register": tenants(ndjson.read(state["work"] / tile_id(east, south) / "shops.ndjson"), wide, homes),
+        "street_objects": street_objects(raw, wide),
     }
+    if has("contours"):
+        name = CITY["datasets"]["contours"]
+        found["contours"] = list(contour_lines_in(raw / name, wide)) if ".ndjson" in name else contour_lines(raw / name, wide)
+    if has("streams"):
+        found["streams"] = list(rivers(raw / CITY["datasets"]["streams"], inner.buffer(40), 7))
+    found["land_cover"] = [cover((x, y), reach, 1)]
+    return found
+
+
+def street_objects(raw, bbox):
+    """Gwangju's street datasets (collect_street), or a city's street file cut by collect_city.py, or none: then the streets are
+    OpenStreetMap's alone."""
+    name = CITY.get("datasets", {}).get("street")
+    if name is True:
+        return street(raw, bbox)
+    if not name:
+        return []
+    west, south, east, north = bbox
+    return [item for item in ndjson.read(raw / name) if west < item["geometry"]["coordinates"][0] < east and south < item["geometry"]["coordinates"][1] < north]
+
+
+def dsm_for(cache, east, south):
+    """The Copernicus tile that holds a tile's middle. A city may lie across two (Seoul across E126 and E127)."""
+    import rasterio
+    names = [CITY["dsm"]] if isinstance(CITY["dsm"], str) else CITY["dsm"]
+    lon, lat = backward(*center(east, south))
+    for name in names:
+        with rasterio.open(cache / name) as dataset:
+            left, bottom, right, top = dataset.bounds
+        if left <= lon < right and bottom <= lat < top:
+            return cache / name
+    return cache / names[0]
 
 
 def survey(job):
@@ -185,7 +259,7 @@ def survey(job):
     water = prep(unary_union(wide).intersection(frame.extent))
     from shapely.geometry import Point
     from rasterio.windows import from_bounds
-    with rasterio.open(cache / "copernicus.tif") as dataset:
+    with rasterio.open(dsm_for(cache, east, south)) as dataset:
         # Only the cells around the tile, not the whole degree of the surface model.
         window = from_bounds(*wgs_bounds(east, south, GROW + 100), dataset.transform).round_offsets().round_lengths()
         values = dataset.read(1, masked=True, window=window)
@@ -252,10 +326,13 @@ def compile_tile(job):
     level = river_level(levels)
     tmp = raw / "work" / identity
     tmp.mkdir(parents=True, exist_ok=True)
-    inputs, sources = {}, {key: first["sources"][key] for key in SHARED} | {"road_edges": first["sources"]["road_edges"]}
-    for key in SHARED:
+    shared = [key for key in SHARED if key in first["sources"]]
+    inputs, sources = {}, {key: first["sources"][key] for key in shared}
+    for key in shared:
         inputs[key] = state["cache"] / first["sources"][key]["file"]
-    inputs["road_edges"] = GEODATA / first["sources"]["road_edges"]["archive"]
+    if "road_edges" in first["sources"]:
+        sources["road_edges"] = first["sources"]["road_edges"]
+        inputs["road_edges"] = GEODATA / first["sources"]["road_edges"]["archive"]
     inputs["osm"] = osm_path(raw, identity)
     sources["osm"] = {**first["sources"]["osm"], "file": inputs["osm"].name}
     for key, data in found.items():
@@ -268,7 +345,9 @@ def compile_tile(job):
     import build_scene
     build_scene.compile_frontage = lambda path, frame_, osm, road_buffer: frontage(path, frame_, osm, road_buffer)
     try:
-        here = (lambda x, z: level(frame.east + x, frame.north - z)) if level(frame.east, frame.north) is not None else None
+        # Where no built tile holds wide water (the first tiles of a city on a hill) the level is None everywhere, and the tile still
+        # lies above sea level as every tile does.
+        here = lambda x, z: level(frame.east + x, frame.north - z)
         layers = compile_layers(spec, inputs, sources, frame, here)
     finally:
         build_scene.compile_frontage = original
@@ -415,16 +494,16 @@ def stitch(heights):
 
 def course_tiles():
     found = set()
-    for region in json.loads((GEODATA / "regions.json").read_text()):
+    for region in city_regions():
         found.update(covering(transform(forward, box(*widened(region["bbox"], collect_region.REACH)))))
     return sorted(found)
 
 
-CITY_RELATION = "2409170"  # 광주시 (admin_level 6) in OpenStreetMap
+CITY_RELATION = CITY["boundary"]["osmRelation"]  # 광주시 (admin_level 6) 2409170, 서울특별시 2297418 in OpenStreetMap
 
 
 def city_outline(raw):
-    """The city boundary in EPSG:5186: OpenStreetMap relation 2409170 as fetched with its ways and nodes, in city-boundary.osm."""
+    """The city boundary in EPSG:5186: the city's OpenStreetMap relation as fetched with its ways and nodes, in city-boundary.osm."""
     import xml.etree.ElementTree as ET
     from shapely.ops import polygonize, unary_union
     root = ET.parse(raw / "city-boundary.osm").getroot()
@@ -449,8 +528,8 @@ def write_areas(raw, folder):
     index = json.loads((folder / "index.json").read_text())
     areas = tile_areas(index, city_dongs(raw))
     (folder / "areas.json").write_bytes(encoded(areas))
-    path = GEODATA / "tiles.json"
-    spec = json.loads(path.read_text())
+    path = RECORD
+    spec = json.loads(path.read_text()) if path.is_file() else {}
     if "build" in spec:
         spec["build"]["raw"][ADMIN] = digest(raw / ADMIN)
         path.write_text(json.dumps(spec, ensure_ascii=False, indent=1) + "\n")
@@ -479,23 +558,25 @@ def write(output, heights, entries, levels):
         index["tiles"][identity] = {"center": middle, "waterY": heights[identity]["waterY"], "level": levels.get(identity),
                                     "layers": {name: entry[name] for name in LAYERS}}
     # Where each region's own frame starts, so its places and pictures line up with the tiles.
-    index["regions"] = {region["id"]: [round(value, 3) for value in forward(*json.loads((GEODATA / f"{region['id']}.json").read_text())["origin"])]
-                        for region in json.loads((GEODATA / "regions.json").read_text())}
+    index["regions"] = {region["id"]: [round(value, 3) for value in forward(*json.loads((REGION_FOLDER / f"{region['id']}.json").read_text())["origin"])]
+                        for region in city_regions() if (REGION_FOLDER / f"{region['id']}.json").is_file()}
     index["revision"] = sha256(encoded(index["tiles"])).hexdigest()
     (output / "index.json").write_bytes(encoded(index))
     return index
 
 
 def record(raw, day, cover):
-    """Writes geodata/tiles.json: the grid, the raw files and OpenStreetMap extracts the tiles in public/tiles came from, and how."""
+    """Writes the city's build record (geodata/tiles.json for Gwangju): the grid, the raw files and OpenStreetMap extracts the tiles
+    in its tiles folder came from, and how."""
     from record_build import READ, digest
     from tile_areas import ADMIN
-    index = json.loads((GEODATA.parent / "public/tiles/index.json").read_text())
-    path = GEODATA / "tiles.json"
-    spec = json.loads(path.read_text())
+    index = json.loads((PUBLIC / "tiles/index.json").read_text())
+    path = RECORD
+    spec = json.loads(path.read_text()) if path.is_file() else {"grid": GRID}
     spec["build"] = {
         "collected": day, "revision": index["revision"], "tiles": len(index["tiles"]),
-        "raw": {name: digest(raw / name) for name in READ} | {name: digest(raw / name) for name in ("city-boundary.osm", ADMIN) if (raw / name).is_file()},
+        "raw": {name: digest(raw / name) for name in (*READ, *(value for value in CITY.get("datasets", {}).values() if isinstance(value, str))) if (raw / name).is_file()}
+               | {name: digest(raw / name) for name in ("city-boundary.osm", ADMIN) if (raw / name).is_file()},
         "cover": {"file": Path(cover).name, "sha256": digest(Path(cover))} if Path(cover).is_file() else {"file": cover},
         "osm": {identity: dict(zip(("download", "fetched"), (raw / "osm" / f"{identity}.url").read_text().split())) | {"sha256": digest(osm_path(raw, identity))}
                 for identity in sorted(index["tiles"], key=lambda key: tuple(map(int, key.split("_"))))},
@@ -528,14 +609,15 @@ def main():
     if args.record:
         return record(args.raw, args.day, args.cover)
     if args.areas:
-        return write_areas(args.raw, GEODATA.parent / "public/tiles")
+        return write_areas(args.raw, PUBLIC / "tiles")
     if not args.output or (args.output.exists() and not args.resume):
         raise SystemExit(f"Choose a new output folder, or go on with --resume: {args.output}")
     # The whole city, and the courses whose surroundings reach past its boundary.
-    tiles = sorted(set(city_tiles(args.raw)) | set(course_tiles())) if args.all else course_tiles()
+    # --only names the tiles itself, so a city can be built a part at a time without its boundary file.
     if args.only:
-        wanted = set(args.only.split(","))
-        tiles = [tile for tile in tiles if tile_id(*tile) in wanted]
+        tiles = sorted(tuple(map(int, identity.split("_"))) for identity in args.only.split(","))
+    else:
+        tiles = sorted(set(city_tiles(args.raw)) | set(course_tiles())) if args.all else course_tiles()
     print(len(tiles), "tiles", file=sys.stderr)
     if args.fetch:
         fetch_osm(args.raw, tiles)
