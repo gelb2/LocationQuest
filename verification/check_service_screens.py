@@ -4,6 +4,7 @@ when an AI app connects."""
 import base64
 from contextlib import closing
 from hashlib import sha256
+import hmac
 import html
 from http.client import HTTPConnection
 import json
@@ -35,8 +36,8 @@ def check_service_screens(query, guarded_node, app_env, access_cookie):
     app = subprocess.Popen([*guarded_node, "node_modules/.bin/next", "start", "--hostname", "127.0.0.1", "--port", str(port)],
                            cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    def call(method, path, body=None, cookie=""):
-        headers = {"Host": HOST, "Origin": ORIGIN, "Cookie": "; ".join(filter(None, (access_cookie, cookie))), "Content-Type": "application/json"}
+    def call(method, path, body=None, cookie="", **more):
+        headers = {"Host": HOST, "Origin": ORIGIN, "Cookie": "; ".join(filter(None, (access_cookie, cookie))), "Content-Type": "application/json", **more}
         with closing(HTTPConnection("127.0.0.1", port, timeout=10)) as client:
             client.request(method, path, None if body is None else json.dumps(body), headers)
             answer = client.getresponse()
@@ -82,6 +83,15 @@ def check_service_screens(query, guarded_node, app_env, access_cookie):
         session = cookie.split(";", 1)[0]
         status, text, _ = call("GET", "/account", cookie=session)
         assert status == 200 and "멈춤 시험 앱" in text and "아직 만든 코스가 없습니다" in text and "로그아웃" in text
+        # The connect answer is a public address, so the accounts it makes are counted by network like every other start (`join`): with the
+        # hour's count used up the next one is refused and nothing is made. [보안 시험 기록](../records/SECURITY-PROBE-20261213.md)
+        bucket = hmac.new(app_env["LOCATIONQUEST_OFFER_KEY"].encode(), b"limit:join:203.0.113.77", sha256).hexdigest()
+        query(f"INSERT INTO request_counts VALUES ('\\x{bucket}', clock_timestamp() + interval '1 hour', 3000) "
+              "ON CONFLICT (bucket) DO UPDATE SET used = 3000, ends_at = excluded.ends_at")
+        accounts = query("SELECT count(*) FROM accounts")
+        status, body, _ = call("POST", "/api/oauth/consent", {"query": asked, "allow": True}, **{"X-Forwarded-For": "203.0.113.77"})
+        assert status == 429 and json.loads(body)["code"] == "TOO_MANY_REQUESTS", (status, body)
+        assert query("SELECT count(*) FROM accounts") == accounts
     finally:
         app.terminate()
         app.wait(timeout=10)
