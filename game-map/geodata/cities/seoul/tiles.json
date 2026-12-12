@@ -13,7 +13,7 @@
  },
  "build": {
   "collected": "2026-12-11",
-  "revision": "b7e507906489e4e0deefc6c23bdb3d853bdc0c86edab1673c77a6ae892fba188",
+  "revision": "65030f17da73a23fb8d385aba1376f2217a4fcfee4e262a71b8893192809cefd",
   "tiles": 90,
   "raw": {
    "buildings.ndjson.gz": "b0fc0ac28f3175154138db8a71faa2b593958ffee0ffc68469fa94a3b793571a",
