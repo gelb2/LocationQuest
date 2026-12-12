@@ -313,16 +313,24 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     const grounds = groundsPlans(data, terrainAt), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
     yield;
-    let rocks = [], halls = [], oldTown, gonjiam, woods;
+    let rocks = [], halls = [], oldTown, gonjiam, seoul, landmarksHere = [], woods;
     // Only the old town and the station square with the rock have their own models. They load before the tile's steps are queued:
     // a step that waits lets the next step of the same tile run, and those use the models. The rock stands on a tile of its own, away from the station.
     const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
     const station = fronts.some(({ kind }) => kind === '역') || shotsIn(data.manifest).some(({ kind }) => kind === '바위');
-    if (hanokRoofs || station) {
-      yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js')])
-        .then(([hanok, square]) => { oldTown = hanok || undefined; gonjiam = square || undefined; }, error => console.error(error));
+    // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
+    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상'].includes(kind));
+    if (hanokRoofs || station || seoulHere) {
+      yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
+        .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => console.error(error));
       if (tile.state === 'gone') return;
     }
+    // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
+    if (seoul) {
+      landmarksHere = seoul.seoulPlans(data, terrainAt);
+      for (const id of seoul.standsIn(landmarksHere, data.structures.buildings)) replaced.add(id);
+    }
+    if (oldTown) for (const { id } of oldTown.hanokPlans(data, terrainAt)) if (id) replaced.add(id);
     const taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || (gonjiam ? gonjiam.aroundRock(rocks)({ x: point[0], z: point[1] }) : false);
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
     let shapes;
@@ -447,13 +455,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         assembleGrounds(group, grounds, terrainAt, near);
         if (gonjiam) gonjiam.assembleGonjiam(group, rocks, fronts.filter(({ kind }) => kind === '역'), terrainAt, near);
         assemblePocketParks(group, pockets, terrainAt, near);
+        if (seoul) seoul.assembleSeoul(group, landmarksHere, terrainAt, near);
         assembleCrossings(group, data, near);
         tile.light.push(() => {
           const lit = lampsOn ? 1 : profile.lit < .5 ? .55 : 0;
           near.prints.emissiveIntensity = lit * .75;
           near.solid.userData.dusk.value = lit;
         });
-        tile.subjects = [...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, fronts.filter(({ kind }) => kind === '역')) : [])];
+        tile.subjects = [...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, fronts.filter(({ kind }) => kind === '역')) : []), ...(seoul ? seoul.seoulSubjects(landmarksHere) : [])];
         tile.posts = [...data.street.lamps, ...data.street.signals.filter(row => !row.role || row.role === 'utility_pole' || !taken(row.point))].map(item => item.point).concat(stops.map(stop => stop.point));
         tile.walls = data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path);
       },
