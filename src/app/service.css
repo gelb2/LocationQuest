@@ -57,7 +57,6 @@ body:has(.s-site) { background: #0e1416; }
 .s-links { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 40px; }
 .s-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .s-out { margin-top: 32px; }
-.s-out summary { min-height: 44px; display: flex; align-items: center; color: var(--s-dim); cursor: pointer; }
 
 /* Buttons: amber for the one action, an outline for the rest. */
 .s-site :is(button, .button, .s-button),
@@ -116,3 +115,12 @@ body:has(.s-site) { background: #0e1416; }
 .s-site .credits li { padding: 12px 0; border-block-end: 1px solid var(--s-line); }
 .s-site details summary { color: var(--s-dim); }
 @media (prefers-reduced-motion: reduce) { .s-cities .line-icon { transition: none; } }
+
+/* Forms and the access gate */
+.s-site label { display: grid; gap: 8px; color: var(--s-dim); font-size: 0.875rem; }
+.s-site :is(input[type="password"], input[type="text"], input:not([type]), textarea, select) {
+  min-height: 48px; padding: 0 14px; border: 1px solid var(--s-edge); border-radius: 2px; color: var(--s-ink); background: #141c1f; font: inherit; font-size: 1rem; }
+.s-site :is(input, textarea, select):focus { border-color: var(--s-accent); outline: none; }
+.s-gate .s-main { max-width: 28rem; padding-top: 18vh; }
+.s-gate .s-mark { margin: 0 0 40px; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.14em; color: var(--s-dim); }
+.s-gate form { display: grid; gap: 12px; margin-top: 32px; }

@@ -121,9 +121,6 @@ async function serviceAccount(accountId: string | undefined) {
       <Link href="/account/data">저장된 내 정보</Link>
       {roles.length > 0 && <Link href="/admin">운영 관리</Link>}
     </nav>}
-    {accountId && <details className="s-out"><summary>이 브라우저에서 로그아웃</summary>
-      <p>로그아웃하면 이 브라우저에서는 이 기록을 다시 열 수 없습니다. 연결한 AI 앱은 끊기 전까지 이 기록을 씁니다.</p>
-      <SignOutForm action="/api/session/end" label="로그아웃" className="s-button quiet" />
-    </details>}
+    {accountId && <div className="s-out"><SignOutForm action="/api/session/end" label="이 브라우저에서 로그아웃" className="s-button quiet" /></div>}
   </div>
 }

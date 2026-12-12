@@ -17,7 +17,8 @@ export async function GET(request: Request) {
     // While the game is paused the map leads only back to the participant's own course it was opened from (src/shared/service.ts).
     if (!fullGame()) {
       const run = new URL(request.url).searchParams.get('run'), own = actor && run && /^[0-9a-f-]{36}$/u.test(run) && await ownPersonalCourse(actor.accountId, run)
-      return json(own ? { title: own.name, label: '코스 보기', href: '/runs/' + run, spots: own.places.map(({ latitude, longitude }) => ({ latitude, longitude })) } : { spots: [] })
+      // `service` tells the map to draw the paused site's header and to leave out the course link when there is none.
+      return json(own ? { service: true, title: own.name, label: '코스 보기', href: '/runs/' + run, spots: own.places.map(({ latitude, longitude }) => ({ latitude, longitude })) } : { service: true, spots: [] })
     }
     const lists = actor && await participantOverview(actor.accountId)
     const { quests, courses: joined, walked } = lists || { quests: [], courses: [], walked: [] as string[] }

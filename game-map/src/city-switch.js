@@ -38,4 +38,29 @@ export function showCities(page, here, base) {
   page.getElementById('walk-status')?.after(note);
 }
 
-if (typeof document !== 'undefined') showCities(document, cityOf(location.search), import.meta.env.BASE_URL);
+/** The header of the paused site (src/shared/service.ts on the web): the two cities and 내 코스, as every other page has it. */
+export function showService(page, here, base, next) {
+  if (!next.service) return;
+  page.documentElement.dataset.service = '';
+  if (next.href) page.documentElement.dataset.course = '';
+  const nav = page.querySelector('.bar nav');
+  if (!nav) return;
+  const link = (href, text, current) => {
+    const item = page.createElement('a');
+    item.href = href;
+    item.textContent = text;
+    if (current) item.setAttribute('aria-current', 'page');
+    return item;
+  };
+  // The sound key (sound/ambience.js) stays at the end.
+  nav.replaceChildren(...cities.map(city => link(cityAddress(city, base), city.name, city === here)), link('/account', '내 코스'), ...nav.querySelectorAll('.sound'));
+}
+
+if (typeof document !== 'undefined') {
+  const here = cityOf(location.search), base = import.meta.env.BASE_URL;
+  showCities(document, here, base);
+  // The same answer the panel's course link reads (mapped/next-step.js); without a game server the page stays as it is.
+  const run = new URLSearchParams(location.search).get('run');
+  fetch('/api/me/next' + (run ? '?run=' + encodeURIComponent(run) : ''), { signal: AbortSignal.timeout(2500) })
+    .then(answer => answer.ok ? answer.json() : {}).then(next => showService(document, here, base, next), () => undefined);
+}
