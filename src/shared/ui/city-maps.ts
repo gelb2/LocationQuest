@@ -9,5 +9,5 @@ export const cityMaps = {
  * (verification/check_service_screens.py compares them). */
 export const cityAreas = {
   gwangju: '경기도 광주시 전역',
-  seoul: ['남산', '종로·광화문', '강남역·신논현', '동대문·흥인지문', '홍대'],
+  seoul: ['남산', '종로·광화문', '강남역·신논현', '동대문·흥인지문', '홍대', '삼성·코엑스'],
 } as const

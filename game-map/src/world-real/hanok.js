@@ -3,7 +3,8 @@ import { shotsIn } from '../mapped/shots.js';
 import { within } from '../mapped/stop-sites.js';
 import { frameOf } from '../mapped/frame.js';
 import { scenePoint } from '../mapped/live-places.js';
-import { assembleOldTown } from './old-town.js';
+import { assembleOldTown as drawOldTown } from './old-town.js';
+import { bongeunsaKind, bongeunsaPlan, bongeunsaShells } from './bongeunsa.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
@@ -119,17 +120,20 @@ export function hanokPrints(sheet, plans) {
 }
 
 /** A tiled roof with hips: rolls of tiles, pale ridges, small figures on the corners and rafters below. A `plain` one is seen from far away. */
-function roof(parts, long, wide, y, plain) {
-  const rise = wide * .74, ridge = Math.max(long * .30, long - wide * .80), steps = 6;
-  const reachAt = t => long + (ridge - long) * t, level = (s, t) => y + rise * (.60 * t + .40 * t * t) + .62 * Math.abs(s) ** 3 * (1 - t) ** 2;
+function roof(parts, long, wide, y, plain, { rise = wide * .74, gable = false } = {}) {
+  const ridge = Math.max(long * .30, long - wide * .80), steps = 6;
+  const hipEnd = gable ? .5 : 1, ridgeColor = gable ? '#626465' : lime;
+  const reachAt = t => long + (ridge - long) * Math.min(1, t / hipEnd), level = (s, t) => y + rise * (.60 * t + .40 * t * t) + .62 * Math.abs(s) ** 3 * (1 - t) ** 2;
   const front = (x, t, lift = 0) => [x, level(x / reachAt(t), t) + lift, wide * (1 - t)], side = (z, t, lift = 0) => [reachAt(t), level(z / Math.max(.01, wide * (1 - t)), t) + lift, z];
   const grid = Array.from({ length: steps + 1 }, (_, row) => row / steps), across = Array.from({ length: 13 }, (_, at) => at / 6 - 1);
   for (const turn of [1, -1]) {
     const flip = ([x, h, z]) => [x * turn, h, z * turn];
     for (const [lift, hex] of [[0, tile], [-.17, '#4d2a20']]) {
       parts.skin(grid.map(t => across.map(s => flip(front(s * reachAt(t), t, lift)))), hex, dull);
-      parts.skin(grid.map(t => across.map(s => flip(side(-s * wide * (1 - t), t, lift)))), hex, dull);
+      parts.skin(grid.filter(t => t <= hipEnd).map(t => across.map(s => flip(side(-s * wide * (1 - t), t, lift)))), hex, dull);
     }
+    // The upper end of a hip-and-gable roof is a vertical panel above the lower hip.
+    if (gable) parts.skin(grid.filter(t => t >= hipEnd).map(t => across.map(s => flip([ridge - .04, level(t === hipEnd ? s : 1, t) - .12, -s * wide * (1 - t)]))), '#4f3b30', dull);
     if (!plain) {
       // Rolls of round tiles run from the ridge to the eaves and end in pale discs.
       const roll = (spot, last) => {
@@ -137,10 +141,10 @@ function roof(parts, long, wide, y, plain) {
         parts.skin([-.085, 0, .085].map(half => points.map(t => flip(spot(half, t, half ? 0 : .085)))), '#4c5154', dull);
         parts.box([.13, .12, .13], flip(spot(0, 0, .03)), '#8f9290', { soft: .03, rough: .9 });
       };
-      for (let x = -long + .2; x < long; x += .34) roll((half, t, lift) => front(x + half, t, lift + .01), Math.min(1, (long - Math.abs(x)) / (long - ridge)) * .985);
-      for (let z = -wide + .2; z < wide; z += .34) roll((half, t, lift) => side(z + half, t, lift + .01), (1 - Math.abs(z) / wide) * .985);
+      for (let x = -long + .2; x < long; x += .34) roll((half, t, lift) => front(x + half, t, lift + .01), (Math.abs(x) <= ridge ? 1 : hipEnd * (long - Math.abs(x)) / (long - ridge)) * .985);
+      for (let z = -wide + .2; z < wide; z += .34) roll((half, t, lift) => side(z + half, t, lift + .01), Math.min(hipEnd, 1 - Math.abs(z) / wide) * .985);
       // Rafters: round, green, with a pale ring at the end. They follow the underside of the roof.
-      const inner = Math.min(.6, 1.5 / wide), rafter = (from, to) => {
+      const inner = Math.min(.6, hipEnd, 1.5 / wide), rafter = (from, to) => {
         const [a, b] = [flip(from), flip(to)], end = [0, 1, 2].map(axis => b[axis] + (b[axis] - a[axis]) * .012);
         parts.bar([a[0], a[1] - .26, a[2]], [b[0], b[1] - .24, b[2]], .055, green, { sides: 6, rough: .7 });
         parts.bar([b[0], b[1] - .24, b[2]], [end[0], end[1] - .24, end[2]], .058, '#d9cfa8', { sides: 6, rough: .7 });
@@ -151,9 +155,10 @@ function roof(parts, long, wide, y, plain) {
     // Hip ridges, plastered white, climb to the main ridge.
     for (const way of [1, -1]) {
       const hip = t => flip([way * reachAt(t), level(1, t), wide * (1 - t)]);
-      for (let part = 0; part < 7; part++) {
-        const a = hip(part / 7), b = hip((part + 1) / 7);
-        parts.bar([a[0], a[1] + .16, a[2]], [b[0], b[1] + .16, b[2]], .19, lime, { sides: 6, rough: .9 });
+      const segments = gable ? 8 : 7;
+      for (let part = 0; part < segments; part++) {
+        const a = hip(part / segments), b = hip((part + 1) / segments);
+        parts.bar([a[0], a[1] + .16, a[2]], [b[0], b[1] + .16, b[2]], .19, ridgeColor, { sides: 6, rough: .9 });
         parts.bar([a[0], a[1] + .36, a[2]], [b[0], b[1] + .36, b[2]], .08, tile, { sides: 6, ...dull });
       }
       for (let figure = 1; figure < 5 && !plain; figure++) { const [x, h, z] = hip(figure * .075); parts.box([.10, .26, .10], [x, h + .52, z], '#2b2d2e', { soft: .03 }).ball([.13, .13, .13], [x, h + .70, z], '#2b2d2e'); }
@@ -162,7 +167,7 @@ function roof(parts, long, wide, y, plain) {
   const top = y + rise;
   for (let part = -6; part < 6; part++) {
     const [a, b] = [part, part + 1].map(at => [at / 6 * ridge, top + .30 + .30 * Math.abs(at / 6) ** 2.6]);
-    parts.box([b[0] - a[0] + .03, .62, .34], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], lime, { turn: [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])], soft: .03, rough: .9 });
+    parts.box([b[0] - a[0] + .03, .62, .34], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], ridgeColor, { turn: [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])], soft: .03, rough: .9 });
     parts.box([b[0] - a[0] + .03, .10, .46], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + .36, 0], tile, { turn: [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])], soft: .04, rough: .9 });
   }
   for (const end of [-1, 1]) for (const [dx, dy, size] of [[0, .78, .46], [-.14, 1.08, .34], [.10, 1.28, .22]]) parts.box([size, size, .26], [end * (ridge - .1 + dx), top + dy, 0], '#2e3132', { turn: [0, 0, end * dx * 3], soft: .07 });
@@ -469,4 +474,14 @@ export const hanokSubjects = plans => plans.flatMap(({ name, kind, point, toRoad
   away: [0, 3, 8].map(more => long + more + ({ 사당: 9, 누문: 9, 누각: 8 }[kind] ?? 16 + (long > 6 ? 2 : 0))), up: [1.8, 3, 5], narrow: 1.3,
 })));
 
-export { assembleOldTown };
+export function assembleOldTown(group, data, ground, mats, own, inGate) {
+  const project = (lon, lat) => scenePoint(data.manifest, lon, lat);
+  const buildings = data.structures.buildings.filter(({ roof }) => roof === 'hanok');
+  for (const shot of shotsIn(data.manifest).filter(({ kind }) => kind === bongeunsaKind)) {
+    const plan = bongeunsaPlan(shot, project, ground);
+    if (plan) for (const { id } of bongeunsaShells(plan, buildings)) own.add(id);
+  }
+  drawOldTown(group, data, ground, mats, own, inGate);
+}
+
+export { roof as hanokRoof, frame as hanokFrame };

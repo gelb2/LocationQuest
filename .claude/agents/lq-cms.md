@@ -6,6 +6,8 @@ skills:
   - write-locationquest-report
   - apply-locationquest-migration
   - register-locationquest-course
+effort: high
+model: sonnet
 ---
 
 [안내](../../CANONICAL.md#문서-등급) · [PRD](../../PRD.md) · [병렬 작업 지침](../../.agents/team/BRIEF.md)
