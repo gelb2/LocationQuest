@@ -321,7 +321,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
     const station = fronts.some(({ kind }) => kind === '역') || shotsIn(data.manifest).some(({ kind }) => kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
-    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구'].includes(kind));
+    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소'].includes(kind));
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
         .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => console.error(error));
@@ -348,6 +348,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.bytes = undefined;
     const shops = [];
     tile.light.push(() => shops.forEach(light => light(lampsOn)));
+    const civicLandmarks = seoul?.civicLandmarks(landmarksHere) ?? [];
     const far = [
       function* (group) {
         if (!woods) yield plan;
@@ -371,6 +372,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
         assembleGreenhouses(group, data.structures.buildings);
+        if (civicLandmarks.length) {
+          const material = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]);
+          seoul.assembleSeoulBuildings(group, civicLandmarks, data.manifest, terrainAt, material);
+          tile.light.push(() => { material.userData.dusk.value = lampsOn ? 1 : profile.lit < .5 ? .55 : 0; });
+        }
       },
       function* (group) {
         if (oldTown) {
@@ -398,6 +404,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           tile.light.push(() => { exterior.shop.emissiveIntensity = lampsOn ? .4 : 0; });
         }
         tile.tops = new Map([terminal && [terminal.item.id, terminal.floor + terminal.eave + 2], hospital && [hospital.item.id, hospital.upperRoof], gaTower && [gaTower.item.id, gaTower.roof]].filter(Boolean));
+        for (const { shells } of civicLandmarks) {
+          for (const { id, baseY, heightM } of shells) tile.tops.set(id, baseY + heightM);
+        }
         tile.streetViews = { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views };
       },
       function* (group) {

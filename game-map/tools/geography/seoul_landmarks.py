@@ -1,7 +1,7 @@
 # 정본: [도시](../../../design/TERRAIN-DATA-CANON.md#도시)
 """The landmarks and park fixtures of Seoul's built regions, as rows of src/mapped/shots.json, into geodata/cities/seoul/landmarks.json.
 
-Usage: seoul_landmarks.py <seoul .osm.pbf> <namsan-places.geojson> --bbox W S E N
+Usage: seoul_landmarks.py <seoul .osm.pbf> <places.geojson> [places.geojson ...] --bbox W S E N
 Rows are [latitude, longitude, kind, name, thing]. The map builds a model for each where the kind or thing has one:
   - the named landmarks below, placed on the middle of their OpenStreetMap outline (way or relation id) or on a recorded point;
   - park fixtures that OpenStreetMap maps as points: fitness stations (운동기구), shelters (정자), playgrounds (생태놀이시설) and
@@ -37,6 +37,13 @@ LANDMARKS = [
     # HGIS's measured point for the marker at the south entrance (Insadong-gil 6).
     ("거리입구", "남인사마당", "박자혜 산파 터", [37.571347, 126.987464]),
     ("거리입구", "북인사마당", "일획을 긋다", "w1118577997"),
+    ("서울공공건물", "도산안창호기념관", None, "n368635852"),
+    ("동상", "도산 안창호 선생상", "입상", "n5761152203"),
+    # The grave's memorial stone, OpenStreetMap node 5761152204 (historic=memorial) in front of the mound.
+    ("묘소", "안창호와 이혜련 묘소", None, "n5761152204"),
+    ("서울공공건물", "국립중앙도서관 본관", None, "n5735953082"),
+    ("서울공공건물", "서초문화예술회관", None, "w175353456"),
+    ("서울공공건물", "한전아트센터", None, "n13805209954"),
 ]
 FIXTURES = {("leisure", "fitness_station"): "운동기구", ("amenity", "shelter"): "정자", ("leisure", "playground"): "생태놀이시설", ("amenity", "fountain"): "바닥분수"}
 
@@ -44,7 +51,7 @@ FIXTURES = {("leisure", "fitness_station"): "운동기구", ("amenity", "shelter
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pbf", type=Path)
-    parser.add_argument("places", type=Path)
+    parser.add_argument("places", type=Path, nargs="+")
     parser.add_argument("--bbox", nargs=4, type=float, required=True)
     args = parser.parse_args()
     west, south, east, north = args.bbox
@@ -84,7 +91,7 @@ def main():
         if at and south < at[0] < north and west < at[1] < east:
             rows.append([round(at[0], 6), round(at[1], 6), kind, name, *([thing] if thing else [])])
     parks = [(item["geometry"]["coordinates"][1], item["geometry"]["coordinates"][0], item["properties"]["name"])
-             for item in json.loads(args.places.read_text())["features"] if item["properties"]["kind"] == "park"]
+             for places in args.places for item in json.loads(places.read_text())["features"] if item["properties"]["kind"] == "park"]
     metres = lambda a, b: math.hypot((a[0] - b[0]) * 110940, (a[1] - b[1]) * 88200)
     kept = []
     for lat, lon, thing in sorted(fixtures):
