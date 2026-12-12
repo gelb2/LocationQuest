@@ -65,8 +65,11 @@ def verify_site_access(query):
                          f" SELECT record_site_access_failure({network}); COMMIT;").splitlines()[0] == "0"
     assert query("SELECT count(*) FROM site_access_audit WHERE action = 'failed'") == "30"
     assert attempt(other) == "1:f:t"
-    retry = int(query(f"SELECT retry_after FROM begin_site_access_attempt({other})"))
-    assert 590 <= retry <= 600, retry
+    # The wait counts from the earliest of the 30 failures, which took as long as the Mac was busy to make (573 and 589 seen on
+    # 2026-12-13). Pinned a minute back in the same call, the wait is the 9 minutes left of that one, within the second the call takes.
+    retry = int(query(f"UPDATE site_access_audit SET occurred_at = clock_timestamp() - interval '1 minute' WHERE action = 'failed';"
+                      f" SELECT retry_after FROM begin_site_access_attempt({other})").splitlines()[-1])
+    assert 539 <= retry <= 540, retry
     query("UPDATE site_access_audit SET occurred_at = clock_timestamp() - interval '11 minutes'")
     assert attempt(other) == "1:t:f"
 
