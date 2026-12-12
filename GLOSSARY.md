@@ -93,6 +93,7 @@
 | 노멀맵 | 노말맵, 법선 맵 | 픽셀마다 노멀을 바꿔 평면에 요철이 있는 것처럼 보이게 하는 텍스처(normal map) | [텍스처·재질 제작](design/ASSET-BUILD-CANON.md#텍스처재질-제작) | 예 |
 | 섀도우맵 | 그림자 지도, 그림자 맵, 섀도맵 | 라이트 쪽에서 본 깊이 텍스처로 그림자 위치를 계산한다(shadow map). 기본 2,048, 느리면 1,024 | [화질 낮추기](design/RENDERING-STRATEGY-CANON.md#화질-낮추기) | 예 |
 | 드로우콜 | 그리기 명령 | CPU가 GPU에 메쉬 하나를 그리라고 시키는 한 번(draw call). Unity 한국어 문서는 드로우 콜로 띄어 쓴다 | [거리별로 그리는 것](design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) | 예 |
+| 깊이 버퍼 | 깊이 지도 | 화면의 픽셀마다 카메라에서 가장 가까운 면까지의 거리를 담은 값(depth buffer). 가림 판정에 다시 읽는다 | [광고판 시야 판정](records/BILLBOARD-ADS-INTEGRATION-20261212.md#실제-지도-측정) | 예 |
 | 레이캐스트 | 없음 | 시작점에서 한 방향으로 뻗는 선에 어떤 물체가 닿는지 재는 방법(raycast) | [Three.js Raycaster](https://threejs.org/docs/#Raycaster) | 예 |
 | 인스턴싱 | 같은 모양 반복 그리기 | 같은 메쉬를 위치만 바꿔 드로우콜 한 번으로 여러 개 그리는 것(instancing, three.js `InstancedMesh`) | [거리별로 그리는 것](design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) | 예 |
 | LOD | 거리별 단순화 | 멀리 있는 것을 폴리곤이 적은 메쉬로 바꿔 그리는 것(level of detail) | [거리별로 그리는 것](design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) | 예 |

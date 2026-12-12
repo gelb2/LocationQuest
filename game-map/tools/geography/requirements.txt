@@ -3,3 +3,4 @@ pyshp==3.1.11
 rasterio==1.5.2
 shapely==2.2.0
 scipy==1.18.1
+osmium==4.4.0

@@ -59,6 +59,7 @@ import { terminalMeshes } from './street-buildings/terminal-mesh.js';
 import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
 import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
+import { namsanTowerMeshes, namsanTowerPlan } from './street-buildings/namsan-tower.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
@@ -85,7 +86,7 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start }, { reflection, lifetime, signal, time }) {
+export async function buildTileWorld(renderer, { index, region, base, start, city }, { reflection, lifetime, signal, time }) {
   const frame = tileFrame(index, region), half = frame.half;
   let profile = regionLight(time, { above: true }), lampsOn = false, cameraTarget = new THREE.Vector3(...(start ?? [0, 0, 0])), sight = [];
   const scene = new THREE.Scene();
@@ -170,6 +171,8 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
   lifetime.defer(() => { closed = true; far?.dispose(); });
   function fetchFar() {
     far = null;
+    // A city whose far ground is not built yet shows its tiles and the air past them.
+    if (city && !city.far?.spanM) return;
     loadFarGround(base, index.regions[region], { signal, anisotropy, detail: mats.detail }).then(ground => {
       if (closed) return ground.dispose();
       far = ground;
@@ -297,8 +300,8 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
     slot.waterY.value = Math.min(data.elevation.waterY, ...data.surface.water.filter(isWide).flatMap(item => [item.point, ...item.ring].map(([x, z]) => levels(item)(x, z) - .6)));
     slot.shift.value.set(...data.manifest.anchor);
     const hospital = hospitalPlan(data.structures.buildings);
-    const gaTower = gaTowerPlan(data.structures.buildings);
-    const replaced = new Set([terminal, hospital, gaTower].filter(Boolean).map(plan => plan.item.id));
+    const gaTower = gaTowerPlan(data.structures.buildings), namsanTower = namsanTowerPlan(data, index.grid);
+    const replaced = new Set([terminal, hospital, gaTower, namsanTower?.item && namsanTower].filter(Boolean).map(plan => plan.item.id));
     for (const { id, roof, role } of data.structures.buildings) if (roof === 'hanok' || role === 'greenhouse') replaced.add(id);
     Object.assign(tile, { ground: plain, roadAt, terrainAt });
     yield;
@@ -372,6 +375,11 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
         }
         yield;
         if (gaTower) gaTowerMeshes(group, gaTower, gaTowerMaterials(mats.street));
+        if (namsanTower) {
+          const { material } = namsanTowerMeshes(group, namsanTower, terrainAt, mats.detail);
+          // The drum's windows and the mast's lamp show from dusk; the tower is floodlit at night.
+          tile.light.push(() => { material.userData.dusk.value = lampsOn ? 1 : profile.lit < .5 ? .45 : 0; });
+        }
         yield;
         if (terminal) {
           const apron = data.mobility.roads.find(road => road.role === 'terminal_paving'), apronZ = apron?.ring.map(([, z]) => z);
@@ -428,7 +436,7 @@ export async function buildTileWorld(renderer, { index, region, base, start }, {
       },
     ], near = [
       function* (group) {
-        const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
+        const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf, city?.fullName), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
         const prints = sheet.material();
         const near = { ...shared, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
         yield;

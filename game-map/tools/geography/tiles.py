@@ -1,6 +1,7 @@
 # 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
-"""The grid of square tiles that covers Gwangju in one EPSG:5186 frame, and the river level shared by all of them."""
-import json
+"""The grid of square tiles that covers a city in one EPSG:5186 frame, and the river level shared by all of them.
+Every city uses the same national grid (geodata/cities.json), so a place has the same tile number whichever city builds it.
+Numbers west or north of the grid's corner are negative."""
 import math
 from pathlib import Path
 
@@ -8,8 +9,10 @@ from pyproj import Transformer
 from shapely.geometry import box
 from shapely.ops import transform
 
+from city import CITY
+
 GEODATA = Path(__file__).resolve().parents[2] / "geodata"
-GRID = json.loads((GEODATA / "tiles.json").read_text())["grid"]
+GRID = CITY["grid"]
 SIZE, WEST, NORTH = GRID["size"], GRID["west"], GRID["north"]
 forward = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform
 backward = Transformer.from_crs("EPSG:5186", "EPSG:4326", always_xy=True).transform

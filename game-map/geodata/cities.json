@@ -1,0 +1,79 @@
+{
+ "schemaVersion": 1,
+ "default": "gwangju",
+ "cities": {
+  "gwangju": {
+   "title": "광주시",
+   "fullName": "경기도 광주시",
+   "path": "",
+   "bbox": [127.12, 37.29, 127.48, 37.53],
+   "grid": {
+    "projection": "EPSG:5186",
+    "west": 210240,
+    "north": 551040,
+    "size": 960,
+    "pitch": 12,
+    "axes": {"x": "east", "y": "up", "z": "south"}
+   },
+   "sigungu": ["41610"],
+   "homeSigungu": "41610",
+   "boundary": {"osmRelation": "2409170"},
+   "areaDigits": 1,
+   "far": {"spanM": 38400},
+   "ground": "contours",
+   "dsm": "copernicus.tif",
+   "datasets": {"street": true, "contours": "15120692.bin", "streams": "15120865.bin"},
+   "catalog": "geodata/gyeongan.json",
+   "record": "geodata/tiles.json",
+   "regions": "geodata/regions.json",
+   "defaultRegion": "gyeongan"
+  },
+  "seoul": {
+   "title": "서울시",
+   "fullName": "서울특별시",
+   "path": "cities/seoul/",
+   "bbox": [126.76, 37.42, 127.19, 37.71],
+   "grid": {
+    "projection": "EPSG:5186",
+    "west": 210240,
+    "north": 551040,
+    "size": 960,
+    "pitch": 12,
+    "axes": {"x": "east", "y": "up", "z": "south"}
+   },
+   "sigungu": ["11"],
+   "homeSigungu": null,
+   "boundary": {"osmRelation": "2297418"},
+   "areaDigits": 2,
+   "far": {"spanM": 38400},
+   "ground": "contours",
+   "dsm": ["seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif", "copernicus.tif"],
+   "datasets": {"street": "street.ndjson.gz", "contours": "contours.ndjson.gz"},
+   "catalog": "geodata/cities/seoul/sources.json",
+   "record": "geodata/cities/seoul/tiles.json",
+   "regions": "geodata/cities/seoul/regions.json",
+   "defaultRegion": "namsan",
+   "collect": {
+    "buildings": "seoul/vworld/AL_D010_11_20261209",
+    "shops": {"file": "seoul/public-data/15083033.bin", "province": "서울"},
+    "contours": {"file": "seoul/seoul-open/OA-22241/서울시 등고선.zip", "crs": "EPSG:5174", "field": "HEIGHT"},
+    "admin": "seoul/admin/HangJeongDong_ver20261001.geojson",
+    "street": {
+     "lamp": {"file": "seoul/seoul-open/OA-22205/서울시 가로등 위치 정보_20261118.csv", "lon": "경도", "lat": "위도"},
+     "signal": {
+      "file": "seoul/seoul-open/OA-15546/신호등(부착대).csv",
+      "grid": ["X좌표", "Y좌표"]
+     },
+     "traffic_sign": {"file": "seoul/seoul-open/OA-15017/서울특별시 도로표지 설치현황(20250417).csv", "lon": "경도", "lat": "위도"},
+     "stop": {
+      "file": "seoul/public-data/15067528.bin",
+      "lon": "경도",
+      "lat": "위도",
+      "where": ["도시명", "서울특별시"],
+      "keep": {"정류장명": "name", "모바일단축번호": "number"}
+     }
+    }
+   }
+  }
+ }
+}

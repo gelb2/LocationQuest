@@ -69,7 +69,8 @@ def base_layers(osm, official, frame, narrow=(), brooks=(), check=True):
     own = water_geom.intersection(frame.focus)
     if check and own.intersection(union_or_empty([geom for _, geom, _ in official["river_zone"]])).area < own.area/2:
         raise ValueError("Mapped water and official river zones do not line up")
-    green = [item for sid, geom, tags, version in osm if any(tags.get(key) == value for key, value in GREEN_TYPES)
+    # A way mapped as a building and as a park at once (Seoul's 노천극장) is the building only, so its id stays its own.
+    green = [item for sid, geom, tags, version in osm if any(tags.get(key) == value for key, value in GREEN_TYPES) and "building" not in tags
              for item in polygons("osm", sid, geom.difference(wet), frame.extent,
                                   name=tags.get("name"), version=version, role=tags.get("leisure", tags.get("natural", "green")))]
     return water_geom, wet, {"water": water, "green": green, "riverZone": river_zone}
@@ -257,8 +258,9 @@ def build_places(osm, official, spec, frame, elevation):
 
 
 def official_layers(sources, registry, frame):
+    """The city's own records of river zones, bridges, bicycle paths and street trees. A city without one of them has none."""
     return {
-        key: list(official_records(sources[key], registry[key], frame, key_field))
+        key: list(official_records(sources[key], registry[key], frame, key_field)) if key in sources else []
         for key, key_field in (
             ("river_zone", "MNUM"), ("bridges", "FTR_IDN"),
             ("bike_paths", "FTR_IDN"), ("street_trees", "FTR_IDN"),

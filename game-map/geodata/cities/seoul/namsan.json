@@ -1,0 +1,101 @@
+{
+  "id": "namsan",
+  "bbox": [
+    126.982,
+    37.5465,
+    126.995,
+    37.5555
+  ],
+  "origin": [
+    126.9885,
+    37.551
+  ],
+  "projection": "EPSG:5186",
+  "reachM": 200,
+  "elevationPitch": 12,
+  "elevationMargin": 12,
+  "roadWidths": {
+    "trunk": 17,
+    "trunk_link": 7,
+    "primary_link": 7,
+    "secondary_link": 6,
+    "tertiary_link": 6,
+    "track": 3,
+    "motorway": 20,
+    "motorway_link": 8
+  },
+  "featured": [],
+  "sources": {
+    "elevation": {
+      "file": "seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif",
+      "catalog": "https://registry.opendata.aws/copernicus-dem/",
+      "download": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E126_00_DEM/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif",
+      "publisher": "Copernicus · ESA",
+      "edition": "2021 release · N37 E126",
+      "license": "Copernicus DEM GLO-30 Public",
+      "format": "geotiff",
+      "crs": "EPSG:4326",
+      "sha256": "f530dd28308ecd6c5ceb0405dc1ffb7113bcafdec30d023de50f16dc433a274f"
+    },
+    "osm": {
+      "catalog": "https://www.openstreetmap.org/copyright",
+      "publisher": "OpenStreetMap 기여자 · Geofabrik",
+      "edition": "south-korea-261211.osm.pbf · 서울시 땅 조각(2026-12-11 빌드, 판본 fde6aa97e5ea)에서 잘라 모음",
+      "license": "ODbL-1.0",
+      "format": "osm-xml",
+      "crs": "EPSG:4326",
+      "sha256": "fde6aa97e5ea7b144208e7f3ab663e1dff4de00de7c6cbed08a62cd7957593f9"
+    },
+    "gis_buildings": {
+      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+      "publisher": "국토교통부 GIS건물통합정보 · V-World",
+      "edition": "서울특별시 전체데이터(AL_D010_11) · 서울시 땅 조각(2026-12-11 빌드, 판본 fde6aa97e5ea)에서 잘라 모음",
+      "license": "CC BY",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "9c180973d0f0ff2ae350abc3b4c237d95d2d470927c220ab82f517b6bac12e59"
+    },
+    "building_register": {
+      "catalog": "https://www.data.go.kr/data/15083033/fileData.do",
+      "publisher": "소상공인시장진흥공단",
+      "edition": "상가정보 2026-09 · 서울시 땅 조각(2026-12-11 빌드, 판본 fde6aa97e5ea)에서 잘라 모음",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "dfe8c91f70664c0aff11772513a05c7b2c56f7f5a4666e9e48cce2bef6694dc8"
+    },
+    "street_objects": {
+      "catalog": "https://data.seoul.go.kr/",
+      "catalogs": [
+        "https://data.seoul.go.kr/dataList/OA-22205/S/1/datasetView.do",
+        "https://data.seoul.go.kr/dataList/OA-15546/S/1/datasetView.do",
+        "https://data.seoul.go.kr/dataList/OA-15017/S/1/datasetView.do",
+        "https://www.data.go.kr/data/15067528/fileData.do"
+      ],
+      "publisher": "서울특별시 · 국토교통부",
+      "edition": "가로등 2026-11-18 · 신호등 부착대 · 도로표지 2025-04-17 · 버스정류장 2026-11-09 · 서울시 땅 조각(2026-12-11 빌드, 판본 fde6aa97e5ea)에서 잘라 모음",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "bee13fbe4258fc03d975b4a1c7f1094270a611d12addf2b290fcdfa02e9f5e0d"
+    },
+    "land_cover": {
+      "catalog": "https://esa-worldcover.org/en",
+      "publisher": "ESA WorldCover",
+      "edition": "2021 v200 · 서울시 땅 조각(2026-12-11 빌드, 판본 fde6aa97e5ea)에서 잘라 모음",
+      "license": "CC BY 4.0",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "fde6aa97e5ea7b144208e7f3ab663e1dff4de00de7c6cbed08a62cd7957593f9"
+    },
+    "contours": {
+      "catalog": "https://data.seoul.go.kr/dataList/OA-22241/S/1/datasetView.do",
+      "publisher": "서울특별시 · 서울 열린데이터광장",
+      "edition": "서울시 등고선 1:5,000 (2025-03-20) · 서울시 땅 조각(2026-12-11 빌드, 판본 fde6aa97e5ea)에서 잘라 모음",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "17ba849a7ac32983bdeb28966457547e015071a20427d044e189b19fbf5af976"
+    }
+  }
+}
