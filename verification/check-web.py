@@ -487,9 +487,12 @@ def verify(port):
                         "LOCATIONQUEST_TEST_PHASE": phase, "LOCATIONQUEST_TEST_ISSUE": browser_issue,
                     }, check=True, timeout=45)
 
-                before_writes = writes()
+                before_writes, log_from = writes(), db_log.stat().st_size
                 browser_phase("camera", issue)
-                assert writes() - before_writes == 11  # two sessions and keys, one discarded session, then six receipt writes
+                camera_writes = [line.split("lq_row_write ", 1)[1] for line in db_log.read_bytes()[log_from:].decode(errors="replace").splitlines()
+                                 if "[locationquest-web] LOG:" in line and "lq_row_write" in line]
+                # two sessions and keys, one discarded session, then six receipt writes
+                assert writes() - before_writes == 11, camera_writes
                 assert query("SELECT count(*) FROM quest_start_requests") == "2"
                 assert query("SELECT count(*) FROM quest_issues") == "1"
                 assert query("SELECT count(*) FROM quest_submissions") == "1"
