@@ -32,8 +32,9 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 | 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 2026-12-06 사용자 지시로 운영 도메인 `locationquest-self.vercel.app`을 로그인 없이 연다. Vercel 보호는 표준 보호(`prod_deployment_urls_and_all_previews`)라 배포마다 붙는 주소와 미리보기는 Vercel 로그인이 그대로 필요하다. MCP는 2026-12-07 02:20 사용자 지시로 켰다(`LOCATIONQUEST_MCP=on`). [공개 화면 점검](#운영-도메인-공개-점검) |
 | DB | 2026-12-06부터 Vercel이 관리하는 Neon의 `locationquest-db`(싱가포르 `sin1`, production 환경에만 연결). 사용자 결정("Vercel–Neon 구성으로 간다")에 따라 조정자가 `vercel integration add neon`으로 만들었다. 이전 Neon 무료 조직 `LocationQuest`의 프로젝트는 그대로 두었고 그 시험 데이터는 옮기지 않았다. [Vercel이 관리하는 Neon](#vercel이-관리하는-neon) |
 | 사진 | 싱가포르의 Vercel Blob 비공개 저장소 |
+| 지도 저장소 | 2026-12-12부터 Cloudflare R2 버킷 `locationquest-maps`(사용자 Cloudflare 계정, 아시아태평양, Standard). 서울 지도 자료를 앱 배포 밖에 두는 자리다. 앱·DB는 그대로 Vercel·Neon이다. [Cloudflare R2 지도 저장소](#cloudflare-r2-지도-저장소) |
 | 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. 조정자가 임의 비밀번호로 만들고 풀 연결 주소를 Vercel production의 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`(민감 변수)에 넣었다. DB 소유자 연결은 Neon 통합이 넣은 `LQ_NEON_*` 변수에 있다. 마이그레이션과 코스 등록은 조정자의 맥에서 `vercel env run -e production`으로 한다. [운영 DB 마이그레이션](#운영-db-마이그레이션) |
-| 자료 수집 계정 | V-World(국토교통부 공간정보). 사용자의 카카오 통합로그인을 쓴다. 2026-12-04에 Safari에서 로그인해 건물 파일을 받았다. 비밀번호·세션·인증키를 저장하지 않으며 오픈API 인증키는 발급하지 않았다. 공공데이터포털 파일은 로그인 없이 받는다. |
+| 자료 수집 계정 | V-World(국토교통부 공간정보). 사용자의 카카오 통합로그인을 쓴다. 2026-12-04에 Safari에서 로그인해 건물 파일을 받았다. 비밀번호·세션·인증키를 저장하지 않으며 오픈API 인증키는 발급하지 않았다. 공공데이터포털 파일은 로그인 없이 받는다. 2026-12-12 서울 원천: 사용자가 Safari에서 브이월드(카카오 통합로그인)와 국토정보플랫폼 map.ngii.go.kr(카카오톡 로그인)에 로그인해 두었고, 조정자가 그 창으로 받는다. 브이월드 서울 GIS건물통합정보(AL_D010_11, 2026-12-09)를 받았다. 국토정보플랫폼의 연속수치지형도는 지도에서 범위를 골라 신청하는 화면이라 받는 중이다. |
 
 마이그레이션의 적용, 배포에서의 자동 실행, 소유자 연결의 보안 조건과 새 파일 작성 규칙은 [운영 DB 마이그레이션](#운영-db-마이그레이션)에 있다.
 
@@ -175,7 +176,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다. DB로 옮기지 않는다.
 
 1. 저장소의 조각을 `.json.gz`만 둔다. 광주시 전체 약 27MB다. `DecompressionStream`이 없는 브라우저(iOS 16.4 미만)는 지도를 열지 못한다.
-2. 그래도 넘으면 조각을 Vercel Blob 공개 저장소로 옮긴다. 읽기는 비밀값 없는 공개 주소로, 쓰기는 조정자의 게시 단계에서만 한다. 같은 이름·캐시 규칙을 쓰고, CSP가 있는 화면은 `connect-src`에 그 주소를 더한다.
+2. 그래도 넘으면 조각을 앱 배포 밖으로 옮긴다. 2026-12-12 사용자 결정으로 그 자리는 Cloudflare R2다(Vercel Blob은 내려받기 전송료가 있다). [Cloudflare R2 지도 저장소](#cloudflare-r2-지도-저장소)
 
 ### 도시별 지도 자료
 
@@ -192,6 +193,25 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | 구역과 둘레 | 5MB + 3.3MB | 광주 구역 상한 5MB, 둘레는 광주 평균 1MB × 3.3 |
 | 먼 땅 | 0 | 남산 단계는 먼 땅 없음(도시 설정 `far.spanM` 0) |
 | 합계 | 270.1MB / 277.9MB, 파일 약 6,200개 | 상한 300MB·15,000개 안. 남는 22MB면 최대 밀도로 조각 22개를 더 받는다 |
+
+### Cloudflare R2 지도 저장소
+
+사용자 지시(2026-12-12): "클라우드플레어 계정은 … 이다 사파리 띄워놨으니까 r2 쓸 준비 하고 진행 해라" · R2 구독 추가 승인 "어 눌러라" · 공개 개발 주소 승인 "켜라" · "인프라가 지금 한겹 더 추가 된거니까 인프라 관련 문서나 이 프로젝트 정본 문서에 제대로 기입 해놔라". 인프라는 웹 Vercel, DB Neon, 지도 자료 R2 세 겹이다. R2는 파일 저장소(S3 호환 객체 저장소)이고 DB가 아니다. Neon과 서로 연결하지 않는다.
+
+| 항목 | 값 |
+| --- | --- |
+| 계정 | 사용자의 Cloudflare 계정, 계정 ID `ddd3cdd10f0209a5ef923759826a7ec0`. 대시보드는 조정자가 Safari로만 연다. 비밀번호·토큰은 저장소에 두지 않는다 |
+| 구독 | 2026-12-12 R2 활성화. 기본료 $0, 계정에 등록된 카드로 무료 한도 초과분만 월 청구. R2에는 지출 차단이 없다. [R2 요금](https://developers.cloudflare.com/r2/pricing/) |
+| 무료 한도 | 저장 10GB-월, 쓰기(Class A) 월 100만 건, 읽기(Class B) 월 1,000만 건, 내려받기 전송료 0 |
+| 버킷 | `locationquest-maps`, 위치 자동(아시아태평양), 저장 등급 Standard(무료 한도는 Standard에만 적용) |
+| 공개 주소 | 공개 개발 주소 `https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev`(2026-12-12 사용자 승인으로 켬). Cloudflare는 이 주소를 개발용으로 두고 운영에는 사용자 도메인 연결을 권한다. 요청 수 제한(넘으면 429)이 있고 Cloudflare 캐시·Access를 쓸 수 없다. [R2 공개 버킷](https://developers.cloudflare.com/r2/buckets/public-buckets/) |
+| 앱과 잇는 방법(설계) | 브라우저는 지금처럼 `*.vercel.app/game-map/cities/<도시>/…`를 요청하고, Vercel이 외부 rewrite로 R2 공개 주소에서 받는다. 프록시가 rewrite보다 먼저 돌아 접근 암호가 그대로 걸린다. 지도 요청·전송량은 Vercel CDN 사용량으로 잡힌다. 외부 rewrite 응답의 Vercel 캐시는 2026-04-06 이전에 만든 프로젝트면 따로 켠다(캐시는 지역별). [Vercel rewrite 캐시](https://vercel.com/docs/routing/rewrites#caching-rewrites-to-external-origins) |
+| 노출 | r2.dev 주소를 직접 아는 사람은 접근 암호 없이 지도 파일을 받는다 |
+| 올리기 | 조정자의 맥에서만 한다. 방법(Wrangler 로그인 등)은 첫 업로드 때 정해 이 표에 적는다. 2026-12-12 현재 버킷은 비어 있다 |
+| 운영 정지 때 | Vercel 프로젝트 일시 정지와 함께 버킷 Settings → Public Development URL → Disable로 r2.dev를 끈다. 다시 열 때 Enable(확인 입력 `allow`) |
+| GCP로 옮길 때 | 파일을 Google Cloud Storage로 그대로 복사하고 rewrite 대상 주소만 바꾼다 |
+
+교차 확인한 모순(R2 결제 수단 필수, r2.dev 개발용, 정지 때 노출)은 [Cloudflare 진단 기록](records/SEOUL-CLOUDFLARE-READINESS-20261210.md#교차-확인한-모순-codexgemini-2026-12-10)에 있다.
 
 ## 로컬 산출물 보관
 

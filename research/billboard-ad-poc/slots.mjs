@@ -1,7 +1,8 @@
 // 정본: [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md#광고-자리-후보)
 // 지도 조각 자료에서 광고 자리 후보를 센다. 지도 화면과 같은 함수(tileScene, stopSites)로 정류장 쉘터를 고른다.
 // 사용: node research/billboard-ad-poc/slots.mjs [조각 폴더] [결과 JSON]
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { tileLayers, tileScene } from '../../game-map/src/mapped/load-tiles.js';
 import { stopSites } from '../../game-map/src/mapped/stop-sites.js';
@@ -22,7 +23,9 @@ for (const [id, entry] of Object.entries(index.tiles)) {
   const layers = {};
   for (const name of tileLayers) {
     const digest = entry.layers[name][0].slice(0, 12);
-    layers[name] = JSON.parse(readFileSync(resolve(base, id, `${name}-${digest}.json`), 'utf8'));
+    // 서울 타일은 큰 레이어를 gzip으로 둔다(.json.gz).
+    const file = resolve(base, id, `${name}-${digest}.json`);
+    layers[name] = JSON.parse(existsSync(file) ? readFileSync(file, 'utf8') : gunzipSync(readFileSync(file + '.gz')).toString('utf8'));
   }
   const data = tileScene(index, id, layers);
   const sites = stopSites(data);
