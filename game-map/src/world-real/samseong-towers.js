@@ -116,7 +116,9 @@ export function drawParnasTower(parts, ring, low, high, spec, tools) {
   tools.envelope(parts, { ring }, flat(low), flat(high), spec.glass, spec.roof);
   glassSkin(parts, ring, low, high, { ...spec, bay: 1.5, faces: tools.faces });
   // The wedge: on the long face towards Yeongdong-daero, near its south corner (photograph 28).
-  const { side, from, topWidth, bottomWidth, near } = spec.wedge, steps = 10;
+  const { bearing, from, topWidth, bottomWidth, near } = spec.wedge, steps = 10;
+  // The long face whose outward side looks nearest the recorded bearing (east = +x, north = -z).
+  const side = Math.sign(f.vx * Math.sin(bearing * Math.PI / 180) - f.vz * Math.cos(bearing * Math.PI / 180)) || 1;
   for (let n = 0; n < steps; n++) {
     const t = (n + .5) / steps, width = topWidth + (bottomWidth - topWidth) * t, h = (high - low) * from / steps;
     slab(parts, f, f.long * near, side * (f.wide + .18), high - (n + .5) * h, [width, h + .02, .3], '#253641', darkGlass);

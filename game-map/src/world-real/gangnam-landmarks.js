@@ -82,7 +82,7 @@ const buildings = {
     sources: ['gis_buildings/11680000280140', 'osm/way/74056390'], facing: 163, surveyHeight: 111.63, roof: '#788384',
     hotel: { wall: '#cbbd9f', window: '#3b4a52', crownWall: '#d8cdb5', storey: 3.1, bay: 3.9, crown: 6.5 },
     tower: { glass: '#86a6bb', line: '#a3b8c4', mullion: '#b2c3cc', roof: '#7d8a90', storey: 161.5 / 33,
-      wedge: { side: -1, from: .52, topWidth: 9, bottomWidth: 2.5, near: .55 } },
+      wedge: { bearing: 110, from: .52, topWidth: 9, bottomWidth: 2.5, near: .55 } },
     draw: drawParnas,
   },
   '웨스틴 서울 파르나스': {
