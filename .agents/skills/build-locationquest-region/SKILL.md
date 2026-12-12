@@ -11,6 +11,8 @@ description: LocationQuest 지도 자료를 만들 때 쓴다. 새 코스의 지
 
 구역 하나는 촬영 지점을 담은 범위(`bbox`)와 그 둘레 800m를 같은 방식으로 그린다. 둘레의 크기는 수집 목록의 `reachM`, 범위 둘레 330m까지만 넣는 시설은 [구역 수집](../../../game-map/tools/geography/collect_region.py)의 `NEAR`다. 구역과 함께 여는 범위 둘레 60m는 [장면 만들기](../../../game-map/tools/geography/build_scene.py)의 `KEEP`과 [구역 범위](../../../game-map/src/mapped/region-box.js)의 `keep`이며 두 값은 같아야 한다.
 
+> **사용자 지시(2026-12-13):** 1~7단계를 하나라도 건너뛰거나 "해당 없음"으로 넘기면 그 구역은 실패다. 3D 작업은 시작 전에 `.agents/skills/threejs-*` 가운데 해당 스킬을 읽고 따른다. 6단계 성능 측정은 2026-12-15 00:50까지 사용자 지시로 일괄 측정 대기이며, 기한 뒤 그동안 만든 구역을 모두 잰다.
+
 ## 1. 경계 정하기
 
 `game-map/geodata/regions.json`에 `id`, `title`, `bbox`(서·남·동·북 경위도), 지도에 표시할 장소(`featured`)를 더한다. 코스 파일이 [픽셀 지도 대기 목록](../../../game-map/src/pixel-courses.js)에 있으면 그 줄을 지운다.
