@@ -49,6 +49,7 @@ export function normalize(engine, response) {
 }
 
 // 메타모아 공개 계약의 연결 자리. 전송 함수와 소재 배치는 승인된 SDK 연결에서 주입한다.
+// 2026-12-12 https://metamoa.com/ads/llms.txt 「광고 받기 · serve」「이벤트 보내기 · events」를 다시 대조했다.
 /**
  * @typedef {{space: string, key: string, slot: string, vid?: string}} MetamoaRequest
  * @typedef {{space_id: string, vid?: string, slot: object, ad: object|null}} MetamoaResponse
@@ -68,5 +69,43 @@ export function metamoaAdapter(transport, mapApprovedCreative) {
       return response.ad ? mapApprovedCreative(response) : null;
     },
     report: request => transport.events(request),
+  };
+}
+
+/** 메타모아 serve 응답의 면 이미지 한 장을 기존 쉘터 광고 면에 올리는 경우. 기존 메쉬에 그리는 허가는 계정 뒤 확인이다.
+ * 노출은 추적 주소가 아니라 SDK `report(name, {type:'imp', token, …})`로 보낸다. */
+export function metamoaFace({ ad }) {
+  if (!ad) return null;
+  const face = ad.mode === 'image' ? ad.faces?.[0] : null;
+  if (!face?.image_url) throw new Error('면 이미지가 없는 메타모아 광고입니다 (' + ad.kind + '/' + (ad.mode ?? '-') + ')');
+  return creative('image', face.image_url, { token: ad.token, clickUrl: ad.enter_url, report: 'metamoa', building: ad.building_id });
+}
+
+// 타겟픽 매체 연동 API. 2026-12-12 https://docs.targetpick.io/api/common.md 의 Request·Response 표를 대조했다.
+// 요청은 사용자 IP·UA가 필수라 우리 서버가 보낸다(device.ip, device.ua, site.page_url, ad.section·w·h, user.age_level).
+/** 지도 광고 면 하나의 요청 본문. 연령을 받지 않으므로 age_level은 -1(알 수 없음)이다. */
+export function targetpickRequest({ section, page, ip, ua, screen: [w, h], assets }) {
+  return {
+    device: { os_type: /Android/.test(ua) ? 3 : /iPhone|iPad/.test(ua) ? 2 : 1, os_name: /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : 'PC',
+      os_ver: '', w, h, language: 'ko', ua, ip },
+    geo: { country: 'KOR' },
+    site: { domain: new URL(page).hostname, page_url: page },
+    ad: { section, w: 640, h: 960, assets: JSON.stringify(assets) },
+    user: { age_level: -1 },
+  };
+}
+
+/** 응답 bid의 adm(네이티브 JSON)에서 그림과 추적 주소를 꺼낸다. event 1은 노출, 6은 클릭 때 부른다. viewability.impression은 time(ms)만큼 보인 뒤 부른다. */
+export function targetpickNative(response) {
+  const bid = response.seatbid?.[0]?.bid?.[0];
+  if (!bid) return null;
+  const ext = bid.ext ?? {}, trackers = ext.eventtrackers ?? [];
+  const native = normalize('native', bid.adm);
+  return {
+    ...native,
+    impressionUrls: [...new Set([...native.impressionUrls, ...trackers.filter(t => t.event === 1 && t.method === 1).map(t => t.url)])],
+    clickTrackers: trackers.filter(t => t.event === 6).map(t => t.url),
+    viewableUrls: [...new Set([...native.viewableUrls, ...(ext.viewability?.impression ? [ext.viewability.impression] : [])])],
+    viewMs: ext.viewability?.time ?? null, product: ext.product_no ?? null, until: ext.end_datetime ?? null, price: bid.price ?? null,
   };
 }
