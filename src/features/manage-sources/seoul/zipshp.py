@@ -17,7 +17,7 @@ def _name(info):
     return n
 
 
-def readers(path, encoding='cp949'):
+def readers(path, encoding='cp949', shapes_only=False):
     def walk(zf):
         names = {_name(i): i for i in zf.infolist()}
         for n, i in names.items():
@@ -26,5 +26,5 @@ def readers(path, encoding='cp949'):
             if n.lower().endswith('.shp'):
                 stem = n[:-4]
                 part = lambda ext: io.BytesIO(zf.read(names[stem + ext])) if stem + ext in names else None
-                yield n, shapefile.Reader(shp=part('.shp'), shx=part('.shx'), dbf=part('.dbf'), encoding=encoding)
+                yield n, shapefile.Reader(shp=part('.shp'), shx=part('.shx'), dbf=None if shapes_only else part('.dbf'), encoding=encoding)
     yield from walk(zipfile.ZipFile(path))
