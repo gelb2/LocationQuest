@@ -4,6 +4,7 @@ import { shotsIn } from '../mapped/shots.js';
 import { epsg5186 } from '../mapped/tile-index.js';
 import { frameOf } from '../mapped/frame.js';
 import { Parts } from './parts.js';
+import { assembleDdp, ddpPlan } from './ddp.js';
 import { assembleGangnamBuildings, civicKind, civicPlan, dosanGrave, dosanStatue } from './gangnam-landmarks.js';
 import { addPerson } from './people.js';
 import { crowd, dress } from './scenery.js';
@@ -11,7 +12,7 @@ import { write } from './print-sheet.js';
 
 // Landmarks of Seoul's regions that have a model of their own: where they stand comes from geodata/cities/seoul/landmarks.json
 // (OpenStreetMap and published coordinates). See TERRAIN-DATA-CANON for sources and display sizes.
-export const kinds = ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', civicKind, '묘소'];
+export const kinds = ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', civicKind, '묘소', '디디피'];
 const red = '#7b2f22', green = '#2c6a58', tile = '#3d4144', granite = ['#b9b4a8', '#aea99d', '#c3beb2'], bronze = '#5c4a32', dull = { rough: .9 };
 // 남산 케이블카, OpenStreetMap way 61855801 (aerialway=cable_car): its lower and upper stations.
 const cable = [[126.9840462, 37.5565905], [126.9872924, 37.5523732]];
@@ -39,6 +40,7 @@ export function seoulPlans(data, ground) {
   return shotsIn(data.manifest).filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
     const plan = { kind, name, thing, point: [x, z], floor: ground(x, z) };
     if (kind === civicKind) return civicPlan(plan, data.structures.buildings);
+    if (kind === '디디피') return ddpPlan(plan, data.structures.buildings);
     if (Object.hasOwn(dosanFronts, name)) {
       const [[ax, az], [bx, bz]] = dosanFronts[name].map(([lon, lat]) => local(lon, lat));
       const ex = bx - ax, ez = bz - az, run = Math.hypot(ex, ez);
@@ -288,7 +290,9 @@ export function civicLandmarks(plans) {
 }
 
 export function assembleSeoulBuildings(group, plans, manifest, ground, material) {
-  assembleGangnamBuildings(group, plans, ground, localPoint(manifest), material);
+  const gangnam = plans.filter(({ kind }) => kind === civicKind);
+  if (gangnam.length) assembleGangnamBuildings(group, gangnam, ground, localPoint(manifest), material);
+  for (const plan of plans) if (plan.kind === '디디피') assembleDdp(group, plan, ground, material);
 }
 
 export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoulBoards }) {
@@ -328,6 +332,7 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
 
 // How far a camera stands from each: the cathedral's spire stands 45 m, the cable runs 550 m.
 const framing = {
+  디디피: { reach: 180, ideal: 220, wide: 380, target: [0, 10, 0], shown: [[0, 20, -130], [-90, 8, 100], [90, 8, 80]], away: [160, 210, 260], up: [18, 44, 75] },
   [civicKind]: { target: [0, 7, 0], shown: [[0, 15, 0], [-15, 5, 0], [15, 5, 0]], away: [42, 55, 70], up: [6, 10, 16] },
   묘소: { target: [0, .7, 0], shown: [[0, 1.5, 0], [-2.85, 1.6, .95], [2.5, .1, 0]], away: [8, 11, 14], up: [2, 3, 4] },
   성당: { target: [0, 18, 0], shown: [[0, 45, 0], [-12, 10, 0], [12, 10, 0]], away: [70, 85, 100], up: [8, 14, 22] },

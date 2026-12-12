@@ -15,6 +15,38 @@ const buildings = {
     sources: ['gis_buildings/2484', 'gis_buildings/6184', 'gis_buildings/19899', 'gis_buildings/22191', 'osm/way/379417019'],
     facing: 326, surveyHeight: 92.43, draw: kepco,
   },
+  평화시장: {
+    sources: ['gis_buildings/11140000061990', 'gis_buildings/11140000139290', 'osm/way/759409643', 'osm/way/628936822'],
+    facing: 0, displayHeight: 9.9, wall: '#bbbab0', roof: '#8b908b', windows: [.57, .83],
+    sign: ['#324d68', '#637b88', '#3b5b72'], draw: facade,
+  },
+  동대문종합시장: {
+    sources: ['gis_buildings/11110000090280', 'gis_buildings/11110000053990', 'gis_buildings/11110000061690'],
+    facing: 180, wall: '#c6c3ba', roof: '#858d8d', windows: [.40, .56, .71, .86],
+    sign: ['#30475e', '#546674', '#8a5547'], draw: facade,
+  },
+  광장시장: {
+    sources: ['gis_buildings/11110000209130'], facing: 270, wall: '#c4b08e', roof: '#879fa4', windows: [.77],
+    sign: ['#4e4038'], arcade: [126.998049, 37.5701803], draw: facade,
+  },
+  서울풍물시장: {
+    // The retained GIS outline is filed under the former school. The market has two storeys.
+    sources: ['gis_buildings/11230000367180', 'osm/way/416556412'], facing: 270, displayHeight: 6.8,
+    wall: '#c5beb0', roof: '#769b92', windows: [.66], sign: ['#a74e48', '#4c7467', '#476e90'], draw: facade,
+  },
+  드라마센터: { sources: ['gis_buildings/11140000156470'], facing: 185, wall: '#8b6c59', roof: '#666964', windows: [.34], draw: facade },
+  삼일로창고극장: {
+    sources: ['gis_buildings/11140000002110', 'gis_buildings/11140000055190'],
+    facing: 65, wall: '#995e50', roof: '#545656', windows: [.68], draw: facade,
+  },
+  소월아트홀: { sources: ['gis_buildings/11200000260800'], facing: 225, wall: '#a69783', roof: '#6a7074', glass: [.28, .45], draw: facade },
+  전태일기념관: { sources: ['gis_buildings/11110000184030'], facing: 0, wall: '#925242', roof: '#696e6b', glass: [.19, .27], draw: facade },
+  충무아트센터: { sources: ['gis_buildings/11140000189640'], facing: 272, wall: '#b6b4aa', roof: '#777c79', glass: [.37, .62], draw: facade },
+  청계천박물관: { sources: ['gis_buildings/11200000301970'], facing: 350, wall: '#a9aea8', roof: '#777e79', glass: [.62, .19], draw: facade },
+  '아라리오뮤지엄 인 스페이스': { sources: ['gis_buildings/11110000155580'], facing: 90, wall: '#4b4743', roof: '#535453', windows: [.34, .64], draw: facade },
+  아르코예술극장: { sources: ['gis_buildings/11110000103110'], facing: 215, wall: '#89513e', roof: '#625752', windows: [.26], draw: facade },
+  아르코미술관: { sources: ['gis_buildings/11110000028520'], facing: 295, wall: '#985744', roof: '#645953', windows: [.46], draw: facade },
+  대학로예술극장: { sources: ['gis_buildings/11110000099600'], facing: 55, wall: '#837f77', roof: '#565c5b', glass: [.31, .45], draw: facade },
 };
 
 const stone = { rough: .89 }, metal = { rough: .53, metal: .38 };
@@ -48,11 +80,12 @@ export function civicPlan(plan, available) {
   const matched = available.filter(item => item.ring?.length > 3 && spec.sources.includes(item.sourceId));
   const gis = matched.filter(item => item.sourceId.startsWith('gis_buildings/'));
   const shells = gis.length ? gis : matched;
-  const primary = shells.find(item => isSource(item, spec.sources[0])) ?? shells.find(item => item.source === 'osm');
+  const primary = shells.find(item => isSource(item, spec.sources[0]))
+    ?? (spec.draw === facade ? shells[0] : shells.find(item => item.source === 'osm'));
   if (!primary) return undefined;
   const edge = frontOf(faces(primary.ring), spec.facing);
   const assigned = [primary, ...shells.filter(item => item !== primary)].map(item => {
-    let heightM = item.source === 'osm' ? spec.surveyHeight : item.heightM;
+    let heightM = spec.displayHeight ?? (item.source === 'osm' ? spec.surveyHeight ?? item.heightM : item.heightM);
     if (spec.draw === library) {
       // The GIS rows for the same parcel group the main block and the lower connecting volumes.
       // Assign the seven-storey height to the outline that contains the main-building point.
@@ -93,6 +126,60 @@ function ribbonWindows(parts, edge, y, height, spacing, color = windowBlue) {
 }
 
 const foundation = (item, ground) => (x, z) => Math.min(item.baseY - .15, ground(x, z));
+
+function arcadeEntrance(parts, edges, [x, z], ground) {
+  const closest = edge => {
+    const dx = x - edge.a[0], dz = z - edge.a[1];
+    const along = Math.max(0, Math.min(edge.length, dx * edge.tx + dz * edge.tz));
+    return { edge, along, distance: Math.hypot(dx - along * edge.tx, dz - along * edge.tz) };
+  };
+  const opening = edges.filter(edge => edge.length >= 4 && edge.nx < -.4).map(closest)
+    .sort((a, b) => a.distance - b.distance)[0];
+  if (!opening || opening.distance > 12) return;
+  const { edge, along } = opening;
+  const width = Math.min(8, edge.length - .6);
+  const centre = Math.max(width / 2 + .3, Math.min(along, edge.length - width / 2 - .3));
+  const at = (run, rise, depth) => [
+    edge.a[0] + edge.tx * run + edge.nx * depth,
+    rise,
+    edge.a[1] + edge.tz * run + edge.nz * depth,
+  ];
+  const [gx, , gz] = at(centre, 0, 0), y = ground(gx, gz);
+  const spring = y + 3.1, trim = '#a6b3ae';
+  panel(parts, edge, centre, y + 1.55, width, 3.1, '#282e2d', stone);
+  for (const sign of [-1, 1]) panel(parts, edge, centre + sign * width / 2, y + 1.55, .24, 3.1, trim, metal, { depth: .65 });
+  const rim = Array.from({ length: 9 }, (_, index) => {
+    const angle = Math.PI * index / 8;
+    return at(centre + Math.cos(angle) * width / 2, spring + Math.sin(angle) * 1.25, .55);
+  });
+  for (let index = 1; index < rim.length; index++) parts.bar(rim[index - 1], rim[index], .14, trim, { sides: 6, ...metal });
+}
+
+function facade(parts, shells, ground, local, spec) {
+  for (const item of shells) {
+    const { baseY: y, heightM: h } = item, edges = faces(item.ring), front = frontOf(edges, spec.facing);
+    envelope(parts, item, foundation(item, ground), flat(y + h), spec.wall, spec.roof);
+    for (const edge of edges.filter(edge => edge.length >= 5)) {
+      for (const row of spec.windows ?? []) ribbonWindows(parts, edge, y + h * row, Math.min(1.45, h * .14), 3.7);
+    }
+    if (spec.glass) {
+      const [level, height] = spec.glass;
+      panel(parts, front, front.length / 2, y + h * level, front.length * .86, h * height, '#42616d', glazing, { depth: .32 });
+    }
+    if (spec.sign) {
+      const angle = spec.facing * Math.PI / 180;
+      for (const edge of edges.filter(({ length, nx, nz }) => length >= 6 && nx * Math.sin(angle) - nz * Math.cos(angle) > .55)) {
+        const signY = y + Math.min(5.5, h * .60);
+        panel(parts, edge, edge.length / 2, signY, edge.length, .84, spec.sign[0], metal, { depth: .38 });
+        const count = Math.ceil(edge.length / 8), bay = edge.length / count;
+        for (let index = 0; index < count; index++) {
+          panel(parts, edge, (index + .5) * bay, signY, bay * .86, .54, spec.sign[index % spec.sign.length], metal, { inset: .38 });
+        }
+      }
+    }
+    if (spec.arcade) arcadeEntrance(parts, edges, local(...spec.arcade), ground);
+  }
+}
 
 function memorial(parts, [item], ground) {
   const { baseY: y, heightM: h } = item, front = frontOf(faces(item.ring), 340);
@@ -171,7 +258,10 @@ function kepco(parts, shells, ground, local) {
 /** Walls, glass, trim and roofs share one geometry and material per tile. */
 export function assembleGangnamBuildings(group, plans, ground, local, material) {
   const parts = new Parts();
-  for (const plan of plans) buildings[plan.name].draw(parts, plan.shells, ground, local);
+  for (const { name, shells } of plans) {
+    const spec = buildings[name];
+    spec.draw(parts, shells, ground, local, spec);
+  }
   const mesh = new THREE.Mesh(parts.build(), material);
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);

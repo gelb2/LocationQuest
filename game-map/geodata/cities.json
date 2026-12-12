@@ -81,7 +81,11 @@
      "seocho_power_box": {"file": "seoul/national/15164090.bin", "kind": "power_box", "lon": "경도", "lat": "위도"},
      "gangnam_bench": {"file": "seoul/national/15127620.bin", "kind": "bench", "lon": "경도", "lat": "위도"}
     },
-    "safe_routes": {"file": "seoul/seoul-open/OA-21696/안심귀갓길 안전시설물 통합데이터_SHP.zip"}
+    "safe_routes": {"file": "seoul/seoul-open/OA-21696/안심귀갓길 안전시설물 통합데이터_SHP.zip"},
+    "additional_csv": {
+     "dongdaemun_security_lamp": {"file": "seoul/national/15012186.bin", "kind": "alley_lamp", "lon": "경도", "lat": "위도"},
+     "dongdaemun_street_lamp": {"file": "seoul/national/15166254.bin", "kind": "lamp"}
+    }
    },
    "hydrants": {"file": "seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx", "type": 1, "lat": 7, "lon": 8},
    "trees": {"file": "seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx", "lon": "좌표(경도)", "lat": "좌표(위도)", "species": "수종"},

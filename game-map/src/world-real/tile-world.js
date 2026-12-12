@@ -61,7 +61,7 @@ import { terminalMeshes } from './street-buildings/terminal-mesh.js';
 import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
 import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
-import { namsanTowerMeshes, namsanTowerPlan } from './street-buildings/namsan-tower.js';
+import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject } from './street-buildings/namsan-tower.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
@@ -156,7 +156,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const tile = owner(x, z);
     return tile ? tile[key](x - tile.offset[0], z - tile.offset[1]) : 0;
   };
-  const ground = sample('ground'), roadAt = sample('roadAt');
+  const ground = sample('ground'), roadAt = sample('roadAt'), travelAt = sample('travelAt');
   const lighting = mappedLighting(scene, renderer, { around: () => cameraTarget }, ground);
   lifetime.defer(() => lighting.dispose());
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
@@ -303,9 +303,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     slot.shift.value.set(...data.manifest.anchor);
     const hospital = hospitalPlan(data.structures.buildings);
     const gaTower = gaTowerPlan(data.structures.buildings), namsanTower = namsanTowerPlan(data, index.grid);
+    if (namsanTower) tile.subjects.push(namsanTowerSubject(namsanTower, terrainAt));
     const replaced = new Set([terminal, hospital, gaTower, namsanTower?.item && namsanTower].filter(Boolean).map(plan => plan.item.id));
     for (const { id, roof, role } of data.structures.buildings) if (roof === 'hanok' || role === 'greenhouse') replaced.add(id);
-    Object.assign(tile, { ground: plain, roadAt, terrainAt });
+    Object.assign(tile, { ground: plain, roadAt, terrainAt, travelAt: roadHeight(data, roadAt) });
     yield;
     const level = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
     const inside = (x, z) => x >= -half && x < half && z >= -half && z < half;
@@ -321,7 +322,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
     const station = fronts.some(({ kind }) => kind === '역') || shotsIn(data.manifest).some(({ kind }) => kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
-    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소'].includes(kind));
+    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피'].includes(kind));
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
         .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => console.error(error));
@@ -475,14 +476,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           near.prints.emissiveIntensity = lit * .75;
           near.solid.userData.dusk.value = lit;
         });
-        tile.subjects = [...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, fronts.filter(({ kind }) => kind === '역')) : []), ...(seoul ? seoul.seoulSubjects(landmarksHere) : [])];
+        tile.subjects.push(...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, fronts.filter(({ kind }) => kind === '역')) : []), ...(seoul ? seoul.seoulSubjects(landmarksHere) : []));
         tile.posts = [...data.street.lamps, ...data.street.signals.filter(row => !row.role || row.role === 'utility_pole' || !taken(row.point))].map(item => item.point).concat(stops.map(stop => stop.point));
         tile.walls = data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path);
       },
       group => fixtureSteps(group, data, roadAt, taken),
       group => roadTexts(group, data, roadAt),
       function* (group) {
-        const traffic = yield* trafficSteps(group, data, roadHeight(data, roadAt));
+        const traffic = yield* trafficSteps(group, data, tile.travelAt);
         traffic.light(lampsOn);
         tile.light.push(() => traffic.light(lampsOn));
         // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.
@@ -846,7 +847,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   return {
-    scene, film, roadAt, ground,
+    scene, film, roadAt, travelAt, ground,
     tiled: true,
     frame,
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },
