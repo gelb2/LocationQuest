@@ -711,15 +711,23 @@ if __name__ == "__main__":
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
-    check_team_release()
-    check_migration_tool()
-    from check_operator_accounts import check_operator_migration; check_operator_migration()
-    check_team_artifacts(browser=os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1")
-    from check_team_queue import check_team_queue; check_team_queue()
-    subprocess.run(["node", "verification/check-machine-lock.mjs"], cwd=ROOT, check=True, timeout=60)
-    subprocess.run(["node", "--no-warnings", "verification/check-owner-variables.mjs"], cwd=ROOT, check=True, timeout=60)
-    subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-mcp-deployment.mjs"], cwd=ROOT, check=True, timeout=60)
-    verify(port)
+    from check_operator_accounts import check_operator_migration
+    from check_team_queue import check_team_queue
+    # These checks build their own throwaway repositories, databases and folders and never touch the app below: they run alongside
+    # it (2026-12-13, about 90 s of the ship's lock). Each one still has to pass. They run one after another among themselves.
+    def apart():
+        check_team_release()
+        check_migration_tool()
+        check_operator_migration()
+        check_team_artifacts(browser=os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1")
+        check_team_queue()
+        subprocess.run(["node", "verification/check-machine-lock.mjs"], cwd=ROOT, check=True, timeout=60)
+        subprocess.run(["node", "--no-warnings", "verification/check-owner-variables.mjs"], cwd=ROOT, check=True, timeout=60)
+        subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-mcp-deployment.mjs"], cwd=ROOT, check=True, timeout=60)
+    with ThreadPoolExecutor(1) as pool:
+        alongside = pool.submit(apart)
+        verify(port)
+        alongside.result()
     # After the app and its database have stopped. The check waits for any other frame check on this Mac and for the Mac to be quiet,
     # for up to 20 minutes each. Exit 75 means the Mac stayed busy: nothing above failed and the frames were not judged.
     # [프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)

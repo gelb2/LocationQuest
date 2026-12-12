@@ -13,7 +13,11 @@ ROOT = Path(__file__).resolve().parent.parent
 ENV = {key: value for key, value in os.environ.items() if not key.startswith(("GIT_", "LQ_"))}
 # Every script passes. The full check writes down the tree it tested and takes a moment, as the real one takes minutes.
 NPM = """#!/bin/sh
-case "$*" in *check:web*) echo "$(git rev-parse HEAD^{tree})" >> "$LQ_FAKE_TESTED"; sleep 1; exit "${LQ_FAKE_WEB:-0}" ;; esac
+case "$*" in *check:web*) echo "$(git rev-parse HEAD^{tree})" >> "$LQ_FAKE_TESTED"; sleep 1
+  # Once, when asked: another merge lands on develop while this test runs.
+  if [ -n "$LQ_FAKE_MOVE" ] && [ -e "$LQ_FAKE_MOVE" ]; then rm "$LQ_FAKE_MOVE"; ( cd "$LQ_FAKE_GITHUB" && git fetch -q origin && git reset -q --hard origin/develop &&
+    echo m > moved.txt && git add moved.txt && git commit -qm moved && git push -q origin HEAD:develop ); fi
+  exit "${LQ_FAKE_WEB:-0}" ;; esac
 """
 GH = """#!/bin/sh
 case "$1 $2" in
@@ -138,6 +142,8 @@ def check_team_queue():
         assert git(server, "rev-parse", "HEAD") == pin and git(server, "branch", "--show-current") == "feat/server-1"
         assert (server / "s.txt").read_text() == "s2\n" and [line.strip() for line in git(server, "status", "--porcelain").splitlines()] == ["M s.txt", "?? later.txt"]
         assert "RELEASE HELD" in outputs[0] and "waiting:" in outputs[1], outputs
+        # Both tested before their turn: the product ship on the commit the server ship tested, and used that result in the lock.
+        assert all("앞서 시험한 트리" in output for output in outputs), outputs
         # Nothing of the ships stays: their folders, branches, places in line, the lock and the run folders are gone.
         assert len(git(main, "worktree", "list").splitlines()) == 3 and not git(main, "branch", "--list", "ship/*")
         assert not list((team / "queue").iterdir()) and not (team / "lock").exists() and not list((team / "runs").iterdir())
@@ -181,6 +187,18 @@ def check_team_queue():
         git(github, "fetch", "-q", "origin")
         assert "FAILED: check:web" in broken.stdout and "broken.txt" not in git(github, "ls-tree", "--name-only", "origin/develop"), broken.stdout
         assert len(list((team / "frames-pending").iterdir())) == 1
+
+        # 5. Develop moves while a ship tests before its turn: at its turn it merges and tests again inside the lock.
+        (base / "move").touch()
+        (product / "late.txt").write_text("l\n")
+        tested = len((base / "tested").read_text().split())
+        late = subprocess.run(["bash", str(main / ".agents/team/ship.sh"), "develop moved meanwhile", "body"], cwd=product,
+                              env={**env, "LQ_FAKE_MOVE": str(base / "move")}, capture_output=True, text=True, timeout=120)
+        assert late.returncode == 0 and "앞서 시험한 트리" not in late.stdout, late.stdout + late.stderr
+        assert len((base / "tested").read_text().split()) == tested + 2, "tested before the turn and again inside the lock"
+        git(github, "fetch", "-q", "origin")
+        assert git(github, "show", "origin/develop:late.txt") == "l" and git(github, "show", "origin/develop:moved.txt") == "m"
+        assert not list((team / "spec").iterdir())
         # frames-off (user instruction 2026-12-13): check:web skips the frames with 75 and the ship says why.
         (team / "frames-off").write_text("until 2026-12-15 00:50 KST\n")
         (server / "off.txt").write_text("o\n")
@@ -191,7 +209,8 @@ def check_team_queue():
           "두 배포가 요청 순간에 작업 폴더를 커밋한 뒤 순서대로 그 커밋만 develop에 넣었고, 그동안 작업 폴더에서 고친 파일은 그대로 남았습니다. "
           "시험한 트리가 develop에 들어간 트리와 같았고 배포 폴더·브랜치·대기 표·잠금은 남지 않았습니다. "
           "기다리다 강제로 죽은 배포가 남긴 폴더와 브랜치는 다음 배포가 지웠습니다. 프레임 측정을 미룬 배포(check:web 75)는 병합되고 "
-          "시험한 커밋이 frames-pending에 남았으며, 다른 실패는 develop 전에 멈췄습니다.")
+          "시험한 커밋이 frames-pending에 남았으며, 다른 실패는 develop 전에 멈췄습니다. 줄 선 배포는 차례 전에 앞 배포가 시험한 커밋 위에서 시험하고 "
+          "차례에 그 결과를 썼으며, 그사이 develop이 움직이면 잠금 안에서 다시 시험했습니다.")
 
 
 if __name__ == "__main__":
