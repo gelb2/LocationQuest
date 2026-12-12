@@ -15,17 +15,28 @@ from pathlib import Path
 import osmium
 
 OUT = Path(__file__).resolve().parents[2] / "geodata/cities/seoul/landmarks.json"
-# kind, name, thing, and where: an OpenStreetMap way or relation whose outline's middle it stands on, or [latitude, longitude].
+# kind, name, thing, and where: an OpenStreetMap way, relation or node, or [latitude, longitude].
 LANDMARKS = [
     ("성문", "숭례문", "2층", "r10647050"),
     ("성문", "광화문", "2층 3홍예", "w170199440"),
-    ("누각", "보신각", None, "w141957163"),
+    ("누문", "보신각", None, "w141957163"),
+    ("성당", "명동대성당", None, "w210335697"),
+    ("구역사", "문화역서울284", None, "w759569673"),
+    ("조형물", "스프링", None, "n3806620356"),
+    ("비석", "안중근 유묵비 견리사의", None, "n14138585846"),
+    ("비석", "안중근 유묵비 국가안위", None, "n14138585847"),
+    ("동상", "백범김구선생상", "입상", "n7296411712"),
     ("타워", "N서울타워", None, "r16474080"),
     ("팔각정", "남산팔각정", None, "w1555991263"),
     ("봉수대", "남산 봉수대", None, "w378371654"),
     ("케이블카", "남산 케이블카", None, "w61855801"),
     ("동상", "세종대왕상", "좌상", [37.57292, 126.97691]),
     ("동상", "이순신장군상", "입상", [37.57097, 126.97695]),
+    # Gate 1, across from Sungnyemun: market street w78503333 meets marketplace w78503350.
+    ("시장문", "남대문시장 1번 출입구", "1", [37.559946, 126.976045]),
+    # HGIS's measured point for the marker at the south entrance (Insadong-gil 6).
+    ("거리입구", "남인사마당", "박자혜 산파 터", [37.571347, 126.987464]),
+    ("거리입구", "북인사마당", "일획을 긋다", "w1118577997"),
 ]
 FIXTURES = {("leisure", "fitness_station"): "운동기구", ("amenity", "shelter"): "정자", ("leisure", "playground"): "생태놀이시설", ("amenity", "fountain"): "바닥분수"}
 
@@ -40,6 +51,8 @@ def main():
     wanted = {where[1:]: where[0] for _, _, _, where in LANDMARKS if isinstance(where, str)}
     middles, fixtures = {}, []
     for item in osmium.FileProcessor(str(args.pbf), osmium.osm.NODE | osmium.osm.WAY | osmium.osm.RELATION).with_locations():
+        if item.is_node() and str(item.id) in wanted and wanted[str(item.id)] == "n":
+            middles["n" + str(item.id)] = [item.location.lat, item.location.lon]
         if item.is_node():
             if not item.tags or not item.location.valid() or not (west < item.location.lon < east and south < item.location.lat < north):
                 continue

@@ -212,7 +212,8 @@ def gathered(east, south):
         name = CITY["datasets"]["contours"]
         found["contours"] = list(contour_lines_in(raw / name, wide)) if ".ndjson" in name else contour_lines(raw / name, wide)
     if has("streams"):
-        found["streams"] = list(rivers(raw / CITY["datasets"]["streams"], inner.buffer(40), 7))
+        name = CITY["datasets"]["streams"]
+        found["streams"] = list(features_in(raw / name, wide)) if ".ndjson" in name else list(rivers(raw / name, inner.buffer(40), 7))
     # A city's own street trees and bridge decks, where it lists them as line files (Seoul's).
     if has("trees"):
         found["street_tree_points"] = list(features_in(raw / CITY["datasets"]["trees"], wide))
@@ -243,7 +244,8 @@ def features_in(path, bbox):
             if west < x < east and south < y < north:
                 yield item
             continue
-        points = [point for ring in (geometry["coordinates"] if geometry["type"] == "Polygon" else [ring for polygon in geometry["coordinates"] for ring in polygon]) for point in ring]
+        flat = lambda value: [value] if isinstance(value[0], (int, float)) else [point for part in value for point in flat(part)]
+        points = flat(geometry["coordinates"])
         if min(x for x, _ in points) < east and max(x for x, _ in points) > west and min(y for _, y in points) < north and max(y for _, y in points) > south:
             yield item
 
@@ -298,7 +300,7 @@ def survey(job):
 def tile_spec(east, south):
     first = catalog()
     return {"id": tile_id(east, south), "projection": GRID["projection"], "elevationPitch": GRID["pitch"], "elevationMargin": GRID["pitch"],
-            "roadWidths": first["roadWidths"], "featured": [], **({"skipTunnels": True} if CITY.get("skipTunnels") else {}), "tile": {"center": list(center(east, south)), "size": SIZE, "grow": GROW}}
+            "roadWidths": first["roadWidths"], "featured": [], **{key: True for key in ("skipTunnels", "pavedSquares") if CITY.get(key)}, "tile": {"center": list(center(east, south)), "size": SIZE, "grow": GROW}}
 
 
 class Shifted:
@@ -443,6 +445,10 @@ def cut_tile(layers, middle):
         if label in ("elevation", "places"):
             continue
         for name, items in data.items():
+            if (label, name) == ("street", "footbridges"):
+                # The street layer already gives each whole footbridge to the tile with its midpoint.
+                out[label][name] = items
+                continue
             kept = []
             for item in items:
                 if (label, name) in CUT:

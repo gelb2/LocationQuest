@@ -18,6 +18,7 @@ import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
+import { roadTexts } from './road-text.js';
 import { parkingSteps } from './parked-cars.js';
 import { terrainSteps } from './terrain-mesh.js';
 import { tileSkirt } from './tile-shapes.js';
@@ -33,6 +34,7 @@ import { loadFarGround } from './far-ground.js';
 import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlans, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
+import { assembleFootbridges } from './footbridges.js';
 import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from './grounds.js';
 import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints, pocketSubjects, shadeTrees } from './pocket-parks.js';
 import { partsMaterial } from './parts.js';
@@ -319,7 +321,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
     const station = fronts.some(({ kind }) => kind === '역') || shotsIn(data.manifest).some(({ kind }) => kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
-    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상'].includes(kind));
+    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구'].includes(kind));
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
         .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => console.error(error));
@@ -445,8 +447,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     ], near = [
       function* (group) {
         const sheet = new PrintSheet(), shared = { tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf, city?.fullName), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
+        const seoulBoards = seoul?.seoulPrints(sheet, landmarksHere);
         const prints = sheet.material();
-        const near = { ...shared, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
+        const near = { ...shared, seoulBoards, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
         yield;
         assembleBusStops(group, stops, roadAt, near);
         assembleCivicFronts(group, fronts, roadAt, { ...near, time });
@@ -457,6 +460,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         assemblePocketParks(group, pockets, terrainAt, near);
         if (seoul) seoul.assembleSeoul(group, landmarksHere, terrainAt, near);
         assembleCrossings(group, data, near);
+        assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail);
         tile.light.push(() => {
           const lit = lampsOn ? 1 : profile.lit < .5 ? .55 : 0;
           near.prints.emissiveIntensity = lit * .75;
@@ -467,6 +471,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.walls = data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path);
       },
       group => fixtureSteps(group, data, roadAt, taken),
+      group => roadTexts(group, data, roadAt),
       function* (group) {
         const traffic = yield* trafficSteps(group, data, roadHeight(data, roadAt));
         traffic.light(lampsOn);

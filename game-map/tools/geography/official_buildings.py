@@ -78,7 +78,9 @@ def build_official(path, register, mapped, frame, elevation, water):
             # The file has no roof shape. Small wooden and early houses get a tiled roof as a display estimate.
             old_house = "단독주택" in use and floors <= 2 and outline.area < 170 and ("목" in entry.get("structure", "") or 0 < year < 1984)
             wooden = old_town and "목구조" in entry.get("structure", "") and floors <= 2
-            feature["roof"] = "hanok" if wooden else "pitched" if old_house else "flat"
+            # A building whose register gives a tiled roof (Seoul's 건축물대장, 지붕 기와) gets one; Gwangju's file has no roof material.
+            tiled = "기와" in entry.get("roofMaterial", "") and floors <= 3 and outline.area <= 600
+            feature["roof"] = "hanok" if wooden or (tiled and "목" in entry.get("structure", "")) else "pitched" if old_house or tiled else "flat"
             if year > 1900:
                 feature["year"] = year
             feature |= {name: entry[name] for name in ("use", "structure") if entry.get(name)}

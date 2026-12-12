@@ -13,13 +13,14 @@
  },
  "build": {
   "collected": "2026-12-11",
-  "revision": "c78503416688a208732aab6fbb65a153f6c429cc044b3aa9312e30d799d63f27",
+  "revision": "fa52d94bfd9d04994eeaa746252a9a6606207ec802c4c4a36cad7f1f0f4e42cb",
   "tiles": 90,
   "raw": {
-   "buildings.ndjson.gz": "f7a8cbd028207ef5a0a8322ea79466fed32b07790d0349e67f3bfe72c7a9c8df",
+   "buildings.ndjson.gz": "b0fc0ac28f3175154138db8a71faa2b593958ffee0ffc68469fa94a3b793571a",
    "shops.ndjson": "7881740223660b94eca52afdf4679fcce1b0d9259c5db8490b74a038615f0708",
-   "street.ndjson.gz": "02fbd2d4ea0483875e1b2a5ac3af57485e17ea54081f3c848b31731203575b39",
+   "street.ndjson.gz": "31fc47c493706b9c7e5350f4335cfd8405f35db29386ad84839c0f5075ea92c6",
    "contours.ndjson.gz": "289b8bd3b87c6572bbe4747186f9680794d226e63630957c54317ca42840ed02",
+   "streams.ndjson.gz": "0c2ce84c02343cf3124c46fa0e1c58ec6c7b14c272ae3e9711f2cca96f8adbc3",
    "trees.ndjson.gz": "abc8d136c71ec9368ab7a45c6715e0223cf8ee0e6461eae92d9d24a479793b0a",
    "bridges.ndjson.gz": "0c8ab43569b6449ca2e93e1795742af32f3641c7ecad2fe2e708cc2648fd8a3c",
    "admin/HangJeongDong_ver20261001.geojson": "843ece3a0b3429742cd4a1b699cc13987a88b5e5401f382e7fdaaa194ea5e605"
@@ -52,17 +53,17 @@
    "-16_-2": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939764,37.565711,126.955187,37.577991",
     "fetched": "2026-12-11",
-    "sha256": "d3b525bb6fc501aea1498efd3a140ffbddd22e1a05d2e0fa7e9babfa04fe7141"
+    "sha256": "743397037d35c4ec676368a6636acc1726da067c85db067a1bc5b384dc20d129"
    },
    "-16_-1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939771,37.557061,126.955192,37.569341",
     "fetched": "2026-12-11",
-    "sha256": "c534189e35baceb7b04e6bad8789b5e6e8509bf26bb2214ca3bcd30598d34bd7"
+    "sha256": "298c04823ea0d8b0099d2fb73936f8b28edaf99e78f88c33a2911936feb3da8d"
    },
    "-16_0": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939778,37.548411,126.955198,37.560692",
     "fetched": "2026-12-11",
-    "sha256": "2a6cf4aa4d79bb32cb551635bf4ae610aafff3c7bf7546f33fff0e78cb4966c9"
+    "sha256": "3919053d22efb90d9e838488356d340373c72ac2f3755da7b17a54ae6cbf78df"
    },
    "-16_1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939785,37.539762,126.955203,37.552042",
@@ -77,7 +78,7 @@
    "-16_3": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.939798,37.522463,126.955213,37.534743",
     "fetched": "2026-12-11",
-    "sha256": "591269e3aae4e11a0b9bb9b62ac5f45ee4c5a40e495d49dc46fe78ce0d900b65"
+    "sha256": "da69110eea263d060a25ff6116b8284e9c80a2d7c576c5a946795a1634443599"
    },
    "-15_-6": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.950609,37.600314,126.966038,37.612593",
@@ -152,17 +153,17 @@
    "-14_-2": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961499,37.565720,126.976919,37.577997",
     "fetched": "2026-12-11",
-    "sha256": "1758e37bf21c63449f5584db2071d8eb795ab323060359111b499b33d282c535"
+    "sha256": "0d27a1e688532f5a94e6edb89a1c951914917cff8f0a5054dc935dd6b1bb84ec"
    },
    "-14_-1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961504,37.557070,126.976922,37.569348",
     "fetched": "2026-12-11",
-    "sha256": "5b25f57175da1c0e7fb0c5683bc7d8f3361fb99690214adb60c8b8262dfbbbbb"
+    "sha256": "0dbb3292f7aef64ab1b3886dc301c1b9cd471dcec6ea51e9b3760032d4bb6fda"
    },
    "-14_0": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961508,37.548421,126.976925,37.560698",
     "fetched": "2026-12-11",
-    "sha256": "9c46390950772fd32602c1e3751e488973aec45c85dab16acba7ec0bd39890d7"
+    "sha256": "841d673a8b274674eda717e43f607e5c3170932c74ef1c6007d5e84a8e9754e7"
    },
    "-14_1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.961513,37.539771,126.976927,37.552049",
@@ -197,22 +198,22 @@
    "-13_-3": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972364,37.574372,126.987784,37.586648",
     "fetched": "2026-12-11",
-    "sha256": "11a978c2f226b4eb66e0fc4c8ecd78a720096d3f0ebc1a1688bb667fc4729478"
+    "sha256": "18e1888cfeb6f1a662306d8efebdece143e9084c520946d0a68830c430df89ab"
    },
    "-13_-2": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972367,37.565723,126.987786,37.577999",
     "fetched": "2026-12-11",
-    "sha256": "3301787b55227fce01374108a40f5326f2a1f0bbcd3854dddc2cd0358e6746e3"
+    "sha256": "f5845dbba7a3c021866145d14fdada85858080eddb512891a73f45a66e952a5d"
    },
    "-13_-1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972371,37.557073,126.987787,37.569349",
     "fetched": "2026-12-11",
-    "sha256": "fecad55001ea7ea99f9e90474163654440ca1f0780ad3f3f0b644e09b16e6d50"
+    "sha256": "ec42ac53bc349468256da0860a5ca6364caf71b0346dbb33678a6d96457c1b66"
    },
    "-13_0": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972374,37.548424,126.987788,37.560700",
     "fetched": "2026-12-11",
-    "sha256": "48397013c22e6dfc43d6d0661f6d54ed577d88dff40e8aa861ad147776f21925"
+    "sha256": "21cb9b7d83c7bc970e179e116374d2eee6925ca90dd6f694a18e9e790c4b37a9"
    },
    "-13_1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972377,37.539774,126.987790,37.552050",
@@ -227,12 +228,12 @@
    "-13_3": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.972383,37.522475,126.987793,37.534751",
     "fetched": "2026-12-11",
-    "sha256": "f4805eddcf56fea672d69a837beefbc57ec887df379febcfb325e25d03088807"
+    "sha256": "7708b20901eccd2634f6129e6e6c58039e69f865bdc3f372744aa774cf970794"
    },
    "-12_-6": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983228,37.600323,126.998651,37.612598",
     "fetched": "2026-12-11",
-    "sha256": "0b3edcd12af0388a357be642e996dc45d5e2d8ece4023a232d6449314ceefd98"
+    "sha256": "107745eb1ce428c2c4aaa38afcd4bb6ae5341b370ae8e426f0e0104174ea59e9"
    },
    "-12_-5": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983229,37.591673,126.998651,37.603948",
@@ -247,22 +248,22 @@
    "-12_-3": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983233,37.574374,126.998652,37.586649",
     "fetched": "2026-12-11",
-    "sha256": "996c072bb7e04577bee66acd1302036f72ca816bdc8f223c7b4672ae9ef074c9"
+    "sha256": "3d3e17934e9f39d5810fd23947821aa14c73fde71ae6292904f48bb1c62ad91e"
    },
    "-12_-2": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983235,37.565725,126.998652,37.577999",
     "fetched": "2026-12-11",
-    "sha256": "3822c7717c5630d158b239c38b580b55ea4439560b66e3f967be80331f902f4c"
+    "sha256": "554f682a876adcdd260fe304fa90d4808634d91c316026d4160838c2c3185007"
    },
    "-12_-1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983237,37.557075,126.998652,37.569350",
     "fetched": "2026-12-11",
-    "sha256": "67ce62bb0a8bec9f1ff0eab9da0a703c5ee8ebba36260d8b0092ead0440664f4"
+    "sha256": "a557743040eec5056c69c1009c1ac9de2ca6bda0e33179935056b46ac7914059"
    },
    "-12_0": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983239,37.548426,126.998652,37.560700",
     "fetched": "2026-12-11",
-    "sha256": "acd14581e5e24aa345f45705681ee4438bf89bda7510d5f7d32b3f2f0b5c7189"
+    "sha256": "a920565786189c2ab7d30782ac2ec8eb587b1c47bbc98367b85338247ac4c14d"
    },
    "-12_1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983241,37.539776,126.998652,37.552051",
@@ -272,17 +273,17 @@
    "-12_2": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983243,37.531126,126.998652,37.543401",
     "fetched": "2026-12-11",
-    "sha256": "de00efd672c5d7f2e66aef8df44c8816b46a45686f229089d9fbb5ff076bc3b6"
+    "sha256": "2c45dc88abaf5008763ec22159f5bc4171f538080853eeec750f77b40c68dff0"
    },
    "-12_3": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.983245,37.522477,126.998653,37.534752",
     "fetched": "2026-12-11",
-    "sha256": "07c49b37ee128f5a81f983c889014dd133469c8542634cf06d462336bf86ea54"
+    "sha256": "7eb6a82fb702ca9f7233aef26e034015ccdc671e43a0eeac6524542902d41873"
    },
    "-11_-6": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994100,37.600324,127.009524,37.612597",
     "fetched": "2026-12-11",
-    "sha256": "5abeacff8943d8fb68bb6f02eee233c8dc8c60cbae4674c7180c9a0810a8d446"
+    "sha256": "e04384fb812c50e5816d874d342e253a0c10dd10a80ad573935fb93698e67181"
    },
    "-11_-5": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994101,37.591674,127.009523,37.603948",
@@ -292,27 +293,27 @@
    "-11_-4": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994102,37.583025,127.009522,37.595298",
     "fetched": "2026-12-11",
-    "sha256": "93eb04e4580e3bba6bd65e022ad74cac9beaa1bd7589e46ec5dbddb81fd21beb"
+    "sha256": "1398fc8a45461fc81c2b3a95fc8e306eaf26e5f533c2047537f712c16087f2ad"
    },
    "-11_-3": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994103,37.574375,127.009521,37.586649",
     "fetched": "2026-12-11",
-    "sha256": "b68953afbf615dcab76a602d8b1503f60fb1980fb68573a011d1128a61b00640"
+    "sha256": "29392420366ea4c7b8da1ef9b23c12cee9fac87ab4f37329d603d3ad2edffb4e"
    },
    "-11_-2": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994103,37.565726,127.009519,37.577999",
     "fetched": "2026-12-11",
-    "sha256": "29976526db510a4f1b103ce65b126bde217739879c688a415850f2c5eb4d5a43"
+    "sha256": "2b6ff082fe753c0724f8f73023d83f5ac5493e9327e3e0164850ccc4c88d36b3"
    },
    "-11_-1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994104,37.557076,127.009518,37.569350",
     "fetched": "2026-12-11",
-    "sha256": "c5a340153b94e65f1bd837f13a9e84f013d17794e25ceb3e259386f4b4675870"
+    "sha256": "684209dcc997617351ca4e307f3dfa05a3240a361d5388a9f8fd06959c5bd968"
    },
    "-11_0": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994105,37.548426,127.009517,37.560700",
     "fetched": "2026-12-11",
-    "sha256": "764672ba3c973c6e45829b3b64148c3e7f0ba32d9215edde105f360974c8b0f8"
+    "sha256": "09642f06b9bb8e9cbc7f24bd1f611bd171b26727c526c197bab21e215d29c679"
    },
    "-11_1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=126.994105,37.539777,127.009516,37.552051",
@@ -342,32 +343,32 @@
    "-10_-4": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004971,37.583023,127.020392,37.595298",
     "fetched": "2026-12-11",
-    "sha256": "f6e49632cab9d38566d28964a7da70e4f591631a9c6500a1a524fcefbfb21163"
+    "sha256": "80aa54911b2b63e0234da1a821b74468e8879338fc1065d73bd876531e8f82f4"
    },
    "-10_-3": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004971,37.574374,127.020390,37.586649",
     "fetched": "2026-12-11",
-    "sha256": "e23484721e2b33c41a06326bd58e23d2f612ea56ff3b0cdbbed459b2c63f9abe"
+    "sha256": "1d2dbfb339dd0dfc985b98adf6f54634b3c608f2e14a76814c7afdefb23d73c5"
    },
    "-10_-2": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004970,37.565724,127.020387,37.577999",
     "fetched": "2026-12-11",
-    "sha256": "33b8aa8c7c24615a681dbabbad4dfbbb38b07e608579df877011ca44aab12b17"
+    "sha256": "ac1ef3c8e2f0650271ef219538415b7cbe3c11a2f926bab1e88dfe6c3e49c93f"
    },
    "-10_-1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004970,37.557075,127.020385,37.569350",
     "fetched": "2026-12-11",
-    "sha256": "964ac7dd3409a427e06521f30302a2dee878ee70abd73a65d3b9b49df78de56c"
+    "sha256": "ade8c115c23098e1d5ce3f5d59be9aa3ab28b36b26259e3505b58d0ff05e877e"
    },
    "-10_0": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004969,37.548425,127.020383,37.560700",
     "fetched": "2026-12-11",
-    "sha256": "2ba6d8996d7c4f0ab09be6396f9e1c00a883221404b3d6bac64e02ee09d81add"
+    "sha256": "126a527accddbe718832ce2da2d86857cdbd0c9c878ee0819fdca7f6f2fb6c42"
    },
    "-10_1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004969,37.539775,127.020380,37.552051",
     "fetched": "2026-12-11",
-    "sha256": "31bd421b813d271ae6f71d6b8e08809a6a8141bec9ed6ef540ed4c59921b7419"
+    "sha256": "8a2efcd0832e2f7bc842188ee447640b1bf668e64625c65febb807edcd5a4745"
    },
    "-10_2": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.004968,37.531126,127.020378,37.543401",
@@ -387,12 +388,12 @@
    "-9_-5": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015842,37.591670,127.031266,37.603947",
     "fetched": "2026-12-11",
-    "sha256": "7e8648f39d1ecccd0f52d505dbb19385b0de43d328f71f8f07c98e0414e41664"
+    "sha256": "68e40c0a644056bb0f3bdc9ae1e4a510236f6ee62a01dd5f464b257bdac6fb05"
    },
    "-9_-4": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015840,37.583021,127.031262,37.595297",
     "fetched": "2026-12-11",
-    "sha256": "819abed3637e3fbfd29d195dec98a24e9cc1a8084a0200a157be3fe89d7e8831"
+    "sha256": "b23dc705d10366c99e27a8037de845d52032ee94177903e131e078ba5c0dde12"
    },
    "-9_-3": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015838,37.574371,127.031259,37.586648",
@@ -412,12 +413,12 @@
    "-9_0": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015833,37.548423,127.031248,37.560699",
     "fetched": "2026-12-11",
-    "sha256": "a2b0afd584df3eae331ddc11c81d4a32a2975e353e4030cad0d9365381cfed6b"
+    "sha256": "d5a80f7fac5412c85bc063499ee18f95a240c61cf1acee919c6e1461dea0620f"
    },
    "-9_1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015831,37.539773,127.031244,37.552050",
     "fetched": "2026-12-11",
-    "sha256": "bd828cab79e7bb72bd022d7c01c7c9a5b3ba6dd9ba7eb9cd574d688224a2e792"
+    "sha256": "7034b887a49fcf2cebdeb5902a84f872030bc2021fd45b1ad248eb81670f2891"
    },
    "-9_2": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.015829,37.531123,127.031241,37.543400",
@@ -437,17 +438,17 @@
    "-8_-5": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026712,37.591667,127.042138,37.603945",
     "fetched": "2026-12-11",
-    "sha256": "62f53ae97a10b44f13f1d4113927f3e1c49d9dc0f4171955ee57d01fbbc858df"
+    "sha256": "e87ec73cbc9dfe5d3ec3386b1a26363f32c0f69d3361e305ee1d2442042b18a3"
    },
    "-8_-4": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026709,37.583018,127.042133,37.595295",
     "fetched": "2026-12-11",
-    "sha256": "51a5d227467a56f33f50413d07cfaab2c678dd0618d7600f2ebecb3b1237ac8f"
+    "sha256": "d782133961ef3fd588305ad6308c22af670d01a47d8c00d16b6aeefe14214f22"
    },
    "-8_-3": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026706,37.574368,127.042128,37.586646",
     "fetched": "2026-12-11",
-    "sha256": "9645c38eab7bee8e681e75027a6c7a1dc5238b83bff3ad1deb6a0879bf32a48a"
+    "sha256": "6643c862ecf0657f090f84c9abacc2c999a1d406e2a577f0df31ef66c8d8103f"
    },
    "-8_-2": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026703,37.565718,127.042123,37.577996",
@@ -462,7 +463,7 @@
    "-8_0": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026696,37.548419,127.042113,37.560697",
     "fetched": "2026-12-11",
-    "sha256": "1681fd0fdc61c2d9263dc6a818fd8a6dbf354121edc052be40b083dd563bbca6"
+    "sha256": "0c7cdfac6f4f4b5ebf3be054e85a11ef3877e23c5bbccc9031fcb2c909d1a220"
    },
    "-8_1": {
     "download": "geofabrik:seoul-261211.osm.pbf#bbox=127.026693,37.539770,127.042109,37.552048",

@@ -1,7 +1,7 @@
 {
  "regions": {
   "namsan": {
-   "collected": "2026-12-12",
+   "collected": "2026-12-13",
    "cut": "tiles",
    "raw": {},
    "commands": [
@@ -13,22 +13,22 @@
     126.995,
     37.5555
    ],
-   "catalog": "d06121010c9a9674f533804347fc995ea8ef0ba9c6951fb79b5cadcdb6ce173a",
-   "manifest": "1cb4d526ed63eaeaaf0af4dee5a6bdb7e6986cc22791ab16e689c0d9bc854870",
-   "revision": "562ce4875610dbde899c70a53b5de77c66c28c2582975809b887ca448caf1fd6",
+   "catalog": "907ff0bd6f879714ac53ee2f8b22d8624fdabe0f82d848adf0b026c3191f8474",
+   "manifest": "3a8a52a2f2db0cdebd2a1c9be8ec733795dade14ed6328b00a0fac172d14947a",
+   "revision": "c51b1be24a3788e69ddb767bbbd79f2725bbe30c90e8c245c5232b038ddae8d0",
    "layers": {
-    "elevation": "f61262421033b57bd576b3ff374f43db2305d3bba5770b34a398ef98a3ce8201",
-    "surface": "bd2470ffffb153934f95ed4c0d0389cb0f4603d66cec8d9da9881fedf0952921",
-    "mobility": "56c67178fdb2ad258a4586a11dedd46f1426ddbff4b2c0623e45fc645dd7d2e3",
-    "structures": "77fd14cc2783bd3b4e3802070699607c74778971829ca5a86052bd6fb1f9c1bb",
-    "vegetation": "97463be5d6efac820fc15bbec549f9020cbbef53856a94e0a142f60e210ba0ed",
+    "elevation": "1ed70fd3132786a36e7d224d04944d84aea23c9ec850866486746c0a82e2a7f9",
+    "surface": "07ef1588e5c4e04919307c992846141fec978c83fa7c3db0dd0f1d0e3c96bc0f",
+    "mobility": "cc60718a4bf0d36e97153175361c1b5bd119339912d27a02383833e49aae350b",
+    "structures": "e8aa76a8b32bebb8e1c54142f9ec3bed61ddf66a4960df23635828786a35b4d6",
+    "vegetation": "f1c77fabc557ad5ae4522d544d62713501805a4f37deb2a67b78396dcbc1c15d",
     "places": "bc9d590c681905c79163be0a004caa1904dfd5397b46f0fdaf45e4288c952f88",
-    "street": "af63859ae17265c4374224b4de544f719084acf4cc7b0b4ffa59511904bb2f9d"
+    "street": "fcdd75a9f02b4e4b53030d652a35298b350cdf56481f7cf0bc0c14b84175dc46"
    },
-   "ring": "721604ecd3295b70c6a60903c7f14ea2880d08b3bfc9affccfc19963462fda34"
+   "ring": "c3e5256de2cc01873e1c4b34bbe854bdaf77c7b50848cccf55bea0bb2dc34472"
   },
   "jongno": {
-   "collected": "2026-12-12",
+   "collected": "2026-12-13",
    "cut": "tiles",
    "raw": {},
    "commands": [
@@ -40,19 +40,19 @@
     126.9885,
     37.5785
    ],
-   "catalog": "3ae5385256b22ca4e4bffc19b86b31a266a1b6fda6cc3ab8e6b1e5bab548a8f7",
-   "manifest": "c52dcfd22c7595f7db5991bab8bd16597dee05987b55938913509f16f27bc685",
-   "revision": "f07edf57004a815ee66c61706601c5fdb84e708cd5f4b396f7f6dbd994b5feea",
+   "catalog": "bde4e9f4d58833e436789a7ad1f2769e96448dc6f602715eb3d78f4d19bf2ca0",
+   "manifest": "3bf95b57806fca0faecdf9e51893919fc8c6ef678995fc509e1ea8a021f7c542",
+   "revision": "e1a2c2c2550fa408699f4dcc9acfc0b4b916e72443388c46ed5e82385225974c",
    "layers": {
-    "elevation": "536fcb8ff6d776c8aaebd4fcd5624d3bec4bc9cf15f142809e492f73a580c0a1",
-    "surface": "2438f947e872020c42dc00464c318e1be092dab549ff03df5e0cc3802c614778",
-    "mobility": "0e41ef6f7d73b5e6cbd16f0a6dbe98c688c51e0731ebf6b192cbc78ead33a911",
-    "structures": "b53e2840a46f67b94cdeb029992f4d4da19bc19daa42ce3b5526b60c80afeb79",
-    "vegetation": "1dc558f96ac5a839bf8a2823032c3947b32882ff08d934ee583b57178e7b0059",
+    "elevation": "6423ee79d273deb597694b7964c280fdcd9de6785056030fe2335e33962696cd",
+    "surface": "fd3f980b647844f3205b13a428fffce35575882d9ee5e38d7d0d4a2ae8186ac4",
+    "mobility": "2327977e2d44b14f06789870686053dffe6affd1e5bd74100ccbbedb9934d7bd",
+    "structures": "81c5f00ae618c593d59bcc44df37516c460097b5dce2a3fef906579e7a34051d",
+    "vegetation": "92643662657c009cb0d8227d22c6ae2c183de23e12c0684141d823887dc2171d",
     "places": "64b374d1bcb549bdbfc77059dd95536498f8b319fc1a9432d69c893f2113d894",
-    "street": "570400ca563182d02df9b4121a6905928ee55758f696166bfca5adfc2fcb20e6"
+    "street": "84f7cacf5a8ac06d2c697547394377132d9dbf4ed649b6cf8878458704ca2b7e"
    },
-   "ring": "80b5589703013365792ba6b83cc1447c2dec6d3dbb6daea4d68ce4a93f51cc9f"
+   "ring": "6710742ee8429400a412646fa6b82ad88a6538f651e71892b17a463df61dc99f"
   }
  }
 }

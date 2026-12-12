@@ -29,7 +29,7 @@ export function tileShapes(data, replaced) {
   drain(buildingSteps(group, data.structures.buildings, { roof: { key: 'roof' }, facades: key('facade', districtPalette.length), roofTile: { key: 'tile' } }, skip));
   drain(foundationSteps(group, data.structures.buildings, terrainAt, { key: 'foundation' }, skip));
   // Road paint. Kerbs and the railings between lanes come with the near parts of the page, square by square.
-  assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow'].map(name => [name, { key: name }])));
+  assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name }])));
   const shells = meshes.map(mesh => ({ key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow, arrays: arrays(mesh),
     box: [...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()] }));
   return { ground: arrays(ground), shells };

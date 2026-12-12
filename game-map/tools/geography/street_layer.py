@@ -3,6 +3,7 @@ from gzip import open as gzip_open
 import json
 import math
 
+import shapely
 from shapely import make_valid
 from shapely.geometry import LineString, MultiLineString, Point, Polygon, shape
 from shapely.ops import unary_union
@@ -96,7 +97,34 @@ def street_middles(roads, carriageway, crossings):
             road["middles"] = middles
 
 
-def build_street(path, frame, elevation, water, river, mobility):
+def footbridge_rows(features, frame, elevation, mobility, osm, official_bridges):
+    drawn = STRtree([Polygon(deck["ring"], deck["holes"]) for deck in mobility["bridges"]])
+    existing = STRtree([geometry for _, geometry, _ in official_bridges] + [
+        geometry for _, geometry, tags, _ in osm
+        if tags.get("highway") and tags.get("bridge", "no") not in ("no", "false")
+    ])
+    west, south, east, north = getattr(frame, "focus", frame.extent).bounds
+    for item in features:
+        geometry = shape(item["geometry"])
+        local = frame.to_local(geometry, "EPSG:4326")
+        # The recorded network can branch or leave gaps. Use its longest continuous line for the deck.
+        line = max(parts(local, "LineString"), key=lambda part: part.length).simplify(.1)
+        middle = line.interpolate(.5, normalized=True)
+        if not (west <= middle.x < east and south <= middle.y < north):
+            continue
+        # Allow for small offsets between the sources when comparing the whole group.
+        search = frame.to_local(geometry.buffer(.0003), "EPSG:4326")
+        if len(existing.query(search, predicate="intersects")) or len(drawn.query(local, predicate="intersects")):
+            continue
+        # Sample below the whole deck so a hillside does not bury either approach.
+        steps = math.ceil(line.length / 2)
+        ground = max(elevation.ground_at(point.x, point.y)
+                     for point in (line.interpolate(step / steps, normalized=True) for step in range(steps + 1)))
+        yield {"id": f"{SOURCE}/{item['id']}", "path": coordinates(line.coords),
+               "deckY": round(ground + 5.5, 2)}
+
+
+def build_street(path, frame, elevation, water, river, mobility, squares=(), *, osm=(), official_bridges=()):
     layer = {name: [] for name in (*AREAS.values(), *POINTS.values(), "fences")}
     decks = unary_union([shape({"type": "Polygon", "coordinates": [deck["ring"], *deck["holes"]]}).buffer(-.3)
                          for deck in mobility["bridges"]] + [water])
@@ -106,13 +134,54 @@ def build_street(path, frame, elevation, water, river, mobility):
     surveyed = unary_union([Polygon(road["ring"]) for road in mobility["roads"] if road["source"] == "road_edges"])
     with gzip_open(path, "rt", encoding="utf-8") as stream:
         features = json.load(stream)["features"]
+    footbridges = [item for item in features if item["properties"]["kind"] == "footbridge"]
+    if footbridges:
+        rows = list(footbridge_rows(footbridges, frame, elevation, mobility, osm, official_bridges))
+        if rows:
+            layer["footbridges"] = rows
     # A city that records its roads' land (Seoul's 도시계획시설 도로) paves what the carriageways leave of it near a road as footway.
     # Land kept for a road that is not built, or that runs in a tunnel, lies away from every drawn road and stays as it is.
-    drawn = [Polygon(road["ring"], road["holes"]) for road in mobility["roads"] if road["role"] not in PATH_ROLES]
+    drawn = [make_valid(Polygon(road["ring"], road["holes"])) for road in mobility["roads"] if road["role"] not in PATH_ROLES]
     carriageway, near_roads = unary_union(drawn), unary_union([outline.buffer(9) for outline in drawn])
+    # A city's recorded lane paint (Seoul's 차선) goes onto the drawn road it lies on, as Gwangju-daero's surveyed lanes do.
+    roads_tree = STRtree(drawn)
+    painted = [road for road in mobility["roads"] if road["role"] not in PATH_ROLES]
+    edge = getattr(frame, "focus", frame.extent)
+    # Paint lies on the drawn carriageway only: Seoul's lane records (2021) predate 광화문광장's rebuilding (2022), and their old
+    # lanes would run across the square's lawns.
+    paint = []
+
+    def paintable():
+        if not paint:
+            paint.append(carriageway.buffer(.3))
+            shapely.prepare(paint[0])
+        return paint[0]
+    on_paint = lambda line: line if paintable().contains(line) else line.intersection(paintable())
+    for index, square in enumerate(squares):
+        for feature in polygons(SOURCE, f"{SOURCE}/square/{index}", land(make_valid(square).difference(decks)), frame.extent, tolerance=.08, role="sidewalk"):
+            layer["roadSurfaces"].append(feature)
     for item in features:
         kind, name = item["properties"]["kind"], item["properties"].get("name")
+        if kind == "footbridge":
+            continue
         geometry = frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326")
+        if kind == "lane":
+            for line in parts(on_paint(geometry.intersection(edge)), "LineString"):
+                if line.length < .5 or not drawn:
+                    continue
+                road = painted[roads_tree.nearest(line)]
+                road.setdefault("markings", []).append({"type": item["properties"]["paint"], "points": coordinates(line.coords)})
+            continue
+        if kind == "road_text":
+            if geometry.geom_type == "LineString" and geometry.within(edge) and drawn and paintable().contains(geometry):
+                road = painted[roads_tree.nearest(geometry)]
+                road.setdefault("markings", []).append({"type": "text", "text": item["properties"]["text"], "points": coordinates(geometry.coords)})
+            continue
+        if kind == "road_arrow":
+            if geometry.geom_type == "Polygon" and geometry.within(edge) and drawn and paintable().contains(geometry):
+                road = painted[roads_tree.nearest(geometry)]
+                road.setdefault("markings", []).append({"type": "fill", "points": coordinates(geometry.exterior.coords[:-1])})
+            continue
         if kind == "right_of_way":
             kind, geometry, item = "sidewalk", geometry.intersection(near_roads).difference(carriageway), {**item, "properties": {**item["properties"], "code": FOOTWAY}}
             name = None
