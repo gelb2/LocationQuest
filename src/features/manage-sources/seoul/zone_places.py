@@ -1,8 +1,9 @@
-"""Namsan zone place candidates (parks, landmarks, bus stops) kept only where two independent sources agree.
+"""Zone place candidates (parks, landmarks, bus stops) kept only where two independent sources agree.
 
 정본: [서울 원천](../../../../SOURCE-PIPELINE-CANON.md#서울-원천) · 기록: [서울 원천 수집](../../../../records/SEOUL-SOURCES-20261212.md)
 
-Zone: EPSG:5186 960 m tiles east -14..-10, south -2..2 (5x5 around N Seoul Tower tile -12_0).
+Zone: EPSG:5186 960 m tiles, given as east and south index ranges (namsan: east -14..-10, south -2..2 around the N Seoul
+Tower tile -12_0; gangnam: east -11..-7, south 4..8 around 강남역 -9_7 and 신논현 -9_6).
 Sources (all under game-map/.terrain-cache/seoul):
   OSM        osm/seoul-261211.osm.pbf                      (ODbL 1.0)
   parks      standard/std-15012890.json, seoul-open/OA-394 (xlsx), seoul-open/OA-15529 (SHP, EPSG:5174)
@@ -20,7 +21,7 @@ Rules:
 Same name: after dropping spaces, brackets and punctuation the names are equal, or one contains the other and the
 shorter is not a bare kind word (공원, 미술관 ...). Similar name: difflib ratio >= 0.75. UPIS labels
 '어린이공원(문배)' are read as '문배어린이공원'.
-Usage: namsan_places.py <seoul cache folder> <out folder>
+Usage: zone_places.py <seoul cache folder> <out folder> <zone name> <east from> <east to> <south from> <south to>
 """
 import csv, difflib, hashlib, io, json, math, re, sys
 from pathlib import Path
@@ -32,8 +33,9 @@ from shapely.ops import transform as shp_transform
 sys.path.insert(0, str(Path(__file__).parent))
 from zipshp import readers
 
-BASE, OUT = Path(sys.argv[1]), Path(sys.argv[2])
-TILES_E, TILES_S = range(-14, -9), range(-2, 3)
+BASE, OUT, ZONE = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+TILES_E = range(int(sys.argv[4]), int(sys.argv[5]) + 1)
+TILES_S = range(int(sys.argv[6]), int(sys.argv[7]) + 1)
 TO5186 = Transformer.from_crs(4326, 5186, always_xy=True)
 FROM5174 = Transformer.from_crs(5174, 4326, always_xy=True)
 TO_M = lambda g: shp_transform(TO5186.transform, g)
@@ -49,7 +51,7 @@ def in_zone(lon, lat):
         lon, lat = float(lon), float(lat)
     except (TypeError, ValueError):
         return False
-    if not (126.9 < lon < 127.1 and 37.5 < lat < 37.6):
+    if not (126.7 < lon < 127.3 and 37.4 < lat < 37.75):
         return False
     x, y = tile_of(lon, lat)
     return x in TILES_E and y in TILES_S
@@ -278,13 +280,13 @@ stats = {'national_in_zone': len(nat), 'with_bis_ars': len(paired),
          'bis_distance_m': {'zero': sum(1 for d in paired if d == 0), 'le_1': sum(1 for d in paired if d <= 1),
                             'median': paired[len(paired) // 2] if paired else None, 'max': paired[-1] if paired else None}}
 OUT.mkdir(parents=True, exist_ok=True)
-(OUT / 'namsan-places.geojson').write_text(json.dumps({'type': 'FeatureCollection', 'features': features}, ensure_ascii=False, indent=0))
-(OUT / 'namsan-single-source.json').write_text(json.dumps(single, ensure_ascii=False, indent=0))
+(OUT / f'{ZONE}-places.geojson').write_text(json.dumps({'type': 'FeatureCollection', 'features': features}, ensure_ascii=False, indent=0))
+(OUT / f'{ZONE}-single-source.json').write_text(json.dumps(single, ensure_ascii=False, indent=0))
 inputs = ['osm/seoul-261211.osm.pbf', 'standard/std-15012890.json', 'standard/std-15021141.json', 'standard/std-15017323.json',
           'public-data/15067528.bin'] + [str(p.relative_to(BASE)) for d in ('OA-394', 'OA-15529', 'OA-15487', 'OA-22579', 'OA-15067')
                                          for p in sorted((BASE / 'seoul-open' / d).iterdir()) if p.is_file()]
 count = lambda k: sum(1 for f in features if f['properties']['kind'] == k)
-manifest = {'zone': {'grid': 'EPSG:5186 960m, origin E210240 N551040', 'tiles_east': [-14, -10], 'tiles_south': [-2, 2]},
+manifest = {'zone': {'name': ZONE, 'grid': 'EPSG:5186 960m, origin E210240 N551040', 'tiles_east': [TILES_E[0], TILES_E[-1]], 'tiles_south': [TILES_S[0], TILES_S[-1]]},
             'rules': __doc__.split('Rules:')[1].split('Usage:')[0].strip(),
             'counts': {'park': count('park'), 'landmark': count('landmark'), 'stop': count('stop'),
                        'osm': {'park': len(osm_parks), 'landmark': len(osm_marks), 'stop': len(osm_stops)},
@@ -293,7 +295,7 @@ manifest = {'zone': {'grid': 'EPSG:5186 960m, origin E210240 N551040', 'tiles_ea
             'stop_independence': stats,
             'inputs': {p: sha(BASE / p) for p in inputs},
             'outputs': {}}
-for name in ('namsan-places.geojson', 'namsan-single-source.json'):
+for name in (f'{ZONE}-places.geojson', f'{ZONE}-single-source.json'):
     manifest['outputs'][name] = {'bytes': (OUT / name).stat().st_size, 'sha256': sha(OUT / name)}
-(OUT / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
+(OUT / f'{ZONE}-manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
 print(json.dumps(manifest['counts'], ensure_ascii=False), json.dumps(stats, ensure_ascii=False))
