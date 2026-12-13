@@ -316,7 +316,7 @@ export const hongdaeFraming = {
   제2기숙사: tower(74.5), 메세나폴리스: tower(164), '마포 한강 2차 푸르지오': tower(118.22), 'DMC 래미안 e편한세상': tower(104.05), '세브란스병원 본관': tower(104),
 };
 
-const leafCard = new THREE.PlaneGeometry(.34, .26);
+const leafCard = new THREE.PlaneGeometry(.15, .11);
 const greens = ['#4f7a3a', '#5d8a43', '#456d33', '#6a9449'], pinks = ['#e9b7c8', '#f1c8d5', '#dca2b6'];
 
 /** A street tree in a raised stone planter: a lofted trunk that forks, and a crown of leaf cards round its limbs. */
@@ -332,7 +332,7 @@ function plantedTree(parts, [x, z], height, seed, blossom = false) {
   const trunk = new THREE.CatmullRomCurve3([[0, .4, 0], [.08, height * .35, .05], [-.05, height * .55, .1]].map(([a, b, c]) => new THREE.Vector3(x + a, b, z + c)));
   parts.add(lofted(trunk, u => .16 - u * .08, 8, 7, 0), [0, 0, 0], '#5b4a3a', { rough: .9 });
   const crown = new THREE.Object3D(), out = new THREE.Vector3(), r = height * .32;
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 900; i++) {
     const around = i * 2.39996, rise = Math.sqrt(random()), up = 1 - 2 * random();
     out.set(Math.cos(around) * Math.sqrt(1 - up * up), up * .7, Math.sin(around) * Math.sqrt(1 - up * up)).multiplyScalar(r * (.55 + .45 * rise));
     crown.position.set(x + out.x, height * .66 + out.y, z + out.z);
