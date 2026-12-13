@@ -156,7 +156,7 @@ export function punchedWall(parts, ring, low, high, { wall, window: pane, storey
     for (let y = low + storey * .55; y < high - storey * .4; y += storey) {
       for (let n = 0; n < count; n++) {
         const [x, z] = at((n + .5) * length / count, .05);
-        parts.box([bay * .42, storey * .5, .08], [x, y, z], pane, { turn, rough: .12, metal: .45, glow: .7 * ((n * 7 + Math.round(y)) % 3 ? 1 : .2) });
+        parts.box([bay * .5, storey * .56, .08], [x, y, z], pane, { turn, rough: .12, metal: .45, glow: ((n * 37 + Math.round(y) * 11) % 10) < 5 ? -.7 : .1 });
       }
     }
     // Vertical piers between the window columns.
@@ -218,9 +218,10 @@ export function drawPunchedBlock(parts, shells, ground, local, spec, tools) {
     });
     // The name on the crown of the front (웨스틴: photograph 08 shows the hotel's name lit across the top of its curved face).
     if (spec.sign) {
-      const front = tools.frontOf(tools.faces(item.ring), spec.sign.facing), { a: [ax, az], tx, tz, nx, nz, length } = front, turn = [0, Math.atan2(-tz, tx), 0];
-      const [x, z] = [ax + tx * length / 2 + nx * .3, az + tz * length / 2 + nz * .3];
-      parts.box([Math.min(length * .8, spec.sign.width), spec.sign.height, .25], [x, top - spec.sign.below, z], '#f3efe4', { turn, rough: .4, glow: 1.2 });
+      // Placed on the original front edge, moved out by the bow so it sits on the curved face.
+      const front = tools.frontOf(tools.faces(original.ring), spec.sign.facing), { a: [ax, az], tx, tz, nx, nz, length } = front, turn = [0, Math.atan2(-tz, tx), 0];
+      const out = (spec.bow?.sagitta ?? 0) + .4, [x, z] = [ax + tx * length / 2 + nx * out, az + tz * length / 2 + nz * out];
+      parts.box([Math.min(length * .8, spec.sign.width), spec.sign.height, .25], [x, top - spec.sign.below, z], '#f3efe4', { turn, rough: .4, glow: -1.6 });
     }
     groundShade(parts, start, y0);
   }

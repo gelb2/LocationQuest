@@ -184,7 +184,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       // closeups has already checked the sight line. Use its eye even beyond the ordinary map's 34 m limit.
       window.__restore = ({ target, offset }) => {
         const [x, y, z] = target, eye = target.map((v, i) => v + offset[i]);
-        cameras.focus({ point: [x, z], baseY: y - 2 }, { target, eye });
+        cameras.focus({ point: [x, z], baseY: y - 2 }, { target, eye, exact: true });
         cameras.detailView();
         dirty = true;
       };
@@ -199,6 +199,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       window.__ground = (x, z) => ground(x, z);
       // The first solid thing on the line from the eye toward the target: its distance and name, or null when the line is open.
       const sight = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();
+      const pieceBox = new THREE.Box3(), pieceMatrix = new THREE.Matrix4(), pieceHit = new THREE.Vector3();
       window.__blocked = (eye, target) => {
         from.set(...eye); to.set(...target).sub(from);
         const far = to.length();
@@ -207,7 +208,24 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const hits = [];
         world.scene.traverseVisible(object => {
           if (!object.isMesh || object.material?.transparent || !object.geometry?.attributes?.position) return;
-          try { sight.intersectObject(object, false, hits); } catch { /* skipped */ }
+          // A shell seen from inside (a landmark's eave, a canopy) faces away from the eye; both faces count.
+          const materials = [object.material].flat(), sides = materials.map(material => material?.side);
+          for (const material of materials) if (material) material.side = THREE.DoubleSide;
+          let tested = false;
+          try { sight.intersectObject(object, false, hits); tested = true; } catch { /* tested by boxes below */ }
+          // Batched parts that cannot be ray-tested are tested on each piece's box.
+          if (!tested && object.isBatchedMesh) {
+            for (let i = 0; i < object.instanceCount; i++) {
+              let piece;
+              try { piece = object.getGeometryIdAt(i); } catch { continue; }
+              if (piece < 0 || !object.getBoundingBoxAt(piece, pieceBox)) continue;
+              object.getMatrixAt(i, pieceMatrix);
+              pieceBox.applyMatrix4(pieceMatrix.premultiply(object.matrixWorld));
+              const point = sight.ray.intersectBox(pieceBox, pieceHit);
+              if (point) { const distance = point.distanceTo(from); if (distance <= far) hits.push({ distance, object }); }
+            }
+          }
+          materials.forEach((material, i) => { if (material) material.side = sides[i]; });
         });
         const hit = hits.sort((a, b) => a.distance - b.distance)[0];
         // Roofs, tree crowns and recorded walls (the city wall among them) are also tested on the map's own height plans, which every tile fills.
