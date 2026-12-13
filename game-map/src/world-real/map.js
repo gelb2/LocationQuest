@@ -196,7 +196,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       window.__subject = () => close?.subject ?? null;
       window.__post = on => { world.film.post(on); dirty = true; };
       // The sun at another minute of a day ({ day, minute }) without opening the map again; the shadow map follows it.
-      window.__clock = clock => { time = clock; relight(); captionLight = dayTimes[named(time)]; dirty = true; };
+      window.__clock = clock => { time = clock; relight(); captionLight = dayTimes[named(time)]; labelSample(); dirty = true; };
       window.__ground = (x, z) => ground(x, z);
       // The first solid thing on the line from the eye toward the target: its distance and name, or null when the line is open.
       const sight = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();

@@ -66,3 +66,14 @@ test('the clock reads Korean time and the address forms', () => {
   assert.equal(readDay('04-08'), 98);
   assert.equal(readDay('x'), undefined);
 });
+
+test('the shadow filter finds three.js PCF taps to replace and leaves no Vogel taps in the sun shadow', async () => {
+  const THREE = await import('three');
+  await import('./world-real/shadow-filter.js');
+  const chunk = THREE.ShaderChunk.shadowmap_pars_fragment, start = chunk.indexOf('float getShadow( sampler2DShadow');
+  const body = chunk.slice(start, chunk.indexOf('return mix', start));
+  assert.ok(start > 0);
+  assert.match(body, /SHADOW_TAP\( high \)/);
+  assert.doesNotMatch(body, /vogelDiskSample/);
+  assert.match(body, /dFdx\( shadowCoord\.xyz \)/);
+});

@@ -10,7 +10,7 @@ export function regionLight(time, { along: [x, z] = [-.67, -.74], shift = 0, rai
   const sun = { ...profile.sun, ...own.sun }, height = (sun.height + raise) * Math.PI / 180;
   sun.turn = Math.atan2(z, x) - (sun.side + shift) * Math.PI / 180;
   sun.position = [Math.cos(sun.turn) * Math.cos(height), Math.sin(height), Math.sin(sun.turn) * Math.cos(height)];
-  return { ...profile, sun, sky: { ...profile.sky, ...own.sky } };
+  return { ...profile, ...(own.exposure && { exposure: own.exposure }), sun, sky: { ...profile.sky, ...own.sky } };
 }
 
 export function projectShadow(x,z,height,[sunX,sunY,sunZ]){
@@ -48,7 +48,7 @@ const moon = { azimuth: 150, altitude: 38 };
  * Shadows never fall from lower than 10°, so a setting sun does not throw them across the whole map. */
 export function sunLight(clock, { above = false } = {}) {
   const { altitude, azimuth, morning } = sunAt(clock.day, clock.minute);
-  const preset = name => { const profile = profiles.region[name]; return above ? mix(profile, { ...profile, sun: { ...profile.sun, ...profile.above.sun }, sky: { ...profile.sky, ...profile.above.sky } }, 1) : profile; };
+  const preset = name => { const profile = profiles.region[name], own = profile.above; return above ? { ...profile, ...(own.exposure && { exposure: own.exposure }), sun: { ...profile.sun, ...own.sun }, sky: { ...profile.sky, ...own.sky } } : profile; };
   const low = morning ? 'dawn' : 'dusk', mark = morning ? 6 : 4;
   const profile = altitude < mark ? mix(preset('night'), preset(low), smooth(-6, mark, altitude)) : mix(preset(low), preset('day'), smooth(mark, 22, altitude));
   const night = 1 - smooth(-6, 0, altitude);
@@ -59,5 +59,7 @@ export function sunLight(clock, { above = false } = {}) {
   sun.turn = Math.atan2(sun.position[2], sun.position[0]);
   const name = dayTimeOf(clock);
   // Polished surfaces mirror a sky drawn for each 2° of sun height; between those the light is mixed but the mirrored sky is kept.
-  return { ...profile, sun, lamps: name === 'dusk' || name === 'night', name, clock, key: `${above ? 'above' : 'eye'}:${morning ? 'am' : 'pm'}:${Math.round(altitude / 2)}` };
+  // Shade under trees and buildings keeps the sky's light: by day the shadow takes 62% of the sun, near the horizon 75%, under the moon 50%.
+  const shadow = altitude < -6 ? .5 : altitude < mark ? .5 + .25 * smooth(-6, mark, altitude) : .75 - .13 * smooth(mark, 22, altitude);
+  return { ...profile, sun, shadow, lamps: name === 'dusk' || name === 'night', name, clock, key: `${above ? 'above' : 'eye'}:${morning ? 'am' : 'pm'}:${Math.round(altitude / 2)}` };
 }

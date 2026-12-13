@@ -4,7 +4,7 @@ import * as THREE from 'three';
 /* The sun's shadow edge: a 3×3 quadratic B-spline over the shadow map's texels instead of five turned taps of noise.
  * The weights of the three texels in each direction are split into two pairs, so four hardware-filtered comparisons give the same nine-texel sum.
  * Each tap compares at the depth the receiving plane has under it (its slope from the screen derivatives), clamped, so slopes neither speckle nor float. */
-const vogel = /\/\/ Hardware PCF with LinearFilter[\s\S]*?\) \* 0\.2;/;
+const vogel = /vec2 texelSize = vec2\( 1\.0 \) \/ shadowMapSize;\s*vec2 radius = shadowRadius \* texelSize;[\s\S]*?\) \* 0\.2;/;
 if (!vogel.test(THREE.ShaderChunk.shadowmap_pars_fragment)) throw new Error('three.js shadow chunk changed: shadow-filter.js needs updating');
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(vogel, `
         vec2 texelSize = vec2( 1.0 ) / shadowMapSize;

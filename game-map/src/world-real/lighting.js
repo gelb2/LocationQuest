@@ -69,6 +69,7 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     if (!drawn || next.angleTo(direction) > sunStep) { direction.copy(next); drawn = undefined; }
     sun.color.set(p.sun.color);
     sun.intensity = p.sun.intensity;
+    sun.shadow.intensity = p.shadow ?? 1;
     hemisphere.color.set(p.sky.color);
     hemisphere.groundColor.set(p.sky.ground);
     hemisphere.intensity = p.sky.intensity;
