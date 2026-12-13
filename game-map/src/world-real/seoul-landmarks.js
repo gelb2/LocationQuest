@@ -324,7 +324,7 @@ const framing = {
   [civicKind]: { target: [0, 7, 0], shown: [[0, 15, 0], [-15, 5, 0], [15, 5, 0]], away: [42, 55, 70], up: [6, 10, 16] },
   묘소: { target: [0, .7, 0], shown: [[0, 1.5, 0], [-2.85, 1.6, .95], [2.5, .1, 0]], away: [8, 11, 14], up: [2, 3, 4] },
   성당: { target: [0, 18, 0], shown: [[0, 45, 0], [-12, 10, 0], [12, 10, 0]], away: [70, 85, 100], up: [8, 14, 22] },
-  구역사: { target: [0, 10, 0], shown: [[0, 26, 0], [-30, 8, 0], [30, 8, 0]], away: [70, 85, 100], up: [8, 12, 18] },
+  구역사: { zoom: .82, ideal: 6, wide: 24, target: [0, 0, 12], shown: [[0, 26, 0], [-30, 16, 8], [30, 16, 8]], away: [65, 75, 85], up: [8, 12, 18] },
   시장문: { target: [0, 0, 2.6], shown: [[0, 0, 5.2], [-3.7, 0, 1], [3.7, 0, 1]], away: [11, 15, 19], up: [1.8, 2.6, 4] },
   '박자혜 산파 터': { small: true, target: [0, 0, .38], shown: [[0, 0, .58], [-.25, 0, .3], [.25, 0, .3]], away: [2.3, 3.1, 4], up: [1.1, 1.5, 1.8] },
   '일획을 긋다': { target: [0, 0, 3], shown: [[1.6, -.65, 7], [2.7, -.25, .2], [-3, 0, .14]], away: [11, 14, 17], up: [1.8, 2.6, 4] },
@@ -332,6 +332,11 @@ const framing = {
 export const seoulSubjects = plans => plans.map(plan => {
   const { name, point, kind, thing, axis } = plan;
   if (summitKinds.includes(kind)) return summitSubject(plan);
+  // The station's long walls run along local Z. The plaza is to the east.
+  if (kind === '구역사') {
+    const [dx, dz] = axis ?? [0, 1], side = dz < 0 ? -1 : 1;
+    return { name, kind, point, floor: plan.floor, toRoad: [dz * side, -dx * side], reach: 80, sun: 30, narrow: 1.3, ...framing[kind] };
+  }
   return {
     name, point, toRoad: kind === samseongKind || jongnoKinds.includes(kind) ? axis ?? [0, 1] : entranceKind(kind) || kind === civicKind || kind === hongdaeGateKind || kind === hongdaeFixtureKind || kind === bongeunsaKind || Object.hasOwn(dosanFronts, name) ? axis : [0, 1], reach: 40, sun: 30, ideal: kind === '동상' ? 26 : 22, wide: 60, target: [0, 4, 0], shown: [[0, 6, 0], [-5, 3, 0], [5, 3, 0]], away: [16, 19, 24], up: [2, 3, 5], narrow: 1.3,
     ...(kind === samseongKind ? framing[thing] : kind === bongeunsaKind ? framing[thing] ?? framing[kind] : hongdaeFraming[thing?.split(':')[0] ?? name] ?? framing[kind === '거리입구' ? thing : kind]),
