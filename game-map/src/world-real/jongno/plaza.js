@@ -1,7 +1,9 @@
 // 정본: [종로·광화문 랜드마크](../../../../design/JONGNO-LANDMARKS-CANON.md#광화문광장과-청계광장)
 import * as THREE from 'three';
 import { bakeVerticalAO, chiseled, lofted as tube } from '../mesh-utils.js';
-import { turned } from './facade-kit.js';
+import { metal, turned } from './facade-kit.js';
+import { addPerson } from '../people.js';
+import { dress } from '../scenery.js';
 
 // Swept parts take the shared height shading at their own foot.
 const lofted = (...args) => bakeVerticalAO(tube(...args), .72, 1);
@@ -30,8 +32,8 @@ export function sejong(parts) {
   const b = 4.2;
   // The throne: a low seat, a back panel with a curved crest and arm rests.
   block(parts, [4.6, 1.2, 3.2], [0, b + .6, -.5], bronze, 11, cast);
-  parts.add(lofted(curve([[-2.1, b + 1.2, -1.95], [-1.8, b + 4.6, -2.0], [0, b + 5.1, -2.05], [1.8, b + 4.6, -2.0], [2.1, b + 1.2, -1.95]]), () => [.24, .5], 32, 8), undefined, bronze, cast);
-  parts.box([3.9, 3.5, .35], [0, b + 2.9, -2.0], bronze, { soft: .1, ...cast });
+  parts.add(lofted(curve([[-2.1, b + 1.2, -1.95], [-1.9, b + 3.4, -2.0], [0, b + 3.8, -2.05], [1.9, b + 3.4, -2.0], [2.1, b + 1.2, -1.95]]), () => [.24, .5], 32, 8), undefined, bronze, cast);
+  parts.box([3.9, 2.4, .35], [0, b + 2.35, -2.0], bronze, { soft: .1, ...cast });
   for (const side of [-1, 1]) parts.add(lofted(curve([[side * 2.2, b + 1.2, -1.7], [side * 2.25, b + 2.0, -.6], [side * 2.2, b + 2.0, .7]]), () => .2, 12, 8), undefined, bronze, cast);
   // The robe falls over the knees to the seat's front; the boots show below its hem.
   parts.add(lofted(curve([[0, b + 1.0, 1.45], [0, b + 1.5, 1.2], [0, b + 1.9, .2], [0, b + 2.2, -.6]]), u => [1.4 - u * .35, .75 - u * .2], 18, 16, .03), undefined, bronze, cast);
@@ -57,7 +59,7 @@ export function sejong(parts) {
   parts.ball([.7, .92, .78], [0, b + 4.85, -.45], bronze, cast);
   parts.add(turned([[.06, 0], [.22, -.3], [.08, -.45]], 10), [0, b + 4.6, -.12], bronze, cast);
   parts.add(turned([[.42, 0], [.44, .32], [.36, .5], [.22, .58]], 20), [0, b + 5.1, -.48], dark, cast);
-  for (const side of [-1, 1]) parts.add(lofted(curve([[side * .12, b + 5.5, -.85], [side * .35, b + 5.85, -.88], [side * .45, b + 6.05, -.82]]), u => [.15 + u * .05, .03], 6, 6), undefined, dark, cast);
+  for (const side of [-1, 1]) parts.add(lofted(curve([[side * .12, b + 5.5, -.85], [side * .35, b + 5.85, -.88], [side * .45, b + 6.05, -.82]]), u => [.09 + u * .03, .02], 6, 6), undefined, dark, cast);
 }
 
 /** 이순신장군상 (1968, 김세중): the admiral in armour, his long sword held upright in his right hand, 6.5 m on a pedestal 10.5 m high. */
@@ -116,7 +118,7 @@ export function spring(parts) {
  * chest, head large with round eyes, a curled mane and a single horn, facing south. Statue about 2 m long and 1.9 m high on a
  * base 1.0 m high (표현값 from photographs, Sadopaul CC BY-SA 4.0). */
 export function haechi(parts) {
-  const stoneHex = '#c9c2b2', shade = '#b6ae9e', b = 1.0;
+  const stoneHex = '#ddd7ca', shade = '#cbc4b5', b = 1.0;
   block(parts, [1.5, .55, 2.3], [0, .275, 0], granite[0], 31);
   parts.add(turned([[.95, 0], [1.05, .12], [.9, .3], [.95, .42], [1.08, .45]], 24).scale(.78, 1, 1.15), [0, .55, 0], granite[2], dull);
   // The body: haunches low at the back, the chest high at the front.
@@ -161,6 +163,7 @@ export function woldae(parts, length = 48.7, width = 29.7, rise = .9) {
   for (let z = -half + .4; z <= half - .3; z += 2.4) for (const x of [-wide + .3, wide - .3]) { post(x, z); if (z + 2.4 <= half - .3) rail([x, z], [x, z + 2.4]); }
   for (let x = -wide + .3; x <= wide - .3; x += 2.4) if (Math.abs(x) > 9) { post(x, half - .3); if (x + 2.4 <= wide - .3 && Math.abs(x + 2.4) > 9) rail([x, half - .3], [x + 2.4, half - .3]); }
   // Steps at the south end: the middle flight for the royal path, two flights beside it.
+  for (let n = 0; n < 16; n++) { const x = ((n * 37) % 23 - 11) * 1.15, z = ((n * 53) % 41 - 20) * 1.05, look = dress(n * 5 + 2); addPerson(parts, [x, rise + (Math.abs(x) < 3.5 ? .22 : 0), z], (n * 2.39) % 6.28, { ...look, pose: n % 6 === 0 ? 'phone' : 'stand' }); }
   for (let step = 0; step < 4; step++) for (const [x, w] of [[0, 7.4], [-6.4, 4.2], [6.4, 4.2]]) block(parts, [w, rise / 4, .42], [x, rise / 4 * (step + .5), half + .42 * (3.5 - step)], granite[(step + 1) % 3], step * 3 + x);
 }
 
@@ -195,4 +198,72 @@ export function turtleShip(parts) {
   for (let z = -1.6; z < 1.7; z += .35) for (const x of [-.45, 0, .45]) parts.add(new THREE.ConeGeometry(.04, .14, 5), [x, 1.8 - Math.abs(x) * .4, z], '#2a2a28', cast);
   parts.ball([.36, .42, .5], [0, 1.4, 2.55], '#6a4b33', { rough: .7 });
   for (let oar = 0; oar < 8; oar++) for (const side of [-1, 1]) parts.bar([side * .8, .95, -1.6 + oar * .45], [side * 1.25, .5, -1.6 + oar * .45], .025, wood, { sides: 5, rough: .8 });
+}
+
+/** 경복궁's wall either side of 광화문: a granite foot, white lime plaster and a tiled coping with a pale ridge, over the
+ * recorded wall line. Heights 1.7 / 5.3 / 6.1 m are 표현값 from photographs (Huntsmanleader CC0). Each path point is [x, ground, z]. */
+export function palaceWall(parts, paths) {
+  for (const path of paths) for (let i = 1; i < path.length; i++) {
+    const [ax, ay, az] = path[i - 1], [bx, by, bz] = path[i], length = Math.hypot(bx - ax, bz - az);
+    if (length < .3) continue;
+    const turn = [0, -Math.atan2(bz - az, bx - ax), 0], x = (ax + bx) / 2, z = (az + bz) / 2, y = Math.min(ay, by);
+    parts.box([length + .1, 2.0, 1.95], [x, y + .7, z], '#a39d92', { turn, soft: .04, rough: .9 });
+    parts.box([length + .02, 3.6, 1.8], [x, y + 3.5, z], '#ece8df', { turn, soft: .03, rough: .95 });
+    parts.box([length + .3, .18, 2.5], [x, y + 5.38, z], '#46494b', { turn, soft: .05, rough: .85 });
+    const ux = (bx - ax) / length * .05, uz = (bz - az) / length * .05, nx = -(bz - az) / length * 1.3, nz = (bx - ax) / length * 1.3;
+    const A = [ax - ux, y + 5.98, az - uz], B = [bx + ux, y + 5.98, bz + uz], eave = side => [[ax - ux + nx * side, y + 5.42, az - uz + nz * side], [bx + ux + nx * side, y + 5.42, bz + uz + nz * side]];
+    for (const side of [-1, 1]) { const [C, D] = eave(side); parts.flat([...A, ...B, ...D, ...A, ...D, ...C], '#3d4144', { rough: .85 }); }
+    parts.box([length + .1, .22, .3], [x, y + 6.0, z], '#d9d4c8', { turn, soft: .04, rough: .9 });
+  }
+}
+
+/** People about a square, planters with benches along its long sides and dark granite bands across its paving, inside a ring
+ * (x, z around the square's middle; `keep` are [x, z, radius] spots left clear for the statues and fountains). The counts and
+ * spacing are 표현값 for a busy afternoon, after the reference of dense, lived-in squares (user rule 2026-12-13). */
+export function squareLife(parts, ring, keep = [], { people = 60, seed = 7, bands = 9 } = {}) {
+  const rand = (() => { let s = seed * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; })();
+  const inside = (x, z) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
+  const free = (x, z, margin = 0) => inside(x, z) && keep.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + margin);
+  const xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  const long = z1 - z0 > x1 - x0;
+  // Bands of dark granite across the paving.
+  for (let t = (long ? z0 : x0) + bands; t < (long ? z1 : x1); t += bands) {
+    let run = null;
+    for (let u = long ? x0 : z0; u <= (long ? x1 : z1) + .5; u += .5) {
+      const [x, z] = long ? [u, t] : [t, u], on = inside(x, z);
+      if (on && run === null) run = u;
+      if ((!on || u > (long ? x1 : z1)) && run !== null) {
+        const a = run, b = u - .5, mid = (a + b) / 2;
+        if (b - a > 1) parts.box(long ? [b - a, .03, .6] : [.6, .03, b - a], long ? [mid, .02, t] : [t, .02, mid], '#8f8b84', { rough: .7, soft: .005 });
+        run = null;
+      }
+    }
+  }
+  // Planters with low shrubs and a bench before each, in rows 6 m inside each long edge.
+  for (let t = (long ? z0 : x0) + 12; t < (long ? z1 : x1) - 8; t += 24) for (const side of [-1, 1]) {
+    for (let u = side < 0 ? (long ? x0 : z0) : (long ? x1 : z1); side < 0 ? u < (long ? x1 : z1) : u > (long ? x0 : z0); u -= side * .5) {
+      const [x, z] = long ? [u, t] : [t, u];
+      if (!inside(x, z)) continue;
+      const [px, pz] = long ? [x - side * 6, z] : [x, z - side * 6];
+      if (free(px, pz, 4)) {
+        parts.add(chiseled(long ? 2.2 : 6, .6, long ? 6 : 2.2, Math.round(t)), [px, .3, pz], '#b7b1a5', dull);
+        for (let k = 0; k < 7; k++) parts.ball([.9, .65, .9], [px + (long ? (k % 2 - .5) * .9 : (k - 3) * .8), .85, pz + (long ? (k - 3) * .8 : (k % 2 - .5) * .9)], k % 3 ? '#3f6b3a' : '#56804a', { rough: .9 });
+        const [bx, bz] = long ? [px + side * 1.9, pz] : [px, pz + side * 1.9];
+        parts.box(long ? [.55, .08, 2.4] : [2.4, .08, .55], [bx, .45, bz], '#7a5a3e', { rough: .7, soft: .02 });
+        for (const end of [-1, 1]) parts.box([.08, .42, .08], long ? [bx, .21, bz + end * 1.05] : [bx + end * 1.05, .21, bz], '#3b3e40', metal);
+      }
+      break;
+    }
+  }
+  // People walking in loose groups, standing at the statues, looking at phones.
+  let placed = 0;
+  for (let tries = 0; placed < people && tries < people * 40; tries++) {
+    const x = x0 + rand() * (x1 - x0), z = z0 + rand() * (z1 - z0);
+    if (!free(x, z, 1.5)) continue;
+    const group = 1 + Math.floor(rand() * 3), heading = rand() * Math.PI * 2;
+    for (let g = 0; g < group && placed < people; g++, placed++) {
+      const gx = x + Math.cos(heading + 1.57) * g * .7, gz = z + Math.sin(heading + 1.57) * g * .7, look = dress(placed * 7 + seed);
+      addPerson(parts, [gx, 0, gz], heading + (rand() - .5) * .4, { ...look, pose: rand() < .18 ? 'phone' : 'stand', bag: rand() < .3 ? ['#4a6b52', '#8a4a34', '#3b4f6e', '#2b2b2b'][placed % 4] : undefined, skirt: rand() < .15 ? look.coat : undefined });
+    }
+  }
 }

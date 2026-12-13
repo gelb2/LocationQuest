@@ -176,7 +176,7 @@ export const stopSubjects = (stops, dense = false, ground) => stops.map(stop => 
   if (dense) return plateSubject(stop, ground, stops);
   const { name, number, point, toRoad, roofed, seed } = stop;
   return {
-    name, number, point, toRoad, small: true, narrow: 1.12, reach: 14, sun: 34, least: 26, ideal: 34 + (seed >> 3) % 5 * 5, wide: roofed ? 60 : 74,
+    kind: '버스정류장', name, number, point, toRoad, small: true, narrow: 1.12, reach: 14, sun: 34, least: 26, ideal: 34 + (seed >> 3) % 5 * 5, wide: roofed ? 60 : 74,
     target: roofed ? [-.75, -1.1, 1.55] : [.6, -.8, 1.75], shown: roofed ? [[-3.05, -.8, 2.4], [0, -.6, 2.4], [1.6, -1.2, .9]] : [[0, -.8, 2.4], [0, -.8, 1.4]],
     away: (roofed ? [7.2, 8.4, 10] : [5.2, 6.4, 8]).map(away => away * (1 + (seed >> 6) % 4 * .05)), up: [1.7, 2.1 + (seed >> 5) % 3 * .5, 3.6],
   };

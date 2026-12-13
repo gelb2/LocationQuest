@@ -18,7 +18,7 @@ const known = {
   // Seoul's gates. Openings and boards from the Cultural Heritage Administration's records and photographs; 광화문 has three arches,
   // the middle one higher. Display values where the records give no size (TERRAIN-DATA-CANON 자료값과 표현값).
   '숭례문': { arch: [4.6, 6.4], board: '門禮崇', storeys: 2, south: true },
-  '광화문': { arch: [4.4, 6.2], board: '門化光', storeys: 2, arches: 3, south: true },
+  '광화문': { arch: [4.4, 6.2], board: '門化光', storeys: 2, arches: 3, south: true, setback: 2.4, lift: 1.8, posts: [2.6, 3.8], brackets: true },
   // 흥인지문's base runs on into the city wall as two stepped-down wings (DONGDAEMUN-CANON H01): [length, height at the end, depth].
   '흥인지문': { arch: [4.2, 4.8], board: '興仁之門', squareBoard: true, storeys: 2, bays: [5, 2], wings: [9, 2.2, 4.2], baseTop: 7.4, posts: [3.6, 2.7], eaves: [1.6, 1.1], brackets: true },
   // 보신각 stands in a recorded square with no tiled-roof outline of its own: its size is the pavilion's, five bays by four.
@@ -367,7 +367,7 @@ function brackets(parts, long, wide, y) {
   for (let z = -wide + .9; z < wide - .45; z += .9) for (const x of [-long, long]) set(x, z, false);
 }
 
-function gatePavilion(parts, { long, wide, storeys, bays, squareBoard, posts: [lower, upper] = [2.5, 2.4], eaves: [eaveLow, eaveHigh] = [0, 0], brackets: dense }, top, plain = false) {
+function gatePavilion(parts, { long, wide, storeys, bays, squareBoard, posts: [lower, upper] = [2.5, 2.4], eaves: [eaveLow, eaveHigh] = [0, 0], brackets: dense, setback = 0, lift = 0 }, top, plain = false) {
   if (plain) parts.box([2 * (long - .9), lower, 2 * (wide - .7)], [0, top + lower / 2, 0], red, dull);
   else frame(parts, long - .9, wide - .7, top, lower, bays ?? [3, wide > 5 ? 3 : 2]);
   if (dense && !plain) brackets(parts, long - .9, wide - .7, top + lower + .05);
@@ -376,16 +376,20 @@ function gatePavilion(parts, { long, wide, storeys, bays, squareBoard, posts: [l
   if (storeys !== 2) return [top + lower - .32, wide - .5];
 
   // The upper storey stands back from the lower one; its floor is hidden by the lower roof.
-  const floor = top + lower + .8;
+  const floor = top + lower + .8 + lift;
   if (squareBoard) {
     // The outer plaque hangs under the lower eaves; the upper storey has wooden shutters.
     parts.box([1.2, 1.2, .13], [0, top + lower - .4, wide - .55], timber);
     parts.box([(long - 2.02) * 2, upper, (wide - 1.82) * 2], [0, floor + upper / 2 - .2, 0], '#683127', dull);
   }
-  if (!plain) frame(parts, long - 1.8, wide - 1.6, floor, upper, bays ?? [3, 2]);
-  if (dense && !plain) brackets(parts, long - 1.8, wide - 1.6, floor + upper + .05);
-  parts.box([(long - 1.6) * 2, 1.1, (wide - 1.4) * 2], [0, floor - .2, 0], red, { soft: .02, rough: .7 });
-  roof(parts, long + .2 + eaveHigh, wide + .3 + eaveHigh, floor + upper + (dense ? .85 : .1), plain);
+  // `setback` narrows the upper storey and its roof (광화문's upper roof is clearly narrower and higher than the lower one).
+  const ul = long - setback, uw = wide - setback * .55;
+  if (!plain) frame(parts, ul - 1.8, uw - 1.6, floor, upper, bays ?? [3, 2]);
+  if (dense && !plain) brackets(parts, ul - 1.8, uw - 1.6, floor + upper + .05);
+  parts.box([(ul - 1.6) * 2, 1.1, (uw - 1.4) * 2], [0, floor - .2, 0], red, { soft: .02, rough: .7 });
+  // A lifted upper storey stands on a red-walled base that shows between the two roofs, with a painted band at its top.
+  if (lift) parts.box([(ul - 1.9) * 2, lift + .9, (uw - 1.7) * 2], [0, floor - lift / 2 - .3, 0], '#8a3527', { soft: .02, rough: .75 }).box([(ul - 1.85) * 2, .22, (uw - 1.65) * 2], [0, floor - .35, 0], green, { soft: .01, rough: .7 });
+  roof(parts, ul + .2 + eaveHigh, uw + .3 + eaveHigh, floor + upper + (dense ? .85 : .1), plain);
   return squareBoard ? [top + lower - .4, wide - .48] : [floor + upper - .5, wide - 1.4];
 }
 
@@ -508,10 +512,10 @@ export const inGate = plans => (x, z) => plans.some(plan => {
 });
 
 export const hanokSubjects = plans => plans.flatMap(({ name, kind, point, toRoad, long }) => [1, ...(kind === '성문' ? [-1] : [])].map(turn => ({
-  name, point, toRoad: toRoad.map(value => value * turn), reach: 25, better: turn > 0 ? 2.4 : 0, sun: 30, ideal: 24, wide: 52, target: [0, 1.5, { 사당: 3, 누각: 2.6 }[kind] ?? 5.4], shown: [[0, 7, 6], [0, 2.5, 8], [-long, 5, 6], [long, 5, 6]],
+  name, kind, point, toRoad: toRoad.map(value => value * turn), reach: 25, better: turn > 0 ? 2.4 : 0, sun: 30, ideal: 24, wide: 52, target: [0, 1.5, { 사당: 3, 누각: 2.6 }[kind] ?? 5.4], shown: [[0, 7, 6], [0, 2.5, 8], [-long, 5, 6], [long, 5, 6]],
   away: [0, 3, 8].map(more => long + more + ({ 사당: 9, 누문: 9, 누각: 8 }[kind] ?? 16 + (long > 6 ? 2 : 0))), up: [1.8, 3, 5], narrow: 1.3,
   // Leave both eaves and the steps of the bell pavilion in the cropped still.
-  ...(kind === '누문' && { kind, ideal: 6, wide: 22, away: [25, 28, 31] }),
+  ...(kind === '누문' && { ideal: 6, wide: 22, away: [25, 28, 31] }),
 })));
 
 export function assembleOldTown(group, data, ground, mats, own, inGate) {

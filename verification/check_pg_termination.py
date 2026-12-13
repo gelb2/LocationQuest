@@ -130,15 +130,36 @@ def check_pg_termination():
         second.terminate(), second.wait(timeout=60)
         seen.append(f"server SIGKILL: segments {len(held)} left, removed by the next start")
 
-        # The commit hook's time limit on the database check: nothing left behind.
-        before, before_servers = set(segments()), homeless()
+        # The commit hook's database check, from a harness laid out as install-git-workflow.py lays it, with a results folder of its own.
+        harness, cache = owned / "harness", owned / "db-cache"
+        shutil.copytree(ROOT / "verification", harness, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copy2(ROOT / "lubyanka-oracle.json", harness / "lubyanka-oracle.json")
         head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        hook = subprocess.run(["node", "verification/verify-tree.mjs", str(ROOT), "feature", head], cwd=ROOT, capture_output=True, text=True,
-                              env={**os.environ, "LQ_VERIFY_DB_TIMEOUT_MS": "8000"}, timeout=180)
-        assert hook.returncode and "ETIMEDOUT" in hook.stderr, hook.stderr[-500:]
+
+        def hook(**extra):
+            began = time.monotonic()
+            result = subprocess.run(["node", str(harness / "verify-tree.mjs"), str(ROOT), "feature", head], cwd=ROOT, capture_output=True,
+                                    text=True, env={**os.environ, "LQ_VERIFY_DB_CACHE": str(cache), **extra}, timeout=300)
+            return result, time.monotonic() - began
+
+        # The first run checks the database and keeps the passing result; the second, with the same inputs, uses it.
+        first, first_took = hook()
+        assert first.returncode == 0, first.stderr[-800:]
+        assert len(list(cache.glob("*.json"))) == 1 and list(cache.glob("template-*")), list(cache.iterdir())
+        again, again_took = hook()
+        assert again.returncode == 0 and again_took < first_took, (again.stderr[-500:], first_took, again_took)
+        seen.append(f"hook {first_took:.0f}s, again {again_took:.0f}s from the kept result")
+
+        # The hook's time limit on the database check (2 s here): nothing left behind.
+        shutil.rmtree(cache)
+        before, before_servers = set(segments()), homeless()
+        limited, _ = hook(LQ_VERIFY_DB_TIMEOUT_MS="2000")
+        assert limited.returncode and "ETIMEDOUT" in limited.stderr, limited.stderr[-500:]
+        assert not list(cache.glob("*.json")), "a timed-out check kept a result"
         new_orphans = orphans() - before
         assert not new_orphans, new_orphans
         assert not homeless() - before_servers, "the hook's time limit left a server without its folder"
+        shutil.rmtree(harness), shutil.rmtree(cache)
         seen.append("hook time limit: no segment left")
     finally:
         # The folder goes only when no server of it runs: a server whose data folder was removed can no longer be stopped by its path.

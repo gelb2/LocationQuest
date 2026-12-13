@@ -1,100 +1,164 @@
 // 정본: [종로·광화문 랜드마크](../../../../../design/JONGNO-LANDMARKS-CANON.md#이름-있는-건물)
-import { envelope, faces, flat, frontOf, glass, grid, metal, offset, panel, shrink, stone } from '../facade-kit.js';
-import { turned } from '../facade-kit.js';
+import { envelope, faces, flat, frontOf, glass, metal, offset, panel, stone, turned } from '../facade-kit.js';
+
+const silver = '#aec2c1';
+const steps = n => Array.from({ length: n + 1 }, (_, i) => i / n);
+
+// Sample the rolling section by arc length so the panes stay short on the steep slope.
+function section(run, fall) {
+  const reach = run + 12;
+  const samples = steps(240).map(t => {
+    const d = reach * t, u = Math.max(0, 1 - (reach - d) / 44);
+    return [d, u ** 3 * (4 - 3 * u)];
+  });
+  const length = [0];
+  for (let i = 1; i < samples.length; i++) {
+    length.push(length[i - 1] + Math.hypot(reach / 240, fall * (samples[i][1] - samples[i - 1][1])));
+  }
+  const total = length.at(-1);
+  let i = 1;
+  return steps(Math.round(total / 1.78)).map(t => {
+    while (length[i] < total * t) i++;
+    const f = (total * t - length[i - 1]) / (length[i] - length[i - 1]);
+    return samples[i].map((v, j) => v * f + samples[i - 1][j] * (1 - f));
+  });
+}
+
+// Narrow metal strips follow both families of curves on the same glass surface.
+function glazing(parts, rows) {
+  parts.skin(rows.toReversed(), '#2f5a5c', glass);
+  const rails = [];
+  function strip(line, neighbour, lift) {
+    const sides = line.map((p, i) => {
+      const [x, y, z] = p, [a, b, c] = neighbour[i];
+      const k = .032 / Math.hypot(a - x, b - y, c - z);
+      return [-k, k].map(s => [x + s * (a - x), y + lift + s * (b - y), z + s * (c - z)]);
+    });
+    for (let i = 1; i < sides.length; i++) {
+      const [a, b] = sides[i - 1], [c, d] = sides[i];
+      rails.push(...a, ...b, ...d, ...a, ...d, ...c);
+    }
+  }
+  rows.forEach((line, i) => strip(line, rows[i + 1] ?? rows[i - 1], .056));
+  rows[0].forEach((_, i) => strip(rows.map(row => row[i]), rows.map(row => row[i + 1] ?? row[i - 1]), .07));
+  parts.flat(rails, silver, metal);
+}
+
+// Clip each transom to the descending roof line on the two rear elevations.
+function rearFrames(parts, line, nx, nz, base) {
+  const rails = [];
+  const push = (a, b, c, d) => rails.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (const [x, y, z] of line) {
+    const at = (w, h) => [x + nx * .055 - nz * w, h, z + nz * .055 + nx * w];
+    push(at(-.035, base), at(.035, base), at(.035, y), at(-.035, y));
+  }
+  for (let y = base + 1.8; y < line[0][1]; y += 1.8) {
+    const i = line.findIndex(p => p[1] < y);
+    const a = line[i - 1], b = line[i], t = (a[1] - y) / (a[1] - b[1]);
+    const end = a.map((v, j) => v + t * (b[j] - v));
+    const at = ([x, , z], h) => [x + nx * .04, h, z + nz * .04];
+    push(at(line[0], y), at(end, y), at(end, y - .07), at(line[0], y - .07));
+  }
+  parts.flat(rails, silver, metal);
+}
 
 function civicHall(parts, ring, floor, top, spec) {
   const edges = faces(ring), front = frontOf(edges, spec.facing);
-  const rows = spec.storeys * 2, roof = [];
-  // Bend the east curtain and its plaza-side return together, sharing seam vertices.
-  const east = ([x, z]) => (x - front.a[0]) * front.nx + (z - front.a[1]) * front.nz;
-  const south = ([x, z]) => -(x * Math.cos(spec.facing * Math.PI / 180) + z * Math.sin(spec.facing * Math.PI / 180));
-  const bounds = fn => {
-    const values = ring.map(fn), lo = Math.min(...values), span = Math.max(...values) - lo;
-    return p => (fn(p) - lo) / span;
-  };
-  const u = bounds(east), v = bounds(south);
-  function point(p, t) {
-    const a = u(p), b = v(p), sweep = t ** 3.4;
-    const overhang = a ** 3 * (8.5 + 1.35 * Math.sin(b * Math.PI * 2)) * sweep;
-    const wave = (1 - b) ** 3 * (5 + 3.4 * Math.sin(a * Math.PI * 2.5)) * sweep;
-    return [p[0] + front.nx * overhang - front.nz * wave, floor + (top - floor - .8) * t, p[1] + front.nz * overhang + front.nx * wave];
-  }
+  const { nx, nz, tx, tz, a } = front;
+  const depth = Math.max(...ring.map(([x, z]) => (a[0] - x) * nx + (a[1] - z) * nz));
+  const width = front.length, lip = floor + 32.5, base = lip - .65;
+  const fall = top - lip - .07;
+  const east = section(depth, fall), south = section(width, fall);
+  // The south return reaches over the library. Blend the two drops at the shared corner.
+  const roof = south.map(([v, b]) => east.map(([u, h]) => [
+    a[0] + nx * (u - depth) + tx * (width - v),
+    lip + fall * (1 - h) * (1 - b),
+    a[1] + nz * (u - depth) + tz * (width - v),
+  ]));
+  glazing(parts, roof);
+  rearFrames(parts, roof[0], tx, tz, base);
+  rearFrames(parts, roof.map(row => row[0]), -nx, -nz, base);
+  const below = ([x, , z]) => [x, base - .26, z];
+  const perimeter = [...roof[0], ...roof.slice(1).map(row => row.at(-1)),
+    ...roof.at(-1).slice(0, -1).reverse(), ...roof.slice(1, -1).reverse().map(row => row[0])];
+  perimeter.push(perimeter[0]);
+  parts.skin([perimeter, perimeter.map(([x, , z]) => [x, base, z])], '#25494c', glass);
+  parts.skin([perimeter.map(([x, , z]) => [x, base, z]), perimeter.map(below)], '#829b9d', metal);
+  // Close the soffit with a downward-facing sheet.
+  parts.skin([roof[0].map(below), roof.at(-1).map(below)], '#172e32', metal);
+
   for (const e of edges) {
-    const curtain = e === front || e.nz > .65;
-    const cols = Math.max(1, Math.round(e.length / (curtain ? 2.35 : 3.4)));
-    const samples = Array.from({ length: cols + 1 }, (_, i) => [
-      e.a[0] + e.tx * e.length * i / cols, e.a[1] + e.tz * e.length * i / cols,
-    ]);
-    const nodes = Array.from({ length: rows + 1 }, (_, j) => samples.map(p => point(p, j / rows)));
-    roof.push(...nodes.at(-1).slice(0, -1).map(([x, , z]) => [x, z]));
-    const panes = [], rails = [];
-    // Each diagonal follows the actual triangulation of its pane. Use narrow ribbons for the lattice.
-    function rail(a, b, width) {
-      const dy = b[1] - a[1], dx = (b[0] - a[0]) * e.tx + (b[2] - a[2]) * e.tz;
-      const k = width / (2 * Math.hypot(dx, dy));
-      const side = (p, s) => [p[0] + .075 * e.nx + s * k * dy * e.tx, p[1] - s * k * dx, p[2] + .075 * e.nz + s * k * dy * e.tz];
-      const l = side(a, -1), r = side(a, 1), m = side(b, 1), n = side(b, -1);
-      rails.push(...l, ...r, ...m, ...l, ...m, ...n);
+    const shaded = e.nx > .7 || e.nz > .7;
+    const point = (t, y, out = 0) => [e.a[0] + e.tx * e.length * t + e.nx * out, y, e.a[1] + e.tz * e.length * t + e.nz * out];
+    const bottom = [0, 1].map(t => point(t, floor)), upper = [0, 1].map(t => point(t, base));
+    parts.skin([bottom, upper], shaded ? '#19383b' : '#2f5154', glass);
+    const frames = [];
+    function quad(a, b, c, d) { frames.push(...a, ...b, ...c, ...a, ...c, ...d); }
+    for (const t of steps(Math.max(1, Math.round(e.length / 1.8)))) {
+      const w = .035 / e.length;
+      quad(point(t - w, floor, .05), point(t + w, floor, .05), point(t + w, base, .05), point(t - w, base, .05));
     }
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < cols; i++) {
-        const a = nodes[j][i], b = nodes[j][i + 1], c = nodes[j + 1][i + 1], d = nodes[j + 1][i];
-        if (curtain && (i + j) % 2) {
-          panes.push(...a, ...b, ...d, ...b, ...c, ...d);
-          rail(b, d, .14);
-        } else {
-          panes.push(...a, ...b, ...c, ...a, ...c, ...d);
-          rail(a, curtain ? c : d, .14);
-        }
-        if (j % 2 === 0) rail(a, b, .18);
-        if (curtain && i % 4 === 0) rail(a, d, .1);
-      }
+    for (let y = floor + 1.8; y < base; y += 1.8) {
+      quad(point(0, y, .04), point(1, y, .04), point(1, y + .07, .04), point(0, y + .07, .04));
     }
-    parts.flat(panes, curtain ? '#46798a' : '#426471', glass);
-    parts.flat(rails, '#afc6ca', metal);
+    parts.flat(frames, shaded ? '#607e80' : silver, metal);
   }
-  roof.push(roof[0]);
-  envelope(parts, { ring: roof }, flat(top - .8), flat(top), '#c4d0d1', '#78898c', metal);
-  envelope(parts, { ring: shrink(ring, .55) }, flat(top), flat(top + 1.2), '#728185', '#939d9f', metal);
-  const mid = front.length / 2;
-  panel(parts, front, mid, floor + 3, 12, 6, '#264551', glass, { inset: .16 });
-  grid(parts, front, floor, floor + 6, 2, 3.5, '#b0bfc0', { from: mid - 6, to: mid + 6, depth: .4 });
-  panel(parts, front, mid, floor + 5.2, 15, .33, '#a2b8bf', metal, { depth: 4 });
+  const mid = width / 2;
+  panel(parts, front, mid, floor + 3, 12, 6, '#132d31', glass, { inset: .12 });
+  for (const t of steps(6)) panel(parts, front, mid + 12 * t - 6, floor + 2.6, .12, 5.2, silver, metal, { depth: .32 });
+  panel(parts, front, mid, floor + 5.2, 15, .33, '#829b9d', metal, { depth: 4 });
 }
 
 function library(parts, ring, floor, height) {
-  const edges = faces(ring), granite = '#d0cdc4', trim = '#e5e0d4';
-  const eaves = floor + 18, outer = offset(ring, -.4);
-  envelope(parts, { ring }, flat(floor), flat(eaves), '#38494c', '#707774', glass);
-  // The plaza elevation is split into several almost collinear OSM edges.
+  const edges = faces(ring), granite = '#d0d0cb', trim = '#e6e5dc';
   const south = frontOf(edges, 180);
   const along = ([x, z]) => (x - south.a[0]) * south.tx + (z - south.a[1]) * south.tz;
   const facade = edges.filter(e => e.nz > .95 && Math.abs((e.a[0] - south.a[0]) * south.nx + (e.a[1] - south.a[1]) * south.nz) < 1);
   const runs = facade.flatMap(e => [along(e.a), along(e.b)]);
   const mid = (Math.min(...runs) + Math.max(...runs)) / 2;
-  const half = Math.max(...runs) - mid - .7;
-  const step = half / Math.max(1, Math.round(half / 3.15));
-  for (const e of edges) {
-    if (facade.includes(e)) {
-      const start = along(e.a) - mid, end = along(e.b) - mid;
-      for (let i = Math.ceil(start / step); i * step < end; i++) {
-        panel(parts, e, i * step - start, floor + 9, 1.38, 18, granite, stone, { depth: .56 });
-      }
-      continue;
+  const band = (lo, hi, out, color, roof = null) =>
+    envelope(parts, { ring: offset(ring, -out) }, flat(floor + lo), flat(floor + hi), color, roof, stone);
+  envelope(parts, { ring }, flat(floor), flat(floor + 18), '#37494c', '#707774', glass);
+  band(0, 1.25, .72, '#929694', granite);
+  band(1.25, 1.6, .62, trim);
+  band(5.6, 6.75, .5, granite);
+  band(6.35, 6.65, .83, trim, trim);
+  band(11.15, 12.15, .44, granite);
+  band(11.95, 12.25, .68, trim, trim);
+  band(16.65, 17.55, .56, granite);
+  band(17.5, 17.8, .78, trim);
+  band(17.8, 18.25, 1, trim, '#999d98');
+  envelope(parts, { ring: offset(ring, -.42), holes: [ring] }, flat(floor + 18.25), flat(floor + 19.25), granite, trim, stone);
+  envelope(parts, { ring: offset(ring, -.56), holes: [offset(ring, .12)] }, flat(floor + 19.25), flat(floor + 19.48), trim, trim, stone);
+
+  function pier(e, x, w, detailed) {
+    const slab = (y, width, h, depth, color) => panel(parts, e, x, floor + y, width, h, color, stone, { depth });
+    slab(3.6, w + .2, 4.1, .48, '#888d8a');
+    for (let i = 0; i < 7; i++) {
+      slab(1.89 + i * .58, w + .2, .53, i % 2 ? .65 : .62, i % 2 ? '#bfc1bc' : '#c7c8c2');
     }
+    slab(11.7, w, 10.6, .52, granite);
+    if (detailed) {
+      slab(11.7, w * .68, 9.8, .74, granite);
+      slab(6.98, w + .12, .54, .84, trim);
+      slab(16.57, w + .22, .52, .88, trim);
+    }
+  }
+  // Keep paired bays on either side of the entrance across the split plaza frontage.
+  const half = Math.max(...runs) - mid - .65;
+  for (const sign of [-1, 1]) {
+    for (const t of steps(6)) pier(south, mid + sign * (8 + (half - 8) * t), 1.36, true);
+  }
+  for (const e of edges) {
+    if (facade.includes(e)) continue;
     if (e.length < 2.8) {
       panel(parts, e, e.length / 2, floor + 9, e.length, 18, granite, stone, { depth: .55 });
       continue;
     }
-    grid(parts, e, floor, eaves, 3.15, 0, granite, { width: 1.38, from: .68, to: e.length - .68, depth: .56, finish: stone });
+    for (const t of steps(Math.max(1, Math.round((e.length - 1.3) / 3.4)))) {
+      pier(e, .65 + t * (e.length - 1.3), 1.3, e.nz > .5);
+    }
   }
-  for (let i = 0; i < 4; i++) {
-    const y = floor + i * 4.5;
-    envelope(parts, { ring: outer }, flat(y), flat(y + 1.35), i ? granite : '#9e9a90', null, stone);
-    envelope(parts, { ring: offset(ring, -.63) }, flat(y + 1.22), flat(y + 1.42), trim, null, stone);
-  }
-  envelope(parts, { ring: offset(ring, -.85) }, flat(eaves - .6), flat(eaves + .3), trim, '#aaa89f', stone);
-  envelope(parts, { ring: outer, holes: [ring] }, flat(eaves + .3), flat(eaves + 1.3), granite, trim, stone);
 
   const block = (y, w, h, depth, color, finish = stone, inset = 0) =>
     panel(parts, south, mid, floor + y, w, h, color, finish, { depth, inset });
@@ -104,24 +168,29 @@ function library(parts, ring, floor, height) {
     panel(parts, south, mid + x, floor + 8, 1, 14, trim, stone, { inset: 3, depth: .78 });
     panel(parts, south, mid + x, floor + 14.8, 1.45, .65, trim, stone, { inset: 3, depth: 1 });
   }
+  for (const t of steps(3)) block(.15 + .9 * t, 15 - t, .3, 6.4 - 2.4 * t, '#a5a7a2');
   block(5, 14, .65, 5, granite);
+  block(6.3, 15, 1, 3.6, trim);
+  block(11.7, 15, 1, 3.6, granite);
   block(15.6, 17, .8, 4.2, trim);
   block(18.7, 17, .85, 4, trim);
   block(21.4, 8, 5.8, 7, granite, stone, -4);
+  block(19.45, 8.6, .42, 7.6, trim, stone, -4.3);
+  for (const sign of [-1, 1]) {
+    panel(parts, south, mid + sign * 3.42, floor + 21.8, .6, 4.4, trim, stone, { inset: 3, depth: .25 });
+  }
   block(24.3, 8.7, .6, 7.7, trim, stone, -4.35);
   const at = (x, y, out) => [south.a[0] + south.tx * (mid + x) + south.nx * out, floor + y, south.a[1] + south.tz * (mid + x) + south.nz * out];
   parts.bar(at(0, 21.6, 3), at(0, 21.6, 3.22), 1.99, '#4d514c', { ...metal, sides: 32 });
-  parts.bar(at(0, 21.6, 3.22), at(0, 21.6, 3.26), 1.74, '#f4ebd4', { ...stone, sides: 32 });
+  parts.bar(at(0, 21.6, 3.22), at(0, 21.6, 3.26), 1.74, '#fffef7', { ...stone, sides: 32 });
   for (let i = 0; i < 12; i++) {
     const p = r => at(r * Math.sin(i * Math.PI / 6), 21.6 + r * Math.cos(i * Math.PI / 6), 3.3);
     parts.bar(p(1.35), p(1.6), .065, '#383b37', metal);
   }
   for (const [x, y] of [[-.77, 22.2], [1.11, 22.3]]) parts.bar(at(0, 21.6, 3.32), at(x, y, 3.32), .09, '#292f30', metal);
-  parts.add(turned([[3.35, 24.6], [3.15, 25.4], [2.6, 26.2], [1.6, 26.9], [.4, 27.35], [.24, 27.8], [.06, height]]), at(0, 0, -.5), '#526e68', metal);
+  parts.add(turned([[3.35, 24.6], [3.15, 25.4], [2.6, 26.2], [1.6, 26.9], [.4, 27.35], [.24, 27.8], [.06, height]]), at(0, 0, -.5), '#497b70', metal);
 }
 
-// Data: OSM w198561926 (13 storeys, 58.5 m) and r10757525 (four storeys, 30 m).
-// Visual estimates: blue-green glass with a 9 m crest, pale granite and a patinated dome.
 export function drawCityHall(parts, { rings, floor, top, spec }) {
   civicHall(parts, rings[0], floor, top, spec);
   library(parts, rings[1], floor, spec.library);

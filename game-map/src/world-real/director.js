@@ -1,4 +1,5 @@
 import { regionLight, sunLight } from '../lighting.js';
+import { subjectName } from '../mapped/subject-name.js';
 
 const strides = [3, 6, 10, 15, 21, 28, 37, 48, 62, 80, 105, 140, 190, 260];
 const across = [-.56, -.36, -.17, 0, .17, .36, .56], down = [-.30, -.14, .02];
@@ -74,21 +75,23 @@ function crosses([ex, , ez], [tx, , tz], [ax, az], [bx, bz]) {
 // Lookup uses the mission's recorded position even if its wall or kerb lies elsewhere.
 // The title distinguishes different missions with the same coordinates.
 export function arrivalSubjects(subjects, [x, z], records, focus) {
-  const title = focus?.title?.trim().replace(/ (버스)?정류장$/, '');
-  const own = records.find(item => item.name.trim() === title && (!focus.kind || item.kind === focus.kind))
-    ?? records.find(item => item.kind === focus?.kind) ?? records[0];
+  const title = subjectName(focus?.title);
+  const namedMission = title && title !== '미션 장소';
+  const own = records.find(item => subjectName(item.name) === title && (!focus?.kind || !item.kind || item.kind === focus.kind))
+    ?? (!namedMission && (records.find(item => item.kind === focus?.kind) ?? records[0]));
   let best, least = Infinity;
   for (const item of subjects) {
     const [px, pz] = item.origin ?? item.point, distance = Math.hypot(px - x, pz - z);
     if (distance >= item.reach) continue;
     const record = own && item.name === own.name && item.number === own.number;
-    const named = title && item.name?.trim() === title;
+    if (namedMission && subjectName(item.name) !== title) continue;
     const sameKind = item.kind && item.kind === focus?.kind;
-    const rank = distance - (record ? 100 : 0) - (named ? 100 : 0) - (sameKind ? 50 : 0);
+    if (focus?.kind === '버스정류장' && (!sameKind || own?.number && item.number !== own.number)) continue;
+    const rank = distance - (record ? 100 : 0) - (sameKind ? 50 : 0);
     if (rank < least) { best = item; least = rank; }
   }
   // A gate may have two views of the very same point.
-  return best ? subjects.filter(item => item.point === best.point) : [];
+  return best ? subjects.filter(item => item.point === best.point && item.name === best.name) : [];
 }
 
 function crossesStop([ex, , ez], [tx, , tz], { point: [x, z], toRoad: [dx, dz], roofed }) {

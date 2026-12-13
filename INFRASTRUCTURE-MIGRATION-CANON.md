@@ -25,6 +25,18 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 검사가 띄운 일회용 PostgreSQL은 검사가 어떻게 끝나도 남지 않는다. [PostgreSQL 시험](verification/check-postgres.py)의 `disposable_database`는 SIGINT·SIGTERM·SIGHUP(부모의 시간 제한이 보내는 신호 포함)을 정상 종료와 같은 정리 경로로 보낸다: 그 데이터 폴더의 서버를 `pg_ctl -D <폴더> stop`(fast, 안 되면 immediate)으로 끄고 꺼진 것을 확인한 뒤 폴더를 지운다. 꺼지지 않으면 폴더를 남기고 PID와 데이터 경로를 출력한 뒤 실패한다. SIGKILL은 정리가 돌지 않으므로 부모 검사기 [verify-tree.mjs](verification/verify-tree.mjs)가 자기 임시 폴더의 `lq-db-*/pg`를 같은 방법으로 끄고([정리 함수](verification/native-postgres.mjs)), 모두 꺼졌을 때만 폴더를 지운다. 남은 서버가 있으면 폴더를 두고 PID·경로를 출력하고 실패한다. 서버는 데이터 경로로만 끄고 이름·포트로 찾지 않는다. 2026-12-13 진단(C02)은 DB를 쥔 Python에 SIGTERM을 보내 PostgreSQL이 남는 것을 재현했다. 공유 메모리도 남기지 않는다. 이 맥의 SysV 공유 메모리 조각은 32개(`kern.sysv.shmmni`)까지이고, 2026-12-13 붙은 프로세스가 없는 조각 22개가 쌓여 커밋 훅의 initdb가 `shmget`으로 실패했다. PostgreSQL은 SIGKILL로 죽은 postmaster의 조각을 지우지 못한다(fast·immediate 종료와 데이터 폴더가 사라져 스스로 끝나는 경우는 지운다). 후보 제한 환경에서는 POSIX 공유 메모리가 막혀 initdb가 동적 공유 메모리를 SysV로 골라 서버 하나가 조각 2~3개를 썼다. 지금은 일회용 DB마다 `dynamic_shared_memory_type = mmap`(데이터 폴더 안 파일, 폴더와 함께 지워짐)을 써서 서버 하나가 조각 1개만 쓰고, 시작 전에 이 사용자의 조각 가운데 붙은 프로세스가 0이고 만든 프로세스가 끝난 것을 `ipcrm`으로 지운다(`remove_orphan_segments`, 제한 환경 안에서는 `ipcs`를 못 돌리므로 verify-tree.mjs가 검사 전에 같은 일을 한다). 실행 중인 서버의 조각은 프로세스가 붙어 있고 만든 프로세스가 살아 있어 건드리지 않는다. [종료 시험](verification/check_pg_termination.py)이 SIGTERM·SIGINT·시간 초과·SIGKILL, 서버 강제 종료 뒤 다음 시작의 조각 청소, 커밋 훅 시간 초과(`LQ_VERIFY_DB_TIMEOUT_MS`로 8초) 뒤 조각·서버가 남지 않는 것을 전체 시험마다 돌린다.
 
+### 커밋 훅의 DB 검사 시간
+
+커밋 훅의 DB 검사(`verify-tree.mjs`가 제한 환경에서 돌리는 [PostgreSQL 시험](verification/check-postgres.py))는 90초 제한 안에 끝나야 한다. 2026-12-13 그래픽 작업 6~9개가 함께 커밋하는 동안 이 제한에 하루 수십 번 걸렸다. 같은 맥에서 잰 원인은 질의마다 새로 띄운 psql 프로세스(질의 273개와 역할 검사 51개)였다. 부하 33에서 일반 실행의 검사 31초 가운데 29초였다. 제한 환경 initdb는 부하 37에서 10초였다. 제한 시간과 검사 항목은 그대로 두고 아래처럼 바꿨다.
+
+- 질의는 psql 한 프로세스로 보낸다(`PsqlSession`). 질의마다 따로 연결한 것과 같게, 오류가 나면 그 프로세스가 끝나 예외가 되고 다음 질의는 새 프로세스를 띄운다. 질의 뒤에는 `ROLLBACK`과 `DISCARD ALL`로 열린 트랜잭션·역할·설정을 지운다. 다른 질의와 동시에 돌아야 하는 질의만 따로 psql을 띄운다.
+- 실행 역할 검사(허용·금지 동작)는 역할마다 연결 하나로 보낸다. 금지 동작은 문장마다 표시를 넣고 그 사이의 오류가 `permission denied`인지 본다.
+- initdb는 PostgreSQL 빌드마다 한 번 해 둔 클러스터를 APFS 복제(`cp -c`)로 가져와 대신한다.
+- 같은 입력(후보의 마이그레이션·실행 권한 파일, 검사 파일, PostgreSQL 빌드)으로 모두 통과한 결과는 다시 쓴다. 2026-12-12~13 커밋 317개의 DB 입력은 4가지였다. 실패한 결과는 남기지 않는다.
+- 한 맥에서 DB 검사는 한 번에 하나만 돈다. 기다리는 시간은 90초 제한에 들어가지 않는다.
+
+결과·템플릿·잠금은 git 공통 폴더의 `locationquest-workflow-db/`에 둔다(`LQ_VERIFY_DB_CACHE`로 바꾼다). 제한 환경에서 같은 시점에 번갈아 잰 결과(2026-12-13, 맥 부하 평균 68~177): 바꾸기 전은 두 번 모두 240초 안에 끝나지 않았고, 바꾼 뒤는 39초와 25초였다. 부하 21에서는 74초가 8초가 됐다. 같은 입력의 두 번째 훅은 DB 검사를 하지 않는다. [종료 시험](verification/check_pg_termination.py)이 결과 재사용과 시간 초과 뒤 정리를 매번 본다.
+
 ### 로컬 PostgreSQL 판본
 
 운영 Neon은 PostgreSQL 18.7이다(2026-12-06 조정자 백업 기록). 로컬 시험의 일회용 DB와 `psql`·`pg_dump`도 같은 주 판본인 Homebrew `postgresql@18`(이 맥은 18.3)을 쓴다. [PostgreSQL 시험](verification/check-postgres.py)의 `PG_MAJOR`가 기본값 18을 정하고 `LOCATIONQUEST_PG_MAJOR`로 한 번의 실행만 바꾼다. 루비얀카 제한 환경도 같은 값을 쓴다([제한 환경](verification/native-postgres.mjs)). 이 맥의 `/opt/homebrew/bin/psql`은 16.13이라 시험 도구는 PATH 앞에 `postgresql@18`의 폴더를 둔다. 2026-12-06 전의 측정 기록에 적힌 PostgreSQL 16.13은 그때의 판본이다.

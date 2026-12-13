@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, cpSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isProjectDocument } from './document-authority.mjs';
 import { inspectTerrain, isTerrainArtifact } from './check-map-data.mjs';
-import { nativePostgresCommand, removeOrphanSegments, stopOwnedDatabases } from './native-postgres.mjs';
+import { holdMachineLock } from './machine-lock.mjs';
+import { nativePostgresCommand, postgresTool, postgresVersion, removeOrphanSegments, stopOwnedDatabases } from './native-postgres.mjs';
 
 const [root, phase, candidate] = process.argv.slice(2);
 if (!root || !['plan', 'feature', 'merge'].includes(phase) || !/^[a-f0-9]{40,64}$/.test(candidate ?? '')) {
@@ -20,6 +21,51 @@ function run(program, args, options = {}) {
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(result.stderr?.toString().trim() || result.stdout?.toString().trim() || `${program} 실행 실패 (${result.status})`);
   return result.stdout;
+}
+
+/**
+ * The database check's observations. They depend only on the candidate's migrations and runtime grants, the check's own files and
+ * the PostgreSQL build: a result that passed for the same inputs is used again (of 317 commits on 2026-12-12~13, 4 distinct database
+ * inputs). Otherwise the check runs, one at a time on this Mac: six to nine commits at once each ran initdb and the 90 s limit ran out
+ * (2026-12-13). [검사 DB 정리](../INFRASTRUCTURE-MIGRATION-CANON.md#검사-db-정리)
+ */
+async function databaseObservations(selected, paths, checks) {
+  const digest = createHash('sha256').update(postgresVersion() + '\0');
+  selected.forEach((entry, index) => {
+    if (paths[index].startsWith('db/migrations/') || paths[index] === 'db/runtime-grants.sql') digest.update(entry + '\0');
+  });
+  for (const name of ['check-postgres.py', 'check_runtime_roles.py', ...readdirSync(join(checks, 'fixtures')).sort().map(file => 'fixtures/' + file)]) {
+    digest.update(name + '\0').update(readFileSync(join(checks, name))).update('\0');
+  }
+  // LQ_VERIFY_DB_CACHE puts the results, the template and the lock elsewhere (check_pg_termination.py uses its own folder).
+  const cache = process.env.LQ_VERIFY_DB_CACHE ||
+    join(run('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']).toString().trim(), 'locationquest-workflow-db');
+  const saved = join(cache, digest.digest('hex') + '.json');
+  if (existsSync(saved)) return JSON.parse(readFileSync(saved, 'utf8'));
+  mkdirSync(cache, { recursive: true });
+  await holdMachineLock(join(cache, 'running'), 15 * 60_000, '다른 커밋의 DB 검사');
+  try {
+    // Another commit with the same inputs may have finished while this one waited.
+    if (existsSync(saved)) return JSON.parse(readFileSync(saved, 'utf8'));
+    // The sandbox cannot list shared memory: segments a killed server left are removed here, before its initdb needs one.
+    removeOrphanSegments();
+    // An initdb'd cluster for this PostgreSQL build, made once and cloned (APFS copy-on-write) for each check.
+    const template = join(cache, 'template-' + createHash('sha256').update(postgresVersion()).digest('hex').slice(0, 16));
+    if (!existsSync(template)) {
+      const making = mkdtempSync(join(cache, 'making-'));
+      run(postgresTool('initdb'), ['-D', join(making, 'pg'), '-A', 'trust', '--no-locale', '-E', 'UTF8']);
+      try { renameSync(join(making, 'pg'), template); } catch (error) { if (!existsSync(template)) throw error; }
+      rmSync(making, { recursive: true, force: true });
+    }
+    run('/bin/cp', ['-cRp', template, join(scratch, 'template-pg')]);
+    const native = nativePostgresCommand(scratch);
+    const result = JSON.parse(run(native.program, [...native.args, join(checks, 'check-postgres.py')],
+      { cwd: scratch, env: native.env, timeout: Number(process.env.LQ_VERIFY_DB_TIMEOUT_MS ?? 90_000) }));
+    if (Object.values(result).length && Object.values(result).every(value => value === true)) writeFileSync(saved, JSON.stringify(result));
+    return result;
+  } finally {
+    rmSync(join(cache, 'running'), { recursive: true, force: true });
+  }
 }
 
 if (process.platform !== 'darwin') throw new Error('ADR-001 · 맥미니 macOS에서 후보를 검사하세요.');
@@ -55,12 +101,7 @@ try {
       console.error('지도 인계 검사 · ' + error.message);
       observations['MAP-SCENE-DATA'] = false;
     }
-    // The sandbox cannot list shared memory: segments a killed server left are removed here, before its initdb needs one.
-    removeOrphanSegments();
-    const native = nativePostgresCommand(scratch);
-    const result = run(native.program, [...native.args, join(checks, 'check-postgres.py')],
-      { cwd: scratch, env: native.env, timeout: Number(process.env.LQ_VERIFY_DB_TIMEOUT_MS ?? 90_000) });
-    Object.assign(observations, JSON.parse(result));
+    Object.assign(observations, await databaseObservations(selected, paths, checks));
   }
   const inputPath = join(scratch, 'observations.json');
   writeFileSync(inputPath, JSON.stringify(observations), { mode: 0o600 });
