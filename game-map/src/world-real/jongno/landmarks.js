@@ -1,7 +1,7 @@
 // 정본: [종로·광화문 랜드마크](../../../../design/JONGNO-LANDMARKS-CANON.md)
 import outlines from './outlines.json' with { type: 'json' };
 import { assembleJongnoBuildings, buildingPlans, jongnoBuildingKind } from './buildings.js';
-import { fountainFloor, haechi, instruments, sejong, spring, turtleShip, woldae, yiSunsin } from './plaza.js';
+import { fountainFloor, haechi, palaceWall, instruments, sejong, spring, turtleShip, woldae, yiSunsin } from './plaza.js';
 
 // 종로·광화문's own models: the named buildings and the fixtures of 광화문광장. They stand where OpenStreetMap puts them
 // (outlines.json, extract 2026-12-11) and need no rows in the city's landmark list. Display sizes: JONGNO-LANDMARKS-CANON.
@@ -50,11 +50,18 @@ export function jongnoPlans(data, ground, local) {
     if (fixture.thing === '월대') at = [(a[0] + b[0]) / 2 - south[0] * 24.35, (a[1] + b[1]) / 2 - south[1] * 24.35];
     return [{ kind: jongnoFixtureKind, name: fixture.name, thing: fixture.thing, point: at, floor: ground(...at), axis: ring ? undefined : south, ring, draw: fixture.draw }];
   });
+  // 경복궁's walls either side of 광화문 (OSM city_wall ways within 300 m of the gate) are white plaster on a stone foot under tiles.
+  const gate = local(...outlines.w170199440.ring[0]), walls = data.street.fences.filter(({ role, path }) => role === 'city_wall' && path.some(([x, z]) => Math.hypot(x - gate[0], z - gate[1]) < 300));
+  if (walls.length && holds(...gate)) {
+    const floor = ground(...gate);
+    own.push({ kind: jongnoFixtureKind, name: '경복궁 궁장', thing: '궁장', point: gate, floor, paths: walls.map(({ path }) => path.map(([x, z]) => [x - gate[0], ground(x, z) - floor, z - gate[1]])), draw: palaceWall });
+  }
   return [...own, ...buildingPlans(local, ground, data.structures.buildings, holds)];
 }
 
 export function drawJongnoFixture(parts, plan) {
-  if (plan.ring) plan.draw(parts, plan.ring);
+  if (plan.paths) plan.draw(parts, plan.paths);
+  else if (plan.ring) plan.draw(parts, plan.ring);
   else plan.draw(parts);
 }
 
@@ -68,6 +75,7 @@ export { assembleJongnoBuildings };
 const framing = {
   해치: { small: true, reach: 14, ideal: 7, wide: 16, target: [0, 1.6, 0], shown: [[0, 2.6, .9], [-.8, .4, 0], [.8, .4, 0]], away: [5, 7, 9], up: [1.2, 1.8, 2.6] },
   월대: { reach: 70, ideal: 55, wide: 90, target: [0, 3, 0], shown: [[0, 1, 26], [-15, 1, 0], [15, 1, 0]], away: [45, 55, 70], up: [4, 7, 12] },
+  궁장: { reach: 40, ideal: 30, wide: 60, target: [0, 3, 0], shown: [[0, 5, 0], [-20, 2, 0], [20, 2, 0]], away: [30, 40, 55], up: [1.6, 3, 6] },
   분수: { reach: 50, ideal: 30, wide: 60, target: [0, 6, 0], shown: [[0, 16, 0], [-9, 0, 0], [9, 0, 0]], away: [24, 30, 38], up: [3, 5, 8] },
   과학기구: { small: true, reach: 20, ideal: 11, wide: 22, target: [0, 1.4, 0], shown: [[0, 2.6, 0], [-5.2, .5, 0], [5.2, .5, 0]], away: [8, 11, 14], up: [1.6, 2.4, 3.4] },
   거북선: { small: true, reach: 16, ideal: 9, wide: 18, target: [0, 1.2, 0], shown: [[0, 1.9, 2.8], [-1.3, .4, 0], [1.3, .4, -2.6]], away: [6, 9, 12], up: [1.4, 2.2, 3.2] },

@@ -546,6 +546,32 @@ def stop_database(data, env):
     return subprocess.run([*control, "status"], env=env, capture_output=True, timeout=10).returncode in (3, 4)
 
 
+def remove_orphan_segments():
+    """Removes this user's SysV shared memory segments that nothing is attached to and whose creator has ended: what a PostgreSQL
+    killed with SIGKILL leaves behind. This Mac allows 32 segments (kern.sysv.shmmni); on 2026-12-13 22 such segments made initdb
+    fail with shmget. A running server's segments have its processes attached, and their creator is alive. Inside the candidate
+    sandbox ipcs cannot run; verify-tree.mjs removes them there before the check. Returns how many it removed."""
+    try:
+        listed = subprocess.run(["ipcs", "-m", "-o", "-p"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    removed, user = 0, os.environ.get("USER") or __import__("pwd").getpwuid(os.getuid()).pw_name
+    for line in listed.splitlines():
+        fields = line.split()
+        if len(fields) != 9 or fields[0] != "m" or fields[4] != user or fields[6] != "0":
+            continue
+        try:
+            os.kill(int(fields[7]), 0)
+            continue  # the creator still runs
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            continue
+        if subprocess.run(["ipcrm", "-m", fields[1]], capture_output=True, timeout=10).returncode == 0:
+            removed += 1
+    return removed
+
+
 @contextmanager
 def disposable_database(trace_sql=False, trace_locks=False, major=PG_MAJOR):
     env = with_postgres(ENV, major)
@@ -562,8 +588,13 @@ def disposable_database(trace_sql=False, trace_locks=False, major=PG_MAJOR):
     try:
         if linked:
             socket.symlink_to(root, target_is_directory=True)
+        remove_orphan_segments()
         subprocess.run(["initdb", "-D", str(data), "-A", "trust", "--no-locale", "-E", "UTF8"],
                        env=env, check=True, capture_output=True, timeout=30)
+        with (data / "postgresql.conf").open("a") as config:
+            # Dynamic shared memory in files of the data folder, removed with it. In the candidate sandbox initdb picks SysV segments
+            # (POSIX shared memory is not allowed there), and those outlive a killed server.
+            config.write("\ndynamic_shared_memory_type = mmap\n")
         if trace_sql or trace_locks:
             with (data / "postgresql.conf").open("a") as config:
                 config.write("\nlog_line_prefix = '[%a] '\n")

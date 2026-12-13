@@ -196,3 +196,20 @@ export function turtleShip(parts) {
   parts.ball([.36, .42, .5], [0, 1.4, 2.55], '#6a4b33', { rough: .7 });
   for (let oar = 0; oar < 8; oar++) for (const side of [-1, 1]) parts.bar([side * .8, .95, -1.6 + oar * .45], [side * 1.25, .5, -1.6 + oar * .45], .025, wood, { sides: 5, rough: .8 });
 }
+
+/** 경복궁's wall either side of 광화문: a granite foot, white lime plaster and a tiled coping with a pale ridge, over the
+ * recorded wall line. Heights 1.3 / 4.3 / 5.1 m are 표현값 from photographs (Huntsmanleader CC0). Each path point is [x, ground, z]. */
+export function palaceWall(parts, paths) {
+  for (const path of paths) for (let i = 1; i < path.length; i++) {
+    const [ax, ay, az] = path[i - 1], [bx, by, bz] = path[i], length = Math.hypot(bx - ax, bz - az);
+    if (length < .3) continue;
+    const turn = [0, -Math.atan2(bz - az, bx - ax), 0], x = (ax + bx) / 2, z = (az + bz) / 2, y = Math.min(ay, by);
+    parts.box([length + .1, 1.6, 1.95], [x, y + .5, z], '#a39d92', { turn, soft: .04, rough: .9 });
+    parts.box([length + .02, 3.0, 1.8], [x, y + 2.8, z], '#ece8df', { turn, soft: .03, rough: .95 });
+    parts.box([length + .3, .18, 2.5], [x, y + 4.38, z], '#46494b', { turn, soft: .05, rough: .85 });
+    const ux = (bx - ax) / length * .05, uz = (bz - az) / length * .05, nx = -(bz - az) / length * 1.3, nz = (bx - ax) / length * 1.3;
+    const A = [ax - ux, y + 4.98, az - uz], B = [bx + ux, y + 4.98, bz + uz], eave = side => [[ax - ux + nx * side, y + 4.42, az - uz + nz * side], [bx + ux + nx * side, y + 4.42, bz + uz + nz * side]];
+    for (const side of [-1, 1]) { const [C, D] = eave(side); parts.flat([...A, ...B, ...D, ...A, ...D, ...C], '#3d4144', { rough: .85 }); }
+    parts.box([length + .1, .22, .3], [x, y + 5.0, z], '#d9d4c8', { turn, soft: .04, rough: .9 });
+  }
+}
