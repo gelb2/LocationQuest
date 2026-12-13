@@ -55,8 +55,8 @@ const rad = degrees => degrees * Math.PI / 180;
 const hide = '.bar,.trail-panel,.tools,.modes,.stage-title,.stage-note,.real-marker,.render-measure,.overlay,.landmark-marker,[data-landmark]{display:none!important} main{display:block!important} .stage{position:fixed!important;inset:0!important;height:auto!important;min-height:0!important}';
 
 /** Six cameras around a building: [name, bearing from north, distance, eye height, aim height]. `front` is the bearing the front faces;
- *  `near` and `doorAway` override the near distance and the door camera's distance. */
-function cameras({ height, front, reach = 20, door = 3, near: nearest, doorAway }) {
+ *  `near` and `doorAway` override the near distance and the door camera's distance. `doorBearing` frames an off-centre entrance. */
+function cameras({ height, front, reach = 20, door = 3, near: nearest, doorAway, doorBearing = front + 8 }) {
   const near = nearest ?? Math.max(24, reach + height * .9);
   return [
     ['정면 근접', front, near, 1.6, height * .42],
@@ -64,7 +64,7 @@ function cameras({ height, front, reach = 20, door = 3, near: nearest, doorAway 
     ['왼쪽 모서리', front - 42, near * 1.15, 1.6, height * .4],
     ['오른쪽 모서리', front + 42, near * 1.15, 1.6, height * .4],
     ['높은 사선', front + 20, near * 1.7, height + 22, height * .3],
-    ['출입구', front + 8, doorAway ?? Math.max(9, reach * .35 + 6), 1.6, door],
+    ['출입구', doorBearing, doorAway ?? Math.max(9, reach * .35 + 6), 1.6, door],
   ];
 }
 
@@ -138,10 +138,10 @@ try {
       const file = photos && join(photos, photo.file);
       if (!file || !existsSync(file)) { failures.push(`${item.id} 사진 없음 ${photo.file}`); continue; }
       const row = [];
-      for (const [name, scale] of [['같은 화각 근접', 1], ['같은 방향 중거리', 2.2]]) {
+      for (const [name, distance] of [['같은 화각 근접', photo.away], ['같은 방향 중거리', photo.middleAway ?? photo.away * 2.2]]) {
         row.push(await tag(file, `${item.name} · 실물 ${photo.credit ?? photo.file}`));
         for (const [index, { page, at }] of pages.entries())
-          row.push(await frame(await shoot(page, at, [name, photo.bearing, photo.away * scale, photo.eye ?? 1.6, photo.aim ?? item.height * .4], { fov: photo.fov, clear: photo.clear ?? item.clear ?? Math.max(8, item.reach ?? 20) }), `${item.name} · ${name} · ${LIGHTS[index][1]}`, item, failures));
+          row.push(await frame(await shoot(page, at, [name, photo.bearing, distance, photo.eye ?? 1.6, photo.aim ?? item.height * .4], { fov: photo.fov, clear: photo.clear ?? item.clear ?? Math.max(8, item.reach ?? 20) }), `${item.name} · ${name} · ${LIGHTS[index][1]}`, item, failures));
       }
       await sheet(row, 4, join(out, `${item.id}-photo-${n}.jpg`));
       made.push(`${item.id}-photo-${n}.jpg`);

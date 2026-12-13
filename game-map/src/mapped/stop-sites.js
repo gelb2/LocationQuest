@@ -18,9 +18,9 @@ export const inStop = stops => point => stops.some(stop => {
 });
 
 /** Where each bus stop stands: the point on the kerb before it, the way to the road and whether the footway has room for a shelter. */
-export function stopSites({ manifest, street, structures, mobility, vegetation, surface }, dense = false) {
+export function stopSites({ manifest, street, structures, mobility, vegetation, surface, edge }, dense = false) {
   // No stop stands over a brook.
-  const built = areaIndex([...structures.buildings, ...surface?.water ?? []]);
+  const built = areaIndex([...structures.buildings, ...(dense ? edge?.buildings ?? [] : []), ...surface?.water ?? []]);
   const road = areaIndex([...street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...mobility.roads.filter(item => !item.recorded && !roadIsFootpath(item))]);
   const footway = areaIndex(street.roadSurfaces.filter(shape => shape.role === 'sidewalk'));
   const until = (hit, [x, z], [dx, dz], most, from = 0) => {
@@ -47,6 +47,11 @@ export function stopSites({ manifest, street, structures, mobility, vegetation, 
   const standing = [...street.lamps, ...street.signals.filter(({ role }) => !role || role === 'utility_pole'), ...vegetation.trees].map(item => item.point);
   // Nor does one hide the name of a photographed bridge.
   if (surface) for (const { run: { a, along, out } } of bridgeSites({ manifest, mobility, surface, street })) for (const off of [0, 2, 4, 6, 8]) standing.push([0, 1].map(axis => a[axis] - along[axis] * 1.1 + out[axis] * off));
+  const placed = [];
+  const overlaps = (other, point) => {
+    const [a, b] = within(other, point);
+    return Math.abs(b + 1) < 1.6 && (other.roofed ? a > -4 && a < 3 : Math.abs(a) < 1);
+  };
   return stops.map(({ id, name, number, point, toRoad, mission }) => {
     let way = toRoad ?? nearest(road, point).way, at = point;
     if (road(...at)) {
@@ -74,6 +79,7 @@ export function stopSites({ manifest, street, structures, mobility, vegetation, 
     // with a clear sightline along it, keeping the record as the lookup position.
     if (dense && mission) {
       let best = Infinity, site;
+      const neighbours = placed.filter(other => Math.hypot(...within(other, origin)) < 18);
       for (let radius = 0; radius <= 60 && radius < best; radius += 1) {
         for (const [sx, sz] of radius ? ring : [[0, 0]]) {
           const px = origin[0] + sx * radius, pz = origin[1] + sz * radius;
@@ -81,8 +87,19 @@ export function stopSites({ manifest, street, structures, mobility, vegetation, 
           for (const dir of [way, ...ring]) {
             const [dx, dz] = dir, free = (a, b) => !built(px + dz * a + dx * b, pz - dx * a + dz * b);
             // Leave room for shop awnings that project beyond the building footprint.
+            // The plate is wider than its post. An awning on a perpendicular
+            // shop wall can reach either face even when the kerb itself is clear.
             if (![0, -1, 1].every(a => free(a, -.9) && free(a, -2.6))) continue;
-            if (![-1, 1].some(side => [2, 4, 6].every(a => free(side * a, a * .25) && free(side * a, a * .25 - 2.2)))) continue;
+            if (![-2.2, 2.2].every(a => free(a, -1.6) && free(a, -.88) && free(a, 0))) continue;
+            if (neighbours.some(other => {
+              const [a, b] = within(other, [px - dx * .88, pz - dz * .88]);
+              return Math.abs(b + 1) < 2 && (other.roofed ? a > -4.5 && a < 3 : Math.abs(a) < 1.6);
+            })) continue;
+            if (![-1, 1].some(side => [2, 3, 4, 5, 6].every(a => {
+              if (!free(side * a, 0) || !free(side * a, -.88) || !free(side * a, -2.1)) return false;
+              const b = a * .07 - .88;
+              return !neighbours.some(other => overlaps(other, [px + dz * side * a + dx * b, pz - dx * side * a + dz * b]));
+            }))) continue;
             const cost = radius + (road(px - dx * .8, pz - dz * .8) ? 4 : 0) + (road(px + dx, pz + dz) ? 0 : 3) + 2 * (1 - dx * way[0] - dz * way[1]);
             if (cost < best) { best = cost; site = { point: [px, pz], way: dir }; }
           }
@@ -91,19 +108,15 @@ export function stopSites({ manifest, street, structures, mobility, vegetation, 
       if (site) { origin = site.point; way = site.way; }
     }
     // A shelter moves its sign 3.05 m to the left. Check the open end as well as the seats.
-    const clearEnd = () => [-3.05, -4, -5, -7, -9].every(along => {
+    const clearEnd = () => [-3.05, -4, -5, -7, -9, -10.5].every(along => {
       const x = origin[0] + way[1] * along, z = origin[1] - way[0] * along;
-      return !built(x, z) && !built(x - 1.4 * way[0], z - 1.4 * way[1]);
+      return [-.65, 0, 1.4, 2.6].every(d => !built(x - d * way[0], z - d * way[1]))
+        && !placed.some(other => overlaps(other, [x - .88 * way[0], z - .88 * way[1]]));
     });
     const space = room(origin) > 2.3;
     const roofed = space && (!dense || !mission || clearEnd());
-    // Where a wall closes the shelter end, read the pole from the opposite side.
-    const openSide = space && !roofed ? 1 : undefined;
-    if (openSide) {
-      // Keep the plate beyond the projecting shop trim, still on the same pavement.
-      const [x, z] = [origin[0] + way[1] * 2, origin[1] - way[0] * 2];
-      if (footway(x, z) && !walled(x, z) && !built(x, z) && !built(x - way[0], z - way[1])) origin = [x, z];
-    }
-    return { id, name, number, ...(dense && mission && { origin: point, openSide }), point: origin, toRoad: way, roofed, paved: Boolean(footway(origin[0] - way[0] * 1.2, origin[1] - way[1] * 1.2)), seed: hashId(id) };
+    // A bare pole stays at the tested point and can be read from either end.
+    if (dense) placed.push({ point: origin, toRoad: way, roofed });
+    return { id, name, number, ...(dense && mission && { origin: point }), point: origin, toRoad: way, roofed, paved: Boolean(footway(origin[0] - way[0] * 1.2, origin[1] - way[1] * 1.2)), seed: hashId(id) };
   });
 }

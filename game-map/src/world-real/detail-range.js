@@ -60,7 +60,7 @@ export function* squareSteps(mesh) {
 export const cutIntoSquares = mesh => drain(squareSteps(mesh));
 
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
-export function makeDetailRange(world) {
+export function makeDetailRange(world, { carRadius = 0 } = {}) {
   const reach = 320, step = 14, squares = [], crowds = [];
   /** Takes in the small parts under `root`, a step at a time. Parts built after the first frame join the same way. */
   function* addSteps(root) {
@@ -100,9 +100,9 @@ export function makeDetailRange(world) {
   }
 
   /** Whether a post stands between the eye and what it looks at. */
-  function blocks(x, z) {
+  function blocks(x, z, radius = 0) {
     const [ex, ez, ax, az, length] = sight, ahead = (x - ex) * ax + (z - ez) * az;
-    return ahead > -2 && ahead < length && Math.abs((x - ex) * az - (z - ez) * ax) < 1 + Math.max(0, ahead) * .5;
+    return ahead > -2 && ahead < length + radius && Math.abs((x - ex) * az - (z - ez) * ax) < 1 + Math.max(0, ahead) * .5;
   }
 
   function fill({ mesh, matrices, colors, total }, all) {
@@ -112,7 +112,7 @@ export function makeDetailRange(world) {
     for (let i = 0; i < total && !(all && to < 200); i++) {
       const away = Math.hypot(matrices[i * 16 + 12] - eye.x, matrices[i * 16 + 14] - eye.z);
       // From above the distance is counted from where the camera looks.
-      if (all ? away >= reach : away < from || away >= (to > 1000 ? to : Math.min(to, reach)) || (sight && posts.has(mesh.name) && blocks(matrices[i * 16 + 12], matrices[i * 16 + 14]))) continue;
+      if (all ? away >= reach : away < from || away >= (to > 1000 ? to : Math.min(to, reach)) || (sight && posts.has(mesh.name) && blocks(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh.name === 'Car paint' ? carRadius : 0))) continue;
       mesh.instanceMatrix.array.set(matrices.subarray(i * 16, i * 16 + 16), count * 16);
       if (colors) mesh.instanceColor.array.set(colors.subarray(i * 3, i * 3 + 3), count * 3);
       count++;

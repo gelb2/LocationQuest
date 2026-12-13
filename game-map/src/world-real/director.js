@@ -13,14 +13,14 @@ function look({ topAt, leafAt, ground }, [x, y, z], [dx, dy, dz]) {
   return { reach: strides.at(-1) * 1.4, sky: true };
 }
 
-function clear({ topAt, leafAt }, from, to) {
+function clear({ topAt, leafAt }, from, to, leafFloor = 0) {
   let leaves = 0;
   for (let part = .06; part < .97; part += .045) {
     const [x, y, z] = from.map((value, axis) => value + (to[axis] - value) * part);
     if (y < topAt(x, z)) return 0;
     if (y < leafAt(x, z)) leaves++;
   }
-  return Math.max(0, 1 - leaves * .4);
+  return Math.max(leafFloor, 1 - leaves * .4);
 }
 
 /** Picks where to stand to show a place: in plain sight, with room in front, depth behind and as low as the surroundings allow. */
@@ -91,6 +91,16 @@ export function arrivalSubjects(subjects, [x, z], records, focus) {
   return best ? subjects.filter(item => item.point === best.point) : [];
 }
 
+function crossesStop([ex, , ez], [tx, , tz], { point: [x, z], toRoad: [dx, dz], roofed }) {
+  for (let t = 0; t < 1; t += .04) {
+    const u = ex + (tx - ex) * t - x, v = ez + (tz - ez) * t - z;
+    const a = u * dz - v * dx, b = u * dx + v * dz;
+    if (roofed && Math.abs(a) < 2.45 && b > -2.45 && b < -.2) return true;
+    if (Math.abs(a + (roofed ? 3.05 : 0)) < .4 && Math.abs(b + .88) < .7) return true;
+  }
+  return false;
+}
+
 /** Stands before a subject as a person would, with the street running on behind it. Its places are given along its front, out of it and up.
  * `least`, `ideal` and `wide` are the angles off its axis, `small` ones stand among walls, `sun` is how much further round to the side the sun stands than in a wide view. */
 export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) {
@@ -118,7 +128,8 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
       let score = subject.line === undefined ? 0 : Math.abs(subject.target[0] + along - subject.line) * -.16;
       for (const part of shown) {
         if (subject.low && !inSight(eye, part)) continue;
-        const visible = clear(stage, eye, part);
+        // Near trees are cleared on arrival. Prefer open sky, but a wall is permanent.
+        const visible = clear(stage, eye, part, subject.sign ? .1 : 0);
         score += 6.6 / shown.length * visible;
         if ((subject.frontage || subject.sign) && (!visible || !inSight(eye, part))) score -= 25;
       }
@@ -139,8 +150,24 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
       // Nor should a wall run across the picture.
       for (const path of stage.walls ?? []) if (path.some((b, index) => index && crosses(eye, target, path[index - 1], b))) score -= 3;
       score -= Math.abs(off - ideal) * .03 + Math.abs(up / subject.up[1] - 1) * .7 + (away / subject.away[0] - 1) * .9;
-      if (subject.frontage || subject.sign) score -= off * .08;
-      if (subject.sign) score -= Math.abs(off - ideal) * .28 + (away - 6) * 2;
+      if (subject.frontage) score -= off * .08;
+      if (subject.frontage && subject.recess) {
+        for (const part of [0, .15, .35]) for (const side of [-1, 1]) {
+          const px = eye[0] + (target[0] - eye[0]) * part + side * dz * 2;
+          const pz = eye[2] + (target[2] - eye[2]) * part - side * dx * 2;
+          if (stage.topAt(px, pz) > eye[1]) score -= 8;
+        }
+      }
+      if (subject.sign) {
+        if (subject.obstacles?.some(other => crossesStop(eye, target, other))) score -= 200;
+        score -= Math.abs(off - ideal) * .22 + (away - subject.away[0]) * 2;
+        // Leave space for shop awnings and blade signs beyond the building footprint.
+        for (const t of [0, .2, .4, .6, .8, 1]) for (const side of [-1, 1]) {
+          const px = eye[0] + (target[0] - eye[0]) * t + side * dx * 1.6;
+          const pz = eye[2] + (target[2] - eye[2]) * t + side * dz * 1.6;
+          if (stage.topAt(px, pz) > eye[1]) score -= 3;
+        }
+      }
       if (score < most - 2.4) continue;
       const yaw = Math.atan2(target[0] - eye[0], target[2] - eye[2]);
       for (const u of [-.42, -.2, 0, .2, .42]) {

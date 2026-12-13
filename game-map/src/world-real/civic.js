@@ -51,14 +51,14 @@ export function civicPlans(data, ground, dense = false, models = []) {
   const built = areaIndex(buildings), street = areaIndex(data.street.roadSurfaces);
   // These missions use a custom building shell. Attach the entrance to that shell, never to a neighbour.
   const entrances = {
-    소월아트홀: '공연장', 삼일로창고극장: '공연장', 충무아트센터: '공연장',
+    드라마센터: '공연장', 소월아트홀: '공연장', 삼일로창고극장: '공연장', 충무아트센터: '공연장',
     서울풍물시장: '명소', 전태일기념관: '박물관', 청계천박물관: '박물관',
   };
   const taken = [];
   return shotsIn(data.manifest).flatMap(({ point: origin, kind, name }) => {
     const [x, z] = origin;
     const model = kind === '서울공공건물' && models.find(plan => plan.name === name && plan.shells);
-    if (model) {
+    if (kind === '서울공공건물') {
       kind = entrances[name];
       if (name === '서울풍물시장') name += ' 전통문화체험관';
     }
@@ -83,17 +83,25 @@ export function civicPlans(data, ground, dense = false, models = []) {
         if (dense) {
           // Count blocked sightlines on both sides of the name, including concave corners.
           let blockedRays = 0;
+          // Local +x on the front points opposite to the wall's tangent.
+          const sign = style === 'recess' && recessFace(width, kinds[kind]);
           for (const side of [-1, 0, 1]) {
             if (steps.some(out => {
-              const [ax, , az] = wall.at(middle + side * Math.min(width * .34, 3), 0, out);
+              const [ax, , az] = wall.at(middle - (sign ? sign.x + side * sign.span / 2 : side * Math.min(width * .34, 3)), 0, out);
               return built(ax, az);
             })) blockedRays++;
           }
           const [fx, fz] = before(1), facing = model ? (fx - px) * model.axis[0] + (fz - pz) * model.axis[1] : 0;
           const distance = Math.hypot(px - x, pz - z);
           const [ex, ez] = before(16);
-          const outside = Math.max(Math.abs(ex), Math.abs(ez)) > data.manifest.bounds[2];
-          const cost = blockedRays * 18 + blocked * 5 + (outside ? 45 : 0) - own - facing * 12 - (open ? 6 : 0) - Math.min(width, 12);
+          const outside = Math.max(Math.abs(px), Math.abs(pz), Math.abs(ex), Math.abs(ez)) > data.manifest.bounds[2];
+          // A facing doorway on the opposite wall projects into the same alley.
+          const crowded = sign && taken.some(other => {
+            const [tx, , tz] = other.wall.at(other.middle, 0, 2);
+            const [a, b] = wall.project(tx, tz);
+            return b > 0 && b < 15 && Math.abs(a - middle + sign.x) < other.width / 2 + 2;
+          });
+          const cost = (crowded ? 45 : 0) + blockedRays * 18 + blocked * 5 + (outside ? 90 : 0) - own - facing * 12 - (open ? 6 : 0) - Math.min(width, 12);
           return { ...found, width, middle, distance, away: distance + cost };
         }
         return { ...found, width, middle, away: Math.hypot(px - x, pz - z) + blocked * 5 + (yard ? (open ? 40 : 0) - 16 : open ? 0 : 12) - own };
@@ -226,7 +234,9 @@ function ramp(parts, x, way, length, z, rise) {
 }
 
 /** The wall around the door, its joints and its windows. `door` is the part of the ground floor left open: from, to and its top. */
-function facade(parts, glassy, { width, height, floors, look }, door, windows = 'punched') {
+function facade(parts, glassy, plan, door, windows = 'punched') {
+  const { width, height, floors, look } = plan;
+  const letters = plan.origin && look.style === 'library' && nameSign(plan);
   const half = width / 2, { wall, tones } = look, storeys = Math.max(1, Math.min(floors, Math.round((height - .6) / 2.9))), storey = (height - .6) / storeys;
   const open = (from, to, low) => to > door[0] && from < door[1] && low < door[2];
   parts.box([width + .1, height + .55, .12], [0, (height + .55) / 2, .08], '#56544e', { rough: .9 });
@@ -249,6 +259,8 @@ function facade(parts, glassy, { width, height, floors, look }, door, windows = 
   }
   parts.box([width + .3, .12, .5], [0, height + .6, .12], pale, painted);
   const pane = (x, y, wide, tall, lit) => {
+    // Reserve the brickwork behind the name, including the projecting sill.
+    if (letters && Math.abs(x) < (wide + letters.size[0]) / 2 + .2 && Math.abs(y - letters.at[1]) < (tall + letters.size[1]) / 2 + .2) return;
     if (open(x - wide / 2, x + wide / 2, y - tall / 2)) return;
     parts.box([wide + .14, tall + .14, .10], [x, y, .23], steel, painted).box([wide, tall, .02], [x, y, .285], '#51656f', { rough: .08, metal: .85, glow: lit ? -.6 : 0 });
     for (let at = 1, count = Math.max(1, Math.round(wide / 1.3)); at < count; at++) parts.box([.05, tall, .05], [x - wide / 2 + wide * at / count, y, .30], steel, painted);
@@ -295,16 +307,21 @@ function pole(parts, x, z, top) {
 }
 
 // Each style returns its solid parts, its glass, the lettering it carries and where its flag flies. x runs along the wall, z out of it.
+function recessFace(width, look) {
+  const span = Math.min(width - 1, look.span);
+  return { span, x: look.side * (width / 2 - span / 2 - .3) };
+}
+
 // Share the exact sign plane between the mesh and the camera. In particular the
 // library letters must clear the projecting canopy and its supporting rods.
 function nameSign({ width, height, look, origin, name }) {
   switch (look.style) {
     case 'recess': {
-      const span = Math.min(width - 1, look.span), x = look.side * (width / 2 - span / 2 - .3);
+      const { span, x } = recessFace(width, look);
       return { at: [x, 3.7 + Math.min(height - 3.6, 3.2) / 2, 2.56], size: [span - 1.2, origin && name.includes('(') ? 1.4 : .7], print: 'letters' };
     }
     case 'library':
-      return { at: [0, Math.min(height - .7, origin ? 5.7 : 4.7), .225], size: [Math.min(width - 1, 10), .95], print: 'letters' };
+      return { at: [0, Math.min(height - .7, origin ? 5.7 : 4.7), .225], size: [Math.min(width - 1, 10), origin ? 1.25 : .95], print: 'letters' };
     case 'portico':
       return { at: [0, height > 12 ? 7.2 : 4.5, 4.46], size: [8.4, .56], print: 'letters' };
     case 'house':
@@ -461,7 +478,7 @@ const styles = {
 
   /** A centre whose upper floor reaches out over the glass of the ground floor, with the name on its edge. There is no canopy. */
   recess(plan, time) {
-    const parts = new Parts(), glassy = [], { width, height, look } = plan, half = width / 2, deep = 2.2, low = 3.6, span = Math.min(width - 1, look.span), tall = Math.min(height - low, 3.2), x = look.side * (half - span / 2 - .3);
+    const parts = new Parts(), glassy = [], { width, height, look } = plan, half = width / 2, deep = 2.2, low = 3.6, { span, x } = recessFace(width, look), tall = Math.min(height - low, 3.2);
     facade(parts, glassy, plan, [-half, half, low], 'punched');
     parts.box([width, low, .1], [0, low / 2, .14], '#6f6c66', { rough: .8 });
     // The floor above, carried out on its own, lit from below.
@@ -598,11 +615,11 @@ export const civicSubjects = fronts => fronts.filter(({ look }) => look.style).m
     if (sign) {
       const { at: [along, up, out], size: [length, tall] } = sign;
       const high = up > 6, house = look.style === 'house', library = look.style === 'library';
-      const target = [along - (house ? 1 : 0), out, up * .55 + .35];
+      const target = [along - (house ? 1 : 0), out, library ? 4.7 : look.style === 'recess' ? up - 1.4 : up * .55 + .35];
       const shown = [-1, 1].flatMap(side => [-tall / 2, tall / 2].map(dy => [along + side * length / 2, out, up + dy]));
       shown.push([library ? plan.width / 2 - 2.3 : along - (house ? 3.5 : (look.side ?? 0) * 1.2), library ? 2.42 : .4, 1.2]);
-      return { kind, name, point, origin, floor, toRoad, reach: 80, target, shown, ideal: 8, wide: 52, sun: 34,
-        zoom: house ? 1.32 : undefined, away: high || library ? [14, 16, 18] : house ? [8, 9, 11] : [10, 12, 14], up: [1.6, 1.8, 2], narrow: 1.2, frontage: true };
+      return { kind, name, point, origin, floor, toRoad, reach: 80, target, shown, ideal: 8, wide: look.style === 'recess' ? 24 : 52, sun: 34,
+        zoom: house ? 1.32 : library ? 1.35 : undefined, away: high || library ? [14, 16, 18] : house ? [8, 9, 11] : look.style === 'recess' ? [8, 9, 10, 12, 14] : [10, 12, 14], up: [1.6, 1.8, 2], narrow: 1.2, frontage: true, recess: look.style === 'recess' };
     }
   }
   // A door among close walls keeps them out of the sides of the picture.
