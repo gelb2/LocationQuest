@@ -904,3 +904,4 @@ Codex 전수 진단(허브 `docs/audits/locationquest-20261213/REPORT.md`, 기�
 | H03 보관 자료 문서 검사 | 문서 권한 검사가 `.local-data/`를 제외한다. 보관 자료는 고치지 않았다 | 기준 폴더: 오류 397줄(모두 `.local-data/`) → 문서 158편 통과 |
 
 삼성·코엑스 장소 파일(212곳, 커밋 7ef746ae)은 다시 만들지 않았다. 단계: 생성(7ef746ae) → 구역 대조 검사 통과(이 대응) → develop 병합(이 배포) → 운영 DB 등록(조정자, `register-area-course.mjs db/places/seoul auto --publish`, 이 배포 뒤).
+- **페이지 정책 검사의 3D 읽기.** 2026-12-13 동대문·삼성 배포가 맥 부하 28~42에서 `check-page-policies.mjs`의 3D 전환 뒤 소리 단추 읽기(90초)로 매번 실패했다. SwiftShader가 그리는 3D가 페이지 스레드를 잡아 그 뒤의 페이지 읽기가 기다린다. 기다리는 시간은 그대로 두고 3D 전환 뒤 페이지에서 읽는 것을 없앴다. 소리 단추의 스타일(같은 style.css)은 2D에서 읽고, 정책 위반 이벤트는 `exposeBinding`으로 생기는 즉시 검사 프로세스에 보낸다. 2D·3D·작업 스레드·없는 주소 화면의 위반 검사는 그대로다. 바인딩이 위반을 받는지는 CSP 페이지의 인라인 스크립트로 Chromium·WebKit에서 확인했다(`script-src-elem inline` 1건씩).
