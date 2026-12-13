@@ -508,10 +508,10 @@ export const inGate = plans => (x, z) => plans.some(plan => {
 });
 
 export const hanokSubjects = plans => plans.flatMap(({ name, kind, point, toRoad, long }) => [1, ...(kind === '성문' ? [-1] : [])].map(turn => ({
-  name, point, toRoad: toRoad.map(value => value * turn), reach: 25, better: turn > 0 ? 2.4 : 0, sun: 30, ideal: 24, wide: 52, target: [0, 1.5, { 사당: 3, 누각: 2.6 }[kind] ?? 5.4], shown: [[0, 7, 6], [0, 2.5, 8], [-long, 5, 6], [long, 5, 6]],
+  name, kind, point, toRoad: toRoad.map(value => value * turn), reach: 25, better: turn > 0 ? 2.4 : 0, sun: 30, ideal: 24, wide: 52, target: [0, 1.5, { 사당: 3, 누각: 2.6 }[kind] ?? 5.4], shown: [[0, 7, 6], [0, 2.5, 8], [-long, 5, 6], [long, 5, 6]],
   away: [0, 3, 8].map(more => long + more + ({ 사당: 9, 누문: 9, 누각: 8 }[kind] ?? 16 + (long > 6 ? 2 : 0))), up: [1.8, 3, 5], narrow: 1.3,
   // Leave both eaves and the steps of the bell pavilion in the cropped still.
-  ...(kind === '누문' && { kind, ideal: 6, wide: 22, away: [25, 28, 31] }),
+  ...(kind === '누문' && { ideal: 6, wide: 22, away: [25, 28, 31] }),
 })));
 
 export function assembleOldTown(group, data, ground, mats, own, inGate) {
