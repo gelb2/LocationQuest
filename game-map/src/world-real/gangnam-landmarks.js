@@ -181,7 +181,6 @@ export function civicPlan(plan, available) {
       // Assign the seven-storey height to the outline that contains the main-building point.
       heightM = item === primary ? shells.find(other => isSource(other, 'gis_buildings/11650000143390'))?.heightM ?? 23 : primary.heightM;
     }
-    if (spec.draw === kepco && item !== primary) heightM = primary.heightM * podiumRatio;
     return { ...item, heightM };
   });
   return { ...plan, point: primary.point, floor: primary.baseY, axis: [edge.nx, edge.nz], shells: assigned };
@@ -344,25 +343,44 @@ function seocho(parts, [item], ground) {
 }
 
 function kepco(parts, shells, ground, local) {
-  const [tower] = shells;
+  // The register gives 92.43 m (17 storeys) to the three art-centre outlines and 55 m (17 storeys) to the 전력문화회관 outline.
+  // The photographed tower with the 한전아트센터 sign stands about five times the height of the curved glass hall in front of it,
+  // which matches 92.43 m over a 16.6 m hall; so the tower is the setback over the art-centre outlines and the 55 m outline is the office block.
+  const tall = Math.max(...shells.map(item => item.heightM));
   for (const item of shells) {
-    const { baseY: y, heightM: h } = item;
-    const podium = y + (item === tower ? h * podiumRatio : h);
-    const edges = faces(item.ring), front = frontOf(edges, 326);
+    const { baseY: y } = item, edges = faces(item.ring), front = frontOf(edges, 326);
+    if (item.heightM < tall - 1) {
+      // 전력문화회관: an office block of its own register height with a band of windows on every storey.
+      const top = y + item.heightM;
+      envelope(parts, item, foundation(item, ground), flat(top), '#b4b3a9', '#777d7d');
+      for (const edge of edges.filter(edge => edge.length > 8)) {
+        for (let row = 0; row < 17; row++) ribbonWindows(parts, edge, y + 2 + (item.heightM - 4) * (row + .5) / 17, 1.5, 3.2, '#4a6771');
+        panel(parts, edge, edge.length / 2, top - .5, edge.length, .6, '#cbc9bf', metal, { depth: .3 });
+      }
+      continue;
+    }
+    // The art-centre hall: 16.6 m, with the photographed curved glass front bowing out towards the plaza.
+    const podium = y + tall * podiumRatio;
     envelope(parts, item, foundation(item, ground), flat(podium), '#bab9ae', '#777d7d');
-    for (const edge of edges.filter(edge => edge.length > 8)) {
-      for (const ratio of [.22, .46, .7]) ribbonWindows(parts, edge, y + (podium - y) * ratio, 2.25, 3.25, '#4a6771');
+    for (const edge of edges.filter(edge => edge.length > 8 && edge !== front)) {
+      for (const ratio of [.3, .65]) ribbonWindows(parts, edge, y + (podium - y) * ratio, 2.25, 3.25, '#4a6771');
       panel(parts, edge, edge.length / 2, podium - .55, edge.length, .45, '#cbc9bf', metal, { depth: .24 });
     }
-    panel(parts, front, front.length * .5, y + 3.2, front.length * .62, 5.25, '#405b68', glazing);
-    if (item !== tower) continue;
-    // A setback over the west wing of the surveyed podium. The height is the register's full 17-storey height.
-    const ring = [[127.0275066, 37.4851788], [127.0276744, 37.4853927], [127.0273101, 37.4855742], [127.0271422, 37.4853603], [127.0275066, 37.4851788]].map(([lon, lat]) => local(lon, lat));
-    envelope(parts, { ring }, flat(podium - .12), flat(y + h), '#aeb4b6', '#717b80');
-    for (const edge of faces(ring)) {
-      for (let row = 0; row < 14; row++) ribbonWindows(parts, edge, podium + (h * .78) * (row + .5) / 14, h * .034, 3.1, '#475e6a');
-      panel(parts, edge, edge.length / 2, y + h - 1.1, edge.length, 1.0, '#c4c8c8', metal, { depth: .25 });
+    const steps = Math.max(8, Math.round(front.length / 2.5)), bow = Math.min(6, front.length * .08);
+    for (let i = 0; i < steps; i++) {
+      const along = front.length * (i + .5) / steps, out = bow * Math.sin(Math.PI * (i + .5) / steps);
+      panel(parts, front, along, (y + podium) / 2, front.length / steps + .05, podium - y, '#405b68', { ...glazing, glow: .35 }, { depth: .3, inset: out - .15 });
+      for (let rise = y + 2.2; rise < podium; rise += 2.2) panel(parts, front, along, rise, front.length / steps + .06, .12, '#c8cdcf', metal, { depth: .36, inset: out - .18 });
     }
+  }
+  // The tower: a setback over the west wing of the hall to the register's 92.43 m, vertical fins and the lit sign band at the top.
+  const hall = shells.find(item => item.heightM >= tall - 1) ?? shells[0], y = hall.baseY, podium = y + tall * podiumRatio;
+  const ring = [[127.0275066, 37.4851788], [127.0276744, 37.4853927], [127.0273101, 37.4855742], [127.0271422, 37.4853603], [127.0275066, 37.4851788]].map(([lon, lat]) => local(lon, lat));
+  envelope(parts, { ring }, flat(podium - .12), flat(y + tall), '#aeb4b6', '#717b80');
+  for (const edge of faces(ring)) {
+    for (let row = 0; row < 15; row++) ribbonWindows(parts, edge, podium + (tall * .78) * (row + .5) / 15, tall * .03, 3.1, '#475e6a');
+    for (let at = 1.5; at < edge.length - 1; at += 3) panel(parts, edge, at, (podium + y + tall - 4) / 2, .25, y + tall - 4 - podium, '#c9cdcd', metal, { depth: .45 });
+    panel(parts, edge, edge.length / 2, y + tall - 2.4, edge.length, 3.2, '#3b4a56', { rough: .4, glow: .8 }, { depth: .3 });
   }
 }
 
@@ -379,28 +397,4 @@ export function assembleGangnamBuildings(group, plans, ground, local, material) 
   group.add(mesh);
 }
 
-export function dosanStatue(parts) {
-  const base = 1.8, cast = '#48473d', patina = { rough: .48, metal: .66 };
-  parts.box([2.2, .28, 1.85], [0, .14, 0], '#b9b3a9', stone);
-  parts.box([1.92, 1.35, 1.57], [0, .955, 0], '#aca69c', stone);
-  parts.box([2.2, .17, 1.85], [0, 1.715, 0], '#b9b3a9', stone);
-  for (const side of [-1, 1]) {
-    parts.box([.4, .24, .7], [side * .27, base + .12, .17], cast, patina);
-    parts.bar([side * .27, base + .15, .015], [side * .23, base + 1.52, 0], .18, cast, { end: .22, ...patina });
-    parts.bar([side * .46, base + 3.02, -.04], [side * .51, base + 2.28, -.23], .14, cast, patina);
-    parts.bar([side * .51, base + 2.28, -.23], [side * .12, base + 2.02, -.45], .12, cast, patina);
-  }
-  parts.add(new THREE.CylinderGeometry(.36, .57, 1.42, 10).scale(1, 1, .76), [0, base + 2.04, -.03], cast, patina);
-  parts.ball([1.3, .68, .68], [0, base + 2.98, -.02], cast, patina);
-  parts.ball([.39, .27, .23], [0, base + 2.01, -.46], cast, patina);
-  parts.ball([.53, .72, .6], [0, base + 3.64, .03], cast, patina);
-  parts.ball([.52, .21, .55], [0, base + 3.89, -.03], '#3b3b34', patina);
-}
-
-export function dosanGrave(parts) {
-  const mound = new THREE.SphereGeometry(.5, 20, 8, 0, 2 * Math.PI, 0, Math.PI / 2).scale(5, 2.8, 3.45);
-  parts.add(mound, [0, .12, 0], '#586e39', { rough: 1 });
-  parts.box([2.4, .28, 1.08], [0, .14, 2.45], '#b2aca0', stone);
-  parts.box([.82, .22, .57], [-2.85, .11, .95], '#aaa497', stone);
-  parts.box([.46, 1.35, .24], [-2.85, .89, .95], '#a3a095', stone);
-}
+export { dosanGrave, dosanStatue } from './gangnam/dosan.js';

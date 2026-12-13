@@ -50,7 +50,7 @@ def main():
     harness = installed / "checks"
     harness.mkdir(exist_ok=True)
     for path in ["verify-tree.mjs", "native-postgres.mjs", "workflow-observations.mjs", "document-authority.mjs",
-                 "check-postgres.py", "check_runtime_roles.py", "check-map-data.mjs", "reference-gate.py"]:
+                 "check-postgres.py", "check_runtime_roles.py", "check-map-data.mjs", "reference-gate.py", "machine-lock.mjs"]:
         shutil.copy2(ROOT / "verification" / path, harness / path)
     shutil.copytree(ROOT / "verification/fixtures", harness / "fixtures", dirs_exist_ok=True)
     shutil.copy2(ROOT / "lubyanka-oracle.json", harness / "lubyanka-oracle.json")
