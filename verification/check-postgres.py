@@ -77,10 +77,68 @@ def verify_site_access(query):
     assert attempt(other) == "1:t:f"
 
 
+class PsqlSession:
+    """One psql process for many queries. Each query used to start its own psql: 273 of them took 29 of the check's 31 seconds at
+    load 33 (2026-12-13), and the commit hook's 90 s limit ran out when many commits ran together. Each query still behaves as in its
+    own connection: ON_ERROR_STOP ends the process at the first error (raised as CalledProcessError, and the next query starts a new
+    one), and after each query a ROLLBACK and DISCARD ALL drop what it left (an open transaction, SET ROLE, settings, temporary
+    tables). Not for queries that must run beside another: those start their own psql."""
+
+    def __init__(self, psql, env):
+        self.psql, self.env, self.process, self.count = psql, env, None, 0
+        self.lock = threading.Lock()
+
+    def _start(self):
+        import queue
+        self.process = subprocess.Popen(self.psql, env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                        text=True, bufsize=1)
+        self.lines = {"out": queue.Queue(), "err": queue.Queue()}
+        for name, stream in (("out", self.process.stdout), ("err", self.process.stderr)):
+            threading.Thread(target=lambda stream=stream, sink=self.lines[name]: [sink.put(line) for line in stream] + [sink.put(None)],
+                             daemon=True).start()
+
+    def _until(self, name, mark, timeout):
+        lines = []
+        while True:
+            line = self.lines[name].get(timeout=timeout)
+            if line is None or line.rstrip("\n") == mark:
+                return lines, line is not None
+            lines.append(line)
+
+    def query(self, sql, timeout=12, suppress_error=False):
+        with self.lock:
+            if self.process is None or self.process.poll() is not None:
+                self._start()
+            self.count += 1
+            done, clean = f"__lq_done_{self.count}__", f"__lq_clean_{self.count}__"
+            self.process.stdin.write(f"{sql}\n;\n\\warn {done}\n\\echo {done}\nROLLBACK;\nDISCARD ALL;\n\\warn {clean}\n\\echo {clean}\n")
+            self.process.stdin.flush()
+            out, finished = self._until("out", done, timeout)
+            err, _ = self._until("err", done, timeout)
+            if not finished:
+                self.process.wait(timeout=10)
+                self.process = None
+                if not suppress_error:
+                    sys.stderr.write("".join(err))
+                raise subprocess.CalledProcessError(3, self.psql, "".join(out), "".join(err))
+            if not suppress_error:
+                sys.stderr.write("".join(err))
+            self._until("out", clean, timeout), self._until("err", clean, timeout)
+            return "".join(out).strip()
+
+    def close(self):
+        if self.process and self.process.poll() is None:
+            self.process.stdin.close()
+            self.process.wait(timeout=10)
+
+
 def run_checks(socket):
     psql = ["psql", "-XqAt", "-h", str(socket), "-d", "postgres", "-v", "ON_ERROR_STOP=1"]
+    session = PsqlSession(psql, {**ENV, "PGAPPNAME": "locationquest-check"})
 
     def query(sql, app="locationquest-check", suppress_error=False):
+        if app == "locationquest-check":
+            return session.query(sql, suppress_error=suppress_error)
         return subprocess.check_output(
             psql, input=sql, text=True, timeout=12,
             env={**ENV, "PGAPPNAME": app},
@@ -589,8 +647,14 @@ def disposable_database(trace_sql=False, trace_locks=False, major=PG_MAJOR):
         if linked:
             socket.symlink_to(root, target_is_directory=True)
         remove_orphan_segments()
-        subprocess.run(["initdb", "-D", str(data), "-A", "trust", "--no-locale", "-E", "UTF8"],
-                       env=env, check=True, capture_output=True, timeout=30)
+        # verify-tree.mjs leaves a clone of an initdb'd cluster for the PostgreSQL it runs on: moving it in replaces initdb, which took
+        # 10 of the hook's seconds at load 37 (2026-12-13). Only the first database of a run takes it.
+        template = Path(parent or "/nonexistent") / "template-pg"
+        if major == PG_MAJOR and template.is_dir():
+            template.rename(data)
+        else:
+            subprocess.run(["initdb", "-D", str(data), "-A", "trust", "--no-locale", "-E", "UTF8"],
+                           env=env, check=True, capture_output=True, timeout=30)
         with (data / "postgresql.conf").open("a") as config:
             # Dynamic shared memory in files of the data folder, removed with it. In the candidate sandbox initdb picks SysV segments
             # (POSIX shared memory is not allowed there), and those outlive a killed server.

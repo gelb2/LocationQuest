@@ -137,7 +137,7 @@ const filmShader = `
   uniform vec3 eye, sun, sunMist, mistColor, hazeColor;
   uniform vec2 airTexel, reach;
   uniform vec3 aim, forward;
-  uniform float hazeFar, glowAmount, farEnd;
+  uniform float hazeFar, glowAmount, farEnd, ridgeEnd;
   uniform bool overview, mirrors;
 
   #ifdef EDGES
@@ -196,6 +196,13 @@ const filmShader = `
     // From above with the far ground past the tiles, the air thickens towards the far side of the picture as towards a horizon,
     // and covers the ground only where the far ground ends.
     if (overview && farEnd > 0.) haze = max(1. - exp(-pow(max(0., dot(hit - aim, forward) + 200.) / hazeFar, 1.5)), smoothstep(farEnd * .75, farEnd, fromAim));
+    // On the ground with the ridges drawn, what stands above the horizon thins its haze as the air near the ground is thickest:
+    // the ridges past the end read as a pale silhouette and fade out where the ring ends. Ground at the horizon keeps the haze it had.
+    if (!overview && ridgeEnd > 0.) {
+      float lift = smoothstep(-.005, .035, ray.y / max(away, 1.));
+      float high = max(1. - exp(-pow(fromAim / (hazeFar * 4.), 1.2)), smoothstep(ridgeEnd * .85, ridgeEnd, away));
+      haze = mix(haze, high, lift);
+    }
     if (depth == 1.) haze = overview || ray.y < 0. ? 1. : 0.;
     if (overview) {
       scene = mix(scene, hazeColor, haze);
@@ -258,7 +265,7 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
   const filmPass = pass(filmShader, {
     ...shared, picture: value(picture.texture), air: value(air.texture), glow: value(glow.texture),
     mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
-    airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), farEnd: value(0), mirrors: value(false),
+    airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), farEnd: value(0), ridgeEnd: value(0), mirrors: value(false),
   }, { toneMapped: true });
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
@@ -315,7 +322,7 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
     /** `false` shows the picture without air, mirrors, glow and grade. */
     post(on) { raw = !on; },
     /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
-    far(end) { filmPass.uniforms.farEnd.value = end; },
+    far(end, ridges = 0) { filmPass.uniforms.farEnd.value = end; filmPass.uniforms.ridgeEnd.value = ridges; },
     render(scene, camera, seconds, target) {
       filmPass.uniforms.aim.value.copy(target);
       camera.getWorldDirection(filmPass.uniforms.forward.value);

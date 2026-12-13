@@ -112,3 +112,14 @@ export function removeOrphanSegments() {
   }
   return removed;
 }
+
+/** The PostgreSQL build the checks run on: its initdb's real path (Homebrew keeps one folder per version) and version line. */
+export function postgresVersion() {
+  const initdb = available(pgBins.map(path => join(path, 'initdb')), `PostgreSQL ${pgMajor}`);
+  return initdb + ' ' + (spawnSync(initdb, ['--version'], { encoding: 'utf8', timeout: 10_000 }).stdout ?? '').trim();
+}
+
+/** The path of one of the PostgreSQL tools the checks use (initdb, pg_ctl, …). */
+export function postgresTool(name) {
+  return join(dirname(available(pgBins.map(path => join(path, 'initdb')), `PostgreSQL ${pgMajor}`)), name);
+}

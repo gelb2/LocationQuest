@@ -19,7 +19,7 @@ const readTile = id => tileScene(index, id, Object.fromEntries(tileLayers.map(na
   return [name, JSON.parse(gunzipSync(readFileSync(new URL(`${id}/${name}-${hash.slice(0, 12)}.json.gz`, root))))];
 })));
 
-const tiles = ['-13_-2', '-13_-1', '-14_-2', '-12_-2', '-12_-1', '-14_-1'];
+const tiles = ['-13_-2', '-13_-1', '-14_-2', '-12_-2', '-12_-1', '-14_-1', '-11_-3'];
 const plans = tiles.flatMap(id => {
   const data = readTile(id), ground = groundSampler(data.elevation);
   return seoulPlans(data, ground).filter(({ kind }) => jongnoKinds.includes(kind)).map(plan => ({ plan, data, ground }));
@@ -39,9 +39,9 @@ test('every named building of 종로·광화문 stands once, in place of the rec
   }
 });
 
-test('광화문광장 has its terrace, both 해치, the fountain floor, the instruments and the turtle ship', () => {
+test('광화문광장 has its terrace, both 해치, the white palace wall, the fountain floor, the instruments and the turtle ship', () => {
   const things = plans.filter(({ plan }) => plan.kind === jongnoFixtureKind).map(({ plan }) => plan.thing).toSorted();
-  assert.deepEqual(things, ['거북선', '과학기구', '분수', '월대', '해치', '해치']);
+  assert.deepEqual(things, ['거북선', '과학기구', '광장', '광장', '궁장', '분수', '월대', '해치', '해치']);
   for (const subject of seoulSubjects(plans.map(({ plan }) => plan))) assert.ok(subject.away.length === 3 && subject.toRoad.every(Number.isFinite), subject.name);
 });
 
