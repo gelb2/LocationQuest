@@ -11,6 +11,8 @@ description: LocationQuest 지도 자료를 만들 때 쓴다. 새 코스의 지
 
 구역 하나는 촬영 지점을 담은 범위(`bbox`)와 그 둘레 800m를 같은 방식으로 그린다. 둘레의 크기는 수집 목록의 `reachM`, 범위 둘레 330m까지만 넣는 시설은 [구역 수집](../../../game-map/tools/geography/collect_region.py)의 `NEAR`다. 구역과 함께 여는 범위 둘레 60m는 [장면 만들기](../../../game-map/tools/geography/build_scene.py)의 `KEEP`과 [구역 범위](../../../game-map/src/mapped/region-box.js)의 `keep`이며 두 값은 같아야 한다.
 
+> **사용자 지시(2026-12-13):** 1~7단계를 하나라도 건너뛰거나 "해당 없음"으로 넘기면 그 구역은 실패다. 3D 작업은 시작 전에 `.agents/skills/threejs-*` 가운데 해당 스킬을 읽고 따른다. 6단계 성능 측정은 2026-12-15 00:50까지 사용자 지시로 일괄 측정 대기이며, 기한 뒤 그동안 만든 구역을 모두 잰다.
+
 ## 1. 경계 정하기
 
 `game-map/geodata/regions.json`에 `id`, `title`, `bbox`(서·남·동·북 경위도), 지도에 표시할 장소(`featured`)를 더한다. 코스 파일이 [픽셀 지도 대기 목록](../../../game-map/src/pixel-courses.js)에 있으면 그 줄을 지운다.
@@ -122,3 +124,4 @@ node game-map/tools/capture.mjs phone 'region=<구역>' 'spot=<위도>,<경도>'
 측정값, 다시 만든 결과, 확인하지 못한 것을 [검사 기록](../../../evidence/verification.md)에 적는다. 병렬 작업이면 [병렬 작업 지침](../../team/BRIEF.md)의 배포 명령을, 아니면 [브랜치 관리](../../../BRANCH-MANAGEMENT.md)를 따른다.
 
 - 통과: 배포 스크립트의 지도·문서·웹 검사가 모두 통과한다.
+- server(서울 구역): `regions.json`에 구역이 더해지면 `python3 scripts/build-seoul-places.py game-map/.terrain-cache/seoul db/places/seoul`로 그 구역 장소 파일을 만들어 배포하고, 운영에는 조정자가 `vercel env run -e production -- node scripts/register-area-course.mjs db/places/seoul auto --publish`로 넣는다. [장소만 등록](../../../QUEST-COURSE-CANON.md#여러-지역-한-번에-등록)

@@ -16,6 +16,8 @@
 - 규칙은 [문서 관계도](CANONICAL.md)의 요구별 담당 정본에서 찾는다. 두 문서가 다르면 [문서 등급](CANONICAL.md#문서-등급)이 높은 쪽을 따르고 낮은 쪽을 고친다. 조사·실행 근거는 [안내와 기록 문서](CANONICAL.md#안내와-기록-문서)에 있다.
 - 브랜치 생성·통합·릴리스는 [브랜치 관리 정본](BRANCH-MANAGEMENT.md), 로컬 개발·검증과 루비얀카의 실행 환경은 [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md), LLM 키와 인증 토큰은 [LLM 키 관리 정본](LLM-SECRET-CANON.md)을 따른다.
 - 화면·지도의 색, 글자, 버튼, 배치, 움직임과 2D·3D 품질 하한은 [시각 디자인 정본](VISUAL-DESIGN-CANON.md)을 따른다. 지면·수면·오브젝트의 재질·조명·효과를 작업할 때 [render-locationquest-environments](.agents/skills/render-locationquest-environments/SKILL.md)를 적용한다.
+- **3D 스킬은 반드시 쓴다(2026-12-13 사용자 지시).** 3D 작업을 시작하기 전에 `.agents/skills/threejs-*` 여덟 스킬(geometry·materials·textures·lighting·shaders·postprocessing·animation·performance) 본문을 모두 읽고 그 규칙대로 한다. 작업 보고에는 스킬별로 적용한 규칙을 표로 적는다. ShuraHall에서 들여온 [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) MIT 배포본이고 사용 허가는 `.agents/skills/LICENSE.threejs-skills`에 있다.
+- **구역은 7단계를 하나도 건너뛰지 않는다(2026-12-13 사용자 지시).** [build-locationquest-region](.agents/skills/build-locationquest-region/SKILL.md) 1~7단계 가운데 하나라도 건너뛰거나 "해당 없음"으로 넘기면 그 구역은 실패다. 4단계(촬영 지점 주인공)와 5단계(장소 그림)는 광주와 같은 실물 대조 절차로 한다.
 - 문서·제안서·대화와 웹·게임 문구를 쓰거나 고칠 때 [write-locationquest-text](.agents/skills/write-locationquest-text/SKILL.md)를 먼저 적용한다. 보고서·제안서·최종 보고는 [write-locationquest-report](.agents/skills/write-locationquest-report/SKILL.md)도 적용하고, 내기 전에 `python3 verification/check_writing.py`(초안은 `-`로 표준 입력)로 걸리는 표현을 고친다.
 - 반복 작업의 순서는 스킬에 두고 규칙은 정본에 둔다. 스킬·에이전트와 쓰는 때는 [스킬·에이전트·병렬 작업](CANONICAL.md#스킬에이전트병렬-작업) 표에 있다. 사용자가 작업을 여러 에이전트로 나누라고 하면 그 표의 [조정자 안내](.agents/team/COORDINATOR.md)와 [병렬 작업 지침](.agents/team/BRIEF.md)을 따른다.
 - 구현·현장 시험·배포 결과는 각각 실행한 범위로 기록한다. 기존 원본, 조사 근거, 미커밋 작업과 데이터를 보존한다.

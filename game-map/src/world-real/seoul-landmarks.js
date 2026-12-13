@@ -9,16 +9,17 @@ import { assembleBongeunsa, bongeunsaKind, bongeunsaPlan, bongeunsaShells, jinye
 import { hanokFrame, hanokRoof } from './hanok.js';
 import { assembleDdp, ddpPlan } from './ddp.js';
 import { assembleGangnamBuildings, civicKind, civicPlan, dosanGrave, dosanStatue } from './gangnam-landmarks.js';
-import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeGateKind } from './hongdae-landmarks.js';
+import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeFraming, hongdaeGateKind } from './hongdae-landmarks.js';
 import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-landmarks.js';
-import { addPerson } from './people.js';
-import { crowd, dress } from './scenery.js';
+import { summitPlan, summitSubject, drawSummit } from './namsan-summit.js';
+import { crowd } from './scenery.js';
 import { write } from './print-sheet.js';
 
 // Landmarks of Seoul's regions that have a model of their own: where they stand comes from geodata/cities/seoul/landmarks.json
 // (OpenStreetMap and published coordinates). See TERRAIN-DATA-CANON for sources and display sizes.
-export const kinds = ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', civicKind, '묘소', '디디피', hongdaeGateKind, hongdaeFixtureKind, bongeunsaKind, samseongKind];
-const red = '#7b2f22', green = '#2c6a58', tile = '#3d4144', granite = ['#b9b4a8', '#aea99d', '#c3beb2'], bronze = '#5c4a32', dull = { rough: .9 };
+const summitKinds = ['팔각정', '봉수대', '케이블카'];
+export const kinds = [...summitKinds, '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', civicKind, '묘소', '디디피', hongdaeGateKind, hongdaeFixtureKind, bongeunsaKind, samseongKind];
+const granite = ['#b9b4a8', '#aea99d', '#c3beb2'], bronze = '#5c4a32', dull = { rough: .9 };
 // 남산 케이블카, OpenStreetMap way 61855801 (aerialway=cable_car): its lower and upper stations.
 const cable = [[126.9840462, 37.5565905], [126.9872924, 37.5523732]];
 // OSM w78503333 and w26658460: points along the street, ordered toward the entrance.
@@ -71,17 +72,7 @@ export function seoulPlans(data, ground) {
         Object.assign(plan, { point: [frame.x, frame.z], long: frame.long, wide: frame.wide, axis: end(1) < end(-1) ? [-ux, -uz] : [ux, uz], floor: Math.min(end(1), end(-1)) });
       }
     }
-    if (kind === '케이블카') {
-      const [[ax, az], [bx, bz]] = cable.map(([lon, lat]) => local(lon, lat));
-      // The cable leaves the stations' roofs and clears the slope between them by at least 12 m: where the ground rises above that
-      // line the lower end is set higher, as the real line hangs from a tower on the lower station.
-      let low = ground(ax, az) + 12, high = ground(bx, bz) + 14;
-      for (let step = 1; step < 20; step++) {
-        const t = step / 20, need = ground(ax + (bx - ax) * t, az + (bz - az) * t) + 12, line = low + (high - low) * t;
-        if (need > line) low += (need - line) / (1 - t);
-      }
-      Object.assign(plan, { ends: [[ax, low, az], [bx, high, bz]] });
-    }
+    if (summitKinds.includes(kind)) return summitPlan(plan, data, ground, cable.map(([lon, lat]) => local(lon, lat)));
     return plan;
   }).filter(Boolean);
 }
@@ -92,35 +83,11 @@ export function standsIn(plans, buildings) {
   // A ring's nearest edge: an outline drawn over an underground hall (세종이야기 under 세종대왕상) ends a step from the statue.
   const edge = (ring, x, z) => Math.min(...ring.slice(1).map(([bx, bz], at) => { const [ax, az] = ring[at], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); }));
   return plans.flatMap(({ kind, name, point: [x, z], shells, removed }) => {
-    if (kind === samseongKind) return removed ?? [];
+    if (kind === samseongKind || kind === '케이블카') return removed ?? [];
     if (shells) return shells.map(item => item.id);
-    if (kind === '케이블카' || kind === hongdaeFixtureKind || entranceKind(kind) || Object.hasOwn(dosanFronts, name)) return [];
+    if (kind === hongdaeFixtureKind || entranceKind(kind) || Object.hasOwn(dosanFronts, name)) return [];
     return buildings.filter(item => item.ring && (inside(item.ring, x, z) || edge(item.ring, x, z) < 3)).map(item => item.id);
   });
-}
-
-/** 남산 팔각정: eight red posts on a stone floor under an eight-sided tiled roof. */
-function pavilion(parts) {
-  const reach = 5.2, posts = Array.from({ length: 8 }, (_, at) => [Math.cos(at * Math.PI / 4 + Math.PI / 8) * reach, Math.sin(at * Math.PI / 4 + Math.PI / 8) * reach]);
-  parts.add(new THREE.CylinderGeometry(reach + 1.4, reach + 1.6, .9, 8).rotateY(Math.PI / 8), [0, .2, 0], granite[0], dull);
-  for (const [x, z] of posts) parts.bar([x, .65, z], [x, 4.1, z], .2, red, { sides: 10, rough: .6 });
-  parts.add(new THREE.CylinderGeometry(reach + .3, reach + .3, .45, 8, 1, true).rotateY(Math.PI / 8), [0, 3.95, 0], green, { rough: .7 });
-  // The roof sags towards the eaves and turns up at the corners: rings of eight sides, each a little narrower and higher.
-  const rings = [[reach + 2.2, 4.35], [reach + 1.1, 4.85], [reach - .3, 5.6], [reach - 2, 6.6], [1, 7.6], [.2, 8.1]];
-  parts.skin(rings.map(([r, y]) => Array.from({ length: 33 }, (_, at) => { const angle = at / 32 * Math.PI * 2, corner = Math.abs(Math.cos(angle * 4)); return [Math.cos(angle) * r, y + (r > reach ? corner * .35 : 0), Math.sin(angle) * r]; })), tile, dull);
-  parts.ball([.5, .7, .5], [0, 8.3, 0], '#3a3d3f', dull);
-  for (const [index, [x, z, turn]] of [[-2, 1, .4], [1.5, -1.8, 2.1], [3, 2.5, -1]].entries()) addPerson(parts, [x, .65, z], turn, dress(index * 2 + 3));
-}
-
-/** 남산 봉수대: five beacon chimneys in a row on a stone terrace. */
-function beacons(parts) {
-  parts.box([16, .6, 5], [0, .2, 0], granite[1], { soft: .05, ...dull });
-  for (let at = 0; at < 5; at++) {
-    const x = -6.4 + at * 3.2;
-    parts.add(new THREE.CylinderGeometry(.9, 1.35, 2.6, 12), [x, 1.8, 0], granite[at % 3], dull);
-    parts.add(new THREE.CylinderGeometry(.62, .9, .9, 12), [x, 3.55, 0], granite[(at + 1) % 3], dull);
-    parts.add(new THREE.TorusGeometry(.62, .08, 6, 16).rotateX(Math.PI / 2), [x, 4.0, 0], '#6d6a63', dull);
-  }
 }
 
 /** A statue on its pedestal: 세종대왕상 seated, 이순신장군상 standing in armour with his sword. Bronze on granite. */
@@ -288,22 +255,6 @@ export function seoulPrints(sheet, plans) {
   return boxes;
 }
 
-/** Cars on the cable between the stations. */
-function cableCar(parts, [a, b], floor) {
-  parts.bar(a.map((v, i) => v - [0, floor, 0][i]), b.map((v, i) => v - [0, floor, 0][i]), .04, '#2b2e30', { sides: 4 });
-  for (const part of [.3, .68]) {
-    const [x, y, z] = a.map((v, i) => v + (b[i] - v) * part - [0, floor, 0][i]);
-    // The grip on the cable, the hanger arm and the car: 48 people, red or yellow, glazed all round above the waist, a rounded roof.
-    parts.box([1.4, .45, .5], [x, y - .2, z], '#3a3d40', { soft: .08, rough: .5, metal: .6 });
-    parts.bar([x, y - .4, z], [x, y - 2.5, z], .09, '#3a3d40', { sides: 8, rough: .5, metal: .6 });
-    const colour = part < .5 ? '#c8322b' : '#e3a92b';
-    parts.box([3.6, 1.2, 2.7], [x, y - 4.65, z], colour, { soft: .35, rough: .4, metal: .2 });
-    parts.box([3.62, 1.1, 2.72], [x, y - 3.5, z], '#33505c', { soft: .25, rough: .08, metal: .5 });
-    for (const along of [-1.2, -.4, .4, 1.2]) parts.box([.1, 1.1, 2.76], [x + along, y - 3.5, z], colour, { rough: .4, metal: .2 });
-    parts.ball([3.7, .7, 2.8], [x, y - 2.95, z], colour, { rough: .4, metal: .2 });
-  }
-}
-
 export function civicLandmarks(plans) {
   return plans.filter(({ shells }) => shells);
 }
@@ -322,10 +273,12 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
     const [x, z] = plan.point, range = plan.kind === '케이블카' || plan.kind === samseongKind && plan.thing === 'GBC' ? [0, 3000] : [0, 900];
     // A model with an axis turns its local front (+z) along it.
     const matrix = [plan.axis ? new THREE.Matrix4().makeRotationY(Math.atan2(plan.axis[0], plan.axis[1])).setPosition(x, plan.floor, z) : new THREE.Matrix4().makeTranslation(x, plan.floor, z)];
+    // Use elevation in the summit mesh so the bus stop lamp at local y=2.44 stays below ground.
+    const summit = summitKinds.includes(plan.kind);
+    if (summit) matrix[0].setPosition(x, 0, z);
     if (!plan.shells) crowd(group, () => {
       const parts = new Parts();
-      if (plan.kind === '팔각정') pavilion(parts);
-      else if (plan.kind === '봉수대') beacons(parts);
+      if (summit) drawSummit(parts, plan, ground);
       else if (plan.name === dosanFigure) dosanStatue(parts);
       else if (plan.kind === '동상') statue(parts, plan.thing, plan.name);
       else if (plan.kind === '묘소') dosanGrave(parts);
@@ -338,8 +291,8 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
       else if (plan.kind === samseongKind) drawSamseongFixture(parts, plan);
       else if (plan.thing === '박자혜 산파 터') southMarker(parts);
       else if (plan.kind === '거리입구') northBrush(parts);
-      else cableCar(parts, plan.ends.map(([ex, ey, ez]) => [ex - x, ey, ez - z]), plan.floor);
-      return parts.build();
+      const geometry = parts.build();
+      return summit ? geometry.translate(0, plan.floor, 0) : geometry;
     }, solid, matrix, { range });
     if (board) {
       const sign = () => {
@@ -367,12 +320,15 @@ const framing = {
   묘소: { target: [0, .7, 0], shown: [[0, 1.5, 0], [-2.85, 1.6, .95], [2.5, .1, 0]], away: [8, 11, 14], up: [2, 3, 4] },
   성당: { target: [0, 18, 0], shown: [[0, 45, 0], [-12, 10, 0], [12, 10, 0]], away: [70, 85, 100], up: [8, 14, 22] },
   구역사: { target: [0, 10, 0], shown: [[0, 26, 0], [-30, 8, 0], [30, 8, 0]], away: [70, 85, 100], up: [8, 12, 18] },
-  케이블카: { target: [0, 20, 0], shown: [[0, 30, 0], [-60, 20, 0], [60, 20, 0]], away: [90, 110, 140], up: [15, 25, 40] },
   시장문: { target: [0, 0, 2.6], shown: [[0, 0, 5.2], [-3.7, 0, 1], [3.7, 0, 1]], away: [11, 15, 19], up: [1.8, 2.6, 4] },
   '박자혜 산파 터': { small: true, target: [0, 0, .38], shown: [[0, 0, .58], [-.25, 0, .3], [.25, 0, .3]], away: [2.3, 3.1, 4], up: [1.1, 1.5, 1.8] },
   '일획을 긋다': { target: [0, 0, 3], shown: [[1.6, -.65, 7], [2.7, -.25, .2], [-3, 0, .14]], away: [11, 14, 17], up: [1.8, 2.6, 4] },
 };
-export const seoulSubjects = plans => plans.map(({ name, point, kind, thing, axis }) => ({
-  name, point, toRoad: kind === samseongKind ? axis ?? [0, 1] : entranceKind(kind) || kind === civicKind || kind === hongdaeGateKind || kind === hongdaeFixtureKind || kind === bongeunsaKind || Object.hasOwn(dosanFronts, name) ? axis : [0, 1], reach: 40, sun: 30, ideal: kind === '동상' ? 26 : 22, wide: 60, target: [0, 4, 0], shown: [[0, 6, 0], [-5, 3, 0], [5, 3, 0]], away: [16, 19, 24], up: [2, 3, 5], narrow: 1.3,
-  ...(kind === samseongKind ? framing[thing] : kind === bongeunsaKind ? framing[thing] ?? framing[kind] : framing[kind === '거리입구' ? thing : kind]),
-}));
+export const seoulSubjects = plans => plans.map(plan => {
+  const { name, point, kind, thing, axis } = plan;
+  if (summitKinds.includes(kind)) return summitSubject(plan);
+  return {
+    name, point, toRoad: kind === samseongKind ? axis ?? [0, 1] : entranceKind(kind) || kind === civicKind || kind === hongdaeGateKind || kind === hongdaeFixtureKind || kind === bongeunsaKind || Object.hasOwn(dosanFronts, name) ? axis : [0, 1], reach: 40, sun: 30, ideal: kind === '동상' ? 26 : 22, wide: 60, target: [0, 4, 0], shown: [[0, 6, 0], [-5, 3, 0], [5, 3, 0]], away: [16, 19, 24], up: [2, 3, 5], narrow: 1.3,
+    ...(kind === samseongKind ? framing[thing] : kind === bongeunsaKind ? framing[thing] ?? framing[kind] : hongdaeFraming[thing?.split(':')[0] ?? name] ?? framing[kind === '거리입구' ? thing : kind]),
+  };
+});

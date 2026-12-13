@@ -1,0 +1,282 @@
+{
+ "gyeongan-stops.json": {
+  "places": 10,
+  "missing": 0,
+  "first": []
+ },
+ "gyeongan.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "namhansanseong.json": {
+  "places": 7,
+  "missing": 0,
+  "first": []
+ },
+ "walk-chowol-station.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-chowol.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-docheok.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-dojagi.json": {
+  "places": 7,
+  "missing": 0,
+  "first": []
+ },
+ "walk-eommi.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-gonjiam.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-gonjiamcheon.json": {
+  "places": 9,
+  "missing": 0,
+  "first": []
+ },
+ "walk-gosan.json": {
+  "places": 9,
+  "missing": 0,
+  "first": []
+ },
+ "walk-jeongji.json": {
+  "places": 6,
+  "missing": 0,
+  "first": []
+ },
+ "walk-jiwol.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-jungdae.json": {
+  "places": 9,
+  "missing": 0,
+  "first": []
+ },
+ "walk-maesan.json": {
+  "places": 7,
+  "missing": 0,
+  "first": []
+ },
+ "walk-mokhyeon.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-neungpyeong.json": {
+  "places": 9,
+  "missing": 0,
+  "first": []
+ },
+ "walk-opo.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-paldang.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-sangnim.json": {
+  "places": 4,
+  "missing": 0,
+  "first": []
+ },
+ "walk-seoha.json": {
+  "places": 7,
+  "missing": 0,
+  "first": []
+ },
+ "walk-sinhyeon.json": {
+  "places": 6,
+  "missing": 0,
+  "first": []
+ },
+ "walk-songjeong.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-ssangnyeong.json": {
+  "places": 6,
+  "missing": 0,
+  "first": []
+ },
+ "walk-taejeon-south.json": {
+  "places": 6,
+  "missing": 0,
+  "first": []
+ },
+ "walk-taejeon.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-tanbeol.json": {
+  "places": 9,
+  "missing": 0,
+  "first": []
+ },
+ "walk-toechon.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-yangbeol-ri.json": {
+  "places": 8,
+  "missing": 0,
+  "first": []
+ },
+ "walk-yangbeol.json": {
+  "places": 9,
+  "missing": 0,
+  "first": []
+ },
+ "seoul/dongdaemun.json": {
+  "places": 176,
+  "missing": 43,
+  "first": [
+   "소월아트홀",
+   "금동",
+   "금옥",
+   "금호",
+   "논골새싹",
+   "무학봉",
+   "미소",
+   "보람",
+   "우산각",
+   "서울특별시교육청 동대문도서관",
+   "서울풍물시장 전통문화체험관",
+   "서울약령시한의약박물관",
+   "청계천박물관 ",
+   "e편한세상청계센트럴포레아파트 정류장",
+   "극동아파트 정류장",
+   "금옥초등학교앞 정류장",
+   "뉴타운아파트 정류장",
+   "대광고등학교앞 정류장",
+   "도선동사거리 정류장",
+   "동대문구청 정류장"
+  ]
+ },
+ "seoul/gangnam.json": {
+  "places": 490,
+  "missing": 490,
+  "first": [
+   "IPAC아트홀",
+   "강남씨어터",
+   "거암아트홀",
+   "광림아트센터 BBCH홀",
+   "라율아트홀",
+   "로데아트센터",
+   "모차르트홀",
+   "민속극장풍류",
+   "서울문화예술교육센터 서초",
+   "서초문화예술회관",
+   "선릉아트홀",
+   "엠팟홀",
+   "오유아트홀",
+   "한전아트센터",
+   "고무래",
+   "교  대",
+   "길섶근린공원",
+   "논현개나리공원",
+   "논현까치공원",
+   "논현목련공원"
+  ]
+ },
+ "seoul/hongdae.json": {
+  "places": 387,
+  "missing": 387,
+  "first": [
+   "극장PLOT",
+   "마포아트센터",
+   "신촌문화발전소",
+   "신한카드 SOL페이 스퀘어",
+   "연희예술극장",
+   "콘서트홀 나누",
+   "포스트극장",
+   "홍대 롤링홀",
+   "가좌",
+   "경의선숲길",
+   "궁뜰",
+   "궁말",
+   "다람쥐",
+   "마포어린이공원",
+   "바람산",
+   "밤섬문화공원",
+   "복사꽃어린이공원",
+   "샛터공원",
+   "서강나루문화공원",
+   "선유도근린공원"
+  ]
+ },
+ "seoul/jongno.json": {
+  "places": 258,
+  "missing": 258,
+  "first": [
+   "NC문화재단",
+   "NOL 유니플렉스",
+   "공간아울",
+   "나온씨어터",
+   "놀터예술공방",
+   "단막극장",
+   "대학로극장 쿼드",
+   "대학로예술극장",
+   "대학로자유극장",
+   "대학로티오엠",
+   "동숭무대소극장",
+   "드림시어터 소극장",
+   "링크아트센터",
+   "링크아트센터드림",
+   "마루아트홀",
+   "모두예술극장",
+   "미마지아트센터 물빛극장",
+   "부암아트",
+   "북촌창우극장",
+   "서울돈화문국악당"
+  ]
+ },
+ "seoul/namsan.json": {
+  "places": 523,
+  "missing": 523,
+  "first": [
+   "CKL스테이지",
+   "광화문아트홀",
+   "국립극단 명동예술극장",
+   "국립극장",
+   "국립정동극장",
+   "국립정동극장 세실",
+   "동자아트홀",
+   "두산아트센터 연강홀",
+   "드라마센터",
+   "명동난타극장",
+   "명보아트홀",
+   "문화일보홀",
+   "블루스퀘어",
+   "삼일로창고극장",
+   "서울남산국악당",
+   "세종문화회관",
+   "엠스테이지",
+   "옛 국립극단 백성희장민호극장",
+   "일신홀",
+   "충무아트센터"
+  ]
+ }
+}

@@ -1,4 +1,5 @@
-import { accessSync, constants, existsSync, realpathSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { accessSync, constants, existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const brewBins = ['/opt/homebrew/bin', '/usr/local/bin'];
@@ -63,4 +64,28 @@ export function nativePostgresCommand(scratch) {
     PYTHONDONTWRITEBYTECODE: '1',
   };
   return { program: '/usr/bin/sandbox-exec', args: ['-p', policy, python, '-E'], env };
+}
+
+/**
+ * Stops every PostgreSQL that a run left in its own folder (the pg folder of each lq-db- folder in it, check-postgres.py's databases) by its data
+ * path, never by name or port. Returns those still running, with PID and path: their folder must stay.
+ * [검사 DB 정리](../INFRASTRUCTURE-MIGRATION-CANON.md#검사-db-정리)
+ */
+export function stopOwnedDatabases(scratch) {
+  const pgCtl = join(dirname(available(pgBins.map(path => join(path, 'initdb')), `PostgreSQL ${pgMajor}`)), 'pg_ctl');
+  const left = [];
+  for (const name of existsSync(scratch) ? readdirSync(scratch) : []) {
+    const data = join(scratch, name, 'pg');
+    if (!name.startsWith('lq-db-') || !existsSync(join(data, 'postmaster.pid'))) continue;
+    for (const mode of ['fast', 'immediate']) {
+      if (!existsSync(join(data, 'postmaster.pid'))) break;
+      spawnSync(pgCtl, ['-D', data, '-m', mode, '-w', '-t', '20', 'stop'], { stdio: 'ignore', timeout: 30_000 });
+    }
+    const status = spawnSync(pgCtl, ['-D', data, 'status'], { stdio: 'ignore', timeout: 10_000 }).status;
+    if (status !== 3 && status !== 4) {
+      const pid = existsSync(join(data, 'postmaster.pid')) ? readFileSync(join(data, 'postmaster.pid'), 'utf8').split('\n')[0] : '?';
+      left.push({ pid, data });
+    }
+  }
+  return left;
 }
