@@ -108,8 +108,11 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     land();
     orbit.object = camera;
     // Beside a tall place the eye looks up at it.
-    orbit.maxPolarAngle = Math.PI * (street ? .63 : camera !== close ? .42 : offset.length() < besideReach ? .58 : .485);
-    orbit.minPolarAngle = Math.PI * .08;
+    // The measuring hook's exact view (closeups.mjs) stands where it is told, however steep or far.
+    const exact = street === 'exact';
+    orbit.maxPolarAngle = Math.PI * (exact ? .98 : street ? .63 : camera !== close ? .42 : offset.length() < besideReach ? .58 : .485);
+    orbit.minPolarAngle = Math.PI * (exact ? .01 : .08);
+    orbit.maxDistance = exact ? 1e5 : 440;
     orbit.target.copy(target);
     camera.position.copy(target).add(offset);
     if (camera === close && !street) {
@@ -230,7 +233,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
       if (streetView) {
         const target = new THREE.Vector3(...streetView.target);
         const offset = new THREE.Vector3(...streetView.eye).sub(target);
-        view(close, target, offset, 1, true);
+        view(close, target, offset, 1, streetView.exact ? 'exact' : true);
       } else {
         const found = shot?.(orbit.target), target = found ? new THREE.Vector3(...found.target) : orbit.target.clone();
         const offset = found ? new THREE.Vector3(...found.eye).sub(target) : closeOffset.clone();
