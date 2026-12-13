@@ -7,7 +7,7 @@
   "provider": "서울특별시 공공데이터",
   "reuseScope": "이용허락범위 제한 없음"
  },
- "publishReason": "공공 자료와 OpenStreetMap이 이름·위치로 일치하는 강남역 구역 장소(두 원천 대조). 현장 확인 전",
+ "publishReason": "공공 자료와 OpenStreetMap이 이름·위치로 일치하는 강남역·신논현 구역 장소(두 원천 대조). 현장 확인 전",
  "places": [
   {
    "name": "IPAC아트홀",
