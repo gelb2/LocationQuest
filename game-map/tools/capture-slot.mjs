@@ -18,7 +18,8 @@ const alive = pid => { try { process.kill(pid, 0); return true; } catch { return
 export async function takeSlot(say = console.log) {
   // capslot.sh (a numbered slot, or the quick slot ~/.lq-capture.slotq with CAPSLOT_QUICK=1) already holds one for this run.
   // The quick slot is never taken here.
-  if ([...slotsNow(), join(homedir(), '.lq-capture.slotq')].some(slot => Number(read(join(slot, 'pid'))) === process.ppid)) return;
+  const parents = readdirSync(homedir()).filter(name => name.startsWith('.lq-capture.slot') && name !== '.lq-capture.slots').map(name => join(homedir(), name));
+  if (parents.some(slot => Number(read(join(slot, 'pid'))) === process.ppid)) return;
   mkdirSync(queue, { recursive: true });
   const ticket = join(queue, `${BigInt(Date.now()) * 1000000n + process.hrtime.bigint() % 1000000n}-${process.pid}`);
   writeFileSync(ticket, '');
