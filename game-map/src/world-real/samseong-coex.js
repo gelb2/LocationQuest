@@ -28,6 +28,8 @@ export function drawCoex(parts, shells, ground, local, spec, tools) {
       const bays = Math.max(1, Math.round(edge.length / 3));
       for (let n = 1; n < bays; n++) strip(parts, edge, edge.length * n / bays, .12, y + glassHeight / 2, [.12, glassHeight, .16], spec.trim, metal);
       for (let h = y + 5.5; h < y + glassHeight; h += 5.5) strip(parts, edge, edge.length / 2, .12, h, [edge.length, .25, .16], spec.trim, metal);
+      // The lit halls behind the glass after dusk: about half the bays of the two lower storeys.
+      for (let n = 0; n < bays; n++) if ((n * 7 + Math.round(edge.a[0])) % 10 < 6) strip(parts, edge, edge.length * (n + .5) / bays, .03, y + 5, [edge.length / bays * .9, 9, .02], spec.glass, { rough: .1, metal: .5, glow: -.6 });
       // Horizontal aluminium ribs over the closed upper wall.
       for (let h = y + glassHeight + 1.2; h < top - 1; h += 1.6) strip(parts, edge, edge.length / 2, .08, h, [edge.length, .22, .16], spec.rib, metal);
       // The deep dark eave of the roof, sloping down to its lip (photograph 08).

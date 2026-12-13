@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { haetaePair } from './samseong-plazas.js';
 import { frameOf } from '../mapped/frame.js';
 import { Parts } from './parts.js';
 import { crowd } from './scenery.js';
@@ -479,7 +480,11 @@ export function assembleBongeunsa(group, plan, material, roof, frame) {
   const model = plain => {
     const parts = new Parts();
     if (plan.thing === mireuk) drawBuddha(parts, plain, plan.levels);
-    else if (plan.thing === jinyeomun) drawGate(parts, plan, roof, plain);
+    else if (plan.thing === jinyeomun) {
+      drawGate(parts, plan, roof, plain);
+      // 해태 한 쌍: 진여문 앞 봉은사로 쪽(사진 08 앞쪽). 간격 12m·문에서 14m는 사진에서 잡은 표현값.
+      haetaePair(parts, [0, 0, plan.wide + 14], 12, plain);
+    }
     else drawHall(parts, plan, roof, frame);
     return parts.build();
   };

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { drawReach, hazeFrom } from './draw-reach.js';
+import { makeStaticCache } from './static-cache.js';
 
 // Sixteen shades in a square of four by four. The last pass averages just such a square, so no grain is left.
 const ordered = `
@@ -137,7 +138,7 @@ const filmShader = `
   uniform vec3 eye, sun, sunMist, mistColor, hazeColor;
   uniform vec2 airTexel, reach;
   uniform vec3 aim, forward;
-  uniform float hazeFar, glowAmount, farEnd, ridgeEnd;
+  uniform float hazeFar, glowAmount, farEnd, ridgeEnd, overviewCorners;
   uniform bool overview, mirrors;
 
   #ifdef EDGES
@@ -179,7 +180,7 @@ const filmShader = `
       weights += weight;
     }
     total /= weights;
-    vec3 scene = color.rgb * mix(1., total.b, depth < 1. ? (overview ? .45 : 1.) : 0.);
+    vec3 scene = color.rgb * mix(1., total.b, depth < 1. ? (overview ? overviewCorners : 1.) : 0.);
 
     float wet = 1. - min(color.a, 1.);
     if (mirrors && wet > .02) {
@@ -195,7 +196,8 @@ const filmShader = `
     if (overview) haze = max(haze, smoothstep(reach.x, reach.y, length(hit.xz + forward.xz * (aim.y - hit.y) / forward.y - aim.xz)));
     // From above with the far ground past the tiles, the air thickens towards the far side of the picture as towards a horizon,
     // and covers the ground only where the far ground ends.
-    if (overview && farEnd > 0.) haze = max(1. - exp(-pow(max(0., dot(hit - aim, forward) + 200.) / hazeFar, 1.5)), smoothstep(farEnd * .75, farEnd, fromAim));
+    // The air of a map seen from above stays thin, as over a model on a table: at most 45% over the far side of the picture.
+    if (overview && farEnd > 0.) haze = max(.45 * (1. - exp(-pow(max(0., dot(hit - aim, forward) + 200.) / (hazeFar * 1.6), 1.5))), smoothstep(farEnd * .75, farEnd, fromAim));
     // On the ground with the ridges drawn, what stands above the horizon thins its haze as the air near the ground is thickest:
     // the ridges past the end read as a pale silhouette and fade out where the ring ends. Ground at the horizon keeps the haze it had.
     if (!overview && ridgeEnd > 0.) {
@@ -245,7 +247,7 @@ const shrinkShader = `
 
 // 정본: [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 /** Draws the scene in full range, then adds air, glow and the final colours in one pass. */
-export function makeFilm(renderer, { sun, detail, river, riverArea }) {
+export function makeFilm(renderer, { sun, detail, river, riverArea, keep = false }) {
   const type = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => renderer.extensions.has(name)) ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const picture = new THREE.WebGLRenderTarget(1, 1, { type, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const small = () => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
@@ -265,13 +267,15 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
   const filmPass = pass(filmShader, {
     ...shared, picture: value(picture.texture), air: value(air.texture), glow: value(glow.texture),
     mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
-    airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), farEnd: value(0), ridgeEnd: value(0), mirrors: value(false),
+    airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), farEnd: value(0), ridgeEnd: value(0), mirrors: value(false), overviewCorners: value(.45),
   }, { toneMapped: true });
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
   const rawPass = pass('varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
   let wet = false, plain = false, part = 2, raw = false;
   const quad = new FullScreenQuad(), size = new THREE.Vector2();
+  // From above, the still part of the map is drawn once while the camera stays; it brings the air of its corners.
+  const cache = makeStaticCache(renderer, picture, keep);
 
   function draw(material, target) {
     quad.material = material;
@@ -291,6 +295,7 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
       if (step === 'samples' && picture.samples) {
         picture.samples = 0;
         picture.dispose();
+        cache.invalidate();
         filmPass.defines.EDGES = 1;
         filmPass.needsUpdate = true;
       }
@@ -298,6 +303,7 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
     resize() {
       renderer.getDrawingBufferSize(size);
       picture.setSize(size.x, size.y);
+      cache.resize();
       air.setSize(Math.ceil(size.x / part), Math.ceil(size.y / part));
       mirror.setSize(air.width, air.height);
       glow.setSize(Math.max(16, size.x >> 2), Math.max(16, size.y >> 2));
@@ -317,6 +323,7 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
       wet = own.wet > .05;
       f.hazeFar.value = own.far;
       f.glowAmount.value = own.glow;
+      cache.invalidate();
     },
     reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
     /** `false` shows the picture without air, mirrors, glow and grade. */
@@ -326,8 +333,7 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
     render(scene, camera, seconds, target) {
       filmPass.uniforms.aim.value.copy(target);
       camera.getWorldDirection(filmPass.uniforms.forward.value);
-      renderer.setRenderTarget(picture);
-      renderer.render(scene, camera);
+      cache.render(scene, camera);
       if (raw) return draw(rawPass, null);
       camera.updateMatrixWorld();
       shared.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
@@ -336,7 +342,8 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
       airPass.uniforms.seconds.value = seconds;
       airPass.uniforms.spread.value = camera.projectionMatrix.elements[5] / 2;
       airPass.uniforms.shadowMap.value = sun.shadow.map.depthTexture;
-      draw(airPass, air);
+      filmPass.uniforms.overviewCorners.value = cache.on ? 0 : .45;
+      if (!cache.on) draw(airPass, air);
       const mirrored = filmPass.uniforms.mirrors.value = wet && !plain && camera.isPerspectiveCamera;
       if (mirrored) {
         shared.toScreen.value.copy(shared.toWorld.value).invert();
@@ -349,6 +356,7 @@ export function makeFilm(renderer, { sun, detail, river, riverArea }) {
       for (const target of [picture, air, mirror, glow]) target.dispose();
       picture.depthTexture.dispose();
       for (const material of [airPass, mirrorPass, filmPass, shrink, rawPass]) material.dispose();
+      cache.dispose();
       quad.dispose();
     },
   };
