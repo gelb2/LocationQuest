@@ -1,36 +1,29 @@
 // 정본: [서울 랜드마크](../../../design/TERRAIN-DATA-CANON.md#도시)
 import * as THREE from 'three';
+import { gangnamTowers } from './gangnam/towers.js';
 import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
-import { drawHongmun, drawSangsang } from './hongdae-landmarks.js';
-import { drawCoex, drawJabeolle, drawParnas, drawSamseongTower } from './samseong-landmarks.js';
+import { hongdaeBuildings } from './hongdae/buildings.js';
+import { drawJabeolle, drawParnas } from './samseong-landmarks.js';
+import { drawArtium, drawCoex } from './samseong-coex.js';
+import { drawAsemTower, drawGlassBlock, drawPunchedBlock, drawTradeTower } from './samseong-towers.js';
+import { dongdaemunBuildings } from './dongdaemun-landmarks.js';
 
 export const civicKind = '서울공공건물';
 
-// GIS source IDs are stable across tile splits. The front hints choose the side of the outline
+// GIS source IDs are the 14-digit building numbers of the 2026 tiles (district code, number, part). The front hints choose the side of the outline
 // facing the photographed entrance. See TERRAIN-DATA-CANON for the underlying survey and photos.
 const buildings = {
-  도산안창호기념관: { sources: ['gis_buildings/5369', 'osm/way/608019614'], facing: 340, surveyHeight: 7.35, draw: memorial },
-  '국립중앙도서관 본관': { sources: ['gis_buildings/13536', 'gis_buildings/14339'], facing: 69, draw: library },
-  서초문화예술회관: { sources: ['gis_buildings/6887', 'osm/way/175353456'], facing: 52, surveyHeight: 22.8, draw: seocho },
+  ...gangnamTowers,
+  도산안창호기념관: { sources: ['gis_buildings/11680000053690', 'osm/way/608019614'], facing: 340, surveyHeight: 7.35, draw: memorial },
+  '국립중앙도서관 본관': { sources: ['gis_buildings/11650000135360', 'gis_buildings/11650000143390'], facing: 69, draw: library },
+  서초문화예술회관: { sources: ['gis_buildings/11650000068870', 'osm/way/175353456'], facing: 52, surveyHeight: 22.8, draw: seocho },
   한전아트센터: {
-    sources: ['gis_buildings/2484', 'gis_buildings/6184', 'gis_buildings/19899', 'gis_buildings/22191', 'osm/way/379417019'],
+    sources: ['gis_buildings/11650000024840', 'gis_buildings/11650000061840', 'gis_buildings/11650000198990', 'gis_buildings/11650000221910', 'osm/way/379417019'],
     facing: 326, surveyHeight: 92.43, draw: kepco,
   },
-  평화시장: {
-    sources: ['gis_buildings/11140000061990', 'gis_buildings/11140000139290', 'osm/way/759409643', 'osm/way/628936822'],
-    facing: 0, displayHeight: 9.9, wall: '#bbbab0', roof: '#8b908b', windows: [.57, .83],
-    sign: ['#324d68', '#637b88', '#3b5b72'], draw: facade,
-  },
-  동대문종합시장: {
-    sources: ['gis_buildings/11110000090280', 'gis_buildings/11110000053990', 'gis_buildings/11110000061690'],
-    facing: 180, wall: '#c6c3ba', roof: '#858d8d', windows: [.40, .56, .71, .86],
-    sign: ['#30475e', '#546674', '#8a5547'], draw: facade,
-  },
-  광장시장: {
-    sources: ['gis_buildings/11110000209130'], facing: 270, wall: '#c4b08e', roof: '#879fa4', windows: [.77],
-    sign: ['#4e4038'], arcade: [126.998049, 37.5701803], draw: facade,
-  },
+  // 동대문의 시장과 패션 건물은 dongdaemun-landmarks.js에 있다.
+  ...dongdaemunBuildings,
   서울풍물시장: {
     // The retained GIS outline is filed under the former school. The market has two storeys.
     sources: ['gis_buildings/11230000367180', 'osm/way/416556412'], facing: 270, displayHeight: 6.8,
@@ -49,51 +42,74 @@ const buildings = {
   아르코예술극장: { sources: ['gis_buildings/11110000103110'], facing: 215, wall: '#89513e', roof: '#625752', windows: [.26], draw: facade },
   아르코미술관: { sources: ['gis_buildings/11110000028520'], facing: 295, wall: '#985744', roof: '#645953', windows: [.46], draw: facade },
   대학로예술극장: { sources: ['gis_buildings/11110000099600'], facing: 55, wall: '#837f77', roof: '#565c5b', glass: [.31, .45], draw: facade },
-  '홍익대학교 정문(홍문관)': {
-    sources: ['gis_buildings/11440000248140', 'osm/way/1441620363'], facing: 315, surveyHeight: 64.75, draw: drawHongmun,
-  },
-  'KT&G 상상마당 홍대': {
-    sources: ['gis_buildings/11440000282410', 'osm/way/299797614'], facing: 90, surveyHeight: 28.1, draw: drawSangsang,
-  },
-  마포평생학습관: {
-    sources: ['gis_buildings/11440000024020', 'osm/way/298530917'], facing: 300, surveyHeight: 26.9,
-    wall: '#a6a8a6', roof: '#737c7a', windows: [.31, .48, .65, .82], glass: [.15, .23], draw: facade,
-  },
+  ...hongdaeBuildings,
   코엑스: {
-    sources: ['gis_buildings/28017', 'gis_buildings/28021', 'osm/way/74013220'], facing: 73, surveyHeight: 39.02,
-    wall: '#a5a8a2', roof: '#777e7c', draw: drawCoex,
+    sources: ['gis_buildings/11680000280170', 'gis_buildings/11680000280210', 'osm/way/74013220'], facing: 73, surveyHeight: 39.02,
+    wall: '#a9aaa4', roof: '#8d9392', glass: '#41606c', trim: '#b8bcbb', rib: '#bdbdb4', eaveColour: '#3a3f42', glassHeight: 11, eave: 12, eaveDrop: 9,
+    vault: 5, vaultColour: '#b7bbb9', gate: { at: .45, width: 22, height: 24, canopy: 6 }, draw: drawCoex,
   },
+  // Part tables: design/SAMSEONG-LANDMARKS.md.
   트레이드타워: {
-    sources: ['gis_buildings/28023', 'osm/way/74056379'], facing: 72, surveyHeight: 227, storeys: 52,
-    wall: '#506873', trim: '#a3aeb0', roof: '#838e90', crown: [[18, .88, '#647880'], [10, .73, '#7f8d90'], [4, .57, '#a1aaaa']],
-    draw: drawSamseongTower,
+    sources: ['gis_buildings/11680000280230', 'osm/way/74056379'], facing: 72, surveyHeight: 227,
+    glass: '#8ea6b5', line: '#b9c5cb', mullion: '#d3d8d9', roof: '#838e90', storey: 227 / 54, pylonColour: '#dadddb',
+    pylon: { depth: 13.5, share: .5 }, slot: '#25323b', crown: { height: 7 },
+    stages: [[0, .27, 0], [.27, .62, 4.5], [.62, .86, 9], [.86, 1, 13]], draw: drawTradeTower,
   },
   아셈타워: {
-    sources: ['gis_buildings/28015', 'osm/way/74056384'], facing: 72, surveyHeight: 171.28, storeys: 41,
-    wall: '#496570', trim: '#8c9da6', roof: '#818d90', piers: '#b3b7b5', draw: drawSamseongTower,
+    sources: ['gis_buildings/11680000280150', 'osm/way/74056384'], facing: 72, surveyHeight: 171.28,
+    glass: '#46667c', line: '#6d8797', mullion: '#8fa2ad', roof: '#818d90', crownGlass: '#5c7d92', storey: 171.28 / 41, crown: 9,
+    draw: drawAsemTower,
   },
   '파르나스타워·그랜드 인터컨티넨탈 서울 파르나스': {
-    sources: ['gis_buildings/28014', 'osm/way/74056390'], facing: 163, surveyHeight: 111.63,
-    trim: '#87999c', roof: '#788384', draw: drawParnas,
+    sources: ['gis_buildings/11680000280140', 'osm/way/74056390'], facing: 163, surveyHeight: 111.63, roof: '#788384',
+    hotel: { wall: '#cbbd9f', window: '#3b4a52', crownWall: '#d8cdb5', storey: 3.1, bay: 3.9, crown: 6.5 },
+    tower: { glass: '#86a6bb', line: '#a3b8c4', mullion: '#b2c3cc', roof: '#7d8a90', storey: 161.5 / 33,
+      wedge: { bearing: 110, from: .52, topWidth: 9, bottomWidth: 2.5, near: -.55 } },
+    draw: drawParnas,
+  },
+  '웨스틴 서울 파르나스': {
+    sources: ['gis_buildings/11680000280160'], facing: 20, surveyHeight: 105.72,
+    wall: '#d8d4c8', window: '#3a4850', storey: 3.25, bay: 4.1, crown: 7, crownWall: '#e4e1d8', roof: '#8a8f8e', draw: drawPunchedBlock,
+  },
+  도심공항타워: {
+    sources: ['gis_buildings/11680000280200', 'osm/way/74056381'], facing: 340, surveyHeight: 114.53,
+    wall: '#b9b9b2', window: '#34444c', storey: 4.2, bay: 3.2, crown: 5, roof: '#80888a', draw: drawPunchedBlock,
+  },
+  글라스타워: {
+    sources: ['gis_buildings/11680000253040', 'osm/way/85032873'], facing: 0, surveyHeight: 138,
+    glass: '#4f7387', line: '#7b97a6', mullion: '#93a8b3', roof: '#7f8a8e', storey: 138 / 32, crown: 4, crownColour: '#d6dadb', draw: drawGlassBlock,
+  },
+  '파크 하얏트 서울': {
+    sources: ['gis_buildings/11680000079990', 'osm/way/85032870'], facing: 290, surveyHeight: 100.9,
+    glass: '#2f383d', line: '#4a5458', mullion: '#566064', roof: '#5f686b', storey: 100.9 / 24, bay: 2.4, draw: drawGlassBlock,
+  },
+  현대아이파크타워: {
+    sources: ['gis_buildings/11680000247990', 'osm/way/85032872'], facing: 250, surveyHeight: 48.6,
+    glass: '#e3e3de', line: '#cfcfca', mullion: '#d9d9d4', roof: '#9a9f9f', storey: 48.6 / 15, bay: 3,
+    slashes: [[.3, .3], [.5, -.35], [.68, .3], [.84, -.2]], finish: { rough: .45, metal: .1 }, draw: drawGlassBlock,
+  },
+  '현대백화점 무역센터점': {
+    sources: ['gis_buildings/11680000279420'], facing: 160, surveyHeight: 35.8,
+    wall: '#cbbfa8', window: '#5b5146', storey: 3.3, bay: 7, crown: 3, roof: '#8d8f8c', draw: drawPunchedBlock,
   },
   '코엑스 신한카드 아티움': {
-    sources: ['gis_buildings/28022', 'osm/way/74056387'], facing: 72, surveyHeight: 39.9,
-    wall: '#687377', roof: '#83898b', glass: [.57, .65], windows: [.17], draw: facade,
+    sources: ['gis_buildings/11680000280220', 'osm/way/74056387'], facing: 135, surveyHeight: 39.9,
+    wall: '#3d4a51', roof: '#83898b', screens: [72, 162], draw: drawArtium,
   },
   '국가무형유산전수교육관(민속극장 풍류)': {
-    sources: ['gis_buildings/27819'], facing: 252,
+    sources: ['gis_buildings/11680000278190'], facing: 252,
     wall: '#b3a89c', roof: '#85817b', windows: [.23, .39, .55, .71, .87], glass: [.20, .28], draw: facade,
   },
   강남구민회관: {
-    sources: ['gis_buildings/26368', 'osm/way/775919572'], facing: 252, surveyHeight: 32.7,
+    sources: ['gis_buildings/11680000263680', 'osm/way/775919572'], facing: 252, surveyHeight: 32.7,
     wall: '#a2a39f', roof: '#797d7e', windows: [.34, .50, .66, .82], glass: [.43, .65], draw: facade,
   },
   송파어린이도서관: {
-    sources: ['gis_buildings/15689', 'osm/way/259584100'], facing: 255, surveyHeight: 14.57,
+    sources: ['gis_buildings/11710000156890', 'osm/way/259584100'], facing: 255, surveyHeight: 14.57,
     wall: '#bcb7aa', roof: '#858783', windows: [.25, .55, .8], glass: [.44, .34], draw: facade,
   },
   백암아트홀: {
-    sources: ['gis_buildings/5603', 'osm/way/170336981'], facing: 70, surveyHeight: 19.8,
+    sources: ['gis_buildings/11680000056030', 'osm/way/170336981'], facing: 70, surveyHeight: 19.8,
     wall: '#c6a15e', roof: '#77736d', windows: [.20, .43, .68], sign: ['#353432', '#9d7a3f'], draw: facade,
   },
   '강남구립 개포하늘꿈도서관': {
@@ -101,11 +117,11 @@ const buildings = {
     wall: '#8f6f56', roof: '#7d8986', windows: [.26, .46, .66, .84], glass: [.44, .72], draw: facade,
   },
   '한국문화의집 KOUS': {
-    sources: ['gis_buildings/13320'], facing: 265,
+    sources: ['gis_buildings/11680000133200'], facing: 265,
     wall: '#a69886', roof: '#727973', windows: [.38, .68], glass: [.26, .40], draw: facade,
   },
   송파문화원: {
-    sources: ['gis_buildings/17517'], facing: 195, displayHeight: 7,
+    sources: ['gis_buildings/11710000175170'], facing: 195, displayHeight: 7,
     wall: '#915a46', roof: '#657469', windows: [.30, .70], glass: [.28, .40], draw: facade,
   },
   '뚝섬 자벌레(한강이야기전시관)': {
@@ -145,7 +161,7 @@ export function civicPlan(plan, available) {
   const gis = matched.filter(item => item.sourceId.startsWith('gis_buildings/'));
   const shells = gis.length ? gis : matched;
   const primary = shells.find(item => isSource(item, spec.sources[0]))
-    ?? (spec.draw === facade ? shells[0] : shells.find(item => item.source === 'osm'));
+    ?? (spec.draw === facade || Object.hasOwn(dongdaemunBuildings, plan.name) ? shells[0] : shells.find(item => item.source === 'osm'));
   if (!primary) return undefined;
   const edge = frontOf(faces(primary.ring), spec.facing);
   const assigned = [primary, ...shells.filter(item => item !== primary)].map(item => {
@@ -153,7 +169,7 @@ export function civicPlan(plan, available) {
     if (spec.draw === library) {
       // The GIS rows for the same parcel group the main block and the lower connecting volumes.
       // Assign the seven-storey height to the outline that contains the main-building point.
-      heightM = item === primary ? shells.find(other => isSource(other, 'gis_buildings/14339'))?.heightM ?? 23 : primary.heightM;
+      heightM = item === primary ? shells.find(other => isSource(other, 'gis_buildings/11650000143390'))?.heightM ?? 23 : primary.heightM;
     }
     if (spec.draw === kepco && item !== primary) heightM = primary.heightM * podiumRatio;
     return { ...item, heightM };
@@ -261,19 +277,23 @@ function memorial(parts, [item], ground) {
 
 function library(parts, [item, connecting], ground) {
   if (connecting) envelope(parts, connecting, foundation(connecting, ground), flat(connecting.baseY + connecting.heightM), '#c6c7bd', '#8f9890');
-  const { baseY: y, heightM: h } = item;
-  envelope(parts, item, foundation(item, ground), flat(y + h * .88), '#d4d2c8', '#64766b');
-  const inset = point => point.map((value, n) => item.point[n] + (value - item.point[n]) * .91);
-  const crown = { ring: item.ring.map(inset), holes: (item.holes ?? []).map(ring => ring.map(inset)) };
-  envelope(parts, crown, flat(y + h * .873), flat(y + h), '#c4c4ba', '#64766b');
+  const { baseY: y, heightM: h } = item, attic = y + h * .8;
+  // The photographed front: a glass wall behind deep stone piers under a heavy attic that overhangs the body on every side.
+  envelope(parts, item, foundation(item, ground), flat(attic), '#d4d2c8', '#64766b');
+  const scaled = (ring, by) => ring.map(point => point.map((value, n) => item.point[n] + (value - item.point[n]) * by));
+  envelope(parts, { ring: scaled(item.ring, 1.045), holes: (item.holes ?? []).map(ring => scaled(ring, 1.045)) }, flat(attic), flat(y + h), '#dcdad2', '#64766b');
   const edges = faces(item.ring), front = frontOf(edges, 69);
   for (const edge of edges.filter(edge => edge.length > 9)) {
-    for (const portion of [.31, .46, .61, .76]) ribbonWindows(parts, edge, y + h * portion, h * .105, 3.7);
-    panel(parts, edge, edge.length / 2, y + h * .862, edge.length, h * .035, '#dbd9ce', stone, { depth: .24 });
+    ribbonWindows(parts, edge, y + h * .87, h * .05, 3.7, '#3f4f57');
+    panel(parts, edge, edge.length / 2, attic - .25, edge.length, .5, '#bdbbb2', stone, { depth: 1.2, inset: -.2 });
+    if (edge === front) continue;
+    for (const portion of [.31, .46, .61]) ribbonWindows(parts, edge, y + h * portion, h * .105, 3.7);
   }
-  panel(parts, front, front.length / 2, y + h * .137, front.length * .58, h * .225, '#4a6573', glazing);
-  panel(parts, front, front.length / 2, y + h * .257, front.length * .64, h * .035, '#e0ddd0', stone, { depth: .72 });
-  for (let i = -4; i <= 4; i++) panel(parts, front, front.length * (.5 + .065 * i), y + h * .14, .48, h * .235, '#d4d2c8', stone, { depth: .3 });
+  const bays = Math.max(6, Math.round(front.length / 4.6)), bay = front.length / bays;
+  panel(parts, front, front.length / 2, (y + attic) / 2, front.length * .98, attic - y - .6, '#4f6a78', glazing, { depth: .2 });
+  for (let floor = 1; floor < 7; floor++) panel(parts, front, front.length / 2, y + (attic - y) * floor / 7, front.length * .98, .45, '#cfcdc4', stone, { depth: .5 });
+  for (let i = 0; i <= bays; i++) panel(parts, front, i * bay, (y + attic) / 2, .9, attic - y, '#dedcd3', stone, { depth: 1.6 });
+  panel(parts, front, front.length / 2, y + h * .09, front.length * .98, .7, '#e0ddd0', stone, { depth: 2.2 });
 }
 
 function seocho(parts, [item], ground) {
@@ -296,6 +316,21 @@ function seocho(parts, [item], ground) {
   const side = edges[(edges.indexOf(front) + (goesRight ? -1 : 1) + edges.length) % edges.length];
   const returnWidth = Math.min(2.2, side.length);
   panel(parts, side, goesRight ? side.length - returnWidth / 2 : returnWidth / 2, ledY, returnWidth, 5.15, led, lit, { depth: .21 });
+  // The photographed stone front: joints every 1.2 m, square windows in two rows above the board, a tall arched window on the side.
+  for (const edge of [front, side]) for (let rise = 6.2; rise < h - 1; rise += 1.2) panel(parts, edge, edge.length / 2, y + rise, edge.length, .05, '#a59d92', stone, { depth: .04, inset: -.01 });
+  for (const ratio of [.74, .88]) {
+    for (let at = width + 2.2; at < front.length * .81 - 2.6; at += 3.2) panel(parts, front, fromLeft(at), y + h * ratio, 1.3, 1.6, '#3b4a52', { ...glazing, glow: .45 }, { depth: .12, inset: -.08 });
+  }
+  if (side.length > 8) {
+    const middle = goesRight ? side.length * .45 : side.length * .55, spring = y + h * .5;
+    panel(parts, side, middle, spring - 2.4, 3.2, 4.8, '#40525b', { ...glazing, glow: .5 }, { depth: .14, inset: -.1 });
+    const rim = Array.from({ length: 9 }, (_, index) => {
+      const angle = Math.PI * index / 8, run = middle + Math.cos(angle) * 1.6;
+      return [side.a[0] + side.tx * run + side.nx * .2, spring + Math.sin(angle) * 1.6, side.a[1] + side.tz * run + side.nz * .2];
+    });
+    for (let index = 1; index < rim.length; index++) parts.bar(rim[index - 1], rim[index], .16, '#d5cdc2', { sides: 6, ...stone });
+    panel(parts, side, middle, spring + .8, 3.0, 1.6, '#40525b', { ...glazing, glow: .5 }, { depth: .1, inset: -.08 });
+  }
 }
 
 function kepco(parts, shells, ground, local) {

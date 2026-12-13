@@ -1,7 +1,7 @@
 // 정본: [첫 운영 방식](../../../INFRASTRUCTURE-MIGRATION-CANON.md#2-첫-운영-방식과-공급사-의존성)
 import 'server-only'
 import { createHash } from 'node:crypto'
-import { Pool, type QueryResultRow } from 'pg'
+import { Pool, type QueryConfig, type QueryResult, type QueryResultRow } from 'pg'
 
 // The Next.js build copies this module into several bundles, and each copy made its own pool. Keeping the pool on the process makes `connections` the limit per server.
 const shared = globalThis as typeof globalThis & { locationquestPool?: Pool }
@@ -21,21 +21,25 @@ export function db() {
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 5_000,
   })
-  // A suspended database closes idle connections. A query that still picked one of them is sent again.
+  // A suspended database closes idle connections. pool.query sends once: a write whose answer was lost may have been applied, and
+  // sending it again applied it twice (2026-12-13 audit C01). Only read() below sends again.
   pool.on('error', error => console.error('Idle database connection closed', 'code' in error ? error.code : error.name))
-  const send = pool.query.bind(pool) as (...query: unknown[]) => Promise<unknown>
-  const query = async (...values: unknown[]) => {
-    for (let left = connections; ; left -= 1) {
-      try {
-        return await send(...values)
-      } catch (error) {
-        if (!left || !connectionLost(error as Error)) throw error
-      }
-    }
-  }
-  pool.query = query as typeof pool.query
   shared.locationquestPool = pool
   return pool
+}
+
+/**
+ * A read that changes nothing, sent again when the connection it picked was closed under it (up to `connections` more times). Only
+ * statements that write nothing come here: SELECT of tables and views, never a function that records or a FOR UPDATE.
+ */
+export async function read<Row extends QueryResultRow>(query: string | QueryConfig, values?: unknown[]): Promise<QueryResult<Row>> {
+  for (let left = connections; ; left -= 1) {
+    try {
+      return await db().query<Row>(query, values)
+    } catch (error) {
+      if (!left || !connectionLost(error as Error)) throw error
+    }
+  }
 }
 
 const names = new Map<string, string>()
@@ -49,5 +53,5 @@ const names = new Map<string, string>()
 export function readNamed<Row extends QueryResultRow>(text: string, values: unknown[]) {
   let name = names.get(text)
   if (!name) names.set(text, name = 'lq_' + createHash('sha256').update(text).digest('hex').slice(0, 20))
-  return db().query<Row>({ name, text, values })
+  return read<Row>({ name, text, values })
 }

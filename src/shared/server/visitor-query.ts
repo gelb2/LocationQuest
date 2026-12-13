@@ -1,8 +1,8 @@
 import 'server-only'
 import { revalidateTag, unstable_cache } from 'next/cache'
-import { db, readNamed } from './postgres'
+import { read, readNamed } from './postgres'
 
-const shared = unstable_cache(async (text: string, values: unknown[]) => (await db().query(text, values)).rows,
+const shared = unstable_cache(async (text: string, values: unknown[]) => (await read(text, values)).rows,
   [process.env.VERCEL_DEPLOYMENT_ID ?? String(process.pid)], { revalidate: 1800, tags: ['visitors'] })
 
 /**

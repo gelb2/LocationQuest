@@ -67,7 +67,10 @@ function capOf(points) {
 }
 
 const registerHeight = 29;
-const silver = new THREE.Color('#b4bac1'), concrete = new THREE.Color('#797b78'), turf = new THREE.Color('#658448');
+// The skin, its seams, the glazed foot and the roof lawn. Measured and photographed values are in design/landmarks/DONGDAEMUN-CANON.md.
+const silver = new THREE.Color('#aab1b8'), seam = new THREE.Color('#6c737a'), concrete = new THREE.Color('#7b7d7a');
+const roofPanel = new THREE.Color('#7f868d'), glass = new THREE.Color('#2f3c45'), turf = new THREE.Color('#658448');
+const panelWidth = 1.6, seamHalf = .035;
 
 export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, ground, material) {
   const ring = main.ring.slice(0, -1).map(([x, z]) => new THREE.Vector2(x - ox, z - oz));
@@ -82,10 +85,8 @@ export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, g
     const across = x + 9 - (z - 96) * .34;
     return 1 - smoothstep(Math.hypot(across / 28, (z - 96) / 14), .78, 1.05);
   };
-  const lower = (x, z) => {
-    const clearance = 6.4 * (1 - smoothstep(Math.abs(z - 27 + x * .22), 5, 17));
-    return ground(ox + x, oz + z) - floor - .35 + clearance;
-  };
+  const opening = (x, z) => 1 - smoothstep(Math.abs(z - 27 + x * .22), 5, 17);
+  const lower = (x, z) => ground(ox + x, oz + z) - floor - .35 + 6.4 * opening(x, z);
   const upper = (x, z) => {
     const north = 1 - smoothstep(Math.hypot((x - 13) / 64, (z + 75) / 91), .16, 1.15);
     const south = 1 - smoothstep(Math.hypot((x + 48) / 115, (z - 101) / 72), .18, 1.12);
@@ -93,15 +94,37 @@ export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, g
     const profile = .54 + .46 * Math.max(north, south) - .23 * towardMemorial;
     return Math.min(height, height * profile + 1.4 * lawn(x, z));
   };
-  const add = (x, y, z, row, grass, shade = 1) => {
+  // Each column of the skin: a point on the outline, its point on the roof's edge, the panel it belongs to and whether it is a seam.
+  const columns = [];
+  let run = 0;
+  for (let i = 0; i < perimeter.length; i++) {
+    const here = perimeter[i], next = perimeter[(i + 1) % perimeter.length];
+    const from = ring[here.a].clone().lerp(ring[here.b], here.t), to = ring[next.a].clone().lerp(ring[next.b], next.t);
+    const length = from.distanceTo(to), start = run;
+    columns.push({ out: from, edge: cap[here.id], id: here.id, panel: Math.floor(run / panelWidth), seam: false });
+    // Panels are cut at fixed lengths along the outline: a dark joint with a lit lip on either side.
+    for (let cut = (Math.floor(start / panelWidth) + 1) * panelWidth; cut < start + length - seamHalf; cut += panelWidth) {
+      for (const [shift, joint] of [[-seamHalf, false], [0, true], [seamHalf, false]]) {
+        const f = Math.min(1, Math.max(0, (cut + shift - start) / length));
+        columns.push({ out: from.clone().lerp(to, f), edge: cap[here.id].clone().lerp(cap[next.id], f), panel: Math.floor((cut + shift + .001) / panelWidth), seam: joint });
+      }
+    }
+    run += length;
+  }
+  const add = (x, y, z, row, { grass = 0, shade = 1, joint = false, panel = 0, foot = 0 } = {}) => {
     const m = color.length / 3;
-    // Stagger the panel tone by course. The finishes share the same solid material.
-    const panel = Math.floor((x + z * .37 + row * .83) / 2.4) + 27 * Math.floor(z / 3.1);
-    const tone = shade * (1 + .035 * Math.sin(panel * 2.39996 + row * 1.7));
-    const base = row === 0 ? concrete : silver;
+    // Stagger the panel tone by course and column. The finishes share the same solid material.
+    const tone = shade * (1 + .045 * Math.sin(panel * 2.39996 + row * 1.7) + .02 * Math.sin(panel * .37 + row * 3.1));
+    let base = row === 0 ? concrete : joint ? seam : row >= courses.length - 2 ? roofPanel : silver;
+    if (row <= 1 && foot > .25) base = glass;
     position.push(x, y, z);
     color.push(lerp(base.r * tone, turf.r, grass), lerp(base.g * tone, turf.g, grass), lerp(base.b * tone, turf.b, grass));
-    finish.push(lerp(row === 0 ? .82 : .56, .95, grass), row === 0 ? 0 : .42 * (1 - grass), 0);
+    // At night lamps set in the joints show as scattered points between the third and the ninth course (D02).
+    const lamp = joint && row > 2 && row < courses.length - 3 && (panel * 7 + row * 5) % 23 === 0 ? 1.6 : 0;
+    const glassy = row <= 1 && foot > .25;
+    // The roof's panels lie flat to the sky: rougher, so the sun does not burn a white patch into them.
+    const roof = row >= courses.length - 2;
+    finish.push(lerp(row === 0 && !glassy ? .82 : glassy ? .12 : joint ? .6 : roof ? .42 : .3, .95, grass), row === 0 && !glassy ? 0 : glassy ? .5 : (roof ? .5 : .65) * (1 - grass), lamp);
     return m;
   };
 
@@ -115,25 +138,28 @@ export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, g
     const halfJoint = .003;
     return [
       [lerp(prevInset, inset, 1 - halfJoint / (rise - prevRise)), rise - halfJoint],
-      [inset, rise, .84],
+      [inset, rise, .78],
       [lerp(inset, nextInset, halfJoint / (nextRise - rise)), rise + halfJoint],
     ];
   });
-  const bottom = cap.map(({ x, y: z }) => add(x, lower(x, z), z, 0, 0));
-  const top = cap.map(({ x, y: z }) => add(x, upper(x, z), z, courses.length - 1, lawn(x, z)));
+  const bottom = cap.map(({ x, y: z }) => add(x, lower(x, z), z, 0, { foot: opening(x, z) }));
+  const top = cap.map(({ x, y: z }) => add(x, upper(x, z), z, courses.length - 1, { grass: lawn(x, z) }));
   for (let i = 0; i < faces.length; i += 3) {
     const [a, b, c] = faces.slice(i, i + 3);
     index.push(bottom[a], bottom[b], bottom[c], top[a], top[c], top[b]);
   }
-  const rows = courses.map(([inset, rise, shade], row) => perimeter.map(({ id, a, b, t }) => {
-    if (!row) return bottom[id];
-    if (row === courses.length - 1) return top[id];
-    const { x, y: z } = ring[a].clone().lerp(ring[b], t).lerp(cap[id], inset);
-    return add(x, lerp(lower(x, z), upper(x, z), rise), z, row, 0, shade);
+  const rows = courses.map(([inset, rise, shade = 1], row) => columns.map(({ out, edge, id, panel, seam: joint }) => {
+    const foot = opening(edge.x, edge.y);
+    if (id !== undefined && !row) return bottom[id];
+    if (id !== undefined && row === courses.length - 1) return top[id];
+    if (!row) return add(edge.x, lower(edge.x, edge.y), edge.y, 0, { foot });
+    if (row === courses.length - 1) return add(edge.x, upper(edge.x, edge.y), edge.y, row, { grass: lawn(edge.x, edge.y), panel });
+    const { x, y: z } = out.clone().lerp(edge, inset);
+    return add(x, lerp(lower(x, z), upper(x, z), rise), z, row, { shade, joint, panel, foot });
   }));
   for (let row = 1; row < rows.length; row++) {
-    for (let i = 0; i < perimeter.length; i++) {
-      const next = (i + 1) % perimeter.length;
+    for (let i = 0; i < columns.length; i++) {
+      const next = (i + 1) % columns.length;
       const a = rows[row - 1][i], b = rows[row - 1][next], c = rows[row][next], d = rows[row][i];
       index.push(a, c, b, a, d, c);
     }
