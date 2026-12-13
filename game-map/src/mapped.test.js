@@ -782,8 +782,9 @@ test('woodland leaves buildings, streets, the river and marked places clear', as
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
   const data = await complete();
   const trees = woodland(data);
-  // The region and 800 m around it.
-  assert.ok(trees.length > 2000 && trees.length < 40000, String(trees.length));
+  // The region and 800 m around it, woods planted 7 m apart (2026-12-13: 49,748 trees).
+  assert.ok(trees.length > 4500 && trees.length < 90000, String(trees.length));
+  assert.ok(new Set(trees.map(tree => tree.species)).size === 6);
   const solid = [...data.structures.buildings, ...data.mobility.roads, ...data.mobility.bikePaths, ...data.surface.water];
   assert.ok(trees.every(({ x, z }) => !solid.some(shape => containsPoint(shape, [x, z]))));
   assert.ok(trees.every(({ x, z }) => data.places.landmarks.every(({ point }) => Math.hypot(x - point[0], z - point[1]) >= 22)));

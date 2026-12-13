@@ -9,6 +9,7 @@ import { detailTexture } from './surface-texture.js';
 import { receiveContact } from './contact-receiver.js';
 import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
+import { snowOn } from './season.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -94,11 +95,11 @@ async function surfaces(renderer) {
 /** What every part of the map is made of, apart from the ground that reads a plan. `contact` is the plan the street material reads its contact shade from. */
 function madeOf(renderer, [land, concrete, turf], contact, walls) {
   // Every flat roof shares one material and every tiled roof another; each roof's colour is on its corners.
-  const roofTile = material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true });
+  const roofTile = snowOn(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), .8);
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const detail = detailTexture(renderer);
   const facades = districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail));
-  const roof = flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail);
+  const roof = snowOn(flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail));
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
   const fortress = walls ? stoneWall() : gardenWall;
   // The sunny face casts the shadow, so no light slips under the foot of a wall.

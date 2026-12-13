@@ -56,6 +56,7 @@
    "regions": "geodata/cities/seoul/regions.json",
    "defaultRegion": "namsan",
    "collect": {
+    "forest": {"osm": "seoul/osm/seoul-261211.osm.pbf", "biotope": {"file": "seoul/seoul-open/OA-21145/비오톱유형_평가도(2025년기준).zip", "member": "비오톱유형(2025)/UPIS_BIOTOP_TYP_2025", "crs": "EPSG:5174", "field": "비오톱유형"}},
     "buildings": "seoul/vworld/AL_D010_11_20261209",
     "shops": {"file": "seoul/public-data/15083033.bin", "province": "서울"},
     "contours": {"file": "seoul/seoul-open/OA-22241/서울시 등고선.zip", "crs": "EPSG:5174", "field": "HEIGHT"},

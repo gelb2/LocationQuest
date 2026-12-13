@@ -2,6 +2,7 @@
 // node game-map/tools/closeups.mjs <출력 폴더> [--only <id 정규식>] [--photos <사진 폴더>] [--public <다른 판본의 public 폴더>]
 //   geodata/closeups/<구역>.json의 건물마다 여섯 구도(정면 근접·정면 중거리·왼쪽 모서리·오른쪽 모서리·높은 사선·출입구)를 한낮·노을·밤에 찍고,
 //   한낮은 후처리를 끈 화면도 찍는다(24장, <id>.jpg). 사진이 있으면 같은 화각·같은 방향의 실물 대조 시트를 만든다(<id>-photo-<n>.jpg).
+//   항목의 `query`는 지도 주소에 더한다(숲의 계절 `{"season": "winter"}` 등).
 //   카메라 눈높이는 카메라 발밑 땅에서 잰다. 건물 안·지붕 밑이거나 대상과의 사이를 무언가 가리면 방위를 10°씩 돌리고 거리를 바꿔
 //   빈 자리를 찾고(라벨에 '자리 옮김'), 못 찾으면 그 칸을 '가려서 설 자리 없음'으로 두고 실패로 센다.
 //   페이지 오류·WebGL 오류·가림이 하나라도 있으면 종료 코드 1이다. 결과 표는 <출력>/result.json.
@@ -72,7 +73,7 @@ async function open(item, light) {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('pageerror', error => failures.push(`${item.id} ${light} 페이지 오류 ${error.message}`));
   page.on('console', message => { if (message.type() !== 'log' && /webgl|GL_|shader|INVALID_|context lost/i.test(message.text())) failures.push(`${item.id} ${light} ${message.text().slice(0, 160)}`); });
-  const query = new URLSearchParams({ city: item.city ?? 'seoul', view: '3d', measure: 1, light, spot: `${item.lat},${item.lon}`, name: 'x', still: 1 });
+  const query = new URLSearchParams({ city: item.city ?? 'seoul', view: '3d', measure: 1, light, spot: `${item.lat},${item.lon}`, name: 'x', still: 1, ...item.query });
   await page.goto(`http://127.0.0.1:${server.address().port}/game-map/index.html?${query}`);
   await page.locator('[data-landmark]:not([hidden])').first().waitFor({ timeout: 180000 });
   await page.addStyleTag({ content: hide });
