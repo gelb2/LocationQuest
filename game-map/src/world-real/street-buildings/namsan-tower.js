@@ -46,9 +46,10 @@ function band(parts, r, bottom, top, inner = r - .35, color = rim, finish = pain
 function shaft(parts) {
   const rand = seeded(16474080), sides = 160;
   const profile = [0, 6, 14, 20, 48, 72, 94.6].map(y => [6.3 - .5 * y / 94.6, y]);
-  const body = turnedProfile(profile, sides, [.9, 1]);
+  const body = turnedProfile(profile, sides, [.43, .62]);
   const start = parts.finish.length;
-  parts.add(body, null, '#e4e2dc', { rough: .72 });
+  const flood = new Float32Array(body.attributes.position.count);
+  parts.add(body, null, '#dcd9d2', { rough: .72 });
   // LatheGeometry stores a whole vertical profile at each azimuth, repeating the first at the seam.
   const streaks = Array.from({ length: sides }, () => rand() ** 3 * .03);
   for (let i = 0; i <= sides; i++) {
@@ -56,10 +57,11 @@ function shaft(parts) {
       const offset = start + (i * profile.length + j) * 3;
       const tint = 1 - streaks[i % sides] * Math.max(0, 1 - y / 20);
       for (let k = 0; k < 3; k++) parts.color[offset + k] *= tint;
-      parts.finish[offset + 2] = .14 + .7 * (1 - y / 100) ** 2;
+      flood[i * profile.length + j] = .14 + .7 * (1 - y / 100) ** 2;
     }
   }
   band(parts, 6.8, 0, 6, 6.2, '#cfccc4', { rough: .85 });
+  return { start, flood };
 }
 
 function windows(parts, radius, bottom, top, color) {
@@ -183,10 +185,25 @@ function mast(parts) {
 export function namsanTowerMeshes(group, plan, ground, detail) {
   const { x, z } = plan, y = plan.base ?? ground(x, z), parts = new Parts();
   if (plan.item) plaza(parts, plan.item.ring.map(([px, pz]) => [px - x, pz - z]));
-  shaft(parts);
+  const { start, flood } = shaft(parts);
   observatory(parts);
   mast(parts);
   const mesh = new THREE.Mesh(parts.build().translate(x, y, z), partsMaterial('N Seoul Tower', detail, [1, -500, 0]));
+  // Dusk and night share the window switch. Only the night profile has a blue key light.
+  const light = new Float32Array(mesh.geometry.attributes.position.count);
+  light.set(flood, start / 3);
+  mesh.geometry.setAttribute('shaftLight', new THREE.BufferAttribute(light, 1));
+  const night = { value: 0 }, compile = mesh.material.onBeforeCompile;
+  mesh.material.onBeforeCompile = (shader, renderer) => {
+    compile(shader, renderer);
+    shader.uniforms.towerNight = night;
+    shader.vertexShader = 'attribute float shaftLight; uniform float towerNight;\n' + shader.vertexShader
+      .replace('#include <project_vertex>', 'partFinish.z += shaftLight * towerNight;\n#include <project_vertex>');
+  };
+  mesh.onBeforeRender = (_, scene) => {
+    const sun = scene.children.find(child => child.isDirectionalLight);
+    night.value = sun && sun.color.b > sun.color.r ? 1 : 0;
+  };
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = 'N Seoul Tower';
   group.add(mesh);

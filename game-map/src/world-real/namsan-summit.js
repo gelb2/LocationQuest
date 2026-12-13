@@ -58,14 +58,14 @@ function marker(p, name, x, y, z) {
 
 function pavilion(p, markerY) {
   const eighth = Math.PI / 8;
-  p.add(turnedProfile([[6.5, -1.4], [6.5, .12], [6.37, .2], [6.37, .7], [6.5, .76], [6.5, .86], [6.43, .9], [0, .9]], 8).rotateY(eighth), null, stone, rock);
+  p.add(turnedProfile([[6.5, -1.4], [6.5, .12], [6.37, .2], [6.37, .7], [6.5, .76], [6.5, .86], [6.43, .9], [0, .9]], 8, [.14, .32]).rotateY(eighth), null, stone, rock);
   for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
     const h = (i + 1) * .225;
-    p.add(chiseled(4.6, h + .58, .51, i + 3, { rough: .32 }), [0, (h - .58) / 2, side * (7.39 - .4 * i)], stone, rock);
+    p.add(bakeVerticalAO(chiseled(4.6, h + .58, .51, i + 3, { rough: .32 }), .14, .32), [0, (h - .58) / 2, side * (7.39 - .4 * i)], stone, rock);
   }
   const post = turnedProfile([[.24, 0], [.24, .09], [.18, .16], [.18, 3.44], [.22, 3.5], [.22, 3.6]], 12);
   for (const count of [8, 4]) for (let i = 0; i < count; i++) {
-    const a = tau * (i + .5) / count, r = count === 8 ? 5.2 : 2.6, x = r * Math.sin(a), z = r * Math.cos(a);
+    const a = tau * (i + .5) / count, r = count === 8 ? 5.2 : 2.1, x = r * Math.sin(a), z = r * Math.cos(a);
     p.add(post, [x, .9, z], red, lacquer);
     for (let j = 0; j < 5; j++) {
       const length = .6 + .3 * j;
@@ -107,25 +107,27 @@ function pavilion(p, markerY) {
 }
 
 function beacon(p, x) {
-  // Quarter ellipse above the straight body. The last 50 cm across close in a shallow dome.
-  const radius = y => .25 + .9*Math.sqrt(Math.max(0, 1-(Math.max(0, y-1.5)/1.26)**2));
+  const sill = 1.8, lintel = 2.7;
+  const radius = y => .24 + .81*Math.sqrt(Math.max(0, 1-(Math.max(0, y-2)/1.56)**2));
   const at = (a, y, inset = 0) => [x + Math.sin(a)*(radius(y)-inset), 1.4+y, Math.cos(a)*(radius(y)-inset)];
-  const levels = [...series(9, i => i*1.5/8), 1.7, 1.9, 2.1, 2.28, 2.46, 2.61, 2.71, 2.76];
+  const levels = [...series(10, i => i*.18), sill, 2, 2.18, 2.36, 2.53, lintel, 2.88, 3.06, 3.24, 3.4, 3.5, 3.56];
   const gap = y => Math.asin(.225/radius(y));
   for (let j = 1; j < levels.length; j++) {
     const lo = levels[j-1], hi = levels[j], middle = (lo+hi)/2;
-    const open = lo >= 1.5 && hi <= 2.1;
+    const open = lo >= sill && hi <= lintel;
     const n = Math.round((tau-(open ? 2*gap(middle) : 0))*radius(middle)/.45);
     // The inset lining bridges the staggered seams without crossing the opening.
     const lining = y => {
-      const a = gap(Math.min(y, 2.1));
-      return series(17, k => at(a+(tau-2*a)*k/16, y, .048));
+      const a = gap(Math.min(y, lintel));
+      return series(9, k => at(a+(tau-2*a)*k/8, y, .048));
     };
-    p.skin([lining(lo), lining(hi)], '#5f5c57', rock);
-    if (!open) {
-      const lip = y => at(gap(Math.min(y, 2.1)), y, .048);
+    // A single inner course backs the entire straight section below the sill.
+    const top = lo === 0 ? sill : hi;
+    if (lo === 0 || lo >= sill) p.skin([lining(lo), lining(top)], '#5f5c57', rock);
+    if (lo === 0 || lo >= lintel) {
+      const lip = y => at(gap(Math.min(y, lintel)), y, .048);
       const other = y => [2*x-lip(y)[0], ...lip(y).slice(1)];
-      quad(p, other(lo), lip(lo), lip(hi), other(hi), '#5f5c57', rock);
+      quad(p, other(lo), lip(lo), lip(top), other(top), '#5f5c57', rock);
     }
     const angle = (k, y) => open ? gap(y)+(tau-2*gap(y))*k/n : tau*(k+(j%2)*.5)/n;
     for (let k = 0; k < n; k++) {
@@ -142,9 +144,9 @@ function beacon(p, x) {
       quad(p, at(side*gap(lo), lo), at(side*gap(hi), hi), jamb(hi), jamb(lo), channel, rock);
     }
   }
-  for (const y of [1.5, 2.1]) quad(p, at(-gap(y), y), at(gap(y), y), [x+.225, 1.4+y, .55], [x-.225, 1.4+y, .55], channel, rock);
-  quad(p, [x-.225, 2.9, .55], [x+.225, 2.9, .55], [x+.225, 3.5, .55], [x-.225, 3.5, .55], dark, rock);
-  const cap = new THREE.LatheGeometry([[.42, 2.73], [.25, 2.76], [.16, 2.79], [0, 2.8]].map(([r,y]) => new THREE.Vector2(r,y)), 16);
+  for (const y of [sill, lintel]) quad(p, at(-gap(y), y), at(gap(y), y), [x+.225, 1.4+y, .55], [x-.225, 1.4+y, .55], channel, rock);
+  quad(p, [x-.225, 1.4+sill, .55], [x+.225, 1.4+sill, .55], [x+.225, 1.4+lintel, .55], [x-.225, 1.4+lintel, .55], dark, rock);
+  const cap = new THREE.LatheGeometry([[.44, 3.51], [.24, 3.56], [.16, 3.59], [0, 3.6]].map(([r,y]) => new THREE.Vector2(r,y)), 16);
   p.add(bakeVerticalAO(cap, .88), [x, 1.4, 0], '#5f5c57', rock);
 }
 
@@ -166,37 +168,70 @@ function beacons(p) {
   // Recess the mortar bed below the uneven capstones and the rear wall.
   const rubble = '#76716a', mortar = new THREE.Color(rubble).multiplyScalar(.53).getHex();
   quad(p, [-8.5, 1.34, -3.45], [-8.5, 1.34, 3.45], [8.5, 1.34, 3.45], [8.5, 1.34, -3.45], mortar, rock);
-  box(p, [17, .94, .55], [0, 1.83, -3.15], mortar, rock);
-  for (const vertical of [false, true]) {
-    const samples = faces(.88, vertical ? .3 : .1, !vertical);
-    for (let row = 0; row < (vertical ? 3 : 9); row++) {
-      for (let left = -8.5; left < 8.49;) {
-        const w = Math.min(8.5-left, .66+rand()*.56);
-        const face = samples[Math.floor(rand()*samples.length)];
-        const shade = new THREE.Color(rubble).multiplyScalar(.75+rand()*.25).getHex();
-        const points = face.map(([a,b,c]) => {
-          const x = left+w*(.5+a/.91);
-          return vertical ? [x, 1.55+row*.3+b*.94, -2.93+c] : [x, 1.36+c, -3.45+(row+.5+b/.89)*6.9/9];
-        });
-        quad(p, ...points, shade, rock);
-        left += w;
-      }
+  const flags = faces(.88, .1, true);
+  for (let row = 0; row < 9; row++) {
+    for (let left = -8.5; left < 8.49;) {
+      const w = Math.min(8.5-left, .66+rand()*.56);
+      const face = flags[Math.floor(rand()*flags.length)];
+      const shade = new THREE.Color(rubble).multiplyScalar(.75+rand()*.25).getHex();
+      quad(p, ...face.map(([a,b,c]) => [left+w*(.5+a/.91), 1.36+c, -3.45+(row+.5+b/.89)*6.9/9]), shade, rock);
+      left += w;
+    }
+  }
+  box(p, [17, 1.4, .5], [0, 2.1, -3.15], mortar, rock);
+  // Sample the chipped faces on both sides. Each row closes without a sliver at the end.
+  const blocks = faces(.65, .46, false);
+  for (let row = 0; row < 3; row++) {
+    let left = -8.5;
+    for (let n = 26 + row%2; n > 0; n--) {
+      const remaining = 8.5-left;
+      const width = THREE.MathUtils.clamp(.5+rand()*.3, Math.max(.5, remaining-.8*(n-1)), Math.min(.8, remaining-.5*(n-1)));
+      const face = blocks[Math.floor(rand()*blocks.length)], depth = .19+rand()*.04;
+      const shade = new THREE.Color(rubble).multiplyScalar(.65+rand()*.35).getHex();
+      const side = sign => face.map(([a,b,c]) => [left+width*(.5+a/.69), 1.4+(row+.5)*1.4/3+b, -3.15+sign*(depth+c)]);
+      const front = side(1), back = side(-1);
+      quad(p, ...front, shade, rock);
+      quad(p, ...back.reverse(), shade, rock);
+      if (row === 2) quad(p, front[3], front[2], back[1], back[0], shade, rock);
+      left += width;
     }
   }
   for (let i = -2; i <= 2; i++) beacon(p, i*3.25);
-  for (let i = -4; i <= 4; i++) {
-    const x = i*2.2;
-    box(p, [.13, 1.2, .16], [x, .6, 3.61], white, rock);
-    if (i === 4) continue;
-    for (const y of [.12, .71, 1.12]) box(p, [2.2, .1, .13], [x+1.1, y, 3.61], white, rock);
-    for (let j = 0; j < 6; j++) {
-      const u = x+.19+j*.364;
-      pin(p, [u, .16, 3.61], [u, .7, 3.61], .032, white, rock);
-      const loop = series(9, k => [u+.166*Math.sin(k*tau/8), .915+.166*Math.cos(k*tau/8), 3.61]);
-      p.skin([loop, loop.map(([a, b, c]) => [u+(a-u)*.72, .915+(b-.915)*.72, c])], white, rock);
+  box(p, [17.8, 1.55, .52], [0, -.775, 3.54], rubble, rock);
+  balustrade(p);
+  marker(p, '봉수대', -5, 0, 3.99);
+}
+
+function balustrade(p) {
+  // Through cuts share the same front, back and reveals as the stone slab.
+  const outline = new THREE.Shape();
+  outline.moveTo(-1.1, 0).lineTo(1.1, 0).lineTo(1.1, 1.5).lineTo(-1.1, 1.5).closePath();
+  for (let i = 0; i < 4; i++) {
+    const x = (i-1.5)*.5;
+    const arch = new THREE.Path();
+    arch.moveTo(x-.195, .13).lineTo(x+.195, .13).lineTo(x+.195, .72);
+    arch.absarc(x, .72, .195, 0, Math.PI).closePath();
+    const circle = new THREE.Path();
+    circle.absarc(x, 1.13, .16, 0, tau);
+    outline.holes.push(arch, circle);
+  }
+  const panel = new THREE.ExtrudeGeometry(outline, { depth: .18, bevelEnabled: false, curveSegments: 5 });
+  bakeVerticalAO(panel, .38, .85);
+  const cap = turnedProfile([[.19, 0], [.23, .06], [.15, .13], [.1, .16], [0, .24]], 4).rotateY(Math.PI/4);
+  const leaves = faces(.15, .085, false);
+  for (let i = 0; i <= 7; i++) {
+    const x = (i-3.5)*2.5;
+    box(p, [.3, 1.5, .3], [x, .75, 3.61], white, rock);
+    p.add(cap, [x, 1.5, 3.61], white, rock);
+    if (i === 7) break;
+    p.add(panel, [x+1.25, 0, 3.52], white, rock);
+    for (let j = 0; j < 16; j++) {
+      const u = x+.25+j*2/15, a = j*Math.PI/4;
+      const y = 1.409+.046*Math.sin(a);
+      const leaf = leaves[j].map(([dx,dy,dz]) => [u+dx, y+dy+dx*.42*Math.cos(a), 3.622+dz]);
+      p.flat(leaf.flatMap((v,k) => [...v, ...leaf[(k+1)%4], u,y,3.785]), white, rock);
     }
   }
-  marker(p, '봉수대', -5, 0, 3.99);
 }
 
 function station(p, plan, ground) {
@@ -327,7 +362,7 @@ export function summitSubject(plan) {
   const { kind, floor, axis = [0, 1], point, pin } = plan;
   const subject = { name: plan.name, point: pin ?? point, floor, toRoad: axis, reach: 32, sun: 30, narrow: 1.35 };
   if (kind === '팔각정') return { ...subject, ideal: 12, wide: 32, target: [0, 0, 4.04], shown: [[0, 0, 9.6], [-7, 0, 5.8], [7, 0, 5.8], [-4.22, 6.19, .6]], away: [21, 23, 25], up: [2, 3, 5] };
-  if (kind === '봉수대') return { ...subject, ideal: 12, wide: 28, target: [0, 0, 1.97], shown: [[-6.5, 0, 4.2], [6.5, 0, 4.2], [-5, 4, .6], [8, 3.6, 1.2]], away: [20, 22, 24], up: [2, 3, 4] };
+  if (kind === '봉수대') return { ...subject, ideal: 12, wide: 28, target: [0, 0, 2.5], shown: [[-6.5, 0, 5], [6.5, 0, 5], [-5, 4, .6], [8.9, 3.6, 1.74]], away: [20, 22, 24], up: [2, 3, 4] };
   // Keep the original shot pin on the cable. Director offsets are along, out and up from that pin.
   const u = point[0]-pin[0], v = point[1]-pin[1], [dx, dz] = axis;
   const spot = (a, b, h) => [a+u*dz-v*dx, b+u*dx+v*dz, h];
@@ -441,7 +476,9 @@ function deck(p, start, end, y, rand, trees, height) {
 // Follow the five-metre sections of old-town.js. Dress both exposed faces
 // over its continuous core, keeping its gaps and its path for the camera.
 function rampart(p, path, height, rand) {
-  const stones = faces(.592, .39, false), granite = '#a19a8c';
+  const stones = faces(.57, .375, false);
+  const colors = series(13, i => new THREE.Color('#a19a8c').multiplyScalar(.34*(.94+i*.01)).getHex());
+  const granite = colors[6], joint = new THREE.Color('#7d776b').multiplyScalar(.3).getHex();
   for (let i = 1; i < path.length; i++) {
     const [x, z] = path[i-1], dx = path[i][0]-x, dz = path[i][1]-z;
     const length = Math.hypot(dx, dz), n = Math.max(1, Math.round(length/5)), w = length/n;
@@ -454,14 +491,19 @@ function rampart(p, path, height, rand) {
       box(p, [w-.26, .9, 1.02], at(0, 3.05, 0), granite, rock, yaw);
       box(p, [w-.09, .22, 1.29], at(0, 3.39, 0), granite, rock, yaw);
       for (const side of [-1, 1]) {
-        for (let row = -3; row < 8; row++) {
+        // Mortar stands proud of the existing fortress core, behind the dressed faces.
+        for (const [edge, lo, hi, depth] of [[w/2, -.6, 2.6, .91], [w/2-.145, 2.6, 3.3, .52]]) {
+          const d = side*depth;
+          quad(p, at(-edge, lo, d), at(edge, lo, d), at(edge, hi, d), at(-edge, hi, d), joint, rock);
+        }
+        for (let row = -2; row < 8; row++) {
           const parapet = row >= 6, edge = w/2-(parapet ? .16 : 0);
           const bottom = .2+row*.4;
           for (let start = -edge-(row%2 ? .3 : 0); start < edge-.03; start += .6) {
             const left = Math.max(-edge, start), right = Math.min(edge, start+.6);
             const face = stones[Math.floor(rand()*stones.length)];
-            const points = face.map(([u, v, d]) => at((left+right)/2+u*(right-left)/.6, bottom+.2+v, side*((parapet ? .44 : .83)+d)));
-            quad(p, ...points, granite, rock);
+            const points = face.map(([u, v, d]) => at((left+right)/2+u*(right-left)/.6, bottom+.2+v, side*((parapet ? .46 : .85)+d)));
+            quad(p, ...points, colors[Math.floor(rand()*colors.length)], rock);
           }
         }
       }
