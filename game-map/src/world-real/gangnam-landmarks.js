@@ -41,9 +41,6 @@ const buildings = {
   충무아트센터: { sources: ['gis_buildings/11140000189640'], facing: 272, wall: '#b6b4aa', roof: '#777c79', glass: [.37, .62], draw: facade },
   청계천박물관: { sources: ['gis_buildings/11200000301970'], facing: 350, wall: '#a9aea8', roof: '#777e79', glass: [.62, .19], draw: facade },
   '아라리오뮤지엄 인 스페이스': { sources: ['gis_buildings/11110000155580'], facing: 90, wall: '#4b4743', roof: '#535453', windows: [.34, .64], draw: facade },
-  아르코예술극장: { sources: ['gis_buildings/11110000103110'], facing: 215, wall: '#89513e', roof: '#625752', windows: [.26], draw: facade },
-  아르코미술관: { sources: ['gis_buildings/11110000028520'], facing: 295, wall: '#985744', roof: '#645953', windows: [.46], draw: facade },
-  대학로예술극장: { sources: ['gis_buildings/11110000099600'], facing: 55, wall: '#837f77', roof: '#565c5b', glass: [.31, .45], draw: facade },
   ...hongdaeBuildings,
   코엑스: {
     sources: ['gis_buildings/11680000280170', 'gis_buildings/11680000280210', 'osm/way/74013220'], facing: 73, surveyHeight: 39.02,
@@ -181,7 +178,6 @@ export function civicPlan(plan, available) {
       // Assign the seven-storey height to the outline that contains the main-building point.
       heightM = item === primary ? shells.find(other => isSource(other, 'gis_buildings/11650000143390'))?.heightM ?? 23 : primary.heightM;
     }
-    if (spec.draw === kepco && item !== primary) heightM = primary.heightM * podiumRatio;
     return { ...item, heightM };
   });
   return { ...plan, point: primary.point, floor: primary.baseY, axis: [edge.nx, edge.nz], shells: assigned };
@@ -344,25 +340,44 @@ function seocho(parts, [item], ground) {
 }
 
 function kepco(parts, shells, ground, local) {
-  const [tower] = shells;
+  // The register gives 92.43 m (17 storeys) to the three art-centre outlines and 55 m (17 storeys) to the 전력문화회관 outline.
+  // The photographed tower with the 한전아트센터 sign stands about five times the height of the curved glass hall in front of it,
+  // which matches 92.43 m over a 16.6 m hall; so the tower is the setback over the art-centre outlines and the 55 m outline is the office block.
+  const tall = Math.max(...shells.map(item => item.heightM));
   for (const item of shells) {
-    const { baseY: y, heightM: h } = item;
-    const podium = y + (item === tower ? h * podiumRatio : h);
-    const edges = faces(item.ring), front = frontOf(edges, 326);
+    const { baseY: y } = item, edges = faces(item.ring), front = frontOf(edges, 326);
+    if (item.heightM < tall - 1) {
+      // 전력문화회관: an office block of its own register height with a band of windows on every storey.
+      const top = y + item.heightM;
+      envelope(parts, item, foundation(item, ground), flat(top), '#b4b3a9', '#777d7d');
+      for (const edge of edges.filter(edge => edge.length > 8)) {
+        for (let row = 0; row < 17; row++) ribbonWindows(parts, edge, y + 2 + (item.heightM - 4) * (row + .5) / 17, 1.5, 3.2, '#4a6771');
+        panel(parts, edge, edge.length / 2, top - .5, edge.length, .6, '#cbc9bf', metal, { depth: .3 });
+      }
+      continue;
+    }
+    // The art-centre hall: 16.6 m, with the photographed curved glass front bowing out towards the plaza.
+    const podium = y + tall * podiumRatio;
     envelope(parts, item, foundation(item, ground), flat(podium), '#bab9ae', '#777d7d');
-    for (const edge of edges.filter(edge => edge.length > 8)) {
-      for (const ratio of [.22, .46, .7]) ribbonWindows(parts, edge, y + (podium - y) * ratio, 2.25, 3.25, '#4a6771');
+    for (const edge of edges.filter(edge => edge.length > 8 && edge !== front)) {
+      for (const ratio of [.3, .65]) ribbonWindows(parts, edge, y + (podium - y) * ratio, 2.25, 3.25, '#4a6771');
       panel(parts, edge, edge.length / 2, podium - .55, edge.length, .45, '#cbc9bf', metal, { depth: .24 });
     }
-    panel(parts, front, front.length * .5, y + 3.2, front.length * .62, 5.25, '#405b68', glazing);
-    if (item !== tower) continue;
-    // A setback over the west wing of the surveyed podium. The height is the register's full 17-storey height.
-    const ring = [[127.0275066, 37.4851788], [127.0276744, 37.4853927], [127.0273101, 37.4855742], [127.0271422, 37.4853603], [127.0275066, 37.4851788]].map(([lon, lat]) => local(lon, lat));
-    envelope(parts, { ring }, flat(podium - .12), flat(y + h), '#aeb4b6', '#717b80');
-    for (const edge of faces(ring)) {
-      for (let row = 0; row < 14; row++) ribbonWindows(parts, edge, podium + (h * .78) * (row + .5) / 14, h * .034, 3.1, '#475e6a');
-      panel(parts, edge, edge.length / 2, y + h - 1.1, edge.length, 1.0, '#c4c8c8', metal, { depth: .25 });
+    const steps = Math.max(8, Math.round(front.length / 2.5)), bow = Math.min(6, front.length * .08);
+    for (let i = 0; i < steps; i++) {
+      const along = front.length * (i + .5) / steps, out = bow * Math.sin(Math.PI * (i + .5) / steps);
+      panel(parts, front, along, (y + podium) / 2, front.length / steps + .05, podium - y, '#405b68', { ...glazing, glow: .35 }, { depth: .3, inset: out - .15 });
+      for (let rise = y + 2.2; rise < podium; rise += 2.2) panel(parts, front, along, rise, front.length / steps + .06, .12, '#c8cdcf', metal, { depth: .36, inset: out - .18 });
     }
+  }
+  // The tower: a setback over the west wing of the hall to the register's 92.43 m, vertical fins and the lit sign band at the top.
+  const hall = shells.find(item => item.heightM >= tall - 1) ?? shells[0], y = hall.baseY, podium = y + tall * podiumRatio;
+  const ring = [[127.0275066, 37.4851788], [127.0276744, 37.4853927], [127.0273101, 37.4855742], [127.0271422, 37.4853603], [127.0275066, 37.4851788]].map(([lon, lat]) => local(lon, lat));
+  envelope(parts, { ring }, flat(podium - .12), flat(y + tall), '#aeb4b6', '#717b80');
+  for (const edge of faces(ring)) {
+    for (let row = 0; row < 15; row++) ribbonWindows(parts, edge, podium + (tall * .78) * (row + .5) / 15, tall * .03, 3.1, '#475e6a');
+    for (let at = 1.5; at < edge.length - 1; at += 3) panel(parts, edge, at, (podium + y + tall - 4) / 2, .25, y + tall - 4 - podium, '#c9cdcd', metal, { depth: .45 });
+    panel(parts, edge, edge.length / 2, y + tall - 2.4, edge.length, 3.2, '#3b4a56', { rough: .4, glow: .8 }, { depth: .3 });
   }
 }
 

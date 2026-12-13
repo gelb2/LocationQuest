@@ -8,6 +8,8 @@
 //   node game-map/tools/capture.mjs phone 'region=gonjiam' 'spot=37.3459,127.342' 'desk:region=gonjiam'
 //     390×844 at 3x with the CPU slowed four times (desk: 1262×752 at full speed): time until the places show, bytes as sent and as gzip,
 //     frame gaps p95 during the first 3.4 s (the descent to a spot) and after landing, one picture drawn and read back alone, heap
+import { createHash } from 'node:crypto';
+import { takeSlot } from './capture-slot.mjs';
 import { createReadStream, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -31,6 +33,7 @@ const server = createServer((request, response) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const map = query => `http://127.0.0.1:${server.address().port}/game-map/index.html?${query}`;
+await takeSlot();
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] });
 // Close Chrome on a failure, Ctrl-C or SIGTERM too: a killed Chrome leaves its code-sign clone folder behind.
 const quit = (code, error) => { if (error) console.error(error); browser.close().catch(() => {}).finally(() => process.exit(code)); };
@@ -42,6 +45,10 @@ const sheet = (tiles, width, height, columns, file) => sharp({ create: { width: 
 const [command, ...rest] = process.argv.slice(2);
 // The browser and the server close however the run ends.
 try {
+
+// A record's picture name: its letters and digits, other characters as '-'. A record with other letters (a Korean name) also gets
+// the first 10 hex digits of its SHA-1, or names of the same length would share one picture. build_courses.py names them the same way.
+const pictureName = record => record.replace(/\W/g, '-') + (/[^\x00-\x7f]/.test(record) ? '-' + createHash('sha1').update(record).digest('hex').slice(0, 10) : '');
 
 if (command === 'look') {
   const [out, list] = rest, tiles = [];
@@ -68,13 +75,15 @@ if (command === 'look') {
   const { allPlaces } = await import('./shots.mjs');
   mkdirSync(out, { recursive: true });
   const seen = new Set(), jobs = allPlaces().map(place => ({ city: place.city, list: place.list, name: place.name, kind: place.kind,
-    file: (place.city ? place.city + '-' : '') + (place.osm ?? place.record).replace(/\W/g, '-'), at: place.latitude + ',' + place.longitude }))
+    file: (place.city ? place.city + '-' : '') + pictureName(place.osm ?? place.record), at: place.latitude + ',' + place.longitude }))
     .filter(job => !seen.has(job.file) && seen.add(job.file) && new RegExp(only).test(job.list + '/' + job.file)), tiles = [], table = [];
   for (const job of jobs) {
     const light = chosen ?? (daylit.has(job.file) ? 'day' : 'dawn');
     const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
     const errors = [];
     page.on('pageerror', error => { errors.push(error.message); console.log('ERR', job.file, error.message); });
+    // A model that throws while its tile is built is left out with console.error; the picture would show the plain building.
+    page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) { errors.push(message.text().slice(0, 200)); console.log('ERR', job.file, message.text().slice(0, 200)); } });
     await page.goto(map(new URLSearchParams({ view: '3d', ...job.city && { city: job.city }, measure: 1, spot: job.at, name: job.name, kind: job.kind, still: 1, light })));
     await opened(page);
     await page.addStyleTag({ content: '.bar,.trail-panel,.tools,.modes,.stage-title,.stage-note,.real-marker,.render-measure,.overlay{display:none!important} main{display:block!important} .stage{position:fixed!important;inset:0!important;height:auto!important;min-height:0!important}' });
@@ -90,6 +99,8 @@ if (command === 'look') {
   for (let n = 0; n * 21 < tiles.length; n++) await sheet(tiles.slice(n * 21, n * 21 + 21), 600, 325, 3, join(out, `sheet-${n}.jpg`));
   writeFileSync(join(out, 'subjects.json'), JSON.stringify(table, null, 1));
   console.log(jobs.length, 'pictures', table.filter(row => !row.subject).length, 'without a subject', out);
+  const broken = table.filter(row => row.errors.length);
+  if (broken.length) { console.error('페이지·콘솔 오류:', broken.length, '곳', broken.slice(0, 10).map(row => row.picture + ' ' + row.errors[0]).join(' | ')); process.exitCode = 1; }
 } else if (command === 'phone') {
   // Frame gaps come from the page's own animation frames, so they hold whatever the map draws.
   const gaps = (page, ms) => page.evaluate(ms => new Promise(done => {

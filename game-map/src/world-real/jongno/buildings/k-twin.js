@@ -2,53 +2,79 @@
 import { triangulate } from '../../geometry.js';
 import { envelope, faces, flat, frontOf, glass, grid, metal, middle, offset, panel, shrink, stone } from '../facade-kit.js';
 
-const ivory = '#e7e6df', frame = '#9baeb4';
+const ivory = '#e9e8e2', frame = '#9baeb4';
 
-// Fold each fin around its projecting nose. The upper four floors share a sloping plane.
-function curtain(parts, ring, base, bend, roof, pitch) {
-  const north = Math.min(...ring.map(p => p[1]));
-  const setback = (z, y) => z - .28 * (z - north) * Math.max(0, y - bend) / (roof - bend);
-  const level = y => ring.map(([x, z]) => [x, setback(z, y)]);
-  for (const edge of faces(ring)) {
-    const { a, tx, tz, nx, nz, length } = edge;
-    const point = (s, d, y) => {
-      const z = a[1] + tz * s + nz * d;
-      return [a[0] + tx * s + nx * d, y, setback(z, y)];
-    };
-    const bays = Math.max(1, Math.round(length / 1.2));
-    for (const [lo, hi] of [[base, bend], [bend, roof]]) {
-      const strip = (s, d, t, e, color, finish) => {
-        const row = y => [point(s, d, y), point(t, e, y)];
-        parts.skin(nx * tz > nz * tx ? [row(hi), row(lo)] : [row(lo), row(hi)], color, finish);
-      };
-      strip(0, 0, length, 0, '#466673', glass);
-      for (let i = 0; i < bays; i++) {
-        const at = length * i / bays;
-        strip(at - .07, 0, at - .07, .43, '#c0c6c6', metal);
-        strip(at - .07, .43, at + .07, .43, ivory, metal);
-        strip(at + .07, .43, at + .07, 0, '#c0c6c6', metal);
+// Clip only projecting corners. Keep the short re-entrant step on each footprint.
+function chamfer(ring) {
+  const edges = faces(ring);
+  const loop = edges.flatMap(({ a: [x, z], tx, tz, length }, i) => {
+    const prev = edges.at(i - 1);
+    if (prev.nx * tx + prev.nz * tz >= 0) return [[x, z]];
+    const cut = Math.min(.85, length * .4, prev.length * .4);
+    return [[x - prev.tx * cut, z - prev.tz * cut], [x + tx * cut, z + tz * cut]];
+  });
+  return [...loop, loop[0]];
+}
+
+// Each row follows the same corners. Separate faces keep the bevels sharp.
+function band(parts, lower, y0, upper, y1, color, finish) {
+  for (const [i, edge] of faces(lower).entries()) {
+    const row = (ring, y) => ring.slice(i, i + 2).map(([x, z]) => [x, y, z]);
+    const rows = [row(lower, y0), row(upper, y1)];
+    if (edge.nx * edge.tz > edge.nz * edge.tx) rows.reverse();
+    parts.skin(rows, color, finish);
+  }
+}
+
+function curtain(parts, ring, base, roof, pitch, floors) {
+  // Model dimensions in metres. Change the projection every three floors.
+  const projections = [.52, .65, .79, .58, .74];
+  for (let i = 0; i < floors; i++) {
+    const y = base + i * pitch, next = y + pitch;
+    const depth = projections[Math.floor(i / 3) % projections.length];
+    const head = offset(ring, -depth), lip = offset(ring, -depth - .08);
+    band(parts, ring, y, ring, y + .14, '#526b73', metal);
+    band(parts, ring, y + .14, head, next - .28, '#8fa6ad', glass);
+
+    // Flush pane joints follow the glass slope without projecting fins.
+    for (const [j, edge] of faces(ring).entries()) {
+      const bays = Math.round(edge.length / 1.65);
+      for (let k = 1; k < bays; k++) {
+        const seam = (loop, height) => {
+          const [x, z] = loop[j], [u, v] = loop[j + 1];
+          return [-.022, .022].map(d => [
+            x + (u - x) * k / bays + edge.tx * d + edge.nx * .012, height,
+            z + (v - z) * k / bays + edge.tz * d + edge.nz * .012,
+          ]);
+        };
+        const rows = [seam(ring, y + .14), seam(head, next - .28)];
+        if (edge.nx * edge.tz > edge.nz * edge.tx) rows.reverse();
+        parts.skin(rows, '#728b93', metal);
       }
     }
+    band(parts, head, next - .28, lip, next - .23, '#b6bfc0', metal);
+    band(parts, lip, next - .23, lip, next, ivory, metal);
+    band(parts, lip, next, ring, next, '#cad1d0', metal);
   }
-  for (let y = base + pitch; y < roof - .1; y += pitch) {
-    envelope(parts, { ring: offset(level(y), -.09) }, flat(y - .17), flat(y + .17), frame, null, metal);
+
+  const plant = shrink(ring, .32);
+  envelope(parts, { ring }, flat(roof - .06), flat(roof), frame, '#889298', metal);
+  envelope(parts, { ring, holes: [offset(ring, .26)] }, flat(roof), flat(roof + .85), ivory, ivory, metal);
+  envelope(parts, { ring: plant }, flat(roof), flat(roof + .72), frame, '#66747a', metal);
+  for (const h of [.18, .38, .58]) {
+    envelope(parts, { ring: offset(plant, -.06) }, flat(roof + h), flat(roof + h + .08), '#596970', null, metal);
   }
-  const cap = level(roof), plant = shrink(cap, .28);
-  envelope(parts, { ring: cap }, flat(roof), flat(roof + .1), ivory, '#889298', metal);
-  envelope(parts, { ring: cap, holes: [offset(cap, .26)] }, flat(roof + .1), flat(roof + .85), ivory, ivory, metal);
-  envelope(parts, { ring: plant }, flat(roof + .1), flat(roof + .72), frame, '#66747a', metal);
   envelope(parts, { ring: shrink(plant, .9) }, flat(roof + .72), flat(roof + .8), frame, frame, metal);
 }
 
-// Data: 63.35 m, 16 floors, OSM w223158453 and w554305325.
-// Appearance: pale limestone bases, white fins, 28% northward roof setback and glazed link.
-export function drawKTwin(parts, { rings, floor, top, spec }) {
+export function drawKTwin(parts, { rings, floor, top, ground, spec }) {
   const roof = top - .85, pitch = (roof - floor) / spec.storeys, base = floor + 2 * pitch;
-  for (const ring of rings) {
-    const lobby = offset(ring, 1);
+  for (const footprint of rings) {
+    const ring = chamfer(footprint), lobby = offset(footprint, 1);
     envelope(parts, { ring: lobby }, flat(floor), flat(base), '#557580', null, glass);
+    envelope(parts, { ring: offset(lobby, -.1) }, flat(floor), flat(floor + .32), '#d6cfc1', '#ded8cd', stone);
     for (const edge of faces(lobby)) grid(parts, edge, floor, base, 2.4, pitch, frame, { width: .12 });
-    const edges = faces(ring);
+    const edges = faces(footprint);
     for (const edge of edges) {
       const bays = Math.max(1, Math.round(edge.length / 6));
       for (let i = 0; i < bays; i++) {
@@ -61,17 +87,21 @@ export function drawKTwin(parts, { rings, floor, top, spec }) {
     envelope(parts, { ring }, flat(base - .8), flat(base), '#ded8cd', ivory);
     const front = frontOf(edges, spec.facing);
     panel(parts, front, front.length / 2, floor + pitch, 12, .24, ivory, metal, { inset: -1.1, depth: 3.8 });
-    curtain(parts, ring, base, roof - 4 * pitch, roof, pitch);
+    curtain(parts, ring, base, roof, pitch, spec.storeys - 2);
   }
   const [a, b] = rings.map(ring => middle(ring));
   const dx = b[0] - a[0], dz = b[1] - a[1], scale = 5 / Math.hypot(dx, dz);
   const link = (p, side) => [p[0] - side * dz * scale, p[1] + side * dx * scale];
   const atrium = [link(a, 1), link(b, 1), link(b, -1), link(a, -1), link(a, 1)];
-  envelope(parts, { ring: atrium }, flat(floor), flat(base), '#71949e', null, glass);
-  for (const edge of faces(atrium)) grid(parts, edge, floor, base, 2.5, pitch, frame, { width: .12 });
-  const ridge = faces(atrium)[0];
-  panel(parts, ridge, ridge.length / 2, base, ridge.length, .18, '#809fa7', glass, { inset: -10, depth: 10 });
-  for (let s = 0; s < ridge.length; s += 2.5) {
-    panel(parts, ridge, s, base + .1, .14, .18, ivory, metal, { inset: -10, depth: 10 });
+  const eave = base - 1.1;
+  envelope(parts, { ring: atrium }, flat(floor), flat(eave), '#71949e', null, glass);
+  for (const edge of faces(atrium)) {
+    grid(parts, edge, floor, eave, 2.5, pitch, frame, { width: .12 });
+    panel(parts, edge, edge.length / 2, eave, edge.length, .22, ivory, metal, { depth: .18 });
+  }
+  const ridge = faces(atrium)[0], bays = Math.round(ridge.length / 2.5);
+  panel(parts, ridge, ridge.length / 2, eave, ridge.length, .18, '#809fa7', glass, { inset: -10, depth: 10 });
+  for (let i = 1; i < bays; i++) {
+    panel(parts, ridge, ridge.length * i / bays, eave + .1, .14, .18, ivory, metal, { inset: -10, depth: 10 });
   }
 }

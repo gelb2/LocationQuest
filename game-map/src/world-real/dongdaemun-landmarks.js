@@ -2,6 +2,7 @@
 // The named buildings of 동대문: the markets on the stream and the fashion towers around DDP. Every value comes from the canon's tables.
 import * as THREE from 'three';
 import { bakeVerticalAO, chiseled } from './mesh-utils.js';
+import { marketShops, marketTrades } from './dongdaemun-shops.js';
 
 const stone = { rough: .86 }, paint = { rough: .62 }, metal = { rough: .42, metal: .55 }, glass = { rough: .14, metal: .5, glow: .12 };
 const flat = y => () => y;
@@ -29,8 +30,7 @@ function roofSign(parts, edge, along, roof, width, height, colour, panel, tools)
   slab(parts, edge, along, roof + 2.4 + height / 2, width * .9, height * .8, colour, { rough: .5, glow: .5 }, { depth: .08, inset: -.88 });
 }
 
-// The trades on the market signs (P01·J01·G01): fabric, bedding, hanbok, curtains, notions. Made-up shop names, not real shops'.
-const shopNames = ['대성원단', '한일침구', '평화한복', '제일커튼', '미성부자재', '서울상회', '동화수예', '신진모자', '중앙양말', '대한가방', '명성레이스', '삼화지퍼', '보광직물', '우리이불'];
+// The shop names on the market signs are the markets' ground-floor shops in the shop list (dongdaemun-shops.js), then their trades.
 const goods = ['#7b3c34', '#2f5d8c', '#e5ddcc', '#3f6b4a', '#c9a24a', '#5a4a6e', '#d8d2c4'];
 const ccw = ring => THREE.ShapeUtils.area(ring.slice(0, -1).map(([x, z]) => new THREE.Vector2(x, z))) > 0;
 function ringFaces(ring) {
@@ -57,7 +57,7 @@ function marketSigns(name, spec, shells) {
       const count = Math.max(1, Math.round(edge.length / 4.2)), bay = edge.length / count;
       for (let i = 0; i < count; i++) {
         const k = bays.length;
-        bays.push({ edge, at: (i + .5) * bay, y, bay, shop, sign, open: i % 3 !== 1, face: faces[(i * 5 + 3) % 7 < 5 ? 0 : 1 + i % (faces.length - 1)], name: shopNames[(k * 5 + i) % shopNames.length], i });
+        bays.push({ edge, at: (i + .5) * bay, y, bay, shop, sign, open: i % 3 !== 1, face: faces[(i * 5 + 3) % 7 < 5 ? 0 : 1 + i % (faces.length - 1)], name: k < marketShops[name].length ? marketShops[name][k] : marketTrades[name][k % marketTrades[name].length], i });
       }
     }
     if (name === '평화시장' && item.ring.length > 4 && front.length > 40) roofs.push({ edge: front, at: front.tx > 0 ? 18 : front.length - 18, roof: y + spec.displayHeight, width: 28, height: 6.5, words: '평화시장' });
