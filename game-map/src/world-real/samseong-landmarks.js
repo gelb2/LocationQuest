@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { frameOf } from '../mapped/frame.js';
 import { GeometryBatch } from './geometry.js';
 import { drawParnasTower, groundShade, punchedWall } from './samseong-towers.js';
+import { coexEastSquare, plazaPeople, plazaTree, templeCourt } from './samseong-plazas.js';
 
 export const samseongKind = '삼성거리시설';
 const metal = { rough: .43, metal: .48 };
@@ -62,10 +63,11 @@ export function samseongPlan(plan, local, ground, buildings) {
       // w838309249 runs along the south entrance. The square supplies the other edge of the stair.
       stairs: project([[127.0617265, 37.5089769], [127.0617642, 37.5092203], [127.0617061, 37.5089797]], local).map(relative) };
   }
+  if (plan.thing === '경내') return { ...plan, ground: sample, size: [10, 8] };
   // The entrance-facing side runs parallel to the west carriageway of Yeongdong-daero, w218877834.
   const [[ax, az], [bx, bz]] = project([[127.0607756, 37.5127202], [127.0617068, 37.5110024]], local);
   const dx = bx - ax, dz = bz - az, length = Math.hypot(dx, dz);
-  return { ...plan, axis: [dz / length, -dx / length] };
+  return { ...plan, axis: [dz / length, -dx / length], ground: sample };
 }
 
 function curtainWall(parts, item, low, high, spec, { envelope, faces, panel }, bottom = flat(low)) {
@@ -149,7 +151,8 @@ export function drawJabeolle(parts, [item], ground, local, spec, { envelope, fac
   }
 }
 
-function horseDance(parts) {
+function horseDance(parts, plan) {
+  coexEastSquare(parts, plan.ground);
   const bronze = '#ab792f', cast = { rough: .34, metal: .7 };
   // Two arched forearms leave the centre open. The fists cross at their wrists, with thumbs on top.
   const arms = [
@@ -220,6 +223,13 @@ function millennium(parts, { ring, ground, stairs: [start, end, side] }) {
   }
   const railBase = (x, z) => ground(x, z) + .095 + 1.68 * (1 - ((x - x0) * ux + (z - z0) * uz) / run);
   rail(parts, start, mix(start, end, run / length), railBase, '#696f71', 1.15);
+  // Trees in granite planters, benches and the crowd by the station exits (photographs 23 and 25).
+  const centre = ring.slice(0, -1).reduce(([sx, sz], [x, z]) => [sx + x, sz + z], [0, 0]).map(v => v / (ring.length - 1));
+  for (const [k, t] of [[0, .3], [1, .55], [2, .8]]) {
+    const [x, z] = mix(centre, ring[k * 3 % (ring.length - 1)], t);
+    plazaTree(parts, [x, ground(x, z) + .095, z], 6, k);
+  }
+  plazaPeople(parts, (x, z) => ground(x, z) + .095, 12, 14, 2.2, 1, centre);
 }
 
 function crane(parts, [x, z], ground, [dx, dz], height, reach) {
@@ -278,5 +288,6 @@ function construction(parts, { ring, ground }) {
 const streetModels = { GBC: construction, 밀레니엄: millennium, 말춤: horseDance };
 
 export function drawSamseongFixture(parts, plan) {
+  if (plan.thing === '경내') return templeCourt(parts, plan.ground, plan.size);
   streetModels[plan.thing](parts, plan);
 }
