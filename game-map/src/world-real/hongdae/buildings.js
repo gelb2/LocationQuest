@@ -141,6 +141,13 @@ function drawAk(parts, shells, ground) {
       member(parts, edge, along, out / 2, rise, [w, hh, out], white, finishes.paint);
     const a = onEdge(edge, mid - width / 2, .05, y + 6), b = onEdge(edge, mid + width / 2, .05, y + 6), c = onEdge(edge, mid + width / 2, out, low), d = onEdge(edge, mid - width / 2, out, low);
     parts.flat([a, b, c, a, c, d].flat(), '#d4d6d3', finishes.paint);
+    // The yellow round AK& mark over the frame, and on the side the white plate that leans out as it rises.
+    const [lx, , lz] = onEdge(edge, mid - width * .25, out + .05, 0), mark = new THREE.Matrix4().makeRotationY(Math.atan2(edge.nx, edge.nz)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)).setPosition(lx, high + 1.6, lz);
+    parts.add(new THREE.CylinderGeometry(1.1, 1.1, .1, 32), mark, '#f2c400', { ...finishes.paint, glow: .4 });
+    const side = frontEdge(edges, 47), run = Math.min(side.length - 1, 14), along = side.length * .35;
+    const p = onEdge(side, along - run / 2, .05, y + 9), q = onEdge(side, along + run / 2, .05, y + 9), r = onEdge(side, along + run / 2, 2.6, y + podium), t = onEdge(side, along - run / 2, 2.6, y + podium);
+    parts.flat([p, q, r, p, r, t].flat(), '#e9eae7', finishes.paint);
+    for (let k = 1; k < 7; k++) { const u = along - run / 2 + k * run / 7, a1 = onEdge(side, u, .07, y + 9), a2 = onEdge(side, u, 2.62, y + podium); parts.bar(a1, a2, .03, '#c9cbc8', { sides: 4, ...finishes.metal }); }
   }
 }
 

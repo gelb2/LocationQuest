@@ -283,10 +283,18 @@ function stoneBlock(parts, size, at, hex, seed) {
 /** A busking zone of 걷고싶은거리: a dark round floor and three stone steps that wrap it and run off in a comma. */
 function drawBuskingStage(parts) {
   parts.add(new THREE.CylinderGeometry(3, 3, .04, 40), [0, .02, 0], '#62616a', { rough: .7 });
+  // Three tiers of light granite seats: they wrap the stage for three quarters of a turn, then run off and bend back the other
+  // way (the S of the photographs). Each tier is a rectangle swept along its curve, 0.45 m deep and 0.2 m higher than the last.
   for (let step = 0; step < 3; step++) {
-    const r = 3.4 + step * .45, rise = .18 + step * .2;
-    const points = Array.from({ length: 13 }, (_, i) => { const t = i / 12, angle = -.4 + t * Math.PI * 1.35; return new THREE.Vector3(Math.cos(angle) * (r + t * t * 2.4 * (step === 0 ? 1.6 : 1)), rise / 2, Math.sin(angle) * r); });
-    parts.add(lofted(new THREE.CatmullRomCurve3(points), u => [rise / 2, .24 * (1 - u * .35)], 24, 4), [0, 0, 0], '#cbc8c2', stone);
+    const r = 3.3 + step * .45, rise = .2 + step * .2, points = [];
+    for (let i = 0; i <= 18; i++) { const angle = Math.PI * .85 + i / 18 * Math.PI * 1.5; points.push(new THREE.Vector3(Math.cos(angle) * r, rise / 2, Math.sin(angle) * r)); }
+    const end = points.at(-1), turn = Math.PI * .85 + Math.PI * 1.5, ahead = new THREE.Vector3(-Math.sin(turn), 0, Math.cos(turn)), aside = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn));
+    const tail = 2.5 + (2 - step) * 1.4;
+    for (let i = 1; i <= 8; i++) { const t = i / 8; points.push(end.clone().addScaledVector(ahead, t * tail).addScaledVector(aside, t * t * tail * .45)); }
+    const section = new THREE.Shape([[-.22, -rise / 2], [.22, -rise / 2], [.22, rise / 2], [-.22, rise / 2]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const tier = new THREE.ExtrudeGeometry(section, { steps: 60, bevelEnabled: false, extrudePath: new THREE.CatmullRomCurve3(points) });
+    parts.add(tier, [0, 0, 0], step % 2 ? '#d9d5cc' : '#e2ded6', stone);
+    tier.dispose();
   }
   // Two blue lamp posts curving over the walk.
   for (const side of [-1, 1]) {
@@ -356,7 +364,7 @@ function walkers(parts, count, [w, d], seed, sitOn = []) {
 
 /** The audience round a busking stage: people sitting on the stone steps and standing behind. */
 function drawAudience(parts, seed) {
-  const sitting = Array.from({ length: 9 }, (_, i) => { const angle = -.2 + i * .32, r = 3.6 + (i % 3) * .45; return [Math.cos(angle) * r, .2 + (i % 3) * .2, Math.sin(angle) * r, -angle - Math.PI / 2]; });
+  const sitting = Array.from({ length: 12 }, (_, i) => { const angle = Math.PI * .95 + i * .36, k = i % 3, r = 3.3 + k * .45; return [Math.cos(angle) * r, .2 + k * .2, Math.sin(angle) * r, -angle - Math.PI / 2]; });
   walkers(parts, 6, [12, 3], seed, sitting);
   addPerson(parts, [0, .02, 0], Math.PI / 2, { coat: '#22252b', legs: '#1b1d20' });
 }
