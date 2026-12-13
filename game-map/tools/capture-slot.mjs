@@ -1,0 +1,42 @@
+// At most two LocationQuest Chrome captures run at once on this machine, in the order they began to wait, and none while DuskSortie
+// measures frames. Same line and slots as capslot.sh: a ticket /Users/sokol/.lq-capture.queue/<start ns>-<pid>, and the slots
+// /Users/sokol/.lq-capture.slot1 and slot2, each a folder holding its owner's pid. Only the first ticket in the line may take a slot.
+// A run started inside capslot.sh already holds a slot and does not line up again.
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+const queue = join(homedir(), '.lq-capture.queue'), slots = [1, 2].map(n => join(homedir(), `.lq-capture.slot${n}`));
+const dusk = join(homedir(), '.gpu-measure.lock', 'project');
+const read = path => { try { return readFileSync(path, 'utf8').trim(); } catch { return ''; } };
+const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+/** Waits in line for a free slot and holds it until the process ends. */
+export async function takeSlot(say = console.log) {
+  if (slots.some(slot => Number(read(join(slot, 'pid'))) === process.ppid)) return;
+  mkdirSync(queue, { recursive: true });
+  const ticket = join(queue, `${BigInt(Date.now()) * 1000000n + process.hrtime.bigint() % 1000000n}-${process.pid}`);
+  writeFileSync(ticket, '');
+  let held;
+  const free = () => { rmSync(ticket, { force: true }); if (held) rmSync(held, { recursive: true, force: true }); };
+  process.on('exit', free);
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { free(); process.exit(130); });
+  let told = false;
+  for (;;) {
+    for (const name of readdirSync(queue)) if (!alive(Number(name.split('-').pop()))) rmSync(join(queue, name), { force: true });
+    const first = readdirSync(queue).sort()[0];
+    if (read(dusk) !== 'DuskSortie' && first === ticket.split('/').pop()) for (const slot of slots) {
+      const owner = Number(read(join(slot, 'pid')));
+      if (owner && !alive(owner)) rmSync(slot, { recursive: true, force: true });
+      try {
+        mkdirSync(slot);
+        writeFileSync(join(slot, 'pid'), String(process.pid));
+        held = slot;
+        rmSync(ticket, { force: true });
+        return;
+      } catch { /* taken */ }
+    }
+    if (!told) { say('캡처 줄에서 차례를 기다립니다.'); told = true; }
+    await new Promise(resolve => setTimeout(resolve, 10000));
+  }
+}
