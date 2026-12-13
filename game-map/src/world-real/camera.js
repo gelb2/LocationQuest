@@ -21,7 +21,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   const overview = new THREE.OrthographicCamera(-1, 1, 1, -1, -3000, 7000);
   const close = new THREE.PerspectiveCamera(47, 1, .8, 9500);
   for (const camera of [overview, close]) for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
-  let streetView;
+  let streetView, lens;
   const orbit = new OrbitControls(overview, canvas);
   // As in a map app: one finger or the left button moves the map, the right button turns it, the wheel zooms.
   // Two fingers are handled below: spread to zoom, turned to turn, moved up or down together to tilt.
@@ -178,12 +178,19 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
       for (const kind of ['pointerup', 'pointercancel']) canvas.removeEventListener(kind, touchUp);
     },
     reset,
+    /** A fixed vertical field of view for the close camera (a photograph's lens), or the usual one with no value. */
+    lens(degrees) {
+      lens = degrees ?? undefined;
+      close.fov = lens ?? (close.aspect < 1 ? 57 : 47);
+      close.updateProjectionMatrix();
+      changed();
+    },
     resize(width, height) {
       const aspect = width / height;
       const size = span * (aspect < 1 ? .56 : .48);
       Object.assign(overview, { left: -size * aspect, right: size * aspect, top: size, bottom: -size });
       close.aspect = aspect;
-      close.fov = aspect < 1 ? 57 : 47;
+      close.fov = lens ?? (aspect < 1 ? 57 : 47);
       overview.updateProjectionMatrix();
       close.updateProjectionMatrix();
       changed();

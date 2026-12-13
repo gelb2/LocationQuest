@@ -1,13 +1,15 @@
-// 정본: [대표 건물 외관](../../../../design/ASSET-BUILD-CANON.md#실제-건물-외관-제작-투두)
+// 정본: [남산 정상 부위 · N서울타워](../../../../design/landmarks/NAMSAN-SUMMIT-CANON.md#n서울타워) — R04, R18, R23
 import * as THREE from 'three';
 import { Parts, partsMaterial } from '../parts.js';
+import { lofted, seeded, turnedProfile } from '../mesh-utils.js';
+import { plaza, plazaRoof } from './namsan-tower-plaza.js';
 
-// N서울타워(남산서울타워). Where it stands: the middle of OpenStreetMap relation 16474080 (the tower's base building), EPSG:5186.
-// Total height 236.7 m above the ground (the operator's figure). The split between the concrete shaft, the observation drum and the
-// steel mast, and every radius, are display values read from photographs, not survey (TERRAIN-DATA-CANON 자료값과 표현값).
-const site = [198958.1, 550191.7];
-const height = 236.7, plazaRoof = 9.4;
-const concrete = '#d8d6cf', paleRing = '#eeede8', glass = '#36505c', steel = '#e9e9e6', red = '#c8402f';
+// OSM relation 16474080, EPSG:5186. Model coordinates are metres relative to the shaft.
+const site = [198958.1, 550191.7], height = 236.7;
+const rim = '#f0efea', frame = '#ecebe6', rail = '#d9dbdb', red = '#c8262e', white = '#f2f2ef';
+const paint = { rough: .5 }, metal = { metal: .7 }, glass = { rough: .12, metal: .5 };
+const tau = 2 * Math.PI;
+const radial = (r, y, a) => [r * Math.sin(a), y, r * Math.cos(a)];
 
 /** The tower's place in a tile, or undefined if the tile does not hold it. `grid` is the tiles' grid, `anchor` the tile's middle from its corner. */
 export function namsanTowerPlan(data, grid) {
@@ -24,58 +26,185 @@ export function namsanTowerSubject({ x, z, base }, ground) {
   return {
     name: 'N서울타워', point: [x, z], floor: base ?? ground(x, z),
     toRoad: [0, 1], reach: 55, least: 0, ideal: 30, wide: 120,
-    target: [0, 0, height / 2],
-    shown: [[0, 0, height], [-18, 10, plazaRoof], [18, 10, plazaRoof]],
+    target: [0, 0, (115.1 + 126.9) / 2],
+    shown: [[0, 0, height], [0, 0, 135.7], [-15.4, 0, 99], [15.4, 0, 99], [-18, 10, plazaRoof], [18, 10, plazaRoof]],
     away: [350, 385, 420], up: [132, 150, 175], narrow: 1.15,
   };
 }
 
-/** A round part turned about the tower's axis: [radius, height] from the bottom up. */
-function turned(parts, x, y, z, profile, hex, finish, sides = 40) {
-  const points = profile.map(([radius, height]) => new THREE.Vector2(Math.max(.01, radius), height));
-  parts.add(new THREE.LatheGeometry(points, sides), [x, y, z], hex, finish);
+function turn(parts, profile, color, finish, sides = 64) {
+  parts.add(turnedProfile(profile, sides, [.83, 1]), null, color, finish);
 }
 
-/** The base building (타워플라자) on its recorded outline: a glazed ground floor under a pale concrete storey and a white cornice. */
-function plaza(parts, ring, y) {
-  const shape = new THREE.Shape(ring.map(([px, pz]) => new THREE.Vector2(px, -pz)));
-  const layer = (bottom, top, hex, finish, grow = 0) => {
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth: top - bottom, bevelEnabled: grow > 0, bevelThickness: .01, bevelSize: grow, bevelSegments: 1 }).rotateX(-Math.PI / 2);
-    parts.add(geometry.toNonIndexed(), [0, bottom, 0], hex, finish);
-  };
-  layer(y - 3, y + .2, '#9a958b', { rough: .9 });
-  layer(y + .2, y + 4.2, glass, { rough: .1, metal: .6, glow: 3 });
-  layer(y + 4.2, y + 4.6, paleRing, { rough: .5, glow: .6 }, .35);
-  layer(y + 4.6, y + 8.8, concrete, { rough: .7 });
-  layer(y + 8.8, y + plazaRoof, paleRing, { rough: .5, glow: .6 }, .3);
+// Return both lips to the adjoining surface so the setbacks also read from below.
+function band(parts, r, bottom, top, inner = r - .35, color = rim, finish = paint) {
+  const cut = Math.min(.08, (top - bottom) / 4);
+  turn(parts, [[inner, bottom], [r - cut, bottom], [r, bottom + cut],
+    [r, top - cut], [r - cut, top], [inner, top]], color, finish);
+}
+
+function shaft(parts) {
+  const rand = seeded(16474080), sides = 160;
+  const profile = [0, 6, 14, 20, 48, 72, 94.6].map(y => [6.3 - .5 * y / 94.6, y]);
+  const body = turnedProfile(profile, sides, [.43, .62]);
+  const start = parts.finish.length;
+  const flood = new Float32Array(body.attributes.position.count);
+  parts.add(body, null, '#dcd9d2', { rough: .72 });
+  // LatheGeometry stores a whole vertical profile at each azimuth, repeating the first at the seam.
+  const streaks = Array.from({ length: sides }, () => rand() ** 3 * .03);
+  for (let i = 0; i <= sides; i++) {
+    for (const [j, [, y]] of profile.entries()) {
+      const offset = start + (i * profile.length + j) * 3;
+      const tint = 1 - streaks[i % sides] * Math.max(0, 1 - y / 20);
+      for (let k = 0; k < 3; k++) parts.color[offset + k] *= tint;
+      flood[i * profile.length + j] = .14 + .7 * (1 - y / 100) ** 2;
+    }
+  }
+  band(parts, 6.8, 0, 6, 6.2, '#cfccc4', { rough: .85 });
+  return { start, flood };
+}
+
+function windows(parts, radius, bottom, top, color) {
+  const bays = Math.round(tau * radius / 1.6), rand = seeded(Math.round(bottom * 10));
+  for (let i = 0; i < bays; i++) {
+    const a = tau * i / bays, b = tau * (i + 1) / bays;
+    const row = y => [radial(radius - .08, y, a), radial(radius - .08, y, b)];
+    // Reflected sky toward the head of the pane, shaded sill and interior at night.
+    const start = parts.color.length, shade = .8 + rand() * .2;
+    parts.skin([row(bottom), row(bottom + (top - bottom) * .38), row(top)], color,
+      { ...glass, glow: -(.16 + rand() ** 2 * .78) });
+    for (let k = 0; k < 18; k++) {
+      parts.color[start + k] *= shade * (k < 6 ? .62 : k < 12 ? 1 : 1.65);
+    }
+    parts.box([.19, top - bottom, .22], radial(radius - .11, (top + bottom) / 2, a), frame,
+      { ...paint, soft: .035, turn: [0, a, 0] });
+  }
+}
+
+function railing(parts, r, y) {
+  for (const lift of [.54, 1.05]) {
+    const h = y + lift;
+    turn(parts, [[r - .05, h - .05], [r, h], [r - .05, h + .05], [r - .1, h], [r - .05, h - .05]], rail, metal);
+  }
+  for (let i = 0; i < 40; i++) {
+    const a = tau * i / 40;
+    beam(parts, radial(r - .05, y, a), radial(r - .05, y + 1.05, a), .06, rail, metal);
+  }
+}
+
+function observatory(parts) {
+  turn(parts, [[5.8, 94.6], [6, 95.5], [6.8, 96.3], [8.4, 97.1], [11, 97.9],
+    [14.9, 98.65], [15.4, 99]], '#3e4246', { rough: .6 });
+  band(parts, 15.4, 99, 100.2);
+  windows(parts, 15.4, 100.2, 106, '#5f6f78');
+  band(parts, 15.4, 106, 106.6);
+  band(parts, 15.5, 106.6, 107.3);
+  windows(parts, 15.4, 107.3, 113.1, '#5f6f78');
+  band(parts, 15.4, 113.1, 113.7, 13.7);
+  band(parts, 14, 113.7, 114, 13, rail, metal);
+  railing(parts, 14, 114);
+  band(parts, 13.2, 114, 116.2);
+  windows(parts, 13.2, 116.2, 120.3, '#6a7980');
+  band(parts, 13.2, 120.3, 121.7);
+  windows(parts, 13.2, 121.7, 125.8, '#6a7980');
+  band(parts, 13.2, 125.8, 126.9, 9.2);
+  band(parts, 9.5, 126.9, 131.3, 8);
+  band(parts, 8.4, 131.3, 131.65, 0, '#d4d6d6');
+  railing(parts, 8.4, 131.65);
+  for (let i = 0; i < 8; i++) {
+    const a = i * tau / 8;
+    parts.box([2.5, 2.7, 1.65], radial(6.1, 133, a), '#d4d6d6', { soft: .17, turn: [0, a, 0] });
+  }
+  band(parts, 4.8, 131.65, 135.35, 0, '#d4d6d6');
+  band(parts, 7.1, 135.35, 135.7, 0, '#d4d6d6');
+}
+
+// Open ends meet at a node. Five-sided struts keep all four faces of the truss open.
+function beam(parts, from, to, radius, color, finish = paint) {
+  const line = new THREE.LineCurve3(new THREE.Vector3(...from), new THREE.Vector3(...to));
+  parts.add(lofted(line, () => radius, 1, 5, 0), null, color, finish);
+}
+
+function mast(parts) {
+  // Bottom, top, bottom width, top width, bays, lower and upper paint.
+  const sections = [
+    [135.7, 150.4, 9.5, 6.6, 6, red, red],
+    [150.4, 165, 6.6, 6.6, 6, white, white],
+    [165, 187.8, 6.6, 5.9, 9, red, white],
+    [187.8, 204.5, 5.9, 3.6, 9, red, white],
+    [204.5, 223.5, 3.6, 2.4, 12, red, red],
+  ];
+  const corner = (side, w, y) => [side % 4 < 2 ? w / 2 : -w / 2, y, (side + 1) % 4 < 2 ? w / 2 : -w / 2];
+  for (const [bottom, top, w0, w1, count, lower, upper] of sections) {
+    const node = (side, i) => corner(side, w0 + (w1 - w0) * i / count, bottom + (top - bottom) * i / count);
+    for (let i = 0; i < count; i++) {
+      const cap = top === 223.5 && i === count - 1;
+      const color = cap ? white : i < count / 2 ? lower : upper;
+      const r = THREE.MathUtils.lerp(w0, w1, (i + .5) / count) * .025 / 2;
+      // The red/white boundary crosses the middle X in a nine-bay section.
+      const strut = (a, b) => {
+        if (i + .5 !== count / 2) return beam(parts, a, b, r, color);
+        const mid = a.map((v, k) => (v + b[k]) / 2);
+        beam(parts, a, mid, r, lower);
+        beam(parts, mid, b, r, upper);
+      };
+      for (let s = 0; s < 4; s++) {
+        const a = node(s, i), b = node(s + 1, i), c = node(s, i + 1), d = node(s + 1, i + 1);
+        if (cap) {
+          parts.skin([[a, b], [c, d]], white, paint);
+          beam(parts, c, d, r, white);
+        }
+        strut(a, c);
+        beam(parts, a, b, r, color);
+        if (cap) continue;
+        strut(a, d);
+        strut(b, c);
+        if (bottom === 135.7) {
+          const mid = a.map((v, k) => (v + b[k]) / 2);
+          beam(parts, mid, [mid[0] * 1.7, mid[1], mid[2] * 1.7], .12, red);
+        }
+        if (bottom === 150.4) {
+          const angle = s * tau / 4;
+          for (const offset of [-1.8, 0, 1.8]) {
+            const [x, y, z] = radial(3.5, (a[1] + c[1]) / 2, angle);
+            parts.box([1.24, (top - bottom) / count - .3, .55], [x + offset * Math.cos(angle), y, z - offset * Math.sin(angle)],
+              white, { soft: .15, turn: [0, angle, 0] });
+          }
+        }
+      }
+    }
+  }
+  for (const [y, r, color] of [[165, 5.8, red], [187.8, 5, white], [204.5, 3.15, red]]) {
+    band(parts, r, y - .46, y + .46, r * .53, color);
+  }
+  parts.box([2.4, .32, 2.4], [0, 223.34, 0], white, { soft: .09 });
+  turn(parts, [[.25, 223.5], [.15, 231], [.075, height]], '#d9d9d6', metal, 16);
+  turn(parts, [[.075, height - .65], [.34, height - .5], [.34, height - .2], [.01, height]], red, { glow: 6 }, 16);
 }
 
 export function namsanTowerMeshes(group, plan, ground, detail) {
   const { x, z } = plan, y = plan.base ?? ground(x, z), parts = new Parts();
-  if (plan.item) plaza(parts, plan.item.ring, y);
-  // The concrete shaft narrows a little up to the drum.
-  turned(parts, x, y, z, [[8.4, -2], [8.4, 0], [7.4, 30], [6.6, 70], [5.9, 117]], concrete, { rough: .7, glow: .35 });
-  for (let ring = 12; ring < 117; ring += 21) turned(parts, x, y, z, [[7.6 - ring * .0145, ring], [7.75 - ring * .0145, ring + .5], [7.6 - ring * .0145, ring + 1]], paleRing, { rough: .6, glow: .9 });
-  // The observation drum: a flared skirt, three glazed floors between white bands, a roof and the narrower deck above it.
-  turned(parts, x, y, z, [[5.9, 117], [9, 119], [12.6, 121.5], [13.2, 122.5]], paleRing, { rough: .55 });
-  for (let floor = 0; floor < 3; floor++) {
-    const bottom = 122.5 + floor * 5.8;
-    turned(parts, x, y, z, [[13.2, bottom], [13.6, bottom + .4], [13.6, bottom + 1.3], [13.2, bottom + 1.6]], paleRing, { rough: .5, glow: 1.2 });
-    turned(parts, x, y, z, [[12.9, bottom + 1.6], [13.25, bottom + 3.7], [12.9, bottom + 5.8]], glass, { rough: .12, metal: .6, glow: 6 });
-  }
-  turned(parts, x, y, z, [[13.2, 139.9], [13.6, 140.4], [11.5, 143.5], [8.6, 145.5], [8.6, 146]], paleRing, { rough: .5 });
-  turned(parts, x, y, z, [[7.4, 146], [7.6, 147], [7.6, 150.5], [6.2, 152]], glass, { rough: .15, metal: .5, glow: 1 });
-  // The steel mast in white sections with red bands, narrowing to the tip.
-  const mast = [[3.4, 152], [3.1, 172], [2.4, 190], [1.7, 206], [1.1, 220], [.55, 232], [.12, height]];
-  for (let part = 1; part < mast.length; part++) {
-    const [[r0, y0], [r1, y1]] = [mast[part - 1], mast[part]];
-    // The mast is floodlit at night; its tip carries the red warning lamp.
-    turned(parts, x, y, z, [[r0, y0], [r1, y1]], part % 2 ? steel : red, { rough: .45, metal: .3, glow: part === mast.length - 1 ? 4 : .8 }, 16);
-  }
-  for (let band = 156; band < 230; band += 9) turned(parts, x, y, z, [[3.6 - (band - 152) * .043, band], [3.7 - (band - 152) * .043, band + .6]], steel, { rough: .4, metal: .4 }, 16);
-  const mesh = new THREE.Mesh(parts.build(), partsMaterial('N Seoul Tower', detail, [1, -500, 0]));
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
+  if (plan.item) plaza(parts, plan.item.ring.map(([px, pz]) => [px - x, pz - z]));
+  const { start, flood } = shaft(parts);
+  observatory(parts);
+  mast(parts);
+  const mesh = new THREE.Mesh(parts.build().translate(x, y, z), partsMaterial('N Seoul Tower', detail, [1, -500, 0]));
+  // Dusk and night share the window switch. Only the night profile has a blue key light.
+  const light = new Float32Array(mesh.geometry.attributes.position.count);
+  light.set(flood, start / 3);
+  mesh.geometry.setAttribute('shaftLight', new THREE.BufferAttribute(light, 1));
+  const night = { value: 0 }, compile = mesh.material.onBeforeCompile;
+  mesh.material.onBeforeCompile = (shader, renderer) => {
+    compile(shader, renderer);
+    shader.uniforms.towerNight = night;
+    shader.vertexShader = 'attribute float shaftLight; uniform float towerNight;\n' + shader.vertexShader
+      .replace('#include <project_vertex>', 'partFinish.z += shaftLight * towerNight;\n#include <project_vertex>');
+  };
+  mesh.onBeforeRender = (_, scene) => {
+    const sun = scene.children.find(child => child.isDirectionalLight);
+    night.value = sun && sun.color.b > sun.color.r ? 1 : 0;
+  };
+  mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = 'N Seoul Tower';
   group.add(mesh);
   return { top: y + height, material: mesh.material };

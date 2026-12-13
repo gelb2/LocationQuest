@@ -5,6 +5,7 @@ import { mappedCamera } from './camera.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimes } from '../mapped/day-time.js';
 import { shotsIn } from '../mapped/shots.js';
+import { scenePoint } from '../mapped/live-places.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { makeMarkers } from './markers.js';
@@ -121,7 +122,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const near = subjects.filter(item => away(item) < item.reach).sort((a, b) => rank(a) - rank(b));
         // A gate has two fronts.
         const found = near.filter(item => item.point === near[0].point).map(item => nearShot(stage, item, { narrow, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
-        const shot = found && { ...found, eye: [found.eye[0] + ox, found.eye[1], found.eye[2] + oz], target: [found.target[0] + ox, found.target[1], found.target[2] + oz] };
+        const shot = found && { ...found, eye: [found.eye[0] + ox, found.eye[1], found.eye[2] + oz], target: [found.target[0] + ox, found.target[1], found.target[2] + oz], subject: { kind: near[0].kind, name: near[0].name, number: near[0].number } };
         close = shot;
         return shot ?? { eye: frameShot(space, [place.x, y, place.z], { narrow }), target: [place.x, y, place.z] };
       },
@@ -174,6 +175,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       window.__timings = () => world.timings?.();
       window.__skyAds = ads?.sky;
       window.__groundAds = ads?.ground;
+      // Close-up inspection (tools/closeups.mjs): a place's scene point with its ground, the camera, the lens and the picture without the air and grade.
+      window.__point = (latitude, longitude) => { const [x, z] = scenePoint(data.manifest, longitude, latitude); return [x, ground(x, z), z]; };
+      window.__restore = state => { cameras.restore(state); dirty = true; };
+      window.__fov = degrees => cameras.lens(degrees);
+      window.__subject = () => close?.subject ?? null;
+      window.__post = on => { world.film.post(on); dirty = true; };
       window.__view = () => ({ position: cameras.camera.position.toArray(), target: cameras.target.toArray(), zoom: cameras.camera.zoom, ...world.count?.() });
       labelSample();
       lifetime.defer(measure.destroy);
