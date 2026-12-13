@@ -73,7 +73,7 @@ const buildings = {
   },
   '웨스틴 서울 파르나스': {
     sources: ['gis_buildings/11680000280160'], facing: 20, surveyHeight: 105.72,
-    wall: '#d6ccb6', window: '#3a4850', storey: 3.25, bay: 4.1, crown: 7, crownWall: '#e2dccd', roof: '#8a8f8e',
+    wall: '#c3b79f', window: '#2b363d', storey: 3.25, bay: 4.1, crown: 7, crownWall: '#cfc6b2', roof: '#8a8f8e',
     bow: { facing: 20, sagitta: 7 }, sign: { facing: 20, width: 26, height: 2.2, below: 3.6 }, draw: drawPunchedBlock,
   },
   // 미륵대불 북서쪽 숲 너머의 학교 건물 다섯 동(OSM 학생동·화동관·도서관·80주년 문화관과 같은 자리). 흰 도장 콘크리트(사진 30~32).
