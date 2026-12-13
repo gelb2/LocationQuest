@@ -1,7 +1,9 @@
 // 정본: [종로·광화문 랜드마크](../../../../design/JONGNO-LANDMARKS-CANON.md#광화문광장과-청계광장)
 import * as THREE from 'three';
 import { bakeVerticalAO, chiseled, lofted as tube } from '../mesh-utils.js';
-import { turned } from './facade-kit.js';
+import { metal, turned } from './facade-kit.js';
+import { addPerson } from '../people.js';
+import { dress } from '../scenery.js';
 
 // Swept parts take the shared height shading at their own foot.
 const lofted = (...args) => bakeVerticalAO(tube(...args), .72, 1);
@@ -161,6 +163,7 @@ export function woldae(parts, length = 48.7, width = 29.7, rise = .9) {
   for (let z = -half + .4; z <= half - .3; z += 2.4) for (const x of [-wide + .3, wide - .3]) { post(x, z); if (z + 2.4 <= half - .3) rail([x, z], [x, z + 2.4]); }
   for (let x = -wide + .3; x <= wide - .3; x += 2.4) if (Math.abs(x) > 9) { post(x, half - .3); if (x + 2.4 <= wide - .3 && Math.abs(x + 2.4) > 9) rail([x, half - .3], [x + 2.4, half - .3]); }
   // Steps at the south end: the middle flight for the royal path, two flights beside it.
+  for (let n = 0; n < 16; n++) { const x = ((n * 37) % 23 - 11) * 1.15, z = ((n * 53) % 41 - 20) * 1.05, look = dress(n * 5 + 2); addPerson(parts, [x, rise + (Math.abs(x) < 3.5 ? .22 : 0), z], (n * 2.39) % 6.28, { ...look, pose: n % 6 === 0 ? 'phone' : 'stand' }); }
   for (let step = 0; step < 4; step++) for (const [x, w] of [[0, 7.4], [-6.4, 4.2], [6.4, 4.2]]) block(parts, [w, rise / 4, .42], [x, rise / 4 * (step + .5), half + .42 * (3.5 - step)], granite[(step + 1) % 3], step * 3 + x);
 }
 
@@ -211,5 +214,56 @@ export function palaceWall(parts, paths) {
     const A = [ax - ux, y + 5.98, az - uz], B = [bx + ux, y + 5.98, bz + uz], eave = side => [[ax - ux + nx * side, y + 5.42, az - uz + nz * side], [bx + ux + nx * side, y + 5.42, bz + uz + nz * side]];
     for (const side of [-1, 1]) { const [C, D] = eave(side); parts.flat([...A, ...B, ...D, ...A, ...D, ...C], '#3d4144', { rough: .85 }); }
     parts.box([length + .1, .22, .3], [x, y + 6.0, z], '#d9d4c8', { turn, soft: .04, rough: .9 });
+  }
+}
+
+/** People about a square, planters with benches along its long sides and dark granite bands across its paving, inside a ring
+ * (x, z around the square's middle; `keep` are [x, z, radius] spots left clear for the statues and fountains). The counts and
+ * spacing are 표현값 for a busy afternoon, after the reference of dense, lived-in squares (user rule 2026-12-13). */
+export function squareLife(parts, ring, keep = [], { people = 60, seed = 7, bands = 9 } = {}) {
+  const rand = (() => { let s = seed * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; })();
+  const inside = (x, z) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
+  const free = (x, z, margin = 0) => inside(x, z) && keep.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + margin);
+  const xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  const long = z1 - z0 > x1 - x0;
+  // Bands of dark granite across the paving.
+  for (let t = (long ? z0 : x0) + bands; t < (long ? z1 : x1); t += bands) {
+    let run = null;
+    for (let u = long ? x0 : z0; u <= (long ? x1 : z1) + .5; u += .5) {
+      const [x, z] = long ? [u, t] : [t, u], on = inside(x, z);
+      if (on && run === null) run = u;
+      if ((!on || u > (long ? x1 : z1)) && run !== null) {
+        const a = run, b = u - .5, mid = (a + b) / 2;
+        if (b - a > 1) parts.box(long ? [b - a, .03, .6] : [.6, .03, b - a], long ? [mid, .02, t] : [t, .02, mid], '#8f8b84', { rough: .7, soft: .005 });
+        run = null;
+      }
+    }
+  }
+  // Planters with low shrubs and a bench before each, in rows 6 m inside each long edge.
+  for (let t = (long ? z0 : x0) + 12; t < (long ? z1 : x1) - 8; t += 24) for (const side of [-1, 1]) {
+    for (let u = side < 0 ? (long ? x0 : z0) : (long ? x1 : z1); side < 0 ? u < (long ? x1 : z1) : u > (long ? x0 : z0); u -= side * .5) {
+      const [x, z] = long ? [u, t] : [t, u];
+      if (!inside(x, z)) continue;
+      const [px, pz] = long ? [x - side * 6, z] : [x, z - side * 6];
+      if (free(px, pz, 4)) {
+        parts.add(chiseled(long ? 2.2 : 6, .6, long ? 6 : 2.2, Math.round(t)), [px, .3, pz], '#b7b1a5', dull);
+        for (let k = 0; k < 7; k++) parts.ball([.9, .65, .9], [px + (long ? (k % 2 - .5) * .9 : (k - 3) * .8), .85, pz + (long ? (k - 3) * .8 : (k % 2 - .5) * .9)], k % 3 ? '#3f6b3a' : '#56804a', { rough: .9 });
+        const [bx, bz] = long ? [px + side * 1.9, pz] : [px, pz + side * 1.9];
+        parts.box(long ? [.55, .08, 2.4] : [2.4, .08, .55], [bx, .45, bz], '#7a5a3e', { rough: .7, soft: .02 });
+        for (const end of [-1, 1]) parts.box([.08, .42, .08], long ? [bx, .21, bz + end * 1.05] : [bx + end * 1.05, .21, bz], '#3b3e40', metal);
+      }
+      break;
+    }
+  }
+  // People walking in loose groups, standing at the statues, looking at phones.
+  let placed = 0;
+  for (let tries = 0; placed < people && tries < people * 40; tries++) {
+    const x = x0 + rand() * (x1 - x0), z = z0 + rand() * (z1 - z0);
+    if (!free(x, z, 1.5)) continue;
+    const group = 1 + Math.floor(rand() * 3), heading = rand() * Math.PI * 2;
+    for (let g = 0; g < group && placed < people; g++, placed++) {
+      const gx = x + Math.cos(heading + 1.57) * g * .7, gz = z + Math.sin(heading + 1.57) * g * .7, look = dress(placed * 7 + seed);
+      addPerson(parts, [gx, 0, gz], heading + (rand() - .5) * .4, { ...look, pose: rand() < .18 ? 'phone' : 'stand', bag: rand() < .3 ? ['#4a6b52', '#8a4a34', '#3b4f6e', '#2b2b2b'][placed % 4] : undefined, skirt: rand() < .15 ? look.coat : undefined });
+    }
   }
 }
