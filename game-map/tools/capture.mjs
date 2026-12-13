@@ -16,6 +16,7 @@ import { extname, join, normalize } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
+import { subjectName } from '../src/mapped/subject-name.js';
 
 const root = new URL('../../', import.meta.url).pathname, served = join(root, 'public');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
@@ -98,9 +99,10 @@ if (command === 'look') {
   }
   for (let n = 0; n * 21 < tiles.length; n++) await sheet(tiles.slice(n * 21, n * 21 + 21), 600, 325, 3, join(out, `sheet-${n}.jpg`));
   writeFileSync(join(out, 'subjects.json'), JSON.stringify(table, null, 1));
-  console.log(jobs.length, 'pictures', table.filter(row => !row.subject).length, 'without a subject', out);
-  const broken = table.filter(row => row.errors.length);
-  if (broken.length) { console.error('페이지·콘솔 오류:', broken.length, '곳', broken.slice(0, 10).map(row => row.picture + ' ' + row.errors[0]).join(' | ')); process.exitCode = 1; }
+  const failed = table.filter(({ name, subject, errors }) => errors.length || !subject?.kind || subject.kind === 'undefined' || subjectName(name) !== subjectName(subject.name));
+  for (const row of failed) console.error(row.picture, row.name, '→', row.subject, row.errors);
+  console.log(jobs.length, 'pictures', failed.length, 'failed', out);
+  if (failed.length) process.exitCode = 1;
 } else if (command === 'phone') {
   // Frame gaps come from the page's own animation frames, so they hold whatever the map draws.
   const gaps = (page, ms) => page.evaluate(ms => new Promise(done => {
