@@ -62,8 +62,15 @@ export function jongnoPlans(data, ground, local) {
   // 경복궁's walls either side of 광화문 (OSM city_wall ways within 300 m of the gate) are white plaster on a stone foot under tiles.
   const gate = local(...outlines.w170199440.ring[0]), walls = data.street.fences.filter(({ role, path }) => role === 'city_wall' && path.some(([x, z]) => Math.hypot(x - gate[0], z - gate[1]) < 300));
   if (walls.length && holds(...gate)) {
-    const floor = ground(...gate);
-    own.push({ kind: jongnoFixtureKind, name: '경복궁 궁장', thing: '궁장', point: gate, floor, paths: walls.map(({ path }) => path.map(([x, z]) => [x - gate[0], ground(x, z) - floor, z - gate[1]])), draw: palaceWall });
+    const floor = ground(...gate), paths = walls.map(({ path }) => path);
+    // OSM's wall west of the gate stops 30 m past the gate's outline; the photograph from 세종대로 (Huntsmanleader CC0) shows it running on
+    // to the edge of the picture. It is drawn on along its own line to 76 m, short of the road that crosses that line at 78 m (표현값).
+    const west = paths.map(path => [path, path.reduce((low, point) => point[0] < low[0] ? point : low)]).sort((a, b) => a[1][0] - b[1][0])[0];
+    if (west && west[1][0] < gate[0]) {
+      const [path, end] = west, other = path[path.indexOf(end) === 0 ? 1 : path.length - 2], way = unit([end[0] - other[0], end[1] - other[1]]), more = 76 - (gate[0] - end[0]);
+      if (more > 1) paths.push([end, [end[0] + way[0] * more, end[1] + way[1] * more]]);
+    }
+    own.push({ kind: jongnoFixtureKind, name: '경복궁 궁장', thing: '궁장', point: gate, floor, paths: paths.map(path => path.map(([x, z]) => [x - gate[0], ground(x, z) - floor, z - gate[1]])), draw: palaceWall });
   }
   return [...own, ...buildingPlans(local, ground, data.structures.buildings, holds)];
 }

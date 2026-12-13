@@ -18,7 +18,19 @@ const known = {
   // Seoul's gates. Openings and boards from the Cultural Heritage Administration's records and photographs; 광화문 has three arches,
   // the middle one higher. Display values where the records give no size (TERRAIN-DATA-CANON 자료값과 표현값).
   '숭례문': { arch: [4.6, 6.4], board: '門禮崇', storeys: 2, south: true },
-  '광화문': { arch: [4.4, 6.2], board: '門化光', storeys: 2, arches: 3, south: true, setback: 2.4, lift: 1.8, posts: [2.6, 3.8], brackets: true },
+  // 광화문 (JONGNO-LANDMARKS-CANON 광화문 부위표): the stone body 31.0 m by 13.9 m (the gate's middle part of OSM w170199440; the
+  // stepped ends are the palace wall's), arches 18 and 14.5 척 wide (E0002439, 1척 = 0.309 m), heights and roofs measured on the
+  // photograph from 세종대로 at the body's 31.0 m. Heights are above the gate's floor.
+  '광화문': {
+    arch: [5.56, 6.4], arches: 3, piers: 9.4, sides: [.806, .94], baseTop: 8.6, long: 14.2, wide: 5.75, board: '門化光', boardSize: [4.3, 1.15],
+    south: true, banners: false, parapet: 'panels', junctions: [[4.4, -5.25, 1.8, 8.8], [4.95, -5.35, -1.2, 8.4]],
+    stone: { face: ['#e4dfd3', '#ddd8cb', '#e8e4d9', '#d8d2c5', '#e0dbcf'], bed: '#d2ccbf', blocks: ['#e6e1d6', '#dcd6ca', '#eae6dc'], vault: '#aaa393', deck: '#b8b2a5', cut: { tall: .62, long: 1.35, out: .03 } },
+    pavilion: {
+      posts: [11.9, 3.09], lowerPost: 2.16, lowerEave: 12.2, upperFloor: 15.3, upperPost: 2.2, upperEave: 18.4, board: [16.85, 3.42],
+      lowerRoof: { long: 18.4, wide: 9.2, rise: 6.2, ridge: 10, curl: 1.5, sweep: 2.8, tiles: '#2c2f32', rolls: '#383c3f', under: '#231a16', rafters: ['#1d3a32', '#7d7868'] },
+      upperRoof: { long: 17.5, wide: 8.4, rise: 4.4, ridge: 9.25, curl: 1.6, sweep: 2.8, tiles: '#2c2f32', rolls: '#383c3f', under: '#231a16', rafters: ['#1d3a32', '#7d7868'] },
+    },
+  },
   // 흥인지문's base runs on into the city wall as two stepped-down wings (DONGDAEMUN-CANON H01): [length, height at the end, depth].
   '흥인지문': { arch: [4.2, 4.8], board: '興仁之門', squareBoard: true, storeys: 2, bays: [5, 2], wings: [9, 2.2, 4.2], baseTop: 7.4, posts: [3.6, 2.7], eaves: [1.6, 1.1], brackets: true },
   // 보신각 stands in a recorded square with no tiled-roof outline of its own: its size is the pavilion's, five bays by four.
@@ -126,15 +138,17 @@ export function hanokPrints(sheet, plans) {
 }
 
 /** A tiled roof with hips: rolls of tiles, pale ridges, small figures on the corners and rafters below. A `plain` one is seen from far away. */
-function roof(parts, long, wide, y, plain, { rise = wide * .74, gable = false } = {}) {
-  const ridge = Math.max(long * .30, long - wide * .80), steps = 6;
+function roof(parts, long, wide, y, plain, { rise = wide * .74, gable = false, ridge: ridgeHalf, curl = .62, sweep = 3, tiles = tile, rolls = '#4c5154', under = '#4d2a20', rafters = [green, '#d9cfa8'] } = {}) {
+  // `ridge` sets the half length of the main ridge, `curl` how far the corners of the eaves rise and `sweep` how early along the eave the rise begins;
+  // `tiles`, `rolls`, `under` and `rafters` are the colours of the tile bed, the round tiles, the boarding under the eaves and the rafters with their ends.
+  const ridge = ridgeHalf ?? Math.max(long * .30, long - wide * .80), steps = 6;
   const hipEnd = gable ? .5 : 1, ridgeColor = gable ? '#626465' : lime;
-  const reachAt = t => long + (ridge - long) * Math.min(1, t / hipEnd), level = (s, t) => y + rise * (.60 * t + .40 * t * t) + .62 * Math.abs(s) ** 3 * (1 - t) ** 2;
+  const reachAt = t => long + (ridge - long) * Math.min(1, t / hipEnd), level = (s, t) => y + rise * (.60 * t + .40 * t * t) + curl * Math.abs(s) ** sweep * (1 - t) ** 2;
   const front = (x, t, lift = 0) => [x, level(x / reachAt(t), t) + lift, wide * (1 - t)], side = (z, t, lift = 0) => [reachAt(t), level(z / Math.max(.01, wide * (1 - t)), t) + lift, z];
   const grid = Array.from({ length: steps + 1 }, (_, row) => row / steps), across = Array.from({ length: 13 }, (_, at) => at / 6 - 1);
   for (const turn of [1, -1]) {
     const flip = ([x, h, z]) => [x * turn, h, z * turn];
-    for (const [lift, hex] of [[0, tile], [-.17, '#4d2a20']]) {
+    for (const [lift, hex] of [[0, tiles], [-.17, under]]) {
       parts.skin(grid.map(t => across.map(s => flip(front(s * reachAt(t), t, lift)))), hex, dull);
       parts.skin(grid.filter(t => t <= hipEnd).map(t => across.map(s => flip(side(-s * wide * (1 - t), t, lift)))), hex, dull);
     }
@@ -144,7 +158,7 @@ function roof(parts, long, wide, y, plain, { rise = wide * .74, gable = false } 
       // Rolls of round tiles run from the ridge to the eaves and end in pale discs.
       const roll = (spot, last) => {
         const points = Array.from({ length: 5 }, (_, at) => at / 4 * last);
-        parts.skin([-.085, 0, .085].map(half => points.map(t => flip(spot(half, t, half ? 0 : .085)))), '#4c5154', dull);
+        parts.skin([-.085, 0, .085].map(half => points.map(t => flip(spot(half, t, half ? 0 : .085)))), rolls, dull);
         parts.box([.13, .12, .13], flip(spot(0, 0, .03)), '#8f9290', { soft: .03, rough: .9 });
       };
       for (let x = -long + .2; x < long; x += .34) roll((half, t, lift) => front(x + half, t, lift + .01), (Math.abs(x) <= ridge ? 1 : hipEnd * (long - Math.abs(x)) / (long - ridge)) * .985);
@@ -152,8 +166,8 @@ function roof(parts, long, wide, y, plain, { rise = wide * .74, gable = false } 
       // Rafters: round, green, with a pale ring at the end. They follow the underside of the roof.
       const inner = Math.min(.6, hipEnd, 1.5 / wide), rafter = (from, to) => {
         const [a, b] = [flip(from), flip(to)], end = [0, 1, 2].map(axis => b[axis] + (b[axis] - a[axis]) * .012);
-        parts.bar([a[0], a[1] - .26, a[2]], [b[0], b[1] - .24, b[2]], .055, green, { sides: 6, rough: .7 });
-        parts.bar([b[0], b[1] - .24, b[2]], [end[0], end[1] - .24, end[2]], .058, '#d9cfa8', { sides: 6, rough: .7 });
+        parts.bar([a[0], a[1] - .26, a[2]], [b[0], b[1] - .24, b[2]], .055, rafters[0], { sides: 6, rough: .7 });
+        parts.bar([b[0], b[1] - .24, b[2]], [end[0], end[1] - .24, end[2]], .058, rafters[1], { sides: 6, rough: .7 });
       };
       for (let x = -long + .3; x < long; x += .36) { const held = Math.max(-1, Math.min(1, x / reachAt(inner))) * reachAt(inner); rafter(front(held, inner), front(x, .02)); }
       for (let z = -wide + .3; z < wide; z += .36) { const own = wide * (1 - inner), held = Math.max(-own, Math.min(own, z)); rafter(side(held, inner), side(z, .02)); }
@@ -279,46 +293,68 @@ function buildOngseong(parts, [outer, inner], plain) {
   }
 }
 
-/** The stone body with its arched passage, the brick parapet and the doors. */
-function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1, wings, baseTop }, plain = false) {
+/** The stone body with its arched passage, the brick parapet and the doors. A gate with `piers` and `sides` sets where its side arches
+ *  stand and their [width, height] against the middle one; `stone` gives the face's colours and its bed, `parapet: 'panels'` the
+ *  plastered parapet of white squares and grey brick panels (광화문). */
+function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1, wings, baseTop, piers, sides = [.8, .8], stone, parapet }, plain = false) {
   const half = open / 2, spring = tallest - half, top = baseTop ?? Math.max(5.2, tallest + 1.5), l = long + 1.3, w = wide + 1.2, ring = half + .62;
-  // Side arches (광화문's) are four fifths of the middle one and stand a pier's width from it.
-  const openings = arches === 3 ? [[0, 1], [-(open + 3.2), .8], [open + 3.2, .8]] : [[0, 1]];
-  const inArch = (x, y, reach) => openings.some(([cx, size]) => Math.abs(x - cx) < reach * size && (y < spring * size || Math.hypot(x - cx, y - spring * size) < reach * size));
+  const faceColors = stone?.face ?? rock, bed = stone?.bed ?? '#6a6358', blockColors = stone?.blocks ?? ['#c9c0ad', '#b7ad99', '#cfc7b5'];
+  // Side arches (광화문's) are four fifths of the middle one and stand a pier's width from it, unless the gate gives its own.
+  const opening = (cx, [sw, sh]) => ({ cx, half: half * sw, spring: tallest * sh - half * sw, tall: tallest * sh });
+  const reach = piers ?? open + 3.2;
+  const openings = arches === 3 ? [opening(0, [1, 1]), opening(-reach, sides), opening(reach, sides)] : [opening(0, [1, 1])];
+  const inArch = (x, y, more) => openings.some(({ cx, half: own, spring: rise }) => Math.abs(x - cx) < own + more && (y < rise || Math.hypot(x - cx, y - rise) < own + more));
+  const curveOf = ({ cx, half: own, spring: rise }, steps) => Array.from({ length: steps + 1 }, (_, step) => { const angle = Math.PI * step / steps; return [cx + Math.cos(angle) * own, rise + Math.sin(angle) * own]; });
   for (const turn of [1, -1]) {
     const at = (x, y, out) => [x * turn, y, (w + out) * turn];
-    // The dark bed behind the stones, with the opening left free.
-    const steps = 14, curve = Array.from({ length: steps + 1 }, (_, step) => { const angle = Math.PI * step / steps; return [Math.cos(angle) * half, spring + Math.sin(angle) * half]; });
-    parts.skin([[[l, -2.5], ...curve.map(([x]) => [x * l / half, top]), [-l, -2.5]], [[half, -2.5], ...curve, [-half, -2.5]]].map(line => line.map(([x, y]) => at(x, y, 0))), '#6a6358', dull);
-    parts.skin([-2.5, top].map(y => [-w, w].map(z => [l * turn, y, z])), '#6a6358', dull);
+    // The bed behind the stones, with every opening left free.
+    const outline = new THREE.Shape([[-l, -2.5], [l, -2.5], [l, top], [-l, top]].map(([x, y]) => new THREE.Vector2(x, y)));
+    outline.holes = openings.map(one => new THREE.Path([[one.cx + one.half, -2.4], ...curveOf(one, 14), [one.cx - one.half, -2.4]].map(([x, y]) => new THREE.Vector2(x, y))));
+    const shape = new THREE.ShapeGeometry(outline).toNonIndexed().attributes.position.array, bedFaces = [];
+    for (let i = 0; i < shape.length; i += 9) for (const k of [0, 3, 6]) bedFaces.push(...at(shape[i + k], shape[i + k + 1], 0));
+    parts.flat(bedFaces, bed, dull);
+    parts.skin([-2.5, top].map(y => [-w, w].map(z => [l * turn, y, z])), bed, dull);
     if (plain) continue;
-    stones(parts, at, [-l, l], [-1.2, top], { skip: (x, y) => inArch(x, y, ring + .1), seed: turn + 2 });
+    stones(parts, at, [-l, l], [-1.2, top], { skip: (x, y) => inArch(x, y, ring - half + .1), seed: turn + 2, colors: faceColors, ...stone?.cut });
     // Wedge stones of each arch and the tall blocks it stands on.
-    for (const [cx, size] of openings) for (let wedge = 0; wedge < 13; wedge++) {
-      const [a, b] = [wedge + .03, wedge + .97].map(step => Math.PI * step / 13), spot = (angle, reach, out) => at(cx + Math.cos(angle) * reach * size, spring * size + Math.sin(angle) * reach * size, out), tone = ['#c9c0ad', '#beb4a0', '#d1c9b8'][wedge * 5 % 3];
-      const face = [spot(a, half, .16), spot(a, ring, .13), spot(b, ring, .13), spot(b, half, .16)], inner = [spot(a, half, -.5), spot(b, half, -.5)], outer = [spot(a, ring, 0), spot(b, ring, 0)];
+    for (const { cx, half: own, spring: rise } of openings) for (let wedge = 0; wedge < 13; wedge++) {
+      const [a, b] = [wedge + .03, wedge + .97].map(step => Math.PI * step / 13), spot = (angle, r, out) => at(cx + Math.cos(angle) * r, rise + Math.sin(angle) * r, out), tone = blockColors[wedge * 5 % 3], outerR = own + .62;
+      const face = [spot(a, own, .16), spot(a, outerR, .13), spot(b, outerR, .13), spot(b, own, .16)], inner = [spot(a, own, -.5), spot(b, own, -.5)], outer = [spot(a, outerR, 0), spot(b, outerR, 0)];
       parts.flat([0, 1, 2, 0, 2, 3].flatMap(index => face[index]), tone, dull);
       for (const quad of [[face[0], face[3], inner[1], inner[0]], [face[1], outer[0], outer[1], face[2]]]) parts.flat([0, 1, 2, 0, 2, 3].flatMap(index => quad[index]), tone, dull);
     }
-    for (const [cx, size] of openings) for (const side of [1, -1]) for (let block = 0, y = -1.2; y < spring * size; block++) {
-      const next = Math.min(spring * size, y + [.85, .7, .95][block % 3]);
-      parts.box([.64, next - y - .025, .34], at(cx + side * (half * size + .31), (y + next) / 2, 0), ['#c9c0ad', '#b7ad99', '#cfc7b5'][(block + (side > 0 ? 1 : 0)) % 3], { soft: .03, rough: .92 });
+    for (const { cx, half: own, spring: rise } of openings) for (const side of [1, -1]) for (let block = 0, y = -1.2; y < rise; block++) {
+      const next = Math.min(rise, y + [.85, .7, .95][block % 3]);
+      parts.box([.64, next - y - .025, .34], at(cx + side * (own + .31), (y + next) / 2, 0), blockColors[(block + (side > 0 ? 1 : 0)) % 3], { soft: .03, rough: .92 });
       y = next;
     }
     // Planks with iron plates, folded back into the passage.
-    for (const [cx, size] of openings) for (const side of half > 1 ? [1, -1] : []) {
-      parts.box([.12, tallest * .86 * size, half * 1.9 * size], at(cx + side * (half * size - .10), tallest * .42 * size, -half * size - .8), '#5a3324', { soft: .02, rough: .8 });
-      for (let row = 0; row < 7; row++) parts.box([.135, .05, half * 1.86 * size], at(cx + side * (half * size - .10), .35 + row * tallest * .12 * size, -half * size - .8), '#33302c', { rough: .5, metal: .5 });
+    for (const { cx, half: own, tall } of openings) for (const side of half > 1 ? [1, -1] : []) {
+      parts.box([.12, tall * .86, own * 1.9], at(cx + side * (own - .10), tall * .42, -own - .8), '#5a3324', { soft: .02, rough: .8 });
+      for (let row = 0; row < 7; row++) parts.box([.135, .05, own * 1.86], at(cx + side * (own - .10), .35 + row * tall * .12, -own - .8), '#33302c', { rough: .5, metal: .5 });
     }
-    // Brick parapet with loopholes under a tiled coping.
     const edge = (x, y, out) => [x * turn, y, (w - .15 + out) * turn];
-    parts.box([l * 2, 1.15, .42], edge(0, top + .57, -.2), '#c9c3b5', { soft: .02, rough: .95 });
-    stones(parts, edge, [-l, l], [top + .05, top + 1.1], { tall: .115, long: .42, colors: ['#6c6a66', '#787672', '#605e5b', '#84817b'], out: .025, seed: 7 + turn, skip: (x, y) => Math.abs(y - top - .5) < .2 && Math.abs(Math.abs(x) % 2.2 - 1.1) < .18 });
-    for (let x = 1.1; x < l; x += 2.2) for (const side of [1, -1]) parts.box([.30, .30, .03], edge(side * x, top + .5, .02), '#17150f');
-    parts.box([l * 2 + .1, .09, .86], edge(0, top + 1.2, -.2), '#55585a', { soft: .03, rough: .9 }).box([l * 2, .10, .34], edge(0, top + 1.29, -.2), '#4a4d4f', { soft: .04, rough: .9 });
+    if (parapet === 'panels') {
+      // 광화문's parapet: lime plaster with square white panels in grey frames and grey brick panels between them, under a tiled coping,
+      // and a row of stone water spouts below it (Huntsmanleader CC0).
+      parts.box([l * 2, 1.32, .5], edge(0, top + .66, -.22), '#e7e3da', { soft: .02, rough: .95 });
+      for (let x = -l + .95, n = 0; x < l - .5; x += 1.85, n++) {
+        if (n % 2) parts.box([1.05, .86, .04], edge(x, top + .64, .04), '#5a5956', { soft: .01, rough: .9 }).box([.95, .76, .02], edge(x, top + .64, .07), '#666561', { rough: .9 });
+        else parts.box([1.0, .84, .03], edge(x, top + .64, .04), '#8f8c85', { soft: .01, rough: .9 }).box([.8, .64, .02], edge(x, top + .64, .065), '#f7f5ef', { rough: .95 });
+      }
+      for (let x = -l + 1.9; x < l - 1; x += 3.7) parts.box([.26, .2, .5], edge(x, top - .45, .2), '#b9b2a3', { soft: .04, rough: .9 }).box([.12, .08, .04], edge(x, top - .49, .46), '#2a2723');
+      parts.box([l * 2 + .14, .1, .9], edge(0, top + 1.37, -.22), '#55585a', { soft: .03, rough: .9 }).box([l * 2 + .04, .12, .36], edge(0, top + 1.47, -.22), '#4a4d4f', { soft: .04, rough: .9 });
+    } else {
+      // Brick parapet with loopholes under a tiled coping.
+      parts.box([l * 2, 1.15, .42], edge(0, top + .57, -.2), '#c9c3b5', { soft: .02, rough: .95 });
+      stones(parts, edge, [-l, l], [top + .05, top + 1.1], { tall: .115, long: .42, colors: ['#6c6a66', '#787672', '#605e5b', '#84817b'], out: .025, seed: 7 + turn, skip: (x, y) => Math.abs(y - top - .5) < .2 && Math.abs(Math.abs(x) % 2.2 - 1.1) < .18 });
+      for (let x = 1.1; x < l; x += 2.2) for (const side of [1, -1]) parts.box([.30, .30, .03], edge(side * x, top + .5, .02), '#17150f');
+      parts.box([l * 2 + .1, .09, .86], edge(0, top + 1.2, -.2), '#55585a', { soft: .03, rough: .9 }).box([l * 2, .10, .34], edge(0, top + 1.29, -.2), '#4a4d4f', { soft: .04, rough: .9 });
+    }
     // The two short sides.
     const flank = (x, y, out) => [(l + out) * turn, y, -x * turn];
-    stones(parts, flank, [-w, w], [-1.2, top], { seed: 20 + turn });
+    stones(parts, flank, [-w, w], [-1.2, top], { seed: 20 + turn, colors: faceColors, ...stone?.cut });
+    if (parapet === 'panels') parts.box([.5, 1.32, w * 2], [(l - .37) * turn, top + .66, 0], '#e7e3da', { soft: .02, rough: .95 }).box([.9, .1, w * 2 + .14], [(l - .37) * turn, top + 1.37, 0], '#55585a', { soft: .03, rough: .9 });
   }
   // Wings that fall from the top of the base to the city wall on either side, faced with the same coursed stone.
   if (wings && !plain) {
@@ -337,11 +373,11 @@ function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1, wings,
     }
   }
   // The vault, its floor and the terrace the pavilion stands on.
-  for (const [cx, size] of openings) {
-    const vault = Array.from({ length: 13 }, (_, step) => { const angle = Math.PI * step / 12; return [cx + Math.cos(angle) * half * size, (spring + Math.sin(angle) * half) * size]; });
-    parts.skin([w, w / 2, 0, -w / 2, -w].map(z => [[cx + half * size, -2.5], ...vault, [cx - half * size, -2.5]].map(([x, y]) => [x, y, z])), '#8d8271', dull);
+  for (const one of openings) {
+    const vault = curveOf(one, 12);
+    parts.skin([w, w / 2, 0, -w / 2, -w].map(z => [[one.cx + one.half, -2.5], ...vault, [one.cx - one.half, -2.5]].map(([x, y]) => [x, y, z])), stone?.vault ?? '#8d8271', dull);
   }
-  parts.box([l * 2 - .3, .12, w * 2 - .3], [0, top - .02, 0], '#a09a8d', { rough: .95 });
+  parts.box([l * 2 - .3, .12, w * 2 - .3], [0, top - .02, 0], stone?.deck ?? '#a09a8d', { rough: .95 });
   return top;
 }
 
@@ -393,14 +429,88 @@ function gatePavilion(parts, { long, wide, storeys, bays, squareBoard, posts: [l
   return squareBoard ? [top + lower - .4, wide - .48] : [floor + upper - .5, wide - 1.4];
 }
 
+/** The plastered blocks that join 광화문's stone body to the palace wall, one after another outwards: [length, north edge, south edge,
+ *  height to the ridge] from the body's end (OSM w170199440's stepped ends; heights 표현값 from the photograph). White lime plaster
+ *  on a stone sill under a tiled coping whose ridge runs east–west like the wall's. */
+function junctions(parts, blocks, from) {
+  for (const turn of [1, -1]) {
+    let x0 = from;
+    for (const [length, north, south, tall] of blocks) {
+      const x = turn * (x0 + length / 2), z = (north + south) / 2, deep = south - north, eave = tall - .85;
+      parts.box([length + .02, .45, deep + .1], [x, .02, z], '#cfc9bb', { soft: .03, rough: .9 });
+      parts.box([length, eave - .2, deep], [x, (eave - .2) / 2, z], '#ebe7dd', { soft: .02, rough: .96 });
+      parts.box([length + .06, .12, deep + .16], [x, eave - .16, z], '#f4f1ea', { soft: .01, rough: .95 });
+      parts.box([length + .5, .22, deep + .95], [x, eave + .02, z], '#2e3033', { soft: .03, rough: .85 });
+      for (const side of [1, -1]) {
+        const edge = z + side * (deep / 2 + .47), top = z + side * .16, a = [x - length / 2 - .25, eave + .14, edge], b = [x + length / 2 + .25, eave + .14, edge], c = [x + length / 2 + .25, tall - .3, top], d = [x - length / 2 - .25, tall - .3, top];
+        parts.flat((side > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]).flat(), '#3a3d41', { rough: .82 });
+        for (let along = x - length / 2 - .1; along < x + length / 2 + .2; along += .38) parts.bar([along, eave + .2, edge - side * .02], [along, tall - .28, top], .07, '#4b4f53', { sides: 5, rough: .82 });
+      }
+      parts.box([length + .5, .14, .62], [x, tall - .3, z], '#d9d4c9', { soft: .02, rough: .9 }).box([length + .56, .26, .4], [x, tall - .12, z], '#3a3d40', { soft: .06, rough: .85 });
+      for (const end of [-1, 1]) parts.box([.6, .34, .46], [x + end * (length / 2 + .1), tall + .08, z], '#33363a', { soft: .07, rough: .85 });
+      x0 += length;
+    }
+  }
+}
+
+/** 광화문's two-storey pavilion, three bays by two (한국민족문화대백과 E0002439: 1층 기둥 7척, 칸 25·27·25척 by 10·10척; 1척 = 0.309 m),
+ *  measured against the photograph from 세종대로 (Huntsmanleader CC0, JONGNO-LANDMARKS-CANON 광화문 부위표). The lower roof is a skirt round
+ *  the upper storey; between it and the upper eaves the upper storey shows a full storey high: railing, red posts, the board and brackets.
+ *  The upper roof is narrower and higher, with a long white ridge and strongly upturned corners. `top` is the terrace on the stone base. */
+function gwanghwamunPavilion(parts, { pavilion: p }, top, plain = false) {
+  const { posts: [px, pz], lowerPost, lowerEave, lowerRoof, upperFloor, upperPost, upperEave, upperRoof } = p;
+  const body = (y0, y1, hex) => parts.box([px * 2 + .5, y1 - y0, pz * 2 + .5], [0, (y0 + y1) / 2, 0], hex, { soft: .02, rough: .8 });
+  if (plain) {
+    body(top, upperEave, '#6c2c22');
+    roof(parts, lowerRoof.long, lowerRoof.wide, lowerEave, true, lowerRoof);
+    roof(parts, upperRoof.long, upperRoof.wide, upperEave, true, upperRoof);
+    return [upperFloor + 1.6, pz + .5];
+  }
+  // Lower storey: short red posts on the terrace behind the parapet, painted beams, dense brackets under the eaves.
+  frame(parts, px, pz, top, lowerPost, [3, 2]);
+  brackets(parts, px, pz, top + lowerPost + .05);
+  for (const z of [-pz, pz]) parts.box([px * 2, lowerPost - .2, .12], [0, top + lowerPost / 2, z * .96], '#4a231b', { soft: .01, rough: .8 });
+  roof(parts, lowerRoof.long, lowerRoof.wide, lowerEave, false, lowerRoof);
+  // Where the lower roof meets the upper storey a white mortar ridge runs along its top and down the hips.
+  {
+    const { long, wide, rise, ridge } = lowerRoof, out = pz + 1.0, t = 1 - out / wide, y = lowerEave + rise * (.6 * t + .4 * t * t), reach = long + (ridge - long) * t;
+    for (const z of [-1, 1]) parts.box([reach * 2, .26, .55], [0, y + .14, z * out], '#dcd7cb', { soft: .06, rough: .9 });
+  }
+  // The upper storey: a closed body that hides the lower roof's upper half, faced with posts, doors and a railing on its narrow floor.
+  // It runs up under the upper roof so that nothing of the lower roof's ridge shows through the shade of the upper eaves.
+  body(lowerEave - .4, upperEave + 1.5, '#3e1d17');
+  frame(parts, px, pz, upperFloor, upperPost, [3, 2]);
+  brackets(parts, px, pz, upperFloor + upperPost + .05);
+  const bay = px * 2 / 3;
+  for (const z of [-1, 1]) {
+    // Board doors in each bay: dark panels in green frames with a band of lattice above.
+    for (let at = 0; at < 3; at++) {
+      const x = -px + (at + .5) * bay;
+      parts.box([bay - .5, upperPost - .55, .08], [x, upperFloor + (upperPost - .55) / 2 + .05, z * (pz + .02)], '#2c1d19', { soft: .01, rough: .8 });
+      for (const u of [-.25, 0, .25]) parts.box([.07, upperPost - .55, .12], [x + u * (bay - .5), upperFloor + (upperPost - .55) / 2 + .05, z * (pz + .04)], '#2f6b5a', { soft: .004, rough: .8 });
+      parts.box([bay - .5, .32, .12], [x, upperFloor + upperPost - .4, z * (pz + .04)], '#2f6b5a', { soft: .004, rough: .8 });
+    }
+    // The narrow floor (쪽마루) and its railing of red rails with green panels, standing out over the lower roof.
+    const out = pz + .75;
+    parts.box([px * 2 + 1.6, .16, 1.0], [0, upperFloor - .02, z * (pz + .45)], '#6e3a28', { soft: .02, rough: .8 });
+    for (const [y, size] of [[.82, .1], [.42, .08]]) parts.box([px * 2 + 1.5, size, .1], [0, upperFloor + y, z * out], '#8e3527', { soft: .01, rough: .7 });
+    for (let x = -px - .7; x <= px + .7; x += .6) parts.box([.32, .3, .06], [x + .3, upperFloor + .62, z * out], Math.round(x / .6) % 2 ? '#2f7a66' : '#a8402c', { soft: .005, rough: .75 });
+    for (let x = -px - .7; x <= px + .71; x += 1.2) parts.box([.1, .9, .1], [x, upperFloor + .45, z * out], '#8e3527', { soft: .01, rough: .7 });
+  }
+  for (const x of [-1, 1]) for (const y of [.82, .42]) parts.box([.1, .1, pz * 2 + 1.5], [x * (px + .75), upperFloor + y, 0], '#8e3527', { soft: .01, rough: .7 });
+  roof(parts, upperRoof.long, upperRoof.wide, upperEave, false, upperRoof);
+  return p.board;
+}
+
 function building(plan, slopes) {
   const [slope] = slopes, parts = new Parts(), { kind, long, wide } = plan;
   let boardAt;
   if (kind === '성문') {
     const top = gateBody(parts, plan);
-    boardAt = gatePavilion(parts, plan, top);
+    boardAt = plan.pavilion ? gwanghwamunPavilion(parts, plan, top) : gatePavilion(parts, plan, top);
+    if (plan.junctions) junctions(parts, plan.junctions, plan.long + 1.3);
     if (plan.ongseong) buildOngseong(parts, plan.ongseong, false);
-    else for (const [index, [x, z]] of [[-1, 1], [1, 1], [-1, -1], [1, -1]].entries()) banner(parts, x * (long + 1.2), top + .2, z * (wide + 1.0), x, ['#d8a52c', '#2d5f94', '#8d2f27', '#d8a52c'][index], index);
+    else if (plan.banners !== false) for (const [index, [x, z]] of [[-1, 1], [1, 1], [-1, -1], [1, -1]].entries()) banner(parts, x * (long + 1.2), top + .2, z * (wide + 1.0), x, ['#d8a52c', '#2d5f94', '#8d2f27', '#d8a52c'][index], index);
   } else if (kind === '누문') {
     // Stone posts and red doors below, an open floor with a railing above.
     const l = long - 1.1, w = wide - 1.1, deck = 3.5;
@@ -481,6 +591,11 @@ function building(plan, slopes) {
 function farBuilding(plan) {
   const { kind, long, wide, arch, ongseong } = plan;
   const parts = new Parts(), gate = kind === '성문', top = gate ? Math.max(5.2, arch[1] + 1.5) : kind === '누문' ? 3.5 : .4;
+  if (plan.pavilion) {
+    gwanghwamunPavilion(parts, plan, gateBody(parts, plan, true), true);
+    if (plan.junctions) junctions(parts, plan.junctions, plan.long + 1.3);
+    return parts.build();
+  }
   if (ongseong) {
     gatePavilion(parts, plan, gateBody(parts, plan, true), true);
     buildOngseong(parts, ongseong, true);
@@ -501,7 +616,7 @@ export function assembleHanok(group, plans, ground, { sheet, prints, solid, boar
     const own = () => built ??= building(plan, slopes), { board, panel } = boards[index], range = [0, 170];
     crowd(group, () => own().parts.build(), solid, matrix, { range });
     crowd(group, () => farBuilding(plan), solid, matrix, { range: [170, 3000] });
-    crowd(group, () => sheet.quads([...own().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...own().boardAt], run: [1, 0], size: plan.squareBoard ? [1.2, 1.2] : [1.9, .71], box: board }] : [])]), prints, matrix, { range, cast: false });
+    crowd(group, () => sheet.quads([...own().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...own().boardAt], run: [1, 0], size: plan.boardSize ?? (plan.squareBoard ? [1.2, 1.2] : [1.9, .71]), box: board }] : [])]), prints, matrix, { range, cast: false });
   });
 }
 
