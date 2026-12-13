@@ -67,7 +67,7 @@ test('Bongeunsa draws eleven halls, Jinyeomun, and the Mireuk Buddha', () => {
   assert.deepEqual(figures.sort(), [jinyeomun, mireuk].sort());
 });
 
-test('the GBC site replaces all four old KEPCO buildings on its tile', () => {
+test('the GBC site replaces the four old KEPCO buildings and every shed left inside its hoarding', () => {
   const data = readTile('-5_5'), { buildings } = data.structures;
   const plans = seoulPlans(data, groundSampler(data.elevation));
   const site = plans.find(({ thing }) => thing === 'GBC');
@@ -75,7 +75,9 @@ test('the GBC site replaces all four old KEPCO buildings on its tile', () => {
     .map(id => `gis_buildings/${id}:0`);
   assert.ok(site);
   assert.ok(expected.every(id => buildings.some(item => item.id === id)));
-  assert.deepEqual(site.removed.toSorted(), expected);
+  for (const id of expected) assert.ok(site.removed.includes(id), id);
+  // 2026 records still hold fifteen outlines inside the construction site (OSM w503541776).
+  assert.equal(site.removed.length, 15);
   const replaced = new Set(standsIn(plans, buildings));
   for (const id of expected) assert.ok(replaced.has(id), id);
 });
