@@ -30,7 +30,7 @@ const slab = (parts, frame, a, b, y, size, hex, finish) => {
 };
 
 /** A curtain wall over every face of an outline: the glass, a storey line at each floor and mullions at `bay` metres. */
-export function glassSkin(parts, ring, low, high, { glass, line, mullion, storey, bay = 1.6, finish = glassFinish, faces, lit = .22 }) {
+export function glassSkin(parts, ring, low, high, { glass, line, mullion, storey, bay = 1.6, finish = glassFinish, faces, lit = 0 }) {
   faces(ring).forEach(edge => {
     const { a: [ax, az], tx, tz, nx, nz, length } = edge, turn = [0, Math.atan2(-tz, tx), 0];
     const at = (along, out) => [ax + tx * along + nx * out, az + tz * along + nz * out];
