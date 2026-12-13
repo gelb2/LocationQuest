@@ -62,9 +62,11 @@ function curtain(parts, tools, ring, from, to, { skin, line, storey = 4.5, spaci
     band(parts, tools, ring, y, storey * .32, skin, { ...glass, glow: n % 3 === 1 ? 0 : lit }, -.05);
     band(parts, tools, ring, y + storey * .5 - .2, .38, line, frame, .1);
     // Two slim louvres across every storey: the fine horizontal grain of the photographs.
-    if (louvres) for (const share of [-.17, .17]) band(parts, tools, ring, y + storey * share, .1, line, frame, .06);
+    if (louvres) for (const share of [-.25, .25]) band(parts, tools, ring, y + storey * share, .07, line, frame, .05);
   }
-  mullions(parts, tools, ring, from, to, spacing, fin, line);
+  // Smooth glass: with louvres the mullions are flush hairlines in the glass colour; otherwise they stand out as fins.
+  if (louvres) mullions(parts, tools, ring, from, to, spacing * 2, .03, skin, glass, .04);
+  else mullions(parts, tools, ring, from, to, spacing, fin, line);
 }
 
 /** The floor stones of a forecourt around the base. */
@@ -164,6 +166,8 @@ function kyobo(parts, shells, ground, local, spec, tools) {
   // The block between the towers: glass under dark steel transoms, to the 23 storeys of its record.
   const glassTop = floor + h * spec.middle;
   tools.envelope(parts, { ring: middle }, () => floor, () => glassTop, '#4a6470', '#3a4044');
+  // Office light behind the glass between the towers: the one lit face of 교보타워 at night.
+  for (let y = floor + 6.9; y < glassTop - 2; y += 4.6) band(parts, tools, middle, y, 2.2, '#4a6470', { ...glass, glow: .45 }, -.04);
   for (let y = floor + 4.6; y < glassTop; y += 4.6) band(parts, tools, middle, y, .3, '#25292b', frame, .12);
   mullions(parts, tools, middle, floor, glassTop, 1.8, .2, '#25292b');
   soot(parts, start, floor);
@@ -178,12 +182,12 @@ export const gangnamTowers = {
   '삼성생명 서초타워': {
     sources: ['gis_buildings/11650000179380'], facing: 290,
     tiers: [{ to: .3, scale: .98, shift: -2 }, { to: .72, scale: .96, shift: 2.2 }, { to: 1, scale: .9, shift: -1.4 }], crown: 4.5,
-    skin: '#bcc5cb', line: '#e2e7ea', slot: '#7a8489', spacing: 1.5, fin: .18, draw: samsung,
+    skin: '#bcc5cb', line: '#e2e7ea', slot: '#7a8489', spacing: 1.5, fin: .18, louvres: true, draw: samsung,
   },
   '삼성화재 서초타워': {
     sources: ['gis_buildings/11650000172220', 'gis_buildings/11650000014280'], facing: 290,
     tiers: [{ to: .28, scale: .98, shift: 2 }, { to: .7, scale: .96, shift: -2.2 }, { to: 1, scale: .9, shift: 1.4 }], crown: 4.5,
-    skin: '#bec7cd', line: '#e2e7ea', slot: '#7a8489', spacing: 1.5, fin: .18, draw: samsung,
+    skin: '#bec7cd', line: '#e2e7ea', slot: '#7a8489', spacing: 1.5, fin: .18, louvres: true, draw: samsung,
   },
   교보타워: {
     sources: ['gis_buildings/11650000162140', 'gis_buildings/11650000138380'], facing: 290,
