@@ -80,6 +80,29 @@ const emblem = (diameter, y, color, at) => (parts, item, edges, table) => {
   parts.add(new THREE.TorusGeometry(diameter / 2, .06, 6, 32).rotateX(Math.PI / 2), turn, '#e8ecf0', finishes.metal);
 };
 
+/** A thick stone frame round the glass of the front: wide piers at both ends and a deep head over the top storey (평생학습관). */
+const stoneFrame = (side, head, color) => (parts, item, edges, table) => {
+  const edge = front(edges, table), h = item.heightM, y = item.baseY;
+  for (const along of [side / 2, edge.length - side / 2]) member(parts, edge, along, .45, y + h / 2, [side, h, .9], color, finishes.stone);
+  member(parts, edge, edge.length / 2, .45, y + h - head / 2, [edge.length, head, .9], color, finishes.stone);
+};
+
+/** Dark frames that bind two storeys and three bays, shifted every other pair of storeys (L7 정면). */
+const staggeredFrames = (bay, storey, color) => (parts, item, edges) => {
+  for (const edge of edges.filter(({ length }) => length > 8)) {
+    const width = bay * 3, count = Math.floor(edge.length / width);
+    for (let row = 0, y = item.baseY + 6; y + storey * 2 < item.baseY + item.heightM - 2; row++, y += storey * 2) {
+      const shift = row % 2 ? width / 2 : 0;
+      for (let i = 0; i < count; i++) {
+        const along = shift + (i + .5) * width;
+        if (along + width / 2 > edge.length) continue;
+        for (const [a, b, w, h] of [[along, y + storey * 2 - .12, width, .24], [along, y + .12, width, .24], [along - width / 2 + .12, y + storey, .24, storey * 2], [along + width / 2 - .12, y + storey, .24, storey * 2]])
+          member(parts, edge, a, .3, b, [w, h, .5], color, finishes.metal);
+      }
+    }
+  }
+};
+
 /** Folded vertical fins over the front: white zigzag blades, each storey turning the other way (머큐어 정면). */
 const zigzagFins = (spacing, color) => (parts, item, edges, table) => {
   const edge = front(edges, table), count = Math.floor(edge.length / spacing), h = item.heightM, start = item.baseY + 8, storey = (h - 8) / Math.max(1, table.floors - 2);
@@ -109,7 +132,7 @@ export const hongdaeBuildings = {
     table: { facing: 300, floors: 5, kind: 'punched', frontKind: 'curtain', wall: '#beaba3', glass: '#3f6a82', mullion: '#8d989c', roof: '#7f8582', finish: 'stone',
       grid: { bay: 3.4, pier: .9, pierDepth: .35, sill: 1.1 }, plinth: { h: 1.2, color: '#9a918a' }, parapet: { h: 1.1, color: '#b39f96' }, lit: .5,
       top: [{ at: [.5, .5], size: [6, 3, 5], color: '#a8988f' }] },
-    extra: canopy(11, 3.4, 3.6, '#f1f0ea'),
+    extra: both(stoneFrame(4.5, 5.5, '#beaba3'), canopy(11, 3.4, 3.6, '#f1f0ea')),
   },
   // 사진: 가로 줄눈의 갈색 석판, 창이 거의 없는 계단식 측벽, 중앙의 청록 유리 세로 띠와 유리 캐노피.
   '연세대학교 김대중도서관': {
@@ -225,7 +248,7 @@ export const hongdaeBuildings = {
     sources: ['gis_buildings/11440000490260'], facing: 317, draw,
     table: { facing: 317, floors: 20, kind: 'curtain', wall: '#46494d', glass: '#4d6271', mullion: '#b0b3b3', roof: '#55595c',
       grid: { bay: 1.8 }, ground: { h: 6, glass: '#3a4348', frame: '#b08a3a' }, parapet: { h: 2.2, color: '#46494d' } },
-    extra: band(78.6, 1.6, '#f2c230', .25, .2, .3),
+    extra: both(staggeredFrames(1.8, 3.6, '#2a2c2f'), band(78.6, 1.6, '#f2c230', .25, .2, .3)),
   },
   라이즈호텔: {
     sources: ['gis_buildings/11440000544140'], facing: 138, draw,

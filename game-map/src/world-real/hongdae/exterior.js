@@ -117,8 +117,8 @@ export function facadeVolume(parts, volume, ground, table, seed = 1) {
     // A pane for each window, some lit at dusk.
     for (let row = 0; row < upper; row++) for (let bay = 0; bay < bays; bay++) {
       const low = start + row * storey + (kind === 'curtain' ? .06 : grid.sill), high = start + (row + 1) * storey - (kind === 'curtain' ? .06 : .12);
-      const lit = random() < (table.lit ?? .45);
-      pane(parts, edge, (bay + .5) * width, .015, (low + high) / 2, width - .1, high - low, lit ? table.litGlass ?? '#5f6260' : table.glass, { ...finishes.glass, glow: lit ? .5 + random() * .4 : 0 });
+      const lit = random() < (table.lit ?? (kind === 'curtain' ? .25 : .45));
+      pane(parts, edge, (bay + .5) * width, .015, (low + high) / 2, width - .1, high - low, lit ? table.litGlass ?? table.glass : table.glass, { ...finishes.glass, glow: lit ? .3 + random() * .3 : 0 });
     }
     for (const band of table.bands ?? []) member(parts, edge, edge.length / 2, (band.depth ?? .3) / 2, y + band.y, [edge.length + .2, band.h, band.depth ?? .3], band.color, finishes[band.finish ?? 'stone']);
     if (groundFloor.h) {

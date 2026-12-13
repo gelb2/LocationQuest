@@ -61,10 +61,13 @@ def check_team_release():
             git("commit", "-qm", path)
             git("push", "-q", "origin", "develop")
 
-        def release(*args, **extra):
+        # As ship.sh and unhold.sh run it: under the team lock, held by the shell that calls it.
+        LOCKED = 'mkdir -p "$LQ_TEAM_STATE/lock" && echo $$ > "$LQ_TEAM_STATE/lock/pid" && bash .agents/team/release.sh "$@"; code=$?; rm -rf "$LQ_TEAM_STATE/lock"; exit $code'
+
+        def release(*args, locked=True, **extra):
             log.write_text("")
-            result = subprocess.run(["bash", ".agents/team/release.sh", "제목", *args], cwd=checkout, env={**env, **extra},
-                                    capture_output=True, text=True, timeout=60)
+            command = ["bash", "-c", LOCKED, "release", "제목", *args] if locked else ["bash", ".agents/team/release.sh", "제목", *args]
+            result = subprocess.run(command, cwd=checkout, env={**env, **extra}, capture_output=True, text=True, timeout=60)
             return result.returncode, result.stdout + result.stderr, log.read_text()
 
         git("init", "-q", "--bare", "--initial-branch=main", str(base / "origin.git"), cwd=base)
@@ -81,8 +84,21 @@ def check_team_release():
         git("push", "-q", "origin", "HEAD:main", "HEAD:develop")
         git("switch", "-q", "develop")
 
-        # A README beside the migrations is not a database change.
+        # Run by hand it does nothing (2026-12-13 audit H01): without the lock, and with a lock another live process holds.
         develop_adds("db/migrations/README.md")
+        code, out, calls = release(locked=False)
+        assert code == 1 and "runs only under the team lock" in out and "unhold.sh" in out and calls == "", out
+        other = subprocess.Popen(["sleep", "60"])
+        try:
+            (base / "state/lock").mkdir(parents=True)
+            (base / "state/lock/pid").write_text(f"{other.pid}\n")
+            code, out, calls = release(locked=False)
+            assert code == 1 and "runs only under the team lock" in out and calls == "", out
+        finally:
+            other.kill(), other.wait(timeout=10)
+            shutil.rmtree(base / "state/lock")
+
+        # A README beside the migrations is not a database change.
         code, out, calls = release()
         assert code == 0 and "main = develop" in out and "gh pr create" in calls and "vercel deploy --prod --yes" in calls, out
 
@@ -184,7 +200,24 @@ def check_team_release():
         git("worktree", "add", "-q", "-b", "feat/other-1", str(base / "server"), "develop")
         code, out, _ = script("ship.sh", "제목", cwd=base / "server")
         assert code == 1 and "unexpected branch feat/other-1" in out, out
-    print("팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 이 맥에서 vercel env run으로 DB에 먼저 적용(소유자 주소 없음은 보류, 실패는 main 전에 멈추고 주소는 출력하지 않음, 시험 실행 행 수와 admin 줄은 출력에 남음), 기준 폴더가 main의 트리가 아니면 배포 전에 멈춤, __pycache__는 무시, 올릴 크기나 파일 수 초과는 main 전에 멈춤, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
+
+        # With the map store on, production's map edition moves only with its deployment (2026-12-13 audit C03). The upload names the
+        # edition; a release that stops after it deploys nothing, so production keeps reading the lists of its own edition.
+        write("map-store.json", '{"enabled": true, "cities": ["seoul"]}')
+        write("package.json", '{"scripts": {"build:map": "true"}}')
+        write("scripts/upload-map-store.mjs", """if (process.env.LQ_FAKE_UPLOAD === 'fail') { console.log('지도 저장소: 실패 1'); process.exit(1); }
+console.log('지도 저장소: 실패 0'); console.log('LQ_MAP_EDITION=0123456789ab');""")
+        git("add", "-A")
+        git("commit", "-qm", "map store")
+        git("push", "-q", "origin", "develop")
+        code, out, calls = release(LQ_FAKE_UPLOAD="fail")
+        assert code == 1 and "MAP STORE UPLOAD FAILED: main, production and the map edition production reads are unchanged" in out and calls == "", out
+        develop_adds("db/migrations/006_after_map.sql")
+        code, out, calls = release(LQ_FAKE_OWNER=OWNER)
+        assert code == 1 and "MIGRATION FAILED" in out and "LQ_MAP_EDITION=0123456789ab" in out and "vercel deploy" not in calls, out
+        code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="success")
+        assert code == 0 and "vercel deploy --prod --yes --build-env LQ_MAP_EDITION=0123456789ab" in calls and "map edition 0123456789ab" in out, out
+    print("팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 이 맥에서 vercel env run으로 DB에 먼저 적용(소유자 주소 없음은 보류, 실패는 main 전에 멈추고 주소는 출력하지 않음, 시험 실행 행 수와 admin 줄은 출력에 남음), 기준 폴더가 main의 트리가 아니면 배포 전에 멈춤, 잠금 없이 직접 부르면 아무것도 하지 않음, 지도 판본은 배포와 함께만 바뀜(올리기 실패·마이그레이션 실패 때 배포 없음), __pycache__는 무시, 올릴 크기나 파일 수 초과는 main 전에 멈춤, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
 
 
 if __name__ == "__main__":

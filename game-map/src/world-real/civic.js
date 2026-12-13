@@ -30,7 +30,7 @@ const kinds = {
   // Seoul's place lists (db/places/seoul): a theatre and a gallery take a glazed recess under their name, a church or temple office,
   // a sight, a monument and a heritage site a portico with a named stone. A building with a model of its own is left to it (tools/shots.mjs).
   공연장: { style: 'recess', wall: 'render', tones: ['#2f3236', '#383b40', '#2a2d31'], over: '#1d1f22', band: '#c8a24a', ink: '#f4efe2', span: 9, side: 1, prints: ['letters'] },
-  미술관: { style: 'recess', wall: 'render', tones: ['#ecebe6', '#e2e1db', '#f2f1ec'], over: '#3b3e42', band: '#f4f5f1', ink: '#2b2e31', span: 7.2, side: -1, prints: ['letters'] },
+  미술관: { style: 'recess', wall: 'render', tones: ['#ecebe6', '#e2e1db', '#f2f1ec'], over: '#3b3e42', band: '#f4f5f1', ink: '#f6f3ec', span: 7.2, side: -1, prints: ['letters'] },
   종교시설: { style: 'portico', wall: 'stone', tones: ['#c9c3b6', '#c0baad', '#d1cbbf'], ink: '#3a2f28', prints: ['letters', 'plaque', 'stone'] },
   명소: { style: 'portico', wall: 'stone', tones: ['#c4beb1', '#bbb5a8', '#ccc6ba'], ink: '#2f3a4a', prints: ['letters', 'plaque', 'stone'] },
   기념물: { style: 'portico', wall: 'stone', tones: ['#bdb8ad', '#b5b0a4', '#c6c1b6'], ink: '#2f3a4a', prints: ['letters', 'plaque', 'stone'] },

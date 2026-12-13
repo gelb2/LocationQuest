@@ -735,6 +735,12 @@ if __name__ == "__main__":
         subprocess.run(["node", "verification/check-machine-lock.mjs"], cwd=ROOT, check=True, timeout=60)
         subprocess.run(["node", "--no-warnings", "verification/check-owner-variables.mjs"], cwd=ROOT, check=True, timeout=60)
         subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-mcp-deployment.mjs"], cwd=ROOT, check=True, timeout=60)
+        # 2026-12-13 audit: a write's lost answer, a bad photo redirect, the map store's editions, a stopped check's database, and
+        # Seoul regions without places.
+        subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-server-faults.test.mjs",
+                        "verification/check-map-store-upload.test.mjs"], cwd=ROOT, check=True, timeout=120)
+        subprocess.run([sys.executable, "verification/check_pg_termination.py"], cwd=ROOT, check=True, timeout=300)
+        subprocess.run([sys.executable, "verification/check_seoul_places.py"], cwd=ROOT, check=True, timeout=60)
     with ThreadPoolExecutor(1) as pool:
         alongside = pool.submit(apart)
         verify(port)

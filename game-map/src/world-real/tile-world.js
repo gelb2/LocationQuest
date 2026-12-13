@@ -443,7 +443,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) {
         if (!woods) yield plan;
         const atRock = gonjiam ? gonjiam.aroundRock(rocks) : () => false;
-        const rows = treeRows(data.vegetation.trees, woods, terrainAt).filter(row => !overGrown(row) && !inParks(row) && !atRock(row));
+        // The tower plaza replaces its recorded building; no tree of the woods grows through it.
+        const inPlaza = namsanTower?.item ? (within => row => within(row.x, row.z))(areaIndex([namsanTower.item])) : () => false;
+        const rows = treeRows(data.vegetation.trees, woods, terrainAt).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
         for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
         yield;
         // The worker's list of woods is planted now; only the rows stay.
