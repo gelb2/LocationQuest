@@ -168,8 +168,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // The river mirrors what stands around it, as in a region. One mirror serves every tile.
   const mirror = reflection ? sharedMirror(640) : undefined, mirrorSight = new THREE.Frustum(), mirrorMatrix = new THREE.Matrix4();
   if (mirror) lifetime.defer(() => mirror.dispose());
-  // The ground past the built tiles and in place of the tiles still to come, fetched the first time the map is seen from above
-  // or a tile near where a camera on the ground looks is still to come.
+  // The ground past the built tiles, in place of the tiles still to come, and the ridges past the end on the ground; fetched with the first picture.
   let far, closed = false;
   lifetime.defer(() => { closed = true; far?.dispose(); });
   function fetchFar() {
@@ -944,9 +943,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const shown = Boolean(far) && (above || missing), drawn = shown && above ? longest : end;
       reach.aim(target, drawn);
       film.reach(end);
-      if (far === undefined && (above || missing)) fetchFar();
-      far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown });
-      film.far(shown && above ? far.reach : 0);
+      // On the ground the ridges past the end stand above the haze as they do in a photograph.
+      if (far === undefined) fetchFar();
+      far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20 });
+      film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
       each(tile => {
         const local = tile.camera(camera);
         const localTarget = new THREE.Vector3(target.x - tile.offset[0], target.y, target.z - tile.offset[1]);
