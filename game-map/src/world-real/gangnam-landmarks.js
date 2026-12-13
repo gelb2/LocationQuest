@@ -1,10 +1,10 @@
 // 정본: [서울 랜드마크](../../../design/TERRAIN-DATA-CANON.md#도시)
 import * as THREE from 'three';
+import { gangnamTowers } from './gangnam/towers.js';
 import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
 import { drawHongmun, drawSangsang } from './hongdae-landmarks.js';
 import { drawCoex, drawJabeolle, drawParnas, drawSamseongTower } from './samseong-landmarks.js';
-import { gangnamTowers } from './gangnam/towers.js';
 
 export const civicKind = '서울공공건물';
 
@@ -302,6 +302,21 @@ function seocho(parts, [item], ground) {
   const side = edges[(edges.indexOf(front) + (goesRight ? -1 : 1) + edges.length) % edges.length];
   const returnWidth = Math.min(2.2, side.length);
   panel(parts, side, goesRight ? side.length - returnWidth / 2 : returnWidth / 2, ledY, returnWidth, 5.15, led, lit, { depth: .21 });
+  // The photographed stone front: joints every 1.2 m, square windows in two rows above the board, a tall arched window on the side.
+  for (const edge of [front, side]) for (let rise = 6.2; rise < h - 1; rise += 1.2) panel(parts, edge, edge.length / 2, y + rise, edge.length, .05, '#a59d92', stone, { depth: .04, inset: -.01 });
+  for (const ratio of [.74, .88]) {
+    for (let at = width + 2.2; at < front.length * .81 - 2.6; at += 3.2) panel(parts, front, fromLeft(at), y + h * ratio, 1.3, 1.6, '#3b4a52', { ...glazing, glow: .45 }, { depth: .12, inset: -.08 });
+  }
+  if (side.length > 8) {
+    const middle = goesRight ? side.length * .45 : side.length * .55, spring = y + h * .5;
+    panel(parts, side, middle, spring - 2.4, 3.2, 4.8, '#40525b', { ...glazing, glow: .5 }, { depth: .14, inset: -.1 });
+    const rim = Array.from({ length: 9 }, (_, index) => {
+      const angle = Math.PI * index / 8, run = middle + Math.cos(angle) * 1.6;
+      return [side.a[0] + side.tx * run + side.nx * .2, spring + Math.sin(angle) * 1.6, side.a[1] + side.tz * run + side.nz * .2];
+    });
+    for (let index = 1; index < rim.length; index++) parts.bar(rim[index - 1], rim[index], .16, '#d5cdc2', { sides: 6, ...stone });
+    panel(parts, side, middle, spring + .8, 3.0, 1.6, '#40525b', { ...glazing, glow: .5 }, { depth: .1, inset: -.08 });
+  }
 }
 
 function kepco(parts, shells, ground, local) {
