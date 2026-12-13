@@ -1,5 +1,6 @@
 import { addFinishedPlaces, livePlaces } from './live-places.js';
-import { dayTimeNow, dayTimes } from './day-time.js';
+import { dayTimes } from './day-time.js';
+import { clockFor, clockNow, dayTimeOf, readDay, readMinute } from '../sun-path.js';
 import { loadMappedRing, loadMappedScene, loadRegionPlaces, withRing } from './load-scene.js';
 import { loadTileAreas, loadTileIndex } from './load-tiles.js';
 import { areaNamer, tileFrame } from './tile-index.js';
@@ -58,7 +59,13 @@ export function startMappedExplorer(configuration) {
   const indexed=loadTileIndex(base).catch(error=>{console.error(error);return null;});
   let live, watch, network, goal, walked;
   const locate=element('locate');
-  let time=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):dayTimeNow();
+  // The 3D sun follows a clock over Seoul: `light=` names one of the four times on today's sun path, `clock=13:51` and `date=12-13` pick a minute and a day,
+  // and with neither the sun moves with the real minute. A place still (`still=1`) keeps the named light whose sun turns to the camera.
+  const named=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):undefined, askedMinute=readMinute(configuration.get('clock'));
+  const today=clockNow(), day=readDay(configuration.get('date'))??today.day, still=configuration.get('still')==='1';
+  let clock=named?clockFor(named,day):{day,minute:askedMinute??today.minute}, following=!named&&askedMinute===undefined&&!configuration.has('date');
+  let time=named??dayTimeOf(clock);
+  const sun=view=>view==='2d'||(still&&named)?time:clock;
   const upcoming=nextStep(element('next'),element('next-course'));
   status.textContent='지도에서 장소를 누르세요.';
   stageNote.hidden=true;
@@ -313,10 +320,10 @@ export function startMappedExplorer(configuration) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,time,undefined,{index:tileIndex,region:opened,base,city,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
-        : module.makeMappedWorld(mount,data,select,signal,time,ringData(data)));
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
+        : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
-      candidate.light(time);
+      candidate.light(sun(next));
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
       if (restoring) candidate.restore(kept.view);
       printStops();
@@ -388,9 +395,19 @@ export function startMappedExplorer(configuration) {
   nameTime();
   light.addEventListener('click',()=>{
     time=nextTime();
+    clock=clockFor(time,clock.day);
+    following=false;
     nameTime();
-    renderer?.light(time);
+    renderer?.light(sun(mode));
   });
+  // A sun on the real clock moves a minute at a time; the 3D map draws its shadows again only once it has moved half a degree.
+  const ticking=setInterval(()=>{
+    if(!following)return;
+    const now=clockNow();
+    if(now.minute===clock.minute&&now.day===clock.day)return;
+    clock=now;time=dayTimeOf(clock);nameTime();renderer?.light(sun(mode));
+  },20000);
+  addEventListener('pagehide',()=>clearInterval(ticking),{once:true});
   const first=configuration.get('view');
   if(first==='2d'||first==='3d')choose(first);
 }
