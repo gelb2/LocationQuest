@@ -25,19 +25,19 @@ export function drawGovComplex(parts, { rings, floor, top, spec }) {
     const lobby = offset(ring, .65);
     envelope(parts, { ring: lobby }, flat(floor), flat(entry), '#283d43', null, glass);
     for (const e of faces(lobby)) grid(parts, e, floor, entry, 2.4, 3.9, '#758586', { width: .12 });
-    envelope(parts, { ring }, flat(entry), flat(roof), main ? '#2b3338' : '#9b7b4c', null, glass);
+    envelope(parts, { ring }, flat(entry), flat(roof), main ? '#1f262b' : '#9b7b4c', null, glass);
     const belt = offset(ring, main ? -.35 : -.09);
     for (let j = 0; j < levels; j++) {
       const y = entry + (roof - entry) * j / levels;
-      envelope(parts, { ring: belt }, flat(y), flat(y + (main ? 1.15 : .51)), main ? '#bdc2c0' : '#365562', null, finish);
+      envelope(parts, { ring: belt }, flat(y), flat(y + (main ? 1.15 : .51)), main ? '#353b40' : '#365562', null, finish);
     }
     for (const e of edges) {
-      const bays = Math.max(1, Math.round(e.length / (main ? 2.7 : 1.65)));
+      const bays = Math.max(1, Math.round(e.length / (main ? 4.2 : 1.65)));
       for (let j = 0; j < bays; j++) {
         const at = j * e.length / bays, broad = j === 0 || j % (main ? 3 : 5) === 0;
-        const width = main ? (broad ? .94 : .61) : (broad ? .32 : .13);
+        const width = main ? 1.0 : (broad ? .32 : .13);
         panel(parts, e, at, (entry + roof) / 2, width, roof - entry, frame, finish,
-          { depth: main ? (broad ? 1.14 : .91) : (broad ? .55 : .24) });
+          { depth: main ? 1.2 : (broad ? .55 : .24) });
         if (broad) panel(parts, e, at, floor + 3, width, 6, frame, finish, { inset: -.47, depth: 1 });
       }
       panel(parts, e, e.length / 2, entry, e.length, .75, frame, finish, { inset: -.7, depth: 1.6 });
