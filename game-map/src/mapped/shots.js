@@ -1,3 +1,4 @@
+import { modelKinds, subjectName } from './subject-name.js';
 import { scenePoint } from './live-places.js';
 import courseRows from './shots.json' with { type: 'json' };
 import seoulRows from '../../geodata/cities/seoul/landmarks.json' with { type: 'json' };
@@ -19,9 +20,9 @@ const rows = [...courseRows, ...models];
 // A mission may lie outside the opening region or across a tile boundary.
 // Use the same city projection as the pin when finding the model's tile.
 export function modelPoint(frame, place) {
-  if (!place?.point) return;
+  if (!place?.point || place.kind === '버스정류장' || place.kind === '공원') return;
   for (const [lat, lon, kind, name] of models) {
-    if (name !== place.title || !['서울공공건물', '누문', '구역사'].includes(kind)) continue;
+    if (!modelKinds.has(kind) || subjectName(name) !== subjectName(place.title)) continue;
     const point = frame.point(lon, lat);
     if (Math.hypot(point[0] - place.point[0], point[1] - place.point[1]) < 80) return point;
   }
