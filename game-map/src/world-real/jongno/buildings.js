@@ -14,6 +14,7 @@ import { drawDTower } from './buildings/d-tower.js';
 import { drawEmbassy } from './buildings/us-embassy.js';
 import { drawGovComplex } from './buildings/gov-complex.js';
 import { drawJongnoTower } from './buildings/jongno-tower.js';
+import { drawArkoGallery, drawArkoTheatre, drawDaehakroTheatre } from './buildings/arko.js';
 
 export const jongnoBuildingKind = '종로건물';
 
@@ -45,6 +46,10 @@ export const buildings = {
   주한미국대사관: { osm: ['w196079106'], height: 27.43, storeys: 8, facing: 270, draw: drawEmbassy },
   정부서울청사: { osm: ['w196076051', 'w196076050'], height: 91.6, annex: 74, storeys: 19, facing: 90, draw: drawGovComplex },
   종로타워: { osm: ['w1206228046'], height: 133.5, storeys: 24, facing: 0, draw: drawJongnoTower },
+  // 대학로 마로니에공원: GIS outlines (moved from the Seoul civic table so one model stands on each).
+  아르코예술극장: { gis: ['gis_buildings/11110000103110'], height: 28.5, facing: 215, draw: drawArkoTheatre },
+  아르코미술관: { gis: ['gis_buildings/11110000028520'], height: 12, facing: 295, draw: drawArkoGallery },
+  대학로예술극장: { gis: ['gis_buildings/11110000099600'], height: 31.93, facing: 55, draw: drawDaehakroTheatre },
   광화문빌딩: { osm: ['w142096705'], height: 85.31, facing: 90, stone: true, wall: '#8e8a84', draw: office },
   광화문우체국: { osm: ['w141957147'], height: 51.45, facing: 270, stone: true, wall: '#a69a8a', band: '#d33b30', draw: office },
   시그나타워: { osm: ['w554305273'], height: 104, facing: 180, glazing: '#4a6271', frame: '#b9bec0', bay: 1.5, crown: '#5d7584', draw: office },
@@ -63,11 +68,20 @@ const centre = ring => { const open = ring.slice(0, -1); return [open.reduce((s,
 /** Where each named building stands in this tile, the records it replaces, and how its front faces. */
 export function buildingPlans(local, ground, records, holds) {
   return Object.entries(buildings).flatMap(([name, spec]) => {
-    const [lon, lat] = centre(outlines[spec.osm[0]].ring), point = local(lon, lat);
-    if (!holds(...point)) return [];
-    const rings = spec.osm.map(id => outlines[id].ring.map(([x, y]) => local(x, y)));
-    const ids = new Set(spec.osm.map(id => `osm/${id[0] === 'w' ? 'way' : 'relation'}/${id.slice(1)}`));
-    const removed = records.filter(item => item.ring && (ids.has(item.sourceId) || rings.some(ring => inside(ring, ...item.point))));
+    let rings, point, removed;
+    if (spec.gis) {
+      removed = records.filter(item => item.ring && spec.gis.includes(item.sourceId));
+      if (!removed.length) return [];
+      rings = removed.map(item => item.ring);
+      point = removed[0].point;
+    } else {
+      const [lon, lat] = centre(outlines[spec.osm[0]].ring);
+      point = local(lon, lat);
+      if (!holds(...point)) return [];
+      rings = spec.osm.map(id => outlines[id].ring.map(([x, y]) => local(x, y)));
+      const ids = new Set(spec.osm.map(id => `osm/${id[0] === 'w' ? 'way' : 'relation'}/${id.slice(1)}`));
+      removed = records.filter(item => item.ring && (ids.has(item.sourceId) || rings.some(ring => inside(ring, ...item.point))));
+    }
     const floor = Math.min(...rings.map(ring => footing(ring, ground))), front = frontOf(faces(rings[0]), spec.facing);
     const shells = (removed.length ? removed : [{ id: `jongno/${name}`, point }]).map(item => ({ ...item, baseY: floor, heightM: spec.height }));
     return [{ kind: jongnoBuildingKind, name, point, floor, axis: [front.nx, front.nz], rings, shells, removed: removed.map(({ id }) => id) }];

@@ -8,6 +8,9 @@ import { dropOnUpload } from '../webgl-resources.js';
 const cells = 96, sink = 1.5;
 // Boxes stand within this many metres of the aim; a new set is picked when the aim moves a step.
 const boxReach = 2600, boxStep = 240;
+// The ridges seen from the ground past the end of what is drawn: a ring of `ridgeRings` × `ridgeTurns` cells out to `ridgeOuter` metres.
+// Past `squeezeFrom` metres a vertex is drawn nearer along its own sight line, so it stays where it is on the screen inside the camera's far plane.
+export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom = 6000;
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
@@ -194,23 +197,76 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       if (farAway > farOuter || (farAway < farInner && farBuilt(farBox.xy))) gl_Position = vec4(0., 0., 2., 1.);`);
     shader.fragmentShader = 'varying vec3 farTint;\n' + shader.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= farTint;');
   };
+  // The ridges past the end of what is drawn on the ground: the heights alone, no buildings and no shadows; the air pales them towards the sky.
+  const ridgeGeometry = ringGeometry();
+  const ridgeMaterial = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
+  ridgeMaterial.customProgramCacheKey = () => 'far-ridge';
+  ridgeMaterial.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = `
+      ${heightAt}
+      uniform vec2 farCorner;
+      uniform float farSpan;
+      varying vec2 farWorld;
+    ` + shader.vertexShader.replace('#include <beginnormal_vertex>', `
+      farWorld = (modelMatrix * vec4(position, 1.)).xz;
+      vec2 farGrid = (farWorld - farFirst) / farPitch;
+      // Within 1.5 km of the data's edge the ground sinks to the plain, so the ring ends below the horizon in the haze.
+      float farEdge = smoothstep(0., 20., min(min(farGrid.x, farGrid.y), min(farSize - 1. - farGrid.x, farSize - 1. - farGrid.y)));
+      float farHere = farGround(farWorld) * farEdge;
+      vec3 objectNormal = normalize(vec3(farGround(farWorld - vec2(farPitch, 0.)) - farGround(farWorld + vec2(farPitch, 0.)), 2. * farPitch,
+        farGround(farWorld - vec2(0., farPitch)) - farGround(farWorld + vec2(0., farPitch))));
+      vMapUv = (farWorld - farCorner) / farSpan;
+    `).replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, farHere - ${sink.toFixed(1)}, position.z);`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+      {
+        float farLength = length(mvPosition.xyz);
+        if (farLength > ${squeezeFrom.toFixed(1)}) {
+          mvPosition.xyz *= (${squeezeFrom.toFixed(1)} + 3000. * (1. - exp(-(farLength - ${squeezeFrom.toFixed(1)}) / 6000.))) / farLength;
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      }`);
+    shader.fragmentShader = `
+      uniform vec2 farAim;
+      uniform float farRidgeInner;
+      varying vec2 farWorld;
+    ` + shader.fragmentShader.replace('void main() {', `void main() {
+      // The tiles draw their own ground to the end of what is drawn.
+      if (distance(farWorld, farAim) < farRidgeInner) discard;`).replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.rgb *= .62;`);
+  };
+  uniforms.farRidgeInner = { value: 800 };
+  const ridge = new THREE.Mesh(ridgeGeometry, ridgeMaterial);
+  Object.assign(ridge, { frustumCulled: false, name: 'Far ridges', visible: false });
+  ridge.layers.set(detailLayer);
+
   const buildings = new THREE.Mesh(box, boxMaterial);
   Object.assign(buildings, { frustumCulled: false, name: 'Far buildings' });
   buildings.layers.set(detailLayer);
   // The boxes stand in scene metres; the grid moves under them.
   const group = new THREE.Group();
-  group.add(mesh, buildings);
+  group.add(mesh, buildings, ridge);
   group.visible = false;
 
   return {
     mesh: group,
     /** Reach of the grid from where the camera looks. */
     reach: cells * pitch / 2,
+    /** How far from the eye the farthest ridge is drawn, after it is drawn nearer along its sight line. */
+    ridgeReach: squeezeFrom + 3000 * (1 - Math.exp(-(ridgeOuter - squeezeFrom) / 6000)),
     /** Drawn past `inner` metres of the aim and where a tile is not built yet (`cells`, whose north-west corner is at `corner`),
      * out to `outer` metres. On the ground it is drawn only while a tile near the camera is not built. The grid's nodes stay on the heights' nodes. */
-    update(camera, target, { inner, outer = 1e9, cells, corner, size, shown }) {
-      group.visible = shown;
+    update(camera, target, { inner, outer = 1e9, cells, corner, size, shown, ridges = 0 }) {
+      group.visible = shown || ridges > 0;
+      mesh.visible = buildings.visible = shown;
+      ridge.visible = ridges > 0;
       if (!group.visible) return;
+      if (ridges > 0) {
+        ridge.position.set(first.x + Math.round((target.x - first.x) / pitch) * pitch, 0, first.y + Math.round((target.z - first.y) / pitch) * pitch);
+        uniforms.farRidgeInner.value = ridges;
+        uniforms.farAim.value.set(target.x, target.z);
+      }
+      if (!shown) return;
       mesh.position.set(first.x + Math.round((target.x - first.x) / pitch) * pitch, 0, first.y + Math.round((target.z - first.y) / pitch) * pitch);
       const state = [inner, outer, cells, corner, size].join();
       if (Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || state !== pickedFor) {
@@ -225,8 +281,28 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniforms.farCellSize.value = size;
     },
     dispose() {
-      for (const item of [geometry, material, box, boxMaterial, field, map]) item.dispose();
+      for (const item of [geometry, material, box, boxMaterial, ridgeGeometry, ridgeMaterial, field, map]) item.dispose();
       picture.close?.();
     },
   };
+}
+
+/** A flat ring around the origin from 0 to ridgeOuter metres, its rings spaced wider with distance. */
+export function ringGeometry() {
+  const radii = [0, ...Array.from({ length: ridgeRings }, (_, i) => 300 * (ridgeOuter / 300) ** (i / (ridgeRings - 1)))];
+  const position = [], index = [];
+  for (const r of radii) for (let t = 0; t < ridgeTurns; t++) {
+    const a = t / ridgeTurns * Math.PI * 2;
+    position.push(Math.cos(a) * r, 0, Math.sin(a) * r);
+  }
+  for (let ring = 0; ring < radii.length - 1; ring++) for (let t = 0; t < ridgeTurns; t++) {
+    const a = ring * ridgeTurns + t, b = ring * ridgeTurns + (t + 1) % ridgeTurns, c = a + ridgeTurns, d = b + ridgeTurns;
+    index.push(a, c, b, b, c, d);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(position.length / 3 * 2).fill(0), 2));
+  geometry.setIndex(index);
+  return geometry;
 }

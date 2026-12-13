@@ -7,7 +7,11 @@ vec3 CustomToneMapping(vec3 color) {
   tone = mix(tone, tone * tone * (3. - 2. * tone), .48);
   tone = max(tone - .005, 0.) / .995;
   float light = dot(tone, vec3(.2126, .7152, .0722));
-  return saturate(tone * mix(vec3(.90, .98, 1.12), vec3(1.03, 1.005, .96), smoothstep(.02, .50, light)));
+  tone = saturate(tone * mix(vec3(.90, .98, 1.12), vec3(1.03, 1.005, .96), smoothstep(.02, .50, light)));
+  // Brights above 85% of the screen's scale come down by 37%, so white roofs and sunlit concrete keep their grain.
+  vec3 shown = pow(tone, vec3(1. / 2.2));
+  shown -= max(vec3(0.), shown - .85) * .37;
+  return pow(shown, vec3(2.2));
 }`);
 
 // The shadow map covers the ground near the camera only, so its border fades out instead of cutting a line.

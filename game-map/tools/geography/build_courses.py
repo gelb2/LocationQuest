@@ -1,4 +1,5 @@
 """Link each recorded place to its picture and tell the website which places the maps cover. Courses come from db/places/build_walks.py."""
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -7,6 +8,12 @@ ROOT = Path(__file__).resolve().parents[3]
 PICTURES = ROOT / "public/places"
 QUEST = ROOT / "src/entities/quest"
 HEAD = "// Written by game-map/tools/geography/build_courses.py\n"
+
+def picture_name(record):
+    """As capture.mjs names a picture: other characters as '-', and a record with non-ASCII letters gets 10 hex digits of its SHA-1."""
+    name = re.sub(r"[^A-Za-z0-9_]", "-", record)
+    return name + ("-" + hashlib.sha1(record.encode()).hexdigest()[:10] if re.search(r"[^\x00-\x7f]", record) else "")
+
 
 if __name__ == "__main__":
     regions = json.loads((ROOT / "game-map/geodata/regions.json").read_text())
@@ -17,7 +24,7 @@ if __name__ == "__main__":
     output = QUEST / "place-stills.ts"
     # Gwangju's lists sit in db/places, each other city's in db/places/<city>/; a city's picture is named '<city>-<record>' (capture.mjs stills).
     lists = [(path, "") for path in sorted((ROOT / "db/places").glob("*.json"))] + [(path, path.parent.name + "-") for path in sorted((ROOT / "db/places").glob("*/*.json"))]
-    picture = lambda place, prefix: prefix + re.sub(r"[^A-Za-z0-9_]", "-", place.get("osm") or place["record"])
+    picture = lambda place, prefix: prefix + picture_name(place.get("osm") or place["record"])
     current = {place["name"]: picture(place, prefix) for path, prefix in lists for place in json.loads(path.read_text())["places"]}
     # Every list against the pictures on disk, so a list whose places have no picture shows by itself.
     cover = {str(path.relative_to(ROOT / "db/places")): [place["name"] for place in json.loads(path.read_text())["places"] if not (PICTURES / f"{picture(place, prefix)}.webp").is_file()] for path, prefix in lists}
