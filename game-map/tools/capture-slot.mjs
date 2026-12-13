@@ -1,19 +1,22 @@
-// At most two LocationQuest Chrome captures run at once on this machine, in the order they began to wait, and none while DuskSortie
+// At most ~/.lq-capture.slots (2 when missing) LocationQuest Chrome captures run at once on this machine, in the order they began to wait, and none while DuskSortie
 // measures frames. Same line and slots as capslot.sh: a ticket /Users/sokol/.lq-capture.queue/<start ns>-<pid>, and the slots
-// /Users/sokol/.lq-capture.slot1 and slot2, each a folder holding its owner's pid. Only the first ticket in the line may take a slot.
+// /Users/sokol/.lq-capture.slot1, slot2, …, each a folder holding its owner's pid. Only the first ticket in the line may take a slot.
 // A run started inside capslot.sh already holds a slot and does not line up again. No capture starts while shiplock.sh holds ~/.lq-ship.lock.
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const queue = join(homedir(), '.lq-capture.queue'), slots = [1, 2].map(n => join(homedir(), `.lq-capture.slot${n}`));
+const queue = join(homedir(), '.lq-capture.queue');
+// How many captures may run at once: ~/.lq-capture.slots (the same file capslot.sh reads), 2 when it is missing.
+const slotCount = () => Math.max(1, Number(read(join(homedir(), '.lq-capture.slots'))) || 2);
+const slotsNow = () => Array.from({ length: slotCount() }, (_, i) => join(homedir(), `.lq-capture.slot${i + 1}`));
 const dusk = join(homedir(), '.gpu-measure.lock', 'project');
 const read = path => { try { return readFileSync(path, 'utf8').trim(); } catch { return ''; } };
 const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
 /** Waits in line for a free slot and holds it until the process ends. */
 export async function takeSlot(say = console.log) {
-  if (slots.some(slot => Number(read(join(slot, 'pid'))) === process.ppid)) return;
+  if (slotsNow().some(slot => Number(read(join(slot, 'pid'))) === process.ppid)) return;
   mkdirSync(queue, { recursive: true });
   const ticket = join(queue, `${BigInt(Date.now()) * 1000000n + process.hrtime.bigint() % 1000000n}-${process.pid}`);
   writeFileSync(ticket, '');
@@ -27,7 +30,7 @@ export async function takeSlot(say = console.log) {
     const first = readdirSync(queue).sort()[0];
     // While a commit or ship holds the ship lock (shiplock.sh), no new capture starts.
     const shipping = Number(read(join(homedir(), '.lq-ship.lock', 'pid')));
-    if (read(dusk) !== 'DuskSortie' && !(shipping && alive(shipping)) && first === ticket.split('/').pop()) for (const slot of slots) {
+    if (read(dusk) !== 'DuskSortie' && !(shipping && alive(shipping)) && first === ticket.split('/').pop()) for (const slot of slotsNow()) {
       const owner = Number(read(join(slot, 'pid')));
       if (owner && !alive(owner)) rmSync(slot, { recursive: true, force: true });
       try {
