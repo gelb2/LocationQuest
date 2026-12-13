@@ -34,6 +34,8 @@ export function woodland(data) {
     return [Math.min(ax, bx) - 6, Math.min(az, bz) - 6, Math.max(ax, bx) + 6, Math.max(az, bz) + 6];
   })));
   const estate = within(data.structures.buildings.filter(isTower), 24), walls = within(data.structures.buildings, 8, 5.2);
+  // OpenStreetMap woods and forests (봉은사 숲 w338324434) are planted whatever the satellite cover says, up to the walls of the halls in them.
+  const forest = within(data.surface.green.filter(shape => shape.role === 'wood' || shape.role === 'forest'), 0, 0);
   const places = data.places.landmarks.filter(place => place.point && !place.live);
   // Before its surroundings arrive a region plants only what opens with it. With them, only the surroundings.
   // A tile plants on the city grid and only on its own square, so neighbours meet without a seam.
@@ -47,13 +49,14 @@ export function woodland(data) {
       const px = x + (seed % 100 / 100 - .5) * 8, pz = z + ((seed >>> 8) % 100 / 100 - .5) * 8;
       const chance = (seed >>> 16) % 100;
       const kind = covered(px, pz);
-      const planted = chance < 46 && kind !== '0' && estate(px, pz) && !walls(px, pz);
+      const wood = forest(px, pz) && !walls(px, pz);
+      const planted = wood || chance < 46 && kind !== '0' && estate(px, pz) && !walls(px, pz);
       if (kind !== '0' && (kind !== '1' && kind !== '2' || chance > 5) && !planted) continue;
       if (!planted && built(px, pz) || wet(px, pz) || field(px, pz) || paved(px, pz)) continue;
       if (rampart(px, pz).some(([west, north, east, south]) => px > west && px < east && pz > north && pz < south)) continue;
       const gap = Math.min(...places.map(({ point }) => Math.hypot(px - point[0], pz - point[1])));
       const density = 92;
-      if (gap < 22 || chance > (gap < 75 ? density * .3 : density)) continue;
+      if (gap < (wood ? 12 : 22) || chance > (gap < 75 && !wood ? density * .3 : density)) continue;
       if (opens(px, pz) === early) trees.push({ x: px, z: pz, seed });
     }
   }

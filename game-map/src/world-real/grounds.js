@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { areaIndex } from '../mapped/area-index.js';
 import { shotsIn } from '../mapped/shots.js';
 import { within } from '../mapped/stop-sites.js';
 import { Parts } from './parts.js';
@@ -8,14 +9,38 @@ import { addBicycle, addPlanter, crowd, dress, seat } from './scenery.js';
 
 const granite = ['#b9b4a8', '#aea99d', '#c3beb2'], steel = '#3a4044', wood = '#8f6239', bronze = { rough: .45, metal: .8 }, dull = { rough: .9 };
 
-/** The memorial and the park entrance. Both face the nearest recorded path. */
-export function groundsPlans(data, ground) {
+// The registered point can lie inside a building. Keep it for selection, and
+// fit the stone, map board and the walk up to them in one open strip.
+function parkEntrance(origin, direction, blocked, ground) {
+  const [x, z] = origin, turn = Math.atan2(...direction);
+  for (let radius = 0; radius <= 60; radius += 2) {
+    for (let side = 0; side < (radius ? 24 : 1); side++) {
+      const angle = turn + side * Math.PI / 12;
+      const px = x + Math.sin(angle) * radius, pz = z + Math.cos(angle) * radius;
+      if (blocked(px, pz)) continue;
+      for (const offset of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) {
+        const yaw = turn + offset * Math.PI / 6, dx = Math.sin(yaw), dz = Math.cos(yaw);
+        const clear = out => [-5, -3, -1, 0, 2].every(a => !blocked(px + dz * a + dx * out, pz - dx * a + dz * out));
+        if ([0, -1, 2, 4, 6, 8, 10].every(clear) && Math.abs(ground(px + dx * 8, pz + dz * 8) - ground(px, pz)) < 2)
+          return { point: [px, pz], toRoad: [dx, dz], origin };
+      }
+    }
+  }
+}
+
+export function groundsPlans(data, ground, dense = false, fronts = []) {
+  const shots = shotsIn(data.manifest).filter(({ kind, thing }) => ['기념물', '공원', '섬'].includes(kind) && !thing);
+  if (!shots.length) return [];
+  const built = dense && areaIndex([...data.structures.buildings, ...data.surface.water, ...(data.edge?.buildings ?? [])]);
+  const blocked = (x, z) => built(x, z) || fronts.some(front => Math.hypot(front.point[0] - x, front.point[1] - z) < 9);
   const paths = [...data.mobility.roads, ...data.mobility.bikePaths].flatMap(road => road.ring);
   // An island park carries its name on a stone like any other park.
-  return shotsIn(data.manifest).filter(({ kind, thing }) => ['기념물', '공원', '섬'].includes(kind) && !thing).map(({ kind: recorded, name, point: [x, z] }) => {
+  return shots.map(({ kind: recorded, name, point: [x, z] }) => {
     const kind = recorded === '섬' ? '공원' : recorded;
     const [px, pz] = paths.reduce((best, spot) => Math.hypot(spot[0] - x, spot[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? spot : best), away = Math.hypot(px - x, pz - z);
-    return { kind, name, point: [x, z], toRoad: [(px - x) / away, (pz - z) / away], floor: ground(x, z) };
+    const toRoad = away ? [(px - x) / away, (pz - z) / away] : [0, 1];
+    const entrance = dense && kind === '공원' && parkEntrance([x, z], toRoad, blocked, ground);
+    return { kind, name, point: [x, z], toRoad, floor: ground(x, z), ...entrance };
   });
 }
 
@@ -131,6 +156,9 @@ export function assembleGrounds(group, plans, ground, { sheet, prints, solid, pl
   });
 }
 
-export const groundsSubjects = plans => plans.map(({ name, kind, point, toRoad }) => kind === '공원'
+export const groundsSubjects = plans => plans.map(({ name, kind, point, toRoad, origin }) => origin
+  ? { name, kind, origin, point, toRoad, reach: 12, sun: 30, ideal: 6, wide: 36, target: [-1, .4, 1.3],
+    shown: [[-5, .46, 2], [-3, .46, 1], [-1.35, .43, 1.5], [1.35, .43, 1]], away: [8, 9, 11], up: [1.6, 1.8, 2], narrow: 1.3, frontage: true }
+  : kind === '공원'
   ? { name, point, toRoad, reach: 12, sun: 30, ideal: 22, wide: 60, target: [-.6, .4, 1.3], shown: [[0, 1, 1.2], [-3.9, .6, 1.5]], away: [8.5, 10, 12], up: [1.6, 2.2, 3], narrow: 1.4 }
   : { name, point, toRoad, reach: 12, sun: 30, ideal: 20, wide: 60, target: [0, 0, 6.2], shown: [[0, 0, 11], [0, 3, 2]], away: [21, 24, 28], up: [1.7, 2.4, 4], narrow: 1.15 });

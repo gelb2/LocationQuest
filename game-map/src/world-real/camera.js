@@ -21,7 +21,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   const overview = new THREE.OrthographicCamera(-1, 1, 1, -1, -3000, 7000);
   const close = new THREE.PerspectiveCamera(47, 1, .8, 9500);
   for (const camera of [overview, close]) for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
-  let streetView, lens;
+  let streetView, lens, maxZoom = 2.5;
   const orbit = new OrbitControls(overview, canvas);
   // As in a map app: one finger or the left button moves the map, the right button turns it, the wheel zooms.
   // Two fingers are handled below: spread to zoom, turned to turn, moved up or down together to tilt.
@@ -118,6 +118,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     } else if (camera === overview) {
       overviewTarget.copy(target);
     }
+    if (camera === close) maxZoom = Math.max(2.5, zoom);
     camera.zoom = zoom;
     camera.updateProjectionMatrix();
     orbit.update();
@@ -220,7 +221,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     zoom(factor) {
       land();
       const camera = orbit.object;
-      const limits = camera === close ? [.8, 2.5] : [orbit.minZoom, orbit.maxZoom];
+      const limits = camera === close ? [.8, maxZoom] : [orbit.minZoom, orbit.maxZoom];
       camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, ...limits);
       camera.updateProjectionMatrix();
       changed();
@@ -233,7 +234,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
       } else {
         const found = shot?.(orbit.target), target = found ? new THREE.Vector3(...found.target) : orbit.target.clone();
         const offset = found ? new THREE.Vector3(...found.eye).sub(target) : closeOffset.clone();
-        view(close, target, offset, 1);
+        view(close, target, offset, found?.zoom ?? 1);
       }
     },
   };
