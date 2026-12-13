@@ -20,7 +20,7 @@ const known = {
   '숭례문': { arch: [4.6, 6.4], board: '門禮崇', storeys: 2, south: true },
   '광화문': { arch: [4.4, 6.2], board: '門化光', storeys: 2, arches: 3, south: true },
   // 흥인지문's base runs on into the city wall as two stepped-down wings (DONGDAEMUN-CANON H01): [length, height at the end, depth].
-  '흥인지문': { arch: [4.2, 4.8], board: '興仁之門', squareBoard: true, storeys: 2, bays: [5, 2], wings: [9, 2.2, 4.2] },
+  '흥인지문': { arch: [4.2, 4.8], board: '興仁之門', squareBoard: true, storeys: 2, bays: [5, 2], wings: [9, 2.2, 4.2], baseTop: 7.4, posts: [3.6, 2.7], eaves: [1.6, 1.1], brackets: true },
   // 보신각 stands in a recorded square with no tiled-roof outline of its own: its size is the pavilion's, five bays by four.
   '보신각': { free: [7.8, 6.2], south: true },
 };
@@ -280,8 +280,8 @@ function buildOngseong(parts, [outer, inner], plain) {
 }
 
 /** The stone body with its arched passage, the brick parapet and the doors. */
-function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1, wings }, plain = false) {
-  const half = open / 2, spring = tallest - half, top = Math.max(5.2, tallest + 1.5), l = long + 1.3, w = wide + 1.2, ring = half + .62;
+function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1, wings, baseTop }, plain = false) {
+  const half = open / 2, spring = tallest - half, top = baseTop ?? Math.max(5.2, tallest + 1.5), l = long + 1.3, w = wide + 1.2, ring = half + .62;
   // Side arches (광화문's) are four fifths of the middle one and stand a pier's width from it.
   const openings = arches === 3 ? [[0, 1], [-(open + 3.2), .8], [open + 3.2, .8]] : [[0, 1]];
   const inArch = (x, y, reach) => openings.some(([cx, size]) => Math.abs(x - cx) < reach * size && (y < spring * size || Math.hypot(x - cx, y - spring * size) < reach * size));
@@ -356,21 +356,37 @@ function banner(parts, x, y, z, way, hex, seed) {
   parts.skin([.02, .12].map(down => Array.from({ length: 7 }, (_, at) => [x + way * at * .2, y + 3.52 - down - at * at * .006, z + .012 + Math.sin(at * 1.1 + seed) * .03 * at])), '#a3321f', { rough: .9 });
 }
 
-function gatePavilion(parts, { long, wide, storeys, bays, squareBoard }, top, plain = false) {
-  if (plain) parts.box([2 * (long - .9), 2.5, 2 * (wide - .7)], [0, top + 1.25, 0], red, dull);
-  else frame(parts, long - .9, wide - .7, top, 2.5, bays ?? [3, wide > 5 ? 3 : 2]);
-  roof(parts, long + .7, wide + .8, top + 2.75, plain || storeys === 2);
-  if (storeys !== 2) return [top + 2.18, wide - .5];
+/** Dense bracket sets (공포) in 단청 colours between the posts under an eave: [along x, along z] half spans at height y. */
+function brackets(parts, long, wide, y) {
+  const set = (x, z, alongX) => {
+    for (const [lift, size, hex] of [[0, .34, green], [.2, .5, '#a8402c'], [.38, .66, green], [.54, .82, '#2f7a66']]) {
+      parts.box(alongX ? [size * .6, .17, size] : [size, .17, size * .6], [x, y + lift, z], hex, { soft: .03, rough: .7 });
+    }
+  };
+  for (let x = -long; x <= long + .01; x += .9) for (const z of [-wide, wide]) set(x, z, true);
+  for (let z = -wide + .9; z < wide - .45; z += .9) for (const x of [-long, long]) set(x, z, false);
+}
 
+function gatePavilion(parts, { long, wide, storeys, bays, squareBoard, posts: [lower, upper] = [2.5, 2.4], eaves: [eaveLow, eaveHigh] = [0, 0], brackets: dense }, top, plain = false) {
+  if (plain) parts.box([2 * (long - .9), lower, 2 * (wide - .7)], [0, top + lower / 2, 0], red, dull);
+  else frame(parts, long - .9, wide - .7, top, lower, bays ?? [3, wide > 5 ? 3 : 2]);
+  if (dense && !plain) brackets(parts, long - .9, wide - .7, top + lower + .05);
+  const lowerEave = top + lower + (dense ? .25 : .25);
+  roof(parts, long + .7 + eaveLow, wide + .8 + eaveLow, lowerEave, plain || storeys === 2);
+  if (storeys !== 2) return [top + lower - .32, wide - .5];
+
+  // The upper storey stands back from the lower one; its floor is hidden by the lower roof.
+  const floor = top + lower + .8;
   if (squareBoard) {
     // The outer plaque hangs under the lower eaves; the upper storey has wooden shutters.
-    parts.box([1.2, 1.2, .13], [0, top + 2.1, wide - .55], timber);
-    parts.box([(long - 2.02) * 2, 2.4, (wide - 1.82) * 2], [0, top + 4.5, 0], '#683127', dull);
+    parts.box([1.2, 1.2, .13], [0, top + lower - .4, wide - .55], timber);
+    parts.box([(long - 2.02) * 2, upper, (wide - 1.82) * 2], [0, floor + upper / 2 - .2, 0], '#683127', dull);
   }
-  if (!plain) frame(parts, long - 1.8, wide - 1.6, top + 3.3, 2.4, bays ?? [3, 2]);
-  parts.box([(long - 1.6) * 2, 1.1, (wide - 1.4) * 2], [0, top + 3.1, 0], red, { soft: .02, rough: .7 });
-  roof(parts, long + .2, wide + .3, top + 5.8, plain);
-  return squareBoard ? [top + 2.1, wide - .48] : [top + 5.2, wide - 1.4];
+  if (!plain) frame(parts, long - 1.8, wide - 1.6, floor, upper, bays ?? [3, 2]);
+  if (dense && !plain) brackets(parts, long - 1.8, wide - 1.6, floor + upper + .05);
+  parts.box([(long - 1.6) * 2, 1.1, (wide - 1.4) * 2], [0, floor - .2, 0], red, { soft: .02, rough: .7 });
+  roof(parts, long + .2 + eaveHigh, wide + .3 + eaveHigh, floor + upper + (dense ? .85 : .1), plain);
+  return squareBoard ? [top + lower - .4, wide - .48] : [floor + upper - .5, wide - 1.4];
 }
 
 function building(plan, slopes) {

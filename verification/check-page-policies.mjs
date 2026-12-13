@@ -9,24 +9,27 @@ import { newSiteContext, launchBrowser } from './browser.mjs';
 const origin = process.argv[2];
 assert.ok(origin, 'node verification/check-page-policies.mjs <origin>');
 
-// Refusals reach the page as events, and the console says so too, also for a worker.
+// Refusals reach the page as events, and the console says so too, also for a worker. Each event is sent to this process as it happens:
+// reading them back from the page afterwards needs its thread, which the 3D scene holds (SwiftShader draws on the CPU), and with the
+// Mac at load 28-42 that read waited past 90 s (2026-12-13).
 function watch() {
-  window.__refused = [];
-  document.addEventListener('securitypolicyviolation', event => window.__refused.push(`${event.effectiveDirective} ${event.blockedURI}`));
+  document.addEventListener('securitypolicyviolation', event => window.__refused(`${event.effectiveDirective} ${event.blockedURI}`));
 }
 
 async function open(browser, name) {
   const context = await newSiteContext(browser, origin, { viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 1 });
+  const problems = [];
+  await context.exposeBinding('__refused', (_source, line) => { problems.push('refused: ' + line); });
   await context.addInitScript(watch);
-  const page = await context.newPage(), problems = [];
+  const page = await context.newPage();
   page.on('pageerror', error => problems.push('error: ' + error.message));
   page.on('console', message => { if (/Content Security Policy|Refused to/iu.test(message.text())) problems.push('console: ' + message.text()); });
   page.on('worker', worker => worker.on('console', message => { if (/Content Security Policy|Refused to/iu.test(message.text())) problems.push('worker: ' + message.text()); }));
   return { context, page, problems, name };
 }
 
-async function refused({ page, problems }) {
-  return [...problems, ...(await page.evaluate(() => window.__refused))];
+function refused({ problems }) {
+  return [...problems];
 }
 
 const chromium = await launchBrowser({ headless: true, args: ['--enable-unsafe-swiftshader'] });
@@ -44,13 +47,15 @@ try {
     // The first touch wakes the sound: an AudioContext and its code loaded then. The button's style comes from style.css, not a style element.
     await page.locator('#scene canvas').tap();
     await page.waitForFunction(() => document.querySelector('.bar .sound') && !document.querySelector('style'), null, { timeout: 15_000 });
+    // The button's style is read in 2D, before the 3D scene holds the page's thread; style.css is the same file in both modes.
+    const soundButton = await page.locator('.bar .sound').evaluate(button => getComputedStyle(button).width);
+    assert.equal(soundButton, '48px', name + ' the sound button takes its style');
+    assert.deepEqual(refused(tab), [], name + ' map in 2D');
     await page.getByRole('button', { name: '3D 환경', exact: true }).first().click();
     await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '3d', null, { timeout: 90_000 });
+    // 3D and its workers load meanwhile; their refusals arrive as events and console lines, with no read from the page.
     await page.waitForTimeout(3000);
-    // The 3D scene draws on the CPU here (SwiftShader) and can hold the page's thread past the default 30 s while other checks run.
-    const soundButton = await page.locator('.bar .sound').evaluate(button => getComputedStyle(button).width, null, { timeout: 90_000 });
-    assert.equal(soundButton, '48px', name + ' the sound button takes its style');
-    assert.deepEqual(await refused(tab), [], name + ' map');
+    assert.deepEqual(refused(tab), [], name + ' map');
     await tab.context.close();
   }
 
@@ -66,7 +71,7 @@ try {
     await page.waitForLoadState('networkidle');
     // Next's scripts ran: the router is up.
     assert.equal(await page.evaluate(() => typeof window.next?.router), 'object', name + ' not-found scripts');
-    assert.deepEqual(await refused(tab), [], name + ' not-found');
+    assert.deepEqual(refused(tab), [], name + ' not-found');
     await tab.context.close();
   }
   console.log('게임 지도(2D, 첫 터치의 소리, 3D와 작업 스레드)와 없는 주소 화면이 Chromium·WebKit에서 각자의 스크립트 정책으로 막힌 자원 없이 열립니다.');
