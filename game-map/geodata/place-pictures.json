@@ -236,11 +236,8 @@
  },
  "seoul/namsan.json": {
   "places": 523,
-  "missing": 2,
-  "first": [
-   "당고개 순교성지",
-   "이슬람 중앙성원"
-  ]
+  "missing": 0,
+  "first": []
  },
  "seoul/samseong.json": {
   "places": 212,
