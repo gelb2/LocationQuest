@@ -5,6 +5,7 @@ import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
 import { hongdaeBuildings } from './hongdae/buildings.js';
 import { drawCoex, drawJabeolle, drawParnas, drawSamseongTower } from './samseong-landmarks.js';
+import { dongdaemunBuildings } from './dongdaemun-landmarks.js';
 
 export const civicKind = '서울공공건물';
 
@@ -19,20 +20,8 @@ const buildings = {
     sources: ['gis_buildings/11650000024840', 'gis_buildings/11650000061840', 'gis_buildings/11650000198990', 'gis_buildings/11650000221910', 'osm/way/379417019'],
     facing: 326, surveyHeight: 92.43, draw: kepco,
   },
-  평화시장: {
-    sources: ['gis_buildings/11140000061990', 'gis_buildings/11140000139290', 'osm/way/759409643', 'osm/way/628936822'],
-    facing: 0, displayHeight: 9.9, wall: '#bbbab0', roof: '#8b908b', windows: [.57, .83],
-    sign: ['#324d68', '#637b88', '#3b5b72'], draw: facade,
-  },
-  동대문종합시장: {
-    sources: ['gis_buildings/11110000090280', 'gis_buildings/11110000053990', 'gis_buildings/11110000061690'],
-    facing: 180, wall: '#c6c3ba', roof: '#858d8d', windows: [.40, .56, .71, .86],
-    sign: ['#30475e', '#546674', '#8a5547'], draw: facade,
-  },
-  광장시장: {
-    sources: ['gis_buildings/11110000209130'], facing: 270, wall: '#c4b08e', roof: '#879fa4', windows: [.77],
-    sign: ['#4e4038'], arcade: [126.998049, 37.5701803], draw: facade,
-  },
+  // 동대문의 시장과 패션 건물은 dongdaemun-landmarks.js에 있다.
+  ...dongdaemunBuildings,
   서울풍물시장: {
     // The retained GIS outline is filed under the former school. The market has two storeys.
     sources: ['gis_buildings/11230000367180', 'osm/way/416556412'], facing: 270, displayHeight: 6.8,
@@ -138,7 +127,7 @@ export function civicPlan(plan, available) {
   const gis = matched.filter(item => item.sourceId.startsWith('gis_buildings/'));
   const shells = gis.length ? gis : matched;
   const primary = shells.find(item => isSource(item, spec.sources[0]))
-    ?? (spec.draw === facade ? shells[0] : shells.find(item => item.source === 'osm'));
+    ?? (spec.draw === facade || Object.hasOwn(dongdaemunBuildings, plan.name) ? shells[0] : shells.find(item => item.source === 'osm'));
   if (!primary) return undefined;
   const edge = frontOf(faces(primary.ring), spec.facing);
   const assigned = [primary, ...shells.filter(item => item !== primary)].map(item => {
