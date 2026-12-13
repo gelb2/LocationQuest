@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isProjectDocument } from './document-authority.mjs';
 import { inspectTerrain, isTerrainArtifact } from './check-map-data.mjs';
-import { nativePostgresCommand } from './native-postgres.mjs';
+import { nativePostgresCommand, stopOwnedDatabases } from './native-postgres.mjs';
 
 const [root, phase, candidate] = process.argv.slice(2);
 if (!root || !['plan', 'feature', 'merge'].includes(phase) || !/^[a-f0-9]{40,64}$/.test(candidate ?? '')) {
@@ -82,5 +82,13 @@ try {
   console.error(error.message);
   process.exitCode = 1;
 } finally {
-  rmSync(scratch, { recursive: true, force: true });
+  // The database check runs as its own process and its PostgreSQL as others: a time limit or a kill can leave one running in this
+  // folder. Each is stopped by its data path first; one that does not stop keeps the folder (2026-12-13 audit C02).
+  const left = stopOwnedDatabases(scratch);
+  if (left.length) {
+    console.error('검사 DB를 끄지 못해 폴더를 남깁니다 · ' + left.map(({ pid, data }) => `PID ${pid} ${data}`).join(', '));
+    process.exitCode = 1;
+  } else {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }

@@ -124,3 +124,4 @@ node game-map/tools/capture.mjs phone 'region=<구역>' 'spot=<위도>,<경도>'
 측정값, 다시 만든 결과, 확인하지 못한 것을 [검사 기록](../../../evidence/verification.md)에 적는다. 병렬 작업이면 [병렬 작업 지침](../../team/BRIEF.md)의 배포 명령을, 아니면 [브랜치 관리](../../../BRANCH-MANAGEMENT.md)를 따른다.
 
 - 통과: 배포 스크립트의 지도·문서·웹 검사가 모두 통과한다.
+- server(서울 구역): `regions.json`에 구역이 더해지면 `python3 scripts/build-seoul-places.py game-map/.terrain-cache/seoul db/places/seoul`로 그 구역 장소 파일을 만들어 배포하고, 운영에는 조정자가 `vercel env run -e production -- node scripts/register-area-course.mjs db/places/seoul auto --publish`로 넣는다. [장소만 등록](../../../QUEST-COURSE-CANON.md#여러-지역-한-번에-등록)
