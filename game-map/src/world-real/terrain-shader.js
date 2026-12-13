@@ -149,7 +149,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         surface *= mix(1., min(1., .40 / max(dot(surface, vec3(.2126, .7152, .0722)), .001)), max(street, paved));
         diffuseColor.rgb *= surface;
         // After dark the street lamps light the ground around them, warm.
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(.59, .384, .198) * lampPool * 1.6;
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(.59, .384, .198) * lampPool * 3.;
       #endif
     `);
     // The film pass mirrors the scene where this alpha is low.

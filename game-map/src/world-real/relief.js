@@ -106,7 +106,7 @@ export function* reliefSteps({ heights, cols, rows, pitch, origin }, { buildings
     light(x, z) {
       const [c, r] = node(x, z), i = r * cols + c;
       const facing = Math.min(.42, Math.max(-.55, -(slope[i * 2] * mapSun.x + slope[i * 2 + 1] * mapSun.y) * 1.7));
-      return (.55 + .45 * open[i]) * (1 + facing * .6);
+      return (.75 + .25 * open[i]) * (1 + facing * .45);
     },
   };
 }
