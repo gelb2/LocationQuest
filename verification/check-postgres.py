@@ -4,7 +4,10 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import shutil
+import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -519,39 +522,77 @@ def verify_offer_acceptance(query):
     return query(f"SELECT deadline_at - started_at FROM quest_issues WHERE issue_id = '{issue}'") == "00:05:00"
 
 
+# SIGINT, SIGTERM (a parent's time limit) and SIGHUP end the run through the same cleanup as a normal end: the database this run
+# started is stopped before its folder goes. Before, only `finally` cleaned up and a SIGTERM left PostgreSQL running (2026-12-13 audit
+# C02). A database that does not stop keeps its folder, and its PID and path are printed. SIGKILL skips all of this: verify-tree.mjs
+# stops what is left in its own folder.
+STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+
+
+def _stop_on_signal(number, _frame):
+    raise SystemExit(128 + number)
+
+
+def stop_database(data, env):
+    """Stops the server of this data folder. True when none runs there afterwards."""
+    control = ["pg_ctl", "-D", str(data)]
+    for mode in ("fast", "immediate"):
+        if not (data / "postmaster.pid").exists():
+            return True
+        try:
+            subprocess.run([*control, "-m", mode, "-w", "-t", "20", "stop"], env=env, capture_output=True, timeout=30)
+        except subprocess.TimeoutExpired:
+            pass
+    return subprocess.run([*control, "status"], env=env, capture_output=True, timeout=10).returncode in (3, 4)
+
+
 @contextmanager
 def disposable_database(trace_sql=False, trace_locks=False, major=PG_MAJOR):
     env = with_postgres(ENV, major)
     parent = os.environ.get("LOCATIONQUEST_TEST_DB_ROOT")
-    with tempfile.TemporaryDirectory(prefix="lq-db-", dir=parent) as path:
-        root = Path(path)
-        # macOS limits the Unix socket path to 103 bytes.
-        socket = root if len(os.fsencode(root / ".s.PGSQL.5432")) < 103 else Path("/tmp") / root.name
-        linked = socket != root
+    # Signal handlers belong to the main thread; a database opened on another thread is stopped by its own `finally`.
+    main = threading.current_thread() is threading.main_thread()
+    previous = {number: signal.signal(number, _stop_on_signal) for number in STOP_SIGNALS} if main else {}
+    root = Path(tempfile.mkdtemp(prefix="lq-db-", dir=parent))
+    # macOS limits the Unix socket path to 103 bytes.
+    socket = root if len(os.fsencode(root / ".s.PGSQL.5432")) < 103 else Path("/tmp") / root.name
+    linked = socket != root
+    data = root / "pg"
+    options = f"-h '' -k {socket} -c unix_socket_permissions=0700"
+    try:
         if linked:
             socket.symlink_to(root, target_is_directory=True)
-        data = root / "pg"
-        control = ["pg_ctl", "-D", str(data)]
-        options = f"-h '' -k {socket} -c unix_socket_permissions=0700"
+        subprocess.run(["initdb", "-D", str(data), "-A", "trust", "--no-locale", "-E", "UTF8"],
+                       env=env, check=True, capture_output=True, timeout=30)
+        if trace_sql or trace_locks:
+            with (data / "postgresql.conf").open("a") as config:
+                config.write("\nlog_line_prefix = '[%a] '\n")
+                if trace_sql:
+                    config.write("log_statement = 'all'\n")
+                if trace_locks:
+                    config.write("log_lock_waits = on\ndeadlock_timeout = '1ms'\n")
+        subprocess.run(["pg_ctl", "-D", str(data), "-l", str(root / "pg.log"), "-o", options, "-w", "start"],
+                       env=env, check=True, capture_output=True, timeout=25)
+        yield socket
+    finally:
+        # A second signal does not cut the stop short.
+        for number in previous:
+            signal.signal(number, signal.SIG_IGN)
+        stopped, pid = False, "?"
         try:
-            subprocess.run(["initdb", "-D", str(data), "-A", "trust", "--no-locale", "-E", "UTF8"],
-                           env=env, check=True, capture_output=True, timeout=30)
-            if trace_sql or trace_locks:
-                with (data / "postgresql.conf").open("a") as config:
-                    config.write("\nlog_line_prefix = '[%a] '\n")
-                    if trace_sql:
-                        config.write("log_statement = 'all'\n")
-                    if trace_locks:
-                        config.write("log_lock_waits = on\ndeadlock_timeout = '1ms'\n")
-            subprocess.run([*control, "-l", str(root / "pg.log"), "-o", options, "-w", "start"],
-                           env=env, check=True, capture_output=True, timeout=25)
-            yield socket
-        finally:
-            if (data / "postmaster.pid").exists():
-                subprocess.run([*control, "-m", "fast", "-w", "stop"],
-                               env=env, check=True, capture_output=True, timeout=20)
+            stopped = stop_database(data, env)
             if linked:
-                socket.unlink()
+                socket.unlink(missing_ok=True)
+            if stopped:
+                shutil.rmtree(root, ignore_errors=True)
+            else:
+                pid = (data / "postmaster.pid").read_text().split("\n", 1)[0] if (data / "postmaster.pid").exists() else pid
+                print(f"검사 DB를 끄지 못해 폴더를 남깁니다: PID {pid}, 데이터 {data}", file=sys.stderr)
+        finally:
+            for number, handler in previous.items():
+                signal.signal(number, handler)
+        if not stopped:
+            raise RuntimeError(f"검사 DB(PID {pid}, {data})가 꺼지지 않았습니다")
 
 
 if __name__ == "__main__":

@@ -735,6 +735,8 @@ if __name__ == "__main__":
         subprocess.run(["node", "verification/check-machine-lock.mjs"], cwd=ROOT, check=True, timeout=60)
         subprocess.run(["node", "--no-warnings", "verification/check-owner-variables.mjs"], cwd=ROOT, check=True, timeout=60)
         subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-mcp-deployment.mjs"], cwd=ROOT, check=True, timeout=60)
+        # 2026-12-13 audit C02: a check stopped from outside leaves no PostgreSQL behind.
+        subprocess.run([sys.executable, "verification/check_pg_termination.py"], cwd=ROOT, check=True, timeout=300)
     with ThreadPoolExecutor(1) as pool:
         alongside = pool.submit(apart)
         verify(port)
