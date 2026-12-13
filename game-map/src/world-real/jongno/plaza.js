@@ -30,8 +30,8 @@ export function sejong(parts) {
   const b = 4.2;
   // The throne: a low seat, a back panel with a curved crest and arm rests.
   block(parts, [4.6, 1.2, 3.2], [0, b + .6, -.5], bronze, 11, cast);
-  parts.add(lofted(curve([[-2.1, b + 1.2, -1.95], [-1.8, b + 4.6, -2.0], [0, b + 5.1, -2.05], [1.8, b + 4.6, -2.0], [2.1, b + 1.2, -1.95]]), () => [.24, .5], 32, 8), undefined, bronze, cast);
-  parts.box([3.9, 3.5, .35], [0, b + 2.9, -2.0], bronze, { soft: .1, ...cast });
+  parts.add(lofted(curve([[-2.1, b + 1.2, -1.95], [-1.9, b + 3.4, -2.0], [0, b + 3.8, -2.05], [1.9, b + 3.4, -2.0], [2.1, b + 1.2, -1.95]]), () => [.24, .5], 32, 8), undefined, bronze, cast);
+  parts.box([3.9, 2.4, .35], [0, b + 2.35, -2.0], bronze, { soft: .1, ...cast });
   for (const side of [-1, 1]) parts.add(lofted(curve([[side * 2.2, b + 1.2, -1.7], [side * 2.25, b + 2.0, -.6], [side * 2.2, b + 2.0, .7]]), () => .2, 12, 8), undefined, bronze, cast);
   // The robe falls over the knees to the seat's front; the boots show below its hem.
   parts.add(lofted(curve([[0, b + 1.0, 1.45], [0, b + 1.5, 1.2], [0, b + 1.9, .2], [0, b + 2.2, -.6]]), u => [1.4 - u * .35, .75 - u * .2], 18, 16, .03), undefined, bronze, cast);
@@ -57,7 +57,7 @@ export function sejong(parts) {
   parts.ball([.7, .92, .78], [0, b + 4.85, -.45], bronze, cast);
   parts.add(turned([[.06, 0], [.22, -.3], [.08, -.45]], 10), [0, b + 4.6, -.12], bronze, cast);
   parts.add(turned([[.42, 0], [.44, .32], [.36, .5], [.22, .58]], 20), [0, b + 5.1, -.48], dark, cast);
-  for (const side of [-1, 1]) parts.add(lofted(curve([[side * .12, b + 5.5, -.85], [side * .35, b + 5.85, -.88], [side * .45, b + 6.05, -.82]]), u => [.15 + u * .05, .03], 6, 6), undefined, dark, cast);
+  for (const side of [-1, 1]) parts.add(lofted(curve([[side * .12, b + 5.5, -.85], [side * .35, b + 5.85, -.88], [side * .45, b + 6.05, -.82]]), u => [.09 + u * .03, .02], 6, 6), undefined, dark, cast);
 }
 
 /** 이순신장군상 (1968, 김세중): the admiral in armour, his long sword held upright in his right hand, 6.5 m on a pedestal 10.5 m high. */
