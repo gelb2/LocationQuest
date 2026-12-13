@@ -118,7 +118,7 @@ export function spring(parts) {
  * chest, head large with round eyes, a curled mane and a single horn, facing south. Statue about 2 m long and 1.9 m high on a
  * base 1.0 m high (표현값 from photographs, Sadopaul CC BY-SA 4.0). */
 export function haechi(parts) {
-  const stoneHex = '#c9c2b2', shade = '#b6ae9e', b = 1.0;
+  const stoneHex = '#ddd7ca', shade = '#cbc4b5', b = 1.0;
   block(parts, [1.5, .55, 2.3], [0, .275, 0], granite[0], 31);
   parts.add(turned([[.95, 0], [1.05, .12], [.9, .3], [.95, .42], [1.08, .45]], 24).scale(.78, 1, 1.15), [0, .55, 0], granite[2], dull);
   // The body: haunches low at the back, the chest high at the front.
