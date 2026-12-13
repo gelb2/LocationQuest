@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isProjectDocument } from './document-authority.mjs';
 import { inspectTerrain, isTerrainArtifact } from './check-map-data.mjs';
-import { nativePostgresCommand, stopOwnedDatabases } from './native-postgres.mjs';
+import { nativePostgresCommand, removeOrphanSegments, stopOwnedDatabases } from './native-postgres.mjs';
 
 const [root, phase, candidate] = process.argv.slice(2);
 if (!root || !['plan', 'feature', 'merge'].includes(phase) || !/^[a-f0-9]{40,64}$/.test(candidate ?? '')) {
@@ -55,8 +55,11 @@ try {
       console.error('지도 인계 검사 · ' + error.message);
       observations['MAP-SCENE-DATA'] = false;
     }
+    // The sandbox cannot list shared memory: segments a killed server left are removed here, before its initdb needs one.
+    removeOrphanSegments();
     const native = nativePostgresCommand(scratch);
-    const result = run(native.program, [...native.args, join(checks, 'check-postgres.py')], { cwd: scratch, env: native.env });
+    const result = run(native.program, [...native.args, join(checks, 'check-postgres.py')],
+      { cwd: scratch, env: native.env, timeout: Number(process.env.LQ_VERIFY_DB_TIMEOUT_MS ?? 90_000) });
     Object.assign(observations, JSON.parse(result));
   }
   const inputPath = join(scratch, 'observations.json');
