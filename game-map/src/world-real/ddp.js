@@ -68,7 +68,7 @@ function capOf(points) {
 
 const registerHeight = 29;
 // The skin, its seams, the glazed foot and the roof lawn. Measured and photographed values are in design/landmarks/DONGDAEMUN-CANON.md.
-const silver = new THREE.Color('#a7aeb5'), seam = new THREE.Color('#6c737a'), concrete = new THREE.Color('#7b7d7a');
+const silver = new THREE.Color('#aab1b8'), seam = new THREE.Color('#6c737a'), concrete = new THREE.Color('#7b7d7a');
 const roofPanel = new THREE.Color('#7f868d'), glass = new THREE.Color('#2f3c45'), turf = new THREE.Color('#658448');
 const panelWidth = 1.6, seamHalf = .035;
 
@@ -124,7 +124,7 @@ export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, g
     const glassy = row <= 1 && foot > .25;
     // The roof's panels lie flat to the sky: rougher, so the sun does not burn a white patch into them.
     const roof = row >= courses.length - 2;
-    finish.push(lerp(row === 0 && !glassy ? .82 : glassy ? .12 : joint ? .6 : roof ? .6 : .38, .95, grass), row === 0 && !glassy ? 0 : glassy ? .5 : (roof ? .28 : .5) * (1 - grass), lamp);
+    finish.push(lerp(row === 0 && !glassy ? .82 : glassy ? .12 : joint ? .6 : roof ? .42 : .3, .95, grass), row === 0 && !glassy ? 0 : glassy ? .5 : (roof ? .5 : .65) * (1 - grass), lamp);
     return m;
   };
 
