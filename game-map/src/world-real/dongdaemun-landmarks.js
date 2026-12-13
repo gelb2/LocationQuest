@@ -95,6 +95,30 @@ function gwangjang(parts, shells, ground, local, spec, tools) {
   }
 }
 
+/** A glass skin folded into slanted planes (T01): every `band` metres the face kinks out and back, the kink moving across the face
+ *  from band to band, with a metal grid along the folds and the floors. */
+function foldedSkin(parts, edge, y0, y1, { band, fold, glass: tint, mullion, storey }) {
+  const bands = Math.max(1, Math.round((y1 - y0) / band)), step = (y1 - y0) / bands, columns = 6;
+  const at = (u, row) => {
+    const peak = (row % 2 ? .3 : .7), crease = 1 - Math.abs(u - peak) / Math.max(peak, 1 - peak);
+    const out = .08 + fold * crease * (row % 2 ? 1 : .6), along = edge.length * u, y = y0 + row * step;
+    return [edge.a[0] + edge.tx * along + edge.nx * out, y, edge.a[1] + edge.tz * along + edge.nz * out];
+  };
+  for (let row = 0; row < bands; row++) {
+    const grid = [row, row + 1].map(r => Array.from({ length: columns + 1 }, (_, c) => at(c / columns, r)));
+    // Dark glass between the frames; at night the floors behind it are lit.
+    parts.skin(grid, tint, { ...glass, glow: .55 });
+    for (let c = 0; c <= columns; c++) parts.bar(grid[0][c], grid[1][c], .34, mullion, { sides: 4, ...metal });
+    for (let floor = 0; floor * storey < step - .1; floor++) {
+      const t = floor * storey / step;
+      for (let c = 0; c < columns; c++) {
+        const a = grid[0][c].map((v, k) => v + (grid[1][c][k] - v) * t), b = grid[0][c + 1].map((v, k) => v + (grid[1][c + 1][k] - v) * t);
+        parts.bar(a, b, .22, mullion, { sides: 4, ...metal });
+      }
+    }
+  }
+}
+
 /** A tower of `storeys` floors: stone frame or glass skin, corner glass, a podium and a crown, from its spec. */
 function fashionTower(parts, shells, ground, local, spec, tools) {
   const { envelope, faces, foundation, frontOf, panel } = tools;
@@ -107,7 +131,11 @@ function fashionTower(parts, shells, ground, local, spec, tools) {
     // Podium: shop glass with a deep canopy.
     panel(parts, edge, edge.length / 2, y + spec.podium / 2 + .9, edge.length - .4, spec.podium - 1.8, spec.podiumGlass, glass, { depth: .06, inset: .03 });
     panel(parts, edge, edge.length / 2, y + 5.6, edge.length, .45, '#c9c9c3', metal, { depth: 2.4 });
-    // Shaft: one pane per bay and floor, framed by the stone grid or held in the glass skin.
+    // Shaft: a folded glass skin, or one pane per bay and floor framed by the stone grid or held in the glass skin.
+    if (spec.folds && edge.length > 12) {
+      foldedSkin(parts, edge, y + spec.podium, top, { band: spec.folds[0], fold: spec.folds[1], glass: spec.glass, mullion: spec.mullion ?? '#a9b1b5', storey });
+      continue;
+    }
     for (let floor = 0; floor < spec.storeys; floor++) {
       const level = y + spec.podium + (floor + .5) * storey;
       panel(parts, edge, edge.length / 2, level, edge.length - .3, storey * (spec.grid ? .62 : .9), spec.glass, glass, { depth: .05, inset: .03 });
@@ -117,13 +145,11 @@ function fashionTower(parts, shells, ground, local, spec, tools) {
     else for (let i = 1; i < bays; i++) panel(parts, edge, edge.length * i / bays, (y + spec.podium + top) / 2, .12, top - y - spec.podium, spec.mullion, metal, { depth: .14 });
   }
   // Billboards on the front, as the photographs show them, and a crown that steps back.
+  const ahead = (spec.folds?.[1] ?? 0) + .1;
   for (const [lift, height, wide] of spec.boards ?? []) {
-    panel(parts, front, front.length / 2, y + lift, front.length * wide + .8, height + .8, '#2e3133', metal, { depth: .3 });
-    // The printed sheet: a light ground with darker figures, lit from below at night.
-    panel(parts, front, front.length / 2, y + lift, front.length * wide, height, spec.board ?? '#c9b9a6', { rough: .7, glow: .7 }, { depth: .06, inset: .3 });
-    for (const [x, w, hex] of [[-.22, .2, '#8e3a34'], [.05, .16, '#3d4a63'], [.27, .12, '#6c5a48']]) {
-      panel(parts, front, front.length / 2 + front.length * wide * x, y + lift - height * .08, front.length * wide * w, height * .7, hex, { rough: .7, glow: .5 }, { depth: .04, inset: .36 });
-    }
+    panel(parts, front, front.length / 2, y + lift, front.length * wide + .8, height + .8, '#2e3133', metal, { depth: .3, inset: ahead });
+    // The advertising face itself is the ground-ads layer's (SKY-ADS-CANON 지상 광고판 자리); the model keeps the cabinet only.
+    panel(parts, front, front.length / 2, y + lift, front.length * wide, height, '#353a40', metal, { depth: .06, inset: ahead + .3 });
   }
   const center = item.ring.slice(1).reduce(([sx, sz], [x, z]) => [sx + x, sz + z], [0, 0]).map(sum => sum / (item.ring.length - 1));
   const inset = ratio => ({ ring: item.ring.map(([x, z]) => [center[0] + (x - center[0]) * ratio, center[1] + (z - center[1]) * ratio]) });
@@ -164,9 +190,9 @@ export const dongdaemunBuildings = {
     sources: ['gis_buildings/11110000209130'], facing: 270, wall: '#e2d2b4', roof: '#879fa4', draw: gwangjang,
   },
   두산타워: {
-    sources: ['gis_buildings/11140000374420'], facing: 90, storeys: 30, podium: 22, crown: 9, bay: 3.2, grid: true,
-    wall: '#b5b4ae', roof: '#6f7272', glass: '#2c3a44', podiumGlass: '#33424c', atriumGlass: '#3c6286', crownWall: '#c2c2bc', mast: 14, atrium: [22, 5],
-    boards: [[30, 14, .42]], draw: fashionTower,
+    sources: ['gis_buildings/11140000374420'], facing: 90, storeys: 30, podium: 22, crown: 9, bay: 3.2, grid: true, folds: [7, 3.2], mullion: '#dfe3e5',
+    wall: '#d2d5d6', roof: '#6f7272', glass: '#2a3640', podiumGlass: '#33424c', atriumGlass: '#4f7aa3', crownWall: '#c2c2bc', mast: 14, atrium: [22, 5],
+    boards: [[42, 30, .2]], draw: fashionTower,
   },
   밀리오레: {
     sources: ['gis_buildings/11140000040530'], facing: 90, storeys: 17, podium: 14, crown: 6, bay: 3.6, grid: true,
