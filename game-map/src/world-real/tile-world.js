@@ -344,13 +344,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       landmarksHere = seoul.seoulPlans(data, terrainAt);
       for (const id of seoul.standsIn(landmarksHere, data.structures.buildings)) replaced.add(id);
     }
-    const fronts = civicPlans(data, roadAt, seoulCity, landmarksHere), faced = facedBy(fronts);
+    if (oldTown) halls = oldTown.hanokPlans(data, terrainAt);
+    const fronts = civicPlans(data, roadAt, seoulCity, landmarksHere, halls), faced = facedBy(fronts);
     yield;
     const stops = stopSites(data, seoulCity), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data);
     yield;
     const grounds = groundsPlans(data, terrainAt, seoulCity, fronts), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
     yield;
-    if (oldTown) for (const { id } of oldTown.hanokPlans(data, terrainAt)) if (id) replaced.add(id);
+    for (const { id } of halls) if (id) replaced.add(id);
     const taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || (gonjiam ? gonjiam.aroundRock(rocks)({ x: point[0], z: point[1] }) : false);
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
     let shapes;
@@ -398,7 +399,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       },
       function* (group) {
         if (oldTown) {
-          halls = oldTown.hanokPlans(data, terrainAt);
           oldTown.assembleOldTown(group, data, terrainAt, mats, new Set(halls.map(item => item.id)), oldTown.inGate(halls));
         }
         if (gonjiam) rocks = gonjiam.rockPlans(data, terrainAt);
@@ -523,7 +523,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const walkers = makeWalkers(group, data, roadAt);
         tile.tick.push((seconds, camera) => walkers(seconds, camera));
         yield;
-        const cover = makeGroundCover(data, terrainAt, pocketFloors(pockets));
+        const cover = makeGroundCover(data, terrainAt, [...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])]);
         group.add(cover.mesh);
         // Grass grows only around a close camera, so only the tiles it stands near look for lawns.
         tile.tick.push((seconds, camera) => {

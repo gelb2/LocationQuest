@@ -9,6 +9,7 @@ import { assembleBongeunsa, bongeunsaKind, bongeunsaPlan, bongeunsaShells, jinye
 import { hanokFrame, hanokRoof } from './hanok.js';
 import { assembleDdp, ddpPlan } from './ddp.js';
 import { assembleGangnamBuildings, civicKind, civicPlan, dosanGrave, dosanStatue } from './gangnam-landmarks.js';
+import { dosanPlaza } from './gangnam/dosan.js';
 import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeFraming, hongdaeGateKind } from './hongdae-landmarks.js';
 import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-landmarks.js';
 import { summitPlan, summitSubject, drawSummit } from './namsan-summit.js';
@@ -331,15 +332,18 @@ const framing = {
 };
 export const seoulSubjects = plans => plans.map(plan => {
   const { name, point, kind, thing, axis } = plan;
-  if (summitKinds.includes(kind)) return summitSubject(plan);
+  if (summitKinds.includes(kind)) return { kind, ...summitSubject(plan) };
   // The station's long walls run along local Z. The plaza is to the east.
   if (kind === '구역사') {
     const [dx, dz] = axis ?? [0, 1], side = dz < 0 ? -1 : 1;
     return { name, kind, point, floor: plan.floor, toRoad: [dz * side, -dx * side], reach: 80, sun: 30, narrow: 1.3, ...framing[kind] };
   }
   return {
-    name, point, toRoad: kind === samseongKind || jongnoKinds.includes(kind) ? axis ?? [0, 1] : entranceKind(kind) || kind === civicKind || kind === hongdaeGateKind || kind === hongdaeFixtureKind || kind === bongeunsaKind || Object.hasOwn(dosanFronts, name) ? axis : [0, 1], reach: 40, sun: 30, ideal: kind === '동상' ? 26 : 22, wide: 60, target: [0, 4, 0], shown: [[0, 6, 0], [-5, 3, 0], [5, 3, 0]], away: [16, 19, 24], up: [2, 3, 5], narrow: 1.3,
+    name, kind, point, toRoad: kind === samseongKind || jongnoKinds.includes(kind) ? axis ?? [0, 1] : entranceKind(kind) || kind === civicKind || kind === hongdaeGateKind || kind === hongdaeFixtureKind || kind === bongeunsaKind || Object.hasOwn(dosanFronts, name) ? axis : [0, 1], reach: 40, sun: 30, ideal: kind === '동상' ? 26 : 22, wide: 60, target: [0, 4, 0], shown: [[0, 6, 0], [-5, 3, 0], [5, 3, 0]], away: [16, 19, 24], up: [2, 3, 5], narrow: 1.3,
     ...(kind === samseongKind ? framing[thing] : kind === bongeunsaKind ? framing[thing] ?? framing[kind] : hongdaeFraming[thing?.split(':')[0] ?? name] ?? framing[kind === '거리입구' ? thing : kind]),
     ...jongnoFraming({ kind, thing, name }),
   };
 });
+
+/** Floors that landmark models pave, for the lawn grass to keep off. */
+export const pavedFloors = plans => plans.filter(plan => plan?.name === dosanFigure).map(dosanPlaza);
