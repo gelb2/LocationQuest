@@ -3,6 +3,8 @@
 // 좌대는 다듬은 돌(chiseled), 몸은 돌린 단면(turnedProfile)과 굽은 관(lofted)으로 짓고, 밑동 쪽을 어둡게 굽는다(bakeVerticalAO).
 import * as THREE from 'three';
 import { bakeVerticalAO, chiseled, lofted, turnedProfile } from '../mesh-utils.js';
+import { bench } from '../pocket-parks.js';
+import { addPlanter } from '../scenery.js';
 
 const stone = { rough: .89 }, granite = '#d2cdc3', die = '#c9c4b9', paving = '#bdb8ae';
 const cast = '#8a8672', patina = { rough: .45, metal: .3 }, hair = '#6a675a';
@@ -17,6 +19,13 @@ export function dosanStatue(parts) {
     parts.add(chiseled(1.25, .14, .35, 40 + at, { rough: .3 }).rotateY(-angle), [Math.sin(angle) * 10, .07, Math.cos(angle) * 10], granite, stone);
   }
   parts.add(chiseled(7.6, .16, .7, 31, { rough: .3 }), [0, .08, 4.2], granite, stone);
+  // 광장 가장자리의 벤치와 화단: 앞 단을 비우고 둘레에 번갈아 둔다.
+  for (let at = 1; at < 12; at++) {
+    if (at === 6) continue;
+    const angle = at / 12 * Math.PI * 2 + Math.PI, x = Math.sin(angle) * 8.7, z = Math.cos(angle) * 8.7;
+    if (at % 2) bench(parts, [x, .06, z], angle + Math.PI, 1.8);
+    else addPlanter(parts, [x, .06, z], 2.0, at % 3);
+  }
   // 좌대: 낮은 받침 위의 밝은 화강암 한 덩어리.
   parts.add(chiseled(2.36, .12, 2.0, 11, { rough: .4 }), [0, .06, 0], granite, stone);
   parts.add(chiseled(2.2, 1.68, 1.85, 12, { rough: .35 }), [0, .96, 0], die, stone);
