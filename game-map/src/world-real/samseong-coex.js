@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { groundShade } from './samseong-towers.js';
 
 const metal = { rough: .38, metal: .5 };
-const glass = { rough: .1, metal: .6, glow: -.22 };
+const glass = { rough: .1, metal: .6, glow: .25 };
 const flat = y => () => y;
 
 /** A strip along an edge: `along` metres from its start, `out` metres in front, `[width, height, depth]`. */

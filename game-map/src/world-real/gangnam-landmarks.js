@@ -69,8 +69,8 @@ const buildings = {
   // Part tables: design/SAMSEONG-LANDMARKS.md.
   트레이드타워: {
     sources: ['gis_buildings/11680000280230', 'osm/way/74056379'], facing: 72, surveyHeight: 227,
-    glass: '#9db2bf', line: '#c4ced3', mullion: '#d3d8d9', roof: '#838e90', storey: 227 / 54, pylonColour: '#dadddb',
-    pylon: { depth: 13.5, share: .72 }, slot: '#25323b', crown: { height: 7 },
+    glass: '#8ea6b5', line: '#b9c5cb', mullion: '#d3d8d9', roof: '#838e90', storey: 227 / 54, pylonColour: '#dadddb',
+    pylon: { depth: 13.5, share: .5 }, slot: '#25323b', crown: { height: 7 },
     stages: [[0, .27, 0], [.27, .62, 4.5], [.62, .86, 9], [.86, 1, 13]], draw: drawTradeTower,
   },
   아셈타워: {
@@ -104,7 +104,7 @@ const buildings = {
   현대아이파크타워: {
     sources: ['gis_buildings/11680000247990', 'osm/way/85032872'], facing: 250, surveyHeight: 48.6,
     glass: '#e3e3de', line: '#cfcfca', mullion: '#d9d9d4', roof: '#9a9f9f', storey: 48.6 / 15, bay: 3,
-    slashes: [[.22, .5], [.48, -.35], [.7, .6], [.86, -.25]], finish: { rough: .45, metal: .1 }, draw: drawGlassBlock,
+    slashes: [[.3, .3], [.5, -.35], [.68, .3], [.84, -.2]], finish: { rough: .45, metal: .1 }, draw: drawGlassBlock,
   },
   '현대백화점 무역센터점': {
     sources: ['gis_buildings/11680000279420'], facing: 160, surveyHeight: 35.8,
