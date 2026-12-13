@@ -14,6 +14,7 @@ import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-land
 import { summitPlan, summitSubject, drawSummit } from './namsan-summit.js';
 import { crowd } from './scenery.js';
 import { write } from './print-sheet.js';
+import { assembleJongnoBuildings, drawJongnoFixture, jongnoBuildingKind, jongnoFigure, jongnoFixtureKind, jongnoFraming, jongnoKinds, jongnoPlans } from './jongno/landmarks.js';
 
 // Landmarks of Seoul's regions that have a model of their own: where they stand comes from geodata/cities/seoul/landmarks.json
 // (OpenStreetMap and published coordinates). See TERRAIN-DATA-CANON for sources and display sizes.
@@ -43,7 +44,7 @@ const localPoint = ({ anchor: [ox, oz] }) => (lon, lat) => {
 
 export function seoulPlans(data, ground) {
   const local = localPoint(data.manifest);
-  return shotsIn(data.manifest).filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
+  return [...jongnoPlans(data, ground, local), ...shotsIn(data.manifest).filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
     const plan = { kind, name, thing, point: [x, z], floor: ground(x, z) };
     if (kind === bongeunsaKind) {
       const temple = bongeunsaPlan(plan, (lon, lat) => scenePoint(data.manifest, lon, lat), ground);
@@ -74,7 +75,7 @@ export function seoulPlans(data, ground) {
     }
     if (summitKinds.includes(kind)) return summitPlan(plan, data, ground, cable.map(([lon, lat]) => local(lon, lat)));
     return plan;
-  }).filter(Boolean);
+  })].filter(Boolean);
 }
 
 /** The buildings recorded where a landmark stands (팔각정's shelter outline): the model takes their place. */
@@ -83,7 +84,7 @@ export function standsIn(plans, buildings) {
   // A ring's nearest edge: an outline drawn over an underground hall (세종이야기 under 세종대왕상) ends a step from the statue.
   const edge = (ring, x, z) => Math.min(...ring.slice(1).map(([bx, bz], at) => { const [ax, az] = ring[at], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); }));
   return plans.flatMap(({ kind, name, point: [x, z], shells, removed }) => {
-    if (kind === samseongKind || kind === '케이블카') return removed ?? [];
+    if (kind === samseongKind || kind === '케이블카' || jongnoKinds.includes(kind)) return removed ?? [];
     if (shells) return shells.map(item => item.id);
     if (kind === hongdaeFixtureKind || entranceKind(kind) || Object.hasOwn(dosanFronts, name)) return [];
     return buildings.filter(item => item.ring && (inside(item.ring, x, z) || edge(item.ring, x, z) < 3)).map(item => item.id);
@@ -264,6 +265,8 @@ export function assembleSeoulBuildings(group, plans, manifest, ground, material)
   if (gangnam.length) assembleGangnamBuildings(group, gangnam, ground, localPoint(manifest), material);
   for (const plan of plans) if (plan.kind === '디디피') assembleDdp(group, plan, ground, material);
   for (const plan of plans) if (plan.kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);
+  const jongno = plans.filter(({ kind }) => kind === jongnoBuildingKind);
+  if (jongno.length) assembleJongnoBuildings(group, jongno, ground, material);
 }
 
 export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoulBoards }) {
@@ -280,6 +283,8 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
       const parts = new Parts();
       if (summit) drawSummit(parts, plan, ground);
       else if (plan.name === dosanFigure) dosanStatue(parts);
+      else if (plan.kind === jongnoFixtureKind) drawJongnoFixture(parts, plan);
+      else if (jongnoFigure(plan.name)) jongnoFigure(plan.name)(parts);
       else if (plan.kind === '동상') statue(parts, plan.thing, plan.name);
       else if (plan.kind === '묘소') dosanGrave(parts);
       else if (plan.kind === '성당') cathedral(parts, plan);
@@ -319,7 +324,7 @@ const framing = {
   [civicKind]: { target: [0, 7, 0], shown: [[0, 15, 0], [-15, 5, 0], [15, 5, 0]], away: [42, 55, 70], up: [6, 10, 16] },
   묘소: { target: [0, .7, 0], shown: [[0, 1.5, 0], [-2.85, 1.6, .95], [2.5, .1, 0]], away: [8, 11, 14], up: [2, 3, 4] },
   성당: { target: [0, 18, 0], shown: [[0, 45, 0], [-12, 10, 0], [12, 10, 0]], away: [70, 85, 100], up: [8, 14, 22] },
-  구역사: { target: [0, 10, 0], shown: [[0, 26, 0], [-30, 8, 0], [30, 8, 0]], away: [70, 85, 100], up: [8, 12, 18] },
+  구역사: { zoom: .82, ideal: 6, wide: 24, target: [0, 0, 12], shown: [[0, 26, 0], [-30, 16, 8], [30, 16, 8]], away: [65, 75, 85], up: [8, 12, 18] },
   시장문: { target: [0, 0, 2.6], shown: [[0, 0, 5.2], [-3.7, 0, 1], [3.7, 0, 1]], away: [11, 15, 19], up: [1.8, 2.6, 4] },
   '박자혜 산파 터': { small: true, target: [0, 0, .38], shown: [[0, 0, .58], [-.25, 0, .3], [.25, 0, .3]], away: [2.3, 3.1, 4], up: [1.1, 1.5, 1.8] },
   '일획을 긋다': { target: [0, 0, 3], shown: [[1.6, -.65, 7], [2.7, -.25, .2], [-3, 0, .14]], away: [11, 14, 17], up: [1.8, 2.6, 4] },
@@ -327,8 +332,14 @@ const framing = {
 export const seoulSubjects = plans => plans.map(plan => {
   const { name, point, kind, thing, axis } = plan;
   if (summitKinds.includes(kind)) return summitSubject(plan);
+  // The station's long walls run along local Z. The plaza is to the east.
+  if (kind === '구역사') {
+    const [dx, dz] = axis ?? [0, 1], side = dz < 0 ? -1 : 1;
+    return { name, kind, point, floor: plan.floor, toRoad: [dz * side, -dx * side], reach: 80, sun: 30, narrow: 1.3, ...framing[kind] };
+  }
   return {
-    name, point, toRoad: kind === samseongKind ? axis ?? [0, 1] : entranceKind(kind) || kind === civicKind || kind === hongdaeGateKind || kind === hongdaeFixtureKind || kind === bongeunsaKind || Object.hasOwn(dosanFronts, name) ? axis : [0, 1], reach: 40, sun: 30, ideal: kind === '동상' ? 26 : 22, wide: 60, target: [0, 4, 0], shown: [[0, 6, 0], [-5, 3, 0], [5, 3, 0]], away: [16, 19, 24], up: [2, 3, 5], narrow: 1.3,
+    name, point, toRoad: kind === samseongKind || jongnoKinds.includes(kind) ? axis ?? [0, 1] : entranceKind(kind) || kind === civicKind || kind === hongdaeGateKind || kind === hongdaeFixtureKind || kind === bongeunsaKind || Object.hasOwn(dosanFronts, name) ? axis : [0, 1], reach: 40, sun: 30, ideal: kind === '동상' ? 26 : 22, wide: 60, target: [0, 4, 0], shown: [[0, 6, 0], [-5, 3, 0], [5, 3, 0]], away: [16, 19, 24], up: [2, 3, 5], narrow: 1.3,
     ...(kind === samseongKind ? framing[thing] : kind === bongeunsaKind ? framing[thing] ?? framing[kind] : hongdaeFraming[thing?.split(':')[0] ?? name] ?? framing[kind === '거리입구' ? thing : kind]),
+    ...jongnoFraming({ kind, thing, name }),
   };
 });

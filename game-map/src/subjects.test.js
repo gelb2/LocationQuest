@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { allPlaces } from '../tools/shots.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { seat } from './world-real/scenery.js';
 import { areaIndex } from './mapped/area-index.js';
 import { bridgeSites } from './mapped/bridge-sites.js';
 import { withHalls } from './mapped/halls.js';
 import { regions } from './mapped/regions.js';
-import { shotsIn } from './mapped/shots.js';
+import { modelPoint, shotsIn } from './mapped/shots.js';
 import { stopSites } from './mapped/stop-sites.js';
 import { arrivalSubjects, nearShot } from './world-real/director.js';
 import { Parts } from './world-real/parts.js';
@@ -146,4 +148,44 @@ test('the stop number breaks a tie between two stops of the same name', () => {
   const [match] = arrivalSubjects(subjects, [0, 0], [stops[1]], { title: '상왕십리역 정류장', kind: '버스정류장' });
   assert.equal(match.number, '04102');
   assert.deepEqual(match.target, [0, -.88, 2.42]);
+});
+
+test('both Seoul plate types keep their corners inside the middle 70% of the cropped still on a hill', () => {
+  for (const roofed of [true, false]) for (const slope of [-.14, .14]) {
+    const stop = { point: [0, 0], toRoad: [0, 1], roofed };
+    const ground = (x, z) => 10 + slope * (x - z);
+    const [subject] = stopSubjects([stop], true, ground);
+    const stage = { ground, posts: [], topAt: () => -Infinity, leafAt: () => -Infinity };
+    const { eye, target } = nearShot(stage, subject);
+    const camera = new PerspectiveCamera(47, 1500 / 900, .8, 9500);
+    camera.zoom = subject.zoom;
+    camera.updateProjectionMatrix();
+    camera.position.set(...eye);
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+    const placement = seat(stop, ground, { across: 1.2 });
+    const centre = new Vector3(roofed ? -3.05 : 0, 2.42, -.88).applyMatrix4(placement);
+    assert.ok(centre.distanceTo(new Vector3(...target)) < 1e-6);
+    assert.ok(Math.atan2(Math.abs(eye[2] - centre.z), Math.abs(eye[0] - centre.x)) <= 25 * Math.PI / 180);
+    for (const y of [2.02, 2.82]) for (const z of [-1.18, -.58]) {
+      const corner = new Vector3(roofed ? -3.05 : 0, y, z).applyMatrix4(placement).project(camera);
+      assert.ok(Math.abs(corner.y) * 576 / 520 < .70);
+    }
+  }
+});
+
+test('a second shelter in front of a pole leaves the other face readable', () => {
+  const stops = [{ point: [0, 0], toRoad: [0, 1] }, { point: [-4, 0], toRoad: [0, 1], roofed: true }];
+  const stage = { ground: () => 0, posts: [], topAt: () => -Infinity, leafAt: () => -Infinity };
+  const { eye } = nearShot(stage, stopSubjects(stops, true)[0]);
+  assert.ok(eye[0] > 0);
+});
+
+test('a named Seoul model within 80 m uses the tile of the model and keeps the original pin', () => {
+  const frame = { point: (lon, lat) => [(lon - 126.988389) * 88000, (37.55913 - lat) * 111000] };
+  const place = { title: '드라마센터', point: [0, 0] };
+  const point = modelPoint(frame, place);
+  assert.ok(point[1] > 27 && point[1] < 28);
+  assert.deepEqual(place.point, [0, 0]);
+  assert.equal(modelPoint(frame, { ...place, point: [0, 150] }), undefined);
 });

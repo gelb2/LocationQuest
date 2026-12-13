@@ -154,15 +154,30 @@ export function assembleBusStops(group, stops, ground, { solid, clear, sheet, pr
 /** The colour of the band that carries a stop's name. */
 export const bandOf = stop => styles[stop.seed % 2].band;
 
-/** What the camera shows of a stop: the sign and the shelter together, from a slightly different place each time. */
-export const stopSubjects = (stops, dense = false) => stops.map(({ name, number, point, origin, openSide, toRoad, roofed, seed }) => dense ? {
-  kind: '버스정류장', name, number, origin, point, toRoad, small: true, narrow: 1, reach: 14, sun: 34,
-  // The two faces of the plate look along the kerb. Read it from the open end of the shelter.
-  least: 8, ideal: 80, wide: 88, target: [roofed ? -3.05 : 0, -.88, 2.42],
-  shown: [-1.16, -.6].flatMap(out => [2.05, 2.79].map(up => [roofed ? -3.05 : 0, out, up])),
-  away: [6, 7, 8], up: [1.65, 1.8, 2], zoom: 4, sign: true, openSide: roofed ? -1 : openSide,
-} : ({
-  name, number, point, toRoad, small: true, narrow: 1.12, reach: 14, sun: 34, least: 26, ideal: 34 + (seed >> 3) % 5 * 5, wide: roofed ? 60 : 74,
-  target: roofed ? [-.75, -1.1, 1.55] : [.6, -.8, 1.75], shown: roofed ? [[-3.05, -.8, 2.4], [0, -.6, 2.4], [1.6, -1.2, .9]] : [[0, -.8, 2.4], [0, -.8, 1.4]],
-  away: (roofed ? [7.2, 8.4, 10] : [5.2, 6.4, 8]).map(away => away * (1 + (seed >> 6) % 4 * .05)), up: [1.7, 2.1 + (seed >> 5) % 3 * .5, 3.6],
-}));
+// The same sheared seat carries the two printed faces on a hill. Its Y row
+// gives the height at the plate, which can be 3.05 m from the shelter centre.
+function plateSubject(stop, ground, stops) {
+  const { name, number, point, origin, toRoad, roofed } = stop;
+  const x = roofed ? signAt[0] : 0, m = ground && seat(stop, ground, { across: 1.2 }).elements;
+  // A neighbouring plate or the full depth of a shelter can cross the view
+  // even when its centre post is outside it.
+  const obstacles = stops.filter(other => other !== stop && Math.hypot(other.point[0] - point[0], other.point[1] - point[1]) < 16);
+  const at = (z, y) => [x, z, y + (m ? m[1] * x + m[9] * z : 0)];
+  return {
+    kind: '버스정류장', name, number, origin, point, toRoad, floor: m?.[13], small: true, narrow: 1, reach: 14, sun: 34,
+    // The plate faces along the pavement, 90 degrees from the road normal.
+    least: 66, ideal: 86, wide: 90, target: at(-.88, 2.42),
+    shown: [-1.18, -.58].flatMap(out => [2.02, 2.82].map(up => at(out, up))),
+    away: [6.2, 7, 8], up: [1.65, 1.8, 2], zoom: 3.65, sign: true, obstacles, openSide: roofed ? -1 : undefined,
+  };
+}
+
+export const stopSubjects = (stops, dense = false, ground) => stops.map(stop => {
+  if (dense) return plateSubject(stop, ground, stops);
+  const { name, number, point, toRoad, roofed, seed } = stop;
+  return {
+    name, number, point, toRoad, small: true, narrow: 1.12, reach: 14, sun: 34, least: 26, ideal: 34 + (seed >> 3) % 5 * 5, wide: roofed ? 60 : 74,
+    target: roofed ? [-.75, -1.1, 1.55] : [.6, -.8, 1.75], shown: roofed ? [[-3.05, -.8, 2.4], [0, -.6, 2.4], [1.6, -1.2, .9]] : [[0, -.8, 2.4], [0, -.8, 1.4]],
+    away: (roofed ? [7.2, 8.4, 10] : [5.2, 6.4, 8]).map(away => away * (1 + (seed >> 6) % 4 * .05)), up: [1.7, 2.1 + (seed >> 5) % 3 * .5, 3.6],
+  };
+});

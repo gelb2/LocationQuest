@@ -8,6 +8,7 @@ import { drawJabeolle, drawParnas } from './samseong-landmarks.js';
 import { drawArtium, drawCoex } from './samseong-coex.js';
 import { drawAsemTower, drawGlassBlock, drawPunchedBlock, drawTradeTower } from './samseong-towers.js';
 import { dongdaemunBuildings } from './dongdaemun-landmarks.js';
+import { namsanBuildings } from './namsan-buildings.js';
 
 export const civicKind = '서울공공건물';
 
@@ -15,6 +16,7 @@ export const civicKind = '서울공공건물';
 // facing the photographed entrance. See TERRAIN-DATA-CANON for the underlying survey and photos.
 const buildings = {
   ...gangnamTowers,
+  ...namsanBuildings,
   도산안창호기념관: { sources: ['gis_buildings/11680000053690', 'osm/way/608019614'], facing: 340, surveyHeight: 7.35, draw: memorial },
   '국립중앙도서관 본관': { sources: ['gis_buildings/11650000135360', 'gis_buildings/11650000143390'], facing: 69, draw: library },
   서초문화예술회관: { sources: ['gis_buildings/11650000068870', 'osm/way/175353456'], facing: 52, surveyHeight: 22.8, draw: seocho },
@@ -377,28 +379,4 @@ export function assembleGangnamBuildings(group, plans, ground, local, material) 
   group.add(mesh);
 }
 
-export function dosanStatue(parts) {
-  const base = 1.8, cast = '#48473d', patina = { rough: .48, metal: .66 };
-  parts.box([2.2, .28, 1.85], [0, .14, 0], '#b9b3a9', stone);
-  parts.box([1.92, 1.35, 1.57], [0, .955, 0], '#aca69c', stone);
-  parts.box([2.2, .17, 1.85], [0, 1.715, 0], '#b9b3a9', stone);
-  for (const side of [-1, 1]) {
-    parts.box([.4, .24, .7], [side * .27, base + .12, .17], cast, patina);
-    parts.bar([side * .27, base + .15, .015], [side * .23, base + 1.52, 0], .18, cast, { end: .22, ...patina });
-    parts.bar([side * .46, base + 3.02, -.04], [side * .51, base + 2.28, -.23], .14, cast, patina);
-    parts.bar([side * .51, base + 2.28, -.23], [side * .12, base + 2.02, -.45], .12, cast, patina);
-  }
-  parts.add(new THREE.CylinderGeometry(.36, .57, 1.42, 10).scale(1, 1, .76), [0, base + 2.04, -.03], cast, patina);
-  parts.ball([1.3, .68, .68], [0, base + 2.98, -.02], cast, patina);
-  parts.ball([.39, .27, .23], [0, base + 2.01, -.46], cast, patina);
-  parts.ball([.53, .72, .6], [0, base + 3.64, .03], cast, patina);
-  parts.ball([.52, .21, .55], [0, base + 3.89, -.03], '#3b3b34', patina);
-}
-
-export function dosanGrave(parts) {
-  const mound = new THREE.SphereGeometry(.5, 20, 8, 0, 2 * Math.PI, 0, Math.PI / 2).scale(5, 2.8, 3.45);
-  parts.add(mound, [0, .12, 0], '#586e39', { rough: 1 });
-  parts.box([2.4, .28, 1.08], [0, .14, 2.45], '#b2aca0', stone);
-  parts.box([.82, .22, .57], [-2.85, .11, .95], '#aaa497', stone);
-  parts.box([.46, 1.35, .24], [-2.85, .89, .95], '#a3a095', stone);
-}
+export { dosanGrave, dosanStatue } from './gangnam/dosan.js';

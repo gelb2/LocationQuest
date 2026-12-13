@@ -1,3 +1,4 @@
+import { scenePoint } from './live-places.js';
 import courseRows from './shots.json' with { type: 'json' };
 import seoulRows from '../../geodata/cities/seoul/landmarks.json' with { type: 'json' };
 import namsanRows from '../../geodata/cities/seoul/landmarks/namsan.json' with { type: 'json' };
@@ -12,8 +13,19 @@ import jamsilRows from '../../geodata/cities/seoul/landmarks/jamsil.json' with {
 // in the same rows. Each map keeps those inside it.
 // Each region's own landmark rows (geodata/cities/seoul/landmarks/<region>.json) are kept by that region's maker, so no two edit one file.
 export const regionLandmarks = [namsanRows, jongnoRows, gangnamRows, dongdaemunRows, hongdaeRows, samseongRows, jamsilRows].flat();
-const rows = [...courseRows, ...seoulRows, ...regionLandmarks];
-import { scenePoint } from './live-places.js';
+const models = [...seoulRows, ...regionLandmarks];
+const rows = [...courseRows, ...models];
+
+// A mission may lie outside the opening region or across a tile boundary.
+// Use the same city projection as the pin when finding the model's tile.
+export function modelPoint(frame, place) {
+  if (!place?.point) return;
+  for (const [lat, lon, kind, name] of models) {
+    if (name !== place.title || !['서울공공건물', '누문', '구역사'].includes(kind)) continue;
+    const point = frame.point(lon, lat);
+    if (Math.hypot(point[0] - place.point[0], point[1] - place.point[1]) < 80) return point;
+  }
+}
 
 /** Photographed places and landmarks inside a map: where, what kind, the name, and the number on the sign of a bus stop or the thing to photograph. */
 export function shotsIn(manifest) {
