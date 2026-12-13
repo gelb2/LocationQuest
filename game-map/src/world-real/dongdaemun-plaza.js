@@ -112,8 +112,8 @@ function court(p, east) {
   }
 }
 
-/** The paved ground round DDP (D01·D02): a granite apron 12 m wide hugging the whole outline, laid in 2 m × 6 m flags of three tones. */
-function apron({ shells: [{ ring }] }, ground, put) {
+/** DDP's outline as points every 2 m with their outward normals. */
+function outline(ring) {
   const loop = ring.slice(0, -1), area = THREE.ShapeUtils.area(loop.map(([x, z]) => new THREE.Vector2(x, z))), out = area > 0 ? 1 : -1;
   // Points every 2 m along the outline, each with its outward normal.
   const points = [];
@@ -125,6 +125,21 @@ function apron({ shells: [{ ring }] }, ground, put) {
     const a = points[(i - 3 + points.length) % points.length], b = points[(i + 3) % points.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
     return [out * dz / l, -out * dx / l];
   });
+  return { points, normals };
+}
+
+/** The ground the close grass leaves bare round DDP: the apron and the two courts, out to 19 m from the outline. */
+export function ddpPaved(plans) {
+  return plans.filter(plan => plan?.kind === '디디피' && plan.shells?.[0]).map(({ shells: [{ ring }] }) => {
+    const { points, normals } = outline(ring);
+    const edge = points.map(([x, z], i) => [x + normals[i][0] * 19, z + normals[i][1] * 19]);
+    return { ring: [...edge, edge[0]], holes: [] };
+  });
+}
+
+/** The paved ground round DDP (D01·D02): a granite apron 12 m wide hugging the whole outline, laid in 2 m × 6 m flags of three tones. */
+function apron({ shells: [{ ring }] }, ground, put) {
+  const { points, normals } = outline(ring);
   // Placed at the outline's middle so the distance range counts from DDP, not from the tile's origin.
   const middle = points.reduce(([sx, sz], [x, z]) => [sx + x / points.length, sz + z / points.length], [0, 0]);
   put(() => {
@@ -134,7 +149,7 @@ function apron({ shells: [{ ring }] }, ground, put) {
       let grid = [[at(i, rows[r - 1]), at(i + 1, rows[r - 1])], [at(i, rows[r]), at(i + 1, rows[r])]];
       const [[a, b], [, c]] = grid, up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
       if (up < 0) grid = grid.map(row => row.reverse());
-      p.skin(grid, (i % 3 + r) % 4 ? granite[(i * 5 + r) % 3] : joint, { rough: .86 });
+      p.skin(grid, granite[(i * 5 + r) % 3], { rough: .86 });
     }
     return p.build();
   }, [new THREE.Matrix4().makeTranslation(middle[0], 0, middle[1])], middle);

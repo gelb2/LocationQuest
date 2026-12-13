@@ -186,7 +186,7 @@ export function gwangjangPlan(plan, local, ground) {
     const [wx, wz] = [gx + ax * out - plan.point[0], gz + az * out - plan.point[1]];
     return [wx * Math.cos(turn) - wz * Math.sin(turn), wx * Math.sin(turn) + wz * Math.cos(turn)];
   };
-  const [x, z] = spot(1.35), [mx, mz] = spot(.24), floor = ground(gx, gz) - plan.floor;
+  const [x, z] = spot(1.8), [mx, mz] = spot(.24), floor = ground(gx, gz) - plan.floor;
   return { ...plan, gate: [gx, gz], gateBoard: [x, floor + tall - 1.9, z], gateMural: [mx, floor + 9.4, mz] };
 }
 

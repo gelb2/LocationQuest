@@ -3,16 +3,15 @@
 // landmark model of its own already shows (geodata/cities/seoul/landmarks.json and landmarks/<region>.json, a kind in modelKinds, within 80 m)
 // is left to that model.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { modelKinds, subjectName } from '../src/mapped/subject-name.js';
 import { pathToFileURL } from 'node:url';
 
 const places = new URL('../../db/places/', import.meta.url), target = new URL('../src/mapped/shots.json', import.meta.url);
-// Landmark rows whose kind has a model of its own building (tile-world draws it): a building place beside one is shown by that model.
-const modelKinds = new Set(['서울공공건물', '타워', '성문', '누문', '디디피', '봉은사', '성당', '구역사', '홍대정문']);
 const seoul = new URL('../geodata/cities/seoul/', import.meta.url), json = url => JSON.parse(readFileSync(url, 'utf8'));
 const models = [json(new URL('landmarks.json', seoul)), ...readdirSync(new URL('landmarks/', seoul)).filter(file => file.endsWith('.json')).map(file => json(new URL('landmarks/' + file, seoul)))]
   .flat().filter(([, , kind]) => modelKinds.has(kind));
 const metres = ([a, b], [c, d]) => Math.hypot((a - c) * 111000, (b - d) * 88000);
-const modelled = ({ latitude, longitude, kind }) => kind !== '버스정류장' && kind !== '공원' && models.some(row => metres(row, [latitude, longitude]) < 80);
+const modelled = ({ latitude, longitude, kind, name }) => kind !== '버스정류장' && kind !== '공원' && models.some(row => subjectName(row[3]) === subjectName(name) && metres(row, [latitude, longitude]) < 80);
 
 /** A course names what to photograph in a park, and from which side a bridge is seen. */
 const thing = (kind, entrance) => kind === '공원' ? entrance.match(/(?<=^안에서 ).+(?=[이가] )/) ?? [] : kind === '다리' ? entrance.match(/^[옆앞]/) : [];

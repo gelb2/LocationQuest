@@ -191,6 +191,11 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       window.__fov = degrees => cameras.lens(degrees);
       window.__subject = () => close?.subject ?? null;
       window.__post = on => { world.film.post(on); dirty = true; };
+      // A camera as `view()` gives it ({ close, target, offset, zoom }), for pictures framed like another map's. `width` in metres sets the zoom from above.
+      window.__look = ({ width, ...state }) => {
+        if (width) state.zoom = (cameras.camera.right - cameras.camera.left) / width;
+        cameras.restore(state); relight(); dirty = true;
+      };
       window.__ground = (x, z) => ground(x, z);
       // The first solid thing on the line from the eye toward the target: its distance and name, or null when the line is open.
       const sight = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();

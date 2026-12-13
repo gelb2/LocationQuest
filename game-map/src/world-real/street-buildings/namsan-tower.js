@@ -24,7 +24,7 @@ export function namsanTowerPlan(data, grid) {
 /** Show the mast and the plaza together from above the surrounding hillside. */
 export function namsanTowerSubject({ x, z, base }, ground) {
   return {
-    name: 'N서울타워', point: [x, z], floor: base ?? ground(x, z),
+    kind: '타워', name: 'N서울타워', point: [x, z], floor: base ?? ground(x, z),
     toRoad: [0, 1], reach: 55, least: 0, ideal: 30, wide: 120,
     target: [0, 0, (115.1 + 126.9) / 2],
     shown: [[0, 0, height], [0, 0, 135.7], [-15.4, 0, 99], [15.4, 0, 99], [-18, 10, plazaRoof], [18, 10, plazaRoof]],

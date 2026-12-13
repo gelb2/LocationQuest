@@ -121,7 +121,8 @@ test('a park and a library sharing a pin keep their own entrances', () => {
   const library = { name: '서울특별시교육청 동대문도서관', kind: '도서관', point: [43, 0], origin: [0, 0], reach: 12 };
   for (const subject of [park, library]) {
     assert.deepEqual(arrivalSubjects([park, library], [0, 0], [park, library], { title: subject.name }), [subject]);
-    assert.deepEqual(arrivalSubjects([park, library], [0, 0], [park, library], { title: 'x', kind: subject.kind }), [subject]);
+    assert.deepEqual(arrivalSubjects([park, library], [0, 0], [park, library], { kind: subject.kind }), [subject]);
+    assert.deepEqual(arrivalSubjects([park, library], [0, 0], [park, library], { title: 'x', kind: subject.kind }), []);
   }
 });
 
@@ -188,4 +189,22 @@ test('a named Seoul model within 80 m uses the tile of the model and keeps the o
   assert.ok(point[1] > 27 && point[1] < 28);
   assert.deepEqual(place.point, [0, 0]);
   assert.equal(modelPoint(frame, { ...place, point: [0, 150] }), undefined);
+});
+
+test('a nearby theatre cannot claim another venue or suppress its entrance', async () => {
+  const { shotRows } = await import('../tools/shots.mjs');
+  const names = new Set(shotRows().filter(row => row[2] === '공연장').map(row => row[3]));
+  for (const name of ['NOL 유니플렉스', '대학로자유극장', '대학로티오엠', '미마지아트센터 물빛극장']) assert.ok(names.has(name));
+  const point = [0, 0], focus = { title: '대학로자유극장', kind: '공연장' };
+  const neighbour = { point, name: '링크아트센터드림', kind: focus.kind, reach: 80 };
+  const own = { ...neighbour, name: focus.title, origin: [1, 0] };
+  assert.deepEqual(arrivalSubjects([neighbour], point, [neighbour], focus), []);
+  assert.deepEqual(arrivalSubjects([neighbour, own], point, [neighbour], focus), [own]);
+});
+
+test('established alternate names keep their own gate and tower', () => {
+  for (const [title, name] of [['숭례문(남대문)', '숭례문'], ['남산서울타워', 'N서울타워']]) {
+    const gate = { point: [1, 0], reach: 25, name };
+    assert.deepEqual(arrivalSubjects([gate], [0, 0], [], { title }), [gate]);
+  }
 });
