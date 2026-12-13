@@ -29,7 +29,7 @@ export function livePlaces(data, configuration, tiles) {
   const self = { id: 'self', title: '내 위치', live: true };
   const added = [self];
   const [latitude, longitude] = (configuration.get('spot') ?? '').split(',').map(Number);
-  const mission = { id: 'mission', title: (configuration.get('name') ?? '').slice(0, 60) || '미션 장소' };
+  const mission = { id: 'mission', kind: configuration.get('kind'), title: (configuration.get('name') ?? '').slice(0, 60) || '미션 장소' };
   const hasMission = Boolean(latitude && longitude) && put(mission, longitude, latitude);
   if (hasMission) added.unshift(mission);
   data.places.landmarks.unshift(...added);

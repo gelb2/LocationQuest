@@ -102,13 +102,18 @@ export function stopPrints(sheet, stops, bandOf, place = '경기도 광주시') 
     if (number) write(ctx, number, [width - 176, 6, 170, height - 12], yellow);
     write(ctx, name, [74, 5, width - (number ? 258 : 90), height - 10], white);
   }));
-  const plates = names.map(({ name, number }) => sheet.add(200, 262, (ctx, width, height) => {
+  const plates = names.map(({ name, number }, index) => sheet.add(200, 262, (ctx, width, height) => {
     ctx.fillStyle = white;
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = blue;
     ctx.fillRect(0, 0, width, 84);
     bus(ctx, width / 2 - 31, 10, 62, white, blue);
-    write(ctx, name, [8, 92, width - 16, number ? 98 : 150], dark);
+    const rows = stops[index].origin && number && name.length > 6 ? Math.ceil(name.length / 6) : 1;
+    if (rows === 1) write(ctx, name, [8, 92, width - 16, number ? 98 : 150], dark);
+    else for (let i = 0; i < rows; i++) {
+      const line = name.slice(Math.round(i * name.length / rows), Math.round((i + 1) * name.length / rows));
+      write(ctx, line, [8, 90 + i * 104 / rows, width - 16, number ? 104 / rows : 150], dark);
+    }
     if (!number) return;
     ctx.fillStyle = yellow;
     ctx.fillRect(0, height - 64, width, 64);

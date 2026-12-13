@@ -155,7 +155,13 @@ export function assembleBusStops(group, stops, ground, { solid, clear, sheet, pr
 export const bandOf = stop => styles[stop.seed % 2].band;
 
 /** What the camera shows of a stop: the sign and the shelter together, from a slightly different place each time. */
-export const stopSubjects = stops => stops.map(({ name, number, point, toRoad, roofed, seed }) => ({
+export const stopSubjects = (stops, dense = false) => stops.map(({ name, number, point, origin, openSide, toRoad, roofed, seed }) => dense ? {
+  kind: '버스정류장', name, number, origin, point, toRoad, small: true, narrow: 1, reach: 14, sun: 34,
+  // The two faces of the plate look along the kerb. Read it from the open end of the shelter.
+  least: 8, ideal: 80, wide: 88, target: [roofed ? -3.05 : 0, -.88, 2.42],
+  shown: [-1.16, -.6].flatMap(out => [2.05, 2.79].map(up => [roofed ? -3.05 : 0, out, up])),
+  away: [6, 7, 8], up: [1.65, 1.8, 2], zoom: 4, sign: true, openSide: roofed ? -1 : openSide,
+} : ({
   name, number, point, toRoad, small: true, narrow: 1.12, reach: 14, sun: 34, least: 26, ideal: 34 + (seed >> 3) % 5 * 5, wide: roofed ? 60 : 74,
   target: roofed ? [-.75, -1.1, 1.55] : [.6, -.8, 1.75], shown: roofed ? [[-3.05, -.8, 2.4], [0, -.6, 2.4], [1.6, -1.2, .9]] : [[0, -.8, 2.4], [0, -.8, 1.4]],
   away: (roofed ? [7.2, 8.4, 10] : [5.2, 6.4, 8]).map(away => away * (1 + (seed >> 6) % 4 * .05)), up: [1.7, 2.1 + (seed >> 5) % 3 * .5, 3.6],
