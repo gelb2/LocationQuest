@@ -6,7 +6,7 @@
 
 ## 제작 방식
 
-- 원시 도형을 그대로 세우지 않는다. 건물은 외곽을 따라 벽을 세우고(`envelope`), 저층 로비 후퇴·층 띠·세로 멀리언 격자·왕관층·옥상 설비 순으로 쌓는다. 조형물은 곡선을 따라 휜 몸체(`lofted`), 회전체(`turned`), 모서리가 닳은 돌(`chiseled`)로 만들고 발치 쪽을 어둡게 굽는다(`bakeVerticalAO`). 도구는 ShuraHall 저장소의 mesh-utils(읽기만 함)를 옮긴 것이다. [도구](../game-map/src/world-real/jongno/mesh-utils.js) · [외관 도구](../game-map/src/world-real/jongno/facade-kit.js)
+- 원시 도형을 그대로 세우지 않는다. 건물은 외곽을 따라 벽을 세우고(`envelope`), 저층 로비 후퇴·층 띠·세로 멀리언 격자·왕관층·옥상 설비 순으로 쌓는다. 조형물은 곡선을 따라 휜 몸체(`lofted`), 회전체(`turned`), 모서리가 닳은 돌(`chiseled`)로 만들고 발치 쪽을 어둡게 굽는다(`bakeVerticalAO`). 도구는 ShuraHall mesh-utils를 옮긴 지도 공용 도구다. [도구](../game-map/src/world-real/mesh-utils.js) · [외관 도구](../game-map/src/world-real/jongno/facade-kit.js)
 - 한 조각의 이름 있는 건물은 정점 색과 마감값을 가진 지오메트리 하나, 드로우콜 하나로 그린다. 조형물은 같은 방식으로 조형물마다 한 덩어리다. 새 텍스처·조명·셰이더는 더하지 않고 지도의 부품 재질(`partsMaterial`)과 해 그림자를 함께 쓴다.
 - 건물 하나의 삼각형은 실제 외곽에서 2만~3.2만 개다(아래 표). 근접 18구도(정면 근접·정면 원경·좌우 모서리·높은 사선·저층부 × 한낮·노을·밤)와 실물 사진 대조 시트로 판정하고, 페이지·WebGL 오류가 하나라도 있으면 불합격이다.
 

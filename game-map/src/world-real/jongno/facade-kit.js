@@ -1,6 +1,7 @@
 // 정본: [종로·광화문 랜드마크](../../../../design/JONGNO-LANDMARKS-CANON.md#제작-방식)
 import * as THREE from 'three';
 import { triangulate } from '../geometry.js';
+import { turnedProfile } from '../mesh-utils.js';
 
 // Tools every named building of 종로·광화문 is drawn with. Rings are scene x/z of the tile, counter or clockwise.
 export const stone = { rough: .86 }, metal = { rough: .42, metal: .55 }, glass = { rough: .12, metal: .55, glow: .35 };
@@ -83,3 +84,6 @@ export function tower(parts, ring, y0, y1, { glassColor = '#3f5763', frame = '#9
 
 /** Where the ground meets a footprint: the lowest point of the ground under its corners. */
 export const footing = (ring, ground) => Math.min(...ring.map(([x, z]) => ground(x, z)));
+
+/** A solid turned about the vertical axis from [radius, height] pairs, closed at both ends (the shared turnedProfile, unshaded). */
+export const turned = (profile, sides = 24) => turnedProfile([[0, profile[0][1]], ...profile, [0, profile.at(-1)[1]]], sides, null);

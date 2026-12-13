@@ -1,7 +1,7 @@
 // 정본: [종로·광화문 랜드마크](../../../../../design/JONGNO-LANDMARKS-CANON.md#이름-있는-건물)
 import { triangulate } from '../../geometry.js';
 import { envelope, faces, flat, frontOf, glass, metal, offset, panel, shrink } from '../facade-kit.js';
-import { turned } from '../mesh-utils.js';
+import { turned } from '../facade-kit.js';
 
 const steel = '#9ca7ac', charcoal = '#505e67';
 

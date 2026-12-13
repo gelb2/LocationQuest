@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import outlines from './outlines.json' with { type: 'json' };
 import { Parts } from '../parts.js';
 import { faces, flat, footing, frontOf, glass, grid, metal, offset, panel, stone, tower } from './facade-kit.js';
-import { bakeVerticalAO } from './mesh-utils.js';
 import { drawKyobo } from './buildings/kyobo.js';
 import { drawKTwin } from './buildings/k-twin.js';
 import { drawSejongCenter } from './buildings/sejong-center.js';
@@ -79,9 +78,8 @@ export function buildingPlans(local, ground, records, holds) {
 export function assembleJongnoBuildings(group, plans, ground, material) {
   const parts = new Parts();
   for (const plan of plans) {
-    const spec = buildings[plan.name], start = parts.position.length / 3;
+    const spec = buildings[plan.name];
     spec.draw(parts, { rings: plan.rings, floor: plan.floor, top: plan.floor + spec.height, ground, spec });
-    bakeVerticalAO(parts, start, .78, 1);
   }
   const mesh = new THREE.Mesh(parts.build(), material);
   mesh.name = 'Jongno named buildings';

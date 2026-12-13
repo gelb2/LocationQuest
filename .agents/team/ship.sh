@@ -52,10 +52,31 @@ mark_deferred() {
   echo "프레임 측정 미룸: $why. $(git rev-parse --short HEAD)를 frames-pending에 남기고 병합한다."; stamp "frames deferred"
 }
 # Merges $1 into the pinned commit when it is not in it yet. STATE: merged, or conflict with the merge undone.
+# Back to the pinned commit with nothing else in the tree: index flags cleared, tracked files rewritten, stray files removed (ignored ones
+# such as node_modules stay).
+clean_to_pin() {
+  [ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && git merge --abort 2>> "$LOG/merge"
+  # One flag per call: update-index applies only the last of several mark options.
+  git ls-files -v | awk '/^S / { sub(/^. /, ""); print }' | tr '\n' '\0' | xargs -0 git update-index --no-skip-worktree -- 2>> "$LOG/merge"
+  git ls-files -v | awk '/^[a-z] / { sub(/^. /, ""); print }' | tr '\n' '\0' | xargs -0 git update-index --no-assume-unchanged -- 2>> "$LOG/merge"
+  git checkout -q -f -B "$SB" "$PIN" 2>> "$LOG/merge"; git reset -q --hard "$PIN" 2>> "$LOG/merge"; git clean -fdq 2>> "$LOG/merge"
+}
 merge_onto() {
-  git reset -q --hard "$PIN"; STATE=merged
+  clean_to_pin; STATE=merged
   git merge-base --is-ancestor "$1" HEAD && return
-  git merge --no-edit "$1" > "$LOG/merge" 2>&1 || { CONFLICT=$(git diff --name-only --diff-filter=U); git merge --abort; STATE=conflict; return; }
+  if ! git merge --no-edit "$1" > "$LOG/merge" 2>&1; then
+    CONFLICT=$(git diff --name-only --diff-filter=U)
+    if [ -n "$CONFLICT" ]; then git merge --abort; clean_to_pin; STATE=conflict; return; fi
+    # 2026-12-13 a merge was refused for "local changes" in a folder only ship.sh writes: anything but a conflict is this folder's, not
+    # the author's. Clean once more and merge again before calling it.
+    { echo; echo "merge refused without a conflict; cleaning the ship folder and merging again"; git status --short | head -20; } >> "$LOG/merge-retry"
+    cat "$LOG/merge" >> "$LOG/merge-retry"; clean_to_pin
+    if ! git merge --no-edit "$1" > "$LOG/merge" 2>&1; then
+      CONFLICT=$(git diff --name-only --diff-filter=U)
+      [ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && git merge --abort
+      clean_to_pin; [ -n "$CONFLICT" ] && STATE=conflict || STATE=mergefail; return
+    fi
+  fi
   git diff --quiet "$PIN" HEAD -- package-lock.json || npm install --silent --ignore-scripts > "$LOG/npm" 2>&1
   npm test --workspace game-map > "$LOG/map" 2>&1 || STATE=map
 }
@@ -75,12 +96,31 @@ expected_base() {
   for (( i = ${#ahead[@]} - 1; i >= 0; i-- )); do
     case "$(cat "$SPECS/${ahead[$i]}" 2>/dev/null)" in
       *" ok"|*" deferred") cut -d' ' -f1 "$SPECS/${ahead[$i]}"; return ;;
-      *" fail"|*" conflict"|*" map"|*" build") ;;
+      *" fail"|*" conflict"|*" mergefail"|*" map"|*" build") ;;
       *) echo wait; return ;;
     esac
   done
   echo origin/develop
 }
+# One test ahead at a time on this Mac, and none while the load average is above the core count (2026-12-13: three at once with a map
+# build reached load 35-38 and another ship's MCP requests timed out). The ship whose turn it is waits for neither.
+AHEAD=$TEAM/ahead-test
+ahead_slot() {
+  local owner load limit=${LQ_LOAD_LIMIT:-$(sysctl -n hw.ncpu)}
+  load=${LQ_FAKE_LOAD:-$(sysctl -n vm.loadavg | awk '{ print $2 }')}
+  if [ "$head" != "$MINE" ] && [ "$(awk -v l="$load" -v c="$limit" 'BEGIN { print (l > c) }')" = 1 ]; then
+    [ "$GATED" = load ] || { GATED=load; stamp "load $load over $limit cores: not testing ahead"; echo "부하 평균 ${load}가 코어 ${limit}개를 넘어 미리 시험을 기다린다."; }
+    return 1
+  fi
+  if mkdir "$AHEAD" 2>/dev/null; then echo $$ > "$AHEAD/pid"; GATED=""; return 0; fi
+  owner=$(cat "$AHEAD/pid" 2>/dev/null)
+  # A dead owner's slot, or one left without a pid for over a minute, is freed for the next pass.
+  if { [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; } || { [ -z "$owner" ] && [ -n "$(find "$AHEAD" -maxdepth 0 -mmin +1)" ]; }; then rm -rf "$AHEAD"; fi
+  [ "$GATED" = slot ] || { GATED=slot; stamp "another ship ($owner) is testing ahead: waiting"; }
+  return 1
+}
+GATED=""
+at_exit '[ "$(cat "$AHEAD/pid" 2>/dev/null)" = "$$" ] && rm -rf "$AHEAD"'
 SPEC=""; SPEC_BASE=""; SHOWN=""; FETCHED=-60
 while :; do
   head=$(ls "$TEAM/queue" | sort | while read -r place; do kill -0 "${place##*-}" 2>/dev/null && { echo "$place"; break; }; done)
@@ -89,9 +129,10 @@ while :; do
   fi
   base=$(expected_base)
   if [ "$base" = origin/develop ] && [ $((SECONDS - FETCHED)) -ge 20 ]; then git fetch -q --prune; FETCHED=$SECONDS; fi
-  if [ "$base" != wait ] && [ "$(git rev-parse "$base^{tree}")" != "$SPEC_BASE" ]; then
+  if [ "$base" != wait ] && [ "$(git rev-parse "$base^{tree}")" != "$SPEC_BASE" ] && ahead_slot; then
     SPEC_BASE=$(git rev-parse "$base^{tree}"); stamp "testing on $(git rev-parse --short "$base")"
     merge_onto "$base"; run_tests; SPEC=$(git rev-parse HEAD); echo "$SPEC $STATE" > "$SPECS/$MINE"; stamp "tested ahead: $STATE"
+    rm -rf "$AHEAD"
     continue
   fi
   [ "$head" = "$MINE" ] && [ ! -d "$TEAM/lock" ] && [ "$base" = origin/develop ] && break
@@ -106,6 +147,7 @@ else
   # a commit against everything develop already requires.
   merge_onto origin/develop
   [ "$STATE" = conflict ] && { echo "$CONFLICT"; fail "develop changed the same lines. In $WT: git merge origin/develop, resolve the marked files, then ship again"; }
+  [ "$STATE" = mergefail ] && fail "merging develop failed in the ship folder" "$LOG/merge"
   stamp merged; run_tests
 fi
 case $STATE in

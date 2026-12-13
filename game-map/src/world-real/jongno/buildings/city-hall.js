@@ -1,6 +1,6 @@
 // 정본: [종로·광화문 랜드마크](../../../../../design/JONGNO-LANDMARKS-CANON.md#이름-있는-건물)
 import { envelope, faces, flat, frontOf, glass, grid, metal, offset, panel, shrink, stone } from '../facade-kit.js';
-import { turned } from '../mesh-utils.js';
+import { turned } from '../facade-kit.js';
 
 function civicHall(parts, ring, floor, top, spec) {
   const edges = faces(ring), front = frontOf(edges, spec.facing);

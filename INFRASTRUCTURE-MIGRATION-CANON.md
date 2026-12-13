@@ -21,6 +21,10 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 운영 후보의 웹 로그인은 `LOCATIONQUEST_WEB_ORIGIN`, `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY`를 서버에 설정해 켠다. 쿠키 암호화 키는 무작위 32바이트를 base64url로 인코딩한 값이다. 미션 제안의 서명에는 같은 형식의 별도 값을 `LOCATIONQUEST_OFFER_KEY`로 설정한다. 이 값이 없으면 새 미션 제안을 열 수 없다. 로컬 시험 로그인의 비밀은 제안 서명에 쓰지 않는다. 인가 서버의 등록 콜백은 게임 출처의 `/api/session/callback`으로 고정한다. 마이그레이션 012 적용 뒤 운영자가 인가 서버의 발급자·사용자 식별자와 내부 참가자 계정을 연결한다. 기존 연결을 교체할 때는 옛 연결을 삭제해 그 연결로 발급한 세션을 함께 종료한다. 주기적인 DB 호출 없이 다음 로그인 때 해당 계정의 만료 세션을 최대 16건 정리한다.
 
+### 검사 DB 정리
+
+검사가 띄운 일회용 PostgreSQL은 검사가 어떻게 끝나도 남지 않는다. [PostgreSQL 시험](verification/check-postgres.py)의 `disposable_database`는 SIGINT·SIGTERM·SIGHUP(부모의 시간 제한이 보내는 신호 포함)을 정상 종료와 같은 정리 경로로 보낸다: 그 데이터 폴더의 서버를 `pg_ctl -D <폴더> stop`(fast, 안 되면 immediate)으로 끄고 꺼진 것을 확인한 뒤 폴더를 지운다. 꺼지지 않으면 폴더를 남기고 PID와 데이터 경로를 출력한 뒤 실패한다. SIGKILL은 정리가 돌지 않으므로 부모 검사기 [verify-tree.mjs](verification/verify-tree.mjs)가 자기 임시 폴더의 `lq-db-*/pg`를 같은 방법으로 끄고([정리 함수](verification/native-postgres.mjs)), 모두 꺼졌을 때만 폴더를 지운다. 남은 서버가 있으면 폴더를 두고 PID·경로를 출력하고 실패한다. 서버는 데이터 경로로만 끄고 이름·포트로 찾지 않는다. 2026-12-13 진단(C02)은 DB를 쥔 Python에 SIGTERM을 보내 PostgreSQL이 남는 것을 재현했다. [종료 시험](verification/check_pg_termination.py)이 SIGTERM·SIGINT·시간 초과·SIGKILL 네 경우를 전체 시험마다 돌린다.
+
 ### 로컬 PostgreSQL 판본
 
 운영 Neon은 PostgreSQL 18.7이다(2026-12-06 조정자 백업 기록). 로컬 시험의 일회용 DB와 `psql`·`pg_dump`도 같은 주 판본인 Homebrew `postgresql@18`(이 맥은 18.3)을 쓴다. [PostgreSQL 시험](verification/check-postgres.py)의 `PG_MAJOR`가 기본값 18을 정하고 `LOCATIONQUEST_PG_MAJOR`로 한 번의 실행만 바꾼다. 루비얀카 제한 환경도 같은 값을 쓴다([제한 환경](verification/native-postgres.mjs)). 이 맥의 `/opt/homebrew/bin/psql`은 16.13이라 시험 도구는 PATH 앞에 `postgresql@18`의 폴더를 둔다. 2026-12-06 전의 측정 기록에 적힌 PostgreSQL 16.13은 그때의 판본이다.

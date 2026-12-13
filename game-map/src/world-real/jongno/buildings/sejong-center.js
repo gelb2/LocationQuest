@@ -1,6 +1,6 @@
 // 정본: [종로·광화문 랜드마크](../../../../../design/JONGNO-LANDMARKS-CANON.md#이름-있는-건물)
 import * as THREE from 'three';
-import { lofted } from '../mesh-utils.js';
+import { lofted } from '../../mesh-utils.js';
 import { frameOf } from '../../../mapped/frame.js';
 import { envelope, faces, flat, frontOf, glass, grid, metal, offset, panel, stone } from '../facade-kit.js';
 

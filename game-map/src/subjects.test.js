@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { allPlaces } from '../tools/shots.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { areaIndex } from './mapped/area-index.js';
@@ -42,8 +43,10 @@ test('every photographed bus stop stands off the road and outside the buildings,
 });
 
 test('every photographed place has its own subject, and nothing recorded stands in it', () => {
+  // A city's places (db/places/<city>) stand on its tiles; seoul-places.test.js checks them there.
+  const cityPlaces = new Set(allPlaces().filter(({ city }) => city).map(({ kind, name }) => kind + ' ' + name));
   const pixels = new Set([...pixelCourses].flatMap(file => JSON.parse(readFileSync(new URL('../../db/places/' + file, import.meta.url), 'utf8')).places.map(({ kind, name }) => kind + ' ' + name)));
-  const left = new Set(JSON.parse(readFileSync(new URL('./mapped/shots.json', import.meta.url), 'utf8')).map(([, , kind, name]) => kind + ' ' + name).filter(place => !place.startsWith('버스정류장') && !pixels.has(place)));
+  const left = new Set(JSON.parse(readFileSync(new URL('./mapped/shots.json', import.meta.url), 'utf8')).map(([, , kind, name]) => kind + ' ' + name).filter(place => !place.startsWith('버스정류장') && !pixels.has(place) && !cityPlaces.has(place)));
   for (const { id } of regions) {
     const data = scene(id), ground = groundSampler(data.elevation), built = areaIndex([...data.structures.buildings, ...data.surface.water]), wet = areaIndex(data.surface.water), found = [];
     for (const { name, run, runs, deck } of bridgeSites(data)) {

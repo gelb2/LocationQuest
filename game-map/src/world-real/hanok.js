@@ -75,8 +75,13 @@ export function hanokPlans(data, ground) {
     const [x, z] = scenePoint(data.manifest, 127.009584, 37.571143);
     if (x > west && x < east && z > north && z < south) shots.push({ kind: '성문', name: heunginjimunName, point: [x, z] });
   }
+  // A place list may name a gate with its other name in brackets (숭례문(남대문)): the recorded name comes first.
+  const seen = new Set();
   return shots.filter(({ kind }) => ['성문', '누문', '사당', '누각'].includes(kind)).flatMap(({ kind, name, point: [x, z] }) => {
-    const key = name.match(/([가-힣]+)\)?$/)?.[1], own = known[key];
+    const key = Object.keys(known).find(one => name.startsWith(one)) ?? name.match(/([가-힣]+)\)?$/)?.[1], own = known[key];
+    // A gate is drawn from its recorded opening; one listed twice (a landmark and a place) is drawn once.
+    if (kind === '성문' && !own?.arch && key !== heunginjimunName || seen.has(key)) return [];
+    seen.add(key);
     if (kind === '성문' && key === heunginjimunName) return heunginjimun ? [heunginjimunPlan(data.manifest, ground, heunginjimun.id, name)] : [];
     const item = buildings.filter(({ roof }) => roof === 'hanok').map(one => [Math.hypot(one.point[0] - x, one.point[1] - z), one]).sort((a, b) => a[0] - b[0])[0];
     const free = own?.free;
