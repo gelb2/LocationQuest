@@ -1,6 +1,7 @@
 // 정본: [서울 랜드마크](../../../design/TERRAIN-DATA-CANON.md#도시)
 import * as THREE from 'three';
 import { triangulate } from './geometry.js';
+import { chiseled, lofted } from './mesh-utils.js';
 
 export const hongdaeGateKind = '홍대정문';
 export const hongdaeFixtureKind = '홍대시설';
@@ -40,23 +41,46 @@ const hongmunParts = [
   ] },
 ];
 
+// Colours and openings from the gate photographs (design/landmarks/HONGDAE-CANON.md): salmon-pink stone, orange brick wings with
+// square windows, a green ribbon of glass with thin sunshades along the raised span and the tower.
+const hongmunLooks = [
+  { wall: '#d98e6c', roof: '#a7735c', ribbon: false },
+  { wall: '#d98e6c', roof: '#a7735c', ribbon: false },
+  { wall: '#d7b59e', roof: '#b0937f', ribbon: true },
+  { wall: '#d6b2a4', roof: '#ad9585', blank: true },
+];
+
 export function drawHongmun(parts, [item], ground, local, _spec, { envelope, faces, panel }) {
   const y = item.baseY;
-  for (const { ring, bottom, top = item.heightM, floors } of hongmunParts) {
-    const shell = { ring: ring.map(([lon, lat]) => local(lon, lat)), holes: [] };
+  for (const [index, { ring, bottom, top = item.heightM, floors }] of hongmunParts.entries()) {
+    const look = hongmunLooks[index], shell = { ring: ring.map(([lon, lat]) => local(lon, lat)), holes: [] };
     const wallBottom = bottom ? level(y + bottom) : (x, z) => Math.min(y - .15, ground(x, z));
-    envelope(parts, shell, wallBottom, level(y + top), '#b5b6ac', '#8d9692');
+    envelope(parts, shell, wallBottom, level(y + top), look.wall, look.roof);
     if (bottom) {
       const { points, faces: triangles } = triangulate(shell);
-      parts.flat(triangles.flatMap(face => face.flatMap(i => [points[i].x, y + bottom, points[i].y])), '#8c928c', concrete);
+      parts.flat(triangles.flatMap(face => face.flatMap(i => [points[i].x, y + bottom, points[i].y])), '#8c7b70', concrete);
     }
     const storey = (top - bottom) / floors;
     for (const edge of faces(shell.ring).filter(({ length }) => length >= 3.5)) {
-      hongmunWindows(parts, edge, y + bottom, floors, storey);
-      if (bottom) panel(parts, edge, edge.length / 2, y + bottom + 1.3,
-        edge.length, 1.1, '#c2c5bd', concrete);
+      if (look.blank) hongmunRibbon(parts, edge, y + top - storey * 2, 2, storey, look.wall);
+      else if (look.ribbon) hongmunRibbon(parts, edge, y + bottom, floors, storey, look.wall);
+      else hongmunWindows(parts, edge, y + bottom, floors, storey);
+      if (bottom) panel(parts, edge, edge.length / 2, y + bottom + 1.3, edge.length, 1.1, look.wall, concrete);
     }
   }
+}
+
+function hongmunRibbon(parts, { a, tx, tz, nx, nz, length }, base, floors, storey, wall) {
+  const at = (along, rise, out) => [a[0] + tx * along + nx * out, rise, a[1] + tz * along + nz * out];
+  const angle = Math.atan2(-tz, tx);
+  for (let row = 0; row < floors; row++) {
+    const low = base + row * storey;
+    parts.box([length, storey * .7, .05], at(length / 2, low + storey * .52, .03), '#4f857c', { ...glass, glow: .5 * (row % 3 === 1), turn: [0, angle, 0] });
+    // The sunshade over each ribbon and the stone band below it.
+    parts.box([length, .08, .7], at(length / 2, low + storey * .9, .35), '#e6dccf', { rough: .5, metal: .3, turn: [0, angle, 0] });
+    parts.box([length, storey * .16, .12], at(length / 2, low + storey * .08, .06), wall, { ...concrete, turn: [0, angle, 0] });
+  }
+  for (let along = 1.8; along < length - .5; along += 1.8) parts.box([.06, floors * storey, .1], at(along, base + floors * storey / 2, .08), '#3f5c57', { ...steel, turn: [0, angle, 0] });
 }
 
 function hongmunWindows(parts, { a, tx, tz, nx, nz, length }, base, floors, storey) {
@@ -72,7 +96,7 @@ function hongmunWindows(parts, { a, tx, tz, nx, nz, length }, base, floors, stor
       for (const point of outward ? [a, b, c, a, c, d] : [a, c, b, a, d, c]) windows.push(...point);
     }
   }
-  parts.flat(windows, '#527275', glass);
+  parts.flat(windows, '#3f5d5c', glass);
 }
 
 // The photographed openings sit in the eastern and southern concrete faces.
@@ -94,7 +118,21 @@ export function drawSangsang(parts, [item], ground, _local, _spec, { envelope, f
   const foot = foundation(item, ground);
   envelope(parts, item, foot, level(y + h), '#999a95', '#818680',
     ({ a: [x, z] }) => [...openings.keys()].some(({ a }) => a[0] === x && a[1] === z));
-  for (const [edge, profiles] of openings) drawConcreteFace(parts, edge, profiles, y, h, foot);
+  for (const [edge, profiles] of openings) { drawConcreteFace(parts, edge, profiles, y, h, foot); drawBranches(parts, edge, y, h); }
+}
+
+// The grey concrete frame that branches like a tree over both glass faces (photographs in HONGDAE-CANON): a trunk from the
+// pavement forks twice towards the parapet. Each limb is a lofted tube of a flat section (mesh-utils `lofted`).
+function drawBranches(parts, edge, y, height) {
+  const { a, tx, tz, nx, nz, length } = edge, at = (u, v) => new THREE.Vector3(a[0] + tx * u * length + nx * .3, y + v * height, a[1] + tz * u * length + nz * .3);
+  const limbs = [
+    [[.5, 0], [.5, .32], [.3, .62], [.12, 1]], [[.5, .32], [.66, .58], [.86, .8], [.97, 1]], [[.3, .62], [.42, .86], [.55, 1]],
+    [[.66, .58], [.62, .82], [.7, 1]], [[.08, 0], [.07, .5], [.02, 1]], [[.94, 0], [.95, .45], [.99, .7]],
+  ];
+  for (const [index, points] of limbs.entries()) {
+    const curve = new THREE.CatmullRomCurve3(points.map(([u, v]) => at(u, v)));
+    parts.add(lofted(curve, t => [.28, (index < 2 ? .75 : .5) * (1 - t * .35)], 18, 6, 0), [0, 0, 0], '#9b968e', concrete);
+  }
 }
 
 function drawConcreteFace(parts, edge, profiles, y, height, bottom) {
@@ -125,15 +163,15 @@ function drawConcreteFace(parts, edge, profiles, y, height, bottom) {
 
   const recess = .52;
   const skin = new THREE.ExtrudeGeometry(wall, { depth: recess, bevelEnabled: false, curveSegments: 4 });
-  parts.add(skin.translate(0, 0, -recess), matrix, '#a4a39c', concrete);
+  parts.add(skin.translate(0, 0, -recess), matrix, '#4f5f68', glass);
   skin.dispose();
   for (const [index, path] of wall.holes.entries()) {
     const outline = path.getPoints(4);
     const panel = new THREE.Shape(outline);
     const pane = new THREE.ShapeGeometry(panel);
-    parts.add(pane.translate(0, 0, -recess), matrix, index === 0 ? '#34474a' : '#557176', glass);
+    parts.add(pane.translate(0, 0, -recess - .08), matrix, index === 0 ? '#34474a' : '#7d807c', index === 0 ? glass : concrete);
     pane.dispose();
-    if (index !== 1) continue;
+    if (index === 0) continue;
     const low = Math.min(...outline.map(point => point.y)), high = Math.max(...outline.map(point => point.y));
     for (let rise = low + .45; rise < high - .25; rise += .48) {
       const cuts = outline.slice(1).flatMap((point, i) => {
@@ -166,7 +204,17 @@ const parkFixtures = {
 // The long edge of the plaza (OSM w1275296596) aligns the point-mapped table with the street.
 const plazaEdge = [[126.9271572, 37.5565659], [126.9268144, 37.5565332]];
 
+// Street landmarks placed on a recorded point (geodata/cities/seoul/landmarks.json) whose long side runs along a bearing:
+// the street (어울마당로) or the park edge they stand beside. Sizes are display values from photographs (design/landmarks/HONGDAE-CANON.md).
+// The thing reads '<kind>:<bearing>'.
+const streetSites = ['버스킹존', '숲길표지'];
+export const streetThing = thing => thing?.split(':')[0];
+
 export function hongdaeFixturePlan(plan, local, ground) {
+  if (streetSites.includes(streetThing(plan.thing))) {
+    const angle = Number(plan.thing.split(':')[1]) * Math.PI / 180, along = [Math.sin(angle), -Math.cos(angle)];
+    return { ...plan, axis: [-along[1], along[0]] };
+  }
   const trace = parkFixtures[plan.thing];
   const [[ax, az], [bx, bz]] = (trace ?? plazaEdge).map(([lon, lat]) => local(lon, lat));
   const run = Math.hypot(bx - ax, bz - az);
@@ -179,7 +227,10 @@ export function hongdaeFixturePlan(plan, local, ground) {
 }
 
 export function drawHongdaeFixture(parts, plan) {
-  if (plan.thing === 'w605545321') drawBikeRack(parts, plan);
+  const thing = streetThing(plan.thing);
+  if (thing === '버스킹존') drawBuskingStage(parts);
+  else if (thing === '숲길표지') drawForestSign(parts);
+  else if (plan.thing === 'w605545321') drawBikeRack(parts, plan);
   else if (plan.run) drawParkBench(parts, plan);
   else drawPicnicTable(parts);
 }
@@ -215,3 +266,47 @@ function drawPicnicTable(parts) {
     }
   }
 }
+
+const stone = { rough: .86 }, metal = { rough: .4, metal: .6 };
+
+/** A block with worn edges (mesh-utils `chiseled`), its foot darker. */
+function stoneBlock(parts, size, at, hex, seed) {
+  const geometry = chiseled(...size, seed);
+  parts.add(geometry, at, hex, stone);
+  geometry.dispose();
+}
+
+/** A busking zone of 걷고싶은거리: a dark round floor and three stone steps that wrap it and run off in a comma. */
+function drawBuskingStage(parts) {
+  parts.add(new THREE.CylinderGeometry(3, 3, .04, 40), [0, .02, 0], '#62616a', { rough: .7 });
+  for (let step = 0; step < 3; step++) {
+    const r = 3.4 + step * .45, rise = .18 + step * .2;
+    const points = Array.from({ length: 13 }, (_, i) => { const t = i / 12, angle = -.4 + t * Math.PI * 1.35; return new THREE.Vector3(Math.cos(angle) * (r + t * t * 2.4 * (step === 0 ? 1.6 : 1)), rise / 2, Math.sin(angle) * r); });
+    parts.add(lofted(new THREE.CatmullRomCurve3(points), u => [rise / 2, .24 * (1 - u * .35)], 24, 4), [0, 0, 0], '#cbc8c2', stone);
+  }
+  // Two blue lamp posts curving over the walk.
+  for (const side of [-1, 1]) {
+    const base = new THREE.Vector3(side * 5.2, 0, -4.2), curve = new THREE.QuadraticBezierCurve3(base, base.clone().add(new THREE.Vector3(0, 5.5, 0)), base.clone().add(new THREE.Vector3(-side * 1.4, 6.2, 1.2)));
+    parts.add(lofted(curve, u => .09 - u * .03, 10, 8), [0, 0, 0], '#2f7fc1', metal);
+    parts.ball([.36, .2, .36], base.clone().add(new THREE.Vector3(-side * 1.4, 6.05, 1.2)).toArray(), '#f4f1e6', { rough: .4, glow: 1.2 });
+  }
+}
+
+/** The weathering-steel sign at the 연남동 entrance of 경의선숲길, on white gravel. */
+function drawForestSign(parts) {
+  parts.box([8.6, .08, 1.6], [0, .04, -.4], '#e4e1da', { rough: .95 });
+  parts.box([8, .95, .05], [0, .48, .3], '#6e3a24', { rough: .55, metal: .5, turn: [-.12, 0, 0] });
+  parts.box([3.1, .26, .02], [-1.7, .55, .34], '#d7b45c', { rough: .35, metal: .8, turn: [-.12, 0, 0] });
+  parts.box([3.6, .12, .02], [1.9, .5, .34], '#cdb683', { rough: .35, metal: .8, turn: [-.12, 0, 0] });
+  for (const x of [-3.9, 3.9]) parts.box([.05, .95, 1.2], [x, .48, -.3], '#6e3a24', { rough: .55, metal: .5 });
+}
+
+// How far the arrival camera stands from each street landmark and from the tall named buildings (seoul-landmarks.js framing).
+const tower = height => ({ reach: height * 1.4, ideal: height * 1.6, wide: height * 2.6, target: [0, height * .4, 0], shown: [[0, height, 0], [-height * .35, height * .3, 0], [height * .35, height * .3, 0]], away: [height * 1.3, height * 1.6, height * 2], up: [6, 12, height * .3] });
+export const hongdaeFraming = {
+  버스킹존: { target: [0, .4, 0], shown: [[0, 6, -4], [-6, .3, 0], [6, .3, 0]], away: [12, 15, 19], up: [2.4, 3.6, 6] },
+  숲길표지: { small: true, target: [0, .5, 0], shown: [[0, 1, .3], [-4.1, .5, .3], [4.1, .5, .3]], away: [8, 10, 13], up: [1.4, 1.8, 2.6] },
+  'AK플라자 홍대': tower(65.5), '롯데호텔 L7 홍대': tower(80), 라이즈호텔: tower(79.6), 'MERCURE 앰배서더 HOTEL 홍대': tower(74), 서교타워: tower(72.7),
+  LG팰리스빌딩: tower(71.94), 파라다이스텔: tower(70.35), '마젤란21 오피스텔': tower(65.5), 미래프라자: tower(65.21), '토로스 쇼핑타워': tower(57.5),
+  제2기숙사: tower(74.5), 메세나폴리스: tower(164), '마포 한강 2차 푸르지오': tower(118.22), 'DMC 래미안 e편한세상': tower(104.05), '세브란스병원 본관': tower(104),
+};
