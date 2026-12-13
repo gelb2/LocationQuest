@@ -16,7 +16,9 @@ const alive = pid => { try { process.kill(pid, 0); return true; } catch { return
 
 /** Waits in line for a free slot and holds it until the process ends. */
 export async function takeSlot(say = console.log) {
-  if (slotsNow().some(slot => Number(read(join(slot, 'pid'))) === process.ppid)) return;
+  // capslot.sh (a numbered slot, or the quick slot ~/.lq-capture.slotq with CAPSLOT_QUICK=1) already holds one for this run.
+  // The quick slot is never taken here.
+  if ([...slotsNow(), join(homedir(), '.lq-capture.slotq')].some(slot => Number(read(join(slot, 'pid'))) === process.ppid)) return;
   mkdirSync(queue, { recursive: true });
   const ticket = join(queue, `${BigInt(Date.now()) * 1000000n + process.hrtime.bigint() % 1000000n}-${process.pid}`);
   writeFileSync(ticket, '');
@@ -30,7 +32,9 @@ export async function takeSlot(say = console.log) {
     const first = readdirSync(queue).sort()[0];
     // While a commit or ship holds the ship lock (shiplock.sh), no new capture starts.
     const shipping = Number(read(join(homedir(), '.lq-ship.lock', 'pid')));
-    if (read(dusk) !== 'DuskSortie' && !(shipping && alive(shipping)) && first === ticket.split('/').pop()) for (const slot of slotsNow()) {
+    // The first in line may take any slot; the rest only slot 3 and up (as capslot.sh), so no slot stands idle behind the line.
+    const all = slotsNow(), open = first === ticket.split('/').pop() ? all : all.slice(2);
+    if (read(dusk) !== 'DuskSortie' && !(shipping && alive(shipping))) for (const slot of open) {
       const owner = Number(read(join(slot, 'pid')));
       if (owner && !alive(owner)) rmSync(slot, { recursive: true, force: true });
       try {
