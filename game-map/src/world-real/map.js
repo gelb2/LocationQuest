@@ -10,7 +10,8 @@ import { areaIndex } from '../mapped/area-index.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { makeMarkers } from './markers.js';
 import { measureRendering } from '../render-measure.js';
-import { regionLight } from '../lighting.js';
+import { regionLight, sunLight } from '../lighting.js';
+import { dayTimeOf } from '../sun-path.js';
 import { arrivalSubjects, frameShot, lightShot, nearShot } from './director.js';
 import { frameBudget } from './frame-budget.js';
 import { makeRouteLine } from './route-line.js';
@@ -48,6 +49,9 @@ async function firstFrame(renderer, world, camera) {
 }
 
 /** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens. */
+/** `time` is a named light (`dawn`, `day`, `dusk`, `night`) whose sun turns to the camera, or a clock `{ day, minute }` whose sun stands where it stands over Seoul. */
+const named = time => typeof time === 'object' ? dayTimeOf(time) : time;
+
 export async function makeMappedWorld(stage, data, select, signal, time, ring, tiles) {
   // Width only shapes the framing. Every screen starts with the same detail; the frame budget lowers it by measurement.
   const narrow = stage.clientWidth < 660;
@@ -73,8 +77,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     renderer.domElement.setAttribute('aria-label', '3D 지형');
     const opening = data.manifest.focus ?? data.manifest.bounds, middle = [(opening[0] + opening[2]) / 2, (opening[1] + opening[3]) / 2];
     const world = tiles
-      ? await buildTileWorld(renderer, { ...tiles, start: [middle[0], 0, middle[1]] }, { reflection, lifetime, signal, time })
-      : await buildScene(renderer, data, { reflection, ground, lifetime, signal, time });
+      ? await buildTileWorld(renderer, { ...tiles, start: [middle[0], 0, middle[1]] }, { reflection, lifetime, signal, time: named(time) })
+      : await buildScene(renderer, data, { reflection, ground, lifetime, signal, time: named(time) });
     signal?.throwIfAborted();
     const shots = shotsIn(data.manifest);
     // The registry pin and the model may lie on opposite sides of a tile edge.
@@ -191,6 +195,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       window.__fov = degrees => cameras.lens(degrees);
       window.__subject = () => close?.subject ?? null;
       window.__post = on => { world.film.post(on); dirty = true; };
+      // The sun at another minute of a day ({ day, minute }) without opening the map again; the shadow map follows it.
+      window.__clock = clock => { time = clock; relight(); captionLight = dayTimes[named(time)]; dirty = true; };
       window.__ground = (x, z) => ground(x, z);
       // The first solid thing on the line from the eye toward the target: its distance and name, or null when the line is open.
       const sight = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();
@@ -283,8 +289,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     function relight() {
       const { camera, target } = cameras;
       world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
-      const profile = camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun) : regionLight(time, { above: true });
-      world.light(time, profile, ground(target.x, target.z));
+      const profile = camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
+      world.light(named(time), profile, ground(target.x, target.z));
       ads?.light(profile.lamps);
     }
     return {
@@ -348,7 +354,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         time = next;
         relight();
         dirty = true;
-        captionLight = dayTimes[time];
+        captionLight = dayTimes[named(time)];
         labelSample();
       },
       destroy: lifetime.close,
