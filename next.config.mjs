@@ -35,6 +35,8 @@ const mapStore = JSON.parse(readFileSync('map-store.json', 'utf8'));
 // Only Vercel's build takes the store: that upload leaves the store's cities out (release.sh), while a local build and its checks serve
 // the files of this folder and make no outside connection.
 const mapOrigin = (process.env.LQ_MAP_ORIGIN || (mapStore.enabled && process.env.VERCEL ? mapStore.origin : '')).replace(/\/$/, '');
+// The edition of the map lists in the store, which release.sh passes to Vercel's build (vercel deploy --build-env LQ_MAP_EDITION=…).
+const mapEdition = mapOrigin && /^[0-9a-f]{12}$/.test(process.env.LQ_MAP_EDITION ?? '') ? process.env.LQ_MAP_EDITION : '';
 
 // Korean time, the same for every process of one build.
 process.env.LQ_BUILD ??= new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 16);
@@ -43,7 +45,7 @@ export default {
   poweredByHeader: false,
   // 앱은 원본 이미지 파일을 쓴다. Next.js 이미지 변환 경로에서 파생 이미지를 보내지 않는다.
   images: { unoptimized: true },
-  env: { LQ_SCHEMA_VERSION: String(schemaVersion), LQ_BUILD: process.env.LQ_BUILD, LQ_MAP_STORE: mapOrigin, LQ_MAP_CITIES: mapStore.cities.join(' '),
+  env: { LQ_SCHEMA_VERSION: String(schemaVersion), LQ_BUILD: process.env.LQ_BUILD, LQ_MAP_STORE: mapOrigin, LQ_MAP_EDITION: mapEdition, LQ_MAP_CITIES: mapStore.cities.join(' '),
     LQ_MAP_HEADERS: JSON.stringify(Object.fromEntries([...everyPage, ...mapHeaders].map(({ key, value }) => [key, value]))) },
   // `/` for a visitor without a session is the page made ahead. The proxy decides and marks the request; before the file routes,
   // or app/page.tsx would answer. [방문자 첫 화면](INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)

@@ -1,7 +1,8 @@
 // 정본: [AI 앱 수락·제출](../../../../USER-LLM-CANON.md#ai-앱-수락제출)
 // An image address an AI app gives for submit_photo (ChatGPT's file download address, or an https address). The server fetches it, so
 // the fetch must not reach this network: as the client metadata fetch, HTTPS on 443 to a host name whose every address is public,
-// checked on the address the connection uses. Up to two redirects, each checked the same way; 4 MB and 10 seconds at most.
+// checked on the address the connection uses. Up to two redirects, each checked the same way; 4 MB and 10 seconds at most for the whole
+// fetch, redirects included, and 10 seconds of silence on one connection.
 import 'server-only'
 import { lookup as resolve, type LookupAddress } from 'node:dns'
 import { request } from 'node:https'
@@ -22,7 +23,7 @@ function addressOf(value: string) {
   }
 }
 
-function once(url: URL, maxBytes: number) {
+function once(url: URL, maxBytes: number, deadline: number) {
   return new Promise<{ bytes?: Buffer; redirect?: string }>((done, fail) => {
     const refuse = (why: string) => fail(new ImageFetchRefused(why))
     const call = request(url, {
@@ -38,7 +39,15 @@ function once(url: URL, maxBytes: number) {
       const status = response.statusCode ?? 0
       if (status >= 300 && status < 400 && response.headers.location) {
         response.resume()
-        return done({ redirect: new URL(response.headers.location, url).href })
+        // A Location that is no address refuses here: thrown in this callback it escaped the promise (2026-12-13 audit C04).
+        let redirect: string
+        try {
+          redirect = new URL(response.headers.location, url).href
+        } catch {
+          refuse('redirect address')
+          return call.destroy()
+        }
+        return done({ redirect })
       }
       if (status !== 200) {
         response.resume()
@@ -60,7 +69,7 @@ function once(url: URL, maxBytes: number) {
       response.on('end', () => done({ bytes: Buffer.concat(parts, size) }))
       response.on('error', () => refuse('read failed'))
     })
-    const timer = setTimeout(() => call.destroy(new ImageFetchRefused('timeout')), timeoutMs)
+    const timer = setTimeout(() => call.destroy(new ImageFetchRefused('timeout')), Math.max(0, deadline - Date.now()))
     call.on('timeout', () => call.destroy(new ImageFetchRefused('timeout')))
     call.on('error', error => fail(error instanceof ImageFetchRefused ? error : new ImageFetchRefused(error.message)))
     call.on('close', () => clearTimeout(timer))
@@ -71,10 +80,12 @@ function once(url: URL, maxBytes: number) {
 /** The image at an https address, or ImageFetchRefused with the reason. */
 export async function fetchPublicImage(value: string, maxBytes: number) {
   let next: string | undefined = value
+  const deadline = Date.now() + timeoutMs
   for (let hop = 0; hop < 3 && next; hop++) {
     const url = addressOf(next)
     if (!url) throw new ImageFetchRefused('address')
-    const { bytes, redirect } = await once(url, maxBytes)
+    if (Date.now() >= deadline) throw new ImageFetchRefused('timeout')
+    const { bytes, redirect } = await once(url, maxBytes, deadline)
     if (bytes) return bytes
     next = redirect
   }
