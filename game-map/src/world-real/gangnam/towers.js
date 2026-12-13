@@ -3,7 +3,7 @@
 // Every size that the records do not give is an expression value listed in the canon table.
 import * as THREE from 'three';
 
-const glass = { rough: .16, metal: .62 }, frame = { rough: .38, metal: .7 }, brick = { rough: .9 }, granite = { rough: .55, metal: .05 };
+const glass = { rough: .16, metal: .48 }, frame = { rough: .38, metal: .7 }, brick = { rough: .9 }, granite = { rough: .55, metal: .05 };
 
 const centroid = ring => {
   const body = ring.slice(0, -1);
@@ -55,11 +55,11 @@ function mullions(parts, tools, ring, from, to, spacing, depth, hex, finish = fr
 }
 
 /** A curtain-walled volume: glass skin, slab lines every storey, mullions and the lit offices behind at night. */
-function curtain(parts, tools, ring, from, to, { skin, line, storey = 4.5, spacing = 1.5, fin = .22, lit = .32, roof = '#596066', louvres = false }) {
+function curtain(parts, tools, ring, from, to, { skin, line, storey = 4.5, spacing = 1.5, fin = .22, lit = .18, roof = '#596066', louvres = false }) {
   tools.envelope(parts, { ring }, () => from, () => to, skin, roof);
   // Lit floors: a thin glowing layer inside the glass on two of every three storeys.
   for (let y = from + storey * .5, n = 0; y < to - 1; y += storey, n++) {
-    band(parts, tools, ring, y, storey * .32, n % 3 === 1 ? '#7d8a92' : skin, { ...glass, glow: n % 3 === 1 ? 0 : lit }, -.05);
+    band(parts, tools, ring, y, storey * .32, skin, { ...glass, glow: n % 3 === 1 ? 0 : lit }, -.05);
     band(parts, tools, ring, y + storey * .5 - .2, .38, line, frame, .1);
     // Two slim louvres across every storey: the fine horizontal grain of the photographs.
     if (louvres) for (const share of [-.17, .17]) band(parts, tools, ring, y + storey * share, .1, line, frame, .06);
@@ -93,8 +93,9 @@ function samsung(parts, shells, ground, local, spec, tools) {
     const ring = reshaped(body, scale, [ax * shift, az * shift]), top = floor + h * to;
     if (index) {
       // The recessed storeys between two blocks read as a dark slot.
-      tools.envelope(parts, { ring: reshaped(ring, .9) }, () => from, () => from + 7.2, '#1c252c', '#2a3036');
-      from += 7.2;
+      // The storeys between two blocks are set back: shaded glass, not a black band.
+      tools.envelope(parts, { ring: reshaped(ring, .93) }, () => from, () => from + 3.6, spec.slot, spec.slot);
+      from += 3.6;
     }
     const last = index === spec.tiers.length - 1;
     curtain(parts, tools, ring, from, last ? top - spec.crown : top, { skin: spec.skin, line: spec.line, spacing: spec.spacing, fin: spec.fin, louvres: spec.louvres });
@@ -147,7 +148,9 @@ function kyobo(parts, shells, ground, local, spec, tools) {
   for (const tower of [south, north]) {
     const four = corners(tower), ring = folded(four, spec.step), lantern = top - h * spec.lantern;
     tools.envelope(parts, { ring }, () => floor, () => top, spec.brick, '#4a2a22');
-    for (let y = floor + 7; y < top - 1; y += 1.8) band(parts, tools, ring, y, .22, spec.course, brick, .05);
+    // Dense horizontal brick louvres across the broad faces: the striped grain of the photograph.
+    const broad = tools.faces(ring).filter(edge => edge.length > 6);
+    for (let y = floor + 7; y < lantern; y += 1.2) for (const edge of broad) tools.panel(parts, edge, edge.length / 2, y, edge.length, .34, spec.course, brick, { depth: .24, inset: -.12 });
     band(parts, tools, ring, floor + 3.2, 6.4, '#3b2a26', granite, .12);
     // The long faces carry two slits each; the end towards the glass block carries the lantern.
     for (const edge of tools.faces(four.concat([four[0]]))) {
@@ -169,22 +172,22 @@ function kyobo(parts, shells, ground, local, spec, tools) {
 export const gangnamTowers = {
   '삼성전자 서초사옥': {
     sources: ['gis_buildings/11650000083670', 'gis_buildings/11650000123850', 'osm/relation/8311185'], facing: 290,
-    tower: .58, wing: 27, tiers: [{ to: .34, scale: 1, shift: 0 }, { to: .84, scale: .95, shift: -3 }, { to: 1, scale: .88, shift: 2 }], crown: 7.5,
-    skin: '#9fb2c1', line: '#dde3e7', spacing: 1.5, fin: .26, louvres: true, draw: samsung,
+    tower: .58, wing: 27, tiers: [{ to: .34, scale: 1, shift: 0 }, { to: .84, scale: .95, shift: -4.5 }, { to: 1, scale: .88, shift: 3 }], crown: 7.5,
+    skin: '#c5ccd1', line: '#e8ecee', slot: '#7f888d', spacing: 1.5, fin: .26, louvres: true, draw: samsung,
   },
   '삼성생명 서초타워': {
     sources: ['gis_buildings/11650000179380'], facing: 290,
     tiers: [{ to: .3, scale: .98, shift: -2 }, { to: .72, scale: .96, shift: 2.2 }, { to: 1, scale: .9, shift: -1.4 }], crown: 4.5,
-    skin: '#7f98ad', line: '#cfd6dc', spacing: 1.5, fin: .18, draw: samsung,
+    skin: '#bcc5cb', line: '#e2e7ea', slot: '#7a8489', spacing: 1.5, fin: .18, draw: samsung,
   },
   '삼성화재 서초타워': {
     sources: ['gis_buildings/11650000172220', 'gis_buildings/11650000014280'], facing: 290,
     tiers: [{ to: .28, scale: .98, shift: 2 }, { to: .7, scale: .96, shift: -2.2 }, { to: 1, scale: .9, shift: 1.4 }], crown: 4.5,
-    skin: '#8199ad', line: '#cfd6dc', spacing: 1.5, fin: .18, draw: samsung,
+    skin: '#bec7cd', line: '#e2e7ea', slot: '#7a8489', spacing: 1.5, fin: .18, draw: samsung,
   },
   교보타워: {
     sources: ['gis_buildings/11650000162140', 'gis_buildings/11650000138380'], facing: 290,
-    brick: '#6a3326', course: '#55281f', step: 1.6, lantern: .14, middle: 23 / 25.5, draw: kyobo,
+    brick: '#4f302b', course: '#3f2621', step: 1.6, lantern: .14, middle: 23 / 25.5, draw: kyobo,
     parts: [
       [[127.0237463, 37.5039699], [127.0240044, 37.5040461], [127.0242524, 37.5041193], [127.0243337, 37.5039404], [127.0241699, 37.5038921], [127.023988, 37.5038383], [127.0238291, 37.5037909], [127.0237463, 37.5039699]],
       [[127.023901, 37.5036386], [127.0240598, 37.5036853], [127.0242417, 37.503739], [127.0244048, 37.503787], [127.0244912, 37.5036019], [127.0239873, 37.5034538], [127.023901, 37.5036386]],

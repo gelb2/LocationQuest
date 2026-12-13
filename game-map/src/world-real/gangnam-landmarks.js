@@ -275,9 +275,9 @@ function library(parts, [item, connecting], ground) {
     if (edge === front) continue;
     for (const portion of [.31, .46, .61]) ribbonWindows(parts, edge, y + h * portion, h * .105, 3.7);
   }
-  const bays = Math.max(6, Math.round(front.length / 4.6)), bay = front.length / bays;
+  const bays = Math.max(6, Math.round(front.length / 6.8)), bay = front.length / bays;
   panel(parts, front, front.length / 2, (y + attic) / 2, front.length * .98, attic - y - .6, '#4f6a78', glazing, { depth: .2 });
-  for (let floor = 1; floor < 7; floor++) panel(parts, front, front.length / 2, y + (attic - y) * floor / 7, front.length * .98, .45, '#cfcdc4', stone, { depth: .5 });
+  for (let floor = 1; floor < 7; floor++) panel(parts, front, front.length / 2, y + (attic - y) * floor / 7, front.length * .98, .22, '#8c9294', metal, { depth: .3 });
   for (let i = 0; i <= bays; i++) panel(parts, front, i * bay, (y + attic) / 2, .9, attic - y, '#dedcd3', stone, { depth: 1.6 });
   panel(parts, front, front.length / 2, y + h * .09, front.length * .98, .7, '#e0ddd0', stone, { depth: 2.2 });
 }
