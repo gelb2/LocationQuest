@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { bakeVerticalAO, chiseled, lofted, seeded, turnedProfile } from './mesh-utils.js';
 
 const stone = '#bdb6a8', red = '#a83a2c', paint = ['#2f8a72', '#2b5f8e', '#b0372a'];
+const [green, blue, vermilion] = paint, gold = '#d9b24a', ivory = '#f4f4f2';
 const tile = '#4a4e51', channel = '#3a3d40', white = '#d6d2c6', iron = '#8c9094';
 const silver = '#c9ccce', glass = '#4d5c63', dark = '#1c1c1c';
 const rock = { rough: .9 }, metal = { metal: .6, rough: .3 }, lacquer = { rough: .6 };
@@ -30,6 +31,12 @@ const pin = (p, a, b, r, color, finish) => p.add(lofted(new THREE.LineCurve3(new
 
 // Stroke paths on the stone face use the same opaque batch as the rest of the structure.
 const letters = {
+  남: ['11 15 55','80 85','82 A2','27 87 8A 2A 27'],
+  산: ['41 32 15','32 65','80 87','83 A3','28 2A 9A'],
+  케: ['01 41 49','05 45','46 66','60 6A','90 9A'],
+  이: ['31 52 58 39 18 12 31','80 8A'],
+  블: ['20 24 84 80','22 82','05 A5','26 86 88 28 2A 8A'],
+  카: ['11 61 69','15 65','80 8A','84 A4'],
   팔: ['11 61', '14 64', '21 24', '51 54', '80 85', '82 A2', '26 86 88 28 2A 8A'],
   각: ['11 61 65', '80 86', '83 A3', '27 87 8A'],
   정: ['11 61', '41 33 15', '33 65', '53 83', '80 86', '47 67 88 89 6A 4A 29 28 47'],
@@ -56,49 +63,167 @@ function marker(p, name, x, y, z) {
   });
 }
 
-function pavilion(p, markerY) {
-  const eighth = Math.PI / 8;
-  p.add(turnedProfile([[6.5, -1.4], [6.5, .12], [6.37, .2], [6.37, .7], [6.5, .76], [6.5, .86], [6.43, .9], [0, .9]], 8, [.14, .32]).rotateY(eighth), null, stone, rock);
-  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
-    const h = (i + 1) * .225;
-    p.add(bakeVerticalAO(chiseled(4.6, h + .58, .51, i + 3, { rough: .32 }), .14, .32), [0, (h - .58) / 2, side * (7.39 - .4 * i)], stone, rock);
+function radial(yaw) {
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  return (x, y, z) => [cos*x + sin*z, y, cos*z - sin*x];
+}
+
+function terrace(p) {
+  const angle = tau/16, half = 6.5*Math.sin(angle), run = 6.5*Math.cos(angle);
+  const rand = seeded(305), joint = new THREE.Color('#7d776b').multiplyScalar(.14);
+  const shade = k => new THREE.Color(stone).multiplyScalar(k*(.94+.12*rand()));
+  p.add(turnedProfile([[6.45,-1.4],[6.45,.87],[6.4,.9],[0,.9]], 8, [.14,.32]).rotateY(angle), null, stone, rock);
+  const blocks = faces(.86, .28, false);
+  for (let i = 0; i < 8; i++) {
+    const at = radial(i*tau/8);
+    quad(p, at(-half,-1.4,run), at(half,-1.4,run), at(half,.89,run), at(-half,.89,run), joint, rock);
+    for (let row = -4; row < 3; row++) {
+      const y = (row+.5)*.3;
+      for (let x = -half-(row%2 ? .45 : 0); x < half; x += .9) {
+        const l = Math.max(-half,x), r = Math.min(half,x+.9);
+        const face = blocks[Math.floor(rand()*blocks.length)];
+        const points = face.map(([u,v,d]) => at((l+r)/2+u*(r-l)/.9, y+v, run+d-.06));
+        const color = shade(.14+.18*Math.max(0,(row+1)/3));
+        quad(p, ...points, color, rock);
+        quad(p, points[3], points[2], at(r,y+.15,run-.09), at(l,y+.15,run-.09), color, rock);
+      }
+    }
   }
+  for (const side of [-1,1]) {
+    for (let row = 0; row < 2; row++) for (let j = -2; j <= 2; j++) {
+      const face = blocks[Math.floor(rand()*blocks.length)];
+      quad(p,...face.map(([u,v,d]) => [j*.9+u,v-.15-row*.3,side*(7.56+d)]),shade(.18),rock);
+    }
+    for (let i = 0; i < 4; i++) {
+      const h = (i+1)*.225, z = side*(7.43-.4*i);
+      box(p, [4.5,h+.54,.37], [0,(h-.62)/2,z], shade(.15), rock);
+      for (let j = -2; j <= 2; j++) {
+        const block = chiseled(.87,.22,.42,10*i+j+3,{ rough:.4 });
+        // The riser and tread remain visible above the continuous mortar bed.
+        const groups = block.groups, indices = block.index.array;
+        block.setIndex([2,side > 0 ? 4 : 5].flatMap(k => Array.from(indices.slice(groups[k].start,groups[k].start+groups[k].count))));
+        p.add(bakeVerticalAO(block,.14,.32), [j*.9,h-.11,z], shade(1), rock);
+      }
+    }
+    for (const x of [-2.4,2.4]) {
+      const cheek = chiseled(.3,1.75,1.72,side+4,{ rough:.24 });
+      const v = cheek.attributes.position;
+      for (let j = 0; j < v.count; j++) if (v.getY(j) > 0) v.setY(j,v.getY(j)-side*v.getZ(j)*.54);
+      cheek.computeVertexNormals();
+      p.add(bakeVerticalAO(cheek,.14,.32),[x,-.17,side*6.79],shade(1),rock);
+    }
+  }
+}
+
+// Split the painted face into coloured bands and a pointed flower at the end.
+function dancheong(p, at) {
+  const colors = [blue, ivory, vermilion, gold];
+  for (let j = 0; j < 4; j++) {
+    const u = j*.1;
+    quad(p, at(u,-1), at(u+.1,-1), at(u+.1,1), at(u,1), colors[j], lacquer);
+  }
+  quad(p, at(.4,0), at(.63,-1), at(.84,0), at(.63,1), vermilion, lacquer);
+  quad(p, at(.84,0), at(.63,-1), at(1,0), at(.63,1), ivory, lacquer);
+}
+
+function brackets(p, at, x, z) {
+  const local = (u,y,v) => at(x+u,y,z+v);
+  for (let j = 0; j < 3; j++) {
+    const y = 4.32+j*.195, reach = .36+j*.24, span = .35+j*.14;
+    // Flared ends on the transverse arms and the projecting arms. The next
+    // course covers their tops. Paint the outward faces in their own plane.
+    for (const cross of [true,false]) {
+      const pt = (u,h,v) => cross ? local(u,y+h,reach-.23+v) : local(v,y+h,u);
+      const l = cross ? -span : -.24, r = cross ? span : reach;
+      const edge = (u,k) => [pt(u+k*.11,0,-.1),pt(u+k*.11,0,.1),pt(u,.2,.1),pt(u,.2,-.1)];
+      const a = edge(l,1), b = edge(r,-1);
+      for (let k = 0; k < 4; k++) {
+        const n = (k+1)%4;
+        quad(p,a[k],b[k],b[n],a[n],green,lacquer);
+      }
+      quad(p,...b,ivory,lacquer);
+      if (cross) quad(p,...a,ivory,lacquer);
+      for (const side of [-1,1]) {
+        dancheong(p, (u,h) => pt((cross ? side : 1)*(r-.35+.28*u),.105+.087*h,cross ? .104 : side*.104));
+      }
+      // Small bearing blocks over the shoulders of each cheomcha.
+      if (cross) for (const side of [-1,1]) {
+        const center = side*(span-.1);
+        const foot = (u,h,v) => pt(center+u,.18+h,v);
+        for (const sign of [-1,1]) {
+          quad(p,foot(-.08,0,sign*.1),foot(.08,0,sign*.1),foot(.11,.09,sign*.12),foot(-.11,.09,sign*.12),gold,lacquer);
+          quad(p,foot(sign*.08,0,-.1),foot(sign*.08,0,.1),foot(sign*.11,.09,.12),foot(sign*.11,.09,-.12),vermilion,lacquer);
+        }
+      }
+    }
+  }
+}
+
+// Scalloped borders run under the beams and turn down beside each post.
+function border(p, at, count) {
+  for (let i = 0; i < count; i++) {
+    const point = (u,v,d = 0) => at(.2*i+u,v,d);
+    quad(p,point(0,0),point(.2,0),point(.2,.13),point(0,.13),green,lacquer);
+    quad(p,point(0,.13),point(.2,.13),point(.14,.18),point(.06,.18),ivory,lacquer);
+    quad(p,point(.04,.07,.006),point(.1,.01,.006),point(.16,.07,.006),point(.1,.13,.006),vermilion,lacquer);
+  }
+}
+
+function pavilion(p, markerY) {
+  const eighth = Math.PI/8;
+  terrace(p);
   const post = turnedProfile([[.24, 0], [.24, .09], [.18, .16], [.18, 3.44], [.22, 3.5], [.22, 3.6]], 12);
   for (const count of [8, 4]) for (let i = 0; i < count; i++) {
     const a = tau * (i + .5) / count, r = count === 8 ? 5.2 : 2.1, x = r * Math.sin(a), z = r * Math.cos(a);
     p.add(post, [x, .9, z], red, lacquer);
-    for (let j = 0; j < 5; j++) {
-      const length = .6 + .3 * j;
-      // Set the top crosspiece back under the hip, clear of both tiled slopes.
-      const inset = j === 4 && count === 8 ? .58 : 0;
-      box(p, [length, .26, .45], [x-inset*Math.sin(a), 4.63+j*.26, z-inset*Math.cos(a)], paint[j%3], lacquer, a + j * Math.PI / 2);
+    brackets(p,radial(a),0,r);
+  }
+  // Octagonal ceiling with the red ribs slightly below the green panels.
+  p.add(turnedProfile([[0,4.94],[5.22,4.94],[5.22,5]],8).rotateY(eighth),null,green,lacquer);
+  for (let j = -8; j <= 8; j++) {
+    const u = .6*j, l = Math.min(4.8,6.78-Math.abs(u));
+    for (const yaw of [0,Math.PI/2]) {
+      const at = radial(yaw), y = yaw ? 4.91 : 4.92;
+      quad(p,at(-l,y,u-.05),at(l,y,u-.05),at(l,y,u+.05),at(-l,y,u+.05),vermilion,lacquer);
     }
   }
   for (let i = 0; i < 8; i++) {
-    const a = tau * i / 8, sin = Math.sin(a), cos = Math.cos(a);
-    const at = (x, y, z) => [cos*x + sin*z, y, cos*z - sin*x];
+    const a = tau*i/8, at = radial(a);
+    for (const x of [-.665,.665]) brackets(p,at,x,4.8);
     // A concave slope with a cubic sweep at either end of each eave, as on the hanok hips.
     const half = 7.1 * Math.sin(eighth), run = 7.1 * Math.cos(eighth);
     const roof = (s, t, h = 0) => at(half*s*(1-t), 5.2 + 3.4*(.38*t+.62*t*t) + .6*Math.abs(s)**3*(1-t)**2+h, run*(1-t));
     const steps = series(8, j => j / 7), across = series(19, j => j / 9 - 1);
     p.skin(steps.map(t => across.map(s => roof(s, t))), channel, rock);
     p.skin([0, .32, .65, 1].map(t => across.filter((_, j) => j%2 === 0).map(s => roof(s, t, -.21))), paint[0], rock);
-    for (let j = 0; j < 3; j++) {
-      box(p, [4.13, .18, .34], at(0, 4.31+j*.18, 4.8), paint[2-j], lacquer, a);
-      p.skin([j, j+1].map(k => across.map(s => roof(s, 0, -.07*k))), paint[j], lacquer);
+    border(p,(u,v,d) => at(u-1.8,4.02-v,4.96+d),18);
+    for (const dir of [-1,1]) border(p,(u,v,d) => at(dir*(1.85-v),3.89-u,4.94+d),5);
+    box(p,[4.13,.36,.34],at(0,4.18,4.8),green,lacquer,a);
+    for (const side of [-1,1]) {
+      dancheong(p,(u,h) => at(side*(.94+u*.88),4.18+h*.153,4.974));
+      for (let j = 0; j < 2; j++) {
+        const y = 4.01+j*.33;
+        quad(p,at(-1.99,y,4.8+side*.18),at(1.99,y,4.8+side*.18),at(1.99,y+.026,4.8+side*.18),at(-1.99,y+.026,4.8+side*.18),j ? gold : ivory,lacquer);
+      }
     }
+    for (let j = 0; j < 3; j++) p.skin([j,j+1].map(k => across.map(s => roof(s,0,-.07*k))),paint[j],lacquer);
     for (let j = 0; j < 18; j++) {
       const s = j / 9 - 1, hip = j === 0;
       p.skin([-1, 0, 1].map(edge => steps.map(t => roof(s + edge*(hip ? .064 : .038), t, edge ? .004 : hip ? .22 : .078))), tile, rock);
       const mid = s + 1/18;
-      for (const [t, end, h, color] of [[.01, .32, -.29, paint[0]], [.04, .2, -.41, paint[2]]]) {
-        pin(p, roof(mid, t, h), roof(mid, end, h), .085, color, lacquer);
-        const [x, y, z] = roof(mid, t, h);
-        const disc = series(6, k => {
-          const u = .073*Math.cos(tau*k/6);
-          return [x+cos*u, y+.073*Math.sin(tau*k/6), z-sin*u];
-        });
-        p.flat(disc.slice(2).flatMap((b, k) => [...disc[0], ...disc[k+1], ...b]), white, lacquer);
+      const eave = (u,t,h) => roof(mid+u/half,t,h);
+      // Square upper ends over the recessed round rafter noses.
+      const corner = (u,v) => eave(u,0,-.29+v);
+      quad(p,corner(-.08,-.08),corner(.08,-.08),corner(.08,.08),corner(-.08,.08),green,lacquer);
+      for (const side of [-1,1]) quad(p,corner(.08*side,-.08),corner(.08*side,.08),eave(.08*side,.1,-.21),eave(.08*side,.1,-.37),ivory,lacquer);
+      quad(p,corner(-.08,-.08),corner(.08,-.08),eave(.08,.1,-.37),eave(-.08,.1,-.37),green,lacquer);
+      dancheong(p,(u,h) => eave(h*.068,.083-.076*u,-.375));
+      quad(p,eave(-.15,.088,-.4),eave(.15,.088,-.4),eave(.15,.29,-.4),eave(-.15,.29,-.4),vermilion,lacquer);
+      const nose = eave(0,.087,-.51);
+      pin(p,nose,eave(0,.31,-.51),.1,green,lacquer);
+      for (const [r,t,color] of [[.1,.086,green],[.069,.085,ivory]]) {
+        const disc = series(8,k => eave(r*Math.cos(tau*k/8),t,-.51+r*Math.sin(tau*k/8)));
+        p.flat(disc.slice(2).flatMap((b,k) => [...disc[0],...disc[k+1],...b]),color,lacquer);
       }
     }
   }
@@ -234,11 +359,78 @@ function balustrade(p) {
   }
 }
 
+const frame = '#4a5054', glazing = { rough:.18, metal:.4 };
+
+function cabin(p, x, s, line) {
+  const h = line(s), at = (u,y,z) => [x+u,h+y,s+z];
+  for (const [height,y] of [[.3,-2.05],[.3,-4.35]]) {
+    box(p,[2.4,height,4.2],at(0,y,0),frame,{ ...metal,soft:.13 });
+  }
+  box(p,[2.36,2.04,4.16],at(0,-3.2,0),glass,glazing);
+  for (const side of [-1,1]) {
+    for (const end of [true,false]) {
+      const half = end ? 1.2 : 2.1, depth = end ? 2.1 : 1.2;
+      const face = (u,y,d) => end ? at(u,y,side*d) : at(side*d,y,u);
+      for (let j = 0; j <= 3; j++) {
+        const u = (half-.07)*(2*j/3-1);
+        box(p,[.12,2.12,.12],face(u,-3.2,depth-.06),frame,metal);
+        if (j === 3) continue;
+        const v = u+2*(half-.07)/3;
+        quad(p,face(u+.05,-2.26,depth-.012),face(v-.05,-2.26,depth-.012),
+          face(v-.05,-2.32,depth-.012),face(u+.05,-2.35,depth-.012),'#b9bcbe',glazing);
+        quad(p,face(u+.05,-2.26,depth-.014),face(v-.05,-2.26,depth-.014),
+          face(v-.05,-2.82,depth-.014),face(u+.05,-3.14,depth-.014),'#6a7980',glazing);
+      }
+      for (const y of [-2.19,-4.21]) {
+        box(p,end ? [2.4,.07,.07] : [.07,.07,4.2],face(0,y,depth-.035),silver,metal);
+      }
+    }
+    for (const u of [-1.13,1.13]) box(p,[.08,2.16,.06],at(u,-3.2,side*2.075),silver,metal);
+    box(p,[1.9,.08,1.25],at(0,-1.87,side*1.14),iron,metal);
+  }
+  // The curved hanger rises from one side of the roof to a sloping bogie.
+  const arm = new THREE.Shape();
+  arm.moveTo(-1,-1.89);
+  arm.lineTo(-.25,-.13);
+  arm.lineTo(.05,-.13);
+  arm.quadraticCurveTo(-.72,-1.68,.75,-1.68);
+  arm.lineTo(.75,-1.89);
+  arm.closePath();
+  const rib = new THREE.ExtrudeGeometry(arm,{depth:.32,curveSegments:6,bevelSegments:1,bevelThickness:.022,bevelSize:.022});
+  p.add(bakeVerticalAO(rib),at(0,0,-.16),frame,metal);
+  const wheel = turnedProfile([[0,-.06],[.14,-.06],[.17,-.04],[.15,0],[.17,.04],[.14,.06],[0,.06]],12).rotateZ(Math.PI/2);
+  for (const z of [-.96,-.32,.32,.96]) {
+    const y = line(s+z)+.15;
+    p.add(wheel,[x,y,s+z],frame,metal);
+    pin(p,[x-.27,y,s+z],[x+.27,y,s+z],.07,silver,metal);
+  }
+  for (const dir of [-1,1]) {
+    const rail = z => [x+dir*.19,line(s+z)+.15,s+z];
+    pin(p,rail(-1.19),rail(1.19),.11,frame,metal);
+    for (const z of [-.86,.86]) pin(p,rail(z),at(dir*.14,-.23,0),.085,frame,metal);
+  }
+}
+
+function stationSign(p, at) {
+  [...'남산케이블카'].forEach((letter,i) => {
+    for (const path of letters[letter]) {
+      const pts = path.split(' ').map(code => [(5-parseInt(code[0],16))*.115,10.9-i*1.38+(5-parseInt(code[1],16))*.107]);
+      for (let j = 1; j < pts.length; j++) {
+        const [x,y] = pts[j-1], [u,v] = pts[j], angle = Math.atan2(v-y,u-x);
+        const a = .078*Math.cos(angle), b = .078*Math.sin(angle);
+        quad(p,at(x-a+b,y-b-a),at(u+a+b,v+b-a),at(u+a-b,v+b+a),at(x-a-b,y-b+a),blue,metal);
+      }
+    }
+  });
+}
+
 function station(p, plan, ground) {
   const { ring, length, low, point: [x, z], axis: [dx, dz], floor } = plan;
-  const wall = '#d9d8d2', roof = '#2f3436';
+  const wall = '#c4b59c', roof = '#2f3436', trim = '#237354';
+  const panels = faces(1.19,.59,false), rand = seeded(604);
+  const seam = new THREE.Color('#7d776b').multiplyScalar(.6);
   const shape = new THREE.Shape(ring.map(([u, v]) => new THREE.Vector2(u, -v)));
-  for (const [base, top, color] of [[-10, 4.2, wall], [11.4, 12.55, wall], [12.55, 12.77, roof]]) {
+  for (const [base, top, color] of [[-10, 4.2, wall], [11.4, 12.55, wall], [12.55, 12.77, trim]]) {
     const slab = new THREE.ExtrudeGeometry(shape, { depth: top-base-.08, bevelSize: .08, bevelThickness: .04, bevelSegments: 1 }).rotateX(-Math.PI/2);
     p.add(bakeVerticalAO(slab), [0, base+.04, 0], color, rock);
   }
@@ -246,29 +438,69 @@ function station(p, plan, ground) {
     const [a, b] = ring[i-1], [c, d] = ring[i], w = Math.hypot(c-a, d-b), yaw = Math.atan2(b-d, c-a);
     const spot = (t, y) => [a+(c-a)*t, y, b+(d-b)*t];
     const open = Math.min(b, d) > 8;
-    // 표현값: GIS 외곽 위에 두 층의 콘크리트 벽과 띠창, 옥상 파라펫을 올린다.
+    // The GIS ring runs with the exterior to the right.
+    const face = (u,y,offset) => [a+(c-a)*u/w+(d-b)*offset/w,y,b+(d-b)*u/w-(c-a)*offset/w];
+    const clad = (lo,hi,offset) => {
+      const cols = Math.ceil(w/1.2), rows = Math.round((hi-lo)/.6);
+      const width = w/cols, height = (hi-lo)/rows;
+      quad(p,face(0,lo,offset),face(w,lo,offset),face(w,hi,offset),face(0,hi,offset),seam,rock);
+      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+        const block = panels[Math.floor(rand()*panels.length)];
+        const color = new THREE.Color(wall).multiplyScalar(.32+.14*(lo+row*height+6)/19+.045*rand());
+        quad(p,...block.map(([x,y,z]) => face(
+          (col+.5+.49*Math.sign(x)+(x-.59*Math.sign(x))*.16)*width,
+          lo+(row+.5+.48*Math.sign(y)+(y-.285*Math.sign(y))*.25)*height,offset+z-.06)),color,rock);
+      }
+    };
+    clad(-6,4.2,.1);
+    clad(11.5,12.55,.1);
     const strip = (bottom, top, depth, color, finish = rock) =>
       box(p, [w, top-bottom, depth], spot(.5, (bottom+top)/2), color, finish, yaw);
-    strip(12.72, 13.34, .26, wall);
-    strip(13.32, 13.4, .34, roof, metal);
-    strip(3.76, 3.98, .36, iron);
+    strip(12.55, 13.34, .78, trim, metal);
+    strip(13.29, 13.4, 1.05, trim, metal);
+    strip(3.76, 3.98, .42, ivory);
     if (open) {
       strip(10.99, 11.65, .78, wall);
       strip(11.18, 11.32, .81, roof);
       for (const t of [.045, .955]) box(p, [.8, 7.1, .76], spot(t, 7.72), wall, rock, yaw);
       strip(3.95, 4.28, .52, roof);
     } else {
-      const entrance = Math.max(b, d) < -9;
+      const entrance = Math.max(a,c) < -4 && w > 10;
+      clad(4.2,6.1,.26);
+      clad(7.87,11.5,.26);
+      if (Math.max(a,c) < -6 && w > 3) {
+        box(p,[2.2,10,.68],spot(.5,7),wall,rock,yaw);
+        stationSign(p,(u,y) => face(w/2-u,y,.36));
+      }
       strip(4.15, 6.1, .49, wall);
-      strip(6.1, 7.87, .19, glass, { rough: .18, metal: .4 });
+      strip(6.1, 7.87, .19, glass, glazing);
       strip(7.87, 11.5, .49, wall);
       strip(5.94, 6.1, .62, roof);
       const bays = Math.ceil(w/3);
       for (let j = 0; j <= bays; j++) box(p, [j && j < bays ? .09 : .48, 1.83, .41], spot(j/bays, 6.99), wall, rock, yaw);
       if (entrance) {
-        box(p, [5.8, 3.4, .46], spot(.5, 1.76), glass, metal, yaw);
-        box(p, [7, .38, 3], [0, 3.68, -11.55], roof, metal, yaw);
-        for (const side of [-1, 1]) box(p, [.21, 3.6, .21], [side*3, 1.8, -12.6], iron, metal);
+        // The slope buries a door at the rear. Meet the path beside the sign.
+        const center = w-3.25;
+        const door = (u,y,depth) => face(center+u,y,depth);
+        box(p,[5.8,3.4,.46],door(0,1.76,.04),glass,glazing,yaw);
+        for (let j = -2; j <= 2; j++) box(p,[.12,3.46,.16],door(1.42*j,1.76,.28),frame,metal,yaw);
+        box(p,[5.8,.11,.15],door(0,2.6,.28),iron,metal,yaw);
+        box(p,[6.3,.3,1.75],door(0,3.55,.82),trim,metal,yaw);
+        box(p,[6.3,.34,1.6],door(0,-.11,.88),stone,rock,yaw);
+        for (const u of [-2.94,2.94]) box(p,[.22,6.6,.22],door(u,.1,1.43),iron,metal,yaw);
+        // Turn uphill outside the projecting sign wall, where the grade meets the steps.
+        box(p,[1.57,.34,1.6],door(2.36,-.11,2.45),stone,rock,yaw);
+        for (let j = 0; j < 7; j++) {
+          const top = .06-(j+1)*.18, height = 2.55+top;
+          const step = chiseled(.33,height,1.4,40+j,{ rough:.22 }).rotateY(yaw);
+          p.add(bakeVerticalAO(step,.24,.65),door(3.31+j*.32,top-height/2,2.46),stone,rock);
+        }
+        const rail = (u,y,d) => pin(p,door(u,y,d),door(u,y+1,d),.046,iron,metal);
+        for (const u of [-3,0,1.6]) rail(u,.06,1.63);
+        for (const u of [1.6,3.15,4.27,5.39]) rail(u,.06-Math.max(0,u-3.15)*.18/.32,3.16);
+        const path = [[-3,.28],[-3,1.63],[1.6,1.63],[1.6,3.16],[3.15,3.16],[5.39,3.16]];
+        const hand = ([u,d]) => door(u,1.06-Math.max(0,u-3.15)*.18/.32,d);
+        for (let k = 1; k < path.length; k++) pin(p,hand(path[k-1]),hand(path[k]),.054,iron,metal);
       }
     }
   }
@@ -282,10 +514,10 @@ function station(p, plan, ground) {
   const wheel = turnedProfile([[1.31, -.14], [1.46, -.14], [1.5, -.1], [1.46, 0], [1.5, .1], [1.46, .14], [1.31, .14], [1.31, -.14]], 24).rotateZ(Math.PI/2);
   for (const side of [-1, 1]) {
     const lane = side*2.35;
-    p.add(wheel, [lane, 9.34, 0], iron, metal);
-    pin(p, [lane-.61, 9.34, 0], [lane+.61, 9.34, 0], .23, silver, metal);
-    for (let i = 0; i < 8; i++) pin(p, [lane, 9.34, 0], [lane, 9.34+1.34*Math.cos(i*tau/8), 1.34*Math.sin(i*tau/8)], .08, iron, metal);
-    for (const x of [lane-.52, lane+.52]) box(p, [.18, 2.15, .38], [x, 10.36, 0], roof, metal);
+    p.add(wheel, [lane, 9.34, 6], iron, metal);
+    pin(p, [lane-.61, 9.34, 6], [lane+.61, 9.34, 6], .23, silver, metal);
+    for (let i = 0; i < 8; i++) pin(p, [lane, 9.34, 6], [lane, 9.34+1.34*Math.cos(i*tau/8), 6+1.34*Math.sin(i*tau/8)], .08, iron, metal);
+    for (const x of [lane-.52, lane+.52]) box(p, [.18, 2.15, .38], [x, 10.36, 6], roof, metal);
     box(p, [2.7, .12, 16], [lane, 4.28, 2.8], roof, metal);
     for (const edge of [-1, 1]) {
       const x = lane+edge*1.39;
@@ -294,7 +526,8 @@ function station(p, plan, ground) {
       for (const y of [5, 5.55]) pin(p, [x, y, -4.5], [x, y, 10.5], .054, silver, metal);
     }
   }
-  const line = s => 10.8 + (low-10.8)*s/length;
+
+  const line = s => 10.8 + (low-10.8)*(s-6)/(length-6);
   const support = length*.32, base = ground(x+dx*support, z+dz*support)-floor-1;
   const level = line(support);
   const leg = (i, j, t) => [i*(2.4-1.5*t), base+(level-base)*t, support+j*(2.4-1.5*t)];
@@ -310,18 +543,8 @@ function station(p, plan, ground) {
   box(p, [7, .42, 1.9], [0, level-.21, support], iron, metal);
   for (const side of [-1, 1]) {
     const u = side*2.35;
-    pin(p, [u, 10.8, 0], [u, low, length], .05, roof, metal);
-    const s = side < 0 ? 23 : length-23, h = line(s);
-    box(p, [.34, .38, 1.9], [u, h-.13, s], roof, metal);
-    for (const dir of [-1, 1]) pin(p, [u, h-.2, s], [u, h-1.95, s+dir*1.12], .087, iron, metal);
-    for (const [height, offset, color] of [[.3, 2.05, silver], [1.55, 2.975, glass], [.75, 4.125, silver]]) {
-      box(p, [2.4, height, 4.2], [u, h-offset, s], color, { ...metal, rough: .48, soft: .21 });
-    }
-    for (const dir of [-1, 1]) {
-      for (let j = -2; j <= 2; j++) box(p, [.076, 1.58, .08], [u+dir*1.19, h-2.975, s+j*.98], silver, metal);
-      box(p, [.09, 1.58, .09], [u, h-2.975, s+dir*2.095], silver, metal);
-      box(p, [2.4, .12, 4.22], [u, h-3.72+dir*.15, s], silver, metal);
-    }
+    pin(p, [u, 10.8, 6], [u, low, length], .05, roof, metal);
+    cabin(p,u,side < 0 ? 23 : length-23,line);
   }
 }
 
