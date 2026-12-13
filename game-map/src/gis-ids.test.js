@@ -7,8 +7,6 @@ import { gunzipSync } from 'node:zlib';
 // short number finds nothing, and its model silently stays a plain block. Every GIS number a model asks for must be on a tile.
 // Numbers known to be old wait in `pending` with the region that fixes them; a pending number that resolves must leave the list too.
 const pending = {
-  gangnam: ['27819', '26368', '15689', '5603', '13320', '17517'],
-  samseong: ['28017', '28021', '28023', '28015', '28014', '28022', '19556', '1074', '20934', '6947'],
 };
 
 test('every GIS building number a Seoul model asks for is on a Seoul tile', () => {
