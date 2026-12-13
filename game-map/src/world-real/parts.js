@@ -34,14 +34,15 @@ export class Parts {
 
   /** `move` is a matrix or a place [x, y, z]. */
   add(geometry, move, hex, { rough = .62, metal = 0, glow = 0, flip } = {}) {
-    const start = this.position.length / 3, { r, g, b } = toneOf(hex), at = geometry.attributes.position.array, facing = geometry.attributes.normal.array;
+    const start = this.position.length / 3, { r, g, b } = toneOf(hex), at = geometry.attributes.position.array, facing = geometry.attributes.normal.array, shade = geometry.attributes.color?.array;
     const matrix = move?.isMatrix4 ? move : place.makeTranslation(...move ?? [0, 0, 0]), m = matrix.elements, n = turned.getNormalMatrix(matrix).elements;
     for (let i = 0; i < at.length; i += 3) {
       const x = at[i], y = at[i + 1], z = at[i + 2], u = facing[i], v = facing[i + 1], w = facing[i + 2];
       const nx = n[0] * u + n[3] * v + n[6] * w, ny = n[1] * u + n[4] * v + n[7] * w, nz = n[2] * u + n[5] * v + n[8] * w, size = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
       this.position.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
       this.normal.push(nx / size, ny / size, nz / size);
-      this.color.push(r, g, b);
+      // A baked shade (mesh-utils bakeVerticalAO) darkens the part's colour vertex by vertex.
+      if (shade) this.color.push(r * shade[i], g * shade[i + 1], b * shade[i + 2]); else this.color.push(r, g, b);
       this.finish.push(rough, metal, glow);
     }
     const index = geometry.index?.array, count = index?.length ?? at.length / 3, mirrored = matrix.determinant() < 0 !== Boolean(flip), corner = i => start + (index ? index[i] : i);

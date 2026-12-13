@@ -2,12 +2,13 @@
 //   node game-map/tools/capture.mjs look <sheet.jpg> '[["view=3d&region=gonjiam"], ["view=3d&spot=37.3459,127.342&name=x", [120, 0], 2]]'
 //     each view: the query of game-map/index.html, a drag in pixels and clicks on zoom (minus zooms out). Prints the frame measure.
 //   node game-map/tools/capture.mjs stills <folder> [regex] [dawn|day|dusk|night]
-//     the place pictures of db/places, named like public/places, and contact sheets of 21 pictures.
+//     the place pictures of db/places and db/places/<city>/ (regex over '<list>/<picture>', e.g. 'seoul/namsan'), named like public/places,
+//     contact sheets of 21 pictures and subjects.json: the subject each arrival framed.
 //     Without a light each picture takes the one recorded in geodata/builds.json: midday for the listed ones, else dawn.
 //   node game-map/tools/capture.mjs phone 'region=gonjiam' 'spot=37.3459,127.342' 'desk:region=gonjiam'
 //     390×844 at 3x with the CPU slowed four times (desk: 1262×752 at full speed): time until the places show, bytes as sent and as gzip,
 //     frame gaps p95 during the first 3.4 s (the descent to a spot) and after landing, one picture drawn and read back alone, heap
-import { createReadStream, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createReadStream, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -46,7 +47,7 @@ if (command === 'look') {
   const [out, list] = rest, tiles = [];
   for (const [query, [dx, dy] = [0, 0], zoom = 0] of JSON.parse(list)) {
     const page = await browser.newPage({ viewport: { width: 1262, height: 752 } });
-    page.on('pageerror', error => console.log('ERR', error.message));
+    page.on('pageerror', error => console.log('ERR', error.stack ?? error.message));
     await page.goto(map('measure=1&' + query));
     await opened(page);
     await page.waitForTimeout(2500);
@@ -60,28 +61,35 @@ if (command === 'look') {
   }
   await sheet(tiles, 900, 700, 2, out);
 } else if (command === 'stills') {
-  const [out, only = '.', chosen] = rest, places = join(root, 'db/places');
+  // Every place of db/places and of each city's folder (db/places/<city>/*.json); a city's picture opens that city and is named
+  // '<city>-<record>'. Each run also writes which subject the arrival framed (subjects.json): the table of place, model and picture.
+  const [out, only = '.', chosen] = rest;
   const daylit = new Set(JSON.parse(readFileSync(join(root, 'game-map/geodata/builds.json'), 'utf8')).stills.day);
+  const { allPlaces } = await import('./shots.mjs');
   mkdirSync(out, { recursive: true });
-  const jobs = readdirSync(places).filter(file => file.endsWith('.json')).flatMap(file => JSON.parse(readFileSync(join(places, file), 'utf8')).places
-    .map(place => ({ file: (place.osm ?? place.record).replace(/\W/g, '-'), at: place.latitude + ',' + place.longitude })))
-    .filter(job => new RegExp(only).test(job.file)), tiles = [];
+  const seen = new Set(), jobs = allPlaces().map(place => ({ city: place.city, list: place.list, name: place.name, kind: place.kind,
+    file: (place.city ? place.city + '-' : '') + (place.osm ?? place.record).replace(/\W/g, '-'), at: place.latitude + ',' + place.longitude }))
+    .filter(job => !seen.has(job.file) && seen.add(job.file) && new RegExp(only).test(job.list + '/' + job.file)), tiles = [], table = [];
   for (const job of jobs) {
     const light = chosen ?? (daylit.has(job.file) ? 'day' : 'dawn');
     const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
-    page.on('pageerror', error => console.log('ERR', job.file, error.message));
-    await page.goto(map(new URLSearchParams({ view: '3d', spot: job.at, name: 'x', still: 1, light })));
+    const errors = [];
+    page.on('pageerror', error => { errors.push(error.message); console.log('ERR', job.file, error.message); });
+    await page.goto(map(new URLSearchParams({ view: '3d', ...job.city && { city: job.city }, measure: 1, spot: job.at, name: 'x', still: 1, light })));
     await opened(page);
     await page.addStyleTag({ content: '.bar,.trail-panel,.tools,.modes,.stage-title,.stage-note,.real-marker,.render-measure,.overlay{display:none!important} main{display:block!important} .stage{position:fixed!important;inset:0!important;height:auto!important;min-height:0!important}' });
     await page.waitForTimeout(3200);
-    const png = await page.screenshot();
+    const png = await page.screenshot(), subject = await page.evaluate(() => window.__subject?.() ?? null);
     await sharp(png).resize(960, 520, { fit: 'cover' }).webp({ quality: 64, effort: 6 }).toFile(join(out, job.file + '.webp'));
-    const label = Buffer.from(`<svg width="600" height="325"><rect width="600" height="22" fill="#0009"/><text x="6" y="16" font-size="15" fill="#fff">${job.file} ${job.at} ${light}</text></svg>`);
+    table.push({ list: job.list, kind: job.kind, name: job.name, picture: job.file + '.webp', light, subject, errors });
+    const text = `${job.file} ${job.kind} ${job.name} → ${subject ? subject.kind + ' ' + (subject.name ?? '') + ' ' + (subject.number ?? '') : '주인공 없음'}`.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const label = Buffer.from(`<svg width="600" height="325"><rect width="600" height="22" fill="#0009"/><text x="6" y="16" font-size="14" font-family="Apple SD Gothic Neo" fill="#fff">${text}</text></svg>`);
     tiles.push(await sharp(png).resize(600, 325, { fit: 'cover' }).composite([{ input: label }]).toBuffer());
     await page.close();
   }
   for (let n = 0; n * 21 < tiles.length; n++) await sheet(tiles.slice(n * 21, n * 21 + 21), 600, 325, 3, join(out, `sheet-${n}.jpg`));
-  console.log(jobs.length, 'pictures', out);
+  writeFileSync(join(out, 'subjects.json'), JSON.stringify(table, null, 1));
+  console.log(jobs.length, 'pictures', table.filter(row => !row.subject).length, 'without a subject', out);
 } else if (command === 'phone') {
   // Frame gaps come from the page's own animation frames, so they hold whatever the map draws.
   const gaps = (page, ms) => page.evaluate(ms => new Promise(done => {
@@ -108,7 +116,7 @@ if (command === 'look') {
     const urls = new Map();
     cdp.on('Network.requestWillBeSent', event => urls.set(event.requestId, event.request.url));
     cdp.on('Network.loadingFinished', event => { bytes += event.encodedDataLength; });
-    page.on('pageerror', error => console.log('ERR', error.message));
+    page.on('pageerror', error => console.log('ERR', error.stack ?? error.message));
     const start = Date.now();
     await page.goto(map('measure=1&view=3d&name=x&' + query.replace(/^desk:/, '')));
     await opened(page);
