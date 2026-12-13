@@ -1,12 +1,18 @@
 import * as THREE from 'three';
 import { groundTextureSpan } from './ground-surface.js';
 import { pavingColors } from './street-surface.js';
+import { reliefLamps, reliefShader, reliefSun, useRelief } from './relief.js';
 
 /** `near` holds uniforms for the fine plan and `far` for the coarse plan of the whole extent, so either can change after the first picture. */
 export function composeTerrain(material, near, detail, turf, { wet, bank = false, far, waterY = { value: 0 }, shift = { value: new THREE.Vector2() } }) {
   material.userData.extraTextures = [detail, ...Object.values(turf)];
   material.customProgramCacheKey = () => bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface';
   material.onBeforeCompile = shader => {
+    useRelief(near);
+    shader.uniforms.terrainRelief = near.relief;
+    shader.uniforms.reliefArea = near.reliefArea;
+    shader.uniforms.reliefSun = reliefSun;
+    shader.uniforms.reliefLamps = reliefLamps;
     shader.uniforms.terrainControl = near.texture;
     shader.uniforms.terrainArea = near.area;
     shader.uniforms.terrainPaved = near.paved;
@@ -32,8 +38,10 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
     shader.fragmentShader = `
       uniform sampler2D terrainControl, terrainDetail, terrainPaved, streetPlan, farControl, farPaved, farPlan;
       uniform float planTexel, farTexel, rain;
-      uniform vec4 terrainArea, farArea;
-      uniform vec2 tileShift;
+      uniform vec4 terrainArea, farArea, reliefArea;
+      uniform vec2 tileShift, reliefSun;
+      uniform float reliefLamps;
+      uniform sampler2D terrainRelief;
       uniform sampler2D turfColor, turfNormal, turfRoughness;
       ${bank ? bankVarying : 'varying float terrainHeight;'}
       ${pavingColors}
@@ -43,6 +51,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         // A tile's plan is in its own metres; its grain is in the city's, so neighbours meet without a seam.
         vec2 local = vMapUv * ${groundTextureSpan.toFixed(1)}, meters = local + tileShift;
         vec2 controlUv = (local - terrainArea.xy) / terrainArea.zw, farUv = (local - farArea.xy) / farArea.zw;
+        ${reliefShader}
         if (any(lessThan(farUv,vec2(0.))) || any(greaterThan(farUv,vec2(1.)))) discard;
         // The fine plan near the region fades into the coarse one over its last few metres.
         vec2 inside = min(controlUv, 1. - controlUv) * terrainArea.zw;
@@ -76,7 +85,8 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         vec2 turfUv = meters / 2.5 + coverage.rb * .13;
         vec3 grassColor = texture2D(turfColor,turfUv).rgb;
         float turfPatch = smoothstep(.28,.72,terrainPatch.b*.46+coverage.b*.54);
-        vec3 grassTint = mix(vec3(.115,.215,.070),vec3(.255,.370,.125),turfPatch);
+        // Mown lawns and pitches read a light yellow-green against the darker woods.
+        vec3 grassTint = mix(vec3(.150,.285,.075),vec3(.300,.460,.130),turfPatch);
         vec3 grass = mix(grassColor * vec3(.72,1.35,.80), grassTint, .52-.30*closeDetail);
         // Patches of straw and darker clumps a few metres across; close up, blades with shade between them, in tufts.
         float footprint = max(length(dFdx(meters)), length(dFdy(meters)));
@@ -128,15 +138,23 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         contact *= street;
         albedo *= mix(vec3(1.),vec3(.52,.54,.55),contact*.80);
         // Rain darkens every paved surface and stands in its hollows.
-        float hard = max(street, paved), pooled = rain * hard * smoothstep(.60 - .30 * rain, .78 - .22 * rain, coverage.g * .34 + terrainPatch.b * .40 + fineGrain.r * .26);
+        // Puddles stand in about a seventh of the hollows however wet it is; the wetness only darkens.
+        float hard = max(street, paved), pooled = rain * hard * smoothstep(.62, .74, coverage.g * .24 + terrainPatch.b * .40 + fineGrain.r * .36);
         float damp = rain * hard;
         albedo *= (1. - .36 * damp - .16 * pooled) * mix(vec3(1.), vec3(.88, .97, 1.12), damp);
-        diffuseColor.rgb *= albedo * 2.18;
+        // Grass and earth turned to the sun read brighter, those turned away darker, as the slope of the hill shows from afar.
+        albedo *= 1. + reliefFacing * mix(.22, .78, green);
+        // Paving and asphalt reflect at most 40% of the light: pale slabs in the midday sun keep their joints instead of going white.
+        vec3 surface = albedo * 2.18;
+        surface *= mix(1., min(1., .40 / max(dot(surface, vec3(.2126, .7152, .0722)), .001)), max(street, paved));
+        diffuseColor.rgb *= surface;
+        // After dark the street lamps light the ground around them, warm.
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(.59, .384, .198) * lampPool * 1.6;
       #endif
     `);
     // The film pass mirrors the scene where this alpha is low.
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
-      gl_FragColor.a = 1. - damp * mix(.22, .95, pooled);`);
+      gl_FragColor.a = 1. - damp * mix(.10, .80, pooled);`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
       #include <roughnessmap_fragment>
       green *= 1. - street;
@@ -153,6 +171,6 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
       vec3 surfaceNormal = mix(groundNormal,greenNormal,green);
       surfaceNormal.xy *= normalScale * (1.-.27*wet) * (1. - .72*max(street, paved)) * (1. - .95 * pooled);
       normal = normalize(tbn * surfaceNormal);
-    `).replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular *= 1. - damp;\n float flare = max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);\n reflectedLight.directSpecular *= min(1., mix(.30, .95, pooled) / max(flare, .001));');
+    `).replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= reliefOpen;\n reflectedLight.directDiffuse *= .64 + .36 * reliefOpen;\n reflectedLight.indirectSpecular *= 1. - damp;\n float flare = max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);\n reflectedLight.directSpecular *= min(1., mix(.30, .95, pooled) / max(flare, .001));');
   };
 }
