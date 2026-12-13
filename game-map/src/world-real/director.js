@@ -71,6 +71,26 @@ function crosses([ex, , ez], [tx, , tz], [ax, az], [bx, bz]) {
   return side(ex, ez, tx, tz, ax, az) !== side(ex, ez, tx, tz, bx, bz) && side(ax, az, bx, bz, ex, ez) !== side(ax, az, bx, bz, tx, tz);
 }
 
+// Lookup uses the mission's recorded position even if its wall or kerb lies elsewhere.
+// The title distinguishes different missions with the same coordinates.
+export function arrivalSubjects(subjects, [x, z], records, focus) {
+  const title = focus?.title?.trim().replace(/ (버스)?정류장$/, '');
+  const own = records.find(item => item.name.trim() === title && (!focus.kind || item.kind === focus.kind))
+    ?? records.find(item => item.kind === focus?.kind) ?? records[0];
+  let best, least = Infinity;
+  for (const item of subjects) {
+    const [px, pz] = item.origin ?? item.point, distance = Math.hypot(px - x, pz - z);
+    if (distance >= item.reach) continue;
+    const record = own && item.name === own.name && item.number === own.number;
+    const named = title && item.name?.trim() === title;
+    const sameKind = item.kind && item.kind === focus?.kind;
+    const rank = distance - (record ? 100 : 0) - (named ? 100 : 0) - (sameKind ? 50 : 0);
+    if (rank < least) { best = item; least = rank; }
+  }
+  // A gate may have two views of the very same point.
+  return best ? subjects.filter(item => item.point === best.point) : [];
+}
+
 /** Stands before a subject as a person would, with the street running on behind it. Its places are given along its front, out of it and up.
  * `least`, `ideal` and `wide` are the angles off its axis, `small` ones stand among walls, `sun` is how much further round to the side the sun stands than in a wide view. */
 export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) {
@@ -83,6 +103,7 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
     return surface(px, pz) < py || stage.wet?.(px, pz);
   });
   for (const side of [-1, 1]) {
+    if (subject.openSide && side !== subject.openSide) continue;
     let best, most = -Infinity;
     for (let off = subject.least ?? Math.max(0, ideal - 24); off <= wide; off += 4) for (const away of subject.away) for (const up of subject.up) {
       const reach = away * (narrow ? subject.narrow ?? 1.28 : 1), turn = off * Math.PI / 180, out = Math.cos(turn) * reach, along = side * Math.sin(turn) * reach;
@@ -95,7 +116,12 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
       if ([.2, .4, .6, .75].some(part => (subject.low ? surface : stage.ground)(eye[0] + (target[0] - eye[0]) * part, eye[2] + (target[2] - eye[2]) * part) > eye[1] + (target[1] - eye[1]) * part - .8)) continue;
       // The eye of a brook's bridge looks up the brook.
       let score = subject.line === undefined ? 0 : Math.abs(subject.target[0] + along - subject.line) * -.16;
-      for (const part of shown) if (!subject.low || inSight(eye, part)) score += 6.6 / shown.length * clear(stage, eye, part);
+      for (const part of shown) {
+        if (subject.low && !inSight(eye, part)) continue;
+        const visible = clear(stage, eye, part);
+        score += 6.6 / shown.length * visible;
+        if ((subject.frontage || subject.sign) && (!visible || !inSight(eye, part))) score -= 25;
+      }
       // A wall right beside the view would fill half of it.
       if (subject.small) for (const part of [.35, .6, .85]) for (const aside of [-1.6, 1.6]) {
         const [ax, az] = [(target[0] - eye[0]) / reach, (target[2] - eye[2]) / reach];
@@ -113,6 +139,8 @@ export function nearShot(stage, subject, { narrow = false, time = 'day' } = {}) 
       // Nor should a wall run across the picture.
       for (const path of stage.walls ?? []) if (path.some((b, index) => index && crosses(eye, target, path[index - 1], b))) score -= 3;
       score -= Math.abs(off - ideal) * .03 + Math.abs(up / subject.up[1] - 1) * .7 + (away / subject.away[0] - 1) * .9;
+      if (subject.frontage || subject.sign) score -= off * .08;
+      if (subject.sign) score -= Math.abs(off - ideal) * .28 + (away - 6) * 2;
       if (score < most - 2.4) continue;
       const yaw = Math.atan2(target[0] - eye[0], target[2] - eye[2]);
       for (const u of [-.42, -.2, 0, .2, .42]) {

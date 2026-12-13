@@ -75,7 +75,7 @@ if (command === 'look') {
     const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
     const errors = [];
     page.on('pageerror', error => { errors.push(error.message); console.log('ERR', job.file, error.message); });
-    await page.goto(map(new URLSearchParams({ view: '3d', ...job.city && { city: job.city }, measure: 1, spot: job.at, name: 'x', still: 1, light })));
+    await page.goto(map(new URLSearchParams({ view: '3d', ...job.city && { city: job.city }, measure: 1, spot: job.at, name: job.name, kind: job.kind, still: 1, light })));
     await opened(page);
     await page.addStyleTag({ content: '.bar,.trail-panel,.tools,.modes,.stage-title,.stage-note,.real-marker,.render-measure,.overlay{display:none!important} main{display:block!important} .stage{position:fixed!important;inset:0!important;height:auto!important;min-height:0!important}' });
     await page.waitForTimeout(3200);

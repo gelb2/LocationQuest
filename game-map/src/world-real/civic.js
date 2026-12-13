@@ -45,29 +45,70 @@ const metal = { rough: .3, metal: .7 }, painted = { rough: .45, metal: .3 }, sto
 const share = { dawn: .7, day: 1, dusk: .6, night: .3 };
 
 /** The wall of each public building that holds its main door: on the building that holds the place, near the spot and with room before it. A bus terminal opens onto its yard. */
-export function civicPlans(data, ground) {
-  const { buildings } = data.structures, built = areaIndex(buildings), street = areaIndex(data.street.roadSurfaces);
-  return shotsIn(data.manifest).filter(shot => kinds[shot.kind] && (shot.kind !== '역' || Object.hasOwn(gyeonggangStations, shot.name))).flatMap(({ point: [x, z], kind, name }) => {
+export function civicPlans(data, ground, dense = false, models = []) {
+  // A wall crossing a tile boundary belongs to the tile that owns its building centre.
+  const buildings = dense ? [...data.structures.buildings, ...(data.edge?.buildings ?? [])] : data.structures.buildings;
+  const built = areaIndex(buildings), street = areaIndex(data.street.roadSurfaces);
+  // These missions use a custom building shell. Attach the entrance to that shell, never to a neighbour.
+  const entrances = {
+    소월아트홀: '공연장', 삼일로창고극장: '공연장', 충무아트센터: '공연장',
+    서울풍물시장: '명소', 전태일기념관: '박물관', 청계천박물관: '박물관',
+  };
+  const taken = [];
+  return shotsIn(data.manifest).flatMap(({ point: origin, kind, name }) => {
+    const [x, z] = origin;
+    const model = kind === '서울공공건물' && models.find(plan => plan.name === name && plan.shells);
+    if (model) {
+      kind = entrances[name];
+      if (name === '서울풍물시장') name += ' 전통문화체험관';
+    }
+    if (!kinds[kind] || kind === '역' && !Object.hasOwn(gyeonggangStations, name)) return [];
     const { small, style } = kinds[kind], yard = style === 'terminal', inside = built(x, z), near = item => item === inside ? 0 : Math.min(...item.ring.map(([px, pz]) => Math.hypot(px - x, pz - z)));
     const host = buildings.filter(item => Math.hypot(item.point[0] - x, item.point[1] - z) < 120).map(item => ({ item, away: near(item) })).sort((a, b) => a.away - b.away)[0] ?? {};
-    const walls = buildings.flatMap(item => item.ring.slice(1).map((end, index) => ({ item, wall: wallFrame(item.ring[index], end) })))
-      .filter(({ item, wall }) => wall.length > (yard ? 26 : small ? 5 : 6.5) && Math.hypot(item.point[0] - x, item.point[1] - z) < 160)
+    const nearby = (model ? model.shells : buildings).filter(item => Math.hypot(item.point[0] - x, item.point[1] - z) < 160);
+    const minWidth = yard ? 26 : dense && style === 'recess' ? 4.8 : small ? 5 : 6.5;
+    const walls = nearby.flatMap(item => item.ring.slice(1).map((end, index) => {
+      const start = item.ring[index], wall = wallFrame(start, end);
+      if (!dense || wall.length <= minWidth) return { item, wall };
+      const [px, , pz] = wall.at(wall.length / 2, 0, .3);
+      return { item, wall: built(px, pz)?.id === item.id ? wallFrame(end, start) : wall };
+    }))
+      .filter(({ wall }) => wall.length > minWidth)
       .map(found => {
         // A front takes the piece of a long wall next to the spot.
         const { wall, item } = found, width = Math.min(wall.length - .3, yard ? 26 : small ? 11 : 17), middle = Math.max(width / 2, Math.min(wall.length - width / 2, wall.project(x, z)[0]));
         const before = out => { const [px, , pz] = wall.at(middle, 0, out); return [px, pz]; }, [px, pz] = before(0), steps = yard ? [4, 8, 12, 16, 20, 24] : [2, 4, 6, 8, 10, 12, 14, 16];
         const blocked = steps.filter(out => built(...before(out))).length, open = steps.some(out => street(...before(out)));
         const own = item.name === name ? 30 : item === host.item && host.away < 4 ? 12 : 0;
+        if (dense) {
+          // Count blocked sightlines on both sides of the name, including concave corners.
+          let blockedRays = 0;
+          for (const side of [-1, 0, 1]) {
+            if (steps.some(out => {
+              const [ax, , az] = wall.at(middle + side * Math.min(width * .34, 3), 0, out);
+              return built(ax, az);
+            })) blockedRays++;
+          }
+          const [fx, fz] = before(1), facing = model ? (fx - px) * model.axis[0] + (fz - pz) * model.axis[1] : 0;
+          const distance = Math.hypot(px - x, pz - z);
+          const [ex, ez] = before(16);
+          const outside = Math.max(Math.abs(ex), Math.abs(ez)) > data.manifest.bounds[2];
+          const cost = blockedRays * 18 + blocked * 5 + (outside ? 45 : 0) - own - facing * 12 - (open ? 6 : 0) - Math.min(width, 12);
+          return { ...found, width, middle, distance, away: distance + cost };
+        }
         return { ...found, width, middle, away: Math.hypot(px - x, pz - z) + blocked * 5 + (yard ? (open ? 40 : 0) - 16 : open ? 0 : 12) - own };
       });
-    const best = walls.sort((a, b) => a.away - b.away)[0];
-    if (!best || best.away > 24) return [];
+    // Two places on one wall would print their names over each other: a wall stretch already taken goes to the next place's second choice.
+    const free = ({ item, wall, width, middle }) => !taken.some(other => other.item === item && other.wall.length === wall.length && Math.abs(other.middle - middle) < (other.width + width) / 2 + 1);
+    const best = walls.filter(row => (!dense || row.distance <= 80) && free(row)).sort((a, b) => a.away - b.away)[0];
+    if (best) taken.push(best);
+    if (!best || !dense && best.away > 24) return [];
     const { wall, item, width, middle } = best, [px, , pz] = wall.at(middle, 0), [ox, , oz] = wall.at(middle, 0, 1);
     const point = [px, pz], floor = ground(px + (ox - px) * 2, pz + (oz - pz) * 2), height = Math.max(small ? 3.4 : 6.4, item.baseY + item.heightM - floor);
     const { looks = [], ...own } = kinds[kind], look = { ...own, ...looks[Number(name.match(/\d/)?.[0] ?? 0) % looks.length] };
     // A building framed in steel is clad in sheet metal.
     if (/철골/.test(item.structure ?? '') && look.wall) look.wall = 'ribs';
-    return [{ kind, name, look, point, toRoad: [ox - px, oz - pz], width, height, floor, floors: item.floors ?? Math.max(1, Math.round(height / 3.4)), year: item.year, depth: yard ? 30 : 13 }];
+    return [{ kind, name, look, point, ...(dense && { origin }), ...(model && { custom: true }), toRoad: [ox - px, oz - pz], width, height, floor, floors: item.floors ?? Math.max(1, Math.round(height / 3.4)), year: item.year, depth: yard ? 30 : 13 }];
   });
 }
 
@@ -136,7 +177,22 @@ export function civicPrints(sheet, fronts) {
       }
     }),
   };
-  for (const key of Object.keys(lettering)) signs[key] = fronts.map(({ look, name }) => look.prints?.includes(key) && sheet.add(lettering[key][0], lettering[key][1], (ctx, w, h) => lettering[key][2](ctx, w, h, look, name)));
+  for (const key of Object.keys(lettering)) signs[key] = fronts.map(plan => {
+    const { look, name, origin } = plan;
+    if (!look.prints?.includes(key)) return false;
+    const [width, height, draw] = lettering[key];
+    const sign = origin && nameSign(plan);
+    // Give lettering the same aspect ratio as the face it fills, including short walls.
+    const pixels = sign?.print === key ? Math.round(height * sign.size[0] / sign.size[1]) : width;
+    if (look.style === 'recess' && origin && name.includes('(')) {
+      const split = name.indexOf('(');
+      return sheet.add(pixels * 2, height * 2, (ctx, w, h) => {
+        write(ctx, name.slice(0, split), [4, 4, w - 8, h / 2 - 8], look.ink, 700);
+        write(ctx, name.slice(split), [4, h / 2, w - 8, h / 2 - 8], look.ink, 700);
+      });
+    }
+    return sheet.add(pixels, height, (ctx, w, h) => draw(ctx, w, h, look, name));
+  });
   return signs;
 }
 
@@ -239,6 +295,23 @@ function pole(parts, x, z, top) {
 }
 
 // Each style returns its solid parts, its glass, the lettering it carries and where its flag flies. x runs along the wall, z out of it.
+// Share the exact sign plane between the mesh and the camera. In particular the
+// library letters must clear the projecting canopy and its supporting rods.
+function nameSign({ width, height, look, origin, name }) {
+  switch (look.style) {
+    case 'recess': {
+      const span = Math.min(width - 1, look.span), x = look.side * (width / 2 - span / 2 - .3);
+      return { at: [x, 3.7 + Math.min(height - 3.6, 3.2) / 2, 2.56], size: [span - 1.2, origin && name.includes('(') ? 1.4 : .7], print: 'letters' };
+    }
+    case 'library':
+      return { at: [0, Math.min(height - .7, origin ? 5.7 : 4.7), .225], size: [Math.min(width - 1, 10), .95], print: 'letters' };
+    case 'portico':
+      return { at: [0, height > 12 ? 7.2 : 4.5, 4.46], size: [8.4, .56], print: 'letters' };
+    case 'house':
+      return { at: [5.1 - width / 2 - (look.cross ? .25 : 0), 1.4, 3.645], size: [look.cross ? 1.9 : 2.4, .54], print: 'board' };
+  }
+}
+
 const styles = {
   /** A community centre: a deep concrete porch on two columns over a flight of steps, its name in letters on the porch and cut into a stone. */
   portico(plan, time) {
@@ -261,8 +334,8 @@ const styles = {
     addPlanter(parts, [half - 1.4, 0, 1.0], Math.min(2.4, half - 4.6), 1);
     if (half > 7.5) parts.box([1.9, 1.2, .10], [3.2 - half, 1.45, 1.9], steel, painted).box([2.0, .07, .34], [3.2 - half, 2.09, 1.95], steel, painted);
     folk(parts, time, [[.8, rise - .15, end - .5, Math.PI, 1, 'stand', { bag: '#7a5a3a' }], [-2.0, rise, 1.6, .4, 3, 'phone'], [3.2 - half, 0, 2.6, Math.PI, 6, 'stand', { skirt: '#3a3f55' }]]);
-    return { parts, glassy, flag: pole(parts, half - .6, end + 1.4, 8.4), signs: [
-      { at: [0, top + .4, out + .26], size: [8.4, .56], print: 'letters' }, { at: [-3.95, rise + 1.5, .396], size: [.38, 1.82], print: 'plaque' }, { at: [half - 2.2, .5, end + 2.71], size: [2.2, .72], print: 'stone' },
+    return { parts, glassy, flag: pole(parts, plan.origin ? Math.max(half - .6, 5.8) : half - .6, end + 1.4, 8.4), signs: [
+      nameSign(plan), { at: [-3.95, rise + 1.5, .396], size: [.38, 1.82], print: 'plaque' }, { at: [half - 2.2, .5, end + 2.71], size: [2.2, .72], print: 'stone' },
       ...(half > 7.5 ? [{ at: [3.2 - half, 1.45, 1.955], size: [1.76, 1.07], print: 'notices' }] : []),
     ] };
   },
@@ -365,7 +438,7 @@ const styles = {
     for (const at of [0, .7, 1.4]) addBicycle(parts, [-half + 1.2 + at, 0, 2.2], ['#2c5d8a', '#b8432f', '#d8d4c8'][at * 10 % 3]);
     bench(parts, [(from + to) / 2 + .8, 0, 2.0], 0, 1.8);
     folk(parts, time, [[(from + to) / 2 + .5, .47, 2.0, 0, 2, 'sit'], [corner - .8, rise, 3.6, Math.PI + .3, 1, 'stand', { bag: '#2e4a6b' }], [corner + 1.2, 0, 5.4, 2.8, 4, 'stand', { bag: '#8a3a32' }]]);
-    return { parts, glassy, signs: [{ at: [0, Math.min(height - .7, 4.7), .225], size: [Math.min(width - 1, 10), .95], print: 'letters' }] };
+    return { parts, glassy, signs: [nameSign(plan)] };
   },
 
   /** A sports hall: ribbed metal walls with a band of high windows, a door at one end at street level under a steel canopy hung from rods, and the name large on the wall. */
@@ -401,7 +474,7 @@ const styles = {
     parts.box([span, .05, deep + 1], [x, .025, (deep + 1) / 2], '#b2ada3', { rough: .8 });
     addPlanter(parts, [x - look.side * (span / 2 + 1.2), 0, 1.1], 1.6, 2);
     folk(parts, time, [[x - look.side * .4, 0, 3.0, Math.PI - .4, 5, 'stand', { skirt: '#3b3f52' }], [x + look.side * 2.0, 0, 1.6, .6, 2, 'phone']]);
-    return { parts, glassy, signs: [{ at: [x, low + tall / 2 + .1, deep + .36], size: [span - 1.2, .7], print: 'letters' }] };
+    return { parts, glassy, signs: [nameSign(plan)] };
   },
 
   /** A small house used as a clinic or a museum: a door up a few steps from the side under a small roof, and a signboard on posts by the path. */
@@ -425,7 +498,7 @@ const styles = {
       const jar = [[0, 0], [.34, 0], [.46, .22], [.50, .5], [.42, .78], [.28, .9], [.32, .98], [.26, .98]].map(([r, y]) => new THREE.Vector2(r * size, y * size));
       parts.add(new THREE.LatheGeometry(jar, 16), [x, .02, 2.0], tone, { rough: .95 });
     }
-    return { parts, glassy, signs: [{ at: [mid - (look.cross ? .25 : 0), 1.4, 3.645], size: [wide - (look.cross ? .7 : .2), .54], print: 'board' }] };
+    return { parts, glassy, signs: [nameSign(plan)] };
   },
 
   /** A village hall, shaped by its record. A one-storey shed of sheet metal has a sliding door and no canopy. Older halls of two floors have a small tiled porch, newer ones a steel stair up the front, and halls of three floors a long slab with the name on the parapet. */
@@ -490,7 +563,8 @@ export function assembleCivicFronts(group, fronts, ground, { sheet, prints, unli
     let built;
     const body = () => built ??= styles[plan.look.style](plan, time);
     crowd(group, () => body().parts.build(), solid, matrix, { range });
-    crowd(group, () => panes(body().glassy), clear, matrix, { range, cast: false });
+    // Custom shells already have glazing. Their entrance uses just the opaque inserts.
+    if (!plan.custom) crowd(group, () => panes(body().glassy), clear, matrix, { range, cast: false });
     const quads = which => sheet.quads(body().signs.filter(({ print }) => (print === 'letters') === which).map(({ at, size, print }) => ({ at, size, run: [1, 0], box: print === 'notices' ? signs.notices : signs[print][index] })));
     crowd(group, () => quads(false), prints, matrix, { range, cast: false });
     if (plan.look.prints.includes('letters')) crowd(group, () => quads(true), cut, matrix, { range, cast: false });
@@ -519,6 +593,18 @@ const views = {
 
 export const civicSubjects = fronts => fronts.filter(({ look }) => look.style).map(plan => {
   const { name, point, toRoad, look } = plan, { small, tight, ...view } = views[look.style](plan);
+  if (plan.origin) {
+    const { floor, origin, kind } = plan, sign = nameSign(plan);
+    if (sign) {
+      const { at: [along, up, out], size: [length, tall] } = sign;
+      const high = up > 6, house = look.style === 'house', library = look.style === 'library';
+      const target = [along - (house ? 1 : 0), out, up * .55 + .35];
+      const shown = [-1, 1].flatMap(side => [-tall / 2, tall / 2].map(dy => [along + side * length / 2, out, up + dy]));
+      shown.push([library ? plan.width / 2 - 2.3 : along - (house ? 3.5 : (look.side ?? 0) * 1.2), library ? 2.42 : .4, 1.2]);
+      return { kind, name, point, origin, floor, toRoad, reach: 80, target, shown, ideal: 8, wide: 52, sun: 34,
+        zoom: house ? 1.32 : undefined, away: high || library ? [14, 16, 18] : house ? [8, 9, 11] : [10, 12, 14], up: [1.6, 1.8, 2], narrow: 1.2, frontage: true };
+    }
+  }
   // A door among close walls keeps them out of the sides of the picture.
   return { name, point, toRoad, reach: 45, sun: 34, up: small ? [1.7, 2.2, 3.2] : [1.8, 2.5, 3.6], narrow: 1.4, ...tight && { small: true }, ...view };
 });
