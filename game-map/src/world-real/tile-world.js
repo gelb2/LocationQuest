@@ -516,7 +516,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const walkers = makeWalkers(group, data, roadAt);
         tile.tick.push((seconds, camera) => walkers(seconds, camera));
         yield;
-        const cover = makeGroundCover(data, terrainAt, pocketFloors(pockets));
+        const cover = makeGroundCover(data, terrainAt, [...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])]);
         group.add(cover.mesh);
         // Grass grows only around a close camera, so only the tiles it stands near look for lawns.
         tile.tick.push((seconds, camera) => {
