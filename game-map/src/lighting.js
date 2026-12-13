@@ -59,7 +59,7 @@ export function sunLight(clock, { above = false } = {}) {
   sun.turn = Math.atan2(sun.position[2], sun.position[0]);
   const name = dayTimeOf(clock);
   // Polished surfaces mirror a sky drawn for each 2° of sun height; between those the light is mixed but the mirrored sky is kept.
-  // Shade under trees and buildings keeps the sky's light: by day the shadow takes 62% of the sun, near the horizon 75%, under the moon 50%.
-  const shadow = altitude < -6 ? .5 : altitude < mark ? .5 + .25 * smooth(-6, mark, altitude) : .75 - .13 * smooth(mark, 22, altitude);
+  // Shade under trees and buildings keeps the sky's light: by day the shadow takes 62% of the sun; a low sun throws long shadows over nearly everything, so near the horizon and under the moon 50%.
+  const shadow = altitude < mark ? .5 : .5 + .12 * smooth(mark, 22, altitude);
   return { ...profile, sun, shadow, lamps: name === 'dusk' || name === 'night', name, clock, key: `${above ? 'above' : 'eye'}:${morning ? 'am' : 'pm'}:${Math.round(altitude / 2)}` };
 }
