@@ -61,8 +61,9 @@ export function drawHongmun(parts, [item], ground, local, _spec, { envelope, fac
       parts.flat(triangles.flatMap(face => face.flatMap(i => [points[i].x, y + bottom, points[i].y])), '#8c7b70', concrete);
     }
     const storey = (top - bottom) / floors;
-    for (const edge of faces(shell.ring).filter(({ length }) => length >= 3.5)) {
-      if (look.blank) hongmunRibbon(parts, edge, y + top - storey * 2, 2, storey, look.wall);
+    // The ribbon of the raised span and the tower runs round every edge, so no wall shows between its panes.
+    for (const edge of faces(shell.ring).filter(({ length }) => length >= (look.wall === hongmunLooks[0].wall ? 3.5 : .4))) {
+      if (look.blank) continue;
       else if (look.ribbon) hongmunRibbon(parts, edge, y + bottom, floors, storey, look.wall);
       else hongmunWindows(parts, edge, y + bottom, floors, storey);
       if (bottom) panel(parts, edge, edge.length / 2, y + bottom + 1.3, edge.length, 1.1, look.wall, concrete);
@@ -80,7 +81,6 @@ function hongmunRibbon(parts, { a, tx, tz, nx, nz, length }, base, floors, store
     parts.box([length, .08, .7], at(length / 2, low + storey * .9, .35), '#e6dccf', { rough: .5, metal: .3, turn: [0, angle, 0] });
     parts.box([length, storey * .16, .12], at(length / 2, low + storey * .08, .06), wall, { ...concrete, turn: [0, angle, 0] });
   }
-  for (let along = 1.8; along < length - .5; along += 1.8) parts.box([.06, floors * storey, .1], at(along, base + floors * storey / 2, .08), '#3f5c57', { ...steel, turn: [0, angle, 0] });
 }
 
 function hongmunWindows(parts, { a, tx, tz, nx, nz, length }, base, floors, storey) {

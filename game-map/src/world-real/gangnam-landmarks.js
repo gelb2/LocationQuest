@@ -48,7 +48,9 @@ const buildings = {
   코엑스: {
     sources: ['gis_buildings/11680000280170', 'gis_buildings/11680000280210', 'osm/way/74013220'], facing: 73, surveyHeight: 39.02,
     wall: '#a9aaa4', roof: '#8d9392', glass: '#41606c', trim: '#b8bcbb', rib: '#bdbdb4', eaveColour: '#3a3f42', glassHeight: 11, eave: 12, eaveDrop: 9,
-    vault: 5, vaultColour: '#b7bbb9', gate: { at: .45, width: 22, height: 24, canopy: 6 }, draw: drawCoex,
+    vault: 5, vaultColour: '#b7bbb9', gate: { at: .45, width: 22, height: 24, canopy: 6 },
+    canopy: { facing: 338, reach: 28, low: 21, high: 29, thick: 1.1, over: 6, under: '#6a7075', columns: 4 },
+    portal: { facing: 248, at: .85, width: 32, height: 22, depth: 4 }, draw: drawCoex,
   },
   // Part tables: design/SAMSEONG-LANDMARKS.md.
   트레이드타워: {
@@ -71,7 +73,13 @@ const buildings = {
   },
   '웨스틴 서울 파르나스': {
     sources: ['gis_buildings/11680000280160'], facing: 20, surveyHeight: 105.72,
-    wall: '#d8d4c8', window: '#3a4850', storey: 3.25, bay: 4.1, crown: 7, crownWall: '#e4e1d8', roof: '#8a8f8e', draw: drawPunchedBlock,
+    wall: '#d6ccb6', window: '#3a4850', storey: 3.25, bay: 4.1, crown: 7, crownWall: '#e2dccd', roof: '#8a8f8e',
+    bow: { facing: 20, sagitta: 7 }, sign: { facing: 20, width: 26, height: 2.2, below: 3.6 }, draw: drawPunchedBlock,
+  },
+  // 미륵대불 북서쪽 숲 너머의 학교 건물 다섯 동(OSM 학생동·화동관·도서관·80주년 문화관과 같은 자리). 흰 도장 콘크리트(사진 30~32).
+  경기고등학교: {
+    sources: ['gis_buildings/11680000141360', 'gis_buildings/11680000107740', 'gis_buildings/11680000063640', 'gis_buildings/11680000176550', 'gis_buildings/11680000063780'],
+    facing: 160, wall: '#dcdad3', window: '#46515a', storey: 3.3, bay: 3.4, lobby: 1.2, roof: '#9a9c98', draw: drawPunchedBlock,
   },
   도심공항타워: {
     sources: ['gis_buildings/11680000280200', 'osm/way/74056381'], facing: 340, surveyHeight: 114.53,
@@ -291,9 +299,9 @@ function library(parts, [item, connecting], ground) {
     if (edge === front) continue;
     for (const portion of [.31, .46, .61]) ribbonWindows(parts, edge, y + h * portion, h * .105, 3.7);
   }
-  const bays = Math.max(6, Math.round(front.length / 4.6)), bay = front.length / bays;
+  const bays = Math.max(6, Math.round(front.length / 6.8)), bay = front.length / bays;
   panel(parts, front, front.length / 2, (y + attic) / 2, front.length * .98, attic - y - .6, '#4f6a78', glazing, { depth: .2 });
-  for (let floor = 1; floor < 7; floor++) panel(parts, front, front.length / 2, y + (attic - y) * floor / 7, front.length * .98, .45, '#cfcdc4', stone, { depth: .5 });
+  for (let floor = 1; floor < 7; floor++) panel(parts, front, front.length / 2, y + (attic - y) * floor / 7, front.length * .98, .22, '#8c9294', metal, { depth: .3 });
   for (let i = 0; i <= bays; i++) panel(parts, front, i * bay, (y + attic) / 2, .9, attic - y, '#dedcd3', stone, { depth: 1.6 });
   panel(parts, front, front.length / 2, y + h * .09, front.length * .98, .7, '#e0ddd0', stone, { depth: 2.2 });
 }

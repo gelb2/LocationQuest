@@ -119,6 +119,31 @@ const stripes = (step, color) => (parts, item, edges) => {
     member(parts, edge, edge.length / 2, .14, y, [edge.length + .1, step * .45, .04], color, finishes.paint);
 };
 
+/** AK플라자 홍대: a glass base, a white podium whose end carries a deep white frame round a big window over a sloping soffit,
+ *  and a glass tower above it. The lower neighbour block is a white wall without windows. */
+function drawAk(parts, shells, ground) {
+  const white = '#e3e4e1', glassTower = '#5a7a8d';
+  for (const item of shells) {
+    const y = item.baseY, h = item.heightM, edges = edgesOf(item.ring);
+    if (h < 40) {
+      facadeVolume(parts, { ring: item.ring, y, h }, ground, { floors: 8, kind: 'blank', wall: white, jointColor: '#c9cbc8', joint: 1.5, glass: '#3a4a52', roof: '#8a8e8f', parapet: { h: 1.2, color: white } }, 7);
+      continue;
+    }
+    const podium = 30;
+    facadeVolume(parts, { ring: item.ring, y, h: 6 }, ground, { floors: 1, kind: 'curtain', wall: white, glass: '#2f3d44', mullion: '#52565b', roof: white, grid: { bay: 2.4 }, parapet: { h: .3, color: white } }, 3);
+    facadeVolume(parts, { ring: item.ring, y: y + 6, h: podium - 6 }, ground, { floors: 6, kind: 'blank', wall: white, jointColor: '#cfd1ce', joint: 1.4, glass: '#3a4a52', roof: '#9a9e9e', parapet: { h: .6, color: white } }, 5);
+    facadeVolume(parts, { ring: item.ring, y: y + podium, h: h - podium }, ground, { floors: 9, kind: 'curtain', wall: white, glass: glassTower, mullion: '#cfd3d4', roof: '#8a8e8f', grid: { bay: 1.6 }, parapet: { h: 1.6, color: '#d7d8d6' } }, 9);
+    // The framed window on the end that faces the street, standing out over a sloping soffit.
+    const edge = frontEdge(edges, 317), width = Math.min(edge.length - 1, 16), mid = edge.length / 2, out = 1.8, low = y + 9, high = y + podium - 2;
+    pane(parts, edge, mid, out - .3, (low + high) / 2, width - 2.4, high - low - 2.4, '#4c6878', { ...finishes.glass, glow: .4 });
+    for (let x = -width / 2 + 2.4; x < width / 2 - 2.4; x += 1.6) member(parts, edge, mid + x, out - .25, (low + high) / 2, [.1, high - low - 2.4, .12], '#c9cdce', finishes.metal);
+    for (const [along, rise, w, hh] of [[mid, high - .6, width, 1.2], [mid, low + .6, width, 1.2], [mid - width / 2 + .6, (low + high) / 2, 1.2, high - low], [mid + width / 2 - .6, (low + high) / 2, 1.2, high - low]])
+      member(parts, edge, along, out / 2, rise, [w, hh, out], white, finishes.paint);
+    const a = onEdge(edge, mid - width / 2, .05, y + 6), b = onEdge(edge, mid + width / 2, .05, y + 6), c = onEdge(edge, mid + width / 2, out, low), d = onEdge(edge, mid - width / 2, out, low);
+    parts.flat([a, b, c, a, c, d].flat(), '#d4d6d3', finishes.paint);
+  }
+}
+
 export const hongdaeBuildings = {
   '홍익대학교 정문(홍문관)': {
     sources: ['gis_buildings/11440000248140', 'osm/way/1441620363'], facing: 315, surveyHeight: 64.75, draw: drawHongmun,
@@ -238,11 +263,10 @@ export const hongdaeBuildings = {
     extra: both(band(3.2, 6.4, '#a4302a', .35, .25, .9), canopy(3.4, 1.8, 3, '#1b1c1d', .25)),
   },
   // 높이 상위·이름 있는 건물. 근거 사진은 정본 문서의 부위 표.
+  // 사진: 흰 패널 저층부의 끝면에 굵은 흰 틀로 액자처럼 두른 큰 유리창, 그 아래 기울어진 면, 위로 올라가는 유리 탑. 옆 동은 창이 없는 흰 벽.
   'AK플라자 홍대': {
-    sources: ['gis_buildings/11440000676010', 'gis_buildings/11440000676000'], facing: 317, draw,
-    table: { facing: 317, floors: 13, kind: 'ribbon', wall: '#d7d8d6', glass: '#4c6878', roof: '#8a8e8f', finish: 'metal',
-      grid: { bay: 3, sill: 1.5 }, ground: { h: 6, glass: '#2f3d44', frame: '#52565b' }, parapet: { h: 1.6, color: '#c9cac8' } },
-    extra: both(band(11, 7.5, '#101214', .55, .5, .5), (parts, item, edges, table) => { const edge = front(edges, table); pane(parts, edge, edge.length / 2, .52, item.baseY + 11, edge.length * .48, 6.4, '#d9e8f5', { ...finishes.glass, glow: .9 }); }),
+    sources: ['gis_buildings/11440000676010', 'gis_buildings/11440000676000'], facing: 317, draw: drawAk,
+    table: { facing: 317, floors: 13 },
   },
   '롯데호텔 L7 홍대': {
     sources: ['gis_buildings/11440000490260'], facing: 317, draw,
