@@ -8,10 +8,10 @@ import { withHalls } from './mapped/halls.js';
 import { regions } from './mapped/regions.js';
 import { shotsIn } from './mapped/shots.js';
 import { stopSites } from './mapped/stop-sites.js';
-import { nearShot } from './world-real/director.js';
+import { arrivalSubjects, nearShot } from './world-real/director.js';
 import { Parts } from './world-real/parts.js';
 import { stopSubjects } from './world-real/bus-stops.js';
-import { civicPlans } from './world-real/civic.js';
+import { civicPlans, civicSubjects } from './world-real/civic.js';
 import { hanokPlans } from './world-real/hanok.js';
 import { pocketPlans } from './world-real/pocket-parks.js';
 import { groundsPlans } from './world-real/grounds.js';
@@ -112,4 +112,38 @@ test('the shot of a stop stands close to it, on the road side and clear of posts
     const [ax, az] = [target[0] - eye[0], target[2] - eye[2]];
     assert.ok(Math.abs((2 - eye[0]) * az - (6 - eye[2]) * ax) / Math.hypot(ax, az) > .4);
   }
+});
+
+test('a park and a library sharing a pin keep their own entrances', () => {
+  const park = { name: '우산각', kind: '공원', point: [6, 0], origin: [0, 0], reach: 12 };
+  const library = { name: '서울특별시교육청 동대문도서관', kind: '도서관', point: [43, 0], origin: [0, 0], reach: 12 };
+  for (const subject of [park, library]) {
+    assert.deepEqual(arrivalSubjects([park, library], [0, 0], [park, library], { title: subject.name }), [subject]);
+    assert.deepEqual(arrivalSubjects([park, library], [0, 0], [park, library], { title: 'x', kind: subject.kind }), [subject]);
+  }
+});
+
+test('a recessed entrance frames the entire sign on a short wall and a long wall', () => {
+  for (const width of [5.3, 17]) {
+    const plan = { width, height: 10, kind: '공연장', name: '극장', point: [0, 0], origin: [0, 0], floor: 0,
+      toRoad: [0, 1], look: { style: 'recess', span: 9, side: 1 } };
+    const [subject] = civicSubjects([plan]);
+    const stage = { ground: () => 0, posts: [], leafAt: () => -Infinity, topAt: () => -Infinity };
+    const { eye, target } = nearShot(stage, subject);
+    const distance = Math.hypot(eye[0] - target[0], eye[2] - target[2]);
+    assert.ok(distance >= 8 && distance <= 22);
+    assert.equal(subject.shown.filter(([, out, up]) => out === 2.56 && up > 4).length, 4);
+    for (const [along, out, up] of subject.shown) {
+      const pitch = Math.atan2(up - eye[1], Math.hypot(along - eye[0], out - eye[2]));
+      assert.ok(Math.abs(pitch - Math.atan2(target[1] - eye[1], distance)) < .35);
+    }
+  }
+});
+
+test('the stop number breaks a tie between two stops of the same name', () => {
+  const stops = ['04101', '04102'].map((number, index) => ({ number, name: '상왕십리역', point: [index, 0], toRoad: [0, 1] }));
+  const subjects = stopSubjects(stops, true);
+  const [match] = arrivalSubjects(subjects, [0, 0], [stops[1]], { title: '상왕십리역 정류장', kind: '버스정류장' });
+  assert.equal(match.number, '04102');
+  assert.deepEqual(match.target, [0, -.88, 2.42]);
 });

@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- |
 | R04 | [N Seoul Tower from far](https://commons.wikimedia.org/wiki/File:N_Seoul_Tower_from_far.jpg), Devianagloria | 2023-09-11 | CC BY-SA 4.0 | 탑 전체 옆모습. 부위 길이 비율을 이 사진의 화소로 쟀다 |
 | R03 | [N Seoul Tower (13952097192)](https://commons.wikimedia.org/wiki/File:N_Seoul_Tower_(13952097192).jpg), Eugene Lim | 2014-04-16 | CC BY 2.0 | 팔각정 단청·기둥·기단, 탑의 노을 조명 |
-| R05 | [Namsan Tower, Seoul - Namsan2299](https://commons.wikimedia.org/wiki/File:Namsan_Tower,_Seoul_-_Namsan2299.jpg), lumoplank | 2024 이전 | CC0 | 팔각정 앞면, 밤의 탑 조명 |
+| R05 | [Namsan Tower, Seoul - Namsan2299](https://commons.wikimedia.org/wiki/File:Namsan_Tower,_Seoul_-_Namsan2299.jpg), lumoplank | 2024 이전 | CC0 | 팔각정 앞면의 겹처마·공포·단청, 밤의 탑 조명 |
 | R12 | [Korea Namsan NTower 01](https://commons.wikimedia.org/wiki/File:Korea_Namsan_NTower_01_(13238640775).jpg), 대한민국 정부 | 2014-03-17 | CC BY-SA 2.0 | 탑신 아래쪽의 격자 고리 두 겹(2025년에 걷어 냄), 자물쇠 더미 |
 | R13·R21 | [NTower 03](https://commons.wikimedia.org/wiki/File:Korea_Namsan_NTower_03_(13238966904).jpg), [20140722 05](https://commons.wikimedia.org/wiki/File:Korea_N_Seoul_Tower_20140722_05_(14743588703).jpg) | 2014 | CC BY-SA 2.0 | 나무 데크 위 자물쇠 난간 |
 | R14 | [Locks atop Namsan](https://commons.wikimedia.org/wiki/File:Locks_atop_Namsan_-_Seoul,_Korea.jpg), Daderot | 2008-06 | 퍼블릭 도메인 | 난간 구조: 나무 널 판벽 위 쇠 격자, 윗난간 |
@@ -19,7 +19,13 @@
 | R02 | [Korea Namsan NTower 08](https://commons.wikimedia.org/wiki/File:Korea_Namsan_NTower_08_(13238639995).jpg) | 2014-03-17 | CC BY-SA 2.0 | 봉수대 벽돌 줄눈, 위쪽 네모 구멍 |
 | R18 | [Wongwt N 首爾塔 (16940990568)](https://commons.wikimedia.org/wiki/File:Wongwt_N_%E9%A6%96%E7%88%BE%E5%A1%94_(16940990568).jpg), Wei-Te Wong | 2015-04-03 | CC BY-SA 2.0 | 받침 건물 매표소: 짙은 회색 판, 연두 띠, 흰 입체 글자, 나무 계단 |
 | R23 | [Seoul Tower Plaza bike parking](https://commons.wikimedia.org/wiki/File:Seoul_Tower_Plaza_bike_parking.png), Starfishprimo | 2026-04-24 | CC BY 4.0 | 받침 건물 1층: 은색 금속 원통 벽, 검은 기둥, 회색 바닥 |
-| R10 | [Cable car up the Seoul Tower](https://commons.wikimedia.org/wiki/File:Cable_car_up_the_Seoul_Tower_(33580430468).jpg), Scott Edmunds | 2017-11-03 | CC BY 2.0 | 은회색 객차, 지주 철탑 |
+| R10 | [Cable car up the Seoul Tower](https://commons.wikimedia.org/wiki/File:Cable_car_up_the_Seoul_Tower_(33580430468).jpg), Scott Edmunds | 2017-11-03 | CC BY 2.0 | 원경의 객차와 지주 철탑 |
+| c02 | [Korea-Seoul-Namsan Cable Car-02.jpg](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Namsan_Cable_Car-02.jpg), UNC - CFC - USFK from Seoul, Republic of Korea | 1998-10-01 | CC BY 2.0 | 상부에서 내려다본 선로와 객차 진입 방향 |
+| c04 | [NAM SAN CABLE CAR - panoramio.jpg](https://commons.wikimedia.org/wiki/File:NAM_SAN_CABLE_CAR_-_panoramio.jpg), yamarhythm | 2003-10-20 | CC BY 3.0 | 하부 승강장 베이지 판석·녹색 처마·유리문·세로 간판 |
+| c05 | [Nam san cable car - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Nam_san_cable_car_-_panoramio.jpg), yamarhythm | 2003-10-20 | CC BY 3.0 | 지주의 가위 격자와 가로보 |
+| c06 | [Namsan cable car in Seoul Korea.png](https://commons.wikimedia.org/wiki/File:Namsan_cable_car_in_Seoul_Korea.png), Tim Adams | 2014-03-03 | CC BY 3.0 | 객차 지붕의 굽은 팔과 바퀴틀 |
+| c07 | [Seoul - Namsan Cable Car.jpg](https://commons.wikimedia.org/wiki/File:Seoul_-_Namsan_Cable_Car.jpg), Jean & Nathalie | 2014-05-03 | CC BY 2.0 | 객차의 큰 유리와 짙은 회색 틀 |
+| 상부 승차동 | 위키미디어 공용·서울시 자료에서 외관 사진을 찾지 못했다 | — | — | 같은 운영사의 하부 승강장(c04) 외장을 상부에 적용한 표현값 |
 
 수치 근거: 높이 236.7m, 해발 479.7m([세계일보 2026-11-27](https://www.segye.com/newsView/20261127509082)), 전망대 135.6m([CTBUH Skyscraper Center](https://www.skyscrapercenter.com/building/id/9617)), 전망·식당 층 T4·T5(실내 전망), T6(옥외, 2005년부터 닫음), T7(회전 식당)([위키백과](https://en.wikipedia.org/wiki/N_Seoul_Tower)). 준공 50주년(2025)에 낡은 중간 탑신 구조물을 걷어 내 탑신이 일자형이 됐다(세계일보 같은 기사). 케이블카는 길이 605m, 고도차 138m, 48인승 두 대의 교행식이다([위키백과](https://ko.wikipedia.org/wiki/남산_케이블카)). 자리는 OpenStreetMap 관계 16474080(받침 건물), 길 378371654(봉수대), 길 1555991263(팔각정), 길 61855801(케이블카), GIS건물통합정보 11140000194840(케이블카 상부 승차동, 13.4m)이다.
 
@@ -60,15 +66,25 @@ OSM 외곽(72×76m, 3,385㎡)에 놓는다. 위키백과 층 구성은 L/B1~5F�
 | 3층 | 외곽 76%, 4.2 | `#3a3d40` | 띠창 | R18 |
 | 옥상 테라스 | 3층 둘레 4m 폭 | 데크 `#8a6848` | 나무 널 0.14m | R11·R13 |
 | 탑신 둘레 원통 | 반지름 9m, 높이 12.6 | `#b9bcbe` 은색 | 금속성 .8 거칠기 .3, 세로 줄눈 | R23 |
-| 이름 글자 | 높이 1.6, 연두 N과 흰 SEOULTOWER | `#8bd13a`, `#f4f4f2` | 입체 글자 | R18 |
+| 1~3층 창 | 폭 1.5, 창살 0.085 | 유리 `#4d5c63`, 창살 `#26282a` | 거칠기 .12, 금속성 .15. 유리색 발광 0·.04·.08·.12에 노을 .45, 밤 1을 곱한다. 절반 이상은 끈다 | 표현값 |
+| 매표소와 처마 | 폭 14, 깊이 2, 처마 깊이 2.9, 높이 0.92, 윗면 4.6 | 판 `#3a3d40`, 틀 `#26282a` | 금속판, 밑에서 위로 음영 .42~1 | R18, 치수는 표현값 |
+| 처마 간판 | TICKET 높이 0.64, 좌우 띠 두께 0.08, 양 끝 기둥 폭 0.48 | 글자 `#f4f4f2`, 띠 `#8bd13a` | 흰 입체 글자(획 0.1), 양옆 가로 띠와 기둥 사선 띠 | R18, 치수는 표현값 |
+| 창구와 문 | 창구 4칸 간격 2.1, 유리 높이 0.86, 위 메뉴판 높이 0.58, 오른쪽 문 폭 1.4 | 1층 유리와 검은 틀, 밝은 칸 `#f4f4f2` | 유리 반사색 `#b9bcbe`·`#5f6f78`, 금속판 반사색 `#6a7980`, 금속 창대, 왼쪽 흰 안내판 2장(폭 1.06, 높이 2.1) | R18, 칸 수와 배치는 사용자 지정, 치수는 표현값 |
+| 매표소 앞 데크 | 18×6, 높이 0.72, 널 0.14, 계단 3단(단높이 0.2, 디딤폭 0.46) | `#8a6848`, 틈 `#7a5a3c` | 목재 음영 .46, 판마다 밝기 ±6% | R18, 폭·깊이·널·단 수는 사용자 지정, 나머지는 표현값 |
+| 대기 줄 | 기둥 6개, 높이 1, 발 지름 0.36 | 은색 `#d9dbdb`, 줄 `#26282a` | 금속성 .7, 거칠기 .3 | R18, 수량은 사용자 지정, 치수는 표현값 |
+| 매표소 앞 광장 | 폭 24, 깊이 12, 판석 0.6각 | `#a7a39b` ±6%, 줄눈 `#8a867f` | 정상 포장과 같은 판석, 거칠기 .9, 면 음영 .29, 줄눈 .21 | 표현값 |
+| 이름 글자 | 높이 1.6의 연두 N을 0.8 올리고 흰 SEOULTOWER는 높이 1.12 | `#8bd13a`, `#f4f4f2` | 입체 글자 | R18, 치수는 표현값 |
 
 ## 정상 시설
 
 | 시설 | 치수 | 색 | 재질 | 근거 |
 | --- | --- | --- | --- | --- |
-| 팔각정 기단 | 맞모 지름 13.0, 높이 0.9, 계단 4단 | `#bdb6a8` 화강석 | 기단과 계단의 꼭짓점 음영 .14~.32 | R03·R05 |
+| 정상 시설 예산 | 팔각정과 주변 시설·봉수대·케이블카 합계 삼각형 110,000개 이하 | — | 불투명 partsMaterial 공유 | 사용자 지정 |
+| 팔각정 기단 | 맞모 지름 13.0, 높이 0.9, 장대석 0.9×0.3, 모서리는 잘라 맞춤 | 화강석 `#bdb6a8` ±6%, 줄눈 `#7d776b` | 모서리를 깎고 음영 .14~.32, 줄눈 .14 | R03·R05, 돌 크기는 사용자 지정 |
+| 계단 | 앞뒤 4단, 폭 4.5, 높이 0.225, 디딤폭 0.4, 양옆 소맷돌 폭 0.3 | 기단과 같음 | 한 단에 장대석 5개, 경사에 드러난 첫 단 아래도 같은 돌 | 표현값 |
 | 팔각정 기둥 | 바깥 8개(원지름 10.4), 안쪽 4개(원지름 4.2, 표현값), 높이 3.6, 지름 0.36 | `#a83a2c` 주칠 | 거칠기 .6 | R03 |
-| 팔각정 공포·서까래 | 기둥 위 1.3, 처마 내밈 1.9 | 녹 `#2f8a72`, 청 `#2b5f8e`, 적 `#b0372a` | 단청 띠 세 줄 | R03 |
+| 팔각정 공포 | 기둥 위 1.3 이내, 바깥 기둥마다 1조와 사이 2조, 첨차와 살미 각 3단 | 녹 `#2f8a72`, 청 `#2b5f8e`, 적 `#b0372a`, 황 `#d9b24a`, 백 `#f4f4f2` | 녹색 바탕에 네 색 띠와 머리초, 보 아래와 기둥 옆에 약 0.2 간격의 연속무늬, 거칠기 .6 | R03·R05, 수량은 사용자 지정 |
+| 서까래·부연 | 처마 내밈 1.9, 면마다 18쌍, 간격 약 0.3, 서까래 지름 0.2, 부연 0.16각 | 공포와 같은 단청 | 녹색 테 안에 흰 원, 위에 네모 부연, 우물반자 녹·적 격자 0.6 간격 | R03·R05, 세부 치수와 반자는 표현값 |
 | 팔각정 지붕 | 처마 끝 높이 5.2, 용마루 8.6, 귀 솟음 0.6 | `#4a4e51` 기와, 골 `#3a3d40` | 기와골 0.3 간격 | R03 |
 | 절병통 | 높이 1.0 | `#3a3d40` | | R03 |
 | 봉수대 축대 | 17.0×6.9 (OSM), 높이 1.4 | `#76716a` 막돌 | 막돌 쌓기 | R16 |
@@ -77,8 +93,10 @@ OSM 외곽(72×76m, 3,385㎡)에 놓는다. 위키백과 층 구성은 L/B1~5F�
 | 봉수대 뒤 담 | 축대 위 높이 1.4, 막돌 폭 0.5~0.8 | `#76716a` 막돌 | 불규칙하게 깎은 돌 세 줄 | R16 |
 | 봉수대 앞 난간 | 높이 1.5, 판 폭 2.2, 두께 0.18, 돌기둥 0.3각 | `#d6d2c6` 흰 돌 | 아래 세로 창살, 위 원·아치 투각, 덩굴 돋을새김과 기둥 머리 장식 | R16 |
 | 난간 세부 | 판 7장, 판마다 원·아치 4쌍, 이름석 3.3×1.25×0.64 | 이름석 `#bdb6a8`, 글자 `#1c1c1c` | 왼쪽 앞 | 표현값 |
-| 케이블카 상부 승차동 | GIS 외곽 18.7×22.7, 13.4 | `#d9d8d2` 벽, `#2f3436` 지붕 | 내리막 쪽 객차 입구, 유리 | GIS, 표현값 |
-| 객차 | 4.2×2.4×2.6 | `#c9ccce` | 금속성 .6 | R10 |
+| 케이블카 상부 승차동 | GIS 외곽 18.7×22.7, 높이 13.4, 판석 약 1.2×0.6 | 벽 `#c4b59c`, 줄눈 `#7d776b`, 지붕 띠 `#237354`, 간판 `#2b5f8e` | 베이지 석재 판 벽, 세로 간판 옆 유리 출입구 폭 5.8, 진입 발판 깊이 1.6, 흰 가로 띠 | GIS 외곽과 높이, 외장은 c04를 따른 표현값 |
+| 승차동 진입 계단 | 산쪽으로 꺾이는 계단 7단, 폭 1.4, 높이 0.18, 디딤폭 0.32, 난간 높이 1 | 화강석 `#bdb6a8`, 강재 `#8c9094` | 깎은 돌과 금속 손잡이 | 경사면과 출입구 사이 높이 차를 잇는 표현값 |
+| 내리막 쪽 | 두 선로 중심 간격 4.7, 도르래 지름 3, 중심 높이 9.34, 선로 원점에서 내리막 쪽 6 | 강재 `#8c9094`·`#c9ccce`, 홈 `#2f3436` | 객차 개구부와 도르래, 가위 격자 지주 | c02·c05, 배치와 치수는 표현값 |
+| 객차 | 4.2×2.4×2.6, 네 면에 각 3칸, 유리 높이 2 | 틀·매달이 팔·바퀴틀 `#4a5054`, 테 `#c9ccce`, 유리 `#4d5c63` | 금속성 .6 거칠기 .3, 유리 금속성 .4 거칠기 .18, 반사색 `#6a7980`·`#b9bcbe` | c06·c07, 치수와 창 구획은 사용자 지정 |
 | 자물쇠 난간 | 높이 1.25, 나무 판벽 0.55 + 쇠 격자 0.7 | 판 `#7a5a3c`, 격자 `#8c9094`, 자물쇠 8색 | 자물쇠 한 칸 0.07 | R14·R21 |
 | 자물쇠 나무 | 원뿔 지름 1.4, 높이 3.0 | 자물쇠 8색 | | R11 |
 | 성곽길 | 높이 2.6, 두께 1.8, 여장 0.9 | `#a19a8c` 화강석 ±6%, 줄눈 `#7d776b` | 면석 0.6×0.4, 면석 음영 .34, 줄눈 음영 .30 | 한양도성 |

@@ -194,8 +194,20 @@ export function drawGlassBlock(parts, shells, ground, local, spec, tools) {
 }
 
 /** A stone tower with punched windows: lobby glass, rooms or offices above and a plain crown. */
+/** The outline with the longest edge facing `facing` bowed outwards by `sagitta` metres: a hotel's curved front (웨스틴, photographs 07·08). */
+function bowed(ring, { facing, sagitta }, faces, frontOf) {
+  const edge = frontOf(faces(ring), facing), i = ring.findIndex(([x, z]) => x === edge.a[0] && z === edge.a[1]);
+  if (i < 0) return ring;
+  const arc = Array.from({ length: 11 }, (_, k) => {
+    const t = (k + 1) / 12, bulge = sagitta * Math.sin(Math.PI * t);
+    return [edge.a[0] + edge.tx * edge.length * t + edge.nx * bulge, edge.a[1] + edge.tz * edge.length * t + edge.nz * bulge];
+  });
+  return [...ring.slice(0, i + 1), ...arc, ...ring.slice(i + 1)];
+}
+
 export function drawPunchedBlock(parts, shells, ground, local, spec, tools) {
-  for (const item of shells) {
+  for (const original of shells) {
+    const item = spec.bow ? { ...original, ring: bowed(original.ring, spec.bow, tools.faces, tools.frontOf) } : original;
     const start = parts.position.length / 3, y0 = item.baseY, top = y0 + item.heightM, lobby = spec.lobby ?? 7;
     tools.envelope(parts, item, tools.foundation(item, ground), flat(top), spec.wall, spec.roof);
     punchedWall(parts, item.ring, y0 + lobby, top - (spec.crown ?? 0), { ...spec, faces: tools.faces });
@@ -204,6 +216,12 @@ export function drawPunchedBlock(parts, shells, ground, local, spec, tools) {
       parts.box([length, lobby, .3], [ax + tx * length / 2 + nx * .2, y0 + lobby / 2, az + tz * length / 2 + nz * .2], '#2a3236', { turn, ...darkGlass });
       if (spec.crown) parts.box([length, spec.crown, .16], [ax + tx * length / 2 + nx * .1, top - spec.crown / 2, az + tz * length / 2 + nz * .1], spec.crownWall ?? spec.wall, { turn, ...stone });
     });
+    // The name on the crown of the front (웨스틴: photograph 08 shows the hotel's name lit across the top of its curved face).
+    if (spec.sign) {
+      const front = tools.frontOf(tools.faces(item.ring), spec.sign.facing), { a: [ax, az], tx, tz, nx, nz, length } = front, turn = [0, Math.atan2(-tz, tx), 0];
+      const [x, z] = [ax + tx * length / 2 + nx * .3, az + tz * length / 2 + nz * .3];
+      parts.box([Math.min(length * .8, spec.sign.width), spec.sign.height, .25], [x, top - spec.sign.below, z], '#f3efe4', { turn, rough: .4, glow: 1.2 });
+    }
     groundShade(parts, start, y0);
   }
 }

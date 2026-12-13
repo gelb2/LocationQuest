@@ -41,6 +41,10 @@ export function drawCoex(parts, shells, ground, local, spec, tools) {
     // A shallow vault over the larger hall, running along its long axis.
     if (item.heightM > 35) vault(parts, item, top, spec);
   }
+  // The north entrance on Bongeunsa-ro (photograph 08): a thin dark roof plate cantilevered far out over the glazed hall,
+  // rising towards its tip on slender columns, and the tall glass portal on the Asem-ro side.
+  canopy(parts, frontOf(faces(shells[0].ring), spec.canopy.facing), shells[0].baseY, spec.canopy);
+  portal(parts, frontOf(faces(shells[0].ring), spec.portal.facing), shells[0].baseY, spec.portal);
   // The street gate on Yeongdong-daero: a tall glass hall between the blocks under a canopy with the name.
   const main = shells[0], front = frontOf(faces(main.ring), spec.facing), y = main.baseY, mid = front.length * spec.gate.at;
   strip(parts, front, mid, 1.2, y + spec.gate.height / 2, [spec.gate.width, spec.gate.height, 2.4], spec.glass, glass);
@@ -53,6 +57,29 @@ export function drawCoex(parts, shells, ground, local, spec, tools) {
   for (const h of [3, 6.5, 10]) parts.add(new THREE.TorusGeometry(1 - h * .055, .05, 6, 20).rotateX(Math.PI / 2), [cx, base + h, cz], '#2f6e4c', metal);
   parts.add(new THREE.TorusGeometry(2.2, .35, 8, 24).rotateX(Math.PI / 2), [cx, base + .4, cz], '#2f6e4c', { rough: .6 });
   groundShade(parts, start, main.baseY);
+}
+
+function canopy(parts, edge, y, { reach, low, high, thick, over, under, columns }) {
+  const { a: [ax, az], tx, tz, nx, nz, length } = edge, at = (along, out, h) => [ax + tx * along + nx * out, y + h, az + tz * along + nz * out];
+  const from = -over, to = length + over;
+  // Top and underside of the plate as two skins, the edge band between them.
+  const rows = [0, .5, 1].map(t => [from, to].map(along => at(along, reach * t, low + (high - low) * t ** 1.4)));
+  parts.skin(rows.map(row => row.map(([x, h, z]) => [x, h + thick, z])), over ? '#2b2f33' : '#2b2f33', { rough: .4, metal: .5 });
+  parts.skin(rows.map(row => row.toReversed()), under, { rough: .6, metal: .3, glow: .2 });
+  const tip = rows[2];
+  parts.flat([tip[0], tip[1], [tip[1][0], tip[1][1] + thick, tip[1][2]], tip[0], [tip[1][0], tip[1][1] + thick, tip[1][2]], [tip[0][0], tip[0][1] + thick, tip[0][2]]].flat(), '#3a3f43', { rough: .4, metal: .5 });
+  for (let n = 0; n <= columns; n++) {
+    const along = from + (to - from) * n / columns, [x, h, z] = at(along, reach * .78, low + (high - low) * .78 ** 1.4);
+    parts.bar([x, y, z], [x, h, z], .32, '#c9cccb', { sides: 12, rough: .35, metal: .6 });
+  }
+}
+
+function portal(parts, edge, y, { at: share, width, height, depth }) {
+  const mid = edge.length * share;
+  strip(parts, edge, mid, depth / 2, y + height / 2, [width, height, depth], '#2f4650', glass);
+  for (let n = -4; n <= 4; n++) strip(parts, edge, mid + n * width / 8, depth + .05, y + height / 2, [.25, height, .3], '#c3c7c6', metal);
+  for (let h = y + 4.5; h < y + height; h += 4.5) strip(parts, edge, mid, depth + .05, h, [width, .3, .3], '#c3c7c6', metal);
+  strip(parts, edge, mid, depth / 2, y + height + .6, [width + 2, 1.2, depth + 2], '#3a3f43', metal);
 }
 
 function vault(parts, item, top, spec) {
