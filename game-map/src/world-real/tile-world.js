@@ -53,6 +53,8 @@ import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
 import { crownIndex, makeTrees, treeKit, treeRows } from './vegetation.js';
+import { dropRelief, lampsAt, reliefLamps, reliefSteps, reliefSun, shadeRows, useRelief } from './relief.js';
+import { markMoving } from './static-cache.js';
 import { mappedWaterSteps, sharedMirror } from './water.js';
 import { waterCells } from './water-cells.js';
 import { isWide, wideLevels } from '../mapped/water-level.js';
@@ -162,7 +164,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => lighting.dispose());
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   blank.needsUpdate = true;
-  const film = makeFilm(renderer, { sun: lighting.sun, detail: mats.detail, river: blank, riverArea: new THREE.Vector4(0, 0, 1, 1) });
+  // Its water, cars and people are marked as moving, so from above the still part is kept.
+  const film = makeFilm(renderer, { sun: lighting.sun, detail: mats.detail, river: blank, riverArea: new THREE.Vector4(0, 0, 1, 1), keep: true });
   lifetime.defer(film.dispose);
   lifetime.defer(() => blank.dispose());
   // The river mirrors what stands around it, as in a region. One mirror serves every tile.
@@ -311,6 +314,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const levels = wideLevels(data);
     slot.waterY.value = Math.min(data.elevation.waterY, ...data.surface.water.filter(isWide).flatMap(item => [item.point, ...item.ring].map(([x, z]) => levels(item)(x, z) - .6)));
     slot.shift.value.set(...data.manifest.anchor);
+    const relief = yield* reliefSteps(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps });
+    useRelief(slot.near, relief);
+    tile.lifetime.push(() => dropRelief(slot.near, relief));
     const hospital = hospitalPlan(data.structures.buildings);
     const gaTower = gaTowerPlan(data.structures.buildings), namsanTower = namsanTowerPlan(data, index.grid);
     if (namsanTower) tile.subjects.push(namsanTowerSubject(namsanTower, terrainAt));
@@ -435,7 +441,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           const [ox, oz] = tile.offset, y = data.elevation.waterY;
           tile.waterBoxes = waterCells(data.surface.water.filter(item => item.role !== 'stream')).map(([x0, z0, x1, z1]) => new THREE.Box3(new THREE.Vector3(ox + x0, y - 12, oz + z0), new THREE.Vector3(ox + x1, y + 12, oz + z1)));
         }
-        group.add(...water.meshes);
+        group.add(...water.meshes.map(markMoving));
         water.light(profile);
         tile.light.push(() => water.light(profile));
         tile.tick.push((seconds, camera) => water.tick(seconds, camera.zoom));
@@ -447,7 +453,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield;
         assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => inside(x, z) && terrainAt(x, z) - plain(x, z) < .3 && !atBridge([x, z])), terrainAt);
         const shore = makeShoreHighlights(data);
-        group.add(shore.mesh);
+        group.add(markMoving(shore.mesh));
         tile.light.push(() => shore.light(lampsOn));
         tile.tick.push(seconds => shore.tick(seconds));
       },
@@ -458,6 +464,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const inPlaza = namsanTower?.item ? (within => row => within(row.x, row.z))(areaIndex([namsanTower.item])) : () => false;
         const rows = treeRows(data.vegetation.trees, woods, terrainAt).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
         for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
+        shadeRows(rows, relief);
         yield;
         // The worker's list of woods is planted now; only the rows stay.
         woods = [];
@@ -496,7 +503,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       group => fixtureSteps(group, data, roadAt, taken),
       group => roadTexts(group, data, roadAt),
       function* (group) {
-        const traffic = yield* trafficSteps(group, data, tile.travelAt);
+        const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt);
         traffic.light(lampsOn);
         tile.light.push(() => traffic.light(lampsOn));
         // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.
@@ -507,6 +514,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         watchSight(tile, (eye, target) => traffic.keepClear(eye, target));
       },
       function* (group) {
+        markMoving(group);
         const shines = makeObjectReflections(data, renderer.getPixelRatio(), replaced);
         group.add(shines.mesh);
         tile.light.push(() => shines.light(profile));
@@ -515,7 +523,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const walkers = makeWalkers(group, data, roadAt);
         tile.tick.push((seconds, camera) => walkers(seconds, camera));
         yield;
-        const cover = makeGroundCover(data, terrainAt, pocketFloors(pockets));
+        const cover = makeGroundCover(data, terrainAt, [...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])]);
         group.add(cover.mesh);
         // Grass grows only around a close camera, so only the tiles it stands near look for lawns.
         tile.tick.push((seconds, camera) => {
@@ -857,6 +865,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     lampsOn = profile.lamps;
     lighting.apply(next, profile, mats, { light() {} }, sky);
     film.light(profile, floor, tileAt(cameraTarget.x, cameraTarget.z)?.data.elevation.waterY ?? 0);
+    reliefSun.value.set(profile.sun.position[0], profile.sun.position[2]).normalize();
+    reliefLamps.value = lampsAt(next);
     each(tile => tile.light.forEach(set => set()));
   }
 

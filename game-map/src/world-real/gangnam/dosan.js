@@ -7,16 +7,17 @@ import { bench } from '../pocket-parks.js';
 import { addPlanter } from '../scenery.js';
 
 const stone = { rough: .89 }, granite = '#d2cdc3', die = '#c9c4b9', paving = '#bdb8ae';
-const cast = '#8a8672', patina = { rough: .45, metal: .3 }, hair = '#6a675a';
+const cast = '#9d9883', patina = { rough: .4, metal: .18 }, hair = '#77735f';
 const curve = points => new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)));
 
-/** 입상: 좌대 너비 2.2m·높이 1.8m 위에 너비 1.3m·높이 4m의 본상. 양복 차림에 두 손을 등 뒤로 모은다. 앞은 +z. */
+/** 입상: 좌대 너비 3.0m·높이 1.6m(사진 비례) 위에 너비 1.3m·높이 4m의 본상. 양복 차림에 두 손을 등 뒤로 모은다. 앞은 +z. */
 export function dosanStatue(parts) {
   // 사진의 둘레는 돌 포장 원형 광장(반지름 약 10m)이고, 앞쪽에 길게 낮은 단이 있다.
   parts.add(new THREE.CylinderGeometry(10, 10, .06, 48), [0, .02, 0], paving, stone);
-  for (let at = 0; at < 48; at++) {
-    const angle = at / 48 * Math.PI * 2;
-    parts.add(chiseled(1.25, .14, .35, 40 + at, { rough: .3 }).rotateY(-angle), [Math.sin(angle) * 10, .07, Math.cos(angle) * 10], granite, stone);
+  // 경계석: 원을 따라 이어지는 짧은 돌(둘레 방향으로 놓음).
+  for (let at = 0; at < 96; at++) {
+    const angle = at / 96 * Math.PI * 2;
+    parts.add(chiseled(.66, .14, .3, 40 + at, { rough: .3 }).rotateY(angle), [Math.sin(angle) * 10, .07, Math.cos(angle) * 10], granite, stone);
   }
   parts.add(chiseled(7.6, .16, .7, 31, { rough: .3 }), [0, .08, 4.2], granite, stone);
   // 광장 가장자리의 벤치와 화단: 앞 단을 비우고 둘레에 번갈아 둔다.
@@ -27,9 +28,10 @@ export function dosanStatue(parts) {
     else addPlanter(parts, [x, .06, z], 2.0, at % 3);
   }
   // 좌대: 낮은 받침 위의 밝은 화강암 한 덩어리.
-  parts.add(chiseled(2.36, .12, 2.0, 11, { rough: .4 }), [0, .06, 0], granite, stone);
-  parts.add(chiseled(2.2, 1.68, 1.85, 12, { rough: .35 }), [0, .96, 0], die, stone);
-  const b = 1.8, wide = 1.22;
+  // 사진 비례: 좌대 폭은 상 높이의 0.75(3.0m), 높이는 0.4(1.6m).
+  parts.add(chiseled(3.2, .12, 2.7, 11, { rough: .4 }), [0, .06, 0], granite, stone);
+  parts.add(chiseled(3.0, 1.48, 2.5, 12, { rough: .35 }), [0, .86, 0], die, stone);
+  const b = 1.6, wide = 1.22;
   for (const side of [-1, 1]) {
     // 바지 다리와 구두: 발끝이 조금 벌어진다.
     parts.add(bakeVerticalAO(lofted(curve([[side * .25, b + .12, .02], [side * .24, b + .8, 0], [side * .22, b + 1.5, -.02]]), u => .17 + u * .06, 10, 10), .6, 1), undefined, cast, patina);
@@ -61,4 +63,10 @@ export function dosanGrave(parts) {
   parts.add(chiseled(2.4, .28, 1.08, 21), [0, .14, 2.45], '#b2aca0', stone);
   parts.add(chiseled(.82, .22, .57, 22), [-2.85, .11, .95], '#aaa497', stone);
   parts.add(chiseled(.46, 1.35, .24, 23, { rough: .4 }), [-2.85, .89, .95], '#a3a095', stone);
+}
+
+/** The paved plaza around the statue as a floor ring, so lawn grass does not grow through it. `plan` is the statue's Seoul plan. */
+export function dosanPlaza({ point: [x, z] }) {
+  const ring = Array.from({ length: 33 }, (_, at) => [x + Math.sin(at / 32 * Math.PI * 2) * 10.3, z + Math.cos(at / 32 * Math.PI * 2) * 10.3]);
+  return { ring, holes: [] };
 }

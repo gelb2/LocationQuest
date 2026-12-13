@@ -9,6 +9,7 @@ import { assembleBongeunsa, bongeunsaKind, bongeunsaPlan, bongeunsaShells, jinye
 import { hanokFrame, hanokRoof } from './hanok.js';
 import { assembleDdp, ddpPlan } from './ddp.js';
 import { assembleGangnamBuildings, civicKind, civicPlan, dosanGrave, dosanStatue } from './gangnam-landmarks.js';
+import { dosanPlaza } from './gangnam/dosan.js';
 import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeFraming, hongdaeGateKind } from './hongdae-landmarks.js';
 import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-landmarks.js';
 import { summitPlan, summitSubject, drawSummit } from './namsan-summit.js';
@@ -343,3 +344,6 @@ export const seoulSubjects = plans => plans.map(plan => {
     ...jongnoFraming({ kind, thing, name }),
   };
 });
+
+/** Floors that landmark models pave, for the lawn grass to keep off. */
+export const pavedFloors = plans => plans.filter(plan => plan?.name === dosanFigure).map(dosanPlaza);
