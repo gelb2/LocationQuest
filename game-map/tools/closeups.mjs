@@ -2,7 +2,9 @@
 // node game-map/tools/closeups.mjs <출력 폴더> [--only <id 정규식>] [--photos <사진 폴더>] [--public <다른 판본의 public 폴더>]
 //   geodata/closeups/<구역>.json의 건물마다 여섯 구도(정면 근접·정면 중거리·왼쪽 모서리·오른쪽 모서리·높은 사선·출입구)를 한낮·노을·밤에 찍고,
 //   한낮은 후처리를 끈 화면도 찍는다(24장, <id>.jpg). 사진이 있으면 같은 화각·같은 방향의 실물 대조 시트를 만든다(<id>-photo-<n>.jpg).
-//   페이지 오류나 WebGL 오류가 하나라도 나면 종료 코드 1이다. 결과 표는 <출력>/result.json.
+//   카메라 눈높이는 카메라 발밑 땅에서 잰다. 건물 안·지붕 밑이거나 대상과의 사이를 무언가 가리면 방위를 10°씩 돌리고 거리를 바꿔
+//   빈 자리를 찾고(라벨에 '자리 옮김'), 못 찾으면 그 칸을 '가려서 설 자리 없음'으로 두고 실패로 센다.
+//   페이지 오류·WebGL 오류·가림이 하나라도 있으면 종료 코드 1이다. 결과 표는 <출력>/result.json.
 // node game-map/tools/closeups.mjs <출력 폴더> --pair <이전 출력 폴더>
 //   같은 이름의 시트를 이전·이후로 나란히 붙인다(pair-<이름>.jpg).
 // 지도를 먼저 만든다: npm run -s build:map. 이전 판본은 저장소 밖 새 폴더에서 그 판본으로 build:map 한 public을 --public으로 준다.
@@ -80,15 +82,44 @@ async function open(item, light) {
   return { page, at };
 }
 
-async function shoot(page, at, [, bearing, away, eye, aim], { raw = false, fov } = {}) {
-  const target = [at[0], at[1] + aim, at[2]], offset = [Math.sin(rad(bearing)) * away, at[1] + eye - target[1], -Math.cos(rad(bearing)) * away];
+/** Where the camera stands: eye height above the ground under the camera (a pedestrian's 1.6 m stays 1.6 m on a slope), not inside
+ *  or under anything, and with an open line to the target. The bearing turns by 10° steps and the distance shortens or grows until
+ *  both hold. `clear` is how near the target the first thing on the line may be (the subject itself). Returns null when no place works. */
+async function place(page, at, [, bearing, away, eye, aim], clear) {
+  const target = [at[0], at[1] + aim, at[2]];
+  for (const turn of [0, 10, -10, 20, -20, 30, -30]) for (const scale of [1, .8, 1.25, .65, 1.5]) {
+    const b = rad(bearing + turn), x = at[0] + Math.sin(b) * away * scale, z = at[2] - Math.cos(b) * away * scale;
+    const spot = await page.evaluate(([x, z, eye, target, clear]) => {
+      const y = window.__ground(x, z) + eye, from = [x, y, z];
+      // Something right above the eye: the camera is inside a building or under a roof.
+      const over = window.__blocked([x, y + 80, z], from);
+      if (over && over.away < 79.5) return null;
+      const hit = window.__blocked(from, target);
+      return hit && hit.away < hit.of - clear ? null : from;
+    }, [x, z, eye, target, clear]);
+    if (spot) return { eye: spot, target, moved: turn !== 0 || scale !== 1 };
+  }
+  return null;
+}
+
+async function shoot(page, at, shot, { raw = false, fov, clear = 8 } = {}) {
+  const found = await place(page, at, shot, clear);
+  if (!found) return null;
+  const { eye, target, moved } = found, offset = eye.map((value, axis) => value - target[axis]);
   await page.evaluate(([state, angle]) => { window.__fov(angle); window.__post(true); window.__restore(state); }, [{ close: true, target, offset, zoom: 1 }, fov ?? null]);
   await page.waitForTimeout(4000);
   if (raw) await page.evaluate(() => window.__post(false));
   if (raw) await page.waitForTimeout(600);
   const picture = await page.screenshot();
   if (raw) await page.evaluate(() => window.__post(true));
-  return picture;
+  return { picture, moved };
+}
+
+/** A picture with its label, or a black tile saying the view is blocked (counted as a failure). */
+async function frame(result, label, item, failing) {
+  if (result) return tag(result.picture, label + (result.moved ? ' · 자리 옮김' : ''));
+  failing.push(`${item.id} ${label} 가림`);
+  return tag(await sharp({ create: { width: W, height: H, channels: 3, background: '#300' } }).png().toBuffer(), label + ' · 가려서 설 자리 없음');
 }
 
 try {
@@ -96,8 +127,9 @@ try {
     const tiles = [], pages = [], shots = cameras(item);
     for (const [light] of LIGHTS) pages.push(await open(item, light));
     for (const shot of shots) {
-      for (const [index, { page, at }] of pages.entries()) tiles.push(await tag(await shoot(page, at, shot), `${item.name} · ${shot[0]} · ${LIGHTS[index][1]}`));
-      tiles.push(await tag(await shoot(pages[0].page, pages[0].at, shot, { raw: true }), `${item.name} · ${shot[0]} · 후처리 끔`));
+      const clear = item.clear ?? Math.max(8, item.reach ?? 20);
+      for (const [index, { page, at }] of pages.entries()) tiles.push(await frame(await shoot(page, at, shot, { clear }), `${item.name} · ${shot[0]} · ${LIGHTS[index][1]}`, item, failures));
+      tiles.push(await frame(await shoot(pages[0].page, pages[0].at, shot, { raw: true, clear }), `${item.name} · ${shot[0]} · 후처리 끔`, item, failures));
     }
     await sheet(tiles, 4, join(out, item.id + '.jpg'));
     const made = [];
@@ -109,7 +141,7 @@ try {
       for (const [name, scale] of [['같은 화각 근접', 1], ['같은 방향 중거리', 2.2]]) {
         row.push(await tag(file, `${item.name} · 실물 ${photo.credit ?? photo.file}`));
         for (const [index, { page, at }] of pages.entries())
-          row.push(await tag(await shoot(page, at, [name, photo.bearing, photo.away * scale, photo.eye ?? 1.6, photo.aim ?? item.height * .4], { fov: photo.fov }), `${item.name} · ${name} · ${LIGHTS[index][1]}`));
+          row.push(await frame(await shoot(page, at, [name, photo.bearing, photo.away * scale, photo.eye ?? 1.6, photo.aim ?? item.height * .4], { fov: photo.fov, clear: photo.clear ?? item.clear ?? Math.max(8, item.reach ?? 20) }), `${item.name} · ${name} · ${LIGHTS[index][1]}`, item, failures));
       }
       await sheet(row, 4, join(out, `${item.id}-photo-${n}.jpg`));
       made.push(`${item.id}-photo-${n}.jpg`);

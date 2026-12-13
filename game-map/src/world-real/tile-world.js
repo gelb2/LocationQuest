@@ -311,17 +311,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     const level = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
     const inside = (x, z) => x >= -half && x < half && z >= -half && z < half;
-    const fronts = civicPlans(data, roadAt), faced = facedBy(fronts);
-    yield;
-    const stops = stopSites(data), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data);
-    yield;
-    const grounds = groundsPlans(data, terrainAt), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
-    yield;
+    const seoulCity = city?.id === 'seoul';
     let rocks = [], halls = [], oldTown, gonjiam, seoul, landmarksHere = [], woods;
     // Only the old town and the station square with the rock have their own models. They load before the tile's steps are queued:
     // a step that waits lets the next step of the same tile run, and those use the models. The rock stands on a tile of its own, away from the station.
     const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
-    const station = fronts.some(({ kind }) => kind === '역') || shotsIn(data.manifest).some(({ kind }) => kind === '바위');
+    const station = shotsIn(data.manifest).some(({ kind }) => kind === '역' || kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
     const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설'].includes(kind)) || jongnoInTile(data.manifest);
     if (hanokRoofs || station || seoulHere) {
@@ -334,6 +329,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       landmarksHere = seoul.seoulPlans(data, terrainAt);
       for (const id of seoul.standsIn(landmarksHere, data.structures.buildings)) replaced.add(id);
     }
+    const fronts = civicPlans(data, roadAt, seoulCity, landmarksHere), faced = facedBy(fronts);
+    yield;
+    const stops = stopSites(data, seoulCity), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data);
+    yield;
+    const grounds = groundsPlans(data, terrainAt, seoulCity, fronts), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
+    yield;
     if (oldTown) for (const { id } of oldTown.hanokPlans(data, terrainAt)) if (id) replaced.add(id);
     const taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || (gonjiam ? gonjiam.aroundRock(rocks)({ x: point[0], z: point[1] }) : false);
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
@@ -479,7 +480,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           near.prints.emissiveIntensity = lit * .75;
           near.solid.userData.dusk.value = lit;
         });
-        tile.subjects.push(...stopSubjects(stops), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, fronts.filter(({ kind }) => kind === '역')) : []), ...(seoul ? seoul.seoulSubjects(landmarksHere) : []));
+        tile.subjects.push(...stopSubjects(stops, seoulCity), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, fronts.filter(({ kind }) => kind === '역')) : []), ...(seoul ? seoul.seoulSubjects(landmarksHere) : []));
         tile.posts = [...data.street.lamps, ...data.street.signals.filter(row => !row.role || row.role === 'utility_pole' || !taken(row.point))].map(item => item.point).concat(stops.map(stop => stop.point));
         tile.walls = data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path);
       },

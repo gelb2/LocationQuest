@@ -11,7 +11,7 @@ import { runFrames } from '../mapped/frame-loop.js';
 import { makeMarkers } from './markers.js';
 import { measureRendering } from '../render-measure.js';
 import { regionLight } from '../lighting.js';
-import { frameShot, lightShot, nearShot } from './director.js';
+import { arrivalSubjects, frameShot, lightShot, nearShot } from './director.js';
 import { frameBudget } from './frame-budget.js';
 import { makeRouteLine } from './route-line.js';
 import { buildScene } from './scene.js';
@@ -117,12 +117,11 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         // On a map of tiles the subjects and their shots are worked out in the metres of the tile that holds the place.
         const { subjects, offset: [ox, oz] } = tiles ? world.subjectsAt(place.x, place.z) : { subjects: world.subjects, offset: [0, 0] };
         const stage = tiles ? shifted([ox, oz]) : space, x = place.x - ox, y = place.y, z = place.z - oz;
-        const away = ({ point }) => Math.hypot(point[0] - x, point[1] - z);
-        const own = shots.find(({ point }) => Math.hypot(point[0] - place.x, point[1] - place.z) < 1), rank = item => away(item) - (own && item.name === own.name && item.number === own.number ? 100 : 0);
-        const near = subjects.filter(item => away(item) < item.reach).sort((a, b) => rank(a) - rank(b));
-        // A gate has two fronts.
-        const found = near.filter(item => item.point === near[0].point).map(item => nearShot(stage, item, { narrow, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
-        const shot = found && { ...found, eye: [found.eye[0] + ox, found.eye[1], found.eye[2] + oz], target: [found.target[0] + ox, found.target[1], found.target[2] + oz], subject: { kind: near[0].kind, name: near[0].name, number: near[0].number } };
+        const focus = data.places.landmarks.find(item => item.id === active);
+        const here = shots.filter(({ point }) => Math.hypot(point[0] - place.x, point[1] - place.z) < 1);
+        const near = arrivalSubjects(subjects, [x, z], here, focus);
+        const found = near.map(item => nearShot(stage, item, { narrow, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
+        const shot = found && { ...found, zoom: near[0].zoom, eye: [found.eye[0] + ox, found.eye[1], found.eye[2] + oz], target: [found.target[0] + ox, found.target[1], found.target[2] + oz], subject: { kind: near[0].kind, name: near[0].name, number: near[0].number } };
         close = shot;
         return shot ?? { eye: frameShot(space, [place.x, y, place.z], { narrow }), target: [place.x, y, place.z] };
       },
@@ -181,6 +180,35 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       window.__fov = degrees => cameras.lens(degrees);
       window.__subject = () => close?.subject ?? null;
       window.__post = on => { world.film.post(on); dirty = true; };
+      window.__ground = (x, z) => ground(x, z);
+      // The first solid thing on the line from the eye toward the target: its distance and name, or null when the line is open.
+      const sight = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();
+      window.__blocked = (eye, target) => {
+        from.set(...eye); to.set(...target).sub(from);
+        const far = to.length();
+        sight.set(from, to.normalize()); sight.far = far;
+        // Some batched and instanced parts of the map cannot be ray-tested; they are skipped rather than stopping the test.
+        const hits = [];
+        world.scene.traverseVisible(object => {
+          if (!object.isMesh || object.material?.transparent || !object.geometry?.attributes?.position) return;
+          try { sight.intersectObject(object, false, hits); } catch { /* skipped */ }
+        });
+        const hit = hits.sort((a, b) => a.distance - b.distance)[0];
+        // Roofs, tree crowns and recorded walls (the city wall among them) are also tested on the map's own height plans, which every tile fills.
+        let plan = Infinity;
+        for (let part = .02; part < 1; part += .02) {
+          const x = eye[0] + (target[0] - eye[0]) * part, y = eye[1] + (target[1] - eye[1]) * part, z = eye[2] + (target[2] - eye[2]) * part;
+          if (y < space.topAt(x, z) || y < (space.leafAt?.(x, z) ?? -Infinity) || y < ground(x, z) - .3) { plan = far * part; break; }
+        }
+        for (const path of space.walls ?? []) for (let i = 1; i < path.length; i++) {
+          const [ax, az] = path[i - 1], [bx, bz] = path[i], dx = target[0] - eye[0], dz = target[2] - eye[2], ex = bx - ax, ez = bz - az, d = dx * ez - dz * ex;
+          if (Math.abs(d) < 1e-9) continue;
+          const t = ((ax - eye[0]) * ez - (az - eye[2]) * ex) / d, u = ((ax - eye[0]) * dz - (az - eye[2]) * dx) / d;
+          if (t > 0 && t < 1 && u >= 0 && u <= 1 && eye[1] + (target[1] - eye[1]) * t < ground(eye[0] + dx * t, eye[2] + dz * t) + 3.2) plan = Math.min(plan, far * t);
+        }
+        const near = Math.min(hit?.distance ?? Infinity, plan);
+        return near < Infinity ? { away: near, of: far, name: near === hit?.distance ? hit.object.name || hit.object.parent?.name || '' : 'plan' } : null;
+      };
       window.__view = () => ({ position: cameras.camera.position.toArray(), target: cameras.target.toArray(), zoom: cameras.camera.zoom, ...world.count?.() });
       labelSample();
       lifetime.defer(measure.destroy);
