@@ -62,6 +62,7 @@ import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildi
 import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
 import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
 import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject } from './street-buildings/namsan-tower.js';
+import { jongnoInTile } from './jongno/here.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
@@ -293,6 +294,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     renderer.shadowMap.needsUpdate = true;
   }
 
+  // The entrance and the camera can be across the tile boundary. A neighbour
+  // that streams in after arrival must clear the same line of sight.
+  function watchSight(tile, clear) {
+    const [ox, oz] = tile.offset;
+    const local = point => point && new THREE.Vector3(point.x - ox, point.y, point.z - oz);
+    const apply = () => clear(local(sight[0]), local(sight[1]));
+    tile.clear.push(apply);
+    if (sight[0]) apply();
+  }
+
   /** Everything a tile is built from, in the order a far camera sees it: ground, buildings, bridges, water, trees, then what shows only near. */
   function* prepare(tile) {
     const { data, slot } = tile;
@@ -317,7 +328,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
     const station = shotsIn(data.manifest).some(({ kind }) => kind === '역' || kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
-    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설'].includes(kind));
+    const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설'].includes(kind)) || jongnoInTile(data.manifest);
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
         .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => console.error(error));
@@ -455,7 +466,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.lifetime.push(planting.dispose);
         tile.leafAt = crownIndex(rows);
         tile.tick.push((seconds, camera) => planting.update(camera, seconds));
-        tile.clear.push((eye, target) => planting.keepClear(eye && eye.distanceTo(target)));
+        watchSight(tile, (eye, target) => planting.keepClear(eye && eye.distanceTo(target), seoulCity));
       },
     ], near = [
       function* (group) {
@@ -479,7 +490,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           near.prints.emissiveIntensity = lit * .75;
           near.solid.userData.dusk.value = lit;
         });
-        tile.subjects.push(...stopSubjects(stops, seoulCity), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, fronts.filter(({ kind }) => kind === '역')) : []), ...(seoul ? seoul.seoulSubjects(landmarksHere) : []));
+        tile.subjects.push(...stopSubjects(stops, seoulCity, roadAt), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, fronts.filter(({ kind }) => kind === '역')) : []), ...(seoul ? seoul.seoulSubjects(landmarksHere) : []));
         tile.posts = [...data.street.lamps, ...data.street.signals.filter(row => !row.role || row.role === 'utility_pole' || !taken(row.point))].map(item => item.point).concat(stops.map(stop => stop.point));
         tile.walls = data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path);
       },
@@ -494,7 +505,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           group.visible = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) < 700;
           if (group.visible) traffic.update(seconds);
         });
-        tile.clear.push((eye, target) => traffic.keepClear(eye, target));
+        watchSight(tile, (eye, target) => traffic.keepClear(eye, target));
       },
       function* (group) {
         const shines = makeObjectReflections(data, renderer.getPixelRatio(), replaced);
@@ -539,7 +550,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           fixtures.light(lampsOn);
           tile.light.push(() => fixtures.light(lampsOn));
         },
-        group => parkingSteps(group, street, terrainAt, mats.laneWhite, atDoor),
+        group => parkingSteps(group, street, terrainAt, mats.laneWhite, point => atDoor(point) || seoulCity && overGrown({ x: point[0], z: point[1] })),
         // Kerbs and the railings between lanes are smaller than a pixel past the reach of small parts.
         group => edges(group, mats, edgeBox([x0, z0, x1, z1])),
       ].map((run, index) => ({ klass: 2, label: 'piece ' + index, run }));
@@ -548,7 +559,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.wet = areaIndex(data.surface.water);
     tile.buildingAt = areaIndex(data.structures.buildings);
     yield;
-    tile.details = makeDetailRange(tile.group);
+    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0 });
+    watchSight(tile, tile.details.keepClear);
     tile.state = 'building';
     world.add(tile.group);
     plan.then(() => { tile.planned = true; renderer.shadowMap.needsUpdate = true; });
@@ -907,12 +919,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** The places of the open region, so no tree is planted on them. */
     places(list) { landmarks.splice(0, landmarks.length, ...list); },
     keepClear(eye, target) {
-      sight = [eye, target];
-      each(tile => {
-        const [ox, oz] = tile.offset, localEye = eye && new THREE.Vector3(eye.x - ox, eye.y, eye.z - oz), localTarget = target && new THREE.Vector3(target.x - ox, target.y, target.z - oz);
-        tile.clear.forEach(clear => clear(localEye, localTarget));
-        tile.details?.keepClear(localEye, localTarget);
-      });
+      sight = [eye?.clone(), target?.clone()];
+      each(tile => tile.clear.forEach(clear => clear()));
     },
     async compile(camera) {
       sky.follow(camera);
