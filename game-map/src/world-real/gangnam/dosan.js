@@ -4,27 +4,41 @@
 import * as THREE from 'three';
 import { bakeVerticalAO, chiseled, lofted, turnedProfile } from '../mesh-utils.js';
 
-const stone = { rough: .89 }, granite = '#b9b3a9', die = '#aca69c';
-const cast = '#77756a', patina = { rough: .5, metal: .45 }, hair = '#5a5850';
+const stone = { rough: .89 }, granite = '#d2cdc3', die = '#c9c4b9', paving = '#bdb8ae';
+const cast = '#8a8672', patina = { rough: .45, metal: .3 }, hair = '#6a675a';
 const curve = points => new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)));
 
 /** 입상: 좌대 너비 2.2m·높이 1.8m 위에 너비 1.3m·높이 4m의 본상. 양복 차림에 두 손을 등 뒤로 모은다. 앞은 +z. */
 export function dosanStatue(parts) {
-  // 사진의 좌대는 낮은 받침 위의 한 덩어리 돌이다.
+  // 사진의 둘레는 돌 포장 원형 광장(반지름 약 10m)이고, 앞쪽에 길게 낮은 단이 있다.
+  parts.add(new THREE.CylinderGeometry(10, 10, .06, 48), [0, .02, 0], paving, stone);
+  for (let at = 0; at < 48; at++) {
+    const angle = at / 48 * Math.PI * 2;
+    parts.add(chiseled(1.25, .14, .35, 40 + at, { rough: .3 }).rotateY(-angle), [Math.sin(angle) * 10, .07, Math.cos(angle) * 10], granite, stone);
+  }
+  parts.add(chiseled(7.6, .16, .7, 31, { rough: .3 }), [0, .08, 4.2], granite, stone);
+  // 좌대: 낮은 받침 위의 밝은 화강암 한 덩어리.
   parts.add(chiseled(2.36, .12, 2.0, 11, { rough: .4 }), [0, .06, 0], granite, stone);
   parts.add(chiseled(2.2, 1.68, 1.85, 12, { rough: .35 }), [0, .96, 0], die, stone);
-  const b = 1.8;
+  const b = 1.8, wide = 1.22;
   for (const side of [-1, 1]) {
     // 바지 다리와 구두: 발끝이 조금 벌어진다.
-    parts.add(bakeVerticalAO(lofted(curve([[side * .22, b + .12, .02], [side * .21, b + .8, 0], [side * .19, b + 1.5, -.02]]), u => .17 + u * .06, 10, 10), .6, 1), undefined, cast, patina);
+    parts.add(bakeVerticalAO(lofted(curve([[side * .25, b + .12, .02], [side * .24, b + .8, 0], [side * .22, b + 1.5, -.02]]), u => .17 + u * .06, 10, 10), .6, 1), undefined, cast, patina);
     parts.add(new THREE.SphereGeometry(.5, 10, 6).scale(.24, .13, .42), [side * .23, b + .07, .1], cast, patina);
     // 팔: 어깨에서 팔꿈치를 지나 등 뒤에서 손이 만난다.
-    parts.add(lofted(curve([[side * .5, b + 2.95, 0], [side * .58, b + 2.45, -.12], [side * .4, b + 2.12, -.38], [side * .1, b + 2.05, -.46]]), u => .14 - u * .04, 16, 10), undefined, cast, patina);
+    parts.add(lofted(curve([[side * .58, b + 2.95, 0], [side * .66, b + 2.45, -.1], [side * .46, b + 2.12, -.38], [side * .1, b + 2.05, -.46]]), u => .14 - u * .04, 16, 10), undefined, cast, patina);
   }
   parts.add(new THREE.SphereGeometry(.5, 10, 8).scale(.3, .2, .2), [0, b + 2.05, -.48], cast, patina);
   // 양복 상의: 엉덩이까지 내려오고 어깨에서 좁아진다. 다리는 그 아래로 드러난다.
-  const jacket = turnedProfile([[.4, 0], [.43, .3], [.45, .85], [.5, 1.3], [.47, 1.48], [.2, 1.62]], 28, [.7, 1]).scale(1, 1, .66);
+  // 어깨 폭은 사진에서 좌대 폭의 0.52배(약 1.15m)다.
+  const jacket = turnedProfile([[.4, 0], [.43, .3], [.45, .85], [.5, 1.3], [.47, 1.48], [.2, 1.62]], 28, [.7, 1]).scale(wide, 1, .66);
   parts.add(jacket, [0, b + 1.4, 0], cast, patina);
+  // 상의 여밈과 깃, 주름: 앞면의 얕은 띠와 단추.
+  for (const side of [-1, 1]) {
+    parts.add(lofted(curve([[side * .05, b + 2.95, .3], [side * .16, b + 2.55, .31], [side * .07, b + 2.05, .31]]), () => .025, 8, 6), undefined, '#6f6c5c', patina);
+    parts.add(lofted(curve([[side * .3, b + 1.55, .27], [side * .36, b + 2.1, .29], [side * .34, b + 2.6, .3]]), () => .018, 8, 6), undefined, '#6f6c5c', patina);
+  }
+  for (const rise of [1.75, 2.0]) parts.add(new THREE.SphereGeometry(.035, 8, 6), [0, b + rise, .315], '#5e5b4d', patina);
   // 깃과 목, 머리와 머리카락.
   parts.add(turnedProfile([[.24, 0], [.2, .12], [.12, .2]], 20, null), [0, b + 3.0, .02], cast, patina);
   parts.add(turnedProfile([[.01, 0], [.15, .04], [.19, .22], [.18, .42], [.12, .56], [.01, .6]], 20, [.8, 1]).scale(1, 1, .95), [0, b + 3.22, .03], cast, patina);
