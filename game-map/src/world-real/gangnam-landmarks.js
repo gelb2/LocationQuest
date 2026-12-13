@@ -41,9 +41,6 @@ const buildings = {
   충무아트센터: { sources: ['gis_buildings/11140000189640'], facing: 272, wall: '#b6b4aa', roof: '#777c79', glass: [.37, .62], draw: facade },
   청계천박물관: { sources: ['gis_buildings/11200000301970'], facing: 350, wall: '#a9aea8', roof: '#777e79', glass: [.62, .19], draw: facade },
   '아라리오뮤지엄 인 스페이스': { sources: ['gis_buildings/11110000155580'], facing: 90, wall: '#4b4743', roof: '#535453', windows: [.34, .64], draw: facade },
-  아르코예술극장: { sources: ['gis_buildings/11110000103110'], facing: 215, wall: '#89513e', roof: '#625752', windows: [.26], draw: facade },
-  아르코미술관: { sources: ['gis_buildings/11110000028520'], facing: 295, wall: '#985744', roof: '#645953', windows: [.46], draw: facade },
-  대학로예술극장: { sources: ['gis_buildings/11110000099600'], facing: 55, wall: '#837f77', roof: '#565c5b', glass: [.31, .45], draw: facade },
   ...hongdaeBuildings,
   코엑스: {
     sources: ['gis_buildings/11680000280170', 'gis_buildings/11680000280210', 'osm/way/74013220'], facing: 73, surveyHeight: 39.02,

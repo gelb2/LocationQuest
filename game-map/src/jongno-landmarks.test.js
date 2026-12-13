@@ -19,7 +19,7 @@ const readTile = id => tileScene(index, id, Object.fromEntries(tileLayers.map(na
   return [name, JSON.parse(gunzipSync(readFileSync(new URL(`${id}/${name}-${hash.slice(0, 12)}.json.gz`, root))))];
 })));
 
-const tiles = ['-13_-2', '-13_-1', '-14_-2', '-12_-2', '-12_-1', '-14_-1'];
+const tiles = ['-13_-2', '-13_-1', '-14_-2', '-12_-2', '-12_-1', '-14_-1', '-11_-3'];
 const plans = tiles.flatMap(id => {
   const data = readTile(id), ground = groundSampler(data.elevation);
   return seoulPlans(data, ground).filter(({ kind }) => jongnoKinds.includes(kind)).map(plan => ({ plan, data, ground }));
