@@ -1,0 +1,81 @@
+// 정본: [종로·광화문 랜드마크](../../../../design/JONGNO-LANDMARKS-CANON.md)
+import outlines from './outlines.json' with { type: 'json' };
+import { assembleJongnoBuildings, buildingPlans, jongnoBuildingKind } from './buildings.js';
+import { fountainFloor, haechi, instruments, sejong, spring, turtleShip, woldae, yiSunsin } from './plaza.js';
+
+// 종로·광화문's own models: the named buildings and the fixtures of 광화문광장. They stand where OpenStreetMap puts them
+// (outlines.json, extract 2026-12-11) and need no rows in the city's landmark list. Display sizes: JONGNO-LANDMARKS-CANON.
+export const jongnoFixtureKind = '종로시설';
+export { jongnoBuildingKind };
+export const jongnoKinds = [jongnoBuildingKind, jongnoFixtureKind];
+
+const point = id => outlines[id].point;
+const unit = ([x, z]) => { const length = Math.hypot(x, z); return [x / length, z / length]; };
+// The two 해치 stand at the front corners of the terrace; the terrace runs north from the line between them to the gate.
+const haechiPair = ['n9916485320', 'n9916485321'];
+const fixtures = [
+  { thing: '해치', name: '광화문 해치상(서)', at: () => point(haechiPair[0]), draw: haechi },
+  { thing: '해치', name: '광화문 해치상(동)', at: () => point(haechiPair[1]), draw: haechi },
+  { thing: '월대', name: '광화문 월대', at: () => point('n11265948889'), draw: woldae },
+  { thing: '분수', name: '광화문광장 12·23분수', ring: 'r5672804', draw: fountainFloor },
+  // 세종대왕상 OSM n3841809527 and 이순신장군상 n2653074012: the instruments stand 13 m south of the king, the ship 9 m south of the admiral (표현값).
+  { thing: '과학기구', name: '세종대왕상 앞 혼천의·측우기·앙부일구', at: () => point('n3841809527'), south: 13, draw: instruments },
+  { thing: '거북선', name: '이순신장군상 앞 거북선', at: () => point('n2653074012'), south: 9.5, draw: turtleShip },
+];
+
+/** Whether a tile holds anything of 종로·광화문's own. */
+export function jongnoHere(manifest, local) {
+  const [west, north, east, south] = manifest.focus ?? manifest.bounds;
+  const holds = (x, z) => x > west && x < east && z > north && z < south;
+  return { holds, any: Object.values(outlines).some(item => holds(...local(...(item.point ?? item.ring[0])))) };
+}
+
+/** Plans of the fixtures and named buildings inside a tile. `local` turns longitude and latitude into the tile's x and z. */
+export function jongnoPlans(data, ground, local) {
+  const { holds } = jongnoHere(data.manifest, local);
+  const [a, b] = haechiPair.map(id => local(...point(id))), across = unit([b[0] - a[0], b[1] - a[1]]), front = [across[1], -across[0]];
+  const south = front[1] > 0 ? front : front.map(v => -v);
+  const own = fixtures.flatMap(fixture => {
+    let at, ring;
+    if (fixture.ring) {
+      ring = outlines[fixture.ring].ring.map(([lon, lat]) => local(lon, lat));
+      at = ring.slice(0, -1).reduce(([sx, sz], [x, z], _, all) => [sx + x / (all.length), sz + z / (all.length)], [0, 0]);
+      ring = ring.map(([x, z]) => [x - at[0], z - at[1]]);
+    } else {
+      at = local(...fixture.at());
+      if (fixture.south) at = [at[0], at[1] + fixture.south];
+    }
+    if (!holds(...at)) return [];
+    // The terrace's middle lies half its length north of the 해치 line.
+    if (fixture.thing === '월대') at = [(a[0] + b[0]) / 2 - south[0] * 24.35, (a[1] + b[1]) / 2 - south[1] * 24.35];
+    return [{ kind: jongnoFixtureKind, name: fixture.name, thing: fixture.thing, point: at, floor: ground(...at), axis: ring ? undefined : south, ring, draw: fixture.draw }];
+  });
+  return [...own, ...buildingPlans(local, ground, data.structures.buildings, holds)];
+}
+
+export function drawJongnoFixture(parts, plan) {
+  if (plan.ring) plan.draw(parts, plan.ring);
+  else plan.draw(parts);
+}
+
+/** The statues and the spring of the city's landmark list that 종로·광화문 draws itself. */
+const figures = { 세종대왕상: sejong, 이순신장군상: yiSunsin, 스프링: spring };
+export const jongnoFigure = name => figures[name];
+
+export { assembleJongnoBuildings };
+
+// How the camera arrives at each: what must fill the picture and from how far.
+const framing = {
+  해치: { small: true, reach: 14, ideal: 7, wide: 16, target: [0, 1.6, 0], shown: [[0, 2.6, .9], [-.8, .4, 0], [.8, .4, 0]], away: [5, 7, 9], up: [1.2, 1.8, 2.6] },
+  월대: { reach: 70, ideal: 55, wide: 90, target: [0, 3, 0], shown: [[0, 1, 26], [-15, 1, 0], [15, 1, 0]], away: [45, 55, 70], up: [4, 7, 12] },
+  분수: { reach: 50, ideal: 30, wide: 60, target: [0, 6, 0], shown: [[0, 16, 0], [-9, 0, 0], [9, 0, 0]], away: [24, 30, 38], up: [3, 5, 8] },
+  과학기구: { small: true, reach: 20, ideal: 11, wide: 22, target: [0, 1.4, 0], shown: [[0, 2.6, 0], [-5.2, .5, 0], [5.2, .5, 0]], away: [8, 11, 14], up: [1.6, 2.4, 3.4] },
+  거북선: { small: true, reach: 16, ideal: 9, wide: 18, target: [0, 1.2, 0], shown: [[0, 1.9, 2.8], [-1.3, .4, 0], [1.3, .4, -2.6]], away: [6, 9, 12], up: [1.4, 2.2, 3.2] },
+  [jongnoBuildingKind]: { reach: 160, ideal: 130, wide: 240, target: [0, 30, 0], shown: [[0, 80, 0], [-30, 4, 0], [30, 4, 0]], away: [110, 140, 180], up: [10, 18, 30] },
+};
+const figureFraming = {
+  세종대왕상: { reach: 45, ideal: 24, wide: 60, target: [0, 6.2, 0], shown: [[0, 10.4, 0], [-5.5, 1, 0], [5.5, 1, 0]], away: [20, 25, 31], up: [2.5, 4, 6] },
+  이순신장군상: { reach: 60, ideal: 28, wide: 60, target: [0, 9.5, 0], shown: [[0, 17, 0], [-3.9, 1, 0], [3.9, 1, 0]], away: [36, 44, 54], up: [3, 6, 10] },
+  스프링: { reach: 50, ideal: 28, wide: 60, target: [0, 9, 0], shown: [[0, 20, 0], [-4.8, .3, 0], [4.8, .3, 0]], away: [30, 37, 45], up: [2, 4, 7] },
+};
+export const jongnoFraming = ({ kind, thing, name }) => kind === jongnoFixtureKind ? framing[thing] : kind === jongnoBuildingKind ? framing[kind] : figureFraming[name];

@@ -4,7 +4,7 @@ import { makeBeacon } from './beacon.js';
 import { mappedCamera } from './camera.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimes } from '../mapped/day-time.js';
-import { shotsIn } from '../mapped/shots.js';
+import { modelPoint, shotsIn } from '../mapped/shots.js';
 import { scenePoint } from '../mapped/live-places.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { runFrames } from '../mapped/frame-loop.js';
@@ -76,12 +76,17 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       ? await buildTileWorld(renderer, { ...tiles, start: [middle[0], 0, middle[1]] }, { reflection, lifetime, signal, time })
       : await buildScene(renderer, data, { reflection, ground, lifetime, signal, time });
     signal?.throwIfAborted();
+    const shots = shotsIn(data.manifest);
+    // The registry pin and the model may lie on opposite sides of a tile edge.
+    // Open and query the tile owning the named model, keeping the pin in place.
+    const modelAt = place => tiles && modelPoint(world.frame, place);
     if (tiles) {
       ground = world.ground;
       world.places(data.places.landmarks);
       // A map opened again where it was left builds the tiles there first.
       const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
-      const begin = kept ? [kept.target[0], 0, kept.target[2]] : spot ? [spot.point[0], 0, spot.point[1]] : tiles.at ? [tiles.at[0], 0, tiles.at[1]] : [middle[0], 0, middle[1]];
+      const at = modelAt(spot) ?? spot?.point;
+      const begin = kept ? [kept.target[0], 0, kept.target[2]] : at ? [at[0], 0, at[1]] : tiles.at ? [tiles.at[0], 0, tiles.at[1]] : [middle[0], 0, middle[1]];
       await world.opening(new THREE.Vector3(...begin), kept ? kept.close : Boolean(spot));
       // The places' heights come from the tiles now that the ground under them has arrived.
       for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
@@ -108,16 +113,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       leafAt: (x, z) => world.leafAt(x + ox, z + oz), topAt: (x, z) => world.topAt(x + ox, z + oz),
       posts: world.posts.map(([x, z]) => [x - ox, z - oz]), walls: world.walls.map(path => path.map(([x, z]) => [x - ox, z - oz])),
     });
-    const shots = shotsIn(data.manifest);
     // The camera stays over the region. Around it the map is drawn as far as the fog lets anything be seen.
     const cameras = mappedCamera(renderer.domElement, data.manifest.focus ?? data.manifest.bounds, {
       narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0), free: Boolean(tiles),
       roofAt: space.topAt,
       shot(place) {
         // On a map of tiles the subjects and their shots are worked out in the metres of the tile that holds the place.
-        const { subjects, offset: [ox, oz] } = tiles ? world.subjectsAt(place.x, place.z) : { subjects: world.subjects, offset: [0, 0] };
-        const stage = tiles ? shifted([ox, oz]) : space, x = place.x - ox, y = place.y, z = place.z - oz;
         const focus = data.places.landmarks.find(item => item.id === active);
+        const [px, pz] = modelAt(focus) ?? [place.x, place.z];
+        const { subjects, offset: [ox, oz] } = tiles ? world.subjectsAt(px, pz) : { subjects: world.subjects, offset: [0, 0] };
+        const stage = tiles ? shifted([ox, oz]) : space, x = px - ox, y = place.y, z = pz - oz;
         const here = shots.filter(({ point }) => Math.hypot(point[0] - place.x, point[1] - place.z) < 1);
         const near = arrivalSubjects(subjects, [x, z], here, focus);
         const found = near.map(item => nearShot(stage, item, { narrow, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
@@ -176,7 +181,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       window.__groundAds = ads?.ground;
       // Close-up inspection (tools/closeups.mjs): a place's scene point with its ground, the camera, the lens and the picture without the air and grade.
       window.__point = (latitude, longitude) => { const [x, z] = scenePoint(data.manifest, longitude, latitude); return [x, ground(x, z), z]; };
-      window.__restore = state => { cameras.restore(state); dirty = true; };
+      // closeups has already checked the sight line. Use its eye even beyond the ordinary map's 34 m limit.
+      window.__restore = ({ target, offset }) => {
+        const [x, y, z] = target, eye = target.map((v, i) => v + offset[i]);
+        cameras.focus({ point: [x, z], baseY: y - 2 }, { target, eye });
+        cameras.detailView();
+        dirty = true;
+      };
       window.__fov = degrees => cameras.lens(degrees);
       window.__subject = () => close?.subject ?? null;
       window.__post = on => { world.film.post(on); dirty = true; };

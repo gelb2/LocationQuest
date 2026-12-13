@@ -8,6 +8,7 @@ import { drawJabeolle, drawParnas } from './samseong-landmarks.js';
 import { drawArtium, drawCoex } from './samseong-coex.js';
 import { drawAsemTower, drawGlassBlock, drawPunchedBlock, drawTradeTower } from './samseong-towers.js';
 import { dongdaemunBuildings } from './dongdaemun-landmarks.js';
+import { namsanBuildings } from './namsan-buildings.js';
 
 export const civicKind = '서울공공건물';
 
@@ -15,6 +16,7 @@ export const civicKind = '서울공공건물';
 // facing the photographed entrance. See TERRAIN-DATA-CANON for the underlying survey and photos.
 const buildings = {
   ...gangnamTowers,
+  ...namsanBuildings,
   도산안창호기념관: { sources: ['gis_buildings/11680000053690', 'osm/way/608019614'], facing: 340, surveyHeight: 7.35, draw: memorial },
   '국립중앙도서관 본관': { sources: ['gis_buildings/11650000135360', 'gis_buildings/11650000143390'], facing: 69, draw: library },
   서초문화예술회관: { sources: ['gis_buildings/11650000068870', 'osm/way/175353456'], facing: 52, surveyHeight: 22.8, draw: seocho },

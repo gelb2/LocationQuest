@@ -157,7 +157,7 @@ export function assembleGrounds(group, plans, ground, { sheet, prints, solid, pl
 }
 
 export const groundsSubjects = plans => plans.map(({ name, kind, point, toRoad, origin }) => origin
-  ? { name, kind, origin, point, toRoad, reach: 12, sun: 30, ideal: 6, wide: 36, target: [-1, .4, 1.3],
+  ? { name, kind, origin, point, toRoad, reach: 12, sun: 30, ideal: 6, wide: 22, target: [0, .425, 1.18],
     shown: [[-5, .46, 2], [-3, .46, 1], [-1.35, .43, 1.5], [1.35, .43, 1]], away: [8, 9, 11], up: [1.6, 1.8, 2], narrow: 1.3, frontage: true }
   : kind === '공원'
   ? { name, point, toRoad, reach: 12, sun: 30, ideal: 22, wide: 60, target: [-.6, .4, 1.3], shown: [[0, 1, 1.2], [-3.9, .6, 1.5]], away: [8.5, 10, 12], up: [1.6, 2.2, 3], narrow: 1.4 }

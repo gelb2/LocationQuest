@@ -1,6 +1,8 @@
 """A check run stopped from outside leaves no PostgreSQL behind (2026-12-13 audit C02). A disposable database's owner that gets SIGTERM,
 SIGINT or a parent's time limit (spawnSync's SIGTERM, as verify-tree.mjs runs the database check) stops its server and removes its folder.
-An owner killed with SIGKILL cleans nothing; the parent's stopOwnedDatabases stops that server by its data path.
+An owner killed with SIGKILL cleans nothing; the parent's stopOwnedDatabases stops that server by its data path. A server killed with
+SIGKILL leaves its SysV shared memory segment (2026-12-13: 22 of them filled this Mac's 32 and initdb failed); the next database
+removes it before it starts. The commit hook's time limit (verify-tree.mjs, shortened here) leaves no segment and no server.
 정본: [검사 DB 정리](../INFRASTRUCTURE-MIGRATION-CANON.md#검사-db-정리)"""
 import json
 import os
@@ -40,6 +42,27 @@ def started(owned, child):
     socket = Path(child.stdout.readline().strip())
     assert socket.resolve().is_relative_to(owned.resolve()), socket
     return int((socket / "pg/postmaster.pid").read_text().split("\n", 1)[0])
+
+
+def segments():
+    """{id: (attached, creator)} of this Mac's SysV shared memory segments."""
+    found = {}
+    for line in subprocess.run(["ipcs", "-m", "-o", "-p"], capture_output=True, text=True, timeout=10).stdout.splitlines():
+        fields = line.split()
+        if len(fields) == 9 and fields[0] == "m":
+            found[fields[1]] = (int(fields[6]), int(fields[7]))
+    return found
+
+
+def homeless():
+    """PostgreSQL servers of a check whose data folder is gone: a parent removed the folder without stopping them."""
+    listed = subprocess.run(["ps", "-A", "-o", "pid=,command="], capture_output=True, text=True, timeout=10).stdout
+    return {int(line.split()[0]) for line in listed.splitlines()
+            if "bin/postgres -D /private/tmp/lq-" in line and not Path(line.split(" -D ", 1)[1].split()[0]).exists()}
+
+
+def orphans():
+    return {key for key, (attached, creator) in segments().items() if attached == 0 and not alive(creator)}
 
 
 def gone(pid):
@@ -84,6 +107,39 @@ def check_pg_termination():
         assert result["status"] == 128 + signal.SIGTERM, result
         assert not list(owned.iterdir()), "the time limit left the database folder"
         seen.append(f"time limit {result['status']}")
+
+        # A server killed with SIGKILL: its segment stays with nothing attached; the next database removes it and nothing else.
+        child = subprocess.Popen([sys.executable, "-c", OWNER], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        server = started(owned, child)
+        held = {key for key, (_, creator) in segments().items() if creator == server}
+        others = {key for key, (attached, _) in segments().items() if attached} - held
+        assert held, "the server holds no SysV segment"
+        os.kill(server, signal.SIGKILL)
+        assert gone(server)
+        for _ in range(50):
+            if held <= orphans():
+                break
+            time.sleep(0.1)
+        assert held <= orphans(), (held, segments())
+        child.terminate(), child.wait(timeout=60)
+        second = subprocess.Popen([sys.executable, "-c", OWNER], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        started(owned, second)
+        now = segments()
+        assert not held & set(now), "the killed server's segment is still there"
+        assert others <= set(now), "a segment in use was removed"
+        second.terminate(), second.wait(timeout=60)
+        seen.append(f"server SIGKILL: segments {len(held)} left, removed by the next start")
+
+        # The commit hook's time limit on the database check: nothing left behind.
+        before, before_servers = set(segments()), homeless()
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        hook = subprocess.run(["node", "verification/verify-tree.mjs", str(ROOT), "feature", head], cwd=ROOT, capture_output=True, text=True,
+                              env={**os.environ, "LQ_VERIFY_DB_TIMEOUT_MS": "8000"}, timeout=180)
+        assert hook.returncode and "ETIMEDOUT" in hook.stderr, hook.stderr[-500:]
+        new_orphans = orphans() - before
+        assert not new_orphans, new_orphans
+        assert not homeless() - before_servers, "the hook's time limit left a server without its folder"
+        seen.append("hook time limit: no segment left")
     finally:
         # The folder goes only when no server of it runs: a server whose data folder was removed can no longer be stopped by its path.
         stop = subprocess.run(["node", "--input-type=module", "-e", STOP, str(owned)], cwd=ROOT, capture_output=True, text=True, timeout=90)
@@ -91,7 +147,7 @@ def check_pg_termination():
             shutil.rmtree(owned, ignore_errors=True)
         else:
             print(f"검사 DB를 끄지 못해 {owned}를 남깁니다: {stop.stdout or stop.stderr}", file=sys.stderr)
-    print("검사 DB 종료: SIGTERM·SIGINT·시간 초과로 끝난 검사는 자기 PostgreSQL을 끄고 폴더를 지웠고, SIGKILL로 남은 서버는 부모가 데이터 경로로 껐습니다 ("
+    print("검사 DB 종료: SIGTERM·SIGINT·시간 초과로 끝난 검사는 자기 PostgreSQL을 끄고 폴더를 지웠고, SIGKILL로 남은 서버는 부모가 데이터 경로로 껐습니다. 강제 종료된 서버의 공유 메모리 조각은 다음 시작이 지웠고, 커밋 훅 시간 초과는 조각을 남기지 않았습니다 ("
           + ", ".join(seen) + ").")
 
 
