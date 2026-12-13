@@ -7,13 +7,16 @@ import { scenePoint } from '../mapped/live-places.js';
 import { Parts } from './parts.js';
 import { assembleBongeunsa, bongeunsaKind, bongeunsaPlan, bongeunsaShells, jinyeomun, jinyeomunPlaque, mireuk } from './bongeunsa.js';
 import { hanokFrame, hanokRoof } from './hanok.js';
+import { assembleDongdaemunPlaza, ddpPaved } from './dongdaemun-plaza.js';
 import { assembleDdp, ddpPlan } from './ddp.js';
 import { assembleGangnamBuildings, civicKind, civicPlan, dosanGrave, dosanStatue } from './gangnam-landmarks.js';
+import { dosanPlaza } from './gangnam/dosan.js';
 import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeFraming, hongdaeGateKind } from './hongdae-landmarks.js';
 import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-landmarks.js';
 import { summitPlan, summitSubject, drawSummit } from './namsan-summit.js';
 import { crowd } from './scenery.js';
 import { write } from './print-sheet.js';
+import { marketBoards, marketPlan } from './dongdaemun-landmarks.js';
 import { assembleJongnoBuildings, drawJongnoFixture, jongnoBuildingKind, jongnoFigure, jongnoFixtureKind, jongnoFraming, jongnoKinds, jongnoPlans } from './jongno/landmarks.js';
 
 // Landmarks of Seoul's regions that have a model of their own: where they stand comes from geodata/cities/seoul/landmarks.json
@@ -50,6 +53,7 @@ export function seoulPlans(data, ground) {
       const temple = bongeunsaPlan(plan, (lon, lat) => scenePoint(data.manifest, lon, lat), ground);
       return temple && { ...temple, shells: bongeunsaShells(temple, data.structures.buildings) };
     }
+    if (kind === civicKind && ['평화시장', '동대문종합시장', '광장시장'].includes(name)) return marketPlan(civicPlan(plan, data.structures.buildings), local, ground);
     if (kind === civicKind || kind === hongdaeGateKind) return civicPlan(plan, data.structures.buildings);
     if (kind === hongdaeFixtureKind) return hongdaeFixturePlan(plan, local, ground);
     if (kind === samseongKind) return samseongPlan(plan, local, ground, data.structures.buildings);
@@ -244,6 +248,8 @@ export function seoulPrints(sheet, plans) {
         write(ctx, `${plan.thing} GATE`, [8, 6, 105, 39], '#fff1d3');
       });
       boxes.set(plan, { at: [0, 4.71, .362], size: [7.6, .65], box });
+    } else if (plan.marketWords) {
+      boxes.set(plan, marketBoards(sheet, plan, write));
     } else if (plan.thing === '박자혜 산파 터') {
       const box = sheet.add(128, 64, (ctx, width, height) => {
         ctx.fillStyle = stoneFace;
@@ -270,6 +276,7 @@ export function assembleSeoulBuildings(group, plans, manifest, ground, material)
 }
 
 export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoulBoards }) {
+  assembleDongdaemunPlaza(group, plans, ground, solid);
   for (const plan of plans) {
     const board = seoulBoards?.get(plan);
     if (plan.shells && !board) continue;
@@ -301,11 +308,12 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
     }, solid, matrix, { range });
     if (board) {
       const sign = () => {
-        const quad = sheet.quads([{ ...board, run: [1, 0] }]);
+        const quad = sheet.quads(board.many ?? [{ ...board, run: [1, 0] }]);
         if (board.flat) quad.translate(0, -.577, 0).rotateX(.16).translate(0, .579, 0);
         return quad;
       };
-      crowd(group, sign, unlit, matrix, { range: [0, 180], cast: false });
+      // A market's shop words run the length of a long building, so they show as far as the building does.
+      crowd(group, sign, unlit, matrix, { range: [0, board.many ? 600 : 180], cast: false });
     }
   }
 }
@@ -343,3 +351,6 @@ export const seoulSubjects = plans => plans.map(plan => {
     ...jongnoFraming({ kind, thing, name }),
   };
 });
+
+/** Floors that landmark models pave, for the lawn grass to keep off. */
+export const pavedFloors = plans => [...plans.filter(plan => plan?.name === dosanFigure).map(dosanPlaza), ...ddpPaved(plans)];

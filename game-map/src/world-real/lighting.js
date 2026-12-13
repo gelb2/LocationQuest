@@ -3,8 +3,9 @@ import { skywardLayer } from './detail-range.js';
 import './atmosphere.js';
 import { environmentLight } from './environment-light.js';
 import { shadowArea } from './shadow-area.js';
+import './shadow-filter.js';
 
-const sunDistance = 900;
+const sunDistance = 900, sunStep = .5 * Math.PI / 180;
 
 /** The sun's shadow map. PCF reads only its depth, but a three.js target always has a colour picture: here one byte a texel, not four. */
 function shadowMap(size) {
@@ -51,15 +52,24 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     renderer.shadowMap.needsUpdate = true;
   }
 
+  const next = new THREE.Vector3();
   function apply(time, p, materials, water, sky) {
-    if (!environments.has(time)) environments.set(time, { target: environmentLight(renderer, p), turn: p.sun.turn });
-    const environment = environments.get(time);
+    // A sun that follows the clock names its mirrored sky by its height; the last few are kept and the oldest freed.
+    const key = p.key ?? time;
+    if (!environments.has(key)) {
+      environments.set(key, { target: environmentLight(renderer, p), turn: p.sun.turn });
+      if (environments.size > 6) { const [oldest, { target }] = environments.entries().next().value; target.dispose(); environments.delete(oldest); }
+    }
+    const environment = environments.get(key);
     scene.environment = environment.target.texture;
     scene.environmentRotation.y = environment.turn - p.sun.turn;
     scene.environmentIntensity = p.sky.reflect;
-    direction.set(...p.sun.position).normalize();
+    // The shadow map is drawn again only when the sun has moved half a degree (two minutes of the clock) or the camera's ground moved.
+    next.set(...p.sun.position).normalize();
+    if (!drawn || next.angleTo(direction) > sunStep) { direction.copy(next); drawn = undefined; }
     sun.color.set(p.sun.color);
     sun.intensity = p.sun.intensity;
+    sun.shadow.intensity = p.shadow ?? 1;
     hemisphere.color.set(p.sky.color);
     hemisphere.groundColor.set(p.sky.ground);
     hemisphere.intensity = p.sky.intensity;
@@ -67,7 +77,6 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     renderer.toneMappingExposure = p.exposure;
     materials.wet.value = p.air.wet;
     for (const material of materials.facades) material.emissiveIntensity = p.lamps ? .62 : 0;
-    drawn = undefined;
     water.light(p);
     sky.light(p);
   }
