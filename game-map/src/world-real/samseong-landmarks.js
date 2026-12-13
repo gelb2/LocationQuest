@@ -48,8 +48,14 @@ export function samseongPlan(plan, local, ground, buildings) {
   const relative = ([x, z]) => [x - plan.point[0], z - plan.point[1]];
   const sample = (x, z) => ground(x + plan.point[0], z + plan.point[1]) - plan.floor;
   if (plan.thing === 'GBC') {
-    return { ...plan, ring: project(gbc, local).map(relative), ground: sample,
-      removed: buildings.filter(({ sourceId }) => oldKepco.has(sourceId)).map(({ id }) => id) };
+    const site = project(gbc, local);
+    // Everything recorded inside the hoarding is gone: the old KEPCO blocks and the sheds left in older records.
+    const inside = ([x, z]) => site.reduce((hit, [ax, az], i) => {
+      const [bx, bz] = site[(i + 1) % site.length];
+      return (az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax ? !hit : hit;
+    }, false);
+    return { ...plan, ring: site.map(relative), ground: sample,
+      removed: buildings.filter(({ sourceId, point }) => oldKepco.has(sourceId) || inside(point)).map(({ id }) => id) };
   }
   if (plan.thing === '밀레니엄') {
     return { ...plan, ring: project(plaza, local).map(relative), ground: sample,
@@ -264,8 +270,9 @@ function construction(parts, { ring, ground }) {
   const [ax, az] = ring[0], [bx, bz] = ring[1];
   const length = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / length, dz = (bz - az) / length;
   // Positions are read as proportions of the excavation in the site photograph.
-  crane(parts, mix(mix(pit[0], pit[1], .42), centre, .25), floor, [dx, dz], 24, 17);
-  crane(parts, mix(mix(pit[2], pit[3], .31), centre, .39), floor, [-dz, dx], 19, 13);
+  crane(parts, mix(mix(pit[0], pit[1], .42), centre, .25), floor, [dx, dz], 38, 26);
+  crane(parts, mix(mix(pit[2], pit[3], .31), centre, .39), floor, [-dz, dx], 32, 22);
+  crane(parts, mix(mix(pit[1], pit[2], .55), centre, .3), floor, [-dx, -dz], 34, 24);
 }
 
 const streetModels = { GBC: construction, 밀레니엄: millennium, 말춤: horseDance };

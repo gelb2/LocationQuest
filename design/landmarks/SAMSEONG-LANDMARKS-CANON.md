@@ -1,8 +1,8 @@
-# 삼성·코엑스 랜드마크 부위 표
+# 삼성·코엑스 랜드마크 부위별 정본
 
-[안내](../CANONICAL.md#문서-등급) · [PRD LQ-05](../PRD.md#첫-시험-범위) · [지형 데이터](TERRAIN-DATA-CANON.md#도시) · [그래픽 렌더링](GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습) · [Three.js 제작·검수](../THREEJS-ART-PRODUCTION-CANON.md)
+[정본](../../CANONICAL.md#문서-등급) · [PRD LQ-05](../../PRD.md#첫-시험-범위) · [지형 데이터](../TERRAIN-DATA-CANON.md#도시) · [그래픽 렌더링](../GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습) · [Three.js 제작·검수](../../THREEJS-ART-PRODUCTION-CANON.md)
 
-삼성·코엑스 구역(`samseong`)에서 실물 외관으로 그리는 건물과 시설의 부위별 치수·색·재질이다. 높이와 층수는 서울시 건축물대장 표제부와 GIS건물통합정보(`gis_buildings/<구 코드 5자리><번호 9자리>`)의 값이고, 외곽은 GIS 외곽 또는 OpenStreetMap 외곽이다. 그 밖의 비례·색·분할은 아래 사진에서 잡은 표현값이다. 모형 코드는 [탑](../game-map/src/world-real/samseong-towers.js), [코엑스·아티움](../game-map/src/world-real/samseong-coex.js), [파르나스·거리 시설](../game-map/src/world-real/samseong-landmarks.js), [봉은사](../game-map/src/world-real/bongeunsa.js), 사양 행은 [서울 공공건물 표](../game-map/src/world-real/gangnam-landmarks.js)에 있다.
+삼성·코엑스 구역(`samseong`)에서 실물 외관으로 그리는 건물과 시설의 부위별 치수·색·재질이다. 높이와 층수는 서울시 건축물대장 표제부와 GIS건물통합정보(`gis_buildings/<구 코드 5자리><번호 9자리>`)의 값이고, 외곽은 GIS 외곽 또는 OpenStreetMap 외곽이다. 그 밖의 비례·색·분할은 아래 사진에서 잡은 표현값이다. 모형 코드는 [탑](../../game-map/src/world-real/samseong-towers.js), [코엑스·아티움](../../game-map/src/world-real/samseong-coex.js), [파르나스·거리 시설](../../game-map/src/world-real/samseong-landmarks.js), [봉은사](../../game-map/src/world-real/bongeunsa.js), 사양 행은 [서울 공공건물 표](../../game-map/src/world-real/gangnam-landmarks.js)에 있다.
 
 ## 근거 사진
 
@@ -132,4 +132,4 @@ GIS 11680000280150 171.28m, 41층, 일반철골, 2002년. 외곽의 북동쪽이
 
 ## 검수
 
-같은 화각 대조 시트와 건물마다 여섯 구도 × 한낮·노을·밤 캡처, WebGL 오류 결과는 [검사 기록](../evidence/verification.md)에 남긴다.
+같은 화각 대조 시트와 건물마다 여섯 구도 × 한낮·노을·밤 캡처, WebGL 오류 결과는 [검사 기록](../../evidence/verification.md)에 남긴다.

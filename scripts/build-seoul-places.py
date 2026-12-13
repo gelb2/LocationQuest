@@ -1,13 +1,20 @@
 """Turns Seoul zones' place candidates (two sources agreeing, made by src/features/manage-sources/seoul/zone_places.py) into
 places-only area files for scripts/register-area-course.mjs, one a zone (area code = zone name). No course: courses are frozen and
-participants make personal courses (PAUSE-TODO-PLAN H). Zones overlap: a place goes to the first zone that has it, in the order given.
+participants make personal courses (PAUSE-TODO-PLAN H). The zones are the map's Seoul regions in their order
+(game-map/geodata/cities/seoul/regions.json), then any zone named after the folder whose candidates are ready before its region is
+(a zone the map is still building). Zones overlap: a place goes to the first zone that has it.
 정본: [서울 장소](../SOURCE-PIPELINE-CANON.md#서울-원천)
-Usage: python3 scripts/build-seoul-places.py <seoul cache folder> db/places/seoul namsan jongno dongdaemun gangnam hongdae
+Usage: python3 scripts/build-seoul-places.py <seoul cache folder> db/places/seoul [zone …]
 """
 import csv, io, json, math, sys
 from pathlib import Path
 
-BASE, OUT, ZONES = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
+BASE, OUT = Path(sys.argv[1]), Path(sys.argv[2])
+REGIONS = json.loads((Path(__file__).resolve().parent.parent / 'game-map/geodata/cities/seoul/regions.json').read_text())
+ZONES = [region['id'] for region in REGIONS] + [zone for zone in sys.argv[3:] if zone not in {region['id'] for region in REGIONS}]
+missing = [zone for zone in ZONES if not (BASE / f'places/{zone}-places.geojson').exists()]
+if missing:
+    sys.exit('장소 후보가 없는 구역: ' + ', '.join(missing) + ' (src/features/manage-sources/seoul/zone_places.py로 먼저 만든다)')
 SOURCES = {
     'std-15012890': ('공공데이터포털 전국도시공원정보표준데이터', 'https://www.data.go.kr/data/15012890/standard.do', '이용허락범위 제한 없음'),
     'OA-394': ('서울특별시 주요 공원현황', 'https://data.seoul.go.kr/dataList/OA-394/S/1/datasetView.do', '이용허락범위 제한 없음'),
@@ -37,7 +44,7 @@ def ars_numbers():
     return {row['정류장번호']: row['모바일단축번호'] for row in csv.DictReader(io.StringIO(text)) if row['도시코드'] == '11'}
 
 
-TITLES = {'namsan': '남산', 'jongno': '종로·광화문', 'dongdaemun': '동대문', 'gangnam': '강남역', 'hongdae': '홍대'}
+TITLES = {region['id']: region.get('title', region['id']) for region in REGIONS} | {'samseong': '삼성·코엑스'}
 signs, kept, seen = ars_numbers(), set(), []
 from collections import Counter
 for zone in ZONES:

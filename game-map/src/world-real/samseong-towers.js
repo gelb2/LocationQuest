@@ -1,4 +1,4 @@
-// 정본: [삼성 랜드마크 부위 표](../../../design/SAMSEONG-LANDMARKS.md)
+// 정본: [삼성 랜드마크 부위 표](../../../design/landmarks/SAMSEONG-LANDMARKS-CANON.md)
 // The tall buildings of the World Trade Center block, drawn from their recorded outlines (GIS and OpenStreetMap) and the photographs
 // listed in the part tables. Heights come from the building register; the divisions of each face are expression values.
 import { frameOf } from '../mapped/frame.js';

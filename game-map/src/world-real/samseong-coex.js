@@ -1,4 +1,4 @@
-// 정본: [삼성 랜드마크 부위 표](../../../design/SAMSEONG-LANDMARKS.md)
+// 정본: [삼성 랜드마크 부위 표](../../../design/landmarks/SAMSEONG-LANDMARKS-CANON.md)
 // 코엑스 (GIS 11680000280170 39.02 m, 11680000280210 28.5 m) and 코엑스 신한카드 아티움 (GIS 11680000280220 39.9 m), from the recorded
 // outlines and photographs 08, 09, 15, 16 and 28. Divisions, colours and the gate are expression values.
 import * as THREE from 'three';
