@@ -98,34 +98,9 @@ if (existsSync(new URL('game-map/cities/seoul', output))) {
     const named = all.filter(name => hashed(name)).length
     assert.ok(said.includes(`파일 ${all.length}개 중 올림 ${all.length - named}, 이미 있음 ${named}, 실패 0`), said)
 
-    // Real runs through a stand-in Wrangler. A 502 on the first try of each file is tried again and goes up; a 403 is not tried again.
-    const { mkdtempSync, writeFileSync, readdirSync: list, chmodSync, rmSync } = await import('node:fs')
-    const { tmpdir } = await import('node:os')
-    const folder = mkdtempSync(tmpdir() + '/lq-upload-'), fake = folder + '/wrangler'
-    writeFileSync(fake, `#!/bin/sh
-key=$(echo "$4" | tr '/' '_'); n=$(cat "$FAKE/$key" 2>/dev/null || echo 0); echo $((n + 1)) > "$FAKE/$key"
-case "$FAKE_MODE" in
-  flaky) [ "$n" = 0 ] && { echo "✘ [ERROR] A request to the Cloudflare API failed." >&2; echo "502 Bad Gateway" >&2; exit 1; }; exit 0 ;;
-  refused) echo "✘ [ERROR] 403 Forbidden" >&2; exit 1 ;;
-esac`)
-    chmodSync(fake, 0o755)
-    const upload = mode => promisify(execFile)('node', [new URL('../scripts/upload-map-store.mjs', import.meta.url).pathname, '--origin', `http://127.0.0.1:${server.address().port}`],
-      { encoding: 'utf8', env: { ...process.env, LQ_WRANGLER: fake, LQ_UPLOAD_RETRY_MS: '10', FAKE: folder, FAKE_MODE: mode } }).then(out => ({ code: 0, ...out }), out => out)
-    try {
-      const flaky = await upload('flaky'), tries = () => list(folder).filter(name => name !== 'wrangler').map(name => Number(readFileSync(folder + '/' + name, 'utf8')))
-      assert.equal(flaky.code, 0, flaky.stderr)
-      assert.ok(flaky.stdout.includes(`올림 ${all.length - named}, 이미 있음 ${named}, 실패 0`), flaky.stdout)
-      assert.deepEqual(tries(), Array(all.length - named).fill(2))
-      for (const name of list(folder)) if (name !== 'wrangler') rmSync(folder + '/' + name)
-      const refused = await upload('refused')
-      assert.notEqual(refused.code, 0)
-      assert.ok(refused.stdout.includes(`실패 ${all.length - named}`) && refused.stderr.includes('403 Forbidden'), refused.stdout + refused.stderr)
-      assert.deepEqual(tries(), Array(all.length - named).fill(1))
-    } finally {
-      rmSync(folder, { recursive: true, force: true })
-    }
+    // Real runs through a stand-in Wrangler: verification/check-map-store-upload.test.mjs.
   } finally {
     server.close()
   }
 }
-console.log(`도시별 지도 주소: 광주 장소 ${places}곳은 광주 지도, 서울 지점은 city=seoul로 엽니다. 지도 저장소 설정과 올리기 시험 실행, 502는 다시 시도해 올리고 403은 바로 실패하는 것을 확인했습니다.`)
+console.log(`도시별 지도 주소: 광주 장소 ${places}곳은 광주 지도, 서울 지점은 city=seoul로 엽니다. 지도 저장소 설정과 올리기 시험 실행을 확인했습니다.`)

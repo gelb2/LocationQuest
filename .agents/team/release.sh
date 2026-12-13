@@ -8,12 +8,20 @@
 # A coordinator hold ($TEAM/hold-release holding the reason) keeps production where it is; develop still takes merges.
 # LQ_DEPLOY_LIMIT_MB (default 300) is the most the deployment may upload, LQ_DEPLOY_LIMIT_FILES (default 15000, the CLI's own limit) the most files.
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/common.sh"
+# Only under the team lock, held by this run's ship.sh or unhold.sh (an ancestor of this process). Run directly, it would race a ship.
+owns_lock() {
+  local pid=$$ holder; holder=$(cat "$TEAM/lock/pid" 2>/dev/null) || return 1
+  while [ -n "$pid" ] && [ "$pid" -gt 1 ]; do [ "$pid" = "$holder" ] && return 0; pid=$(ps -o ppid= -p "$pid" | tr -d ' '); done
+  return 1
+}
+owns_lock || { echo "release.sh runs only under the team lock, from ship.sh or unhold.sh. By hand: bash .agents/team/unhold.sh [<applied version>] \"<title>\""; exit 1; }
 if [ -f "$TEAM/hold-release" ]; then echo "RELEASE HELD by the coordinator: $(cat "$TEAM/hold-release"). Merged to develop only."; exit 0; fi
 cd "$ROOT" || exit 1
 [ "$(git branch --show-current)" = develop ] && [ -z "$(git status --porcelain)" ] || { echo "develop must be clean"; git status --short | head -5; exit 1; }
 git fetch -q --prune
 # With the map store on (map-store.json), its cities' map files go to Cloudflare R2 before main moves and stay out of the Vercel upload.
-# [Cloudflare R2 지도 저장소](../../INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
+# Hashed files go first; the lists and manifests go under a new edition that only this release's deployment reads (LQ_MAP_EDITION). A
+# release that stops after the upload leaves production reading its own edition. [Cloudflare R2 지도 저장소](../../INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
 STORED=$([ -f map-store.json ] && node -e "const s = require('./map-store.json'); if (s.enabled) console.log(s.cities.map(c => '/game-map/public/cities/' + c).join(' '))")
 KEEP_OUT=(); for path in $STORED; do KEEP_OUT+=(--exclude="$path"); done
 # The CLI uploads every file .vercelignore leaves, whether git ignores it or not. A forgotten data folder once made that 5.5GB.
@@ -30,7 +38,9 @@ fi
 if [ -n "$STORED" ]; then
   BUILT=$(mktemp)
   npm run -s build:map > "$BUILT" 2>&1 || { echo "MAP STORE: the map build failed. main and production are unchanged."; tail -5 "$BUILT" | cut -c1-300; exit 1; }
-  node scripts/upload-map-store.mjs || { echo "MAP STORE UPLOAD FAILED: main and production are unchanged."; exit 1; }
+  UPLOADED=$(mktemp); node scripts/upload-map-store.mjs | tee "$UPLOADED"; UPLOAD_EXIT=${PIPESTATUS[0]}
+  EDITION=$(sed -n 's/^LQ_MAP_EDITION=\([0-9a-f]\{12\}\)$/\1/p' "$UPLOADED")
+  [ "$UPLOAD_EXIT" = 0 ] && [ -n "$EDITION" ] || { echo "MAP STORE UPLOAD FAILED: main, production and the map edition production reads are unchanged. Hashed files that went up stay unused."; exit 1; }
 fi
 # Production runs main, so its database stands at main's last migration. The database goes first; old code keeps working on it.
 APPLIED=$(latest_migration origin/main); LATEST=$(latest_migration origin/develop)
@@ -70,5 +80,6 @@ if [ -n "$STORED" ]; then
   IGNORED=$(mktemp); cp .vercelignore "$IGNORED"; at_exit "cp '$IGNORED' '$ROOT/.vercelignore'"
   for path in $STORED; do echo "$path" >> .vercelignore; done
 fi
-OUT=$(vercel deploy --prod --yes 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
-echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version. See: vercel inspect <url> --logs"; exit 1; }
+OUT=$(vercel deploy --prod --yes ${EDITION:+--build-env LQ_MAP_EDITION=$EDITION} 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
+echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version and its map edition. See: vercel inspect <url> --logs"; exit 1; }
+[ -z "$EDITION" ] || echo "map edition $EDITION"
