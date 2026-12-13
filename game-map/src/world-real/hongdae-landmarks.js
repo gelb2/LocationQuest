@@ -1,7 +1,10 @@
 // 정본: [서울 랜드마크](../../../design/TERRAIN-DATA-CANON.md#도시)
 import * as THREE from 'three';
 import { triangulate } from './geometry.js';
-import { chiseled, lofted } from './mesh-utils.js';
+import { chiseled, lofted, seeded } from './mesh-utils.js';
+import { addPerson } from './people.js';
+import { bench } from './pocket-parks.js';
+import { dress } from './scenery.js';
 
 export const hongdaeGateKind = '홍대정문';
 export const hongdaeFixtureKind = '홍대시설';
@@ -207,7 +210,7 @@ const plazaEdge = [[126.9271572, 37.5565659], [126.9268144, 37.5565332]];
 // Street landmarks placed on a recorded point (geodata/cities/seoul/landmarks.json) whose long side runs along a bearing:
 // the street (어울마당로) or the park edge they stand beside. Sizes are display values from photographs (design/landmarks/HONGDAE-CANON.md).
 // The thing reads '<kind>:<bearing>'.
-const streetSites = ['버스킹존', '숲길표지'];
+const streetSites = ['버스킹존', '숲길표지', '정문광장'];
 export const streetThing = thing => thing?.split(':')[0];
 
 export function hongdaeFixturePlan(plan, local, ground) {
@@ -228,7 +231,8 @@ export function hongdaeFixturePlan(plan, local, ground) {
 
 export function drawHongdaeFixture(parts, plan) {
   const thing = streetThing(plan.thing);
-  if (thing === '버스킹존') drawBuskingStage(parts);
+  if (thing === '버스킹존') { drawBuskingStage(parts); drawAudience(parts, 7); }
+  else if (thing === '정문광장') drawGatePlaza(parts);
   else if (thing === '숲길표지') drawForestSign(parts);
   else if (plan.thing === 'w605545321') drawBikeRack(parts, plan);
   else if (plan.run) drawParkBench(parts, plan);
@@ -305,8 +309,70 @@ function drawForestSign(parts) {
 const tower = height => ({ reach: height * 1.4, ideal: height * 1.6, wide: height * 2.6, target: [0, height * .4, 0], shown: [[0, height, 0], [-height * .35, height * .3, 0], [height * .35, height * .3, 0]], away: [height * 1.3, height * 1.6, height * 2], up: [6, 12, height * .3] });
 export const hongdaeFraming = {
   버스킹존: { target: [0, .4, 0], shown: [[0, 6, -4], [-6, .3, 0], [6, .3, 0]], away: [12, 15, 19], up: [2.4, 3.6, 6] },
+  정문광장: { target: [0, 1.5, 0], shown: [[0, 6.5, 0], [-8, .3, 0], [8, .3, 0]], away: [16, 20, 26], up: [3, 5, 8] },
   숲길표지: { small: true, target: [0, .5, 0], shown: [[0, 1, .3], [-4.1, .5, .3], [4.1, .5, .3]], away: [8, 10, 13], up: [1.4, 1.8, 2.6] },
   'AK플라자 홍대': tower(65.5), '롯데호텔 L7 홍대': tower(80), 라이즈호텔: tower(79.6), 'MERCURE 앰배서더 HOTEL 홍대': tower(74), 서교타워: tower(72.7),
   LG팰리스빌딩: tower(71.94), 파라다이스텔: tower(70.35), '마젤란21 오피스텔': tower(65.5), 미래프라자: tower(65.21), '토로스 쇼핑타워': tower(57.5),
   제2기숙사: tower(74.5), 메세나폴리스: tower(164), '마포 한강 2차 푸르지오': tower(118.22), 'DMC 래미안 e편한세상': tower(104.05), '세브란스병원 본관': tower(104),
 };
+
+const leafCard = new THREE.PlaneGeometry(.34, .26);
+const greens = ['#4f7a3a', '#5d8a43', '#456d33', '#6a9449'], pinks = ['#e9b7c8', '#f1c8d5', '#dca2b6'];
+
+/** A street tree in a raised stone planter: a lofted trunk that forks, and a crown of leaf cards round its limbs. */
+function plantedTree(parts, [x, z], height, seed, blossom = false) {
+  const random = seeded(seed), box = 2.2;
+  for (const [dx, dz, w, d] of [[0, -box / 2, box, .3], [0, box / 2, box, .3], [-box / 2, 0, .3, box], [box / 2, 0, .3, box]]) {
+    const block = chiseled(w, .45, d, seed + dx * 7 + dz * 3);
+    parts.add(block, [x + dx, .22, z + dz], '#b3ad9f', { rough: .86 });
+    block.dispose();
+  }
+  parts.box([box - .3, .08, box - .3], [x, .4, z], '#2f2a20', { rough: 1 });
+  parts.box([box - .4, .12, box - .4], [x, .48, z], '#3f5a2a', { soft: .05, rough: 1 });
+  const trunk = new THREE.CatmullRomCurve3([[0, .4, 0], [.08, height * .35, .05], [-.05, height * .55, .1]].map(([a, b, c]) => new THREE.Vector3(x + a, b, z + c)));
+  parts.add(lofted(trunk, u => .16 - u * .08, 8, 7, 0), [0, 0, 0], '#5b4a3a', { rough: .9 });
+  const crown = new THREE.Object3D(), out = new THREE.Vector3(), r = height * .32;
+  for (let i = 0; i < 260; i++) {
+    const around = i * 2.39996, rise = Math.sqrt(random()), up = 1 - 2 * random();
+    out.set(Math.cos(around) * Math.sqrt(1 - up * up), up * .7, Math.sin(around) * Math.sqrt(1 - up * up)).multiplyScalar(r * (.55 + .45 * rise));
+    crown.position.set(x + out.x, height * .66 + out.y, z + out.z);
+    crown.lookAt(crown.position.x + out.x + random() - .5, crown.position.y + out.y + .5, crown.position.z + out.z + random() - .5);
+    crown.updateMatrix();
+    parts.add(leafCard, crown.matrix, blossom && random() < .7 ? pinks[i % 3] : greens[i % 4], { rough: .8 });
+    for (let corner = 1; corner <= 4; corner++) parts.normal.splice(-3 * corner, 3, ...out.clone().normalize());
+  }
+}
+
+/** People about a place: walkers in pairs and alone, some on their phones, facing the way they go. */
+function walkers(parts, count, [w, d], seed, sitOn = []) {
+  const random = seeded(seed);
+  for (let i = 0; i < count; i++) {
+    const x = (random() - .5) * w, z = (random() - .5) * d, turn = random() < .5 ? Math.PI / 2 : -Math.PI / 2;
+    addPerson(parts, [x, 0, z], turn + (random() - .5) * .6, { ...dress(i + seed), pose: random() < .2 ? 'phone' : 'stand' });
+    if (random() < .35) addPerson(parts, [x + .55, 0, z + .2], turn, dress(i + seed + 3));
+  }
+  for (const [x, y, z, turn] of sitOn) addPerson(parts, [x, y, z], turn, { ...dress(Math.abs(Math.round(seed + x * 3))), pose: 'sit' });
+}
+
+/** The audience round a busking stage: people sitting on the stone steps and standing behind. */
+function drawAudience(parts, seed) {
+  const sitting = Array.from({ length: 9 }, (_, i) => { const angle = -.2 + i * .32, r = 3.6 + (i % 3) * .45; return [Math.cos(angle) * r, .2 + (i % 3) * .2, Math.sin(angle) * r, -angle - Math.PI / 2]; });
+  walkers(parts, 6, [12, 3], seed, sitting);
+  addPerson(parts, [0, .02, 0], Math.PI / 2, { coat: '#22252b', legs: '#1b1d20' });
+}
+
+/** The forecourt of the Hongik gate: granite paving in bands, raised planters with street trees (cherry in bloom), benches
+ *  along the planters, bollards on the kerb and people crossing it. 16 × 10 m; the long side runs along the street. */
+function drawGatePlaza(parts) {
+  const w = 16, d = 10, tile = 1.2, tones = ['#b9b4a9', '#c3beb3', '#aea99e'];
+  for (let i = 0; i < w / tile; i++) for (let j = 0; j < d / tile; j++) {
+    const x = -w / 2 + (i + .5) * tile, z = -d / 2 + (j + .5) * tile, band = i % 5 === 0;
+    parts.add(new THREE.PlaneGeometry(tile - .03, tile - .03).rotateX(-Math.PI / 2), [x, .025, z], band ? '#8f8b82' : tones[(i * 7 + j * 3) % 3], { rough: .8 });
+  }
+  for (const [x, z, blossom] of [[-5.5, -2.6, true], [5.5, -2.6, true], [-5.5, 2.8, false], [5.5, 2.8, false]]) {
+    plantedTree(parts, [x, z], 6.5, Math.round(x * 13 + z * 7), blossom);
+    bench(parts, [x + (x < 0 ? 2.1 : -2.1), 0, z], Math.PI / 2, 1.8);
+  }
+  for (let x = -w / 2 + .8; x < w / 2; x += 1.6) parts.add(lofted(new THREE.LineCurve3(new THREE.Vector3(x, 0, d / 2 + .25), new THREE.Vector3(x, .85, d / 2 + .25)), u => .07 - u * .01, 2, 8, 0), [0, 0, 0], '#5a5e60', { rough: .5, metal: .4 });
+  walkers(parts, 16, [w - 2, d - 2], 31, [[-3.4, .45, -2.6, Math.PI / 2], [3.4, .45, 2.8, -Math.PI / 2]]);
+}
