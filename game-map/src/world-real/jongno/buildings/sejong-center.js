@@ -22,14 +22,14 @@ function stage(parts, ring, front, base, top) {
 /** The great hipped roof of dark metal over the main hall (photographs: Sejong Center 2025, Wikimedia Commons). It reaches
  * 4 m past the walls and rises to a short ridge along the long side. */
 function hippedRoof(parts, ring, eave, top) {
-  const { x, z, u: [ux, uz], long, wide } = frameOf(ring), l = long + 4, w = wide + 4, ridge = Math.max(2, l - w), rise = Math.min(top - eave, w * .42);
+  const { x, z, u: [ux, uz], long, wide } = frameOf(ring), l = long + 8, w = wide + 8, ridge = Math.max(2, l - w), rise = Math.min(top - eave, w * .42);
   const at = (a, b, y) => [x + ux * a - uz * b, y, z + uz * a + ux * b];
   const c = [at(-l, -w, eave), at(l, -w, eave), at(l, w, eave), at(-l, w, eave)], r = [at(-ridge, 0, eave + rise), at(ridge, 0, eave + rise)];
   const tri = (...p) => p.flat();
-  parts.flat([...tri(c[0], r[0], r[1]), ...tri(c[0], r[1], c[1]), ...tri(c[2], r[1], r[0]), ...tri(c[2], r[0], c[3]), ...tri(c[1], r[1], c[2]), ...tri(c[3], r[0], c[0])], '#55595b', { rough: .45, metal: .55 });
+  parts.flat([...tri(c[0], r[0], r[1]), ...tri(c[0], r[1], c[1]), ...tri(c[2], r[1], r[0]), ...tri(c[2], r[0], c[3]), ...tri(c[1], r[1], c[2]), ...tri(c[3], r[0], c[0])], '#4a4c4e', { rough: .5, metal: .45 });
   parts.flat([...tri(c[0], c[1], c[2]), ...tri(c[0], c[2], c[3])].map((v, i) => i % 3 === 1 ? v - .6 : v), '#7d7a72', stone);
   // The fascia along the eaves.
-  for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; parts.add(lofted(new THREE.LineCurve3(new THREE.Vector3(a[0], a[1] - .35, a[2]), new THREE.Vector3(b[0], b[1] - .35, b[2])), () => [.5, .3], 1, 4), undefined, '#3f4244', { rough: .5, metal: .5 }); }
+  for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; parts.add(lofted(new THREE.LineCurve3(new THREE.Vector3(a[0], a[1] - .35, a[2]), new THREE.Vector3(b[0], b[1] - .35, b[2])), () => [1.4, .45], 1, 4), undefined, '#3f4244', { rough: .5, metal: .5 }); }
 }
 
 // Data: OSM theatre, chamber hall and gallery; six levels, 45 m to the fly tower.
@@ -38,8 +38,8 @@ export function drawSejongCenter(parts, { rings, floor, top, spec }) {
   rings.forEach((ring, i) => {
     const main = i === 0, scale = main ? 1 : .5;
     const edges = faces(ring), front = frontOf(edges, i === 1 ? 180 : spec.facing);
-    const w = front.length, count = main ? 20 : Math.max(5, Math.round(w / 3));
-    const pitch = w / count, pier = Math.min(1.45 * scale, pitch * .42);
+    const w = front.length, count = main ? 12 : Math.max(4, Math.round(w / 5));
+    const pitch = w / count, pier = Math.min(2.1 * scale, pitch * .3);
     const sill = floor + 2 * scale, lintel = sill + 25 * scale;
     envelope(parts, { ring }, flat(floor), flat(sill), shadow, null);
     envelope(parts, { ring }, flat(sill), flat(lintel), ash, null);

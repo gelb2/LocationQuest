@@ -1,7 +1,7 @@
 // 정본: [종로·광화문 랜드마크](../../../../../design/JONGNO-LANDMARKS-CANON.md#이름-있는-건물)
 import { envelope, faces, flat, frontOf, glass, grid, metal, offset, panel, stone } from '../facade-kit.js';
 
-const concrete = '#62666a', alloy = '#c9b58e';
+const concrete = '#d8d8d2', alloy = '#c9b58e';
 
 function plantRoom(parts, front, roof, top) {
   const { a: [x, z], tx, tz, nx, nz, length } = front;

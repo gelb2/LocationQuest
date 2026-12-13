@@ -19,7 +19,7 @@ function block(parts, [w, h, d], at, hex, seed, finish = dull) {
 
 /** 세종대왕상 (2009, 김영원): the king seated 6.2 m high on a granite pedestal 4.2 m high, a book in his left hand, the right hand held out. */
 export function sejong(parts) {
-  const bronze = '#94743f', dark = '#7a5f34';
+  const bronze = '#b08a4a', dark = '#8c6c3a', cast = { rough: .5, metal: .35 };
   block(parts, [11.6, .5, 9.4], [0, .25, 0], granite[1], 3);
   block(parts, [10.6, .5, 8.4], [0, .75, 0], granite[0], 4);
   block(parts, [9.2, 2.7, 7.0], [0, 2.35, 0], granite[2], 5);
@@ -104,42 +104,44 @@ export function yiSunsin(parts) {
 export function spring(parts) {
   parts.add(turned([[4.8, 0], [4.8, .35], [4.4, .4], [4.4, .3]], 40), undefined, granite[1], dull);
   parts.add(new THREE.CylinderGeometry(4.4, 4.4, .05, 40), [0, .3, 0], '#3f5459', { rough: .08, metal: .3, glow: .15 });
-  const turns = 9, steps = 360, band = .42, thick = .1;
-  const at = (t, out, lift) => { const angle = t * turns * Math.PI * 2, r = (3.1 * (1 - t) ** 1.1 + .22) + out, y = .3 + t * 19.4 + lift; return [Math.cos(angle) * r, y, Math.sin(angle) * r]; };
+  const turns = 10, steps = 400, band = .78, thick = .14;
+  const at = (t, out, lift) => { const angle = t * turns * Math.PI * 2, r = (2.3 * (1 - t) ** .9 + .35 + Math.sin(t * Math.PI) * .25) + out, y = .3 + t * 19.4 + lift; return [Math.cos(angle) * r, y, Math.sin(angle) * r]; };
   const sheet = (out, hex) => parts.skin([-band, band].map(lift => Array.from({ length: steps + 1 }, (_, s) => at(s / steps, out, lift * (1 - s / steps * .55)))), hex, { rough: .38, metal: .25 });
-  sheet(thick, '#25479a');
-  sheet(-thick, '#c8362c');
+  sheet(thick, '#4a3d8f');
+  sheet(-thick, '#c43a33');
   for (const lift of [-band, band]) parts.skin([thick, -thick].map(out => Array.from({ length: steps + 1 }, (_, s) => at(s / steps, out, lift * (1 - s / steps * .55)))), '#e9e6de', { rough: .5 });
 }
 
-/** 해치상 before 광화문's terrace: the beast sits up on its haunches on a stone block, front legs straight, head raised,
- * a single horn and curled mane, facing south. Statue about 2.4 m on a block 0.9 m high (표현값 from photographs). */
+/** 해치상 before 광화문's terrace: a heavy lion-like beast crouching on a carved stone base, forelegs straight under a broad
+ * chest, head large with round eyes, a curled mane and a single horn, facing south. Statue about 2 m long and 1.9 m high on a
+ * base 1.0 m high (표현값 from photographs, Sadopaul CC BY-SA 4.0). */
 export function haechi(parts) {
-  const stoneHex = '#b9b2a4', shade = '#aaa395', b = .9;
-  block(parts, [1.6, b, 2.3], [0, b / 2, 0], granite[0], 31);
-  block(parts, [1.75, .14, 2.45], [0, b + .07, 0], paler, 32);
-  // Haunches and the body rising from them to the chest.
-  for (const side of [-1, 1]) parts.add(lofted(curve([[side * .38, b + .45, -.75], [side * .45, b + .55, -.35], [side * .36, b + .4, .05]]), u => .36 - u * .1, 10, 12), undefined, stoneHex, dull);
-  parts.add(lofted(curve([[0, b + .55, -.7], [0, b + .95, -.3], [0, b + 1.45, .15], [0, b + 1.75, .38]]), u => [.48 - u * .06, .44 - u * .05], 16, 16, .02), undefined, stoneHex, dull);
-  // Front legs straight down to the paws; hind paws tucked forward under the haunches.
+  const stoneHex = '#c9c2b2', shade = '#b6ae9e', b = 1.0;
+  block(parts, [1.5, .55, 2.3], [0, .275, 0], granite[0], 31);
+  parts.add(turned([[.95, 0], [1.05, .12], [.9, .3], [.95, .42], [1.08, .45]], 24).scale(.78, 1, 1.15), [0, .55, 0], granite[2], dull);
+  // The body: haunches low at the back, the chest high at the front.
+  parts.add(lofted(curve([[0, b + .45, -.85], [0, b + .62, -.3], [0, b + .85, .25], [0, b + 1.05, .55]]), u => [.6 - u * .05, .5 + u * .08], 16, 18, .03), undefined, stoneHex, dull);
   for (const side of [-1, 1]) {
-    parts.add(lofted(curve([[side * .27, b + 1.55, .42], [side * .29, b + .8, .55], [side * .3, b + .14, .62]]), u => .16 - u * .03, 10, 10), undefined, stoneHex, dull);
-    parts.ball([.26, .16, .34], [side * .3, b + .14, .74], shade, dull);
-    parts.ball([.28, .17, .38], [side * .52, b + .12, -.15], shade, dull);
+    parts.add(lofted(curve([[side * .42, b + .55, -.7], [side * .5, b + .45, -.4], [side * .45, b + .22, -.1]]), u => .3 - u * .08, 10, 12), undefined, stoneHex, dull);
+    parts.ball([.3, .18, .44], [side * .48, b + .1, -.02], shade, dull);
+    parts.add(lofted(curve([[side * .3, b + .95, .55], [side * .32, b + .5, .7], [side * .33, b + .12, .78]]), u => .17 - u * .03, 10, 10), undefined, stoneHex, dull);
+    parts.ball([.3, .18, .38], [side * .33, b + .1, .92], shade, dull);
   }
-  // Head held high, a broad snout, round eyes, the single horn; the mane curls round the neck in rows.
-  parts.ball([.72, .66, .7], [0, b + 2.15, .52], stoneHex, dull);
-  parts.ball([.5, .34, .4], [0, b + 2.02, .86], stoneHex, dull);
-  parts.ball([.34, .12, .2], [0, b + 1.86, .9], shade, dull);
-  for (const side of [-1, 1]) parts.ball([.14, .14, .1], [side * .17, b + 2.24, .86], '#8f887b', dull);
-  parts.add(turned([[.07, 0], [.06, .18], [.02, .32]], 8), [0, b + 2.45, .45], stoneHex, dull);
-  for (let row = 0; row < 3; row++) for (let curl = 0; curl < 9; curl++) {
-    const a = (curl / 8 - .5) * 3.4, r = .42 + row * .04;
-    parts.ball([.17, .17, .14], [Math.sin(a) * r, b + 2.05 - row * .2, .4 + Math.cos(a) * r * .5 - row * .06], row % 2 ? shade : stoneHex, dull);
+  // A head as wide as the chest, the snout, round eyes under heavy brows, the nose; a horn on the crown.
+  parts.ball([.95, .82, .8], [0, b + 1.48, .78], stoneHex, dull);
+  parts.ball([.62, .4, .4], [0, b + 1.32, 1.12], stoneHex, dull);
+  parts.ball([.3, .16, .14], [0, b + 1.4, 1.3], shade, dull);
+  parts.box([.5, .05, .08], [0, b + 1.14, 1.3], '#8f887b', { soft: .02, ...dull });
+  for (const side of [-1, 1]) { parts.ball([.2, .2, .14], [side * .2, b + 1.6, 1.12], shade, dull); parts.ball([.24, .1, .14], [side * .21, b + 1.74, 1.08], stoneHex, dull); parts.ball([.16, .22, .12], [side * .42, b + 1.72, .78], stoneHex, dull); }
+  parts.add(turned([[.06, 0], [.05, .12], [.015, .22]], 8), [0, b + 1.86, .7], stoneHex, dull);
+  // The mane: rows of curls round the head and down the neck and chest.
+  for (let row = 0; row < 4; row++) for (let curl = 0; curl < 11; curl++) {
+    const a = (curl / 10 - .5) * 3.6, r = .5 + row * .05;
+    parts.ball([.2, .2, .16], [Math.sin(a) * r, b + 1.55 - row * .18, .6 + Math.cos(a) * r * .45 - row * .08], row % 2 ? shade : stoneHex, dull);
   }
-  // The tail curls up the back.
-  parts.add(lofted(curve([[0, b + .5, -.95], [0, b + .95, -1.0], [0, b + 1.25, -.75], [0, b + 1.15, -.55]]), u => .12 - u * .05, 12, 8), undefined, stoneHex, dull);
-  for (const [x, y, z] of [[0, b + 1.3, -.7], [.1, b + 1.2, -.6], [-.1, b + 1.2, -.6]]) parts.ball([.18, .16, .16], [x, y, z], shade, dull);
+  for (let curl = 0; curl < 8; curl++) parts.ball([.18, .16, .16], [Math.cos(curl * .8) * .35, b + .85 - curl * .02, -.15 - curl * .08], curl % 2 ? shade : stoneHex, dull);
+  // The tail curls up over the haunch.
+  parts.add(lofted(curve([[0, b + .4, -1.0], [.25, b + .7, -1.05], [.3, b + .95, -.8], [.15, b + .95, -.6]]), u => .12 - u * .05, 12, 8), undefined, stoneHex, dull);
 }
 
 /** 광화문 월대 (restored 2023): a granite terrace 48.7 m by 29.7 m before the gate, its royal path raised in the middle,
