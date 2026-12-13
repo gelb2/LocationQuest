@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { accessSync, constants, existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 
 const brewBins = ['/opt/homebrew/bin', '/usr/local/bin'];
@@ -88,4 +89,26 @@ export function stopOwnedDatabases(scratch) {
     }
   }
   return left;
+}
+
+/**
+ * Removes this user's SysV shared memory segments that nothing is attached to and whose creator has ended, as check-postgres.py's
+ * remove_orphan_segments does outside the sandbox. A PostgreSQL killed with SIGKILL leaves its segments; this Mac allows 32.
+ * Returns the IDs removed.
+ */
+export function removeOrphanSegments() {
+  const listed = spawnSync('ipcs', ['-m', '-o', '-p'], { encoding: 'utf8', timeout: 10_000 }).stdout ?? '';
+  const user = userInfo().username, removed = [];
+  for (const line of listed.split('\n')) {
+    const [type, id, , , owner, , attached, creator] = line.trim().split(/\s+/u);
+    if (type !== 'm' || owner !== user || attached !== '0') continue;
+    try {
+      process.kill(Number(creator), 0);
+      continue;
+    } catch (error) {
+      if (error.code !== 'ESRCH') continue;
+    }
+    if (spawnSync('ipcrm', ['-m', id], { stdio: 'ignore', timeout: 10_000 }).status === 0) removed.push(id);
+  }
+  return removed;
 }
