@@ -22,6 +22,7 @@ import { assembleRoadPaint, roadEdges } from './roads.js';
 import { roadTexts } from './road-text.js';
 import { parkingSteps } from './parked-cars.js';
 import { terrainSteps } from './terrain-mesh.js';
+import { fieldMesh, namsanFields } from './namsan-fields.js';
 import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
@@ -405,10 +406,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const shops = [];
     tile.light.push(() => shops.forEach(light => light(lampsOn)));
     const civicLandmarks = seoul?.civicLandmarks(landmarksHere) ?? [];
+    const fields = seoulCity ? namsanFields(data.surface.green) : [];
     const far = [
       function* (group) {
         if (!woods) yield plan;
-        group.add(shapes ? groundIn(slot, shapes.ground) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt }));
+        const terrain = shapes ? groundIn(slot, shapes.ground) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt });
+        group.add(terrain);
+        if (fields.length) group.add(fieldMesh(terrain.geometry, fields));
         // The slot's own buffers now hold the ground. The worker's arrays go, or every closure of this tile keeps them as long as it stands.
         if (shapes) shapes.ground = undefined;
       },
@@ -561,7 +565,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt);
         tile.tick.push((seconds, camera) => walkers(seconds, camera));
         yield;
-        const cover = makeGroundCover(data, terrainAt, [...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])]);
+        const cover = makeGroundCover(data, terrainAt, [...fields, ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])]);
         group.add(cover.mesh);
         // Grass grows only around a close camera, so only the tiles it stands near look for lawns.
         tile.tick.push((seconds, camera) => {
