@@ -43,6 +43,40 @@ def overlap(left, right, extra=()):
     return shared / (total-shared)
 
 
+def area(ring):
+    return abs(sum(a*d-b*c for (a,b), (c,d) in zip(ring, ring[1:]))) / 2
+
+
+def corroborate(key, footprint, item, name, ring, shapes, listed):
+    # Two outlines form one building for the hotel and Bear House. Villa A
+    # has its own NGII footprint, so never transfer B's height to A.
+    checks = {
+        '11140000155840': ('서울시티호텔', '1114012100100720001', '11140000107000'),
+        '11140000043100': ('베어하우스', '1114014200100010135', '11140000150370'),
+        '11170000138890': ('중앙하이츠빌라A동', '1117013000102620020', '11170000138900'),
+    }
+    expected, pnu, other = checks[key]
+    second, info = shapes[other[:13]][0]
+    rows = listed[pnu]
+    if (name != expected or item['pnu'] != pnu or info['pnu'] != pnu or info.get('floors') != 3
+            or len(rows) != 1 or rows[0][1] != 3 or item.get('floors')):
+        raise ValueError('건물별 대장 대조 실패 ' + key)
+    if key == '11140000155840':
+        valid = info.get('use') == '숙박시설' and overlap(footprint, ring, [second]) >= .98
+    elif key == '11140000043100':
+        valid = (item.get('approved') == info.get('approved') == '2011-01-25'
+                 and abs(area(footprint) + area(second) - rows[0][3]) < .02
+                 and overlap(footprint, second) < .001 and overlap(footprint, ring, [second]) >= .84)
+    else:
+        ratio = overlap(footprint, ring)
+        shared = ratio * (area(footprint) + area(ring)) / (1 + ratio)
+        valid = (item.get('approved') == info.get('approved') == '1987-12-30'
+                 and info.get('use') == '공동주택' and shared >= .9 * max(area(footprint), area(ring))
+                 and overlap(second, ring) == 0)
+    if not valid:
+        raise ValueError('건물별 평면 대조 실패 ' + key)
+
+
 def matched_floors(cache, shapes, listed):
     # survey.json: VWorld key -> [zero-based NGII record, UFID, NMLY, IoU, decision].
     pairs = json.loads(Path(__file__).with_name('survey.json').read_text())
@@ -86,6 +120,12 @@ def matched_floors(cache, shapes, listed):
                         row[fields['ANNO']].strip().decode('cp949') != '숭의초등학교' or
                         sorted((r[0], r[1]) for r in listed[item['pnu']]) != [('가동', 5), ('나동', 5)]):
                     raise ValueError('숭의초등학교 대장과 수치지도 재검토')
+            if decision == 'corroborated':
+                if counts[number] != 1 or n != 3 or row[fields['KIND']].strip() == b'BDK007':
+                    raise ValueError('대장 교차 확인 조건 불일치 ' + key)
+                name = row[fields['ANNO']].strip().decode('cp949')
+                corroborate(key, footprint, item, name, ring, shapes, listed)
+                floors[key] = n
             if decision == 'survey':
                 if iou < .9 or counts[number] != 1 or row[fields['KIND']].strip() == b'BDK007' or item.get('floors'):
                     raise ValueError('층수 적용 조건 불일치 ' + key)
@@ -106,7 +146,7 @@ def matched_floors(cache, shapes, listed):
             floors.update(dict.fromkeys(keys, 5))
         elif any(r[3] != 'shared' for r in group):
             raise ValueError('남산 복수 도형 판정 변경')
-    if len(pairs) != 124 or len(floors) != 28:
+    if len(pairs) != 124 or len(floors) != 31:
         raise ValueError('남산 수치지도 검사 범위 변경')
     print('수치지도 평면 대조', len(pairs), '층수 적용', len(floors))
     return floors
