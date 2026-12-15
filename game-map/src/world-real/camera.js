@@ -82,7 +82,14 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
 
   orbit.addEventListener('change', () => {
     // A map of tiles goes on past the region it opened with. Only the height of the aim is held there.
-    if (board) clamped.set(0, 0, 0);
+    if (board && orbit.object === overview) {
+      // A finite board can disappear entirely after a pan. Keep an inset
+      // that shrinks with the visible area so the edges remain reachable.
+      const half = board.base.w;
+      const limit = half - Math.min(half * .6, Math.min(overview.top, overview.right) / (2 * overview.zoom));
+      const dx = orbit.target.x - board.center.x, dz = orbit.target.z - board.center.z;
+      clamped.set(THREE.MathUtils.clamp(dx, -limit, limit) - dx, 0, THREE.MathUtils.clamp(dz, -limit, limit) - dz);
+    } else if (board) clamped.set(0, 0, 0);
     else if (free) {
       const floor = ground(orbit.target.x, orbit.target.z);
       clamped.set(0, Math.min(Math.max(orbit.target.y, floor - 3), floor + 260) - orbit.target.y, 0);
