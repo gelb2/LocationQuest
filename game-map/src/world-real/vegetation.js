@@ -394,11 +394,14 @@ export function treeRows(streetTrees, woods, ground) {
       const { base: { x, y, z }, spread, height, turn, variant, seed } = treeAssembly(tree);
       return { x, y, z, spread, height, turn, variant, tint: tints[seed % tints.length] };
     }),
-    ...woods.map(({ x, z, seed, species }) => {
+    ...woods.map(({ x, z, seed, species, canopy }) => {
       const variant = species ?? treeSpecies(undefined, seed, false);
       // Pines stand taller and narrower than the broadleaved trees around them.
       const height = (8.5 + (seed >>> 5) % 50 / 10) * (variant === 0 ? 1.12 : 1);
-      return { x, y: ground(x, z) - .3, z, height, spread: height * (.50 + seed % 10 / 70) * (variant === 0 ? .86 : 1), turn: seed % 628 / 100, variant, tint: tints[seed % tints.length] };
+      const spread = height * (.50 + seed % 10 / 70) * (variant === 0 ? .86 : 1);
+      // Namsan oaks and acacias meet at the planting pitch. Keep smaller trees distinct.
+      const width = canopy ? Math.max(spread, Math.min(canopy, spread * 1.2)) : spread;
+      return { x, y: ground(x, z) - .3, z, height, spread: width, turn: seed % 628 / 100, variant, tint: tints[seed % tints.length] };
     }),
   ];
 }

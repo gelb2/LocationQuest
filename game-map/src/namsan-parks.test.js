@@ -6,6 +6,7 @@ import test from 'node:test';
 import { paintedTile, tileLayers, tileScene } from './mapped/load-tiles.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { namsanPark, withParkPlots } from './mapped/namsan-parks.js';
+import { treeRows } from './world-real/vegetation.js';
 import { coverAt } from './mapped/land-cover.js';
 import { treeSpecies, woodland } from './mapped/woodland.js';
 
@@ -56,4 +57,35 @@ test('이웃 조각의 가로수를 합쳐도 남산 활엽수림의 수종 격�
   const corrected = broadleaf.filter(({ seed }) => treeSpecies('b', seed, true) !== treeSpecies(undefined, seed, true));
   assert.ok(corrected.length > 100);
   for (const { seed, species } of corrected) assert.equal(species, treeSpecies('b', seed, true));
+});
+
+test('남산공원 성벽과 숲 사이 6m를 남기고 대각선 양쪽의 나무를 복원한다', () => {
+  const id = '-12_0', tile = paintedTile(tileScene(index, id, read(id)));
+  const green = tile.surface.green, park = green.filter(row => row.sourceId === 'osm/way/244397333');
+  const before = woodland({ ...tile, surface: { ...tile.surface, green: green.map(row => ({ ...row, sourceId: null })) } });
+  const after = woodland(tile);
+  const key = row => [row.x, row.z, row.seed, row.species].join(',');
+  const old = new Set(before.map(key)), added = after.filter(row => !old.has(key(row)));
+  assert.ok(added.length >= 100);
+  assert.equal(after.length, before.length + added.length);
+  const walls = tile.street.fences.filter(row => row.role === 'city_wall');
+  assert.ok(walls.length);
+  for (const { x, z } of added) {
+    assert.ok(park.some(area => containsPoint(area, [x, z])));
+    for (const { path } of walls) for (let j = 1; j < path.length; j++) {
+      const [a, b] = path[j - 1], dx = path[j][0] - a, dz = path[j][1] - b;
+      const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)));
+      assert.ok(Math.hypot(x - a - t * dx, z - b - t * dz) >= 6);
+    }
+  }
+  const normal = treeRows([], after.map(({ canopy, ...row }) => row), () => 0);
+  const revised = treeRows([], after, () => 0);
+  let wider = 0;
+  revised.forEach(({ spread, x, z, variant }, i) => {
+    if (spread === normal[i].spread) return;
+    assert.ok([1, 2].includes(variant) && spread > normal[i].spread && spread <= 7);
+    assert.ok(park.some(area => containsPoint(area, [x, z])));
+    wider++;
+  });
+  assert.ok(wider > 1000);
 });

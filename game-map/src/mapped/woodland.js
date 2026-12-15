@@ -55,9 +55,11 @@ export function woodland(data) {
   // Paths through a wood stay open under the sky, as wide as a crown reaches over them, so the trail shows from above.
   const trail = within(data.mobility.roads.filter(roadIsFootpath), 9, 8);
   const field = within(data.surface.green.filter(shape => shape.role === 'pitch'), 5);
+  const park = data.surface.green.filter(shape => shape.sourceId === 'osm/way/244397333');
+  const namsan = park.length && within(park, 0, 0);
   const rampart = boxIndex(data.street.fences.filter(row => row.role === 'city_wall').flatMap(({ path }) => path.slice(1).map(([bx, bz], index) => {
     const [ax, az] = path[index];
-    return [Math.min(ax, bx) - 6, Math.min(az, bz) - 6, Math.max(ax, bx) + 6, Math.max(az, bz) + 6];
+    return [Math.min(ax, bx) - 6, Math.min(az, bz) - 6, Math.max(ax, bx) + 6, Math.max(az, bz) + 6, ax, az, bx - ax, bz - az];
   })));
   const estate = within(data.structures.buildings.filter(isTower), 24), walls = within(data.structures.buildings, 8, 5.2);
   // OpenStreetMap woods and forests (봉은사 숲 w338324434) are planted whatever the satellite cover says, up to the walls of the halls in them.
@@ -80,11 +82,23 @@ export function woodland(data) {
       const planted = wood || chance < 46 * thin && kind !== '0' && estate(px, pz) && !walls(px, pz);
       if (kind !== '0' && (kind !== '1' && kind !== '2' || chance > 5 * thin) && !planted) continue;
       if (!planted && built(px, pz) || wet(px, pz) || field(px, pz) || paved(px, pz) || trail(px, pz)) continue;
-      if (rampart(px, pz).some(([west, north, east, south]) => px > west && px < east && pz > north && pz < south)) continue;
+      const inPark = wood && namsan && namsan(px, pz);
+      if (rampart(px, pz).some(([west, north, east, south, x, z, dx, dz]) => {
+        if (px <= west || px >= east || pz <= north || pz >= south) return false;
+        if (!inPark) return true;
+        // The bounding box of a diagonal stretch of the Namsan wall also covers wooded hillside.
+        const t = Math.min(1, Math.max(0, ((px - x) * dx + (pz - z) * dz) / (dx * dx + dz * dz || 1)));
+        return (px - x - t * dx) ** 2 + (pz - z - t * dz) ** 2 < 36;
+      })) continue;
       const gap = Math.min(...places.map(({ point }) => Math.hypot(px - point[0], pz - point[1])));
       const density = 92;
       if (gap < (wood ? 12 : 22) || chance > (gap < 75 && !wood ? density * .3 * thin : density)) continue;
-      if (opens(px, pz) === early) trees.push({ x: px, z: pz, seed, species: treeSpecies(kindOfWood(px, pz), seed, wood || kind === '0') });
+      if (opens(px, pz) === early) {
+        const species = treeSpecies(kindOfWood(px, pz), seed, wood || kind === '0');
+        const tree = { x: px, z: pz, seed, species };
+        if (inPark && (species === 1 || species === 2)) tree.canopy = pitch;
+        trees.push(tree);
+      }
     }
   }
   planted.set(data, trees);
