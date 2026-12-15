@@ -25,10 +25,10 @@ function stepped(ring) {
 // over a glazed base of three to four storeys behind brown vertical louvres; the 광화문글판 hangs on the 세종대로 side.
 export function drawKyobo(parts, { rings, floor, top, spec }) {
   const ring = stepped(rings[0]), edges = faces(ring), base = floor + 15, roof = top - 1.25, storey = (roof - base) / (spec.storeys - 4);
-  const brown = '#5a4335', window = '#2a3236', louvre = '#6b4f3c';
+  const brown = '#4d4540', window = '#262c30', louvre = '#7a6a5c';
   // The glazed base: glass set back 1.2 m, brown louvres every 0.9 m in front of it, a brown fascia over it.
   const lobby = offset(ring, 1.2);
-  envelope(parts, { ring: lobby }, flat(floor), flat(base), '#3d5560', null, glass);
+  envelope(parts, { ring: lobby }, flat(floor), flat(base), '#7d96a0', null, { rough: .1, metal: .5, glow: .6 });
   for (const edge of faces(lobby)) if (edge.length > 2) grid(parts, edge, floor, base, 3.6, 3.75, '#3a3430', { width: .1 });
   for (const edge of edges.filter(({ length }) => length > 2)) {
     const count = Math.round(edge.length / .9);
@@ -37,7 +37,7 @@ export function drawKyobo(parts, { rings, floor, top, spec }) {
   // The body: dark brown wall with square windows in a chequerboard, 2.4 m apart, one row each storey.
   envelope(parts, { ring }, flat(base), flat(roof), brown, '#453832', stone);
   for (const edge of edges.filter(({ length }) => length > 2.5)) {
-    panel(parts, edge, edge.length / 2, base + .3, edge.length, .6, '#4a372c', stone, { depth: .35 });
+    panel(parts, edge, edge.length / 2, base + .3, edge.length, .6, '#433b36', stone, { depth: .35 });
     const bays = Math.max(1, Math.floor((edge.length - .8) / 2.4)), start = (edge.length - bays * 2.4) / 2 + 1.2;
     // Each window is a flat dark pane just proud of the wall (two triangles), so the 1,500 of them stay light.
     const panes = [], { a: [ax, az], tx, tz, nx, nz } = edge, put = (u, v) => [ax + tx * u + nx * .03, v, az + tz * u + nz * .03];
@@ -56,7 +56,7 @@ export function drawKyobo(parts, { rings, floor, top, spec }) {
   for (const [i, width] of [13, 15, 10].entries()) panel(parts, front, centre, y + (1 - i) * 1.55, width, .42, '#393734', metal, { inset: .36 });
   panel(parts, front, centre, floor + 4.25, 15, .38, '#634f43', metal, { inset: -2.3, depth: 5.2 });
   // Parapet and plant.
-  envelope(parts, { ring: offset(ring, -.3), holes: [offset(ring, .3)] }, flat(roof), flat(top), brown, '#4a3d36', stone);
+  envelope(parts, { ring: offset(ring, -.3), holes: [offset(ring, .3)] }, flat(roof), flat(top), brown, '#45403c', stone);
   const [x, z] = middle(lobby);
   for (const dx of [-3, 3]) parts.box([5, .82, 7], [x + dx, roof + .41, z], '#635e58', { ...metal, soft: .12 });
 }

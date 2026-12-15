@@ -7,6 +7,9 @@ import * as THREE from 'three';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
 import { groundSampler } from './mapped/spatial.js';
 import { checkIndex } from './mapped/tile-index.js';
+import { shotsIn } from './mapped/shots.js';
+import { arrivalSubjects } from './world-real/director.js';
+import { civicPlans, civicSubjects } from './world-real/civic.js';
 import { buildings } from './world-real/jongno/buildings.js';
 import { jongnoFigure, jongnoFixtureKind, jongnoKinds } from './world-real/jongno/landmarks.js';
 import { Parts, partsMaterial } from './world-real/parts.js';
@@ -53,4 +56,35 @@ test('the statues and the spring are built of shaped parts with no broken vertex
     assert.ok(geometry.getAttribute('position').array.every(Number.isFinite), name);
     assert.ok(box.max.y > { 세종대왕상: 10, 이순신장군상: 16.5, 스프링: 19 }[name], `${name} ${box.max.y}`);
   }
+});
+
+test('세종문화회관과 광화문광장은 주변 건물의 간판 대신 해당 건물과 광장을 촬영한다', () => {
+  const data = readTile('-13_-2'), ground = groundSampler(data.elevation);
+  const models = seoulPlans(data, ground), records = shotsIn(data.manifest);
+  const fronts = civicPlans(data, ground, true, models);
+  const subjects = [...civicSubjects(fronts), ...seoulSubjects(models)];
+  for (const [title, expected] of [['세종문화회관', '종로건물'], ['광화문광장(광화문)', '종로시설']]) {
+    const { point, kind } = records.find(row => row.name === title);
+    assert.ok(!fronts.some(front => front.name === title));
+    const [subject] = arrivalSubjects(subjects, point, records, { title, kind });
+    assert.equal(subject?.kind, expected);
+    if (expected === '종로시설') assert.ok(subject.wide <= 12);
+  }
+});
+
+test('광화문 월대의 중앙 계단은 양옆 서수상 사이로 열린다', () => {
+  const { plan } = plans.find(({ plan }) => plan.thing === '월대');
+  const parts = new Parts();
+  plan.draw(parts);
+  const vertices = parts.build().getAttribute('position');
+  const sides = new Set();
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
+    assert.ok(Number.isFinite(x + y + z));
+    // Beyond the last tread, the two heads rise above the low plinths.
+    if (z <= 48.7 / 2 + 1.68 || y < .4) continue;
+    assert.ok(Math.abs(x) > 3.5 && Math.abs(x) < 4.5);
+    sides.add(Math.sign(x));
+  }
+  assert.deepEqual(sides, new Set([-1, 1]));
 });

@@ -64,6 +64,9 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [])
   if (dense) shots.sort((a, b) => Number(b.kind === '서울공공건물') - Number(a.kind === '서울공공건물'));
   return shots.flatMap(({ point: origin, kind, name }) => {
     const [x, z] = origin;
+    // These missions frame dedicated models. A generic front would put the plaza name on a neighbouring office.
+    if (name === '세종문화회관' && models.some(plan => plan.name === name && plan.kind === '종로건물')) return [];
+    if (name === '광화문광장(광화문)' && models.some(plan => plan.name === '광화문광장' && plan.kind === '종로시설')) return [];
     const model = kind === '서울공공건물' && models.find(plan => plan.name === name && plan.shells);
     if (kind === '서울공공건물') {
       kind = entrances[name];

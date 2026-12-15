@@ -40,7 +40,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--spots", action="store_true", help="Only refresh the completed Seoul areas")
     args = parser.parse_args()
-    spot_files = write_spots(["namsan"])
+    spot_files = write_spots(["namsan", "jongno"])
     if args.spots:
         raise SystemExit(0)
     regions = json.loads((ROOT / "game-map/geodata/regions.json").read_text())

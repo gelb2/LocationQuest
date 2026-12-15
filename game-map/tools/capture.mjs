@@ -133,7 +133,11 @@ if (command === 'look') {
     cdp.on('Network.loadingFinished', event => { bytes += event.encodedDataLength; });
     page.on('pageerror', error => console.log('ERR', error.stack ?? error.message));
     const start = Date.now();
-    await page.goto(map('measure=1&view=3d&name=x&' + query.replace(/^desk:/, '')));
+    const view = new URLSearchParams(query.replace(/^desk:/, ''));
+    view.set('measure', '1');
+    view.set('view', '3d');
+    if (!view.has('name')) view.set('name', 'x');
+    await page.goto(map(view));
     await opened(page);
     const ready = Date.now() - start, early = await gaps(page, 3400);
     await page.waitForTimeout(6000);

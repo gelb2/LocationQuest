@@ -1,6 +1,7 @@
 // Verify the file the component actually selects, including same-name stops and co-located venues.
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import sharp from 'sharp';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
@@ -18,7 +19,7 @@ function load(id) {
   return exports;
 }
 const { stillFile, FoundPhoto, PlaceStill } = load('./place-still');
-for (const area of ['namsan']) {
+for (const area of ['namsan', 'jongno']) {
   const { places } = JSON.parse(readFileSync(new URL('../db/places/seoul/' + area + '.json', import.meta.url)));
   for (const spot of places) {
     const id = spot.osm ?? spot.record;
@@ -26,7 +27,9 @@ for (const area of ['namsan']) {
     const path = '/places/seoul-' + id.replace(/\W/g, '-') + suffix + '.webp';
     assert.equal(stillFile(spot.name, spot), path);
     assert.equal(PlaceStill({ place: spot.name, spot }).props.src, path);
-    assert.ok(existsSync(new URL('../public' + path, import.meta.url)), path);
+    const file = readFileSync(new URL('../public' + path, import.meta.url));
+    const { format, width, height } = await sharp(file).metadata();
+    assert.deepEqual([format, width, height], ['webp', 960, 520], path);
   }
   console.log(area, places.length);
 }

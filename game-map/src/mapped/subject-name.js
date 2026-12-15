@@ -1,5 +1,6 @@
 // Only established alternate names of the same model may share an arrival.
 const aliases = new Map([
+  ['광화문광장(광화문)', '광화문광장'],
   ['남산서울타워', 'N서울타워'],
   ['숭례문(남대문)', '숭례문'],
   ['서울풍물시장 전통문화체험관', '서울풍물시장'],
