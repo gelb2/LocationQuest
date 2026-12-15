@@ -7,6 +7,7 @@ import { withHalls } from '../mapped/halls.js';
 import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
 import { woodland } from '../mapped/woodland.js';
+import { markNamsanRoofs } from './buildings.js';
 import { shapeBuffers, tileShapes } from './tile-shapes.js';
 
 let region;
@@ -19,7 +20,10 @@ onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds,
       const layers = Object.fromEntries(Object.entries(tile.layers).map(([name, bytes]) => [name, readJson(bytes).data]));
       // The wide water is settled as the page settles it, so the ground's water mask meets the water.
       const own = settleWideWater(withHalls(withParkPlots({ manifest: tile.manifest, ...layers, places: { landmarks: [] } })));
-      if (replaced) shapes = tileShapes(own, replaced);
+      if (replaced) {
+        markNamsanRoofs(own);
+        shapes = tileShapes(own, replaced);
+      }
       data = paintedTile({ ...own, places: { landmarks } });
     } else {
       // The page adds the current mission and visited places to the scene; no trees are planted on them.

@@ -34,6 +34,18 @@ export function tiledRoof({ ring, holes, roof }) {
   });
 }
 
+// 정본: 남산 정상 부위별 정본 · 남산 주택가
+// Only the owning tile has the full footprint. Keep existing hips and simple gables.
+export function markNamsanRoofs(data) {
+  const center = data.manifest.namsanTower;
+  if (!center) return;
+  for (const item of data.structures.buildings) {
+    if (item.roof !== 'pitched' || item.holes.length || Math.abs(item.point[0] - center[0]) >= 1000 ||
+        Math.abs(item.point[1] - center[1]) >= 1000 || gable(item) || tiledRoof(item)) continue;
+    item.followRidge = true;
+  }
+}
+
 export const assembleBuildings = (...args) => drain(buildingSteps(...args));
 
 /** The walls and roofs of `buildings`, one building a step. */

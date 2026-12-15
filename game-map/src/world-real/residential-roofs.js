@@ -8,7 +8,7 @@ export function lowHome(item) {
 }
 
 export function gable(item) {
-  if (!lowHome(item) || item.holes.length) return;
+  if ((!item.followRidge && !lowHome(item)) || item.holes.length) return;
   const share = item.use === '공동주택' ? 15 : item.floors <= 2 ? 60 : 30;
   if (item.roof !== 'pitched' && hashId('pitch' + item.id) % 100 >= share) return;
   let length = 0, nx, nz;
@@ -19,7 +19,7 @@ export function gable(item) {
   if (!length) return;
   const offsets = item.ring.map(([x, z]) => x * nx + z * nz);
   const min = Math.min(...offsets), max = Math.max(...offsets), width = max - min;
-  if (width < 3 || width > 18) return;
+  if (width <= 0 || (!item.followRidge && (width < 3 || width > 18))) return;
   const middle = (min + max) / 2;
   return { distances: offsets.map(value => value - middle), half: width / 2, rise: Math.min(2.8, width * .235) };
 }

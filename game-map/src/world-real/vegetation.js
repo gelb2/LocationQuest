@@ -294,14 +294,30 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   far.customDepthMaterial = farMaterial(target, nearTrees, true);
   far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
   const model = new THREE.Object3D(), tint = new THREE.Color(), bounds = new THREE.Box2();
+  const lit = [];
+  const crown = row => {
+    tint.set(row.tint);
+    if (row.sky !== undefined && seasonUniform.value === 1) {
+      tint.r *= .83 + 1.85 * row.sky;
+      tint.g *= .93 + 1.68 * row.sky;
+      tint.b *= 1.10 + 1.86 * row.sky;
+    }
+    return tint;
+  };
   rowsOfTrees.forEach((row, index) => {
     model.position.set(row.x, row.y, row.z);
     model.rotation.y = row.turn;
     model.scale.set(row.spread, row.height, row.spread);
     model.updateMatrix();
     far.setMatrixAt(index, model.matrix);
-    far.setColorAt(index, tint.set(row.tint));
+    if (row.sky !== undefined) lit.push(index);
+    far.setColorAt(index, crown(row));
     bounds.expandByPoint(new THREE.Vector2(row.x, row.z));
+  });
+  const stopLight = lit.length && onSeason(() => {
+    for (const index of lit) far.setColorAt(index, crown(rowsOfTrees[index]));
+    far.instanceColor.needsUpdate = true;
+    nearTrees.z = 0;
   });
   // The modelled trees copy their placing from the far pictures', which the page keeps.
   const placing = far.instanceMatrix.array;
@@ -335,7 +351,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       nearTrees.z = 0;
     },
     kit,
-    dispose() { if (own) kit.dispose(); far.material.dispose(); far.customDepthMaterial.dispose(); },
+    dispose() { if (stopLight) stopLight(); if (own) kit.dispose(); far.material.dispose(); far.customDepthMaterial.dispose(); },
     update(camera, seconds) {
       sway.value = seconds;
       const { x, z } = camera.position, close = camera.isPerspectiveCamera;
@@ -375,7 +391,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         const [wood, leaves] = pools[row.variant];
         for (const mesh of pools[row.variant]) mesh.instanceMatrix.array.set(placing.subarray(index * 16, index * 16 + 16), counts[row.variant] * 16);
         wood.setColorAt(counts[row.variant], tint.set('#fff'));
-        leaves.setColorAt(counts[row.variant], tint.set(row.tint));
+        leaves.setColorAt(counts[row.variant], crown(row));
         counts[row.variant]++;
       });
       pools.forEach((pool, kind) => pool.forEach(mesh => {
@@ -388,7 +404,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
 }
 
 /** Recorded street trees and the woods the land cover shows. */
-export function treeRows(streetTrees, woods, ground) {
+export function treeRows(streetTrees, woods, ground, namsanGround) {
   return [
     ...streetTrees.map(tree => {
       const { base: { x, y, z }, spread, height, turn, variant, seed } = treeAssembly(tree);
@@ -401,7 +417,14 @@ export function treeRows(streetTrees, woods, ground) {
       const spread = height * (.50 + seed % 10 / 70) * (variant === 0 ? .86 : 1);
       // Namsan oaks and acacias meet at the planting pitch. Keep smaller trees distinct.
       const width = canopy ? Math.max(spread, Math.min(canopy, spread * 1.2)) : spread;
-      return { x, y: ground(x, z) - .3, z, height, spread: width, turn: seed % 628 / 100, variant, tint: tints[seed % tints.length] };
+      const row = { x, y: ground(x, z) - .3, z, height, spread: width, turn: seed % 628 / 100, variant, tint: tints[seed % tints.length] };
+      // Broadleaved crowns on the southeast slopes of Namsan catch warm sky light.
+      if (namsanGround && canopy) {
+        const slope = (namsanGround(x - 18, z - 10) - namsanGround(x + 18, z + 10)) / 41.18;
+        const high = THREE.MathUtils.smoothstep(row.y, 122, 165);
+        row.sky = THREE.MathUtils.smoothstep(slope, 0, .30) * high - .22 * (1 - high);
+      }
+      return row;
     }),
   ];
 }

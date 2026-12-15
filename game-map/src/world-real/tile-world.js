@@ -16,7 +16,7 @@ import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
-import { buildingSteps, foundationSteps } from './buildings.js';
+import { buildingSteps, foundationSteps, markNamsanRoofs } from './buildings.js';
 import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
 import { roadTexts } from './road-text.js';
@@ -351,6 +351,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** Everything a tile is built from, in the order a far camera sees it: ground, buildings, bridges, water, trees, then what shows only near. */
   function* prepare(tile) {
     const { data, slot } = tile;
+    if (namsanPlan) {
+      const [east, north] = index.regions[region];
+      data.manifest.namsanTower = [towerSite[0] - east - tile.offset[0], north - towerSite[1] - tile.offset[1]];
+      markNamsanRoofs(data);
+    }
     const { plain, terminal, frontage, roadAt, terrainAt, approach } = tileGrounds(data);
     // The ground inside the water mask gives way above this. A lake or river of the stream records lies at its own shore, which may lie below the tile's river level.
     const levels = wideLevels(data);
@@ -527,7 +532,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const plazas = [namsanTower?.item, village?.yard].filter(Boolean);
         const inPlaza = plazas.length ? (within => row => within(row.x, row.z))(areaIndex(plazas)) : () => false;
         const trees = pavilion ? woods.filter(({ x, z }) => !seoul.onSummitPlaza(x - pavilion.point[0], z - pavilion.point[1])) : woods;
-        const rows = treeRows(data.vegetation.trees, trees, terrainAt).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
+        const rows = treeRows(data.vegetation.trees, trees, terrainAt, namsanPlan ? plain : undefined).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
         for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
         shadeRows(rows, relief);
         yield;

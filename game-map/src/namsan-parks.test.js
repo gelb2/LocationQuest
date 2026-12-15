@@ -152,3 +152,80 @@ test('철쭉과 무궁화는 화단 안에 서고 계절이 바뀌어도 위치�
     mesh.dispose();
   }
 });
+
+test('남산 디오라마에서 경사지붕이 빠진 건물은 실제 외곽을 따라 용마루를 나눈다', async () => {
+  const { markNamsanRoofs, tiledRoof } = await import('./world-real/buildings.js');
+  const { gable, drawGable } = await import('./world-real/residential-roofs.js');
+  const { towerSite } = await import('./world-real/street-buildings/namsan-tower.js');
+  const { west, north, size } = index.grid;
+  let buildings = 0, pitched = 0, added = 0;
+  for (const id of Object.keys(index.tiles)) {
+    const [i, j] = id.split('_').map(Number);
+    const x = towerSite[0] - west - (i + .5) * size, z = north - towerSite[1] - (j + .5) * size;
+    if (Math.max(Math.abs(x), Math.abs(z)) >= 1000 + size / 2) continue;
+    const tile = tileScene(index, id, read(id));
+    markNamsanRoofs(tile);
+    assert.ok(!tile.structures.buildings.some(item => item.followRidge));
+    tile.manifest.namsanTower = [x, z];
+    markNamsanRoofs(tile);
+    for (const item of tile.structures.buildings) {
+      const inside = Math.max(Math.abs(item.point[0] - x), Math.abs(item.point[1] - z)) < 1000;
+      if (inside) buildings++;
+      if (!inside || item.roof !== 'pitched') {
+        assert.ok(!item.followRidge);
+        continue;
+      }
+      pitched++;
+      assert.ok(gable(item) || tiledRoof(item), item.id);
+      if (!item.followRidge) continue;
+      added++;
+      assert.ok(!gable({ ...item, followRidge: false }) && !tiledRoof(item));
+      const footprint = Math.abs(item.ring.slice(1).reduce((sum, [u, v], k) =>
+        sum + item.ring[k][0] * v - item.ring[k][1] * u, 0)) / 2;
+      let area = 0, peak = 0;
+      drawGable(item, gable(item), { triangle(a, b, c) {
+        area += Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / 2;
+        peak = Math.max(peak, a[1], b[1], c[1]);
+      } }, { triangle() {} });
+      assert.ok(Math.abs(area - footprint) < .001, item.id + ' ' + area + ' / ' + footprint);
+      assert.ok(peak > item.baseY + item.heightM);
+    }
+  }
+  assert.deepEqual([buildings, pitched, added], [5249, 751, 81]);
+});
+
+test('남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경과 원경에서 같다', async () => {
+  const { makeTrees } = await import('./world-real/vegetation.js');
+  const { seasonUniform, setSeason } = await import('./world-real/season.js');
+  const { Group, PerspectiveCamera, BoxGeometry, MeshBasicMaterial } = await import('three');
+  const woods = [{ x: 21, z: 0, seed: 4, species: 1, canopy: 7 }];
+  const ground = x => 200 - x * .4;
+  const rows = treeRows([], woods, ground, ground);
+  assert.equal(treeRows([], woods, ground)[0].sky, undefined);
+  assert.ok(rows[0].sky > 0);
+  const group = new Group(), camera = new PerspectiveCamera(), season = seasonUniform.value;
+  const wood = new BoxGeometry(), leaves = new BoxGeometry(), material = new MeshBasicMaterial();
+  const kit = { models: [{ wood, leaves }, { wood, leaves }], barks: [material, material],
+    leaves: [material, material], weather: { points: new Group() } };
+  const trees = makeTrees(group, null, rows, kit);
+  const far = group.getObjectByName('Distant trees');
+  const red = name => {
+    setSeason(name);
+    trees.update(camera, 1);
+    const near = group.children.find(mesh => mesh.geometry === leaves && mesh.visible);
+    assert.equal(near.instanceColor.array[0], far.instanceColor.array[0]);
+    return far.instanceColor.array[0];
+  };
+  try {
+    const summer = red('summer');
+    assert.ok(summer > red('autumn'));
+    assert.equal(red('summer'), summer);
+  } finally {
+    trees.dispose();
+    setSeason(season);
+    far.geometry.dispose();
+    wood.dispose();
+    leaves.dispose();
+    material.dispose();
+  }
+});
