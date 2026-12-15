@@ -55,7 +55,7 @@ if (process.argv[2] === 'feature') {
       .map(f => join(f.parentPath, f.name)).sort()) add(f);
   }
   for (const f of ['db/places/seoul/namsan.json', 'game-map/geodata/closeups/namsan.json', city + '/tiles/index.json',
-    'game-map/vite.config.js', 'game-map/index.html', 'game-map/package.json', 'package-lock.json',
+    'game-map/tools/pack-seoul-distance.mjs', 'game-map/vite.config.js', 'game-map/index.html', 'game-map/package.json', 'package-lock.json',
     ...['namsan', 'landmarks/namsan', 'regions', 'sources', 'tiles'].map(k => geo + '/' + k + '.json'),
     ...['place-still.tsx', 'place-stills.ts', 'spot-stills.ts'].map(k => 'src/entities/quest/' + k)]) add(f);
   for (const [id, p] of pictures) sum.update(id + '\0' + p.sha256);

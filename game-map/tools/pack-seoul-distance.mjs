@@ -103,7 +103,7 @@ export async function namsanOverview(meta, center, boxes, heights, picture, writ
     heights.copy(nodes, y * side * 2, offset, offset + side * 2);
   }
   const scale = meta.picture.size / size, left = col * scale, top = row * scale, width = side * scale;
-  const image = await picture.clone().extract({ left, top, width, height: width }).webp({ lossless: true }).toBuffer();
+  const image = await picture.clone().extract({ left, top, width, height: width }).webp({ lossless: true, effort: 6, quality: 100 }).toBuffer();
   const local = nearby(boxes, meta, center, radius);
   return { center, radius, count: local.length / 9, file: write('namsan-boxes', local),
     terrain: { col, row, side, file: write('namsan-grid', heightPlanes(nodes)) },
@@ -167,7 +167,7 @@ export async function towerDistance(meta, boxes, heights, picture, write) {
     }
   }
   geometry.dispose();
-  const image = await sharp(output, { raw: { width: side, height: side, channels: 3 } }).webp({ lossless: true }).toBuffer();
+  const image = await sharp(output, { raw: { width: side, height: side, channels: 3 } }).webp({ lossless: true, effort: 6, quality: 100 }).toBuffer();
   const local = nearby(boxes, meta, towerSite, 1601);
   return { center: towerSite, count: local.length / 9, file: write('tower-boxes', local),
     samples: packed.length / 2, heights: write('tower-heights', heightPlanes(packed)), picture: write('tower-view', image, 'webp') };

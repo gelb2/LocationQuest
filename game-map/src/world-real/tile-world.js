@@ -366,6 +366,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const gaTower = gaTowerPlan(data.structures.buildings), namsanTower = namsanTowerPlan(data, index.grid);
     if (namsanTower) tile.subjects.push(namsanTowerSubject(namsanTower, terrainAt));
     const replaced = new Set([terminal, hospital, gaTower, namsanTower?.item && namsanTower].filter(Boolean).map(plan => plan.item.id));
+    if (namsanTower?.relay) replaced.add(namsanTower.relay.id);
     for (const { id, roof, role } of data.structures.buildings) if (roof === 'hanok' || role === 'greenhouse') replaced.add(id);
     Object.assign(tile, { ground: plain, roadAt, terrainAt, travelAt: roadHeight(data, roadAt) });
     yield;

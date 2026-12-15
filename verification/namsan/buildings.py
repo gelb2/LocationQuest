@@ -26,8 +26,8 @@ def register(cache, parcels):
     with (cache / 'seoul-open/OA-22424/서울시 건축물대장 표제부.csv').open(encoding='cp949', errors='replace', newline='') as stream:
         rows = csv.reader(stream)
         fields = next(rows)
-        district, town, land, a, b, block, role, floors, height = map(fields.index, (
-            '시군구코드명', '법정동코드명', '대지구분코드명', '주지번', '부지번', '동명', '주부속구분코드명', '지상층수', '높이'))
+        district, town, land, a, b, block, role, floors, height, footprint = map(fields.index, (
+            '시군구코드명', '법정동코드명', '대지구분코드명', '주지번', '부지번', '동명', '주부속구분코드명', '지상층수', '높이', '건축면적'))
         for row in rows:
             if not row or row[role] != '주건축물':
                 continue
@@ -35,7 +35,8 @@ def register(cache, parcels):
             if code:
                 key = code + ('2' if row[land] == '산' else '1') + row[a].zfill(4) + row[b].zfill(4)
                 if key in parcels:
-                    found[key].append((row[block].strip(), int(float(row[floors] or 0)), float(row[height] or 0)))
+                    found[key].append((row[block].strip(), int(float(row[floors] or 0)), float(row[height] or 0),
+                                       float(row[footprint] or 0)))
     return found
 
 
@@ -47,8 +48,14 @@ def inspect(cache, buildings):
         shapes[pnu[:5] + row['A0'].zfill(8)].append((rings[0], item))
     parcels = Counter(o.get('pnu') for rows in shapes.values() for _, o in rows)
     listed = register(cache, parcels)
+    # Audit the previously mismatched shapes independently of the JS overrides.
+    gaps = json.loads(Path('evidence/namsan-source-gaps-1215.json').read_text())
+    audited = {key for group in gaps.values() for key in group}
+    audited.update('11140000' + number + '0' for number in ('05828', '06150', '06853', '07197', '18764'))
     used = set()
     errors = defaultdict(list)
+    for key in sorted(audited.difference(row[0] for row in buildings)):
+        errors['기존 검사 도형 누락'].append(key)
     for key, x, y, floors, height, quality in buildings:
         choices = shapes[key[:13]]
         if int(key[13:]) >= len(choices):
@@ -63,17 +70,32 @@ def inspect(cache, buildings):
         rows = listed[pnu]
         matches = [r for r in rows if r[0] and r[0] == item.get('block')]
         if len(matches) == 1 or (len(rows) == 1 and parcels[pnu] == 1):
-            _, count, tall = (matches or rows)[0]
+            _, count, tall, _ = (matches or rows)[0]
             if count:
                 item.setdefault('floors', count)
             if tall:
                 item.setdefault('heightM', tall)
+        if key in audited:
+            area = abs(sum(a*d - b*c for (a, b), (c, d) in zip(ring, ring[1:]))) / 2
+            if key == '11170000087930':
+                expected = (0, 60, 'osm_height')  # OSM way 238866254
+            elif key == '11170000090470':
+                expected = (2, 10, 'display_estimate')
+                if len(rows) != 1 or rows[0][1:3] != (2, 10) or abs(area - rows[0][3]) > rows[0][3] * .01:
+                    errors['주건축물 면적·층수·높이'].append(key)
+            elif item.get('floors'):
+                expected = (item['floors'], round(item['floors'] * 3.2 + .6, 2), 'register_floors')
+            else:
+                expected = (1, 3.8 if area < 120 else 5.2, 'display_estimate')
+            if (floors, height, quality) != expected:
+                errors['필지 높이 재사용 또는 추정값 오류'].append(key)
         if item.get('floors') and item['floors'] != floors:
             errors['층수'].append(key)
         if quality == 'register_height' and abs(item.get('heightM', 0) - height) > .011:
             errors['높이 근거'].append(key)
         if quality == 'register_floors' and not item.get('floors'):
             errors['층수 근거'].append(key)
+    print('기존 필지 오류 재검사', len(audited))
     print('GIS', len(buildings), '건축물대장 대조 필지', sum(bool(listed[k]) for k in used))
     for issue, keys in errors.items():
         print(issue, len(keys), ', '.join(keys[:5]))

@@ -19,7 +19,8 @@ export function namsanTowerPlan(data, grid) {
   // It rises through the roof of the building it stands in.
   const inside = ring => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
   const item = data.structures.buildings.filter(found => inside(found.ring)).sort((a, b) => a.baseY - b.baseY)[0];
-  return { x, z, base: item?.baseY, item };
+  const relay = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11170000087930');
+  return { x, z, base: item?.baseY, item, relay };
 }
 
 /** Show the mast and the plaza together from above the surrounding hillside. */
@@ -232,12 +233,39 @@ function mast(parts) {
   turn(parts, [[.075, height - .65], [.34, height - .5], [.34, height - .2], [.01, height]], red, { glow: 6 }, 16);
 }
 
+// OSM way 238866254, archival views 08 and 09. Open truss, batched with the panorama tower.
+export function drawRelay(parts, { point, baseY }, x, y, z) {
+  const at = (i, h, r) => [point[0] - x + (i & 1 ? r : -r), baseY - y + h, point[1] - z + (i & 2 ? r : -r)];
+  const levels = [6.4, 4.6, 3.4, 2.5, 1.85, 1.45, 1.15, .95, .8];
+  for (let j = 0; j < 8; j++) {
+    const tint = j % 2 ? red : white, h = j * 6;
+    const lower = i => at(i, h, levels[j]), upper = i => at(i, h + 6, levels[j + 1]);
+    for (let i = 0; i < 4; i++) {
+      const next = i ^ (i === 0 || i === 3 ? 1 : 2);
+      beam(parts, lower(i), upper(i), .22, tint);
+      beam(parts, lower(i), upper(next), .105, tint);
+      beam(parts, lower(next), upper(i), .105, tint);
+      beam(parts, upper(i), upper(next), .16, tint);
+    }
+  }
+  for (const h of [24, 36, 48]) {
+    for (let i = 0; i < 4; i++) {
+      const next = i ^ (i === 0 || i === 3 ? 1 : 2);
+      beam(parts, at(i, h, 2.3), at(next, h, 2.3), .25, rail, metal);
+      beam(parts, at(i, h, 2.3), at(i, h, .75), .15, rail, metal);
+    }
+  }
+  beam(parts, at(0, 46, 0), at(0, 54, 0), .58, white);
+  beam(parts, at(0, 54, 0), at(0, 60, 0), .36, red);
+}
+
 export function namsanTowerMeshes(group, plan, ground, detail) {
   const { x, z } = plan, y = plan.base ?? ground(x, z), parts = new Parts();
   if (plan.item) plaza(parts, plan.item.ring.map(([px, pz]) => [px - x, pz - z]), (u, v) => ground(x + u, z + v) - y);
   const { start, flood } = shaft(parts);
   observatory(parts);
   mast(parts);
+  if (plan.relay) drawRelay(parts, plan.relay, x, y, z);
   const mesh = new THREE.Mesh(parts.build().translate(x, y, z), partsMaterial('N Seoul Tower', detail, [1, -500, 0]));
   // Dusk and night share the window switch. Only the night profile has a blue key light.
   const light = new Float32Array(mesh.geometry.attributes.position.count);

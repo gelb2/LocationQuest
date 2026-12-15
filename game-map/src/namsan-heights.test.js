@@ -1,0 +1,68 @@
+// 정본: 남산의 같은 필지에 있는 여러 건물
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { tileLayers, tileScene } from './mapped/load-tiles.js';
+import { prepareNamsanBuildings } from './world-real/buildings.js';
+import { Parts } from './world-real/parts.js';
+import { drawRelay, namsanTowerPlan, towerSite } from './world-real/street-buildings/namsan-tower.js';
+
+const base = new URL('../public/cities/seoul/tiles/', import.meta.url);
+const index = JSON.parse(readFileSync(new URL('index.json', base)));
+function read(id) {
+  const layers = tileLayers.map(name => {
+    const [hash] = index.tiles[id].layers[name];
+    const path = id + '/' + name + '-' + hash.slice(0, 12) + '.json.gz';
+    return [name, JSON.parse(gunzipSync(readFileSync(new URL(path, base))))];
+  });
+  return tileScene(index, id, Object.fromEntries(layers));
+}
+
+function activate(data) {
+  const [east, south] = data.manifest.anchor;
+  data.manifest.namsanTower = [towerSite[0] - index.grid.west - east, index.grid.north - towerSite[1] - south];
+  prepareNamsanBuildings(data);
+}
+
+function building(data, id) {
+  return data.structures.buildings.find(item => item.sourceId === 'gis_buildings/' + id);
+}
+
+test('같은 필지의 24층 본관과 33㎡ 도형에 서로 다른 높이를 적용한다', () => {
+  const tile = read('-13_-1');
+  const small = building(tile, '11140000000240'), main = building(tile, '11140000123720');
+  const original = structuredClone(main);
+  prepareNamsanBuildings(tile);
+  assert.equal(small.heightM, 111.9);
+  activate(tile);
+  assert.deepEqual([small.heightM, small.floors, small.heightQuality], [3.8, 1, 'display_estimate']);
+  assert.deepEqual(main, original);
+  assert.equal(main.heightM, 111.9);
+});
+
+test('층수 원본이 있으면 그 층수에서 높이를 정하고, 이웃 조각의 복사본도 일치시킨다', () => {
+  const tile = read('-13_0');
+  const item = building(tile, '11170000086440');
+  const edge = structuredClone(item);
+  tile.edge.buildings.push(edge);
+  activate(tile);
+  assert.deepEqual([item.floors, item.heightM, item.heightQuality], [2, 7, 'register_floors']);
+  assert.equal(edge.heightM, item.heightM);
+});
+
+test('서쪽 철탑은 8층 외벽을 대신하고 꼭대기는 기단에서 60m다', () => {
+  const data = read('-12_0');
+  assert.ok(!namsanTowerPlan(data, index.grid).relay);
+  activate(data);
+  const { relay, item, x, z, base } = namsanTowerPlan(data, index.grid);
+  assert.equal(relay.sourceId, 'gis_buildings/11170000087930');
+  assert.notEqual(relay.id, item.id);
+  assert.equal(relay.heightQuality, 'osm_height');
+  const p = new Parts();
+  drawRelay(p, relay, x, base, z);
+  assert.ok(p.position.every(Number.isFinite));
+  const top = Math.max(...p.position.filter((_, i) => i % 3 === 1));
+  assert.ok(Math.abs(top + base - relay.baseY - 60) < .01);
+  assert.ok(p.index.length > 0 && p.index.length / 3 < 2000);
+});
