@@ -17,7 +17,7 @@ def verify(root, phase, candidate):
     city = 'game-map/public/cities/seoul/'
     inputs = [
         'game-map/src', 'game-map/package.json', 'game-map/index.html', 'game-map/vite.config.js',
-        'game-map/tools/pack-seoul-distance.mjs', 'game-map/tools/geography/collect_gis_buildings.py', 'game-map/geodata/closeups/namsan.json',
+        'game-map/tools/pack-seoul-distance.mjs', 'game-map/tools/namsan-park-maps.mjs', 'game-map/tools/geography/collect_gis_buildings.py', 'game-map/geodata/closeups/namsan.json',
         'game-map/geodata/cities/seoul', 'package-lock.json', 'db/places/seoul/namsan.json', 'evidence/namsan-source-gaps-1215.json',
         'src/entities/quest', city + 'data/namsan', city + 'rings/namsan', city + 'far',
         city + 'tiles/index.json', *[city + 'tiles/' + t for t in baseline['tiles']],
