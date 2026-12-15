@@ -87,7 +87,7 @@ test('남산의 높은 층고를 창문 여러 층으로 나누지 않는다', (
   }
 });
 
-test('남산 수치지도에서 확인한 26동만 층수를 바꾸고 동별 대장과 공사 중 도형을 보존한다', () => {
+test('남산 수치지도에서 확인한 28개 도형만 층수를 바꾸고 동별 대장과 공사 중 도형을 보존한다', () => {
   const pairs = JSON.parse(readFileSync(new URL('../../verification/namsan/survey.json', import.meta.url)));
   const seen = new Set();
   for (const id of ['-13_-1', '-12_-1', '-11_-1', '-13_0', '-12_0', '-11_0', '-13_1', '-12_1']) {
@@ -97,16 +97,22 @@ test('남산 수치지도에서 확인한 26동만 층수를 바꾸고 동별 �
       if (item.heightQuality !== 'ngii_floors') continue;
       const key = item.sourceId.split('/')[1];
       const [, , count, ratio, decision] = pairs[key];
-      assert.equal(decision, 'survey');
-      assert.ok(ratio >= .9);
+      if (decision === 'school') {
+        assert.equal(item.name, '숭의초등학교');
+        assert.equal(item.role, 'school');
+        assert.equal(count, 5);
+      } else {
+        assert.equal(decision, 'survey');
+        assert.ok(ratio >= .9);
+      }
       assert.equal(item.floors, count);
       assert.equal(storeys(item).count, count);
       assert.ok(Math.abs(item.heightM - (3.2 * count + .6)) < .001);
       seen.add(key);
     }
   }
-  const selected = Object.keys(pairs).filter(key => pairs[key][4] === 'survey');
-  assert.equal(selected.length, 26);
+  const selected = Object.keys(pairs).filter(key => ['school', 'survey'].includes(pairs[key][4]));
+  assert.equal(selected.length, 28);
   assert.deepEqual([...seen].sort(), selected.sort());
 });
 

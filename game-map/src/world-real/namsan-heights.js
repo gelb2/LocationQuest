@@ -64,6 +64,7 @@ include(11140, [926, 8229, 12947], 4, 13.4, 'ngii_floors');
 include(11170, [8255, 8262, 8295, 8317, 8343, 8398, 8527, 8528], 2, 7, 'ngii_floors');
 include(11170, [8727, 8798, 8805], 3, 10.2, 'ngii_floors');
 include(11170, [8808], 4, 13.4, 'ngii_floors');
+include(11140, [1205, 9348], 5, 16.6, 'ngii_floors');
 include(11170, [8210], 5, 16.6, 'ngii_floors');
 
 // The two footprints on 회현동1가 115 have the same parcel but distinct register entries.
@@ -98,10 +99,11 @@ export function applyNamsanHeights(buildings) {
       delete item.structure;
       delete item.year;
     }
-    if (item.sourceId === 'gis_buildings/11170000088080' && item.heightQuality === 'ngii_floors') {
+    if (item.heightQuality === 'ngii_floors' && ['gis_buildings/11170000088080',
+        'gis_buildings/11140000012050', 'gis_buildings/11140000093480'].includes(item.sourceId)) {
       item.role = 'school';
       item.use = '교육연구시설';
-      item.name = '후암초등학교';
+      item.name = item.sourceId === 'gis_buildings/11170000088080' ? '후암초등학교' : '숭의초등학교';
     }
     if (item.heightQuality === 'register_height' && tallFloors.has(item.sourceId)) item.registeredStoreys = true;
   }

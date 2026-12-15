@@ -1,5 +1,5 @@
 """Cross-check Namsan VWorld footprints against the pinned NGII 2024 building archive."""
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import struct
@@ -18,25 +18,37 @@ def spans(ring, y):
     return list(zip(xs[::2], xs[1::2]))
 
 
-def overlap(left, right):
+def merged_spans(rings, y):
+    merged = []
+    for a, b in sorted(interval for ring in rings for interval in spans(ring, y)):
+        if merged and a <= merged[-1][1]:
+            merged[-1] = merged[-1][0], max(b, merged[-1][1])
+        else:
+            merged.append((a, b))
+    return merged
+
+
+def overlap(left, right, extra=()):
     # Integrate horizontal intervals every 2 cm. The independent reference uses
     # full PROJ coordinates and GEOS polygon intersection, not this approximation.
-    ys = [y for _, y in left + right]
+    ys = [y for ring in [left, right, *extra] for _, y in ring]
     low, high = min(ys), max(ys)
     shared = total = 0
     for step in range(int((high-low)*50) + 1):
         y = low + (step + .5)/50
-        row, other = spans(left, y), spans(right, y)
+        row = merged_spans([left, *extra], y) if extra else spans(left, y)
+        other = spans(right, y)
         total += sum(b-a for a,b in row + other)
         shared += sum(max(0, min(b,d)-max(a,c)) for a,b in row for c,d in other)
     return shared / (total-shared)
 
 
-def matched_floors(cache, shapes):
+def matched_floors(cache, shapes, listed):
     # survey.json: VWorld key -> [zero-based NGII record, UFID, NMLY, IoU, decision].
     pairs = json.loads(Path(__file__).with_name('survey.json').read_text())
     counts = Counter(r[0] for r in pairs.values())
     floors = {}
+    groups = defaultdict(list)
     stem = 'N3A_B0010000'
     archive = next((cache / 'ngii/continuous-5000-2024').glob('*B0010000.zip'))
     with ZipFile(archive) as z, z.open(stem+'.dbf') as table, z.open(stem+'.shp') as geometry:
@@ -67,11 +79,34 @@ def matched_floors(cache, shapes):
             iou = overlap(footprint, ring)
             if abs(iou-ratio) > .005:
                 raise ValueError(f'{key} 평면 겹침 비율 {iou:.5f} / {ratio}')
+            if counts[number] > 1:
+                groups[number].append((key, footprint, ring, decision))
+                if decision == 'school' and (item.get('pnu') != '1114014200100080003' or
+                        item.get('floors') or n != 5 or row[fields['KIND']].strip() != b'BDK004' or
+                        row[fields['ANNO']].strip().decode('cp949') != '숭의초등학교' or
+                        sorted((r[0], r[1]) for r in listed[item['pnu']]) != [('가동', 5), ('나동', 5)]):
+                    raise ValueError('숭의초등학교 대장과 수치지도 재검토')
             if decision == 'survey':
                 if iou < .9 or counts[number] != 1 or row[fields['KIND']].strip() == b'BDK007' or item.get('floors'):
                     raise ValueError('층수 적용 조건 불일치 ' + key)
                 floors[key] = n
-    if len(pairs) != 124 or len(floors) != 26:
+    expected = {166847: .18837, 179073: .21623, 179733: .91521, 179983: .30842,
+                180088: .31762, 180303: .73549, 187958: .68100}
+    if groups.keys() != expected.keys():
+        raise ValueError('남산 복수 도형 대조 누락')
+    for number, group in groups.items():
+        _, first, reference, _ = group[0]
+        ratio = overlap(first, reference, [r[1] for r in group[1:]])
+        if abs(ratio - expected[number]) > .005:
+            raise ValueError(f'{number} 합친 윤곽 겹침 비율 {ratio:.5f}')
+        if number == 179733:
+            keys = {r[0] for r in group if r[3] == 'school'}
+            if ratio < .9 or keys != {'11140000012050', '11140000093480'} or len(group) != 2:
+                raise ValueError('숭의초등학교 두 도형 연결 오류')
+            floors.update(dict.fromkeys(keys, 5))
+        elif any(r[3] != 'shared' for r in group):
+            raise ValueError('남산 복수 도형 판정 변경')
+    if len(pairs) != 124 or len(floors) != 28:
         raise ValueError('남산 수치지도 검사 범위 변경')
     print('수치지도 평면 대조', len(pairs), '층수 적용', len(floors))
     return floors

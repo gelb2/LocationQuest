@@ -47,9 +47,9 @@ def inspect(cache, buildings):
         item = properties(row)
         pnu = item.get('pnu', '')
         shapes[pnu[:5] + row['A0'].zfill(8)].append((rings[0], item))
-    surveyed = matched_floors(cache, shapes)
     parcels = Counter(o.get('pnu') for rows in shapes.values() for _, o in rows)
     listed = register(cache, parcels)
+    surveyed = matched_floors(cache, shapes, listed)
     # The VWorld sub-shapes are one registered church, not three independent buildings.
     church = '1117010100102380001'
     if parcels[church] != 3 or len(listed[church]) != 1 or listed[church][0][1:] != (5, 27.16, 982.74):
