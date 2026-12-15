@@ -21,17 +21,25 @@ export function makeShoreHighlights(data) {
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const material=new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,
+    clipping:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,
     uniforms:{ elapsed:{value:0}, tint:{value:new THREE.Color('#a9bdad')} },
     vertexShader:`
       varying vec2 edge;
-      void main(){edge=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+      #include <clipping_planes_pars_vertex>
+      void main(){
+        edge=uv;
+        vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+        #include <clipping_planes_vertex>
+        gl_Position=projectionMatrix*mvPosition;
+      }
     `,
     fragmentShader:`
       varying vec2 edge;
+      #include <clipping_planes_pars_fragment>
       uniform float elapsed;
       uniform vec3 tint;
       void main(){
+        #include <clipping_planes_fragment>
         float lace=sin(edge.x*.76-elapsed*1.22)*.53+sin(edge.x*2.47+elapsed*.73)*.47;
         float ribbon=1.-smoothstep(.11,.95,edge.y);
         float opacity=ribbon*(.08+.43*smoothstep(.08,.64,lace));

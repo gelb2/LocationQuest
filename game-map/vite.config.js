@@ -1,6 +1,8 @@
 // 정본: [구역](../design/RENDERING-STRATEGY-CANON.md#구역)
 import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
+import { packSeoulDistance } from './tools/pack-seoul-distance.mjs';
 import { gzipSync } from 'node:zlib';
 
 /** Each scene layer also goes out gzip-compressed beside itself, so any server sends the small file. The loader checks the unpacked bytes. */
@@ -10,7 +12,9 @@ const packedLayers = () => {
     name: 'packed-layers',
     apply: 'build',
     configResolved(config) { out = config.build.outDir; },
-    closeBundle() {
+    async closeBundle() {
+      const seoul = join(out, 'cities/seoul');
+      if (existsSync(join(seoul, 'far/ground.json'))) await packSeoulDistance(seoul);
       // The photographed surfaces in a GPU's own format compress as well; the map asks for the packed copy first.
       for (const file of readdirSync(join(out, 'assets/surfaces')).filter(name => name.endsWith('.ktx'))) writeFileSync(join(out, 'assets/surfaces', file + '.gz'), gzipSync(readFileSync(join(out, 'assets/surfaces', file)), { level: 9 }));
       // Every city's files lie under its own path (geodata/cities.json): Gwangju's at the top, Seoul's under cities/seoul/.
@@ -24,6 +28,7 @@ const packedLayers = () => {
         // The map takes a packed copy only up to the plain size, so a small layer that packs larger stays plain.
         if (root !== cities[0] && packed.length < plain.length) unlinkSync(path);
       }
+      if (existsSync(join(seoul, 'tiles/index.json'))) packTileCoordinates(seoul);
     },
   };
 };

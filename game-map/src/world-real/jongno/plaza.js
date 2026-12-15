@@ -146,6 +146,32 @@ export function haechi(parts) {
   parts.add(lofted(curve([[0, b + .4, -1.0], [.25, b + .7, -1.05], [.3, b + .95, -.8], [.15, b + .95, -.6]]), u => .12 - u * .05, 12, 8), undefined, stoneHex, dull);
 }
 
+// The two carved heads terminate the sloping stones flanking the central stair.
+function stairGuardian(parts, x, z, rise) {
+  const stone = '#ccc8bd', shade = '#96948e';
+  const slope = Math.atan2(rise, 1.68), length = Math.hypot(rise, 1.68);
+  parts.box([.54, .44, length], [x, rise / 2 + .12, z + .84], stone, { ...dull, soft: .04, turn: [slope, 0, 0] });
+  for (let i = 0; i < 4; i++) {
+    const h = rise * (4 - i) / 4;
+    parts.box([.5, h, .42], [x, h / 2, z + .21 + i * .42], granite[0], dull);
+  }
+  const at = (u, y, v) => [x + u, y, z + 1.86 + v];
+  const carve = (size, u, y, v, color = stone) => parts.ball(size, at(u, y, v), color, dull);
+  parts.box([.77, .1, .96], at(0, .045, .04), granite[0], dull);
+  carve([.64, .58, .66], 0, .43, 0);
+  carve([.47, .29, .37], 0, .4, .24);
+  carve([.27, .15, .16], 0, .49, .36, granite[0]);
+  carve([.38, .026, .12], 0, .348, .363, shade);
+  for (const side of [-1, 1]) {
+    carve([.23, .18, .41], .135 * side, .17, .18);
+    for (const toe of [-1, 0, 1]) carve([.075, .105, .15], side * .135 + toe * .068, .145, .35);
+    carve([.18, .11, .16], .145 * side, .592, .21);
+    carve([.09, .078, .08], .148 * side, .54, .28, shade);
+    const curl = new THREE.TorusGeometry(.097, .035, 5, 12).rotateY(side * Math.PI / 2);
+    parts.add(curl, at(side * .287, .52, -.015), stone, dull);
+  }
+}
+
 /** 광화문 월대 (restored 2023): a granite terrace 48.7 m by 29.7 m before the gate, its royal path raised in the middle,
  * stone railings round it and steps at the south end. Its front edge lies at z = +half length. */
 export function woldae(parts, length = 48.7, width = 29.7, rise = .9) {
@@ -157,6 +183,17 @@ export function woldae(parts, length = 48.7, width = 29.7, rise = .9) {
   // The royal path (어도): a raised strip 7 m wide down the middle, between two rows of stone.
   parts.box([7, .22, length - .4], [0, rise + .11, 0], paler, { soft: .03, ...dull });
   for (const side of [-1, 1]) parts.box([.35, .3, length - .4], [side * 3.6, rise + .15, 0], '#a7a194', { soft: .03, ...dull });
+  // Thin joints break the long uninterrupted slab of the royal path.
+  for (let row = 0; row < 40; row++) {
+    const depth = (length - .4) / 40, y = rise + .225;
+    const back = -half + .2 + row * depth, front = back + depth - .026;
+    for (let col = 0; col < 5; col++) {
+      const x = -3.5 + col * 1.4;
+      const edge = z => [[x, y, z], [x + 1.375, y, z]];
+      parts.skin([edge(front), edge(back)], [paler, '#c9c4ba', '#d0cabe'][(row * 7 + col * 5 + row * col) % 3], dull);
+    }
+  }
+  for (const side of [-1, 1]) stairGuardian(parts, side * 4, half, rise);
   // Railing: posts every 2.4 m with a rail of round stone between them, open at the steps.
   const post = (x, z) => { block(parts, [.32, .95, .32], [x, rise + .47, z], paler, Math.round(x * 13 + z)); parts.add(turned([[.16, 0], [.12, .14], [.05, .24]], 10), [x, rise + .95, z], paler, dull); };
   const rail = (a, b) => parts.add(lofted(curve([[a[0], rise + .62, a[1]], [b[0], rise + .62, b[1]]]), () => .07, 2, 8), undefined, paler, dull);
@@ -200,21 +237,41 @@ export function turtleShip(parts) {
   for (let oar = 0; oar < 8; oar++) for (const side of [-1, 1]) parts.bar([side * .8, .95, -1.6 + oar * .45], [side * 1.25, .5, -1.6 + oar * .45], .025, wood, { sides: 5, rough: .8 });
 }
 
-/** 경복궁's wall either side of 광화문: a granite foot, white lime plaster and a tiled coping with a pale ridge, over the
- * recorded wall line. Heights 1.7 / 5.3 / 6.1 m are 표현값 from photographs (Huntsmanleader CC0). Each path point is [x, ground, z]. */
+/** 경복궁's wall either side of 광화문 over the recorded wall line: white lime plaster from a low stone sill up, a white mortar line,
+ *  and a heavy tiled coping in sections about 9.6 m long whose ridge ends stand up (Huntsmanleader CC0, JONGNO-LANDMARKS-CANON
+ *  광화문 부위표). Plaster 6.4, coping eaves 6.6, ridge 8.0 m: 표현값 measured on the photograph. Each path point is [x, ground, z]. */
 export function palaceWall(parts, paths) {
-  for (const path of paths) for (let i = 1; i < path.length; i++) {
-    const [ax, ay, az] = path[i - 1], [bx, by, bz] = path[i], length = Math.hypot(bx - ax, bz - az);
-    if (length < .3) continue;
-    const turn = [0, -Math.atan2(bz - az, bx - ax), 0], x = (ax + bx) / 2, z = (az + bz) / 2, y = Math.min(ay, by);
-    parts.box([length + .1, 2.0, 1.95], [x, y + .7, z], '#a39d92', { turn, soft: .04, rough: .9 });
-    parts.box([length + .02, 3.6, 1.8], [x, y + 3.5, z], '#ece8df', { turn, soft: .03, rough: .95 });
-    parts.box([length + .3, .18, 2.5], [x, y + 5.38, z], '#46494b', { turn, soft: .05, rough: .85 });
-    const ux = (bx - ax) / length * .05, uz = (bz - az) / length * .05, nx = -(bz - az) / length * 1.3, nz = (bx - ax) / length * 1.3;
-    const A = [ax - ux, y + 5.98, az - uz], B = [bx + ux, y + 5.98, bz + uz], eave = side => [[ax - ux + nx * side, y + 5.42, az - uz + nz * side], [bx + ux + nx * side, y + 5.42, bz + uz + nz * side]];
-    for (const side of [-1, 1]) { const [C, D] = eave(side); parts.flat([...A, ...B, ...D, ...A, ...D, ...C], '#3d4144', { rough: .85 }); }
-    parts.box([length + .1, .22, .3], [x, y + 6.0, z], '#d9d4c8', { turn, soft: .04, rough: .9 });
+  const tiles = { '#2a2d30': [], '#383b3f': [] }, section = 9.6;
+  for (const path of paths) {
+    let run = 0;
+    for (let i = 1; i < path.length; i++) {
+      const [ax, ay, az] = path[i - 1], [bx, by, bz] = path[i], length = Math.hypot(bx - ax, bz - az);
+      if (length < .3) continue;
+      const turn = [0, -Math.atan2(bz - az, bx - ax), 0], x = (ax + bx) / 2, z = (az + bz) / 2, y = Math.min(ay, by), ux = (bx - ax) / length, uz = (bz - az) / length, nx = -uz, nz = ux;
+      parts.box([length + .04, .45, 1.9], [x, y + .02, z], '#cfc9bb', { turn, soft: .03, rough: .9 });
+      parts.box([length + .02, 6.25, 1.8], [x, y + 3.3, z], '#ebe7dd', { turn, soft: .02, rough: .96 });
+      parts.box([length + .06, .12, 1.96], [x, y + 6.44, z], '#f4f1ea', { turn, soft: .01, rough: .95 });
+      parts.box([length + .1, .34, 2.75], [x, y + 6.62, z], '#26282b', { turn, soft: .03, rough: .85 });
+      // The two slopes of tiles: rows of convex (dark) and concave (paler) tiles from the eaves to the ridge.
+      const at = (along, out, up) => [ax + ux * along + nx * out, y + up, az + uz * along + nz * out];
+      for (let along = -.05, row = 0; along < length + .05; along += .19, row++) {
+        const end = Math.min(length + .05, along + .19), own = tiles[row % 2 ? '#383b3f' : '#2a2d30'];
+        for (const side of [1, -1]) {
+          const [p, q, r, t] = [at(along, side * 1.36, 6.78), at(end, side * 1.36, 6.78), at(end, side * .16, 7.45), at(along, side * .16, 7.45)];
+          own.push(...(side > 0 ? [p, q, r, p, r, t] : [p, r, q, p, t, r]).flat());
+        }
+      }
+      parts.box([length + .04, .2, .66], [x, y + 7.5, z], '#d9d4c9', { turn, soft: .02, rough: .9 });
+      parts.box([length + .06, .42, .44], [x, y + 7.78, z], '#2c2f32', { turn, soft: .08, rough: .85 });
+      // Where one section of coping ends the ridge ends stand up a little.
+      for (let mark = Math.ceil(run / section) * section; mark < run + length; mark += section) {
+        const [px, py, pz] = at(mark - run, 0, 8.04);
+        parts.box([.7, .4, .5], [px, py, pz], '#2a2d30', { turn, soft: .07, rough: .85 });
+      }
+      run += length;
+    }
   }
+  for (const [hex, positions] of Object.entries(tiles)) if (positions.length) parts.flat(positions, hex, { rough: .82 });
 }
 
 /** People about a square, planters with benches along its long sides and dark granite bands across its paving, inside a ring

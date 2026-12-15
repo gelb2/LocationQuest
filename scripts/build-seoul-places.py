@@ -59,6 +59,8 @@ for zone in ZONES:
             if not number:
                 continue
             name, kind, entrance, record = props['name'] + ' 정류장', '버스정류장', number + '번 승차장', 'bus/' + number
+            if zone == 'namsan' and public['id'] in ('GGB101000048', 'GGB102000109'):
+                entrance = number.zfill(5) + '번 승차장'
         elif props['kind'] == 'park':
             name, kind, entrance, record = props['name'], '공원', '앞에서 공원 안쪽이 보이게', public['source'] + '/' + public['id']
         else:

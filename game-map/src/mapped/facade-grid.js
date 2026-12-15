@@ -6,7 +6,7 @@ export function facadeWindow(row, column) {
 }
 
 /** Rows of windows follow the registered floors. Without a plausible number the height decides. */
-export function storeys({ heightM, floors }) {
-  const count = floors > 0 && heightM / floors > 2.4 && heightM / floors < 5.2 ? floors : Math.max(1, Math.round(heightM / 3.2));
+export function storeys({ heightM, floors, registeredStoreys }) {
+  const count = floors > 0 && (registeredStoreys || (heightM / floors > 2.4 && heightM / floors < 5.2)) ? floors : Math.max(1, Math.round(heightM / 3.2));
   return { count, height: heightM / count };
 }

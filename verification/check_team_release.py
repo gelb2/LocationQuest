@@ -77,6 +77,8 @@ def check_team_release():
         for path in (".gitignore", ".vercelignore", ".agents/team/release.sh", ".agents/team/common.sh", ".agents/team/unhold.sh", ".agents/team/ship.sh", ".agents/team/tools/retention.py", "db/migrations/001_start.sql"):
             write(path, (ROOT / path).read_text() if path.startswith(".") else "SELECT 1;")
         write("scripts/apply-migrations.mjs", APPLY)
+        write("verification/namsan/check.mjs", "process.exit(process.env.LQ_FAKE_NAMSAN === 'fail' ? 1 : 0)")
+        write("game-map/check-production.mjs", "console.log('fixture')")
         # Like the data folders of the map tools: ignored by git, so only .vercelignore keeps them from the upload.
         write(".gitignore", (ROOT / ".gitignore").read_text() + "/data-archive/\n/game-map/.terrain-cache/\n")
         git("add", "-A")
@@ -97,6 +99,9 @@ def check_team_release():
         finally:
             other.kill(), other.wait(timeout=10)
             shutil.rmtree(base / "state/lock")
+
+        code, out, calls = release(LQ_FAKE_NAMSAN="fail")
+        assert code == 1 and not calls, (out, calls)
 
         # A README beside the migrations is not a database change.
         code, out, calls = release()

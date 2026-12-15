@@ -40,17 +40,22 @@ export function groundsPlans(data, ground, dense = false, fronts = []) {
     const [px, pz] = paths.reduce((best, spot) => Math.hypot(spot[0] - x, spot[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? spot : best), away = Math.hypot(px - x, pz - z);
     const toRoad = away ? [(px - x) / away, (pz - z) / away] : [0, 1];
     const entrance = dense && kind === '공원' && parkEntrance([x, z], toRoad, blocked, ground);
-    return { kind, name, point: [x, z], toRoad, floor: ground(x, z), ...entrance };
+    const localPark = data.manifest.namsanTower && kind === '공원' && (name === '남산공원' || name === '소월길어린이공원');
+    return { kind, name, point: [x, z], toRoad, floor: ground(x, z), ...entrance, localPark };
   });
 }
 
 /** Trees do not grow through them. */
 export const onGrounds = plans => ({ x, z }) => plans.some(plan => {
   const [along, out] = within(plan, [x, z]);
+  if (plan.localPark && plan.name === '소월길어린이공원') {
+    const u = x - plan.point[0], v = z - plan.point[1];
+    if (u > 8 && u < 19 && v > -17 && v < -3) return true;
+  }
   return Math.abs(along) < 8 && out > -5 && out < 20;
 });
 
-export const groundsPrints = (sheet, plans) => plans.map(({ kind, name }) => kind === '공원' ? {
+export const groundsPrints = (sheet, plans, parks) => plans.map(({ kind, name, localPark }) => kind === '공원' ? {
   name: sheet.add(760, 190, (ctx, width, height) => {
     ctx.fillStyle = '#a7a296';
     ctx.fillRect(0, 0, width, height);
@@ -59,16 +64,19 @@ export const groundsPrints = (sheet, plans) => plans.map(({ kind, name }) => kin
   }),
   // A map board: the river, its paths and the lawns, without names.
   map: sheet.add(420, 280, (ctx, width, height) => {
-    ctx.fillStyle = '#dfe7cf';
-    ctx.fillRect(0, 0, width, height);
-    for (const [color, wide, shift] of [['#7fb7c6', 54, 0], ['#b65b42', 7, 48], ['#f5efdc', 6, 70], ['#b65b42', 7, -46]]) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = wide;
-      ctx.beginPath();
-      for (let x = -20; x <= width + 20; x += 20) ctx.lineTo(x, 160 + shift + Math.sin(x / 70) * 26);
-      ctx.stroke();
+    if (localPark) parks.parkBoard(ctx, name);
+    else {
+      ctx.fillStyle = '#dfe7cf';
+      ctx.fillRect(0, 0, width, height);
+      for (const [color, wide, shift] of [['#7fb7c6', 54, 0], ['#b65b42', 7, 48], ['#f5efdc', 6, 70], ['#b65b42', 7, -46]]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = wide;
+        ctx.beginPath();
+        for (let x = -20; x <= width + 20; x += 20) ctx.lineTo(x, 160 + shift + Math.sin(x / 70) * 26);
+        ctx.stroke();
+      }
+      for (let tree = 0; tree < 34; tree++) { ctx.fillStyle = tree % 3 ? '#6f9a55' : '#57804a'; ctx.beginPath(); ctx.arc(tree * 83 % width, (tree * 47 % 70) + (tree % 2 ? 46 : 215), 7, 0, 7); ctx.fill(); }
     }
-    for (let tree = 0; tree < 34; tree++) { ctx.fillStyle = tree % 3 ? '#6f9a55' : '#57804a'; ctx.beginPath(); ctx.arc(tree * 83 % width, (tree * 47 % 70) + (tree % 2 ? 46 : 215), 7, 0, 7); ctx.fill(); }
     ctx.fillStyle = '#2f6146';
     ctx.fillRect(0, 0, width, 42);
     write(ctx, name + ' 안내도', [10, 3, width - 20, 36], '#fff');
@@ -119,7 +127,7 @@ function memorial() {
 }
 
 /** The name stone of a park with its map board, seats and bicycles. */
-function park() {
+function park(stoneOnly = false) {
   const parts = new Parts(), boulder = new THREE.SphereGeometry(1, 30, 20), { position } = boulder.attributes, at = new THREE.Vector3();
   for (let index = 0; index < position.count; index++) {
     at.fromBufferAttribute(position, index);
@@ -129,6 +137,7 @@ function park() {
   }
   boulder.computeVertexNormals();
   parts.add(boulder, [0, .95, 0], '#a7a296', dull).box([4.6, .5, 1.9], [0, .02, 0], '#8b8577', { soft: .12, ...dull });
+  if (stoneOnly) return parts;
   addPlanter(parts, [-1.15, 0, 1.35], 2.2, 0);
   addPlanter(parts, [1.15, 0, 1.35], 2.2, 2);
   // The map board under its own small roof.
@@ -147,16 +156,20 @@ function park() {
   return parts;
 }
 
-export function assembleGrounds(group, plans, ground, { sheet, prints, solid, places }) {
+export function assembleGrounds(group, plans, ground, { sheet, prints, solid, places, parks }) {
   plans.forEach((plan, index) => {
     const isPark = plan.kind === '공원', matrix = [isPark ? seat(plan, ground, { across: 3 }) : seat(plan, () => plan.floor, { lift: 0 })], { name, map } = places[index];
+    if (plan.localPark) return parks.addPark(group, plan, ground, { solid, sheet, prints, name, map }, matrix[0], () => park(true));
     crowd(group, () => (isPark ? park() : memorial()).build(), solid, matrix, { range: [0, 190] });
     crowd(group, () => sheet.quads(isPark ? [{ at: [0, 1.18, .425], run: [1, 0], size: [2.7, .675], box: name }, { at: [-3.9, 1.45, .455], run: [1, 0], size: [1.95, 1.2], box: map }]
       : [{ at: [0, 4.2, -.545], run: [1, 0], size: [1.14, 3.7], box: name }]), prints, matrix, { range: [0, 190], cast: false });
   });
 }
 
-export const groundsSubjects = plans => plans.map(({ name, kind, point, toRoad, origin }) => origin
+export const groundsSubjects = plans => plans.map(({ name, kind, point, toRoad, origin, localPark }) => localPark && name === '소월길어린이공원'
+  ? { name, kind, origin, point, toRoad, reach: 12, sun: 30, ideal: 28, least: 24, wide: 40, openSide: 1, target: [3.9, -1.5, 1.94],
+    shown: [[.25, -1.4, 2.4], [2.7, -1.4, 1.3]], away: [9, 10, 11], up: [1.65, 2, 2.4], narrow: 1.3, frontage: true }
+  : origin
   ? { name, kind, origin, point, toRoad, reach: 12, sun: 30, ideal: 6, wide: 22, target: [0, .425, 1.18],
     shown: [[-5, .46, 2], [-3, .46, 1], [-1.35, .43, 1.5], [1.35, .43, 1]], away: [8, 9, 11], up: [1.6, 1.8, 2], narrow: 1.3, frontage: true }
   : kind === '공원'

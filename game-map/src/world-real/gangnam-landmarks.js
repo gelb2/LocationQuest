@@ -31,14 +31,12 @@ const buildings = {
     sources: ['gis_buildings/11230000367180', 'osm/way/416556412'], facing: 270, displayHeight: 6.8,
     wall: '#c5beb0', roof: '#769b92', windows: [.66], sign: ['#a74e48', '#4c7467', '#476e90'], draw: facade,
   },
-  드라마센터: { sources: ['gis_buildings/11140000156470'], facing: 185, wall: '#8b6c59', roof: '#666964', windows: [.34], draw: facade },
   삼일로창고극장: {
     sources: ['gis_buildings/11140000002110', 'gis_buildings/11140000055190'],
     facing: 65, wall: '#995e50', roof: '#545656', windows: [.68], draw: facade,
   },
   소월아트홀: { sources: ['gis_buildings/11200000260800'], facing: 225, wall: '#a69783', roof: '#6a7074', glass: [.28, .45], draw: facade },
   전태일기념관: { sources: ['gis_buildings/11110000184030'], facing: 0, wall: '#925242', roof: '#696e6b', glass: [.19, .27], draw: facade },
-  충무아트센터: { sources: ['gis_buildings/11140000189640'], facing: 272, wall: '#b6b4aa', roof: '#777c79', glass: [.37, .62], draw: facade },
   청계천박물관: { sources: ['gis_buildings/11200000301970'], facing: 350, wall: '#a9aea8', roof: '#777e79', glass: [.62, .19], draw: facade },
   '아라리오뮤지엄 인 스페이스': { sources: ['gis_buildings/11110000155580'], facing: 90, wall: '#4b4743', roof: '#535453', windows: [.34, .64], draw: facade },
   ...hongdaeBuildings,
@@ -166,8 +164,10 @@ export function civicPlan(plan, available) {
   if (!spec) return undefined;
   const matched = available.filter(item => item.ring?.length > 3 && spec.sources.includes(item.sourceId));
   const gis = matched.filter(item => item.sourceId.startsWith('gis_buildings/'));
-  const shells = gis.length ? gis : matched;
-  const primary = shells.find(item => isSource(item, spec.sources[0]))
+  const shells = gis.length && !spec.combined ? gis : matched;
+  // A single OSM relation may contain several detached wings. Anchor the model at its surveyed pin.
+  const distance = item => Math.hypot(item.point[0] - plan.point[0], item.point[1] - plan.point[1]);
+  const primary = shells.filter(item => isSource(item, spec.sources[0])).sort((a, b) => distance(a) - distance(b))[0]
     ?? (spec.draw === facade || Object.hasOwn(dongdaemunBuildings, plan.name) ? shells[0] : shells.find(item => item.source === 'osm'));
   if (!primary) return undefined;
   const edge = frontOf(faces(primary.ring), spec.facing);
@@ -180,7 +180,7 @@ export function civicPlan(plan, available) {
     }
     return { ...item, heightM };
   });
-  return { ...plan, point: primary.point, floor: primary.baseY, axis: [edge.nx, edge.nz], shells: assigned };
+  return { ...plan, point: primary.point, floor: primary.baseY, axis: spec.axis ?? [edge.nx, edge.nz], shells: assigned };
 }
 
 function envelope(parts, item, bottom, top, wall, roof, skipEdge) {

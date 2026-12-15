@@ -91,7 +91,7 @@ export class GeometryBatch {
       for(let i=1;i<ring.length;i++){
         const [x,z]=ring[i-1], [u,v]=ring[i];
         const span=Math.hypot(x-u,z-v);
-        if(span<.08)continue;
+        if(span<(item.vworldOutline ? .001 : .08))continue;
         const a=[x,lower,z],b=[u,lower,v],c=[u,upper,v],d=[x,upper,z];
         const horiz=storey ? span/facadeGrid.width : span/5;
         const [foot,vert]=storey ? [lower,upper].map(y => (y-storey.base)/storey.height/facadeGrid.rows) : [0,(upper-lower)/5];

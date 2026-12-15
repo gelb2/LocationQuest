@@ -1,3 +1,4 @@
+import { namsanPark, summitForest, gardenPlot } from '../mapped/namsan-parks.js';
 import { shoreline } from '../mapped/shoreline.js';
 import { bankBands } from '../mapped/surface-detail.js';
 import { paintContactMask } from './contact-mask.js';
@@ -106,7 +107,8 @@ export function drawPlan(data, width, streets, bounds = data.manifest.bounds) {
       ctx.lineWidth = 1.6;
       ctx.strokeStyle = intensity(.49);
       ctx.stroke();
-      ctx.fillStyle = intensity(levels[shape.role] ?? .8);
+      // Cover values through 240 are reserved for the ordinary ground.
+      ctx.fillStyle = intensity(summitForest(shape) ? 1 : gardenPlot(shape) ? 249 / 255 : levels[shape.role] ?? .8);
       ctx.fill('evenodd');
     }
   });
@@ -159,6 +161,21 @@ export function drawPlan(data, width, streets, bounds = data.manifest.bounds) {
     ctx.fillStyle = '#fff';
     for (const lane of lanes(data.street.roadSurfaces)) {
       drawPolygon(ctx, lane);
+      ctx.fill('evenodd');
+    }
+  });
+  // The fourth byte is free in the paving mask. Keep the original holes,
+  // wooded parcels and water out of the open lawn and path treatment.
+  const parks = data.surface.green.filter(namsanPark);
+  if (parks.length) collect(built, 3, () => {
+    ctx.fillStyle = '#fff';
+    for (const park of parks) {
+      drawPolygon(ctx, park);
+      ctx.fill('evenodd');
+    }
+    ctx.fillStyle = '#000';
+    for (const area of [...water, ...data.surface.green.filter(shape => ['wood', 'forest', 'pitch'].includes(shape.role))]) {
+      drawPolygon(ctx, area);
       ctx.fill('evenodd');
     }
   });

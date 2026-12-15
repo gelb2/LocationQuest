@@ -2462,7 +2462,7 @@
   {
    "name": "남산3호터널 정류장",
    "kind": "버스정류장",
-   "entrance": "2147번 승차장",
+   "entrance": "02147번 승차장",
    "record": "bus/2147",
    "latitude": 37.558533,
    "longitude": 126.982683,
@@ -5108,7 +5108,7 @@
   {
    "name": "용산중고 정류장",
    "kind": "버스정류장",
-   "entrance": "3203번 승차장",
+   "entrance": "03203번 승차장",
    "record": "bus/3203",
    "latitude": 37.546833,
    "longitude": 126.978333,

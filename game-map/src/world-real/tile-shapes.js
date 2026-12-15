@@ -3,6 +3,7 @@ import { districtPalette } from '../mapped/spatial.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { assembleRoadPaint } from './roads.js';
 import { terrainSteps } from './terrain-mesh.js';
+import { reliefArrays } from './relief.js';
 import { drain } from './steps.js';
 import { tileGrounds } from './tile-grounds.js';
 
@@ -32,8 +33,9 @@ export function tileShapes(data, replaced) {
   assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name }])));
   const shells = meshes.map(mesh => ({ key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow, arrays: arrays(mesh),
     box: [...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()] }));
-  return { ground: arrays(ground), shells };
+  const relief = drain(reliefArrays(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps }));
+  return { ground: arrays(ground), shells, relief };
 }
 
 /** Every array of the shapes, to hand over without copying. */
-export const shapeBuffers = shapes => [...Object.values(shapes.ground), ...shapes.shells.flatMap(shell => Object.values(shell.arrays))].map(array => array.buffer);
+export const shapeBuffers = shapes => [...Object.values(shapes.relief), ...Object.values(shapes.ground), ...shapes.shells.flatMap(shell => Object.values(shell.arrays))].map(array => array.buffer);

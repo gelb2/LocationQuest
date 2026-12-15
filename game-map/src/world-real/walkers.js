@@ -26,7 +26,7 @@ function figure() {
 }
 
 /** People on the footways. They are dressing and do not show how busy a street is. */
-export function makeWalkers(group, data, ground) {
+export function makeWalkers(group, data, ground, pavilion, terrain = ground) {
   const footway = areaIndex(data.street.roadSurfaces.filter(shape => shape.role === 'sidewalk')), walks = [];
   for (const road of data.mobility.roads) for (const { path, widthM } of road.middles ?? []) for (const side of [-1, 1]) {
     const line = aside(path, side * (widthM / 2 + 1)), marks = [0];
@@ -35,6 +35,20 @@ export function makeWalkers(group, data, ground) {
     if (marks.at(-1) > 22) walks.push({ line, marks, length: marks.at(-1) });
   }
   const people = walks.flatMap((walk, index) => Array.from({ length: Math.ceil(walk.length / 60) }, (_, one) => ({ walk, start: one * 41 + index * 17 % 60, speed: 1.05 + (index + one) % 5 * .09, wide: ((index * 3 + one) % 5 - 2) * .16 })));
+  if (pavilion) {
+    const [x, z] = pavilion.point;
+    const line = Array.from({ length: 41 }, (_, i) => {
+      const a = i * Math.PI / 20;
+      return [x + 9.1 * Math.cos(a), z + 9.1 * Math.sin(a)];
+    });
+    const step = 18.2 * Math.sin(Math.PI / 40);
+    const loop = { line, marks: line.map((_, i) => i * step), length: 40 * step, loop: true, plaza: true };
+    const east = { line: [[x + 11, z + 5], [x + 22, z + 5]], marks: [0, 11], length: 11, plaza: true };
+    for (const wide of [-.4, .4]) {
+      for (const start of [0, 17, 38]) people.push({ walk: loop, start, speed: 1.1, wide });
+      for (const start of [1, 12]) people.push({ walk: east, start, speed: .94, wide: 1.1 + wide });
+    }
+  }
   if (!people.length) return () => {};
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), time = { value: 0 };
   material.onBeforeCompile = shader => {
@@ -56,15 +70,15 @@ export function makeWalkers(group, data, ground) {
     mesh.visible = camera.isPerspectiveCamera;
     if (!mesh.visible) return;
     time.value = seconds;
-    people.forEach(({ walk: { line, marks, length }, start, speed, wide }, index) => {
+    people.forEach(({ walk: { line, marks, length, loop, plaza }, start, speed, wide }, index) => {
       // People too far away to be seen walking stand still.
       const { array } = mesh.instanceMatrix, row = index * 16;
       if (placed && Math.hypot(array[row + 12] - camera.position.x, array[row + 14] - camera.position.z) > 150) return;
       // Back and forth along one stretch.
-      const round = (start + seconds * speed) % (length * 2), at = round < length ? round : length * 2 - round, way = round < length ? 1 : -1;
+      const round = (start + seconds * speed) % (loop ? length : length * 2), at = round < length ? round : length * 2 - round, way = round < length ? 1 : -1;
       const part = Math.max(1, marks.findIndex(mark => mark >= at)), [[ax, az], [bx, bz]] = [line[part - 1], line[part]], span = marks[part] - marks[part - 1] || 1;
       const t = (at - marks[part - 1]) / span, dx = (bx - ax) / span, dz = (bz - az) / span, x = ax + (bx - ax) * t - dz * wide * way, z = az + (bz - az) * t + dx * wide * way;
-      model.position.set(x, ground(x, z), z);
+      model.position.set(x, plaza ? terrain(x, z) + .15 : ground(x, z), z);
       model.rotation.y = -Math.atan2(dz * way, dx * way);
       model.scale.setScalar(.92 + index % 7 * .022);
       model.updateMatrix();

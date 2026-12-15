@@ -44,6 +44,14 @@ function showCredit(foot, city) {
 }
 
 export function startMappedExplorer(configuration) {
+  const board=configuration.getAll('view').includes('board');
+  if(board){
+    configuration.set('city','seoul');
+    configuration.delete('tiles');
+    configuration.set('region','namsan');
+    configuration.set('view','board');
+    history.replaceState(null,'','?'+configuration);
+  }
   const host=element('scene'), overlay=element('overlay'), controls=document.querySelector('.tools');
   const status=element('walk-status'), stops=element('stops');
   const stageNote=document.querySelector('.stage-note');
@@ -97,7 +105,7 @@ export function startMappedExplorer(configuration) {
     // On the map of tiles a region is a shortcut to its neighbourhood. The 2D map opens it anew.
     // The address keeps the course the map was opened from (`run`) and the light; only the view, the region and the place change.
     list.addEventListener('change',()=>{
-      if(renderer?.tiled)return moveRegion(list.value);
+      if(renderer?.tiled&&!board)return moveRegion(list.value);
       const address=new URLSearchParams(location.search);
       address.set('view',mode??loading??'3d');address.set('region',list.value);address.delete('spot');address.delete('name');
       location.assign('?'+address);
@@ -282,6 +290,15 @@ export function startMappedExplorer(configuration) {
     const mount=document.createElement('div');mount.className='surface';
     host.replaceChildren(mount);
     let candidate, restoring=false;
+    const interrupted = () => {
+      if(ticket!==generation || signal.aborted || !candidate)return;
+      controller.abort();
+      renderer=null;mode=null;controls.hidden=true;
+      dispose(candidate);stopButtons.forEach(button=>button.disabled=true);
+      buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
+      delete host.dataset.mode;
+      newOverlay('3D 지도가 중단됐습니다.',next);
+    };
     // The renderer arrives while the map data is still on its way.
     const opening=next==='2d'?import('../pixel-real/map.js'):import('../world-real/map.js');
     opening.catch(()=>{});
@@ -289,6 +306,7 @@ export function startMappedExplorer(configuration) {
       // `tiles=0` opens the region alone, as before the tiles, for comparing the two.
       tileIndex ??= next==='3d'&&configuration.get('tiles')!=='0' ? await indexed : null;
       const tiled=next==='3d'&&Boolean(tileIndex);
+      if(board&&next==='3d'&&!tiled)throw new Error('남산 지도 조각 목록을 열지 못했습니다.');
       const goalId=goal?.id;
       // A region's places carry over from one view to the other; each view keeps its own copy of the region.
       if(tiled?!data?.lite:data?.lite){
@@ -320,7 +338,7 @@ export function startMappedExplorer(configuration) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,onModelError:interrupted,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(sun(next));
@@ -330,17 +348,19 @@ export function startMappedExplorer(configuration) {
       renderer=candidate;loading=null;mode=next;
       // The address names the view now shown, so the page opens it again.
       const address=new URLSearchParams(location.search);
-      if(address.get('view')!==next){address.set('view',next);history.replaceState(null,'','?'+address);}
+      const shown=board&&next==='3d'?'board':next;
+      if(address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
       if(selected>=0)highlightSelected();
-      else if(live.mission&&!restoring){
+      else if(!board&&live.mission&&!restoring){
         select(data.places.landmarks.indexOf(live.mission));
         renderer.detailView();
       }
       guide();
       // The 2D map draws one region: the title names it, not the neighbourhood the 3D camera looked at.
-      if(tiled)watchArea(candidate,signal);
+      if(tiled&&!board)watchArea(candidate,signal);
       else showRegion();
-      controls.hidden=false;detail.hidden=false;
+      host.classList.toggle('board',board&&tiled);
+      controls.hidden=false;detail.hidden=board&&tiled;
       stopButtons.forEach(button=>button.disabled=false);
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===next)));
       host.dataset.revision=data.manifest.revision;
@@ -348,11 +368,7 @@ export function startMappedExplorer(configuration) {
       overlay.hidden=true;
       mount.addEventListener('webglcontextlost',event=>{
         event.preventDefault();
-        if(ticket!==generation)return;
-        renderer=null;mode=null;controls.hidden=true;
-        dispose(candidate);stopButtons.forEach(button=>button.disabled=true);
-        buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
-        newOverlay('3D 지도가 중단됐습니다.',next);
+        interrupted();
       },{capture:true,once:true});
     }catch(error){
       if(signal.aborted)return;
@@ -409,5 +425,6 @@ export function startMappedExplorer(configuration) {
   },20000);
   addEventListener('pagehide',()=>clearInterval(ticking),{once:true});
   const first=configuration.get('view');
-  if(first==='2d'||first==='3d')choose(first);
+  if(board)choose('3d');
+  else if(first==='2d'||first==='3d')choose(first);
 }

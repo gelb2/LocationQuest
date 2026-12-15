@@ -6,6 +6,8 @@ export function parkingBays(data, gap) {
   const blocked = areaIndex([...data.structures.buildings, ...data.mobility.roads]);
   const bays = [];
   for (const lot of data.street.parkingLots) {
+    // 한국의집 전정과 주차장 진입로는 비워 둔다. 인접 주차장은 별도 도형이다.
+    if (data.manifest?.namsanTower && lot.id === 'street_objects/osm-parking/766905411:0') continue;
     if (!lot.axis) continue;
     const [ax, az] = lot.axis, at = (u, v) => [lot.center[0] + ax * u - az * v, lot.center[1] + az * u + ax * v];
     const rows = Math.max(1, Math.floor((lot.widthM + 5.5) / 10.6)), count = Math.floor((lot.lengthM - .6) / 2.6);

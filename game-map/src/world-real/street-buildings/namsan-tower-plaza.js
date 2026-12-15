@@ -95,7 +95,17 @@ function terrace(parts, edges) {
   }
 }
 
-function forecourt(parts, box, point) {
+// Join a level slab to the hillside instead of exposing the underside over a slope.
+function retainingWall(parts, outline, terrain) {
+  for (const { at, length } of walls(outline)) {
+    const count = Math.ceil(length);
+    const edge = Array.from({ length: count + 1 }, (_, i) => at(i * length / count, .02));
+    const bottom = edge.map(([x, , z]) => [x, Math.min(-.3, terrain(x, z) - .3), z]);
+    parts.skin([bottom, edge], '#736f69', { rough: .91 });
+  }
+}
+
+function forecourt(parts, box, point, terrain) {
   const width = kioskWidth + 4, rand = seeded(18);
   const tint = (color, shade) => new THREE.Color(color).multiplyScalar(shade * (.94 + rand() * .12)).getHex();
   box([width, deckY, 6], 0, deckY / 2, 5, '#7a5a3c');
@@ -121,6 +131,11 @@ function forecourt(parts, box, point) {
     return [30, 50, 54, 34].map(j => [vertices.getX(j), vertices.getY(j), vertices.getZ(j)]);
   });
   const start = 8 + 3 * .46;
+  const apron = [[-9, 0], [-9, start], [-12, start], [-12, start + 12], [12, start + 12], [12, start], [9, start], [9, 0]];
+  retainingWall(parts, apron.map(([u, v]) => {
+    const [x, , z] = point(u, 0, v);
+    return [x, z];
+  }), terrain);
   box([24, .4, 12], 0, -.095, start + 6, new THREE.Color('#8a867f').multiplyScalar(.21).getHex(), { rough: .9 });
   for (let i = 0; i < 800; i++) {
     const x = (i % 40 - 19.5) * .6, z = start + (Math.floor(i / 40) + .5) * .6;
@@ -129,7 +144,7 @@ function forecourt(parts, box, point) {
   }
 }
 
-function ticketOffice(parts, { length, at, angle }) {
+function ticketOffice(parts, { length, at, angle }, terrain) {
   const point = (x, y, out) => at(length / 2 + x, y, out);
   const box = (size, x, y, out, color, finish) => parts.box(size, point(x, y, out), color,
     { turn: [0, angle, 0], soft: .06, ...finish });
@@ -196,7 +211,7 @@ function ticketOffice(parts, { length, at, angle }) {
   for (const x of [-5.9, -1, 4.6]) box([.06, 2.1, .12], x, 5.6, 2.34, black);
   sign(parts, point, angle, 'N', -5.9, 5.5, 2.5, 1);
   sign(parts, point, angle, 'SEOULTOWER', -.1, 4.7, 2.5, .7);
-  forecourt(parts, box, point);
+  forecourt(parts, box, point, terrain);
 }
 
 // R18. Stroke paths use a 6 by 8 grid with the baseline at zero.
@@ -222,7 +237,7 @@ function sign(parts, point, angle, text, center, baseline, depth, scale) {
   }
 }
 
-export function plaza(parts, outline) {
+export function plaza(parts, outline, terrain) {
   const ring = outline.filter(([x, z], i) => x !== outline[(i + 1) % outline.length][0] || z !== outline[(i + 1) % outline.length][1]);
   const scale = factor => ring.map(([x, z]) => [x * factor, z * factor]);
   const second = scale(.9), third = scale(.76), ground = walls(ring);
@@ -244,7 +259,8 @@ export function plaza(parts, outline) {
   }
   layer(parts, ring, 5.2, 5.4, panel, {});
   const front = ground.reduce((a, b) => a.length > b.length ? a : b);
-  ticketOffice(parts, front);
+  retainingWall(parts, ring, terrain);
+  ticketOffice(parts, front, terrain);
   upperFloor(parts, second, 5.4, 8.95);
   terrace(parts, upperFloor(parts, third, 9.6, 13.35));
 

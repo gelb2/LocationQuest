@@ -9,7 +9,7 @@ const closeOffset = new THREE.Vector3(34, 14, 49);
 const flightTime = 3400, smooth = part => part * part * part * (part * (part * 6 - 15) + 10);
 
 /** `bounds` frames the first view and holds where the camera looks. */
-export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, roofAt = () => -Infinity, shot, free = false }) {
+export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, roofAt = () => -Infinity, shot, board, azimuth, free = false }) {
   const [west, north, east, south] = bounds;
   const center = new THREE.Vector3((west + east) / 2, 0, (north + south) / 2);
   center.y = Math.max(11, ground(center.x, center.z));
@@ -82,7 +82,15 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
 
   orbit.addEventListener('change', () => {
     // A map of tiles goes on past the region it opened with. Only the height of the aim is held there.
-    if (free) {
+    if (board && orbit.object === overview) {
+      // A finite board can disappear entirely after a pan. Keep an inset
+      // that shrinks with the visible area so the edges remain reachable.
+      const half = board.base.w;
+      const limit = half - Math.min(half * .6, Math.min(overview.top, overview.right) / (2 * overview.zoom));
+      const dx = orbit.target.x - board.center.x, dz = orbit.target.z - board.center.z;
+      clamped.set(THREE.MathUtils.clamp(dx, -limit, limit) - dx, 0, THREE.MathUtils.clamp(dz, -limit, limit) - dz);
+    } else if (board) clamped.set(0, 0, 0);
+    else if (free) {
       const floor = ground(orbit.target.x, orbit.target.z);
       clamped.set(0, Math.min(Math.max(orbit.target.y, floor - 3), floor + 260) - orbit.target.y, 0);
     } else clamped.copy(orbit.target).clamp(lower, upper).sub(orbit.target);
@@ -162,6 +170,12 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
 
   function reset() {
     streetView = undefined;
+    if (board) {
+      // Compass bearings run clockwise from north; the local positive Z axis points south.
+      const bearing = Number.isFinite(azimuth) ? azimuth % 360 : 210;
+      const offset = new THREE.Vector3().setFromSphericalCoords(2600, Math.PI / 2 - .64, THREE.MathUtils.degToRad(180 - bearing));
+      return view(overview, board.center, offset, 1);
+    }
     view(overview, center, overviewOffset, narrow ? 1.12 : 1);
   }
 
@@ -191,7 +205,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     },
     resize(width, height) {
       const aspect = width / height;
-      const size = span * (aspect < 1 ? .56 : .48);
+      const size = board ? Math.max(1560 / aspect, 1040) : span * (aspect < 1 ? .56 : .48);
       Object.assign(overview, { left: -size * aspect, right: size * aspect, top: size, bottom: -size });
       close.aspect = aspect;
       close.fov = lens ?? (aspect < 1 ? 57 : 47);

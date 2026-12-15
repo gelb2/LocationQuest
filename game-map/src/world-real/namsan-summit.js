@@ -26,7 +26,11 @@ function quad(p, a, b, c, d, color, { rough = .62, metal = 0, glow = 0 } = {}) {
   }
   p.index.push(start, start+1, start+2, start, start+2, start+3);
 }
-const box = (p, size, at, color, finish, yaw = 0) => p.box(size, at, color, { soft: .08, turn: [0, yaw, 0], ...finish });
+function box(p, size, at, color, finish, yaw = 0) {
+  // Narrow rails and slats have square edges. Reserve the bevels for larger stone and metal parts.
+  if (Math.min(...size) <= .12) return p.add(new THREE.BoxGeometry(...size).rotateY(yaw), at, color, finish);
+  return p.box(size, at, color, { soft: .08, turn: [0, yaw, 0], ...finish });
+}
 const pin = (p, a, b, r, color, finish) => p.add(lofted(new THREE.LineCurve3(new THREE.Vector3(...a), new THREE.Vector3(...b)), () => r, 1, 5), null, color, finish);
 
 // Stroke paths on the stone face use the same opaque batch as the rest of the structure.
@@ -482,14 +486,33 @@ function station(p, plan, ground) {
         // The slope buries a door at the rear. Meet the path beside the sign.
         const center = w-3.25;
         const door = (u,y,depth) => face(center+u,y,depth);
-        box(p,[5.8,3.4,.46],door(0,1.76,.04),glass,glazing,yaw);
+        box(p,[5.8,3.4,.46],door(0,1.76,.04),'#547574',{ ...glazing, glow: 1.05 },yaw);
+        for (const u of [-2.13, -.71, .71, 2.13]) {
+          box(p,[1.29,.39,.05],door(u,2.95,.29),channel,metal,yaw);
+          box(p,[1.29,.08,.07],door(u,1.05,.29),silver,metal,yaw);
+          box(p,[1.29,.21,.07],door(u,.21,.29),iron,metal,yaw);
+          const h = u - Math.sign(u)*.51;
+          pin(p,door(h,.85,.39),door(h,1.54,.39),.027,silver,metal);
+          for (const y of [.85,1.54]) pin(p,door(h,y,.27),door(h,y,.39),.027,silver,metal);
+        }
         for (let j = -2; j <= 2; j++) box(p,[.12,3.46,.16],door(1.42*j,1.76,.28),frame,metal,yaw);
         box(p,[5.8,.11,.15],door(0,2.6,.28),iron,metal,yaw);
-        box(p,[6.3,.3,1.75],door(0,3.55,.82),trim,metal,yaw);
-        box(p,[6.3,.34,1.6],door(0,-.11,.88),stone,rock,yaw);
+        // The upper station has a timber landing, dark fluted fascia and a sheltered exit.
+        box(p,[6.3,.15,1.75],door(0,3.55,.82),roof,metal,yaw);
+        box(p,[5.9,1.95,.14],door(0,4.6,.38),channel,rock,yaw);
+        for (let i = -18; i <= 18; i++) box(p,[.06,1.9,.1],door(i*.16,4.61,.48),tile,metal,yaw);
+        for (const u of [-2.1,0,2.1]) box(p,[1.65,.06,.09],door(u,3.46,1.54),ivory,{ glow: 1.5 },yaw);
+        box(p,[6.3,.29,3.2],door(0,-.14,1.65),roof,rock,yaw);
+        for (let i = 0; i < 20; i++) {
+          box(p,[6.3,.06,.154],door(0,.03,.13+i*.16),i%3 ? '#95745b' : '#80604a',rock,yaw);
+        }
+        for (const u of [-2.75,-1.4,0,1.4]) {
+          pin(p,door(u,.06,2.93),door(u,.96,2.93),.042,silver,metal);
+          pin(p,door(u,.06,2.93),door(u,.11,2.93),.19,iron,metal);
+          if (u < 1) box(p,[1.4,.09,.035],door(u+.7,.9,2.93),red,lacquer,yaw);
+        }
         for (const u of [-2.94,2.94]) box(p,[.22,6.6,.22],door(u,.1,1.43),iron,metal,yaw);
         // Turn uphill outside the projecting sign wall, where the grade meets the steps.
-        box(p,[1.57,.34,1.6],door(2.36,-.11,2.45),stone,rock,yaw);
         for (let j = 0; j < 7; j++) {
           const top = .06-(j+1)*.18, height = 2.55+top;
           const step = chiseled(.33,height,1.4,40+j,{ rough:.22 }).rotateY(yaw);
@@ -527,7 +550,7 @@ function station(p, plan, ground) {
     }
   }
 
-  const line = s => 10.8 + (low-10.8)*(s-6)/(length-6);
+  const line = s => cableHeight(plan, s);
   const support = length*.32, base = ground(x+dx*support, z+dz*support)-floor-1;
   const level = line(support);
   const leg = (i, j, t) => [i*(2.4-1.5*t), base+(level-base)*t, support+j*(2.4-1.5*t)];
@@ -543,9 +566,20 @@ function station(p, plan, ground) {
   box(p, [7, .42, 1.9], [0, level-.21, support], iron, metal);
   for (const side of [-1, 1]) {
     const u = side*2.35;
-    pin(p, [u, 10.8, 6], [u, low, length], .05, roof, metal);
+    if (plan.landing !== undefined) {
+      pin(p, [u, 10.8, 6], [u, level, support], .05, roof, metal);
+      pin(p, [u, level, support], [u, plan.landing, length], .05, roof, metal);
+    } else pin(p, [u, 10.8, 6], [u, low, length], .05, roof, metal);
     cabin(p,u,side < 0 ? 23 : length-23,line);
   }
+}
+
+// Keep the upper span and its pylon. The lower station stands on a different height tile.
+export function cableHeight({ low, landing, length }, s) {
+  const support = length * .32;
+  const upper = distance => 10.8 + (low - 10.8) * (distance - 6) / (length - 6);
+  if (landing === undefined || s <= support) return upper(s);
+  return upper(support) + (landing - upper(support)) * (s - support) / (length - support);
 }
 
 export function summitPlan(plan, data, ground, cable) {
@@ -575,6 +609,7 @@ export function summitPlan(plan, data, ground, cable) {
       const t = i/40, terrain = ground(x+(ax-x)*t, z+(az-z)*t)-floor;
       low = Math.max(low, 10.8+(terrain+8-10.8)/t);
     }
+    if (data.manifest.namsanTower) plan.landing = 80.87 + 17.6 - floor;
     Object.assign(plan, { pin: plan.point, point: [x, z], axis: [dx, dz], floor, length, low, ring,
       removed: [item, find('osm/way/304260844')].filter(Boolean).map(b => b.id) });
   }
@@ -619,6 +654,10 @@ function faces(width, height, horizontal) {
   });
 }
 
+export function onSummitPlaza(x, z) {
+  return Math.hypot(x, z) < 12.5 || (x > 6 && z > -3 && z < 16 && x < 24 && z < 19 - x * .25);
+}
+
 function pave(p, height, rand) {
   const flags = faces(.6, .078, true);
   const colors = series(13, i => new THREE.Color('#a7a39b').multiplyScalar(.29*(.94+i*.01)).getHex());
@@ -626,7 +665,7 @@ function pave(p, height, rand) {
   // The two plazas share a seam. Sample the four corners so the thin paving follows the hillside.
   for (let j = -21; j < 28; j++) for (let i = -19; i < 48; i++) {
     const x = (i+.5)*.6, z = (j+.5)*.6;
-    if (!(Math.hypot(x, z) < 12.5 || (x > 6 && z > -3 && z < 16 && x < 24 && z < 19-x*.25))) continue;
+    if (!onSummitPlaza(x, z)) continue;
     if (Math.hypot(x, z) < 5.3) continue;
     const corner = (u, v, h) => [x+u, height(x+u, z+v)+.105+h, z+v];
     quad(p, corner(-.3, -.3, 0), corner(-.3, .3, 0), corner(.3, .3, 0), corner(.3, -.3, 0), joint, rock);
@@ -734,9 +773,32 @@ function rampart(p, path, height, rand) {
   }
 }
 
+// Bench seats and planting boxes share the summit mesh. The long side faces the path.
+function restArea(p, height) {
+  for (const x of [12, 16, 20]) {
+    const z = 11.5, y = height(x, z) + .14;
+    for (const dx of [-.76, .76]) {
+      const foot = height(x + dx, z) + .1;
+      box(p, [.09, y + .42 - foot, .52], [x + dx, (foot + y + .42) / 2, z], channel, metal);
+      box(p, [.07, .54, .07], [x + dx, y + .63, z + .24], channel, metal);
+    }
+    for (let i = 0; i < 4; i++) {
+      box(p, [2, .06, .112], [x, y + .44, z - .2 + .13 * i], '#976945', rock);
+      box(p, [2, .095, .05], [x, y + .58 + .1 * i, z + .18], '#835735', rock);
+    }
+    const bed = height(x + 1.62, z) + .14;
+    box(p, [1, .66, .84], [x + 1.62, bed + .17, z], stone, rock);
+    box(p, [.88, .05, .72], [x + 1.62, bed + .5, z], '#453822', rock);
+    for (const dx of [-.24, 0, .24]) {
+      p.ball([.48, .42, .53], [x + 1.62 + dx, bed + .64, z], dx ? '#496225' : '#728b39', rock);
+    }
+  }
+}
+
 function surroundings(p, { point: [x, z], floor, walls, plaza }, ground) {
   const local = ([a, b]) => [a-x, b-z], height = (a, b) => ground(x+a, z+b)-floor, rand = seeded(1555991263);
   pave(p, height, rand);
+  restArea(p, height);
   for (const path of walls) rampart(p, path.map(local), height, rand);
   deck(p, [-6, -13], [6, -13], height(0, -10)+.17, rand, 3, height);
   if (!plaza) return;

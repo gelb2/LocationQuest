@@ -1,7 +1,7 @@
 // 정본: [종로·광화문 랜드마크](../../../../../design/JONGNO-LANDMARKS-CANON.md#이름-있는-건물)
 import { envelope, faces, flat, frontOf, glass, grid, metal, offset, panel, stone } from '../facade-kit.js';
 
-const sand = '#e0d3b8', iron = '#373e40';
+const sand = '#d2d0c9', iron = '#373e40';
 
 // Flat-sided members need only four walls and a cap at this scale.
 function upright(parts, e, at, y, h, width, depth, inset, color, finish) {
@@ -40,7 +40,7 @@ function fence(parts, ring, floor, ground, facing) {
 }
 
 // Data: one OSM outline, eight floors and 27.43 m overall.
-// Visual estimates: warm precast fins on 1.15 m centres, dark pilotis and a 2.5 m iron fence.
+// Visual estimates: pale horizontal bands and recessed window frames, dark pilotis and a 2.5 m iron fence.
 export function drawEmbassy(parts, { rings: [ring], floor, top, ground, spec }) {
   const lobby = floor + 4, roof = top - .85, step = (roof - lobby) / (spec.storeys - 1);
   const recessed = offset(ring, 1.35);
@@ -54,11 +54,11 @@ export function drawEmbassy(parts, { rings: [ring], floor, top, ground, spec }) 
       panel(parts, e, (j + .5) * e.length / bays, floor + 2, .65, 4, '#c7b99f', stone, { inset: -.55, depth: .8 });
     }
     panel(parts, e, e.length / 2, lobby, e.length, .62, sand, stone, { depth: 1.94, inset: -1.4 });
-    for (let j = 0; j <= bays * 4; j++) {
-      upright(parts, e, j * e.length / (bays * 4), lobby, roof - lobby, .2, .68, 0, sand, stone);
+    for (let j = 0; j <= bays * 2; j++) {
+      upright(parts, e, j * e.length / (bays * 2), lobby, roof - lobby, .13, .19, 0, iron, metal);
     }
     for (let j = 1; j < spec.storeys - 1; j++) {
-      panel(parts, e, e.length / 2, lobby + step * j, e.length, .74, sand, stone, { depth: .48 });
+      panel(parts, e, e.length / 2, lobby + step * j, e.length, 1.36, sand, stone, { depth: .62 });
     }
   }
   panel(parts, front, front.length / 2, floor + 3.2, 9, .32, '#918674', metal, { inset: -1.4, depth: 4 });

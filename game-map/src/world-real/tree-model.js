@@ -3,23 +3,29 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hashId } from '../mapped/spatial.js';
 
 const golden = 2.39996;
-/** Four habits: round, upright, spreading and narrow. Heights are parts of the tree, reaches are parts of its half width. */
+/**
+ * Six kinds in the order of `species` in woodland.js: pine, oak, acacia, cherry, ginkgo and maple.
+ * Heights are parts of the tree, reaches are parts of its half width. The pine carries its crown high on a bare trunk,
+ * the acacia an open, uneven one, the cherry a low wide one, the ginkgo a narrow one.
+ */
 const habits = [
-  { limbs: 7, from: [.24, .42], to: [.50, .80], reach: [.54, .74], crown: .50 },
-  { limbs: 8, from: [.22, .56], to: [.40, .84], reach: [.46, .66], crown: .46 },
-  { limbs: 7, from: [.20, .34], to: [.46, .72], reach: [.60, .80], crown: .52 },
-  { limbs: 9, from: [.18, .62], to: [.30, .86], reach: [.38, .62], crown: .42 },
+  { limbs: 7, from: [.50, .70], to: [.64, .90], reach: [.52, .80], crown: .40, wobble: .08 },
+  { limbs: 7, from: [.24, .42], to: [.50, .80], reach: [.54, .74], crown: .50, wobble: .03 },
+  { limbs: 6, from: [.28, .52], to: [.54, .86], reach: [.48, .84], crown: .42, wobble: .09 },
+  { limbs: 7, from: [.20, .34], to: [.44, .70], reach: [.62, .82], crown: .50, wobble: .04 },
+  { limbs: 9, from: [.18, .62], to: [.30, .86], reach: [.34, .56], crown: .40, wobble: .02 },
+  { limbs: 8, from: [.22, .56], to: [.40, .84], reach: [.46, .66], crown: .46, wobble: .03 },
 ];
 
-/** Limbs of one habit in tree units: the root sits on the trunk, the tip carries leaves. */
-export const skeletons = habits.map(({ limbs, from, to, reach, crown }, variant) => {
+/** Limbs of one kind in tree units: the root sits on the trunk, the tip carries leaves. */
+export const skeletons = habits.map(({ limbs, from, to, reach, crown, wobble }, variant) => {
   const random = key => hashId(`limb:${variant}:${key}`) % 1000 / 1000;
   const mix = ([a, b], part) => a + (b - a) * part;
   return { crown, limbs: Array.from({ length: limbs }, (_, index) => {
     const part = index / (limbs - 1), angle = index * golden + random(index) * .5;
     // Upper limbs reach less far, so the crown closes towards its top.
     const far = mix(reach, random('r' + index)) * (1 - .45 * part * part);
-    return { root: mix(from, part), tip: [Math.cos(angle) * far, mix(to, part) + random('t' + index) * .03, Math.sin(angle) * far] };
+    return { root: mix(from, part), tip: [Math.cos(angle) * far, mix(to, part) + random('t' + index) * wobble, Math.sin(angle) * far] };
   }) };
 });
 
@@ -74,7 +80,7 @@ function leaves({ limbs, crown }) {
       const wide = size * .78 * (.85 + (seed >>> 16) % 10 / 30), turn = (seed >>> 20) % 628 / 100;
       // Light reaches the top and the outside of the crown. The heart of it and its underside stay dark.
       const outer = Math.min(1, Math.hypot(spot.x, spot.z) / .85), height = Math.min(1, Math.max(0, (spot.y - .28) / .6));
-      const shade = (.34 + .66 * Math.max(outer * .75, height)) * (.74 + .26 * (lift * .5 + .5));
+      const shade = (.5 + .5 * Math.max(outer * .75, height)) * (.8 + .2 * (lift * .5 + .5));
       const first = positions.length / 3;
       for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
         const x = (u - .5) * wide, y = (v - .5) * wide;
@@ -98,32 +104,40 @@ function leaves({ limbs, crown }) {
 
 export const treeModels = () => skeletons.map(skeleton => ({ wood: wood(skeleton), leaves: leaves(skeleton) }));
 
-/** One twig with its leaves. Colour and outline are separate pictures, so no dark fringe shows between the leaves. */
+function picture(paint) {
+  const size = 256, canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  paint(ctx, size);
+  return canvas;
+}
+
+/**
+ * One twig with its leaves, in grey: the season colours it in the shader. Colour and outline are separate pictures,
+ * so no dark fringe shows between the leaves.
+ */
 export function leafPictures() {
-  const size = 256, inks = ['#738a52', '#889e60', '#5d7544', '#98a86b', '#6b844d', '#51683e'];
-  const paint = cut => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    ctx.fillStyle = cut ? '#000' : '#6a8a47';
+  const greys = ['#c8c8c8', '#dcdcdc', '#b0b0b0', '#e6e6e6', '#bebebe', '#a2a2a2'];
+  const paint = cut => (ctx, size) => {
+    ctx.fillStyle = cut ? '#000' : '#bdbdbd';
     ctx.fillRect(0, 0, size, size);
     const leaf = (x, y, angle, length, tone) => {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
-      ctx.fillStyle = cut ? '#fff' : inks[tone % inks.length];
+      ctx.fillStyle = cut ? '#fff' : greys[tone % greys.length];
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.bezierCurveTo(length * .25, -length * .42, length * .72, -length * .34, length, 0);
       ctx.bezierCurveTo(length * .72, length * .34, length * .25, length * .42, 0, 0);
       ctx.fill();
       if (!cut) {
-        ctx.fillStyle = '#23361b3d';
+        ctx.fillStyle = '#2a2a2a3d';
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.bezierCurveTo(length * .25, length * .42, length * .72, length * .34, length, 0);
         ctx.fill();
-        ctx.strokeStyle = '#d3dd9c66';
+        ctx.strokeStyle = '#f0f0f066';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(2, 0);
@@ -140,9 +154,51 @@ export function leafPictures() {
       }
       leaf(128 + Math.cos(angle) * reach, 128 + Math.sin(angle) * reach, angle, 27, twig);
     }
-    return canvas;
   };
-  const map = new THREE.CanvasTexture(paint(false)), alphaMap = new THREE.CanvasTexture(paint(true));
+  return textures(paint(false), paint(true));
+}
+
+/**
+ * Bare side shoots of a winter crown. The grey is the frost: dark wood, white where frost lies on its top.
+ * The outline keeps gaps between the shoots, so the crowns stay see-through from far.
+ */
+export function twigPictures() {
+  const paint = cut => (ctx, size) => {
+    ctx.fillStyle = cut ? '#000' : '#2c2c2c';
+    ctx.fillRect(0, 0, size, size);
+    ctx.lineCap = 'round';
+    const shoot = (x, y, angle, length, width, depth, seed) => {
+      const ex = x + Math.cos(angle) * length, ey = y + Math.sin(angle) * length;
+      ctx.strokeStyle = cut ? '#fff' : '#383838';
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      if (!cut) {
+        // Frost on the upper edge.
+        ctx.strokeStyle = '#e8e8e8';
+        ctx.lineWidth = Math.max(.8, width * .45);
+        ctx.beginPath();
+        ctx.moveTo(x, y - width * .3);
+        ctx.lineTo(ex, ey - width * .3);
+        ctx.stroke();
+      }
+      if (depth > 0) for (const side of [-1, 1]) {
+        const turn = side * (.42 + (seed >>> (side + 4)) % 10 / 30);
+        shoot(ex, ey, angle + turn, length * .66, width * .66, depth - 1, hashId(`shoot:${seed}:${side}`));
+      }
+    };
+    for (let twig = 0; twig < 7; twig++) {
+      const angle = twig / 7 * Math.PI * 2 + .3, seed = hashId('bare' + twig);
+      shoot(128, 128, angle, 46 + seed % 16, 4.2, 3, seed);
+    }
+  };
+  return textures(paint(false), paint(true));
+}
+
+function textures(colour, outline) {
+  const map = new THREE.CanvasTexture(picture(colour)), alphaMap = new THREE.CanvasTexture(picture(outline));
   map.colorSpace = THREE.SRGBColorSpace;
   return { map, alphaMap };
 }

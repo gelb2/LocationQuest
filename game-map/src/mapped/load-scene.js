@@ -34,11 +34,16 @@ export async function fetchChecked(url, fetcher, signal, max) {
 }
 
 /** A layer as the build packed it, else as it is. The check after unpacking is the same. */
-export async function fetchLayer(url, fetcher, signal, max) {
+export async function fetchLayer(url, fetcher, signal, max, packedLayers) {
   if (typeof DecompressionStream === 'function') {
-    const packed = await fetchChecked(url + '.gz', fetcher, signal, max).catch(error => { if (signal?.aborted) throw error; });
+    const packed = packedLayers?.get(url) ?? await fetchChecked(url + '.gz', fetcher, signal, max).catch(error => { if (signal?.aborted) throw error; });
     // A server that unpacks on its way leaves the plain bytes.
-    if (packed?.[0] === 0x1f && packed[1] === 0x8b) return new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if (packed?.[0] === 0x1f && packed[1] === 0x8b) {
+      const bytes = new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      // Only compressed originals survive transfer of the decoded buffers to the worker.
+      packedLayers?.set(url, packed);
+      return bytes;
+    }
     if (packed) return packed;
   }
   return fetchChecked(url, fetcher, signal, max);
@@ -86,6 +91,8 @@ export async function loadMappedRing(base, scene, { fetcher = fetch, signal, has
     if (layer.schemaVersion !== 1 || layer.layer !== name || !Object.hasOwn(scene, name)) throw new Error('다른 종류의 둘레 레이어입니다.');
     return [name, layer.data, bytes];
   }));
+  // Seoul's standalone regions have an empty manifest. No outer scene is queued.
+  if (!layers.length) return null;
   const ring = Object.fromEntries(layers.map(([name, data]) => [name, data]));
   layerBytes.set(ring, { layers: Object.fromEntries(layers.map(([name, , bytes]) => [name, bytes])) });
   return ring;
@@ -100,7 +107,7 @@ export function sceneFromBytes({ manifest, layers }, ring) {
 /** The region and its surroundings as one scene. The region's own object stays as it was. */
 export function withRing(scene, ring) {
   const merged = { ...scene, complete: true };
-  for (const [name, layer] of Object.entries(ring)) {
+  for (const [name, layer] of Object.entries(ring ?? {})) {
     merged[name] = { ...scene[name] };
     for (const [type, items] of Object.entries(layer)) merged[name][type] = [...scene[name][type] ?? [], ...items];
   }

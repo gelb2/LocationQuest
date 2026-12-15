@@ -1,197 +1,274 @@
-// 정본: [종로·광화문 랜드마크](../../../../../design/JONGNO-LANDMARKS-CANON.md#이름-있는-건물)
+// 정본: [종로·광화문 랜드마크](../../../../../design/JONGNO-LANDMARKS-CANON.md#서울시청과-서울도서관)
+import * as THREE from 'three';
 import { envelope, faces, flat, frontOf, glass, metal, offset, panel, stone, turned } from '../facade-kit.js';
 
-const silver = '#aec2c1';
+// New hall (2012): the glass shell over the OSM outline. Heights from the 1:1 view of the plaza photographs (표현값) and the
+// register's 58.5 at the rooftop plant (자료값). The front facade leans out like eaves over the old hall.
+const HALL = {
+  lip: 40, round: 3, base: 1, overhang: 11, bend: 2.2, back: 50, // section: front foot, lip height, how far the lip leans out
+  flareWest: 9, flareEast: 9, cornerLow: 2.5, cornerTop: 12, cornerBack: 2, // plan: ends lean out too, front corners round off
+  row: 2, bay: 2.6, facets: 22, // glass grid: rows along the section, bays along the plan, faceted diamonds below this height
+};
+const silver = '#93a6a4', frameDark = '#56696a', teal = '#2e5053', roofGlass = '#5b6f70';
 const steps = n => Array.from({ length: n + 1 }, (_, i) => i / n);
+const lerp = (a, b, t) => a + (b - a) * t;
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-// Sample the rolling section by arc length so the panes stay short on the steep slope.
-function section(run, fall) {
-  const reach = run + 12;
-  const samples = steps(240).map(t => {
-    const d = reach * t, u = Math.max(0, 1 - (reach - d) / 44);
-    return [d, u ** 3 * (4 - 3 * u)];
-  });
-  const length = [0];
-  for (let i = 1; i < samples.length; i++) {
-    length.push(length[i - 1] + Math.hypot(reach / 240, fall * (samples[i][1] - samples[i - 1][1])));
-  }
-  const total = length.at(-1);
-  let i = 1;
-  return steps(Math.round(total / 1.78)).map(t => {
-    while (length[i] < total * t) i++;
-    const f = (total * t - length[i - 1]) / (length[i] - length[i - 1]);
-    return samples[i].map((v, j) => v * f + samples[i - 1][j] * (1 - f));
-  });
+/** The new hall's axes: `along` runs the plaza front, `back` goes into the building. `at(t, u, y)` is a scene point. */
+function hallFrame(ring) {
+  const front = frontOf(faces(ring), 180), [ax, az] = front.a;
+  const along = ([x, z]) => (x - ax) * front.tx + (z - az) * front.tz, inward = ([x, z]) => -((x - ax) * front.nx + (z - az) * front.nz);
+  const t0 = Math.min(...ring.map(along)), u0 = Math.min(...ring.map(inward));
+  return {
+    length: Math.max(...ring.map(along)) - t0, deep: Math.max(...ring.map(inward)) - u0, west: front.tx > 0,
+    at: (t, u, y) => [ax + front.tx * (t0 + t) - front.nx * (u0 + u), y, az + front.tz * (t0 + t) - front.nz * (u0 + u)],
+  };
 }
 
-// Narrow metal strips follow both families of curves on the same glass surface.
-function glazing(parts, rows) {
-  parts.skin(rows.toReversed(), '#2f5a5c', glass);
-  const rails = [];
-  function strip(line, neighbour, lift) {
-    const sides = line.map((p, i) => {
-      const [x, y, z] = p, [a, b, c] = neighbour[i];
-      const k = .032 / Math.hypot(a - x, b - y, c - z);
-      return [-k, k].map(s => [x + s * (a - x), y + lift + s * (b - y), z + s * (c - z)]);
+/** One level of the shell in plan: a rounded rectangle with a fixed number of points, so levels stack into a skin. */
+function level({ f, l, r, b, rf, rb }, n) {
+  const pts = [], arc = (cx, cu, rad, from, to, side) => {
+    for (let i = 0; i < n.c; i++) { const a = lerp(from, to, i / n.c); pts.push([cx + rad * Math.cos(a), cu + rad * Math.sin(a), side]); }
+  };
+  const line = (t0, u0, t1, u1, count, side) => { for (let i = 0; i < count; i++) pts.push([lerp(t0, t1, i / count), lerp(u0, u1, i / count), side]); };
+  const q = Math.PI / 2;
+  line(l + rf, f, r - rf, f, n.f, 'front');
+  arc(r - rf, f + rf, rf, -q, 0, 'front');
+  line(r, f + rf, r, b - rb, n.s, 'right');
+  arc(r - rb, b - rb, rb, 0, q, 'back');
+  line(r - rb, b, l + rb, b, n.f, 'back');
+  arc(l + rb, b - rb, rb, q, 2 * q, 'back');
+  line(l, b - rb, l, f + rf, n.s, 'left');
+  arc(l + rf, f + rf, rf, 2 * q, 3 * q, 'front');
+  return pts;
+}
+
+/** The levels from the foot of the glass to the roof crest: the leaning front, the rolled lip and the roof that rises to the back. */
+function shellLevels(length, deep, flareLeft, flareRight) {
+  const { lip, round, base, overhang, bend, back, cornerLow, cornerTop, cornerBack, row } = HALL;
+  const lean = h => (h / lip) ** bend;
+  // Rows on the leaning front are spaced by length along the curve.
+  const fine = steps(400).map(t => [t * lip, base - overhang * lean(t * lip)]);
+  const along = [0];
+  for (let i = 1; i < fine.length; i++) along.push(along[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
+  const total = along.at(-1), levels = [];
+  for (const s of steps(Math.round(total / row))) {
+    const i = Math.min(fine.length - 1, along.findIndex(v => v >= s * total)), h = fine[Math.max(0, i)][0], e = lean(h);
+    levels.push({ y: h, f: base - overhang * e, l: -flareLeft * e, r: length + flareRight * e, b: deep, rf: lerp(cornerLow, cornerTop, e), rb: cornerBack });
+  }
+  const top = levels.at(-1);
+  for (const a of steps(3).slice(1)) {
+    const angle = a * Math.PI / 2, inset = round * (1 - Math.cos(angle));
+    levels.push({ ...top, y: lip + round * Math.sin(angle), f: top.f + inset, l: top.l + inset, r: top.r - inset });
+  }
+  const crest = levels.at(-1);
+  for (const w of steps(12).slice(1)) {
+    levels.push({
+      y: crest.y + (back - crest.y) * Math.sin(w * Math.PI / 2), f: lerp(crest.f, deep - 7, w), l: lerp(crest.l, 5, w), r: lerp(crest.r, length - 5, w),
+      b: deep, rf: lerp(cornerTop, 3, w), rb: cornerBack,
     });
-    for (let i = 1; i < sides.length; i++) {
-      const [a, b] = sides[i - 1], [c, d] = sides[i];
-      rails.push(...a, ...b, ...d, ...a, ...d, ...c);
-    }
   }
-  rows.forEach((line, i) => strip(line, rows[i + 1] ?? rows[i - 1], .056));
-  rows[0].forEach((_, i) => strip(rows.map(row => row[i]), rows.map(row => row[i + 1] ?? row[i - 1]), .07));
-  parts.flat(rails, silver, metal);
+  return levels;
 }
 
-// Clip each transom to the descending roof line on the two rear elevations.
-function rearFrames(parts, line, nx, nz, base) {
+function civicHall(parts, ring, floor, top) {
+  const { length, deep, west, at } = hallFrame(ring);
+  const [flareLeft, flareRight] = west ? [HALL.flareWest, HALL.flareEast] : [HALL.flareEast, HALL.flareWest];
+  const counts = { f: Math.round(length / HALL.bay), s: Math.round(deep / HALL.bay), c: 4 };
+  const levels = shellLevels(length, deep, flareLeft, flareRight);
+  const grid = levels.map(lv => level(lv, counts).map(([t, u, side]) => ({ p: at(t, u, floor + lv.y), side, y: lv.y })));
+  const rows = grid.length, cols = grid[0].length;
+  const P = (r, c) => grid[r][(c + cols) % cols].p;
+  const centre = at(length / 2, deep / 2, floor - 25);
+  const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+  // Smooth normals across the curved glass, turned outwards from a point below the middle of the building.
+  const normal = (r, c) => {
+    const n = unit(cross(sub(P(Math.min(rows - 1, r + 1), c), P(Math.max(0, r - 1), c)), sub(P(r, c + 1), P(r, c - 1))));
+    return n.reduce((s, v, i) => s + v * (P(r, c)[i] - centre[i]), 0) < 0 ? n.map(v => -v) : n;
+  };
+  const N = grid.map((line, r) => line.map((_, c) => normal(r, c)));
+
+  // Glass: each pane its own shade of the sky it reflects. Low on the plaza front the panes fold into diamonds that bulge out.
+  const position = [], normals = [], color = [];
+  const put = (p, n, shade) => { position.push(...p); normals.push(...n); color.push(shade, shade, shade * 1.02); };
+  for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const [a, b, d, e] = [[r - 1, c], [r - 1, c + 1], [r, c + 1], [r, c]], cell = grid[r][c];
+    const pt = ([i, j]) => P(i, j), nm = ([i, j]) => N[i][(j + cols) % cols];
+    const faceted = cell.side !== 'back' && cell.y < HALL.facets, roof = cell.y > HALL.lip + HALL.round;
+    if (faceted) {
+      const mid = [a, b, d, e].map(pt).reduce((s, p) => s.map((v, i) => v + p[i] / 4), [0, 0, 0]);
+      const n0 = nm(a), apex = mid.map((v, i) => v + n0[i] * (.28 + .3 * hash(r, c)));
+      for (const [p, q] of [[a, b], [b, d], [d, e], [e, a]]) {
+        const tri = [pt(p), pt(q), apex], fn = unit(cross(sub(tri[1], tri[0]), sub(tri[2], tri[0])));
+        const out = fn.reduce((s, v, i) => s + v * n0[i], 0) < 0 ? -1 : 1, shade = .92 + .14 * hash(r * 3 + p[0], c * 5 + q[1]);
+        const [x, y, z] = out > 0 ? [tri[0], tri[1], tri[2]] : [tri[0], tri[2], tri[1]];
+        for (const v of [x, y, z]) put(v, fn.map(k => k * out), shade);
+      }
+    } else {
+      // The roof is a paler, duller sheet seen from the towers around; the walls darken towards the plaza and catch the sky higher up.
+      const shade = roof ? 1.55 + .08 * hash(r, c) : cell.side === 'back' ? .9 : .9 + .08 * hash(r, c) + .12 * Math.min(1, cell.y / HALL.lip);
+      for (const v of [a, b, d, a, d, e]) put(pt(v), nm(v), shade);
+    }
+  }
+  const skin = new THREE.BufferGeometry();
+  skin.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  skin.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  skin.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+  // The panes are wound outwards per triangle above; the skin is drawn with the shared double-sided parts material.
+  parts.add(skin, undefined, teal, glass);
+
+  // Silver frame: a transom on every level and diagonals that alternate bay by bay, the triangle grid of the real facade.
   const rails = [];
-  const push = (a, b, c, d) => rails.push(...a, ...b, ...c, ...a, ...c, ...d);
-  for (const [x, y, z] of line) {
-    const at = (w, h) => [x + nx * .055 - nz * w, h, z + nz * .055 + nx * w];
-    push(at(-.035, base), at(.035, base), at(.035, y), at(-.035, y));
+  const strip = (p, q, np, nq, half, lift) => {
+    const along = unit(sub(q, p)), side = unit(cross(along, np)).map(v => v * half);
+    const o = (x, n) => x.map((v, i) => v + n[i] * lift);
+    const [p0, q0] = [o(p, np), o(q, nq)];
+    rails.push(...p0.map((v, i) => v - side[i]), ...q0.map((v, i) => v - side[i]), ...q0.map((v, i) => v + side[i]),
+      ...p0.map((v, i) => v - side[i]), ...q0.map((v, i) => v + side[i]), ...p0.map((v, i) => v + side[i]));
+  };
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if ((grid[r][c].side === 'back' || grid[r][c].y > HALL.lip + HALL.round) && r % 2) continue;
+    strip(P(r, c), P(r, c + 1), N[r][c], N[r][(c + 1) % cols], .05, .06);
   }
-  for (let y = base + 1.8; y < line[0][1]; y += 1.8) {
-    const i = line.findIndex(p => p[1] < y);
-    const a = line[i - 1], b = line[i], t = (a[1] - y) / (a[1] - b[1]);
-    const end = a.map((v, j) => v + t * (b[j] - v));
-    const at = ([x, , z], h) => [x + nx * .04, h, z + nz * .04];
-    push(at(line[0], y), at(end, y), at(end, y - .07), at(line[0], y - .07));
+  for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const back = grid[r][c].side === 'back' || grid[r][c].y > HALL.lip + HALL.round;
+    if (back) { if (c % 2) continue; strip(P(r - 1, c), P(r, c), N[r - 1][c], N[r][c], .04, .05); continue; }
+    const [from, to] = (r + c) % 2 ? [[r - 1, c], [r, c + 1]] : [[r - 1, c + 1], [r, c]];
+    strip(P(...from), P(...to), N[from[0]][(from[1] + cols) % cols], N[to[0]][(to[1] + cols) % cols], .03, .07);
+    if (c % 2 === 0) strip(P(r - 1, c), P(r, c), N[r - 1][c], N[r][c], .035, .065);
   }
-  parts.flat(rails, silver, metal);
+  parts.flat(rails.splice(0), frameDark, metal);
+
+  // The rolled lip carries a broad silver band; the crest is closed with a dark roof light.
+  const lipRow = levels.findIndex(lv => lv.y >= HALL.lip);
+  for (const r of [lipRow, lipRow + 1, lipRow + 2]) for (let c = 0; c < cols; c++) strip(P(r, c), P(r, c + 1), N[r][c], N[r][(c + 1) % cols], .22, .09);
+  parts.flat(rails.splice(0), silver, { ...metal, rough: .3 });
+  const crest = grid.at(-1).map(({ p }) => p), mid = crest.reduce((s, p) => s.map((v, i) => v + p[i] / crest.length), [0, 0, 0]);
+  const fan = crest.flatMap((p, i) => [mid, crest[(i + 1) % crest.length], p]), lifted = cross(sub(fan[1], fan[0]), sub(fan[2], fan[0]))[1] > 0;
+  parts.flat(fan.flatMap((p, i) => lifted ? p : fan[i - i % 3 + [0, 2, 1][i % 3]]), roofGlass, glass);
+
+  // A stone plinth along the foot of the glass, the plaza entrance with its dark canopy, and the plant on the roof up to 58.5.
+  const foot = grid[0].map(({ p }) => p);
+  parts.skin([foot.concat([foot[0]]), foot.concat([foot[0]]).map(([x, y, z]) => [x, y + .45, z])], '#8e918c', stone);
+  const door = at(length * (west ? .62 : .38), HALL.base, floor);
+  const toward = at(length * (west ? .62 : .38), HALL.base - 1, floor).map((v, i) => v - door[i]);
+  const turn = Math.atan2(toward[0], toward[2]);
+  parts.box([9, .5, 4.2], [door[0] + toward[0] * 2, floor + 4.4, door[2] + toward[2] * 2], '#24343a', { turn: [0, turn, 0], ...metal });
+  parts.box([8.4, 3.9, .2], [door[0] + toward[0] * .2, floor + 2.1, door[2] + toward[2] * .2], '#1b2a2f', { turn: [0, turn, 0], ...glass });
+  const plant = [[length * .38, deep - 15], [length * .62, deep - 15], [length * .62, deep - 4], [length * .38, deep - 4]].map(([t, u]) => { const [x, , z] = at(t, u, 0); return [x, z]; });
+  envelope(parts, { ring: plant }, flat(floor + HALL.back - 2), flat(top - .6), '#8d9597', '#7b8385', metal);
+  envelope(parts, { ring: offset(plant, -.15) }, flat(top - .6), flat(top), '#a3abac', '#8a9294', metal);
+  for (const e of faces(plant)) for (const t of steps(Math.round(e.length / 1.2))) panel(parts, e, t * e.length, top - 4, .12, 7, '#b0b8b9', metal, { depth: .2 });
 }
 
-function civicHall(parts, ring, floor, top, spec) {
-  const edges = faces(ring), front = frontOf(edges, spec.facing);
-  const { nx, nz, tx, tz, a } = front;
-  const depth = Math.max(...ring.map(([x, z]) => (a[0] - x) * nx + (a[1] - z) * nz));
-  const width = front.length, lip = floor + 32.5, base = lip - .65;
-  const fall = top - lip - .07;
-  const east = section(depth, fall), south = section(width, fall);
-  // The south return reaches over the library. Blend the two drops at the shared corner.
-  const roof = south.map(([v, b]) => east.map(([u, h]) => [
-    a[0] + nx * (u - depth) + tx * (width - v),
-    lip + fall * (1 - h) * (1 - b),
-    a[1] + nz * (u - depth) + tz * (width - v),
-  ]));
-  glazing(parts, roof);
-  rearFrames(parts, roof[0], tx, tz, base);
-  rearFrames(parts, roof.map(row => row[0]), -nx, -nz, base);
-  const below = ([x, , z]) => [x, base - .26, z];
-  const perimeter = [...roof[0], ...roof.slice(1).map(row => row.at(-1)),
-    ...roof.at(-1).slice(0, -1).reverse(), ...roof.slice(1, -1).reverse().map(row => row[0])];
-  perimeter.push(perimeter[0]);
-  parts.skin([perimeter, perimeter.map(([x, , z]) => [x, base, z])], '#25494c', glass);
-  parts.skin([perimeter.map(([x, , z]) => [x, base, z]), perimeter.map(below)], '#829b9d', metal);
-  // Close the soffit with a downward-facing sheet.
-  parts.skin([roof[0].map(below), roof.at(-1).map(below)], '#172e32', metal);
+// Old hall (1926), now 서울도서관: granite, four storeys in pilastered bays, the clock under a square tower with a curved copper roof.
+const granite = '#bfb6a5', trim = '#d3cbba', pane = '#3a464b', copper = '#7f978d';
 
-  for (const e of edges) {
-    const shaded = e.nx > .7 || e.nz > .7;
-    const point = (t, y, out = 0) => [e.a[0] + e.tx * e.length * t + e.nx * out, y, e.a[1] + e.tz * e.length * t + e.nz * out];
-    const bottom = [0, 1].map(t => point(t, floor)), upper = [0, 1].map(t => point(t, base));
-    parts.skin([bottom, upper], shaded ? '#19383b' : '#2f5154', glass);
-    const frames = [];
-    function quad(a, b, c, d) { frames.push(...a, ...b, ...c, ...a, ...c, ...d); }
-    for (const t of steps(Math.max(1, Math.round(e.length / 1.8)))) {
-      const w = .035 / e.length;
-      quad(point(t - w, floor, .05), point(t + w, floor, .05), point(t + w, base, .05), point(t - w, base, .05));
-    }
-    for (let y = floor + 1.8; y < base; y += 1.8) {
-      quad(point(0, y, .04), point(1, y, .04), point(1, y + .07, .04), point(0, y + .07, .04));
-    }
-    parts.flat(frames, shaded ? '#607e80' : silver, metal);
-  }
-  const mid = width / 2;
-  panel(parts, front, mid, floor + 3, 12, 6, '#132d31', glass, { inset: .12 });
-  for (const t of steps(6)) panel(parts, front, mid + 12 * t - 6, floor + 2.6, .12, 5.2, silver, metal, { depth: .32 });
-  panel(parts, front, mid, floor + 5.2, 15, .33, '#829b9d', metal, { depth: 4 });
+/** A flat rectangle on a face, `out` metres in front of it. */
+function plate(list, e, along, y, w, h, out) {
+  const p = (s, v) => [e.a[0] + e.tx * (along + s) + e.nx * out, y + v, e.a[1] + e.tz * (along + s) + e.nz * out];
+  const [a, b, c, d] = [p(-w / 2, -h / 2), p(w / 2, -h / 2), p(w / 2, h / 2), p(-w / 2, h / 2)];
+  // Wound so the face looks out of the wall, whichever way the outline runs.
+  const ab = [b[0] - a[0], b[2] - a[2]], outwards = ab[0] * e.nz - ab[1] * e.nx > 0;
+  list.push(...(outwards ? [...a, ...b, ...c, ...a, ...c, ...d] : [...a, ...c, ...b, ...a, ...d, ...c]));
 }
 
-function library(parts, ring, floor, height) {
-  const edges = faces(ring), granite = '#d0d0cb', trim = '#e6e5dc';
-  const south = frontOf(edges, 180);
+function libraryFront(ring) {
+  const edges = faces(ring), south = frontOf(edges, 180);
   const along = ([x, z]) => (x - south.a[0]) * south.tx + (z - south.a[1]) * south.tz;
   const facade = edges.filter(e => e.nz > .95 && Math.abs((e.a[0] - south.a[0]) * south.nx + (e.a[1] - south.a[1]) * south.nz) < 1);
   const runs = facade.flatMap(e => [along(e.a), along(e.b)]);
-  const mid = (Math.min(...runs) + Math.max(...runs)) / 2;
-  const band = (lo, hi, out, color, roof = null) =>
-    envelope(parts, { ring: offset(ring, -out) }, flat(floor + lo), flat(floor + hi), color, roof, stone);
-  envelope(parts, { ring }, flat(floor), flat(floor + 18), '#37494c', '#707774', glass);
-  band(0, 1.25, .72, '#929694', granite);
-  band(1.25, 1.6, .62, trim);
-  band(5.6, 6.75, .5, granite);
-  band(6.35, 6.65, .83, trim, trim);
-  band(11.15, 12.15, .44, granite);
-  band(11.95, 12.25, .68, trim, trim);
-  band(16.65, 17.55, .56, granite);
-  band(17.5, 17.8, .78, trim);
-  band(17.8, 18.25, 1, trim, '#999d98');
-  envelope(parts, { ring: offset(ring, -.42), holes: [ring] }, flat(floor + 18.25), flat(floor + 19.25), granite, trim, stone);
-  envelope(parts, { ring: offset(ring, -.56), holes: [offset(ring, .12)] }, flat(floor + 19.25), flat(floor + 19.48), trim, trim, stone);
+  return { edges, south, facade, along, mid: (Math.min(...runs) + Math.max(...runs)) / 2 };
+}
 
-  function pier(e, x, w, detailed) {
-    const slab = (y, width, h, depth, color) => panel(parts, e, x, floor + y, width, h, color, stone, { depth });
-    slab(3.6, w + .2, 4.1, .48, '#888d8a');
-    for (let i = 0; i < 7; i++) {
-      slab(1.89 + i * .58, w + .2, .53, i % 2 ? .65 : .62, i % 2 ? '#bfc1bc' : '#c7c8c2');
-    }
-    slab(11.7, w, 10.6, .52, granite);
-    if (detailed) {
-      slab(11.7, w * .68, 9.8, .74, granite);
-      slab(6.98, w + .12, .54, .84, trim);
-      slab(16.57, w + .22, .52, .88, trim);
-    }
-  }
-  // Keep paired bays on either side of the entrance across the split plaza frontage.
-  const half = Math.max(...runs) - mid - .65;
-  for (const sign of [-1, 1]) {
-    for (const t of steps(6)) pier(south, mid + sign * (8 + (half - 8) * t), 1.36, true);
-  }
+export function librarySubject({ rings, floor }) {
+  const { south, mid } = libraryFront(rings[1]);
+  const point = [south.a[0] + mid * south.tx, south.a[1] + mid * south.tz];
+  return {
+    name: '서울도서관', kind: '도서관', point, floor, toRoad: [south.nx, south.nz],
+    reach: 120, sun: 30, ideal: 4, wide: 16, target: [0, 0, 13], shown: [[0, 0, 30], [-25, 0, 2], [25, 0, 2]],
+    away: [46, 55, 68], up: [2, 4, 7], narrow: 1.45,
+  };
+}
+
+function library(parts, ring, floor, height) {
+  const { edges, south, facade, along, mid } = libraryFront(ring);
+  const centre = 8.6; // half width of the central bay
+  const band = (lo, hi, out, color, roof = null) => envelope(parts, { ring: offset(ring, -out) }, flat(floor + lo), flat(floor + hi), color, roof, stone);
+  envelope(parts, { ring }, flat(floor), flat(floor + 18), granite, '#73776f', stone);
+  band(0, 1.1, .55, '#9d9b93');
+  band(5.4, 6.1, .42, trim);
+  band(16.9, 17.5, .5, trim);
+  band(17.5, 18.1, .95, trim, '#a3a69f');
+  envelope(parts, { ring: offset(ring, -.25), holes: [offset(ring, .3)] }, flat(floor + 18.1), flat(floor + 19.6), granite, trim, stone);
+  envelope(parts, { ring: offset(ring, -.4), holes: [offset(ring, .3)] }, flat(floor + 19.6), flat(floor + 19.85), trim, trim, stone);
+
+  // Every face: rusticated ground storey, then bays of one window a storey between shallow pilasters.
+  const glazing = [], frames = [], grooves = [];
   for (const e of edges) {
-    if (facade.includes(e)) continue;
-    if (e.length < 2.8) {
-      panel(parts, e, e.length / 2, floor + 9, e.length, 18, granite, stone, { depth: .55 });
-      continue;
-    }
-    for (const t of steps(Math.max(1, Math.round((e.length - 1.3) / 3.4)))) {
-      pier(e, .65 + t * (e.length - 1.3), 1.3, e.nz > .5);
+    const central = facade.includes(e), from = central ? along(e.a) : 0;
+    for (let y = 1.7; y < 5.3; y += .62) plate(grooves, e, e.length / 2, floor + y, e.length, .07, .05);
+    if (e.length < 2.4) continue;
+    const n = Math.max(1, Math.round((e.length - .8) / 3.4)), bay = e.length / n;
+    for (let k = 0; k < n; k++) {
+      const x = (k + .5) * bay, run = central ? Math.abs(from + (along(e.b) > from ? x : -x) - mid) : 99;
+      if (run < centre) continue;
+      // Each window: a stone surround, the dark glass, and a cross of glazing bars in front of it.
+      for (const [y, w, h] of [[3.4, 1.3, 2.3], [8.1, 1.4, 2.45], [11.5, 1.4, 2.45], [14.9, 1.4, 2.45]]) {
+        plate(frames, e, x, floor + y, w + .35, h + .3, .05);
+        plate(glazing, e, x, floor + y, w, h, .09);
+        plate(frames, e, x, floor + y, .09, h, .12);
+        plate(frames, e, x, floor + y + h * .18, w, .08, .12);
+      }
+      if (k) panel(parts, e, k * bay, floor + 11.5, .62, 10.8, granite, stone, { depth: .32 });
     }
   }
+  parts.flat(grooves, '#8f8c83', stone);
+  parts.flat(frames, trim, stone);
+  parts.flat(glazing, pane, glass);
 
-  const block = (y, w, h, depth, color, finish = stone, inset = 0) =>
-    panel(parts, south, mid, floor + y, w, h, color, finish, { depth, inset });
-  block(9.5, 16, 19, 3, granite);
-  block(7.8, 13, 13.6, .18, '#34454a', glass, 3);
-  for (const x of [-6.5, -3.25, 0, 3.25, 6.5]) {
-    panel(parts, south, mid + x, floor + 8, 1, 14, trim, stone, { inset: 3, depth: .78 });
-    panel(parts, south, mid + x, floor + 14.8, 1.45, .65, trim, stone, { inset: 3, depth: 1 });
-  }
-  for (const t of steps(3)) block(.15 + .9 * t, 15 - t, .3, 6.4 - 2.4 * t, '#a5a7a2');
-  block(5, 14, .65, 5, granite);
-  block(6.3, 15, 1, 3.6, trim);
-  block(11.7, 15, 1, 3.6, granite);
-  block(15.6, 17, .8, 4.2, trim);
-  block(18.7, 17, .85, 4, trim);
-  block(21.4, 8, 5.8, 7, granite, stone, -4);
-  block(19.45, 8.6, .42, 7.6, trim, stone, -4.3);
-  for (const sign of [-1, 1]) {
-    panel(parts, south, mid + sign * 3.42, floor + 21.8, .6, 4.4, trim, stone, { inset: 3, depth: .25 });
-  }
-  block(24.3, 8.7, .6, 7.7, trim, stone, -4.35);
+  // The central bay: a plain stone frontispiece, three doors, narrow windows above, the clock in the attic.
+  const block = (y, w, h, depth, color, finish = stone, inset = 0) => panel(parts, south, mid, floor + y, w, h, color, finish, { depth, inset });
+  block(9.8, centre * 2, 19.6, 1.2, granite);
+  block(.55, centre * 2 + .6, 1.1, 1.7, '#9d9b93');
+  block(5.75, centre * 2 + .4, .7, 1.6, trim);
+  block(17.2, centre * 2 + .6, .6, 1.7, trim);
+  block(17.8, centre * 2 + 1, .6, 2.1, trim);
+  const front = [], doors = [];
+  for (const x of [-2.6, 0, 2.6]) { plate(front, south, mid + x, floor + 2.6, 2.1, 3.6, 1.24); plate(doors, south, mid + x, floor + 2.5, 1.7, 3.3, 1.26); }
+  for (const x of [-6.2, -4.9, 4.9, 6.2]) for (const y of [8.1, 11.5, 14.9]) plate(doors, south, mid + x, floor + y, .9, 2.5, 1.24);
+  parts.flat(front, trim, stone);
+  parts.flat(doors, '#3b2f27', { rough: .5 });
   const at = (x, y, out) => [south.a[0] + south.tx * (mid + x) + south.nx * out, floor + y, south.a[1] + south.tz * (mid + x) + south.nz * out];
-  parts.bar(at(0, 21.6, 3), at(0, 21.6, 3.22), 1.99, '#4d514c', { ...metal, sides: 32 });
-  parts.bar(at(0, 21.6, 3.22), at(0, 21.6, 3.26), 1.74, '#fffef7', { ...stone, sides: 32 });
+  // The tower: a square stone block with the clock low on its face, a row of six windows, a cornice, and the curved four-sided
+  // copper roof with its spire.
+  block(22.4, 10, 5.6, 8.4, granite, stone, -7.2);
+  block(19.75, 10.6, .3, 8.9, trim, stone, -7.45);
+  block(25.4, 10.8, .55, 9.2, trim, stone, -7.6);
+  const clock = 21.4;
+  parts.bar(at(0, clock, 1.1), at(0, clock, 1.42), 1.58, '#3d413d', { ...metal, sides: 32 });
+  parts.bar(at(0, clock, 1.42), at(0, clock, 1.47), 1.38, '#f4f1e6', { ...stone, sides: 32 });
   for (let i = 0; i < 12; i++) {
-    const p = r => at(r * Math.sin(i * Math.PI / 6), 21.6 + r * Math.cos(i * Math.PI / 6), 3.3);
-    parts.bar(p(1.35), p(1.6), .065, '#383b37', metal);
+    const p = r => at(r * Math.sin(i * Math.PI / 6), clock + r * Math.cos(i * Math.PI / 6), 1.5);
+    parts.bar(p(1.06), p(1.28), .05, '#30332f', metal);
   }
-  for (const [x, y] of [[-.77, 22.2], [1.11, 22.3]]) parts.bar(at(0, 21.6, 3.32), at(x, y, 3.32), .09, '#292f30', metal);
-  parts.add(turned([[3.35, 24.6], [3.15, 25.4], [2.6, 26.2], [1.6, 26.9], [.4, 27.35], [.24, 27.8], [.06, height]]), at(0, 0, -.5), '#497b70', metal);
+  for (const [x, y] of [[-.6, clock + .48], [.88, clock + .56]]) parts.bar(at(0, clock, 1.52), at(x, y, 1.52), .075, '#22282a', metal);
+  const tower = [];
+  for (let i = 0; i < 6; i++) plate(tower, south, mid - 3.1 + i * 1.24, floor + 23.9, .78, 1.4, 1.25);
+  parts.flat(tower, pane, glass);
+  const roof = turned([[5.2, 25.7], [5.05, 26.4], [4.4, 27.2], [3.1, 27.9], [1.5, 28.35], [.42, 28.6], [.2, 28.75]].map(([r, y]) => [r * Math.SQRT2, y]), 4);
+  roof.rotateY(Math.PI / 4 + Math.atan2(-south.tz, south.tx));
+  // Four flat curved faces, not a turned dome: each triangle keeps its own light.
+  const square = roof.toNonIndexed();
+  square.deleteAttribute('normal');
+  square.computeVertexNormals();
+  const base = at(0, 0, -3);
+  parts.add(square, [base[0], floor, base[2]], copper, metal);
+  parts.add(turned([[.32, 28.6], [.26, 29.2], [.12, 29.6], [.04, height]], 12), [base[0], floor, base[2]], '#55625c', metal);
 }
 
 export function drawCityHall(parts, { rings, floor, top, spec }) {
-  civicHall(parts, rings[0], floor, top, spec);
+  civicHall(parts, rings[0], floor, top);
   library(parts, rings[1], floor, spec.library);
 }

@@ -1,6 +1,6 @@
 // 정본: [종로·광화문 랜드마크](../../../../design/JONGNO-LANDMARKS-CANON.md)
 import outlines from './outlines.json' with { type: 'json' };
-import { assembleJongnoBuildings, buildingPlans, jongnoBuildingKind } from './buildings.js';
+import { jongnoBuildingSteps, buildingPlans, jongnoBuildingKind } from './buildings.js';
 import { fountainFloor, haechi, palaceWall, squareLife, instruments, sejong, spring, turtleShip, woldae, yiSunsin } from './plaza.js';
 
 // 종로·광화문's own models: the named buildings and the fixtures of 광화문광장. They stand where OpenStreetMap puts them
@@ -62,8 +62,15 @@ export function jongnoPlans(data, ground, local) {
   // 경복궁's walls either side of 광화문 (OSM city_wall ways within 300 m of the gate) are white plaster on a stone foot under tiles.
   const gate = local(...outlines.w170199440.ring[0]), walls = data.street.fences.filter(({ role, path }) => role === 'city_wall' && path.some(([x, z]) => Math.hypot(x - gate[0], z - gate[1]) < 300));
   if (walls.length && holds(...gate)) {
-    const floor = ground(...gate);
-    own.push({ kind: jongnoFixtureKind, name: '경복궁 궁장', thing: '궁장', point: gate, floor, paths: walls.map(({ path }) => path.map(([x, z]) => [x - gate[0], ground(x, z) - floor, z - gate[1]])), draw: palaceWall });
+    const floor = ground(...gate), paths = walls.map(({ path }) => path);
+    // OSM's wall west of the gate stops 30 m past the gate's outline; the photograph from 세종대로 (Huntsmanleader CC0) shows it running on
+    // to the edge of the picture. It is drawn on along its own line to 76 m, short of the road that crosses that line at 78 m (표현값).
+    const west = paths.map(path => [path, path.reduce((low, point) => point[0] < low[0] ? point : low)]).sort((a, b) => a[1][0] - b[1][0])[0];
+    if (west && west[1][0] < gate[0]) {
+      const [path, end] = west, other = path[path.indexOf(end) === 0 ? 1 : path.length - 2], way = unit([end[0] - other[0], end[1] - other[1]]), more = 76 - (gate[0] - end[0]);
+      if (more > 1) paths.push([end, [end[0] + way[0] * more, end[1] + way[1] * more]]);
+    }
+    own.push({ kind: jongnoFixtureKind, name: '경복궁 궁장', thing: '궁장', point: gate, floor, paths: paths.map(path => path.map(([x, z]) => [x - gate[0], ground(x, z) - floor, z - gate[1]])), draw: palaceWall });
   }
   return [...own, ...buildingPlans(local, ground, data.structures.buildings, holds)];
 }
@@ -79,7 +86,7 @@ export function drawJongnoFixture(parts, plan) {
 const figures = { 세종대왕상: sejong, 이순신장군상: yiSunsin, 스프링: spring };
 export const jongnoFigure = name => figures[name];
 
-export { assembleJongnoBuildings };
+export { jongnoBuildingSteps };
 
 // How the camera arrives at each: what must fill the picture and from how far.
 const framing = {
@@ -97,4 +104,13 @@ const figureFraming = {
   이순신장군상: { reach: 60, ideal: 28, wide: 60, target: [0, 9.5, 0], shown: [[0, 17, 0], [-3.9, 1, 0], [3.9, 1, 0]], away: [36, 44, 54], up: [3, 6, 10] },
   스프링: { reach: 50, ideal: 28, wide: 60, target: [0, 9, 0], shown: [[0, 20, 0], [-4.8, .3, 0], [4.8, .3, 0]], away: [30, 37, 45], up: [2, 4, 7] },
 };
-export const jongnoFraming = ({ kind, thing, name }) => kind === jongnoFixtureKind ? framing[thing] : kind === jongnoBuildingKind ? framing[kind] : figureFraming[name];
+export function jongnoFraming({ kind, thing, name }) {
+  if (kind === jongnoBuildingKind && name === '대학로예술극장') {
+    return { reach: 70, ideal: 45, wide: 100, target: [0, 0, 14], shown: [[0, 0, 28], [-12, 0, 6], [12, 0, 6]], away: [56, 64, 72], up: [6, 12, 18] };
+  }
+  // The mission point is 159 m south of the square's centre. Look north along the plaza.
+  if (kind === jongnoFixtureKind && name === '광화문광장') {
+    return { reach: 180, ideal: 0, wide: 4, target: [14, 0, 4], shown: [[0, 0, 10], [-20, 0, 1], [20, 0, 1]], away: [64, 72, 82], up: [12, 15, 19] };
+  }
+  return kind === jongnoFixtureKind ? framing[thing] : kind === jongnoBuildingKind ? framing[kind] : figureFraming[name];
+}

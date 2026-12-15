@@ -18,11 +18,32 @@ const boxFaces = (() => {
   });
 })();
 
-const up = new THREE.Vector3(0, 1, 0), point = new THREE.Vector3(), turn = new THREE.Quaternion(), place = new THREE.Matrix4(), turned = new THREE.Matrix3(), tones = new Map();
+const up = new THREE.Vector3(0, 1, 0), point = new THREE.Vector3(), face = new THREE.Vector3(), turn = new THREE.Quaternion(), place = new THREE.Matrix4(), turned = new THREE.Matrix3(), tones = new Map();
 const toneOf = hex => {
   if (!tones.has(hex)) tones.set(hex, new THREE.Color(hex));
   return tones.get(hex);
 };
+
+// Large static facades only append triples and triangle indices. Write the
+// final GPU precision directly instead of growing several arrays of doubles.
+class Stream {
+  length = 0;
+  constructor(Type) { this.data = new Type(16384); }
+  push(x, y, z) {
+    const count = y === undefined ? 1 : 3;
+    if (this.length + count > this.data.length) {
+      const more = new this.data.constructor(this.data.length * 2);
+      more.set(this.data);
+      this.data = more;
+    }
+    this.data[this.length++] = x;
+    if (count === 3) {
+      this.data[this.length++] = y;
+      this.data[this.length++] = z;
+    }
+  }
+  take() { return this.data.subarray(0, this.length); }
+}
 
 /** Many small solid parts in one geometry. Each part has its colour, its roughness, how metallic it is and how it shines at night. */
 export class Parts {
@@ -31,6 +52,14 @@ export class Parts {
   color = [];
   finish = [];
   index = [];
+
+  static streamed() {
+    const parts = new Parts();
+    for (const name of ['position', 'normal', 'color', 'finish']) parts[name] = new Stream(Float32Array);
+    parts.index = new Stream(Uint32Array);
+    parts.bars = new Map();
+    return parts;
+  }
 
   /** `move` is a matrix or a place [x, y, z]. */
   add(geometry, move, hex, { rough = .62, metal = 0, glow = 0, flip } = {}) {
@@ -52,17 +81,21 @@ export class Parts {
 
   /** A box of [width, height, depth] around a middle point. `soft` is how much of each edge is cut. */
   box(size, middle, hex, { soft = .008, turn: angles, ...finish } = {}) {
-    const start = this.position.length / 3, cut = Math.min(soft, ...size.map(side => side * .3));
+    const start = this.position.length / 3, cut = Math.min(soft, size[0] * .3, size[1] * .3, size[2] * .3);
     if (angles) turn.setFromEuler(new THREE.Euler(...angles));
-    const { r, g, b } = toneOf(hex);
-    for (const { sign, axis } of corners) {
-      point.set(...sign.map((value, at) => value * (size[at] / 2 - (at === axis ? 0 : cut))));
-      const face = new THREE.Vector3().setComponent(axis, sign[axis]);
+    const { r, g, b } = toneOf(hex), rough = finish.rough ?? .62, metal = finish.metal ?? 0, glow = finish.glow ?? 0;
+    const x = size[0] / 2, y = size[1] / 2, z = size[2] / 2;
+    // The same 24 corners serve every mullion and wall panel. Reuse the vectors
+    // instead of allocating an array and a normal for each corner.
+    for (let i = 0; i < corners.length; i++) {
+      const { sign, axis } = corners[i];
+      point.set(sign[0] * (axis === 0 ? x : x - cut), sign[1] * (axis === 1 ? y : y - cut), sign[2] * (axis === 2 ? z : z - cut));
+      face.set(0, 0, 0).setComponent(axis, sign[axis]);
       if (angles) { point.applyQuaternion(turn); face.applyQuaternion(turn); }
       this.position.push(point.x + middle[0], point.y + middle[1], point.z + middle[2]);
-      this.normal.push(...face);
+      this.normal.push(face.x, face.y, face.z);
       this.color.push(r, g, b);
-      this.finish.push(finish.rough ?? .62, finish.metal ?? 0, finish.glow ?? 0);
+      this.finish.push(rough, metal, glow);
     }
     for (const at of boxFaces) this.index.push(start + at);
     return this;
@@ -72,7 +105,14 @@ export class Parts {
   bar(from, to, radius, hex, { sides = 8, end = radius, ...finish } = {}) {
     const a = new THREE.Vector3(...from), along = new THREE.Vector3(...to).sub(a), length = along.length();
     const matrix = new THREE.Matrix4().makeRotationFromQuaternion(turn.setFromUnitVectors(up, along.divideScalar(length))).setPosition(a);
-    return this.add(new THREE.CylinderGeometry(end, radius, length, sides).translate(0, length / 2, 0), matrix, hex, finish);
+    // Hundreds of railings on one facade use the exact same cylinder.
+    const key = this.bars && [end, radius, length, sides].join('/');
+    let cylinder = this.bars?.get(key);
+    if (!cylinder) {
+      cylinder = new THREE.CylinderGeometry(end, radius, length, sides).translate(0, length / 2, 0);
+      if (this.bars?.size < 64) this.bars.set(key, cylinder);
+    }
+    return this.add(cylinder, matrix, hex, finish);
   }
 
   ball([width, height, depth], middle, hex, finish) {
@@ -101,6 +141,11 @@ export class Parts {
 
   build() {
     const geometry = new THREE.BufferGeometry();
+    if (this.index instanceof Stream) {
+      for (const name of ['position', 'normal', 'color', 'finish']) geometry.setAttribute(name, new THREE.BufferAttribute(this[name].take(), 3));
+      const index = this.index.take();
+      return geometry.setIndex(new THREE.BufferAttribute(this.position.length / 3 > 65535 ? index : new Uint16Array(index), 1));
+    }
     for (const name of ['position', 'normal', 'color', 'finish']) geometry.setAttribute(name, new THREE.Float32BufferAttribute(this[name], 3));
     return geometry.setIndex(this.index);
   }

@@ -18,7 +18,15 @@ export const inStop = stops => point => stops.some(stop => {
 });
 
 /** Where each bus stop stands: the point on the kerb before it, the way to the road and whether the footway has room for a shelter. */
-export function stopSites({ manifest, street, structures, mobility, vegetation, surface, edge }, dense = false) {
+export function stopSites(data, dense) {
+  const steps = stopSiteSteps(data, dense);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+
+export function* stopSiteSteps({ manifest, street, structures, mobility, vegetation, surface, edge }, dense = false) {
   // No stop stands over a brook.
   const built = areaIndex([...structures.buildings, ...(dense ? edge?.buildings ?? [] : []), ...surface?.water ?? []]);
   const road = areaIndex([...street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...mobility.roads.filter(item => !item.recorded && !roadIsFootpath(item))]);
@@ -26,12 +34,25 @@ export function stopSites({ manifest, street, structures, mobility, vegetation, 
   const until = (hit, [x, z], [dx, dz], most, from = 0) => {
     for (let away = from; away <= most; away += .2) if (hit(x + dx * away, z + dz * away)) return away;
   };
-  const nearest = (hit, point) => ring.map(way => ({ way, away: until(hit, point, way, 14) ?? Infinity })).sort((a, b) => a.away - b.away)[0];
+  const nearest = (hit, point) => {
+    let way = ring[0], away = Infinity;
+    for (const direction of ring) {
+      const distance = until(hit, point, direction, Math.min(away, 14));
+      if (distance < away) {
+        away = distance;
+        way = direction;
+        if (!away) break;
+      }
+    }
+    return { way, away };
+  };
   const shots = shotsIn(manifest).filter(shot => shot.kind === '버스정류장'), known = new Set();
   // Seoul's two registers may disagree on the leading zero and on which side of
   // the kerb holds the point. Use the mission record once, including its exact digits.
   const stops = street.stops.filter(stop => !dense || !shots.some(shot =>
-    Number(shot.number) === Number(stop.number) && Math.hypot(shot.point[0] - stop.point[0], shot.point[1] - stop.point[1]) < 24)).map(stop => {
+    Number(shot.number) === Number(stop.number) && (
+      (manifest.namsanTower && ['02146', '02147', '03203'].includes(shot.number)) ||
+      Math.hypot(shot.point[0] - stop.point[0], shot.point[1] - stop.point[1]) < 24))).map(stop => {
     const shot = !dense && shots.find(({ point: [x, z] }) => Math.hypot(x - stop.point[0], z - stop.point[1]) < 4);
     known.add(shot);
     return { ...stop, ...(shot ? { name: shot.name, number: shot.number } : { name: stop.name?.replace(/\s*[_,.]\s*/g, '·') }) };
@@ -52,7 +73,7 @@ export function stopSites({ manifest, street, structures, mobility, vegetation, 
     const [a, b] = within(other, point);
     return Math.abs(b + 1) < 1.6 && (other.roofed ? a > -4 && a < 3 : Math.abs(a) < 1);
   };
-  return stops.map(({ id, name, number, point, toRoad, mission }) => {
+  const siteFor = ({ id, name, number, point, toRoad, mission }) => {
     let way = toRoad ?? nearest(road, point).way, at = point;
     if (road(...at)) {
       // The record lies on the carriageway: the stop belongs to its nearest edge.
@@ -65,7 +86,8 @@ export function stopSites({ manifest, street, structures, mobility, vegetation, 
     const kerb = until(road, at, way, 8), out = kerb === undefined ? 1.4 : Math.min(kerb, 1.8 + (built(...at) ? 8 : 0));
     const around = standing.filter(other => Math.hypot(other[0] - at[0], other[1] - at[1]) < 12);
     const start = at.map((value, axis) => value + way[axis] * out), shifted = along => [start[0] + way[1] * along, start[1] - way[0] * along];
-    const room = from => Math.min(...[-2, 0, 2].map(along => until((x, z) => built(x, z) || road(x, z) || walled(x, z), [from[0] + way[1] * along, from[1] - way[0] * along], way.map(value => -value), 6, .5) ?? 6));
+    // Scores stop changing at 2.4 m and a shelter only requires more than 2.3 m.
+    const room = from => Math.min(...[-2, 0, 2].map(along => until((x, z) => built(x, z) || road(x, z) || walled(x, z), [from[0] + way[1] * along, from[1] - way[0] * along], way.map(value => -value), 2.4, .5) ?? 2.4));
     // The stop moves along the kerb until no wall, lamp, pole or tree stands in it.
     let origin, least = Infinity;
     for (const along of [0, 1, -1, 2, -2, 3, -3, 4.5, -4.5, 6, -6, 8, -8, 10, -10]) {
@@ -86,6 +108,10 @@ export function stopSites({ manifest, street, structures, mobility, vegetation, 
           if (built(px, pz) || walled(px, pz)) continue;
           for (const dir of [way, ...ring]) {
             const [dx, dz] = dir, free = (a, b) => !built(px + dz * a + dx * b, pz - dx * a + dz * b);
+            // A direction that already costs more cannot win any sightline test.
+            if (radius + 2 * (1 - dx * way[0] - dz * way[1]) >= best) continue;
+            const cost = radius + (road(px - dx * .8, pz - dz * .8) ? 4 : 0) + (road(px + dx, pz + dz) ? 0 : 3) + 2 * (1 - dx * way[0] - dz * way[1]);
+            if (cost >= best) continue;
             // Leave room for shop awnings that project beyond the building footprint.
             // The plate is wider than its post. An awning on a perpendicular
             // shop wall can reach either face even when the kerb itself is clear.
@@ -100,8 +126,8 @@ export function stopSites({ manifest, street, structures, mobility, vegetation, 
               const b = a * .07 - .88;
               return !neighbours.some(other => overlaps(other, [px + dz * side * a + dx * b, pz - dx * side * a + dz * b]));
             }))) continue;
-            const cost = radius + (road(px - dx * .8, pz - dz * .8) ? 4 : 0) + (road(px + dx, pz + dz) ? 0 : 3) + 2 * (1 - dx * way[0] - dz * way[1]);
-            if (cost < best) { best = cost; site = { point: [px, pz], way: dir }; }
+            best = cost;
+            site = { point: [px, pz], way: dir };
           }
         }
       }
@@ -117,6 +143,13 @@ export function stopSites({ manifest, street, structures, mobility, vegetation, 
     const roofed = space && (!dense || !mission || clearEnd());
     // A bare pole stays at the tested point and can be read from either end.
     if (dense) placed.push({ point: origin, toRoad: way, roofed });
-    return { id, name, number, ...(dense && mission && { origin: point }), point: origin, toRoad: way, roofed, paved: Boolean(footway(origin[0] - way[0] * 1.2, origin[1] - way[1] * 1.2)), seed: hashId(id) };
-  });
+    const official = manifest.namsanTower && mission && number === '03203';
+    return { id, name, number, ...(official && { plateName: '용산중고.삼광초등학교' }), ...(dense && mission && { origin: point }), point: origin, toRoad: way, roofed, paved: Boolean(footway(origin[0] - way[0] * 1.2, origin[1] - way[1] * 1.2)), seed: hashId(id) };
+  };
+  const sites = [];
+  for (const stop of stops) {
+    sites.push(siteFor(stop));
+    if (dense) yield;
+  }
+  return sites;
 }
