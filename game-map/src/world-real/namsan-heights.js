@@ -58,12 +58,16 @@ include(11170, [
   10103,
 ], 3, 10.2, 'register_floors');
 
+// The two footprints on 회현동1가 115 have the same parcel but distinct register entries.
+include(11140, [21274], 5, 31.8, 'register_height');
+include(11140, [21273], 1, 7.7, 'register_height');
+
 // Tall floors in the Namsan core with both height and storey count in the register.
 const tallFloors = new Set([
   ...[
     195, 738, 1673, 2020, 2298, 2581, 3778, 4403, 5483, 6998,
     9876, 10403, 10975, 10976, 11041, 11384, 13575, 15097, 15591, 16908,
-    17097, 19274, 19978, 20648, 21154, 21274, 21275, 21398,
+    17097, 19274, 19978, 20648, 21154, 21273, 21274, 21275, 21398,
   ].map(n => 'gis_buildings/11140' + String(n).padStart(8, '0') + '0'),
   ...[
     8450, 9073, 9074, 9085, 9333, 9436, 9478, 9942, 10442, 10728,
@@ -74,9 +78,10 @@ const tallFloors = new Set([
 
 export function applyNamsanHeights(buildings) {
   for (const item of buildings) {
-    if (item.heightQuality === 'register_height' && tallFloors.has(item.sourceId)) item.registeredStoreys = true;
     const correction = corrections.get(item.sourceId);
-    if (correction && (item.heightQuality === 'register_height' || item.heightQuality === 'register_floors'))
+    if (correction && (item.heightQuality === 'register_height' || item.heightQuality === 'register_floors' ||
+        (item.heightQuality === 'display_estimate' && correction.heightQuality === 'register_height')))
       Object.assign(item, correction);
+    if (item.heightQuality === 'register_height' && tallFloors.has(item.sourceId)) item.registeredStoreys = true;
   }
 }

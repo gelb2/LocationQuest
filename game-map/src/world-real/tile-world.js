@@ -30,7 +30,7 @@ import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
-import { closePlanWorker, drawTilePlan, slotTextures } from './plan-textures.js';
+import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, slotTextures } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { makeDetailRange, skywardLayer } from './detail-range.js';
@@ -381,7 +381,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const station = shotsIn(data.manifest).some(({ kind }) => kind === '역' || kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
     const seoulHere = (namsanPlan && (shotsIn(data.manifest).some(namsanExhibit) ||
-      data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설'].includes(kind)) || jongnoInTile(data.manifest);
+      data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490' || b.sourceId === 'gis_buildings/11140000212740'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설'].includes(kind)) || jongnoInTile(data.manifest);
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
         .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => modelFailed(tile, error));
@@ -891,6 +891,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         building = undefined;
         attach(current.tile, current.group, current.label);
         // What shows only near comes in many parts; after one is made the rest of the frame is left to the garbage collector.
+        if (current.klass === 2 && namsanPlan) keepNamsanPlanWorker();
         if (current.klass === 2 && !opening) until = 0;
         if (!current.tile.tasks.some(task => task.klass < 2) && !current.tile.resumed.length && !current.tile.parked) current.tile.state = 'built';
       } else if (value?.then) {

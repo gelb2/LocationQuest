@@ -15,6 +15,12 @@ function settled(namsan) {
   // A region's worker keeps the region's bytes for the coarse plan that comes after its surroundings.
   if (!waiting.size && worker && !worker.keepsScene) idle = setTimeout(() => { if (!waiting.size) closePlanWorker(); }, namsan ? 10000 : idleEnd);
 }
+// The fine plan cannot start until the close-up meshes finish. A completed mesh
+// counts as activity during that gap, without creating a worker or retaining a scene.
+export function keepNamsanPlanWorker() {
+  if (worker && !waiting.size && !worker.keepsScene) settled(true);
+}
+
 function planWorker() {
   if (worker !== undefined) return worker;
   try {

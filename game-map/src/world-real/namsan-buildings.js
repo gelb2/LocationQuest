@@ -23,6 +23,9 @@ function theatre(source, facing, build, [text, at, size, background, ink, vertic
 }
 
 export const namsanBuildings = {
+  회현체육센터: theatre('gis_buildings/11140000212740', 84, sportsCentre,
+    ['중구회현체육센터', [-7.8, 17.55, 15.29], [10.3, 1.38], '#b4b3ad', '#20345c'],
+    [0, 14.8, 15.9], 16, [28, 35, 43], [4, 8, 13], 36),
   후암교회: { sources: ['gis_buildings/11170000099490', 'gis_buildings/11170000099420', 'gis_buildings/11170000142140'],
     facing: 79.45, draw: huam },
   '한국의집 민속극장': theatre('gis_buildings/11140000096310', 292, koreaHouse,
@@ -832,4 +835,38 @@ function huam(parts, [hall, wing, entry], ground, local, spec) {
   for (const h of [3.1, 5.9]) for (let i = 0; i < (h < 4 ? 10 : 9); i++)
     box(1.04, 1.5, .2, 16.4 + 1.17 * i, h, -11.26, '#526b75', glass);
   join(parts, p, (180 - spec.facing) * Math.PI / 180, x, y, z);
+}
+
+// 회현체육센터 가동 · Seoul Sports FID00000786/0. The top hall is set back behind a strip of glazing.
+function sportsCentre(p, [ring], low) {
+  const panel = '#b4b3ad', frame = '#a5afb5', steel = '#ccd0d2', blue = '#395b75';
+  const box = (w, h, d, x, y, z, color, finish = metal) => p.box([w, h, d], [x, y, z], color, finish);
+  const grid = (x, y, z, w, h, columns, rows) => {
+    box(w, h, .14, x, y, z, blue, glass);
+    for (let i = 0; i <= columns; i++) box(.07, h, .09, x + w * (i / columns - .5), y, z + .1, frame);
+    for (let i = 0; i <= rows; i++) box(w, .065, .1, x, y + h * (i / rows - .5), z + .1, frame);
+  };
+  mass(p, ring, low, 5.1, '#777b7b', stone);
+  mass(p, ring, 5, 22.5, panel, cement);
+  grid(9.3, 13.8, 14.98, 16.7, 16.2, 11, 12);
+  grid(-4.7, 2.45, 14.96, 14, 4.8, 12, 3);
+  grid(-8.7, 20.35, 15, 5.7, 2.65, 4, 3);
+  box(16.5, 13.5, 1.66, -6.9, 12, 14.43, panel, stone);
+  box(16.5, .96, .32, -6.9, 22, 15.1, panel, stone);
+  for (const x of [-14.57, -2.3]) box(x < -10 ? 1.16 : 7.28, 3, .32, x, 20.14, 15.1, panel, stone);
+  for (let i = 0; i < 16; i++) box(16.48, .026, .032, -6.9, 5.6 + i * .83, 15.266, '#929697');
+  box(12.6, .42, 3.5, -3.8, 5.07, 16.3, steel);
+  for (const x of [-9.5, 1.9]) box(.4, 5 - low, .4, x, (5 + low) / 2, 17.5, silver);
+  box(31.2, 1.45, 23.6, 1.3, 23.15, .5, blue, glass);
+  grid(1.3, 23.15, 12.3, 31.2, 1.45, 22, 1);
+  box(31.6, 8, 24.1, 1.3, 27.8, .5, steel);
+  for (let i = 0; i < 45; i++) box(.045, 7.93, .06, -14.1 + i * .7, 27.8, 12.57, frame);
+  for (const x of [-14.53, 17.13]) for (let i = 0; i < 33; i++)
+    box(.055, 7.94, .055, x, 27.8, -11 + .72 * i, frame);
+  grid(-7.9, 30.75, 12.65, 10.4, .96, 8, 1);
+  // The north stairwell projects beyond the roof of the main block.
+  for (let floor = 0; floor < 4; floor++) for (let i = 0; i < 6; i++)
+    box(.24, 2.35, 1.5, 25.44, 3.4 + 5.3 * floor, -4.1 + i * 1.6, blue, glass);
+  for (let floor = 0; floor < 4; floor++) for (let i = 0; i < 8; i++)
+    box(1.87, 2.14, .18, -9 + i * 2, 3.3 + 5.3 * floor, -14.85, blue, glass);
 }

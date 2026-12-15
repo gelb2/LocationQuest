@@ -64,6 +64,8 @@ def inspect(cache, buildings):
     for key in sorted(audited.difference(row[0] for row in buildings)):
         errors['기존 검사 도형 누락'].append(key)
     high_storeys = set()
+    centre = {'11140000212740': '가동', '11140000212730': '나동'}
+    seen_centre = set()
     for key, x, y, floors, height, quality, facade_count in buildings:
         choices = shapes[key[:13]]
         if int(key[13:]) >= len(choices):
@@ -76,6 +78,18 @@ def inspect(cache, buildings):
         pnu = item.get('pnu')
         used.add(pnu)
         rows = listed[pnu]
+        if key in centre:
+            # VWorld labels the large footprint 나동. Match the two distinct register areas independently.
+            area = abs(sum(a*d - b*c for (a, b), (c, d) in zip(ring, ring[1:]))) / 2
+            possible = [r for r in rows if abs(r[3] - area) < r[3] * .05]
+            if pnu != '1114012100101150000' or len(possible) != 1 or possible[0][0] != centre[key]:
+                errors['회현체육센터 동별 면적'].append(key)
+                continue
+            block, count, tall, _ = possible[0]
+            if (floors, height, quality) != (count, tall, 'register_height'):
+                errors['회현체육센터 동별 높이'].append(key)
+            seen_centre.add(key)
+            item = dict(item, block=block, floors=count, heightM=tall)
         matches = [r for r in rows if r[0] and r[0] == item.get('block')]
         if len(matches) == 1 or (len(rows) == 1 and parcels[pnu] == 1):
             _, count, tall, _ = (matches or rows)[0]
@@ -108,8 +122,10 @@ def inspect(cache, buildings):
             errors['높이 근거'].append(key)
         if quality == 'register_floors' and not item.get('floors'):
             errors['층수 근거'].append(key)
+    if seen_centre != set(centre):
+        errors['회현체육센터 동 누락'].extend(sorted(set(centre) - seen_centre))
     print('평균 층고 5.2m 이상 대장 건물', len(high_storeys))
-    if len(high_storeys) < 57:
+    if len(high_storeys) < 58:
         errors['높은 층고 건물 누락'].append(str(len(high_storeys)))
     print('기존 필지 오류 재검사', len(audited))
     print('GIS', len(buildings), '건축물대장 대조 필지', sum(bool(listed[k]) for k in used))
