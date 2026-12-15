@@ -9,6 +9,7 @@ from zipfile import ZipFile
 
 sys.path.insert(0, 'game-map/tools/geography')
 from collect_gis_buildings import records, properties
+from survey import matched_floors
 
 
 def register(cache, parcels):
@@ -46,6 +47,7 @@ def inspect(cache, buildings):
         item = properties(row)
         pnu = item.get('pnu', '')
         shapes[pnu[:5] + row['A0'].zfill(8)].append((rings[0], item))
+    surveyed = matched_floors(cache, shapes)
     parcels = Counter(o.get('pnu') for rows in shapes.values() for _, o in rows)
     listed = register(cache, parcels)
     # The VWorld sub-shapes are one registered church, not three independent buildings.
@@ -61,7 +63,7 @@ def inspect(cache, buildings):
     audited.update('11140000' + number + '0' for number in ('05828', '06150', '06853', '07197', '18764'))
     used = set()
     errors = defaultdict(list)
-    for key in sorted(audited.difference(row[0] for row in buildings)):
+    for key in sorted((audited | set(surveyed)).difference(row[0] for row in buildings)):
         errors['기존 검사 도형 누락'].append(key)
     high_storeys = set()
     centre = {'11140000212740': '가동', '11140000212730': '나동'}
@@ -102,7 +104,13 @@ def inspect(cache, buildings):
                 errors['외벽 층수'].append(key)
             if quality == 'register_height' and height >= 5.2 * floors:
                 high_storeys.add(key)
-        if key in audited:
+        if key in surveyed:
+            n = surveyed[key]
+            if (floors, height, quality, facade_count) != (n, round(n * 3.2 + .6, 2), 'ngii_floors', n):
+                errors['수치지도 층수 또는 외벽'].append(key)
+        elif quality == 'ngii_floors':
+            errors['수치지도 연결 누락'].append(key)
+        elif key in audited:
             area = abs(sum(a*d - b*c for (a, b), (c, d) in zip(ring, ring[1:]))) / 2
             if key == '11170000087930':
                 expected = (0, 60, 'osm_height')  # OSM way 238866254

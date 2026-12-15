@@ -86,3 +86,43 @@ test('남산의 높은 층고를 창문 여러 층으로 나누지 않는다', (
     }
   }
 });
+
+test('남산 수치지도에서 확인한 26동만 층수를 바꾸고 동별 대장과 공사 중 도형을 보존한다', () => {
+  const pairs = JSON.parse(readFileSync(new URL('../../verification/namsan/survey.json', import.meta.url)));
+  const seen = new Set();
+  for (const id of ['-13_-1', '-12_-1', '-11_-1', '-13_0', '-12_0', '-11_0', '-13_1', '-12_1']) {
+    const data = read(id);
+    activate(data);
+    for (const item of data.structures.buildings) {
+      if (item.heightQuality !== 'ngii_floors') continue;
+      const key = item.sourceId.split('/')[1];
+      const [, , count, ratio, decision] = pairs[key];
+      assert.equal(decision, 'survey');
+      assert.ok(ratio >= .9);
+      assert.equal(item.floors, count);
+      assert.equal(storeys(item).count, count);
+      assert.ok(Math.abs(item.heightM - (3.2 * count + .6)) < .001);
+      seen.add(key);
+    }
+  }
+  const selected = Object.keys(pairs).filter(key => pairs[key][4] === 'survey');
+  assert.equal(selected.length, 26);
+  assert.deepEqual([...seen].sort(), selected.sort());
+});
+
+test('삼원빌라와 같은 번호의 중구 도형에는 용산구 공동주택 정보를 적용하지 않는다', () => {
+  const data = read('-13_0');
+  const villa = building(data, '11170000082100'), school = building(data, '11170000088080');
+  const other = { ...villa, sourceId: 'gis_buildings/11140000082100', heightQuality: 'register_height' };
+  const copy = structuredClone(villa);
+  data.edge.buildings.push(other, copy);
+  prepareNamsanBuildings(data);
+  assert.equal(villa.roof, 'hanok');
+  activate(data);
+  for (const b of [copy, villa]) {
+    assert.deepEqual([b.role, b.use, b.roof, b.floors, b.structure, b.year],
+      ['apartments', '공동주택', 'flat', 5, undefined, undefined]);
+  }
+  assert.deepEqual([school.role, school.floors, school.heightM], ['school', 4, 13.4]);
+  assert.deepEqual([other.floors, other.heightM, other.heightQuality], [1, 3.8, 'display_estimate']);
+});
