@@ -29,7 +29,7 @@ export async function inspect(pictures) {
     const [east, northing] = epsg5186(lon, lat);
     return [east - west, north - northing];
   } };
-  const arrivals = new Map();
+  const arrivals = new Map(), stops = [];
   const ids = new Set(), generic = {}, buildings = [];
   for (const [id, p] of pictures) {
     const [x, y] = epsg5186(p.longitude, p.latitude);
@@ -68,8 +68,9 @@ export async function inspect(pictures) {
     const local = [...arrivals].filter(([, row]) => row.target === id);
     if (local.length) {
       const tower = namsanTowerPlan(data, index.grid), shots = shotsIn(data.manifest);
+      const sites = stopSites(data, true);
       const subjects = [
-        ...stopSubjects(stopSites(data, true), true, roadAt), ...civicSubjects(fronts), ...hanokSubjects(halls),
+        ...stopSubjects(sites, true, roadAt), ...civicSubjects(fronts), ...hanokSubjects(halls),
         ...groundsSubjects(groundsPlans(data, ground, true, fronts)), ...pocketSubjects(pocketPlans(data)),
         ...seoulSubjects(models), ...(village ? [village.subject] : []), ...(tower ? [namsanTowerSubject(tower, ground)] : []),
       ];
@@ -77,7 +78,16 @@ export async function inspect(pictures) {
         const here = shots.filter(({ point }) => Math.hypot(point[0] + a - focus.point[0], point[1] + b - focus.point[1]) < 1);
         const [subject] = arrivalSubjects(subjects, [u - a, v - b], here, focus);
         assert.ok(subject, key + ' 촬영 대상 누락 ' + focus.title);
-        if (key.startsWith('bus/')) assert.equal(subject.number, key.slice(4), key + ' 정류장 번호 불일치');
+        if (key.startsWith('bus/')) {
+          const number = key.slice(4).padStart(5, '0');
+          const plates = sites.filter(site => Number(site.number) === Number(number));
+          assert.equal(plates.length, 1, key + ' 표지판 개수');
+          const [plate] = plates, p = pictures.get(key);
+          assert.equal(subject.number, number, key + ' 촬영 번호');
+          assert.equal(plate.number, number, key + ' 표지판 번호');
+          assert.equal(p.entrance, number + '번 승차장');
+          stops.push([key, p.latitude, p.longitude, p.name, number, plate.plateName ?? plate.name]);
+        }
       }
     }
     for (const f of fronts) {
@@ -93,5 +103,5 @@ export async function inspect(pictures) {
   assert.ok(arrivals.size >= 55, '남산 중심부 촬영 지점 감소');
   assert.ok([...arrivals.keys()].filter(k => k.startsWith('bus/')).length >= 43, '남산 중심부 정류장 감소');
   console.log('남산 촬영 대상 연결', arrivals.size, '정류장 번호', [...arrivals.keys()].filter(k => k.startsWith('bus/')).length);
-  return { tiles: [...ids].sort(), buildings, generic };
+  return { tiles: [...ids].sort(), buildings, generic, stops };
 }

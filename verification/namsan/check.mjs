@@ -24,12 +24,12 @@ for (const layer of Object.values(manifest.layers)) {
   assert.equal(data.length, layer.bytes);
 }
 for (const id of baseline.places) assert.ok(pictures.has(id), '남산 장소 삭제 ' + id);
-const { generic, tiles, buildings } = await inspect(pictures);
+const { generic, tiles, buildings, stops } = await inspect(pictures);
 const missing = Object.keys(generic);
 const newlyGeneric = missing.filter(k => !baseline.generic.includes(k));
 assert.deepEqual(newlyGeneric, [], '새 공용 현관 ' + newlyGeneric.join(', '));
 const stale = [...pictures].filter(([, p]) => baseline.rejectedPictures.includes(p.sha256)).map(([id]) => id);
-assert.deepEqual(stale.filter(id => !baseline.generic.includes(id)), [], '교체한 장소의 공용 그림이 다시 들어왔습니다.');
+assert.deepEqual(stale.filter(id => !baseline.generic.includes(id)), [], '교체 전 장소 그림이 다시 들어왔습니다.');
 console.log('남산 조각', tiles.length, '공용 현관', missing.length);
 if (process.argv[2] === 'feature') {
   console.log('작업 저장 검사만 실행. 병합·배포 판정 제외');
@@ -44,6 +44,9 @@ if (process.argv[2] === 'feature') {
       assert.equal(sum.digest('hex'), expected);
     } catch { errors.push('원자료 누락 또는 변경 ' + file); }
   }
+  const bus = spawnSync('python3', ['-B', 'verification/namsan/stops.py', process.argv[3] ?? 'game-map/.terrain-cache'],
+    { input: JSON.stringify(stops), stdio: ['pipe', 'inherit', 'inherit'] });
+  if (bus.status !== 0) errors.push('정류장 원자료 불일치');
   const gis = spawnSync('python3', ['-B', 'verification/namsan/buildings.py', process.argv[3] ?? 'game-map/.terrain-cache', ...process.argv.slice(4, 5)],
     { input: JSON.stringify(buildings), stdio: ['pipe', 'inherit', 'inherit'] });
   if (gis.status !== 0) errors.push('브이월드·대장 불일치');

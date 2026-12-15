@@ -50,7 +50,9 @@ export function* stopSiteSteps({ manifest, street, structures, mobility, vegetat
   // Seoul's two registers may disagree on the leading zero and on which side of
   // the kerb holds the point. Use the mission record once, including its exact digits.
   const stops = street.stops.filter(stop => !dense || !shots.some(shot =>
-    Number(shot.number) === Number(stop.number) && Math.hypot(shot.point[0] - stop.point[0], shot.point[1] - stop.point[1]) < 24)).map(stop => {
+    Number(shot.number) === Number(stop.number) && (
+      (manifest.namsanTower && ['02146', '02147', '03203'].includes(shot.number)) ||
+      Math.hypot(shot.point[0] - stop.point[0], shot.point[1] - stop.point[1]) < 24))).map(stop => {
     const shot = !dense && shots.find(({ point: [x, z] }) => Math.hypot(x - stop.point[0], z - stop.point[1]) < 4);
     known.add(shot);
     return { ...stop, ...(shot ? { name: shot.name, number: shot.number } : { name: stop.name?.replace(/\s*[_,.]\s*/g, '·') }) };
@@ -141,7 +143,8 @@ export function* stopSiteSteps({ manifest, street, structures, mobility, vegetat
     const roofed = space && (!dense || !mission || clearEnd());
     // A bare pole stays at the tested point and can be read from either end.
     if (dense) placed.push({ point: origin, toRoad: way, roofed });
-    return { id, name, number, ...(dense && mission && { origin: point }), point: origin, toRoad: way, roofed, paved: Boolean(footway(origin[0] - way[0] * 1.2, origin[1] - way[1] * 1.2)), seed: hashId(id) };
+    const official = manifest.namsanTower && mission && number === '03203';
+    return { id, name, number, ...(official && { plateName: '용산중고.삼광초등학교' }), ...(dense && mission && { origin: point }), point: origin, toRoad: way, roofed, paved: Boolean(footway(origin[0] - way[0] * 1.2, origin[1] - way[1] * 1.2)), seed: hashId(id) };
   };
   const sites = [];
   for (const stop of stops) {
