@@ -18,14 +18,15 @@ export async function loadFarGround(base, origin, { aim, overhead, signal, aniso
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
   const { size, pitch } = meta.heights;
   if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
-  const local = aim && meta.districts?.groups.find(group => insideGroup(group, origin, aim, 300));
+  const local = aim && meta.districts && (meta.districts.groups.find(group => insideGroup(group, origin, aim, 300))
+    ?? districtAt(meta.districts.grid, origin, aim));
   const group = local || meta.boxes, crop = overhead && local?.crop;
   const path = base + 'far/';
   const read = (file, length) => (local ? fetchLayer : fetchChecked)(path + file, fetcher, signal, length);
   const [bytes, image, boxBytes] = await Promise.all([
     read(local ? meta.districts.heights : meta.heights.file, size * size * 2),
     fetchChecked(path + (crop ? crop.file : meta.picture.file), fetcher, signal, 8_000_000),
-    read(group.file, group.count * 9),
+    group.cells ? readDistrict(group, read) : read(group.file, group.count * 9),
   ]);
   if (bytes.byteLength !== size * size * 2 || boxBytes.byteLength !== group.count * 9) throw new Error('먼 땅 자료의 크기가 다릅니다.');
   const raw = local ? restoreHeights(bytes) : new Uint16Array(bytes.slice().buffer);
@@ -35,6 +36,39 @@ export async function loadFarGround(base, origin, { aim, overhead, signal, aniso
   ground.local = local;
   ground.cropped = !!crop;
   return ground;
+}
+
+// A complete circle of boxes, with the same travel margin as a fixed pack.
+// Outside this grid a partial circle would leave a hole. Use the full city there.
+export function districtAt(grid, [east, north], aim) {
+  if (!grid) return;
+  const center = [east + aim.x, north - aim.z], radius = boxReach + 800;
+  const x = center[0] - grid.west, z = grid.north - center[1], { size, side } = grid;
+  if (Math.min(x, z, side * size - x, side * size - z) < radius) return;
+  const cells = grid.cells.filter((cell, i) => {
+    if (!cell) return false;
+    const dx = Math.abs(x - (i % side + .5) * size) - size / 2;
+    const dz = Math.abs(z - (Math.floor(i / side) + .5) * size) - size / 2;
+    return Math.hypot(Math.max(0, dx), Math.max(0, dz)) <= radius;
+  });
+  return { center, radius, cells, count: cells.reduce((total, cell) => total + cell.count, 0) };
+}
+
+// Each block is columnar, with two 16-bit coordinates followed by five byte planes.
+export async function readDistrict({ count, cells }, read) {
+  const result = new Uint8Array(count * 9);
+  let next = 0;
+  await Promise.all(cells.map(async ({ file, count: n }) => {
+    const offset = next;
+    next += n;
+    const block = await read(file, n * 9);
+    if (block.length !== n * 9) throw new Error('먼 건물 조각의 크기가 다릅니다.');
+    for (const k of [0, 2, 4, 5, 6, 7, 8]) {
+      const width = k < 4 ? 2 : 1;
+      result.set(block.subarray(k * n, (k + width) * n), k * count + offset * width);
+    }
+  }));
+  return result;
 }
 
 export function restoreHeights(bytes) {

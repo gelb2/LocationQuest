@@ -23,11 +23,11 @@ export async function loadTileAreas(base, { fetcher = fetch, signal } = {}) {
 }
 
 /** One tile's layers, checked against the list. `bytes` keeps what arrived for the worker that draws its ground. */
-export async function loadTile(base, index, id, { fetcher = fetch, signal, hash = sha256 } = {}) {
+export async function loadTile(base, index, id, { fetcher = fetch, signal, hash = sha256, packedLayers } = {}) {
   const entry = index.tiles[id];
   const raw = await Promise.all(tileLayers.map(async name => {
     const [digest, size] = entry.layers[name];
-    const bytes = await fetchLayer(base + 'tiles/' + id + '/' + name + '-' + digest.slice(0, 12) + '.json', fetcher, signal, size);
+    const bytes = await fetchLayer(base + 'tiles/' + id + '/' + name + '-' + digest.slice(0, 12) + '.json', fetcher, signal, size, packedLayers);
     if (bytes.byteLength !== size || await hash(bytes) !== digest) throw new Error('지도 조각의 해시가 목록과 다릅니다.');
     return [name, bytes];
   }));

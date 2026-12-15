@@ -77,3 +77,37 @@ test('Seoul district packs preserve every height and the visible buildings inclu
     assert.ok(!insideGroup({ center, radius }, center, { x: 0, z: 501 }, 300));
   }
 });
+
+test('서울 두 구역의 모든 촬영 지점에서 먼 건물 조각을 고르고 민씨 가옥 주변의 원본을 대조한다', async () => {
+  const { boxGrid } = await import('../tools/pack-seoul-distance.mjs');
+  const { districtAt, readDistrict } = await import('./world-real/far-ground.js');
+  const { epsg5186 } = await import('./mapped/tile-index.js');
+  const read = file => readFileSync(new URL('../public/cities/seoul/far/' + file, import.meta.url));
+  const city = JSON.parse(read('ground.json')), bytes = read(city.boxes.file), blocks = [];
+  const grid = boxGrid(bytes, city, (_, block) => blocks.push(block) - 1);
+  const origin = epsg5186(126.99444, 37.559305);
+  for (const area of ['namsan', 'jongno']) {
+    const { places } = JSON.parse(readFileSync(new URL('../../db/places/seoul/' + area + '.json', import.meta.url)));
+    for (const { name, longitude, latitude } of places) {
+      const [x, y] = epsg5186(longitude, latitude);
+      const group = districtAt(grid, origin, { x: x - origin[0], z: origin[1] - y });
+      assert.ok(group?.count > 0 && group.count < city.boxes.count, name);
+    }
+  }
+  assert.equal(districtAt(grid, origin, { x: 10000, z: 0 }), undefined);
+  const group = districtAt(grid, origin, { x: 0, z: 0 });
+  const merged = await readDistrict(group, async file => blocks[file]);
+  await assert.rejects(readDistrict(group, async file => blocks[file].subarray(1)), /크기/);
+  const unit = city.span / 65535;
+  function circle(boxes) {
+    const rows = [];
+    for (let i = 0; i < boxes.count; i++) {
+      const x = boxes.x[i], z = boxes.z[i];
+      if (Math.hypot(city.west + unit * x - origin[0], city.north - unit * z - origin[1]) > group.radius) continue;
+      const roof = boxes.local ? boxes.roof[i] : i % 5 * 2 + boxes.roof[i];
+      rows.push([x, z, boxes.width[i], boxes.depth[i], boxes.turn[i], boxes.height[i], roof].join(','));
+    }
+    return rows.sort();
+  }
+  assert.deepEqual(circle(readBoxes(merged, group.count, true)), circle(readBoxes(new Uint8Array(bytes), city.boxes.count)));
+});

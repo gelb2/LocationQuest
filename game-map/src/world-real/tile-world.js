@@ -289,7 +289,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.group = new THREE.Group();
     tile.group.position.set(offset[0], 0, offset[1]);
     tile.camera = localCameras(offset);
-    loadTile(base, index, id, { signal: controller.signal }).then(({ bytes }) => {
+    // A board has no fine pass. Other views can reuse this tile's gzip layers until it leaves.
+    if (!board && centralSeoul) tile.packedLayers = new Map();
+    loadTile(base, index, id, { signal: controller.signal, packedLayers: tile.packedLayers }).then(({ bytes }) => {
       if (tile.state === 'gone') return;
       tile.bytes = bytes;
       tile.state = 'reading';
@@ -310,6 +312,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     props.remove(tile);
     roofs?.remove(tile);
     tile.controller.abort();
+    tile.packedLayers?.clear();
     if (building?.tile === tile) building = undefined;
     tile.group.removeFromParent();
     for (const dispose of tile.lifetime) {
@@ -679,8 +682,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (!tile || !fine) return;
     fine.tile = tile;
     const landmarksHere = landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live }));
-    // The tile's bytes come again from the browser's cache; the worker draws them at the fine size.
-    refining = loadTile(base, index, tile.id, { signal: tile.controller.signal })
+    // Re-inflate the original layers and check their digests again for the fine plan.
+    refining = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers })
       .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere))
       .then(drawn => {
         if (!drawn) return;

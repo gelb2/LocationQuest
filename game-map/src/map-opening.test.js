@@ -243,3 +243,22 @@ test('Palgakjeong visitors remain on the paved surface outside the steps', async
   people.material.dispose();
   people.dispose();
 });
+
+test('남산골 확대는 처음 받은 압축 자료 일곱 개를 재사용하고 해시를 다시 대조한다', async () => {
+  const base = cityBase(cityAt('seoul')), index = await loadTileIndex(base, options);
+  const id = '-12_-1', packedLayers = new Map(), requests = [];
+  const fetcher = async url => { requests.push(url); return options.fetcher(url); };
+  const load = () => loadTile(base, index, id, { fetcher, packedLayers });
+  const first = await load();
+  assert.equal(packedLayers.size, 7);
+  const drawn = structuredClone(first.bytes, { transfer: Object.values(first.bytes).map(layer => layer.buffer) });
+  assert.equal(first.bytes.surface.byteLength, 0);
+  assert.deepEqual((await load()).bytes, drawn);
+  assert.equal(requests.length, 7);
+  const [a, b] = packedLayers.keys();
+  packedLayers.set(a, packedLayers.get(b));
+  await assert.rejects(load, /해시/);
+  packedLayers.clear();
+  assert.deepEqual((await load()).bytes, drawn);
+  assert.equal(requests.length, 14);
+});
