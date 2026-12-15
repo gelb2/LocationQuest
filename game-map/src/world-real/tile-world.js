@@ -382,8 +382,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       for (const id of seoul.standsIn(landmarksHere, data.structures.buildings)) replaced.add(id);
     }
     if (oldTown) halls = oldTown.hanokPlans(data, terrainAt);
+    const village = oldTown?.villagePlan(data);
+    if (village) tile.subjects.push(village.subject);
     const pavilion = landmarksHere.find(plan => plan.kind === '팔각정');
-    const fronts = civicPlans(data, roadAt, seoulCity, landmarksHere, halls), faced = facedBy(fronts);
+    const fronts = civicPlans(data, roadAt, seoulCity, landmarksHere, halls, village), faced = facedBy(fronts);
     yield;
     const stops = stopSites(data, seoulCity), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data);
     yield;
@@ -440,7 +442,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       },
       function* (group) {
         if (oldTown) {
-          oldTown.assembleOldTown(group, data, terrainAt, mats, new Set(halls.map(item => item.id)), oldTown.inGate(halls));
+          const own = new Set(halls.map(item => item.id));
+          if (village) {
+            own.add(village.id);
+            const material = oldTown.drawVillage(group, village, mats.detail);
+            tile.light.push(() => { material.userData.dusk.value = lampsOn ? 1 : profile.lit < .5 ? .55 : 0; });
+            yield;
+          }
+          oldTown.assembleOldTown(group, data, terrainAt, mats, own, oldTown.inGate(halls));
         }
         if (gonjiam) rocks = gonjiam.rockPlans(data, terrainAt);
         yield;
@@ -502,7 +511,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (!woods) yield plan;
         const atRock = gonjiam ? gonjiam.aroundRock(rocks) : () => false;
         // The tower plaza replaces its recorded building; no tree of the woods grows through it.
-        const inPlaza = namsanTower?.item ? (within => row => within(row.x, row.z))(areaIndex([namsanTower.item])) : () => false;
+        const plazas = [namsanTower?.item, village?.yard].filter(Boolean);
+        const inPlaza = plazas.length ? (within => row => within(row.x, row.z))(areaIndex(plazas)) : () => false;
         const trees = pavilion ? woods.filter(({ x, z }) => !seoul.onSummitPlaza(x - pavilion.point[0], z - pavilion.point[1])) : woods;
         const rows = treeRows(data.vegetation.trees, trees, terrainAt).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
         for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
@@ -565,7 +575,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt);
         tile.tick.push((seconds, camera) => walkers(seconds, camera));
         yield;
-        const cover = makeGroundCover(data, terrainAt, [...fields, ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])]);
+        const cover = makeGroundCover(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])]);
         group.add(cover.mesh);
         // Grass grows only around a close camera, so only the tiles it stands near look for lawns.
         tile.tick.push((seconds, camera) => {

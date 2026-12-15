@@ -1,3 +1,5 @@
+import { assembleVillage } from './namsangol.js';
+export { villagePlan } from './namsangol.js';
 import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
 import { within } from '../mapped/stop-sites.js';
@@ -138,7 +140,7 @@ export function hanokPrints(sheet, plans) {
 }
 
 /** A tiled roof with hips: rolls of tiles, pale ridges, small figures on the corners and rafters below. A `plain` one is seen from far away. */
-function roof(parts, long, wide, y, plain, { rise = wide * .74, gable = false, ridge: ridgeHalf, curl = .62, sweep = 3, tiles = tile, rolls = '#4c5154', under = '#4d2a20', rafters = [green, '#d9cfa8'] } = {}) {
+function roof(parts, long, wide, y, plain, { rise = wide * .74, figures = !plain, gable = false, ridge: ridgeHalf, curl = .62, sweep = 3, tiles = tile, rolls = '#4c5154', under = '#4d2a20', rafters = [green, '#d9cfa8'] } = {}) {
   // `ridge` sets the half length of the main ridge, `curl` how far the corners of the eaves rise and `sweep` how early along the eave the rise begins;
   // `tiles`, `rolls`, `under` and `rafters` are the colours of the tile bed, the round tiles, the boarding under the eaves and the rafters with their ends.
   const ridge = ridgeHalf ?? Math.max(long * .30, long - wide * .80), steps = 6;
@@ -181,7 +183,7 @@ function roof(parts, long, wide, y, plain, { rise = wide * .74, gable = false, r
         parts.bar([a[0], a[1] + .16, a[2]], [b[0], b[1] + .16, b[2]], .19, ridgeColor, { sides: 6, rough: .9 });
         parts.bar([a[0], a[1] + .36, a[2]], [b[0], b[1] + .36, b[2]], .08, tile, { sides: 6, ...dull });
       }
-      for (let figure = 1; figure < 5 && !plain; figure++) { const [x, h, z] = hip(figure * .075); parts.box([.10, .26, .10], [x, h + .52, z], '#2b2d2e', { soft: .03 }).ball([.13, .13, .13], [x, h + .70, z], '#2b2d2e'); }
+      for (let figure = 1; figure < 5 && figures; figure++) { const [x, h, z] = hip(figure * .075); parts.box([.10, .26, .10], [x, h + .52, z], '#2b2d2e', { soft: .03 }).ball([.13, .13, .13], [x, h + .70, z], '#2b2d2e'); }
     }
   }
   const top = y + rise;
@@ -641,6 +643,10 @@ export function assembleOldTown(group, data, ground, mats, own, inGate) {
     if (plan) for (const { id } of bongeunsaShells(plan, buildings)) own.add(id);
   }
   drawOldTown(group, data, ground, mats, own, inGate);
+}
+
+export function drawVillage(group, plan, detail) {
+  return assembleVillage(group, plan, detail, roof);
 }
 
 export { roof as hanokRoof, frame as hanokFrame };

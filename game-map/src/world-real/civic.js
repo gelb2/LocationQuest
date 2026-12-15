@@ -47,7 +47,7 @@ const metal = { rough: .3, metal: .7 }, painted = { rough: .45, metal: .3 }, sto
 const share = { dawn: .7, day: 1, dusk: .6, night: .3 };
 
 /** The wall of each public building that holds its main door: on the building that holds the place, near the spot and with room before it. A bus terminal opens onto its yard. */
-export function civicPlans(data, ground, dense = false, models = [], halls = []) {
+export function civicPlans(data, ground, dense = false, models = [], halls = [], village) {
   // A wall crossing a tile boundary belongs to the tile that owns its building centre.
   const buildings = dense ? [...data.structures.buildings, ...(data.edge?.buildings ?? [])] : data.structures.buildings;
   const built = areaIndex(buildings), street = areaIndex(data.street.roadSurfaces);
@@ -65,6 +65,7 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [])
   return shots.flatMap(({ point: origin, kind, name }) => {
     const [x, z] = origin;
     // These missions frame dedicated models. A generic front would put the plaza name on a neighbouring office.
+    if (village?.subject.name === name) return [];
     if (name === '서울도서관' && models.some(plan => plan.name === '서울시청' && plan.kind === '종로건물')) return [];
     if (name === '세종문화회관' && models.some(plan => plan.name === name && plan.kind === '종로건물')) return [];
     if (name === '광화문광장(광화문)' && models.some(plan => plan.name === '광화문광장' && plan.kind === '종로시설')) return [];
