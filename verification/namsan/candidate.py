@@ -6,14 +6,17 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+sys.dont_write_bytecode = True
+from source_guard import scope, records
 
 
-def verify(root, phase, candidate):
+def verify(root, phase, candidate, target=""):
     gate = Path(__file__).resolve().parent
     baseline = json.loads((gate / 'baseline.json').read_text())
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     def git(*args):
         return subprocess.check_output(['git', *args], cwd=root, env=env)
+    scope(git, candidate)
     city = 'game-map/public/cities/seoul/'
     inputs = [
         'game-map/src', 'game-map/package.json', 'game-map/index.html', 'game-map/vite.config.js',
@@ -24,6 +27,7 @@ def verify(root, phase, candidate):
         'public/places/seoul-*.webp', 'verification/namsan', 'game-map/check-production.mjs',
         'map-store.json', 'vercel.json', '.agents/team/ship.sh', '.agents/team/release.sh',
     ]
+    inputs.extend(p['comparison'] for p in records().values())
     if phase == 'release':
         inputs.append('evidence/namsan-review')
     with tempfile.TemporaryDirectory(prefix='lq-namsan-') as folder:
@@ -70,9 +74,9 @@ def verify(root, phase, candidate):
         if not tests or not (tmp / 'game-map/src/namsan-exhibits.test.js').is_file():
             raise ValueError('남산 회귀 시험 누락')
         subprocess.run(['node', '--test', '--test-reporter=dot', *tests], cwd=tmp, env=env, check=True)
-        subprocess.run(['node', 'verification/namsan/check.mjs', phase, Path(git('rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()).parent / 'game-map/.terrain-cache'],
+        subprocess.run(['node', 'verification/namsan/check.mjs', phase, Path(git('rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()).parent / 'game-map/.terrain-cache', target],
                        cwd=tmp, env=env, check=True)
 
 
 if __name__ == '__main__':
-    verify(Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3])
+    verify(Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3], *sys.argv[4:])

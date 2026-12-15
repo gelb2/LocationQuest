@@ -1,3 +1,4 @@
+import { measure } from './model-proof.mjs';
 import { checkArrival, checkCoverage } from './arrivals.mjs';
 import { storeys } from '../../game-map/src/mapped/facade-grid.js';
 import { shotsIn, modelPoint } from '../../game-map/src/mapped/shots.js';
@@ -32,7 +33,7 @@ export async function inspect(pictures) {
     return [east - west, north - northing];
   } };
   const arrivals = new Map(), stops = [];
-  const ids = new Set(), generic = {}, buildings = [];
+  const observed = {}, ids = new Set(), generic = {}, buildings = [];
   for (const [id, p] of pictures) {
     const [x, y] = epsg5186(p.longitude, p.latitude);
     const tile = Math.floor((x - west) / size) + '_' + Math.floor((north - y) / size);
@@ -65,6 +66,7 @@ export async function inspect(pictures) {
         buildings.push([b.sourceId.split('/')[1], px, py, b.floors, b.heightM, b.heightQuality, storeys(b).count]);
     }
     const { terrainAt: ground, roadAt } = tileGrounds(data), models = seoulPlans(data, ground);
+    Object.assign(observed, measure(models, ground, x, y, id));
     const halls = hanokPlans(data, ground), village = villagePlan(data);
     const fronts = civicPlans(data, roadAt, true, models, halls, village);
     const local = [...arrivals].filter(([, row]) => row.target === id);
@@ -108,5 +110,5 @@ export async function inspect(pictures) {
   checkCoverage(arrivals);
   assert.ok([...arrivals.keys()].filter(k => k.startsWith('bus/')).length >= 43, '남산 중심부 정류장 감소');
   console.log('남산 촬영 대상 연결', arrivals.size, '정류장 번호', [...arrivals.keys()].filter(k => k.startsWith('bus/')).length);
-  return { tiles: [...ids].sort(), buildings, generic, stops };
+  return { observed, tiles: [...ids].sort(), buildings, generic, stops };
 }

@@ -41,7 +41,9 @@ def register(cache, parcels):
     return found
 
 
-def inspect(cache, buildings):
+def inspect(cache, payload):
+    from source_guard import verify
+    buildings = payload['buildings']
     shapes = defaultdict(list)
     for rings, row in records(cache / 'vworld/AL_D010_11_20261209', (197858, 549091, 200059, 551292)):
         item = properties(row)
@@ -139,8 +141,7 @@ def inspect(cache, buildings):
     print('GIS', len(buildings), '건축물대장 대조 필지', sum(bool(listed[k]) for k in used))
     for issue, keys in errors.items():
         print(issue, len(keys), ', '.join(keys[:5]))
-    if len(sys.argv) > 2:
-        Path(sys.argv[2]).write_text(json.dumps(errors, ensure_ascii=False, indent=2) + "\n")
+    verify(payload['observed'], shapes, listed, {row[0] for row in buildings}, sys.argv[2])
     return bool(errors) or not buildings
 
 

@@ -65,6 +65,14 @@ export function seoulPlans(data, ground) {
   const centre = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000212740');
   const sports = centre && civicPlan({ kind: civicKind, name: '회현체육센터', point: centre.point }, [centre]);
   const lower = station && civicPlan({ kind: civicKind, name: '남산케이블카 하부 승차동', point: station.point }, [station]);
+  // VWorld AL_D010_11, shape 7071. Restore the west bend omitted by tile simplification.
+  if (lower && station.ring.length === 21) {
+    const [ox, oz] = data.manifest.anchor;
+    const ring = lower.shells[0].ring.slice();
+    const i = ring.findIndex(([a, b]) => Math.abs(a + ox + 11663.44) < .005 && Math.abs(b + oz - 259.44) < .005);
+    if (i >= 0) ring.splice(i + 1, 0, [198576.21 - 210240 - ox, 551040 - 550781.84 - oz]);
+    lower.shells[0].ring = ring;
+  }
   const shots = shotsIn(data.manifest);
   const exhibits = data.manifest.namsanTower ? shots.filter(namsanExhibit).map(shot =>
     civicPlan({ ...shot, kind: civicKind, origin: shot.point, exhibit: true }, data.structures.buildings)) : [];

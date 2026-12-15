@@ -24,17 +24,15 @@ for (const layer of Object.values(manifest.layers)) {
   assert.equal(data.length, layer.bytes);
 }
 for (const id of baseline.places) assert.ok(pictures.has(id), '남산 장소 삭제 ' + id);
-const { generic, tiles, buildings, stops } = await inspect(pictures);
+const { observed, generic, tiles, buildings, stops } = await inspect(pictures);
 const missing = Object.keys(generic);
 const newlyGeneric = missing.filter(k => !baseline.generic.includes(k));
 assert.deepEqual(newlyGeneric, [], '새 공용 현관 ' + newlyGeneric.join(', '));
 const stale = [...pictures].filter(([, p]) => baseline.rejectedPictures.includes(p.sha256)).map(([id]) => id);
 assert.deepEqual(stale.filter(id => !baseline.generic.includes(id)), [], '교체 전 장소 그림이 다시 들어왔습니다.');
 console.log('남산 조각', tiles.length, '공용 현관', missing.length);
-if (process.argv[2] === 'feature') {
-  console.log('작업 저장 검사만 실행. 병합·배포 판정 제외');
-} else {
-  assert.equal(process.argv[2], 'release');
+assert.ok(['feature', 'release'].includes(process.argv[2]));
+{
   const errors = [];
   const pins = local('sources.json');
   for (const [file, expected] of Object.entries(pins)) {
@@ -47,45 +45,49 @@ if (process.argv[2] === 'feature') {
   const bus = spawnSync('python3', ['-B', 'verification/namsan/stops.py', process.argv[3] ?? 'game-map/.terrain-cache'],
     { input: JSON.stringify(stops), stdio: ['pipe', 'inherit', 'inherit'] });
   if (bus.status !== 0) errors.push('정류장 원자료 불일치');
-  const gis = spawnSync('python3', ['-B', 'verification/namsan/buildings.py', process.argv[3] ?? 'game-map/.terrain-cache', ...process.argv.slice(4, 5)],
-    { input: JSON.stringify(buildings), stdio: ['pipe', 'inherit', 'inherit'] });
+  const gis = spawnSync('python3', ['-B', 'verification/namsan/buildings.py', process.argv[3] ?? 'game-map/.terrain-cache', process.argv[2] === 'release' ? 'all' : process.argv[4] ?? ''],
+    { input: JSON.stringify({ buildings, observed }), stdio: ['pipe', 'inherit', 'inherit'] });
   if (gis.status !== 0) errors.push('브이월드·대장 불일치');
-  const sum = createHash('sha256');
-  function add(path) { sum.update(path + '\0' + hash(readFileSync(path)) + '\n'); }
-  for (const dir of ['game-map/src', city + '/data/namsan', city + '/rings/namsan', city + '/far',
-    ...tiles.map(id => city + '/tiles/' + id)]) {
-    for (const f of readdirSync(dir, { recursive: true, withFileTypes: true }).filter(f => f.isFile())
-      .map(f => join(f.parentPath, f.name)).sort()) add(f);
-  }
-  for (const f of ['db/places/seoul/namsan.json', 'game-map/geodata/closeups/namsan.json', city + '/tiles/index.json',
-    'game-map/tools/pack-seoul-distance.mjs', 'game-map/tools/namsan-park-maps.mjs', 'game-map/vite.config.js', 'game-map/index.html', 'game-map/package.json', 'package-lock.json',
-    ...['namsan', 'landmarks/namsan', 'regions', 'sources', 'tiles'].map(k => geo + '/' + k + '.json'),
-    ...['place-still.tsx', 'place-stills.ts', 'spot-stills.ts'].map(k => 'src/entities/quest/' + k)]) add(f);
-  for (const [id, p] of pictures) sum.update(id + '\0' + p.sha256);
-  const digest = sum.update(JSON.stringify(pins)).digest('hex');
-  console.log('남산 판본', digest);
-  if (stale.length) errors.push('기존 공용 그림 ' + stale.length + '장');
-  if (missing.length) errors.push('공용 현관 ' + missing.length + '곳 · ' + Object.values(generic).map(v => v[0]).join(', '));
-  const path = 'evidence/namsan-review';
-  if (!existsSync(path + '/review.json')) errors.push('실물·2D·3D·장소별 대조 및 성능 기록 누락');
-  else {
-    const images = new Set();
-    try {
-      review(read(path + '/review.json'), { digest, pictures,
-        landmarks: read('game-map/geodata/closeups/namsan.json').map(x => x.id),
-        image(key) {
-          assert.match(key, /^[0-9a-f]{64}$/);
-          const file = path + '/' + key + '.webp';
-          assert.equal(hash(readFileSync(file)), key);
-          images.add(file);
-          return key;
-        } });
-      for (const file of images) {
-        const meta = await sharp(file).metadata();
-        assert.ok(meta.format === 'webp' && meta.width >= 360 && meta.height >= 240, file);
-        await sharp(file).stats();
-      }
-    } catch (error) { errors.push(error.message); }
+  if (errors.length && process.argv[2] === 'feature') throw Error(errors.join('\n'));
+  if (!errors.length) console.log('원자료 해시', Object.keys(pins).length, '건 확인');
+  if (process.argv[2] === 'release') {
+    const sum = createHash('sha256');
+    function add(path) { sum.update(path + '\0' + hash(readFileSync(path)) + '\n'); }
+    for (const dir of ['game-map/src', city + '/data/namsan', city + '/rings/namsan', city + '/far',
+      ...tiles.map(id => city + '/tiles/' + id)]) {
+      for (const f of readdirSync(dir, { recursive: true, withFileTypes: true }).filter(f => f.isFile())
+        .map(f => join(f.parentPath, f.name)).sort()) add(f);
+    }
+    for (const f of ['db/places/seoul/namsan.json', 'game-map/geodata/closeups/namsan.json', city + '/tiles/index.json',
+      'game-map/tools/pack-seoul-distance.mjs', 'game-map/tools/namsan-park-maps.mjs', 'game-map/vite.config.js', 'game-map/index.html', 'game-map/package.json', 'package-lock.json',
+      ...['namsan', 'landmarks/namsan', 'regions', 'sources', 'tiles'].map(k => geo + '/' + k + '.json'),
+      ...['place-still.tsx', 'place-stills.ts', 'spot-stills.ts'].map(k => 'src/entities/quest/' + k)]) add(f);
+    for (const [id, p] of pictures) sum.update(id + '\0' + p.sha256);
+    const digest = sum.update(JSON.stringify(pins)).digest('hex');
+    console.log('남산 판본', digest);
+    if (stale.length) errors.push('기존 공용 그림 ' + stale.length + '장');
+    if (missing.length) errors.push('공용 현관 ' + missing.length + '곳 · ' + Object.values(generic).map(v => v[0]).join(', '));
+    const path = 'evidence/namsan-review';
+    if (!existsSync(path + '/review.json')) errors.push('실물·2D·3D·장소별 대조 및 성능 기록 누락');
+    else {
+      const images = new Set();
+      try {
+        review(read(path + '/review.json'), { digest, pictures,
+          landmarks: read('game-map/geodata/closeups/namsan.json').map(x => x.id),
+          image(key) {
+            assert.match(key, /^[0-9a-f]{64}$/);
+            const file = path + '/' + key + '.webp';
+            assert.equal(hash(readFileSync(file)), key);
+            images.add(file);
+            return key;
+          } });
+        for (const file of images) {
+          const meta = await sharp(file).metadata();
+          assert.ok(meta.format === 'webp' && meta.width >= 360 && meta.height >= 240, file);
+          await sharp(file).stats();
+        }
+      } catch (error) { errors.push(error.message); }
+    }
   }
   if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
 }

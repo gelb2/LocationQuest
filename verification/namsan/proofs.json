@@ -1,0 +1,22 @@
+{
+  "11140000070710": {
+    "name": "남산케이블카 하부 승차동",
+    "pnu": "1114012100200010019",
+    "floors": 5,
+    "height": 21.2,
+    "mesh": "54ac8ba3d8e095abf9c0e79994a6a75b1f0d05433699ee16c6f5b248114ea397",
+    "photo": "namsan/refs2/c04.jpg",
+    "photoSha256": "f67d3a82384815e643619d1e1eaae1ae45986f3a19fbeee21c78c48e60fab702",
+    "comparison": "evidence/namsan-cable-reference-1215.webp",
+    "comparisonSha256": "92c6ad8539117c0f2146f88e5ff920893f78b3af21fd68ac661fd325a283a4fc",
+    "observations": [
+      "2003년 정면 사진의 상부 개구부 두 칸",
+      "녹색 처마와 유리 출입구",
+      "후면과 내부 및 현재 외관은 미확인"
+    ],
+    "files": {
+      "game-map/src/world-real/seoul-landmarks.js": "d4d677fdf5b241be60d5da80ac06aaff99d23fef34ed80bbc81d05fe4cb25a9d",
+      "game-map/src/world-real/namsan-buildings.js": "2cabe3e491b138072378def1855648752673daca1a9b2718e703062b37f4d72d"
+    }
+  }
+}

@@ -593,7 +593,7 @@ function lowerStation(p, [ring], low) {
     p.box([.31, .18, .26], [x, 5.17, 11.4], '#eee6d2', { glow: .7 });
   }
   // Short rows of windows follow the side walls of the registered footprint.
-  for (const i of [8, 11, 12, 13, 15, 17]) {
+  for (const i of [9, 12, 13, 14, 16, 18]) {
     const [x, z] = ring[i], [a, b] = ring[i + 1], span = Math.hypot(a - x, b - z);
     const windows = new Parts();
     glazing(windows, 0, .13, span - .9, 3.4, 11.86, Math.round(span / 2), 3, dark);
