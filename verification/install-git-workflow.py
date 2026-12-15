@@ -54,6 +54,8 @@ def main():
         shutil.copy2(ROOT / "verification" / path, harness / path)
     shutil.copytree(ROOT / "verification/fixtures", harness / "fixtures", dirs_exist_ok=True)
     shutil.copy2(ROOT / "lubyanka-oracle.json", harness / "lubyanka-oracle.json")
+    if (ROOT / "game-map/src").is_dir():
+        shutil.copytree(ROOT / "verification/namsan", harness / "namsan", dirs_exist_ok=True)
     argv = ["python3", str(harness / "reference-gate.py"), str(ROOT), str(branch_policy)]
     write_hook(hooks / "reference-transaction", f'exec {shlex.join(argv)} "$@"')
     receipt.write_text(json.dumps({"previous": str(previous)}) + "\n")

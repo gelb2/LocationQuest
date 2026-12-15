@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "npm run build:map && next build",
+  "buildCommand": "node game-map/check-production.mjs && npm run build:map && next build",
   "regions": [
     "sin1"
   ]

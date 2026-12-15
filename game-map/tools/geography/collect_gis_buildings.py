@@ -8,10 +8,6 @@ import mmap
 from pathlib import Path
 import struct
 
-from pyproj import Transformer
-
-import ndjson
-
 # Column codes of AL_D010: source shape, parcel, use, structure, approval date, total area, height, names, floors.
 KEPT = {"A0": "shape", "A2": "pnu", "A9": "use", "A11": "structure", "A13": "approved", "A14": "totalM2",
         "A16": "heightM", "A24": "name", "A25": "block", "A26": "floors"}
@@ -68,6 +64,8 @@ def properties(values):
 
 
 if __name__ == "__main__":
+    from pyproj import Transformer
+    import ndjson
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="unpacked AL_D010 shapefiles")
     parser.add_argument("output", type=Path)

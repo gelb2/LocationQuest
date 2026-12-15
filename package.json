@@ -31,6 +31,8 @@
     "evidence:inspect": "node scripts/process-evidence-jobs.mjs",
     "check:docs": "node verification/document-authority.mjs && python3 verification/check_writing.py && node verification/check-doc-links.mjs",
     "check:audit": "node verification/check-audit-goal.mjs",
+    "check:namsan": "node verification/namsan/check.mjs release",
+    "test:namsan": "node --test game-map/src/namsan*.test.js verification/namsan/review.test.mjs",
     "check:map": "node verification/check-map-data.mjs",
     "build:map": "npm run build --workspace game-map -- --base /game-map/ --outDir ../public/game-map --emptyOutDir"
   },
