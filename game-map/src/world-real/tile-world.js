@@ -13,7 +13,7 @@ import { bankJoinSteps } from './bank-join.js';
 import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
-import { buildingDetailSteps } from './building-details.js';
+import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
@@ -447,7 +447,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         assembleGreenhouses(group, data.structures.buildings);
         if (civicLandmarks.length) {
           const material = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]);
-          seoul.assembleSeoulBuildings(group, civicLandmarks, data.manifest, terrainAt, material);
+          yield* seoul.seoulBuildingSteps(group, civicLandmarks, data.manifest, terrainAt, material);
           tile.light.push(() => { material.userData.dusk.value = lampsOn ? 1 : profile.lit < .5 ? .55 : 0; });
         }
       },
@@ -596,6 +596,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         });
       },
     ];
+    if (centralSeoul) far.push(function* (group) {
+      const skyline = yield* roofSkylineSteps(data.structures.buildings, replaced);
+      if (!skyline) return;
+      group.add(skyline);
+      tile.tick.push((_, camera) => { skyline.visible = !camera.isPerspectiveCamera && camera.zoom <= 2; });
+    });
     tile.tasks.push(...far.map((run, index) => ({ klass: 1, label: 'far ' + index, run })), ...near.map((run, index) => ({ klass: 2, label: 'near ' + index, run })));
     // Building trims, shop fronts and the objects of the street come by squares, each when the eye comes within reach of it.
     const pieces = [], edges = roadEdges(data, roadAt);

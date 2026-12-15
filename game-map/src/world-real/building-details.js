@@ -3,7 +3,7 @@ import { drain } from './steps.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingStyle, districtPalette, hashId, isTower } from '../mapped/spatial.js';
 import { gable, lowHome } from './residential-roofs.js';
-import { placeRoof } from './roof-props.js';
+import { homeFixtures, placeRoof } from './roof-props.js';
 import { tiledRoof } from './buildings.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
@@ -74,11 +74,10 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
     if (tiled || !longest || longest.length < 8 || item.heightM > 40 || !containsPoint(item, item.point)) continue;
     const [ox, , oz] = longest.at(0, 0, 0), [tx, , tz] = longest.at(1, 0, 0);
     const turn = Math.atan2(tz - oz, tx - ox);
-    const fits = (dx, dz) => [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]].every(([u, v]) => containsPoint(item, [x + dx + u, z + dz + v]));
     const c = Math.cos(turn), si = Math.sin(turn), at = (u, v) => [x + u * c - v * si, z + u * si + v * c];
     const open = (u, v) => [[1.1, 1.1], [-1.1, 1.1], [1.1, -1.1], [-1.1, -1.1]].every(([du, dv]) => containsPoint(item, at(u + du, v + dv)));
-    if (seed % 5 && fits(0, 0)) {
-      const wide = 3 + seed % 3 * .5;
+    const wide = stairWidth(item, seed);
+    if (wide) {
       box(batches.hut, x, z, wide, 2.8, turn, roofY - .1, roofY + 2.35);
       // The stair head has a flat slab that sticks out and a steel door.
       box(batches.ledge, x, z, wide + .5, 3.3, turn, roofY + 2.35, roofY + 2.55);
@@ -116,4 +115,53 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
   }
   const mesh = addBatch(group, trims, new THREE.MeshStandardMaterial({ name: 'Building trims', vertexColors: true, roughness: .86 }), { cast: true });
   if (mesh) mesh.name = 'Building trims';
+}
+
+function stairWidth(item, seed) {
+  const [x, z] = item.point;
+  return seed % 5 && [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]]
+    .every(([u, v]) => containsPoint(item, [x + u, z + v])) ? 3 + seed % 3 * .5 : 0;
+}
+
+// The wide camera sees the silhouettes of lift and stair housings and water tanks.
+// One instanced box mesh per tile replaces the detailed props until the camera comes down.
+export function* roofSkylineSteps(buildings, replaced) {
+  const units = [];
+  for (let i = 0; i < buildings.length; i++) {
+    if (i && i % 100 === 0) yield;
+    const item = buildings[i];
+    if (replaced.has(item.id) || item.roof === 'hanok' || gable(item) || tiledRoof(item)) continue;
+    let longest;
+    for (let j = 1; j < item.ring.length; j++) {
+      const wall = wallFrame(item.ring[j - 1], item.ring[j]);
+      if (wall.length >= .6 && (!longest || wall.length > longest.length)) longest = wall;
+    }
+    if (!longest) continue;
+    const [x, z] = item.point, seed = hashId(item.id), y = item.baseY + item.heightM;
+    if (lowHome(item)) {
+      homeFixtures(item, longest, seed, (kind, u, v, angle) => {
+        if (kind === 'stair') units.push([u, y, v, Math.PI / 2 - angle, 3.32, 2.43, 2.7, 0xdad7cf]);
+        if (kind === 'cistern') units.push([u, y, v, Math.PI / 2 - angle, 1.76, 1.86, 1.76, 0xc49b58]);
+      });
+      continue;
+    }
+    if (!containsPoint(item, item.point)) continue;
+    const [a, , b] = longest.at(0, 0), [u, , v] = longest.at(1, 0), angle = Math.atan2(b - v, u - a);
+    if (isTower(item)) units.push([x, y, z, angle, 7.2, 4.75, 5.4, 0xbbb9b2]);
+    else if (longest.length >= 8 && item.heightM <= 40) {
+      const wide = stairWidth(item, seed);
+      if (wide) units.push([x, y, z, angle, wide + .5, 2.55, 3.3, 0xc5bbaa]);
+    }
+  }
+  if (!units.length) return;
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ roughness: .86 }), units.length);
+  mesh.name = 'Roof skyline';
+  mesh.castShadow = mesh.receiveShadow = true;
+  const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), color = new THREE.Color();
+  for (let i = 0; i < units.length; i++) {
+    const [x, y, z, angle, w, h, d, tint] = units[i];
+    mesh.setMatrixAt(i, matrix.makeRotationY(angle).scale(scale.set(w, h, d)).setPosition(x, y + h / 2, z));
+    mesh.setColorAt(i, color.setHex(tint));
+  }
+  return mesh;
 }

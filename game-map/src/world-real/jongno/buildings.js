@@ -90,10 +90,11 @@ export function buildingPlans(local, ground, records, holds) {
 }
 
 /** All named buildings of a tile in one geometry and one draw, with the shared parts material. */
-export function assembleJongnoBuildings(group, plans, ground, material) {
+export function* jongnoBuildingSteps(group, plans, ground, material) {
   const parts = Parts.streamed();
   for (const plan of plans) {
     const spec = buildings[plan.name];
+    yield;
     spec.draw(parts, { rings: plan.rings, floor: plan.floor, top: plan.floor + spec.height, ground, spec });
   }
   const mesh = new THREE.Mesh(parts.build(), material);

@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
-import { tileLayers, tileScene } from './mapped/load-tiles.js';
+import { paintedTile, tileLayers, tileScene } from './mapped/load-tiles.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { namsanPark, withParkPlots } from './mapped/namsan-parks.js';
-import { woodland } from './mapped/woodland.js';
+import { coverAt } from './mapped/land-cover.js';
+import { treeSpecies, woodland } from './mapped/woodland.js';
 
 const root = new URL('../public/cities/seoul/tiles/', import.meta.url);
 const index = JSON.parse(readFileSync(new URL('index.json', root)));
@@ -41,4 +42,18 @@ test('공원 경계는 남산골공원의 양쪽 타일과 예장자락을 포�
     return tile.surface.green.filter(namsanPark).map(p => p.name);
   });
   assert.deepEqual(names.sort(), ['남산골공원', '남산골공원', '남산골공원', '예장자락 공원'].sort());
+});
+
+test('이웃 조각의 가로수를 합쳐도 남산 활엽수림의 수종 격자를 그대로 쓴다', () => {
+  const id = '-12_0', tile = tileScene(index, id, read(id));
+  const painted = paintedTile(tile), type = coverAt(tile.vegetation.forest);
+  assert.equal(painted.vegetation.forest, tile.vegetation.forest);
+  assert.equal(painted.vegetation.trees.length, tile.vegetation.trees.length + tile.edge.trees.length);
+  const patches = tile.surface.green.filter(shape => ['wood', 'forest'].includes(shape.role));
+  const broadleaf = woodland(painted).filter(({ x, z }) =>
+    type(x, z) === 'b' && patches.some(shape => containsPoint(shape, [x, z])));
+  assert.ok(broadleaf.length > 1000);
+  const corrected = broadleaf.filter(({ seed }) => treeSpecies('b', seed, true) !== treeSpecies(undefined, seed, true));
+  assert.ok(corrected.length > 100);
+  for (const { seed, species } of corrected) assert.equal(species, treeSpecies('b', seed, true));
 });

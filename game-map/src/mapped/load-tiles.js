@@ -59,7 +59,7 @@ export function tileManifest(index, id) {
 /** A tile with its neighbours' buildings, trees, bridges, lots and crossings near its edge: what its ground is painted from. */
 export function paintedTile(scene) {
   const { edge = {} } = scene, more = (list, name) => [...list, ...(edge[name] ?? [])];
-  return { ...scene, structures: { ...scene.structures, buildings: more(scene.structures.buildings, 'buildings') }, vegetation: { trees: more(scene.vegetation.trees, 'trees') },
+  return { ...scene, structures: { ...scene.structures, buildings: more(scene.structures.buildings, 'buildings') }, vegetation: { ...scene.vegetation, trees: more(scene.vegetation.trees, 'trees') },
     mobility: { ...scene.mobility, bridges: more(scene.mobility.bridges, 'bridges') },
     street: { ...scene.street, parkingLots: more(scene.street.parkingLots, 'parkingLots'), crosswalks: more(scene.street.crosswalks, 'crosswalks') } };
 }

@@ -13,7 +13,7 @@ import { civicPlans, civicSubjects } from './world-real/civic.js';
 import { buildings } from './world-real/jongno/buildings.js';
 import { jongnoFigure, jongnoFixtureKind, jongnoKinds } from './world-real/jongno/landmarks.js';
 import { Parts, partsMaterial } from './world-real/parts.js';
-import { assembleSeoulBuildings, civicLandmarks, pavedFloors, seoulPlans, seoulSubjects, standsIn } from './world-real/seoul-landmarks.js';
+import { assembleSeoulBuildings, seoulBuildingSteps, civicLandmarks, pavedFloors, seoulPlans, seoulSubjects, standsIn } from './world-real/seoul-landmarks.js';
 
 const root = new URL('../public/cities/seoul/tiles/', import.meta.url);
 const index = checkIndex(JSON.parse(readFileSync(new URL('index.json', root))));
@@ -126,7 +126,8 @@ test('종로 건물의 정점·마감·삼각형은 한 조각씩 모아 그려�
     spec.draw(original, { rings: plan.rings, floor: plan.floor, top: plan.floor + spec.height, ground, spec });
   }
   const reference = original.build(), { data, ground } = batch[0];
-  assembleSeoulBuildings(group, batch.map(({ plan }) => plan), data.manifest, ground, new THREE.MeshBasicMaterial());
+  const steps = seoulBuildingSteps(group, batch.map(({ plan }) => plan), data.manifest, ground, new THREE.MeshBasicMaterial());
+  assert.equal([...steps].length, batch.length);
   assert.equal(group.children.length, 1);
   const result = group.children[0].geometry;
   assert.ok(result.attributes.position.count > 65535);

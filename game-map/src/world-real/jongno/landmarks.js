@@ -1,6 +1,6 @@
 // 정본: [종로·광화문 랜드마크](../../../../design/JONGNO-LANDMARKS-CANON.md)
 import outlines from './outlines.json' with { type: 'json' };
-import { assembleJongnoBuildings, buildingPlans, jongnoBuildingKind } from './buildings.js';
+import { jongnoBuildingSteps, buildingPlans, jongnoBuildingKind } from './buildings.js';
 import { fountainFloor, haechi, palaceWall, squareLife, instruments, sejong, spring, turtleShip, woldae, yiSunsin } from './plaza.js';
 
 // 종로·광화문's own models: the named buildings and the fixtures of 광화문광장. They stand where OpenStreetMap puts them
@@ -86,7 +86,7 @@ export function drawJongnoFixture(parts, plan) {
 const figures = { 세종대왕상: sejong, 이순신장군상: yiSunsin, 스프링: spring };
 export const jongnoFigure = name => figures[name];
 
-export { assembleJongnoBuildings };
+export { jongnoBuildingSteps };
 
 // How the camera arrives at each: what must fill the picture and from how far.
 const framing = {

@@ -1,5 +1,6 @@
 // 정본: [촬영 지점의 모습](../../../design/GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습)
 export { onSummitPlaza } from './namsan-summit.js';
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
 import { epsg5186 } from '../mapped/tile-index.js';
@@ -20,7 +21,7 @@ import { crowd } from './scenery.js';
 import { write } from './print-sheet.js';
 import { marketBoards, marketPlan } from './dongdaemun-landmarks.js';
 import { librarySubject } from './jongno/buildings/city-hall.js';
-import { assembleJongnoBuildings, drawJongnoFixture, jongnoBuildingKind, jongnoFigure, jongnoFixtureKind, jongnoFraming, jongnoKinds, jongnoPlans } from './jongno/landmarks.js';
+import { jongnoBuildingSteps, drawJongnoFixture, jongnoBuildingKind, jongnoFigure, jongnoFixtureKind, jongnoFraming, jongnoKinds, jongnoPlans } from './jongno/landmarks.js';
 
 // Landmarks of Seoul's regions that have a model of their own: where they stand comes from geodata/cities/seoul/landmarks.json
 // (OpenStreetMap and published coordinates). See TERRAIN-DATA-CANON for sources and display sizes.
@@ -279,13 +280,15 @@ export function civicLandmarks(plans) {
   return plans.filter(({ shells }) => shells);
 }
 
-export function assembleSeoulBuildings(group, plans, manifest, ground, material) {
+export const assembleSeoulBuildings = (...args) => drain(seoulBuildingSteps(...args));
+
+export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
   const gangnam = plans.filter(({ kind }) => kind === civicKind || kind === hongdaeGateKind);
   if (gangnam.length) assembleGangnamBuildings(group, gangnam, ground, localPoint(manifest), material);
   for (const plan of plans) if (plan.kind === '디디피') assembleDdp(group, plan, ground, material);
   for (const plan of plans) if (plan.kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);
   const jongno = plans.filter(({ kind }) => kind === jongnoBuildingKind);
-  if (jongno.length) assembleJongnoBuildings(group, jongno, ground, material);
+  if (jongno.length) yield* jongnoBuildingSteps(group, jongno, ground, material);
 }
 
 export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoulBoards }) {

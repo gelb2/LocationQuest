@@ -48,6 +48,13 @@ export function placeRoof(lists, item, longest, seed) {
     if (span < .1) continue;
     lists.parapet.push((x + u) / 2, y, (z + v) / 2, Math.atan2(x - u, v - z), span, 1, white);
   }
+  homeFixtures(item, longest, seed, (kind, px, pz, angle) => {
+    lists[kind].push(px, y, pz, angle, 1, 1, white);
+  });
+}
+
+// Both cameras use the same footprint tests, directions and positions.
+export function homeFixtures(item, longest, seed, add) {
   const [x, z] = item.point, [a, , b] = longest.at(0, 0), [u, , v] = longest.at(1, 0);
   const c = u - a, s = v - b, angle = Math.atan2(c, -s);
   const at = (dx, dz) => [x + c * dx - s * dz, z + s * dx + c * dz];
@@ -56,7 +63,7 @@ export function placeRoof(lists, item, longest, seed) {
       if (!containsPoint(item, at(dx + i, dz + j))) return false;
     }
     const [px, pz] = at(dx, dz);
-    lists[kind].push(px, y, pz, angle, 1, 1, white);
+    add(kind, px, pz, angle);
     return true;
   }
   const stair = item.floors >= 2 && seed % 5 !== 0 && put('stair', 0, 0, 1.85, 1.55);

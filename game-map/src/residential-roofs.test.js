@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OrthographicCamera, Vector3 } from 'three';
+import { Matrix4, OrthographicCamera, Vector3 } from 'three';
 import { gable, drawGable, lowHome } from './world-real/residential-roofs.js';
 import { makeRoofProps, placeRoof, roofLists } from './world-real/roof-props.js';
 import { wallFrame } from './world-real/street-buildings/exterior-geometry.js';
+
+import { hashId } from './mapped/spatial.js';
+import { roofSkylineSteps } from './world-real/building-details.js';
+import { drain } from './world-real/steps.js';
 
 const house = {
   id: 'gis_buildings/11170000298720:0', source: 'gis_buildings', use: '단독주택', floors: 2,
@@ -50,4 +54,27 @@ test('four roof batches span multiple tiles and release distant and unloaded ins
     props.update(camera, centre.set(-500, 0, 0));
     assert.ok(Object.values(props.counts()).every(count => count === 0));
   } finally { props.dispose(); }
+});
+
+test('wide roofs share the positions of stair enclosures and tanks on a rotated home', () => {
+  const rotate = ([x, z]) => [.8*x - .6*z, .6*x + .8*z];
+  const flat = Array.from({ length: 100 }, (_, i) => ({
+    ...house, id: house.id + i, roof: 'flat', point: rotate(house.point), ring: house.ring.map(rotate),
+  })).find(item => !gable(item) && hashId(item.id) % 5 && (hashId(item.id) >>> 4) % 3 === 0);
+  const lists = roofLists();
+  placeRoof(lists, flat, wallFrame(...flat.ring), hashId(flat.id));
+  const mesh = drain(roofSkylineSteps([flat, house, { ...flat, roof: 'hanok' },
+    { ...flat, id: 'excluded' }, { ...flat, holes: [flat.ring.map(([x,z]) => [(x+flat.point[0])/2, (z+flat.point[1])/2])] }], new Set(['excluded'])));
+  assert.equal(mesh.count, 2);
+  const matrix = new Matrix4();
+  for (const [i, list] of [lists.stair, lists.cistern].entries()) {
+    mesh.getMatrixAt(i, matrix);
+    const [x, y, z] = list;
+    assert.ok(Math.abs(matrix.elements[12] - x) < .001 && Math.abs(matrix.elements[14] - z) < .001);
+    assert.ok(Math.abs(matrix.elements[13] - matrix.elements[5]/2 - y) < .001);
+    assert.ok(Math.abs(matrix.elements[2]/matrix.elements[0] - .75) < .001);
+  }
+  mesh.dispose();
+  mesh.geometry.dispose();
+  mesh.material.dispose();
 });

@@ -206,6 +206,8 @@ ESA WorldCover의 10m 토지 피복은 구역 전체의 숲 위치와 잔디·�
 
 ## 숲의 수종
 
+지면을 그리기 전에 이웃 조각에서 가로수만 더한다. 수종 격자(`vegetation.forest`)는 현재 조각의 원점에 맞춰 그대로 넘긴다. 남산 조각 `-12_0`에서 활엽수림 안의 나무에 이 격자가 적용되는지 검사한다.
+
 숲의 나무는 조각의 10m 피복 격자와 같은 칸에 숲의 종류 한 글자를 받는다. 서울 조각을 만들 때 [숲 종류 격자](../game-map/tools/geography/forest_types.py)가 `vegetation` 레이어의 `forest`에 넣는다(`origin`·`pitch`·`cols`·`rows`·`cells`, 피복 격자와 같은 칸). 원천은 도시 설정(`geodata/cities.json`의 `collect.forest`)이 정하고, 원천이 없는 도시(광주)는 격자가 없다. 이미 만든 조각은 `LQ_CITY=seoul python3 game-map/tools/geography/forest_types.py --cache <원자료 폴더>`로 `vegetation` 레이어만 다시 쓰고 조각 목록의 해시와 [제작 기록](../game-map/geodata/cities/seoul/tiles.json)을 고친다. 2026-12-13 서울 156조각 가운데 154조각이 바뀌었고 조각당 압축 크기가 약 0.6KB 늘었다.
 
 | 글자 | 자료값 | 침엽수 비율(표현값) |
