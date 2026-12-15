@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def check_hosted_offer(query, app_env, guarded_node, run, offer_token, log_path, access_cookie):
+def check_hosted_offer(query, app_env, guarded_node, run, offer_token, log_path):
     env = {key: value for key, value in app_env.items() if not key.startswith("LOCATIONQUEST_LOCAL_")}
     issuer, host = env["LOCATIONQUEST_OIDC_ISSUER"], urlsplit(env["LOCATIONQUEST_WEB_ORIGIN"]).netloc
     token = secrets.token_urlsafe(32)
@@ -35,7 +35,7 @@ def check_hosted_offer(query, app_env, guarded_node, run, offer_token, log_path,
             try:
                 with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as client:
                     client.request("GET", "/api/runs/" + run + "/quests", headers={
-                        "Host": host, "Cookie": access_cookie + "; __Host-lq-session=" + token})
+                        "Host": host, "Cookie": "__Host-lq-session=" + token})
                     response = client.getresponse()
                     status, body = response.status, response.read().decode()
                 break

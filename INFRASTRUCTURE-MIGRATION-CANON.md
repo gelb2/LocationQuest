@@ -45,7 +45,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 | 대상 | 설정 |
 | --- | --- |
-| 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 2026-12-06 사용자 지시로 운영 도메인 `locationquest-self.vercel.app`을 로그인 없이 연다. Vercel 보호는 표준 보호(`prod_deployment_urls_and_all_previews`)라 배포마다 붙는 주소와 미리보기는 Vercel 로그인이 그대로 필요하다. MCP는 2026-12-07 02:20 사용자 지시로 켰다(`LOCATIONQUEST_MCP=on`). [공개 화면 점검](#운영-도메인-공개-점검) |
+| 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 운영 도메인 `locationquest-self.vercel.app`과 미리보기, 개별 배포 주소를 Vercel 로그인 없이 연다. MCP는 2026-12-07 02:20 사용자 지시로 켰다(`LOCATIONQUEST_MCP=on`). [공개 화면 점검](#운영-도메인-공개-점검) |
 | DB | 2026-12-06부터 Vercel이 관리하는 Neon의 `locationquest-db`(싱가포르 `sin1`, production 환경에만 연결). 사용자 결정("Vercel–Neon 구성으로 간다")에 따라 조정자가 `vercel integration add neon`으로 만들었다. 이전 Neon 무료 조직 `LocationQuest`의 프로젝트는 그대로 두었고 그 시험 데이터는 옮기지 않았다. [Vercel이 관리하는 Neon](#vercel이-관리하는-neon) |
 | 사진 | 싱가포르의 Vercel Blob 비공개 저장소 |
 | 지도 저장소 | 2026-12-12부터 Cloudflare R2 버킷 `locationquest-maps`(사용자 Cloudflare 계정, 아시아태평양, Standard). 서울 지도 자료를 앱 배포 밖에 두는 자리다. 앱·DB는 그대로 Vercel·Neon이다. [Cloudflare R2 지도 저장소](#cloudflare-r2-지도-저장소) |
@@ -93,7 +93,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 1. [초안](PRIVACY-TERMS-DRAFT.md)의 법률 검토 뒤 [사업자 정보 여섯 개](PRIVACY-CANON.md#사용자가-할-일)와 `LOCATIONQUEST_LEGAL_PAGES=on`을 넣고 배포해 처리방침, 위치 약관과 동의 화면을 확인한다. 하나라도 없으면 세 화면 모두 닫혀 있다(2026-12-06 운영 주소의 `/privacy`·`/location-terms`는 404).
 2. Neon 요금제를 정한다. 무료는 [한 달 400시간이 지나면 멈추고](https://neon.com/docs/introduction/plans) 6시간 전까지만 되돌린다. [Launch](https://neon.com/pricing)는 최소 요금 없이 CU-시간당 0.106달러이고 7일 전까지 되돌린다. 가장 작은 DB를 한 달 내내 켜면 약 19달러다.
 3. DB와 사진을 [백업](#로컬-사진-백업과-복원)한다.
-4. 운영 도메인만 로그인 없이 열고 배포 주소·미리보기는 보호를 둔다. 2026-12-06 사용자 지시로 먼저 적용했다.
+4. 2026-12-15 사용자 지시로 운영과 미리보기의 Vercel 로그인 제한을 해제했다.
 
 ## 운영 DB 마이그레이션
 
@@ -142,9 +142,9 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 ### 사이트 접근 암호의 저장과 전달
 
-마이그레이션은 사용자 지정 초기값의 scrypt 해시와 첫 판본을 저장한다. 웹 서버는 `LOCATIONQUEST_OFFER_KEY`를 용도별로 나눠 승인 쿠키에 서명하고 접속 주소를 해시한다. 사진 검사기 DB 역할에는 접근 암호 관련 권한을 주지 않는다. 프록시는 서명이 맞는 쿠키를 받은 뒤 판본을 확인한다. 서버 프로세스당 최대 30초 동안 조회한 판본을 쓰며, 만료된 뒤 DB 조회에 실패하면 접근을 막는다. 접속 주소는 Vercel이 붙인 헤더에서 읽는다. [Vercel 요청 헤더](https://vercel.com/docs/headers/request-headers) · [접근 암호 규칙](OPERATOR-SECURITY-CANON.md#사이트-접근-암호)
+웹 서버는 공통 암호를 받거나 승인 쿠키를 발급하지 않는다. 기존 데이터베이스의 암호 변경 기록과 감사 이력은 보존한다. [사이트 접근 암호](OPERATOR-SECURITY-CANON.md#사이트-접근-암호)
 
-프록시는 인증 뒤에 방문자 첫 화면으로의 주소 전환과 지도 파일 전달을 허용한다. 보호된 응답에는 브라우저와 공유 캐시 모두에 저장 금지 지시를 보낸다. 방문자 첫 화면의 서버 내부 재생성 캐시는 기존 주기를 쓴다.
+프록시는 방문자 첫 화면으로의 주소 전환과 지도 파일 전달을 허용한다. 보호된 응답에는 브라우저와 공유 캐시 모두에 저장 금지 지시를 보낸다. 방문자 첫 화면의 서버 내부 재생성 캐시는 기존 주기를 쓴다.
 
 ### 드리즐과 이전 도구
 
@@ -161,7 +161,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 **게임 지도 자료는 앱과 같은 Vercel 정적 배포에 둔다.** 같은 출처라 CORS·CSP·로그인 보호가 앱과 같고, 지도 코드와 자료 판본이 한 배포로 함께 바뀐다. 따로 저장소를 두지 않는다. **지도 자료와 원천 파일은 DB에 넣지 않는다.** 2026-12-05 운영 DB는 13MB(표 44개, 장소 193곳)이고 Neon 무료 한도는 1GB다. 광주시 전체 조각만으로 원본 116MB다. 자료의 내용과 형식은 [지형 데이터 정본](design/TERRAIN-DATA-CANON.md)이 정하고, 이 절은 주소·캐시·압축·배포 크기를 정한다.
 
-지도 응답은 접근 암호 확인 뒤에 보내며 `Cache-Control: private, no-store`를 쓴다.
+브라우저에 지도 파일을 보낼 때 `Cache-Control: private, no-store`를 쓴다.
 
 | 파일 | 주소 |
 | --- | --- |
@@ -199,7 +199,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 2026-12-12 서울 남산 구역부터 지도가 도시 둘을 연다. 도시 식별자는 `gwangju`·`seoul`이고, 도시가 없거나 모르는 값이면 `gwangju`다. 도시별 격자·조각 번호·경로는 지도의 도시 설정 파일(`cities.json`, [지형 데이터 정본](design/TERRAIN-DATA-CANON.md))이 정하고, 웹은 이름과 경위도 상자만 [도시 설정](src/shared/city/)에 같은 값으로 둔다. [검사](verification/check-city-map.mjs)가 두 파일을 대조한다.
 
 - **주소.** 광주 파일의 주소·이름·해시는 그대로다. 서울 파일은 모두 `/game-map/cities/seoul/` 아래(조각 목록 `tiles/index.json`, 조각 레이어 `tiles/<조각>/<레이어>-<12자리>.json`, 구역 `data/<구역>/manifest.json`)에 있고, 지도 화면은 같은 `/game-map/index.html`에 `city=seoul`을 붙여 연다.
-- **헤더와 접근.** [응답 헤더](next.config.mjs)의 `/game-map/:path*` 규칙과 [프록시](src/proxy.ts)가 서울 파일에도 그대로 걸린다. 접근 쿠키가 없으면 401 `SITE_ACCESS_REQUIRED`, 있으면 광주 파일과 같은 보안 정책·권한 정책·`private, no-store`다. [지도 파일 검사](verification/check_map_bundle.py)가 서울 조각 목록·구역 목록을 광주 조각 목록과 비교한다. 서울 파일 때문에 새 API는 없다.
+- **헤더와 접근.** [응답 헤더](next.config.mjs)의 `/game-map/:path*` 규칙과 [프록시](src/proxy.ts)가 서울 파일에도 그대로 걸린다. 쿠키 없이 열어도 광주 파일과 같은 보안 정책·권한 정책·`private, no-store`다. [지도 파일 검사](verification/check_map_bundle.py)가 서울 조각 목록·구역 목록을 광주 조각 목록과 비교한다. 서울 파일 때문에 새 API는 없다.
 - **장소의 도시.** 장소 표에 도시 열은 없다. 입구 좌표가 광주 상자 안이면 광주, 아니면 그 좌표를 담은 다른 도시다. 두 상자가 겹치는 서울 남동쪽(남한산성 일대)은 광주로 읽는다. 서울 동남부 구역을 만들 때 이 규칙을 시 경계 다각형으로 바꾼다. 지도 주소([지도 주소](src/entities/quest/game-map.ts))는 서울 좌표에 `city=seoul&view=3d&spot=…`(코스는 `at=…`)를 쓰고, 광주 좌표의 주소는 바뀌지 않는다.
 - **배포 크기.** Vercel의 빌드는 지도 빌드와 Next.js 빌드만 한다([Vercel 설정](vercel.json)). 지도 자료 검사(`npm run check:map`)는 병합 전 배포 스크립트의 빌드에서 돌기 때문에, 그 검사만 읽는 수집 추출본(`game-map/geodata/source`, 19MB)과 빌드에 쓰지 않는 기록·검사·운영 명령·지도 제작 도구 폴더는 올리지 않는다([제외 목록](.vercelignore)). 2026-12-12 올리는 양은 268.0MB·6,357개에서 245.0MB·6,005개로 줄었다.
 
@@ -221,8 +221,8 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | 무료 한도 | 저장 10GB-월, 쓰기(Class A) 월 100만 건, 읽기(Class B) 월 1,000만 건, 내려받기 전송료 0 |
 | 버킷 | `locationquest-maps`, 위치 자동(아시아태평양), 저장 등급 Standard(무료 한도는 Standard에만 적용) |
 | 공개 주소 | 공개 개발 주소 `https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev`(2026-12-12 사용자 승인으로 켬). Cloudflare는 이 주소를 개발용으로 두고 운영에는 사용자 도메인 연결을 권한다. 요청 수 제한(넘으면 429)이 있고 Cloudflare 캐시·Access를 쓸 수 없다. [R2 공개 버킷](https://developers.cloudflare.com/r2/buckets/public-buckets/) |
-| 앱과 잇는 방법 | 설정 파일 [`map-store.json`](map-store.json)의 `enabled` 하나로 켠다(2026-12-12 운영 업로드가 278MB가 되어 `true`로 켰다). 켜도 Vercel의 빌드(`VERCEL=1`)만 저장소를 쓰고, 로컬 빌드와 그 시험은 이 폴더의 파일을 써서 밖으로 연결하지 않는다. 켜면 브라우저는 지금처럼 `/game-map/cities/<도시>/…`를 요청하고, [프록시](src/proxy.ts)가 접근 암호를 확인한 뒤 R2 공개 주소로 rewrite한다. 이름에 해시가 붙은 파일은 같은 경로(객체 키 `game-map/cities/<도시>/…`), 목록·매니페스트는 그 배포가 빌드 때 받은 판본의 경로(`editions/<판본>/game-map/cities/<도시>/…`, `LQ_MAP_EDITION`)다. 판본이 없는 빌드(로컬 `LQ_MAP_ORIGIN` 확인)는 모든 파일을 같은 경로로 읽는다. [경로](src/shared/server/map-store/request.ts) 저장소에는 GET·HEAD만 보내고 다른 방법은 405로 답한다. 요청 헤더는 `accept`·`accept-encoding`·`if-modified-since`·`if-none-match`·`range`·`user-agent`만 보내서 쿠키(접근 쿠키, 참가자·운영자 세션)와 `Authorization`이 저장소 주소로 가지 않는다(2026-12-13 로컬 확인 전에는 브라우저의 쿠키가 모두 갔다). [요청 헤더](src/shared/server/map-store/request.ts) · [보안 시험 기록](records/SECURITY-PROBE-20261213.md). `next.config.mjs`의 외부 rewrite는 `next start`에서 설정 헤더가 붙지 않아(2026-12-12 로컬 확인) 프록시가 지도 헤더(보안 정책·권한 정책 등, `next.config.mjs`의 값)를 직접 붙인다. 브라우저에는 광주 파일과 같은 `Cache-Control: private, no-store`, Vercel 캐시에는 `x-vercel-enable-rewrite-caching: 1`과 `Vercel-CDN-Cache-Control`(이름에 해시가 붙은 파일 `max-age=31536000, immutable`, 목록·매니페스트 `max-age=60`)이다. Vercel 문서상 라우팅 미들웨어는 캐시보다 먼저 돌아 캐시된 파일도 접근 암호를 거친다. 꺼져 있으면 앱 배포의 파일을 쓴다. 로컬에서는 `LQ_MAP_ORIGIN`에 시험용 정적 서버를 넣고 빌드해 확인한다. [Vercel rewrite 캐시](https://vercel.com/docs/routing/rewrites#caching-rewrites-to-external-origins) · [라우팅 미들웨어](https://vercel.com/docs/routing-middleware) |
-| 노출 | r2.dev 주소를 직접 아는 사람은 접근 암호 없이 지도 파일을 받는다 |
+| 앱과 잇는 방법 | 설정 파일 [`map-store.json`](map-store.json)의 `enabled` 하나로 켠다(2026-12-12 운영 업로드가 278MB가 되어 `true`로 켰다). 켜도 Vercel의 빌드(`VERCEL=1`)만 저장소를 쓰고, 로컬 빌드와 그 시험은 이 폴더의 파일을 써서 밖으로 연결하지 않는다. 켜면 브라우저는 지금처럼 `/game-map/cities/<도시>/…`를 요청하고, [프록시](src/proxy.ts)가 R2 공개 주소로 rewrite한다. 이름에 해시가 붙은 파일은 같은 경로(객체 키 `game-map/cities/<도시>/…`), 목록·매니페스트는 그 배포가 빌드 때 받은 판본의 경로(`editions/<판본>/game-map/cities/<도시>/…`, `LQ_MAP_EDITION`)다. 판본이 없는 빌드(로컬 `LQ_MAP_ORIGIN` 확인)는 모든 파일을 같은 경로로 읽는다. [경로](src/shared/server/map-store/request.ts) 저장소에는 GET·HEAD만 보내고 다른 방법은 405로 답한다. 요청 헤더는 `accept`·`accept-encoding`·`if-modified-since`·`if-none-match`·`range`·`user-agent`만 보내서 쿠키(참가자·운영자 세션)와 `Authorization`이 저장소 주소로 가지 않는다(2026-12-13 로컬 확인 전에는 브라우저의 쿠키가 모두 갔다). [요청 헤더](src/shared/server/map-store/request.ts) · [보안 시험 기록](records/SECURITY-PROBE-20261213.md). `next.config.mjs`의 외부 rewrite는 `next start`에서 설정 헤더가 붙지 않아(2026-12-12 로컬 확인) 프록시가 지도 헤더(보안 정책·권한 정책 등, `next.config.mjs`의 값)를 직접 붙인다. 브라우저에는 광주 파일과 같은 `Cache-Control: private, no-store`, Vercel 캐시에는 `x-vercel-enable-rewrite-caching: 1`과 `Vercel-CDN-Cache-Control`(이름에 해시가 붙은 파일 `max-age=31536000, immutable`, 목록·매니페스트 `max-age=60`)이다. 꺼져 있으면 앱 배포의 파일을 쓴다. 로컬에서는 `LQ_MAP_ORIGIN`에 시험용 정적 서버를 넣고 빌드해 확인한다. [Vercel rewrite 캐시](https://vercel.com/docs/routing/rewrites#caching-rewrites-to-external-origins) · [라우팅 미들웨어](https://vercel.com/docs/routing-middleware) |
+| 노출 | 앱과 R2 주소에서 지도 파일을 공개한다. |
 | 올리기 | 조정자의 맥에서만 한다. Wrangler OAuth 로그인(2026-12-12 사용자 승인, 조정자 실행)을 쓰고 토큰·비밀값은 저장소에 두지 않는다. [올리기 명령](scripts/upload-map-store.mjs)이 `npm run build:map` 산출물 `public/game-map/cities/<도시>/` 아래 파일을 같은 경로로 올린다: `env -u CLOUDFLARE_API_TOKEN WRANGLER_HIDE_BANNER=true CLOUDFLARE_ACCOUNT_ID=ddd3cdd10f0209a5ef923759826a7ec0 ~/.local/share/lq-wrangler/node_modules/.bin/wrangler r2 object put locationquest-maps/<경로> --file <파일> --content-type <형식> --cache-control <캐시> --remote`(Wrangler 4.173.1). 셸에 R2 권한이 없는 다른 Cloudflare 토큰이 있어 `CLOUDFLARE_API_TOKEN`을 빼고 실행해야 OAuth 로그인이 쓰인다. 그 값은 읽거나 출력하지 않는다. `.gz`는 원래 파일의 형식에 `--content-encoding gzip`(Wrangler 도움말로 확인)을 붙이고, 지도는 압축된 바이트와 풀린 바이트를 모두 읽는다. 이름에 해시가 붙은 파일은 r2.dev에 HEAD로 물어 같은 크기가 있으면 건너뛴다. 4개씩 병렬로 올린다. 파일마다 5xx 응답이나 연결 오류면 1·2·4초를 기다려 4번까지 시도하고, 4xx는 바로 실패로 센다(2026-12-13 운영 배포가 502 한 번에 멈춘 뒤). 순서는 두 단계다. 먼저 이름에 해시가 붙은 파일을 모두 올리고, 이미 있던 파일과 새로 올린 파일 모두 공개 주소에서 크기로 확인한다. 하나라도 실패하면 목록·매니페스트는 올리지 않고 0이 아닌 값으로 끝난다. 다음에 목록·매니페스트를 그 내용으로 정한 판본(경로와 내용의 SHA-256 앞 12자리) 경로 `editions/<판본>/…`에 올리고 하나씩 확인한 뒤 마지막 줄에 `LQ_MAP_EDITION=<판본>`을 낸다. 운영 중인 배포가 읽는 판본의 파일은 다시 쓰지 않는다. 2026-12-13 진단(C03) 전에는 해시 파일과 목록을 같은 병렬 대기열에 넣어, 해시 파일이 실패해도 운영 앱이 읽는 목록이 바뀌었다. `enabled`가 `true`면 [릴리스 스크립트](.agents/team/release.sh)가 main을 옮기기 전에 지도 빌드와 올리기를 하고, 판본을 `vercel deploy --prod --yes --build-env LQ_MAP_EDITION=<판본>`으로 넘긴다. 운영 앱의 지도 판본은 배포가 READY가 될 때 함께 바뀐다. 올리기·DB 변경·main 병합·배포 가운데 어디서 멈춰도 운영 앱은 이전 판본의 목록을 읽고, 새로 올라간 해시 파일과 새 판본 경로는 쓰이지 않은 채 남는다. [올리기 시험](verification/check-map-store-upload.test.mjs) 그 도시 파일(`game-map/public/cities/<도시>`)은 업로드 크기 계산과 `vercel deploy` 동안의 `.vercelignore`에서 빠진다. 서울 남산 첫 업로드는 조정자 확인 뒤 릴리스 때 한다 |
 | 운영 정지 때 | Vercel 프로젝트 일시 정지와 함께 버킷 Settings → Public Development URL → Disable로 r2.dev를 끈다. 다시 열 때 Enable(확인 입력 `allow`) |
 | GCP로 옮길 때 | 파일을 Google Cloud Storage로 그대로 복사하고 rewrite 대상 주소만 바꾼다 |
@@ -513,9 +513,9 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 
 ### 방문자 첫 화면
 
-**접근 암호를 통과하고 세션 쿠키가 없는 방문자가 웹 주소의 `/`를 열면 미리 만든 화면을 보낸다.** 2026-12-05 product가 요청했다. 방문자 첫 화면은 요청마다 약 3ms를 그렸고 300명이 한꺼번에 열면 마지막 응답까지 0.75~0.8초였다. [프록시](src/proxy.ts)가 요청에 배포 ID를 표시로 붙이고 [`next.config.mjs`](next.config.mjs)가 표시된 요청을 `/visitor/<배포 ID>`로 바꾼다. 로컬 서버는 배포 ID 대신 시작할 때 만든 값을 쓰므로, 다시 띄운 서버가 앞서 다른 DB로 만든 화면을 보내지 않는다. [미리 만든 화면](src/app/visitor/)은 참가자 첫 화면과 같은 코드를 요청 없이 그린다.
+**세션 쿠키가 없는 방문자가 웹 주소의 `/`를 열면 미리 만든 화면을 보낸다.** 2026-12-05 product가 요청했다. 방문자 첫 화면은 요청마다 약 3ms를 그렸고 300명이 한꺼번에 열면 마지막 응답까지 0.75~0.8초였다. [프록시](src/proxy.ts)가 요청에 배포 ID를 표시로 붙이고 [`next.config.mjs`](next.config.mjs)가 표시된 요청을 `/visitor/<배포 ID>`로 바꾼다. 로컬 서버는 배포 ID 대신 시작할 때 만든 값을 쓰므로, 다시 띄운 서버가 앞서 다른 DB로 만든 화면을 보내지 않는다. [미리 만든 화면](src/app/visitor/)은 참가자 첫 화면과 같은 코드를 요청 없이 그린다.
 
-- 접근 암호를 확인한 다음 조건 세 가지를 본다. Host가 웹 주소(`LOCATIONQUEST_WEB_ORIGIN`)와 같고, 세션 쿠키(`__Host-lq-session`, `lq_session`)가 없고, 홈이 읽는 쿼리(`signin`, `next`, `region`)가 없다. 하나라도 어긋나면 지금처럼 요청마다 그린다. 요청이 보낸 표시 헤더는 프록시가 지운다. `/visitor/…`를 직접 요청하면 404다.
+- 조건 세 가지를 본다. Host가 웹 주소(`LOCATIONQUEST_WEB_ORIGIN`)와 같고, 세션 쿠키(`__Host-lq-session`, `lq_session`)가 없고, 홈이 읽는 쿼리(`signin`, `next`, `region`)가 없다. 하나라도 어긋나면 지금처럼 요청마다 그린다. 요청이 보낸 표시 헤더는 프록시가 지운다. `/visitor/…`를 직접 요청하면 404다.
 - 첫 요청에서 만들고 30분 동안 같은 화면을 보낸다. 30분이 지난 뒤 첫 방문은 이전 화면을 받고, 그 요청이 화면을 다시 만든다. 다시 만들 때는 30분 공유 조회를 거치지 않고 DB를 읽는다.
 - 운영 화면에서 코스를 바꾸면 `visitors` 표지를 비워 다음 요청이 새 화면을 만든다.
 - 운영 명령으로 코스를 등록하거나 바꾸면 앱은 알지 못한다. 첫 화면은 만든 지 30분이 지난 뒤 첫 방문에서 다시 만들어지고, 그다음 방문부터 바뀐다. 다시 배포하면 새 배포의 첫 요청이 새로 만든다. 새 코스의 주소(`/runs/<ID>`)는 바로 열린다. 재생성 주기를 15초로 줄인 빌드에서 SQL로 코스를 멈추자 15초 뒤 첫 요청은 이전 화면(`STALE`), 그다음 요청은 코스가 빠진 화면이었다. 공유 조회를 거쳐 다시 만들게 한 빌드는 두 번 다시 만든 뒤에도 코스가 남았다.
@@ -530,7 +530,7 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 | 300명 동시, 마지막 응답까지 | 747~800ms | 196~247ms |
 | HTML | 66,872바이트 | 67,873바이트 |
 
-접근 암호 도입 전에는 미리 만든 화면을 CDN에서 보냈다. 접근 암호를 확인하는 프록시는 요청마다 실행한다. [Vercel ISR](https://vercel.com/docs/incremental-static-regeneration) Vercel에서의 값은 재지 않았다. 측정한 2026-12-05에는 운영 주소가 Vercel 로그인 뒤에 있었고, 2026-12-06부터 운영 도메인 `locationquest-self.vercel.app`은 로그인 없이 열린다([운영 도메인 공개 점검](#운영-도메인-공개-점검)).
+프록시는 요청마다 실행한다. [Vercel ISR](https://vercel.com/docs/incremental-static-regeneration) Vercel에서의 값은 재지 않았다. 측정한 2026-12-05에는 운영 주소가 Vercel 로그인 뒤에 있었고, 2026-12-06부터 운영 도메인 `locationquest-self.vercel.app`은 로그인 없이 열린다([운영 도메인 공개 점검](#운영-도메인-공개-점검)).
 
 ## 새 계정으로 옮기기
 

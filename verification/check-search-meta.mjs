@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 
 const origin = process.argv[2];
 const read = async path => {
-  const cookie = process.env.LOCATIONQUEST_TEST_ACCESS_COOKIE;
-  const response = await fetch(origin + path, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} });
+  const response = await fetch(origin + path, { redirect: 'manual' });
   return { status: response.status, text: await response.text() };
 };
 const meta = (html, key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`, 'u'))?.[1];

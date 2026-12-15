@@ -86,13 +86,12 @@ def https_server(folder, host, answer):
         server.server_close()
 
 
-def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_path, access_cookie):
+def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_path):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
 
     def request(method, path, body=None, **headers):
-        headers["Cookie"] = "; ".join(filter(None, (access_cookie, headers.get("Cookie"))))
         with closing(HTTPConnection("127.0.0.1", port, timeout=10)) as client:
             client.request(method, path, body=body, headers={"Host": HOST, **headers})
             response = client.getresponse()

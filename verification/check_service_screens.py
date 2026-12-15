@@ -22,7 +22,7 @@ CALLBACK = "http://127.0.0.1:49091/callback"
 AREA = json.loads((ROOT / "db/places/walk-songjeong.json").read_text())
 
 
-def check_service_screens(query, guarded_node, app_env, access_cookie):
+def check_service_screens(query, guarded_node, app_env):
     # The first screen names Seoul's regions as the map's own list does.
     seoul = [region["title"] for region in json.loads((ROOT / "game-map/geodata/cities/seoul/regions.json").read_text())]
     areas = (ROOT / "src/shared/ui/city-maps.ts").read_text()
@@ -37,7 +37,7 @@ def check_service_screens(query, guarded_node, app_env, access_cookie):
                            cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def call(method, path, body=None, cookie="", **more):
-        headers = {"Host": HOST, "Origin": ORIGIN, "Cookie": "; ".join(filter(None, (access_cookie, cookie))), "Content-Type": "application/json", **more}
+        headers = {"Host": HOST, "Origin": ORIGIN, "Cookie": cookie, "Content-Type": "application/json", **more}
         with closing(HTTPConnection("127.0.0.1", port, timeout=10)) as client:
             client.request(method, path, None if body is None else json.dumps(body), headers)
             answer = client.getresponse()
