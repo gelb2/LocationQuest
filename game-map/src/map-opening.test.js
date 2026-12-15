@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { areaIndex } from './mapped/area-index.js';
 import { cityFor } from './mapped/city.js';
 import { livePlaces } from './mapped/live-places.js';
-import { loadMappedScene, loadRegionPlaces, readJson } from './mapped/load-scene.js';
+import { loadMappedRing, loadMappedScene, loadRegionPlaces, readJson, withRing } from './mapped/load-scene.js';
 import { loadTile, loadTileIndex, tileScene } from './mapped/load-tiles.js';
 import { groundSampler } from './mapped/spatial.js';
 import { tileFrame } from './mapped/tile-index.js';
@@ -261,4 +261,15 @@ test('남산골 확대는 처음 받은 압축 자료 일곱 개를 재사용하
   packedLayers.clear();
   assert.deepEqual((await load()).bytes, drawn);
   assert.equal(requests.length, 14);
+});
+
+test('남산과 종로는 지도 목록 없이 열 때 빈 둘레를 건물 자료로 넘기지 않는다', async () => {
+  for (const id of ['namsan', 'jongno']) {
+    const base = regionBase(cityAt('seoul'), id);
+    const manifest = readJson(await readFile(new URL('manifest.json', base)));
+    const scene = { manifest, structures: { buildings: [] } };
+    const ring = await loadMappedRing(base, scene, options);
+    assert.equal(ring, null);
+    assert.equal(withRing(scene, ring).structures, scene.structures);
+  }
 });

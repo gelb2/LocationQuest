@@ -1,4 +1,5 @@
 // 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
+import { restoreCoordinates } from './coordinate-stream.js';
 import { withParkPlots } from './namsan-parks.js';
 import { fetchChecked, fetchLayer, readJson, sha256 } from './load-scene.js';
 import { checkIndex, tileOf } from './tile-index.js';
@@ -26,8 +27,12 @@ export async function loadTileAreas(base, { fetcher = fetch, signal } = {}) {
 export async function loadTile(base, index, id, { fetcher = fetch, signal, hash = sha256, packedLayers } = {}) {
   const entry = index.tiles[id];
   const raw = await Promise.all(tileLayers.map(async name => {
-    const [digest, size] = entry.layers[name];
-    const bytes = await fetchLayer(base + 'tiles/' + id + '/' + name + '-' + digest.slice(0, 12) + '.json', fetcher, signal, size, packedLayers);
+    const [digest, size, packedKey] = entry.layers[name];
+    const prefix = base + 'tiles/' + id + '/' + name + '-';
+    const compact = packedKey && typeof DecompressionStream === 'function';
+    const file = compact ? packedKey + '.bin' : digest.slice(0, 12) + '.json';
+    const layer = await fetchLayer(prefix + file, fetcher, signal, size, packedLayers);
+    const bytes = compact ? restoreCoordinates(layer, size) : layer;
     if (bytes.byteLength !== size || await hash(bytes) !== digest) throw new Error('지도 조각의 해시가 목록과 다릅니다.');
     return [name, bytes];
   }));

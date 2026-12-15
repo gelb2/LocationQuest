@@ -239,7 +239,10 @@ OpenStreetMap 글자가 비오톱 글자보다 앞선다. 비오톱 코드의 �
 광주시와 서울시를 같은 코드로 만든다. 도시마다 다른 값은 [도시 설정](../game-map/geodata/cities.json) 한 파일에 있고, 빌드 도구는 `LQ_CITY=<gwangju|seoul>`(없으면 광주)로, 지도는 주소의 `city=`로 도시를 고른다. [Python](../game-map/tools/geography/city.py) · [지도](../game-map/src/mapped/city.js)
 
 - **격자.** 두 도시가 같은 전국 격자(위의 원점, 960m)를 쓴다. 서울 조각 번호는 음수가 된다(N서울타워 조각 `-12_0`). 같은 자리는 어느 도시에서 만들어도 같은 번호다. 조각 번호는 `^-?\d+_-?\d+$`이다.
-- **파일 자리.** 광주는 `game-map/public/tiles`·`game-map/public/far`·`game-map/public/data` 그대로이고 서울은 `game-map/public/cities/seoul/` 아래 같은 이름의 폴더다. 구역 목록·제작 기록도 서울은 `geodata/cities/seoul/`에 둔다. 서울 조각 레이어는 저장소에 `.json.gz`로만 둔다(압축이 더 큰 작은 레이어는 `.json`). 배포가 저장소의 `game-map/public`을 올리므로 8,400만 바이트가 1,730만 바이트가 된다. 지도는 `.gz`를 먼저 받는다. [압축](../game-map/tools/geography/pack_tiles.py)
+- **파일 자리.** 광주는 `game-map/public/tiles`·`game-map/public/far`·`game-map/public/data` 그대로이고 서울은 `game-map/public/cities/seoul/` 아래 같은 이름의 폴더다. 구역 목록·제작 기록도 서울은 `geodata/cities/seoul/`에 둔다. 서울 조각 레이어는 저장소에 `.json.gz`로만 둔다(압축이 더 큰 작은 레이어는 `.json`). [원본 압축](../game-map/tools/geography/pack_tiles.py)
+- **서울 좌표 전송.** [빌드](../game-map/tools/pack-tile-coordinates.mjs)는 소수 한두 자리인 좌표 쌍을 센티미터 정수로 바꿔 앞 점과의 차이를 저장한다. 원본의 정수·음의 영·추가 소수 자릿수는 글자 그대로 둔다. 고도와 8,000바이트 미만 파일은 건너뛴다. gzip 기준 512바이트를 초과해 절약한 파일만 `.bin.gz`로 추가한다. 빌드한 목록의 레이어 배열 세 번째 값은 이진 파일 SHA-256 앞 12자리다. 앞의 원본 해시와 길이는 바꾸지 않는다.
+- **복원 검사.** [지도 로더](../game-map/src/mapped/load-tiles.js)는 세 번째 값이 있으면 [좌표를 복원](../game-map/src/mapped/coordinate-stream.js)하고 원본 길이와 SHA-256을 검사한다. 기존 목록은 JSON 경로를 그대로 읽는다. 서울의 단일 구역 모드에서 둘레 목록이 비면 주변 건물 생성을 생략한다.
+
 - **건물 번호.** `homeSigungu`가 없는 도시(서울, 25개 구가 번호를 다시 시작한다)는 모든 건물 번호 앞에 시군구 코드를 붙인다. 광주는 광주 밖 건물에만 붙인다.
 - **동네 이름.** `areaDigits`가 2인 도시(서울 행정동 427개)는 칸마다 이름 번호 두 글자를 쓰고 `areas.json`에 `"digits": 2`를 적는다. 광주는 한 글자 그대로다.
 - **빌드 입력.** 건물(`buildings.ndjson.gz`)과 상가(`shops.ndjson`)는 한 줄에 하나(NDJSON)다. 나누기 단계는 한 줄씩 읽어 조각별 파일에 256줄씩 덧붙인다. 광주의 전체 파일은 [변환 도구](../game-map/tools/geography/ndjson.py)로 같은 순서의 줄 파일로 바꾼다. 서울처럼 큰 원천은 [도시 원천 자르기](../game-map/tools/geography/collect_city.py)가 빌드 범위만 한 번 읽어 건물·상가·등고선·거리 시설 줄 파일을 만들고, 조각은 자기 범위만 읽는다. OpenStreetMap 조각 추출본은 [국가 추출본에서 자르기](../game-map/tools/geography/osm_tiles.py)로 만든다. 편집 API의 `map?bbox=`와 같은 내용(상자에 점이 든 길, 그 길의 모든 점, 그 길을 담은 관계, 지도가 쓰는 태그)이다.

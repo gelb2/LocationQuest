@@ -1,6 +1,7 @@
 // 정본: [구역](../design/RENDERING-STRATEGY-CANON.md#구역)
 import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
 import { packSeoulDistance } from './tools/pack-seoul-distance.mjs';
 import { gzipSync } from 'node:zlib';
 
@@ -27,6 +28,7 @@ const packedLayers = () => {
         // The map takes a packed copy only up to the plain size, so a small layer that packs larger stays plain.
         if (root !== cities[0] && packed.length < plain.length) unlinkSync(path);
       }
+      if (existsSync(join(seoul, 'tiles/index.json'))) packTileCoordinates(seoul);
     },
   };
 };

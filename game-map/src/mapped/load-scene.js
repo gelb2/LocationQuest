@@ -91,6 +91,8 @@ export async function loadMappedRing(base, scene, { fetcher = fetch, signal, has
     if (layer.schemaVersion !== 1 || layer.layer !== name || !Object.hasOwn(scene, name)) throw new Error('다른 종류의 둘레 레이어입니다.');
     return [name, layer.data, bytes];
   }));
+  // Seoul's standalone regions have an empty manifest. No outer scene is queued.
+  if (!layers.length) return null;
   const ring = Object.fromEntries(layers.map(([name, data]) => [name, data]));
   layerBytes.set(ring, { layers: Object.fromEntries(layers.map(([name, , bytes]) => [name, bytes])) });
   return ring;
@@ -105,7 +107,7 @@ export function sceneFromBytes({ manifest, layers }, ring) {
 /** The region and its surroundings as one scene. The region's own object stays as it was. */
 export function withRing(scene, ring) {
   const merged = { ...scene, complete: true };
-  for (const [name, layer] of Object.entries(ring)) {
+  for (const [name, layer] of Object.entries(ring ?? {})) {
     merged[name] = { ...scene[name] };
     for (const [type, items] of Object.entries(layer)) merged[name][type] = [...scene[name][type] ?? [], ...items];
   }
