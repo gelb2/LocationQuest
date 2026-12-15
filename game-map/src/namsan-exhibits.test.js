@@ -223,3 +223,27 @@ test('회현체육센터 가동과 나동은 동별 높이를 유지하고 북�
   assert.ok(front(5, 16) < 15.3);
   assert.ok(front(5, 28) < 13);
 });
+
+test('해오름극장의 기둥 사이에서 유리벽과 일곱 쌍의 문이 보인다', () => {
+  const { plans, ground } = read('-11_0');
+  const plan = plans.find(p => p.name === '국립극장');
+  const spec = namsanBuildings.국립극장, parts = new Parts();
+  spec.draw(parts, plan.shells, ground);
+  const geometry = parts.build(), material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geometry, material);
+  const [u, v] = spec.axis, { point: [x, z], baseY } = plan.shells[0];
+  function hit(a, h, depth) {
+    const eye = new THREE.Vector3(x + 90 * u + a * v, baseY + h, z + 90 * v - a * u);
+    const ray = new THREE.Raycaster(eye, new THREE.Vector3(-u, 0, -v));
+    const [face] = ray.intersectObject(mesh);
+    assert.ok(Math.abs(90 - face.distance - depth) < .01, [a, h, 90 - face.distance]);
+    return geometry.attributes.finish.getZ(face.face.a);
+  }
+  for (let i = -3; i <= 3; i++) {
+    const centre = -1 + i * 5.2;
+    for (const side of [-1, 1]) assert.ok(hit(centre + side * .97, 6.4, 56.84) > .5);
+    for (let j = 1; j < 5; j++) assert.ok(hit(centre + .35, 6.4 + j * 4.44, 56.2) > 0);
+  }
+  geometry.dispose();
+  material.dispose();
+});

@@ -228,16 +228,21 @@ function block(p, x, z, w, d, bottom, top, color, finish = cement) {
   mass(p, [[x-w/2,z-d/2], [x+w/2,z-d/2], [x+w/2,z+d/2], [x-w/2,z+d/2]], bottom, top, color, finish);
 }
 
-function glazing(p, x, z, w, bottom, top, cols, rows, trim = silver) {
+function glazing(p, x, z, w, bottom, top, cols, rows, trim = silver, theatreGlass = false) {
   const h = top - bottom;
   for (const j of range(rows)) {
     const y = bottom + j * h / rows;
     for (const i of range(cols)) {
       const a = x - w / 2 + w * i / cols;
       p.skin([y, y + h / rows].map(v => [[a, v, z], [a + w / cols, v, z]]),
-        ['#365467', '#486775', '#46616c', '#587887'][(j + i * 3) % 4], { ...glass, glow: (i + 2 * j) % 7 === 2 ? .24 : -(j ? .21 + (i % 4) * .12 : .66) });
+        theatreGlass ? ['#245567', '#296276', '#32718a', '#39798c', '#438699'][j]
+          : ['#365467', '#486775', '#46616c', '#587887'][(j + i * 3) % 4],
+        theatreGlass ? { ...glass, glow: j ? .34 : -.09 } : { ...glass, glow: (i + 2 * j) % 7 === 2 ? .24 : -(j ? .21 + (i % 4) * .12 : .66) });
     }
-    p.box([w, .12, .17], [x, y, z + .05], trim, metal);
+    if (theatreGlass && j) {
+      p.box([w, .38, .28], [x, y, z + .08], '#28434a', metal);
+      p.box([w, .1, .34], [x, y + .18, z + .09], '#a18b67', metal);
+    } else p.box([w, .12, .17], [x, y, z + .05], trim, metal);
     p.box([w, .07, .14], [x, y + h / rows * .77, z + .05], trim, metal);
   }
   for (const i of range(cols + 1)) p.box([.1, h, .2], [x - w / 2 + w * i / cols, bottom + h / 2, z + .08], trim, metal);
@@ -269,10 +274,10 @@ function haeoreum(p, [ring], low) {
   }
   block(p, -1, 12, 62, 88, 4.8, 27, '#686660');
   block(p, -1, -7, 38, 34, 27, 35, ash);
-  glazing(p, -1, 56.2, 62, 4.8, 27, 26, 5, bronze);
+  glazing(p, -1, 56.2, 62, 4.8, 27, 26, 5, bronze, true);
   for (const side of [-1, 1]) {
     const wing = new Parts();
-    glazing(wing, 0, 0, 84, 4.8, 27, 36, 5, bronze);
+    glazing(wing, 0, 0, 84, 4.8, 27, 36, 5, bronze, true);
     join(p, wing, side * Math.PI / 2, side * 31.2 - 1, 0, 14);
   }
   const post = turnedProfile([[.92, 0], [.92, .45], [.73, .72], [.62, 20.6], [.86, 21.6], [1.45, 22.3]], 12);
@@ -290,7 +295,17 @@ function haeoreum(p, [ring], low) {
     const x = -1 + (i - 6) * 5.2;
     p.box([3.8, .13, .68], [x, 26.94, 62], '#ffe4b6', { ...metal, glow: -1.3 });
   }
+  // Recessed doors under the shared canopy, aligned between the stone columns.
   p.box([44, .42, 6], [-1, 9, 59.5], bronze, metal);
+  for (const bay of range(7)) {
+    const x = -1 + (bay - 3) * 5.2;
+    p.box([4.12, 3.4, .34], [x, 6.5, 56.54], '#203237', metal);
+    for (const side of [-1, 1]) {
+      p.box([1.8, 2.95, .1], [x + side * .97, 6.34, 56.79], '#417474', { ...glass, glow: .54 });
+      p.box([.08, 1, .14], [x + side * .24, 6.2, 56.9], limestone, metal);
+    }
+    p.box([3.6, .15, .45], [x, 8.73, 60.5], '#fbe4bc', { ...metal, glow: -.85 });
+  }
   steps(p, -1, 69, 47, 4.8, 24, .2, .48);
   for (const side of [-1, 1]) p.box([1, .9, 13], [-1 + side * 24, 2.8, 74.6], limestone, { ...stone, turn: [.395, 0, 0] });
 }
