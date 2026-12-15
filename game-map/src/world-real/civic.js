@@ -90,10 +90,13 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [],
       return { item, index, wall: built(px, pz)?.id === item.id ? wallFrame(end, start) : wall };
     }))
       .filter(({ wall }) => wall.length > minWidth)
-      .map(found => {
+      .flatMap(found => {
         // A front takes the piece of a long wall next to the spot.
         const { wall, item } = found, width = Math.min(wall.length - .3, yard ? 26 : theatre ? 10 : small ? 11 : 17), middle = Math.max(width / 2, Math.min(wall.length - width / 2, wall.project(x, z)[0]));
         const before = out => { const [px, , pz] = wall.at(middle, 0, out); return [px, pz]; }, [px, pz] = before(0), steps = yard ? [4, 8, 12, 16, 20, 24] : [2, 4, 6, 8, 10, 12, 14, 16];
+        // Distant walls cannot be selected. Reject them before tracing all the sight lines.
+        const distance = Math.hypot(px - x, pz - z);
+        if (dense && distance > 80) return [];
         const blocked = steps.filter(out => built(...before(out))).length, open = steps.some(out => street(...before(out)));
         const own = item.name === name ? 30 : item === host.item && host.away < 4 ? 12 : 0;
         if (dense) {
@@ -108,7 +111,6 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [],
             })) blockedRays++;
           }
           const [fx, fz] = before(1), facing = model ? (fx - px) * model.axis[0] + (fz - pz) * model.axis[1] : 0;
-          const distance = Math.hypot(px - x, pz - z);
           const [ex, ez] = before(16);
           const outside = Math.max(Math.abs(px), Math.abs(pz), Math.abs(ex), Math.abs(ez)) > data.manifest.bounds[2];
           // A facing doorway on the opposite wall projects into the same alley.
@@ -118,19 +120,19 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [],
             return b > 0 && b < 15 && Math.abs(a - middle + sign.x) < other.width / 2 + 2;
           });
           // The eye stands eight metres beyond the sign, with a metre of clearance.
-          const cramped = theatre && distance <= 80 && [-1.5, 0, 1.5].some(side => [1, 3, 5, 7, 9, 10.5, 12].some(out => {
+          const cramped = theatre && [-1.5, 0, 1.5].some(side => [1, 3, 5, 7, 9, 10.5, 12].some(out => {
             const [ax, , az] = wall.at(middle - sign.x + side, 0, out);
             return built(ax, az);
           }));
           const cost = (cramped ? 140 : 0) + (crowded ? 45 : 0) + blockedRays * 18 + blocked * 5 + (outside ? 90 : 0) - own - facing * 12 - (open ? 6 : 0) - Math.min(width, 12);
           return { ...found, width, middle, distance, away: distance + cost };
         }
-        return { ...found, width, middle, away: Math.hypot(px - x, pz - z) + blocked * 5 + (yard ? (open ? 40 : 0) - 16 : open ? 0 : 12) - own };
+        return { ...found, width, middle, away: distance + blocked * 5 + (yard ? (open ? 40 : 0) - 16 : open ? 0 : 12) - own };
       });
     // Two places on one wall would print their names over each other: a wall stretch already taken goes to the next place's second choice.
     const free = ({ item, index, wall, width, middle }) => !taken.some(other =>
       (dense ? other.item.id === item.id && other.index === index : other.item === item && other.wall.length === wall.length) && Math.abs(other.middle - middle) < (other.width + width) / 2 + 1);
-    const best = walls.filter(row => (!dense || row.distance <= 80) && free(row)).sort((a, b) => a.away - b.away)[0];
+    const best = walls.filter(free).sort((a, b) => a.away - b.away)[0];
     if (best) taken.push(best);
     if (!best || !dense && best.away > 24) return [];
     const { wall, item, width, middle } = best, [px, , pz] = wall.at(middle, 0), [ox, , oz] = wall.at(middle, 0, 1);

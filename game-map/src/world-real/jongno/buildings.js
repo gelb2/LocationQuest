@@ -91,7 +91,7 @@ export function buildingPlans(local, ground, records, holds) {
 
 /** All named buildings of a tile in one geometry and one draw, with the shared parts material. */
 export function assembleJongnoBuildings(group, plans, ground, material) {
-  const parts = new Parts();
+  const parts = Parts.streamed();
   for (const plan of plans) {
     const spec = buildings[plan.name];
     spec.draw(parts, { rings: plan.rings, floor: plan.floor, top: plan.floor + spec.height, ground, spec });

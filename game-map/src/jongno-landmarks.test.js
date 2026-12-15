@@ -116,3 +116,28 @@ test('서울도서관 미션은 시청 모형의 옛 청사 시계탑 앞에서 
   assert.ok(subject.shown.some(([, , y]) => y === 30));
   assert.ok(Math.hypot(subject.point[0] - point[0], subject.point[1] - point[1]) < 20);
 });
+
+test('종로 건물의 정점·마감·삼각형은 한 조각씩 모아 그려도 일반 부품과 일치한다', () => {
+  const batch = plans.filter(({ plan, data }) => data.manifest.id === '-13_-2' && buildings[plan.name]);
+  assert.ok(batch.length > 1);
+  const original = new Parts(), group = new THREE.Group();
+  for (const { plan, ground } of batch) {
+    const spec = buildings[plan.name];
+    spec.draw(original, { rings: plan.rings, floor: plan.floor, top: plan.floor + spec.height, ground, spec });
+  }
+  const reference = original.build(), { data, ground } = batch[0];
+  assembleSeoulBuildings(group, batch.map(({ plan }) => plan), data.manifest, ground, new THREE.MeshBasicMaterial());
+  assert.equal(group.children.length, 1);
+  const result = group.children[0].geometry;
+  assert.ok(result.attributes.position.count > 65535);
+  for (const name of ['position', 'normal', 'color', 'finish']) {
+    assert.ok(result.attributes[name].array.length === reference.attributes[name].array.length);
+    assert.ok(result.attributes[name].array.every((v, i) => Object.is(v, reference.attributes[name].array[i])), name);
+  }
+  assert.equal(result.index.array.constructor, reference.index.array.constructor);
+  assert.equal(result.index.count, reference.index.count);
+  assert.ok(result.index.array.every((v, i) => v === reference.index.array[i]));
+  group.children[0].material.dispose();
+  result.dispose();
+  reference.dispose();
+});
