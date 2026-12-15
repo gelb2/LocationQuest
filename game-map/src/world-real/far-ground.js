@@ -14,25 +14,28 @@ export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom 
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
-export async function loadFarGround(base, origin, { aim, overhead, signal, anisotropy = 4, detail, fetcher = fetch } = {}) {
+export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, signal, anisotropy = 4, detail, fetcher = fetch } = {}) {
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
   const { size, pitch } = meta.heights;
   if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
   const local = aim && meta.districts && (meta.districts.groups.find(group => insideGroup(group, origin, aim, 300))
     ?? districtAt(meta.districts.grid, origin, aim));
-  const group = local || meta.boxes, crop = overhead && local?.crop;
+  const opening = overhead && local?.overview && overviewRadius <= local.overview.radius - 120 ? local.overview : undefined;
+  const group = opening || local || meta.boxes, crop = overhead && group.crop;
+  const side = opening?.terrain.side ?? size;
   const path = base + 'far/';
   const read = (file, length) => (local ? fetchLayer : fetchChecked)(path + file, fetcher, signal, length);
   const [bytes, image, boxBytes] = await Promise.all([
-    read(local ? meta.districts.heights : meta.heights.file, size * size * 2),
+    read(opening?.terrain.file ?? (local ? meta.districts.heights : meta.heights.file), side * side * 2),
     fetchChecked(path + (crop ? crop.file : meta.picture.file), fetcher, signal, 8_000_000),
     group.cells ? readDistrict(group, read) : read(group.file, group.count * 9),
   ]);
-  if (bytes.byteLength !== size * size * 2 || boxBytes.byteLength !== group.count * 9) throw new Error('먼 땅 자료의 크기가 다릅니다.');
+  if (bytes.byteLength !== side * side * 2 || boxBytes.byteLength !== group.count * 9) throw new Error('먼 땅 자료의 크기가 다릅니다.');
   const raw = local ? restoreHeights(bytes) : new Uint16Array(bytes.slice().buffer);
   const heights = Float32Array.from(raw, value => value / 10);
   const picture = await createImageBitmap(new Blob([image], { type: 'image/webp' }));
-  const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local), origin, { anisotropy, detail, crop });
+  const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local), origin, { anisotropy, detail, crop, terrain: opening?.terrain });
+  ground.opening = opening;
   ground.local = local;
   ground.cropped = !!crop;
   return ground;
@@ -118,8 +121,8 @@ const heightAt = `
     return mix(mix(farHeight(node), farHeight(node + ivec2(1, 0)), part.x), mix(farHeight(node + ivec2(0, 1)), farHeight(node + ivec2(1, 1)), part.x), part.y);
   }`;
 
-export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, crop } = {}) {
-  const { size, pitch } = meta.heights;
+export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, crop, terrain } = {}) {
+  const { pitch } = meta.heights, size = terrain?.side ?? meta.heights.size;
   const field = new THREE.DataTexture(heights, size, size, THREE.RedFormat, THREE.FloatType);
   field.needsUpdate = true;
   // The page keeps no copy of the heights and the picture once the GPU has them.
@@ -128,6 +131,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   Object.assign(map, { colorSpace: THREE.SRGBColorSpace, flipY: false, anisotropy, needsUpdate: true });
   // Scene x and z of the first height and of the picture's north-west corner.
   const first = new THREE.Vector2(meta.west - east0 + pitch / 2, north0 - meta.north + pitch / 2);
+  if (terrain) first.add(new THREE.Vector2(terrain.col * pitch, terrain.row * pitch));
   const corner = new THREE.Vector2(meta.west - east0, north0 - meta.north);
   const pixel = meta.span / meta.picture.size;
   const imageCorner = crop ? corner.clone().add(new THREE.Vector2(crop.left * pixel, crop.top * pixel)) : corner;
@@ -364,4 +368,14 @@ export function ringGeometry() {
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(position.length / 3 * 2).fill(0), 2));
   geometry.setIndex(index);
   return geometry;
+}
+
+// Enclose both ends of every parallel ray between the lowest ground and the
+// highest possible local roof. Include a half-diagonal for buildings at the edge.
+export function namsanViewRadius(camera, target) {
+  if (!camera.isOrthographicCamera || !(camera.position.y > target.y)) return Infinity;
+  const slope = Math.hypot(camera.position.x - target.x, camera.position.z - target.z) / (camera.position.y - target.y);
+  const tall = Math.max(Math.abs(target.y + 8), Math.abs(420 - target.y));
+  const along = camera.top / camera.zoom * Math.hypot(1, slope) + tall * slope;
+  return Math.hypot(target.x, target.z) + Math.hypot(camera.right / camera.zoom, along) + 180;
 }

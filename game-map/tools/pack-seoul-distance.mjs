@@ -82,7 +82,29 @@ export async function packSeoulDistance(root) {
     const crop = { left, top, width, file: write('district', image, 'webp') };
     groups.push({ center, radius, count: data.length / 9, file: write('nearby', data), crop });
   }
-  const heights = write('delta', heightPlanes(readFileSync(join(folder, meta.heights.file))));
+  const source = readFileSync(join(folder, meta.heights.file));
+  groups[0].overview = await namsanOverview(meta, regions.namsan, boxes, source, picture, write);
+  const heights = write('delta', heightPlanes(source));
   meta.districts = { groups, heights, grid: boxGrid(boxes, meta, write) };
   writeFileSync(manifest, JSON.stringify(meta));
+}
+
+// Preserve the exact terrain nodes and texture pixels under the Namsan opening camera.
+// The extra perimeter covers normals at adjacent nodes, box footprints and motion.
+export async function namsanOverview(meta, center, boxes, heights, picture, write) {
+  const { pitch, size } = meta.heights, side = 64, radius = 1900;
+  const col = Math.round((center[0] - meta.west) / pitch) - side / 2;
+  const row = Math.round((meta.north - center[1]) / pitch) - side / 2;
+  if (Math.min(col, row) < 0 || Math.max(col, row) + side > size) throw new Error('남산 전경이 고도 격자를 벗어났습니다.');
+  const nodes = Buffer.alloc(side * side * 2);
+  for (let y = 0; y < side; y++) {
+    const offset = ((row + y) * size + col) * 2;
+    heights.copy(nodes, y * side * 2, offset, offset + side * 2);
+  }
+  const scale = meta.picture.size / size, left = col * scale, top = row * scale, width = side * scale;
+  const image = await picture.clone().extract({ left, top, width, height: width }).webp({ lossless: true }).toBuffer();
+  const local = nearby(boxes, meta, center, radius);
+  return { center, radius, count: local.length / 9, file: write('namsan-boxes', local),
+    terrain: { col, row, side, file: write('namsan-grid', heightPlanes(nodes)) },
+    crop: { left, top, width, file: write('namsan-view', image, 'webp') } };
 }

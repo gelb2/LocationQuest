@@ -33,7 +33,7 @@ import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
-import { insideGroup, loadFarGround } from './far-ground.js';
+import { insideGroup, loadFarGround, namsanViewRadius } from './far-ground.js';
 import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
@@ -186,12 +186,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   let far, closed = false;
   lifetime.defer(() => { closed = true; far?.dispose(); });
   let expanding = false, startsClose = false;
-  function fetchFar(aim, overhead = false) {
+  function fetchFar(aim, overhead = false, overviewRadius) {
     if (!far) far = null;
     expanding = true;
     // A city whose far ground is not built yet shows its tiles and the air past them.
     if (city && !city.far?.spanM) return;
-    loadFarGround(base, index.regions[region], { aim, overhead, signal, anisotropy, detail: mats.detail }).then(ground => {
+    loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, signal, anisotropy, detail: mats.detail }).then(ground => {
       if (closed) return ground.dispose();
       if (far) {
         scene.remove(far.mesh);
@@ -1053,10 +1053,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         film.reach(end);
         // On the ground the ridges past the end stand above the haze as they do in a photograph.
         if (far === undefined) {
-          fetchFar(centralSeoul ? target.clone() : undefined, above && !startsClose);
+          const opening = centralSeoul && region === 'namsan' && above && !startsClose;
+          fetchFar(centralSeoul ? target.clone() : undefined, above && !startsClose,
+            opening ? namsanViewRadius(camera, target) : undefined);
         } else if (far?.local && !expanding) {
           if (!insideGroup(far.local, index.regions[region], target, 300)) fetchFar();
           else if (far.cropped && !above) fetchFar(target.clone());
+          else if (far.opening && namsanViewRadius(camera, target) > far.opening.radius - 120) fetchFar(target.clone(), true);
         }
         far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20 });
         film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
