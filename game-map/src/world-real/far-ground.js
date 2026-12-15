@@ -14,28 +14,40 @@ export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom 
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
-export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, signal, anisotropy = 4, detail, fetcher = fetch } = {}) {
+export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, towerCamera, signal, anisotropy = 4, detail, fetcher = fetch } = {}) {
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
   const { size, pitch } = meta.heights;
   if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
   const local = aim && meta.districts && (meta.districts.groups.find(group => insideGroup(group, origin, aim, 300))
     ?? districtAt(meta.districts.grid, origin, aim));
   const opening = overhead && local?.overview && overviewRadius <= local.overview.radius - 120 ? local.overview : undefined;
-  const group = opening || local || meta.boxes, crop = overhead && group.crop;
+  const tower = towerCamera && towerWindow(towerCamera, aim, origin, local?.tower?.center) ? local.tower : undefined;
+  const group = tower || opening || local || meta.boxes, crop = overhead && group.crop;
   const side = opening?.terrain.side ?? size;
+  const length = 2 * (tower?.samples ?? side * side);
   const path = base + 'far/';
   const read = (file, length) => (local ? fetchLayer : fetchChecked)(path + file, fetcher, signal, length);
   const [bytes, image, boxBytes] = await Promise.all([
-    read(opening?.terrain.file ?? (local ? meta.districts.heights : meta.heights.file), side * side * 2),
-    fetchChecked(path + (crop ? crop.file : meta.picture.file), fetcher, signal, 8_000_000),
+    read(tower?.heights ?? opening?.terrain.file ?? (local ? meta.districts.heights : meta.heights.file), length),
+    fetchChecked(path + (tower?.picture ?? (crop ? crop.file : meta.picture.file)), fetcher, signal, 8_000_000),
     group.cells ? readDistrict(group, read) : read(group.file, group.count * 9),
   ]);
-  if (bytes.byteLength !== side * side * 2 || boxBytes.byteLength !== group.count * 9) throw new Error('먼 땅 자료의 크기가 다릅니다.');
-  const raw = local ? restoreHeights(bytes) : new Uint16Array(bytes.slice().buffer);
+  if (bytes.byteLength !== length || boxBytes.byteLength !== group.count * 9) throw new Error('먼 땅 자료의 크기가 다릅니다.');
+  const values = local ? restoreHeights(bytes) : new Uint16Array(bytes.slice().buffer);
+  const raw = tower ? new Uint16Array(side * side) : values;
+  if (tower) {
+    const ring = ringGeometry();
+    const { mask } = towerNodes(meta, tower.center, ring);
+    ring.dispose();
+    let i = 0;
+    mask.forEach((keep, j) => { if (keep) raw[j] = values[i++]; });
+    if (i !== tower.samples) throw new Error('남산 능선의 고도 개수가 다릅니다.');
+  }
   const heights = Float32Array.from(raw, value => value / 10);
   const picture = await createImageBitmap(new Blob([image], { type: 'image/webp' }));
   const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local), origin, { anisotropy, detail, crop, terrain: opening?.terrain });
   ground.opening = opening;
+  ground.tower = tower;
   ground.local = local;
   ground.cropped = !!crop;
   return ground;
@@ -378,4 +390,43 @@ export function namsanViewRadius(camera, target) {
   const tall = Math.max(Math.abs(target.y + 8), Math.abs(420 - target.y));
   const along = camera.top / camera.zoom * Math.hypot(1, slope) + tall * slope;
   return Math.hypot(target.x, target.z) + Math.hypot(camera.right / camera.zoom, along) + 180;
+}
+
+// The ridge follows the nearest height node. Only use this data while it
+// stays on the very same node and the view remains within the tower descent.
+export function towerWindow(camera, target, origin, center) {
+  if (!camera.isPerspectiveCamera || !center || Math.hypot(origin[0] + target.x - center[0], origin[1] - target.z - center[1]) > .1) return false;
+  const dx = camera.position.x - target.x, dz = camera.position.z - target.z;
+  const yaw = Math.atan2(dx, dz);
+  return yaw >= -.51 && yaw <= .70 && camera.position.y >= towerMinEye(yaw) &&
+    Math.hypot(dx, dz) <= 1550 && target.y >= 370 && target.y <= 380 &&
+    Math.tan(camera.fov * Math.PI / 360) * camera.aspect / camera.zoom <= .37;
+}
+
+export function towerMinEye(yaw) {
+  return 400 + Math.max(0, yaw + .43) * 900;
+}
+
+// Bilinear samples at the vertex and one pitch to either side for the normal.
+// Keep the whole central square for the temporary ground mesh and its boxes.
+export function towerNodes(meta, center, geometry) {
+  const { pitch, size } = meta.heights;
+  const col = Math.round((center[0] - meta.west) / pitch - .5);
+  const row = Math.round((meta.north - center[1]) / pitch - .5);
+  const mask = new Uint8Array(size * size);
+  const clamp = i => Math.max(0, Math.min(size - 1, i));
+  const keep = (x, z) => { mask[clamp(x) + size * clamp(z)] = 1; };
+  const reach = Math.ceil(1600 / pitch) + 4;
+  for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) keep(col + i, row + j);
+  const vertices = geometry.attributes.position.array;
+  for (let i = 0; i < vertices.length; i += 3) {
+    const u = col + vertices[i] / pitch, v = row + vertices[i + 2] / pitch;
+    // A vertex on a cell boundary can round either way in the GPU.
+    const x = Math.floor(u - .001), z = Math.floor(v - .001);
+    const right = Math.floor(u + .001) + 1, bottom = Math.floor(v + .001) + 1;
+    for (let a = x - 1; a <= right + 1; a++) for (let b = z - 1; b <= bottom + 1; b++) {
+      if ((a >= x && a <= right) || (b >= z && b <= bottom)) keep(a, b);
+    }
+  }
+  return { col, row, mask };
 }

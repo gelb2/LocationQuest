@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
-import { namsanOverview } from '../tools/pack-seoul-distance.mjs';
-import { namsanViewRadius, readBoxes, restoreHeights } from './world-real/far-ground.js';
+import { namsanOverview, towerDistance } from '../tools/pack-seoul-distance.mjs';
+import { namsanViewRadius, readBoxes, restoreHeights, ringGeometry, towerNodes, towerWindow } from './world-real/far-ground.js';
 
 const root = new URL('../public/cities/seoul/far/', import.meta.url);
 const read = name => readFileSync(new URL(name, root));
@@ -51,4 +51,48 @@ test('남산 직교 화면을 축소하거나 이동하거나 원근 화면으�
   camera.position.z += 500;
   assert.ok(namsanViewRadius(camera, target) > 1900);
   assert.equal(namsanViewRadius(new PerspectiveCamera(), target), Infinity);
+});
+
+test('타워에서 내려다보는 지면과 반경 20km 능선의 고도 및 법선 표본을 보존한다', async () => {
+  const boxes = read(meta.boxes.file), heights = read(meta.heights.file), image = sharp(read(meta.picture.file));
+  const tower = await towerDistance(meta, boxes, heights, image, (_, bytes) => bytes);
+  const geometry = ringGeometry(), { col, row, mask } = towerNodes(meta, tower.center, geometry);
+  const restored = restoreHeights(tower.heights), { pitch, size } = meta.heights;
+  let count = 0;
+  for (let i = 0; i < mask.length; i++) if (mask[i]) assert.equal(restored[count++], heights.readUInt16LE(i * 2));
+  assert.equal(count, tower.samples);
+  const clamp = i => Math.max(0, Math.min(size - 1, i));
+  const vertices = geometry.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const x = Math.floor(col + vertices.getX(i) / pitch), z = Math.floor(row + vertices.getZ(i) / pitch);
+    for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (const dx of [0, 1]) for (const dz of [0, 1]) assert.equal(mask[clamp(x + a + dx) + size * clamp(z + b + dz)], 1);
+    }
+  }
+  geometry.dispose();
+  const original = await image.raw().toBuffer(), selected = await sharp(tower.picture).raw().toBuffer();
+  assert.equal(selected.length, original.length);
+  const side = meta.picture.size, step = meta.span / side;
+  for (let z = 0; z < side; z++) for (let x = 0; x < side; x++) {
+    const offset = (z * side + x) * 3;
+    const dx = meta.west + (x + .5) * step - tower.center[0], dz = meta.north - (z + .5) * step - tower.center[1];
+    if (dx * dx + dz * dz <= 1600 ** 2) {
+      for (let k = 0; k < 3; k++) assert.equal(selected[offset + k], original[offset + k]);
+    }
+  }
+});
+
+test('타워 촬영 구도에서 벗어나거나 넓은 화면으로 바뀌면 전체 자료를 쓴다', () => {
+  const site = [198958.1, 550191.7], target = new Vector3(site[0] - center[0], 375.68, center[1] - site[1]);
+  const camera = new PerspectiveCamera(57, 390 / 574, .8, 9500);
+  camera.position.set(838.31, 2346.29, 1083.11);
+  assert.ok(towerWindow(camera, target, center, site));
+  camera.position.set(-214.66, 404.68, 328.24);
+  assert.ok(towerWindow(camera, target, center, site));
+  assert.ok(!towerWindow(camera, target.clone().setX(0), center, site));
+  camera.aspect = 1.5;
+  assert.ok(!towerWindow(camera, target, center, site));
+  camera.aspect = .66;
+  camera.position.set(330, 416, 162);
+  assert.ok(!towerWindow(camera, target, center, site));
 });

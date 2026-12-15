@@ -33,7 +33,7 @@ import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
-import { insideGroup, loadFarGround, namsanViewRadius } from './far-ground.js';
+import { insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
 import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
@@ -137,6 +137,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   const fines = Array.from({ length: fineSlots }, () => ({ textures: slotTextures(fineMask, finePlan, anisotropy), tile: null }));
   lifetime.defer(closePlanWorker);
+  const namsanPlan = centralSeoul && region === 'namsan';
   // What every tile uses stays when a tile goes.
   const sharedMaterials = new Set(), sharedTextures = new Set([kit.target.texture, ...Object.values(kit.pictures)]);
   const own = material => {
@@ -186,12 +187,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   let far, closed = false;
   lifetime.defer(() => { closed = true; far?.dispose(); });
   let expanding = false, startsClose = false;
-  function fetchFar(aim, overhead = false, overviewRadius) {
+  function fetchFar(aim, overhead = false, overviewRadius, towerCamera) {
     if (!far) far = null;
     expanding = true;
     // A city whose far ground is not built yet shows its tiles and the air past them.
     if (city && !city.far?.spanM) return;
-    loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, signal, anisotropy, detail: mats.detail }).then(ground => {
+    loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail }).then(ground => {
       if (closed) return ground.dispose();
       if (far) {
         scene.remove(far.mesh);
@@ -393,7 +394,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       useRelief(slot.near, relief);
       tile.lifetime.push(() => dropRelief(slot.near, relief));
     };
-    const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced)
+    const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced, namsanPlan)
       .then(found => {
         woods = found.woods;
         shapes = found.shapes;
@@ -698,7 +699,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const landmarksHere = landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live }));
     // Re-inflate the original layers and check their digests again for the fine plan.
     refining = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers })
-      .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere))
+      .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere, undefined, namsanPlan))
       .then(drawn => {
         if (!drawn) return;
         if (fine.tile !== tile || tile.state === 'gone') return planPictures(fine.textures).forEach(letGo);
@@ -1055,9 +1056,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (far === undefined) {
           const opening = centralSeoul && region === 'namsan' && above && !startsClose;
           fetchFar(centralSeoul ? target.clone() : undefined, above && !startsClose,
-            opening ? namsanViewRadius(camera, target) : undefined);
+            opening ? namsanViewRadius(camera, target) : undefined,
+            centralSeoul && region === 'namsan' && startsClose ? camera : undefined);
         } else if (far?.local && !expanding) {
           if (!insideGroup(far.local, index.regions[region], target, 300)) fetchFar();
+          else if (far.tower && !towerWindow(camera, target, index.regions[region], far.tower.center)) fetchFar(target.clone(), above);
           else if (far.cropped && !above) fetchFar(target.clone());
           else if (far.opening && namsanViewRadius(camera, target) > far.opening.radius - 120) fetchFar(target.clone(), true);
         }
