@@ -35,8 +35,29 @@ export function tiledRoof({ ring, holes, roof }) {
   });
 }
 
+import outlines from './namsan-outlines.json' with { type: 'json' };
+
+// First value is the new vertex count, or zero for sparse [index, dx, dz] edits.
+// The tile owns the building. Adjacent tiles may also carry a copy for occlusion.
+function restoreOutline(item, [x,z]) {
+  if (!item.ring || item.source !== 'gis_buildings' || !item.sourceId) return;
+  const values = outlines[item.sourceId.split('/')[1]];
+  if (!values) return;
+  const count = values[0];
+  const points = count ? [] : item.ring.slice(0, -1);
+  for (let i = 1; i < values.length;) {
+    const index = count ? points.length : values[i++];
+    points[index] = [+(x + values[i++] / 1000).toFixed(3), +(z + values[i++] / 1000).toFixed(3)];
+  }
+  points.push(points[0]);
+  item.ring = points;
+  item.vworldOutline = true;
+}
+
 export function prepareNamsanBuildings(data) {
   if (!data.manifest.namsanTower) return;
+  for (const b of data.structures.buildings) restoreOutline(b, data.manifest.namsanTower);
+  for (const b of data.edge?.buildings ?? []) restoreOutline(b, data.manifest.namsanTower);
   applyNamsanHeights(data.structures.buildings);
   if (data.edge?.buildings) applyNamsanHeights(data.edge.buildings);
   markNamsanRoofs(data);

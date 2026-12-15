@@ -34,6 +34,8 @@ def describe(key, raw, source_ring, register, accepted, tile, model, proof, outl
         if tile.get('built'):
             game['heightProbe'] = tile['built']
             game['original'] = tile['original']
+    if tile.get('wallEdges'):
+        game['standardWallEdges'] = tile['wallEdges']
     ring = sample.get('ring', [])
     equal = None
     if ring and source_ring:

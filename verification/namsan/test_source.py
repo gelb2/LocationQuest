@@ -55,6 +55,29 @@ class SourceTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check({key:{**sample, **bad}}, shapes, expected)
 
+    def test_replay_outline(self):
+        from unittest.mock import patch as mock
+        import outlines, json
+        from source_guard import outline
+        key = '11140000000010'
+        raw = [[198958.1,550191.7],[198958.1,550192.7],[198959.1,550192.7],
+               [198959.1,550191.7],[198958.1,550191.7]]
+        tile = raw[:2]+raw[3:]
+        shapes = {key[:13]: [(raw, {})]}
+        sample = {key:dict(ring=raw, tileRing=tile)}
+        values = {key:[4,0,0,0,-1000,1000,-1000,1000,0]}
+        with mock('outlines.Path.read_text',return_value=json.dumps(values)):
+            outlines.verify(sample, shapes, {}, outline)
+            with self.assertRaises(ValueError):
+                outlines.verify(sample, shapes, {key:dict(ring=tile)}, outline)
+            with self.assertRaises(ValueError):
+                outlines.verify({key:dict(ring=tile,tileRing=tile)}, shapes, {}, outline)
+        with mock('outlines.Path.read_text',return_value='{}'), self.assertRaises(ValueError):
+            outlines.verify(sample, shapes, {}, outline)
+        moved = list(raw)
+        moved[2] = [198959.11,550192.7]
+        self.assertEqual(outlines.patch(raw,moved), [0,2,1000,-1000])
+
     def test_structural_mismatch(self):
         photo = dict(feature='개구부',count=2)
         for mesh in (None, dict(feature='개구부',count=1), dict(feature='창문',count=2)):

@@ -38,6 +38,11 @@ test('같은 필지의 24층 본관과 33㎡ 도형에 서로 다른 높이를 �
   assert.equal(small.heightM, 111.9);
   activate(tile);
   assert.deepEqual([small.heightM, small.floors, small.heightQuality], [3.8, 1, 'display_estimate']);
+  assert.deepEqual(original.ring[7], [123.81, 429.25]);
+  original.ring[7] = [123.82, 429.25];
+  original.vworldOutline = true;
+  assert.deepEqual(main, original);
+  activate(tile);
   assert.deepEqual(main, original);
   assert.equal(main.heightM, 111.9);
 });

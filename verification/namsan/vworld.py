@@ -1,20 +1,21 @@
 """Reconstruct Namsan height corrections from original tiles and raw AL_D010 attributes."""
 from hashlib import sha256
 import json
+import outlines
 from pathlib import Path
 
 DATA = 'game-map/src/world-real/namsan-vworld.json'
-FILES = {DATA, *('game-map/src/world-real/' + name + '.js' for name in
-                 ('buildings', 'namsan-hanok', 'namsan-heights'))}
+FILES = {DATA, 'game-map/src/namsan-heights.test.js', outlines.DATA, *('game-map/src/world-real/' + name + '.js' for name in
+                 ('geometry', 'buildings', 'namsan-hanok', 'namsan-heights'))}
 
 
 def checked_files(git, tree):
     pins = json.loads(Path(__file__).with_name('height-inputs.json').read_text())
     if set(pins) != FILES:
-        raise ValueError('높이 교정 파일 목록 불일치')
+        raise ValueError('높이·외곽선 교정 파일 목록 불일치')
     for path, digest in pins.items():
         if not git('ls-tree', tree, '--', path).startswith(b'100644 blob '):
-            raise ValueError('높이 교정 파일 누락 ' + path)
+            raise ValueError('높이·외곽선 교정 파일 누락 ' + path)
         if sha256(git('show', tree + ':' + path)).hexdigest() != digest:
             raise ValueError('검토 후 변경 ' + path)
     return FILES

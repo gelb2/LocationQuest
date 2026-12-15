@@ -36,3 +36,30 @@ export function heightSample(item, data, ground) {
     roof.dispose();
   }
 }
+
+// Check actual wall triangles in the standard building builder, independent of LOD replacements.
+export function wallSample(item) {
+  if (!item.vworldOutline || item.roof === 'hanok') return;
+  const group = new Group(), roof = new MeshBasicMaterial(), wall = new MeshBasicMaterial();
+  try {
+    assembleBuildings(group, [item], {roof, roofTile:roof, facades:districtPalette.map(() => wall)});
+    const mesh = group.children.find(m => m.material === wall);
+    assert.ok(mesh, item.sourceId);
+    const pos = mesh.geometry.getAttribute('position');
+    assert.ok(pos.array.every(Number.isFinite), item.sourceId);
+    const edges = item.ring.length - 1;
+    assert.ok(pos.count >= edges * 6, item.sourceId);
+    for (let i = 0; i < edges; ++i) {
+      for (const j of [0,1,2,3,4,5]) {
+        const [x,z] = item.ring[i + Number(j === 2 || j >= 4)];
+        const n = i * 6 + j;
+        assert.ok(Math.abs(pos.getX(n)-x) < .0002 && Math.abs(pos.getZ(n)-z) < .0002, item.sourceId + ' 외벽 ' + i);
+      }
+    }
+    return edges;
+  } finally {
+    for (const m of group.children) m.geometry.dispose();
+    roof.dispose();
+    wall.dispose();
+  }
+}
