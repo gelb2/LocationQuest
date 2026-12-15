@@ -16,7 +16,7 @@ import { mappedCamera } from './world-real/camera.js';
 import { nearShot } from './world-real/director.js';
 import { roadHeight } from './world-real/road-height.js';
 import { makeRouteLine } from './world-real/route-line.js';
-import { namsanTowerPlan, namsanTowerSubject } from './world-real/street-buildings/namsan-tower.js';
+import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject } from './world-real/street-buildings/namsan-tower.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
 
 const root = new URL('../public/', import.meta.url);
@@ -55,6 +55,31 @@ test('locating on the tiled Gwangju map draws a walk with the tile road and brid
   } finally {
     line.dispose();
   }
+});
+
+test('N Seoul Tower keeps the four recessed glass rows and the full mast in one mesh', () => {
+  const group = new THREE.Group();
+  const { top, material } = namsanTowerMeshes(group, { x: 0, z: 0, base: 0 }, () => 0, null);
+  assert.equal(group.children.length, 1);
+  const { geometry } = group.children[0];
+  geometry.computeBoundingBox();
+  assert.equal(top, 236.7);
+  assert.ok(Math.abs(geometry.boundingBox.max.y - top) < .001);
+  const { position, finish, shaftLight } = geometry.attributes;
+  assert.equal(position.count, shaftLight.count);
+  const rows = new Set();
+  for (let i = 0; i < position.count; i++) {
+    if (finish.getZ(i) >= 0) continue; // Only glazing emits warm light at dusk.
+    const y = position.getY(i);
+    const row = [[102, 104.6], [109.1, 111.7], [117.15, 119.3], [122.65, 124.8]]
+      .findIndex(([start, end]) => y >= start - .001 && y <= end + .001);
+    assert.ok(row >= 0);
+    assert.ok(Math.hypot(position.getX(i), position.getZ(i)) < (row < 2 ? 15.4 : 13.2));
+    rows.add(row);
+  }
+  assert.equal(rows.size, 4);
+  geometry.dispose();
+  material.dispose();
 });
 
 test('N Seoul Tower close view clears terrain and fits the mast and the whole plaza', async () => {
