@@ -1,5 +1,6 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // Draws the ground plan off the page's thread. The scene's own bytes come in, the pixels and the street picture go back.
+import { withParkPlots } from '../mapped/namsan-parks.js';
 import { readJson, sceneFromBytes } from '../mapped/load-scene.js';
 import { paintedTile } from '../mapped/load-tiles.js';
 import { withHalls } from '../mapped/halls.js';
@@ -17,7 +18,7 @@ onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds,
       // A tile of the city grid, with what its neighbours stand near its edge. Its ground and building walls are made here too.
       const layers = Object.fromEntries(Object.entries(tile.layers).map(([name, bytes]) => [name, readJson(bytes).data]));
       // The wide water is settled as the page settles it, so the ground's water mask meets the water.
-      const own = settleWideWater(withHalls({ manifest: tile.manifest, ...layers, places: { landmarks: [] } }));
+      const own = settleWideWater(withHalls(withParkPlots({ manifest: tile.manifest, ...layers, places: { landmarks: [] } })));
       if (replaced) shapes = tileShapes(own, replaced);
       data = paintedTile({ ...own, places: { landmarks } });
     } else {

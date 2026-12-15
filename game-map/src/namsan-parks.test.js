@@ -1,0 +1,44 @@
+// 정본: [남산 공원](../../design/landmarks/NAMSAN-SUMMIT-CANON.md#남산-공원)
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import test from 'node:test';
+import { tileLayers, tileScene } from './mapped/load-tiles.js';
+import { containsPoint } from './mapped/polygon-coverage.js';
+import { namsanPark, withParkPlots } from './mapped/namsan-parks.js';
+import { woodland } from './mapped/woodland.js';
+
+const root = new URL('../public/cities/seoul/tiles/', import.meta.url);
+const index = JSON.parse(readFileSync(new URL('index.json', root)));
+function read(id) {
+  return Object.fromEntries(tileLayers.map(name => {
+    const [hash] = index.tiles[id].layers[name];
+    return [name, JSON.parse(gunzipSync(readFileSync(new URL(`${id}/${name}-${hash.slice(0, 12)}.json.gz`, root))))];
+  }));
+}
+
+test('백범공원 내부 경계 12곳은 각 용도에 한 번만 쓰고 광장과 돌길은 비운다', () => {
+  const id = '-13_0', layers = read(id), tile = tileScene(index, id, layers);
+  const green = tile.surface.green.slice(layers.surface.data.green.length);
+  const paved = tile.street.roadSurfaces.slice(layers.street.data.roadSurfaces.length);
+  const park = tile.surface.green.find(namsanPark);
+  assert.equal(green.filter(shape => shape.role === 'wood').length, 6);
+  assert.equal(green.filter(shape => shape.role === 'garden').length, 4);
+  assert.equal(green.filter(shape => shape.role === 'scrub').length, 1);
+  assert.deepEqual(paved.map(p => p.sourceId), ['osm/way/779347583', 'osm/way/781316503']);
+  const shapes = [...green, ...paved];
+  for (const ring of park.holes) assert.equal(shapes.filter(shape => shape.ring === ring).length, 1);
+  for (const shape of shapes) assert.ok(containsPoint(shape, shape.point), shape.id);
+  const trees = woodland(tile);
+  assert.ok(!trees.some(({ x, z }) => paved.some(path => containsPoint(path, [x, z]))));
+  assert.deepEqual(withParkPlots(tile), tile);
+});
+
+test('공원 경계는 남산골공원의 양쪽 타일과 예장자락을 포함하고 남산 숲은 제외한다', () => {
+  const names = ['-12_0', '-12_-1'].flatMap(id => {
+    const tile = tileScene(index, id, read(id));
+    assert.equal(withParkPlots(tile), tile);
+    return tile.surface.green.filter(namsanPark).map(p => p.name);
+  });
+  assert.deepEqual(names.sort(), ['남산골공원', '남산골공원', '남산골공원', '예장자락 공원'].sort());
+});

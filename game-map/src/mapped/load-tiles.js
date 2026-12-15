@@ -1,4 +1,5 @@
 // 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
+import { withParkPlots } from './namsan-parks.js';
 import { fetchChecked, fetchLayer, readJson, sha256 } from './load-scene.js';
 import { checkIndex, tileOf } from './tile-index.js';
 import { withHalls } from './halls.js';
@@ -41,7 +42,7 @@ export function tileScene(index, id, layers) {
     if (layer.schemaVersion !== 1 || layer.layer !== name || layer.tile !== id) throw new Error('다른 조각의 레이어입니다.');
     data[name] = layer.data;
   }
-  return settleWideWater(withHalls({ manifest: tileManifest(index, id), ...data, places: { landmarks: [] } }));
+  return settleWideWater(withHalls(withParkPlots({ manifest: tileManifest(index, id), ...data, places: { landmarks: [] } })));
 }
 
 /** What a tile's scene says about itself. `anchor` is its middle in metres east and south of the grid's corner. */
