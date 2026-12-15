@@ -57,3 +57,25 @@ test('운영 빌드는 검사값과 지도 저장소 판본이 모두 일치해�
   assert.notEqual(run(id, '').status, 0);
   assert.notEqual(run('123456abcdef', receipt).status, 0);
 });
+
+test('남산교회입구 맞은편 정류장의 그림과 표지판을 구분한다', async () => {
+  const { checkArrival } = await import('./arrivals.mjs');
+  const { default: pins } = await import('./arrivals.json', { with: { type: 'json' } });
+  const id = 'bus/03513';
+  const [sha256, latitude, longitude, name, kind] = pins[id];
+  const picture = { sha256, latitude, longitude, name, kind };
+  const subject = { name: '남산교회입구', kind, number: '03513' };
+  checkArrival(id, picture, subject, [subject]);
+  assert.throws(() => checkArrival(id, { ...picture, sha256: pins['bus/03589'][0] }, subject, [subject]), /연결 변경/);
+  assert.throws(() => checkArrival(id, picture, subject, [{ ...subject, number: '03589' }]), /촬영 기록/);
+  assert.throws(() => checkArrival(id, picture, subject, [subject, subject]), /중복/);
+});
+
+test('촬영 결과에서 같은 이름의 반대편 번호와 카메라 대체 화면을 거부한다', async () => {
+  const { checkCaptured } = await import('./arrivals.mjs');
+  const row = { picture: 'seoul-bus-03513.webp', name: '남산교회입구 정류장', kind: '버스정류장',
+    subject: { name: '남산교회입구', kind: '버스정류장', number: '03589' }, errors: [] };
+  assert.throws(() => checkCaptured([row]), /촬영 대상 변경/);
+  assert.throws(() => checkCaptured([{ ...row, subject: null }]), /촬영 대상 누락/);
+  assert.throws(() => checkCaptured([]), /촬영 지점 변경/);
+});

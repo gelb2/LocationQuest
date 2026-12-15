@@ -1,3 +1,4 @@
+import { checkArrival, checkCoverage } from './arrivals.mjs';
 import { storeys } from '../../game-map/src/mapped/facade-grid.js';
 import { shotsIn, modelPoint } from '../../game-map/src/mapped/shots.js';
 import { stopSites } from '../../game-map/src/mapped/stop-sites.js';
@@ -79,6 +80,9 @@ export async function inspect(pictures) {
         const here = shots.filter(({ point }) => Math.hypot(point[0] + a - focus.point[0], point[1] + b - focus.point[1]) < 1);
         const [subject] = arrivalSubjects(subjects, [u - a, v - b], here, focus);
         assert.ok(subject, key + ' 촬영 대상 누락 ' + focus.title);
+        // The theatre and tower pins can be offset from the actual model.
+        const atModel = shots.filter(({ point }) => Math.hypot(point[0] + a - u, point[1] + b - v) < 1);
+        checkArrival(key, pictures.get(key), subject, atModel);
         if (key.startsWith('bus/')) {
           const number = key.slice(4).padStart(5, '0');
           const plates = sites.filter(site => Number(site.number) === Number(number));
@@ -101,7 +105,7 @@ export async function inspect(pictures) {
   }
   const genericHere = [...arrivals.keys()].filter(key => generic[key]);
   assert.deepEqual(genericHere, [], '남산 중심부의 공용 현관');
-  assert.ok(arrivals.size >= 55, '남산 중심부 촬영 지점 감소');
+  checkCoverage(arrivals);
   assert.ok([...arrivals.keys()].filter(k => k.startsWith('bus/')).length >= 43, '남산 중심부 정류장 감소');
   console.log('남산 촬영 대상 연결', arrivals.size, '정류장 번호', [...arrivals.keys()].filter(k => k.startsWith('bus/')).length);
   return { tiles: [...ids].sort(), buildings, generic, stops };

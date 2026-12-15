@@ -1,0 +1,705 @@
+[
+ {
+  "list": "seoul/namsan.json",
+  "kind": "공연장",
+  "name": "드라마센터",
+  "picture": "seoul-OA-15487-85.webp",
+  "light": "day",
+  "subject": {
+   "kind": "서울공공건물",
+   "name": "드라마센터"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "공연장",
+  "name": "국립극장",
+  "picture": "seoul-OA-15487-371.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "서울공공건물",
+   "name": "국립극장"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "공연장",
+  "name": "서울남산국악당",
+  "picture": "seoul-OA-15487-159.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "서울공공건물",
+   "name": "서울남산국악당"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "공원",
+  "name": "남산공원",
+  "picture": "seoul-OA-394-18.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "공원",
+   "name": "남산공원"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "공원",
+  "name": "소월길어린이공원",
+  "picture": "seoul-std-15012890-11170-00010.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "공원",
+   "name": "소월길어린이공원"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "명소",
+  "name": "남산골한옥마을",
+  "picture": "seoul-OA-15487-73.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "명소",
+   "name": "남산골한옥마을"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "명소",
+  "name": "한양도성 유적전시관",
+  "picture": "seoul-OA-15487-870.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "서울공공건물",
+   "name": "한양도성 유적전시관"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "명소",
+  "name": "한국의집 민속극장",
+  "picture": "seoul-OA-15487-681.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "서울공공건물",
+   "name": "한국의집 민속극장"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "명소",
+  "name": "남산서울타워",
+  "picture": "seoul-OA-22579-1.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "타워",
+   "name": "N서울타워"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "박물관",
+  "name": "초전섬유 퀼트박물관",
+  "picture": "seoul-OA-15487-286.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "서울공공건물",
+   "name": "초전섬유 퀼트박물관"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "미술관",
+  "name": "소슬금 갤러리",
+  "picture": "seoul-OA-15487-1061.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "서울공공건물",
+   "name": "소슬금 갤러리"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "박물관",
+  "name": "안중근의사기념관",
+  "picture": "seoul-OA-15487-228.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "서울공공건물",
+   "name": "안중근의사기념관"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산3호터널 정류장",
+  "picture": "seoul-bus-2147.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산3호터널",
+   "number": "02147"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남대문시장.회현역 정류장",
+  "picture": "seoul-bus-02145.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남대문시장.회현역",
+   "number": "02145"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남대문시장.회현역 정류장",
+  "picture": "seoul-bus-02146.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남대문시장.회현역",
+   "number": "02146"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산교회입구 정류장",
+  "picture": "seoul-bus-03589.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산교회입구",
+   "number": "03589"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산교회입구 정류장",
+  "picture": "seoul-bus-03513.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산교회입구",
+   "number": "03513"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산도서관.용산도서관 정류장",
+  "picture": "seoul-bus-03167.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산도서관.용산도서관",
+   "number": "03167"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산북측순환로입구 정류장",
+  "picture": "seoul-bus-02254.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산북측순환로입구",
+   "number": "02254"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산도서관.용산도서관 정류장",
+  "picture": "seoul-bus-03168.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산도서관.용산도서관",
+   "number": "03168"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산도서관.용산도서관 정류장",
+  "picture": "seoul-bus-03347.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산도서관.용산도서관",
+   "number": "03347"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산서울타워 정류장",
+  "picture": "seoul-bus-03904.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산서울타워",
+   "number": "03904"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산서울타워 정류장",
+  "picture": "seoul-bus-03320.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산서울타워",
+   "number": "03320"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산오르미 정류장",
+  "picture": "seoul-bus-02927.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산오르미",
+   "number": "02927"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "서울애니메이션센터 정류장",
+  "picture": "seoul-bus-02909.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "서울애니메이션센터",
+   "number": "02909"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "백범광장 정류장",
+  "picture": "seoul-bus-02215.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "백범광장",
+   "number": "02215"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "남산케이블카 정류장",
+  "picture": "seoul-bus-02290.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "남산케이블카",
+   "number": "02290"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "용산2가동주민센터.보성여중고 정류장",
+  "picture": "seoul-bus-03171.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "용산2가동주민센터.보성여중고",
+   "number": "03171"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "신흥교회앞 정류장",
+  "picture": "seoul-bus-03586.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "신흥교회앞",
+   "number": "03586"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "신흥교회앞 정류장",
+  "picture": "seoul-bus-03521.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "신흥교회앞",
+   "number": "03521"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "용산2가동주민센터.보성여중고 정류장",
+  "picture": "seoul-bus-03172.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "용산2가동주민센터.보성여중고",
+   "number": "03172"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "용산고등학교 정류장",
+  "picture": "seoul-bus-03205.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "용산고등학교",
+   "number": "03205"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "용산고등학교 정류장",
+  "picture": "seoul-bus-03532.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "용산고등학교",
+   "number": "03532"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "용암초등학교.이태원2동주민센터 정류장",
+  "picture": "seoul-bus-03342.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "용암초등학교.이태원2동주민센터",
+   "number": "03342"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "용산고등학교 정류장",
+  "picture": "seoul-bus-03580.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "용산고등학교",
+   "number": "03580"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "용산중고 정류장",
+  "picture": "seoul-bus-3203.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "용산중고",
+   "number": "03203"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "용암한신아파트 정류장",
+  "picture": "seoul-bus-03591.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "용암한신아파트",
+   "number": "03591"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "용암초등학교입구.이태원주공아파트 정류장",
+  "picture": "seoul-bus-03148.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "용암초등학교입구.이태원주공아파트",
+   "number": "03148"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "용암초등학교.이태원2동주민센터 정류장",
+  "picture": "seoul-bus-03343.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "용암초등학교.이태원2동주민센터",
+   "number": "03343"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "우리들가정의원 정류장",
+  "picture": "seoul-bus-03590.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "우리들가정의원",
+   "number": "03590"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "우리들가정의원 정류장",
+  "picture": "seoul-bus-03510.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "우리들가정의원",
+   "number": "03510"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "큰빛의집앞 정류장",
+  "picture": "seoul-bus-03525.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "큰빛의집앞",
+   "number": "03525"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "한국숲정원입구 정류장",
+  "picture": "seoul-bus-03173.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "한국숲정원입구",
+   "number": "03173"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "큰빛의집앞 정류장",
+  "picture": "seoul-bus-03584.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "큰빛의집앞",
+   "number": "03584"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "한국숲정원입구 정류장",
+  "picture": "seoul-bus-03174.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "한국숲정원입구",
+   "number": "03174"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "해방촌오거리 정류장",
+  "picture": "seoul-bus-03588.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "해방촌오거리",
+   "number": "03588"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "후암동종점 정류장",
+  "picture": "seoul-bus-03529.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "후암동종점",
+   "number": "03529"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "해방촌오거리 정류장",
+  "picture": "seoul-bus-03517.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "해방촌오거리",
+   "number": "03517"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "후암동종점.용산중학교 정류장",
+  "picture": "seoul-bus-03204.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "후암동종점.용산중학교",
+   "number": "03204"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "후암동주민센터앞 정류장",
+  "picture": "seoul-bus-03577.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "후암동주민센터앞",
+   "number": "03577"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "후암동종점 정류장",
+  "picture": "seoul-bus-03582.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "후암동종점",
+   "number": "03582"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "후암약수터 정류장",
+  "picture": "seoul-bus-03169.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "후암약수터",
+   "number": "03169"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "후암시장 정류장",
+  "picture": "seoul-bus-03200.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "후암시장",
+   "number": "03200"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "후암시장 정류장",
+  "picture": "seoul-bus-03201.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "후암시장",
+   "number": "03201"
+  },
+  "errors": []
+ },
+ {
+  "list": "seoul/namsan.json",
+  "kind": "버스정류장",
+  "name": "후암약수터 정류장",
+  "picture": "seoul-bus-03170.webp",
+  "light": "dawn",
+  "subject": {
+   "kind": "버스정류장",
+   "name": "후암약수터",
+   "number": "03170"
+  },
+  "errors": []
+ }
+]
