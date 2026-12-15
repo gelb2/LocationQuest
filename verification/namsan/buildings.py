@@ -56,7 +56,8 @@ def inspect(cache, buildings):
     errors = defaultdict(list)
     for key in sorted(audited.difference(row[0] for row in buildings)):
         errors['기존 검사 도형 누락'].append(key)
-    for key, x, y, floors, height, quality in buildings:
+    high_storeys = set()
+    for key, x, y, floors, height, quality, facade_count in buildings:
         choices = shapes[key[:13]]
         if int(key[13:]) >= len(choices):
             errors['도형 없음'].append(key)
@@ -75,6 +76,11 @@ def inspect(cache, buildings):
                 item.setdefault('floors', count)
             if tall:
                 item.setdefault('heightM', tall)
+        if item.get('floors') and quality in ('register_height', 'register_floors'):
+            if facade_count != item['floors']:
+                errors['외벽 층수'].append(key)
+            if quality == 'register_height' and height >= 5.2 * floors:
+                high_storeys.add(key)
         if key in audited:
             area = abs(sum(a*d - b*c for (a, b), (c, d) in zip(ring, ring[1:]))) / 2
             if key == '11170000087930':
@@ -95,6 +101,9 @@ def inspect(cache, buildings):
             errors['높이 근거'].append(key)
         if quality == 'register_floors' and not item.get('floors'):
             errors['층수 근거'].append(key)
+    print('평균 층고 5.2m 이상 대장 건물', len(high_storeys))
+    if len(high_storeys) < 57:
+        errors['높은 층고 건물 누락'].append(str(len(high_storeys)))
     print('기존 필지 오류 재검사', len(audited))
     print('GIS', len(buildings), '건축물대장 대조 필지', sum(bool(listed[k]) for k in used))
     for issue, keys in errors.items():

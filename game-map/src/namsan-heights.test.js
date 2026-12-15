@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
 import { prepareNamsanBuildings } from './world-real/buildings.js';
+import { storeys } from './mapped/facade-grid.js';
 import { Parts } from './world-real/parts.js';
 import { drawRelay, namsanTowerPlan, towerSite } from './world-real/street-buildings/namsan-tower.js';
 
@@ -65,4 +66,23 @@ test('서쪽 철탑은 8층 외벽을 대신하고 꼭대기는 기단에서 60m
   const top = Math.max(...p.position.filter((_, i) => i % 3 === 1));
   assert.ok(Math.abs(top + base - relay.baseY - 60) < .01);
   assert.ok(p.index.length > 0 && p.index.length / 3 < 2000);
+});
+
+test('남산의 높은 층고를 창문 여러 층으로 나누지 않는다', () => {
+  for (const [tile, id, floors, height, old] of [
+    ['-13_1', '11170000099420', 5, 27.16, 8],
+    ['-13_1', '11170000094780', 3, 24.85, 8],
+    ['-12_-1', '11140000212750', 4, 21.22, 7],
+  ]) {
+    const data = read(tile), item = building(data, id);
+    const edge = structuredClone(item);
+    data.edge.buildings.push(edge);
+    prepareNamsanBuildings(data);
+    assert.equal(storeys(item).count, old);
+    activate(data);
+    for (const copy of [item, edge]) {
+      assert.equal(copy.heightM, height);
+      assert.deepEqual(storeys(copy), { count: floors, height: height / floors });
+    }
+  }
 });

@@ -58,8 +58,23 @@ include(11170, [
   10103,
 ], 3, 10.2, 'register_floors');
 
+// Tall floors in the Namsan core with both height and storey count in the register.
+const tallFloors = new Set([
+  ...[
+    195, 738, 1673, 2020, 2298, 2581, 3778, 4403, 5483, 6998,
+    9876, 10403, 10975, 10976, 11041, 11384, 13575, 15097, 15591, 16908,
+    17097, 19274, 19978, 20648, 21154, 21274, 21275, 21398,
+  ].map(n => 'gis_buildings/11140' + String(n).padStart(8, '0') + '0'),
+  ...[
+    8450, 9073, 9074, 9085, 9333, 9436, 9478, 9942, 10442, 10728,
+    10908, 10995, 11101, 11202, 12053, 12138, 12180, 12195, 12357, 12367,
+    12386, 12428, 12442, 12455, 12475, 12502, 12508, 13111, 13511,
+  ].map(n => 'gis_buildings/11170' + String(n).padStart(8, '0') + '0'),
+]);
+
 export function applyNamsanHeights(buildings) {
   for (const item of buildings) {
+    if (item.heightQuality === 'register_height' && tallFloors.has(item.sourceId)) item.registeredStoreys = true;
     const correction = corrections.get(item.sourceId);
     if (correction && (item.heightQuality === 'register_height' || item.heightQuality === 'register_floors'))
       Object.assign(item, correction);

@@ -1,3 +1,4 @@
+import { storeys } from '../../game-map/src/mapped/facade-grid.js';
 import { shotsIn, modelPoint } from '../../game-map/src/mapped/shots.js';
 import { stopSites } from '../../game-map/src/mapped/stop-sites.js';
 import { stopSubjects } from '../../game-map/src/world-real/bus-stops.js';
@@ -60,7 +61,7 @@ export async function inspect(pictures) {
     for (const b of data.structures.buildings) {
       const px = x + b.point[0], py = y - b.point[1];
       if (b.source === 'gis_buildings' && near(px, py))
-        buildings.push([b.sourceId.split('/')[1], px, py, b.floors, b.heightM, b.heightQuality]);
+        buildings.push([b.sourceId.split('/')[1], px, py, b.floors, b.heightM, b.heightQuality, storeys(b).count]);
     }
     const { terrainAt: ground, roadAt } = tileGrounds(data), models = seoulPlans(data, ground);
     const halls = hanokPlans(data, ground), village = villagePlan(data);
