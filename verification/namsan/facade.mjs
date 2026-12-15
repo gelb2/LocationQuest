@@ -8,7 +8,7 @@ function runs(values) {
 // Probe the same structural feature on the actual assembled mesh, in facade coordinates.
 export function facade(plan, spec, parts) {
   const id = plan.shells[0].sourceId.split('/')[1];
-  if (!['11140000156470', '11140000070710'].includes(id)) return null;
+  if (!['11140000156470', '11140000070710', '11140000212740'].includes(id)) return null;
   const {point: [cx, cz], baseY} = plan.shells[0], [u,v] = spec.axis;
   const mesh = new Mesh(parts.build(), new MeshBasicMaterial({ side: DoubleSide }));
   function depth(x, y, z, a, b) {
@@ -19,6 +19,10 @@ export function facade(plan, spec, parts) {
     return 24 - hit.distance;
   }
   try {
+    if (id === '11140000212740') {
+      const bars = Array.from({length: 1000}, (_, i) => depth(-12.9 + i*.01, 7.08, 24, 0, 1) > 12.73);
+      return {feature:'상부 띠창 내부 구분대', count:runs(bars)};
+    }
     if (id === '11140000156470') {
       // A glass panel is recessed behind each concrete fin on the circular lobby.
       const fins = Array.from({length: 720}, (_, i) => {
@@ -36,6 +40,17 @@ export function facade(plan, spec, parts) {
 }
 
 export async function photoFeature(id, file) {
+  if (id === '11140000212740') {
+    // Seoul Sports FID00000786. Trace the sloping slit, omitting its two outer jambs.
+    const pixels = await sharp(file).resize(820).greyscale().raw().toBuffer();
+    const bars = Array.from({length:192}, (_,i) => {
+      const y = Math.round(47-i*.08);
+      let sum = 0;
+      for (let j=0;j<6;j++) sum += pixels[(y+j)*820+397+i];
+      return sum / 6 > 75;
+    });
+    return {feature:'상부 띠창 내부 구분대', count:runs(bars)};
+  }
   const theatre = id === '11140000156470';
   if (!theatre && id !== '11140000070710') throw Error(id + ' 사진 구조 검사 없음');
   const width = theatre ? 660 : 495;

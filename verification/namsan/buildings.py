@@ -42,8 +42,7 @@ def register(cache, parcels):
 
 
 def inspect(cache, payload):
-    from source_guard import records as proof_records, resolve, verify
-    requested = set(proof_records()) | {sys.argv[2]}
+    from source_guard import resolve, verify
     buildings = payload['buildings']
     shapes = defaultdict(list)
     for rings, row in records(cache / 'vworld/AL_D010_11_20261209', (197858, 549091, 200059, 551292)):
@@ -95,12 +94,7 @@ def inspect(cache, payload):
             # The area match is secondary. It cannot override VWorld on shape 21274.
             count, tall = resolve(key, raw, possible)
             if (floors, height, quality) != (count, tall, 'register_height'):
-                print(key, '기존 모형 점검 실패', floors, height, '원본', count, tall)
-                # Scope enforcement separately rejects unrecorded edits to the map.
-                if key in requested or 'all' in requested:
-                    errors['회현체육센터 동별 높이'].append(key)
-                if quality == 'register_height' and height >= 5.2 * floors:
-                    high_storeys.add(key)
+                errors['회현체육센터 동별 높이'].append(key)
                 continue
             item.update(floors=count, heightM=tall)
         matches = [r for r in rows if r[0] and r[0] == item.get('block')]
@@ -150,7 +144,7 @@ def inspect(cache, payload):
     print('GIS', len(buildings), '건축물대장 대조 필지', sum(bool(listed[k]) for k in used))
     for issue, keys in errors.items():
         print(issue, len(keys), ', '.join(keys[:5]))
-    verify(payload['observed'], shapes, listed, {row[0] for row in buildings}, sys.argv[2])
+    verify(payload['observed'], shapes, listed, {row[0] for row in buildings}, sys.argv[2], cache)
     return bool(errors) or not buildings
 
 

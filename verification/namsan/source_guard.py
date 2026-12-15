@@ -38,7 +38,8 @@ def scope(git, tree):
     for key, proof in proofs.items():
         require(re.fullmatch('[0-9]{14,}', key), 'GIS 식별자 오류')
         for name, digest in proof['files'].items():
-            require(name in changes and name.startswith(('game-map/src/world-real/', 'public/places/')),
+            require(name in changes and (name.startswith(('game-map/src/world-real/', 'public/places/'))
+                                         or name == 'game-map/src/namsan-exhibits.test.js'),
                     '검증되지 않은 변경 범위 ' + name)
             mode = git('ls-tree', tree, '--', name).split()
             require(mode and mode[0] == b'100644', '파일 형식 오류 ' + name)
@@ -84,7 +85,7 @@ def resolve(key, source, matches, parcel_count=1):
     return result['floors'], result['heightM']
 
 
-def audit(key, model, shapes, listed, proof, parcels):
+def audit(key, model, shapes, listed, proof, parcels, cache):
     rows = shapes.get(key[:13], [])
     require(int(key[13:]) < len(rows), key + ' 브이월드 도형 누락')
     ring, source = rows[int(key[13:])]
@@ -107,11 +108,12 @@ def audit(key, model, shapes, listed, proof, parcels):
             height == model['height'] == model['top'] == proof['height'], key + ' 모형 층수·높이 불일치')
     require(model['mesh'] == proof['mesh'], key + ' 검토한 3D 형상과 다름')
     require(len(set(proof['observations'])) >= 2, key + ' 사진 대조 항목 누락')
-    images = [('photo', ARCHIVE), ('comparison', Path('evidence'))]
+    photos = cache/'photos' if proof.get('provider') == 'sports.seoul.go.kr' else ARCHIVE
+    images = [('photo', photos), ('comparison', Path('evidence'))]
     if 'sidePhoto' in proof:
         images.append(('sidePhoto', ARCHIVE))
     for field, root in images:
-        path = (root/proof[field] if root == ARCHIVE else Path(proof[field])).resolve()
+        path = (root/proof[field] if field != 'comparison' else Path(proof[field])).resolve()
         require(path.is_relative_to(root.resolve()) and path.suffix.lower() in ('.webp','.jpg','.png'),
                 key + ' 사진 경로 오류')
         require(sha256(path.read_bytes()).hexdigest() == proof[field+'Sha256'], key + ' ' + field + ' 해시 불일치')
@@ -120,7 +122,7 @@ def audit(key, model, shapes, listed, proof, parcels):
     command = "import {photoFeature} from './verification/namsan/facade.mjs'; " \
               "console.log(JSON.stringify(await photoFeature(process.argv[1],process.argv[2])))"
     photo = json.loads(subprocess.check_output(['node','--input-type=module','-e', command, key,
-                                                str(ARCHIVE/proof['photo'])]))
+                                                str(photos/proof['photo'])]))
     compare_feature(key, photo, model.get('facade'))
     print(key, photo['feature'], '사진·모형', photo['count'])
     print(key, model['name'], parcel, floors, '층', height, 'm', '윤곽·모형·보관 사진·대조본 일치')
@@ -131,7 +133,7 @@ def compare_feature(key, photo, mesh):
             f'{key} 외관 구조 불일치 · 사진 {photo} / 모형 {mesh}')
 
 
-def verify(models, shapes, listed, keys, target):
+def verify(models, shapes, listed, keys, target, cache):
     proofs = records()
     for field in ('mesh', 'photoSha256', 'comparisonSha256'):
         require(len({p[field] for p in proofs.values()}) == len(proofs), field + ' 재사용')
@@ -146,7 +148,7 @@ def verify(models, shapes, listed, keys, target):
     errors = []
     for key in sorted(requested):
         try:
-            audit(key, models.get(key), shapes, listed, proofs.get(key), parcels)
+            audit(key, models.get(key), shapes, listed, proofs.get(key), parcels, cache)
         except (ValueError, OSError, KeyError) as error:
             errors.append(str(error))
     if errors:

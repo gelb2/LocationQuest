@@ -64,6 +64,18 @@ export function seoulPlans(data, ground) {
   }
   const centre = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000212740');
   const sports = centre && civicPlan({ kind: civicKind, name: '회현체육센터', point: centre.point }, [centre]);
+  if (sports) {
+    // AL_D010_11 shape 21274. The tile simplified a corner and rounded two vertices differently.
+    const [ox, oz] = data.manifest.anchor;
+    const ring = sports.shells[0].ring.slice();
+    const local = (e, n) => [e - 210240 - ox, 551040 - n - oz];
+    if (ring.length === 39 && Math.abs(ring[0][0] + ox + 11880.07) < .005) {
+      ring[0] = ring[38] = local(198359.94, 550731.2);
+      ring[18] = local(198388.84, 550735.78);
+      ring.splice(14, 0, local(198387.05, 550745.27));
+      sports.shells[0].ring = ring;
+    }
+  }
   const lower = station && civicPlan({ kind: civicKind, name: '남산케이블카 하부 승차동', point: station.point }, [station]);
   // VWorld AL_D010_11, shape 7071. Restore the west bend omitted by tile simplification.
   if (lower && station.ring.length === 21) {

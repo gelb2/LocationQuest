@@ -192,21 +192,21 @@ function cover(cells, a, b, c) {
   }
 }
 
-test('회현체육센터 가동과 나동은 동별 높이를 유지하고 북쪽 창은 간판 앞을 가리지 않는다', () => {
+test('회현체육센터 21274는 브이월드 1층·7.7m를 따르고 북쪽 창은 간판 앞을 가리지 않는다', () => {
   const name = '회현체육센터';
   const { plans, ground, before, tile } = north;
   assert.ok(!before.some(p => p.name === name));
   const plan = plans.find(p => p.name === name);
   const main = tile.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000212740');
   const annex = tile.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000212730');
-  assert.deepEqual([main.floors, main.heightM, annex.floors, annex.heightM], [5, 31.8, 1, 7.7]);
+  assert.deepEqual([main.floors, main.heightM, annex.floors, annex.heightM], [1, 7.7, 1, 7.7]);
   assert.deepEqual(standsIn([plan], tile.structures.buildings), [main.id]);
   const parts = new Parts(), spec = namsanBuildings[name];
   spec.draw(parts, plan.shells, ground);
   assert.ok(parts.position.every(Number.isFinite));
   const geometry = parts.build();
   geometry.computeBoundingBox();
-  assert.ok(Math.abs(geometry.boundingBox.max.y - plan.floor - 31.8) < .001);
+  assert.ok(Math.abs(geometry.boundingBox.max.y - plan.floor - 7.7) < .001);
   const [u, v] = plan.axis, [x, z] = plan.point;
   const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   const direction = new THREE.Vector3(-u, 0, -v);
@@ -216,12 +216,15 @@ test('회현체육센터 가동과 나동은 동별 높이를 유지하고 북�
   };
   const { at, size, text } = spec.plaque;
   assert.equal(text, '중구회현체육센터');
+  assert.equal(plan.shells[0].ring.length, 40);
+  assert.ok(front(-5.16, 1.4) > 15);
+  assert.ok(front(-6, 2.96) > 17);
   for (let i = -4; i <= 4; i++) {
     const gap = at[2] - front(at[0] + size[0] * i / 10, at[1]);
     assert.ok(gap > 0 && gap < .1, '간판과 벽 간격 ' + gap);
   }
-  assert.ok(front(5, 16) < 15.3);
-  assert.ok(front(5, 28) < 13);
+  assert.ok(front(5, 4) < 15.3);
+  assert.ok(front(5, 7) < 13);
 });
 
 test('해오름극장의 기둥 사이에서 유리벽과 일곱 쌍의 문이 보인다', () => {

@@ -69,7 +69,8 @@ include(11140, [1205, 9348], 5, 16.6, 'ngii_floors');
 include(11170, [8210], 5, 16.6, 'ngii_floors');
 
 // The two footprints on 회현동1가 115 have the same parcel but distinct register entries.
-include(11140, [21274], 5, 31.8, 'register_height');
+// VWorld A25 나동, A26 1, A16 7.7. Do not transfer another block's height by area.
+corrections.set('gis_buildings/11140000212740', { floors: 1, heightM: 7.7, heightQuality: 'register_height' });
 include(11140, [21273], 1, 7.7, 'register_height');
 
 // Tall floors in the Namsan core with both height and storey count in the register.

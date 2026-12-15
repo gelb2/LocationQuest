@@ -15,8 +15,8 @@
       "후면과 내부 및 현재 외관은 미확인"
     ],
     "files": {
-      "game-map/src/world-real/seoul-landmarks.js": "d4d677fdf5b241be60d5da80ac06aaff99d23fef34ed80bbc81d05fe4cb25a9d",
-      "game-map/src/world-real/namsan-buildings.js": "2cabe3e491b138072378def1855648752673daca1a9b2718e703062b37f4d72d"
+      "game-map/src/world-real/seoul-landmarks.js": "abaf7ae95248563c06788e0029d5b152c3564c57c41cb1b643de8bc10b4a4486",
+      "game-map/src/world-real/namsan-buildings.js": "129de4d030881f75d9cff892329d427573f31bf40304042c831e3d891e2636d9"
     }
   },
   "11140000156470": {
@@ -37,7 +37,30 @@
       "브이월드 4층을 채택했다. 대장은 5층이다. 두 자료 모두 높이는 16m다."
     ],
     "files": {
-      "game-map/src/world-real/namsan-buildings.js": "2cabe3e491b138072378def1855648752673daca1a9b2718e703062b37f4d72d"
+      "game-map/src/world-real/namsan-buildings.js": "129de4d030881f75d9cff892329d427573f31bf40304042c831e3d891e2636d9"
+    }
+  },
+  "11140000212740": {
+    "name": "회현체육센터",
+    "pnu": "1114012100101150000",
+    "floors": 1,
+    "height": 7.7,
+    "mesh": "057e9cac47888446fcb8ffc03d64c58203d4d2f6f29c1e0d35e1c0dcd938c1f4",
+    "provider": "sports.seoul.go.kr",
+    "photo": "FID00000786.jpg",
+    "photoSha256": "b7b580cf17af982fd6e2529377b632f279c95bdaa66b6a3343737c257cc5e774",
+    "comparison": "evidence/namsan-hoehyeon-vworld-1215.webp",
+    "comparisonSha256": "9a9e5183905a3427e85750adfd78b11e9128332925ac4ac8e05dc9c4262a75c1",
+    "observations": [
+      "상부 띠창 내부 세로 구분대 6개",
+      "회색 벽의 간판과 오른쪽 유리벽",
+      "시 사진에서 동명 미확인. 대장 면적과 연속수치지도는 5층을 가리키지만 브이월드 나동 1층 7.7m를 적용했다. 후면과 옥상은 추정했다."
+    ],
+    "files": {
+      "game-map/src/world-real/namsan-buildings.js": "129de4d030881f75d9cff892329d427573f31bf40304042c831e3d891e2636d9",
+      "game-map/src/world-real/seoul-landmarks.js": "abaf7ae95248563c06788e0029d5b152c3564c57c41cb1b643de8bc10b4a4486",
+      "game-map/src/world-real/namsan-heights.js": "bcab456601291451be2a4cabb0bbd350b34afc6fbb6bb51dd16294ce8ce8cbc3",
+      "game-map/src/namsan-exhibits.test.js": "b2cbb09e2fad7a75800d7d25d1f47731adfe855f468c5e10947c0f141d9b1406"
     }
   }
 }
