@@ -66,7 +66,7 @@ import { terminalMeshes } from './street-buildings/terminal-mesh.js';
 import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
 import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
-import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject } from './street-buildings/namsan-tower.js';
+import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
 import { jongnoInTile } from './jongno/here.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
@@ -603,6 +603,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       group.add(skyline);
       tile.tick.push((_, camera) => { skyline.visible = !camera.isPerspectiveCamera && camera.zoom <= 2; });
     });
+    // The first near pass contains the summit pavilion and the plaza. They
+    // must be present on arrival even when the eye is above the street range.
+    if (tile.summitArrival) far.push(near.shift());
     tile.tasks.push(...far.map((run, index) => ({ klass: 1, label: 'far ' + index, run })), ...near.map((run, index) => ({ klass: 2, label: 'near ' + index, run })));
     // Building trims, shop fronts and the objects of the street come by squares, each when the eye comes within reach of it.
     const pieces = [], edges = roadEdges(data, roadAt);
@@ -991,15 +994,27 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         stream(target, 0);
         opened = true;
       }
-      const first = board ? [...tiles.values()] : frame.around(target.x, target.z, 1).map(({ id }) => tiles.get(id)).filter(Boolean);
+      // The south edge of the summit tile lies only 112 m from the tower.
+      // Build the adjoining canopy before descent, leaving street details until landing.
+      const [east, north] = index.regions[region];
+      const summit = namsanPlan && close && !board &&
+        Math.hypot(east + target.x - towerSite[0], north - target.z - towerSite[1]) < 10;
+      // The wide approach has no street-level eye. The first live camera
+      // update queues close details for the actual eye, not the tower shaft.
+      if (summit) eye.set(Infinity, 0, Infinity);
+      const first = board ? [...tiles.values()] : frame.around(target.x, target.z, summit ? 300 : 1).map(({ id }) => {
+        if (summit && !tiles.has(id)) open(id);
+        const tile = tiles.get(id);
+        if (summit && tile && id === frame.at(target.x, target.z)) tile.summitArrival = true;
+        return tile;
+      }).filter(Boolean);
       const queueing = board ? undefined : setInterval(queuePieces, 16);
       try {
         // Build in short turns while the remaining tiles arrive.
         while (first.some(tile => tile.state === 'fetching' || busy(tile))) {
-          // No animation is running yet. Fill one short turn with several small
-          // pieces instead of paying a separate timer delay after each piece.
+          // No animation is running yet. The four summit tiles get a longer turn before the first frame.
           const batch = centralSeoul && close && !board;
-          grow(performance.now() + 12, true, batch);
+          grow(performance.now() + (summit ? 24 : 12), true, batch);
           await new Promise(resolve => setTimeout(resolve, batch ? 1 : 8));
           signal?.throwIfAborted();
           if (modelError) throw modelError;
