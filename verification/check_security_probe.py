@@ -1,24 +1,10 @@
-"""Requests that tried to get past the access gate on 2026-12-13, kept as a regression check. [보안 시험 기록](../records/SECURITY-PROBE-20261213.md)"""
+"""Public pages open directly. Operator pages still require their own session."""
 from contextlib import closing
 from http.client import HTTPConnection
 from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parent.parent
-# Without the access cookie each of these must stop at the gate (401 or the input screen) or find nothing (404), or be told to drop
-# the doubled or trailing slash (308) and meet the gate there. None may answer 200.
-GATE = {
-    "/api/rankings": 401, "/API/rankings": 307, "/%61pi/rankings": 307, "/api/rankings;x": 401,
-    "//api/rankings": 308, "/api//rankings": 308, "/api/rankings/": 308,
-    "/_next/static/../../api/rankings": 401, "/_next/static/%2e%2e/%2e%2e/api/rankings": 401, "/_next/static/..%2f..%2fapi%2frankings": 404,
-    "/.well-known/../api/rankings": 401, "/.well-known/%2e%2e/api/rankings": 401, "/.well-known/..%2fapi/rankings": 404,
-    "/api/health/../rankings": 401, "/api/access/../rankings": 401, "/api/access%2f..%2frankings": 401, "/mcp/../api/rankings": 401,
-    "/favicon.ico/../api/rankings": 401, "/api/oauth/token/../../rankings": 401,
-    "/_next/static/../../game-map/index.html": 401, "/.well-known/../game-map/index.html": 401,
-    "/_next/static/../../admin": 307, "/.well-known/../admin/settings": 307, "/ADMIN": 307,
-    "/_next/static/../../game-map/cities/seoul/tiles/index.json": 401, "/game-map/cities/Seoul/x.json": 401,
-    "/_next/image?url=/share.jpg&w=64&q=75": 401, "/_next/static/chunks/../../../package.json": 401,
-}
 
 
 def check_security_probe(port):
@@ -34,18 +20,18 @@ def check_security_probe(port):
             response = client.getresponse()
             return response.status, response.getheader("location") or "", response.read()
 
-    for path, expected in GATE.items():
+    for path in ("/", "/game-map/index.html?city=seoul&view=3d", "/share.jpg", "/game-map/cities/seoul/tiles/index.json"):
+        for method in ("GET", "HEAD"):
+            status, location, _ = call(method, path)
+            assert status == 200 and not location, (path, method, status, location)
+    for path in ("/api/access", "/api/admin/settings/access"):
+        assert call("POST", path)[0] == 404, path
+    for source, target in (("/access?next=%2Fgame-map%2Findex.html%3Fcity%3Dseoul", "/game-map/index.html?city=seoul"),
+                           ("/access?next=%2F%2Fexample.org", "/"), ("/access?next=%2Faccess", "/"),
+                           ("/admin", "/admin/login"), ("/admin/settings", "/admin/login?next=%2Fadmin%2Fsettings")):
+        status, location, _ = call("GET", source)
+        assert status == 307 and location == target, (source, status, location)
+    for path in ("/_next/static/../../admin", "/.well-known/../admin/settings", "/ADMIN", "/_next/static/chunks/../../../package.json"):
         status, location, _ = call("GET", path)
-        assert status == expected, (path, status, expected)
-        assert status != 307 or location.startswith("/access?next="), (path, location)
-    # The bypass header of an earlier Next.js (CVE-2025-29927) and the methods besides GET.
-    for header in ("middleware:middleware:middleware:middleware:middleware", "src/proxy:src/proxy:src/proxy:src/proxy:src/proxy",
-                   "proxy:proxy:proxy:proxy:proxy"):
-        assert call("GET", "/api/rankings", **{"x-middleware-subrequest": header})[0] == 401, header
-    for method in ("HEAD", "OPTIONS", "PUT", "PATCH", "DELETE", "POST"):
-        assert call(method, "/api/rankings")[0] == 401, method
-    assert call("HEAD", "/admin/settings")[0] == 307
-    # The gate's redirect stays on this site whatever Host or forwarded host the request names.
-    for headers in ({"X-Forwarded-Host": "evil.example"}, {"X-Forwarded-Host": "evil.example", "X-Forwarded-Proto": "https"}):
-        assert call("GET", "/admin", **headers)[1] == "/access?next=%2Fadmin", headers
-    print(f"접근 암호 없이 보낸 우회 경로 {len(GATE)}개, 미들웨어 우회 헤더 3개, GET 밖의 방법 6개가 모두 관문에서 멈췄습니다.")
+        assert status == 404 or (status == 307 and location.startswith("/admin/login")), (path, status, location)
+    print("첫 화면과 지도를 쿠키 없이 열고 운영자 로그인과 이전 주소 처리를 확인했습니다.")

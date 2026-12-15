@@ -1,9 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
-import { accessCookie, signedAccessVersion } from '@/shared/server/site-access/cookie'
-import { currentAccessVersion } from '@/shared/server/site-access/version'
 import { mapStoreHeaders, mapStorePath } from '@/shared/server/map-store/request'
-import { accessReturnPath } from '@/shared/site-access/contract'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { fullGame } from '@/shared/service'
 
@@ -39,7 +36,7 @@ const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|logi
 const paused = /^\/(?:signup|login|ranking|chat|check|account\/join|quests\/[^/]+)$/u
 
 const publicEndpoints = new Set([
-  '/access', '/api/access', '/api/health', '/favicon.ico', '/icon.svg', '/mcp', '/mcp/operator',
+  '/api/health', '/favicon.ico', '/icon.svg', '/mcp', '/mcp/operator',
   '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
 ])
 const publicFiles = /^\/(?:_next\/static|\.well-known)\//u
@@ -51,8 +48,8 @@ function noStore(response: NextResponse) {
   return response
 }
 
-// With the map store on (map-store.json), another city's map files come from Cloudflare R2. The proxy fetches them after the access
-// check, with the map's own headers (next.config.mjs): `next start` drops the config's headers on a rewrite to another origin. Vercel keeps
+// With the map store on (map-store.json), another city's map files come from Cloudflare R2. The proxy fetches them
+// with the map's own headers (next.config.mjs): `next start` drops the config's headers on a rewrite to another origin. Vercel keeps
 // what it fetched, a file named by its content a year and a list or manifest a minute; the browser keeps nothing.
 // [Cloudflare R2 지도 저장소](../INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
 const mapStore = process.env.LQ_MAP_STORE ?? ''
@@ -71,35 +68,9 @@ function fromMapStore(request: NextRequest, pathname: string) {
   return response
 }
 
-async function hasAccess(request: NextRequest) {
-  const key = process.env.LOCATIONQUEST_OFFER_KEY
-  const token = request.cookies.get(accessCookie)?.value
-  if (!key || !token) return false
-  const version = signedAccessVersion(key, token)
-  if (!version) return false
-  try {
-    return version === await currentAccessVersion()
-  } catch {
-    return false
-  }
-}
-
-export async function proxy(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
   const covered = !publicEndpoints.has(pathname) && !publicFiles.test(pathname)
-  if (covered && !await hasAccess(request)) {
-    if (resource.test(pathname) || (request.method !== 'GET' && request.method !== 'HEAD')) {
-      return noStore(NextResponse.json({ code: 'SITE_ACCESS_REQUIRED' }, { status: 401 }))
-    }
-    const destination = request.nextUrl.clone()
-    destination.pathname = '/access'
-    destination.search = ''
-    const original = request.nextUrl.clone()
-    if (searchParams.has('_rsc')) original.searchParams.delete('_rsc')
-    destination.searchParams.set('next', accessReturnPath(pathname + original.search))
-    return noStore(NextResponse.redirect(destination))
-  }
-
   if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
   // Only in place of `/`.
   if (pathname.startsWith('/visitor/')) return noStore(new NextResponse(null, { status: 404 }))
@@ -134,5 +105,4 @@ export async function proxy(request: NextRequest) {
   return noStore(response)
 }
 
-// Next.js가 화면·API·파일을 보내기 전에 접근 쿠키를 확인한다.
 export const config = { matcher: '/:path*' }
