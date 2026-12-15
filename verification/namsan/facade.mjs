@@ -1,0 +1,63 @@
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
+import sharp from 'sharp';
+
+function runs(values) {
+  return values.filter((v, i) => v && !values[i - 1]).length;
+}
+
+// Probe the same structural feature on the actual assembled mesh, in facade coordinates.
+export function facade(plan, spec, parts) {
+  const id = plan.shells[0].sourceId.split('/')[1];
+  if (!['11140000156470', '11140000070710'].includes(id)) return null;
+  const {point: [cx, cz], baseY} = plan.shells[0], [u,v] = spec.axis;
+  const mesh = new Mesh(parts.build(), new MeshBasicMaterial({ side: DoubleSide }));
+  function depth(x, y, z, a, b) {
+    const eye = new Vector3(cx + v*x + u*z, baseY + y, cz - u*x + v*z);
+    const ray = new Raycaster(eye, new Vector3(-v*a-u*b, 0, u*a-v*b));
+    const hit = ray.intersectObject(mesh)[0];
+    if (!hit) throw Error(id + ' 정면 표본 누락');
+    return 24 - hit.distance;
+  }
+  try {
+    if (id === '11140000156470') {
+      // A glass panel is recessed behind each concrete fin on the circular lobby.
+      const fins = Array.from({length: 720}, (_, i) => {
+        const t = -.735 + i * .002, a = Math.sin(t), b = Math.cos(t);
+        return depth(24*a, 9.5, 24*b-3.9, a, b) > 16;
+      });
+      return {feature:'곡면 세로 살', count:runs(fins)};
+    }
+    const openings = Array.from({length: 460}, (_, i) => depth(-3.3+i*.02,18.6,24,0,1) < 7);
+    return {feature:'승강층 개구부', count:runs(openings)};
+  } finally {
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+}
+
+export async function photoFeature(id, file) {
+  const theatre = id === '11140000156470';
+  if (!theatre && id !== '11140000070710') throw Error(id + ' 사진 구조 검사 없음');
+  const width = theatre ? 660 : 495;
+  const pixels = await sharp(file).resize(width).greyscale().raw().toBuffer();
+  if (theatre) {
+    // d6, between the two end walls. Follow the perspective slope along each fin.
+    const profile = Array.from({length:276}, (_, i) => {
+      const x = 134+i;
+      let sum = 0;
+      for (let y=206; y<261; y++)
+        sum += pixels[y*width + x + Math.round((y-231)*(x-340)/1800)];
+      return sum / 55;
+    });
+    const peaks = profile.filter((v,i) => v > 155 && v === Math.max(...profile.slice(Math.max(0,i-5),i+6)) &&
+      v > profile[i-1] && v - Math.min(...profile.slice(Math.max(0,i-5),i)) > 35);
+    return {feature:'곡면 세로 살', count:peaks.length};
+  }
+  // c04, the two dark openings below the eaves, above the cable mechanisms.
+  const openings = Array.from({length:144}, (_,i) => {
+    let sum = 0;
+    for (let y=136; y<156; y++) sum += pixels[y*width + 230+i];
+    return sum / 20 < 75;
+  });
+  return {feature:'승강층 개구부', count:runs(openings)};
+}

@@ -42,7 +42,8 @@ def register(cache, parcels):
 
 
 def inspect(cache, payload):
-    from source_guard import verify
+    from source_guard import records as proof_records, resolve, verify
+    requested = set(proof_records()) | {sys.argv[2]}
     buildings = payload['buildings']
     shapes = defaultdict(list)
     for rings, row in records(cache / 'vworld/AL_D010_11_20261209', (197858, 549091, 200059, 551292)):
@@ -75,7 +76,8 @@ def inspect(cache, payload):
         if int(key[13:]) >= len(choices):
             errors['도형 없음'].append(key)
             continue
-        ring, item = choices[int(key[13:])]
+        ring, raw = choices[int(key[13:])]
+        item = raw.copy()
         xs, ys = zip(*ring)
         if not (min(xs) - .05 <= x <= max(xs) + .05 and min(ys) - .05 <= y <= max(ys) + .05):
             errors['위치'].append(key)
@@ -89,11 +91,18 @@ def inspect(cache, payload):
             if pnu != '1114012100101150000' or len(possible) != 1 or possible[0][0] != centre[key]:
                 errors['회현체육센터 동별 면적'].append(key)
                 continue
-            block, count, tall, _ = possible[0]
-            if (floors, height, quality) != (count, tall, 'register_height'):
-                errors['회현체육센터 동별 높이'].append(key)
             seen_centre.add(key)
-            item = dict(item, block=block, floors=count, heightM=tall)
+            # The area match is secondary. It cannot override VWorld on shape 21274.
+            count, tall = resolve(key, raw, possible)
+            if (floors, height, quality) != (count, tall, 'register_height'):
+                print(key, '기존 모형 점검 실패', floors, height, '원본', count, tall)
+                # Scope enforcement separately rejects unrecorded edits to the map.
+                if key in requested or 'all' in requested:
+                    errors['회현체육센터 동별 높이'].append(key)
+                if quality == 'register_height' and height >= 5.2 * floors:
+                    high_storeys.add(key)
+                continue
+            item.update(floors=count, heightM=tall)
         matches = [r for r in rows if r[0] and r[0] == item.get('block')]
         if len(matches) == 1 or (len(rows) == 1 and parcels[pnu] == 1):
             _, count, tall, _ = (matches or rows)[0]

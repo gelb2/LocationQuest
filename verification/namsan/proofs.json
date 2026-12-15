@@ -18,5 +18,26 @@
       "game-map/src/world-real/seoul-landmarks.js": "d4d677fdf5b241be60d5da80ac06aaff99d23fef34ed80bbc81d05fe4cb25a9d",
       "game-map/src/world-real/namsan-buildings.js": "2cabe3e491b138072378def1855648752673daca1a9b2718e703062b37f4d72d"
     }
+  },
+  "11140000156470": {
+    "name": "드라마센터",
+    "pnu": "1114014200100080019",
+    "floors": 4,
+    "height": 16,
+    "mesh": "496c81d53bad6d9038517c2002d0688402b49c04ca60b4f95576c2db2ad3290a",
+    "photo": "namsan/theatres/photos/d6.jpg",
+    "photoSha256": "d5681cc70f46c3986abe719ea00dc3dd63554a458a977dbcffe9c3af99220d73",
+    "sidePhoto": "namsan/theatres/photos/d2.jpg",
+    "sidePhotoSha256": "ec748f05b08b34d5e305dc6d00acbc5234a7f58e58f38cba9c3b4e589a9a203f",
+    "comparison": "evidence/namsan-drama-1215.webp",
+    "comparisonSha256": "ace447fe8e9d398a3ccdb9b2380a7dd403edb02bbfaca444023800fadda34806",
+    "observations": [
+      "서울문화재단 d6의 곡면 유리벽과 세로 살, 출입구 위 차양",
+      "시사IN d2의 오른쪽 벽과 상부 유리창 높이 차이",
+      "브이월드 4층을 채택했다. 대장은 5층이다. 두 자료 모두 높이는 16m다."
+    ],
+    "files": {
+      "game-map/src/world-real/namsan-buildings.js": "2cabe3e491b138072378def1855648752673daca1a9b2718e703062b37f4d72d"
+    }
   }
 }

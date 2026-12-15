@@ -1,3 +1,4 @@
+import { facade } from './facade.mjs';
 import { createHash } from 'node:crypto';
 import { Parts } from '../../game-map/src/world-real/parts.js';
 import { namsanBuildings } from '../../game-map/src/world-real/namsan-buildings.js';
@@ -16,7 +17,7 @@ export function measure(models, ground, x, y, tile) {
     let top = -Infinity;
     for (let i = 1; i < parts.position.length; i += 3) top = Math.max(top, parts.position[i]);
     result[b.sourceId.split('/')[1]] = {
-      name: plan.name, tile, floors: b.floors, height: b.heightM,
+      facade: facade(plan, spec, parts), name: plan.name, tile, floors: b.floors, height: b.heightM,
       top: +(top - b.baseY).toFixed(3),
       ring: b.ring.map(([u,v]) => [+(x+u).toFixed(2), +(y-v).toFixed(2)]),
       mesh: createHash('sha256').update(JSON.stringify(parts)).digest('hex')

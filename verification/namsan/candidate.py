@@ -70,6 +70,7 @@ def verify(root, phase, candidate, target=""):
             if 'node verification/namsan/check.mjs release' not in (tmp / f'.agents/team/{script}.sh').read_text():
                 raise ValueError(script + ' 남산 검사 누락')
         (tmp / 'node_modules').symlink_to(root / 'node_modules', target_is_directory=True)
+        subprocess.run(['python3', '-B', 'verification/namsan/test_source.py'], cwd=tmp, env=env, check=True)
         tests = [tmp / 'verification/namsan/review.test.mjs'] + sorted((tmp / 'game-map/src').glob('namsan*.test.js'))
         if not tests or not (tmp / 'game-map/src/namsan-exhibits.test.js').is_file():
             raise ValueError('남산 회귀 시험 누락')

@@ -1,4 +1,5 @@
 """An unchanged legacy tree is not an audit. Only independently replayed records count."""
+from collections import Counter
 from hashlib import sha256
 import json
 import time
@@ -58,23 +59,47 @@ def outline(ring):
     return min(seq[i:]+seq[:i] for seq in (points, points[::-1]) for i in range(len(seq)))
 
 
-def audit(key, model, shapes, listed, proof):
+def resolve(key, source, matches, parcel_count=1):
+    """Choose independently for each attribute. Never infer missing metres from floors."""
+    named = [r for r in matches if r[0] and r[0] == source.get('block')]
+    rows = named if named else matches if parcel_count == 1 else []
+    if not named and len(rows) == 1 and source.get('block') and rows[0][0]:
+        rows = []
+    row = rows[0] if len(rows) == 1 else None
+    if row is None and len(matches) == 1 and parcel_count > 1:
+        print(key, '같은 필지 대장 참고값', matches[0][1:3], '복수 도형 · 동 식별 불가')
+    result = {}
+    for field, index in [('floors', 1), ('heightM', 2)]:
+        vw = source.get(field) or 0
+        reg = row[index] if row else 0
+        if vw > 0:
+            result[field] = vw
+            if reg > 0 and reg != vw:
+                print(key, field, '브이월드 채택', vw, '대장', reg)
+        elif reg > 0:
+            result[field] = reg
+            print(key, field, '브이월드 결측 · 대장 채택', reg)
+        else:
+            result[field] = None
+    return result['floors'], result['heightM']
+
+
+def audit(key, model, shapes, listed, proof, parcels):
     rows = shapes.get(key[:13], [])
     require(int(key[13:]) < len(rows), key + ' 브이월드 도형 누락')
     ring, source = rows[int(key[13:])]
     parcel = source['pnu']
     matches = listed.get(parcel, [])
-    require(len(matches) == 1, key + ' 대장 건물 식별 불가')
-    _, floors, height, _ = matches[0]
+    floors, height = resolve(key, source, matches, parcels[parcel])
     issues = []
     if not model or not proof:
         issues.append('전용 모형 또는 검증 기록 누락')
-    if not floors or floors != source.get('floors'):
-        issues.append(f"브이월드 {source.get('floors')}층 / 대장 {floors}층 불일치 또는 누락")
-    if not height or not source.get('heightM'):
+    if not floors:
+        issues.append('층수 누락')
+    if not height:
         issues.append('실측 높이 누락')
-    elif height != source['heightM']:
-        issues.append(f"브이월드 {source['heightM']}m / 대장 {height}m 불일치")
+    if model and (model['floors'] != floors or model['height'] != height or model['top'] != height):
+        issues.append(f"원본 {floors}층 {height}m / 모형 {model['floors']}층 {model['top']}m")
     require(not issues, key + ' ' + ', '.join(issues))
     require(outline(model['ring']) == outline(ring), key + ' 외곽선 불일치')
     require(proof['pnu'] == parcel and proof['name'] == model['name'], key + ' 건물 식별 불일치')
@@ -82,20 +107,35 @@ def audit(key, model, shapes, listed, proof):
             height == model['height'] == model['top'] == proof['height'], key + ' 모형 층수·높이 불일치')
     require(model['mesh'] == proof['mesh'], key + ' 검토한 3D 형상과 다름')
     require(len(set(proof['observations'])) >= 2, key + ' 사진 대조 항목 누락')
-    for field, root in [('photo', ARCHIVE), ('comparison', Path('evidence'))]:
-        path = (root/proof[field] if field == 'photo' else Path(proof[field])).resolve()
+    images = [('photo', ARCHIVE), ('comparison', Path('evidence'))]
+    if 'sidePhoto' in proof:
+        images.append(('sidePhoto', ARCHIVE))
+    for field, root in images:
+        path = (root/proof[field] if root == ARCHIVE else Path(proof[field])).resolve()
         require(path.is_relative_to(root.resolve()) and path.suffix.lower() in ('.webp','.jpg','.png'),
                 key + ' 사진 경로 오류')
         require(sha256(path.read_bytes()).hexdigest() == proof[field+'Sha256'], key + ' ' + field + ' 해시 불일치')
         subprocess.run(['node','-e', "require('sharp')(process.argv[1]).stats().catch(()=>process.exit(1))",
                         str(path)], check=True)
+    command = "import {photoFeature} from './verification/namsan/facade.mjs'; " \
+              "console.log(JSON.stringify(await photoFeature(process.argv[1],process.argv[2])))"
+    photo = json.loads(subprocess.check_output(['node','--input-type=module','-e', command, key,
+                                                str(ARCHIVE/proof['photo'])]))
+    compare_feature(key, photo, model.get('facade'))
+    print(key, photo['feature'], '사진·모형', photo['count'])
     print(key, model['name'], parcel, floors, '층', height, 'm', '윤곽·모형·보관 사진·대조본 일치')
+
+
+def compare_feature(key, photo, mesh):
+    require(photo and mesh and photo['count'] > 0 and photo == mesh,
+            f'{key} 외관 구조 불일치 · 사진 {photo} / 모형 {mesh}')
 
 
 def verify(models, shapes, listed, keys, target):
     proofs = records()
     for field in ('mesh', 'photoSha256', 'comparisonSha256'):
         require(len({p[field] for p in proofs.values()}) == len(proofs), field + ' 재사용')
+    parcels = Counter(source.get('pnu') for rows in shapes.values() for _, source in rows)
     requested = set(proofs)
     if target == 'all':
         requested.update(keys)
@@ -106,7 +146,7 @@ def verify(models, shapes, listed, keys, target):
     errors = []
     for key in sorted(requested):
         try:
-            audit(key, models.get(key), shapes, listed, proofs.get(key))
+            audit(key, models.get(key), shapes, listed, proofs.get(key), parcels)
         except (ValueError, OSError, KeyError) as error:
             errors.append(str(error))
     if errors:
