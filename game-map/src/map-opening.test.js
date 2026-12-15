@@ -12,6 +12,7 @@ import { tileFrame } from './mapped/tile-index.js';
 import { walkingNetwork, walkingRoute } from './mapped/walking-route.js';
 import { openingPlaces, pixelCamera } from './pixel-real/camera.js';
 import { rise, stepFor, steps } from './pixel-real/projection.js';
+import { namsanBoard, boardSides } from './world-real/namsan-board.js';
 import { mappedCamera } from './world-real/camera.js';
 import { nearShot } from './world-real/director.js';
 import { roadHeight } from './world-real/road-height.js';
@@ -80,6 +81,58 @@ test('N Seoul Tower keeps the four recessed glass rows and the full mast in one 
   assert.equal(rows.size, 4);
   geometry.dispose();
   material.dispose();
+});
+
+test('Namsan board clips the city at the tower and fits the cut faces on either screen', async () => {
+  const index = await loadTileIndex(cityBase(cityAt('seoul')), options);
+  const frame = tileFrame(index, 'namsan'), board = namsanBoard(index, frame);
+  const { center, base, ids, planes } = board;
+  const expected = Object.keys(index.tiles).filter(id => {
+    const [x, z] = frame.middle(id);
+    return Math.abs(x - center.x) < 1000 + frame.half && Math.abs(z - center.z) < 1000 + frame.half;
+  });
+  assert.deepEqual(new Set(ids), new Set(expected));
+  assert.equal(ids.length, 9);
+  const [ox, oz] = frame.middle(frame.at(center.x, center.z));
+  const plan = namsanTowerPlan(await readTile(cityBase(cityAt('seoul')), index, frame.at(center.x, center.z)), index.grid);
+  assert.ok(Math.hypot(center.x - ox - plan.x, center.z - oz - plan.z) < .001);
+  for (const plane of planes) assert.equal(plane.distanceToPoint(center), 1000);
+  const sides = boardSides(board, () => 60);
+  assert.equal(sides.geometry.groups.length, 0);
+  sides.geometry.computeBoundingBox();
+  const size = sides.geometry.boundingBox.getSize(new THREE.Vector3());
+  assert.ok(Math.abs(size.x - 2000) < .001 && Math.abs(size.z - 2000) < .001);
+  assert.equal(sides.geometry.boundingBox.min.y, base.y);
+  sides.geometry.dispose();
+  sides.material.dispose();
+
+  const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
+  const controls = mappedCamera(canvas, [-900, -900, 900, 900], {
+    board, reduced: true, ground: () => 250, free: true, changed() {},
+  });
+  for (const [width, height] of [[390, 844], [1480, 1000], [1920, 900]]) {
+    controls.resize(width, height);
+    controls.reset();
+    const { camera } = controls;
+    camera.updateMatrixWorld();
+    assert.ok(camera.isOrthographicCamera);
+    assert.ok(controls.target.distanceTo(center) < .001);
+    const offset = camera.position.clone().sub(center);
+    assert.ok(Math.abs(Math.asin(offset.y / offset.length()) - .64) < 1e-6);
+    assert.ok(Math.abs(Math.atan2(offset.x, offset.z) + Math.PI / 6) < 1e-6);
+    for (const dx of [-1000, 1000]) for (const dz of [-1000, 1000]) for (const y of [base.y, 210]) {
+      const p = new THREE.Vector3(center.x + dx, y, center.z + dz).project(camera);
+      assert.ok(Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) < 1);
+    }
+  }
+  controls.dispose();
+  const east = mappedCamera(canvas, [-900, -900, 900, 900], {
+    board, azimuth: 120, reduced: true, ground: () => 250, free: true, changed() {},
+  });
+  east.reset();
+  const offset = east.camera.position.clone().sub(center);
+  assert.ok(Math.abs(Math.atan2(offset.x, offset.z) - Math.PI / 3) < 1e-6);
+  east.dispose();
 });
 
 test('N Seoul Tower close view clears terrain and fits the mast and the whole plaza', async () => {
@@ -153,4 +206,40 @@ test('Gwangju starts at the existing 2D center and zoom even where it has featur
       assert.equal(view.top, (center[1] - ground(...center) * rise) / view.metres - canvas.height / 2);
     }
   }
+});
+
+test('Namsan summit furniture and station stay within the 110k triangle limit', async () => {
+  const { Parts } = await import('./world-real/parts.js');
+  const { seoulPlans } = await import('./world-real/seoul-landmarks.js');
+  const { drawSummit } = await import('./world-real/namsan-summit.js');
+  const base = cityBase(cityAt('seoul')), index = await loadTileIndex(base, options);
+  const frame = tileFrame(index, 'namsan'), id = frame.at(...frame.point(126.987654, 37.551667));
+  const tile = await readTile(base, index, id), ground = groundSampler(tile.elevation);
+  const plans = seoulPlans(tile, ground).filter(p => ['팔각정', '봉수대', '케이블카'].includes(p.kind));
+  assert.equal(plans.length, 3);
+  const parts = new Parts();
+  for (const plan of plans) drawSummit(parts, plan, ground);
+  assert.ok(parts.position.every(Number.isFinite));
+  assert.ok(parts.index.length / 3 <= 110000);
+});
+
+test('Palgakjeong visitors remain on the paved surface outside the steps', async () => {
+  const { makeWalkers } = await import('./world-real/walkers.js');
+  const { onSummitPlaza } = await import('./world-real/namsan-summit.js');
+  const group = new THREE.Group(), camera = new THREE.PerspectiveCamera();
+  const tick = makeWalkers(group, { street: { roadSurfaces: [] }, mobility: { roads: [] } }, () => -10, { point: [0, 0] }, () => 1);
+  const [people] = group.children, matrix = new THREE.Matrix4();
+  assert.equal(people.count, 10);
+  for (let second = 0; second < 60; second++) {
+    tick(second, camera);
+    for (let i = 0; i < people.count; i++) {
+      people.getMatrixAt(i, matrix);
+      const [x, y, z] = matrix.elements.slice(12);
+      assert.ok(onSummitPlaza(x, z) && Math.hypot(x, z) > 8);
+      assert.ok(Math.abs(y - 1.15) < .001);
+    }
+  }
+  people.geometry.dispose();
+  people.material.dispose();
+  people.dispose();
 });

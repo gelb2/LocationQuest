@@ -12,6 +12,7 @@ import { readJson } from '../mapped/load-scene.js';
 import { bankJoinSteps } from './bank-join.js';
 import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
+import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
@@ -21,6 +22,7 @@ import { assembleRoadPaint, roadEdges } from './roads.js';
 import { roadTexts } from './road-text.js';
 import { parkingSteps } from './parked-cars.js';
 import { terrainSteps } from './terrain-mesh.js';
+import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { mappedLighting } from './lighting.js';
@@ -91,8 +93,9 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start, city }, { reflection, lifetime, signal, time }) {
+export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard }, { reflection, lifetime, signal, time }) {
   const frame = tileFrame(index, region), half = frame.half;
+  const board = showBoard && region === 'namsan' ? namsanBoard(index, frame) : null;
   let profile = regionLight(time, { above: true }), lampsOn = false, cameraTarget = new THREE.Vector3(...(start ?? [0, 0, 0])), sight = [];
   const scene = new THREE.Scene();
   const resources = sceneResources(scene);
@@ -106,14 +109,20 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   scene.add(world);
   const sky = riverSky();
   scene.add(sky.mesh);
+  sky.mesh.visible = !board;
   const reach = limitReach(scene);
   // Condensers, hoods, guards and window surrounds of every built part, drawn around a close camera in one mesh a kind.
+  const roofs = city?.id === 'seoul' ? makeRoofProps() : null;
+  if (roofs) {
+    scene.add(roofs.group);
+    lifetime.defer(roofs.dispose);
+  }
   const props = makeFacadeProps();
   scene.add(props.group);
   lifetime.defer(props.dispose);
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tiles = new Map(), slots = [];
-  for (let index = 0; index < tileSlots; index++) {
+  for (let index = 0; index < (board?.ids.length ?? tileSlots); index++) {
     const textures = slotTextures(maskTexels, planTexels, anisotropy), waterY = { value: 0 }, shift = { value: new THREE.Vector2() };
     const uniforms = () => ({ texture: { value: textures.texture }, area: { value: new THREE.Vector4(-half, -half, half * 2, half * 2) }, paved: { value: textures.paved }, plan: { value: textures.plan }, planTexel: { value: half * 2 / planTexels } });
     const near = uniforms(), far = uniforms();
@@ -165,7 +174,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   blank.needsUpdate = true;
   // Its water, cars and people are marked as moving, so from above the still part is kept.
-  const film = makeFilm(renderer, { sun: lighting.sun, detail: mats.detail, river: blank, riverArea: new THREE.Vector4(0, 0, 1, 1), keep: true });
+  const film = makeFilm(renderer, { board, sun: lighting.sun, detail: mats.detail, river: blank, riverArea: new THREE.Vector4(0, 0, 1, 1), keep: true });
   lifetime.defer(film.dispose);
   lifetime.defer(() => blank.dispose());
   // The river mirrors what stands around it, as in a region. One mirror serves every tile.
@@ -272,6 +281,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function close(tile) {
     tile.state = 'gone';
     props.remove(tile);
+    roofs?.remove(tile);
     tile.controller.abort();
     if (building?.tile === tile) building = undefined;
     tile.group.removeFromParent();
@@ -345,6 +355,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       for (const id of seoul.standsIn(landmarksHere, data.structures.buildings)) replaced.add(id);
     }
     if (oldTown) halls = oldTown.hanokPlans(data, terrainAt);
+    const pavilion = landmarksHere.find(plan => plan.kind === '팔각정');
     const fronts = civicPlans(data, roadAt, seoulCity, landmarksHere, halls), faced = facedBy(fronts);
     yield;
     const stops = stopSites(data, seoulCity), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data);
@@ -462,7 +473,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const atRock = gonjiam ? gonjiam.aroundRock(rocks) : () => false;
         // The tower plaza replaces its recorded building; no tree of the woods grows through it.
         const inPlaza = namsanTower?.item ? (within => row => within(row.x, row.z))(areaIndex([namsanTower.item])) : () => false;
-        const rows = treeRows(data.vegetation.trees, woods, terrainAt).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
+        const trees = pavilion ? woods.filter(({ x, z }) => !seoul.onSummitPlaza(x - pavilion.point[0], z - pavilion.point[1])) : woods;
+        const rows = treeRows(data.vegetation.trees, trees, terrainAt).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
         for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
         shadeRows(rows, relief);
         yield;
@@ -520,7 +532,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.light.push(() => shines.light(profile));
         tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
         yield;
-        const walkers = makeWalkers(group, data, roadAt);
+        const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt);
         tile.tick.push((seconds, camera) => walkers(seconds, camera));
         yield;
         const cover = makeGroundCover(data, terrainAt, [...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])]);
@@ -545,7 +557,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const fronts = { ...data, structures: { ...data.structures, buildings: pick(data.structures.buildings) } };
       const street = { ...data, street: { ...data.street, lamps: pick(data.street.lamps), signals: pick(data.street.signals), fences: pick(data.street.fences), crosswalks: pick(data.street.crosswalks), humps: pick(data.street.humps), parkingLots: pick(data.street.parkingLots) } };
       return [
-        group => buildingDetailSteps(group, fronts, replaced, faced),
+        function* (group) {
+          const lists = roofs && roofLists();
+          yield* buildingDetailSteps(group, fronts, replaced, faced, lists);
+          if (lists && tile.state !== 'gone') {
+            for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
+            roofs.add(tile, tile.offset, lists);
+          }
+        },
         function* (group) { shops.push(yield* groundFloorSteps(group, fronts, terrainAt, replaced, faced)); },
         function* () {
           tile.streets ??= streetIndex(data);
@@ -565,6 +584,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     tile.wet = areaIndex(data.surface.water);
     tile.buildingAt = areaIndex(data.structures.buildings);
+    // The original GIS polygon reaches into the open plaza. Use the modelled roof for clearance.
+    if (pavilion) {
+      const [x, z] = pavilion.point, original = tile.buildingAt(x, z);
+      if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
+    }
     yield;
     tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0 });
     watchSight(tile, tile.details.keepClear);
@@ -871,7 +895,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   return {
-    scene, film, roadAt, travelAt, ground,
+    board, scene, film, roadAt, travelAt, ground,
     tiled: true,
     frame,
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },
@@ -880,6 +904,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     wet: (x, z) => { const tile = tileAt(x, z); return tile ? tile.wet(x - tile.offset[0], z - tile.offset[1]) : undefined; },
     topAt(x, z) {
       const tile = tileAt(x, z), building = tile?.buildingAt(x - tile.offset[0], z - tile.offset[1]);
+      const roof = tile?.pavilion;
+      if (roof && building?.id === roof.id) {
+        return Math.hypot(x - tile.offset[0] - roof.x, z - tile.offset[1] - roof.z) <= 7.1 ? roof.top : -Infinity;
+      }
       return building ? tile.tops?.get(building.id) ?? building.baseY + building.heightM : -Infinity;
     },
     get streetViews() {
@@ -894,28 +922,34 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tops: new Map(),
     /** The tiles that hold where the camera first looks, built before the first picture. */
     async opening(target, close) {
-      cameraTarget.copy(target);
-      // A map that comes down to a place makes what stands around it first. Seen from above it waits for nothing near.
-      if (close) eye.copy(target);
-      // The squares around a place it comes down to are queued as soon as its tile is read.
-      const queueing = setInterval(queuePieces, 16);
-      // Only the tile under the aim is fetched before the first picture, so the first build has nothing else beside it.
-      opened = false;
-      stream(target, 0);
-      opened = true;
-      const first = frame.around(target.x, target.z, 1).map(({ id }) => tiles.get(id)).filter(Boolean);
-      while (first.some(tile => tile.state === 'fetching')) {
-        await new Promise(resolve => setTimeout(resolve, 16));
-        signal?.throwIfAborted();
+      cameraTarget.copy(board?.center ?? target);
+      // A board needs all its edges for the first picture. The continuous map starts at the aim.
+      if (board) {
+        for (const id of board.ids) open(id);
+      } else {
+        if (close) eye.copy(target);
+        opened = false;
+        stream(target, 0);
+        opened = true;
       }
-      // The tile under the aim is built whole before the first picture; the rest come in the frames after.
-      // Short turns with a pause between them let the garbage collector keep up; one long run leaves the tab with what it threw away.
-      while (first.some(busy)) {
-        grow(performance.now() + 12, true);
-        await new Promise(resolve => setTimeout(resolve, 8));
-        signal?.throwIfAborted();
+      const first = board ? [...tiles.values()] : frame.around(target.x, target.z, 1).map(({ id }) => tiles.get(id)).filter(Boolean);
+      const queueing = board ? undefined : setInterval(queuePieces, 16);
+      try {
+        // Build in short turns while the remaining tiles arrive.
+        while (first.some(tile => tile.state === 'fetching' || busy(tile))) {
+          grow(performance.now() + 12, true);
+          await new Promise(resolve => setTimeout(resolve, 8));
+          signal?.throwIfAborted();
+        }
+      } finally {
+        clearInterval(queueing);
       }
-      clearInterval(queueing);
+      if (board) {
+        if (first.some(tile => !tile.terrainAt)) throw new Error('남산 지도 조각을 열지 못했습니다.');
+        scene.add(boardSides(board, sample('terrainAt')));
+        reach.aim(board.center, longest);
+        renderer.clippingPlanes = board.planes;
+      }
       // Before the first picture everything made so far joins at once.
       while (arriving.length) {
         const { tile, group, texture, run } = arriving.shift();
@@ -944,19 +978,21 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       else eye.set(Infinity, 0, Infinity);
       watch(camera);
       const above = !camera.isPerspectiveCamera;
-      stream(target, seconds);
+      if (!board) stream(target, seconds);
       queuePieces();
       refine(camera, target);
-      const end = reachAt(target, Boolean(far)), { cells, filled, corner, missing } = builtCells(target);
-      // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the air hides everything past the end,
-      // and the far ground fills the tiles near the aim that are not built yet.
-      const shown = Boolean(far) && (above || missing), drawn = shown && above ? longest : end;
-      reach.aim(target, drawn);
-      film.reach(end);
-      // On the ground the ridges past the end stand above the haze as they do in a photograph.
-      if (far === undefined) fetchFar();
-      far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20 });
-      film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
+      if (!board) {
+        const end = reachAt(target, Boolean(far)), { cells, filled, corner, missing } = builtCells(target);
+        // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the air hides everything past the end,
+        // and the far ground fills the tiles near the aim that are not built yet.
+        const shown = Boolean(far) && (above || missing), drawn = shown && above ? longest : end;
+        reach.aim(target, drawn);
+        film.reach(end);
+        // On the ground the ridges past the end stand above the haze as they do in a photograph.
+        if (far === undefined) fetchFar();
+        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20 });
+        film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
+      }
       each(tile => {
         const local = tile.camera(camera);
         const localTarget = new THREE.Vector3(target.x - tile.offset[0], target.y, target.z - tile.offset[1]);
@@ -964,6 +1000,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.details?.update(local, localTarget);
       });
       props.update(camera);
+      roofs?.update(camera, eye);
       sky.follow(camera);
       lighting.follow(camera);
       return false;

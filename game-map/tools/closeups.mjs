@@ -58,11 +58,11 @@ const hide = '.bar,.trail-panel,.tools,.modes,.stage-title,.stage-note,.real-mar
 
 /** Six cameras around a building: [name, bearing from north, distance, eye height, aim height]. `front` is the bearing the front faces;
  *  `near` and `doorAway` override the near distance and the door camera's distance. `doorBearing` frames an off-centre entrance. */
-function cameras({ height, front, reach = 20, door = 3, near: nearest, doorAway, doorBearing = front + 8 }) {
+function cameras({ height, front, reach = 20, door = 3, near: nearest, middleAway, doorAway, doorBearing = front + 8 }) {
   const near = nearest ?? Math.max(24, reach + height * .9);
   return [
     ['정면 근접', front, near, 1.6, height * .42],
-    ['정면 중거리', front, near * 2.1, 9, height * .45],
+    ['정면 중거리', front, middleAway ?? near * 2.1, 9, height * .45],
     ['왼쪽 모서리', front - 42, near * 1.15, 1.6, height * .4],
     ['오른쪽 모서리', front + 42, near * 1.15, 1.6, height * .4],
     ['높은 사선', front + 20, near * 1.7, height + 22, height * .3],
@@ -150,7 +150,8 @@ try {
     const tiles = [], pages = [], shots = cameras(item);
     for (const [light] of LIGHTS) pages.push(await open(item, light));
     for (const shot of shots) {
-      const clear = item.clear ?? Math.max(8, item.reach ?? 20);
+      // Looking down, the sight line to an eave is longer than its plan radius.
+      const clear = (shot[0] === '높은 사선' ? item.highClear : undefined) ?? item.clear ?? Math.max(8, item.reach ?? 20);
       for (const [index, { page, at }] of pages.entries()) tiles.push(await frame(await shoot(page, at, shot, { clear, standOn: item.standOn }), `${item.name} · ${shot[0]} · ${LIGHTS[index][1]}`, item, failures));
       tiles.push(await frame(await shoot(pages[0].page, pages[0].at, shot, { raw: true, clear, standOn: item.standOn }), `${item.name} · ${shot[0]} · 후처리 끔`, item, failures));
     }

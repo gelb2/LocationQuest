@@ -1,68 +1,135 @@
 import * as THREE from 'three';
 import { hashId, treeForm } from '../mapped/spatial.js';
-import { leafPictures, skeletons, treeModels } from './tree-model.js';
+import { treeSpecies } from '../mapped/woodland.js';
+import { onSeason, seasonUniform } from './season.js';
+import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.js';
+import { makeWeather } from './weather.js';
 
-const greens = ['#c4d6a0', '#a9c48c', '#d2d69a', '#b3c490'];
-const woodTones = ['#b3c795', '#9cb384', '#c6cc92', '#a5bb8b', '#cfca92'];
-// The far picture of a tree is taken from three heights.
-const rows = [.08, .52, .88], tile = 192, frame = { wide: 1.14, tall: 1.06, flat: .42 };
+// Each tree's own shade over its kind's colour: light and slightly varied, so the kind's colour shows.
+const tints = ['#ffffff', '#f2f2ea', '#e6eadf', '#f7f3e7', '#dfe0d6'];
+/**
+ * Leaf colours of the six kinds (pine, oak, acacia, cherry, ginkgo, maple) in spring, summer, autumn and winter.
+ * Each tree takes a place between the two by its position. Winter's broadleaved trees stand bare and draw their shoots instead.
+ * Display estimates from the seasons of Namsan's woods: cherry blossom in spring, red maples, yellow ginkgo and brown oak in autumn.
+ */
+const leafTones = [
+  [['#6f9446', '#88a457'], ['#4f7436', '#647f3f'], ['#5a783d', '#6e8843'], ['#4a6537', '#5b7441']],
+  [['#a6c466', '#c0d278'], ['#86b04a', '#a3c75a'], ['#b9762f', '#8f5b2a'], ['#000000', '#000000']],
+  [['#b3cb74', '#d2d9a6'], ['#9cc45a', '#b8d26c'], ['#c8b049', '#a7983f'], ['#000000', '#000000']],
+  [['#f2c0cf', '#f9dde5'], ['#7aa646', '#90b653'], ['#cf4f2d', '#df7a33'], ['#000000', '#000000']],
+  [['#b0cd6c', '#c4d880'], ['#8fbb4f', '#a8ca5e'], ['#eabf31', '#f3d149'], ['#000000', '#000000']],
+  [['#a0c05c', '#b8ce6e'], ['#7ea94a', '#97bd57'], ['#cb2d21', '#e15429'], ['#000000', '#000000']],
+];
+const barkTones = ['#8a5c42', '#75664f', '#6e6252', '#5c4a45', '#716857', '#6c6252'];
+const bareIn = (kind, season) => season === 3 && kind > 0;
+const palette = {
+  leafA: { value: Array.from({ length: 6 }, () => new THREE.Color()) },
+  leafB: { value: Array.from({ length: 6 }, () => new THREE.Color()) },
+  season: seasonUniform,
+};
+function paint(season) {
+  leafTones.forEach((tones, kind) => {
+    palette.leafA.value[kind].set(tones[season][0]);
+    palette.leafB.value[kind].set(tones[season][1]);
+    // Summer understory and canopy in linear colour. Keep spring blossom and autumn leaves separate.
+    if (season === 1) {
+      palette.leafA.value[kind].multiply(new THREE.Color(.14, .26, .28));
+      palette.leafB.value[kind].multiply(new THREE.Color(.38, .47, .44));
+    }
+  });
+}
+paint(seasonUniform.value);
+
+const tile = 128, columns = 8;
+// The far picture of a tree is taken from eight sides at three heights.
+const rows = [.08, .52, .88], frame = { wide: 1.14, tall: 1.06, flat: .42 };
+const kinds = skeletons.length;
+const leafCut = .42, reach = 82, band = 3;
+// The same screen dither on both sides of the hand-over, so every pixel shows the modelled tree or its picture.
+const handOver = 'float handDither() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }';
+// Where a tree stands decides where between its kind's two colours it lies, and how much snow its crown holds.
+const placeHash = 'float placeHash(vec2 p) { return fract(sin(dot(floor(p * 4.), vec2(12.9898, 78.233))) * 43758.5453); }';
+const snowColor = 'vec3(.80, .84, .89)';
+// Sunlit crown tops turn yellow-green, as leaves do where the light passes through them.
+const crownTop = `
+  if (season < 2.5) diffuseColor.rgb *= mix(vec3(1.), vec3(1.16, 1.11, .80), smoothstep(.25, .9, inverseTransformDirection(normal, viewMatrix).y));`;
+// Fresh snow settles on the tops of crowns and shoots, and on pine needles. A bare shoot's frost is in its picture.
+const snowOn = `
+  float snowUp = inverseTransformDirection(normal, viewMatrix).y;
+  if (season > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${snowColor} * max(.55, snowUp), smoothstep(.18, .72, snowUp + treeGrain * .3) * .86);`;
 
 /** Trunk, limbs and crown of one recorded street tree. Species and size are display estimates. */
 export function treeAssembly(tree) {
-  const form = treeForm(tree), seed = hashId(tree.id), [x, z] = tree.point, turn = seed % 628 / 100;
+  const form = treeForm(tree), seed = hashId(tree.id), [x, z] = tree.point, turn = seed % 628 / 100, variant = streetKind(tree);
   const base = new THREE.Vector3(x, tree.baseY, z), up = part => base.clone().add(new THREE.Vector3(0, form.height * part, 0));
-  const spread = form.radius * [1.05, .98, 1.2, .88][form.variant], c = Math.cos(turn), s = Math.sin(turn);
-  const branches = skeletons[form.variant].limbs.map(({ root, tip: [tx, ty, tz] }) => ({
+  const spread = form.radius * [.92, 1.05, 1.0, 1.2, .78, .96][variant], c = Math.cos(turn), s = Math.sin(turn);
+  const branches = skeletons[variant].limbs.map(({ root, tip: [tx, ty, tz] }) => ({
     root: up(root), tip: up(ty).add(new THREE.Vector3((tx * c + tz * s) * spread, 0, (tz * c - tx * s) * spread)),
   }));
-  return { ...form, seed, base, trunk: up(.8), top: up(.96), spread, turn, branches };
+  return { ...form, variant, seed, base, trunk: up(.8), top: up(.96), spread, turn, branches };
 }
 
-const leafCut = .42;
+/** The kind of a recorded street tree from its species name (Seoul's street tree list). Others take a street tree's usual kinds. */
+function streetKind(tree) {
+  const name = tree.speciesCode ?? '';
+  if (/은행/.test(name)) return 4;
+  if (/벚|살구|매화|꽃사과|자두|복숭아/.test(name)) return 3;
+  if (/소나무|반송|금강송|향나무|주목|메타세쿼이아|잣나무|전나무|히말라야/.test(name)) return 0;
+  if (/단풍|복자기|신나무|공작/.test(name)) return 5;
+  if (/참나무|상수리|갈참|신갈|졸참|굴참/.test(name)) return 1;
+  if (name && !/^TRE/.test(name)) return 1;
+  return [1, 1, 5, 3, 4][(hashId(tree.id) >>> 8) % 5];
+}
 
-/** Draws each habit from three heights into one picture: colour and shade only, so the sun can light it later. */
-function farPictures(renderer, models, pictures) {
-  const target = new THREE.WebGLRenderTarget(tile * models.length, tile * rows.length, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+/**
+ * Draws each kind from eight sides and three heights into one picture: how much leaf (red) and wood (green) a pixel holds.
+ * One kind's band at a time goes through a small multisampled target, so drawing it never holds the whole picture four times over.
+ */
+function farPictures(renderer, models, pictures, twigs, bare, picture) {
+  const band = rows.length * tile, target = new THREE.WebGLRenderTarget(tile * columns, band, { samples: 4 });
+  picture ??= Object.assign(new THREE.FramebufferTexture(tile * columns, band * kinds), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(), middle = new THREE.Vector3(0, .5, 0);
-  const root = material => { material.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = sqrt(gl_FragColor.rgb);'); }; return material; };
-  const bark = root(new THREE.MeshBasicMaterial({ color: '#5d5040' }));
-  const leaf = root(new THREE.MeshBasicMaterial({ ...pictures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide }));
-  const before = [renderer.getRenderTarget(), renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha(), renderer.toneMapping];
-  renderer.setRenderTarget(target);
+  const channel = (material, out) => { material.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', `gl_FragColor.rgb = ${out};`); }; return material; };
+  const bark = channel(new THREE.MeshBasicMaterial({ color: '#a0a0a0' }), 'vec3(0., sqrt(gl_FragColor.g), 0.)');
+  const lit = list => channel(new THREE.MeshBasicMaterial({ ...list, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide }), 'vec3(sqrt(gl_FragColor.g), 0., 0.)');
+  const leaf = lit(pictures), shoot = lit(twigs);
+  const before = [renderer.getRenderTarget(), renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha(), renderer.toneMapping, renderer.autoClear];
   renderer.setClearColor('#000', 0);
   renderer.toneMapping = THREE.NoToneMapping;
-  renderer.clear();
   renderer.autoClear = false;
-  models.forEach((model, column) => {
-    const tree = [new THREE.Mesh(model.wood, bark), new THREE.Mesh(model.leaves, leaf)];
+  const region = new THREE.Box2(new THREE.Vector2(0, 0), new THREE.Vector2(tile * columns, band)), into = new THREE.Vector2();
+  models.forEach((model, kind) => {
+    target.scissorTest = false;
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    const tree = [new THREE.Mesh(model.wood, bark), new THREE.Mesh(model.leaves, bareIn(kind, bare ? 3 : 0) ? shoot : leaf)];
     for (const mesh of tree) mesh.scale.set(frame.flat, 1, frame.flat);
     scene.add(...tree);
     rows.forEach((rise, row) => {
       const flat = Math.sqrt(1 - rise * rise), wide = frame.flat * frame.wide, tall = .5 * (frame.tall * flat + 2 * wide * rise);
       Object.assign(camera, { left: -wide, right: wide, top: tall, bottom: -tall, near: .1, far: 20 });
-      camera.position.set(0, .5 + rise * 8, flat * 8);
-      camera.lookAt(middle);
-      camera.updateProjectionMatrix();
-      target.viewport.set(column * tile, row * tile, tile, tile);
-      target.scissor.set(column * tile, row * tile, tile, tile);
-      target.scissorTest = true;
-      renderer.setRenderTarget(target);
-      renderer.render(scene, camera);
+      for (let side = 0; side < columns; side++) {
+        const around = side / columns * Math.PI * 2;
+        camera.position.set(Math.sin(around) * flat * 8, .5 + rise * 8, Math.cos(around) * flat * 8);
+        camera.lookAt(middle);
+        camera.updateProjectionMatrix();
+        target.viewport.set(side * tile, row * tile, tile, tile);
+        target.scissor.set(side * tile, row * tile, tile, tile);
+        target.scissorTest = true;
+        renderer.setRenderTarget(target);
+        renderer.render(scene, camera);
+      }
     });
     scene.remove(...tree);
+    // Only the resolved picture is read from now on: it keeps neither the multisampled buffers nor the depth.
+    renderer.copyTextureToTexture(target.texture, picture, region, into.set(0, kind * band));
   });
-  renderer.autoClear = true;
-  [renderer.toneMapping] = [before[3]];
+  [, , , renderer.toneMapping, renderer.autoClear] = before;
   renderer.setRenderTarget(before[0]);
   renderer.setClearColor(before[1], before[2]);
-  bark.dispose();
-  leaf.dispose();
-  // Only the resolved picture is read from now on. A copy of it keeps neither the multisampled buffers nor the depth (15 MB at 768 × 576).
-  const picture = new THREE.FramebufferTexture(target.width, target.height);
-  Object.assign(picture, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
-  renderer.copyTextureToTexture(target.texture, picture);
+  for (const material of [bark, leaf, shoot]) material.dispose();
   target.dispose();
-  return { texture: picture, dispose: () => picture.dispose() };
+  return picture;
 }
 
 const facing = shadow => `
@@ -76,43 +143,153 @@ const facing = shadow => `
   mvPosition.xy += position.xy * vec2(2. * spread * ${frame.wide}, upward * (${frame.tall} * tall * level + 2. * ${frame.wide} * spread * rise));
   float row = rise < ${rows[1]} ? (rise - ${rows[0]}) / ${(rows[1] - rows[0]).toFixed(2)} : 1. + (rise - ${rows[1]}) / ${(rows[2] - rows[1]).toFixed(2)};
   row = clamp(row, 0., 1.999);
-  treeUv = vec3((treeKind + position.x + .5) / 4., position.y + .5, row);
+  // The side of the tree the eye sees, in the tree's own turn.
+  float turned = atan(-instanceMatrix[0].z, instanceMatrix[0].x);
+  float side = fract((atan(toEye.x, toEye.z) - turned) / 6.2831853) * ${columns}.;
+  treeUv = vec4(position.x + .5, position.y + .5, row, side);
+  treeKindOut = treeKind;
+  ${shadow ? '' : `float spot = placeHash(own.xz);
+  treeLeaf = mix(leafA[int(treeKind + .5)], leafB[int(treeKind + .5)], spot);
+  treeGrainOut = spot;`}
   gl_Position = projectionMatrix * mvPosition;
-  // The modelled trees around the eye take the place of these.
-  if (distance(own.xz, nearTrees.xy) < nearTrees.z) gl_Position = vec4(2., 2., 2., 1.);`;
+  // The modelled trees around the eye take the place of these: over the last ${band} m of their reach the two are dithered on the screen.
+  ${shadow ? `if (distance(own.xz, nearTrees.xy) < nearTrees.z - ${(band / 2).toFixed(2)}) gl_Position = vec4(2., 2., 2., 1.);`
+    : `treeFadeOut = nearTrees.z > 0. ? smoothstep(nearTrees.z - ${band.toFixed(2)}, nearTrees.z, distance(foot.xz, cameraPosition.xz)) : 1.;
+  if (treeFadeOut <= 0.) gl_Position = vec4(2., 2., 2., 1.);`}`;
 const farPixel = `
-  vec4 crownLow = texture2D(treePictures, vec2(treeUv.x, (floor(treeUv.z) + treeUv.y) / 3.));
-  vec4 crownHigh = texture2D(treePictures, vec2(treeUv.x, (floor(treeUv.z) + 1. + treeUv.y) / 3.));
-  vec4 crownPicture = mix(crownLow, crownHigh, fract(treeUv.z));`;
+  // The two nearest sides and the two nearest heights are blended.
+  float column = floor(treeUv.w), nextColumn = mod(column + 1., ${columns}.), sideMix = fract(treeUv.w);
+  float band = treeKindOut * 3.;
+  vec4 crownPicture = vec4(0.);
+  for (int high = 0; high < 2; high++) {
+    float v = (band + floor(treeUv.z) + float(high) + treeUv.y) / ${rows.length * kinds}.;
+    vec4 seen = mix(texture2D(treePictures, vec2((column + treeUv.x) / ${columns}., v)), texture2D(treePictures, vec2((nextColumn + treeUv.x) / ${columns}., v)), sideMix);
+    crownPicture += seen * (high == 0 ? 1. - fract(treeUv.z) : fract(treeUv.z));
+  }`;
 
 function farMaterial(target, nearTrees, shadow, sharp) {
   const material = shadow ? new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ roughness: .95, alphaTest: .36, alphaToCoverage: sharp, side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
-    shader.uniforms.treePictures = { value: target.texture };
-    shader.uniforms.nearTrees = { value: nearTrees };
-    shader.vertexShader = 'attribute float treeKind; varying vec3 treeUv; uniform vec3 nearTrees;\n' + shader.vertexShader.replace('#include <project_vertex>', facing(shadow));
-    shader.fragmentShader = 'varying vec3 treeUv; uniform sampler2D treePictures;\n' + shader.fragmentShader.replace('#include <map_fragment>', shadow
+    Object.assign(shader.uniforms, { treePictures: { value: target }, nearTrees: { value: nearTrees }, ...palette });
+    shader.vertexShader = `attribute float treeKind; varying vec4 treeUv; varying float treeKindOut; uniform vec3 nearTrees;
+      ${shadow ? '' : `uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${placeHash}`}
+      ` + shader.vertexShader.replace('#include <project_vertex>', facing(shadow));
+    shader.fragmentShader = `varying vec4 treeUv; varying float treeKindOut; uniform sampler2D treePictures; ${handOver}
+      ${shadow ? '' : 'varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; uniform float season;'}
+      ` + shader.fragmentShader.replace('#include <map_fragment>', shadow
       ? farPixel + 'if (crownPicture.a < .4) discard;'
       : farPixel + `
-        vec3 crownColor = crownPicture.rgb / max(crownPicture.a, .02);
-        diffuseColor = vec4(diffuseColor.rgb * crownColor * crownColor, crownPicture.a);`)
+        if (treeFadeOut < 1. && treeFadeOut <= handDither()) discard;
+        vec2 crownParts = crownPicture.rg / max(crownPicture.a, .02);
+        crownParts *= crownParts;
+        vec3 crownLeaf = season > 2.5 && treeKindOut > .5
+          ? mix(vec3(.045, .038, .034), ${snowColor}, smoothstep(.08, .55, crownParts.r))
+          : treeLeaf * crownParts.r * mix(.85, 1.95, smoothstep(.15, .9, treeUv.y));
+        diffuseColor = vec4(diffuseColor.rgb * (crownLeaf + vec3(.30, .25, .20) * crownParts.g), crownPicture.a);`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-        vec2 dome = (vec2(fract(treeUv.x * 4.), treeUv.y) - vec2(.5, .56)) * vec2(1.75, 1.7);
-        normal = normalize(vec3(dome, .52) + (viewMatrix * vec4(0., .34, 0., 0.)).xyz);`);
+        vec2 dome = (vec2(treeUv.x, treeUv.y) - vec2(.5, .56)) * vec2(1.75, 1.7);
+        normal = normalize(vec3(dome, .52) + (viewMatrix * vec4(0., .34, 0., 0.)).xyz);
+        float treeGrain = treeGrainOut - .5;
+        ${shadow ? '' : crownTop + snowOn}`);
   };
   return material;
 }
 
-/** Every tree of the map. Trees near the eye are modelled, the rest are one picture each. `rowsOfTrees` holds x, y, z, spread, height, turn, variant and tint. */
-/** The four tree shapes, their leaf pictures and their far pictures. Every planting of a scene shares one. */
+const kits = new Set();
+onSeason(season => {
+  paint(season);
+  for (const kit of kits) kit.dress(season);
+});
+
+/** The six tree kinds, their leaf and shoot pictures and their far pictures. Every planting of a scene shares one. */
 export function treeKit(renderer) {
-  const models = treeModels(), pictures = leafPictures();
-  return { models, pictures, target: farPictures(renderer, models, pictures) };
+  const models = treeModels(), pictures = leafPictures(), twigs = twigPictures();
+  let bare = seasonUniform.value === 3;
+  const target = farPictures(renderer, models, pictures, twigs, bare);
+  const kit = {
+    models, pictures, twigs, target, leaves: [], weather: makeWeather(), weatherAt: -1,
+    /** Leaves or bare shoots for the season, near and far, and the shadows they cast. */
+    dress(season) {
+      if (bare !== (season === 3)) {
+        bare = season === 3;
+        farPictures(renderer, models, pictures, twigs, bare, target);
+      }
+      kit.leaves.forEach((material, kind) => Object.assign(material, bareIn(kind, season) ? twigs : pictures));
+      renderer.shadowMap.needsUpdate = true;
+    },
+    dispose() {
+      kits.delete(kit);
+      kit.weather.points.removeFromParent();
+      kit.weather.dispose();
+      target.dispose();
+    },
+  };
+  // One leaf and one bark material a kind, shared by every planting of the kit.
+  kit.leaves = models.map((_, kind) => leafMaterial(kind, bareIn(kind, seasonUniform.value) ? twigs : pictures));
+  kit.barks = models.map((_, kind) => barkMaterial(kind));
+  kits.add(kit);
+  return kit;
 }
 
+function leafMaterial(kind, textures) {
+  const material = new THREE.MeshStandardMaterial({ ...textures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide, roughness: .78, alphaToCoverage: true });
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { sway, treeKind: { value: kind }, ...palette });
+    shader.vertexShader = `uniform float sway, treeKind; uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut;
+      ${placeHash}
+      ${fadeIn}
+      ` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float breeze = sway * 1.3 + instanceMatrix[3].x * .21 + position.y * 4.;
+      transformed.xz += vec2(sin(breeze), cos(breeze * .8)) * .022 * position.y;
+      float spot = placeHash(instanceMatrix[3].xz);
+      treeLeaf = mix(leafA[int(treeKind + .5)], leafB[int(treeKind + .5)], spot);
+      treeGrainOut = spot;
+      ${fadeInAt}`);
+    shader.fragmentShader = `uniform float season, treeKind; varying vec3 treeLeaf; varying float treeGrainOut; ${fadeIn} ${handOver}\n` + shader.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      ${fadeOut}
+      float leafGrey = diffuseColor.g;
+      diffuseColor.rgb = season > 2.5 && treeKind > .5
+        ? mix(vec3(.045, .038, .034), ${snowColor}, smoothstep(.12, .6, leafGrey))
+        : diffuseColor.rgb * treeLeaf * 2.1;`)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+      normal = normalize(vNormal);
+      float treeGrain = leafGrey - .5 + (treeGrainOut - .5) * .4;
+      ${crownTop}
+      ${snowOn}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      // Sunlight that passes through the thin leaves.
+      totalEmissiveRadiance += diffuseColor.rgb * vec3(.10, .12, .03) * (season > 2.5 && treeKind > .5 ? 0. : 1.);`);
+  };
+  material.customProgramCacheKey = () => 'tree-leaves';
+  return material;
+}
+
+function barkMaterial(kind) {
+  const material = new THREE.MeshStandardMaterial({ color: barkTones[kind], roughness: .95 });
+  material.onBeforeCompile = shader => {
+    shader.uniforms.season = seasonUniform;
+    shader.vertexShader = fadeIn + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + fadeInAt);
+    shader.fragmentShader = `uniform float season; ${fadeIn} ${handOver}\n` + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + fadeOut).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      float treeGrain = 0.;
+      ${snowOn}`);
+  };
+  material.customProgramCacheKey = () => 'tree-bark';
+  return material;
+}
+
+const sway = { value: 0 };
+// A modelled tree fades out by the dither over the last metres of its reach, where its picture fades in.
+const fadeIn = 'varying float treeFadeIn;\n';
+const fadeInAt = `treeFadeIn = smoothstep(${reach - band}., ${reach}., distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz, cameraPosition.xz));`;
+const fadeOut = 'if (treeFadeIn > 0. && treeFadeIn > handDither()) discard;';
+
+/** Every tree of the map. Trees near the eye are modelled, the rest are one picture each. `rowsOfTrees` holds x, y, z, spread, height, turn, variant (the kind) and tint. */
 export function makeTrees(group, renderer, rowsOfTrees, kit) {
-  const own = !kit, { models, pictures, target } = kit ?? treeKit(renderer);
-  const reach = 82, nearTrees = new THREE.Vector3(0, 0, -1), sway = { value: 0 }, ahead = new THREE.Vector3();
+  const own = !kit;
+  kit ??= treeKit(renderer);
+  const { models, target } = kit;
+  const nearTrees = new THREE.Vector3(0, 0, -1), ahead = new THREE.Vector3(), around = new THREE.Vector2(), eyeAt = new THREE.Vector3();
   const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, false, true), rowsOfTrees.length);
   far.customDepthMaterial = farMaterial(target, nearTrees, true);
   far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
@@ -133,23 +310,11 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   far.name = 'Distant trees';
   group.add(far);
 
-  const bark = new THREE.MeshStandardMaterial({ color: '#75664f', roughness: .95 });
-  const leaf = new THREE.MeshStandardMaterial({ ...pictures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide, roughness: .78, alphaToCoverage: true });
-  leaf.onBeforeCompile = shader => {
-    shader.uniforms.sway = sway;
-    shader.vertexShader = 'uniform float sway;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float breeze = sway * 1.3 + instanceMatrix[3].x * .21 + position.y * 4.;
-      transformed.xz += vec2(sin(breeze), cos(breeze * .8)) * .022 * position.y;`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-      normal = normalize(vNormal);`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      // Sunlight that passes through the thin leaves.
-      totalEmissiveRadiance += diffuseColor.rgb * vec3(.10, .12, .03);`);
-  };
   // The modelled trees get room for every tree here the first time a close camera comes within their reach of one.
   // Until then each holds one, so the materials join the picture with the rest.
   let roomy = false;
-  const pools = models.map(({ wood, leaves }) => {
-    return [[wood, bark], [leaves, leaf]].map(([geometry, material]) => {
+  const pools = models.map(({ wood, leaves }, kind) => {
+    return [[wood, kit.barks[kind]], [leaves, kit.leaves[kind]]].map(([geometry, material]) => {
       const mesh = new THREE.InstancedMesh(geometry, material, 1);
       mesh.count = 0;
       mesh.frustumCulled = false;
@@ -169,25 +334,36 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       depth = Math.min(36, away + 1.5);
       nearTrees.z = 0;
     },
-    kit: { models, pictures, target },
-    dispose() { if (own) target.dispose(); far.customDepthMaterial.dispose(); },
+    kit,
+    dispose() { if (own) kit.dispose(); far.material.dispose(); far.customDepthMaterial.dispose(); },
     update(camera, seconds) {
       sway.value = seconds;
       const { x, z } = camera.position, close = camera.isPerspectiveCamera;
-      if (close === nearTrees.z > 0 && (!close || Math.hypot(x - nearTrees.x, z - nearTrees.y) < 7)) return;
+      // The air of the season moves with the eye, once a frame for every planting of the kit.
+      const air = kit.weather.points;
+      if (!air.parent && group.parent) group.parent.add(air);
+      if (air.parent && kit.weatherAt !== seconds) {
+        kit.weatherAt = seconds;
+        air.parent.worldToLocal(group.localToWorld(eyeAt.copy(camera.position)));
+        kit.weather.update(eyeAt, seconds, close);
+      }
+      const still = close === nearTrees.z > 0 && (!close || Math.hypot(x - around.x, z - around.y) < 7);
+      // The hand-over follows the eye every frame; the modelled trees are chosen again after it moves 7 m.
       nearTrees.set(x, z, close ? reach : -1);
+      if (still) return;
+      around.set(x, z);
       if (!roomy) {
         if (!close || bounds.distanceToPoint(new THREE.Vector2(x, z)) >= reach) return;
         roomy = true;
-        pools.forEach((pool, variant) => {
-          const capacity = Math.max(1, rowsOfTrees.filter(row => row.variant === variant).length);
+        pools.forEach((pool, kind) => {
+          const capacity = Math.max(1, rowsOfTrees.filter(row => row.variant === kind).length);
           for (const mesh of pool) {
             mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
             mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
           }
         });
       }
-      const counts = [0, 0, 0, 0];
+      const counts = new Array(kinds).fill(0);
       camera.getWorldDirection(ahead);
       // A tree right before the eye would hide the place it looks at.
       const inSight = row => {
@@ -195,15 +371,15 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         return away > -5 && away < depth + (clearCrowns ? row.spread : 0) && Math.abs(dx * ahead.z - dz * ahead.x) < 4 + row.spread && row.y + row.height > camera.position.y + ahead.y * away - 3;
       };
       if (close) rowsOfTrees.forEach((row, index) => {
-        if (Math.hypot(row.x - x, row.z - z) >= reach || inSight(row)) return;
-        for (const mesh of pools[row.variant]) {
-          mesh.instanceMatrix.array.set(placing.subarray(index * 16, index * 16 + 16), counts[row.variant] * 16);
-          mesh.setColorAt(counts[row.variant], mesh.material === leaf ? tint.set(row.tint) : tint.set('#fff'));
-        }
+        if (Math.hypot(row.x - x, row.z - z) >= reach + 8 || inSight(row)) return;
+        const [wood, leaves] = pools[row.variant];
+        for (const mesh of pools[row.variant]) mesh.instanceMatrix.array.set(placing.subarray(index * 16, index * 16 + 16), counts[row.variant] * 16);
+        wood.setColorAt(counts[row.variant], tint.set('#fff'));
+        leaves.setColorAt(counts[row.variant], tint.set(row.tint));
         counts[row.variant]++;
       });
-      pools.forEach((pool, variant) => pool.forEach(mesh => {
-        mesh.count = counts[variant];
+      pools.forEach((pool, kind) => pool.forEach(mesh => {
+        mesh.count = counts[kind];
         mesh.visible = mesh.count > 0;
         mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
       }));
@@ -216,11 +392,13 @@ export function treeRows(streetTrees, woods, ground) {
   return [
     ...streetTrees.map(tree => {
       const { base: { x, y, z }, spread, height, turn, variant, seed } = treeAssembly(tree);
-      return { x, y, z, spread, height, turn, variant, tint: greens[seed % greens.length] };
+      return { x, y, z, spread, height, turn, variant, tint: tints[seed % tints.length] };
     }),
-    ...woods.map(({ x, z, seed }) => {
-      const height = 8.5 + (seed >>> 5) % 50 / 10;
-      return { x, y: ground(x, z) - .3, z, height, spread: height * (.50 + seed % 10 / 70), turn: seed % 628 / 100, variant: [0, 2, 0, 1][seed % 4], tint: woodTones[seed % woodTones.length] };
+    ...woods.map(({ x, z, seed, species }) => {
+      const variant = species ?? treeSpecies(undefined, seed, false);
+      // Pines stand taller and narrower than the broadleaved trees around them.
+      const height = (8.5 + (seed >>> 5) % 50 / 10) * (variant === 0 ? 1.12 : 1);
+      return { x, y: ground(x, z) - .3, z, height, spread: height * (.50 + seed % 10 / 70) * (variant === 0 ? .86 : 1), turn: seed % 628 / 100, variant, tint: tints[seed % tints.length] };
     }),
   ];
 }

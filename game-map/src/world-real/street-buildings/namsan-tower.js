@@ -5,7 +5,8 @@ import { lofted, seeded, turnedProfile } from '../mesh-utils.js';
 import { plaza, plazaRoof } from './namsan-tower-plaza.js';
 
 // OSM relation 16474080, EPSG:5186. Model coordinates are metres relative to the shaft.
-const site = [198958.1, 550191.7], height = 236.7;
+export const towerSite = [198958.1, 550191.7];
+const height = 236.7;
 const rim = '#f0efea', frame = '#ecebe6', rail = '#d9dbdb', red = '#c8262e', white = '#f2f2ef';
 const paint = { rough: .5 }, metal = { metal: .7 }, glass = { rough: .16, metal: .25 };
 const tau = 2 * Math.PI;
@@ -13,7 +14,7 @@ const radial = (r, y, a) => [r * Math.sin(a), y, r * Math.cos(a)];
 
 /** The tower's place in a tile, or undefined if the tile does not hold it. `grid` is the tiles' grid, `anchor` the tile's middle from its corner. */
 export function namsanTowerPlan(data, grid) {
-  const [ax, az] = data.manifest.anchor, x = site[0] - grid.west - ax, z = grid.north - site[1] - az, half = grid.size / 2;
+  const [ax, az] = data.manifest.anchor, x = towerSite[0] - grid.west - ax, z = grid.north - towerSite[1] - az, half = grid.size / 2;
   if (x < -half || x >= half || z < -half || z >= half) return undefined;
   // It rises through the roof of the building it stands in.
   const inside = ring => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
@@ -233,7 +234,7 @@ function mast(parts) {
 
 export function namsanTowerMeshes(group, plan, ground, detail) {
   const { x, z } = plan, y = plan.base ?? ground(x, z), parts = new Parts();
-  if (plan.item) plaza(parts, plan.item.ring.map(([px, pz]) => [px - x, pz - z]));
+  if (plan.item) plaza(parts, plan.item.ring.map(([px, pz]) => [px - x, pz - z]), (u, v) => ground(x + u, z + v) - y);
   const { start, flood } = shaft(parts);
   observatory(parts);
   mast(parts);

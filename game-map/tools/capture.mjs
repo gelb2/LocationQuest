@@ -56,15 +56,17 @@ if (command === 'look') {
   for (const [query, [dx, dy] = [0, 0], zoom = 0] of JSON.parse(list)) {
     const page = await browser.newPage({ viewport: { width: 1262, height: 752 } });
     page.on('pageerror', error => console.log('ERR', error.stack ?? error.message));
-    await page.goto(map('measure=1&' + query));
+    const board = new URLSearchParams(query).getAll('view').includes('board');
+    await page.goto(map(board ? query : 'measure=1&' + query));
     await opened(page);
+    if (board) await page.addStyleTag({ content: '.tools{display:none!important}' });
     await page.waitForTimeout(2500);
     const box = await page.locator('#scene canvas, .stage canvas').first().boundingBox(), x = box.x + box.width / 2, y = box.y + box.height * .6;
     if (dx || dy) { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 12 }); await page.mouse.up(); }
     for (let i = 0; i < Math.abs(zoom); i++) await page.locator(zoom > 0 ? '#zoom-in' : '#zoom-out').click();
     await page.waitForTimeout(5500);
-    console.log(query, await measure(page));
-    tiles.push(await sharp(await page.screenshot({ clip: box })).resize(900, 700, { fit: 'cover' }).toBuffer());
+    if (!board) console.log(query, await measure(page));
+    tiles.push(await sharp(await page.screenshot({ clip: box })).resize(900, 700, { fit: board ? 'contain' : 'cover', background: '#eef0ef' }).toBuffer());
     await page.close();
   }
   await sheet(tiles, 900, 700, 2, out);

@@ -140,6 +140,9 @@ const filmShader = `
   uniform vec3 aim, forward;
   uniform float hazeFar, glowAmount, farEnd, ridgeEnd, overviewCorners;
   uniform bool overview, mirrors;
+  #ifdef BOARD
+    uniform vec4 boardBase;
+  #endif
 
   #ifdef EDGES
   // Without multisampling this softens the steps along edges.
@@ -188,6 +191,19 @@ const filmShader = `
       for (int i = 0; i < 4; i++) seen += texture2D(mirror, (middle + vec2(i & 1, i >> 1) * 2. - 1.) * airTexel);
       scene += seen.rgb / max(seen.a, 1.) * wet;
     }
+    #ifdef BOARD
+    if (depth == 1.) {
+      vec2 floorAt = hit.xz + forward.xz * (boardBase.y - hit.y) / forward.y;
+      vec2 edge = abs(floorAt - boardBase.xz - vec2(8., 4.)) - boardBase.w;
+      float d = length(max(edge, 0.)) + min(max(edge.x, edge.y), 0.);
+      float shade = .28 * exp(-max(0., d) / 42.) + .34 * exp(-max(0., d) / 10.);
+      vec3 paper = mix(vec3(.94,.94,.91), vec3(.74,.82,.85), smoothstep(.15,1.2,at.y));
+      gl_FragColor = vec4(paper * (1. - shade - .12 * dot(at - .5, at - .5)), 1.);
+      return;
+    }
+    // Keep detail in the dark end of the tone curve on the unclouded board.
+    scene += vec3(.085, .10, .125) * sqrt(max(scene, 0.)) * (1. - smoothstep(vec3(.08), vec3(.38), scene));
+    #else
     // The air thickens with distance from where the camera looks and hides all of the ground at the end of what is drawn.
     // Nothing is drawn past it, so the ground there is the haze itself; above the horizon the sky stays.
     float fromAim = length(hit.xz - aim.xz), haze = max(1. - exp(-pow(fromAim / hazeFar, 1.35)), smoothstep(reach.x, reach.y, fromAim));
@@ -216,6 +232,7 @@ const filmShader = `
       float phase = .14 + .80 * pow(.5 + .5 * aim, 3.5) + 1.9 * pow(forward, 12.);
       scene = scene * through + mistColor * (1. - through) + sunMist * phase * total.r;
     }
+    #endif
     // Four soft reads of each smaller copy hide its squares.
     vec3 spread = vec3(0.);
     for (int level = 0; level < 4; level++) {
@@ -247,7 +264,7 @@ const shrinkShader = `
 
 // 정본: [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 /** Draws the scene in full range, then adds air, glow and the final colours in one pass. */
-export function makeFilm(renderer, { sun, detail, river, riverArea, keep = false }) {
+export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep = false }) {
   const type = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => renderer.extensions.has(name)) ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const picture = new THREE.WebGLRenderTarget(1, 1, { type, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const small = () => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
@@ -269,6 +286,10 @@ export function makeFilm(renderer, { sun, detail, river, riverArea, keep = false
     mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
     airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), farEnd: value(0), ridgeEnd: value(0), mirrors: value(false), overviewCorners: value(.45),
   }, { toneMapped: true });
+  if (board) {
+    filmPass.defines.BOARD = 1;
+    filmPass.uniforms.boardBase = value(board.base);
+  }
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
   const rawPass = pass('varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });

@@ -57,7 +57,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   const narrow = stage.clientWidth < 660;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const view = new URLSearchParams(location.search);
-  const reflection = view.get('reflection') !== 'sky';
+  const reflection = !tiles?.board && view.get('reflection') !== 'sky';
   let ground = tiles ? undefined : groundSampler(data.elevation);
   // The film draws the picture into its own targets; the canvas takes one pass without depth testing, so it has no depth buffer.
   const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, powerPreference: 'high-performance' });
@@ -119,7 +119,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     });
     // The camera stays over the region. Around it the map is drawn as far as the fog lets anything be seen.
     const cameras = mappedCamera(renderer.domElement, data.manifest.focus ?? data.manifest.bounds, {
-      narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0), free: Boolean(tiles),
+      narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0), free: Boolean(tiles), board: world.board, azimuth: view.has('azimuth') ? Number(view.get('azimuth')) : undefined,
       roofAt: space.topAt,
       shot(place) {
         // On a map of tiles the subjects and their shots are worked out in the metres of the tile that holds the place.
@@ -144,11 +144,11 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.film.resize();
     }
     cameras.reset();
-    if (tiles?.at) cameras.moveTo(tiles.at);
+    if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
     // 서울 지도의 하늘 광고와 지상 광고판(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 로딩 중에 모형·그림·자리·셰이더를 준비한다. 실패해도 지도는 연다.
     let ads;
-    if (tiles && skyAdsEnabled(tiles.city, view)) {
+    if (tiles && !world.board && skyAdsEnabled(tiles.city, view)) {
       try {
         ads = await (await import('../ads/index.js')).prepareAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, world, signal });
         lifetime.defer(() => ads.dispose());
@@ -306,13 +306,19 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       markers.draw(camera, active, near);
       measure?.after(now);
       dirty = reflectionUpdated;
-      if (last && !reduced) budget.frame(now - last);
+      if (!world.board && last && !reduced) budget.frame(now - last);
       last = now;
     }
     function relight() {
       const { camera, target } = cameras;
       world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
       const profile = camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
+      if (world.board && named(time) === 'day') {
+        // Fill the shaded slopes without the continuous map's distance haze.
+        profile.sky.intensity = 1.35;
+        profile.sky.reflect = .42;
+        profile.sun.intensity = 5.4;
+      }
       world.light(named(time), profile, ground(target.x, target.z));
       ads?.light(profile.lamps);
     }

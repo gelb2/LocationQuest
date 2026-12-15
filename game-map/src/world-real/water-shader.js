@@ -3,6 +3,7 @@ export const rapidCount = 20;
 export function waterFragment(reflection) {
   return `
       #include <common>
+      #include <clipping_planes_pars_fragment>
       #include <bsdfs>
       #include <lights_pars_begin>
       #include <shadowmap_pars_fragment>
@@ -31,6 +32,7 @@ export function waterFragment(reflection) {
         return vec3(a.xy * k.x + b.xy * k.y + c.xy * k.z + d.xy * k.w, dot(vec4(a.z, b.z, c.z, d.z), k * k));
       }
       void main(){
+        #include <clipping_planes_fragment>
         // Past the end of what is drawn the far ground shows the water.
         if (distance(point.xz, drawAim.xz) > drawEnd) discard;
         vec2 position = point.xz, run = normalize(stream + vec2(1e-4));

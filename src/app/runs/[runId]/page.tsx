@@ -86,7 +86,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
         skipped={steps.filter(step => step.state === 'skipped').map(step => step.place)}
         place={offer.outcome === 'open' ? steps.find(step => step.issueId === offer.issueId)?.place : undefined} />}
       {complete && <FinishCard title={(title ?? '코스') + ' 완주'} summary={`${skipped ? `장소 ${places}곳 중 ${found.length}곳` : `장소 ${places}곳`} · 걸린 시간 ${durationLabel(total)}`} map={courseMapFile(title)} spots={Object.values(courseBoards[title ?? ''] ?? {})}
-        pictures={found.slice(0, 12).map(step => step.photoId ? '/api/evidence/' + step.photoId + '/preview' : stillFile(step.place))} />}
+        pictures={found.slice(0, 12).map(step => step.photoId ? '/api/evidence/' + step.photoId + '/preview' : stillFile(step.place, step.spot))} />}
       {(complete || offer.outcome === 'no_candidate') && <ButtonLink secondary={complete} href="/#courses">다른 코스 보기</ButtonLink>}
     </div>
     <div className="rest">
@@ -94,7 +94,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
       {hasBoard({ id: runId, title }) && <CourseBoard course={{ id: runId, title }} steps={steps} offered={offer.outcome === 'offer' ? offer.offer.place : undefined} ended={offer.outcome === 'no_candidate'} />}
       {steps.length > 0 && <ul className="collection">
         {steps.map(step => <li key={step.issueId} className={step.state}><a href={'/quests/' + step.issueId}>
-          <PlaceStill place={step.place} />
+          <PlaceStill place={step.place} spot={step.spot} />
           <span>{step.place}{step.state !== 'approved' && <em>{questStateLabel[step.state]}</em>}</span>
         </a></li>)}
       </ul>}

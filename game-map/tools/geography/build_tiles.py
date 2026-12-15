@@ -41,6 +41,7 @@ from collect_contours import contour_lines, contour_lines_in
 from collect_cover import cover, rivers
 from collect_register import tenants
 from collect_street import collect as street
+from forest_types import forest_grid
 from geometry import coordinates, parts
 from city import CITY, PROJECT, PUBLIC, RECORD, REGION_FOLDER, own_building, regions as city_regions
 from projection import LocalFrame, widened
@@ -378,6 +379,10 @@ def compile_tile(job):
         path.unlink()
     tmp.rmdir()
     layers = cut_tile(layers, center(east, south))
+    # The kind of wood under each cell of the land cover grid, where the city names its sources.
+    forest = forest_grid(state["cache"], frame.east, frame.north, layers["elevation"]["cover"])
+    if forest:
+        layers["vegetation"]["forest"] = forest
     entry = write_layers(output, identity, {name: layers[name] for name in LAYERS if name != "elevation"})
     height = layers["elevation"]
     # Kept beside the layers until the build ends, so a build that was stopped can go on with --resume.

@@ -1,11 +1,13 @@
 import { GeometryBatch, PaintedBatch, addBatch } from './geometry.js';
 import { drain } from './steps.js';
 import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
+import { drawGable, gable, lowHome } from './residential-roofs.js';
 import { Color } from 'three';
 
 // The colours of tiled roofs on the photographed concrete, as onConcrete in materials.js makes them.
 const concreteAverage = new Color('#8b826e');
-const tileColors = ['#4a545c', '#7b4b3a', '#3f5d68'].map(hex => { const color = new Color(hex); return color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b); });
+const flatColors = ['#668b72', '#d5d1c4', '#98948b', '#98948b'];
+const tileColors = ['#4a545c', '#7b4b3a', '#3f5d68', '#b15741', '#904937', '#616873'].map(hex => { const color = new Color(hex); return color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b); });
 import { facadeSkirt, storeys } from '../mapped/facade-grid.js';
 
 /** Hips every edge up to a ridge along the longest side. Returns nothing for outlines a simple roof would not cover. */
@@ -43,15 +45,19 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
     yield;
     if (replaced?.has(item.id)) continue;
     const style = buildingStyle(item), roofY = item.baseY + item.heightM;
-    const tiled = roofTile && tiledRoof(item);
-    if (tiled) {
-      const batch = tileBatch.in(tileColors[hashId(item.id) % tileColors.length]);
+    const home = lowHome(item), tone = hashId('roof' + item.id);
+    const ridge = roofTile && gable(item), tiled = roofTile && !ridge && tiledRoof(item);
+    const tile = home ? tileColors[tone % 4 < 2 ? 5 : 3 + tone % 2] : tileColors[hashId(item.id) % 3];
+    if (ridge) {
+      drawGable(item, ridge, tileBatch.in(tile), roofBatch.in(districtPalette[style].facade));
+    } else if (tiled) {
+      const batch = tileBatch.in(tile);
       for (const { a, b, top, end, rise } of tiled) {
         const [p, q, r, s] = [[a, 0], [b, 0], [top, rise], [end, rise]].map(([[x, z], lift]) => [x, roofY + lift, z]);
         batch.triangle(p, q, r);
         if (top !== end) batch.triangle(q, s, r);
       }
-    } else roofBatch.in(districtPalette[style].roof).floor(item, () => roofY);
+    } else roofBatch.in(home ? flatColors[tone % 4] : districtPalette[style].roof).floor(item, () => roofY);
     wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY, { base: item.baseY, height: storeys(item).height, tone: hashId('tone' + item.id) % 100 / 100 });
   }
   addBatch(group, roofBatch, roof, { cast: true });

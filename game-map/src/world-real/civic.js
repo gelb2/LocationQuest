@@ -53,7 +53,7 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [])
   const built = areaIndex(buildings), street = areaIndex(data.street.roadSurfaces);
   // These missions use a custom building shell. Attach the entrance to that shell, never to a neighbour.
   const entrances = {
-    대학로예술극장: '공연장', 아르코예술극장: '공연장', 드라마센터: '공연장', 소월아트홀: '공연장', 삼일로창고극장: '공연장', 충무아트센터: '공연장',
+    대학로예술극장: '공연장', 아르코예술극장: '공연장', 소월아트홀: '공연장', 삼일로창고극장: '공연장',
     서울풍물시장: '명소', 전태일기념관: '박물관', 청계천박물관: '박물관',
   };
   // A gate can have both a named registry outline and an unnamed OSM shell.

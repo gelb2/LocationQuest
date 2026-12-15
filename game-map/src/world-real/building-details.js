@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { drain } from './steps.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingStyle, districtPalette, hashId, isTower } from '../mapped/spatial.js';
+import { gable, lowHome } from './residential-roofs.js';
+import { placeRoof } from './roof-props.js';
 import { tiledRoof } from './buildings.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
@@ -38,7 +40,7 @@ function wallServices(batches, item, seed, roofY, faced) {
 export const assembleBuildingDetails = (...args) => drain(buildingDetailSteps(...args));
 
 /** Roof furniture and wall services, one building a step. */
-export function* buildingDetailSteps(group, data, replaced, faced) {
+export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
   const trims = new PaintedBatch({ textured: false });
   const copings = districtPalette.map(({ facade }) => trims.in('#' + new THREE.Color(facade).lerp(new THREE.Color('#b9b5aa'), .45).getHexString()));
   const batches = { ledge: trims.in('#aaa69b'), door: trims.in('#6b6860'), hut: trims.in('#b9aa95'), tank: trims.in('#c9a53c'), unit: trims.in('#c4c7c4'), pot: trims.in('#8a5a41'), leaf: trims.in('#5d7c3d'), tarp: trims.in('#2c5f9e'), solar: trims.in('#1c2740'), pipe: trims.in('#c8a02c'), fan: trims.in('#4b5052') };
@@ -46,17 +48,22 @@ export function* buildingDetailSteps(group, data, replaced, faced) {
     yield;
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM;
-    const tiled = Boolean(tiledRoof(item));
+    const tiled = Boolean(gable(item) || tiledRoof(item)), instanced = roofs && !tiled && lowHome(item);
     let longest;
     for (let index = 1; index < item.ring.length; index++) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);
       if (wall.length < .6) continue;
       if (!longest || wall.length > longest.length) longest = wall;
+      if (instanced) continue;
       if (!tiled) relief(copings[buildingStyle(item)], wall, 0, wall.length, roofY - .18, roofY + .84, -.16, .06);
       if (!tiled && wall.length > 1.2) relief(batches.ledge, wall, 0, wall.length, roofY + .84, roofY + .90, -.20, .10);
       else relief(batches.ledge, wall, 0, wall.length, roofY - .12, roofY + .06, -.1, .38);
     }
     if (longest && item.heightM > 4.5) wallServices(batches, item, seed, roofY, faced);
+    if (instanced && longest) {
+      placeRoof(roofs, item, longest, seed);
+      continue;
+    }
     const [x, z] = item.point;
     // Lift housings stand above the roofs of apartment towers.
     if (longest && isTower(item) && containsPoint(item, item.point)) {

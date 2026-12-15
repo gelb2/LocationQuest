@@ -15,7 +15,7 @@ export function MissionMap({ place, entrance = '', spot }: { place: string; entr
   const { reading } = usePosition()
   const here = reading && typeof reading === 'object' ? reading.coords : undefined
   const map = placeMaps[place], [sign] = /^\d{5}(?=번 승차장)/u.exec(entrance) ?? []
-  if (!map) return spot ? <StreetMap still at={spot} label={place + ' 촬영 지점 지도'}><i className="pin" /></StreetMap> : <PlaceStill place={place} />
+  if (!map) return spot ? <StreetMap still at={spot} label={place + ' 촬영 지점 지도'}><i className="pin" /></StreetMap> : <PlaceStill place={place} spot={spot} />
   const [file, latitude, longitude] = map
   const put = (point: Spot) => {
     const left = 50 + (point.longitude - longitude) * 88_400 / wide * 100, top = 50 - (point.latitude - latitude) * 111_000 / tall * 100
@@ -27,8 +27,8 @@ export function MissionMap({ place, entrance = '', spot }: { place: string; entr
     <img src={'/maps/' + file + '.webp'} width={240} height={160} alt="" />
     <i className="pin next" style={put(spot ?? { latitude, longitude }).style} />
     {me && <i className={me.away ? 'here away' : 'here'} style={me.style} />}
-    {(sign || hasStill(place)) && <div className={me && parseFloat(me.style.left) > 60 && parseFloat(me.style.top) > 55 ? 'inset left' : 'inset'}>
-      {hasStill(place) && <PlaceStill place={place} />}{sign && <p><Icon name="bus" />{sign}</p>}
+    {(sign || hasStill(place, spot)) && <div className={me && parseFloat(me.style.left) > 60 && parseFloat(me.style.top) > 55 ? 'inset left' : 'inset'}>
+      {hasStill(place, spot) && <PlaceStill place={place} spot={spot} />}{sign && <p><Icon name="bus" />{sign}</p>}
     </div>}
   </div>
 }

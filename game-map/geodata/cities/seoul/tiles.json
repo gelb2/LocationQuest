@@ -13,7 +13,7 @@
  },
  "build": {
   "collected": "2026-12-11",
-  "revision": "eab0147287a9678703ae7443209db09afa80a516ea07d6383829b7d1a252821f",
+  "revision": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f",
   "tiles": 156,
   "raw": {
    "buildings.ndjson.gz": "98b00419939d7436e8d71bff5d0778acb6f1c7dacc462e28433b7bff10b16a99",
@@ -816,6 +816,17 @@
    "cp -R <새 폴더> public/tiles",
    "build_tiles.py <원자료 폴더> --day 2026-12-11 --record --cover <ESA WorldCover N36E126>",
    "build_tiles.py <원자료 폴더> --day 2026-12-11 --areas"
-  ]
+  ],
+  "forest": {
+   "osm": {
+    "file": "seoul/osm/seoul-261211.osm.pbf",
+    "sha256": "a3585c9dd8f5e951d12cd62265eeb1bdd7e35f2cce6561ecf8ae82a49daa2845"
+   },
+   "biotope": {
+    "file": "seoul/seoul-open/OA-21145/비오톱유형_평가도(2025년기준).zip",
+    "sha256": "7ff3802116ec35becabaad8f5e8401c6af8fc8c56fe1dfb526f39bf154657663"
+   },
+   "command": "LQ_CITY=seoul forest_types.py --cache <terrain cache>"
+  }
  }
 }

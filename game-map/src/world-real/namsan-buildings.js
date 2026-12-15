@@ -1,9 +1,41 @@
 // 정본: [남산 구역 이름 있는 건물](../../../design/landmarks/NAMSAN-SUMMIT-CANON.md#남산-구역-이름-있는-건물)
 import * as THREE from 'three';
 import { Parts } from './parts.js';
-import { bakeVerticalAO, chiseled, turnedProfile } from './mesh-utils.js';
+import { bakeVerticalAO, chiseled, lofted, turnedProfile } from './mesh-utils.js';
+import { hanokRoof } from './hanok.js';
+
+// The entrance can be on a short return, or a curve with no single edge normal.
+function theatre(source, facing, build, [text, at, size, background, ink, vertical = false, run], target, span, away, up, ideal = 6, view = {}) {
+  const angle = (180 - facing) * Math.PI / 180, axis = [Math.sin(angle), Math.cos(angle)];
+  const [x, z, y] = target;
+  const camera = { target, shown: [[x, z, y * 1.8], [x - span, z, y * .45], [x + span, z, y * .45]],
+    away, up, ideal, wide: ideal + 18, least: Math.max(0, ideal - 15), ...view };
+  return { sources: Array.isArray(source) ? source : [source], combined: Array.isArray(source), facing, axis, camera,
+    plaque: { text, at, size, background, ink, vertical, run: run ?? [1, 0] },
+    draw(parts, shells, ground) {
+      const p = new Parts(), { point: [cx, cz], baseY } = shells[0];
+      const rings = shells.map(item => item.ring.slice(0, -1).map(([a, b]) =>
+        [(a - cx) * axis[1] - (b - cz) * axis[0], (a - cx) * axis[0] + (b - cz) * axis[1]]));
+      const low = Math.min(-.6, ...shells.flatMap(item => item.ring.map(([a, b]) => ground(a, b) - baseY - .35)));
+      build(p, rings, low);
+      join(parts, p, angle, cx, baseY, cz);
+    } };
+}
 
 export const namsanBuildings = {
+  국립극장: theatre('gis_buildings/11140000181590', 136, haeoreum,
+    ['해오름극장', [-1, 28.82, 65.8], [15, 2.9], '#766c5d', '#fffce6'], [-1, 63, 15], 32, [72, 83, 96], [3, 6, 10]),
+  '국립극단 명동예술극장': theatre('gis_buildings/11140000144780', 169, myeongdong,
+    ['명동예술극장 MYEONGDONG THEATER', [17.35, 4.95, 15.72], [8, .74], '#766148', '#fff2cb', false, [.707, -.707]],
+    [15, 15, 11.8], 6, [23, 25, 27], [3, 5, 7], 19, { zoom: .76, openSide: 1, wide: 25 }),
+  서울남산국악당: theatre('osm/relation/6070716', 355, gugak,
+    ['서울남산국악당', [10.5, 4.1, 10.66], [3.6, .68], '#33251d', '#fff1cb'], [10.5, 10, 3.3], 7, [14, 19, 22], [1.6, 2.2, 3]),
+  충무아트센터: theatre('gis_buildings/11140000189640', 171, chungmu,
+    ['충무아트센터', [-14, 24, 30.78], [2.4, 13], '#67534e', '#fff5df', true], [3, 30, 16], 16, [46, 51, 57], [5, 8, 12], 8, { zoom: .9 }),
+  국립정동극장: theatre(['gis_buildings/11140000110770', 'osm/way/768725783'], 218, jeongdong,
+    ['정 동 극 장', [7, 4.5, 16.19], [4, .72], '#c3b6a2', '#26242a'], [7, 16, 4.4], 9, [19, 23, 30], [1.6, 3, 5]),
+  드라마센터: theatre('gis_buildings/11140000156470', 11, drama,
+    ['남산예술센터 드라마센터', [.8, 4.65, 13.98], [9, .75], '#252123', '#e4bd77'], [3.4, 11.5, 7.25], 5, [16, 18, 20], [3, 5, 7], 32, { openSide: 1, zoom: .85 }),
   남산도서관: { sources: ['gis_buildings/11170000088000'], facing: 209.5, draw: library },
 };
 
@@ -165,4 +197,289 @@ function library(parts, [item], ground, local, spec, { faces, frontOf }) {
   }
   entrance(p, low);
   join(parts, p, angle, x, item.baseY, z);
+}
+
+const bronze = '#665344', limestone = '#d6c4a6', ash = '#948d83';
+const range = n => Array.from({ length: n }, (_, i) => i);
+function block(p, x, z, w, d, bottom, top, color, finish = cement) {
+  mass(p, [[x-w/2,z-d/2], [x+w/2,z-d/2], [x+w/2,z+d/2], [x-w/2,z+d/2]], bottom, top, color, finish);
+}
+
+function glazing(p, x, z, w, bottom, top, cols, rows, trim = silver) {
+  const h = top - bottom;
+  for (const j of range(rows)) {
+    const y = bottom + j * h / rows;
+    for (const i of range(cols)) {
+      const a = x - w / 2 + w * i / cols;
+      p.skin([y, y + h / rows].map(v => [[a, v, z], [a + w / cols, v, z]]),
+        ['#365467', '#486775', '#46616c', '#587887'][(j + i * 3) % 4], { ...glass, glow: (i + 2 * j) % 7 === 2 ? .24 : -(j ? .21 + (i % 4) * .12 : .66) });
+    }
+    p.box([w, .12, .17], [x, y, z + .05], trim, metal);
+    p.box([w, .07, .14], [x, y + h / rows * .77, z + .05], trim, metal);
+  }
+  for (const i of range(cols + 1)) p.box([.1, h, .2], [x - w / 2 + w * i / cols, bottom + h / 2, z + .08], trim, metal);
+}
+
+function steps(p, x, z, w, top, count, rise, tread) {
+  const run = count * tread;
+  // Close the sides of the flight down to grade, including the last tread on a slope.
+  for (const side of [-1, 1]) {
+    const u = x + side * (w / 2 - .12);
+    const row = [0, run].map(d => [u, top - count * rise - .6, z + d]);
+    const slope = [0, run].map(d => [u, top - rise * d / tread - .04, z + d]);
+    p.skin(side === 1 ? [slope, row] : [row, slope], ash, stone);
+  }
+  for (const i of range(count)) {
+    const y = top - rise * i;
+    p.add(chiseled(w, rise + .08, tread + .04, 10 + i, { rough: .09 }),
+      [x, y - rise / 2, z + tread * (i + .5)], i % 2 ? '#bcb5a9' : '#c8bfb1', stone);
+  }
+}
+
+function haeoreum(p, [ring], low) {
+  mass(p, ring, low, 4.8, ash);
+  mass(p, ring.slice(127).concat([[-36, 8]]), 4.8, 13, '#afa899');
+  // The lower landing fans into a paved forecourt.
+  for (const i of range(13)) {
+    const x = -1 + (i - 6) * 4;
+    p.box([3.98, .38, 19], [x, -.47, 90], i % 3 ? '#b0aaa0' : '#a7a295', { ...stone, turn: [.034, 0, 0] });
+  }
+  block(p, -1, 12, 62, 88, 4.8, 27, '#686660');
+  block(p, -1, -7, 38, 34, 27, 35, ash);
+  glazing(p, -1, 56.2, 62, 4.8, 27, 26, 5, bronze);
+  for (const side of [-1, 1]) {
+    const wing = new Parts();
+    glazing(wing, 0, 0, 84, 4.8, 27, 36, 5, bronze);
+    join(p, wing, side * Math.PI / 2, side * 31.2 - 1, 0, 14);
+  }
+  const post = turnedProfile([[.92, 0], [.92, .45], [.73, .72], [.62, 20.6], [.86, 21.6], [1.45, 22.3]], 12);
+  for (const i of range(14)) {
+    const x = -1 + (i - 6.5) * 5.2;
+    p.add(post, [x, 4.8, 62], limestone, stone);
+    p.box([1, 1.2, 10], [x, 26.7, 59], limestone, cement);
+    if (i === 0 || i === 13) for (let j = 1; j <= 17; j++) p.add(post, [x, 4.8, 62 - j * 5.2], limestone, stone);
+  }
+  block(p, -1, 15, 75, 99, 27, 30.4, '#ad9d84');
+  const lip = range(113).map(i => [-39 + i * 76 / 112, 65 + .6 * Math.cos(i * Math.PI / 4)]);
+  mass(p, [...lip, [37, 61], [-39, 61]], 27.1, 30.55, limestone);
+  p.box([15.4, 3, 1.1], [-1, 28.82, 65.2], '#776a57', stone);
+  for (const i of range(13)) {
+    const x = -1 + (i - 6) * 5.2;
+    p.box([3.8, .13, .68], [x, 26.94, 62], '#ffe4b6', { ...metal, glow: -1.3 });
+  }
+  p.box([44, .42, 6], [-1, 9, 59.5], bronze, metal);
+  steps(p, -1, 69, 47, 4.8, 24, .2, .48);
+  for (const side of [-1, 1]) p.box([1, .9, 13], [-1 + side * 24, 2.8, 74.6], limestone, { ...stone, turn: [.395, 0, 0] });
+}
+
+function myeongdong(p, [ring], low) {
+  mass(p, ring, low, .3, ash);
+  mass(p, ring, .3, 4.4, bronze);
+  mass(p, ring, 4.4, 20.8, limestone);
+  for (const y of [4.4, 16, 20.8]) mass(p, ring.map(([x, z]) => [x * 1.025, z * 1.025]), y, y + .42, '#f2dfb9');
+  block(p, 0, -7, 20, 24, 21, 28.4, '#716d67');
+  p.add(turnedProfile([[10, 20], [10, 24], [10.3, 24.3], [0, 24.3]], 48), [6, 0, 5], '#477380', glass);
+  for (let i = 0; i < 32; i++) {
+    const t = i * Math.PI / 16;
+    p.box([.16, 3.1, .16], [6 + 10 * Math.sin(t), 22.55, 5 + 10 * Math.cos(t)], bronze, metal);
+  }
+  // Repeated tall arches and a separate arcade above the string course.
+  for (const side of [0, 1]) {
+    const wall = new Parts(), w = side ? 30 : 24;
+    glazing(wall, 0, .12, w, .3, 4, w / 1.5, 1, bronze);
+    wall.box([w, .4, 2.3], [0, 4, 1], bronze, metal);
+    for (const [bottom, top, n] of [[5.6, 14, w / 3 - 2], [16.5, 18.8, w / 2]]) {
+      for (const i of range(n)) {
+        const x = (i + .5 - n / 2) * w / n, r = bottom < 10 ? .91 : .55;
+        const arc = range(11).map(j => new THREE.Vector3(x - r * Math.cos(j * Math.PI / 10), top + r * Math.sin(j * Math.PI / 10), .28));
+        wall.skin([arc.map(v => [v.x, bottom, .23]), arc.map(v => [v.x, v.y, .23])], pane(i), { ...glass, glow: i % 3 ? -.26 : .14 });
+        wall.add(lofted(new THREE.CatmullRomCurve3(arc), () => .115, 10, 6), null, '#fff0ce', stone);
+        for (const dx of [-r, 0, r]) wall.box([.11, top-bottom, .18], [x+dx, (top+bottom)/2, .28], dx ? '#f4dfbb' : bronze, metal);
+        wall.box([r*2+.46, .18, .54], [x, bottom, .3], '#e5d0aa', stone);
+      }
+    }
+    wall.box([w, .14, .24], [0, 20, .37], '#eacf93', { ...metal, glow: -.68 });
+    for (const i of range(w)) wall.box([.46, .6, .7], [i - w/2, 20.32, .15], '#f4dfbb', cement);
+    join(p, wall, side * Math.PI / 2, side ? 19.25 : 0, 0, side ? -5.5 : 17.58);
+  }
+  const center = [11.6, 0, 10.1];
+  p.box([8.2, .86, 1.48], [16.8, 4.95, 15.17], bronze, { ...metal, turn: [0, Math.PI / 4, 0] });
+  p.add(turnedProfile([[7.1, .3], [7.1, 3.7], [9, 3.85], [9, 4.2], [7.5, 4.45], [7.5, 21.6],
+    [7.9, 21.9], [7.9, 22.4], [7.5, 22.55], [7, 23.5], [5, 24.5], [2, 25.1], [0, 25.2]], 48), center, '#bea581', stone);
+  for (const i of range(5)) {
+    const bay = new Parts();
+    glazing(bay, 0, 7.18, 2, .4, 3.7, 2, 1, bronze);
+    for (const j of range(4)) {
+      const y = 6.8 + j * 3.15;
+      bay.box([1.45, 1.95, .18], [0, y, 7.54], pane(j), { ...glass, glow: (i + j) % 3 ? -.28 : .14 });
+      bay.box([1.8, .24, .4], [0, y - 1.05, 7.6], limestone, cement);
+    }
+    bay.add(turnedProfile([[0, 0], [.63, 0], [.68, .09], [0, .09]], 18).rotateX(Math.PI / 2), [0, 19.55, 7.54], bronze, metal);
+    bay.box([.44, 16.7, .5], [1.22, 13.4, 7.46], '#e4c69a', cement);
+    for (const j of range(20)) bay.box([.3, .3, .15], [1.22, 5.85+j*.8, 7.75], bronze, { ...metal, turn: [0, 0, .785] });
+    join(p, bay, Math.PI / 4 + (i - 2) * .33, ...center);
+  }
+}
+
+function gugak(p, rings, low) {
+  const wood = '#69412d', paper = '#ddd0b8';
+  for (const ring of rings) mass(p, ring, low, .6, ash, stone);
+  function hall(x, z, w, d, h, turn = 0, gate = false) {
+    const section = new Parts();
+    const bays = gate ? 9 : Math.round(w / 3.6);
+    if (!gate) block(section, 0, 0, w, d, .6, h, paper);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i <= bays; i++) {
+        const u = (i / bays - .5) * w;
+        section.box([.31, h - .6, .34], [u, h/2+.3, side*d/2], wood, cement);
+        section.add(chiseled(.52, .48, .52, i + 8, { rough: .13 }), [u, .74, side*d/2], ash, stone);
+        section.box([.53, .35, 1.2], [u, h - .22, side*d/2], wood, cement);
+        if (i === bays || gate) continue;
+        const center = u + w / bays / 2;
+        section.box([w/bays-.45, 2, .13], [center, 2.3, side*(d/2+.02)], '#40342d', cement);
+        for (const j of range(9)) section.box([.045, 2, .08], [center+(j-4)*(w/bays-.48)/8, 2.3, side*(d/2+.1)], '#946949', stone);
+      }
+      for (const y of [h-.52, h-.12]) section.box([w+.5, .28, .38], [0, y, side*d/2], wood, cement);
+    }
+    hanokRoof(section, w/2+.75, d/2+.92, h+.13, true, { rise: gate ? 1.45 : 1.85, gable: true });
+    join(p, section, turn, x, 0, z);
+  }
+  hall(10.5, 5.5, 27, 9, 4.6, 0, true);
+  hall(0, -.9, 18, 7, 4, Math.PI/2);
+  hall(-9, 15.5, 11, 7, 4, Math.PI/2);
+  hall(23, -4, 25, 6, 4, Math.PI/2);
+  hall(10, -20, 34, 12, 4.3);
+  p.box([4, .85, .42], [10.5, 4.1, 10.4], wood, stone);
+  for (const side of [-1, 1]) for (const bay of range(3)) {
+    const x = 10.5 + side * (6 + 3 * bay);
+    block(p, x, 5.5, 2.95, 8.85, .6, 4.45, paper);
+    for (const y of [.82, 2.25, 3.75]) p.box([3, .16, .26], [x, y, 10], wood, stone);
+    p.box([1.68, 1.28, .16], [x, 3, 10], '#3a2e29', stone);
+    for (const i of range(7)) stile(p, x + (i-3)*.25, 2.36, 10.1, .054, 1.28);
+  }
+  // The paved court runs up to three open bays. A timber ramp follows the right wall.
+  p.box([24, .35, 11], [10, -.32, 15.44], '#b5ada0', { ...stone, turn: [.14, 0, 0] });
+  p.box([3, .32, 11], [16, -.26, 15.44], '#86604b', { ...stone, turn: [.14, 0, 0] });
+  for (const x of [14.5, 17.5]) {
+    for (const i of range(6)) p.box([.06, 1.04, .06], [x, 1.16-i*.28, 10+i*2], silver, metal);
+    for (const y of [.88, .42]) p.box([.07, .07, 10.2], [x, y, 15], silver, { ...metal, turn: [.14, 0, 0] });
+  }
+  const cap = turnedProfile([[.11, 0], [.11, .08], [.08, .1], [0, .1]], 8).rotateX(Math.PI/2);
+  for (const i of range(80)) {
+    const x = -3.32 + i * .35;
+    const h = 4.73 + .62 * (Math.abs(x - 10.5) / 14.25) ** 3;
+    p.box([.18, .21, 1.4], [x, h - .19, 10.23], wood, stone);
+    p.add(cap, [x, h, 10.86], '#757777', stone);
+    const roll = [0, .18, .42, .68, .94].map(t => [x + (10.5-x) * t * .3, 4.74+1.45*t*(.6+.4*t)+(h-4.73)*(1-t)**2, 10.92-5.42*t]);
+    p.skin([-.08, 0, .08].map(dx => roll.map(([u,y,z]) => [u+dx, y+(dx ? 0 : .07), z])).reverse(), '#737579', stone);
+  }
+  const upper = new Parts();
+  hanokRoof(upper, 3.1, 3.2, 5.25, true, { rise: 1.25, gable: true });
+  join(p, upper, 0, 10.5, 0, 8.5);
+  // A split landing leads down into the recessed hall on the courtyard side.
+  block(p, 11, -6, 9, 4, low, 2.4, ash);
+  const descent = new Parts();
+  steps(descent, 0, 0, 6, 2.4, 14, .17, .37);
+  join(p, descent, Math.PI, 11, 0, -8);
+  glazing(p, 11, -13.85, 6, .16, 3.5, 4, 1, wood);
+  for (const x of [7.9, 14.1]) p.box([.25, 1.5, 6], [x, 1.8, -10.5], ash, { ...stone, turn: [-.42, 0, 0] });
+}
+
+function chungmu(p, [ring], low) {
+  mass(p, ring, low, .6, ash);
+  mass(p, ring, .6, 21, '#aeaaa2');
+  // The long north wing sits behind the fly tower. The glass lobby faces the open southern forecourt.
+  block(p, 0, -18, 35, 48, 21, 43.15, '#a59b91');
+  block(p, 36, -36, 46, 40, 21, 27, '#958982');
+  block(p, 5, 15, 23, 30, .6, 31, '#958982');
+  block(p, -14, 15, 7, 30, .6, 34, '#79675f');
+  block(p, -8.5, 15, 4, 30, .6, 36, '#6a6761');
+  p.box([2.55, 13.2, .8], [-14, 24, 30.34], bronze, metal);
+  glazing(p, -8.5, 30.15, 4, .6, 33, 2, 8);
+  for (const j of range(8)) p.box([5.1, .18, .19], [-8.5, 2.6 + j * 4, 30.44], bronze, { ...metal, turn: [0, 0, j%2 ? .74 : -.74] });
+  glazing(p, 5, 30.18, 23, .6, 31, 12, 6);
+  glazing(p, 37, -14.3, 36, 5, 21, 16, 3);
+  const flank = new Parts();
+  glazing(flank, 0, 0, 43, .7, 21, 24, 5);
+  join(p, flank, Math.PI / 2, 19, 0, 6);
+  for (const y of [31, 6]) {
+    p.box([24, .65, 7], [5, y, 30], silver, metal);
+    p.box([23.6, .12, .3], [5, y-.38, 33.1], '#ffcd83', { ...metal, glow: -1.25 });
+  }
+  for (const y of [6, 12, 18, 20.7]) p.box([23, .4, .55], [5, y, 30.44], silver, metal);
+  for (const i of range(6)) {
+    p.box([4, 2.35, .24], [14, 23 + i*3.4, 6.2], pane(i), glass);
+    p.box([33, 2.35, .24], [36, 2.4+i*4.5, -15.5], pane(i), glass);
+  }
+  steps(p, 5, 30, 21, .6, 9, .17, .45);
+  steps(p, 30, -14, 18, 5, 30, .2, .44);
+}
+
+function jeongdong(p, [ring, street], low) {
+  // The OSM frontage overlaps the GIS gate. Keep its eastern run and reopen the passage.
+  if (street) {
+    mass(p, street, low, .24, ash);
+    mass(p, [[16, 11], ...street.slice(4, 7), [16, 17.5]], .24, 6.3, brick, stone);
+    glazing(p, 23, 17.95, 13, .4, 3, 7, 1, bronze);
+    p.box([14, .26, 2], [23, 3.25, 18], ash, metal);
+    for (const x of [19, 23, 27]) p.box([3.6, 2.55, .25], [x, 4.78, 17.9], x === 23 ? '#416184' : '#ae532f', stone);
+  }
+  mass(p, ring, low, .3, ash);
+  mass(p, ring.slice(5, 15), .3, 10.2, brick, stone);
+  mass(p, ring.slice(5, 15), 10.2, 10.55, ash);
+  mass(p, ring.slice(8, 14), 10.55, 13.63, '#998477');
+  // Keep the opening through the street wall clear.
+  const west = new Parts();
+  glazing(west, 0, 0, 9.5, 4.6, 10, 6, 2, bronze);
+  join(p, west, -.51, -6.5, 0, 1.1);
+  for (const x of [1, 13]) {
+    block(p, x, 12, 7, 6.7, .3, 6.4, '#a05842', stone);
+    for (const i of range(47)) {
+      const h = .36 + i*.128;
+      p.skin([h,h+.019].map(y => [[x-3.5,y,15.43],[x+3.5,y,15.43]]), '#693931', stone);
+    }
+    p.box([7.2, .28, 7], [x, 6.5, 12], ash, stone);
+    p.box([2.1, 2.7, .18], [x, 3.6, 15.48], bronze, metal);
+    p.box([1.9, 2.5, .12], [x, 3.6, 15.62], x === 1 ? '#d8c498' : '#4d7882', cement);
+  }
+  block(p, 7, 12, 5, 6.7, 4.8, 6.6, brick, stone);
+  glazing(p, 6, 8.6, 5, .3, 4.2, 4, 1);
+  for (const i of range(6)) p.box([4.2, .16, .48], [7, .36 + .145*i, 13.6 - .46*i], limestone, stone);
+  const post = turnedProfile([[.41, 0], [.41, .45], [.28, .6], [.28, 3.45], [.42, 3.62], [.53, 3.72], [.53, 3.94]], 16);
+  for (const x of [4.77, 9.23]) p.add(post, [x, .3, 15.55], limestone, stone);
+  p.add(chiseled(7.2, .96, 1.22, 34, { rough: .06 }), [7, 4.54, 15.5], limestone, stone);
+  steps(p, 7, 15.7, 5, .3, 3, .15, .42);
+}
+
+function drama(p, [ring], low) {
+  mass(p, ring, low, .3, ash);
+  // Recess the lobby behind the northern property line. The neighbouring school meets the site there.
+  const back = [...ring.slice(1, 6), [9, 10], [9, 4.5], [-10, 4.5], [-10, 14]];
+  mass(p, back, .3, 14.6, concrete);
+  mass(p, back, 14.6, 15, ash);
+  block(p, 11, 5, 6, 8, .3, 16, '#d1cec4');
+  const arc = range(25).map(i => {
+    const t = (i - 12) * .06;
+    return [15.5 * Math.sin(t), 15.5 * Math.cos(t) - 3.9];
+  });
+  const fan = [...arc, [9, 3], [-11, 3]];
+  mass(p, fan, .3, 14.1, '#32444a', glass);
+  mass(p, fan, 14.1, 14.45, concrete);
+  mass(p, fan.map(([x,z]) => [x*1.06,z+2.18]), 4.15, 5.05, '#242427', metal);
+  p.box([9.2, .88, 1.1], [.8, 4.65, 13.38], '#242427', metal);
+  for (const [i, [x, z]] of arc.entries()) {
+    if (i === arc.length - 1) break;
+    const [a,b] = arc[i+1], t = Math.atan2(z-b, a-x);
+    const bay = new Parts();
+    glazing(bay, 0, .17, .94, .35, 4.15, 1, 1, bronze);
+    glazing(bay, 0, .17, .94, 5.05, 14, 1, 3);
+    if (!(i%2)) bay.box([.34, 9, .66], [-.46, 9.5, .38], concrete, cement);
+    bay.box([.95, .09, .22], [0, 4.08, 1.85], '#ffe6a3', { ...metal, glow: -1.2 });
+    if (!(i % 2)) bay.box([.08, .86, .14], [.32, 1.52, .39], silver, metal);
+    join(p, bay, t, (x+a)/2, 0, (z+b)/2);
+  }
+  for (const y of range(9)) for (const x of [9, 11, 13]) {
+    p.box([.08, .08, .04], [x, 1+y*1.7, 11.08], ash, stone);
+  }
+  steps(p, 0, 16.8, 12, .3, 13, .15, .4);
 }

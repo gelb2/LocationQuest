@@ -1,4 +1,5 @@
 // 정본: [촬영 지점의 모습](../../../design/GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습)
+export { onSummitPlaza } from './namsan-summit.js';
 import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
 import { epsg5186 } from '../mapped/tile-index.js';
@@ -13,6 +14,7 @@ import { assembleGangnamBuildings, civicKind, civicPlan, dosanGrave, dosanStatue
 import { dosanPlaza } from './gangnam/dosan.js';
 import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeFraming, hongdaeGateKind } from './hongdae-landmarks.js';
 import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-landmarks.js';
+import { namsanBuildings } from './namsan-buildings.js';
 import { summitPlan, summitSubject, drawSummit } from './namsan-summit.js';
 import { crowd } from './scenery.js';
 import { write } from './print-sheet.js';
@@ -233,7 +235,17 @@ function northBrush(parts) {
 export function seoulPrints(sheet, plans) {
   const boxes = new Map();
   for (const plan of plans) {
-    if (plan.kind === bongeunsaKind && plan.thing === jinyeomun) {
+    const plaque = namsanBuildings[plan.name]?.plaque;
+    if (plaque) {
+      const { text, size, vertical, background, ink } = plaque;
+      const box = sheet.add(...size.map(v => Math.round(64 * v / Math.min(...size))), (ctx, w, h) => {
+        ctx.fillStyle = background;
+        ctx.fillRect(0, 0, w, h);
+        if (vertical) [...text].forEach((letter, i) => write(ctx, letter, [0, h * i / text.length, w, h / text.length], ink));
+        else write(ctx, text, [2, 0, w - 4, h], ink);
+      });
+      boxes.set(plan, { ...plaque, box });
+    } else if (plan.kind === bongeunsaKind && plan.thing === jinyeomun) {
       const box = sheet.add(285, 78, (ctx, width, height) => {
         ctx.fillStyle = '#181c1a';
         ctx.fillRect(0, 0, width, height);
@@ -308,7 +320,7 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
     }, solid, matrix, { range });
     if (board) {
       const sign = () => {
-        const quad = sheet.quads(board.many ?? [{ ...board, run: [1, 0] }]);
+        const quad = sheet.quads(board.many ?? [{ run: [1, 0], ...board }]);
         if (board.flat) quad.translate(0, -.577, 0).rotateX(.16).translate(0, .579, 0);
         return quad;
       };
@@ -340,6 +352,8 @@ const framing = {
 export const seoulSubjects = plans => plans.map(plan => {
   const { name, point, kind, thing, axis } = plan;
   if (summitKinds.includes(kind)) return { kind, ...summitSubject(plan) };
+  const theatre = namsanBuildings[name]?.camera;
+  if (theatre) return { name, kind, point, floor: plan.floor, toRoad: axis, reach: 86, sun: 30, narrow: 1.3, ...theatre };
   // The station's long walls run along local Z. The plaza is to the east.
   if (kind === '구역사') {
     const [dx, dz] = axis ?? [0, 1], side = dz < 0 ? -1 : 1;
