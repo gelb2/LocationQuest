@@ -105,6 +105,9 @@ const figureFraming = {
   스프링: { reach: 50, ideal: 28, wide: 60, target: [0, 9, 0], shown: [[0, 20, 0], [-4.8, .3, 0], [4.8, .3, 0]], away: [30, 37, 45], up: [2, 4, 7] },
 };
 export function jongnoFraming({ kind, thing, name }) {
+  if (kind === jongnoBuildingKind && name === '대학로예술극장') {
+    return { reach: 70, ideal: 45, wide: 100, target: [0, 0, 14], shown: [[0, 0, 28], [-12, 0, 6], [12, 0, 6]], away: [56, 64, 72], up: [6, 12, 18] };
+  }
   // The mission point is 159 m south of the square's centre. Look north along the plaza.
   if (kind === jongnoFixtureKind && name === '광화문광장') {
     return { reach: 180, ideal: 0, wide: 4, target: [14, 0, 4], shown: [[0, 0, 10], [-20, 0, 1], [20, 0, 1]], away: [64, 72, 82], up: [12, 15, 19] };

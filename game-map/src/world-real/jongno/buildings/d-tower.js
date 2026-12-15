@@ -23,7 +23,7 @@ function terrace(parts, edge, y, step) {
 }
 
 // Data: 105 m, 24 floors, OSM w506252766.
-// Appearance: blue-grey glass, white floor edges and three planted terraces facing north.
+// Appearance: bronze lattice, blue upper glazing and three planted terraces facing north.
 export function drawDTower(parts, { rings, floor, top, spec }) {
   const ring = rings[0], pitch = (top - floor - 1) / spec.storeys, base = floor + 3 * pitch;
   const lobby = offset(ring, .65), edges = faces(lobby);
@@ -50,21 +50,24 @@ export function drawDTower(parts, { rings, floor, top, spec }) {
   for (let i = 0; i < levels.length - 1; i++) {
     const tier = ring.map(([x, z]) => [x, z + (south - z) * step * i / (south - north)]);
     const low = floor + levels[i] * pitch, high = floor + levels[i + 1] * pitch;
-    envelope(parts, { ring: tier }, flat(low), flat(high), '#4d6b7c', '#929c9d', glass);
+    const bronze = levels[i] < 18;
+    const trimColor = bronze ? '#bf905a' : silver;
+    envelope(parts, { ring: tier }, flat(low), flat(high), bronze ? '#463e37' : '#285476', '#929c9d', glass);
     const sides = faces(tier);
     for (const { a, length, tx, tz, nx, nz } of sides) {
       const count = Math.max(1, Math.round(length / 1.65));
       for (let j = 0; j < count; j++) {
         const s = length * j / count;
         const point = (u, d) => [a[0] + tx * (s + u) + nx * d, a[1] + tz * (s + u) + nz * d];
-        const post = [point(-.055, 0), point(.055, 0), point(.055, .19), point(-.055, .19)];
-        envelope(parts, { ring: post }, flat(low), flat(high), silver, null, metal);
+        const half = bronze ? .39 : .065;
+        const post = [point(-half, 0), point(half, 0), point(half, .19), point(-half, .19)];
+        envelope(parts, { ring: post }, flat(low), flat(high), trimColor, null, metal);
       }
     }
     const trim = offset(tier, -.23);
     for (let level = levels[i] + 1; level <= levels[i + 1]; level++) {
       const y = floor + level * pitch;
-      envelope(parts, { ring: trim }, flat(y - .34), flat(y), white, null, metal);
+      envelope(parts, { ring: trim }, flat(y - (bronze ? 1.38 : .24)), flat(y), trimColor, null, metal);
     }
     if (i < levels.length - 2) terrace(parts, frontOf(sides, 0), high, step);
     else {

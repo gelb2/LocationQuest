@@ -141,3 +141,17 @@ test('종로 건물의 정점·마감·삼각형은 한 조각씩 모아 그려�
   result.dispose();
   reference.dispose();
 });
+
+test('대학로예술극장 도착 시 별도 간판을 만들지 않고 공연장 모형을 촬영한다', () => {
+  const title = '대학로예술극장';
+  const { data, ground } = plans.find(({ plan }) => plan.name === title);
+  const models = seoulPlans(data, ground), records = shotsIn(data.manifest);
+  const fronts = civicPlans(data, ground, true, models);
+  assert.ok(!fronts.some(front => front.name === title));
+  const { point, kind } = records.find(row => row.name === title);
+  const [subject] = arrivalSubjects([...civicSubjects(fronts), ...seoulSubjects(models)], point, records, { title, kind });
+  assert.equal(subject?.name, title);
+  assert.equal(subject.kind, '종로건물');
+  assert.equal(subject.target[2], 14);
+  assert.ok(subject.away.every(distance => distance >= 55 && distance <= 75));
+});

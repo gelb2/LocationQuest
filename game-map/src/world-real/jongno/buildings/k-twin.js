@@ -34,7 +34,7 @@ function curtain(parts, ring, base, roof, pitch, floors) {
     const depth = projections[Math.floor(i / 3) % projections.length];
     const head = offset(ring, -depth), lip = offset(ring, -depth - .08);
     band(parts, ring, y, ring, y + .14, '#526b73', metal);
-    band(parts, ring, y + .14, head, next - .28, '#8fa6ad', glass);
+    band(parts, ring, y + .14, head, next - .28, '#427999', glass);
 
     // Flush pane joints follow the glass slope without projecting fins.
     for (const [j, edge] of faces(ring).entries()) {
@@ -42,14 +42,14 @@ function curtain(parts, ring, base, roof, pitch, floors) {
       for (let k = 1; k < bays; k++) {
         const seam = (loop, height) => {
           const [x, z] = loop[j], [u, v] = loop[j + 1];
-          return [-.022, .022].map(d => [
+          return [-.064, .064].map(d => [
             x + (u - x) * k / bays + edge.tx * d + edge.nx * .012, height,
             z + (v - z) * k / bays + edge.tz * d + edge.nz * .012,
           ]);
         };
         const rows = [seam(ring, y + .14), seam(head, next - .28)];
         if (edge.nx * edge.tz > edge.nz * edge.tx) rows.reverse();
-        parts.skin(rows, '#728b93', metal);
+        parts.skin(rows, '#c0d5df', metal);
       }
     }
     band(parts, head, next - .28, lip, next - .23, '#b6bfc0', metal);

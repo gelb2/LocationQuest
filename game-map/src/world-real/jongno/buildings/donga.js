@@ -26,7 +26,7 @@ function bands(parts, edge, a, b, lobby, shoulder, pitch, height, depth, color, 
 }
 
 // Data: OSM w223166193, 21 storeys, 102.98 m.
-// Visual estimates: pale granite, 18 m of corner glass and a 20 × 12 m wraparound LED display.
+// Visual estimates: pale granite, 18 m of corner glass and a 38 × 58 m wraparound LED display.
 export function drawDonga(parts, { rings: [ring], floor, top, spec }) {
   const edges = faces(ring), front = frontOf(edges, spec.facing);
   const lobby = floor + 8, shoulder = top - 6, pitch = (shoulder - lobby) / (spec.storeys - 2);
@@ -50,17 +50,17 @@ export function drawDonga(parts, { rings: [ring], floor, top, spec }) {
         continue;
       }
       grid(parts, edge, lobby, shoulder, 4.2, 0, '#cdcec9', {
-        from: a + .42, to: b - .42, width: .86, depth: .46, finish: stone,
+        from: a + .42, to: b - .42, width: .42, depth: .46, finish: stone,
       });
-      bands(parts, edge, a, b, lobby, shoulder, pitch, pitch - 2.95, .34, '#cdcec9', stone);
+      bands(parts, edge, a, b, lobby, shoulder, pitch, pitch - 1.84, .34, '#cdcec9', stone);
     }
-    const a = Math.max(0, -10 - from), b = Math.min(w, 10 - from);
+    const a = Math.max(0, -19 - from), b = Math.min(w, 19 - from);
     if (b > a) {
-      const y = floor + 19;
-      panel(parts, edge, (a + b) / 2, y, b - a + .32, 12.8, '#22292f', metal, { depth: .82 });
+      const y = floor + 49;
+      panel(parts, edge, (a + b) / 2, y, b - a + .32, 58.8, '#22292f', metal, { depth: .82 });
       const [x, z] = screen[index], [endX, endZ] = screen[index + 1];
       const row = h => [a, b].map(d => [x + (endX - x) * d / w, h, z + (endZ - z) * d / w]);
-      parts.skin([row(y - 6), row(y + 6)], '#192f48', { ...glass, glow: 3 });
+      parts.skin([row(y - 29), row(y + 29)], '#192f48', { ...glass, glow: 1.4 });
     }
   }
   const door = front.length * .53;
