@@ -1,13 +1,4 @@
 // 정본: [사이트 접근 암호](../../../OPERATOR-SECURITY-CANON.md#사이트-접근-암호)
-export const accessPasswordMin = 4
-export const accessPasswordMax = 32
-
-export function isAccessPassword(value: unknown): value is string {
-  if (typeof value !== 'string') return false
-  const length = Array.from(value).length
-  return length >= accessPasswordMin && length <= accessPasswordMax
-}
-
 const origin = 'https://locationquest.invalid'
 
 export function accessReturnPath(value: unknown): string {

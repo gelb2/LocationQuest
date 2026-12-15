@@ -122,9 +122,6 @@ body:has(.s-site) { background: #0e1416; }
 .s-site :is(input[type="password"], input[type="text"], input:not([type]), textarea, select) {
   min-height: 48px; padding: 0 14px; border: 1px solid var(--s-edge); border-radius: 2px; color: var(--s-ink); background: #141c1f; font: inherit; font-size: 1rem; }
 .s-site :is(input, textarea, select):focus { border-color: var(--s-accent); outline: none; }
-.s-gate .s-main { max-width: 28rem; padding-top: 18vh; }
-.s-gate .s-mark { margin: 0 0 40px; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.14em; color: var(--s-dim); }
-.s-gate form { display: grid; gap: 12px; margin-top: 32px; }
 
 /* Facts in pairs, lists without links, and the forms of 장소 제보 and 저장된 내 정보 */
 .s-pairs { margin: 0; border-block-start: 1px solid var(--s-line); }

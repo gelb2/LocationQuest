@@ -38,7 +38,6 @@ from check_untimed_course import check_untimed_course
 from check_security_probe import check_security_probe
 from check_runtime_roles import apply_runtime_grants, provision_runtime_roles, WEB_ROLE, WORKER_ROLE
 from check_hosted_offer import check_hosted_offer
-from check_hosted_server import operator_hash
 from check_location_approval import check_location_approval
 from check_map_bundle import check_map_bundle
 from check_mcp_lab import check_mcp_lab
@@ -312,8 +311,6 @@ def verify(port):
                   VALUES ('{oidc["settings"]["LOCATIONQUEST_OIDC_ISSUER"]}', 'enrolled-player', md5('player')::uuid)""")
         provision_runtime_roles(psql, PG["ENV"])
         writes = measure_writes(query, db_log)
-        access_password = secrets.token_urlsafe(18)
-        query(f"UPDATE site_access_settings SET password_hash = '{operator_hash(access_password)}'")
 
         def local_database_url(role, database="postgres"):
             return f"postgresql://{role}@localhost/{database}?host={pg_socket}&application_name=locationquest-web"
@@ -348,11 +345,8 @@ def verify(port):
                 cwd=ROOT, stdout=server_output, stderr=subprocess.STDOUT, env=app_env,
             )
 
-        access_cookie = ""
 
         def request(method, path, body=None, raw=False, header_pairs=False, **headers):
-            if access_cookie:
-                headers["Cookie"] = "; ".join(filter(None, (access_cookie, headers.get("Cookie"))))
             with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as client:
                 client.request(method, path, body=body, headers=headers)
                 response = client.getresponse()
@@ -364,7 +358,7 @@ def verify(port):
             for _ in range(50):
                 assert app.poll() is None, "Next.js stopped"
                 try:
-                    assert request("GET", "/access")[0] == 200
+                    assert request("GET", "/")[0] == 200
                     break
                 except ConnectionRefusedError:
                     time.sleep(0.1)
@@ -372,18 +366,8 @@ def verify(port):
                 raise AssertionError("Next.js did not listen on loopback")
 
             map_path = "/game-map/index.html"
-            assert request("GET", "/")[0] == 307
-            for path in (map_path, "/share.jpg", "/api/rankings", "/game-map/cities/seoul/tiles/index.json"):
-                assert request("GET", path)[0] == 401
             check_security_probe(port)
-            status, headers, _ = request("POST", "/api/access", json.dumps({"password": access_password}),
-                                         Origin=origin, **{"Content-Type": "application/json"})
-            assert status == 200
-            signed = next(value for key, value in headers.items() if key.lower() == "set-cookie")
-            assert all(flag in signed.lower() for flag in ("secure", "httponly", "samesite=lax", "max-age=2592000"))
-            access_cookie = signed.split(";", 1)[0]
-            browser_env = {**os.environ, "LOCATIONQUEST_TEST_ACCESS_COOKIE": access_cookie,
-                           "LOCATIONQUEST_TEST_ORIGIN": origin, "LOCATIONQUEST_TEST_SECRET": secret}
+            browser_env = {**os.environ, "LOCATIONQUEST_TEST_ORIGIN": origin, "LOCATIONQUEST_TEST_SECRET": secret}
 
             status, _, html = request("GET", "/")
             assert status == 200 and map_path in html
@@ -419,7 +403,7 @@ def verify(port):
             assert request("GET", path, Cookie=cookie)[0] == 200
             assert writes() - before_writes == 0
             assert query("SELECT count(*) FROM quest_issues") == "0"
-            check_hosted_offer(query, app_env, guarded_node, fixture_id("morning"), token, app_log.with_name("hosted.log"), access_cookie)
+            check_hosted_offer(query, app_env, guarded_node, fixture_id("morning"), token, app_log.with_name("hosted.log"))
 
             def start(key, run="morning", offered=token):
                 return request("POST", "/api/runs/" + fixture_id(run) + "/quests",
@@ -660,8 +644,8 @@ def verify(port):
             from check_skip_place import check_skip_place; check_skip_place(request, query, inspect_oidc_photo, test_photo, cookie, fixture_id("player"))
             check_access(request, query, photos[0])
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
-            check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie, access_cookie)
-            from check_service_screens import check_service_screens; check_service_screens(query, guarded_node, app_env, access_cookie)
+            check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)
+            from check_service_screens import check_service_screens; check_service_screens(query, guarded_node, app_env)
             check_visitor_reads(request, query, origin, cookie)
             check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), query, browser_env)
             check_failures(request, query, origin, cookie, db_log)
@@ -680,7 +664,7 @@ def verify(port):
             from check_operator_accounts import check_operator_login; admin = check_operator_login(request, query, guarded_node, owner_env, fixture_id)
             from check_operator_roles import check_operator_roles; check_operator_roles(request, query, fixture_id, WEB_ROLE, admin, guarded_node, owner_env)
             from check_cms_acceptance import check_cms_acceptance; check_cms_acceptance(request, query, fixture_id, WEB_ROLE, inspect_oidc_photo, test_photo(1300), [app_env[k] for k in ("LOCATIONQUEST_OPERATOR_KEY", "LOCATIONQUEST_OFFER_KEY", "LOCATIONQUEST_OIDC_CLIENT_SECRET", "LOCATIONQUEST_OIDC_COOKIE_KEY", "LOCATIONQUEST_LOCAL_SECRET", "DATABASE_URL")], WORKER_ROLE, admin)
-            from check_hosted_server import check_hosted_server; check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, app_log.with_name("hosted-server.log"), access_cookie)
+            from check_hosted_server import check_hosted_server; check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, app_log.with_name("hosted-server.log"))
             # Late: 523 more public places would change the counts the operator screen checks above read.
             from check_seoul_places import check_seoul_places; check_seoul_places(request, query, origin, guarded_node, owner_env, fixture_id("visitor"))
             if os.environ.get("LOCATIONQUEST_TEST_BROWSER") == "1": subprocess.run(["node", "verification/check-sign-out.mjs", str(port), fixture_id("acceptance entry program")], cwd=ROOT, env=browser_env, check=True, timeout=60)

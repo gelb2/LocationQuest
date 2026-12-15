@@ -503,8 +503,3 @@ summary { min-height: 48px; padding-block: 11px; }
 .courses .personal-mark { margin: 6px 0 0; }
 .my-courses a { flex-direction: column; align-items: flex-start; justify-content: center; padding-block: 6px; }
 .my-courses small { color: #4b5f5b; font-size: 0.875rem; }
-
-.access-entry {
-  width: min(calc(100% - 2rem), 26rem);
-  margin: clamp(2rem, 12vh, 8rem) auto;
-}

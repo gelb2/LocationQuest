@@ -20,7 +20,7 @@ export const isOperatorSite = (path: string | null) => /^\/admin(?:\/|$)/u.test(
  */
 export function PublicFrame({ terms, full, children }: { terms: boolean; full: boolean; children: ReactNode }) {
   const pathname = usePathname()
-  if (pathname === '/access' || isOperatorSite(pathname)) return children
+  if (isOperatorSite(pathname)) return children
   // While the game is paused the site has its own frame (src/shared/service.ts).
   if (!full) return <ServiceFrame terms={terms}>{children}</ServiceFrame>
   return <>

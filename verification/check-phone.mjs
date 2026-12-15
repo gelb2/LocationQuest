@@ -21,7 +21,6 @@ async function run(context) {
 
 try {
   const viewport = { width: 390, height: 844 };
-  // The site access cookie of the local check, as every page behind the access password needs it.
   const ready = await newSiteContext(browser, origin, { viewport, geolocation: { latitude: 37.408807, longitude: 127.261098, accuracy: 6 },
     permissions: ['camera', 'geolocation', 'clipboard-read', 'clipboard-write'] });
   const page = await run(ready);

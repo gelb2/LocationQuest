@@ -3,7 +3,6 @@ import argparse
 from html.parser import HTMLParser
 from http.client import HTTPConnection
 import json
-import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -64,8 +63,8 @@ def check_map_bundle(request, html):
             status, headers, _ = request("GET", base + layer["file"], raw=True)
             assert status == 200 and header(headers, "cache-control") == CACHE_CONTROL, f"{base}{layer['file']}: {status} {headers}"
         fixed.append(base + "manifest.json")
-    # Another city's files sit under cities/<city>/ with the same rules as Gwangju's: the same policy, the same answer without the
-    # access cookie (check-web), no cache. [도시별 지도 자료](../INFRASTRUCTURE-MIGRATION-CANON.md#도시별-지도-자료)
+    # Another city's files sit under cities/<city>/ with the same rules as Gwangju's: the same policy, anonymous access,
+    # no cache. [도시별 지도 자료](../INFRASTRUCTURE-MIGRATION-CANON.md#도시별-지도-자료)
     policy = lambda headers: (header(headers, "content-security-policy"), header(headers, "permissions-policy"), header(headers, "cache-control"))
     _, gwangju, _ = request("GET", "/game-map/tiles/index.json", raw=True)
     for city in sorted(PUBLIC.glob("cities/*/")):
@@ -97,14 +96,10 @@ if __name__ == "__main__":
     if address.scheme != "http" or address.hostname != "127.0.0.1" or not address.port or address.path not in ("", "/"):
         parser.error("서버는 http://127.0.0.1:PORT 주소여야 합니다.")
 
-    cookie = os.environ.get("LOCATIONQUEST_TEST_ACCESS_COOKIE")
-    if not cookie:
-        parser.error("로컬 검증에서 발급받은 쿠키를 LOCATIONQUEST_TEST_ACCESS_COOKIE에 넣으세요.")
-
     def request(method, path, raw=False):
         connection = HTTPConnection("127.0.0.1", address.port, timeout=4)
         try:
-            connection.request(method, path, headers={"Cookie": cookie})
+            connection.request(method, path)
             response = connection.getresponse()
             payload = response.read()
             return response.status, dict(response.getheaders()), payload if raw else payload.decode()
