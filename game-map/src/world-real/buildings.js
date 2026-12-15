@@ -64,21 +64,27 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
   for (const item of buildings) {
     yield;
     if (replaced?.has(item.id)) continue;
-    const style = buildingStyle(item), roofY = item.baseY + item.heightM;
+    const style = buildingStyle(item);
     const home = lowHome(item), tone = hashId('roof' + item.id);
-    const ridge = roofTile && gable(item), tiled = roofTile && !ridge && tiledRoof(item);
+    // Match the model top to A16. Keep the roof type of each corrected footprint.
+    const ridge = roofTile && (!item.vworldTop || item.roof === 'pitched') && gable(item);
+    const tiled = roofTile && !ridge && tiledRoof(item);
+    const rise = item.vworldTop ? Math.min(ridge?.rise ?? tiled?.[0]?.rise ?? 0, item.heightM * .14) : 0;
+    const shell = rise ? { ...item, heightM: item.heightM - rise } : item;
+    const roofY = shell.baseY + shell.heightM;
     const tile = home ? tileColors[tone % 4 < 2 ? 5 : 3 + tone % 2] : tileColors[hashId(item.id) % 3];
     if (ridge) {
-      drawGable(item, ridge, tileBatch.in(tile), roofBatch.in(districtPalette[style].facade));
+      drawGable(shell, rise ? { ...ridge, rise } : ridge, tileBatch.in(tile), roofBatch.in(districtPalette[style].facade));
     } else if (tiled) {
       const batch = tileBatch.in(tile);
-      for (const { a, b, top, end, rise } of tiled) {
-        const [p, q, r, s] = [[a, 0], [b, 0], [top, rise], [end, rise]].map(([[x, z], lift]) => [x, roofY + lift, z]);
+      for (const { a, b, top, end, rise: pitch } of tiled) {
+        const liftY = rise || pitch;
+        const [p, q, r, s] = [[a, 0], [b, 0], [top, liftY], [end, liftY]].map(([[x, z], lift]) => [x, roofY + lift, z]);
         batch.triangle(p, q, r);
         if (top !== end) batch.triangle(q, s, r);
       }
     } else roofBatch.in(home ? flatColors[tone % 4] : districtPalette[style].roof).floor(item, () => roofY);
-    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY, { base: item.baseY, height: storeys(item).height, tone: hashId('tone' + item.id) % 100 / 100 });
+    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY, { base: item.baseY, height: storeys(shell).height, tone: hashId('tone' + item.id) % 100 / 100 });
   }
   addBatch(group, roofBatch, roof, { cast: true });
   if (roofTile) addBatch(group, tileBatch, roofTile, { cast: true });

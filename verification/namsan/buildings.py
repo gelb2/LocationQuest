@@ -147,6 +147,9 @@ def inspect(cache, payload):
     samples = payload['footprints']
     for key, _, _, floors, height, quality, facade_count in buildings:
         samples[key].update(floors=floors, height=height, quality=quality, facadeFloors=facade_count)
+    import vworld
+    count = vworld.check(samples, shapes, json.loads(Path(vworld.DATA).read_text()))
+    print('브이월드 높이 교정 원본·외벽·지붕 대조', count)
     verify(payload['observed'], shapes, listed, samples, sys.argv[2], cache, surveyed)
     return bool(errors) or not buildings
 

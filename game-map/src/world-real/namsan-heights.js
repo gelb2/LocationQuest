@@ -1,5 +1,6 @@
 // AL_D010_11_20261209 · see NAMSAN-SUMMIT-CANON and verification/namsan/buildings.py.
 // Use the district and A0 (all these shapes are occurrence zero) instead of a parcel join.
+import vworld from './namsan-vworld.json' with { type: 'json' };
 const corrections = new Map();
 function include(district, numbers, floors, height, quality = 'display_estimate') {
   for (const n of numbers) corrections.set('gis_buildings/' + district + String(n).padStart(8, '0') + '0',
@@ -86,6 +87,12 @@ const tallFloors = new Set([
     12386, 12428, 12442, 12455, 12475, 12502, 12508, 13111, 13511,
   ].map(n => 'gis_buildings/11170' + String(n).padStart(8, '0') + '0'),
 ]);
+
+// The source row carries its own parcel, storeys and height (A2, A26, A16).
+// Preserve those storeys even when the display grid would infer a different count.
+for (const [id, [, floors, heightM]] of Object.entries(vworld)) {
+  corrections.set('gis_buildings/' + id, { floors, heightM, heightQuality: 'register_height', registeredStoreys: true, vworldTop: true });
+}
 
 export function applyNamsanHeights(buildings) {
   for (const item of buildings) {

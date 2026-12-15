@@ -1,4 +1,5 @@
 // 정본: [남산골한옥마을](../../../design/landmarks/NAMSAN-SUMMIT-CANON.md#남산골한옥마을)
+import { GeometryBatch } from './geometry.js';
 import { face, wallFrame } from './street-buildings/exterior-geometry.js';
 
 export function namsanHouse(item, center) {
@@ -10,23 +11,36 @@ export function namsanHouse(item, center) {
   }).filter(w => w.frame.length > .001);
   const floors = item.floors || 1;
   const floor = item.baseY + .35;
+  if (item.vworldTop) {
+    // Measure the same triangulation used by the roof. Keep its ridge inside A16.
+    let peak = 0;
+    new GeometryBatch().floor(item, (x,z) => {
+      peak = Math.max(peak, roofLift(walls, x, z));
+      return 0;
+    }, 1.8);
+    const rise = Math.min(peak, item.heightM * .36, item.heightM - .35 - floors * 1.96);
+    const eaves = item.baseY + item.heightM - rise;
+    return { walls, floor, height: (eaves - floor)/floors, floors, eaves, scale: peak ? rise/peak : 1 };
+  }
   const height = Math.max(2.3, Math.min(4.4, (item.heightM - 1.1) / floors));
   return { walls, floor, height, floors, eaves: floor + floors * height };
 }
 
 // The shortest run to a wall gives each wing its own hip. No tile spans an open yard.
-export function courtyardRoof(roof, item, { walls, eaves }) {
-  roof.floor(item, (x, z) => {
-    let depth = 30;
-    for (const wall of walls) {
-      const a = x - wall.x, b = z - wall.z;
-      const t = Math.min(1, Math.max(0, (a * wall.dx + b * wall.dz) / wall.frame.length ** 2));
-      const u = a - t * wall.dx, v = b - t * wall.dz;
-      depth = Math.min(depth, u * u + v * v);
-    }
-    const run = Math.sqrt(depth);
-    return eaves + run * (.32 + run * .034);
-  }, 1.8);
+function roofLift(walls, x, z) {
+  let depth = 30;
+  for (const wall of walls) {
+    const a = x - wall.x, b = z - wall.z;
+    const t = Math.min(1, Math.max(0, (a * wall.dx + b * wall.dz) / wall.frame.length ** 2));
+    const u = a - t * wall.dx, v = b - t * wall.dz;
+    depth = Math.min(depth, u * u + v * v);
+  }
+  const run = Math.sqrt(depth);
+  return run * (.32 + run * .034);
+}
+
+export function courtyardRoof(roof, item, { walls, eaves, scale = 1 }) {
+  roof.floor(item, (x,z) => eaves + scale * roofLift(walls, x, z), 1.8);
   // Short eaves along each wall. Close outside corners without bridging a recess.
   for (const [i, { frame: wall, dx, dz }] of walls.entries()) {
     const next = walls[(i + 1) % walls.length], end = wall.length;

@@ -25,6 +25,7 @@ with tempfile.TemporaryDirectory() as tmp:
     env['GIT_INDEX_FILE'] = str(Path(tmp)/'test-index')
     for name, reason in [
         ('game-map/src/world-real/new-building.js', '원천 대조 기록 없는 변경'),
+        ('game-map/src/world-real/namsan-vworld.json', '검토 후 변경'),
         ('game-map/src/world-real/namsan-heights.js', '검토 후 변경'),
         ('game-map/src/world-real/namsan-buildings.js', '검토 후 변경'),
         ('evidence/buildings/fake.json', '원천 대조 기록 없는 변경'),

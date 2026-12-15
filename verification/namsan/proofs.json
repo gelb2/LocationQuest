@@ -59,7 +59,6 @@
     "files": {
       "game-map/src/world-real/namsan-buildings.js": "30798b226074ea6a0c6beb5d9cf25100910215bffc2e2c67feb461b21bc5f843",
       "game-map/src/world-real/seoul-landmarks.js": "abaf7ae95248563c06788e0029d5b152c3564c57c41cb1b643de8bc10b4a4486",
-      "game-map/src/world-real/namsan-heights.js": "bcab456601291451be2a4cabb0bbd350b34afc6fbb6bb51dd16294ce8ce8cbc3",
       "game-map/src/namsan-exhibits.test.js": "b2cbb09e2fad7a75800d7d25d1f47731adfe855f468c5e10947c0f141d9b1406"
     }
   },

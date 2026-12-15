@@ -1,3 +1,4 @@
+import { heightSample } from './height-proof.mjs';
 import { measure } from './model-proof.mjs';
 import { checkArrival, checkCoverage } from './arrivals.mjs';
 import { storeys } from '../../game-map/src/mapped/facade-grid.js';
@@ -59,18 +60,20 @@ export async function inspect(pictures) {
     const [a, b] = data.manifest.anchor;
     const x = west + a, y = north - b;
     data.manifest.namsanTower = [tx - x, y - ty];
+    const originals = new Map(data.structures.buildings.map(b => [b.id, [b.heightQuality,b.heightM]]));
     prepareNamsanBuildings(data);
+    const { terrainAt: ground, roadAt } = tileGrounds(data);
     for (const b of data.structures.buildings) {
       const px = x + b.point[0], py = y - b.point[1];
       if (b.source === 'gis_buildings' && near(px, py)) {
         const key = b.sourceId.split('/')[1];
         assert.ok(!Object.hasOwn(footprints, key), '중복 GIS 도형 ' + key);
-        footprints[key] = { tile: id, name: b.name, use: b.use,
+        footprints[key] = { original: originals.get(b.id), built: heightSample(b, data, ground), tile: id, name: b.name, use: b.use,
           ring: b.ring.map(([u,v]) => [+(x+u).toFixed(2), +(y-v).toFixed(2)]) };
         buildings.push([key, px, py, b.floors, b.heightM, b.heightQuality, storeys(b).count]);
       }
     }
-    const { terrainAt: ground, roadAt } = tileGrounds(data), models = seoulPlans(data, ground);
+    const models = seoulPlans(data, ground);
     Object.assign(observed, measure(models, ground, x, y, id));
     const halls = hanokPlans(data, ground), village = villagePlan(data);
     const fronts = civicPlans(data, roadAt, true, models, halls, village);

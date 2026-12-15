@@ -1,6 +1,7 @@
 import unittest
 from source_guard import compare_feature, resolve, diagnose
 from diagnostics import summarize
+from vworld import check
 
 
 class SourceTest(unittest.TestCase):
@@ -9,7 +10,8 @@ class SourceTest(unittest.TestCase):
 
     def test_only_missing_attribute_falls_back(self):
         self.assertEqual(resolve('층수', {'heightM':16}, [('',5,20,0)]), (5,16))
-        self.assertEqual(resolve('높이', {'floors':4}, [('',5,20,0)]), (4,20))
+        self.assertEqual(resolve('높이', {'floors':4}, [('',4,20,0)]), (4,20))
+        self.assertEqual(resolve('충돌', {'floors':4}, [('',5,20,0)]), (4,None))
 
     def test_no_parcel_transfer_or_guessed_height(self):
         self.assertEqual(resolve('복수 도형', {'floors':3}, [('',5,20,0)], 2), (3,None))
@@ -24,7 +26,7 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(report['accepted']['floorSource'], 'ngii')
         self.assertEqual(report['sample'], 'tile')
         self.assertTrue(report['outline']['equal'])
-        self.assertEqual(report['flags'], ['proof_missing','mesh_unmeasured','height_missing'])
+        self.assertEqual(report['flags'], ['proof_missing','dedicated_mesh_unmeasured','height_missing'])
 
     def test_failed_rows_can_have_multiple_differences(self):
         key = '11140000044030'
@@ -38,6 +40,20 @@ class SourceTest(unittest.TestCase):
         for flag in ('floors_mismatch','height_rounding','outline_mismatch'):
             self.assertEqual(summary['flags'][flag], 1)
         self.assertNotIn('height_mismatch', summary['flags'])
+
+    def test_height_only_replays_raw_attributes_and_measures_roof(self):
+        key = '11170000090670'
+        shapes = {key[:13]:[([], dict(pnu='parcel', floors=1, heightM=11.65))]}
+        sample = dict(original=['register_floors', 3.8], floors=1, facadeFloors=1,
+                      quality='register_height', height=11.65, built={'top':11.65})
+        expected = {key:['parcel',1,11.65]}
+        self.assertEqual(check({key:sample}, shapes, expected), 1)
+        for wrong in ({}, {key:['other',1,11.65]}, {key:['parcel',1,3.8]}):
+            with self.assertRaises(ValueError):
+                check({key:sample}, shapes, wrong)
+        for bad in (dict(height=3.8), dict(facadeFloors=4), dict(built={'top':13.5}), dict(built=None)):
+            with self.assertRaises(ValueError):
+                check({key:{**sample, **bad}}, shapes, expected)
 
     def test_structural_mismatch(self):
         photo = dict(feature='개구부',count=2)

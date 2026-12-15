@@ -1,6 +1,7 @@
 """An unchanged legacy tree is not an audit. Only independently replayed records count."""
 from collections import Counter
 from diagnostics import describe, summarize
+from vworld import checked_files
 from hashlib import sha256
 import json
 import time
@@ -35,7 +36,7 @@ def scope(git, tree):
     changes = set(filter(None, git('diff', '--no-ext-diff', '--no-renames', '--name-only', '-z',
                                   BASE, tree, '--', *paths).decode().split('\0')))
     require(inventory(git) == json.loads((HERE/'sources.json').read_text()), '원본 해시 목록 변경')
-    covered = set()
+    covered = checked_files(git, tree)
     for key, proof in proofs.items():
         require(re.fullmatch('[0-9]{14,}', key), 'GIS 식별자 오류')
         for name, digest in proof['files'].items():
@@ -74,6 +75,10 @@ def resolve(key, source, matches, parcel_count=1, *, verbose=True):
     for field, index in [('floors', 1), ('heightM', 2)]:
         vw = source.get(field) or 0
         reg = row[index] if row else 0
+        # A parcel can have an older building on the map and a replacement in the register.
+        # Do not borrow the replacement's height when its floor count contradicts A26.
+        if field == 'heightM' and not vw and row and source.get('floors') and row[1] and source['floors'] != row[1]:
+            reg = 0
         if vw > 0:
             result[field] = vw
             if verbose and reg > 0 and reg != vw:
