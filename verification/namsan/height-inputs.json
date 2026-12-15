@@ -4,6 +4,6 @@
   "game-map/src/world-real/geometry.js": "e650db3f4ea7a8a69ff81d1f133b9d76b44c9938ecf1487e970877ce8257f0e5",
   "game-map/src/world-real/namsan-hanok.js": "e191a7a4a12c4b596e9d66fc49a0e975d8f986eaab1fe22d26b83a267457dfac",
   "game-map/src/world-real/namsan-heights.js": "909d6496ceaf10e0d633c9531cc9bd58d6ff5f8f9ebabf1b62d465d3b37802fb",
-  "game-map/src/world-real/namsan-outlines.json": "c4ce9b2793fa13d5e818a730e440ca09e0cff933629322378c1ad8db13e07275",
+  "game-map/src/world-real/namsan-outlines.json": "bf23e07a35028812283fbcf93ad7f915dc0f945a7c76314079196aeccda7bc74",
   "game-map/src/world-real/namsan-vworld.json": "53fdc741c24495ba87d12883984f47c04e92b05fba66dbf81089c6e6c4ed3053"
 }

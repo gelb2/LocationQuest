@@ -66,7 +66,7 @@ export async function inspect(pictures) {
     const { terrainAt: ground, roadAt } = tileGrounds(data);
     for (const b of data.structures.buildings) {
       const px = x + b.point[0], py = y - b.point[1];
-      if (b.source === 'gis_buildings' && near(px, py)) {
+      if (b.source === 'gis_buildings' && (near(px, py) || b.sourceId === 'gis_buildings/11140000181590')) {
         const key = b.sourceId.split('/')[1];
         assert.ok(!Object.hasOwn(footprints, key), '중복 GIS 도형 ' + key);
         footprints[key] = { wallEdges:wallSample(b), tileRing: rawRings.get(b.id).map(([u,v]) => [+(x+u).toFixed(2), +(y-v).toFixed(2)]),

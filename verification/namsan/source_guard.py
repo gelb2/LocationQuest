@@ -127,7 +127,7 @@ def audit(key, model, proof, cache, report):
             height == model['height'] == model['top'] == proof['height'], key + ' 모형 층수·높이 불일치')
     require(model['mesh'] == proof['mesh'], key + ' 검토한 3D 형상과 다름')
     require(len(set(proof['observations'])) >= 2, key + ' 사진 대조 항목 누락')
-    photos = cache/'photos' if proof.get('provider') in ('sports.seoul.go.kr', 'sosulguem.com') else ARCHIVE
+    photos = cache/'photos' if proof.get('provider') in ('sports.seoul.go.kr', 'sosulguem.com', 'korean.visitseoul.net') else ARCHIVE
     images = [('photo', photos), ('comparison', Path('evidence'))]
     if 'sidePhoto' in proof:
         images.append(('sidePhoto', ARCHIVE))

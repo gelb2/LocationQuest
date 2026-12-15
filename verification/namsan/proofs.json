@@ -16,7 +16,7 @@
     ],
     "files": {
       "game-map/src/world-real/seoul-landmarks.js": "abaf7ae95248563c06788e0029d5b152c3564c57c41cb1b643de8bc10b4a4486",
-      "game-map/src/world-real/namsan-buildings.js": "30798b226074ea6a0c6beb5d9cf25100910215bffc2e2c67feb461b21bc5f843"
+      "game-map/src/world-real/namsan-buildings.js": "c60750477e627671f94226bc043f992528ec8021c34f817c5a59f79c2766e0fd"
     }
   },
   "11140000156470": {
@@ -37,7 +37,7 @@
       "브이월드 4층을 채택했다. 대장은 5층이다. 두 자료 모두 높이는 16m다."
     ],
     "files": {
-      "game-map/src/world-real/namsan-buildings.js": "30798b226074ea6a0c6beb5d9cf25100910215bffc2e2c67feb461b21bc5f843"
+      "game-map/src/world-real/namsan-buildings.js": "c60750477e627671f94226bc043f992528ec8021c34f817c5a59f79c2766e0fd"
     }
   },
   "11140000212740": {
@@ -57,7 +57,7 @@
       "시 사진에서 동명 미확인. 대장 면적과 연속수치지도는 5층을 가리키지만 브이월드 나동 1층 7.7m를 적용했다. 후면과 옥상은 추정했다."
     ],
     "files": {
-      "game-map/src/world-real/namsan-buildings.js": "30798b226074ea6a0c6beb5d9cf25100910215bffc2e2c67feb461b21bc5f843",
+      "game-map/src/world-real/namsan-buildings.js": "c60750477e627671f94226bc043f992528ec8021c34f817c5a59f79c2766e0fd",
       "game-map/src/world-real/seoul-landmarks.js": "abaf7ae95248563c06788e0029d5b152c3564c57c41cb1b643de8bc10b4a4486",
       "game-map/src/namsan-exhibits.test.js": "b2cbb09e2fad7a75800d7d25d1f47731adfe855f468c5e10947c0f141d9b1406"
     }
@@ -82,7 +82,28 @@
     ],
     "files": {
       "public/places/seoul-OA-15487-1061.webp": "a4081686a4993c69d05cacf8a9fa17937d8ae9eda7673b0ec31750771cf365c4",
-      "game-map/src/world-real/namsan-buildings.js": "30798b226074ea6a0c6beb5d9cf25100910215bffc2e2c67feb461b21bc5f843"
+      "game-map/src/world-real/namsan-buildings.js": "c60750477e627671f94226bc043f992528ec8021c34f817c5a59f79c2766e0fd"
+    }
+  },
+  "11140000010260": {
+    "name": "초전섬유 퀼트박물관",
+    "pnu": "1114012800100200000",
+    "floors": 3,
+    "height": 11.9,
+    "mesh": "89f03f23c3bee61ee06efc16af95d6a50f941b742785281aa625510570ec1d63",
+    "provider": "korean.visitseoul.net",
+    "photo": "visitseoul-3588-4.jpg",
+    "photoSha256": "9594bffa90abe8f07c0b523cc35d55c5c52b900163c6abff965713d7e856cb4e",
+    "comparison": "evidence/namsan-quilt-1215.webp",
+    "comparisonSha256": "b3ac02346f4f69b512263a83b2707f3423d220dcda4538532c9b49257cfde3b9",
+    "observations": [
+      "서울관광재단 사진 3588번 4번 파일에서 차고 위 작은 유리창 두 개를 검출했다.",
+      "출입구와 차고 사이의 작은 창과 둥근 차양, 분홍 석재 띠를 대조했다.",
+      "창과 손잡이 치수는 추정했다. 뒷면과 실내는 확인하지 못했다."
+    ],
+    "files": {
+      "public/places/seoul-OA-15487-286.webp": "173d0cd210b41d4037356d918c4d4d44c769493ab770166a979882cbdf3ede4e",
+      "game-map/src/world-real/namsan-buildings.js": "c60750477e627671f94226bc043f992528ec8021c34f817c5a59f79c2766e0fd"
     }
   }
 }

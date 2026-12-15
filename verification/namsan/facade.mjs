@@ -9,7 +9,7 @@ function runs(values) {
 // Probe the same structural feature on the actual assembled mesh, in facade coordinates.
 export function facade(plan, spec, parts) {
   const id = plan.shells[0].sourceId.split('/')[1];
-  if (!['11140000156470', '11140000070710', '11140000212740', '11170000089890'].includes(id)) return null;
+  if (!['11140000010260', '11140000156470', '11140000070710', '11140000212740', '11170000089890'].includes(id)) return null;
   const {point: [cx, cz], baseY} = plan.shells[0], [u,v] = spec.axis;
   const mesh = new Mesh(parts.build(), new MeshBasicMaterial({ side: DoubleSide }));
   function depth(x, y, z, a, b) {
@@ -20,6 +20,13 @@ export function facade(plan, spec, parts) {
     return 24 - hit.distance;
   }
   try {
+    if (id === '11140000010260') {
+      const openings = Array.from({length: 400}, (_,i) => {
+        const d = depth(10.62, 2+i*.02, 24, 0, 1);
+        return d > 19.05;  // Include the projecting sill and transom.
+      });
+      return {feature:'차고 위 사각창', count:runs(openings)};
+    }
     if (id === '11170000089890') {
       const ribs = Array.from({length: 280}, (_, i) => depth(.8, 2.25+i*.005, 24, 0, 1) > 1.28);
       return {feature:'전시실 격자 가로대', count:runs(ribs)};
@@ -45,6 +52,19 @@ export function facade(plan, spec, parts) {
 }
 
 export async function photoFeature(id, file, film) {
+  if (id === '11140000010260') {
+    // Visit Seoul 3588-4. Sample the blue glass against the pink stone above the garage.
+    const pixels = await sharp(file).resize(675).removeAlpha().raw().toBuffer();
+    const openings = Array.from({length:194}, (_,i) => {
+      let sum = 0;
+      for (let x=357; x<369; x++) {
+        const j = ((78+i)*675+x)*3;
+        sum += pixels[j+2]-pixels[j];
+      }
+      return sum / 12 > 20;
+    });
+    return {feature:'차고 위 사각창', count:runs(openings)};
+  }
   if (id === '11170000089890') {
     // Official gallery location film, 13 s. The left half excludes the flower stems.
     const pixels = execFileSync('ffmpeg', ['-loglevel','error','-ss','13','-i',film,

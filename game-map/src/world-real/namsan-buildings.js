@@ -264,9 +264,18 @@ function steps(p, x, z, w, top, count, rise, tread) {
   }
 }
 
+// Tile simplification changes the number of vertices. Locate the surveyed corner
+// in the building frame instead of assuming a fixed offset in the vertex list.
+function corner(ring, x, z) {
+  let best = 0;
+  const distance = i => Math.hypot(ring[i][0] - x, ring[i][1] - z);
+  for (let i = 1; i < ring.length; i++) if (distance(i) < distance(best)) best = i;
+  return best;
+}
+
 function haeoreum(p, [ring], low) {
   mass(p, ring, low, 4.8, ash);
-  mass(p, ring.slice(127).concat([[-36, 8]]), 4.8, 13, '#afa899');
+  mass(p, ring.slice(corner(ring, -38.121, .262)).concat([[-36, 8]]), 4.8, 13, '#afa899');
   // The west service lane curves towards the landing. Taper the paving
   // before the bend and close its exposed downhill edge below grade.
   const slab = (x, z, lift = 0) => [x, .13 - .012 * x - .027 * (z - 80) + lift, z];
@@ -676,12 +685,16 @@ function quiltMuseum(p, [ring], low) {
   for (const y of [3.24, 7.45]) {
     glazing(p, 4.96, 18.99, 3.26, y, y + 1.97, 2, 1, '#3e413f');
     for (const v of [y - .13, y + 2.1]) p.box([3.74, .27, .52], [4.96, v, 19.12], trim, stone);
-    glazing(p, 10.62, 18.99, .56, y + 1.05, y + 1.68, 1, 1, '#585452');
+    p.box([.75,.82,.12], [10.62,y+1.365,18.98], '#473837', metal);
+    glazing(p, 10.62, 19.06, .56, y + 1.05, y + 1.68, 1, 1, '#585452');
+    p.box([.78,.09,.22], [10.62,y+1,19.08], trim, stone);
     const side = new Parts();
     glazing(side, 0, 0, 4.45, y, y + 2.38, 4, 2);
     join(p, side, Math.PI / 2 + .037, 12.42, 0, 16.37);
   }
-  for (const [a, b] of ring.slice(6, 10).map((q, i) => [q, ring[i + 7]])) {
+  const start = corner(ring, 3.062, 17.857), end = corner(ring, -2.061, 16.286);
+  for (let i = start; i < end; i++) {
+    const a = ring[i], b = ring[i+1];
     const wall = new Parts();
     const dx = a[0] - b[0], dz = a[1] - b[1];
     glazing(wall, 0, .1, Math.hypot(dx, dz), 7.46, 9.48, 1, 1, '#4b4a41');
@@ -698,10 +711,19 @@ function quiltMuseum(p, [ring], low) {
     p.box([.28, .247, .18], [x, y, 20.26], trim, { turn: [0, 0, a] });
   }
   p.box([3.98, .21, 1.28], [door, 1.03, 19.56], '#a07254');
+  // Visit Seoul 3588, file 4. The small opening is between the doorway and the garage.
+  p.box([.53,.75,.13], [7.57,-.82,18.98], shade, stone);
+  glazing(p, 7.57, 19.06, .4, -1.11, -.54, 1, 1, bronze);
+  p.box([.61,.08,.2], [7.57,-1.18,19.09], pale, stone);
+  p.box([.39,.45,.08], [7.13,.1,19.55], '#a63931', metal);
+  p.box([.24,.08,.09], [7.13,.12,19.56], '#eee4c5');
+  for (const x of [5.33,5.61]) p.box([.045,.62,.12], [x,-.94,19.32], silver, metal);
   p.box([4.03, 3.67, .19], [10.04, -1.39, 19.01], '#302c2d');
   for (const x of [8.36, 11.73]) p.box([.25, 3.92, .23], [x, -1.31, 19.15], shade);
   p.box([4.55, .42, 1.65], [9.92, .62, 19.67], '#a4a5a3', metal);
   p.box([4.44, .13, 1.68], [9.92, 1.01, 19.68], '#344b45', { turn: [.23, 0, 0] });
+  for (let i = 0; i < 6; i++) p.box([4.01,.06,.06], [10.04,.45,19.16+i*.24], '#605549', metal);
+  for (const x of [9.12,10.94]) p.box([.62,.055,.14], [x,.39,19.63], '#ffe9b9', {...metal, glow:-1.2});
   steps(p, door, 18.95, 3.2, -2.29, 4, .16, .31);
   for (const x of [3.96, 6.98]) for (let i = 0; i < 3; i++)
     p.box([.05, .97, .05], [x, -1.85 - i * .22, 19.23 + i * .45], silver, metal);
