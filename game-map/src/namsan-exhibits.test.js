@@ -247,3 +247,35 @@ test('해오름극장의 기둥 사이에서 유리벽과 일곱 쌍의 문이 �
   geometry.dispose();
   material.dispose();
 });
+
+test('해오름극장 광장의 동심원은 지면 위에 있고 진입로와 겹치지 않는다', () => {
+  const { tile, plans, ground } = read('-11_0');
+  const plan = plans.find(p => p.name === '국립극장');
+  const spec = namsanBuildings.국립극장, parts = new Parts();
+  spec.draw(parts, plan.shells, ground);
+  const geometry = parts.build(), material = new THREE.MeshBasicMaterial();
+  const mesh = new THREE.Mesh(geometry, material);
+  const [u, v] = spec.axis, { point: [cx, cz], baseY } = plan.shells[0];
+  for (const road of tile.mobility.roads) {
+    for (let i = 1; i < road.ring.length; i++) {
+      const [x, z] = road.ring[i - 1], [a, b] = road.ring[i];
+      const n = Math.ceil(Math.hypot(a - x, b - z) * 4);
+      for (let j = 0; j < n; j++) {
+        const dx = x + (a - x) * j / n - cx, dz = z + (b - z) * j / n - cz;
+        const across = dx * v - dz * u, out = dx * u + dz * v;
+        if (out >= 80 && out <= 116) assert.ok(across < -25.5 + (out - 80) * .19 || across > 24, road.id);
+      }
+    }
+  }
+  for (const r of [6, 11, 12.7, 14, 16.5]) for (let i = 0; i < 24; i++) {
+    const t = (i + .5) * Math.PI / 12;
+    const x = -1 + r * Math.cos(t), z = 98 + r * Math.sin(t);
+    const eye = new THREE.Vector3(cx + v * x + u * z, baseY + 3, cz - u * x + v * z);
+    const [hit] = new THREE.Raycaster(eye, new THREE.Vector3(0, -1, 0)).intersectObject(mesh);
+    assert.ok(hit.point.y > ground(eye.x, eye.z));
+    const raised = hit.point.y - (baseY + .13 - .012 * x - .027 * (z - 80));
+    assert.ok(Math.abs(raised - ([11, 14].includes(r) ? 0 : .035)) < .002);
+  }
+  geometry.dispose();
+  material.dispose();
+});

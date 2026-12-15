@@ -47,7 +47,7 @@ export const namsanBuildings = {
     ['남산케이블카', [-5.04, 10.14, 8.86], [1.42, 8.6], '#c8baa1', '#203967', true],
     [0, 8.4, 10.5], 10, [34, 38, 44], [4, 7, 10]),
   국립극장: theatre('gis_buildings/11140000181590', 136, haeoreum,
-    ['해오름극장', [-1, 28.82, 65.8], [15, 2.9], '#766c5d', '#fffce6'], [-1, 63, 15], 32, [72, 83, 96], [3, 6, 10]),
+    ['해오름극장', [-1, 28.82, 65.8], [15, 2.9], '#766c5d', '#fffce6'], [-1, 63, 13], 32, [72, 83, 96], [3, 6, 10], 6, { zoom: .85 }),
   '국립극단 명동예술극장': theatre('gis_buildings/11140000144780', 169, myeongdong,
     ['명동예술극장 MYEONGDONG THEATER', [17.35, 4.95, 15.72], [8, .74], '#766148', '#fff2cb', false, [.707, -.707]],
     [15, 15, 11.8], 6, [23, 25, 27], [3, 5, 7], 19, { zoom: .76, openSide: 1, wide: 25 }),
@@ -267,10 +267,28 @@ function steps(p, x, z, w, top, count, rise, tread) {
 function haeoreum(p, [ring], low) {
   mass(p, ring, low, 4.8, ash);
   mass(p, ring.slice(127).concat([[-36, 8]]), 4.8, 13, '#afa899');
-  // The lower landing fans into a paved forecourt.
-  for (const i of range(13)) {
-    const x = -1 + (i - 6) * 4;
-    p.box([3.98, .38, 19], [x, -.47, 90], i % 3 ? '#b0aaa0' : '#a7a295', { ...stone, turn: [.034, 0, 0] });
+  // The west service lane curves towards the landing. Taper the paving
+  // before the bend and close its exposed downhill edge below grade.
+  const slab = (x, z, lift = 0) => [x, .13 - .012 * x - .027 * (z - 80) + lift, z];
+  const edge = z => -25.5 + (z - 80) * .19;
+  for (const i of range(12)) {
+    const z = 80 + 3 * i;
+    const row = [z, z + 3].map(t => [slab(edge(t), t), slab(24, t)]);
+    p.skin(row.reverse(), i % 2 ? '#bab6ad' : '#b4b0a8', stone);
+  }
+  const rim = [[edge(80), 80], [24, 80], [24, 116], [edge(116), 116], [edge(80), 80]];
+  p.skin([rim.map(([x,z]) => slab(x,z)), rim.map(([x,z]) => [x,-4,z])], '#908a83', stone);
+  // h0 shows concentric dark paving with radial joints.
+  const arc = (r, lift) => range(97).map(i => {
+    const t = Math.PI * i / 48;
+    return slab(-1 + r * Math.cos(t), 98 - r * Math.sin(t), lift);
+  });
+  for (const [inner, outer] of [[.02, 1.8], [2, 9.2], [12.4, 13], [16, 17.2]])
+    p.skin([arc(outer, .035), arc(inner, .035)], '#625f5e', stone);
+  for (const i of range(24)) {
+    const t = Math.PI * i / 12;
+    p.skin([2, 17.2].map(r => [-.035, .035].map(dx =>
+      slab(-1 + r * Math.cos(t) + dx * Math.sin(t), 98 - r * Math.sin(t) + dx * Math.cos(t), .052))), '#978f88', stone);
   }
   block(p, -1, 12, 62, 88, 4.8, 27, '#686660');
   block(p, -1, -7, 38, 34, 27, 35, ash);
