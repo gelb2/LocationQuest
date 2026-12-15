@@ -7,7 +7,7 @@ import targets from '../../game-map/src/world-real/namsan-vworld.json' with {typ
 
 export function heightSample(item, data, ground) {
   const key = item.sourceId.split('/')[1];
-  if (!Object.hasOwn(targets, key)) return;
+  if (item.heightQuality !== 'register_height' && !Object.hasOwn(targets, key)) return;
   const group = new Group(), roof = new MeshBasicMaterial(), wall = new MeshBasicMaterial();
   try {
     if (item.roof === 'hanok') {
