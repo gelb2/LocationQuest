@@ -168,7 +168,7 @@ export async function towerDistance(meta, boxes, heights, picture, write) {
     }
   }
   geometry.dispose();
-  const image = await sharp(output, { raw: { width: side, height: side, channels: 3 } }).webp({ lossless: true, effort: 6, quality: 100 }).toBuffer();
+  const image = await sharp(output, { raw: { width: side, height: side, channels: 3 } }).webp({ lossless: true, effort: 3, quality: 100 }).toBuffer();
   const local = nearby(boxes, meta, towerSite, 1601, true);
   return { center: towerSite, count: local.length / 9, file: write('tower-boxes', local),
     samples: packed.length / 2, heights: write('tower-heights', heightPlanes(packed)), picture: write('tower-view', image, 'webp') };

@@ -48,6 +48,13 @@ def inspect(cache, buildings):
         shapes[pnu[:5] + row['A0'].zfill(8)].append((rings[0], item))
     parcels = Counter(o.get('pnu') for rows in shapes.values() for _, o in rows)
     listed = register(cache, parcels)
+    # The VWorld sub-shapes are one registered church, not three independent buildings.
+    church = '1117010100102380001'
+    if parcels[church] != 3 or len(listed[church]) != 1 or listed[church][0][1:] != (5, 27.16, 982.74):
+        raise ValueError('후암교회 대장과 도형 재검토')
+    for number in ('09942', '09949', '14214'):
+        if shapes['11170000' + number][0][1]['pnu'] != church:
+            raise ValueError('후암교회 도형 변경 ' + number)
     # Audit the previously mismatched shapes independently of the JS overrides.
     gaps = json.loads(Path('evidence/namsan-source-gaps-1215.json').read_text())
     audited = {key for group in gaps.values() for key in group}

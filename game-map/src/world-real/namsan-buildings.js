@@ -23,6 +23,8 @@ function theatre(source, facing, build, [text, at, size, background, ink, vertic
 }
 
 export const namsanBuildings = {
+  후암교회: { sources: ['gis_buildings/11170000099490', 'gis_buildings/11170000099420', 'gis_buildings/11170000142140'],
+    facing: 79.45, draw: huam },
   '한국의집 민속극장': theatre('gis_buildings/11140000096310', 292, koreaHouse,
     ['한국의집 민속극장', [-10.6, 2.32, 30.89], [5.1, .74], '#38261b', '#ffedbc'],
     [-7, 31, 2.43], 11, [18, 21, 24], [3.8, 5.5, 6.5], 15, { low: true, zoom: .92, openSide: -1 }),
@@ -757,4 +759,77 @@ function koreaHouse(p, [ring], low) {
   for (let i = 0; i < 51; i++) screen.box([32,.135,.41],[0,4.02+i*.26,.17], '#956b52');
   for (const x of [-15.9,-8,0,8,15.9]) screen.box([.13,13.4,.4],[x,10.63,.23],dark);
   join(p,screen,-Math.PI/2,23.27,0,21.9);
+}
+
+// 후암교회 · NGII B0010000000R7HFCI. Local origin is the south corner of the east front.
+function huam(parts, [hall, wing, entry], ground, local, spec) {
+  const p = new Parts(), y = hall.baseY, x = hall.point[0] + 24.51, z = hall.point[1] + 2.44;
+  const low = Math.min(-.5, ...[hall, wing, entry].flatMap(b => b.ring.map(([u, v]) => ground(u, v) - y - .4)));
+  const zinc = '#c5cccb', dark = '#303740', blue = '#56878c', trim = '#a8babb';
+  const box = (w, h, d, a, b, c, color, finish = metal) => p.box([w, h, d], [a, b, c], color, finish);
+  const rear = [[0, -20.2], [-10.2, -20.2], [-10.1, -27.4], [-.7, -34.6], [5.9, -39], [10.5, -42.3],
+    [14.1, -42.2], [17.9, -33.7], [18.3, -27.6], [18.3, -3.8], [0, -3.8]];
+  mass(p, rear, low, 10, dark);
+  mass(p, [[-10.2,-20.2],[-10.1,-27.4],[0,-32],[3,-20.2]], 9.9, 10.55, dark);
+  const extrude = (shape, depth, front, color) => p.add(new THREE.ExtrudeGeometry(shape, {
+    depth, bevelEnabled: false, curveSegments: 14,
+  }), [0, 0, front - depth], color, metal);
+  // Two staggered vaults. The right wing returns into the hillside behind the nave.
+  const cap = (a, b, left, right, bottom) => new THREE.Shape().moveTo(a, bottom).lineTo(b, bottom)
+    .lineTo(b, right).quadraticCurveTo(left > right ? b - 1 : a + 1, Math.max(left, right) - 2, a, left).closePath();
+  extrude(cap(15.5, 31.3, 14, 3, low), 15.8, -11.3, dark);
+  extrude(cap(0, 7.7, 15, 23.1, low), 32, 0, zinc);
+  extrude(cap(7.7, 15.6, 19.6, 12.8, low), 32, -.9, '#aeb8ba');
+  mass(p, [[0, -31], [15.6, -31], [15.6, -39], [10.5, -42.3], [5.9, -39]], 9.95, 14, silver);
+  for (let i = 0; i < 9; i++) {
+    box(.65, .8, .16, -8.9 + i, 8.65, -20.08, blue, glass);
+    box(.87, 2.1, .19, -8.9 + i, 4.9, -20.07, blue, glass);
+  }
+  box(.23, 4.2, .24, 7.27, hall.heightM - 2.1, -.46, '#e2dfd2');
+  box(2.2, .2, .25, 7.27, hall.heightM - .98, -.46, '#e2dfd2');
+  for (let i = 0; i < 15; i++) {
+    const a = i + .56, h = i < 8 ? 14.4 + Math.sqrt(a / 8) * 7.4 : 18.2 - (a - 8) ** 2 * .105;
+    box(.038, h, .04, a, h / 2, i < 8 ? .012 : -.89, silver);
+  }
+  for (let i = 0; i < 10; i++) {
+    const c = -3 - i * 2.85;
+    box(.13, .77, .77, -.04, 13.8, c, dark);
+    box(.14, .53, .53, -.06, 13.8, c, blue, glass);
+    if (i < 6) box(.16, 7.1, .49, -.05, 8, c, '#45616b', glass);
+  }
+  // The head of the curtain wall follows the two vaults, with a step at the crest.
+  for (const side of [0, 1]) {
+    const front = side ? -.53 : .26;
+    const head = Array.from({ length: 25 }, (_, i) => {
+      const u = i / 24, t = side ? u : 1 - u;
+      return [3.7 + 4 * (side + u), (side ? 13 : 14.7) + 4.4 * Math.sqrt(1 - t * t), front];
+    });
+    p.skin([head.map(([a]) => [a, 0, front]), head], '#76a7a6', glass);
+    for (let i = 0; i <= 24; i += 6) {
+      const [a, h] = head[i];
+      box(.055, h, .06, a, h / 2, front + .025, trim);
+    }
+    for (const h of [9.4, 11.7, 14, 16.3]) {
+      const span = head.filter(point => point[1] >= h);
+      const a = span[0][0], b = span.at(-1)[0];
+      box(b - a, .05, .06, (a + b) / 2, h, front + .025, trim);
+    }
+  }
+  // The porch joins the south block via the two single-storey returns in B0010000.
+  mass(p, [[-1.3, -18.1], [-9.6, -19.6], [-9.6, -20.2], [0, -20.2], [0, -18.1]], low, 3.82, silver);
+  box(1.32, 3.8 - low, 8.25, -.65, (3.8 + low) / 2, -14, zinc);
+  for (let i = 0; i < 7; i++) box(.09, 2.6, 1.04, -1.33, 1.9, -10.5 - i * 1.15, blue, glass);
+  const radial = i => Math.PI * (i / 20 - .5);
+  const arc = (h, r) => Array.from({ length: 21 }, (_, i) => [9 + r * Math.sin(radial(i)), h, -3.25 + r * Math.cos(radial(i))]);
+  mass(p, arc(0, 5).map(([u,,v]) => [u, v]), 8.62, 8.79, trim, metal);
+  p.skin([arc(low, 5), arc(8.7, 5)], '#50787e', glass);
+  for (const h of [0, 2.6, 4.65, 6.7, 8.65]) p.skin([arc(h, 5.04), arc(h + .09, 5.04)], trim, metal);
+  for (const [u,,v] of arc(0, 5.03)) box(.07, 8.7, .07, u, 4.35, v, silver);
+  for (const u of [-4, 2.1, 5.7]) box(1.1, 5.2 - low, 1.4, u, (5.2 + low) / 2, 2, zinc);
+  box(10.8, 1.1, 4, .85, 5.35, .7, zinc);
+  box(3.9, 4.7, 9.9, -1.94, 2.28, -4.88, dark);
+  for (let i = 0; i < 5; i++) box(.72, 3.25, .16, -3.45 + .76 * i, 1.66, .11, blue, glass);
+  for (const h of [3.1, 5.9]) for (let i = 0; i < (h < 4 ? 10 : 9); i++)
+    box(1.04, 1.5, .2, 16.4 + 1.17 * i, h, -11.26, '#526b75', glass);
+  join(parts, p, (180 - spec.facing) * Math.PI / 180, x, y, z);
 }

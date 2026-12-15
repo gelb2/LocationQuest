@@ -125,3 +125,69 @@ test('한국의집 전정의 자동 주차선만 제거하고 인접 주차장�
   assert.ok(adjacent.length > 0);
   assert.deepEqual(bays(766905410, true), adjacent);
 });
+
+test('후암교회는 국토지리정보원 본체와 진입부를 따라 필지 도형 세 개를 한 번만 대체한다', () => {
+  const { plans, before, ground, tile } = south;
+  assert.ok(!before.some(p => p.name === '후암교회'));
+  const [church] = plans.filter(p => p.name === '후암교회');
+  const spec = namsanBuildings.후암교회;
+  assert.deepEqual(standsIn([church], tile.structures.buildings), spec.sources.map(id => id + ':0'));
+  const reversed = { ...tile, structures: { buildings: [...tile.structures.buildings].reverse() } };
+  assert.deepEqual(seoulPlans(reversed, ground).find(p => p.name === church.name), church);
+  const parts = new Parts();
+  spec.draw(parts, church.shells, ground, null, spec);
+  assert.ok(parts.position.every(Number.isFinite));
+  const points = [];
+  for (let i = 0; i < parts.position.length; i += 3) points.push(parts.position.slice(i, i + 3));
+  const [hall, wing, entry] = church.shells;
+  assert.equal(hall.heightM, 27.16);
+  assert.ok(Math.abs(Math.max(...points.map(p => p[1])) - hall.baseY - 27.16) < .001);
+  assert.equal(wing.heightM + wing.baseY, hall.baseY + 14);
+  assert.equal(entry.heightM + entry.baseY, hall.baseY + 5.9);
+  // EPSG:5186 vertices of B0010000000R7HFCI and B0010000000R7HFEK, relative to tile -13_1.
+  for (const [x, z] of [[-232.49, -221.36], [-264.9, -247.18], [-249.29, -250.11], [-276.58, -227.5], [-229.12, -217.82]]) {
+    assert.ok(points.some(([u,,v]) => Math.hypot(u - x, v - z) < 1), [x, z].join(','));
+  }
+  // NGII B0010000 projected from EPSG:5179 into the tile. Rasterise the union, including both low returns.
+  const survey = [
+    [ // B0010000000R7HFCI
+      [-233.24, -225.46], [-232.49, -221.36], [-242.26, -219.54], [-250.25, -218.05], [-252.36, -217.66],
+      [-250.57, -208.24], [-250.46, -207.64], [-257.57, -206.42], [-260.39, -209.08], [-260.45, -209.73],
+      [-261.23, -209.63], [-263.26, -212.07], [-263.55, -212.3], [-264.05, -212.23], [-266.41, -214.33],
+      [-266.93, -217.28], [-268.31, -217.03], [-268.72, -218.93], [-270.64, -218.58], [-270.94, -220.14],
+      [-271.93, -220.01], [-275.96, -223.97], [-276.58, -227.5], [-275.34, -227.75], [-275.5, -228.83],
+      [-268.91, -232.78], [-263.02, -234.34], [-264.9, -247.18], [-249.29, -250.11], [-246.91, -237.24],
+      [-239.56, -238.62], [-239.06, -236.09], [-235.29, -236.74],
+    ],
+    [ // B0010000000R7HFEK
+      [-229.91, -221.8], [-229.12, -217.82], [-241.41, -215.58], [-242.19, -219.43],
+    ],
+    [ // B0010000000R7HFGM
+      [-250.0, -216.78], [-249.99, -208.31], [-250.57, -208.24], [-252.36, -217.66], [-250.25, -218.05],
+    ],
+    [ // B0010000000R7HFHN
+      [-250.0, -216.78], [-250.25, -218.05], [-242.26, -219.54], [-241.96, -218.28],
+    ],
+  ];
+  const expected = new Set(), actual = new Set();
+  for (const ring of survey) {
+    const poly = ring.map(([x, z]) => new THREE.Vector2(x, z));
+    for (const face of THREE.ShapeUtils.triangulateShape(poly, [])) cover(expected, ...face.map(i => poly[i]));
+  }
+  const flat = points.map(([x,,z]) => new THREE.Vector2(x, z));
+  for (let i = 0; i < parts.index.length; i += 3) cover(actual, ...parts.index.slice(i, i + 3).map(k => flat[k]));
+  const shared = [...expected].filter(id => actual.has(id)).length;
+  assert.ok(shared / (expected.size + actual.size - shared) >= .95, '후암교회 수치지도와 외곽 불일치');
+});
+
+// Sample at the centres of 25 cm cells. A vertical wall has no projected area.
+function cover(cells, a, b, c) {
+  const triangle = new THREE.Triangle(...[a, b, c].map(p => new THREE.Vector3(p.x, p.y, 0)));
+  if (triangle.getArea() < 1e-7) return;
+  const p = new THREE.Vector3();
+  for (let i = Math.floor(4 * Math.min(a.x, b.x, c.x)); i < 4 * Math.max(a.x, b.x, c.x); i++) {
+    for (let j = Math.floor(4 * Math.min(a.y, b.y, c.y)); j < 4 * Math.max(a.y, b.y, c.y); j++) {
+      if (triangle.containsPoint(p.set((i + .5) / 4, (j + .5) / 4, 0))) cells.add(i + ',' + j);
+    }
+  }
+}

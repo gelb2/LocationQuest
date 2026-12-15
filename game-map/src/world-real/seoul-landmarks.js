@@ -53,11 +53,20 @@ const localPoint = ({ anchor: [ox, oz] }) => (lon, lat) => {
 export function seoulPlans(data, ground) {
   const local = localPoint(data.manifest);
   const station = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000070710');
+  const church = data.manifest.namsanTower && namsanBuildings.후암교회.sources.map(id =>
+    data.structures.buildings.find(b => b.sourceId === id));
+  const huam = church && church.every(Boolean) && civicPlan({ kind: civicKind, name: '후암교회', point: church[0].point }, church);
+  if (huam) {
+    const [hall, wing, entrance] = huam.shells;
+    hall.heightM = wing.heightM;
+    wing.heightM = hall.baseY + 14 - wing.baseY;
+    entrance.heightM = hall.baseY + 5.9 - entrance.baseY;
+  }
   const lower = station && civicPlan({ kind: civicKind, name: '남산케이블카 하부 승차동', point: station.point }, [station]);
   const shots = shotsIn(data.manifest);
   const exhibits = data.manifest.namsanTower ? shots.filter(namsanExhibit).map(shot =>
     civicPlan({ ...shot, kind: civicKind, origin: shot.point, exhibit: true }, data.structures.buildings)) : [];
-  return [lower, ...exhibits, ...jongnoPlans(data, ground, local), ...shots.filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
+  return [lower, huam, ...exhibits, ...jongnoPlans(data, ground, local), ...shots.filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
     const plan = { kind, name, thing, point: [x, z], floor: ground(x, z) };
     if (kind === bongeunsaKind) {
       const temple = bongeunsaPlan(plan, (lon, lat) => scenePoint(data.manifest, lon, lat), ground);
