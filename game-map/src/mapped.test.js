@@ -782,8 +782,9 @@ test('woodland leaves buildings, streets, the river and marked places clear', as
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
   const data = await complete();
   const trees = woodland(data);
-  // The region and 800 m around it.
-  assert.ok(trees.length > 2000 && trees.length < 40000, String(trees.length));
+  // The region and 800 m around it, woods planted 7 m apart (2026-12-13: 49,748 trees).
+  assert.ok(trees.length > 4500 && trees.length < 90000, String(trees.length));
+  assert.ok(new Set(trees.map(tree => tree.species)).size === 6);
   const solid = [...data.structures.buildings, ...data.mobility.roads, ...data.mobility.bikePaths, ...data.surface.water];
   assert.ok(trees.every(({ x, z }) => !solid.some(shape => containsPoint(shape, [x, z]))));
   assert.ok(trees.every(({ x, z }) => data.places.landmarks.every(({ point }) => Math.hypot(x - point[0], z - point[1]) >= 22)));
@@ -878,6 +879,19 @@ test('the drawing resolution drops for a device that keeps missing frames and co
   // Pixels that do not help come back, then the heavy passes go one by one.
   assert.deepEqual(run(() => 34), [1.6, 2, 'reflection', 'mirror', 'air', 'samples']);
   assert.deepEqual(run(ratio => 34 * ratio * ratio / 4), [1.6, 1.28]);
+});
+
+test('a fixed drawing buffer never loses pixels when frames are late', async () => {
+  const { frameBudget } = await import('./world-real/frame-budget.js');
+  for (const ratio of [1, 1.5, 2]) {
+    let calls = 0;
+    const budget = frameBudget(ratio, {
+      resize: () => assert.fail('changed the initial pixel ratio'),
+      steps: [() => calls++],
+    }, { least: ratio });
+    for (let i = 0; i < 180; i++) budget.frame(40);
+    assert.equal(calls, 1);
+  }
 });
 
 test('a walk exists between every pair of bus stops and does not stray far from the straight line', async () => {

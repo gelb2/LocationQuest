@@ -16,7 +16,7 @@ const casting = new Set(['hood', 'unit']);
 export const propStride = 7;
 const stride = propStride;
 const tints = [], tintNumbers = new Map();
-function tintOf(colour) {
+export function tintOf(colour) {
   const key = colour.getHex();
   if (!tintNumbers.has(key)) { tintNumbers.set(key, tints.length); tints.push(colour.clone()); }
   return tintNumbers.get(key);
@@ -212,10 +212,14 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
 /** The props of every built part of the map, put in their instanced meshes for what is around a close camera.
  * Lists come in the metres of their tile with its place in the scene; they are filled again when the camera moves or turns. */
 export function makeFacadeProps() {
-  const group = new THREE.Group(), owners = new Map(), material = new THREE.MeshStandardMaterial({ name: 'Wall props', vertexColors: true, roughness: .74 });
-  group.name = 'Wall props';
+  return makePropBatch(propKinds, shapes, casting, 'Wall props');
+}
+
+export function makePropBatch(ranges, models, casters, name) {
+  const group = new THREE.Group(), owners = new Map(), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .74 });
+  group.name = name;
   const meshes = {}, geometries = {};
-  for (const kind of Object.keys(propKinds)) geometries[kind] = shapes[kind]();
+  for (const kind of Object.keys(ranges)) geometries[kind] = models[kind]();
   const made = (kind, capacity) => {
     meshes[kind]?.removeFromParent();
     meshes[kind]?.dispose();
@@ -225,23 +229,24 @@ export function makeFacadeProps() {
     mesh.count = 0;
     mesh.visible = false;
     mesh.frustumCulled = false;
-    mesh.castShadow = casting.has(kind);
+    mesh.castShadow = casters.has(kind);
     mesh.receiveShadow = true;
     mesh.layers.set(detailLayer);
-    mesh.name = 'Wall props ' + kind;
+    mesh.name = name + ' ' + kind;
     group.add(mesh);
     return meshes[kind] = mesh;
   };
-  for (const kind of Object.keys(propKinds)) made(kind, 256);
+  for (const kind of Object.keys(ranges)) made(kind, 256);
   const anchor = new THREE.Vector3(Infinity, 0, 0), facing = new THREE.Vector3(), heading = new THREE.Vector3();
   let changed = true;
 
-  function fill(camera) {
-    const { x: ex, z: ez } = camera.position;
+  function fill(camera, centre) {
+    const { x: ex, z: ez } = centre;
     // What lies well behind the lens is left out; the margin covers a turn until the next fill.
-    const halfWidth = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + .45, flat = Math.hypot(heading.x, heading.z), cone = Math.cos(Math.min(Math.PI, halfWidth));
+    const halfWidth = camera.isPerspectiveCamera ? Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + .45 : Math.PI;
+    const flat = camera.isPerspectiveCamera ? Math.hypot(heading.x, heading.z) : 0, cone = Math.cos(Math.min(Math.PI, halfWidth));
     const [fx, fz] = flat > .35 ? [heading.x / flat, heading.z / flat] : [0, 0];
-    for (const [kind, reach] of Object.entries(propKinds)) {
+    for (const [kind, reach] of Object.entries(ranges)) {
       let mesh = meshes[kind], count = 0;
       for (const parts of owners.values()) for (const { lists, box } of parts) {
         if (Math.max(box[0] - ex, ex - box[2], 0) > reach || Math.max(box[1] - ez, ez - box[3], 0) > reach) continue;
@@ -295,14 +300,14 @@ export function makeFacadeProps() {
       changed = true;
     },
     remove(owner) { if (owners.delete(owner)) changed = true; },
-    update(camera) {
-      if (!camera.isPerspectiveCamera) { group.visible = false; anchor.set(Infinity, 0, 0); return; }
+    update(camera, centre = camera.isPerspectiveCamera ? camera.position : null) {
+      if (!centre || !Number.isFinite(centre.x)) { group.visible = false; anchor.set(Infinity, 0, 0); return; }
       camera.getWorldDirection(facing);
-      if (!changed && camera.position.distanceTo(anchor) < 5 && facing.angleTo(heading) < .14) return;
+      if (!changed && centre.distanceTo(anchor) < 5 && facing.angleTo(heading) < .14) return;
       changed = false;
-      anchor.copy(camera.position);
+      anchor.copy(centre);
       heading.copy(facing);
-      fill(camera);
+      fill(camera, centre);
     },
     /** How many props are drawn now, for measuring. */
     counts: () => Object.fromEntries(Object.entries(meshes).map(([kind, mesh]) => [kind, mesh.visible ? mesh.count : 0])),

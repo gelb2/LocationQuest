@@ -94,7 +94,7 @@ export const tactilePrints = sheet => ({ dots: sheet.add(128, 128, tactile(false
 /** Pictures every stop shares, and the name and number of each stop: a long band and an upright plate. */
 export function stopPrints(sheet, stops, bandOf, place = '경기도 광주시') {
   const shared = { screen: sheet.add(640, 300, screen), routes: sheet.add(350, 500, routes), poster: sheet.add(350, 500, posterOf(place)) };
-  const names = stops.map(stop => ({ name: stop.name ?? '버스정류장', number: stop.number, ground: bandOf(stop) }));
+  const names = stops.map(stop => ({ name: stop.plateName ?? stop.name ?? '버스정류장', number: stop.number, ground: bandOf(stop) }));
   const bands = names.map(({ name, number, ground }) => sheet.add(900, 76, (ctx, width, height) => {
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, width, height);
@@ -111,7 +111,7 @@ export function stopPrints(sheet, stops, bandOf, place = '경기도 광주시') 
     const rows = stops[index].origin && number && name.length > 6 ? Math.ceil(name.length / 6) : 1;
     if (rows === 1) write(ctx, name, [8, 92, width - 16, number ? 98 : 150], dark);
     else for (let i = 0; i < rows; i++) {
-      const line = name.slice(Math.round(i * name.length / rows), Math.round((i + 1) * name.length / rows));
+      const line = stops[index].plateName ? name.split('.')[i] : name.slice(Math.round(i * name.length / rows), Math.round((i + 1) * name.length / rows));
       write(ctx, line, [8, 90 + i * 104 / rows, width - 16, number ? 104 / rows : 150], dark);
     }
     if (!number) return;

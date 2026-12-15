@@ -1,4 +1,7 @@
+import { namsanExhibit } from './namsan-exhibits.js';
 // 정본: [촬영 지점의 모습](../../../design/GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습)
+export { onSummitPlaza } from './namsan-summit.js';
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
 import { epsg5186 } from '../mapped/tile-index.js';
@@ -13,11 +16,13 @@ import { assembleGangnamBuildings, civicKind, civicPlan, dosanGrave, dosanStatue
 import { dosanPlaza } from './gangnam/dosan.js';
 import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeFraming, hongdaeGateKind } from './hongdae-landmarks.js';
 import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-landmarks.js';
+import { namsanBuildings } from './namsan-buildings.js';
 import { summitPlan, summitSubject, drawSummit } from './namsan-summit.js';
 import { crowd } from './scenery.js';
 import { write } from './print-sheet.js';
 import { marketBoards, marketPlan } from './dongdaemun-landmarks.js';
-import { assembleJongnoBuildings, drawJongnoFixture, jongnoBuildingKind, jongnoFigure, jongnoFixtureKind, jongnoFraming, jongnoKinds, jongnoPlans } from './jongno/landmarks.js';
+import { librarySubject } from './jongno/buildings/city-hall.js';
+import { jongnoBuildingSteps, drawJongnoFixture, jongnoBuildingKind, jongnoFigure, jongnoFixtureKind, jongnoFraming, jongnoKinds, jongnoPlans } from './jongno/landmarks.js';
 
 // Landmarks of Seoul's regions that have a model of their own: where they stand comes from geodata/cities/seoul/landmarks.json
 // (OpenStreetMap and published coordinates). See TERRAIN-DATA-CANON for sources and display sizes.
@@ -47,7 +52,43 @@ const localPoint = ({ anchor: [ox, oz] }) => (lon, lat) => {
 
 export function seoulPlans(data, ground) {
   const local = localPoint(data.manifest);
-  return [...jongnoPlans(data, ground, local), ...shotsIn(data.manifest).filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
+  const station = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000070710');
+  const church = data.manifest.namsanTower && namsanBuildings.후암교회.sources.map(id =>
+    data.structures.buildings.find(b => b.sourceId === id));
+  const huam = church && church.every(Boolean) && civicPlan({ kind: civicKind, name: '후암교회', point: church[0].point }, church);
+  if (huam) {
+    const [hall, wing, entrance] = huam.shells;
+    hall.heightM = wing.heightM;
+    wing.heightM = hall.baseY + 14 - wing.baseY;
+    entrance.heightM = hall.baseY + 5.9 - entrance.baseY;
+  }
+  const centre = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000212740');
+  const sports = centre && civicPlan({ kind: civicKind, name: '회현체육센터', point: centre.point }, [centre]);
+  if (sports) {
+    // AL_D010_11 shape 21274. The tile simplified a corner and rounded two vertices differently.
+    const [ox, oz] = data.manifest.anchor;
+    const ring = sports.shells[0].ring.slice();
+    const local = (e, n) => [e - 210240 - ox, 551040 - n - oz];
+    if (ring.length === 39 && Math.abs(ring[0][0] + ox + 11880.07) < .005) {
+      ring[0] = ring[38] = local(198359.94, 550731.2);
+      ring[18] = local(198388.84, 550735.78);
+      ring.splice(14, 0, local(198387.05, 550745.27));
+      sports.shells[0].ring = ring;
+    }
+  }
+  const lower = station && civicPlan({ kind: civicKind, name: '남산케이블카 하부 승차동', point: station.point }, [station]);
+  // VWorld AL_D010_11, shape 7071. Restore the west bend omitted by tile simplification.
+  if (lower && station.ring.length === 21) {
+    const [ox, oz] = data.manifest.anchor;
+    const ring = lower.shells[0].ring.slice();
+    const i = ring.findIndex(([a, b]) => Math.abs(a + ox + 11663.44) < .005 && Math.abs(b + oz - 259.44) < .005);
+    if (i >= 0) ring.splice(i + 1, 0, [198576.21 - 210240 - ox, 551040 - 550781.84 - oz]);
+    lower.shells[0].ring = ring;
+  }
+  const shots = shotsIn(data.manifest);
+  const exhibits = data.manifest.namsanTower ? shots.filter(namsanExhibit).map(shot =>
+    civicPlan({ ...shot, kind: civicKind, origin: shot.point, exhibit: true }, data.structures.buildings)) : [];
+  return [lower, huam, sports, ...exhibits, ...jongnoPlans(data, ground, local), ...shots.filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
     const plan = { kind, name, thing, point: [x, z], floor: ground(x, z) };
     if (kind === bongeunsaKind) {
       const temple = bongeunsaPlan(plan, (lon, lat) => scenePoint(data.manifest, lon, lat), ground);
@@ -233,7 +274,24 @@ function northBrush(parts) {
 export function seoulPrints(sheet, plans) {
   const boxes = new Map();
   for (const plan of plans) {
-    if (plan.kind === bongeunsaKind && plan.thing === jinyeomun) {
+    const plaque = namsanBuildings[plan.name]?.plaque;
+    if (plaque) {
+      const { text, size, vertical, background, ink } = plaque;
+      const box = sheet.add(...size.map(v => Math.round(64 * v / Math.min(...size))), (ctx, w, h) => {
+        ctx.fillStyle = background;
+        ctx.fillRect(0, 0, w, h);
+        if (vertical) [...text].forEach((letter, i) => write(ctx, letter, [0, h * i / text.length, w, h / text.length], ink));
+        else write(ctx, text, [2, 0, w - 4, h], ink);
+      });
+      if (plan.name === '남산케이블카 하부 승차동') {
+        const strip = sheet.add(660, 38, (ctx, w, h) => {
+          ctx.fillStyle = background;
+          ctx.fillRect(0, 0, w, h);
+          write(ctx, 'NAM  SAN  CABLE  CAR', [4, 0, w - 8, h], ink);
+        });
+        boxes.set(plan, { many: [{ ...plaque, box }, { at: [1.4, 5.1, 10.9], run: [1, 0], size: [7.65, .44], box: strip }] });
+      } else boxes.set(plan, { ...plaque, box });
+    } else if (plan.kind === bongeunsaKind && plan.thing === jinyeomun) {
       const box = sheet.add(285, 78, (ctx, width, height) => {
         ctx.fillStyle = '#181c1a';
         ctx.fillRect(0, 0, width, height);
@@ -266,13 +324,15 @@ export function civicLandmarks(plans) {
   return plans.filter(({ shells }) => shells);
 }
 
-export function assembleSeoulBuildings(group, plans, manifest, ground, material) {
+export const assembleSeoulBuildings = (...args) => drain(seoulBuildingSteps(...args));
+
+export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
   const gangnam = plans.filter(({ kind }) => kind === civicKind || kind === hongdaeGateKind);
   if (gangnam.length) assembleGangnamBuildings(group, gangnam, ground, localPoint(manifest), material);
   for (const plan of plans) if (plan.kind === '디디피') assembleDdp(group, plan, ground, material);
   for (const plan of plans) if (plan.kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);
   const jongno = plans.filter(({ kind }) => kind === jongnoBuildingKind);
-  if (jongno.length) assembleJongnoBuildings(group, jongno, ground, material);
+  if (jongno.length) yield* jongnoBuildingSteps(group, jongno, ground, material);
 }
 
 export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoulBoards }) {
@@ -308,7 +368,7 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
     }, solid, matrix, { range });
     if (board) {
       const sign = () => {
-        const quad = sheet.quads(board.many ?? [{ ...board, run: [1, 0] }]);
+        const quad = sheet.quads(board.many ?? [{ run: [1, 0], ...board }]);
         if (board.flat) quad.translate(0, -.577, 0).rotateX(.16).translate(0, .579, 0);
         return quad;
       };
@@ -337,9 +397,19 @@ const framing = {
   '박자혜 산파 터': { small: true, target: [0, 0, .38], shown: [[0, 0, .58], [-.25, 0, .3], [.25, 0, .3]], away: [2.3, 3.1, 4], up: [1.1, 1.5, 1.8] },
   '일획을 긋다': { target: [0, 0, 3], shown: [[1.6, -.65, 7], [2.7, -.25, .2], [-3, 0, .14]], away: [11, 14, 17], up: [1.8, 2.6, 4] },
 };
-export const seoulSubjects = plans => plans.map(plan => {
+export function seoulSubjects(plans) {
+  const subjects = plans.map(seoulSubject);
+  // The city hall model owns both outlines. The library mission faces the clock tower on the second outline.
+  const hall = plans.find(plan => plan.kind === jongnoBuildingKind && plan.name === '서울시청');
+  if (hall) subjects.push(librarySubject(hall));
+  return subjects;
+}
+
+function seoulSubject(plan) {
   const { name, point, kind, thing, axis } = plan;
   if (summitKinds.includes(kind)) return { kind, ...summitSubject(plan) };
+  const theatre = namsanBuildings[name]?.camera;
+  if (theatre) return { name, kind, point, origin: plan.origin, floor: plan.floor, toRoad: axis, reach: 86, sun: 30, narrow: 1.3, ...theatre };
   // The station's long walls run along local Z. The plaza is to the east.
   if (kind === '구역사') {
     const [dx, dz] = axis ?? [0, 1], side = dz < 0 ? -1 : 1;
@@ -350,7 +420,23 @@ export const seoulSubjects = plans => plans.map(plan => {
     ...(kind === samseongKind ? framing[thing] : kind === bongeunsaKind ? framing[thing] ?? framing[kind] : hongdaeFraming[thing?.split(':')[0] ?? name] ?? framing[kind === '거리입구' ? thing : kind]),
     ...jongnoFraming({ kind, thing, name }),
   };
-});
+}
 
 /** Floors that landmark models pave, for the lawn grass to keep off. */
-export const pavedFloors = plans => [...plans.filter(plan => plan?.name === dosanFigure).map(dosanPlaza), ...ddpPaved(plans)];
+export function pavedFloors(plans) {
+  const floors = [...plans.filter(plan => plan?.name === dosanFigure).map(dosanPlaza), ...ddpPaved(plans)];
+  for (const plan of plans) {
+    if (plan?.kind !== jongnoFixtureKind) continue;
+    const [x, z] = plan.point;
+    if (plan.thing === '광장' || plan.thing === '분수') {
+      // Fixture polygons are relative to the model. Ground cover is in tile metres.
+      floors.push({ ring: plan.ring.map(([u, v]) => [x + u, z + v]), holes: [] });
+    } else if (plan.thing === '월대') {
+      const [dx, dz] = plan.axis;
+      const ring = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([u, v]) =>
+        [x + dz * u * 14.85 + dx * v * 24.35, z - dx * u * 14.85 + dz * v * 24.35]);
+      floors.push({ ring, holes: [] });
+    }
+  }
+  return floors;
+}

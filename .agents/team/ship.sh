@@ -159,13 +159,14 @@ esac
 [ -z "$(git status --porcelain)" ] || { git status --short | head; fail "tests left changes in the ship folder"; }
 LEFT=$(running_from "$TMPDIR"); PROFILES=$(ls -d "$TMPDIR"/playwright_* 2>/dev/null | wc -l | tr -d ' ')
 echo "tests ok; browsers or databases still running from the tests: ${LEFT:-none}, browser profiles left: $PROFILES"; stamp tested
+node verification/namsan/check.mjs release "$ROOT/game-map/.terrain-cache" > "$LOG/namsan" 2>&1 || fail "남산 미완료" "$LOG/namsan"
 # The pull request comes from your branch name. A ship that failed after pushing left an older merge there, so this replaces it.
 git push -q -f origin "HEAD:refs/heads/$B" 2> "$LOG/push" || fail push "$LOG/push"
 U=$(gh pr list --head "$B" --base develop --state open --json url --jq '.[0].url // empty')
 [ -n "$U" ] || U=$(gh pr create --base develop --head "$B" --title "$1" --body "$2
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)" | tail -1)
-gh pr merge "$U" --merge > "$LOG/pr" 2>&1; [ "$(gh pr view "$U" --json state --jq .state)" = MERGED ] || fail "PR not merged $U" "$LOG/pr"
+gh pr merge "$U" --merge --match-head-commit "$(git rev-parse HEAD)" > "$LOG/pr" 2>&1; [ "$(gh pr view "$U" --json state --jq .state)" = MERGED ] || fail "PR not merged $U" "$LOG/pr"
 echo "develop: $U"; git push -q origin --delete "$B" 2>/dev/null; git fetch -q --prune; stamp "develop merged"
 # the main checkout follows develop; its installed checks are refreshed from this merged, tested version first
 D=$COMMON/locationquest-workflow/checks

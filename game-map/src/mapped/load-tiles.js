@@ -1,4 +1,6 @@
 // 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
+import { restoreCoordinates } from './coordinate-stream.js';
+import { withParkPlots } from './namsan-parks.js';
 import { fetchChecked, fetchLayer, readJson, sha256 } from './load-scene.js';
 import { checkIndex, tileOf } from './tile-index.js';
 import { withHalls } from './halls.js';
@@ -22,11 +24,15 @@ export async function loadTileAreas(base, { fetcher = fetch, signal } = {}) {
 }
 
 /** One tile's layers, checked against the list. `bytes` keeps what arrived for the worker that draws its ground. */
-export async function loadTile(base, index, id, { fetcher = fetch, signal, hash = sha256 } = {}) {
+export async function loadTile(base, index, id, { fetcher = fetch, signal, hash = sha256, packedLayers } = {}) {
   const entry = index.tiles[id];
   const raw = await Promise.all(tileLayers.map(async name => {
-    const [digest, size] = entry.layers[name];
-    const bytes = await fetchLayer(base + 'tiles/' + id + '/' + name + '-' + digest.slice(0, 12) + '.json', fetcher, signal, size);
+    const [digest, size, packedKey] = entry.layers[name];
+    const prefix = base + 'tiles/' + id + '/' + name + '-';
+    const compact = packedKey && typeof DecompressionStream === 'function';
+    const file = compact ? packedKey + '.bin' : digest.slice(0, 12) + '.json';
+    const layer = await fetchLayer(prefix + file, fetcher, signal, size, packedLayers);
+    const bytes = compact ? restoreCoordinates(layer, size) : layer;
     if (bytes.byteLength !== size || await hash(bytes) !== digest) throw new Error('지도 조각의 해시가 목록과 다릅니다.');
     return [name, bytes];
   }));
@@ -41,7 +47,7 @@ export function tileScene(index, id, layers) {
     if (layer.schemaVersion !== 1 || layer.layer !== name || layer.tile !== id) throw new Error('다른 조각의 레이어입니다.');
     data[name] = layer.data;
   }
-  return settleWideWater(withHalls({ manifest: tileManifest(index, id), ...data, places: { landmarks: [] } }));
+  return settleWideWater(withHalls(withParkPlots({ manifest: tileManifest(index, id), ...data, places: { landmarks: [] } })));
 }
 
 /** What a tile's scene says about itself. `anchor` is its middle in metres east and south of the grid's corner. */
@@ -53,7 +59,7 @@ export function tileManifest(index, id) {
 /** A tile with its neighbours' buildings, trees, bridges, lots and crossings near its edge: what its ground is painted from. */
 export function paintedTile(scene) {
   const { edge = {} } = scene, more = (list, name) => [...list, ...(edge[name] ?? [])];
-  return { ...scene, structures: { ...scene.structures, buildings: more(scene.structures.buildings, 'buildings') }, vegetation: { trees: more(scene.vegetation.trees, 'trees') },
+  return { ...scene, structures: { ...scene.structures, buildings: more(scene.structures.buildings, 'buildings') }, vegetation: { ...scene.vegetation, trees: more(scene.vegetation.trees, 'trees') },
     mobility: { ...scene.mobility, bridges: more(scene.mobility.bridges, 'bridges') },
     street: { ...scene.street, parkingLots: more(scene.street.parkingLots, 'parkingLots'), crosswalks: more(scene.street.crosswalks, 'crosswalks') } };
 }

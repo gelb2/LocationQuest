@@ -1,3 +1,4 @@
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { areaIndex } from '../mapped/area-index.js';
 import { shotsIn } from '../mapped/shots.js';
@@ -47,13 +48,17 @@ const metal = { rough: .3, metal: .7 }, painted = { rough: .45, metal: .3 }, sto
 const share = { dawn: .7, day: 1, dusk: .6, night: .3 };
 
 /** The wall of each public building that holds its main door: on the building that holds the place, near the spot and with room before it. A bus terminal opens onto its yard. */
-export function civicPlans(data, ground, dense = false, models = [], halls = []) {
+export function civicPlans(...args) {
+  return drain(civicPlanSteps(...args));
+}
+
+export function* civicPlanSteps(data, ground, dense = false, models = [], halls = [], village) {
   // A wall crossing a tile boundary belongs to the tile that owns its building centre.
   const buildings = dense ? [...data.structures.buildings, ...(data.edge?.buildings ?? [])] : data.structures.buildings;
   const built = areaIndex(buildings), street = areaIndex(data.street.roadSurfaces);
   // These missions use a custom building shell. Attach the entrance to that shell, never to a neighbour.
   const entrances = {
-    대학로예술극장: '공연장', 아르코예술극장: '공연장', 드라마센터: '공연장', 소월아트홀: '공연장', 삼일로창고극장: '공연장', 충무아트센터: '공연장',
+    대학로예술극장: '공연장', 아르코예술극장: '공연장', 소월아트홀: '공연장', 삼일로창고극장: '공연장',
     서울풍물시장: '명소', 전태일기념관: '박물관', 청계천박물관: '박물관',
   };
   // A gate can have both a named registry outline and an unnamed OSM shell.
@@ -62,8 +67,13 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [])
   // Reserve the walls of dedicated models before placing neighbouring venues.
   const shots = shotsIn(data.manifest);
   if (dense) shots.sort((a, b) => Number(b.kind === '서울공공건물') - Number(a.kind === '서울공공건물'));
-  return shots.flatMap(({ point: origin, kind, name }) => {
+  const choose = ({ point: origin, kind, name }) => {
     const [x, z] = origin;
+    // These missions frame dedicated models. A generic front would put the plaza name on a neighbouring office.
+    if (village?.subject.name === name || models.some(model => model.exhibit && model.name === name)) return [];
+    if (name === '서울도서관' && models.some(plan => plan.name === '서울시청' && plan.kind === '종로건물')) return [];
+    if ((name === '세종문화회관' || name === '대학로예술극장') && models.some(plan => plan.name === name && plan.kind === '종로건물')) return [];
+    if (name === '광화문광장(광화문)' && models.some(plan => plan.name === '광화문광장' && plan.kind === '종로시설')) return [];
     const model = kind === '서울공공건물' && models.find(plan => plan.name === name && plan.shells);
     if (kind === '서울공공건물') {
       kind = entrances[name];
@@ -85,10 +95,13 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [])
       return { item, index, wall: built(px, pz)?.id === item.id ? wallFrame(end, start) : wall };
     }))
       .filter(({ wall }) => wall.length > minWidth)
-      .map(found => {
+      .flatMap(found => {
         // A front takes the piece of a long wall next to the spot.
         const { wall, item } = found, width = Math.min(wall.length - .3, yard ? 26 : theatre ? 10 : small ? 11 : 17), middle = Math.max(width / 2, Math.min(wall.length - width / 2, wall.project(x, z)[0]));
         const before = out => { const [px, , pz] = wall.at(middle, 0, out); return [px, pz]; }, [px, pz] = before(0), steps = yard ? [4, 8, 12, 16, 20, 24] : [2, 4, 6, 8, 10, 12, 14, 16];
+        // Distant walls cannot be selected. Reject them before tracing all the sight lines.
+        const distance = Math.hypot(px - x, pz - z);
+        if (dense && distance > 80) return [];
         const blocked = steps.filter(out => built(...before(out))).length, open = steps.some(out => street(...before(out)));
         const own = item.name === name ? 30 : item === host.item && host.away < 4 ? 12 : 0;
         if (dense) {
@@ -103,7 +116,6 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [])
             })) blockedRays++;
           }
           const [fx, fz] = before(1), facing = model ? (fx - px) * model.axis[0] + (fz - pz) * model.axis[1] : 0;
-          const distance = Math.hypot(px - x, pz - z);
           const [ex, ez] = before(16);
           const outside = Math.max(Math.abs(px), Math.abs(pz), Math.abs(ex), Math.abs(ez)) > data.manifest.bounds[2];
           // A facing doorway on the opposite wall projects into the same alley.
@@ -113,19 +125,19 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [])
             return b > 0 && b < 15 && Math.abs(a - middle + sign.x) < other.width / 2 + 2;
           });
           // The eye stands eight metres beyond the sign, with a metre of clearance.
-          const cramped = theatre && distance <= 80 && [-1.5, 0, 1.5].some(side => [1, 3, 5, 7, 9, 10.5, 12].some(out => {
+          const cramped = theatre && [-1.5, 0, 1.5].some(side => [1, 3, 5, 7, 9, 10.5, 12].some(out => {
             const [ax, , az] = wall.at(middle - sign.x + side, 0, out);
             return built(ax, az);
           }));
           const cost = (cramped ? 140 : 0) + (crowded ? 45 : 0) + blockedRays * 18 + blocked * 5 + (outside ? 90 : 0) - own - facing * 12 - (open ? 6 : 0) - Math.min(width, 12);
           return { ...found, width, middle, distance, away: distance + cost };
         }
-        return { ...found, width, middle, away: Math.hypot(px - x, pz - z) + blocked * 5 + (yard ? (open ? 40 : 0) - 16 : open ? 0 : 12) - own };
+        return { ...found, width, middle, away: distance + blocked * 5 + (yard ? (open ? 40 : 0) - 16 : open ? 0 : 12) - own };
       });
     // Two places on one wall would print their names over each other: a wall stretch already taken goes to the next place's second choice.
     const free = ({ item, index, wall, width, middle }) => !taken.some(other =>
       (dense ? other.item.id === item.id && other.index === index : other.item === item && other.wall.length === wall.length) && Math.abs(other.middle - middle) < (other.width + width) / 2 + 1);
-    const best = walls.filter(row => (!dense || row.distance <= 80) && free(row)).sort((a, b) => a.away - b.away)[0];
+    const best = walls.filter(free).sort((a, b) => a.away - b.away)[0];
     if (best) taken.push(best);
     if (!best || !dense && best.away > 24) return [];
     const { wall, item, width, middle } = best, [px, , pz] = wall.at(middle, 0), [ox, , oz] = wall.at(middle, 0, 1);
@@ -133,7 +145,17 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [])
     // A building framed in steel is clad in sheet metal.
     if (/철골/.test(item.structure ?? '') && look.wall) look.wall = 'ribs';
     return [{ kind, name, look, point, ...(dense && { origin }), ...(model && { custom: true }), toRoad: [ox - px, oz - pz], width, height, floor, floors: item.floors ?? Math.max(1, Math.round(height / 3.4)), year: item.year, depth: yard ? 30 : 13 }];
-  });
+  };
+  // Earlier choices reserve their walls. Pause between places without reordering them.
+  const fronts = [];
+  for (const shot of shots) {
+    const found = choose(shot);
+    if (found.length) {
+      fronts.push(...found);
+      yield;
+    }
+  }
+  return fronts;
 }
 
 /** Whether a wall carries one of these fronts. */

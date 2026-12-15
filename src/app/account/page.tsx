@@ -53,7 +53,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         </div></>}
       {found.length > 0 && <><h2>장소 도감</h2>
         <ul className="collection album">{found.map(item => <li key={item.issueId}><a href={'/quests/' + item.issueId}>
-          <FoundPhoto place={item.place} photoId={item.photoId} small /><span>{item.place}</span>
+          <FoundPhoto place={item.place} spot={item.spot} photoId={item.photoId} small /><span>{item.place}</span>
         </a></li>)}</ul></>}
       {personal.length > 0 && <><h2 id="my-courses">내 코스</h2>
         <PersonalMark />

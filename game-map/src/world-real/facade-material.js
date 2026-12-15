@@ -87,7 +87,7 @@ function facadeTile(palette, index, layer) {
 // Looks into each window as if the glass sat 16 cm behind the wall. Costs no geometry.
 const windowDepth = `
   float paneNoise(vec2 cell) { return fract(sin(dot(cell, vec2(41.3, 289.1))) * 24634.63); }
-  vec2 recess(vec2 uv, vec3 eye, vec3 face, out vec2 within, out vec2 edge, out vec3 side) {
+  vec2 recess(vec2 uv, vec3 eye, vec3 face, out vec2 within, out vec2 edge, out vec3 side, out vec2 roomShift) {
     const float size = ${facadeGrid.size}.;
     vec3 view = normalize(eye), across = dFdx(-eye), down = dFdy(-eye);
     vec2 uvx = dFdx(uv), uvy = dFdy(uv);
@@ -98,6 +98,7 @@ const windowDepth = `
     vec2 pixel = vec2(fract(uv.x), 1. - fract(uv.y)) * size, cell = floor(pixel / vec2(25., 42.));
     vec2 corner = cell * vec2(25., 42.) + vec2(5.4, 7.6), span = vec2(15.2, 18.6);
     vec2 slide = vec2(-dot(view, tangent) / ${facadeGrid.width.toFixed(1)}, dot(view, rise) / ${facadeGrid.height.toFixed(1)}) / facing * .16 * size;
+    roomShift = slide / span * (.285 / .16);
     vec2 flat_ = (pixel - corner) / span, deep = (pixel + slide - corner) / span;
     bool inWindow = all(greaterThan(flat_, vec2(0.))) && all(lessThan(flat_, vec2(1.))) && cell.x < 5. && cell.y < 3.;
     within = clamp(deep, 0., 1.);
@@ -125,9 +126,9 @@ export function facadeMaterial(palette, index, normalMap, detail) {
     shader.uniforms.wallDetail = { value: detail };
     shader.vertexShader = 'attribute vec3 rim; varying vec3 vRim;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRim = rim;');
     shader.fragmentShader = 'varying vec3 vRim; uniform sampler2D wallDetail;\n' + windowDepth + shader.fragmentShader.replace('#include <map_fragment>', `
-      vec2 paneAt, paneEdge, wallAt = vMapUv * vec2(${facadeGrid.width.toFixed(1)}, ${facadeGrid.height.toFixed(1)});
+      vec2 paneAt, paneEdge, roomShift, wallAt = vMapUv * vec2(${facadeGrid.width.toFixed(1)}, ${facadeGrid.height.toFixed(1)});
       vec3 paneSide = vec3(0.);
-      vec2 recessed = recess(vec2(vMapUv.x, max(vMapUv.y, .003)), vViewPosition, normalize(vNormal), paneAt, paneEdge, paneSide);
+      vec2 recessed = recess(vec2(vMapUv.x, max(vMapUv.y, .003)), vViewPosition, normalize(vNormal), paneAt, paneEdge, paneSide, roomShift);
       vec4 wallTexel = textureGrad(map, recessed, dFdx(vMapUv), dFdy(vMapUv));
       float pane = paneEdge.x;
       // What hangs behind the glass differs from window to window: nothing, a blind let down part way, a pair of curtains
@@ -136,6 +137,22 @@ export function facadeMaterial(palette, index, normalMap, detail) {
       float kind = fract(tenant * 5.7), fold = fract(tenant * 17.), shade = fract(tenant * 41.);
       vec3 cloth = shade < .3 ? vec3(.80, .74, .60) : shade < .55 ? vec3(.84, .83, .78) : shade < .75 ? vec3(.66, .57, .45) : shade < .9 ? vec3(.50, .56, .62) : vec3(.74, .58, .55);
       float fine = 1. - smoothstep(.15, .5, max(length(dFdx(paneAt)), length(dFdy(paneAt))) * 18.);
+      // A second plane behind the glass moves independently of the curtains and the frame.
+      float metres = max(length(dFdx(vViewPosition)), length(dFdy(vViewPosition)));
+      float interior = pane * (1. - smoothstep(.275, .423, metres));
+      if (interior > 0.) {
+        vec2 room = paneAt + roomShift;
+        vec2 bounds = abs(room - .5);
+        float back = 1. - smoothstep(.46, .5, max(bounds.x, bounds.y));
+        float floorBand = smoothstep(.76, .82, room.y);
+        vec3 lining = mix(vec3(.42, .44, .46), vec3(.95, .86, .71), back);
+        lining = mix(lining, vec3(.52, .38, .26), floorBand);
+        float shelf = step(.54, room.x) * step(.35, room.y) * step(room.y, .79) * back;
+        lining *= 1. - shelf * (.32 + .34 * step(.72, fract(room.y * 7.)));
+        float lamp = 1. - smoothstep(.035, .085, length(room - vec2(.28 + .38 * fold, .19)));
+        vec3 roomLight = lining * (.08 + .17 * shade) + lamp * vec3(.48, .34, .16);
+        wallTexel.rgb = mix(wallTexel.rgb, roomLight, .56 * interior);
+      }
       float cover = 0.;
       if (kind < .3) {
         // The room: a darker ceiling, a lighter floor and the back wall a shade apart in every window.

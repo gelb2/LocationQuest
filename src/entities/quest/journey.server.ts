@@ -6,7 +6,7 @@ import type { QuestState } from './contract'
 import type { Spot } from './distance'
 export { walkedCourses } from './server/participant-repository'
 
-export type Step = { issueId: string; place: string; state: QuestState; seconds: number | null; photoId: string | null }
+export type Step = { issueId: string; place: string; spot: Spot; state: QuestState; seconds: number | null; photoId: string | null }
 
 /**
  * What every participant of a course sees the same: its name, size, program and whether anyone may join. Read once for everyone and
@@ -31,12 +31,13 @@ export async function courseJourney(accountId: string, runId: string) {
   const [course, { rows: [walked] }] = await Promise.all([publicCourse(runId), readNamed<{ paused: boolean; client: string | null; steps: Step[] }>(
     `SELECT (SELECT paused_at IS NOT NULL FROM course_runs WHERE run_id = $2) AS paused,
        (SELECT personal.origin_client FROM personal_courses personal WHERE personal.run_id = $2 AND personal.account_id = $1) AS client,
-       coalesce((SELECT json_agg(json_build_object('issueId', issue.issue_id, 'place', place.name,
+       coalesce((SELECT json_agg(json_build_object('issueId', issue.issue_id, 'place', place.name, 'spot', jsonb_build_object('latitude', entry.latitude, 'longitude', entry.longitude),
            'state', CASE WHEN issue.state IN ('issued', 'needs_resubmission') AND issue.deadline_at < statement_timestamp() THEN 'expired' ELSE issue.state END,
            'seconds', extract(epoch FROM receipt.accepted_at - issue.started_at)::integer, 'photoId', file.file_id) ORDER BY issue.started_at, issue.issue_id)
          FROM quest_issues issue
          JOIN quest_definitions definition USING (definition_id)
          JOIN place_versions place USING (place_version_id)
+         JOIN place_entrance_versions entry USING (place_version_id, entrance_id)
          LEFT JOIN LATERAL (SELECT submission_id, accepted_at FROM quest_submissions WHERE issue_id = issue.issue_id
            ORDER BY attempt_no DESC LIMIT 1) receipt ON TRUE
          LEFT JOIN evidence_files file ON file.submission_id = receipt.submission_id AND file.inspection_state = 'ready'
@@ -51,16 +52,17 @@ export async function courseJourney(accountId: string, runId: string) {
     found: steps.filter(step => step.state === 'approved'), skipped: steps.filter(step => step.state === 'skipped').length }
 }
 
-export type FoundPlace = { issueId: string; place: string; photoId: string | null }
+export type FoundPlace = { issueId: string; place: string; spot: Spot; photoId: string | null }
 
 /** Every place found so far with the approved photo, newest first. */
 export async function album(accountId: string) {
   const { rows } = await db().query<FoundPlace>(
-    `SELECT issue.issue_id AS "issueId", place.name AS place, file.file_id AS "photoId"
+    `SELECT issue.issue_id AS "issueId", place.name AS place, jsonb_build_object('latitude', entry.latitude, 'longitude', entry.longitude) AS spot, file.file_id AS "photoId"
      FROM program_participations participant
      JOIN quest_issues issue USING (participation_id)
      JOIN quest_definitions definition USING (definition_id)
      JOIN place_versions place USING (place_version_id)
+     JOIN place_entrance_versions entry USING (place_version_id, entrance_id)
      LEFT JOIN quest_submissions photo ON photo.issue_id = issue.issue_id AND photo.status = 'approved'
      LEFT JOIN evidence_files file ON file.submission_id = photo.submission_id AND file.inspection_state = 'ready'
      WHERE participant.account_id = $1 AND issue.state = 'approved'

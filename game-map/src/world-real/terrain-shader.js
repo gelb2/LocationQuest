@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seasonUniform } from './season.js';
 import { groundTextureSpan } from './ground-surface.js';
 import { pavingColors } from './street-surface.js';
 import { reliefLamps, reliefShader, reliefSun, useRelief } from './relief.js';
@@ -27,6 +28,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
     shader.uniforms.farTexel = far.planTexel;
     shader.uniforms.terrainDetail = { value: detail };
     shader.uniforms.rain = wet;
+    shader.uniforms.season = seasonUniform;
     shader.uniforms.turfColor = { value: turf.map };
     shader.uniforms.turfNormal = { value: turf.normalMap };
     shader.uniforms.turfRoughness = { value: turf.roughnessMap };
@@ -42,6 +44,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
       uniform vec2 tileShift, reliefSun;
       uniform float reliefLamps;
       uniform sampler2D terrainRelief;
+      uniform float season;
       uniform sampler2D turfColor, turfNormal, turfRoughness;
       ${bank ? bankVarying : 'varying float terrainHeight;'}
       ${pavingColors}
@@ -57,7 +60,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         vec2 inside = min(controlUv, 1. - controlUv) * terrainArea.zw;
         float fine = smoothstep(0., 12., min(inside.x, inside.y));
         vec4 layer = mix(texture2D(farControl, farUv), texture2D(terrainControl, controlUv), fine);
-        vec3 yard = mix(texture2D(farPaved, farUv).rgb, texture2D(terrainPaved, controlUv).rgb, fine);
+        vec4 yard = mix(texture2D(farPaved, farUv), texture2D(terrainPaved, controlUv), fine);
         float paved = yard.r;
         ${bank ? '' : 'if (layer.r > .68 && terrainHeight > .02) discard;'}
 
@@ -99,11 +102,23 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         float lit = smoothstep(.28, .82, blades * .72 + tufts * .42);
         grass *= mix(1., mix(.40, 1.30, lit), bladeNear * .92);
         grass = mix(grass, grass * vec3(1.16, 1.08, .64), bladeNear * smoothstep(.70, .95, lit) * .55);
+        // Fresh green in spring, straw in autumn, dormant brown in winter (season.js).
+        grass = season < .5 ? grass * vec3(1.08, 1.10, .92) : season > 2.5 ? mix(grass, vec3(.20, .17, .11), .72) : season > 1.5 ? mix(grass, vec3(.30, .24, .11), .45) : grass;
+        // Cut grass catches more light than the forest floor. Keep winter cover.
+        // Preserve the gaps between trees and bring out their shaded understory.
+        float mountain = smoothstep(.946, .971, layer.b);
+        float understory = smoothstep(.978, .997, layer.b);
+        float shade = mountain * (1. - smoothstep(1.7, 2.95, season));
+        float opening = smoothstep(.41, .78, terrainPatch.g * .58 + coverage.r * .42 + reliefFacing * .36);
+        grass *= mix(vec3(1.), mix(vec3(.50, .72, .56), vec3(.26, .44, .35), understory) +
+          opening * vec3(.48, .46, .28), shade);
+        float lawn = yard.a * (1. - smoothstep(1.5, 2.8, season));
+        grass *= mix(vec3(1.), vec3(1.11, 1.38, .94), lawn);
         vec3 dampSilt = mix(vec3(.044,.040,.029),vec3(.161,.122,.064),coverage.r*.49+fineGrain.r*.51);
         vec3 albedo = mix(soil,gravel,stones * .67);
         // Close up, bare ground shows grit and small stones.
         float grit = texture2D(terrainDetail, mat2(.6,.8,-.8,.6) * meters / .37).r * .6 + texture2D(terrainDetail, meters / 1.1).g * .4;
-        albedo *= mix(1., .70 + .55 * grit, bladeNear);
+
         albedo = mix(albedo,grass,green * (.80+.20*fineGrain.b));
         // Every plot has its own floor: poured slabs or asphalt.
         float perPixel = max(length(dFdx(meters)), length(dFdy(meters)));
@@ -129,12 +144,24 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         float sharp = 1. - smoothstep(.10, .34, perPixel);
         vec3 carriage = asphalt * (1. - .16 * (1. - smoothstep(.55,.98,near.r)));
         vec3 walk = paverColor(terrainDetail, meters, close);
+        // A footway through a wood is a trail of packed earth.
+        walk = mix(walk, vec3(.36, .31, .23) * (.86 + .26 * fineGrain.r), smoothstep(.84, .92, layer.b));
+        // At a distance a path narrower than one pixel still covers part of it.
+        way.g = mix(way.g, max(way.g, plan.g), max(yard.a, mountain) * (1. - sharp));
+        walk = mix(walk, vec3(.65,.58,.46) * (.90 + .18 * fineGrain.r), yard.a * (.83 - .50 * close));
         float kerb = smoothstep(.30,.35,plan.r) * (1. - smoothstep(.47,.5,plan.r)) * smoothstep(.2,.4,plan.g) * sharp;
         albedo = mix(albedo, carriage * vec3(2.7,1.12,.92) * mix(1., .50, yard.b), way.b * (1.-way.r));
         albedo = mix(albedo, walk, way.g);
         albedo = mix(albedo, mix(vec3(.46,.45,.42), vec3(.36,.35,.33), fineGrain.g), kerb);
         albedo = mix(albedo, carriage, way.r);
         float street = max(way.r, max(way.g, way.b));
+        // Snow lies on the ground in winter. Carriageways are cleared and keep a grey slush in their edges; footways keep patches.
+        if (season > 2.5) {
+          float snowUp = smoothstep(.45, .86, inverseTransformDirection(normalize(vNormal), viewMatrix).y + (terrainPatch.g - .5) * .24);
+          float cleared = way.r * .9 + way.b * (1. - way.r) * .78 + way.g * .45;
+          albedo = mix(albedo, vec3(.38, .395, .415) * (.94 + .1 * fineGrain.b), snowUp * (1. - cleared) * .94);
+          albedo = mix(albedo, albedo * vec3(.92, .95, 1.), cleared);
+        }
         contact *= street;
         albedo *= mix(vec3(1.),vec3(.52,.54,.55),contact*.80);
         // Rain darkens every paved surface and stands in its hollows.
@@ -144,9 +171,15 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         albedo *= (1. - .36 * damp - .16 * pooled) * mix(vec3(1.), vec3(.88, .97, 1.12), damp);
         // Grass and earth turned to the sun read brighter, those turned away darker, as the slope of the hill shows from afar.
         albedo *= 1. + reliefFacing * mix(.22, .78, green);
-        // Paving and asphalt reflect at most 40% of the light: pale slabs in the midday sun keep their joints instead of going white.
+        // Pale stone in the parks has dark divider courses. Fade the courses
+        // before they become narrower than a pixel and keep the snow continuous.
+        float parkWalk = max(yard.a, .62 * mountain) * way.g * (1. - way.r) * (1. - way.b) * (1. - step(2.5, season));
+        vec2 course = abs(fract(meters / 6.) - .5);
+        float seam = smoothstep(.445, .49, max(course.x, course.y)) * (1. - smoothstep(.18, 1.65, perPixel));
+        float lightLimit = .40 + parkWalk * (.29 - .18 * seam - .08 * (1. - smoothstep(.5, .93, near.g)));
+        // All other paving and asphalt retain their 40% limit.
         vec3 surface = albedo * 2.18;
-        surface *= mix(1., min(1., .40 / max(dot(surface, vec3(.2126, .7152, .0722)), .001)), max(street, paved));
+        surface *= mix(1., min(1., lightLimit / max(dot(surface, vec3(.2126, .7152, .0722)), .001)), max(street, paved));
         diffuseColor.rgb *= surface;
         // After dark the street lamps light the ground around them, warm.
         totalEmissiveRadiance += diffuseColor.rgb * vec3(.59, .384, .198) * lampPool * 3.;

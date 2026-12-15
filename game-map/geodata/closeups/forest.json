@@ -1,0 +1,74 @@
+[
+ {
+  "id": "forest-namsan-spring",
+  "region": "namsan",
+  "city": "seoul",
+  "name": "남산 남쪽 비탈 숲 · 봄",
+  "lat": 37.549,
+  "lon": 126.9885,
+  "height": 12,
+  "front": 0,
+  "reach": 20,
+  "door": 6,
+  "near": 60,
+  "doorAway": 30,
+  "clear": 20,
+  "query": {
+   "season": "spring"
+  }
+ },
+ {
+  "id": "forest-namsan-summer",
+  "region": "namsan",
+  "city": "seoul",
+  "name": "남산 남쪽 비탈 숲 · 여름",
+  "lat": 37.549,
+  "lon": 126.9885,
+  "height": 12,
+  "front": 0,
+  "reach": 20,
+  "door": 6,
+  "near": 60,
+  "doorAway": 30,
+  "clear": 20,
+  "query": {
+   "season": "summer"
+  }
+ },
+ {
+  "id": "forest-namsan-autumn",
+  "region": "namsan",
+  "city": "seoul",
+  "name": "남산 남쪽 비탈 숲 · 가을",
+  "lat": 37.549,
+  "lon": 126.9885,
+  "height": 12,
+  "front": 0,
+  "reach": 20,
+  "door": 6,
+  "near": 60,
+  "doorAway": 30,
+  "clear": 20,
+  "query": {
+   "season": "autumn"
+  }
+ },
+ {
+  "id": "forest-namsan-winter",
+  "region": "namsan",
+  "city": "seoul",
+  "name": "남산 남쪽 비탈 숲 · 겨울",
+  "lat": 37.549,
+  "lon": 126.9885,
+  "height": 12,
+  "front": 0,
+  "reach": 20,
+  "door": 6,
+  "near": 60,
+  "doorAway": 30,
+  "clear": 20,
+  "query": {
+   "season": "winter"
+  }
+ }
+]

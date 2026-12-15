@@ -22,7 +22,7 @@ export function checkIndex(index) {
       !tiles || !regions) throw new Error('지도 조각 목록의 형식이 다릅니다.');
   for (const [id, entry] of Object.entries(tiles)) {
     if (!/^-?\d+_-?\d+$/.test(id) || !Array.isArray(entry.center) || !Number.isFinite(entry.waterY) ||
-        Object.values(entry.layers ?? {}).some(([hash, bytes]) => !/^[a-f0-9]{64}$/.test(hash) || !Number.isInteger(bytes) || bytes > 3_000_000)) {
+        Object.values(entry.layers ?? {}).some(([hash, bytes, key]) => (key !== undefined && !/^[a-f0-9]{12}$/.test(key)) || !/^[a-f0-9]{64}$/.test(hash) || !Number.isInteger(bytes) || bytes > 3_000_000)) {
       throw new Error('지도 조각 목록의 조각 정보가 잘못됐습니다.');
     }
   }

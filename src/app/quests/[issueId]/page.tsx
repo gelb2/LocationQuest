@@ -62,12 +62,12 @@ export default async function QuestPage({ params }: { params: Promise<{ issueId:
     {quest.state === 'expired' && quest.latestReceiptAt ? '재촬영 시간 초과' : questStateLabel[quest.state]}</p>
   const open = untimed(quest.deadlineAt, quest.serverNow)
   const map = gameMapAt(quest.spot, { name: quest.place }), story = quest.state === 'approved' && placeStories[quest.place]
-  const photo = <FoundPhoto place={quest.place} photoId={step?.photoId ?? null} />
+  const photo = <FoundPhoto place={quest.place} spot={quest.spot} photoId={step?.photoId ?? null} />
   return <article className={'sheet quest ' + quest.state + (fresh ? ' fresh' : '')}>
     {quest.state === 'approved' ? fresh && journey
       ? <CourseBoard course={{ id: quest.runId, title: journey.title }} steps={journey.steps} just={quest.place}>{photo}{state}</CourseBoard>
       : <div className="won">{photo}{state}</div>
-      : canSubmit ? <MissionMap spot={quest.spot} place={quest.place} entrance={quest.entrance} /> : <PlaceStill place={quest.place} />}
+      : canSubmit ? <MissionMap spot={quest.spot} place={quest.place} entrance={quest.entrance} /> : <PlaceStill place={quest.place} spot={quest.spot} />}
     <h1>{quest.place}</h1>
     {story && <p className="story">{story.text} <a href={story.source.url} target="_blank" rel="noreferrer">{story.source.label}</a></p>}
     {quest.state !== 'approved' && quest.state !== 'issued' && state}

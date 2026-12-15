@@ -2,6 +2,7 @@
 // node game-map/tools/closeups.mjs <출력 폴더> [--only <id 정규식>] [--photos <사진 폴더>] [--public <다른 판본의 public 폴더>]
 //   geodata/closeups/<구역>.json의 건물마다 여섯 구도(정면 근접·정면 중거리·왼쪽 모서리·오른쪽 모서리·높은 사선·출입구)를 한낮·노을·밤에 찍고,
 //   한낮은 후처리를 끈 화면도 찍는다(24장, <id>.jpg). 사진이 있으면 같은 화각·같은 방향의 실물 대조 시트를 만든다(<id>-photo-<n>.jpg).
+//   사진의 `target`([위도, 경도])이 있으면 그 점을 겨눈다(사진 가운데가 건물 점에서 벗어난 경우).
 //   카메라 눈높이는 카메라 발밑 땅에서 잰다. 건물 안·지붕 밑이거나 대상과의 사이를 무언가 가리면 방위를 10°씩 돌리고 거리를 바꿔
 //   빈 자리를 찾고(라벨에 '자리 옮김'), 못 찾으면 그 칸을 '가려서 설 자리 없음'으로 두고 실패로 센다.
 //   페이지 오류·콘솔 오류(모형을 못 지은 조각 포함)·WebGL 오류·가림이 하나라도 있으면 종료 코드 1이다. 결과 표는 <출력>/result.json.
@@ -58,11 +59,11 @@ const hide = '.bar,.trail-panel,.tools,.modes,.stage-title,.stage-note,.real-mar
 
 /** Six cameras around a building: [name, bearing from north, distance, eye height, aim height]. `front` is the bearing the front faces;
  *  `near` and `doorAway` override the near distance and the door camera's distance. `doorBearing` frames an off-centre entrance. */
-function cameras({ height, front, reach = 20, door = 3, near: nearest, doorAway, doorBearing = front + 8 }) {
+function cameras({ height, front, reach = 20, door = 3, near: nearest, middleAway, doorAway, doorBearing = front + 8 }) {
   const near = nearest ?? Math.max(24, reach + height * .9);
   return [
     ['정면 근접', front, near, 1.6, height * .42],
-    ['정면 중거리', front, near * 2.1, 9, height * .45],
+    ['정면 중거리', front, middleAway ?? near * 2.1, 9, height * .45],
     ['왼쪽 모서리', front - 42, near * 1.15, 1.6, height * .4],
     ['오른쪽 모서리', front + 42, near * 1.15, 1.6, height * .4],
     ['높은 사선', front + 20, near * 1.7, height + 22, height * .3],
@@ -150,7 +151,8 @@ try {
     const tiles = [], pages = [], shots = cameras(item);
     for (const [light] of LIGHTS) pages.push(await open(item, light));
     for (const shot of shots) {
-      const clear = item.clear ?? Math.max(8, item.reach ?? 20);
+      // Looking down, the sight line to an eave is longer than its plan radius.
+      const clear = (shot[0] === '높은 사선' ? item.highClear : undefined) ?? item.clear ?? Math.max(8, item.reach ?? 20);
       for (const [index, { page, at }] of pages.entries()) tiles.push(await frame(await shoot(page, at, shot, { clear, standOn: item.standOn }), `${item.name} · ${shot[0]} · ${LIGHTS[index][1]}`, item, failures));
       tiles.push(await frame(await shoot(pages[0].page, pages[0].at, shot, { raw: true, clear, standOn: item.standOn }), `${item.name} · ${shot[0]} · 후처리 끔`, item, failures));
     }
@@ -161,10 +163,12 @@ try {
       const file = photos && join(photos, photo.file);
       if (!file || !existsSync(file)) { failures.push(`${item.id} 사진 없음 ${photo.file}`); continue; }
       const row = [];
+      // A photograph framed off the subject's point aims at its own `target` [lat, lon] (the middle of the picture on the ground).
+      const aimAt = async (page, at) => photo.target ? page.evaluate(([lat, lon]) => window.__point(lat, lon), photo.target) : at;
       for (const [name, distance] of [['같은 화각 근접', photo.away], ['같은 방향 중거리', photo.middleAway ?? photo.away * 2.2]]) {
         row.push(await tag(file, `${item.name} · 실물 ${photo.credit ?? photo.file}`));
         for (const [index, { page, at }] of pages.entries())
-          row.push(await frame(await shoot(page, at, [name, photo.bearing, distance, photo.eye ?? 1.6, photo.aim ?? item.height * .4], { fov: photo.fov, clear: photo.clear ?? item.clear ?? Math.max(8, item.reach ?? 20), standOn: photo.standOn ?? item.standOn }), `${item.name} · ${name} · ${LIGHTS[index][1]}`, item, failures));
+          row.push(await frame(await shoot(page, await aimAt(page, at), [name, photo.bearing, distance, photo.eye ?? 1.6, photo.aim ?? item.height * .4], { fov: photo.fov, clear: photo.clear ?? item.clear ?? Math.max(8, item.reach ?? 20), standOn: photo.standOn ?? item.standOn }), `${item.name} · ${name} · ${LIGHTS[index][1]}`, item, failures));
       }
       await sheet(row, 4, join(out, `${item.id}-photo-${n}.jpg`));
       made.push(`${item.id}-photo-${n}.jpg`);

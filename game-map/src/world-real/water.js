@@ -97,6 +97,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
     name:'GyeonganSurveyWater',
+    clipping: true,
     lights: true,
     uniforms:{
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
@@ -109,6 +110,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
     },
     vertexShader:`
       #include <common>
+      #include <clipping_planes_pars_vertex>
       #include <shadowmap_pars_vertex>
       attribute float bankDistance;
       attribute vec2 current;
@@ -132,6 +134,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
         vec4 mvPosition = viewMatrix * worldPosition;
         vec3 transformedNormal = normalize(normalMatrix * vec3(0., 0., 1.));
         #include <shadowmap_vertex>
+        #include <clipping_planes_vertex>
         gl_Position = projectionMatrix * mvPosition;
       }`,
     fragmentShader: waterFragment(reflection || Boolean(mirror)),

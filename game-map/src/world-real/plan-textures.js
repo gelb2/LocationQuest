@@ -10,17 +10,23 @@ let worker, asked = 0, idle;
 const waiting = new Map();
 // A worker that has read tiles keeps their memory until it is collected; an idle one is ended and made again when needed.
 const idleEnd = 1500;
-function settled() {
+function settled(namsan) {
   clearTimeout(idle);
   // A region's worker keeps the region's bytes for the coarse plan that comes after its surroundings.
-  if (!waiting.size && worker && !worker.keepsScene) idle = setTimeout(() => { if (!waiting.size) closePlanWorker(); }, idleEnd);
+  if (!waiting.size && worker && !worker.keepsScene) idle = setTimeout(() => { if (!waiting.size) closePlanWorker(); }, namsan ? 10000 : idleEnd);
 }
+// The fine plan cannot start until the close-up meshes finish. A completed mesh
+// counts as activity during that gap, without creating a worker or retaining a scene.
+export function keepNamsanPlanWorker() {
+  if (worker && !waiting.size && !worker.keepsScene) settled(true);
+}
+
 function planWorker() {
   if (worker !== undefined) return worker;
   try {
     if (typeof OffscreenCanvas !== 'function' || !new OffscreenCanvas(1, 1).getContext('2d')) return worker = null;
     worker = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => { const job = waiting.get(data.id); waiting.delete(data.id); settled(); if (data.error) job.reject(new Error(data.error)); else job.resolve(data); };
+    worker.onmessage = ({ data }) => { const job = waiting.get(data.id); waiting.delete(data.id); settled(job.namsan); if (data.error) job.reject(new Error(data.error)); else job.resolve(data); };
     worker.onerror = event => { event.preventDefault(); for (const job of waiting.values()) job.reject(new Error('지면 평면도를 그리지 못했습니다.')); waiting.clear(); worker.terminate(); worker = null; };
   } catch {
     worker = null;
@@ -87,7 +93,7 @@ export function slotTextures(width, streets, anisotropy) {
 
 /** Draws a tile's plan into its slot's textures, in the worker where it can. Resolves with the tile's woodland.
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. */
-export function drawTilePlan(slot, data, bytes, landmarks, replaced) {
+export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false) {
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
   const done = ({ pixels, built, plan, woods, shapes }) => {
     slot.texture.image = { data: pixels, width, height: width };
@@ -106,7 +112,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced) {
   if (!thread) return Promise.resolve().then(() => done(here()));
   const id = ++asked;
   return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject });
+    waiting.set(id, { resolve, reject, namsan });
     thread.postMessage({ id, tile: { manifest: data.manifest, layers: bytes }, landmarks, width, streets, bounds, replaced: replaced && [...replaced] }, Object.values(bytes).map(part => part.buffer));
   }).then(done, () => done(here()));
 }

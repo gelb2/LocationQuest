@@ -27,9 +27,15 @@ const crossings = (ring, x, z) => {
   return inside;
 };
 
+function reliefGrid(origin, pitch, cols, rows) {
+  const size = [Math.round((cols - 1) * pitch / cell), Math.round((rows - 1) * pitch / cell)];
+  const node = (x, z) => [Math.min(cols - 1, Math.max(0, Math.round((x - origin[0]) / pitch))), Math.min(rows - 1, Math.max(0, Math.round((z - origin[1]) / pitch)))];
+  return { size, node };
+}
+
 /** The relief of a tile, made a few rows a step: the ground's sky (red), its slope along x and z (green, blue, ±1 at 0 and 1)
  * and the light of its street lamps (alpha), on a 4 m raster of the height grid's extent. */
-export function* reliefSteps({ heights, cols, rows, pitch, origin }, { buildings = [], lamps = [] } = {}) {
+export function* reliefArrays({ heights, cols, rows, pitch, origin }, { buildings = [], lamps = [] } = {}) {
   const at = (c, r) => heights[Math.min(rows - 1, Math.max(0, r)) * cols + Math.min(cols - 1, Math.max(0, c))];
   const grid = (x, z) => {
     const c = Math.min(cols - 1.001, Math.max(0, (x - origin[0]) / pitch)), r = Math.min(rows - 1.001, Math.max(0, (z - origin[1]) / pitch));
@@ -52,7 +58,7 @@ export function* reliefSteps({ heights, cols, rows, pitch, origin }, { buildings
   }
   yield;
   // The ground with the roofs on it.
-  const span = [(cols - 1) * pitch, (rows - 1) * pitch], size = [Math.round(span[0] / cell), Math.round(span[1] / cell)];
+  const { size, node } = reliefGrid(origin, pitch, cols, rows);
   const x0 = origin[0] + cell / 2, z0 = origin[1] + cell / 2, top = new Float32Array(size[0] * size[1]);
   for (let r = 0; r < size[1]; r++) {
     if (r % 90 === 89) yield;
@@ -83,7 +89,7 @@ export function* reliefSteps({ heights, cols, rows, pitch, origin }, { buildings
     }
   }
   yield;
-  const bytes = new Uint8Array(size[0] * size[1] * 4), node = (x, z) => [Math.min(cols - 1, Math.max(0, Math.round((x - origin[0]) / pitch))), Math.min(rows - 1, Math.max(0, Math.round((z - origin[1]) / pitch)))];
+  const bytes = new Uint8Array(size[0] * size[1] * 4);
   for (let r = 0; r < size[1]; r++) {
     if (r % 16 === 15) yield;
     for (let c = 0; c < size[0]; c++) {
@@ -98,6 +104,12 @@ export function* reliefSteps({ heights, cols, rows, pitch, origin }, { buildings
       bytes[i * 4 + 3] = Math.min(1, lit[i]) * 255;
     }
   }
+  return { bytes, slope, open };
+}
+
+/** The worker transfers the three arrays. Only the page creates the GPU texture and tree light sampler. */
+export function reliefFromArrays({ origin, pitch, cols, rows }, { bytes, slope, open }) {
+  const { size, node } = reliefGrid(origin, pitch, cols, rows);
   const texture = new THREE.DataTexture(bytes, size[0], size[1]);
   Object.assign(texture, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
   return {
@@ -109,6 +121,10 @@ export function* reliefSteps({ heights, cols, rows, pitch, origin }, { buildings
       return (.75 + .25 * open[i]) * (1 + facing * .45);
     },
   };
+}
+
+export function* reliefSteps(elevation, extras) {
+  return reliefFromArrays(elevation, yield* reliefArrays(elevation, extras));
 }
 
 /** The same, all at once. */
