@@ -70,7 +70,7 @@ export function* civicPlanSteps(data, ground, dense = false, models = [], halls 
   const choose = ({ point: origin, kind, name }) => {
     const [x, z] = origin;
     // These missions frame dedicated models. A generic front would put the plaza name on a neighbouring office.
-    if (village?.subject.name === name) return [];
+    if (village?.subject.name === name || models.some(model => model.exhibit && model.name === name)) return [];
     if (name === '서울도서관' && models.some(plan => plan.name === '서울시청' && plan.kind === '종로건물')) return [];
     if ((name === '세종문화회관' || name === '대학로예술극장') && models.some(plan => plan.name === name && plan.kind === '종로건물')) return [];
     if (name === '광화문광장(광화문)' && models.some(plan => plan.name === '광화문광장' && plan.kind === '종로시설')) return [];

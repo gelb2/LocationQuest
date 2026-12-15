@@ -53,7 +53,10 @@ export function seoulPlans(data, ground) {
   const local = localPoint(data.manifest);
   const station = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000070710');
   const lower = station && civicPlan({ kind: civicKind, name: '남산케이블카 하부 승차동', point: station.point }, [station]);
-  return [lower, ...jongnoPlans(data, ground, local), ...shotsIn(data.manifest).filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
+  const shots = shotsIn(data.manifest);
+  const exhibits = data.manifest.namsanTower ? shots.filter(shot => namsanBuildings[shot.name]?.exhibit).map(shot =>
+    civicPlan({ ...shot, kind: civicKind, origin: shot.point, exhibit: true }, data.structures.buildings)) : [];
+  return [lower, ...exhibits, ...jongnoPlans(data, ground, local), ...shots.filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
     const plan = { kind, name, thing, point: [x, z], floor: ground(x, z) };
     if (kind === bongeunsaKind) {
       const temple = bongeunsaPlan(plan, (lon, lat) => scenePoint(data.manifest, lon, lat), ground);
@@ -374,7 +377,7 @@ function seoulSubject(plan) {
   const { name, point, kind, thing, axis } = plan;
   if (summitKinds.includes(kind)) return { kind, ...summitSubject(plan) };
   const theatre = namsanBuildings[name]?.camera;
-  if (theatre) return { name, kind, point, floor: plan.floor, toRoad: axis, reach: 86, sun: 30, narrow: 1.3, ...theatre };
+  if (theatre) return { name, kind, point, origin: plan.origin, floor: plan.floor, toRoad: axis, reach: 86, sun: 30, narrow: 1.3, ...theatre };
   // The station's long walls run along local Z. The plaza is to the east.
   if (kind === '구역사') {
     const [dx, dz] = axis ?? [0, 1], side = dz < 0 ? -1 : 1;

@@ -1,0 +1,81 @@
+// 정본: 남산 정상 부위별 정본 · 남산 서쪽 기념관과 성벽 전시관
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { tileLayers, tileScene } from './mapped/load-tiles.js';
+import { tileGrounds } from './world-real/tile-grounds.js';
+import { seoulPlans, standsIn, seoulSubjects } from './world-real/seoul-landmarks.js';
+import { namsanBuildings } from './world-real/namsan-buildings.js';
+import { Parts } from './world-real/parts.js';
+import * as THREE from 'three';
+import { prepareNamsanBuildings } from './world-real/buildings.js';
+import { civicPlans } from './world-real/civic.js';
+import { hanokPlans, villagePlan } from './world-real/hanok.js';
+import { arrivalSubjects } from './world-real/director.js';
+
+const root = new URL('../public/cities/seoul/tiles/', import.meta.url);
+const index = JSON.parse(readFileSync(new URL('index.json', root)));
+function read(id) {
+  const tile = tileScene(index, id, Object.fromEntries(tileLayers.map(name => {
+    const [hash] = index.tiles[id].layers[name];
+    return [name, JSON.parse(gunzipSync(readFileSync(new URL(id + '/' + name + '-' + hash.slice(0, 12) + '.json.gz', root))))];
+  })));
+  const ground = tileGrounds(tile).terrainAt;
+  const before = seoulPlans(tile, ground);
+  tile.manifest.namsanTower = [198958.1 - index.grid.west - tile.manifest.anchor[0], index.grid.north - 550191.7 - tile.manifest.anchor[1]];
+  prepareNamsanBuildings(tile);
+  return { tile, ground, before, plans: seoulPlans(tile, ground) };
+}
+const { tile, ground, before, plans } = read('-13_0');
+const exhibits = plans.filter(p => p.exhibit);
+
+test('남산 두 전시관은 촬영 좌표를 유지하고 공용 현관 없이 원래 외곽 한 동씩 대체한다', () => {
+  assert.ok(!before.some(p => p.exhibit));
+  assert.equal(exhibits.length, 2);
+  const fronts = civicPlans(tile, ground, true, plans, hanokPlans(tile, ground), villagePlan(tile));
+  for (const p of exhibits) {
+    assert.equal(standsIn([p], tile.structures.buildings).length, 1);
+    assert.ok(!fronts.some(f => f.name === p.name));
+    const focus = { title: p.name, kind: p.name === '안중근의사기념관' ? '박물관' : '명소' };
+    const [subject] = arrivalSubjects(seoulSubjects(plans), p.origin, [], focus);
+    assert.deepEqual(subject.point, p.point);
+  }
+});
+
+test('유적전시관 인근 필지에서 층수가 기록된 한 동만 19층을 유지한다', () => {
+  for (const key of ['16273', '06150', '06853', '07197', '18764']) {
+    const item = tile.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000' + key + '0');
+    assert.equal(item.floors, key === '16273' ? 19 : 1);
+    if (key !== '16273') assert.equal(item.heightQuality, 'display_estimate');
+  }
+});
+
+function probe(name) {
+  const p = exhibits.find(item => item.name === name);
+  const parts = new Parts();
+  namsanBuildings[name].draw(parts, p.shells, ground);
+  assert.ok(parts.position.length && parts.position.every(Number.isFinite));
+  const mesh = new THREE.Mesh(parts.build(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const [x, z] = p.point, [u, v] = p.axis;
+  return (a, b, h, direction) => {
+    const start = new THREE.Vector3(x + v * a + u * b, p.floor + h, z - u * a + v * b);
+    return new THREE.Raycaster(start, new THREE.Vector3(...direction)).intersectObject(mesh)[0]?.distance ?? Infinity;
+  };
+}
+
+test('기념관은 가로 네 칸 세로 세 칸 모두 지붕이 있다', () => {
+  const distance = probe('안중근의사기념관');
+  for (const x of [-15, -5, 5, 15]) for (const z of [-10, 0, 10]) {
+    const height = 16 - distance(x, z, 16, [0, -1, 0]);
+    assert.ok(Math.abs(height - 10.4) < .1, String(height));
+  }
+});
+
+test('성벽 보호각은 관람로 위를 덮고 앞면은 열려 있다', () => {
+  const distance = probe('한양도성 유적전시관');
+  const [u, v] = exhibits.find(p => p.name === '한양도성 유적전시관').axis;
+  assert.ok(distance(0, 5, 4, [0, 1, 0]) < 4.1);
+  assert.ok(distance(0, 5, 4, [0, -1, 0]) < 4.1);
+  assert.ok(distance(0, 13, 4, [-u, 0, -v]) > 8);
+});

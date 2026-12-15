@@ -16,7 +16,7 @@ import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
-import { buildingSteps, foundationSteps, markNamsanRoofs } from './buildings.js';
+import { buildingSteps, foundationSteps, prepareNamsanBuildings } from './buildings.js';
 import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
 import { roadTexts } from './road-text.js';
@@ -354,7 +354,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (namsanPlan) {
       const [east, north] = index.regions[region];
       data.manifest.namsanTower = [towerSite[0] - east - tile.offset[0], north - towerSite[1] - tile.offset[1]];
-      markNamsanRoofs(data);
+      prepareNamsanBuildings(data);
     }
     const { plain, terminal, frontage, roadAt, terrainAt, approach } = tileGrounds(data);
     // The ground inside the water mask gives way above this. A lake or river of the stream records lies at its own shore, which may lie below the tile's river level.

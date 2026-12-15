@@ -34,6 +34,22 @@ export function tiledRoof({ ring, holes, roof }) {
   });
 }
 
+// AL_D010_11_20261209: parcel 1114012100101000177 has one 19-storey building (16273).
+// The other four shapes have no floor record. Use official_buildings.height's area defaults.
+const missingFloors = new Map([['11140000061500', 3.8], ['11140000068530', 5.2],
+  ['11140000071970', 5.2], ['11140000187640', 3.8]].map(([key, height]) => ['gis_buildings/' + key, height]));
+
+export function prepareNamsanBuildings(data) {
+  if (!data.manifest.namsanTower) return;
+  if (data.manifest.id === '-13_0') for (const item of data.structures.buildings) {
+    const height = missingFloors.get(item.sourceId);
+    if (height && item.floors === 19 && item.heightQuality === 'register_floors' && !item.use) {
+      Object.assign(item, { floors: 1, heightM: height, heightQuality: 'display_estimate' });
+    }
+  }
+  markNamsanRoofs(data);
+}
+
 // 정본: 남산 정상 부위별 정본 · 남산 주택가
 // Only the owning tile has the full footprint. Keep existing hips and simple gables.
 export function markNamsanRoofs(data) {

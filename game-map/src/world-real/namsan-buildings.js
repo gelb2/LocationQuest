@@ -1,7 +1,7 @@
 // 정본: [남산 구역 이름 있는 건물](../../../design/landmarks/NAMSAN-SUMMIT-CANON.md#남산-구역-이름-있는-건물)
 import * as THREE from 'three';
 import { Parts } from './parts.js';
-import { bakeVerticalAO, chiseled, lofted, turnedProfile } from './mesh-utils.js';
+import { bakeVerticalAO, chiseled, lofted, seeded, turnedProfile } from './mesh-utils.js';
 import { hanokRoof } from './hanok.js';
 
 // The entrance can be on a short return, or a curve with no single edge normal.
@@ -23,6 +23,12 @@ function theatre(source, facing, build, [text, at, size, background, ink, vertic
 }
 
 export const namsanBuildings = {
+  안중근의사기념관: { exhibit: true, ...theatre('osm/way/464461416', 204.94, ahnHall,
+    ['안중근의사기념관', [17.6, 7.27, 14.84], [1.13, 5.22], '#bfcfc3', '#283737', true],
+    [0, 14, 4.8], 19, [39, 44, 49], [2.4, 4, 7], 24, { least: 17, openSide: 1 }) },
+  '한양도성 유적전시관': { exhibit: true, ...theatre('osm/way/1050453984', 206.8, wallShelter,
+    ['한양도성 유적전시관', [-23, 1.77, 10.95], [6.8, .89], '#393c38', '#fffce6'],
+    [-16, 7, 3.6], 23, [30, 33, 39], [3, 4, 6], 32, { least: 24, openSide: -1 }) },
   '남산케이블카 하부 승차동': theatre('gis_buildings/11140000070710', 148.50835, lowerStation,
     ['남산케이블카', [-5.04, 10.14, 8.86], [1.42, 8.6], '#c8baa1', '#203967', true],
     [0, 8.4, 10.5], 10, [34, 38, 44], [4, 7, 10]),
@@ -536,4 +542,56 @@ function lowerStation(p, [ring], low) {
   }
   p.box([10.7, .38, 22.94], [1.49, 20.85, -2.08], dark);
   p.box([11.08, .16, 23.35], [1.49, 21.12, -2.08], green);
+}
+
+// The three by four cluster at the park pin, separate from the northern building.
+function ahnHall(p, [ring], low) {
+  const seam = '#768b87', rim = '#475957';
+  mass(p, ring, low, .48, '#747b77');
+  for (const x of [-15, -5, 5, 15]) for (const z of [-10, 0, 10]) {
+    const clear = x === -15 && z === 10;
+    const shade = clear ? '#456269' : '#bfd4c5';
+    p.box([9.24, 9.72, 9.24], [x, 5.34, z], shade, { ...glass, glow: clear ? -.32 : .48 });
+    for (const y of [.52, 3.62, 6.94, 10.22]) p.box([9.38, .13, 9.38], [x, y, z], rim, metal);
+    p.box([9.42, .17, 9.42], [x, 10.31, z], '#e1e6df');
+    for (const sign of [-1, 1]) for (let i = -4; i <= 4; i++) {
+      if (z === sign * 10) p.box([.046, 9.64, .06], [x + i, 5.34, z + sign * 4.64], seam, metal);
+      if (x === sign * 15) p.box([.06, 9.64, .046], [x + sign * 4.64, 5.34, z + i], seam, metal);
+    }
+  }
+  glazing(p, 5, 14.77, 5.8, .47, 3.53, 4, 1, rim);
+  for (const x of [1.34, 8.66]) p.box([.36, 1.28, 7.6], [x, .57, 18.36], '#a1a49a');
+  block(p, 5, 18.38, 7.2, 7.5, low, .12, '#838580');
+  p.box([7.2, .23, 7.5], [5, .34, 18.38], '#858986', { turn: [.03, 0, 0] });
+  for (const z of [-5, 5]) for (const side of [-1, 1]) p.box([.23, 10.3, .86], [side * 19.38, 5.18, z], rim, glass);
+  for (const x of [-10, 0, 10]) p.box([.82, 9.25, 27.8], [x, 5, 0], rim, glass);
+  for (const z of [-5, 5]) p.box([38, 9.25, .82], [0, 5, z], rim, glass);
+}
+
+// The outline is the cover, not an enclosed building. A gallery borders the masonry.
+function wallShelter(p, [ring], low) {
+  const grey = '#777c79', steel = '#a2a6a4';
+  mass(p, ring, 7.7, 8, '#d3d5cf', metal);
+  for (let x = -44; x <= 36; x += 8) {
+    for (const z of [-5.9, 8.7]) p.box([.28, 7.5 - low, .28], [x, (7.5 + low) / 2, z], steel, metal);
+    p.box([.25, .54, 17.1], [x, 7.49, 1.32], grey, metal);
+  }
+  for (const z of [-5.9, 8.7]) p.box([81, .36, .35], [-3.8, 7.27, z], grey, metal);
+  for (const [x, z] of [[-65, 8], [-60, 17], [-51, -3], [-49, 12]]) p.box([.32, 7.9 - low, .32], [x, (7.9 + low) / 2, z], steel);
+  const rand = seeded(1050453984);
+  block(p, -3, .2, 80, 11.65, low, 1.14, '#9e9584');
+  p.box([80, .19, 3.7], [-3, 1.24, 4.1], '#c7b198');
+  for (let i = 0; i < 12; i++) {
+    const top = 1.34 - .16 * i;
+    p.box([6, top - low, .38], [-15, (low + top) / 2, 6.14 + i * .37], '#bcb4a7');
+  }
+  for (let x = -43; x < 37; x += 1.6) p.box([.09, .12, 17.4], [x, 7.67, 1.31], grey, metal);
+  for (let x = -43; x < 37; x += 2) {
+    p.box([.065, 1.2, .065], [x, 1.9, 2.33], grey, metal);
+    for (let j = 0; j < 4; j++) p.box([1.98, .66, 2.8], [x + j % 2, 1.09 + j * .65, .28 - j * .16],
+      ['#a1937a', '#b3a590', '#998a78'][Math.floor(rand() * 3)], { rough: 1, soft: .09 });
+  }
+  p.box([80, .09, .09], [-3, 2.49, 2.33], grey, metal);
+  p.box([7.05, 1.13, .2], [-23, 1.77, 10.82], '#393c38');
+  for (const x of [-26, -20]) p.box([.15, 2 - low, .15], [x, (2 + low) / 2, 10.78], grey);
 }
