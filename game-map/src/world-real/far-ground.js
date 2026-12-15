@@ -45,7 +45,7 @@ export async function loadFarGround(base, origin, { aim, overhead, overviewRadiu
   }
   const heights = Float32Array.from(raw, value => value / 10);
   const picture = await createImageBitmap(new Blob([image], { type: 'image/webp' }));
-  const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local), origin, { anisotropy, detail, crop, terrain: opening?.terrain });
+  const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local, group.positionDelta), origin, { anisotropy, detail, crop, terrain: opening?.terrain });
   ground.opening = opening;
   ground.tower = tower;
   ground.local = local;
@@ -101,8 +101,9 @@ export function insideGroup(group, [east, north], target, margin = 0) {
 }
 
 /** The boxes' planes as boxes-<hash>.bin holds them. */
-export function readBoxes(bytes, count, local = false) {
-  const at = bytes.slice().buffer;
+export function readBoxes(bytes, count, local = false, positionDelta = false) {
+  const at = new Uint8Array(bytes).buffer;
+  if (positionDelta) new Uint16Array(at, 0, count * 2).set(restoreHeights(bytes.subarray(0, count * 4)));
   return { count, local, x: new Uint16Array(at, 0, count), z: new Uint16Array(at, count * 2, count), width: new Uint8Array(at, count * 4, count),
     depth: new Uint8Array(at, count * 5, count), turn: new Uint8Array(at, count * 6, count), height: new Uint8Array(at, count * 7, count), roof: new Uint8Array(at, count * 8, count) };
 }

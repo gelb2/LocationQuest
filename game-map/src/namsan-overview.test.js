@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
+import { gzipSync } from 'node:zlib';
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
-import { namsanOverview, towerDistance } from '../tools/pack-seoul-distance.mjs';
+import { nearby, namsanOverview, towerDistance } from '../tools/pack-seoul-distance.mjs';
 import { namsanViewRadius, readBoxes, restoreHeights, ringGeometry, towerNodes, towerWindow } from './world-real/far-ground.js';
 
 const root = new URL('../public/cities/seoul/far/', import.meta.url);
@@ -25,7 +26,11 @@ test('남산 첫 화면의 지면 화소, 고도, 건물과 색이 원본과 같
     assert.ok(nodes[i] <= 2900);
   }
   const source = readBoxes(new Uint8Array(boxes), meta.boxes.count);
-  const subset = readBoxes(new Uint8Array(group.file), group.count, true);
+  const plain = nearby(boxes, meta, group.center, group.radius, false);
+  assert.equal(group.positionDelta, true);
+  assert.ok(gzipSync(group.file).length < gzipSync(plain).length);
+  const subset = readBoxes(new Uint8Array(group.file), group.count, true, group.positionDelta);
+  assert.deepEqual(Buffer.from(subset.x.buffer), plain);
   const step = meta.span / 65535;
   let count = 0;
   for (let i = 0; i < source.count; i++) {
@@ -57,7 +62,11 @@ test('타워에서 내려다보는 지면과 반경 20km 능선의 고도 및 �
   const boxes = read(meta.boxes.file), heights = read(meta.heights.file), image = sharp(read(meta.picture.file));
   const tower = await towerDistance(meta, boxes, heights, image, (_, bytes) => bytes);
   const source = readBoxes(new Uint8Array(boxes), meta.boxes.count);
-  const subset = readBoxes(new Uint8Array(tower.file), tower.count, true);
+  const plain = nearby(boxes, meta, tower.center, 1601, true);
+  assert.equal(tower.positionDelta, true);
+  assert.ok(gzipSync(tower.file).length < gzipSync(plain).length);
+  const subset = readBoxes(new Uint8Array(tower.file), tower.count, true, tower.positionDelta);
+  assert.deepEqual(Buffer.from(subset.x.buffer), plain);
   const unit = meta.span / 65535, ids = [];
   for (let i = 0; i < source.count; i++) {
     const x = meta.west + unit * source.x[i], z = meta.north - unit * source.z[i];

@@ -27,7 +27,7 @@ const server = createServer((request, response) => {
   const file = join(served, normalize(decodeURIComponent(request.url.split('?')[0])));
   try {
     const { size } = statSync(file);
-    if (!zipped.has(request.url.split('?')[0])) zipped.set(request.url.split('?')[0], /\.(webp|png|jpg|glb)$/.test(file) ? size : gzipSync(readFileSync(file)).length);
+    if (!zipped.has(request.url.split('?')[0])) zipped.set(request.url.split('?')[0], /\.(webp|png|jpg|glb|gz)$/.test(file) ? size : gzipSync(readFileSync(file)).length);
     response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Content-Length': size });
     createReadStream(file).pipe(response);
   } catch { response.writeHead(404).end(); }

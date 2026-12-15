@@ -91,6 +91,14 @@ export async function packSeoulDistance(root) {
   writeFileSync(manifest, JSON.stringify(meta));
 }
 
+// Only the two Namsan opening packs use this layout. Delta-code the
+// consecutive x and z planes together, preserving every original index.
+function openingBoxes(bytes) {
+  const end = bytes.length / 9 * 4;
+  bytes.set(heightPlanes(bytes.subarray(0, end)));
+  return bytes;
+}
+
 // Preserve the exact terrain nodes and texture pixels under the Namsan opening camera.
 // The extra perimeter covers normals at adjacent nodes, box footprints and motion.
 export async function namsanOverview(meta, center, boxes, heights, picture, write) {
@@ -106,7 +114,7 @@ export async function namsanOverview(meta, center, boxes, heights, picture, writ
   const scale = meta.picture.size / size, left = col * scale, top = row * scale, width = side * scale;
   const image = await picture.clone().extract({ left, top, width, height: width }).webp({ lossless: true, effort: 6, quality: 100 }).toBuffer();
   const local = nearby(boxes, meta, center, radius);
-  return { center, radius, count: local.length / 9, file: write('namsan-boxes', local),
+  return { center, radius, count: local.length / 9, positionDelta: true, file: write('namsan-boxes', openingBoxes(local)),
     terrain: { col, row, side, file: write('namsan-grid', heightPlanes(nodes)) },
     crop: { left, top, width, file: write('namsan-view', image, 'webp') } };
 }
@@ -170,6 +178,6 @@ export async function towerDistance(meta, boxes, heights, picture, write) {
   geometry.dispose();
   const image = await sharp(output, { raw: { width: side, height: side, channels: 3 } }).webp({ lossless: true, effort: 3, quality: 100 }).toBuffer();
   const local = nearby(boxes, meta, towerSite, 1601, true);
-  return { center: towerSite, count: local.length / 9, file: write('tower-boxes', local),
+  return { center: towerSite, count: local.length / 9, positionDelta: true, file: write('tower-boxes', openingBoxes(local)),
     samples: packed.length / 2, heights: write('tower-heights', heightPlanes(packed)), picture: write('tower-view', image, 'webp') };
 }
