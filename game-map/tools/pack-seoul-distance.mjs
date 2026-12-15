@@ -8,13 +8,14 @@ import { epsg5186 } from '../src/mapped/tile-index.js';
 
 // Keep original quantised positions. The roof plane has a one-bit flag; its upper bits
 // carry the old index modulo five, so filtering never changes wall or roof colours.
-export function nearby(bytes, meta, [east, north], radius) {
+export function nearby(bytes, meta, [east, north], radius, sortByEast = false) {
   const n = meta.boxes.count, step = meta.span / 65535, keep = [];
   if (bytes.length !== 9 * n) throw new Error('서울 원거리 건물 자료 크기 오류');
   for (let i = 0; i < n; i++) {
     const x = bytes.readUInt16LE(i * 2), z = bytes.readUInt16LE((n + i) * 2);
     if (Math.hypot(meta.west + step * x - east, meta.north - step * z - north) <= radius) keep.push(i);
   }
+  if (sortByEast) keep.sort((a, b) => bytes.readUInt16LE(2 * a) - bytes.readUInt16LE(2 * b));
   return selectedBoxes(bytes, n, keep);
 }
 
@@ -168,7 +169,7 @@ export async function towerDistance(meta, boxes, heights, picture, write) {
   }
   geometry.dispose();
   const image = await sharp(output, { raw: { width: side, height: side, channels: 3 } }).webp({ lossless: true, effort: 6, quality: 100 }).toBuffer();
-  const local = nearby(boxes, meta, towerSite, 1601);
+  const local = nearby(boxes, meta, towerSite, 1601, true);
   return { center: towerSite, count: local.length / 9, file: write('tower-boxes', local),
     samples: packed.length / 2, heights: write('tower-heights', heightPlanes(packed)), picture: write('tower-view', image, 'webp') };
 }

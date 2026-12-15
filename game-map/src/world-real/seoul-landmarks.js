@@ -1,3 +1,4 @@
+import { namsanExhibit } from './namsan-exhibits.js';
 // 정본: [촬영 지점의 모습](../../../design/GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습)
 export { onSummitPlaza } from './namsan-summit.js';
 import { drain } from './steps.js';
@@ -54,7 +55,7 @@ export function seoulPlans(data, ground) {
   const station = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000070710');
   const lower = station && civicPlan({ kind: civicKind, name: '남산케이블카 하부 승차동', point: station.point }, [station]);
   const shots = shotsIn(data.manifest);
-  const exhibits = data.manifest.namsanTower ? shots.filter(shot => namsanBuildings[shot.name]?.exhibit).map(shot =>
+  const exhibits = data.manifest.namsanTower ? shots.filter(namsanExhibit).map(shot =>
     civicPlan({ ...shot, kind: civicKind, origin: shot.point, exhibit: true }, data.structures.buildings)) : [];
   return [lower, ...exhibits, ...jongnoPlans(data, ground, local), ...shots.filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
     const plan = { kind, name, thing, point: [x, z], floor: ground(x, z) };

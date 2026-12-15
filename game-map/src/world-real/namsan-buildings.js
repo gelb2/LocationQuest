@@ -23,12 +23,18 @@ function theatre(source, facing, build, [text, at, size, background, ink, vertic
 }
 
 export const namsanBuildings = {
-  안중근의사기념관: { exhibit: true, ...theatre('osm/way/464461416', 204.94, ahnHall,
+  '초전섬유 퀼트박물관': theatre('gis_buildings/11140000010260', 86, quiltMuseum,
+    ['초전섬유 퀼트박물관', [5.47, .95, 20.24], [2.94, .46], '#9b664b', '#fff5cc'],
+    [6.24, 19.4, .38], 4.4, [5.2, 6.1, 7.4, 8.5], [1.6, 2.6, 4], 12, { zoom: .65, low: true, narrow: 1.05 }),
+  '소슬금 갤러리': theatre('gis_buildings/11170000089890', 56.7, sosulgeum,
+    ['소슬금 갤러리', [-1.52, 2.52, 3.87], [1.46, .27], '#435458', '#ffffff'],
+    [0, 1.85, 2.63], 3.25, [6.1, 6.5, 7.1], [1.65, 1.9, 2.2], 12, { zoom: .69, narrow: 1.05 }),
+  안중근의사기념관: theatre('osm/way/464461416', 204.94, ahnHall,
     ['안중근의사기념관', [17.6, 7.27, 14.84], [1.13, 5.22], '#bfcfc3', '#283737', true],
-    [0, 14, 4.8], 19, [39, 44, 49], [2.4, 4, 7], 24, { least: 17, openSide: 1 }) },
-  '한양도성 유적전시관': { exhibit: true, ...theatre('osm/way/1050453984', 206.8, wallShelter,
+    [0, 14, 4.8], 19, [39, 44, 49], [2.4, 4, 7], 24, { least: 17, openSide: 1 }),
+  '한양도성 유적전시관': theatre('osm/way/1050453984', 206.8, wallShelter,
     ['한양도성 유적전시관', [-23, 1.77, 10.95], [6.8, .89], '#393c38', '#fffce6'],
-    [-16, 7, 3.6], 23, [30, 33, 39], [3, 4, 6], 32, { least: 24, openSide: -1 }) },
+    [-16, 7, 3.6], 23, [30, 33, 39], [3, 4, 6], 32, { least: 24, openSide: -1 }),
   '남산케이블카 하부 승차동': theatre('gis_buildings/11140000070710', 148.50835, lowerStation,
     ['남산케이블카', [-5.04, 10.14, 8.86], [1.42, 8.6], '#c8baa1', '#203967', true],
     [0, 8.4, 10.5], 10, [34, 38, 44], [4, 7, 10]),
@@ -594,4 +600,83 @@ function wallShelter(p, [ring], low) {
   p.box([80, .09, .09], [-3, 2.49, 2.33], grey, metal);
   p.box([7.05, 1.13, .2], [-23, 1.77, 10.82], '#393c38');
   for (const x of [-26, -20]) p.box([.15, 2 - low, .15], [x, (2 + low) / 2, 10.78], grey);
+}
+
+// The street at the east entrance runs below the parcel's centre.
+function quiltMuseum(p, [ring], low) {
+  const pink = '#b78677', pale = '#d5afa0', trim = '#dacabb', shade = '#583b34';
+  mass(p, ring, low, 11.72, pink, stone);
+  mass(p, ring, 11.68, 11.9, '#6c645e', metal);
+  for (const y of [-1.33, 1.61, 5.97, 9.9, 11.42]) mass(p, ring, y, y + .2, pale, stone);
+  for (let i = 0; i < 13; i++) {
+    p.box([9.11, .024, .04], [7.58, -.55 + i * .96, 18.934], '#8d685f');
+  }
+  for (const y of [3.24, 7.45]) {
+    glazing(p, 4.96, 18.99, 3.26, y, y + 1.97, 2, 1, '#3e413f');
+    for (const v of [y - .13, y + 2.1]) p.box([3.74, .27, .52], [4.96, v, 19.12], trim, stone);
+    glazing(p, 10.62, 18.99, .56, y + 1.05, y + 1.68, 1, 1, '#585452');
+    const side = new Parts();
+    glazing(side, 0, 0, 4.45, y, y + 2.38, 4, 2);
+    join(p, side, Math.PI / 2 + .037, 12.42, 0, 16.37);
+  }
+  for (const [a, b] of ring.slice(6, 10).map((q, i) => [q, ring[i + 7]])) {
+    const wall = new Parts();
+    const dx = a[0] - b[0], dz = a[1] - b[1];
+    glazing(wall, 0, .1, Math.hypot(dx, dz), 7.46, 9.48, 1, 1, '#4b4a41');
+    join(p, wall, -Math.atan2(dz, dx), (a[0]+b[0])/2, 0, (a[1]+b[1])/2);
+  }
+  const door = 5.47;
+  p.box([3.28, 3.68, .17], [door, -.72, 19.02], shade);
+  glazing(p, door, 19.16, 2.46, -2.34, .52, 2, 1, '#775443');
+  for (const x of [3.81, 7.13]) p.box([.38, 3.7, .57], [x, -.59, 19.22], pale, stone);
+  for (const i of range(24)) {
+    const a = (i + .5) * Math.PI / 24;
+    const x = door + Math.cos(a) * 1.63, y = 1.07 + Math.sin(a) * 1.63;
+    p.box([.15, .23, 1.37], [x, y, 19.57], '#765640', { turn: [0, 0, a] });
+    p.box([.28, .247, .18], [x, y, 20.26], trim, { turn: [0, 0, a] });
+  }
+  p.box([3.98, .21, 1.28], [door, 1.03, 19.56], '#a07254');
+  p.box([4.03, 3.67, .19], [10.04, -1.39, 19.01], '#302c2d');
+  for (const x of [8.36, 11.73]) p.box([.25, 3.92, .23], [x, -1.31, 19.15], shade);
+  p.box([4.55, .42, 1.65], [9.92, .62, 19.67], '#a4a5a3', metal);
+  p.box([4.44, .13, 1.68], [9.92, 1.01, 19.68], '#344b45', { turn: [.23, 0, 0] });
+  steps(p, door, 18.95, 3.2, -2.29, 4, .16, .31);
+  for (const x of [3.96, 6.98]) for (let i = 0; i < 3; i++)
+    p.box([.05, .97, .05], [x, -1.85 - i * .22, 19.23 + i * .45], silver, metal);
+  for (const x of [3.96, 6.98]) p.box([.07, .07, 1.25], [x, -1.59, 19.68], silver, { ...metal, turn: [.46, 0, 0] });
+}
+
+// Recess the display room behind the glass entrance. Keep the studio upstairs separate.
+function sosulgeum(p, [ring], low) {
+  const plaster = '#dddcd4', frame = '#696c6a', dark = '#353b3e';
+  mass(p, ring, low, 1.21, '#9c9991');
+  mass(p, ring, 4.05, 7.07, '#a09d93');
+  mass(p, ring, 7.04, 7.3, '#757a78', metal);
+  block(p, 0, -1.33, 7.43, 4.92, 1.18, 4.14, plaster);
+  for (const x of [-3.55, 3.55]) {
+    block(p, x, 2.38, .39, 2.77, 1.18, 4.12, '#999991');
+    glazing(p, x * .51, 3.97, 2.76, 4.67, 6.49, 3, 1, dark);
+  }
+  p.box([7.6, .13, 3], [0, 1.22, 2.52], '#ddd2c2');
+  p.box([7.6, .13, 3], [0, 4.01, 2.52], '#b79872');
+  for (let x = -3; x < 3; x += .8) {
+    p.box([.88, .025, .45], [x, 1.292, 2.54], '#b08472', { turn: [0, .64, 0] });
+    p.box([.14, .13, .16], [x, 3.9, 1.58], '#fff3ca', { glow: 1.6 });
+  }
+  for (const x of [-3.25, -.59, 1.61, 3.24]) p.box([.095, 2.74, .12], [x, 2.61, 3.8], frame, metal);
+  glazing(p, -1.92, 3.68, 2.66, 1.29, 3.99, 2, 1, frame);
+  for (const x of [-2.34, -2.21]) p.box([.038, .6, .06], [x, 2.31, 3.91], silver, metal);
+  for (let i = 0; i < 8; i++) {
+    const angle = i * Math.PI / 4;
+    p.box([.045, .27, .026], [-1.52 + .3 * Math.cos(angle), 3.07 + .3 * Math.sin(angle), 3.87], '#fffcee', { turn: [0, 0, angle], glow: .32 });
+  }
+  for (const x of [1.03, 1.32, 1.61, 1.9, 2.19]) for (const y of [2.52, 2.79, 3.06]) {
+    for (const dir of [-1, 1]) p.box([.031, .312, .065], [x + dir * .073, y, 1.24], '#958d83', { turn: [0, 0, dir * .5] });
+  }
+  for (const x of [.51, 2.51]) {
+    block(p, x, 2.52, 1.02, .8, 1.27, 2.09, '#fcfaf4');
+    p.add(new THREE.SphereGeometry(.24, 12, 8), [x, 2.31, 2.52], x > 1 ? '#566668' : '#b77a55');
+  }
+  for (const y of [1.35, 3.96]) p.box([7.41, .095, .15], [0, y, 3.81], frame, metal);
+  p.box([7.87, .21, .64], [0, 4.13, 3.87], '#505655', metal);
 }

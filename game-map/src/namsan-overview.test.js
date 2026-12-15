@@ -56,6 +56,18 @@ test('남산 직교 화면을 축소하거나 이동하거나 원근 화면으�
 test('타워에서 내려다보는 지면과 반경 20km 능선의 고도 및 법선 표본을 보존한다', async () => {
   const boxes = read(meta.boxes.file), heights = read(meta.heights.file), image = sharp(read(meta.picture.file));
   const tower = await towerDistance(meta, boxes, heights, image, (_, bytes) => bytes);
+  const source = readBoxes(new Uint8Array(boxes), meta.boxes.count);
+  const subset = readBoxes(new Uint8Array(tower.file), tower.count, true);
+  const unit = meta.span / 65535, ids = [];
+  for (let i = 0; i < source.count; i++) {
+    const x = meta.west + unit * source.x[i], z = meta.north - unit * source.z[i];
+    if (Math.hypot(x - tower.center[0], z - tower.center[1]) <= 1601) ids.push(i);
+  }
+  assert.equal(ids.length, tower.count);
+  ids.sort((a, b) => source.x[a] - source.x[b]).forEach((i, j) => {
+    for (const key of ['x', 'z', 'turn', 'width', 'depth', 'height']) assert.equal(subset[key][j], source[key][i]);
+    assert.equal(subset.roof[j], (i % 5) * 2 + Number(Boolean(source.roof[i])));
+  });
   const geometry = ringGeometry(), { col, row, mask } = towerNodes(meta, tower.center, geometry);
   const restored = restoreHeights(tower.heights), { pitch, size } = meta.heights;
   let count = 0;

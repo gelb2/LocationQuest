@@ -27,19 +27,24 @@ function read(id) {
   prepareNamsanBuildings(tile);
   return { tile, ground, before, plans: seoulPlans(tile, ground) };
 }
-const { tile, ground, before, plans } = read('-13_0');
-const exhibits = plans.filter(p => p.exhibit);
+const north = read('-13_0'), south = read('-13_1');
+const { tile } = north;
+const exhibits = [...north.plans, ...south.plans].filter(p => p.exhibit);
 
-test('남산 두 전시관은 촬영 좌표를 유지하고 공용 현관 없이 원래 외곽 한 동씩 대체한다', () => {
-  assert.ok(!before.some(p => p.exhibit));
-  assert.equal(exhibits.length, 2);
-  const fronts = civicPlans(tile, ground, true, plans, hanokPlans(tile, ground), villagePlan(tile));
-  for (const p of exhibits) {
-    assert.equal(standsIn([p], tile.structures.buildings).length, 1);
-    assert.ok(!fronts.some(f => f.name === p.name));
-    const focus = { title: p.name, kind: p.name === '안중근의사기념관' ? '박물관' : '명소' };
-    const [subject] = arrivalSubjects(seoulSubjects(plans), p.origin, [], focus);
-    assert.deepEqual(subject.point, p.point);
+test('남산 전시시설 네 곳은 촬영 좌표를 유지하고 공용 현관 없이 한 동씩 대체한다', () => {
+  const kinds = new Map([['한양도성 유적전시관', '명소'], ['안중근의사기념관', '박물관'],
+    ['초전섬유 퀼트박물관', '박물관'], ['소슬금 갤러리', '미술관']]);
+  assert.deepEqual(exhibits.map(p => p.name).sort(), [...kinds.keys()].sort());
+  for (const { tile, ground, before, plans } of [north, south]) {
+    assert.ok(!before.some(p => p.exhibit));
+    const fronts = civicPlans(tile, ground, true, plans, hanokPlans(tile, ground), villagePlan(tile));
+    for (const p of plans.filter(p => p.exhibit)) {
+      assert.equal(standsIn([p], tile.structures.buildings).length, 1);
+      assert.ok(!fronts.some(f => f.name === p.name));
+      const focus = { title: p.name, kind: kinds.get(p.name) };
+      const [subject] = arrivalSubjects(seoulSubjects(plans), p.origin, [], focus);
+      assert.deepEqual(subject.point, p.point);
+    }
   }
 });
 
@@ -54,11 +59,11 @@ test('유적전시관 인근 필지에서 층수가 기록된 한 동만 19층�
 function probe(name) {
   const p = exhibits.find(item => item.name === name);
   const parts = new Parts();
-  namsanBuildings[name].draw(parts, p.shells, ground);
+  namsanBuildings[name].draw(parts, p.shells, north.plans.includes(p) ? north.ground : south.ground);
   assert.ok(parts.position.length && parts.position.every(Number.isFinite));
   const mesh = new THREE.Mesh(parts.build(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   const [x, z] = p.point, [u, v] = p.axis;
-  return (a, b, h, direction) => {
+  return (a, b, h, direction = [-u, 0, -v]) => {
     const start = new THREE.Vector3(x + v * a + u * b, p.floor + h, z - u * a + v * b);
     return new THREE.Raycaster(start, new THREE.Vector3(...direction)).intersectObject(mesh)[0]?.distance ?? Infinity;
   };
@@ -78,4 +83,16 @@ test('성벽 보호각은 관람로 위를 덮고 앞면은 열려 있다', () =
   assert.ok(distance(0, 5, 4, [0, 1, 0]) < 4.1);
   assert.ok(distance(0, 5, 4, [0, -1, 0]) < 4.1);
   assert.ok(distance(0, 13, 4, [-u, 0, -v]) > 8);
+});
+
+test('퀼트박물관 아치가 출입문보다 1m 이상 돌출된다', () => {
+  const distance = probe('초전섬유 퀼트박물관');
+  const arch = distance(5.47, 25, 2.7), door = distance(5.47, 25, -1);
+  assert.ok(arch > 4.5 && arch < 4.8 && door < 6 && door - arch > 1, [arch, door].join());
+});
+
+test('소슬금 갤러리 전시실은 유리문 안쪽까지 열린다', () => {
+  const distance = probe('소슬금 갤러리');
+  const glass = distance(-1.52, 6, 3.2), wall = distance(0, 6, 3.2);
+  assert.ok(glass < 2.5 && wall > 4 && wall < 5, [glass, wall].join());
 });
