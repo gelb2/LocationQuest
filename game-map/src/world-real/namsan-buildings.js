@@ -58,7 +58,7 @@ export const namsanBuildings = {
   국립정동극장: theatre(['gis_buildings/11140000110770', 'osm/way/768725783'], 218, jeongdong,
     ['정 동 극 장', [7, 4.5, 16.19], [4, .72], '#c3b6a2', '#26242a'], [7, 16, 4.4], 9, [19, 23, 30], [1.6, 3, 5]),
   드라마센터: theatre('gis_buildings/11140000156470', 11, drama,
-    ['남산예술센터 드라마센터', [.8, 4.65, 13.98], [9, .75], '#252123', '#e4bd77'], [3.4, 11.5, 7.25], 5, [16, 18, 20], [3, 5, 7], 32, { openSide: 1, zoom: .85 }),
+    ['남산예술센터 드라마센터', [.8, 4.65, 13.98], [9, .75], '#252123', '#e4bd77'], [3.4, 11.5, 6.5], 5, [16, 18, 20], [3, 5, 7], 32, { openSide: 1, zoom: .69 }),
   남산도서관: { sources: ['gis_buildings/11170000088000'], facing: 209.5, draw: library },
 };
 
@@ -527,16 +527,37 @@ function drama(p, [ring], low) {
     if (i === arc.length - 1) break;
     const [a,b] = arc[i+1], t = Math.atan2(z-b, a-x);
     const bay = new Parts();
-    glazing(bay, 0, .17, .94, .35, 4.15, 1, 1, bronze);
-    glazing(bay, 0, .17, .94, 5.05, 14, 1, 3);
+    // d2 and d6 show the curved lobby behind the dark projecting canopy.
+    const pane = (bottom, top, color, glow) => bay.skin([bottom, top].map(y =>
+      [[-.47, y, .17], [.47, y, .17]]), color, { rough: .42, metal: .06, glow });
+    pane(.35, 1.02, '#7b8789', -.22);
+    pane(1.02, 2.34, i % 4 < 2 ? '#dea35e' : '#bd8651', -.8);
+    pane(2.34, 3.52, '#749599', -.19);
+    pane(3.52, 4.15, '#af674e', -.47);
+    for (const h of [.4, 1.02, 2.34, 3.52]) bay.box([.94, .064, .11], [0, h, .24], bronze, metal);
+    bay.box([.075, 3.8, .16], [-.46, 2.25, .24], bronze, metal);
+    for (const j of range(3)) {
+      const y = 5.05 + j * 2.98;
+      pane(y, y + 2.98, ['#658494', '#81a3af', '#a4bdc5'][j], .2);
+      bay.box([.95, .065, .14], [0, y, .24], bronze, metal);
+    }
     if (!(i%2)) bay.box([.34, 9, .66], [-.46, 9.5, .38], concrete, cement);
-    bay.box([.95, .09, .22], [0, 4.08, 1.85], '#ffe6a3', { ...metal, glow: -1.2 });
-    if (!(i % 2)) bay.box([.08, .86, .14], [.32, 1.52, .39], silver, metal);
+    bay.box([.95, .1, 1.94], [0, 4.09, 1.17], '#915437', stone);
+    if (i % 5 === 2) bay.box([.32, .08, .32], [0, 4, 1.78], '#ffe6a3', { ...metal, glow: -1.2 });
+    if (i >= 8 && i < 16) bay.box([.08, .86, .14], [i % 2 ? -.32 : .32, 1.52, .39], silver, metal);
     join(p, bay, t, (x+a)/2, 0, (z+b)/2);
   }
   for (const y of range(9)) for (const x of [9, 11, 13]) {
     p.box([.08, .08, .04], [x, 1+y*1.7, 11.08], ash, stone);
   }
+  // Entrance directory, freestanding display and the handrail on the right.
+  p.box([.67, 2.08, .36], [3.6, 1.34, 12.2], '#243948', metal);
+  for (const h of [1.23, 1.37, 1.51, 2.13]) p.box([.5, .042, .03], [3.6, h, 12.39], limestone, stone);
+  for (const x of [4.29, 5.19]) p.box([.05, 1, .05], [x, .8, 12.26], silver, metal);
+  p.box([1.12, .73, .09], [4.74, 1.38, 12.26], '#477578', { ...cement, turn: [-.49, 0, 0] });
+  for (const y of [1.29, 1.39, 1.49]) p.box([.62, .027, .028], [4.74, y, 12.32 - (y - 1.38) * .53], limestone, stone);
+  for (const j of range(9)) p.box([.045, 1.6, .045], [7.2 + .55*j, .7, 12.55], bronze, metal);
+  p.box([4.5, .07, .07], [9.4, 1.51, 12.55], bronze, metal);
   steps(p, 0, 16.8, 12, .3, 13, .15, .4);
 }
 

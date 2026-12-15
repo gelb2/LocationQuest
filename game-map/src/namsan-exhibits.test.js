@@ -279,3 +279,30 @@ test('해오름극장 광장의 동심원은 지면 위에 있고 진입로와 �
   geometry.dispose();
   material.dispose();
 });
+
+test('드라마센터 곡면의 유리문, 상부 유리와 안내판이 정면에서 드러난다', () => {
+  const { plans, ground } = read('-12_0');
+  const plan = plans.find(p => p.name === '드라마센터');
+  const spec = namsanBuildings.드라마센터, parts = new Parts();
+  spec.draw(parts, plan.shells, ground);
+  const geometry = parts.build(), material = new THREE.MeshBasicMaterial();
+  const mesh = new THREE.Mesh(geometry, material);
+  const [u, v] = spec.axis, { point: [cx, cz], baseY } = plan.shells[0];
+  function front(x, y) {
+    const eye = new THREE.Vector3(cx + v * x + u * 24, baseY + y, cz - u * x + v * 24);
+    const [hit] = new THREE.Raycaster(eye, new THREE.Vector3(-u, 0, -v)).intersectObject(mesh);
+    return { depth: 24 - hit.distance, metal: geometry.attributes.finish.getY(hit.face.a),
+      light: geometry.attributes.finish.getZ(hit.face.a) };
+  }
+  for (const x of [-2.3, -.45, .45, 2.3]) {
+    const door = front(x, 1.7), upper = front(x, 8.7);
+    assert.ok(door.depth > 11 && Math.abs(door.depth - upper.depth) < .01);
+    assert.ok(door.light < 0 && upper.light > 0);
+    assert.ok(door.metal < .1 && upper.metal < .1);
+  }
+  assert.ok(front(3.6, 1.8).depth > 12);
+  assert.ok(front(4.74, 1.38).depth > 12);
+  assert.ok(front(.8, 4.65).depth < spec.plaque.at[2]);
+  geometry.dispose();
+  material.dispose();
+});
