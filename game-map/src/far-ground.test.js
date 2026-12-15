@@ -50,3 +50,30 @@ test('every building of a tile has a box of its size at its place', () => {
     assert.ok(found.some(i => Math.abs(boxes.height[i] / 2 - Math.min(127.5, building.heightM)) <= .25), building.id);
   }
 });
+
+test('Seoul district packs preserve every height and the visible buildings including their colours', async () => {
+  const { nearby, heightPlanes } = await import('../tools/pack-seoul-distance.mjs');
+  const { restoreHeights, insideGroup } = await import('./world-real/far-ground.js');
+  const read = path => readFileSync(new URL('../public/cities/seoul/' + path, import.meta.url));
+  const city = JSON.parse(read('far/ground.json'));
+  const heights = read('far/' + city.heights.file);
+  assert.deepEqual(Buffer.from(restoreHeights(heightPlanes(heights)).buffer), heights);
+  const bytes = read('far/' + city.boxes.file), full = readBoxes(new Uint8Array(bytes), city.boxes.count);
+  const { regions } = JSON.parse(read('tiles/index.json'));
+  const step = city.span / 65535;
+  for (const center of [regions.namsan, regions.jongno]) {
+    const radius = 3400, packed = nearby(bytes, city, center, radius);
+    const local = readBoxes(new Uint8Array(packed), packed.length / 9, true);
+    let j = 0;
+    for (let i = 0; i < full.count; i++) {
+      if (Math.hypot(city.west + step * full.x[i] - center[0], city.north - step * full.z[i] - center[1]) > radius) continue;
+      for (const key of ['x', 'z', 'width', 'depth', 'turn', 'height']) assert.equal(local[key][j], full[key][i]);
+      assert.equal(local.roof[j] >> 1, i % 5);
+      assert.equal(local.roof[j] & 1, full.roof[i]);
+      j++;
+    }
+    assert.equal(j, local.count);
+    assert.ok(insideGroup({ center, radius }, center, { x: 0, z: 500 }, 300));
+    assert.ok(!insideGroup({ center, radius }, center, { x: 0, z: 501 }, 300));
+  }
+});

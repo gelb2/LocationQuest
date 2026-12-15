@@ -1,6 +1,6 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 import * as THREE from 'three';
-import { fetchChecked, readJson } from '../mapped/load-scene.js';
+import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
 import { detailLayer } from './detail-range.js';
 import { dropOnUpload } from '../webgl-resources.js';
 
@@ -14,25 +14,47 @@ export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom 
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
-export async function loadFarGround(base, origin, { signal, anisotropy = 4, detail, fetcher = fetch } = {}) {
+export async function loadFarGround(base, origin, { aim, overhead, signal, anisotropy = 4, detail, fetcher = fetch } = {}) {
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
-  const { size, pitch } = meta.heights, count = meta.boxes?.count;
-  if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
-  const [bytes, picture, boxBytes] = await Promise.all([
-    fetchChecked(base + 'far/' + meta.heights.file, fetcher, signal, size * size * 2),
-    fetchChecked(base + 'far/' + meta.picture.file, fetcher, signal, 8_000_000).then(data => createImageBitmap(new Blob([data], { type: 'image/webp' }))),
-    fetchChecked(base + 'far/' + meta.boxes.file, fetcher, signal, count * 9),
+  const { size, pitch } = meta.heights;
+  if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
+  const local = aim && meta.districts?.groups.find(group => insideGroup(group, origin, aim, 300));
+  const group = local || meta.boxes, crop = overhead && local?.crop;
+  const path = base + 'far/';
+  const read = (file, length) => (local ? fetchLayer : fetchChecked)(path + file, fetcher, signal, length);
+  const [bytes, image, boxBytes] = await Promise.all([
+    read(local ? meta.districts.heights : meta.heights.file, size * size * 2),
+    fetchChecked(path + (crop ? crop.file : meta.picture.file), fetcher, signal, 8_000_000),
+    read(group.file, group.count * 9),
   ]);
-  if (bytes.byteLength !== size * size * 2 || boxBytes.byteLength !== count * 9) throw new Error('먼 땅 자료의 크기가 다릅니다.');
-  const raw = new Uint16Array(bytes.slice().buffer), heights = new Float32Array(size * size);
-  for (let i = 0; i < raw.length; i++) heights[i] = raw[i] / 10;
-  return makeFarGround(meta, heights, picture, readBoxes(boxBytes, count), origin, { anisotropy, detail });
+  if (bytes.byteLength !== size * size * 2 || boxBytes.byteLength !== group.count * 9) throw new Error('먼 땅 자료의 크기가 다릅니다.');
+  const raw = local ? restoreHeights(bytes) : new Uint16Array(bytes.slice().buffer);
+  const heights = Float32Array.from(raw, value => value / 10);
+  const picture = await createImageBitmap(new Blob([image], { type: 'image/webp' }));
+  const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local), origin, { anisotropy, detail, crop });
+  ground.local = local;
+  ground.cropped = !!crop;
+  return ground;
+}
+
+export function restoreHeights(bytes) {
+  const values = new Uint16Array(bytes.length / 2);
+  let last = 0;
+  for (let i = 0; i < values.length; i++) {
+    last = (last + bytes[i] + (bytes[i + values.length] << 8)) & 65535;
+    values[i] = last;
+  }
+  return values;
+}
+
+export function insideGroup(group, [east, north], target, margin = 0) {
+  return Math.hypot(east + target.x - group.center[0], north - target.z - group.center[1]) + boxReach + margin <= group.radius;
 }
 
 /** The boxes' planes as boxes-<hash>.bin holds them. */
-export function readBoxes(bytes, count) {
+export function readBoxes(bytes, count, local = false) {
   const at = bytes.slice().buffer;
-  return { count, x: new Uint16Array(at, 0, count), z: new Uint16Array(at, count * 2, count), width: new Uint8Array(at, count * 4, count),
+  return { count, local, x: new Uint16Array(at, 0, count), z: new Uint16Array(at, count * 2, count), width: new Uint8Array(at, count * 4, count),
     depth: new Uint8Array(at, count * 5, count), turn: new Uint8Array(at, count * 6, count), height: new Uint8Array(at, count * 7, count), roof: new Uint8Array(at, count * 8, count) };
 }
 
@@ -62,7 +84,7 @@ const heightAt = `
     return mix(mix(farHeight(node), farHeight(node + ivec2(1, 0)), part.x), mix(farHeight(node + ivec2(0, 1)), farHeight(node + ivec2(1, 1)), part.x), part.y);
   }`;
 
-export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail } = {}) {
+export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, crop } = {}) {
   const { size, pitch } = meta.heights;
   const field = new THREE.DataTexture(heights, size, size, THREE.RedFormat, THREE.FloatType);
   field.needsUpdate = true;
@@ -73,8 +95,10 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   // Scene x and z of the first height and of the picture's north-west corner.
   const first = new THREE.Vector2(meta.west - east0 + pitch / 2, north0 - meta.north + pitch / 2);
   const corner = new THREE.Vector2(meta.west - east0, north0 - meta.north);
+  const pixel = meta.span / meta.picture.size;
+  const imageCorner = crop ? corner.clone().add(new THREE.Vector2(crop.left * pixel, crop.top * pixel)) : corner;
   const uniforms = {
-    farHeights: { value: field }, farFirst: { value: first }, farCorner: { value: corner }, farSpan: { value: meta.span },
+    farHeights: { value: field }, farFirst: { value: first }, farCorner: { value: imageCorner }, farSpan: { value: crop ? pixel * crop.width : meta.span },
     farPitch: { value: pitch }, farSize: { value: size }, farAim: { value: new THREE.Vector2() }, farInner: { value: 800 }, farOuter: { value: 1e9 }, farDetail: { value: detail },
     farCells: { value: 0 }, farCellCorner: { value: new THREE.Vector2() }, farCellSize: { value: 960 },
   };
@@ -161,8 +185,9 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       own[at * 4 + 3] = boxes.height[i] / 2;
       side[at * 2] = boxes.width[i] / 2;
       side[at * 2 + 1] = boxes.depth[i] / 2;
-      walls[i % walls.length].toArray(farWall.array, at * 3);
-      (boxes.roof[i] ? pitched : roofs[(i * 7) % roofs.length]).toArray(farRoof.array, at * 3);
+      const tone = boxes.local ? boxes.roof[i] >> 1 : i;
+      walls[tone % walls.length].toArray(farWall.array, at * 3);
+      ((boxes.local ? boxes.roof[i] & 1 : boxes.roof[i]) ? pitched : roofs[(tone * 7) % roofs.length]).toArray(farRoof.array, at * 3);
     });
     for (const attribute of [farBox, farSide, farWall, farRoof]) attribute.needsUpdate = true;
     box.instanceCount = found.length;

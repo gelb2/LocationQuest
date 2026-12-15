@@ -1,0 +1,69 @@
+// 정본: [먼 땅](../../design/TERRAIN-DATA-CANON.md#먼-땅)
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import sharp from 'sharp';
+import { epsg5186 } from '../src/mapped/tile-index.js';
+
+// Keep original quantised positions. The roof plane has a one-bit flag; its upper bits
+// carry the old index modulo five, so filtering never changes wall or roof colours.
+export function nearby(bytes, meta, [east, north], radius) {
+  const n = meta.boxes.count, step = meta.span / 65535, keep = [];
+  if (bytes.length !== 9 * n) throw new Error('서울 원거리 건물 자료 크기 오류');
+  for (let i = 0; i < n; i++) {
+    const x = bytes.readUInt16LE(i * 2), z = bytes.readUInt16LE((n + i) * 2);
+    if (Math.hypot(meta.west + step * x - east, meta.north - step * z - north) <= radius) keep.push(i);
+  }
+  const m = keep.length, out = Buffer.alloc(m * 9);
+  keep.forEach((i, j) => {
+    for (const k of [0, 1]) out.writeUInt16LE(bytes.readUInt16LE((k * n + i) * 2), (k * m + j) * 2);
+    for (let k = 4; k < 8; k++) out[k * m + j] = bytes[k * n + i];
+    out[8 * m + j] = (i % 5) * 2 + Number(Boolean(bytes[8 * n + i]));
+  });
+  return out;
+}
+
+// Differences of adjacent decimetre samples, split into byte planes for gzip.
+export function heightPlanes(bytes) {
+  const out = Buffer.alloc(bytes.length);
+  let last = 0;
+  for (let i = 0; i < bytes.length / 2; i++) {
+    const next = bytes.readUInt16LE(2 * i), delta = next - last;
+    out[i] = delta & 255;
+    out[i + bytes.length / 2] = (delta >> 8) & 255;
+    last = next;
+  }
+  return out;
+}
+
+export async function packSeoulDistance(root) {
+  const folder = join(root, 'far'), manifest = join(folder, 'ground.json');
+  const meta = JSON.parse(readFileSync(manifest));
+  const { regions } = JSON.parse(readFileSync(join(root, 'tiles/index.json')));
+  const write = (type, bytes, extension = 'bin') => {
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+    const file = type + '-' + hash + '.' + extension;
+    writeFileSync(join(folder, file), bytes);
+    if (extension === 'bin') writeFileSync(join(folder, file + '.gz'), gzipSync(bytes, { level: 9 }));
+    return file;
+  };
+  const boxes = readFileSync(join(folder, meta.boxes.file)), radius = 3400;
+  const centres = [regions.namsan, regions.jongno, epsg5186(126.97686, 37.57591)];
+  // Overhead views use the 96 × 75 m grid. Crop its footprint plus 900 m on
+  // each side without resampling. Ground views still use the full ridge image.
+  const unit = meta.picture.size / meta.span, width = Math.ceil(9000 * unit);
+  const picture = sharp(readFileSync(join(folder, meta.picture.file)));
+  const groups = [];
+  for (const center of centres) {
+    const data = nearby(boxes, meta, center, radius);
+    const left = Math.round((center[0] - meta.west) * unit - width / 2);
+    const top = Math.round((meta.north - center[1]) * unit - width / 2);
+    const image = await picture.clone().extract({ left, top, width, height: width }).webp({ lossless: true }).toBuffer();
+    const crop = { left, top, width, file: write('district', image, 'webp') };
+    groups.push({ center, radius, count: data.length / 9, file: write('nearby', data), crop });
+  }
+  const heights = write('delta', heightPlanes(readFileSync(join(folder, meta.heights.file))));
+  meta.districts = { groups, heights };
+  writeFileSync(manifest, JSON.stringify(meta));
+}

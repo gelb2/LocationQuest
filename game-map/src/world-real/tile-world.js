@@ -32,7 +32,7 @@ import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
-import { loadFarGround } from './far-ground.js';
+import { insideGroup, loadFarGround } from './far-ground.js';
 import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlans, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
@@ -93,8 +93,9 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard }, { reflection, lifetime, signal, time }) {
+export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard }, { reflection, lifetime, signal, time }) {
   const frame = tileFrame(index, region), half = frame.half;
+  const centralSeoul = city?.id === 'seoul' && (region === 'namsan' || region === 'jongno');
   const board = showBoard && region === 'namsan' ? namsanBoard(index, frame) : null;
   let profile = regionLight(time, { above: true }), lampsOn = false, cameraTarget = new THREE.Vector3(...(start ?? [0, 0, 0])), sight = [];
   const scene = new THREE.Scene();
@@ -183,15 +184,26 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // The ground past the built tiles, in place of the tiles still to come, and the ridges past the end on the ground; fetched with the first picture.
   let far, closed = false;
   lifetime.defer(() => { closed = true; far?.dispose(); });
-  function fetchFar() {
-    far = null;
+  let expanding = false, startsClose = false;
+  function fetchFar(aim, overhead = false) {
+    if (!far) far = null;
+    expanding = true;
     // A city whose far ground is not built yet shows its tiles and the air past them.
     if (city && !city.far?.spanM) return;
-    loadFarGround(base, index.regions[region], { signal, anisotropy, detail: mats.detail }).then(ground => {
+    loadFarGround(base, index.regions[region], { aim, overhead, signal, anisotropy, detail: mats.detail }).then(ground => {
       if (closed) return ground.dispose();
+      if (far) {
+        scene.remove(far.mesh);
+        far.dispose();
+      }
+      expanding = false;
       far = ground;
       scene.add(ground.mesh);
-    }, error => { if (!signal?.aborted) console.error(error); });
+    }, error => {
+      if (signal?.aborted || closed) return;
+      if (aim) fetchFar();
+      else console.error(error);
+    });
   }
   const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.deck]);
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
@@ -249,6 +261,20 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     mesh.castShadow = cast;
     mesh.receiveShadow = receive;
     return mesh;
+  }
+
+  // A failed model must never be presented as a successfully drawn generic building.
+  let modelError, openedScene = false;
+  function modelFailed(tile, cause) {
+    if (closed || tile.state === 'gone' || signal?.aborted) return;
+    if (!centralSeoul) return console.error(cause);
+    tile.state = 'failed';
+    if (modelError) return;
+    modelError = new Error('지도 조각의 모형을 그리지 못했습니다. ' + tile.id, { cause });
+    if (openedScene) {
+      console.error(modelError);
+      queueMicrotask(() => { if (!closed && !signal?.aborted) onModelError?.(); });
+    }
   }
 
   /** Starts a tile in a free slot: its layers are fetched, then read and built a step at a time. */
@@ -346,8 +372,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const seoulHere = shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설'].includes(kind)) || jongnoInTile(data.manifest);
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
-        .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => console.error(error));
-      if (tile.state === 'gone') return;
+        .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => modelFailed(tile, error));
+      if (tile.state === 'gone' || tile.state === 'failed') return;
     }
     // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
     if (seoul) {
@@ -792,9 +818,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   /** Builds tiles a step at a time until `until` (a time of performance.now()); at least one step if `surely`. Returns whether more are waiting.
    * A step that waits for the worker or a module yields its promise and is set aside until it settles. */
-  function grow(until = Infinity, surely = false) {
+  function grow(until = Infinity, surely = false, opening = false) {
     if (!surely && performance.now() >= until) return true;
     do {
+      if (modelError) return false;
       building ??= nextTask();
       if (!building) break;
       const current = building;
@@ -808,8 +835,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         timings[current.label][0] += spent;
         timings[current.label][1] = Math.max(timings[current.label][1], spent);
       } catch (error) {
-        // A part that cannot be built is left out; the rest of the tile still comes.
-        console.error(error);
+        modelFailed(current.tile, error);
         building = undefined;
         continue;
       }
@@ -818,7 +844,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         building = undefined;
         attach(current.tile, current.group, current.label);
         // What shows only near comes in many parts; after one is made the rest of the frame is left to the garbage collector.
-        if (current.klass === 2) until = 0;
+        if (current.klass === 2 && !opening) until = 0;
         if (!current.tile.tasks.some(task => task.klass < 2) && !current.tile.resumed.length && !current.tile.parked) current.tile.state = 'built';
       } else if (value?.then) {
         building = undefined;
@@ -922,6 +948,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tops: new Map(),
     /** The tiles that hold where the camera first looks, built before the first picture. */
     async opening(target, close) {
+      startsClose = close;
       cameraTarget.copy(board?.center ?? target);
       // A board needs all its edges for the first picture. The continuous map starts at the aim.
       if (board) {
@@ -937,10 +964,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       try {
         // Build in short turns while the remaining tiles arrive.
         while (first.some(tile => tile.state === 'fetching' || busy(tile))) {
-          grow(performance.now() + 12, true);
-          await new Promise(resolve => setTimeout(resolve, 8));
+          // No animation is running yet. Fill one short turn with several small
+          // pieces instead of paying a separate timer delay after each piece.
+          const batch = centralSeoul && close && !board;
+          grow(performance.now() + 12, true, batch);
+          await new Promise(resolve => setTimeout(resolve, batch ? 1 : 8));
           signal?.throwIfAborted();
+          if (modelError) throw modelError;
         }
+        openedScene = true;
       } finally {
         clearInterval(queueing);
       }
@@ -989,7 +1021,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         reach.aim(target, drawn);
         film.reach(end);
         // On the ground the ridges past the end stand above the haze as they do in a photograph.
-        if (far === undefined) fetchFar();
+        if (far === undefined) {
+          fetchFar(centralSeoul ? target.clone() : undefined, above && !startsClose);
+        } else if (far?.local && !expanding) {
+          if (!insideGroup(far.local, index.regions[region], target, 300)) fetchFar();
+          else if (far.cropped && !above) fetchFar(target.clone());
+        }
         far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20 });
         film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
       }

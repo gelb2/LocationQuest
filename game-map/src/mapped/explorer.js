@@ -290,6 +290,15 @@ export function startMappedExplorer(configuration) {
     const mount=document.createElement('div');mount.className='surface';
     host.replaceChildren(mount);
     let candidate, restoring=false;
+    const interrupted = () => {
+      if(ticket!==generation || signal.aborted || !candidate)return;
+      controller.abort();
+      renderer=null;mode=null;controls.hidden=true;
+      dispose(candidate);stopButtons.forEach(button=>button.disabled=true);
+      buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
+      delete host.dataset.mode;
+      newOverlay('3D 지도가 중단됐습니다.',next);
+    };
     // The renderer arrives while the map data is still on its way.
     const opening=next==='2d'?import('../pixel-real/map.js'):import('../world-real/map.js');
     opening.catch(()=>{});
@@ -329,7 +338,7 @@ export function startMappedExplorer(configuration) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,onModelError:interrupted,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(sun(next));
@@ -359,11 +368,7 @@ export function startMappedExplorer(configuration) {
       overlay.hidden=true;
       mount.addEventListener('webglcontextlost',event=>{
         event.preventDefault();
-        if(ticket!==generation)return;
-        renderer=null;mode=null;controls.hidden=true;
-        dispose(candidate);stopButtons.forEach(button=>button.disabled=true);
-        buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
-        newOverlay('3D 지도가 중단됐습니다.',next);
+        interrupted();
       },{capture:true,once:true});
     }catch(error){
       if(signal.aborted)return;

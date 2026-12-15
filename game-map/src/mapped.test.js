@@ -881,6 +881,19 @@ test('the drawing resolution drops for a device that keeps missing frames and co
   assert.deepEqual(run(ratio => 34 * ratio * ratio / 4), [1.6, 1.28]);
 });
 
+test('a fixed drawing buffer never loses pixels when frames are late', async () => {
+  const { frameBudget } = await import('./world-real/frame-budget.js');
+  for (const ratio of [1, 1.5, 2]) {
+    let calls = 0;
+    const budget = frameBudget(ratio, {
+      resize: () => assert.fail('changed the initial pixel ratio'),
+      steps: [() => calls++],
+    }, { least: ratio });
+    for (let i = 0; i < 180; i++) budget.frame(40);
+    assert.equal(calls, 1);
+  }
+});
+
 test('a walk exists between every pair of bus stops and does not stray far from the straight line', async () => {
   const { walkingNetwork, walkingRoute } = await import('./mapped/walking-route.js');
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });

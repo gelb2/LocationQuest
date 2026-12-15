@@ -264,7 +264,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     observer.observe(stage);
 
     const sharp = renderer.getPixelRatio();
-    // Pixels go first, then the passes in the order of the rendering canon.
+    // Keep the initial drawing buffer in the two Seoul districts even under sustained load.
+    const fixed = tiles?.city?.id === 'seoul' && ['namsan', 'jongno'].includes(tiles.region);
     const budget = frameBudget(sharp, {
       resize(ratio) {
         renderer.setPixelRatio(ratio);
@@ -272,7 +273,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         dirty = true;
       },
       steps: ['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); dirty = true; }),
-    });
+    }, fixed ? { least: sharp } : undefined);
     let margin = growMargin.start, onTime = 0, previous, waited = 0;
     lifetime.defer(runFrames(now => {
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
