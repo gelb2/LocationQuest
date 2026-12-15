@@ -23,6 +23,9 @@ function theatre(source, facing, build, [text, at, size, background, ink, vertic
 }
 
 export const namsanBuildings = {
+  '한국의집 민속극장': theatre('gis_buildings/11140000096310', 292, koreaHouse,
+    ['한국의집 민속극장', [-10.6, 2.32, 30.89], [5.1, .74], '#38261b', '#ffedbc'],
+    [-7, 31, 2.43], 11, [18, 21, 24], [3.8, 5.5, 6.5], 15, { low: true, zoom: .92, openSide: -1 }),
   '초전섬유 퀼트박물관': theatre('gis_buildings/11140000010260', 86, quiltMuseum,
     ['초전섬유 퀼트박물관', [5.47, .95, 20.24], [2.94, .46], '#9b664b', '#fff5cc'],
     [6.24, 19.4, .38], 4.4, [5.2, 6.1, 7.4, 8.5], [1.6, 2.6, 4], 12, { zoom: .65, low: true, narrow: 1.05 }),
@@ -679,4 +682,79 @@ function sosulgeum(p, [ring], low) {
   }
   for (const y of [1.35, 3.96]) p.box([7.41, .095, .15], [0, y, 3.81], frame, metal);
   p.box([7.87, .21, .64], [0, 4.13, 3.87], '#505655', metal);
+}
+
+// The cadastral outline wraps around a courtyard. Its four-storey height belongs to Chwiseongwan.
+function koreaHouse(p, [ring], low) {
+  const wood = '#633826', dark = '#39261e', paper = '#eadac0';
+  mass(p, ring, low, -.38, '#94897a', stone);
+  function hall(x, z, width, depth, eave, turn = 0, entrance = false) {
+    const row = new Parts(), half = depth / 2, bays = Math.round(width / 3.45), pitch = width / bays;
+    block(row, 0, 0, width + .7, depth + 1, low, -.28, '#b2a592', stone);
+    block(row, 0, 0, width, depth - 1.4, -.28, eave, paper);
+    for (const side of [-1, 1]) {
+      const face = side * half;
+      for (let i = 0; i <= bays; i++) {
+        const a = i * pitch - width / 2;
+        row.bar([a, -.29, face], [a, .02, face], .26, '#c2b59f', { end: .21 });
+        row.bar([a, .02, face], [a, eave, face], .154, wood, { sides: 10 });
+        row.box([.46, .25, 1.08], [a, eave - .46, face], dark);
+        row.box([.78, .21, .65], [a, eave - .26, face], wood);
+        if (i === bays) continue;
+        const u = a + pitch / 2, door = entrance && Math.abs(u) < 3.6;
+        const sill = door ? -.24 : .36, top = eave - .83, h = top - sill;
+        row.box([pitch - .19, h + .21, .16], [u, sill + h/2, face - side * .61], dark);
+        for (const k of [-1, 1]) {
+          const c = u + k * pitch * .235;
+          row.box([pitch * .42, h - .14, .13], [c, sill + h/2, face - side * .53], door ? '#704432' : '#ba9f7f');
+          for (const j of range(7)) row.box([.04, h, .055], [c + (j-3)*pitch*.056, sill + h/2, face - side * .45], wood);
+        }
+        for (let j = 0; j < 6; j++) row.box([pitch-.28, .053, .06], [u, sill + j*h/5, face - side*.44], wood);
+        if (entrance && side > 0 && i % 2 === 0) {
+          row.bar([u, top, face], [u, top+.34, face], .14, '#ffbd6d', { glow: 2 });
+          for (const y of [top, top+.34]) row.box([.3,.05,.3], [u,y,face], dark);
+        }
+      }
+      for (const h of [.75,.14]) row.box([width+.36,.24,.37], [0,eave-h,face], wood);
+    }
+    hanokRoof(row, width/2 + .94, half + 1.15, eave, !entrance, { gable: true, figures: false, rise: 5.11 - eave, curl: .54, rafters: [wood, paper] });
+    join(p, row, turn, x, 0, z);
+  }
+  hall(-9.45, 14.15, 28, 17.4, 3.57, Math.PI/2);
+  hall(10.17, 24.9, 19.1, 14.35, 3.47, 0, true);
+  hall(14, -7.2, 17.4, 14.2, 3.31);
+  hall(-6.9, -2.1, 23, 4.1, 3.16);
+  // Tiled portico across the theatre's short end.
+  const porch = new Parts();
+  hanokRoof(porch, 10.11, 3.36, 3.42, false, { rise: 1.47, gable: true, figures: false, rafters: [wood, paper] });
+  join(p, porch, 0, -9.7, 0, 29.74);
+  block(p, -9.7, 29.1, 17.1, 2.4, -.35, 3.25, dark);
+  p.box([18.3, .22, .62], [-9.7, 3.14, 30.76], wood);
+  for (const a of [-16.15, -5.05]) {
+    p.bar([a, 2.36, 31.04], [a, 2.8, 31.04], .19, '#ffbd6d', { glow: 3 });
+    for (const y of [2.36, 2.8]) p.box([.39, .07, .39], [a,y,31.04], dark);
+  }
+  for (const a of [-18,-14.3,-10.6,-6.9,-3.2]) {
+    p.bar([a,-.4,30.5], [a,3.25,30.5], .17, wood);
+    p.box([.5,.32,.5], [a,-.14,30.5], '#bdb19e', stone);
+  }
+  p.box([17,.34,.38], [-10.6,2.9,30.5], wood);
+  for (let i = 0; i < 4; i++) {
+    const a = -16.15 + i*3.7;
+    p.box([3.6,3.2,.36], [a,1.3,30.11], wood);
+    p.box([3.26,2.63,.3], [a,1.12,30.42], dark);
+    for (const j of range(17)) p.box([.047,2.5,.07], [a+(j-8)*.18,1.12,30.6], '#aa7751');
+    for (const j of range(10)) p.box([3.15,.044,.07], [a,j*.24,30.62], wood);
+  }
+  for (const a of [-1.16, .31]) p.box([.29, 3.55, .38], [a, 1.38, 30.1], wood);
+  p.box([2.52, .29, .48], [-.3, 2.9, 30.1], wood);
+  steps(p,-10.6,30.47,8.2,-.26,10,.16,.33);
+  steps(p,10.17,32,8.6,-.26,7,.16,.32);
+  // Recessed glass on the ground floor and timber screens above.
+  block(p,29.3,21.9,11.9,32.2,low,17.4,'#68544a');
+  const screen = new Parts();
+  glazing(screen,0,0,30.8,.14,3.75,12,1,dark);
+  for (let i = 0; i < 51; i++) screen.box([32,.135,.41],[0,4.02+i*.26,.17], '#956b52');
+  for (const x of [-15.9,-8,0,8,15.9]) screen.box([.13,13.4,.4],[x,10.63,.23],dark);
+  join(p,screen,-Math.PI/2,23.27,0,21.9);
 }

@@ -88,6 +88,8 @@ export async function inspect(pictures) {
       }
     }
   }
+  const genericHere = [...arrivals.keys()].filter(key => generic[key]);
+  assert.deepEqual(genericHere, [], '남산 중심부의 공용 현관');
   assert.ok(arrivals.size >= 55, '남산 중심부 촬영 지점 감소');
   assert.ok([...arrivals.keys()].filter(k => k.startsWith('bus/')).length >= 43, '남산 중심부 정류장 감소');
   console.log('남산 촬영 대상 연결', arrivals.size, '정류장 번호', [...arrivals.keys()].filter(k => k.startsWith('bus/')).length);
