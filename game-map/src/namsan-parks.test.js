@@ -229,3 +229,41 @@ test('남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경�
     material.dispose();
   }
 });
+
+test('남산 목조건물은 별도 모형을 제외하고 외곽과 원자료 층수를 따른다', async () => {
+  const { namsanHouse, courtyardRoof } = await import('./world-real/namsan-hanok.js');
+  const { GeometryBatch } = await import('./world-real/geometry.js');
+  const { towerSite } = await import('./world-real/street-buildings/namsan-tower.js');
+  const { villagePlan, hanokPlans } = await import('./world-real/hanok.js');
+  const { groundSampler } = await import('./mapped/spatial.js');
+  const { west, north, size } = index.grid;
+  let count = 0, known = 0;
+  for (const id of Object.keys(index.tiles)) {
+    const [i, j] = id.split('_').map(Number);
+    const center = [towerSite[0] - west - (i + .5) * size, north - towerSite[1] - (j + .5) * size];
+    if (Math.max(...center.map(Math.abs)) >= 1000 + size / 2) continue;
+    const tile = tileScene(index, id, read(id));
+    const own = new Set([villagePlan(tile)?.id, ...hanokPlans(tile, groundSampler(tile.elevation)).map(row => row.id)]);
+    for (const item of tile.structures.buildings) {
+      if (own.has(item.id)) continue;
+      const house = namsanHouse(item, center);
+      if (!house) continue;
+      assert.equal(namsanHouse(item, undefined), undefined);
+      count++;
+      if (item.floors) known++;
+      assert.equal(house.floors, item.floors ?? 1);
+      const batch = new GeometryBatch();
+      let area = 0, peak = 0;
+      batch.triangle = (a, b, c) => {
+        peak = Math.max(peak, a[1], b[1], c[1]);
+        if (Math.min(a[1], b[1], c[1]) < house.eaves - .00001) return;
+        area += Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / 2;
+      };
+      courtyardRoof(batch, item, house);
+      const footprint = item.ring.slice(1).reduce((sum, [x, z], k) =>
+        sum + item.ring[k][0] * z - item.ring[k][1] * x, 0) / 2;
+      assert.ok(Math.abs(area - footprint) < .001 && peak > house.eaves, item.id);
+    }
+  }
+  assert.deepEqual([count, known], [530, 525]);
+});

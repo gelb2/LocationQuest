@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { courtyardRoof, courtyardWalls, namsanHouse } from './namsan-hanok.js';
 import { frameOf } from '../mapped/frame.js';
 import { GeometryBatch, PaintedBatch, addBatch } from './geometry.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
@@ -44,7 +45,7 @@ function storey(paint, frame, long, wide, y, height) {
 }
 
 /** Tiled timber buildings and the fortress wall. Their plans are recorded. Heights and parts are display estimates. The photographed ones are built on their own. */
-export function* oldTownSteps(group, { structures, street }, ground, mats, own, inGate) {
+export function* oldTownSteps(group, { structures, street, manifest }, ground, mats, own, inGate) {
   const items = structures.buildings.filter(item => item.roof === 'hanok'), walls = street.fences.filter(row => row.role === 'city_wall');
   const roof = new GeometryBatch(), ridges = new GeometryBatch(), paint = new PaintedBatch(), masonry = new GeometryBatch();
   let built = 0;
@@ -52,6 +53,12 @@ export function* oldTownSteps(group, { structures, street }, ground, mats, own, 
     if (own.has(item.id)) continue;
     if (++built % 4 === 0) yield;
     const frame = frameOf(item.ring), { long, wide } = frame, low = Math.min(...item.ring.map(([px, pz]) => ground(px, pz)));
+    const house = namsanHouse(item, manifest?.namsanTower);
+    if (house) {
+      courtyardWalls(paint, house, low);
+      courtyardRoof(roof, item, house);
+      continue;
+    }
     let floor = item.baseY + .45;
     for (const wall of sides(frame, long + .55, wide + .55)) relief(paint.in(stone), wall, 0, wall.length, low - .5, floor, -.7, 0);
     const two = wide / long > .8 && long * wide > 60, height = two ? 2.9 : 2.7;

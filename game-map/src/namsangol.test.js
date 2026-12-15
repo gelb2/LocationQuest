@@ -45,3 +45,24 @@ test('안마당은 하늘이 열려 있고 세 채의 지붕은 건물 경계 �
   for (const mesh of group.children) mesh.geometry.dispose();
   material.dispose();
 });
+
+test('윤택영 재실의 두 마당에 지붕이 없고 세 날개에는 기와가 있다', async () => {
+  const { namsanHouse, courtyardRoof } = await import('./world-real/namsan-hanok.js');
+  const { GeometryBatch } = await import('./world-real/geometry.js');
+  const item = data.structures.buildings.find(b => b.id === 'osm/way/369965863:0');
+  const roof = new GeometryBatch(), house = namsanHouse(item, item.point);
+  courtyardRoof(roof, item, house);
+  const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), mesh = roof.mesh(material);
+  const ray = new THREE.Raycaster();
+  function covered(x, z) {
+    ray.set(new THREE.Vector3(x, house.eaves + 20, z), new THREE.Vector3(0, -1, 0));
+    return ray.intersectObject(mesh).length > 0;
+  }
+  try {
+    assert.ok(!covered(330, 398) && !covered(330, 417));
+    assert.ok(covered(322, 398) && covered(337, 399) && covered(323, 417));
+  } finally {
+    mesh.geometry.dispose();
+    material.dispose();
+  }
+});
