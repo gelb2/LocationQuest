@@ -37,3 +37,13 @@ export function withParkPlots(scene) {
 
 const parks = new Set(['osm/relation/10804175', 'osm/relation/5498014', 'osm/way/767063622']);
 export const namsanPark = shape => parks.has(shape.sourceId);
+
+// Namsan outdoor botanical garden, OSM ways in the 2026-12-11 Seoul extract.
+// The names of the pine and ginkgo plots describe the planting, not a census.
+export const summitForest = area => area.sourceId === 'osm/way/244397333';
+const plotsById = new Map([
+  [1581658171, 'moss'], [1581662514, 'pine'], [1581664379, 'bamboo'], [1581668392, 'pond'],
+  [1581686177, 'ginkgo'], [1581686178, 'play'], [1581686179, 'hibiscus'],
+  [1581686180, 'yeongji'], [1581686181, 'azalea'], [1581686182, 'plum'],
+].map(([id, kind]) => ['osm/way/' + id, kind]));
+export const gardenPlot = area => plotsById.get(area.sourceId);

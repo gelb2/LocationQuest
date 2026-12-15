@@ -1,4 +1,4 @@
-import { namsanPark } from '../mapped/namsan-parks.js';
+import { namsanPark, summitForest, gardenPlot } from '../mapped/namsan-parks.js';
 import { shoreline } from '../mapped/shoreline.js';
 import { bankBands } from '../mapped/surface-detail.js';
 import { paintContactMask } from './contact-mask.js';
@@ -107,7 +107,8 @@ export function drawPlan(data, width, streets, bounds = data.manifest.bounds) {
       ctx.lineWidth = 1.6;
       ctx.strokeStyle = intensity(.49);
       ctx.stroke();
-      ctx.fillStyle = intensity(levels[shape.role] ?? .8);
+      // Cover values through 240 are reserved for the ordinary ground.
+      ctx.fillStyle = intensity(summitForest(shape) ? 1 : gardenPlot(shape) ? 249 / 255 : levels[shape.role] ?? .8);
       ctx.fill('evenodd');
     }
   });

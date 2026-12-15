@@ -1,3 +1,4 @@
+import { summitForest, gardenPlot } from './namsan-parks.js';
 import { boxIndex, boxOf } from './area-index.js';
 import { containsPoint } from './polygon-coverage.js';
 import { hashId, isTower } from './spatial.js';
@@ -55,7 +56,8 @@ export function woodland(data) {
   // Paths through a wood stay open under the sky, as wide as a crown reaches over them, so the trail shows from above.
   const trail = within(data.mobility.roads.filter(roadIsFootpath), 9, 8);
   const field = within(data.surface.green.filter(shape => shape.role === 'pitch'), 5);
-  const park = data.surface.green.filter(shape => shape.sourceId === 'osm/way/244397333');
+  const park = data.surface.green.filter(summitForest);
+  const groves = data.surface.green.filter(shape => ['pine', 'ginkgo'].includes(gardenPlot(shape)));
   const namsan = park.length && within(park, 0, 0);
   const rampart = boxIndex(data.street.fences.filter(row => row.role === 'city_wall').flatMap(({ path }) => path.slice(1).map(([bx, bz], index) => {
     const [ax, az] = path[index];
@@ -94,7 +96,9 @@ export function woodland(data) {
       const density = 92;
       if (gap < (wood ? 12 : 22) || chance > (gap < 75 && !wood ? density * .3 * thin : density)) continue;
       if (opens(px, pz) === early) {
-        const species = treeSpecies(kindOfWood(px, pz), seed, wood || kind === '0');
+        const grove = groves.length && groves.find(area => containsPoint(area, [px, pz]));
+        const species = grove ? (gardenPlot(grove) === 'pine' ? 0 : 4)
+          : treeSpecies(kindOfWood(px, pz), seed, wood || kind === '0');
         const tree = { x: px, z: pz, seed, species };
         if (inPark && (species === 1 || species === 2)) tree.canopy = pitch;
         trees.push(tree);

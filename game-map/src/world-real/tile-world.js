@@ -22,6 +22,7 @@ import { assembleRoadPaint, roadEdges } from './roads.js';
 import { roadTexts } from './road-text.js';
 import { parkingSteps } from './parked-cars.js';
 import { terrainSteps } from './terrain-mesh.js';
+import { plantBeds } from './namsan-gardens.js';
 import { fieldMesh, namsanFields } from './namsan-fields.js';
 import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
@@ -532,6 +533,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield;
         // The worker's list of woods is planted now; only the rows stay.
         woods = [];
+        if (namsanPlan) plantBeds(group, data, terrainAt, tile.lifetime);
         const planting = makeTrees(group, renderer, rows, kit);
         tile.lifetime.push(planting.dispose);
         tile.leafAt = crownIndex(rows);

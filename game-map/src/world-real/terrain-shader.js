@@ -105,6 +105,13 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         // Fresh green in spring, straw in autumn, dormant brown in winter (season.js).
         grass = season < .5 ? grass * vec3(1.08, 1.10, .92) : season > 2.5 ? mix(grass, vec3(.20, .17, .11), .72) : season > 1.5 ? mix(grass, vec3(.30, .24, .11), .45) : grass;
         // Cut grass catches more light than the forest floor. Keep winter cover.
+        // Preserve the gaps between trees and bring out their shaded understory.
+        float mountain = smoothstep(.946, .971, layer.b);
+        float understory = smoothstep(.978, .997, layer.b);
+        float shade = mountain * (1. - smoothstep(1.7, 2.95, season));
+        float opening = smoothstep(.41, .78, terrainPatch.g * .58 + coverage.r * .42 + reliefFacing * .36);
+        grass *= mix(vec3(1.), mix(vec3(.50, .72, .56), vec3(.26, .44, .35), understory) +
+          opening * vec3(.48, .46, .28), shade);
         float lawn = yard.a * (1. - smoothstep(1.5, 2.8, season));
         grass *= mix(vec3(1.), vec3(1.11, 1.38, .94), lawn);
         vec3 dampSilt = mix(vec3(.044,.040,.029),vec3(.161,.122,.064),coverage.r*.49+fineGrain.r*.51);
@@ -140,7 +147,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         // A footway through a wood is a trail of packed earth.
         walk = mix(walk, vec3(.36, .31, .23) * (.86 + .26 * fineGrain.r), smoothstep(.84, .92, layer.b));
         // At a distance a path narrower than one pixel still covers part of it.
-        way.g = mix(way.g, max(way.g, plan.g), yard.a * (1. - sharp));
+        way.g = mix(way.g, max(way.g, plan.g), max(yard.a, mountain) * (1. - sharp));
         walk = mix(walk, vec3(.65,.58,.46) * (.90 + .18 * fineGrain.r), yard.a * (.83 - .50 * close));
         float kerb = smoothstep(.30,.35,plan.r) * (1. - smoothstep(.47,.5,plan.r)) * smoothstep(.2,.4,plan.g) * sharp;
         albedo = mix(albedo, carriage * vec3(2.7,1.12,.92) * mix(1., .50, yard.b), way.b * (1.-way.r));
@@ -166,7 +173,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         albedo *= 1. + reliefFacing * mix(.22, .78, green);
         // Pale stone in the parks has dark divider courses. Fade the courses
         // before they become narrower than a pixel and keep the snow continuous.
-        float parkWalk = yard.a * way.g * (1. - way.r) * (1. - way.b) * (1. - step(2.5, season));
+        float parkWalk = max(yard.a, .62 * mountain) * way.g * (1. - way.r) * (1. - way.b) * (1. - step(2.5, season));
         vec2 course = abs(fract(meters / 6.) - .5);
         float seam = smoothstep(.445, .49, max(course.x, course.y)) * (1. - smoothstep(.18, 1.65, perPixel));
         float lightLimit = .40 + parkWalk * (.29 - .18 * seam - .08 * (1. - smoothstep(.5, .93, near.g)));

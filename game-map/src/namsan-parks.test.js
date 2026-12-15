@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
 import { paintedTile, tileLayers, tileScene } from './mapped/load-tiles.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
-import { namsanPark, withParkPlots } from './mapped/namsan-parks.js';
+import { gardenPlot, namsanPark, withParkPlots } from './mapped/namsan-parks.js';
 import { treeRows } from './world-real/vegetation.js';
 import { coverAt } from './mapped/land-cover.js';
 import { treeSpecies, woodland } from './mapped/woodland.js';
@@ -88,4 +88,67 @@ test('남산공원 성벽과 숲 사이 6m를 남기고 대각선 양쪽의 나�
     wider++;
   });
   assert.ok(wider > 1000);
+});
+
+test('팔도소나무단지와 은행나무뜰 안의 나무만 구획 이름으로 분류한다', () => {
+  const counts = [0, 0];
+  for (const id of ['-12_1', '-11_1']) {
+    const data = paintedTile(tileScene(index, id, read(id)));
+    const plots = data.surface.green.filter(g => ['pine', 'ginkgo'].includes(gardenPlot(g)));
+    const green = data.surface.green.map(g => plots.includes(g) ? { ...g, sourceId: undefined } : g);
+    const before = woodland({ ...data, surface: { ...data.surface, green } }), after = woodland(data);
+    assert.equal(after.length, before.length);
+    after.forEach((tree, i) => {
+      const plot = plots.find(g => containsPoint(g, [tree.x, tree.z]));
+      if (!plot) return assert.deepEqual(tree, before[i]);
+      const pine = gardenPlot(plot) === 'pine';
+      assert.equal(tree.species, pine ? 0 : 4);
+      assert.equal(tree.x, before[i].x);
+      assert.equal(tree.z, before[i].z);
+      counts[pine ? 0 : 1]++;
+    });
+  }
+  assert.deepEqual(counts, [33, 5]);
+});
+
+test('철쭉과 무궁화는 화단 안에 서고 계절이 바뀌어도 위치를 유지한다', async () => {
+  const { shrubBeds, plantBeds } = await import('./world-real/namsan-gardens.js');
+  const { seasonUniform, setSeason } = await import('./world-real/season.js');
+  const { Group } = await import('three');
+  const id = '-12_1', data = tileScene(index, id, read(id));
+  const beds = shrubBeds(data), plots = data.surface.green.filter(g => ['azalea', 'hibiscus'].includes(gardenPlot(g)));
+  assert.equal(beds.filter(b => b.kind === 'azalea').length, 208);
+  assert.equal(beds.filter(b => b.kind === 'hibiscus').length, 136);
+  const barriers = [...data.mobility.roads, ...data.mobility.bikePaths, ...data.street.roadSurfaces,
+    ...data.street.parkingLots, ...data.structures.buildings, ...data.surface.water];
+  for (const { x, z, kind } of beds) {
+    const plot = plots.find(g => gardenPlot(g) === kind && containsPoint(g, [x, z]));
+    assert.ok(plot);
+    assert.ok(!barriers.some(shape => containsPoint(shape, [x, z])));
+    for (const shape of [plot, ...barriers]) for (const ring of [shape.ring, ...shape.holes]) {
+      for (let i = 1; i < ring.length; i++) {
+        const [a, b] = ring[i - 1], dx = ring[i][0] - a, dz = ring[i][1] - b;
+        const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)));
+        assert.ok((x - a - dx * t) ** 2 + (z - b - dz * t) ** 2 >= 1.3 ** 2);
+      }
+    }
+  }
+  const group = new Group(), lifetime = [], season = seasonUniform.value;
+  plantBeds(group, data, () => 0, lifetime);
+  const [mesh] = group.children;
+  try {
+    assert.equal(mesh.count, beds.length * 3);
+    const position = mesh.instanceMatrix.array.slice();
+    setSeason('spring');
+    const spring = mesh.instanceColor.array.slice();
+    setSeason('summer');
+    assert.notDeepEqual(mesh.instanceColor.array, spring);
+    assert.deepEqual(mesh.instanceMatrix.array, position);
+  } finally {
+    lifetime.forEach(stop => stop());
+    setSeason(season);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+    mesh.dispose();
+  }
 });
