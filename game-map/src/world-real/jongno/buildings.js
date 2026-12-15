@@ -40,7 +40,8 @@ export const buildings = {
   세종문화회관: { osm: ['w223158436', 'w223158439', 'w543729862'], height: 45, storeys: 6, facing: 90, draw: drawSejongCenter },
   KT광화문빌딩: { osm: ['w141957176', 'w525629947'], height: 110, west: 69.3, storeys: 25, facing: 270, draw: drawKt },
   동아일보사: { osm: ['w223166193'], height: 102.98, storeys: 21, facing: 225, draw: drawDonga },
-  서울시청: { osm: ['w198561926', 'r10757525'], height: 58.5, library: 30, storeys: 13, facing: 100, draw: drawCityHall },
+  // The library's own GIS record (19.8 m) and a kiosk in its court have their middle points outside the H-shaped outline.
+  서울시청: { osm: ['w198561926', 'r10757525'], also: ['gis_buildings/11140000160580', 'gis_buildings/11140000052780'], height: 58.5, library: 30, storeys: 13, facing: 180, draw: drawCityHall },
   서울파이낸스센터: { osm: ['w332565592'], height: 124.43, storeys: 30, facing: 270, draw: drawSfc },
   광화문D타워: { osm: ['w506252766'], height: 105, storeys: 24, facing: 250, draw: drawDTower },
   주한미국대사관: { osm: ['w196079106'], height: 27.43, storeys: 8, facing: 270, draw: drawEmbassy },
@@ -80,7 +81,7 @@ export function buildingPlans(local, ground, records, holds) {
       if (!holds(...point)) return [];
       rings = spec.osm.map(id => outlines[id].ring.map(([x, y]) => local(x, y)));
       const ids = new Set(spec.osm.map(id => `osm/${id[0] === 'w' ? 'way' : 'relation'}/${id.slice(1)}`));
-      removed = records.filter(item => item.ring && (ids.has(item.sourceId) || rings.some(ring => inside(ring, ...item.point))));
+      removed = records.filter(item => item.ring && (ids.has(item.sourceId) || spec.also?.includes(item.sourceId) || rings.some(ring => inside(ring, ...item.point))));
     }
     const floor = Math.min(...rings.map(ring => footing(ring, ground))), front = frontOf(faces(rings[0]), spec.facing);
     const shells = (removed.length ? removed : [{ id: `jongno/${name}`, point }]).map(item => ({ ...item, baseY: floor, heightM: spec.height }));

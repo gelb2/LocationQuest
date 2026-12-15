@@ -19,6 +19,7 @@ import { summitPlan, summitSubject, drawSummit } from './namsan-summit.js';
 import { crowd } from './scenery.js';
 import { write } from './print-sheet.js';
 import { marketBoards, marketPlan } from './dongdaemun-landmarks.js';
+import { librarySubject } from './jongno/buildings/city-hall.js';
 import { assembleJongnoBuildings, drawJongnoFixture, jongnoBuildingKind, jongnoFigure, jongnoFixtureKind, jongnoFraming, jongnoKinds, jongnoPlans } from './jongno/landmarks.js';
 
 // Landmarks of Seoul's regions that have a model of their own: where they stand comes from geodata/cities/seoul/landmarks.json
@@ -349,7 +350,15 @@ const framing = {
   '박자혜 산파 터': { small: true, target: [0, 0, .38], shown: [[0, 0, .58], [-.25, 0, .3], [.25, 0, .3]], away: [2.3, 3.1, 4], up: [1.1, 1.5, 1.8] },
   '일획을 긋다': { target: [0, 0, 3], shown: [[1.6, -.65, 7], [2.7, -.25, .2], [-3, 0, .14]], away: [11, 14, 17], up: [1.8, 2.6, 4] },
 };
-export const seoulSubjects = plans => plans.map(plan => {
+export function seoulSubjects(plans) {
+  const subjects = plans.map(seoulSubject);
+  // The city hall model owns both outlines. The library mission faces the clock tower on the second outline.
+  const hall = plans.find(plan => plan.kind === jongnoBuildingKind && plan.name === '서울시청');
+  if (hall) subjects.push(librarySubject(hall));
+  return subjects;
+}
+
+function seoulSubject(plan) {
   const { name, point, kind, thing, axis } = plan;
   if (summitKinds.includes(kind)) return { kind, ...summitSubject(plan) };
   const theatre = namsanBuildings[name]?.camera;
@@ -364,7 +373,23 @@ export const seoulSubjects = plans => plans.map(plan => {
     ...(kind === samseongKind ? framing[thing] : kind === bongeunsaKind ? framing[thing] ?? framing[kind] : hongdaeFraming[thing?.split(':')[0] ?? name] ?? framing[kind === '거리입구' ? thing : kind]),
     ...jongnoFraming({ kind, thing, name }),
   };
-});
+}
 
 /** Floors that landmark models pave, for the lawn grass to keep off. */
-export const pavedFloors = plans => [...plans.filter(plan => plan?.name === dosanFigure).map(dosanPlaza), ...ddpPaved(plans)];
+export function pavedFloors(plans) {
+  const floors = [...plans.filter(plan => plan?.name === dosanFigure).map(dosanPlaza), ...ddpPaved(plans)];
+  for (const plan of plans) {
+    if (plan?.kind !== jongnoFixtureKind) continue;
+    const [x, z] = plan.point;
+    if (plan.thing === '광장' || plan.thing === '분수') {
+      // Fixture polygons are relative to the model. Ground cover is in tile metres.
+      floors.push({ ring: plan.ring.map(([u, v]) => [x + u, z + v]), holes: [] });
+    } else if (plan.thing === '월대') {
+      const [dx, dz] = plan.axis;
+      const ring = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([u, v]) =>
+        [x + dz * u * 14.85 + dx * v * 24.35, z - dx * u * 14.85 + dz * v * 24.35]);
+      floors.push({ ring, holes: [] });
+    }
+  }
+  return floors;
+}

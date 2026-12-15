@@ -13,7 +13,7 @@ import { civicPlans, civicSubjects } from './world-real/civic.js';
 import { buildings } from './world-real/jongno/buildings.js';
 import { jongnoFigure, jongnoFixtureKind, jongnoKinds } from './world-real/jongno/landmarks.js';
 import { Parts, partsMaterial } from './world-real/parts.js';
-import { assembleSeoulBuildings, civicLandmarks, seoulPlans, seoulSubjects, standsIn } from './world-real/seoul-landmarks.js';
+import { assembleSeoulBuildings, civicLandmarks, pavedFloors, seoulPlans, seoulSubjects, standsIn } from './world-real/seoul-landmarks.js';
 
 const root = new URL('../public/cities/seoul/tiles/', import.meta.url);
 const index = checkIndex(JSON.parse(readFileSync(new URL('index.json', root))));
@@ -87,4 +87,32 @@ test('광화문 월대의 중앙 계단은 양옆 서수상 사이로 열린다'
     sides.add(Math.sign(x));
   }
   assert.deepEqual(sides, new Set([-1, 1]));
+});
+
+test('포장 광장 두 곳과 분수, 월대에서 잔디를 제외한다', () => {
+  const surfaces = plans.map(({ plan }) => plan).filter(plan => ['광장', '분수', '월대'].includes(plan.thing));
+  assert.equal(surfaces.length, 4);
+  for (const plan of surfaces) {
+    const [{ ring }] = pavedFloors([plan]);
+    const [x, z] = plan.point;
+    assert.deepEqual(ring[0], ring.at(-1));
+    if (plan.ring) assert.deepEqual(ring, plan.ring.map(([u, v]) => [x + u, z + v]));
+    else {
+      assert.ok(Math.abs(Math.hypot(ring[0][0] - x, ring[0][1] - z) - Math.hypot(14.85, 24.35)) < 1e-6);
+    }
+  }
+});
+
+test('서울도서관 미션은 시청 모형의 옛 청사 시계탑 앞에서 찍는다', () => {
+  const data = readTile('-13_-1'), ground = groundSampler(data.elevation);
+  const models = seoulPlans(data, ground), records = shotsIn(data.manifest);
+  const fronts = civicPlans(data, ground, true, models);
+  const title = '서울도서관';
+  assert.ok(!fronts.some(plan => plan.name === title));
+  const { point, kind } = records.find(row => row.name === title);
+  const [subject] = arrivalSubjects(seoulSubjects(models), point, records, { title, kind });
+  assert.equal(subject.name, title);
+  assert.ok(subject.toRoad[1] > .95);
+  assert.ok(subject.shown.some(([, , y]) => y === 30));
+  assert.ok(Math.hypot(subject.point[0] - point[0], subject.point[1] - point[1]) < 20);
 });
