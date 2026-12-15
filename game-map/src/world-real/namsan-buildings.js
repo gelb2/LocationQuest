@@ -732,12 +732,27 @@ function sosulgeum(p, [ring], low) {
     const angle = i * Math.PI / 4;
     p.box([.045, .27, .026], [-1.52 + .3 * Math.cos(angle), 3.07 + .3 * Math.sin(angle), 3.87], '#fffcee', { turn: [0, 0, angle], glow: .32 });
   }
-  for (const x of [1.03, 1.32, 1.61, 1.9, 2.19]) for (const y of [2.52, 2.79, 3.06]) {
-    for (const dir of [-1, 1]) p.box([.031, .312, .065], [x + dir * .073, y, 1.24], '#958d83', { turn: [0, 0, dir * .5] });
+  // Gallery location film, 13 s: eight horizontal ribs, opposing triangles and a single display.
+  const screen = '#c5bfb1', pitch = .195, step = pitch * Math.sqrt(3) / 2;
+  p.box([1.61, 1.38, .055], [1.36, 2.94, 1.17], '#414750');
+  for (let row = 0; row < 8; row++) {
+    const y = 2.35 + step * row;
+    p.box([1.6, .035, .059], [1.36, y, 1.27], screen);
+    if (row === 7) break;
+    for (let i = 0; i < 16; i++) {
+      const x = .58 + pitch * i/2, rises = (row+i)%2 === 0;
+      p.bar([x, rises ? y : y+step, 1.24], [x+pitch/2, rises ? y+step : y, 1.24], .017, screen, {sides:4});
+    }
   }
-  for (const x of [.51, 2.51]) {
-    block(p, x, 2.52, 1.02, .8, 1.27, 2.09, '#fcfaf4');
-    p.add(new THREE.SphereGeometry(.24, 12, 8), [x, 2.31, 2.52], x > 1 ? '#566668' : '#b77a55');
+  block(p, 1.36, 2.36, 1.96, 1.1, 1.31, 1.94, '#f5f1ea');
+  p.box([1.76, .07, .95], [1.36, 1.305, 2.36], dark);
+  p.add(new THREE.CylinderGeometry(.39,.39,.018,8), [1.36,1.95,2.36], '#42414a', stone);
+  p.add(new THREE.LatheGeometry([[.09,0],[.15,.04],[.17,.15],[.135,.24],[.046,.32],[.04,.45]]
+    .map(([r,h]) => new THREE.Vector2(r,h)), 14), [1.36,1.96,2.36], '#c2d0c8');
+  for (const [dx,h] of [[-.26,.88],[.07,1.16],[.29,.72]]) {
+    const end = [1.36+dx,2.41+h,2.36];
+    p.bar([1.36,2.4,2.36],end,.012,'#738950',{sides:5});
+    p.add(new THREE.IcosahedronGeometry(.056),end,'#fbefd1');
   }
   for (const y of [1.35, 3.96]) p.box([7.41, .095, .15], [0, y, 3.81], frame, metal);
   p.box([7.87, .21, .64], [0, 4.13, 3.87], '#505655', metal);

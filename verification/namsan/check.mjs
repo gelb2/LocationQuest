@@ -24,7 +24,7 @@ for (const layer of Object.values(manifest.layers)) {
   assert.equal(data.length, layer.bytes);
 }
 for (const id of baseline.places) assert.ok(pictures.has(id), '남산 장소 삭제 ' + id);
-const { observed, generic, tiles, buildings, stops } = await inspect(pictures);
+const { observed, footprints, generic, tiles, buildings, stops } = await inspect(pictures);
 const missing = Object.keys(generic);
 const newlyGeneric = missing.filter(k => !baseline.generic.includes(k));
 assert.deepEqual(newlyGeneric, [], '새 공용 현관 ' + newlyGeneric.join(', '));
@@ -45,8 +45,8 @@ assert.ok(['feature', 'release'].includes(process.argv[2]));
   const bus = spawnSync('python3', ['-B', 'verification/namsan/stops.py', process.argv[3] ?? 'game-map/.terrain-cache'],
     { input: JSON.stringify(stops), stdio: ['pipe', 'inherit', 'inherit'] });
   if (bus.status !== 0) errors.push('정류장 원자료 불일치');
-  const gis = spawnSync('python3', ['-B', 'verification/namsan/buildings.py', process.argv[3] ?? 'game-map/.terrain-cache', process.argv[2] === 'release' ? 'all' : process.argv[4] ?? ''],
-    { input: JSON.stringify({ buildings, observed }), stdio: ['pipe', 'inherit', 'inherit'] });
+  const gis = spawnSync('python3', ['-B', 'verification/namsan/buildings.py', process.argv[3] ?? 'game-map/.terrain-cache', process.argv[2] === 'release' ? 'all' : process.argv[4] ?? '', ...(process.argv[4] ? ['--report'] : [])],
+    { input: JSON.stringify({ buildings, observed, footprints }), stdio: ['pipe', 'inherit', 'inherit'] });
   if (gis.status !== 0) errors.push('브이월드·대장 불일치');
   if (errors.length && process.argv[2] === 'feature') throw Error(errors.join('\n'));
   if (!errors.length) console.log('원자료 해시', Object.keys(pins).length, '건 확인');

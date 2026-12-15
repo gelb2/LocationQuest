@@ -33,7 +33,7 @@ export async function inspect(pictures) {
     return [east - west, north - northing];
   } };
   const arrivals = new Map(), stops = [];
-  const observed = {}, ids = new Set(), generic = {}, buildings = [];
+  const observed = {}, footprints = {}, ids = new Set(), generic = {}, buildings = [];
   for (const [id, p] of pictures) {
     const [x, y] = epsg5186(p.longitude, p.latitude);
     const tile = Math.floor((x - west) / size) + '_' + Math.floor((north - y) / size);
@@ -62,8 +62,13 @@ export async function inspect(pictures) {
     prepareNamsanBuildings(data);
     for (const b of data.structures.buildings) {
       const px = x + b.point[0], py = y - b.point[1];
-      if (b.source === 'gis_buildings' && near(px, py))
-        buildings.push([b.sourceId.split('/')[1], px, py, b.floors, b.heightM, b.heightQuality, storeys(b).count]);
+      if (b.source === 'gis_buildings' && near(px, py)) {
+        const key = b.sourceId.split('/')[1];
+        assert.ok(!Object.hasOwn(footprints, key), '중복 GIS 도형 ' + key);
+        footprints[key] = { tile: id, name: b.name, use: b.use,
+          ring: b.ring.map(([u,v]) => [+(x+u).toFixed(2), +(y-v).toFixed(2)]) };
+        buildings.push([key, px, py, b.floors, b.heightM, b.heightQuality, storeys(b).count]);
+      }
     }
     const { terrainAt: ground, roadAt } = tileGrounds(data), models = seoulPlans(data, ground);
     Object.assign(observed, measure(models, ground, x, y, id));
@@ -110,5 +115,5 @@ export async function inspect(pictures) {
   checkCoverage(arrivals);
   assert.ok([...arrivals.keys()].filter(k => k.startsWith('bus/')).length >= 43, '남산 중심부 정류장 감소');
   console.log('남산 촬영 대상 연결', arrivals.size, '정류장 번호', [...arrivals.keys()].filter(k => k.startsWith('bus/')).length);
-  return { observed, tiles: [...ids].sort(), buildings, generic, stops };
+  return { observed, footprints, tiles: [...ids].sort(), buildings, generic, stops };
 }

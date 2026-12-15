@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import sharp from 'sharp';
 
@@ -8,7 +9,7 @@ function runs(values) {
 // Probe the same structural feature on the actual assembled mesh, in facade coordinates.
 export function facade(plan, spec, parts) {
   const id = plan.shells[0].sourceId.split('/')[1];
-  if (!['11140000156470', '11140000070710', '11140000212740'].includes(id)) return null;
+  if (!['11140000156470', '11140000070710', '11140000212740', '11170000089890'].includes(id)) return null;
   const {point: [cx, cz], baseY} = plan.shells[0], [u,v] = spec.axis;
   const mesh = new Mesh(parts.build(), new MeshBasicMaterial({ side: DoubleSide }));
   function depth(x, y, z, a, b) {
@@ -19,6 +20,10 @@ export function facade(plan, spec, parts) {
     return 24 - hit.distance;
   }
   try {
+    if (id === '11170000089890') {
+      const ribs = Array.from({length: 280}, (_, i) => depth(.8, 2.25+i*.005, 24, 0, 1) > 1.28);
+      return {feature:'전시실 격자 가로대', count:runs(ribs)};
+    }
     if (id === '11140000212740') {
       const bars = Array.from({length: 1000}, (_, i) => depth(-12.9 + i*.01, 7.08, 24, 0, 1) > 12.73);
       return {feature:'상부 띠창 내부 구분대', count:runs(bars)};
@@ -39,7 +44,22 @@ export function facade(plan, spec, parts) {
   }
 }
 
-export async function photoFeature(id, file) {
+export async function photoFeature(id, file, film) {
+  if (id === '11170000089890') {
+    // Official gallery location film, 13 s. The left half excludes the flower stems.
+    const pixels = execFileSync('ffmpeg', ['-loglevel','error','-ss','13','-i',film,
+      '-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']);
+    if (pixels.length !== 1024*576) throw Error('갤러리 영상 해상도 변경');
+    const profile = Array.from({length:278}, (_,i) => {
+      let sum=0;
+      for (let x=364;x<501;x++) sum += pixels[(i+31)*1024+x];
+      return sum/137;
+    });
+    const peaks = profile.filter((v,i) => i >= 10 && i+10 < profile.length && v > profile[i-1] &&
+      v - Math.max(Math.min(...profile.slice(i-10,i)), Math.min(...profile.slice(i+1,i+11))) > 20 &&
+      v === Math.max(...profile.slice(Math.max(0,i-10),i+11)));
+    return {feature:'전시실 격자 가로대', count:peaks.length};
+  }
   if (id === '11140000212740') {
     // Seoul Sports FID00000786. Trace the sloping slit, omitting its two outer jambs.
     const pixels = await sharp(file).resize(820).greyscale().raw().toBuffer();

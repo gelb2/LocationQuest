@@ -16,7 +16,7 @@
     ],
     "files": {
       "game-map/src/world-real/seoul-landmarks.js": "abaf7ae95248563c06788e0029d5b152c3564c57c41cb1b643de8bc10b4a4486",
-      "game-map/src/world-real/namsan-buildings.js": "129de4d030881f75d9cff892329d427573f31bf40304042c831e3d891e2636d9"
+      "game-map/src/world-real/namsan-buildings.js": "30798b226074ea6a0c6beb5d9cf25100910215bffc2e2c67feb461b21bc5f843"
     }
   },
   "11140000156470": {
@@ -37,7 +37,7 @@
       "브이월드 4층을 채택했다. 대장은 5층이다. 두 자료 모두 높이는 16m다."
     ],
     "files": {
-      "game-map/src/world-real/namsan-buildings.js": "129de4d030881f75d9cff892329d427573f31bf40304042c831e3d891e2636d9"
+      "game-map/src/world-real/namsan-buildings.js": "30798b226074ea6a0c6beb5d9cf25100910215bffc2e2c67feb461b21bc5f843"
     }
   },
   "11140000212740": {
@@ -57,10 +57,33 @@
       "시 사진에서 동명 미확인. 대장 면적과 연속수치지도는 5층을 가리키지만 브이월드 나동 1층 7.7m를 적용했다. 후면과 옥상은 추정했다."
     ],
     "files": {
-      "game-map/src/world-real/namsan-buildings.js": "129de4d030881f75d9cff892329d427573f31bf40304042c831e3d891e2636d9",
+      "game-map/src/world-real/namsan-buildings.js": "30798b226074ea6a0c6beb5d9cf25100910215bffc2e2c67feb461b21bc5f843",
       "game-map/src/world-real/seoul-landmarks.js": "abaf7ae95248563c06788e0029d5b152c3564c57c41cb1b643de8bc10b4a4486",
       "game-map/src/world-real/namsan-heights.js": "bcab456601291451be2a4cabb0bbd350b34afc6fbb6bb51dd16294ce8ce8cbc3",
       "game-map/src/namsan-exhibits.test.js": "b2cbb09e2fad7a75800d7d25d1f47731adfe855f468c5e10947c0f141d9b1406"
+    }
+  },
+  "11170000089890": {
+    "name": "소슬금 갤러리",
+    "pnu": "1117010200100010578",
+    "floors": 2,
+    "height": 7.3,
+    "mesh": "8e50f05970eb5f0bf2bfab40d07d4791dbd980f10463991989a79f16b6f041bc",
+    "provider": "sosulguem.com",
+    "photo": "OA-15487-1061.jpg",
+    "photoSha256": "391ad0960d10c81ea00e74829bae0def1a00f4a574dead367c669c9a521e0d98",
+    "film": "sosul-location.mp4",
+    "filmSha256": "f22b863439b23f2efb374f5e09db2fb69d024d9218df64246f07031453a4d34a",
+    "comparison": "evidence/namsan-sosul-1215.webp",
+    "comparisonSha256": "7074af84da193066561ef7ca00276dd77017561867254c029c73234a8fe9f181",
+    "observations": [
+      "갤러리 위치 영상 13초의 삼각 격자 가로대 8개와 흰 전시대 위 꽃병",
+      "서울시 문화공간 1061 사진의 유리창과 흰 글자",
+      "2층 창과 후면, 반사 및 전시물 치수는 추정이다."
+    ],
+    "files": {
+      "public/places/seoul-OA-15487-1061.webp": "a4081686a4993c69d05cacf8a9fa17937d8ae9eda7673b0ec31750771cf365c4",
+      "game-map/src/world-real/namsan-buildings.js": "30798b226074ea6a0c6beb5d9cf25100910215bffc2e2c67feb461b21bc5f843"
     }
   }
 }

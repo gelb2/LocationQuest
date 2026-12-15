@@ -144,7 +144,10 @@ def inspect(cache, payload):
     print('GIS', len(buildings), '건축물대장 대조 필지', sum(bool(listed[k]) for k in used))
     for issue, keys in errors.items():
         print(issue, len(keys), ', '.join(keys[:5]))
-    verify(payload['observed'], shapes, listed, {row[0] for row in buildings}, sys.argv[2], cache)
+    samples = payload['footprints']
+    for key, _, _, floors, height, quality, facade_count in buildings:
+        samples[key].update(floors=floors, height=height, quality=quality, facadeFloors=facade_count)
+    verify(payload['observed'], shapes, listed, samples, sys.argv[2], cache, surveyed)
     return bool(errors) or not buildings
 
 
