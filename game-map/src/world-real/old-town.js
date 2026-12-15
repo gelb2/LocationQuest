@@ -44,11 +44,13 @@ function storey(paint, frame, long, wide, y, height) {
 }
 
 /** Tiled timber buildings and the fortress wall. Their plans are recorded. Heights and parts are display estimates. The photographed ones are built on their own. */
-export function assembleOldTown(group, { structures, street }, ground, mats, own, inGate) {
+export function* oldTownSteps(group, { structures, street }, ground, mats, own, inGate) {
   const items = structures.buildings.filter(item => item.roof === 'hanok'), walls = street.fences.filter(row => row.role === 'city_wall');
   const roof = new GeometryBatch(), ridges = new GeometryBatch(), paint = new PaintedBatch(), masonry = new GeometryBatch();
+  let built = 0;
   for (const item of items) {
     if (own.has(item.id)) continue;
+    if (++built % 4 === 0) yield;
     const frame = frameOf(item.ring), { long, wide } = frame, low = Math.min(...item.ring.map(([px, pz]) => ground(px, pz)));
     let floor = item.baseY + .45;
     for (const wall of sides(frame, long + .55, wide + .55)) relief(paint.in(stone), wall, 0, wall.length, low - .5, floor, -.7, 0);
@@ -75,6 +77,7 @@ export function assembleOldTown(group, { structures, street }, ground, mats, own
   }
   const tile = mats.hallRoof, painted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide });
   for (const [batch, material, name] of [[roof, tile, 'Tiled roofs'], [ridges, tile, 'Tiled roofs'], [paint, painted, 'Timber halls'], [masonry, mats.fortress, 'Fortress wall']]) {
+    yield;
     const mesh = addBatch(group, batch, material, { cast: true });
     if (mesh) mesh.name = name;
   }

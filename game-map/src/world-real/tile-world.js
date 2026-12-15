@@ -4,7 +4,7 @@ import { regionLight } from '../lighting.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
-import { stopSites, inStop } from '../mapped/stop-sites.js';
+import { stopSiteSteps, inStop } from '../mapped/stop-sites.js';
 import { tileFrame } from '../mapped/tile-index.js';
 import { shotsIn } from '../mapped/shots.js';
 import { loadTile, tileLayers, tileScene } from '../mapped/load-tiles.js';
@@ -35,7 +35,7 @@ import { makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
 import { insideGroup, loadFarGround } from './far-ground.js';
 import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
-import { assembleCivicFronts, civicPlans, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
+import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
 import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from './grounds.js';
@@ -56,7 +56,7 @@ import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
 import { crownIndex, makeTrees, treeKit, treeRows } from './vegetation.js';
-import { dropRelief, lampsAt, reliefLamps, reliefSteps, reliefSun, shadeRows, useRelief } from './relief.js';
+import { dropRelief, lampsAt, reliefLamps, reliefFromArrays, reliefOf, reliefSun, shadeRows, useRelief } from './relief.js';
 import { markMoving } from './static-cache.js';
 import { mappedWaterSteps, sharedMirror } from './water.js';
 import { waterCells } from './water-cells.js';
@@ -354,9 +354,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const levels = wideLevels(data);
     slot.waterY.value = Math.min(data.elevation.waterY, ...data.surface.water.filter(isWide).flatMap(item => [item.point, ...item.ring].map(([x, z]) => levels(item)(x, z) - .6)));
     slot.shift.value.set(...data.manifest.anchor);
-    const relief = yield* reliefSteps(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps });
-    useRelief(slot.near, relief);
-    tile.lifetime.push(() => dropRelief(slot.near, relief));
+    let relief;
     const hospital = hospitalPlan(data.structures.buildings);
     const gaTower = gaTowerPlan(data.structures.buildings), namsanTower = namsanTowerPlan(data, index.grid);
     if (namsanTower) tile.subjects.push(namsanTowerSubject(namsanTower, terrainAt));
@@ -385,29 +383,39 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       for (const id of seoul.standsIn(landmarksHere, data.structures.buildings)) replaced.add(id);
     }
     if (oldTown) halls = oldTown.hanokPlans(data, terrainAt);
-    const village = oldTown?.villagePlan(data);
-    if (village) tile.subjects.push(village.subject);
-    const pavilion = landmarksHere.find(plan => plan.kind === '팔각정');
-    const fronts = civicPlans(data, roadAt, seoulCity, landmarksHere, halls, village), faced = facedBy(fronts);
-    yield;
-    const stops = stopSites(data, seoulCity), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data);
-    yield;
-    const grounds = groundsPlans(data, terrainAt, seoulCity, fronts), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
-    yield;
     for (const { id } of halls) if (id) replaced.add(id);
-    const taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || (gonjiam ? gonjiam.aroundRock(rocks)({ x: point[0], z: point[1] }) : false);
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
     let shapes;
+    const applyRelief = arrays => {
+      if (tile.state === 'gone') return;
+      relief = arrays ? reliefFromArrays(data.elevation, arrays)
+        : reliefOf(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps });
+      useRelief(slot.near, relief);
+      tile.lifetime.push(() => dropRelief(slot.near, relief));
+    };
     const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced)
       .then(found => {
         woods = found.woods;
         shapes = found.shapes;
+        applyRelief(shapes?.relief);
+        if (shapes) shapes.relief = undefined;
         // A tile that went while its plan was drawn leaves no pictures on the page.
         if (tile.state === 'gone') return planPictures(slot.textures).forEach(letGo);
         // The plan's three pictures go up before the ground that reads them joins the picture.
         for (const texture of planPictures(slot.textures)) arriving.push({ tile, texture, bytes: textureBytes(texture) });
-      }, error => { console.error(error); woods = []; });
+      }, error => { console.error(error); woods = []; applyRelief(); });
     tile.bytes = undefined;
+    const village = oldTown?.villagePlan(data);
+    if (village) tile.subjects.push(village.subject);
+    const pavilion = landmarksHere.find(plan => plan.kind === '팔각정');
+    yield;
+    const fronts = yield* civicPlanSteps(data, roadAt, seoulCity, landmarksHere, halls, village), faced = facedBy(fronts);
+    yield;
+    const stops = yield* stopSiteSteps(data, seoulCity), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data);
+    yield;
+    const grounds = groundsPlans(data, terrainAt, seoulCity, fronts), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
+    yield;
+    const taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || (gonjiam ? gonjiam.aroundRock(rocks)({ x: point[0], z: point[1] }) : false);
     const shops = [];
     tile.light.push(() => shops.forEach(light => light(lampsOn)));
     const civicLandmarks = seoul?.civicLandmarks(landmarksHere) ?? [];
@@ -452,7 +460,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
             tile.light.push(() => { material.userData.dusk.value = lampsOn ? 1 : profile.lit < .5 ? .55 : 0; });
             yield;
           }
-          oldTown.assembleOldTown(group, data, terrainAt, mats, own, oldTown.inGate(halls));
+          yield* oldTown.oldTownSteps(group, data, terrainAt, mats, own, oldTown.inGate(halls));
         }
         if (gonjiam) rocks = gonjiam.rockPlans(data, terrainAt);
         yield;

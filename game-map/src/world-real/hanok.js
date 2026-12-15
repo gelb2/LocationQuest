@@ -5,7 +5,8 @@ import { shotsIn } from '../mapped/shots.js';
 import { within } from '../mapped/stop-sites.js';
 import { frameOf } from '../mapped/frame.js';
 import { scenePoint } from '../mapped/live-places.js';
-import { assembleOldTown as drawOldTown } from './old-town.js';
+import { drain } from './steps.js';
+import { oldTownSteps as drawOldTown } from './old-town.js';
 import { bongeunsaKind, bongeunsaPlan, bongeunsaShells } from './bongeunsa.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
@@ -635,14 +636,18 @@ export const hanokSubjects = plans => plans.flatMap(({ name, kind, point, toRoad
   ...(kind === '누문' && { ideal: 6, wide: 22, away: [25, 28, 31] }),
 })));
 
-export function assembleOldTown(group, data, ground, mats, own, inGate) {
+export function assembleOldTown(...args) {
+  drain(oldTownSteps(...args));
+}
+
+export function* oldTownSteps(group, data, ground, mats, own, inGate) {
   const project = (lon, lat) => scenePoint(data.manifest, lon, lat);
   const buildings = data.structures.buildings.filter(({ roof }) => roof === 'hanok');
   for (const shot of shotsIn(data.manifest).filter(({ kind }) => kind === bongeunsaKind)) {
     const plan = bongeunsaPlan(shot, project, ground);
     if (plan) for (const { id } of bongeunsaShells(plan, buildings)) own.add(id);
   }
-  drawOldTown(group, data, ground, mats, own, inGate);
+  yield* drawOldTown(group, data, ground, mats, own, inGate);
 }
 
 export function drawVillage(group, plan, detail) {

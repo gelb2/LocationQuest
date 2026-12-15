@@ -1,3 +1,4 @@
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { areaIndex } from '../mapped/area-index.js';
 import { shotsIn } from '../mapped/shots.js';
@@ -47,7 +48,11 @@ const metal = { rough: .3, metal: .7 }, painted = { rough: .45, metal: .3 }, sto
 const share = { dawn: .7, day: 1, dusk: .6, night: .3 };
 
 /** The wall of each public building that holds its main door: on the building that holds the place, near the spot and with room before it. A bus terminal opens onto its yard. */
-export function civicPlans(data, ground, dense = false, models = [], halls = [], village) {
+export function civicPlans(...args) {
+  return drain(civicPlanSteps(...args));
+}
+
+export function* civicPlanSteps(data, ground, dense = false, models = [], halls = [], village) {
   // A wall crossing a tile boundary belongs to the tile that owns its building centre.
   const buildings = dense ? [...data.structures.buildings, ...(data.edge?.buildings ?? [])] : data.structures.buildings;
   const built = areaIndex(buildings), street = areaIndex(data.street.roadSurfaces);
@@ -62,7 +67,7 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [],
   // Reserve the walls of dedicated models before placing neighbouring venues.
   const shots = shotsIn(data.manifest);
   if (dense) shots.sort((a, b) => Number(b.kind === '서울공공건물') - Number(a.kind === '서울공공건물'));
-  return shots.flatMap(({ point: origin, kind, name }) => {
+  const choose = ({ point: origin, kind, name }) => {
     const [x, z] = origin;
     // These missions frame dedicated models. A generic front would put the plaza name on a neighbouring office.
     if (village?.subject.name === name) return [];
@@ -140,7 +145,17 @@ export function civicPlans(data, ground, dense = false, models = [], halls = [],
     // A building framed in steel is clad in sheet metal.
     if (/철골/.test(item.structure ?? '') && look.wall) look.wall = 'ribs';
     return [{ kind, name, look, point, ...(dense && { origin }), ...(model && { custom: true }), toRoad: [ox - px, oz - pz], width, height, floor, floors: item.floors ?? Math.max(1, Math.round(height / 3.4)), year: item.year, depth: yard ? 30 : 13 }];
-  });
+  };
+  // Earlier choices reserve their walls. Pause between places without reordering them.
+  const fronts = [];
+  for (const shot of shots) {
+    const found = choose(shot);
+    if (found.length) {
+      fronts.push(...found);
+      yield;
+    }
+  }
+  return fronts;
 }
 
 /** Whether a wall carries one of these fronts. */

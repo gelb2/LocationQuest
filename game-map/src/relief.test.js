@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mapSun, reliefOf } from './world-real/relief.js';
+import { mapSun, reliefOf, reliefArrays, reliefFromArrays } from './world-real/relief.js';
 
 // A valley running north to south between two ridges, on a 12 m grid of 21 × 21 nodes.
 function valley() {
@@ -29,4 +29,19 @@ test('a crown on the slope turned to the map sun is lit more than one on the slo
   assert.ok(mapSun.x < 0);
   const facing = relief.light(60, 0), away = relief.light(-60, 0);
   assert.ok(facing > away, `${facing} > ${away}`);
+});
+
+test('the worker transfers the relief raster and crown lighting without copying or changing samples', () => {
+  const grid = valley(), extras = { lamps: [{ point: [3, 2] }] };
+  const expected = reliefOf(grid, extras);
+  const steps = reliefArrays(grid, extras);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  const arrays = step.value;
+  const sent = structuredClone(arrays, { transfer: Object.values(arrays).map(array => array.buffer) });
+  assert.ok(Object.values(arrays).every(array => !array.byteLength));
+  const received = reliefFromArrays(grid, sent);
+  assert.deepEqual(received.texture.image, expected.texture.image);
+  assert.deepEqual(received.area, expected.area);
+  for (const x of [-125, -60, 0, 60, 121]) assert.equal(received.light(x, 9), expected.light(x, 9));
 });
