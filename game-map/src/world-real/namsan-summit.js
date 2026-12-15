@@ -550,7 +550,7 @@ function station(p, plan, ground) {
     }
   }
 
-  const line = s => 10.8 + (low-10.8)*(s-6)/(length-6);
+  const line = s => cableHeight(plan, s);
   const support = length*.32, base = ground(x+dx*support, z+dz*support)-floor-1;
   const level = line(support);
   const leg = (i, j, t) => [i*(2.4-1.5*t), base+(level-base)*t, support+j*(2.4-1.5*t)];
@@ -566,9 +566,20 @@ function station(p, plan, ground) {
   box(p, [7, .42, 1.9], [0, level-.21, support], iron, metal);
   for (const side of [-1, 1]) {
     const u = side*2.35;
-    pin(p, [u, 10.8, 6], [u, low, length], .05, roof, metal);
+    if (plan.landing !== undefined) {
+      pin(p, [u, 10.8, 6], [u, level, support], .05, roof, metal);
+      pin(p, [u, level, support], [u, plan.landing, length], .05, roof, metal);
+    } else pin(p, [u, 10.8, 6], [u, low, length], .05, roof, metal);
     cabin(p,u,side < 0 ? 23 : length-23,line);
   }
+}
+
+// Keep the upper span and its pylon. The lower station stands on a different height tile.
+export function cableHeight({ low, landing, length }, s) {
+  const support = length * .32;
+  const upper = distance => 10.8 + (low - 10.8) * (distance - 6) / (length - 6);
+  if (landing === undefined || s <= support) return upper(s);
+  return upper(support) + (landing - upper(support)) * (s - support) / (length - support);
 }
 
 export function summitPlan(plan, data, ground, cable) {
@@ -598,6 +609,7 @@ export function summitPlan(plan, data, ground, cable) {
       const t = i/40, terrain = ground(x+(ax-x)*t, z+(az-z)*t)-floor;
       low = Math.max(low, 10.8+(terrain+8-10.8)/t);
     }
+    if (data.manifest.namsanTower) plan.landing = 80.87 + 17.6 - floor;
     Object.assign(plan, { pin: plan.point, point: [x, z], axis: [dx, dz], floor, length, low, ring,
       removed: [item, find('osm/way/304260844')].filter(Boolean).map(b => b.id) });
   }

@@ -23,6 +23,9 @@ function theatre(source, facing, build, [text, at, size, background, ink, vertic
 }
 
 export const namsanBuildings = {
+  '남산케이블카 하부 승차동': theatre('gis_buildings/11140000070710', 148.50835, lowerStation,
+    ['남산케이블카', [-5.04, 10.14, 8.86], [1.42, 8.6], '#c8baa1', '#203967', true],
+    [0, 8.4, 10.5], 10, [34, 38, 44], [4, 7, 10]),
   국립극장: theatre('gis_buildings/11140000181590', 136, haeoreum,
     ['해오름극장', [-1, 28.82, 65.8], [15, 2.9], '#766c5d', '#fffce6'], [-1, 63, 15], 32, [72, 83, 96], [3, 6, 10]),
   '국립극단 명동예술극장': theatre('gis_buildings/11140000144780', 169, myeongdong,
@@ -482,4 +485,55 @@ function drama(p, [ring], low) {
     p.box([.08, .08, .04], [x, 1+y*1.7, 11.08], ash, stone);
   }
   steps(p, 0, 16.8, 12, .3, 13, .15, .4);
+}
+
+// c04, viewed from the road. The two open bays face uphill along OSM way 61855801.
+function lowerStation(p, [ring], low) {
+  const wall = '#c8baa1', green = '#237354', dark = '#303939';
+  mass(p, ring, low, 12.6, wall, stone);
+  mass(p, ring, 12.6, 12.86, concrete);
+  block(p, 1.55, -5.6, 9.84, 14.7, 12.86, 20.83, dark);
+  block(p, -5.04, 2.95, 2.94, 11.55, 1.3, 15.5, wall);
+  for (let y = 2; y < 15.5; y += .72) p.box([2.93, .026, .03], [-5.04, y, 8.74], '#847961');
+  for (const y of [5.4, 8.8, 12.2, 15.25]) p.box([3, .16, .12], [-5.04, y, 8.77], concrete);
+  glazing(p, 1.48, 8.79, 9.64, 1.3, 5, 6, 1, dark);
+  glazing(p, 1.48, 8.77, 9.64, 5.3, 12.28, 5, 2, dark);
+  glazing(p, -8.92, 8.24, 4.57, 1.1, 12.31, 3, 3, dark);
+  for (const x of [-3.44, 6.42]) p.box([.32, 11.43, .48], [x, 6.98, 8.75], wall);
+  p.box([13.32, .51, 2.55], [.06, 5.1, 9.6], wall);
+  p.box([13.4, .08, 2.63], [.06, 4.83, 9.6], dark);
+  p.box([10.54, .38, 1.7], [1.5, 12.65, 8.59], wall);
+  p.box([6.4, .35, 10.1], [-9.42, 12.99, 3.15], green);
+  // The mullions continue down to the pair of glazed street doors.
+  for (const x of [-1.74, 4.7]) {
+    p.box([.21, 3.36, .68], [x, 3.15, 10.13], dark, metal);
+    p.box([.32, .3, .8], [x, 1.7, 10.13], silver, metal);
+  }
+  for (const x of [1.3, 1.66]) {
+    p.box([.07, .82, .12], [x, 2.71, 9.04], silver, metal);
+    for (const y of [2.38, 3.04]) p.box([.07, .07, .26], [x, y, 8.96], silver, metal);
+  }
+  for (const y of [1.83, 3.94]) p.box([9.64, .07, .12], [1.48, y, 8.93], silver, metal);
+  for (const x of [-2.78, 5.53]) {
+    p.box([.17, .17, .72], [x, 5.26, 11.1], dark, metal);
+    p.box([.31, .18, .26], [x, 5.17, 11.4], '#eee6d2', { glow: .7 });
+  }
+  // Short rows of windows follow the side walls of the registered footprint.
+  for (const i of [8, 11, 12, 13, 15, 17]) {
+    const [x, z] = ring[i], [a, b] = ring[i + 1], span = Math.hypot(a - x, b - z);
+    const windows = new Parts();
+    glazing(windows, 0, .13, span - .9, 3.4, 11.86, Math.round(span / 2), 3, dark);
+    join(p, windows, Math.atan2(b - z, x - a), (x + a) / 2, 0, (z + b) / 2);
+  }
+  for (const x of [-3.33, 1.263, 6.14]) {
+    p.box([.78, 8.05, 1.24], [x, 16.84, 8.05], wall);
+    p.box([1.08, 1.24, 1.57], [x, 16.45, 8.1], dark, metal);
+  }
+  for (const x of [1.263 - 2.35, 1.263 + 2.35]) {
+    p.box([3.1, .14, 6.66], [x, 13, 5.27], dark);
+    p.add(new THREE.CylinderGeometry(1.26, 1.26, .3, 32).rotateZ(Math.PI / 2), [x, 16.34, 3.746], silver, metal);
+    for (const u of [-.46, .46]) p.box([.17, 3.52, .44], [x + u, 14.68, 3.746], dark, metal);
+  }
+  p.box([10.7, .38, 22.94], [1.49, 20.85, -2.08], dark);
+  p.box([11.08, .16, 23.35], [1.49, 21.12, -2.08], green);
 }

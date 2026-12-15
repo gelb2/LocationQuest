@@ -51,7 +51,9 @@ const localPoint = ({ anchor: [ox, oz] }) => (lon, lat) => {
 
 export function seoulPlans(data, ground) {
   const local = localPoint(data.manifest);
-  return [...jongnoPlans(data, ground, local), ...shotsIn(data.manifest).filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
+  const station = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000070710');
+  const lower = station && civicPlan({ kind: civicKind, name: '남산케이블카 하부 승차동', point: station.point }, [station]);
+  return [lower, ...jongnoPlans(data, ground, local), ...shotsIn(data.manifest).filter(({ kind }) => kinds.includes(kind)).map(({ kind, name, thing, point: [x, z] }) => {
     const plan = { kind, name, thing, point: [x, z], floor: ground(x, z) };
     if (kind === bongeunsaKind) {
       const temple = bongeunsaPlan(plan, (lon, lat) => scenePoint(data.manifest, lon, lat), ground);
@@ -246,7 +248,14 @@ export function seoulPrints(sheet, plans) {
         if (vertical) [...text].forEach((letter, i) => write(ctx, letter, [0, h * i / text.length, w, h / text.length], ink));
         else write(ctx, text, [2, 0, w - 4, h], ink);
       });
-      boxes.set(plan, { ...plaque, box });
+      if (plan.name === '남산케이블카 하부 승차동') {
+        const strip = sheet.add(660, 38, (ctx, w, h) => {
+          ctx.fillStyle = background;
+          ctx.fillRect(0, 0, w, h);
+          write(ctx, 'NAM  SAN  CABLE  CAR', [4, 0, w - 8, h], ink);
+        });
+        boxes.set(plan, { many: [{ ...plaque, box }, { at: [1.4, 5.1, 10.9], run: [1, 0], size: [7.65, .44], box: strip }] });
+      } else boxes.set(plan, { ...plaque, box });
     } else if (plan.kind === bongeunsaKind && plan.thing === jinyeomun) {
       const box = sheet.add(285, 78, (ctx, width, height) => {
         ctx.fillStyle = '#181c1a';
