@@ -23,6 +23,8 @@ I honestly don't know how good my project is. We live in a time when people say 
 
 </details>
 
+The suggestions were checked against the code. [Technical review](en/records/REDDIT-REVIEW-20261216.en.md)
+
 **Reason**
 
 > With limited resources as a solo developer, I ended development at the 3D map rendering and proof-of-concept (PoC) stage and made the code public.
