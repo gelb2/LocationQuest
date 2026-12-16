@@ -1,8 +1,36 @@
-# LocationQuest
+# 개발 포기
 
-[안내](CANONICAL.md#문서-등급) · [최상위 기획 정본 PRD](PRD.md) · [문서 관계도](CANONICAL.md)
+[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [문서 관계도](CANONICAL.md)
 
-## 2026년 12월 15일 개발 종료
+**사유**
+
+> 내가 멍청해서 도저히 이정도 규모의 프로젝트는 클로드 코덱스 잡도리 해서 마무리가 불가능함
+
+## LocationQuest
+
+[첫 화면](https://locationquest-self.vercel.app/) · [경기도 광주시 3D 지도](https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d) · [서울시 3D 지도](https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d) · [기술 구현과 원천자료](records/PROJECT-20261216.md)
+
+지도를 보고 실제 장소를 찾아가 제한 시간 안에 사진을 찍어 제출하는 모바일 웹 게임이다. 2026년 12월 15일 개발을 종료했다. 지금은 로그인 없이 두 도시의 지도를 볼 수 있다. 공개 코스와 사진 미션은 중단했고 서울에는 플레이할 코스를 등록하지 않았다.
+
+## 운영 화면
+
+2026년 12월 16일 운영 사이트에서 두 도시를 같은 크기(1440 × 900)로 열어 캡처했다. 그림을 누르면 해당 도시의 3D 지도가 열린다.
+
+### 경기도 광주시 · 경안천 수변
+
+[![경안천 양쪽의 도로와 건물, 송정교와 청석공원이 보이는 광주시 지도](records/screens-20261216/gwangju.jpg)](https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d)
+
+### 서울특별시 · 남산
+
+[![남산 정상의 N서울타워와 숲, 주변 시가지를 내려다본 서울시 지도](records/screens-20261216/seoul.jpg)](https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d)
+
+### 마지막 작업본 · N서울타워
+
+아래는 저장소에 남긴 12월 15일 수정 전후 화면이다. 왼쪽은 수정 전, 오른쪽은 수정 후다. 전망대 외벽과 안테나 철골을 고쳤다. 이 변경은 위 운영 지도에 배포하지 않았다.
+
+![N서울타워 전망대와 안테나를 같은 각도에서 비교한 네 장면](evidence/namsan-tower-1215.webp)
+
+## 개발을 멈춘 시점
 
 프로젝트 책임자는 다음과 같이 판단해 개발을 종료했다.
 
@@ -10,9 +38,13 @@
 
 종료 시점에 남산 건물 5,103건 중 5건이 종합 검사를 통과했고 5,098건이 실패했다.
 
-## 프로젝트 개요
+남산 장소 후보 523곳을 지도 자료에 등록했지만, 개별 건물의 모양과 높이, 실제 사진까지 대조하는 작업은 끝내지 못했다. [건물별 검사 결과와 미완성 범위](records/PROJECT-20261216.md#남산에서-확인한-한계)
 
-실제 장소에서 정해진 시간 안에 퀘스트를 수행하고 사진을 제출하는 모바일 웹이다. 서버가 제안한 미션을 읽고 수락하면 시간이 시작된다. 서버 접수 시각과 사진 판정을 각각 확인하고, 승인되면 점수를 받는다. 범위와 통과 조건은 [PRD의 첫 시험 범위](PRD.md#첫-시험-범위)에 있다.
+## 구현과 자료
+
+- [기술 구현 기록](records/PROJECT-20261216.md)에서 지도 제작, 퀘스트 발급, 사진 심사와 운영 구조를 설명한다.
+- [장소 원천자료 65건](db/places/sources.csv)과 [서울 수집 기록](records/SEOUL-SOURCES-20261212.md)에 제공처와 내려받은 판본을 남겼다. [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료)은 실제 가공한 자료와 받아 놓고 쓰지 않은 자료를 구분한다.
+- [SaaS 인계 자료](sass/README.md)에 초기 요구와 시험 근거를 모았다.
 
 | 하려는 일 | 읽을 문서 |
 | --- | --- |
