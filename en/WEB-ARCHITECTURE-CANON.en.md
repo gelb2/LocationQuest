@@ -1,0 +1,139 @@
+# Next.js and React Web Architecture Canonical Spec
+
+[안내](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · English translation · [한국어 원문](../WEB-ARCHITECTURE-CANON.md)
+
+[Canonical spec](CANONICAL.en.md#document-tiers) · [PRD LQ-05·LQ-06](PRD.en.md#first-trial-scope)
+
+**The web UI and API share one app built with Next.js App Router and TypeScript. React uses four layers based on a simplified FSD structure.** The server reads quest, submission, and review status. The browser handles only the camera, location, timers, and uploads. Location collection in the current web version is deferred. The first implementation follows the [Timed Quests and Photo Verification Implementation Canonical Spec](TIMED-QUEST-EVIDENCE-CANON.en.md). Local, Vercel, Neon, and GCP deployment is covered in the [Infrastructure and Migration Canonical Spec](INFRASTRUCTURE-MIGRATION-CANON.en.md).
+
+The course screen shows a task the server has selected for the participant to accept or a task the participant has already accepted. When the participant clicks Accept, the server issues the task and opens the mission screen. Participant AI apps connect through the [Participant MCP](USER-LLM-CANON.en.md#scopes-and-tools). The tools for joining, creating a personal course, accepting a mission, and submitting a photo update game state through the same server functions as the game API. Participants end local test sessions from the home screen. The server clears the session cookie only on same-origin requests.
+
+Links load the destination screen when clicked. Only the primary button for the next mission prefetches its destination. [Link](../src/shared/ui/Link.tsx)
+
+Page layout, colors, buttons, and responsive behavior follow the [Visual Design Canonical Spec](VISUAL-DESIGN-CANON.en.md). The [Mobile Web and Game Map Production Review](research/WEB-GAME-SCREEN-REVIEW.en.md) covers the initial course home, quest, exploration map, and photo submission screens and compares their graphics.
+
+## Anonymous Accounts
+
+User instruction (2026-12-07): "Sign up - nickname / password / re-enter password -> always allow signup / social login is a lower priority". Participants sign up at `/signup` using three fields for nickname, password, and password confirmation, then log in at `/login`. They can also start anonymously without signing up. This is based on the Geojimap bundle analysis in `ProjectRoadRage/research/BENCHMARK_GEOJIMAP.md` §3.3. Geojimap provides anonymous sessions and uses a nickname and password to verify who wrote a post. DC decided to delete names and email addresses and use security codes in place of email. [Boan News report](https://m.boannews.com/html/detail.html?idx=103310)
+
+| Action | Storage and validation |
+| --- | --- |
+| Sign up | `/signup` takes a nickname, password, and password confirmation. Signup rejects only a duplicate or invalid nickname, a password shorter than 8 characters, or passwords that differ. It shows a one-line error below each affected field. For an anonymous participant, signup adds a nickname to the existing account and preserves its record. For a new participant, signup creates the account and nickname in one transaction, so a duplicate nickname leaves no account behind. After signup, participants are logged in and go to the `next` screen or to the initial screen if no destination is set. [Signup](../src/features/anonymous-account/web.server.ts) |
+| Log in | `/login` takes a nickname and password. It only compares them with the stored values, so it accepts nicknames of 2~20 characters and passwords of 1~100 characters. Demo participants log in here with nicknames that contain spaces and passwords set through `password` in the [Demo Record Script](DEMO-SCRIPT.en.md#adding-and-removing-demo-records). On the same screen, participants can select `비밀번호를 잊었습니다` (Forgot password) and use a recovery code to set a new password. If a suspended member enters the correct password, the server returns `이용이 정지된 계정입니다.` (This account is suspended.) without creating a session ([Member Management](OPERATOR-SECURITY-CANON.en.md#member-management)). The participant header shows `로그인 · 회원가입` (Log in · Sign up) before signup and the nickname and `로그아웃` (Log out) after signup. |
+| Join anonymously | When a visitor who is logged out clicks Join, the game first shows signup and login options. If the visitor clicks `가입하지 않고 시작` (Start without signing up) below them, the server creates an account and session. The session lasts for 90 days from the date the participant last accepted a mission. |
+| Nickname | Nicknames are unique and case-insensitive. The server stores passwords as scrypt hashes. |
+| Recovery code | The server generates a 100-bit code and stores only its SHA-256 hash. Signup completes before the code appears. The code is shown once as an overlay on the screen opened after signup and stays visible in that tab until dismissed. Once dismissed, it cannot be viewed again. Using the code to change the password issues a new code and ends all existing sessions. |
+| Social account linking | Linking starts from a logged-in account. It adds an `snsType:snsId` value to `accounts.sns_ids`. The server rejects social accounts already linked to another account. |
+| Attempt limit | The server allows 10 checks per nickname in 5 minutes. It counts each attempt before comparing credentials. Operator account limits are in [Super Admin Accounts](OPERATOR-SECURITY-CANON.en.md#super-admin-account). |
+| Request limits | The [Request Limits](#request-limits) table below lists the limits. Requests that exceed a limit receive `429 TOO_MANY_REQUESTS`. The server stores only network addresses hashed with a server key. Retention cleanup deletes expired entries after a photo submission or mission acceptance, at most once per hour. IPv6 requests are counted by the first 64 bits. [Limits](../src/shared/server/request-limit.ts) · [Limits for the Same Network](INFRASTRUCTURE-MIGRATION-CANON.en.md#limits-for-a-shared-network) |
+| Delete account | Deletes the nickname, login data, photos, and distance records, and removes the account from the rankings. The server rejects deletion if the account has operator privileges. [Stored Data](PRIVACY-CANON.en.md#stored-data) |
+| Super admins and operators | Super admins and operators use separate operator accounts with usernames such as `admin`. They sign in with a username and password at `/admin/login` on the admin site. If an account has no password, the password entered on the first login becomes that account's password. Participant accounts cannot receive operator roles. [Super Admin Accounts](OPERATOR-SECURITY-CANON.en.md#super-admin-account) |
+
+Before paying out cash prizes, define the payout terms for cases where one person receives prizes through multiple anonymous accounts.
+
+### Request Limits
+
+The names match the limit names in the code.
+
+| Name | Limit | Counted per | Where it applies |
+| --- | --- | --- | --- |
+| `join` | 3,000 per hour | Network | New participants without accounts (starting without signing up, joining with an invite code, signing up for the first time, or creating an account when an AI app connection is approved while the game is paused) |
+| `password` | 5,000 per hour | Network | Participant login and password recovery, operator login |
+| `password_name` | 20 per hour | Nickname (username for operators) | Login and password recovery for the same name |
+| `nickname` | 60 per hour | Account | Signup and nickname registration for anonymous accounts |
+| `accept` | 200 per hour | Account | Accepting missions, skipping places, joining courses (AI apps and AI chat), and accepting missions from AI apps |
+| `photo` | 600 per hour | Account | Creating photo capture sessions and uploading photo files |
+| `place` | 200 per hour | Account | Submitting place suggestions |
+| `check` | 2,000 per hour | Network | Photo tests for phone checks |
+| `checks` | 3,000 per hour | Global | Phone checks |
+| `mcp_read` | 20 per minute | Account (network for AI chat when logged out) | AI app tool calls and AI chat tools |
+| `mcp_plan` | 60 per hour | Account (network for AI chat when logged out) | `check_plan`, `create_personal_course`, and `submit_photo`, previewing and saving operator drafts, and AI chat responses |
+| `mcp_client` | 300 per hour | Network | AI app registration |
+| `mcp_token` | 3,000 per hour | AI app (network if no app is identified) | Issuing AI connection tokens |
+| `mcp_unauthorized` | 3,000 per hour | Network | MCP requests without a token |
+
+## Participant Login in the Production Candidate
+
+Logging out ends only the current web session. Using the browser's Back button to resend an authorization response leaves any later login session active. When an authorization account is linked to a different participant, the server first removes the old link and ends the sessions issued through it. [Additional Tasks A0976–A0978](AUDIT-EXPANSION.en.md)
+
+OpenID Connect is enabled only when the HTTPS game origin, authorization server, and client credentials are configured. The home screen shows public courses in the programs the participant has registered for, their recent missions, and unclaimed rewards. If a visitor opens a mission, course, or place suggestion URL while logged out, the game returns them to that URL after login. The game uses the issuer and user identifier verified by the authorization server to look up a previously registered internal participant. Names and email addresses are never used as account linking keys. Accounts without a link gain no existing account or role.
+
+For a login request, the game stores the callback state, PKCE, and nonce in an encrypted HttpOnly cookie valid for 5 minutes. After validating the ID token's signature and expected values, the game issues a separate game session. The browser receives only a random game session cookie, and the database records only the SHA-256 digest and expiration. The server deletes the corresponding session when the participant ends it from the home screen or an administrator removes the account link. When moving a link to another account, the server first deletes the existing link and its sessions. Local test login and MCP read tokens each use their existing paths. [OpenID Connect Code Exchange](https://github.com/panva/openid-client/blob/main/docs/functions/authorizationCodeGrant.md)
+
+## Lightweight FSD and Dependencies
+
+The [Operations CMS, Accounts, and Web Security Canonical Spec](OPERATOR-SECURITY-CANON.en.md) defines authentication and authorization checks, request scope, and private responses for the operations CMS UI and the browser BFF. Next.js entry points call feature-specific server modules.
+
+| Layer | Responsibility | Access Scope |
+| --- | --- | --- |
+| `src/app` | Next.js pages, layouts, and Route Handlers, authenticated request entry points, UI composition, and conversion of results into HTTP responses | Explicit feature, domain, and shared entry points |
+| `src/features/<이름>` | User actions such as starting missions, taking and submitting photos, and reviewing submissions, including the review UI and server processing | Its own feature internals, `entities`, and `shared` |
+| `src/entities/<이름>` | Types, state rules, and repositories for quests and evidence, plus domain UI used by multiple features | Its own domain and `shared`. Features compose across domains |
+| `src/shared` | Domain-independent UI, DB connections and transactions, authentication session reads, file storage, and HTTP | Within `shared` |
+
+The design draws on the four layers and explicit public entry points of the SaaS web app, as well as Candidate's App Router, server-side repositories, and rules blocking client access to the DB. Next.js `app` composes screens, so there are no separate `pages` or `widgets` layers. Features cannot reference one another directly or transitively, and circular dependencies are prohibited. When a screen needs multiple features, such as photo submission and review, compose them in `app`. Name public entry points to distinguish read code, UI, and server code. Do not export server-side repositories and browser hooks from the same general-purpose `index.ts`. [Local Reference Sources](sass/SOURCES.en.md#fsd-lite-and-web-architecture)
+
+## File Structure
+
+```text
+src/
+  app/                    # Pages, layouts, and Route Handlers. admin/ for operations screens, api/ for HTTP, mcp/ for participant and operations MCP
+  features/<행동>/
+    ui/                   # Browser components
+    server/               # Feature server logic. Keep code also used by plain Node runners free of Next.js-only imports
+    index.ts              # Public UI entry point
+    web.server.ts         # Next.js server entry point
+  entities/<도메인>/
+    contract.ts           # State and request/response types and public DTOs
+    server/               # Repositories for reads, locks, and updates
+    web.server.ts         # Authorization-checked reads for pages and GET requests
+  shared/
+    server/               # Authentication sessions, PostgreSQL, photo storage, and request limits
+    http/                 # Status codes and safe error responses
+    ui/                   # Buttons, links, sounds, and status notifications
+db/migrations/            # Numbered SQL files
+scripts/                  # Operations commands. The photo check runner uses a separate DB role
+```
+
+Each feature and domain folder links to its canonical spec on the first line of its entry file. The [Documentation Map](CANONICAL.en.md#canonical-specs-code-and-checks-by-prd-requirement) lists the folders and maps them to requirements.
+
+Keep small amounts of code in one file. Create separate files as distinct responsibilities emerge. Keep DB connections, file tokens, and original file locations out of `*.tsx` UI files, public DTOs, and public schemas. Add `import 'server-only'` to `web.server.ts` and to Next.js-only authentication and server modules. Pages and Route Handlers use these entry points. Keep background check modules used by plain Node runners free of Next.js-only imports. Dependency checks block client references to `server/` and `*.server.ts`. Filenames alone do not block browser dependencies. [Next.js Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components) · [Next.js Data Security](https://nextjs.org/docs/app/guides/data-security)
+
+## Exploration Map
+
+Select **Map** on the web home or course screen to open the browser renderer. The [Map Guide](game-map/README.en.md#regions) lists the URLs for selecting a region. The Next.js production build deploys the map bundle at `/game-map/` on the same service. The map bundle assembles the 2D and 3D views and handles their controls. Next.js provides links and serves static files. The map runs separately from the course and photo verification APIs. Opening the map by itself requires no authentication, DB, or LLM. When the game server responds, the map adds visited places, remaining photo locations for the current course, and a button for the next mission. [`GET /api/me/places`](../src/app/api/me/places/route.ts) returns one record per visited place (`name`, `latitude`, `longitude`, and the name and entry point of the most recently completed mission there). A place appears once even if it has two missions or is updated and completed again in a new course version. The response omits visit counts and dates because nothing uses them. The [Terrain Canonical Spec](design/TERRAIN-DATA-CANON.en.md) describes the scene sources and the coordinate format in meters.
+
+To verify a local candidate map build, start the combined server on a separate port after building. From that same address, check the file formats and bytes of the scripts and styles referenced by the static HTML and the chunks referenced by static modules. A stale server on the same port can still serve the HTML while returning 404 for files that changed in the rebuild. In Safari, check that the map renders and the controls work in each mode. [Visual Verification Record](evidence/verification.en.md)
+
+## Next.js Requests and Persistence
+
+Route Handlers run in the Node runtime. They get the user ID from the authentication session and validate the allowed Origin, path, body, and request key for write requests. Feature server code checks resource ownership and roles before starting a transaction or requesting a private file. Repositories handle SQL, constraints, and locks. Responses include only the DTOs the UI uses and the predefined reasons. Rendering without a request does not perform writes such as issuing missions or accepting submissions. Keep private page and API responses out of shared caches. [Next.js Route Handler](https://nextjs.org/docs/app/api-reference/file-conventions/route) · [Next.js Data Security](https://nextjs.org/docs/app/guides/data-security)
+
+The photo submission [Route Handler](../src/app/api/quests/[issueId]/submissions/route.ts) follows these boundaries. `requireWriteOrigin` and `requireActor` check the origin and session, `readBoundedBody` limits the body size, and `requireUuid` and `requestKey` validate the ID and request key. The feature's `finalizePhoto` checks participant ownership and the capture session, determines whether the deadline has passed, and writes to the DB. `json` and `errorResponse` apply the status codes defined in the contract and set `Cache-Control: private, no-store`. Server logs record only the identifiers needed for troubleshooting and the error type. The browser receives no SQL details, private object keys, or authentication tokens. [Shared HTTP Utilities](../src/shared/http/response.ts) · [Authentication](../src/shared/server/auth.ts)
+
+## React UI and State
+
+- **Server components** read initial state directly from server query functions. They make no HTTP requests to their own internal API. They pass DTOs to browser components after checking authorization.
+- **Client components** handle browser events where needed, as in `QuestOfferPanel`, `QuestTimer`, `CaptureAndSubmit`, and `ReviewForm`. The view model tracks capture, upload, and submission progress. The UI fetches the state again from the API to display the final result. The timer uses the server time and deadline to calculate the remaining time in the browser. It makes no per-second API calls and sends neither the location nor the remaining time. When the user returns to the screen or reconnects, the UI fetches the state if time remains. When the display reaches 0, it sends one POST to check expiration. The DB clock and stored state determine whether to transition to the expired state.
+- **Photo handling** shows each step of requesting permission, taking a photo, previewing it, uploading it directly, and finalizing the submission. When leaving or re-entering the capture screen, the UI releases the camera stream and revokes the image preview URL. After a refresh, it reloads the existing mission issuance and submission status. It keeps photos and coordinates out of persistent browser storage.
+- **Review** shows the specified criteria, file processing status, and photo previews the reviewer is authorized to access. It shows the distance to the capture location alongside the location accuracy, using the values saved by the server. It does not classify the location by adding or subtracting the accuracy from the distance ([Decision Criteria](QUEST-SYSTEM-CANON.en.md#4-photo-location-and-deadline-checks)). The decision request includes the version of the mission issuance record that the UI loaded and the reason for the decision. If another operator has already saved a decision, the UI loads the latest state.
+
+## Search and share previews
+
+Only the home page and courses open to everyone are available to search engines. Personal participant pages and pages that display participant names are excluded. The production URL `https://locationquest-self.vercel.app` has been accessible without signing in since 2026-12-06. The coordinator reported that deployment-specific URLs and previews require a Vercel login, which prevents search engines and messaging apps from reading them. On the same day, requests to the production site using the User-Agents of browsers, Googlebot, KakaoTalk, and Slack confirmed that all 18 URLs in the sitemap returned HTTP 200 and served the titles, descriptions, canonical URLs, images, and structured data listed below. [Verification record](AUDIT-FOLLOWUP.en.md#ai-app-connection-guide-and-search-and-share-previews-for-the-public-url) · [PRD LQ-05](PRD.en.md#first-trial-scope)
+
+| Page | Search | Share preview |
+| --- | --- | --- |
+| Home page `/`, visitor home page | Indexed. Title `LocationQuest · 경기도 광주시 장소 찾기 게임` (LocationQuest · A game about finding places in Gwangju, Gyeonggi-do), game description, and `WebSite` structured data. The canonical URL is `/`. The pre-rendered visitor page uses the same values. | Default image `/share.jpg` 1200×630 |
+| Course `/runs/<코스>` | Only courses open to everyone are indexed. The canonical URL omits `with` and `retry`. Challenge URLs (`with`) are excluded from indexing because they display the sender’s name. Before a player joins, the page includes the course name, description, place count, and image in `TouristTrip` structured data. | A 1200×630 image at `/share/<지도>.jpg` shows the course map with numbered locations, the course name, and the place count. The description includes the place count and the distance, estimated time, and difficulty from the course card. It also says if there is no time limit. |
+| Leaderboard | Blocked in robots.txt and marked noindex because it displays participant names. | Default |
+| My Records, Saved Personal Info, Missions, Phone Check, Place Reports | noindex. These pages contain no personal information without a session, so robots.txt lets crawlers read the noindex directive. | Default |
+| Admin pages, API, MCP | Blocked in robots.txt. Admin pages also use noindex and nofollow. | None |
+
+[`/sitemap.xml`](../src/app/sitemap.ts) lists the home page and courses open to everyone. If business operator information is available, it also lists the privacy policy and the terms for location services. `LOCATIONQUEST_WEB_ORIGIN` supplies the base URL for sitemap entries and the Sitemap line in [`/robots.txt`](../src/app/robots.ts). If the variable is unset, the sitemap is empty. The course list shares the 30-minute cache used by visitor lookups. The [share image generator](../db/places/build_share.mjs) creates course images from the course maps and photo locations. Structured data includes only facts visible on the page. It omits place names because the page does not show them before a player joins. [Verification script](../verification/check-search-meta.mjs)
+
+## Implementation checks
+
+`npm run check:fsd` reads static and dynamic imports and re-exports in the TypeScript source to check the simplified FSD rules and client dependencies. `npm run build` checks Next.js bundling and types. Local checks use only loopback connections, a temporary PostgreSQL instance, and test accounts. The current test courses use synthetic data.
+
+The checks inspect the application’s import graph for imports from higher layers, direct references between features, circular dependencies, and client access to the database or server code. The Next.js build verifies server and client boundaries. Local web checks exercise the full flow from starting a course through taking a photo, receiving the submission, reviewing it, and viewing the result, with the database in the loop. Mobile camera and location permissions are checked on physical devices using the [local HTTPS testing guide](INFRASTRUCTURE-MIGRATION-CANON.en.md#1-setup-and-validation-by-environment). Local tests covered starting a course, viewing course details and the timer, previewing the camera feed, submitting a JPEG, and checking its receipt status. A separate worker handles image checks and processes up to four jobs at a time. Production accounts and the phone workflow require separate verification. [Follow-up run record](AUDIT-FOLLOWUP.en.md)

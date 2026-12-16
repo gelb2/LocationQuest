@@ -14,7 +14,7 @@
 | A0918–A0921 | 4 | For each displayed place, verify that the source outline and regional position are kept separate from display coordinates for verification. |
 | A0922–A1000 | 79 | Add cases with different inputs and observations for the web app and map, place registration, mission issuance and photos, accounts, and recovery. |
 
-Record the unique ID of each feature in the fixed Gyeongancheon Stream version. Each task number continues to refer to its feature after map updates. Preserve failures for each feature. Use the criteria for the relevant work to determine whether a feature can be built and fits the site. [Terrain handoff canonical spec](../design/TERRAIN-DATA-CANON.md) · [Feature task list](../verification/audit-cases.tsv) · [Execution results by feature](../evidence/audit-map-results.ndjson)
+Record the unique ID of each feature in the fixed Gyeongancheon Stream version. Each task number continues to refer to its feature after map updates. Preserve failures for each feature. Use the criteria for the relevant work to determine whether a feature can be built and fits the site. [Terrain handoff canonical spec](design/TERRAIN-DATA-CANON.en.md) · [Feature task list](../verification/audit-cases.tsv) · [Execution results by feature](../evidence/audit-map-results.ndjson)
 
 `npm run check:audit` cross-checks the existing 100 tasks, the additional 1,000 tasks, the latest feature rerun results, and the [evidence for decisions](../evidence/audit-run-receipts.json) on reviewed tasks. `npm run check:audit -- --complete` fails if any task is in progress, has failed, or lacks evidence.
 
