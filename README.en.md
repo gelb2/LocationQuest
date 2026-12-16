@@ -2,6 +2,25 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
 
+## I leave the verdict to Reddit
+
+I honestly don't know how good my project is. We live in a time when people say you can crank out GTA6 and all of New York City in 10 minutes, as a web game or diorama page that holds 60 fps. So I won't judge it myself. I made this repository public and posted it on Reddit. Take a look at [the Reddit thread](<https://www.reddit.com/r/threejs/s/b5tFcuCAKw>) and judge for yourself.
+
+<details open>
+<summary>Reddit comments (December 16, 2026)</summary>
+
+<img src="records/reddit-20261216/who-bit-the-soap.jpg" alt="who_bit_the_soap says the river and building density look great for something called failed, with a reply" width="520">
+
+<img src="records/reddit-20261216/lazd-failure.jpg" alt="lazd asks what made it a failure and whether bridges were the reason, with a reply" width="520">
+
+<img src="records/reddit-20261216/lazd-data.jpg" alt="lazd asks about the data sources and scaling worldwide" width="520">
+
+<img src="records/reddit-20261216/invalidusername.jpg" alt="_invalidusername generates about 95% of buildings procedurally and models only unique ones" width="520">
+
+<img src="records/reddit-20261216/invalidusername-editor.jpg" alt="_invalidusername recommends building the editor and the procedural part first, with the preceding reply" width="520">
+
+</details>
+
 **Reason**
 
 > With limited resources as a solo developer, I ended development at the 3D map rendering and proof-of-concept (PoC) stage and made the code public.
