@@ -40,6 +40,76 @@
 
 남산 장소 후보 523곳을 지도 자료에 등록했지만, 개별 건물의 모양과 높이, 실제 사진까지 대조하는 작업은 끝내지 못했다. [건물별 검사 결과와 미완성 범위](records/PROJECT-20261216.md#남산에서-확인한-한계)
 
+## 웹 구조
+
+Next.js 16 App Router와 React 19, TypeScript로 화면과 API를 한 앱에 두었다. 지도는 Three.js 0.187과 Vite로 따로 빌드해 같은 주소의 `/game-map/`에 올린다. 지도만 볼 때는 로그인, DB, LLM을 쓰지 않는다.
+
+```mermaid
+flowchart LR
+  User["참가자 브라우저"] --> Web["Next.js · Vercel"]
+  Admin["운영자 · /admin"] --> Web
+  AI["참가자 AI 앱 · OAuth · MCP"] --> Web
+  Web --> DB["PostgreSQL · Neon<br/>코스 · 미션 · 판정 · 원천 판본"]
+  Web --> Blob["Vercel Blob · 비공개<br/>증빙 사진"]
+  Web --> Map["지도 번들과 광주시 조각<br/>정적 파일"]
+  Web --> R2["Cloudflare R2<br/>서울 지도 조각"]
+```
+
+| 폴더 | 맡은 일 |
+| --- | --- |
+| [src/app](src/app/) | 페이지와 API 진입점, 운영 화면 `/admin`, MCP |
+| [src/features](src/features/) | 미션 시작, 사진 제출과 심사, 원천 자료, 코스 편집 등 행동별 화면과 서버 처리 |
+| [src/entities](src/entities/) | 계정, 프로그램, 퀘스트, 증빙의 상태 규칙과 조회 |
+| [src/shared](src/shared/) | DB 연결, 인증 세션, 사진 저장소, 공통 화면 |
+| [db/migrations](db/migrations/) | PostgreSQL 스키마 변경 SQL |
+| [game-map](game-map/) | 2D·3D 지도와 원천자료 가공 코드 |
+
+참조 방향은 `app → features → entities → shared`다. 쓰기 요청은 서버에서 출처, 세션, 역할을 확인한 뒤 트랜잭션으로 처리한다. [웹 구조 정본](WEB-ARCHITECTURE-CANON.md) · [인프라 정본](INFRASTRUCTURE-MIGRATION-CANON.md)
+
+## CMS가 움직이는 순서
+
+운영자는 `/admin`에서 공공데이터를 올려 장소를 만들고 코스를 게시한다. 장소 후보를 뽑는 단계에는 LLM을 쓰지 않는다.
+
+```mermaid
+flowchart LR
+  File["공공데이터 파일"] --> Snap["원천 판본<br/>SHA-256 · 기준일"]
+  Snap --> Cand["장소 후보<br/>열 이름과 지역 규칙"]
+  Cand --> Review["장소 관리자 검수"]
+  Review --> Place["공개 장소"]
+  Place --> Draft["코스 초안"]
+  Draft --> Publish["미리보기 · 게시"]
+  Publish --> Photo["참가자 사진 접수"]
+  Photo --> Judge["승인 · 재촬영 · 실패"]
+```
+
+1. **올리기.** 서버가 파일의 SHA-256, 바이트 수, 자료 기준일을 기록하고 정한 규칙으로 읽는다. 원본 파일은 서버와 DB에 남기지 않는다. 받는 자료는 공원, 교량, 도서관, 박물관, 정류장 등 8종이다.
+2. **검수.** 장소 관리자가 원래 행과 두 번째 자료 또는 현장 확인을 보고 후보를 승인하거나 제외한다.
+3. **코스.** 편집자가 공개 장소로 초안을 만들고 게시자가 미리보기를 확인해 게시한다.
+4. **사진 심사.** 심사자가 승인, 재촬영, 실패를 판정한다. 판정을 바꾸면 사유와 이력이 남는다.
+
+| 역할 | 하는 일 |
+| --- | --- |
+| 최고관리자 | 운영자 계정과 역할, 회원, 프로그램, 긴급 중지, 변경·접속 기록 |
+| 장소 관리자 | 원천 자료, 장소 후보와 제보 검수 |
+| 퀘스트 편집자 | 코스 초안 작성 |
+| 퀘스트 게시자 | 미리보기, 게시, 새 발급 중지 |
+| 사진 심사자 | 사진 판정과 재검사 |
+
+공개 코스와 사진 제출은 2026년 12월 12일 결정으로 멈췄다. 코드는 저장소에 남아 있다. [파이프라인 정본](SOURCE-PIPELINE-CANON.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 보안 정본](OPERATOR-SECURITY-CANON.md)
+
+## 원천자료 수
+
+목록마다 세는 단위가 다르고 겹치는 자료가 있어 합계를 내지 않았다.
+
+| 목록 | 수 | 내용 |
+| --- | --- | --- |
+| [장소 원천자료](db/places/sources.csv) | 파일 65개 | OpenStreetMap 구역별 추출본 35개, 경기도 광주시 15개, 국가유산청 6개, 지방자치단체·교육청 4개, 국토교통부 계열 3개, 위성 자료 2개 |
+| [광주시 공간정보](design/TERRAIN-DATA-CANON.md#광주시-공간정보-파일) | 23종 | 도로면, 등고선, 교량, 하천 등 지도 제작용. 위 목록과 일부 겹친다. |
+| [서울 첫 수집분](records/SEOUL-SOURCES-20261212.md) | 파일 96개 | 건축물대장, 등고선, 차선, 정류소 등. 가공한 추출본을 포함한다. |
+| [CMS가 받는 자료](SOURCE-PIPELINE-CANON.md#받는-자료) | 8종 | 장소 후보를 만드는 공공데이터 |
+
+자료별 제공처, 이용 조건, 판본과 읽는 코드는 [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료)에 있다. 받았지만 지도에 쓰지 않은 자료도 [따로 적었다](design/TERRAIN-DATA-CANON.md#받았지만-코드가-읽지-않는-자료).
+
 ## 구현과 자료
 
 - [기술 구현 기록](records/PROJECT-20261216.md)에서 지도 제작, 퀘스트 발급, 사진 심사와 운영 구조를 설명한다.
