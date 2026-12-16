@@ -19,6 +19,8 @@ I honestly don't know how good my project is. We live in a time when people say 
 
 <img src="records/reddit-20261216/invalidusername-editor.jpg" alt="_invalidusername recommends building the editor and the procedural part first, with the preceding reply" width="520">
 
+<img src="records/reddit-20261216/johannesbonn.jpg" alt="JohannesBonn shares lessons from a driving game set in Bonn and suggests dropping per-building verification and choosing a style" width="520">
+
 </details>
 
 **Reason**
