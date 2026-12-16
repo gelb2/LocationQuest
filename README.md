@@ -6,39 +6,67 @@
 
 > 내가 멍청해서 도저히 이정도 규모의 프로젝트는 클로드 코덱스 잡도리 해서 마무리가 불가능함
 
-## LocationQuest
+<div align="center">
 
-[첫 화면](https://locationquest-self.vercel.app/) · [경기도 광주시 3D 지도](https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d) · [서울시 3D 지도](https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d) · [기술 구현과 원천자료](records/PROJECT-20261216.md)
+<h1>LocationQuest</h1>
 
-지도를 보고 실제 장소를 찾아가 제한 시간 안에 사진을 찍어 제출하는 모바일 웹 게임이다. 2026년 12월 15일 개발을 종료했다. 지금은 로그인 없이 두 도시의 지도를 볼 수 있다. 공개 코스와 사진 미션은 중단했고 서울에는 플레이할 코스를 등록하지 않았다.
+<p><b>지도를 보고 실제 장소를 찾아가 제한 시간 안에 사진을 찍어 제출하는 모바일 웹 게임</b></p>
+
+<p>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-087EA4?style=flat-square&logo=react&logoColor=white">
+  <img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Three.js 0.187" src="https://img.shields.io/badge/Three.js-0.187-111111?style=flat-square&logo=threedotjs&logoColor=white">
+  <img alt="PostgreSQL Neon" src="https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=flat-square&logo=postgresql&logoColor=white">
+  <img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare-R2-F38020?style=flat-square&logo=cloudflare&logoColor=white">
+  <img alt="Vercel hosting" src="https://img.shields.io/badge/Vercel-hosting-000000?style=flat-square&logo=vercel&logoColor=white">
+</p>
+
+<p>
+  <a href="https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d"><b>광주시 3D 지도 열기</b></a> ·
+  <a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d"><b>서울시 3D 지도 열기</b></a> ·
+  <a href="https://locationquest-self.vercel.app/">첫 화면</a>
+</p>
+
+<a href="https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="경안천 양쪽의 도로와 건물, 송정교와 청석공원이 보이는 광주시 3D 지도" width="860"></a>
+
+<p><sub>경기도 광주시 · 경안천 수변. 2026년 12월 16일 운영 화면</sub></p>
+
+</div>
+
+2026년 12월 2일에 시작해 12월 15일에 개발을 종료했다. 지금은 로그인 없이 두 도시의 지도를 볼 수 있다. 공개 코스와 사진 미션은 멈췄고 서울에는 코스가 없다.
+
+[게임 화면](#게임-화면) · [운영 화면](#운영-화면) · [서울 지도](#서울-지도) · [웹 구조](#웹-구조) · [CMS](#cms가-움직이는-순서) · [원천자료](#원천자료-수) · [실행](#실행) · [멈춘 시점](#개발을-멈춘-시점) · [문서](#문서)
+
+## 게임 화면
+
+시험용 기록으로 2026년 12월 6일에 찍었다. 초록색 사진은 시험 카메라가 만든 화면이다.
+
+<table>
+<tr>
+<td align="center" width="25%"><img src="evidence/demo/02-courses-phone.jpg" alt="코스 고르기" width="200"><br><sub>코스 고르기</sub></td>
+<td align="center" width="25%"><img src="evidence/demo/05-mission-phone.jpg" alt="미션과 남은 시간" width="200"><br><sub>미션과 남은 시간</sub></td>
+<td align="center" width="25%"><img src="evidence/demo/06-photo-phone.jpg" alt="사진 찍고 제출" width="200"><br><sub>사진 찍고 제출</sub></td>
+<td align="center" width="25%"><img src="evidence/demo/10-result-phone.jpg" alt="성공과 점수" width="200"><br><sub>성공과 점수</sub></td>
+</tr>
+</table>
 
 ## 운영 화면
 
-2026년 12월 16일 운영 사이트에서 두 도시를 같은 크기(1440 × 900)로 열어 캡처했다. 그림을 누르면 해당 도시의 3D 지도가 열린다.
+<table>
+<tr>
+<td align="center" width="50%"><img src="evidence/demo/08-admin-home-desktop.jpg" alt="대시보드: 오늘 할 일과 최근 7일" width="400"><br><sub>대시보드: 오늘 할 일과 최근 7일</sub></td>
+<td align="center" width="50%"><img src="evidence/demo/09-review-desktop.jpg" alt="사진 심사: 승인 · 재촬영 · 실패" width="400"><br><sub>사진 심사: 승인 · 재촬영 · 실패</sub></td>
+</tr>
+</table>
 
-### 경기도 광주시 · 경안천 수변
+## 서울 지도
 
-[![경안천 양쪽의 도로와 건물, 송정교와 청석공원이 보이는 광주시 지도](records/screens-20261216/gwangju.jpg)](https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d)
+<a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="남산 정상의 N서울타워와 숲, 주변 시가지를 내려다본 서울시 3D 지도" width="860"></a>
 
-### 서울특별시 · 남산
+12월 15일에 N서울타워의 전망대 외벽과 안테나 철골을 고쳤다. 아래 그림의 왼쪽이 수정 전, 오른쪽이 수정 후다. 이 수정은 저장소에만 있고 운영 지도에는 배포하지 않았다.
 
-[![남산 정상의 N서울타워와 숲, 주변 시가지를 내려다본 서울시 지도](records/screens-20261216/seoul.jpg)](https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d)
-
-### 마지막 작업본 · N서울타워
-
-아래는 저장소에 남긴 12월 15일 수정 전후 화면이다. 왼쪽은 수정 전, 오른쪽은 수정 후다. 전망대 외벽과 안테나 철골을 고쳤다. 이 변경은 위 운영 지도에 배포하지 않았다.
-
-![N서울타워 전망대와 안테나를 같은 각도에서 비교한 네 장면](evidence/namsan-tower-1215.webp)
-
-## 개발을 멈춘 시점
-
-프로젝트 책임자는 다음과 같이 판단해 개발을 종료했다.
-
-> Claude와 Codex에 원천자료 65종을 제공했지만, 두 도구 모두 서울을 광주시 수준의 정확도로 재현하지 못했다. 내가 확인하라고 지정한 자료도 보지 않았고 검증 하네스도 무시했다. 이 상태로는 프로젝트를 더 개발할 수 없다.
-
-종료 시점에 남산 건물 5,103건 중 5건이 종합 검사를 통과했고 5,098건이 실패했다.
-
-남산 장소 후보 523곳을 지도 자료에 등록했지만, 개별 건물의 모양과 높이, 실제 사진까지 대조하는 작업은 끝내지 못했다. [건물별 검사 결과와 미완성 범위](records/PROJECT-20261216.md#남산에서-확인한-한계)
+<img src="evidence/namsan-tower-1215.webp" alt="N서울타워 전망대와 안테나를 같은 각도에서 비교한 네 장면" width="860">
 
 ## 웹 구조
 
@@ -103,6 +131,9 @@ flowchart LR
 
 받은 원천자료는 **156종**이다. 2026년 12월 16일에 맥에 보관한 원본과 저장소 기록을 대조해 세었다. 같은 자료를 여러 파일로 나눠 받았으면 한 종으로 셌다.
 
+<details>
+<summary>받은 곳별 종류 수</summary>
+
 | 받은 곳 | 종류 수 |
 | --- | --- |
 | 공공데이터포털 | 86 |
@@ -116,24 +147,55 @@ flowchart LR
 | Overture Maps 건물·수면 | 1 |
 | **합계** | **156** |
 
+</details>
+
 포털의 자료 번호가 다르면 다른 종류로 셌다. 전국 버스정류장과 서울시 정류소처럼 번호가 달라도 내용이 같은 자료가 있다. 국가유산청과 광주시 누리집의 설명 문서 8개, 건물 사진은 이 수에 넣지 않았다. 받아 두고 지도에 쓰지 않은 자료도 들어 있다.
 
 [장소 원천자료 목록](db/places/sources.csv)의 65는 이 가운데 장소를 고르는 데 쓴 자료의 파일 수다. OpenStreetMap 구역별 추출본 35개를 각각 센다. 자료별 제공처, 이용 조건, 판본은 [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료)과 [서울 수집 기록](records/SEOUL-SOURCES-20261212.md)에 있다.
 
-## 구현과 자료
+## 실행
 
-- [기술 구현 기록](records/PROJECT-20261216.md)에서 지도 제작, 퀘스트 발급, 사진 심사와 운영 구조를 설명한다.
-- [장소 원천자료 65건](db/places/sources.csv)과 [서울 수집 기록](records/SEOUL-SOURCES-20261212.md)에 제공처와 내려받은 판본을 남겼다. [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료)은 실제 가공한 자료와 받아 놓고 쓰지 않은 자료를 구분한다.
-- [SaaS 인계 자료](sass/README.md)에 초기 요구와 시험 근거를 모았다.
+Node.js 22가 필요하다. 지도와 첫 화면은 DB 없이 열린다.
+
+```sh
+git clone https://github.com/gelb2/LocationQuest.git
+cd LocationQuest
+npm ci
+npm run dev
+```
+
+- 광주시 지도: `http://127.0.0.1:3000/game-map/index.html?city=gwangju&view=3d`
+- 서울시 지도: `http://127.0.0.1:3000/game-map/index.html?city=seoul&view=3d`
+
+코스, 로그인과 운영 화면에는 PostgreSQL이 필요하다. [환경 구성](INFRASTRUCTURE-MIGRATION-CANON.md#1-환경별-구성과-검증-범위) · [지도 제작 명령](game-map/README.md)
+
+## 개발을 멈춘 시점
+
+프로젝트 책임자는 다음과 같이 판단해 개발을 종료했다.
+
+> Claude와 Codex에 원천자료 65종을 제공했지만, 두 도구 모두 서울을 광주시 수준의 정확도로 재현하지 못했다. 내가 확인하라고 지정한 자료도 보지 않았고 검증 하네스도 무시했다. 이 상태로는 프로젝트를 더 개발할 수 없다.
+
+종료 시점에 남산 건물 5,103건 중 5건이 종합 검사를 통과했고 5,098건이 실패했다.
+
+남산 장소 후보 523곳을 지도 자료에 등록했지만, 개별 건물의 모양과 높이, 실제 사진까지 대조하는 작업은 끝내지 못했다. [건물별 검사 결과와 미완성 범위](records/PROJECT-20261216.md#남산에서-확인한-한계)
+
+## 문서
 
 | 하려는 일 | 읽을 문서 |
 | --- | --- |
+| 지도 제작, 퀘스트, 심사 구현 보기 | [기술 구현 기록](records/PROJECT-20261216.md) |
 | 요구와 범위 확인 | [PRD](PRD.md) |
-| 규칙을 정한 정본 찾기 | [문서 관계도](CANONICAL.md)의 요구별 담당 정본·코드·검사와 [문서 등급](CANONICAL.md#문서-등급) |
-| 에이전트·개발자 작업 규칙 | [작업 진입](AGENTS.md) |
+| 규칙을 정한 정본 찾기 | [문서 관계도](CANONICAL.md) |
 | 운영 화면 사용 | [운영자 안내서](OPERATOR-GUIDE.md) |
-| 게임 지도 실행 | [게임 지도](game-map/README.md) |
-| 조사·시험 기록 | [안내와 기록 문서](CANONICAL.md#안내와-기록-문서) · [후속 실행 기록](AUDIT-FOLLOWUP.md) |
+| 원천자료의 제공처와 판본 | [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료) · [서울 수집 기록](records/SEOUL-SOURCES-20261212.md) |
+| 조사와 시험 기록 | [안내와 기록 문서](CANONICAL.md#안내와-기록-문서) · [후속 실행 기록](AUDIT-FOLLOWUP.md) |
+| 초기 요구와 시험 근거 | [SaaS 인계 자료](sass/README.md) |
+| 에이전트·개발자 작업 규칙 | [작업 진입](AGENTS.md) |
 | 다른 저장소에서 가져온 비교용 사본 | [자료 색인](SOURCE-INDEX.md) |
 
+<details>
+<summary>저장소 시작 기록</summary>
+
 2026-12-02 조사 시작 시 작업 파일은 0개였으며 `.git`만 있었다. 기존 초기 커밋은 `e16796aa`, 브랜치는 develop이었다. 자료 작업은 브랜치 `research/feasibility-inventory-20261202`에서 진행했다. 기존 GameDev 프로젝트와 연구 자료에서 지도 제작 근거를 비교했고, 2026-12-02에 받은 스크린샷과 영상으로 현실 장소 미션의 제작 방식을 검토했다. [제공 화면 검토](records/FIELD-QUEST-REVIEW-20261202.md)
+
+</details>
