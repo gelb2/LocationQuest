@@ -98,7 +98,7 @@ flowchart LR
 | [db/migrations](db/migrations/) | SQL migrations for the PostgreSQL schema |
 | [game-map](game-map/) | 2D and 3D maps and source data processing code |
 
-Dependencies follow `app → features → entities → shared`. For write requests, the server checks the origin, session, and role, then processes the write in a transaction. [Web Architecture Canonical Spec](WEB-ARCHITECTURE-CANON.md) · [Infrastructure Canonical Spec](en/INFRASTRUCTURE-MIGRATION-CANON.en.md)
+Dependencies follow `app → features → entities → shared`. For write requests, the server checks the origin, session, and role, then processes the write in a transaction. [Web Architecture Canonical Spec](en/WEB-ARCHITECTURE-CANON.en.md) · [Infrastructure Canonical Spec](en/INFRASTRUCTURE-MIGRATION-CANON.en.md)
 
 ## CMS Workflow
 
@@ -131,7 +131,7 @@ flowchart LR
 | Quest publisher | Previews and publishes courses, and stops new issuance |
 | Photo reviewer | Decides photo outcomes and reviews them again when needed |
 
-The December 12, 2026 decision suspended public courses and photo submissions. The code remains in the repository. [Pipeline Canonical Spec](SOURCE-PIPELINE-CANON.md) · [Operator Guide](en/OPERATOR-GUIDE.en.md) · [Operations Security Canonical Spec](en/OPERATOR-SECURITY-CANON.en.md)
+The December 12, 2026 decision suspended public courses and photo submissions. The code remains in the repository. [Pipeline Canonical Spec](en/SOURCE-PIPELINE-CANON.en.md) · [Operator Guide](en/OPERATOR-GUIDE.en.md) · [Operations Security Canonical Spec](en/OPERATOR-SECURITY-CANON.en.md)
 
 ## Source Data Count
 
@@ -157,7 +157,7 @@ The project received **156 types of source data**. On December 16, 2026, I count
 
 I counted each distinct portal dataset ID as a separate type. Some datasets with different IDs contain the same data, such as the nationwide and Seoul bus stop datasets. The count excludes 8 reference documents from the Korea Heritage Service and Gwangju city websites, as well as building photos. It includes data collected but never used in the maps.
 
-The 65 in the [Place Source Data List](db/places/sources.csv) counts the files used to select places from these sources. It counts each of the 35 OpenStreetMap regional extracts separately. The [Terrain Data List](design/TERRAIN-DATA-CANON.md#원천-자료) and [Seoul Data Collection Record](records/SEOUL-SOURCES-20261212.md) list the provider, terms of use, and version for each dataset.
+The 65 in the [Place Source Data List](db/places/sources.csv) counts the files used to select places from these sources. It counts each of the 35 OpenStreetMap regional extracts separately. The [Terrain Data List](en/design/TERRAIN-DATA-CANON.en.md#source-data) and [Seoul Data Collection Record](en/records/SEOUL-SOURCES-20261212.en.md) list the provider, terms of use, and version for each dataset.
 
 ## Run locally
 
@@ -173,32 +173,32 @@ npm run dev
 - Gwangju map: `http://127.0.0.1:3000/game-map/index.html?city=gwangju&view=3d`
 - Seoul map: `http://127.0.0.1:3000/game-map/index.html?city=seoul&view=3d`
 
-Courses, login, and the operator interface require PostgreSQL. [Environment setup](en/INFRASTRUCTURE-MIGRATION-CANON.en.md#1-setup-and-validation-by-environment) · [Map build commands](game-map/README.md)
+Courses, login, and the operator interface require PostgreSQL. [Environment setup](en/INFRASTRUCTURE-MIGRATION-CANON.en.md#1-setup-and-validation-by-environment) · [Map build commands](en/game-map/README.en.md)
 
 ## Status when development stopped
 
 When development stopped, 5 of the 5,103 buildings in Namsan passed the full validation checks and 5,098 failed. On December 16, the project lead decided to deploy the map to production in that state.
 
-The map data includes 523 candidate places in Namsan, but checking each building's shape, height, and real-world photos was never finished. [Validation results by building and remaining work](records/PROJECT-20261216.md#남산에서-확인한-한계)
+The map data includes 523 candidate places in Namsan, but checking each building's shape, height, and real-world photos was never finished. [Validation results by building and remaining work](en/records/PROJECT-20261216.en.md#limitations-found-in-namsan)
 
 ## Documentation
 
 | What you want to do | What to read |
 | --- | --- |
-| See how map generation, quests, and reviews are implemented | [Technical implementation record](records/PROJECT-20261216.md) |
+| See how map generation, quests, and reviews are implemented | [Technical implementation record](en/records/PROJECT-20261216.en.md) |
 | Check the requirements and scope | [PRD](en/PRD.en.md) |
 | Find the canonical spec that defines the rules | [Documentation map](en/CANONICAL.en.md) |
 | Use the operator interface | [Operator guide](en/OPERATOR-GUIDE.en.md) |
-| Find source data providers and versions | [Terrain data inventory](design/TERRAIN-DATA-CANON.md#원천-자료) · [Seoul data collection record](records/SEOUL-SOURCES-20261212.md) |
+| Find source data providers and versions | [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Seoul data collection record](en/records/SEOUL-SOURCES-20261212.en.md) |
 | Find research and test records | [Guides and records](en/CANONICAL.en.md#guide-and-record-documents) · [Follow-up work record](en/AUDIT-FOLLOWUP.en.md) |
-| Find the initial requirements and the basis for testing | [SaaS handoff materials](sass/README.md) |
+| Find the initial requirements and the basis for testing | [SaaS handoff materials](en/sass/README.en.md) |
 | Find work rules for agents and developers | [Getting started](en/AGENTS.en.md) |
-| Find copies from other repositories used for comparison | [Source index](SOURCE-INDEX.md) |
+| Find copies from other repositories used for comparison | [Source index](en/SOURCE-INDEX.en.md) |
 
 <details>
 <summary>Repository setup record</summary>
 
-When research began on 2026-12-02, the repository contained 0 working files and only `.git`. The existing initial commit was `e16796aa`, and the branch was develop. The source material work took place in the `research/feasibility-inventory-20261202` branch. Existing GameDev projects and research were compared as a basis for building the maps, and screenshots and videos received on 2026-12-02 were reviewed to see how missions set in real-world locations could be built. [Review of the supplied screenshots and videos](records/FIELD-QUEST-REVIEW-20261202.md)
+When research began on 2026-12-02, the repository contained 0 working files and only `.git`. The existing initial commit was `e16796aa`, and the branch was develop. The source material work took place in the `research/feasibility-inventory-20261202` branch. Existing GameDev projects and research were compared as a basis for building the maps, and screenshots and videos received on 2026-12-02 were reviewed to see how missions set in real-world locations could be built. [Review of the supplied screenshots and videos](en/records/FIELD-QUEST-REVIEW-20261202.en.md)
 
 </details>
 
@@ -208,8 +208,8 @@ The project's original code and documentation are licensed under the [MIT Licens
 
 | Item | Terms |
 | --- | --- |
-| Public data and map files derived from it | Varies by dataset. [Terrain data inventory](design/TERRAIN-DATA-CANON.md#원천-자료) · [Place source data](db/places/sources.csv) |
+| Public data and map files derived from it | Varies by dataset. [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Place source data](db/places/sources.csv) |
 | Data from OpenStreetMap | ODbL 1.0 |
 | Fonts | [SIL Open Font License](src/app/fonts/OFL.txt) |
 | three.js skill documentation | [Original author's MIT License](.agents/skills/LICENSE.threejs-skills) |
-| Copies of other repositories in `references/` | [Terms for each repository](SOURCE-INDEX.md) |
+| Copies of other repositories in `references/` | [Terms for each repository](en/SOURCE-INDEX.en.md) |

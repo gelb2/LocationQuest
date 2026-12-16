@@ -72,7 +72,7 @@ On 2026-12-06, the coordinator ran the production DB backup for the first time. 
 
 ## Production DB changes
 
-Anyone applying production DB changes must have DB owner permissions and follow [Production DB migration](INFRASTRUCTURE-MIGRATION-CANON.en.md#production-db-migrations) and [Apply production DB changes](../.agents/skills/apply-locationquest-migration/SKILL.md). The [release script](../.agents/team/release.sh) currently runs `--apply` as shown below on a Mac signed in to the Vercel CLI. It merges into main and deploys only after that command succeeds ([Automatic execution during deployment](INFRASTRUCTURE-MIGRATION-CANON.en.md#automatic-execution-during-deployment)). The 2026-12-06 cms change (053) used the same process (release output `production database 52 -> 53`, `production database at 53`). Use these commands to run it manually.
+Anyone applying production DB changes must have DB owner permissions and follow [Production DB migration](INFRASTRUCTURE-MIGRATION-CANON.en.md#production-db-migrations) and [Apply production DB changes](agents/skills/apply-locationquest-migration/SKILL.en.md). The [release script](../.agents/team/release.sh) currently runs `--apply` as shown below on a Mac signed in to the Vercel CLI. It merges into main and deploys only after that command succeeds ([Automatic execution during deployment](INFRASTRUCTURE-MIGRATION-CANON.en.md#automatic-execution-during-deployment)). The 2026-12-06 cms change (053) used the same process (release output `production database 52 -> 53`, `production database at 53`). Use these commands to run it manually.
 
 ```sh
 vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector            # Read the version and runtime permissions without making changes

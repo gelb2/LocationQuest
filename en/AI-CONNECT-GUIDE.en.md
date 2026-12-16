@@ -2,7 +2,7 @@
 
 [안내](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · English translation · [한국어 원문](../AI-CONNECT-GUIDE.md)
 
-[Guide](CANONICAL.en.md#document-tiers) · [PRD LQ-02](PRD.en.md#first-trial-scope) · [Participant AI Canonical Spec](../USER-LLM-CANON.md#연결-안내) · [In-Game Guide](../src/app/account/ai/page.tsx)
+[Guide](CANONICAL.en.md#document-tiers) · [PRD LQ-02](PRD.en.md#first-trial-scope) · [Participant AI Canonical Spec](USER-LLM-CANON.en.md#connection-guide) · [In-Game Guide](../src/app/account/ai/page.tsx)
 
 This guide shows participants how to connect LocationQuest to their own Claude or ChatGPT account. In the game, the same instructions appear under `내 기록` (My Record) → `AI 연결` (AI Connection) → `Claude·ChatGPT에 연결하는 방법` (How to Connect to Claude or ChatGPT) (`/account/ai`). The same connection buttons and steps are available under `Claude 앱·ChatGPT 앱에서 쓰기` (Use in the Claude or ChatGPT App) at the bottom of the home screen and at the top of `AI 채팅` (AI Chat) (`/chat`). While participant AI connections (`/mcp`) are disabled, `내 기록` (My Record) has no `AI 연결` (AI Connection) option, and `/account/ai` shows only `AI 연결은 준비 중입니다.` (AI connections are coming soon.) We enabled the feature in production on 2026-12-07 at the user's direction.
 
@@ -16,7 +16,7 @@ Do not add a trailing `/`. The game displays the URL that the server advertises 
 
 ## Before You Connect
 
-- You need a game account created through sign-up (`/signup`, with a nickname and password). Sign in with that nickname on the connection screen opened by the AI app. Anonymous accounts without a nickname or social sign-in have no `연결하기` (Connect) button on the connection screen because participants cannot reopen those accounts after leaving that browser. [Connection Screen](../USER-LLM-CANON.md#연결-화면과-내-기록)
+- You need a game account created through sign-up (`/signup`, with a nickname and password). Sign in with that nickname on the connection screen opened by the AI app. Anonymous accounts without a nickname or social sign-in have no `연결하기` (Connect) button on the connection screen because participants cannot reopen those accounts after leaving that browser. [Connection Screen](USER-LLM-CANON.en.md#connection-screen-and-my-records)
 - Conversations use the participant's Claude or ChatGPT plan. For AI app connections, the LocationQuest server neither calls an AI model nor receives model keys (the game's web-based `AI 채팅` (AI Chat) is a separate feature that uses Claude on the server to answer). The server returns only course and mission data in response to tool calls. [PRD LQ-02](PRD.en.md#first-trial-scope)
 
 ## Claude
@@ -57,9 +57,9 @@ On 2026-12-07, we followed these steps with a real Claude account on an iPhone a
 | Read active missions, public courses, and my progress | `get_current_quest_brief`, `find_courses`, `get_course`, `check_plan`, `find_places` | Always included. Calculates whether a course fits within the time you specify. |
 | Join a course | `join_course` | You can turn this off on the connection screen. Joining a course does not issue any missions. |
 | Create a course only I can see | `create_personal_course` | You can turn this off on the connection screen. Up to 3 per account per day. Personal courses appear separately under `내 코스` (My Courses) in My Record and do not count toward rankings, neighborhood stamps, or competitions. |
-| Accept missions and submit photos | `accept_mission`, `submit_photo` | You can turn this off on the connection screen (at the user's direction on 2026-12-07). AI apps do not send location data, so accepted missions show `위치 미확인 수락` (Accepted Without Location Verification). Game operators review photos submitted through an AI app, with no automatic approval within 15m. [Accepting Missions and Submitting Photos in AI Apps](../USER-LLM-CANON.md#ai-앱-수락제출) |
+| Accept missions and submit photos | `accept_mission`, `submit_photo` | You can turn this off on the connection screen (at the user's direction on 2026-12-07). AI apps do not send location data, so accepted missions show `위치 미확인 수락` (Accepted Without Location Verification). Game operators review photos submitted through an AI app, with no automatic approval within 15m. [Accepting Missions and Submitting Photos in AI Apps](USER-LLM-CANON.en.md#ai-app-mission-acceptance-and-photo-submission) |
 
-You can skip a place only in the game. The tools do not return the participant's location or photos, and they do not accept coordinates as arguments. The server recalculates place names, distances, and times from public data and ignores the values sent by the AI. [Permissions and Tools](../USER-LLM-CANON.md#권한과-도구)
+You can skip a place only in the game. The tools do not return the participant's location or photos, and they do not accept coordinates as arguments. The server recalculates place names, distances, and times from public data and ignores the values sent by the AI. [Permissions and Tools](USER-LLM-CANON.en.md#scopes-and-tools)
 
 ## Disconnect
 
