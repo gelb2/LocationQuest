@@ -42,7 +42,7 @@ The current local seed for the fixed course contains 2 synthetic places and 2 qu
 | 19 | Provide separate selections for fixed and exploration courses. | Two participants can follow the same fixed course in the same order. Exploration courses can generate different sequences within the review policy. |
 | 20 | Calculate how many additions each undersupplied region needs. | Show separate counts for additional places, actions, and time slots. The counts reflect candidates added by operators. |
 
-[Quest Issuance and Photo Verification Canonical Spec](../QUEST-SYSTEM-CANON.md)
+[Quest Issuance and Photo Verification Canonical Spec](QUEST-SYSTEM-CANON.en.md)
 
 ## Regional Offers and Duplicate Prevention
 
@@ -74,7 +74,7 @@ The current local seed for the fixed course contains 2 synthetic places and 2 qu
 | 39 | Finish the UI flow for interrupted or canceled courses. | The camera does not open for canceled missions. Participants can see the reason and the next action. |
 | 40 | Use the submission screen on physical iOS and Android devices. | Record submission, failure, and retry states when granting or denying permissions, rotating to landscape, returning from the background, and using a slow network. |
 
-[Time Limits and Photo Submission Canonical Spec](../TIMED-QUEST-EVIDENCE-CANON.md)
+[Time Limits and Photo Submission Canonical Spec](TIMED-QUEST-EVIDENCE-CANON.en.md)
 
 ## Photo, EXIF, and Manipulation Verification
 
@@ -91,7 +91,7 @@ The current local seed for the fixed course contains 2 synthetic places and 2 qu
 | 49 | Design a check to verify that the object in a submitted photo matches the mission. | Reviews produce consistent decisions for photos of the wrong store, the wrong product, a partly obscured sign, or a scene missing the required structure. |
 | 50 | Test resource limits and corrupt-file handling in parsers and image processing. | Processing unsupported files, rotated images, very large images, and corrupt JPEGs does not block other submissions. |
 
-[Photo Evidence Research](../research/PHOTO-EVIDENCE-REVIEW-20261203.md) · [C2PA Specification Explainer](https://spec.c2pa.org/specifications/specifications/2.4/explainer/Explainer.html)
+[Photo Evidence Research](research/PHOTO-EVIDENCE-REVIEW-20261203.en.md) · [C2PA Specification Explainer](https://spec.c2pa.org/specifications/specifications/2.4/explainer/Explainer.html)
 
 ## Location Verification and Native App Scope
 
@@ -140,7 +140,7 @@ The current local seed for the fixed course contains 2 synthetic places and 2 qu
 | 79 | Validate the concept for a month's worth of prompts as a product. | Copy whose dates, regions, collection versions, and rights have been verified can be reproduced as buyer-facing material. |
 | 80 | Calculate the support cost of using users' own AI keys. | An operations comparison table covers failures to provide a key, usage limits, revocation, and requirements that prohibit key storage. |
 
-[Variety and Copy Handling Without an LLM](../QUEST-SYSTEM-CANON.md#llm-없이-퀘스트-종류를-늘리는-방법)
+[Variety and Copy Handling Without an LLM](QUEST-SYSTEM-CANON.en.md#how-to-add-more-quest-types-without-an-llm)
 
 ### Galaxy Distribution and Optional AI Integration
 
@@ -168,9 +168,9 @@ The current local seed for the fixed course contains 2 synthetic places and 2 qu
 | 88 | Recheck occlusion and ground-level pivots for 2D trees, bridges, and characters. | Verify the front-to-back order in three representative overlaps at the same on-screen size as in the Heavy Mech series reference view. |
 | 89 | Verify that Blender, mesh, texture, and rigging assets can be regenerated. | Compare the results and hashes for axes, scale, bakes, poses, and materials from source→export→runtime. |
 | 90 | Re-measure rendering performance by device and compare the framing with the source. | Record initial load, frame performance, draw calls, and heat on a Mac mini running Safari and on iOS and Android, using the same framing and resolution. |
-| 107 | Fix the map freeze that occurs when users quickly drag the map with a finger in the Namhansanseong Temporary Palace region. Original user wording from 2026-12-07: "Fix later: if you keep dragging the map around like crazy with your finger in the Namhansanseong Temporary Palace region, the map freezes - looks like the asset loading process differs from how you damn well lay out the assets by region" | During extended panning across Namhansanseong, Gyeongan, and Gonjiam using touch drags on a phone screen (390×844, scale 3) and adb swipes on Galaxy, the map follows every drag and the page stays in place. A quick tap on a place marker selects that place. [Record](../evidence/verification.md#남한산성-지도-멈춤--2026-12-07) |
+| 107 | Fix the map freeze that occurs when users quickly drag the map with a finger in the Namhansanseong Temporary Palace region. Original user wording from 2026-12-07: "Fix later: if you keep dragging the map around like crazy with your finger in the Namhansanseong Temporary Palace region, the map freezes - looks like the asset loading process differs from how you damn well lay out the assets by region" | During extended panning across Namhansanseong, Gyeongan, and Gonjiam using touch drags on a phone screen (390×844, scale 3) and adb swipes on Galaxy, the map follows every drag and the page stays in place. A quick tap on a place marker selects that place. [Record](evidence/verification.en.md#namhansanseong-map-freeze--2026-12-07) |
 
-[Rendering Canonical Spec](../design/GRAPHICS-RENDERING-CANON.md) · [Asset Production Canonical Spec](../design/ASSET-BUILD-CANON.md) · [Original OPEN CRAB](https://open-crab-canyon.vercel.app/)
+[Rendering Canonical Spec](design/GRAPHICS-RENDERING-CANON.en.md) · [Asset Production Canonical Spec](design/ASSET-BUILD-CANON.en.md) · [Original OPEN CRAB](https://open-crab-canyon.vercel.app/)
 
 ## Testing, Infrastructure, and Delivery Evidence
 
@@ -187,4 +187,4 @@ The current local seed for the fixed course contains 2 synthetic places and 2 qu
 | 99 | Have two participants complete the full on-site course independently. | For each mission, record the start, submission, elapsed time, photo retakes, review, reward claim outcome, and any points where participants dropped out. |
 | 100 | Link the SaaS proposal materials to evidence for the implementation, verification, and on-site plan. | The environments, dates, candidate commits, and measurements cited in the proposal can be found in the original execution records. |
 
-[Infrastructure and Migration Canonical Spec](INFRASTRUCTURE-MIGRATION-CANON.en.md) · [SaaS Progress](../sass/PROGRESS.md)
+[Infrastructure and Migration Canonical Spec](INFRASTRUCTURE-MIGRATION-CANON.en.md) · [SaaS Progress](sass/PROGRESS.en.md)
