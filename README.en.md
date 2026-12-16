@@ -1,0 +1,215 @@
+# Development Ended (Archive)
+
+[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
+
+**Reason**
+
+> With limited resources as a solo developer, I ended development at the 3D map rendering and proof-of-concept (PoC) stage and made the code public.
+
+<div align="center">
+
+<h1>LocationQuest</h1>
+
+<p><a href="README.md">한국어</a> | <b>English</b></p>
+
+<p><b>A mobile web game where you use a map to find real places, take photos, and submit them before time runs out</b></p>
+
+<p>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-087EA4?style=flat-square&logo=react&logoColor=white">
+  <img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Three.js 0.187" src="https://img.shields.io/badge/Three.js-0.187-111111?style=flat-square&logo=threedotjs&logoColor=white">
+  <img alt="PostgreSQL Neon" src="https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=flat-square&logo=postgresql&logoColor=white">
+  <img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare-R2-F38020?style=flat-square&logo=cloudflare&logoColor=white">
+  <img alt="Vercel hosting" src="https://img.shields.io/badge/Vercel-hosting-000000?style=flat-square&logo=vercel&logoColor=white">
+</p>
+
+<p>
+  <a href="https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d"><b>Open the Gwangju 3D map</b></a> ·
+  <a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d"><b>Open the Seoul 3D map</b></a> ·
+  <a href="https://locationquest-self.vercel.app/">Home</a>
+</p>
+
+<a href="https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="3D map of Gwangju showing roads and buildings on both sides of Gyeongancheon Stream, Songjeong Bridge, and Cheongseok Park" width="860"></a>
+
+<p><sub>Gwangju, Gyeonggi-do · Gyeongancheon Stream waterfront. Live map as of December 16, 2026</sub></p>
+
+</div>
+
+Development began on December 2, 2026 and ended on December 15. You can now view both city maps without signing in. Public courses and photo missions were suspended, and Seoul has no courses.
+
+[Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Where Development Stopped](#status-when-development-stopped) · [Docs](#documentation) · [License](#license)
+
+## Game Screens
+
+These screenshots were taken on December 6, 2026 using test data. The green picture is the output of a simulated test camera.
+
+<table>
+<tr>
+<td align="center" width="25%"><img src="evidence/demo/02-courses-phone.jpg" alt="Choose a course" width="200"><br><sub>Choose a course</sub></td>
+<td align="center" width="25%"><img src="evidence/demo/05-mission-phone.jpg" alt="Mission and time remaining" width="200"><br><sub>Mission and time remaining</sub></td>
+<td align="center" width="25%"><img src="evidence/demo/06-photo-phone.jpg" alt="Take and submit a photo" width="200"><br><sub>Take and submit a photo</sub></td>
+<td align="center" width="25%"><img src="evidence/demo/10-result-phone.jpg" alt="Success and score" width="200"><br><sub>Success and score</sub></td>
+</tr>
+</table>
+
+## Admin Screens
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="evidence/demo/08-admin-home-desktop.jpg" alt="Dashboard: today's tasks and the past 7 days" width="400"><br><sub>Dashboard: today's tasks and the past 7 days</sub></td>
+<td align="center" width="50%"><img src="evidence/demo/09-review-desktop.jpg" alt="Photo review: approve · retake · fail" width="400"><br><sub>Photo review: approve · retake · fail</sub></td>
+</tr>
+</table>
+
+## Seoul Map
+
+<a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="Overhead view of the Seoul 3D map showing N Seoul Tower on the summit of Namsan, the forest, and the surrounding city" width="860"></a>
+
+On December 15, I fixed the exterior walls of the N Seoul Tower observation deck and the steel framework of its antenna. I deployed the changes to the live map on December 16.
+
+<a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d&spot=37.5512,126.9882&name=N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C"><img src="records/screens-20261216/tower.jpg" alt="N Seoul Tower and the Namsan forest as shown on the live map" width="860"></a>
+
+The image below shows the view before the update on the left and after the update on the right.
+
+<img src="evidence/namsan-tower-1215.webp" alt="Four views comparing the N Seoul Tower observation deck and antenna from the same angle" width="860">
+
+## Web Architecture
+
+The UI and API share a single app built with the Next.js 16 App Router, React 19, and TypeScript. The map is built separately with Three.js 0.187 and Vite and served at `/game-map/` on the same origin. Viewing the map requires no sign-in, database access, or LLM.
+
+```mermaid
+flowchart LR
+  User["Player browser"] --> Web["Next.js · Vercel"]
+  Admin["Operator · /admin"] --> Web
+  AI["Player AI app · OAuth · MCP"] --> Web
+  Web --> DB["PostgreSQL · Neon<br/>Courses · Missions · Decisions · Source data versions"]
+  Web --> Blob["Vercel Blob · Private<br/>Evidence photos"]
+  Web --> Map["Map bundle and Gwangju tiles<br/>Static files"]
+  Web --> R2["Cloudflare R2<br/>Seoul map tiles"]
+```
+
+| Folder | Responsibility |
+| --- | --- |
+| [src/app](src/app/) | Page and API entry points, `/admin` interface, MCP |
+| [src/features](src/features/) | UI and server logic for actions such as starting missions, submitting and reviewing photos, managing source data, and editing courses |
+| [src/entities](src/entities/) | State rules and queries for accounts, programs, quests, and evidence |
+| [src/shared](src/shared/) | Database connection, authentication sessions, photo storage, shared UI |
+| [db/migrations](db/migrations/) | SQL migrations for the PostgreSQL schema |
+| [game-map](game-map/) | 2D and 3D maps and source data processing code |
+
+Dependencies follow `app → features → entities → shared`. For write requests, the server checks the origin, session, and role, then processes the write in a transaction. [Web Architecture Canonical Spec](WEB-ARCHITECTURE-CANON.md) · [Infrastructure Canonical Spec](en/INFRASTRUCTURE-MIGRATION-CANON.en.md)
+
+## CMS Workflow
+
+Operators upload public data in `/admin` to create places and publish courses. Selecting place candidates requires no LLM.
+
+Creating places follows this sequence:
+
+```mermaid
+flowchart LR
+  File["Public data file"] --> Snap["Source data version"] --> Cand["Place candidate"] --> Review["Admin review"] --> Place["Public place"]
+```
+
+Publishing courses and reviewing photos follows this sequence:
+
+```mermaid
+flowchart LR
+  Place["Public place"] --> Draft["Course draft"] --> Publish["Publish"] --> Photo["Receive photo"] --> Judge["Decide photo outcome"]
+```
+
+1. **Upload.** The server records the file's SHA-256, byte count, and data reference date, then parses it according to predefined rules. The server and database do not retain the original file. The server accepts 8 data types, including parks, bridges, libraries, museums, and transit stops.
+2. **Review.** The place manager approves or rejects each candidate based on the original row and either a second source or an on-site check.
+3. **Prepare the course.** The editor drafts a course using public places. The publisher checks the preview and publishes the course.
+4. **Review photos.** The reviewer approves the photo, requests a retake, or marks it as failed. Changes to a decision are logged with the reason.
+
+| Role | Responsibility |
+| --- | --- |
+| Super admin | Manages operator accounts and roles, members, programs, emergency shutdown, and change and access logs |
+| Place manager | Manages source data and reviews place candidates and reports |
+| Quest editor | Drafts courses |
+| Quest publisher | Previews and publishes courses, and stops new issuance |
+| Photo reviewer | Decides photo outcomes and reviews them again when needed |
+
+The December 12, 2026 decision suspended public courses and photo submissions. The code remains in the repository. [Pipeline Canonical Spec](SOURCE-PIPELINE-CANON.md) · [Operator Guide](en/OPERATOR-GUIDE.en.md) · [Operations Security Canonical Spec](en/OPERATOR-SECURITY-CANON.en.md)
+
+## Source Data Count
+
+The project received **156 types of source data**. On December 16, 2026, I counted them by comparing the originals stored on the Mac with the repository records. When one dataset came in several files, I counted it once.
+
+<details>
+<summary>Number of data types by source</summary>
+
+| Source | Number of types |
+| --- | --- |
+| Public Data Portal | 86 |
+| Seoul Open Data Plaza | 63 |
+| VWorld GIS Integrated Building Information (Gyeonggi and Seoul) | 1 |
+| National Geographic Information Institute seamless digital topographic map | 1 |
+| OpenStreetMap | 1 |
+| Administrative dong boundaries | 1 |
+| Copernicus satellite elevation data | 1 |
+| ESA WorldCover land cover | 1 |
+| Overture Maps buildings and water surfaces | 1 |
+| **Total** | **156** |
+
+</details>
+
+I counted each distinct portal dataset ID as a separate type. Some datasets with different IDs contain the same data, such as the nationwide and Seoul bus stop datasets. The count excludes 8 reference documents from the Korea Heritage Service and Gwangju city websites, as well as building photos. It includes data collected but never used in the maps.
+
+The 65 in the [Place Source Data List](db/places/sources.csv) counts the files used to select places from these sources. It counts each of the 35 OpenStreetMap regional extracts separately. The [Terrain Data List](design/TERRAIN-DATA-CANON.md#원천-자료) and [Seoul Data Collection Record](records/SEOUL-SOURCES-20261212.md) list the provider, terms of use, and version for each dataset.
+
+## Run locally
+
+Node.js 22 is required. The maps and the home screen load without a database.
+
+```sh
+git clone https://github.com/gelb2/LocationQuest.git
+cd LocationQuest
+npm ci
+npm run dev
+```
+
+- Gwangju map: `http://127.0.0.1:3000/game-map/index.html?city=gwangju&view=3d`
+- Seoul map: `http://127.0.0.1:3000/game-map/index.html?city=seoul&view=3d`
+
+Courses, login, and the operator interface require PostgreSQL. [Environment setup](en/INFRASTRUCTURE-MIGRATION-CANON.en.md#1-setup-and-validation-by-environment) · [Map build commands](game-map/README.md)
+
+## Status when development stopped
+
+When development stopped, 5 of the 5,103 buildings in Namsan passed the full validation checks and 5,098 failed. On December 16, the project lead decided to deploy the map to production in that state.
+
+The map data includes 523 candidate places in Namsan, but checking each building's shape, height, and real-world photos was never finished. [Validation results by building and remaining work](records/PROJECT-20261216.md#남산에서-확인한-한계)
+
+## Documentation
+
+| What you want to do | What to read |
+| --- | --- |
+| See how map generation, quests, and reviews are implemented | [Technical implementation record](records/PROJECT-20261216.md) |
+| Check the requirements and scope | [PRD](en/PRD.en.md) |
+| Find the canonical spec that defines the rules | [Documentation map](en/CANONICAL.en.md) |
+| Use the operator interface | [Operator guide](en/OPERATOR-GUIDE.en.md) |
+| Find source data providers and versions | [Terrain data inventory](design/TERRAIN-DATA-CANON.md#원천-자료) · [Seoul data collection record](records/SEOUL-SOURCES-20261212.md) |
+| Find research and test records | [Guides and records](en/CANONICAL.en.md#guide-and-record-documents) · [Follow-up work record](en/AUDIT-FOLLOWUP.en.md) |
+| Find the initial requirements and the basis for testing | [SaaS handoff materials](sass/README.md) |
+| Find work rules for agents and developers | [Getting started](en/AGENTS.en.md) |
+| Find copies from other repositories used for comparison | [Source index](SOURCE-INDEX.md) |
+
+<details>
+<summary>Repository setup record</summary>
+
+When research began on 2026-12-02, the repository contained 0 working files and only `.git`. The existing initial commit was `e16796aa`, and the branch was develop. The source material work took place in the `research/feasibility-inventory-20261202` branch. Existing GameDev projects and research were compared as a basis for building the maps, and screenshots and videos received on 2026-12-02 were reviewed to see how missions set in real-world locations could be built. [Review of the supplied screenshots and videos](records/FIELD-QUEST-REVIEW-20261202.md)
+
+</details>
+
+## License
+
+The project's original code and documentation are licensed under the [MIT License](LICENSE). You may use, modify, and sell them. The items below follow their original terms.
+
+| Item | Terms |
+| --- | --- |
+| Public data and map files derived from it | Varies by dataset. [Terrain data inventory](design/TERRAIN-DATA-CANON.md#원천-자료) · [Place source data](db/places/sources.csv) |
+| Data from OpenStreetMap | ODbL 1.0 |
+| Fonts | [SIL Open Font License](src/app/fonts/OFL.txt) |
+| three.js skill documentation | [Original author's MIT License](.agents/skills/LICENSE.threejs-skills) |
+| Copies of other repositories in `references/` | [Terms for each repository](SOURCE-INDEX.md) |
