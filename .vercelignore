@@ -15,7 +15,9 @@
 /game-map/.terrain-cache
 # The build on Vercel is build:map and next build (vercel.json). The map data check and its source archives run before the merge, not there.
 /game-map/geodata/**/source
-/game-map/tools
+/game-map/tools/*
+!/game-map/tools/pack-tile-coordinates.mjs
+!/game-map/tools/pack-seoul-distance.mjs
 /records
 /verification
 /scripts
