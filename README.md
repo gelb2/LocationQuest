@@ -2,6 +2,25 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [문서 관계도](CANONICAL.md)
 
+## 판단은 레딧에 맡긴다
+
+나는 내 프로젝트가 어느 수준인지 잘 모르겠다. 10분이면 GTA6와 뉴욕시 전체를 60프레임 방어가 가능한 웹게임, 디오라마 페이지로 뽑아낼 수 있다고 하는 게 지금 시대니까. 그래서 난 판단을 하지 않겠다. 이 레포지토리를 공개로 풀고, 레딧에 공개했다. [이 레딧](<https://www.reddit.com/r/threejs/s/b5tFcuCAKw>)을 보고 판단을 맡기겠다.
+
+<details open>
+<summary>레딧 댓글 (2026년 12월 16일)</summary>
+
+<img src="records/reddit-20261216/who-bit-the-soap.jpg" alt="who_bit_the_soap: 실패작이라기엔 강과 건물 밀도가 멋지다는 댓글과 답글" width="520">
+
+<img src="records/reddit-20261216/lazd-failure.jpg" alt="lazd: 왜 실패했는지, 고가도로와 다리 때문인지 묻는 댓글과 답글" width="520">
+
+<img src="records/reddit-20261216/lazd-data.jpg" alt="lazd: 데이터 출처와 전 세계 확장 가능성을 묻는 댓글" width="520">
+
+<img src="records/reddit-20261216/invalidusername.jpg" alt="_invalidusername: 건물 95%는 자동 생성하고 특이한 건물만 따로 만든다는 댓글" width="520">
+
+<img src="records/reddit-20261216/invalidusername-editor.jpg" alt="_invalidusername: 편집기와 자동 생성 부분을 먼저 만들라는 댓글과 앞선 답글" width="520">
+
+</details>
+
 **사유**
 
 > 1인 개발 리소스 한계로 인해 3D 지도 렌더링 및 기술 검증(PoC) 단계에서 개발을 종료하고 코드를 공개합니다.
