@@ -10,6 +10,8 @@
 
 <h1>LocationQuest</h1>
 
+<p><b>한국어</b> | <a href="README.en.md">English</a></p>
+
 <p><b>지도를 보고 실제 장소를 찾아가 제한 시간 안에 사진을 찍어 제출하는 모바일 웹 게임</b></p>
 
 <p>
