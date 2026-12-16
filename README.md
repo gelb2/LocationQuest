@@ -64,7 +64,11 @@
 
 <a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="남산 정상의 N서울타워와 숲, 주변 시가지를 내려다본 서울시 3D 지도" width="860"></a>
 
-12월 15일에 N서울타워의 전망대 외벽과 안테나 철골을 고쳤다. 아래 그림의 왼쪽이 수정 전, 오른쪽이 수정 후다. 이 수정은 저장소에만 있고 운영 지도에는 배포하지 않았다.
+12월 15일에 N서울타워의 전망대 외벽과 안테나 철골을 고쳤고 12월 16일에 운영 지도에 배포했다.
+
+<a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d&spot=37.5512,126.9882&name=N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C"><img src="records/screens-20261216/tower.jpg" alt="운영 지도에서 연 N서울타워와 남산 숲" width="860"></a>
+
+아래 그림의 왼쪽이 수정 전, 오른쪽이 수정 후다.
 
 <img src="evidence/namsan-tower-1215.webp" alt="N서울타워 전망대와 안테나를 같은 각도에서 비교한 네 장면" width="860">
 
@@ -175,7 +179,7 @@ npm run dev
 
 > Claude와 Codex에 원천자료 65종을 제공했지만, 두 도구 모두 서울을 광주시 수준의 정확도로 재현하지 못했다. 내가 확인하라고 지정한 자료도 보지 않았고 검증 하네스도 무시했다. 이 상태로는 프로젝트를 더 개발할 수 없다.
 
-종료 시점에 남산 건물 5,103건 중 5건이 종합 검사를 통과했고 5,098건이 실패했다.
+종료 시점에 남산 건물 5,103건 중 5건이 종합 검사를 통과했고 5,098건이 실패했다. 12월 16일에 프로젝트 책임자의 결정으로 이 상태의 지도를 운영에 배포했다.
 
 남산 장소 후보 523곳을 지도 자료에 등록했지만, 개별 건물의 모양과 높이, 실제 사진까지 대조하는 작업은 끝내지 못했다. [건물별 검사 결과와 미완성 범위](records/PROJECT-20261216.md#남산에서-확인한-한계)
 
