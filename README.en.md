@@ -1,3 +1,5 @@
+<p><a href="README.md">한국어</a> | <b>English</b></p>
+
 # Development Ended (Archive)
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
@@ -32,8 +34,6 @@ The suggestions were checked against the code. [Technical review](en/records/RED
 <div align="center">
 
 <h1>LocationQuest</h1>
-
-<p><a href="README.md">한국어</a> | <b>English</b></p>
 
 <p><b>A mobile web game where you use a map to find real places, take photos, and submit them before time runs out</b></p>
 
