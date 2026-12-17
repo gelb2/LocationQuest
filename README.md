@@ -1,3 +1,5 @@
+<p><b>한국어</b> | <a href="README.en.md">English</a></p>
+
 # 개발 종료 (아카이브)
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [문서 관계도](CANONICAL.md)
@@ -50,8 +52,6 @@
 <div align="center">
 
 <h1>LocationQuest</h1>
-
-<p><b>한국어</b> | <a href="README.en.md">English</a></p>
 
 <p><b>지도를 보고 실제 장소를 찾아가 제한 시간 안에 사진을 찍어 제출하는 모바일 웹 게임</b></p>
 
