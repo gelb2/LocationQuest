@@ -37,6 +37,25 @@
 - 저장소에는 코드만 있다. 지도 팩(`seoul.<hash>.lqm`)과 먼 풍경 파일은 그쪽 R2 저장소에서 내려받으므로 저장소에 없다. 가져온 쪽은 우리 지도 조각으로 직접 구워야 한다.
 - 그대로 배포하면 지도 파일을 그쪽 주소(lqm-maps.magpielabs.co.kr)에서 받는다. 그 트래픽은 그쪽 비용이므로 우리 R2로 바꿔야 한다.
 
+## GitHub로 옮기는 계획
+
+2026-12-18 사용자 결정: lqm-viewer를 커밋까지 모두 옮겨 독립된 GitHub 저장소로 만들고, README에 출처를 반드시 밝힌다.
+
+1. **저장소.** GitHub에 `gelb2/lqm-viewer`를 공개 저장소로 새로 만든다. 포크 관계가 없는 독립 저장소다.
+2. **기록 옮기기.** `git clone --mirror https://gitlab.com/magpielabs-group/lqm-viewer.git`로 받아 새 저장소에 `git push --mirror`한다. 커밋 61개와 작성자, 시각을 고치지 않는다. 옮긴 뒤 GitLab과 GitHub의 마지막 커밋 해시가 같은지 확인한다.
+3. **README 맨 위.** 원래 README 위에 아래 문단을 한국어와 영어로 더하는 커밋 하나만 얹는다. LICENSE와 저작권 표기(© 2026 fifteenmania)는 그대로 둔다.
+
+   > 출처: [magpielabs-group/lqm-viewer](https://gitlab.com/magpielabs-group/lqm-viewer) (fifteenmania, Magpie Labs, MIT)
+   >
+   > 이 레포는 reddit의 누군가가 최적화를 한 버전이다. 오리지날 소스코드의 변경은 그쪽으로 가서 보는 것을 권장한다. 나는 추가 최적화를 위해 그대로 가져왔다.
+
+   > Source: [magpielabs-group/lqm-viewer](https://gitlab.com/magpielabs-group/lqm-viewer) (fifteenmania, Magpie Labs, MIT)
+   >
+   > This repository is a version optimized by someone on Reddit. For changes to the original source code, please see that repository. I brought it over as is for further optimization.
+
+4. **지도 주소.** 원래 코드는 지도 파일을 그쪽 R2 주소에서 받는다. 우리 R2로 바꾸는 일은 3의 커밋에 넣지 않고, 다음 분석 단계에서 따로 커밋한다.
+5. **연결.** LocationQuest README의 "레딧에서 받은 PR" 단락에 새 저장소 링크를 더한다.
+
 ## 분석 계획
 
 1. **코드 읽기.** 지도 팩 형식([make_lqm.py](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/make_lqm.py), [pack.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/pack.js)), 조각 상주 규칙([state.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/state.js)), 그리기([viewer.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/viewer.js), [backend.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/backend.js))를 읽고, 우리 지도 코드에서 무엇을 가져가 어떻게 바꿨는지 표로 정리한다.
