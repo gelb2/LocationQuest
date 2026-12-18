@@ -45,6 +45,12 @@
 
 댓글의 제안을 코드와 대조했다. [기술검토](records/REDDIT-REVIEW-20261216.md)
 
+## 레딧에서 받은 PR
+
+레딧에 공개한 다음 날, fifteenmania(Magpie Labs)가 이 저장소의 서울 지도로 [LQM 뷰어](https://lqm.magpielabs.co.kr/)를 만들어 [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer)에 공개했다. [기록과 분석 계획](records/LQM-VIEWER-20261218.md)
+
+해당 깃랩 오너에게 감사드린다. 내가 내년에도 살아있으면 고도화 꼭 하겠다.
+
 **사유**
 
 > 1인 개발 리소스 한계로 인해 3D 지도 렌더링 및 기술 검증(PoC) 단계에서 개발을 종료하고 코드를 공개합니다.
