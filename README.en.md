@@ -27,6 +27,12 @@ I honestly don't know how good my project is. We live in a time when people say 
 
 The suggestions were checked against the code. [Technical review](en/records/REDDIT-REVIEW-20261216.en.md)
 
+## PR received from Reddit
+
+The day after the Reddit post, fifteenmania (Magpie Labs) built the [LQM viewer](https://lqm.magpielabs.co.kr/) from this repository's Seoul map and published it on [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer). [Record and analysis plan](en/records/LQM-VIEWER-20261218.en.md)
+
+Thank you to the owner of that GitLab project. If I am still alive next year, I will definitely take this further.
+
 **Reason**
 
 > With limited resources as a solo developer, I ended development at the 3D map rendering and proof-of-concept (PoC) stage and made the code public.
