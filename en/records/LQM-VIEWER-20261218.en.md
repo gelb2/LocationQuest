@@ -37,6 +37,25 @@ From its README and commit history. Performance has not been measured yet.
 - The repository holds code only. The map pack (`seoul.<hash>.lqm`) and the distant scenery file come from the author's R2 storage and are not in the repository. A copy has to bake them from our tiles.
 - Deployed as is, it would load the map files from the author's address (lqm-maps.magpielabs.co.kr), and that traffic is billed to the author. Switch it to our own R2.
 
+## Plan for moving it to GitHub
+
+Decided by the user on 2026-12-18: move lqm-viewer with all its commits into an independent GitHub repository, and always name the source in its README.
+
+1. **Repository.** Create `gelb2/lqm-viewer` as a new public repository on GitHub. It is independent, with no fork relationship.
+2. **History.** Fetch with `git clone --mirror https://gitlab.com/magpielabs-group/lqm-viewer.git` and `git push --mirror` to the new repository. The 61 commits, their authors and times stay unchanged. After the move, check that the last commit hash matches on GitLab and GitHub.
+3. **Top of the README.** Add one commit on top that puts the paragraph below, in Korean and English, above the original README. Keep LICENSE and the copyright notice (© 2026 fifteenmania).
+
+   > 출처: [magpielabs-group/lqm-viewer](https://gitlab.com/magpielabs-group/lqm-viewer) (fifteenmania, Magpie Labs, MIT)
+   >
+   > 이 레포는 reddit의 누군가가 최적화를 한 버전이다. 오리지날 소스코드의 변경은 그쪽으로 가서 보는 것을 권장한다. 나는 추가 최적화를 위해 그대로 가져왔다.
+
+   > Source: [magpielabs-group/lqm-viewer](https://gitlab.com/magpielabs-group/lqm-viewer) (fifteenmania, Magpie Labs, MIT)
+   >
+   > This repository is a version optimized by someone on Reddit. For changes to the original source code, please see that repository. I brought it over as is for further optimization.
+
+4. **Map address.** The original code loads map files from the author's R2 address. Switching it to our R2 is not part of the commit in step 3; it is committed separately in the next analysis step.
+5. **Link.** Add the new repository's link to the "PR received from Reddit" section of the LocationQuest README.
+
 ## Analysis plan
 
 1. **Read the code.** Read the pack format ([make_lqm.py](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/make_lqm.py), [pack.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/pack.js)), the tile residency rules ([state.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/state.js)) and the renderer ([viewer.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/viewer.js), [backend.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/backend.js)), and tabulate what was taken from our map code and how it changed.
