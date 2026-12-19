@@ -2,8 +2,8 @@
 
 정본: [서울 원천](../../../../SOURCE-PIPELINE-CANON.md#서울-원천) · 기록: [서울 원천 수집](../../../../records/SEOUL-SOURCES-20261212.md)
 
-For every requested name, the OSM way or relation with that exact name (or a listed alternative) whose
-representative point lies in the zone box is taken; among several, the largest area (or longest bridge).
+For every requested name, the OSM way or relation with that exact name (or a listed alternative) that touches
+the zone box is taken; among several, the largest area (or longest bridge).
 GIS buildings (vworld AL_D010 Seoul, EPSG:5186) are those whose outline overlaps the OSM outline (an OSM point
 counts as a 40 m circle); the one whose name contains a gis_name word, else the largest overlap, is the match and up to three more are listed. When OSM has no
 outline, GIS buildings in the box whose name or 동명 holds all parts of one gis_name entry give the outline.
@@ -59,7 +59,7 @@ for o in osmium.FileProcessor(str(BASE / 'osm/seoul-261211.osm.pbf')).with_locat
     else:
         continue
     for z, i in want[name]:
-        if not boxes[z].contains(geom.representative_point()):
+        if not boxes[z].intersects(geom):
             continue
         cur = found.get((z, i))
         if cur is None or size > cur['size']:

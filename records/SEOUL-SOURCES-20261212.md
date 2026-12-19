@@ -691,21 +691,59 @@ N서울타워가 있는 조각 `-12_0`(EPSG:5186 960m 격자, 원점 동 210,240
 
 ## 랜드마크 근거
 
-2026-12-13에 아홉 구역의 바깥 모형 대상 랜드마크마다 외곽 원천, GIS건물통합정보 건물과 높이, 건축물대장 표제부 행을 이었다([구역 랜드마크](../src/features/manage-sources/seoul/zone_landmarks.py)). 대상은 장소 후보의 랜드마크, 서울관광 실태조사 방문지, 동네를 알아보게 하는 건물·다리·조형물이다. 외곽 원천은 OSM 외곽선이고, OSM에 외곽이 없으면 이름·동명이 맞는 GIS 건물을 쓴다. 롯데월드타워는 OSM에 점만 있어 같은 지번(신천동 29)의 GIS 건물 `11710-21902`를 지정했다. 건축물대장은 GIS 건물 PNU의 지번으로 이었다. 다리·문·공원·유적은 건물 행을 붙이지 않았다. 구역별 표는 공유 상태 파일의 "랜드마크 근거" 절과 아래 파일에 있다.
+2026-12-13에 서울 40구역의 바깥 모형 대상 랜드마크 238곳마다 외곽 원천, GIS건물통합정보 건물과 높이, 건축물대장 표제부 행, 형상 메모를 이었다. 대상 고르기는 [랜드마크 고르기](../src/features/manage-sources/seoul/zone_landmark_pick.py), 근거 잇기는 [구역 랜드마크](../src/features/manage-sources/seoul/zone_landmarks.py)다.
+
+- **대상.** 잠실·성수·여의도·이태원·신림·청량리·영등포구청·구의·천호 아홉 구역은 장소 후보의 랜드마크, 서울관광 실태조사 방문지, 동네를 알아보게 하는 건물·다리·조형물을 직접 골랐다. 나머지 31구역은 고르기 명령이 정한다: 방문지 → 외곽이 있는 장소 후보 랜드마크(최대 8) → 이름 있는 100m 이상 GIS 건물(최대 5, 랜드마크가 3개 미만이면 30m 이상 가장 높은 건물로 3개까지) → 이름 있는 교량.
+- **한 곳에만 넣기.** 대상은 그 점(교량은 같은 이름 길 전체의 가운데)이 놓인 조각의 주인 구역 하나에 들어간다. 나머지 구 30구역은 [구역 나누기](../src/features/manage-sources/seoul/zone_split.py)가 정한 자기 땅 조각, 첫 열 구역은 상자 순서(종로·잠실·성수·여의도·이태원·남산·강남역·동대문·홍대·삼성)로 정한다. 그래서 올림픽대교는 천호·강변, 서울교는 여의도, 반포한강공원·세빛섬은 상도·효창공원앞에 들어갔다. 서울교는 신림 목록에서 뺐다.
+- **외곽 원천.** OSM 외곽선이 기본이다. OSM에 외곽이 없으면 이름·동명이 맞는 GIS 건물을 쓴다. 롯데월드타워는 OSM에 점만 있어 같은 지번(신천동 29)의 GIS 건물 `11710-21902`를 지정했다. 고르기 명령이 넣은 높은 건물은 그 GIS 건물이다. 건축물대장은 GIS 건물 PNU의 지번으로 이은 주건축물 행이다. 다리·문·공원·유적은 건물 행을 붙이지 않았다.
+- **대상 없음.** 강서구 -32_0과 서초구 청계는 상자 안에 방문지, 외곽 있는 랜드마크, 30m 이상 이름 있는 건물, 교량이 없다.
+
+구역별 표는 공유 상태 파일의 "랜드마크 근거" 절과 아래 파일에 있다.
 
 | 구역 | 랜드마크 | 외곽 원천 있음 | GIS 건물 이음 | 건축물대장 이음 | 원천 없음 | 파일(`places/` 기준) | 바이트 | SHA-256 |
 | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | --- |
-| 잠실 | 11 | 10 | 11 | 11 | 평화의 문 | `jamsil-landmarks.json` | 16,034 | `ede57657bccb` |
-| 성수 | 12 | 10 | 12 | 12 | 트리마제, 응봉정 | `seongsu-landmarks.json` | 11,463 | `9fa167945989` |
-| 여의도 | 16 | 16 | 16 | 16 | — | `yeouido-landmarks.json` | 24,437 | `a48ea21df291` |
-| 이태원 | 9 | 9 | 9 | 9 | — | `itaewon-landmarks.json` | 18,150 | `cf8829a498da` |
-| 신림·구로디지털단지 | 5 | 5 | 5 | 5 | — | `sillim-landmarks.json` | 9,631 | `6144772cc082` |
-| 청량리·회기 | 4 | 4 | 4 | 4 | — | `cheongnyangni-landmarks.json` | 4,943 | `3aee78cfe13e` |
-| 영등포구청·까치산 | 7 | 6 | 7 | 7 | 현대백화점 목동점 | `yeongdeungpo-landmarks.json` | 10,580 | `3e1e35715391` |
+| 종로·광화문 | 17 | 17 | 13 | 11 | — | `jongno-landmarks.json` | 24,303 | `caceff7e12f1` |
+| 잠실 | 11 | 10 | 6 | 6 | 평화의 문 | `jamsil-landmarks.json` | 16,034 | `ede57657bccb` |
+| 성수 | 12 | 10 | 4 | 4 | 트리마제, 응봉정 | `seongsu-landmarks.json` | 11,463 | `9fa167945989` |
+| 여의도 | 16 | 16 | 10 | 8 | — | `yeouido-landmarks.json` | 24,437 | `a48ea21df291` |
+| 이태원 | 9 | 9 | 7 | 5 | — | `itaewon-landmarks.json` | 18,150 | `cf8829a498da` |
+| 남산(명동·남대문) | 3 | 3 | 3 | 3 | — | `namsan-landmarks.json` | 3,376 | `fe9036e4c469` |
+| 강남역·신논현 | 15 | 15 | 14 | 14 | — | `gangnam-landmarks.json` | 24,545 | `0e8b36b492bd` |
+| 동대문 | 5 | 5 | 4 | 4 | — | `dongdaemun-landmarks.json` | 6,752 | `4d15e5011309` |
+| 홍대 | 7 | 7 | 7 | 6 | — | `hongdae-landmarks.json` | 11,380 | `2b57fbda9b75` |
+| 삼성·코엑스 | 8 | 8 | 8 | 7 | — | `samseong-landmarks.json` | 14,315 | `19aa426dc1a0` |
+| 신림·구로디지털단지 | 5 | 5 | 4 | 4 | — | `sillim-landmarks.json` | 9,631 | `6144772cc082` |
+| 청량리·회기 | 4 | 4 | 3 | 1 | — | `cheongnyangni-landmarks.json` | 4,943 | `3aee78cfe13e` |
+| 영등포구청·까치산 | 7 | 6 | 6 | 5 | 현대백화점 목동점 | `yeongdeungpo-landmarks.json` | 10,580 | `3e1e35715391` |
 | 구의·군자 | 2 | 2 | 0 | 0 | — | `guui-landmarks.json` | 781 | `bbcdf03cce9c` |
-| 천호·강변 | 8 | 7 | 8 | 8 | 현대백화점 천호점 | `cheonho-landmarks.json` | 4,329 | `f7d12b70c0c8` |
+| 천호·강변 | 8 | 7 | 1 | 0 | 현대백화점 천호점 | `cheonho-landmarks.json` | 4,329 | `f7d12b70c0c8` |
+| 가산디지털단지·개봉 | 6 | 6 | 6 | 5 | — | `gasan-landmarks.json` | 10,897 | `af3b254073d6` |
+| 상도·효창공원앞 | 10 | 9 | 5 | 5 | 세빛섬 | `sangdo-landmarks.json` | 7,932 | `31b8fde24d9b` |
+| 성신여대입구·길음 | 4 | 4 | 4 | 4 | — | `seongsin-landmarks.json` | 8,549 | `bd2fb2dffc86` |
+| 미아사거리·월계 | 3 | 3 | 3 | 3 | — | `miasageori-landmarks.json` | 5,167 | `c5ac9d037ae8` |
+| 사당·서울대입구 | 3 | 3 | 3 | 3 | — | `sadang-landmarks.json` | 4,291 | `140bdbceb1b0` |
+| 수서·문정 | 4 | 4 | 3 | 3 | — | `suseo-landmarks.json` | 5,060 | `9a0175f7e347` |
+| 노원·창동 | 8 | 8 | 6 | 4 | — | `nowon-landmarks.json` | 11,405 | `4c3fb8a6fe1d` |
+| 가양·등촌 | 3 | 3 | 2 | 2 | — | `gayang-landmarks.json` | 3,705 | `0bcbb00cc4c8` |
+| 봉천·독산 | 6 | 6 | 5 | 5 | — | `bongcheon-landmarks.json` | 7,113 | `8818debefc63` |
+| 연신내·불광 | 3 | 3 | 2 | 2 | — | `yeonsinnae-landmarks.json` | 2,676 | `c891540c353f` |
+| 디지털미디어시티·새절 | 7 | 7 | 6 | 6 | — | `dmc-landmarks.json` | 8,632 | `00cfcc4d9106` |
+| 수유·쌍문 | 4 | 4 | 3 | 2 | — | `suyu-landmarks.json` | 5,345 | `ec4955159e8b` |
+| 상일동·강일 | 3 | 3 | 3 | 3 | — | `sangil-landmarks.json` | 5,189 | `0307ae8b1226` |
+| 김포공항·마곡나루 | 7 | 7 | 5 | 5 | — | `gimpo-landmarks.json` | 9,487 | `a8bdbe14e585` |
+| 온수 | 3 | 3 | 3 | 3 | — | `onsu-landmarks.json` | 4,269 | `34e0aa31b0c2` |
+| 하계·공릉 | 3 | 3 | 3 | 2 | — | `hagye-landmarks.json` | 4,687 | `e0b2d61bf743` |
+| 개포동·구룡 | 10 | 10 | 8 | 8 | — | `gaepo-landmarks.json` | 13,555 | `4f8f3f0899d0` |
+| 서울대벤처타운·서원 | 3 | 3 | 3 | 3 | — | `gwanaksan-landmarks.json` | 5,713 | `20b788f83d9f` |
+| 구파발 | 3 | 3 | 3 | 3 | — | `gupabal-landmarks.json` | 6,019 | `4a74ef715f03` |
+| 일원 | 3 | 3 | 3 | 2 | — | `irwon-landmarks.json` | 5,145 | `05aef5bab91f` |
+| 노원구 -5_-15 | 3 | 3 | 2 | 1 | — | `suraksan-landmarks.json` | 3,249 | `67de42615968` |
+| 홍제 | 7 | 7 | 6 | 6 | — | `hongje-landmarks.json` | 8,599 | `bcd42ce390bb` |
+| 북한산우이 | 3 | 3 | 3 | 3 | — | `ui-landmarks.json` | 5,583 | `653543bf9496` |
+| 강서구 -32_0 | 0 | 0 | 0 | 0 | — | `gaehwa-landmarks.json` | 79 | `feb2f5aaa41b` |
+| 서초구 청계 | 0 | 0 | 0 | 0 | — | `cheonggye-landmarks.json` | 81 | `2ed912410c82` |
 
-2026-12-19에 파일에서 다시 센 값이다. `GIS 건물 이음`·`건축물대장 이음`은 파일의 `gis`·`register` 목록이 비어 있지 않은 랜드마크 수, `외곽 원천 있음`은 `outline`이 `원천 없음`이 아닌 수다.
+2026-12-20에 40개 파일에서 다시 세었다. `GIS 건물 이음`·`건축물대장 이음`은 파일의 `gis`·`register`에 실제 행이 있는 랜드마크 수다(`원천 없음`, `해당 없음(건물 아님)`은 세지 않는다. 2026-12-19 판은 이 글자까지 세어 잠실 11, 천호·강변 8로 적었다). `외곽 원천 있음`은 `outline`이 `원천 없음`이 아닌 수다.
 
 ### 구청 보안등 다시 찾기
 
