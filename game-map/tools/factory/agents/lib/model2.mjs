@@ -62,3 +62,15 @@ export async function compareFromRound({ out, shots, dir }) {
 
 /** 모형 만들기 지시문(명소 모형 방식). */
 export function modelToolsDocs(config) { return loadDocs(config.docs.modelTools); }
+
+/** 지도 화면(낮·해질녘)과 사진 한 장으로 판정 그림을 만든다: 사진 | 낮 | 해질녘 한 줄, 사진 위에 낮을 겹친 그림. */
+export async function compareFromFiles({ photoFile, day, dusk, dir }) {
+  mkdirSync(dir, { recursive: true });
+  const W = 960, H = 600;
+  const tile = file => sharp(file).resize(W, H, { fit: 'cover' }).jpeg({ quality: 90 }).toBuffer();
+  const [p, d, e] = await Promise.all([tile(photoFile), tile(day), tile(dusk ?? day)]);
+  const put = (file, bytes) => { writeFileSync(join(dir, file), bytes); return { file: join(dir, file), sha256: sha256(bytes) }; };
+  const grid = await sharp({ create: { width: W * 3, height: H, channels: 3, background: '#111' } }).composite([{ input: p, left: 0, top: 0 }, { input: d, left: W, top: 0 }, { input: e, left: W * 2, top: 0 }]).png().toBuffer().then(buffer => sharp(buffer).resize({ width: 2400 }).jpeg({ quality: 88 }).toBuffer());
+  const blend = await sharp(p).composite([{ input: await sharp(d).ensureAlpha(0.5).png().toBuffer() }]).jpeg({ quality: 88 }).toBuffer();
+  return { compare: put('compare.jpg', grid), blend: put('blend.jpg', blend), photo: put('photo.jpg', p), ours: put('ours-day-near.jpg', d), oursMid: put('ours-day-mid.jpg', e) };
+}
