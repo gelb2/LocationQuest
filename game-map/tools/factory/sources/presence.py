@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ledger
@@ -177,6 +178,52 @@ def judge_keys(path, zone, items, polys, tiles, tr, final, led, load):
     print("키로 고른 건물의 판정", json.dumps({f"{a}|{b}|{g}": n for (a, b, g), n in sorted(c.items(), key=str)}, ensure_ascii=False))
 
 
+def list_suspects(args, zone, items, polys, tiles, tr, final, load):
+    """The roof probability of every shape of the zone, lowest first: the list to look at by eye. Nothing is removed automatically."""
+    skip = set()
+    for path in args.exclude:
+        if str(path).endswith(".ndjson.gz"):
+            with gzip.open(path, "rt", encoding="utf-8") as fh:
+                skip |= {json.loads(l)["key"] for l in fh if l.strip()}
+        else:
+            spec = json.loads(Path(path).read_text(encoding="utf-8"))
+            skip |= {d["key"] for d in spec.get("dl", [])} | set(spec.get("rem", {}))
+    from shapely import STRtree
+    ng, gb = load("ngii-building", "B0010000"), load("gba", ".parquet")
+    pn = [Polygon(r["g"]).buffer(0) for r in ng if len(r.get("g") or []) >= 4]
+    pg = [Polygon(r["g"]).buffer(0) for r in gb if len(r.get("g") or []) >= 4]
+    tn, tg = STRtree(pn), STRtree(pg)
+    rows = []
+    for k, it in enumerate(items):
+        try:
+            key = f"gis_buildings/{it['pnu'][:5]}{int(it['a0']):08d}0"
+        except (TypeError, ValueError):
+            continue
+        if key in skip:
+            continue
+        m = crop_masks(it, tiles, tr)
+        ft = feats(m[0], m[1]) if m else None
+        if ft is None:
+            continue
+        rows.append((0.0, k, key, ft))
+    final.n_jobs = 1
+    prob = final.predict_proba(np.array([r[3] for r in rows], np.float32))[:, 1]
+    rows = [(float(p), k, key, ft) for p, (_, k, key, ft) in zip(prob, rows)]
+    rows.sort(key=lambda t: t[0])
+    keep = rows[:args.suspects]
+    d = R.factory_dir() / "sources" / "roofs"
+    with gzip.open(d / f"{zone}-presence-suspects.ndjson.gz", "wt", encoding="utf-8") as fh:
+        for p, k, key, ft in keep:
+            it = items[k]
+            fh.write(json.dumps({"key": key, "pnu": it["pnu"], "a0": it["a0"], "address": it["addr"], "center": [it["x"], it["y"]], "areaM2": round(polys[k].area, 1), "pRoof": round(p, 3),
+                                 "kind": kind_of(p, ft), "ngii2024Cover": cover(polys[k], tn, pn), "gba2025Cover": cover(polys[k], tg, pg), "ring": it["g"]},
+                                ensure_ascii=False, separators=(",", ":")) + "\n")
+    cut = keep[-1][0] if keep else None
+    hist = Counter(round(p, 1) for p, *_ in rows)
+    print(json.dumps({"judged": len(rows), "listed": len(keep), "excluded": len(skip), "probabilityOfLastListed": round(cut, 3) if cut is not None else None,
+                      "countByProbabilityTenth": {str(k): n for k, n in sorted(hist.items())}}, ensure_ascii=False))
+
+
 def construction(f):
     """Bare soil with clutter: tan soil pixels dominate and the texture is high, or saturated tarps show."""
     soil, tex, sat, green = f[NAMES.index("inSoil")], f[NAMES.index("inGrad")], f[NAMES.index("inSat")], f[NAMES.index("inGreen")]
@@ -187,6 +234,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--zone", required=True)
     ap.add_argument("--sample", type=int, default=0)
+    ap.add_argument("--suspects", type=int, default=0, help="judge every shape of the zone and write the N with the lowest roof probability (the list for looking by eye); needs a trained model")
+    ap.add_argument("--exclude", nargs="*", default=[], help="JSON files with building keys not to list (facts' removed and undecided buildings: {dl, rem} or an .ndjson.gz of {key})")
+    ap.add_argument("--load-model", action="store_true", help="use F/sources/roofs/<zone>-presence-model.pkl instead of training")
+    ap.add_argument("--labels", help="ndjson of {key, label} (있음, 빈 땅, 공사장) judged by eye; they are added to the training examples (roof present or not)")
     ap.add_argument("--keys", help="a JSON file {dl: [{key, decision}], rem: {key: {reason}}} of building keys (gis_buildings/<id>) to judge; writes <zone>-presence-keys.ndjson.gz")
     ap.add_argument("--seed", type=int, default=11)
     args = ap.parse_args()
@@ -225,6 +276,12 @@ def main():
     tree = STRtree(polys)
     tiles = roofs.Tiles(R.factory_dir() / "sources" / "downloads" / "vworld-tiles" / zone)
     rnd = random.Random(args.seed)
+    if args.suspects and args.load_model:
+        import pickle
+        with open(R.factory_dir() / "sources" / "roofs" / f"{zone}-presence-model.pkl", "rb") as fh:
+            final = pickle.load(fh)["model"]
+        list_suspects(args, zone, items, polys, tiles, tr, final, load)
+        return
     X, y, grp, meta = [], [], [], []
     present = [k for k, it in enumerate(items) if it["set"] == "present" and 30 < polys[k].area < 1500]
     rnd.shuffle(present)
@@ -249,6 +306,28 @@ def main():
                 if f2 is not None:
                     X.append(f2); y.append(0); grp.append(it["pnu"]); meta.append(("neg", k))
                 break
+    if args.labels:
+        by_key = {}
+        for k, it in enumerate(items):
+            try:
+                by_key[f"gis_buildings/{it['pnu'][:5]}{int(it['a0']):08d}0"] = k
+            except (TypeError, ValueError):
+                pass
+        added = 0
+        for line in open(args.labels, encoding="utf-8"):
+            if not line.strip():
+                continue
+            lab = json.loads(line)
+            k = by_key.get(lab["key"])
+            if k is None:
+                continue
+            m = crop_masks(items[k], tiles, tr)
+            ft = feats(m[0], m[1]) if m else None
+            if ft is None:
+                continue
+            X.append(ft); y.append(1 if lab["label"] in ("있음", "roof") else 0); grp.append(items[k]["pnu"]); meta.append(("eye", k))
+            added += 1
+        print(f"눈 판정 {added}채를 학습 예시에 더했다")
     X, y = np.array(X, np.float32), np.array(y)
     pn = sorted(set(grp)); rnd.shuffle(pn)
     trn = set(pn[: len(pn) // 2])

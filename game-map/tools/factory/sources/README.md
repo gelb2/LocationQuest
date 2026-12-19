@@ -125,3 +125,9 @@ height_eval.py --zone cheongnyangni      # 받은 공개 자료의 높이·층�
 결과는 `F/sources/roofs/<구역>-colors.ndjson.gz`(건물키 `gis_buildings/<id>`, `dominant`·`second`의 `hex`(보정)·`rawHex`(원본)·`frac`, `shadowFrac`, `treeFrac`, `confidence`, `usable`)이고, shape가 읽는 `F/sources/roofs/<구역>.ndjson.gz`의 `rgb`를 같은 색으로 바꾼다(`meanRgb`는 옛 평균, `rgb2`는 둘째 색, `subtype`은 색 종류).
 
 청량리 건물 53,375채 중 52,554채가 `usable`이다(`confidence` 0.35 이상, 맑은 화소 40개 이상). 대표색 분포(보정 후): 회색 50.6%, 녹색 17.9%, 파랑 16.9%, 흰색 6.1%, 갈색·적색 4.8%, 기타 3.6%(보정 전은 녹색 42.1%, 회색 27.4%). 평지붕으로 넘긴 43,458채의 분포는 회색 53.1%, 녹색 20.3%, 파랑 12.6%, 흰색 7.1%, 갈색·적색 2.5%, 기타 3.8%, 옥상 정원 0.4%다. 무작위 40채를 직접 열어 본 시트(`F/sources/roofs/colors-sample/`, 판정 `cheongnyangni-colors-check.json`): 35채는 윤곽 안이 지붕이고 색이 그림과 맞았다. 나머지 5채는 윤곽 안이 지붕이 아니라 땅·그림자였다(색은 그 땅의 색). 보정한 흰 지붕은 약간 분홍빛(#fff6fe)이고 초록 방수 지붕은 그림보다 조금 덜 선명하다.
+
+## 의심 건물 목록 (`suspects.py`)
+
+`suspects.py --zone <구역> [--max 2000] [--labels <눈 판정 ndjson>]`은 대장·수치지도·폐쇄 대장 어디에도 신호가 없는 헐린 건물을 찾는 첫 단계다. 순서는 모델이 의심 목록을 만들고, 눈 판정 담당이 한 채씩 보고, 그 판정이 근거가 되는 것이다. 구역의 항공 타일과 구역 장부(`zonecut.py`, `sources.py ledger`)가 있어야 한다. facts가 이미 헐림 후보나 교체로 올린 건물(`F/facts/replaced-<구역>.json`의 옛 키, `demolish-candidates-<구역>.ndjson.gz`)은 뺀다. 나머지 건물 전부에 지붕이 있을 확률(pRoof)을 구해 낮은 순서대로 `--max`채를 `F/sources/roofs/<구역>-presence-suspects.ndjson.gz`에 쓴다(key, pnu, a0, address, center, areaM2, pRoof, kind, ngii2024Cover, gba2025Cover, ring). 자동으로 빼지 않는다. 눈 판정 담당이 낸 `{key, label}`을 `--labels`로 주면 빈 땅·공사장·다른 건물·있음이 학습 예시로 더해져 모델이 다시 학습한다.
+
+청량리: 지붕 있음 판정에 쓸 수 있는 건물 50,243채(facts가 올린 3,137채 제외) 중 pRoof 0.15 이하 2,000채. 모델 종류는 빈 땅 1,676, 다른 건물 316, 공사장 8이고, 2024·2025 건물 도형이 전혀 덮지 않는 건물이 910채다. pRoof 분포(0.1 단위): 0.0은 561, 0.1은 1,436, 0.2는 1,273, 0.3은 1,190, 0.4는 1,347, 0.5는 1,687, 0.6은 2,143, 0.7은 2,969, 0.8은 4,998, 0.9는 10,711, 1.0은 21,928채다. 눈 판정 담당(a4c496a9038f1cc17)에게 넘겼다.
