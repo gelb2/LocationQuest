@@ -13,6 +13,7 @@
 사용: refs.py run --zone jongno [--scope core|all] [--ids a,b] [--limit N] [--force]"""
 import argparse
 import hashlib
+import time
 import json
 import re
 import sys
@@ -23,6 +24,7 @@ from urllib.parse import urlparse
 
 from common import HUB, OUT, PHOTOS, SEOUL, input_hashes, meters
 from faces import bearing, face_from_bearing, plan_faces
+from common import compact
 from ledger import NEEDS, Ledger, LedgerError, counts
 from roster import variants
 from wikimedia import SKIP_TITLE, GOOD_MIME, category_files, claim, file_infos, geosearch, text_search, wd_entities, wd_find
@@ -292,58 +294,81 @@ def step5(ctx, it, e, rnd):
     return qs, n, blocked, wd, len(uniq)
 
 
-def run_one(ctx, it, force=False):
+def run_one(ctx, it, force=False, phase="all"):
+    """phase: official = 1~4단계(사용자·대장·공식·건축 매체), commons = 5~7단계(공개 사진 이하), all = 둘 다.
+    공식 단계만 먼저 돌아 둔 바퀴는 commons가 같은 바퀴에서 5단계부터 이어 간다. 단계마다 걸린 시간을 searches 줄(seconds)과 timing.jsonl에 적는다."""
     led = ctx.ledger
+    led.reload()
     e = ctx.roster[it["rosterKey"]]
     if not e["lonlat"]:
         return {"id": it["id"], "skipped": "위치 없음"}
-    if led.rounds(it["id"]) and not force and 7 in {s["step"] for s in led.searches if s["landmark"] == it["id"]}:
+    last = led.rounds(it["id"])
+    done = {s["step"] for s in led.searches if s["landmark"] == it["id"] and s["round"] == last}
+    if not force and last and 7 in done and phase != "official":
         return {"id": it["id"], "skipped": "이미 찾음"}
-    rnd = led.rounds(it["id"]) + 1
+    if not force and last and 4 in done and phase == "official":
+        return {"id": it["id"], "skipped": "공식 단계 끝남"}
+    if not force and last and 4 in done and 5 not in done and phase in ("commons", "all"):
+        rnd, do_official, do_commons = last, False, True  # 공식 단계가 끝난 바퀴를 이어 간다
+    else:
+        rnd, do_official, do_commons = last + 1, phase in ("official", "all"), phase in ("commons", "all")
+        if phase == "commons" and not do_official:
+            do_official = True  # 공식 단계 기록이 없으면 먼저 한다(앞 단계 기록 없이는 5단계를 받지 않는다)
     dims = {}
     if e.get("gisBuildings"):
         g = e["gisBuildings"][0]
         dims = {"heightM": g.get("heightM"), "floors": g.get("floors"), "use": g.get("use"), "structure": g.get("structure"), "approved": g.get("approved")}
+    timing = {}
 
     def covered():
         return {f for r in led.refs if r["landmark"] == it["id"] and counts(r) for f in r["faces"]}
 
-    def count(step):
-        return sum(1 for r in led.refs if r["landmark"] == it["id"] and r["step"] == step)
-
     def pending(step):
         return sum(1 for r in led.refs if r["landmark"] == it["id"] and r["step"] == step and not counts(r))
 
-    def log_step(step, queries, seen, **extra):
-        """면마다 한 줄. 그 단계 자료가 면을 채우면 found, 오류가 있으면 blocked, 아니면 none. 본 결과 수와 주소를 함께 적는다."""
+    def log_step(step, queries, seen, secs, **extra):
+        """면마다 한 줄. 그 단계 자료가 면을 채우면 found, 오류가 있으면 blocked, 아니면 none. 본 결과 수·주소·걸린 시간을 함께 적는다."""
         urls, err = trace_take()
+        timing[f"step{step}"] = round(secs, 1)
+        timing[f"requests{step}"] = len(urls)
         for f in NEEDS:
             ok = any(r["landmark"] == it["id"] and r["step"] == step and f in r["faces"] and counts(r) for r in led.refs)
-            led.log(it["id"], f, rnd, step, queries, "found" if ok else ("blocked" if err else "none"), results=seen, urls=urls[:12], error=err, pending=pending(step), **extra)
+            led.log(it["id"], f, rnd, step, queries, "found" if ok else ("blocked" if err else "none"), results=seen, urls=urls[:12], error=err, pending=pending(step), seconds=round(secs, 1), **extra)
 
-    trace_take()
-    q1, n1 = step1(ctx, it, e, rnd, None)
-    log_step(1, q1, n1, referencesAdded=n1)
-    trace_take()
-    led_dims = dims if any(v is not None for v in dims.values()) else None
-    for f in NEEDS:
-        led.log(it["id"], f, rnd, 2, ["건축물대장·GIS건물통합정보 " + ", ".join(it["keys"][:3])], "found" if led_dims else "none", results=len(e.get("gisBuildings") or []),
-                urls=["vworld AL_D010_11_20261209"], error=None, **({"dims": led_dims} if led_dims else {}))
-    q3, n3 = step3(ctx, it, e, rnd, dims)
-    log_step(3, q3, n3, referencesAdded=n3)
-    arch = (e.get("osmTags") or {}).get("architect")
-    q4 = [f"{e['name']} 설계", f"{e['name']} {arch}" if arch else f"{e['name']} 건축 설계사무소"]
-    for f in NEEDS:
-        led.log(it["id"], f, rnd, 4, q4, "blocked", results=0, urls=[], error="찾기 에이전트 단계: 설계사무소·건축 매체의 검색 결과는 프로그램이 긁지 않는다")
-    trace_take()
-    q5, n5, blocked, wd, seen5 = step5(ctx, it, e, rnd)
-    log_step(5, q5, seen5, referencesAdded=n5, wikidata=wd)
-    trace_take()
-    for st, qq in ((6, [f"{e['name']} 거리 사진", f"{e['name']} 항공 사진"]), (7, [f"{e['name']} 드론", f"{e['name']} 답사 영상"])):
+    t_all = time.time()
+    n1 = n3 = n5 = 0
+    wd = None
+    if do_official:
+        trace_take()
+        t = time.time()
+        q1, n1 = step1(ctx, it, e, rnd, None)
+        log_step(1, q1, n1, time.time() - t, referencesAdded=n1)
+        trace_take()
+        led_dims = dims if any(v is not None for v in dims.values()) else None
         for f in NEEDS:
-            led.log(it["id"], f, rnd, st, qq, "blocked", results=0, urls=[], error="찾기 에이전트 단계: 토큰이 필요하거나 영상을 열어 장면을 골라야 한다")
+            led.log(it["id"], f, rnd, 2, ["건축물대장·GIS건물통합정보 " + ", ".join(it["keys"][:3])], "found" if led_dims else "none", results=len(e.get("gisBuildings") or []),
+                    urls=["vworld AL_D010_11_20261209"], error=None, seconds=0, **({"dims": led_dims} if led_dims else {}))
+        t = time.time()
+        q3, n3 = step3(ctx, it, e, rnd, dims)
+        log_step(3, q3, n3, time.time() - t, referencesAdded=n3)
+        arch = (e.get("osmTags") or {}).get("architect")
+        q4 = [f"{e['name']} 설계", f"{e['name']} {arch}" if arch else f"{e['name']} 건축 설계사무소"]
+        for f in NEEDS:
+            led.log(it["id"], f, rnd, 4, q4, "blocked", results=0, urls=[], error="찾기 에이전트 단계: 설계사무소·건축 매체의 검색 결과는 프로그램이 긁지 않는다", seconds=0)
+    if do_commons:
+        trace_take()
+        t = time.time()
+        q5, n5, blocked, wd, seen5 = step5(ctx, it, e, rnd)
+        log_step(5, q5, seen5, time.time() - t, referencesAdded=n5, wikidata=wd)
+        trace_take()
+        for st, qq in ((6, [f"{e['name']} 거리 사진", f"{e['name']} 항공 사진"]), (7, [f"{e['name']} 드론", f"{e['name']} 답사 영상"])):
+            for f in NEEDS:
+                led.log(it["id"], f, rnd, st, qq, "blocked", results=0, urls=[], error="찾기 에이전트 단계: 토큰이 필요하거나 영상을 열어 장면을 골라야 한다", seconds=0)
     led.save(input_hashes([OUT / "list.json"]))
-    return {"id": it["id"], "name": it["name"], "round": rnd, "refs": {"1": n1, "3": n3, "5": n5}, "wikidata": wd, "covered": sorted(covered())}
+    timing["total"] = round(time.time() - t_all, 1)
+    with open(OUT / "timing.jsonl", "a") as w:
+        w.write(compact({"landmark": it["id"], "name": it["name"], "at": now(), "round": rnd, "phase": phase, **timing}) + "\n")
+    return {"id": it["id"], "name": it["name"], "round": rnd, "phase": phase, "seconds": timing, "refs": {"1": n1, "3": n3, "5": n5}, "wikidata": wd, "covered": sorted(covered())}
 
 
 def core(ctx):
@@ -365,13 +390,17 @@ def main():
     ap.add_argument("--ids")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--phase", default="all", choices=["all", "official", "commons"], help="official=1~4단계(국가유산청·서울시·구청 등 공식), commons=5~7단계(공개 사진 저장소)")
     ap.add_argument("--rank", type=int, help="list.json의 길 찾기 순위(1~3) 이하만")
     ap.add_argument("--klass", default="명소", choices=["명소", "주요", "둘 다"])
     ap.add_argument("--retry-blocked", action="store_true", help="마지막 바퀴의 5단계가 blocked(오류)였던 명소만 다시 한 바퀴 찾는다")
     a = ap.parse_args()
     ctx = Ctx()
     pool = core(ctx) if a.scope == "core" else [i for i in ctx.items if a.klass == "둘 다" or i["class"] == a.klass]
-    pool = sorted(pool, key=lambda i: i.get("rank", 3))  # 시설(순위 4)은 맨 뒤
+    def heritage_first(i):
+        e = ctx.roster[i["rosterKey"]]
+        return 0 if e["ids"].get("heritage") else 1
+    pool = sorted(pool, key=lambda i: (i.get("rank", 3), i["class"] != "명소", heritage_first(i)))  # 명소 → 국가유산 → 나머지, 시설(순위 4)은 맨 뒤
     if a.rank:
         pool = [i for i in pool if i.get("rank", 3) <= a.rank]
     if a.ids:
@@ -392,7 +421,7 @@ def main():
     results = []
     for n, it in enumerate(pool, 1):
         try:
-            r = run_one(ctx, it, a.force)
+            r = run_one(ctx, it, a.force, a.phase)
         except LedgerError as ex:
             r = {"id": it["id"], "error": str(ex)}
         results.append(r)

@@ -30,6 +30,15 @@ class Ledger:
         self.refs = json.loads(self.rp.read_text())["items"] if self.rp.exists() else []
         self.inputs = json.loads(self.rp.read_text())["inputs"] if self.rp.exists() else {}
 
+    def reload(self):
+        """다른 프로세스(공식 단계만 도는 쪽)가 적은 줄을 다시 읽는다."""
+        if self.sp.exists():
+            self.searches = [json.loads(l) for l in self.sp.open() if l.strip()]
+        if self.rp.exists():
+            disk = json.loads(self.rp.read_text())["items"]
+            have = {r["id"] for r in self.refs}
+            self.refs += [d for d in disk if d["id"] not in have]
+
     def rounds(self, landmark):
         return max([s["round"] for s in self.searches if s["landmark"] == landmark] or [0])
 

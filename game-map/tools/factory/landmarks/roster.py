@@ -334,6 +334,19 @@ def same(a, b):
     return False
 
 
+def compatible(a, b):
+    """같은 건물 번호를 나눠도 이름이 겹치거나 한쪽이 다른 쪽을 품을 때만 같은 장소로 본다. 한쪽에 이름이 없으면 합친다."""
+    va, vb = a.vset(), b.vset()
+    if not va or not vb or va & vb:
+        return True
+    for x in va:
+        for y in vb:
+            short, long_ = sorted((x, y), key=len)
+            if len(short) >= 3 and short in long_ and len(short) >= 0.5 * len(long_):
+                return True
+    return False
+
+
 def merge(cands):
     """OSM·GIS 번호가 같거나 이름·거리가 같은 후보를 하나로 합친다(처음 나온 것이 대표)."""
     kept, by_osm, by_gis, grid = [], {}, {}, Grid()
@@ -342,7 +355,9 @@ def merge(cands):
         for o in c.osm:
             hit = hit or by_osm.get(o)
         for g in c.gis:
-            hit = hit or by_gis.get(g)
+            k = by_gis.get(g)
+            if k and not hit and compatible(k, c):  # 같은 건물에 든 이름 다른 장소는 합치지 않는다(남대문시장 성당과 회현역)
+                hit = k
         if not hit and c.lonlat:
             for k in grid.near(c.lonlat):
                 if same(k, c):

@@ -353,7 +353,19 @@ def build(zone, only=None):
             rec["photos"].append({"id": r["id"], "step": r["step"], "faces": r["faces"], "status": st, "seen": r["sameBuilding"]["seen"], "cues": r["sameBuilding"]["cues"], "reason": r["unusedReason"]})
         rec["read"] = {"photos": len(ph), "searchedLines": searches.get(it["id"], 0)}
         rec["compared"] = {"필요한 면": 7, "채운 면": sorted({f for r in ph if counts(r) for f in r["faces"]})}
-        rec["used" if any(p["status"] == "used" for p in rec["photos"]) else "pending"] = f"사진 {len(ph)}장 가운데 열어 본 뒤 쓰는 것 {sum(1 for p in rec['photos'] if p['status']=='used')}장, 열어 보는 중 {sum(1 for p in rec['photos'] if p['status']=='pending')}장, 안 쓴 것 {sum(1 for p in rec['photos'] if p['status']=='notUsed')}장" if ph else "사진 0장: 7단계 검색 결과가 없다(searches.jsonl 참고)"
+        n_used = sum(1 for p in rec["photos"] if p["status"] == "used")
+        n_pend = sum(1 for p in rec["photos"] if p["status"] == "pending")
+        n_not = sum(1 for p in rec["photos"] if p["status"] == "notUsed")
+        rec["counts"] = {"받음": len(ph), "쓴다": n_used, "받았는데 아직 안 봄": n_pend, "열어 보고 안 씀": n_not}
+        if n_used:
+            rec["used"] = f"사진 {len(ph)}장 가운데 열어 본 뒤 쓰는 것 {n_used}장, 받았는데 아직 안 본 것 {n_pend}장, 열어 보고 안 쓴 것 {n_not}장"
+        elif n_pend:
+            rec["pending"] = f"받았는데 아직 안 본 사진 {n_pend}장(열어 보고 안 쓴 것 {n_not}장)"
+        elif ph:
+            rec["notUsed"] = f"받은 사진 {len(ph)}장을 모두 열어 보고 안 썼다. 사유는 photos 항목마다 적혀 있다(보인 것: {'; '.join((p['seen'] or p['reason'] or '')[:40] for p in rec['photos'][:3])})"
+            rec["compared"]["본 것"] = [p["reason"] for p in rec["photos"][:3]]
+        else:
+            rec["empty"] = f"사진 없음: 검색 {searches.get(it['id'], 0)}줄에서 받은 사진 0장(4·6·7단계는 찾기 에이전트 단계)"
         recs.append(rec)
         for r in recs:
             p = check_reason(r)
@@ -367,7 +379,7 @@ def build(zone, only=None):
     summ = Counter()
     for o in out:
         for r in o["sources"]:
-            summ[(r["source"], "쓴다" if "used" in r else ("안 쓴다" if "notUsed" in r else "읽는 중"))] += 1
+            summ[(r["source"], "쓴다" if "used" in r else ("안 쓴다" if "notUsed" in r else ("사진 없음" if "empty" in r else ("받았는데 아직 안 봄" if "pending" in r else "읽는 중"))))] += 1
     (d / f"summary-{zone}.json").write_text(json.dumps({"items": len(out), "bySource": {f"{k[0]}:{k[1]}": v for k, v in sorted(summ.items())}, "problems": problems, "rowsRead": dict(S.counts)}, ensure_ascii=False, indent=1))
     print(json.dumps({"items": len(out), "bySource": {f"{k[0]}:{k[1]}": v for k, v in sorted(summ.items())}, "problems": len(problems)}, ensure_ascii=False))
     return problems
