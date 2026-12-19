@@ -105,6 +105,9 @@ function drawStair(batch, plan, ground) {
     };
     // Every tread its own shade of worn stone, and the grime and the shade that lie against the next riser.
     lay(ring, top, batch.in(treads[(index * 7 + (index >> 2)) % treads.length]));
+    // The rough strip near the edge of a tread, which tells the steps apart from above, where their fronts are out of sight.
+    const edge = band(open, axis, start + (index ? from : 0) + .03, start + (index ? from : 0) + .1);
+    if (edge.length > 2 && areaOf(closed(edge)) > .002) lay(edge, top + .004, batch.in(corner));
     if (index + 1 < count) {
       const shade = band(open, axis, start + to - Math.min(.14, (to - Math.max(from, 0)) * .36), start + to);
       if (shade.length > 2 && areaOf(closed(shade)) > .002) lay(shade, top + .004, batch.in(corner));
@@ -143,7 +146,7 @@ export function bentPlan(record, ground) {
     // where the height grid shows no rise the whole stand is at most 2.4 m high.
     const step = Math.max(Math.abs(b - a) / count, Math.min(.2, 2.4 / count)), thin = line => line.filter((_, index) => index % 8 === 0 || index === parts);
     const lines = Array.from({ length: count + 1 }, (_, row) => thin(low.map((point, index) => between(point, high[index], row / count))));
-    return { lines, levels: Array.from({ length: count }, (_, row) => lines[row].map((point, index) => Math.max(ground(...point), ground(...lines[row + 1][index]), ground(...lines[0][index]) + step * row) + step * .5)) };
+    return { stand, lines, levels: Array.from({ length: count }, (_, row) => lines[row].map((point, index) => Math.max(ground(...point), ground(...lines[row + 1][index]), ground(...lines[0][index]) + step * row) + step * .5)) };
   }
   const middle = left.map((point, index) => Math.max(...[0, .5, 1].map(t => ground(...between(point, right[index], t)))) + .05);
   if (mean(middle.slice(0, 5)) > mean(middle.slice(-5))) { left.reverse(); right.reverse(); middle.reverse(); }
@@ -157,7 +160,7 @@ export function bentPlan(record, ground) {
 }
 
 /** Steps between one line and the next, each with its riser, its two ends and the shade against the riser behind it. */
-function drawBent(batch, { lines, levels }, ground) {
+function drawBent(batch, { lines, levels, stand }, ground) {
   const quad = (tone, a, b, c, d) => { const part = batch.in(tone), far = ([x, , z], [u, , w]) => Math.hypot(u - x, w - z) / 5, run = Math.max(far(a, b), far(d, c)), tall = Math.max(Math.abs(d[1] - a[1]), Math.abs(c[1] - b[1]), far(a, d) * 5) / 5; part.triangle(a, b, c, [[0, 0], [run, 0], [run, tall]]); part.triangle(a, c, d, [[0, 0], [run, tall], [0, tall]]); };
   const flip = (p, q, r) => (q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]) > 0, upward = flip(lines[0][0], lines[0][1], lines[1][0]);
   const lay = (tone, p, q, r, s, yp, yq, yr, ys) => { const [a, b, c, d] = [[p[0], yp, p[1]], [q[0], yq, q[1]], [r[0], yr, r[1]], [s[0], ys, s[1]]]; if (upward) quad(tone, a, b, c, d); else quad(tone, b, a, d, c); };
@@ -172,6 +175,10 @@ function drawBent(batch, { lines, levels }, ground) {
       else {
         const t = Math.max(.6, 1 - .14 / Math.max(.1, Math.hypot(s[0] - p[0], s[1] - p[1]))), near = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
         lay(corner, near(p, s), near(q, r), r, s, y + .004, w + .004, w + .004, y + .004);
+      }
+      if (!stand) {
+        const on = (a, b, far) => { const t = Math.min(.4, far / Math.max(.1, Math.hypot(b[0] - a[0], b[1] - a[1]))); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+        lay(corner, on(p, s, .03), on(q, r, .03), on(q, r, .1), on(p, s, .1), y + .004, w + .004, w + .004, y + .004);
       }
     }
     for (const at of [0, front.length - 1]) {
