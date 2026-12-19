@@ -6,6 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { dedupeRing } from '../../../src/mapped/building-settings.js';
 import { faces } from '../../../src/world-real/jongno/facade-kit.js';
 import { judge, namesOf } from './linking.mjs';
+import { inZone } from './zone-items.mjs';
 
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(' '); return [key, rest.join(' ') || true]; })), here = new URL('.', import.meta.url).pathname;
 const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join(here, '../../../.terrain-cache'), 'seoul/factory'), read = file => JSON.parse(file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file));
@@ -58,7 +59,7 @@ const shown = name => name.replace(/\s*\(.*\)\s*/u, '').replace(/^무명.*|^(기
 
 export function instances(zone, opts = {}) {
   const looks = looksFor(zone, opts.looks);
-  const raw = read(join(F, 'landmarks/list.json')), list = (Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw)).filter(i => i.zone === zone && ['building', 'gate'].includes(i.kind)), index = read(join(F, 'run/tiles', zone, 'public/tiles/index.json')), book = new Map();
+  const mine = inZone(zone), raw = read(join(F, 'landmarks/list.json')), list = (Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw)).filter(i => mine(i) && ['building', 'gate'].includes(i.kind)), index = read(join(F, 'run/tiles', zone, 'public/tiles/index.json')), book = new Map();
   for (const tile of Object.keys(index.tiles)) { const shape = read(join(F, 'shape', tile + '.json.gz')).buildings; for (const [key, facts] of Object.entries(read(join(F, 'facts', tile + '.json.gz')).buildings)) book.set(key, { key, tile, facts, shape: shape[key] }); }
   const guided = readdirSync(join(here, '../models/json')).filter(n => n.endsWith('.json')).map(n => read(join(here, '../models/json', n))), taken = new Set(guided.map(g => g.building)), named = new Set(guided.map(g => g.landmark)), made = new Map(), lost = [], shared = [], links = [], eye = existsSync(join(F, 'landmarks/eye.json')) ? read(join(F, 'landmarks/eye.json')) : {}, roofs = existsSync(join(F, 'landmarks/roofs.json')) ? read(join(F, 'landmarks/roofs.json')) : {};
   const all = [], owner = new Set(taken);
@@ -77,7 +78,7 @@ export function instances(zone, opts = {}) {
     // 거의 같은 변이 여덟 개 넘게 둘러선 낮은 큰 방은 둥근 강당이다.
     const long = edges.filter(e => e.length > 3), around = long.reduce((n, e) => n + e.length, 0), round = (building.floors ?? 1) <= 3 && long.length >= 8 && 4 * Math.PI * found.area / around ** 2 > .9 && long.every(e => e.length < around * .2) && !building.holes?.length;
     const kind = round ? 'round' : type === 'apartment' && found.area > 2350 && (building.floors ?? 1) >= 24 || type === 'retail' && (building.floors ?? 1) >= 24 ? 'complex' : type;
-    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use, why: found.link.why, off: found.link.off }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: roofs[found.key], name: under ? '' : shown(item.name), facing, skin: wallOf(looks, found.key, skinOf(found.shape, item.name)), look: lookOf(looks, found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), ...(looks[found.key]?.extra ? { extra: looks[found.key].extra } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
+    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use, why: found.link.why, off: found.link.off }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: looks[found.key]?.roof ?? roofs[found.key], name: under ? '' : shown(item.name), facing, skin: wallOf(looks, found.key, skinOf(found.shape, item.name)), look: lookOf(looks, found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), ...(looks[found.key]?.extra ? { extra: looks[found.key].extra } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
   }
   return { made, lost, shared, links, total: list.length, all, list };
 }

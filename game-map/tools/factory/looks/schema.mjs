@@ -76,6 +76,8 @@ export function lookFromItems(items, { mapFloors } = {}) {
   if (get('wallColor')) { const c = get('wallColor'); Object.assign(look, { wall: c.wall, trim: c.trim, frame: c.frame, glass: c.glass }); if (c.bands) look.bands = c.bands; }
   if (get('window')) look.window = get('window');
   if (get('floors') && get('floors') !== mapFloors && ['1', '2'].includes(String(items.floors.step))) look.floors = get('floors');
+  // 사진에서 읽은 지붕색(1~3단계)은 항공 사진의 낮은 해상도 값보다 먼저다.
+  if (get('roof')?.color && items.roof.step <= 3) look.roof = get('roof').color;
   if (get('ground')) look.base = { kind: get('ground').kind, color: get('ground').color ?? '#a39e92' };
   if (get('sign')) look.sign = { text: get('sign').text, color: get('sign').color ?? '#f4f4f0', back: get('sign').back === undefined ? '#33424c' : get('sign').back, where: get('sign').where ?? 'top' };
   if (get('feature')) { look.feature = get('feature').text; if (get('feature').extra) look.extra = get('feature').extra; }

@@ -34,3 +34,5 @@ Thumbs.db
 /game-map/public/rings/*/*.json.gz
 # 빌드가 미리 세운 명소 모형(game-map/tools/bake-landmarks.mjs)
 /game-map/.bake/
+# 지도 빌드의 잠금(game-map/vite.config.js)
+/public/game-map.lock

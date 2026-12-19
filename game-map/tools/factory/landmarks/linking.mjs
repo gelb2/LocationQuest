@@ -11,7 +11,7 @@ const generic = /^(무명.*|근린생활시설.*|.*(신축공사|공사현장).*
 /** 한 이름으로 여러 동을 거느리는 기관. 대장은 동마다 기관 이름만 적는다. */
 const campus = /대학교?$|대학교|예술종합학교|의료원|병원|과학기술원|연구원/u, ofCampus = /(관|동|대학|대학원|본부|센터|연구소|도서관|극장|회관|마루|홀|원|병원|학교)$/u;
 /** 건물이 아닌 명소. */
-const ground = /(나무|나무 ?군|분수|놀이터|운동장|테니스장|공원|조망점|전망대|은행나무)$/u, flats = /단독주택|공동주택/u;
+const ground = /(바위|거리|골목|[Ss]treet|나무|나무 ?군|분수|놀이터|운동장|테니스장|공원|조망점|전망대|은행나무)$/u, flats = /단독주택|공동주택/u;
 /** 이름 자체가 건물의 이름인 것. */
 const block = /(빌딩|타워|프라자|플라자|오피스텔|캐슬|사옥|쇼핑센터|상가|주상복합|타운|몰)$/u;
 const level = name => /([초중고])등학교|(초|중|고)$/u.exec(bare(name))?.[0]?.[0] ?? (/중학교/u.test(bare(name)) ? '중' : undefined);
@@ -50,9 +50,9 @@ export function judge(item, x, type, kindOf) {
   const fits = !type || !use || uses[type]?.test(use) !== false, far = off ?? (same ? 0 : Infinity), answer = (ok, why, more) => ({ ok, why, off: far === Infinity ? null : Math.round(far), ...more });
   if (ground.test(bare(item.name))) return answer(false, '건물이 아니다');
   // 지하철역은 땅 위에 출입구만 있다.
-  if (type === 'station' && same && far < 160 && seen.some(name => /출입구/u.test(name))) return answer(true, '출입구');
+  if (type === 'station' && same && far < 160 && (x.building.floors ?? 1) < 4 && seen.some(name => /출입구/u.test(name))) return answer(true, '출입구');
   // 명단이 층수를 알면 크게 다른 건물과는 잇지 않는다. 이름이 같으면 명단의 층수가 옛것일 때가 많아, 이름을 나눠 가진 단층 부속 건물만 거른다.
-  const told = Number(item.floors), floors = x.building.floors ?? 1;
+  const told = Number(item.floors), floors = x.building.floors ?? x.facts?.floors?.use ?? Math.max(1, Math.round((x.building.heightM ?? 3.6) / 3.6));
   if (told > 0 && !(vague && seen.some(name => kin(kindOf(name), type))) && (same ? floors === 1 && told > 2 : Math.abs(told - floors) > 2 && (told > floors * 1.6 || floors > told * 1.6))) return answer(false, `층수가 ${floors}층(명단 ${told}층)`);
   if (x.area < 25 && type !== 'station') return answer(false, '작은 부속 건물이다');
   if ((same || vague) && type !== 'station' && (same && far > 25 && floors === 1 && (told || 2) > 1 || floors === 1 && x.area < 150 && ['school', 'university', 'hospital'].includes(type))) return answer(false, '이름만 같은 작은 부속 건물이다');
@@ -94,6 +94,10 @@ export function judge(item, x, type, kindOf) {
   if (!fits) return answer(false, `용도가 ${use}`);
   const marks = seen.filter(name => !generic.test(bare(name))); if (marks.length && type !== 'university' && !family(marks) && !(type && marks.some(name => kindOf(name) === type))) return answer(false, `지도 표기가 ${marks[0]}`);
   if (block.test(bare(item.name)) && /단독주택/u.test(use)) return answer(false, `용도가 ${use}`);
-  if (at >= 0 && far < 8) return answer(true, '건물번호와 자리');
-  return far < 1 && type && use && uses[type].test(use) && !/근린/u.test(use) ? answer(true, '용도와 자리') : answer(false, '이름을 확인할 자료가 없다');
+  // 건물에 이름이 없으면 건물번호만으로는 모자란다: 번호도 자리로 이은 것이라 빈 집이나 상가가 걸린다. 종류가 있는 명소는 용도가, 건물 이름인 명소는 자리가 함께 맞아야 한다.
+  const known = use && type && uses[type].test(use), office = ['civic', 'police', 'fire'].includes(type);
+  if (known && (!/근린/u.test(use) || office) && (at >= 0 ? far < 8 : far < 1)) return answer(true, '용도와 자리');
+  if (!use && at === 0 && far < 3 && ['school', 'university', 'station', 'hanok', 'police', 'civic'].includes(type)) return answer(true, '건물번호와 자리');
+  if (!type && block.test(bare(item.name)) && use && !flats.test(use) && at === 0 && far < 3) return answer(true, '건물번호와 자리');
+  return answer(false, '이름을 확인할 자료가 없다');
 }

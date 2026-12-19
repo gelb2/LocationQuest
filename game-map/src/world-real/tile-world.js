@@ -28,7 +28,7 @@ import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { prepareNamsanBuildings } from './buildings.js';
 import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges, partsHash } from '../mapped/building-settings.js';
 import { openModels, signOf } from './factory/baked.js';
-import { facadeLibrary, partsModel } from './factory/index.js';
+import { facadeLibrary, partsModel, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
 import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
@@ -126,6 +126,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => resources.release());
   // The finishes of the building factory load only where building settings exist; a city without them is drawn as before.
   const mats = await tileMaterials(renderer, { finishes: settings.has });
+  // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
+  if (mats.finishes) useFinishes(mats.finishes);
   resources.useMaterials(Object.values(mats).filter(value => value?.isMaterial || Array.isArray(value)));
   // Bare earth of building sites, empty lots and the ground over a tunnel, shared by every tile.
   const earth = earthMaterial(mats.groundOptions);

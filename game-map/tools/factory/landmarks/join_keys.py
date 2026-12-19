@@ -5,7 +5,7 @@
 구역의 줄은 명단(roster.json)에서 새로 읽는다(export_list.rows). 여기서 번호를 못 이은 명소는 instances.mjs가 이름과 용도로 정한다.
   python join_keys.py --zone cheongnyangni [--write]   (실행기의 "명소 번호 잇기" 단계가 부른다)
 """
-import argparse, collections, glob, gzip, json, math, os, re
+import argparse, collections, fcntl, glob, gzip, json, math, os, re
 from pathlib import Path
 from pyproj import Transformer
 
@@ -14,9 +14,17 @@ CACHE = Path(os.environ.get("LQ_FACTORY_CACHE") or os.environ.get("FACTORY_CACHE
 F = CACHE / "seoul" / "factory"
 path = F / "landmarks" / "list.json"; raw = json.loads(path.read_text()); items = raw if isinstance(raw, list) else raw.get("landmarks") or raw.get("items") or list(raw.values())
 import export_list
-fresh = {i["id"]: i for i in export_list.rows() if i["zone"] == a.zone}
-items[:] = [fresh.get(i["id"], i) if i["zone"] == a.zone else i for i in items] + [i for key, i in fresh.items() if key not in {x["id"] for x in items}]
-mine = [i for i in items if i.get("zone") == a.zone and i.get("kind") in ("building", "gate")]
+# 지도에 있는 구역은 자리로 명소를 고른다(zone-items.mjs와 같다): 명단의 구역 이름은 지도의 구역과 다른 곳을 가리킬 때가 있다.
+from common import tile_of
+MAP = Path(__file__).resolve().parents[3] / "geodata" / "cities" / "seoul" / "zone-tiles.json"
+zones = json.loads(MAP.read_text()) if MAP.is_file() else {}
+held = {t for tiles in zones.values() for t in tiles}
+def in_zone(i):
+    t = "%d_%d" % tile_of(i["lon"], i["lat"]) if i.get("lat") and i.get("lon") else None
+    return t in zones.get(a.zone, []) if t in held else i["zone"] == a.zone
+fresh = {i["id"]: i for i in export_list.rows() if in_zone(i)}
+items[:] = [fresh.get(i["id"], i) for i in items] + [i for key, i in fresh.items() if key not in {x["id"] for x in items}]
+mine = [i for i in items if i["id"] in fresh and i.get("kind") in ("building", "gate")]
 to = Transformer.from_crs(4326, 5186, always_xy=True); spot = {i["id"]: to.transform(i["lon"], i["lat"]) if i.get("lat") and i.get("lon") else None for i in mine}
 tiles = {f"{math.floor((x - 210240) / 960) + dx}_{math.floor((551040 - y) / 960) + dy}" for x, y in filter(None, spot.values()) for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
 rows = {}
@@ -69,4 +77,9 @@ for i in mine:
     how[via] += 1; i["keys"] = list(dict.fromkeys(found + [k for k in i["keys"] if not k.startswith("gis_buildings/") or k in rows])); i["joined"] = via
 print(json.dumps({"명소": len(mine), "이음": sum(how.values()), **how, "못 이음": [x["name"] for x in lost]}, ensure_ascii=False))
 if a.write:
-    tmp = path.with_suffix(".tmp"); tmp.write_text(json.dumps(raw, ensure_ascii=False)); tmp.replace(path)
+    # 여러 구역이 나란히 잇는다: 잠그고 다시 읽어 제 구역의 줄만 바꾼다.
+    with open(path.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        now = json.loads(path.read_text()); rows_now = now if isinstance(now, list) else now["items"]; ours = {i["id"]: i for i in items if i["id"] in fresh}
+        rows_now[:] = [ours.pop(i["id"], i) for i in rows_now] + list(ours.values())
+        tmp = path.with_suffix(f".{os.getpid()}.tmp"); tmp.write_text(json.dumps(now, ensure_ascii=False)); tmp.replace(path)

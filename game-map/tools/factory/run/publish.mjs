@@ -70,7 +70,7 @@ for (const id of ids) {
   for (const key of inside) if (shaped.buildings[key]) settings.push(key);
 }
 delete current.finishes;
-const before = existsSync(currentFile) ? JSON.stringify(read(currentFile).tiles) : '';
+const was = existsSync(currentFile) ? read(currentFile) : null, before = JSON.stringify(was?.tiles ?? '');
 if (before !== JSON.stringify(current.tiles)) { current.revision = (current.revision ?? 0) + 1; write(currentFile, JSON.stringify(current)); }
 // 어느 조각도 쓰지 않는 모형 파일은 지운다.
 const used = new Set(Object.entries(current.tiles).flatMap(([id, hash]) => Object.values(read(join(out, 'tiles', `${id}-${hash}.json.gz`)).buildings).map(each => each.model?.id?.replace('parts:', '')).filter(Boolean)));
