@@ -123,7 +123,7 @@ button.fire:hover { background: linear-gradient(180deg, #cf4f24, #9c3414); }
 #gl { touch-action: none; -webkit-touch-callout: none; }
 html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 /* 패널이 화면보다 길면 안에서 넘겨 볼 수 있다(원본은 잘렸다). 화면에 들어가면 달라지는 것이 없다. */
-.panel { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.panel { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .panel::-webkit-scrollbar { display: none; }
 
 #touch-ui { display: none; }
@@ -148,7 +148,6 @@ body[data-input="touch"][data-device="tablet"][data-panel="closed"] .tex-preview
 
 /* 왼손: 주행 스틱 영역(왼쪽 아래). 짚은 곳에 둥근 스틱이 나타난다. */
 #stick-zone { position: absolute; left: env(safe-area-inset-left); bottom: env(safe-area-inset-bottom); width: min(44vw, 340px); height: min(46vh, 300px); pointer-events: auto; touch-action: none; }
-.touch-cap { position: absolute; left: 22px; bottom: 16px; font-size: 11px; letter-spacing: 0.08em; color: rgba(220,218,212,0.45); pointer-events: none; }
 #stick-base { position: absolute; left: 90px; bottom: 90px; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
   border: 1.5px solid rgba(220,218,212,0.28); background: rgba(16,17,20,0.35); pointer-events: none; }
 #stick-zone #stick-base { left: 90px; top: calc(100% - 90px); bottom: auto; }

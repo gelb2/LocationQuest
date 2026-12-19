@@ -13,7 +13,8 @@ export class SoundLibrary {
     this.buffers = new Map();   // 이름 -> AudioBuffer[]
     this.voices = new Map();    // 이름 -> [{ src, gain, at }]
     this.listener = null;       // 듣는 쪽 카메라
-    this.manifestUrl = new URL('audio/sounds.json', document.baseURI).href;
+    // 페이지 주소가 /game-mode(끝 빗금 없음)여도 파일 위치가 어긋나지 않게 빌드의 base 에서 잡는다.
+    this.manifestUrl = new URL(import.meta.env.BASE_URL + 'audio/sounds.json', location.origin).href;
     this.state = 'idle';        // idle | none | listed | decoding | ready
     this._turn = new Map();
     this._done = new Set();
@@ -189,6 +190,6 @@ export class SoundLibrary {
       if (r !== undefined) src.playbackRate.setTargetAtTime(r, t, 0.08);
     };
     set(gain, rate);
-    return { set, stop: () => { try { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12); src.stop(ctx.currentTime + 0.6); } catch { /* 이미 끝남 */ } } };
+    return { src, buffer: buf, set, stop: () => { try { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12); src.stop(ctx.currentTime + 0.6); } catch { /* 이미 끝남 */ } } };
   }
 }

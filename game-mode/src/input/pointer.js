@@ -144,6 +144,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 const touches = new Map();
 let activeId = null;       // 시점 돌리기·부포 드래그를 쥐고 있는 포인터
 let pinch = null;         // 두 손가락 제스처: { dist, mx, my }
+if (new URLSearchParams(location.search).has('debug')) window.__lqPointer = () => ({ touches: touches.size, pinch: !!pinch, activeId, dragging, freeLook });
 const pinchState = () => {
   const [a, b] = [...touches.values()];
   return { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };

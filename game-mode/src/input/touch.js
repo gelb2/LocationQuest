@@ -11,7 +11,7 @@ import { inputMode } from './mode.js';
 const root = document.createElement('div');
 root.id = 'touch-ui';
 root.innerHTML = `
-  <div id="stick-zone" aria-label="주행 조작"><div id="stick-base"><div id="stick-knob"></div></div><span class="touch-cap">주행</span></div>
+  <div id="stick-zone" aria-label="주행 조작"><div id="stick-base"><div id="stick-knob"></div></div></div>
   <div id="fire-pad">
     <button type="button" class="tbtn tbtn-main" data-touch="main">주포</button>
     <button type="button" class="tbtn" data-touch="pod">미사일</button>

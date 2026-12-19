@@ -109,6 +109,12 @@ for (const Material of [T.MeshStandardMaterial, T.MeshBasicMaterial, T.MeshLambe
   followTexture(Material, 'emissiveMap', 'R128_SRGB_EMISSIVEMAP');
 }
 
+
+// 8. 직접광 확산 성분. 0.187 은 표면 반사(프레넬 F)로 나간 빛만큼 확산광을 줄이고(directDiffuse *= 1 - F),
+//    거친 금속의 다중 산란 보정(multiScatteringCompensation)을 곱한다. r128 에는 둘 다 없다. 정면 비춤에서 4% 어두워지는 차이다.
+swap('lights_physical_pars_fragment', 'irradiance * diffuseBRDF * ( 1.0 - F )', 'irradiance * diffuseBRDF');
+swap('lights_physical_pars_fragment', 'irradiance * specularBRDF * material.multiScatteringCompensation', 'irradiance * specularBRDF');
+
 // 5. 점광의 decay 기본값. r128 은 1, 0.187 은 2 다. 시안은 decay 를 생략한 점광을 쓴다.
 export class PointLight extends T.PointLight {
   constructor(color, intensity = 1, distance = 0, decay = 1) { super(color, intensity, distance, decay); }
