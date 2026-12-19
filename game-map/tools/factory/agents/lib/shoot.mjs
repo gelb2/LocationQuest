@@ -59,28 +59,46 @@ async function open(item, light) {
   await page.evaluate(([state]) => window.__restore(state), [{ close: true, target: at, offset: [0, 60, 60], zoom: 1 }]);
   await page.waitForTimeout(2500); await settle(page);
   at = await page.evaluate(([lat, lon]) => window.__point(lat, lon), [item.lat, item.lon]);
+  const sceneNames = await page.evaluate(() => { const out = {}; window.__scene?.traverse?.(o => { const k = `${o.type}:${o.name || ''}`; if (o.isMesh || o.isInstancedMesh) out[k] = (out[k] ?? 0) + 1; }); return out; });
+  if (!globalThis.__sceneLogged) { globalThis.__sceneLogged = true; console.log('장면 메쉬 이름', JSON.stringify(sceneNames).slice(0, 1500)); }
   return { page, at };
 }
 
-async function place(page, at, bearing, away, eye, aim, clear) {
+async function place(page, at, bearing, away, eye, aim, clear, why = {}) {
   const target = [at[0], at[1] + aim, at[2]];
-  for (const turn of [0, 10, -10, 20, -20, 30, -30]) for (const scale of [1, .8, 1.25, .65, 1.5, .5, 2]) {
+  // 사진과 같은 방위(±30°)에서, 사진의 눈높이로 먼저 찾고 막히면 4m 눈높이로(숲 사이의 나무 머리 위) 찾는다. 거리는 사진 값에서 줄이거나 늘려 본다.
+  for (const lift of [eye, Math.max(eye, 4)]) for (const turn of [0, 10, -10, 20, -20, 30, -30]) for (const scale of [1, .8, .65, .5, .4, .3, 1.25, 1.5, 2]) {
     const b = rad(bearing + turn), x = at[0] + Math.sin(b) * away * scale, z = at[2] - Math.cos(b) * away * scale;
     const spot = await page.evaluate(([x, z, eye, target, clear]) => {
-      const y = window.__ground(x, z) + eye, from = [x, y, z];
+      const ground = window.__ground(x, z), y = ground + eye, from = [x, y, z];
+      if (!Number.isFinite(ground)) return { no: 'ground' };
       const over = window.__blocked([x, y + 80, z], from);
-      if (over && over.away < 79.5) return null;
+      if (over && over.away < 79.5) return { no: 'over', away: over.away, name: over.name };
       const hit = window.__blocked(from, target);
-      return hit && hit.away < hit.of - clear ? null : from;
-    }, [x, z, eye, target, clear]);
-    if (spot) return { eye: spot, target, moved: turn !== 0 || scale !== 1 };
+      return hit && hit.away < hit.of - clear ? { no: 'sight', away: hit.away, of: hit.of, name: hit.name } : from;
+    }, [x, z, lift, target, clear]);
+    if (Array.isArray(spot)) return { eye: spot, target, moved: turn !== 0 || scale !== 1 || lift !== eye };
+    why[spot.no] = (why[spot.no] ?? 0) + 1;
+    if (spot.no === 'sight') why.lastSight = `${Math.round(spot.away)}/${Math.round(spot.of)}m`;
+    if (spot.name !== undefined) { why.names ??= {}; why.names[spot.name || '(이름 없음)'] = (why.names[spot.name || '(이름 없음)'] ?? 0) + 1; }
   }
   return null;
 }
 
 async function shoot(page, at, [bearing, away, eye, aim, fov], clear) {
-  const found = await place(page, at, bearing, away, eye, aim, clear);
-  if (!found) return null;
+  const why = {}, spotted = await place(page, at, bearing, away, eye, aim, clear, why);
+  let found = spotted, hidden = 0;
+  if (!found) {
+    // 막은 것이 나무(이름에 tree·leaf·forest·canopy·shrub, 또는 지도의 높이 계획 `plan`)뿐이면 사진 방향의 자리에 그대로 서고 이 그림에서만 나무를 숨긴다. 건물 같은 다른 것이 막으면 실패로 둔다.
+    const names = Object.keys(why.names ?? {}), treeLike = name => /tree|leaf|forest|canopy|shrub|plan|vegetation|crown|wood|^\(이름 없음\)$/i.test(name);
+    if (names.length && names.every(treeLike)) {
+      const b = rad(bearing), x = at[0] + Math.sin(b) * away, z = at[2] - Math.cos(b) * away;
+      const from = [x, await page.evaluate(([x, z]) => window.__ground(x, z), [x, z]) + eye, z];
+      if (Number.isFinite(from[1])) found = { eye: from, target: [at[0], at[1] + aim, at[2]], moved: false, treesHidden: true };
+    }
+    if (!found) return { failed: `가려서 설 자리 없음 ${JSON.stringify(why)} 대상 ${at.map(v => Math.round(v)).join(',')}` };
+  }
+  if (found.treesHidden) hidden = await page.evaluate(() => { let n = 0; window.__scene?.traverse?.(o => { if (/tree|leaf|forest|canopy|shrub|vegetation|crown|wood/i.test(o.name || '') && o.visible) { o.visible = false; (o.userData ??= {}).__hiddenByShoot = true; n++; } }); return n; });
   const { eye: from, target, moved } = found, offset = from.map((value, axis) => value - target[axis]);
   await page.evaluate(([state, angle]) => { window.__fov(angle); window.__post(true); window.__restore(state); }, [{ close: true, target, offset, zoom: 1 }, fov ?? null]);
   await page.waitForTimeout(4000); await settle(page);
@@ -89,11 +107,13 @@ async function shoot(page, at, [bearing, away, eye, aim, fov], clear) {
   const aimOff = Math.hypot(...seen.target.map((v, i) => v - target[i]));
   const turn = Math.acos(Math.min(1, way(seen.position, seen.target).reduce((sum, v, i) => sum + v * way(from, target)[i], 0))) * 180 / Math.PI;
   if (aimOff > 3 || turn > 3) return { failed: `카메라가 정한 방향에 서지 않음(겨눈 점 ${Math.round(aimOff)}m, 방향 ${Math.round(turn)}° 어긋남)` };
-  return { picture: await page.screenshot(), moved };
+  const picture = await page.screenshot();
+  if (hidden) await page.evaluate(() => window.__scene?.traverse?.(o => { if (o.userData?.__hiddenByShoot) { o.visible = true; delete o.userData.__hiddenByShoot; } }));
+  return { picture, moved, treesHidden: Boolean(found.treesHidden), hiddenObjects: hidden, blockers: why.names };
 }
 
 async function frame(result, text, item) {
-  if (result?.picture) return tag(result.picture, text + (result.moved ? ' · 자리 옮김' : ''));
+  if (result?.picture) return tag(result.picture, text + (result.moved ? ' · 자리 옮김' : '') + (result.treesHidden ? ` · 나무 숨김(막은 것 ${Object.keys(result.blockers ?? {}).join(',')})` : ''));
   failures.push(`${item.id} ${text} ${result?.failed ?? '가림'}`);
   return tag(await sharp({ create: { width: W, height: H, channels: 3, background: '#300' } }).png().toBuffer(), text + ' · ' + (result?.failed ?? '가려서 설 자리 없음'));
 }

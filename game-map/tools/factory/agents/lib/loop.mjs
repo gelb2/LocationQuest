@@ -15,7 +15,7 @@ import { CACHE, OUT, locate } from './paths.mjs';
 import { judgePrompt, makeModelPrompt, makeSettingsPrompt } from './prompts.mjs';
 import { decide, judgementRow, landmarkDir, readState, writeJudgement, writeState } from './records.mjs';
 import { JUDGE, MAKE_MODEL, MAKE_SETTINGS } from './schemas.mjs';
-import { MIN_CUES, findLandmark, locateBuilding, rankOf, usablePhotos } from './subject.mjs';
+import { MIN_CUES, findLandmark, locateBuilding, rankOf, usablePhotos, wallsOf } from './subject.mjs';
 import { findExisting, loadInventory, verdictFrom, writeVerdict } from './existing.mjs';
 
 export const zoneTiles = zone => {
@@ -92,6 +92,8 @@ export async function lap(id, opts) {
   const where = locateBuilding(entry, tiles);
   if (!where) { Object.assign(state, { status: 'error', reason: '대조표에서 건물을 찾지 못했다' }); writeState(id, state); return state; }
   const faces = [...new Set(photos.flatMap(p => p.faces ?? []))];
+  // 안 보이는 면은 같은 건물의 보이는 면과 자료(대장 구조·층수, 지붕은 항공 사진)로 정하고 그 면은 `사진 없음`으로 적는다.
+  state.noPhotoFaces = entry.needs.filter(face => !faces.includes(face));
   const contract = await loadContract();
   const autoPub = await writeAutoPub(zone, tiles);
   // 22절 첫 단계: 기존 모형이 있으면 정본·사진 대조를 먼저 돌려 그대로 쓸지, 틀린 부위만 고칠지, 새로 만들지 정한다.
@@ -135,7 +137,7 @@ export async function lap(id, opts) {
     existingInfo = { models: state.existing, verdict: state.existingChecked, wrong: state.existingWrong ?? [], note: state.existingChecked === '고쳐서' ? '틀린 부위만 고친다. 맞는 부위는 그대로 둔다.' : '틀린 항목이 절반을 넘어 새로 만든다.' };
     existingFeedback = state.existingFeedback ?? [];
   }
-  const base = { landmark: entry, facts: where.facts, auto: where.shape ?? {}, photos, ledger, faces, existing: existingInfo };
+  const base = { landmark: entry, facts: where.facts, auto: where.shape ?? {}, photos, ledger, faces, existing: existingInfo, walls: wallsOf(zone, where), noPhotoFaces: state.noPhotoFaces };
   state.building = { key: where.key, tile: where.tile };
   let previous = state.carry?.previous ?? null, feedback = state.carry?.feedback ?? existingFeedback, comparePrev = state.carry?.comparePrev ?? null;
 
@@ -195,6 +197,7 @@ export async function lap(id, opts) {
       row.captureFailures = shot.result.failures?.length ?? 0;
       const sheet = join(roundDir, 'shots', `${id}-photo-0.jpg`);
       if (!existsSync(sheet)) { row.error = `비교 시트가 없다(종료 ${shot.code})`; row.failed = true; row.captureLog = shot.log.slice(-600); feedback = []; writeState(id, state); continue; }
+      if ((shot.result.failures ?? []).filter(f => /가림|설 자리|어긋남/.test(f)).length >= 6) { row.error = `우리 화면 칸이 모두 비었다: ${shot.result.failures[0]}`; row.failed = true; feedback = []; row.captureLog = (shot.log ?? '').slice(-800); writeState(id, state); continue; }
       const parts = await tilesOf(sheet);
       const compare = await writeCompare(join(roundDir, 'compare'), parts);
       comparePrev = compare.compare.file;
@@ -230,9 +233,9 @@ export async function lap(id, opts) {
   };
 
   // 설정으로 세 번. 2순위는 여기서 끝난다. 1순위는 부품 모형(전용 모형)까지 통과해야 끝난다.
-  const settingsRun = state.settingsPassed ? {} : await runStage('settings', Number(process.env.LQ_SETTINGS_ROUNDS ?? limits.settingsRounds));
+  const settingsRun = state.settingsPassed || opts.stage === 'model' ? {} : await runStage('settings', Number(process.env.LQ_SETTINGS_ROUNDS ?? limits.settingsRounds));
   if (settingsRun.stop) return state;
-  if (rank === 2) {
+  if (rank === 2 && opts.stage !== 'model') {
     if (state.status !== 'passed') Object.assign(state, { status: 'deferred', reason: `설정 ${limits.settingsRounds}번으로 통과하지 못했다. 가장 많이 맞은 모습: ${state.best ? `${state.best.stage} ${state.best.round}번째(${state.best.okItems}항목)` : '없음'}` });
     writeState(id, state); return state;
   }

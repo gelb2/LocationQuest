@@ -17,13 +17,15 @@ function head(role, rules) {
 }
 
 /** 설정 만들기·모형 만들기 공통의 대상 설명. */
-function subjectBlock({ landmark, facts, auto, photos, ledger, faces, feedback, previous, existing }) {
+function subjectBlock({ landmark, facts, auto, photos, ledger, faces, feedback, previous, existing, walls, noPhotoFaces }) {
   const lines = [
     `## 이번 명소\n${j({ id: landmark.id, name: landmark.name, names: landmark.names, kind: landmark.kind, zone: landmark.zone, lat: landmark.lat, lon: landmark.lon, keys: landmark.keys, class: landmark.class })}`,
     `## 건물 장부(설계 21절: 자료마다 읽은 값과 쓴 곳 또는 안 쓴 근거. 빈칸이 있으면 이 지시문은 만들어지지 않는다)\n${ledgerText(ledger)}`,
     `## 대조표 항목(설계 1.3)\n${j(facts)}`,
     `## 지금 자동 규칙이 정한 설정(설계 1.6)\n${j(auto)}`,
+    `## 건물 윤곽의 벽(지도 근거)\n벽 번호는 설정의 entrance.wall과 같다. facesBearing은 그 벽이 바깥으로 향하는 방위(북 0, 동 90, 남 180)다. 사진에 보이는 면이 어느 벽인지 이 표와 맞춰 보고, 그 벽의 facesBearing을 카메라 bearing과 facade.front에, 그 벽 번호를 entrance.wall에 쓴다.\n${j(walls ?? [])}`,
     `## 부위 표(설계 7.1·1.7의 열한 부위와 그 부위를 보여 주는 면의 자료)\n${j(partsTable(faces))}`,
+    `## 사진이 없는 면\n${j(noPhotoFaces ?? [])}\n이 면은 사진 없음으로 적고, 같은 건물의 보이는 면과 장부(대장 구조·층수, 지붕은 항공 사진에서 읽은 값)로 정한다.`,
     `## 사진\n작업 폴더의 파일을 Read로 열어 본다. 사진마다 면과 카메라가 있으면 아래에 적혀 있다.\n${j(photos.map(p => ({ id: p.id, file: p.file, faces: p.faces, title: p.title, credit: p.credit, takenOn: p.takenOn, camera: p.camera })))}`,
   ];
   if (existing) lines.push(`## 기존 모형 점검 결과(설계 22절)\n${j(existing)}`);
@@ -92,6 +94,7 @@ export function findPrompt(config, { landmark, facts, faces, searched, rejected 
       '같은 이름의 다른 건물, 이 건물이 아닌 사진, 지은 해보다 앞선 사진은 적지 않는다. 사진이 옆 건물이 아닌지는 간판·주소·길 모양·옆 건물로 확인할 수 있는 것만 적는다.',
       '찾은 사진에는 이 건물의 어느 면이 보이는지 faces(front left right rear roof entrance feature)를 적는다.',
       '받은 사진은 다른 호출이 열어 보고 간판·주소·길 모양·옆 건물 가운데 둘 이상을 읽어 낼 수 있는 것만 쓴다. 건물 이름이 적힌 간판·표지석·안내판이나 도로명 주소 표지가 찍혔거나, 아래 지도 근거의 옆 건물이 함께 찍혀 있고 이 건물이 사진 가운데에 오는 사진을 우선한다.',
+      '정면 사진이 아직 없는 명소는 4단계에서 멈추지 않는다. 시설의 공식 누리집, 설계사무소·건축 잡지·건축상 소개, 구청·학교·병원 소식과 보도 자료, 블로그, 지도 서비스의 거리 사진 순으로 내려가며 단계마다 쓴 검색어와 본 주소를 searches에 적는다. 값이 없다는 것은 오류 없이 끝까지 본 뒤에만 쓴다.',
       '다른 답이나 설명 글을 붙이지 않는다.',
     ]),
     renderDocs(docs),

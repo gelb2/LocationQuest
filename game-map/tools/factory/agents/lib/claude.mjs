@@ -64,7 +64,7 @@ export async function callClaude({ role, model, schema, tools, prompt, cwd, limi
   for (let i = 0; ; i++) { try { mkdirSync(lock); break; } catch { if (i > 200) rmSync(lock, { recursive: true, force: true }); await new Promise(done => setTimeout(done, 50)); } }
   try {
   const calls = readCalls();
-  if (budget && calls.filter(c => c.budget === budget.tag).length >= budget.max) throw new CallError('budget', `시험 호출 ${budget.max}번을 다 썼다`);
+  if (budget && calls.filter(c => budget.tag === '*' || c.budget === budget.tag).length >= budget.max) throw new CallError('budget', `시험 호출 ${budget.max}번을 다 썼다`);
   const windowMs = limits.windowHours * 3600e3, recent = calls.filter(c => Date.parse(c.at) > Date.now() - windowMs);
   if (recent.length >= limits.agentCallsPerWindow) throw new CallError('window', `${limits.windowHours}시간에 ${limits.agentCallsPerWindow}번을 다 썼다`, { resumeAt: new Date(Date.parse(recent[0].at) + windowMs).toISOString() });
   appendFileSync(CALLS(), JSON.stringify({ event: 'start', ...record }) + '\n');

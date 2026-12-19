@@ -90,3 +90,27 @@ export function neighborsOf(where, tiles, radius = 400, limit = 14) {
   }
   return out.sort((a, b) => a.distM - b.distM).slice(0, limit);
 }
+
+/**
+ * 건물 윤곽의 벽 목록: 벽 번호(설정의 `entrance.wall`과 같은 0부터), 길이(m), 그 벽이 바깥으로 향하는 방위(북 0, 동 90).
+ * 윤곽은 run이 만든 조각의 structures 층에 있다(조각 가운데 기준 미터, x 동 · z 남). 만든 사람이 사진의 면과 지도의 벽을 맞추는 근거다.
+ */
+export function wallsOf(zone, where) {
+  const root = join(F, 'run/tiles', zone, 'public/tiles');
+  const index = join(root, 'index.json');
+  if (!existsSync(index)) return null;
+  const layer = readJson(index).tiles?.[where.tile]?.layers?.structures;
+  if (!layer) return null;
+  const base = join(root, where.tile, `structures-${layer[0].slice(0, 12)}.json`);
+  const data = existsSync(base + '.gz') ? readGz(base + '.gz') : existsSync(base) ? readJson(base) : null;
+  const item = data?.data?.buildings?.find(b => (b.sourceId ?? b.id) === where.key);
+  if (!item?.ring) return null;
+  const ring = item.ring, area = ring.slice(0, -1).reduce((sum, [x, z], i) => { const [x2, z2] = ring[i + 1]; return sum + (x * z2 - x2 * z); }, 0);
+  // z가 남쪽이라 위에서 본 방향이 뒤집힌다: 넓이의 부호로 바깥쪽을 정한다.
+  const sign = area > 0 ? 1 : -1;
+  return ring.slice(0, -1).map(([x, z], i) => {
+    const [x2, z2] = ring[i + 1], dx = x2 - x, dz = z2 - z, length = Math.hypot(dx, dz);
+    const nx = sign * dz / length, nz = -sign * dx / length;
+    return { wall: i, lengthM: Number(length.toFixed(1)), facesBearing: Math.round((Math.atan2(nx, -nz) * 180 / Math.PI + 360) % 360), from: [Number(x.toFixed(1)), Number(z.toFixed(1))] };
+  }).filter(w => w.lengthM >= 4);
+}

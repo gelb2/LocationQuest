@@ -12,6 +12,7 @@ sys.path.insert(0, str(sys.argv[1]))
 from common import OUT  # noqa: E402
 from ledger import Ledger, LedgerError  # noqa: E402
 from refs import download  # noqa: E402
+from common import write_bundle  # noqa: E402
 
 MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"RIFF")
 MAX = 20 * 1024 * 1024
@@ -61,15 +62,24 @@ def do_register(data):
     return {"landmark": landmark, "round": rnd, "searchLines": logged, "added": added, "refused": refused}
 
 
-def do_update(data):
-    """다시 열어 본 결과로 장부의 같은 건물 확인과 시선, 면을 고쳐 적는다(저장은 디스크 판의 reviewed를 따른다)."""
+def patch_refs(change):
+    """디스크의 references.json을 새로 읽어 자료마다 change(ref)를 적용해 그대로 쓴다. Ledger.save는 디스크의 reviewed·unused를 앞세워 고친 값을 되돌리므로 쓰지 않는다."""
     led = Ledger()
-    done = []
-    for u in data["updates"]:
-        ref = next((r for r in led.refs if r["id"] == u["id"]), None)
-        if not ref:
-            continue
-        c = u["check"]
+    items = json.loads(led.rp.read_text())["items"]
+    done = [r["id"] for r in items if change(r)]
+    write_bundle(led.rp, items, led.inputs)
+    return done
+
+
+def do_update(data):
+    """다시 열어 본 결과로 장부의 같은 건물 확인과 시선, 면을 고쳐 적는다."""
+    by = {u["id"]: u["check"] for u in data["updates"]}
+    out = []
+
+    def change(ref):
+        c = by.get(ref["id"])
+        if not c:
+            return False
         ok = bool(c["ok"] and len(c["cues"]) >= 2)
         ref["sameBuilding"] = {"cues": c["cues"], "seen": c["seen"], "ok": ok}
         ref["sightFirst"] = c["sightFirst"]
@@ -77,12 +87,48 @@ def do_update(data):
             ref["faces"] = c["faces"]
         ref["state"] = "reviewed"
         ref["unusedReason"] = None if ok and c["sightFirst"] is not False else ("카메라에서 건물로 향한 시선이 옆 건물에 먼저 닿는다" if ok else "같은 건물 근거가 둘 미만이다: " + c["seen"][:120])
-        done.append({"id": u["id"], "ok": ok, "sightFirst": c["sightFirst"], "counts": ok and c["sightFirst"] is not False})
-    led.save()
-    return {"landmark": data["landmark"], "updated": done}
+        out.append({"id": ref["id"], "ok": ok, "sightFirst": c["sightFirst"], "counts": ok and c["sightFirst"] is not False})
+        return True
+
+    patch_refs(change)
+    return {"landmark": data["landmark"], "updated": out}
+
+
+def do_mark(data):
+    """사진 확인이 잘못 통과시킨 자료를 장부에서 안 쓴다로 돌린다(이유 필수)."""
+    why = {u["id"]: u["reason"] for u in data["marks"]}
+
+    def change(ref):
+        if ref["id"] not in why:
+            return False
+        ref["sameBuilding"] = {**ref["sameBuilding"], "ok": False}
+        ref["state"] = "unused"
+        ref["unusedReason"] = why[ref["id"]]
+        return True
+
+    return {"marked": patch_refs(change)}
+
+
+def do_confirm(data):
+    """사람(조정자)이 사진을 직접 열어 본 확인을 장부에 적는다. 확인한 사람과 근거를 seen에 남긴다."""
+    by = {u["id"]: u for u in data["confirms"]}
+
+    def change(ref):
+        u = by.get(ref["id"])
+        if not u:
+            return False
+        ref["sameBuilding"] = {"cues": u["cues"], "seen": u["seen"], "ok": True, "reviewedBy": u["by"]}
+        ref["sightFirst"] = True
+        ref["state"] = "reviewed"
+        ref["unusedReason"] = None
+        if u.get("faces"):
+            ref["faces"] = u["faces"]
+        return True
+
+    return {"confirmed": patch_refs(change)}
 
 
 if __name__ == "__main__":
     cmd, src = sys.argv[2], sys.argv[3]
     data = json.loads(Path(src).read_text())
-    print(json.dumps({"download": do_download, "register": do_register, "update": do_update}[cmd](data), ensure_ascii=False))
+    print(json.dumps({"download": do_download, "register": do_register, "update": do_update, "mark": do_mark, "confirm": do_confirm}[cmd](data), ensure_ascii=False))

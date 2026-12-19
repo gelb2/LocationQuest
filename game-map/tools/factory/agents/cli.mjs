@@ -19,13 +19,15 @@ import { judgePrompt, makeModelPrompt, makeSettingsPrompt } from './lib/prompts.
 import { readState } from './lib/records.mjs';
 import { findLandmark, loadList, locateBuilding, rankOf, usablePhotos } from './lib/subject.mjs';
 import { runTraps } from './lib/traps.mjs';
-import { findPhotos, recheckPhotos } from './lib/find.mjs';
+import { findPhotos, recheckPhotos, runPython } from './lib/find.mjs';
+import { namesOtherBuilding, suspectOther } from './lib/photoguard.mjs';
 import { existsSync } from 'node:fs';
 import { F } from './lib/paths.mjs';
 
 const config = JSON.parse(readFileSync(process.env.LQ_AGENTS_CONFIG ?? join(AGENTS, 'config.json'), 'utf8'));
+if (process.env.LQ_WINDOW_CALLS) config.limits.agentCallsPerWindow = Number(process.env.LQ_WINDOW_CALLS); // 청량리 시험 실행: 조정자가 호출 상한을 300번으로 올렸다
 const [command, ...rest] = process.argv.slice(2);
-const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
+const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
 const budget = o['max-calls'] ? { tag: o.tag ?? 'test', max: Number(o['max-calls']) } : undefined;
 const print = value => console.log(JSON.stringify(value, null, 1));
 
@@ -59,7 +61,7 @@ try {
     const built = o.role === 'make-model' ? makeModelPrompt(config, input) : o.role === 'judge' ? judgePrompt(config, { landmark: entry, facts: where.facts, images: [], photos }) : makeSettingsPrompt(config, input);
     print({ role: o.role, promptBytes: Buffer.byteLength(built.text), docs: built.docs.map(d => ({ name: d.name, from: d.from, part: d.part, bytes: d.bytes, sha256: d.sha256.slice(0, 12) })) });
   } else if (command === 'lap') {
-    const result = await lap(o.id, { config, zone: o.zone, budget, noCapture: o['no-capture'] });
+    const result = await lap(o.id, { config, zone: o.zone, budget, noCapture: o['no-capture'], stage: o.stage });
     let traps = null;
     if (o.traps && result.best) traps = await runTraps({ config, zone: o.zone, id: o.id, budget, state: result, noCapture: o['no-capture'] });
     await writeRunState(o.zone, [{ id: o.id, ...result }], traps ? { traps: { valid: traps.valid, passed: traps.passed, count: traps.count } } : {});
@@ -73,6 +75,57 @@ try {
     const rejected = allRefs.filter(r => r.landmark === o.id && !(r.sameBuilding?.ok && r.sightFirst !== false)).map(r => ({ url: r.url, title: r.title, why: r.unusedReason, seen: r.sameBuilding?.seen?.slice(0, 160) }));
     const result = await findPhotos({ config, zone: o.zone, id: o.id, facts: where.facts, faces: entry.needs.filter(f => !have.has(f)), budget, searched, rejected });
     print(result);
+  } else if (command === 'find-zone') {
+    // 구역에서 면이 비어 있는 명소마다 찾기(4~7단계) → 받기 → 사진 확인 → 장부 등록. 순위 순서, 한도(5시간 60번)에 닿으면 멈추고 다시 시작할 시각을 적는다.
+    const refsFile = join(F, 'landmarks/references.json');
+    const shard = (o.shard ?? '1/1').split('/').map(Number);
+    const wanted = loadList().filter(i => i.zone === o.zone && i.keys.length && i.kind === 'building' && (!o.class || i.class === o.class)).sort((a, b) => rankOf(a) - rankOf(b)).filter((_, n) => n % shard[1] === shard[0] - 1);
+    const out = [], limit = Number(o.limit ?? 1e9);
+    for (const item of wanted) {
+      if (out.length >= limit) break;
+      const have = new Set(usablePhotos(item.id).flatMap(p => p.faces ?? []));
+      const missing = item.needs.filter(f => !have.has(f));
+      if (!missing.length) { out.push({ id: item.id, rank: rankOf(item), skipped: '모든 면에 자료가 있다' }); continue; }
+      const where = locateBuilding(item, zoneTiles(o.zone));
+      if (!where) { out.push({ id: item.id, rank: rankOf(item), error: '대조표에서 건물을 찾지 못했다' }); continue; }
+      const allRefs = existsSync(refsFile) ? JSON.parse(readFileSync(refsFile, 'utf8')).items : [];
+      const rejected = allRefs.filter(r => r.landmark === item.id && !(r.sameBuilding?.ok && r.sightFirst !== false)).map(r => ({ url: r.url, title: r.title, why: r.unusedReason, seen: r.sameBuilding?.seen?.slice(0, 160) }));
+      const lines = existsSync(join(F, 'landmarks/searches.jsonl')) ? readFileSync(join(F, 'landmarks/searches.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(l => l.landmark === item.id) : [];
+      const searched = [...new Map(lines.map(l => [`${l.step}|${l.face}`, { step: l.step, face: l.face, queries: l.queries, result: l.result, error: l.error }])).values()];
+      try {
+        const result = await findPhotos({ config, zone: o.zone, id: item.id, facts: where.facts, faces: missing, budget, searched, rejected });
+        const after = new Set(usablePhotos(item.id).flatMap(p => p.faces ?? []));
+        out.push({ id: item.id, rank: rankOf(item), missingBefore: missing.length, missingAfter: item.needs.filter(f => !after.has(f)).length, added: result.added.length, refused: result.refused.length, photos: result.photos.map(p => ({ ok: p.ok, cues: p.cues })) });
+      } catch (error) {
+        out.push({ id: item.id, rank: rankOf(item), stopped: error.kind ?? 'error', reason: error.message, resumeAt: error.resumeAt ?? null });
+        if (['window', 'usage-limit', 'budget'].includes(error.kind)) break;
+      }
+    }
+    mkdirSync(join(OUT, 'finds'), { recursive: true });
+    writeFileSync(join(OUT, 'finds', `${o.zone}-${shard.join('of')}.json`), JSON.stringify({ v: 1, zone: o.zone, at: new Date().toISOString(), landmarks: out }, null, 1));
+    print({ zone: o.zone, landmarks: out.length, filled: out.filter(r => r.missingAfter === 0).length, skipped: out.filter(r => r.skipped).length, stopped: out.filter(r => r.stopped).length, detail: out.slice(0, 40) });
+  } else if (command === 'audit-photos') {
+    // 사진 확인이 통과시킨 자료를 파일 이름·제목으로 전부 다시 본다(호출 없음). 다른 건물 이름이 적힌 자료는 --apply로 안 쓴다로 돌린다.
+    const refsFile = join(F, 'landmarks/references.json'), items = JSON.parse(readFileSync(refsFile, 'utf8')).items, list = loadList();
+    const byId = new Map(list.map(i => [i.id, i]));
+    const rows = [], suspects = [];
+    for (const ref of items) {
+      const entry = byId.get(ref.landmark);
+      if (!entry || (o.zone && entry.zone !== o.zone) || !ref.sameBuilding?.ok) continue;
+      const other = namesOtherBuilding(ref, entry, list);
+      if (other) rows.push({ id: ref.id, landmark: ref.landmark, name: entry.name, title: ref.title, url: ref.url, namesOther: other.name, otherId: other.id });
+      else { const tokens = suspectOther(ref, entry); if (tokens) suspects.push({ id: ref.id, landmark: ref.landmark, name: entry.name, title: ref.title, tokens }); }
+    }
+    const checked = items.filter(r => r.sameBuilding?.ok && (!o.zone || byId.get(r.landmark)?.zone === o.zone)).length;
+    if (o.apply && rows.length) print({ applied: runPython(config, 'mark', { landmark: o.id ?? 'all', marks: rows.map(r => ({ id: r.id, reason: `파일 이름·제목에 다른 건물(${r.namesOther})이 적혀 있다: ${r.title}` })) }) });
+    mkdirSync(join(OUT, 'photo-audit'), { recursive: true });
+    writeFileSync(join(OUT, 'photo-audit', `${o.zone ?? 'all'}.json`), JSON.stringify({ v: 1, at: new Date().toISOString(), checkedOk: checked, flagged: rows, suspects }, null, 1));
+    print({ zone: o.zone ?? 'all', 같은건물로통과한사진: checked, 다른건물이름이적힌사진: rows.length, 이름이_이_명소와_다른_건물꼴인_사진: suspects.length, rows, suspects });
+  } else if (command === 'confirm-photo') {
+    // 사람(조정자)이 사진을 직접 열어 본 확인을 장부에 적는다: --id <명소> --photo <자료 번호 앞부분> --seen <본 것> --by <누가> [--faces front,roof]
+    const refsFile = join(F, 'landmarks/references.json'), ref = JSON.parse(readFileSync(refsFile, 'utf8')).items.find(r => r.landmark === o.id && r.id.startsWith(o.photo));
+    if (!ref) throw new Error('자료를 찾지 못했다');
+    print(runPython(config, 'confirm', { landmark: o.id, confirms: [{ id: ref.id, cues: ['주소', '길 모양'].slice(0, Number(o.cues ?? 2)), seen: o.seen, by: o.by, faces: o.faces ? o.faces.split(',') : null }] }));
   } else if (command === 'recheck-photos') {
     const entry = findLandmark(o.id), where = locateBuilding(entry, zoneTiles(o.zone));
     print(await recheckPhotos({ config, zone: o.zone, id: o.id, facts: where.facts, budget, only: o.only ? o.only.split(',') : null }));
@@ -108,5 +161,5 @@ try {
       const state = await writeRunState(o.zone, all.map(r => ({ ...r, status: r.status === 'deferred' && r.rank === 1 ? 'queued' : r.status })));
       print({ zone: o.zone, landmarks: wanted.length, byRank: [1, 2, 3].map(r => ({ rank: r, total: byRank(r).length, passed: byRank(r).filter(i => ['passed', 'auto'].includes(results.get(i.id)?.status)).length })), status: Object.fromEntries([...new Set(all.map(r => r.status))].map(s => [s, all.filter(r => r.status === s).length])), remaining: state.remaining, stopped: stopped?.reason ?? null });
     }
-  } else { console.error('명령: lap | traps | find | recheck-photos | ledger | prompt | run | calls'); process.exitCode = 2; }
+  } else { console.error('명령: lap | traps | find | find-zone | audit-photos | confirm-photo | recheck-photos | ledger | prompt | run | calls'); process.exitCode = 2; }
 } catch (error) { console.error(`오류: ${error.message}`); process.exitCode = 1; }

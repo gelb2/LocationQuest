@@ -12,6 +12,7 @@ import { F, OUT, AGENTS, locate } from './paths.mjs';
 import { findPrompt, photoCheckPrompt } from './prompts.mjs';
 import { FIND, PHOTO_CHECK } from './schemas.mjs';
 import { findLandmark, neighborsOf, readJson } from './subject.mjs';
+import { namesOtherBuilding } from './photoguard.mjs';
 import { zoneTiles } from './loop.mjs';
 import { existsSync } from 'node:fs';
 
@@ -52,7 +53,9 @@ export async function findPhotos({ config, zone, id, facts, faces, budget, searc
     const check = photoCheckPrompt(config, { landmark: entry, facts, neighbors: neighborsOf({ key: id, facts }, zoneTiles(zone)), photo: { title: photo.title, credit: photo.credit, takenOn: photo.takenOn, pageUrl: photo.pageUrl, step: photo.step } });
     try {
       const out = await callClaude({ role: 'photo-check', model: config.models['photo-check'], schema: PHOTO_CHECK, tools: config.tools['photo-check'], prompt: check.text, cwd: dir, limits, budget, label: `${id} 사진 확인 ${photo.sha256.slice(0, 4)}`, docs: check.docs, files: [{ name: 'photo.jpg', sha256: photo.sha256 }], context: { landmark: id, zone, finder: found.id } });
-      checked.push({ ...photo, check: out.output, checkCall: out.id });
+      const other = namesOtherBuilding({ title: photo.title, url: photo.pageUrl }, entry) ?? namesOtherBuilding({ title: photo.title, url: photo.imageUrl }, entry);
+      const verdict = other ? { ...out.output, ok: false, seen: `파일 이름·제목에 다른 건물(${other.name})이 적혀 있어 통과시키지 않는다. ${out.output.seen}` } : out.output;
+      checked.push({ ...photo, check: verdict, checkCall: out.id });
       noteBearing(photo.sha256, out.output.bearing);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
@@ -74,7 +77,8 @@ export async function recheckPhotos({ config, zone, id, facts, budget, only = nu
     const check = photoCheckPrompt(config, { landmark: entry, facts, neighbors, photo: { title: ref.title, credit: ref.credit, takenOn: ref.takenOn, pageUrl: ref.url, step: ref.step } });
     try {
       const out = await callClaude({ role: 'photo-check', model: config.models['photo-check'], schema: PHOTO_CHECK, tools: config.tools['photo-check'], prompt: check.text, cwd: dir, limits, budget, label: `${id} 사진 다시 확인 ${ref.sha256?.slice(0, 8)}`, docs: check.docs, files: [{ name: 'photo.jpg', sha256: ref.sha256 }], context: { landmark: id, zone, recheck: ref.id } });
-      updates.push({ id: ref.id, check: out.output, checkCall: out.id });
+      const other = namesOtherBuilding(ref, entry);
+      updates.push({ id: ref.id, check: other ? { ...out.output, ok: false, seen: `파일 이름·제목에 다른 건물(${other.name})이 적혀 있어 통과시키지 않는다. ${out.output.seen}` } : out.output, checkCall: out.id });
       noteBearing(ref.sha256, out.output.bearing);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
@@ -83,4 +87,10 @@ export async function recheckPhotos({ config, zone, id, facts, budget, only = nu
   const done = python(config, ['update'], job);
   rmSync(job, { force: true });
   return { ...done, checks: updates.map(u => ({ id: u.id, ok: u.check.ok, cues: u.check.cues, sightFirst: u.check.sightFirst, faces: u.check.faces })) };
+}
+
+export function runPython(config, command, payload) {
+  const job = join(tmpdir(), `lq-find-${randomUUID()}.json`);
+  writeFileSync(job, JSON.stringify(payload));
+  try { return python(config, [command], job); } finally { rmSync(job, { force: true }); }
 }
