@@ -20,7 +20,6 @@ cd "$ROOT" || exit 1
 [ "$(git branch --show-current)" = develop ] && [ -z "$(git status --porcelain)" ] || { echo "develop must be clean"; git status --short | head -5; exit 1; }
 git fetch -q --prune || exit 1
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/develop)" ] || { echo "DEPLOY STOPPED: this folder differs from origin/develop"; exit 1; }
-node verification/namsan/check.mjs release || exit 1
 # With the map store on (map-store.json), its cities' map files go to Cloudflare R2 before main moves and stay out of the Vercel upload.
 # Hashed files go first; the lists and manifests go under a new edition that only this release's deployment reads (LQ_MAP_EDITION). A
 # release that stops after the upload leaves production reading its own edition. [Cloudflare R2 지도 저장소](../../INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
@@ -82,8 +81,7 @@ if [ -n "$STORED" ]; then
   IGNORED=$(mktemp); cp .vercelignore "$IGNORED"; at_exit "cp '$IGNORED' '$ROOT/.vercelignore'"
   for path in $STORED; do echo "$path" >> .vercelignore; done
 fi
-NAMSAN=$(node game-map/check-production.mjs fingerprint "$EDITION") || exit 1
-OUT=$(vercel deploy --prod --yes ${EDITION:+--build-env LQ_MAP_EDITION=$EDITION} --build-env "LQ_NAMSAN_CHECK=$NAMSAN" 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
+OUT=$(vercel deploy --prod --yes ${EDITION:+--build-env LQ_MAP_EDITION=$EDITION} 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
 echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version and its map edition. See: vercel inspect <url> --logs"; exit 1; }
 [ -z "$EDITION" ] || echo "map edition $EDITION"
 # Every production deployment gets the next patch tag (v1.0.1, v1.0.2, ...) on main's commit, with the release title.

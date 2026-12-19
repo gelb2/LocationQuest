@@ -3,7 +3,7 @@
 The order of the sources is the order of the lists. A value that is empty or fails its test is dropped with the reason named
 here (the reason ids are what the output keeps), and the next source's value is tried. Nothing here is specific to a district.
 
-The height and floor tests continue the rule of verification/BUILDINGS.md and tools/geography/official_buildings.py: a height
+The height and floor tests continue the rule of tools/geography/official_buildings.py: a height
 is kept when it fits the floors (2.6 m a floor at least, 5.5 m a floor plus 2 m at most, 70 m at most for a building type with
 tall storeys), and a register height is taken only for a building the register row identifies."""
 import json

@@ -41,7 +41,7 @@ def context(code, field, row, ctx):
     if code == "below_shop_floor":
         return f"상가 자료에 {ctx.get('top')}층 상점이 있어 그보다 낮은 층수는 쓰지 않음"
     if code == "register_floor_conflict":
-        return f"대장 층수 {ctx.get('reg_floors')}와 브이월드 층수 {ctx.get('vworld_floors')}가 달라 대장 높이를 쓰지 않음(BUILDINGS.md)"
+        return f"대장 층수 {ctx.get('reg_floors')}와 브이월드 층수 {ctx.get('vworld_floors')}가 달라 대장 높이를 쓰지 않음"
     if code == "replaced_by_newer_register":
         return "같은 필지의 대장에 더 늦게 준공한 새 건물이 있고 건축면적이 이 윤곽과 25% 안으로 맞아, 옛 값 대신 새 건물의 값을 씀(21.7)"
     if code == "ambiguous":
