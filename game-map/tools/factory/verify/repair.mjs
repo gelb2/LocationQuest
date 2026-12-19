@@ -21,6 +21,13 @@ function outlineCm(item, ring) {
   return closed(ring).map(([x, z]) => [Math.round((x - px) * 100), Math.round((z - pz) * 100)]);
 }
 
+/** 점에서 가장 가까운 변과 그 변 위의 자리(0.05~0.95). */
+function wallAt(point, ring) {
+  const near = nearestEdge(point, ring), r = closed(ring), a = r[near.i], b = r[near.i + 1];
+  const len2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, t = len2 ? ((point[0] - a[0]) * (b[0] - a[0]) + (point[1] - a[1]) * (b[1] - a[1])) / len2 : .5;
+  return { wall: near.i, at: +Math.min(.95, Math.max(.05, t)).toFixed(3) };
+}
+
 /** 윤곽을 바꾸면 변 번호가 달라진다. 입구는 그대로 같은 자리에 두도록 새 윤곽의 가장 가까운 변과 자리로 다시 적는다. */
 function remapEntrance(settings, oldRing, newRing) {
   const e = settings.entrance;
@@ -67,14 +74,17 @@ const steps = {
   V5: [
     (s, { expected, job }) => {
       let out = set(s, 'entrance.type', 'auto');
-      if (expected.entrance && job.items.length === 1) { const near = nearestEdge(expected.entrance.point, job.items[0].ring); out = set(set(out, 'entrance.wall', near.i), 'entrance.at', null); }
+      if (expected.entrance && job.items.length === 1) { const w = wallAt(expected.entrance.point, job.items[0].ring); out = set(set(out, 'entrance.wall', w.wall), 'entrance.at', w.at); }   // 출입구 점이 놓인 변과 그 변 위의 자리
       return done(out, 'entrance ← 출입구 자료의 벽');
     },
-    (s, { job }) => {
+    (s, { job, expected }) => {
       if (job.items.length !== 1) return null;
       const ring = closed(job.items[0].ring), lengths = ring.slice(1).map((p, i) => [Math.hypot(p[0] - ring[i][0], p[1] - ring[i][1]), i]).filter(([l]) => l >= 2).sort((a, b) => b[0] - a[0]);
       const wall = lengths[0]?.[1];
-      return wall === undefined ? null : done(set(s, 'entrance.wall', wall), 'entrance.wall ← 가장 긴 벽');
+      if (wall === undefined) return null;
+      const a = ring[wall], b = ring[wall + 1], p = expected.entrance?.point;   // 가장 긴 벽에서 출입구 점에 가장 가까운 자리
+      const t = p ? Math.min(.95, Math.max(.05, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2))) : .5;
+      return done(set(set(s, 'entrance.wall', wall), 'entrance.at', +t.toFixed(3)), 'entrance.wall ← 가장 긴 벽, at ← 출입구 점에 가까운 자리');
     },
     s => done(set(set(s, 'entrance.type', s.entrance?.type === 'glass' ? 'steel' : 'glass'), 'entrance.at', .5), 'entrance.type ← 다른 문 종류, at ← 0.5'),
   ],
