@@ -14,7 +14,16 @@ const set = (settings, path, value) => {
   if (value === undefined || value === null) delete at[keys.at(-1)]; else at[keys.at(-1)] = value;
   return out;
 };
-const done = (settings, note) => ({ settings, note });
+/** 고친 값이 공통 약속의 범위를 벗어나지 않게 다듬는다(축 0~179 정수, 높이 2.2~560에 소수 둘째 자리, 간판 높이는 벽 높이 안). */
+function sanitize(settings) {
+  const out = clone(settings);
+  if (typeof out.roof?.axis === 'number') out.roof.axis = ((Math.round(out.roof.axis) % 180) + 180) % 180;
+  if (typeof out.facts?.heightM === 'number') out.facts.heightM = +Math.min(560, Math.max(2.2, out.facts.heightM)).toFixed(2);
+  const top = out.facts?.heightM;
+  if (Array.isArray(out.signs) && typeof top === 'number') out.signs = out.signs.map(g => (typeof g.y === 'number' ? { ...g, y: +Math.min(g.y, top).toFixed(2) } : g));
+  return out;
+}
+const done = (settings, note) => ({ settings: sanitize(settings), note });
 
 function outlineCm(item, ring) {
   const [px, pz] = item.point;
@@ -65,7 +74,7 @@ const steps = {
     (s, { job }) => {
       const ring = job.items[0] && closed(job.items[0].ring); if (!ring) return null;
       let best = null; for (let i = 0; i + 1 < ring.length; i++) { const l = Math.hypot(ring[i + 1][0] - ring[i][0], ring[i + 1][1] - ring[i][1]); if (!best || l > best.l) best = { l, a: Math.atan2(ring[i + 1][1] - ring[i][1], ring[i + 1][0] - ring[i][0]) }; }
-      return done(set(s, 'roof.axis', Math.round(((best.a * 180 / Math.PI) % 180 + 180) % 180)), 'roof.axis ← 긴 변의 방향');
+      return done(set(s, 'roof.axis', ((Math.round(best.a * 180 / Math.PI) % 180) + 180) % 180), 'roof.axis ← 긴 변의 방향');
     },
     s => done(set(s, 'roof.shape', s.roof?.shape === 'hip' ? 'gable' : s.roof?.shape === 'gable' ? 'hip' : 'flat'), 'roof.shape ← 같은 묶음의 다른 지붕'),
     s => done(set(s, 'roof.shape', 'flat'), 'roof.shape ← flat'),
