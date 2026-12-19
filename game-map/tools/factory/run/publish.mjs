@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
 import { handMade, keepStanding } from './standing.mjs';
-import { applyCorrections } from './corrections.mjs';
+import { correctSettings } from './corrections.mjs';
 import { landmarkModels } from './landmark-models.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(/[ =]/u); return [key, rest.join(' ')]; }));
@@ -57,9 +57,10 @@ for (const id of ids) {
     placed.push({ name, building, tile: id });
   }
   if (hand) for (const key of Object.keys(shaped.buildings)) shaped.buildings[key] = keepStanding(key, shaped.buildings[key], hand);
+  correctSettings(id, shaped.buildings);
   // 조각이 그리는 건물(이웃에서 걸친 것까지)의 설정만 싣는다.
   const drawn = new Set([...inside, ...(scene.edge?.buildings ?? []).map(item => item.sourceId)]);
-  if (hand) for (const key of Object.keys(shaped.buildings)) if (!drawn.has(key)) delete shaped.buildings[key];
+  for (const key of Object.keys(shaped.buildings)) if (!drawn.has(key)) delete shaped.buildings[key];
   const bare = [...inside].filter(key => !shaped.buildings[key]);
   ledger[id] = { 건물: inside.size, 설정: inside.size - bare.length, 설정없음: bare, 손모형: hand ? [...hand.own].filter(key => inside.has(key)).length : 0, 측량교정: hand ? [...hand.fixed].filter(key => inside.has(key)).length : 0, 한옥: hand ? [...hand.hanok].filter(key => inside.has(key)).length : 0 };
   const body = JSON.stringify({ v: 1, tile: id, inputs: {}, buildings: shaped.buildings }), hash = sha(body);
@@ -74,15 +75,6 @@ if (before !== JSON.stringify(current.tiles)) { current.revision = (current.revi
 // 어느 조각도 쓰지 않는 모형 파일은 지운다.
 const used = new Set(Object.entries(current.tiles).flatMap(([id, hash]) => Object.values(read(join(out, 'tiles', `${id}-${hash}.json.gz`)).buildings).map(each => each.model?.id?.replace('parts:', '')).filter(Boolean)));
 for (const name of readdirSync(join(out, 'models'))) if (!used.has(name.split('.')[0])) rmSync(join(out, 'models', name));
-// 3. 손으로 확인해 고친 건물을 다시 건다.
-if (!args.site) {
-  applyCorrections(site);
-  const after = read(currentFile);
-  // 고친 건물을 다시 건 결과가 앞서 실린 것과 같으면 판 번호를 올리지 않는다.
-  if (was && JSON.stringify(after.tiles) === before && after.revision !== was.revision) write(currentFile, JSON.stringify({ ...after, revision: after.revision = was.revision }));
-  current.revision = after.revision;
-  for (const id of ids) tiles[id] = after.tiles[id];
-}
 const missing = models.map(({ name, building }) => ({ name, building })).filter(each => !placed.some(done => done.name === each.name));
 mkdirSync(join(F, 'run/published'), { recursive: true });
 write(join(F, 'run/published', args.zone + '.json'), JSON.stringify({ v: 1, zone: args.zone, revision: current.revision, tiles, settings: [...new Set(settings)], models: placed, modelsWithoutBuilding: missing, changedTiles: changed, ledger }));
