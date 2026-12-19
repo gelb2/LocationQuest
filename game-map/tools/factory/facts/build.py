@@ -313,14 +313,17 @@ def reads(zone):
     from .store import Facts
     res = tile_module.Resources()
     total = stats.new()
+    total["keptRoof"] = 0
     for c, r in zone_tiles(zone) if zone else sorted(res.ix.tile_ids()):
         entries = tile_module.build_tile(c, r, res)
+        total["keptRoof"] += sum(1 for x in entries.demolished_log if x["decision"] == "kept_roof")
         for key, e in entries.items():
             stats.add(total, key, e)
         for info in entries.removed.values():
             for sig in info.get("signals", []) if info.get("reason") == "demolished" else []:
                 total["removedBySignal"][sig] += 1
     result = stats.plain(total)
+    result["aerialLabels"] = len(res.presence)
     out = tracking.record(result, {"vworld": result["vworldColumns"], "register": result["registerColumns"], "shops": result["shopColumns"],
                                    "shopRows": json.loads((OUT / "prepare.json").read_text())["shops"]["result"]})
     return {"zone": zone, "readsFile": str(out), "buildings": result["buildings"], "adopted": {f: result["adopted"].get(f, {}) for f in ("floors", "height", "approved", "use", "name")}}

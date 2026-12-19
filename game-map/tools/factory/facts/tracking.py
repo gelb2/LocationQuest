@@ -121,5 +121,15 @@ def more_lines(t, line, rows, total, inventory):
                 "seoul-open/OA-23112/서울시 도시계획사업(서울플랜 ) 정비사업 현황.csv", "seoul-open/OA-23113/서울시 도시계획사업(서울플랜 ) 소규모정비사업 현황.csv",
                 "seoul-open/OA-20281/서울시 도시계획 정비사업 현황.csv"):
         put(rel, total["redevListed"], {"사업명칭": total["redevListed"], "추진단계": signal("redevelopment_stage")})
+    # the aerial tiles: read through the labels sources made from them and the looked-at verdicts; a label that says the ground is bare is a ground for
+    # pulling a building down, one that shows a roof keeps it
+    tiles_key = "download:vworld-tiles/cheongnyangni/tiles.json"
+    if tiles_key in inventory:
+        count = sum(1 for k, v in inventory.items() if v.get("group") == "aerial-vworld" and k.endswith(".jpeg") and "/cheongnyangni/" in k)
+        with t.read(tiles_key, "건물") as r:
+            r.row(count)
+            r.in_zone(total.get("aerialLabels", 0))
+            r.adopt("지붕 유무: 헐림 근거", signal("aerial_gone"))
+            r.adopt("지붕 유무: 남김", total.get("keptRoof", 0))
     # the Mapo parcel map holds nothing of the zone: read through, rows counted, nothing in the zone
     put("public-data/15162460.bin", 0, {})

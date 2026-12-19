@@ -98,4 +98,5 @@ def merge(into, other):
 
 
 def plain(stats):
+    stats.setdefault("keptRoof", 0)
     return {k: ({f: dict(c) for f, c in sorted(v.items())} if isinstance(v, defaultdict) else dict(v) if isinstance(v, Counter) else v) for k, v in stats.items()}
