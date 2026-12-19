@@ -2,27 +2,56 @@
 // 하늘·안개·해·반구광은 지도 것을 쓰므로 원본이 값을 적는 자리만 둔다.
 import * as THREE from './three.js';
 import { detailLayer, skywardLayer } from '../world-real/detail-range.js';
+import { makeBatches } from './batch.js';
+import { makeSprites } from './sprites.js';
 import { castLayer, host, unitLayer } from './host.js';
 
 export const canvas = host.canvas;
-export const scene = new THREE.Group();
+
+/** 전투 물체를 전투 층에 올린다. 그림자를 드리우는 것은 그림자 층에도 올린다. */
+export function layer(root) {
+  root.traverse(object => {
+    if (object.isLight || object.userData.shadowOnly) return;
+    object.layers.set(unitLayer);
+    if (object.isMesh && object.castShadow) object.layers.enable(castLayer);
+  });
+}
+
+/** 합치거나 묶어 그릴 물체(파편·탄·연기)는 장면 나무에 넣지 않고 묶음에 넘긴다. `userData.unit` 이 있는 것은 그대로 넣는다. */
+class Field extends THREE.Group {
+  add(...objects) {
+    for (const object of objects) {
+      if (object.isSprite) sprites.add(object);
+      else if (this.batching && !object.userData.unit && !object.isLight) batches.add(object);
+      else { super.add(object); if (this.batching) layer(object); }
+    }
+    return this;
+  }
+  remove(...objects) {
+    for (const object of objects) if (!sprites.remove(object) && !batches.remove(object)) super.remove(object);
+    return this;
+  }
+  /** 묶음을 거치지 않고 장면 나무에 넣는다. */
+  draw(object) { return super.add(object); }
+}
+export const sprites = makeSprites();
+export const scene = new Field();
+export const batches = makeBatches(scene);
+scene.draw(sprites.mesh);
 scene.name = 'Battle';
 scene.background = new THREE.Color();
 scene.fog = { color: new THREE.Color() };
+/** 원본이 만든 무리(잔해 등)도 같은 묶음에 넘긴다. */
+export function adopt(group) {
+  const add = group.add;
+  group.add = (...objects) => { for (const object of objects) if (object.userData.unit) { add.call(group, object); layer(object); } else batches.add(object); return group; };
+  group.remove = (...objects) => { for (const object of objects) if (!batches.remove(object)) THREE.Group.prototype.remove.call(group, object); return group; };
+}
 
 export const camera = new THREE.PerspectiveCamera(44, 1, .5, 9500);
-for (const layer of [detailLayer, skywardLayer, unitLayer]) camera.layers.enable(layer);
+for (const each of [detailLayer, skywardLayer, unitLayer]) camera.layers.enable(each);
 
 export const hemi = new THREE.HemisphereLight();
 export const sun = new THREE.DirectionalLight();
 /** 캔버스 크기는 지도가 정한다. */
 export const renderer = { setSize() {} };
-
-/** 전투 물체를 전투 층에 올린다. 그림자를 드리우는 것은 그림자 층에도 올린다. */
-export function layer(root) {
-  root.traverse(object => {
-    if (object.isLight) return;
-    object.layers.set(unitLayer);
-    if (object.isMesh && object.castShadow) object.layers.enable(castLayer);
-  });
-}

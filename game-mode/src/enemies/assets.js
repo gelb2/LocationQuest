@@ -330,14 +330,22 @@ const wreckMatAir   = generateScorchedWreckMat('#2a2d2f', 'rgba(120, 52, 20, 0.7
 const wreckMatDark  = generateScorchedWreckMat('#1d1c1b', 'rgba(98, 42, 18, 0.55)', 5519);
 export const wreckScrapGeo = new THREE.BoxGeometry(1, 1, 1);
 
+const charredSets = new Map();
+const charred = hull => { if (!charredSets.has(hull)) charredSets.set(hull, [wreckMatDark, hull]); return charredSets.get(hull); };
+/** 잔해가 될 때 어두운 강철이 되는 부품의 재질. */
+export const charsDark = m => m === enemyRubberMat || m === enemyTireMat || m === darkSteelMat || m === gunMetalMat || m === treadMat || m === trackBandMatL || m === trackBandMatR;
+
 export function applyScorchedWreckMaterials(enemy) {
   const hullMat = enemy.kind === 'heavy' ? wreckMatHeavy : (enemy.kind === 'air' ? wreckMatAir : wreckMatLight);
   enemy.root.traverse(o => {
     if (o.userData && o.userData.isBlurDisk) { o.visible = false; return; }
+    if (o.userData.shadowOnly) return;
+    // 합친 메쉬는 어두운 강철 묶음과 장갑 묶음으로 나뉘어 있다.
+    if (o.userData.charred) { o.material = charred(hullMat); o.instanceColor = null; return; }
     if (o.isMesh && o.parent !== enemy.hpGroup) {
       const om = o.material;
       // Preserve multi-tone contrast: dark steel/gun/rubber parts get charred dark steel, armor gets weathered scorched hull
-      if (om === enemyRubberMat || om === enemyTireMat || om === darkSteelMat || om === gunMetalMat || om === treadMat || om === trackBandMatL || om === trackBandMatR) {
+      if (charsDark(om)) {
         o.material = wreckMatDark;
       } else {
         o.material = hullMat;

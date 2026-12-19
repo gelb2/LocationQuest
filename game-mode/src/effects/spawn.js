@@ -45,8 +45,8 @@ function makeCloudPuffTex() {
   }
   return new THREE.CanvasTexture(c);
 }
-const softTex = makeSoftParticleTex();
-const cloudTex = makeCloudPuffTex();
+export const softTex = makeSoftParticleTex();
+export const cloudTex = makeCloudPuffTex();
 export const brassCasingMat = new THREE.MeshStandardMaterial({ color: 0xd8a844, roughness: 0.26, metalness: 0.92 });
 export const steelCasingMat = new THREE.MeshStandardMaterial({ color: 0x6c7278, roughness: 0.36, metalness: 0.88 });
 const casingGeo = new THREE.CylinderGeometry(1, 1, 1, 8);

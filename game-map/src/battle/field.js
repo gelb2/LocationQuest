@@ -30,6 +30,7 @@ export function wireField(world, start) {
     return t < Infinity ? [{ point: ray.origin.clone().addScaledVector(ray.direction, t), distance: t }] : [];
   };
   field.near = () => [];
+  field.skyline = () => 0;
   for (const name of ['onShot', 'onHit', 'onFall', 'onCollapse', 'spawnWave', 'limitTank', 'restore']) field[name] = () => {};
   field.moveEnemy = () => 0;
   field.sees = () => true;
