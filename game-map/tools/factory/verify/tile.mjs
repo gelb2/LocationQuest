@@ -18,12 +18,12 @@ const codeHash = (() => {
 })();
 
 /** 조각의 건물 목록(sourceId로 묶음). 이 조각 소속(대조표에 있는 건물)만 검증한다. */
-export async function verifyTile(tile, { out = OUT, overrides, only, limit, force, log = () => {} } = {}) {
+export async function verifyTile(tile, { out = OUT, overrides, only, limit, force, factsHash, log = () => {} } = {}) {
   const t0 = Date.now();
   const loaded = loadScene(tile);
   if (loaded.error) return { tile, error: loaded.error };
   const { facts, shape, over, inputs } = loadTileInputs(tile, { overrides });
-  Object.assign(inputs, { thresholds: thresholdsHash, code: codeHash });
+  Object.assign(inputs, { thresholds: thresholdsHash, code: codeHash, ...(factsHash ? { factsHash } : {}) });
   // 입력과 코드가 그대로면 건너뛴다(끝난 것은 건너뜀). 부분 실행(--keys, --limit)은 늘 다시 한다.
   const previous = !force && !only && !limit ? readIfExists(join(out, `${tile}.json.gz`)) : null;
   if (previous && canonical(previous.inputs) === canonical(inputs)) { log(`${tile}  입력이 그대로라 건너뜀`); return { tile, skipped: true, hash: fileHash(join(out, `${tile}.json.gz`)), counts: summarize(previous), fingerprints: Object.entries(previous.buildings).filter(([, b]) => b.fingerprint).map(([key, b]) => [key, b.fingerprint]), seconds: 0 }; }

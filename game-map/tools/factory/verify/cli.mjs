@@ -6,7 +6,8 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { HERE, OUT, allFactsTiles, zoneTiles } from './paths.mjs';
-import { fileHash, writeJson } from './io.mjs';
+import { fileHash, hash12, writeJson } from './io.mjs';
+import { factsFile } from './source.mjs';
 
 const args = process.argv.slice(2);
 const take = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -25,8 +26,11 @@ if (!isMainThread) {
   if (!tiles.length) { console.error('--zone <구역> 또는 --tiles <조각,조각>'); process.exit(2); }
   const out = take('--out') ?? OUT, overrides = take('--overrides'), jobs = Math.min(2, Number(take('--jobs') ?? 1)), run = take('--run') ?? 'manual';
   const only = take('--keys')?.split(',');
+  // 실행기가 넘기는 대조표 해시(LQ_FACTS_HASH)를 결과에 적고, 도는 동안 대조표 파일이 바뀌면 실패로 끝낸다.
+  const factsNow = () => hash12(Buffer.from(tiles.map(t => `${t}:${fileHash(factsFile(t)) ?? 'none'}`).join('|')));
+  const factsAtStart = factsNow(), factsGiven = process.env.LQ_FACTS_HASH ?? null;
   const started = Date.now(), results = [], queue = [...tiles];
-  const common = { out, overrides, only, force: args.includes('--force'), limit: take('--limit') ? Number(take('--limit')) : undefined };
+  const common = { out, overrides, only, factsHash: factsGiven, force: args.includes('--force'), limit: take('--limit') ? Number(take('--limit')) : undefined };
   await new Promise(resolve => {
     let live = 0;
     const spawn = () => {
@@ -53,10 +57,11 @@ if (!isMainThread) {
   const byPrint = new Map();
   for (const r of results) for (const [key, print] of r.fingerprints ?? []) byPrint.set(print, [...(byPrint.get(print) ?? []), key]);
   const duplicateModels = [...byPrint.values()].filter(keys => keys.length > 1);
-  const summary = { v: 1, run, zone: zone ?? null, thresholdsHash: fileHash(join(HERE, 'thresholds.json')), tiles: results.map(r => r.tile), seconds: +((Date.now() - started) / 1000).toFixed(1),
+  const factsAtEnd = factsNow(), factsChanged = factsAtEnd !== factsAtStart;
+  const summary = { factsHash: { given: factsGiven, atStart: factsAtStart, atEnd: factsAtEnd, changed: factsChanged }, v: 1, run, zone: zone ?? null, thresholdsHash: fileHash(join(HERE, 'thresholds.json')), tiles: results.map(r => r.tile), seconds: +((Date.now() - started) / 1000).toFixed(1),
     total: sum(c => c.total), 통과: sum(c => c.통과), '뒤로 보냄': sum(c => c['뒤로 보냄']), fixed: sum(c => c.fixed), returnedToFacts: sum(c => c.returnedToFacts),
     by: { auto: sum(c => c.by.auto), settings: sum(c => c.by.settings), model: sum(c => c.by.model) }, fail: failTotals, owners, unexplained, skipped: skipTotals, searching, landmarks: { total: sum(c => c.landmarks.total), auto: sum(c => c.landmarks.auto) },
-    duplicateModels, errors: results.filter(r => r.error).map(r => r.error), hashes: Object.fromEntries(results.filter(r => r.hash).map(r => [r.tile, r.hash])) };
+    duplicateModels, errors: [...results.filter(r => r.error).map(r => r.error), ...(factsChanged ? ['도는 동안 대조표 파일이 바뀌었다(시작 ' + factsAtStart + ', 끝 ' + factsAtEnd + ')'] : [])].map(r => r.error), hashes: Object.fromEntries(results.filter(r => r.hash).map(r => [r.tile, r.hash])) };
   writeJson(join(out, `summary-${zone ?? 'tiles'}.json`), summary);
   console.log(JSON.stringify(summary));
   process.exit(summary.errors.length ? 1 : 0);
