@@ -454,10 +454,15 @@ class Zone:
         origin, cmd, cwd = self.resolve(name)
         if not cmd or not self.can(name, "read"):
             return False
-        digest = hashlib.sha256("|".join([name, origin, self.code_of(name, origin), THRESHOLDS_HASH, str(jsonio.file_hash(orders)), *[self.tile_hash(t) for t in self.tiles]]).encode()).hexdigest()[:16]
+        digest = hashlib.sha256("|".join([name, origin, self.code_of(name, origin), THRESHOLDS_HASH, hashlib.sha256(json.dumps(jsonio.read(orders)["orders"], sort_keys=True).encode()).hexdigest()[:12], *[self.tile_hash(t) for t in self.tiles]]).encode()).hexdigest()[:16]
         row = self.store.one("SELECT * FROM units WHERE zone=? AND module=? AND tile='*'", self.zone, name + ":read")
         if row and row["input_hash"] == digest and row["state"] == "끝":
             return False
+        tried = getattr(self, "read_tried", set())
+        if (name, digest) in tried:
+            return False  # the same orders were just given and did not settle it: the count of rejections moves it on
+        tried.add((name, digest))
+        self.read_tried = tried
         self.origin.setdefault(name, origin)
         self.sync()
         began = time.time()

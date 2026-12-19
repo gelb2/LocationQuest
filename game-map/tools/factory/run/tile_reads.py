@@ -6,6 +6,7 @@ collect_city.py, osm_tiles.py and build_tiles.py open these files inside the map
 Nothing here names a zone. Call emit() once per run and zone after the tiles were made."""
 import gzip
 import json
+import re
 import os
 import sys
 from pathlib import Path
@@ -64,6 +65,12 @@ def emit(zone, run_id, raw, tiles_folder, built, cache, sources_dir, factory_dir
         lon, lat = first_point(item["geometry"])
         return zone_box[0] <= lon <= zone_box[2] and zone_box[1] <= lat <= zone_box[3]
 
+    # The 행정동 that lie in the zone's range and their stems (청량리동 → 청량리), for files that name a place and carry no coordinates.
+    from shapely.geometry import box as shapely_box, shape as shapely_shape
+    admin_rows = json.loads((Path(cache) / city["collect"]["admin"]).read_text(encoding="utf-8"))["features"]
+    zone_area = shapely_box(*zone_box)
+    near_dongs = [row["properties"]["adm_nm"].split()[-1] for row in admin_rows if shapely_shape(row["geometry"]).intersects(zone_area)]
+    stems = sorted({re.sub(r"(\d+)?[동가]$", "", name) for name in near_dongs if len(re.sub(r"(\d+)?[동가]$", "", name)) >= 2})
     street = [item for item in ndjson(raw / "street.ndjson.gz") if inside(item)]
     prefix = {}
     for item in street:
@@ -71,7 +78,6 @@ def emit(zone, run_id, raw, tiles_folder, built, cache, sources_dir, factory_dir
         prefix[head] = prefix.get(head, 0) + 1
     totals = {name: sum(1 for item in ndjson(raw / f"{name}.ndjson.gz") if inside(item)) for name in ("bridges", "streams", "contours")}
     totals["trees"] = sum(1 for item in ndjson(raw / "trees.ndjson.gz") if str(item["id"]).startswith("tree/") and inside(item))
-    import re
     nodes = set()
     for tile in index_tiles:
         path = raw / "osm" / f"{tile}.osm.gz"
@@ -102,8 +108,9 @@ def emit(zone, run_id, raw, tiles_folder, built, cache, sources_dir, factory_dir
         group = tracker.match.group_of(root, rel)
         return next((u["layer"] for u in group.get("uses", []) if u["reader"] == "run"), None)
 
+    special = {city["collect"].get("admin"), city["collect"]["forest"]["biotope"]["file"]}
     for key, ref in spec_files(city["collect"]):
-        if ref.endswith(".pbf"):
+        if ref.endswith(".pbf") or ref in special:
             continue
         try:
             layer = layer_of(ref)
@@ -120,7 +127,17 @@ def emit(zone, run_id, raw, tiles_folder, built, cache, sources_dir, factory_dir
             count = totals["trees"]
         else:
             count = prefix.get(name, 0)
-        write(ref, layer, count)
+        used = count
+        if count == 0 and not key in ("bridges", "streams", "contours", "trees"):
+            # Nothing was taken from the file for the zone: count the file's own rows in the zone's range, so a row the tools could not place is still seen.
+            import zone_scan
+            try:
+                found = zone_scan.scan(Path(cache) / ref, zone_box, stems, None)
+            except Exception:
+                found = None
+            if found:
+                count = found[1]
+        write(ref, layer, count, adopted=used)
     pbf = city["collect"]["osm"]
     write(pbf, layer_of(pbf), osm_rows + sum(n for head, n in prefix.items() if head.startswith("osm-")), rows=None)
     import rasterio
@@ -137,13 +154,9 @@ def emit(zone, run_id, raw, tiles_folder, built, cache, sources_dir, factory_dir
                 write(dsm, layer_of(dsm), cells, rows=dataset.width * dataset.height, what="표고 칸")
     admin = city["collect"].get("admin")
     if admin and layer_of(admin):
-        from shapely.geometry import box as shapely_box, shape as shapely_shape
-        rows = json.loads((Path(cache) / admin).read_text(encoding="utf-8"))["features"]
-        area = shapely_box(*zone_box)
-        near = [row["properties"]["adm_nm"].split()[-1] for row in rows if shapely_shape(row["geometry"]).intersects(area)]
         areas = Path(tiles_folder) / "areas.json"
         named = set(json.loads(areas.read_text())["names"]) if areas.is_file() else set()
-        write(admin, layer_of(admin), len(near), rows=len(rows), adopted=sum(1 for name in near if name in named), what="행정동 이름")
+        write(admin, layer_of(admin), len(near_dongs), rows=len(admin_rows), adopted=sum(1 for name in near_dongs if name in named), what="행정동 이름")
     biotope = city["collect"]["forest"]["biotope"]["file"]
     if layer_of(biotope) and built:
         from shapely.geometry import box as shapely_box
@@ -156,28 +169,23 @@ def emit(zone, run_id, raw, tiles_folder, built, cache, sources_dir, factory_dir
         area = shapely_transform(into, shapely_box(*zone_box)).bounds
         reader = zipped_reader(Path(cache) / biotope, member, encoding="cp949")
         field = city["collect"]["forest"]["biotope"]["field"]
+        from forest_types import biotope_letter
         meet = used = 0
         for row in reader.iterShapeRecords(bbox=area):
             meet += 1
-            used += str(row.record.as_dict().get(field, "")).startswith(("H", "E"))
+            used += biotope_letter(str(row.record.as_dict().get(field, ""))) is not None
         write(biotope, layer_of(biotope), meet, rows=len(reader), adopted=used, what="산림지·조경녹지 유형")
-    written += scan_unopened(zone, run_id, tracker, R, inventory, seen, cache, tiles_folder, raw, built)
+    written += scan_unopened(zone, run_id, tracker, R, inventory, seen, cache, tiles_folder, raw, built, zone_box, stems)
     return written
 
 
-def scan_unopened(zone, run_id, tracker, R, inventory, seen, cache, tiles_folder, raw, built):
+def scan_unopened(zone, run_id, tracker, R, inventory, seen, cache, tiles_folder, raw, built, bbox, names):
     """Sources the run reads according to the registry but that the map's tile tools never open: the run opens them itself over the zone's range."""
     import zone_scan
     from paths import CONFIG
-    import tiles as tilemod
     written = 0
     done = {(tracker.match.group_of(*R.split_ref(tracker.reg, tracker.rts, ref))["id"]) for ref, _ in seen}
     index = json.loads((Path(tiles_folder) / "index.json").read_text())["tiles"]
-    bbox = tilemod.box_of(sorted(index), 0)
-    names = []
-    areas = Path(tiles_folder) / "areas.json"
-    if areas.is_file():
-        names = [n for n in json.loads(areas.read_text())["names"] if n]
     for root, rel, _ in R.walk(tracker.reg, tracker.rts):
         try:
             group = tracker.match.group_of(root, rel)

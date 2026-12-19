@@ -35,12 +35,11 @@ def scan_csv(path, bbox, dongs):
                 continue
             inside += bbox[0] <= x <= bbox[2] and bbox[1] <= y <= bbox[3]
         return rows, inside, "위도·경도 열이 구역 상자 안인 행"
-    named = [i for i, h in enumerate(header) if any(word in h for word in ("읍면동", "법정동", "행정동", "도로", "노선", "주소", "위치", "소재지")) or h == "동"]
-    if named and dongs:
+    if dongs:
         for row in reader:
             rows += 1
-            inside += any(name and name in row[i] for i in named if i < len(row) for name in dongs)
-        return rows, inside, "이름·주소 열에 구역의 행정동 이름이 든 행"
+            inside += any(name and name in cell for cell in row for name in dongs)
+        return rows, inside, "칸 어디엔가 구역의 행정동 이름이 든 행"
     return None
 
 
