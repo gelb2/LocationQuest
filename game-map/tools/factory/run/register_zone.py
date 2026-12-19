@@ -1,6 +1,6 @@
 """Puts a zone whose tiles were made into the city's region list, the tiles' region origins and the area names, generically (no zone is named here).
 Run with the geography interpreter against the copy of the tools in F/run/shadow:
-  register_zone.py <shadow game-map> <zone> <landmarks.json> <tiles folder> <out folder>
+  register_zone.py <shadow game-map> <zone> <landmarks.json> <tiles folder> <out folder> <raw folder>
 Writes <out>/regions.json (the city's list with this zone added), <out>/<zone>.json (the zone's frame: id, box, origin), and, in the tiles folder, index.json with the
 `regions` origins of every listed region and areas.json with the region title over the cells inside its box and the 행정동 name elsewhere.
 The zone's box is as large as the median of the listed regions' boxes, centred on the zone's landmarks (the middle of its tiles when it has none).
@@ -22,6 +22,7 @@ from acquire import encoded
 from city import CITY, REGIONS, regions as listed
 
 zone, landmarks_file, folder, out = sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5])
+raw = Path(sys.argv[6])
 index = json.loads((folder / "index.json").read_text())
 regions = listed()
 landmarks = json.loads(landmarks_file.read_text())
@@ -33,7 +34,6 @@ else:
 widths = [region["bbox"][2] - region["bbox"][0] for region in regions] or [0.0128]
 heights = [region["bbox"][3] - region["bbox"][1] for region in regions] or [0.009]
 half_w, half_h = statistics.median(widths) / 2, statistics.median(heights) / 2
-raw = folder.parents[1] / "raw"
 dong = next((name for name, outline in tile_areas.city_dongs(raw) if outline.contains(Point(*grid.forward(*center)))), zone)
 entry = {"id": zone, "title": dong, "bbox": [round(center[0] - half_w, 6), round(center[1] - half_h, 6), round(center[0] + half_w, 6), round(center[1] + half_h, 6)]}
 if not any(region["id"] == zone for region in regions):

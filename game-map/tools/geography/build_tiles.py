@@ -154,7 +154,9 @@ def split_inputs(raw, tiles, work):
     for item in ndjson.read(source) if source else ():
         counted[0] += 1
         city = item["properties"].get("pnu", CITY["homeSigungu"] or "")[:5]
-        if not own_building(city):
+        if item["properties"].get("source") == "ngii":
+            pass  # the digital map's id is already the whole key
+        elif not own_building(city):
             key = f"{city}{int(item['id']):08d}"
             seen[key] = seen.get(key, -1) + 1
             item = {**item, "id": f"{key}{seen[key]}"}

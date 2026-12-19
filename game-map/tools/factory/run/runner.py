@@ -807,13 +807,18 @@ class Zone:
         if "facts" in self.origin:
             facts = [F / "facts" / f"{t}.json.gz" for t in self.tiles]
             done = [p for p in facts if p.is_file()]
-            lost = 0
+            lost, absent_in_tile = 0, {}
             for tile, path in zip(self.tiles, facts):
                 if path.is_file():
                     have = jsonio.read(path)["buildings"]
-                    lost += len(set(self.keys_of(tile)) - set(have))
+                    in_tile = set(self.keys_of(tile))
+                    lost += len(in_tile - set(have))
+                    for key in set(have) - in_tile:
+                        absent_in_tile.setdefault(key.split("/")[0], []).append(key)
             if done:
                 self.record(2, "F1", "통과" if lost == 0 and len(done) == len(facts) else "실패", f"조각 {len(done)}/{len(facts)}, 대조표에 없는 건물 {lost}채", [self.manifest("F1", done)])
+                total = sum(len(v) for v in absent_in_tile.values())
+                self.record(2, "C4", "통과" if total == 0 else "실패", f"대조표의 건물 가운데 조각에 없는 {total}채" + (" (" + ", ".join(f"{k} {len(v)}" for k, v in sorted(absent_in_tile.items())) + ")" if total else ""), [self.manifest("C4", done)])
             summaries = [F / "facts" / "summary" / f"{t}.json" for t in self.tiles] if (F / "facts" / "summary").is_dir() else ([F / "facts" / "summary.json"] if (F / "facts" / "summary.json").is_file() else [])
             if summaries:
                 self.record(2, "F3", "통과" if len(summaries) in (1, len(self.tiles)) else "실패", f"요약 {len(summaries)}개", [self.manifest("F3", summaries)])

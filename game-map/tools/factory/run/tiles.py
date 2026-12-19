@@ -97,6 +97,15 @@ def cover_file():
     return target
 
 
+def tool_hash():
+    """Hash of the map tools that decide which buildings a tile holds. When it changes, the zone's tiles are made again."""
+    digest = hashlib.sha256()
+    for name in ("collect_city.py", "build_tiles.py", "official_buildings.py", "layers.py", "geometry.py"):
+        digest.update((GEOGRAPHY / name).read_bytes())
+    digest.update(json.dumps(json.loads((GAME_MAP / "geodata" / "cities.json").read_text())["cities"]["seoul"]["collect"], sort_keys=True).encode())
+    return digest.hexdigest()[:12]
+
+
 def steps(zone):
     path = work_dir(zone) / "steps.json"
     return json.loads(path.read_text()) if path.is_file() else {}
@@ -130,18 +139,26 @@ def ensure(zone, tiles, log=print, workers=2):
     work = work_dir(zone)
     (work / "raw").mkdir(parents=True, exist_ok=True)
     raw = work / "raw"
-    if steps(zone).get("collect", {}).get("tiles") != sorted(tiles):
+    tools = tool_hash()
+    if steps(zone).get("collect", {}).get("tiles") != sorted(tiles) or steps(zone).get("collect", {}).get("tools") != tools:
         log(f"  원자료를 구역 상자로 자른다({len(tiles)}조각)")
         began = time.time()
         bbox = box_of(tiles, CONFIG["collectMarginM"])
         run([python(), str(GEOGRAPHY / "collect_city.py"), str(raw), "--bbox", *map(str, bbox), "--cache", str(CACHE)], work / "log.txt",
             {"LQ_CITY": "seoul", "PYTHONWARNINGS": "ignore"})
-        mark(zone, "collect", {"tiles": sorted(tiles), "bbox": bbox})
+        mark(zone, "collect", {"tiles": sorted(tiles), "bbox": bbox, "tools": tools})
         mark(zone, "seconds", steps(zone).get("seconds", {}) | {"원자료 자르기": round(time.time() - began)})
     missing = [tile for tile in tiles if root_of(tile) is None]
     before = coverage(zone, tiles)
     thin = [tile for tile, item in before.items() if item["missing"]]
     built = steps(zone).get("built", {})
+    if steps(zone).get("toolsHash") not in (None, tools) and built:
+        # The map tools changed after these tiles were made: make them again, into a staging folder that replaces the live one at the end.
+        log("  조각 도구가 바뀌어 구역의 조각을 다시 만든다")
+        built = {}
+        mark(zone, "built", {})
+        mark(zone, "registered", None)
+        thin = list(tiles)
     todo = sorted((set(missing) | set(thin)) - {tile for tile, how in built.items() if how == "whole"}, key=parse)
     out = work / "public" / "tiles"
     done = json.loads((out / "index.json").read_text())["tiles"] if (out / "index.json").is_file() else {}
@@ -150,70 +167,90 @@ def ensure(zone, tiles, log=print, workers=2):
         log(f"  끊긴 실행이 만든 조각 {len(todo)}개를 이어 받아 묶는다")
         pack(zone, out)
         mark(zone, "built", steps(zone).get("built", {}) | {tile: "whole" for tile in todo})
+        mark(zone, "toolsHash", tools)
     elif todo:
         log(f"  조각 {len(todo)}개를 만든다(없음 {len(missing)}, 원본보다 모자람 {len(thin)})")
         began = time.time()
         build(zone, todo, raw, workers, log)
         mark(zone, "seconds", steps(zone).get("seconds", {}) | {"조각 만들기": round(time.time() - began)})
     registered = steps(zone).get("registered")
-    if (steps(zone).get("built") or todo) and not registered:
+    if (steps(zone).get("built") or todo) and not registered and (work / "public" / "tiles" / "index.json").is_file():
         log("  구역을 구역 목록·조각 목록의 구역 원점·구역 이름 자료에 넣는다")
         registered = register(zone, tiles, log)
     return {"registered": registered, "built": todo, "had": [tile for tile in tiles if tile not in todo], "missing": missing, "thin": thin, "coverage": coverage(zone, tiles)}
 
 
 def build(zone, tiles, raw, workers, log):
+    """Builds into a staging folder, packs and registers there, and only then puts it in place of `public` in one move, so a reader of F/run/tiles/<zone>/public/tiles never finds it empty."""
     work, text = work_dir(zone), work_dir(zone) / "log.txt"
     pbf = CACHE / "seoul" / "osm" / "seoul-261211.osm.pbf"
     top = shadow()
+    staging = work / "staging"
+    if staging.exists() and not (staging / "public" / "tiles-inputs").exists() and not (staging / "public" / "tiles").exists():
+        shutil.rmtree(staging)
+    live = work / "public"
+    if live.exists() and not (staging / "public" / "tiles").exists():
+        # A rebuild of some tiles starts from the tiles that are there; hard links keep it cheap.
+        shutil.rmtree(staging, ignore_errors=True)
+        shutil.copytree(live, staging / "public", copy_function=os.link)
+    (staging / "public").mkdir(parents=True, exist_ok=True)
     link = top / "public" / "cities" / "seoul"
     link.parent.mkdir(parents=True, exist_ok=True)
-    (work / "public").mkdir(parents=True, exist_ok=True)
     if link.is_symlink():
         link.unlink()
-    link.symlink_to(work / "public")
+    link.symlink_to(staging / "public")
     env = {"LQ_CITY": "seoul", "PYTHONWARNINGS": "ignore"}
     geography = top / "tools" / "geography"
     wanted = [tile for tile in tiles if not (raw / "osm" / f"{tile}.osm.gz").is_file()]
     if wanted:
         log(f"  OpenStreetMap 조각 추출 {len(wanted)}개")
         run([python(), str(geography / "osm_tiles.py"), str(pbf), str(raw), f"--only={','.join(wanted)}", "--day", CONFIG["osmDay"]], text, env)
-    out = work / "public" / "tiles"
-    target = work / "public" / "tiles-next" if out.exists() else out
+    out = staging / "public" / "tiles"
+    target = staging / "public" / "tiles-next" if out.exists() else out
     if target != out and target.exists():
         shutil.rmtree(target)
     command = [python(), str(geography / "build_tiles.py"), str(raw), "--day", CONFIG["osmDay"], f"--only={','.join(tiles)}", "--output", str(target),
                "--cache", str(CACHE), "--cover", str(cover_file()), "--jobs", str(min(workers, 2))]
     if target.exists():
         command.append("--resume")
-    log("  build_tiles.py")
+    log("  build_tiles.py (staging)")
     run(command, text, env)
     if target != out:
         merge(out, target)
-    pack(zone, out)
+    pack(zone, out, staging / "public")
+    register(zone, tiles, log, staging / "public")
+    # One move: the old folder is set aside, the finished one takes its place.
+    old = work / "public-previous"
+    shutil.rmtree(old, ignore_errors=True)
+    if live.exists():
+        os.rename(live, old)
+    os.rename(staging / "public", live)
+    shutil.rmtree(staging, ignore_errors=True)
+    shutil.rmtree(old, ignore_errors=True)
     mark(zone, "built", steps(zone).get("built", {}) | {tile: "whole" for tile in tiles})
+    mark(zone, "toolsHash", tool_hash())
 
 
-def pack(zone, out):
+def pack(zone, out, public=None):
     """pack_tiles.py and the map's coordinate packing, as the map's build does. Safe to repeat: packed files stay as they are."""
     work, text = work_dir(zone), work_dir(zone) / "log.txt"
     env = {"LQ_CITY": "seoul", "PYTHONWARNINGS": "ignore"}
     run([python(), str(GEOGRAPHY / "pack_tiles.py"), str(out)], text, env)
     run(["node", "--input-type=module", "-e",
-         f"import {{ packTileCoordinates }} from {json.dumps((GAME_MAP / 'tools/pack-tile-coordinates.mjs').as_uri())}; packTileCoordinates({json.dumps(str(work / 'public'))});"], text)
+         f"import {{ packTileCoordinates }} from {json.dumps((GAME_MAP / 'tools/pack-tile-coordinates.mjs').as_uri())}; packTileCoordinates({json.dumps(str(public or work / 'public'))});"], text)
 
 
-def register(zone, tiles, log=print):
+def register(zone, tiles, log=print, public=None):
     """Adds the zone to the region list, the tiles' region origins and the area names (register_zone.py). Files go to F/run/tiles/<zone>/register and the tile folder."""
     from zones import landmarks_of
     work = work_dir(zone)
-    out_folder = work / "public" / "tiles"
+    out_folder = (public or work / "public") / "tiles"
     if not (out_folder / "index.json").is_file():
         return None
     top = shadow()
     lonlat = work / "register-landmarks.json"
     lonlat.write_text(json.dumps([p["lonlat"] for p in landmarks_of(zone) if p.get("lonlat")]))
-    done = subprocess.run([python(), str(Path(__file__).parent / "register_zone.py"), str(top), zone, str(lonlat), str(out_folder), str(work / "register")],
+    done = subprocess.run([python(), str(Path(__file__).parent / "register_zone.py"), str(top), zone, str(lonlat), str(out_folder), str(work / "register"), str(work / "raw")],
                           capture_output=True, text=True, env={**os.environ, "PYTHONWARNINGS": "ignore"})
     if done.returncode:
         raise RuntimeError("register_zone.py 종료 코드 %d: %s" % (done.returncode, " | ".join(done.stderr.strip().splitlines()[-3:])))

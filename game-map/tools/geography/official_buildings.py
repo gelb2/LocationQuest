@@ -84,7 +84,7 @@ def build_official(path, register, mapped, frame, elevation, water):
     kept = [Polygon(item["ring"], item["holes"]) for item in modelled]
     entries = under_mapped(entries, kept)
     # One outline may be listed for several register rows. The largest building keeps it.
-    entries.sort(key=lambda entry: (-entry[2].get("totalM2", 0), int(entry[1])))
+    entries.sort(key=lambda entry: (-entry[2].get("totalM2", 0), 0 if str(entry[1]).isdigit() else 1, int(entry[1]) if str(entry[1]).isdigit() else 0, str(entry[1])))
     tree, taken, buildings = STRtree([outline for outline, _, _ in entries]), set(), []
     for index, (outline, key, entry) in enumerate(entries):
         if any(other < index and other in taken and outline.intersection(entries[other][0]).area > .6 * outline.area
@@ -93,7 +93,8 @@ def build_official(path, register, mapped, frame, elevation, water):
         taken.add(index)
         floors, tall, quality = height(entry, outline.area)
         use = entry.get("use", "")
-        for feature in polygons(SOURCE, f"{SOURCE}/{key}", on_land(outline, water), frame.extent, name=entry.get("name"), tolerance=.05,
+        identity = f"ngii/{key}" if entry.get("source") == "ngii" else f"{SOURCE}/{key}"
+        for feature in polygons(SOURCE, identity, on_land(outline, water), frame.extent, name=entry.get("name"), tolerance=.05,
                                 role=next((role for word, role in ROLES if word in use), "yes"), floors=floors, heightM=tall, heightQuality=quality):
             feature["baseY"] = base_at(elevation, feature)
             year = int((entry.get("approved") or "0")[:4])
