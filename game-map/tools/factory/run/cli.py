@@ -2,6 +2,7 @@
 """npm run factory -- <command>: the factory's one command (design chapter 3).
 
   run --zone <id> | --all | --key <building key>   start check to the seventh stage, going on from what ended. Exit 0 pass, 1 not a pass, 2 refused to start
+  watch --zone <id> [--every 600] [--hours 12]   runs the zone again every 10 minutes until the reading ledger is closed, then it goes on to stage 3
   report --zone <id>   gathers the numbers, failure list, times and comparison pictures into F/run/report/<zone>/
   next [--zone] · status [--zone] [--json] · show <key> [--json] · retry [--zone] [--reason R] · sources · baseline · setup
   reference · find · compare · set · publish · rollback · rekey   handed to the module that owns them
@@ -137,6 +138,25 @@ def cmd_report(args):
     return 0
 
 
+def cmd_watch(args):
+    """Checks the reading ledger every `--every` seconds by running the zone again (finished steps are skipped, nothing waits for a slot while it is blocked); the run that finds the
+    ledger closed goes on to the third stage by itself. Stops when the run got past the ledger or after `--hours`."""
+    import time
+    from runner import Zone
+    store = Store()
+    began = time.time()
+    opts = {"modules": "real", "build": True, "wait": True, "check_map": True, "argv": ["run", "--zone", args.zone, "--modules", "real"]}
+    while True:
+        zone = Zone(args.zone, opts, out, store)
+        code = zone.run()
+        table = {c["id"]: c for c in store.table(args.zone)}
+        closed = table["R1"]["result"] == "통과"
+        out(f"감시: {time.strftime('%H:%M')} 읽기 장부 {'닫힘' if closed else '열림'}, 종료 코드 {code}")
+        if closed or time.time() - began > args.hours * 3600:
+            return code
+        time.sleep(args.every)
+
+
 def cmd_setup(args):
     cache = CACHE
     venv = cache / "venv"
@@ -181,6 +201,11 @@ def main(argv=None):
     show.add_argument("--json", action="store_true")
     show.set_defaults(func=cmd_show)
     sub.add_parser("setup").set_defaults(func=cmd_setup)
+    item = sub.add_parser("watch")
+    item.add_argument("--zone", required=True)
+    item.add_argument("--every", type=int, default=600)
+    item.add_argument("--hours", type=float, default=12)
+    item.set_defaults(func=cmd_watch)
     item = sub.add_parser("report")
     item.add_argument("--zone", required=True)
     item.set_defaults(func=cmd_report)
