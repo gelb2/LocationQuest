@@ -1,7 +1,8 @@
 // 정본: [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) · [자료값과 표현값](../../../design/TERRAIN-DATA-CANON.md#자료값과-표현값)
 import * as THREE from 'three';
 import { facadeGrid, storeys } from '../mapped/facade-grid.js';
-import { buildingStyle, districtPalette, hashId, isTower } from '../mapped/spatial.js';
+import { hashId, isTower } from '../mapped/spatial.js';
+import { paletteOf } from './factory/exterior.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { detailLayer } from './detail-range.js';
 import { isTrading, streetWalls } from './ground-floor.js';
@@ -133,7 +134,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
   for (const item of buildings) {
     yield;
     if (replaced.has(item.id) || item.heightM < 2.6 || item.roof === 'hanok') continue;
-    const palette = districtPalette[buildingStyle(item)], ribbon = palette.pattern === 'glass';
+    const palette = paletteOf(item), ribbon = palette.pattern === 'glass';
     const seed = hashId(item.id), { count, height } = storeys(item), roofY = item.baseY + item.heightM, year = item.year ?? 0, floors = item.floors || count;
     const trading = isTrading(item), house = residential.test(item.use ?? '') || ['house', 'apartments', 'residential'].includes(item.role);
     const tower = isTower(item) || palette.pattern === 'tower';

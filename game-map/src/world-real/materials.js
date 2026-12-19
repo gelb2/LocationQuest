@@ -3,6 +3,8 @@ import { imageTexture, surfaceMaps } from '../surfaces.js';
 import { seeded } from '../layout.js';
 import { districtPalette } from '../mapped/spatial.js';
 import { facadeMaterial } from './facade-material.js';
+import { facadeSkinMaterials } from './factory/facade-skin.js';
+import { loadFinishLibrary } from './factory/finish-library.js';
 import { closePlanWorker, planTextures } from './plan-textures.js';
 import { layerBytes } from '../mapped/load-scene.js';
 import { detailTexture } from './surface-texture.js';
@@ -93,12 +95,13 @@ async function surfaces(renderer) {
 }
 
 /** What every part of the map is made of, apart from the ground that reads a plan. `contact` is the plan the street material reads its contact shade from. */
-function madeOf(renderer, [land, concrete, turf], contact, walls) {
+function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   // Every flat roof shares one material and every tiled roof another; each roof's colour is on its corners.
   const roofTile = snowOn(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), .8);
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const detail = detailTexture(renderer);
-  const facades = districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail));
+  // 설정이 있는 서울 건물은 마감 배열 재질(창 종류마다 하나)을 쓴다. 광주는 지금 12종뿐이다.
+  const facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail)), ...finishes ? facadeSkinMaterials(finishes, detail) : []];
   const roof = snowOn(flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail));
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
   const fortress = walls ? stoneWall() : gardenWall;
@@ -131,9 +134,10 @@ export function groundOf(shared, near, far, waterY, shift) {
 }
 
 /** The materials of the tiled map. Each tile's ground comes from `groundOf` with its own plan. */
-export async function tileMaterials(renderer) {
-  const shared = madeOf(renderer, await surfaces(renderer), { texture: null, area: new THREE.Vector4(0, 0, 1e-6, 1e-6) }, true);
-  return { ...shared, ready: Promise.resolve() };
+export async function tileMaterials(renderer, { finishes = false } = {}) {
+  const library = finishes ? await loadFinishLibrary(undefined, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) }) : undefined;
+  const shared = madeOf(renderer, await surfaces(renderer), { texture: null, area: new THREE.Vector4(0, 0, 1e-6, 1e-6) }, true, library);
+  return { ...shared, finishes: library, ready: Promise.resolve() };
 }
 
 export async function mappedMaterials(renderer, data) {
