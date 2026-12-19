@@ -23,14 +23,14 @@ import registry as R
 def file_tag(group, rel):
     """roster 이유의 ref와 맞출 파일 꼬리표."""
     name = Path(rel).name
-    m = re.search(r"(N3[APL]_C\\d+)\\.zip$", name)
+    m = re.search(r"(N3[APL]_C\d+)\.zip$", name)
     if m:
         return m.group(1)
-    for k in ("OA-15487", "OA-22579", "OA-20961", "OA-21137", "OA-21138", "OA-21232", "OA-394", "OA-15529", "OA-21129", "OA-21135", "OA-21211", "OA-21212", "OA-15067"):
+    for k in ("OA-15487", "OA-22579", "OA-20961", "OA-21137", "OA-21138", "OA-21232", "OA-394", "OA-15529", "OA-21129", "OA-21135", "OA-21211", "OA-21212", "OA-15067", "OA-21208", "OA-21213", "OA-22438"):
         if f"/{k}/" in rel or rel.startswith(k):
             return k
-    m = re.search(r"std-(\\d+)", rel)
-    if m:
+    m = re.search(r"std-(\d+)", rel)
+    if m and rel.startswith("seoul/standard/"):
         return "std-" + m.group(1)
     if "15067528" in rel:
         return "15067528"
@@ -62,13 +62,13 @@ def main():
             for tag in {ref, ref.split("/")[-1], Path(ref).name}:
                 if tag:
                     by_tag[tag].append(e)
-            m = re.search(r"(N3[APL]_C\\d+)", r["why"])
+            m = re.search(r"(N3[APL]_C\d+)", r["why"] + " " + ref)
             if m:
                 by_tag[m.group(1)].append(e)
-            for k in ("OA-15487", "OA-22579", "OA-20961", "OA-21137", "OA-21138", "OA-21232", "OA-394", "OA-15529", "OA-21129", "OA-21135", "OA-21211", "OA-21212"):
+            for k in ("OA-15487", "OA-22579", "OA-20961", "OA-21137", "OA-21138", "OA-21232", "OA-394", "OA-15529", "OA-21129", "OA-21135", "OA-21211", "OA-21212", "OA-21208", "OA-21213", "OA-22438"):
                 if k in r["why"] or k == ref:
                     by_tag[k].append(e)
-            for m in re.finditer(r"std-\\d+", r["why"] + ref):
+            for m in re.finditer(r"std-\d+", r["why"] + ref):
                 by_tag[m.group(0)].append(e)
     all_entries = roster + tier3
     cite = defaultdict(list)  # 파일 꼬리표 → 그 파일을 이유로 적은 모든 구역의 항목(구역 밖 상자에 겹친 행이 다른 구역 명단에 들어간 경우)
@@ -98,6 +98,7 @@ def main():
         tag = file_tag(v["group"], rel)
         hit = {e["key"]: e for e in by_tag.get(tag, [])}.values()
         hit = list(hit)
+        manifest_hit = Path(rel).name == f"{a.zone}-manifest.json"
         ids = [items[e["key"]]["id"] for e in hit if e["key"] in items]
         used_in = []
         if ids:
@@ -121,7 +122,9 @@ def main():
             if other:
                 used_in.append({"result": "list.json", "count": len(other), "ids": [i["id"] for i in other][:5], "zones": sorted({i["zone"] for i in other}),
                                 "note": "구역 안 행의 이름이 다른 구역 명단 항목으로 들어갔다(구역 상자 밖 같은 법정동 행)"})
-        adopted = {"항목": len(hit) or len(other)} if (hit or other) else {}
+        if manifest_hit:
+            used_in.append({"result": "roster.json", "count": 1, "ids": [f"summary.manifests.{a.zone}"], "note": "후보 수(공원·명소)를 명단과 맞춰 본 값"})
+        adopted = {"항목": len(hit) or len(other)} if (hit or other) else ({"수 대조": 1} if manifest_hit else {})
         if res["inZone"] and not adopted:
             skipped.append({"file": rel, "inZone": res["inZone"], "group": v["group"]})
             continue

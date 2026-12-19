@@ -144,11 +144,14 @@ def load_legacy():
         lat, lon, kind, name = r[0], r[1], r[2], r[3]
         if kind in FIXTURE_KINDS and kind != "공원":
             continue
-        if kind == "공원":  # 공원 이름만 한 번
-            if (name, "공원") in seen:
+        if kind == "공원":  # 같은 이름·같은 자리(30m 칸)만 한 번. 공원 안 쉼터·정자는 자리가 다르면 시설 항목으로 남긴다
+            sub = r[4] if len(r) > 4 and r[4] else ""
+            nm = f"{name} {sub}".strip() if name in ("쉼터",) and sub else name
+            cell = (nm, round(lat * 3300), round(lon * 4100))
+            if cell in seen:
                 continue
-            seen.add((name, "공원"))
-            out.append(Cand(name, [lon, lat], "legacy", "지도가 지물을 세우는 공원", 2, kind="공원", ref="game-map/geodata/cities/seoul/landmarks.json"))
+            seen.add(cell)
+            out.append(Cand(nm, [lon, lat], "legacy", "지도가 지물을 세우는 공원" + (f"({sub})" if sub else ""), 2, kind="공원", ref="game-map/geodata/cities/seoul/landmarks.json"))
             continue
         hint = {"성문": "문", "누문": "문", "시장문": "문", "홍대정문": "문", "타워": "탑", "동상": "조형물", "비석": "조형물", "조형물": "조형물", "묘소": "유적", "봉수대": "유적", "팔각정": "유적"}.get(kind)
         out.append(Cand(name, [lon, lat], "legacy", f"지도 모형 대상({kind}{', ' + r[4] if len(r) > 4 and r[4] else ''})", 1, kind=kind_of(name, hint),
@@ -464,6 +467,7 @@ def main():
                 c.osm.add(hits[0]["osm"])
     merged = merge(core)
     extra.apply_stops(merged, meters)
+    ev_counts = extra.evidence(merged, meters)
     stats["afterCoreMerge"] = len(merged)
     # OSM 이름 있는 도형: 번호나 이름으로 기존 항목에 붙이고, 없으면 새 항목
     by_osm = {o: c for c in merged for o in c.osm}
@@ -593,6 +597,14 @@ def main():
     base = lambda lst: Counter(Path(c.reasons[0].get("ref", "")).name for c in lst)
     cu_in = [c for c in culture_c if zone_of(c.lonlat)]
     reads_summary = track_generic(extra.tr, out1 + out3, base(legacy_c), base(closeups_c), {"rows": len(culture_c), "inZone": len(cu_in), "adopted": len(cu_in)}, base(geo_c))
+    man = {}
+    for f in sorted((SEOUL / "places").glob("*-manifest.json")):
+        zname = f.name[:-len("-manifest.json")]
+        cnt = json.loads(f.read_text()).get("counts", {})
+        mine = [e for e in out1 + out3 if e["zone"] == zname and any(x["source"] in ("places", "places-landmark") for x in e["reasons"])]
+        man[zname] = {"manifest": {"landmark": cnt.get("landmark"), "park": cnt.get("park")}, "roster": {"landmark": sum(1 for e in mine if e["kind"] != "park"), "park": sum(1 for e in mine if e["kind"] == "park")}}
+    summary["manifests"] = man
+    summary["evidenceReasons"] = ev_counts_report if (ev_counts_report := {k: v for k, v in ev_counts.items() if isinstance(k, str)}) else {}
     summary["reads"] = {"extra": extra.report, "generic": reads_summary}
     summary["extraSources"] = dict(Counter(c.reasons[0]["source"] for c in extra_c))
     write_json(OUT / "roster.json", {"summary": summary, "entries": out1})

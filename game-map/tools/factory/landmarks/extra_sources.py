@@ -54,6 +54,9 @@ class Extra:
         self.tr = Tracker(reader="landmarks")
         self.out, self.stops = [], {}
         self.report = {}
+        # 위치·이름 증거(명단 항목에 이유로 붙인다): 점·선 목록
+        self.pts = {"N3P_C0285311": [], "N3P_C0340000": []}
+        self.cul_lines, self.walk, self.under, self.trails = [], [], [], []
 
     def _count(self, key, r):
         self.report[key] = {"rows": r.rows, "inZone": r.inZone, "adopted": dict(r.adopted)}
@@ -86,6 +89,8 @@ class Extra:
                         continue
                     r.in_zone()
                     d = sr.record.as_dict()
+                    if code in self.pts:
+                        self.pts[code].append((ll, d.get("UFID")))
                     name = (d.get("NAME") or "").strip()
                     if code == "N3L_C0325315":  # 성곽 선: 같은 이름은 한 번만
                         if name in seen_line:
@@ -132,20 +137,85 @@ class Extra:
 
     def apply_stops(self, entries, meters):
         """명단 항목의 이름과 같은 정류소가 250m 안에 있으면 이유에 적는다. 채택 수를 Tracker에 더한다."""
-        n = 0
+        n = {}
         for e in entries:
             if not e.lonlat:
                 continue
+            got = set()
             for v in e.vset():
                 for ll, nm, src in self.stops.get(v, []):
-                    if meters(ll, e.lonlat) <= 250:
+                    if src not in got and meters(ll, e.lonlat) <= 250:
                         e.reasons.append({"source": "stops", "why": f"버스 정류소 '{nm}'({src})와 이름이 같고 250m 안", "ref": src})
-                        n += 1
-                        break
+                        got.add(src)
+                        n[src] = n.get(src, 0) + 1
         # 채택 수는 두 정류소 파일에 반반이 아니라 일치한 행 수이므로 전용 줄로 한 번 더 적는다
         with self.tr.read("seoul/public-data/15067528.bin", LAYER) as r:
-            r.adopt("정류소명", n)
+            r.adopt("정류소명", n.get("15067528", 0))
+        with self.tr.read("seoul/seoul-open/OA-15067/서울시버스정류소위치정보(20261102).xlsx", LAYER) as r:
+            r.adopt("정류소명", n.get("OA-15067", 0))
         self.report["stopMatches"] = n
+
+    # ---------- 위치·이름 증거: 이름 없는 점·선 자료를 명단 항목의 이유로 붙인다
+    def evidence(self, entries, meters):
+        import numpy as np
+        from scipy.spatial import cKDTree
+        K0, KY = 88800.0, 111200.0
+
+        def xy(ll):
+            return ((ll[0] - 127.0) * K0, (ll[1] - 37.5) * KY)
+
+        def tree(rows):
+            return cKDTree(np.array([xy(r) for r in rows])) if rows else None
+        rel_ng = "seoul/ngii/continuous-5000-2024/"
+        specs = {}
+        for code, field, why, lim in (("N3P_C0285311", "UFID", "수치지도 건물 번지 점이 {d}m 안에 있어 위치가 건물 자리다", 30), ("N3P_C0340000", "UFID", "수치지도 학교·시설 점이 {d}m 안에 있다", 40)):
+            f = next(NGII.glob(f"*_{code}.zip"))
+            specs[code] = (rel_ng + f.name, field, why, lim, tree([p[0] for p in self.pts[code]]), [p[1] for p in self.pts[code]])
+        cul_pts = [p for line, _ in self.cul_lines for p in line]
+        cul_nm = [nm for line, nm in self.cul_lines for _ in line]
+        t_cul, t_walk, t_under = tree(cul_pts), tree([w[0] for w in self.walk]), tree([u[0] for u in self.under])
+        counts = {}
+        trail_tok = {}
+        for no, toks, nm in self.trails:
+            for t in toks:
+                trail_tok.setdefault(norm(t), (no, nm, t))
+        for e in entries:
+            if not e.lonlat:
+                continue
+            p = xy(e.lonlat)
+            for code, (rel, field, why, lim, t, ids) in specs.items():
+                if t is None:
+                    continue
+                d, i = t.query(p)
+                if d <= lim:
+                    e.reasons.append({"source": "location-evidence", "why": why.format(d=round(d)), "ref": rel})
+                    counts[rel] = counts.get(rel, 0) + 1
+                    counts[(rel, "id")] = ids[i]
+            if t_cul is not None:
+                d, i = t_cul.query(p)
+                if d <= 40:
+                    e.reasons.append({"source": "location-evidence", "why": f"문화재 지정구역(선형) OA-21138 '{cul_nm[i]}' 경계가 {round(d)}m 안이다", "ref": "OA-21138"})
+                    counts["OA-21138"] = counts.get("OA-21138", 0) + 1
+            if t_walk is not None and e.tier <= 2:
+                d, i = t_walk.query(p)
+                if d <= 50:
+                    w = self.walk[i]
+                    e.reasons.append({"source": "location-evidence", "why": f"보행 네트워크 OA-21208 {w[1]} 링크 {w[2]}가 {round(d)}m 안이다(출입구 쪽 길 후보)", "ref": "OA-21208"})
+                    counts["OA-21208"] = counts.get("OA-21208", 0) + 1
+            if t_under is not None:
+                d, i = t_under.query(p)
+                u = self.under[i]
+                if d <= 400 and norm(re.sub(r"\(.*\)", "", u[1] or "")) and norm(re.sub(r"\(.*\)", "", u[1] or "")) in {norm(re.sub(r"역$", "", v)) for v in e.vset()} | set(e.vset()):
+                    e.reasons.append({"source": "location-evidence", "why": f"지하철역 연계 지하도 OA-21213에 '{u[1]}' 역이 있다", "ref": "OA-21213"})
+                    counts["OA-21213"] = counts.get("OA-21213", 0) + 1
+            for v in e.vset():
+                hit = trail_tok.get(v)
+                if hit and len(v) >= 3 and e.tier <= 2:
+                    e.reasons.append({"source": "location-evidence", "why": f"서울둘레길 {hit[0]}코스({hit[2]})에 적힌 이름이다", "ref": "OA-22438"})
+                    counts["OA-22438"] = counts.get("OA-22438", 0) + 1
+                    break
+        self.report["evidence"] = {k: v for k, v in counts.items() if isinstance(k, str)}
+        return counts
 
     # ---------- 도보·지하철
     def paths(self):
@@ -171,6 +241,11 @@ class Extra:
                     m = re.search(r"(?:POINT\(|LINESTRING\()([\d.]+) ([\d.]+)", (row.get("노드 WKT") or "") + (row.get("링크 WKT") or ""))
                     if m and self._in([float(m.group(1)), float(m.group(2))]):
                         r.in_zone()
+                        ll = [float(m.group(1)), float(m.group(2))]
+                        if "OA-21208" in rel:
+                            self.walk.append((ll, row.get("읍면동명"), row.get("링크 ID")))
+                        else:
+                            self.under.append((ll, row.get("지하철역명"), row.get("읍면동명")))
             self._count(rel, r)
         for rel in ("OA-21247/서울시 한양도성 순성길 6개구간 정보(국문).csv", "OA-22438/서울둘레길 코스정보.csv"):
             with self.tr.read("seoul/seoul-open/" + rel, LAYER) as r:
@@ -179,6 +254,9 @@ class Extra:
                     m = re.search(r"([\d.]+) ([\d.]+)", row.get("구간정보") or "")
                     if m and self._in([float(m.group(2)), float(m.group(1))]):
                         r.in_zone()
+                    if "OA-22438" in rel:
+                        toks = [t.strip() for t in re.split(r"[,/]", (row.get("세부코스명") or "") + "," + (row.get("시작 위치") or "") + "," + (row.get("종료 위치") or "")) if t.strip()]
+                        self.trails.append((row.get("둘레길 번호"), toks, row.get("둘레길 명")))
             self._count(rel, r)
         with self.tr.read("seoul/national/15109298.bin", LAYER) as r, zipfile.ZipFile(SEOUL / "national/15109298.bin") as z:
             r.row(len([n for n in z.namelist() if n.lower().endswith(".shp")]))
@@ -244,6 +322,9 @@ class Extra:
                     continue
                 r.in_zone()
                 nm = fn((sr.record.as_dict().get(field) or "").strip())
+                if "OA-21138" in ref:
+                    step = max(1, len(sr.shape.points) // 60)
+                    self.cul_lines.append(([list(transform(*p)) for p in sr.shape.points[::step]], sr.record.as_dict().get("LAYER")))
                 self._add(r, field, nm, ll, src, why, tier, kind=kind, ref=ref.split("/")[2] if ref.count("/") > 1 else ref)
         self._count(ref, r)
 
