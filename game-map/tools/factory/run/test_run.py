@@ -200,6 +200,16 @@ class Queue(RunCase):
         self.assertTrue(all(i.get("commit") for i in ledger if i["name"] != "새로 건물" and i["name"] != "이미 끝난 건물"))
         self.assertTrue((self.cache / "seoul" / "factory" / "run" / "fixture" / "store" / "testzone.jsonl").is_file())
 
+    def test_a_job_whose_photograph_is_not_there_waits_and_is_not_judged(self):
+        self.inventory(self.items())
+        self.run_zone(env={"LQ_FIXTURE_FAULTS": "0", "LQ_FIXTURE_QUEUE_WRONG": "그대로 건물=0,고칠 건물=0,새로 건물=0", "LQ_FIXTURE_QUEUE_WAIT": "고칠 건물"})
+        row = self.rows("SELECT state, verdict FROM queue WHERE name='고칠 건물'")[0]
+        self.assertEqual(row, ("대기", "정본 일치, 사진 대기"))
+        status = self.status()
+        self.assertEqual(status["queue"]["사진 대기"], 1)
+        ledger = json.loads(Path(self.env["LQ_FACTORY_INVENTORY"]).read_text())["items"]
+        self.assertEqual(next(i for i in ledger if i["name"] == "고칠 건물")["verdict"], "정본 일치, 사진 대기")
+
     def test_stash_work_goes_first(self):
         self.inventory(self.items())
         self.run_zone(env={"LQ_FIXTURE_FAULTS": "0", "LQ_FIXTURE_QUEUE_WRONG": "고칠 건물=0,그대로 건물=0,새로 건물=0"})
@@ -235,7 +245,7 @@ class Queue(RunCase):
         self.assertEqual(status["queue"]["끝난"], 4)
         self.assertEqual(status["queue"]["판정"]["그대로"], 4)
         code, shown = self.factory("status", "--zone", "testzone")
-        self.assertIn("재검증 큐: 남은 0 · 끝난 4", shown)
+        self.assertIn("재검증 큐: 남은 0(사진 대기 0) · 끝난 4", shown)
 
 
 class WithoutModules(RunCase):

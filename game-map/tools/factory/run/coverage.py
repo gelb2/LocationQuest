@@ -52,6 +52,7 @@ def main():
     parser.add_argument("--roots", required=True)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--removed", type=Path, help="the raw folder's removed-buildings.json: keys the facts step took out (pulled down), which the tiles leave out")
+    parser.add_argument("--ids", type=Path, help="facts' ids.tsv.gz: building key and the tile facts gave it")
     parser.add_argument("--replaced", type=Path, help="facts' replaced.json: parcels whose old building was pulled down (EDITOR-PLAN.md 21.7)")
     args = parser.parse_args()
     removed = set(json.loads(args.removed.read_text())["keys"]) if args.removed and args.removed.is_file() else set()
@@ -80,20 +81,43 @@ def main():
             tile = grid.tile_id(east, south)
             if tile in owned:
                 owned[tile].append((feature["id"], polygon, feature["properties"].get("pnu"), seen_key))
-    report = {}
+    # One tree of every building of the zone's tiles and their neighbours, in the national grid: a building counts as held when any tile holds it (the tile that owns it
+    # by the original's point may differ from the one facts gave it by its centre).
+    ids = {}
+
+    def facts_tile(key):
+        if not ids and args.ids and args.ids.is_file():
+            with gzip.open(args.ids, "rt") as stream:
+                for line in stream:
+                    parts_ = line.rstrip("\n").split("\t")
+                    if len(parts_) >= 2:
+                        ids[parts_[0]] = parts_[1]
+        return ids.get(key)
+
+    shapes_by_tile, world = {}, []
     for tile in wanted:
         east, south = grid.parse(tile)
-        cx, cy = grid.center(east, south)
-        buildings = tile_buildings(roots, tile)
-        if buildings is None:
+        for de in (-1, 0, 1):
+            for ds in (-1, 0, 1):
+                name = grid.tile_id(east + de, south + ds)
+                if name in shapes_by_tile:
+                    continue
+                items = tile_buildings(roots, name)
+                if items is None:
+                    shapes_by_tile[name] = None
+                    continue
+                cx, cy = grid.center(*grid.parse(name))
+                shapes_by_tile[name] = True
+                for item in items:
+                    ring = [(cx + x, cy - z) for x, z in item["ring"]]
+                    if len(ring) >= 4:
+                        world.append(make_valid(Polygon(ring)))
+    tree = STRtree(world)
+    report = {}
+    for tile in wanted:
+        if shapes_by_tile.get(tile) is None:
             report[tile] = {"raw": len(owned[tile]), "missing": None, "keys": []}
             continue
-        shapes = []
-        for item in buildings:
-            ring = [(cx + x, cy - z) for x, z in item["ring"]]
-            if len(ring) >= 4:
-                shapes.append(make_valid(Polygon(ring)))
-        tree = STRtree(shapes)
         missing, invisible, justified = [], [], []
         for identity, polygon, pnu, gis_key in owned[tile]:
             area = polygon.area
@@ -104,20 +128,21 @@ def main():
             covered = False
             for index in tree.query(polygon):
                 try:
-                    overlap = polygon.intersection(shapes[index]).area
+                    overlap = polygon.intersection(world[index]).area
                 except Exception:
-                    overlap = make_valid(polygon).buffer(0).intersection(make_valid(shapes[index]).buffer(0)).area
+                    overlap = make_valid(polygon).buffer(0).intersection(make_valid(world[index]).buffer(0)).area
                 if overlap >= area / 2:
                     covered = True
                     break
             if not covered and gis_key in removed:
                 justified.append({"id": identity, "key": gis_key, "pnu": pnu, "areaM2": round(area, 1), "removedBy": "facts removed"})
             elif not covered and pnu in replaced:
-                # The register has a newer main building on this parcel: the old shape is pulled down and left out, with the evidence of the list.
                 justified.append({"id": identity, "pnu": pnu, "areaM2": round(area, 1), "replacedBy": replaced[pnu]})
+            elif not covered and facts_tile(gis_key) and facts_tile(gis_key) not in wanted:
+                justified.append({"id": identity, "key": gis_key, "pnu": pnu, "areaM2": round(area, 1), "factsTile": facts_tile(gis_key), "why": "대조표는 이 건물을 이웃 조각에 둔다(도형 상자 가운데가 경계 건너편)"})
             elif not covered:
-                missing.append(identity)
-        report[tile] = {"raw": len(owned[tile]), "missing": len(missing), "keys": missing[:20], "invisible": invisible, "replaced": justified}
+                missing.append({"id": identity, "key": gis_key, "pnu": pnu, "areaM2": round(area, 1)})
+        report[tile] = {"raw": len(owned[tile]), "missing": len(missing), "keys": missing[:50], "invisible": invisible, "replaced": justified}
     text = json.dumps(report, ensure_ascii=False)
     if args.out:
         args.out.write_text(text)

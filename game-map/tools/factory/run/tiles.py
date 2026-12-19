@@ -140,11 +140,14 @@ def coverage(zone, tiles):
     out = work_dir(zone) / "coverage.json"
     raw_file = work_dir(zone) / "raw" / "buildings.ndjson.gz"
     replaced = F_REAL / "facts" / "replaced.json"
-    key = hashlib.sha256(json.dumps([str(jsonio.file_hash(replaced)), str(jsonio.file_hash(work_dir(zone) / "raw" / "removed-buildings.json")), present, raw_file.stat().st_size if raw_file.is_file() else 0, [json.loads((Path(root_of(t)) / "index.json").read_text())["tiles"][t]["layers"]["structures"] for t in present]]).encode()).hexdigest()[:16]
+    removed_file = work_dir(zone) / "raw" / "removed-buildings.json"
+    if removed_file.is_file() and set(json.loads(removed_file.read_text())["keys"]) != set(removed_keys(tiles)):
+        jsonio.write(removed_file, {"v": 1, "keys": removed_keys(tiles), "factsHash": facts_hashes(tiles)})
+    key = hashlib.sha256(json.dumps([str(jsonio.file_hash(Path(__file__).parent / "coverage.py")), str(jsonio.file_hash(replaced)), str(jsonio.file_hash(work_dir(zone) / "raw" / "removed-buildings.json")), present, raw_file.stat().st_size if raw_file.is_file() else 0, [json.loads((Path(root_of(t)) / "index.json").read_text())["tiles"][t]["layers"]["structures"] for t in present]]).encode()).hexdigest()[:16]
     if out.is_file() and steps(zone).get("coverageKey") == key:
         return json.loads(out.read_text())
     run([python(), str(Path(__file__).parent / "coverage.py"), "--raw", str(work_dir(zone) / "raw"), f"--tiles={','.join(present)}",
-         "--roots", ":".join(cache_roots()), "--out", str(out), *([f"--replaced={replaced}"] if replaced.is_file() else []), *([f"--removed={work_dir(zone) / 'raw' / 'removed-buildings.json'}"] if (work_dir(zone) / 'raw' / 'removed-buildings.json').is_file() else [])], work_dir(zone) / "log.txt", {"PYTHONWARNINGS": "ignore"})
+         "--roots", ":".join(cache_roots()), "--out", str(out), f"--ids={F_REAL / 'facts' / 'ids.tsv.gz'}", *([f"--replaced={replaced}"] if replaced.is_file() else []), *([f"--removed={work_dir(zone) / 'raw' / 'removed-buildings.json'}"] if (work_dir(zone) / 'raw' / 'removed-buildings.json').is_file() else [])], work_dir(zone) / "log.txt", {"PYTHONWARNINGS": "ignore"})
     mark(zone, "coverageKey", key)
     return json.loads(out.read_text())
 
@@ -268,6 +271,8 @@ def compose(zone, tiles, folder):
 def compose_live(zone, tiles, facts_now, log=print):
     """Only the building list again, from a new facts file set: a copy of the live folder is composed, packed and put in place in one move."""
     work = work_dir(zone)
+    # The buildings the new facts files took out are the ones the coverage check accepts as missing from the original.
+    jsonio.write(work / "raw" / "removed-buildings.json", {"v": 1, "keys": removed_keys(tiles), "factsHash": facts_now})
     staging = work / "staging-compose"
     shutil.rmtree(staging, ignore_errors=True)
     live = work / "public"

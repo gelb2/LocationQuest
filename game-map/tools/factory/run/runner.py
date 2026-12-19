@@ -193,7 +193,8 @@ class Zone:
         east, south = [int(t.split("_")[0]) for t in ts], [int(t.split("_")[1]) for t in ts]
         values = {"py": os.environ.get(block.get("pyEnv", "")) or python(), "node": "node", "zone": self.zone, "tiles": tiles_arg, "run": self.run_id, "out": str(F / "layers"),
                   "bbox": f"{min(east)}:{min(south)}:{max(east)}:{max(south)}", "tilesFolder": str(work / "public" / "tiles"), "raw": str(work / "raw"),
-                  "orders": next((e.split("=", 1)[1] for e in extra if e.startswith("--orders=")), "")}
+                  "orders": next((e.split("=", 1)[1] for e in extra if e.startswith("--orders=")), ""),
+                  "job": next((e.split("=", 1)[1] for e in extra if e.split("=")[0] in ("--recheck", "--fix", "--apply")), "")}
         return [word.format(**values) for word in template]
 
     def call(self, name, tile, cmd, cwd, origin, extra=(), whole=False):
@@ -390,6 +391,14 @@ class Zone:
         result, why = self.job_call("recheck", {**job, "afterFix": after_fix}, "recheck")
         if result is None:
             return self.finish_job(job, "실패", reason=f"대조 실패: {why}")
+        if result.get("waiting") or any(p["ok"] is None for p in result["parts"]):
+            # The photograph or the Gwangju comparison is not there yet: the reference check may match, but that is not a verdict.
+            check = {"steps": result.get("steps", {}), "waiting": [p.get("why") for p in result["parts"] if p["ok"] is None]}
+            self.store.do("UPDATE queue SET state='대기', verdict=?, reason=?, steps=?, updated=? WHERE id=?", "정본 일치, 사진 대기", "사진 대조 대기: " + "; ".join(str(w) for w in check["waiting"])[:300],
+                          json.dumps(result.get("steps", {}), ensure_ascii=False), workqueue.now(), job["id"])
+            self.record_in_ledger(job, "정본 일치, 사진 대기", None, check)
+            self.units_done += 1
+            return
         wrong = [p for p in result["parts"] if not p["ok"]]
         steps = json.dumps(result.get("steps", {}), ensure_ascii=False)
         check = {"steps": result.get("steps", {}), "wrongParts": [p["part"] for p in wrong]}
@@ -424,11 +433,15 @@ class Zone:
         self.origin.setdefault("agents", origin)
         self.sync()
         done = 0
+        taken = set()
         for _ in range(100000):
-            jobs = [j for j in queue.pending(self.zone) if j["kind"] == "fix" or not self.store.one("SELECT 1 FROM queue WHERE parent=? AND state IN ('대기','진행')", j["id"])]
+            jobs = [j for j in queue.pending(self.zone) if j["id"] not in taken and (j["kind"] == "fix" or not self.store.one("SELECT 1 FROM queue WHERE parent=? AND state IN ('대기','진행')", j["id"]))]
             if not jobs:
                 break
+            taken.add(jobs[0]["id"])
             self.run_job(jobs[0])
+            if self.store.one("SELECT state FROM queue WHERE id=?", jobs[0]["id"])["state"] == "수리":
+                taken.discard(jobs[0]["id"])  # its mended parts are checked again when the fix jobs are done
             done += 1
         counts = queue.counts(self.zone)
         skip = F / "run" / "queue" / self.run_id / "skip.json"
@@ -723,9 +736,12 @@ class Zone:
         sliver = [dict(item, tile=t) for t, c in cov.items() for item in c.get("invisible", [])]
         if sliver:
             jsonio.write(work / "invisible-buildings.json", {"v": 1, "zone": self.zone, "items": sliver})
+        left = [dict(item, tile=t) for t, c in cov.items() for item in (c.get("keys") or []) if isinstance(item, dict)]
+        if left:
+            jsonio.write(work / "missing-buildings.json", {"v": 1, "zone": self.zone, "items": left})
         self.record(2, "C3", "통과" if sum(gaps.values()) <= limit("tileMissingMax") else "실패",
                     f"원본 {raw}채 가운데 빠진 {sum(gaps.values())}채(조각 {len(gaps)}개)" + (f" · 넓이 1㎡ 미만이라 그릴 것이 없는 도형 {len(sliver)}개는 건물키와 넓이를 invisible-buildings.json에 적음" if sliver else "") + (f" · 대장에 더 늦은 본동이 있어 뺀 헐린 건물 {len(gone)}채는 근거와 함께 replaced-buildings.json에 적음" if gone else ""),
-                    [work / "coverage.json", *([work / "invisible-buildings.json"] if sliver else []), *([work / "replaced-buildings.json"] if gone else [])], origin_note=False)
+                    [work / "coverage.json", *([work / "invisible-buildings.json"] if sliver else []), *([work / "replaced-buildings.json"] if gone else []), *([work / "missing-buildings.json"] if left else [])], origin_note=False)
 
     def check_registration(self, built):
         """The zone must be in the region list, the tile list's region origins and the area names, put there by the run (tiles.register), never by hand."""

@@ -332,6 +332,9 @@ def queue_recheck(args):
     fixed_file = F / "run" / "fixture-state" / f"fixed-{job['id']}.json"
     fixed = json.loads(fixed_file.read_text()) if fixed_file.is_file() else []
     parts = [{"part": part, "ok": index >= wrong or part in fixed, "why": "" if index >= wrong or part in fixed else f"{part}이(가) 사진과 다르다"} for index, part in enumerate(PARTS)]
+    if os.environ.get("LQ_FIXTURE_QUEUE_WAIT") and os.environ["LQ_FIXTURE_QUEUE_WAIT"] in (job.get("name") or ""):
+        jsonio.write(F / "agents" / "recheck" / f"{job['id']}.json", {"v": 1, "waiting": True, "steps": {"정본 대조": {"ok": True, "detail": "높이·층수·윤곽"}}, "parts": [{"part": "(전체)", "ok": None, "why": "쓸 수 있는 사진이 없다"}]})
+        return
     jsonio.write(F / "agents" / "recheck" / f"{job['id']}.json", {"v": 1, "steps": {"정본 대조": {"ok": True, "detail": "높이·층수·윤곽"}, "사진 대조": {"ok": wrong == 0, "detail": f"틀린 부위 {wrong}"},
                                                                        "광주 비교": {"ok": True, "detail": "광주 같은 종류와 견줌"}}, "parts": parts})
 

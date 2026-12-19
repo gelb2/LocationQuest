@@ -70,7 +70,7 @@ def cmd_status(args):
         out(render(store.table(zone), zone, run_id, item["status"]))
         out(f"건물: " + ", ".join(f"{k} {v}" for k, v in item["buildings"].items()) + f" · 뒤로 보낸 {item['deferred']}")
         q = item["queue"]
-        out(f"재검증 큐: 남은 {q['남은']} · 끝난 {q['끝난']} · 실패 {q['실패']} · 판정 " + ", ".join(f"{k} {v}" for k, v in q["판정"].items()) + f" · 고치는 일감 남은 {q['고치는 일감']['남은']}, 끝난 {q['고치는 일감']['끝난']}")
+        out(f"재검증 큐: 남은 {q['남은']}(사진 대기 {q['사진 대기']}) · 끝난 {q['끝난']} · 실패 {q['실패']} · 판정 " + ", ".join(f"{k} {v}" for k, v in q["판정"].items()) + f" · 고치는 일감 남은 {q['고치는 일감']['남은']}, 끝난 {q['고치는 일감']['끝난']}")
         for s in item["sources"]:
             out(f"  자료 {s['source']}: 읽은 행 {s['rows_read']} · 구역 안 {s['in_zone']} · 채택 {s['values_adopted']}")
         out()

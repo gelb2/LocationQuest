@@ -60,19 +60,27 @@ def main():
     parser.add_argument("--tiles", required=True)
     parser.add_argument("--roots", required=True)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--removed", type=Path, help="raw/removed-buildings.json of the run")
     args = parser.parse_args()
     wanted, roots = args.tiles.split(","), args.roots.split(":")
     owned = {tile: [] for tile in wanted}
+    removed = set(json.loads(args.removed.read_text())["keys"]) if args.removed and args.removed.is_file() else set()
+    counter = {}
     with gzip.open(args.raw / "buildings.ndjson.gz", "rt") as stream:
         for line in stream:
             feature = json.loads(line)
+            gis_key = None
+            if feature["properties"].get("source") != "ngii" and feature["properties"].get("pnu"):
+                base = f"{feature['properties']['pnu'][:5]}{int(feature['id']):08d}"
+                counter[base] = counter.get(base, -1) + 1
+                gis_key = f"gis_buildings/{base}{counter[base]}"
             polygon = make_valid(transform(to_grid, shape(feature["geometry"])))
             if polygon.is_empty or polygon.area == 0:
                 continue
             point = polygon.representative_point()
             tile = grid.tile_id(int((point.x - grid.WEST) // grid.SIZE), int((grid.NORTH - point.y) // grid.SIZE))
             if tile in owned:
-                owned[tile].append((feature["id"], polygon, feature["properties"]))
+                owned[tile].append((feature["id"], polygon, feature["properties"], gis_key))
     counts, missing = {}, []
     near_cache = {}
     for tile in wanted:
@@ -81,14 +89,18 @@ def main():
             continue
         tree = STRtree([s for s, _ in mine])
         water = water_of(roots, tile)
-        for identity, polygon, props in owned[tile]:
+        for identity, polygon, props, gis_key in owned[tile]:
             area = polygon.area
             covered = any(polygon.intersection(mine[i][0]).area >= area / 2 for i in tree.query(polygon))
             if covered:
                 continue
             overlap = sum(polygon.intersection(mine[i][0]).area for i in tree.query(polygon))
             reason = "none"
-            if area < 6:
+            if gis_key in removed:
+                continue
+            if area < 1:
+                reason = "sliver under 1 m2"
+            elif area < 6:
                 reason = "tiny"
             elif water is not None and polygon.intersection(water).area >= area / 2:
                 reason = "on water"
@@ -110,7 +122,7 @@ def main():
                 if reason == "none" and overlap >= .3 * area:
                     reason = "overlapped mapped"
             counts[reason] = counts.get(reason, 0) + 1
-            missing.append({"tile": tile, "id": identity, "areaM2": round(area, 1), "reason": reason, "pnu": props.get("pnu"), "use": props.get("use"), "floors": props.get("floors")})
+            missing.append({"tile": tile, "id": identity, "areaM2": round(area, 1), "reason": reason, "key": gis_key, "pnu": props.get("pnu"), "use": props.get("use"), "floors": props.get("floors")})
     result = {"counts": counts, "total": len(missing), "missing": missing}
     text = json.dumps(result, ensure_ascii=False)
     if args.out:

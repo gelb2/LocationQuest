@@ -97,13 +97,15 @@ class Queue:
     def counts(self, zone=None):
         where, args = (" WHERE zone=? OR zone IS NULL", (zone,)) if zone else ("", ())
         rows = self.store.all("SELECT state, verdict, kind, COUNT(*) c FROM queue" + where + " GROUP BY state, verdict, kind", *args)
-        out = {"남은": 0, "끝난": 0, "실패": 0, "판정": {"그대로": 0, "고쳐서": 0, "새로": 0}, "고치는 일감": {"남은": 0, "끝난": 0}}
+        out = {"남은": 0, "끝난": 0, "실패": 0, "사진 대기": 0, "판정": {"그대로": 0, "고쳐서": 0, "새로": 0}, "고치는 일감": {"남은": 0, "끝난": 0}}
         for r in rows:
             if r["kind"] == "fix":
                 out["고치는 일감"]["남은" if r["state"] in OPEN else "끝난"] += r["c"]
                 continue
             if r["state"] in OPEN:
                 out["남은"] += r["c"]
+                if r["verdict"] == "정본 일치, 사진 대기":
+                    out["사진 대기"] += r["c"]
             elif r["state"] == "실패":
                 out["실패"] += r["c"]
             else:

@@ -289,6 +289,13 @@
       "run",
       "--zone",
       "{zone}"
+     ],
+     "recheck": [
+      "{node}",
+      "cli.mjs",
+      "recheck",
+      "--job",
+      "{job}"
      ]
     }
    },
