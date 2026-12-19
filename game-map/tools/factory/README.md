@@ -2,6 +2,36 @@
 
 [안내](../../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../../PRD.md) · 정본: [지형 데이터와 렌더러 인계](../../../design/TERRAIN-DATA-CANON.md)
 
-미완성이다. 2026-12-19에 작업을 중단했고, 자료 읽기부터 지도 반영까지 이어서 돌아간 적이 없다. 경위는 [경위서](../../../records/INCIDENT-SEOUL-FACTORY-20261219.md)에 있다.
+구역 하나를 명령 하나로 만든다. 서울 여덟 구역(198조각)이 이 명령으로 지도에 들어간다. 2026-12-19에 멈춘 경위는 [경위서](../../../records/INCIDENT-SEOUL-FACTORY-20261219.md)에 있다.
 
-실행기는 `run`, 자료는 `sources`, 건물 대조는 `facts`, 땅과 시설은 `layers`, 모양은 `shape`, 조립은 `materials`, 검사는 `verify`와 `audit`, 명소는 `landmarks`·`agents`·`models`, 고가도로와 다리는 [viaducts.py](../geography/viaducts.py)([정본](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)), 지도 연결은 `mapuse`·`draw`, 서버 기록은 `store`에 있다.
+```
+npm run factory -- run --zone gangnam            # 자료 읽기부터 지도에 넣기까지
+npm run factory -- run --zone gangnam --failed   # 앞 실행에서 안 된 조각만
+npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다시 만든다
+```
+
+작업 복제본에서는 `LQ_FACTORY_CACHE`에 본 폴더의 `game-map/.terrain-cache`를 준다.
+
+| 차례 | 하는 일 | 파일 |
+| --- | --- | --- |
+| 자료 읽기 | 자료 등록부를 훑고 다른 파일을 장부에 적는다 | `sources/sources.py scan` |
+| 조각 | 지도에 서 있는 조각은 그대로 쓴다. 없는 조각은 원자료에서 만들고 층을 합쳐 묶는다 | [line.py](run/line.py), [tiles.py](run/tiles.py), `layers/run_set.sh` |
+| 대조표 | 건물마다 자료를 맞댄 표. 없는 조각만 만든다 | `facts` |
+| 지도에 맞추기 | 대조표에 없는 지도 건물의 줄을 만들고, 지도가 대장에서 읽은 층수·높이를 어림값이 덮지 않게 한다 | [standing.py](run/standing.py) |
+| 외벽 설정 | 외벽·창·1층·지붕·입구를 정한다 | `shape` |
+| 검증 | 건물을 세워 보고 틀린 설정을 고친다 | `verify` |
+| 명소 | 종류별 모형을 명소 건물에 잇고, 잘못 이은 것과 모형이 서지 않는 것을 뺀다. 뺀 자리는 외벽 설정으로 선다 | `landmarks/instances.mjs`, [weak-links.mjs](run/weak-links.mjs) |
+| 지도에 넣기 | 조각·설정·모형을 `public/cities/seoul`에 쓴다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
+| 구역 목록과 동 이름 | 새 구역을 목록에 넣고 동 이름을 다시 적는다 | [names.py](run/names.py) |
+| 고가도로와 다리 | [viaducts.py](../geography/viaducts.py)([정본](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)) | |
+| 지도에 실린 것 확인 | 조각마다 설정 없는 건물이 0인지, 파일 해시가 목록과 같은지 본다 | [line.py](run/line.py) |
+
+차례는 [modules.json](run/modules.json)의 `line`이다. 조각 단계가 멈추면 조각 하나씩 다시 부르고, 그래도 안 되는 조각만 빼고 끝까지 간다. 안 된 조각이 0일 때만 종료 코드가 0이다. 사람이나 AI를 기다리는 단계는 없다.
+
+장부는 `F/run/line/<구역>.json`이다. 조각마다 외벽을 정한 단계(OSM 재료·색, 대장 낱말, 용도·구조·연도·층수, 용도 어림, 둘레 60m 투표, 상가 여부), 층수와 높이의 출처, 지도 값으로 채운 건물 수, 검사에서 남은 문제가 있다. 구역의 조각은 [zone-tiles.json](../../geodata/cities/seoul/zone-tiles.json)이 정하고, 거기 없는 구역은 자료 목록의 5×5칸이다.
+
+지도에 서 있는 조각에서 손으로 만든 모형이 선 건물과 한옥은 설정에 `keep`을 달아 손대지 않는다. 남산 측량으로 높이나 윤곽을 고친 건물은 외벽과 1층만 받는다.
+
+명소 모형은 지도를 빌드할 때 [미리 세워](../bake-landmarks.mjs) `buildings/meshes/`에 둔다. 값은 브라우저가 세우는 것과 바이트까지 같다. 설정을 바꾼 초안은 지문이 달라 브라우저가 그 자리에서 세운다.
+
+일곱 단계 검사 실행(`run --modules real`)은 [runner.py](run/runner.py), 서버 기록은 `store`, 지도 연결 확인은 `mapuse`·`draw`에 있다.
