@@ -73,7 +73,8 @@ def group_of(e, it):
     return None
 
 
-def main():
+def rows():
+    """명단(roster.json)의 모든 명소를 list.json의 줄로. join_keys.py가 구역 하나를 다시 이을 때도 여기서 시작한다."""
     d = json.loads((OUT / "roster.json").read_text())
     items, used = [], set()
     for e in d["entries"]:
@@ -94,12 +95,17 @@ def main():
         items.append({"id": id_, "name": e["name"], "names": {"en": en, "old": old}, "kind": KIND.get(e["kind"], "building"), "zone": e["zone"],
                       "lat": e["lonlat"][1] if e["lonlat"] else None, "lon": e["lonlat"][0] if e["lonlat"] else None, "keys": keys,
                       "class": "명소" if e["tier"] == 1 else "주요", "listedFrom": listed or sources,
-                      "today": {"by": "code" if by_code else "none", "model": None}, "needs": list(NEEDS), "rosterKey": e["key"]})
+                      "floors": e["facts"].get("floors"), "today": {"by": "code" if by_code else "none", "model": None}, "needs": list(NEEDS), "rosterKey": e["key"]})
         items[-1]["rank"], items[-1]["rankWhy"] = rank_of(e, items[-1])
         g = group_of(e, items[-1]) if items[-1]["class"] != "명소" else None
         items[-1]["group"] = g or items[-1]["class"]
         if g and items[-1]["class"] != "명소" and items[-1]["rank"] > 1:
             items[-1]["rank"], items[-1]["rankWhy"] = 4, ["시설(공원 시설·번호뿐인 동·이름 없는 공공 자료 시설): 명소·순위에서 뒤로"]
+    return items
+
+
+def main():
+    items = rows()
     ins = input_hashes([OUT / "roster.json", OUT / "canon.json", OUT / "khs-seoul-list.json", OUT / "osm-named.jsonl", OUT / "gis-candidates.jsonl"])
     write_bundle(OUT / "list.json", items, ins)
     rk = {z: dict(Counter(i["rank"] for i in items if i["zone"] == z)) for z in ("cheongnyangni",)}

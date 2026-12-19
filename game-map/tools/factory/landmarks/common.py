@@ -12,7 +12,7 @@ from pathlib import Path
 from pyproj import Transformer
 
 HUB = Path(os.environ.get("LQ_MAIN", os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest")))
-CACHE = Path(os.environ.get("LQ_CACHE", HUB / "game-map/.terrain-cache"))
+CACHE = Path(os.environ.get("LQ_FACTORY_CACHE") or os.environ.get("LQ_CACHE") or HUB / "game-map/.terrain-cache")
 SEOUL = CACHE / "seoul"
 OUT = SEOUL / "factory" / "landmarks"
 PHOTOS = OUT / "photos"

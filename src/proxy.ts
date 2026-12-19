@@ -65,7 +65,7 @@ function fromMapStore(request: NextRequest, pathname: string) {
   for (const [key, value] of Object.entries(mapHeaders)) response.headers.set(key, value)
   response.headers.set('Cache-Control', 'private, no-store')
   response.headers.set('x-vercel-enable-rewrite-caching', '1')
-  response.headers.set('Vercel-CDN-Cache-Control', /-[0-9a-f]{12}\.[a-z0-9.]+$/u.test(pathname) ? 'max-age=31536000, immutable' : 'max-age=60')
+  response.headers.set('Vercel-CDN-Cache-Control', /[-/][0-9a-f]{12}\.[a-z0-9.]+$/u.test(pathname) ? 'max-age=31536000, immutable' : 'max-age=60')
   return response
 }
 

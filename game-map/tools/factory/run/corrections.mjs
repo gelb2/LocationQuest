@@ -1,63 +1,93 @@
 // 정본: [지형 데이터와 렌더러 인계](../../../../design/TERRAIN-DATA-CANON.md)
-// 손으로 확인해 고친 건물(corrections.json)을 지도 조각과 건물 설정에 건다. 헐린 건물은 빼고, 다시 지은 건물은 윤곽·층수·높이·외벽을 바꾼다.
-// 이미 건 조각에 다시 걸어도 결과가 같다. publish.mjs가 구역을 실은 뒤 부르고, 혼자서도 돌린다.
-//   node tools/factory/run/corrections.mjs [--site <public/cities/seoul 자리>]
+// 확인해 고친 값(corrections.json)을 조각에 건다. `buildings`는 건물 한 채씩의 값이고, `demolished`는 건물이 모두 헐린 정비구역이다: 구역의 블록과 해체를 마친 날만 적으면 그 안의 건물, 담, 가로등, 나무, 골목을 빼고 공사장 기록을 놓는다.
+// 해체를 시작한 뒤에 사용승인을 받은 새 건물과 keep에 적은 존치 건물은 남긴다.
+// 실행기(line.py)가 조각 단계 뒤에 부른다. 이미 건 조각에 다시 걸어도 결과가 같다. 마지막 줄에 대조표에서 빼야 할 건물 번호와 남긴 건물을 낸다.
+//   node run/corrections.mjs <조각 폴더> <조각,조각,…>
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { encodeCoordinates } from '../../pack-tile-coordinates.mjs';
 
 const here = new URL('.', import.meta.url).pathname, sha = body => createHash('sha256').update(body).digest('hex');
-const zipped = file => JSON.parse(gunzipSync(readFileSync(file)));
-export const corrections = () => JSON.parse(readFileSync(join(here, 'corrections.json'))).buildings;
-
+export const corrections = () => JSON.parse(readFileSync(join(here, 'corrections.json')));
 /** 빈 값(null)은 그 항목을 지운다. */
-const patch = (into, values = {}) => { for (const [key, value] of Object.entries(values)) if (value === null) delete into[key]; else into[key] = value; return into; };
+export const patch = (into, values = {}) => { for (const [key, value] of Object.entries(values)) if (value === null) delete into[key]; else into[key] = value; return into; };
+/** 조각의 설정에 고친 설정을 건다. 지도에 넣기(publish.mjs)가 부른다. */
+export function correctSettings(tile, entries, { buildings } = corrections()) { for (const one of buildings) if (one.tile === tile && !one.gone && one.settings && entries[one.key]) patch(entries[one.key], one.settings); }
 
-export function applyCorrections(site, list = corrections()) {
-  const indexFile = join(site, 'tiles/index.json'), index = JSON.parse(readFileSync(indexFile)), currentFile = join(site, 'buildings/current.json'), current = JSON.parse(readFileSync(currentFile)), done = [];
-  // 1. 조각의 건물. 이웃 조각의 가장자리(edge)에는 같은 건물의 사본이 있다: 헐린 것은 거기서도 뺀다.
-  for (const [id, tile] of Object.entries(index.tiles)) for (const layer of ['structures', 'edge']) {
-    const [east, south] = id.split('_').map(Number), near = list.filter(({ tile: at }) => { const [x, z] = at.split('_').map(Number); return layer === 'edge' ? Math.abs(x - east) < 2 && Math.abs(z - south) < 2 : at === id; });
-    if (!near.length || !tile.layers[layer]) continue;
-    const [digest, , packed] = tile.layers[layer], file = key => join(site, 'tiles', id, `${layer}-${key}`), old = file(digest.slice(0, 12)) + '.json.gz', text = gunzipSync(readFileSync(old)).toString(), body = JSON.parse(text), before = JSON.stringify(body);
-    for (const one of near) {
-      if (one.gone) body.data.buildings = (body.data.buildings ?? []).filter(item => item.sourceId !== one.key);
-      else if (layer === 'structures') for (const item of body.data.buildings) if (item.sourceId === one.key) patch(item, one.record);
-    }
-    if (JSON.stringify(body) === before) continue;
-    // 좌표의 소수 꼴(12.0)을 지키지 않아도 된다: 해시와 크기를 새로 적는다.
-    const raw = Buffer.from(JSON.stringify(body)), hash = sha(raw), tight = encodeCoordinates(raw), key = sha(tight).slice(0, 12);
-    rmSync(old); if (packed && existsSync(file(packed) + '.bin.gz')) rmSync(file(packed) + '.bin.gz');
-    writeFileSync(file(hash.slice(0, 12)) + '.json.gz', gzipSync(raw, { level: 9 })); tile.layers[layer] = [hash, raw.length];
-    if (packed) { writeFileSync(file(key) + '.bin.gz', gzipSync(tight, { level: 9 })); tile.layers[layer].push(key); }
-    done.push(`${id}/${layer}`);
+export const within = (ring, [x, z]) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [c, d] = ring[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) hit = !hit; } return hit; };
+/** 도형의 점 가운데 구역 안에 든 몫. 닫힌 윤곽은 가운데 점도 센다. */
+const share = (ring, shape) => { const points = [...shape]; if (shape.length > 3) points.push([0, 1].map(k => shape.slice(1).reduce((sum, p) => sum + p[k], 0) / (shape.length - 1))); return points.filter(p => within(ring, p)).length / points.length; };
+const areaOf = ring => Math.abs(ring.reduce((sum, [x, z], i) => { const [p, q] = ring[(i + 1) % ring.length]; return sum + x * q - p * z; }, 0)) / 2;
+/** 윤곽의 넓이 가운데 구역 안에 든 몫: 윤곽을 촘촘한 점으로 채워 센다. */
+const covered = (ring, shape) => { const [xs, zs] = [0, 1].map(k => shape.map(p => p[k])), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; let all = 0, hit = 0; for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) { const p = [x0 + (x1 - x0) * (i + .5) / 24, z0 + (z1 - z0) * (j + .5) / 24]; if (within(shape, p)) { all++; if (within(ring, p)) hit++; } } return all ? hit / all : share(ring, shape); };
+/** 네모 [-half, half]로 자른 닫힌 윤곽. */
+export function clipTo(ring, half) {
+  let out = ring;
+  for (const [axis, side] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
+    const next = [], inside = p => p[axis] * side <= half;
+    out.forEach((p, i) => { const q = out[(i + 1) % out.length], t = (half * side - p[axis]) / (q[axis] - p[axis]); if (inside(p)) next.push(p); if (inside(p) !== inside(q)) next.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); });
+    out = next;
   }
+  return out.length > 2 ? [...out, out[0]].map(p => p.map(v => Math.round(v * 100) / 100)) : [];
+}
+// 구역 안에서 뺄 것. 행정 경계나 도시계획처럼 땅에 서 있지 않은 기록은 남긴다.
+const stays = new Set(['admin_area', 'zoning', 'planned_road', 'sheet_area', 'safe_route', 'rail_line', 'place_name']);
+
+export function correctTiles(folder, ids, { buildings, demolished } = corrections()) {
+  const indexFile = join(folder, 'index.json'), index = JSON.parse(readFileSync(indexFile)), { west, north, size } = index.grid, half = size / 2, done = [], drop = new Set(), kept = [], cleared = {};
+  for (const id of ids.filter(id => index.tiles[id])) {
+    const [east, south] = id.split('_').map(Number), ox = west + (east + .5) * size, oy = north - (south + .5) * size, tile = index.tiles[id];
+    const zones = (demolished ?? []).flatMap(zone => zone.blocks.map((block, number) => ({ zone, number, ring: block.map(([x, y]) => [x - ox, oy - y]) }))).filter(({ ring }) => ring.some(([x, z]) => Math.abs(x) < half + 60 && Math.abs(z) < half + 60) || within(ring, [0, 0]));
+    const ours = buildings.filter(one => { const [x, z] = one.tile.split('_').map(Number); return Math.abs(x - east) < 2 && Math.abs(z - south) < 2; });
+    const file = (layer, key) => join(folder, id, `${layer}-${key}`), change = (layer, edit) => {
+      if (!tile.layers[layer]) return;
+      const [digest, , packed] = tile.layers[layer], plain = file(layer, digest.slice(0, 12)) + '.json', zipped = existsSync(plain + '.gz'), body = JSON.parse(zipped ? gunzipSync(readFileSync(plain + '.gz')) : readFileSync(plain)), before = JSON.stringify(body);
+      edit(body.data); const text = JSON.stringify(body); if (text === before) return;
+      const raw = Buffer.from(text), hash = sha(raw), name = file(layer, hash.slice(0, 12)) + '.json';
+      rmSync(plain + (zipped ? '.gz' : '')); if (packed && existsSync(file(layer, packed) + '.bin.gz')) rmSync(file(layer, packed) + '.bin.gz');
+      if (zipped) writeFileSync(name + '.gz', gzipSync(raw, { level: 9 })); else writeFileSync(name, raw);
+      tile.layers[layer] = [hash, raw.length];
+      if (packed) { const tight = encodeCoordinates(raw), key = sha(tight).slice(0, 12); writeFileSync(file(layer, key) + '.bin.gz', gzipSync(tight, { level: 9 })); tile.layers[layer].push(key); }
+      done.push(`${id}/${layer}`);
+    };
+    // 한 블록을 통째로 덮는 횡단보도 면(자료의 외곽선이 길 밖으로 이어진 것)은 횡단보도가 아니다.
+    change('street', data => { if (data.crosswalks) data.crosswalks = data.crosswalks.filter(item => !(item.ring?.length > 3 && areaOf(item.ring) > 1000)); });
+    if (!zones.length && !ours.length) continue;
+    const standing = (item, zone) => zone.keep.includes(item.sourceId) || item.year > Number(zone.started.slice(0, 4));
+    const razed = item => { for (const { zone, ring } of zones) if (covered(ring, item.ring) >= .5) { if (standing(item, zone)) { kept.push({ zone: zone.name, key: item.sourceId, year: item.year }); return false; } cleared[zone.name] = (cleared[zone.name] ?? new Set()).add(item.sourceId); drop.add(item.sourceId); return true; } return false; };
+    for (const layer of ['structures', 'edge']) change(layer, data => {
+      for (const one of ours) {
+        if (one.gone) data.buildings = (data.buildings ?? []).filter(item => item.sourceId !== one.key);
+        else if (layer === 'structures' && one.tile === id) for (const item of data.buildings) if (item.sourceId === one.key) patch(item, one.record);
+      }
+      data.buildings = (data.buildings ?? []).filter(item => !razed(item));
+      if (data.trees && zones.length) data.trees = data.trees.filter(item => !zones.some(({ ring }) => within(ring, item.point)));
+    });
+    if (!zones.length) continue;
+    const out = item => { const shape = item.ring ?? item.path ?? (item.point ?? item.center ? [item.point ?? item.center] : []); return !shape.length || !zones.some(({ ring }) => item.ring ? covered(ring, shape) >= .5 : share(ring, shape) >= .7); };
+    change('mobility', data => { data.roads = data.roads.filter(out); });
+    change('vegetation', data => { data.trees = data.trees.filter(out); });
+    change('street', data => {
+      for (const name of ['roadSurfaces', 'crosswalks', 'humps', 'parkingLots', 'lamps', 'stops', 'signals', 'fences']) if (data[name]) data[name] = data[name].filter(out);
+      const own = `site/demolished/${id}/`;
+      data.records = (data.records ?? []).filter(row => !String(row.id).startsWith(own) && (stays.has(row.role) || out(row)));
+      zones.forEach(({ zone, ring }, number) => { const cut = clipTo(ring, half); if (cut.length > 3) data.records.push({ id: own + number, source: 'street_objects', role: 'site', attrs: { state: zone.state, phase: 'cleared', name: zone.name, from: zone.sources[0] }, ring: cut, holes: [], point: [0, 1].map(k => Math.round(cut.slice(1).reduce((sum, p) => sum + p[k], 0) / (cut.length - 1) * 100) / 100) }); });
+    });
+  }
+  // 대조표의 값 대신 고친 조각의 값으로 외벽을 정할 건물: 뺀 것과 다시 지은 것.
+  for (const one of buildings) if (ids.includes(one.tile) && (one.gone || one.record?.ring || one.record?.floors || one.record?.heightM)) drop.add(one.key);
+  // 구역에서 뺀 건물은 다음 실행의 조각에는 없으므로 목록을 이어 적는다.
+  const bookFile = join(folder, '../cleared.json'), book = existsSync(bookFile) ? JSON.parse(readFileSync(bookFile)) : {};
+  for (const [name, keys] of Object.entries(cleared)) book[name] = [...new Set([...(book[name] ?? []), ...keys])].sort();
+  if (Object.keys(cleared).length) writeFileSync(bookFile, JSON.stringify(book, null, 1));
+  const names = new Set((demolished ?? []).map(zone => zone.name)); for (const [name, keys] of Object.entries(book)) if (names.has(name)) keys.forEach(key => drop.add(key));
   if (done.length) { index.revision = sha(JSON.stringify(index.tiles)); writeFileSync(indexFile, JSON.stringify(index)); }
-  // 2. 건물 설정과 부품 모형.
-  let changed = false;
-  for (const id of new Set(list.map(one => one.tile))) {
-    const from = join(site, 'buildings/tiles', `${id}-${current.tiles[id]}.json.gz`), all = zipped(from);
-    for (const one of list.filter(each => each.tile === id)) {
-      if (one.gone) { delete all.buildings[one.key]; continue; }
-      const entry = all.buildings[one.key] = patch(all.buildings[one.key] ?? { v: 1 }, one.settings);
-      if (!one.model) continue;
-      const text = typeof one.model === 'string' ? readFileSync(join(here, '..', one.model), 'utf8') : JSON.stringify(one.model), hash = sha(text).slice(0, 12);
-      writeFileSync(join(site, 'buildings/models', hash + '.json.gz'), gzipSync(text, { level: 9 })); entry.model = { id: 'parts:' + hash };
-    }
-    const text = JSON.stringify(all), hash = sha(text).slice(0, 12); if (hash === current.tiles[id]) continue;
-    rmSync(from); writeFileSync(join(site, 'buildings/tiles', `${id}-${hash}.json.gz`), gzipSync(text, { level: 9 })); current.tiles[id] = hash; changed = true; done.push(`${id}/settings`);
-  }
-  if (changed) {
-    current.revision = (current.revision ?? 0) + 1; writeFileSync(currentFile, JSON.stringify(current));
-    const used = new Set(Object.entries(current.tiles).flatMap(([id, hash]) => Object.values(zipped(join(site, 'buildings/tiles', `${id}-${hash}.json.gz`)).buildings).map(each => each.model?.id?.replace('parts:', '')).filter(Boolean)));
-    for (const name of readdirSync(join(site, 'buildings/models'))) if (!used.has(name.split('.')[0])) rmSync(join(site, 'buildings/models', name));
-  }
-  return done;
+  return { 바꾼층: done, 대조표에서뺄것: [...drop], 해체구역: Object.fromEntries(Object.entries(book).map(([name, keys]) => [name, keys.length])), 남긴새건물: kept };
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  const at = process.argv.indexOf('--site');
-  console.log(JSON.stringify({ 고친것: applyCorrections(at > 0 ? process.argv[at + 1] : join(here, '../../../public/cities/seoul')) }));
+  const [folder, tiles] = process.argv.slice(2); if (!tiles) throw new Error('조각 폴더와 조각 목록을 준다.');
+  console.log(JSON.stringify(correctTiles(folder, tiles.split(','))));
 }
