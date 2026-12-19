@@ -18,10 +18,10 @@ import { detailLayer } from '/src/world-real/detail-range.js';
 
 const query = new URLSearchParams(location.search), mode = query.get('mode') ?? 'legacy', time = query.get('time') ?? 'day', view = query.get('view') ?? 'close', pick = query.get('b') ?? 'A';
 const W = +(query.get('w') ?? 960), H = +(query.get('h') ?? 600);
-const t6 = query.get('t6'), side = query.get('side');   // t6: 줄눈 시험용 벽 한 채(빛이 왼쪽/오른쪽)
+const t7 = query.get('t7'), t7style = +(query.get('style') ?? 0), t6 = query.get('t6') ?? t7, side = query.get('side');   // t6: 줄눈 시험용 벽 한 채(빛이 왼쪽/오른쪽)
 const kindsTest = query.get('kinds');   // roof | door: 같은 건물 열 채에 지붕이나 출입구 열 종류를 하나씩
 const kindList = { roof: ['flat', 'gable', 'hip', 'shed', 'vault', 'dome', 'mansard', 'sawtooth', 'pyramid', 'hanok'], door: ['glass', 'steel', 'shops', 'shutter', 'pilotis', 'canopy', 'arch', 'gate', 'open', 'none'] }[kindsTest];
-const set = t6 ? { A: { item: { id: 'gis_buildings/11230000999', source: 'gis_buildings', ring: [[0, 0], [24, 0], [24, 8], [0, 8], [0, 0]], holes: [], heightM: 7.2, floors: 2, use: '근린생활시설', structure: '철근콘크리트구조', year: 1990, roof: 'flat', shops: [] } } } : kindsTest ? Object.fromEntries(kindList.map((name, n) => [String.fromCharCode(65 + n), { item: { id: 'gis_buildings/11230000' + String(900 + n), source: 'gis_buildings', ring: [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]], holes: [], heightM: kindsTest === 'door' ? 9.6 : 7.2, floors: kindsTest === 'door' ? 3 : 2, use: kindsTest === 'door' && name === 'shutter' ? '창고시설' : '단독주택', structure: '철근콘크리트구조', year: 1998, roof: 'flat', shops: [], kindName: name } }])) : await (await fetch('./cheongnyangni.json')).json();
+const set = t6 ? { A: { item: { id: 'gis_buildings/11230000999', source: 'gis_buildings', ring: [[0, 0], [24, 0], [24, 8], [0, 8], [0, 0]], holes: [], heightM: t7 ? 9.6 : 7.2, floors: t7 ? 3 : 2, use: t7 ? '단독주택' : '근린생활시설', structure: '철근콘크리트구조', year: 1990, roof: 'flat', shops: [] } } } : kindsTest ? Object.fromEntries(kindList.map((name, n) => [String.fromCharCode(65 + n), { item: { id: 'gis_buildings/11230000' + String(900 + n), source: 'gis_buildings', ring: [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]], holes: [], heightM: kindsTest === 'door' ? 9.6 : 7.2, floors: kindsTest === 'door' ? 3 : 2, use: kindsTest === 'door' && name === 'shutter' ? '창고시설' : '단독주택', structure: '철근콘크리트구조', year: 1998, roof: 'flat', shops: [], kindName: name } }])) : await (await fetch('./cheongnyangni.json')).json();
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setSize(W, H); renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -29,6 +29,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = 
 document.body.append(renderer.domElement);
 const scene = new THREE.Scene();
 const mats = await tileMaterials(renderer, { finishes: mode === 'array' });
+// T7의 광주 쪽: 모든 건물이 지금 팔레트 한 종류(style)의 재질을 쓴다.
+if (t7 && mode === 'legacy') mats.facades = Array.from({ length: mats.facades.length }, () => mats.facades[t7style]);
 
 // 건물마다 긴 변이 길을 보게 돌려 두 줄로 세운다: 북쪽 줄은 남쪽(+z)을 보고 남쪽 줄은 북쪽을 본다.
 const keys = Object.keys(set), buildings = [], placed = {}, gap = 4;
@@ -51,7 +53,8 @@ keys.forEach((key, n) => {
   const built = { ...item, ring: out, holes: [], point, role: 'yes', baseY: 0, sourceVersion: 1, shops: item.shops ?? [] };
   // 설정이 있으면 마감 배열 재질을 쓴다(shape 단계가 낼 설정의 같은 형식): 외벽 목록 5.2의 규칙으로 고른 이름.
   if (mode === 'array') built.settings = settingsOf(built);
-  if (t6) built.settings = { facade: { preset: t6, window: 'none' }, entrance: { type: 'none' }, roof: { shape: 'flat', color: '#8b8e88' } };
+  if (t7 && mode === 'legacy') built.settings = { entrance: { type: 'none' } };
+  if (t6 && mode === 'array') built.settings = { facade: { preset: t6, window: 'none' }, entrance: { type: 'none' }, roof: { shape: 'flat', color: '#8b8e88' } };
   if (kindsTest) built.settings = { facade: { preset: 'render-white' }, entrance: { type: kindsTest === 'door' ? item.kindName : 'steel' }, roof: { shape: kindsTest === 'roof' ? item.kindName : 'flat', color: '#7b4b3a', material: 'tile' } };
   buildings.push(built); placed[key] = { item: built, row, width };
 });
@@ -96,11 +99,11 @@ function shoot(pick, view, time) {
   }
   const info = placed[pick] ?? placed.A, [bx, bz] = info.item.point;
   const frontSouth = info.row === 0, sign = frontSouth ? 1 : -1, roadZ = frontSouth ? 5.5 : 4.5;
-  const eyes = t6 ? { close: [bx, 1.3, -3.55] } : kindsTest ? { far: [bx, 12, 40], close: [bx, 1.65, 12.5], all: [Math.max(xs[0], xs[1]) / 2, 22, 62] } : { close: [bx, 1.65, roadZ + sign * 0], mid: [bx, 1.65, frontSouth ? 9.5 : .5], far: [bx - 12, 14, frontSouth ? 34 : -24], door: [bx, 1.65, frontSouth ? 9 : 1], all: [Math.max(xs[0], xs[1]) / 2, 30, frontSouth ? 70 : -60] };
+  const eyes = t7 ? { close: [bx, 3.2, 1.0] } : t6 ? { close: [bx, 1.3, -3.55] } : kindsTest ? { far: [bx, 12, 40], close: [bx, 1.65, 12.5], all: [Math.max(xs[0], xs[1]) / 2, 22, 62] } : { close: [bx, 1.65, roadZ + sign * 0], mid: [bx, 1.65, frontSouth ? 9.5 : .5], far: [bx - 12, 14, frontSouth ? 34 : -24], door: [bx, 1.65, frontSouth ? 9 : 1], all: [Math.max(xs[0], xs[1]) / 2, 30, frontSouth ? 70 : -60] };
   camera.position.set(...(eyes[view] ?? eyes.close));
-  target.set(t6 ? bx : view === 'all' ? Math.max(xs[0], xs[1]) / 2 : bx, t6 ? 1.3 : view === 'far' ? info.item.heightM * .4 : view === 'all' ? 2 : Math.min(5, info.item.heightM * .45), view === 'all' ? 0 : t6 ? -5 : bz);
+  target.set(t6 ? bx : view === 'all' ? Math.max(xs[0], xs[1]) / 2 : bx, t7 ? 3.2 : t6 ? 1.3 : view === 'far' ? info.item.heightM * .4 : view === 'all' ? 2 : Math.min(5, info.item.heightM * .45), view === 'all' ? 0 : t6 ? -5 : bz);
   camera.lookAt(target);
-  camera.fov = t6 ? 46 : view === 'all' ? 46 : view === 'far' ? 40 : view === 'door' ? 66 : 62; camera.updateProjectionMatrix();
+  camera.fov = t7 ? 50 : t6 ? 46 : view === 'all' ? 46 : view === 'far' ? 40 : view === 'door' ? 66 : 62; camera.updateProjectionMatrix();
   lighting.follow(camera);
   props.update(camera); roofs.update(camera);
   renderer.render(scene, camera); renderer.render(scene, camera);
@@ -110,4 +113,5 @@ function shoot(pick, view, time) {
   return { b: pick, view, time, mode, calls: r.calls, triangles: r.triangles };
 }
 window.shoot = shoot;
-window.__ready = { ...shoot(pick, view, time), counts: shops?.counts, buildings: Object.fromEntries(Object.entries(placed).map(([k, v]) => [k, { id: v.item.id, use: v.item.use, floors: v.item.floors, year: v.item.year, preset: v.item.settings?.facade?.preset, entrance: v.item.settings?.entrance?.type, roof: v.item.settings?.roof?.shape }])), errors: [] };
+const bandRect = () => { const [bx] = placed.A.item.point, pts = [[bx - 3, 2.74], [bx + 3, 2.74], [bx - 3, 4.27], [bx + 3, 4.27]].map(([x, y]) => new THREE.Vector3(x, y, -5).project(camera)); const px = pts.map(p => [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]); return { x0: Math.min(...px.map(p => p[0])), x1: Math.max(...px.map(p => p[0])), y0: Math.min(...px.map(p => p[1])), y1: Math.max(...px.map(p => p[1])) }; };
+window.__ready = { ...shoot(pick, view, time), band: t7 ? bandRect() : undefined, counts: shops?.counts, buildings: Object.fromEntries(Object.entries(placed).map(([k, v]) => [k, { id: v.item.id, use: v.item.use, floors: v.item.floors, year: v.item.year, preset: v.item.settings?.facade?.preset, entrance: v.item.settings?.entrance?.type, roof: v.item.settings?.roof?.shape }])), errors: [] };
