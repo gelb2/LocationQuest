@@ -73,8 +73,8 @@ export function stairPlan(record, ground, built) {
   for (let index = 0; index <= samples; index++) {
     const t = (index / samples - .5) * length;
     const under = [-.45, -.3, -.15, 0, .15, .3, .45].map(at => [mx + axis[0] * t + across[0] * wide * at, mz + axis[1] * t + across[1] * wide * at]).filter(point => containsPoint({ ring, holes: [] }, point)).map(([x, z]) => ground(x, z));
-    // On ground that also falls across the stair the steps lie halfway: cut into the high side, built up on the low one.
-    const level = under.length ? (Math.max(...under) + under.reduce((sum, y) => sum + y, 0) / under.length) / 2 : rising[index - 1] ?? ground(mx + axis[0] * t, mz + axis[1] * t);
+    // On ground that also falls across the stair the steps lie level with its high side, so no grass cuts into their ends.
+    const level = under.length ? Math.max(...under) : rising[index - 1] ?? ground(mx + axis[0] * t, mz + axis[1] * t);
     rising.push(Math.max(level, rising[index - 1] ?? -Infinity));
   }
   const foot = rising[0], climb = rising.at(-1) - foot, most = Math.max(1, Math.floor(length / leastTread));
@@ -88,7 +88,7 @@ export function stairPlan(record, ground, built) {
   return { ring, axis, start, length, foot, high, count, starts: starts.map(at => Math.min(at, length)) };
 }
 
-const grey = value => new THREE.Color(value, value * .975, value * .93), treads = [.92, 1, .84, .96, .88].map(grey), risers = grey(.58), flanks = grey(.7), corner = grey(.42);
+const grey = value => new THREE.Color(value, value * .975, value * .93), treads = [.88, 1, .8, .95, .84].map(grey), risers = grey(.34), flanks = grey(.6), corner = grey(.26);
 function drawStair(batch, plan, ground) {
   const { axis, start, length, foot, high, count, starts } = plan, open = plan.ring.slice(0, -1);
   const reach = ([x, z]) => x * axis[0] + z * axis[1] - start;
@@ -106,7 +106,7 @@ function drawStair(batch, plan, ground) {
     // Every tread its own shade of worn stone, and the grime and the shade that lie against the next riser.
     lay(ring, top, batch.in(treads[(index * 7 + (index >> 2)) % treads.length]));
     if (index + 1 < count) {
-      const shade = band(open, axis, start + to - Math.min(.09, (to - Math.max(from, 0)) * .3), start + to);
+      const shade = band(open, axis, start + to - Math.min(.14, (to - Math.max(from, 0)) * .36), start + to);
       if (shade.length > 2 && areaOf(closed(shade)) > .002) lay(shade, top + .004, batch.in(corner));
     }
     ring.forEach((a, at) => {
@@ -138,9 +138,10 @@ export function bentPlan(record, ground) {
   const parts = Math.max(2, Math.ceil(length / .25)), [left, right] = [evenly(sides.left, parts), evenly(sides.right, parts)], between = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   const mean = list => list.reduce((sum, value) => sum + value, 0) / list.length;
   if (stand) {
-    const [a, b] = [left, right].map(line => mean(line.map(point => ground(...point)))), [low, high] = a <= b ? [left, right] : [right, left], count = Math.max(2, Math.min(12, Math.floor(wide / .85)));
-    // Each row stands on the ground under it and at least 20 cm over the one before.
-    const step = Math.max(.2, Math.abs(b - a) / count), thin = line => line.filter((_, index) => index % 8 === 0 || index === parts);
+    const [a, b] = [left, right].map(line => mean(line.map(point => ground(...point)))), [low, high] = a <= b ? [left, right] : [right, left], count = Math.max(2, Math.min(30, Math.floor(wide / .85)));
+    // Rows 85 cm deep, as on the aerial photographs of the two school grounds of Cheongnyangni. Each stands on the ground under it and over the one before;
+    // where the height grid shows no rise the whole stand is at most 2.4 m high.
+    const step = Math.max(Math.abs(b - a) / count, Math.min(.2, 2.4 / count)), thin = line => line.filter((_, index) => index % 8 === 0 || index === parts);
     const lines = Array.from({ length: count + 1 }, (_, row) => thin(low.map((point, index) => between(point, high[index], row / count))));
     return { lines, levels: Array.from({ length: count }, (_, row) => lines[row].map((point, index) => Math.max(ground(...point), ground(...lines[row + 1][index]), ground(...lines[0][index]) + step * row) + step * .5)) };
   }
@@ -169,7 +170,7 @@ function drawBent(batch, { lines, levels }, ground) {
       up(p, q, y, w, foot(p, at - 1), foot(q, at), risers);
       if (step === levels.length - 1) up(r, s, w, y, Math.min(ground(...r), w) - .2, Math.min(ground(...s), y) - .2, flanks);
       else {
-        const t = Math.max(.6, 1 - .09 / Math.max(.1, Math.hypot(s[0] - p[0], s[1] - p[1]))), near = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        const t = Math.max(.6, 1 - .14 / Math.max(.1, Math.hypot(s[0] - p[0], s[1] - p[1]))), near = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
         lay(corner, near(p, s), near(q, r), r, s, y + .004, w + .004, w + .004, y + .004);
       }
     }
@@ -314,7 +315,7 @@ const archShape = Array.from({ length: 13 }, (_, index) => {
 const archAt = (a, b, floor, high) => archShape.map(([across, up]) => [a[0] + (b[0] - a[0]) * across, floor + high * up, a[1] + (b[1] - a[1]) * across]);
 
 /** A road covered against its noise: steel arches every 4 m, clear panels between them over a low concrete wall. */
-function coveredRoad(parts, glass, solid, { left, right }, height, travel) {
+function coveredRoad(parts, glass, crownGlass, solid, { left, right }, height, travel) {
   const count = Math.max(1, Math.round(Math.max(along(left), along(right)) / 4)), [a, b] = [evenly(left, count), evenly(right, count)];
   const ribs = a.map((p, index) => archAt(p, b[index], Math.min(travel(...p), travel(...b[index])), height));
   ribs.forEach((rib, index) => {
@@ -323,14 +324,16 @@ function coveredRoad(parts, glass, solid, { left, right }, height, travel) {
     const before = ribs[index - 1];
     for (const at of [1, 3, 6, 9, 11]) parts.bar(before[at], rib[at], .05, '#8f9a9c', { sides: 4, rough: .5, metal: .55 });
     for (let at = 1; at < rib.length; at++) {
+      // The strip along the crown is open to the light; below it the panels are tinted and let little through.
+      const into = at === 6 || at === 7 ? crownGlass : glass;
       const [p, q, r, s] = [before[at - 1], rib[at - 1], rib[at], before[at]], foot = at === 1 || at === rib.length - 1;
       const raise = foot ? 1.1 / Math.abs(r[1] - q[1]) : 0, mix = (u, v, t) => u.map((value, axis) => value + (v[axis] - value) * t);
       // The low wall stands at the foot on both sides. Above it the panels begin.
       if (foot) {
         const down = at === 1, [lowP, lowQ, highP, highQ] = down ? [p, q, mix(p, s, raise), mix(q, r, raise)] : [s, r, mix(s, p, raise), mix(r, q, raise)];
         solid.triangle(lowP, lowQ, highQ); solid.triangle(lowP, highQ, highP);
-        glass.push(...(down ? [highP, highQ, r, highP, r, s] : [p, q, highQ, p, highQ, highP]).flat());
-      } else glass.push(...p, ...q, ...r, ...p, ...r, ...s);
+        into.push(...(down ? [highP, highQ, r, highP, r, s] : [p, q, highQ, p, highQ, highP]).flat());
+      } else into.push(...p, ...q, ...r, ...p, ...r, ...s);
     }
   });
   return ribs.length;
@@ -391,7 +394,7 @@ export function* recordSteps(group, data, { ground, travel = ground, taken = () 
   const tally = Object.fromEntries([...wanted].map(role => [role, { records: by(role).length, drawn: 0, yielded: [], carried: 0 }]));
   if (!rows.length) return tally;
   const works = recordedWorks(data), built = areaIndex(data.structures.buildings.filter(item => !works.has(item.id))), street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]);
-  const painted = new PaintedBatch(), solid = painted.in(grey(1)), parts = new Parts(), glass = [], earth = new PaintedBatch(), grass = earth.in(new THREE.Color('#8a9270').multiplyScalar(4));
+  const painted = new PaintedBatch(), solid = painted.in(grey(1)), parts = new Parts(), glass = [], crownGlass = [], earth = new PaintedBatch(), grass = earth.in(new THREE.Color('#8a9270').multiplyScalar(4));
   let done = 0;
   for (const row of by('stairs')) {
     if (++done % 12 === 0) yield;
@@ -425,7 +428,7 @@ export function* recordSteps(group, data, { ground, travel = ground, taken = () 
   for (const row of by('tunnel_area')) {
     const sides = tubeSides(row.ring), height = Number(row.attrs?.HEIG) || 0;
     if (!sides) { tally.tunnel_area.yielded.push(row.id); continue; }
-    if (height > 0) coveredRoad(parts, glass, solid, sides, height, travel);
+    if (height > 0) coveredRoad(parts, glass, crownGlass, solid, sides, height, travel);
     else {
       // A tunnel through a hill shows its mouth where the road goes in: the end that is not cut by the tile, the lower one of two.
       const cut = ([x, z]) => Math.max(Math.abs(x), Math.abs(z)) > half - .5, ends = [[sides.left, sides.right], [sides.left.toReversed(), sides.right.toReversed()]]
@@ -470,8 +473,9 @@ export function* recordSteps(group, data, { ground, travel = ground, taken = () 
     group.add(mesh);
   }
   if (glass.length) {
-    const geometry = panes([]), count = glass.length / 3, tint = new Float32Array(count * 4);
-    for (let index = 0; index < count; index++) tint.set([.62, .74, .75, .34], index * 4);
+    const geometry = panes([]), tinted = glass.length / 3, count = tinted + crownGlass.length / 3, tint = new Float32Array(count * 4);
+    for (let index = 0; index < count; index++) tint.set(index < tinted ? [.10, .30, .22, .86] : [.62, .74, .75, .22], index * 4);
+    glass.push(...crownGlass);
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(glass, 3));
     geometry.setAttribute('color', new THREE.BufferAttribute(tint, 4));
     geometry.computeVertexNormals();
