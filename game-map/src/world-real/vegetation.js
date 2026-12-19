@@ -410,10 +410,10 @@ export function treeRows(streetTrees, woods, ground, namsanGround) {
       const { base: { x, y, z }, spread, height, turn, variant, seed } = treeAssembly(tree);
       return { x, y, z, spread, height, turn, variant, tint: tints[seed % tints.length] };
     }),
-    ...woods.map(({ x, z, seed, species, canopy }) => {
+    ...woods.map(({ x, z, seed, species, canopy, low = 1 }) => {
       const variant = species ?? treeSpecies(undefined, seed, false);
       // Pines stand taller and narrower than the broadleaved trees around them.
-      const height = (8.5 + (seed >>> 5) % 50 / 10) * (variant === 0 ? 1.12 : 1);
+      const height = (8.5 + (seed >>> 5) % 50 / 10) * (variant === 0 ? 1.12 : 1) * low;
       const spread = height * (.50 + seed % 10 / 70) * (variant === 0 ? .86 : 1);
       // Namsan oaks and acacias meet at the planting pitch. Keep smaller trees distinct.
       const width = canopy ? Math.max(spread, Math.min(canopy, spread * 1.2)) : spread;

@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { makeLampGlow } from './lamp-glow.js';
-import { assembleWalls } from './street-walls.js';
+import { wallSteps } from './street-walls.js';
 import { paintLift } from './roads.js';
 
 function quad(batch, ground, [x, z], [ax, az], along, across) {
@@ -115,7 +115,7 @@ export function* streetObjectSteps(group, data, ground, mats, stops, taken) {
   yield;
   fences(group, street.fences.filter(row => row.role === 'fence'), ground, metal, taken);
   yield;
-  assembleWalls(group, street.fences, ground, areaIndex(street.roadSurfaces.filter(shape => shape.role !== 'sidewalk')), { garden: mats.gardenWall, concrete: mats.bridge }, taken);
+  yield* wallSteps(group, street.fences, ground, street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge }, taken);
   yield;
   const glow = makeLampGlow(group, lamps, ground, stops.filter(stop => stop.roofed));
   return {

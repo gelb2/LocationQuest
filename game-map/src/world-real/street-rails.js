@@ -1,0 +1,318 @@
+// 정본: [선로](../../../design/GRAPHICS-RENDERING-CANON.md#선로)
+import * as THREE from 'three';
+import { railAt, railPieces, sleepers } from '../mapped/rail-lines.js';
+import { containsPoint } from '../mapped/polygon-coverage.js';
+import { recordedWorks } from '../mapped/record-cover.js';
+import { recordsOf } from '../mapped/street-records-of.js';
+import { areaIndex } from '../mapped/area-index.js';
+import { Parts, partsMaterial } from './parts.js';
+import { GeometryBatch } from './geometry.js';
+import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
+import { boxAround } from './street-records.js';
+
+const shoulder = 3.2, lift = .32, railHigh = .17, sleeperHigh = .06, platformHigh = 1.1;
+export const trackNames = { bed: 'Rail bed', rails: 'Rails', sleepers: 'Sleepers', works: 'Rail works', wires: 'Rail wires' };
+
+/** The level the ballast lies at: the ground evened out over 16 m, never under it. On a bridge that carries the rails it is the deck. */
+function bedLevel(data, rails, ground) {
+  const deckAt = areaIndex(data.mobility.bridges), known = new Map();
+  const carries = deck => {
+    if (known.has(deck)) return known.get(deck);
+    // A deck carries the rails when they run the way it does. One that crosses them is a street over the railway.
+    const box = boxAround(deck.ring), [long] = box.size[0] >= box.size[1] ? box.axes : box.axes.toReversed(), dir = railAt(rails, ...deck.point).dir ?? railAt(rails, ...box.middle).dir;
+    const yes = Boolean(dir) && Math.abs(dir[0] * long[0] + dir[1] * long[1]) > .85;
+    known.set(deck, yes);
+    return yes;
+  };
+  return (x, z) => {
+    const deck = deckAt(x, z), here = ground(x, z);
+    if (deck?.deckY !== undefined && carries(deck)) return Math.max(deck.deckY, here) + lift;
+    let sum = 0;
+    for (const dx of [-8, 0, 8]) for (const dz of [-8, 0, 8]) sum += ground(x + dx, z + dz);
+    return Math.max(sum / 9, here) + lift;
+  };
+}
+
+/** Gravel with its own shades up close, and the rust of the rails and the brown of the sleepers laid between each pair of them, which stays to be seen when the rails themselves are thinner than a pixel. */
+function bedMaterial(detail) {
+  const material = new THREE.MeshStandardMaterial({ name: 'Rail ballast', roughness: .97, side: THREE.DoubleSide, vertexColors: false });
+  material.userData.extraTextures = detail ? [detail] : [];
+  material.onBeforeCompile = shader => {
+    shader.uniforms.bedDetail = { value: detail };
+    shader.vertexShader = 'attribute vec2 track; varying vec2 trackAt; varying vec2 bedAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntrackAt = track; bedAt = position.xz;');
+    shader.fragmentShader = 'uniform sampler2D bedDetail; varying vec2 trackAt; varying vec2 bedAt;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec4 wide = texture2D(bedDetail, bedAt / 23.), stone = texture2D(bedDetail, bedAt / 1.9), grain = texture2D(bedDetail, mat2(.8, .6, -.6, .8) * bedAt / .62);
+      vec3 gravel = mix(vec3(.205, .185, .165), vec3(.36, .345, .32), stone.r * .55 + grain.g * .45) * (.82 + .36 * wide.g);
+      float px = max(length(dFdx(bedAt)), length(dFdy(bedAt)));
+      if (trackAt.x > -.5) {
+        // Oil and brake dust between the rails, then the sleepers and the rails. Each gives way to its mean as it grows thinner than a pixel.
+        gravel *= mix(1., .70, smoothstep(1.35, .5, abs(trackAt.x - 2.)));
+        float sleeper = mix(smoothstep(.14, .10, abs(fract(trackAt.y / .6) - .5) * .6), .40, smoothstep(.10, .34, px)) * step(abs(trackAt.x - 2.), 1.25);
+        gravel = mix(gravel, vec3(.27, .255, .235) * (.8 + .4 * grain.r), sleeper * .85);
+        float off = abs(abs(trackAt.x - 2.) - .75), rail = clamp((.035 + px * .5 - off) / max(px, .004), 0., 1.) * min(1., .07 / max(px, .004) + .18);
+        gravel = mix(gravel, vec3(.15, .085, .055), rail);
+      }
+      diffuseColor.rgb = gravel;`);
+  };
+  material.customProgramCacheKey = () => 'rail-ballast';
+  return material;
+}
+
+/**
+ * The ballast, as a smooth outline 3.2 m outside the outermost rails that closes over every gap of up to 6.4 m, with its shoulder down to the ground.
+ * Over it lies a ribbon for each track that a far camera reads as rails. Both are one mesh. It belongs to what a far camera sees.
+ */
+export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
+  const records = recordsOf(data), rails = railPieces(records), tally = { records: records.filter(row => row.role === 'rail_line').length, rails, bed: undefined };
+  if (!rails.pieces.length) return tally;
+  const level = bedLevel(data, rails, ground), pitch = 2, side = Math.ceil((half * 2) / pitch) + 1, away = new Map();
+  yield;
+  const touched = new Set();
+  for (const { x, z } of rails.pieces) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
+  const position = [], track = [], index = [], points = new Map();
+  const value = (col, row) => { const key = col * side + row; if (!away.has(key)) away.set(key, railAt(rails, col * pitch - half, row * pitch - half).away); return away.get(key); };
+  const corner = (key, x, z, y = level(x, z)) => {
+    if (!points.has(key)) { points.set(key, position.length / 3); position.push(x, y, z); track.push(-1, 0); }
+    return points.get(key);
+  };
+  let done = 0;
+  for (const key of touched) {
+    if (++done % 900 === 0) yield;
+    const col = Math.floor(key / side), row = key - col * side;
+    if (col < 0 || row < 0 || col >= side - 1 || row >= side - 1) continue;
+    const around = [[col, row], [col + 1, row], [col + 1, row + 1], [col, row + 1]], ring = [], edge = [];
+    around.forEach(([c, r], at) => {
+      const [c2, r2] = around[(at + 1) % 4], here = value(c, r) - shoulder, next = value(c2, r2) - shoulder;
+      if (here < 0) ring.push(corner(`${c},${r}`, c * pitch - half, r * pitch - half));
+      if (here < 0 !== next < 0) {
+        const t = here / (here - next), x = (c + (c2 - c) * t) * pitch - half, z = (r + (r2 - r) * t) * pitch - half, name = [`${c},${r}`, `${c2},${r2}`].sort().join('|');
+        ring.push(corner(name, x, z));
+        edge.push([name, x, z, here < 0]);
+      }
+    });
+    for (let at = 2; at < ring.length; at++) index.push(ring[0], ring[at], ring[at - 1]);
+    // The shoulder of the ballast slopes down to the ground, a metre out.
+    for (let at = 0; at + 1 < edge.length; at += 2) {
+      const foot = ([name, x, z]) => {
+        const dx = value(Math.min(side - 1, Math.round((x + half) / pitch) + 1), Math.round((z + half) / pitch)) - value(Math.max(0, Math.round((x + half) / pitch) - 1), Math.round((z + half) / pitch));
+        const dz = value(Math.round((x + half) / pitch), Math.min(side - 1, Math.round((z + half) / pitch) + 1)) - value(Math.round((x + half) / pitch), Math.max(0, Math.round((z + half) / pitch) - 1)), size = Math.hypot(dx, dz) || 1;
+        return corner(name + 'foot', x + dx / size, z + dz / size, ground(x + dx / size, z + dz / size) - .15);
+      };
+      const [p, q] = [edge[at], edge[at + 1]], [a, b] = [corner(p[0]), corner(q[0])], [c, d] = [foot(q), foot(p)];
+      index.push(a, b, c, a, c, d);
+    }
+  }
+  yield;
+  // Ribbons along the sleepers: each joins the next one of its own rail.
+  const ties = sleepers(rails);
+  tally.sleepers = ties;
+  yield;
+  let start;
+  ties.forEach((tie, at) => {
+    const next = ties[at + 1], joined = next && next.id === tie.id && Math.hypot(next.x - tie.x, next.z - tie.z) < 1.3;
+    if (!start) start = { tie, length: 0 };
+    if (joined && Math.hypot(next.x - start.tie.x, next.z - start.tie.z) < 6) return;
+    const first = start.tie, last = joined ? next : tie, length = Math.hypot(last.x - first.x, last.z - first.z);
+    if (length > .3) {
+      const base = position.length / 3;
+      for (const [end, far] of [[first, 0], [last, Math.round(length / .6) * .6]]) for (const out of [-1.4, 1.4]) {
+        const x = end.x - end.dir[1] * out, z = end.z + end.dir[0] * out;
+        position.push(x, level(x, z) + .02, z);
+        track.push(2 + out * 1.5 / end.gauge, far);
+      }
+      index.push(base, base + 1, base + 3, base, base + 3, base + 2);
+    }
+    start = joined ? { tie: next } : undefined;
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('track', new THREE.Float32BufferAttribute(track, 2));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  const normal = geometry.attributes.normal;
+  for (let at = 0; at < normal.count; at++) if (normal.getY(at) < 0) normal.setXYZ(at, -normal.getX(at), -normal.getY(at), -normal.getZ(at));
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geometry, bedMaterial(detail));
+  mesh.name = trackNames.bed;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  tally.bed = level;
+  yield;
+  yield* railWorks(group, data, tally, { ground, level, detail });
+  return tally;
+}
+
+const up = new THREE.Vector3(0, 1, 0), rod = new THREE.CylinderGeometry(1, 1, 1, 4, 1, true).translate(0, .5, 0);
+/** A thin square bar without end faces: eight triangles. A lattice beam has some sixty of them. */
+function strut(parts, from, to, radius, hex, finish) {
+  const a = new THREE.Vector3(...from), along = new THREE.Vector3(...to).sub(a), length = along.length(), turn = new THREE.Quaternion().setFromUnitVectors(up, along.divideScalar(length));
+  parts.add(rod, new THREE.Matrix4().compose(a, turn, new THREE.Vector3(radius, length, radius)), hex, finish);
+}
+
+/** Platforms, their roofs, and the posts and beams that hold the wires: one mesh. */
+function* railWorks(group, data, tally, { ground, level, detail }) {
+  const { rails, sleepers: ties } = tally, parts = new Parts(), areas = (recordsOf(data)).filter(row => row.role === 'station_area' && row.ring?.length > 3);
+  const works = recordedWorks(data), built = areaIndex(data.structures.buildings.filter(item => !works.has(item.id))), concrete = { rough: .9 }, steel = { rough: .5, metal: .4 };
+  const flat = (item, y, hex, finish, down) => {
+    const points = item.ring.slice(0, -1).map(([x, z]) => new THREE.Vector2(x, z)), holes = (item.holes ?? []).map(hole => hole.slice(0, -1).map(([x, z]) => new THREE.Vector2(x, z))), all = [...points, ...holes.flat()], out = [];
+    for (const face of THREE.ShapeUtils.triangulateShape(points, holes)) {
+      const [a, b, c] = face.map(at => all[at]), up = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0;
+      for (const p of up !== Boolean(down) ? [a, b, c] : [a, c, b]) out.push(p.x, y, p.y);
+    }
+    parts.flat(out, hex, finish);
+  };
+  const rim = (item, low, high, hex, finish) => {
+    const area = item.ring.slice(1).reduce((sum, [x, z], at) => sum + item.ring[at][0] * z - x * item.ring[at][1], 0);
+    for (let at = 1; at < item.ring.length; at++) {
+      const [a, b] = area > 0 ? [item.ring[at - 1], item.ring[at]] : [item.ring[at], item.ring[at - 1]];
+      parts.flat([a[0], low, a[1], b[0], high, b[1], b[0], low, b[1], a[0], low, a[1], a[0], high, a[1], b[0], high, b[1]], hex, finish);
+    }
+  };
+  const isRoof = row => /A0201222/.test(row.id), floors = new Map(), under = row => ({ ring: row.ring, holes: row.holes ?? [] });
+  // Where the map records a roof alone and no rail runs beneath it, what it covers is the platform of the same outline.
+  const recorded = areas.filter(row => !isRoof(row)), clearOfRails = row => {
+    const box = boxAround(row.ring);
+    for (let u = -.45; u <= .45; u += .05) for (let v = -.4; v <= .4; v += .2) {
+      const [x, z] = [0, 1].map(axis => box.middle[axis] + box.axes[0][axis] * box.size[0] * u + box.axes[1][axis] * box.size[1] * v);
+      if (containsPoint(under(row), [x, z]) && railAt(rails, x, z).away < .8) return false;
+    }
+    return railAt(rails, ...row.point).dir || box.axes.some((axis, at) => [-1, 1].some(way => railAt(rails, box.middle[0] + axis[0] * (box.size[at] / 2 + 1.5) * way, box.middle[1] + axis[1] * (box.size[at] / 2 + 1.5) * way).dir));
+  };
+  const platforms = [...recorded, ...areas.filter(row => isRoof(row) && !recorded.some(other => containsPoint(under(other), row.point) || row.ring.some(point => containsPoint(under(other), point))) && clearOfRails(row))];
+  for (const row of platforms) {
+    const near = row.ring.map(([x, z]) => level(x, z)), top = near.reduce((sum, y) => sum + y, 0) / near.length + railHigh + platformHigh;
+    floors.set(row, top);
+    flat(row, top, '#b9b5aa', concrete);
+    rim(row, Math.min(...near) - .9, top, '#98948a', concrete);
+    // On the sides along the track: the white edge and, 90 cm in, the yellow blocks for feet that cannot see.
+    const item = { ring: row.ring, holes: row.holes ?? [] };
+    for (let at = 1; at < row.ring.length; at++) {
+      const [a, b] = [row.ring[at - 1], row.ring[at]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), dir = [(b[0] - a[0]) / length, (b[1] - a[1]) / length], { away, dir: way } = railAt(rails, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      if (length < 4 || away > 3 || !way || Math.abs(way[0] * dir[0] + way[1] * dir[1]) < .9) continue;
+      const sign = containsPoint(item, [(a[0] + b[0]) / 2 - dir[1] * .5, (a[1] + b[1]) / 2 + dir[0] * .5]) ? 1 : -1;
+      for (const [from, to, hex] of [[0, .22, '#e6e4da'], [.9, 1.2, '#d9a520']]) {
+        const at4 = [[a, from], [b, from], [b, to], [a, from], [b, to], [a, to]].flatMap(([p, far]) => [p[0] - dir[1] * far * sign, top + .012, p[1] + dir[0] * far * sign]);
+        parts.flat(sign > 0 ? at4 : [at4.slice(0, 3), at4.slice(6, 9), at4.slice(3, 6), at4.slice(9, 12), at4.slice(15, 18), at4.slice(12, 15)].flat(), hex, { rough: .8 });
+      }
+    }
+    yield;
+  }
+  for (const row of areas.filter(isRoof)) {
+    const box = boxAround(row.ring), [long, size] = box.size[0] >= box.size[1] ? [box.axes[0], box.size] : [box.axes[1], box.size.toReversed()], item = { ring: row.ring, holes: row.holes ?? [] };
+    const below = platforms.find(platform => platform === row || containsPoint(under(platform), row.point)) ?? platforms.find(platform => row.ring.some(point => containsPoint(under(platform), point)));
+    const floor = below ? floors.get(below) : level(...row.point) + railHigh + platformHigh, eave = floor + 3.9;
+    flat(row, eave + .28, '#7f8f97', { rough: .55, metal: .25 });
+    flat(row, eave, '#cfd3d2', { rough: .7 }, true);
+    rim(row, eave, eave + .28, '#5f6f78', steel);
+    const bays = Math.max(1, Math.round(size[0] / 8)), across = [-long[1], long[0]], sides = size[1] > 7 ? [-size[1] * .22, size[1] * .22] : [0];
+    for (let bay = 0; bay <= bays; bay++) for (const off of sides) {
+      const far = (bay / bays - .5) * (size[0] - 2), x = box.middle[0] + long[0] * far + across[0] * off, z = box.middle[1] + long[1] * far + across[1] * off;
+      // A post keeps clear of the track and stands only under the roof.
+      if (!containsPoint(item, [x, z]) || railAt(rails, x, z).away < 1.4) continue;
+      const foot = platforms.some(platform => containsPoint({ ring: platform.ring, holes: platform.holes ?? [] }, [x, z])) ? floor : level(x, z) - .3;
+      parts.bar([x, foot, z], [x, eave, z], .13, '#8c979b', { sides: 8, ...steel });
+      for (const way of [-1, 1]) strut(parts, [x, eave - .9, z], [x + across[0] * way * 1.2, eave, z + across[1] * way * 1.2], .05, '#8c979b', steel);
+    }
+    yield;
+  }
+  // Posts 45 m apart beside the electric tracks, with a lattice beam over as many of them as lie side by side.
+  const stands = [], wires = [], tracks = new Map();
+  for (const tie of ties) if (tie.electric) { if (!tracks.has(tie.id)) tracks.set(tie.id, []); tracks.get(tie.id).push(tie); }
+  for (const line of tracks.values()) {
+    for (let at = 8; at < line.length; at += 5) {
+      const tie = line[at], across = [-tie.dir[1], tie.dir[0]];
+      if (stands.some(stand => Math.hypot(stand.x - tie.x, stand.z - tie.z) < Math.max(42, stand.reach + 22) && Math.abs((tie.x - stand.x) * stand.dir[0] + (tie.z - stand.z) * stand.dir[1]) < 42)) continue;
+      const reach = [-1, 1].map(way => { let last = 0; for (let far = 1; far < last + 6.5 && far < 34; far += .5) if (railAt(rails, tie.x + across[0] * far * way, tie.z + across[1] * far * way).away < .3) last = far; return last; });
+      const feet = [[-1, reach[0] + 2.5], [1, reach[1] + 2.5]].map(([way, far]) => [tie.x + across[0] * far * way, tie.z + across[1] * far * way]);
+      if (feet.some(foot => built(...foot) || platforms.some(platform => containsPoint({ ring: platform.ring, holes: [] }, foot))) || built(tie.x, tie.z)) continue;
+      const base = level(tie.x, tie.z), beam = base + 7.1;
+      stands.push({ x: tie.x, z: tie.z, dir: tie.dir, reach: Math.max(...reach) });
+      for (const foot of feet) parts.bar([foot[0], Math.min(ground(...foot), base) - .3, foot[1]], [foot[0], beam + .7, foot[1]], .15, '#8b9498', { sides: 8, ...steel });
+      const wide = Math.hypot(feet[1][0] - feet[0][0], feet[1][1] - feet[0][1]), bays = Math.max(3, Math.round(wide / 1.4)), on = (t, y) => [feet[0][0] + (feet[1][0] - feet[0][0]) * t, beam + y, feet[0][1] + (feet[1][1] - feet[0][1]) * t];
+      for (const y of [0, .55]) strut(parts, on(0, y), on(1, y), .05, '#8b9498', steel);
+      for (let bay = 0; bay < bays; bay++) strut(parts, on(bay / bays, bay % 2 ? .55 : 0), on((bay + 1) / bays, bay % 2 ? 0 : .55), .03, '#8b9498', steel);
+    }
+    yield;
+  }
+  // The contact wire over the middle of each electric track and the cable that carries it.
+  for (const line of tracks.values()) {
+    let from = 0;
+    for (let at = 1; at <= line.length; at++) {
+      const broken = at === line.length || Math.hypot(line[at].x - line[at - 1].x, line[at].z - line[at - 1].z) > 3;
+      if (!broken && at - from < 12) continue;
+      const [a, b] = [line[from], line[broken ? at - 1 : at]], [low, next] = [level(a.x, a.z), level(b.x, b.z)];
+      if (a !== b) for (const y of [5.4, 6.5]) wires.push(a.x, low + y, a.z, b.x, next + y, b.z);
+      from = at;
+    }
+  }
+  if (parts.index.length) {
+    const mesh = new THREE.Mesh(parts.build(), partsMaterial(trackNames.works, detail, [0, -1000, 0]));
+    mesh.name = trackNames.works;
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  Object.assign(tally, { platforms: platforms.length, roofs: areas.length - recorded.length, stands: stands.length, wires });
+}
+
+/** One bar for every copy: a metre long along x, a metre high, a metre wide. Its two ends and its underside are left out: the next rail, the ballast and the 11 cm of a sleeper's height hide them. Six triangles. */
+function boxModel() {
+  const batch = new GeometryBatch({ textured: false });
+  let faces = 0;
+  relief({ triangle: (...corners) => { if (![2, 3, 6, 7].includes(faces++)) batch.triangle(...corners); } }, wallFrame([0, 0], [1, 0]), -.5, .5, 0, 1, -.5, .5);
+  return batch.mesh().geometry;
+}
+
+/** The rails and the sleepers around a close camera, and the wires: one mesh each. `tally` is what `railBedSteps` returned. */
+export function* railSteps(group, tally) {
+  const { rails, sleepers: ties, bed: level, wires } = tally;
+  if (!rails?.pieces.length || !level) return;
+  const place = new THREE.Matrix4(), put = (mesh, at, [dx, dz], [x, y, z], long, high, wide, rise = 0) => mesh.setMatrixAt(at, place.set(dx * long, 0, -dz * wide, x, rise * long, high, 0, y, dz * long, 0, dx * wide, z, 0, 0, 0, 1));
+  // Pieces that run on in one line and one slope, within 2 cm, are one bar of up to 15 m.
+  const bars = [];
+  for (const [at, { id, a, b, dir }] of rails.pieces.entries()) {
+    if (at % 1500 === 1499) yield;
+    const next = level(...b), last = bars.at(-1);
+    if (last?.id === id && last.b[0] === a[0] && last.b[1] === a[1] && Math.hypot(b[0] - last.a[0], b[1] - last.a[1]) < 15.2) {
+      const long = Math.hypot(b[0] - last.a[0], b[1] - last.a[1]), off = p => Math.abs((p.b[0] - last.a[0]) * (b[1] - last.a[1]) - (p.b[1] - last.a[1]) * (b[0] - last.a[0])) / long;
+      const joints = [...last.joints, { b: last.b, level: last.next }];
+      if (joints.every(p => off(p) < .02 && Math.abs(last.low + (next - last.low) * Math.hypot(p.b[0] - last.a[0], p.b[1] - last.a[1]) / long - p.level) < .02)) { Object.assign(last, { b, next, joints }); continue; }
+    }
+    bars.push({ id, a, b, dir, low: level(...a), next, joints: [] });
+  }
+  const rail = new THREE.InstancedMesh(boxModel(), new THREE.MeshStandardMaterial({ name: 'Rail steel', color: '#75604f', roughness: .42, metalness: .55 }), bars.length);
+  for (const [at, { a, b, low, next }] of bars.entries()) {
+    if (at % 1500 === 1499) yield;
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    put(rail, at, [(b[0] - a[0]) / length, (b[1] - a[1]) / length], [(a[0] + b[0]) / 2, (low + next) / 2 + sleeperHigh - .01, (a[1] + b[1]) / 2], length + .02, railHigh - sleeperHigh, .07, (next - low) / length);
+  }
+  rail.name = trackNames.rails;
+  rail.castShadow = rail.receiveShadow = true;
+  group.add(rail);
+  yield;
+  if (ties.length) {
+    const sleeper = new THREE.InstancedMesh(boxModel(), new THREE.MeshStandardMaterial({ name: 'Concrete sleepers', color: '#a09a8e', roughness: .92 }), ties.length);
+    for (const [at, { x, z, dir }] of ties.entries()) {
+      if (at % 1500 === 1499) yield;
+      put(sleeper, at, [-dir[1], dir[0]], [x, level(x, z) - .04, z], 2.4, sleeperHigh + .05, .25);
+    }
+    sleeper.name = trackNames.sleepers;
+    sleeper.receiveShadow = true;
+    // Past this the ribbon under them shows the same stripes.
+    sleeper.userData.range = [0, 110];
+    group.add(sleeper);
+  }
+  if (wires?.length) {
+    const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
+    const material = new THREE.LineBasicMaterial({ name: 'Rail wires', color: '#1b1d1e', transparent: true, depthWrite: false });
+    material.onBeforeCompile = shader => {
+      shader.vertexShader = 'varying float wireAway;\n' + shader.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nwireAway = isOrthographic ? 1e3 : -mvPosition.z;');
+      shader.fragmentShader = 'varying float wireAway;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= .8 * (1. - smoothstep(60., 220., wireAway));\nif (gl_FragColor.a < .02) discard;');
+    };
+    material.customProgramCacheKey = () => 'rail-wires';
+    const mesh = new THREE.LineSegments(geometry, material);
+    mesh.name = trackNames.wires;
+    group.add(mesh);
+  }
+}
