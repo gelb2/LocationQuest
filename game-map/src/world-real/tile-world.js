@@ -27,6 +27,7 @@ import { shellGeometry } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { prepareNamsanBuildings } from './buildings.js';
 import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges, partsHash } from '../mapped/building-settings.js';
+import { openModels, signOf } from './factory/baked.js';
 import { facadeLibrary, partsModel } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
 import { tileGrounds } from './tile-grounds.js';
@@ -118,7 +119,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const [frameEast, frameNorth] = index.regions[region];
   const opensOnTower = seoulCity && Math.hypot(towerSite[0] - frameEast, towerSite[1] - frameNorth) < 500;
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
-  const settings = seoulCity ? await loadBuildingSettings(city.id, { base, signal }).catch(() => emptySettings()) : emptySettings();
+  const settings = seoulCity ? await loadBuildingSettings({ base, signal }).catch(() => emptySettings()) : emptySettings();
   let profile = regionLight(time, { above: true }), lampsOn = false, cameraTarget = new THREE.Vector3(...(start ?? [0, 0, 0])), sight = [];
   const scene = new THREE.Scene();
   const resources = sceneResources(scene);
@@ -413,15 +414,21 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const partIds = new Set(), wanted = data.structures.buildings.filter(item => partsHash(item.settings));
     if (wanted.length) {
       // The files come together; the models are built one after another, giving the page a turn every few milliseconds.
-      const files = wanted.map(item => settings.model(partsHash(item.settings)).then(json => ({ json }), error => ({ error })));
+      // The build has made most of them already (tools/bake-landmarks.mjs): those are read as they are. One whose values differ here (an editor's draft, the summit survey) is made on the spot.
+      const contextOf = item => ({ outlines: [item.ring], holes: item.holes, year: item.year, use: item.use, heightM: item.heightM, floors: item.floors });
       yield (async () => {
+        const bytes = await settings.meshes(tile.id), ready = bytes && openModels(bytes);
+        const files = wanted.map(item => {
+          const hash = partsHash(item.settings), open = ready?.(item.id, signOf(hash, contextOf(item)));
+          return open ? { open } : settings.model(hash).then(json => ({ json }), error => ({ error }));
+        });
         let since = performance.now();
         for (const [index, item] of wanted.entries()) {
-          const key = item.sourceId ?? item.id, { json, error } = await files[index];
+          const key = item.sourceId ?? item.id, { open, json, error } = await files[index];
           if (tile.state === 'gone') return;
           try {
             if (error) throw error;
-            const made = partsModel(json, { outlines: [item.ring], holes: item.holes, year: item.year, use: item.use, heightM: item.heightM, floors: item.floors });
+            const made = open ? open() : partsModel(json, contextOf(item));
             tile.partModels.push({ item, made });
             replaced.add(item.id);
             partIds.add(item.id);

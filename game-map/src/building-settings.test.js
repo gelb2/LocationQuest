@@ -46,29 +46,36 @@ function files(map) {
   };
 }
 
-test('발행 주소가 없으면 지도 자료와 함께 실린 설정을 읽고, 둘 다 없으면 빈 설정이다', async () => {
+test('지도 자료와 함께 실린 설정을 읽고, 없으면 빈 설정이다', async () => {
   const body = JSON.stringify({ v: 1, tile: '-13_0', buildings: { 'gis_buildings/1': { v: 1, facts: { floors: 2 } } } });
   const fetcher = files({
     '/game-map/cities/seoul/buildings/current.json': Buffer.from(JSON.stringify({ v: 1, city: 'seoul', revision: 0, tiles: { '-13_0': 'abc' } })),
     '/game-map/cities/seoul/buildings/tiles/-13_0-abc.json.gz': gzipSync(body),
   });
-  const loaded = await loadBuildingSettings('seoul', { base: '/game-map/cities/seoul/', fetcher });
+  const loaded = await loadBuildingSettings({ base: '/game-map/cities/seoul/', fetcher });
   assert.equal(loaded.revision, 0);
   assert.deepEqual(await loaded.tileSettings('-13_0'), { 'gis_buildings/1': { v: 1, facts: { floors: 2 } } });
   assert.deepEqual(await loaded.tileSettings('-1_1'), {});
-  const none = await loadBuildingSettings('seoul', { base: '/game-map/cities/seoul/', fetcher: files({}) });
+  const none = await loadBuildingSettings({ base: '/game-map/cities/seoul/', fetcher: files({}) });
   assert.deepEqual(await none.tileSettings('-13_0'), {});
   assert.deepEqual(await emptySettings().tileSettings('x'), {});
 });
 
-test('발행 주소가 있으면 그것을 읽는다', async () => {
-  const fetcher = files({
-    '/api/map/buildings/seoul/current': Buffer.from(JSON.stringify({ v: 1, city: 'seoul', revision: 7, tiles: { '-13_0': 'h1' } })),
-    '/api/map/buildings/seoul/tiles/-13_0-h1': Buffer.from(JSON.stringify({ v: 1, tile: '-13_0', buildings: { k: { v: 1 } } })),
+test('설정은 지도 자료 옆의 파일을 바로 읽는다: 없는 주소를 부르지 않는다', async () => {
+  const asked = [], found = files({
+    '/x/buildings/current.json': Buffer.from(JSON.stringify({ v: 1, city: 'seoul', revision: 7, tiles: { '-13_0': 'h1' } })),
+    '/x/buildings/tiles/-13_0-h1.json.gz': gzipSync(JSON.stringify({ v: 1, tile: '-13_0', buildings: { k: { v: 1 } } })),
   });
-  const loaded = await loadBuildingSettings('seoul', { base: '/x/', fetcher });
+  const loaded = await loadBuildingSettings({ base: '/x/', fetcher: url => { asked.push(url); return found(url); } });
   assert.equal(loaded.revision, 7);
   assert.deepEqual(await loaded.tileSettings('-13_0'), { k: { v: 1 } });
+  assert.deepEqual(asked, ['/x/buildings/current.json', '/x/buildings/tiles/-13_0-h1.json.gz']);
+});
+
+test('keep가 붙은 건물은 윤곽도 값도 그대로다', () => {
+  const item = { ...house(), ring: [[0, 0], [20, 0], [20, .05], [20, 40], [0, 40], [0, 0]] }, copy = structuredClone(item);
+  assert.equal(applyBuildingSettings({ structures: { buildings: [item] } }, { [item.sourceId]: { v: 1, keep: 1 } }), 1);
+  assert.deepEqual(item, copy);
 });
 
 test('실제 사용 기록: 모듈을 못 불러오면 모든 건물이 일반 건물이고 fallback이 module이다', () => {
@@ -143,8 +150,8 @@ test('부품 모형 id는 parts:<해시 12자>일 때만 해시를 낸다', asyn
   assert.equal(partsHash({ model: { id: 'parts:xyz' } }), null);
   assert.equal(partsHash({ model: null }), null);
   const body = JSON.stringify({ v: 1, name: '시험', ops: [] });
-  const fetcher = files({ '/api/map/buildings/seoul/current': Buffer.from(JSON.stringify({ v: 1, city: 'seoul', revision: 1, tiles: {} })), '/api/map/buildings/seoul/models/0123456789ab': Buffer.from(body) });
-  const loaded = await loadBuildingSettings('seoul', { base: '/x/', fetcher });
+  const fetcher = files({ '/x/buildings/current.json': Buffer.from(JSON.stringify({ v: 1, city: 'seoul', revision: 1, tiles: {} })), '/x/buildings/models/0123456789ab.json.gz': Buffer.from(body) });
+  const loaded = await loadBuildingSettings({ base: '/x/', fetcher });
   assert.equal((await loaded.model('0123456789ab')).name, '시험');
   await assert.rejects(loaded.model('ffffffffffff'));
 });
@@ -157,8 +164,8 @@ test('부품 모형이 건물 윤곽 위에 지오메트리를 만든다', async
 
 test('모형만 있는 발행 목록은 새 마감 목록을 읽지 않는다', async () => {
   const list = finishes => Buffer.from(JSON.stringify({ v: 1, city: 'seoul', revision: 1, ...(finishes === undefined ? {} : { finishes }), tiles: { '-6_-5': 'abc' } }));
-  assert.equal((await loadBuildingSettings('seoul', { base: '/x/', fetcher: files({ '/api/map/buildings/seoul/current': list(false) }) })).has, false);
-  assert.equal((await loadBuildingSettings('seoul', { base: '/x/', fetcher: files({ '/api/map/buildings/seoul/current': list() }) })).has, true);
+  assert.equal((await loadBuildingSettings({ base: '/x/', fetcher: files({ '/x/buildings/current.json': list(false) }) })).has, false);
+  assert.equal((await loadBuildingSettings({ base: '/x/', fetcher: files({ '/x/buildings/current.json': list() }) })).has, true);
 });
 
 test('평화의전당 설정 파일의 모형이 건물 윤곽 위에 그려진다', async t => {
