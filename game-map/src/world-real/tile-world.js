@@ -404,7 +404,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           tile.partModels.push({ item, made });
           replaced.add(item.id);
           partIds.add(item.id);
-          tile.use.model(key, 'parts:' + hash);
+          tile.use.model(key, 'parts:' + hash, { triangles: made.triangles });
         } catch (error) {
           console.error(error);
           tile.use.fallback(key, 'parts');
@@ -597,6 +597,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const trees = pavilion ? woods.filter(({ x, z }) => !seoul.onSummitPlaza(x - pavilion.point[0], z - pavilion.point[1])) : woods;
         const rows = treeRows(data.vegetation.trees, trees, terrainAt, nearSummit(tile) ? plain : undefined).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
         for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
+        // The roof gardens and plaza trees of a parts model (partsModel's `trees`, in model coordinates: the building's base is added).
+        for (const { item, made } of tile.partModels) for (const tree of made.trees ?? []) rows.push({ ...tree, y: tree.y + item.baseY });
         shadeRows(rows, relief);
         yield;
         // The worker's list of woods is planted now; only the rows stay.

@@ -4,10 +4,11 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { clockFor } from '../../../src/sun-path.js';
+import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
 import { takeSlot } from '../../capture-slot.mjs';
 
 const [out] = process.argv.slice(2);
@@ -29,10 +30,24 @@ const memory = new Map();
 const testKeys = [];
 if (process.env.PARTS === '1') {
   const id = '-7_-3', file = shapeDir + id + '.json.gz';
-  const tile = JSON.parse(gunzipSync(readFileSync(file))), key = Object.keys(tile.buildings).find(k => (tile.buildings[k].facts?.floors ?? 0) >= 4);
+  const tile = JSON.parse(gunzipSync(readFileSync(file)));
+  const layers = Object.fromEntries(tileLayers.map(n => [n, JSON.parse(gunzipSync(readFileSync(`${area}/${id}/${n}-${more.tiles[id].layers[n][0].slice(0, 12)}.json.gz`)))]));
+  const own = new Set(tileScene(more, id, layers).structures.buildings.filter(b => (b.ring?.length ?? 0) >= 5).map(b => b.sourceId));
+  const key = Object.keys(tile.buildings).find(k => own.has(k) && (tile.buildings[k].facts?.floors ?? 0) >= 4);
   const model = { v: 1, name: '시험 모형', facing: 0, ops: [{ op: 'wall', ring: { outline: 0 }, y0: 0, y1: 24, finish: 'stucco', color: '#b9b2a0' }, { op: 'bevel', size: [8, 3, 8], at: [0, 25.5, 0], color: '#6b6f72' }] };
   const modelText = JSON.stringify(model), modelHash = createHash('sha256').update(modelText).digest('hex').slice(0, 12);
   tile.buildings[key] = { ...tile.buildings[key], model: { id: 'parts:' + modelHash } };
+  const body = JSON.stringify(tile), hash = createHash('sha256').update(body).digest('hex').slice(0, 12);
+  memory.set(settingsUrl + `tiles/${id}-${hash}.json.gz`, gzipSync(body));
+  memory.set(settingsUrl + `models/${modelHash}.json.gz`, gzipSync(modelText));
+  current.tiles[id] = hash;
+  testKeys.push(key);
+}
+// PEACE=<모형 JSON 경로>: 평화의전당 전용 모형을 부품 모형으로 올린다(건물키 gis_buildings/11230000232350, 조각 -6_-5).
+if (process.env.PEACE) {
+  const id = '-6_-5', key = 'gis_buildings/11230000232350', tile = JSON.parse(gunzipSync(readFileSync(shapeDir + id + '.json.gz')));
+  const modelText = readFileSync(process.env.PEACE, 'utf8'), modelHash = createHash('sha256').update(modelText).digest('hex').slice(0, 12);
+  tile.buildings[key] = { ...(tile.buildings[key] ?? { v: 1 }), model: { id: 'parts:' + modelHash } };
   const body = JSON.stringify(tile), hash = createHash('sha256').update(body).digest('hex').slice(0, 12);
   memory.set(settingsUrl + `tiles/${id}-${hash}.json.gz`, gzipSync(body));
   memory.set(settingsUrl + `models/${modelHash}.json.gz`, gzipSync(modelText));
@@ -69,7 +84,7 @@ const ALL_SHOTS = [
   ['역 앞 사선', 37.5792, 127.0494, 200, 230, 130, 12],
   ['시장 골목 눈높이', 37.5800, 127.0405, 90, 40, 1.7, 5, 30],
   ['SKY-L65 전체', 37.5799, 127.0466, 215, 560, 110, 80, 10, 'sky'],
-  ['평화의전당 정면', 37.5987, 127.0528, 180, 80, 4, 12, 40],
+  ['평화의전당 정면', 37.598659, 127.05278, 172.5, 100, 6, 18, 40],
   ['주택가 눈높이', 37.5905, 127.0585, 0, 38, 1.7, 5, 10, 'home'],
   ['동대문 경계 위에서', 37.5800, 127.0399, 270, 360, 260, 0],
 ];
@@ -173,9 +188,10 @@ try {
       await page.evaluate(([state]) => window.__restore(state), [{ close: false, target: [at[0], at[1], at[2]], offset: [0, 700, 500], zoom: 1 }]);
       await page.waitForTimeout(1500); await settle(page);
     }
-    const rows = (await page.evaluate(() => window.__buildings())).filter(row => testKeys.includes(row.key));
+    let rows = [];
+    for (let k = 0; k < 40 && !rows.length; k++) { rows = (await page.evaluate(() => window.__buildings())).filter(row => testKeys.includes(row.key)); if (!rows.length) await page.waitForTimeout(2000); }
     console.log(JSON.stringify({ 시험건물: testKeys, 기록: rows.map(row => ({ kind: row.kind, model: row.model, fallback: row.fallback, triangles: row.triangles })), failures }));
-    quit(rows.some(row => row.kind === 'model' && /^parts:/.test(row.model ?? '')) ? 0 : 1);
+    await new Promise(() => quit(rows.some(row => row.kind === 'model' && /^parts:/.test(row.model ?? '')) ? 0 : 1));
   }
   let page;
   for (const [light, name] of [['day', '낮'], ['dusk', '해 질 녘']].filter(([light]) => LIGHTS.includes(light))) {
