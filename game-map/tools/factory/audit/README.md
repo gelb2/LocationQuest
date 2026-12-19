@@ -29,6 +29,7 @@
 | [`thresholds.json`](thresholds.json) | 문턱. 지난 커밋보다 느슨해지면 검사가 실패한다 |
 | [`rubric.json`](rubric.json) | 사진 판정 기준표 |
 | [`rules.json`](rules.json) | 폴백 순서, 단계, 면, 검색 단계, 층높이 범위 |
+| [`origins.json`](origins.json) | 2026-12-19에 남아 있던 멈춘 브랜치와 stash |
 | [`raw.py`](raw.py) | 브이월드, 건축물대장, 수치지도를 직접 읽는 코드 |
 | [`count.py`](count.py) | 자료마다 구역이나 건물에 걸리는 행을 다시 센다 |
 | [`drawn.mjs`](drawn.mjs) · [`drawn.py`](drawn.py) | 지도 장면의 삼각형을 꺼내 잰다 |
@@ -57,6 +58,7 @@
 | `run/<실행 번호>.json` | `{"command","humanSteps":[],"deployBlocked":false,"complete","readFinishedAt","makeStartedAt","configFormat","editorFormat","limits","controls"}`. `limits`는 [`thresholds.json`](thresholds.json)의 이름 전부 |
 | `run/captures.jsonl` | `{"key","view":"front","file","bearing","wall":[x,y,폭,높이],"at"}`. 구역 화면은 `key` 없이 `view`가 `3d`, `2d`, `dusk`, `night` |
 | `agents/judgements.jsonl` | 설계서 형식에 `photoFile`, `oursFile`, `rivalFile`, `kind`, `at`을 더한다. 광주 비교 항목은 기준표 `gwangju`의 `id`를 쓴다 |
+| `game-map/tools/factory/revive/inventory.json`(저장소) | `entries`의 항목마다 `name`, `keys`, `verdict`(`그대로`, `고쳐서`, `새로`), `reason`, `photo`(사진 대조 기록), `commit`(반영한 커밋). `새로`면 `parts`와 `wrongParts`(`part`, `reason`)를 더한다 |
 | `store/<구역>.jsonl` | `{"landmark","model","sources","emptyFaces","updatedAt"}` |
 
 셀 수 없는 파일(사진, 영상, 문서)과 사진 설명은 만들지 않은 담당이 열어 보고 실행 폴더의 `claim-checks.ndjson`에 `{"claim","judge":{"agent","session"},"ok","observed"}`로 적는다. `claim`은 자료 근거의 `id`(`<자료>|<구역이나 건물>`)나 사진의 SHA-256이다.

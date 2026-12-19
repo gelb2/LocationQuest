@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import random
 import shutil
+import subprocess
 import tempfile
 import unittest
 from zipfile import ZipFile
@@ -107,6 +108,18 @@ class World:
             noise(self.repo / f"public/places/seoul-OA-1-{number}.webp", 900 + number)
         (self.repo / "game-map/src").mkdir(parents=True)
         (self.repo / "game-map/tools/factory").mkdir(parents=True)
+        (self.repo / "game-map/src/world-real").mkdir()
+        (self.repo / "game-map/src/world-real/old.js").write_text(f"export const gate = 'gis_buildings/{self.ids[0]}';\n")
+        git = lambda *args: subprocess.run(["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "core.hooksPath=/dev/null", *args], check=True, capture_output=True, text=True).stdout.strip()
+        git("init", "-b", "main")
+        git("commit", "--allow-empty", "-m", "시작")
+        git("branch", "feat/old")
+        commit, tools = git("rev-parse", "HEAD"), self.repo / "game-map/tools/factory"
+        for name in ("revive", "audit"):
+            (tools / name).mkdir()
+        (tools / "audit/origins.json").write_text(json.dumps([{"kind": "branch", "name": "feat/old", "commit": commit}]))
+        judged = {"verdict": "그대로", "reason": "높이와 윤곽이 맞고 사진과 같음", "photo": "evidence/old.webp", "commit": commit}
+        (tools / "revive/inventory.json").write_text(json.dumps({"v": 1, "entries": [{"name": "한옥문", "keys": [f"gis_buildings/{self.ids[0]}"], **judged}, {"name": "branch feat/old", "keys": [], **judged}]}))
         # 설명에 구역 이름이 있어도 코드에는 없다.
         (self.repo / "game-map/tools/factory/run.py").write_text('"""예: run --zone testtown"""\nZONE = "--zone"  # testtown도 된다\n')
 

@@ -151,7 +151,7 @@ class Audit:
         self.captures = self.rows("captures.ndjson", "VIEW_MISSING")
         self.claims = self.rows("claims.ndjson")
         for step in (self.run_record, self.bounds, self.region_data, self.sources, self.no_data, self.values, self.landmark_list, self.meshes,
-                     self.stages, self.places, self.performance, self.reviews, self.controls, self.coverage, self.server, self.reasons, self.limits, self.code):
+                     self.stages, self.places, self.performance, self.reviews, self.controls, self.coverage, self.existing, self.server, self.reasons, self.limits, self.code):
             step()
         return self.report()
 
@@ -722,6 +722,40 @@ class Audit:
         total, left = self.hashes[key]
         if left:
             self.fail("SEOUL_UNCOVERED", "구역 전체", f"어느 구역에도 들지 않는 브이월드 도형 {left}/{total}")
+
+    def existing(self):
+        """이미 만든 모형과 멈춘 작업. 장부만 믿지 않고 지도 코드의 건물키와 저장소의 브랜치·stash를 직접 본다."""
+        path = self.repo / "game-map/tools/factory/revive/inventory.json"
+        rows = read(path).get("entries", []) if path.is_file() else []
+        listed = {key.removeprefix("gis_buildings/"): row for row in rows for key in row.get("keys") or []}
+        done = lambda row: row.get("verdict") in ("그대로", "고쳐서", "새로") and told(row.get("reason")) and told(row.get("photo")) and self.git("cat-file", "-e", f"{row.get('commit')}^{{commit}}") is not None
+        for row in rows:
+            if not done(row):
+                self.fail("INVENTORY_BLANK", row.get("name"), {name: row.get(name) for name in ("verdict", "photo", "commit")})
+        made = {key for path in sorted((self.repo / "game-map/src/world-real").rglob("*.js")) if "factory" not in path.parts and not path.name.endswith(".test.js")
+                for key in re.findall(r"gis_buildings/(\d{14})", path.read_text(encoding="utf-8"))}
+        for key in sorted(made - set(listed)):
+            self.fail("INVENTORY_BLANK", key, "지도 코드에 모형이 있는데 장부에 없다")
+        for key in sorted(made | set(listed)):
+            used = self.mesh.get(key, {}).get("model", {})
+            if used.get("kind") in (None, "auto") and not used.get("fallback") and key in self.mesh or str(used.get("model")).startswith("parts:") or used.get("kind") == "settings":
+                row = listed.get(key) or {}
+                wrong, parts = row.get("wrongParts") or [], row.get("parts") or []
+                if row.get("verdict") != "새로" or not parts or len(wrong) * 2 <= len(parts) or not all(told(one.get("reason")) for one in wrong):
+                    self.fail("EXISTING_SKIPPED", row.get("name") or key, f"그린 것 {used.get('kind')} {used.get('model')}, 장부 판정 {row.get('verdict')}, 틀린 부위 {len(wrong)}/{len(parts)}")
+        path = self.repo / "game-map/tools/factory/audit/origins.json"
+        stashes = self.git("stash", "list", "--format=%H") or ""
+        for origin in read(path) if path.is_file() else []:
+            kept = origin["commit"] in stashes if origin["kind"] == "stash" else self.git("rev-parse", "--verify", "-q", "refs/heads/" + origin["name"]) is not None
+            row = next((one for one in rows if one.get("name") == f"{origin['kind']} {origin['name']}"), None)
+            if not row:
+                self.fail("INVENTORY_BLANK", origin["name"], "멈춘 작업이 장부에 없다")
+            if not kept and not (row and done(row)):
+                self.fail("ORIGIN_DELETED", origin["name"], f"판정이나 반영이 끝나지 않았는데 {origin['kind']}가 없다")
+
+    def git(self, *args):
+        shown = subprocess.run(["git", "-C", str(self.repo), *args], capture_output=True, text=True, check=False)
+        return shown.stdout if shown.returncode == 0 else None
 
     # ---- 서버 기록
     def server(self):

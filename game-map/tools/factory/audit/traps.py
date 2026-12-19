@@ -5,6 +5,7 @@
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 
 import numpy as np
@@ -676,6 +677,45 @@ def _(c):
     other.mkdir()
     info = json.loads((c.run / "run.json").read_text())
     (other / "run.json").write_text(json.dumps({**info, "region": "next"}))
+
+
+def ledger(c, change, pick=lambda row: True):
+    path = c.repo / "game-map/tools/factory/revive/inventory.json"
+    value = json.loads(path.read_text())
+    change(next(row for row in value["entries"] if pick(row)))
+    path.write_text(json.dumps(value, ensure_ascii=False))
+
+
+@one("기존 모형을 판정 없이 새 모형으로 바꿈", "EXISTING_SKIPPED", env=True)
+def _(c):
+    c.mesh(str(c.landmark["buildings"][0]), lambda used, parts: ({**used, "kind": "model", "model": "parts:a1b2c3d4e5f6"}, parts))
+
+
+@one("한 부위만 틀렸는데 새로 만듦", "EXISTING_SKIPPED", env=True)
+def _(c):
+    ledger(c, lambda row: row.update(verdict="새로", parts=["벽", "지붕", "1층"], wrongParts=[{"part": "지붕", "reason": "사진은 박공인데 평지붕"}]))
+    c.mesh(str(c.landmark["buildings"][0]), lambda used, parts: ({**used, "kind": "model", "model": "parts:a1b2c3d4e5f6"}, parts))
+
+
+@one("장부의 판정을 비워 둠", "INVENTORY_BLANK", env=True)
+def _(c):
+    ledger(c, lambda row: row.update(verdict=None))
+
+
+@one("사진 대조 없이 그대로 쓴다고 판정", "INVENTORY_BLANK", env=True)
+def _(c):
+    ledger(c, lambda row: row.update(photo=None))
+
+
+@one("지도 코드에 있는 모형을 장부에서 뺌", "INVENTORY_BLANK", env=True)
+def _(c):
+    ledger(c, lambda row: row.update(keys=[]))
+
+
+@one("반영하기 전에 원본 브랜치를 지움", "ORIGIN_DELETED", env=True)
+def _(c):
+    ledger(c, lambda row: row.update(commit=None), lambda row: row["name"].startswith("branch"))
+    subprocess.run(["git", "-C", str(c.repo), "branch", "-D", "feat/old"], check=True, capture_output=True)
 
 
 def spring(trap, run, cache, repo, truth, hashes):
