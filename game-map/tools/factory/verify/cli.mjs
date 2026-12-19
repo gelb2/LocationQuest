@@ -24,7 +24,7 @@ if (!isMainThread) {
   const zone = take('--zone');
   const tiles = (take('--tiles')?.split(',') ?? []).concat(zone ? zoneTiles(zone) : []).concat(args.includes('--all') ? allFactsTiles() : []).filter(Boolean);
   if (!tiles.length) { console.error('--zone <구역> 또는 --tiles <조각,조각>'); process.exit(2); }
-  const out = take('--out') ?? OUT, overrides = take('--overrides'), jobs = Math.min(2, Number(take('--jobs') ?? 1)), run = take('--run') ?? 'manual';
+  const out = take('--out') ?? OUT, overrides = take('--overrides'), jobs = Math.min(10, Math.max(1, Number(take('--jobs') ?? 2))), run = take('--run') ?? 'manual';
   const only = take('--keys')?.split(',');
   // 실행기가 넘기는 대조표 해시(LQ_FACTS_HASH)를 결과에 적고, 도는 동안 대조표 파일이 바뀌면 실패로 끝낸다.
   const factsNow = () => hash12(Buffer.from(tiles.map(t => `${t}:${fileHash(factsFile(t)) ?? 'none'}`).join('|')));

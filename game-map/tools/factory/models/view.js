@@ -33,7 +33,8 @@ const box = new THREE.Box3();
 for (const [geometry, material] of (given ? several : [made]).flatMap(one => [[one.wall, lib.material], [one.parts, props]])) if (geometry) { const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); geometry.computeBoundingBox(); box.union(geometry.boundingBox); }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8f8d86', roughness: .95 }));
 ground.receiveShadow = true; scene.add(ground);
-const sun = new THREE.DirectionalLight('#fff1dc', 3.4), reach = box.getSize(new THREE.Vector3()).length() / 2 + 5, mid = box.getCenter(new THREE.Vector3());
+let reach = box.getSize(new THREE.Vector3()).length() / 2 + 5;
+const sun = new THREE.DirectionalLight('#fff1dc', 3.4), mid = box.getCenter(new THREE.Vector3());
 sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: reach * 4 });
 sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; scene.add(sun, sun.target, new THREE.HemisphereLight(sky[0], '#8b8578', .65));
 
@@ -46,5 +47,14 @@ window.shoot = ({ eye, look, fov, w, h, sun: at = [.5, .9, .7], roll = 0, flat =
   renderer.setClearColor('#fff'); dome.visible = !flat;
   renderer.render(scene, camera); renderer.render(scene, camera);
   return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, model: made.triangles };
+};
+/** 다른 부품 모형으로 바꿔 세운다(여러 명소를 한 번의 열기로 찍을 때). */
+let held = [];
+window.load = one => {
+  for (const mesh of held) { scene.remove(mesh); mesh.geometry.dispose(); }
+  scene.traverse(mesh => { if (mesh.isMesh && mesh !== dome && mesh !== ground) mesh.visible = false; });
+  const next = partsModel(one.model, { ...one, lib, fine }); box.makeEmpty(); held = [];
+  for (const [geometry, material] of [[next.wall, lib.material], [next.parts, props]]) if (geometry) { const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); held.push(mesh); geometry.computeBoundingBox(); box.union(geometry.boundingBox); }
+  box.getCenter(mid); const r = reach = box.getSize(new THREE.Vector3()).length() / 2 + 5; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, far: r * 4 }); sun.shadow.camera.updateProjectionMatrix(); made.triangles = next.triangles; return next.triangles;
 };
 window.__ready = { model: made.triangles, size: box.getSize(new THREE.Vector3()).toArray() };

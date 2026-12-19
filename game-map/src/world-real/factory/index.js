@@ -56,7 +56,7 @@ export function partsModel(json, context) {
       }
       case 'module':
         if (!Object.hasOwn(models, op.id)) throw new Error('모르는 전용 모형: ' + op.id);
-        models[op.id](lib, { at: op.at.map((v, i) => v + shift[i]), turn: op.turn ?? 0, args: op.args, fine: context.fine !== false, wall, parts, trees });
+        models[op.id](lib, { at: op.at.map((v, i) => v + shift[i]), turn: op.turn ?? 0, args: op.args, building: { ring: context.outlines[0], holes: context.holes ?? [], height: context.heightM, floors: context.floors, year: context.year }, fine: context.fine !== false, wall, parts, trees });
         break;
       case 'roof': case 'entrance': case 'rooftop': case 'plate': break; // 건물 조립(parts-mesh.js)이 그린다.
       default: throw new Error('모르는 op: ' + op.op);

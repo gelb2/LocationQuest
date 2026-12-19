@@ -12,6 +12,7 @@ from shapely.validation import make_valid
 
 from . import entry as entry_module
 from . import demolished as demolish
+from . import parcels
 from . import more as more_module
 from . import replaced
 from . import grid, ngii, osm, points, rules, shards, storey
@@ -782,6 +783,19 @@ def detect_demolished(blds, shapes, res, tile):
                             "areaM2": round(shapes[i].area), "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
                 found[i] = {"signals": signals, "decision": "confirmed"}
             if not large_hold:
+                continue
+        if not large_hold and parcels.gone(p["pnu"]) and res.eyes.get(key) != "있음":
+            # the parcel itself is gone from the cadastral map and the 2024 map shows no building of this outline: an old outline on new ground.
+            # A register row may outlive its parcel, so it does not keep the building; a roof seen in the aerial picture does.
+            cover = [(shapes[i].intersection(n_geoms[int(j)]).area / shapes[i].area, n_geoms[int(j)].area) for j in (tree.query(shapes[i], predicate="intersects") if tree is not None else [])
+                     if n_geoms[int(j)] is not None and n_geoms[int(j)].is_valid]
+            shown = any(shapes[i].area * share / (shapes[i].area + area - shapes[i].area * share) >= .5 for share, area in cover)
+            if not shown:
+                keep = protected_reasons(shapes[i], p, areas, pois, places)
+                log.append({"key": key, "pnu": p["pnu"], "decision": "protected" if keep else "confirmed", "signals": ["parcel_gone", "ngii_absent"], **({"protectedBy": keep} if keep else {}),
+                            "name": p.get("name") or None, "areaM2": round(shapes[i].area), "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
+                if not keep:
+                    found[i] = {"signals": ["parcel_gone", "ngii_absent"], "decision": "confirmed"}
                 continue
         if any(r["role"] != "부속건축물" for r in reg_rows):
             verdict = None if large_hold else res.eyes.get(f"gis_buildings/{b['key']}")

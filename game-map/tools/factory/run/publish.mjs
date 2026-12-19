@@ -6,6 +6,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, r
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
+import { landmarkModels } from './landmark-models.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(/[ =]/u); return [key, rest.join(' ')]; }));
 if (!/^[a-z0-9-]+$/u.test(args.zone ?? '')) throw new Error('--zone <구역>이 필요합니다.');
@@ -14,6 +15,10 @@ const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join
 const site = args.site || join(game, 'public/cities/seoul'), from = join(F, 'run/tiles', args.zone, 'public/tiles');
 const read = file => JSON.parse(file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file)), sha = text => createHash('sha256').update(text).digest('hex').slice(0, 12);
 const write = (file, body) => { writeFileSync(file + '.tmp', body); renameSync(file + '.tmp', file); };
+
+// 0. 관문: 전용 모형이 없는 명소가 하나라도 있으면 아무것도 싣지 않는다. 일반 건물 규칙으로 채우고 넘어가지 않는다.
+const gate = landmarkModels(args.zone);
+if (gate.missing.length) { console.error(`전용 모형이 없는 명소 ${gate.missing.length}곳, 발행하지 않는다: ` + gate.missing.map(each => `${each.name}(${each.why})`).join(', ')); process.exit(1); }
 
 // 1. 조각: 해시 이름의 층 파일을 복사하고 목록에 더한다. 구역 밖 조각은 그대로 둔다.
 const added = read(join(from, 'index.json')), listFile = join(site, 'tiles/index.json'), list = read(listFile), ids = Object.keys(added.tiles);
@@ -25,18 +30,21 @@ write(listFile, JSON.stringify({ ...list, tiles: { ...list.tiles, ...added.tiles
 // 2. 설정: 조각마다 자동 설정 하나. 명소는 전용 모형을 단다. 모형의 건물키가 어느 조각에도 없으면 적어 둔다.
 const out = join(site, 'buildings'); mkdirSync(join(out, 'tiles'), { recursive: true }); mkdirSync(join(out, 'models'), { recursive: true });
 const currentFile = join(out, 'current.json'), current = existsSync(currentFile) ? read(currentFile) : { v: 1, city: 'seoul', revision: 0, tiles: {} };
-const modelDir = join(here, '../models/json'), models = existsSync(modelDir) ? readdirSync(modelDir).filter(name => name.endsWith('.json')).map(name => ({ name, text: readFileSync(join(modelDir, name), 'utf8') })) : [];
+const { models } = gate;
 const placed = [], tiles = {}, settings = [];
+let corrected = 0;
 const own = id => { const layers = Object.fromEntries(tileLayers.map(layer => [layer, read(join(from, id, `${layer}-${added.tiles[id].layers[layer][0].slice(0, 12)}.json.gz`))])); return new Set(tileScene(added, id, layers).structures.buildings.map(item => item.sourceId)); };
 for (const id of ids) {
   const shaped = read(join(F, 'shape', id + '.json.gz')), inside = own(id);
-  for (const { name, text } of models) {
-    const model = JSON.parse(text);
-    if (!inside.has(model.building)) continue;
+  // 검사가 고친 설정(F/verify/<조각>.fixed.json.gz)이 자동 설정보다 먼저다.
+  const fixedFile = join(F, 'verify', id + '.fixed.json.gz'), fixed = existsSync(fixedFile) ? read(fixedFile).buildings : {};
+  for (const [key, value] of Object.entries(fixed)) if (shaped.buildings[key]) { shaped.buildings[key] = value; corrected++; }
+  for (const { name, text, building } of models) {
+    if (!inside.has(building)) continue;
     const hash = sha(text);
     write(join(out, 'models', hash + '.json.gz'), gzipSync(text, { level: 9 }));
-    shaped.buildings[model.building] = { ...(shaped.buildings[model.building] ?? { v: 1 }), model: { id: 'parts:' + hash } };
-    placed.push({ name, building: model.building, tile: id });
+    shaped.buildings[building] = { ...(shaped.buildings[building] ?? { v: 1 }), model: { id: 'parts:' + hash } };
+    placed.push({ name, building, tile: id });
   }
   const body = JSON.stringify({ v: 1, tile: id, inputs: {}, buildings: shaped.buildings }), hash = sha(body);
   for (const old of readdirSync(join(out, 'tiles'))) if (old.startsWith(id + '-') && old !== `${id}-${hash}.json.gz`) rmSync(join(out, 'tiles', old));
@@ -47,7 +55,10 @@ for (const id of ids) {
 delete current.finishes;
 current.revision = (current.revision ?? 0) + 1;
 write(currentFile, JSON.stringify(current));
-const missing = models.map(({ name, text }) => ({ name, building: JSON.parse(text).building })).filter(each => !placed.some(done => done.name === each.name));
+// 어느 조각도 쓰지 않는 모형 파일은 지운다.
+const used = new Set(Object.entries(current.tiles).flatMap(([id, hash]) => Object.values(read(join(out, 'tiles', `${id}-${hash}.json.gz`)).buildings).map(each => each.model?.id?.replace('parts:', '')).filter(Boolean)));
+for (const name of readdirSync(join(out, 'models'))) if (!used.has(name.split('.')[0])) rmSync(join(out, 'models', name));
+const missing = models.map(({ name, building }) => ({ name, building })).filter(each => !placed.some(done => done.name === each.name));
 mkdirSync(join(F, 'run/published'), { recursive: true });
 write(join(F, 'run/published', args.zone + '.json'), JSON.stringify({ v: 1, zone: args.zone, revision: current.revision, tiles, settings: [...new Set(settings)], models: placed, modelsWithoutBuilding: missing }));
-console.log(JSON.stringify({ 조각: ids.length, 설정: new Set(settings).size, 모형: placed.map(each => each.name), 자리없는모형: missing }));
+console.log(JSON.stringify({ 조각: ids.length, 설정: new Set(settings).size, 검사가고친것: corrected, 모형: placed.map(each => each.name), 자리없는모형: missing }));

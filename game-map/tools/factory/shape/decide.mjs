@@ -41,7 +41,9 @@ export function readFacts(key, entry) {
   const material = entry.roof?.material ?? null;
   // 이웃에서 옮겨 온 값(N)과 현재 규칙(k)의 모양은 이 건물의 자료가 아니라서 기와가 아니라는 근거로 쓰지 않는다.
   const notTile = ['flat', 'dome', 'skillion', 'mansard'].includes(entry.roof?.use) && ['o', 'r', 'v', 'u'].includes(entry.roof?.from);
-  const hanokLike = wood && (floors ?? 1) <= 1 && cls !== 'apartment' && (material === 'tile' || (material === null && !notTile));
+  // 점포·창고·공장·사무소로 쓰는 1층 목조는 한옥 살림집이 아니라 목조 상가나 창고다(시장 골목의 431채가 한옥 벽으로 나왔다).
+  const dwelling = !['apartment', 'commerce', 'industrial', 'office', 'transport'].includes(cls) && !shops;
+  const hanokLike = wood && (floors ?? 1) <= 1 && dwelling && (material === 'tile' || (material === null && !notTile));
   const hanokAssumed = hanokLike && material === null;
   const koreanStyle = wood && /한식|한옥/.test(structure);
   if (sub === 'station' || sub === 'small') cls = 'transport';

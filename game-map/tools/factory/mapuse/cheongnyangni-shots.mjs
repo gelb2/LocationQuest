@@ -204,6 +204,8 @@ try {
       let found = null;
       if (shot[8]) found = await placeOnRoad(page, at, shot);
       if (!found) for (const wallClear of [2.5, 1.5, .8]) { found = await place(page, at, shot, wallClear); if (found) break; }
+      // 정한 높이에서 설 자리가 없으면 눈을 올려 찾는다: 나무나 새로 선 건물이 앞을 막은 자리다.
+      if (!found) for (const rise of [10, 25, 45]) { found = await place(page, at, [...shot.slice(0, 5), shot[5] + rise, ...shot.slice(6)], .8); if (found) break; }
       if (!found) { failures.push(`${shot[0]} ${name} 가려서 설 자리 없음`); report.shots.push({ shot: shot[0], light, placed: false }); continue; }
       const offset = found.eye.map((value, axis) => value - found.target[axis]);
       await page.evaluate(([state]) => { window.__fov(null); window.__post(true); window.__restore(state); }, [{ close: true, target: found.target, offset, zoom: 1 }]);

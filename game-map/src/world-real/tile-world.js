@@ -409,7 +409,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       yield Promise.all(wanted.map(async item => {
         const key = item.sourceId ?? item.id, hash = partsHash(item.settings);
         try {
-          const made = partsModel(await settings.model(hash), { outlines: [item.ring], year: item.year, use: item.use });
+          const made = partsModel(await settings.model(hash), { outlines: [item.ring], holes: item.holes, year: item.year, use: item.use, heightM: item.heightM, floors: item.floors });
           tile.partModels.push({ item, made });
           replaced.add(item.id);
           partIds.add(item.id);

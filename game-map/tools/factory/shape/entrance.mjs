@@ -22,11 +22,12 @@ export function placeEntrance(entry, mapRings) {
 export function entranceType(entry, c, placed) {
   const form = entry.entrance?.use?.form;
   const home = c.cls === 'house' || c.cls === 'apartment';
+  // 점포는 문 자료의 문짝 모양보다 먼저다: 근린생활·판매시설의 길 쪽 1층은 점포 앞면이고, 문짝은 그 안에 든다. 숙박은 로비 유리문이다.
+  if (c.shops) return { type: 'shops', rule: 'e4' };
+  if (c.cls === 'commerce' && c.sub !== 'lodging' && c.floors <= 9) return { type: 'shops', rule: c.wood && c.floors >= 2 ? 'e4w' : 'e4c' };
   if (form === 'EH_IA' || form === 'EH_IB' || form === 'EH_ID' || form === 'EH_IE') return { type: 'glass', rule: 'e1' };
   if (form === 'EH_IF') return { type: 'open', rule: 'e2' };
   if (form === 'EH_IC') return home ? { type: 'steel', rule: 'e3' } : { type: 'glass', rule: 'e3' };
-  if (c.shops) return { type: 'shops', rule: 'e4' };
-  if (c.cls === 'commerce' && c.wood && c.floors >= 2) return { type: 'shops', rule: 'e4w' }; // 목조 2층 근린생활시설은 1층이 점포 앞면이다
   if (c.cls === 'transport') return { type: 'canopy', rule: 'e8s' };
   if (c.cls === 'industrial') return { type: 'shutter', rule: 'e5' };
   if (home && c.floors >= 4 && c.year >= 2002) return { type: 'pilotis', rule: 'e6' };

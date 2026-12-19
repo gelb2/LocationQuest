@@ -1,0 +1,11 @@
+{
+ "정보기술관": { "finish": "metal-cassette", "wall": "#dfe2e3", "trim": "#9aa6ad", "frame": "#59656c", "from": "위키미디어 공용 · 서울시립대학교 정보기술관.jpg" },
+ "제2법학관": { "finish": "stone-large", "wall": "#dcdedd", "trim": "#a9b4b8", "frame": "#7f9aa3", "from": "위키미디어 공용 · 경희대 설캠 제2법학관.jpg" },
+ "동대문구정보화도서관": { "finish": "wood", "wall": "#b0623c", "trim": "#8f9496", "frame": "#c9cfd1", "from": "위키미디어 공용 · 동대문정보화도서관 001.jpg" },
+ "서울월곡초등학교": { "finish": "stucco", "wall": "#4fa08e", "trim": "#e5c62f", "frame": "#e8ebe8", "from": "위키미디어 공용 · 월곡초등학교 KakaoTalk.jpg" },
+ "상봉1동사무소": { "finish": "stone-large", "wall": "#d5d1c6", "trim": "#b9b4a8", "frame": "#3c5f5b", "from": "위키미디어 공용 · Jungnang Sangbong 1-dong Community Service Center.jpg" },
+ "상월곡동사무소": { "finish": "metal-cassette", "wall": "#a9afba", "trim": "#8b929f", "frame": "#39424c", "from": "위키미디어 공용 · Seongbuk Wolgok 2-dong Community Service Center.jpg" },
+ "중화1동 주민센터": { "finish": "tile", "wall": "#cf9a5e", "trim": "#b98549", "frame": "#dfe2de", "from": "위키미디어 공용 · Jungnang Junghwa 1-dong Community Service Center.jpg" },
+ "코스트코상봉점": { "finish": "metal-cassette", "wall": "#cfd0d2", "trim": "#c8293a", "frame": "#5d676c", "from": "위키미디어 공용 · Costco Sangbong branch.jpg" },
+ "경희고등학교": { "finish": "stucco", "wall": "#b9bab5", "trim": "#9c9d98", "frame": "#4c5557", "from": "위키미디어 공용 · Kyunghee Middle School and High School.JPG" }
+}
