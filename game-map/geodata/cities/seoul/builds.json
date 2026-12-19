@@ -242,6 +242,141 @@
     "street": "244477f978f6c6a99365926f62165a96171025bba68a48690ace109f573dffb0"
    },
    "ring": "404962082e6f4318977c21f14dac9d3f198a1f48db1c6f4681fb150b86cff91d"
+  },
+  "yongsan": {
+   "collected": "2026-12-20",
+   "cut": "tiles",
+   "raw": {},
+   "commands": [
+    "LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs yongsan"
+   ],
+   "bbox": [
+    126.969537,
+    37.512454,
+    126.979787,
+    37.521704
+   ],
+   "catalog": "44d9e89e59ee75190aa9e273e45186b1f09c7607c06990134692e6aa737320f8",
+   "manifest": "a9e10ce722cd861d436fc2de5d8102dfe2567309467b0066ff05fef271f69d9f",
+   "revision": "f5fe7ce77b5daf0c10013e7a59157dd19280472678f76f2723d5f787577e1771",
+   "layers": {
+    "elevation": "179a135f7eb2a6aaaeaaed47310a292b303d191ea0fa56d2a4954ff380ebe1fd",
+    "surface": "f76292cd2af1cf49f0a7513e2804507cd5445660a2518019f5125e1a653695f3",
+    "mobility": "6f0dfcb0c84216e16488326721bce8c3a9e2210eab795a9981b671eb3e21f551",
+    "structures": "052dbcb632849413913850dc4c1b81d1a21b10744cf07a98cd700f6a813a53fb",
+    "vegetation": "9dc106459f283d817f956f773b7cee0ba50f69aff4dc7aa74c05345f8a48d752",
+    "places": "834a329e317b598edabc7e44f5d1e4e262c2cec39bb788f6745f935c6283697f",
+    "street": "f163d5b9cde647eec3867782997e4cc20fda15b2a64de5e560576b5d4a09c19d"
+   },
+   "ring": "55e5c29b80b28109c95ef92b9902d3c0b6d730ae91e43e52d073dcd20f3ba035"
+  },
+  "seongdong": {
+   "collected": "2026-12-20",
+   "cut": "tiles",
+   "raw": {},
+   "commands": [
+    "LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs seongdong"
+   ],
+   "bbox": [
+    127.047384,
+    37.546082,
+    127.057634,
+    37.555332
+   ],
+   "catalog": "cd46b99fa17ec1606066ade4db16c442d484200ffa0487fbc0257003caef64a2",
+   "manifest": "809de4351edd9be6f910444cb71d1735c2c1d016dbca7d5149c49460e876ba15",
+   "revision": "794df2c7c61341fca9f057468c61d35a07370412da2d757717baf3eccc58640a",
+   "layers": {
+    "elevation": "298a5f74b46007ab757b84466ec59e1781ba5184a6180b093cf18dc049297a16",
+    "surface": "92167c1ddf55d2531406919061e04915825b226c3aa0934823d2666f03515f2c",
+    "mobility": "9cc010024408ff2ddef59e17060e74c8992e4cae0c5b4900d99f71d8d91de021",
+    "structures": "a0eb5aa2a00a1304128c6669296ddc369a2a3bb0a9cc0cbca16a957202c453bc",
+    "vegetation": "fe4bc96228bd3cbdba0a5a497dd96d643e8be9e3152e49869f12c7386bc24a6e",
+    "places": "f3105aff41d27077df75688437d1e646fb522ea251b5222d5b80112110b84cec",
+    "street": "34b13414c7fda13515954e5bd71a5e4a4acbc57d727fa83b5bc9a4c2f7c6939a"
+   },
+   "ring": "d9b6b554e785f24b03c279f2925daff8b01e2414263956bd90d5927e63ecdfb0"
+  },
+  "jungnang": {
+   "collected": "2026-12-20",
+   "cut": "tiles",
+   "raw": {},
+   "commands": [
+    "LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs jungnang"
+   ],
+   "bbox": [
+    127.102499,
+    37.594867,
+    127.112749,
+    37.604117
+   ],
+   "catalog": "2601f25f25656d0bed039a32ce4824a96108e8978417e4cd33880039186e7407",
+   "manifest": "18034a602693bae624fdcd6996f39a6f597e102bf92cbf14e05ce51ec0cae11b",
+   "revision": "4c92ff78a41740eb63f74737b262635a8a5156c3c804b0ce3f49920d6af720d1",
+   "layers": {
+    "elevation": "bd9c31b707e7fa3e0aa16831a9ed1ce4d8cc58663d6115e682bf48ae4df880bc",
+    "surface": "f0db689e54942c2bb49d1cd6757fe1e9cbc68c719133f76de3d6b040eaa74aa0",
+    "mobility": "85449eddb8f2ce10a1eabf385f27b40d4d9a56005c8de3d5c30c7186c4270ddb",
+    "structures": "2dadea30dc51f6031624f42288131c45f9db06fbfba855316d43079d80ac5b5a",
+    "vegetation": "6a42fa843f085d5f80d56b4d472c1895fa915b87811d2a2197fb964d2e290952",
+    "places": "ddebdb3f66aa97066ea9e34f689348be2ddb2640bba01be6970ea167056ee05e",
+    "street": "e21623bf4240d6e41b99adc5ef53ecb512a07493ba782a38f6eaad393db9f34e"
+   },
+   "ring": "1930b95c1aac587945f68fb40491350bc4ca16a09937be286838f3c627024c1c"
+  },
+  "mapo": {
+   "collected": "2026-12-20",
+   "cut": "tiles",
+   "raw": {},
+   "commands": [
+    "LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs mapo"
+   ],
+   "bbox": [
+    126.87464,
+    37.567841,
+    126.88489,
+    37.577091
+   ],
+   "catalog": "0e3b00b6d129cbc5b7189d6989f00e9a8ae6d17a26323d827496846d7980712b",
+   "manifest": "4805df9b4cff257d2b3fce67c7c8a0ef00cf04d7b6d75a6023943e54f1a453f0",
+   "revision": "8c7024846779b5847a735a4ab9c7d6f9faeac9c686a8d3c0d568d282297cea1f",
+   "layers": {
+    "elevation": "46b834d80405efeb723ea5000c37888bd622b42f083d49fedced1c76d14c32e6",
+    "surface": "b4cb5a8de4eb53dbe1700505fc4c05a8389ff78a2608939f497eeb9fd3354a2f",
+    "mobility": "e96c1c3147ca23121ee3b41b2f99679236c13680e40be664f903369d7bd89735",
+    "structures": "f80c191fbfa8f89cef89e42bec43bbbc3bb5fc644d68482441b6c15fcdd44b99",
+    "vegetation": "b95a9aed94c29be8787653ee4162cff5aa6a3c7649692d0d13d8babc48722866",
+    "places": "7ccb9368db17a2d8871ac0612b7b3216c1790370a2f99debf3739f4045a94c93",
+    "street": "38acda177215cbc0d36047bbf11b4b8ca52f6fefe486b4aecf36b4d3d00dc46e"
+   },
+   "ring": "51790ad9e5f512fb147530e40508df32723465eb3e60fdbbe24a3f6800cd3e29"
+  },
+  "gwangjin": {
+   "collected": "2026-12-20",
+   "cut": "tiles",
+   "raw": {},
+   "commands": [
+    "LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs gwangjin"
+   ],
+   "bbox": [
+    127.084878,
+    37.547359,
+    127.095128,
+    37.556609
+   ],
+   "catalog": "d4e2b892916241cd6838d185831b76eccd29886f12a0da82c88d35373f212b74",
+   "manifest": "04c8e5af2e7693eec0aae594685a20ff831e4bb347cc7551c2eb729a34ec96e2",
+   "revision": "0d0d08c4c7cc60b9647c3127ff106ec3f499052007f8dd6916881c412e121144",
+   "layers": {
+    "elevation": "10003842160731bbb8e0dd0328283c672254616dabaec12c07a2a36661db14a7",
+    "surface": "07f79e16b23d2164202819e45e4f44ac7a734da5d155648b7c2f475043b6f1a8",
+    "mobility": "d68a34b4a292a0f3135ee24059c177497cf7fb8acc81e40d03ebfa1f18de9a30",
+    "structures": "49b282b4311322e4f560cf8d2c34daf0b1c96c76bdd1f6145d3c867cb3f27366",
+    "vegetation": "91e8fcc4e6e99726d3e02855a2a05f7f5c75162e1fb1ae664faeaa126d617937",
+    "places": "5b9ddb01597a25845f3ad4661297b0acf3536e849b4f65f18efd36bf348c06c4",
+    "street": "afaebd5ac13d81990d2df1e148caa4e475eb9ee9a4ba1cdcfe9dc84518b20ba8"
+   },
+   "ring": "efb6c9b15b8046b9fb70486c5780857af07aa640ebe259536a81f73315bab564"
   }
  }
 }

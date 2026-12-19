@@ -247,6 +247,10 @@ def build(zone, tiles, raw, workers, log, facts_now=None):
         log(f"  OpenStreetMap 조각 추출 {len(wanted)}개")
         run([python(), str(geography / "osm_tiles.py"), str(pbf), str(raw), f"--only={','.join(wanted)}", "--day", CONFIG["osmDay"]], text, env)
     out = staging / "public" / "tiles"
+    if out.exists() and not (out / "index.json").is_file():
+        # What a build that stopped half way left: the next one starts clean.
+        shutil.rmtree(out)
+        shutil.rmtree(str(out) + "-inputs", ignore_errors=True)
     target = staging / "public" / "tiles-next" if out.exists() else out
     if target != out and target.exists():
         shutil.rmtree(target)

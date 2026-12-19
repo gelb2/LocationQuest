@@ -23,7 +23,7 @@ import zipfile
 from pyproj import Transformer
 from shapely import STRtree, from_wkt, line_merge, make_valid, union_all
 from shapely.affinity import rotate
-from shapely.geometry import LineString, Point, box, mapping, shape
+from shapely.geometry import LineString, Point, Polygon, box, mapping, shape
 from shapely.ops import transform
 
 import collect_gis_buildings
@@ -37,6 +37,14 @@ from zipped import zipped_reader
 
 to_grid = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform
 from_grid = Transformer.from_crs("EPSG:5186", "EPSG:4326", always_xy=True).transform
+
+
+def outline_of(row):
+    """The geometry of a shapefile row; empty when its ring is broken (a source holds rings of one point, which the reader cannot turn into a polygon)."""
+    try:
+        return shape(row.__geo_interface__)
+    except (IndexError, ValueError):
+        return Polygon()
 
 
 def rounded(geometry):
@@ -72,7 +80,7 @@ def buildings_and_ngii(cache, spec, bbox):
         if row.shape.shapeType == 0:
             continue
         record = row.record.as_dict()
-        outline = make_valid(shape(row.shape.__geo_interface__))
+        outline = make_valid(outline_of(row.shape))
         for number, part in enumerate(parts(transform(to_grid, transform(back, outline)), "Polygon")):
             if part.area < 50:
                 continue
@@ -93,7 +101,7 @@ def contours(archive, crs, field, bbox):
     back = Transformer.from_crs(crs, "EPSG:4326", always_xy=True).transform
     area = transform(into, box(*bbox))
     for row in zipped_reader(archive, encoding="cp949").iterShapeRecords(bbox=area.bounds):
-        line = shape(row.shape.__geo_interface__).intersection(area).simplify(.4)
+        line = outline_of(row.shape).intersection(area).simplify(.4)
         if not line.is_empty:
             yield {"type": "Feature", "id": f"contour/{row.record.oid}", "properties": {"altitudeM": row.record[field]},
                    "geometry": rounded(transform(back, line))}
@@ -155,7 +163,7 @@ def inner_shapes(archive, member, crs, bbox, encoding="cp949"):
         for row in reader.iterShapeRecords(bbox=area.bounds):
             if row.shape.shapeType == shapefile.NULL:
                 continue
-            geometry = shape(row.shape.__geo_interface__)
+            geometry = outline_of(row.shape)
             if geometry.intersects(area):
                 yield row.record.oid, transform(back, geometry), row.record.as_dict()
 

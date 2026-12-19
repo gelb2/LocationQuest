@@ -210,9 +210,10 @@ def build_street(path, frame, elevation, water, river, mobility, squares=(), *, 
                     wall["heightM"] = round(min(5, float(item["properties"]["heightM"])), 1)
                 layer["fences"].append(wall)
         elif frame.extent.contains(geometry) and not decks.contains(geometry):
-            road = lines[tree.nearest(geometry)]
-            nearest = road.interpolate(road.project(geometry))
-            dx, dz = nearest.x - geometry.x, nearest.y - geometry.y
+            # A tile of mountain has no road to face: its objects face south.
+            road = lines[tree.nearest(geometry)] if lines else None
+            nearest = road.interpolate(road.project(geometry)) if road is not None else None
+            dx, dz = (nearest.x - geometry.x, nearest.y - geometry.y) if nearest is not None else (0, 1)
             reach = math.hypot(dx, dz) or 1
             feature = {"id": identity, "source": SOURCE, "sourceId": identity, "name": name,
                        "point": [round(geometry.x, 2), round(geometry.y, 2)],

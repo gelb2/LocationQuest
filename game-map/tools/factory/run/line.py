@@ -146,10 +146,15 @@ class Line:
                 self.fail(tile, "자료 자르기", error)
             return
         try:
-            tilemod.build(self.zone, todo, raw, 2, say, facts)
+            # 층을 넣다가 멈춘 조각은 땅과 건물이 이미 있다: 층부터 한다.
+            whole, stood = tilemod.steps(self.zone).get("built", {}), self.work / "public" / "tiles" / "index.json"
+            stood = json.loads(stood.read_text())["tiles"] if stood.is_file() else {}
+            fresh = [t for t in todo if self.fresh or whole.get(t) != "whole" or t not in stood]
+            if fresh:
+                tilemod.build(self.zone, fresh, raw, 2, say, {t: facts[t] for t in fresh})
         except (RuntimeError, OSError) as error:
             self.log(f"    조각 만들기가 멈춰 하나씩 만든다: {str(error)[-200:]}")
-            for tile in todo:
+            for tile in fresh:
                 try:
                     tilemod.build(self.zone, [tile], raw, 1, say, {tile: facts[tile]})
                 except (RuntimeError, OSError) as single:
@@ -158,7 +163,19 @@ class Line:
         if not todo:
             return
         base = self.work / "public" / "tiles"
-        ok, why = self.call(["bash", "run_set.sh", self.zone, base, ",".join(todo), "2", raw], cwd=FACTORY / "layers", heavy=False)
+        layers = lambda some, steps: self.call(["bash", "run_set.sh", self.zone, base, ",".join(some), "2", raw], cwd=FACTORY / "layers", heavy=False, env={"LQ_STEPS": steps})
+        ok, why = layers(todo, "collect,ingest,build,track,assemble")
+        if not ok and len(todo) > 1 and (F / "layers" / f"raw-{self.zone}").is_dir():
+            # 조각 하나의 자료 때문에 구역이 다 멈추지 않게, 하나씩 해 보고 되는 조각만 모은다.
+            self.log(f"    층 넣기가 멈춰 조각 하나씩 다시 한다 ({why.splitlines()[-1][:120] if why else ''})")
+            for tile in todo:
+                fine, single = layers([tile], "build")
+                if not fine:
+                    self.fail(tile, "층 넣기", single)
+            todo = [t for t in todo if t not in self.bad]
+            if not todo:
+                return
+            ok, why = layers(todo, "track,assemble")
         merged = tilemod.merge_layers(self.zone, todo) if ok else None
         if not merged or merged.get("stale"):
             for tile in todo:
