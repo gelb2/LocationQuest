@@ -242,6 +242,5 @@ The project's original code and documentation are licensed under the [MIT Licens
 | Public data and map files derived from it | Varies by dataset. [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Place source data](db/places/sources.csv) |
 | Data from OpenStreetMap | ODbL 1.0 |
 | Fonts | [SIL Open Font License](src/app/fonts/OFL.txt) |
-| three.js r128 in the game mode draft | [MIT](public/game-mode/three-r128.min.js) |
 | three.js skill documentation | [Original author's MIT License](.agents/skills/LICENSE.threejs-skills) |
 | Copies of other repositories in `references/` | [Terms for each repository](en/SOURCE-INDEX.en.md) |

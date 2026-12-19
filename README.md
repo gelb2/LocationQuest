@@ -260,6 +260,5 @@ npm run dev
 | 공공데이터와 그 자료로 만든 지도 파일 | 자료마다 다르다. [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료) · [장소 원천자료](db/places/sources.csv) |
 | OpenStreetMap에서 온 자료 | ODbL 1.0 |
 | 글꼴 | [SIL Open Font License](src/app/fonts/OFL.txt) |
-| 게임 모드 시안의 three.js r128 | [MIT](public/game-mode/three-r128.min.js) |
 | three.js 스킬 문서 | [원저작자의 MIT](.agents/skills/LICENSE.threejs-skills) |
 | `references/`의 다른 저장소 사본 | [각 저장소의 조건](SOURCE-INDEX.md) |

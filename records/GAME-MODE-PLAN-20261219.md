@@ -2,7 +2,7 @@
 
 [기록](../CANONICAL.md#문서-등급) · 2026-12-19 · [PRD](../PRD.md) · [외부 피드백](FEEDBACK-20261218.md) · [LQM 뷰어 기록](LQM-VIEWER-20261218.md) · [English](../en/records/GAME-MODE-PLAN-20261219.en.md)
 
-계획만 기록했다. 구현은 사용자가 지시할 때 시작하고, 9절은 그때 정한다.
+2026-12-19 사용자 지시: 도시 지형과 건물이 제대로 완성되기 전에는 게임 모드를 도시 지도에 이식하지 않는다. 당분간 게임 모드는 `/game-mode` 한 페이지([game-mode/](../game-mode/README.md))에 격리하고, 새 음원·사운드 개선·추가 유닛은 그 페이지의 시험실에서 시험한다. 아래의 지도 이식 계획은 사용자가 다시 지시할 때 시작하고, 9절은 그때 정한다.
 
 2026-12-19 · LocationQuest `origin/main` 288f4d92, LQM(레딧 이용자가 서울 지도를 다시 만든 뷰어) [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer) 커밋 `4a44bf3f`, 시안 [`ht_03_3_3d.html`](../references/Gemini/ht_03_3_3d.html) 기준
 
