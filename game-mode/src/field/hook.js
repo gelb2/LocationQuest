@@ -3,7 +3,7 @@
 const query = new URLSearchParams(location.search);
 
 export const field = {
-  id: query.get('field') === 'gwangju' ? 'gwangju' : null,
+  id: query.get('field') === 'gwangju' || query.has('battle') ? 'gwangju' : null,
   sim: query.get('sim') === '1',
   seed: Math.max(1, Math.floor(Number(query.get('seed')) || 1)),
   ready: false,      // 지도 자료를 다 세운 뒤 참이 된다

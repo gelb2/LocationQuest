@@ -112,7 +112,7 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard }, { reflection, lifetime, signal, time }) {
+export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard, battle: roams }, { reflection, lifetime, signal, time }) {
   const frame = tileFrame(index, region), half = frame.half;
   const seoulCity = city?.id === 'seoul';
   // Where the summit tower stands against the frame of this view: a view that opens on the tower gets its opening and landing care.
@@ -873,7 +873,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   function inView(tile, [x0, z0, x1, z1] = [-half, -half, half, half]) {
     if (!sightFrustum) return true;
-    if (performance.now() - movedAt < stillFor) return false;
+    // 전투에서는 탱크를 따라 카메라가 늘 움직이므로 멈추기를 기다리지 않는다.
+    if (!roams && performance.now() - movedAt < stillFor) return false;
     const [ox, oz] = tile.offset;
     return sightFrustum.intersectsBox(sightBox.set(new THREE.Vector3(ox + x0 - 30, -100, oz + z0 - 30), new THREE.Vector3(ox + x1 + 30, 900, oz + z1 + 30)));
   }
@@ -1085,7 +1086,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   return {
-    board, scene, film, roadAt, travelAt, ground,
+    board, scene, film, sun: lighting.sun, roadAt, travelAt, ground,
     tiled: true,
     frame,
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },

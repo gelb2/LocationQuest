@@ -1,0 +1,5 @@
+/* 지도 화면에서 전투를 켰을 때: 지도의 제목줄·목록·조작 단추를 감추고 지도를 화면 전체에 편다. */
+body[data-battle] :is(.bar, .trail-panel, .tools, .modes, .stage-title, .stage-note, .overlay) { display: none !important; }
+body[data-battle] main { display: block; min-height: 0; max-width: none; }
+body[data-battle] .stage { position: fixed; inset: 0; min-height: 0; }
+body[data-battle] .tex-preview { display: none; }
