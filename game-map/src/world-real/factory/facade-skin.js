@@ -6,13 +6,10 @@ import * as THREE from 'three';
 import { facadeGrid } from '../../mapped/facade-grid.js';
 import { hashId } from '../../mapped/spatial.js';
 import windows from './windows.json' with { type: 'json' };
+import { openingOf } from './window-geometry.js';
 
 const columns = facadeGrid.columns, rows = facadeGrid.rows, size = facadeGrid.size;
 
-function openingOf(kind) {
-  const { rect, trim } = kind, [tx, ty] = trim;
-  return { corner: [rect.x + tx, rect.y + ty], span: [rect.width - 2 * tx, rect.height - 2 * ty] };
-}
 
 /** 창만 그린 칸 그림: 벽은 투명(0), 틀은 흰색 반투명(.5), 유리는 불투명(1). 색조는 꼭짓점이 준다. */
 function windowTile(kind, scale = 4) {
@@ -20,13 +17,20 @@ function windowTile(kind, scale = 4) {
   canvas.width = canvas.height = size * scale;
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
-  const { rect, trim, mullions, transoms } = kind, { corner, span } = openingOf(kind), glass = ['#7f9aa6', '#7791a0', '#86a0a8'];
+  const { rect, trim, mullions, transoms } = kind, { corner, span } = openingOf(kind), paper = kind.id === 'lattice', glass = paper ? ['#efe6cf', '#eadfc6', '#f1e9d3'] : ['#7f9aa6', '#7791a0', '#86a0a8'];
   for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
     const x = column * 25, y = row * 42;
     ctx.fillStyle = 'rgba(255,255,255,.5)';
     ctx.fillRect(x + rect.x, y + rect.y, rect.width, rect.height);
     ctx.fillStyle = glass[(row + column * 2) % 3];
     ctx.fillRect(x + corner[0], y + corner[1], span[0], span[1]);
+    if (paper) {
+      // 살창: 창호지 바탕에 어두운 나무 살이 가로 세로로 지나간다.
+      ctx.fillStyle = '#4a3322';
+      for (let m = 1; m <= mullions; m++) ctx.fillRect(x + corner[0] + span[0] * m / (mullions + 1) - .5, y + corner[1], 1, span[1]);
+      for (let t = 1; t <= transoms; t++) ctx.fillRect(x + corner[0], y + corner[1] + span[1] * t / (transoms + 1) - .4, span[0], .8);
+      continue;
+    }
     ctx.fillStyle = '#b8ced988';
     ctx.fillRect(x + corner[0], y + corner[1], span[0], Math.min(5, span[1] * .26));
     ctx.fillStyle = 'rgba(255,255,255,.5)';
@@ -79,10 +83,10 @@ export function facadeSkinMaterial(kind, library, detail) {
   material.userData.skinned = true;
   material.customProgramCacheKey = () => 'facade-skin-' + kind.id;
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { wallDetail: { value: detail }, finishColor: { value: library.colorArray }, finishData: { value: library.dataArray }, finishMean: { value: library.mean }, openWindows: { value: open ? 1 : 0 } });
+    Object.assign(shader.uniforms, { wallDetail: { value: detail }, finishColor: { value: library.colorArray }, finishData: { value: library.dataArray }, finishMean: { value: library.mean }, openWindows: { value: open ? 1 : 0 }, paperWindow: { value: kind.id === 'lattice' ? 1 : 0 } });
     shader.vertexShader = 'attribute vec3 rim; attribute vec4 skin, tint, trim; varying vec3 vRim; varying vec4 vSkin, vTint, vTrim;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRim = rim; vSkin = skin; vTint = tint; vTrim = trim;');
     shader.fragmentShader = `precision highp sampler2DArray;
-      varying vec3 vRim; varying vec4 vSkin, vTint, vTrim; uniform sampler2D wallDetail; uniform sampler2DArray finishColor, finishData; uniform vec3 finishMean[${library.ids.length}]; uniform float openWindows;\n` + windowDepth(geometry) + shader.fragmentShader
+      varying vec3 vRim; varying vec4 vSkin, vTint, vTrim; uniform sampler2D wallDetail; uniform sampler2DArray finishColor, finishData; uniform vec3 finishMean[${library.ids.length}]; uniform float openWindows, paperWindow;\n` + windowDepth(geometry) + shader.fragmentShader
       .replace('#include <map_fragment>', `
       float bay = max(.5, vSkin.z / 20.);
       vec2 uvBay = vec2(vMapUv.x / bay, max(vMapUv.y, .003));
@@ -99,13 +103,13 @@ export function facadeSkinMaterial(kind, library, detail) {
       float aGlass = smoothstep(.75, .9, paint.a), aFrame = smoothstep(.2, .35, paint.a) * (1. - aGlass);
       // 벽 마감: 낱장은 4 m 한 장에 놓이고, 가로는 벽을 따라 잰 미터, 세로는 처마에서 내려온 미터다.
       float layer = vSkin.x;
-      vec2 finAt = vec2(vMapUv.x * ${facadeGrid.width.toFixed(1)} + vRim.z * 7., -vRim.y) / 4.;
+      vec2 finAt = vec2(vMapUv.x * ${facadeGrid.width.toFixed(1)} + (abs(layer - 17.) < .5 ? 0. : vRim.z * 7.), -vRim.y) / 4.;
       vec4 fc = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt), dFdy(finAt)), fd = textureGrad(finishData, vec3(finAt, layer), dFdx(finAt), dFdy(finAt));
       vec3 target = pow(vTint.rgb / 255., vec3(2.2));
       vec3 wallCol = fc.rgb * clamp(target / max(finishMean[int(layer + .5)], vec3(.02)), vec3(.25), vec3(6.));
       vec3 frameCol = mix(wallCol, pow(vTrim.rgb / 255., vec3(2.2)), .45);
       vec4 wallTexel = vec4(mix(mix(wallCol, frameCol, aFrame), paint.rgb, aGlass), 1.);
-      float pane = paneEdge.x;
+      float pane = paneEdge.x * (1. - paperWindow);
       float wearK = vTint.a / 255., dirtK = vTrim.a / 255. * (vSkin.y < .5 ? .6 : 1.);
       float tenant = paneNoise(floor(vMapUv * vec2(${columns}., ${rows}.)) + floor(vMapUv) * 3.);
       float kind = fract(tenant * 5.7), fold = fract(tenant * 17.), shade = fract(tenant * 41.);
@@ -150,14 +154,14 @@ export function facadeSkinMaterial(kind, library, detail) {
       float worn = wall * smoothstep(.20, .02, min(min(wallAt.x, vRim.x), vRim.y * 1.4)) * smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r) * nearWall;
       wallTexel.rgb = mix(wallTexel.rgb, vec3(.56, .53, .48), worn * .3 * wearK);
       float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - .7 * run.g;
-      wallTexel.rgb *= mix(vec3(.50, .48, .45) + (vSkin.y < .5 ? vec3(.26) : vec3(0.)), vec3(1.), smoothstep(-.2, 1.5, foot));
+      wallTexel.rgb *= mix(vec3(.64, .62, .59) + (vSkin.y < .5 ? vec3(.16) : vec3(0.)), vec3(1.), smoothstep(-.2, 1.5, foot));
       float ledge = smoothstep(37.4, 38.2, sill.y) * (1. - smoothstep(38.2, 42., sill.y)) + (1. - smoothstep(0., 1.6, sill.y)) * .5;
       wallTexel.rgb *= 1. - wall * (.24 * ledge - .10 * smoothstep(35.6, 36., sill.y) * (1. - smoothstep(36.4, 36.8, sill.y)));
       vec4 stain = texture2D(wallDetail, wallAt / vec2(31., 23.) + vRim.z * 5.);
       float grain = texture2D(wallDetail, wallAt / .55).r;
       wallTexel.rgb *= mix(vec3(1.), mix(vec3(.88, .86, .84), vec3(1.05, 1.03, 1.0), smoothstep(.3, .7, stain.b)) * mix(1., .94 + .12 * grain, nearWall), wall);
       // 멀어질수록(화면 한 화소가 0.1 m를 넘으면) 창을 벽과의 평균색으로 풀어 흑백 바둑판 노이즈를 없앤다(밉맵 기울기의 미터 폭 기준).
-      float calm = smoothstep(.10, .42, max(length(dFdx(wallAt)), length(dFdy(wallAt)))) * (1. - aptBlank * 0.);
+      float calm = smoothstep(.34, 1.0, max(length(dFdx(wallAt)), length(dFdy(wallAt))));
       vec3 averaged = mix(wallCol, vec3(.42, .52, .58), .22);
       wallTexel.rgb = mix(wallTexel.rgb, averaged, calm * clamp(pane + paneEdge.y + aFrame + aGlass, 0., 1.));
       diffuseColor *= wallTexel;
@@ -170,7 +174,7 @@ export function facadeSkinMaterial(kind, library, detail) {
     `)
       .replace('#include <aomap_fragment>', `
       float wallHeight = vMapUv.y * ${facadeGrid.height.toFixed(2)};
-      float openSky = (.52 + .48 * smoothstep(-.5, 9., wallHeight)) * (1. - .35 * paneEdge.y) * mix(1., fd.a, .9 * (1. - aGlass));
+      float openSky = (.74 + .26 * smoothstep(-.5, 9., wallHeight)) * (1. - .35 * paneEdge.y) * mix(1., fd.a, .9 * (1. - aGlass));
       reflectedLight.indirectDiffuse *= openSky;
       reflectedLight.indirectSpecular *= mix(openSky, 1.9, pane);
     `)

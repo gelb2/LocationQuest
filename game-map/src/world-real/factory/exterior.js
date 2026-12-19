@@ -88,7 +88,7 @@ const legacyFinish = { brick: 'brick', tile: 'tile', stone: 'stone', panel: 'pan
 export function skinOf(item) {
   if (!item.settings?.facade) return undefined;
   const ex = exteriorOf(item), layer = finishes.find(f => f.id === ex.finish)?.layer ?? 0;
-  const window = Math.max(0, windows.findIndex(w => w.id === ex.window)), bay = Math.round(Math.min(2, Math.max(.5, item.settings.facade.bay ?? 1)) * 20);
+  const window = Math.max(0, windows.findIndex(w => w.id === ex.window)), bay = Math.round(Math.min(2, Math.max(.5, item.settings.facade.bay ?? (ex.finish === 'hanok' ? .853 : 1))) * 20);   // 한옥은 창 간격이 기둥 간격(2 m)과 같다: 창이 기둥 사이에 선다
   const byte = v => Math.round(Math.min(1, Math.max(0, v)) * 255);
   const apartment = /공동주택/.test(item.use ?? '') && (item.floors ?? 1) >= 4 ? 1 : 0;
   return { window, skin: [layer, window, bay, apartment], tint: [...hexBytes(ex.wall), byte(ex.wear)], trim: [...hexBytes(ex.frame), byte(ex.dirt)], exterior: ex };
