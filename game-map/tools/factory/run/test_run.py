@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "fixture"))
 
 TILES = ["30_30", "31_30"]
-NOT_BUILT = {"C2", "C3", "Z3"}  # the cases run with --no-build --no-check-map: no tile was built or checked
+NOT_BUILT = {"C2", "C3", "Z3", "L3"}  # the cases run with --no-build --no-check-map: no tile was built or checked
 
 
 def encoded(value):

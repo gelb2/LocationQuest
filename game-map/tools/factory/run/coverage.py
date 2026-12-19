@@ -51,8 +51,10 @@ def main():
     parser.add_argument("--tiles", required=True)
     parser.add_argument("--roots", required=True)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--removed", type=Path, help="the raw folder's removed-buildings.json: keys the facts step took out (pulled down), which the tiles leave out")
     parser.add_argument("--replaced", type=Path, help="facts' replaced.json: parcels whose old building was pulled down (EDITOR-PLAN.md 21.7)")
     args = parser.parse_args()
+    removed = set(json.loads(args.removed.read_text())["keys"]) if args.removed and args.removed.is_file() else set()
     replaced = {}
     if args.replaced and args.replaced.is_file():
         for parcel in json.loads(args.replaced.read_text()).get("parcels", []):
@@ -61,9 +63,15 @@ def main():
     wanted = args.tiles.split(",")
     roots = args.roots.split(":")
     owned = {tile: [] for tile in wanted}
+    counts = {}
     with gzip.open(args.raw / "buildings.ndjson.gz", "rt") as stream:
         for line in stream:
             feature = json.loads(line)
+            seen_key = None
+            if feature["properties"].get("source") != "ngii" and feature["properties"].get("pnu"):
+                base = f"{feature['properties']['pnu'][:5]}{int(feature['id']):08d}"
+                counts[base] = counts.get(base, -1) + 1
+                seen_key = f"gis_buildings/{base}{counts[base]}"
             polygon = make_valid(transform(to_grid, shape(feature["geometry"])))
             if polygon.is_empty or polygon.area == 0:
                 continue
@@ -71,7 +79,7 @@ def main():
             east, south = int((point.x - grid.WEST) // grid.SIZE), int((grid.NORTH - point.y) // grid.SIZE)
             tile = grid.tile_id(east, south)
             if tile in owned:
-                owned[tile].append((feature["id"], polygon, feature["properties"].get("pnu")))
+                owned[tile].append((feature["id"], polygon, feature["properties"].get("pnu"), seen_key))
     report = {}
     for tile in wanted:
         east, south = grid.parse(tile)
@@ -87,7 +95,7 @@ def main():
                 shapes.append(make_valid(Polygon(ring)))
         tree = STRtree(shapes)
         missing, invisible, justified = [], [], []
-        for identity, polygon, pnu in owned[tile]:
+        for identity, polygon, pnu, gis_key in owned[tile]:
             area = polygon.area
             if area < 1:
                 # polygon_parts() drops parts under 1 m²: a survey sliver, nothing to see.
@@ -102,7 +110,9 @@ def main():
                 if overlap >= area / 2:
                     covered = True
                     break
-            if not covered and pnu in replaced:
+            if not covered and gis_key in removed:
+                justified.append({"id": identity, "key": gis_key, "pnu": pnu, "areaM2": round(area, 1), "removedBy": "facts removed"})
+            elif not covered and pnu in replaced:
                 # The register has a newer main building on this parcel: the old shape is pulled down and left out, with the evidence of the list.
                 justified.append({"id": identity, "pnu": pnu, "areaM2": round(area, 1), "replacedBy": replaced[pnu]})
             elif not covered:

@@ -140,11 +140,11 @@ def coverage(zone, tiles):
     out = work_dir(zone) / "coverage.json"
     raw_file = work_dir(zone) / "raw" / "buildings.ndjson.gz"
     replaced = F_REAL / "facts" / "replaced.json"
-    key = hashlib.sha256(json.dumps([str(jsonio.file_hash(replaced)), present, raw_file.stat().st_size if raw_file.is_file() else 0, [json.loads((Path(root_of(t)) / "index.json").read_text())["tiles"][t]["layers"]["structures"] for t in present]]).encode()).hexdigest()[:16]
+    key = hashlib.sha256(json.dumps([str(jsonio.file_hash(replaced)), str(jsonio.file_hash(work_dir(zone) / "raw" / "removed-buildings.json")), present, raw_file.stat().st_size if raw_file.is_file() else 0, [json.loads((Path(root_of(t)) / "index.json").read_text())["tiles"][t]["layers"]["structures"] for t in present]]).encode()).hexdigest()[:16]
     if out.is_file() and steps(zone).get("coverageKey") == key:
         return json.loads(out.read_text())
     run([python(), str(Path(__file__).parent / "coverage.py"), "--raw", str(work_dir(zone) / "raw"), f"--tiles={','.join(present)}",
-         "--roots", ":".join(cache_roots()), "--out", str(out), *([f"--replaced={replaced}"] if replaced.is_file() else [])], work_dir(zone) / "log.txt", {"PYTHONWARNINGS": "ignore"})
+         "--roots", ":".join(cache_roots()), "--out", str(out), *([f"--replaced={replaced}"] if replaced.is_file() else []), *([f"--removed={work_dir(zone) / 'raw' / 'removed-buildings.json'}"] if (work_dir(zone) / 'raw' / 'removed-buildings.json').is_file() else [])], work_dir(zone) / "log.txt", {"PYTHONWARNINGS": "ignore"})
     mark(zone, "coverageKey", key)
     return json.loads(out.read_text())
 
@@ -176,13 +176,8 @@ def ensure(zone, tiles, log=print, workers=2):
         mark(zone, "registered", None)
         thin = list(tiles)
     facts_now = facts_hashes(tiles)
-    if steps(zone).get("factsHash") not in (None, facts_now) and built and not rebuild:
-        log("  대조표가 바뀌어 구역의 조각을 다시 만든다")
-        built = {}
-        mark(zone, "built", {})
-        mark(zone, "registered", None)
-        thin = list(tiles)
-        rebuild = True
+    if steps(zone).get("factsHash") not in (None, facts_now) and not rebuild and root_of(tiles[0]) == str(work / "public" / "tiles") and all(root_of(x) == str(work / "public" / "tiles") for x in tiles):
+        compose_live(zone, tiles, facts_now, log)
     todo = sorted((set(missing) | set(thin)) - {tile for tile, how in built.items() if how == "whole"}, key=parse)
     out = work / "public" / "tiles"
     done = json.loads((out / "index.json").read_text())["tiles"] if (out / "index.json").is_file() else {}
@@ -243,6 +238,7 @@ def build(zone, tiles, raw, workers, log, facts_now=None):
     run(command, text, env)
     if target != out:
         merge(out, target)
+    compose(zone, tiles, out)
     pack(zone, out, staging / "public")
     register(zone, tiles, log, staging / "public")
     if facts_now is not None and facts_hashes(tiles) != facts_now:
@@ -257,6 +253,39 @@ def build(zone, tiles, raw, workers, log, facts_now=None):
     shutil.rmtree(old, ignore_errors=True)
     mark(zone, "built", steps(zone).get("built", {}) | {tile: "whole" for tile in tiles})
     mark(zone, "toolsHash", tool_hash())
+
+
+def compose(zone, tiles, folder):
+    """The facts step's building list goes into the structures layer of the tiles, whole (compose_structures.py)."""
+    done = subprocess.run([python(), str(Path(__file__).parent / "compose_structures.py"), str(folder), ",".join(tiles), str(F_REAL / "facts")], capture_output=True, text=True, env={**os.environ, "PYTHONWARNINGS": "ignore"})
+    if done.returncode:
+        raise RuntimeError("compose_structures.py 종료 코드 %d: %s" % (done.returncode, " | ".join(done.stderr.strip().splitlines()[-3:])))
+    result = json.loads(done.stdout.strip().splitlines()[-1])
+    mark(zone, "composed", result)
+    return result
+
+
+def compose_live(zone, tiles, facts_now, log=print):
+    """Only the building list again, from a new facts file set: a copy of the live folder is composed, packed and put in place in one move."""
+    work = work_dir(zone)
+    staging = work / "staging-compose"
+    shutil.rmtree(staging, ignore_errors=True)
+    live = work / "public"
+    shutil.copytree(live, staging / "public", copy_function=os.link)
+    result = compose(zone, tiles, staging / "public" / "tiles")
+    pack(zone, staging / "public" / "tiles", staging / "public")
+    if facts_hashes(tiles) != facts_now:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise RuntimeError("대조표가 건물 목록을 넣는 동안 바뀌었다. 쓰지 않는다")
+    old = work / "public-previous"
+    shutil.rmtree(old, ignore_errors=True)
+    os.rename(live, old)
+    os.rename(staging / "public", live)
+    shutil.rmtree(staging, ignore_errors=True)
+    shutil.rmtree(old, ignore_errors=True)
+    mark(zone, "factsHash", facts_now)
+    log(f"  건물 목록을 대조표대로 다시 넣었다: 건물 {result['buildings']}채, 뺀 {result['dropped']}, 더한 {result['added']}")
+    return result
 
 
 def pack(zone, out, public=None):
@@ -285,6 +314,48 @@ def register(zone, tiles, log=print, public=None):
     result = json.loads(done.stdout.strip().splitlines()[-1])
     mark(zone, "registered", result)
     return result
+
+
+def merge_layers(zone, tiles):
+    """The layers module's new layers (F/layers-set/<zone>/tiles: the tiles with the layers it filled put in) replace the zone's tile folder in one move.
+    Returns {"merged": n, "layers": {...}} or None when there is no such folder or it lacks a tile of the zone."""
+    source = F_REAL / "layers-set" / zone / "tiles"
+    live = work_dir(zone) / "public"
+    if not (source / "index.json").is_file() or not (live / "tiles" / "index.json").is_file():
+        return None
+    theirs = json.loads((source / "index.json").read_text())["tiles"]
+    ours = json.loads((live / "tiles" / "index.json").read_text())["tiles"]
+    if any(tile not in theirs for tile in tiles):
+        return None
+    # The layers module made its folder from some version of our tiles: only a folder made from the tiles that stand now is taken (the base layers must be the same).
+    base = ("elevation", "structures")
+    if any(theirs[tile]["layers"][name][0] != ours[tile]["layers"][name][0] for tile in tiles for name in base):
+        return {"stale": True}
+    changed = [tile for tile in tiles if theirs[tile]["layers"] != ours[tile]["layers"]]
+    if not changed:
+        return {"merged": 0, "tiles": 0}
+    staging = work_dir(zone) / "staging-layers"
+    shutil.rmtree(staging, ignore_errors=True)
+    shutil.copytree(live, staging / "public", copy_function=os.link)
+    shutil.rmtree(staging / "public" / "tiles")
+    shutil.copytree(source, staging / "public" / "tiles", copy_function=os.link)
+    # The region origins and area names the run wrote stay.
+    for name in ("areas.json",):
+        source_file, target_file = live / "tiles" / name, staging / "public" / "tiles" / name
+        if source_file.is_file() and not (target_file.exists() and os.path.samefile(source_file, target_file)):
+            shutil.copy2(source_file, target_file)
+    index = json.loads((staging / "public" / "tiles" / "index.json").read_text())
+    index["regions"] = json.loads((live / "tiles" / "index.json").read_text()).get("regions", index.get("regions"))
+    (staging / "public" / "tiles" / "index.json").write_bytes((json.dumps(index, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode())
+    old = work_dir(zone) / "public-previous"
+    shutil.rmtree(old, ignore_errors=True)
+    os.rename(live, old)
+    os.rename(staging / "public", live)
+    shutil.rmtree(staging, ignore_errors=True)
+    shutil.rmtree(old, ignore_errors=True)
+    kinds = sorted({name for tile in changed for name in theirs[tile]["layers"] if theirs[tile]["layers"][name] != ours[tile]["layers"].get(name)})
+    mark(zone, "layersMerged", {"tiles": changed, "layers": kinds})
+    return {"merged": len(changed), "layers": kinds}
 
 
 def merge(out, aside):

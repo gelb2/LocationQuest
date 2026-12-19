@@ -709,6 +709,7 @@ class Zone:
         self.run_module("shape")
         self.update_buildings()
         self.check_layers()
+        self.merge_layers_into_tiles()
         self.check_facts()
 
     def record_coverage(self, cov):
@@ -789,6 +790,20 @@ class Zone:
     def store_keys(self, tile):
         return [r["key"] for r in self.store.all("SELECT key FROM buildings WHERE tile=?", tile)]
 
+    def merge_layers_into_tiles(self):
+        """L3: the layers module's new layers go into the zone's tile folder (tiles.merge_layers), then the tile check runs over the merged folder."""
+        if "layers" not in self.origin or self.origin["layers"] != "real":
+            return
+        result = tilemod.merge_layers(self.zone, self.tiles)
+        work = tilemod.work_dir(self.zone)
+        index = work / "public" / "tiles" / "index.json"
+        if result is None or result.get("stale"):
+            why = "layers의 합친 조각 폴더(F/layers-set)가 지금 조각(건물 목록·표고)으로 만든 것이 아니다. run_set.sh를 지금 조각으로 다시 돌려야 한다" if result else "layers의 합친 조각 폴더(F/layers-set)가 없거나 구역의 조각이 모자라다"
+            self.record(2, "L3", "실패", why, [index], origin_note=False)
+            return
+        ok, lines = tilemod.check(self.zone, self.tiles)
+        self.record(2, "L3", "통과" if ok else "실패", f"새 층이 든 조각 {result['merged']}개, 층 {', '.join(result.get('layers', [])) or '변화 없음'} · " + " / ".join(lines), [index], origin_note=False)
+
     def check_layers(self):
         """L1, L2 from the layers reports: one report.json for the zone (the real module) or one per tile (the test files)."""
         if "layers" not in self.origin:
@@ -810,7 +825,7 @@ class Zone:
         self.record(2, "L2", "통과" if not bad else "실패", f"원천에 남은 것이 0인 층 {absent}건" if not bad else "원천에 남은 것이 있는 층: " + ", ".join(sorted(set(bad))), [self.manifest("L2", done)])
 
     def check_facts(self):
-        if "facts" in self.origin:
+        if "facts" in self.origin or all((F / "facts" / f"{t}.json.gz").is_file() for t in self.tiles):
             facts = [F / "facts" / f"{t}.json.gz" for t in self.tiles]
             done = [p for p in facts if p.is_file()]
             lost, absent_in_tile = 0, {}
