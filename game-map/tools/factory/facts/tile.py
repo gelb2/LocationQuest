@@ -364,7 +364,7 @@ def build_tile(col, row, res, tile_rows=None):
         best = nearest_building(p["x"], p["y"], POI_REACH)
         if best:
             pois_of.setdefault(best[0], []).append(p)
-    places_of, site_of = {}, {}
+    places_of, site_of, site_geoms = {}, {}, []
     sites = [(p, valid_polygon([(o, h) for o, h in p["p"]])[0]) for p in o_places if p.get("area") and p.get("p")]
     for p in o_places:
         if p.get("area"):
@@ -491,7 +491,7 @@ def build_tile(col, row, res, tile_rows=None):
     skip_new = {new_key_of(q) for q in parcels_here}
 
     # --- buildings that only the digital map or OpenStreetMap has
-    for g in orphans(tile, cover_shapes, blds, n_rows, ngii_geoms, ngii_taken, o_b, osm_geoms, osm_for, osm_container, STRtree(cover_shapes), shops_of, res):
+    for g in orphans(tile, site_geoms, cover_shapes, blds, n_rows, ngii_geoms, ngii_taken, o_b, osm_geoms, osm_for, osm_container, STRtree(cover_shapes), shops_of, res):
         if g["key"] in skip_new:
             continue
         entries[g["key"]] = finish_entry(g, res)
@@ -503,6 +503,8 @@ def build_tile(col, row, res, tile_rows=None):
 
 
 SHARE_FLOORS = replaced.SHARE
+VENUE_TOURISM = ("theme_park", "zoo", "attraction", "water_park", "aquarium", "gallery", "museum")
+VENUE_LEISURE = ("amusement_arcade", "water_park", "miniature_golf", "adult_gaming_centre")
 
 
 class Entries(dict):
@@ -696,6 +698,14 @@ def finish_entry(g, res):
                                              "farPct": p["farPct"], "totalM2": p["totalM2"], "footprintM2": p["footprintM2"], "basement": p["basement"],
                                              "landType": p["landType"], "ledger": p["ledger"], "sigungu": p["sigungu"], "stamp": p["stamp"], "updated": p["updated"]}.items() if v not in ("", 0, 0.0)}
     extra["heritage"] = g.get("heritage", [])
+    venue = []
+    for site in g.get("sites", []):
+        t = site["t"]
+        for key, values in (("tourism", VENUE_TOURISM), ("leisure", VENUE_LEISURE)):
+            if t.get(key) in values:
+                venue.append({"kind": f"{key}={t[key]}", "name": t.get("name:ko") or t.get("name"), "ref": site["id"]})
+    extra["venue"] = venue
+    extra["osmIds"] = [o["id"] for o in (g.get("osm_same"), g.get("osm_container")) if o]
     extra["otherBuilding"] = {"old": bool(g.get("otherBuildingOld")), "narrow": bool(g.get("other_building"))}
     extra["groundShops"] = [{"id": s["id"], "name": s["name"], "branch": s["branch"], "category": [s["cat1"], s["cat2"], s["cat3"]],
                              "unit": s["unit"], "at": list(grid.to_local(*g["tile"], s["x"], s["y"])),
@@ -718,7 +728,7 @@ def _home_parcel(g):
     return g.get("homeParcel", False)
 
 
-def orphans(tile, shapes, blds, n_rows, ngii_geoms, ngii_taken, o_b, osm_geoms, osm_for, osm_container, tree, shops_of, res):
+def orphans(tile, site_geoms, shapes, blds, n_rows, ngii_geoms, ngii_taken, o_b, osm_geoms, osm_for, osm_container, tree, shops_of, res):
     """NGII and OSM outlines that no V-World building covers: they become buildings of their own (4.3)."""
     claimed_osm = {j for j, _ in osm_for.values()}
 
@@ -746,6 +756,7 @@ def orphans(tile, shapes, blds, n_rows, ngii_geoms, ngii_taken, o_b, osm_geoms, 
         item = n_rows[j]
         ident = item["a"]["UFID"] or f"row{item['row']}"
         rec = base("ngii/" + ident, "ngii", g)
+        rec["sites"] = [sp for sp, sg in site_geoms if sg.contains(g.representative_point())]
         rec.update(ngii=item, ngii_geom=g, ngii_id=ident, ngii_iou=1.0)
         twin = next(((k, og) for k, og in o_found if k not in used and iou(g, og)[0] >= .5), None)
         if twin:
@@ -756,6 +767,7 @@ def orphans(tile, shapes, blds, n_rows, ngii_geoms, ngii_taken, o_b, osm_geoms, 
         if j in used:
             continue
         rec = base(o_b[j]["id"], "osm", g)
+        rec["sites"] = [sp for sp, sg in site_geoms if sg.contains(g.representative_point())]
         rec.update(osm_same=o_b[j], osm_geom=g, osm_id=o_b[j]["id"], osm_iou=1.0)
         out.append(rec)
     return out
