@@ -219,7 +219,7 @@ for z in zones:
     z['opened_by'] = z['name']
     if z['stations']:  # named after the two busiest station groups on its own land
         z['name'] = '·'.join(z['stations'][:2])
-    del z['new']
+    z['land'] = sorted(z.pop('new'))
 zones.sort(key=lambda z: -z['score'])
 OUT.write_text(json.dumps({'seoul_tiles': len(tiles), 'first_ten_tiles': len(tiles & covered), 'left_tiles': len(left),
                            'survey_places_found': {k: FROM(*v) for k, v in found.items()},
