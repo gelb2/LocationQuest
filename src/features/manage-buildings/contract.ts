@@ -100,15 +100,17 @@ export interface CellDetail { value: string; evidence?: string }
 export interface CountView { key: string; label: string; value: number; rows: 'landmarks' | 'checks' | 'stages' }
 export interface ZoneView { id: string; name: string; stages: StageState[]; baseline: StageState[]; cells: Record<string, CellDetail> }
 export interface SummaryView { counts: CountView[]; zones: ZoneView[]; revision: number | null }
-export interface LandmarkRow { id: string; name: string; zone: string; kind: string; class: string; state: string; reason: string | null; buildingKeys: string[]; version: number | null }
-export interface ListView { rows: LandmarkRow[]; next: string | null }
+export interface FoundBuilding { key: string; name: string | null; address: string | null; tile: string | null; version: number }
+export interface FactLine { item: string; used: string; from: string; differs: boolean; seen: { source: string; value: string; row: string; rejected?: string }[] }
+export interface LandmarkRow { id: string; latitude?: number; longitude?: number; name: string; zone: string; kind: string; class: string; state: string; reason: string | null; buildingKeys: string[]; version: number | null }
+export interface ListView { rows: LandmarkRow[]; next: string | null; buildings: FoundBuilding[] }
 export interface Camera { bearing: number; away: number; middleAway?: number; eye: number; aim: number; fov: number; target: number[] | null }
 export interface ReferenceView { id: string; faces: ReferenceFace[]; title: string; credit: string; takenOn: string; src: string | null; url: string | null; camera: Camera | null; state: string; unusedReason: string | null; oldLook: boolean }
 export interface MissingFace { face: ReferenceFace; nextStep: string }
 export interface Judgement { item: string; ok: boolean; note: string }
 export interface ItemView {
   key: string; landmarkId: string | null; name: string | null; zone: string; point: [number, number] | null; tile: string | null; mode: 'auto' | 'settings' | 'model'
-  version: number; settings: Settings; auto: Settings | null; identity: object | null
+  version: number; settings: Settings; auto: Settings | null; identity: object | null; facts: FactLine[] | null
   versions: { version: number; savedAt: string; by: string; note: string }[]
   references: ReferenceView[]; missing: MissingFace[]
   records: { drawn: string; compareSrc: string | null; judgements: Judgement[]; failure: string | null }

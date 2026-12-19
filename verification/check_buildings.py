@@ -104,6 +104,19 @@ def check_buildings(request, query, origin, cookie, account, files, owner_env, d
     status, _, body = get("/api/admin/buildings/summary")
     assert status == 200 and {"autoLandmarks", "emptyFaceLandmarks", "unusedReferences", "mismatched", "fallbacks", "belowGwangju", "revision"} <= set(body["counts"]), body
     assert body["counts"]["unusedReferences"] == "1"
+    assert body["sources"] == []
+    query("SELECT record_building_source_use(gen_random_uuid(), 'jongno', 'register-title', '건물', 583085, 41210, 9011, 3120)")
+    status, _, body = get("/api/admin/buildings/summary")
+    assert body["sources"] == [{"source": "register-title", "layer": "건물", "rowsRead": "583085", "inZone": "41210", "adopted": "9011", "fallbacks": "3120"}], body["sources"]
+    # 명소 좌표, 첫 화면 숫자별 목록, 설정이 있는 건물 찾기
+    status, _, body = get("/api/admin/buildings")
+    assert body["items"][0]["latitude"] == 37.57 and body["items"][0]["longitude"] == 126.98, body
+    assert [item["id"] for item in get("/api/admin/buildings?count=unusedReferences")[2]["items"]] == ["jongno-tower"]
+    assert get("/api/admin/buildings?count=autoLandmarks")[2]["items"] == []
+    assert get("/api/admin/buildings?count=bogus")[2] == {"code": "INVALID_COUNT"}
+    found = get("/api/admin/buildings?q=osm%2Fway%2F4242")[2]["buildings"]
+    assert [row["key"] for row in found] == [KEY_B] and found[0]["version"] == 1 and found[0]["tile"] is None, found
+    assert get(f"/api/admin/buildings/item?key={KEY_B}")[2]["landmark"]["latitude"] == 37.57
 
     # 비공개 그림은 DB가 아는 번호만 읽고, 그림이 없으면 404
     assert get(f"/api/admin/buildings/photo/{photo}")[0] == 404

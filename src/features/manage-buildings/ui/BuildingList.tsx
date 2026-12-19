@@ -2,17 +2,18 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Link from '@/shared/ui/Link'
-import { kindLabel, landmarkStateLabel, type LandmarkRow, type ListView } from '../contract'
+import { kindLabel, landmarkStateLabel, type FoundBuilding, type LandmarkRow, type ListView } from '../contract'
 import { adaptList } from './api-adapt.mjs'
 import { buildingMessage, buildingRequest } from './building-request'
 
 export const itemHref = (key: string) => '/admin/buildings/item?key=' + encodeURIComponent(key)
 
 /** Landmarks (명소) 50 at a time, with search, zone and state. A landmark opens its first building. */
-export function BuildingList({ zones, label, onPick }: { zones: { id: string; name: string }[]; label?: string; onPick?: (key: string) => void }) {
+export function BuildingList({ zones, label, count, onPick }: { zones: { id: string; name: string }[]; label?: string; count?: string; onPick?: (key: string, tile?: string) => void }) {
   const [query, setQuery] = useState({ q: '', zone: '', state: '' })
   const [rows, setRows] = useState<LandmarkRow[]>([])
   const [next, setNext] = useState<string | null>(null)
+  const [found, setFound] = useState<FoundBuilding[]>([])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -21,16 +22,18 @@ export function BuildingList({ zones, label, onPick }: { zones: { id: string; na
     setMessage('')
     try {
       const params = new URLSearchParams({ zone: asked.zone, state: asked.state, q: asked.q })
+      if (count) params.set('count', count)
       if (cursor) params.set('cursor', cursor)
       const answer: ListView = adaptList(await buildingRequest<unknown>('/api/admin/buildings?' + params))
       setRows(before => cursor ? [...before, ...answer.rows] : answer.rows)
       setNext(answer.next)
+      if (!cursor) setFound(answer.buildings)
     } catch (error) {
       setMessage(buildingMessage(error))
     } finally {
       setBusy(false)
     }
-  }, [])
+  }, [count])
   useEffect(() => { load({ q: '', zone: '', state: '' }) }, [load])
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -49,6 +52,9 @@ export function BuildingList({ zones, label, onPick }: { zones: { id: string; na
         {Object.entries(landmarkStateLabel).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
       <button type="submit" disabled={busy}>찾기</button>
     </form>
+    {found.length > 0 && <><h3>건물 {found.length}채</h3><ul className="operator-list bld-rows">{found.map(row => <li key={row.key}>
+      {onPick ? <button type="button" className="bld-row" onClick={() => onPick(row.key, row.tile ?? undefined)}><FoundText row={row} /></button>
+        : <Link className="bld-row" href={itemHref(row.key) + (row.tile ? '&tile=' + encodeURIComponent(row.tile) : '')}><FoundText row={row} /></Link>}</li>)}</ul></>}
     {message && <p role="alert" className="admin-alert">{message} <button type="button" onClick={() => load(query)}>다시 시도</button></p>}
     {rows.length ? <ul className="operator-list bld-rows">{rows.map(row => <li key={row.id}>
       {row.buildingKeys[0]
@@ -64,4 +70,8 @@ function RowText({ row }: { row: LandmarkRow }) {
   return <><strong>{row.name}</strong>
     <span>{row.zone} · {kindLabel[row.kind] ?? row.kind} · {landmarkStateLabel[row.state] ?? row.state}</span>
     <small>{row.buildingKeys.length ? row.buildingKeys.join(', ') : '연결된 건물 없음'}{row.reason ? ' · ' + row.reason : ''}</small></>
+}
+
+function FoundText({ row }: { row: FoundBuilding }) {
+  return <><strong>{row.name ?? '이름 없는 건물'}</strong><span>{row.address ?? ''}</span><small>{row.key} · 판본 {row.version}</small></>
 }

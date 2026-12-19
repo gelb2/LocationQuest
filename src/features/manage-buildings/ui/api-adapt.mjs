@@ -48,13 +48,38 @@ export function adaptSummary(raw) {
       { key: 'missingStages', label: '기록 없는 단계', value: missing, rows: 'stages' },
       { key: 'belowGwangju', label: '광주보다 낮은 항목', value: num(counts.belowGwangju), rows: 'checks' },
     ],
+    sources: (raw.sources ?? []).map(row => ({ id: row.source, name: row.source, layer: row.layer, rows: Number(row.rowsRead), inZone: Number(row.inZone), adopted: Number(row.adopted), fallbacks: Number(row.fallbacks) }))
+      .sort((a, b) => (a.rows === 0 ? 0 : 1) - (b.rows === 0 ? 0 : 1) || b.rows - a.rows),
     failing: rows.filter(row => row.result === 'fail').map(row => ({ zone: row.zone, zoneName: zoneNames[row.zone] ?? row.zone, stage: row.stage, check: row.checkId, ...text(row.summary) })),
     missingStages: raw.missingStages ?? {},
   }
 }
 
 export function adaptList(raw) {
-  return { next: raw.next ?? null, rows: (raw.items ?? []).map(row => ({ ...row, version: row.version ?? null })) }
+  return {
+    next: raw.next ?? null,
+    rows: (raw.items ?? []).map(row => ({ ...row, version: row.version ?? null })),
+    buildings: (raw.buildings ?? []).map(row => ({ key: row.key, name: row.name ?? null, address: row.address ?? null, tile: row.tile ?? null, version: row.version })),
+  }
+}
+
+const factLabels = { floors: '층수', height: '높이', roof: '지붕', use: '용도', structure: '구조', approved: '사용승인', name: '이름', address: '주소', entrance: '입구', outline: '윤곽' }
+const sourceLabels = { v: '브이월드', r: '대장 표제부', b: '대장 기본개요', n: '국토지리정보원', o: 'OpenStreetMap', e: '출입구', s: '상가', f: '공공시설', u: '사용자' }
+const show = value => value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value)
+
+/** The comparison table of one building (design 1.3): one line per item with what each source says and where it was read. */
+export function adaptFacts(entry, sources) {
+  const names = { ...sourceLabels, ...(sources ?? {}) }
+  const facts = entry?.facts ?? entry
+  if (!facts || typeof facts !== 'object') return null
+  const lines = []
+  for (const [key, field] of Object.entries(facts)) {
+    if (!field || typeof field !== 'object' || Array.isArray(field) || !('use' in field)) continue
+    const seen = (field.seen ?? []).map(([source, value, row, rejected]) => ({ source: names[source] ?? String(source), value: show(value), row: String(row ?? ''), ...(rejected ? { rejected: String(rejected) } : {}) }))
+    const used = field.use !== null && typeof field.use === 'object' && 'point' in field.use ? '입구 ' + show(field.use.point) : show(field.use ?? '')
+    lines.push({ item: factLabels[key] ?? key, used: field.material ? `${used} · ${field.material}` : used, from: names[field.from] ?? String(field.from ?? ''), differs: !!field.differs, seen })
+  }
+  return lines
 }
 
 const fallbackText = { module: '전용 모형을 불러오지 못해 일반 건물로 그렸습니다.', parts: '부품 모형을 쓰지 못해 일반 건물로 그렸습니다.', settings: '설정 파일이 없어 일반 건물로 그렸습니다.', error: '그리다 오류가 나 일반 건물로 그렸습니다.' }
@@ -90,6 +115,7 @@ export function adaptItem(raw) {
     point: typeof latitude === 'number' && typeof longitude === 'number' ? [latitude, longitude] : null,
     version: latest?.version ?? 0, settings: clean(latest?.settings), auto: raw.auto ? clean(raw.auto) : null,
     versions: versions.map(row => ({ version: row.version, savedAt: String(row.createdAt ?? '').slice(0, 16).replace('T', ' '), by: row.actorName ?? row.origin, note: row.note ?? '' })),
+    facts: raw.facts ? adaptFacts(raw.facts, raw.factSources) : null,
     references,
     missing: faces.filter(face => !have.has(face)).map(face => ({ face, nextStep: nextStep(face, raw.searches ?? []) })),
     records: {

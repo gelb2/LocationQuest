@@ -50,8 +50,19 @@ export function BuildingsHome() {
         {cell.value ? cell.value + (cell.evidence ? ' · ' + cell.evidence : '') : '기록한 값이 없습니다.'}</p>}
     </section>
 
+    <section aria-labelledby="bld-sources">
+      <h2 id="bld-sources">자료</h2>
+      {summary.sources.length ? <div className="bld-scroll" tabIndex={0} role="region" aria-label="자료 표">
+        <table className="outcomes"><thead><tr><th>자료</th><th>층</th><th className="num">읽은 행</th><th className="num">구역 안</th><th className="num">채택한 값</th><th className="num">폴백으로 내려온 수</th></tr></thead>
+          <tbody>{summary.sources.map(source => <tr key={source.id + source.layer} className={source.rows === 0 ? 'bld-zero' : undefined}>
+            <th scope="row">{source.name}</th><td>{source.layer}</td>
+            <td className="num">{source.rows.toLocaleString('ko-KR')}{source.rows === 0 && ' · 읽지 않음'}</td><td className="num">{source.inZone.toLocaleString('ko-KR')}</td>
+            <td className="num">{source.adopted.toLocaleString('ko-KR')}</td><td className="num">{source.fallbacks.toLocaleString('ko-KR')}</td></tr>)}</tbody></table>
+      </div> : <p className="admin-empty">읽은 자료의 기록이 없습니다.</p>}
+    </section>
+
     <Release revision={summary.revision} onDone={load} />
-    <BuildingList zones={summary.zones} />
+    <BuildingList key={count?.rows === 'landmarks' ? count.key : 'all'} zones={summary.zones} count={count?.rows === 'landmarks' ? count.key : undefined} label={count?.rows === 'landmarks' ? count.label : undefined} />
   </>
 }
 
@@ -66,7 +77,7 @@ function CountRows({ count, rows, summary }: { count: string; rows: string; summ
     return <ul className="operator-list bld-detail" aria-label="기록 없는 단계">{entries.length ? entries.map(([zone, list]) => <li key={zone}>
       <strong>{summary.zones.find(each => each.id === zone)?.name ?? zone}</strong><br />{list.map(stage => stageNames[stage - 1]).join(', ')}</li>) : <li>기록 없는 단계가 없습니다.</li>}</ul>
   }
-  return <p className="admin-notice bld-detail">아래 명소 목록에서 고릅니다.</p>
+  return <p className="admin-notice bld-detail">아래에 그 명소만 모았습니다.</p>
 }
 
 /** The current release and rolling back to an earlier one. */

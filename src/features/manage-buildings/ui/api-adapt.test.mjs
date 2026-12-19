@@ -36,3 +36,18 @@ test('item: tile and identity come from the latest version, faces without a used
   assert.equal(view.records.judgements[0].ok, false)
   assert.match(view.records.compareSrc, /compare\/bbbbbbbb/)
 })
+
+test('summary sources: a source that read no rows comes first', () => {
+  const view = adaptSummary(summary)
+  assert.deepEqual(view.sources.map(row => [row.id, row.rows]), [['register-title', 0], ['vworld', 583085]])
+})
+
+test('item facts: each item with the sources it was read from, a rejected value keeps its reason', () => {
+  const view = adaptItem(item)
+  const height = view.facts.find(line => line.item === '높이')
+  assert.equal(height.differs, true)
+  assert.deepEqual(height.seen[1], { source: '대장 표제부', value: '132.9', row: '행 90311', rejected: '브이월드와 0.5% 넘게 다름' })
+  assert.equal(view.facts.find(line => line.item === '지붕').used, 'flat · concrete')
+  assert.ok(!view.facts.some(line => line.item === 'id'))
+  assert.equal(adaptItem({ ...item, facts: null }).facts, null)
+})

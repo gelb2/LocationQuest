@@ -31,6 +31,7 @@ def check_operator_headers(request):
         policy = headers["content-security-policy"]
         assert "'unsafe-inline'" not in policy and "'unsafe-eval'" not in policy
         assert "frame-ancestors 'none'" in policy and "connect-src 'self'" in policy and "'strict-dynamic'" in policy
+        assert "frame-src 'self'" in policy  # the building editor frames the map of this origin
         nonce = re.search(r"'nonce-([A-Za-z0-9+/=]+)'", policy).group(1)
         nonce_values.append(nonce)
         scripts = Scripts(html).scripts

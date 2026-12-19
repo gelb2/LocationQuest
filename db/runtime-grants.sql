@@ -158,7 +158,7 @@ GRANT EXECUTE ON FUNCTION begin_site_access_attempt(bytea), record_site_access_f
 -- 서울 건물 자동 제작기와 편집기(065): 웹은 표를 읽고 설정 저장, 되돌리기, 자료 표시, 발행을 장소 관리자 확인이 든 함수로만 한다.
 -- 사용 기록과 구역 결과(record_building_use, record_building_zone_result)는 DB 소유자의 실행기만 쓴다.
 GRANT SELECT ON building_landmarks, building_references, building_searches, building_settings, building_models, building_comparisons,
-  building_use, building_zone_results, building_releases TO :"lq_web_role";
+  building_use, building_zone_results, building_releases, building_source_use TO :"lq_web_role";
 GRANT EXECUTE ON FUNCTION
   upsert_building_landmark(uuid,text,text,text,text,text,text,double precision,double precision,text[],jsonb,text[],text,text),
   save_building_settings(uuid,text,integer,jsonb,text,text,uuid,text,jsonb), restore_building_settings(uuid,text,integer),

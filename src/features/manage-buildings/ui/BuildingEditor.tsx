@@ -93,7 +93,7 @@ export function BuildingEditor({ itemKey, tileHint }: { itemKey: string; tileHin
         <Link href="/admin/buildings" className="bld-back">건물 첫 화면</Link>
       </div>
     </header>
-    {choose && <div className="admin-panel"><BuildingList zones={[]} onPick={key => { setChoose(false); open(key) }} /></div>}
+    {choose && <div className="admin-panel"><BuildingList zones={[]} onPick={(key, tile) => { setChoose(false); open(key, tile) }} /></div>}
 
     <div className="bld-columns">
       <section className="bld-col-photos admin-panel" aria-labelledby="bld-photos-title">
@@ -130,6 +130,16 @@ export function BuildingEditor({ itemKey, tileHint }: { itemKey: string; tileHin
             <button type="button" onClick={() => restore(version.version)} disabled={busy || version.version === item.version}>되돌리기</button></li>)}</ul></details>
       </section>
     </div>
+
+    <section className="admin-panel" aria-labelledby="bld-facts-title">
+      <h2 id="bld-facts-title">대조표</h2>
+      {item.facts ? <div className="bld-scroll" tabIndex={0} role="region" aria-label="대조표">
+        <table className="outcomes"><thead><tr><th>항목</th><th>지도에 쓴 값</th><th>채택한 자료</th><th>자료별 값 · 원자료 행</th></tr></thead>
+          <tbody>{item.facts.map(fact => <tr key={fact.item} className={fact.differs ? 'bld-differs' : undefined}>
+            <th scope="row">{fact.item}{fact.differs && <small> · 어긋남</small>}</th><td>{fact.used}</td><td>{fact.from}</td>
+            <td>{fact.seen.length ? <ul className="bld-seen">{fact.seen.map((seen, index) => <li key={index}>{seen.source} {seen.value} · {seen.row}{seen.rejected && <em> · 거절: {seen.rejected}</em>}</li>)}</ul> : '다른 자료 없음'}</td></tr>)}</tbody></table>
+      </div> : <p className="admin-empty">이 건물의 대조표가 아직 올라오지 않았습니다.</p>}
+    </section>
 
     <section className="admin-panel" aria-labelledby="bld-records-title">
       <h2 id="bld-records-title">기록</h2>

@@ -20,7 +20,7 @@ function policyFor(scripts: string, operator: boolean) {
     `style-src 'self'${dev ? " 'unsafe-inline'" : ''}`,
     "connect-src 'self'",
     "img-src 'self' data: blob:",
-    ...(operator ? [] : ["media-src 'self' blob:", "frame-src 'self'", "manifest-src 'self'", "worker-src 'self'", "style-src-attr 'unsafe-inline'"]),
+    ...(operator ? ["frame-src 'self'"] : ["media-src 'self' blob:", "frame-src 'self'", "manifest-src 'self'", "worker-src 'self'", "style-src-attr 'unsafe-inline'"]),
     "font-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",

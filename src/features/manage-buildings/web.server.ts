@@ -43,23 +43,43 @@ function asInt(value: unknown, min: number, max: number, code: string) {
   return value
 }
 
-/** Landmarks, 50 at a time, newest key last. `q` matches the name, the id or a building key. */
+const latestRevision = '(SELECT max(revision) FROM building_use WHERE city = l.city)'
+/** The landmarks behind each number on the first screen: the same conditions the counts use. */
+const countFilters: Record<string, string> = {
+  autoLandmarks: `EXISTS (SELECT 1 FROM building_use u WHERE u.city = l.city AND u.building_key = ANY (l.building_keys) AND u.kind = 'auto' AND u.revision = ${latestRevision})`,
+  emptyFaceLandmarks: `EXISTS (SELECT 1 FROM unnest(ARRAY['front', 'left', 'right', 'rear']) face WHERE NOT EXISTS (
+      SELECT 1 FROM building_references r WHERE r.landmark_id = l.landmark_id AND r.state <> 'unused' AND face = ANY (r.faces)))`,
+  unusedReferences: `EXISTS (SELECT 1 FROM building_references r WHERE r.landmark_id = l.landmark_id AND r.state = 'unused')`,
+  fallbacks: `EXISTS (SELECT 1 FROM building_use u WHERE u.city = l.city AND u.building_key = ANY (l.building_keys) AND u.fallback IS NOT NULL AND u.revision = ${latestRevision})`,
+}
+
+/** Landmarks, 50 at a time, and (when `q` is set) buildings that have settings: `q` matches the name, the address, the id or a building key. */
 export async function listBuildings(query: URLSearchParams) {
-  const zone = query.get('zone') ?? '', state = query.get('state') ?? '', q = (query.get('q') ?? '').trim(), cursor = query.get('cursor') ?? ''
+  const zone = query.get('zone') ?? '', state = query.get('state') ?? '', q = (query.get('q') ?? '').trim(), cursor = query.get('cursor') ?? '', count = query.get('count') ?? ''
   if (state && !states.includes(state)) throw new HttpError(400, 'INVALID_STATE')
+  if (count && !countFilters[count]) throw new HttpError(400, 'INVALID_COUNT')
   if (zone.length > 40 || q.length > 80 || cursor.length > 80) throw new HttpError(400, 'INVALID_QUERY')
   const like = '%' + q.replace(/[\\%_]/gu, '\\$&') + '%'
   const { rows } = await db().query(
-    `SELECT l.landmark_id AS id, l.name, l.zone, l.kind, l.class, l.state, l.reason, l.building_keys AS "buildingKeys",
+    `SELECT l.landmark_id AS id, l.name, l.zone, l.kind, l.class, l.state, l.reason, l.building_keys AS "buildingKeys", l.latitude, l.longitude,
        (SELECT max(s.version) FROM building_settings s WHERE s.building_key = ANY (l.building_keys)) AS version
      FROM building_landmarks l
      WHERE l.city = $1 AND ($2 = '' OR l.zone = $2) AND ($3 = '' OR l.state = $3)
        AND ($4 = '' OR l.name ILIKE $5 OR l.landmark_id ILIKE $5 OR EXISTS (SELECT 1 FROM unnest(l.building_keys) k WHERE k ILIKE $5))
-       AND ($6 = '' OR l.landmark_id > $6)
+       AND ($6 = '' OR l.landmark_id > $6) AND ($7 = '' OR ${count ? countFilters[count] : 'true'})
      ORDER BY l.landmark_id LIMIT 51`,
-    [city, zone, state, q, like, cursor])
+    [city, zone, state, q, like, cursor, count])
   const items = rows.slice(0, 50)
-  return { items, next: rows.length > 50 ? items[49].id : null }
+  let buildings: unknown[] = []
+  if (q && !cursor) {
+    buildings = (await db().query(
+      `SELECT DISTINCT ON (s.building_key) s.building_key AS key, s.version, s.identity ->> 'name' AS name, s.identity ->> 'address' AS address, s.identity ->> 'tile' AS tile
+       FROM building_settings s
+       WHERE s.city = $1 AND (s.building_key ILIKE $2 OR s.identity ->> 'name' ILIKE $2 OR s.identity ->> 'address' ILIKE $2)
+         AND ($3 = '' OR s.identity ->> 'zone' = $3)
+       ORDER BY s.building_key, s.version DESC LIMIT 50`, [city, like, zone])).rows
+  }
+  return { items, buildings, next: rows.length > 50 ? items[49].id : null }
 }
 
 /** First screen: counts and the zone table. The counts come from what the pipeline recorded, nothing is guessed. */
@@ -90,7 +110,12 @@ export async function buildingSummary() {
     const seen = new Set(zones.filter(row => row.zone === zone).map(row => row.stage as number))
     missingStages.set(zone, [1, 2, 3, 4, 5, 6, 7].filter(stage => !seen.has(stage)))
   }
-  return { counts, zones, landmarks, missingStages: Object.fromEntries(missingStages) }
+  const { rows: sources } = await db().query(
+    `SELECT source, layer, sum(rows_read)::text AS "rowsRead", sum(in_zone)::text AS "inZone", sum(values_adopted)::text AS adopted, sum(fallbacks)::text AS fallbacks
+     FROM building_source_use u
+     WHERE u.run_id = (SELECT run_id FROM building_source_use u2 WHERE u2.zone = u.zone ORDER BY u2.recorded_at DESC LIMIT 1)
+     GROUP BY source, layer ORDER BY source, layer`)
+  return { counts, zones, landmarks, sources, missingStages: Object.fromEntries(missingStages) }
 }
 
 /** One building: versions, the landmark it belongs to, its references, searches, comparisons and the latest recorded use. `tile` adds the automatic settings. */
@@ -101,7 +126,7 @@ export async function buildingItem(key: string, tile: string | null) {
     `SELECT version, origin, settings, identity, landmark_id AS "landmarkId", account_name(actor) AS "actorName", agent_call AS "agentCall", note, created_at AS "createdAt"
      FROM building_settings WHERE building_key = $1 ORDER BY version DESC LIMIT 100`, [key])
   const { rows: [landmark] } = await q(
-    `SELECT landmark_id AS id, name, zone, kind, class, state, reason, identity, listed_from AS "listedFrom" FROM building_landmarks
+    `SELECT landmark_id AS id, name, zone, kind, class, state, reason, identity, listed_from AS "listedFrom", latitude, longitude FROM building_landmarks
      WHERE $1 = ANY (building_keys) ORDER BY landmark_id LIMIT 1`, [key])
   const id = landmark?.id ?? versions[0]?.landmarkId ?? null
   const references = id ? (await q(
@@ -117,14 +142,19 @@ export async function buildingItem(key: string, tile: string | null) {
     `SELECT revision, kind, model, fallback, checks, recorded_at AS "recordedAt" FROM building_use
      WHERE city = $1 AND building_key = $2 ORDER BY revision DESC LIMIT 1`, [city, key])
   let auto: BuildingSettings | null = null
+  let facts: unknown = null
   if (tile !== null) {
     if (!/^-?[0-9]+_-?[0-9]+$/u.test(tile)) throw new HttpError(400, 'INVALID_TILE')
     const { rows: [release] } = await q('SELECT manifest FROM building_releases WHERE city = $1 ORDER BY revision DESC LIMIT 1', [city])
     const hash = release?.manifest?.auto?.[tile]
     const bytes = hash ? await files().read(`buildings/${city}/auto/${tile}-${hash}.json.gz`) : undefined
     if (bytes) auto = (JSON.parse(gunzipSync(bytes).toString('utf8')).buildings?.[key] as BuildingSettings | undefined) ?? null
+    // The published audit file of the tile (the sources table and the verification of each building, design 1.15) holds the comparison table.
+    const auditHash = release?.manifest?.audit?.[tile]
+    const audit = auditHash ? await files().read(`buildings/${city}/audit/${tile}-${auditHash}.json.gz`) : undefined
+    if (audit) facts = JSON.parse(gunzipSync(audit).toString('utf8')).buildings?.[key] ?? null
   }
-  return { key, versions, landmark: landmark ?? null, references, searches, comparisons, use: use ?? null, auto }
+  return { key, versions, landmark: landmark ?? null, references, searches, comparisons, use: use ?? null, auto, facts }
 }
 
 export async function saveSettings(actor: string, input: Record<string, unknown>) {
