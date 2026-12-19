@@ -154,3 +154,26 @@ test('부품 모형이 건물 윤곽 위에 지오메트리를 만든다', async
   const made = partsModel({ v: 1, ops: [{ op: 'wall', ring: { outline: 0 }, y0: 0, y1: 9, finish: 'stucco', color: '#d9d4c8' }, { op: 'bevel', size: [1, 1, 1], at: [0, 10, 0], color: '#888888' }] }, { outlines: [[[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]]], year: 1990, use: '업무시설' });
   assert.ok(made.triangles > 0 && made.wall);
 });
+
+test('모형만 있는 발행 목록은 새 마감 목록을 읽지 않는다', async () => {
+  const list = finishes => Buffer.from(JSON.stringify({ v: 1, city: 'seoul', revision: 1, ...(finishes === undefined ? {} : { finishes }), tiles: { '-6_-5': 'abc' } }));
+  assert.equal((await loadBuildingSettings('seoul', { base: '/x/', fetcher: files({ '/api/map/buildings/seoul/current': list(false) }) })).has, false);
+  assert.equal((await loadBuildingSettings('seoul', { base: '/x/', fetcher: files({ '/api/map/buildings/seoul/current': list() }) })).has, true);
+});
+
+test('평화의전당 설정 파일의 모형이 건물 윤곽 위에 그려진다', async t => {
+  const folder = new URL('../public/cities/seoul/buildings/', import.meta.url);
+  if (!existsSync(new URL('current.json', folder))) return t.skip('싣는 설정 파일이 없다');
+  const current = JSON.parse(readFileSync(new URL('current.json', folder))), key = 'gis_buildings/11230000232350';
+  const tile = JSON.parse(gunzipSync(readFileSync(new URL(`tiles/-6_-5-${current.tiles['-6_-5']}.json.gz`, folder))));
+  const hash = tile.buildings[key].model.id.slice(6), model = JSON.parse(gunzipSync(readFileSync(new URL(`models/${hash}.json.gz`, folder))));
+  const area = '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/run/tiles/cheongnyangni/public/tiles/';
+  if (!existsSync(area + 'index.json')) return t.skip('청량리 조각이 없다');
+  const { tileLayers, tileScene } = await import('./mapped/load-tiles.js'), { partsModel } = await import('./world-real/factory/index.js');
+  const index = JSON.parse(readFileSync(area + 'index.json')), id = '-6_-5';
+  const layers = Object.fromEntries(tileLayers.map(name => [name, JSON.parse(gunzipSync(readFileSync(`${area}${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json.gz`)))]));
+  const item = tileScene(index, id, layers).structures.buildings.find(b => b.sourceId === key);
+  assert.ok(item, '건물이 조각에 있다');
+  const made = partsModel(model, { outlines: [item.ring], year: item.year, use: item.use });
+  assert.ok(made.triangles > 10000 && made.parts && made.wall);
+});

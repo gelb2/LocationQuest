@@ -23,7 +23,7 @@ const merged = Buffer.from(JSON.stringify({ ...own, tiles: { ...own.tiles, ...mo
 const currentFile = join(served, 'game-map/cities/seoul/buildings/current.json'), current = existsSync(currentFile) ? JSON.parse(readFileSync(currentFile)) : { v: 1, city: 'seoul', revision: 0, tiles: {} }, shaped = {};
 for (const id of Object.keys(more.tiles)) {
   const file = shapeDir + id + '.json.gz';
-  if (existsSync(file)) { const hash = createHash('sha256').update(gunzipSync(readFileSync(file))).digest('hex').slice(0, 12); shaped[`${id}-${hash}`] = file; current.tiles[id] = hash; }
+  if (process.env.SHAPES !== '0' && existsSync(file)) { const hash = createHash('sha256').update(gunzipSync(readFileSync(file))).digest('hex').slice(0, 12); shaped[`${id}-${hash}`] = file; current.tiles[id] = hash; }
 }
 // PARTS=1: 부품 모형 시험. -7_-3 조각의 설정에서 층수 4 이상인 건물 하나에 parts:<해시>를 달고, 그 모형 파일을 메모리에서 내준다.
 const memory = new Map();

@@ -37,7 +37,8 @@ export async function loadBuildingSettings(city, { base = '/', fetcher = fetch, 
   const cache = new Map();
   return {
     revision: list.revision ?? 0,
-    has: Object.keys(list.tiles).length > 0,
+    // 발행 목록이 finishes: false를 달면(모형만 있는 설정) 새 마감 목록은 읽지 않는다.
+    has: list.finishes !== false && Object.keys(list.tiles).length > 0,
     from: found.place,
     /** 부품 모형 파일(설계 1.7). 없거나 형식이 다르면 던진다. */
     model(hash) {
