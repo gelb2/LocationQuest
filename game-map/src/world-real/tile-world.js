@@ -14,6 +14,9 @@ import { readJson } from '../mapped/load-scene.js';
 import { bankJoinSteps } from './bank-join.js';
 import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
+import { viaductSteps } from './viaducts.js';
+import { loadViaducts } from './viaduct-files.js';
+import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
@@ -377,6 +380,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const { data, slot } = tile;
     tile.use = makeBuildingUse(tile.id);
     if (seoulCity) {
+      // What the viaducts carry is taken off the ground before anything reads the streets (tools/geography/viaducts.py).
+      const viaducts = loadViaducts(tile.id);
+      if (viaducts) yield viaducts.then(made => withViaducts(data, made), error => console.error(error));
       // A view that opens on the summit tower keeps the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
       if (opensOnTower) {
         const [east, south] = data.manifest.anchor;
@@ -443,7 +449,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const station = shotsIn(data.manifest).some(({ kind }) => kind === '역' || kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
     const seoulHere = (opensOnTower && (shotsIn(data.manifest).some(namsanExhibit) ||
-      data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490' || b.sourceId === 'gis_buildings/11140000212740'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설'].includes(kind)) || jongnoInTile(data.manifest);
+      data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490' || b.sourceId === 'gis_buildings/11140000212740'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설', '잠실롯데', '잠실랜드마크'].includes(kind)) || jongnoInTile(data.manifest);
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
         .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => { modelFailed(tile, error); tile.use.fallbackAll(data.structures.buildings, 'module'); });
@@ -452,7 +458,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
     if (seoul) {
       landmarksHere = seoul.seoulPlans(data, terrainAt);
-      for (const id of seoul.standsIn(landmarksHere, data.structures.buildings)) replaced.add(id);
+      const owned = new Set(seoul.standsIn(landmarksHere, data.structures.buildings));
+      for (const id of owned) { replaced.add(id); partIds.delete(id); }
+      // Its own model wins over a class model the settings name for the same building.
+      tile.partModels = tile.partModels.filter(({ item }) => !owned.has(item.id));
     }
     if (oldTown) halls = oldTown.hanokPlans(data, terrainAt);
     for (const { id } of halls) if (id) replaced.add(id);
@@ -490,6 +499,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || (gonjiam ? gonjiam.aroundRock(rocks)({ x: point[0], z: point[1] }) : false);
     const shops = [];
     tile.light.push(() => shops.forEach(light => light(lampsOn)));
+    // A car stands under a viaduct, not in a deck that crosses at the height of the bank.
+    const deckOver = undersides(data.viaducts), underLowDeck = ([x, z]) => deckOver(x, z) < terrainAt(x, z) + 2.2;
     const civicLandmarks = seoul?.civicLandmarks(landmarksHere) ?? [];
     const fields = seoulCity ? namsanFields(data.surface.green) : [];
     const far = [
@@ -585,6 +596,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data));
         yield* supportSteps(group, data, terrainAt, [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)], mats);
       },
+      group => viaductSteps(group, data, terrainAt, mats),
       function* (group) {
         if (!data.surface.water.length) return;
         // Wide water lies at the city's level, which runs down with the river from tile to tile.
@@ -622,6 +634,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
         // The roof gardens and plaza trees of a parts model (partsModel's `trees`, in model coordinates: the building's base is added).
         for (const { item, made } of tile.partModels) for (const tree of made.trees ?? []) rows.push({ ...tree, y: tree.y + item.baseY });
+        // No crown grows through a viaduct.
+        for (let at = rows.length; at--;) { const row = rows[at], under = deckOver(row.x, row.z); if (under !== undefined && under < row.y + row.height + .4) rows.splice(at, 1); }
         shadeRows(rows, relief);
         yield;
         // The worker's list of woods is planted now; only the rows stay.
@@ -740,7 +754,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           fixtures.light(lampsOn);
           tile.light.push(() => fixtures.light(lampsOn));
         },
-        group => parkingSteps(group, street, terrainAt, mats.laneWhite, point => atDoor(point) || seoulCity && overGrown({ x: point[0], z: point[1] })),
+        group => parkingSteps(group, street, terrainAt, mats.laneWhite, point => underLowDeck(point) || atDoor(point) || seoulCity && overGrown({ x: point[0], z: point[1] })),
         // Kerbs and the railings between lanes are smaller than a pixel past the reach of small parts.
         group => edges(group, mats, edgeBox([x0, z0, x1, z1])),
       ].map((run, index) => ({ klass: 2, label: 'piece ' + index, run }));

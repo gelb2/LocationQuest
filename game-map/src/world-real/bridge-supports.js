@@ -81,10 +81,13 @@ export function pierRows(deck, water, open, spans) {
   const { start, end, normal } = side;
   const inside = [1, -1].find(sign => containsPoint(deck, [0, 1].map(i => (start[i] + end[i]) / 2 + normal[i] * sign * 2)));
   if (!inside) return [];
-  return (spans ? Array.from({ length: spans - 1 }, (_, index) => (index + 1) / spans) : [.3, .7]).map(part => {
+  // A bridge over the wide river whose record gives no spans stands on a row of piers about every 55 m of the part in this tile.
+  const river = !spans && side.length > 220 && Math.max(2, Math.round(side.length / 55)), narrow = river && deck.widthM < 10;
+  const first = narrow ? .9 : 1.6, spacing = narrow ? Math.max(1.4, deck.widthM - 2.4) : pierSpacing;
+  return (spans ? Array.from({ length: spans - 1 }, (_, index) => (index + 1) / spans) : river ? Array.from({ length: river }, (_, index) => (index + .5) / river) : [.3, .7]).map(part => {
     const at = distance => [0, 1].map(i => start[i] + (end[i] - start[i]) * part + normal[i] * inside * distance);
     const columns = [];
-    for (let distance = 1.6; containsPoint(deck, at(distance)) && containsPoint(deck, at(distance + 1)); distance += pierSpacing) {
+    for (let distance = first; containsPoint(deck, at(distance)) && containsPoint(deck, at(distance + (narrow ? .3 : 1))); distance += spacing) {
       if (!open(at(distance))) columns.push(at(distance));
     }
     return columns;
@@ -98,7 +101,9 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
   const { water } = data.surface, walls = new GeometryBatch(), columns = [], caps = [], sites = bridgeSites(data);
   const onPath = point => paths.some(path => containsPoint(path, point));
   const inWater = point => water.some(body => containsPoint(body, point));
-  for (const deck of data.mobility.bridges.filter(item => item.role === 'official_deck_outline')) {
+  // The rail bridge of Jamsil is only a street and a cycle way in the records: a long deck over water stands on piers whatever its source.
+  const long = ({ ring, crossesWater, widthM }) => crossesWater && widthM >= 5 && Math.hypot(Math.max(...ring.map(([x]) => x)) - Math.min(...ring.map(([x]) => x)), Math.max(...ring.map(([, z]) => z)) - Math.min(...ring.map(([, z]) => z))) > 260;
+  for (const deck of data.mobility.bridges.filter(item => item.role === 'official_deck_outline' || long(item))) {
     yield;
     const site = sites.find(item => item.deck === deck), open = point => onPath(point) || inWater(point);
     if (site) appendEnds(walls, site, ground, onPath, inWater);

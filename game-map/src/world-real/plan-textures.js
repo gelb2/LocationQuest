@@ -113,6 +113,6 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   const id = ++asked;
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject, namsan });
-    thread.postMessage({ id, tile: { manifest: data.manifest, layers: bytes, settings: entries }, landmarks, width, streets, bounds, replaced: replaced && [...replaced] }, Object.values(bytes).map(part => part.buffer));
+    thread.postMessage({ id, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts }, landmarks, width, streets, bounds, replaced: replaced && [...replaced] }, Object.values(bytes).map(part => part.buffer));
   }).then(done, () => done(here()));
 }

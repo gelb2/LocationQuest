@@ -11,7 +11,7 @@ from paths import F as REAL
 
 FIXTURE = REAL / "run" / "fixture"
 OWNER = {"sources": "sources", "layers": "layers", "facts": "facts", "shape": "shape", "verify": "verify", "landmarks": "landmarks", "agents": "agents", "audit": "audit", "baseline": "baseline"}
-RUN_OWNER = {"sheets": "sheets", "spots": "spots", "stills": "stills", "published": "publish", "use": "use"}
+RUN_OWNER = {"sheets": "sheets", "spots": "spots", "stills": "stills", "published": "publish", "use": "use", "viaducts": "viaducts"}
 ORIGINS = json.loads(os.environ.get("LQ_ORIGINS", "{}"))
 
 

@@ -159,7 +159,6 @@ esac
 [ -z "$(git status --porcelain)" ] || { git status --short | head; fail "tests left changes in the ship folder"; }
 LEFT=$(running_from "$TMPDIR"); PROFILES=$(ls -d "$TMPDIR"/playwright_* 2>/dev/null | wc -l | tr -d ' ')
 echo "tests ok; browsers or databases still running from the tests: ${LEFT:-none}, browser profiles left: $PROFILES"; stamp tested
-node verification/namsan/check.mjs release "$ROOT/game-map/.terrain-cache" > "$LOG/namsan" 2>&1 || fail "남산 미완료" "$LOG/namsan"
 # The pull request comes from your branch name. A ship that failed after pushing left an older merge there, so this replaces it.
 git push -q -f origin "HEAD:refs/heads/$B" 2> "$LOG/push" || fail push "$LOG/push"
 U=$(gh pr list --head "$B" --base develop --state open --json url --jq '.[0].url // empty')

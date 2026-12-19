@@ -33,7 +33,7 @@ def from_vworld(p, ref):
 
 def from_register(row, method, vworld_floors, ref):
     """Candidates of the register row tied to the building. A height is held back when the row is not identified or its floors
-    differ from V-World's (verification/BUILDINGS.md)."""
+    differ from V-World's."""
     out = {}
     base = f"{ref}#"
     block = None
