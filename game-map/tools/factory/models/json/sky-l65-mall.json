@@ -2,17 +2,17 @@
   "v": 1,
   "name": "롯데캐슬 SKY-L65 랜드마크타워",
   "landmark": "cheongnyangni-way1272155962",
-  "building": "gis_buildings/11230000139360",
-  "note": "타워와 상가의 새 윤곽은 대조표에 없고 헐린 옛 건물의 키가 그 자리에 있다",
+  "building": "ngii/B0010000000SK6WMC",
+  "note": "새 건물의 윤곽과 42층은 수치지도 2024에 있다. 대조표에는 헐린 옛 건물(11230000139360)이 남아 있어 그 건물을 뺀다",
   "facing": 301.8,
   "floors": 42,
   "heightM": 180.02,
   "table": [
     {
       "part": "벽 몸통",
-      "size": "타워 61.5 x 33.0m 높이 180m, 상가 106.5 x 50.2m 높이 23.5m와 37.3m",
+      "size": "타워 61.5 x 33.4m 높이 180m, 상가 106.5 x 55m 높이 23.5m와 37.3m",
       "finish": "푸른 유리, 은색 금속판",
-      "basis": "OpenStreetMap w1272155962·w1040459262, 사진 dbcdafa0·10ad1f4d",
+      "basis": "수치지도 SK6WMC, 항공 사진, 사진 dbcdafa0·10ad1f4d",
       "ops": [
         0
       ]
@@ -95,11 +95,14 @@
       "op": "module",
       "id": "sky-l65-mall",
       "at": [
-        93.38,
+        90.83,
         0,
-        14.61
+        16.44
       ],
       "turn": -2.1262
     }
+  ],
+  "replaces": [
+    "gis_buildings/11230000139360"
   ]
 }

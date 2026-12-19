@@ -1,14 +1,96 @@
 {
-  "v": 1, "name": "평화의전당", "landmark": "cheongnyangni-peace-hall", "building": "gis_buildings/11230000232350", "facing": 172.5, "floors": 6, "heightM": 64.6,
+  "v": 1,
+  "name": "평화의전당",
+  "landmark": "cheongnyangni-peace-hall",
+  "building": "gis_buildings/11230000232350",
+  "facing": 172.5,
+  "floors": 6,
+  "heightM": 64.6,
   "table": [
-    { "part": "기단", "size": "문턱이 광장보다 1.9m 높음, 앞 계단 12단", "finish": "stone-large", "basis": "사진 5872567a, 항공 사진", "ops": [0] },
-    { "part": "1층", "size": "박공 문 셋: 가운데 폭 8.5m 높이 18.2m, 양옆 폭 4.9m 높이 15.2m", "finish": "stucco", "basis": "사진 94aa6732, c0fd2c82", "ops": [0] },
-    { "part": "벽 몸통", "size": "정면 45.0m, 날개까지 61.2m, 깊이 81m. 줄띠 8.2·14.1·19.5·29.2·34.1·46.3·59.2m", "finish": "stucco-line, stone-rough", "basis": "사진 94aa6732, 항공 사진", "ops": [0] },
-    { "part": "창틀", "size": "큰 창 폭 7.9m 높이 14.9m, 장미창 지름 4.3m, 탑 쌍창 폭 1.7m 높이 8.9m", "finish": "stucco, 색유리", "basis": "사진 94aa6732, c0fd2c82", "ops": [0] },
-    { "part": "문과 차양", "size": "문 폭 2.8m(양옆), 2.2m 두 쌍(가운데), 높이 5.1m", "finish": "나무, 색유리", "basis": "사진 94aa6732, 5872567a", "ops": [0] },
-    { "part": "처마와 파라펫", "size": "탑 꼭대기 62.4m, 날개 난간 31.2m", "finish": "stucco", "basis": "사진 94aa6732, c0fd2c82", "ops": [0] },
-    { "part": "지붕", "size": "본채 마루 36.6m, 무대 양옆 41.6m", "finish": "metal-roof", "basis": "항공 사진, 사진 76fecdae", "ops": [0] },
-    { "part": "특징 부위", "size": "쌍탑 폭 15.8m, 가운데 박공 47.4m와 첨탑 52.5m, 옆벽 부벽 간격 5.0m", "finish": "stucco-line", "basis": "사진 94aa6732, 76fecdae, 항공 사진", "ops": [0] }
+    {
+      "part": "기단",
+      "size": "문턱이 광장보다 1.9m 높음, 앞 계단 12단",
+      "finish": "stone-large",
+      "basis": "사진 5872567a, 항공 사진",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "1층",
+      "size": "박공 문 셋: 가운데 폭 8.5m 높이 18.2m, 양옆 폭 4.9m 높이 15.2m",
+      "finish": "stucco",
+      "basis": "사진 94aa6732, c0fd2c82",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "벽 몸통",
+      "size": "정면 45.0m, 날개까지 61.2m, 깊이 81m. 줄띠 8.2·14.1·19.5·29.2·34.1·46.3·59.2m",
+      "finish": "stucco-line, stone-rough",
+      "basis": "사진 94aa6732, 항공 사진",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "창틀",
+      "size": "큰 창 폭 7.9m 높이 14.9m, 장미창 지름 4.3m, 탑 쌍창 폭 1.7m 높이 8.9m",
+      "finish": "stucco, 색유리",
+      "basis": "사진 94aa6732, c0fd2c82",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "문과 차양",
+      "size": "문 폭 2.8m(양옆), 2.2m 두 쌍(가운데), 높이 5.1m",
+      "finish": "나무, 색유리",
+      "basis": "사진 94aa6732, 5872567a",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "처마와 파라펫",
+      "size": "탑 꼭대기 62.4m, 날개 난간 31.2m",
+      "finish": "stucco",
+      "basis": "사진 94aa6732, c0fd2c82",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "지붕",
+      "size": "본채 마루 36.6m, 무대 양옆 41.6m",
+      "finish": "metal-roof",
+      "basis": "항공 사진, 사진 76fecdae",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "특징 부위",
+      "size": "쌍탑 폭 15.8m, 가운데 박공 47.4m와 첨탑 52.5m, 옆벽 부벽 간격 5.0m",
+      "finish": "stucco-line",
+      "basis": "사진 94aa6732, 76fecdae, 항공 사진",
+      "ops": [
+        0
+      ]
+    }
   ],
-  "ops": [{ "op": "module", "id": "peace-hall", "at": [-295.76, 0, -59.63], "turn": 0.1309 }]
+  "ops": [
+    {
+      "op": "module",
+      "id": "peace-hall",
+      "at": [
+        -295.76,
+        -3.3,
+        -59.63
+      ],
+      "turn": 0.1309
+    }
+  ],
+  "ground": "정면 바닥이 건물 바닥값보다 3.3m 낮다(구역 고도 자료)"
 }

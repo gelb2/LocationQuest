@@ -1,5 +1,5 @@
 // 정본: [3D 에셋 생성·적층·조립](../../../../../design/ASSET-BUILD-CANON.md#모델-적층-순서)
-// 청량리역 롯데캐슬 SKY-L65 랜드마크타워와 저층 상가(롯데몰 벨리타운). 윤곽은 OpenStreetMap w1272155962(상가)와 w1040459262(타워 61.5 x 33.0m)다.
+// 청량리역 롯데캐슬 SKY-L65 랜드마크타워와 저층 상가(롯데몰 벨리타운). 윤곽은 수치지도 2024 건물 SK6WMC(42층, 7,774㎡)이고, 타워와 상가가 나뉘는 자리와 타워 61.5 x 33.4m는 항공 사진의 벽 아래와 OpenStreetMap w1040459262에서 읽었다.
 // 앞은 사진 dbcdafa0·10ad1f4d, 선로 쪽은 cb9a7b6e·0652f265, 지붕은 ecb203fc에서 읽었다. 높이: 타워 180m, 상가 윗덩어리 38m.
 // 원점은 상가 정면(광장 쪽)의 왼쪽 아래, x는 정면을 볼 때 오른쪽, z는 광장 쪽이다.
 import { Mason, face, front } from './mason.js';
@@ -7,7 +7,7 @@ import { blades, chillers, cladding, crate, curtain, deck, railing } from './cur
 import { letters } from './letters.js';
 
 const sky = ['#6c8eb0', '#6889ab', '#7092b4', '#6587a8', '#6e90b2'], dark = ['#3f4f5d', '#4a5b69', '#374754'], silver = '#cfcdc6', steel = { rough: .42, metal: .5 }, matt = { rough: .85 };
-const W = 106.5, towerW = 61.5, back = -59.4, split = -26.4;
+const W = 106.5, towerW = 61.5, back = -65, split = -31.6;
 
 export function skyL65Mall(lib, place = {}) {
   const m = new Mason(lib, place), core = m.finish('concrete', '#5d6164', .2, .3), lawn = m.finish('stucco', '#6f7d45', .1, .2), paving = m.finish('stone-large', '#b5b2ab', .2, .3);
@@ -18,21 +18,21 @@ export function skyL65Mall(lib, place = {}) {
   /** 빗금 이음이 톱니처럼 접힌 은색 판: 칸마다 오른쪽 빗변이 앞으로 들려 어두운 틈이 생긴다. inside(x, y)가 거짓이면 평판이다. */
   function folded(f, u0, u1, y0, y1, w, inside = () => true) {
     m.leaf(f, rect(u0, u1, y0, y1, w), silver, steel); if (!m.fine) return;
-    const rows = Math.max(1, Math.round((y1 - y0) / 2.7)), h = (y1 - y0) / rows, c = 4.7, slant = 3.3, lip = .5;
+    const rows = Math.max(1, Math.round((y1 - y0) / 2.5)), h = (y1 - y0) / rows, c = 4.7, slant = 3.3, lip = .5;
     for (let j = 0; j < rows; j++) {
       const y = y0 + h * j + .03, t = y0 + h * (j + 1) - .03;
-      for (let a = u0 - slant + (j % 2) * 1.1; a < u1; a += c) {
+      for (let a = u0 + .1; a < u1; a += c) {
         const b = a + c - .06; if (a < u0 || b + slant > u1 || !inside(a + c / 2, y) || !inside(b + slant, t)) continue;
         m.leaf(f, [[a, y, w + .03], [b, y, w + lip], [b + slant, t, w + lip], [a + slant, t, w + .03]], (Math.round(a) + j) % 3 ? '#d8d6cf' : '#cdcbc4', steel);
-        m.leaf(f, [[b, y, w + lip], [b + .3, y, w + .04], [b + slant + .3, t, w + .04], [b + slant, t, w + lip]], '#3f4143', matt);
-        m.leaf(f, [[a + slant, t, w + .03], [b + slant, t, w + lip], [b + slant, t + .04, w + .02]], '#5a5c5d', matt);
+        m.leaf(f, [[b, y, w + lip], [b + .3, y, w + .04], [b + slant + .3, t, w + .04], [b + slant, t, w + lip]], '#77787a', matt);
+        m.leaf(f, [[a + slant, t, w + .03], [b + slant, t, w + lip], [b + slant, t + .04, w + .02]], '#8b8c8c', matt);
       }
     }
     for (let u = u0; u < u1; u += 1.85) m.leaf(f, rect(u - .015, u + .015, y0, y1, w + .015), '#a3a19b', matt);
   }
 
   function mall() {
-    const low = 8.4, left1 = 5, mid = 23.5, gap = 25.8, high = 37.3, S = 50.2;
+    const low = 8.4, left1 = 5, mid = 23.5, gap = 25.8, high = 37.3, S = 55;
     // 속심과 밑바닥.
     m.box(1, W - 1, low, mid - .2, -S + .6, -1, core, 'fblrtu'); m.box(1, 58, gap, high - .4, split, -1, core, 'fblrtu'); m.box(1, W - 1, -3, low, -S + .6, -9, core, 'fblr');
     // 아래 덩어리: 왼쪽부터 x 88까지 접힌 판, 그 아래 평판, 오른쪽 유리 상자.
@@ -50,19 +50,19 @@ export function skyL65Mall(lib, place = {}) {
     for (const [u, v, tone] of [[0, 0, silver]]) m.leaf(front, [[u, gap, v], [lean(gap), gap, v], [lean(G), G, v], [u, G, v]], tone, steel);
     if (m.fine) { for (let y = gap + 1.6; y < G; y += 1.6) m.leaf(front, rect(0, lean(y), y - .02, y + .02, .02), '#a3a19b', matt); for (let x = 1.85; x < lean(G); x += 1.85) { const y0 = Math.max(gap, gap + (x - 29) / .72); if (y0 < G) m.leaf(front, rect(x - .015, x + .015, y0, G, .02), '#a3a19b', matt); } }
     { const n = m.fine ? 14 : 3, rows = m.fine ? 4 : 1; for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const y0 = gap + (G - gap) * j / rows, y1 = gap + (G - gap) * (j + 1) / rows, p = (t, y) => [lean(y) + (58 - lean(y)) * t, y, 0]; m.leaf(front, [p(i / n, y0), p((i + 1) / n, y0), p((i + 1) / n, y1), p(i / n, y1)], sky[(i * 3 + j * 2) % 5], { rough: .08, metal: .5, glow: -.2 }); if (m.fine) { const a = p(i / n, y0), b = p(i / n, y1); m.leaf(front, [[a[0] - .04, a[1], .05], [a[0] + .04, a[1], .05], [b[0] + .04, b[1], .05], [b[0] - .04, b[1], .05]], '#b4c1ca', steel); } } if (m.fine) for (let j = 0; j <= rows; j++) { const y = gap + (G - gap) * j / rows; m.leaf(front, rect(lean(y), 58, y - .04, y + .04, .05), '#b4c1ca', steel); } }
-    folded(front, 0, 58, G, high, 0); curtain(m, right(58), 0, -split, gap, high, 0, { bay: 2.1, row: 2.4, tones: sky, frame: '#8ea3b1', seed: 11 }); cladding(m, left(0), split, 0, low, high, 0, { color: silver, bay: 3, row: 4.2, finish: steel }); cladding(m, right(W), 0, S, low, mid, 0, { color: silver, bay: 3, row: 4.2, finish: steel }); cladding(m, rear(-S), -W, -towerW - 1.5, 0, mid, 0, { color: '#b5b3ad', bay: 3, row: 4.2, finish: steel }); cladding(m, right(towerW + 1.5), 25.6, S, 0, mid, 0, { color: '#b5b3ad', bay: 3, row: 4.2, finish: steel });
+    folded(front, 0, 58, G, high, 0); curtain(m, right(58), 0, -split, gap, high, 0, { bay: 2.1, row: 2.4, tones: sky, frame: '#8ea3b1', seed: 11 }); cladding(m, left(0), split, 0, low, high, 0, { color: silver, bay: 3, row: 4.2, finish: steel }); cladding(m, right(W), 0, S, low, mid, 0, { color: silver, bay: 3, row: 4.2, finish: steel }); cladding(m, rear(-S), -W, -towerW - 1.5, 0, mid, 0, { color: '#b5b3ad', bay: 3, row: 4.2, finish: steel }); cladding(m, right(towerW + 1.5), -split, S, 0, mid, 0, { color: '#b5b3ad', bay: 3, row: 4.2, finish: steel });
     m.leaf(left(0), rect(split, 0, -3, low, 0), '#55595a', matt); m.leaf(right(W), rect(0, S, -3, low, 0), '#55595a', matt);
     if (m.fine) { letters(m, front, 'LOTTE MALL', 4.4, 35.2, .95, 1.9, '#c5222d', { thick: .2 }); letters(m, front, 'L65호텔웨딩', 37.4, 30.4, .12, 1.7, '#e9eef2', { thick: .1 }); m.parts.bar(m.place([2.6, 36.1, .8]), m.place([2.6, 36.1, 1]), 1.05, '#c5222d', { sides: 16, rough: .5, glow: 1 }); }
     // 지붕 정원과 뒤쪽 낮은 덩어리.
     m.floor([[0, 0], [58, 0], [58, split], [0, split]], high, lawn); m.box(2, 56, high, high + .15, -24, -19, paving, 't');
     for (const f of [[0, 58, 0], [0, 58, split + .4]]) crate(m, f[0], f[1], high, high + 1.1, f[2] - .4, f[2], silver, steel);
-    m.box(66, W - 3, mid, 29.6, -S + 2, -15, core, 'fblrt'); cladding(m, at(-14.9), 66, W - 3, mid, 29.6, 0, { color: silver, bay: 1.85, row: 2.1, finish: steel }); curtain(m, at(-14.7), 68, 84, 24.4, 28.4, 0, { bay: 2, row: 2, tones: sky, frame: '#8ea3b1', seed: 14 }); m.floor([[66, -15], [W - 3, -15], [W - 3, -S + 2], [66, -S + 2]], 29.65, lawn); railing(m, [66, 29.6, -15], [W - 3, 29.6, -15], 1.2, '#b9c3c8', 2.2);
-    for (const [x, y, z, h] of [[4, high, -5, 5], [9, high, -8, 6], [15, high, -4, 5], [21, high, -9, 6], [28, high, -5, 5], [34, high, -8, 6], [41, high, -4, 5], [47, high, -9, 6], [54, high, -6, 5], [70, 29.6, -18, 6], [76, 29.6, -22, 7], [83, 29.6, -18, 6], [90, 29.6, -24, 7], [97, 29.6, -19, 6], [72, 29.6, -36, 6], [86, 29.6, -38, 7], [98, 29.6, -36, 6], [62, mid, -6, 4], [80, mid, -7, 4], [95, mid, -6, 4]]) m.tree([x, y, z], h, h > 5 ? 0 : 1);
+    m.box(66, W - 3, mid, 29.6, -S + 2, -22, core, 'fblrt'); cladding(m, at(-21.9), 66, W - 3, mid, 29.6, 0, { color: silver, bay: 1.85, row: 2.1, finish: steel }); curtain(m, at(-21.7), 68, 84, 24.4, 28.4, 0, { bay: 2, row: 2, tones: sky, frame: '#8ea3b1', seed: 14 }); m.floor([[66, -22], [W - 3, -22], [W - 3, -S + 2], [66, -S + 2]], 29.65, lawn); railing(m, [66, 29.6, -22], [W - 3, 29.6, -22], 1.2, '#b9c3c8', 2.2);
+    for (const [x, y, z, h] of [[4, high, -5, 5], [9, high, -8, 6], [15, high, -4, 5], [21, high, -9, 6], [28, high, -5, 5], [34, high, -8, 6], [41, high, -4, 5], [47, high, -9, 6], [54, high, -6, 5], [70, 29.6, -25, 6], [76, 29.6, -29, 7], [83, 29.6, -25, 6], [90, 29.6, -31, 7], [97, 29.6, -26, 6], [72, 29.6, -36, 6], [86, 29.6, -38, 7], [98, 29.6, -36, 6], [62, mid, -6, 4], [80, mid, -7, 4], [95, mid, -6, 4]]) m.tree([x, y, z], h, h > 5 ? 0 : 1);
   }
 
   /** 랜드마크타워: 세로 흰 날, 위아래에서 비스듬히 끝나는 굵은 날, 앞뒤를 가르는 홈, 기울어진 꼭대기. */
   function tower() {
-    const x0 = 1.4, x1 = x0 + towerW, z0 = back, z1 = split, storey = 3.6, top = x => 180 - (x - x0) / towerW * 11.5, body = 160, notch = [19, 23.6];
+    const x0 = -.7, x1 = x0 + towerW, z0 = back, z1 = split, storey = 3.6, top = x => 180 - (x - x0) / towerW * 11.5, body = 160, notch = [19, 23.6];
     m.box(x0 + .5, x1 - .5, 0, body, z0 + .5, z1 - .5, core, 'fblrtu');
     // 앞뒤 벽: s가 1이면 광장 쪽, -1이면 선로 쪽.
     for (const s of [1, -1]) {

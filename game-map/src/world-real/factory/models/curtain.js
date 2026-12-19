@@ -6,10 +6,12 @@ const metal = { rough: .42, metal: .45 };
 const rect = (u0, u1, y0, y1, w) => [[u0, y0, w], [u1, y0, w], [u1, y1, w], [u0, y1, w]];
 const steps = (a, b, size) => { const n = Math.max(1, Math.round((b - a) / size)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
 
+// 판유리는 한 장씩 조금 다르게 서 있어 비치는 하늘이 칸마다 다르다.
+const warp = (u0, u1, y0, y1, w, by, rand) => { const a = (rand() - .5) * by, b = (rand() - .5) * by; return [[u0, y0, w + a + b], [u1, y0, w - a + b], [u1, y1, w - a - b], [u0, y1, w + a - b]]; };
 /** 유리 칸마다 색이 조금씩 다르고 세로·가로 틀이 그 앞에 선다. tones = 유리색 목록, bay·row = 칸의 폭과 높이. blank(u, y)가 참이면 그 칸은 비운다. */
-export function curtain(m, f, u0, u1, y0, y1, w, { bay = 1.5, row = 2.2, tones, frame = '#a9b8b4', line = .07, proud = .06, seed = 1, finish = { rough: .14, metal: .28, glow: -.12 }, lit = 0, blind = 0, floor = 0, slab = '#a9c9c3' }) {
+export function curtain(m, f, u0, u1, y0, y1, w, { bay = 1.5, row = 2.2, tones, frame = '#a9b8b4', line = .07, proud = .06, seed = 1, finish = { rough: .14, metal: .28, glow: -.12 }, lit = 0, blind = 0, warped = 0, floor = 0, slab = '#a9c9c3' }) {
   const rand = seeded(Math.abs(Math.round(seed * 97)) + 3), us = steps(u0, u1, m.fine ? bay : bay * 6), ys = steps(y0, y1, m.fine ? row : row * 3);
-  for (let i = 1; i < us.length; i++) for (let j = 1; j < ys.length; j++) m.leaf(f, rect(us[i - 1], us[i], ys[j - 1], ys[j], w), rand() < blind ? ['#94bfb8', '#8bb7b0', '#9fc6bf'][Math.floor(rand() * 3)] : tones[Math.floor(rand() * tones.length)], rand() < lit ? { ...finish, glow: -.9 } : finish);
+  for (let i = 1; i < us.length; i++) for (let j = 1; j < ys.length; j++) m.leaf(f, warp(us[i - 1], us[i], ys[j - 1], ys[j], w, m.fine ? warped : 0, rand), rand() < blind ? ['#94bfb8', '#8bb7b0', '#9fc6bf'][Math.floor(rand() * 3)] : tones[Math.floor(rand() * tones.length)], rand() < lit ? { ...finish, glow: -.9 } : finish);
   if (!m.fine) return;
   // 유리 뒤로 비치는 층 바닥: floor m마다 밝은 띠.
   if (floor) for (let y = y0 + floor; y < y1 - .3; y += floor) m.leaf(f, rect(u0, u1, y - .13, y + .13, w + .02), slab, { rough: .3, metal: .2 });
@@ -76,8 +78,16 @@ export function chillers(m, x0, x1, z0, z1, y, h, pitch = 2.6) {
 }
 
 /** 네모 창을 낸 돌벽 한 면. windows = [u0, u1, y0, y1] 목록. 벽에서 depth만큼 들어간 유리와 틀을 끼운다. */
-export function pierced(m, f, u0, u1, y0, y1, w, windows, finish, { depth = .28, tones = ['#4f626b', '#44565f', '#5a6e77'], frame = '#3a4246', bay = 1.3, row = 1.5, lit = .08, seed = 1 } = {}) {
+export function pierced(m, f, u0, u1, y0, y1, w, windows, finish, { depth = .28, tones = ['#4f626b', '#44565f', '#5a6e77'], frame = '#3a4246', bay = 1.3, row = 1.5, lit = .08, seed = 1, joints } = {}) {
   const inside = windows.filter(([a, b, c, d]) => b > u0 && a < u1 && d > y0 && c < y1);
   m.plate(f, rect(u0, u1, y0, y1, 0).map(([u, y]) => [u, y]), m.fine ? inside.map(([a, b, c, d]) => [[a, c], [b, c], [b, d], [a, d]]) : [], w, finish, { depth: m.fine ? depth : 0, eaves: y1 });
+  if (joints && m.fine) seams(m, f, u0, u1, y0, y1, w + .012, inside, joints);
   inside.forEach(([a, b, c, d], i) => curtain(m, f, a, b, c, d, m.fine ? w - depth : w + .04, { bay, row, tones, frame, seed: seed + i * 3, lit, line: .07, proud: .04 }));
+}
+
+/** 큰 판을 붙인 벽의 줄눈: 창을 비켜 곧게 이어지는 가로세로 선. */
+export function seams(m, f, u0, u1, y0, y1, w, windows = [], { bay = 1.2, row = .9, color = '#a9a8a4', line = .022 } = {}) {
+  const gaps = (from, to, cuts) => { let at = from; const out = []; for (const [a, b] of cuts.sort((p, q) => p[0] - q[0])) { if (a > at) out.push([at, Math.min(a, to)]); at = Math.max(at, b); } if (at < to) out.push([at, to]); return out; };
+  for (const u of steps(u0, u1, bay).slice(1, -1)) for (const [a, b] of gaps(y0, y1, windows.filter(([p, q]) => p < u && q > u).map(([, , c, d]) => [c, d]))) m.leaf(f, rect(u - line / 2, u + line / 2, a, b, w), color, { rough: .85 });
+  for (const y of steps(y0, y1, row).slice(1, -1)) for (const [a, b] of gaps(u0, u1, windows.filter(([, , c, d]) => c < y && d > y).map(([p, q]) => [p, q]))) m.leaf(f, rect(a, b, y - line / 2, y + line / 2, w), color, { rough: .85 });
 }

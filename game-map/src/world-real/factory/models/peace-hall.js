@@ -14,8 +14,8 @@ const set = i => .24 * Math.min(i, 6);
 
 export function peaceHall(lib, place = {}) {
   const m = new Mason(lib, { ...place, at: [place.at?.[0] ?? 0, (place.at?.[1] ?? 0) + podium, place.at?.[2] ?? 0] });
-  const ashlar = m.finish('stucco-line', '#b5b1aa', .3, .8), rough = m.finish('stone-rough', '#a9a59d', .6, 1), trim = m.finish('stucco', '#b7b3ab', .3, .7);
-  const carved = m.finish('stucco', '#bab6ae', .3, .7), dark = m.finish('stucco', '#4a463f', .2, .3), roofing = m.finish('metal-roof', '#70827d', .5, .5), paving = m.finish('stone-large', '#b4b0a8', .3, .4), treads = m.finish('stucco', '#b3afa6', .3, .08);
+  const ashlar = m.finish('stucco-line', '#b8ac9c', .35, 1), rough = m.finish('stone-large', '#b1a594', .6, 1), trim = m.finish('stucco', '#b9ad9d', .35, .95);
+  const carved = m.finish('stucco', '#bdb2a2', .3, .8), dark = m.finish('stucco', '#4a463f', .2, .3), roofing = m.finish('metal-roof', '#70827d', .5, .5), paving = m.finish('stone-large', '#b4b0a8', .3, .4), treads = m.finish('stucco', '#b3afa6', .3, .08);
   const frame = { rough: .5, metal: .2 };
 
   const { stack, string, rail } = masonry(m, { body: ashlar, trim });
@@ -90,11 +90,11 @@ export function peaceHall(lib, place = {}) {
     else {
       const h = 1.78, y0 = 20.8, spring = 26.9, rise = 3.1, n = 6, g = w - .75, steps = [[.85, 0], [.62, -.06], [.56, -.3], [.34, -.36], [.28, -.6], [0, -.75]];
       jambs(m, front, { u, h, y0, spring, rise, n }, steps.map(([a, b]) => [a, w + b]), trim);
-      const cols = [0, 1, 2, 3, 4].map(k => u - h + h * k / 2), rows = [0, 1, 2, 3, 4].map(k => y0 + (26.1 - y0) * k / 4);
+      const cols = [0, 1, 2, 3, 4, 5, 6].map(k => u - h + h * k / 3), rows = [0, 1, 2, 3, 4].map(k => y0 + (26.1 - y0) * k / 4);
       stained(m, front, opening(u, h, y0, spring, rise, n), g, cols, [...rows, 27.4, 28.6, 30], { tones: 'tower', seed: 50 + s });
       if (m.fine) {
         mullions(m, front, cols.slice(1, -1), y0, 26.1, rows.slice(1, -1), u - h, u + h, g, g + .24, .14, trim);
-        tracery(m, front, u, h, 27.1, 0, { lights: 4, y: 26.0, top: [[u - h, 27.15], [u + h, 27.15]], finish: trim, w: g + .26, foil: 0, extra: [u - .89, u + .89].map(c => quatrefoil(c, 26.85, .24, 3)) });
+        tracery(m, front, u, h, 27.1, 0, { lights: 6, y: 26.0, top: [[u - h, 27.15], [u + h, 27.15]], finish: trim, w: g + .26, foil: 0, extra: [-1.19, 0, 1.19].map(c => quatrefoil(u + c, 26.8, .25, 3)) });
         rose(u, 28.45, .98, g + .26, 12, 'small');
       }
     }
@@ -311,8 +311,8 @@ export function peaceHall(lib, place = {}) {
       const y1 = lintel - .4, g = recess + .01;
       m.slab(front, c - k - .2, c - k, 0, y1, g, g + .14, trim, 'flr'); m.slab(front, c + k, c + k + .2, 0, y1, g, g + .14, trim, 'flr');
       for (const s of [-1, 1]) {
-        m.bar(front, c + s * k / 2, 1.85, g + .03, [k - .05, 3.6, .07], '#63432f', { rough: .48, metal: .25 });
-        if (m.fine) { for (const y of [1.0, 2.6]) m.bar(front, c + s * k / 2, y, g + .075, [k * .66, 1.15, .03], '#724e37', { rough: .46, metal: .25 }); m.bar(front, c + s * .12, 1.6, g + .12, [.05, .9, .05], '#c9a05a', { rough: .3, metal: .8 }); }
+        m.bar(front, c + s * k / 2, 1.85, g + .03, [k - .05, 3.6, .07], '#a05f31', { rough: .48, metal: .25 });
+        if (m.fine) { for (const y of [1.0, 2.6]) m.bar(front, c + s * k / 2, y, g + .075, [k * .66, 1.15, .03], '#b87340', { rough: .46, metal: .25 }); m.bar(front, c + s * .12, 1.6, g + .12, [.05, .9, .05], '#c9a05a', { rough: .3, metal: .8 }); }
       }
       m.bar(front, c, 3.72, g + .05, [2 * k, .12, .1], '#6b4632', { rough: .45, metal: .3 });
       stained(m, front, [[c - k, 3.78], [c - k, y1 - .05], [c + k, y1 - .05], [c + k, 3.78]], g + .03, [-1, -.5, 0, .5, 1].map(t => c + k * t), [3.78, 4.1, 4.45, y1 - .05], { tones: 'sea', seed: seed + c });
@@ -350,7 +350,7 @@ export function peaceHall(lib, place = {}) {
       for (let i = 0; i <= nu; i++) { const x = -ww + 2 * ww * i / nu; row.push(m.place(m.on(front, u + x, y, w + heightAt(x / h, (y - y0) / H) * (i && i < nu ? 1 : 0)))); }
       grid.push(row);
     }
-    m.parts.skin(grid, '#b2ada4', { rough: .85 });
+    m.parts.skin(grid, '#b6aa9a', { rough: .85 });
     void seed;
   }
 
@@ -370,7 +370,7 @@ export function peaceHall(lib, place = {}) {
       const blobs = [[-.3, .55, .17, .2, .42, 0], [-.22, .2, .26, .4, .36, -.5], [.3, .35, .16, .18, .44, 0], [.36, -.05, .24, .42, .38, .3], [-.5, -.15, .16, .18, .4, 0], [-.5, -.55, .24, .36, .34, .2], [.1, -.5, .16, .5, .3, -.7], [.5, -.65, .15, .4, .3, .5], [0, .02, .5, .09, .34, .5], [-.62, .3, .34, .08, .28, 1.1], [.66, .3, .3, .08, .28, -1.2], [.05, .78, .4, .08, .24, -.2], [0, -.85, .85, .1, .22, 0]];
       const high = (x, y) => Math.max(0, ...blobs.map(([cx, cy, rx, ry, k, a]) => { const c = Math.cos(a), s = Math.sin(a), q = (((x - cx) * c + (y - cy) * s) / rx) ** 2 + ((-(x - cx) * s + (y - cy) * c) / ry) ** 2; return q < 1 ? k * Math.sqrt(1 - q) : 0; }));
       const grid = []; for (let j = 0; j <= 20; j++) grid.push(Array.from({ length: 21 }, (_, i) => { const x = i / 10 - 1, y = j / 10 - 1; return m.place(m.on(f, cu + x * 1.05, 5.6 + y * 1.2, .02 + high(x, y))); }));
-      m.parts.skin(grid, '#b4afa6', { rough: .85 }); }
+      m.parts.skin(grid, '#b8ac9c', { rough: .85 }); }
     const corner = k => [...X(28.3, 30.75 - r(k)), z0 - 2.4, z0 + .85 - r(k)], inner = k => [...X(22.7, 24.1), z0 - .5, z0 + .85 - r(k)];
     stack(corner, wingLevels, 'f' + o + i_ + 'b'); stack(inner, wingLevels, 'flr');
     const pin = (x, zz, half, y1, tip) => { m.box(x - half, x + half, 28.9, y1, zz - half, zz + half, ashlar, 'fblr'); m.box(x - half - .1, x + half + .1, y1 - .3, y1, zz - half - .1, zz + half + .1, trim, 'fblru'); m.spire([x, y1, zz], half * .9, tip - y1, carved, { crockets: 1 }); };
@@ -439,20 +439,18 @@ export function peaceHall(lib, place = {}) {
 
   /** 문 앞 기단과 계단, 양쪽 청동 군상의 받침과 난간. 항공 사진과 5872567a에서 쟀다. */
   function terrace() {
-    const L = 7.6, half = 18, step = 15.6, rise = podium / 12;
-    m.box(-half, half, foot, 0, -2, L, paving, 'lrft', { eaves: 0 });
-    for (let i = 1; i < 12; i++) {
-      const z0 = L + (i - 1) * .34 + (i > 6 ? 1.2 : 0), z1 = L + i * .34 + (i >= 6 ? 1.2 : 0), y = -rise * i; // 여섯째 단이 중간 참
-      m.slab(face(0, z1, 0, 1), -step, step, y - rise, y, 0, 0, treads, 'f', { shade: .55 }); m.poly([[-step, y, z0], [step, y, z0], [step, y, z1], [-step, y, z1]], treads, [0, 1, 0]);
-      if (m.fine) m.slab(face(0, z1, 0, 1), -step, step, y - .05, y, 0, .02, carved, 'f', { eaves: null });
-      for (const s of [-1, 1]) m.box(...(s > 0 ? [half + (i - 1) * .34, half + i * .34] : [-half - i * .34, -half - (i - 1) * .34]), -podium - .3, -rise * i, .3, L - .3, treads, 'tf' + (s > 0 ? 'r' : 'l'), { shade: i % 2 ? .9 : 1 });
+    // 정면 폭 전체의 낮은 계단. 땅이 앞으로 기울어 아래 단은 땅속까지 이어 둔다.
+    const L = 5.2, half = 23.4, rise = podium / 12, count = 26, zAt = i => L + i * .36 + (i > 6 ? 1.4 : 0) + (i > 14 ? 1.4 : 0);
+    m.box(-half, half, foot, 0, -2, L, paving, 'lrt', { eaves: 0 });
+    for (let i = 1; i <= count; i++) {
+      const y = -rise * i, z0 = zAt(i - 1), z1 = zAt(i);
+      m.slab(face(0, z0, 0, 1), -half, half, y, y + rise, 0, 0, treads, 'f', { shade: .6 }); m.poly([[-half, y, z0], [half, y, z0], [half, y, z1], [-half, y, z1]], treads, [0, 1, 0]);
+      if (m.fine) m.slab(face(0, z0, 0, 1), -half, half, y + rise - .045, y + rise, 0, .02, carved, 'f', { eaves: null });
+      for (const s of [-1, 1]) m.slab(face(s * half, 0, s, 0), s > 0 ? -z1 : z0, s > 0 ? -z0 : z1, foot, y, 0, 0, treads, 'f');
     }
-    m.slab(face(0, L, 0, 1), -step, step, -rise, 0, 0, .01, treads, 'f', { shade: .55 });
-    // 가운데 경사 장식석.
-    { const w = .95, line = [[.14, L], [-rise * 6 + .24, L + 6 * .34], [-rise * 6 + .24, L + 6 * .34 + 1.2], [-podium + .16, L + 11 * .34 + 1.3]]; for (let i = 1; i < line.length; i++) { const [y0, z0] = line[i - 1], [y1, z1] = line[i]; m.poly([[-w, y0, z0], [w, y0, z0], [w, y1, z1], [-w, y1, z1]], carved, [0, 1, .4]); for (const k of [-1, 1]) m.poly([[k * w, -podium - .2, z1], [k * w, y1, z1], [k * w, y0, z0], [k * w, -podium - .2, z0]], carved, [k, 0, 0]); } }
     for (const s of [-1, 1]) {
-      const X = (a, b) => s > 0 ? [a, b] : [-b, -a], px = s * 17.1, pz = L + 1.4;
-      m.box(...X(15.7, 18.6), foot, 0, L, L + 2.6, ashlar, 'flrt');
+      const X = (a, b) => s > 0 ? [a, b] : [-b, -a], px = s * 17.1, pz = L + 1.1;
+      m.box(...X(15.9, 18.3), foot, 0, L, L + 2.2, ashlar, 'flrt');
       if (!m.fine) continue;
       // 청동 군상 받침과 세 사람.
       m.box(px - .95, px + .95, 0, 1.3, pz - .8, pz + .8, ashlar, 'fblr'); m.box(px - 1.08, px + 1.08, 1.3, 1.5, pz - .93, pz + .93, trim, 'fblrtu'); m.box(px - 1.08, px + 1.08, 0, .2, pz - .93, pz + .93, trim, 'fblrt');
@@ -465,11 +463,8 @@ export function peaceHall(lib, place = {}) {
         m.parts.bar(q(0, .95, -.12), q(.05, .25, -.3), .24 * k, tone, { end: .1 * k, sides: 7, ...bronze });
       }
       const post = (x, z, y) => { m.box(x - .32, x + .32, y - 2.4, y + 1.15, z - .32, z + .32, ashlar, 'fblr'); m.box(x - .42, x + .42, y + 1.15, y + 1.35, z - .42, z + .42, trim, 'fblrtu'); };
-      const A = [s * 17.8, L - .1], B = [s * 22.4, L - .1], C = [s * 15.4, L + .2], D = [s * 15.4, L + 5.4];
-      if (s > 0) rail(A, B, 0, -podium); else rail(B, A, -podium, 0);
-      rail(C, D, 0, -podium); rail(s > 0 ? C : A, s > 0 ? A : C, 0, 0);
-      for (const [p, y] of [[A, 0], [B, -podium], [C, 0], [D, -podium]]) post(...p, y);
-      const step = [s * 22.4, .4]; post(...step, -podium);
+      const top = [s * 18.5, L + .2], low = [s * 18.5, zAt(12)], out = [s * 23, L + .1];
+      rail(top, low, 0, -podium); if (s > 0) rail(top, out, 0, 0); else rail(out, top, 0, 0); post(...top, 0); post(...low, -podium); post(...out, 0);
     }
   }
 }

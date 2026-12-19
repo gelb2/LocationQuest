@@ -20,11 +20,18 @@ const hanja = {
   驛: [[[.06, .4], [.06, .98], [.42, .98]], [[.24, .98], [.24, .4]], [[.06, .79], [.4, .79]], [[.06, .6], [.4, .6]], [[.06, .4], [.44, .4], [.4, .02], [.3, .06]], [[.02, .25], [0, .05]], [[.14, .25], [.15, .1]], [[.25, .25], [.28, .1]], [[.54, .68], [.54, .97], [.98, .97], [.98, .68], [.54, .68]], [[.69, .97], [.69, .68]], [[.83, .97], [.83, .68]], [[.58, .56], [.94, .56]], [[.76, .66], [.76, 0]], [[.5, .42], [1, .42]], [[.62, .4], [.66, .28]], [[.9, .4], [.86, .28]], [[.55, .25], [.97, .25]], [[.5, .12], [1, .12]]],
 };
 
+// 소문자는 [너비, 획]이다. 글자 높이 1, 소문자 몸 .66, 아래로 내려가는 획은 -.28까지.
+const arch = (x, w) => [[x, 0], [x, .42], [x + w * .25, .62], [x + w * .6, .66], [x + w * .92, .52], [x + w, .36], [x + w, 0]];
+const lower = {
+  h: [.6, [[[.08, 0], [.08, 1]], arch(.08, .42)]], n: [.6, [[[.08, 0], [.08, .66]], arch(.08, .42)]], i: [.26, [[[.13, 0], [.13, .66]], [[.13, .84], [.13, .94]]]], t: [.42, [[[.2, .92], [.2, .12], [.3, 0], [.4, .02]], [[.02, .66], [.4, .66]]]], o: [.64, [O(.32, .33, .3, 12)]],
+  e: [.62, [[[.05, .36], [.57, .36], [.52, .56], [.32, .66], [.12, .56], [.04, .33], [.12, .1], [.32, 0], [.54, .1]]]], a: [.6, [[[.1, .56], [.3, .66], [.5, .54], [.5, 0]], [[.5, .4], [.22, .38], [.06, .2], [.18, .01], [.38, .04], [.5, .2]]]],
+  g: [.62, [[[.5, .6], [.28, .66], [.08, .5], [.06, .26], [.18, .06], [.36, .04], [.5, .2]], [[.5, .66], [.5, -.1], [.36, -.26], [.1, -.22]]]], y: [.56, [[[.04, .66], [.28, .02]], [[.52, .66], [.28, .02], [.16, -.24], [.02, -.26]]]],
+};
 const fit = (strokes, x, y, w, h) => strokes.map(line => line.map(([a, b]) => [x + a * w, y + b * h]));
 /** 글자 하나의 획. 칸은 너비 1, 높이 1이다. */
 export function strokesOf(char) {
   const code = char.codePointAt(0) - 0xac00;
-  if (code < 0 || code > 11171) return hanja[char] ?? latin[char] ?? [];
+  if (code < 0 || code > 11171) return lower[char]?.[1] ?? hanja[char] ?? latin[char] ?? [];
   const a = first[initials[Math.floor(code / 588)]] ?? first.ㄱ, [kind, b, c] = vowel[vowels[Math.floor(code / 28) % 21]] ?? vowel.ㅣ, end = finals[code % 28], low = end ? .42 : 0, high = 1 - low, out = [];
   if (kind === 1) out.push(...fit(a, .02, low + high * .12, .5, high * .74), ...fit(b, .6, low + .02, .36, high - .02));
   else if (kind === 0) out.push(...fit(a, .2, low + high * .5, .6, high * .42), ...fit(b, .02, low + high * .04, .96, high * .34));
@@ -37,9 +44,9 @@ export function strokesOf(char) {
 export function letters(m, f, text, u, y, w, size, color, { thick = .13, gap = .12, finish = { rough: .5, metal: .2, glow: 1.2 } } = {}) {
   let x = u;
   for (const char of text) {
-    const wide = char === ' ' ? .4 : latin[char] ? .72 : 1;
+    const wide = char === ' ' ? .4 : lower[char] ? lower[char][0] + .06 : latin[char] ? .72 : 1, stretch = lower[char] ? 1 : wide * .9;
     for (const line of strokesOf(char)) for (let i = 1; i < line.length; i++) {
-      const [ax, ay] = [x + line[i - 1][0] * size * wide * .9, y + line[i - 1][1] * size], [bx, by] = [x + line[i][0] * size * wide * .9, y + line[i][1] * size], L = Math.hypot(bx - ax, by - ay) || 1, t = size * thick / 2, p = (bx - ax) / L * t, q = (by - ay) / L * t;
+      const [ax, ay] = [x + line[i - 1][0] * size * stretch, y + line[i - 1][1] * size], [bx, by] = [x + line[i][0] * size * stretch, y + line[i][1] * size], L = Math.hypot(bx - ax, by - ay) || 1, t = size * thick / 2, p = (bx - ax) / L * t, q = (by - ay) / L * t;
       m.leaf(f, [[ax - p + q, ay - q - p, w], [bx + p + q, by + q - p, w], [bx + p - q, by + q + p, w], [ax - p - q, ay - q + p, w]], color, finish);
     }
     x += size * (wide + gap);
