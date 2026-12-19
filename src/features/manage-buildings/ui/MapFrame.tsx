@@ -7,7 +7,7 @@ export interface MapHandle { look: (camera: Camera) => void; pick: (on: boolean)
 
 /** The 3D map with the editor bridge (`editor=1`). Messages go only to this page's own origin. */
 export const MapFrame = forwardRef<MapHandle, {
-  itemKey: string; point: [number, number] | null; settings: Settings | null; onPicked: (key: string) => void }>(function MapFrame({ itemKey, point, settings, onPicked }, handle) {
+  itemKey: string; point: [number, number] | null; settings: Settings | null; onPicked: (key: string, tile?: string) => void }>(function MapFrame({ itemKey, point, settings, onPicked }, handle) {
   const frame = useRef<HTMLIFrameElement>(null)
   const seq = useRef(0)
   const [ready, setReady] = useState(false)
@@ -22,9 +22,9 @@ export const MapFrame = forwardRef<MapHandle, {
   useEffect(() => {
     const listen = (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return
-      const data = event.data as { type?: string; key?: string; seq?: number; use?: { kind?: string; fallback?: string | null } }
+      const data = event.data as { type?: string; key?: string; tile?: string; seq?: number; use?: { kind?: string; fallback?: string | null } }
       if (data.type === 'lq-buildings/ready') setReady(true)
-      else if (data.type === 'lq-buildings/picked' && data.key) onPicked(data.key)
+      else if (data.type === 'lq-buildings/picked' && data.key) onPicked(data.key, typeof data.tile === 'string' ? data.tile : undefined)
       else if (data.type === 'lq-buildings/drawn' && data.seq === seq.current) {
         const use = data.use
         setDrawn(use ? `지도에 그렸습니다 · ${use.kind === 'model' ? '전용 모형' : use.kind === 'settings' ? '설정' : '자동'}${use.fallback ? ' · 일반 건물로 대신 그림' : ''}` : '지도에 그렸습니다')

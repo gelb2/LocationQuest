@@ -8,7 +8,7 @@ const errors: Record<string, string> = {
   IDENTITY_REQUIRED: '이 건물은 아직 기록에 없어 저장할 수 없습니다. 지도에서 다시 골라 주세요.',
   TILE_UNKNOWN: '이 건물이 든 조각을 알 수 없어 올릴 수 없습니다.',
   PUBLISH_BLOCKED: '합친 설정이 올릴 수 있는 크기를 넘었습니다.',
-  UNUSED_REASON_REQUIRED: '안 쓰는 이유를 적으세요.',
+  UNUSED_REASON_REQUIRED: '아직 쓸지 정하지 않은 사진이 있습니다. 사진마다 쓰기 또는 안 쓰는 자료로 두기를 누른 뒤 저장하세요.',
   MODEL_MISSING: '이 모형 파일이 없습니다.',
   REASON_REQUIRED: '이유를 적으세요.',
   PLACE_ADMIN_REQUIRED: '장소 관리자 권한이 없습니다.',

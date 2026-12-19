@@ -14,7 +14,9 @@ import { makeBinding, SettingControls } from './SettingControls'
 const empty: Settings = {}
 const modeLabel = { auto: '자동 생성', settings: '편집됨', model: '전용 모형' } as const
 
-export function BuildingEditor({ itemKey }: { itemKey: string }) {
+const tileName = /^-?[0-9]+_-?[0-9]+$/u
+
+export function BuildingEditor({ itemKey, tileHint }: { itemKey: string; tileHint?: string }) {
   const router = useRouter()
   const map = useRef<MapHandle>(null)
   const [item, setItem] = useState<ItemView>()
@@ -33,15 +35,19 @@ export function BuildingEditor({ itemKey }: { itemKey: string }) {
     try {
       const path = '/api/admin/buildings/item?key=' + encodeURIComponent(itemKey)
       let view = adaptItem(await buildingRequest<unknown>(path))
-      if (view.tile) view = adaptItem(await buildingRequest<unknown>(path + '&tile=' + encodeURIComponent(view.tile)))
+      const tile = view.tile ?? tileHint
+      if (tile) {
+        view = adaptItem(await buildingRequest<unknown>(path + '&tile=' + encodeURIComponent(tile)))
+        if (!view.identity) view = { ...view, tile, identity: { tile } }
+      }
       setItem(view)
       setDraft(view.settings)
       setConflict(false)
     } catch (error) { setLoadError(buildingMessage(error)) }
-  }, [itemKey])
+  }, [itemKey, tileHint])
   useEffect(() => { load() }, [load])
 
-  const open = useCallback((key: string) => router.push(itemHref(key)), [router])
+  const open = useCallback((key: string, tile?: string) => router.push(itemHref(key) + (tile && tileName.test(tile) ? '&tile=' + encodeURIComponent(tile) : '')), [router])
   const dirty = useMemo(() => !!item && JSON.stringify(draft) !== JSON.stringify(item.settings), [draft, item])
   const bind = useMemo(() => item && makeBinding(item.auto ?? {}, draft, setDraft), [item, draft])
   const sent = useMemo(() => ({ v: 1 as const, ...draft }), [draft])
@@ -92,7 +98,7 @@ export function BuildingEditor({ itemKey }: { itemKey: string }) {
     <div className="bld-columns">
       <section className="bld-col-photos admin-panel" aria-labelledby="bld-photos-title">
         <h2 id="bld-photos-title">실물 사진</h2>
-        <ReferencePhotos item={item} onLook={(camera: Camera) => map.current?.look(camera)} />
+        <ReferencePhotos item={item} onChanged={load} onLook={(camera: Camera) => map.current?.look(camera)} />
       </section>
 
       <section className="bld-col-map admin-panel" aria-labelledby="bld-map-title">

@@ -5,13 +5,14 @@ import { hasRole, readOperator } from '@/shared/server/auth'
 
 export const metadata: Metadata = { title: '건물 편집' }
 
-export default async function AdminBuilding({ searchParams }: { searchParams: Promise<{ key?: string | string[] }> }) {
+export default async function AdminBuilding({ searchParams }: { searchParams: Promise<{ key?: string | string[]; tile?: string | string[] }> }) {
   const actor = await readOperator()
   if (!actor?.operatorVerified || !await hasRole(actor.accountId, 'place_admin')) notFound()
-  const key = String((await searchParams).key ?? '')
+  const asked = await searchParams
+  const key = String(asked.key ?? ''), tile = String(asked.tile ?? '')
   if (!buildingKey.test(key)) notFound()
   return <section className="sheet operator-sheet bld-sheet">
     <h1>건물 편집</h1>
-    <BuildingEditor itemKey={key} />
+    <BuildingEditor itemKey={key} tileHint={/^-?[0-9]+_-?[0-9]+$/u.test(tile) ? tile : undefined} />
   </section>
 }

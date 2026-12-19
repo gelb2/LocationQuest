@@ -28,7 +28,7 @@ function CameraForm({ reference, onSaved }: { reference: ReferenceView; onSaved:
   </form>
 }
 
-function UnusedForm({ reference }: { reference: ReferenceView }) {
+function UnusedForm({ reference, onChanged }: { reference: ReferenceView; onChanged: () => void }) {
   const [message, setMessage] = useState('')
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -36,6 +36,7 @@ function UnusedForm({ reference }: { reference: ReferenceView }) {
     try {
       await buildingRequest('/api/admin/buildings/reference', 'POST', { referenceId: reference.id, unusedReason })
       setMessage('안 쓰는 자료로 기록했습니다.')
+      onChanged()
     } catch (error) { setMessage(buildingMessage(error)) }
   }
   return <form className="bld-camera" onSubmit={submit}>
@@ -46,7 +47,7 @@ function UnusedForm({ reference }: { reference: ReferenceView }) {
 }
 
 /** Pictures by face: the source and the date under each, an empty face with the next search step, and the camera of the photo. */
-export function ReferencePhotos({ item, onLook }: { item: ItemView; onLook: (camera: Camera) => void }) {
+export function ReferencePhotos({ item, onLook, onChanged }: { item: ItemView; onLook: (camera: Camera) => void; onChanged: () => void }) {
   const [cameras, setCameras] = useState<Record<string, Camera>>({})
   return <div className="bld-photos">{referenceFaces.map(face => {
     const list = item.references.filter(reference => reference.faces.includes(face))
@@ -62,10 +63,22 @@ export function ReferencePhotos({ item, onLook }: { item: ItemView; onLook: (cam
           <figcaption>{reference.title}<br /><small>{reference.credit} · {reference.takenOn}{reference.oldLook ? ' · 옛 모습' : ''}{reference.state === 'unused' ? ` · 안 쓰는 자료: ${reference.unusedReason}` : ''}</small></figcaption>
           {camera ? <button type="button" onClick={() => onLook(camera)}>같은 방향으로 보기</button>
             : <details className="bld-disclose"><summary>카메라 값 적기</summary><CameraForm reference={reference} onSaved={saved => setCameras(before => ({ ...before, [reference.id]: saved }))} /></details>}
-          {reference.state !== 'unused' && <details className="bld-disclose"><summary>안 쓰는 자료로 두기</summary><UnusedForm reference={reference} /></details>}
+          {reference.state === 'pending' && <UseButton reference={reference} onChanged={onChanged} />}
+          {reference.state !== 'unused' && <details className="bld-disclose"><summary>안 쓰는 자료로 두기</summary><UnusedForm reference={reference} onChanged={onChanged} /></details>}
         </figure>
       })}
       {!list.length && <p className="bld-missing">{label} 자료 없음{missing ? ` · 다음에 찾을 단계: ${missing.nextStep}` : ''}</p>}
     </section>
   })}</div>
+}
+
+function UseButton({ reference, onChanged }: { reference: ReferenceView; onChanged: () => void }) {
+  const [message, setMessage] = useState('')
+  async function use() {
+    try {
+      await buildingRequest('/api/admin/buildings/reference', 'POST', { referenceId: reference.id, used: true })
+      onChanged()
+    } catch (error) { setMessage(buildingMessage(error)) }
+  }
+  return <><button type="button" onClick={use}>이 자료 쓰기</button>{message && <p role="status">{message}</p>}</>
 }
