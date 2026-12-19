@@ -2,6 +2,10 @@ import { applyNamsanHeights } from './namsan-heights.js';
 import { GeometryBatch, PaintedBatch, addBatch } from './geometry.js';
 import { drain } from './steps.js';
 import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
+import { paletteOf, skinOf } from './factory/exterior.js';
+import { drawRoof, riseOf } from './factory/roof-shapes.js';
+import { finishes } from './factory/exterior.js';
+import { offset as insetRing } from './jongno/facade-kit.js';
 import { drawGable, gable, lowHome } from './residential-roofs.js';
 import { Color } from 'three';
 
@@ -85,7 +89,8 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
   for (const item of buildings) {
     yield;
     if (replaced?.has(item.id)) continue;
-    const style = buildingStyle(item);
+    // 설정이 있는 건물은 마감 배열 재질(12번부터), 없으면 지금 팔레트 12종이다.
+    const skin = facades.length > districtPalette.length ? skinOf(item) : undefined, palette = skin ? paletteOf(item) : districtPalette[buildingStyle(item)], style = skin ? districtPalette.length + skin.window : buildingStyle(item);
     const home = lowHome(item), tone = hashId('roof' + item.id);
     // Match the model top to A16. Keep the roof type of each corrected footprint.
     const ridge = roofTile && (!item.vworldTop || item.roof === 'pitched') && gable(item);
@@ -94,8 +99,14 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
     const shell = rise ? { ...item, heightM: item.heightM - rise } : item;
     const roofY = shell.baseY + shell.heightM;
     const tile = home ? tileColors[tone % 4 < 2 ? 5 : 3 + tone % 2] : tileColors[hashId(item.id) % 3];
-    if (ridge) {
-      drawGable(shell, rise ? { ...ridge, rise } : ridge, tileBatch.in(tile), roofBatch.in(districtPalette[style].facade));
+    const settingsRoof = item.settings?.roof?.shape;
+    if (settingsRoof && roofTile) {
+      // 설정이 정한 지붕 열 종류(설계 1.6): flat이면 지금 평지붕, 나머지는 factory/roof-shapes.js가 그린다.
+      const color = new Color(item.settings.roof.color ?? '#8b8e88');
+      color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b);
+      drawRoof(settingsRoof, item, item.baseY + item.heightM, item.settings.roof.riseM ?? riseOf(settingsRoof, item), { tiles: tileBatch.in(color), ends: tileBatch.in(palette.facade), flatBatch: roofBatch.in(home && !skin ? flatColors[tone % 4] : palette.roof) });
+    } else if (ridge) {
+      drawGable(shell, rise ? { ...ridge, rise } : ridge, tileBatch.in(tile), roofBatch.in(palette.facade));
     } else if (tiled) {
       const batch = tileBatch.in(tile);
       for (const { a, b, top, end, rise: pitch } of tiled) {
@@ -104,8 +115,17 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
         batch.triangle(p, q, r);
         if (top !== end) batch.triangle(q, s, r);
       }
-    } else roofBatch.in(home ? flatColors[tone % 4] : districtPalette[style].roof).floor(item, () => roofY);
-    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY, { base: item.baseY, height: storeys(shell).height, tone: hashId('tone' + item.id) % 100 / 100 });
+    } else roofBatch.in(home && !skin ? flatColors[tone % 4] : palette.roof).floor(item, () => roofY);
+    // 기단(설계 5.3): 설정이 있는 건물은 벽 아래 0.45~0.9 m를 다른 마감으로 4 cm 도드라지게 두른다.
+    if (skin && item.settings.facade.base !== null) {
+      const base = item.settings.facade.base ?? { finish: item.year && item.year < 1998 ? 'concrete' : 'stone-rough', heightM: .6, color: item.year && item.year < 1998 ? '#9d9c97' : '#8f897d' };
+      const layer = finishes.find(f => f.id === base.finish)?.layer ?? 0, hex = [1, 3, 5].map(i => parseInt(base.color.slice(i, i + 2), 16));
+      const ring = insetRing(item.ring, -.04), swelled = { ...item, ring, holes: [] };
+      wallBatches[districtPalette.length].walls(swelled, item.baseY - facadeSkirt, item.baseY + (base.heightM ?? .6), { base: item.baseY, height: storeys(shell).height, tone: .5, skin: [layer, 0, 20, 0], tint: [...hex, skin.tint[3]], trim: [...skin.trim.slice(0, 3), skin.trim[3]] });
+    }
+    // 평지붕 난간벽: 자료의 층 높이에 맞춰 낮추고(층 높이의 1/3 안), 벽과 같은 마감으로 올린다.
+    const raised = skin && !settingsRoof?.match(/gable|hip|shed|vault|dome|mansard|sawtooth|pyramid|hanok/) && !ridge && !tiled ? Math.min(item.settings.roof?.parapetM ?? .9, Math.max(.45, item.heightM * .12), storeys(shell).height / 3) : 0;
+    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY + raised, { base: item.baseY, height: storeys(shell).height, tone: hashId('tone' + item.id) % 100 / 100, ...skin && { skin: skin.skin, tint: skin.tint, trim: skin.trim } });
   }
   addBatch(group, roofBatch, roof, { cast: true });
   if (roofTile) addBatch(group, tileBatch, roofTile, { cast: true });
