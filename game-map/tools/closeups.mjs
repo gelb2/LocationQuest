@@ -197,7 +197,7 @@ try {
     const made = [];
     // The photograph and the map from the same bearing with the same field of view, near and in the middle distance.
     for (const [n, photo] of (item.photos ?? []).entries()) {
-      const file = photos && join(photos, photo.file);
+      const file = isAbsolute(photo.file) ? photo.file : photos && join(photos, photo.file);
       if (!file || !existsSync(file)) { failures.push(`${item.id} 사진 없음 ${photo.file}`); continue; }
       const row = [];
       // A photograph framed off the subject's point aims at its own `target` [lat, lon] (the middle of the picture on the ground).
