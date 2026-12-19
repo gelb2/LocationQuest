@@ -316,9 +316,30 @@
      "recheck": [
       "{node}",
       "cli.mjs",
-      "recheck",
-      "--job",
-      "{job}"
+      "--recheck={job}"
+     ],
+     "assign": [
+      "{node}",
+      "cli.mjs",
+      "--assign={assign}"
+     ],
+     "empty": [
+      "{node}",
+      "cli.mjs",
+      "--empty-tasks={tasks}",
+      "--step={step}",
+      "--zone",
+      "{zone}"
+     ],
+     "fix": [
+      "{node}",
+      "cli.mjs",
+      "--fix={job}"
+     ],
+     "apply": [
+      "{node}",
+      "cli.mjs",
+      "--apply={job}"
      ]
     }
    },

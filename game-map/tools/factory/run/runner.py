@@ -194,7 +194,9 @@ class Zone:
         values = {"py": os.environ.get(block.get("pyEnv", "")) or python(), "node": "node", "zone": self.zone, "tiles": tiles_arg, "run": self.run_id, "out": str(F / (name or "layers")),
                   "bbox": f"{min(east)}:{min(south)}:{max(east)}:{max(south)}", "tilesFolder": str(work / "public" / "tiles"), "raw": str(work / "raw"),
                   "orders": next((e.split("=", 1)[1] for e in extra if e.startswith("--orders=")), ""),
-                  "job": next((e.split("=", 1)[1] for e in extra if e.split("=")[0] in ("--recheck", "--fix", "--apply")), "")}
+                  "job": next((e.split("=", 1)[1] for e in extra if e.split("=")[0] in ("--recheck", "--fix", "--apply")), ""),
+                  "assign": next((e.split("=", 1)[1] for e in extra if e.startswith("--assign=")), ""), "tasks": next((e.split("=", 1)[1] for e in extra if e.startswith("--empty-tasks=")), ""),
+                  "step": next((e.split("=", 1)[1] for e in extra if e.startswith("--step=")), "")}
         return [word.format(**values) for word in template]
 
     def call(self, name, tile, cmd, cwd, origin, extra=(), whole=False):
@@ -1282,6 +1284,14 @@ class Zone:
             limits |= {name: item["value"] for name, item in json.loads((folder / "thresholds.json").read_text()).items()}
         traps = [r for r in self.judgements() if r.get("trap")]
         contract = {"name": "building-settings", "version": 1, "file": "src/shared/buildings/contract.mjs"}
+        commits = {}
+        for name in MODULES["modules"]:
+            block = self.adapter(name) if self.origin.get(name) == "real" or name in self.where and self.where[name] == "real" else None
+            if block:
+                done = subprocess.run(["git", "-C", str(block["folder"]), "rev-parse", "--short=8", "HEAD"], capture_output=True, text=True)
+                dirty = subprocess.run(["git", "-C", str(block["folder"]), "status", "--porcelain", "--", "."], capture_output=True, text=True).stdout.strip()
+                commits[name] = (done.stdout.strip() or "?") + (" +미커밋 변경" if dirty else "") + " " + str(block["folder"])
+        data |= {"moduleCommits": commits}
         data |= {"v": 1, "id": self.run_id, "zone": self.zone, "command": "npm run factory -- " + " ".join(self.argv), "humanSteps": [], "deployBlocked": False, "complete": complete,
                  "configFormat": contract, "editorFormat": contract, "limits": limits, "thresholdsSha": THRESHOLDS_HASH,
                  "controls": [{"fault": r["trap"], "verdict": r["verdict"], "comparison": r["comparison"]} for r in traps]}
@@ -1376,7 +1386,9 @@ class Zone:
         status = self.status(table)
         jsonio.write(result, {"v": 1, "zone": self.zone, "run": self.run_id, "status": status, "checks": [{k: c[k] for k in ("id", "stage", "name", "result", "value", "problem")} for c in table if c["id"] != "N4"],
                               "thresholds": THRESHOLDS_HASH, "buildings": {r["state"]: r["c"] for r in self.store.all("SELECT state, COUNT(*) c FROM buildings WHERE zone=? GROUP BY state", self.zone)}})
-        self.record(7, "N4", "통과", f"결과표 {len(table) - 1}칸, 구역 {status}", [result], origin_note=False)
+        run_record = jsonio.read(self.run_file()) if self.run_file().is_file() else {}
+        used = "; ".join(f"{k} {v.split(' ')[0]}" for k, v in run_record.get("moduleCommits", {}).items())
+        self.record(7, "N4", "통과", f"결과표 {len(table) - 1}칸, 구역 {status}" + (f" · 쓴 모듈 커밋: {used}" if used else ""), [result], origin_note=False)
         table = self.table()
         status = self.status(table)
         self.log(render(table, self.zone, self.run_id, status))
