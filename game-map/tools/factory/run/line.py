@@ -201,7 +201,7 @@ class Line:
             if not ok:
                 raise RuntimeError(said)
             done = json.loads(said.splitlines()[-1])
-        os.environ["LQ_FACTS_DROP"] = json.dumps(done["대조표에서뺄것"])
+        self.env["LQ_FACTS_DROP"] = json.dumps(done["대조표에서뺄것"])
         self.notes["해체를 마친 구역에서 뺀 건물"] = done["해체구역"]
         self.notes["해체 구역에 남긴 새 건물"] = done["남긴새건물"]
         return f"바꾼 층 {len(done['바꾼층'])}개, 해체 구역에서 뺀 건물 {sum(done['해체구역'].values())}채, 남긴 새 건물 {len(done['남긴새건물'])}채"
