@@ -14,8 +14,12 @@ export const metaOf = unit => readJson(join(folder(unit), 'meta.json'), { id: un
 
 /** 구역의 위키데이터(P18·공식 누리집): 좌표 상자 한 번. 결과는 캐시된다. */
 export async function zoneWikidata(units, deps) {
-  const lats = units.map(u => u.lat), lons = units.map(u => u.lon), box = { south: Math.min(...lats) - .003, north: Math.max(...lats) + .003, west: Math.min(...lons) - .003, east: Math.max(...lons) + .003 };
-  try { return await S.wikidataBox(box, deps); } catch (error) { console.error('위키데이터 실패:', error.message); return []; }
+  const lats = units.map(u => u.lat), lons = units.map(u => u.lon), south = Math.min(...lats) - .003, north = Math.max(...lats) + .003, west = Math.min(...lons) - .003, east = Math.max(...lons) + .003, out = new Map();
+  // 큰 상자는 서버가 시간 초과로 거절하므로 0.03도(약 3km) 칸으로 나눠 부른다. 칸마다 실패해도 나머지는 이어간다.
+  for (let s = south; s < north; s += .03) for (let w = west; w < east; w += .03) {
+    try { for (const item of await S.wikidataBox({ south: s, north: Math.min(north, s + .03), west: w, east: Math.min(east, w + .03) }, deps)) out.set(item.id, item); } catch (error) { console.error('위키데이터 칸 실패:', error.message); }
+  }
+  return [...out.values()];
 }
 
 /** 후보 목록(내려받기 전). tried에는 출처마다 무엇을 어떻게 찾았고 몇 개 나왔는지 적는다. */

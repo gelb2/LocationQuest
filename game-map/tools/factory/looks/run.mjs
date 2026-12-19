@@ -16,7 +16,7 @@ import { fromClass, fromGroup, fromLedger, fromNeighbors, isObserved, loadLedger
 import { compareRound, ledgerCheck, referenceFor, wrongItems } from './compare.mjs';
 import { contactSheet } from './sheet.mjs';
 import { callsLogged, callsMade } from './ask.mjs';
-import { candidates, instances } from '../landmarks/instances.mjs';
+import { instances } from '../landmarks/instances.mjs';
 
 const o = args(), zone = o.zone, rounds = +(o.rounds ?? 3), log = text => console.log(text);
 if (!zone) { console.error('--zone <구역>이 필요하다'); process.exit(2); }
@@ -35,6 +35,9 @@ const unitById = new Map(units.map(u => [u.id, u]));
 const ledger = loadLedger(zone, units), rep = new Map();
 for (const u of units) if (u.group?.startsWith('apt:')) { const cur = rep.get(u.group); if (!cur || u.areaM2 > cur.areaM2) rep.set(u.group, u); }
 const isGroupFollower = u => u.group?.startsWith('apt:') && rep.get(u.group)?.id !== u.id;
+
+// ── 명소와 건물을 잇는 번호가 바뀐 명소: 건물에 붙은 결과(단계 3~7, 항공, 대조)만 버리고 사진과 사진에서 읽은 값은 명소 id로 그대로 둔다 ──
+for (const u of pick) { const r = recordOf(u); if (r.key && r.key !== u.key) { for (const [name, item] of Object.entries(r.items)) if (item.step >= 3) delete r.items[name]; for (const item of Object.values(r.items)) delete item.compare; r.compare = null; r.aerialDone = r.hasAerial = false; r.done = false; r.relinked = r.relinkFailed = null; r.keyChanged = { from: r.key, to: u.key }; log(`[건물 번호 바뀜] ${u.name}: ${r.key} → ${u.key}, 건물에 붙은 결과를 다시 한다`); } r.key = u.key; }
 
 // ── 되풀이: 5~7단계로 채운 항목을 지우고 1단계부터 다시 ──
 for (const u of pick) { const r = recordOf(u); if (Object.values(r.items).some(i => i.step >= 5) && r.done) { for (const [name, item] of Object.entries(r.items)) if (item.step >= 5 && !(name === 'roof' && item.step === 4)) delete r.items[name]; r.tries++; r.found = r.webDone = false; r.done = false; r.read = r.read === 'group' ? false : r.read; r.retried = true; } }
@@ -65,21 +68,13 @@ await pool(batches, 4, async group => {
   save();
 });
 
-// ── 건물이 잘못 이어진 명소: 사진의 층수로 걸러 다른 건물로 바로잡는다 ──
-{
-  const linkFile = join(LOOKS, `${zone}.links.json`), links = readJson(linkFile, {}); let moved = 0;
-  const bad = pick.filter(u => recordOf(u).wrong && !recordOf(u).relinked && !links[u.id]);
-  if (bad.length) {
-    const world = instances(zone), items = new Map(world.list.map(i => [i.id, i])), used = new Set([...world.made.keys()]);
-    for (const u of bad) {
-      const r = recordOf(u), seen = r.wrong.floorsSeen ?? r.photos.find(p => p.same === 'yes' && p.floorsSeen)?.floorsSeen; if (!seen) continue;
-      const best = candidates(items.get(u.ids[0]), world.all, new Set(), {}).filter(c => c.key !== u.key && Math.abs((c.building.floors ?? 0) - seen) <= 2 && c.d < 220 && !used.has(c.key))[0];
-      if (best) { links[u.ids[0]] = best.key; r.relinked = { from: u.key, to: best.key, floorsSeen: seen, why: r.wrong.why }; moved++; log(`[재연결] ${u.name}: ${u.floors}층 건물 → ${best.building.floors}층 건물 (${best.building.name ?? best.key})`); }
-      else r.relinkFailed = `사진의 ${seen}층에 맞는 건물이 220m 안에 없다`;
-    }
-    if (moved) { writeJson(linkFile, links); ({ units, guided, total, lost } = buildUnits(zone)); units.forEach(u => unitById.set(u.id, u)); for (const u of pick) if (unitById.has(u.id)) Object.assign(u, unitById.get(u.id)); save(); }
-  }
+// ── 연결 의심: 사진에서 센 층수가 지도 건물의 층수와 3층 넘게 다른 명소는 생김새를 채우지 않고 이름만 모은다(다시 잇는 담당에게 넘긴다) ──
+for (const u of pick) {
+  const r = recordOf(u), seen = r.wrong?.floorsSeen ?? r.photos.filter(p => p.same === 'yes' && p.floorsSeen).map(p => p.floorsSeen).sort((a, b) => b - a)[0];
+  r.suspect = seen && u.floors && Math.abs(seen - u.floors) >= 3 || r.wrong ? { floorsSeen: seen ?? null, mapFloors: u.floors, why: r.wrong?.why ?? `사진의 ${seen}층과 지도 건물의 ${u.floors}층이 다르다` } : null;
+  if (r.suspect) log(`[연결 의심] ${u.name}: 지도 ${u.floors}층, 사진 ${seen ?? '?'}층`);
 }
+save();
 
 // ── 3. 같은 단지·캠퍼스·기관(단계 3) ──
 const peers = () => units.filter(u => state.records[u.id]).map(u => ({ unit: u, record: state.records[u.id] }));
@@ -109,7 +104,7 @@ save();
 // ── 대조(최대 3번) ──
 const buildMade = looksNow => instances(zone, { looks: looksNow }).made;
 const outDir = join(LOOKS, '.compare', zone);
-let targets = pick.map(u => { const r = recordOf(u), ref = referenceFor(u, r, peers()); return ref && ITEMS.some(n => n !== 'roof' && isObserved(r.items[n])) ? { unit: u, record: r, ref } : null; }).filter(Boolean);
+let targets = pick.filter(u => !recordOf(u).suspect).map(u => { const r = recordOf(u), ref = referenceFor(u, r, peers()); return ref && ITEMS.some(n => n !== 'roof' && isObserved(r.items[n])) ? { unit: u, record: r, ref } : null; }).filter(Boolean);
 for (let round = 1; round <= rounds && targets.length; round++) {
   const { changed, judged } = await compareRound({ targets, build: buildMade, outDir, round, log });
   log(`[대조 ${round}회차] 판정 ${judged}건, 고친 항목 ${changed}개`);
@@ -122,9 +117,9 @@ const final = new Map(), rows = [], missing = [];
 for (const u of pick) {
   const r = recordOf(u), wrong = wrongItems(r), bad = ledgerCheck(u, r), observed = ITEMS.filter(n => n !== 'roof' && isObserved(r.items[n]));
   const judged = ITEMS.some(n => r.items[n]?.compare), empty = ITEMS.filter(n => !r.items[n]);
-  r.status = r.relinkFailed ? '다름(건물 연결)' : wrong.length || bad.length ? `다름(${[...wrong, ...bad.map(b => b.item)].map(n => ITEM_LABEL[n.item ?? n] ?? n).filter((x, i, a) => a.indexOf(x) === i).join('·')})` : judged ? '맞음' : observed.length ? '미대조(본 값 있음)' : '기록으로 채움';
+  r.status = r.suspect ? '연결 의심' : wrong.length || bad.length ? `다름(${[...wrong, ...bad.map(b => b.item)].map(n => ITEM_LABEL[n.item ?? n] ?? n).filter((x, i, a) => a.indexOf(x) === i).join('·')})` : judged ? '맞음' : observed.length ? '미대조(본 값 있음)' : '기록으로 채움';
   r.kindOfEvidence = observed.length ? '본 것(1~4단계)' : '기록(5~7단계)'; if (empty.length) missing.push({ id: u.id, name: u.name, why: '빈 항목 ' + empty.join(',') });
-  const look = lookFromItems(r.items, { mapFloors: u.floors }); if (Object.keys(look).length) final.set(u.key, look);
+  const look = lookFromItems(r.items, { mapFloors: u.floors }); if (!r.suspect && Object.keys(look).length) final.set(u.key, look);
 }
 // 모형이 서는지 확인한다. 부품(extra)이 한도를 넘거나 안 서면 부품만 빼고, 그래도 안 서면 빠진 명소로 센다.
 {
@@ -140,7 +135,9 @@ writeJson(join(LOOKS, `${zone}.record.json`), { zone, at: new Date().toISOString
 const statusCount = {}; for (const r of recs) statusCount[r.status.replace(/\(.*\)/u, '')] = (statusCount[r.status.replace(/\(.*\)/u, '')] ?? 0) + 1;
 const bySource = {}; for (const u of pick) for (const p of metaOf(u).photos) bySource[p.source] = (bySource[p.source] ?? 0) + 1;
 const noPhoto = pick.filter(u => !metaOf(u).photos.length && !isGroupFollower(u)).map(u => u.name);
-const table = { zone, at: new Date().toISOString(), 명소: total, 건물: units.length, 손모형: guided.length, 이번건물: pick.length, 빠진수: missing.length + lost.length, 빠진: [...missing, ...lost], 상태: statusCount, 단계표: stepTable(recs), 출처별사진: bySource, 사진없는건물: noPhoto, 호출: { 이번: callsMade(), 기록합계: callsLogged() }, 건물별: recs.map(r => ({ id: r.id, ids: r.ids, name: r.name, status: r.status, 근거: r.kindOfEvidence, 항목: Object.fromEntries(ITEMS.map(n => [n, { 단계: r.items[n].step, 자료: r.items[n].from?.page ?? r.items[n].from?.source ?? r.items[n].from?.peer ?? r.items[n].from?.kind }])) })) };
+const suspects = pick.filter(u => recordOf(u).suspect).map(u => ({ id: u.id, ids: u.ids, name: u.name, key: u.key, ...recordOf(u).suspect }));
+writeJson(join(LOOKS, `${zone}.suspect.json`), suspects);
+const table = { zone, at: new Date().toISOString(), 명소: total, 건물: units.length, 손모형: guided.length, 이번건물: pick.length, 빠진수: missing.length + lost.length, 빠진: [...missing, ...lost], 연결의심: suspects, 상태: statusCount, 단계표: stepTable(recs), 출처별사진: bySource, 사진없는건물: noPhoto, 호출: { 이번: callsMade(), 기록합계: callsLogged() }, 건물별: recs.map(r => ({ id: r.id, ids: r.ids, name: r.name, status: r.status, 근거: r.kindOfEvidence, 항목: Object.fromEntries(ITEMS.map(n => [n, { 단계: r.items[n].step, 자료: r.items[n].from?.page ?? r.items[n].from?.source ?? r.items[n].from?.peer ?? r.items[n].from?.kind }])) })) };
 writeJson(join(LOOKS, `${zone}.json`), table);
 {
   const sheetRows = pick.map(u => { const r = recordOf(u), ref = referenceFor(u, r, peers()), model = join(outDir, 'r1', safe(u.id) + '.jpg'); return { name: u.name, photo: ref && ref.kind !== '항공 사진' ? ref.file : null, model: existsSync(model) ? model : null, status: r.status, color: r.status.startsWith('맞음') ? '#7fd17f' : r.status.startsWith('다름') ? '#ff9f6b' : '#aaa' }; });
@@ -148,5 +145,5 @@ writeJson(join(LOOKS, `${zone}.json`), table);
   for (const [i, row] of sheetRows.entries()) row.model = last(pick[i]) ?? row.model;
   await contactSheet(sheetRows, join(LOOKS, `${zone}-sheet.jpg`));
 }
-console.log(JSON.stringify({ ...table, 건물별: undefined, 빠진: table.빠진.slice(0, 10), 사진없는건물: noPhoto.slice(0, 40), 사진없는건물수: noPhoto.length }, null, 1));
+console.log(JSON.stringify({ ...table, 건물별: undefined, 연결의심: suspects.map(x => x.name), 빠진: table.빠진.slice(0, 10), 사진없는건물: noPhoto.slice(0, 40), 사진없는건물수: noPhoto.length }, null, 1));
 process.exit(table.빠진수 ? 1 : 0);

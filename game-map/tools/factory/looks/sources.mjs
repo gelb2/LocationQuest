@@ -24,7 +24,7 @@ export function parseSparql(json) {
 }
 export async function wikidataBox(box, deps) {
   const url = 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(sparql(box));
-  return parseSparql(await http(url, { deps, headers: { Accept: 'application/sparql-results+json' }, gap: 1500, retries: 8 }));
+  return parseSparql(await http(url, { deps, headers: { Accept: 'application/sparql-results+json' }, gap: 1500, retries: 3, maxWait: 60000 }));
 }
 /** 건물 가까이(건물 앞 70m)이거나, 이름이 같고 250m 안인 위키데이터 항목. */
 export function nearWikidata(unit, items) {
