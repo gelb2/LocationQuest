@@ -36,7 +36,7 @@ node --test tests/shape.test.mjs
 
 - 대조표: 그 조각과, 60m 안의 이웃 조각(14번 규칙과 단지 묶기). 읽은 파일의 해시는 설정 파일의 `inputs`에 남는다.
 - 명소 명단 `F/landmarks/list.json`의 건물키. 든 건물은 `civic: "none"`.
-- 지도 조각의 땅 높이·길 폭·건물 윤곽(elevation, mobility, structures). `F/layers/<조각>/`을 먼저 보고, 없으면 `LQ_TILES_DIRS`(실행기가 만든 `F/run/tiles/<구역>/public/tiles`)와 `public/cities/seoul/tiles`의 색인이 가리키는 파일을 읽는다. 없으면 기단·계단·길계수의 땅 항목을 0으로 두고 `why`의 `flags`에 `ground-unknown`, `road-unknown`을 적는다. 자료가 생긴 뒤 다시 돌리면 달라진다.
+- 지도 조각의 땅 높이·길 폭·건물 윤곽(elevation, mobility, structures). `F/layers/<조각>/`을 먼저 보고, 없으면 `LQ_TILES_DIRS`(실행기가 만든 `F/run/tiles/<구역>/public/tiles`)와 `game-map/public/cities/seoul/tiles`의 색인이 가리키는 파일을 읽는다. 없으면 기단·계단·길계수의 땅 항목을 0으로 두고 `why`의 `flags`에 `ground-unknown`, `road-unknown`을 적는다. 자료가 생긴 뒤 다시 돌리면 달라진다.
 - 항공 사진 등으로 지붕 재료를 읽어 대조표의 `roof.material`이 채워지면 한옥으로 가정했던 건물(`hanok-roof-assumed`)을 다시 정한다. 기와가 아니라고 나오면 한옥에서 빠진다.
 
 ## 쓴 규칙

@@ -2,7 +2,7 @@
 
 [안내](../../../../CANONICAL.md#문서-등급) · [PRD](../../../../PRD.md) · [지형 데이터](../../../../design/TERRAIN-DATA-CANON.md)
 
-광주에는 있고 서울 조각에는 비거나 적은 층을 서울 자료로 채운다. 기본 조각(`public/cities/seoul/tiles` 또는 `run` 담당이 만든 조각 폴더)은 읽기만 하고, 바뀐 층만 `F/layers/<조각>/<층>.json.gz`로 쓴다(F = 캐시의 `seoul/factory`).
+광주에는 있고 서울 조각에는 비거나 적은 층을 서울 자료로 채운다. 기본 조각(`game-map/public/cities/seoul/tiles` 또는 `run` 담당이 만든 조각 폴더)은 읽기만 하고, 바뀐 층만 `F/layers/<조각>/<층>.json.gz`로 쓴다(F = 캐시의 `seoul/factory`).
 
 한 구역 돌리는 명령(구역 이름이 코드에 없다. 조각 범위와 기본 조각 폴더만 넘긴다):
 

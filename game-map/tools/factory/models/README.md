@@ -28,9 +28,9 @@
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `src/world-real/factory/models/mason.js` | 벽면 좌표계, 상자와 판, 구멍 뚫린 판, 길을 따른 띠, 첨탑, 유리 한 장. `fine: false`면 멀리서 보는 모형 |
-| `src/world-real/factory/models/masonry.js` | 줄띠로 나뉜 기둥과 부벽, 벽 줄띠, 동자 난간 |
-| `src/world-real/factory/models/gothic.js` | 뾰족 아치, 쇠시리 창틀, 나눔 살, 장식 돌판, 색유리, 아치 띠, 벽에 붙은 첨탑 |
+| `game-map/src/world-real/factory/models/mason.js` | 벽면 좌표계, 상자와 판, 구멍 뚫린 판, 길을 따른 띠, 첨탑, 유리 한 장. `fine: false`면 멀리서 보는 모형 |
+| `game-map/src/world-real/factory/models/masonry.js` | 줄띠로 나뉜 기둥과 부벽, 벽 줄띠, 동자 난간 |
+| `game-map/src/world-real/factory/models/gothic.js` | 뾰족 아치, 쇠시리 창틀, 나눔 살, 장식 돌판, 색유리, 아치 띠, 벽에 붙은 첨탑 |
 | `aerial.py` `fit.py` | 항공 사진 자르기, 윤곽에 맞춰 놓기 |
 | `solve.py` `shoot.mjs` `pair.py` `round.sh` | 카메라 풀기, 찍기, 나란히 놓기, 한 바퀴. `shoot.mjs`는 코드 모형 이름과 부품 모형 JSON을 모두 받는다 |
 | `view.html` `view.js` | 독립 장면 |
