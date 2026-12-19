@@ -37,11 +37,11 @@ export function readFacts(key, entry) {
     else { cls = shops ? 'commerce' : (floors ?? 1) >= 10 ? 'office' : 'house'; inferred = true; if (cls === 'house') sub = null; }
   }
   const wood = isWood(entry);
-  // 한옥으로 읽는 건물: 목구조 2층 이하(공동주택 아님)이고 지붕이 기와이거나 지붕 재료 자료가 없다. 지붕이 평슬래브·금속·슬레이트처럼 기와가 아니라고 적힌 것은 뺀다.
+  // 한옥으로 읽는 건물: 목구조 1층 이하(공동주택 아님)이고 지붕이 기와이거나 지붕 재료 자료가 없다. 지붕이 평슬래브·금속·슬레이트처럼 기와가 아니라고 적힌 것은 뺀다.
   const material = entry.roof?.material ?? null;
   // 이웃에서 옮겨 온 값(N)과 현재 규칙(k)의 모양은 이 건물의 자료가 아니라서 기와가 아니라는 근거로 쓰지 않는다.
   const notTile = ['flat', 'dome', 'skillion', 'mansard'].includes(entry.roof?.use) && ['o', 'r', 'v', 'u'].includes(entry.roof?.from);
-  const hanokLike = wood && (floors ?? 1) <= 2 && cls !== 'apartment' && (material === 'tile' || (material === null && !notTile));
+  const hanokLike = wood && (floors ?? 1) <= 1 && cls !== 'apartment' && (material === 'tile' || (material === null && !notTile));
   const hanokAssumed = hanokLike && material === null;
   const koreanStyle = wood && /한식|한옥/.test(structure);
   if (sub === 'station' || sub === 'small') cls = 'transport';

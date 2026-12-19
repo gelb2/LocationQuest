@@ -25,12 +25,14 @@ export function facadeCandidates(entry, c) {
 
 function candidatesFor(entry, c) {
   const text = `${structureText(entry)} ${useText(entry)}`;
-  // 2h: 목구조 2층 이하(공동주택 제외)에 기와 지붕이거나 지붕 재료 자료가 없으면 용도와 관계없이 한옥이다. 구조 글에 한식·한옥이 있으면 낱말 규칙보다 먼저다.
+  // 2h: 목구조 1층 이하(공동주택 제외)에 기와 지붕이거나 지붕 재료 자료가 없으면 용도와 관계없이 한옥이다. 구조 글에 한식·한옥이 있으면 낱말 규칙보다 먼저다.
   if (c.hanokLike && c.koreanStyle) return { rule: '2h', list: [48] };
   for (const [word, index] of KEYWORD_RULES) if (text.includes(word)) return { rule: '2', list: [index], word };
   const { cls, floors: F, year: Y } = c;
   // 2h: 기와 지붕의 목구조 2층 이하는 용도와 관계없이 한옥이다(채택, 5.2는 단독주택만이었다).
   if (c.hanokLike) return { rule: '2h', list: [48] };
+  // 5w: 목조 2층은 한옥이 아니라 목조 건물이다(판자·미장 널벽).
+  if (c.wood && F === 2 && cls !== 'apartment') return { rule: (cls === 'commerce' ? '13w' : '5w') + (c.inferred ? 'i' : ''), list: [38, 6, 31, 20] };
   const suffix = c.inferred ? 'i' : '';
   const hit = (rule, list) => ({ rule: rule + suffix, list });
   if (cls === 'apartment' && F >= 10) {

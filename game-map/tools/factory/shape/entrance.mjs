@@ -26,6 +26,7 @@ export function entranceType(entry, c, placed) {
   if (form === 'EH_IF') return { type: 'open', rule: 'e2' };
   if (form === 'EH_IC') return home ? { type: 'steel', rule: 'e3' } : { type: 'glass', rule: 'e3' };
   if (c.shops) return { type: 'shops', rule: 'e4' };
+  if (c.cls === 'commerce' && c.wood && c.floors >= 2) return { type: 'shops', rule: 'e4w' }; // 목조 2층 근린생활시설은 1층이 점포 앞면이다
   if (c.cls === 'transport') return { type: 'canopy', rule: 'e8s' };
   if (c.cls === 'industrial') return { type: 'shutter', rule: 'e5' };
   if (home && c.floors >= 4 && c.year >= 2002) return { type: 'pilotis', rule: 'e6' };

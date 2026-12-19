@@ -290,3 +290,22 @@ test('지붕 색 찾기: 건물키로 보정한 대표색을 먼저 쓴다', () 
   assert.deepEqual([hit.rgb, hit.measured], ['#112233', true]);
   assert.equal(roofColorOf(roofs, { id: { center: [0, 0] } }, 'gis_buildings/2'), null);
 });
+
+test('목조 2층은 한옥이 아니라 목조 건물이고, 근린생활시설이면 1층이 점포 앞면이다', () => {
+  const wood2 = (use) => entry({
+    use: { use, seen: [] }, structure: { use: '일반목구조', text: '목조', seen: [] }, approved: { use: '1949-05-01' },
+    floors: { use: 2 }, roof: { use: 'gabled', material: 'tile', from: 'r' },
+  });
+  const shop = decide(wood2('제2종근린생활시설'));
+  assert.notEqual(shop.settings.facade.preset, 'hanok-plaster');
+  assert.ok(['wood-warm', 'stucco-sand', 'render-brown', 'concrete-old'].includes(shop.settings.facade.preset));
+  assert.match(shop.why.facade, /^13w\//);
+  assert.equal(shop.settings.entrance.type, 'shops');
+  assert.deepEqual(shop.settings.facade.levels?.[0] && [shop.settings.facade.levels[0].from, shop.settings.facade.levels[0].to], [1, 1]);
+  assert.notEqual(shop.settings.roof.shape, 'hanok');
+  const house = decide(wood2('단독주택'));
+  assert.notEqual(house.settings.facade.preset, 'hanok-plaster');
+  assert.match(house.why.facade, /^5w\//);
+  const one = decide(entry({ use: { use: '단독주택', seen: [] }, structure: { use: '일반목구조', text: '목조', seen: [] }, floors: { use: 1 }, roof: { use: 'gabled', material: 'tile', from: 'r' } }));
+  assert.equal(one.settings.facade.preset, 'hanok-plaster'); // 1층은 그대로 한옥
+});
