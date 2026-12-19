@@ -159,7 +159,9 @@ function groundFloor(ctx, S) {
     const items = [];
     if (shop && front) {
       const piers = .38, bay = spec.ground.bay ?? 3.4, count = Math.max(1, Math.round((e.length - .8) / bay)), pitch = (e.length - .8) / count, kick = .5, top = Math.min(gh - 1.0, 2.75);
-      const doorBay = hashId(spec.id + 'door') % count;
+      // 문 칸: 이 벽이 문을 낼 벽이고 입구 점이 있으면 점에서 가장 가까운 칸, 아니면 건물키 해시로 정한 칸.
+      const pt = e === ctx.entryEdge ? spec.entrance?.point : undefined, along = pt ? (pt[0] - e.a[0]) * e.tx + (pt[1] - e.a[1]) * e.tz : undefined;
+      const doorBay = along === undefined ? hashId(spec.id + 'door') % count : Array.from({ length: count }, (_, k) => k).reduce((b, k) => Math.abs(.4 + (k + .5) * pitch - along) < Math.abs(.4 + (b + .5) * pitch - along) ? k : b, 0);
       for (let k = 0; k < count; k++) {
         const u0 = .4 + k * pitch + piers / 2, u1 = .4 + (k + 1) * pitch - piers / 2, door = k === doorBay;
         const o = { u0, u1, y0: door ? .15 : kick, y1: top, kind: door ? 'door' : 'shop', bay: k, ...door && { type: 'glass' } };
