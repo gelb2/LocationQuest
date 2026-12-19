@@ -44,6 +44,8 @@ export function parseInfo(json) {
   return out;
 }
 export const geoUrl = (lat, lon, radius) => `${API}?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=${radius}&gsnamespace=6&gslimit=30&format=json`;
+export const bboxUrl = (n, w, so, e) => `${API}?action=query&list=geosearch&gsbbox=${n}|${w}|${so}|${e}&gsnamespace=6&gslimit=500&format=json`;
+export const searchInfoUrl = (q, limit = 6) => `${API}?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=${limit}&prop=imageinfo&iiprop=url|extmetadata|size|mime&iiurlwidth=1280&format=json`;
 export const searchUrl = (q, limit = 10) => `${API}?action=query&list=search&srsearch=${encodeURIComponent(q)}&srnamespace=6&srlimit=${limit}&format=json`;
 export const memberUrl = cat => `${API}?action=query&list=categorymembers&cmtitle=${encodeURIComponent('Category:' + cat)}&cmtype=file&cmlimit=20&format=json`;
 export const infoUrl = titles => `${API}?action=query&titles=${encodeURIComponent(titles.join('|'))}&prop=imageinfo&iiprop=url|extmetadata|size|mime&iiurlwidth=1280&format=json`;

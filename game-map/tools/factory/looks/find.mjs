@@ -8,6 +8,7 @@ import { F, LOOKS, args, core, http, meters, readJson, safe, saveImage, sha, wri
 import * as S from './sources.mjs';
 import { buildUnits } from './units.mjs';
 
+const isPhotoTitle = t => /\.(jpe?g|png)$/iu.test(t) && !/(logo|map|locator|flag|icon|symbol|emblem|svg|diagram|plan)/iu.test(t);
 const MAX = 5, WEIGHT = { existing: 100, wikidata: 90, commons: 70, 'commons-name': 60, wikipedia: 80, panoramax: 55, kartaview: 50, official: 65, web: 40 };
 export const folder = unit => join(LOOKS, safe(unit.id));
 export const metaOf = unit => readJson(join(folder(unit), 'meta.json'), { id: unit.id, photos: [], tried: [] });
@@ -18,6 +19,16 @@ export async function zoneWikidata(units, deps) {
   // 큰 상자는 서버가 시간 초과로 거절하므로 0.03도(약 3km) 칸으로 나눠 부른다. 칸마다 실패해도 나머지는 이어간다.
   for (let s = south; s < north; s += .03) for (let w = west; w < east; w += .03) {
     try { for (const item of await S.wikidataBox({ south: s, north: Math.min(north, s + .03), west: w, east: Math.min(east, w + .03) }, deps)) out.set(item.id, item); } catch (error) { console.error('위키데이터 칸 실패:', error.message); }
+  }
+  return [...out.values()];
+}
+
+/** 구역의 공용 사진 좌표: 0.004도(약 400m) 칸마다 좌표 상자 질의 한 번. 명소마다 반경 질의를 하지 않아 호출이 크게 준다. */
+export async function zoneCommons(units, deps) {
+  const lats = units.map(u => u.lat), lons = units.map(u => u.lon), S0 = Math.min(...lats) - .002, N0 = Math.max(...lats) + .002, W0 = Math.min(...lons) - .002, E0 = Math.max(...lons) + .002, step = .004, out = new Map();
+  for (let s = S0; s < N0; s += step) for (let w = W0; w < E0; w += step) {
+    if (!units.some(u => u.lat > s - .0008 && u.lat < s + step + .0008 && u.lon > w - .0008 && u.lon < w + step + .0008)) continue;
+    try { for (const g of S.parseGeo(await http(S.bboxUrl((s + step).toFixed(5), w.toFixed(5), s.toFixed(5), (w + step).toFixed(5)), { deps }))) out.set(g.title, g); } catch (error) { console.error('공용 칸 실패:', String(error.message).slice(0, 80)); }
   }
   return [...out.values()];
 }
@@ -34,11 +45,12 @@ export async function candidatesFor(unit, ctx, tries = 0, deps = {}) {
   for (const { item } of wd) for (const image of item.images.slice(0, 2)) titles.push({ title: 'File:' + image, source: 'wikidata' });
   note('wikidata', `${wd.length}곳`, titles.length);
   // (b) 공용
-  const geo = await guard('commons-geo', `${at.lat},${at.lon} r=${tries ? 200 : 70}`, async () => S.parseGeo(await http(S.geoUrl(at.lat, at.lon, tries ? 200 : 70), { deps })));
+  const radius = tries ? 200 : 70, geo = ctx.commonsGeo ? await guard('commons-geo', `${at.lat},${at.lon} r=${radius} (구역 상자 질의)`, async () => ctx.commonsGeo.map(g => ({ ...g, dist: meters(g, at) })).filter(g => g.dist <= radius).sort((a, b) => a.dist - b.dist)) : await guard('commons-geo', `${at.lat},${at.lon} r=${radius}`, async () => S.parseGeo(await http(S.geoUrl(at.lat, at.lon, radius), { deps })));
   for (const g of geo.slice(0, 8)) titles.push({ title: g.title, source: 'commons', dist: g.dist, lat: g.lat, lon: g.lon });
+  const withInfo = {};
   for (const name of names) {
     if (!tries && geo.length >= 2) continue;
-    const q = `${name} 서울`; const found = await guard('commons-name', q, async () => S.parseSearch(await http(S.searchUrl(q, 6), { deps })));
+    const q = `${name} 서울`; const found = await guard('commons-name', q, async () => { const info = S.parseInfo(await http(S.searchInfoUrl(q, 6), { deps })); Object.assign(withInfo, info); return Object.keys(info).filter(isPhotoTitle).map(title => ({ title })); });
     for (const f of found) if (core(f.title).includes(core(name).slice(0, 4)) || tries) titles.push({ title: f.title, source: 'commons-name' });
     if (!tries || name !== names[0]) continue;
     const cat = await guard('commons-category', name, async () => S.parseMembers(await http(S.memberUrl(name), { deps })));
@@ -49,8 +61,8 @@ export async function candidatesFor(unit, ctx, tries = 0, deps = {}) {
     const pages = await guard('wikipedia', name, async () => S.parseWikipedia(await http(S.wikipediaUrl(name), { deps })));
     for (const p of pages) if (core(p.article).includes(core(name).slice(0, 4)) || core(name).includes(core(p.article)) || (p.lat && meters(p, at) < 500)) titles.push({ title: p.image, source: 'wikipedia' });
   }
-  const uniq = [...new Map(titles.map(t => [t.title, t])).values()];
-  if (uniq.length) { let info = {}; try { info = await S.commonsInfo(uniq.map(t => t.title), deps); } catch (error) { note('commons-info', `${uniq.length}장`, 0, String(error.message).slice(0, 80)); } for (const t of uniq) { const i = info[t.title]; if (i?.url && /^image\/(jpeg|png)/u.test(i.mime ?? '') && (i.w ?? 1000) >= 480) out.push({ ...t, ...i, url: i.url }); } }
+  const uniq = [...new Map(titles.map(t => [t.title, t])).values()], missingInfo = uniq.filter(t => !withInfo[t.title]);
+  if (uniq.length) { let info = { ...withInfo }; try { if (missingInfo.length) Object.assign(info, await S.commonsInfo(missingInfo.map(t => t.title), deps)); } catch (error) { note('commons-info', `${uniq.length}장`, 0, String(error.message).slice(0, 80)); } for (const t of uniq) { const i = info[t.title]; if (i?.url && /^image\/(jpeg|png)/u.test(i.mime ?? '') && (i.w ?? 1000) >= 480) out.push({ ...t, ...i, url: i.url }); } }
   // (d) 길에서 찍은 공개 사진
   for (const [source, url, parse] of [['panoramax', S.panoUrl(at.lat, at.lon), S.parsePanoramax], ['kartaview', S.kartaUrl(at.lat, at.lon, 90), S.parseKarta]]) {
     const list = await guard(source, `${at.lat},${at.lon}`, async () => S.facingPhotos(unit, parse(await http(url, { deps }))).slice(0, 2)); for (const p of list) out.push({ ...p, source });

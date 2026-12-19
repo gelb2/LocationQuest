@@ -41,6 +41,7 @@ async function gate(host, gap, wait, now, blockedUntil = 0) {
 }
 const inLine = (host, work) => { const before = turn.get(host) ?? Promise.resolve(), next = before.then(work, work); turn.set(host, next.catch(() => {})); return next; };
 export async function http(url, { kind = 'json', headers = {}, cache = true, gap = 1000, retries = 5, deps = {}, maxWait = 180000 } = {}) {
+  if (/(^|\.)wikimedia\.org$|wikipedia\.org$/u.test(new URL(url).host) && !deps.fetch) gap = Math.max(gap, 2500); // 위키미디어는 1초 간격이면 429를 자주 돌려줘 오히려 느리다
   const doFetch = deps.fetch ?? fetch, wait = deps.sleep ?? sleep, now = deps.now ?? Date.now, host = new URL(url).host, file = join(LOOKS, '.http', sha(url) + '.json');
   if (cache && kind !== 'file' && !deps.noCache && existsSync(file)) { const hit = readJson(file); return kind === 'json' ? hit.body : hit.text; }
   for (let attempt = 0; ; attempt++) {

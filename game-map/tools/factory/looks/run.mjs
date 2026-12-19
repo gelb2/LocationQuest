@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { LOOKS, F, args, meters, readJson, safe, writeJson } from './lib.mjs';
 import { ITEMS, ITEM_LABEL, STEPS, lookFromItems } from './schema.mjs';
 import { buildUnits } from './units.mjs';
-import { candidatesFor, download, existingPhotos, metaOf, zoneWikidata } from './find.mjs';
+import { candidatesFor, download, existingPhotos, metaOf, zoneCommons, zoneWikidata } from './find.mjs';
 import { webFind } from './webfind.mjs';
 import { aerialCrops, readAerial, readBatch } from './read.mjs';
 import { fromClass, fromGroup, fromLedger, fromNeighbors, isObserved, loadLedger, stepTable } from './ladder.mjs';
@@ -113,7 +113,7 @@ async function compareUnits(list, late) {
 }
 const cmpTask = () => workers(cmpQ, 6, 2, async batch => { await compareUnits(batch, false); save(); });
 
-const ctx = { wikidata: await zoneWikidata(units, {}), existing: existingPhotos() };
+const ctx = { wikidata: await zoneWikidata(units, {}), existing: existingPhotos(), commonsGeo: await zoneCommons(pick, {}) };
 for (const u of pick) recordOf(u).assembled = false;
 const aerialP = aerialTask(), findP = findTask(), webP = webTask(), readP = readTask(), cmpP = cmpTask();
 findP.then(() => webQ.close()); Promise.all([findP, webP]).then(() => readQ.close()); readP.then(() => cmpQ.close());
@@ -154,7 +154,7 @@ const bySource = {}; for (const u of pick) for (const p of metaOf(u).photos) byS
 const noPhoto = pick.filter(u => !metaOf(u).photos.length && !isGroupFollower(u)).map(u => u.name);
 const suspects = pick.filter(u => recordOf(u).suspect).map(u => ({ id: u.id, ids: u.ids, name: u.name, key: u.key, ...recordOf(u).suspect }));
 writeJson(join(LOOKS, `${zone}.suspect.json`), suspects);
-const table = { zone, at: new Date().toISOString(), 명소: total, 건물: units.length, 손모형: guided.length, 이번건물: pick.length, 빠진수: missing.length + lost.length, 빠진: [...missing, ...lost], 연결의심: suspects, 상태: statusCount, 단계표: stepTable(recs), 출처별사진: bySource, 사진없는건물: noPhoto, 호출: { 이번: callsMade(), 기록합계: callsLogged() }, 건물별: recs.map(r => ({ id: r.id, ids: r.ids, name: r.name, status: r.status, 근거: r.kindOfEvidence, 항목: Object.fromEntries(ITEMS.map(n => [n, { 단계: r.items[n].step, 자료: r.items[n].from?.page ?? r.items[n].from?.source ?? r.items[n].from?.peer ?? r.items[n].from?.kind }])) })) };
+const table = { zone, at: new Date().toISOString(), 명소: total, 건물: units.length, 손모형: guided.length, 이번건물: pick.length, 빠진수: missing.length, 빠진: missing, 못이음수: lost.length, 못이음: lost, 연결의심: suspects, 상태: statusCount, 단계표: stepTable(recs), 출처별사진: bySource, 사진없는건물: noPhoto, 호출: { 이번: callsMade(), 기록합계: callsLogged() }, 건물별: recs.map(r => ({ id: r.id, ids: r.ids, name: r.name, status: r.status, 근거: r.kindOfEvidence, 항목: Object.fromEntries(ITEMS.map(n => [n, { 단계: r.items[n].step, 자료: r.items[n].from?.page ?? r.items[n].from?.source ?? r.items[n].from?.peer ?? r.items[n].from?.kind }])) })) };
 writeJson(join(LOOKS, `${zone}.json`), table);
 {
   const sheetRows = pick.map(u => { const r = recordOf(u), ref = referenceFor(u, r, peers()), model = join(outDir, 'r1', safe(u.id) + '.jpg'); return { name: u.name, photo: ref && ref.kind !== '항공 사진' ? ref.file : null, model: existsSync(model) ? model : null, status: r.status, color: r.status.startsWith('맞음') ? '#7fd17f' : r.status.startsWith('다름') ? '#ff9f6b' : '#aaa' }; });
