@@ -39,6 +39,14 @@ export async function loadBuildingSettings(city, { base = '/', fetcher = fetch, 
     revision: list.revision ?? 0,
     has: Object.keys(list.tiles).length > 0,
     from: found.place,
+    /** 부품 모형 파일(설계 1.7). 없거나 형식이 다르면 던진다. */
+    model(hash) {
+      if (!cache.has('model ' + hash)) {
+        cache.set('model ' + hash, fetchFirst([found.place], found.place.startsWith('/api') ? `models/${hash}` : `models/${hash}.json.gz`, { fetcher, signal })
+          .then(file => { if (file?.body?.v !== 1 || !Array.isArray(file.body.ops)) throw new Error('부품 모형 ' + hash + '를 읽지 못했습니다.'); return file.body; }));
+      }
+      return cache.get('model ' + hash);
+    },
     /** 조각의 설정 `{건물키: 설정}`. 목록에 없거나 받지 못하면 빈 객체. */
     tileSettings(id) {
       const hash = list.tiles[id];
@@ -53,7 +61,7 @@ export async function loadBuildingSettings(city, { base = '/', fetcher = fetch, 
 }
 
 export function emptySettings() {
-  return { revision: 0, has: false, from: null, tileSettings: () => Promise.resolve({}) };
+  return { revision: 0, has: false, from: null, tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
 }
 
 import { gable } from '../world-real/residential-roofs.js';
@@ -143,3 +151,9 @@ export const hasCanopy = settings => settings?.entrance?.canopy === true;
 
 /** 건물 이름 간판들. 가게 간판은 지도가 따로 낸다. */
 export const nameSigns = settings => settings?.signs ?? [];
+
+/** 설정의 `model.id`가 `parts:<해시 12자>`이면 그 해시. 아니면 null. */
+export function partsHash(settings) {
+  const id = settings?.model?.id;
+  return typeof id === 'string' && /^parts:[0-9a-f]{12}$/.test(id) ? id.slice(6) : null;
+}

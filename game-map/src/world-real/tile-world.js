@@ -21,7 +21,8 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { shellGeometry } from './shell-geometry.js';
 import { pilotisItems, pilotisSteps } from './factory/pilotis.js';
-import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges } from '../mapped/building-settings.js';
+import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges, partsHash } from '../mapped/building-settings.js';
+import { facadeLibrary, partsModel } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
 import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
@@ -386,6 +387,26 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (namsanTower) tile.subjects.push(namsanTowerSubject(namsanTower, terrainAt));
     const replaced = new Set([terminal, hospital, gaTower, namsanTower?.item && namsanTower].filter(Boolean).map(plan => plan.item.id));
     if (namsanTower?.relay) replaced.add(namsanTower.relay.id);
+    // A building whose settings name a parts model (parts:<hash>) is drawn from it; its ordinary walls, roof and ground floor are left out.
+    // A model that cannot be read or fails its checks leaves the ordinary building and records fallback `parts`.
+    tile.partModels = [];
+    const partIds = new Set(), wanted = data.structures.buildings.filter(item => partsHash(item.settings));
+    if (wanted.length) {
+      yield Promise.all(wanted.map(async item => {
+        const key = item.sourceId ?? item.id, hash = partsHash(item.settings);
+        try {
+          const made = partsModel(await settings.model(hash), { outlines: [item.ring], year: item.year, use: item.use });
+          tile.partModels.push({ item, made });
+          replaced.add(item.id);
+          partIds.add(item.id);
+          tile.use.model(key, 'parts:' + hash);
+        } catch (error) {
+          console.error(error);
+          tile.use.fallback(key, 'parts');
+        }
+      }));
+      if (tile.state === 'gone') return;
+    }
     for (const { id, roof, role } of data.structures.buildings) if (roof === 'hanok' || role === 'greenhouse') replaced.add(id);
     Object.assign(tile, { ground: plain, roadAt, terrainAt, travelAt: roadHeight(data, roadAt) });
     yield;
@@ -475,8 +496,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
         for (const item of data.structures.buildings) {
+          if (partIds.has(item.id)) continue;
           if (replaced.has(item.id)) tile.use.model(item.sourceId ?? item.id, 'code:' + (item.name ?? item.sourceId));
           else tile.use.drawn(item);
+        }
+        for (const { item, made } of tile.partModels) {
+          const put = (geometry, material, name) => { const mesh = new THREE.Mesh(geometry, material); mesh.name = name; mesh.position.y = item.baseY; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); };
+          if (made.parts) put(made.parts, partsMaterial('Building parts', mats.detail, [0, -1000, 0]), 'Parts model ' + item.sourceId);
+          if (made.wall) put(made.wall, facadeLibrary().material, 'Parts wall ' + item.sourceId);
+          yield;
         }
         tile.data.use = tile.use.list();
         const wanted = redrawn.get(tile.id);

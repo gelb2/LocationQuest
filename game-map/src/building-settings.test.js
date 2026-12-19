@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { applyBuildingSettings, dedupeRing, emptySettings, entranceIndex, hasCanopy, nameSigns, loadBuildingSettings, outlineRing, roofKind } from './mapped/building-settings.js';
+import { applyBuildingSettings, dedupeRing, partsHash, emptySettings, entranceIndex, hasCanopy, nameSigns, loadBuildingSettings, outlineRing, roofKind } from './mapped/building-settings.js';
 import { makeBuildingUse } from './world-real/building-use.js';
 import { storeys } from './mapped/facade-grid.js';
 
@@ -134,4 +134,22 @@ test('작업자가 낸 벽의 배열은 되살린 geometry의 속성과 하나�
     const restored = Object.keys(shellGeometry(shell.arrays, shell.box).attributes).sort();
     assert.deepEqual(restored, sent, shell.key);
   }
+});
+
+test('부품 모형 id는 parts:<해시 12자>일 때만 해시를 낸다', async () => {
+  assert.equal(partsHash({ model: { id: 'parts:0123456789ab' } }), '0123456789ab');
+  assert.equal(partsHash({ model: { id: 'code:jongno/종로타워' } }), null);
+  assert.equal(partsHash({ model: { id: 'parts:xyz' } }), null);
+  assert.equal(partsHash({ model: null }), null);
+  const body = JSON.stringify({ v: 1, name: '시험', ops: [] });
+  const fetcher = files({ '/api/map/buildings/seoul/current': Buffer.from(JSON.stringify({ v: 1, city: 'seoul', revision: 1, tiles: {} })), '/api/map/buildings/seoul/models/0123456789ab': Buffer.from(body) });
+  const loaded = await loadBuildingSettings('seoul', { base: '/x/', fetcher });
+  assert.equal((await loaded.model('0123456789ab')).name, '시험');
+  await assert.rejects(loaded.model('ffffffffffff'));
+});
+
+test('부품 모형이 건물 윤곽 위에 지오메트리를 만든다', async () => {
+  const { partsModel } = await import('./world-real/factory/index.js');
+  const made = partsModel({ v: 1, ops: [{ op: 'wall', ring: { outline: 0 }, y0: 0, y1: 9, finish: 'stucco', color: '#d9d4c8' }, { op: 'bevel', size: [1, 1, 1], at: [0, 10, 0], color: '#888888' }] }, { outlines: [[[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]]], year: 1990, use: '업무시설' });
+  assert.ok(made.triangles > 0 && made.wall);
 });
