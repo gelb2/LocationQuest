@@ -60,7 +60,7 @@ export function specFromRecord(item, lib, options = {}) {
   const allNames = (item.shops ?? []).map(([, name]) => name);
   return {
     id: item.id, origin: [cx, cz], baseY: options.baseY ?? 0, point: [0, 0],
-    ring: move(closed), holes: (item.holes ?? []).map(h => move(h)),
+    ring: move(closed), holes: (item.holes ?? []).filter(h => h?.length > 3).map(h => move(cleanRing(h))),
     floors, height, year, use, structure, roof, roofShape, roofRise: ex.roof.riseM,
     fronts, entrance: { type: item.settings?.entrance?.type ?? entranceType(item), at: entranceAt, point: entrancePoint },
     plinthHeight: ex.base?.heightM ?? .55, parapet: roof === 'flat' ? (ex.roof.parapetM ?? (floors >= 5 ? 1.1 : .9)) : 0, parapetWidth: .2,

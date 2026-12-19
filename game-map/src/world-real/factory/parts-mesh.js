@@ -22,15 +22,16 @@ const up = [0, 1, 0];
 /** 짧은 변과 거의 곧은 꼭짓점을 없앤다. 측량 때문에 쪼개진 곧은 벽은 한 변이 되어 창과 무늬가 이어진다. */
 export function cleanRing(ring, shortest = .15) {
   let pts = (ring.at(0)[0] === ring.at(-1)[0] && ring.at(0)[1] === ring.at(-1)[1] ? ring.slice(0, -1) : ring.slice()).map(p => [p[0], p[1]]);
-  for (let pass = 0; pass < 4; pass++) {
-    const keep = pts.filter((p, i) => {
-      const a = pts.at(i - 1), b = pts[(i + 1) % pts.length], ax = p[0] - a[0], az = p[1] - a[1], bx = b[0] - p[0], bz = b[1] - p[1];
-      const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
-      if (la < shortest) return false;
-      return Math.abs(ax * bz - az * bx) / (la * lb || 1) > .012;
+  // 꼭짓점을 이웃 둘을 잇는 선에서 3 cm(짧은 변이면 8 cm) 안이면 없앤다: 모양은 그만큼만 바뀌므로 원본 도형과의 겹침이 거의 그대로다.
+  for (let pass = 0; pass < 12 && pts.length > 3; pass++) {
+    let worst = -1, best = Infinity;
+    pts.forEach((p, i) => {
+      const a = pts.at(i - 1), b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dz = b[1] - a[1], span = Math.hypot(dx, dz) || 1;
+      const dist = Math.abs((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / span, short = Math.min(Math.hypot(p[0] - a[0], p[1] - a[1]), Math.hypot(b[0] - p[0], b[1] - p[1])) < shortest;
+      if (dist < (short ? .08 : .03) && dist < best) { best = dist; worst = i; }
     });
-    if (keep.length === pts.length || keep.length < 3) break;
-    pts = keep;
+    if (worst < 0) break;
+    pts.splice(worst, 1);
   }
   return [...pts, pts[0]];
 }
@@ -40,9 +41,11 @@ const range = (a, b) => b - a;
 
 /** 부품이 쓰는 도구 모음. 한 건물에 하나. */
 export function makeContext(spec, lib) {
-  const edges = faces(spec.ring).map((e, i) => ({ ...e, i,
+  // 안뜰(구멍)의 둘레도 벽을 세운다. 법선은 구멍 안(빈 곳)을 향한다. 문·간판·옥상 설비를 놓는 변은 바깥 둘레만 쓴다.
+  const outer = faces(spec.ring), holeEdges = (spec.holes ?? []).filter(h => h?.length > 3).flatMap(h => faces(h).map(e => ({ ...e, nx: -e.nx, nz: -e.nz, hole: true })));
+  const edges = [...outer, ...holeEdges].map((e, i) => ({ ...e, i,
     // 낱장이 변의 시작에서 온전하게 시작하도록 UV를 맞춘다(모서리에서 잘린 낱장 방지). 높이는 땅에서 잰다.
-    off: [-(e.a[0] * e.nz - e.a[1] * e.nx), 0], phase: 0 }));
+    off: [-(e.a[0] * e.nz - e.a[1] * e.nx), 0], phase: 0 })), outerEdges = edges.slice(0, outer.length);
   const rand = seeded(hashId(spec.id) + 7);
   // 변 끝에서 2 cm 미만으로 잘린 낱장이 남으면 무늬를 반 낱장 밀어 모서리에서 반쯤 잘린 낱장이 오게 한다.
   const unit = KINDS.find(k => k.id === spec.materials.wall.kind)?.unitM?.[0];
@@ -56,12 +59,12 @@ export function makeContext(spec, lib) {
     return { layer: layerOf[m.kind], tint: m.tint ?? lib.tintFor(m.kind, m.color ?? '#ffffff', .3, 7), wear: wears[name].wear, dirt: wears[name].dirt, kind: m.kind };
   };
   const log = { edges: edges.map(e => ({ phase: e.phase, length: e.length, openings: 0, bands: 0, pipes: 0, units: 0, rails: 0, signs: 0, doors: 0, relief: 0 })), counts: {} };
-  const longest = edges.reduce((best, e) => e.length > best.length ? e : best, edges[0]);
-  const byLength = [...edges].sort((a, b) => b.length - a.length), fronts = (byLength.filter(e => e.length > 4).length ? byLength.filter(e => e.length > 4) : byLength.filter(e => e.length > 2.2)).slice(0, 2);
+  const longest = outerEdges.reduce((best, e) => e.length > best.length ? e : best, outerEdges[0]);
+  const byLength = [...outerEdges].sort((a, b) => b.length - a.length), fronts = (byLength.filter(e => e.length > 4).length ? byLength.filter(e => e.length > 4) : byLength.filter(e => e.length > 2.2)).slice(0, 2);
   // 문이 놓일 벽: 지정한 벽(길이 1.6 m 이상), 짧으면 입구 점에서 가장 가까운 충분히 긴 벽, 지정이 없으면 길에 닿는 가장 긴 벽.
   const wanted = (spec.fronts ? spec.fronts.map(i => edges[i]).filter(Boolean) : fronts)[0], pt = spec.entrance?.point;
   const distTo = e => { if (!pt) return 0; const u = Math.max(0, Math.min(e.length, (pt[0] - e.a[0]) * e.tx + (pt[1] - e.a[1]) * e.tz)); return Math.hypot(e.a[0] + e.tx * u - pt[0], e.a[1] + e.tz * u - pt[1]); };
-  const entryEdge = wanted && wanted.length >= 1.2 ? wanted : [...edges].filter(e => e.length >= 1.2).sort((a, b) => distTo(a) - distTo(b) || b.length - a.length)[0] ?? wanted ?? [...edges].sort((a, b) => b.length - a.length)[0] ?? longest;
+  const entryEdge = wanted && wanted.length >= 1.2 ? wanted : [...outerEdges].filter(e => e.length >= 1.2).sort((a, b) => distTo(a) - distTo(b) || b.length - a.length)[0] ?? wanted ?? [...outerEdges].sort((a, b) => b.length - a.length)[0] ?? longest;
   const entranceType = spec.entrance?.type && spec.entrance.type !== 'none' ? (spec.entrance.type === 'shops' ? 'glass' : spec.entrance.type) : spec.ground.kind === 'shop' ? 'glass' : 'steel';
   return { spec, lib, edges, rand, entryEdge, entranceType, H: spec.height, gh, sh, storeys, role, log, longest, fronts: spec.fronts ? spec.fronts.map(i => edges[i]).filter(Boolean) : fronts, parts: [], propsRoot: new Parts(), signSpots: [] };
 }
