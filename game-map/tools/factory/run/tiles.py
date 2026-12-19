@@ -103,6 +103,19 @@ def facts_hashes(tiles):
     return {tile: str(jsonio.file_hash(F_REAL / "facts" / f"{tile}.json.gz")) for tile in tiles}
 
 
+def facts_version(zone):
+    """The facts version written for the zone (F/facts/version.json) and, when it is on the list of discarded versions, why."""
+    path = F_REAL / "facts" / "version.json"
+    if not path.is_file():
+        return None, None
+    data = json.loads(path.read_text())
+    version = (data.get("zones") or {}).get(zone)
+    version = version.get("version") if isinstance(version, dict) else version
+    version = version or data.get("version")
+    discarded = json.loads((Path(__file__).parent / "discarded-facts.json").read_text())["versions"]
+    return version, discarded.get(version)
+
+
 def removed_keys(tiles):
     """The buildings facts found pulled down, in the tiles' facts files."""
     keys = set()
@@ -180,7 +193,10 @@ def ensure(zone, tiles, log=print, workers=2):
         mark(zone, "registered", None)
         thin = list(tiles)
     facts_now = facts_hashes(tiles)
-    if steps(zone).get("factsHash") not in (None, facts_now) and not rebuild and root_of(tiles[0]) == str(work / "public" / "tiles") and all(root_of(x) == str(work / "public" / "tiles") for x in tiles):
+    version, discarded = facts_version(zone)
+    if discarded:
+        log(f"  대조표 판 {version}은 버린 목록에 있다({discarded}). 조각에 넣지 않는다")
+    elif steps(zone).get("factsHash") not in (None, facts_now) and not rebuild and root_of(tiles[0]) == str(work / "public" / "tiles") and all(root_of(x) == str(work / "public" / "tiles") for x in tiles):
         compose_live(zone, tiles, facts_now, log)
     todo = sorted((set(missing) | set(thin)) - {tile for tile, how in built.items() if how == "whole"}, key=parse)
     out = work / "public" / "tiles"

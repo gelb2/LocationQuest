@@ -714,6 +714,10 @@ class Zone:
         self.check_registration(built)
         clean, _ = ledger.phase(self)
         self.blocked = not clean
+        version, discarded = tilemod.facts_version(self.zone)
+        if discarded:
+            self.blocked = True
+            self.log(f"  대조표 판 {version}은 버린 목록에 있어 만들기를 시작하지 않는다")
         if clean:
             self.stamp("readFinishedAt")
         if self.blocked:
@@ -728,6 +732,7 @@ class Zone:
         self.check_layers()
         self.merge_layers_into_tiles()
         self.check_dangling()
+        self.check_duplicates()
         self.check_facts()
 
     def record_coverage(self, cov):
@@ -810,6 +815,23 @@ class Zone:
 
     def store_keys(self, tile):
         return [r["key"] for r in self.store.all("SELECT key FROM buildings WHERE tile=?", tile)]
+
+    def check_duplicates(self):
+        """C6: a building key stands in one tile only, and the facts version in use is not on the list of discarded versions."""
+        if not all(tilemod.root_of(t) for t in self.tiles):
+            return
+        seen, twice = {}, []
+        for tile in self.tiles:
+            for key in self.keys_of(tile):
+                if key in seen and seen[key] != tile:
+                    twice.append(key)
+                seen.setdefault(key, tile)
+        version, discarded = tilemod.facts_version(self.zone)
+        work = tilemod.work_dir(self.zone)
+        path = work / "duplicate-buildings.json"
+        jsonio.write(path, {"v": 1, "zone": self.zone, "twice": sorted(twice), "factsVersion": version, "discarded": discarded})
+        problems = ([f"두 조각에 있는 건물 {len(twice)}채"] if twice else []) + ([f"대조표 판 {version}은 버린 목록에 있다: {discarded}"] if discarded else [])
+        self.record(2, "C6", "실패" if problems else "통과", ", ".join(problems) or f"같은 건물키가 두 조각에 있는 것 0, 대조표 판 {version}", [path, work / "public" / "tiles" / "index.json"], origin_note=False)
 
     def check_dangling(self):
         """C5: a shop, an entrance, a fence or an open space that names a building must name one the tiles hold."""
