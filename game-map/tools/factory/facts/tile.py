@@ -608,14 +608,36 @@ def new_building(q, olds, tile, res, n_rows, o_b):
     return g
 
 
+def protected_reasons(shape, p, areas, pois, places):
+    """Why a shape that looks pulled down is kept and listed instead: inside a designated heritage zone, a place the city lists or OSM tags as
+    tourism or historic, or a wooden building (a possible hanok)."""
+    reasons = []
+    if any(g is not None and g.intersects(shape) for a, g in areas if a["src"].startswith("문화재")):
+        reasons.append("heritage_zone")
+    near = shape.buffer(3)
+    for q in pois:
+        if q["src"].split()[0] in ("문화공간", "야경명소", "표준데이터", "역사마스터") and near.contains(Point(q["x"], q["y"])):
+            reasons.append(f"listed_place: {q['name']}")
+    for q in places:
+        if ("tourism" in q["t"] or "historic" in q["t"]) and near.contains(Point(q["x"], q["y"])):
+            reasons.append(f"osm_place: {q['t'].get('name')}")
+    if "목" in (p.get("structure") or ""):
+        reasons.append("wooden_possible_hanok")
+    return reasons
+
+
 def detect_demolished(blds, shapes, res, tile):
-    """21.8 over the owned shapes of a tile: ({index: evaluation} of the confirmed ones, log of the confirmed and the candidates)."""
+    """21.8 over the owned shapes of a tile: ({index: evaluation} of the confirmed ones, log of the confirmed, kept and candidates).
+    A confirmed shape that is protected (heritage, a listed place, a wooden building) is not taken out; it is logged as `protected`."""
     found, log = {}, []
     if not rules.THRESHOLDS.get("apply_demolished") or res.closed is None:
         return found, log
     n_rows = ngii.load(tile)
     n_geoms = [valid_polygon([(o, h) for o, h in n["p"]])[0] for n in n_rows]
     tree = STRtree([g if g is not None else Polygon() for g in n_geoms]) if n_rows else None
+    areas = [(a, valid_polygon([(o, h) for o, h in a["p"]])[0]) for a in shards.read(points.AREAS, tile) if a.get("p")]
+    pois = shards.read(points.POIS, tile)
+    places = [q for q in osm.load(osm.PLACES, tile) if not q.get("area")]
     for i, b in enumerate(blds):
         p = b["props"]
         if not b["owned"] or shapes[i].is_empty or not p["pnu"]:
@@ -631,8 +653,14 @@ def detect_demolished(blds, shapes, res, tile):
                 if inter > 0:
                     overlaps.append((inter / shapes[i].area, g.area, n_rows[int(j)]["a"]["NMLY"]))
         ev = demolish.evaluate(shapes[i].area, p["floors"], reg_rows, res.closed.parcel(p["pnu"]), overlaps, res.presence.get(f"gis_buildings/{b['key']}"))
+        if ev["decision"] == "confirmed":
+            keep = protected_reasons(shapes[i], p, areas, pois, places)
+            if keep:
+                ev = {**ev, "decision": "protected", "protectedBy": keep}
         if ev["decision"] != "none":
-            log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": ev["decision"], "signals": ev["signals"]})
+            log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": ev["decision"], "signals": ev["signals"],
+                        **({"protectedBy": ev["protectedBy"]} if "protectedBy" in ev else {}), "name": p.get("name") or None, "areaM2": round(shapes[i].area),
+                        "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
         if ev["decision"] == "confirmed":
             found[i] = ev
     return found, log
