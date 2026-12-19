@@ -56,11 +56,11 @@ export default {
     LQ_MAP_HEADERS: JSON.stringify(Object.fromEntries([...everyPage, ...mapHeaders].map(({ key, value }) => [key, value]))) },
   // `/` for a visitor without a session is the page made ahead. The proxy decides and marks the request; before the file routes,
   // or app/page.tsx would answer. [방문자 첫 화면](INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)
-  // `/game-map` is the map's own page, as Vercel's file serving answers it in production; `next start` has no folder index.
+  // `/game-map` and `/game-mode` are pages of their own, as Vercel's file serving answers them in production; `next start` has no folder index.
   async rewrites() {
     return {
       beforeFiles: [{ source: '/', has: [{ type: 'header', key: 'x-lq-visitor-home', value: '(?<edition>[\\w-]{1,64})' }], destination: '/visitor/:edition' }],
-      afterFiles: [{ source: '/game-map', destination: '/game-map/index.html' }],
+      afterFiles: [{ source: '/game-map', destination: '/game-map/index.html' }, { source: '/game-mode', destination: '/game-mode/index.html' }],
     };
   },
   async headers() {
