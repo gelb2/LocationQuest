@@ -1301,7 +1301,7 @@
   "reject": "3층 규모 동사무소 사진이다. 이 항목은 130m 고층 건물이라 다른 건물이다"
  },
  {
-  "landmark": "cheongnyangni-11230-25609",
+  "landmark": "cheongnyangni-11230-25609-2",
   "match": "f60ccd9e72a69afd",
   "reject": "유적 발굴 현장 위에서 찍은 사진(파란 덮개)이다. 외관 면이 없다"
  },
@@ -2045,7 +2045,7 @@
   "reject": "로고 그림이다"
  },
  {
-  "landmark": "cheongnyangni-oa507",
+  "landmark": "cheongnyangni-11230-23229",
   "match": "be75be80c5ceb76c",
   "reject": "로고 그림이다"
  },
@@ -2425,7 +2425,7 @@
   "reject": "날개 달린 여신상 뒤 고층 아파트 사진이다. 암병원이 아니다"
  },
  {
-  "landmark": "cheongnyangni-oa472",
+  "landmark": "cheongnyangni-11230-25930-1",
   "match": "e030ca95fac94abb",
   "reject": "공식 누리집 로고 그림이다"
  },

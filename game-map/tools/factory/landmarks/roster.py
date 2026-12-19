@@ -231,6 +231,15 @@ def load_official_links():
     return out
 
 
+def load_requested():
+    """requested.json: 다른 담당이 사진·문서에서 찾아 요청한 건물. 열린 자료에 위치가 없으면 위치 없이 등급 2로 넣고 이유와 요청한 쪽을 남긴다."""
+    out = []
+    for o in json.loads((Path(__file__).parent / "requested.json").read_text()):
+        out.append(Cand(o["name"], None, "requested", f"요청: {o['requestedBy']} · {o['why']}", 2, zone=o["zone"], aliases=o.get("aliases", []), kind=o.get("kind") and kind_of(o["name"]),
+                        ref="requested.json"))
+    return out
+
+
 def load_culture():
     b = (SEOUL / "seoul-open/OA-15487/서울시 문화공간 정보.csv").read_bytes()
     out = []
@@ -428,7 +437,7 @@ def main():
     extra = Extra(Cand, kind_of, zone_of)
     legacy_c, closeups_c, geo_c, culture_c = load_legacy(), load_closeups(), load_places_geojson(), load_culture()
     extra_c = extra.run()
-    core = load_official_links() + load_canon() + load_places() + legacy_c + closeups_c + geo_c + load_db() + heritage + culture_c + load_tall(gis_rows) + extra_c
+    core = load_official_links() + load_requested() + load_canon() + load_places() + legacy_c + closeups_c + geo_c + load_db() + heritage + culture_c + load_tall(gis_rows) + extra_c
     stats = {"sourceCands": Counter(c.reasons[0]["source"] for c in core)}
     # 위치가 없는 후보(정본 표·OSM 없는 랜드마크)는 번호나 이름으로 위치를 얻는다.
     osm_by_name = defaultdict(list)
@@ -501,6 +510,9 @@ def main():
         if not c.gis and c.lonlat and c.tier <= 2:
             area = c.extra.get("areaM2") or 0
             hits = g.near(c.lonlat, c.names[0], radius=min(150.0, max(25.0, (area ** .5) / 2)), big=area >= 1500)
+            if not hits and (c.extra.get("official") or {}).get("address"):
+                # 문화공간 점이 건물 밖이거나 큰 복합 건물 안(예: 상봉 이노시티 지하 2층)이면 반경을 120m로 넓혀 가장 큰 건물을 잇는다
+                hits = g.near(c.lonlat, c.names[0], radius=120.0, big=True, limit=2)
             c.gisLinked = True
             for h in hits:
                 c.gis.add(h["id"])
@@ -511,6 +523,39 @@ def main():
             for h in hits:
                 c.gis.add(h["id"])
                 c.gisFacts.append(h)
+    # 큰 복합 건물 안 입주 이름(수치지도 ANNO)으로 건물 잇기: 점이 건물 밖이거나 엉뚱한 큰 건물에 잇긴 항목을 고친다
+    ng = defaultdict(list)
+    if (OUT / "ngii-names.jsonl").exists():
+        for l in open(OUT / "ngii-names.jsonl"):
+            r = json.loads(l)
+            for t in [r["name"]] + r["anno"]:
+                if len(norm(t)) >= 3:
+                    ng[norm(t)].append((r["lonlat"], r["ufid"], r["floors"], t))
+    relinked = 0
+    for c in roster:
+        if c.tier > 2 or not c.lonlat or not getattr(c, "gisLinked", False):
+            continue
+        best = None
+        for v in c.vset():
+            for ll, uf, fl, nm in ng.get(v, []):
+                d = meters(ll, c.lonlat)
+                if d <= 400 and (best is None or d < best[0]):
+                    best = (d, ll, uf, fl, nm)
+        if not best:
+            continue
+        first = c.gisFacts[0] if c.gisFacts else None
+        named = first and first.get("name") and (norm(c.names[0]) in norm(first["name"]) or norm(first["name"]) in norm(c.names[0]))
+        if not first or (not named and first.get("distM", 0) > 40):
+            hits = g.near(best[1], None, radius=30.0, big=True, limit=2)
+            if hits:
+                c.gis, c.gisFacts = {h["id"] for h in hits}, hits
+                relinked += 1
+            else:  # 브이월드에 이 건물이 없다(새 건물). 엉뚱한 큰 건물에 잇지 않고 수치지도 건물번호(ngii/<UFID>)로 둔다
+                c.gis, c.gisFacts = set(), []
+                relinked += 1
+        c.ids.setdefault("ngii", best[2])
+        c.extra.setdefault("ngiiMatch", {"ufid": best[2], "name": best[4], "floors": best[3], "distM": round(best[0])})
+    stats["ngiiRelinked"] = relinked
     out1, out3 = [], []
     for c in sorted(roster, key=lambda c: (ORDER.index(c.zone), c.tier, norm(c.names[0]))):
         key = key_of(c, c.zone)
@@ -527,7 +572,7 @@ def main():
              "lonlat": c.lonlat, "kind": c.kind or kind_of(c.names[0]), "tier": c.tier,
              "ids": {"osm": sorted(c.osm), "gis": sorted(c.gis), **c.ids}, "facts": f,
              "gisBuildings": [{k: v for k, v in x.items()} for x in c.gisFacts[:4]], "reasons": c.reasons, "canonRefs": c.refs}
-        for k in ("official", "heritageType", "district", "register", "registerShape", "osmTags", "legacyKind", "dbKind", "cultureKind", "unnamed", "areaM2", "closeupId", "closeupFront", "closeupPhotos", "heritageDetail", "officialSource"):
+        for k in ("official", "heritageType", "district", "register", "registerShape", "osmTags", "legacyKind", "dbKind", "cultureKind", "unnamed", "areaM2", "closeupId", "closeupFront", "closeupPhotos", "heritageDetail", "officialSource", "ngiiMatch"):
             if k in c.extra:
                 e[k] = c.extra[k]
         e["gisLinked"] = "위치로 이음" if getattr(c, "gisLinked", False) else ("원천에서 받음" if c.gis else "없음")
@@ -543,7 +588,7 @@ def main():
     summary = {"tier1": sum(1 for e in out1 if e["tier"] == 1), "tier2": sum(1 for e in out1 if e["tier"] == 2), "tier3": len(out3),
                "zones": len({e["zone"] for e in out1 + out3}), "outsideZones": outside, "heritageSkipped": dict(skipped), "keyClashesRenamed": len(clashes),
                "withGis": sum(1 for e in out1 if e["ids"]["gis"]), "withOsm": sum(1 for e in out1 if e["ids"]["osm"]),
-               "bySource": {k: v for k, v in stats["sourceCands"].items()}, "afterCoreMerge": stats["afterCoreMerge"]}
+               "bySource": {k: v for k, v in stats["sourceCands"].items()}, "afterCoreMerge": stats["afterCoreMerge"], "ngiiRelinked": stats.get("ngiiRelinked")}
     from reads import track_generic
     base = lambda lst: Counter(Path(c.reasons[0].get("ref", "")).name for c in lst)
     cu_in = [c for c in culture_c if zone_of(c.lonlat)]

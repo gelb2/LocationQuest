@@ -89,6 +89,8 @@ def main():
         listed = sorted({r.get("ref") for r in e["reasons"] if r.get("ref")})
         by_code = any(s in sources for s in ("canon", "legacy", "closeups"))
         keys = [gis_key(g) for g in e["ids"]["gis"][:6]] + e["ids"]["osm"][:6]
+        if e["ids"].get("ngii") and not e["ids"]["gis"] and e.get("ngiiMatch"):
+            keys.append("ngii/" + e["ids"]["ngii"])  # 브이월드에 없는 건물은 facts 조각의 수치지도 건물번호로 가리킨다
         items.append({"id": id_, "name": e["name"], "names": {"en": en, "old": old}, "kind": KIND.get(e["kind"], "building"), "zone": e["zone"],
                       "lat": e["lonlat"][1] if e["lonlat"] else None, "lon": e["lonlat"][0] if e["lonlat"] else None, "keys": keys,
                       "class": "명소" if e["tier"] == 1 else "주요", "listedFrom": listed or sources,
