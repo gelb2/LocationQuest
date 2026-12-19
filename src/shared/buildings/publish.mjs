@@ -5,6 +5,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { canonicalJson, checkSettings, isBuildingKey, mergeSettings } from './contract.mjs';
 
 export const MAX_TILE_BYTES = 3 * 1024 * 1024;
+export const MAX_AUDIT_BYTES = 8 * 1024 * 1024;
 export const MAX_CURRENT_BYTES = 200 * 1024;
 const TILE = /^-?[0-9]+_-?[0-9]+$/;
 const CITY = /^[a-z]+$/;
@@ -44,6 +45,20 @@ export async function writeAutoTile({ store, city, tile, buildings, inputs = {} 
   const packed = packJson({ v: 1, tile, inputs, buildings: sorted });
   if (packed.raw.length > MAX_TILE_BYTES) throw new Error(`자동 설정 조각이 3MB를 넘습니다: ${tile}`);
   await putOnce(store, `${root(city)}/auto/${tile}-${packed.hash}.json.gz`, packed.gz, 'application/gzip');
+  return packed.hash;
+}
+
+/**
+ * 조각의 대조표와 검증 결과(1.3과 1.9)를 운영자만 읽는 `audit/` 파일로 올린다(1.15). 돌려주는 값이 발행에 쓰는 audit 판 해시다.
+ * 풀었을 때 8MB 이하여야 한다.
+ */
+export async function writeAuditTile({ store, city, tile, buildings, inputs = {} }) {
+  assertCity(city); assertTile(tile);
+  for (const key of Object.keys(buildings)) if (!isBuildingKey(key)) throw new Error(`건물키가 올바르지 않습니다: ${key}`);
+  const sorted = Object.fromEntries(Object.keys(buildings).sort().map((key) => [key, buildings[key]]));
+  const packed = packJson({ v: 1, tile, inputs, buildings: sorted });
+  if (packed.raw.length > MAX_AUDIT_BYTES) throw new Error(`audit 조각이 8MB를 넘습니다: ${tile} (${packed.raw.length}바이트)`);
+  await putOnce(store, `${root(city)}/audit/${tile}-${packed.hash}.json.gz`, packed.gz, 'application/gzip');
   return packed.hash;
 }
 
@@ -114,17 +129,20 @@ async function pointCurrent({ db, store, city }) {
 
 /**
  * 발행. `tiles`는 조각 이름 배열이거나 `{조각: 새 자동 판 해시}`. 배열이면 지금 발행본의 자동 판으로 덮어쓰기만 다시 합친다.
+ * `audit`은 `{조각: audit 판 해시}`로, 주면 발행 목록의 `audit`에 넣고 안 준 조각은 지금 판을 그대로 둔다.
  * 같은 때에 다른 발행이 끼면 처음부터 다시 한다(최대 3번).
  */
-export async function publishBuildings({ db, store, city, actor, origin = 'operator', tiles }) {
+export async function publishBuildings({ db, store, city, actor, origin = 'operator', tiles, audit = {} }) {
   assertCity(city);
   const wanted = Array.isArray(tiles) ? Object.fromEntries(tiles.map((tile) => [tile, null])) : { ...tiles };
   for (const tile of Object.keys(wanted)) assertTile(tile);
+  for (const [tile, hash] of Object.entries(audit)) { assertTile(tile); if (!HASH.test(hash)) throw new Error(`${tile}: audit 판 해시가 올바르지 않습니다`); }
   if (Object.keys(wanted).length === 0) throw new Error('발행할 조각이 없습니다');
   for (let attempt = 1; attempt <= RETRIES; attempt += 1) {
     const current = await latestRelease(db, city);
     const base = current?.manifest ?? { v: 1, city, tiles: {}, auto: {} };
     const manifest = { v: 1, city, tiles: { ...base.tiles }, auto: { ...base.auto } };
+    if (base.audit || Object.keys(audit).length) manifest.audit = { ...base.audit, ...audit };
     const changed = {};
     for (const [tile, given] of Object.entries(wanted)) {
       const autoHash = given ?? base.auto?.[tile];

@@ -57,6 +57,25 @@ await pool.end();
 console.log(JSON.stringify(out));
 """
 
+AUDIT_PROBE = """
+import pg from 'pg';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { localStore } from './src/shared/server/evidence-store.mjs';
+import { publishBuildings, writeAuditTile } from './src/shared/buildings/publish.mjs';
+const dir = process.env.LOCATIONQUEST_LOCAL_FILES;
+const store = localStore(dir);
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
+const hash = await writeAuditTile({ store, city: 'seoul', tile: '9_9', buildings: { 'osm/way/999': { floors: { use: 3, from: 'v', seen: [['v', 3, 'row1']] } } } });
+const done = await publishBuildings({ db: pool, store, city: 'seoul', actor: process.env.FACTORY_ACTOR, origin: 'pipeline', tiles: ['9_9'], audit: { '9_9': hash } });
+const file = JSON.parse(gunzipSync(readFileSync(join(dir, `buildings/seoul/audit/9_9-${hash}.json.gz`))).toString());
+const later = await publishBuildings({ db: pool, store, city: 'seoul', actor: process.env.FACTORY_ACTOR, origin: 'operator', tiles: ['9_9'] });
+const { rows } = await pool.query('SELECT manifest FROM building_releases WHERE revision = $1', [later.revision]);
+await pool.end();
+console.log(JSON.stringify({ revision: done.revision, audit: { '9_9': file.buildings['osm/way/999'].floors.use === 3 }, carried: rows[0].manifest.audit['9_9'] === hash }));
+"""
+
 
 def main():
     with cp.disposable_database() as socket:
@@ -171,6 +190,13 @@ def main():
         query("SELECT record_building_use('seoul', 1, 'osm/way/1', 'auto', NULL, NULL, '{}'::jsonb)")
         query("SELECT record_building_zone_result(gen_random_uuid(), 'jongno', 1, 'x', 'pass', '{}'::jsonb)")
         assert query("SELECT count(*) FROM building_use") == "1"
+        # 자료별 읽은 행(066): 웹 역할은 쓰지 못하고, 소유자가 쓰면 같은 키는 덮어쓴다
+        assert "permission denied" in web("SELECT record_building_source_use(gen_random_uuid(), 'jongno', 'vworld', '건물', 1, 1, 1, 0)", expect_error=True)
+        assert "permission denied" in web("INSERT INTO building_source_use VALUES (gen_random_uuid(), 'jongno', 'vworld', '건물', 1, 1, 1, 0, now())", expect_error=True)
+        query("SELECT record_building_source_use('66666666-6666-4666-8666-666666666666', 'jongno', 'vworld', '건물', 10, 5, 3, 1)")
+        query("SELECT record_building_source_use('66666666-6666-4666-8666-666666666666', 'jongno', 'vworld', '건물', 20, 6, 4, 2)")
+        assert query("SELECT rows_read || ':' || fallbacks FROM building_source_use") == "20:2"
+        assert web("SELECT count(*) FROM building_source_use") == "1"
 
         # 발행: 근거 없는 기준판은 충돌, 모양이 틀린 목록은 거절
         manifest = "'{\"v\":1,\"city\":\"seoul\",\"tiles\":{}}'::jsonb"
@@ -209,6 +235,9 @@ def main():
             published = run_cli("publish", "--tiles", "9_9", "--auto", f"9_9={auto_hash}")
             assert published["revision"] == 5, published
             assert run_cli("status")["revision"] == 5
+            # 조각의 대조표(1.15 audit)는 발행 목록에 해시로 남고, 파일은 저장소에 있다
+            from_here = json.loads(subprocess.run(["node", "--input-type=module", "-e", AUDIT_PROBE], cwd=ROOT, env={**cli_env, "SOCKET": str(socket)}, text=True, capture_output=True, timeout=60).stdout.splitlines()[-1])
+            assert from_here == {"revision": 6, "audit": {"9_9": True}, "carried": True}, from_here
             out["cli"] = "pass"
         print(json.dumps({"building_store": "pass", **out}))
 

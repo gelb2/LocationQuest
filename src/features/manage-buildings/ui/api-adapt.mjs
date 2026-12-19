@@ -76,7 +76,7 @@ export function adaptFacts(entry, sources) {
   for (const [key, field] of Object.entries(facts)) {
     if (!field || typeof field !== 'object' || Array.isArray(field) || !('use' in field)) continue
     const seen = (field.seen ?? []).map(([source, value, row, rejected]) => ({ source: names[source] ?? String(source), value: show(value), row: String(row ?? ''), ...(rejected ? { rejected: String(rejected) } : {}) }))
-    const used = field.use !== null && typeof field.use === 'object' && 'point' in field.use ? '입구 ' + show(field.use.point) : show(field.use ?? '')
+    const used = key === 'outline' ? (names[field.use] ?? String(field.use)) : field.use !== null && typeof field.use === 'object' && 'point' in field.use ? '입구 ' + show(field.use.point) : show(field.use ?? '')
     lines.push({ item: factLabels[key] ?? key, used: field.material ? `${used} · ${field.material}` : used, from: names[field.from] ?? String(field.from ?? ''), differs: !!field.differs, seen })
   }
   return lines
