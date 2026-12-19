@@ -20,6 +20,7 @@ import { buildTileWorld } from './tile-world.js';
 import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { sceneLifetime } from '../webgl-resources.js';
+import { startEditorBridge } from './editor-bridge.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
 
 // Phones report three device pixels per CSS pixel. Two keep text and edges sharp at a cost the frame budget can still lower.
@@ -176,6 +177,43 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.addRing(found, withRing(data, found));
       growing = true;
     });
+    // The building editor (editor=1) picks buildings, tries draft settings and moves the camera; it lies in the page that holds this one.
+    if (tiles && view.get('editor') === '1') {
+      let picking = false;
+      const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
+      const bridge = startEditorBridge({ enabled: true, handlers: {
+        pick: on => { picking = on; renderer.domElement.style.cursor = on ? 'crosshair' : ''; },
+        draft: (key, settings, seq) => { if (!world.redraw(key, settings, seq)) bridge.drawn(key, seq, null); },
+        look: (key, camera) => {
+          const spot = world.buildingPoint?.(key);
+          if (!spot || !camera) return;
+          // `camera` is the photo's: bearing of the sight (north 0), distance away, eye height above the ground, height aimed at.
+          const b = camera.bearing * Math.PI / 180, floor = ground(spot[0], spot[2]);
+          const target = new THREE.Vector3(camera.target?.[0] ?? spot[0], floor + camera.aim, camera.target?.[2] ?? spot[2]);
+          const eye = new THREE.Vector3(target.x - Math.sin(b) * camera.away, floor + camera.eye, target.z + Math.cos(b) * camera.away);
+          cameras.focus({ point: [target.x, target.z], baseY: floor }, { target: target.toArray(), eye: eye.toArray(), exact: true });
+          cameras.detailView?.();
+          dirty = true;
+        } } });
+      world.onDrawn((key, seq, use) => { bridge.drawn(key, seq, use); dirty = true; });
+      renderer.domElement.addEventListener('pointerdown', event => {
+        if (!picking) return;
+        const box = renderer.domElement.getBoundingClientRect();
+        pointer.set((event.clientX - box.left) / box.width * 2 - 1, -((event.clientY - box.top) / box.height * 2 - 1));
+        ray.setFromCamera(pointer, cameras.camera);
+        // Walk along the sight until it goes below the top of what stands there.
+        for (let t = 1; t < 4000; t += 1.5) {
+          const at = ray.ray.at(t, new THREE.Vector3()), top = space.topAt(at.x, at.z);
+          if (at.y < top || at.y < ground(at.x, at.z)) {
+            const found = world.buildingAt(at.x, at.z);
+            if (found) { bridge.picked(found, [at.x, at.y, at.z], world.tileOf(found)); picking = false; event.stopPropagation(); }
+            break;
+          }
+        }
+      }, true);
+      lifetime.defer(bridge.close);
+    }
+    window.__buildings = () => world.buildings?.() ?? [];
     if (view.get('measure') === '1') {
       measure = measureRendering(stage, renderer, reflection ? '평면 반사' : '하늘 반사');
       // Measuring tools read the triangles of each mesh and where the camera is from here.
@@ -265,7 +303,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
 
     const sharp = renderer.getPixelRatio();
     // Keep the initial drawing buffer in the two Seoul districts even under sustained load.
-    const fixed = tiles?.city?.id === 'seoul' && ['namsan', 'jongno'].includes(tiles.region);
+    const fixed = tiles?.city?.id === 'seoul';
     const budget = frameBudget(sharp, {
       resize(ratio) {
         renderer.setPixelRatio(ratio);
