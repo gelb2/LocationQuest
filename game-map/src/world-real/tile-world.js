@@ -406,19 +406,27 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.partModels = [];
     const partIds = new Set(), wanted = data.structures.buildings.filter(item => partsHash(item.settings));
     if (wanted.length) {
-      yield Promise.all(wanted.map(async item => {
-        const key = item.sourceId ?? item.id, hash = partsHash(item.settings);
-        try {
-          const made = partsModel(await settings.model(hash), { outlines: [item.ring], holes: item.holes, year: item.year, use: item.use, heightM: item.heightM, floors: item.floors });
-          tile.partModels.push({ item, made });
-          replaced.add(item.id);
-          partIds.add(item.id);
-          tile.use.model(key, 'parts:' + hash, { triangles: made.triangles });
-        } catch (error) {
-          console.error(error);
-          tile.use.fallback(key, 'parts');
+      // The files come together; the models are built one after another, giving the page a turn every few milliseconds.
+      const files = wanted.map(item => settings.model(partsHash(item.settings)).then(json => ({ json }), error => ({ error })));
+      yield (async () => {
+        let since = performance.now();
+        for (const [index, item] of wanted.entries()) {
+          const key = item.sourceId ?? item.id, { json, error } = await files[index];
+          if (tile.state === 'gone') return;
+          try {
+            if (error) throw error;
+            const made = partsModel(json, { outlines: [item.ring], holes: item.holes, year: item.year, use: item.use, heightM: item.heightM, floors: item.floors });
+            tile.partModels.push({ item, made });
+            replaced.add(item.id);
+            partIds.add(item.id);
+            tile.use.model(key, 'parts:' + partsHash(item.settings), { triangles: made.triangles });
+          } catch (failure) {
+            console.error(failure);
+            tile.use.fallback(key, 'parts');
+          }
+          if (performance.now() - since > 8) { await new Promise(resolve => setTimeout(resolve, 0)); since = performance.now(); }
         }
-      }));
+      })();
       if (tile.state === 'gone') return;
     }
     for (const { id, roof, role } of data.structures.buildings) if (roof === 'hanok' || role === 'greenhouse') replaced.add(id);
