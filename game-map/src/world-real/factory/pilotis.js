@@ -1,0 +1,70 @@
+// 필로티(설계 1.6의 entrance.type = pilotis): 1층 벽을 세우지 않고 기둥, 안쪽 벽, 천장, 주차칸의 차, 공동 현관을 만든다.
+// buildings.js·geometry.js를 건드리지 않으려고 두 쪽으로 나눈다: pilotisItems가 벽을 둘째 층부터 올리게 건물 값을 바꾸고(밑이 gh만큼 뜨고 층수가 하나 준다),
+// pilotisSteps가 비워진 1층에 기둥·안쪽 벽·차를 짓는다. tile-shapes.js(작업자)와 시연 거리가 둘 다 부른다.
+import { Color } from 'three';
+import { PaintedBatch, addBatch, triangulate } from '../geometry.js';
+import { relief, wallFrame, face } from '../street-buildings/exterior-geometry.js';
+import { offset as insetRing } from '../jongno/facade-kit.js';
+import { hashId } from '../../mapped/spatial.js';
+
+export const PILOTIS_HEIGHT = 3;
+export const isPilotis = item => item.settings?.entrance?.type === 'pilotis' && (item.floors ?? 1) >= 2 && item.heightM > PILOTIS_HEIGHT + 2.4;
+
+/** 벽을 둘째 층부터 올리는 건물 값: 바닥이 gh 떠 있고 층이 하나 적다. 지붕 높이는 그대로다. */
+export const pilotisItems = buildings => buildings.map(item => isPilotis(item)
+  ? { ...item, baseY: item.baseY + PILOTIS_HEIGHT, heightM: item.heightM - PILOTIS_HEIGHT, floors: item.floors - 1, pilotis: { floor: item.baseY, from: item } }
+  : item);
+
+// 지도의 지붕·타일 재질은 사진 속 콘크리트(노랗다)에 곱하는 색을 쓴다.
+const concreteAverage = new Color('#8b826e');
+const onConcrete = hex => { const c = new Color(hex); return c.setRGB(c.r / concreteAverage.r, c.g / concreteAverage.g, c.b / concreteAverage.b); };
+const carColors = ['#c9ccd0', '#2b2f36', '#8b1e1e', '#e9e9e5', '#3c5a7a', '#6a6f73'].map(onConcrete);
+
+/** 비워진 1층의 기둥·안쪽 벽·천장·차·현관. material은 꼭짓점 색을 읽는 재질(지도의 roofTile). */
+export function* pilotisSteps(group, buildings, material, { ground = () => 0 } = {}) {
+  const batch = new PaintedBatch({ textured: false }), concrete = batch.in(onConcrete('#aaa79e')), dark = batch.in(onConcrete('#4d4f50')), pale = batch.in(onConcrete('#bfbcb2')), door = batch.in(onConcrete('#36505a')), frame = batch.in(onConcrete('#2f3436'));
+  for (const item of buildings) {
+    if (!item.pilotis) continue;
+    yield;
+    const source = item.pilotis.from, floor = item.pilotis.floor, top = floor + PILOTIS_HEIGHT, seed = hashId(source.id);
+    const ring = source.ring, edges = [];
+    for (let i = 1; i < ring.length; i++) { const wall = wallFrame(ring[i - 1], ring[i]); if (wall.length > .6) edges.push(wall); }
+    // 천장: 둘째 층 바닥의 밑면.
+    const { points, faces } = triangulate({ ring, holes: [] });
+    for (const f of faces) concrete.triangle(...f.toReversed().map(i => [points[i].x, top, points[i].y]));
+    // 기둥: 둘레를 따라 3.2 m쯤마다 0.45 m 모서리 기둥(모서리마다 하나). 위에 보.
+    for (const wall of edges) {
+      const count = Math.max(1, Math.round(wall.length / 3.2));
+      for (let k = 0; k <= count; k++) { const u = wall.length * k / count; relief(concrete, wall, Math.max(0, u - .24), Math.min(wall.length, u + .24), floor - .2, top, -.46, 0); }
+      relief(concrete, wall, 0, wall.length, top - .5, top, -.5, 0);
+    }
+    // 안쪽 벽: 둘레에서 안으로 들어간 곳(가장 좁은 폭의 3분의 1, 최대 5 m)에 바깥을 향한 벽을 친다. 이 사이가 주차칸이다.
+    const widths = edges.map(w => w.length), depth = Math.min(5, Math.max(2.4, Math.min(...widths.filter(v => v > 3), 9) * .34));
+    const inner = insetRing(ring, depth), innerOpen = { ring: inner, holes: [] };
+    batch.in(onConcrete('#8d8a82')).walls(innerOpen, floor - .2, top - .5);
+    // 공동 현관: 안쪽 벽의 가장 긴 변 가운데에 유리문 두 쪽과 틀, 작은 차양.
+    const innerEdges = [];
+    for (let i = 1; i < inner.length; i++) { const wall = wallFrame(inner[i - 1], inner[i]); if (wall.length > 2) innerEdges.push(wall); }
+    const lobby = innerEdges.reduce((b, w) => w.length > (b?.length ?? 0) ? w : b, undefined);
+    if (lobby) {
+      const c = lobby.length * (.25 + seed % 40 / 100), half = .95;
+      face(door, lobby, c - half, c + half, floor + .05, floor + 2.3, .04);
+      relief(frame, lobby, c - half - .08, c - half, floor, floor + 2.4, 0, .12); relief(frame, lobby, c + half, c + half + .08, floor, floor + 2.4, 0, .12); relief(frame, lobby, c - half - .08, c + half + .08, floor + 2.3, floor + 2.4, 0, .12); relief(frame, lobby, c - .03, c + .03, floor, floor + 2.3, 0, .1);
+      relief(pale, lobby, c - 1.3, c + 1.3, floor + 2.55, floor + 2.7, 0, .9);
+    }
+    // 주차한 차: 가장 긴 바깥 변을 따라 2.6 m마다 벽을 향해 머리를 박은 차 몇 대. 차 길이는 주차칸 깊이 안에 든다.
+    const longest = edges.reduce((b, w) => w.length > (b?.length ?? 0) ? w : b, undefined);
+    if (longest) {
+      const slots = Math.floor((longest.length - 1) / 2.7), length = Math.min(4.3, depth - 1.2);
+      for (let k = 0; k < slots; k++) {
+        if ((seed >>> k) % 4 === 0) continue;
+        const u = .9 + 2.7 * k + 1.35, body = batch.in(carColors[(seed + k * 7) % carColors.length]);
+        relief(body, longest, u - .85, u + .85, floor + .22, floor + .82, -(depth - .3), -(depth - .3 - length));
+        relief(body, longest, u - .74, u + .74, floor + .82, floor + 1.3, -(depth - .3 - length * .25), -(depth - .3 - length * .72));
+        relief(dark, longest, u - .8, u + .8, floor, floor + .22, -(depth - .6), -(depth - .5 - length * .9));
+      }
+    }
+  }
+  const mesh = addBatch(group, batch, material, { cast: true });
+  if (mesh) mesh.name = 'Pilotis';
+}

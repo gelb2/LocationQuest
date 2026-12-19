@@ -1,0 +1,452 @@
+[
+ {
+  "index": 0,
+  "id": "brick-red",
+  "finish": "brick",
+  "window": "pair",
+  "wall": "#9c5f48",
+  "trim": "#cbb79a",
+  "frame": "#e6e3da"
+ },
+ {
+  "index": 1,
+  "id": "tile-beige",
+  "finish": "tile",
+  "window": "pair",
+  "wall": "#c6bfac",
+  "trim": "#a89f8b",
+  "frame": "#4b504e"
+ },
+ {
+  "index": 2,
+  "id": "brick-brown",
+  "finish": "brick",
+  "window": "pair",
+  "wall": "#80503f",
+  "trim": "#b79f86",
+  "frame": "#dcd9cf"
+ },
+ {
+  "index": 3,
+  "id": "stone-gray",
+  "finish": "stone",
+  "window": "pair",
+  "wall": "#a7a59f",
+  "trim": "#8b8983",
+  "frame": "#33393b"
+ },
+ {
+  "index": 4,
+  "id": "stucco-ivory",
+  "finish": "stucco",
+  "window": "pair",
+  "wall": "#dcd6c8",
+  "trim": "#b9a78b",
+  "frame": "#3c4244"
+ },
+ {
+  "index": 5,
+  "id": "glass-dark",
+  "finish": "glass",
+  "window": "ribbon",
+  "wall": "#59626a",
+  "trim": "#3f474d",
+  "frame": "#2a3034"
+ },
+ {
+  "index": 6,
+  "id": "stucco-sand",
+  "finish": "stucco",
+  "window": "pair",
+  "wall": "#b3a88f",
+  "trim": "#93876f",
+  "frame": "#7d6a50"
+ },
+ {
+  "index": 7,
+  "id": "glass-light",
+  "finish": "glass",
+  "window": "ribbon",
+  "wall": "#cfd2cf",
+  "trim": "#7f9299",
+  "frame": "#4c5c63"
+ },
+ {
+  "index": 8,
+  "id": "panel-gray",
+  "finish": "panel",
+  "window": "pair",
+  "wall": "#aab4b8",
+  "trim": "#7d898e",
+  "frame": "#59646a"
+ },
+ {
+  "index": 9,
+  "id": "apt-cream",
+  "finish": "tower",
+  "window": "pair",
+  "wall": "#dcd7c9",
+  "trim": "#c5beae",
+  "frame": "#59605f"
+ },
+ {
+  "index": 10,
+  "id": "apt-white",
+  "finish": "tower",
+  "window": "pair",
+  "wall": "#d6d8d6",
+  "trim": "#bcc2c3",
+  "frame": "#4d575b"
+ },
+ {
+  "index": 11,
+  "id": "apt-ivory",
+  "finish": "tower",
+  "window": "pair",
+  "wall": "#e0dcd2",
+  "trim": "#c9c4b5",
+  "frame": "#555b58"
+ },
+ {
+  "index": 12,
+  "id": "brick-long-white",
+  "finish": "long-brick",
+  "window": "tall",
+  "wall": "#d9d4c8",
+  "trim": "#c4beb2",
+  "frame": "#2b2f31"
+ },
+ {
+  "index": 13,
+  "id": "brick-long-gray",
+  "finish": "long-brick",
+  "window": "tall",
+  "wall": "#8c8a86",
+  "trim": "#77746f",
+  "frame": "#24282a"
+ },
+ {
+  "index": 14,
+  "id": "brick-stonebase",
+  "finish": "brick",
+  "window": "pair",
+  "wall": "#94543f",
+  "trim": "#b7ad9c",
+  "frame": "#dedbd2"
+ },
+ {
+  "index": 15,
+  "id": "brick-orange",
+  "finish": "brick",
+  "window": "pair",
+  "wall": "#b06a48",
+  "trim": "#cdb89a",
+  "frame": "#e3e0d6"
+ },
+ {
+  "index": 16,
+  "id": "brick-wine",
+  "finish": "brick",
+  "window": "pair",
+  "wall": "#6e3d35",
+  "trim": "#a98f7a",
+  "frame": "#d8d4c9"
+ },
+ {
+  "index": 17,
+  "id": "block-painted",
+  "finish": "block",
+  "window": "punch",
+  "wall": "#bdb6a5",
+  "trim": "#a59d8c",
+  "frame": "#7d6a50"
+ },
+ {
+  "index": 18,
+  "id": "block-bare",
+  "finish": "block",
+  "window": "punch",
+  "wall": "#9d9c97",
+  "trim": "#8a8984",
+  "frame": "#6b6e6d"
+ },
+ {
+  "index": 19,
+  "id": "concrete-bare",
+  "finish": "concrete",
+  "window": "tall",
+  "wall": "#a9a8a3",
+  "trim": "#979690",
+  "frame": "#2e3335"
+ },
+ {
+  "index": 20,
+  "id": "concrete-old",
+  "finish": "concrete",
+  "window": "pair",
+  "wall": "#9a958a",
+  "trim": "#868177",
+  "frame": "#6a6d6b"
+ },
+ {
+  "index": 21,
+  "id": "granite-rough",
+  "finish": "stone-rough",
+  "window": "punch",
+  "wall": "#a8a296",
+  "trim": "#8f897d",
+  "frame": "#3d4244"
+ },
+ {
+  "index": 22,
+  "id": "granite-white",
+  "finish": "stone-large",
+  "window": "grid",
+  "wall": "#cfccc4",
+  "trim": "#bab6ad",
+  "frame": "#3a4246"
+ },
+ {
+  "index": 23,
+  "id": "granite-pink",
+  "finish": "stone-large",
+  "window": "grid",
+  "wall": "#b9a398",
+  "trim": "#a48f84",
+  "frame": "#3b3f41"
+ },
+ {
+  "index": 24,
+  "id": "marble-beige",
+  "finish": "stone-large",
+  "window": "tall",
+  "wall": "#d8cfbd",
+  "trim": "#c3b9a5",
+  "frame": "#3c4042"
+ },
+ {
+  "index": 25,
+  "id": "stone-dark",
+  "finish": "stone-large",
+  "window": "ribbon",
+  "wall": "#5c5a57",
+  "trim": "#4b4947",
+  "frame": "#23282b"
+ },
+ {
+  "index": 26,
+  "id": "mosaic-white",
+  "finish": "mosaic",
+  "window": "pair",
+  "wall": "#dfddd6",
+  "trim": "#c9c6bd",
+  "frame": "#55605f"
+ },
+ {
+  "index": 27,
+  "id": "mosaic-brown",
+  "finish": "mosaic",
+  "window": "pair",
+  "wall": "#8a6a55",
+  "trim": "#a18973",
+  "frame": "#d9d5cb"
+ },
+ {
+  "index": 28,
+  "id": "mosaic-blue",
+  "finish": "mosaic",
+  "window": "pair",
+  "wall": "#8fa3ab",
+  "trim": "#7b8e96",
+  "frame": "#4b5659"
+ },
+ {
+  "index": 29,
+  "id": "render-white",
+  "finish": "stucco-line",
+  "window": "pair",
+  "wall": "#e6e2d8",
+  "trim": "#cbc5b8",
+  "frame": "#3b4143"
+ },
+ {
+  "index": 30,
+  "id": "render-gray",
+  "finish": "stucco-line",
+  "window": "pair",
+  "wall": "#b9b8b2",
+  "trim": "#a3a29c",
+  "frame": "#33393b"
+ },
+ {
+  "index": 31,
+  "id": "render-brown",
+  "finish": "stucco-line",
+  "window": "pair",
+  "wall": "#a58a72",
+  "trim": "#8f7660",
+  "frame": "#3f3a35"
+ },
+ {
+  "index": 32,
+  "id": "metal-silver",
+  "finish": "metal-cassette",
+  "window": "ribbon",
+  "wall": "#b9bfc2",
+  "trim": "#a3aaad",
+  "frame": "#38424a"
+ },
+ {
+  "index": 33,
+  "id": "metal-dark",
+  "finish": "metal-cassette",
+  "window": "ribbon",
+  "wall": "#4c5255",
+  "trim": "#3e4447",
+  "frame": "#202629"
+ },
+ {
+  "index": 34,
+  "id": "metal-rib-white",
+  "finish": "metal-rib",
+  "window": "slit",
+  "wall": "#d5d8d6",
+  "trim": "#b9bdbb",
+  "frame": "#5a6468"
+ },
+ {
+  "index": 35,
+  "id": "metal-rib-blue",
+  "finish": "metal-rib",
+  "window": "slit",
+  "wall": "#7f95a3",
+  "trim": "#6c818e",
+  "frame": "#4b5a63"
+ },
+ {
+  "index": 36,
+  "id": "terracotta",
+  "finish": "terracotta",
+  "window": "tall",
+  "wall": "#b06d4c",
+  "trim": "#965a3e",
+  "frame": "#2e3031"
+ },
+ {
+  "index": 37,
+  "id": "louver-gray",
+  "finish": "louver",
+  "window": "ribbon",
+  "wall": "#9ba0a1",
+  "trim": "#848a8b",
+  "frame": "#30373a"
+ },
+ {
+  "index": 38,
+  "id": "wood-warm",
+  "finish": "wood",
+  "window": "tall",
+  "wall": "#9a6f48",
+  "trim": "#7f5a39",
+  "frame": "#2c2a27"
+ },
+ {
+  "index": 39,
+  "id": "curtain-blue",
+  "finish": "glass",
+  "window": "curtain",
+  "wall": "#4a6b7c",
+  "trim": "#6b808b",
+  "frame": "#37464e"
+ },
+ {
+  "index": 40,
+  "id": "curtain-green",
+  "finish": "glass",
+  "window": "curtain",
+  "wall": "#4f6f68",
+  "trim": "#6d857f",
+  "frame": "#34443f"
+ },
+ {
+  "index": 41,
+  "id": "curtain-bronze",
+  "finish": "glass",
+  "window": "curtain",
+  "wall": "#6a5a48",
+  "trim": "#7d6c58",
+  "frame": "#3a3128"
+ },
+ {
+  "index": 42,
+  "id": "curtain-clear",
+  "finish": "glass",
+  "window": "curtain",
+  "wall": "#7f98a3",
+  "trim": "#a9b5ba",
+  "frame": "#5b676d"
+ },
+ {
+  "index": 43,
+  "id": "office-band",
+  "finish": "tile",
+  "window": "ribbon",
+  "wall": "#d6d5cf",
+  "trim": "#c1c0b9",
+  "frame": "#3a454b"
+ },
+ {
+  "index": 44,
+  "id": "office-grid",
+  "finish": "stone",
+  "window": "grid",
+  "wall": "#a9a7a1",
+  "trim": "#94928c",
+  "frame": "#2f3639"
+ },
+ {
+  "index": 45,
+  "id": "school-cream",
+  "finish": "stucco",
+  "window": "grid",
+  "wall": "#ddd2b4",
+  "trim": "#b98f5f",
+  "frame": "#5a6a6e"
+ },
+ {
+  "index": 46,
+  "id": "apt-corridor",
+  "finish": "tower",
+  "window": "corridor",
+  "wall": "#d5cfbe",
+  "trim": "#a8b3a0",
+  "frame": "#59605f"
+ },
+ {
+  "index": 47,
+  "id": "apt-stonebase",
+  "finish": "tower",
+  "window": "balcony",
+  "wall": "#d9d7d1",
+  "trim": "#8d8a84",
+  "frame": "#464c4f"
+ },
+ {
+  "index": 48,
+  "id": "hanok-plaster",
+  "finish": "hanok",
+  "window": "lattice",
+  "wall": "#e8e1cf",
+  "trim": "#7d4330",
+  "frame": "#a8875c"
+ },
+ {
+  "index": 49,
+  "id": "glass-block",
+  "finish": "glass-block",
+  "window": "punch",
+  "wall": "#b7c2c0",
+  "trim": "#9aa5a3",
+  "frame": "#4d575b"
+ }
+]
