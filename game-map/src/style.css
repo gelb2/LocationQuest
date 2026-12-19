@@ -96,3 +96,9 @@ summary{min-height:44px;padding-block:10px;font-size:.875rem;color:var(--muted)}
 @media (max-width:359px) { .bar nav { gap:8px } }
 
 #scene.board .map-markers, #scene.board ~ :is(.stage-title,.modes,.stage-note), #scene.board ~ .tools #locate{display:none}
+
+/* 지도를 꾹 누르거나 끌 때 글자와 그림이 파랗게 선택되지 않게 한다. 글을 쓰는 칸만 선택된다. */
+html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+canvas, img { -webkit-user-drag: none; }
+canvas:focus { outline: none; }
