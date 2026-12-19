@@ -36,6 +36,9 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
   const landmarks = loadLandmarks();
   const useRows = new Map((readIfExists(join(F, 'run', 'use', `${tile}.json`)) ?? []).map(row => [row.key, row]));
   const buildings = {}, fixedSettings = {}, counts = { total: 0, 통과: 0, '뒤로 보냄': 0, by: { auto: 0, settings: 0, model: 0 }, returnedToFacts: 0, fixed: 0, noMesh: 0, fail: {}, skipped: {}, searching: { 층수: 0, 높이: 0, 지붕: 0 }, owners: {}, unexplained: 0, landmarks: { total: 0, auto: 0 } };
+  // 건물마다 들어간 값(대조표, 설정, 지도 도형, 명소, 사용 기록, 코드)의 지문을 적어 두고, 지문이 그대로인 건물은 앞 결과를 그대로 쓴다: 바뀐 건물만 다시 조립한다.
+  const before = force ? null : readIfExists(join(out, `${tile}.json.gz`)), beforeFixed = before ? readIfExists(join(out, `${tile}.fixed.json.gz`))?.buildings ?? {} : {};
+  let reused = 0;
   const keys = Object.keys(facts.buildings).sort().slice(0, limit ?? Infinity);
   for (const key of keys) {
     if (only && !only.has(key)) continue;
@@ -45,6 +48,10 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
     const settings = o ? (({ o: _, ...rest }) => rest)(auto ? mergeSettings(auto, o) : o) : auto;
     const job = { key, tile, entry, modelsOut: join(out, 'models'), items: bySource.get(key) ?? [], settings, override: o?.o === 1, landmark: landmarks.get(key) ?? null, judged: loadJudged().get(landmarks.get(key)?.id) === true, use: useRows.get(key) ?? null,
       registered: (() => { const m = k.modelRegistry.get(key); return m ? (m.id ?? `code:${m.module ?? 'registry'}/${m.name ?? key}`) : null; })() };
+    for (const f of expectedOf(entry, settings).searching) counts.searching[{ floors: '층수', height: '높이', roof: '지붕' }[f]]++;
+    const sig = hash12(Buffer.from(JSON.stringify([codeHash, thresholdsHash, entry, settings, job.override, job.landmark, job.judged, job.use ?? null, job.registered, job.items])));
+    const same = before?.buildings?.[key];
+    if (same?.sig === sig) { buildings[key] = same; if (beforeFixed[key]) fixedSettings[key] = beforeFixed[key]; reused++; continue; }
     let result;
     try { result = await verifyBuilding(job); } catch (error) { result = { by: 'auto', checks: { V6: { ok: false, value: null, want: 0, why: '검증 중 오류: ' + String(error?.message ?? error).slice(0, 160) } }, parts: [], triangles: 0, attempts: [], state: '뒤로 보냄' }; counts.noMesh++; }
     counts.total++; counts[result.state]++; counts.by[result.by]++;
@@ -57,17 +64,21 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
     }
     if (result.fixed) { counts.fixed++; fixedSettings[key] = result.fixed; } else if (result.best) fixedSettings[key] = result.best;
     for (const [id, c] of Object.entries(result.checks)) { if (c?.ok === false) counts.fail[id] = (counts.fail[id] ?? 0) + 1; if (c?.ok === null) counts.skipped[id] = (counts.skipped[id] ?? 0) + 1; }
-    for (const f of expectedOf(entry, settings).searching) counts.searching[{ floors: '층수', height: '높이', roof: '지붕' }[f]]++;
     if (job.landmark && ['building', 'gate'].includes(job.landmark.kind)) { counts.landmarks.total++; if (result.by === 'auto') counts.landmarks.auto++; }
     const { fixed, best, ...rest } = result;
+    rest.sig = sig;
     if (result.fingerprint) rest.fingerprint = result.fingerprint;
     buildings[key] = rest;
   }
+  // 건물을 골라 돌린 실행은 나머지 건물의 앞 결과를 지우지 않는다.
+  if (only && before) for (const [key, value] of Object.entries(before.buildings)) if (!buildings[key]) { buildings[key] = value; if (beforeFixed[key]) fixedSettings[key] = beforeFixed[key]; }
   const file = { v: 1, tile, inputs, buildings };
   const hash = writeJson(join(out, `${tile}.json.gz`), file);
   if (Object.keys(fixedSettings).length) writeJson(join(out, `${tile}.fixed.json.gz`), { v: 1, tile, inputs: { [`verify/${tile}`]: hash }, buildings: fixedSettings });
+  const made = counts.total, all = summarize(file);
+  Object.assign(counts, all, { fixed: Object.keys(fixedSettings).length, searching: counts.searching });
   const seconds = +((Date.now() - t0) / 1000).toFixed(1);
-  log(`${tile}  건물 ${counts.total}  통과 ${counts.통과}  뒤로 보냄 ${counts['뒤로 보냄']}  고침 ${counts.fixed}  ${seconds}초`);
+  log(`${tile}  건물 ${counts.total}(새로 ${made}, 그대로 ${reused})  통과 ${counts.통과}  뒤로 보냄 ${counts['뒤로 보냄']}  고침 ${counts.fixed}  ${seconds}초`);
   const fingerprints = Object.entries(buildings).filter(([, b]) => b.fingerprint).map(([key, b]) => [key, b.fingerprint]);
   return { tile, hash, seconds, counts, fingerprints };
 }

@@ -5,6 +5,7 @@ Signals for a V-World shape:
   ngii_absent       the 2024 digital map has no building over the shape (under 30% of the shape covered)
   ngii_larger       the digital map has a building over it that is at least twice as large, or three floors higher
   closed_register   the closed register (OA-22432) has a pulled-down (말소·폐쇄) main building row on the parcel
+  parcel_gone       the parcel number is not on the current cadastral map (2026-12); with no building of this outline on the digital map it is taken out
 A shape is a candidate when the register has no row and the digital map says there is no building or a much bigger one. It is
 taken out when the closed register also says the building is gone. The redevelopment-project stage and aerial pictures are not read yet,
 so a candidate with one source stays in the tile as `찾는 중`."""

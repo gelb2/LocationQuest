@@ -2,6 +2,7 @@
 // 설정으로 세 번, 부품 모형으로 세 번. 같은 이유로 세 번 틀리면 가장 많이 맞은 모습을 발행 대상으로 두고 이유를 적어 뒤로 보낸다.
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -11,7 +12,7 @@ import { sha256 } from './docs.mjs';
 import { tilesOf, writeCompare } from './compare.mjs';
 import { gate, loadDossier, writeOrders } from './ledger.mjs';
 import { hash12, loadContract, writeAutoPub, writeRoundPub } from './localpub.mjs';
-import { CACHE, OUT, locate } from './paths.mjs';
+import { AGENTS, CACHE, F, OUT, locate } from './paths.mjs';
 import { judgePrompt, makeModelPrompt, makeSettingsPrompt } from './prompts.mjs';
 import { decide, judgementRow, landmarkDir, readState, writeJudgement, writeState } from './records.mjs';
 import { JUDGE, MAKE_MODEL, MAKE_MODEL2, MAKE_SETTINGS } from './schemas.mjs';
@@ -88,14 +89,23 @@ export async function lap(id, opts) {
   const dossier = loadDossier(zone);
   const ledger = dossier?.items?.find(item => item.id === id);
   const checked = dossier ? gate(ledger) : { ok: false, orders: [{ source: '(전체)', kind: 'blank', why: `건물 장부 파일이 없다(F/landmarks/dossier/${zone}.json)`, to: 'landmarks' }], blanks: 1, rejected: 0 };
-  if (!checked.ok) {
+  // must: 명소는 걸러지지 않는다. 장부의 빈칸은 작업 지시로 남기고 있는 자료로 만든다.
+  if (!checked.ok && opts.must) state.ordersOpen = writeOrders(id, zone, checked, '건물 장부에 빈칸이나 반려가 있다(있는 자료로 먼저 만든다)');
+  if (!checked.ok && !opts.must) {
     const file = writeOrders(id, zone, checked, '건물 장부에 빈칸이나 반려가 있다');
     Object.assign(state, { status: 'orders', reason: `작업 지시 ${checked.orders.length}건(빈칸 ${checked.blanks}, 반려 ${checked.rejected})`, orders: file });
     writeState(id, state);
     return state;
   }
   // 2. 사진
-  const photos = usablePhotos(id);
+  let photos = usablePhotos(id);
+  // 폴백: 거리 사진이 없는 명소는 항공 사진(윤곽·지붕·둘레)과 대조표의 높이·층수·용도·구조로 만든다. 사진이 들어오면 같은 명소를 다시 만든다.
+  if (!photos.length && opts.must) {
+    const spot = locateBuilding(entry, zoneTiles(zone)), file = join(landmarkDir(id), 'aerial.png');
+    mkdirSync(landmarkDir(id), { recursive: true });
+    if (spot && !existsSync(file)) { const done = spawnSync(process.env.LQ_AERIAL_PY ?? join(F, 'venvs/venv-sources/bin/python'), [join(AGENTS, '../models/aerial.py'), zone, spot.key, file, '--cache', F], { encoding: 'utf8' }); if (done.status) console.error('항공 사진 자르기 실패', id, done.stderr.slice(-300)); }
+    if (existsSync(file)) { photos = [{ id: 'aerial', landmark: id, path: file, file, faces: ['roof'], note: '항공 사진. 거리 사진은 없다' }]; state.from = 'aerial'; }
+  }
   if (!photos.length) { Object.assign(state, { status: 'no-photo', reason: '쓸 수 있는 사진이 없다(사진 없음 대기열)' }); writeState(id, state); return state; }
   // 3. 건물
   const tiles = zoneTiles(zone);

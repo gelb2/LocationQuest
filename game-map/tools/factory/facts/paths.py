@@ -11,6 +11,7 @@ GEOGRAPHY = GAME_MAP / "tools" / "geography"
 
 VWORLD = SEOUL / "vworld" / "AL_D010_11_20261209"
 VWORLD_EDITION = "AL_D010_11_20261209"
+PARCELS = SEOUL / "vworld" / "LSMD_CONT_LDREG_11_202612"  # 연속지적도 서울 2026-12: 지금 있는 필지
 REGISTER_MAIN = SEOUL / "seoul-open" / "OA-22424" / "서울시 건축물대장 표제부.csv"
 REGISTER_OVERVIEW = SEOUL / "seoul-open" / "OA-22422" / "서울시 건축물대장 기본개요.csv"
 NGII_BUILDING = next(iter((SEOUL / "ngii" / "continuous-5000-2024").glob("*N3A_B0010000.zip")), None)

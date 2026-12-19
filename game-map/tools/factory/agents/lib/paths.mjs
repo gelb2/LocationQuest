@@ -12,7 +12,7 @@ export const HUB = process.env.LQ_MAIN ?? (process.env.HOME + '/Git/ProjectGameD
 export const CACHE = process.env.LQ_CACHE ?? join(HUB, 'game-map/.terrain-cache');
 export const F = join(CACHE, 'seoul/factory');
 export const OUT = process.env.LQ_AGENTS_OUT ?? join(F, 'agents');
-export const PLAN = process.env.LQ_PLAN ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/records/SEOUL-FACTORY-DESIGN-20261219.md');
+export const PLAN = process.env.LQ_PLAN ?? join(AGENTS, 'FORMS.md');
 const BRANCHES = ['origin/feat/factory-models-1219', 'origin/feat/factory-store-1219', 'origin/feat/factory-mapuse-1219', 'origin/feat/factory-revive-1219', 'origin/feat/factory-audit-1219'];
 const SIBLINGS = ['models', 'store', 'mapuse', 'revive', 'materials', 'landmarks', 'run', 'facts', 'shape', 'sources', 'verify', 'baseline', 'audit', 'canon', 'layers'];
 

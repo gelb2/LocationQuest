@@ -32,7 +32,7 @@ function candidatesFor(entry, c) {
   // 2h: 기와 지붕의 목구조 2층 이하는 용도와 관계없이 한옥이다(채택, 5.2는 단독주택만이었다).
   if (c.hanokLike) return { rule: '2h', list: [48] };
   // 5w: 목조 2층은 한옥이 아니라 목조 건물이다(판자·미장 널벽).
-  if (c.wood && F === 2 && cls !== 'apartment') return { rule: (cls === 'commerce' ? '13w' : '5w') + (c.inferred ? 'i' : ''), list: [38, 6, 31, 20] };
+  if (c.wood && (F === 2 || (F === 1 && !c.hanokLike)) && cls !== 'apartment') return { rule: (cls === 'commerce' ? '13w' : '5w') + (c.inferred ? 'i' : ''), list: [38, 6, 31, 20] };
   const suffix = c.inferred ? 'i' : '';
   const hit = (rule, list) => ({ rule: rule + suffix, list });
   if (cls === 'apartment' && F >= 10) {
