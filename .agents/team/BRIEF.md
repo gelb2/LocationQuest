@@ -30,6 +30,7 @@
 | graphics | `game-map/`, `public/places`, `design/`(UI-CANON 제외), `THREEJS-ART-PRODUCTION-CANON.md` | `evidence/verification.md` |
 | cms | `src/app/admin`, `src/app/api/admin`, `src/features/manage-*`, `src/features/operator-*`, `OPERATOR-SECURITY-CANON.md`, `SOURCE-PIPELINE-CANON.md`, 새로 만드는 CMS·파이프라인 문서와 코드. DB 변경은 `db/migrations`에 새 파일로 | `evidence/cms-record.md` |
 | ads | `research/billboard-ad-poc/`(배포 제외 시험 코드), `records/BILLBOARD-ADS-*.md`, 지도 하늘 광고 `game-map/src/ads/`·`game-map/tools/ads/`·`game-map/public/ads/`·`game-map/src/ads.test.js`·`SKY-ADS-CANON.md`. 그 밖의 운영 코드는 지도에 하늘 광고를 거는 줄(map.js)만 고친다 | `records/BILLBOARD-ADS-*.md` |
+| game | `game-mode/`, `public/game-mode/`. 원본 `references/Gemini/ht_03_3_3d.html`은 읽기만 한다 | `records/GAME-MODE-PLAN-20261219.md` |
 - `PRD.md`는 본인 요구(LQ 행)만 고친다. 남의 영역이 꼭 필요하면 새 파일로 분리하거나, 최종 보고에 요청으로 적는다.
 - product는 읽기 전용 조회가 필요하면 `src/entities/quest/server/`에 **새 파일**로 추가할 수 있다. `verification/`에는 새 검사 파일만 추가하고 `check-web.py`에는 호출 한 줄만 넣는다.
 
