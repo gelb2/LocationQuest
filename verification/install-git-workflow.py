@@ -54,19 +54,14 @@ def main():
         shutil.copy2(ROOT / "verification" / path, harness / path)
     shutil.copytree(ROOT / "verification/fixtures", harness / "fixtures", dirs_exist_ok=True)
     shutil.copy2(ROOT / "lubyanka-oracle.json", harness / "lubyanka-oracle.json")
-    if (ROOT / "game-map/src").is_dir():
-        gate = harness / "namsan"
-        source = ROOT / "verification/namsan"
-        shutil.copytree(source, gate, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-        for old in gate.iterdir():
-            if old.is_file() and not (source / old.name).exists():
-                old.unlink()
-        for event in ("pre-commit", "pre-push"):
-            original = previous / event
-            if not original.exists():
-                original = git_dir / "hooks" / event
-            cmd = ["python3", "-B", str(gate / "hooks.py"), event, str(original)]
-            write_hook(hooks / event, f'exec {shlex.join(cmd)} "$@"')
+    # The building check of Namsan left the hooks (2026-12-20): what an earlier install put there goes.
+    shutil.rmtree(harness / "namsan", ignore_errors=True)
+    for event in ("pre-commit", "pre-push"):
+        original = next((path for path in (previous / event, git_dir / "hooks" / event) if path.exists() and path.parent != hooks), None)
+        if original:
+            write_hook(hooks / event, f'exec {shlex.quote(str(original))} "$@"')
+        else:
+            (hooks / event).unlink(missing_ok=True)
     argv = ["python3", str(harness / "reference-gate.py"), str(ROOT), str(branch_policy)]
     write_hook(hooks / "reference-transaction", f'exec {shlex.join(argv)} "$@"')
     receipt.write_text(json.dumps({"previous": str(previous)}) + "\n")

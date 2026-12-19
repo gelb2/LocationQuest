@@ -1,4 +1,4 @@
-// AL_D010_11_20261209 · see NAMSAN-SUMMIT-CANON and verification/namsan/buildings.py.
+// AL_D010_11_20261209 · see NAMSAN-SUMMIT-CANON.
 // Use the district and A0 (all these shapes are occurrence zero) instead of a parcel join.
 import vworld from './namsan-vworld.json' with { type: 'json' };
 const corrections = new Map();
