@@ -38,6 +38,7 @@ const pick = (() => {
   if (o.only) list = list.filter(u => o.only.split(',').some(id => u.ids.includes(id) || u.key.includes(id)));
   return o.limit ? list.slice(0, +o.limit) : list;
 })();
+const unitById = new Map(units.map(u => [u.id, u]));
 const recordOf = u => state.records[u.id] ??= { id: u.id, ids: u.ids, tries: 0, items: {}, photos: [] };
 const ledger = loadLedger(zone, units), rep = new Map();
 for (const u of units) if (u.group?.startsWith('apt:')) { const cur = rep.get(u.group); if (!cur || u.areaM2 > cur.areaM2) rep.set(u.group, u); }
@@ -51,6 +52,7 @@ for (const u of pick) { const r = recordOf(u); if (r.key && r.key !== u.key) { r
 // 다시 돌리기: 5~7단계로 채운 명소는(끝난 지 12시간이 지났거나 --retry면) 이름을 바꿔 1단계부터 새로 찾는다.
 for (const u of pick) { const r = recordOf(u); if (r.done && Object.values(r.items).some(i => i.step >= 5) && (o.retry || Date.now() - (r.doneAt ?? 0) > 12 * 3600e3)) { r.tries++; r.found = r.webDone = false; r.done = false; r.retried = true; } }
 
+for (const u of pick) { const r = recordOf(u); if (r.webDone && !r.webOk && !metaOf(u).photos.length) r.webDone = false; }
 log(`명소 ${total}곳 · 건물 ${units.length} · 손 모형 ${guided.length} · 이번에 ${pick.length}건물`);
 const stage = { 기록: 0, 항공: 0, '1차사진': 0, 웹: 0, 읽기: 0, 모형: 0 }, near = u => units.filter(v => v.id !== u.id && !v.generic && meters(u, v) < 150).slice(0, 6).map(v => v.name);
 const timer = setInterval(() => log(`[진행] 정본 기록 ${stage.기록}/${pick.length} · 항공 ${stage.항공} · 1차 사진 ${stage['1차사진']} · 웹 ${stage.웹} · 읽기 ${stage.읽기} · 모형 대조 ${stage.모형} (호출 ${callsMade()})`), 60000);
@@ -75,20 +77,20 @@ const findTask = () => pool(pick, 8, async u => {
   if (!r.found && !(isGroupFollower(u) && !u.generic)) { const { list, tried } = await candidatesFor(u, ctx, r.tries), meta = await download(u, list, tried, { round: r.tries }); r.found = true; r.photoCount = meta.photos.length; save(); log(`[찾기] ${u.name}: ${meta.photos.length}장`); }
   stage['1차사진']++; route(u);
 });
-const webTask = () => workers(webQ, 5, 4, async batch => { await webFind(batch, { round: recordOf(batch[0]).tries, log }); for (const u of batch) { recordOf(u).webDone = true; stage.웹++; readQ.push(u); } save(); });
+const webTask = () => workers(webQ, 5, 4, async batch => { const got = await webFind(batch, { round: recordOf(batch[0]).tries, log }); for (const u of batch) { const r = recordOf(u); r.webTry = (r.webTry ?? 0) + 1; if (got.failed.has(u.id) && r.webTry < 3) { webQ.push(u); continue; } r.webDone = r.webOk = true; stage.웹++; readQ.push(u); } save(); });
 const readTask = () => workers(readQ, 3, 4, async batch => {
   const todo = batch.filter(needsRead), result = new Map();
   if (todo.length) {
     const entries = todo.map(unit => ({ unit, near: near(unit), photos: metaOf(unit).photos.slice(0, 4).map(p => ({ ...p, rel: `${safe(unit.id)}/${p.file}` })) }));
-    let got; try { got = await readBatch(entries, { label: 'read' }); } catch (error) { log('읽기 실패: ' + error.message.slice(0, 100)); got = new Map(); }
+    let got; try { got = await readBatch(entries, { label: 'read' }); } catch (error) { log('읽기 실패: ' + (error.message || error.kind || '').slice(0, 100)); got = new Map(); }
     for (const { unit, photos } of entries) {
       const r = recordOf(unit), one = got.get(unit.key); if (!one) continue;
-      r.photos = one.photos; r.readCount = metaOf(unit).photos.length; r.read = true; r.wrong = one.wrong; r.dropped = one.dropped;
+      r.compared = false; r.photos = one.photos; r.readCount = metaOf(unit).photos.length; r.read = true; r.wrong = one.wrong; r.dropped = one.dropped;
       for (const [name, item] of Object.entries(one.items)) if (!r.photoItems[name] || item.step < r.photoItems[name].step) r.photoItems[name] = item;
       log(`[읽음] ${unit.name}: 사진 ${photos.length}장, 항목 ${Object.keys(one.items).length}개`);
     }
   }
-  for (const u of batch) { const r = recordOf(u); if (r.read || isGroupFollower(u)) { stage.읽기++; suspectOf(u); if (!r.suspect) cmpQ.push(u); } else stage.읽기++; }
+  for (const u of batch) { const r = recordOf(u); if (needsRead(u) && (r.readTry = (r.readTry ?? 0) + 1) < 3) { readQ.push(u); continue; } if (r.read || isGroupFollower(u)) { stage.읽기++; suspectOf(u); if (!r.suspect && !r.compared) cmpQ.push(u); } else stage.읽기++; }
   save();
 });
 /** 연결 의심: 사진에서 센 층수가 지도 건물의 층수와 3층 넘게 다르면 생김새를 채우지 않고 이름만 모은다. */

@@ -18,12 +18,12 @@ ${batch.map(u => `### ${u.key}\n이름: ${[u.name, ...u.names].filter((x, i, a) 
 결과는 units 배열에 건물 key마다 하나씩.`;
 
 export async function webFind(units, { round = 0, log = console.log, deps = {} } = {}) {
-  const out = new Map(), batches = []; for (let i = 0; i < units.length; i += 5) batches.push(units.slice(i, i + 5));
+  const out = new Map(), failed = new Set(), batches = []; for (let i = 0; i < units.length; i += 5) batches.push(units.slice(i, i + 5));
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(4, batches.length) }, async () => {
     while (next < batches.length) {
       const batch = batches[next++]; let result;
-      try { result = await ask({ role: 'web', tools: ['WebSearch', 'WebFetch'], schema: webSchema, prompt: webPrompt(batch, round), label: 'web', deps }); } catch (error) { log('웹 찾기 실패: ' + error.message.slice(0, 100)); continue; }
+      try { result = await ask({ role: 'web', tools: ['WebSearch', 'WebFetch'], schema: webSchema, prompt: webPrompt(batch, round), label: 'web', deps }); } catch (error) { log('웹 찾기 실패: ' + (error.message || error.kind || '').slice(0, 100)); for (const u of batch) failed.add(u.id); continue; }
       for (const unit of batch) {
         const raw = result.units?.find(u => u.key === unit.key), list = [];
         for (const f of raw?.found ?? []) { if (BLOCKED.test(f.imageUrl) || BLOCKED.test(f.pageUrl) || !/^https?:/u.test(f.imageUrl)) continue; if (!(await allowed(f.imageUrl, deps).catch(() => true))) continue; list.push({ source: 'web', url: f.imageUrl, page: f.pageUrl, author: f.author, license: f.license, title: f.note, score: 40 }); }
@@ -32,5 +32,5 @@ export async function webFind(units, { round = 0, log = console.log, deps = {} }
       }
     }
   }));
-  return out;
+  out.failed = failed; return out;
 }
