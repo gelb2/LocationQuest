@@ -14,8 +14,36 @@ import { boxAround } from './street-records.js';
 const shoulder = 3.2, lift = .32, railHigh = .17, sleeperHigh = .06, platformHigh = 1.1;
 export const trackNames = { bed: 'Rail bed', rails: 'Rails', sleepers: 'Sleepers', works: 'Rail works', wires: 'Rail wires' };
 
+/**
+ * Where the rails cross the wide river (잠실철교, whose record gives a deck for its north end only) they lie on a bridge of their own,
+ * as high as the long deck that runs beside them, and come down to the ground over 150 m of the bank.
+ * Returns y(x, z) of the rails there (undefined elsewhere) and over(x, z), whether the point is above the water. Undefined in a tile without such a crossing.
+ */
+function riverCrossing(data, rails) {
+  const size = ring => Math.abs(ring.slice(1).reduce((sum, [x, z], i) => sum + ring[i][0] * z - x * ring[i][1], 0)) / 2;
+  const rivers = (data.surface?.water ?? []).filter(item => item.ring && size(item.ring) > 60000 && item.name !== '석촌호수');
+  if (!rivers.length) return;
+  const wet = areaIndex(rivers), crossing = rails.pieces.filter(({ x, z }) => wet(x, z));
+  if (crossing.length < 60) return;
+  const { x: mx, z: mz, dir } = crossing[crossing.length >> 1];
+  const span = ({ ring }, [ux, uz]) => { const run = ring.map(([x, z]) => x * ux + z * uz); return Math.max(...run) - Math.min(...run); };
+  const beside = data.mobility.bridges.filter(item => item.crossesWater && item.deckY !== undefined && span(item, dir) > 260 && span(item, [-dir[1], dir[0]]) < 60 + span(item, dir) * .1)
+    .map(item => [Math.abs((item.point[0] - mx) * dir[1] - (item.point[1] - mz) * dir[0]), item.deckY]).filter(([away]) => away < 40).sort((a, b) => b[1] - a[1])[0];
+  const high = beside?.[1] ?? data.elevation.waterY + 13, known = new Map();
+  const bank = (x, z) => {
+    for (let away = 0; away <= 150; away += 15) if (wet(x + dir[0] * away, z + dir[1] * away) || wet(x - dir[0] * away, z - dir[1] * away)) return away;
+  };
+  const y = (x, z) => {
+    const key = `${Math.round(x / 4)},${Math.round(z / 4)}`;
+    if (!known.has(key)) known.set(key, bank(x, z));
+    const away = known.get(key);
+    return away === undefined ? undefined : [high, away];
+  };
+  return { y, over: (x, z) => Boolean(wet(x, z)), crossing, high };
+}
+
 /** The level the ballast lies at: the ground evened out over 16 m, never under it. On a bridge that carries the rails it is the deck. */
-function bedLevel(data, rails, ground) {
+function bedLevel(data, rails, ground, river) {
   const deckAt = areaIndex(data.mobility.bridges), known = new Map();
   const carries = deck => {
     if (known.has(deck)) return known.get(deck);
@@ -28,6 +56,8 @@ function bedLevel(data, rails, ground) {
   return (x, z) => {
     const deck = deckAt(x, z), here = ground(x, z);
     if (deck?.deckY !== undefined && carries(deck)) return Math.max(deck.deckY, here) + lift;
+    const above = river?.y(x, z);
+    if (above) return Math.max(here, here + (above[0] - here) * (1 - above[1] / 165)) + lift;
     let sum = 0;
     for (const dx of [-8, 0, 8]) for (const dz of [-8, 0, 8]) sum += ground(x + dx, z + dz);
     return Math.max(sum / 9, here) + lift;
@@ -67,7 +97,7 @@ function bedMaterial(detail) {
 export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
   const records = recordsOf(data), rails = railPieces(records), tally = { records: records.filter(row => row.role === 'rail_line').length, rails, bed: undefined };
   if (!rails.pieces.length) return tally;
-  const level = bedLevel(data, rails, ground), pitch = 3, side = Math.ceil((half * 2) / pitch) + 1, away = new Map();
+  const river = riverCrossing(data, rails), level = bedLevel(data, rails, ground, river), pitch = 3, side = Math.ceil((half * 2) / pitch) + 1, away = new Map();
   yield;
   // Every face turns up to the sky, whichever way its corners came.
   const face = (a, b, c) => {
@@ -109,7 +139,9 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
       const foot = ([name, x, z]) => {
         const dx = value(Math.min(side - 1, Math.round((x + half) / pitch) + 1), Math.round((z + half) / pitch)) - value(Math.max(0, Math.round((x + half) / pitch) - 1), Math.round((z + half) / pitch));
         const dz = value(Math.round((x + half) / pitch), Math.min(side - 1, Math.round((z + half) / pitch) + 1)) - value(Math.round((x + half) / pitch), Math.max(0, Math.round((z + half) / pitch) - 1)), size = Math.hypot(dx, dz) || 1;
-        return corner(name + 'foot', x + dx / size, z + dz / size, ground(x + dx / size, z + dz / size) - .15);
+        // Over the river the side is the bridge's girder, not a bank.
+        const [fx, fz] = [x + dx / size, z + dz / size];
+        return corner(name + 'foot', fx, fz, river?.over(fx, fz) ? level(fx, fz) - 2.6 : ground(fx, fz) - .15);
       };
       const [p, q] = [edge[at], edge[at + 1]], [a, b] = [corner(p[0]), corner(q[0])], [c, d] = [foot(q), foot(p)];
       face(a, b, c); face(a, c, d);
@@ -150,6 +182,21 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
   mesh.receiveShadow = true;
   group.add(mesh);
   tally.bed = level;
+  if (river) {
+    // Piers every 60 m or so under the rails that cross the water: a wide cap on a round-nosed wall.
+    const piers = new Parts(), { crossing, high } = river, { dir: [ux, uz] } = crossing[crossing.length >> 1], along = ({ x, z }) => x * ux + z * uz, low = data.elevation.waterY - 2;
+    const runs = crossing.map(along), from = Math.min(...runs), to = Math.max(...runs), count = Math.max(1, Math.round((to - from) / 60));
+    for (let i = 0; i < count; i++) {
+      const at = from + (i + .5) * (to - from) / count, here = crossing.filter(piece => Math.abs(along(piece) - at) < 2.2);
+      if (!here.length) continue;
+      const x = here.reduce((sum, piece) => sum + piece.x, 0) / here.length, z = here.reduce((sum, piece) => sum + piece.z, 0) / here.length, turn = [0, Math.atan2(ux, uz), 0];
+      piers.box([13, 1.6, 3.2], [x, high - 3, z], '#b3b0a6', { turn, rough: .9 }).box([9.5, high - 3.6 - low, 2.2], [x, (high - 3.6 + low) / 2, z], '#a6a39a', { turn, rough: .9 });
+    }
+    const mesh = new THREE.Mesh(piers.build(), partsMaterial('Rail bridge piers', detail, [0, -1000, 0]));
+    mesh.name = 'Rail bridge piers';
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  }
   yield;
   yield* railWorks(group, data, tally, { ground, level, detail });
   return tally;

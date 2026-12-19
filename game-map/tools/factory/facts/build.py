@@ -378,7 +378,8 @@ def coverage(zone=None, root=None, only=None):
     ix = Index()
     rows = np.flatnonzero(ix.keep)
     wanted = {}
-    allowed = set(zone_tiles(zone)) if zone else None
+    # A build of a list of tiles (--only) is counted against those tiles, not against the whole city.
+    allowed = set(zone_tiles(zone)) if zone else set(only) if only else None
     for r in rows:
         tile = (int(ix.tiles[r][0]), int(ix.tiles[r][1]))
         if allowed is None or tile in allowed:
