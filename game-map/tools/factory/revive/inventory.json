@@ -5,9 +5,9 @@
   "멈춘 작업": 32
  },
  "verdicts": {
-  "정본 일치, 사진 대기": 117,
+  "정본 일치, 사진 대기": 116,
   "그대로": 0,
-  "고쳐서": 24,
+  "고쳐서": 25,
   "새로": 0
  },
  "entries": [
@@ -2578,7 +2578,16 @@
    "verdict": "고쳐서",
    "reason": "타워: 색·윤곽은 실물에 가까워졌으나 아래쪽이 원통 상자에 얹혀 보인다. 그 원통은 OSM 357630220(61m)이라는 별개 건물이고 사진에는 매끈한 크림색이다: 원통동 모델로 바꿨다. 몰: 실물은 왼쪽이 크게 둥글고 벽 전체를 차지하는 아치 유리창, 정면 아래 절반이 금빛인데 모형은 상자에 작은 반원: 금빛 면을 높이 절반으로 올리고 아치를 벽 폭에 맞췄다. 다시 찍어 확인해야 한다",
    "photo": "game-map/.terrain-cache/seoul/factory/revive/sheets/jm2, /tmp/rv-cap/f2 (jamsil-lotte-tower-photo-0.jpg, jamsil-lotte-mall-photo-0.jpg)",
-   "commit": null
+   "commit": null,
+   "evidence": {
+    "cylinder": {
+     "building": "osm/way/357630220",
+     "heightM": 61,
+     "offsetFromTower": "서쪽 76m, 북쪽 35m(타워 건물 점 기준, 거리 84m)",
+     "photo": "Wikimedia Commons File:제2롯데월드타워 01.jpg (CC BY-SA 4.0), 파일 lotte-tower-2.jpg",
+     "seen": "타워 앞에 크림색 원통형 건물이 서 있다(사진 가운데 아래, 타워 몸통 앞)"
+    }
+   }
   },
   {
    "name": "잠실 명소(주경기장·평화의문·매직캐슬·어트랙션)",
@@ -3033,7 +3042,35 @@
     "gis_buildings/11110000099600",
     "gis_buildings/11110000103110",
     "gis_buildings/11140000052780",
-    "gis_buildings/11140000160580"
+    "gis_buildings/11140000160580",
+    "osm/relation/10757525",
+    "osm/way/1206228046",
+    "osm/way/141957147",
+    "osm/way/141957172",
+    "osm/way/141957176",
+    "osm/way/142096705",
+    "osm/way/196076050",
+    "osm/way/196076051",
+    "osm/way/196079106",
+    "osm/way/198561926",
+    "osm/way/223158436",
+    "osm/way/223158439",
+    "osm/way/223158453",
+    "osm/way/223166193",
+    "osm/way/233593617",
+    "osm/way/233593626",
+    "osm/way/332565589",
+    "osm/way/332565592",
+    "osm/way/332565595",
+    "osm/way/377289798",
+    "osm/way/446597148",
+    "osm/way/446597149",
+    "osm/way/506252766",
+    "osm/way/512604958",
+    "osm/way/525629947",
+    "osm/way/543729862",
+    "osm/way/554305273",
+    "osm/way/554305325"
    ],
    "modelHeights": {},
    "kind": "지도 모형",
@@ -3079,10 +3116,39 @@
      "outline": "끝남"
     }
    },
-   "missingFacts": [],
-   "verdict": "정본 일치, 사진 대기",
-   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
-   "photo": null,
+   "missingFacts": [
+    "osm/relation/10757525",
+    "osm/way/1206228046",
+    "osm/way/141957147",
+    "osm/way/141957172",
+    "osm/way/141957176",
+    "osm/way/142096705",
+    "osm/way/196076050",
+    "osm/way/196076051",
+    "osm/way/196079106",
+    "osm/way/198561926",
+    "osm/way/223158436",
+    "osm/way/223158439",
+    "osm/way/223158453",
+    "osm/way/223166193",
+    "osm/way/233593617",
+    "osm/way/233593626",
+    "osm/way/332565589",
+    "osm/way/332565592",
+    "osm/way/332565595",
+    "osm/way/377289798",
+    "osm/way/446597148",
+    "osm/way/446597149",
+    "osm/way/506252766",
+    "osm/way/512604958",
+    "osm/way/525629947",
+    "osm/way/543729862",
+    "osm/way/554305273",
+    "osm/way/554305325"
+   ],
+   "verdict": "고쳐서",
+   "reason": "종로타워: 실물은 꼭대기에 떠 있는 철골 고리와 철골 기둥이 있고 중간이 유리 상자로 비어 있는 구조인데 모형은 짙은 원통에 납작한 검은 뚜껑이다. 종로 구역 재검증의 첫 일감",
+   "photo": "/tmp/rv-cap/lst2/jongno-tower-photo-0.jpg (--list --settings 시험 시트)",
    "commit": null
   },
   {

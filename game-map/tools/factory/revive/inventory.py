@@ -58,6 +58,9 @@ def scan_all(entries):
             continue
         text = path.read_text(errors="replace")
         keys = set(KEY.findall(text)) | {"gis_buildings/" + k for k in BARE.findall(text)}
+        # 종로 모형 표는 OSM을 `osm: ['w123', 'r456']`처럼 짧게 적는다.
+        for group in re.findall(r"osm:\s*\[([^\]]*)\]", text):
+            keys |= {("osm/way/" if kind == "w" else "osm/relation/") + number for kind, number in re.findall(r"'([wr])(\d+)'", group)}
         keys -= covered.get(rel, set())
         # tile-world.js 같은 연결 코드는 모형이 아니라 판정 조건에 키를 쓴다. 모형 파일(draw·sources가 있는 파일)만 받는다.
         if keys and re.search(r"sources|draw|shells|spec\b", text):
@@ -149,6 +152,15 @@ PHOTO = {
     "한성백제박물관": ("고쳐서", "landmarks 사진 2장(Asfreeas CC BY-SA 3.0)", "실물은 갈색 쌓은 돌 외장, 어긋나 얹힌 상자, 필로티 위 유리 로비인데 모형은 단순 상자 벽이다: 외장·상자·필로티를 새로 맞춰야 한다"),
 }
 
+PHOTO_KEY = {  # 건물키로 잡는 사진 대조 결과
+    "osm/way/1206228046": ("고쳐서", "/tmp/rv-cap/lst2/jongno-tower-photo-0.jpg (--list --settings 시험 시트)",
+        "종로타워: 실물은 꼭대기에 떠 있는 철골 고리와 철골 기둥이 있고 중간이 유리 상자로 비어 있는 구조인데 모형은 짙은 원통에 납작한 검은 뚜껑이다. 종로 구역 재검증의 첫 일감"),
+}
+EVIDENCE = {  # 근거 사진과 위치
+    "롯데월드타워·롯데월드몰": {"cylinder": {"building": "osm/way/357630220", "heightM": 61, "offsetFromTower": "서쪽 76m, 북쪽 35m(타워 건물 점 기준, 거리 84m)",
+        "photo": "Wikimedia Commons File:제2롯데월드타워 01.jpg (CC BY-SA 4.0), 파일 lotte-tower-2.jpg", "seen": "타워 앞에 크림색 원통형 건물이 서 있다(사진 가운데 아래, 타워 몸통 앞)"}},
+}
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "game-map/tools/factory/revive/inventory.json"))
@@ -182,6 +194,11 @@ def main():
                 e["verdict"], e["reason"] = "그대로", "15절: 이미 들어갔거나 이전 판 비교용이다"
         e["photo"] = None
         e["commit"] = None
+        for key, (verdict, sheet, why) in PHOTO_KEY.items():
+            if key in e["keys"] and e["kind"] == "지도 모형":
+                e["verdict"], e["photo"], e["reason"] = verdict, sheet, why
+        if e["name"] in EVIDENCE:
+            e["evidence"] = EVIDENCE[e["name"]]
         for key, (verdict, sheet, why) in PHOTO.items():
             if e["name"] == key:
                 e["verdict"], e["photo"], e["reason"] = verdict, sheet, why

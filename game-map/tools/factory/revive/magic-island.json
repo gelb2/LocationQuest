@@ -1,0 +1,196 @@
+{
+ "v": 1,
+ "purpose": "매직아일랜드 놀이시설 건물의 종류. 일반 주택 규칙(에어컨 실외기 달린 창) 대신 놀이시설 모양(밝은 색 지붕, 간판 띠, 실외기 없음)을 쓰게 하는 건물키 목록",
+ "city": "seoul",
+ "zone": "jamsil",
+ "center": {
+  "landmark": "매직캐슬",
+  "local": [
+   -177.73,
+   264.73
+  ],
+  "radiusM": 125
+ },
+ "buildings": {
+  "osm/way/714737956": {
+   "area_m2": 52,
+   "height_m": 5.6,
+   "type": "키오스크",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "osm/way/714737977": {
+   "area_m2": 57,
+   "height_m": 5.6,
+   "type": "키오스크",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "osm/way/714737978": {
+   "area_m2": 68,
+   "height_m": 5.6,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "osm/way/714737990": {
+   "area_m2": 130,
+   "height_m": 5.6,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "osm/way/1216011528": {
+   "area_m2": 114,
+   "height_m": 5.6,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "osm/way/1216011531": {
+   "area_m2": 64,
+   "height_m": 5.6,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "osm/way/1424497359": {
+   "area_m2": 141,
+   "height_m": 5.6,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "osm/way/1424497360": {
+   "area_m2": 89,
+   "height_m": 5.6,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000181830": {
+   "area_m2": 280,
+   "height_m": 5.2,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000181860": {
+   "area_m2": 71,
+   "height_m": 3.8,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000181870": {
+   "area_m2": 22,
+   "height_m": 3.8,
+   "type": "키오스크",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000181880": {
+   "area_m2": 203,
+   "height_m": 5.2,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000181890": {
+   "area_m2": 68,
+   "height_m": 3.8,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000182020": {
+   "area_m2": 382,
+   "height_m": 5.2,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000182040": {
+   "area_m2": 733,
+   "height_m": 5.2,
+   "type": "놀이기구 승강장",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000199210": {
+   "area_m2": 920,
+   "height_m": 5.2,
+   "type": "놀이기구 승강장",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000199220": {
+   "area_m2": 921,
+   "height_m": 5.2,
+   "type": "놀이기구 승강장",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000199240": {
+   "area_m2": 61,
+   "height_m": 3.8,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000199250": {
+   "area_m2": 45,
+   "height_m": 3.8,
+   "type": "키오스크",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000199260": {
+   "area_m2": 65,
+   "height_m": 3.8,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000199270": {
+   "area_m2": 148,
+   "height_m": 5.2,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000199280": {
+   "area_m2": 25,
+   "height_m": 3.8,
+   "type": "키오스크",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000199290": {
+   "area_m2": 111,
+   "height_m": 3.8,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000199300": {
+   "area_m2": 283,
+   "height_m": 5.2,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000199310": {
+   "area_m2": 149,
+   "height_m": 5.2,
+   "type": "매점·상점 지붕 건물",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000239370": {
+   "area_m2": 57,
+   "height_m": 3.8,
+   "type": "키오스크",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000239380": {
+   "area_m2": 33,
+   "height_m": 3.8,
+   "type": "키오스크",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000239990": {
+   "area_m2": 46,
+   "height_m": 3.8,
+   "type": "키오스크",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000279430": {
+   "area_m2": 49,
+   "height_m": 3.8,
+   "type": "키오스크",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  },
+  "gis_buildings/11710000279440": {
+   "area_m2": 41,
+   "height_m": 3.8,
+   "type": "키오스크",
+   "fromRule": "면적·높이 구간(area>=400 승강장, 60<=area 높이<9 상점, area<60 키오스크, 나머지 전시·공연)"
+  }
+ }
+}
