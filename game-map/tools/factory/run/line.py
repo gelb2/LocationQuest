@@ -323,7 +323,7 @@ class Line:
                     if spec["id"] == "publish":
                         self.changed = json.loads(said)["바뀐조각파일"]
                     result = "끝"
-                except (RuntimeError, OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+                except Exception as error:
                     said, result, zone_error = str(error)[-600:], "실패", {"단계": spec["name"], "이유": str(error)[-600:]}
                 seconds = round(time.time() - start)
                 self.steps.append({"단계": spec["name"], "결과": result, "초": seconds, "내용": said[:600]})

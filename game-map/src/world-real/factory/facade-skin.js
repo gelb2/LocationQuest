@@ -187,7 +187,7 @@ export function facadeSkinMaterial(kind, library, detail) {
     `)
       .replace('#include <aomap_fragment>', `
       float wallHeight = vMapUv.y * ${facadeGrid.height.toFixed(2)};
-      float openSky = (.58 + .42 * smoothstep(-.5, 9., wallHeight)) * (1. - .35 * paneEdge.y) * mix(1., fd.a, .9 * (1. - aGlass));
+      float openSky = (.66 + .34 * smoothstep(-.5, 9., wallHeight)) * (1. - .35 * paneEdge.y) * mix(1., fd.a, .9 * (1. - aGlass));
       reflectedLight.indirectDiffuse *= openSky;
       reflectedLight.indirectSpecular *= mix(openSky, 1.9, pane);
     `)

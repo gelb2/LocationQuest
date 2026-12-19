@@ -1,6 +1,6 @@
 {
  "v": 1,
- "detail": 2.3,
- "window": 0.7,
- "limit": 0.3
+ "detail": 1.7,
+ "window": 0.62,
+ "limit": 0.25
 }

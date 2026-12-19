@@ -61,10 +61,12 @@ async function measure(a, b) {
   for (let y = 4; y + 14 < h; y += 12) for (let x = 4; x + 14 < w; x += 12) {
     let full = true, sum = 0, bright = 0;
     for (let v = y; v < y + 12 && full; v++) for (let u = x; u < x + 12; u++) { const i = v * w + u; if (!wall[i]) { full = false; break; } bright += lum[i]; sum += Math.abs(4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - w] - lum[i + w]); }
-    if (full) cells.push(sum / bright);
+    if (full && bright > 1) cells.push(sum / bright);
   }
   cells.sort((a, b) => a - b);
-  return { 벽화소: n, grain: cells.length ? +cells[Math.floor(cells.length * .3)].toFixed(4) : 0, sharp: n ? +(edge / light).toFixed(4) : 0, pale: n ? +(pale / n).toFixed(3) : 0 };
+  const row = { 벽화소: n, grain: cells.length ? +cells[Math.floor(cells.length * .3)].toFixed(4) : 0, sharp: n ? +(edge / light).toFixed(4) : 0, pale: n ? +(pale / n).toFixed(3) : 0 };
+  for (const [name, value] of Object.entries(row)) if (!Number.isFinite(value)) throw new Error(`화면에서 잰 ${name} 값이 수가 아니다`);
+  return row;
 }
 
 export async function shoot(url, views, folder, once) {

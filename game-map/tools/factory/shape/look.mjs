@@ -86,21 +86,42 @@ function repair(faults) {
     if (fault.kind === 'roof') for (const row of fault.own) { row.s.roof.color = row.aerial; changed.set(row.key, 'roof'); }
     if (fault.kind === 'brick') for (const row of order(fault.own.filter(r => !r.fixed && !BRICK_PRESETS.has(r.index))).slice(0, fault.count)) { const list = choices(row).filter(i => BRICK_PRESETS.has(i)), used = around(row), pool = list.filter(i => !used.has(i)); const pick = pool.length ? pool : list.length ? list : FAMILY_VARIANTS.brick; repaint(row, pick[hashId(row.key + ':brick') % pick.length], 'brick'); }
     if (fault.kind === 'pale') for (const row of order(fault.own.filter(r => !r.fixed)).slice(0, fault.count)) { const used = around(row), list = choices(row).filter(i => !isPale(i)), pool = list.filter(i => !used.has(i)), pick = pool.length ? pool : list.length ? list : [0, 2, 15, 16]; repaint(row, pick[hashId(row.key + ':pale') % pick.length], 'pale'); }
-    // 옆집과 같은 외벽: 자기 후보 가운데 둘레 네 채와 다른 것, 없으면 같은 계열의 다른 것. 벽돌 건물은 벽돌 안에서, 밝은 벽은 밝은 벽끼리 먼저 바꿔 비율을 지킨다.
-    if (fault.kind === 'next') for (const row of order(fault.own)) {
-      if (row.near[0].other.index !== row.index) continue;
-      const used = around(row), list = choices(row), family = FAMILY_VARIANTS[FAMILY_OF_FINISH[FACADE_PRESETS[row.index].finish]] ?? [], keep = i => BRICK_PRESETS.has(i) === BRICK_PRESETS.has(row.index) && isPale(i) === isPale(row.index) && (glass(i) ? row.c.floors >= 5 || list.includes(i) : true);
-      const pool = [list.filter(keep), family.filter(keep), list, family].map(each => each.filter(i => !used.has(i))).find(each => each.length);
-      if (pool) repaint(row, pool[hashId(row.key + ':next') % pool.length], 'next');
-    }
   }
 }
 
-const tiles = args.tiles.split(',').map(load), all = tiles.flatMap(tile => tile.rows), sum = faults => Object.fromEntries(['brick', 'pale', 'next', 'roof'].map(kind => [kind, faults.filter(f => f.kind === kind).reduce((n, f) => n + f.count, 0)]));
+/** 옆집과 같은 외벽을 한 채씩 바꾸고, 바꿀 때마다 그 건물과 그 건물을 이웃으로 둔 건물을 바로 다시 본다. 비율을 고친 뒤 마지막에 돈다.
+ * 새 번호는 둘레 건물의 지금 번호를 뺀다. 벽돌은 벽돌끼리, 밝은 벽은 밝은 벽끼리 바꿔 비율이 그대로다. */
+function settle(rows) {
+  const backs = new Map();
+  for (const row of rows) { const next = row.near?.[0]?.other; if (next) backs.set(next, [...(backs.get(next) ?? []), row]); }
+  const same = row => { const next = row.near?.[0]?.other; return next && next.index === row.index && !(row.complex && next.complex); };
+  const queue = order(rows.filter(row => same(row) && !row.fixed)), tries = new Map();
+  while (queue.length) {
+    const row = queue.shift();
+    if (!same(row)) continue;
+    // 이 건물이 근거로 정해졌으면 옆 건물을 바꾼다.
+    const move = row.fixed ? row.near[0].other : row, count = tries.get(move) ?? 0;
+    if (move.fixed || count >= 6) continue;
+    tries.set(move, count + 1);
+    // 이 건물을 가장 가까운 이웃으로 둔 건물의 번호까지 피해야 고치자마자 다시 같아지지 않는다.
+    const touching = new Set([move.near[0].other, ...(backs.get(move) ?? [])].map(each => each.index)), wide = new Set([...around(move), ...touching]), list = choices(move), kin = FAMILY_VARIANTS[FAMILY_OF_FINISH[FACADE_PRESETS[move.index].finish]] ?? [];
+    const keep = i => i !== move.index && BRICK_PRESETS.has(i) === BRICK_PRESETS.has(move.index) && isPale(i) === isPale(move.index) && (!glass(i) || move.c.floors >= 5 || list.includes(i));
+    const others = Object.values(FAMILY_VARIANTS).flat().filter(i => i !== 48 && i !== 38);
+    const pool = [[list, wide], [kin, wide], [list, touching], [kin, touching], [others, wide], [others, touching]].map(([from, used]) => from.filter(i => keep(i) && !used.has(i))).find(each => each.length);
+    if (!pool) continue;
+    repaint(move, pool[hashId(`${move.key}:next${count}`) % pool.length], 'next');
+    queue.push(...[move, ...(backs.get(move) ?? [])].filter(each => same(each) && !each.fixed));
+  }
+}
+
+// 조각 경계의 건물은 대조표 두 조각에 있다: 한 번만 센다(자기 자신이 옆집이 되지 않는다).
+const tiles = args.tiles.split(',').map(load), seen = new Set();
+for (const tile of tiles) tile.rows = tile.rows.filter(({ key }) => !seen.has(key) && seen.add(key));
+const all = tiles.flatMap(tile => tile.rows), sum = faults => Object.fromEntries(['brick', 'pale', 'next', 'roof'].map(kind => [kind, faults.filter(f => f.kind === kind).reduce((n, f) => n + f.count, 0)]));
 neighbours(all);
 let faults = inspect(tiles);
 const first = faults, rounds = [sum(faults)];
-if (!args.check) for (let round = 0; round < 3 && faults.length; round++) { repair(faults); faults = inspect(tiles); rounds.push(sum(faults)); }
+if (!args.check) for (let round = 0; round < 3 && faults.length; round++) { repair(faults); settle(all); faults = inspect(tiles); rounds.push(sum(faults)); }
 const plain = ({ own, ...fault }) => ({ ...fault, keys: own.slice(0, 5).map(row => row.key) }), total = counts => Object.values(counts).reduce((a, b) => a + b, 0);
 if (!args.check) {
   const now = new Map(all.map(row => [row.key, row.s]));
