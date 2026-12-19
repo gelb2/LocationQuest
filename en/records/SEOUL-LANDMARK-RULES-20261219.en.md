@@ -23,7 +23,7 @@ As of `origin/main` on 2026-12-19.
 3. **A completion decision needs a picture with the real photo and our screen side by side from the same direction.** The person who built it and the person who judges it are different.
 4. **If supplied material was not used, record the reason.** A landmark with an empty reason is not complete.
 5. **Do not start the next region before the current one is finished.**
-6. **The remaining ordinary buildings are still generated automatically from real data.** The editor in section 5 does the fitting.
+6. **The remaining ordinary buildings are still generated automatically from real data.** The automation in section 5 decides and verifies the look.
 
 ## 3. Finding reference material
 
@@ -58,12 +58,19 @@ Whether it is a dedicated model or generated is not written by the person who wo
 
 At the top of the operations admin screen, show "landmarks left as generated" and "landmarks with an empty face".
 
-## 5. Building editor
+## 5. Building automation and the editor
 
-By user decision (2026-12-19) a building editor is built. Ordinary buildings are generated automatically from real data, and in the editor on the operations admin screen the real photo is placed beside the building and the facade, windows, door and roof are picked to match. Only landmarks the editor cannot match get a dedicated model. The records of section 4 (generated, editor, dedicated model, empty faces) are features attached to the editor and sit on the same screen. The detailed design comes in a separate document.
+By the user's decision (2026-12-19), buildings are made by automation that does not wait for a person. One command takes every building of a region through checking against official data, falling back where a value is missing, deciding the look, building, verifying, correcting, publishing to the map and recording. A building that gets stuck is sent to the back of the queue with its reason, and the next one starts.
+
+- All source data already received (V-World buildings, the building register, NGII digital maps, Seoul Open Data, OSM, landmark photos and evidence tables) is registered. Each source records how much was actually read and how many values were adopted. A source that is not used carries a reason.
+- Walls, windows, doors and roofs are decided from use, structure, year built, storeys and height. Landmarks are compared with real photos, and someone other than the maker judges them.
+- The editor in the operations screens picks and saves the same settings on screen. The automation runs to the end without it.
+- Only landmarks that the settings cannot match get a model of their own.
+
+The detailed design comes in a separate document.
 
 ## 6. Order at the start
 
-1. Build the editor and the server record attached to it first.
-2. Finish one landmark completely and use it as the standard.
-3. Build the other landmarks.
+1. Build the building automation, the editor and the server records first.
+2. Run one region to the end with a single command.
+3. Run the remaining regions with the same command.
