@@ -196,7 +196,7 @@ def ensure(zone, tiles, log=print, workers=2):
     version, discarded = facts_version(zone)
     if discarded:
         log(f"  대조표 판 {version}은 버린 목록에 있다({discarded}). 조각에 넣지 않는다")
-    elif steps(zone).get("factsHash") not in (None, facts_now) and not rebuild and root_of(tiles[0]) == str(work / "public" / "tiles") and all(root_of(x) == str(work / "public" / "tiles") for x in tiles):
+    elif (steps(zone).get("factsHash") not in (None, facts_now) or "sites" not in (steps(zone).get("composed") or {"sites": 1})) and not rebuild and root_of(tiles[0]) == str(work / "public" / "tiles") and all(root_of(x) == str(work / "public" / "tiles") for x in tiles):
         compose_live(zone, tiles, facts_now, log)
     todo = sorted((set(missing) | set(thin)) - {tile for tile, how in built.items() if how == "whole"}, key=parse)
     out = work / "public" / "tiles"

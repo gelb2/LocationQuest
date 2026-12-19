@@ -733,6 +733,7 @@ class Zone:
         self.merge_layers_into_tiles()
         self.check_dangling()
         self.check_duplicates()
+        self.check_sites()
         self.check_facts()
 
     def record_coverage(self, cov):
@@ -815,6 +816,29 @@ class Zone:
 
     def store_keys(self, tile):
         return [r["key"] for r in self.store.all("SELECT key FROM buildings WHERE tile=?", tile)]
+
+    def check_sites(self):
+        """C7: every site of the facts files with an outline (building site, vacant lot) is a street record of role `site` in its tile."""
+        if not all(tilemod.root_of(t) for t in self.tiles) or not all((F / "facts" / f"{t}.json.gz").is_file() for t in self.tiles):
+            return
+        import gzip
+        wanted = held = 0
+        short = []
+        for tile in self.tiles:
+            sites = [s for s in jsonio.read(F / "facts" / f"{tile}.json.gz").get("sites", []) if len(s.get("outline") or []) >= 4]
+            root = Path(tilemod.root_of(tile))
+            entry = json.loads((root / "index.json").read_text())["tiles"][tile]
+            base = root / tile / f"street-{entry['layers']['street'][0][:12]}.json"
+            path = base.with_name(base.name + ".gz") if base.with_name(base.name + ".gz").is_file() else base
+            raw = path.read_bytes()
+            records = json.loads(gzip.decompress(raw) if path.suffix == ".gz" else raw)["data"].get("records", [])
+            mine = [r for r in records if r.get("role") == "site"]
+            wanted += len(sites)
+            held += len(mine)
+            if len(mine) != len(sites):
+                short.append(tile)
+        path = tilemod.work_dir(self.zone) / "public" / "tiles" / "index.json"
+        self.record(2, "C7", "통과" if wanted == held and not short else "실패", f"대조표의 공사장·빈 땅 {wanted}곳, 조각의 site 기록 {held}개" + (f" · 다른 조각: {', '.join(short[:6])}" if short else ""), [path], origin_note=False)
 
     def check_duplicates(self):
         """C6: a building key stands in one tile only, and the facts version in use is not on the list of discarded versions."""

@@ -38,6 +38,13 @@ def height_at(grid, x, z):
     return h[r0 * cols + c0] * (1 - a) * (1 - b) + h[r0 * cols + c0 + 1] * a * (1 - b) + h[(r0 + 1) * cols + c0] * (1 - a) * b + h[(r0 + 1) * cols + c0 + 1] * a * b
 
 
+def facts_sites(facts_folder, tile):
+    return json.loads(gzip.open(Path(facts_folder) / f"{tile}.json.gz").read()).get("sites", [])
+
+
+totals_sites = [0]
+
+
 def centroid(ring):
     area = x = z = 0.0
     for (x1, z1), (x2, z2) in zip(ring, ring[1:]):
@@ -107,6 +114,24 @@ def main():
             path.unlink()
         (folder / tile / f"structures-{digest[:12]}.json").write_bytes(content)
         entry["layers"]["structures"] = [digest, len(content)]
+        # Building sites and empty lots (EDITOR-PLAN.md 21.7): the facts file's `sites` become street.records of role `site`, which the map draws from the state and the size.
+        street = read_layer(folder, tile, entry, "street")
+        rows = [row for row in street["data"].get("records", []) if not str(row.get("id", "")).startswith("site/")]
+        sites = []
+        for number, site in enumerate(facts_sites(facts_folder, tile)):
+            ring = [[round(p[0], 2), round(p[1], 2)] for p in site.get("outline") or []]
+            if len(ring) >= 4:
+                sites.append({"id": f"site/{tile}/{number}", "source": "street_objects", "role": "site", "attrs": {"state": "construction" if site["state"] == "construction" else "vacant", "factsState": site["state"],
+                              "parcel": site.get("parcel"), "key": site.get("key"), "from": "facts"}, "ring": ring, "holes": [], "point": centroid(ring)})
+        if sites or len(rows) != len(street["data"].get("records", [])):
+            street["data"] = {**street["data"], "records": rows + sites}
+            content = encoded(street)
+            digest = hashlib.sha256(content).hexdigest()
+            for path in (folder / tile).glob("street-*"):
+                path.unlink()
+            (folder / tile / f"street-{digest[:12]}.json").write_bytes(content)
+            entry["layers"]["street"] = [digest, len(content)]
+        totals_sites[0] += len(sites)
         # The edge layer paints the neighbours' buildings along the edge: one the facts step removed is not painted.
         edge = read_layer(folder, tile, entry, "edge")
         painted = edge["data"].get("buildings", [])
@@ -123,7 +148,7 @@ def main():
     temp = index_path.with_name("index.json.part")
     temp.write_bytes(encoded(index))
     os.replace(temp, index_path)
-    print(json.dumps({"tiles": len(tiles), "buildings": total, "dropped": dropped, "added": added}))
+    print(json.dumps({"tiles": len(tiles), "buildings": total, "dropped": dropped, "added": added, "sites": totals_sites[0]}))
 
 
 if __name__ == "__main__":
