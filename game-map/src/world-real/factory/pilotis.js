@@ -1,7 +1,7 @@
 // 필로티(설계 1.6의 entrance.type = pilotis): 1층 벽을 세우지 않고 기둥, 안쪽 벽, 천장, 주차칸의 차, 공동 현관을 만든다.
 // buildings.js·geometry.js를 건드리지 않으려고 두 쪽으로 나눈다: pilotisItems가 벽을 둘째 층부터 올리게 건물 값을 바꾸고(밑이 gh만큼 뜨고 층수가 하나 준다),
 // pilotisSteps가 비워진 1층에 기둥·안쪽 벽·차를 짓는다. tile-shapes.js(작업자)와 시연 거리가 둘 다 부른다.
-import { Color, InstancedMesh, Object3D } from 'three';
+import { Color, InstancedMesh, Object3D, Vector3 } from 'three';
 import { carMaterial, carModel } from '../car-model.js';
 import { paints, parkedKinds } from '../parked-cars.js';
 import { PaintedBatch, addBatch, triangulate } from '../geometry.js';
@@ -38,8 +38,9 @@ export function* pilotisSteps(group, buildings, material, { ground = () => 0 } =
     // 기둥: 둘레를 따라 3.2 m쯤마다 0.45 m 모서리 기둥(모서리마다 하나). 위에 보.
     for (const wall of edges) {
       const count = Math.max(1, Math.round(wall.length / 3.2));
-      for (let k = 0; k <= count; k++) { const u = wall.length * k / count; relief(concrete, wall, Math.max(0, u - .24), Math.min(wall.length, u + .24), floor - .2, top, -.46, 0); }
-      relief(concrete, wall, 0, wall.length, top - .5, top, -.5, 0);
+      // 끝 모서리의 기둥은 다음 변의 첫 기둥이 맡는다. 윗면은 천장에 붙어 보이지 않는다.
+      for (let k = 0; k < count; k++) { const u = wall.length * k / count, from = k ? u - .24 : 0; relief(concrete, wall, from, Math.min(wall.length, from + .48), floor - .2, top - .5, -.46, 0, false); }
+      relief(concrete, wall, 0, wall.length, top - .5, top, -.5, 0, false);
     }
     // 안쪽 벽: 둘레에서 안으로 들어간 곳(가장 좁은 폭의 3분의 1, 최대 5 m)에 바깥을 향한 벽을 친다. 이 사이가 주차칸이다.
     const widths = edges.map(w => w.length), depth = Math.min(5, Math.max(2.4, Math.min(...widths.filter(v => v > 3), 9) * .34));
@@ -77,20 +78,36 @@ export function* pilotisSteps(group, buildings, material, { ground = () => 0 } =
   if (mesh) mesh.name = 'Pilotis';
   // 작업자에서는 인스턴스 메쉬를 화면으로 넘길 수 없다: 차의 자리만 넘기고(group.cars) 화면이 pilotisCars로 세운다.
   if (group.cars) { group.cars.push(...cars); return; }
-  if (cars.length) { yield; pilotisCars(group, cars); }
+  if (cars.length) { yield; return pilotisCars(group, cars); }
 }
 
-/** 필로티 주차칸의 차: [x, y, z, 방향, 색 번호, 종류]마다 한 대. */
-export function pilotisCars(group, cars) {
-  if (cars?.length) {
-    const carPaint = carMaterial('Car paint'), place = new Object3D();
-    for (const kind of ['sedan', 'suv']) {
-      const own = cars.filter(car => car[5] === kind);
-      if (!own.length) continue;
-      const cast = new InstancedMesh(carModel(kind, false), carPaint, own.length);
-      own.forEach(([x, y, z, facing, color], index) => { place.position.set(x, y, z); place.rotation.y = facing; place.updateMatrix(); cast.setMatrixAt(index, place.matrix); cast.setColorAt(index, paints[color]); });
-      cast.name = 'Pilotis cars'; cast.castShadow = cast.receiveShadow = true;
-      group.add(cast);
-    }
+/** 필로티 주차칸의 차: [x, y, z, 방향, 색 번호, 종류]마다 한 대. 천장 아래라 길에서 가까이 볼 때만 보인다: 카메라 140 m 안의 차만 그린다. 돌려주는 함수를 카메라가 움직일 때 부른다. */
+export function pilotisCars(group, cars, reach = 140) {
+  if (!cars?.length) return () => {};
+  const carPaint = carMaterial('Car paint'), place = new Object3D(), eye = new Vector3(), sets = [];
+  for (const kind of ['sedan', 'suv']) {
+    const own = cars.filter(car => car[5] === kind);
+    if (!own.length) continue;
+    const mesh = new InstancedMesh(carModel(kind, false), carPaint, own.length);
+    mesh.setColorAt(0, paints[0]);
+    mesh.name = 'Pilotis cars'; mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; mesh.visible = false;
+    group.add(mesh);
+    sets.push({ own, mesh });
   }
+  let last;
+  return camera => {
+    eye.copy(camera.position); // 조각 좌표의 카메라다(tile.camera).
+    if (last && last.distanceTo(eye) < 12) return;
+    last = eye.clone();
+    for (const { own, mesh } of sets) {
+      let count = 0;
+      for (const [x, y, z, facing, color] of own) {
+        if (Math.hypot(x - eye.x, y - eye.y, z - eye.z) > reach) continue;
+        place.position.set(x, y, z); place.rotation.y = facing; place.updateMatrix();
+        mesh.setMatrixAt(count, place.matrix); mesh.setColorAt(count++, paints[color]);
+      }
+      mesh.count = count; mesh.visible = count > 0; mesh.boundingSphere = null;
+      if (count) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; }
+    }
+  };
 }
