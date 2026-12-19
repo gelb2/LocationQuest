@@ -38,11 +38,15 @@ export function candidates(item, all, taken, seen = {}) {
   return out.sort((a, b) => b.score - a.score);
 }
 const presets = new Map(read(join(here, '../../../src/world-real/factory/presets.json')).presets?.map(p => [p.id, p]) ?? read(join(here, '../../../src/world-real/factory/presets.json')).map(p => [p.id, p]));
+// 사진을 보고 적은 생김새(looks.json, 건물키마다 하나). 벽은 skin으로, 나머지는 look으로 넘긴다.
+const looks = existsSync(join(here, 'looks.json')) ? read(join(here, 'looks.json')) : {};
+const lookOf = key => { const l = looks[key]; return l && { glass: l.glass, window: l.window, base: l.base, bands: l.bands, sign: l.sign }; };
+const wallOf = (key, skin) => { const l = looks[key]; return l ? { ...skin, finish: l.finish ?? skin?.finish ?? 'stucco', wall: l.wall ?? skin?.wall ?? '#d3d0c6', trim: l.trim ?? skin?.trim, frame: l.frame ?? skin?.frame, window: l.window?.kind ?? skin?.window } : skin; };
 // 실제 사진에서 본 외벽. 자동 설정보다 먼저다.
 const seenWalls = read(join(here, 'seen.json'));
 const bricks = new Map([['brick', { finish: 'brick', wall: '#9c5f48', trim: '#cbb79a', frame: '#e6e3da' }], ['plain', { finish: 'stucco', wall: '#d3d0c6', trim: '#b3b0a6', frame: '#5a6468' }]]);
 const skinOf = (shape, name, school) => { if (seenWalls[name]) { const { from, ...skin } = seenWalls[name]; return skin; } const now = presetOf(shape), brick = now && /brick/u.test(now.finish); return school === 'brick' ? brick ? now : bricks.get('brick') : school === 'plain' && brick ? bricks.get('plain') : now; };
-const presetOf = shape => { const p = presets.get(shape?.facade?.preset); return p && { finish: p.finish, wall: p.wall, trim: p.trim, frame: p.frame }; };
+const presetOf = shape => { const p = presets.get(shape?.facade?.preset); return p && { finish: p.finish, wall: p.wall, trim: p.trim, frame: p.frame, window: p.window }; };
 const shown = name => name.replace(/\s*\(.*\)\s*/u, '').replace(/^무명.*|^(기타 )?(청사|도서관|시설|공공청사|체육시설|연구시설|학교시설|주민센터|파출소|학교|문화시설|사회복지시설|공공청사시설|청소년수련시설)( 기타)?$/u, '').replace(/(운동장|어린이놀이터|재활용품집하장)$/u, '').replace(/^지방자치단체.*/u, '').slice(0, 16);
 
 export function instances(zone) {
@@ -64,7 +68,7 @@ export function instances(zone) {
     // 거의 같은 변이 여덟 개 넘게 둘러선 낮은 큰 방은 둥근 강당이다.
     const long = edges.filter(e => e.length > 3), around = long.reduce((n, e) => n + e.length, 0), round = (building.floors ?? 1) <= 3 && long.length >= 8 && 4 * Math.PI * found.area / around ** 2 > .9 && long.every(e => e.length < around * .2) && !building.holes?.length;
     const kind = round ? 'round' : type === 'apartment' && found.area > 2350 && (building.floors ?? 1) >= 24 || type === 'retail' && (building.floors ?? 1) >= 24 ? 'complex' : type;
-    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: roofs[found.key], name: under ? '' : shown(item.name), facing, skin: skinOf(found.shape, item.name, schools[found.key]), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
+    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: roofs[found.key], name: under ? '' : shown(item.name), facing, skin: wallOf(found.key, skinOf(found.shape, item.name, schools[found.key])), look: lookOf(found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
   }
   return { made, lost, shared, total: list.length };
 }

@@ -1,0 +1,718 @@
+{
+ "gis_buildings/11230000253650": {
+  "finish": "stone-large",
+  "wall": "#b8b3a8",
+  "trim": "#e2dfd7",
+  "frame": "#2a2a2a",
+  "glass": "#3b4852",
+  "window": {
+   "kind": "punch",
+   "perFloor": 10
+  },
+  "floors": 5,
+  "base": {
+   "color": "#a39e92",
+   "kind": "stone"
+  },
+  "confidence": "high",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:Kyung_Hee_Univ._Administration_Building(Seoul_Campus).JPG"
+  ]
+ },
+ "gis_buildings/11230000232290": {
+  "finish": "stone-rough",
+  "wall": "#c8c5bd",
+  "trim": "#e6e3dc",
+  "frame": "#3a3a3a",
+  "glass": "#4a5560",
+  "window": {
+   "kind": "tall",
+   "perFloor": 6
+  },
+  "base": {
+   "color": "#b5b1a8",
+   "kind": "stone"
+  },
+  "confidence": "high",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:Kyung_Hee_Univ._Central_Library_and_Museum.JPG"
+  ]
+ },
+ "gis_buildings/11230000232090": {
+  "finish": "stone-large",
+  "wall": "#b9b6b1",
+  "trim": "#d4d1cc",
+  "frame": "#d9d9d4",
+  "glass": "#7fa9ad",
+  "window": {
+   "kind": "ribbon",
+   "perFloor": 19
+  },
+  "floors": 5,
+  "base": {
+   "color": "#a5a29d",
+   "kind": "stone"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:Kyung_Hee_Univ._College_of_Law.JPG"
+  ]
+ },
+ "gis_buildings/11230000242940": {
+  "finish": "brick",
+  "wall": "#b5502f",
+  "trim": "#e6e0d6",
+  "frame": "#e8e8e0",
+  "glass": "#8fb8b0",
+  "window": {
+   "kind": "punch",
+   "perFloor": 5
+  },
+  "base": {
+   "color": "#8a8478",
+   "kind": "glass"
+  },
+  "confidence": "high",
+  "from": [
+   "https://uos.ac.kr/eng/web/bbs/uosen_pgg01/257"
+  ]
+ },
+ "gis_buildings/11230000243120": {
+  "finish": "brick",
+  "wall": "#b4522e",
+  "trim": "#e5ddd0",
+  "frame": "#3f5b4a",
+  "glass": "#7fb3a8",
+  "window": {
+   "kind": "punch",
+   "perFloor": 10
+  },
+  "floors": 5,
+  "base": {
+   "color": "#7a8f88",
+   "kind": "glass"
+  },
+  "confidence": "high",
+  "from": [
+   "https://uos.ac.kr/eng/web/bbs/uosen_pgg01/256"
+  ]
+ },
+ "gis_buildings/11230000256060": {
+  "finish": "metal-rib",
+  "wall": "#c5ccd2",
+  "trim": "#8f9aa3",
+  "frame": "#8b959d",
+  "glass": "#7aa6b0",
+  "window": {
+   "kind": "pair",
+   "perFloor": 9
+  },
+  "floors": 7,
+  "base": {
+   "color": "#6e8d98",
+   "kind": "glass"
+  },
+  "confidence": "high",
+  "from": [
+   "https://uos.ac.kr/eng/web/bbs/uosen_pgg01/259"
+  ]
+ },
+ "gis_buildings/11230000260140": {
+  "finish": "concrete",
+  "wall": "#c2bdb4",
+  "trim": "#9fa2a5",
+  "frame": "#8a9399",
+  "glass": "#7a9bb0",
+  "window": {
+   "kind": "curtain"
+  },
+  "base": {
+   "color": "#9aa3a8",
+   "kind": "glass"
+  },
+  "confidence": "high",
+  "from": [
+   "https://uos.ac.kr/eng/web/bbs/uosen_pgg01/260"
+  ]
+ },
+ "gis_buildings/11230000251950": {
+  "finish": "metal-cassette",
+  "wall": "#7a4a34",
+  "trim": "#8d8f93",
+  "frame": "#6f7a82",
+  "glass": "#6f9aa3",
+  "window": {
+   "kind": "curtain"
+  },
+  "base": {
+   "color": "#7a9aa3",
+   "kind": "glass"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://uos.ac.kr/eng/web/bbs/uosen_pgg01/261"
+  ]
+ },
+ "gis_buildings/11230000256070": {
+  "finish": "concrete",
+  "wall": "#908d89",
+  "trim": "#6f6e6c",
+  "frame": "#2f3a42",
+  "glass": "#5b7f8f",
+  "window": {
+   "kind": "curtain"
+  },
+  "floors": 6,
+  "base": {
+   "color": "#7d8a8f",
+   "kind": "piloti"
+  },
+  "confidence": "high",
+  "from": [
+   "https://uos.ac.kr/eng/web/bbs/uosen_pgg01/255"
+  ]
+ },
+ "gis_buildings/11230000235110": {
+  "finish": "brick",
+  "wall": "#a85a3a",
+  "trim": "#cfc6b8",
+  "frame": "#5b3a2a",
+  "glass": "#6f8a86",
+  "window": {
+   "kind": "tall",
+   "perFloor": 6
+  },
+  "floors": 2,
+  "base": {
+   "color": "#8c5a40",
+   "kind": "stone"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://mediahub.seoul.go.kr/archives/1503889"
+  ]
+ },
+ "gis_buildings/11230000233120": {
+  "finish": "brick",
+  "wall": "#b4592f",
+  "trim": "#8f948f",
+  "frame": "#3d3a35",
+  "glass": "#4e6a6b",
+  "window": {
+   "kind": "tall",
+   "perFloor": 6
+  },
+  "floors": 2,
+  "base": {
+   "color": "#8b8e88",
+   "kind": "stone"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://mediahub.seoul.go.kr/archives/1503889"
+  ]
+ },
+ "gis_buildings/11230000243290": {
+  "finish": "brick",
+  "wall": "#a8381f",
+  "trim": "#c9c6c0",
+  "frame": "#3a3a3a",
+  "glass": "#2d3338",
+  "window": {
+   "kind": "slit",
+   "perFloor": 2
+  },
+  "base": {
+   "color": "#d3d1cc",
+   "kind": "stone"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://mediahub.seoul.go.kr/archives/1503889",
+   "https://mediahub.seoul.go.kr/archives/1503944"
+  ]
+ },
+ "gis_buildings/11350000469140": {
+  "finish": "brick",
+  "wall": "#b04a3a",
+  "trim": "#d6d0c6",
+  "frame": "#4a5a5a",
+  "glass": "#6f98a0",
+  "window": {
+   "kind": "grid",
+   "perFloor": 5
+  },
+  "base": {
+   "color": "#9a9a94",
+   "kind": "glass"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:Kwangwoon_university5.jpg"
+  ]
+ },
+ "gis_buildings/11230000252200": {
+  "finish": "stucco",
+  "wall": "#f1f1ee",
+  "trim": "#ffffff",
+  "frame": "#3b8f6e",
+  "glass": "#6fa89a",
+  "window": {
+   "kind": "punch",
+   "perFloor": 6
+  },
+  "floors": 3,
+  "base": {
+   "color": "#e5e5e2",
+   "kind": "stone"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:KHU_IIE_Building_in_Seoul_Campus.jpg"
+  ]
+ },
+ "gis_buildings/11230000235120": {
+  "finish": "brick",
+  "wall": "#6b3b33",
+  "trim": "#d8d2c4",
+  "frame": "#3a2a22",
+  "glass": "#2f2a28",
+  "window": {
+   "kind": "grid"
+  },
+  "floors": 1,
+  "base": {
+   "color": "#8c8173",
+   "kind": "stone"
+  },
+  "confidence": "high",
+  "from": [
+   "https://mediahub.seoul.go.kr/archives/2017720"
+  ]
+ },
+ "gis_buildings/11230000043420": {
+  "finish": "stone-large",
+  "wall": "#8f8d88",
+  "trim": "#d8c9a0",
+  "frame": "#5a4a3a",
+  "glass": "#3a3a38",
+  "window": {
+   "kind": "punch",
+   "perFloor": 5
+  },
+  "floors": 2,
+  "base": {
+   "color": "#8a8782",
+   "kind": "stone"
+  },
+  "confidence": "high",
+  "from": [
+   "https://mediahub.seoul.go.kr/archives/1503563"
+  ]
+ },
+ "gis_buildings/11230000232170": {
+  "finish": "concrete",
+  "wall": "#b9b8ad",
+  "trim": "#cfcfc6",
+  "frame": "#d9d6bf",
+  "glass": "#6f9a9a",
+  "window": {
+   "kind": "punch",
+   "perFloor": 12
+  },
+  "floors": 5,
+  "base": {
+   "color": "#a9a9a0",
+   "kind": "shops"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:Kyunghee_Middle_School_and_High_School.JPG"
+  ]
+ },
+ "gis_buildings/11230000232180": {
+  "finish": "stucco",
+  "wall": "#e6e1d6",
+  "trim": "#cfcac0",
+  "frame": "#e8e8e0",
+  "glass": "#8aa3b0",
+  "window": {
+   "kind": "ribbon",
+   "perFloor": 16
+  },
+  "floors": 5,
+  "base": {
+   "color": "#c9c4b8",
+   "kind": "shops"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://ko.wikipedia.org/wiki/경희고등학교"
+  ]
+ },
+ "gis_buildings/11230000139340": {
+  "finish": "stucco",
+  "wall": "#e4e8dc",
+  "trim": "#c9d4c4",
+  "frame": "#a8443a",
+  "glass": "#5d7f78",
+  "window": {
+   "kind": "punch",
+   "perFloor": 14
+  },
+  "floors": 5,
+  "base": {
+   "color": "#d4d8cc",
+   "kind": "piloti"
+  },
+  "bands": [
+   {
+    "from": 0.8,
+    "to": 1,
+    "color": "#7fb5a2"
+   }
+  ],
+  "confidence": "high",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:Korea_Institute_for_Advanced_Study1.jpg"
+  ]
+ },
+ "gis_buildings/11290000077810": {
+  "finish": "concrete",
+  "wall": "#d8d6d0",
+  "trim": "#eeeeea",
+  "frame": "#2f2f2f",
+  "glass": "#3b4650",
+  "window": {
+   "kind": "ribbon",
+   "perFloor": 14
+  },
+  "floors": 4,
+  "base": {
+   "color": "#8a5a48",
+   "kind": "shops"
+  },
+  "bands": [
+   {
+    "from": 0.55,
+    "to": 0.72,
+    "color": "#6e4a3c"
+   },
+   {
+    "from": 0.2,
+    "to": 0.36,
+    "color": "#6e4a3c"
+   }
+  ],
+  "sign": {
+   "text": "월곡중학교",
+   "color": "#2a3a5a",
+   "back": null
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:월곡중학교.jpg"
+  ]
+ },
+ "gis_buildings/11230000121250": {
+  "finish": "stucco",
+  "wall": "#efe9d6",
+  "trim": "#d9b98a",
+  "frame": "#2b3a40",
+  "glass": "#43555d",
+  "window": {
+   "kind": "ribbon",
+   "perFloor": 10
+  },
+  "floors": 4,
+  "base": {
+   "color": "#d9b98a",
+   "kind": "shops"
+  },
+  "bands": [
+   {
+    "from": 0,
+    "to": 0.2,
+    "color": "#d9b98a"
+   }
+  ],
+  "sign": {
+   "text": "서울삼육초등학교",
+   "color": "#ffffff",
+   "back": "#2f6eb5"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:서울삼육초등학교_001.jpg"
+  ]
+ },
+ "ngii/B0010000000RO64IJ": {
+  "finish": "panel",
+  "wall": "#d8d3c6",
+  "trim": "#b7b1a3",
+  "frame": "#8f969c",
+  "glass": "#6f8fb0",
+  "window": {
+   "kind": "grid",
+   "perFloor": 6
+  },
+  "confidence": "mid",
+  "from": [
+   "https://news.bizwatch.co.kr/article/real_estate/2023/06/19/0026",
+   "https://www.smarttoday.co.kr/ko-kr/articles/64704"
+  ]
+ },
+ "ngii/B0010000000RO6KUB": {
+  "finish": "panel",
+  "wall": "#d8d3c6",
+  "trim": "#b7b1a3",
+  "frame": "#8f969c",
+  "glass": "#6f8fb0",
+  "window": {
+   "kind": "grid",
+   "perFloor": 6
+  },
+  "confidence": "mid",
+  "from": [
+   "https://news.bizwatch.co.kr/article/real_estate/2023/06/19/0026",
+   "https://www.smarttoday.co.kr/ko-kr/articles/64704"
+  ]
+ },
+ "ngii/B0010000000RO6KVC": {
+  "finish": "panel",
+  "wall": "#d8d3c6",
+  "trim": "#b7b1a3",
+  "frame": "#8f969c",
+  "glass": "#6f8fb0",
+  "window": {
+   "kind": "grid",
+   "perFloor": 6
+  },
+  "confidence": "mid",
+  "from": [
+   "https://news.bizwatch.co.kr/article/real_estate/2023/06/19/0026",
+   "https://www.smarttoday.co.kr/ko-kr/articles/64704"
+  ]
+ },
+ "ngii/B0010000000RO6KWD": {
+  "finish": "panel",
+  "wall": "#d8d3c6",
+  "trim": "#b7b1a3",
+  "frame": "#8f969c",
+  "glass": "#6f8fb0",
+  "window": {
+   "kind": "grid",
+   "perFloor": 6
+  },
+  "confidence": "mid",
+  "from": [
+   "https://news.bizwatch.co.kr/article/real_estate/2023/06/19/0026",
+   "https://www.smarttoday.co.kr/ko-kr/articles/64704"
+  ]
+ },
+ "osm/way/1040459258": {
+  "finish": "panel",
+  "wall": "#4b4e53",
+  "trim": "#e4e7ea",
+  "frame": "#8a9199",
+  "glass": "#a9bccd",
+  "window": {
+   "kind": "tall",
+   "perFloor": 4
+  },
+  "confidence": "mid",
+  "from": [
+   "https://news.bizwatch.co.kr/article/real_estate/2019/07/19/0010"
+  ]
+ },
+ "osm/way/1040459261": {
+  "finish": "panel",
+  "wall": "#4b4e53",
+  "trim": "#e4e7ea",
+  "frame": "#8a9199",
+  "glass": "#a9bccd",
+  "window": {
+   "kind": "tall",
+   "perFloor": 4
+  },
+  "confidence": "mid",
+  "from": [
+   "https://news.bizwatch.co.kr/article/real_estate/2019/07/19/0010"
+  ]
+ },
+ "gis_buildings/11260000548810": {
+  "finish": "panel",
+  "wall": "#c3c9ce",
+  "trim": "#7a838a",
+  "frame": "#8c949a",
+  "glass": "#8ea2b4",
+  "window": {
+   "kind": "ribbon",
+   "perFloor": 4
+  },
+  "confidence": "high",
+  "from": [
+   "https://www.apartsearcher.ai/apartment/10894"
+  ]
+ },
+ "gis_buildings/11260000061200": {
+  "finish": "stone",
+  "wall": "#d8d0c0",
+  "trim": "#c8bfae",
+  "frame": "#3f5a50",
+  "glass": "#4f7a70",
+  "window": {
+   "kind": "punch",
+   "perFloor": 12
+  },
+  "floors": 6,
+  "base": {
+   "color": "#cfc6b4",
+   "kind": "stone"
+  },
+  "sign": {
+   "text": "중랑구청",
+   "color": "#2f8f6a",
+   "back": null
+  },
+  "confidence": "high",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:Jungnang-gu_office.JPG"
+  ]
+ },
+ "gis_buildings/11230000242900": {
+  "finish": "panel",
+  "wall": "#b9b6ae",
+  "trim": "#9a9a96",
+  "frame": "#5a5f60",
+  "glass": "#4f7a82",
+  "window": {
+   "kind": "ribbon",
+   "perFloor": 8
+  },
+  "floors": 3,
+  "base": {
+   "color": "#7f9a8e",
+   "kind": "glass"
+  },
+  "sign": {
+   "text": "삼육의료원 서울병원",
+   "color": "#e8e8e8",
+   "back": null
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:삼육의료원_서울병원.jpg"
+  ]
+ },
+ "gis_buildings/11230000140720": {
+  "finish": "stucco",
+  "wall": "#d9d6cc",
+  "trim": "#2f7fc8",
+  "frame": "#5a3a28",
+  "glass": "#5a6a60",
+  "window": {
+   "kind": "ribbon",
+   "perFloor": 6
+  },
+  "floors": 2,
+  "base": {
+   "color": "#c8c4b8",
+   "kind": "piloti"
+  },
+  "bands": [
+   {
+    "from": 0.5,
+    "to": 0.75,
+    "color": "#58a850"
+   },
+   {
+    "from": 0.75,
+    "to": 1,
+    "color": "#f0907a"
+   }
+  ],
+  "sign": {
+   "text": "외대앞역",
+   "color": "#444444",
+   "back": "#e6e0cc"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:Hankuk_Univ._of_Foreign_Studies_Stn.JPG"
+  ]
+ },
+ "gis_buildings/11260000325500": {
+  "finish": "panel",
+  "wall": "#e4e6e6",
+  "trim": "#b8bcbc",
+  "frame": "#7a8484",
+  "glass": "#6f9a98",
+  "window": {
+   "kind": "ribbon",
+   "perFloor": 4
+  },
+  "floors": 2,
+  "base": {
+   "color": "#9aa4a4",
+   "kind": "glass"
+  },
+  "sign": {
+   "text": "망우역",
+   "color": "#ffffff",
+   "back": "#2d7fc8"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:Mangu_Station_Out.jpg"
+  ]
+ },
+ "gis_buildings/11260000261490": {
+  "finish": "glass",
+  "wall": "#a8c8c0",
+  "trim": "#3f9a8a",
+  "frame": "#2d7a70",
+  "glass": "#7fb8b0",
+  "window": {
+   "kind": "curtain"
+  },
+  "floors": 1,
+  "base": {
+   "color": "#b8b4aa",
+   "kind": "stone"
+  },
+  "sign": {
+   "text": "사가정 7호선",
+   "color": "#ffffff",
+   "back": "#1a1a1a"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:Seoul-metro-722-Sagajeong-station-entrance-1-20181123-092938.jpg"
+  ]
+ },
+ "gis_buildings/11230000004690": {
+  "finish": "panel",
+  "wall": "#c8c8c0",
+  "trim": "#2f7fc8",
+  "frame": "#3a8a64",
+  "glass": "#7a8a88",
+  "window": {
+   "kind": "ribbon"
+  },
+  "floors": 1,
+  "base": {
+   "color": "#8a8a84",
+   "kind": "piloti"
+  },
+  "sign": {
+   "text": "신이문역",
+   "color": "#ffffff",
+   "back": "#2f4fb0"
+  },
+  "confidence": "mid",
+  "from": [
+   "https://commons.wikimedia.org/wiki/File:121_sinimun_02.jpg"
+  ]
+ }
+}
