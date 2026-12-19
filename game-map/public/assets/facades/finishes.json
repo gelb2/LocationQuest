@@ -1,0 +1,595 @@
+{
+ "v": 1,
+ "size": 512,
+ "repeatM": 4,
+ "finishes": [
+  {
+   "id": "stucco",
+   "layer": 0,
+   "mean": [
+    0.6015,
+    0.5814,
+    0.5425
+   ],
+   "color": {
+    "file": "finish-color-stucco.webp",
+    "bytes": 163248,
+    "sha256": "400a4c94f17615185565195f67826e2fcc247f201d63ff1ac4a0e68668b752de"
+   },
+   "data": {
+    "file": "finish-data-stucco.webp",
+    "bytes": 381052,
+    "sha256": "10141abc38317a0633ce4cb17af77f84e7912e093d8ac3d079cce1796df38d12"
+   },
+   "extra": {
+    "file": "finish-extra-stucco.webp",
+    "bytes": 138552,
+    "sha256": "acda8c2e4e56b91e965be56599abe1111b65d4609e7c209ff76014cfe5d40c0e"
+   }
+  },
+  {
+   "id": "brick",
+   "layer": 1,
+   "mean": [
+    0.3085,
+    0.109,
+    0.0732
+   ],
+   "color": {
+    "file": "finish-color-brick.webp",
+    "bytes": 222194,
+    "sha256": "d821afbeec825f6f613b17b7894d5dc376d8820d4d21625e3a72d142af6e0f4f"
+   },
+   "data": {
+    "file": "finish-data-brick.webp",
+    "bytes": 13354,
+    "sha256": "5d7c93dafbf2d76e7f4d5d2d706817938ba75b1dbf8a6999e36c98be05ea506d"
+   },
+   "extra": {
+    "file": "finish-extra-brick.webp",
+    "bytes": 1874,
+    "sha256": "81a5841400f8acbad5aed5bf565014f2dab9b34464bad051f03587f0d7993b80"
+   }
+  },
+  {
+   "id": "tile",
+   "layer": 2,
+   "mean": [
+    0.5563,
+    0.5208,
+    0.4608
+   ],
+   "color": {
+    "file": "finish-color-tile.webp",
+    "bytes": 71888,
+    "sha256": "8f24d27494ed5ffcb54ad84b94ed87ebbf6b15189933f9eccb93f8ab5beb7149"
+   },
+   "data": {
+    "file": "finish-data-tile.webp",
+    "bytes": 8050,
+    "sha256": "88be2ac8310a996cca1a3f695d42723ff6d75347cba3337e9d0305dee8bec44e"
+   },
+   "extra": {
+    "file": "finish-extra-tile.webp",
+    "bytes": 282,
+    "sha256": "8aef9f819e920d6343d11926afe9fc2bc4026ac522d280faa5824ae62dbd0449"
+   }
+  },
+  {
+   "id": "stone",
+   "layer": 3,
+   "mean": [
+    0.3333,
+    0.312,
+    0.2901
+   ],
+   "color": {
+    "file": "finish-color-stone.webp",
+    "bytes": 232374,
+    "sha256": "b903b02096108625144d099a1f2e4de7fd34acb25225ff7291a058755deddcfb"
+   },
+   "data": {
+    "file": "finish-data-stone.webp",
+    "bytes": 5164,
+    "sha256": "e09abb2de3a76aba35f79e7ed50b10238fd8fa14922d873b9bb0252d319e7c61"
+   },
+   "extra": {
+    "file": "finish-extra-stone.webp",
+    "bytes": 346,
+    "sha256": "78dfd180cbf7005e811648e30e5b5c99e0f7f8b1c76a5a096174642a5c843077"
+   }
+  },
+  {
+   "id": "panel",
+   "layer": 4,
+   "mean": [
+    0.3114,
+    0.3072,
+    0.3046
+   ],
+   "color": {
+    "file": "finish-color-panel.webp",
+    "bytes": 23428,
+    "sha256": "9a37fcbda319a0897aefe5fd3bc0ec7423d6675c1d6283219ebb4bff88cd38f6"
+   },
+   "data": {
+    "file": "finish-data-panel.webp",
+    "bytes": 9954,
+    "sha256": "456c3d9c8461bc808bd0895a545ef5cb348d6f07c1d60dae232f59d43cd45892"
+   },
+   "extra": {
+    "file": "finish-extra-panel.webp",
+    "bytes": 8884,
+    "sha256": "afd04793b8ad48c9c1c88bbf9b332b7228f980107b7e72130145d84290a31ca9"
+   }
+  },
+  {
+   "id": "glass",
+   "layer": 5,
+   "mean": [
+    0.0258,
+    0.054,
+    0.0755
+   ],
+   "color": {
+    "file": "finish-color-glass.webp",
+    "bytes": 18546,
+    "sha256": "abd997e662799513613341a31e7ba44fc5635957ed7799d8346ad565c0d68071"
+   },
+   "data": {
+    "file": "finish-data-glass.webp",
+    "bytes": 924,
+    "sha256": "25fb27ce8b8f3446a8248b11468ea7602df3a6f5090acd77fa59c5d7ad8517d1"
+   },
+   "extra": {
+    "file": "finish-extra-glass.webp",
+    "bytes": 172,
+    "sha256": "7e6c35e32cbf8f3fff5d08c1734011a193128308a9583cf80e05db11cbd1de8e"
+   }
+  },
+  {
+   "id": "tower",
+   "layer": 6,
+   "mean": [
+    0.5656,
+    0.5368,
+    0.4872
+   ],
+   "color": {
+    "file": "finish-color-tower.webp",
+    "bytes": 195158,
+    "sha256": "07441c7915c0abe0bfa074e2399212f4895757d02ff21bbdfb7d072c742cd66a"
+   },
+   "data": {
+    "file": "finish-data-tower.webp",
+    "bytes": 386836,
+    "sha256": "ff59f6a6c74ee5629d90e9047d75b2470e620ade7ccc3bcbea8b1399ceb54906"
+   },
+   "extra": {
+    "file": "finish-extra-tower.webp",
+    "bytes": 141388,
+    "sha256": "8f4c7a71f59ac93326783fc68fca5c55c9c9bdd0dc7bae94cc7242c8e9a98d94"
+   }
+  },
+  {
+   "id": "long-brick",
+   "layer": 7,
+   "mean": [
+    0.4003,
+    0.3766,
+    0.3062
+   ],
+   "color": {
+    "file": "finish-color-long-brick.webp",
+    "bytes": 210260,
+    "sha256": "ab149c7124537f6edd40bd9edc2948009263f7f4c76ce79faa3a441a8bfac400"
+   },
+   "data": {
+    "file": "finish-data-long-brick.webp",
+    "bytes": 2074,
+    "sha256": "23f73ae56f7a9cf0910b433b74d0afe045a3061653a5dcbfa38fd8962e4dc186"
+   },
+   "extra": {
+    "file": "finish-extra-long-brick.webp",
+    "bytes": 428,
+    "sha256": "cf1bd6c10b1835094d9c98d67d52ed7cb32d1c5b99240eebf374ebcd843367c1"
+   }
+  },
+  {
+   "id": "block",
+   "layer": 8,
+   "mean": [
+    0.3717,
+    0.3554,
+    0.3159
+   ],
+   "color": {
+    "file": "finish-color-block.webp",
+    "bytes": 225106,
+    "sha256": "0a523d513d131caafb503c33ed99eb2d453ddf2209345615ffb8eb8130d07f9d"
+   },
+   "data": {
+    "file": "finish-data-block.webp",
+    "bytes": 2772,
+    "sha256": "77e24096be9120effe09f7fc225f6549021ed420ec3048abe0ce67a4845d5096"
+   },
+   "extra": {
+    "file": "finish-extra-block.webp",
+    "bytes": 554,
+    "sha256": "13af714af1e0a05bc6843d7679f354c6f96168a13e81de7561601a6071478d38"
+   }
+  },
+  {
+   "id": "concrete",
+   "layer": 9,
+   "mean": [
+    0.2303,
+    0.2229,
+    0.2061
+   ],
+   "color": {
+    "file": "finish-color-concrete.webp",
+    "bytes": 42470,
+    "sha256": "ee695eca19087b6422212c40542a5ca01c1112e05b77c8922659dfd1926204be"
+   },
+   "data": {
+    "file": "finish-data-concrete.webp",
+    "bytes": 51234,
+    "sha256": "52d602e90e0a7900d616e313e41e41a0244dc31f4827b578fdb7fd37500d5c0d"
+   },
+   "extra": {
+    "file": "finish-extra-concrete.webp",
+    "bytes": 7982,
+    "sha256": "1edf78b128a21edc11a028df0de327cf2e8f0be21ee6eafb086a2b21bdb735ec"
+   }
+  },
+  {
+   "id": "stone-rough",
+   "layer": 10,
+   "mean": [
+    0.3341,
+    0.3126,
+    0.2909
+   ],
+   "color": {
+    "file": "finish-color-stone-rough.webp",
+    "bytes": 226116,
+    "sha256": "5fdbce0e4418e2a16393d17ab22dd8aa7e282bfbc1c9abbbdf956f6e1f7c2adb"
+   },
+   "data": {
+    "file": "finish-data-stone-rough.webp",
+    "bytes": 257648,
+    "sha256": "6bbbdc98efdab059ac8bff6b5af51b320f6f993dc6772777c6ab25cc5701b42f"
+   },
+   "extra": {
+    "file": "finish-extra-stone-rough.webp",
+    "bytes": 302,
+    "sha256": "36140bc3613040520f81380911871632d3988ed0e6584fd9017dd153ff3fc20c"
+   }
+  },
+  {
+   "id": "stone-large",
+   "layer": 11,
+   "mean": [
+    0.3293,
+    0.3082,
+    0.2869
+   ],
+   "color": {
+    "file": "finish-color-stone-large.webp",
+    "bytes": 216122,
+    "sha256": "e2cf92848d435e9f04165875330816e3160df9628a21a60020ff1d476f75da08"
+   },
+   "data": {
+    "file": "finish-data-stone-large.webp",
+    "bytes": 1454,
+    "sha256": "e4ab691ce975a66722c7ff1c9fe3db3404d12f8dee003180c7d5f649dd1fdd57"
+   },
+   "extra": {
+    "file": "finish-extra-stone-large.webp",
+    "bytes": 224,
+    "sha256": "df7fb244dc499125cb62d89c2388e5d9b64eb0d60700f713cc506933fb8e9a13"
+   }
+  },
+  {
+   "id": "metal-cassette",
+   "layer": 12,
+   "mean": [
+    0.2856,
+    0.2991,
+    0.3272
+   ],
+   "color": {
+    "file": "finish-color-metal-cassette.webp",
+    "bytes": 23866,
+    "sha256": "c4278cb391ec8becd11a458517d17f30ffeabcbb6450fa069ab62f1e08cb8dd7"
+   },
+   "data": {
+    "file": "finish-data-metal-cassette.webp",
+    "bytes": 12358,
+    "sha256": "0be8c1551cdae485824b0909eb9da497e849b28cc815b718f322741cfef313be"
+   },
+   "extra": {
+    "file": "finish-extra-metal-cassette.webp",
+    "bytes": 276,
+    "sha256": "dd5897e8bff05af7492b3d98ed614b1b6dcf731359c552c663c0d765203c5efd"
+   }
+  },
+  {
+   "id": "metal-rib",
+   "layer": 13,
+   "mean": [
+    0.3193,
+    0.3151,
+    0.3124
+   ],
+   "color": {
+    "file": "finish-color-metal-rib.webp",
+    "bytes": 23554,
+    "sha256": "d377b1435a219d3986299e022a98a104f863f370e75c8c9cdc5959388b5875e9"
+   },
+   "data": {
+    "file": "finish-data-metal-rib.webp",
+    "bytes": 9842,
+    "sha256": "67399f9b2a17de7c9443c0ce50ddd3348517b225c6c1fcbceb3cbeb41489f1f9"
+   },
+   "extra": {
+    "file": "finish-extra-metal-rib.webp",
+    "bytes": 8584,
+    "sha256": "ea048519753a5bdab0f72dc4d0776512cbaee4dc1870a24c4d54b295dd080758"
+   }
+  },
+  {
+   "id": "terracotta",
+   "layer": 14,
+   "mean": [
+    0.4117,
+    0.1245,
+    0.0625
+   ],
+   "color": {
+    "file": "finish-color-terracotta.webp",
+    "bytes": 20578,
+    "sha256": "79e59e37f0200d5082d1c856184539ac7dc9ce5446913a7082a61b707a9b837d"
+   },
+   "data": {
+    "file": "finish-data-terracotta.webp",
+    "bytes": 1430,
+    "sha256": "eaa338676111cfd2c7aea59859dfe3fd5fb1e7ea52f015c7ba9cdb451f5990c2"
+   },
+   "extra": {
+    "file": "finish-extra-terracotta.webp",
+    "bytes": 324,
+    "sha256": "9b5620aab6560e75db173d18c149acc58974095629edd8382ed087d3ce863064"
+   }
+  },
+  {
+   "id": "louver",
+   "layer": 15,
+   "mean": [
+    0.2795,
+    0.2924,
+    0.3056
+   ],
+   "color": {
+    "file": "finish-color-louver.webp",
+    "bytes": 36084,
+    "sha256": "b735bea90488eab383d7c87432eb7e5b2a97050b1fd3debbcb8a4d34ea6310ce"
+   },
+   "data": {
+    "file": "finish-data-louver.webp",
+    "bytes": 23682,
+    "sha256": "4f39da39200707767f2b841e44d799aa8e982cc4c8cc2d69fd0cc06e39adc720"
+   },
+   "extra": {
+    "file": "finish-extra-louver.webp",
+    "bytes": 412,
+    "sha256": "432b890bd457665d168e885540fae0f45ace3145d717e4e3dcc8affad155b1f2"
+   }
+  },
+  {
+   "id": "wood",
+   "layer": 16,
+   "mean": [
+    0.1816,
+    0.0813,
+    0.0331
+   ],
+   "color": {
+    "file": "finish-color-wood.webp",
+    "bytes": 136940,
+    "sha256": "835fc67e811eb7e4e180e78ac44d5676daef13ce81c0a26935bd556d94fea913"
+   },
+   "data": {
+    "file": "finish-data-wood.webp",
+    "bytes": 58052,
+    "sha256": "5588b9b18782a1bb1e2da2e640393d221e7349e3bb637a20f1791f4b29df69a1"
+   },
+   "extra": {
+    "file": "finish-extra-wood.webp",
+    "bytes": 164,
+    "sha256": "07092f8a79baa129209436def7b8e28fd97946312f7dbbfd76b2064b2cbbe5b6"
+   }
+  },
+  {
+   "id": "hanok",
+   "layer": 17,
+   "mean": [
+    0.5414,
+    0.4813,
+    0.3897
+   ],
+   "color": {
+    "file": "finish-color-hanok.webp",
+    "bytes": 160892,
+    "sha256": "b77192f997a0a6a1fc7d7177b0019b71f948725a9c722f3bf8f7395b3a7ef66e"
+   },
+   "data": {
+    "file": "finish-data-hanok.webp",
+    "bytes": 343294,
+    "sha256": "e61ecbab15ded2d79445315be3c3af3c5ecb04f8d1913af389b8cc85f197c78e"
+   },
+   "extra": {
+    "file": "finish-extra-hanok.webp",
+    "bytes": 122992,
+    "sha256": "54efe5a02f2b87243a460cde653da455bfd2d6a7f26e4a72abcf79785cadce20"
+   }
+  },
+  {
+   "id": "stucco-line",
+   "layer": 18,
+   "mean": [
+    0.5972,
+    0.5773,
+    0.5387
+   ],
+   "color": {
+    "file": "finish-color-stucco-line.webp",
+    "bytes": 166784,
+    "sha256": "d3d90fa5508e5efef4d2abd9ede58a6b098074ed7375dac8eeb6725dc33189d6"
+   },
+   "data": {
+    "file": "finish-data-stucco-line.webp",
+    "bytes": 386836,
+    "sha256": "ff59f6a6c74ee5629d90e9047d75b2470e620ade7ccc3bcbea8b1399ceb54906"
+   },
+   "extra": {
+    "file": "finish-extra-stucco-line.webp",
+    "bytes": 141388,
+    "sha256": "8f4c7a71f59ac93326783fc68fca5c55c9c9bdd0dc7bae94cc7242c8e9a98d94"
+   }
+  },
+  {
+   "id": "mosaic",
+   "layer": 19,
+   "mean": [
+    0.4596,
+    0.4389,
+    0.3936
+   ],
+   "color": {
+    "file": "finish-color-mosaic.webp",
+    "bytes": 126362,
+    "sha256": "485322b032a2877bd9c5a690b6a369e9a751c48b4559e1328dc435d699bb616c"
+   },
+   "data": {
+    "file": "finish-data-mosaic.webp",
+    "bytes": 70276,
+    "sha256": "e91a0faf03c8def20d68cdd89a7ec283df43c109387970f1459e741cc168beb7"
+   },
+   "extra": {
+    "file": "finish-extra-mosaic.webp",
+    "bytes": 3866,
+    "sha256": "762aa65e4249ceedfc97d8c1599d09984a4ed86589c09645bfe03cc8fd5a8a41"
+   }
+  },
+  {
+   "id": "glass-block",
+   "layer": 20,
+   "mean": [
+    0.2716,
+    0.3325,
+    0.314
+   ],
+   "color": {
+    "file": "finish-color-glass-block.webp",
+    "bytes": 141872,
+    "sha256": "5e1e254d9220b98c6d51141e2fe37b251f9cfb6590e43a51bc5d1a4d2897ed1c"
+   },
+   "data": {
+    "file": "finish-data-glass-block.webp",
+    "bytes": 8068,
+    "sha256": "bcc071eeedacea792be6b20c3320f9adcf7efb55a1ae2e0e78dd99757198846c"
+   },
+   "extra": {
+    "file": "finish-extra-glass-block.webp",
+    "bytes": 968,
+    "sha256": "76cdd7dfbcf1aab2616c34f16f930ce40ba90484e2b435eadfb91b7b46a15bfa"
+   }
+  },
+  {
+   "id": "roof-tile",
+   "layer": 21,
+   "mean": [
+    0.1341,
+    0.1342,
+    0.134
+   ],
+   "color": {
+    "file": "finish-color-roof-tile.webp",
+    "bytes": 10632,
+    "sha256": "5e348454aebda7e1da6e9b3e3fe6f080e342f67857a5adbcf6cc6704523bccf1"
+   },
+   "data": {
+    "file": "finish-data-roof-tile.webp",
+    "bytes": 20402,
+    "sha256": "ec098f3124cc7223b01d1a873494f085499a6e4752473ccc098f11fba1f3d7dd"
+   },
+   "extra": {
+    "file": "finish-extra-roof-tile.webp",
+    "bytes": 376,
+    "sha256": "4629b90bb80d6802a9d7473f173c00669bad585adad748d676fadca2e74a3885"
+   }
+  },
+  {
+   "id": "slate",
+   "layer": 22,
+   "mean": [
+    0.0735,
+    0.0786,
+    0.0839
+   ],
+   "color": {
+    "file": "finish-color-slate.webp",
+    "bytes": 10236,
+    "sha256": "5cd8ba5aee71de4d56d91601f04effd0c44927632ce21f0e082d56322c59a180"
+   },
+   "data": {
+    "file": "finish-data-slate.webp",
+    "bytes": 10072,
+    "sha256": "93e4862d3a72804edcbd1dd9d05b2221283809a5d089f3cab57fff0482749752"
+   },
+   "extra": {
+    "file": "finish-extra-slate.webp",
+    "bytes": 474,
+    "sha256": "cabbb9343a93cc9e2299df8e3104a2916c19dc8f24dbca60d6b71e1543f4b885"
+   }
+  },
+  {
+   "id": "metal-roof",
+   "layer": 23,
+   "mean": [
+    0.132,
+    0.1508,
+    0.1712
+   ],
+   "color": {
+    "file": "finish-color-metal-roof.webp",
+    "bytes": 18970,
+    "sha256": "b377f7af186e21a552d664adbd2af7dfc9d09b9847a33a82d6a98e1dd058d968"
+   },
+   "data": {
+    "file": "finish-data-metal-roof.webp",
+    "bytes": 7690,
+    "sha256": "3c16e34adbcdf920072ee2b72d1048b7e5c89488091c69b62745d1b139ec4045"
+   },
+   "extra": {
+    "file": "finish-extra-metal-roof.webp",
+    "bytes": 220,
+    "sha256": "1aa9ae0528e1652fc031b489ff6427181f0ae97131be93e892bc14bbe8747c43"
+   }
+  }
+ ],
+ "grime": {
+  "rgb": {
+   "file": "finish-grime.webp",
+   "bytes": 339724,
+   "sha256": "0e15aa2967ae5fa0a5fef9af9b1976142e7956691f977c811d7d80b8ebc64c6d"
+  },
+  "a": {
+   "file": "finish-grime-a.webp",
+   "bytes": 28550,
+   "sha256": "8370601a63e9a52974a3a08e21183e554414ff2fafafc4838d4ac2dfe1859598"
+  }
+ }
+}
