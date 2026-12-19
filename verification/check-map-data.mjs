@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const featureTypes = {
-  surface: { water: ['osm', 'streams'], green: ['osm'], riverZone: ['river_zone'] },
+  surface: { water: ['osm', 'streams'], green: ['osm', 'street_objects'], riverZone: ['river_zone'] },
   mobility: { roads: ['osm', 'road_edges'], bikePaths: ['bike_paths'], bridges: ['bridges', 'osm'] },
   structures: { buildings: ['osm', 'gis_buildings'] },
   vegetation: { trees: ['street_trees'] },

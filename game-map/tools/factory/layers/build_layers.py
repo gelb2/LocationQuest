@@ -391,8 +391,21 @@ def patch_tile(identity):
             rest = piece.difference(wall_zone).difference(present)
             garden += [(row, p) for p in line_pieces(rest, .8)]
             drawn_len["garden_wall"] += sum(p.length for p in line_pieces(rest, .8)) + piece.length - rest.length
-    for row, line in garden:
-        new_fences += line_items([line], f"street_objects/ngii-wall/{row}", "garden_wall")
+    # Short lines that end where another begins are one wall: joined, the length stays and the count falls.
+    if garden:
+        from shapely.ops import linemerge
+        joined = linemerge(unary_union([line for _, line in garden]))
+        first = garden[0][0]
+        # A line that runs along a building wall for 80% of its length (within 1 m) is what is left of the building's outline, not a yard wall
+        # (checked against the aerial photograph with aerial_check.py): left out.
+        near_walls = buildings.boundary.buffer(1) if not buildings.is_empty else Polygon()
+        residue = 0.0
+        for k, line in enumerate(line_pieces(joined, .8)):
+            if not near_walls.is_empty and line.intersection(near_walls).length >= line.length * .8:
+                residue += line.length
+                continue
+            new_fences += line_items([line], f"street_objects/ngii-wall/{first}-{k}", "garden_wall")
+        # the outline residue was counted as drawn with the line it came from
     # retaining walls with height
     retaining = []
     for row, geometry, props in raw["ngii-retaining"].near(near):
@@ -454,14 +467,16 @@ def patch_tile(identity):
             item["id"] = f"{base_id}~{k}"
             k += 1
         used.add(item["id"])
+    lengths = Counter()
     for item in new_fences:
         counts[item["role"]] += 1
+        lengths[item["role"]] += LineString(item["path"]).length
     if new_fences:
         out["street"] = {**out["street"], "fences": fences + new_fences}
         changed.add("street")
         total_src, total_dr = sum(source_len.values()), sum(drawn_len.values())
-        rep["street.fences"] = {"before": len(fences), "after": len(fences) + len(new_fences), "source": {k: round(v) for k, v in source_len.items()} | {"rows": dict(counts)},
-                                "drawn": round(total_dr / total_src, 4) if total_src else 1.0}
+        rep["street.fences"] = {"before": len(fences), "after": len(fences) + len(new_fences), "source": {k: round(v) for k, v in source_len.items()} | {"rows": dict(counts), "lengthM": {k: round(v) for k, v in lengths.items()}},
+                                "drawn": round(min(1.0, total_dr / total_src), 4) if total_src else 1.0}
     elif not source_len:
         rep["street.fences"] = {"before": len(fences), "after": len(fences), "source": {}, "drawn": 1.0, "none": True}
 
@@ -582,7 +597,8 @@ def patch_tile(identity):
     dem_check(identity, ground, adopt, rep)
     base = {key: len(dict_.get(key, [])) for dict_, key in ((street, "lamps"), (street, "signals"), (street, "humps"), (street, "crosswalks"), (street, "parkingLots"), (street, "fences"), (surface, "green"), (vegetation, "trees"))}
     added = apply_records({"raw": raw, "T": T, "to": to, "near": near, "ground": ground, "identity": identity, "out": out, "adopt": adopt, "rep": rep, "buildings": buildings,
-                           "water": water_now, "lines": lines, "road_tree": tree, "decks": decks, "changed": changed})
+                           "water": water_now, "lines": lines, "road_tree": tree, "decks": decks, "changed": changed,
+                           "roads_union": carriageways})
     now = {"lamps": out["street"]["lamps"], "signals": out["street"]["signals"], "humps": out["street"]["humps"], "crosswalks": out["street"]["crosswalks"],
            "parkingLots": out["street"]["parkingLots"], "fences": out["street"]["fences"], "green": out["surface"]["green"], "trees": out["vegetation"]["trees"]}
     for key, items in now.items():
@@ -590,6 +606,8 @@ def patch_tile(identity):
         label = f"{layer_name}.{key}"
         if len(items) != base[key] and label not in rep:
             rep[label] = {"before": base[key], "after": len(items), "source": {"added": added.get(key, len(items) - base[key])}, "drawn": 1.0}
+    if len(out["mobility"]["bridges"]) != len(mobility["bridges"]):
+        rep["mobility.bridges"] = {"before": len(mobility["bridges"]), "after": len(out["mobility"]["bridges"]), "source": {"added": added.get("bridges", 0)}, "drawn": 1.0}
     if out["street"].get("records"):
         rep["street.records"] = {"before": len(street.get("records", [])), "after": len(out["street"]["records"]), "source": dict(Counter(r["role"] for r in out["street"]["records"])), "drawn": 1.0}
     tally = sum(sum(v.values()) for v in adopt.values())

@@ -277,6 +277,7 @@ def apply_records(c):
             else:
                 take(src, "unmatched")
     # ---- bridges, footbridges: present when a deck is there, else stored
+    bridges = list(mobility["bridges"])
     decks = [Polygon(b["ring"], b.get("holes", [])).buffer(0) for b in mobility["bridges"]]
     deck_tree = STRtree(decks) if decks else None
     foot = [LineString(f["path"]) for f in street.get("footbridges", []) if len(f["path"]) > 1]
@@ -294,6 +295,28 @@ def apply_records(c):
                 take(src, "present")
                 if cls == "bridge_area" and props.get("NAME"):
                     take(src, "name")
+                continue
+            if cls == "bridge_area" and g.geom_type in ("Polygon", "MultiPolygon"):
+                # A bridge of the continuous map the tile has no deck for: its level is read from the ground at both ends of the deck, as the
+                # deck of a mapped bridge is, and it is kept only where it crosses water or a street.
+                big = box(-1e4, -1e4, 1e4, 1e4)
+                for polygon, row in ring_of(g, big, tolerance=.1, minimum=20):
+                    if not T.contains(polygon.representative_point()):
+                        continue
+                    shape = rectangle(polygon)
+                    ux, uz = shape["axis"]
+                    half = shape["lengthM"] / 2 + 6
+                    ends = [ground(shape["center"][0] + ux * half * s, shape["center"][1] + uz * half * s) for s in (-1, 1)]
+                    over_water = bool(not c["water"].is_empty and polygon.intersection(c["water"]).area > 1)
+                    over_road = bool(not c["roads_union"].is_empty and polygon.intersection(c["roads_union"]).area > 4)
+                    if not (over_water or over_road):
+                        store(records, cls, ident, g, props, T, take, added, tile)
+                        break
+                    bridges.append({"id": f"bridges/ngii-{ident}", "source": "bridges", "name": props.get("NAME") or None, "role": "official_deck_outline",
+                                    "widthM": round(shape["widthM"], 1), "lengthM": round(shape["lengthM"], 1), **row, "deckY": round(max(2.4, sum(ends) / 2 + .3), 2),
+                                    "deckQuality": "display_estimate", "crossesWater": over_water, "crossesStreet": over_road, "lanes": []})
+                    take(src, "bridge")
+                    added["bridges"] += 1
                 continue
             store(records, cls, ident, g, props, T, take, added, tile)
     # ---- walk links and crosswalk points: present when a path or a crosswalk is there
@@ -409,6 +432,9 @@ def apply_records(c):
             if g.is_empty:
                 continue
             store(records, cls, ident, g, props, T, take, added, tile)
+    if len(bridges) != len(mobility["bridges"]):
+        mobility["bridges"] = bridges
+        c["changed"].add("mobility")
     street["lamps"], street["signals"] = lamps, signals
     street["humps"], street["crosswalks"], street["parkingLots"], street["fences"] = humps, crosswalks, lots, fences
     if records != street.get("records", []):
