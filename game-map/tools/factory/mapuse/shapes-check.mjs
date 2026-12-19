@@ -18,6 +18,9 @@ for (const id of Object.keys(index.tiles)) {
   markRidges(data);
   const pilotis = pilotisItems(data.structures.buildings).filter(item => item.pilotis).length;
   try { tileShapes(data, new Set()); console.log(id, '건물', data.structures.buildings.length, '설정 건', applied, '필로티', pilotis, '벽 만들기 통과'); }
-  catch (error) { bad++; console.log(id, '오류', error.stack.split('\n').slice(0, 4).join(' | ')); }
+  catch (error) {
+    // 어느 건물인지 하나씩 만들어 찾는다.
+    for (const item of data.structures.buildings) { try { tileShapes({ ...data, structures: { ...data.structures, buildings: [item] } }, new Set()); } catch (each) { console.log('  건물', item.sourceId, 'roof', item.roof, 'floors', item.floors, 'h', item.heightM, 'ring', JSON.stringify(item.ring).slice(0, 300), each.message); } }
+    bad++; console.log(id, '오류', error.stack.split('\n').slice(0, 4).join(' | ')); }
 }
 process.exitCode = bad ? 1 : 0;

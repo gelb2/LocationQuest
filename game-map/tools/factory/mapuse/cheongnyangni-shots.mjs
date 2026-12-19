@@ -81,22 +81,22 @@ async function open(light, first) {
 }
 
 /** 카메라가 선 자리: 눈높이는 발밑 땅에서 재고, 지붕 밑이 아니며 대상까지 열려 있어야 한다. 방위를 10°씩 돌리고 거리를 바꿔 찾는다. */
-async function place(page, at, [, , , bearing, away, eye, aim, clear = 10]) {
-  const target = [at[0], at[1] + aim, at[2]];
+async function place(page, at, shot, wallClear = 2.5) {
+  const [, , , bearing, away, eye, aim, clear = 10] = shot, target = [at[0], at[1] + aim, at[2]];
   for (const turn of [0, 10, -10, 20, -20, 30, -30, 45, -45, 60, -60, 90, -90, 135, -135, 180]) for (const scale of [1, .8, 1.25, .65, 1.5]) {
     const b = rad(bearing + turn), x = at[0] + Math.sin(b) * away * scale, z = at[2] - Math.cos(b) * away * scale;
-    const spot = await page.evaluate(([x, z, eye, target, clear]) => {
+    const spot = await page.evaluate(([x, z, eye, target, clear, wallClear]) => {
       const y = window.__ground(x, z) + eye, from = [x, y, z];
       const over = window.__blocked([x, y + 80, z], from);
       if (over && over.away < 79.5) return null;
       // 눈높이에서 서는 자리는 사방 2.5m 안에 벽이 없는 길 한가운데여야 한다.
       if (eye < 5) for (let k = 0; k < 8; k++) {
-        const to = [x + Math.sin(k * Math.PI / 4) * 2.5, y, z - Math.cos(k * Math.PI / 4) * 2.5], wall = window.__blocked(from, to);
-        if (wall && wall.away < 2.5) return null;
+        const to = [x + Math.sin(k * Math.PI / 4) * wallClear, y, z - Math.cos(k * Math.PI / 4) * wallClear], wall = window.__blocked(from, to);
+        if (wall && wall.away < wallClear) return null;
       }
       const hit = window.__blocked(from, target);
       return hit && hit.away < hit.of - clear ? null : from;
-    }, [x, z, eye, target, clear]);
+    }, [x, z, eye, target, clear, wallClear]);
     if (spot) return { eye: spot, target, moved: turn !== 0 || scale !== 1, turn, scale };
   }
   return null;
@@ -133,7 +133,8 @@ try {
       const at = await page.evaluate(([lat, lon]) => window.__point(lat, lon), [shot[1], shot[2]]);
       await page.evaluate(([state]) => { window.__fov(null); window.__restore(state); }, [{ close: true, target: at, offset: [0, 60, 60], zoom: 1 }]);
       await page.waitForTimeout(1800); await settle(page);
-      const found = await place(page, at, shot);
+      let found = null;
+      for (const wallClear of [2.5, 1.5, .8]) { found = await place(page, at, shot, wallClear); if (found) break; }
       if (!found) { failures.push(`${shot[0]} ${name} 가려서 설 자리 없음`); report.shots.push({ shot: shot[0], light, placed: false }); continue; }
       const offset = found.eye.map((value, axis) => value - found.target[axis]);
       await page.evaluate(([state]) => { window.__fov(null); window.__post(true); window.__restore(state); }, [{ close: true, target: found.target, offset, zoom: 1 }]);
@@ -150,12 +151,18 @@ try {
           let count = 0;
           window.__scene.traverseVisible(object => {
             if (!object.isMesh || !['facade', 'roof', 'tile'].includes(object.userData.part) || !object.geometry.boundingBox) return;
-            const b = object.geometry.boundingBox, p = object.parent?.position ?? { x: 0, z: 0 }, cx = (b.min.x + b.max.x) / 2 + p.x, cz = (b.min.z + b.max.z) / 2 + p.z;
+            const b = object.geometry.boundingBox, v = object.position.clone().set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
+            object.updateWorldMatrix(true, false); object.localToWorld(v);
+            const cx = v.x, cz = v.z;
             if (Math.hypot(cx - target[0], cz - target[2]) < reach + Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2) count++;
           });
           return count;
         }, [found.target, near]);
         if (!walls) await page.waitForTimeout(1000);
+      }
+      if (!walls) {
+        const census = await page.evaluate(() => { const by = {}; window.__scene.traverse(o => { if (o.isMesh) { const k = (o.userData.part ?? '-') + '|' + (o.name || '-').slice(0, 24); by[k] = (by[k] ?? 0) + 1; } }); return Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 14); });
+        failures.push(`${shot[0]} ${name} 메쉬 현황 ${JSON.stringify(census)}`);
       }
       if (!walls) { failures.push(`${shot[0]} ${name} 카메라 둘레에 건물 벽 메쉬가 없다`); report.shots.push({ shot: shot[0], light, placed: false, walls: 0 }); continue; }
       await page.waitForTimeout(1500);

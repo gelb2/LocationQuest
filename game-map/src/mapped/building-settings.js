@@ -92,6 +92,13 @@ export function dedupeRing(ring) {
   return out.length >= 3 ? [...out, out[0]] : ring;
 }
 
+/** 점 셋 아래이거나 두 방향 모두 50cm가 안 되는 윤곽: 도형이 아니라 점이다(자료의 12cm짜리 5층 건물 등). */
+export function pointLike(ring) {
+  if (!ring || ring.length < 4) return true;
+  const xs = ring.map(point => point[0]), zs = ring.map(point => point[1]);
+  return Math.max(...xs) - Math.min(...xs) < .5 && Math.max(...zs) - Math.min(...zs) < .5;
+}
+
 /**
  * 조각의 설정을 건물 값에 건다. 높이, 층수, 윤곽, 지붕을 건물 값에 쓰고 나머지는 `item.settings`에 둔다.
  * `entries`는 `{건물키: 설정}`이고 설정에 `o: 1`이 있으면 덮어쓰기다. 건 건물 수를 돌려준다.
@@ -102,7 +109,8 @@ export function applyBuildingSettings(data, entries) {
   for (const list of [data.structures.buildings, data.edge?.buildings ?? []]) {
     for (const item of list) {
       const entry = entries[item.sourceId];
-      if (!entry) continue;
+      // 설정이 있는 조각에서는 설정이 없는 건물도 짧은 변을 정리한다: 새 마감의 부품이 변마다 짝을 맞춘다.
+      if (!entry) { if (item.ring && Object.keys(entries).length) item.ring = dedupeRing(item.ring); continue; }
       count++;
       const { o, ...settings } = entry, { facts, roof } = settings;
       if (facts) {
@@ -116,6 +124,10 @@ export function applyBuildingSettings(data, entries) {
       item.settings = settings;
       item.overridden = o === 1;
     }
+  }
+  // 점만 남은 건물은 그리지 않는다: 새 마감의 부품이 변을 찾지 못해 조각 전체의 벽 만들기를 멈춘다.
+  if (Object.keys(entries).length) for (const list of [data.structures.buildings, data.edge?.buildings ?? []]) {
+    for (let i = list.length - 1; i >= 0; i--) if (pointLike(list[i].ring)) list.splice(i, 1);
   }
   return count;
 }
