@@ -19,6 +19,7 @@ import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
+import { shellGeometry } from './shell-geometry.js';
 import { pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges } from '../mapped/building-settings.js';
 import { makeBuildingUse } from './building-use.js';
@@ -261,12 +262,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** A building mesh from the worker's arrays, with the material its key names. */
   function shellMesh({ key, name, cast, receive, arrays, box }) {
     const [kind, number] = key.split(' '), material = kind === 'facade' ? mats.facades[number] : { roof: mats.roof, tile: mats.roofTile, foundation: mats.bridge }[kind] ?? mats[kind];
-    const geometry = new THREE.BufferGeometry();
-    for (const [attribute, size] of [['position', 3], ['uv', 2], ['rim', 3], ['color', 3]]) if (arrays[attribute]) geometry.setAttribute(attribute, new THREE.BufferAttribute(arrays[attribute], size));
-    // Directions come as four signed bytes a corner (geometry.js).
-    geometry.setAttribute('normal', new THREE.BufferAttribute(arrays.normal, 4, true));
-    geometry.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));
-    geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const geometry = shellGeometry(arrays, box);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = name;
     mesh.userData.part = kind;

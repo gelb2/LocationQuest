@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { applyBuildingSettings, emptySettings, entranceIndex, hasCanopy, nameSigns, loadBuildingSettings, outlineRing, roofKind } from './mapped/building-settings.js';
+import { applyBuildingSettings, dedupeRing, emptySettings, entranceIndex, hasCanopy, nameSigns, loadBuildingSettings, outlineRing, roofKind } from './mapped/building-settings.js';
 import { makeBuildingUse } from './world-real/building-use.js';
 import { storeys } from './mapped/facade-grid.js';
 
@@ -106,4 +106,32 @@ test('입구 벽 번호 k는 지도의 k+1이고 차양은 entrance.canopy가 �
   assert.equal(hasCanopy({ entrance: { type: 'glass' } }), false);
   assert.deepEqual(nameSigns(settings).map(sign => sign.text), ['종로타워']);
   assert.deepEqual(nameSigns({}), []);
+});
+
+test('10cm 안의 이웃한 점은 하나로 하고 닫힌 윤곽을 유지한다', () => {
+  assert.deepEqual(dedupeRing([[0, 0], [10, 0], [10.05, 0.02], [10, 10], [0, 10], [0.03, 0.01], [0, 0]]), [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]);
+  const same = [[0, 0], [5, 0], [5, 5], [0, 0]];
+  assert.deepEqual(dedupeRing(same), same);
+  assert.deepEqual(dedupeRing([[0, 0], [0.01, 0], [0, 0]]), [[0, 0], [0.01, 0], [0, 0]]);
+});
+
+test('작업자가 낸 벽의 배열은 되살린 geometry의 속성과 하나도 빠짐없이 같다', async () => {
+  const { tileShapes } = await import('./world-real/tile-shapes.js');
+  const { shellGeometry } = await import('./world-real/shell-geometry.js');
+  const { tileLayers, tileScene } = await import('./mapped/load-tiles.js');
+  const base = new URL('../public/cities/seoul/tiles/', import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', base)));
+  const id = '-13_0', layers = Object.fromEntries(tileLayers.map(name => [name, JSON.parse(gunzipSync(readFileSync(new URL(`${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json.gz`, base))))]));
+  const data = tileScene(index, id, layers);
+  // 설정이 걸린 건물 몇 채에 마감 배열이 생기도록 같은 설정 파일을 건다.
+  const current = JSON.parse(readFileSync(new URL('buildings/current.json', new URL('../public/cities/seoul/', import.meta.url))));
+  const file = JSON.parse(gunzipSync(readFileSync(new URL(`buildings/tiles/${id}-${current.tiles[id]}.json.gz`, new URL('../public/cities/seoul/', import.meta.url)))));
+  applyBuildingSettings(data, file.buildings);
+  const { shells } = tileShapes(data, new Set());
+  assert.ok(shells.length > 0);
+  assert.ok(shells.some(shell => shell.arrays.skin && shell.arrays.tint && shell.arrays.trim), '마감 배열이 있는 벽이 하나도 없다');
+  for (const shell of shells) {
+    const sent = Object.entries(shell.arrays).filter(([, array]) => array).map(([name]) => name).sort();
+    const restored = Object.keys(shellGeometry(shell.arrays, shell.box).attributes).sort();
+    assert.deepEqual(restored, sent, shell.key);
+  }
 });

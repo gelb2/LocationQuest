@@ -85,6 +85,11 @@ async function place(page, at, [, , , bearing, away, eye, aim]) {
       const y = window.__ground(x, z) + eye, from = [x, y, z];
       const over = window.__blocked([x, y + 80, z], from);
       if (over && over.away < 79.5) return null;
+      // 눈높이에서 서는 자리는 사방 2.5m 안에 벽이 없는 길 한가운데여야 한다.
+      if (eye < 5) for (let k = 0; k < 8; k++) {
+        const to = [x + Math.sin(k * Math.PI / 4) * 2.5, y, z - Math.cos(k * Math.PI / 4) * 2.5], wall = window.__blocked(from, to);
+        if (wall && wall.away < 2.5) return null;
+      }
       const hit = window.__blocked(from, target);
       return hit && hit.away < hit.of - 10 ? null : from;
     }, [x, z, eye, target]);

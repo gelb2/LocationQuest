@@ -84,6 +84,14 @@ export function outlineRing(item, outline) {
   return outline.map(([east, south]) => [+(x + east / 100).toFixed(2), +(z + south / 100).toFixed(2)]);
 }
 
+/** 이웃한 점이 10cm 안이면 하나로 한 닫힌 윤곽. 짧은 변이 있으면 jongno/facade-kit.js의 faces가 그 변을 버려 창·지붕 부품이 변마다 짝을 맞추지 못하고, 건물 하나가 조각 전체의 벽 만들기를 멈춘다. */
+export function dedupeRing(ring) {
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= .1, out = [];
+  for (const point of ring.slice(0, -1)) if (!out.length || !near(point, out.at(-1))) out.push(point);
+  while (out.length > 1 && near(out[0], out.at(-1))) out.pop();
+  return out.length >= 3 ? [...out, out[0]] : ring;
+}
+
 /**
  * 조각의 설정을 건물 값에 건다. 높이, 층수, 윤곽, 지붕을 건물 값에 쓰고 나머지는 `item.settings`에 둔다.
  * `entries`는 `{건물키: 설정}`이고 설정에 `o: 1`이 있으면 덮어쓰기다. 건 건물 수를 돌려준다.
@@ -104,6 +112,7 @@ export function applyBuildingSettings(data, entries) {
         if (Array.isArray(facts.outline) && item.point) { item.ring = outlineRing(item, facts.outline); item.vworldOutline = true; }
       }
       if (roof?.shape) item.roof = roofKind(roof.shape, item.roof);
+      if (item.ring) item.ring = dedupeRing(item.ring);
       item.settings = settings;
       item.overridden = o === 1;
     }
