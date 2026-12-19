@@ -1,0 +1,90 @@
+# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+"""roster.json(등급 1·2)을 설계 1.5의 list.json으로 내보낸다.
+
+한 건: id, name, names{en, old[]}, kind(building gate bridge park site statue), zone, lat, lon, keys(건물키), class(명소|주요),
+listedFrom, today{by, model}, needs(front left right rear roof entrance feature).
+건물키는 `gis_buildings/<시군구 5자리 + A0 9자리>`와 `osm/way|relation|node/<번호>`다.
+class: 등급 1(정본·근거표·지도 모형·근접 목록·등록 장소·국가 지정 유산) = 명소, 나머지 = 주요.
+id: `<구역>-<영어 이름 붙임표>`(영어 이름이 있고 겹치지 않을 때), 아니면 roster의 key. 소문자·숫자·붙임표 3~80자.
+사용: export_list.py   → seoul/factory/landmarks/list.json"""
+import json
+import re
+from collections import Counter
+import sys
+import unicodedata
+
+from common import HUB, OUT, SEOUL, input_hashes, write_bundle
+
+KIND = {"건물": "building", "탑": "building", "문": "gate", "교량": "bridge", "공원": "park", "유적": "site", "조형물": "statue"}
+NEEDS = ["front", "left", "right", "rear", "roof", "entrance", "feature"]
+
+
+def gis_key(gid):
+    sig, a0 = gid.split("-")
+    return f"gis_buildings/{sig}{int(a0):09d}"
+
+
+def slug(text):
+    s = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", s)).strip("-")
+
+
+NAV = re.compile(r"(역|학교|대학교|대학|고등학교|중학교|초등학교|병원|의료원|구청|시청|도청|청사|우체국|경찰서|소방서|파출소|세무서|법원|검찰청|시장|교회|성당|사찰|절|박물관|미술관|도서관|극장|백화점|호텔|터미널|공항|경기장|체육관|센터)$")
+
+
+def rank_of(e, it):
+    """길 찾기에 쓰이는 정도로 매긴 순위. 1 = 명소·100m 이상·위키데이터·국가유산, 2 = 이름 있는 역·학교·병원·관공서·시장·큰 교회 같은 길 찾기 건물, 3 = 나머지."""
+    tags = e.get("osmTags") or {}
+    try:
+        h = float(str(e["facts"].get("heightM") or 0))
+    except ValueError:
+        h = 0
+    why = []
+    if it["class"] == "명소":
+        why.append("명소(근거표·정본·지도 모형·등록 장소)")
+    if h >= 100:
+        why.append(f"높이 {h:g}m")
+    if tags.get("wikidata") or e["ids"].get("wikidata"):
+        why.append("위키데이터 " + str(tags.get("wikidata") or e["ids"].get("wikidata")))
+    if e["ids"].get("heritage"):
+        why.append("국가유산")
+    if why:
+        return 1, why
+    b = tags.get("building", "")
+    big_church = b in ("church", "cathedral", "temple") and (e.get("areaM2") or 0) >= 1500
+    if it["kind"] in ("building", "site") and not re.search(r"^[\dA-Za-z]+동|^[A-Za-z]동", e["name"]) and (NAV.search(e["name"]) or b in ("train_station", "hospital") or (b in ("university", "civic", "government") and (e.get("areaM2") or 0) >= 3000) or big_church
+                                                                                                          or tags.get("railway") == "station" or tags.get("amenity") in ("townhall", "police", "fire_station", "post_office", "marketplace", "hospital", "university")):
+        return 2, ["길 찾기에 쓰이는 이름 있는 건물(" + (e["name"][-3:] if NAV.search(e["name"]) else (b or tags.get("amenity") or "역")) + ")"]
+    return 3, ["이름 있는 그 밖의 건물·시설"]
+
+
+def main():
+    d = json.loads((OUT / "roster.json").read_text())
+    items, used = [], set()
+    for e in d["entries"]:
+        tags = e.get("osmTags") or {}
+        en = tags.get("name:en") or next((a for a in e["aliases"] if re.fullmatch(r"[A-Za-z0-9 .&'()\-]+", a)), None)
+        old = [tags[k] for k in ("old_name", "alt_name") if tags.get(k)]
+        base = f"{e['zone']}-{slug(en)}" if en and slug(en) else e["key"]
+        id_ = base[:80].rstrip("-")
+        if id_ in used or len(id_) < 3:
+            id_ = e["key"][:80]
+        used.add(id_)
+        sources = sorted({r["source"] for r in e["reasons"]})
+        listed = sorted({r.get("ref") for r in e["reasons"] if r.get("ref")})
+        by_code = any(s in sources for s in ("canon", "legacy", "closeups"))
+        keys = [gis_key(g) for g in e["ids"]["gis"][:6]] + e["ids"]["osm"][:6]
+        items.append({"id": id_, "name": e["name"], "names": {"en": en, "old": old}, "kind": KIND.get(e["kind"], "building"), "zone": e["zone"],
+                      "lat": e["lonlat"][1] if e["lonlat"] else None, "lon": e["lonlat"][0] if e["lonlat"] else None, "keys": keys,
+                      "class": "명소" if e["tier"] == 1 else "주요", "listedFrom": listed or sources,
+                      "today": {"by": "code" if by_code else "none", "model": None}, "needs": list(NEEDS), "rosterKey": e["key"]})
+        items[-1]["rank"], items[-1]["rankWhy"] = rank_of(e, items[-1])
+    ins = input_hashes([OUT / "roster.json", OUT / "canon.json", OUT / "khs-seoul-list.json", OUT / "osm-named.jsonl", OUT / "gis-candidates.jsonl"])
+    write_bundle(OUT / "list.json", items, ins)
+    rk = {z: dict(Counter(i["rank"] for i in items if i["zone"] == z)) for z in ("cheongnyangni",)}
+    print(json.dumps({"rank": dict(Counter(i["rank"] for i in items)), "rankCheongnyangni": rk, "items": len(items), "class": dict(Counter(i["class"] for i in items)), "kind": dict(Counter(i["kind"] for i in items)),
+                      "zones": len({i["zone"] for i in items}), "noPosition": sum(1 for i in items if i["lat"] is None)}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
