@@ -35,7 +35,7 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
   }
   const landmarks = loadLandmarks();
   const useRows = new Map((readIfExists(join(F, 'run', 'use', `${tile}.json`)) ?? []).map(row => [row.key, row]));
-  const buildings = {}, fixedSettings = {}, counts = { total: 0, 통과: 0, '뒤로 보냄': 0, by: { auto: 0, settings: 0, model: 0 }, returnedToFacts: 0, fixed: 0, noMesh: 0, fail: {}, skipped: {}, searching: { 층수: 0, 높이: 0 }, owners: {}, unexplained: 0, landmarks: { total: 0, auto: 0 } };
+  const buildings = {}, fixedSettings = {}, counts = { total: 0, 통과: 0, '뒤로 보냄': 0, by: { auto: 0, settings: 0, model: 0 }, returnedToFacts: 0, fixed: 0, noMesh: 0, fail: {}, skipped: {}, searching: { 층수: 0, 높이: 0, 지붕: 0 }, owners: {}, unexplained: 0, landmarks: { total: 0, auto: 0 } };
   const keys = Object.keys(facts.buildings).sort().slice(0, limit ?? Infinity);
   for (const key of keys) {
     if (only && !only.has(key)) continue;
@@ -57,7 +57,7 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
     }
     if (result.fixed) { counts.fixed++; fixedSettings[key] = result.fixed; } else if (result.best) fixedSettings[key] = result.best;
     for (const [id, c] of Object.entries(result.checks)) { if (c?.ok === false) counts.fail[id] = (counts.fail[id] ?? 0) + 1; if (c?.ok === null) counts.skipped[id] = (counts.skipped[id] ?? 0) + 1; }
-    for (const f of expectedOf(entry, settings).searching) counts.searching[f === 'floors' ? '층수' : '높이']++;
+    for (const f of expectedOf(entry, settings).searching) counts.searching[{ floors: '층수', height: '높이', roof: '지붕' }[f]]++;
     if (job.landmark && ['building', 'gate'].includes(job.landmark.kind)) { counts.landmarks.total++; if (result.by === 'auto') counts.landmarks.auto++; }
     const { fixed, best, ...rest } = result;
     if (result.fingerprint) rest.fingerprint = result.fingerprint;
@@ -74,7 +74,7 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
 
 /** 끝난 조각 파일에서 합계를 다시 센다(건너뛴 조각도 summary에 들어가게). */
 function summarize(file) {
-  const counts = { total: 0, 통과: 0, '뒤로 보냄': 0, by: { auto: 0, settings: 0, model: 0 }, returnedToFacts: 0, fixed: 0, noMesh: 0, fail: {}, skipped: {}, searching: { 층수: 0, 높이: 0 }, owners: {}, unexplained: 0, landmarks: { total: 0, auto: 0 } };
+  const counts = { total: 0, 통과: 0, '뒤로 보냄': 0, by: { auto: 0, settings: 0, model: 0 }, returnedToFacts: 0, fixed: 0, noMesh: 0, fail: {}, skipped: {}, searching: { 층수: 0, 높이: 0, 지붕: 0 }, owners: {}, unexplained: 0, landmarks: { total: 0, auto: 0 } };
   const landmarks = loadLandmarks();
   for (const [key, b] of Object.entries(file.buildings)) {
     counts.total++; counts[b.state]++; counts.by[b.by]++;

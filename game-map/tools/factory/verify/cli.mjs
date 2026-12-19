@@ -44,7 +44,7 @@ if (!isMainThread) {
     for (let i = 0; i < jobs; i++) spawn();
   });
   const sum = (f) => results.reduce((s, r) => s + (r.counts ? f(r.counts) : 0), 0);
-  const failTotals = {}, skipTotals = {}, searching = { 층수: 0, 높이: 0 }, owners = {};
+  const failTotals = {}, skipTotals = {}, searching = { 층수: 0, 높이: 0, 지붕: 0 }, owners = {};
   let unexplained = 0;
   for (const r of results) {
     for (const [id, n] of Object.entries(r.counts?.fail ?? {})) failTotals[id] = (failTotals[id] ?? 0) + n;

@@ -28,7 +28,7 @@ export function checkGeneral(measured, expected, thresholds, context) {
   checks.V3 = mark(iou >= t.V3.general, iou, t.V3.general);
   // V4: 지붕.
   const want = expected.roof.want, got = measured.roof.shape;
-  checks.V4 = want ? mark((ROOF_FAMILY[want] ?? [want]).includes(got), got, want, { basis: expected.roof.basis }) : fail(got, null, { why: '기준 지붕이 없다' });
+  checks.V4 = want ? mark((ROOF_FAMILY[want] ?? [want]).includes(got), got, want, { basis: expected.roof.basis }) : skip('기준 지붕이 없다(찾는 중)');
   // V5: 출입구.
   checks.V5 = entranceCheck(measured, expected, context, t);
   // V6: 메시.
@@ -59,16 +59,10 @@ function floorsCheck(measured, expected) {
 
 function entranceCheck(measured, expected, context, t) {
   if (!measured.doors) return fail(0, 1, { why: '문이 그려지지 않았다' });
-  const e = expected.entrance;
-  if (!e) return pass(measured.doors, 1, { note: '기준 출입구 없음' });
-  const ring = expected.rings[0];
-  if (e.data) {
-    const near = Math.min(...measured.doorSpots.map(p => dist(p, e.point)));
-    return mark(near <= t.V5.entranceDataM, near, t.V5.entranceDataM, { basis: 'data', from: e.from });
-  }
-  const want = nearestEdge(e.point, ring).i;
-  const seen = measured.doorSpots.map(p => nearestEdge(p, ring).i);
-  return mark(seen.includes(want), seen[0] ?? -1, want, { basis: 'wall', from: e.from });
+  const door = context.door ?? (expected.entrance ? { point: expected.entrance.point, basis: 'facts' } : null);
+  if (!door) return pass(measured.doors, 1, { note: '기준 입구 점 없음' });
+  const near = Math.min(...measured.doorSpots.map(p => dist(p, door.point)));
+  return mark(near <= t.V5.entranceDataM, near, t.V5.entranceDataM, { basis: door.basis, from: expected.entrance?.from ?? null });
 }
 
 /** V8: 명소는 `auto`로 그려지면 안 된다. 사용 기록 파일이 있으면 지도가 실제로 그린 값과 맞춘다. */

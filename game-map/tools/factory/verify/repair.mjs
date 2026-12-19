@@ -82,12 +82,13 @@ const steps = {
   // V5 입구: 1차 문 종류를 규칙으로 하고 출입구 자료의 벽에, 2차 가장 긴 벽.
   V5: [
     (s, { expected, job }) => {
+      if (expected.door) return null;   // 문 점은 하나로 정해져 materials에 넘어가므로 설정의 벽·자리를 바꿔도 문이 움직이지 않는다
       let out = set(s, 'entrance.type', 'auto');
       if (expected.entrance && job.items.length === 1) { const w = wallAt(expected.entrance.point, job.items[0].ring); out = set(set(out, 'entrance.wall', w.wall), 'entrance.at', w.at); }   // 출입구 점이 놓인 변과 그 변 위의 자리
       return done(out, 'entrance ← 출입구 자료의 벽');
     },
     (s, { job, expected }) => {
-      if (job.items.length !== 1) return null;
+      if (expected.door || job.items.length !== 1) return null;
       const ring = closed(job.items[0].ring), lengths = ring.slice(1).map((p, i) => [Math.hypot(p[0] - ring[i][0], p[1] - ring[i][1]), i]).filter(([l]) => l >= 2).sort((a, b) => b[0] - a[0]);
       const wall = lengths[0]?.[1];
       if (wall === undefined) return null;

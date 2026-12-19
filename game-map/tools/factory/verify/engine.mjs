@@ -35,6 +35,18 @@ export async function applyTo(tileItems, key, settings, override) {
   return items;
 }
 
+/**
+ * 문의 기준 점 하나(검수 확정 규칙): 출입구 자료의 점(e, o)이 있으면 그 점, 없으면 처음 받은 설정의 입구 벽과 자리,
+ * 둘 다 없으면 대조표의 점. 이 점을 materials에 넘기고 V5도 이 점을 기준으로 잰다. 고치는 중에 설정이 바뀌어도 점은 그대로다.
+ */
+export function doorOf(expected, settings, items) {
+  const e = expected.entrance;
+  if (e?.data) return { point: e.point, basis: 'data' };
+  const w = settings?.entrance?.wall, ring = items.length === 1 ? closed(items[0].ring) : null;
+  if (Number.isInteger(w) && ring?.[w] && ring[w + 1]) { const at = settings.entrance.at ?? .5, a = ring[w], b = ring[w + 1]; return { point: [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at], basis: 'settings' }; }
+  return e?.point ? { point: e.point, basis: 'facts' } : null;
+}
+
 /** 건물 하나의 입력 묶음에서 설정과 종류를 정한다. */
 export function resolveKind(settings, landmark, override) {
   const id = settings?.model?.id ?? null;
@@ -57,14 +69,14 @@ export async function evaluate(job, settings, expected) {
     // 일반 건물: 조각 하나씩(여러 도형이면 도형마다) 만들어 합친다.
     const measures = [], meshes = [];
     for (const item of items) {
-      let mesh = await meshGeneral(bridged(item, settings));
+      let mesh = await meshGeneral(bridged(item, settings, expected.door));
       if (job.meshHook && !mesh.error) mesh = job.meshHook(mesh, settings);   // 시험용: 일부러 틀리게 만든 메시를 끼워 넣는다
       if (mesh.error) { checks.V6 = { ok: false, value: null, want: 0, why: mesh.error }; continue; }
       meshes.push(mesh); measures.push(measureGeneral(mesh, thresholds, (await useKit()).kinds));
     }
     if (measures.length) {
       const merged = mergeMeasures(measures);
-      Object.assign(checks, checkGeneral(merged, expected, thresholds, { finish: finishOf(settings, job.entry) }));
+      Object.assign(checks, checkGeneral(merged, expected, thresholds, { finish: finishOf(settings, job.entry), door: expected.door }));
       detail.parts = merged.parts; detail.triangles = merged.triangles;
     }
   }
@@ -74,17 +86,9 @@ export async function evaluate(job, settings, expected) {
   return { checks, kind, expected, detail, meshed: true };
 }
 
-/**
- * 설정의 입구를 materials의 spec 입력(fronts)으로 옮기는 다리: 건물 값에 올려 두면 meshGeneral이 읽는다.
- * `entrance.wall`은 지도 조각이 그리는 건물 윤곽(item.ring)의 변 번호이고 `at`은 그 변 위의 자리다(shape의 약속). 벽 번호가 없으면 materials의 규칙대로 둔다.
- */
-function bridged(item, settings) {
-  const e = settings?.entrance;
-  if (!e) return { ...item, __entrance: null };
-  const ring = closed(item.ring);
-  let point = null;
-  if (Number.isInteger(e.wall) && ring[e.wall] && ring[e.wall + 1]) { const at = e.at ?? .5, a = ring[e.wall], b = ring[e.wall + 1]; point = [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at]; }
-  return { ...item, __entrance: { type: e.type ?? 'auto', point } };
+/** 문의 기준 점을 materials의 입구 입력(item.__entrance.point)으로 올린다. 문 종류는 설정의 것이다. */
+function bridged(item, settings, door) {
+  return { ...item, __entrance: { type: settings?.entrance?.type ?? 'auto', point: door?.point ?? null } };
 }
 
 function mergeMeasures(list) {
@@ -155,6 +159,7 @@ export async function verifyBuilding(job) {
   const limit = thresholds.attempts.sameReasonLimit;
   // 기준값은 처음 받은 설정에서 한 번만 만든다. 고치는 중에 설정을 바꿔도 기준이 따라 바뀌지 않는다.
   const expected = expectedOf(job.entry, job.settings);
+  expected.door = doorOf(expected, job.settings, job.items);
   let current = await evaluate(job, settings, expected);
   const first = failing(current.checks);
   let best = { settings: clone(settings), result: current, bad: score(current.checks) };

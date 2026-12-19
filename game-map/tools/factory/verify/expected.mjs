@@ -38,6 +38,6 @@ export function expectedOf(entry, settings) {
     rings, holes, ringFrom: entry.outline?.use ?? null,
     roof: adoptedRoof ? { want: adoptedRoof, basis: 'facts', from: entry.roof.from } : { want: settingsRoof, basis: 'settings', from: null },
     entrance: e?.point ? { point: e.point, wall: e.wall ?? null, from: entry.entrance.from, data: ['e', 'o'].includes(entry.entrance.from) } : null,
-    searching: ['floors', 'height'].filter(f => entry[f]?.state === '찾는 중' || ['F', 'H', 'x'].includes(entry[f]?.from)),
+    searching: [...['floors', 'height'].filter(f => entry[f]?.state === '찾는 중' || ['F', 'H', 'x'].includes(entry[f]?.from)), ...(entry.roof?.use ? [] : ['roof'])],
   };
 }
