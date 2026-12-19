@@ -193,7 +193,8 @@ export function decideBuilding(entry, env) {
   if (varied) f.color = jitterColor(body.color, hashId(`${key}:hue`));
   const nearRoad = nearWideRoad(env.ground, c.parts);
   const { wear, dirt } = wearAndDirt({ finish: facade.osmFinish ?? body.finish }, c, nearRoad);
-  f.wear = clamp(varied ? wear + ((hash('wear') % 3) - 1) / 15 : wear, 0.05, 1); f.dirt = dirt;
+  // 벽 전체가 시커멓게 얼룩진 건물은 드물다: 낡음과 때는 0.7에서 멈춘다.
+  f.wear = clamp(varied ? wear + ((hash('wear') % 3) - 1) / 15 : wear, 0.05, 0.7); f.dirt = Math.min(0.7, dirt);
   if (nearRoad === null) flags.push('road-unknown');
   const age = c.year >= 1998 ? 'stone' : 'concrete';
   const drop = groundDrop(env.ground, c.parts);

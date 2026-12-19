@@ -27,6 +27,13 @@ STORED=$([ -f map-store.json ] && node -e "const s = require('./map-store.json')
 KEEP_OUT=(); for path in $STORED; do KEEP_OUT+=(--exclude="$path"); done
 # The CLI uploads every file .vercelignore leaves, whether git ignores it or not. A forgotten data folder once made that 5.5GB.
 # This lists the same files: an empty index makes every file untracked, and only .vercelignore and the CLI's own defaults exclude.
+# Gwangju's map layers go up gzip-packed, their plain files stay out (scripts/pack-deploy.mjs). The packed copies are git-ignored and go at the end.
+PLAIN=$(mktemp)
+if [ -f scripts/pack-deploy.mjs ]; then
+  at_exit "node '$ROOT/scripts/pack-deploy.mjs' --clean"
+  node scripts/pack-deploy.mjs > "$PLAIN" || { echo "DEPLOY STOPPED before main: packing the map layers failed"; exit 1; }
+  KEEP_OUT+=(--exclude-from="$PLAIN")
+fi
 LIMIT=${LQ_DEPLOY_LIMIT_MB:-300}; MAXFILES=${LQ_DEPLOY_LIMIT_FILES:-15000}
 SIZES=$(GIT_INDEX_FILE=$(mktemp -u) git ls-files -z --others --exclude-from=.vercelignore --exclude=node_modules --exclude=.git \
   --exclude=.next --exclude=.vercel --exclude=.cache --exclude=.venv --exclude=__pycache__ --exclude=.DS_Store "${KEEP_OUT[@]}" | xargs -0 stat -f '%z %N')
@@ -76,10 +83,10 @@ if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'origin/main^{tree}')"
   git status --short | head -5; exit 1
 fi
 echo "upload ${MB}MB, ${FILES} files"
-if [ -n "$STORED" ]; then
+if [ -n "$STORED" ] || [ -s "$PLAIN" ]; then
   # Only for the upload: the CLI reads .vercelignore, and the store's cities are not in it while the store is off.
   IGNORED=$(mktemp); cp .vercelignore "$IGNORED"; at_exit "cp '$IGNORED' '$ROOT/.vercelignore'"
-  for path in $STORED; do echo "$path" >> .vercelignore; done
+  { for path in $STORED; do echo "$path"; done; cat "$PLAIN"; } >> .vercelignore
 fi
 OUT=$(vercel deploy --prod --yes ${EDITION:+--build-env LQ_MAP_EDITION=$EDITION} 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
 echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version and its map edition. See: vercel inspect <url> --logs"; exit 1; }

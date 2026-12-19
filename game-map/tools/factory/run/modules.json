@@ -1,6 +1,24 @@
 {
  "v": 1,
  "note": "stage: 어느 단계가 부름. level: tile은 조각마다 한 번, zone은 구역에 한 번. after: 이 일이 끝나야 하는 앞의 일. inputs: 입력 해시에 넣는 파일(F 기준, {tile}·{zone}은 바꿔 넣고 {tiles}는 구역의 모든 조각). cmd: 실제 모듈 명령(null이면 아직 연결 안 함). present: 실제 모듈이 있다고 보는 파일. outputs: 끝났을 때 있어야 하는 파일. read: 만들기 전에 구역 범위의 자료를 읽는 명령(--read, 일감은 --orders=<파일>). assign: 반려가 세 번 된 자료를 에이전트 실행 경로에 다시 배정하는 명령(--assign=<파일>). empty: 빈 항목을 공개·항공 사진(--step=9)과 거리 사진(--step=10)에서 찾는 명령(--empty-tasks=<파일>). real: 실제 모듈의 호출 정의. dirEnv(작업 폴더 환경 변수)나 dir(저장소 경로)에 present 파일이 있으면 연결된 것이다. ops의 낱말에서 {py} {node} {zone} {tiles} {bbox} {tilesFolder} {raw} {run} {out} {orders}를 바꿔 넣는다. 실제 모듈은 구역 단위로 한 번 부른다. fixtureOps: 시험 파일이 해 주는 명령(read, assign, empty, recheck).",
+ "lineNote": "npm run factory -- run --zone <구역>이 도는 차례(run/line.py). cmd가 없으면 line.py의 같은 이름 함수다. level이 tile이면 멈췄을 때 조각 하나씩 다시 부른다. {tiles} {zone} {work} {changed}를 바꿔 넣는다.",
+ "line": [
+  {"id": "read", "name": "자료 읽기"},
+  {"id": "tiles", "name": "조각"},
+  {"id": "facts", "name": "대조표"},
+  {"id": "join", "name": "지도에 맞추기"},
+  {"id": "roofs", "name": "지붕색(항공 사진)", "level": "tile", "present": "sources/rooftone.py", "py": "sources", "cmd": ["{py}", "sources/rooftone.py", "{facts}", "{tiles}"], "optional": true},
+  {"id": "shape", "name": "외벽 설정", "level": "tile", "present": "shape/index.mjs", "cmd": ["node", "shape/index.mjs", "--tiles={tiles}"], "outputs": ["shape/{tile}.json.gz", "shape/{tile}.why.json.gz"]},
+  {"id": "look", "name": "겉모습 검사와 고침"},
+  {"id": "verify", "name": "검증", "level": "tile", "present": "verify/cli.mjs", "cmd": ["node", "verify/cli.mjs", "--tiles", "{tiles}", "--jobs", "8", "--run", "{zone}"], "outputs": ["verify/{tile}.json.gz"]},
+  {"id": "landmarks", "name": "명소", "level": "zone", "present": "landmarks/instances.mjs", "cmd": ["node", "landmarks/instances.mjs", "--zone", "{zone}", "--check"], "codes": [0, 1]},
+  {"id": "links", "name": "잘못 이은 명소 빼기", "level": "zone", "present": "run/weak-links.mjs", "cmd": ["node", "run/weak-links.mjs", "--zone", "{zone}"]},
+  {"id": "publish", "name": "지도에 넣기", "level": "zone", "present": "run/publish.mjs", "cmd": ["node", "run/publish.mjs", "--zone", "{zone}", "--tiles", "{tiles}"]},
+  {"id": "names", "name": "구역 목록과 동 이름", "level": "zone", "present": "run/names.py", "cmd": ["{py}", "run/names.py", "{zone}", "{work}", "{changed}"]},
+  {"id": "viaducts", "name": "고가도로와 다리", "level": "zone", "present": "../geography/viaducts.py", "cmd": ["{py}", "../geography/viaducts.py", "--zone", "{zone}"]},
+  {"id": "check", "name": "지도에 실린 것 확인"},
+  {"id": "screen", "name": "화면 검사와 고침"}
+ ],
  "modules": {
   "sources": {
    "stage": 1,
