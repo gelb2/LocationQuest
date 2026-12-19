@@ -1,0 +1,137 @@
+{
+ "failuresBeforeDefer": {
+  "value": 3,
+  "loose": "up",
+  "text": "같은 이유로 실패한 횟수가 이만큼이면 건물을 대기열 뒤로 보낸다"
+ },
+ "baselineRounds": {
+  "value": 3,
+  "loose": "up",
+  "text": "광주보다 낮은 항목을 다시 만드는 횟수"
+ },
+ "agentCallsPerRun": {
+  "value": 600,
+  "loose": "up",
+  "text": "한 번의 실행에서 에이전트를 부르는 상한. 넘으면 창이 열린 뒤 같은 실행이 이어 간다"
+ },
+ "trapsPerZone": {
+  "value": 2,
+  "loose": "down",
+  "text": "구역마다 판정 에이전트에게 섞어 보내는 일부러 틀린 대조 그림의 수"
+ },
+ "trapsPassed": {
+  "value": 0,
+  "loose": "up",
+  "text": "일부러 틀린 그림을 합격시킨 수. 하나라도 있으면 그 실행의 판정은 무효"
+ },
+ "auditSample": {
+  "value": 200,
+  "loose": "down",
+  "text": "구역마다 독립 대조로 다시 계산하는 일반 건물 수"
+ },
+ "auditMismatch": {
+  "value": 0,
+  "loose": "up",
+  "text": "독립 대조에서 어긋난 값의 수"
+ },
+ "inZoneAdoptedMin": {
+  "value": 1,
+  "loose": "down",
+  "text": "구역 안에 행이 있는 서울 자료가 채택한 값의 최소 수"
+ },
+ "sourceRowsMin": {
+  "value": 1,
+  "loose": "down",
+  "text": "서울 자료가 읽은 행의 최소 수"
+ },
+ "tileMissingMax": {
+  "value": 0,
+  "loose": "up",
+  "text": "원본 건물 가운데 조각에 없는 수"
+ },
+ "V1": {
+  "value": 0.02,
+  "loose": "up",
+  "text": "벽 끝 높이와 채택 높이의 차(m), 일반 건물"
+ },
+ "V3": {
+  "value": 0.98,
+  "loose": "down",
+  "text": "완성된 윤곽과 원본 도형의 겹침, 일반 건물"
+ },
+ "V3model": {
+  "value": 0.9,
+  "loose": "down",
+  "text": "같은 겹침, 전용 모형"
+ },
+ "V6triangles": {
+  "value": 60000,
+  "loose": "up",
+  "text": "건물 하나의 삼각형 상한"
+ },
+ "B1drawn": {
+  "value": 0.98,
+  "loose": "down",
+  "text": "원천 가운데 그린 비율"
+ },
+ "B2use": {
+  "value": 78.0,
+  "loose": "down",
+  "text": "용도가 있는 건물 비율(%)"
+ },
+ "B2structure": {
+  "value": 78.0,
+  "loose": "down",
+  "text": "구조가 있는 건물 비율(%)"
+ },
+ "B2approved": {
+  "value": 78.1,
+  "loose": "down",
+  "text": "준공이 있는 건물 비율(%)"
+ },
+ "B2floors": {
+  "value": 96.2,
+  "loose": "down",
+  "text": "층수가 있는 건물 비율(%)"
+ },
+ "B2estimatedHeight": {
+  "value": 21.3,
+  "loose": "up",
+  "text": "추정 높이인 건물 비율(%)"
+ },
+ "B3": {
+  "value": 100,
+  "loose": "down",
+  "text": "촬영 지점마다 주인공과 그림이 있는 비율(%)"
+ },
+ "edgeHeightM": {
+  "value": 0.5,
+  "loose": "up",
+  "text": "이웃한 조각이 맞닿는 변에서 지면 높이 차의 상한(m)"
+ },
+ "edgeRoadM": {
+  "value": 3,
+  "loose": "up",
+  "text": "맞닿는 변에서 한쪽 도로가 반대쪽 도로와 같은 길로 보는 어긋남의 상한(m)"
+ },
+ "edgeRoadMatch": {
+  "value": 0.95,
+  "loose": "down",
+  "text": "맞닿는 변을 지나는 도로 가운데 반대쪽과 이어지는 비율"
+ },
+ "rejectionsBeforeAgent": {
+  "value": 3,
+  "loose": "up",
+  "text": "같은 자료가 장부에서 이만큼 반려되면 에이전트 실행 경로에 다시 배정한다"
+ },
+ "ledgerRounds": {
+  "value": 8,
+  "loose": "up",
+  "text": "읽기 장부의 빈칸과 반려를 채우려고 담당 모듈을 다시 부르는 최대 횟수"
+ },
+ "emptySteps": {
+  "value": 2,
+  "loose": "down",
+  "text": "빈 항목을 찾을 때 이어 부르는 사진 단계 수(9 공개·항공 사진, 10 거리 사진)"
+ }
+}

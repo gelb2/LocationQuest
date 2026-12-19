@@ -1,0 +1,253 @@
+"""Tile making for a zone: the zone's tiles that are missing, or that lack buildings of the original data, are built into the cache.
+The map's own tools do the work (collect_city.py, osm_tiles.py, build_tiles.py, pack_tiles.py, pack-tile-coordinates.mjs, the map's checkIndex);
+this file only orders them, keeps what they write under F/run/tiles/<zone>/ and never writes game-map/public.
+
+F/run/tiles/<zone>/raw/            what collect_city.py and osm_tiles.py wrote for the zone's box
+F/run/tiles/<zone>/public/tiles/   the built tiles and their index.json, packed as the map's build packs them
+F/run/tiles/<zone>/steps.json      which steps ended, so a stopped build goes on
+build_tiles.py writes its build record and area names inside a copy of the tools (F/run/shadow), so the repository's geodata stays as it is."""
+import hashlib
+import json
+import time
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+from paths import CACHE, CONFIG, GAME_MAP, PUBLIC_TILES, REPO, RUN, python
+
+GEOGRAPHY = GAME_MAP / "tools" / "geography"
+
+
+def work_dir(zone):
+    return RUN / "tiles" / zone
+
+
+def cache_roots():
+    """Tile folders the factory built, then the repository's own."""
+    roots = [path for path in sorted((RUN / "tiles").glob("*/public/tiles")) if (path / "index.json").is_file()]
+    return [str(path) for path in roots] + ([str(PUBLIC_TILES)] if (PUBLIC_TILES / "index.json").is_file() else [])
+
+
+def root_of(tile):
+    """The tile folder that holds a tile (the factory's before the repository's), or None."""
+    for root in cache_roots():
+        if tile in json.loads((Path(root) / "index.json").read_text())["tiles"]:
+            return root
+    return None
+
+
+def parse(tile):
+    east, south = tile.split("_")
+    return int(east), int(south)
+
+
+def heavy(command):
+    """The coordinator's slot script keeps three heavy computations at a time on this Mac: LQ_FACTORY_HEAVY (default the script of the shared tmp folder) wraps the command when it exists."""
+    script = Path(os.environ.get("LQ_FACTORY_HEAVY", CONFIG["heavyScript"])).expanduser()
+    return ["bash", str(script), "compute", *command] if script.is_file() else command
+
+
+def run(command, log, env=None):
+    Path(log).parent.mkdir(parents=True, exist_ok=True)
+    command = heavy(command) if str(command[0]) != "node" else command
+    with open(log, "ab") as stream:
+        start = stream.tell()
+        stream.write(("$ " + " ".join(map(str, command)) + "\n").encode())
+        stream.flush()
+        done = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, env={**os.environ, **(env or {})})
+    if done.returncode:
+        tail = [line[:200] for line in Path(log).read_bytes()[start:].decode(errors="replace").splitlines() if "Possible issue" not in line][-4:]
+        raise RuntimeError(f"{[Path(str(c)).name for c in command if str(c).endswith(('.py', '.mjs'))][:1]} 종료 코드 {done.returncode}: " + " | ".join(tail))
+
+
+def shadow():
+    """A copy of the geography tools and geodata that the map's build tools write their records into. Returns its game-map folder."""
+    top = RUN / "shadow" / "game-map"
+    for name, source in (("tools/geography", GEOGRAPHY), ("geodata", GAME_MAP / "geodata")):
+        target = top / name
+        if target.exists():
+            shutil.rmtree(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__"))
+    return top
+
+
+def box_of(tiles, margin):
+    """The WGS84 box that holds all the tiles and `margin` metres more."""
+    code = ("import os,sys,json;os.environ['LQ_CITY']='seoul';sys.path.insert(0,sys.argv[1]);import tiles;"
+            "t=[tuple(map(int,x.split('_'))) for x in sys.argv[3].split(',')];m=float(sys.argv[2]);"
+            "b=[tiles.wgs_bounds(e,s,m) for e,s in t];print(json.dumps([min(x[0] for x in b),min(x[1] for x in b),max(x[2] for x in b),max(x[3] for x in b)]))")
+    out = subprocess.run([python(), "-c", code, str(GEOGRAPHY), str(margin), ",".join(tiles)], capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+def cover_file():
+    target = RUN / "cover" / CONFIG["coverFile"]
+    if not target.is_file():
+        for candidate in CONFIG["coverSources"]:
+            source = Path(candidate).expanduser()
+            if source.is_file():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
+                break
+    if not target.is_file():
+        raise RuntimeError("ESA WorldCover 창 파일을 찾지 못했다: " + ", ".join(CONFIG["coverSources"]))
+    return target
+
+
+def steps(zone):
+    path = work_dir(zone) / "steps.json"
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def mark(zone, name, value):
+    data = steps(zone)
+    data[name] = value
+    (work_dir(zone) / "steps.json").write_text(json.dumps(data, ensure_ascii=False, indent=1))
+
+
+def coverage(zone, tiles):
+    """{tile: {raw, missing, keys}} for tiles that exist, counted from the zone's raw buildings (coverage.py)."""
+    present = [tile for tile in tiles if root_of(tile)]
+    if not present:
+        return {}
+    out = work_dir(zone) / "coverage.json"
+    raw_file = work_dir(zone) / "raw" / "buildings.ndjson.gz"
+    key = hashlib.sha256(json.dumps([present, raw_file.stat().st_size if raw_file.is_file() else 0, [json.loads((Path(root_of(t)) / "index.json").read_text())["tiles"][t]["layers"]["structures"] for t in present]]).encode()).hexdigest()[:16]
+    if out.is_file() and steps(zone).get("coverageKey") == key:
+        return json.loads(out.read_text())
+    run([python(), str(Path(__file__).parent / "coverage.py"), "--raw", str(work_dir(zone) / "raw"), f"--tiles={','.join(present)}",
+         "--roots", ":".join(cache_roots()), "--out", str(out)], work_dir(zone) / "log.txt", {"PYTHONWARNINGS": "ignore"})
+    mark(zone, "coverageKey", key)
+    return json.loads(out.read_text())
+
+
+def ensure(zone, tiles, log=print, workers=2):
+    """Makes the zone's tiles exist and hold every building of the original data (design chapter 20, item 21)."""
+    work = work_dir(zone)
+    (work / "raw").mkdir(parents=True, exist_ok=True)
+    raw = work / "raw"
+    if steps(zone).get("collect", {}).get("tiles") != sorted(tiles):
+        log(f"  원자료를 구역 상자로 자른다({len(tiles)}조각)")
+        began = time.time()
+        bbox = box_of(tiles, CONFIG["collectMarginM"])
+        run([python(), str(GEOGRAPHY / "collect_city.py"), str(raw), "--bbox", *map(str, bbox), "--cache", str(CACHE)], work / "log.txt",
+            {"LQ_CITY": "seoul", "PYTHONWARNINGS": "ignore"})
+        mark(zone, "collect", {"tiles": sorted(tiles), "bbox": bbox})
+        mark(zone, "seconds", steps(zone).get("seconds", {}) | {"원자료 자르기": round(time.time() - began)})
+    missing = [tile for tile in tiles if root_of(tile) is None]
+    before = coverage(zone, tiles)
+    thin = [tile for tile, item in before.items() if item["missing"]]
+    built = steps(zone).get("built", {})
+    todo = sorted((set(missing) | set(thin)) - {tile for tile, how in built.items() if how == "whole"}, key=parse)
+    out = work / "public" / "tiles"
+    done = json.loads((out / "index.json").read_text())["tiles"] if (out / "index.json").is_file() else {}
+    if todo and all(tile in done for tile in todo):
+        # A stopped run had built them: only the packing is left.
+        log(f"  끊긴 실행이 만든 조각 {len(todo)}개를 이어 받아 묶는다")
+        pack(zone, out)
+        mark(zone, "built", steps(zone).get("built", {}) | {tile: "whole" for tile in todo})
+    elif todo:
+        log(f"  조각 {len(todo)}개를 만든다(없음 {len(missing)}, 원본보다 모자람 {len(thin)})")
+        began = time.time()
+        build(zone, todo, raw, workers, log)
+        mark(zone, "seconds", steps(zone).get("seconds", {}) | {"조각 만들기": round(time.time() - began)})
+    registered = steps(zone).get("registered")
+    if (steps(zone).get("built") or todo) and not registered:
+        log("  구역을 구역 목록·조각 목록의 구역 원점·구역 이름 자료에 넣는다")
+        registered = register(zone, tiles, log)
+    return {"registered": registered, "built": todo, "had": [tile for tile in tiles if tile not in todo], "missing": missing, "thin": thin, "coverage": coverage(zone, tiles)}
+
+
+def build(zone, tiles, raw, workers, log):
+    work, text = work_dir(zone), work_dir(zone) / "log.txt"
+    pbf = CACHE / "seoul" / "osm" / "seoul-261211.osm.pbf"
+    top = shadow()
+    link = top / "public" / "cities" / "seoul"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    (work / "public").mkdir(parents=True, exist_ok=True)
+    if link.is_symlink():
+        link.unlink()
+    link.symlink_to(work / "public")
+    env = {"LQ_CITY": "seoul", "PYTHONWARNINGS": "ignore"}
+    geography = top / "tools" / "geography"
+    wanted = [tile for tile in tiles if not (raw / "osm" / f"{tile}.osm.gz").is_file()]
+    if wanted:
+        log(f"  OpenStreetMap 조각 추출 {len(wanted)}개")
+        run([python(), str(geography / "osm_tiles.py"), str(pbf), str(raw), f"--only={','.join(wanted)}", "--day", CONFIG["osmDay"]], text, env)
+    out = work / "public" / "tiles"
+    target = work / "public" / "tiles-next" if out.exists() else out
+    if target != out and target.exists():
+        shutil.rmtree(target)
+    command = [python(), str(geography / "build_tiles.py"), str(raw), "--day", CONFIG["osmDay"], f"--only={','.join(tiles)}", "--output", str(target),
+               "--cache", str(CACHE), "--cover", str(cover_file()), "--jobs", str(min(workers, 2))]
+    if target.exists():
+        command.append("--resume")
+    log("  build_tiles.py")
+    run(command, text, env)
+    if target != out:
+        merge(out, target)
+    pack(zone, out)
+    mark(zone, "built", steps(zone).get("built", {}) | {tile: "whole" for tile in tiles})
+
+
+def pack(zone, out):
+    """pack_tiles.py and the map's coordinate packing, as the map's build does. Safe to repeat: packed files stay as they are."""
+    work, text = work_dir(zone), work_dir(zone) / "log.txt"
+    env = {"LQ_CITY": "seoul", "PYTHONWARNINGS": "ignore"}
+    run([python(), str(GEOGRAPHY / "pack_tiles.py"), str(out)], text, env)
+    run(["node", "--input-type=module", "-e",
+         f"import {{ packTileCoordinates }} from {json.dumps((GAME_MAP / 'tools/pack-tile-coordinates.mjs').as_uri())}; packTileCoordinates({json.dumps(str(work / 'public'))});"], text)
+
+
+def register(zone, tiles, log=print):
+    """Adds the zone to the region list, the tiles' region origins and the area names (register_zone.py). Files go to F/run/tiles/<zone>/register and the tile folder."""
+    from zones import landmarks_of
+    work = work_dir(zone)
+    out_folder = work / "public" / "tiles"
+    if not (out_folder / "index.json").is_file():
+        return None
+    top = shadow()
+    lonlat = work / "register-landmarks.json"
+    lonlat.write_text(json.dumps([p["lonlat"] for p in landmarks_of(zone) if p.get("lonlat")]))
+    done = subprocess.run([python(), str(Path(__file__).parent / "register_zone.py"), str(top), zone, str(lonlat), str(out_folder), str(work / "register")],
+                          capture_output=True, text=True, env={**os.environ, "PYTHONWARNINGS": "ignore"})
+    if done.returncode:
+        raise RuntimeError("register_zone.py 종료 코드 %d: %s" % (done.returncode, " | ".join(done.stderr.strip().splitlines()[-3:])))
+    result = json.loads(done.stdout.strip().splitlines()[-1])
+    mark(zone, "registered", result)
+    return result
+
+
+def merge(out, aside):
+    """Adds the tiles of the aside folder to the list in `out` and moves their files."""
+    first = json.loads((out / "index.json").read_text())
+    second = json.loads((aside / "index.json").read_text())
+    for tile in second["tiles"]:
+        if (out / tile).exists():
+            shutil.rmtree(out / tile)
+        shutil.move(str(aside / tile), str(out / tile))
+    first["tiles"].update(second["tiles"])
+    first["tiles"] = {key: first["tiles"][key] for key in sorted(first["tiles"], key=parse)}
+    encoded = lambda value: (json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode()
+    first["revision"] = hashlib.sha256(encoded(first["tiles"])).hexdigest()
+    (out / "index.json").write_bytes(encoded(first))
+    shutil.rmtree(aside)
+    shutil.rmtree(str(aside) + "-inputs", ignore_errors=True)
+
+
+def check(zone, tiles):
+    """The map's list check and a file check over the zone's built tiles, then `npm run check:map`. Returns (ok, lines)."""
+    out = work_dir(zone) / "public" / "tiles"
+    lines, ok = [], True
+    index = json.loads((out / "index.json").read_text())["tiles"] if (out / "index.json").is_file() else {}
+    mine = [tile for tile in tiles if tile in index]
+    if mine:
+        done = subprocess.run(["node", str(Path(__file__).parent / "tile_check.mjs"), str(out), ",".join(mine)], capture_output=True, text=True)
+        ok &= done.returncode == 0
+        lines.append("조각 검사 " + (done.stdout.strip() or done.stderr.strip()))
+    done = subprocess.run(["npm", "run", "-s", "check:map"], cwd=REPO, capture_output=True, text=True)
+    ok &= done.returncode == 0
+    lines.append("check:map " + ((done.stdout or done.stderr).strip()[-300:]))
+    return ok, lines

@@ -1,0 +1,249 @@
+{
+ "v": 1,
+ "note": "stage: 어느 단계가 부름. level: tile은 조각마다 한 번, zone은 구역에 한 번. after: 이 일이 끝나야 하는 앞의 일. inputs: 입력 해시에 넣는 파일(F 기준, {tile}·{zone}은 바꿔 넣고 {tiles}는 구역의 모든 조각). cmd: 실제 모듈 명령(null이면 아직 연결 안 함). present: 실제 모듈이 있다고 보는 파일. outputs: 끝났을 때 있어야 하는 파일. read: 만들기 전에 구역 범위의 자료를 읽는 명령(--read, 일감은 --orders=<파일>). assign: 반려가 세 번 된 자료를 에이전트 실행 경로에 다시 배정하는 명령(--assign=<파일>). empty: 빈 항목을 공개·항공 사진(--step=9)과 거리 사진(--step=10)에서 찾는 명령(--empty-tasks=<파일>).",
+ "modules": {
+  "sources": {
+   "stage": 1,
+   "level": "zone",
+   "after": [],
+   "inputs": [],
+   "cmd": [
+    "{py}",
+    "game-map/tools/factory/sources/sources.py"
+   ],
+   "present": "game-map/tools/factory/sources/sources.py",
+   "outputs": [
+    "sources/check.json"
+   ],
+   "note": "시작 검사는 sources.py scan, 끝 검사는 sources.py report를 실행기가 직접 부른다(runner.py start_check, check_reads_real)"
+  },
+  "layers": {
+   "stage": 2,
+   "level": "tile",
+   "after": [],
+   "inputs": [],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "layers/{tile}/report.json"
+   ],
+   "read": true
+  },
+  "facts": {
+   "stage": 2,
+   "level": "tile",
+   "after": [
+    "layers"
+   ],
+   "inputs": [
+    "layers/{tile}/report.json",
+    "agents/found/{zone}.json"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "facts/{tile}.json.gz"
+   ],
+   "read": true
+  },
+  "shape": {
+   "stage": 2,
+   "level": "tile",
+   "after": [
+    "facts"
+   ],
+   "inputs": [
+    "facts/{tile}.json.gz"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "shape/{tile}.json.gz"
+   ]
+  },
+  "verify": {
+   "stage": 3,
+   "level": "tile",
+   "after": [
+    "shape"
+   ],
+   "inputs": [
+    "shape/{tile}.json.gz",
+    "facts/{tile}.json.gz"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "verify/{tile}.json.gz"
+   ]
+  },
+  "sheets": {
+   "stage": 3,
+   "level": "zone",
+   "after": [
+    "verify"
+   ],
+   "inputs": [
+    "verify/{tiles}.json.gz"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "run/sheets/{zone}.json"
+   ]
+  },
+  "landmarks": {
+   "stage": 4,
+   "level": "zone",
+   "after": [
+    "facts"
+   ],
+   "inputs": [
+    "facts/{tiles}.json.gz"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "landmarks/list.json"
+   ],
+   "read": true
+  },
+  "spots": {
+   "stage": 4,
+   "level": "zone",
+   "after": [
+    "landmarks"
+   ],
+   "inputs": [
+    "landmarks/list.json"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "run/spots/{zone}.json"
+   ]
+  },
+  "agents": {
+   "stage": 4,
+   "level": "zone",
+   "after": [
+    "landmarks",
+    "verify"
+   ],
+   "inputs": [
+    "landmarks/list.json",
+    "verify/{tiles}.json.gz",
+    "shape/{tiles}.json.gz"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "agents/judgements.jsonl",
+    "agents/state.json"
+   ],
+   "assign": true,
+   "empty": true
+  },
+  "stills": {
+   "stage": 5,
+   "level": "zone",
+   "after": [
+    "spots",
+    "agents"
+   ],
+   "inputs": [
+    "run/spots/{zone}.json",
+    "agents/judgements.jsonl",
+    "shape/{tiles}.json.gz"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "run/stills/{zone}.json"
+   ]
+  },
+  "audit": {
+   "stage": 5,
+   "level": "zone",
+   "after": [
+    "stills"
+   ],
+   "inputs": [
+    "verify/{tiles}.json.gz",
+    "facts/{tiles}.json.gz",
+    "shape/{tiles}.json.gz"
+   ],
+   "cmd": [
+    "{py}",
+    "game-map/tools/factory/audit/audit.py",
+    "zone"
+   ],
+   "present": "game-map/tools/factory/audit/audit.py",
+   "seed": "audit이 제작이 끝난 뒤 무작위로 정해 결과에 적는다",
+   "outputs": [
+    "audit/{zone}.json"
+   ],
+   "note": "제작이 끝나고 실행이 닫힌 뒤 실행기가 audit.py zone --zone <구역> --run <번호>를 직접 부른다(runner.py wrap_up). 5단계 일감 목록에서는 시험 파일만 돈다"
+  },
+  "baseline": {
+   "stage": 7,
+   "level": "zone",
+   "after": [
+    "audit"
+   ],
+   "inputs": [
+    "verify/{tiles}.json.gz",
+    "facts/{tiles}.json.gz",
+    "shape/{tiles}.json.gz",
+    "layers/{tiles}/report.json",
+    "run/stills/{zone}.json",
+    "agents/judgements.jsonl",
+    "run/sheets/{zone}.json"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "baseline/{zone}.json"
+   ]
+  },
+  "publish": {
+   "stage": 7,
+   "level": "zone",
+   "after": [
+    "baseline"
+   ],
+   "inputs": [
+    "baseline/{zone}.json",
+    "shape/{tiles}.json.gz"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "run/published/{zone}.json"
+   ]
+  },
+  "use": {
+   "stage": 7,
+   "level": "tile",
+   "after": [
+    "publish"
+   ],
+   "inputs": [
+    "run/published/{zone}.json"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "run/use/{tile}.json"
+   ]
+  }
+ },
+ "commands": {
+  "reference": "landmarks",
+  "find": "landmarks",
+  "compare": "agents",
+  "set": "publish",
+  "rollback": "publish",
+  "rekey": "publish"
+ }
+}
