@@ -19,6 +19,7 @@ import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
+import { pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges } from '../mapped/building-settings.js';
 import { makeBuildingUse } from './building-use.js';
 import { tileGrounds } from './tile-grounds.js';
@@ -111,8 +112,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const scene = new THREE.Scene();
   const resources = sceneResources(scene);
   lifetime.defer(() => resources.release());
-  const mats = await tileMaterials(renderer);
-  resources.useMaterials(Object.values(mats).filter(value => value.isMaterial || Array.isArray(value)));
+  // The finishes of the building factory load only where building settings exist; a city without them is drawn as before.
+  const mats = await tileMaterials(renderer, { finishes: settings.has });
+  resources.useMaterials(Object.values(mats).filter(value => value?.isMaterial || Array.isArray(value)));
   signal?.throwIfAborted();
   const kit = treeKit(renderer);
   lifetime.defer(() => kit.target.dispose());
@@ -470,7 +472,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           // The meshes drop their arrays once the GPU has them; the worker's list would keep them all.
           shapes.shells = undefined;
         } else {
-          yield* buildingSteps(group, data.structures.buildings, mats, replaced);
+          // A building on pilotis has its walls raised a floor; the columns, the inner walls and the cars of the open floor come after (factory/pilotis.js, as tile-shapes.js does).
+          const raised = pilotisItems(data.structures.buildings);
+          yield* buildingSteps(group, raised, mats, replaced);
+          yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
         for (const item of data.structures.buildings) {
@@ -654,11 +659,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     function pieceTasks([x0, z0, x1, z1]) {
       const inside = ({ point: [x, z] }) => x >= x0 && x < x1 && z >= z0 && z < z1, pick = list => list.filter(inside);
       const fronts = { ...data, structures: { ...data.structures, buildings: pick(data.structures.buildings) } };
+      const raisedFronts = { ...fronts, structures: { ...fronts.structures, buildings: pilotisItems(fronts.structures.buildings) } };
       const street = { ...data, street: { ...data.street, lamps: pick(data.street.lamps), signals: pick(data.street.signals), fences: pick(data.street.fences), crosswalks: pick(data.street.crosswalks), humps: pick(data.street.humps), parkingLots: pick(data.street.parkingLots) } };
       return [
         function* (group) {
           const lists = roofs && roofLists();
-          yield* buildingDetailSteps(group, fronts, replaced, faced, lists);
+          yield* buildingDetailSteps(group, raisedFronts, replaced, faced, lists);
           if (lists && tile.state !== 'gone') {
             for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
             roofs.add(tile, tile.offset, lists);
@@ -667,7 +673,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         function* (group) { shops.push(yield* groundFloorSteps(group, fronts, terrainAt, replaced, faced)); },
         function* () {
           tile.streets ??= streetIndex(data);
-          const lists = yield* facadePropSteps(fronts.structures.buildings, replaced, faced, { ground: terrainAt, built: tile.buildingAt, street: tile.streets });
+          const lists = yield* facadePropSteps(raisedFronts.structures.buildings, replaced, faced, { ground: terrainAt, built: tile.buildingAt, street: tile.streets });
           if (tile.state !== 'gone') props.add(tile, tile.offset, lists);
         },
         function* (group) {

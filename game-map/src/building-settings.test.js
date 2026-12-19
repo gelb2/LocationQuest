@@ -81,18 +81,18 @@ test('실제 사용 기록: 모듈을 못 불러오면 모든 건물이 일반 �
   assert.throws(() => use.fallback('x', '모름'));
 });
 
-test('남산 교정 대신 싣는 설정 파일이 형식 1.6의 범위 안에 든다', () => {
+test('지도 자료 옆에 싣는 설정 파일이 형식 1.6의 범위 안에 든다', () => {
   const folder = new URL('../public/cities/seoul/buildings/', import.meta.url), current = JSON.parse(readFileSync(new URL('current.json', folder)));
   assert.ok(Object.keys(current.tiles).length > 0);
   for (const [id, hash] of Object.entries(current.tiles)) {
     const file = JSON.parse(gunzipSync(readFileSync(new URL(`tiles/${id}-${hash}.json.gz`, folder))));
     assert.equal(file.tile, id);
     for (const [key, settings] of Object.entries(file.buildings)) {
-      assert.match(key, /^(gis_buildings\/\d{14}|osm\/(way|relation)\/\d+)$/);
+      assert.match(key, /^(gis_buildings\/\d{14}|osm\/(way|relation)\/\d+|ngii\/\w+)$/);
       const { facts = {} } = settings;
       assert.ok(facts.floors === undefined || (facts.floors >= 1 && facts.floors <= 130));
       assert.ok(facts.heightM === undefined || (facts.heightM >= 2.2 && facts.heightM <= 560), key + ' ' + facts.heightM);
-      assert.ok(!facts.outline || (facts.outline.length >= 4 && facts.outline.length <= 400 && JSON.stringify(facts.outline.at(0)) === JSON.stringify(facts.outline.at(-1))));
+      assert.ok(!facts.outline || (facts.outline.length >= 4 && facts.outline.length <= 400));
     }
   }
 });

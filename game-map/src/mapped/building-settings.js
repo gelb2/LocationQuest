@@ -37,6 +37,7 @@ export async function loadBuildingSettings(city, { base = '/', fetcher = fetch, 
   const cache = new Map();
   return {
     revision: list.revision ?? 0,
+    has: Object.keys(list.tiles).length > 0,
     from: found.place,
     /** 조각의 설정 `{건물키: 설정}`. 목록에 없거나 받지 못하면 빈 객체. */
     tileSettings(id) {
@@ -52,7 +53,7 @@ export async function loadBuildingSettings(city, { base = '/', fetcher = fetch, 
 }
 
 export function emptySettings() {
-  return { revision: 0, from: null, tileSettings: () => Promise.resolve({}) };
+  return { revision: 0, has: false, from: null, tileSettings: () => Promise.resolve({}) };
 }
 
 import { gable } from '../world-real/residential-roofs.js';

@@ -33,10 +33,11 @@ process.once('SIGINT', () => quit(130)); process.once('SIGTERM', () => quit(143)
 try {
   const page = await browser.newPage({ viewport: { width: 1262, height: 752 } });
   const errors = [];
+  process.on('exit', () => { if (errors.length) console.log('오류', JSON.stringify(errors.slice(0, 8))); });
   page.on('pageerror', error => errors.push(error.message.slice(0, 160)));
   page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text().slice(0, 160)); });
   await page.goto(`http://127.0.0.1:${server.address().port}/game-map/index.html?measure=1&view=3d&city=seoul&spot=${spot}&name=${encodeURIComponent(name)}&kind=역&light=day`);
-  await page.locator('[data-landmark]:not([hidden])').first().waitFor({ timeout: 120000 });
+  await page.locator('[data-landmark]:not([hidden])').first().waitFor({ timeout: 60000 });
   await page.waitForTimeout(9000);
   const view = await page.evaluate(() => ({ ...window.__view(), uses: window.__buildings().length, tilesOf: [...new Set(window.__buildings().map(row => row.tile))] }));
   mkdirSync(join(picture, '..'), { recursive: true });
