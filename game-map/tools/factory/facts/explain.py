@@ -50,6 +50,8 @@ def context(code, field, row, ctx):
         return f"수치지도 윤곽과의 겹침 {ctx.get('ngii_iou', 0):.2f}가 기준 {rules.NGII_ADOPT} 미만이라 교차 확인에만 씀"
     if code == "shared_outline":
         return "수치지도 윤곽 하나가 둘 이상의 도형과 겹쳐 이 층수를 한 건물에 주지 않음"
+    if code == "name_of_newer_building":
+        return "같은 필지에 더 늦게 준공한 새 건물의 이름이라 이 옛 건물에 붙이지 않음(21.7)"
     if code == "not_majority":
         return "상가 건물명이 과반에 못 미침"
     if code == "block_name_only":

@@ -73,7 +73,7 @@ def joint_height_floors(g, heights, floors, use):
     `differs`. The other sources fill what V-World lacks, and only a height and floor count that agree with each other are paired."""
     top = g["topShopFloor"]
     for c in floors:
-        c["reason"] = c["reason"] or rules.floors_reason(c["v"], 0 if c["l"] == "v" else top)
+        c["reason"] = c["reason"] or rules.floors_reason(c["v"], 0)  # a shop on a higher floor is only recorded (differs); it rejects no source
     for c in heights:
         c["reason"] = c["reason"] or rules.height_reason(c["v"], None, use)
     hs = [c for c in ordered("height", heights) if c["reason"] is None]
@@ -335,9 +335,13 @@ def build_entry(g, table, user=None):
     from .person import PERSON
     tall = (height["use"] or 0) >= rules.TALL_BUILDING_M or is_landmark(g)
 
+    foreign = g.get("foreign_names") or set()
+
     def name_fn(c):
         if c["l"] == "u":
             return None
+        if c["v"] and str(c["v"]).replace(" ", "").lower() in foreign:
+            return "name_of_newer_building"
         base = rules.name_reason(c["v"], (p.get("address", "") + " " + p.get("lot", "")) if p else "")
         if base:
             return base

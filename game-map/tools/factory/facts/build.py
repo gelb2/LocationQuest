@@ -235,7 +235,7 @@ def coverage(zone=None):
     from .store import Facts
     store = Facts()
     for tile in store.tiles():
-        for key in store.tile(tile)["buildings"]:
+        for key in [*store.tile(tile)["buildings"], *(store.tile(tile).get("removed") or {})]:
             if not key.startswith("gis_buildings/"):
                 continue
             if key in seen:
@@ -244,10 +244,17 @@ def coverage(zone=None):
             if key in wanted and wanted[key] != tile:
                 wrong_tile += 1
     violations = vworld_priority(store, allowed)
+    from . import replaced as replaced_module
+    standing = {}
+    for tile in store.tiles():
+        if allowed is None or grid.parse(tile) in allowed:
+            standing.update(store.tile(tile)["buildings"])
+    replaced_bad = replaced_module.violations(standing)
     missing = sorted(k for k in wanted if k not in seen)
     (OUT / "coverage-missing.txt").write_text("\n".join(missing) + ("\n" if missing else ""))
     result = {"vworldRows": len(wanted), "entries": sum(1 for k in seen if k in wanted), "missing": len(missing), "duplicates": duplicate, "wrongTile": wrong_tile,
-              "vworldPriorityViolations": violations, "extraEntries": sum(1 for k in seen if k not in wanted and allowed is None)}
+              "vworldPriorityViolations": violations, "replacedOverlaps": len(replaced_bad["overlap"]), "oldWithNewName": len(replaced_bad["oldWithNewName"]),
+              "replacedExamples": {k: v[:5] for k, v in replaced_bad.items()}, "extraEntries": sum(1 for k in seen if k not in wanted and allowed is None)}
     tiles_missing = sorted({wanted[k] for k in missing})
     result["tilesWithMissing"] = tiles_missing[:50]
     return result
@@ -259,13 +266,20 @@ def main(argv=None):
         from . import verify
         return verify.main(argv[1:])
     parser = argparse.ArgumentParser(prog="facts", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("prepare", "storey", "tiles", "summary", "compare", "check", "report", "run"))
+    parser.add_argument("command", choices=("prepare", "storey", "tiles", "summary", "compare", "check", "report", "replaced", "run"))
     parser.add_argument("--only", help="prepare: source names; tiles: tile ids, comma separated")
     parser.add_argument("--zone", choices=sorted({*ZONES, *RANGES}), help="tiles: the 25 tiles of a zone")
     parser.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 4))
     parser.add_argument("--force", action="store_true", help="tiles: rebuild tiles that exist")
     args = parser.parse_args(argv)
     only = args.only.split(",") if args.only else None
+    if args.command == "replaced":
+        from . import replaced
+        zone = set(zone_tiles(args.zone)) if args.zone else None
+        summary_ = replaced.run(zone, OUT / "replaced.json")
+        if args.zone:
+            (OUT / f"replaced-{args.zone}.json").write_bytes((OUT / "replaced.json").read_bytes())
+        print(json.dumps(summary_, ensure_ascii=False, indent=1))
     if args.command == "storey":
         from . import storey
         print("storey table cells:", storey.build())
@@ -286,6 +300,6 @@ def main(argv=None):
     if args.command in ("check", "run"):
         result = coverage(args.zone if args.command == "check" else None)
         print(json.dumps(result, ensure_ascii=False, indent=1))
-        if result["missing"] or result["duplicates"] or result["wrongTile"] or result["vworldPriorityViolations"]["count"]:
+        if result["missing"] or result["duplicates"] or result["wrongTile"] or result["vworldPriorityViolations"]["count"] or result["replacedOverlaps"] or result["oldWithNewName"]:
             return 2
     return 0

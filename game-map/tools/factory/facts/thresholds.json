@@ -7,5 +7,6 @@
     "outline_differs": "Same measurement: an overlap under 0.7 is the matched pair's 15th percentile."
   },
   "height_ratio_check": 0.5,
-  "tall_building_m": 90
+  "tall_building_m": 90,
+  "apply_replaced": true
 }

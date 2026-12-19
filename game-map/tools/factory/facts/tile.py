@@ -10,6 +10,7 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.validation import make_valid
 
 from . import entry as entry_module
+from . import replaced
 from . import grid, ngii, osm, points, rules, shards, storey
 from .paths import TILES, VWORLD_EDITION
 from .register import Register
@@ -135,6 +136,46 @@ def build_tile(col, row, res, tile_rows=None):
         v.update(geom=geom, repaired=repaired, props=properties(v["props"]), owned=r in owned_set)
         blds.append(v)
     shapes = [b["geom"] if b["geom"] is not None else Polygon() for b in blds]
+    # EDITOR-PLAN 21.7: the old shapes of replaced parcels are taken out of the tile; the new building stands in their place
+    parcels_here = replaced.applied(grid.tile_id(col, row))
+    shape_tree = STRtree(shapes)
+    chosen_polys, removed_idx, picked = [], {}, []
+    all_old = {o["key"] for q in parcels_here for o in q["old"]}
+    planned = {i for i, b in enumerate(blds) if f"gis_buildings/{b['key']}" in all_old}  # old shapes of every parcel being replaced here: not in the way
+    for q in parcels_here:
+        old_idx = {i for i, b in enumerate(blds) if b["owned"] and f"gis_buildings/{b['key']}" in {o["key"] for o in q["old"]}}
+        if not old_idx:
+            continue
+        for cand_outline in q.get("candidates") or [q["outline"]]:
+            poly = Polygon(cand_outline["ring"])
+            poly = poly if poly.is_valid else make_valid(poly)
+            if poly.is_empty:
+                continue
+            new_date = rules.parse_date(q["new"]["approved"])
+            absorbed, clash = set(), False
+            for j in shape_tree.query(poly, predicate="intersects"):
+                j = int(j)
+                if j in planned or shapes[j].is_empty or poly.intersection(shapes[j]).area <= .3 * min(poly.area, shapes[j].area):
+                    continue
+                other = blds[j]["props"]
+                dated = rules.parse_date(other["approved"])
+                # EDITOR-PLAN 21.7 item 1: a small, lower, older V-World shape under the new building's outline is a pulled-down one too
+                if blds[j]["owned"] and shapes[j].area <= .5 * poly.area and other["floors"] < SHARE_FLOORS * q["new"]["floors"] and (dated is None or (new_date and dated < new_date)):
+                    absorbed.add(j)
+                else:
+                    clash = True
+                    break
+            clash = clash or any(poly.intersection(o).area > .3 * min(poly.area, o.area) for o in chosen_polys)
+            if not clash:
+                chosen_polys.append(poly)
+                picked.append({**q, "outline": cand_outline})
+                for i in old_idx | absorbed:
+                    removed_idx[i] = picked[-1]
+                    planned.add(i)
+                picked[-1] = {**picked[-1], "absorbed": [f"gis_buildings/{blds[i]['key']}" for i in sorted(absorbed)]}
+                break
+    parcels_here = picked
+    cover_shapes = [Polygon() if i in removed_idx else g for i, g in enumerate(shapes)]  # what the new outlines are measured against
     tree = STRtree(shapes)
     by_pnu = {}
     for i, b in enumerate(blds):
@@ -365,9 +406,11 @@ def build_tile(col, row, res, tile_rows=None):
 
     # --- resolve each owned building
     map_rings = map_tile_rings(col, row)
-    entries = {}
+    entries, moved, removed = {}, {}, {}
     for i, b in enumerate(blds):
         if not b["owned"]:
+            continue
+        if i in removed_idx and not b["owned"]:
             continue
         g = gather(i, b, blds, shapes, res, tile, ngii_for, n_rows, ngii_geoms, osm_for, o_b, osm_geoms, osm_container, shops_of, entrances_of,
                    pois_of, places_of, area_geoms, area_tree, by_pnu, shared_ngii, many_ngii, map_rings, o_parts, osm_parts_in)
@@ -375,12 +418,78 @@ def build_tile(col, row, res, tile_rows=None):
         g["neighbours"] = neighbours_of.get(i, [])
         g["sites"] = site_of.get(i, [])
         g["complexNames"] = sorted(complexes.get(b["props"]["pnu"], set()))
+        if i in removed_idx:
+            moved.setdefault(removed_idx[i]["pnu"], []).append(g)
+            removed[f"gis_buildings/{b['key']}"] = {"parcel": removed_idx[i]["pnu"], "newKey": new_key_of(removed_idx[i]), "newSerial": removed_idx[i]["new"]["serial"]}
+            continue
         entries[f"gis_buildings/{b['key']}"] = finish_entry(g, res)
+    for q in parcels_here:
+        g = new_building(q, moved.pop(q["pnu"], []), tile, res, n_rows, o_b)
+        if g is not None:
+            entries[g["key"]] = finish_entry(g, res)
+            entries[g["key"]]["x"]["replaced"] = {"parcel": q["pnu"], "removed": [o["key"] for o in q["old"]] + q.get("absorbed", []), "stage": q["outline"]["stage"], "dates": q_dates(q)}
+    skip_new = {new_key_of(q) for q in parcels_here}
 
     # --- buildings that only the digital map or OpenStreetMap has
-    for g in orphans(tile, shapes, blds, n_rows, ngii_geoms, ngii_taken, o_b, osm_geoms, osm_for, osm_container, tree, shops_of, res):
+    for g in orphans(tile, cover_shapes, blds, n_rows, ngii_geoms, ngii_taken, o_b, osm_geoms, osm_for, osm_container, STRtree(cover_shapes), shops_of, res):
+        if g["key"] in skip_new:
+            continue
         entries[g["key"]] = finish_entry(g, res)
-    return {k: entries[k] for k in sorted(entries)}
+    result = Entries({k: entries[k] for k in sorted(entries)})
+    result.removed = removed
+    return result
+
+
+SHARE_FLOORS = replaced.SHARE
+
+
+class Entries(dict):
+    """The entries of a tile; `removed` lists the old shapes taken out for a new building."""
+    removed = {}
+
+
+def new_key_of(q):
+    return ("ngii/" + q["outline"]["ref"]) if q["outline"]["stage"] == "ngii" else q["outline"]["ref"]
+
+
+def q_dates(q):
+    """The date each source gives for the building, and the V-World approval date it has to be later than (21.7 item 2)."""
+    old = max((o["approved"] for o in q["old"] if o["approved"]), default=None)
+    return {"vworldApproved": old, "register": q["new"]["approved"],
+            "ngii": "2024 edition" if q["outline"]["stage"] == "ngii" else None, "osm": "2026-12-11 extract" if q["outline"]["stage"] == "osm" else None}
+
+
+def new_building(q, olds, tile, res, n_rows, o_b):
+    """The entry of the new building of a replaced parcel: outline from the digital map or OSM, values from the register's new
+    row, shops, entrances, places moved from the old shapes."""
+    stage, ref = q["outline"]["stage"], q["outline"]["ref"]
+    poly = Polygon(q["outline"]["ring"])
+    if not poly.is_valid:
+        poly = make_valid(poly)
+    row = next((r for r in res.register.parcel(q["pnu"]) if r["serial"] == q["new"]["serial"]), None)
+    if row is None or poly.is_empty:
+        return None
+    g = {"tile": tile, "key": new_key_of(q), "kind": stage, "props": {}, "vref": None, "gisNo": None, "geom": None, "repaired": False, "area": poly.area,
+         "reg": row, "reg_rows_unassigned": [], "reg_block": None, "register_note": f"기존 브이월드 도형 {len(olds)}개를 헐린 건물로 보고 뺌", "reg_method": "replaced",
+         "other_building": False, "ngii": None, "osm_same": None, "osm_container": None, "shared": False, "annexes": [], "homeParcel": False,
+         "shops": [], "topShopFloor": 0, "entrances": [], "pois": [], "places": [], "planning": [], "parts": [], "map_ring_iou": None, "heritage": [],
+         "siblings": [], "neighbours": [], "sites": [], "complexNames": []}
+    if stage == "ngii":
+        n = next((n for n in n_rows if (n["a"]["UFID"] or f"row{n['row']}") == ref), None)
+        g.update(ngii=n, ngii_geom=poly, ngii_id=ref, ngii_iou=1.0)
+    else:
+        o = next((o for o in o_b if o["id"] == ref), None)
+        g.update(osm_same=o, osm_geom=poly, osm_id=ref, osm_iou=1.0)
+    seen = set()
+    for old in olds:
+        for field in ("shops", "entrances", "pois", "places"):
+            for item in old[field]:
+                ident = json.dumps(item, sort_keys=True, default=str)
+                if ident not in seen:
+                    seen.add(ident)
+                    g[field].append(item)
+    g["topShopFloor"] = max((s["floor"] for s in g["shops"] if s["floor"] and s["floor"] < 80), default=0)
+    return g
 
 
 def map_tile_rings(col, row):
@@ -464,6 +573,7 @@ def gather(i, b, blds, shapes, res, tile, ngii_for, n_rows, ngii_geoms, osm_for,
     g["planning"] = [x for x in planning if not x["source"].startswith("문화재")]
     g["parts"] = [o_parts[k] for k in osm_parts_in.get(i, [])]
     g["homeParcel"] = all(blds[k]["props"]["use"] in HOMES for k in by_pnu.get(p["pnu"], [])) if p["pnu"] else False
+    g["foreign_names"] = replaced.newer_names().get(g["key"], set())
     g["map_ring_iou"] = None
     if map_rings is not None and geom is not None and g["key"] in map_rings:
         ring, holes = map_rings[g["key"]]
@@ -558,11 +668,12 @@ def orphans(tile, shapes, blds, n_rows, ngii_geoms, ngii_taken, o_b, osm_geoms, 
 
 
 def write_tile(root, col, row, entries, inputs):
+    removed = getattr(entries, "removed", {})
     import io
     path = root / f"{grid.tile_id(col, row)}.json.gz"
     root.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
-    payload = {"v": 1, "tile": grid.tile_id(col, row), "inputs": inputs, "sources": SOURCE_NAMES, "buildings": entries}
+    payload = {"v": 1, "tile": grid.tile_id(col, row), "inputs": inputs, "sources": SOURCE_NAMES, "removed": removed, "buildings": entries}
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     with temp.open("wb") as handle:
         with gzip.GzipFile(filename="", mode="wb", fileobj=handle, mtime=0, compresslevel=6) as stream:
