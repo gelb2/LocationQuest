@@ -8,6 +8,13 @@ import means from './texture-means.json' with { type: 'json' };
 
 export { KINDS, layerOf, wearOf };
 
+/** 지도가 이미 받은 마감 배열(finish-library.js, 같은 24장)로 만든 라이브러리. 무늬를 다시 그리지 않고 그래픽 메모리도 한 벌만 쓴다. */
+export function libraryFrom(finishes) {
+  if (finishes.ids.some((id, index) => id !== KINDS[index].id)) throw new Error('마감 배열의 차례가 재질 목록과 다르다');
+  const { width } = finishes.colorArray.image;
+  return describe({ size: width, colorArray: finishes.colorArray, dataArray: finishes.dataArray, grime: finishes.grime, bytes: finishes.colorArray.image.data.byteLength * 2 + finishes.grime.image.data.byteLength });
+}
+
 /** 모든 재질의 한 장을 합성해 배열 텍스처로 묶는다. renderer가 없어도(Node) 배열과 메타데이터는 만들어진다. */
 export function buildLibrary({ size = SIZE, anisotropy = 8 } = {}) {
   const sheets = KINDS.map(kind => synthesize(kind.name, size));
@@ -29,14 +36,16 @@ export function buildLibrary({ size = SIZE, anisotropy = 8 } = {}) {
   const grimeBytes = synthesizeGrime(size), grime = new THREE.DataTexture(grimeBytes, size, size, THREE.RGBAFormat);
   grime.wrapS = grime.wrapT = THREE.RepeatWrapping;
   grime.magFilter = THREE.LinearFilter; grime.minFilter = THREE.LinearMipmapLinearFilter; grime.generateMipmaps = true; grime.anisotropy = anisotropy; grime.needsUpdate = true;
+  return describe({ size, colorArray: array(colorData, true), dataArray: array(dataData, false), grime, bytes: colorData.byteLength + dataData.byteLength + grimeBytes.byteLength });
+}
+
+function describe(arrays) {
   const library = {
-    size, kinds: KINDS, layerOf,
-    colorArray: array(colorData, true), dataArray: array(dataData, false), grime,
+    ...arrays, kinds: KINDS, layerOf,
     /** 한 장이 덮는 미터. */
     tileSize: KINDS.map(k => new THREE.Vector2(...k.tile)),
     /** 선형 평균색(512 크기에서 잰 값, texture-means.json): 색조 = 목표색 / 평균색. 작은 크기로 먼저 그려도 색이 같다. */
     mean: KINDS.map(kind => new THREE.Color().setRGB(...means[kind.id])),
-    bytes: colorData.byteLength + dataData.byteLength + grimeBytes.byteLength,
     gpuBytes() { return Math.round(this.bytes * 4 / 3); },
     /** 목표 색(#rrggbb)을 이 재질의 평균색에 곱할 색조로. 너무 먼 색은 잘라 무늬가 뭉개지지 않게 한다. */
     tintFor(kind, target, lo = .45, hi = 2.1) {
@@ -50,22 +59,10 @@ export function buildLibrary({ size = SIZE, anisotropy = 8 } = {}) {
   return library;
 }
 
-/** 작은 무늬로 먼저 연 라이브러리를 작업자가 그린 본래 크기로 바꾼다. 작업자를 못 쓰면 여기서 그린다. */
-export function sharpen(library, size = SIZE) {
-  const put = ({ color, data, grime }) => {
-    for (const [texture, bytes] of [[library.colorArray, color], [library.dataArray, data]]) { texture.dispose(); texture.image = { data: bytes, width: size, height: size, depth: KINDS.length }; texture.needsUpdate = true; }
-    library.grime.dispose(); library.grime.image = { data: grime, width: size, height: size }; library.grime.needsUpdate = true;
-    library.size = size; library.bytes = color.byteLength + data.byteLength + grime.byteLength; library.sharp?.();
-  };
-  const worker = new Worker(new URL('./texture-worker.js', import.meta.url), { type: 'module' });
-  worker.onmessage = ({ data }) => { worker.terminate(); put(data); };
-  worker.onerror = error => { worker.terminate(); console.error('벽 무늬 작업자를 쓰지 못했다', error.message); };
-  worker.postMessage(size);
-}
-
 /** 모든 건물이 함께 쓰는 벽·기단·지붕 재질. 프로그램도 하나(customProgramCacheKey). */
 export function facadeMaterial(library) {
   const material = new THREE.MeshStandardMaterial({ name: 'Factory facade', vertexColors: true, roughness: 1, metalness: 1 });
+  material.userData.library = library;
   material.customProgramCacheKey = () => 'factory-facade-v1';
   const count = KINDS.length;
   material.onBeforeCompile = shader => {

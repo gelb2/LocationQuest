@@ -9,6 +9,8 @@ export const presetIndex = (name) => BY_NAME.get(name);
 export const BRICK_PRESETS = new Set([0, 2, 12, 13, 14, 15, 16]); // brick-*, brick-long-*
 export const KEYWORD_RULES = [['커튼월', 39], ['유리', 39], ['판넬', 34], ['적벽돌', 0], ['화강석', 22], ['드라이비트', 29], ['노출콘크리트', 19]];
 
+const BRICK_STRUCTURE = /벽돌|조적|연와/;
+
 /**
  * 후보를 정한다. c: { cls, floors, year, wood, light, apartment (공동주택 여부) }
  * 돌려주는 값: { rule, list } — rule은 설계서 5.2의 줄 번호(추정 용도로 채운 건 뒤에 i), list는 후보 번호들.
@@ -31,6 +33,8 @@ function candidatesFor(entry, c) {
   const { cls, floors: F, year: Y } = c;
   // 2h: 기와 지붕의 목구조 2층 이하는 용도와 관계없이 한옥이다(채택, 5.2는 단독주택만이었다).
   if (c.hanokLike) return { rule: '2h', list: [48] };
+  // 2b: 대장의 구조가 벽돌·조적·연와이면 벽이 벽돌로 선다. 일부는 그 위에 타일·미장을 덧댔다(주택가 사진의 비율, PHOTO-EVIDENCE.md).
+  if (BRICK_STRUCTURE.test(structureText(entry)) && F <= 5 && ['house', 'apartment', 'commerce', 'office', 'other', 'care'].includes(cls)) return { rule: '2b', list: Y < 1990 ? [0, 0, 0, 2, 2, 16, 15, 1, 27, 6] : [0, 0, 2, 14, 15, 16, 12, 26, 29, 22] };
   // 5w: 목조 2층은 한옥이 아니라 목조 건물이다(판자·미장 널벽).
   if (c.wood && (F === 2 || (F === 1 && !c.hanokLike)) && cls !== 'apartment') return { rule: (cls === 'commerce' ? '13w' : '5w') + (c.inferred ? 'i' : ''), list: [38, 6, 31, 20] };
   const suffix = c.inferred ? 'i' : '';
@@ -76,6 +80,8 @@ function candidatesFor(entry, c) {
   // 근린생활·판매·숙박·업무(10층 미만)·위락·방송. 갈래 밖의 용도도 같은 표를 쓴다(15).
   const rule = cls === 'other' ? '15' : '13';
   if (c.sub === 'lodging' && Y < 2005) return { rule: rule + 'l' + suffix, list: [49, 1, 0, 26] };
+  // 7층까지의 상가: 벽돌을 뺀 앞 후보는 근거가 없었고 골목이 흰 타일과 낡은 콘크리트로 쏠렸다. 사진에서 본 벽돌·타일·석재를 함께 둔다(PHOTO-EVIDENCE.md).
+  if (F <= 7) return { rule: rule + suffix, list: Y < 1990 ? [0, 0, 2, 16, 1, 1, 26, 27, 28, 3] : Y <= 1999 ? [0, 2, 14, 15, 1, 26, 28, 3, 22, 44] : Y <= 2009 ? [14, 2, 22, 22, 3, 24, 32, 43, 1, 7] : [12, 13, 14, 22, 25, 33, 36, 37, 19, 7, 5] };
   const lists = Y < 1990 ? [1, 26, 27, 20, 28] : Y <= 1999 ? [1, 3, 26, 44, 28] : Y <= 2009 ? [22, 3, 32, 43, 7] : [5, 25, 33, 36, 37, 12, 7];
   return { rule: rule + suffix, list: lists };
 }

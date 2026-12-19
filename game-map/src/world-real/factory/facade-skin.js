@@ -7,6 +7,8 @@ import { facadeGrid } from '../../mapped/facade-grid.js';
 import { hashId } from '../../mapped/spatial.js';
 import windows from './windows.json' with { type: 'json' };
 import { openingOf } from './window-geometry.js';
+// 줄눈·결의 대비(detail)와 먼 창의 어두움(window), 흰 벽의 밝기 한계(limit). 제작기의 화면 검사가 운영판보다 흐리면 올린다(tools/factory/run/look.py).
+import wallLook from './wall-look.json' with { type: 'json' };
 
 const columns = facadeGrid.columns, rows = facadeGrid.rows, size = facadeGrid.size;
 
@@ -110,9 +112,11 @@ export function facadeSkinMaterial(kind, library, detail) {
       vec2 finAt = vec2(vMapUv.x * ${facadeGrid.width.toFixed(1)} + (abs(layer - 17.) < .5 ? 0. : vRim.z * 7.), -vRim.y) / 4.;
       vec4 fc = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt), dFdy(finAt)), fd = textureGrad(finishData, vec3(finAt, layer), dFdx(finAt), dFdy(finAt));
       vec3 target = pow(vTint.rgb / 255., vec3(2.2));
-      // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: 밝기가 선형 .48(sRGB 약 .72)을 넘는 만큼 눌러 무늬를 남긴다.
-      target *= min(1., .48 / max(dot(target, vec3(.2126, .7152, .0722)), .001));
-      vec3 wallCol = fc.rgb * clamp(target / max(finishMean[int(layer + .5)], vec3(.02)), vec3(.25), vec3(6.));
+      // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: 밝기가 limit을 넘는 만큼 눌러 무늬를 남긴다.
+      target *= min(1., ${wallLook.limit.toFixed(3)} / max(dot(target, vec3(.2126, .7152, .0722)), .001));
+      // 무늬는 두 겹으로 나눠 쓴다: 장마다 다른 넓은 색 차이는 줄이고(멀리서 얼룩처럼 읽힌다) 줄눈과 결은 키운다(가까운 벽이 뿌옇게 보이지 않는다).
+      vec3 broad = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt) + vec2(.04, 0.), dFdy(finAt) + vec2(0., .04)).rgb, mean = max(finishMean[int(layer + .5)], vec3(.02));
+      vec3 wallCol = clamp(target, vec3(0.), vec3(1.)) * pow(max(broad / mean, vec3(.05)), vec3(.35)) * pow(max(fc.rgb / max(broad, vec3(.02)), vec3(.05)), vec3(${wallLook.detail.toFixed(2)}));
       vec3 frameCol = mix(wallCol, pow(vTrim.rgb / 255., vec3(2.2)), .45);
       vec4 wallTexel = vec4(mix(mix(wallCol, frameCol, aFrame), paint.rgb, aGlass), 1.);
       float pane = paneEdge.x * (1. - paperWindow);
@@ -152,11 +156,11 @@ export function facadeSkinMaterial(kind, library, detail) {
       vec2 sill = vec2(mod(fract(vMapUv.x / bay) * ${size}., 25.), mod((1. - fract(vMapUv.y)) * ${size}., 42.));
       float under = step(28., sill.y) * (1. - (sill.y - 28.) / 17.) * exp(-pow(min(abs(sill.x - 4.6), abs(sill.x - 21.4)) / 1.5, 2.));
       float drip = smoothstep(.40, .74, run.r), wall = 1. - clamp(pane + paneEdge.y + aGlass, 0., 1.);
-      float grime = wall * clamp(exp(-vRim.y / 2.2) * (.10 + .45 * drip) + under * nearWall * .5 * drip + .16 * smoothstep(.5, .78, blot.r), 0., 1.);
-      wallTexel.rgb *= (.86 + .20 * vRim.z) * mix(vec3(1.), vec3(.60, .58, .55), clamp(grime * (.35 + dirtK * 1.1), 0., .75));
+      float grime = wall * clamp(exp(-vRim.y / 2.2) * (.10 + .45 * drip) + under * nearWall * .5 * drip + .07 * smoothstep(.5, .78, blot.r), 0., 1.);
+      wallTexel.rgb *= (.86 + .20 * vRim.z) * mix(vec3(1.), vec3(.60, .58, .55), clamp(grime * (.25 + dirtK * .8), 0., .6));
       wallTexel.rgb = mix(wallTexel.rgb, vec3(dot(wallTexel.rgb, vec3(.3, .59, .11))), wearK * .32 * wall);
       // 오래된 건물은 전체가 바래고 얼룩진다: 준공 연도에서 온 마모와 때가 클수록 어둡고 얼룩이 짙다.
-      wallTexel.rgb *= 1. - wall * (.10 * dirtK + .12 * wearK * smoothstep(.3, .8, blot.r));
+      wallTexel.rgb *= 1. - wall * (.08 * dirtK + .06 * wearK * smoothstep(.3, .8, blot.r));
       float worn = wall * smoothstep(.20, .02, min(min(wallAt.x, vRim.x), vRim.y * 1.4)) * smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r) * nearWall;
       wallTexel.rgb = mix(wallTexel.rgb, vec3(.56, .53, .48), worn * .3 * wearK);
       float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - .7 * run.g;
@@ -165,14 +169,15 @@ export function facadeSkinMaterial(kind, library, detail) {
       wallTexel.rgb *= 1. - wall * (.24 * ledge - .10 * smoothstep(35.6, 36., sill.y) * (1. - smoothstep(36.4, 36.8, sill.y)));
       vec4 stain = texture2D(wallDetail, wallAt / vec2(31., 23.) + vRim.z * 5.);
       float grain = texture2D(wallDetail, wallAt / .55).r;
-      wallTexel.rgb *= mix(vec3(1.), mix(vec3(.88, .86, .84), vec3(1.05, 1.03, 1.0), smoothstep(.3, .7, stain.b)) * mix(1., .94 + .12 * grain, nearWall), wall);
+      wallTexel.rgb *= mix(vec3(1.), mix(vec3(.95, .94, .93), vec3(1.03, 1.02, 1.0), smoothstep(.3, .7, stain.b)) * mix(1., .94 + .12 * grain, nearWall), wall);
       // 멀어질수록(화면 한 화소가 0.1 m를 넘으면) 창을 벽과의 평균색으로 풀어 흑백 바둑판 노이즈를 없앤다(밉맵 기울기의 미터 폭 기준).
       float calm = smoothstep(.34, 1.0, max(length(dFdx(wallAt)), length(dFdy(wallAt))));
-      vec3 averaged = mix(wallCol, vec3(.07, .11, .14), .46);
+      vec3 averaged = mix(wallCol, vec3(.07, .11, .14), ${wallLook.window.toFixed(2)});
       wallTexel.rgb = mix(wallTexel.rgb, averaged, calm * clamp(pane + paneEdge.y + aFrame + aGlass, 0., 1.));
       diffuseColor *= wallTexel;
     `)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(fd.b, .5, aFrame) + dirtK * grime * .12, .04, 1.);')
+      // 금속이 아닌 벽은 거칠다: 매끈하면 하늘이 벽 전체에 비쳐 뿌옇게 뜬다.
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(mix(max(fd.b, .86), fd.b, smoothstep(.1, .5, fc.a)), .5, aFrame) + dirtK * grime * .12, .04, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fc.a * (1. - aGlass) * (1. - aFrame * .3);')
       .replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
@@ -182,7 +187,7 @@ export function facadeSkinMaterial(kind, library, detail) {
     `)
       .replace('#include <aomap_fragment>', `
       float wallHeight = vMapUv.y * ${facadeGrid.height.toFixed(2)};
-      float openSky = (.74 + .26 * smoothstep(-.5, 9., wallHeight)) * (1. - .35 * paneEdge.y) * mix(1., fd.a, .9 * (1. - aGlass));
+      float openSky = (.58 + .42 * smoothstep(-.5, 9., wallHeight)) * (1. - .35 * paneEdge.y) * mix(1., fd.a, .9 * (1. - aGlass));
       reflectedLight.indirectDiffuse *= openSky;
       reflectedLight.indirectSpecular *= mix(openSky, 1.9, pane);
     `)

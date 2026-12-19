@@ -18,15 +18,18 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 | 조각 | 지도에 서 있는 조각은 그대로 쓴다. 없는 조각은 원자료에서 만들고 층을 합쳐 묶는다 | [line.py](run/line.py), [tiles.py](run/tiles.py), `layers/run_set.sh` |
 | 대조표 | 건물마다 자료를 맞댄 표. 없는 조각만 만든다 | `facts` |
 | 지도에 맞추기 | 대조표에 없는 지도 건물의 줄을 만들고, 지도가 대장에서 읽은 층수·높이를 어림값이 덮지 않게 한다 | [standing.py](run/standing.py) |
+| 지붕색 | 건물마다 브이월드 항공 사진에서 지붕색을 잰다. 그늘이라 못 잰 건물은 둘레의 잰 색을 나눠 받는다 | `sources/rooftone.py` |
 | 외벽 설정 | 외벽·창·1층·지붕·입구를 정한다 | `shape` |
+| 겉모습 검사와 고침 | 벽돌 구조인데 벽돌 벽이 모자란 조각, 흰 벽에 쏠린 조각, 옆집과 같은 외벽, 항공 사진과 다른 지붕을 세고 고친다 | `shape/look.mjs`, [기준](shape/look-reference.json) |
 | 검증 | 건물을 세워 보고 틀린 설정을 고친다 | `verify` |
 | 명소 | 종류별 모형을 명소 건물에 잇고, 잘못 이은 것과 모형이 서지 않는 것을 뺀다. 뺀 자리는 외벽 설정으로 선다 | `landmarks/instances.mjs`, [weak-links.mjs](run/weak-links.mjs) |
-| 지도에 넣기 | 조각·설정·모형을 `public/cities/seoul`에 쓴다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
+| 지도에 넣기 | 조각·설정·모형을 `game-map/public/cities/seoul`에 쓴다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
 | 구역 목록과 동 이름 | 새 구역을 목록에 넣고 동 이름을 다시 적는다 | [names.py](run/names.py) |
 | 고가도로와 다리 | [viaducts.py](../geography/viaducts.py)([정본](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)) | |
 | 지도에 실린 것 확인 | 조각마다 설정 없는 건물이 0인지, 파일 해시가 목록과 같은지 본다 | [line.py](run/line.py) |
+| 화면 검사와 고침 | 지도를 빌드해 길가 벽 다섯 곳을 찍고 선명도와 하얗게 뜬 화소를 [운영판에서 잰 값](run/look-baseline.json)과 견준다. 나쁘면 [벽 무늬의 대비](../../src/world-real/factory/wall-look.json)를 올려 다시 본다 | [screen.mjs](run/screen.mjs) |
 
-차례는 [modules.json](run/modules.json)의 `line`이다. 조각 단계가 멈추면 조각 하나씩 다시 부르고, 그래도 안 되는 조각만 빼고 끝까지 간다. 안 된 조각이 0일 때만 종료 코드가 0이다. 사람이나 AI를 기다리는 단계는 없다.
+차례는 [modules.json](run/modules.json)의 `line`이다. 조각 단계가 멈추면 조각 하나씩 다시 부르고, 그래도 안 되는 조각만 빼고 끝까지 간다. 두 검사는 세 번까지 고치고, 남은 것은 조각과 내용을 장부의 `left`에 적는다. 안 된 조각과 남은 것이 0일 때만 종료 코드가 0이다. 사람이나 AI를 기다리는 단계는 없다.
 
 장부는 `F/run/line/<구역>.json`이다. 조각마다 외벽을 정한 단계(OSM 재료·색, 대장 낱말, 용도·구조·연도·층수, 용도 어림, 둘레 60m 투표, 상가 여부), 층수와 높이의 출처, 지도 값으로 채운 건물 수, 검사에서 남은 문제가 있다. 구역의 조각은 [zone-tiles.json](../../geodata/cities/seoul/zone-tiles.json)이 정하고, 거기 없는 구역은 자료 목록의 5×5칸이다.
 
