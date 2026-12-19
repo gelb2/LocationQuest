@@ -3,7 +3,7 @@
 
 한 건: id, name, names{en, old[]}, kind(building gate bridge park site statue), zone, lat, lon, keys(건물키), class(명소|주요),
 listedFrom, today{by, model}, needs(front left right rear roof entrance feature).
-건물키는 `gis_buildings/<시군구 5자리 + A0 9자리>`와 `osm/way|relation|node/<번호>`다.
+건물키는 `gis_buildings/<시군구 5자리 + A0 8자리 + 같은 A0 안의 순번 0>`와 `osm/way|relation|node/<번호>`다.
 class: 등급 1(정본·근거표·지도 모형·근접 목록·등록 장소·국가 지정 유산) = 명소, 나머지 = 주요.
 id: `<구역>-<영어 이름 붙임표>`(영어 이름이 있고 겹치지 않을 때), 아니면 roster의 key. 소문자·숫자·붙임표 3~80자.
 사용: export_list.py   → seoul/factory/landmarks/list.json"""
@@ -21,7 +21,7 @@ NEEDS = ["front", "left", "right", "rear", "roof", "entrance", "feature"]
 
 def gis_key(gid):
     sig, a0 = gid.split("-")
-    return f"gis_buildings/{sig}{int(a0):09d}"
+    return f"gis_buildings/{sig}{int(a0):08d}0"
 
 
 def slug(text):

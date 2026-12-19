@@ -24,10 +24,8 @@ AREA = json.loads((ROOT / "db/places/walk-songjeong.json").read_text())
 
 
 def check_service_screens(query, guarded_node, app_env):
-    # The first screen names Seoul's regions as the map's own list does.
-    seoul = [region["title"] for region in json.loads((ROOT / "game-map/geodata/cities/seoul/regions.json").read_text())]
-    areas = (ROOT / "src/shared/ui/city-maps.ts").read_text()
-    assert all(f"'{title}'" in areas for title in seoul), seoul
+    # The first screen names every Seoul region from the map's own list (src/shared/ui/city-maps.ts reads it at build).
+    seoul_line = " · ".join(region["title"] for region in json.loads((ROOT / "game-map/geodata/cities/seoul/regions.json").read_text()))
 
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -53,7 +51,7 @@ def check_service_screens(query, guarded_node, app_env):
                 time.sleep(0.2)
         status, text, _ = call("GET", "/")
         assert status == 200 and "공개 자료로 그린 광주시와 서울시" in text, status
-        assert "city=gwangju&view=3d" in text and "city=seoul" in text and all(title in text for title in seoul)
+        assert "city=gwangju&view=3d" in text and "city=seoul" in text and seoul_line in text, seoul_line
         # The game mode opens from the first screen, with its own bundle of three.js and no outside address.
         assert 'href="/game-mode"' in text and "게임 모드" in text
         status, draft, _ = call("GET", "/game-mode")

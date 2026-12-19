@@ -1,0 +1,94 @@
+{
+  "v": 1,
+  "name": "경희의료원 본관",
+  "landmark": "cheongnyangni-way329616540",
+  "building": "gis_buildings/11230000233500",
+  "facing": 86.4,
+  "floors": 16,
+  "heightM": 65.5,
+  "photos": [
+    {
+      "file": "https://commons.wikimedia.org/wiki/File:Kyung_Hee_University_Medical_Center_(31935262825).jpg",
+      "by": "Dushan Hanuska",
+      "taken": "2016-12-28",
+      "license": "CC BY-SA 2.0"
+    }
+  ],
+  "table": [
+    {
+      "part": "낮은 몸체",
+      "size": "지상 2층, 높이 8.6m, 윤곽 35×92m",
+      "finish": "크림색 미장, 검은 띠창",
+      "basis": "브이월드 윤곽·항공 사진, 층 나눔은 사진 31935262825",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "병동 탑",
+      "size": "병실 11층, 층높이 3.8m, 길이 41.6m 깊이 24m",
+      "finish": "크림색 미장",
+      "basis": "항공 사진으로 자리와 폭, 사진 31935262825에서 창 줄 11개",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "활꼴 동쪽 면",
+      "size": "길이 29.6m, 가운데가 3.4m 나옴, 발코니 층마다 5칸",
+      "finish": "크림색 발코니 벽과 짙은 유리",
+      "basis": "항공 사진, 사진 31935262825",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "간판 벽",
+      "size": "높이 6.5m, 꼭대기 58.6m",
+      "finish": "흰 금속판, 남색 글자, 초록 고리",
+      "basis": "사진 31935262825",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "옥탑",
+      "size": "2층, 꼭대기 65.5m",
+      "finish": "크림색 미장",
+      "basis": "대장 높이 65.5m, 항공 사진의 자리와 그림자",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "세모 돌판",
+      "size": "높이 2.6m, 간격 2.2m",
+      "finish": "크림색 콘크리트",
+      "basis": "사진 31935262825, 항공 사진",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "서쪽·북쪽 벽",
+      "size": "층마다 창 한 줄",
+      "finish": "동쪽과 같은 마감",
+      "basis": "사진 없음. 항공 사진의 폭과 동쪽 면의 층 나눔",
+      "ops": [
+        0
+      ]
+    }
+  ],
+  "ops": [
+    {
+      "op": "module",
+      "id": "kyunghee-medical",
+      "at": [
+        -365.18,
+        0,
+        454.79
+      ],
+      "turn": 1.5078
+    }
+  ]
+}

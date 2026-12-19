@@ -8,8 +8,10 @@ export const pieceColor = { frame: '#24282d', cabinet: '#353a40', pole: '#6b7177
 /** 전광판 픽셀 격자 간격(m). */
 export const ledPitch = .08;
 /** 판 종류마다 땅(또는 옥상·벽)에서 판 아랫변까지 높이. */
-export const lift = { 'pole-board': 4, 'pole-screen': 4, 'roof-screen': 2, column: .3 };
-export const screens = new Set(['wall-screen', 'roof-screen', 'pole-screen']);
+export const lift = { 'pole-board': 4, 'pole-screen': 4, 'roof-screen': 2, column: .3, 'media-pole': 2.6, 'media-pole-face': 2.6 };
+/** 미디어폴(세 면 기둥)의 한 변(m). 광고 판 가운데에서 기둥 축까지는 변 / (2√3). */
+export const poleSide = 1.5;
+export const screens = new Set(['wall-screen', 'roof-screen', 'pole-screen', 'media-pole', 'media-pole-face']);
 
 const box = (size, at) => new THREE.BoxGeometry(...size).translate(...at);
 /** 두 점 사이를 잇는 각재(굵기 t). */
@@ -33,6 +35,18 @@ export function boardPieces(kind, [w, h]) {
     const grid = new THREE.PlaneGeometry(w, h).translate(0, 0, .015), uv = grid.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / ledPitch, uv.getY(i) * h / ledPitch);
     put('grid', grid);
+  }
+  if (kind === 'media-pole' || kind === 'media-pole-face') {
+    // 미디어폴: 세 면 기둥의 광고 면 하나. 첫 면(media-pole)이 기둥 몸체(삼각 기둥, 아래 안내 상자, 위 덮개)를 함께 가진다.
+    put('frame', ...frame(w, h, .05, .06, -.02));
+    if (kind === 'media-pole') {
+      const apothem = poleSide / (2 * Math.sqrt(3)), radius = poleSide / Math.sqrt(3), base = -h / 2 - lift[kind], top = h / 2 + .5;
+      // CylinderGeometry 3각형은 꼭짓점 하나가 +z를 본다. 반 바퀴 돌려 면 하나가 +z(이 광고 면)를 보게 한다.
+      const prism = (from, to, r) => new THREE.CylinderGeometry(r, r, to - from, 3).rotateY(Math.PI).translate(0, (from + to) / 2, -apothem - .01);
+      put('cabinet', prism(base + 1.2, top, radius));
+      put('plinth', prism(base, base + 1.2, radius * 1.12), prism(top, top + .15, radius * 1.1));
+    }
+    return pieces;
   }
   const t = kind === 'column' ? .06 : Math.max(.12, Math.min(.3, w * .02));
   put('frame', ...frame(w, h, t, kind === 'column' ? .12 : .32, kind === 'column' ? -.04 : -.1));

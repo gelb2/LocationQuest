@@ -32,6 +32,8 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 
 지도에 서 있는 조각에서 손으로 만든 모형이 선 건물과 한옥은 설정에 `keep`을 달아 손대지 않는다. 남산 측량으로 높이나 윤곽을 고친 건물은 외벽과 1층만 받는다.
 
+자료를 다시 대조해 손으로 고친 건물은 [corrections.json](run/corrections.json)에 있고, 지도에 넣기가 끝날 때마다 [corrections.mjs](run/corrections.mjs)가 다시 건다([청량리 구역 건물](../../../design/landmarks/CHEONGNYANGNI-CANON.md)).
+
 명소 모형은 지도를 빌드할 때 [미리 세워](../bake-landmarks.mjs) `buildings/meshes/`에 둔다. 값은 브라우저가 세우는 것과 바이트까지 같다. 설정을 바꾼 초안은 지문이 달라 브라우저가 그 자리에서 세운다.
 
 일곱 단계 검사 실행(`run --modules real`)은 [runner.py](run/runner.py), 서버 기록은 `store`, 지도 연결 확인은 `mapuse`·`draw`에 있다.
