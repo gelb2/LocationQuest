@@ -10,9 +10,9 @@ import { callClaude } from './claude.mjs';
 import { sha256 } from './docs.mjs';
 import { F, OUT, AGENTS, locate } from './paths.mjs';
 import { findPrompt, photoCheckPrompt } from './prompts.mjs';
-import { FIND, PHOTO_CHECK } from './schemas.mjs';
+import { FIND, PHOTO_CHECK, PHOTO_CHECKS } from './schemas.mjs';
 import { findLandmark, neighborsOf, readJson } from './subject.mjs';
-import { namesOtherBuilding } from './photoguard.mjs';
+import { namesOtherBuilding, suspectOther } from './photoguard.mjs';
 import { zoneTiles } from './loop.mjs';
 import { existsSync } from 'node:fs';
 
@@ -43,22 +43,8 @@ export async function findPhotos({ config, zone, id, facts, faces, budget, searc
   const clean = { landmark: id, searches: found.output.searches, photos: found.output.photos.slice(0, 4) };
   writeFileSync(job, JSON.stringify(clean));
   const downloaded = python(config, ['download'], job);
-  // 받은 사진마다 열어 본다(찾은 호출과 다른 호출).
-  const checked = [];
-  for (const photo of downloaded.photos) {
-    if (!photo.file) { checked.push(photo); continue; }
-    const dir = join(tmpdir(), `lq-agents-${randomUUID()}`);
-    mkdirSync(dir, { recursive: true });
-    await sharp(join(F, 'landmarks', photo.file)).rotate().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toFile(join(dir, 'photo.jpg'));
-    const check = photoCheckPrompt(config, { landmark: entry, facts, neighbors: neighborsOf({ key: id, facts }, zoneTiles(zone)), photo: { title: photo.title, credit: photo.credit, takenOn: photo.takenOn, pageUrl: photo.pageUrl, step: photo.step } });
-    try {
-      const out = await callClaude({ role: 'photo-check', model: config.models['photo-check'], schema: PHOTO_CHECK, tools: config.tools['photo-check'], prompt: check.text, cwd: dir, limits, budget, label: `${id} 사진 확인 ${photo.sha256.slice(0, 4)}`, docs: check.docs, files: [{ name: 'photo.jpg', sha256: photo.sha256 }], context: { landmark: id, zone, finder: found.id } });
-      const other = namesOtherBuilding({ title: photo.title, url: photo.pageUrl }, entry) ?? namesOtherBuilding({ title: photo.title, url: photo.imageUrl }, entry);
-      const verdict = other ? { ...out.output, ok: false, seen: `파일 이름·제목에 다른 건물(${other.name})이 적혀 있어 통과시키지 않는다. ${out.output.seen}` } : out.output;
-      checked.push({ ...photo, check: verdict, checkCall: out.id });
-      noteBearing(photo.sha256, out.output.bearing);
-    } finally { rmSync(dir, { recursive: true, force: true }); }
-  }
+  // 받은 사진을 한 호출에 모아 열어 본다(찾은 호출과 다른 호출). 사진마다 파일 이름·제목에 다른 건물이 적혔는지는 프로그램이 따로 본다.
+  const checked = await checkBatch({ config, entry, facts, zone, id, photos: downloaded.photos, budget, limits, finder: found.id, label: `${id} 사진 확인` });
   writeFileSync(job, JSON.stringify({ landmark: id, searches: clean.searches, photos: checked }));
   const registered = python(config, ['register'], job);
   rmSync(job, { force: true });
@@ -93,4 +79,32 @@ export function runPython(config, command, payload) {
   const job = join(tmpdir(), `lq-find-${randomUUID()}.json`);
   writeFileSync(job, JSON.stringify(payload));
   try { return python(config, [command], job); } finally { rmSync(job, { force: true }); }
+}
+
+/** 사진 여러 장을 한 호출로 확인한다. 돌려주는 값: 사진 목록(받은 것은 check와 checkCall이 붙는다). */
+export async function checkBatch({ config, entry, facts, zone, id, photos, budget, limits, finder, label, neighbors }) {
+  const have = photos.filter(p => p.file);
+  if (!have.length) return photos;
+  const dir = join(tmpdir(), `lq-agents-${randomUUID()}`);
+  mkdirSync(dir, { recursive: true });
+  const files = [];
+  try {
+    for (const [n, photo] of have.entries()) {
+      await sharp(join(F, 'landmarks', photo.file)).rotate().resize({ width: 1400, height: 1400, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toFile(join(dir, `photo-${n + 1}.jpg`));
+      files.push({ name: `photo-${n + 1}.jpg`, sha256: photo.sha256 });
+    }
+    const info = have.map((p, n) => ({ file: `photo-${n + 1}.jpg`, title: p.title, credit: p.credit, takenOn: p.takenOn, pageUrl: p.pageUrl ?? p.url, step: p.step }));
+    const prompt = photoCheckPrompt(config, { landmark: entry, facts, neighbors: neighbors ?? neighborsOf({ key: id, facts }, zoneTiles(zone)), photos: info });
+    const out = await callClaude({ role: 'photo-check', model: config.models['photo-check'], schema: PHOTO_CHECKS, tools: config.tools['photo-check'], prompt: prompt.text, cwd: dir, limits, budget, label, docs: prompt.docs, files, context: { landmark: id, zone, finder, batch: have.length } });
+    const byFile = new Map(out.output.checks.map(c => [c.file, c]));
+    return photos.map(photo => {
+      if (!photo.file) return photo;
+      const n = have.indexOf(photo) + 1, got = byFile.get(`photo-${n}.jpg`);
+      if (!got) return { ...photo, why: '사진 확인 결과에 이 사진이 없다' };
+      noteBearing(photo.sha256, got.bearing);
+      const other = namesOtherBuilding({ title: photo.title, url: photo.pageUrl }, entry) ?? namesOtherBuilding({ title: photo.title, url: photo.imageUrl }, entry) ?? (suspectOther({ title: photo.title }, entry) ? { name: suspectOther({ title: photo.title }, entry).join(',') } : null);
+      const { file, ...check } = got;
+      return { ...photo, check: other ? { ...check, ok: false, seen: `파일 이름·제목에 다른 건물(${other.name})이 적혀 있어 통과시키지 않는다. ${check.seen}` } : check, checkCall: out.id };
+    });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }

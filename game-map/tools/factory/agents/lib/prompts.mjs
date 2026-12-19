@@ -109,11 +109,11 @@ export function findPrompt(config, { landmark, facts, faces, searched, rejected 
 }
 
 /** 받은 사진 한 장이 이 명소 건물인지 열어 보는 호출. 사진 하나와 명소 정보만 준다. */
-export function photoCheckPrompt(config, { landmark, facts, photo, neighbors = [] }) {
+export function photoCheckPrompt(config, { landmark, facts, photo, photos, neighbors = [] }) {
   const docs = loadDocs(config.docs.photoCheck);
   const text = [
     head('너는 사진 속 건물이 지정한 명소 건물인지 확인하는 심사자다.', [
-      '작업 폴더의 사진 파일을 Read로 열어 본다.',
+      photos ? '작업 폴더의 photo-1.jpg, photo-2.jpg …를 모두 Read로 열어 본다. 사진마다 checks에 한 줄씩(file은 파일 이름) 적는다. 사진끼리 서로 영향을 주지 않는다.' : '작업 폴더의 사진 파일을 Read로 열어 본다.',
       '같은 건물이면 ok는 true이고, 그 근거를 간판·주소·길 모양·옆 건물 가운데 둘 이상 cues에 적고 seen에 사진에서 읽은 것(간판 글자, 주소 표지, 길과 옆 건물의 모양)을 적는다. 둘을 대지 못하면 ok는 false다.',
       '`주소` 근거는 두 가지다. 사진 속에 읽히는 주소·도로명 표지, 또는 사진 정보의 제목·설명이 이 건물의 이름을 적고 있어 사진 속 모양과 맞는 경우(출처 쪽의 이름 표기). 후자는 한 번만 센다.',
       '사진 속 옆 건물과 길은 아래 지도 근거(둘레의 이름 있는 건물과 이 건물에서 본 방위·거리, 이 건물의 면적·층수)와 맞춰 본다. 지도 근거와 사진에서 읽은 것이 서로 맞을 때만 그 근거를 cues에 넣는다.',
@@ -125,7 +125,7 @@ export function photoCheckPrompt(config, { landmark, facts, photo, neighbors = [
     `## 명소\n${j({ id: landmark.id, name: landmark.name, names: landmark.names, kind: landmark.kind, lat: landmark.lat, lon: landmark.lon })}`,
     `## 대조표 항목\n${j({ name: facts.name, address: facts.address, floors: facts.floors?.use, approved: facts.approved?.use, use: facts.use?.use })}`,
     `## 지도 근거: 둘레 400m 안의 이름 있는 큰 건물(바닥 250㎡ 이상)\n${j(neighbors)}`,
-    `## 사진 정보\n${j(photo)}`,
+    `## 사진 정보\n${j(photos ?? photo)}`,
   ].join('\n\n');
   return { text, docs: docRefs(docs) };
 }

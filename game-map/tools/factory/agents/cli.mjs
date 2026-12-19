@@ -32,6 +32,9 @@ let [command, ...rest] = process.argv.slice(2);
 const flagged = process.argv.slice(2).find(arg => /^--(recheck|fix|apply|assign|empty-tasks)=/.test(arg));
 if (flagged) { const [name, value] = [flagged.slice(2, flagged.indexOf('=')), flagged.slice(flagged.indexOf('=') + 1)]; command = { 'empty-tasks': 'empty' }[name] ?? name; rest = ['--job', value, ...process.argv.slice(2).filter(arg => arg !== flagged)]; }
 const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, job: { type: 'string' }, skip: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
+// 모든 호출의 `--skip <파일>`({"keys":[…]}): 다시 검증 일감이 남은 건물은 새로 만들지 않는다.
+const skipKeys = new Set(o.skip && existsSync(o.skip) ? JSON.parse(readFileSync(o.skip, 'utf8')).keys ?? [] : []);
+const skipped = item => (item.keys ?? []).some(key => skipKeys.has(key) || skipKeys.has(`osm/${key}`));
 const budget = o['max-calls'] ? { tag: o.tag ?? 'test', max: Number(o['max-calls']) } : undefined;
 const print = value => console.log(JSON.stringify(value, null, 1));
 
@@ -65,6 +68,7 @@ try {
     const built = o.role === 'make-model' ? makeModelPrompt(config, input) : o.role === 'judge' ? judgePrompt(config, { landmark: entry, facts: where.facts, images: [], photos }) : makeSettingsPrompt(config, input);
     print({ role: o.role, promptBytes: Buffer.byteLength(built.text), docs: built.docs.map(d => ({ name: d.name, from: d.from, part: d.part, bytes: d.bytes, sha256: d.sha256.slice(0, 12) })) });
   } else if (command === 'lap') {
+    if (skipped(findLandmark(o.id))) { print({ id: o.id, skipped: '다시 검증 일감이 남아 있어 새로 만들지 않는다' }); process.exit(0); }
     const result = await lap(o.id, { config, zone: o.zone, budget, noCapture: o['no-capture'], stage: o.stage });
     let traps = null;
     if (o.traps && result.best) traps = await runTraps({ config, zone: o.zone, id: o.id, budget, state: result, noCapture: o['no-capture'] });
@@ -87,6 +91,7 @@ try {
     const out = [], limit = Number(o.limit ?? 1e9);
     for (const item of wanted) {
       if (out.length >= limit) break;
+      if (skipped(item)) { out.push({ id: item.id, rank: rankOf(item), skipped: '다시 검증 일감이 남아 있다' }); continue; }
       const have = new Set(usablePhotos(item.id).flatMap(p => p.faces ?? []));
       const missing = item.needs.filter(f => !have.has(f));
       if (!missing.length) { out.push({ id: item.id, rank: rankOf(item), skipped: '모든 면에 자료가 있다' }); continue; }
@@ -162,6 +167,7 @@ try {
           const todo = group.filter(i => !['passed', 'auto'].includes(results.get(i.id)?.status));
           if (!todo.length) break;
           for (const item of todo) {
+            if (skipped(item)) { results.set(item.id, { id: item.id, status: 'queued', reason: '다시 검증 일감이 남아 있어 새로 만들지 않는다' }); continue; }
             const state = await lap(item.id, { config, zone: o.zone, budget });
             results.set(item.id, { id: item.id, ...state });
             if (['waiting', 'budget'].includes(state.status)) { stopped = state; break outer; }

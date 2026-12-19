@@ -73,3 +73,10 @@ export const PHOTO_CHECK = {
   },
   required: ['ok', 'cues', 'seen', 'sightFirst', 'faces', 'bearing'],
 };
+
+/** 사진 여러 장을 한 호출에 확인한다(구역 하나에 쓰는 호출 수를 줄인다). 항목마다 file이 사진 파일 이름이다. */
+export const PHOTO_CHECKS = {
+  type: 'object', additionalProperties: false,
+  properties: { checks: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { file: str, ...PHOTO_CHECK.properties }, required: ['file', ...PHOTO_CHECK.required] } } },
+  required: ['checks'],
+};
