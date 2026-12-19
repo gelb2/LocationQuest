@@ -11,7 +11,10 @@ so a candidate with one source stays in the tile as `찾는 중`."""
 from . import rules
 
 
-def evaluate(shape_area, floors, register_rows, closed_rows, ngii_overlaps, aerial=None):
+STAGE_WORDS = ("이주", "철거", "착공", "준공", "관리처분")  # a project in one of these stages: its old buildings are going or gone
+
+
+def evaluate(shape_area, floors, register_rows, closed_rows, ngii_overlaps, aerial=None, redevelopment=()):
     """ngii_overlaps: [(covered_share_of_shape, ngii_area, ngii_floors)]. Returns {"signals": [...], "decision": candidate|confirmed|none}."""
     signals = []
     mains = [r for r in register_rows if r["role"] != "부속건축물"]
@@ -27,6 +30,8 @@ def evaluate(shape_area, floors, register_rows, closed_rows, ngii_overlaps, aeri
         signals.append("closed_register")
     if aerial in ("roof", "gone"):
         signals.append("aerial_" + aerial)
+    if any(any(word in (r.get("stage") or "") for word in STAGE_WORDS) for r in redevelopment):
+        signals.append("redevelopment_stage")
     candidate = "no_register_row" in signals and ("ngii_absent" in signals or "ngii_larger" in signals)
     decision = "none"
     if candidate:
@@ -34,5 +39,20 @@ def evaluate(shape_area, floors, register_rows, closed_rows, ngii_overlaps, aeri
         if "aerial_roof" in signals:
             decision = "kept_roof"
         else:
-            decision = "confirmed" if ("closed_register" in signals or "aerial_gone" in signals) else "candidate"
+            decision = "confirmed" if ("closed_register" in signals or "aerial_gone" in signals or "redevelopment_stage" in signals) else "candidate"
     return {"signals": signals, "decision": decision}
+
+
+def aerial_tile_covers(col, row):
+    """Whether sources has aerial tiles (z19, F/sources/downloads/vworld-tiles/<zone>/19/<x>/<y>.jpeg) over the middle of a map tile."""
+    import math
+    from pyproj import Transformer
+    from . import grid
+    from .paths import SEOUL
+    east, north = grid.center(col, row)
+    lon, lat = Transformer.from_crs("EPSG:5186", "EPSG:4326", always_xy=True).transform(east, north)
+    n = 2 ** 19
+    x = int((lon + 180) / 360 * n)
+    y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
+    root = SEOUL / "factory" / "sources" / "downloads" / "vworld-tiles"
+    return any((zone / "19" / str(x) / f"{y}.jpeg").exists() for zone in root.glob("*") if zone.is_dir())

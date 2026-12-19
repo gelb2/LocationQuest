@@ -22,7 +22,7 @@ REGISTER_COLUMN = {"lot_area": "대지면적", "coverage": "건폐율", "far": "
 def new():
     return {"buildings": 0, "byKind": Counter(), "adopted": defaultdict(Counter), "fallback": Counter(), "differs": Counter(), "empty": Counter(),
             "rejected": defaultdict(Counter), "notes": Counter(), "landmarks": 0, "withShops": 0, "register": Counter(), "ngiiMatched": 0,
-            "osmMatched": 0, "sharedOutline": 0, "mapRingKept": 0, "heritage": 0, "otherBuildingOld": 0, "otherBuildingNarrow": 0, "otherBuildingReverted": 0, "finding": Counter(), "steps": defaultdict(Counter), "vworldColumns": Counter(), "registerColumns": Counter(), "shopColumns": Counter()}
+            "osmMatched": 0, "sharedOutline": 0, "mapRingKept": 0, "heritage": 0, "redevListed": 0, "permitFloors": 0, "permitStructure": 0, "aptDongFloors": 0, "permitListed": 0, "apartmentListed": 0, "removedBySignal": Counter(), "otherBuildingOld": 0, "otherBuildingNarrow": 0, "otherBuildingReverted": 0, "finding": Counter(), "steps": defaultdict(Counter), "vworldColumns": Counter(), "registerColumns": Counter(), "shopColumns": Counter()}
 
 
 def add(stats, key, e):
@@ -69,6 +69,12 @@ def add(stats, key, e):
         stats["shopColumns"]["상권업종대분류명"] += 1
         stats["shopColumns"]["층정보"] += 1
     stats["heritage"] += bool(e["x"].get("heritage"))
+    stats["redevListed"] += bool(e["x"].get("redevelopment"))
+    stats["permitListed"] += bool(e["x"].get("permit"))
+    stats["permitFloors"] += bool((e["x"].get("permit") or {}).get("floors"))
+    stats["permitStructure"] += bool((e["x"].get("permit") or {}).get("structure") or (e["x"].get("permit") or {}).get("roof"))
+    stats["aptDongFloors"] += bool((e["x"].get("apartment") or {}).get("dongFloors"))
+    stats["apartmentListed"] += bool(e["x"].get("apartment"))
     ob = e["x"].get("otherBuilding") or {}
     stats["otherBuildingOld"] += bool(ob.get("old"))
     stats["otherBuildingNarrow"] += bool(ob.get("narrow"))
@@ -81,12 +87,12 @@ def add(stats, key, e):
 
 def merge(into, other):
     into["buildings"] += other["buildings"]
-    for key in ("byKind", "fallback", "differs", "empty", "notes", "register", "vworldColumns", "registerColumns", "shopColumns", "finding"):
+    for key in ("byKind", "fallback", "differs", "empty", "notes", "register", "vworldColumns", "registerColumns", "shopColumns", "finding", "removedBySignal"):
         into[key].update(other[key])
     for key in ("adopted", "rejected", "steps"):
         for field, counter in other[key].items():
             into[key][field].update(counter)
-    for key in ("landmarks", "withShops", "ngiiMatched", "osmMatched", "sharedOutline", "mapRingKept", "heritage", "otherBuildingOld", "otherBuildingNarrow", "otherBuildingReverted"):
+    for key in ("landmarks", "withShops", "ngiiMatched", "osmMatched", "sharedOutline", "mapRingKept", "heritage", "redevListed", "permitFloors", "permitStructure", "aptDongFloors", "permitListed", "apartmentListed", "otherBuildingOld", "otherBuildingNarrow", "otherBuildingReverted"):
         into[key] += other[key]
     return into
 

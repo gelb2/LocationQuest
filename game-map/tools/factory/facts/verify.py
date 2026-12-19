@@ -42,7 +42,7 @@ def verify_model(building_id, measured, store=None, tolerance=None):  # noqa: C9
         checks.append({"field": field, "expected": expected, "measured": got, "ok": bool(ok), "source": source, **extra})
 
     def derived(item):
-        return item["from"] in ("F", "R", "H", "x", "w")
+        return item["from"] in ("F", "R", "H", "x", "w", "g")
 
     for field, key, limit in (("height_m", "height", None), ("floors", "floors", None)):
         if field in measured:

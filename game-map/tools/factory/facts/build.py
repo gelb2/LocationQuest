@@ -21,7 +21,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from . import grid, stats
 from .paths import OUT
 
-SOURCES = ("vworld", "register", "shops", "ngii", "osm", "points")
+SOURCES = ("vworld", "register", "shops", "ngii", "osm", "points", "closed", "more", "solar", "gba", "redevelopment")
 ZONES = {"jongno": (126.9815, 37.5735)}  # centre of the 25 tiles (5 x 5) of a zone: the tile that holds this point and two on each side
 
 
@@ -55,6 +55,21 @@ def prepare_one(name):
     elif name == "osm":
         from . import osm
         result = osm.cut()
+    elif name == "closed":
+        from . import closed
+        result = closed.build()
+    elif name == "more":
+        from . import more
+        result = more.build()
+    elif name == "solar":
+        from . import more
+        result = more.cut_solar()
+    elif name == "gba":
+        from . import more
+        result = more.cut_gba()
+    elif name == "redevelopment":
+        from . import more
+        result = more.cut_redevelopment()
     elif name == "points":
         from . import points
         result = {"pois": points.pois(), "entrances": points.entrances(), "areas": points.areas()}
@@ -77,7 +92,8 @@ def prepare(only=None, jobs=6):
     print("prepared storey table:", log["storey"], flush=True)
     inputs.build()
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "prepare.json").write_text(json.dumps(log, ensure_ascii=False, indent=1))
+    old = json.loads((OUT / "prepare.json").read_text()) if (OUT / "prepare.json").exists() else {}
+    (OUT / "prepare.json").write_text(json.dumps({**old, **log}, ensure_ascii=False, indent=1))
     return log
 
 
@@ -151,8 +167,12 @@ def write_version(zone=None):
     for p in sorted(Path(__file__).parent.glob("*.py")) + [Path(__file__).parent / "thresholds.json"]:
         code.update(p.name.encode() + p.read_bytes())
     inputs_hash = hashlib.sha256((OUT / "inputs.json").read_bytes()).hexdigest()[:12] if (OUT / "inputs.json").exists() else None
-    info = {"version": h.hexdigest()[:12], "scope": zone or "all", "tiles": len(files), "inputs": inputs_hash, "code": code.hexdigest()[:12], "writtenAt": time.strftime("%Y-%m-%d %H:%M:%S"), "lastZone": zone}
-    (OUT / "version.json").write_text(json.dumps(info, ensure_ascii=False, indent=1))
+    info = {"version": h.hexdigest()[:12], "scope": zone or "all", "tiles": len(files), "inputs": inputs_hash, "code": code.hexdigest()[:12], "writtenAt": time.strftime("%Y-%m-%d %H:%M:%S")}
+    path = OUT / "version.json"
+    previous = json.loads(path.read_text()) if path.exists() else {}
+    zones = {**previous.get("zones", {}), info["scope"]: info}
+    # one build number per zone: the last write of another zone does not replace this zone's number
+    path.write_text(json.dumps({**info, "zones": zones}, ensure_ascii=False, indent=1))
     return info["version"]
 
 
@@ -187,6 +207,9 @@ def summary():
     examples = {}
     done = store.tiles()
     for tile in done:
+        for rkey, rinfo in (store.tile(tile).get("removed") or {}).items():
+            for sig in rinfo.get("signals", []) if rinfo.get("reason") == "demolished" else []:
+                total["removedBySignal"][sig] += 1
         for key, e in store.tile(tile)["buildings"].items():
             stats.add(total, key, e)
             ids.write(f"{key}\t{tile}\n")
@@ -261,6 +284,26 @@ def vworld_priority(store, allowed=None):
     return {"count": len(bad), "examples": bad[:10]}
 
 
+def reads(zone):
+    """Writes F/facts/reads.jsonl (the read ledger, through the sources' Tracker) for a zone without writing tiles: the zone's tiles are built
+    in this process, the adoption counts come from them. run calls this as the facts read command."""
+    from . import tile as tile_module, tracking
+    from .store import Facts
+    res = tile_module.Resources()
+    total = stats.new()
+    for c, r in zone_tiles(zone) if zone else sorted(res.ix.tile_ids()):
+        entries = tile_module.build_tile(c, r, res)
+        for key, e in entries.items():
+            stats.add(total, key, e)
+        for info in entries.removed.values():
+            for sig in info.get("signals", []) if info.get("reason") == "demolished" else []:
+                total["removedBySignal"][sig] += 1
+    result = stats.plain(total)
+    out = tracking.record(result, {"vworld": result["vworldColumns"], "register": result["registerColumns"], "shops": result["shopColumns"],
+                                   "shopRows": json.loads((OUT / "prepare.json").read_text())["shops"]["result"]})
+    return {"zone": zone, "readsFile": str(out), "buildings": result["buildings"], "adopted": {f: result["adopted"].get(f, {}) for f in ("floors", "height", "approved", "use", "name")}}
+
+
 def coverage(zone=None, root=None, only=None):
     """EDITOR-PLAN 20.21: the pass is counted against the V-World file, not against the tiles. Every polygon row the map's collect step
     keeps must have exactly one entry. Returns the counts and writes the missing keys to coverage-missing.txt."""
@@ -309,7 +352,7 @@ def main(argv=None):
         from . import verify
         return verify.main(argv[1:])
     parser = argparse.ArgumentParser(prog="facts", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("prepare", "storey", "tiles", "summary", "compare", "check", "report", "replaced", "run"))
+    parser.add_argument("command", choices=("prepare", "storey", "tiles", "summary", "compare", "check", "report", "replaced", "reads", "run"))
     parser.add_argument("--only", help="prepare: source names; tiles: tile ids, comma separated")
     parser.add_argument("--zone", choices=sorted({*ZONES, *RANGES}), help="tiles: the 25 tiles of a zone")
     parser.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 4))
@@ -317,6 +360,8 @@ def main(argv=None):
     parser.add_argument("--no-stage", action="store_true", help="tiles: write straight into F/facts/ (default: stage, check, then move in together)")
     args = parser.parse_args(argv)
     only = args.only.split(",") if args.only else None
+    if args.command == "reads":
+        print(json.dumps(reads(args.zone), ensure_ascii=False, indent=1))
     if args.command == "replaced":
         from . import replaced
         zone = set(zone_tiles(args.zone)) if args.zone else None

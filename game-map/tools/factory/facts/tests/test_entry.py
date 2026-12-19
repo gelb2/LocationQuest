@@ -232,3 +232,34 @@ class EntranceOnWall(unittest.TestCase):
         e = entry.build_entry(gather(entrances=[ent]), TABLE)
         self.assertEqual(e["entrance"]["rawDistM"], 4.0)
         self.assertIn("rawPoint", e["entrance"])
+
+
+class SeventhStep(unittest.TestCase):
+    def test_permit_gives_floors_approved_use_when_the_register_is_empty(self):
+        pm = {"serial": "9", "kind": "신축", "name": "", "permit": "2019-01-01", "start": "2019-03-01", "approved": "2020-05-05", "footprint": 100.0, "total": 400.0,
+              "use": "업무시설", "households": 0, "floors": 4}
+        e = entry.build_entry(gather(props=props(floors=0, heightM=0.0, approved="", use=""), permit=pm), TABLE)
+        self.assertEqual((e["floors"]["use"], e["floors"]["from"]), (4, "m"))
+        self.assertEqual((e["approved"]["use"], e["approved"]["from"]), ("2020-05-05", "m"))
+        self.assertEqual((e["use"]["use"], e["use"]["from"]), ("업무시설", "m"))
+
+    def test_apartment_complex_name_and_dong_floors(self):
+        apt = {"complex": "C1", "name_gov": "래미안", "name_ledger": "래미안청량리", "dongs": 3, "households": 300, "approved": "2010", "road": "x 1", "dongFloors": 25, "dongName": "101동"}
+        e = entry.build_entry(gather(props=props(floors=0, heightM=0.0, use="공동주택", block="101동"), apartment=apt), TABLE)
+        self.assertEqual((e["name"]["use"], e["name"]["from"]), ("래미안청량리", "a"))   # an apartment complex's name is kept although a home's name is not
+        self.assertEqual((e["floors"]["use"], e["floors"]["from"]), (25, "a"))
+
+    def test_solar_floors_come_after_the_neighbours_and_before_the_estimate(self):
+        sol = {"x": 0, "y": 0, "floors": 7, "height": 22.0, "area": 90.0, "name": ""}
+        e = entry.build_entry(gather(props=props(floors=0, heightM=0.0), solar=sol), TABLE)
+        self.assertEqual((e["floors"]["use"], e["floors"]["from"], e["floors"]["state"]), (7, "l", "끝남"))
+
+    def test_gba_height_only_when_nothing_else_exists(self):
+        e = entry.build_entry(gather(props=props(floors=0, heightM=0.0), gba={"id": "1", "height": 17.5}), TABLE)
+        self.assertEqual((e["height"]["use"], e["height"]["from"], e["height"]["state"]), (17.5, "g", "찾는 중"))
+        e = entry.build_entry(gather(props=props(floors=3, heightM=0.0), gba={"id": "1", "height": 17.5}), TABLE)
+        self.assertEqual(e["height"]["from"], "F")
+
+    def test_closed_ledger_name_is_the_last_name_source(self):
+        e = entry.build_entry(gather(props=props(), closedNames=["옛 청량빌딩"]), TABLE)
+        self.assertEqual((e["name"]["use"], e["name"]["from"]), ("옛 청량빌딩", "c"))

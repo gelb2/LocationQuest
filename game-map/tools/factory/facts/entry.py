@@ -33,7 +33,7 @@ def seen_of(items, field=None, until=None):
     for index, letter in enumerate(letters):
         mine = [c for c in items if c["l"] == letter]
         if not mine:
-            if letter not in "uFRHx" and index <= stop:
+            if letter not in "uFRHxg" and index <= stop:
                 out.append([letter, None, None])
             continue
         for c in mine:
@@ -247,6 +247,28 @@ def build_entry(g, table, user=None):
     if user.get("name"):
         nm.append(cand("u", user["name"], "user"))
 
+    # --- step 7: the permits, the apartment lists, the solar grading and the closed ledgers' names
+    pm = g.get("permit")
+    if pm:
+        ref = f"OA-22404/{pm['serial']}"
+        if pm["floors"]:
+            fl.append(cand("m", pm["floors"], ref + "#층별개요", note=f"{pm['kind']} 사용승인 {pm['approved'] or '-'}"))
+        if pm["approved"]:
+            ap.append(cand("m", pm["approved"], ref + "#사용승인일자", note=pm["kind"]))
+        us.append(cand("m", pm["use"], ref + "#주용도", note=pm["kind"]))
+        nm.append(cand("m", pm["name"], ref + "#건물명"))
+    apt = g.get("apartment")
+    if apt:
+        ref = f"15106861/{apt['complex']}"
+        nm.append(cand("a", apt["name_ledger"] or apt["name_gov"], ref, note=f"{apt['dongs']}동 {apt['households']}세대"))
+        if apt.get("dongFloors"):
+            fl.append(cand("a", apt["dongFloors"], ref + "/15106866", note=f"동 {apt.get('dongName')}"))
+    sol = g.get("solar")
+    if sol and sol["floors"]:
+        fl.append(cand("l", sol["floors"], "OA-15944", note=f"{sol.get('name') or ''} 높이 {sol['height']}m(쓰지 않음)".strip()))
+    for cn in g.get("closedNames", [])[:1]:
+        nm.append(cand("c", cn, "OA-22430", note="폐쇄말소된 대장의 건물명"))
+
     # --- step 7 and 8 for floors and height: the highest floor a shop is on, and the same parcel or complex's building of the same size
     if shops_top:
         fl.append(cand("s", shops_top, "15083033#층정보", note="상가의 가장 높은 층"))
@@ -294,6 +316,14 @@ def build_entry(g, table, user=None):
         floors.update(use=value, **{"from": "H"}, down=down_of("floors", "H"))
         fl.append(cand("H", value, f"{height['use']}/{per}"))
         notes.append(f"층수 없음: 높이 {height['use']} ÷ 층높이 {per} ({per_key})")
+    elif h is None and f is None and g.get("gba") and g["gba"]["height"] > 2:
+        value = round(g["gba"]["height"], 2)
+        ht.append(cand("g", value, f"gba/{g['gba']['id']}", note="GlobalBuildingAtlas"))
+        height.update(use=value, **{"from": "g"}, down=down_of("height", "g"))
+        floors_value = max(1, round(value / per))
+        floors.update(use=floors_value, **{"from": "H"}, down=down_of("floors", "H"))
+        fl.append(cand("H", floors_value, f"{value}/{per}"))
+        notes.append(f"층수·높이 자료 없음: GlobalBuildingAtlas 높이 {value}m, 층수는 높이로 계산")
     elif h is None and f is None:
         value = 3.8 if area < 120 else 5.2
         floors.update(use=1, **{"from": "x"}, down=down_of("floors", "x"))
@@ -342,6 +372,8 @@ def build_entry(g, table, user=None):
     def name_fn(c):
         if c["l"] == "u":
             return None
+        if c["l"] == "a":
+            return rules.name_reason(c["v"], "")  # a complex's name is on its signs: the home-use and person rules do not apply
         if c["v"] and str(c["v"]).replace(" ", "").lower() in foreign:
             return "name_of_newer_building"
         base = rules.name_reason(c["v"], (p.get("address", "") + " " + p.get("lot", "")) if p else "")
@@ -480,8 +512,8 @@ def build_entry(g, table, user=None):
     return entry
 
 
-STEP = {"u": "①", "v": "②", "r": "③", "b": "④", "n": "⑤", "o": "⑥", "e": "⑦", "s": "⑦", "f": "⑦", "N": "⑧", "w": None, "R": None}
-REAL = set("uvrbnoesfN")
+STEP = {"u": "①", "v": "②", "r": "③", "b": "④", "n": "⑤", "o": "⑥", "e": "⑦", "s": "⑦", "f": "⑦", "N": "⑧", "m": "⑦", "a": "⑦", "l": "⑦", "c": "⑦", "g": None, "w": None, "R": None}
+REAL = set("uvrbnoesfmalcN")
 
 
 def mark_states(entry, home, geom, g):

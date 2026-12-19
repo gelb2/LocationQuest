@@ -2,6 +2,7 @@
 import gzip
 import json
 import math
+import re
 
 import numpy as np
 import shapely
@@ -11,6 +12,7 @@ from shapely.validation import make_valid
 
 from . import entry as entry_module
 from . import demolished as demolish
+from . import more as more_module
 from . import replaced
 from . import grid, ngii, osm, points, rules, shards, storey
 from . import paths
@@ -41,10 +43,16 @@ class Resources:
         self.table = storey.load()
         from . import closed
         self.closed = closed.Closed() if closed.DB.exists() else None
-        self.presence = {}
-        if paths.AERIAL_PRESENCE.exists():
-            with gzip.open(paths.AERIAL_PRESENCE, "rt", encoding="utf-8") as stream:
-                self.presence = {d["key"]: d["label"] for d in map(json.loads, stream)}
+        self.more = more_module.More() if more_module.DB.exists() else None
+        self.stage_names = self.more.stage_names() if self.more else {}
+        self.presence, self.presence_tiles = {}, set()
+        for file in sorted(paths.AERIAL_PRESENCE_DIR.glob("demolish-*.ndjson.gz")):
+            with gzip.open(file, "rt", encoding="utf-8") as stream:
+                for d in map(json.loads, stream):
+                    self.presence[d["key"]] = d["label"]
+                    row = self.ix.find(d["key"].split("/")[-1])
+                    if row is not None:
+                        self.presence_tiles.add((int(self.ix.tiles[row][0]), int(self.ix.tiles[row][1])))
         from .paths import OUT
         user = OUT / "user.json"
         self.user = json.loads(user.read_text()) if user.exists() else {}
@@ -242,6 +250,7 @@ def build_tile(col, row, res, tile_rows=None):
     pois = shards.read(points.POIS, tile)
     ents = shards.read(points.ENTRANCES, tile)
     areas = shards.read(points.AREAS, tile)
+
 
     def geometry_of(item):
         return valid_polygon([(o, h) for o, h in item["p"]])[0]
@@ -500,6 +509,8 @@ def build_tile(col, row, res, tile_rows=None):
 
     cover_shapes = [Polygon() if i in removed_idx else g for i, g in enumerate(shapes)]
 
+    extras = Extras(res, tile)
+
     # --- resolve each owned building
     map_rings = map_tile_rings(col, row)
     entries, moved, removed = {}, {}, {}
@@ -510,6 +521,7 @@ def build_tile(col, row, res, tile_rows=None):
             continue
         g = gather(i, b, blds, shapes, res, tile, ngii_for, n_rows, ngii_geoms, osm_for, o_b, osm_geoms, osm_container, shops_of, entrances_of,
                    pois_of, places_of, area_geoms, area_tree, by_pnu, shared_ngii, many_ngii, map_rings, o_parts, osm_parts_in)
+        g.update(extras.for_building(shapes[i], b["props"], parcel_rows.get(b["props"]["pnu"], []), len(by_pnu.get(b["props"]["pnu"], [])), b["props"]["block"] or (g["reg"] or {}).get("block")))
         g["entrance_rejects"] = entrance_rejects.get(i, [])
         g["siblings"] = siblings_of.get(i, [])
         g["neighbours"] = neighbours_of.get(i, [])
@@ -608,9 +620,88 @@ def new_building(q, olds, tile, res, n_rows, o_b):
     return g
 
 
+class Extras:
+    """The permits, apartment lists, solar grading, GlobalBuildingAtlas outlines and redevelopment projects around one tile, by building."""
+
+    def __init__(self, res, tile):
+        self.res, self.tile = res, tile
+        self.solar = shards.read(more_module.SOLAR, tile)
+        self.solar_tree = STRtree([Point(q["x"], q["y"]) for q in self.solar]) if self.solar else None
+        self.gba = [(q, valid_polygon([(q["ring"], [])])[0]) for q in shards.read(more_module.GBA, tile)]
+        self.gba_tree = STRtree([g if g is not None else Polygon() for _, g in self.gba]) if self.gba else None
+        self.redev = [(q, valid_polygon([(o, h) for o, h in q["p"]])[0]) for q in shards.read(more_module.REDEV, tile)]
+        self.redev_tree = STRtree([g if g is not None else Polygon() for _, g in self.redev]) if self.redev else None
+
+    def redevelopment(self, shape, p):
+        """Projects whose area holds the shape's point, and projects listed at its dong and lot, with the stage's name."""
+        found = []
+        stages = self.res.stage_names
+        if self.redev_tree is not None and not shape.is_empty:
+            point = shape.representative_point()
+            for j in self.redev_tree.query(point, predicate="within"):
+                q, g = self.redev[int(j)]
+                if g is not None and g.contains(point):
+                    found.append({"name": q["name"], "stage": stages.get(q["stage"], q["stage"]), "source": "OA-22712"})
+        if self.res.more is not None and p.get("address") and p.get("lot") and p.get("landType") != "2":
+            dong = p["address"].split()[-1]
+            lot = p["lot"].split("-")[0]
+            for r in self.res.more.redevelopment(dong, lot):
+                found.append({"name": r["project"], "stage": r["stage"], "source": r["source"]})
+        return found
+
+    def for_building(self, shape, p, reg_rows, siblings, block):
+        out = {}
+        more = self.res.more
+        if more is None or shape.is_empty:
+            return out
+        area = shape.area
+        # permits: a finished one (사용승인) whose footprint fits the shape
+        done = [x for x in more.permits(p["pnu"]) if x["approved"]]
+        fit = [x for x in done if x["footprint"] and 0.6 <= area / (x["footprint"] * FOOTPRINT_TO_OUTLINE) <= 1.6] or (done if len(done) == 1 and siblings <= 1 else [])
+        if fit:
+            out["permit"] = max(fit, key=lambda x: (rules.parse_date(x["approved"]) or rules.TODAY, x["serial"]))
+        apts = more.apartments(p["pnu"])
+        if apts:
+            apt = max(apts, key=lambda a: a["households"])
+            apt = {k: v for k, v in apt.items() if k != "dongList"} | {"dongList": apt["dongList"]}
+            wanted = re.sub(r"동$", "", (block or "").strip())
+            for d in apt["dongList"]:
+                if wanted and wanted in (re.sub(r"동$", "", d["name_ledger"] or ""), re.sub(r"동$", "", d["name_gov"] or "")):
+                    apt["dongFloors"], apt["dongName"] = d["floors"], d["name_ledger"] or d["name_gov"]
+                    break
+            out["apartment"] = apt
+        if self.solar_tree is not None:
+            best = None
+            for j in self.solar_tree.query(shape.buffer(2)):
+                q = self.solar[int(j)]
+                if q["area"] and 0.5 <= area / (q["area"] * FOOTPRINT_TO_OUTLINE) <= 2.0 + 1.0 and shape.buffer(2).contains(Point(q["x"], q["y"])):
+                    d = abs(math.log(max(area, 1) / max(q["area"], 1)))
+                    if best is None or d < best[0]:
+                        best = (d, q)
+            if best:
+                out["solar"] = best[1]
+        if self.gba_tree is not None:
+            best = None
+            for j in self.gba_tree.query(shape, predicate="intersects"):
+                q, g = self.gba[int(j)]
+                if g is not None and g.is_valid:
+                    value = iou(shape, g)[0]
+                    if value >= .5 and (best is None or value > best[0]):
+                        best = (value, q)
+            if best:
+                out["gba"] = best[1]
+        if not any(r["role"] != "부속건축물" for r in reg_rows) and self.res.closed is not None:
+            serials = [r["serial"] for r in self.res.closed.parcel(p["pnu"]) if r["kind"] in ("말소", "폐쇄")]
+            names = more.closed_names(serials)
+            if names:
+                out["closedNames"] = names
+        out["redev"] = self.redevelopment(shape, p)
+        return out
+
+
 def protected_reasons(shape, p, areas, pois, places):
-    """Why a shape that looks pulled down is kept and listed instead: inside a designated heritage zone, a place the city lists or OSM tags as
-    tourism or historic, or a wooden building (a possible hanok)."""
+    """Why a shape that looks pulled down is kept and listed instead: inside a designated heritage zone, or a place the city lists or OSM tags as
+    tourism or historic. (A wooden building is not a reason: where the aerial picture is missing it waits in the aerial queue.)"""
     reasons = []
     if any(g is not None and g.intersects(shape) for a, g in areas if a["src"].startswith("문화재")):
         reasons.append("heritage_zone")
@@ -621,8 +712,6 @@ def protected_reasons(shape, p, areas, pois, places):
     for q in places:
         if ("tourism" in q["t"] or "historic" in q["t"]) and near.contains(Point(q["x"], q["y"])):
             reasons.append(f"osm_place: {q['t'].get('name')}")
-    if "목" in (p.get("structure") or ""):
-        reasons.append("wooden_possible_hanok")
     return reasons
 
 
@@ -638,6 +727,8 @@ def detect_demolished(blds, shapes, res, tile):
     areas = [(a, valid_polygon([(o, h) for o, h in a["p"]])[0]) for a in shards.read(points.AREAS, tile) if a.get("p")]
     pois = shards.read(points.POIS, tile)
     places = [q for q in osm.load(osm.PLACES, tile) if not q.get("area")]
+    extras_here = Extras(res, tile)
+    aerial_here = tile in res.presence_tiles  # the aerial picture of this tile was read: a wooden shape the closed register and the map call gone follows the others
     for i, b in enumerate(blds):
         p = b["props"]
         if not b["owned"] or shapes[i].is_empty or not p["pnu"]:
@@ -652,11 +743,14 @@ def detect_demolished(blds, shapes, res, tile):
                 inter = shapes[i].intersection(g).area
                 if inter > 0:
                     overlaps.append((inter / shapes[i].area, g.area, n_rows[int(j)]["a"]["NMLY"]))
-        ev = demolish.evaluate(shapes[i].area, p["floors"], reg_rows, res.closed.parcel(p["pnu"]), overlaps, res.presence.get(f"gis_buildings/{b['key']}"))
+        ev = demolish.evaluate(shapes[i].area, p["floors"], reg_rows, res.closed.parcel(p["pnu"]), overlaps, res.presence.get(f"gis_buildings/{b['key']}"), extras_here.redevelopment(shapes[i], p))
         if ev["decision"] == "confirmed":
             keep = protected_reasons(shapes[i], p, areas, pois, places)
             if keep:
                 ev = {**ev, "decision": "protected", "protectedBy": keep}
+            elif "목" in (p.get("structure") or "") and not res.presence.get(f"gis_buildings/{b['key']}") and not aerial_here:
+                # a wooden building that only the closed register and the map call gone, with no aerial picture of the area to look at: kept until the picture is read
+                ev = {**ev, "decision": "queued_for_aerial"}
         if ev["decision"] != "none":
             log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": ev["decision"], "signals": ev["signals"],
                         **({"protectedBy": ev["protectedBy"]} if "protectedBy" in ev else {}), "name": p.get("name") or None, "areaM2": round(shapes[i].area),
@@ -783,6 +877,10 @@ def finish_entry(g, res):
             if t.get(key) in values:
                 venue.append({"kind": f"{key}={t[key]}", "name": t.get("name:ko") or t.get("name"), "ref": site["id"]})
     extra["venue"] = venue
+    pm, apt = g.get("permit"), g.get("apartment")
+    extra["permit"] = {k: pm[k] for k in ("serial", "kind", "permit", "start", "approved", "footprint", "total", "use", "floors", "households", "structure", "roof")} if pm else None
+    extra["apartment"] = ({k: apt[k] for k in ("complex", "name_gov", "name_ledger", "dongs", "households", "approved", "road")} | {"dongName": apt.get("dongName"), "dongFloors": apt.get("dongFloors")}) if apt else None
+    extra["redevelopment"] = g.get("redev", [])
     extra["osmIds"] = [o["id"] for o in (g.get("osm_same"), g.get("osm_container")) if o]
     extra["otherBuilding"] = {"old": bool(g.get("otherBuildingOld")), "narrow": bool(g.get("other_building"))}
     extra["groundShops"] = [{"id": s["id"], "name": s["name"], "branch": s["branch"], "category": [s["cat1"], s["cat2"], s["cat3"]],

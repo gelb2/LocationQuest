@@ -29,3 +29,4 @@ ENTRANCE_DEFS = SEOUL / "seoul-open" / "OA-21699" / "출입구 관련 세부정�
 OSM_KOREA = SEOUL / "osm" / "south-korea-261211.osm.pbf"
 STANDARD = SEOUL / "standard"
 AERIAL_PRESENCE = SEOUL / "factory" / "sources" / "roofs" / "demolish-cheongnyangni.ndjson.gz"  # sources: is a roof standing there (label roof / gone / unknown)
+AERIAL_PRESENCE_DIR = SEOUL / "factory" / "sources" / "roofs"  # demolish-<zone>.ndjson.gz files

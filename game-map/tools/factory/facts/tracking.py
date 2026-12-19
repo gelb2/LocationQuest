@@ -89,4 +89,37 @@ def record(total, extra_columns):
                 "seoul-open/OA-20961/534_UQ155_도시계획시설(공공문화체육시설)_202609.zip", "seoul-open/OA-21137/544_CUL211_문화재지정구역_202609.zip",
                 "seoul-open/OA-21138/545_CUL210_문화재지정구역(선형)_202609.zip"):
         line(rel, "건물", rows(rel), rows(rel), adopted_by_group["landmark-lists"])
+    more_lines(t, line, rows, total, inventory)
     return t.out
+
+
+def more_lines(t, line, rows, total, inventory):
+    """Reads of the later groups: permits, apartments, closed ledgers, solar grading, GlobalBuildingAtlas, redevelopment, cadastral, aerial."""
+    adopted = lambda field, letter: (total["adopted"].get(field) or {}).get(letter, 0)
+    signal = lambda name: (total.get("removedBySignal") or {}).get(name, 0)
+
+    def put(rel, in_zone, adopt):
+        key = f"download:{rel}"
+        with t.read(key, "건물") as r:
+            r.row(inventory[key]["rows"] or 0)
+            r.in_zone(in_zone)
+            for field, n in adopt.items():
+                if n:
+                    r.adopt(field, n)
+
+    permits = ["seoul-open/OA-22404/서울시 건축인허가 기본개요.csv", "seoul-open/OA-22405/서울시 건축인허가 동별개요.csv", "seoul-open/OA-22406/서울시 건축인허가 층별개요.csv"]
+    put(permits[0], total["permitListed"], {"사용승인일자": adopted("approved", "m"), "주용도코드명": adopted("use", "m"), "건물명": adopted("name", "m")})
+    put(permits[1], total["permitListed"], {"구조코드명·지붕코드명": total["permitStructure"]})
+    put(permits[2], total["permitFloors"], {"층번호": total["permitFloors"]})
+    put("public-data/15106861.bin", total["apartmentListed"], {"단지명": adopted("name", "a"), "세대수": total["apartmentListed"]})
+    put("public-data/15106866.bin", total["aptDongFloors"], {"지상층수": total["aptDongFloors"]})
+    put("seoul-open/OA-22430/서울시 폐쇄말소대장 기본개요.csv", adopted("name", "c"), {"건물명": adopted("name", "c")})
+    put("seoul-open/OA-22432/서울시 폐쇄말소대장 표제부.csv", sum(total.get("removedBySignal", {}).values()), {"폐쇄말소구분코드명": signal("closed_register")})
+    put("seoul-open/OA-15944/건물_태양에너지_등급도(2018년).zip", adopted("floors", "l"), {"층수": adopted("floors", "l")})
+    put("gba/e125_n40_e130_n35.parquet", adopted("height", "g"), {"height": adopted("height", "g")})
+    for rel in ("seoul-open/OA-22712/532_UQ120_도시계획사업(서울플랜 )_202609.zip", "seoul-open/OA-22253/서울시 정비사업 데이터(2021년).csv",
+                "seoul-open/OA-23112/서울시 도시계획사업(서울플랜 ) 정비사업 현황.csv", "seoul-open/OA-23113/서울시 도시계획사업(서울플랜 ) 소규모정비사업 현황.csv",
+                "seoul-open/OA-20281/서울시 도시계획 정비사업 현황.csv"):
+        put(rel, total["redevListed"], {"사업명칭": total["redevListed"], "추진단계": signal("redevelopment_stage")})
+    # the Mapo parcel map holds nothing of the zone: read through, rows counted, nothing in the zone
+    put("public-data/15162460.bin", 0, {})
