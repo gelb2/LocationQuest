@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """npm run factory -- <command>: the factory's one command (design chapter 3).
 
-  run --zone <구역> | --all [--failed] [--fresh]   자료 읽기부터 지도에 넣기까지 한 번에 만든다(line.py). 안 된 조각이 0일 때만 종료 코드 0
+  run --zone <구역>[,<구역>…] | --all [--failed] [--fresh]   자료 읽기부터 지도에 넣기까지 한 번에 만든다(line.py). 안 된 조각이 0일 때만 종료 코드 0
       --failed는 앞 실행에서 안 된 조각만, --fresh는 구역의 조각을 원자료에서 다시
   run --modules real|fixture … | --key <building key>   the checking run of the seven stages (runner.py). Exit 0 pass, 1 not a pass, 2 refused to start
   watch --zone <id> [--every 60] [--hours 12]   runs the zone again every minute until the reading ledger is closed, then it goes on to stage 3
@@ -30,12 +30,19 @@ def out(text=""):
 def cmd_run(args):
     if args.modules == "auto" and not args.key:
         # 구역 만들기: 자료 읽기부터 지도에 넣기까지(line.py)
-        from line import Line
-        names = zones.order(zones.all_zones()) if args.all else [args.zone]
-        if not names[0]:
-            out("--zone <구역> 또는 --all을 준다")
+        from line import run_zones
+        names = list(zones.map_zones()) if args.all else [name for name in (args.zone or "").split(",") if name]
+        if not names:
+            out("--zone <구역>[,<구역>…] 또는 --all(지도에 있는 구역 모두)을 준다")
             return 1
-        return max(Line(name, out, args.failed, args.fresh).run() for name in names)
+        # 긴 일을 시작하기 전에 기계 코드 전체의 이름 오류를 본다.
+        import precheck
+        problems, count = precheck.check()
+        if problems:
+            out(f"기계 코드에 정의 안 된 이름이 있어 시작하지 않는다({len(problems)}건):\n  " + "\n  ".join(problems[:20]))
+            return 2
+        out(f"기계 코드 {count}개 파일에 정의 안 된 이름 없음")
+        return run_zones(names, out, args.failed, args.fresh)
     from runner import Zone
     store = Store()
     opts = {"argv": sys.argv[sys.argv.index("run"):] if "run" in sys.argv else ["run"], "modules": args.modules, "build": not args.no_build, "wait": not args.no_wait, "check_map": not args.no_check_map}
