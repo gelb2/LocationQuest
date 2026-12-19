@@ -17,6 +17,7 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 | 자료 읽기 | 자료 등록부를 훑고 다른 파일을 장부에 적는다 | `sources/sources.py scan` |
 | 조각 | 지도에 서 있는 조각은 그대로 쓴다. 없는 조각은 원자료에서 만들고 층을 합쳐 묶는다 | [line.py](run/line.py), [tiles.py](run/tiles.py), `layers/run_set.sh` |
 | 대조표 | 건물마다 자료를 맞댄 표. 없는 조각만 만든다 | `facts` |
+| 확인해 고친 값 | 다시 대조해 고친 건물을 걸고, 해체를 마친 정비구역의 건물·담·나무·골목을 빼고 터를 놓는다 | [corrections.mjs](run/corrections.mjs), [corrections.json](run/corrections.json) |
 | 지도에 맞추기 | 대조표에 없는 지도 건물의 줄을 만들고, 지도가 대장에서 읽은 층수·높이를 어림값이 덮지 않게 한다 | [standing.py](run/standing.py) |
 | 외벽 설정 | 외벽·창·1층·지붕·입구를 정한다 | `shape` |
 | 검증 | 건물을 세워 보고 틀린 설정을 고친다 | `verify` |

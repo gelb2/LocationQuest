@@ -67,7 +67,8 @@ export function judge(item, x, type, kindOf) {
   });
   // 1. 이름이 같다.
   if (same) {
-    if ((type && type !== 'apartment' || /상가$/u.test(bare(item.name)) && !adopted && (floors > 15 || !seen.some(name => /상가/u.test(name)))) && (flats.test(use) || !type && floors > 15) || type === 'station' && !fits && !adopted) return answer(false, `용도가 ${use}`);
+    const mall = /상가$/u.test(bare(item.name)), named = adopted || seen.some(name => /상가/u.test(name));
+    if (type && type !== 'apartment' && flats.test(use) || mall && !adopted && (floors > 15 || flats.test(use) && !named) || type === 'station' && !fits && !adopted) return answer(false, use && floors <= 15 ? `용도가 ${use}` : `층수가 ${floors}층`);
     if (!ownSame && others.length && !family() && !block.test(bare(item.name))) return answer(false, `${others[0]} 안에 있다`, { host: far < 3 });
     if (!fits && !adopted) return answer(false, `용도가 ${use}`);
     return answer(true, '이름');
