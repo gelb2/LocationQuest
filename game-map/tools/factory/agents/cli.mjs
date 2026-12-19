@@ -37,7 +37,7 @@ let [command, ...rest] = process.argv.slice(2);
 // run이 부르는 모양: `--recheck=<일감 파일>` 등. 명령 이름으로 바꿔 받는다.
 const flagged = process.argv.slice(2).find(arg => /^--(recheck|fix|apply|assign|empty-tasks)=/.test(arg));
 if (flagged) { const [name, value] = [flagged.slice(2, flagged.indexOf('=')), flagged.slice(flagged.indexOf('=') + 1)]; command = { 'empty-tasks': 'empty' }[name] ?? name; rest = ['--job', value, ...process.argv.slice(2).filter(arg => arg !== flagged)]; }
-const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, must: { type: 'boolean' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, phase: { type: 'string' }, ids: { type: 'string' }, round: { type: 'string' }, shots: { type: 'string' }, day: { type: 'string' }, dusk: { type: 'string' }, out: { type: 'string' }, maker: { type: 'string' }, batch: { type: 'string' }, calls: { type: 'string' }, parallel: { type: 'string' }, tiles: { type: 'string' }, 'from-work': { type: 'boolean' }, job: { type: 'string' }, skip: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
+const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, size: { type: 'string' }, must: { type: 'boolean' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, phase: { type: 'string' }, ids: { type: 'string' }, round: { type: 'string' }, shots: { type: 'string' }, day: { type: 'string' }, dusk: { type: 'string' }, out: { type: 'string' }, maker: { type: 'string' }, batch: { type: 'string' }, calls: { type: 'string' }, parallel: { type: 'string' }, tiles: { type: 'string' }, 'from-work': { type: 'boolean' }, job: { type: 'string' }, skip: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
 // 모든 호출의 `--skip <파일>`({"keys":[…]}): 다시 검증 일감이 남은 건물은 새로 만들지 않는다.
 const skipKeys = new Set(o.skip && existsSync(o.skip) ? JSON.parse(readFileSync(o.skip, 'utf8')).keys ?? [] : []);
 const skipped = item => (item.keys ?? []).some(key => skipKeys.has(key) || skipKeys.has(`osm/${key}`));
@@ -232,6 +232,19 @@ try {
       if (['waiting', 'budget'].includes(state.status)) break;
     }
     print({ phase: o.phase, round: o.round ?? 1, landmarks: out.length, results: out });
+  } else if (command === 'batch') {
+    // 전용 모형이 없는 명소 건물을 묶어서 만든다: --zone <구역> [--size 5] [--max-calls N]. 실패한 곳은 다음 묶음에서 다시 한다. 남으면 종료 코드 1.
+    const { makeBatch, pending } = await import('./lib/batch.mjs');
+    const size = Number(o.size ?? 5), most = Number(o['max-calls'] ?? Infinity), tries = new Map();
+    let calls = 0, left = pending(o.zone); const bad = []; let stop = null;
+    const take = () => { if (stop || calls >= most) return null; const busy = take.busy ??= new Set(), group = left.list.filter(g => !busy.has(g.where.key) && (tries.get(g.where.key) ?? 0) < 3).slice(0, size); group.forEach(g => { busy.add(g.where.key); tries.set(g.where.key, (tries.get(g.where.key) ?? 0) + 1); }); if (group.length) calls++; return group.length ? group : null; };
+    await Promise.all(Array.from({ length: config.limits.agents }, async () => { for (let group = take(); group; group = take()) {
+      try { const r = await makeBatch({ config, zone: o.zone, group }); bad.push(...r.bad); console.log(`만듦 ${r.ok.length} · 다시 ${r.bad.length} · ${r.ok.join(', ')}`); }
+      catch (error) { console.log(`호출 실패 ${error.kind ?? ''} ${error.message.slice(0, 160)}`); if (['usage-limit', 'window', 'budget'].includes(error.kind)) stop = error.kind; }
+      group.forEach(g => take.busy.delete(g.where.key)); left = pending(o.zone);
+    } }));
+    print({ 건물: left.total, 남은곳: left.list.length, 호출: calls, 못이은명소: left.lost, 멈춤: stop, 다시한이유: bad.slice(0, 12) });
+    process.exitCode = left.list.length ? 1 : 0;
   } else if (command === 'run') {
     if (o.assign || o['empty-tasks']) { print({ error: '배정·빈 항목 찾기는 아직 이 실행기에 없다(찾기 역할)' }); process.exitCode = 2; }
     else {
