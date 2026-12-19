@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { faceLabel, faces, type Camera, type ItemAnswer, type Reference } from '../contract'
+import { referenceFaceLabel, referenceFaces, type Camera, type ItemView, type ReferenceView } from '../contract'
 import { buildingMessage, buildingRequest } from './building-request'
 
-function CameraForm({ reference, onSaved }: { reference: Reference; onSaved: (camera: Camera) => void }) {
+function CameraForm({ reference, onSaved }: { reference: ReferenceView; onSaved: (camera: Camera) => void }) {
   const [message, setMessage] = useState('')
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -28,7 +28,7 @@ function CameraForm({ reference, onSaved }: { reference: Reference; onSaved: (ca
   </form>
 }
 
-function UnusedForm({ reference }: { reference: Reference }) {
+function UnusedForm({ reference }: { reference: ReferenceView }) {
   const [message, setMessage] = useState('')
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,25 +46,26 @@ function UnusedForm({ reference }: { reference: Reference }) {
 }
 
 /** Pictures by face: the source and the date under each, an empty face with the next search step, and the camera of the photo. */
-export function ReferencePhotos({ item, onLook }: { item: ItemAnswer; onLook: (camera: Camera) => void }) {
+export function ReferencePhotos({ item, onLook }: { item: ItemView; onLook: (camera: Camera) => void }) {
   const [cameras, setCameras] = useState<Record<string, Camera>>({})
-  return <div className="bld-photos">{faces.map(face => {
-    const list = item.references.filter(reference => reference.face === face)
+  return <div className="bld-photos">{referenceFaces.map(face => {
+    const list = item.references.filter(reference => reference.faces.includes(face))
     const missing = item.missing.find(each => each.face === face)
-    return <section key={face} aria-label={faceLabel[face]}>
-      <h3>{faceLabel[face]}</h3>
+    const label = referenceFaceLabel[face]
+    return <section key={face} aria-label={label}>
+      <h3>{label}</h3>
       {list.map(reference => {
         const camera = cameras[reference.id] ?? reference.camera
         return <figure key={reference.id}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={reference.src} alt={`${faceLabel[face]} 사진: ${reference.title}`} />
-          <figcaption>{reference.title}<br /><small>{reference.credit} · {reference.takenOn}</small></figcaption>
+          {reference.src /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={reference.src} alt={`${label} 사진: ${reference.title}`} />
+            : reference.url ? <a href={reference.url} rel="noreferrer noopener" target="_blank">사진 원문 열기</a> : null}
+          <figcaption>{reference.title}<br /><small>{reference.credit} · {reference.takenOn}{reference.oldLook ? ' · 옛 모습' : ''}{reference.state === 'unused' ? ` · 안 쓰는 자료: ${reference.unusedReason}` : ''}</small></figcaption>
           {camera ? <button type="button" onClick={() => onLook(camera)}>같은 방향으로 보기</button>
-            : <details><summary>카메라 값 적기</summary><CameraForm reference={reference} onSaved={saved => setCameras(before => ({ ...before, [reference.id]: saved }))} /></details>}
-          <details><summary>안 쓰는 자료로 두기</summary><UnusedForm reference={reference} /></details>
+            : <details className="bld-disclose"><summary>카메라 값 적기</summary><CameraForm reference={reference} onSaved={saved => setCameras(before => ({ ...before, [reference.id]: saved }))} /></details>}
+          {reference.state !== 'unused' && <details className="bld-disclose"><summary>안 쓰는 자료로 두기</summary><UnusedForm reference={reference} /></details>}
         </figure>
       })}
-      {!list.length && <p className="bld-missing">{faceLabel[face]} 자료 없음{missing ? ` · 다음에 찾을 단계: ${missing.nextStep}` : ''}</p>}
+      {!list.length && <p className="bld-missing">{label} 자료 없음{missing ? ` · 다음에 찾을 단계: ${missing.nextStep}` : ''}</p>}
     </section>
   })}</div>
 }

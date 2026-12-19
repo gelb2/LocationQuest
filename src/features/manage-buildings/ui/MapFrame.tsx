@@ -7,7 +7,7 @@ export interface MapHandle { look: (camera: Camera) => void; pick: (on: boolean)
 
 /** The 3D map with the editor bridge (`editor=1`). Messages go only to this page's own origin. */
 export const MapFrame = forwardRef<MapHandle, {
-  itemKey: string; point: [number, number]; settings: Settings | null; onPicked: (key: string) => void }>(function MapFrame({ itemKey, point, settings, onPicked }, handle) {
+  itemKey: string; point: [number, number] | null; settings: Settings | null; onPicked: (key: string) => void }>(function MapFrame({ itemKey, point, settings, onPicked }, handle) {
   const frame = useRef<HTMLIFrameElement>(null)
   const seq = useRef(0)
   const [ready, setReady] = useState(false)
@@ -40,7 +40,7 @@ export const MapFrame = forwardRef<MapHandle, {
     return () => clearTimeout(timer)
   }, [ready, itemKey, settings]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const source = `/game-map/?city=seoul&view=3d&editor=1&spot=${point[0]},${point[1]}`
+  const source = `/game-map/?city=seoul&view=3d&editor=1` + (point ? `&spot=${point[0]},${point[1]}` : '')
   return <div className="bld-map">
     <iframe ref={frame} src={source} title="건물 지도" allow="fullscreen" />
     <p className="bld-map-state" role="status">{ready ? drawn || '지도가 열렸습니다.' : '지도를 여는 중'}</p>

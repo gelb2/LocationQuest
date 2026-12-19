@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { adaptItem, adaptList, adaptSummary } from './api-adapt.mjs'
+import { item, landmarks, summary } from './api-samples.mjs'
+
+test('summary: counts are numbers, a stage is failing when one of its checks failed, missing stages are summed', () => {
+  const view = adaptSummary(summary)
+  assert.equal(view.counts.find(each => each.key === 'autoLandmarks').value, 14)
+  assert.equal(view.counts.find(each => each.key === 'missingStages').value, 8)
+  const jongno = view.zones.find(zone => zone.id === 'jongno')
+  assert.deepEqual(jongno.stages, ['통과', '통과', '실패', '안 함', '안 함', '안 함', '안 함'])
+  assert.equal(jongno.baseline[0], '실패')
+  assert.equal(jongno.cells.B1.value, 'street.fences 8.9 / 광주 99.0')
+  assert.equal(view.zones.find(zone => zone.id === 'namsan').stages[1], '대기')
+  assert.equal(view.failing.length, 2)
+})
+
+test('list: landmarks keep their building keys', () => {
+  const view = adaptList({ items: landmarks, next: null })
+  assert.equal(view.rows.length, 6)
+  assert.equal(view.rows[0].buildingKeys[0], 'gis_buildings/111100001999' + '30')
+})
+
+test('item: tile and identity come from the latest version, faces without a used photo list the next step', () => {
+  const view = adaptItem(item)
+  assert.equal(view.tile, '-13_-2')
+  assert.equal(view.version, 3)
+  assert.deepEqual(view.settings, { facade: { color: '#4a6b7c' } })
+  assert.equal(view.mode, 'model')
+  assert.deepEqual(view.point, [37.570738, 126.983629])
+  assert.equal(view.references[0].src, '/api/admin/buildings/photo/aaaaaaaa-0000-4000-8000-000000000001')
+  const faces = view.missing.map(each => each.face)
+  assert.ok(!faces.includes('front') && faces.includes('right') && faces.includes('rear'))
+  assert.equal(view.missing.find(each => each.face === 'right').nextStep, '4단계')
+  assert.equal(view.missing.find(each => each.face === 'rear').nextStep, '1단계 사용자가 준 자료부터 찾기')
+  assert.equal(view.records.judgements[0].ok, false)
+  assert.match(view.records.compareSrc, /compare\/bbbbbbbb/)
+})

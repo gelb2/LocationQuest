@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, type KeyboardEvent } from 'react'
-import { entranceLabel, entranceTypes, faceLabel, faces, finishLabel, finishes, mergeSettings, presetByName, presets, roofMaterialLabel, roofMaterials,
+import { entranceLabel, entranceTypes, faceLabel, faces, finishLabel, finishes, mergeSettings, presetByName, presetLabel, presets, roofMaterialLabel, roofMaterials,
   roofPropLabel, roofProps, roofShapeLabel, roofShapes, trimKeys, trimLabel, windowLabel, windows,
   type Finish, type Level, type Settings, type Sign, type WindowKind } from '../contract'
 import { ColourField, Field, Group, NumberField, SelectField, setIn, ToggleField, TrimField, type Binding } from './setting-fields'
@@ -50,9 +50,9 @@ function PresetGrid({ bind }: { bind: Binding }) {
     choose(Math.min(presets.length - 1, Math.max(0, moves[event.key])))
   }
   return <div className="bld-preset">
-    <div className="bld-field-label" id="bld-preset-label">외벽 50종 · {current}</div>
+    <div className="bld-field-label" id="bld-preset-label">외벽 50종 · {presetLabel[current] ?? current} <small className="bld-id">{current}</small></div>
     <div role="radiogroup" aria-labelledby="bld-preset-label" className="bld-presets">
-      {presets.map((preset, index) => <button key={preset.id} type="button" role="radio" aria-checked={index === selected} aria-label={`${preset.id} ${preset.name}`} title={`${preset.id} ${preset.name}`}
+      {presets.map((preset, index) => <button key={preset.id} type="button" role="radio" aria-checked={index === selected} aria-label={`${preset.id} ${presetLabel[preset.name] ?? preset.name}`} title={`${preset.id} ${presetLabel[preset.name] ?? preset.name} (${preset.name})`}
         tabIndex={index === selected ? 0 : -1} ref={element => { refs.current[index] = element }} onClick={() => choose(index)} onKeyDown={event => keys(event, index)}><Swatch index={index} /></button>)}
     </div>
     {own && <button type="button" className="bld-auto" onClick={() => bind.set(['facade', 'preset'], undefined)}>외벽을 자동으로</button>}
@@ -69,7 +69,7 @@ function LevelRows({ bind }: { bind: Binding }) {
     <div className="bld-rows">{levels.map((level, index) => <fieldset key={index} className="bld-row-set"><legend>{index + 1}번 구분</legend>
       <label>시작 층<input type="number" min={1} max={floors} value={level.from} onChange={event => edit(index, { from: Number(event.target.value) })} /></label>
       <label>끝 층<input type="number" min={1} max={floors} value={level.to} onChange={event => edit(index, { to: Number(event.target.value) })} /></label>
-      <label>외벽<select value={level.preset ?? ''} onChange={event => edit(index, { preset: event.target.value || undefined })}><option value="">본 외벽</option>{presets.map(preset => <option key={preset.id} value={preset.name}>{preset.id} {preset.name}</option>)}</select></label>
+      <label>외벽<select value={level.preset ?? ''} onChange={event => edit(index, { preset: event.target.value || undefined })}><option value="">본 외벽</option>{presets.map(preset => <option key={preset.id} value={preset.name}>{preset.id} {presetLabel[preset.name] ?? preset.name}</option>)}</select></label>
       <label>창<select value={level.window ?? ''} onChange={event => edit(index, { window: (event.target.value || undefined) as WindowKind | undefined })}><option value="">본 창</option>{windows.map(window => <option key={window} value={window}>{windowLabel[window]}</option>)}</select></label>
       <button type="button" onClick={() => write(levels.filter((_, i) => i !== index))}>지우기</button></fieldset>)}
       {levels.length < 4 && <button type="button" onClick={() => write([...levels, { from: 1, to: Math.min(2, floors) }])}>층 구분 더하기</button>}</div>
@@ -79,9 +79,9 @@ function LevelRows({ bind }: { bind: Binding }) {
 function BaseRows({ bind }: { bind: Binding }) {
   const base = bind.effective.facade?.base
   const own = bind.draft.facade?.base !== undefined
-  const write = (next: object | null) => bind.set(['facade', 'base'], next)
+  const write = (next: object) => bind.set(['facade', 'base'], next)
   return <Field label="기단" own={own} onReset={() => bind.set(['facade', 'base'], undefined)}>
-    <div className="bld-rows"><label className="bld-check"><input type="checkbox" checked={!!base} onChange={event => write(event.target.checked ? { finish: 'stone-rough', heightM: 0.6, color: '#8f897d' } : null)} /> 기단 있음</label>
+    <div className="bld-rows"><label className="bld-check"><input type="checkbox" checked={!!base} onChange={event => event.target.checked ? write({ finish: 'stone-rough', heightM: 0.6, color: '#8f897d' }) : bind.set(['facade', 'base'], undefined)} /> 기단 값 정하기</label>
       {base && <fieldset className="bld-row-set"><legend>기단 값</legend>
         <label>마감<select value={base.finish} onChange={event => write({ ...base, finish: event.target.value as Finish })}>{finishes.map(finish => <option key={finish} value={finish}>{finishLabel[finish]}</option>)}</select></label>
         <label>높이 m<input type="number" min={0.2} max={3} step={0.05} value={base.heightM} onChange={event => { const value = Number(event.target.value); if (value >= 0.2 && value <= 3) write({ ...base, heightM: value }) }} /></label>
