@@ -49,7 +49,7 @@
 
 ## 레딧에서 받은 PR
 
-레딧에 공개한 다음 날, fifteenmania(Magpie Labs)가 이 저장소의 서울 지도로 [LQM 뷰어](https://lqm.magpielabs.co.kr/)를 만들어 [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer)에 공개했다. 커밋 기록까지 옮긴 사본은 [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer)에 있다. [기록과 분석 계획](records/LQM-VIEWER-20261218.md)
+레딧에 공개한 다음 날, fifteenmania(Magpie Labs)가 이 저장소의 서울 지도로 [LQM 뷰어](https://lqm.magpielabs.co.kr/)를 만들어 [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer)에 공개했다. 커밋 기록까지 옮긴 사본은 [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer)에 있다. [기록과 분석 계획](records/LQM-VIEWER-20261218.md) · [게임 모드 계획](records/GAME-MODE-PLAN-20261219.md)
 
 해당 깃랩 오너에게 감사드린다. 내가 내년에도 살아있으면 고도화 꼭 하겠다.
 

@@ -31,7 +31,7 @@ The suggestions were checked against the code. [Technical review](en/records/RED
 
 ## PR received from Reddit
 
-The day after the Reddit post, fifteenmania (Magpie Labs) built the [LQM viewer](https://lqm.magpielabs.co.kr/) from this repository's Seoul map and published it on [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer). A copy with its full commit history is at [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer). [Record and analysis plan](en/records/LQM-VIEWER-20261218.en.md)
+The day after the Reddit post, fifteenmania (Magpie Labs) built the [LQM viewer](https://lqm.magpielabs.co.kr/) from this repository's Seoul map and published it on [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer). A copy with its full commit history is at [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer). [Record and analysis plan](en/records/LQM-VIEWER-20261218.en.md) · [Game mode plan](en/records/GAME-MODE-PLAN-20261219.en.md)
 
 Thank you to the owner of that GitLab project. If I am still alive next year, I will definitely take this further.
 
