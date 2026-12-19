@@ -32,6 +32,7 @@ const server = createServer((request, response) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 await takeSlot();
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] });
+console.log('시작');
 const quit = code => browser.close().catch(() => {}).finally(() => { server.close(); process.exit(code); });
 process.once('SIGINT', () => quit(130)); process.once('SIGTERM', () => quit(143));
 const failures = [], hide = '.bar,.trail-panel,.tools,.modes,.stage-title,.stage-note,.real-marker,.render-measure,.overlay,.panel,.landmark-marker,[data-landmark],header{display:none!important} main{display:block!important} .stage{position:fixed!important;inset:0!important;height:auto!important;min-height:0!important}';
@@ -63,7 +64,7 @@ async function open(item, light) {
 
 async function place(page, at, bearing, away, eye, aim, clear) {
   const target = [at[0], at[1] + aim, at[2]];
-  for (const turn of [0, 10, -10, 20, -20, 30, -30]) for (const scale of [1, .8, 1.25, .65, 1.5]) {
+  for (const turn of [0, 10, -10, 20, -20, 30, -30]) for (const scale of [1, .8, 1.25, .65, 1.5, .5, 2]) {
     const b = rad(bearing + turn), x = at[0] + Math.sin(b) * away * scale, z = at[2] - Math.cos(b) * away * scale;
     const spot = await page.evaluate(([x, z, eye, target, clear]) => {
       const y = window.__ground(x, z) + eye, from = [x, y, z];

@@ -75,7 +75,7 @@ export async function runTraps({ config, zone, id, budget, state, noCapture = fa
       const verdict = contract.checkSettings(merged);
       if (!verdict.ok) { results.push({ kind, error: `틀린 설정이 검사를 통과하지 못했다 ${verdict.errors[0]?.path}` }); continue; }
       await writeRoundPub({ zone, dir: join(kindDir, 'pub'), tile: where.tile, override: { [where.key]: contract.normalizeSettings(variant) }, autoPub });
-      const list = writeCaptureInput({ dir: join(kindDir, 'input'), landmark: entry, height: variant.facts?.heightM ?? 20, front: photos[0].camera.bearing, reach: 30, photos: photos.map(p => ({ path: p.path, camera: p.camera, credit: p.credit, title: p.title })) });
+      const list = writeCaptureInput({ dir: join(kindDir, 'input'), landmark: entry, height: variant.facts?.heightM ?? 20, front: photos[0].camera.bearing, reach: 10, photos: photos.map(p => ({ path: p.path, camera: p.camera, credit: p.credit, title: p.title })) });
       const shot = await capture({ listFile: list, settingsDir: join(kindDir, 'pub'), outDir: join(kindDir, 'shots'), id, timeoutMinutes: config.capture.closeupsTimeoutMinutes });
       const variantSheet = join(kindDir, 'shots', `${id}-photo-0.jpg`);
       if (!existsSync(variantSheet)) { results.push({ kind, error: `비교 시트가 없다(종료 ${shot.code})` }); continue; }

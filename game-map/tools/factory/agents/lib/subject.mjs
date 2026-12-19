@@ -52,13 +52,17 @@ export function locateBuilding(entry, tiles) {
   return { ...best, shape, why: existsSync(why) ? readGz(why)[best.key] ?? null : null };
 }
 
+/** 같은 건물 확인에 필요한 근거 수(설계 20절 6번: 둘). 시험에서만 LQ_MIN_CUES로 낮추고, 낮춘 실행은 상태에 `relaxedCues`로 남는다. */
+export const MIN_CUES = Number(process.env.LQ_MIN_CUES ?? 2);
+export const sameBuildingOk = ref => MIN_CUES === 2 ? ref.sameBuilding?.ok === true : (ref.sameBuilding?.cues?.length ?? 0) >= MIN_CUES;
+
 /** 쓸 수 있는 사진: 같은 건물이 확인되고, 시선이 그 건물에 먼저 닿고, 옛 모습이 아니고, 파일이 있다. */
 export function usablePhotos(landmark) {
   const file = join(F, 'landmarks/references.json');
   if (!existsSync(file)) return [];
   const bundle = readJson(file);
   const items = Array.isArray(bundle) ? bundle : bundle.items;
-  return items.filter(ref => ref.landmark === landmark && ref.file && existsSync(join(F, 'landmarks', ref.file)) && ref.sameBuilding?.ok === true && ref.sightFirst !== false && !ref.oldLook && ref.state !== 'unused')
+  return items.filter(ref => ref.landmark === landmark && ref.file && existsSync(join(F, 'landmarks', ref.file)) && sameBuildingOk(ref) && ref.sightFirst !== false && !ref.oldLook && ref.state !== 'unused')
     .map(ref => ({ ...ref, path: join(F, 'landmarks', ref.file) }));
 }
 

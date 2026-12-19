@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from 'node:path';
 import { JUDGE_ITEMS } from './schemas.mjs';
 import { OUT } from './paths.mjs';
+import { MIN_CUES } from './subject.mjs';
 
 export const JUDGEMENTS = () => join(OUT, 'judgements.jsonl');
 export const readJudgements = () => existsSync(JUDGEMENTS()) ? readFileSync(JUDGEMENTS(), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line)) : [];
@@ -13,7 +14,7 @@ export function decide(output) {
   const reasons = [];
   const same = output.sameBuilding ?? {};
   if (!same.ok) reasons.push('같은 건물이 아니다');
-  if ((same.cues ?? []).length < 2) reasons.push('같은 건물의 근거가 둘 미만이다');
+  if ((same.cues ?? []).length < MIN_CUES) reasons.push(`같은 건물의 근거가 ${MIN_CUES}개 미만이다`);
   if (same.sightFirst === false) reasons.push('사진의 시선이 이 건물에 먼저 닿지 않는다');
   const items = output.items ?? [];
   for (const name of JUDGE_ITEMS) if (!items.some(item => item.item === name)) reasons.push(`항목 빠짐: ${name}`);

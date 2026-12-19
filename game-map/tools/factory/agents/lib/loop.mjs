@@ -15,7 +15,7 @@ import { CACHE, OUT, locate } from './paths.mjs';
 import { judgePrompt, makeModelPrompt, makeSettingsPrompt } from './prompts.mjs';
 import { decide, judgementRow, landmarkDir, readState, writeJudgement, writeState } from './records.mjs';
 import { JUDGE, MAKE_MODEL, MAKE_SETTINGS } from './schemas.mjs';
-import { findLandmark, locateBuilding, rankOf, usablePhotos } from './subject.mjs';
+import { MIN_CUES, findLandmark, locateBuilding, rankOf, usablePhotos } from './subject.mjs';
 import { findExisting, loadInventory, verdictFrom, writeVerdict } from './existing.mjs';
 
 export const zoneTiles = zone => {
@@ -66,6 +66,9 @@ export async function lap(id, opts) {
   const { config, zone, budget } = opts, limits = config.limits;
   const state = readState(id);
   state.zone = zone; state.startedAt ??= new Date().toISOString();
+  if (MIN_CUES !== 2) state.relaxedCues = MIN_CUES;
+  if (process.env.LQ_DOSSIER) state.dossierFrom = process.env.LQ_DOSSIER;
+  if (process.env.LQ_INVENTORY) state.inventoryFrom = process.env.LQ_INVENTORY;
   const entry = findLandmark(id);
   const rank = rankOf(entry);
   state.rank = rank; state.laps = (state.laps ?? 0) + 1; delete state.resumeAt;
@@ -103,6 +106,18 @@ export async function lap(id, opts) {
   let existingFeedback = [], existingInfo = null;
   if (!existing.length) {
     if (!state.existingChecked) { writeVerdict({ landmark: id, model: null, key: where.key, verdict: '기존 모형 없음', reason: `inventory.json ${inventory.items.length}건 가운데 건물키·이름이 같은 모형 0건`, inventory: inventory.path }); state.existingChecked = '기존 모형 없음'; }
+  } else if (!state.existingChecked && existing.every(item => item.verdict === '새로')) {
+    // revive의 장부가 이미 새로 만들라고 판정했다(정본·사진 대조에서 절반 넘게 틀림).
+    state.existingChecked = '새로'; state.existingWrong = []; state.existingFeedback = [];
+    for (const item of existing) writeVerdict({ landmark: id, model: item.names[0], key: where.key, source: item.source ?? item.from ?? null, verdict: '새로', reason: '인벤토리 판정', inventory: inventory.path });
+  } else if (!state.existingChecked && existing.every(item => item.verdict === '그대로' && item.photo)) {
+    // 사진 대조와 광주 비교까지 끝난 '그대로'만 다시 돌리지 않는다. '정본 일치, 사진 대기'는 아래에서 사진 대조부터 돌린다.
+    state.existingChecked = '그대로';
+    for (const item of existing) writeVerdict({ landmark: id, model: item.names[0], key: where.key, source: item.source ?? item.from ?? null, verdict: '그대로', reason: '인벤토리 판정(사진 대조와 광주 비교 끝남)', photo: item.photo, commit: item.commit ?? null, inventory: inventory.path });
+    Object.assign(state, { status: 'passed', passedAt: new Date().toISOString(), final: { existing: existing[0].names[0], stage: 'existing', photo: existing[0].photo } });
+    mkdirSync(join(OUT, 'final'), { recursive: true });
+    writeFileSync(join(OUT, 'final', `${id}.json`), JSON.stringify({ v: 1, id, key: where.key, tile: where.tile, stage: 'existing', existing: existing[0].names[0], photo: existing[0].photo, commit: existing[0].commit ?? null }, null, 1));
+    writeState(id, state); return state;
   } else if (!state.existingChecked) {
     const checked = await checkExisting({ config, zone, id, entry, where, photos, autoPub, budget, limits });
     if (checked.stop) { if (stopFor(checked.error, state, id)) return state; Object.assign(state, { status: 'error', reason: `기존 모형 점검 실패: ${checked.error.message}` }); writeState(id, state); return state; }
@@ -130,15 +145,18 @@ export async function lap(id, opts) {
       mkdirSync(roundDir, { recursive: true });
       const row = { stage, round, startedAt: new Date().toISOString() };
       state.rounds.push(row);
+      // 같은 회차를 이어 한다: 만든 결과가 있고 판정이 아직 없으면 만들기를 다시 부르지 않는다.
+      const metaFile = join(roundDir, 'make-meta.json'), outFile = join(roundDir, 'make-out.json');
+      let made = null;
+      if (existsSync(metaFile) && existsSync(outFile) && !existsSync(join(roundDir, 'judge-out.json'))) made = { id: JSON.parse(readFileSync(metaFile, 'utf8')).id, output: JSON.parse(readFileSync(outFile, 'utf8')) };
       // 만들기: 작업 폴더에는 사진, 대조표, 지난 비교 그림만 둔다.
       const work = join(tmpdir(), `lq-agents-${randomUUID()}`);
       const files = await stagePhotos(work, photos);
       writeFileSync(join(work, 'facts.json'), JSON.stringify(where.facts, null, 1));
       if (comparePrev) { mkdirSync(join(work, 'previous'), { recursive: true }); copyFileSync(comparePrev, join(work, 'previous/compare.jpg')); }
       const prompt = stage === 'settings' ? makeSettingsPrompt(config, { ...base, feedback, previous }) : makeModelPrompt(config, { ...base, feedback, previous });
-      let made;
       try {
-        made = await callClaude({ role: `make-${stage}`, model: config.models[`make-${stage}`], schema: stage === 'settings' ? MAKE_SETTINGS : MAKE_MODEL, tools: config.tools[`make-${stage}`], prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: [...files, ...fileRefs(work, ['facts.json', 'previous/compare.jpg'])], context: { landmark: id, zone, stage, round } });
+        if (!made) made = await callClaude({ role: `make-${stage}`, model: config.models[`make-${stage}`], schema: stage === 'settings' ? MAKE_SETTINGS : MAKE_MODEL, tools: config.tools[`make-${stage}`], prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: [...files, ...fileRefs(work, ['facts.json', 'previous/compare.jpg'])], context: { landmark: id, zone, stage, round } });
       } catch (error) {
         rmSync(work, { recursive: true, force: true });
         if (stopFor(error, state, id)) return { stop: true };
@@ -146,7 +164,7 @@ export async function lap(id, opts) {
         writeState(id, state); continue;
       }
       rmSync(work, { recursive: true, force: true });
-      row.maker = made.id; writeFileSync(join(roundDir, 'make-out.json'), JSON.stringify(made.output, null, 1));
+      row.maker = made.id; writeFileSync(join(roundDir, 'make-out.json'), JSON.stringify(made.output, null, 1)); writeFileSync(metaFile, JSON.stringify({ id: made.id }));
       // 검사: 설정은 1.6 검사를 통과해야 찍는다. 모형은 10.5 검사.
       let settings = made.output.settings;
       if (stage === 'settings') {
@@ -171,8 +189,9 @@ export async function lap(id, opts) {
       const pub = join(roundDir, 'pub');
       const models = stage === 'model' ? { [row.settingsHash]: made.output.model } : {};
       await writeRoundPub({ zone, dir: pub, tile: where.tile, override: { [where.key]: stage === 'settings' ? settings : { ...(settings ?? {}), model: { id: `parts:${row.settingsHash}` } } }, models, autoPub });
-      const list = writeCaptureInput({ dir: join(roundDir, 'input'), landmark: entry, height, front, reach: 30, photos: withCamera.map(p => ({ path: p.path, camera: p.camera, credit: p.credit, title: p.title })) });
-      const shot = await capture({ listFile: list, settingsDir: pub, outDir: join(roundDir, 'shots'), id, timeoutMinutes: config.capture.closeupsTimeoutMinutes });
+      const list = writeCaptureInput({ dir: join(roundDir, 'input'), landmark: entry, height, front, reach: 10, photos: withCamera.map(p => ({ path: p.path, camera: p.camera, credit: p.credit, title: p.title })) });
+      const sheetFile = join(roundDir, 'shots', `${id}-photo-0.jpg`);
+      const shot = existsSync(sheetFile) ? { code: 0, result: JSON.parse(readFileSync(join(roundDir, 'shots', 'result.json'), 'utf8')), log: '' } : await capture({ listFile: list, settingsDir: pub, outDir: join(roundDir, 'shots'), id, timeoutMinutes: config.capture.closeupsTimeoutMinutes });
       row.captureFailures = shot.result.failures?.length ?? 0;
       const sheet = join(roundDir, 'shots', `${id}-photo-0.jpg`);
       if (!existsSync(sheet)) { row.error = `비교 시트가 없다(종료 ${shot.code})`; row.failed = true; row.captureLog = shot.log.slice(-600); feedback = []; writeState(id, state); continue; }
@@ -211,7 +230,7 @@ export async function lap(id, opts) {
   };
 
   // 설정으로 세 번. 2순위는 여기서 끝난다. 1순위는 부품 모형(전용 모형)까지 통과해야 끝난다.
-  const settingsRun = state.settingsPassed ? {} : await runStage('settings', limits.settingsRounds);
+  const settingsRun = state.settingsPassed ? {} : await runStage('settings', Number(process.env.LQ_SETTINGS_ROUNDS ?? limits.settingsRounds));
   if (settingsRun.stop) return state;
   if (rank === 2) {
     if (state.status !== 'passed') Object.assign(state, { status: 'deferred', reason: `설정 ${limits.settingsRounds}번으로 통과하지 못했다. 가장 많이 맞은 모습: ${state.best ? `${state.best.stage} ${state.best.round}번째(${state.best.okItems}항목)` : '없음'}` });
@@ -273,7 +292,7 @@ export async function checkExisting({ config, zone, id, entry, where, photos, au
   });
   const pub = join(roundDir, 'pub');
   await writeRoundPub({ zone, dir: pub, tile: where.tile, override: {}, autoPub });
-  const list = writeCaptureInput({ dir: join(roundDir, 'input'), landmark: entry, height, front: withCamera[0].camera.bearing, reach: 30, photos: withCamera.map(p => ({ path: p.path, camera: p.camera, credit: p.credit, title: p.title })) });
+  const list = writeCaptureInput({ dir: join(roundDir, 'input'), landmark: entry, height, front: withCamera[0].camera.bearing, reach: 10, photos: withCamera.map(p => ({ path: p.path, camera: p.camera, credit: p.credit, title: p.title })) });
   const shot = await capture({ listFile: list, settingsDir: pub, outDir: join(roundDir, 'shots'), id, timeoutMinutes: config.capture.closeupsTimeoutMinutes });
   const sheet = join(roundDir, 'shots', `${id}-photo-0.jpg`);
   if (!existsSync(sheet)) return { stop: true, error: new CallError('failed', `비교 시트가 없다(종료 ${shot.code})`) };

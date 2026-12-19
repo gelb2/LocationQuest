@@ -19,7 +19,7 @@ export function loadInventory() {
   if (!path) return null;
   const body = JSON.parse(readFileSync(path, 'utf8'));
   const list = Array.isArray(body) ? body : body.items ?? body.models ?? body.inventory ?? [];
-  return { path, items: list.map(item => ({ ...item, names: [item.name, item.model, item.id].filter(Boolean), keys: [].concat(item.keys ?? item.key ?? item.buildingKey ?? item.buildingKeys ?? []), verdict: item.verdict ?? item['판정'] ?? null })) };
+  return { path, items: list.map(item => ({ ...item, names: [item.name, item.model, item.id].filter(Boolean), keys: [].concat(item.keys ?? item.key ?? item.buildingKey ?? item.buildingKeys ?? []), verdict: item.verdict ?? item['판정'] ?? null, photo: item.photo ?? null })) };
 }
 
 /** 이 명소의 기존 모형 항목들. 건물키가 겹치거나 이름이 같으면 같은 건물이다. */

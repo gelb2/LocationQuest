@@ -73,7 +73,7 @@ try {
     const rejected = allRefs.filter(r => r.landmark === o.id && !(r.sameBuilding?.ok && r.sightFirst !== false)).map(r => ({ url: r.url, title: r.title, why: r.unusedReason, seen: r.sameBuilding?.seen?.slice(0, 160) }));
     const result = await findPhotos({ config, zone: o.zone, id: o.id, facts: where.facts, faces: entry.needs.filter(f => !have.has(f)), budget, searched, rejected });
     print(result);
-  } else if (command === 'recheck') {
+  } else if (command === 'recheck-photos') {
     const entry = findLandmark(o.id), where = locateBuilding(entry, zoneTiles(o.zone));
     print(await recheckPhotos({ config, zone: o.zone, id: o.id, facts: where.facts, budget, only: o.only ? o.only.split(',') : null }));
   } else if (command === 'traps') {
@@ -108,5 +108,5 @@ try {
       const state = await writeRunState(o.zone, all.map(r => ({ ...r, status: r.status === 'deferred' && r.rank === 1 ? 'queued' : r.status })));
       print({ zone: o.zone, landmarks: wanted.length, byRank: [1, 2, 3].map(r => ({ rank: r, total: byRank(r).length, passed: byRank(r).filter(i => ['passed', 'auto'].includes(results.get(i.id)?.status)).length })), status: Object.fromEntries([...new Set(all.map(r => r.status))].map(s => [s, all.filter(r => r.status === s).length])), remaining: state.remaining, stopped: stopped?.reason ?? null });
     }
-  } else { console.error('명령: lap | traps | find | ledger | prompt | run | calls'); process.exitCode = 2; }
+  } else { console.error('명령: lap | traps | find | recheck-photos | ledger | prompt | run | calls'); process.exitCode = 2; }
 } catch (error) { console.error(`오류: ${error.message}`); process.exitCode = 1; }

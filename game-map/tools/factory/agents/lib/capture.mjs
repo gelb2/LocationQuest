@@ -8,7 +8,7 @@ const HEAVY = process.env.LQ_HEAVY ?? '/Users/sokol/.claude/jobs/da970725/tmp/an
 export const publicRoot = () => process.env.LQ_AGENTS_PUBLIC ?? join(OUT, 'map/public');
 
 /** 명단 한 건과 사진 카메라를 closeups 입력으로 쓴다. 명단 옆 references.json은 배열이다(closeups의 fromList가 읽는 모양). */
-export function writeCaptureInput({ dir, landmark, height, front, reach = 30, door = 3, photos }) {
+export function writeCaptureInput({ dir, landmark, height, front, reach = 10, door = 3, photos }) {
   mkdirSync(dir, { recursive: true });
   const entry = { id: landmark.id, name: landmark.name, kind: landmark.kind, zone: landmark.zone, lat: landmark.lat, lon: landmark.lon, height, front, reach, door, city: 'seoul' };
   writeFileSync(join(dir, 'list.json'), JSON.stringify([entry], null, 1));
@@ -27,9 +27,11 @@ export async function capture({ listFile, settingsDir, outDir, id, timeoutMinute
   const child = spawn('bash', args, { cwd: closeups.root, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
-  const timer = setTimeout(() => child.kill('SIGTERM'), timeoutMinutes * 60e3);
+  // 시간 제한은 순서표를 통과해 브라우저가 뜬 때부터 센다(shoot.mjs가 `시작`을 낸다). 순서표에서 기다리는 시간은 세지 않는다.
+  let timer = null;
+  child.stdout.on('data', data => { if (!timer && String(data).includes('시작')) timer = setTimeout(() => child.kill('SIGTERM'), timeoutMinutes * 60e3); });
   const code = await new Promise(done => child.on('close', done));
-  clearTimeout(timer);
+  if (timer) clearTimeout(timer);
   writeFileSync(join(outDir, 'capture.log'), log);
   const resultFile = join(outDir, 'result.json');
   const result = existsSync(resultFile) ? JSON.parse(readFileSync(resultFile, 'utf8')) : { items: [], failures: ['result.json이 없다'] };
