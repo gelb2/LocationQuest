@@ -301,6 +301,11 @@ def publish(args):
     jsonio.write(F / "run" / "published" / f"{args.zone}.json", {"v": 1, "zone": args.zone, "revision": 1, "tiles": tiles_, "settings": settings})
 
 
+def viaducts(args):
+    jsonio.write(F / "run" / "viaducts" / f"{args.zone}.json", {"v": 1, "zone": args.zone, "viaducts": {"ways": 0, "lengthM": 0}, "bridges": {"ways": 0, "lengthM": 0},
+                                                                "missing": [{"name": "시험 고가", "id": 1, "lengthM": 100}] if os.environ.get("LQ_FIXTURE_VIADUCT_LOST") == "1" else []})
+
+
 def use(args):
     published = jsonio.read(F / "run" / "published" / f"{os.environ['LQ_ZONE']}.json")["settings"]
     for tile in tile_list(args):
@@ -315,7 +320,7 @@ def sources(args):
 
 
 MODULES = {name: function for name, function in globals().items() if name in (
-    "sources", "layers", "facts", "shape", "verify", "sheets", "landmarks", "spots", "agents", "stills", "audit", "baseline", "publish", "use")}
+    "sources", "layers", "facts", "shape", "verify", "sheets", "landmarks", "spots", "agents", "stills", "audit", "baseline", "publish", "use", "viaducts")}
 
 
 PARTS = ["기단", "1층", "벽 몸통", "창틀", "문과 차양", "처마와 파라펫", "지붕", "옥상 설비", "간판", "배관과 실외기", "특징 부위"]

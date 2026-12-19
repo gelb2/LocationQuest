@@ -3,6 +3,7 @@
 import { withParkPlots } from '../mapped/namsan-parks.js';
 import { readJson, sceneFromBytes } from '../mapped/load-scene.js';
 import { paintedTile } from '../mapped/load-tiles.js';
+import { withViaducts } from '../mapped/viaducts.js';
 import { withHalls } from '../mapped/halls.js';
 import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
@@ -21,6 +22,7 @@ onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds,
       const layers = Object.fromEntries(Object.entries(tile.layers).map(([name, bytes]) => [name, readJson(bytes).data]));
       // The wide water is settled as the page settles it, so the ground's water mask meets the water.
       const own = settleWideWater(withHalls(withParkPlots({ manifest: tile.manifest, ...layers, places: { landmarks: [] } })));
+      withViaducts(own, tile.viaducts);
       if (replaced) {
         // The survey corrections of a view that opens on the summit tower (the manifest carries its mark), then the settings.
         prepareNamsanBuildings(own);
