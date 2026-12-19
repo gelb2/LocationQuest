@@ -115,7 +115,7 @@ def check_buildings(request, query, origin, cookie, account, files, owner_env, d
     assert get("/api/admin/buildings?count=autoLandmarks")[2]["items"] == []
     assert get("/api/admin/buildings?count=bogus")[2] == {"code": "INVALID_COUNT"}
     found = get("/api/admin/buildings?q=osm%2Fway%2F4242")[2]["buildings"]
-    assert [row["key"] for row in found] == [KEY_B] and found[0]["version"] == 1 and found[0]["tile"] is None, found
+    assert [row["key"] for row in found] == [KEY_B] and found[0]["version"] == 1 and found[0]["tile"] == "-13_-2", found
     assert get(f"/api/admin/buildings/item?key={KEY_B}")[2]["landmark"]["latitude"] == 37.57
 
     # 비공개 그림은 DB가 아는 번호만 읽고, 그림이 없으면 404
