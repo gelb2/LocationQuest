@@ -150,14 +150,21 @@ def split_inputs(raw, tiles, work):
     # 시군구 code and how often its number came before, counted over the whole file so that every tile gives it the same id.
     # A city without a code of its own (Seoul, whose 25 districts each start again) gives every building its code.
     seen = {}
+    # Buildings the facts step found pulled down (EDITOR-PLAN.md 21.7) are left out: the run writes their keys into the raw folder.
+    removed_file = Path(raw) / "removed-buildings.json"
+    removed = set(json.loads(removed_file.read_text())["keys"]) if removed_file.is_file() else set()
     source = raw_input(raw, "buildings")
     for item in ndjson.read(source) if source else ():
         counted[0] += 1
         city = item["properties"].get("pnu", CITY["homeSigungu"] or "")[:5]
-        if not own_building(city):
+        if item["properties"].get("source") == "ngii":
+            pass  # the digital map's id is already the whole key
+        elif not own_building(city):
             key = f"{city}{int(item['id']):08d}"
             seen[key] = seen.get(key, -1) + 1
             item = {**item, "id": f"{key}{seen[key]}"}
+            if f"gis_buildings/{item['id']}" in removed:
+                continue
         points = item["geometry"]["coordinates"][0]
         left, low, right, high = min(x for x, _ in points), min(y for _, y in points), max(x for x, _ in points), max(y for _, y in points)
         for tile in near((left + right) / 2, (low + high) / 2):

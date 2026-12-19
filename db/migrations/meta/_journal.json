@@ -449,6 +449,20 @@
       "when": 1797093206706,
       "tag": "064_access_gate_ceiling",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797663681400,
+      "tag": "065_building_factory",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797750000000,
+      "tag": "066_building_source_use",
+      "breakpoints": true
     }
   ]
 }

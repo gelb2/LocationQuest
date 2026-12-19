@@ -4,16 +4,17 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { clockFor } from '../../../src/sun-path.js';
+import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
 import { takeSlot } from '../../capture-slot.mjs';
 
 const [out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const served = new URL('../../../../public', import.meta.url).pathname;
-const F = '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/';
+const F = (process.env.LQ_FACTORY_CACHE ?? new URL('../../../.terrain-cache', import.meta.url).pathname) + '/seoul/factory/';
 const area = F + 'run/tiles/cheongnyangni/public/tiles', shapeDir = F + 'shape/';
 const tilesUrl = '/game-map/cities/seoul/tiles/', settingsUrl = '/game-map/cities/seoul/buildings/';
 const own = JSON.parse(readFileSync(join(served, 'game-map/cities/seoul/tiles/index.json'))), more = JSON.parse(readFileSync(join(area, 'index.json')));
@@ -22,7 +23,36 @@ const merged = Buffer.from(JSON.stringify({ ...own, tiles: { ...own.tiles, ...mo
 const currentFile = join(served, 'game-map/cities/seoul/buildings/current.json'), current = existsSync(currentFile) ? JSON.parse(readFileSync(currentFile)) : { v: 1, city: 'seoul', revision: 0, tiles: {} }, shaped = {};
 for (const id of Object.keys(more.tiles)) {
   const file = shapeDir + id + '.json.gz';
-  if (existsSync(file)) { const hash = createHash('sha256').update(gunzipSync(readFileSync(file))).digest('hex').slice(0, 12); shaped[`${id}-${hash}`] = file; current.tiles[id] = hash; }
+  if (process.env.SHAPES !== '0' && existsSync(file)) { const hash = createHash('sha256').update(gunzipSync(readFileSync(file))).digest('hex').slice(0, 12); shaped[`${id}-${hash}`] = file; current.tiles[id] = hash; }
+}
+// PARTS=1: 부품 모형 시험. -7_-3 조각의 설정에서 층수 4 이상인 건물 하나에 parts:<해시>를 달고, 그 모형 파일을 메모리에서 내준다.
+const memory = new Map();
+const testKeys = [];
+if (process.env.PARTS === '1') {
+  const id = '-7_-3', file = shapeDir + id + '.json.gz';
+  const tile = JSON.parse(gunzipSync(readFileSync(file)));
+  const layers = Object.fromEntries(tileLayers.map(n => [n, JSON.parse(gunzipSync(readFileSync(`${area}/${id}/${n}-${more.tiles[id].layers[n][0].slice(0, 12)}.json.gz`)))]));
+  const own = new Set(tileScene(more, id, layers).structures.buildings.filter(b => (b.ring?.length ?? 0) >= 5).map(b => b.sourceId));
+  const key = Object.keys(tile.buildings).find(k => own.has(k) && (tile.buildings[k].facts?.floors ?? 0) >= 4);
+  const model = { v: 1, name: '시험 모형', facing: 0, ops: [{ op: 'wall', ring: { outline: 0 }, y0: 0, y1: 24, finish: 'stucco', color: '#b9b2a0' }, { op: 'bevel', size: [8, 3, 8], at: [0, 25.5, 0], color: '#6b6f72' }] };
+  const modelText = JSON.stringify(model), modelHash = createHash('sha256').update(modelText).digest('hex').slice(0, 12);
+  tile.buildings[key] = { ...tile.buildings[key], model: { id: 'parts:' + modelHash } };
+  const body = JSON.stringify(tile), hash = createHash('sha256').update(body).digest('hex').slice(0, 12);
+  memory.set(settingsUrl + `tiles/${id}-${hash}.json.gz`, gzipSync(body));
+  memory.set(settingsUrl + `models/${modelHash}.json.gz`, gzipSync(modelText));
+  current.tiles[id] = hash;
+  testKeys.push(key);
+}
+// PEACE=<모형 JSON 경로>: 평화의전당 전용 모형을 부품 모형으로 올린다(건물키 gis_buildings/11230000232350, 조각 -6_-5).
+if (process.env.PEACE) {
+  const id = '-6_-5', key = 'gis_buildings/11230000232350', tile = JSON.parse(gunzipSync(readFileSync(shapeDir + id + '.json.gz')));
+  const modelText = readFileSync(process.env.PEACE, 'utf8'), modelHash = createHash('sha256').update(modelText).digest('hex').slice(0, 12);
+  tile.buildings[key] = { ...(tile.buildings[key] ?? { v: 1 }), model: { id: 'parts:' + modelHash } };
+  const body = JSON.stringify(tile), hash = createHash('sha256').update(body).digest('hex').slice(0, 12);
+  memory.set(settingsUrl + `tiles/${id}-${hash}.json.gz`, gzipSync(body));
+  memory.set(settingsUrl + `models/${modelHash}.json.gz`, gzipSync(modelText));
+  current.tiles[id] = hash;
+  testKeys.push(key);
 }
 const currentBody = Buffer.from(JSON.stringify(current));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
@@ -31,6 +61,7 @@ const server = createServer((request, response) => {
   const path = decodeURIComponent(request.url.split('?')[0]);
   if (request.url.startsWith('/api/')) return response.writeHead(404).end();
   if (path === tilesUrl + 'index.json') return response.writeHead(200, { 'Content-Type': 'application/json' }).end(merged);
+  if (memory.has(path)) return response.writeHead(200, { 'Content-Type': 'application/gzip' }).end(memory.get(path));
   if (path === settingsUrl + 'current.json') return response.writeHead(200, { 'Content-Type': 'application/json' }).end(currentBody);
   try {
     if (path.startsWith(settingsUrl + 'tiles/')) {
@@ -52,9 +83,9 @@ process.once('SIGINT', () => quit(130)); process.once('SIGTERM', () => quit(143)
 const ALL_SHOTS = [
   ['역 앞 사선', 37.5792, 127.0494, 200, 230, 130, 12],
   ['시장 골목 눈높이', 37.5800, 127.0405, 90, 40, 1.7, 5, 30],
-  ['SKY-L65 전체', 37.5799, 127.0466, 215, 560, 110, 80],
-  ['평화의전당 정면', 37.5987, 127.0528, 180, 80, 4, 12, 40],
-  ['주택가 눈높이', 37.5905, 127.0585, 0, 38, 1.7, 5],
+  ['SKY-L65 전체', 37.5799, 127.0466, 215, 560, 110, 80, 10, 'sky'],
+  ['평화의전당 정면', 37.598659, 127.05278, 172.5, 100, 6, 18, 40],
+  ['주택가 눈높이', 37.5905, 127.0585, 0, 38, 1.7, 5, 10, 'home'],
   ['동대문 경계 위에서', 37.5800, 127.0399, 270, 360, 260, 0],
 ];
 const SHOTS = process.env.ONLY ? process.env.ONLY.split(',').map(name => ALL_SHOTS.find(shot => shot[0] === name)).filter(Boolean) : ALL_SHOTS;
@@ -102,6 +133,31 @@ async function place(page, at, shot, wallClear = 2.5) {
   return null;
 }
 
+/** 도로면 안의 점만 후보로 한다. 원래 방위에서 70° 안이고 원래 거리에 가까운 순서로 열린 자리를 찾는다. */
+async function placeOnRoad(page, at, shot) {
+  const [, , , bearing, away, eye, aim, clear = 10, roads] = shot, file = F + `mapuse/roads-${roads}.latlon.json`;
+  if (!existsSync(file)) return null;
+  const target = [at[0], at[1] + aim, at[2]], latlons = JSON.parse(readFileSync(file));
+  return page.evaluate(([latlons, at, target, bearing, away, eye, clear]) => {
+    const rad = d => d * Math.PI / 180, list = [];
+    for (const [lat, lon] of latlons) {
+      const [x, , z] = window.__point(lat, lon), dx = x - at[0], dz = z - at[2], distance = Math.hypot(dx, dz);
+      if (distance < away * .4 || distance > away * 1.8) continue;
+      const compass = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360, off = Math.abs(((compass - bearing + 540) % 360) - 180);
+      if (off <= 70) list.push({ x, z, score: Math.abs(distance - away) / away + off / 70 });
+    }
+    list.sort((a, b) => a.score - b.score);
+    for (const { x, z } of list.slice(0, 120)) {
+      const y = window.__ground(x, z) + eye, from = [x, y, z], over = window.__blocked([x, y + 80, z], from);
+      if (over && over.away < 79.5) continue;
+      const hit = window.__blocked(from, target);
+      if (hit && hit.away < hit.of - clear) continue;
+      return { eye: from, target, moved: true };
+    }
+    return null;
+  }, [latlons, at, target, bearing, away, eye, clear]);
+}
+
 async function settle(page) {
   for (let i = 0, ok = 0; i < 30 && ok < 2; i++) {
     const { tiles: open, built } = await page.evaluate(() => window.__view());
@@ -125,6 +181,18 @@ async function pair() {
 
 try {
   const centers = JSON.parse(readFileSync(new URL('cheongnyangni-centers.json', import.meta.url)));
+  if (process.env.PARTS === '1') {
+    const page = await open('day', ALL_SHOTS[0]);
+    for (const [, [lat, lon]] of Object.entries(centers).filter(([id]) => id === '-7_-3')) {
+      const at = await page.evaluate(([lat, lon]) => window.__point(lat, lon), [lat, lon]);
+      await page.evaluate(([state]) => window.__restore(state), [{ close: false, target: [at[0], at[1], at[2]], offset: [0, 700, 500], zoom: 1 }]);
+      await page.waitForTimeout(1500); await settle(page);
+    }
+    let rows = [];
+    for (let k = 0; k < 40 && !rows.length; k++) { rows = (await page.evaluate(() => window.__buildings())).filter(row => testKeys.includes(row.key)); if (!rows.length) await page.waitForTimeout(2000); }
+    console.log(JSON.stringify({ 시험건물: testKeys, 기록: rows.map(row => ({ kind: row.kind, model: row.model, fallback: row.fallback, triangles: row.triangles })), failures }));
+    await new Promise(() => quit(rows.some(row => row.kind === 'model' && /^parts:/.test(row.model ?? '')) ? 0 : 1));
+  }
   let page;
   for (const [light, name] of [['day', '낮'], ['dusk', '해 질 녘']].filter(([light]) => LIGHTS.includes(light))) {
     page = await open(light, SHOTS[0]);
@@ -134,7 +202,8 @@ try {
       await page.evaluate(([state]) => { window.__fov(null); window.__restore(state); }, [{ close: true, target: at, offset: [0, 60, 60], zoom: 1 }]);
       await page.waitForTimeout(1800); await settle(page);
       let found = null;
-      for (const wallClear of [2.5, 1.5, .8]) { found = await place(page, at, shot, wallClear); if (found) break; }
+      if (shot[8]) found = await placeOnRoad(page, at, shot);
+      if (!found) for (const wallClear of [2.5, 1.5, .8]) { found = await place(page, at, shot, wallClear); if (found) break; }
       if (!found) { failures.push(`${shot[0]} ${name} 가려서 설 자리 없음`); report.shots.push({ shot: shot[0], light, placed: false }); continue; }
       const offset = found.eye.map((value, axis) => value - found.target[axis]);
       await page.evaluate(([state]) => { window.__fov(null); window.__post(true); window.__restore(state); }, [{ close: true, target: found.target, offset, zoom: 1 }]);
@@ -181,14 +250,22 @@ try {
   }
   if (!COUNT) { report.version = version; writeFileSync(join(out, 'result.json'), JSON.stringify({ ...report, failures }, null, 1)); await pair(); console.log(JSON.stringify({ version, shots: report.shots.map(shot => [shot.shot, shot.placed]) })); quit(failures.length ? 1 : 0); }
   // 촬영 뒤에 센다: 25개 조각을 하나씩 위에서 열어 설정이 그려진 건물을 센다.
+  // 카메라가 떠나면 조각이 닫히므로 열 때마다 모은다.
+  const seenRows = new Map();
   for (const [, [lat, lon]] of Object.entries(centers)) {
     const at = await page.evaluate(([lat, lon]) => window.__point(lat, lon), [lat, lon]);
     await page.evaluate(([state]) => window.__restore(state), [{ close: false, target: [at[0], at[1], at[2]], offset: [0, 700, 500], zoom: 1 }]);
     await page.waitForTimeout(1500); await settle(page);
+    for (const row of await page.evaluate(() => window.__buildings())) seenRows.set(row.tile + ' ' + row.key, row);
   }
-  const rows = await page.evaluate(() => window.__buildings());
+  const rows = [...seenRows.values()];
   const mine = rows.filter(row => /^-[3-7]_-[3-7]$/.test(row.tile)), by = {};
   for (const row of mine) { const k = `${row.kind}${row.settings ? '+설정' : '-설정없음'}${row.fallback ? '+fallback:' + row.fallback : ''}`; by[k] = (by[k] ?? 0) + 1; }
+  // 실행기의 사용 기록(F/run/use/<조각>.json): 건물마다 무엇으로 그렸는지 한 줄.
+  if (process.env.USE === '1') {
+    mkdirSync(F + 'run/use', { recursive: true });
+    for (const id of Object.keys(more.tiles)) writeFileSync(F + `run/use/${id}.json`, JSON.stringify(mine.filter(row => row.tile === id)));
+  }
   report.use = { tilesSeen: [...new Set(mine.map(row => row.tile))].length, buildings: mine.length, by };
   report.failures = failures;
   writeFileSync(join(out, 'result.json'), JSON.stringify(report, null, 1));

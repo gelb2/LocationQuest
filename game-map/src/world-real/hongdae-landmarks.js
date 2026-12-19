@@ -283,10 +283,18 @@ function stoneBlock(parts, size, at, hex, seed) {
 /** A busking zone of 걷고싶은거리: a dark round floor and three stone steps that wrap it and run off in a comma. */
 function drawBuskingStage(parts) {
   parts.add(new THREE.CylinderGeometry(3, 3, .04, 40), [0, .02, 0], '#62616a', { rough: .7 });
+  // Three tiers of light granite seats: they wrap the stage for three quarters of a turn, then run off and bend back the other
+  // way (the S of the photographs). Each tier is a rectangle swept along its curve, 0.45 m deep and 0.2 m higher than the last.
   for (let step = 0; step < 3; step++) {
-    const r = 3.4 + step * .45, rise = .18 + step * .2;
-    const points = Array.from({ length: 13 }, (_, i) => { const t = i / 12, angle = -.4 + t * Math.PI * 1.35; return new THREE.Vector3(Math.cos(angle) * (r + t * t * 2.4 * (step === 0 ? 1.6 : 1)), rise / 2, Math.sin(angle) * r); });
-    parts.add(lofted(new THREE.CatmullRomCurve3(points), u => [rise / 2, .24 * (1 - u * .35)], 24, 4), [0, 0, 0], '#cbc8c2', stone);
+    const r = 3.3 + step * .45, rise = .2 + step * .2, points = [];
+    for (let i = 0; i <= 18; i++) { const angle = Math.PI * .85 + i / 18 * Math.PI * 1.5; points.push(new THREE.Vector3(Math.cos(angle) * r, rise / 2, Math.sin(angle) * r)); }
+    const end = points.at(-1), turn = Math.PI * .85 + Math.PI * 1.5, ahead = new THREE.Vector3(-Math.sin(turn), 0, Math.cos(turn)), aside = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn));
+    const tail = 2.5 + (2 - step) * 1.4;
+    for (let i = 1; i <= 8; i++) { const t = i / 8; points.push(end.clone().addScaledVector(ahead, t * tail).addScaledVector(aside, t * t * tail * .45)); }
+    const section = new THREE.Shape([[-.22, -rise / 2], [.22, -rise / 2], [.22, rise / 2], [-.22, rise / 2]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const tier = new THREE.ExtrudeGeometry(section, { steps: 60, bevelEnabled: false, extrudePath: new THREE.CatmullRomCurve3(points) });
+    parts.add(tier, [0, 0, 0], step % 2 ? '#d9d5cc' : '#e2ded6', stone);
+    tier.dispose();
   }
   // Two blue lamp posts curving over the walk.
   for (const side of [-1, 1]) {
@@ -307,7 +315,13 @@ function drawForestSign(parts) {
 
 // How far the arrival camera stands from each street landmark and from the tall named buildings (seoul-landmarks.js framing).
 const tower = height => ({ reach: height * 1.4, ideal: height * 1.6, wide: height * 2.6, target: [0, height * .4, 0], shown: [[0, height, 0], [-height * .35, height * .3, 0], [height * .35, height * .3, 0]], away: [height * 1.3, height * 1.6, height * 2], up: [6, 12, height * .3] });
+// A low building: the camera stands across the street at eye height and takes in the whole front.
+const building = height => ({ reach: 30, ideal: 18 + height, wide: 40 + height * 2, target: [0, height * .45, 0], shown: [[0, height, 0], [-9, height * .3, 0], [9, height * .3, 0]], away: [14 + height * .5, 18 + height * .7, 24 + height], up: [1.6, 3, 5 + height * .2] });
 export const hongdaeFraming = {
+  마포평생학습관: building(26.9), '연세대학교 김대중도서관': building(25.15), 마포중앙도서관: building(19.8), 마포소금나루도서관: building(9.9),
+  마포구립서강도서관: building(26.4), 이한열기념관: building(11.7), '최규하 가옥': building(7), 탈영역우정국: building(7.8), 극장PLOT: building(15),
+  마포아트센터: building(27.2), 신촌문화발전소: building(15.8), '신한카드 SOL페이 스퀘어': building(6), 연희예술극장: building(29.5), '콘서트홀 나누': building(13.4),
+  포스트극장: building(27), '홍대 롤링홀': building(23.2), 'KT&G 상상마당 홍대': building(28.1),
   버스킹존: { target: [0, .4, 0], shown: [[0, 6, -4], [-6, .3, 0], [6, .3, 0]], away: [12, 15, 19], up: [2.4, 3.6, 6] },
   정문광장: { target: [0, 1.5, 0], shown: [[0, 6.5, 0], [-8, .3, 0], [8, .3, 0]], away: [16, 20, 26], up: [3, 5, 8] },
   숲길표지: { small: true, target: [0, .5, 0], shown: [[0, 1, .3], [-4.1, .5, .3], [4.1, .5, .3]], away: [8, 10, 13], up: [1.4, 1.8, 2.6] },
@@ -356,7 +370,7 @@ function walkers(parts, count, [w, d], seed, sitOn = []) {
 
 /** The audience round a busking stage: people sitting on the stone steps and standing behind. */
 function drawAudience(parts, seed) {
-  const sitting = Array.from({ length: 9 }, (_, i) => { const angle = -.2 + i * .32, r = 3.6 + (i % 3) * .45; return [Math.cos(angle) * r, .2 + (i % 3) * .2, Math.sin(angle) * r, -angle - Math.PI / 2]; });
+  const sitting = Array.from({ length: 12 }, (_, i) => { const angle = Math.PI * .95 + i * .36, k = i % 3, r = 3.3 + k * .45; return [Math.cos(angle) * r, .2 + k * .2, Math.sin(angle) * r, -angle - Math.PI / 2]; });
   walkers(parts, 6, [12, 3], seed, sitting);
   addPerson(parts, [0, .02, 0], Math.PI / 2, { coat: '#22252b', legs: '#1b1d20' });
 }

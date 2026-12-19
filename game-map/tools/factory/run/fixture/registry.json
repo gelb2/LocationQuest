@@ -1,0 +1,6 @@
+{"v": 1, "roots": [{"id": "cache", "path": "game-map/.terrain-cache"}],
+ "groups": [
+  {"id": "vworld", "root": "cache", "match": "^seoul/vworld/", "use": true, "uses": [{"stage": 2, "layer": "건물", "reader": "facts"}], "credit": "GIS건물통합정보 · 국토교통부 · V-World"},
+  {"id": "register-title", "root": "cache", "match": "^seoul/seoul-open/OA-22424/", "use": true, "uses": [{"stage": 2, "layer": "건물", "reader": "facts"}], "credit": "서울특별시 건축물대장 표제부 · 서울 열린데이터광장"},
+  {"id": "lamps", "root": "cache", "match": "^seoul/seoul-open/OA-22205/", "use": true, "uses": [{"stage": 2, "layer": "가로등", "reader": "layers"}], "credit": "서울시 가로등 위치 정보 · 서울 열린데이터광장"},
+  {"id": "gwangju-public", "root": "cache", "match": "^public-data/", "use": false, "reason": "광주 자료"}]}

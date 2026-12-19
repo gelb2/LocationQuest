@@ -1,0 +1,24 @@
+[
+  {
+    "parent": "cache:seoul/osm/south-korea-261211.osm.pbf",
+    "companions": [
+      "cache:seoul/osm/south-korea-261211.osm.pbf.md5"
+    ],
+    "derived": "cache:seoul/osm/seoul-261211.osm.pbf",
+    "check": "osm-pbf",
+    "note": "서울 추출본(seoul-261211)은 전국 파일(south-korea-261211)을 잘라 낸 것이다. 전국 파일은 추출본이 가진 구역 안 자료를 모두 가진다."
+  },
+  {
+    "check": "children-used",
+    "root": "team",
+    "parents": [
+      "reference/astra-namsan/site/index.html",
+      "reference/astra-namsan/site/main.js",
+      "reference/astra-namsan/tools/decode-bin.py",
+      "reference/astra-namsan/site/namsan-d8dbd4b990b4.bin",
+      "reference/astra-namsan/site/namsan-f67021c2abfb.bin"
+    ],
+    "children": "^reference/astra-namsan/site/view-.*\\.webp$",
+    "note": "남산 디오라마 페이지의 소스와 그 자료(.bin)와 해독 도구는 view-*.webp 화면의 어미 파일이다. 화면이 판정 호출에 한 번이라도 쓰이면 어미도 쓴 것으로 센다."
+  }
+]

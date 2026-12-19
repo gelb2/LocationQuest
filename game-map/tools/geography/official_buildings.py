@@ -28,7 +28,7 @@ def features(path):
 
 def height(entry, area):
     floors, measured = entry.get("floors", 0), entry.get("heightM", 0)
-    tall_storey = re.search("주차|자동차|창고|공장|종교|운동|문화", entry.get("use", "") + entry.get("name", ""))
+    tall_storey = re.search("주차|자동차|창고|공장|종교|운동|문화", (entry.get("use") or "") + (entry.get("name") or ""))
     if floors and 2.6 * floors <= measured <= (70 if tall_storey else 5.5 * floors + 2):
         return floors, measured, "register_height"
     if floors:
@@ -50,6 +50,28 @@ def missing(item, official):
     return outline.area >= 50 and outline.intersection(official).area < .35 * outline.area
 
 
+def under_mapped(entries, kept):
+    """The official outlines that a kept mapped building covers. One that the mapped building covers by more than half is that building and goes; one it covers by 30% to half stays
+    with the part the mapped building does not cover (the file's own building is not lost to a neighbour's overlap); under 30% stays whole."""
+    out = []
+    for outline, key, entry in entries:
+        near = [other for other in kept if outline.intersects(other)]
+        covered = sum(outline.intersection(other).area for other in near)
+        if covered > .5 * outline.area:
+            continue
+        if covered > .3 * outline.area:
+            rest = outline.difference(unary_union(near))
+            outline = rest if rest.area >= 1 else outline
+        out.append((outline, key, entry))
+    return out
+
+
+def on_land(outline, water):
+    """The outline without the water mapped over it; a building that the water covers by more than half keeps its whole outline, since the register's building is the surer record."""
+    land = outline.difference(water)
+    return land if land.area >= .5 * outline.area else outline
+
+
 def build_official(path, register, mapped, frame, elevation, water):
     entries = []
     for item in features(path):
@@ -60,9 +82,9 @@ def build_official(path, register, mapped, frame, elevation, water):
     modelled = [item for item in mapped if item["sourceId"] in MODELLED or item["roof"] == "hanok" or missing(item, official)]
     old_town = any(item["roof"] == "hanok" for item in modelled)
     kept = [Polygon(item["ring"], item["holes"]) for item in modelled]
-    entries = [entry for entry in entries if not any(entry[0].intersection(other).area > .3 * entry[0].area for other in kept)]
+    entries = under_mapped(entries, kept)
     # One outline may be listed for several register rows. The largest building keeps it.
-    entries.sort(key=lambda entry: (-entry[2].get("totalM2", 0), int(entry[1])))
+    entries.sort(key=lambda entry: (-entry[2].get("totalM2", 0), 0 if str(entry[1]).isdigit() else 1, int(entry[1]) if str(entry[1]).isdigit() else 0, str(entry[1])))
     tree, taken, buildings = STRtree([outline for outline, _, _ in entries]), set(), []
     for index, (outline, key, entry) in enumerate(entries):
         if any(other < index and other in taken and outline.intersection(entries[other][0]).area > .6 * outline.area
@@ -71,7 +93,8 @@ def build_official(path, register, mapped, frame, elevation, water):
         taken.add(index)
         floors, tall, quality = height(entry, outline.area)
         use = entry.get("use", "")
-        for feature in polygons(SOURCE, f"{SOURCE}/{key}", outline.difference(water), frame.extent, name=entry.get("name"), tolerance=.05,
+        identity = f"ngii/{key}" if entry.get("source") == "ngii" else f"{SOURCE}/{key}"
+        for feature in polygons(SOURCE, identity, on_land(outline, water), frame.extent, name=entry.get("name"), tolerance=.05,
                                 role=next((role for word, role in ROLES if word in use), "yes"), floors=floors, heightM=tall, heightQuality=quality):
             feature["baseY"] = base_at(elevation, feature)
             year = int((entry.get("approved") or "0")[:4])

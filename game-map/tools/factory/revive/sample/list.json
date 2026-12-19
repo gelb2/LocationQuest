@@ -1,0 +1,34 @@
+[
+ {
+  "id": "jongno-tower",
+  "name": "종로타워",
+  "names": {
+   "en": "Jongno Tower",
+   "old": []
+  },
+  "kind": "building",
+  "zone": "jongno",
+  "lat": 37.570728,
+  "lon": 126.983593,
+  "keys": [
+   "gis_buildings/11110000199930"
+  ],
+  "class": "명소",
+  "listedFrom": [
+   "places/jongno-landmarks.json"
+  ],
+  "today": {
+   "by": "code",
+   "model": "code:jongno/종로타워"
+  },
+  "needs": [
+   "front",
+   "left",
+   "right",
+   "rear",
+   "roof",
+   "entrance",
+   "feature"
+  ]
+ }
+]

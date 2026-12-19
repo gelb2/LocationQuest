@@ -9,7 +9,7 @@ import { takeSlot } from '../../capture-slot.mjs';
 
 const [name, spot, picture] = process.argv.slice(2);
 const served = new URL('../../../../public', import.meta.url).pathname;
-const area = `/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/run/tiles/${name}/public/tiles`;
+const area = `${process.env.HOME}/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/run/tiles/${name}/public/tiles`;
 const tilesUrl = '/game-map/cities/seoul/tiles/';
 const own = JSON.parse(readFileSync(join(served, 'game-map/cities/seoul/tiles/index.json'))), more = JSON.parse(readFileSync(join(area, 'index.json')));
 const merged = Buffer.from(JSON.stringify({ ...own, tiles: { ...own.tiles, ...more.tiles } }));

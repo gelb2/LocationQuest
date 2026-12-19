@@ -19,10 +19,11 @@ const mapPolicy = {
     "style-src 'self'", "font-src 'self'", "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
 };
 
-// The draft of the game mode is one file with its own script and styles inside. It takes no input and calls no address.
+// The game mode is a page of its own built from game-mode/ (script and styles are files of its own, so scripts need no 'unsafe-inline').
+// Inline style attributes stay (the draft's panel is written with them). Sound files and their list come from the same origin.
 const gameModePolicy = {
   key: 'Content-Security-Policy',
-  value: ["default-src 'none'", "script-src 'self' 'unsafe-inline'", "style-src 'unsafe-inline'", "img-src 'self' data: blob:", "connect-src 'none'",
+  value: ["default-src 'none'", "script-src 'self'", "style-src 'self'", "style-src-attr 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self'", "connect-src 'self'",
     "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
 };
 

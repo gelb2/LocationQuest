@@ -1,0 +1,108 @@
+{
+  "v": 1,
+  "name": "롯데캐슬 SKY-L65 랜드마크타워",
+  "landmark": "cheongnyangni-way1272155962",
+  "building": "ngii/B0010000000SK6WMC",
+  "note": "새 건물의 윤곽과 42층은 수치지도 2024에 있다. 대조표에는 헐린 옛 건물(11230000139360)이 남아 있어 그 건물을 뺀다",
+  "facing": 301.8,
+  "floors": 42,
+  "heightM": 180.02,
+  "table": [
+    {
+      "part": "벽 몸통",
+      "size": "타워 61.5 x 33.4m 높이 180m, 상가 106.5 x 55m 높이 23.5m와 37.3m",
+      "finish": "푸른 유리, 은색 금속판",
+      "basis": "수치지도 SK6WMC, 항공 사진, 사진 dbcdafa0·10ad1f4d",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "1층",
+      "size": "열린 높이 5~8.4m, 유리 상점과 기둥",
+      "finish": "유리",
+      "basis": "사진 dbcdafa0",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "창틀",
+      "size": "타워 유리 칸 1.92 x 3.6m, 세로 날 17줄 간격 3.8m",
+      "finish": "흰 금속",
+      "basis": "사진 10ad1f4d·cb9a7b6e",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "문과 차양",
+      "size": "상가 기둥 간격 9.4m",
+      "finish": "둥근 기둥",
+      "basis": "사진 dbcdafa0",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "처마와 파라펫",
+      "size": "타워 난간벽 180m에서 168.5m로 기욺",
+      "finish": "푸른 유리",
+      "basis": "사진 cb9a7b6e·10ad1f4d",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "지붕",
+      "size": "태양광 지붕, 헬기장, 상가 옥상 정원",
+      "finish": "태양광판, 잔디",
+      "basis": "항공 사진, 드론 ecb203fc",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "옥상 설비",
+      "size": "실외기 네 줄",
+      "finish": "회색 금속",
+      "basis": "항공 사진",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "간판",
+      "size": "LOTTE MALL, L65호텔웨딩, LOTTE",
+      "finish": "입체 글자",
+      "basis": "사진 dbcdafa0·10ad1f4d",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "특징 부위",
+      "size": "빗금으로 접힌 금속판, 유리 상자 12.7 x 18.1m",
+      "finish": "은색 금속판, 유리",
+      "basis": "사진 dbcdafa0",
+      "ops": [
+        0
+      ]
+    }
+  ],
+  "ops": [
+    {
+      "op": "module",
+      "id": "sky-l65-mall",
+      "at": [
+        90.83,
+        0,
+        16.44
+      ],
+      "turn": -2.1262
+    }
+  ],
+  "replaces": [
+    "gis_buildings/11230000139360"
+  ]
+}

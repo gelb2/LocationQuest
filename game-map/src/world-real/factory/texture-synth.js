@@ -113,9 +113,10 @@ const G = {
   },
   hanok(u, v, o) {
     G.stucco(u, v, o);
-    const x = u * REPEAT, y = v * REPEAT, bay = REPEAT / 2, px = Math.min(x % bay, bay - x % bay), py = Math.min(y % bay, bay - y % bay), tim = Math.min(px, py) < .06 ? 1 : 0;
+    // 한옥 벽: 2 m마다 서는 가는 기둥, 처마 밑 창방 한 줄(이 4 m 칸의 위쪽 0.12 m). 2 m마다 가로띠를 두면 서양식 목조 벽으로 보인다.
+    const x = u * REPEAT, y = v * REPEAT, bay = REPEAT / 2, px = Math.min(x % bay, bay - x % bay), tim = px < .045 || y < .12 ? 1 : 0;
     const grain = noise(u * 12, v * 300, 12, 300, 5);
-    if (tim) { o.rgb = [.34 + .08 * grain, .23 + .06 * grain, .15 + .04 * grain]; o.h = .012; o.r = .78; o.ao = .9; }
+    if (tim) { o.rgb = [.43 + .08 * grain, .30 + .06 * grain, .20 + .04 * grain]; o.h = .012; o.r = .78; o.ao = .9; }
     else o.rgb = o.rgb.map((c, i) => c * [1.02, 1.0, .95][i]);
   },
   glass(u, v, o) {

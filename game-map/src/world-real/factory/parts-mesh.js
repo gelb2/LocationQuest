@@ -2,7 +2,24 @@
 // 있는 코드를 부른다: faces/offset/panel(facade-kit), triangulate(geometry), tiledRoof(buildings), homeFixtures·lowHome(roof-props·residential-roofs),
 // containsPoint(polygon-coverage), Parts(parts), mergeGeoParts(mesh-utils, soup.js를 거쳐). 없는 것(창 깊이 열림, 쇼윈도, 난간 등)만 여기서 더한다.
 import * as THREE from 'three';
-import { faces, offset as inset } from '../jongno/facade-kit.js';
+import { faces, offset as plainInset } from '../jongno/facade-kit.js';
+
+/**
+ * 윤곽을 metres만큼 안으로(음수면 밖으로) 민다. 지도의 offset은 0.1 m 이하의 짧은 변을 빼고 세어 꼭짓점 수가 어긋나므로(짧은 변이 있는 윤곽에서 오류),
+ * 짧은 변이 있으면 꼭짓점마다 0.1 m 넘게 떨어진 앞뒤 꼭짓점으로 법선을 잡아 같은 꼭짓점 수를 돌려준다.
+ */
+function inset(ring, metres) {
+  const loop = ring.slice(0, -1), n = loop.length, shortEdge = loop.some((p, i) => Math.hypot(loop[(i + 1) % n][0] - p[0], loop[(i + 1) % n][1] - p[1]) <= .1);
+  if (!shortEdge) return plainInset(ring, metres);
+  const area = loop.reduce((a, p, i) => a + (p[0] * loop[(i + 1) % n][1] - loop[(i + 1) % n][0] * p[1]), 0) / 2, positive = area > 0;
+  const far = (i, step) => { for (let k = 1; k < n; k++) { const q = loop[(i + step * k + n * k) % n]; if (Math.hypot(q[0] - loop[i][0], q[1] - loop[i][1]) > .1) return q; } return loop[(i + step + n) % n]; };
+  const normal = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, tx = dx / l, tz = dz / l; return [positive ? tz : -tz, positive ? -tx : tx]; };
+  const moved = loop.map((p, i) => {
+    const before = normal(far(i, -1), p), after = normal(p, far(i, 1)), nx = before[0] + after[0], nz = before[1] + after[1], size = Math.hypot(nx, nz) || 1, scale = metres / Math.max(.35, (nx * after[0] + nz * after[1]) / size);
+    return [p[0] - nx / size * scale, p[1] - nz / size * scale];
+  });
+  return [...moved, moved[0]];
+}
 import { GeometryBatch, triangulate } from '../geometry.js';
 import { tiledRoof } from '../buildings.js';
 import { drawRoof, riseOf } from './roof-shapes.js';
@@ -20,17 +37,18 @@ const DOORS = { glass: { width: 1.8, height: 2.3 }, steel: { width: 1.0, height:
 const up = [0, 1, 0];
 
 /** 짧은 변과 거의 곧은 꼭짓점을 없앤다. 측량 때문에 쪼개진 곧은 벽은 한 변이 되어 창과 무늬가 이어진다. */
-export function cleanRing(ring, shortest = .3) {
+export function cleanRing(ring, shortest = .15) {
   let pts = (ring.at(0)[0] === ring.at(-1)[0] && ring.at(0)[1] === ring.at(-1)[1] ? ring.slice(0, -1) : ring.slice()).map(p => [p[0], p[1]]);
-  for (let pass = 0; pass < 4; pass++) {
-    const keep = pts.filter((p, i) => {
-      const a = pts.at(i - 1), b = pts[(i + 1) % pts.length], ax = p[0] - a[0], az = p[1] - a[1], bx = b[0] - p[0], bz = b[1] - p[1];
-      const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
-      if (la < shortest) return false;
-      return Math.abs(ax * bz - az * bx) / (la * lb || 1) > .026;
+  // 꼭짓점을 이웃 둘을 잇는 선에서 3 cm(짧은 변이면 8 cm) 안이면 없앤다: 모양은 그만큼만 바뀌므로 원본 도형과의 겹침이 거의 그대로다.
+  for (let pass = 0; pass < 12 && pts.length > 3; pass++) {
+    let worst = -1, best = Infinity;
+    pts.forEach((p, i) => {
+      const a = pts.at(i - 1), b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dz = b[1] - a[1], span = Math.hypot(dx, dz) || 1;
+      const dist = Math.abs((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / span, short = Math.min(Math.hypot(p[0] - a[0], p[1] - a[1]), Math.hypot(b[0] - p[0], b[1] - p[1])) < shortest;
+      if (dist < (short ? .08 : .03) && dist < best) { best = dist; worst = i; }
     });
-    if (keep.length === pts.length || keep.length < 3) break;
-    pts = keep;
+    if (worst < 0) break;
+    pts.splice(worst, 1);
   }
   return [...pts, pts[0]];
 }
@@ -40,9 +58,11 @@ const range = (a, b) => b - a;
 
 /** 부품이 쓰는 도구 모음. 한 건물에 하나. */
 export function makeContext(spec, lib) {
-  const edges = faces(spec.ring).map((e, i) => ({ ...e, i,
+  // 안뜰(구멍)의 둘레도 벽을 세운다. 법선은 구멍 안(빈 곳)을 향한다. 문·간판·옥상 설비를 놓는 변은 바깥 둘레만 쓴다.
+  const outer = faces(spec.ring), holeEdges = (spec.holes ?? []).filter(h => h?.length > 3).flatMap(h => faces(h).map(e => ({ ...e, nx: -e.nx, nz: -e.nz, hole: true })));
+  const edges = [...outer, ...holeEdges].map((e, i) => ({ ...e, i,
     // 낱장이 변의 시작에서 온전하게 시작하도록 UV를 맞춘다(모서리에서 잘린 낱장 방지). 높이는 땅에서 잰다.
-    off: [-(e.a[0] * e.nz - e.a[1] * e.nx), 0], phase: 0 }));
+    off: [-(e.a[0] * e.nz - e.a[1] * e.nx), 0], phase: 0 })), outerEdges = edges.slice(0, outer.length);
   const rand = seeded(hashId(spec.id) + 7);
   // 변 끝에서 2 cm 미만으로 잘린 낱장이 남으면 무늬를 반 낱장 밀어 모서리에서 반쯤 잘린 낱장이 오게 한다.
   const unit = KINDS.find(k => k.id === spec.materials.wall.kind)?.unitM?.[0];
@@ -56,12 +76,12 @@ export function makeContext(spec, lib) {
     return { layer: layerOf[m.kind], tint: m.tint ?? lib.tintFor(m.kind, m.color ?? '#ffffff', .3, 7), wear: wears[name].wear, dirt: wears[name].dirt, kind: m.kind };
   };
   const log = { edges: edges.map(e => ({ phase: e.phase, length: e.length, openings: 0, bands: 0, pipes: 0, units: 0, rails: 0, signs: 0, doors: 0, relief: 0 })), counts: {} };
-  const longest = edges.reduce((best, e) => e.length > best.length ? e : best, edges[0]);
-  const fronts = [...edges].sort((a, b) => b.length - a.length).filter(e => e.length > 4).slice(0, 2);
+  const longest = outerEdges.reduce((best, e) => e.length > best.length ? e : best, outerEdges[0]);
+  const byLength = [...outerEdges].sort((a, b) => b.length - a.length), fronts = (byLength.filter(e => e.length > 4).length ? byLength.filter(e => e.length > 4) : byLength.filter(e => e.length > 2.2)).slice(0, 2);
   // 문이 놓일 벽: 지정한 벽(길이 1.6 m 이상), 짧으면 입구 점에서 가장 가까운 충분히 긴 벽, 지정이 없으면 길에 닿는 가장 긴 벽.
   const wanted = (spec.fronts ? spec.fronts.map(i => edges[i]).filter(Boolean) : fronts)[0], pt = spec.entrance?.point;
   const distTo = e => { if (!pt) return 0; const u = Math.max(0, Math.min(e.length, (pt[0] - e.a[0]) * e.tx + (pt[1] - e.a[1]) * e.tz)); return Math.hypot(e.a[0] + e.tx * u - pt[0], e.a[1] + e.tz * u - pt[1]); };
-  const entryEdge = wanted && wanted.length >= 1.6 ? wanted : [...edges].filter(e => e.length >= 1.6).sort((a, b) => distTo(a) - distTo(b) || b.length - a.length)[0] ?? wanted ?? [...edges].sort((a, b) => b.length - a.length)[0] ?? longest;
+  const entryEdge = wanted && wanted.length >= 1.2 ? wanted : [...outerEdges].filter(e => e.length >= 1.2).sort((a, b) => distTo(a) - distTo(b) || b.length - a.length)[0] ?? wanted ?? [...outerEdges].sort((a, b) => b.length - a.length)[0] ?? longest;
   const entranceType = spec.entrance?.type && spec.entrance.type !== 'none' ? (spec.entrance.type === 'shops' ? 'glass' : spec.entrance.type) : spec.ground.kind === 'shop' ? 'glass' : 'steel';
   return { spec, lib, edges, rand, entryEdge, entranceType, H: spec.height, gh, sh, storeys, role, log, longest, fronts: spec.fronts ? spec.fronts.map(i => edges[i]).filter(Boolean) : fronts, parts: [], propsRoot: new Parts(), signSpots: [] };
 }
@@ -117,17 +137,18 @@ export function windowLayout(ctx) {
   const { spec, edges, storeys, sh, gh } = ctx, w = spec.windows, out = edges.map(() => []);
   if (w.style === 'curtain' || w.style === 'none') return out;
   for (const e of edges) {
-    if (e.length < 2.4 && !spec.forced?.[e.i]) continue;
+    // 좁은 벽(1.4 m 이상)도 창 하나는 낸다: 창 폭을 벽에 맞춰 줄인다.
+    if (e.length < 1.4 && !spec.forced?.[e.i] && e !== ctx.longest) continue;
     for (let f = 1; f < storeys; f++) {
       const y = floorY(ctx, f), sill = Math.min(w.sill, sh - .9), head = Math.min(sill + w.height, sh - .35);
-      if (head - sill < .6) continue;
+      if (head - sill < .4) continue;
       if (w.style === 'ribbon') {
         const m = .8, count = Math.max(1, Math.round((e.length - 2 * m) / w.bay));
         out[e.i].push({ u0: m, u1: e.length - m, y0: y + sill, y1: y + head, kind: 'window', f, ribbon: Math.max(1, Math.round((e.length - 2 * m) / 1.5)), count });
         continue;
       }
       const margin = Math.max(.8, w.width / 2 + .45), avail = e.length - 2 * margin, n = Math.floor(avail / w.bay) + 1;
-      if (avail < -.01 || n < 1) { if (e.length >= w.width + .9) out[e.i].push({ u0: (e.length - w.width) / 2, u1: (e.length + w.width) / 2, y0: y + sill, y1: y + head, kind: 'window', f }); continue; }
+      if (avail < -.01 || n < 1) { const ww = Math.min(w.width, e.length - .6); if (ww >= .5) out[e.i].push({ u0: (e.length - ww) / 2, u1: (e.length + ww) / 2, y0: y + sill, y1: y + head, kind: 'window', f }); continue; }
       for (let k = 0; k < n; k++) {
         const c = n === 1 ? e.length / 2 : margin + avail * k / (n - 1);
         out[e.i].push({ u0: c - w.width / 2, u1: c + w.width / 2, y0: y + sill, y1: y + head, kind: 'window', f });
@@ -155,7 +176,7 @@ function groundFloor(ctx, S) {
   ctx.shopFronts = [];
   ctx.entrance = undefined;
   edges.forEach(e => {
-    const openings = [], front = ctx.fronts.includes(e) && e.length > 4.4;
+    const openings = [], front = ctx.fronts.includes(e) && e.length > 2.2;
     const items = [];
     if (shop && front) {
       const piers = .38, bay = spec.ground.bay ?? 3.4, count = Math.max(1, Math.round((e.length - .8) / bay)), pitch = (e.length - .8) / count, kick = .5, top = Math.min(gh - 1.0, 2.75);
@@ -168,19 +189,20 @@ function groundFloor(ctx, S) {
         openings.push(o); items.push(o);
       }
       ctx.shopFronts.push({ e, items, top });
-    } else if (e.length > 1.5 && gh > 2.6 && w.style !== 'none') {
+      ctx.log.counts.shopFronts = (ctx.log.counts.shopFronts ?? 0) + 1;
+    } else if (e.length > 1.5 && gh > 2.1 && w.style !== 'none') {
       // 주택·뒷면의 1층: 창은 위층보다 조금 높이 달고, 길쪽 가장 긴 벽에는 현관을 낸다.
       const n = Math.max(0, Math.floor((e.length - 1.4) / (w.bay * 1.05)) + (e.length >= w.width + 1.2 ? 1 : 0));
       const slots = Math.max(n, spec.forced?.[e.i] ? 1 : 0), m = Math.min(e.length / 2, Math.min(w.width, 1.4) / 2 + .45);
       for (let k = 0; k < slots; k++) {
         const c = slots === 1 ? e.length / 2 : m + (e.length - 2 * m) * k / (slots - 1), ww = Math.min(w.width, 1.4);
         if (c - ww / 2 < .35 || c + ww / 2 > e.length - .35) continue;
-        const o = { u0: c - ww / 2, u1: c + ww / 2, y0: .95, y1: Math.min(gh - .5, .95 + w.height), kind: 'window', f: 0 }; openings.push(o); items.push(o);
+        const y1 = Math.min(gh - .35, .95 + w.height), o = { u0: c - ww / 2, u1: c + ww / 2, y0: Math.max(.3, Math.min(.95, y1 - .7)), y1, kind: 'window', f: 0 }; openings.push(o); items.push(o);
       }
     }
     // 모든 건물에 출입구가 하나 이상: 길에 닿는 가장 긴 벽(없으면 가장 긴 벽)에 설정의 종류로 낸다. 창과 겹치면 창을 뺀다.
     if (e === ctx.entryEdge && !openings.some(o => o.kind === 'door')) {
-      const type = ctx.entranceType, d = DOORS[type] ?? DOORS.steel, width = Math.min(d.width, Math.max(.8, e.length - .8)), at0 = spec.entrance?.at ?? .25 + (hashId(spec.id + 'at') % 50) / 100;
+      const type = ctx.entranceType, d = DOORS[type] ?? DOORS.steel, width = Math.min(d.width, Math.max(.8, e.length - .8)), at0 = spec.entrance?.at ?? .5;   // 입구 자료가 없으면 길쪽 가장 긴 벽의 가운데(설계 5.3)
       // 입구 자료의 점이 있으면 그 점을 이 벽에 내린 자리, 없으면 설정의 at.
       const pt = spec.entrance?.point, along = pt ? (pt[0] - e.a[0]) * e.tx + (pt[1] - e.a[1]) * e.tz : e.length * at0;
       const c = Math.min(e.length - width / 2 - .3, Math.max(width / 2 + .3, along));
@@ -345,13 +367,14 @@ function body(ctx, S, layout) {
     // 커튼월의 가로 스팬드럴(슬래브 앞 금속 띠)과 세로 핀. 텍스처의 유리 모듈 위에 얹는다.
     for (const e of edges) {
       if (e.length < 2) continue;
-      for (let f = 1; f <= storeys; f++) {
-        const y = f === storeys ? H : floorY(ctx, f);
-        slab(S.facade, ctx, e, 0, e.length, y - .62, y + (f === storeys ? 0 : .38), 0, .06, 'spandrel', { part: 'bands' });
+      // 층마다 슬래브 앞 금속 띠: 층 경계(위층 바닥)마다 하나라서 띠 줄 수 + 1이 층수다. 지붕 선에는 띠를 두지 않는다(난간벽이 그 자리다).
+      for (let f = 1; f < storeys; f++) {
+        const y = floorY(ctx, f);
+        slab(S.facade, ctx, e, 0, e.length, y - .62, y + .38, 0, .06, 'spandrel', { part: 'bands' });
         log.edges[e.i].bands++;
       }
       const n = Math.max(1, Math.round(e.length / 3));
-      for (let k = 1; k < n; k++) slab(S.facade, ctx, e, e.length * k / n - .045, e.length * k / n + .045, gh, H, 0, .14, 'curtainFin', { part: 'bands' });
+      for (let k = 1; k < n; k++) slab(S.facade, ctx, e, e.length * k / n - .045, e.length * k / n + .045, gh, H, 0, .14, 'curtainFin', { part: 'fins' });   // 세로 핀은 층띠가 아니다(검증이 띠 줄 수로 층수를 센다)
       log.edges[e.i].relief += n - 1;
     }
   }

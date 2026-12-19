@@ -50,7 +50,8 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
     yield;
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM;
-    const tiled = Boolean(gable(item) || tiledRoof(item)), instanced = roofs && !tiled && lowHome(item);
+    // 설정의 지붕이 평지붕이 아니면(맞배·모임·한옥·돔 …) 지붕 위에 계단실·물탱크를 얹지 않는다.
+    const sloped = Boolean(item.settings?.roof?.shape && item.settings.roof.shape !== 'flat'), tiled = Boolean(sloped || gable(item) || tiledRoof(item)), instanced = roofs && !tiled && lowHome(item);
     // 한옥(설정의 지붕이 hanok)은 처마를 0.9~1.2 m 빼고 서까래와 기와 골을 낸다.
     if (hanokEave(item)) drawHanokEaves(trims, item, roofY);
     let longest;
@@ -136,7 +137,7 @@ export function* roofSkylineSteps(buildings, replaced) {
   for (let i = 0; i < buildings.length; i++) {
     if (i && i % 100 === 0) yield;
     const item = buildings[i];
-    if (replaced.has(item.id) || item.roof === 'hanok' || gable(item) || tiledRoof(item)) continue;
+    if (replaced.has(item.id) || item.roof === 'hanok' || (item.settings?.roof?.shape && item.settings.roof.shape !== 'flat') || gable(item) || tiledRoof(item)) continue;
     let longest;
     for (let j = 1; j < item.ring.length; j++) {
       const wall = wallFrame(item.ring[j - 1], item.ring[j]);

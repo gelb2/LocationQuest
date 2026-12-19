@@ -121,6 +121,30 @@
    "license": "이용허락범위 제한 없음",
    "format": "geojson",
    "crs": "EPSG:4326"
+  },
+  "river_zone": {
+   "catalog": "https://data.seoul.go.kr/dataList/OA-20962/S/1/datasetView.do",
+   "publisher": "서울특별시 · 국토교통부 도시계획",
+   "edition": "도시계획시설(방재시설) 2026-09 중 하천(UQW1xx)",
+   "license": "이용허락범위 제한 없음",
+   "format": "geojson",
+   "crs": "EPSG:5174"
+  },
+  "bike_paths": {
+   "catalog": "https://www.openstreetmap.org/copyright",
+   "publisher": "OpenStreetMap 기여자 · 국토지리정보원 연속수치지도",
+   "edition": "seoul-261211.osm.pbf(highway=cycleway, cycleway=track), 연속수치지도 1:5,000 보도 A0033320 (2024)",
+   "license": "ODbL-1.0 · 국토지리정보원",
+   "format": "geojson",
+   "crs": "EPSG:5186"
+  },
+  "ngii": {
+   "catalog": "https://www.ngii.go.kr/",
+   "publisher": "국토지리정보원",
+   "edition": "연속수치지도(서울특별시) 1:5,000 2024: 하천 E0010001·E0032111·E0052114·E0020000, 도로면 A0010000, 담장 B0020000, 옹벽 F0040000, 제방 C0050000, 분리대 C0520000, 보호수 D0030000",
+   "license": "국토지리정보원 공개",
+   "format": "shapefile",
+   "crs": "EPSG:5179"
   }
  }
 }

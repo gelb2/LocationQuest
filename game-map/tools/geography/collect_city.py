@@ -52,6 +52,41 @@ def buildings(folder, bbox):
         yield {"type": "Feature", "id": kept.pop("shape"), "properties": kept, "geometry": {"type": "Polygon", "coordinates": polygon}}
 
 
+def buildings_and_ngii(cache, spec, bbox):
+    """The official buildings, then the digital map's buildings that the official file does not hold (built after its survey): a part of 50 m² or more that the official outlines
+    cover by under 30%. They carry `source: ngii`, the digital map's id (UFID) and its storeys (NMLY); the tile build gives them the key `ngii/<UFID>` (EDITOR-PLAN.md 21.7)."""
+    official = []
+    for feature in buildings(cache / spec["buildings"], bbox):
+        official.append(make_valid(transform(to_grid, shape(feature["geometry"]))))
+        yield feature
+    archive = spec.get("ngiiBuildings")
+    if not archive:
+        return
+    from shapely import STRtree
+    tree = STRtree(official)
+    into = Transformer.from_crs("EPSG:4326", "EPSG:5179", always_xy=True).transform
+    back = Transformer.from_crs("EPSG:5179", "EPSG:4326", always_xy=True).transform
+    area = transform(into, box(*bbox))
+    reader = zipped_reader(cache / archive, "N3A_B0010000", encoding="cp949")
+    for row in reader.iterShapeRecords(bbox=area.bounds):
+        if row.shape.shapeType == 0:
+            continue
+        record = row.record.as_dict()
+        outline = make_valid(shape(row.shape.__geo_interface__))
+        for number, part in enumerate(parts(transform(to_grid, transform(back, outline)), "Polygon")):
+            if part.area < 50:
+                continue
+            part = make_valid(part)
+            covered = sum(part.intersection(official[i]).area for i in tree.query(part))
+            if covered >= .3 * part.area:
+                continue
+            ring = [[round(x, 8), round(y, 8)] for x, y in transform(from_grid, part).exterior.coords]
+            ufid = str(record.get("UFID") or f"row{row.record.oid}")
+            yield {"type": "Feature", "id": ufid if number == 0 else f"{ufid}-{number}",
+                   "properties": {"source": "ngii", "floors": int(float(record.get("NMLY") or 0)), "name": (record.get("ANNO") or "").strip() or None, "totalM2": round(part.area, 1)},
+                   "geometry": {"type": "Polygon", "coordinates": [ring]}}
+
+
 def contours(archive, crs, field, bbox):
     """The contour lines that meet the box, in WGS84. The city's file may lie in another grid (Seoul's in EPSG:5174)."""
     into = Transformer.from_crs("EPSG:4326", crs, always_xy=True).transform
@@ -547,7 +582,7 @@ def main():
     raw.mkdir(parents=True, exist_ok=True)
     found = list(osm_points(cache, spec["osm"], args.bbox))
     outputs = {
-        "buildings.ndjson.gz": lambda: buildings(cache / spec["buildings"], args.bbox),
+        "buildings.ndjson.gz": lambda: buildings_and_ngii(cache, spec, args.bbox),
         "shops.ndjson": lambda: collect_shops.rows(cache / spec["shops"]["file"], spec["shops"]["province"], "", args.bbox),
         "contours.ndjson.gz": lambda: contours(cache / spec["contours"]["file"], spec["contours"]["crs"], spec["contours"]["field"], args.bbox),
         "street.ndjson.gz": lambda: street_features(cache, spec, args.bbox, found),

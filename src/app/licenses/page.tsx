@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Metadata } from 'next'
+import seoulSources from './seoul-sources.json'
 
 // 정본: [지형 데이터·렌더러 인계](../../../design/TERRAIN-DATA-CANON.md) · [PRD LQ-05](../../../PRD.md#첫-시험-범위)
 // The notices the map data licenses ask for, moved off the first screen (사용자 지시 2026-12-06). The 3D map keeps its own source panel.
@@ -56,6 +57,10 @@ export default function Licenses() {
     <h2>지도 자료</h2>
     <ul className="credits">{data.map(item => <li key={item.name}>
       <strong>{item.name}</strong><br /><a href={item.url}>{item.from}</a> · {item.license}
+    </li>)}</ul>
+    <h2>서울 건물 자료</h2>
+    <ul className="credits">{seoulSources.map(item => <li key={item.credit}>
+      <strong>{item.credit}</strong>{item.edition && <><br />{item.edition}</>}
     </li>)}</ul>
     <p lang="en">Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
     <h2>오픈소스</h2>

@@ -1,0 +1,18 @@
+{
+ "reason": "코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다",
+ "files": [
+  "namsan-gaps/arrival/rows",
+  "namsan-gaps/current-gis.json",
+  "namsan-gaps/facades.json",
+  "namsan-gaps/heights2.json",
+  "namsan-gaps/joins/matches.json",
+  "namsan-gaps/joins/rows.json",
+  "namsan-gaps/original-facades.json",
+  "namsan-gaps/stops/rows.json",
+  "namsan-gaps/survey/rows.json",
+  "namsan-gaps/bld.jsonl",
+  "namsan-gaps/joins/ngii.jsonl",
+  "namsan-gaps/own.jsonl",
+  "parks/v.txt"
+ ]
+}

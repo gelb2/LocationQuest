@@ -7,7 +7,7 @@ import { applyBuildingSettings, markRidges } from '../../../src/mapped/building-
 import { tileShapes } from '../../../src/world-real/tile-shapes.js';
 import { pilotisItems } from '../../../src/world-real/factory/pilotis.js';
 
-const F = '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/';
+const F = (process.env.LQ_FACTORY_CACHE ?? new URL('../../../.terrain-cache', import.meta.url).pathname) + '/seoul/factory/';
 const dir = F + `run/tiles/${process.argv[2]}/public/tiles/`, index = JSON.parse(readFileSync(dir + 'index.json'));
 let bad = 0;
 for (const id of Object.keys(index.tiles)) {

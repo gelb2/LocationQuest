@@ -1,0 +1,2776 @@
+{
+ "note": "사진을 직접 열어 어느 건물의 어느 면인지 적은 목록(2026-12-19). faces: front 정면, left 좌측, right 우측, back 뒤, roof 지붕, entrance 입구, detail:<부위> 특징 부위, wide 원경에 보임, interior 내부.",
+ "photos": [
+  {
+   "file": ".git/team/jongno-photo/da-0.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "대학로예술극장",
+     "faces": [
+      "front",
+      "left",
+      "entrance"
+     ],
+     "note": "앞면과 한쪽 옆면의 모서리. 철제 비계 같은 외부 격자 마감",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "층별 안내판 'Dachakro Arts Theater · main hall · Book Stage'가 보이고 길모퉁이 1층 상가 줄이 이어진다",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "한국문화예술위원회",
+   "source": "https://www.arko.or.kr/theater/content/623"
+  },
+  {
+   "file": ".git/team/jongno-photo/da-1.jpg",
+   "kind": "interior",
+   "subjects": [
+    {
+     "building": "대학로예술극장",
+     "faces": [
+      "interior"
+     ],
+     "note": "무대와 객석(외관 아님)",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "한국문화예술위원회",
+   "source": "https://www.arko.or.kr/theater/content/623"
+  },
+  {
+   "file": ".git/team/jongno-photo/do-6.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "동아일보사",
+     "faces": [
+      "front",
+      "left",
+      "detail:LED 전광판"
+     ],
+     "note": "세종대로 쪽 면의 LED 전광판과 둥근 모서리, 원경",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "상단 東亞日報 로고와 오른쪽 짙은 유리 고층",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "동아미디어그룹",
+   "source": "https://web.donga.com/damg/introduce.php?p0=4"
+  },
+  {
+   "file": ".git/team/jongno-photo/do-7.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "동아일보사",
+     "faces": [
+      "right",
+      "detail:세로 한자 간판"
+     ],
+     "note": "세로 東亞日報 글자가 있는 옆면, 노을",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "동아미디어그룹",
+   "source": "https://web.donga.com/damg/introduce.php?p0=4"
+  },
+  {
+   "file": ".git/team/jongno-photo/do-8.jpg",
+   "kind": "render",
+   "subjects": [
+    {
+     "building": "(건물 확인 못함)",
+     "faces": [],
+     "note": "동아미디어그룹 소개 페이지의 유리 고층 조감도. 어느 건물인지 확인하지 못함",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "동아미디어그룹",
+   "source": "https://web.donga.com/damg/introduce.php?p0=4"
+  },
+  {
+   "file": ".git/team/jongno-photo/dt-10.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "광화문 D타워",
+     "faces": [
+      "front",
+      "detail:금속 타공 외피"
+     ],
+     "note": "두 동 상부의 금색 타공 금속판 면을 아래에서 올려봄",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "DL이앤씨",
+   "source": "https://www.dlenc.co.kr/acpt/constructionView.do?cd_acpt=01&cd_mnu=KU155&cl_biz=01&currentPage=1&projectcode=070645"
+  },
+  {
+   "file": ".git/team/jongno-photo/dt-6.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "광화문 D타워",
+     "faces": [
+      "front",
+      "left",
+      "detail:모서리"
+     ],
+     "note": "두 동의 모서리를 아래에서 올려봄(해가 모서리에 걸림)",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "DL이앤씨",
+   "source": "https://www.dlenc.co.kr/acpt/constructionView.do?cd_acpt=01&cd_mnu=KU155&cl_biz=01&currentPage=1&projectcode=070645"
+  },
+  {
+   "file": ".git/team/jongno-photo/dt-7.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "광화문 D타워",
+     "faces": [
+      "front",
+      "roof",
+      "detail:상부 유리층"
+     ],
+     "note": "거리에서 본 두 동의 상부 유리·금속 마감 구분",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "DL이앤씨",
+   "source": "https://www.dlenc.co.kr/acpt/constructionView.do?cd_acpt=01&cd_mnu=KU155&cl_biz=01&currentPage=1&projectcode=070645"
+  },
+  {
+   "file": ".git/team/jongno-photo/dt-8.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "광화문 D타워",
+     "faces": [
+      "front",
+      "detail:야간 조명"
+     ],
+     "note": "밤 조명, 두 동 상부 가로 조명선",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "DL이앤씨",
+   "source": "https://www.dlenc.co.kr/acpt/constructionView.do?cd_acpt=01&cd_mnu=KU155&cl_biz=01&currentPage=1&projectcode=070645"
+  },
+  {
+   "file": ".git/team/jongno-photo/dt-9.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "광화문 D타워",
+     "faces": [
+      "left",
+      "detail:야간 조명"
+     ],
+     "note": "밤 모서리, 상부 조명",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "DL이앤씨",
+   "source": "https://www.dlenc.co.kr/acpt/constructionView.do?cd_acpt=01&cd_mnu=KU155&cl_biz=01&currentPage=1&projectcode=070645"
+  },
+  {
+   "file": ".git/team/jongno-photo/em-1.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "주한미국대사관",
+     "faces": [
+      "left",
+      "detail:담장·초소 차양"
+     ],
+     "note": "북쪽 보도에서 본 흰 석재 담장과 초소 차양, 뒤로 인왕산",
+     "sameBuilding": {
+      "cues": [
+       "길 모양",
+       "옆 건물"
+      ],
+      "seen": "세종대로 보도 너머로 북악산, 오른쪽 위에 흰 격자 외벽 본관",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "서울연구원",
+   "source": "https://data.si.re.kr/node/48985"
+  },
+  {
+   "file": ".git/team/jongno-photo/em2-0.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "주한미국대사관",
+     "faces": [
+      "entrance",
+      "roof",
+      "detail:보안초소 지붕"
+     ],
+     "note": "위에서 본 보안초소 지붕과 주차장",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "성조기와 보안초소 차양, 도로를 따라 흰 담장",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "더팩트",
+   "source": "https://news.tf.co.kr/read/photomovie/1870433.htm"
+  },
+  {
+   "file": ".git/team/jongno-photo/em2-1.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "주한미국대사관",
+     "faces": [
+      "back",
+      "right",
+      "detail:본관 저층 외벽·세로 날개"
+     ],
+     "note": "위에서 본 본관 저층 외벽과 초소 지붕",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "더팩트",
+   "source": "https://news.tf.co.kr/read/photomovie/1870433.htm"
+  },
+  {
+   "file": ".git/team/jongno-photo/em2-2.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "주한미국대사관",
+     "faces": [
+      "left",
+      "detail:창·실외기 층"
+     ],
+     "note": "본관 옆면 창 띠와 담장·초소, 세로 사진",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "더팩트",
+   "source": "https://news.tf.co.kr/read/photomovie/1870433.htm"
+  },
+  {
+   "file": ".git/team/jongno-photo/sf-12.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "서울파이낸스센터",
+     "faces": [
+      "left",
+      "front",
+      "detail:저층 로비·보도"
+     ],
+     "note": "저층 로비와 가로수 보도(5000×3333)",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "서울파이낸스센터",
+   "source": "https://sfckorea.co.kr/about.do"
+  },
+  {
+   "file": ".git/team/jongno-photo/sf-8.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "서울파이낸스센터",
+     "faces": [
+      "roof",
+      "detail:왕관층"
+     ],
+     "note": "야경, 위층에서 내려다본 상부와 주변 고층군",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "서울파이낸스센터",
+   "source": "https://sfckorea.co.kr/about.do"
+  },
+  {
+   "file": ".git/team/jongno-photo/tw-4.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "더케이트윈타워",
+     "faces": [
+      "front"
+     ],
+     "note": "맑은 하늘 아래 유리 외피 전면",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "간삼건축",
+   "source": "https://www.gansam.com/works/work.php?code=works&idx=2272&ptype=view"
+  },
+  {
+   "file": ".git/team/jongno-photo/tw-5.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "더케이트윈타워",
+     "faces": [
+      "left",
+      "detail:모서리 유리 띠"
+     ],
+     "note": "한 동의 모서리를 올려본 모습",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "간삼건축",
+   "source": "https://www.gansam.com/works/work.php?code=works&idx=2272&ptype=view"
+  },
+  {
+   "file": ".git/team/jongno-photo/tw-6.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "더케이트윈타워",
+     "faces": [
+      "entrance",
+      "detail:저층 로비 아트리움"
+     ],
+     "note": "로비 안쪽에서 바깥 조각 광장을 봄",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "간삼건축",
+   "source": "https://www.gansam.com/works/work.php?code=works&idx=2272&ptype=view"
+  },
+  {
+   "file": ".git/team/jongno-photo/tw-7.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "더케이트윈타워",
+     "faces": [
+      "entrance",
+      "detail:유리 바닥 광장"
+     ],
+     "note": "로비 앞 유리 바닥 천창과 광장",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "간삼건축",
+   "source": "https://www.gansam.com/works/work.php?code=works&idx=2272&ptype=view"
+  },
+  {
+   "file": ".git/team/jongno-photo/tw-8.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "더케이트윈타워",
+     "faces": [
+      "right",
+      "detail:저층 정원"
+     ],
+     "note": "저층 정원과 석재 기단",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "간삼건축",
+   "source": "https://www.gansam.com/works/work.php?code=works&idx=2272&ptype=view"
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/20240601-144028-Dongdaemun-Design-Plaza-Seoul-08.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "동대문디자인플라자",
+     "faces": [
+      "front",
+      "left",
+      "detail:알루미늄 외피 판·접지부"
+     ],
+     "note": "외피 판 이음과 땅에 닿는 처마, 오른쪽 두산타워·현대시티타워",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "간판"
+      ],
+      "seen": "오른쪽 두산타워·현대시티타워, 'CITY' 간판",
+      "ok": true
+     }
+    },
+    {
+     "building": "두산타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "현대시티타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "Dwxn CC BY-SA 4.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Archway-of-the-Heunginjimun-Seoul.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "흥인지문",
+     "faces": [
+      "entrance",
+      "detail:옹성 홍예"
+     ],
+     "note": "옹성 홍예 정면 근접",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Buildings-of-the-Doota-Mall-near-Dongdaemun-Market.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "두산타워",
+     "faces": [
+      "front",
+      "detail:저층 유리 전면"
+     ],
+     "note": "야경, 올려본 저층 유리 전면과 붉은 광고판",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "Dquai CC BY-SA 4.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Cheonggyecheon-Dongdaemun-section.JPG",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "평화시장",
+     "faces": [
+      "back"
+     ],
+     "note": "청계천 쪽에서 본 긴 면(오른쪽)",
+     "sameBuilding": {
+      "cues": [
+       "길 모양",
+       "간판"
+      ],
+      "seen": "청계천 수로와 계단, 왼쪽 상가 간판 줄",
+      "ok": true
+     }
+    },
+    {
+     "building": "동대문종합시장",
+     "faces": [
+      "back"
+     ],
+     "note": "청계천 쪽 면(왼쪽)",
+     "sameBuilding": {
+      "cues": [
+       "길 모양",
+       "옆 건물"
+      ],
+      "seen": "청계천 수로 오른쪽의 긴 흰 건물",
+      "ok": true
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Dongdaemun-2017-September.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "흥인지문",
+     "faces": [
+      "roof",
+      "back"
+     ],
+     "note": "낙산 쪽에서 본 옹성과 문루 지붕",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "길 모양"
+      ],
+      "seen": "옹성 뒤 두타·밀리오레, 성곽길",
+      "ok": true
+     }
+    },
+    {
+     "building": "두산타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "밀리오레",
+     "faces": [
+      "wide"
+     ],
+     "note": "원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "Teemeah CC BY-SA 4.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Dongdaemun-Design-Plaza-58619444-.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "동대문디자인플라자",
+     "faces": [
+      "entrance",
+      "detail:들린 처마 아래·바닥"
+     ],
+     "note": "밤 광장에서 올려본 처마 아래",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Dongdaemun-Design-Plaza-at-night-Seoul-Korea.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "동대문디자인플라자",
+     "faces": [
+      "roof",
+      "wide"
+     ],
+     "note": "야경 원경, 지붕 전체 형태",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "길 모양"
+      ],
+      "seen": "배경 두타·밀리오레, 왼쪽 청계천로 불빛 줄",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "Eugene Lim CC BY 2.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Dongdaemun-Design-Plaza-grass.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "동대문디자인플라자",
+     "faces": [
+      "roof",
+      "detail:지붕 잔디"
+     ],
+     "note": "지붕 잔디와 흰 판 테두리",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "두산타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "배경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "Tristan Surtel CC BY-SA 4.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Dongdaemun-Seoul-1-.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "두산타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "낙산 방면 도시 조망",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "흥인지문",
+     "faces": [
+      "wide"
+     ],
+     "note": "조망 속 문루",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Dongdaemun-Shopping-Complex-Seoul-2.jpg",
+   "kind": "interior",
+   "subjects": [
+    {
+     "building": "동대문종합시장",
+     "faces": [
+      "interior"
+     ],
+     "note": "시장 안 음식점(외관 아님)",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Dongdaemun-Shopping-Complex-Seoul-4.jpg",
+   "kind": "interior",
+   "subjects": [
+    {
+     "building": "동대문종합시장",
+     "faces": [
+      "interior"
+     ],
+     "note": "시장 안 음식점(외관 아님)",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Gwangjang-Market-Seoul-01.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "광장시장",
+     "faces": [
+      "front",
+      "entrance",
+      "detail:모서리 출입문 줄무늬 벽"
+     ],
+     "note": "붉은·크림 가로줄 외벽의 모서리 출입문",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "'광장시장 KWANG JANG MARKET' 간판, 앞 교차로 신호등",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "Bgag CC0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Heunginjimun-Dongdaemun-.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "흥인지문",
+     "faces": [
+      "front",
+      "roof",
+      "detail:문루 공포·석축"
+     ],
+     "note": "밤 정면, 석축 조명",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "오른쪽 호텔 간판 'Dongdaemun', 앞 도로와 옹성 앞 화단",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "Katsutoshi Seki CC BY-SA 3.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Heunginjimun-Seoul.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "흥인지문",
+     "faces": [
+      "front",
+      "right",
+      "roof"
+     ],
+     "note": "낮, 앞 오른쪽 사선",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "길 모양"
+      ],
+      "seen": "오른쪽 상가 건물과 앞 사거리 횡단보도",
+      "ok": true
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Igansumun-Gate.JPG",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "이간수문",
+     "faces": [
+      "front",
+      "detail:홍예 두 칸"
+     ],
+     "note": "청계천 수문의 홍예 두 칸",
+     "sameBuilding": {
+      "cues": [
+       "길 모양",
+       "옆 건물"
+      ],
+      "seen": "수문 뒤 도로의 버스와 상가",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "오모군 CC BY 3.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Korea-Seoul-Dongdaemun-Market-01.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "동대문종합시장",
+     "faces": [
+      "front",
+      "roof",
+      "detail:지붕 위 이름 틀"
+     ],
+     "note": "흥인지문 처마 너머로 본 흰 매스",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "간판"
+      ],
+      "seen": "뒤쪽 두산타워, 지붕 위 이름 틀",
+      "ok": true
+     }
+    },
+    {
+     "building": "두산타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "뒤쪽 원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "Martin Röll CC BY-SA 2.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Pyoung-Hwa-Fashion-Plaza-Seoul-2020-02-01.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "평화시장",
+     "faces": [
+      "front",
+      "roof",
+      "detail:띠창·간판 띠"
+     ],
+     "note": "청계천 쪽에서 본 4층 긴 면",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "지붕 위 이름 상자, 건물을 따라 흐르는 청계천",
+      "ok": true
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Seoul-Dongdaemun.Market-01-Doota.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "두산타워",
+     "faces": [
+      "front",
+      "detail:경사진 유리 전면"
+     ],
+     "note": "저층 정면 파란 유리 띠",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "건물 위 'doota' 로고, 앞 대로의 중앙선",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "Mullenkedheim CC BY-SA 2.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/Seoul-Dongdaemun.Market-01.jpg",
+   "kind": "interior",
+   "subjects": [
+    {
+     "building": "동대문종합시장",
+     "faces": [
+      "interior"
+     ],
+     "note": "시장 골목 안(외관 아님)",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/The-Doota-Mall-in-Seoul.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "두산타워",
+     "faces": [
+      "front",
+      "detail:전면 광고판"
+     ],
+     "note": "저층 외벽 광고판 올려봄",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "Dquai CC BY-SA 4.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/View-of-Cheonggyecheon-near-Dongdaemun-Market.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "평화시장",
+     "faces": [
+      "back"
+     ],
+     "note": "청계천 쪽 면(멀리)",
+     "sameBuilding": {
+      "cues": [
+       "길 모양",
+       "옆 건물"
+      ],
+      "seen": "청계천 분수와 계단 수로, 오른쪽 긴 흰 건물",
+      "ok": true
+     }
+    },
+    {
+     "building": "동대문종합시장",
+     "faces": [
+      "back"
+     ],
+     "note": "청계천 쪽 면",
+     "sameBuilding": {
+      "cues": [
+       "길 모양",
+       "옆 건물"
+      ],
+      "seen": "같은 사진의 오른쪽 건물군",
+      "ok": true
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/dongdaemun-photos/오간수문지1-촬영년도-2015년-.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "오간수문지",
+     "faces": [
+      "front",
+      "detail:홍예 두 칸 석축"
+     ],
+     "note": "석축 홍예 근접",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/01.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "코엑스",
+     "faces": [
+      "roof",
+      "wide"
+     ],
+     "note": "조감, 전시장 지붕",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "아셈타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/02.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "wide",
+      "detail:야경"
+     ],
+     "note": "봉은사에서 본 야경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "그랜드 인터컨티넨탈 서울 파르나스",
+     "faces": [
+      "wide"
+     ],
+     "note": "야경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/03.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "웨스틴 서울 파르나스",
+     "faces": [
+      "roof",
+      "wide"
+     ],
+     "note": "위에서 본 호텔 지붕과 저층부",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조망",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/04.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "front",
+      "wide"
+     ],
+     "note": "영동대로에서 본 탑신 전체",
+     "sameBuilding": {
+      "cues": [
+       "길 모양",
+       "옆 건물"
+      ],
+      "seen": "영동대로 직선 길과 오른쪽 아셈타워",
+      "ok": true
+     }
+    },
+    {
+     "building": "아셈타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "뒤쪽",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/05.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "아셈타워",
+     "faces": [
+      "front",
+      "right",
+      "detail:상부 로고판"
+     ],
+     "note": "밤 가로에서 본 아셈타워와 옆 건물",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "상단 간판과 교차로 가로등",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/06.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "그랜드 인터컨티넨탈 서울 파르나스",
+     "faces": [
+      "wide"
+     ],
+     "note": "테헤란로에서 올려본 고층군",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "같은 사진",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "파르나스타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "같은 사진",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/07.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "웨스틴 서울 파르나스",
+     "faces": [
+      "back",
+      "front",
+      "detail:격자 외벽"
+     ],
+     "note": "북쪽 면(옛 인터컨티넨탈 코엑스)",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "상단 INTER-CONTINENTAL 글자와 아래 낮은 건물",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/08.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "웨스틴 서울 파르나스",
+     "faces": [
+      "left",
+      "detail:곡면 외벽"
+     ],
+     "note": "밤 곡면 외벽",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "INTER-CONTINENTAL 로고와 왼쪽 코엑스 처마",
+      "ok": true
+     }
+    },
+    {
+     "building": "코엑스",
+     "faces": [
+      "front",
+      "roof",
+      "detail:북쪽 처마"
+     ],
+     "note": "북쪽 처마",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "길 모양"
+      ],
+      "seen": "오른쪽 호텔, 앞 도로",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/09.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "코엑스",
+     "faces": [
+      "roof",
+      "wide"
+     ],
+     "note": "봉은사에서 본 지붕",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "파르나스타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/10.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "봉은사 진여문",
+     "faces": [
+      "front",
+      "entrance"
+     ],
+     "note": "정면 문루",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "문루 현판과 오른쪽 뒤 고층",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/11.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "봉은사 미륵대불",
+     "faces": [
+      "front",
+      "detail:감실 벽·받침"
+     ],
+     "note": "세로 사진 정면 전신",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/12.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "봉은사 미륵대불",
+     "faces": [
+      "front",
+      "wide",
+      "detail:감실 벽"
+     ],
+     "note": "광장에서 본 전체",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/13.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "봉은사 대웅전",
+     "faces": [
+      "front",
+      "detail:연등·계단"
+     ],
+     "note": "앞마당에서 본 정면",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "대웅전 현판 글자, 앞 계단과 석등",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/14.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "봉은사 법왕루",
+     "faces": [
+      "front",
+      "right"
+     ],
+     "note": "경내 누각과 뒤 고층",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/15.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "코엑스",
+     "faces": [
+      "entrance",
+      "detail:동문 캐노피·원뿔 조형물"
+     ],
+     "note": "동문 입구",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "COEX 간판, 앞 광장의 원뿔 조형물",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/16.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "코엑스",
+     "faces": [
+      "front",
+      "detail:야간 곡면 미디어 벽"
+     ],
+     "note": "밤 곡면 전광판 벽",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "COEX 간판과 양옆 곡면 전광판",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/17.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "코엑스",
+     "faces": [
+      "entrance",
+      "detail:광장 광고띠"
+     ],
+     "note": "코엑스몰 야외 입구 광장",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/18.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "코엑스",
+     "faces": [
+      "roof",
+      "wide"
+     ],
+     "note": "봉은사 지붕 너머 코엑스와 탑들",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "봉은사 대웅전",
+     "faces": [
+      "roof"
+     ],
+     "note": "앞쪽 지붕",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/19.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "봉은사 대웅전",
+     "faces": [
+      "detail:처마 단청"
+     ],
+     "note": "처마 단청",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "코엑스",
+     "faces": [
+      "roof",
+      "wide"
+     ],
+     "note": "원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/20.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "봉은사 법왕루",
+     "faces": [
+      "right",
+      "detail:처마·단청"
+     ],
+     "note": "처마 밑 모서리",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "원경",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/21.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "파르나스타워",
+     "faces": [
+      "right",
+      "wide"
+     ],
+     "note": "영동대로 야경 조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/22.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "글라스타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감 모서리 건물",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "파르나스타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/23.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "글라스타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감 모서리 건물",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "파르나스타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "삼성역 밀레니엄 광장",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/24.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "글라스타워",
+     "faces": [
+      "left",
+      "front"
+     ],
+     "note": "교차로 낮 길가",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "아셈타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "뒤",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/25.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "글라스타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "파르나스타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/26.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "글라스타워",
+     "faces": [
+      "front",
+      "roof"
+     ],
+     "note": "교차로 광각 조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "파르나스타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "조감",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/27.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "(건물 없음)",
+     "faces": [],
+     "note": "파크 하얏트에서 본 한강 쪽 원경, 롯데월드타워 멀리",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/28.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "파르나스타워",
+     "faces": [
+      "front",
+      "roof"
+     ],
+     "note": "파르나스타워 두 동 상부",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "PARNAS 로고, 앞 코엑스 아티움 지붕",
+      "ok": true
+     }
+    },
+    {
+     "building": "트레이드타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "뒤쪽",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    },
+    {
+     "building": "코엑스 신한카드 아티움",
+     "faces": [
+      "roof"
+     ],
+     "note": "앞 저층 지붕",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/28c.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "파르나스타워",
+     "faces": [
+      "front",
+      "left",
+      "roof"
+     ],
+     "note": "28번 잘라냄, 두 동 상부",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "PARNAS 로고, 뒤 트레이드타워",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/29.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "(건물 확인 못함)",
+     "faces": [],
+     "note": "2012 panoramio 태극기와 밤 도로, 건물 특정 못함",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/30.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "경기고등학교",
+     "faces": [
+      "front"
+     ],
+     "note": "교정 진입로와 본관 쪽",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/31.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "경기고등학교",
+     "faces": [
+      "right"
+     ],
+     "note": "창문 너머 본 교사 옆면",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/graphics-sources/samseong/32.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "경기고등학교",
+     "faces": [
+      "front",
+      "left",
+      "detail:학생 교사 연결 복도"
+     ],
+     "note": "학생 교사와 연결 복도",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "위키미디어 공용",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/03.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "남산팔각정",
+     "faces": [
+      "front",
+      "right",
+      "detail:단청·기둥·기단"
+     ],
+     "note": "어안 렌즈 정면, 뒤로 N서울타워",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "길 모양"
+      ],
+      "seen": "바로 뒤 N서울타워, 앞 계단 기단",
+      "ok": true
+     }
+    },
+    {
+     "building": "N서울타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "뒤쪽",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "Eugene Lim CC BY 2.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/04.jpg",
+   "kind": "skyline",
+   "subjects": [
+    {
+     "building": "N서울타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "앞 건물 외벽 광고 위로 먼 탑. 명동 방면(건물은 'PACIFIC' 간판)",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "Devianagloria CC BY-SA 4.0(목록의 출처 표기. 파일 내용은 탑 전신 옆모습이 아니라 명동 쪽 건물 너머 먼 탑)",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/05.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "남산팔각정",
+     "faces": [
+      "front",
+      "detail:겹처마·공포·단청"
+     ],
+     "note": "밤 정면 근접",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "간판"
+      ],
+      "seen": "뒤 N서울타워 조명, 아래 'N' 로고",
+      "ok": true
+     }
+    },
+    {
+     "building": "N서울타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "뒤쪽 야간 조명",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "lumoplank CC0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/16.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "남산 봉수대",
+     "faces": [
+      "front",
+      "detail:벽돌 연통 다섯 기"
+     ],
+     "note": "봉수대 연통과 흰 돌난간",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "Andrew Currie CC BY 2.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/18.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "서울타워플라자",
+     "faces": [
+      "front",
+      "entrance",
+      "detail:매표소 간판"
+     ],
+     "note": "매표소 정면",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "N SEOUL TOWER TICKET 간판, 앞 줄 세우는 기둥과 나무 데크",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "Wei-Te Wong CC BY-SA 2.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/c2.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "충무아트센터",
+     "faces": [
+      "left",
+      "front",
+      "detail:유리 모서리"
+     ],
+     "note": "모서리, 노을",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "서울시립대 영자신문",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/c3.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "충무아트센터",
+     "faces": [
+      "front",
+      "entrance",
+      "detail:세로 극장명"
+     ],
+     "note": "정면 야경",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "세로 '충무아트센터' 글자, 왼쪽 어두운 건물",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "충무아트센터",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/cable-night.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "남산케이블카 상부 승차동",
+     "faces": [
+      "entrance",
+      "detail:개찰구·나무 발판"
+     ],
+     "note": "야간 출입구",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "'나오는곳' 표지, 개찰 난간과 나무 발판",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "c131444 · Seoulshopper",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/d2.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "드라마센터",
+     "faces": [
+      "front",
+      "right",
+      "detail:곡면 차양·세로 살"
+     ],
+     "note": "정면과 오른쪽 벽",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "'남산예술센터 드라마센터' 글자, 앞 경사로 난간",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "시사IN",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/d6.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "드라마센터",
+     "faces": [
+      "front",
+      "entrance",
+      "detail:곡면 유리벽"
+     ],
+     "note": "정면 입구 차양",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "'남산예술센터 드라마센터' 글자, 앞 계단과 바닥 포장",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "서울문화재단",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/h0.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "국립극장 해오름극장",
+     "faces": [
+      "front",
+      "detail:열주·계단"
+     ],
+     "note": "정면 14열 기둥과 넓은 계단",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "처마 '해오름극장' 글자, 오른쪽 달오름극장",
+      "ok": true
+     }
+    },
+    {
+     "building": "N서울타워",
+     "faces": [
+      "wide"
+     ],
+     "note": "뒤쪽 멀리",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "KOCIS CC BY-SA 2.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/h1.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "국립정동극장",
+     "faces": [
+      "front",
+      "left",
+      "detail:붉은 벽돌 길 쪽 벽"
+     ],
+     "note": "길 쪽 전경",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "입구 쪽 '정동극장' 간판, 앞 보도",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "서울연구원 CC BY 4.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/h6.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "국립극장 해오름극장",
+     "faces": [
+      "left",
+      "roof",
+      "detail:굽은 처마"
+     ],
+     "note": "밤 모서리",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "처마 글자, 앞 광장",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "KOCIS CC BY-SA 2.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/h7.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "국립정동극장",
+     "faces": [
+      "entrance",
+      "detail:석문 원기둥 두 개"
+     ],
+     "note": "석문 입구 근접",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "석문 위 '정동극장', 붉은 벽돌 벽",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "KSH1015 CC BY-SA 3.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/l01.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "남산도서관",
+     "faces": [
+      "front",
+      "left",
+      "detail:바닥판·난간·유리 계단실"
+     ],
+     "note": "정면과 왼쪽 옆면",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "지붕 '남산도서관' 글자, 오른쪽 건물",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "Pectus Solentis CC BY-SA 2.0 KR",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/m0.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "국립극단 명동예술극장",
+     "faces": [
+      "left",
+      "detail:둥근 탑·원창"
+     ],
+     "note": "밤 모서리 탑",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "'MYEONGDONG THEATER' 글자, 왼쪽 고층",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "lumoplank CC0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/m1.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "국립극단 명동예술극장",
+     "faces": [
+      "right",
+      "front",
+      "detail:세로 장식·원창"
+     ],
+     "note": "낮 모서리",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "극장 글자, 명동 거리의 상가 간판",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "Exj CC BY-SA 4.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/v101.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "서울남산국악당",
+     "faces": [
+      "front",
+      "entrance",
+      "detail:대문 3칸·경사로"
+     ],
+     "note": "정면과 경사로",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "문 위 현판, 앞 경사로",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "Mobius6 CC BY 4.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/namsan-region/refs/v97.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "서울남산국악당",
+     "faces": [
+      "front"
+     ],
+     "note": "정면 전경",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "길 모양"
+      ],
+      "seen": "문 위 현판, 앞 광장 포장",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "Mobius6 CC BY 4.0",
+   "source": null
+  },
+  {
+   "file": ".git/team/jongno-region/woldae.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "광화문",
+     "faces": [
+      "front",
+      "detail:석축 여장·월대 계단"
+     ],
+     "note": "정면 원경",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "길 모양"
+      ],
+      "seen": "양옆으로 이어진 궁장, 앞 광장 난간",
+      "ok": true
+     }
+    },
+    {
+     "building": "광화문 월대",
+     "faces": [
+      "front",
+      "detail:월대 계단·어도"
+     ],
+     "note": "앞 월대와 난간",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "길 모양"
+      ],
+      "seen": "양옆으로 이어진 궁장, 앞 광장 난간",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "장신자 · 내 손안에 서울",
+   "source": "https://mediahub.seoul.go.kr/archives/2014810"
+  },
+  {
+   "file": ".git/team/namsan-region/cable.jpg",
+   "kind": "not_building",
+   "subjects": [
+    {
+     "building": "남산케이블카 하부 승차동",
+     "faces": [
+      "front",
+      "detail:승강장·객차·표"
+     ],
+     "note": "여러 장 콜라주(하부 승강장·객차·표)",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/reference/astra-namsan/yt-maxres1.jpg",
+   "kind": "not_building",
+   "subjects": [
+    {
+     "building": "(건물 아님)",
+     "faces": [],
+     "note": "사용자 참고 영상 속 남산 디오라마 화면. 건물 사진이 아니라 그래픽 하한 대조용",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/reference/astra-namsan/yt-maxres2.jpg",
+   "kind": "not_building",
+   "subjects": [
+    {
+     "building": "(건물 아님)",
+     "faces": [],
+     "note": "사용자 참고 영상 속 남산 디오라마 화면. 건물 사진이 아니라 그래픽 하한 대조용",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/reference/astra-namsan/yt-maxres3.jpg",
+   "kind": "not_building",
+   "subjects": [
+    {
+     "building": "(건물 아님)",
+     "faces": [],
+     "note": "사용자 참고 영상 속 남산 디오라마 화면. 건물 사진이 아니라 그래픽 하한 대조용",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": ".git/team/reference/astra-namsan/yt-thumb.jpg",
+   "kind": "not_building",
+   "subjects": [
+    {
+     "building": "(건물 아님)",
+     "faces": [],
+     "note": "사용자 참고 영상 속 남산 디오라마 화면. 건물 사진이 아니라 그래픽 하한 대조용",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": null,
+   "source": null
+  },
+  {
+   "file": "game-map/.terrain-cache/seoul/photos/FID00000786.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "회현체육센터",
+     "faces": [
+      "front",
+      "detail:간판·띠창"
+     ],
+     "note": "전면 벽, 간판 '중구의 …체육센터'",
+     "sameBuilding": {
+      "cues": [
+       "간판",
+       "옆 건물"
+      ],
+      "seen": "'중구…체육센터' 글자, 오른쪽 파란 유리 벽",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "sports.seoul.go.kr",
+   "source": null
+  },
+  {
+   "file": "game-map/.terrain-cache/seoul/photos/OA-15487-1061.jpg",
+   "kind": "interior",
+   "subjects": [
+    {
+     "building": "소슬금 갤러리",
+     "faces": [
+      "entrance",
+      "detail:유리문 로고"
+     ],
+     "note": "유리문 안쪽 전시 공간(외관 아님)",
+     "sameBuilding": {
+      "cues": [],
+      "seen": null,
+      "ok": false
+     }
+    }
+   ],
+   "credit": "서울시 문화공간 정보",
+   "source": null
+  },
+  {
+   "file": "game-map/.terrain-cache/seoul/photos/visitseoul-3588-4.jpg",
+   "kind": "exterior",
+   "subjects": [
+    {
+     "building": "초전섬유 퀼트박물관",
+     "faces": [
+      "front",
+      "right",
+      "entrance"
+     ],
+     "note": "핑크 화강석 외벽, 아치 입구, 둥근 모서리",
+     "sameBuilding": {
+      "cues": [
+       "옆 건물",
+       "길 모양"
+      ],
+      "seen": "왼쪽 붉은 벽돌 빌라, 경사 골목과 계단",
+      "ok": true
+     }
+    }
+   ],
+   "credit": "서울관광재단",
+   "source": "https://korean.visitseoul.net"
+  }
+ ]
+}

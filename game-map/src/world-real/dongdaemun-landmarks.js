@@ -31,7 +31,8 @@ function roofSign(parts, edge, along, roof, width, height, colour, panel, tools)
 }
 
 // The shop names on the market signs are the markets' ground-floor shops in the shop list (dongdaemun-shops.js), then their trades.
-const goods = ['#7b3c34', '#2f5d8c', '#e5ddcc', '#3f6b4a', '#c9a24a', '#5a4a6e', '#d8d2c4'];
+// Cloth bolts and boxes: low-saturation tones.
+const goods = ['#8a7566', '#6f7680', '#cfc6b5', '#7d7a68', '#a8957a', '#6e6560', '#bdb5a6'];
 const ccw = ring => THREE.ShapeUtils.area(ring.slice(0, -1).map(([x, z]) => new THREE.Vector2(x, z))) > 0;
 function ringFaces(ring) {
   const positive = ccw(ring);
@@ -48,7 +49,7 @@ function frontFace(edges, bearing) {
 /** Every shop bay and roof name box of a market, the same list for the model and for its printed words. */
 function marketSigns(name, spec, shells) {
   const bays = [], roofs = [], [main] = shells, small = name === '광장시장';
-  const shop = small ? 3.4 : 3.3, sign = small ? .9 : 1.1, faces = small ? ['#22386a', '#7b3c34'] : spec.signs;
+  const shop = small ? 3.4 : 3.3, sign = small ? .9 : name === '평화시장' ? 1.7 : 1.1, faces = small ? ['#22386a', '#7b3c34'] : spec.signs;
   for (const item of shells) {
     const edges = ringFaces(item.ring), front = frontFace(edges, spec.facing), y = item.baseY;
     const rows = name === '평화시장' ? edges.filter(edge => edge.length >= 6 && (edge === front || edge.nx * front.nx + edge.nz * front.nz > .7))
@@ -122,7 +123,7 @@ export function marketBoards(sheet, plan, write) {
     return cache.get(key);
   };
   for (const { at, run, size, words, face, big } of plan.marketWords) many.push({ at, run, size, box: box(face, words, big) });
-  if (plan.gateBoard) many.push({ ...gwangjangBoard(sheet, plan, write), run: [1, 0] }, { at: plan.gateMural, run: [1, 0], size: [11.2, 3.9], box: gwangjangMural(sheet, write) });
+  if (plan.gateBoard) many.push({ ...gwangjangBoard(sheet, plan, write), run: [1, 0] }, { at: plan.gateMural, run: [1, 0], size: [17.2, 4.7], box: gwangjangMural(sheet, write) });
   return { many };
 }
 
@@ -135,7 +136,7 @@ function pyeonghwa(parts, shells, ground, local, spec, tools) {
     envelope(parts, item, foundation(item, ground), flat(y + h), spec.wall, spec.roof);
     for (const edge of edges.filter(edge => edge.length >= 6)) {
       for (const [level, height] of spec.ribbons) {
-        panel(parts, edge, edge.length / 2, y + level, edge.length - .6, height, '#3c4a52', glass, { depth: .05, inset: .03 });
+        panel(parts, edge, edge.length / 2, y + level, edge.length - .6, height, '#6f7e86', glass, { depth: .05, inset: .03 });
         const mullions = Math.round(edge.length / 1.5);
         for (let i = 1; i < mullions; i++) panel(parts, edge, edge.length * i / mullions, y + level, .08, height, '#c8cac6', metal, { depth: .16 });
       }
@@ -176,7 +177,7 @@ function jonghap(parts, shells, ground, local, spec, tools) {
 }
 
 // [longitude, latitude, front width, height]: the east gate is a wide front with rounded corners (G01).
-const gwangjangGate = [126.998049, 37.5701803, 22, 15];
+const gwangjangGate = [126.998049, 37.5701803, 30, 15];
 
 /** Where 광장시장's east gate tower stands in the plan's own frame, and its name board there (G01). */
 export function gwangjangPlan(plan, local, ground) {
@@ -187,7 +188,7 @@ export function gwangjangPlan(plan, local, ground) {
     return [wx * Math.cos(turn) - wz * Math.sin(turn), wx * Math.sin(turn) + wz * Math.cos(turn)];
   };
   const [x, z] = spot(1.8), [mx, mz] = spot(.24), floor = ground(gx, gz) - plan.floor;
-  return { ...plan, gate: [gx, gz], gateBoard: [x, floor + tall - 1.9, z], gateMural: [mx, floor + 9.4, mz] };
+  return { ...plan, gate: [gx, gz], gateBoard: [x, floor + tall - 1.9, z], gateMural: [mx, floor + 9.8, mz] };
 }
 
 /** The mural over the passage (G01): a black-and-white drawing of a tiled gate roof with its eaves turned up, and the market's name. */
@@ -222,10 +223,10 @@ export function gwangjangBoard(sheet, plan, write) {
   const box = sheet.add(640, 200, (ctx, width, height) => {
     ctx.fillStyle = '#17191a';
     ctx.fillRect(0, 0, width, height);
-    write(ctx, '광장시장', [40, 10, width - 80, 128], '#f6f4ee', 900);
-    write(ctx, 'KWANG JANG MARKET', [120, 142, width - 240, 46], '#f6f4ee', 700);
+    write(ctx, '광장시장', [16, 2, width - 32, 156], '#f6f4ee', 900);
+    write(ctx, 'KWANG JANG MARKET', [150, 160, width - 300, 36], '#f6f4ee', 700);
   });
-  return { at: plan.gateBoard, size: [8.4, 2.6], box };
+  return { at: plan.gateBoard, size: [11, 2.7], box };
 }
 
 /** 광장시장 (G01): cream walls with equal red and cream brick courses, and at the east gate a tower above the building with a dark red
@@ -241,7 +242,7 @@ function gwangjang(parts, shells, ground, local, spec, tools) {
       courses(edge, 4.6, h - 1, y);
     }
   }
-  const [lon, lat, wide, tall] = gwangjangGate, [gx, gz] = local(lon, lat), y = ground(gx, gz), deep = 12, round = 4;
+  const [lon, lat, wide, tall] = gwangjangGate, [gx, gz] = local(lon, lat), y = ground(gx, gz), deep = 12, round = 3;
   const out = spec.facing * Math.PI / 180, f = [Math.sin(out), -Math.cos(out)], side = [-f[1], f[0]];
   const at = (u, v) => [gx + f[0] * u + side[0] * v, gz + f[1] * u + side[1] * v];
   // A front wider than it is tall with both street corners rounded (G01), on a block reaching back into the market.
@@ -252,18 +253,18 @@ function gwangjang(parts, shells, ground, local, spec, tools) {
   const ring = [at(-deep, -wide / 2), ...arc(0).map(([u, v]) => at(u, v)), at(-deep, wide / 2), at(-deep, -wide / 2)];
   envelope(parts, { ring }, flat(y - .2), flat(y + tall), spec.wall, spec.roof);
   const edges = faces(ring), front = edges.reduce((best, edge) => edge.length > best.length && edge.nx * f[0] + edge.nz * f[1] > .9 ? edge : best, edges[0]);
-  for (const edge of edges) courses(edge, 7.8, tall - 3.2, y);
+  for (const edge of edges) courses(edge, 3.2, tall - 3.2, y);
   // The gate on the flat front: a dark red brick frame round a two-storey passage lit by its shops, people at its mouth; the mural over it is printed (gwangjangBoard).
-  panel(parts, front, front.length / 2, y + 5.8, 12, 11.6, '#6e2a22', stone, { depth: .1, inset: .06 });
-  panel(parts, front, front.length / 2, y + 3.6, 10, 7.2, '#4a3a2a', { rough: .8, glow: .3 }, { depth: .06, inset: .17 });
-  for (const row of [6.4, 4.2, 2]) panel(parts, front, front.length / 2, y + row, 9.6, .16, '#f3dca2', { rough: .5, glow: 1.4 }, { depth: .03, inset: .24 });
-  for (let k = 0; k < 8; k++) panel(parts, front, front.length / 2 + (k < 4 ? -4.2 : 4.2) + (k % 2) * .5 * (k < 4 ? 1 : -1), y + .9 + (k % 4) * 1.2, .6, 1, goods[k % goods.length], { rough: .9, glow: .3 }, { depth: .1, inset: .24 });
+  panel(parts, front, front.length / 2, y + 6.2, 19, 12.4, '#7a2219', stone, { depth: .1, inset: .06 });
+  panel(parts, front, front.length / 2, y + 3.6, 12, 7.2, '#4a3a2a', { rough: .8, glow: .3 }, { depth: .06, inset: .17 });
+  for (const row of [6.4, 4.2, 2]) panel(parts, front, front.length / 2, y + row, 11.6, .16, '#f3dca2', { rough: .5, glow: 1.4 }, { depth: .03, inset: .24 });
+  for (let k = 0; k < 8; k++) panel(parts, front, front.length / 2 + (k < 4 ? -5.2 : 5.2) + (k % 2) * .5 * (k < 4 ? 1 : -1), y + .9 + (k % 4) * 1.2, .6, 1, goods[k % goods.length], { rough: .9, glow: .3 }, { depth: .1, inset: .24 });
   for (const [v, look] of [[-2.6, 0], [-1.1, 1], [.4, 2], [1.8, 3], [3.1, 1]]) {
     const [x, z] = at(.7, v);
     parts.box([.46, 1.65, .32], [x, y + .83, z], ['#3b4a63', '#7b3c34', '#2f2f2f', '#5d6b4f'][look], { rough: .8 });
     parts.box([.24, .24, .24], [x, y + 1.78, z], '#c69c7c', { rough: .8 });
   }
-  panel(parts, front, front.length / 2, y + 9.4, 11.4, 4, '#ecebe6', paint, { depth: .06, inset: .17 });
+  panel(parts, front, front.length / 2, y + 9.8, 17.4, 4.8, '#ecebe6', paint, { depth: .06, inset: .17 });
   // The name band leans out over the street and follows the front round both corners; its words are the board.
   const top = y + tall - 3.4;
   parts.skin([0, 3.0].map(lift => arc(.9, 9).map(([u, v, nu, nv]) => { const [x, z] = at(u + nu * lift * .25, v + nv * lift * .25); return [x, top + lift, z]; })), '#17191a', { rough: .5 });
@@ -365,7 +366,7 @@ function fashionTower(parts, shells, ground, local, spec, tools) {
 export const dongdaemunBuildings = {
   평화시장: {
     sources: ['gis_buildings/11140000061990', 'gis_buildings/11140000139290', 'osm/way/759409643', 'osm/way/628936822'],
-    facing: 0, displayHeight: 13.6, wall: '#cfcfc8', roof: '#8b908b', ribbons: [[5.7, 1.7], [9.1, 1.7], [12.1, 1.3]],
+    facing: 0, displayHeight: 13.6, wall: '#e4e0d4', roof: '#8b908b', ribbons: [[6.2, 1.3], [9.4, 1.3], [12.2, 1.0]],
     signs: ['#22386a', '#2f5d8c', '#b23b33', '#1f4f3a'], box: '#22386a', draw: pyeonghwa,
   },
   동대문종합시장: {

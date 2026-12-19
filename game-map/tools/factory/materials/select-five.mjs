@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const candidates = [process.argv[2], join(here, '../../../public/cities/seoul/data'), '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/public/cities/seoul/data'].filter(Boolean);
+const candidates = [process.argv[2], join(here, '../../../public/cities/seoul/data'), process.env.FACTORY_PUBLIC_DATA && join(process.env.FACTORY_PUBLIC_DATA, 'cities/seoul/data')].filter(Boolean);
 const base = candidates.find(existsSync);
 const picks = [
   ['A', 'samseong', 'gis_buildings/11680000127110:0', '1978 단독주택 벽돌 1층, 맞배지붕'],

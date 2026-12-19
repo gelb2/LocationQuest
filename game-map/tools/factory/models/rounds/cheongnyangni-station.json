@@ -1,0 +1,16 @@
+{ "v": 1, "model": "cheongnyangni-station", "rounds": [
+  { "round": 1, "camera": { "deck": 4.4, "drone": 10.3, "stair": 11.9, "plaza": 11.2 }, "fixes": [
+    { "part": "역사 유리", "seen": "진초록 불투명 판으로 보인다", "photo": "7b59a5fc", "from": "#3f8f86, 칸 1.5m", "to": "#5fa096, 칸 1.18 x 2.08m와 층 바닥 선" },
+    { "part": "흰 패널", "seen": "회색으로 보인다", "photo": "7b59a5fc", "from": "#c9cccd, 금속성 0.45", "to": "#e3e5e6, 금속성 0.12" },
+    { "part": "모서리 날창 상자", "seen": "벽 전체 폭으로 서 있다", "photo": "ac604ef2", "from": "폭 17.7m", "to": "안쪽으로 4.5m 물림" },
+    { "part": "계단 유리 지붕", "seen": "사진보다 낮다", "photo": "ac604ef2", "from": "첫 장 6.2m, 장마다 2.15m 오름", "to": "첫 장 7.4m, 장마다 2.7m 오름" },
+    { "part": "정면 계단", "seen": "경사로처럼 보인다", "photo": "ac604ef2", "from": "62단, 챌면 밝기 0.82", "to": "50단, 챌면 0.68과 디딤판 코" },
+    { "part": "역 이름", "seen": "영문과 한자가 막대다", "photo": "ac604ef2", "from": "막대", "to": "CHEONGNYANGNI STATION 淸凉里驛 글자" },
+    { "part": "광고판", "seen": "행사 그림을 흉내 낸 색 면이다", "photo": "1af14bec", "from": "붉은 그림", "to": "빈 틀" },
+    { "part": "둥근 화단", "seen": "벽이 사진보다 높다", "photo": "baceed35", "from": "높이 15m", "to": "높이 12.6m, 아래는 짙은 벽" },
+    { "part": "덩어리의 자리", "seen": "높은 곳이 항공 사진에서 밀려 있다", "photo": "항공 사진", "from": "1m에 0.08m", "to": "1m에 0.17m, 백화점·역사·주차동을 1.7m 옮김" } ] },
+  { "round": 2, "camera": { "deck": 4.4, "drone": 9.0, "stair": 11.5, "plaza": 10.3 }, "fixes": [
+    { "part": "역사 유리", "seen": "밝은 칸이 얼룩처럼 튄다", "photo": "7b59a5fc", "from": "밝은 칸 12%, 층 띠 0.56m", "to": "밝은 칸 8%에 색 차이 절반, 층 띠 0.26m" },
+    { "part": "유리 지붕의 관", "seen": "흰색으로 튄다", "photo": "1af14bec", "from": "#c3c9c9", "to": "#9ca6a5" },
+    { "part": "승강기 상자의 영문", "seen": "상자 밖으로 나간다", "photo": "ac604ef2", "from": "글자 높이 0.40m", "to": "0.35m" } ] }
+] }
