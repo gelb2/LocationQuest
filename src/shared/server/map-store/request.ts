@@ -22,5 +22,5 @@ export function mapStoreHeaders(method: string, headers: Headers) {
  * deployment before it, keeps reading its own lists. Without an edition (a local check with LQ_MAP_ORIGIN) every file keeps its path.
  */
 export function mapStorePath(pathname: string, edition: string) {
-  return edition && !/-[0-9a-f]{12}\.[a-z0-9.]+$/u.test(pathname) ? `/editions/${edition}${pathname}` : pathname
+  return edition && !/[-/][0-9a-f]{12}\.[a-z0-9.]+$/u.test(pathname) ? `/editions/${edition}${pathname}` : pathname
 }

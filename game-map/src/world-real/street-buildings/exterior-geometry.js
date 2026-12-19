@@ -33,7 +33,8 @@ export function wallArea(wall, from, to, back, front) {
   return { ring, holes: [] };
 }
 
-export function relief(batch, wall, from, to, bottom, top, back, front) {
+/** capped = false leaves out the top face, for a piece that meets a ceiling. */
+export function relief(batch, wall, from, to, bottom, top, back, front, capped = true) {
   const high = (top - bottom) / 5;
   const [foot, head] = [bottom, top].map(y => [wall.at(from, y, front), wall.at(to, y, front), wall.at(to, y, back), wall.at(from, y, back)]);
   for (let side = 0; side < 4; side++) {
@@ -44,6 +45,7 @@ export function relief(batch, wall, from, to, bottom, top, back, front) {
     batch.triangle(foot[side], head[side], head[next], [[0, 0], [0, high], [span, high]]);
     batch.triangle(foot[side], head[next], foot[next], [[0, 0], [span, high], [span, 0]]);
   }
+  if (!capped) return;
   batch.triangle(head[0], head[2], head[1]);
   batch.triangle(head[0], head[3], head[2]);
 }

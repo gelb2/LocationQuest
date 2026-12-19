@@ -44,7 +44,8 @@ export const load = (dir, file) => import(pathToFileURL(join(dir, file)).href);
 
 /** 조각 폴더: 제작기가 만든 것을 먼저, 없으면 저장소의 지도 자료. */
 export function tileRoots() {
-  const roots = [];
+  // LQ_TILES_DIRS가 먼저다(shape/paths.mjs와 같은 순서).
+  const roots = (process.env.LQ_TILES_DIRS ?? '').split(':').filter(dir => dir && existsSync(join(dir, 'index.json')));
   if (existsSync(RUN_TILES)) for (const zone of readdirSync(RUN_TILES).sort()) {
     const dir = join(RUN_TILES, zone, 'public', 'tiles');
     if (existsSync(join(dir, 'index.json'))) roots.push(dir);

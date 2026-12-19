@@ -21,8 +21,8 @@ const wrangler = process.env.LQ_WRANGLER ?? join(homedir(), '.local/share/lq-wra
 const parallel = Math.max(1, Math.min(8, Number(options.parallel ?? 4)))
 const built = options.built ?? join(root, 'public')
 
-/** A name with its content hash never changes; lists and manifests keep their names and go under an edition. */
-export const hashed = path => /-[0-9a-f]{12}\.[a-z0-9.]+$/u.test(path)
+/** A name with its content hash (`layer-<hash>.json.gz`, `models/<hash>.json.gz`) never changes; lists and manifests keep their names and go under an edition. */
+export const hashed = path => /[-/][0-9a-f]{12}\.[a-z0-9.]+$/u.test(path)
 /** The edition of a set of lists and manifests: their paths and contents. */
 export function editionOf(files) {
   const digest = createHash('sha256')

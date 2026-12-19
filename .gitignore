@@ -27,3 +27,10 @@ Thumbs.db
 
 # 다시 구하기 어려운 로컬 자료(원천 작업본, 캡처, 측정 원자료, DB 백업, 실제 배포 스크립트 사본): 깃·배포에 넣지 않는다
 /.local-data/
+
+# 배포할 때만 만드는 압축 사본(scripts/pack-deploy.mjs)
+/game-map/public/tiles/*/*.json.gz
+/game-map/public/data/*/*.json.gz
+/game-map/public/rings/*/*.json.gz
+# 빌드가 미리 세운 명소 모형(game-map/tools/bake-landmarks.mjs)
+/game-map/.bake/
