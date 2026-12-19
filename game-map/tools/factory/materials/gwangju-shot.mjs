@@ -22,7 +22,7 @@ try {
     const [name, spot] = target.split('='), [at, city] = spot.split('@'), page = await browser.newPage({ viewport: { width: 960, height: 600 } });
     page.on('pageerror', error => console.log('ERR', name, error.message));
     await page.goto(`http://127.0.0.1:${server.address().port}/game-map/index.html?` + new URLSearchParams({ view: '3d', ...city && { city }, spot: at, name, kind: 'building', still: 1, light }));
-    await page.locator('[data-landmark]:not([hidden])').first().waitFor({ timeout: 120000 });
+    await page.locator('[data-landmark]:not([hidden])').first().waitFor({ timeout: 300000 });
     await page.addStyleTag({ content: '.bar,.trail-panel,.tools,.modes,.stage-title,.stage-note,.real-marker,.render-measure,.overlay{display:none!important} main{display:block!important} .stage{position:fixed!important;inset:0!important;height:auto!important;width:auto!important}' });
     await page.waitForTimeout(4500);
     await page.screenshot({ path: join(out, name + (light === 'day' ? '' : '-' + light) + '.png') });
