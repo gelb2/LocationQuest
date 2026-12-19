@@ -35,7 +35,7 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
   }
   const landmarks = loadLandmarks();
   const useRows = new Map((readIfExists(join(F, 'run', 'use', `${tile}.json`)) ?? []).map(row => [row.key, row]));
-  const buildings = {}, fixedSettings = {}, counts = { total: 0, 통과: 0, '뒤로 보냄': 0, by: { auto: 0, settings: 0, model: 0 }, returnedToFacts: 0, fixed: 0, noMesh: 0, fail: {}, skipped: {}, searching: { 층수: 0, 높이: 0 }, landmarks: { total: 0, auto: 0 } };
+  const buildings = {}, fixedSettings = {}, counts = { total: 0, 통과: 0, '뒤로 보냄': 0, by: { auto: 0, settings: 0, model: 0 }, returnedToFacts: 0, fixed: 0, noMesh: 0, fail: {}, skipped: {}, searching: { 층수: 0, 높이: 0 }, owners: {}, unexplained: 0, landmarks: { total: 0, auto: 0 } };
   const keys = Object.keys(facts.buildings).sort().slice(0, limit ?? Infinity);
   for (const key of keys) {
     if (only && !only.has(key)) continue;
@@ -49,6 +49,12 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
     try { result = await verifyBuilding(job); } catch (error) { result = { by: 'auto', checks: { V6: { ok: false, value: null, want: 0, why: '검증 중 오류: ' + String(error?.message ?? error).slice(0, 160) } }, parts: [], triangles: 0, attempts: [], state: '뒤로 보냄' }; counts.noMesh++; }
     counts.total++; counts[result.state]++; counts.by[result.by]++;
     if (result.returned === 'facts') counts.returnedToFacts++;
+    if (result.state === '뒤로 보냄' && result.returned !== 'facts') {
+      // 뒤로 보낸 건물은 확인마다 세 번 시도했거나 담당 모듈이 고칠 일로 이유와 담당이 적혀 있어야 한다.
+      const list = result.blocked ?? [];
+      if (!list.length || list.some(b => b.attempts < thresholds.attempts.sameReasonLimit && !b.handoff)) counts.unexplained++;
+      for (const b of list) { const o = counts.owners[b.owner] ??= {}; o[b.check] = (o[b.check] ?? 0) + 1; }
+    }
     if (result.fixed) { counts.fixed++; fixedSettings[key] = result.fixed; } else if (result.best) fixedSettings[key] = result.best;
     for (const [id, c] of Object.entries(result.checks)) { if (c?.ok === false) counts.fail[id] = (counts.fail[id] ?? 0) + 1; if (c?.ok === null) counts.skipped[id] = (counts.skipped[id] ?? 0) + 1; }
     for (const f of expectedOf(entry, settings).searching) counts.searching[f === 'floors' ? '층수' : '높이']++;
@@ -68,11 +74,16 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
 
 /** 끝난 조각 파일에서 합계를 다시 센다(건너뛴 조각도 summary에 들어가게). */
 function summarize(file) {
-  const counts = { total: 0, 통과: 0, '뒤로 보냄': 0, by: { auto: 0, settings: 0, model: 0 }, returnedToFacts: 0, fixed: 0, noMesh: 0, fail: {}, skipped: {}, searching: { 층수: 0, 높이: 0 }, landmarks: { total: 0, auto: 0 } };
+  const counts = { total: 0, 통과: 0, '뒤로 보냄': 0, by: { auto: 0, settings: 0, model: 0 }, returnedToFacts: 0, fixed: 0, noMesh: 0, fail: {}, skipped: {}, searching: { 층수: 0, 높이: 0 }, owners: {}, unexplained: 0, landmarks: { total: 0, auto: 0 } };
   const landmarks = loadLandmarks();
   for (const [key, b] of Object.entries(file.buildings)) {
     counts.total++; counts[b.state]++; counts.by[b.by]++;
     if (b.returned === 'facts') counts.returnedToFacts++;
+    if (b.state === '뒤로 보냄' && b.returned !== 'facts') {
+      const list = b.blocked ?? [];
+      if (!list.length || list.some(x => x.attempts < thresholds.attempts.sameReasonLimit && !x.handoff)) counts.unexplained++;
+      for (const x of list) { const o = counts.owners[x.owner] ??= {}; o[x.check] = (o[x.check] ?? 0) + 1; }
+    }
     for (const [id, c] of Object.entries(b.checks)) { if (c?.ok === false) counts.fail[id] = (counts.fail[id] ?? 0) + 1; if (c?.ok === null) counts.skipped[id] = (counts.skipped[id] ?? 0) + 1; }
     const lm = landmarks.get(key);
     if (lm && ['building', 'gate'].includes(lm.kind)) { counts.landmarks.total++; if (b.by === 'auto') counts.landmarks.auto++; }

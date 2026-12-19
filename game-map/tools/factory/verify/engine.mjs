@@ -9,7 +9,8 @@ import { measureGeneral, measureTriangles, projectedOutline, roofKindOf } from '
 import { meshCode, meshGeneral, meshParts, trianglesOf, useKit } from './mesh.mjs';
 import { checkSettings, facadePreset, loadPartsModel } from './source.mjs';
 import { HERE } from './paths.mjs';
-import { hash12 } from './io.mjs';
+import { canonical, hash12 } from './io.mjs';
+import { blocked } from './owner.mjs';
 import { repairFor } from './repair.mjs';
 
 export const thresholds = JSON.parse(readFileSync(join(HERE, 'thresholds.json'), 'utf8'));
@@ -150,34 +151,44 @@ export async function verifyBuilding(job) {
     return { by: job.override ? 'settings' : 'auto', checks: { F213: { ok: false, value: gate.map(g => g.field).join(','), want: 'v', why: '브이월드 값이 있는데 채택 출처가 브이월드가 아니다(21.3)' } }, parts: [], triangles: 0, attempts: [], state: '뒤로 보냄', returned: 'facts', gate };
   }
   let settings = { v: 1, ...clone(job.settings ?? {}) };   // 설정 파일이 없는 건물도 공통 약속의 검사를 통과하는 바탕에서 시작한다
-  const tried = new Map(), attempts = [];
+  const effective = new Map(), cursor = new Map(), skipped = new Map(), attempts = [];
+  const limit = thresholds.attempts.sameReasonLimit;
   // 기준값은 처음 받은 설정에서 한 번만 만든다. 고치는 중에 설정을 바꿔도 기준이 따라 바뀌지 않는다.
   const expected = expectedOf(job.entry, job.settings);
   let current = await evaluate(job, settings, expected);
   const first = failing(current.checks);
   let best = { settings: clone(settings), result: current, bad: score(current.checks) };
-  for (let round = 0; round < 24; round++) {
-    const bad = failing(current.checks);
-    if (!bad.length) break;
-    const reason = bad.find(id => (tried.get(id) ?? 0) < thresholds.attempts.sameReasonLimit && repairFor(id, settings) && repairFor(id, settings).length > (tried.get(id) ?? 0));
-    if (!reason) break;
-    const step = tried.get(reason) ?? 0; tried.set(reason, step + 1);
-    const change = repairFor(reason, settings)[step](settings, { job, expected, checks: current.checks });
-    if (!change) { attempts.push({ reason, change: '바꿀 값 없음', ok: false }); continue; }
-    settings = change.settings;
-    const next = await evaluate(job, settings, expected);
-    const ok = !failing(next.checks).includes(reason);
-    attempts.push({ reason, change: change.note, ok });
-    current = next;
-    const n = score(next.checks);
-    if (n <= best.bad) best = { settings: clone(settings), result: next, bad: n };
+  for (let round = 0; round < 40; round++) {
+    let moved = false;
+    for (const reason of failing(current.checks)) {
+      const table = repairFor(reason, settings);
+      if (!table || (effective.get(reason) ?? 0) >= limit) continue;
+      let at = cursor.get(reason) ?? 0;
+      while (at < table.length) {
+        const change = table[at++](settings, { job, expected, checks: current.checks });
+        // 바꿀 값이 없거나 설정이 그대로인 방법은 시도로 세지 않고 적어 둔다.
+        if (!change || canonical(change.settings) === canonical(settings)) { (skipped.get(reason) ?? skipped.set(reason, []).get(reason)).push(change ? `${change.note}: 이미 같은 값` : `${at}번째 방법: 바꿀 값이 없다`); continue; }
+        settings = change.settings;
+        effective.set(reason, (effective.get(reason) ?? 0) + 1);
+        const next = await evaluate(job, settings, expected);
+        attempts.push({ reason, change: change.note, ok: !failing(next.checks).includes(reason) });
+        current = next;
+        const n = score(next.checks);
+        if (n <= best.bad) best = { settings: clone(settings), result: next, bad: n };
+        moved = true;
+        break;
+      }
+      cursor.set(reason, at);
+      if (moved) break;
+    }
+    if (!moved) break;
   }
   const bad = failing(current.checks);
   const final = bad.length ? best : { settings, result: current, bad: 0 };
-  const changed = JSON.stringify(final.settings) !== JSON.stringify(job.settings ?? {});
+  const changed = canonical(final.settings) !== canonical({ v: 1, ...(job.settings ?? {}) });
   return {
     by: final.result.kind === 'model' ? 'model' : job.override ? 'settings' : 'auto', checks: final.result.checks, parts: final.result.detail?.parts ?? [], triangles: final.result.detail?.triangles ?? 0,
     ...(first.length ? { first } : {}), attempts, ...(final.result.detail?.fingerprint ? { fingerprint: final.result.detail.fingerprint } : {}), state: final.bad ? '뒤로 보냄' : '통과', fixed: changed && !final.bad ? final.settings : null, best: changed && final.bad ? final.settings : null,
-    ...(final.bad ? { failed: failing(final.result.checks) } : {}),
+    ...(final.bad ? { failed: failing(final.result.checks), blocked: blocked(final.result.checks, effective, skipped, limit, { expected }) } : {}),
   };
 }

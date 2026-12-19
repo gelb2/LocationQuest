@@ -40,11 +40,14 @@ if (!isMainThread) {
     for (let i = 0; i < jobs; i++) spawn();
   });
   const sum = (f) => results.reduce((s, r) => s + (r.counts ? f(r.counts) : 0), 0);
-  const failTotals = {}, skipTotals = {}, searching = { 층수: 0, 높이: 0 };
+  const failTotals = {}, skipTotals = {}, searching = { 층수: 0, 높이: 0 }, owners = {};
+  let unexplained = 0;
   for (const r of results) {
     for (const [id, n] of Object.entries(r.counts?.fail ?? {})) failTotals[id] = (failTotals[id] ?? 0) + n;
     for (const [id, n] of Object.entries(r.counts?.skipped ?? {})) skipTotals[id] = (skipTotals[id] ?? 0) + n;
     for (const f of Object.keys(searching)) searching[f] += r.counts?.searching?.[f] ?? 0;
+    for (const [owner, checks] of Object.entries(r.counts?.owners ?? {})) for (const [id, n] of Object.entries(checks)) { owners[owner] ??= {}; owners[owner][id] = (owners[owner][id] ?? 0) + n; }
+    unexplained += r.counts?.unexplained ?? 0;
   }
   // 20절 15번: 같은 모양 지문이 다른 건물에 있으면(크기만 바꿔 쓴 모형) 알린다.
   const byPrint = new Map();
@@ -52,7 +55,7 @@ if (!isMainThread) {
   const duplicateModels = [...byPrint.values()].filter(keys => keys.length > 1);
   const summary = { v: 1, run, zone: zone ?? null, thresholdsHash: fileHash(join(HERE, 'thresholds.json')), tiles: results.map(r => r.tile), seconds: +((Date.now() - started) / 1000).toFixed(1),
     total: sum(c => c.total), 통과: sum(c => c.통과), '뒤로 보냄': sum(c => c['뒤로 보냄']), fixed: sum(c => c.fixed), returnedToFacts: sum(c => c.returnedToFacts),
-    by: { auto: sum(c => c.by.auto), settings: sum(c => c.by.settings), model: sum(c => c.by.model) }, fail: failTotals, skipped: skipTotals, searching, landmarks: { total: sum(c => c.landmarks.total), auto: sum(c => c.landmarks.auto) },
+    by: { auto: sum(c => c.by.auto), settings: sum(c => c.by.settings), model: sum(c => c.by.model) }, fail: failTotals, owners, unexplained, skipped: skipTotals, searching, landmarks: { total: sum(c => c.landmarks.total), auto: sum(c => c.landmarks.auto) },
     duplicateModels, errors: results.filter(r => r.error).map(r => r.error), hashes: Object.fromEntries(results.filter(r => r.hash).map(r => [r.tile, r.hash])) };
   writeJson(join(out, `summary-${zone ?? 'tiles'}.json`), summary);
   console.log(JSON.stringify(summary));

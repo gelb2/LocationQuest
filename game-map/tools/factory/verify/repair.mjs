@@ -21,27 +21,46 @@ function outlineCm(item, ring) {
   return closed(ring).map(([x, z]) => [Math.round((x - px) * 100), Math.round((z - pz) * 100)]);
 }
 
+/** 윤곽을 바꾸면 변 번호가 달라진다. 입구는 그대로 같은 자리에 두도록 새 윤곽의 가장 가까운 변과 자리로 다시 적는다. */
+function remapEntrance(settings, oldRing, newRing) {
+  const e = settings.entrance;
+  if (!e || !Number.isInteger(e.wall)) return settings;
+  const o = closed(oldRing), a = o[e.wall], b = o[e.wall + 1];
+  if (!a || !b) return set(set(settings, 'entrance.wall', null), 'entrance.at', null);
+  const at = e.at ?? .5, point = [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at];
+  const near = nearestEdge(point, newRing), n = closed(newRing), p = n[near.i], q = n[near.i + 1];
+  const len2 = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2, t = len2 ? Math.max(0, Math.min(1, ((point[0] - p[0]) * (q[0] - p[0]) + (point[1] - p[1]) * (q[1] - p[1])) / len2)) : .5;
+  return set(set(settings, 'entrance.wall', near.i), 'entrance.at', +t.toFixed(3));
+}
+
 const steps = {
   // V1 높이: 1차 설정의 높이를 채택 높이로, 2차 지붕을 flat으로. 3차는 채택 높이를 바꾸지 않으므로 없다.
   V1: [
     (s, { expected }) => (expected.height.want == null ? null : done(set(set(s, 'facts.heightM', expected.height.want), 'facts.roofRiseM', null), 'facts.heightM ← 채택 높이')),
     s => done(set(set(s, 'roof.shape', 'flat'), 'facts.roofRiseM', null), 'roof.shape ← flat'),
+    s => done(set(set(s, 'facade.base', null), 'roof.parapetM', null), 'facade.base·roof.parapetM ← 규칙'),
   ],
   // V2 층수: 1차 설정의 층수를 채택 층수로, 2차 창 줄을 규칙으로 되돌린다.
   V2: [
     (s, { expected }) => (expected.floors.want == null ? null : done(set(s, 'facts.floors', expected.floors.want), 'facts.floors ← 채택 층수')),
     s => done(set(set(set(s, 'facade.window', null), 'facade.bay', null), 'facade.rear', null), 'facade.window·bay·rear ← 규칙'),
+    s => done(set(set(s, 'facade.preset', null), 'facade.levels', null), 'facade.preset·levels ← 규칙'),
   ],
   // V3 윤곽: 1차 채택한 원본 도형, 2차 조각의 윤곽.
   V3: [
     (s, { job, expected }) => (expected.rings.length === 1 && expected.rings[0].length - 1 >= 4 && expected.rings[0].length <= 401 && job.items[0]
-      ? done(set(s, 'facts.outline', outlineCm(job.items[0], expected.rings[0])), `facts.outline ← ${expected.ringFrom ?? 'v'} 원본 도형`) : null),
-    s => done(set(s, 'facts.outline', null), 'facts.outline ← 조각의 윤곽'),
+      ? done(remapEntrance(set(s, 'facts.outline', outlineCm(job.items[0], expected.rings[0])), job.items[0].ring, expected.rings[0]), `facts.outline ← ${expected.ringFrom ?? 'v'} 원본 도형`) : null),
+    (s, { job, expected }) => done(remapEntrance(set(s, 'facts.outline', null), expected.rings[0] ?? job.items[0].ring, job.items[0].ring), 'facts.outline ← 조각의 윤곽'),
   ],
   // V4 지붕: 1차 채택 지붕, 2차 축을 긴 변으로, 3차 flat.
   V4: [
     (s, { expected }) => (expected.roof.want ? done(set(s, 'roof.shape', ['dome'].includes(expected.roof.want) ? 'flat' : expected.roof.want), 'roof.shape ← 채택 지붕') : null),
-    s => done(set(s, 'roof.axis', null), 'roof.axis ← 긴 변'),
+    (s, { job }) => {
+      const ring = job.items[0] && closed(job.items[0].ring); if (!ring) return null;
+      let best = null; for (let i = 0; i + 1 < ring.length; i++) { const l = Math.hypot(ring[i + 1][0] - ring[i][0], ring[i + 1][1] - ring[i][1]); if (!best || l > best.l) best = { l, a: Math.atan2(ring[i + 1][1] - ring[i][1], ring[i + 1][0] - ring[i][0]) }; }
+      return done(set(s, 'roof.axis', Math.round(((best.a * 180 / Math.PI) % 180 + 180) % 180)), 'roof.axis ← 긴 변의 방향');
+    },
+    s => done(set(s, 'roof.shape', s.roof?.shape === 'hip' ? 'gable' : s.roof?.shape === 'gable' ? 'hip' : 'flat'), 'roof.shape ← 같은 묶음의 다른 지붕'),
     s => done(set(s, 'roof.shape', 'flat'), 'roof.shape ← flat'),
   ],
   // V5 입구: 1차 문 종류를 규칙으로 하고 출입구 자료의 벽에, 2차 가장 긴 벽.
@@ -57,6 +76,7 @@ const steps = {
       const wall = lengths[0]?.[1];
       return wall === undefined ? null : done(set(s, 'entrance.wall', wall), 'entrance.wall ← 가장 긴 벽');
     },
+    s => done(set(set(s, 'entrance.type', s.entrance?.type === 'glass' ? 'steel' : 'glass'), 'entrance.at', .5), 'entrance.type ← 다른 문 종류, at ← 0.5'),
   ],
   // V6 메시: 1차 장식을 규칙으로, 2차 장식을 뺀다, 3차 외벽 이름만.
   V6: [
