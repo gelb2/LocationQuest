@@ -1,0 +1,549 @@
+[
+ {
+  "id": "stucco",
+  "layer": 0,
+  "label": "미장",
+  "repeatM": 4,
+  "unitM": [
+   0,
+   0
+  ],
+  "joint": {
+   "mm": 0,
+   "depthMm": 0
+  },
+  "roughness": 0.92,
+  "metalness": 0,
+  "wearFactor": 1.2,
+  "layers": [
+   "base",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "brick",
+  "layer": 1,
+  "label": "벽돌",
+  "repeatM": 4,
+  "unitM": [
+   0.19,
+   0.057
+  ],
+  "joint": {
+   "mm": 10,
+   "depthMm": 4
+  },
+  "roughness": 0.9,
+  "metalness": 0,
+  "wearFactor": 1.0,
+  "layers": [
+   "base",
+   "joint",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "tile",
+  "layer": 2,
+  "label": "타일",
+  "repeatM": 4,
+  "unitM": [
+   0.2,
+   0.1
+  ],
+  "joint": {
+   "mm": 5,
+   "depthMm": 2
+  },
+  "roughness": 0.45,
+  "metalness": 0,
+  "wearFactor": 0.8,
+  "layers": [
+   "base",
+   "joint",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "stone",
+  "layer": 3,
+  "label": "석재",
+  "repeatM": 4,
+  "unitM": [
+   0.6,
+   0.4
+  ],
+  "joint": {
+   "mm": 6,
+   "depthMm": 4
+  },
+  "roughness": 0.72,
+  "metalness": 0,
+  "wearFactor": 0.6,
+  "layers": [
+   "base",
+   "joint",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "panel",
+  "layer": 4,
+  "label": "금속 패널(골)",
+  "repeatM": 4,
+  "unitM": [
+   0.19,
+   0
+  ],
+  "joint": {
+   "mm": 12,
+   "depthMm": 15
+  },
+  "roughness": 0.42,
+  "metalness": 0.6,
+  "wearFactor": 0.9,
+  "layers": [
+   "base",
+   "joint",
+   "fastener"
+  ],
+  "roof": false
+ },
+ {
+  "id": "glass",
+  "layer": 5,
+  "label": "유리 커튼월",
+  "repeatM": 4,
+  "unitM": [
+   1.5,
+   0
+  ],
+  "joint": {
+   "mm": 50,
+   "depthMm": 60
+  },
+  "roughness": 0.08,
+  "metalness": 0.6,
+  "wearFactor": 0.3,
+  "layers": [
+   "base",
+   "joint",
+   "frame"
+  ],
+  "roof": false
+ },
+ {
+  "id": "tower",
+  "layer": 6,
+  "label": "아파트 미장 줄눈",
+  "repeatM": 4,
+  "unitM": [
+   3.0,
+   1.5
+  ],
+  "joint": {
+   "mm": 10,
+   "depthMm": 6
+  },
+  "roughness": 0.92,
+  "metalness": 0,
+  "wearFactor": 1.2,
+  "layers": [
+   "base",
+   "joint",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "long-brick",
+  "layer": 7,
+  "label": "긴 벽돌",
+  "repeatM": 4,
+  "unitM": [
+   0.29,
+   0.05
+  ],
+  "joint": {
+   "mm": 10,
+   "depthMm": 4
+  },
+  "roughness": 0.9,
+  "metalness": 0,
+  "wearFactor": 1.0,
+  "layers": [
+   "base",
+   "joint",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "block",
+  "layer": 8,
+  "label": "시멘트 블록",
+  "repeatM": 4,
+  "unitM": [
+   0.39,
+   0.19
+  ],
+  "joint": {
+   "mm": 8,
+   "depthMm": 5
+  },
+  "roughness": 0.88,
+  "metalness": 0,
+  "wearFactor": 1.1,
+  "layers": [
+   "base",
+   "joint",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "concrete",
+  "layer": 9,
+  "label": "노출콘크리트",
+  "repeatM": 4,
+  "unitM": [
+   1.8,
+   0.9
+  ],
+  "joint": {
+   "mm": 8,
+   "depthMm": 5
+  },
+  "roughness": 0.88,
+  "metalness": 0,
+  "wearFactor": 1.1,
+  "layers": [
+   "base",
+   "joint",
+   "tie"
+  ],
+  "roof": false
+ },
+ {
+  "id": "stone-rough",
+  "layer": 10,
+  "label": "혹두기 석재",
+  "repeatM": 4,
+  "unitM": [
+   0.5,
+   0.3
+  ],
+  "joint": {
+   "mm": 6,
+   "depthMm": 15
+  },
+  "roughness": 0.9,
+  "metalness": 0,
+  "wearFactor": 0.6,
+  "layers": [
+   "base",
+   "joint",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "stone-large",
+  "layer": 11,
+  "label": "큰 판석",
+  "repeatM": 4,
+  "unitM": [
+   0.9,
+   0.6
+  ],
+  "joint": {
+   "mm": 6,
+   "depthMm": 4
+  },
+  "roughness": 0.72,
+  "metalness": 0,
+  "wearFactor": 0.6,
+  "layers": [
+   "base",
+   "joint",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "metal-cassette",
+  "layer": 12,
+  "label": "금속 카세트",
+  "repeatM": 4,
+  "unitM": [
+   1.2,
+   0.8
+  ],
+  "joint": {
+   "mm": 12,
+   "depthMm": 15
+  },
+  "roughness": 0.42,
+  "metalness": 0.6,
+  "wearFactor": 0.9,
+  "layers": [
+   "base",
+   "joint",
+   "fastener"
+  ],
+  "roof": false
+ },
+ {
+  "id": "metal-rib",
+  "layer": 13,
+  "label": "금속 골판",
+  "repeatM": 4,
+  "unitM": [
+   0.2,
+   0
+  ],
+  "joint": {
+   "mm": 12,
+   "depthMm": 25
+  },
+  "roughness": 0.42,
+  "metalness": 0.6,
+  "wearFactor": 0.9,
+  "layers": [
+   "base",
+   "rib",
+   "fastener"
+  ],
+  "roof": false
+ },
+ {
+  "id": "terracotta",
+  "layer": 14,
+  "label": "테라코타",
+  "repeatM": 4,
+  "unitM": [
+   0.9,
+   0.3
+  ],
+  "joint": {
+   "mm": 10,
+   "depthMm": 8
+  },
+  "roughness": 0.78,
+  "metalness": 0,
+  "wearFactor": 0.6,
+  "layers": [
+   "base",
+   "joint",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "louver",
+  "layer": 15,
+  "label": "루버",
+  "repeatM": 4,
+  "unitM": [
+   0.15,
+   0
+  ],
+  "joint": {
+   "mm": 15,
+   "depthMm": 15
+  },
+  "roughness": 0.42,
+  "metalness": 0.6,
+  "wearFactor": 0.9,
+  "layers": [
+   "base",
+   "slat"
+  ],
+  "roof": false
+ },
+ {
+  "id": "wood",
+  "layer": 16,
+  "label": "목재",
+  "repeatM": 4,
+  "unitM": [
+   0.12,
+   0
+  ],
+  "joint": {
+   "mm": 6,
+   "depthMm": 8
+  },
+  "roughness": 0.8,
+  "metalness": 0,
+  "wearFactor": 1.3,
+  "layers": [
+   "base",
+   "joint",
+   "nail"
+  ],
+  "roof": false
+ },
+ {
+  "id": "hanok",
+  "layer": 17,
+  "label": "한옥 회벽",
+  "repeatM": 4,
+  "unitM": [
+   2.0,
+   2.0
+  ],
+  "joint": {
+   "mm": 0,
+   "depthMm": 0
+  },
+  "roughness": 0.85,
+  "metalness": 0,
+  "wearFactor": 1.3,
+  "layers": [
+   "base",
+   "timber"
+  ],
+  "roof": false
+ },
+ {
+  "id": "stucco-line",
+  "layer": 18,
+  "label": "줄눈 미장",
+  "repeatM": 4,
+  "unitM": [
+   3.0,
+   1.5
+  ],
+  "joint": {
+   "mm": 10,
+   "depthMm": 6
+  },
+  "roughness": 0.92,
+  "metalness": 0,
+  "wearFactor": 1.2,
+  "layers": [
+   "base",
+   "joint",
+   "edge"
+  ],
+  "roof": false
+ },
+ {
+  "id": "mosaic",
+  "layer": 19,
+  "label": "모자이크 타일",
+  "repeatM": 4,
+  "unitM": [
+   0.045,
+   0.045
+  ],
+  "joint": {
+   "mm": 5,
+   "depthMm": 2
+  },
+  "roughness": 0.45,
+  "metalness": 0,
+  "wearFactor": 0.8,
+  "layers": [
+   "base",
+   "joint"
+  ],
+  "roof": false
+ },
+ {
+  "id": "glass-block",
+  "layer": 20,
+  "label": "유리 블록",
+  "repeatM": 4,
+  "unitM": [
+   0.19,
+   0.19
+  ],
+  "joint": {
+   "mm": 10,
+   "depthMm": 4
+  },
+  "roughness": 0.2,
+  "metalness": 0,
+  "wearFactor": 0.3,
+  "layers": [
+   "base",
+   "joint"
+  ],
+  "roof": false
+ },
+ {
+  "id": "roof-tile",
+  "layer": 21,
+  "label": "기와",
+  "repeatM": 4,
+  "unitM": [
+   0.3,
+   0.35
+  ],
+  "joint": {
+   "mm": 0,
+   "depthMm": 60
+  },
+  "roughness": 0.85,
+  "metalness": 0,
+  "wearFactor": 0.8,
+  "layers": [
+   "base",
+   "rib",
+   "moss"
+  ],
+  "roof": true
+ },
+ {
+  "id": "slate",
+  "layer": 22,
+  "label": "슬레이트",
+  "repeatM": 4,
+  "unitM": [
+   0.13,
+   0
+  ],
+  "joint": {
+   "mm": 0,
+   "depthMm": 40
+  },
+  "roughness": 0.8,
+  "metalness": 0,
+  "wearFactor": 1.0,
+  "layers": [
+   "base",
+   "rib",
+   "fastener"
+  ],
+  "roof": true
+ },
+ {
+  "id": "metal-roof",
+  "layer": 23,
+  "label": "금속 지붕 잇기",
+  "repeatM": 4,
+  "unitM": [
+   0.45,
+   0
+  ],
+  "joint": {
+   "mm": 0,
+   "depthMm": 25
+  },
+  "roughness": 0.45,
+  "metalness": 0.6,
+  "wearFactor": 0.9,
+  "layers": [
+   "base",
+   "seam",
+   "fastener"
+  ],
+  "roof": true
+ }
+]
