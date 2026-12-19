@@ -236,3 +236,12 @@ test('놀이시설 구역의 건물: 밝은 지붕, 실외기 없음, 종류는 
   assert.equal(kiosk.settings.signs, undefined);
   assert.equal(readFacts('k', entry({ use: { use: '단독주택', seen: [] }, x: { ring: [RING], venue: [{ kind: 'theme_park' }] } })).sub, null); // 주택은 구역에 들어도 주택이다
 });
+
+test('놀이시설 구역 판정: 박물관·미술관 면은 놀이시설이 아니다', () => {
+  const v = (venue) => readFacts('k', entry({ use: { use: '문화및집회시설', seen: [] }, x: { ring: [RING], venue } })).sub;
+  assert.equal(v([{ kind: 'tourism=theme_park', name: '롯데월드 매직아일랜드' }]), 'amusement');
+  assert.equal(v([{ kind: 'tourism=zoo', name: '서울대공원' }]), 'amusement');
+  assert.equal(v([{ kind: 'tourism=museum', name: '어린이 놀이 박물관' }]), null);
+  assert.equal(v([{ kind: 'tourism=gallery', name: '갤러리' }]), null);
+  assert.equal(v([{ kind: 'leisure=miniature_golf', name: null }]), 'amusement');
+});
