@@ -156,7 +156,7 @@ def phase(z):
         for e in blanks + rejected:
             key = f"{e['source']}|{e['reader']}|{e['layer']}"
             # A blank no module can fill by itself (the run's own readers, a module without a reading command) is sent back like a rejection, so after three rounds it goes to the agent path.
-            callable_ = e["reader"] != "run" and bool(MODULES["modules"].get(e["reader"], {}).get("read"))
+            callable_ = e["reader"] != "run" and z.can(e["reader"], "read")
             count = reject_count(z, key) + (1 if verdict(e) == "rejected" or not callable_ else 0)
             if verdict(e) == "rejected" or not callable_:
                 set_reject(z, key, count, f"{e['reason'] or '채택 0' if verdict(e) == 'rejected' else '읽는 모듈에 읽기 명령이 없음'}")
@@ -171,7 +171,7 @@ def phase(z):
             if order not in again:
                 by_reader.setdefault(order["reader"], []).append(order)
         for reader, items in by_reader.items():
-            if reader == "run" or not MODULES["modules"].get(reader, {}).get("read"):
+            if reader == "run" or not z.can(reader, "read"):
                 acted = True  # nothing to call: the count above moves it towards the agent path
                 continue
             acted |= bool(z.run_read(reader, write_orders(z, round_number, items)))

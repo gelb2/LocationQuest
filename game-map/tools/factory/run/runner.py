@@ -99,29 +99,59 @@ class Zone:
         for pattern in patterns:
             if "{tiles}" in pattern:
                 out += [F / pattern.format(tiles=t, zone=self.zone) for t in self.tiles]
+            elif "{tile}" in pattern and tile is None:
+                out += [F / pattern.format(tile=t, zone=self.zone) for t in self.tiles]
             else:
                 out.append(F / pattern.format(tile=tile, zone=self.zone))
         return out
 
     # -- modules ------------------------------------------------------------------------------------------------------------------
+    def adapter(self, name):
+        """The real module's call definition (modules.json `real`) when its folder is there: LQ_FACTORY_<NAME>_DIR, else the repository's own."""
+        block = MODULES["modules"][name].get("real")
+        if not block:
+            return None
+        folder = Path(os.environ.get(block["dirEnv"]) or REPO / block["dir"])
+        return {**block, "folder": folder} if (folder / block["present"]).is_file() else None
+
     def resolve(self, name):
         spec = MODULES["modules"][name]
-        real = bool(spec.get("cmd")) and bool(spec.get("present")) and (REPO / spec["present"]).is_file()
-        if self.mode in ("auto", "real") and real:
-            return "real", [c.replace("{py}", python()) for c in spec["cmd"]], REPO / spec.get("cwd", ".")
+        if self.mode in ("auto", "real"):
+            block = self.adapter(name)
+            if block:
+                cwd = {"dir": block["folder"], "parent": block["folder"].parent}.get(block.get("cwd", "dir"), block["folder"])
+                return "real", {"adapter": block}, cwd
+            real = bool(spec.get("cmd")) and bool(spec.get("present")) and (Path(os.environ.get(spec.get("dirEnv", "")) or REPO) / spec["present"]).is_file()
+            if real:
+                return "real", [c.replace("{py}", python()) for c in spec["cmd"]], REPO / spec.get("cwd", ".")
         if self.mode in ("auto", "fixture"):
             return "fixture", [python(), str(HERE / "fixture" / "fixture.py"), name], REPO
         return None, None, None
+
+    def level_of(self, name, origin):
+        block = self.adapter(name) if origin == "real" else None
+        return (block or {}).get("level") or MODULES["modules"][name]["level"]
+
+    def can(self, name, op):
+        """Whether the connected module (real or test file) has this command."""
+        origin, cmd, _ = self.resolve(name)
+        if not cmd:
+            return False
+        if origin == "real":
+            block = self.adapter(name)
+            return bool(block and op in block["ops"]) if isinstance(cmd, dict) else False
+        return op in MODULES["modules"][name].get("fixtureOps", [])
 
     def code_of(self, name, origin):
         if origin == "fixture":
             env = "".join(f"{k}={v};" for k, v in sorted(os.environ.items()) if k.startswith("LQ_FIXTURE_"))
             return jsonio.file_hash(HERE / "fixture" / "fixture.py") + hashlib.sha256(env.encode()).hexdigest()[:6]
         spec = MODULES["modules"][name]
-        folder = (REPO / spec["present"]).parent
+        block = self.adapter(name)
+        folder = block["folder"] if block else (REPO / spec["present"]).parent
         digest = hashlib.sha256()
         for path in sorted(folder.rglob("*")):
-            if path.is_file() and path.suffix in (".py", ".mjs", ".js", ".json") and "__pycache__" not in path.parts:
+            if path.is_file() and path.suffix in (".py", ".mjs", ".js", ".json", ".sh") and "__pycache__" not in path.parts and "node_modules" not in path.parts and "tests" not in path.parts:
                 digest.update(path.read_bytes())
         return digest.hexdigest()[:12]
 
@@ -135,7 +165,7 @@ class Zone:
     def input_hash(self, name, tile, origin):
         spec = MODULES["modules"][name]
         parts = [name, origin, self.code_of(name, origin), THRESHOLDS_HASH]
-        if spec["level"] == "tile":
+        if spec["level"] == "tile" and tile is not None:
             parts.append(self.tile_hash(tile))
         else:
             parts += [self.tile_hash(t) for t in self.tiles]
@@ -151,14 +181,48 @@ class Zone:
         missing = [rel(p) for p in self.paths(spec["outputs"], tile) if not p.is_file()]
         return missing
 
+    OPS = {"--read": "read", "--assign": "assign", "--empty-tasks": "empty", "--recheck": "recheck", "--fix": "fix", "--apply": "apply"}
+
+    def argv_of(self, block, op, extra, tiles_arg):
+        """The adapter's command for an operation: the words of modules.json with the zone, tiles, folders and files put in."""
+        template = block["ops"].get(op)
+        if not template:
+            return None
+        work = tilemod.work_dir(self.zone)
+        ts = sorted(self.tiles, key=lambda t: tuple(map(int, t.split("_"))))
+        east, south = [int(t.split("_")[0]) for t in ts], [int(t.split("_")[1]) for t in ts]
+        values = {"py": os.environ.get(block.get("pyEnv", "")) or python(), "node": "node", "zone": self.zone, "tiles": tiles_arg, "run": self.run_id, "out": str(F / "layers"),
+                  "bbox": f"{min(east)}:{min(south)}:{max(east)}:{max(south)}", "tilesFolder": str(work / "public" / "tiles"), "raw": str(work / "raw"),
+                  "orders": next((e.split("=", 1)[1] for e in extra if e.startswith("--orders=")), "")}
+        return [word.format(**values) for word in template]
+
     def call(self, name, tile, cmd, cwd, origin, extra=(), whole=False):
         spec = MODULES["modules"][name]
-        tiles_arg = tile if spec["level"] == "tile" and not whole else ",".join(self.tiles)
+        level = self.level_of(name, origin)
+        tiles_arg = tile if level == "tile" and not whole else ",".join(self.tiles)
         out = F / name
-        skip = [f"--skip={self.skip_file}"] if name == "agents" and not extra and getattr(self, "skip_file", None) else []
-        command = [*cmd, *extra, *skip, f"--tiles={tiles_arg}", "--run", self.run_id, "--out", str(out)] + (["--zone", self.zone] if spec["level"] == "zone" or whole else [])
         env = {**os.environ, "LQ_ORIGINS": json.dumps(self.where | self.origin), "LQ_CITY": "seoul", "LQ_ZONE": self.zone, "LQ_FACTORY_CACHE": str(CACHE), "LQ_THRESHOLDS": str(self.thresholds_path), "LQ_FACTORY_CONFIG": str(HERE / "config.json"), "FACTORY_RUN": self.run_id,
-               "LQ_TILES_DIRS": ":".join(tilemod.cache_roots()), "LQ_AGENT_CALLS_PER_RUN": str(limit("agentCallsPerRun")), "PYTHONWARNINGS": "ignore"}
+               "FACTORY_DIR": str(CACHE / "seoul" / "factory"), "LQ_TILES_DIRS": ":".join(tilemod.cache_roots()), "LQ_AGENT_CALLS_PER_RUN": str(limit("agentCallsPerRun")), "PYTHONWARNINGS": "ignore"}
+        if isinstance(cmd, dict):
+            block = cmd["adapter"]
+            op = next((self.OPS[e.split("=")[0]] for e in extra if e.split("=")[0] in self.OPS), "read" if "--read" in extra else "run")
+            command = self.argv_of(block, op, extra, tiles_arg)
+            if not command:
+                return False, f"{name} 모듈에 {op} 명령이 없다"
+            heavy = block.get("heavy")
+            script = Path(os.environ.get("LQ_FACTORY_HEAVY", CONFIG["heavyScript"])).expanduser()
+            if heavy and script.is_file():
+                command = ["bash", str(script), heavy, *command]
+            done = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True)
+            if done.returncode:
+                tail = (done.stderr or done.stdout).strip().splitlines()[-3:]
+                return False, f"종료 코드 {done.returncode}: " + " | ".join(tail)
+            if op != "run":
+                return True, None
+            missing = [rel(p) for pattern in block.get("outputs", spec["outputs"]) for p in self.paths([pattern], None) if not p.is_file()]
+            return (False, "출력 없음: " + ", ".join(missing[:3])) if missing else (True, None)
+        skip = [f"--skip={self.skip_file}"] if name == "agents" and not extra and getattr(self, "skip_file", None) else []
+        command = [*cmd, *extra, *skip, f"--tiles={tiles_arg}", "--run", self.run_id, "--out", str(out)] + (["--zone", self.zone] if level == "zone" or whole else [])
         done = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True)
         if done.returncode:
             tail = (done.stderr or done.stdout).strip().splitlines()[-3:]
@@ -186,7 +250,7 @@ class Zone:
             return False
         self.origin[name] = origin
         self.sync()
-        units = [(t, t) for t in (tiles or self.tiles)] if spec["level"] == "tile" else [("*", None)]
+        units = [(t, t) for t in (tiles or self.tiles)] if self.level_of(name, origin) == "tile" else [("*", None)]
         pending, skipped, deferred = [], 0, 0
         for key, tile in units:
             digest = self.input_hash(name, tile, origin)
@@ -330,7 +394,7 @@ class Zone:
         queue.reset_interrupted()
         added = queue.sync(self.zone_of_key)
         origin, cmd, cwd = self.resolve("agents")
-        if not cmd or not MODULES["modules"]["agents"].get("recheck"):
+        if not cmd or not self.can("agents", "recheck"):
             self.skip_file = None
             counts = queue.counts(self.zone)
             if counts["남은"]:
@@ -368,7 +432,7 @@ class Zone:
         """The module's own reading command with the work orders; False when it has none, is not connected or did nothing new."""
         spec = MODULES["modules"][name]
         origin, cmd, cwd = self.resolve(name)
-        if not cmd or not spec.get("read"):
+        if not cmd or not self.can(name, "read"):
             return False
         digest = hashlib.sha256("|".join([name, origin, self.code_of(name, origin), THRESHOLDS_HASH, str(jsonio.file_hash(orders)), *[self.tile_hash(t) for t in self.tiles]]).encode()).hexdigest()[:16]
         row = self.store.one("SELECT * FROM units WHERE zone=? AND module=? AND tile='*'", self.zone, name + ":read")
@@ -386,7 +450,7 @@ class Zone:
     def assign(self, orders):
         """Gives the sources rejected three times to the agent path (a Claude call) instead of skipping them."""
         origin, cmd, cwd = self.resolve("agents")
-        if not cmd or not MODULES["modules"]["agents"].get("assign"):
+        if not cmd or not self.can("agents", "assign"):
             self.log("  반려가 세 번 된 자료를 맡길 에이전트 실행 경로가 연결되지 않았다")
             return False
         self.origin.setdefault("agents", origin)
@@ -421,7 +485,7 @@ class Zone:
             order = F / "run" / "tasks" / self.run_id / f"empty-{len(tasks)}.json"
             jsonio.write(order, {"v": 1, "zone": self.zone, "tasks": tasks})
             origin, cmd, cwd = self.resolve("agents")
-            if not cmd or not MODULES["modules"]["agents"].get("empty"):
+            if not cmd or not self.can("agents", "empty"):
                 break
             self.origin.setdefault("agents", origin)
             self.sync()
@@ -454,7 +518,7 @@ class Zone:
         if name in self.missing or name not in self.origin:
             return False
         rows = self.store.all("SELECT state FROM units WHERE zone=? AND module=?", self.zone, name)
-        expected = len(self.tiles) if MODULES["modules"][name]["level"] == "tile" else 1
+        expected = len(self.tiles) if self.level_of(name, self.origin[name]) == "tile" else 1
         return len(rows) >= expected and all(r["state"] == "끝" for r in rows)
 
     def sources_dir(self):
@@ -687,19 +751,24 @@ class Zone:
         return [r["key"] for r in self.store.all("SELECT key FROM buildings WHERE tile=?", tile)]
 
     def check_layers(self):
-        reports = [F / "layers" / t / "report.json" for t in self.tiles]
-        if "layers" in self.origin:
-            done = [p for p in reports if p.is_file()]
-            ok = self.module_ok("layers") and len(done) == len(reports)
-            self.record(2, "L1", "통과" if ok else "실패", f"{len(done)}/{len(reports)}조각", [self.manifest("L1", done)] if done else [], ) if done else None
-            absent, bad = 0, []
-            for path in done:
-                for item in jsonio.read(path).get("absent", []):
-                    absent += 1
-                    if item.get("found", 0) != 0:
-                        bad.append(item["layer"])
-            if done:
-                self.record(2, "L2", "통과" if not bad else "실패", f"원천에 남은 것이 0인 층 {absent}건" if not bad else "원천에 남은 것이 있는 층: " + ", ".join(sorted(set(bad))), [self.manifest("L2", done)])
+        """L1, L2 from the layers reports: one report.json for the zone (the real module) or one per tile (the test files)."""
+        if "layers" not in self.origin:
+            return
+        single = F / "layers" / "report.json"
+        per_tile = [F / "layers" / t / "report.json" for t in self.tiles]
+        done = [single] if single.is_file() else [p for p in per_tile if p.is_file()]
+        ok = self.module_ok("layers") and bool(done)
+        if not done:
+            return
+        absent, bad = 0, []
+        for path in done:
+            for item in jsonio.read(path).get("absent", []):
+                absent += 1
+                if item.get("found", 0) != 0:
+                    bad.append(item["layer"])
+        tiles_in = len(jsonio.read(single).get("tiles", {})) if single.is_file() else len(done)
+        self.record(2, "L1", "통과" if ok else "실패", f"보고 {tiles_in}/{len(self.tiles)}조각", [self.manifest("L1", done)])
+        self.record(2, "L2", "통과" if not bad else "실패", f"원천에 남은 것이 0인 층 {absent}건" if not bad else "원천에 남은 것이 있는 층: " + ", ".join(sorted(set(bad))), [self.manifest("L2", done)])
 
     def check_facts(self):
         if "facts" in self.origin:
