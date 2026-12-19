@@ -649,5 +649,254 @@
   "landmark": "cheongnyangni-dongdaemungu-digital-library",
   "match": "92d1d4c18d6fe6c9",
   "reject": "'서울삼육초등학교' 정문 간판이 보이는 학교 정문이다. 도서관이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "21589591cea25dc8",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "계단 위 건물 정면에 '청량리역 Cheongnyangni Station' 파란 간판, 계단·에스컬레이터 앞 광장"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "ac604ef2db664ca7",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "'청량리역 Cheongnyangni Station' 간판 아래 계단 입구, 양옆 유리 별관과 왼쪽 고층"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "1af14bec232d1058",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "'청량리역 Cheongnyangni Station' 간판 아래 계단 입구, 왼쪽에 하이마트 간판 건물"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "fce70a5c2ef093ed",
+  "reject": "역사 외관이 아니다: 대합실 안이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "f4c31dfd175261dd",
+  "reject": "역사 외관이 아니다: 승강장의 ITX 열차이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "9cd56675cf1990a3",
+  "reject": "역사 외관이 아니다: 승강장의 KTX 열차이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "c03273d2a7fdb351",
+  "reject": "역사 외관이 아니다: 대합실 안이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "b92f7cc60b9c4eff",
+  "reject": "역사 외관이 아니다: 승강장의 열차이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "32b8c724b68b270e",
+  "reject": "역사 외관이 아니다: 승강장 7번(선로)이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "5806087be5a11465",
+  "reject": "역사 외관이 아니다: 승강장 안 '청량리' 표지판이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "e8da35a7461808fd",
+  "reject": "역사 외관이 아니다: 승강장 안이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-node3436803670",
+  "match": "d780e511727a8948",
+  "reject": "역사 외관이 아니다: 승강장 환승 표지이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "6c07b6fa61bd908b",
+  "reject": "상봉역 외관이 아니다: 선로 위 열차(역 건물 없음)이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "cbad87ca7ac0cbaf",
+  "reject": "상봉역 외관이 아니다: 승강장 역명판이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "70fdf59f8e9b4861",
+  "reject": "상봉역 외관이 아니다: 승강장 안이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "4ac9dfcf8c97caee",
+  "reject": "상봉역 외관이 아니다: 개찰구 안이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "a030328b4e273375",
+  "reject": "상봉역 외관이 아니다: 승강장 안이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "cb54f2d019367668",
+  "reject": "상봉역 외관이 아니다: 역 안 벽 표지이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "71d9f8f81fbb206e",
+  "reject": "상봉역 외관이 아니다: 승강장 지붕과 선로이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "bbad3ecbcc4612d7",
+  "reject": "상봉역 외관이 아니다: 승강장 안이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "d2cd54b7d7b66ecd",
+  "reject": "상봉역 외관이 아니다: 승강장 안이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "463db0a1486e32db",
+  "reject": "상봉역 외관이 아니다: 역 안 에스컬레이터이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "27221b4b8eaa586e",
+  "reject": "상봉역 외관이 아니다: 역 안 계단이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "61088f048a4f1e7d",
+  "reject": "상봉역 외관이 아니다: 역 안 에스컬레이터이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "acb2212aa94bb9df",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "49fd6a76348eb900",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "38d9da5c0b808882",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "d0c2859b120bf71f",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "8f8443d06794d8f7",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "98a523a22b3dcf29",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "0a03ce6e733f3789",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "603ab166716660ef",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "71f0f90b6e00d315",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "cc941f583dc81174",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "af4e458cfe0f6ccf",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "d63a09113aed8fb4",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "6155ef55923c4f93",
+  "reject": "회색 4층 학교 건물을 비스듬히 찍었으나 간판·주소가 보이지 않고 길 모양·옆 건물도 하나뿐이라 경희중학교인지 둘로 확인하지 못한다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "da7cc8ee58ffa550",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "e58f2b1fce2a8343",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "246060b7d96cd141",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "f1bc19ef71c15bec",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "efb6079fa7ad4037",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "c01ea5e61ed39e9f",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "e80e60867ca0fdbb",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "6d32376c9f0381c3",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
  }
 ]
