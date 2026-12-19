@@ -11,6 +11,7 @@ import { mappedLighting } from '/src/world-real/lighting.js';
 import { regionLight } from '/src/lighting.js';
 import { areaIndex } from '/src/mapped/area-index.js';
 import { drain } from '/src/world-real/steps.js';
+import { pilotisItems, pilotisSteps } from '/src/world-real/factory/pilotis.js';
 import { settingsOf } from '/src/world-real/factory/exterior.js';
 import { faces } from '/src/world-real/jongno/facade-kit.js';
 import { detailLayer } from '/src/world-real/detail-range.js';
@@ -58,16 +59,19 @@ keys.forEach((key, n) => {
 const data = { structures: { buildings }, street: { roadSurfaces: [{ id: 'road', ring: [[-40, 0], [xs[0] + xs[1], 0], [xs[0] + xs[1], 10], [-40, 10], [-40, 0]], holes: [] }], parkingLots: [] }, mobility: { roads: [] } };
 const group = new THREE.Group(); scene.add(group);
 const replaced = new Set(), faced = () => false, ground = () => 0, owner = {};
-drain(buildingSteps(group, buildings, mats, replaced));
+// 필로티 건물은 벽을 둘째 층부터 올리고 1층은 pilotisSteps가 짓는다(지도 작업자와 같은 순서).
+const raised = pilotisItems(buildings);
+drain(buildingSteps(group, raised, mats, replaced));
+drain(pilotisSteps(group, raised, mats.roofTile));
 drain(foundationSteps(group, buildings, ground, mats.bridge, replaced));
 const roofs = makeRoofProps(), props = makeFacadeProps();
 scene.add(roofs.group, props.group);
 const lists = roofLists();
-drain(buildingDetailSteps(group, data, replaced, faced, lists));
+drain(buildingDetailSteps(group, { ...data, structures: { buildings: raised } }, replaced, faced, lists));
 for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
 roofs.add(owner, [0, 0], lists);
 const shops = drain(groundFloorSteps(group, data, ground, replaced, faced));
-const propLists = drain(facadePropSteps(buildings, replaced, faced, { ground, built: areaIndex(buildings), street: streetIndex(data) }));
+const propLists = drain(facadePropSteps(raised, replaced, faced, { ground, built: areaIndex(raised), street: streetIndex(data) }));
 props.add(owner, [0, 0], propLists);
 
 // 길과 보도.

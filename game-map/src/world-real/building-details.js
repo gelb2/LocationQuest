@@ -3,6 +3,7 @@ import { drain } from './steps.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { hashId, isTower } from '../mapped/spatial.js';
 import { paletteOf } from './factory/exterior.js';
+import { drawHanokEaves, hanokEave } from './factory/hanok-eaves.js';
 import { gable, lowHome } from './residential-roofs.js';
 import { homeFixtures, placeRoof } from './roof-props.js';
 import { tiledRoof } from './buildings.js';
@@ -50,6 +51,8 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM;
     const tiled = Boolean(gable(item) || tiledRoof(item)), instanced = roofs && !tiled && lowHome(item);
+    // 한옥(설정의 지붕이 hanok)은 처마를 0.9~1.2 m 빼고 서까래와 기와 골을 낸다.
+    if (hanokEave(item)) drawHanokEaves(trims, item, roofY);
     let longest;
     for (let index = 1; index < item.ring.length; index++) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);

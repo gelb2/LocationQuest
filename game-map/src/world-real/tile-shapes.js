@@ -1,6 +1,7 @@
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import { districtPalette } from '../mapped/spatial.js';
 import windows from './factory/windows.json' with { type: 'json' };
+import { pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { assembleRoadPaint } from './roads.js';
 import { terrainSteps } from './terrain-mesh.js';
@@ -28,7 +29,10 @@ export function tileShapes(data, replaced) {
   const meshes = [], group = { add: mesh => meshes.push(mesh) };
   const key = (kind, count) => Array.from({ length: count }, (_, index) => ({ key: kind + ' ' + index }));
   const skip = new Set(replaced);
-  drain(buildingSteps(group, data.structures.buildings, { roof: { key: 'roof' }, facades: key('facade', districtPalette.length + windows.length), roofTile: { key: 'tile' } }, skip));
+  // 필로티 건물은 벽을 둘째 층부터 올리고(pilotisItems), 비워진 1층의 기둥·안쪽 벽·차는 따로 짓는다.
+  const raised = pilotisItems(data.structures.buildings);
+  drain(buildingSteps(group, raised, { roof: { key: 'roof' }, facades: key('facade', districtPalette.length + windows.length), roofTile: { key: 'tile' } }, skip));
+  drain(pilotisSteps(group, raised, { key: 'tile' }));
   drain(foundationSteps(group, data.structures.buildings, terrainAt, { key: 'foundation' }, skip));
   // Road paint. Kerbs and the railings between lanes come with the near parts of the page, square by square.
   assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name }])));

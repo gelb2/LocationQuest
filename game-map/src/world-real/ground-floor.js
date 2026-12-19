@@ -226,6 +226,8 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
         // 출입구를 두지 않기로 한 건물.
       } else if (!raised && type !== 'auto' && type !== 'steel' && type !== 'glass') {
         doorOfType(type, wall, middle, floor, seed, item);
+      } else if (type === 'pilotis' && item.settings?.entrance) {
+        // 필로티의 1층은 factory/pilotis.js가 짓는다(벽이 없다).
       } else if (raised) {
         // Newer villas stand on pillars with parking behind them.
         const from = 2.6, count = Math.max(1, Math.round((wall.length - from - .3) / 2.7)), width = (wall.length - from - .3) / count;
