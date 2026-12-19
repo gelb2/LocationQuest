@@ -84,31 +84,20 @@ class Landmark {
     if (this.m.fine) letters(this.m, e, text, u, y0, (back ? .2 : .1) + out, size, color, { finish: glow });
   }
   feature() {}
-  flags(n = 3) { const { m } = this, e = this.front; if (e.L < 8) return; for (let i = 0; i < n; i++) { const u = e.L * .16 + i * 1.2; m.parts.bar(m.place(m.on(e, u, FOOT, 4.2)), m.place(m.on(e, u, 8.5, 4.2)), .06, '#dfe2e2', { sides: 6, end: .035, ...metal }); m.leaf({ ...e }, rect(u + .05, u + 1.05, 7.6, 8.3, 4.2), ['#f2f2ee', '#3d7a4d', '#3b5f9c'][i % 3], matt); } }
   put() { this.finishes(); this.walls(); this.roof(); this.rooftop(); this.feature(); this.sign(); }
   make() { this.put(); return this.m.build(this.a.name || this.a.type); }
 }
 
 class School extends Landmark {
   body = { kind: 'stucco', color: '#e0d6c2' }; trim = '#b7653f'; bands = true; win = { bay: 2.7, width: 2.2, sill: .85, head: .5 }; canopy = [6.5, 3]; steps = 3; frame = '#e6e8e6'; board = null; ink = '#2d4a6b';
-  /** 가운데 계단탑과 시계, 국기대. */
-  feature() {
-    const { m, H } = this, e = this.front, c = e.L / 2, w = Math.min(3.4, e.L * .16); if (e.L < 9) return this.flags();
-    m.slab(e, c - w, c + w, this.G + .4, H + 2.6, -1.2, .7, m.finish('brick', '#a9583c', .2, .3), 'flrtu'); curtain(m, e, c - w * .5, c + w * .5, this.G + .8, Math.max(this.G + 1.4, H - 1.6), .74, { bay: 1, row: 1.4, tones: BLUE, frame: '#dfe3e3', seed: 3 });
-    const r = Math.min(.95, w * .4), y = H + .9, n = 24, disc = (k, depth) => Array.from({ length: n }, (_, i) => [c + Math.cos(i * 2 * Math.PI / n) * r * k, y + Math.sin(i * 2 * Math.PI / n) * r * k, depth]); m.leaf(e, disc(1.1, .74), '#39454c', metal); m.leaf(e, disc(1, .76), '#f5f4ee', glow);
-    m.leaf(e, rect(c - .04, c + .04, y, y + r * .75, .79), '#22282b', matt); m.leaf(e, rect(c, c + r * .55, y - .04, y + .04, .79), '#22282b', matt); this.flags();
-  }
   sign() { const e = this.front, c = e.L; if (!this.a.name) return; const size = Math.min(1.5, c * .36 / (this.a.name.length * 1.12)); if (this.m.fine && size > .2) letters(this.m, e, this.a.name, c * .05, this.H + .56, 0, size, this.ink, { finish: matt }); }
 }
 class University extends Landmark {
   body = { kind: 'stone', color: '#c9c3b6' }; base = { kind: 'stone-rough', color: '#9a948a' }; win = { bay: 3.4, width: 2.1, sill: .6, head: .45 }; canopy = [9, 3.4]; steps = 5; board = null; ink = '#4a4138';
-  /** 정면의 세로 기둥과 낮은 박공. */
-  feature() { if (this.N < 2) return; const { m, H, G } = this, e = this.front, n = Math.floor(e.L / 3.4), lead = (e.L - n * 3.4) / 2; for (let i = 0; i <= n; i++) m.slab(e, lead + i * 3.4 - .28, lead + i * 3.4 + .28, G + .4, H, 0, .42, this.foot, 'flrtu'); if (e.L > 14) { const c = e.L / 2; m.plate(e, [[c - 5.4, H + .5], [c + 5.4, H + .5], [c, H + 2.7]], [], .45, this.wall, { rim: 1.2 }); } }
   sign() { super.sign(this.front, Math.min(this.G - .5, 3.2) + .42, .8, this.ink, null, this.canopy[1] - .3); }
 }
 class Kids extends Landmark {
   body = { kind: 'stucco', color: '#f0e6cf' }; win = { bay: 2.6, width: 1.7, sill: .8, head: .6 }; board = '#4d8a63';
-  feature() { const { m } = this, tones = ['#e2a33a', '#5ba2b8', '#d9694b', '#74a95c']; this.edges.forEach((e, i) => { for (let k = 0; k < this.N; k++) for (let u = 1.2; u < e.L - 1; u += 5.2) m.leaf(e, rect(u - .28, u + .05, (k ? this.floorY(k - 1) : 0) + .5, (k ? this.floorY(k) : this.G) - .4, .08), tones[(i + k + Math.floor(u)) % 4], matt); }); }
 }
 class Apartment extends Landmark {
   body = { kind: 'stucco', color: '#e3e0d8' }; trim = '#7f8f9c'; canopy = [3.6, 2]; steps = 1; board = null; win = { bay: 3.8, width: 3, sill: .7, head: .4 }; frame = '#aeb6b8';
@@ -125,11 +114,11 @@ class Complex extends Apartment {
   make() {
     const { m, a } = this, r = a.ring, [cx, cz] = this.mid, low = Math.min(5, Math.max(3, Math.round(this.N * .12))), y = low * 4.4; let xx = 0, zz = 0, xz = 0;
     for (const [x, z] of r) { xx += (x - cx) ** 2; zz += (z - cz) ** 2; xz += (x - cx) * (z - cz); }
-    const turn = Math.atan2(2 * xz, xx - zz) / 2, ux = Math.cos(turn), uz = Math.sin(turn), along = r.map(([x, z]) => (x - cx) * ux + (z - cz) * uz), cross = r.map(([x, z]) => (z - cz) * ux - (x - cx) * uz), far = Math.max(...along), near = Math.min(...along), wide = Math.max(...cross) - Math.min(...cross), side = Math.min(15, Math.max(9, wide * .36)), spots = [];
-    for (const [from, to] of [[near, 0], [far, 0]]) for (let k = 0, at = from; k < 60; k++, at += (to - from) / 60) { const mid = cross.reduce((s, v) => s + v, 0) / cross.length, found = [0, .2, -.2, .4, -.4].map(q => mid + q * wide).find(v => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([p, q]) => { const s = at + p * side * .92, w = v + q * side * .92; return this.inside(cx + s * ux - w * uz, cz + s * uz + w * ux); })); if (found !== undefined) { spots.push([at, found]); break; } }
-    const apart = spots.length > 1 && Math.hypot(spots[0][0] - spots[1][0], spots[0][1] - spots[1][1]) > side * 2.2 ? spots : spots.slice(0, 1); if (!apart.length) return super.make();
+    const turn = Math.atan2(2 * xz, xx - zz) / 2, ux = Math.cos(turn), uz = Math.sin(turn), along = r.map(([x, z]) => (x - cx) * ux + (z - cz) * uz), cross = r.map(([x, z]) => (z - cz) * ux - (x - cx) * uz), far = Math.max(...along), near = Math.min(...along), wide = Math.max(...cross) - Math.min(...cross), most = Math.min(15, Math.max(9, wide * .36)), spots = [];
+    for (const [from, to] of [[near, 0], [far, 0]]) search: for (let side = most; side >= 8; side -= 1) for (let k = 0, at = from; k < 60; k++, at += (to - from) / 60) { const mid = cross.reduce((s, v) => s + v, 0) / cross.length, found = [0, .2, -.2, .4, -.4].map(q => mid + q * wide).find(v => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([p, q]) => { const s = at + p * side * .92, w = v + q * side * .92; return this.inside(cx + s * ux - w * uz, cz + s * uz + w * ux); })); if (found !== undefined) { spots.push([at, found, side]); break search; } }
+    const apart = spots.length > 1 && Math.hypot(spots[0][0] - spots[1][0], spots[0][1] - spots[1][1]) > spots[0][2] + spots[1][2] + 2 ? spots : spots.slice(0, 1); if (!apart.length) return super.make();
     new Retail(m, { ...a, height: y, floors: low }).put();
-    for (const [s, w] of apart) { const c = [cx + s * ux - w * uz, cz + s * uz + w * ux], k = side * .34, plan = [[-side, -side + k], [-side + k, -side], [side - k, -side], [side, -side + k], [side, side - k], [side - k, side], [-side + k, side], [-side, side - k]].map(([p, q]) => [c[0] + p * ux - q * uz, c[1] + p * uz + q * ux]); const tower = new Apartment(new Lift(m, y), { ...a, name: '', ring: [...plan, plan[0]], holes: [], area: side * side * 3.6, height: this.H - y, floors: this.N - low }); tower.put(); }
+    for (const [s, w, side] of apart) { const c = [cx + s * ux - w * uz, cz + s * uz + w * ux], k = side * .34, plan = [[-side, -side + k], [-side + k, -side], [side - k, -side], [side, -side + k], [side, side - k], [side - k, side], [-side + k, side], [-side, side - k]].map(([p, q]) => [c[0] + p * ux - q * uz, c[1] + p * uz + q * ux]); const tower = new Apartment(new Lift(m, y), { ...a, name: '', ring: [...plan, plan[0]], holes: [], area: side * side * 3.6, height: this.H - y, floors: this.N - low }); tower.put(); }
     return m.build(a.name || a.type);
   }
 }
@@ -143,9 +132,8 @@ class Office extends Landmark {
 }
 class Civic extends Landmark {
   body = { kind: 'stone', color: '#d8d6cf' }; win = { bay: 2.4, width: 1.9, sill: .9, head: .6 }; canopy = [6, 3]; board = '#2f5d8c'; bands = true; trim = '#9aa3a6'; steps = 3;
-  feature() { this.flags(); }
 }
-class Police extends Civic { own = true; board = '#23457f'; trim = '#2f5d9c'; feature() { const { m } = this, e = this.front; m.parts.ball([.5, .5, .5], m.place(m.on(e, e.L / 2, this.G + .5, this.canopy[1])), '#d8483a', glow); this.flags(1); } }
+class Police extends Civic { own = true; board = '#23457f'; trim = '#2f5d9c'; }
 class FireHouse extends Civic {
   own = true;
   board = '#b5322a'; trim = '#c2443a';
@@ -155,8 +143,6 @@ class FireHouse extends Civic {
 class Hospital extends Landmark {
   own = true;
   body = { kind: 'metal-cassette', color: '#e9ebe8' }; trim = '#4f9c86'; bands = true; canopy = [10, 4.5]; win = { bay: 2.6, width: 2.1, sill: .9, head: .55 }; board = null; ink = '#2d7f6a'; glass = BLUE;
-  /** 초록 십자와 응급실 차양. */
-  feature() { const { m, H } = this, e = this.front, u = Math.min(e.L * .12 + .8, e.L / 2), s = Math.min(1.5, e.L * .09); m.slab(e, u - s * 1.25, u + s * 1.25, H - 1 - s * 2, H - 1 + s * .5, 0, .14, m.finish('stucco', '#f6f7f4', 0, .1), 'flrtu'); for (const [p, q] of [[s, s * .32], [s * .32, s]]) m.leaf(e, rect(u - p, u + p, H - 1 - s * .75 - q, H - 1 - s * .75 + q, .18), '#2f9c74', glow); if (e.L > 22) { m.slab(e, e.L - 7, e.L - 1.5, 3, 3.6, 0, 3.6, m.finish('metal-cassette', '#c53b31', .1, .1), 'flrtu'); if (m.fine) letters(m, e, '응급실', e.L - 5.6, 3.08, 3.64, .44, '#ffffff', { finish: glow }); } }
 }
 class Church extends Landmark {
   body = { kind: 'brick', color: '#a4563e' }; win = { bay: 3.2, width: 1, sill: .7, head: .3 }; board = null; ink = '#f0ece0'; canopy = [4, 2.2]; steps = 4;
@@ -182,6 +168,8 @@ class Parking extends Landmark {
   feature() { const { m, H } = this, e = this.front, s = Math.min(1.6, e.L * .1); m.slab(e, .6, .6 + s * 1.6, H - s * 1.9, H - .2, 0, .3, m.finish('metal-cassette', '#2b62a8', .1, .1), 'flrtu'); m.leaf(e, rect(.6 + s * .5, .6 + s * .7, H - s * 1.6, H - .5, .34), '#ffffff', glow); m.leaf(e, rect(.6 + s * .7, .6 + s * 1.15, H - s * .75, H - .5, .34), '#ffffff', glow); m.leaf(e, rect(.6 + s * .95, .6 + s * 1.15, H - s * 1.05, H - .5, .34), '#ffffff', glow); m.leaf(e, rect(.6 + s * .7, .6 + s * 1.15, H - s * 1.2, H - s * 1.02, .34), '#ffffff', glow); }
 }
 class Retail extends Landmark {
+  /** 벽 위쪽을 두르는 띠. */
+  feature() { if (this.a.skin?.trim) for (const e of this.edges) this.m.leaf(e, rect(0, e.L, this.H - 2.9, this.H - 2.5, .05), this.a.skin.trim, matt); }
   body = { kind: 'metal-cassette', color: '#d9d8d3' }; board = '#c8412f'; canopy = [12, 3.5];
   storey(e, y0, y1, seed) { if (e.L < 2) return super.storey(e, y0, y1, seed); cladding(this.m, e, 0, e.L, y0, y1, 0, { color: this.a.skin?.wall ?? '#d9d8d3', bay: 3, row: 1.6, seed: seed + 1 }); }
   ground(e, i) { if (e === this.front) return super.lobby(e); if (e.L < 4) return this.m.slab(e, 0, e.L, 0, this.G, 0, 0, this.wall, 'f'); curtain(this.m, e, 0, e.L, 0, this.G - .8, -.05, { bay: 2.4, row: 3, tones: GLASS, frame: '#a9b1b3', seed: i, lit: .5 }); this.m.slab(e, 0, e.L, this.G - .8, this.G, 0, .2, this.wall, 'flrtu'); }

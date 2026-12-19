@@ -38,7 +38,10 @@ export function candidates(item, all, taken, seen = {}) {
   return out.sort((a, b) => b.score - a.score);
 }
 const presets = new Map(read(join(here, '../../../src/world-real/factory/presets.json')).presets?.map(p => [p.id, p]) ?? read(join(here, '../../../src/world-real/factory/presets.json')).map(p => [p.id, p]));
-const skinOf = shape => { const p = presets.get(shape?.facade?.preset); return p && { finish: p.finish, wall: p.wall, trim: p.trim, frame: p.frame }; };
+// 실제 사진에서 본 외벽. 자동 설정보다 먼저다.
+const seenWalls = read(join(here, 'seen.json'));
+const skinOf = (shape, name) => { if (seenWalls[name]) { const { from, ...skin } = seenWalls[name]; return skin; } return presetOf(shape); };
+const presetOf = shape => { const p = presets.get(shape?.facade?.preset); return p && { finish: p.finish, wall: p.wall, trim: p.trim, frame: p.frame }; };
 const shown = name => name.replace(/\s*\(.*\)\s*/u, '').replace(/^무명.*|^(기타 )?(청사|도서관|시설|공공청사|체육시설|연구시설|학교시설|주민센터|파출소|학교|문화시설|사회복지시설|공공청사시설|청소년수련시설)( 기타)?$/u, '').replace(/(운동장|어린이놀이터|재활용품집하장)$/u, '').replace(/^지방자치단체.*/u, '').slice(0, 16);
 
 export function instances(zone) {
@@ -48,7 +51,7 @@ export function instances(zone) {
   const all = [], owner = new Set(taken);
   for (const tile of Object.keys(index.tiles)) { const [lon, lat] = index.tiles[tile].center, seen = new Set(); for (const b of read(join(F, 'run/tiles', zone, 'public/tiles', tile, `structures-${index.tiles[tile].layers.structures[0].slice(0, 12)}.json.gz`)).data.buildings) { const key = b.sourceId ?? b.id, known = book.get(key); if (!known || seen.has(key)) continue; seen.add(key); all.push({ ...known, building: b, lon: lon + b.point[0] / 88400, lat: lat - b.point[1] / 111000, area: Math.abs(b.ring.reduce((s, [x, z], i) => { const [p, q] = b.ring[(i + 1) % b.ring.length]; return s + x * q - p * z; }, 0)) / 2 }); } }
   // 이름까지 같은 건물이 있는 명소가 먼저 고른다.
-  const sure = item => { const best = candidates(item, all, new Set())[0]; return best ? best.score + best.like : -99; }, order = list.filter(item => !named.has(item.id)).map(item => [sure(item), item]).sort((a, b) => b[0] - a[0]).map(([, item]) => item);
+  const sure = item => { const best = candidates(item, all, new Set())[0]; return best ? best.score + best.like + (best.at === 0 && best.d < 15 && item.keys.some(key => key.startsWith('way/')) ? 60 : 0) : -99; }, order = list.filter(item => !named.has(item.id)).map(item => [sure(item), item]).sort((a, b) => b[0] - a[0]).map(([, item]) => item);
   for (const item of order) {
     const found = candidates(item, all, owner, eye)[0];
     if (!found) { lost.push({ id: item.id, name: item.name, why: '좌표와 이름으로 건물을 찾지 못했다' }); continue; }
@@ -60,7 +63,7 @@ export function instances(zone) {
     // 거의 같은 변이 여덟 개 넘게 둘러선 낮은 큰 방은 둥근 강당이다.
     const long = edges.filter(e => e.length > 3), around = long.reduce((n, e) => n + e.length, 0), round = (building.floors ?? 1) <= 3 && long.length >= 8 && 4 * Math.PI * found.area / around ** 2 > .9 && long.every(e => e.length < around * .2) && !building.holes?.length;
     const kind = round ? 'round' : type === 'apartment' && found.area > 2350 && (building.floors ?? 1) >= 24 || type === 'retail' && (building.floors ?? 1) >= 24 ? 'complex' : type;
-    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: roofs[found.key], name: under ? '' : shown(item.name), facing, skin: skinOf(found.shape), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
+    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: roofs[found.key], name: under ? '' : shown(item.name), facing, skin: skinOf(found.shape, item.name), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
   }
   return { made, lost, shared, total: list.length };
 }
