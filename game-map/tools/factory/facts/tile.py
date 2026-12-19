@@ -61,6 +61,7 @@ class Resources:
                     row = self.ix.find(d["key"].split("/")[-1])
                     if row is not None:
                         self.presence_tiles.add((int(self.ix.tiles[row][0]), int(self.ix.tiles[row][1])))
+        self.model_presence = dict(self.presence)  # the aerial model's own labels, before the looked-at verdicts
         # the looked-at verdicts replace the model's label; 모름 leaves the model's label as it was
         for key, verdict in self.eyes.items():
             if verdict in EYE_LABEL:
@@ -175,7 +176,7 @@ def build_tile(col, row, res, tile_rows=None):
     demolition_sites = []
     for i, ev in demolished_idx.items():
         removed_idx[i] = {"demolished": True, "pnu": blds[i]["props"]["pnu"], "signals": ev["signals"]}
-        state = {"공사장": "construction", "없음": "vacant", "빈 땅": "vacant"}.get(res.eyes.get(f"gis_buildings/{blds[i]['key']}"))
+        state = {"공사장": "construction", "없음": "vacant", "빈 땅": "vacant", "모름": "unknown"}.get(res.eyes.get(f"gis_buildings/{blds[i]['key']}"))
         if state and shapes[i].geom_type == "Polygon":
             demolition_sites.append({"parcel": blds[i]["props"]["pnu"], "state": state, "key": f"gis_buildings/{blds[i]['key']}",
                           "evidence": [["eyes", res.eyes.get(f"gis_buildings/{blds[i]['key']}"), "aerial-eyes"], *[["s", sig, None] for sig in ev["signals"]]],
@@ -760,6 +761,7 @@ def detect_demolished(blds, shapes, res, tile):
             continue
         reg_rows = res.register.parcel(p["pnu"])
         key = f"gis_buildings/{b['key']}"
+        large_hold = False
         if key in res.suspect_keys and res.eyes.get(key) in GONE_VERDICTS and res.presence.get(key) == "gone":
             # a standing building that the aerial model gave a bare roof probability of 0.15 or less and that the aerial look called gone:
             # taken out unless it is protected; the register row that remains is written next to the decision
@@ -767,7 +769,9 @@ def detect_demolished(blds, shapes, res, tile):
             mains = [r["serial"] for r in reg_rows if r["role"] != "부속건축물"]
             signals = ["aerial_model_gone", "aerial_eyes_gone"] + (["register_row_remains"] if mains else [])
             if not keep and shapes[i].area >= LARGE_LOOK_AGAIN_M2:
-                # a large outline is looked at once more with the whole outline in the picture before it is taken out
+                # a large outline keeps the state of the earlier build until it is looked at again with the whole outline in the picture:
+                # it is judged below without this look, on the earlier signals only
+                large_hold = True
                 log.append({"key": key, "pnu": p["pnu"], "decision": "held_large", "signals": signals, "eye": res.eyes[key], "name": p.get("name") or None,
                             "areaM2": round(shapes[i].area), "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
             elif keep:
@@ -777,9 +781,10 @@ def detect_demolished(blds, shapes, res, tile):
                 log.append({"key": key, "pnu": p["pnu"], "decision": "confirmed", "signals": signals, "eye": res.eyes[key], "name": p.get("name") or None,
                             "areaM2": round(shapes[i].area), "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
                 found[i] = {"signals": signals, "decision": "confirmed"}
-            continue
+            if not large_hold:
+                continue
         if any(r["role"] != "부속건축물" for r in reg_rows):
-            verdict = res.eyes.get(f"gis_buildings/{b['key']}")
+            verdict = None if large_hold else res.eyes.get(f"gis_buildings/{b['key']}")
             if verdict in GONE_VERDICTS:
                 mains = [r["serial"] for r in reg_rows if r["role"] != "부속건축물"]
                 log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": "eye_not_applied", "signals": [], "eye": verdict,
@@ -793,12 +798,10 @@ def detect_demolished(blds, shapes, res, tile):
                 inter = shapes[i].intersection(g).area
                 if inter > 0:
                     overlaps.append((inter / shapes[i].area, g.area, n_rows[int(j)]["a"]["NMLY"]))
-        ev = demolish.evaluate(shapes[i].area, p["floors"], reg_rows, res.closed.parcel(p["pnu"]), overlaps, res.presence.get(f"gis_buildings/{b['key']}"), extras_here.redevelopment(shapes[i], p))
-        verdict = res.eyes.get(f"gis_buildings/{b['key']}")
-        if verdict == "모름" and ev["decision"] == "confirmed":
-            # the aerial look could not tell: not taken out on the automatic sources alone
-            ev = {**ev, "decision": "held_unknown"}
-        elif verdict in GONE_VERDICTS and ev["decision"] not in ("confirmed", "protected"):
+        ev = demolish.evaluate(shapes[i].area, p["floors"], reg_rows, res.closed.parcel(p["pnu"]), overlaps, (res.model_presence if large_hold else res.presence).get(f"gis_buildings/{b['key']}"), extras_here.redevelopment(shapes[i], p))
+        # a look that says 모름 is no signal either way: the earlier signals decide; only 있음 (a roof) revives a building
+        verdict = None if large_hold else res.eyes.get(f"gis_buildings/{b['key']}")
+        if verdict in GONE_VERDICTS and ev["decision"] not in ("confirmed", "protected"):
             mains = [r["serial"] for r in reg_rows if r["role"] != "부속건축물"]
             why = (f"대장 주건축물 행이 남아 있음({', '.join(mains[:3])})" if mains else "수치지도가 같은 자리에 같은 크기의 건물을 보임" if "ngii_absent" not in ev["signals"] and "ngii_larger" not in ev["signals"]
                    else "다른 후보 조건에 걸리지 않음")
@@ -812,7 +815,6 @@ def detect_demolished(blds, shapes, res, tile):
                 ev = {**ev, "decision": "queued_for_aerial"}
         if ev["decision"] != "none":
             log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": ev["decision"], "signals": ev["signals"],
-                        **({"streetQueue": True} if f"gis_buildings/{b['key']}" in res.suspect_keys and verdict == "모름" and ev["signals"] else {}),
                         **({"protectedBy": ev["protectedBy"]} if "protectedBy" in ev else {}), **({"eye": ev["eye"], "why": ev["why"]} if "eye" in ev else {}), "name": p.get("name") or None, "areaM2": round(shapes[i].area),
                         "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
         if ev["decision"] == "confirmed":
@@ -1016,6 +1018,11 @@ def write_tile(root, col, row, entries, inputs):
     root.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
     payload = {"v": 1, "tile": grid.tile_id(col, row), "inputs": inputs, "sources": SOURCE_NAMES, "removed": removed, "replacedLog": getattr(entries, "dispositions", []), "demolishedLog": getattr(entries, "demolished_log", []), "sites": getattr(entries, "sites", []), "buildings": entries}
+    return dump_tile(path, payload)
+
+
+def dump_tile(path, payload):
+    temp = path.with_suffix(".tmp")
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     with temp.open("wb") as handle:
         with gzip.GzipFile(filename="", mode="wb", fileobj=handle, mtime=0, compresslevel=6) as stream:

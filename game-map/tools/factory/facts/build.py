@@ -139,6 +139,7 @@ def tiles(only=None, zone=None, jobs=8, force=False, stage=True):
             if done % 25 == 0 or done == len(found):
                 print(f"tiles {done}/{len(found)} buildings written so far {total} elapsed {time.time() - started:.0f}s", flush=True)
     if stage:
+        print("one tile per building:", json.dumps(one_tile_per_building(root, found), ensure_ascii=False), flush=True)
         result = coverage(zone, root=root, only=found)
         print(json.dumps(result, ensure_ascii=False), flush=True)
         if result["missing"] or result["duplicates"] or result["wrongTile"] or result["vworldPriorityViolations"]["count"] or result["replacedOverlaps"] or result["oldWithNewName"]:
@@ -336,6 +337,39 @@ def reads(zone):
     return {"zone": zone, "readsFile": str(out), "buildings": result["buildings"], "adopted": {f: result["adopted"].get(f, {}) for f in ("floors", "height", "approved", "use", "name")}}
 
 
+def one_tile_per_building(root, found):
+    """A building key that two tiles of a build both carry (a new outline that two neighbouring parcels both picked) stays in the tile that holds
+    the outline's centre, or the first tile when none of them does; the other tiles drop it and log the drop in their replacedLog."""
+    import gzip
+    from pathlib import Path
+    from . import tile as tile_module
+    root = Path(root)
+    holders = {}
+    payloads = {}
+    for t in found:
+        path = root / f"{grid.tile_id(*t)}.json.gz"
+        with gzip.open(path, "rt", encoding="utf-8") as stream:
+            payloads[t] = json.load(stream)
+        for key in payloads[t]["buildings"]:
+            holders.setdefault(key, []).append(t)
+    dropped, changed = [], set()
+    for key, tiles_of in holders.items():
+        if len(tiles_of) < 2:
+            continue
+        cx, cy = payloads[tiles_of[0]]["buildings"][key]["id"]["center"]
+        home = grid.tile_of(cx, cy)
+        keep = home if home in tiles_of else sorted(tiles_of)[0]
+        for t in tiles_of:
+            if t != keep:
+                del payloads[t]["buildings"][key]
+                payloads[t].setdefault("replacedLog", []).append({"key": key, "decision": "dropped_second_copy", "keptIn": grid.tile_id(*keep)})
+                changed.add(t)
+                dropped.append([key, grid.tile_id(*t), grid.tile_id(*keep)])
+    for t in changed:
+        tile_module.dump_tile(root / f"{grid.tile_id(*t)}.json.gz", payloads[t])
+    return {"dropped": len(dropped), "examples": dropped[:10]}
+
+
 def coverage(zone=None, root=None, only=None):
     """EDITOR-PLAN 20.21: the pass is counted against the V-World file, not against the tiles. Every polygon row the map's collect step
     keeps must have exactly one entry. Returns the counts and writes the missing keys to coverage-missing.txt."""
@@ -354,8 +388,6 @@ def coverage(zone=None, root=None, only=None):
     store = Facts(root or OUT)
     for tile in store.tiles():
         for key in [*store.tile(tile)["buildings"], *(store.tile(tile).get("removed") or {})]:
-            if not key.startswith("gis_buildings/"):
-                continue
             if key in seen:
                 duplicate += 1
             seen[key] = tile
