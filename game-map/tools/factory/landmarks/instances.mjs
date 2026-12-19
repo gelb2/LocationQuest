@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { faces } from '../../../src/world-real/jongno/facade-kit.js';
+import { judge, namesOf } from './linking.mjs';
 
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(' '); return [key, rest.join(' ') || true]; })), here = new URL('.', import.meta.url).pathname;
 const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join(here, '../../../.terrain-cache'), 'seoul/factory'), read = file => JSON.parse(file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file));
@@ -29,11 +30,12 @@ const alike = (a, b) => a.length > 1 && b.length > 1 && (a === b ? 70 : b.includ
 export function candidates(item, all, taken, seen = {}) {
   const type = nameType(item.name), want = fits[type], me = core(item.name), out = [], placed = Number.isFinite(item.lat);
   for (const x of all) {
-    const at = item.keys.indexOf(x.key), d = placed ? Math.hypot((x.lon - item.lon) * 88400, (x.lat - item.lat) * 111000) : 100, like = alike(me, core(x.building.name)); if (d > 160 && at < 0 && !(like >= 55 && !placed)) continue;
+    const link = judge(item, x, type, nameType); if (!link.ok) { if (link.host) item.host ??= { key: x.key, name: namesOf(x).own[0] ?? null, why: link.why }; continue; }
+    const at = item.keys.indexOf(x.key), d = placed ? Math.hypot((x.lon - item.lon) * 88400, (x.lat - item.lat) * 111000) : 100, like = alike(me, core(x.building.name)); 
     const use = x.building.use ?? '', size = x.area * Math.max(1, Math.min(8, x.building.floors ?? 1)), exit = type === 'station' && /출입구/u.test(x.building.name ?? '');
     let score = like + (at < 0 ? 0 : 34 - at * 4) - Math.min(45, d / 3) + Math.min(16, Math.log2(size + 1)) + (want ? want.test(use) ? 20 : -12 : 0) + (like >= 55 && type !== 'station' ? Math.min(24, Math.max(0, Math.log2(size + 1) - 8) * 5) : 0) - (size < 25 && !exit ? 35 : 0) - ((x.building.heightM ?? 0) > 12 + (x.building.floors ?? 1) * 8 ? 40 : 0) - (taken.has(x.key) ? 48 : 0) - (seen[x.key] === '없음' ? 60 : 0);
     if (type === 'station') score += exit ? 25 : want.test(use) && size > 200 ? 45 : like >= 55 && x.building.floors === 1 ? 20 : -40;
-    out.push({ ...x, d: Math.round(d), score: Math.round(score), like, at });
+    out.push({ ...x, d: Math.round(d), score: Math.round(score), like, at, link });
   }
   return out.sort((a, b) => b.score - a.score);
 }
@@ -59,7 +61,7 @@ export function instances(zone) {
   const sure = item => { const best = candidates(item, all, new Set())[0]; return best ? best.score + best.like + (best.at === 0 && best.d < 15 && item.keys.some(key => key.startsWith('way/')) ? 60 : 0) : -99; }, order = list.filter(item => !named.has(item.id)).map(item => [sure(item), item]).sort((a, b) => b[0] - a[0]).map(([, item]) => item);
   for (const item of order) {
     const found = candidates(item, all, owner, eye)[0];
-    if (!found) { lost.push({ id: item.id, name: item.name, why: '좌표와 이름으로 건물을 찾지 못했다' }); continue; }
+    if (!found) { lost.push({ id: item.id, name: item.name, why: item.host?.why ?? '이름과 용도가 맞는 건물이 자리에 없다', host: item.host?.key }); continue; }
     if (taken.has(found.key)) { shared.push([item.name, found.key, item.id]); continue; }
     if (made.has(found.key)) { made.get(found.key).landmarks.push(item.id); shared.push([item.name, made.get(found.key).name]); continue; }
     owner.add(found.key); const { building } = found;
@@ -68,7 +70,7 @@ export function instances(zone) {
     // 거의 같은 변이 여덟 개 넘게 둘러선 낮은 큰 방은 둥근 강당이다.
     const long = edges.filter(e => e.length > 3), around = long.reduce((n, e) => n + e.length, 0), round = (building.floors ?? 1) <= 3 && long.length >= 8 && 4 * Math.PI * found.area / around ** 2 > .9 && long.every(e => e.length < around * .2) && !building.holes?.length;
     const kind = round ? 'round' : type === 'apartment' && found.area > 2350 && (building.floors ?? 1) >= 24 || type === 'retail' && (building.floors ?? 1) >= 24 ? 'complex' : type;
-    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: roofs[found.key], name: under ? '' : shown(item.name), facing, skin: wallOf(found.key, skinOf(found.shape, item.name, schools[found.key])), look: lookOf(found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
+    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use, why: found.link.why, off: found.link.off }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: roofs[found.key], name: under ? '' : shown(item.name), facing, skin: wallOf(found.key, skinOf(found.shape, item.name, schools[found.key])), look: lookOf(found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
   }
   return { made, lost, shared, total: list.length };
 }
@@ -77,7 +79,9 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const { made, lost, shared, total } = instances(o.zone), out = join(F, 'landmarks/models', o.zone), count = {}, bad = [], heavy = [];
   rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
   const { partsModel } = o.check ? await import('../../../src/world-real/factory/index.js') : {};
-  writeFileSync(join(out, 'shared.txt'), shared.map(([, , id]) => id).filter(Boolean).join('\n'));
+  // 이을 건물이 없는 명소도 발행을 막지 않는다: 그 자리의 건물은 자료대로의 외벽으로 선다. 무엇을 왜 이었고 잇지 않았는지는 links-<구역>.json에 남는다.
+  writeFileSync(join(out, 'shared.txt'), [...shared.map(([, , id]) => id), ...lost.map(({ id }) => id)].filter(Boolean).join('\n'));
+  writeFileSync(join(out, '../links-' + o.zone + '.json'), JSON.stringify({ v: 1, zone: o.zone, made: [...made].map(([key, { landmarks, name, type, building, by }]) => ({ key, landmarks, name, type, floors: building.floors, ...by })), lost }, null, 1));
   for (const [key, { model, landmarks, type, building, name }] of made) {
     count[type] = (count[type] ?? 0) + 1;
     if (partsModel) try {
@@ -89,5 +93,5 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   }
   heavy.sort((a, b) => b[0] - a[0]);
   console.log(JSON.stringify({ 명소: total, 건물: made.size, 종류: count, 못세움: bad, 못이음: lost, 함께쓰는건물: shared, 약한연결: [...made.values()].filter(x => x.by.score < 30).map(x => [x.name, x.by.name, x.by.use, x.by.d + 'm', x.by.score]), 지하역: [...made.values()].filter(x => x.under).map(x => x.name), 삼각형: { 합: heavy.reduce((n, x) => n + x[0], 0), 큰것: heavy.slice(0, 5) } }, null, 1));
-  process.exitCode = bad.length || lost.length ? 1 : 0;
+  process.exitCode = bad.length ? 1 : 0;
 }
