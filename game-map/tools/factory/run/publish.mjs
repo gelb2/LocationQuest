@@ -6,6 +6,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, r
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
+import { applyCorrections } from './corrections.mjs';
 import { landmarkModels } from './landmark-models.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(/[ =]/u); return [key, rest.join(' ')]; }));
@@ -58,6 +59,8 @@ write(currentFile, JSON.stringify(current));
 // 어느 조각도 쓰지 않는 모형 파일은 지운다.
 const used = new Set(Object.entries(current.tiles).flatMap(([id, hash]) => Object.values(read(join(out, 'tiles', `${id}-${hash}.json.gz`)).buildings).map(each => each.model?.id?.replace('parts:', '')).filter(Boolean)));
 for (const name of readdirSync(join(out, 'models'))) if (!used.has(name.split('.')[0])) rmSync(join(out, 'models', name));
+// 3. 손으로 확인해 고친 건물을 다시 건다.
+if (!args.site) applyCorrections(site);
 const missing = models.map(({ name, building }) => ({ name, building })).filter(each => !placed.some(done => done.name === each.name));
 mkdirSync(join(F, 'run/published'), { recursive: true });
 write(join(F, 'run/published', args.zone + '.json'), JSON.stringify({ v: 1, zone: args.zone, revision: current.revision, tiles, settings: [...new Set(settings)], models: placed, modelsWithoutBuilding: missing }));

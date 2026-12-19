@@ -1,0 +1,356 @@
+{
+ "v": 1,
+ "note": "조각 자료에서 손으로 확인해 고친 건물. publish.mjs가 구역을 실은 뒤 다시 건다.",
+ "buildings": [
+  {
+   "key": "gis_buildings/11230000038580",
+   "tile": "-7_-3",
+   "why": "제기제4구역 안의 집. 구역 전체가 2026-02-27에 해체를 마쳤고 항공 사진에도 터만 있다.",
+   "sources": [
+    "동대문구청 제기제4구역 사업 연혁 https://www.ddm.go.kr/www/contents.do?key=930",
+    "브이월드 항공 사진"
+   ],
+   "gone": true
+  },
+  {
+   "key": "gis_buildings/11260000261090",
+   "tile": "-4_-3",
+   "why": "홈플러스 면목동점 주차장 앞 보도 위의 33×3m 도형. 대장에 층수와 높이가 없고 항공 사진에는 포장과 화단만 있다.",
+   "sources": [
+    "GIS건물통합정보 11260-26109",
+    "브이월드 항공 사진"
+   ],
+   "gone": true
+  },
+  {
+   "key": "gis_buildings/11260000135330",
+   "tile": "-4_-4",
+   "why": "면목동 145-24의 1985년 건물. 2023-11-08 말소됐고 그 자리에 145-22의 새 건물이 섰다.",
+   "sources": [
+    "서울시 건축물대장 표제부·폐쇄말소대장(OA-22424·OA-22423)",
+    "브이월드 항공 사진"
+   ],
+   "gone": true
+  },
+  {
+   "key": "gis_buildings/11260000202580",
+   "tile": "-4_-4",
+   "why": "면목동 145-23의 1994년 집은 2023-11-08 말소됐다. 145-22·23·24를 합친 자리에 2024-09-10 사용승인된 6층 다세대주택을 세운다. 윤곽은 항공 사진에서 재고 건축면적 164.7㎡에 맞췄다.",
+   "sources": [
+    "서울시 건축물대장 표제부·폐쇄말소대장(OA-22424·OA-22423)",
+    "브이월드 항공 사진"
+   ],
+   "record": {
+    "name": null,
+    "ring": [
+     [
+      237.53,
+      -90.47
+     ],
+     [
+      245.83,
+      -90.37
+     ],
+     [
+      245.53,
+      -70.47
+     ],
+     [
+      237.03,
+      -70.67
+     ],
+     [
+      237.53,
+      -90.47
+     ]
+    ],
+    "point": [
+     241.48,
+     -80.5
+    ],
+    "floors": 6,
+    "heightM": 18.8,
+    "heightQuality": "register_height",
+    "year": 2024,
+    "use": "공동주택",
+    "structure": "철근콘크리트구조",
+    "roof": "flat"
+   },
+   "settings": {
+    "facts": {
+     "floors": 6,
+     "heightM": 18.8
+    },
+    "entrance": {
+     "at": 0.5,
+     "canopy": false,
+     "steps": 0,
+     "type": "pilotis",
+     "wall": 2
+    },
+    "facade": {
+     "base": {
+      "color": "#8f897d",
+      "finish": "stone-rough",
+      "heightM": 0.65
+     },
+     "color": "#e1ded4",
+     "dirt": 0.07,
+     "preset": "brick-long-white",
+     "tone": 2,
+     "wear": 0.07
+    },
+    "roof": {
+     "color": "#c3c6ca",
+     "material": "concrete",
+     "props": [
+      "stair",
+      "lift"
+     ],
+     "shape": "flat"
+    },
+    "trims": {
+     "balcony": true,
+     "columns": 4,
+     "cornice": false,
+     "hood": 0
+    }
+   }
+  },
+  {
+   "key": "ngii/B0010000000RNYJU1",
+   "tile": "-4_-4",
+   "why": "면목동 145-22의 대장이 50m 떨어진 이 도형에 잘못 붙어 6층 18.8m로 서 있었다. 수치지도의 5층으로 돌리고 높이는 층마다 3.1m로 셈한다.",
+   "sources": [
+    "국토지리정보원 연속수치지도 5000(2024) B0010000000RNYJU1"
+   ],
+   "record": {
+    "floors": 5,
+    "heightM": 15.7,
+    "heightQuality": "display_estimate",
+    "year": null
+   },
+   "settings": {
+    "facts": {
+     "floors": 5,
+     "heightM": 15.7
+    }
+   }
+  },
+  {
+   "key": "gis_buildings/11230000172030",
+   "tile": "-6_-4",
+   "why": "휘경동 183-369의 1992년 2층 건물은 2016-12-08 말소됐다. 2017-01-16 사용승인된 3층 10.9m 다중주택을 세운다. 윤곽은 항공 사진에서 재고 건축면적 97.98㎡에 맞췄다.",
+   "sources": [
+    "서울시 건축물대장 표제부·폐쇄말소대장(OA-22424·OA-22423)",
+    "브이월드 항공 사진"
+   ],
+   "record": {
+    "ring": [
+     [
+      216.65,
+      -262.91
+     ],
+     [
+      226.95,
+      -262.71
+     ],
+     [
+      226.05,
+      -253.11
+     ],
+     [
+      216.25,
+      -253.51
+     ],
+     [
+      216.65,
+      -262.91
+     ]
+    ],
+    "point": [
+     221.5,
+     -258.1
+    ],
+    "floors": 3,
+    "heightM": 10.9,
+    "heightQuality": "register_height",
+    "year": 2017,
+    "use": "단독주택",
+    "structure": "철근콘크리트구조"
+   },
+   "settings": {
+    "facts": {
+     "floors": 3,
+     "heightM": 10.9
+    },
+    "entrance": {
+     "at": 0.5,
+     "canopy": false,
+     "steps": 1,
+     "type": "steel",
+     "wall": 3
+    },
+    "facade": {
+     "base": {
+      "color": "#979690",
+      "finish": "concrete",
+      "heightM": 0.6
+     },
+     "color": "#d9d3c8",
+     "dirt": 0.3,
+     "preset": "brick-long-white",
+     "tone": 3,
+     "wear": 0.3
+    },
+    "roof": {
+     "color": "#cfd0d2",
+     "material": "concrete",
+     "props": [
+      "stair"
+     ],
+     "shape": "flat"
+    }
+   }
+  },
+  {
+   "key": "gis_buildings/11230000178430",
+   "tile": "-6_-5",
+   "why": "이문동 264-319의 1976년 집은 2017-03-20 말소됐다. 2017-08-09 사용승인된 3층 9.0m 다중주택을 세운다. 윤곽은 항공 사진에서 재고 건축면적 88.65㎡에 맞췄다.",
+   "sources": [
+    "서울시 건축물대장 표제부·폐쇄말소대장(OA-22424·OA-22423)",
+    "브이월드 항공 사진"
+   ],
+   "record": {
+    "ring": [
+     [
+      -7.31,
+      9.27
+     ],
+     [
+      1.49,
+      8.37
+     ],
+     [
+      3.99,
+      16.77
+     ],
+     [
+      -6.51,
+      18.17
+     ],
+     [
+      -7.31,
+      9.27
+     ]
+    ],
+    "point": [
+     -2.1,
+     13.3
+    ],
+    "floors": 3,
+    "heightM": 9.0,
+    "heightQuality": "register_height",
+    "year": 2017,
+    "use": "단독주택",
+    "structure": "철근콘크리트구조"
+   },
+   "settings": {
+    "facts": {
+     "floors": 3,
+     "heightM": 9
+    },
+    "entrance": {
+     "at": 0.5,
+     "canopy": false,
+     "steps": 1,
+     "type": "steel",
+     "wall": 2
+    },
+    "facade": {
+     "base": {
+      "color": "#979690",
+      "finish": "concrete",
+      "heightM": 0.6
+     },
+     "color": "#d9d3c8",
+     "dirt": 0.3,
+     "preset": "brick-long-white",
+     "tone": 3,
+     "wear": 0.3
+    },
+    "roof": {
+     "color": "#6b7573",
+     "material": "concrete",
+     "props": [
+      "stair"
+     ],
+     "shape": "flat"
+    }
+   }
+  },
+  {
+   "key": "gis_buildings/11230000233500",
+   "tile": "-6_-5",
+   "why": "경희의료원 본관. 명소 번호의 자릿수가 틀려 이름과 모형이 서쪽 5층 건물에 붙어 있었다. 대장 '의료원본관(27)'은 지상 16층 65.5m다.",
+   "sources": [
+    "서울시 건축물대장 표제부(OA-22424) 1007-12319",
+    "GIS건물통합정보 11230-23350",
+    "국토지리정보원 연속수치지도 5000(2024) B0010000000RQOM03 16층"
+   ],
+   "record": {
+    "name": "경희의료원 본관"
+   },
+   "settings": {
+    "signs": []
+   },
+   "model": "models/json/kyunghee-medical.json"
+  },
+  {
+   "key": "gis_buildings/11230000255080",
+   "tile": "-6_-5",
+   "why": "본관 서쪽의 낮은 건물에 '경희의료원 본관, 서관' 간판과 입주 식당 이름이 붙어 있었다. 간판을 떼고 종류별 병원 모형만 남긴다.",
+   "sources": [
+    "GIS건물통합정보 11230-25508",
+    "브이월드 항공 사진"
+   ],
+   "record": {
+    "name": null
+   },
+   "settings": {
+    "signs": []
+   },
+   "model": {
+    "v": 1,
+    "name": "경희의료원 서쪽 낮은 건물",
+    "building": "gis_buildings/11230000255080",
+    "ops": [
+     {
+      "op": "module",
+      "id": "landmark",
+      "at": [
+       0,
+       0,
+       0
+      ],
+      "turn": 0,
+      "args": {
+       "type": "hospital",
+       "roof": "#92a99f",
+       "name": "",
+       "facing": 184,
+       "skin": {
+        "finish": "stucco",
+        "wall": "#ddd2b4",
+        "trim": "#b98f5f",
+        "frame": "#5a6a6e",
+        "window": "grid"
+       },
+       "seed": 80677
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
