@@ -6,6 +6,7 @@ const BY_NAME = new Map(FACADE_PRESETS.map((p) => [p.name, p.index]));
 export const presetIndex = (name) => BY_NAME.get(name);
 
 // 5.2 2번: 글에 든 낱말 → 외벽 번호(적힌 차례대로 본다)
+export const BRICK_PRESETS = new Set([0, 2, 12, 13, 14, 15, 16]); // brick-*, brick-long-*
 export const KEYWORD_RULES = [['커튼월', 39], ['유리', 39], ['판넬', 34], ['적벽돌', 0], ['화강석', 22], ['드라이비트', 29], ['노출콘크리트', 19]];
 
 /**
@@ -13,6 +14,16 @@ export const KEYWORD_RULES = [['커튼월', 39], ['유리', 39], ['판넬', 34],
  * 돌려주는 값: { rule, list } — rule은 설계서 5.2의 줄 번호(추정 용도로 채운 건 뒤에 i), list는 후보 번호들.
  */
 export function facadeCandidates(entry, c) {
+  const out = candidatesFor(entry, c);
+  // 연면적이 큰 판매·운수시설은 벽돌 외벽을 후보에서 뺀다(명소 전용 모형이 생길 때까지). 낱말 규칙(2)과 OSM 재료(1)는 자료라서 그대로 둔다.
+  if (c.large && out.rule !== '2' && out.rule !== '2h') {
+    const kept = out.list.filter((i) => !BRICK_PRESETS.has(i));
+    return { ...out, list: kept.length ? kept : [22, 32, 36, 42], rule: `${out.rule}L` };
+  }
+  return out;
+}
+
+function candidatesFor(entry, c) {
   const text = `${structureText(entry)} ${useText(entry)}`;
   // 2h: 목구조 2층 이하(공동주택 제외)에 기와 지붕이거나 지붕 재료 자료가 없으면 용도와 관계없이 한옥이다. 구조 글에 한식·한옥이 있으면 낱말 규칙보다 먼저다.
   if (c.hanokLike && c.koreanStyle) return { rule: '2h', list: [48] };

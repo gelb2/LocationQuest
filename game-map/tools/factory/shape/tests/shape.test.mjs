@@ -4,6 +4,7 @@ import { decideBuilding, fallbackFacade, primaryFacade, readFacts } from '../dec
 import { FAMILY_VARIANTS, facadeCandidates, neighbourVote } from '../facade.mjs';
 import { touchesRect } from '../tile.mjs';
 import { checkSettings, FACADE_PRESETS } from '../shared.mjs';
+import { roofColorOf } from '../roofcolor.mjs';
 
 const RING = [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]];
 function entry(over = {}) {
@@ -244,4 +245,41 @@ test('놀이시설 구역 판정: 박물관·미술관 면은 놀이시설이 �
   assert.equal(v([{ kind: 'tourism=museum', name: '어린이 놀이 박물관' }]), null);
   assert.equal(v([{ kind: 'tourism=gallery', name: '갤러리' }]), null);
   assert.equal(v([{ kind: 'leisure=miniature_golf', name: null }]), 'amusement');
+});
+
+test('지붕 색: 사진에서 잰 색이 먼저, 없으면 구역 비율, OSM 색은 그대로', () => {
+  const measured = decide(entry(), { roofColor: { rgb: '#c8c4bc', measured: true } });
+  assert.equal(measured.settings.roof.color, '#c8c4bc');
+  assert.equal(measured.why.roofColor, 'aerial');
+  const share = decide(entry(), { roofColor: { rgb: '#eeeeee', measured: false, subtype: '흰색' } });
+  assert.equal(share.settings.roof.color, '#eeeeee');
+  assert.equal(share.why.roofColor, 'aerial-share:흰색');
+  const osm = decide(entry({ colours: { wall: null, wallMaterial: null, roof: '#336699' } }), { roofColor: { rgb: '#c8c4bc', measured: true } });
+  assert.equal(osm.settings.roof.color, '#336699');
+  const none = decide(entry());
+  assert.notEqual(none.why.roofColor, 'aerial');
+});
+
+test('지붕 색 찾기: 가까운 영상 값을 건물에 붙이고, 없으면 구역 비율대로 나눈다', () => {
+  const grid = new Map([['10,10', [{ center: [105, 105], pnu: '1', rgb: '#102030', kind: '평지붕', subtype: '회색' }]]]);
+  const roofs = { grid, total: 2, kinds: [{ name: '회색', n: 1, rgb: '#999999' }, { name: '흰색', n: 1, rgb: '#eeeeee' }] };
+  const near = roofColorOf(roofs, { id: { pnu: '1', center: [106, 106] } }, 'k');
+  assert.deepEqual([near.rgb, near.measured], ['#102030', true]);
+  const far = roofColorOf(roofs, { id: { pnu: '1', center: [150, 150] } }, 'k');
+  assert.equal(far.measured, false);
+  assert.ok(['#999999', '#eeeeee'].includes(far.rgb));
+  const otherParcel = roofColorOf(roofs, { id: { pnu: '2', center: [106, 106] } }, 'k');
+  assert.equal(otherParcel.measured, false);
+});
+
+test('연면적이 큰 판매·운수시설은 벽돌 외벽 후보에서 뺀다', () => {
+  const store = (area, F) => entry({ use: { use: '판매시설', seen: [] }, floors: { use: F }, id: { pnu: '1', areaM2: area, center: [1, 1] }, approved: { use: '1985-01-01' } });
+  const big = readFacts('k', store(1500, 5));
+  assert.equal(big.large, true);
+  const bigList = facadeCandidates(store(1500, 5), big);
+  assert.ok(bigList.list.every((i) => ![0, 2, 12, 13, 14, 15, 16].includes(i)));
+  assert.ok(bigList.rule.endsWith('L'));
+  const small = readFacts('k', store(300, 3));
+  assert.equal(small.large, false);
+  assert.equal(readFacts('k', entry({ use: { use: '단독주택', seen: [] }, id: { pnu: '1', areaM2: 5000, center: [1, 1] } })).large, false);
 });

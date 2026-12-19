@@ -7,6 +7,7 @@ import { FAMILY_OF_FINISH, neighbourVote } from './facade.mjs';
 import { FACADE_PRESETS } from './shared.mjs';
 import { loadGround } from './ground.mjs';
 import { loadMapRings } from './mapring.mjs';
+import { loadRoofColors, roofColorOf } from './roofcolor.mjs';
 import { fileHash, readJson, writeJson } from './io.mjs';
 import { OUT, factsFile, hasFacts, parseTile, tileBounds, tileId } from './paths.mjs';
 
@@ -145,12 +146,13 @@ export function decideTile(tile, env) {
 
   const ground = loadGround(tile, inputs);
   const mapRings = loadMapRings(tile, neighbourTiles(tile), inputs);
+  const roofs = loadRoofColors(tile, inputs);
   const [col, row] = parseTile(tile);
   const home = tileBounds(col, row);
   const entries = new Map(), stats = [], edge = [];
   for (const item of pool) {
     if (!item.own) continue;
-    const out = decideBuilding(item.entry, { key: item.key, landmarkKeys: env.landmarkKeys, ground, mapRings: mapRings?.get(item.key) ?? null, facade: item.facade });
+    const out = decideBuilding(item.entry, { key: item.key, landmarkKeys: env.landmarkKeys, ground, mapRings: mapRings?.get(item.key) ?? null, roofColor: roofColorOf(roofs, item.entry, item.key), facade: item.facade });
     entries.set(item.key, { settings: out.settings, why: out.why });
     stats.push({ key: item.key, preset: out.settings.facade.preset, ok: out.check.ok, errors: out.check.errors, cls: out.cls, floors: out.floors, rule: item.facade.rule, awning: out.why.awning, sign: out.why.sign, flags: out.why.flags, find: out.why.find });
     const parts = absoluteParts(tile, item.c.parts);

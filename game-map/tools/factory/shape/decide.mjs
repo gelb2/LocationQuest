@@ -9,6 +9,7 @@ import { wallsOf } from './geometry.mjs';
 import { FACADE_PRESETS, checkSettings, normalizeSettings } from './shared.mjs';
 
 const PRESET = (index) => FACADE_PRESETS[index];
+export const LARGE_GROSS_M2 = 3000;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const STONE = new Set(['stone', 'stone-large', 'stone-rough']);
 
@@ -45,10 +46,12 @@ export function readFacts(key, entry) {
   const koreanStyle = wood && /한식|한옥/.test(structure);
   if (sub === 'station' || sub === 'small') cls = 'transport';
   if (sub === 'parking' || sub === 'garage') cls = 'industrial';
+  const gross = areaM2 * (floors ?? 1); // 연면적 어림: 건축면적 × 층수
+  const large = gross >= LARGE_GROSS_M2 && (/판매/.test(entry.use?.use ?? '') || cls === 'transport');
   return {
     key, cls, sub, blank, inferred, floors: floors ?? 1, floorsKnown: floors !== null, year, parts, shops,
     wood, hanokLike, hanokAssumed, koreanStyle, light: isLightSteel(entry), block: /블[럭록]/.test(structure), tileRoof: entry.roof?.material === 'tile',
-    areaM2, hanok: false, venue, tier: sub === 'amusement' ? amusementTier(areaM2, entry.height?.use) : null,
+    areaM2, large, hanok: false, venue, tier: sub === 'amusement' ? amusementTier(areaM2, entry.height?.use) : null,
   };
 }
 
@@ -227,11 +230,17 @@ export function decideBuilding(entry, env) {
   }
 
   // 지붕
-  settings.roof = { shape: roof.shape, material: roof.material, color: roof.color };
+  // 지붕 색: OSM 색이 먼저, 다음 사진에서 잰 평균색, 없으면 구역의 평지붕 색 비율, 모두 없으면 재료 기본색.
+  let roofColor = roof.color, roofColorRule = roof.colorRule;
+  if (roof.colorRule !== 'osm' && c.sub !== 'amusement' && env.roofColor && (env.roofColor.measured || roof.shape === 'flat')) {
+    roofColor = env.roofColor.rgb;
+    roofColorRule = env.roofColor.measured ? 'aerial' : `aerial-share:${env.roofColor.subtype}`;
+  }
+  settings.roof = { shape: roof.shape, material: roof.material, color: roofColor };
   const props = decideProps(entry, c, roof.shape, hash);
   settings.roof.props = props.props;
   why.props = props.rule;
-  why.roofColor = roof.colorRule;
+  why.roofColor = roofColorRule;
 
   // 부속
   const stoneBody = STONE.has(facade.osmFinish ?? body.finish);
