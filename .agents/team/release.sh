@@ -86,3 +86,7 @@ NAMSAN=$(node game-map/check-production.mjs fingerprint "$EDITION") || exit 1
 OUT=$(vercel deploy --prod --yes ${EDITION:+--build-env LQ_MAP_EDITION=$EDITION} --build-env "LQ_NAMSAN_CHECK=$NAMSAN" 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
 echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version and its map edition. See: vercel inspect <url> --logs"; exit 1; }
 [ -z "$EDITION" ] || echo "map edition $EDITION"
+# Every production deployment gets the next patch tag (v1.0.1, v1.0.2, ...) on main's commit, with the release title.
+# A failed tag leaves the deployment as it is and says so.
+git fetch -q --tags origin; LAST=$(git tag -l 'v1.0.*' | sed 's/^v1\.0\.//' | grep -E '^[0-9]+$' | sort -n | tail -1); TAG=v1.0.$(( ${LAST:-0} + 1 ))
+git tag -a "$TAG" -m "$1" origin/main && git push -q origin "refs/tags/$TAG" && echo "tag $TAG" || echo "TAG FAILED: $TAG is not on GitHub"

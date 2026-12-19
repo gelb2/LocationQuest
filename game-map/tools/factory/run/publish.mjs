@@ -55,6 +55,9 @@ for (const id of ids) {
 delete current.finishes;
 current.revision = (current.revision ?? 0) + 1;
 write(currentFile, JSON.stringify(current));
+// 어느 조각도 쓰지 않는 모형 파일은 지운다.
+const used = new Set(Object.entries(current.tiles).flatMap(([id, hash]) => Object.values(read(join(out, 'tiles', `${id}-${hash}.json.gz`)).buildings).map(each => each.model?.id?.replace('parts:', '')).filter(Boolean)));
+for (const name of readdirSync(join(out, 'models'))) if (!used.has(name.split('.')[0])) rmSync(join(out, 'models', name));
 const missing = models.map(({ name, building }) => ({ name, building })).filter(each => !placed.some(done => done.name === each.name));
 mkdirSync(join(F, 'run/published'), { recursive: true });
 write(join(F, 'run/published', args.zone + '.json'), JSON.stringify({ v: 1, zone: args.zone, revision: current.revision, tiles, settings: [...new Set(settings)], models: placed, modelsWithoutBuilding: missing }));
