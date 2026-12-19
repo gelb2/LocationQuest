@@ -41,7 +41,7 @@ function wgs84(east, north) {
 
 const tileCenter = id => { const [e, s] = id.split('_').map(Number); return [gridWest + size * e + half, gridNorth - size * s - half]; };
 // A layer is plain, or packed where its city keeps its layers packed (pack_tiles.py).
-const layer = (id, name) => { const file = tilesDir + id + '/' + readdirSync(tilesDir + id).find(file => file.startsWith(name + '-')), bytes = readFileSync(file); return JSON.parse(file.endsWith('.gz') ? gunzipSync(bytes) : bytes).data; };
+const layer = (id, name) => { const file = tilesDir + id + '/' + readdirSync(tilesDir + id).find(file => file.startsWith(name + '-') && file.includes('.json')), bytes = readFileSync(file); return JSON.parse(file.endsWith('.gz') ? gunzipSync(bytes) : bytes).data; };
 
 // Coordinates are moved wherever a feature keeps points; directions (axis, toRoad) and a building's shops (floor and name) stay.
 const pointKeys = new Set(['point', 'center', 'endpoints']), lineKeys = new Set(['ring', 'path', 'divider']), nestKeys = new Set(['holes', 'centerlines', 'flows', 'weirs']);
