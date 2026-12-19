@@ -186,9 +186,18 @@ function mallArch(parts, outline, middle, base, height) {
   });
   parts.skin(rows, '#d3d6d8', cladding);
   parts.skin(rows.toReversed(), '#d3d6d8', cladding);
-  const window = new THREE.CircleGeometry(Math.min(18, length * .46), 24, 0, Math.PI);
-  window.rotateY(Math.atan2(nx, nz)).translate(mx + nx * 1.2, base + height * .5, mz + nz * 1.2);
-  parts.add(window, undefined, '#7fa4b4', glass);
+  // Measured on the morning photograph across the lake (towers' base width 72 m as the scale): a tall glass atrium with an arched top at the
+  // west end of the front (24 m wide, about 40 m high), a small half-round window high on the vault (14 m across) a little east of the middle.
+  const west = -Math.sign(dx || 1), place = (shape, along, y) => {
+    const geometry = new THREE.ShapeGeometry(shape, 24);
+    geometry.rotateY(Math.atan2(nx, nz)).translate(mx + dx * west * along + nx * 1.2, base + y, mz + dz * west * along + nz * 1.2);
+    parts.add(geometry, undefined, '#6c97a8', glass);
+  };
+  const atrium = new THREE.Shape(), aw = Math.min(24, length * .35), ah = Math.min(30, height * .4);
+  atrium.moveTo(-aw / 2, 0); atrium.lineTo(aw / 2, 0); atrium.lineTo(aw / 2, ah); atrium.absarc(0, ah, aw / 2, 0, Math.PI, false); atrium.lineTo(-aw / 2, 0);
+  place(atrium, length * .24, 3);
+  const small = new THREE.Shape(); small.absarc(0, 0, 7, 0, Math.PI, false); small.lineTo(7, 0);
+  place(small, -length * .06, height * .62);
 }
 
 export function assembleLotte(group, plan, ground, material) {
