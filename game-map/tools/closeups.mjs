@@ -57,7 +57,7 @@ function fromList(file) {
   return entries.map(entry => {
     const known = closeupItems.find(item => item.id === entry.id || item.name === entry.name) ?? {};
     const own = references.filter(ref => ref.landmark === entry.id && ref.file && ref.camera).map(ref => {
-      const path = isAbsolute(ref.file) ? ref.file : join(folder, ref.file), { bearing, away, middleAway, eye, aim, fov, target } = ref.camera;
+      const path = isAbsolute(ref.file) ? ref.file : join(photos ?? folder, ref.file), { bearing, away, middleAway, eye, aim, fov, target } = ref.camera;
       return { file: path, credit: ref.credit ?? ref.title ?? '', bearing, away, middleAway, eye, aim, fov, target };
     });
     const { names, keys, listedFrom, today, needs, class: kindClass, ...rest } = entry;

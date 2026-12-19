@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 SRC = ROOT / "game-map/src/world-real"
-CACHE = Path(os.environ.get("LQ_CACHE", "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache"))
+CACHE = Path(os.environ.get("LQ_CACHE", str(Path.home() / "Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache")))
 FACTS = CACHE / "seoul/factory/facts"
 KEY = re.compile(r"(gis_buildings/\d+|osm/(?:way|relation)/\d+)")
 BARE = re.compile(r"(?<![\d/])(1[01]\d{12})(?!\d)")  # 코드에 접두사 없이 적힌 GIS 건물 번호(14자리)
@@ -123,7 +123,7 @@ def stopped():
             continue
         files = sh("git", "diff", "--name-only", f"main...{b}").split()
         items.append({"name": f"branch {b}", "from": f"{b} ({sh('git', 'rev-parse', '--short', b).strip()})", "files": files[:40], "filesCount": len(files), "keys": [], "modelHeights": {}})
-    backup = Path("/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218")
+    backup = Path(os.environ.get("LQ_BACKUP", str(Path.home() / "Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218")))
     for p in sorted(backup.glob("*.patch")) + sorted(backup.glob("*.tgz")):
         keys = sorted(set(KEY.findall(p.read_text(errors="replace")))) if p.suffix == ".patch" else []
         items.append({"name": f"{p.suffix[1:]} {p.stem}", "from": str(p), "files": [], "keys": keys, "modelHeights": {}})
@@ -205,7 +205,9 @@ def main():
         # 지도 모형은 사진 대조 칸이 채워지기 전에는 "그대로"가 아니다.
         if e["verdict"] == "그대로" and not e["photo"]:
             e["verdict"] = "정본 일치, 사진 대기"
-    json.dump({"v": 1, "counts": {k: sum(1 for e in entries if e["kind"] == k) for k in ("지도 모형", "멈춘 작업")}, "verdicts": {v: sum(1 for e in entries if e["verdict"] == v) for v in ("정본 일치, 사진 대기", "그대로", "고쳐서", "새로")}, "entries": entries}, open(a.out, "w"), ensure_ascii=False, indent=1)
+    text = json.dumps({"v": 1, "counts": {k: sum(1 for e in entries if e["kind"] == k) for k in ("지도 모형", "멈춘 작업")}, "verdicts": {v: sum(1 for e in entries if e["verdict"] == v) for v in ("정본 일치, 사진 대기", "그대로", "고쳐서", "새로")}, "entries": entries}, ensure_ascii=False, indent=1)
+    # 공개 저장소에 사용자 이름이 든 경로를 남기지 않는다.
+    Path(a.out).write_text(re.sub(r"/Users/[A-Za-z0-9._-]+/", "~/", text))
     print(json.dumps(json.load(open(a.out))["counts"], ensure_ascii=False), json.dumps(json.load(open(a.out))["verdicts"], ensure_ascii=False))
 
 main()
