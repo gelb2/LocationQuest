@@ -17,6 +17,7 @@ from pathlib import Path
 import edges
 import grid
 import ledger
+import workqueue
 import jsonio
 import tiles as tilemod
 import zones
@@ -154,7 +155,8 @@ class Zone:
         spec = MODULES["modules"][name]
         tiles_arg = tile if spec["level"] == "tile" and not whole else ",".join(self.tiles)
         out = F / name
-        command = [*cmd, *extra, f"--tiles={tiles_arg}", "--run", self.run_id, "--out", str(out)] + (["--zone", self.zone] if spec["level"] == "zone" or whole else [])
+        skip = [f"--skip={self.skip_file}"] if name == "agents" and not extra and getattr(self, "skip_file", None) else []
+        command = [*cmd, *extra, *skip, f"--tiles={tiles_arg}", "--run", self.run_id, "--out", str(out)] + (["--zone", self.zone] if spec["level"] == "zone" or whole else [])
         env = {**os.environ, "LQ_ORIGINS": json.dumps(self.where | self.origin), "LQ_CITY": "seoul", "LQ_ZONE": self.zone, "LQ_FACTORY_CACHE": str(CACHE), "LQ_THRESHOLDS": str(self.thresholds_path), "LQ_FACTORY_CONFIG": str(HERE / "config.json"), "FACTORY_RUN": self.run_id,
                "LQ_TILES_DIRS": ":".join(tilemod.cache_roots()), "LQ_AGENT_CALLS_PER_RUN": str(limit("agentCallsPerRun")), "PYTHONWARNINGS": "ignore"}
         done = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True)
@@ -232,6 +234,122 @@ class Zone:
     def sync(self):
         """Tells the file layout which modules are test files: every module's origin, whether or not it ran in this run yet."""
         layout.set_origins(self.where | self.origin)
+
+    # -- the queue of what was made before (EDITOR-PLAN.md 22) -------------------------------------------------------------------------
+    def zone_of_key(self, key):
+        """The zone a building key belongs to, from the landmark list, else None (the job is then taken by whichever zone runs first)."""
+        if not key:
+            return None
+        listing = F / "landmarks" / "list.json"
+        if listing.is_file():
+            for item in jsonio.read(listing):
+                if isinstance(item, dict) and key in item.get("keys", []):
+                    return item.get("zone")
+        return None
+
+    def job_call(self, flag, job, name):
+        path = F / "run" / "queue" / self.run_id / f"{job['id']}-{flag}.json"
+        jsonio.write(path, job)
+        origin, cmd, cwd = self.resolve("agents")
+        ok, why = self.call("agents", None, cmd, cwd, origin, extra=[f"--{flag}={path}"], whole=True)
+        result = F / "agents" / name / f"{job['id']}.json"
+        if not ok:
+            return None, why
+        if not result.is_file():
+            return None, f"출력 없음: agents/{name}/{job['id']}.json"
+        return jsonio.read(result), None
+
+    def finish_job(self, job, state, verdict=None, reason=None, **fields):
+        sets = {"state": state, "verdict": verdict, "reason": reason, "updated": workqueue.now(), **fields}
+        self.store.do("UPDATE queue SET " + ", ".join(f"{k}=?" for k in sets) + " WHERE id=?", *sets.values(), job["id"])
+        self.units_done += 1
+        crash = os.environ.get("LQ_FACTORY_CRASH_AFTER")
+        if crash and self.units_done >= int(crash):
+            os._exit(137)
+
+    def record_in_ledger(self, job, verdict, commit, check):
+        """The verdict, the comparison result and the commit go back into revive/inventory.json."""
+        path = workqueue.inventory_path()
+        if not path.is_file():
+            return
+        data = json.loads(path.read_text())
+        items = data["items"] if isinstance(data, dict) else data
+        for item in items:
+            if workqueue.ident_of(item) == job["ident"]:
+                item.update({"verdict": verdict, "check": check, "commit": commit})
+        temp = path.with_name(path.name + f".{os.getpid()}.part")
+        temp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+        os.replace(temp, path)
+
+    def apply_job(self, job, verdict, check):
+        result, why = self.job_call("apply", {**job, "verdict": verdict}, "apply")
+        if result is None or not result.get("recorded"):
+            self.finish_job(job, "실패", reason=f"지도·장부·서버 반영 실패: {why or result}")
+            return False
+        self.record_in_ledger(job, verdict, result.get("commit"), check)
+        self.finish_job(job, "끝", verdict=verdict, commit_ref=result.get("commit"))
+        return True
+
+    def run_job(self, job):
+        self.store.do("UPDATE queue SET state='진행', attempts=attempts+1, updated=? WHERE id=?", workqueue.now(), job["id"])
+        job = {**job, "zone": self.zone}
+        if job["kind"] == "fix":
+            result, why = self.job_call("fix", job, "fix")
+            if result is None or not result.get("ok"):
+                self.finish_job(job, "실패", reason=f"{job['part']} 고치기 실패: {why or result.get('why')}")
+            else:
+                self.finish_job(job, "끝", verdict="고쳐서")
+            return
+        children = self.store.all("SELECT * FROM queue WHERE parent=?", job["id"])
+        after_fix = bool(children)
+        result, why = self.job_call("recheck", {**job, "afterFix": after_fix}, "recheck")
+        if result is None:
+            return self.finish_job(job, "실패", reason=f"대조 실패: {why}")
+        wrong = [p for p in result["parts"] if not p["ok"]]
+        steps = json.dumps(result.get("steps", {}), ensure_ascii=False)
+        check = {"steps": result.get("steps", {}), "wrongParts": [p["part"] for p in wrong]}
+        self.store.do("UPDATE queue SET steps=?, wrong=? WHERE id=?", steps, json.dumps(wrong, ensure_ascii=False), job["id"])
+        if not wrong:
+            self.apply_job(job, "고쳐서" if after_fix else "그대로", check)
+        elif after_fix:
+            self.finish_job(job, "실패", reason="고친 뒤에도 틀린 부위: " + ", ".join(f"{p['part']}({p['why']})" for p in wrong))
+        elif len(wrong) * 2 > len(result["parts"]):
+            # More than half of the parts are wrong: a new model, and the parts and why are written down.
+            reason = "고칠 부위가 절반을 넘음: " + ", ".join(f"{p['part']}({p['why']})" for p in wrong)
+            self.finish_job(job, "끝", verdict="새로", reason=reason)
+            self.record_in_ledger(job, "새로", None, check)
+        else:
+            for part in wrong:
+                self.store.do("INSERT OR IGNORE INTO queue(kind, ident, name, key, zone, origin, part, parent, state, created, updated) VALUES('fix',?,?,?,?,?,?,?, '대기',?,?)",
+                              f"fix|{job['id']}|{part['part']}", job["name"], job["key"], job["zone"], job["origin"], part["part"], job["id"], workqueue.now(), workqueue.now())
+            self.finish_job(job, "수리", reason="고칠 부위: " + ", ".join(p["part"] for p in wrong))
+
+    def process_queue(self):
+        """Takes every open job of this zone out of the queue, one after the other, before anything is made new in the zone. A failed job is written down and the next one goes on."""
+        queue = workqueue.Queue(self.store)
+        queue.reset_interrupted()
+        added = queue.sync(self.zone_of_key)
+        origin, cmd, cwd = self.resolve("agents")
+        if not cmd or not MODULES["modules"]["agents"].get("recheck"):
+            self.skip_file = None
+            counts = queue.counts(self.zone)
+            if counts["남은"]:
+                self.log(f"  재검증 큐: 남은 {counts['남은']}건. 일감을 꺼낼 agents 모듈이 연결되지 않았다")
+            return
+        self.origin.setdefault("agents", origin)
+        self.sync()
+        done = 0
+        for _ in range(100000):
+            jobs = [j for j in queue.pending(self.zone) if j["kind"] == "fix" or not self.store.one("SELECT 1 FROM queue WHERE parent=? AND state IN ('대기','진행')", j["id"])]
+            if not jobs:
+                break
+            self.run_job(jobs[0])
+            done += 1
+        counts = queue.counts(self.zone)
+        skip = F / "run" / "queue" / self.run_id / "skip.json"
+        jsonio.write(skip, {"v": 1, "zone": self.zone, "keys": queue.open_keys()})
+        self.skip_file = skip
+        self.log(f"  재검증 큐: 새로 들어온 {added}건, 이번에 꺼낸 {done}건 · 남은 {counts['남은']}, 끝난 {counts['끝난']}, 실패 {counts['실패']} · 판정 " + ", ".join(f"{k} {v}" for k, v in counts["판정"].items()))
 
     def blocked_modules(self):
         """While the reading ledger has a blank or a rejection, the writers (layers, shape, agents) and what depends on them are not called (EDITOR-PLAN.md 21)."""
@@ -741,6 +859,8 @@ class Zone:
         self.log("4단계 명소")
         self.run_module("landmarks")
         self.run_module("spots")
+        if "agents" not in self.blocked_modules():
+            self.process_queue()
         self.run_agents()
         listing = F / "landmarks" / "list.json"
         if listing.is_file() and "landmarks" in self.origin:

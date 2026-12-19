@@ -318,6 +318,40 @@ MODULES = {name: function for name, function in globals().items() if name in (
     "sources", "layers", "facts", "shape", "verify", "sheets", "landmarks", "spots", "agents", "stills", "audit", "baseline", "publish", "use")}
 
 
+PARTS = ["기단", "1층", "벽 몸통", "창틀", "문과 차양", "처마와 파라펫", "지붕", "옥상 설비", "간판", "배관과 실외기", "특징 부위"]
+
+
+def queue_recheck(args):
+    """A job's check: how many parts are wrong comes from the key; parts mended by a fix job are right. LQ_FIXTURE_QUEUE_FAIL=<text in the name> makes the call break."""
+    job = json.loads(Path(args.recheck).read_text())
+    if os.environ.get("LQ_FIXTURE_QUEUE_FAIL") and os.environ["LQ_FIXTURE_QUEUE_FAIL"] in (job.get("name") or ""):
+        raise SystemExit(1)
+    wrong = number(job.get("key") or job["name"], "queue") % 12
+    if os.environ.get("LQ_FIXTURE_QUEUE_WRONG"):
+        wrong = int(dict(x.split("=") for x in os.environ["LQ_FIXTURE_QUEUE_WRONG"].split(",")).get(job["name"], wrong))
+    fixed_file = F / "run" / "fixture-state" / f"fixed-{job['id']}.json"
+    fixed = json.loads(fixed_file.read_text()) if fixed_file.is_file() else []
+    parts = [{"part": part, "ok": index >= wrong or part in fixed, "why": "" if index >= wrong or part in fixed else f"{part}이(가) 사진과 다르다"} for index, part in enumerate(PARTS)]
+    jsonio.write(F / "agents" / "recheck" / f"{job['id']}.json", {"v": 1, "steps": {"정본 대조": {"ok": True, "detail": "높이·층수·윤곽"}, "사진 대조": {"ok": wrong == 0, "detail": f"틀린 부위 {wrong}"},
+                                                                       "광주 비교": {"ok": True, "detail": "광주 같은 종류와 견줌"}}, "parts": parts})
+
+
+def queue_fix(args):
+    job = json.loads(Path(args.fix).read_text())
+    fixed_file = F / "run" / "fixture-state" / f"fixed-{job['parent']}.json"
+    fixed = json.loads(fixed_file.read_text()) if fixed_file.is_file() else []
+    fixed_file.parent.mkdir(parents=True, exist_ok=True)
+    fixed_file.write_text(json.dumps(fixed + [job["part"]], ensure_ascii=False))
+    jsonio.write(F / "agents" / "fix" / f"{job['id']}.json", {"v": 1, "ok": True, "part": job["part"], "why": ""})
+
+
+def queue_apply(args):
+    job = json.loads(Path(args.apply).read_text())
+    commit = jsonio.hash12(jsonio.dumps([job["name"], job["verdict"]]))
+    jsonio.append_line(layout.FIXTURE / "store" / f"{job['zone']}.jsonl", {"landmark": job["name"], "model": job["verdict"], "sources": [job.get("origin")], "emptyFaces": [], "updatedAt": datetime.now().isoformat()})
+    jsonio.write(F / "agents" / "apply" / f"{job['id']}.json", {"v": 1, "commit": commit, "recorded": True})
+
+
 def assign(args):
     """The agent path takes over a source the owner's reading command did not use: it reads it and writes the line (a Claude call in the real module)."""
     orders = json.loads(Path(args.assign).read_text())["orders"]
@@ -338,6 +372,10 @@ def main():
     parser.add_argument("--orders", default="")
     parser.add_argument("--assign", default="")
     parser.add_argument("--empty-tasks", default="")
+    parser.add_argument("--recheck", default="")
+    parser.add_argument("--fix", default="")
+    parser.add_argument("--apply", default="")
+    parser.add_argument("--skip", default="")
     parser.add_argument("--step", type=int, default=0)
     args = parser.parse_args()
     if os.environ.get("LQ_FIXTURE_CRASH") == args.module:
@@ -347,6 +385,12 @@ def main():
         READ[args.module](args, json.loads(Path(args.orders).read_text())["orders"] if args.orders else [])
     elif args.assign and args.module == "agents":
         assign(args)
+    elif args.recheck and args.module == "agents":
+        queue_recheck(args)
+    elif args.fix and args.module == "agents":
+        queue_fix(args)
+    elif args.apply and args.module == "agents":
+        queue_apply(args)
     elif args.empty_tasks and args.module == "agents":
         empty_tasks(args)
     else:

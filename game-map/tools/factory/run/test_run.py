@@ -167,6 +167,77 @@ class Edges(RunCase):
         self.assertIn("높이 차 최대 3.0m", result["value"])
 
 
+class Queue(RunCase):
+    """EDITOR-PLAN.md 22: what was made before goes through the queue."""
+
+    def inventory(self, items):
+        path = self.cache / "seoul" / "factory" / "revive" / "inventory.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"v": 1, "items": items}, ensure_ascii=False))
+        self.env["LQ_FACTORY_INVENTORY"] = str(path)
+        return path
+
+    def items(self):
+        return [{"name": "그대로 건물", "key": "gis_buildings/00002", "zone": "testzone", "from": {"file": "game-map/src/world-real/a.js"}},
+                {"name": "고칠 건물", "key": "gis_buildings/00003", "zone": "testzone", "from": {"stash": "jamsil-wip"}},
+                {"name": "새로 건물", "key": "gis_buildings/00004", "zone": "testzone", "from": {"commit": "abc"}},
+                {"name": "이미 끝난 건물", "key": "gis_buildings/00005", "zone": "testzone", "from": {"file": "b.js"}, "verdict": "그대로"}]
+
+    def rows(self, sql):
+        return sqlite_rows(self.cache, sql)
+
+    def test_every_entry_gets_a_job_and_is_judged_by_its_parts(self):
+        self.inventory(self.items())
+        env = {"LQ_FIXTURE_FAULTS": "0", "LQ_FIXTURE_QUEUE_WRONG": "그대로 건물=0,고칠 건물=3,새로 건물=8"}
+        code, text = self.run_zone(env=env)
+        verdicts = dict(self.rows("SELECT name, verdict FROM queue WHERE kind='recheck'"))
+        self.assertEqual(verdicts, {"그대로 건물": "그대로", "고칠 건물": "고쳐서", "새로 건물": "새로", "이미 끝난 건물": "그대로"}, text)
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM queue WHERE kind='fix' AND state='끝'")[0][0], 3)
+        reason = self.rows("SELECT reason FROM queue WHERE name='새로 건물'")[0][0]
+        self.assertIn("고칠 부위가 절반을 넘음", reason)
+        ledger = json.loads(Path(self.env["LQ_FACTORY_INVENTORY"]).read_text())["items"]
+        self.assertEqual({i["name"]: i["verdict"] for i in ledger}, {"그대로 건물": "그대로", "고칠 건물": "고쳐서", "새로 건물": "새로", "이미 끝난 건물": "그대로"})
+        self.assertTrue(all(i.get("commit") for i in ledger if i["name"] != "새로 건물" and i["name"] != "이미 끝난 건물"))
+        self.assertTrue((self.cache / "seoul" / "factory" / "run" / "fixture" / "store" / "testzone.jsonl").is_file())
+
+    def test_stash_work_goes_first(self):
+        self.inventory(self.items())
+        self.run_zone(env={"LQ_FIXTURE_FAULTS": "0", "LQ_FIXTURE_QUEUE_WRONG": "고칠 건물=0,그대로 건물=0,새로 건물=0"})
+        order = [r[0] for r in self.rows("SELECT name FROM queue WHERE kind='recheck' AND state='끝' AND name!='이미 끝난 건물' ORDER BY updated, id")]
+        self.assertEqual(order.index("고칠 건물"), 0)
+
+    def test_a_failed_job_is_written_down_and_the_next_one_goes_on(self):
+        self.inventory(self.items())
+        self.run_zone(env={"LQ_FIXTURE_FAULTS": "0", "LQ_FIXTURE_QUEUE_FAIL": "새로", "LQ_FIXTURE_QUEUE_WRONG": "그대로 건물=0,고칠 건물=0"})
+        failed = self.rows("SELECT name, state, reason FROM queue WHERE state='실패'")
+        self.assertEqual([f[0] for f in failed], ["새로 건물"])
+        self.assertIn("대조 실패", failed[0][2])
+        self.assertEqual(self.rows("SELECT verdict FROM queue WHERE name='그대로 건물'")[0][0], "그대로")
+
+    def test_new_making_is_not_started_for_a_building_with_an_open_job(self):
+        self.inventory(self.items())
+        self.run_zone(env={"LQ_FIXTURE_FAULTS": "0", "LQ_FIXTURE_QUEUE_FAIL": "새로"})
+        skip = next((self.cache / "seoul" / "factory" / "run" / "queue").glob("*/skip.json"))
+        self.assertEqual(json.loads(skip.read_text())["keys"], [])
+        self.inventory(self.items() + [{"name": "나중 건물", "key": "gis_buildings/00006", "zone": "testzone", "from": {"file": "c.js"}}])
+        self.run_zone(env={"LQ_FIXTURE_FAULTS": "0", "LQ_FIXTURE_QUEUE_FAIL": "나중"})
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM queue WHERE kind='recheck'")[0][0], 5)
+
+    def test_a_stopped_run_takes_the_queue_up_again_and_status_counts_it(self):
+        self.inventory(self.items())
+        env = {"LQ_FIXTURE_FAULTS": "0", "LQ_FIXTURE_QUEUE_WRONG": "그대로 건물=0,고칠 건물=0,새로 건물=0"}
+        first, _ = self.run_zone(env={**env, "LQ_FACTORY_CRASH_AFTER": "30"})
+        left = self.rows("SELECT COUNT(*) FROM queue WHERE state IN ('대기','진행')")[0][0]
+        code, text = self.run_zone(env=env)
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM queue WHERE state IN ('대기','진행','수리')")[0][0], 0)
+        status = self.status()
+        self.assertEqual(status["queue"]["남은"], 0)
+        self.assertEqual(status["queue"]["끝난"], 4)
+        self.assertEqual(status["queue"]["판정"]["그대로"], 4)
+        code, shown = self.factory("status", "--zone", "testzone")
+        self.assertIn("재검증 큐: 남은 0 · 끝난 4", shown)
+
+
 class WithoutModules(RunCase):
     def test_modules_that_are_not_connected_leave_their_checks_unrun(self):
         code, text = self.factory("run", "--zone", "testzone", "--modules", "real", "--no-build", "--no-check-map", "--no-wait")

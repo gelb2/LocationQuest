@@ -142,7 +142,8 @@
     "agents/state.json"
    ],
    "assign": true,
-   "empty": true
+   "empty": true,
+   "recheck": true
   },
   "stills": {
    "stage": 5,

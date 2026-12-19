@@ -59,6 +59,7 @@ def cmd_status(args):
         table = store.table(zone)
         data[zone] = {"status": Zone.status(table), "checks": [{k: c[k] for k in ("id", "stage", "name", "result", "value", "problem")} for c in table],
                       "buildings": {r["state"]: r["c"] for r in store.all("SELECT state, COUNT(*) c FROM buildings WHERE zone=? GROUP BY state", zone)},
+                      "queue": __import__("workqueue").Queue(store).counts(zone),
                       "deferred": store.one("SELECT COUNT(*) c FROM buildings WHERE zone=? AND reason_count>=3", zone)["c"],
                       "sources": [dict(r) for r in store.all("SELECT source, SUM(rows_read) rows_read, SUM(in_zone) in_zone, SUM(values_adopted) values_adopted FROM source_use WHERE run_id=(SELECT run_id FROM runs WHERE zone=? ORDER BY started DESC LIMIT 1) GROUP BY source", zone)]}
     if args.json:
@@ -68,6 +69,8 @@ def cmd_status(args):
         run_id = store.one("SELECT run_id FROM runs WHERE zone=? ORDER BY started DESC LIMIT 1", zone)["run_id"]
         out(render(store.table(zone), zone, run_id, item["status"]))
         out(f"건물: " + ", ".join(f"{k} {v}" for k, v in item["buildings"].items()) + f" · 뒤로 보낸 {item['deferred']}")
+        q = item["queue"]
+        out(f"재검증 큐: 남은 {q['남은']} · 끝난 {q['끝난']} · 실패 {q['실패']} · 판정 " + ", ".join(f"{k} {v}" for k, v in q["판정"].items()) + f" · 고치는 일감 남은 {q['고치는 일감']['남은']}, 끝난 {q['고치는 일감']['끝난']}")
         for s in item["sources"]:
             out(f"  자료 {s['source']}: 읽은 행 {s['rows_read']} · 구역 안 {s['in_zone']} · 채택 {s['values_adopted']}")
         out()

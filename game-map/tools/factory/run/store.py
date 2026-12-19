@@ -24,6 +24,9 @@ CREATE TABLE IF NOT EXISTS source_use(run_id TEXT, source TEXT, layer TEXT, rows
 CREATE TABLE IF NOT EXISTS agent_calls(call_id TEXT PRIMARY KEY, role TEXT, landmark TEXT, model TEXT, started TEXT, ended TEXT, exit_code INTEGER, usage TEXT, reason TEXT);
 CREATE TABLE IF NOT EXISTS units(zone TEXT, module TEXT, tile TEXT, input_hash TEXT, state TEXT, attempts INTEGER DEFAULT 0, reason TEXT, reason_count INTEGER DEFAULT 0,
   output_hash TEXT, origin TEXT, at TEXT, seconds REAL, PRIMARY KEY(zone, module, tile));
+CREATE TABLE IF NOT EXISTS queue(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT CHECK(kind IN ('recheck','fix')), ident TEXT UNIQUE, name TEXT, key TEXT, zone TEXT,
+  origin TEXT, part TEXT, parent INTEGER, state TEXT CHECK(state IN ('대기','진행','수리','끝','실패')) DEFAULT '대기', verdict TEXT, reason TEXT, attempts INTEGER DEFAULT 0,
+  steps TEXT, wrong TEXT, commit_ref TEXT, created TEXT, updated TEXT);
 CREATE INDEX IF NOT EXISTS buildings_zone ON buildings(zone, state);
 """
 
