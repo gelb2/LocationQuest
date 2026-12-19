@@ -124,6 +124,63 @@ function drawStair(batch, plan, ground) {
   return drawn;
 }
 
+/**
+ * A stair or a stand that bends: the lines its steps begin at, from the lowest, and the level of each step. A stair (SRD001) has its steps across the way it runs;
+ * a stand (SRD002), where people sit, has them along it, one behind the other. Returns nothing for an outline that a rectangle describes.
+ */
+export function bentPlan(record, ground) {
+  const ring = closed(record.ring), box = boxAround(ring), area = areaOf(ring), stand = record.attrs?.STRU === 'SRD002';
+  if (!box || ring.length < 7 || area > box.size[0] * box.size[1] * .72) return undefined;
+  const sides = tubeSides(ring);
+  if (!sides) return undefined;
+  const length = (along(sides.left) + along(sides.right)) / 2, wide = area / length;
+  if (length < wide * 2.5) return undefined;
+  const parts = Math.max(2, Math.ceil(length / .25)), [left, right] = [evenly(sides.left, parts), evenly(sides.right, parts)], between = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  const mean = list => list.reduce((sum, value) => sum + value, 0) / list.length;
+  if (stand) {
+    const [a, b] = [left, right].map(line => mean(line.map(point => ground(...point)))), [low, high] = a <= b ? [left, right] : [right, left], count = Math.max(2, Math.min(12, Math.floor(wide / .85)));
+    // Each row stands on the ground under it and at least 20 cm over the one before.
+    const step = Math.max(.2, Math.abs(b - a) / count), thin = line => line.filter((_, index) => index % 8 === 0 || index === parts);
+    const lines = Array.from({ length: count + 1 }, (_, row) => thin(low.map((point, index) => between(point, high[index], row / count))));
+    return { lines, levels: Array.from({ length: count }, (_, row) => lines[row].map((point, index) => Math.max(ground(...point), ground(...lines[row + 1][index]), ground(...lines[0][index]) + step * row) + step * .5)) };
+  }
+  const middle = left.map((point, index) => ground(...between(point, right[index], .5)));
+  if (mean(middle.slice(0, 5)) > mean(middle.slice(-5))) { left.reverse(); right.reverse(); middle.reverse(); }
+  middle.forEach((level, index) => { if (index) middle[index] = Math.max(level, middle[index - 1]); });
+  const climb = middle.at(-1) - middle[0], count = Math.max(2, Math.min(Math.round(climb / riser), Math.floor(length / leastTread))), high = Math.max(climb, count * .12) / count, starts = [0];
+  for (let step = 1; step < count; step++) {
+    const crossing = middle.findIndex(level => level > middle[0] + high * step + .01);
+    starts.push(Math.min(parts - (count - step), Math.max(starts[step - 1] + 1, crossing < 0 ? Math.round(parts * step / count) : crossing - 1)));
+  }
+  return { lines: [...starts, parts].map(index => [left[index], right[index]]), levels: starts.map((_, step) => [0, 0].map(() => middle[0] + high * (step + 1))) };
+}
+
+/** Steps between one line and the next, each with its riser, its two ends and the shade against the riser behind it. */
+function drawBent(batch, { lines, levels }, ground) {
+  const quad = (tone, a, b, c, d) => { const part = batch.in(tone), far = ([x, , z], [u, , w]) => Math.hypot(u - x, w - z) / 5, run = Math.max(far(a, b), far(d, c)), tall = Math.max(Math.abs(d[1] - a[1]), Math.abs(c[1] - b[1]), far(a, d) * 5) / 5; part.triangle(a, b, c, [[0, 0], [run, 0], [run, tall]]); part.triangle(a, c, d, [[0, 0], [run, tall], [0, tall]]); };
+  const flip = (p, q, r) => (q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]) > 0, upward = flip(lines[0][0], lines[0][1], lines[1][0]);
+  const lay = (tone, p, q, r, s, yp, yq, yr, ys) => { const [a, b, c, d] = [[p[0], yp, p[1]], [q[0], yq, q[1]], [r[0], yr, r[1]], [s[0], ys, s[1]]]; if (upward) quad(tone, a, b, c, d); else quad(tone, b, a, d, c); };
+  levels.forEach((level, step) => {
+    const [front, back] = [lines[step], lines[step + 1]];
+    for (let at = 1; at < front.length; at++) {
+      const [p, q, r, s] = [front[at - 1], front[at], back[at], back[at - 1]], [y, w] = [level[at - 1], level[at]], below = step ? levels[step - 1] : undefined;
+      lay(treads[(step * 7 + (step >> 2)) % treads.length], p, q, r, s, y, w, w, y);
+      const foot = (point, index) => below ? below[index] : Math.min(ground(...point), level[index]) - .2, up = (a, b, ya, yb, la, lb, tone) => lay(tone, a, b, b, a, la, lb, yb, ya);
+      up(p, q, y, w, foot(p, at - 1), foot(q, at), risers);
+      if (step === levels.length - 1) up(r, s, w, y, Math.min(ground(...r), w) - .2, Math.min(ground(...s), y) - .2, flanks);
+      else {
+        const t = Math.max(.6, 1 - .09 / Math.max(.1, Math.hypot(s[0] - p[0], s[1] - p[1]))), near = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        lay(corner, near(p, s), near(q, r), r, s, y + .004, w + .004, w + .004, y + .004);
+      }
+    }
+    for (const at of [0, front.length - 1]) {
+      const [a, b] = at ? [front[at], back[at]] : [back[0], front[0]], y = level[at];
+      lay(flanks, a, b, b, a, Math.min(ground(...a), y) - .2, Math.min(ground(...b), y) - .2, y, y);
+    }
+  });
+  return levels.length;
+}
+
 /** A path cut into `count` equal parts. */
 export function evenly(path, count) {
   const total = along(path), out = [path[0]];
@@ -339,8 +396,8 @@ export function* recordSteps(group, data, { ground, travel = ground, taken = () 
   for (const row of by('stairs')) {
     if (++done % 12 === 0) yield;
     if (taken(row.point)) { tally.stairs.yielded.push(row.id); continue; }
-    const plan = stairPlan(row, ground, built);
-    if (plan && drawStair(painted, plan, ground)) tally.stairs.drawn++;
+    const bent = bentPlan(row, ground), plan = bent ?? stairPlan(row, ground, built);
+    if (plan && (bent ? drawBent : drawStair)(painted, plan, ground)) tally.stairs.drawn++;
     else tally.stairs.yielded.push(row.id);
   }
   yield;

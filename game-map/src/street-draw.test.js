@@ -10,7 +10,7 @@ import { detailNames, makeDetailRange } from './world-real/detail-range.js';
 import { GeometryBatch } from './world-real/geometry.js';
 import { drain } from './world-real/steps.js';
 import { railBedSteps, railSteps } from './world-real/street-rails.js';
-import { recordSteps, slopePairs, stairPlan } from './world-real/street-records.js';
+import { bentPlan, recordSteps, slopePairs, stairPlan } from './world-real/street-records.js';
 import { craneSite, siteSteps } from './world-real/street-sites.js';
 import { relief, wallFrame } from './world-real/street-buildings/exterior-geometry.js';
 import { assembleWalls } from './world-real/street-walls.js';
@@ -210,4 +210,24 @@ test('a biotope stand is planted in its own kinds, with young trees under a wood
   assert.ok(trees.filter(tree => containsPoint({ ring: low.ring, holes: [] }, [tree.x, tree.z])).length >= 18);
   assert.equal(trees.filter(tree => tree.x >= 200).length, 1);
   assert.ok(trees.every(tree => tree.low < 1 && tree.species >= 0 && tree.species < 6));
+});
+
+test('a bent stair follows its bend and a bent stand rises row behind row', () => {
+  const arc = (radius, from = 0, to = Math.PI) => Array.from({ length: 13 }, (_, at) => { const turn = from + (to - from) * at / 12; return [Math.cos(turn) * radius, Math.sin(turn) * radius]; });
+  const ring = [...arc(20), ...arc(17).reverse()];
+  ring.push(ring[0]);
+  // The ground climbs along the bend.
+  const climb = (x, z) => Math.atan2(Math.max(0, z), x) * 3, stair = bentPlan({ ring, attrs: { STRU: 'SRD001' } }, climb);
+  assert.ok(stair.levels.length > 50 && stair.levels.length < 70, String(stair.levels.length));
+  for (const [step, [p, q]] of stair.lines.slice(0, -1).entries()) assert.ok(Math.abs(stair.levels[step][0] - climb((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) < .5, String(step));
+  const stand = bentPlan({ ring, attrs: { STRU: 'SRD002' } }, () => 4);
+  assert.equal(stand.levels.length, 3);
+  assert.ok(stand.levels.every((row, step) => !step || row.every((level, at) => level > stand.levels[step - 1][at] + .15)));
+  assert.equal(bentPlan({ ring: square(0, 0, 20, 2) }, climb), undefined);
+  const group = new THREE.Group(), tally = drain(recordSteps(group, tile([{ id: 'a', role: 'stairs', ring, point: [0, 18], attrs: { STRU: 'SRD001' } }]), { ground: climb, concrete: mats.concrete, land, detail: null }));
+  assert.equal(tally.stairs.drawn, 1);
+  const at = corners(group.children[0]);
+  let tread = 0;
+  for (let i = 0; i < at.length; i += 3) { const normal = at[i + 1].clone().sub(at[i]).cross(at[i + 2].clone().sub(at[i])); if (normal.y > normal.length() * .99 && group.children[0].geometry.attributes.color.getX(i) > .5) tread += normal.length() / 2; }
+  assert.ok(Math.abs(tread - areaIs(ring)) < 2, `${tread} of ${areaIs(ring)}`);
 });

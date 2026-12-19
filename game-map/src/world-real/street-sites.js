@@ -10,7 +10,8 @@ import { Parts, partsMaterial } from './parts.js';
 import { areaOf, boxAround } from './street-records.js';
 
 // The photographed earth under these colours keeps about a quarter of the light: the colour named here is that of the finished surface.
-export const onEarth = (hex, strength = 1) => new THREE.Color(hex).multiplyScalar(2.6 * strength);
+const yellowed = new THREE.Color(.96, .94, 1.3);
+export const onEarth = (hex, strength = 1) => new THREE.Color(hex).multiplyScalar(2.4 * strength).multiply(yellowed);
 const steel = { rough: .5, metal: .5 }, hoarding = ['#e9ebe8', '#dfe5e6', '#8fa9b5', '#6f8f84'], craneYellow = '#d99a1e';
 // A tower crane stands on a site this large or more. Smaller ones are built with a truck crane that comes and goes.
 export const craneSite = 900;

@@ -104,6 +104,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
     });
     for (let at = 2; at < ring.length; at++) face(ring[0], ring[at], ring[at - 1]);
     // The shoulder of the ballast slopes down to the ground, a metre out.
+    if (edge.length === 4 && !edge[0][3]) edge.push(edge.shift());
     for (let at = 0; at + 1 < edge.length; at += 2) {
       const foot = ([name, x, z]) => {
         const dx = value(Math.min(side - 1, Math.round((x + half) / pitch) + 1), Math.round((z + half) / pitch)) - value(Math.max(0, Math.round((x + half) / pitch) - 1), Math.round((z + half) / pitch));
@@ -140,8 +141,8 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute('track', halves(track, 2));
   geometry.setIndex(index);
-  geometry.computeVertexNormals();
-  geometry.setAttribute('normal', bytes(geometry.attributes.normal.array));
+  // Ballast is level from side to side, and its low shoulder takes the light of the rest.
+  geometry.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from({ length: position.length / 3 * 4 }, (_, at) => at % 4 === 1 ? 127 : 0), 4, true));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   const mesh = new THREE.Mesh(geometry, bedMaterial(detail));
