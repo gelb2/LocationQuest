@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+// 명소 제작·판정 에이전트 실행기(설계 10.4~10.6, 20절 7번, 21절).
+//   node cli.mjs lap     --zone <구역> --id <명소> [--max-calls N] [--tag 시험이름] [--no-capture] [--traps]
+//   node cli.mjs traps   --zone <구역> --id <명소> [--max-calls N] [--tag …]      진짜 판정이 끝난 명소로 틀린 그림 세 건을 판정시킨다
+//   node cli.mjs ledger  --zone <구역> [--id <명소>]                              건물 장부 검사(빈칸·반려)와 작업 지시
+//   node cli.mjs prompt  --role make-settings|make-model|judge --zone <구역> --id <명소>   지시문을 만들어 해시와 문서 목록만 낸다(호출 없음)
+//   node cli.mjs run     --zone <구역> [--max-calls N]                           구역의 명소를 차례로(설정 파일의 한도 안에서)
+//   node cli.mjs find    --zone <구역> --id <명소> [--max-calls N] [--tag …]       찾기(4~7단계) 호출 → 받기 → 사진 확인 호출 → 장부 등록
+//   node cli.mjs calls                                                          호출 기록 요약
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { readCalls } from './lib/claude.mjs';
+import { gate, loadDossier, writeOrders } from './lib/ledger.mjs';
+import { lap, zoneTiles } from './lib/loop.mjs';
+import { AGENTS, OUT } from './lib/paths.mjs';
+import { judgePrompt, makeModelPrompt, makeSettingsPrompt } from './lib/prompts.mjs';
+import { readState } from './lib/records.mjs';
+import { findLandmark, loadList, locateBuilding, rankOf, usablePhotos } from './lib/subject.mjs';
+import { runTraps } from './lib/traps.mjs';
+import { findPhotos, recheckPhotos } from './lib/find.mjs';
+import { existsSync } from 'node:fs';
+import { F } from './lib/paths.mjs';
+
+const config = JSON.parse(readFileSync(process.env.LQ_AGENTS_CONFIG ?? join(AGENTS, 'config.json'), 'utf8'));
+const [command, ...rest] = process.argv.slice(2);
+const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
+const budget = o['max-calls'] ? { tag: o.tag ?? 'test', max: Number(o['max-calls']) } : undefined;
+const print = value => console.log(JSON.stringify(value, null, 1));
+
+async function writeRunState(zone, results, extra = {}) {
+  const left = results.filter(r => !['passed', 'deferred', 'auto'].includes(r.status));
+  const waiting = left.find(r => r.resumeAt);
+  mkdirSync(OUT, { recursive: true });
+  const state = { v: 1, zone, at: new Date().toISOString(), remaining: left.length, resumeAt: waiting?.resumeAt ?? null, reason: waiting?.reason ?? (left[0]?.reason ?? null), landmarks: Object.fromEntries(results.map(r => [r.id, { status: r.status, reason: r.reason ?? null }])), ...extra };
+  writeFileSync(join(OUT, 'state.json'), JSON.stringify(state, null, 1));
+  return state;
+}
+
+try {
+  if (command === 'calls') {
+    const rows = readCalls({ all: true }), start = rows.filter(r => r.event === 'start'), end = new Map(rows.filter(r => r.event === 'end').map(r => [r.call, r]));
+    print({ calls: start.length, byRole: Object.fromEntries([...new Set(start.map(r => r.role))].map(role => [role, start.filter(r => r.role === role).length])), ok: [...end.values()].filter(r => r.ok).length, failed: [...end.values()].filter(r => !r.ok).length, costUsd: Number([...end.values()].reduce((sum, r) => sum + (r.costUsd ?? 0), 0).toFixed(3)) });
+  } else if (command === 'ledger') {
+    const dossier = loadDossier(o.zone);
+    if (!dossier) { print({ zone: o.zone, error: '건물 장부 파일이 없다' }); process.exitCode = 3; }
+    else {
+      const items = (o.id ? dossier.items.filter(i => i.id === o.id) : dossier.items).map(item => ({ id: item.id, name: item.name, ...(({ ok, blanks, rejected, orders }) => ({ ok, blanks, rejected, orders }))(gate(item)) }));
+      for (const item of items) if (!item.ok) writeOrders(item.id, o.zone, item, '건물 장부에 빈칸이나 반려가 있다');
+      print({ zone: o.zone, items: items.length, ok: items.filter(i => i.ok).length, blocked: items.filter(i => !i.ok).length, detail: o.id ? items : items.filter(i => !i.ok).slice(0, 20) });
+      if (items.some(i => !i.ok)) process.exitCode = 3;
+    }
+  } else if (command === 'prompt') {
+    const entry = findLandmark(o.id), dossier = loadDossier(o.zone), ledger = dossier?.items?.find(i => i.id === o.id);
+    if (!ledger) throw new Error('건물 장부가 없다');
+    const where = locateBuilding(entry, zoneTiles(o.zone)), photos = usablePhotos(o.id);
+    const input = { landmark: entry, facts: where.facts, auto: where.shape ?? {}, photos, ledger, faces: [...new Set(photos.flatMap(p => p.faces ?? []))] };
+    const built = o.role === 'make-model' ? makeModelPrompt(config, input) : o.role === 'judge' ? judgePrompt(config, { landmark: entry, facts: where.facts, images: [], photos }) : makeSettingsPrompt(config, input);
+    print({ role: o.role, promptBytes: Buffer.byteLength(built.text), docs: built.docs.map(d => ({ name: d.name, from: d.from, part: d.part, bytes: d.bytes, sha256: d.sha256.slice(0, 12) })) });
+  } else if (command === 'lap') {
+    const result = await lap(o.id, { config, zone: o.zone, budget, noCapture: o['no-capture'] });
+    let traps = null;
+    if (o.traps && result.best) traps = await runTraps({ config, zone: o.zone, id: o.id, budget, state: result, noCapture: o['no-capture'] });
+    await writeRunState(o.zone, [{ id: o.id, ...result }], traps ? { traps: { valid: traps.valid, passed: traps.passed, count: traps.count } } : {});
+    print({ id: o.id, status: result.status, reason: result.reason, final: result.final, best: result.best && { stage: result.best.stage, round: result.best.round, okItems: result.best.okItems }, rounds: result.rounds.map(r => ({ stage: r.stage, round: r.round, verdict: r.verdict ?? (r.failed ? 'failed' : r.invalid ? 'invalid' : null), okItems: r.okItems, error: r.error })), traps: traps && { valid: traps.valid, count: traps.count, passed: traps.passed, kinds: traps.traps.map(t => ({ kind: t.kind, verdict: t.verdict, error: t.error, stopped: t.stopped })) }, orders: result.orders });
+    if (!['passed', 'deferred', 'auto'].includes(result.status)) process.exitCode = 3;
+  } else if (command === 'find') {
+    const entry = findLandmark(o.id), where = locateBuilding(entry, zoneTiles(o.zone)), have = new Set(usablePhotos(o.id).flatMap(p => p.faces ?? []));
+    const lines = existsSync(join(F, 'landmarks/searches.jsonl')) ? readFileSync(join(F, 'landmarks/searches.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(l => l.landmark === o.id) : [];
+    const searched = [...new Map(lines.map(l => [`${l.step}|${l.face}`, { step: l.step, face: l.face, queries: l.queries, result: l.result, error: l.error }])).values()];
+    const refsFile = join(F, 'landmarks/references.json'), allRefs = existsSync(refsFile) ? JSON.parse(readFileSync(refsFile, 'utf8')).items : [];
+    const rejected = allRefs.filter(r => r.landmark === o.id && !(r.sameBuilding?.ok && r.sightFirst !== false)).map(r => ({ url: r.url, title: r.title, why: r.unusedReason, seen: r.sameBuilding?.seen?.slice(0, 160) }));
+    const result = await findPhotos({ config, zone: o.zone, id: o.id, facts: where.facts, faces: entry.needs.filter(f => !have.has(f)), budget, searched, rejected });
+    print(result);
+  } else if (command === 'recheck') {
+    const entry = findLandmark(o.id), where = locateBuilding(entry, zoneTiles(o.zone));
+    print(await recheckPhotos({ config, zone: o.zone, id: o.id, facts: where.facts, budget, only: o.only ? o.only.split(',') : null }));
+  } else if (command === 'traps') {
+    const state = readState(o.id);
+    const traps = await runTraps({ config, zone: o.zone, id: o.id, budget, state, noCapture: o['no-capture'] });
+    print(traps);
+    if (!traps.valid) process.exitCode = 4;
+  } else if (command === 'run') {
+    if (o.assign || o['empty-tasks']) { print({ error: '배정·빈 항목 찾기는 아직 이 실행기에 없다(찾기 역할)' }); process.exitCode = 2; }
+    else {
+      // 순위 순서(landmarks가 명단에 붙인다): 1순위가 모두 통과하기 전에는 2순위로 가지 않는다. 남은 곳은 빼지 않고 대기열에 둔다.
+      const wanted = loadList().filter(i => i.zone === o.zone && i.keys.length && i.kind === 'building');
+      const byRank = r => wanted.filter(i => rankOf(i) === r);
+      const results = new Map();
+      let stopped = null;
+      outer: for (const rank of [1, 2, 3]) {
+        const group = byRank(rank);
+        for (let pass = 1; pass <= (rank === 1 ? config.limits.rank1Laps : 1); pass++) {
+          const todo = group.filter(i => !['passed', 'auto'].includes(results.get(i.id)?.status));
+          if (!todo.length) break;
+          for (const item of todo) {
+            const state = await lap(item.id, { config, zone: o.zone, budget });
+            results.set(item.id, { id: item.id, ...state });
+            if (['waiting', 'budget'].includes(state.status)) { stopped = state; break outer; }
+          }
+        }
+        // 이 순위가 다 끝나지 않았으면 다음 순위로 가지 않는다(설정 맞추기·자동 설정은 기다린다).
+        if (rank === 1 && group.some(i => results.get(i.id)?.status !== 'passed')) { stopped = stopped ?? { status: 'rank1-open', reason: '1순위가 끝나기 전에는 2순위로 가지 않는다' }; break; }
+        if (rank === 2 && group.some(i => !['passed', 'deferred'].includes(results.get(i.id)?.status))) break;
+      }
+      const all = wanted.map(i => results.get(i.id) ?? { id: i.id, status: 'queued', reason: `순위 ${rankOf(i)} 대기열` });
+      const state = await writeRunState(o.zone, all.map(r => ({ ...r, status: r.status === 'deferred' && r.rank === 1 ? 'queued' : r.status })));
+      print({ zone: o.zone, landmarks: wanted.length, byRank: [1, 2, 3].map(r => ({ rank: r, total: byRank(r).length, passed: byRank(r).filter(i => ['passed', 'auto'].includes(results.get(i.id)?.status)).length })), status: Object.fromEntries([...new Set(all.map(r => r.status))].map(s => [s, all.filter(r => r.status === s).length])), remaining: state.remaining, stopped: stopped?.reason ?? null });
+    }
+  } else { console.error('명령: lap | traps | find | ledger | prompt | run | calls'); process.exitCode = 2; }
+} catch (error) { console.error(`오류: ${error.message}`); process.exitCode = 1; }

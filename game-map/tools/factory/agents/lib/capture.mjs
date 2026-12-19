@@ -1,0 +1,37 @@
+// 같은 방향으로 찍기: 기존 closeups.mjs를 --list --settings --public으로 부른다(설계 10.6의 4). 브라우저는 순서표(heavy.sh browser)로만 띄운다.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { LIB, locate, OUT, REPO } from './paths.mjs';
+
+const HEAVY = process.env.LQ_HEAVY ?? '/Users/sokol/.claude/jobs/da970725/tmp/an/heavy.sh';
+export const publicRoot = () => process.env.LQ_AGENTS_PUBLIC ?? join(OUT, 'map/public');
+
+/** 명단 한 건과 사진 카메라를 closeups 입력으로 쓴다. 명단 옆 references.json은 배열이다(closeups의 fromList가 읽는 모양). */
+export function writeCaptureInput({ dir, landmark, height, front, reach = 30, door = 3, photos }) {
+  mkdirSync(dir, { recursive: true });
+  const entry = { id: landmark.id, name: landmark.name, kind: landmark.kind, zone: landmark.zone, lat: landmark.lat, lon: landmark.lon, height, front, reach, door, city: 'seoul' };
+  writeFileSync(join(dir, 'list.json'), JSON.stringify([entry], null, 1));
+  writeFileSync(join(dir, 'references.json'), JSON.stringify(photos.map(photo => ({ landmark: landmark.id, file: photo.path, camera: photo.camera, credit: photo.credit ?? photo.title ?? '', title: photo.title })), null, 1));
+  return join(dir, 'list.json');
+}
+
+/** closeups.mjs를 돌린다. 결과 폴더의 result.json과 시트 파일 이름을 돌려준다. 실패 목록은 그대로 담는다(가림 칸이 하나 있어도 비교 시트는 나온다). */
+export async function capture({ listFile, settingsDir, outDir, id, timeoutMinutes = 25 }) {
+  // 기본은 shoot.mjs(closeups.mjs와 같은 구도·시트에 카메라 준비 단계를 더한 것). LQ_CAPTURE=closeups이면 closeups.mjs를 그대로 부른다.
+  const closeups = process.env.LQ_CAPTURE === 'closeups' ? locate('game-map/tools/closeups.mjs') : { path: join(LIB, 'shoot.mjs'), root: REPO, from: 'agents' };
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  if (!existsSync(join(publicRoot(), 'game-map/index.html'))) throw new Error(`지도 빌드가 없다: ${publicRoot()}`);
+  const args = [HEAVY, 'browser', 'node', '--max-old-space-size=3000', closeups.path, outDir, '--list', listFile, '--settings', settingsDir, '--public', publicRoot(), '--only', `^${id}$`];
+  const child = spawn('bash', args, { cwd: closeups.root, stdio: ['ignore', 'pipe', 'pipe'] });
+  let log = '';
+  child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
+  const timer = setTimeout(() => child.kill('SIGTERM'), timeoutMinutes * 60e3);
+  const code = await new Promise(done => child.on('close', done));
+  clearTimeout(timer);
+  writeFileSync(join(outDir, 'capture.log'), log);
+  const resultFile = join(outDir, 'result.json');
+  const result = existsSync(resultFile) ? JSON.parse(readFileSync(resultFile, 'utf8')) : { items: [], failures: ['result.json이 없다'] };
+  return { code, result, log, closeupsFrom: closeups.from };
+}
