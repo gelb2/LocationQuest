@@ -288,6 +288,20 @@
         "file": "@plan",
         "section": "### 21.4 "
       }
+    ],
+    "modelTools": [
+      {
+        "name": "명소 모형 만들기 순서와 카메라 푸는 점(models/README.md)",
+        "file": "game-map/tools/factory/models/README.md"
+      },
+      {
+        "name": "평화의전당 부품 모형 본보기(json/peace-hall.json)",
+        "file": "game-map/tools/factory/models/json/peace-hall.json"
+      },
+      {
+        "name": "평화의전당 회차마다 고친 것(rounds/peace-hall.json)",
+        "file": "game-map/tools/factory/models/rounds/peace-hall.json"
+      }
     ]
   },
   "python": "/Users/sokol/.claude/jobs/da970725/tmp/venv-landmarks/bin/python"

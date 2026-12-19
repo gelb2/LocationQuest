@@ -14,9 +14,10 @@ import { hash12, loadContract, writeAutoPub, writeRoundPub } from './localpub.mj
 import { CACHE, OUT, locate } from './paths.mjs';
 import { judgePrompt, makeModelPrompt, makeSettingsPrompt } from './prompts.mjs';
 import { decide, judgementRow, landmarkDir, readState, writeJudgement, writeState } from './records.mjs';
-import { JUDGE, MAKE_MODEL, MAKE_SETTINGS } from './schemas.mjs';
+import { JUDGE, MAKE_MODEL, MAKE_MODEL2, MAKE_SETTINGS } from './schemas.mjs';
 import { MIN_CUES, cameraFor, findLandmark, locateBuilding, rankOf, usablePhotos, wallsOf } from './subject.mjs';
 import { readFloorReferences, floorText } from './floor.mjs';
+import { compareFromRound, runModelRound, toolchain } from './model2.mjs';
 import { findExisting, loadInventory, verdictFrom, writeVerdict } from './existing.mjs';
 
 export const zoneTiles = zone => {
@@ -38,6 +39,14 @@ async function stagePhotos(dir, photos) {
     const target = join(dir, 'photos', `${photo.id}.jpg`);
     await sharp(photo.path).rotate().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toFile(target);
     files.push({ name: `photos/${photo.id}.jpg`, sha256: photo.sha256 ?? sha256(readFileSync(photo.path)) });
+    // 점의 화소 좌표를 읽을 수 있게 원본 화소 눈금(100화소마다 선과 숫자)을 얹은 그림을 함께 둔다.
+    const meta = await sharp(photo.path).rotate().metadata(), scale = Math.min(1, 1600 / Math.max(meta.width, meta.height));
+    const w = Math.round(meta.width * scale), h = Math.round(meta.height * scale), step = Math.max(100, Math.round(100 / scale / 100) * 100);
+    const lines = [];
+    for (let x = step; x < meta.width; x += step) lines.push(`<line x1="${x * scale}" y1="0" x2="${x * scale}" y2="${h}" stroke="#ff0" stroke-opacity=".55"/><text x="${x * scale + 3}" y="14" font-size="13" fill="#ff0">${x}</text>`);
+    for (let y = step; y < meta.height; y += step) lines.push(`<line x1="0" y1="${y * scale}" x2="${w}" y2="${y * scale}" stroke="#0ff" stroke-opacity=".55"/><text x="3" y="${y * scale - 3}" font-size="13" fill="#0ff">${y}</text>`);
+    await sharp(target).composite([{ input: Buffer.from(`<svg width="${w}" height="${h}">${lines.join('')}</svg>`) }]).jpeg({ quality: 88 }).toFile(join(dir, 'photos', `${photo.id}-grid.jpg`));
+    files.push({ name: `photos/${photo.id}-grid.jpg`, sha256: sha256(readFileSync(join(dir, 'photos', `${photo.id}-grid.jpg`))), note: `원본 ${meta.width}x${meta.height} 화소 눈금` });
   }
   return files;
 }
@@ -157,9 +166,10 @@ export async function lap(id, opts) {
       const files = await stagePhotos(work, photos);
       writeFileSync(join(work, 'facts.json'), JSON.stringify(where.facts, null, 1));
       if (comparePrev) { mkdirSync(join(work, 'previous'), { recursive: true }); copyFileSync(comparePrev, join(work, 'previous/compare.jpg')); if (state.carry?.compareFull && existsSync(state.carry.compareFull)) copyFileSync(state.carry.compareFull, join(work, 'previous/side-by-side.jpg')); }
-      const prompt = stage === 'settings' ? makeSettingsPrompt(config, { ...base, feedback, previous }) : makeModelPrompt(config, { ...base, feedback, previous });
+      const useTools = stage === 'model' && Boolean(toolchain());
+      const prompt = stage === 'settings' ? makeSettingsPrompt(config, { ...base, feedback, previous }) : makeModelPrompt(config, { ...base, feedback, previous, model2: useTools });
       try {
-        if (!made) made = await callClaude({ role: `make-${stage}`, model: config.models[`make-${stage}`], schema: stage === 'settings' ? MAKE_SETTINGS : MAKE_MODEL, tools: config.tools[`make-${stage}`], prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: [...files, ...fileRefs(work, ['facts.json', 'previous/compare.jpg'])], context: { landmark: id, zone, stage, round } });
+        if (!made) made = await callClaude({ role: `make-${stage}`, model: config.models[`make-${stage}`], schema: stage === 'settings' ? MAKE_SETTINGS : useTools ? MAKE_MODEL2 : MAKE_MODEL, tools: config.tools[`make-${stage}`], prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: [...files, ...fileRefs(work, ['facts.json', 'previous/compare.jpg'])], context: { landmark: id, zone, stage, round } });
       } catch (error) {
         rmSync(work, { recursive: true, force: true });
         if (stopFor(error, state, id)) return { stop: true };
@@ -183,24 +193,34 @@ export async function lap(id, opts) {
       row.settingsHash = hashOf(stage === 'settings' ? settings : made.output.model);
       previous = stage === 'settings' ? settings : made.output.model;
       if (opts.noCapture) { writeState(id, state); continue; }
-      // 같은 방향으로 찍기
-      const cameras = made.output.cameras ?? [];
-      const withCamera = photos.map(photo => ({ ...photo, camera: cameraFor(cameras, photo) ?? photo.camera })).filter(photo => photo.camera);
-      if (!withCamera.length) { row.error = '사진의 카메라 값이 없다'; row.failed = true; feedback = [{ item: '카메라 값', photo: '', ours: '', change: '사진마다 카메라 값을 낸다(photo는 사진 번호)' }]; writeState(id, state); continue; }
-      const height = (stage === 'settings' ? settings.facts?.heightM : null) ?? where.facts.height?.use ?? 20;
-      const front = withCamera[0].camera.bearing;
-      const pub = join(roundDir, 'pub');
-      const models = stage === 'model' ? { [row.settingsHash]: made.output.model } : {};
-      await writeRoundPub({ zone, dir: pub, tile: where.tile, override: { [where.key]: stage === 'settings' ? settings : { ...(settings ?? {}), model: { id: `parts:${row.settingsHash}` } } }, models, autoPub });
-      const list = writeCaptureInput({ dir: join(roundDir, 'input'), landmark: entry, height, front, reach: 10, photos: withCamera.map(p => ({ path: p.path, camera: p.camera, credit: p.credit, title: p.title })) });
-      const sheetFile = join(roundDir, 'shots', `${id}-photo-0.jpg`);
-      const shot = existsSync(sheetFile) ? { code: 0, result: JSON.parse(readFileSync(join(roundDir, 'shots', 'result.json'), 'utf8')), log: '' } : await capture({ listFile: list, settingsDir: pub, outDir: join(roundDir, 'shots'), id, timeoutMinutes: config.capture.closeupsTimeoutMinutes });
-      row.captureFailures = shot.result.failures?.length ?? 0;
-      const sheet = join(roundDir, 'shots', `${id}-photo-0.jpg`);
-      if (!existsSync(sheet)) { row.error = `비교 시트가 없다(종료 ${shot.code})`; row.failed = true; row.captureLog = shot.log.slice(-600); feedback = []; writeState(id, state); continue; }
-      if ((shot.result.failures ?? []).filter(f => /가림|설 자리|어긋남/.test(f)).length >= 6) { row.error = `우리 화면 칸이 모두 비었다: ${shot.result.failures[0]}`; row.failed = true; feedback = []; row.captureLog = (shot.log ?? '').slice(-800); writeState(id, state); continue; }
-      const parts = await tilesOf(sheet);
-      const compare = await writeCompare(join(roundDir, 'compare'), parts);
+      let withCamera, compare;
+      if (useTools) {
+        // 명소 모형 방식: 사진 점으로 카메라를 풀고 독립 장면에서 같은 화각으로 찍어 나란히·반투명 겹침 그림을 만든다.
+        const ran = await runModelRound({ config, dir: join(roundDir, 'tool'), made: made.output, photos, timeoutMinutes: config.capture.closeupsTimeoutMinutes });
+        if (ran.failed) { row.error = ran.failed.slice(0, 300); row.failed = true; feedback = [{ item: '카메라 풀기·찍기', photo: '', ours: '', change: `도구가 그림을 내지 못했다: ${ran.failed.slice(0, 300)}. 점(shots[].points)을 10~14개, 깊이가 다른 두 면에서 3개 이상씩 다시 고르고 모형 JSON을 지킨다.` }]; writeState(id, state); continue; }
+        row.solved = ran.solved;
+        withCamera = made.output.shots.map(shot => ({ ...(photos.find(p => p.id === shot.photo || String(p.id).startsWith(shot.photo)) ?? photos[0]), camera: shot.start }));
+        compare = await compareFromRound({ out: ran.out, shots: ran.shots, dir: join(roundDir, 'compare') });
+      } else {
+        // 같은 방향으로 찍기
+        const cameras = made.output.cameras ?? [];
+        withCamera = photos.map(photo => ({ ...photo, camera: cameraFor(cameras, photo) ?? photo.camera })).filter(photo => photo.camera);
+        if (!withCamera.length) { row.error = '사진의 카메라 값이 없다'; row.failed = true; feedback = [{ item: '카메라 값', photo: '', ours: '', change: '사진마다 카메라 값을 낸다(photo는 사진 번호)' }]; writeState(id, state); continue; }
+        const height = (stage === 'settings' ? settings.facts?.heightM : null) ?? where.facts.height?.use ?? 20;
+        const front = withCamera[0].camera.bearing;
+        const pub = join(roundDir, 'pub');
+        const models = stage === 'model' ? { [row.settingsHash]: made.output.model } : {};
+        await writeRoundPub({ zone, dir: pub, tile: where.tile, override: { [where.key]: stage === 'settings' ? settings : { ...(settings ?? {}), model: { id: `parts:${row.settingsHash}` } } }, models, autoPub });
+        const list = writeCaptureInput({ dir: join(roundDir, 'input'), landmark: entry, height, front, reach: 10, photos: withCamera.map(p => ({ path: p.path, camera: p.camera, credit: p.credit, title: p.title })) });
+        const sheetFile = join(roundDir, 'shots', `${id}-photo-0.jpg`);
+        const shot = existsSync(sheetFile) ? { code: 0, result: JSON.parse(readFileSync(join(roundDir, 'shots', 'result.json'), 'utf8')), log: '' } : await capture({ listFile: list, settingsDir: pub, outDir: join(roundDir, 'shots'), id, timeoutMinutes: config.capture.closeupsTimeoutMinutes });
+        row.captureFailures = shot.result.failures?.length ?? 0;
+        const sheet = join(roundDir, 'shots', `${id}-photo-0.jpg`);
+        if (!existsSync(sheet)) { row.error = `비교 시트가 없다(종료 ${shot.code})`; row.failed = true; row.captureLog = shot.log.slice(-600); feedback = []; writeState(id, state); continue; }
+        if ((shot.result.failures ?? []).filter(f => /가림|설 자리|어긋남/.test(f)).length >= 6) { row.error = `우리 화면 칸이 모두 비었다: ${shot.result.failures[0]}`; row.failed = true; feedback = []; row.captureLog = (shot.log ?? '').slice(-800); writeState(id, state); continue; }
+        const parts = await tilesOf(sheet);
+        compare = await writeCompare(join(roundDir, 'compare'), parts);
+      }
       comparePrev = compare.blend?.file ?? compare.compare.file;
       // 판정: 새 폴더에 비교 그림만. 만든 쪽의 설명은 넣지 않는다.
       const judged = await judgeImages({ config, budget, entry, facts: where.facts, photos: withCamera, compare, label: `${label} 판정`, context: { landmark: id, zone, stage, round }, limits });
@@ -243,7 +263,7 @@ export async function lap(id, opts) {
   }
   const settingsPassed = state.settingsPassed ?? null;
   if (mapDrawsParts(config)) {
-    const modelRun = await runStage('model', limits.modelRounds);
+    const modelRun = await runStage('model', Number(process.env.LQ_MODEL_ROUNDS ?? limits.modelRounds));
     if (modelRun.stop) return state;
     if (state.status === 'passed') return state;
     Object.assign(state, { status: 'queued', reason: `1순위: 부품 모형 ${limits.modelRounds}번으로 통과하지 못했다. 통과할 때까지 같은 순위를 되풀이한다(가장 많이 맞은 모습 ${state.best ? `${state.best.stage} ${state.best.round}번째 ${state.best.okItems}항목` : '없음'})` });
@@ -272,12 +292,12 @@ export async function judgeImages({ config, budget, entry, facts, photos, compar
   for (const [name, item] of [['compare.jpg', compare.compare], ['blend.jpg', compare.blend], ['photo.jpg', compare.photo], ['ours-day-near.jpg', compare.ours], ['ours-day-mid.jpg', compare.oursMid]]) copyFileSync(item.file, join(work, name));
   writeFileSync(join(work, 'facts.json'), JSON.stringify(facts, null, 1));
   const floorRefs = await readFloorReferences({ zone: context.zone });
-  floorRefs.images.forEach((image, n) => copyFileSync(image.path, join(work, `floor-${n + 1}${image.rel.slice(image.rel.lastIndexOf('.'))}`)));
+  floorRefs.images.forEach(image => copyFileSync(image.path, join(work, image.rel)));
   if (floorRefs.user) copyFileSync(floorRefs.user.path, join(work, 'user-dislike.png'));
   const images = [{ file: 'blend.jpg', what: '실물 사진 위에 우리 화면 한낮 근접을 반투명(50%)으로 겹친 그림. 어긋난 부위(밖으로 튀어나온 선, 빈 자리, 높이 차)가 겹침으로 드러난다' }, { file: 'compare.jpg', what: '위 줄 근접, 아래 줄 중거리. 왼쪽 실물 사진, 가운데 우리 화면 한낮, 오른쪽 우리 화면 노을' }, { file: 'photo.jpg', what: '실물 사진(근접 칸)' }, { file: 'ours-day-near.jpg', what: '우리 화면 한낮 근접' }, { file: 'ours-day-mid.jpg', what: '우리 화면 한낮 중거리' }];
   const prompt = judgePrompt(config, { floor: floorText(floorRefs), landmark: entry, facts, images, photos: photos.map(p => ({ id: p.id, title: p.title, credit: p.credit, takenOn: p.takenOn, faces: p.faces, camera: p.camera })), against });
   try {
-    const out = await callClaude({ role: 'judge', model: config.models.judge, schema: JUDGE, tools: config.tools.judge, prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: fileRefs(work, ['compare.jpg', 'blend.jpg', 'photo.jpg', 'ours-day-near.jpg', 'ours-day-mid.jpg', 'facts.json', ...floorRefs.images.map((image, n) => `floor-${n + 1}${image.rel.slice(image.rel.lastIndexOf('.'))}`), ...(floorRefs.user ? ['user-dislike.png'] : [])]), context });
+    const out = await callClaude({ role: 'judge', model: config.models.judge, schema: JUDGE, tools: config.tools.judge, prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: fileRefs(work, ['compare.jpg', 'blend.jpg', 'photo.jpg', 'ours-day-near.jpg', 'ours-day-mid.jpg', 'facts.json', ...floorRefs.images.map(image => image.rel), ...(floorRefs.user ? ['user-dislike.png'] : [])]), context: { ...context, floorSources: floorRefs.images.flatMap(image => image.sources.map(source => ({ sheet: image.rel, ...source }))) } });
     return out;
   } catch (error) {
     if (error instanceof CallError) return { stop: true, error };

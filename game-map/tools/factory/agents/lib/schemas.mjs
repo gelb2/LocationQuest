@@ -109,3 +109,20 @@ export const EMPTY_FIND = {
   }, required: ['key', 'photos', 'textFound'] } } },
   required: ['buildings'],
 };
+
+/** 명소 모형 방식(models 담당): 모형 JSON, 윤곽, 사진마다 카메라를 푸는 점. */
+export const MAKE_MODEL2 = {
+  type: 'object', additionalProperties: false,
+  properties: {
+    model: { type: 'object', description: '설계 1.7 부품 모형(v, name, facing, floors, heightM, table, ops). 좌표는 정면 아래가 원점, x는 정면을 볼 때 오른쪽, y는 위, z는 정면 바깥쪽' },
+    outlines: { type: 'array', items: { type: 'array', items: { type: 'array', items: { type: 'number' } } }, description: '모형 바닥 윤곽 [[ [x, z], … ]]' },
+    year: { type: ['integer', 'null'] }, use: { type: ['string', 'null'] },
+    shots: { type: 'array', items: { type: 'object', additionalProperties: false, properties: {
+      name: str, photo: { type: 'string', description: '사진 목록의 id' }, h: num,
+      start: { type: 'object', additionalProperties: false, properties: { eye: { type: 'array', items: num }, look: { type: 'array', items: num }, fov: num }, required: ['eye', 'look', 'fov'] },
+      points: { type: 'array', items: { type: 'array', items: num }, description: '[x, y, z, 화소x, 화소y] 10~14개, 화소는 원본 크기' },
+    }, required: ['name', 'photo', 'h', 'start', 'points'] } },
+    used: MAKE_SETTINGS.properties.used, unused: MAKE_SETTINGS.properties.unused,
+  },
+  required: ['model', 'outlines', 'shots', 'used', 'unused'],
+};

@@ -51,13 +51,14 @@ export function makeSettingsPrompt(config, input) {
 }
 
 export function makeModelPrompt(config, input) {
-  const docs = loadDocs([...config.docs.env, ...config.docs.threejs5, ...config.docs.threejs3, ...config.docs.build, ...config.docs.settingsForm, ...config.docs.modelForm]);
+  const docs = loadDocs([...config.docs.env, ...config.docs.threejs5, ...config.docs.threejs3, ...config.docs.build, ...config.docs.settingsForm, ...config.docs.modelForm, ...(input.model2 ? config.docs.modelTools : [])]);
   const text = [
     head('너는 서울 명소 한 곳의 부품 모형(JSON)을 만드는 제작자다. 설정만으로 나오지 않는 특징 부위를 부품으로 만든다.', [
       '출력은 형식이 정해진 JSON 하나다. 모형은 설계 1.7의 형식과 10.5의 검사를 지킨다: ops 4,000개 이하, 삼각형 60,000개 이하, 본체는 실제 윤곽을 쓰는 wall·envelope·tower·loft 가운데 하나 이상, 부위 표의 모든 줄이 ops를 가리키고 모든 ops가 부위 표에 든다. 움직임 항목은 없다.',
       '`ops.json`의 이름과 인자 범위만 쓴다. 상자나 원기둥으로 윤곽을 대신하지 않는다.',
       '모형은 다음 순서로 만든다. ① 사진마다 보이는 부위를 적는다(table의 basis에 사진 번호). ② 윤곽 벽 목록의 폭(lengthM)과 층수로 자를 만들고, 사진에서 부위의 크기를 그 자에 대어 미터로 잰다(쌍탑, 첨탑, 장미창, 부벽, 계단 같은 특징 부위도 폭·높이·깊이를 표 size에 쓴다). ③ 부위마다 메쉬(ops)를 만든다. ④ 지난 회차가 있으면 작업 폴더의 previous/compare.jpg(사진 위에 우리 화면을 반투명으로 겹친 그림)에서 어긋난 부위를 찾고 그 부위의 치수와 위치만 고친다. 맞는 부위는 그대로 둔다. 어긋난 부위의 이름과 고친 치수를 used의 how에 적는다.',
-      '사진마다 카메라 값을 낸다. 쓴 자료와 안 쓴 자료를 적는다.',
+      input.model2 ? '출력은 model(1.7 부품 모형), outlines(모형 바닥 윤곽 [[ [x, z], … ]]), year, use, shots(사진마다 이름·사진 id·찍을 높이 h·처음 카메라 start·카메라를 푸는 점 points), used, unused다. 모형 좌표는 정면 아래가 원점, x는 정면을 볼 때 오른쪽, y는 위, z는 정면 바깥쪽이다. 점의 화소 좌표는 작업 폴더의 `photos/<id>-grid.jpg`(원본 화소 눈금: 노란 세로선과 하늘색 가로선이 100화소마다, 숫자는 원본 화소)에서 읽는다. 눈금 그림도 Read로 열어 본다. points는 문서 `models/README.md`의 규칙(사진마다 10~14개, 모서리끼리 만나는 점, 깊이가 다른 두 면에서 3개 이상씩, 화소는 원본 크기)을 따른다. 도구가 solve.py로 카메라를 풀고 독립 장면에서 사진과 같은 화각으로 찍어 사진과 겹친 그림(previous/compare.jpg)을 준다. 어긋난 부위만 고친다.' : '사진마다 카메라 값을 낸다.',
+      '쓴 자료와 안 쓴 자료를 적는다.',
       '다른 답이나 설명 글을 붙이지 않는다.',
     ]),
     renderDocs(docs),
