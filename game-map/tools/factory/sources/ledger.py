@@ -18,12 +18,16 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import derived
 import registry as R
 import track
 import zonecut
 
 HERE = Path(__file__).resolve().parent
 ONLY_REASON = "참고할 데이터 없음"
+DERIVED_USE = "파생본으로 씀"
+PRODUCT = "산출물"
+USED = ("쓴다", DERIVED_USE)
 SIDECAR = re.compile(r"\.(shx|dbf|prj|cpg|sbn|sbx)$", re.I)
 RETRY_LIMIT = 3
 
@@ -134,6 +138,8 @@ def build(zone, write=True, track_lines=True, run=None):
     for c in claims:
         claim_of[c.get("file") or c["source"]] = c
     entries, blanks, refused = [], [], []
+    outputs_path = fdir / "sources" / "outputs.json"
+    products = json.loads(outputs_path.read_text(encoding="utf-8")).get("files", {}) if outputs_path.exists() else {}
     seen = other_lines(fdir, zone)
     cmp_only = {}
     for d in seen:
@@ -148,6 +154,10 @@ def build(zone, write=True, track_lines=True, run=None):
             continue
         root, rel = key.split(":", 1)
         base = {"source": v["group"], "root": root, "file": rel, "usedAt": uses_of(g)}
+        if root == "team" and rel in products:  # made by this repository's own tools (outputs.py): not source data, outside the blanks and refusals
+            entries.append({**base, "verdict": PRODUCT, "kind": PRODUCT, "rows": 0, "inZone": 0, "adopted": {}, "adoptedTotal": 0, "nearestM": None, "method": [], "extract": None,
+                            "product": products[rel]})
+            continue
         parent = primary_of(key, inv, groups)
         if g["id"] in ("ngii-sums", "notes"):
             r = meta_reader(key, inv, reg, rts)
@@ -173,6 +183,13 @@ def build(zone, write=True, track_lines=True, run=None):
              "method": r.get("methods", []), "extract": r.get("data") if r.get("data") and (zone_dir(zone) / r["data"]).is_file() else None}
         if r.get("with"):
             e["with"] = r["with"]
+        dv = derived.of(key, r.get("with"))
+        if dv:
+            ok, extra = derived_verdict(dv, results, reg, groups)
+            if ok:
+                e.update(extra)
+                entries.append(e)
+                continue
         claim = claim_of.get(rel) or claim_of.get(key) or claim_of.get(v["group"])
         why = None
         if claim and claim.get("verdict") == "안 쓴다":
@@ -212,6 +229,20 @@ def build(zone, write=True, track_lines=True, run=None):
     return out
 
 
+def derived_verdict(dv, results, reg, groups):
+    """A parent file an extract was cut from (derived.json) whose check passed: the extract's in-zone rows and adopted values carry over."""
+    chk = derived.load_checks().get(dv["parent"])
+    dres = results.get(dv["derived"])
+    if not chk or not chk.get("passed") or not dres or dres.get("error") or dres["inZone"] <= 0 or not sum(dres["adopted"].values()):
+        return False, None
+    droot, drel = dv["derived"].split(":", 1)
+    sha = next((g["sha256"].get(drel) for g in reg["groups"] if g["root"] == droot and g.get("sha256", {}).get(drel)), None)
+    extract = dres.get("data")
+    return True, {"verdict": DERIVED_USE, "inZone": dres["inZone"], "adopted": dres["adopted"], "adoptedTotal": sum(dres["adopted"].values()), "extract": extract,
+                  "derivedTo": {"file": drel, "root": droot, "sha256": sha}, "method": [f"{dv['parent'].split(':', 1)[1].rsplit('/', 1)[-1]}는 {drel.rsplit('/', 1)[-1]}의 어미 파일이라 추출본의 구역 안 행과 채택 값을 잇는다"],
+                  "derivedCheck": {k: chk[k] for k in ("passed", "headers", "dates", "compared", "same", "objectsInZoneOfExtract") if k in chk}}
+
+
 def src_name(e):
     return e["file"] if e["root"] == "cache" else f"{e['root']}:{e['file']}"
 
@@ -238,7 +269,7 @@ def write_audit_files(zone, entries, refused, fdir, run):
                 x = json.loads(l)
                 if x.get("zone") == zone:
                     old[x["source"]] = x
-    used = {src_name(e) for e in entries if e["verdict"] == "쓴다"}
+    used = {src_name(e) for e in entries if e["verdict"] in USED}
     now_refused = {src_name(e): e for e in refused}
     lines = []
     for src, e in now_refused.items():
@@ -256,7 +287,7 @@ def write_audit_files(zone, entries, refused, fdir, run):
     rewrite_zone_lines(d / "rejections.jsonl", zone, lines)
     uses = []
     for e in entries:
-        if e["verdict"] != "쓴다":
+        if e["verdict"] not in USED:
             continue
         ids = []
         data = e.get("extract")
@@ -283,6 +314,8 @@ def write_reads(zone, entries, groups, run):
         keep = [l for l in t.out.read_text(encoding="utf-8").splitlines() if l.strip() and not json.loads(l)["run"].endswith("-" + zone)]
         t.out.write_text("\n".join(keep) + ("\n" if keep else ""), encoding="utf-8")
     for e in entries:
+        if e["verdict"] == PRODUCT:
+            continue
         g = groups[e["source"]]
         layers = sorted({u["layer"] for u in g["uses"]})
         for layer in layers:
@@ -322,14 +355,17 @@ def table(out):
     for e in out["entries"]:
         a = by.setdefault(e["source"], {"files": 0, "rows": 0, "inZone": 0, "adopted": 0, "use": 0, "no": 0, "used": e["usedAt"]})
         a["files"] += 1
+        if e["verdict"] == PRODUCT:
+            a["products"] = a.get("products", 0) + 1
+            continue
         a["rows"] += e["rows"]
         a["inZone"] += e["inZone"]
         a["adopted"] += e["adoptedTotal"]
-        a["use" if e["verdict"] == "쓴다" else "no"] += 1
-    lines = [f"{'자료':<18}{'파일':>6}{'읽은 행':>13}{'구역 안':>10}{'채택':>11}{'쓴다':>6}{'안 쓴다':>8}  쓴 곳"]
+        a["use" if e["verdict"] in USED else "no"] += 1
+    lines = [f"{'자료':<18}{'파일':>6}{'읽은 행':>13}{'구역 안':>10}{'채택':>11}{'쓴다':>6}{'안 쓴다':>8}{'산출물':>7}  쓴 곳"]
     for s, a in sorted(by.items()):
         used = ", ".join(sorted({f"{u['reader']} {u['stage']} {u['layer']}" for u in a["used"]}))
-        lines.append(f"{s:<18}{a['files']:>6}{a['rows']:>13,}{a['inZone']:>10,}{a['adopted']:>11,}{a['use']:>6}{a['no']:>8}  {used}")
+        lines.append(f"{s:<18}{a['files']:>6}{a['rows']:>13,}{a['inZone']:>10,}{a['adopted']:>11,}{a['use']:>6}{a['no']:>8}{a.get('products', 0):>7}  {used}")
     return "\n".join(lines)
 
 
@@ -450,6 +486,8 @@ def building_ledger(key, zone=None, margin=8.0, at=None):
     out = []
     for e in led["entries"]:
         row = {"source": e["source"], "file": e["file"], "usedAt": e["usedAt"]}
+        if e["verdict"] == PRODUCT:
+            continue
         if e["verdict"] == "안 쓴다" or not e["extract"]:
             row.update(verdict="안 쓴다", matched=0, basis=ONLY_REASON, recount={"zoneRows": e["rows"], "zoneInZone": e["inZone"], "why": "구역 전체에서 구역 안 행이 0이라 이 건물에도 걸리는 행이 없다"})
             out.append(row)
@@ -467,7 +505,9 @@ def building_ledger(key, zone=None, margin=8.0, at=None):
             if hit:
                 matched += 1
                 sample = sample or {k: v for k, v in list(rec["f"].items())[:8]}
-        row.update(verdict="쓴다" if matched else "안 쓴다", matched=matched)
+        row.update(verdict=(e["verdict"] if e["verdict"] == DERIVED_USE else "쓴다") if matched else "안 쓴다", matched=matched)
+        if matched and e.get("derivedTo"):
+            row["derivedTo"] = e["derivedTo"]
         if matched:
             row["values"] = sample
         else:

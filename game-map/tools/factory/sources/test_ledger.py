@@ -61,6 +61,50 @@ class Ledger(unittest.TestCase):
     def build(self):
         return ledger.build("z", write=True, track_lines=False)
 
+    def test_parent_of_an_extract_carries_the_extract_values(self):
+        a, b, c = self.keys
+        import derived
+        saved = (derived.load, derived.load_checks)
+        self.addCleanup(lambda: (setattr(derived, "load", saved[0]), setattr(derived, "load_checks", saved[1])))
+        derived.load = lambda: [{"parent": a, "companions": [], "derived": b, "check": "osm-pbf"}]
+        derived.load_checks = lambda: {a: {"passed": True, "headers": {}, "compared": {"nodes": 100, "ways": 100}, "same": {"nodes": 100, "ways": 100}}}
+        self.put(result(a, 1000, 40, {"x": 40}), result(b, 10, 7, {"x": 7, "y": 2}), result(c, 5, 0))
+        out = self.build()
+        e = next(x for x in out["entries"] if x["file"] == "seoul/x/a.csv")
+        self.assertEqual((e["verdict"], e["inZone"], e["adoptedTotal"], e["rows"]), ("파생본으로 씀", 7, 9, 1000))
+        self.assertEqual(e["derivedTo"]["file"], "seoul/x/b.csv")
+        self.assertEqual(out["refused"], [])
+
+    def test_files_made_by_the_repository_tools_are_outside_the_blanks(self):
+        a, b, c = self.keys
+        self.keys[:] = self.keys
+        reg = json.loads((self.root / "registry.json").read_text())
+        reg["roots"].append({"id": "team", "path": ".git/team"})
+        reg["groups"].append({"id": "caps", "root": "team", "match": "^cap/", "use": True, "uses": [{"stage": 4, "layer": "명소", "reader": "landmarks"}, {"stage": 1, "layer": "명소", "reader": "sources"}], "sha256": {}})
+        (self.root / "registry.json").write_text(json.dumps(reg, ensure_ascii=False))
+        self.inv["team:cap/shot.png"] = {"group": "caps", "bytes": 4, "kind": "image", "rows": 1}
+        self.inv["team:cap/ref.jpg"] = {"group": "caps", "bytes": 4, "kind": "image", "rows": 1}
+        out_dir = self.root / "F/sources"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "outputs.json").write_text(json.dumps({"files": {"cap/shot.png": {"by": "tool", "how": "fixture"}}}))
+        self.put(result(a, 10, 3, {"x": 3}), result(b, 10, 0), result(c, 7, 7, {"x": 7}), result("team:cap/ref.jpg", 1, 0))
+        out = self.build()
+        shot = next(x for x in out["entries"] if x["file"] == "cap/shot.png")
+        self.assertEqual((shot["verdict"], shot["kind"]), ("산출물", "산출물"))
+        self.assertEqual([x["file"] for x in out["blanks"]], [])
+        self.assertEqual(next(x for x in out["entries"] if x["file"] == "cap/ref.jpg")["verdict"], "안 쓴다")
+
+    def test_parent_is_refused_when_the_check_failed(self):
+        a, b, c = self.keys
+        import derived
+        saved = (derived.load, derived.load_checks)
+        self.addCleanup(lambda: (setattr(derived, "load", saved[0]), setattr(derived, "load_checks", saved[1])))
+        derived.load = lambda: [{"parent": a, "companions": [], "derived": b, "check": "osm-pbf"}]
+        derived.load_checks = lambda: {a: {"passed": False}}
+        self.put(result(a, 1000, 40, {}), result(b, 10, 7, {"x": 7}), result(c, 5, 0))
+        out = self.build()
+        self.assertEqual([x["file"] for x in out["refused"]], ["seoul/x/a.csv"])
+
     def test_blank_is_named(self):
         a, b, c = self.keys
         self.put(result(a, 10, 3, {"x": 3}), result(b, 10, 0))

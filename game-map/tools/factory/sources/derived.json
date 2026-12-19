@@ -1,0 +1,9 @@
+[
+  {
+    "parent": "cache:seoul/osm/south-korea-261211.osm.pbf",
+    "companions": ["cache:seoul/osm/south-korea-261211.osm.pbf.md5"],
+    "derived": "cache:seoul/osm/seoul-261211.osm.pbf",
+    "check": "osm-pbf",
+    "note": "서울 추출본(seoul-261211)은 전국 파일(south-korea-261211)을 잘라 낸 것이다. 전국 파일은 추출본이 가진 구역 안 자료를 모두 가진다."
+  }
+]
