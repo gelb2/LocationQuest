@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { decideBuilding, fallbackFacade, primaryFacade, readFacts } from '../decide.mjs';
+import { FAMILY_VARIANTS, facadeCandidates, neighbourVote } from '../facade.mjs';
+import { touchesRect } from '../tile.mjs';
+import { checkSettings, FACADE_PRESETS } from '../shared.mjs';
+
+const RING = [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]];
+function entry(over = {}) {
+  return {
+    id: { pnu: '1', areaM2: 80, center: [100, 100] },
+    outline: { use: 'v', ring: null },
+    floors: { use: 3 }, height: { use: 10 },
+    roof: { use: 'flat', material: 'concrete', from: 'r' },
+    use: { use: '제2종근린생활시설', seen: [] }, structure: { use: '철근콘크리트구조', text: null, seen: [] },
+    approved: { use: '1985-03-01' }, name: { use: null, seen: [] }, address: {},
+    entrance: { use: { point: [5, 0], wall: 0, form: null, level: null, role: null }, from: 'w' },
+    lift: 0, shops: null, colours: { wall: null, wallMaterial: null, roof: null }, empty: [],
+    x: { ring: [RING], groundShops: [] },
+    ...over,
+  };
+}
+const env = (facade, extra = {}) => ({ key: 'gis_buildings/11140000000001', landmarkKeys: new Set(), ground: { sample: null, roads: [] }, facade, ...extra });
+const decide = (e, extra) => {
+  const c = readFacts('gis_buildings/11140000000001', e);
+  const facade = primaryFacade(e, c, 'gis_buildings/11140000000001') ?? fallbackFacade(c, null, 'gis_buildings/11140000000001');
+  return decideBuilding(e, env(facade, extra));
+};
+const base = (over) => ({ cls: 'office', floors: 3, year: 1985, wood: false, light: false, block: false, tileRoof: false, ...over });
+
+test('외벽 규칙: 줄마다 후보', () => {
+  const e = entry();
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'apartment', floors: 15, year: 1985 })).list, [46]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'apartment', floors: 15, year: 2010 })).list, [47]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'apartment', floors: 15, year: 0 })).list, [9, 10, 11]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'apartment', floors: 4, year: 1995 })).list, [0, 2, 14, 15, 26, 26, 29, 30]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'house', year: 1990 })).list, [0, 2, 15, 16, 0, 15, 26, 26, 29, 30]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'house', hanokLike: true, floors: 1 })).list, [48]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'office', floors: 12, year: 2005 })).list, [39, 40, 41, 42]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'office', floors: 12, year: 0 })).list, [39, 40, 41, 42]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'commerce', year: 2015 })).list, [5, 25, 33, 36, 37, 12, 7]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'transport', sub: 'station' })).list, [40, 40, 25, 32, 39]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'transport', sub: 'small' })).list, [26, 1, 32, 20]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'industrial', sub: 'parking' })).list, [19, 20, 37]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'industrial', sub: 'garage' })).list, [8, 19, 34]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'education', floors: 7 })).list, [22, 44]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'industrial' })).list, [8, 34, 35]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'house', hanokLike: true, floors: 2 })).list, [48]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'commerce', hanokLike: true, floors: 2 })).rule, '2h');
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'commerce', floors: 2, light: true })).list, [34, 35, 8]);
+});
+
+test('외벽 규칙 2: 대장 글의 낱말이 먼저다', () => {
+  const e = entry({ structure: { use: '철근콘크리트구조', text: '커튼월 유리', seen: [] } });
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'house' })).list, [39]);
+});
+
+test('규칙 1: OSM 벽 재료와 색', () => {
+  const e = entry({ colours: { wall: '#aa8844', wallMaterial: 'brick', roof: null } });
+  const c = readFacts('k', e);
+  const f = primaryFacade(e, c, 'k');
+  assert.equal(f.rule, '1');
+  assert.equal(FACADE_PRESETS[f.index].finish, 'brick');
+  const out = decide(e);
+  assert.equal(out.settings.facade.color, '#aa8844');
+});
+
+test('규칙 14: 이웃 투표는 계열만 정하고 외벽 번호는 건물이 고른다', () => {
+  const near = [{ family: 'brick', floors: 3 }, { family: 'brick', floors: 4 }, { family: 'tile', floors: 3 }, { family: 'brick', floors: 9 }];
+  assert.equal(neighbourVote(3, near), 'brick'); // 층수 차가 2 이하인 세 채(brick, brick, tile)의 최빈 계열
+  assert.equal(neighbourVote(3, near.slice(2)), null); // 두 채뿐이면 투표하지 않는다
+  assert.equal(neighbourVote(3, [{ family: 'stone', floors: 3 }, { family: 'tile', floors: 3 }, { family: 'tile', floors: 2 }, { family: 'stone', floors: 3 }]), 'stone'); // 비기면 가까운 쪽
+  const picked = new Set();
+  for (let i = 0; i < 60; i += 1) picked.add(fallbackFacade({ shops: false }, 'brick', `gis_buildings/1114000000${String(i).padStart(4, '0')}`).index);
+  assert.ok(picked.size >= 4, `같은 계열 안에서 외벽이 다양해야 한다: ${[...picked]}`);
+  assert.ok([...picked].every((i) => FAMILY_VARIANTS.brick.includes(i)));
+  assert.ok([1, 26].includes(fallbackFacade({ shops: true }, null, 'a').index));
+  assert.ok([6, 17].includes(fallbackFacade({ shops: false }, null, 'a').index));
+});
+
+test('자료가 비어 이웃으로 정한 외벽은 찾는 중으로 남는다', () => {
+  const blank = entry({ use: { use: null, seen: [] }, structure: { use: null, text: null, seen: [] }, approved: { use: null }, find: { items: ['floors', 'groundFloor'] }, floors: { use: 1, state: '찾는 중' } });
+  const out = decide(blank);
+  assert.equal(out.why.state, '찾는 중');
+  assert.deepEqual(out.why.find, ['facade', 'floors', 'groundFloor']);
+  assert.equal(decide(entry()).why.state, undefined);
+});
+
+test('이름에 역·차고·주차장이 있으면 용도가 비어도 그 갈래로 정한다', () => {
+  const mk = (name) => entry({ use: { use: null, seen: [] }, structure: { use: null, text: null, seen: [] }, approved: { use: null }, name: { use: name, seen: [] }, id: { pnu: '1', areaM2: 2000, center: [1, 1] } });
+  assert.equal(readFacts('k', mk('청량리 공영주차장')).sub, 'parking');
+  assert.equal(readFacts('k', mk('청량리역사')).cls, 'transport');
+  assert.equal(readFacts('k', mk('가나 슈퍼')).blank, true);
+});
+
+test('주택 계열은 같은 외벽 번호라도 색을 달리한다', () => {
+  const colors = new Set();
+  for (let i = 0; i < 40; i += 1) {
+    const e = entry({ use: { use: '단독주택', seen: [] }, structure: { use: '벽돌구조', text: null, seen: [] } });
+    const key = `gis_buildings/1114000000${String(i).padStart(4, '0')}`;
+    const c = readFacts(key, e);
+    const out = decideBuilding(e, { key, landmarkKeys: new Set(), ground: { sample: null, roads: [] }, facade: { ...primaryFacade(e, c, key), index: 0, rule: '5', position: 0 } });
+    colors.add(out.settings.facade.color);
+  }
+  assert.ok(colors.size > 20);
+});
+
+test('설정은 1.6의 검사를 통과하고 같은 입력이면 같은 결과다', () => {
+  const e = entry({ shops: { first: 2, top: 3, kinds: ['음식'] }, name: { use: '청량빌딩', seen: [] } });
+  const a = decide(e), b = decide(e);
+  assert.ok(checkSettings(a.settings).ok);
+  assert.deepEqual(a.settings, b.settings);
+  assert.deepEqual(a.why, b.why);
+  assert.equal(a.settings.signs[0].text, '청량빌딩');
+});
+
+test('명소 명단의 건물은 공통 현관을 붙이지 않는다', () => {
+  const key = 'gis_buildings/11140000000001';
+  assert.equal(decide(entry(), { landmarkKeys: new Set([key]) }).settings.civic, 'none');
+  assert.equal(decide(entry()).settings.civic, undefined);
+});
+
+test('같은 상호는 건물 이름 간판으로 한 번 더 넣지 않는다', () => {
+  const e = entry({ name: { use: '세시봉', seen: [] }, x: { ring: [RING], groundShops: [{ name: '세시봉', branch: '' }] } });
+  const out = decide(e);
+  assert.equal(out.settings.signs, undefined);
+  assert.equal(out.why.sign, 's0:shop-name');
+});
+
+test('차양은 시장과 오래된 근생 일부에만, 유리 건물에는 없다', () => {
+  let on = 0;
+  for (let i = 0; i < 200; i += 1) {
+    const e = entry({ shops: { first: 1 }, approved: { use: '1980-01-01' }, floors: { use: 2 } });
+    const key = `gis_buildings/1114000000${String(i).padStart(4, '0')}`;
+    const c = readFacts(key, e);
+    const out = decideBuilding(e, { key, landmarkKeys: new Set(), ground: { sample: null, roads: [] }, facade: primaryFacade(e, c, key) });
+    if (out.settings.entrance.canopy) on += 1;
+  }
+  assert.ok(on > 20 && on < 120, `오래된 근생 200채 가운데 차양 ${on}`);
+  const glass = entry({ use: { use: '업무시설', seen: [] }, floors: { use: 14 }, height: { use: 50 }, approved: { use: '2015-01-01' }, shops: { first: 3 } });
+  assert.equal(decide(glass).settings.entrance.canopy, false);
+});
+
+test('낡음과 때: 7.3의 식', () => {
+  // 1976년 벽돌 단독주택: 나이 1(50년), 벽돌 1.0 → wear 1, 주택 0.9 → dirt 0.9 (1/15 단위로 반올림)
+  const e = entry({ use: { use: '단독주택', seen: [] }, structure: { use: '벽돌구조', text: null, seen: [] }, approved: { use: '1976-01-01' }, floors: { use: 2 } });
+  const s = decide(e).settings.facade;
+  assert.equal(s.wear, 1);
+  assert.ok(Math.abs(s.dirt - 0.9333) < 1e-3);
+});
+
+test('조각 네모에 닿는 윤곽', () => {
+  const rect = { west: 0, east: 100, south: 0, north: 100 };
+  assert.ok(touchesRect([[[90, 50], [110, 50], [110, 60], [90, 60], [90, 50]]], rect));
+  assert.ok(!touchesRect([[[110, 50], [120, 50], [120, 60], [110, 60], [110, 50]]], rect));
+  assert.ok(touchesRect([[[-10, -10], [110, -10], [110, 110], [-10, 110], [-10, -10]]], rect));
+});
+
+test('입구가 윤곽 밖에서 오면 가까운 벽으로 다시 잡는다', () => {
+  const e = entry({ entrance: { use: { point: [10, 4], wall: 3, form: 'EH_IA', level: 'ED_ED', role: null }, from: 'e' } });
+  const out = decide(e);
+  assert.equal(out.settings.entrance.wall, 1);
+  assert.equal(out.settings.entrance.type, 'glass');
+  assert.equal(out.settings.entrance.steps, 4);
+});
+
+test('한옥: 목구조 2층 이하는 기와이거나 지붕 재료가 없으면 한옥, 기와가 아니라고 적힌 건 아니다', () => {
+  const wood = (over = {}) => entry({ use: { use: '단독주택', seen: [] }, structure: { use: '일반목구조', text: '목조', seen: [] }, floors: { use: 1 }, roof: { use: null, material: null, from: null }, ...over });
+  const c = (e) => readFacts('k', e);
+  assert.equal(c(wood()).hanokLike, true);
+  assert.equal(c(wood()).hanokAssumed, true);
+  assert.equal(c(wood({ roof: { use: 'gabled', material: 'tile', from: 'r' } })).hanokAssumed, false);
+  assert.equal(c(wood({ roof: { use: 'flat', material: 'concrete', from: 'r' } })).hanokLike, false);
+  assert.equal(c(wood({ roof: { use: 'flat', material: null, from: 'r' } })).hanokLike, false);
+  assert.equal(c(wood({ roof: { use: 'flat', material: null, from: 'N' } })).hanokLike, true); // 이웃에서 옮겨 온 모양은 근거가 아니다
+  assert.equal(c(wood({ roof: { use: 'gabled', material: 'slate', from: 'r' } })).hanokLike, false);
+  assert.equal(c(wood({ floors: { use: 3 } })).hanokLike, false);
+  assert.equal(c(wood({ use: { use: '공동주택', seen: [] } })).hanokLike, false);
+  const out = decide(wood({ use: { use: '제2종근린생활시설', seen: [] } }));
+  assert.equal(out.settings.facade.preset, 'hanok-plaster');
+  assert.equal(out.settings.roof.shape, 'hanok');
+  assert.ok(out.why.flags.includes('hanok-roof-assumed'));
+  const korean = decide(wood({ structure: { use: '일반목구조', text: '한식목구조,조적조,판넬조', seen: [] } }));
+  assert.equal(korean.settings.facade.preset, 'hanok-plaster');
+});
