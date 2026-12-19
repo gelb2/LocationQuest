@@ -348,7 +348,7 @@ class Line:
 
 
 # 메모리(GB). 2026-12-20에 잰 값: 외벽 설정은 24조각에 1.2, 검증은 작업 하나에 0.54. 구역의 최댓값은 둘 가운데 큰 쪽이다.
-ZONE_GB, JOB_GB, KEEP_FREE = 1.3, .55, .30
+ZONE_GB, JOB_GB, KEEP_FREE = 1.9, .55, .12
 
 
 def zone_gb(jobs):
@@ -369,7 +369,7 @@ def total_gb():
 
 
 def alongside(count):
-    """나란히 돌릴 구역 수와 구역마다 줄 검증 작업 수. 다 돌 때도 메모리의 30%가 남아야 한다."""
+    """나란히 돌릴 구역 수와 구역마다 줄 검증 작업 수. 다 돌 때도 메모리의 12%가 남아야 한다(24GB 맥에서 쟀다: 한 구역이 층 자료를 읽을 때 가장 많이 2GB쯤 쓴다)."""
     spare, cores = (free_share() - KEEP_FREE) * total_gb(), os.cpu_count() or 4
     for width in range(min(count, 4), 1, -1):
         for jobs in range(max(2, (cores - 2) // width), 1, -1):
@@ -401,7 +401,7 @@ def run_zones(names, log=print, failed=False, fresh=False):
         with ThreadPoolExecutor(width) as pool:
             futures = []
             for line in lines:
-                # 앞 구역들이 메모리를 쓰기 시작한 뒤에도 30%가 남을 때만 다음 구역을 시작한다.
+                # 앞 구역들이 메모리를 쓰기 시작한 뒤에도 KEEP_FREE가 남을 때만 다음 구역을 시작한다.
                 while futures and any(not future.done() for future in futures) and free_share() < KEEP_FREE + zone_gb(jobs) / total_gb():
                     time.sleep(3)
                 futures.append(pool.submit(make, line))
