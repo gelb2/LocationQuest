@@ -292,12 +292,13 @@ export async function judgeImages({ config, budget, entry, facts, photos, compar
   for (const [name, item] of [['compare.jpg', compare.compare], ['blend.jpg', compare.blend], ['photo.jpg', compare.photo], ['ours-day-near.jpg', compare.ours], ['ours-day-mid.jpg', compare.oursMid]]) copyFileSync(item.file, join(work, name));
   writeFileSync(join(work, 'facts.json'), JSON.stringify(facts, null, 1));
   const floorRefs = await readFloorReferences({ zone: context.zone });
+  for (const extra of compare.extra ?? []) copyFileSync(extra.file, join(work, extra.name));
   floorRefs.images.forEach(image => copyFileSync(image.path, join(work, image.rel)));
   if (floorRefs.user) copyFileSync(floorRefs.user.path, join(work, 'user-dislike.png'));
-  const images = [{ file: 'blend.jpg', what: '실물 사진 위에 우리 화면 한낮 근접을 반투명(50%)으로 겹친 그림. 어긋난 부위(밖으로 튀어나온 선, 빈 자리, 높이 차)가 겹침으로 드러난다' }, { file: 'compare.jpg', what: '위 줄 근접, 아래 줄 중거리. 왼쪽 실물 사진, 가운데 우리 화면 한낮, 오른쪽 우리 화면 노을' }, { file: 'photo.jpg', what: '실물 사진(근접 칸)' }, { file: 'ours-day-near.jpg', what: '우리 화면 한낮 근접' }, { file: 'ours-day-mid.jpg', what: '우리 화면 한낮 중거리' }];
+  const images = [...(compare.extra ?? []).map(extra => ({ file: extra.name, what: extra.what })), { file: 'blend.jpg', what: '실물 사진 위에 우리 화면 한낮 근접을 반투명(50%)으로 겹친 그림. 어긋난 부위(밖으로 튀어나온 선, 빈 자리, 높이 차)가 겹침으로 드러난다' }, { file: 'compare.jpg', what: '위 줄 근접, 아래 줄 중거리. 왼쪽 실물 사진, 가운데 우리 화면 한낮, 오른쪽 우리 화면 노을' }, { file: 'photo.jpg', what: '실물 사진(근접 칸)' }, { file: 'ours-day-near.jpg', what: '우리 화면 한낮 근접' }, { file: 'ours-day-mid.jpg', what: '우리 화면 한낮 중거리' }];
   const prompt = judgePrompt(config, { floor: floorText(floorRefs), landmark: entry, facts, images, photos: photos.map(p => ({ id: p.id, title: p.title, credit: p.credit, takenOn: p.takenOn, faces: p.faces, camera: p.camera })), against });
   try {
-    const out = await callClaude({ role: 'judge', model: config.models.judge, schema: JUDGE, tools: config.tools.judge, prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: fileRefs(work, ['compare.jpg', 'blend.jpg', 'photo.jpg', 'ours-day-near.jpg', 'ours-day-mid.jpg', 'facts.json', ...floorRefs.images.map(image => image.rel), ...(floorRefs.user ? ['user-dislike.png'] : [])]), context: { ...context, floorSources: floorRefs.images.flatMap(image => image.sources.map(source => ({ sheet: image.rel, ...source }))) } });
+    const out = await callClaude({ role: 'judge', model: config.models.judge, schema: JUDGE, tools: config.tools.judge, prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: fileRefs(work, ['compare.jpg', 'blend.jpg', 'photo.jpg', 'ours-day-near.jpg', 'ours-day-mid.jpg', 'facts.json', ...(compare.extra ?? []).map(extra => extra.name), ...floorRefs.images.map(image => image.rel), ...(floorRefs.user ? ['user-dislike.png'] : [])]), context: { ...context, floorSources: floorRefs.images.flatMap(image => image.sources.map(source => ({ sheet: image.rel, ...source }))) } });
     return out;
   } catch (error) {
     if (error instanceof CallError) return { stop: true, error };

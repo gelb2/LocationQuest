@@ -13,10 +13,11 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { readCalls } from './lib/claude.mjs';
 import { gate, loadDossier, writeOrders } from './lib/ledger.mjs';
-import { lap, zoneTiles } from './lib/loop.mjs';
+import { judgeImages, lap, zoneTiles } from './lib/loop.mjs';
+import { compareFromRound } from './lib/model2.mjs';
 import { AGENTS, OUT } from './lib/paths.mjs';
 import { judgePrompt, makeModelPrompt, makeSettingsPrompt } from './lib/prompts.mjs';
-import { readState } from './lib/records.mjs';
+import { decide, judgementRow, readState, writeJudgement } from './lib/records.mjs';
 import { findLandmark, loadList, locateBuilding, rankOf, usablePhotos } from './lib/subject.mjs';
 import { runTraps } from './lib/traps.mjs';
 import { findPhotos, recheckPhotos, runPython } from './lib/find.mjs';
@@ -36,7 +37,7 @@ let [command, ...rest] = process.argv.slice(2);
 // run이 부르는 모양: `--recheck=<일감 파일>` 등. 명령 이름으로 바꿔 받는다.
 const flagged = process.argv.slice(2).find(arg => /^--(recheck|fix|apply|assign|empty-tasks)=/.test(arg));
 if (flagged) { const [name, value] = [flagged.slice(2, flagged.indexOf('=')), flagged.slice(flagged.indexOf('=') + 1)]; command = { 'empty-tasks': 'empty' }[name] ?? name; rest = ['--job', value, ...process.argv.slice(2).filter(arg => arg !== flagged)]; }
-const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, batch: { type: 'string' }, calls: { type: 'string' }, parallel: { type: 'string' }, tiles: { type: 'string' }, 'from-work': { type: 'boolean' }, job: { type: 'string' }, skip: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
+const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, shots: { type: 'string' }, out: { type: 'string' }, maker: { type: 'string' }, batch: { type: 'string' }, calls: { type: 'string' }, parallel: { type: 'string' }, tiles: { type: 'string' }, 'from-work': { type: 'boolean' }, job: { type: 'string' }, skip: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
 // 모든 호출의 `--skip <파일>`({"keys":[…]}): 다시 검증 일감이 남은 건물은 새로 만들지 않는다.
 const skipKeys = new Set(o.skip && existsSync(o.skip) ? JSON.parse(readFileSync(o.skip, 'utf8')).keys ?? [] : []);
 const skipped = item => (item.keys ?? []).some(key => skipKeys.has(key) || skipKeys.has(`osm/${key}`));
@@ -122,6 +123,16 @@ try {
     // 서울 하한(floor-reference)과 사용자 화면(user)을 열어 읽은 수·구역 안 수·채택 수를 Tracker로 적는다(호출 없음).
     const read = await readFloorReferences({ zone: o.zone });
     print({ run: read.run, zone: o.zone, counts: read.counts, images: read.images.map(i => ({ file: i.rel, size: i.size })), user: read.user && { size: read.user.size }, lines: { 명소: read.picked.명소.length, 건물: read.picked.건물.length, 지면: read.picked.지면.length } });
+  } else if (command === 'judge-model') {
+    // 다른 담당이 만든 모형의 나란히·겹침 그림을 판정한다: --id <명소> --out <그림 폴더> --shots front,left,near,up [--maker 이름]
+    const entry = findLandmark(o.id), where = locateBuilding(entry, zoneTiles(o.zone ?? entry.zone)), photos = usablePhotos(o.id);
+    const shots = o.shots.split(','), compare = await compareFromRound({ out: o.out, shots, dir: join(OUT, 'landmarks', o.id, `judge-${Date.now()}`) });
+    compare.extra = shots.slice(1).flatMap(name => [{ file: join(o.out, `${name}-pair.jpg`), name: `pair-${name}.jpg`, what: `사진 ${name}과 모형을 같은 화각으로 나란히 놓은 그림` }, { file: join(o.out, `${name}-blend.jpg`), name: `blend-${name}.jpg`, what: `사진 ${name} 위에 모형을 반투명으로 겹친 그림` }]).filter(e => existsSync(e.file));
+    const judged = await judgeImages({ config, budget, entry, facts: where.facts, photos, compare, label: `${o.id} 모형 판정 ${o.out.split('/').slice(-2).join('/')}`, limits: config.limits, context: { landmark: o.id, zone: o.zone ?? entry.zone, stage: 'model', maker: o.maker ?? 'models' } });
+    if (judged.stop) throw judged.error;
+    const decided = decide(judged.output);
+    writeJudgement(judgementRow({ landmark: o.id, zone: o.zone ?? entry.zone, compare, settings: o.maker ?? 'models', maker: o.maker ?? 'models', judge: judged.id, output: judged.output, decided, extra: { stage: 'model', trap: null } }));
+    print({ verdict: decided.verdict, reasons: decided.reasons, items: judged.output.items.map(i => ({ id: i.item, ok: i.ok, change: i.change })), judge: judged.id, compare: compare.compare.file });
   } else if (command === 'assign') {
     print(await assign({ config, ordersFile: o.job, budget }));
   } else if (command === 'empty') {
