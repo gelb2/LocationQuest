@@ -238,6 +238,15 @@ def main():
             # 조각의 대조표(1.15 audit)는 발행 목록에 해시로 남고, 파일은 저장소에 있다
             from_here = json.loads(subprocess.run(["node", "--input-type=module", "-e", AUDIT_PROBE], cwd=ROOT, env={**cli_env, "SOCKET": str(socket)}, text=True, capture_output=True, timeout=60).stdout.splitlines()[-1])
             assert from_here == {"revision": 6, "audit": {"9_9": True}, "carried": True}, from_here
+            # 건물 하나의 설정, 부품 모형, 되돌리기도 같은 명령으로 적는다
+            (scratch / "own.json").write_text(json.dumps({"v": 1, "facade": {"tone": 2}}))
+            (scratch / "identity.json").write_text(json.dumps({"osm": "way/999"}))
+            assert run_cli("save", "--key", "osm/way/999", "--base", "0", "--file", str(scratch / "own.json"), "--identity", str(scratch / "identity.json")) == {"outcome": "saved", "version": 1}
+            assert run_cli("save", "--key", "osm/way/999", "--base", "0", "--file", str(scratch / "own.json"))["outcome"] == "conflict"
+            (scratch / "model.json").write_text(json.dumps({"v": 1, "parts": []}))
+            assert (scratch / "files/buildings/seoul/models" / (run_cli("put-model", "--file", str(scratch / "model.json"))["hash"] + ".json.gz")).is_file()
+            newest = run_cli("status")["revision"]
+            assert run_cli("rollback", "--revision", "5")["revision"] == newest + 1 == run_cli("status")["revision"]
             out["cli"] = "pass"
         print(json.dumps({"building_store": "pass", **out}))
 
