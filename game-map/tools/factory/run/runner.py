@@ -211,6 +211,8 @@ class Zone:
             command = self.argv_of(block, op, extra, tiles_arg)
             if not command:
                 return False, f"{name} 모듈에 {op} 명령이 없다"
+            if name == "agents" and op == "run" and getattr(self, "skip_file", None):
+                command += ["--skip", str(self.skip_file)]
             heavy = block.get("heavy")
             script = Path(os.environ.get("LQ_FACTORY_HEAVY", CONFIG["heavyScript"])).expanduser()
             if heavy and script.is_file():
