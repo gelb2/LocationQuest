@@ -49,14 +49,18 @@ const quit = code => browser.close().catch(() => {}).finally(() => { server.clos
 process.once('SIGINT', () => quit(130)); process.once('SIGTERM', () => quit(143));
 
 // [이름, 위도, 경도, 방위(바라보는 쪽이 아니라 카메라가 선 쪽), 거리, 눈높이, 겨누는 높이]
-const SHOTS = [
+const ALL_SHOTS = [
   ['역 앞 사선', 37.5792, 127.0494, 200, 230, 130, 12],
-  ['시장 골목 눈높이', 37.5800, 127.0405, 90, 40, 1.7, 5],
+  ['시장 골목 눈높이', 37.5800, 127.0405, 90, 40, 1.7, 5, 30],
   ['SKY-L65 전체', 37.5799, 127.0466, 215, 560, 110, 80],
-  ['평화의전당 정면', 37.5987, 127.0528, 180, 80, 4, 12],
+  ['평화의전당 정면', 37.5987, 127.0528, 180, 80, 4, 12, 40],
   ['주택가 눈높이', 37.5905, 127.0585, 0, 38, 1.7, 5],
   ['동대문 경계 위에서', 37.5800, 127.0399, 270, 360, 260, 0],
 ];
+const SHOTS = process.env.ONLY ? process.env.ONLY.split(',').map(name => ALL_SHOTS.find(shot => shot[0] === name)).filter(Boolean) : ALL_SHOTS;
+const LIGHTS = (process.env.LIGHTS ?? 'day,dusk').split(','), COUNT = process.env.COUNT !== '0';
+// 어느 판으로 찍었는지: 조각 목록의 판과 쓴 설정 파일들의 해시.
+const version = `조각 ${more.revision.slice(0, 12)} · 설정 ${createHash('sha256').update(Object.entries(current.tiles).filter(([id]) => more.tiles[id]).map(([id, hash]) => id + hash).sort().join()).digest('hex').slice(0, 12)}`;
 const rad = degrees => degrees * Math.PI / 180;
 const hide = '.bar,.trail-panel,.tools,.modes,.stage-title,.stage-note,.real-marker,.render-measure,.overlay,.landmark-marker,[data-landmark]{display:none!important} main{display:block!important} .stage{position:fixed!important;inset:0!important;height:auto!important;min-height:0!important}';
 const failures = [], tiles = [], report = { shots: [], use: null, region: null };
@@ -77,11 +81,11 @@ async function open(light, first) {
 }
 
 /** 카메라가 선 자리: 눈높이는 발밑 땅에서 재고, 지붕 밑이 아니며 대상까지 열려 있어야 한다. 방위를 10°씩 돌리고 거리를 바꿔 찾는다. */
-async function place(page, at, [, , , bearing, away, eye, aim]) {
+async function place(page, at, [, , , bearing, away, eye, aim, clear = 10]) {
   const target = [at[0], at[1] + aim, at[2]];
   for (const turn of [0, 10, -10, 20, -20, 30, -30, 45, -45, 60, -60, 90, -90, 135, -135, 180]) for (const scale of [1, .8, 1.25, .65, 1.5]) {
     const b = rad(bearing + turn), x = at[0] + Math.sin(b) * away * scale, z = at[2] - Math.cos(b) * away * scale;
-    const spot = await page.evaluate(([x, z, eye, target]) => {
+    const spot = await page.evaluate(([x, z, eye, target, clear]) => {
       const y = window.__ground(x, z) + eye, from = [x, y, z];
       const over = window.__blocked([x, y + 80, z], from);
       if (over && over.away < 79.5) return null;
@@ -91,8 +95,8 @@ async function place(page, at, [, , , bearing, away, eye, aim]) {
         if (wall && wall.away < 2.5) return null;
       }
       const hit = window.__blocked(from, target);
-      return hit && hit.away < hit.of - 10 ? null : from;
-    }, [x, z, eye, target]);
+      return hit && hit.away < hit.of - clear ? null : from;
+    }, [x, z, eye, target, clear]);
     if (spot) return { eye: spot, target, moved: turn !== 0 || scale !== 1, turn, scale };
   }
   return null;
@@ -108,10 +112,21 @@ async function settle(page) {
 const clocks = { day: clockFor('day', 172), dusk: clockFor('dusk', 172) };
 const seen = new Set();
 
+/** 앞 그림(report-material/cheongnyangni/새마감1차-<이름>.png)이 있으면 왼쪽에 앞, 오른쪽에 이번 그림을 놓는다. */
+async function pair() {
+  const prev = { '역 앞 사선': '역앞', 'SKY-L65 전체': 'SKY-L65' }, cells = [];
+  for (const shot of report.shots.filter(each => each.placed && each.light === 'day')) {
+    const old = prev[shot.shot] && F + `report-material/cheongnyangni/새마감1차-${prev[shot.shot]}.png`, now = join(out, `${shot.shot.replace(/ /g, '-')}-day.png`);
+    const cell = async (file, text) => sharp(file).resize(900, 562, { fit: 'cover' }).composite([{ input: label(text) }]).jpeg({ quality: 88 }).toBuffer();
+    cells.push(old && existsSync(old) ? await cell(old, `${shot.shot} · 새마감 1차`) : await sharp({ create: { width: 900, height: 562, channels: 3, background: '#222' } }).composite([{ input: label(`${shot.shot} · 앞 그림 없음`) }]).jpeg().toBuffer(), await cell(now, `${shot.shot} · 이번 · ${version}`));
+  }
+  if (cells.length) await sharp({ create: { width: 1800, height: 562 * (cells.length / 2), channels: 3, background: '#111' } }).composite(cells.map((input, i) => ({ input, left: i % 2 * 900, top: Math.floor(i / 2) * 562 }))).jpeg({ quality: 86 }).toFile(join(out, 'pair.jpg'));
+}
+
 try {
   const centers = JSON.parse(readFileSync(new URL('cheongnyangni-centers.json', import.meta.url)));
   let page;
-  for (const [light, name] of [['day', '낮'], ['dusk', '해 질 녘']]) {
+  for (const [light, name] of [['day', '낮'], ['dusk', '해 질 녘']].filter(([light]) => LIGHTS.includes(light))) {
     page = await open(light, SHOTS[0]);
     await page.evaluate(clock => window.__clock(clock), clocks[light]);
     for (const shot of SHOTS) {
@@ -127,19 +142,37 @@ try {
       const aimOff = Math.hypot(...view.target.map((v, i) => v - found.target[i]));
       const eyeOff = Math.hypot(...view.position.map((v, i) => v - found.eye[i]));
       if (aimOff > 3 || eyeOff > 40) { failures.push(`${shot[0]} ${name} 카메라가 정한 자리에 서지 않음(겨눈 점 ${Math.round(aimOff)}m, 눈 ${Math.round(eyeOff)}m 어긋남)`); report.shots.push({ shot: shot[0], light, placed: false, aimOff: Math.round(aimOff), eyeOff: Math.round(eyeOff) }); continue; }
+      // 카메라 둘레 조각의 벽 메쉬가 실제로 장면에 있는지 본다(없으면 건물이 먼 상자로 찍힌다). 최대 25초 기다리고 그래도 없으면 실패다.
+      const near = shot[5] < 5 ? 80 : 300;
+      let walls = 0;
+      for (let k = 0; k < 25 && !walls; k++) {
+        walls = await page.evaluate(([target, reach]) => {
+          let count = 0;
+          window.__scene.traverseVisible(object => {
+            if (!object.isMesh || !['facade', 'roof', 'tile'].includes(object.userData.part) || !object.geometry.boundingBox) return;
+            const b = object.geometry.boundingBox, p = object.parent?.position ?? { x: 0, z: 0 }, cx = (b.min.x + b.max.x) / 2 + p.x, cz = (b.min.z + b.max.z) / 2 + p.z;
+            if (Math.hypot(cx - target[0], cz - target[2]) < reach + Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2) count++;
+          });
+          return count;
+        }, [found.target, near]);
+        if (!walls) await page.waitForTimeout(1000);
+      }
+      if (!walls) { failures.push(`${shot[0]} ${name} 카메라 둘레에 건물 벽 메쉬가 없다`); report.shots.push({ shot: shot[0], light, placed: false, walls: 0 }); continue; }
+      await page.waitForTimeout(1500);
       const picture = await page.screenshot(), digest = createHash('sha256').update(picture).digest('hex').slice(0, 12);
       if (seen.has(digest)) { failures.push(`${shot[0]} ${name} 앞 그림과 같은 그림`); report.shots.push({ shot: shot[0], light, placed: false, same: digest }); continue; }
       seen.add(digest);
       await sharp(picture).toFile(join(out, `${shot[0].replace(/ /g, '-')}-${light}.png`));
-      tiles.push(await sharp(picture).resize(900, 562, { fit: 'cover' }).composite([{ input: label(`${shot[0]} · ${name}${found.moved ? ' · 자리 옮김' : ''}`) }]).jpeg({ quality: 88 }).toBuffer());
+      tiles.push(await sharp(picture).resize(900, 562, { fit: 'cover' }).composite([{ input: label(`${shot[0]} · ${name}${found.moved ? ' · 자리 옮김' : ''} · ${version}`) }]).jpeg({ quality: 88 }).toBuffer());
       report.shots.push({ shot: shot[0], light, placed: true, moved: found.moved, eye: found.eye.map(v => +v.toFixed(1)), sha: digest });
     }
     if (tiles.length) await sharp({ create: { width: 900 * 3, height: 562 * Math.ceil(tiles.length / 3), channels: 3, background: '#111' } })
       .composite(tiles.map((input, i) => ({ input, left: i % 3 * 900, top: Math.floor(i / 3) * 562 }))).jpeg({ quality: 86 }).toFile(join(out, 'sheet.jpg'));
     writeFileSync(join(out, 'result.json'), JSON.stringify({ ...report, failures }, null, 1));
-    if (light === 'dusk') break;
+    if (light === LIGHTS.at(-1)) break;
     await page.close();
   }
+  if (!COUNT) { report.version = version; writeFileSync(join(out, 'result.json'), JSON.stringify({ ...report, failures }, null, 1)); await pair(); console.log(JSON.stringify({ version, shots: report.shots.map(shot => [shot.shot, shot.placed]) })); quit(failures.length ? 1 : 0); }
   // 촬영 뒤에 센다: 25개 조각을 하나씩 위에서 열어 설정이 그려진 건물을 센다.
   for (const [, [lat, lon]] of Object.entries(centers)) {
     const at = await page.evaluate(([lat, lon]) => window.__point(lat, lon), [lat, lon]);
