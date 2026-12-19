@@ -37,10 +37,10 @@ export async function candidatesFor(unit, ctx, tries = 0, deps = {}) {
   const geo = await guard('commons-geo', `${at.lat},${at.lon} r=${tries ? 200 : 70}`, async () => S.parseGeo(await http(S.geoUrl(at.lat, at.lon, tries ? 200 : 70), { deps })));
   for (const g of geo.slice(0, 8)) titles.push({ title: g.title, source: 'commons', dist: g.dist, lat: g.lat, lon: g.lon });
   for (const name of names) {
-    if (name !== names[0] && geo.length >= 3 && !tries) continue;
+    if (!tries && geo.length >= 2) continue;
     const q = `${name} 서울`; const found = await guard('commons-name', q, async () => S.parseSearch(await http(S.searchUrl(q, 6), { deps })));
     for (const f of found) if (core(f.title).includes(core(name).slice(0, 4)) || tries) titles.push({ title: f.title, source: 'commons-name' });
-    if (name !== names[0]) continue;
+    if (!tries || name !== names[0]) continue;
     const cat = await guard('commons-category', name, async () => S.parseMembers(await http(S.memberUrl(name), { deps })));
     for (const f of cat.slice(0, 6)) titles.push({ title: f.title, source: 'commons-name' });
   }
