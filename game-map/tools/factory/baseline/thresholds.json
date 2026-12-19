@@ -1,0 +1,11 @@
+{
+ "v": 1,
+ "zoneMarginM": 1500,
+ "bigTileBuildings": 300,
+ "b1": { "drawnMin": 0.98, "meanRatioMin": 1 },
+ "b2": { "itemRatioMin": 1, "estimatedHeightRatioMax": 1 },
+ "b3": { "pictureShareMin": 1, "subjectShareMin": 1, "commonEntranceMax": 0 },
+ "b4": { "groupMinBuildings": 10, "partRatioMin": 1 },
+ "b5": { "requireJudgement": true, "requireSameHash": true },
+ "b6": { "crossings": 6, "kindsRequired": ["house", "flats", "shop", "office", "civic", "hanok"] }
+}

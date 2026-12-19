@@ -13,4 +13,5 @@ for T in day dusk; do
   node "$ROOT/game-map/tools/factory/materials/gwangju-shot.mjs" "$OUT/after" "$ROOT/public" "${SPOTS[@]}" --time=$T
 done
 
-mkdir -p /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/materials/before-after && cp -R "$OUT"/. /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/materials/before-after/
+KEEP="${FACTORY_CACHE:-$ROOT/game-map/.terrain-cache}/seoul/factory/materials/before-after"
+mkdir -p "$KEEP" && cp -R "$OUT"/. "$KEEP"/

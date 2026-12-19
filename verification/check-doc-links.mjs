@@ -8,7 +8,7 @@ import { isProjectDocument } from './document-authority.mjs';
 
 // The root references/ holds preserved copies of other repositories; a skill's references/ folder is checked.
 const skipDirs = new Set(['.git', '.next', 'node_modules', '.terrain-cache', '.vercel', 'build', '__pycache__']);
-const untrackedRoots = ['public/game-map/', 'game-map/.terrain-cache/', '.terrain-cache/', 'node_modules/', '.next/', '.git/'];
+const untrackedRoots = ['public/game-map/', 'public/game-mode/', 'game-map/.terrain-cache/', '.terrain-cache/', 'node_modules/', '.next/', '.git/'];
 const scheme = /^(?:[a-z][a-z\d+.-]*:|\/\/)/iu;
 
 function listFiles(root) {

@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "note": "통과 문턱은 이 파일 하나에만 둔다(설계 20절 8번). 실행 결과의 thresholdsHash에 이 파일의 해시가 남고, 값을 느슨하게 바꾸면 audit이 이전 커밋과 비교해 실패로 낸다.",
+  "V1": { "generalM": 0.02, "modelM": 0.5, "modelRatio": 0.01 },
+  "V2": { "rowGapM": 0.9 },
+  "V3": { "general": 0.98, "model": 0.9, "modelCenterM": 1.0, "scanLines": 240 },
+  "V5": { "entranceDataM": 3 },
+  "V6": { "modelTriangles": 60000 },
+  "attempts": { "sameReasonLimit": 3 }
+}

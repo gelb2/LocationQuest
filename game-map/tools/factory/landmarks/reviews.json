@@ -1,0 +1,2595 @@
+[
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "b84cab3c50eb0103",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "길 모양",
+   "옆 건물"
+  ],
+  "seen": "홍살문에서 박석 참도가 정자각 정면으로 이어지고 오른쪽에 비각이 선다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "90a35cffc8c9bfe4",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "길 모양",
+   "옆 건물"
+  ],
+  "seen": "홍살문에서 박석 참도가 정자각 정면으로 이어지고 오른쪽에 비각이 선다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "f807d6bf70233461",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "길 모양",
+   "옆 건물"
+  ],
+  "seen": "홍살문에서 박석 참도가 정자각 정면으로 이어지고 오른쪽에 비각이 선다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "3efaa34406faf342",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "길 모양",
+   "옆 건물"
+  ],
+  "seen": "홍살문에서 박석 참도가 정자각 정면으로 이어지고 오른쪽에 비각이 선다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "d3804419bee168ac",
+  "reject": "정자각이 아니다. 사진에는 능침 석물이 한 줄로 선 봉분 정면이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "29900548cac923c7",
+  "reject": "정자각이 아니다. 사진에는 장명등과 혼유석(석물)이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "d984c0cce5fe9bd8",
+  "reject": "정자각이 아니다. 사진에는 곡장 담 앞 양 석상이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "bd5ae1f9dee3d440",
+  "reject": "정자각이 아니다. 사진에는 문인석 한 점이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "c1e39da6b2e25af3",
+  "reject": "정자각이 아니다. 사진에는 한옥 재실 한 채(정자각이 아닌 다른 건물)이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "c54dd6a74fd58876",
+  "reject": "정자각이 아니다. 사진에는 봉분 앞 장명등과 석물이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "e5b30bcc95e209c2",
+  "reject": "정자각이 아니다. 사진에는 봉분 앞 장명등과 혼유석이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "0740296325d4bcb5",
+  "reject": "정자각이 아니다. 사진에는 곡장 담 앞 호랑이 석상이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "7d045f0850a261de",
+  "reject": "정자각이 아니다. 사진에는 문인석 한 점이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "e15e9702ae9cc059",
+  "reject": "정자각이 아니다. 사진에는 봉분과 석물 원경이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "c852429e50dc295c",
+  "reject": "정자각이 아니다. 사진에는 장명등과 혼유석이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "3a7cf15347793a97",
+  "reject": "정자각이 아니다. 사진에는 곡장 담 앞 양 석상이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "c2ba7973366c9c16",
+  "reject": "정자각이 아니다. 사진에는 곡장 담 앞 호랑이 석상이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "95ad18d16ed81b04",
+  "reject": "정자각이 아니다. 사진에는 문인석 한 점이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "84a3dc9133d1e13b",
+  "reject": "정자각이 아니다. 사진에는 봉분 앞 석물 줄이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "0745f9665fb4088f",
+  "reject": "정자각이 아니다. 사진에는 석물 사이로 본 봉분이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "d94910d20a364a52",
+  "reject": "정자각이 아니다. 사진에는 곡장 담 앞 호랑이 석상이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "6e05bd2b51620e24",
+  "reject": "정자각이 아니다. 사진에는 문인석 한 점이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "660cab3b2481ff58",
+  "reject": "정자각이 아니다. 사진에는 어정(우물) 두 곳과 붉은 난간이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "208fac3c1d7b7378",
+  "reject": "정자각이 아니다. 사진에는 봉분과 울타리이 보인다(정면·좌우·지붕·입구 면이 없다)"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "8ea3de4258864dfb",
+  "reject": "영휘원 산사나무 사진이다. 나무가 주제이고 정자각은 [0]·[2]의 먼 오른쪽 끝에 작게 보일 뿐이라 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "12d57ecb65fae98a",
+  "reject": "영휘원 산사나무 사진이다. 나무가 주제이고 정자각은 [0]·[2]의 먼 오른쪽 끝에 작게 보일 뿐이라 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "a300ffe676ffe2a7",
+  "reject": "영휘원 산사나무 사진이다. 나무가 주제이고 정자각은 [0]·[2]의 먼 오른쪽 끝에 작게 보일 뿐이라 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "48a9608f9282e683",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "길 모양",
+   "옆 건물"
+  ],
+  "seen": "홍살문 너머 정자각 정면, 오른쪽에 비각"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "7110652088f5b4e9",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "참도 양옆 검은 안내판 둘, 박석 참도가 정자각 정면으로 곧게 이어진다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "20a4dc749a256f6b",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "길 모양",
+   "옆 건물"
+  ],
+  "seen": "홍살문과 정자각 정면, 오른쪽에 비각"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "208fac3c1d7b7378",
+  "reject": "봉분과 울타리 사진이다. 정자각이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "76a7898bed598f08",
+  "reject": "봉분과 곡장 사진이다. 정자각은 오른쪽 가장자리에 일부만 보인다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "1858c9b6327eb0fb",
+  "reject": "비각(작은 정자 하나, 비석 안내판)을 정면으로 찍은 것이다. 정자각이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "9df9f5c8b979e896",
+  "faces": [
+   "roof"
+  ],
+  "cues": [
+   "옆 건물",
+   "길 모양"
+  ],
+  "seen": "정자각 지붕 T자 모양과 오른쪽 비각, 기단 앞 박석"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "be9cf09237206412",
+  "faces": [
+   "roof"
+  ],
+  "cues": [
+   "옆 건물",
+   "길 모양"
+  ],
+  "seen": "정자각 지붕 T자 모양과 오른쪽 비각, 기단 앞 박석"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "930af2cda2768c20",
+  "faces": [
+   "roof"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "눈 덮인 정자각 지붕과 뒤의 봉분(국가유산청 목록이 이 지정번호 아래 낸 사진)"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "104e8f64b66a622a",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "주소",
+   "길 모양"
+  ],
+  "seen": "홍살문과 박석 참도가 정자각 정면으로 이어진다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "b3b6700ae8b59c74",
+  "faces": [
+   "roof"
+  ],
+  "cues": [
+   "주소",
+   "길 모양"
+  ],
+  "seen": "정자각 옆 지붕과 기단 앞 박석 포장"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "f40d2fcfea659202",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "봉분 앞 장명등·혼유석과 곡장 담"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "79a0f8ebbeb790d3",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "능선 아래 석물 줄과 먼 봉분"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "dab2b06df9924391",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "비각 안 비석과 붉은 벽·살창"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "99dbcd996382b0ac",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "주소",
+   "길 모양"
+  ],
+  "seen": "홍살문 너머 정자각 정면, 박석 참도"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "c425e8ed411987bb",
+  "faces": [
+   "roof",
+   "left"
+  ],
+  "cues": [
+   "주소",
+   "길 모양"
+  ],
+  "seen": "정자각 옆 지붕과 기단 앞 박석"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "888a2db46b96f4a6",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "봉분과 곡장 담, 장명등"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "da9507f95c13b6f1",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "봉분 앞 석물 줄과 능선"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "11b307a455357455",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "비각 안 비석과 살창"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "d6c965ed6467fa8d",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "말과 무인석 뒤로 먼 봉분"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "50d3f3a6e113f2f2",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "봉분과 석물 줄"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "df44426d8f1c8c6d",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "위에서 본 능역 전체: 곡장 담과 석물 배치"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "a06a06aaf77c4da5",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "호랑이 석상 뒤 봉분과 곡장 담"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "9403fda16fa34d8a",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "풀밭 너머 석물 줄과 봉분"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "07a9af8c3c7d6442",
+  "faces": [
+   "front",
+   "roof",
+   "entrance"
+  ],
+  "cues": [
+   "주소",
+   "길 모양"
+  ],
+  "seen": "위에서 본 홍살문·박석 참도·정자각 정면"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "5c7cfa79a4e3f090",
+  "faces": [
+   "roof"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "위에서 본 정자각 T자 지붕, 오른쪽에 비각"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "94b5a8466a15fd1f",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "비각 안 비석과 살창"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "3ee68206de906adc",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "풀밭 너머 봉분과 석물 줄"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "d32bf84bee8f7550",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "말·무인석 뒤 봉분과 곡장 담"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "b185537c3dbfb0ae",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "봉분과 곡장 담, 장명등"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "4deb6cc2a35a9238",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "위에서 본 능역: 곡장 담과 석물 배치"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "a263fdd21728f5af",
+  "reject": "무인석 얼굴 근접: 배경에 건물·길이 없어 같은 곳 확인 근거가 주소 하나뿐이다. 면(정면·좌우·지붕·입구)에 해당하는 내용이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "319059049c24c28d",
+  "reject": "무인석 한 점 근접: 배경에 건물·길이 없어 같은 곳 확인 근거가 주소 하나뿐이다. 면(정면·좌우·지붕·입구)에 해당하는 내용이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "7f18b9c08f261a28",
+  "reject": "무인석 얼굴 근접: 배경에 건물·길이 없어 같은 곳 확인 근거가 주소 하나뿐이다. 면(정면·좌우·지붕·입구)에 해당하는 내용이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "b0aff37e28f15d3a",
+  "reject": "무인석 뒷모습 근접: 배경에 건물·길이 없어 같은 곳 확인 근거가 주소 하나뿐이다. 면(정면·좌우·지붕·입구)에 해당하는 내용이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "ddc79776847058cb",
+  "reject": "석상 한 점 근접: 배경에 건물·길이 없어 같은 곳 확인 근거가 주소 하나뿐이다. 면(정면·좌우·지붕·입구)에 해당하는 내용이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "8ef2c75b4d476329",
+  "reject": "무인석 얼굴 근접: 배경에 건물·길이 없어 같은 곳 확인 근거가 주소 하나뿐이다. 면(정면·좌우·지붕·입구)에 해당하는 내용이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "b4634860a15dba0e",
+  "reject": "무인석 얼굴 근접: 배경에 건물·길이 없어 같은 곳 확인 근거가 주소 하나뿐이다. 면(정면·좌우·지붕·입구)에 해당하는 내용이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "1af14bec232d1058",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "'청량리역 Cheongnyangni Station' 간판 아래 계단·에스컬레이터 입구, 왼쪽에 하이마트 간판 건물"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "d17e7e94ead67c5b",
+  "faces": [
+   "front"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "밤 외관: '청량리역 Cheongnyangni Station' 간판과 왼쪽 'LOTTE' 간판 건물"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "fce70a5c2ef093ed",
+  "reject": "역사 외관이 아니다: 승강장 안(천장·바닥)이 보인다. 외관 면(정면·좌우·뒤·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "f4c31dfd175261dd",
+  "reject": "역사 외관이 아니다: 승강장의 ITX 열차이 보인다. 외관 면(정면·좌우·뒤·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "9cd56675cf1990a3",
+  "reject": "역사 외관이 아니다: 승강장의 KTX 열차이 보인다. 외관 면(정면·좌우·뒤·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "c03273d2a7fdb351",
+  "reject": "역사 외관이 아니다: 대합실 안이 보인다. 외관 면(정면·좌우·뒤·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "b92f7cc60b9c4eff",
+  "reject": "역사 외관이 아니다: 승강장의 열차이 보인다. 외관 면(정면·좌우·뒤·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "32b8c724b68b270e",
+  "reject": "역사 외관이 아니다: 승강장 7번(선로)이 보인다. 외관 면(정면·좌우·뒤·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "5806087be5a11465",
+  "reject": "역사 외관이 아니다: 승강장 안 '청량리' 표지판이 보인다. 외관 면(정면·좌우·뒤·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "e8da35a7461808fd",
+  "reject": "역사 외관이 아니다: 승강장 안이 보인다. 외관 면(정면·좌우·뒤·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "d780e511727a8948",
+  "reject": "역사 외관이 아니다: 승강장 환승 표지이 보인다. 외관 면(정면·좌우·뒤·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "f4d731462a0a87e0",
+  "reject": "역사 외관이 아니다: 지하철 환승 안내판이 보인다. 외관 면(정면·좌우·뒤·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-dongdaemungu-digital-library",
+  "match": "e030ca95fac94abb",
+  "reject": "공식 누리집 첫 화면의 로고 그림이다. 건물 사진이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-dongdaemungu-digital-library",
+  "match": "0da97fdc39d68f33",
+  "reject": "간판·주소가 보이지 않는 3층 목재·유리 건물이다. 도서관 건물인지 간판·주소·길 모양·옆 건물 가운데 둘로 확인하지 못해 쓰지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-dongdaemungu-digital-library",
+  "match": "92d1d4c18d6fe6c9",
+  "reject": "'서울삼육초등학교' 정문 간판이 보이는 학교 정문이다. 도서관이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "21589591cea25dc8",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "계단 위 건물 정면에 '청량리역 Cheongnyangni Station' 파란 간판, 계단·에스컬레이터 앞 광장"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "ac604ef2db664ca7",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "'청량리역 Cheongnyangni Station' 간판 아래 계단 입구, 양옆 유리 별관과 왼쪽 고층"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "1af14bec232d1058",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "'청량리역 Cheongnyangni Station' 간판 아래 계단 입구, 왼쪽에 하이마트 간판 건물"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "fce70a5c2ef093ed",
+  "reject": "역사 외관이 아니다: 대합실 안이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "f4c31dfd175261dd",
+  "reject": "역사 외관이 아니다: 승강장의 ITX 열차이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "9cd56675cf1990a3",
+  "reject": "역사 외관이 아니다: 승강장의 KTX 열차이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "c03273d2a7fdb351",
+  "reject": "역사 외관이 아니다: 대합실 안이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "b92f7cc60b9c4eff",
+  "reject": "역사 외관이 아니다: 승강장의 열차이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "32b8c724b68b270e",
+  "reject": "역사 외관이 아니다: 승강장 7번(선로)이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "5806087be5a11465",
+  "reject": "역사 외관이 아니다: 승강장 안 '청량리' 표지판이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "e8da35a7461808fd",
+  "reject": "역사 외관이 아니다: 승강장 안이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-cheongnyangni",
+  "match": "d780e511727a8948",
+  "reject": "역사 외관이 아니다: 승강장 환승 표지이 보인다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "6c07b6fa61bd908b",
+  "reject": "상봉역 외관이 아니다: 선로 위 열차(역 건물 없음)이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "cbad87ca7ac0cbaf",
+  "reject": "상봉역 외관이 아니다: 승강장 역명판이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "70fdf59f8e9b4861",
+  "reject": "상봉역 외관이 아니다: 승강장 안이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "4ac9dfcf8c97caee",
+  "reject": "상봉역 외관이 아니다: 개찰구 안이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "a030328b4e273375",
+  "reject": "상봉역 외관이 아니다: 승강장 안이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "cb54f2d019367668",
+  "reject": "상봉역 외관이 아니다: 역 안 벽 표지이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "71d9f8f81fbb206e",
+  "reject": "상봉역 외관이 아니다: 승강장 지붕과 선로이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "bbad3ecbcc4612d7",
+  "reject": "상봉역 외관이 아니다: 승강장 안이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "d2cd54b7d7b66ecd",
+  "reject": "상봉역 외관이 아니다: 승강장 안이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "463db0a1486e32db",
+  "reject": "상봉역 외관이 아니다: 역 안 에스컬레이터이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "27221b4b8eaa586e",
+  "reject": "상봉역 외관이 아니다: 역 안 계단이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-sangbong",
+  "match": "61088f048a4f1e7d",
+  "reject": "상봉역 외관이 아니다: 역 안 에스컬레이터이 보인다(정면·좌우·지붕·입구 면 없음)"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "acb2212aa94bb9df",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "49fd6a76348eb900",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "38d9da5c0b808882",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "d0c2859b120bf71f",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "8f8443d06794d8f7",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "98a523a22b3dcf29",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "0a03ce6e733f3789",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "603ab166716660ef",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "71f0f90b6e00d315",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "cc941f583dc81174",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "af4e458cfe0f6ccf",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-university-of-seoul",
+  "match": "d63a09113aed8fb4",
+  "reject": "행사 사진이다(호텔 연회장 입학식 또는 서바이벌 야외 훈련). 건물 외관이 보이지 않아 박물관 건물을 확인할 근거가 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "6155ef55923c4f93",
+  "reject": "회색 4층 학교 건물을 비스듬히 찍었으나 간판·주소가 보이지 않고 길 모양·옆 건물도 하나뿐이라 경희중학교인지 둘로 확인하지 못한다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "da7cc8ee58ffa550",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "e58f2b1fce2a8343",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "246060b7d96cd141",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "f1bc19ef71c15bec",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "efb6079fa7ad4037",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "c01ea5e61ed39e9f",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "e80e60867ca0fdbb",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-middle-school",
+  "match": "6d32376c9f0381c3",
+  "reject": "축구 경기 사진이다. 운동장 뒤 학교 건물은 멀고 작아 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-way1569433852",
+  "match": "e030ca95fac94abb",
+  "reject": "공식 누리집 첫 화면의 로고 그림이다. 건물 사진이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
+  "match": "986f6c552739c23d",
+  "reject": "파일 제목이 홍릉(다른 능)이라 영휘원 사진인지 간판·주소·길 모양·옆 건물로 확인하지 못했다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "bf0729a12df4ff9e",
+  "reject": "열어 보았으나 건물 외관 면이 없거나 확인 근거가 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "660cab3b2481ff58",
+  "reject": "열어 보았으나 건물 외관 면이 없거나 확인 근거가 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-yeonghwiwon-t-shaped-shrine",
+  "match": "84a75a16f50ece29",
+  "reject": "열어 보았으나 건물 외관 면이 없거나 확인 근거가 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "5fd9c78454907f99",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "295cccd67e923b5e",
+  "faces": [
+   "roof"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "정자각 지붕과 왼쪽 봉분 울타리"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "bb2d8269036854c5",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "399c55b9d0c54081",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "01b1ae02f7040b21",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "0d4365429508e23e",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "42b1e4750180cef6",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "봉분과 석물 줄"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15912",
+  "match": "0a6cad01f7469699",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "호랑이 석상 뒤 봉분과 석물"
+ },
+ {
+  "landmark": "cheongnyangni-11230-17711",
+  "match": "9372b8008d5ac438",
+  "reject": "외대앞역 역명판 사진이다. 유적이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way1024679467",
+  "match": "b0f403cafdcd1241",
+  "reject": "'COSTCO' 간판이 보이는 대형 상점이다. 'A동'이 이 건물인지 주소·옆 건물로 확인하지 못했다"
+ },
+ {
+  "landmark": "cheongnyangni-node13305707201",
+  "match": "aa76602b82673ea8",
+  "reject": "새 사진이다. 건물이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-12092",
+  "match": "bb1aae238837b4b2",
+  "reject": "실내 사진이다(전시 광장). 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-12092",
+  "match": "304a432f1ea2e507",
+  "reject": "실내 사진이다(전시 광장). 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-12092",
+  "match": "b9a5be775d1cb5e1",
+  "reject": "실내 사진이다(전시 광장). 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-12092",
+  "match": "706462e25d5e0a37",
+  "reject": "실내 사진이다(전시 광장). 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-12092",
+  "match": "947defb55bea1bdf",
+  "reject": "실내 사진이다(전시 광장). 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-12092",
+  "match": "691bd36734e1d94b",
+  "reject": "실내 사진이다(전시 광장). 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-high-school",
+  "match": "6155ef55923c4f93",
+  "reject": "학교 건물을 비스듬히 찍었으나 간판·주소가 보이지 않고 옆 건물도 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-high-school",
+  "match": "1c68399be41380a1",
+  "reject": "행사 사진이다(운동장). 학교 외관이 거의 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-high-school",
+  "match": "246060b7d96cd141",
+  "reject": "경기 사진이다. 학교 외관이 작게 배경에 있어 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-high-school",
+  "match": "e58f2b1fce2a8343",
+  "reject": "경기 사진이다. 학교 외관이 작게 배경에 있어 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-kyunghee-high-school",
+  "match": "da7cc8ee58ffa550",
+  "reject": "경기 사진이다. 학교 외관이 작게 배경에 있어 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "cheongnyangni-dolgoji",
+  "match": "9e1aba94ee3a7af3",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-dolgoji",
+  "match": "10fe9d44f71e8312",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-dolgoji",
+  "match": "7963fbb43413bade",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "'돌곶이' 역명 기둥 표지와 도로 옆 지하 출입구"
+ },
+ {
+  "landmark": "cheongnyangni-dolgoji",
+  "match": "1eac7c442e5ce5c0",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "'돌곶이' 역명 기둥 표지와 계단 출입구"
+ },
+ {
+  "landmark": "cheongnyangni-dolgoji",
+  "match": "0701d1b4a1bfb4dc",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "'돌곶이' 역명 기둥 표지와 계단 출입구"
+ },
+ {
+  "landmark": "cheongnyangni-dolgoji",
+  "match": "ca20b7f3f96f83f7",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "15e46ad7f843166b",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "5776e2155e258260",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "e0288fbe151a40f2",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "4eda3ea016aced84",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "dd9671c321b1c7fd",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "4b6be5d6d7c29917",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "5c4e5069627d21a5",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "310061048dc02ede",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "529768daed65e90a",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "f9fa128c20a2ef00",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "ad229c93a171f788",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-bonghwasan",
+  "match": "569828e834ffd5c5",
+  "reject": "봉화산역 출입구·승강장·역명판 사진이다. 마을마당(공원)이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-mangu",
+  "match": "6804e7e58fab9933",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-mangu",
+  "match": "69281eebde0df2fc",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-mangu",
+  "match": "4fef76dc2def999a",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-mangu",
+  "match": "f75ee0854e6385e0",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-mangu",
+  "match": "752731fd586784c5",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-mangu",
+  "match": "12ee8839971f149b",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-mangu",
+  "match": "e848beb03d129e78",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-mangu",
+  "match": "c26e1a61850dffd5",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-mangu",
+  "match": "f73e374c3f3e645f",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-mangu",
+  "match": "71d9f8f81fbb206e",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-meokgol",
+  "match": "0133db4b7ad20c7b",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-meokgol",
+  "match": "fdf77fd7a090fc5a",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-meokgol",
+  "match": "e47faa1237707b3f",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-meokgol",
+  "match": "9a09b4d87abbff3d",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-meokgol",
+  "match": "3989ffeb76c92a4b",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-meokgol",
+  "match": "495adbf9c9f90060",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "'먹골' 출구 6 표지와 보도 옆 출입구"
+ },
+ {
+  "landmark": "cheongnyangni-meokgol",
+  "match": "d7eb9be834826367",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-myeonmok",
+  "match": "11ccb887b24272cb",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-myeonmok",
+  "match": "9fa6f7f494a3bfed",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "역명 기둥 표지와 유리 지붕 출입구"
+ },
+ {
+  "landmark": "cheongnyangni-myeonmok",
+  "match": "37b1b31a1f88cc9e",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-myeonmok",
+  "match": "b84df9882f110722",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-myeonmok",
+  "match": "71635f300592a7cd",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-myeonmok",
+  "match": "231a2729b1e79dfa",
+  "reject": "면목본동 주민센터 사진이다. 면목역 건물이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-11260-14595-1",
+  "match": "cb179e0a058c4220",
+  "reject": "3층 규모 동사무소 사진이다. 이 항목은 130m 고층 건물이라 다른 건물이다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-25609-2",
+  "match": "f60ccd9e72a69afd",
+  "reject": "유적 발굴 현장 위에서 찍은 사진(파란 덮개)이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-sagajeong",
+  "match": "8238ce55a1dee396",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sagajeong",
+  "match": "3074cf4b783e185d",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sagajeong",
+  "match": "3cf019467a7cb57c",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "'사가정' 역명 기둥 표지와 유리 지붕 출입구"
+ },
+ {
+  "landmark": "cheongnyangni-sagajeong",
+  "match": "1e90b20b264ea2cc",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "유리 지붕 출입구와 오른쪽 역명 기둥 표지"
+ },
+ {
+  "landmark": "cheongnyangni-sagajeong",
+  "match": "8c8bdd3b127539bd",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sagajeong",
+  "match": "943a532ade586bc0",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sagajeong",
+  "match": "703e741fead78c70",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sagajeong",
+  "match": "6249fb4ff4b28913",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sagajeong",
+  "match": "990ca0871fe42582",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-11260-14595-2",
+  "match": "cb179e0a058c4220",
+  "reject": "3층 동사무소 외관이나 간판 글씨를 읽지 못하고 옆 건물도 하나뿐이라 상봉1동 사무소인지 둘로 확인하지 못했다"
+ },
+ {
+  "landmark": "cheongnyangni-2111100460000",
+  "match": "6941b9178abe3c27",
+  "reject": "열어 보았으나 건물 외관 면이 없거나 확인 근거가 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-2111100450000",
+  "match": "6941b9178abe3c27",
+  "reject": "열어 보았으나 건물 외관 면이 없거나 확인 근거가 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-2111100440000",
+  "match": "6941b9178abe3c27",
+  "reject": "열어 보았으나 건물 외관 면이 없거나 확인 근거가 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-2111100470000",
+  "match": "6941b9178abe3c27",
+  "reject": "열어 보았으나 건물 외관 면이 없거나 확인 근거가 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-sangwolgok",
+  "match": "36b8c8d6770c2f72",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sangwolgok",
+  "match": "8bd58a80d6f0c0b9",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sangwolgok",
+  "match": "c0895aa6ba4e36de",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sangwolgok",
+  "match": "189e84388727e367",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sangwolgok",
+  "match": "a02d3faa2f402614",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sangwolgok",
+  "match": "3668bcb3e89fc618",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sangwolgok",
+  "match": "47c6368869d17404",
+  "reject": "간판·주소가 보이지 않는 건물이다. 상월곡역 건물인지 확인하지 못했다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "11ddb3ea4c3137f9",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "'석계' 간판이 걸린 계단 입구와 경사로"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "9138bfdb830da97b",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "e64a2ec5691fb9d2",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "4e4d3ffd515f2907",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "99c47a020b3baa30",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "9d7c8669f1e8a90a",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "0f099c5459302907",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "38a21cf0c3701f29",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "b19501fe7c0ac766",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "73241057511a3b09",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "716a385dfb8904ab",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-seokgye",
+  "match": "b69e93b1cdc21eff",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-13590",
+  "match": "6941b9178abe3c27",
+  "reject": "국가유산청이 '이미지 준비중' 자리표시 그림만 준다"
+ },
+ {
+  "landmark": "cheongnyangni-2331100430000",
+  "match": "cc0a0fc300d59aba",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "봉분 앞 석물 둘과 풀밭"
+ },
+ {
+  "landmark": "cheongnyangni-2331100430000",
+  "match": "7b4bf03a0e287e10",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-2331100430000",
+  "match": "be9f2b92f2c5f4e0",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-2331100430000",
+  "match": "e9264fdb021f88d2",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-2331100430000",
+  "match": "7fa8413657d5ad5c",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-2331100430000",
+  "match": "df2196e4b838ec75",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "봉분과 석물, 장명등"
+ },
+ {
+  "landmark": "cheongnyangni-sinimun",
+  "match": "ba9e5fa68e606c58",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sinimun",
+  "match": "ceb60a65fabe5be0",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sinimun",
+  "match": "a8b1737ed2284557",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sinimun",
+  "match": "904fbe1ba8ec521b",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "'신이문역' 간판 아래 계단 입구와 주차 구획 도로"
+ },
+ {
+  "landmark": "cheongnyangni-sinimun",
+  "match": "6b7b1427c10b8fb9",
+  "faces": [
+   "front"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "'신이문역 Sinimun Station' 간판 아래 역사와 오른쪽 아파트"
+ },
+ {
+  "landmark": "cheongnyangni-sinimun",
+  "match": "83b2e407351f198d",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sinimun",
+  "match": "e149b3a47d9d2d88",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-sinimun",
+  "match": "bc14237022f572ce",
+  "faces": [
+   "roof",
+   "front"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "'신이문역' 간판이 붙은 역사 지붕과 기와 주택가"
+ },
+ {
+  "landmark": "cheongnyangni-sinimun",
+  "match": "655f6413b36c278e",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-node2471012411",
+  "match": "52c5e81eb079de1c",
+  "reject": "열어 보았으나 건물 외관 면이 없거나 확인 근거가 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-node2471012411",
+  "match": "5d4a962e9f1e6a3e",
+  "reject": "봉수대 터 근접이나 확인 근거가 주소 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-node2471012411",
+  "match": "62890150e6418abc",
+  "reject": "봉수대 터 근접이나 확인 근거가 주소 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-node2471012411",
+  "match": "db337b13acb0b511",
+  "reject": "봉수대 터 외벽 사진이나 확인 근거가 주소 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "e682dac03270a2d3",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "'외대앞역' 간판 아래 역사 입구와 오른쪽 상가 건물"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "998d5f43c2b3d1c9",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "f61cabe684fa2fbc",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "06ecb43c38a34e53",
+  "faces": [
+   "front"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "'외대앞역' 간판이 있는 2층 상가 역사와 왼쪽 '천냥마트' 간판"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "72b517aedc2c63c2",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "9372b8008d5ac438",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "725cba567deb0d2a",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "0985a5943a97244b",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "f0b76b1a435896ac",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "bcf17f79000cb58c",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "5c7098b0b264e7c5",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-hankuk-univ-of-foreign-studies",
+  "match": "6fd262add591c9ba",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-wolgok",
+  "match": "c93ef98567302c7b",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-wolgok",
+  "match": "0e4fdc21aa36e9e0",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "출구 4 역명 기둥 표지와 도로 옆 출입구"
+ },
+ {
+  "landmark": "cheongnyangni-wolgok",
+  "match": "2e9b67d764c79c7f",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "출구 5 역명 기둥 표지와 유리 지붕 계단"
+ },
+ {
+  "landmark": "cheongnyangni-wolgok",
+  "match": "f01445318766e43a",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-wolgok",
+  "match": "a7aeecdd2f0a0162",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-13331",
+  "match": "1b34223908786ce2",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "ㅁ자 한옥 마당과 맞배지붕 날개"
+ },
+ {
+  "landmark": "cheongnyangni-11290-13331",
+  "match": "8c324d518a4827d8",
+  "faces": [
+   "roof"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "위에서 본 ㅁ자 한옥 기와지붕 군"
+ },
+ {
+  "landmark": "cheongnyangni-11290-13331",
+  "match": "19eac68642633d87",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "ㅁ자 한옥 마당을 두른 행랑"
+ },
+ {
+  "landmark": "cheongnyangni-11290-13331",
+  "match": "cd8f93019414dd16",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "ㅁ자 한옥 마당을 두른 행랑"
+ },
+ {
+  "landmark": "cheongnyangni-11290-13331",
+  "match": "745ba1e7ac29bcaf",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-13331",
+  "match": "bbb6f41fef5a3efe",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-13331",
+  "match": "0270906a6d9c07a1",
+  "reject": "석물·정원·실내 한 점 근접이라 같은 곳 확인 근거가 주소 하나뿐이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang",
+  "match": "ef11cca8ea205506",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang",
+  "match": "18ab878429c43180",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang",
+  "match": "483a7ca0c493c5e8",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang",
+  "match": "29948639f06783cb",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang",
+  "match": "624671da80c5d8e8",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang",
+  "match": "c4153e4a1f28a915",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang",
+  "match": "d088ba2725f40833",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang",
+  "match": "3454fbad95c84c87",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang",
+  "match": "2f53f6262a0e9003",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang",
+  "match": "e8ca33d6eb38ce41",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-junghwa",
+  "match": "6a7d6920d9fe5bb6",
+  "reject": "출입구 기둥 표지 사진이나 이 항목은 놀이터 이름이라 같은 곳인지 확인하지 못했다"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "ab42fcff9c15d775",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "8c18c090dcca991c",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "067dc1369f2a0dbf",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "16d13e84fccc98b3",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "7293bb60bb11db4c",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "8b88e37443a6a1c9",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "ad62b14c95ce37c1",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "444041df83a5a465",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "ed67cabfa5dd0176",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "292adc7e7cfdc8f3",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "'태릉입구' 역명 기둥 표지와 지하 출입구"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "d5e4b875a3a52300",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "출구 5 '태릉입구' 역명 기둥 표지와 보도"
+ },
+ {
+  "landmark": "cheongnyangni-taereung",
+  "match": "fc4e663a570abf73",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-hoegi",
+  "match": "e2104c803e684ce1",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-hoegi",
+  "match": "7698531b123be1ae",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-hoegi",
+  "match": "bbe7c993c71c0a85",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-hoegi",
+  "match": "7c4866fb075cd703",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-hoegi",
+  "match": "c0c70be64ff4844a",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-hoegi",
+  "match": "f596b5793ee519ec",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-hoegi",
+  "match": "1ade55c54a19a0bf",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-hoegi",
+  "match": "91ee69cc1fd0b2a1",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-hoegi",
+  "match": "546d04bde828b825",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-hoegi",
+  "match": "d86dc92681668ace",
+  "reject": "역 출입구·승강장 사진이다. 주차장이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way328790839",
+  "match": "7e9704168f31e5ea",
+  "reject": "출입문 안쪽 사진이다"
+ },
+ {
+  "landmark": "cheongnyangni-way328790839",
+  "match": "4fa2a64de4585a7b",
+  "reject": "캠퍼스 광장 원경이다. 건물 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-way328790839",
+  "match": "0ddd47503835e3ae",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "길 모양",
+   "옆 건물"
+  ],
+  "seen": "앞 도로에서 본 성문형 돌 정문과 뒤 건물"
+ },
+ {
+  "landmark": "cheongnyangni-way328790839",
+  "match": "606fa4a4be994cd8",
+  "reject": "열어 보았으나 건물 외관 면이 없거나 확인 근거가 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-way328790839",
+  "match": "98b4ea93ccf321d9",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "간판",
+   "옆 건물"
+  ],
+  "seen": "'文化世界의創造' 글자가 새겨진 탑과 뒤 건물"
+ },
+ {
+  "landmark": "cheongnyangni-way328790839",
+  "match": "0de26ac58480558d",
+  "reject": "경희대 본관 같은 고딕 건물이나 간판·주소 없이 한 건물만 보여 둘로 확인하지 못했다"
+ },
+ {
+  "landmark": "cheongnyangni-way328790839",
+  "match": "6155ef55923c4f93",
+  "reject": "간판·주소가 보이지 않는 건물이라 확인하지 못했다"
+ },
+ {
+  "landmark": "cheongnyangni-way328790839",
+  "match": "fb7c899a32251bce",
+  "reject": "행사 사진이다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-26023",
+  "match": "be75be80c5ceb76c",
+  "reject": "로고 그림이다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-23229",
+  "match": "be75be80c5ceb76c",
+  "reject": "로고 그림이다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-15866",
+  "match": "6e684e4d02cf6fda",
+  "reject": "글자 그림이다"
+ },
+ {
+  "landmark": "cheongnyangni-d15bec58",
+  "match": "310061048dc02ede",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "'봉화산' 역명 기둥 표지와 도로 옆 보도"
+ },
+ {
+  "landmark": "cheongnyangni-d15bec58",
+  "match": "dd9671c321b1c7fd",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "cheongnyangni-d15bec58",
+  "match": "4b6be5d6d7c29917",
+  "reject": "승강장·역 안·열차·역명판 사진이다. 외관 면(정면·좌우·지붕·입구)이 보이지 않는다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "fce7dff145506916",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "3b12f11ad730fb39",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "9c7dae45848b402f",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "898e1226caad4700",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "79f5969681d4f2e7",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "8a04eeb861c03fe1",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "6f340182f670d5da",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "0306f6ed84b7b5f1",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "036afa82b1b3b51a",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "1b680b22dcb8d979",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "305bda6db53b5840",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "1f7d4e8f42d93c25",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-lotte-world",
+  "match": "523a19cde8aca02f",
+  "reject": "롯데월드 로고 그림·무대 행사·실내 세트·호수 원경이다. 건물 외관 면(정면·좌우·지붕·입구)이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "d678e4bfd3859fc6",
+  "reject": "경기장 안쪽(관중석) 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "e5d1aff1366bee3a",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "9beb124c965f9f23",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "a58b61cff12dff29",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "d5db867bf2209c70",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "d5ddf1b89519cf39",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "72b9951c66ba4eee",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "35e9aafc7e4b53d5",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "bb8956e29d7b602b",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "3a399f4c4ccad34c",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "77cbc7e418eaf46e",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-olympic-stadium",
+  "match": "6de7f2eef57408de",
+  "reject": "가수 공연 사진이다. 건물 외관이 없다"
+ },
+ {
+  "landmark": "jamsil-jamsil-arena",
+  "match": "2c6ac9500e82bc6e",
+  "reject": "체육관 안 파노라마다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-jamsil-arena",
+  "match": "c8486d4f614b1340",
+  "reject": "LCK 결승 현수막이 걸린 체육관 외관이다. 제목의 'Jamsil Arena'는 잠실학생체육관일 수 있어 잠실체육관인지 간판·주소로 확인하지 못했다"
+ },
+ {
+  "landmark": "jamsil-jamsil-arena",
+  "match": "1a1f0f5a598b46a6",
+  "reject": "LCK 결승 현수막이 걸린 체육관 외관이다. 제목의 'Jamsil Arena'는 잠실학생체육관일 수 있어 잠실체육관인지 간판·주소로 확인하지 못했다"
+ },
+ {
+  "landmark": "jamsil-jamsil-arena",
+  "match": "73ccf29754ff2531",
+  "reject": "한강 위 항공 사진이다. 체육관이 작게 보여 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "jamsil-jamsil-arena",
+  "match": "6f7cf288dcc0fa4f",
+  "reject": "군 행사 사진이다. 건물이 없다"
+ },
+ {
+  "landmark": "jamsil-jamsil-arena",
+  "match": "ef9bbae82bbff56f",
+  "reject": "군 행사 사진이다. 건물이 없다"
+ },
+ {
+  "landmark": "jamsil-jamsil-arena",
+  "match": "3409af7af4159661",
+  "reject": "코엑스타워에서 본 원경이다. 체육관이 작게 보여 면을 읽을 수 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "385c3cc5a37f9602",
+  "reject": "전시실 안 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "65952d94db46ecb7",
+  "reject": "전시실 안 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "845dbfc7cb732636",
+  "reject": "전시실 안 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "75998a43d81f1f52",
+  "reject": "어두운 건물 입구 일부다. 간판·주소가 읽히지 않아 확인하지 못했다"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "8aa9da67f086e8b6",
+  "faces": [
+   "front"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "건물 위 간판 띠와 전시 현수막, 앞 보행로"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "cee6519e4abf9e6c",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "유리 로비 입구와 위 간판 띠, 앞 광장 보행로"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "a8751f675714a324",
+  "faces": [
+   "front",
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "유리 로비 입구와 위 간판 띠, 앞 광장 보행로"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "1140a9885ed2b4f9",
+  "reject": "공원 조형물 사진이다. 건물이 아니다"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "f83a2f0d8554d419",
+  "reject": "전시실 안 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "5df2215493681c96",
+  "reject": "전시실 안 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "4c47c2f1b51f40fc",
+  "reject": "벽돌 외벽을 낮은 곳에서 찍은 모서리다. 간판이 없고 길·옆 건물 근거도 하나뿐이다"
+ },
+ {
+  "landmark": "jamsil-seoul-baekje-museum",
+  "match": "b958b2be9987a441",
+  "reject": "전시실 안 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-10926",
+  "match": "ef030c86fcb0b3c1",
+  "reject": "재단 로고 그림이다"
+ },
+ {
+  "landmark": "cheongnyangni-11290-13269-2",
+  "match": "caaeb400846e3893",
+  "reject": "간판 글씨를 읽지 못하고 옆 건물 근거도 하나뿐이라 소방치안센터인지 확인하지 못했다"
+ },
+ {
+  "landmark": "cheongnyangni-way328806251",
+  "match": "e80e60867ca0fdbb",
+  "reject": "운동장 경기 사진이다. 약학대학 건물이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "e682dac03270a2d3",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "998d5f43c2b3d1c9",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "72b517aedc2c63c2",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "f61cabe684fa2fbc",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "06ecb43c38a34e53",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "9372b8008d5ac438",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "725cba567deb0d2a",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "0985a5943a97244b",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "f0b76b1a435896ac",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "bcf17f79000cb58c",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "5c7098b0b264e7c5",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-way330258688",
+  "match": "6fd262add591c9ba",
+  "reject": "외대앞역 승강장·간판·역 건물 사진이다. 주차빌딩이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-14878",
+  "match": "e030ca95fac94abb",
+  "reject": "공식 누리집 로고 그림이다"
+ },
+ {
+  "landmark": "cheongnyangni-way328790838",
+  "match": "208526acf956c86f",
+  "reject": "벽에 그린 얼굴 그림이다"
+ },
+ {
+  "landmark": "cheongnyangni-11260-14626",
+  "match": "231a2729b1e79dfa",
+  "reject": "'면목본동 주민센터' 건물이다. 면목정보도서관이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-jungnang-gu-office",
+  "match": "a77ef4ee4c3bf2a1",
+  "reject": "건물 전면에 현수막이 걸려 있으나 간판 글씨를 읽지 못하고 옆 건물 근거도 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-junghwa-1-dong-community-service-center",
+  "match": "a21716419e561376",
+  "reject": "중화1동 주민센터라는 파일 제목뿐 간판 글씨를 읽지 못하고 옆 건물 근거도 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-way536399694",
+  "match": "0eb21d42ff8cba94",
+  "reject": "날개 달린 여신상 뒤 고층 아파트 사진이다. 암병원이 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-25930-1",
+  "match": "e030ca95fac94abb",
+  "reject": "공식 누리집 로고 그림이다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-2507",
+  "match": "8ea3de4258864dfb",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "나무 전체 모습과 뒤의 영휘원 정자각 지붕"
+ },
+ {
+  "landmark": "cheongnyangni-11230-2507",
+  "match": "12d57ecb65fae98a",
+  "reject": "산사나무 열매 근접이다. 면이 없다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-2507",
+  "match": "a300ffe676ffe2a7",
+  "faces": [
+   "feature"
+  ],
+  "cues": [
+   "주소",
+   "옆 건물"
+  ],
+  "seen": "겨울 나무 전체와 울타리, 오른쪽 비각"
+ },
+ {
+  "landmark": "cheongnyangni-11230-2507",
+  "match": "20a4dc749a256f6b",
+  "reject": "영휘원 정자각 정면 사진이다. 산사나무가 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-2507",
+  "match": "84a75a16f50ece29",
+  "reject": "영휘원 정자각 옆면 사진이다. 산사나무가 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-11230-2507",
+  "match": "7b248e1db3f278a7",
+  "reject": "영휘원 비각 사진이다. 산사나무가 아니다"
+ },
+ {
+  "landmark": "cheongnyangni-11260-2113",
+  "match": "52c5e81eb079de1c",
+  "reject": "봉수대 터 돌 구조물 근접이나 확인 근거가 주소 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-11260-2113",
+  "match": "5d4a962e9f1e6a3e",
+  "reject": "봉수대 터 돌 구조물 근접이나 확인 근거가 주소 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-11260-2113",
+  "match": "62890150e6418abc",
+  "reject": "봉수대 터 돌 구조물 근접이나 확인 근거가 주소 하나뿐이다"
+ },
+ {
+  "landmark": "cheongnyangni-11260-2113",
+  "match": "db337b13acb0b511",
+  "reject": "봉수대 터 돌 구조물 근접이나 확인 근거가 주소 하나뿐이다"
+ },
+ {
+  "landmark": "jamsil-olympic-park-world-peace-gate",
+  "match": "e71ddce2ce3e6163",
+  "reject": "성화대와 문 기둥 아래쪽만 보인다. 문 전체 면(정면·좌우·지붕)이 없다"
+ },
+ {
+  "landmark": "jamsil-olympic-park-world-peace-gate",
+  "match": "1ace0efecbb38b3a",
+  "reject": "몽촌토성으로 가는 돌다리·호수 사진이다. 평화의 문이 아니다"
+ },
+ {
+  "landmark": "jamsil-olympic-park-world-peace-gate",
+  "match": "a54971072efa3be1",
+  "reject": "몽촌토성으로 가는 돌다리·호수 사진이다. 평화의 문이 아니다"
+ },
+ {
+  "landmark": "jamsil-olympic-park-world-peace-gate",
+  "match": "2c9bf1f88e84c11c",
+  "reject": "몽촌토성으로 가는 돌다리·호수 사진이다. 평화의 문이 아니다"
+ },
+ {
+  "landmark": "jamsil-olympic-park-world-peace-gate",
+  "match": "d2e4d82ce4515558",
+  "reject": "성화대와 문 기둥 아래쪽만 보인다. 문 전체 면(정면·좌우·지붕)이 없다"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "a7ef6568bb9c1830",
+  "reject": "승강장·역 안·역명판·편의점·원경 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "0c2586b1a33092fe",
+  "reject": "출구 1 앞 광장과 도로 건너 건물 원경이다. 역 출입구 구조물이 보이지 않는다"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "09629f186f93575c",
+  "reject": "승강장·역 안·역명판·편의점·원경 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "ecd5c1f7a1d36648",
+  "reject": "승강장·역 안·역명판·편의점·원경 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "4af5998cf9a4e6a4",
+  "reject": "승강장·역 안·역명판·편의점·원경 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "dd0f7bec7cb77c34",
+  "reject": "승강장·역 안·역명판·편의점·원경 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "59f33aa10b994369",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "출구 4·5 '몽촌토성' 역명 기둥 표지와 도로 옆 지하 출입구(출구 5는 유리 지붕)"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "ef67e0fa5878be09",
+  "faces": [
+   "entrance"
+  ],
+  "cues": [
+   "간판",
+   "길 모양"
+  ],
+  "seen": "출구 4·5 '몽촌토성' 역명 기둥 표지와 도로 옆 지하 출입구(출구 5는 유리 지붕)"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "e100a94f75ee8835",
+  "reject": "승강장·역 안·역명판·편의점·원경 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "00f25d6210abde7e",
+  "reject": "승강장·역 안·역명판·편의점·원경 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "6eae337b220469ef",
+  "reject": "승강장·역 안·역명판·편의점·원경 사진이다. 외관 면이 없다"
+ },
+ {
+  "landmark": "jamsil-mongchontoseong",
+  "match": "969c6099ac531a83",
+  "reject": "승강장·역 안·역명판·편의점·원경 사진이다. 외관 면이 없다"
+ }
+]

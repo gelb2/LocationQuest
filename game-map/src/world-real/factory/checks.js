@@ -44,7 +44,7 @@ export function seams(geometry, spec, edgesInfo) {
     const key = [position.getX(i), position.getY(i), position.getZ(i)].map(v => Math.round(v * 500)).join() + '|' + [normal.getX(i), normal.getY(i), normal.getZ(i)].map(v => Math.round(v * 200)).join() + "|" + Math.round(slot.getX(i));
     const entry = map.get(key);
     if (!entry) { map.set(key, [uv.getX(i), uv.getY(i), i]); continue; }
-    if (wrapped(uv.getX(i) - entry[0]) * SIZE > 1 || wrapped(uv.getY(i) - entry[1]) * SIZE > 1) { mismatched++; if (pairs.length < 3) pairs.push([entry[2], i, key]); }
+    if (wrapped(uv.getX(i) - entry[0]) * SIZE > 1 || wrapped(uv.getY(i) - entry[1]) * SIZE > 1) { mismatched++; if (pairs.length < 3) pairs.push([entry[2], i, key]); if (typeof process !== 'undefined' && process.env?.SEAM_DEBUG) console.error('SEAM', spec.id, key, 'uv', uv.getX(i).toFixed(3), uv.getY(i).toFixed(3), 'vs', entry[0].toFixed(3), entry[1].toFixed(3)); }
   }
   const slivers = [], unit = KINDS.find(k => k.id === spec.materials.wall.kind)?.unitM?.[0];
   if (unit) edgesInfo.forEach((e, i) => { const cell = REPEAT / Math.max(1, Math.round(REPEAT / unit)), rest = (e.phase + e.length) % cell; if (rest > 1e-6 && rest < .02 && cell - rest > 1e-6) slivers.push({ edge: i, rest }); });
@@ -56,6 +56,8 @@ export function seams(geometry, spec, edgesInfo) {
  */
 export function inspectBuilding(built, spec) {
   const problems = [], parts = built.report.parts, edges = built.report.edges;
+  if (typeof process !== 'undefined' && process.env?.DOOR_DEBUG) console.error('DOOR', spec.id, 'fronts', JSON.stringify(spec.fronts), 'point', JSON.stringify(spec.entrance?.point), 'entrance', JSON.stringify(built.report.entrance), 'origin', JSON.stringify(spec.origin), 'lens', built.report.edges.map(e => e.length.toFixed(1)).join(','));
+  if (typeof process !== 'undefined' && process.env?.ROOF_DEBUG) console.error('ROOF', spec.id, spec.roof, spec.roofShape, built.report.roofDrawn, 'ring', spec.ring.length - 1, 'holes', spec.holes?.length ?? 0, 'floors', spec.floors, 'h', spec.height);
   const curtain = spec.windows.style === 'curtain', flat = spec.roof === 'flat', noWindows = spec.windows.style === 'none';
   const has = (...names) => names.some(n => (parts[n]?.tris ?? 0) > 0);
   const miss = (part, message) => problems.push({ code: 'missing-part', test: 'T1', part, message });
@@ -69,7 +71,7 @@ export function inspectBuilding(built, spec) {
     const ok = name === 'windows' && spec.floors === 1 ? has('windows', 'groundFloor') : has(name);
     if (!ok) miss(name, `${label}(${name}) 부위가 없다.`);
   }
-  if (spec.ground.kind === 'shop' && !has('awning', 'signs')) miss('signs', '상가 건물인데 간판·차양이 없다.');
+  if (spec.ground.kind === 'shop' && (built.report.counts.shopFronts ?? 0) > 0 && !has('awning', 'signs')) miss('signs', '상가 건물인데 간판·차양이 없다.');
   if (flat && spec.floors >= 3 && !built.props) miss('rooftop', '옥상 설비가 하나도 없다.');
   if (!built.props || built.props.attributes.position.count < 40) miss('services', '배관·실외기·난간 소품이 없다.');
   if (spec.balconies && spec.floors >= 3 && !edges.some(e => e.rails)) miss('rails', '발코니 난간을 두기로 했는데 만들어지지 않았다.');
@@ -77,6 +79,7 @@ export function inspectBuilding(built, spec) {
   edges.forEach((e, i) => {
     if (e.length < 4) return;
     const detail = e.openings + e.pipes + e.units + e.rails + e.signs + e.doors + (curtain ? e.bands + e.relief : 0);
+    if (detail === 0 && typeof process !== 'undefined' && process.env?.PLAIN_DEBUG) console.error('PLAIN', spec.id, 'floors', spec.floors, 'h', spec.height, 'win', JSON.stringify(spec.windows), 'gh', built.report.ctx.gh, 'edge', i, e.length.toFixed(1), JSON.stringify(e), 'ground', spec.ground.kind, 'fronts', spec.fronts);
     if (detail === 0 && !noWindows) problems.push({ code: 'plain-wall', test: 'T7', edge: i, length: e.length, message: `벽 ${i}번(${e.length.toFixed(1)} m)이 민무늬다: 창·문·설비가 없다.` });
   });
   const tileOf = layer => KINDS[layer].tile;

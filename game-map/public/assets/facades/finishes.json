@@ -415,24 +415,24 @@
    "id": "hanok",
    "layer": 17,
    "mean": [
-    0.5414,
-    0.4813,
-    0.3897
+    0.5848,
+    0.5262,
+    0.4293
    ],
    "color": {
     "file": "finish-color-hanok.webp",
-    "bytes": 160892,
-    "sha256": "b77192f997a0a6a1fc7d7177b0019b71f948725a9c722f3bf8f7395b3a7ef66e"
+    "bytes": 170682,
+    "sha256": "82753943950c3bc666a8404b102c009d32c30bf8321360632f4601249b94d570"
    },
    "data": {
     "file": "finish-data-hanok.webp",
-    "bytes": 343294,
-    "sha256": "e61ecbab15ded2d79445315be3c3af3c5ecb04f8d1913af389b8cc85f197c78e"
+    "bytes": 358894,
+    "sha256": "6662f2522eebbe084840ff084a2b5d7074e30dfacd1dd86abe6cbf61d4699809"
    },
    "extra": {
     "file": "finish-extra-hanok.webp",
-    "bytes": 122992,
-    "sha256": "54efe5a02f2b87243a460cde653da455bfd2d6a7f26e4a72abcf79785cadce20"
+    "bytes": 129350,
+    "sha256": "84d0d87e7e6d182eb740424ac573321d57be6bd4cc9b70c21f500f590a6657b1"
    }
   },
   {

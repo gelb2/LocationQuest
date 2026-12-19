@@ -21,6 +21,7 @@ const menu: { label: string; items: Item[] }[] = [
   ] },
   { label: '콘텐츠', items: [
     { href: '/admin/places', label: '장소', icon: 'map', roles: ['place_admin'] },
+    { href: '/admin/buildings', label: '건물', icon: 'map', roles: ['place_admin'] },
     { href: '/admin/sources', label: '원천 자료·판본', icon: 'document', roles: ['place_admin', 'quest_editor'] },
     { href: '/admin/places/checks/differences', label: '원천 차이', icon: 'changes', roles: ['place_admin'] },
     { href: '/admin/quests', label: '코스·퀘스트 초안', icon: 'edit', roles: ['quest_editor', 'quest_publisher'] },

@@ -207,7 +207,14 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM, shops = item.shops ?? [];
     current = item.id;
-    const fronts = streetWalls(item, street, built).filter(({ wall }) => !faced(wall));
+    let fronts = streetWalls(item, street, built).filter(({ wall }) => !faced(wall));
+    // 설정이 있는 건물(서울)은 길이 8 m 안에 없거나 이웃 건물이 가려 길 쪽 벽을 못 찾아도 입구를 낸다: 설정의 입구 벽, 없으면 가장 긴 벽이 앞면이다.
+    if (!fronts.length && item.settings?.entrance && item.heightM >= 2.6) {
+      const walls = item.ring.slice(1).map((_, k) => wallFrame(item.ring[k], item.ring[k + 1])).filter(w => w.length >= 2.6), at = item.settings.entrance.wall;
+      const named = Number.isInteger(at) && at + 1 < item.ring.length ? wallFrame(item.ring[at], item.ring[at + 1]) : undefined;
+      const wall = named && named.length >= 2.6 ? named : walls.sort((a, b) => b.length - a.length)[0];
+      if (wall && !faced(wall)) fronts = [{ wall, reach: 8, index: 0 }];
+    }
     if (!fronts.length || item.heightM < 2.6) continue;
     counts.buildings++;
     // 한옥은 가게 앞이 아니라 대문과 담이 있는 집이다. 병원·사무실·학교·숙박 같은 건물의 1층은 셔터 내린 가게가 아니라 유리 로비다.

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 // The root references/ holds preserved copies of other repositories; a skill's own references/ folder is a project document.
 // The root .local-data/ (ignored by git, never deployed) keeps archived evidence as it was: not project documents, and not edited to pass
 // (2026-12-13 audit H03: the main checkout failed this check on it while a clean copy passed).
-const generatedPaths = ['public/game-map', 'android/.gradle', 'android/build', 'android/app/build', 'build', 'references', '.local-data'];
+const generatedPaths = ['public/game-map', 'public/game-mode', 'android/.gradle', 'android/build', 'android/app/build', 'build', 'references', '.local-data'];
 // .terrain-cache keeps downloaded source data outside Git; its pages are not project documents.
 const ignored = new Set(['.git', '.next', 'dist', 'node_modules', '.terrain-cache']);
 

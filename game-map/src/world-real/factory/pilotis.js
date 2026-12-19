@@ -1,7 +1,9 @@
 // 필로티(설계 1.6의 entrance.type = pilotis): 1층 벽을 세우지 않고 기둥, 안쪽 벽, 천장, 주차칸의 차, 공동 현관을 만든다.
 // buildings.js·geometry.js를 건드리지 않으려고 두 쪽으로 나눈다: pilotisItems가 벽을 둘째 층부터 올리게 건물 값을 바꾸고(밑이 gh만큼 뜨고 층수가 하나 준다),
 // pilotisSteps가 비워진 1층에 기둥·안쪽 벽·차를 짓는다. tile-shapes.js(작업자)와 시연 거리가 둘 다 부른다.
-import { Color } from 'three';
+import { Color, InstancedMesh, Object3D } from 'three';
+import { carMaterial, carModel } from '../car-model.js';
+import { paints, parkedKinds } from '../parked-cars.js';
 import { PaintedBatch, addBatch, triangulate } from '../geometry.js';
 import { relief, wallFrame, face } from '../street-buildings/exterior-geometry.js';
 import { offset as insetRing } from '../jongno/facade-kit.js';
@@ -23,6 +25,7 @@ const carColors = ['#c9ccd0', '#2b2f36', '#8b1e1e', '#e9e9e5', '#3c5a7a', '#6a6f
 /** 비워진 1층의 기둥·안쪽 벽·천장·차·현관. material은 꼭짓점 색을 읽는 재질(지도의 roofTile). */
 export function* pilotisSteps(group, buildings, material, { ground = () => 0 } = {}) {
   const batch = new PaintedBatch({ textured: false }), concrete = batch.in(onConcrete('#aaa79e')), dark = batch.in(onConcrete('#4d4f50')), pale = batch.in(onConcrete('#bfbcb2')), door = batch.in(onConcrete('#36505a')), frame = batch.in(onConcrete('#2f3436'));
+  const cars = [];
   for (const item of buildings) {
     if (!item.pilotis) continue;
     yield;
@@ -55,16 +58,33 @@ export function* pilotisSteps(group, buildings, material, { ground = () => 0 } =
     // 주차한 차: 가장 긴 바깥 변을 따라 2.6 m마다 벽을 향해 머리를 박은 차 몇 대. 차 길이는 주차칸 깊이 안에 든다.
     const longest = edges.reduce((b, w) => w.length > (b?.length ?? 0) ? w : b, undefined);
     if (longest) {
-      const slots = Math.floor((longest.length - 1) / 2.7), length = Math.min(4.3, depth - 1.2);
-      for (let k = 0; k < slots; k++) {
+      // 지도가 주차장에 쓰는 같은 차 모형(car-model.js). 깊이 4.7 m 이상이면 머리를 안쪽 벽에 박고, 얕으면 벽을 따라 나란히 세운다.
+      const slots = Math.floor((longest.length - 1) / 2.7), [o0, , o1] = [longest.at(0, 0, 0), 0, longest.at(0, 0, 1)], out = [o1[0] - o0[0], o1[2] - o0[2]];
+      // 깊이가 4.7 m보다 얕으면 벽을 따라 나란히 세운다(차 길이 방향이 벽과 같다).
+      if (depth < 4.7) for (let k = 0, along = Math.floor((longest.length - 1.4) / 5.4); k < along; k++) {
         if ((seed >>> k) % 4 === 0) continue;
-        const u = .9 + 2.7 * k + 1.35, body = batch.in(carColors[(seed + k * 7) % carColors.length]);
-        relief(body, longest, u - .85, u + .85, floor + .22, floor + .82, -(depth - .3), -(depth - .3 - length));
-        relief(body, longest, u - .74, u + .74, floor + .82, floor + 1.3, -(depth - .3 - length * .25), -(depth - .3 - length * .72));
-        relief(dark, longest, u - .8, u + .8, floor, floor + .22, -(depth - .6), -(depth - .5 - length * .9));
+        const u = 1.2 + 5.4 * k + 2.5, [x, , z] = longest.at(u, floor, -(depth - .2 - 1.0)), pick = (seed + k * 7) >>> 0, [t0, , t1] = [longest.at(0, 0, 0), 0, longest.at(1, 0, 0)];
+        cars.push([x, floor, z, Math.atan2(-(t1[2] - t0[2]), t1[0] - t0[0]), pick % paints.length, parkedKinds[pick % parkedKinds.length] === 'suv' ? 'suv' : 'sedan']);
+      }
+      else for (let k = 0; k < slots; k++) {
+        if ((seed >>> k) % 4 === 0) continue;
+        const u = .9 + 2.7 * k + 1.35, [x, , z] = longest.at(u, floor, -(depth - .2 - 2.25)), pick = (seed + k * 7) >>> 0;
+        cars.push([x, floor, z, Math.atan2(out[1], -out[0]), pick % paints.length, parkedKinds[pick % parkedKinds.length] === 'suv' ? 'suv' : 'sedan']);
       }
     }
   }
   const mesh = addBatch(group, batch, material, { cast: true });
   if (mesh) mesh.name = 'Pilotis';
+  if (cars.length) {
+    yield;
+    const carPaint = carMaterial('Car paint'), place = new Object3D();
+    for (const kind of ['sedan', 'suv']) {
+      const own = cars.filter(car => car[5] === kind);
+      if (!own.length) continue;
+      const cast = new InstancedMesh(carModel(kind, false), carPaint, own.length);
+      own.forEach(([x, y, z, facing, color], index) => { place.position.set(x, y, z); place.rotation.y = facing; place.updateMatrix(); cast.setMatrixAt(index, place.matrix); cast.setColorAt(index, paints[color]); });
+      cast.name = 'Pilotis cars'; cast.castShadow = cast.receiveShadow = true;
+      group.add(cast);
+    }
+  }
 }

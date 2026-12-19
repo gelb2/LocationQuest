@@ -1,0 +1,11 @@
+[
+ {"kind": "branch", "name": "feat/ads-12121504", "commit": "a19a8a0fd0fc5034dedc2774c64052efa02a86f4"},
+ {"kind": "branch", "name": "feat/cms-12121438", "commit": "3436ceaf174a209863f0aca1ec908aa4077a8da1"},
+ {"kind": "branch", "name": "feat/gfx-forest-12131523", "commit": "aeca6510c1a965cbad2da6971e73361ceba93831"},
+ {"kind": "branch", "name": "feat/gfx-gwanghwamun-12131754", "commit": "f6055fc3734673dc7e130f3610513c931fb5fca8"},
+ {"kind": "branch", "name": "feat/gfx-hongdae-20261213", "commit": "64b05cefff4ea6373ff8bfde3be442c259a2426e"},
+ {"kind": "branch", "name": "feat/gfx-jongno-20261213", "commit": "bb95e1079ab006c387f6f8da0d0b6f944c3f5cdf"},
+ {"kind": "branch", "name": "feat/gfx-samseong-20261213", "commit": "2a16b4013bc2a4deb6556a3870504819cdc6b499"},
+ {"kind": "branch", "name": "feat/product-12121438", "commit": "8d10ef0185a6067c5701b4de4420ca127fd81143"},
+ {"kind": "stash", "name": "jamsil-wip", "commit": "870d1cfc6761114b7b4af94efe8153c58f4cb91a"}
+]

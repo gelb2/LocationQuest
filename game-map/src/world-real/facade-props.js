@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { facadeGrid, storeys } from '../mapped/facade-grid.js';
 import { hashId, isTower } from '../mapped/spatial.js';
-import { paletteOf } from './factory/exterior.js';
+import { exteriorOf, paletteOf, skinOf } from './factory/exterior.js';
+import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { detailLayer } from './detail-range.js';
 import { isTrading, streetWalls } from './ground-floor.js';
@@ -15,6 +16,7 @@ export const propKinds = { frame: 70, fin: 70, guard: 45, rail: 90, hood: 120, b
 const casting = new Set(['hood', 'unit']);
 // Each placed prop: where it stands, the angle of the wall's outward direction, its width and height scale, and its tint's number.
 export const propStride = 7;
+/** 창틀 메쉬 모델의 가로 전체 폭(m)과 세로 비율은 window-geometry.js의 FRAME과 같다. 아래 shapes.frame이 그 값을 쓴다. */
 const stride = propStride;
 const tints = [], tintNumbers = new Map();
 export function tintOf(colour) {
@@ -50,14 +52,14 @@ function geometryOf(make) {
 }
 
 // Shapes in metres, except that window parts span y 0 to 1 and are stretched to the painted frame's height.
-const shapes = {
+export const shapes = {
   // The stone sill, the lintel and both jambs on the painted frame, and the mullion between the two panes.
   frame: () => geometryOf(out => {
-    box(out, [-.844, -.714], [0, 1], [0, .045], .92, 'bottom');
-    box(out, [.714, .844], [0, 1], [0, .045], .92, 'bottom');
-    box(out, [-.844, .844], [.93, 1.02], [0, .11], .96);
+    box(out, [-FRAME.outer, -FRAME.inner], [0, 1], [0, .045], .92, 'bottom');
+    box(out, [FRAME.inner, FRAME.outer], [0, 1], [0, .045], .92, 'bottom');
+    box(out, [-FRAME.outer, FRAME.outer], [FRAME.top, 1.02], [0, .11], .96);
     box(out, [-.95, .95], [-.05, .008], [0, .15], 1.04);
-    box(out, [-.028, .028], [0, .93], [0, .028], .5, 'top bottom');
+    box(out, [-.028, .028], [0, FRAME.top], [0, .028], .5, 'top bottom');
   }),
   // Bars over the glass, standing off the wall.
   guard: () => geometryOf(out => {
@@ -138,6 +140,10 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
     const seed = hashId(item.id), { count, height } = storeys(item), roofY = item.baseY + item.heightM, year = item.year ?? 0, floors = item.floors || count;
     const trading = isTrading(item), house = residential.test(item.use ?? '') || ['house', 'apartments', 'residential'].includes(item.role);
     const tower = isTower(item) || palette.pattern === 'tower';
+    // 설정이 있는 건물의 창은 셰이더와 같은 치수(windows.json)를 읽는다. 아파트는 긴 벽의 세 칸마다 한 칸이 벽 띠이고 측벽(9 m 안)은 계단실 창 한 줄뿐이다.
+    const skinned = item.settings?.facade ? { kind: kindById(exteriorOf(item).window), bay: Math.min(2, Math.max(.5, item.settings.facade.bay ?? (exteriorOf(item).finish === 'hanok' ? .853 : 1))), apartment: skinOf(item)?.skin[3] === 1 } : undefined;
+    if (skinned && !skinned.kind.rect) continue;
+    const rect = skinned?.kind.rect ?? { x: 4, y: 6, width: 18, height: 22 }, bay = skinned?.bay ?? 1, period = facadeGrid.width * bay;
     const older = !year || year < 2000, low = floors <= 5 && !tower;
     // Walls with a shop front or the pillars of a raised villa have no windows on the ground floor; nor does a door.
     const fronts = streetWalls(item, street, built), shopWalls = new Set(), doors = new Map(), boards = new Set();
@@ -173,10 +179,11 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
           put('band', wall, wall.length / 2, bottom, wall.length - .1, top - bottom, frameTint);
         }
       }
-      for (let left = 0; left < wall.length; left += facadeGrid.width) for (let column = 0; column < facadeGrid.columns; column++) {
-        const drawn = left + (column * 25 + 4 + 9) * metre;
+      for (let left = 0; left < wall.length; left += period) for (let column = 0; column < facadeGrid.columns; column++) {
+        if (skinned?.apartment) { const global = Math.round(left / period) * facadeGrid.columns + column; if (wall.length < 9 ? global % facadeGrid.columns !== 0 : global % 3 === 2) continue; }
+        const half = skinned ? rect.width * metre * bay / 2 : .85, drawn = left + (column * 25 + rect.x + rect.width / 2) * metre * bay;
         // A window the end of the wall cuts gets parts as wide as the piece of it that shows.
-        const from = Math.max(.05, drawn - .85), to = Math.min(wall.length - .05, drawn + .85), part = (to - from) / 1.7;
+        const from = Math.max(.05, drawn - half), to = Math.min(wall.length - .05, drawn + half), part = (to - from) / (skinned ? 2 * FRAME.outer : 1.7);
         if (part < .3) continue;
         const centre = (from + to) / 2, whole = part > .999;
         // Nothing hangs where the wall meets a neighbour, up to the neighbour's roof.
@@ -184,7 +191,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
         const floor = ground(wx, wz);
         for (let storey = 0; storey < count; storey++) {
           const turn = storey % 3, row = 2 - turn, block = storey - turn, level = px => item.baseY + (block + 3 * (1 - px / facadeGrid.size)) * height;
-          const bottom = level(row * 42 + 28), top = level(row * 42 + 6), tall = top - bottom;
+          const bottom = level(row * 42 + rect.y + rect.height), top = level(row * 42 + rect.y), tall = top - bottom;
           if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
           if (storey === 0 && (shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
           if (ribbon) {

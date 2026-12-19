@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="locationquest-prd" content="../PRD.md">
+  <title>HT-03 3연장 초중전차 — 비대칭 입체 포탑·궤도 3D 시안</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="reticle-layer">
+    <div id="reticle-cam"></div>
+    <div id="reticle-gun"><span id="reticle-gun-lbl">선회 중</span></div>
+  </div>
+
+  <div class="hud-top">
+    <div class="title-card">
+      <h1>HT-03 Mk.II — 중첩 4중 궤도 · 비대칭 포탑 시안</h1>
+      <p>전방 내측 2궤도(좁은 돌출형) + 후방 외측 2궤도(전방 후단 2m 중첩 커버) · 포탑 우측 장갑 관측장 · 후방 우측 오프셋 레이더 · 3연장 주포</p>
+      <div class="stats" id="stats">로딩 중...</div>
+      <div class="stats" id="drive-telemetry" style="margin-top:6px; padding-top:6px; color:#8fd4a4;">조향: 대기 · 좌궤도 0.0 m/s · 우궤도 0.0 m/s (WASD/방향키 주행)</div>
+      <div class="aim-badge" id="aim-mode-badge">조준계: 고도 자동 (전술 커서) · 카메라 거리 29.5m</div>
+      <div class="aim-badge" id="fcs-telemetry" style="color:#ffbe76;">화력관제: 초기화 중...</div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        <button id="btn-fire" class="fire" type="button">3연장 주포 순차 일제사격 (SPACE)</button>
+        <div style="display:flex; flex-direction:column; gap:3px;">
+          <button id="btn-fire-pod" type="button" style="background:rgba(210,105,30,0.22); border-color:rgba(255,155,70,0.55); color:#ffd2a0;">측면 미사일 포드 발사 (Q) · 4/4</button>
+          <div id="pod-gauge-bar" style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; height:6px; padding:0 1px;">
+            <div style="background:rgba(255,255,255,0.12); border-radius:2px; overflow:hidden;"><div id="pod-seg-0" style="width:100%; height:100%; background:#ff9f43; transition:background 0.12s;"></div></div>
+            <div style="background:rgba(255,255,255,0.12); border-radius:2px; overflow:hidden;"><div id="pod-seg-1" style="width:100%; height:100%; background:#ff9f43; transition:background 0.12s;"></div></div>
+            <div style="background:rgba(255,255,255,0.12); border-radius:2px; overflow:hidden;"><div id="pod-seg-2" style="width:100%; height:100%; background:#ff9f43; transition:background 0.12s;"></div></div>
+            <div style="background:rgba(255,255,255,0.12); border-radius:2px; overflow:hidden;"><div id="pod-seg-3" style="width:100%; height:100%; background:#ff9f43; transition:background 0.12s;"></div></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-fire-sec" style="flex:1;" type="button">부포 시험사격 (F)</button>
+          <button id="btn-bgm" style="flex:1;" type="button">로파이 BGM: OFF</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">다포탑 독립 화력관제 · 표적 테스트</div>
+        <div class="btn-row">
+          <button id="btn-main-auto" class="active" style="flex:1;" type="button">주포 자동조준: ON (T)</button>
+          <button id="btn-fcs-lines" class="active" type="button">조준선</button>
+          <button id="btn-enemy-fire" class="active" type="button">적 반격: ON (V)</button>
+        </div>
+        <div class="btn-row" style="margin-top:5px;">
+          <button id="btn-spawn-wave" style="flex:1;" type="button">적 웨이브 (E)</button>
+          <button id="btn-airstrike" style="flex:1;" type="button">전투기 공습 (J)</button>
+        </div>
+        <div class="btn-row" style="margin-top:5px;">
+          <button id="btn-spawn-crush" style="flex:1;" type="button">압사 표적 (C)</button>
+          <button id="btn-clear-enemies" style="flex:1;" type="button">전멸 (K)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">무기별 표적 지정 (클릭: 지상 / 공중 / 양용)</div>
+        <div id="roe-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+          <button data-roe="main" type="button" style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; font-size:11px;"><span>3연장 주포</span><b class="roe-tag">양용</b></button>
+          <button data-roe="pod" type="button" style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; font-size:11px;"><span>미사일포드(Q)</span><b class="roe-tag">양용</b></button>
+          <button data-roe="kashtan" type="button" style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; font-size:11px;"><span>카쉬탄 CIWS</span><b class="roe-tag">양용</b></button>
+          <button data-roe="cram" type="button" style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; font-size:11px;"><span>C-RAM 발칸</span><b class="roe-tag">양용</b></button>
+          <button data-roe="hmg" type="button" style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; font-size:11px;"><span>중기관총</span><b class="roe-tag">양용</b></button>
+          <button data-roe="agl" type="button" style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; font-size:11px;"><span>유탄발사기</span><b class="roe-tag">지상</b></button>
+          <button data-roe="flamer" type="button" style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; font-size:11px; grid-column:span 2;"><span>화염방사기</span><b class="roe-tag">지상</b></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">카메라 구도 프리셋 (휠: 초고도↔근접)</div>
+        <div class="btn-row">
+          <button data-cam="aerial" type="button">초고도 조망</button>
+          <button data-cam="hero" class="active" type="button">전면 쿼터</button>
+          <button data-cam="gunner" type="button">포수 숄더</button>
+          <button data-cam="turret" type="button">포탑 근접</button>
+          <button data-cam="tread" type="button">궤도·트러스</button>
+          <button data-cam="rear" type="button">후방 버슬</button>
+          <button data-cam="pad" type="button">무장 패드</button>
+          <button data-cam="enemies" type="button">적 기갑 검수</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">수동 조준 모드 (주포 자동 OFF 시)</div>
+        <div class="btn-row" style="margin-bottom:6px;">
+          <button data-aim="auto" class="active" style="flex:1;" type="button">고도 자동</button>
+          <button data-aim="cursor" style="flex:1;" type="button">커서 조준</button>
+          <button data-aim="manual" style="flex:1;" type="button">수동 슬라이더</button>
+        </div>
+        <div class="slider-row">
+          <span>포탑 선회 (Yaw): <b id="lbl-yaw">0°</b></span>
+          <input id="sl-yaw" type="range" min="-180" max="180" value="0" />
+        </div>
+        <div class="slider-row" style="margin-top:6px;">
+          <span>주포 부앙 (Pitch): <b id="lbl-pitch">4°</b></span>
+          <input id="sl-pitch" type="range" min="-4" max="26" value="4" />
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">표면 검수 모드</div>
+        <div class="btn-row">
+          <button data-view="pbr" class="active" type="button">적층 PBR</button>
+          <button data-view="normal" type="button">법선맵</button>
+          <button data-view="wire" type="button">메쉬 와이어</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">모듈형 부포 슬롯 (상시 자동조준)</div>
+        <div class="btn-row">
+          <button id="btn-mount-all" class="active" type="button">전체 장착</button>
+          <button id="btn-slots" class="active" type="button">슬롯 표시</button>
+          <button id="btn-reset-mods" type="button">패드 복귀</button>
+        </div>
+        <div id="mod-status" style="font-size:10.5px; color:#c7b89c; margin-top:4px; line-height:1.4;">부포 4종 전원 장착 완료 (상시 독립 자동교전) · 드래그로 재배치 가능</div>
+      </div>
+
+      <div>
+        <div class="sec-label">차동 궤도 주행 · 환경</div>
+        <div class="btn-row">
+          <button id="btn-stab" class="active" type="button">포탑 안정기: ON</button>
+          <button id="btn-reset-pos" type="button">위치 리셋 (R)</button>
+        </div>
+        <div class="btn-row" style="margin-top:5px;">
+          <button id="btn-buildings" class="active" type="button">도심 건물</button>
+          <button id="btn-reset-bld" type="button">건물 복구 (B)</button>
+          <button id="btn-drive" type="button">자동 시연 주행</button>
+        </div>
+        <div class="btn-row" style="margin-top:5px;">
+          <button data-light="overcast" class="active" type="button">흐린 도심</button>
+          <button data-light="noon" type="button">한낮</button>
+          <button data-light="sunset" type="button">노을</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tex-preview">
+    <div class="sec-label" style="margin:0;">프로시저럴 적층 PBR 맵 (512×512)</div>
+    <div class="tex-grid" id="tex-grid"></div>
+  </div>
+
+  <div class="hint">WASD: 주행·기갑 압사·건물 돌파 · B: 건물 복구 · C: 압사 표적 · T: 주포 자동 ON/OFF · E: 웨이브 · 우클릭: 자유시점</div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

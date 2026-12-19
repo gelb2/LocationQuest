@@ -1,0 +1,28 @@
+{
+ "v": 1,
+ "tileWorkers": 6,
+ "processCap": 2,
+ "browsers": 1,
+ "agents": 2,
+ "agentCallsPerWindow": 60,
+ "windowHours": 5,
+ "agentMinutes": 15,
+ "zoneOrder": [
+  "namsan",
+  "dongdaemun",
+  "gangnam",
+  "hongdae",
+  "samseong",
+  "seongsin"
+ ],
+ "osmDay": "2026-12-11",
+ "collectMarginM": 600,
+ "gpuLock": "~/.gpu-measure.lock",
+ "coverFile": "worldcover-seoul-window.tif",
+ "coverSources": [
+  "~/.claude/jobs/6b9d0ebb/tmp/team/graphics-sources/seoul-raw/worldcover-seoul-window.tif"
+ ],
+ "measure": false,
+ "maxWaitSeconds": 21600,
+ "heavyScript": "~/.claude/jobs/da970725/tmp/an/heavy.sh"
+}
