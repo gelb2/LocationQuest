@@ -24,12 +24,12 @@ const edgeOf = (context, op) => { const list = faces(context.outlines[op.ring?.o
 
 /**
  * 부품 모형 JSON(설계 1.7)을 지오메트리로. context = { outlines: [[[x,z]...]], lib?: 마감 라이브러리, fine?: false면 멀리서 보는 모형 }.
- * 돌려주는 값: { parts: Parts 지오메트리(재질 하나), wall: 마감 배열의 벽 지오메트리, triangles }. ops 4000개, 삼각형 60000개를 넘으면 던진다.
+ * 돌려주는 값: { parts: Parts 지오메트리(재질 하나), wall: 마감 배열의 벽 지오메트리, triangles, trees: 지도의 나무 모형(makeTrees)으로 그릴 줄 }. ops 4000개, 삼각형 60000개를 넘으면 던진다.
  */
 export function partsModel(json, context) {
   if (json.v !== 1) throw new Error('v는 1이어야 한다');
   if ((json.ops?.length ?? 0) > ops.limits.ops) throw new Error('ops가 ' + ops.limits.ops + '개를 넘는다');
-  const lib = context.lib ?? facadeLibrary(), tiles = lib.tileSize.map(v => [v.x, v.y]), parts = new Parts(), wall = new Soup(tiles);
+  const lib = context.lib ?? facadeLibrary(), tiles = lib.tileSize.map(v => [v.x, v.y]), parts = new Parts(), wall = new Soup(tiles), trees = [];
   const run = (op, shift = [0, 0, 0]) => {
     switch (op.op) {
       case 'wall': {
@@ -56,7 +56,7 @@ export function partsModel(json, context) {
       }
       case 'module':
         if (!Object.hasOwn(models, op.id)) throw new Error('모르는 전용 모형: ' + op.id);
-        models[op.id](lib, { at: op.at.map((v, i) => v + shift[i]), turn: op.turn ?? 0, fine: context.fine !== false, wall, parts });
+        models[op.id](lib, { at: op.at.map((v, i) => v + shift[i]), turn: op.turn ?? 0, args: op.args, fine: context.fine !== false, wall, parts, trees });
         break;
       case 'roof': case 'entrance': case 'rooftop': case 'plate': break; // 건물 조립(parts-mesh.js)이 그린다.
       default: throw new Error('모르는 op: ' + op.op);
@@ -66,7 +66,7 @@ export function partsModel(json, context) {
   const geometry = parts.index.length ? parts.build() : undefined, wallGeometry = wall.geometry('wall');
   const triangles = (geometry?.index.count ?? 0) / 3 + wall.count;
   if (triangles > ops.limits.triangles) throw new Error(`삼각형 ${triangles}개가 한도 ${ops.limits.triangles}개를 넘는다`);
-  return { parts: geometry, wall: wallGeometry, triangles };
+  return { parts: geometry, wall: wallGeometry, triangles, trees };
 }
 
 export { Soup, mergeParts, KINDS, layerOf };

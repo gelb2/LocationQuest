@@ -13,13 +13,18 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 export class Mason {
   /** at = 모형 원점의 조각 좌표 [x, y, z], turn = 위에서 볼 때 시계 반대 방향 회전(라디안). fine이 false면 멀리서 보는 모형이다. */
-  constructor(lib, { at = [0, 0, 0], turn = 0, fine = true, wall = new Soup(lib.tileSize.map(v => [v.x, v.y])), parts = new Parts() } = {}) {
+  constructor(lib, { at = [0, 0, 0], turn = 0, fine = true, wall = new Soup(lib.tileSize.map(v => [v.x, v.y])), parts = new Parts(), trees = [] } = {}) {
     Object.assign(this, { lib, at, fine, cos: Math.cos(turn), sin: Math.sin(turn), wall, parts });
     this.finishes = new Map();
+    /** 지도의 나무 모형으로 그릴 나무(makeTrees의 줄과 같은 형식). 모형에는 넣지 않는다. */
+    this.trees = trees;
   }
 
+  /** 이 뒤에 짓는 부위를 모형 좌표에서 오른쪽으로 옮긴다(덩어리마다 잰 자리를 맞출 때). */
+  slide = 0;
+
   /** 모형 좌표의 점을 조각 좌표로. */
-  place([x, y, z]) { return [this.at[0] + x * this.cos + z * this.sin, this.at[1] + y, this.at[2] - x * this.sin + z * this.cos]; }
+  place([x, y, z]) { x += this.slide; return [this.at[0] + x * this.cos + z * this.sin, this.at[1] + y, this.at[2] - x * this.sin + z * this.cos]; }
   on(f, u, y, w) { return [f.ox + f.tx * u + f.nx * w, y, f.oz + f.tz * u + f.nz * w]; }
 
   /** 돌 마감 하나: 마감 이름, 색, 마모, 때. */
@@ -77,6 +82,22 @@ export class Mason {
     if (rim) this.edge(f, outline, w, w - rim, finish, true, false);
   }
 
+  /** [x, z] 다각형의 바닥이나 지붕. */
+  floor(path, y, finish) {
+    for (const t of THREE.ShapeUtils.triangulateShape(path.map(([x, z]) => new THREE.Vector2(x, z)), [])) this.poly(t.map(i => [path[i][0], y, path[i][1]]), finish, [0, 1, 0]);
+  }
+
+  /** 모형 좌표의 자리, 크기, 돌림을 Parts.add가 받는 행렬로. */
+  matrix(at, scale = [1, 1, 1], spin = 0) {
+    return new THREE.Matrix4().compose(new THREE.Vector3(...this.place(at)), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(this.sin, this.cos) + spin), new THREE.Vector3(...scale));
+  }
+
+  /** 나무 한 그루의 자리. variant 0은 소나무, 그 밖은 넓은잎나무다. */
+  tree([x, y, z], height, variant = 1, tint = '#ffffff') {
+    const [tx, ty, tz] = this.place([x, y, z]), seed = Math.abs(Math.round(x * 31 + z * 17));
+    this.trees.push({ x: tx, y: ty, z: tz, height, spread: height * (variant ? .62 : .5), turn: seed % 628 / 100, variant, tint });
+  }
+
   /** 길을 따라 w0에서 w1까지 이어진 띠(개구부의 안쪽 벽이나 판의 두께). inward면 길의 안쪽을 본다. */
   edge(f, path, w0, w1, finish, closed = true, inward = true, shade) {
     const cu = path.reduce((s, p) => s + p[0], 0) / path.length, cy = path.reduce((s, p) => s + p[1], 0) / path.length;
@@ -130,7 +151,7 @@ export class Mason {
   build(name) {
     const wall = this.wall.geometry('wall'), parts = this.parts.index.length ? this.parts.build() : undefined;
     for (const geometry of [wall, parts]) if (geometry) geometry.name = name;
-    return { wall, parts, triangles: this.wall.count + (parts?.index.count ?? 0) / 3 };
+    return { wall, parts, trees: this.trees, triangles: this.wall.count + (parts?.index.count ?? 0) / 3 };
   }
 }
 

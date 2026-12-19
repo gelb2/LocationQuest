@@ -14,8 +14,8 @@ const set = i => .24 * Math.min(i, 6);
 
 export function peaceHall(lib, place = {}) {
   const m = new Mason(lib, { ...place, at: [place.at?.[0] ?? 0, (place.at?.[1] ?? 0) + podium, place.at?.[2] ?? 0] });
-  const ashlar = m.finish('stucco-line', '#b9b1a5', .3, 1), rough = m.finish('stone-rough', '#b0a799', .6, 1), trim = m.finish('stucco', '#b8b0a3', .3, .85);
-  const carved = m.finish('stucco', '#bab2a4', .3, .9), dark = m.finish('stucco', '#4a463f', .2, .3), roofing = m.finish('metal-roof', '#5e6d69', .5, .5), paving = m.finish('stone-large', '#b4b0a8', .3, .4), treads = m.finish('stucco', '#b3afa6', .3, .08);
+  const ashlar = m.finish('stucco-line', '#b5b1aa', .3, .8), rough = m.finish('stone-rough', '#a9a59d', .6, 1), trim = m.finish('stucco', '#b7b3ab', .3, .7);
+  const carved = m.finish('stucco', '#bab6ae', .3, .7), dark = m.finish('stucco', '#4a463f', .2, .3), roofing = m.finish('metal-roof', '#70827d', .5, .5), paving = m.finish('stone-large', '#b4b0a8', .3, .4), treads = m.finish('stucco', '#b3afa6', .3, .08);
   const frame = { rough: .5, metal: .2 };
 
   const { stack, string, rail } = masonry(m, { body: ashlar, trim });
@@ -31,11 +31,14 @@ export function peaceHall(lib, place = {}) {
     const sill = [[u - h - pier, y0, w + .1], [u + h + pier, y0, w + .1], [u + h, y0 + .22, w - reveal], [u - h, y0 + .22, w - reveal]];
     m.sheet(f, sill, trim, [0, 1, .4]);
     const inside = opening(u, h, y0, spring, rise, n), cols = Array.from({ length: lights + 1 }, (_, i) => u - h + 2 * h * i / lights), top = spring + rise, ys = Array.from({ length: rows + 1 }, (_, i) => y0 + (spring - y0) * i / rows);
-    stained(m, f, inside, w - reveal, cols, [...ys, (spring + top) / 2, top], { tones, seed, split: plain ? [1, 3] : split });
+    stained(m, f, inside, w - reveal, cols, [...ys, (spring + top) / 2, top], { tones, seed, split: tones === 'shade' ? [1, 1] : plain ? [2, 3] : split });
     const bar = plain ? .09 : .13;
     const came = (a, b, c, d) => m.leaf(f, [[a, c, w - reveal + .06], [b, c, w - reveal + .06], [b, d, w - reveal + .06], [a, d, w - reveal + .06]], '#3a2b27', frame);
     if (plain) for (const x of cols.slice(1, -1)) came(x - bar / 2, x + bar / 2, y0, spring + rise * .6);
     else mullions(m, f, cols.slice(1, -1), y0, spring, [], u - h, u + h, w - reveal, w - reveal + .2, bar, trim);
+    if (plain && tones !== 'shade') for (const k of [-1, 1]) { // 가운데 살에서 양쪽으로 휘어 만나는 살
+      const curve = arc(u + k * h * .5, h * .5, spring, rise * .62, 3); m.band(f, curve, w - reveal + .07, curve.map(([a, b]) => [a, b + .1]), w - reveal + .07, dark);
+    }
     for (const y of ys.slice(1)) came(u - h, u + h, y - .05, y + .05);
     if (!plain) tracery(m, f, u, h, spring, rise, { lights, y: spring - .1, finish: trim, w: w - reveal + .22, depth: .18, foil, n });
   };
@@ -46,7 +49,7 @@ export function peaceHall(lib, place = {}) {
   // ---- 쌍탑 ----
   for (const s of [-1, 1]) {
     const X = (a, b) => s > 0 ? [a, b] : [-b, -a], o = s > 0 ? 'r' : 'l', i_ = s > 0 ? 'l' : 'r', outerX = i => 22.5 - set(i);
-    const shaftA = i => [...X(20.35, outerX(i)), -4.3, -set(i)], shaftC = i => [...X(15.45, 16.95), -2.6, -set(i)], shaftD = i => [...X(6.75, 8.6), -3, -set(i)];
+    const shaftA = i => [...X(20.35, outerX(i)), -3.7, -set(i)], shaftC = i => [...X(15.45, 16.95), -2.6, -set(i)], shaftD = i => [...X(6.75, 8.6), -3, -set(i)];
     stack(shaftA, levels, 'f' + o + i_ + 'b'); stack(shaftC, levels, 'flr'); stack(shaftD, levels, 'flr');
     // 여덟모 모서리 기둥.
     for (let i = 0; i < 7; i++) {
@@ -69,7 +72,7 @@ export function peaceHall(lib, place = {}) {
         for (const k of [-1, 1]) applied(m, front, mid + k * half * .52, half * .4, y0 + .12, y0 + hgt * .27, y0 + hgt * .5, w, w + .55, trim);
         applied(m, front, mid, half * .62, y0 + hgt * .2, y0 + hgt * .64, y0 + hgt * .92, w, w + .34, trim);
       }
-      const side = face(s * outerX(i), 0, s, 0), [u0, u1] = s > 0 ? [0.1 + set(i), 4.2] : [-4.2, -.1 - set(i)];
+      const side = face(s * outerX(i), 0, s, 0), [u0, u1] = s > 0 ? [0.1 + set(i), 3.6] : [-3.6, -.1 - set(i)];
       if (plain) { const c = (u0 + u1) / 2; panelled(m, side, u0 + .1, c - .1, y1 - .55, 0, trim); panelled(m, side, c + .1, u1 - .1, y1 - .55, 0, trim); }
       else for (const c of [u0 + (u1 - u0) * .25, u0 + (u1 - u0) * .75]) { const h = y1 - y0; applied(m, side, c, .58, y0 + .12, y0 + h * .56, y0 + h * .88, 0, .42, trim); }
     }
@@ -124,15 +127,15 @@ export function peaceHall(lib, place = {}) {
     portal(u, w, 1.3, [[2.45, foot], [2.45, 4.8], [2.26, 6.4], [1.85, 7.8], [1.4, 9.1], [.85, 10.7], [.38, 12.1], [.16, 12.8]], { h: 1.55, spring: 5.3, rise: 2.7 }, [[u, 1.4]], 15.2, 60 + s);
 
     // 바깥 옆면: 좁은 창이 있는 물러난 벽과 뒤 모서리 탑.
-    const side = face(s * 19.9, 0, s, 0), U = z => s > 0 ? -z : z, [c0, c1] = [U(-4.2), U(-9.4)].sort((a, b) => a - b), cu = (c0 + c1) / 2;
+    const side = face(s * 19.9, 0, s, 0), U = z => s > 0 ? -z : z, [c0, c1] = [U(-3.6), U(-10.5)].sort((a, b) => a - b), cu = (c0 + c1) / 2;
     const openings = [[8.2, .3, 4.2, 1.1], [19.5, 9.4, 15.6, 1.3], [34.1, 20.9, 26.3, 1.3], [46.3, 35.4, 42.6, 1.5], [59.2, 47.6, 54.4, 1.5]];
     let low = foot;
     for (const [top, y0, spring, rise] of openings) {
-      bay(side, c0, c1, low, top, 0, [hole(cu, .72, y0, spring, rise, .3)]);
-      lancet(side, cu, .72, y0, spring, rise, 0, { rows: 5, plain: true, tones: 'aisle', seed: Math.round(y0 * 3) + s, pier: .3, reveal: .45 });
+      bay(side, c0, c1, low, top, 0, [hole(cu, 1.0, y0, spring, rise, .36)]);
+      lancet(side, cu, 1.0, y0, spring, rise, 0, { rows: 6, plain: true, tones: 'aisle', seed: Math.round(y0 * 3) + s, pier: .36, reveal: .45, split: [2, 3] });
       string(side, c0, c1, top + .1, 0, .2); low = top;
     }
-    stack(i => [...X(19.6, 22.75 - set(i) * .5), -12.4, -9.3], levels, 'fb' + o);
+    stack(i => [...X(19.6, 22.75 - set(i) * .5), -13.6, -10.4], levels, 'fb' + o);
     // 안쪽 옆면(가운데 박공 위)과 뒷면.
     const inner = face(s * 7.1, 0, -s, 0), V = z => s > 0 ? z : -z, back = face(0, -12.1, 0, -1);
     for (const [yb, yt, y0, spring] of [[34.1, 46.3, 35.2, 42.4], [46.3, 59.2, 47.4, 54.3]]) {
@@ -143,7 +146,7 @@ export function peaceHall(lib, place = {}) {
       string(inner, i0, i1, yt + .1, 0, .3);
       const [k0, k1] = X(8.6, 19.6).map(x => -x).sort((a, b) => a - b), r = [k0 + (k1 - k0) * .3, k0 + (k1 - k0) * .7];
       bay(back, k0, k1, yb, yt, 0, yb > 40 ? r.map(c => hole(c, .86, y0, spring, 1.7, .34)) : []);
-      if (yb > 40) for (const c of r) lancet(back, c, .86, y0, spring, 1.7, 0, { rows: 5, seed: Math.round(c * 3 + y0), plain: true });
+      if (yb > 40) for (const c of r) lancet(back, c, .86, y0, spring, 1.7, 0, { rows: 5, seed: Math.round(c * 3 + y0), plain: true, tones: 'shade' });
       string(back, k0, k1, yt + .1, 0, .3);
     }
     stack(i => [...X(6.75, 8.6), -12.3, -10.5], levels, 'fb' + i_ + o, ashlar, 5);
@@ -151,7 +154,7 @@ export function peaceHall(lib, place = {}) {
     // 총안 난간: 모서리와 가운데의 높은 기둥 사이에 네잎 구멍을 뚫은 판.
     const top = 59.25, k = set(6), cap = (x0, x1, z0, z1, h) => { const r = [...X(x0, x1), z0, z1]; m.block(r, top, r, top + h - .3, ashlar, 'fblru'); m.block(grow(r, .17), top + h - .3, grow(r, .17), top + h, trim, 'fblrtu'); };
     cap(20.35, outerX(6), -3.1, -k, 3.1); cap(17.25, 20.05, -2.6 - k * .2, -k + .3, 3.45); cap(15.45, 16.95, -1.7, -k, 3.15); cap(6.75, 8.6, -2.6, -k, 3.15);
-    cap(11.35, 12.65, -k - 1.1, -k - .05, 3.1); cap(19.55, 22.05, -12.4, -9.4, 3.6); cap(6.75, 8.6, -12.3, -10.5, 3.15); cap(11.35, 12.65, -12.3, -11.5, 3.1); cap(15.4, 16.9, -12.3, -11.5, 3.1);
+    cap(11.35, 12.65, -k - 1.1, -k - .05, 3.1); cap(19.55, 22.05, -13.6, -10.5, 3.6); cap(6.75, 8.6, -12.3, -10.5, 3.15); cap(11.35, 12.65, -12.3, -11.5, 3.1); cap(15.4, 16.9, -12.3, -11.5, 3.1);
     const pierced = (f, a, b) => {
       const c = (a + b) / 2, h = Math.min(.62, (b - a) * .22), L = top + 1.65, T = top + 2.55, holes = m.fine ? [quatrefoil(c, top + .5, .36, 3), quatrefoil((a + c - h) / 2 - .08, top + .5, .32, 3), quatrefoil((b + c + h) / 2 + .08, top + .5, .32, 3), quatrefoil((a + c - h) / 2 - .08, top + 1.22, .28, 2, 3, Math.PI / 2), quatrefoil((b + c + h) / 2 + .08, top + 1.22, .28, 2, 3, Math.PI / 2), [[c - .3, top + 1.15], [c + .3, top + 1.15], [c + .3, top + 1.75], [c, top + 2.3], [c - .3, top + 1.75]]] : [];
       m.plate(f, [[a, top - .1], [b, top - .1], [b, L], [c + h, L], [c + h, T], [c - h, T], [c - h, L], [a, L]], holes, 0, trim, { depth: .3, rim: .3, back: true });
@@ -159,7 +162,7 @@ export function peaceHall(lib, place = {}) {
     const fr = face(0, -k - .35, 0, 1), ou = face(s * (outerX(6) - .6), 0, s, 0), inn = face(s * 7.2, 0, -s, 0);
     for (const [a, b] of [[8.6, 11.35], [12.65, 15.45]]) { const [p, q] = X(a, b); pierced(fr, p, q); const [p2, q2] = [-q, -p]; pierced(face(0, -11.8, 0, -1), p2, q2); }
     const cut = (f, map, a, b) => { const [p, q] = [map(a), map(b)].sort((x, y) => x - y); pierced(f, p, q); };
-    cut(ou, U, -3.1, -6.2); cut(ou, U, -6.2, -9.4); cut(inn, V, -2.6, -6.5); cut(inn, V, -6.5, -10.5);
+    cut(ou, U, -3.1, -6.8); cut(ou, U, -6.8, -10.5); cut(inn, V, -2.6, -6.5); cut(inn, V, -6.5, -10.5);
     const deck = [...X(7, outerX(6) - .4), -12, -k - .4];
     m.block(deck, 59, deck, 59.1, paving, 't');
   }
@@ -308,8 +311,8 @@ export function peaceHall(lib, place = {}) {
       const y1 = lintel - .4, g = recess + .01;
       m.slab(front, c - k - .2, c - k, 0, y1, g, g + .14, trim, 'flr'); m.slab(front, c + k, c + k + .2, 0, y1, g, g + .14, trim, 'flr');
       for (const s of [-1, 1]) {
-        m.bar(front, c + s * k / 2, 1.85, g + .03, [k - .05, 3.6, .07], '#4e3527', { rough: .48, metal: .25 });
-        if (m.fine) { for (const y of [1.0, 2.6]) m.bar(front, c + s * k / 2, y, g + .075, [k * .66, 1.15, .03], '#5a3d2c', { rough: .46, metal: .25 }); m.bar(front, c + s * .12, 1.6, g + .12, [.05, .9, .05], '#c9a05a', { rough: .3, metal: .8 }); }
+        m.bar(front, c + s * k / 2, 1.85, g + .03, [k - .05, 3.6, .07], '#63432f', { rough: .48, metal: .25 });
+        if (m.fine) { for (const y of [1.0, 2.6]) m.bar(front, c + s * k / 2, y, g + .075, [k * .66, 1.15, .03], '#724e37', { rough: .46, metal: .25 }); m.bar(front, c + s * .12, 1.6, g + .12, [.05, .9, .05], '#c9a05a', { rough: .3, metal: .8 }); }
       }
       m.bar(front, c, 3.72, g + .05, [2 * k, .12, .1], '#6b4632', { rough: .45, metal: .3 });
       stained(m, front, [[c - k, 3.78], [c - k, y1 - .05], [c + k, y1 - .05], [c + k, 3.78]], g + .03, [-1, -.5, 0, .5, 1].map(t => c + k * t), [3.78, 4.1, 4.45, y1 - .05], { tones: 'sea', seed: seed + c });
@@ -347,7 +350,7 @@ export function peaceHall(lib, place = {}) {
       for (let i = 0; i <= nu; i++) { const x = -ww + 2 * ww * i / nu; row.push(m.place(m.on(front, u + x, y, w + heightAt(x / h, (y - y0) / H) * (i && i < nu ? 1 : 0)))); }
       grid.push(row);
     }
-    m.parts.skin(grid, '#b3aa9b', { rough: .85 });
+    m.parts.skin(grid, '#b2ada4', { rough: .85 });
     void seed;
   }
 
@@ -367,20 +370,20 @@ export function peaceHall(lib, place = {}) {
       const blobs = [[-.3, .55, .17, .2, .42, 0], [-.22, .2, .26, .4, .36, -.5], [.3, .35, .16, .18, .44, 0], [.36, -.05, .24, .42, .38, .3], [-.5, -.15, .16, .18, .4, 0], [-.5, -.55, .24, .36, .34, .2], [.1, -.5, .16, .5, .3, -.7], [.5, -.65, .15, .4, .3, .5], [0, .02, .5, .09, .34, .5], [-.62, .3, .34, .08, .28, 1.1], [.66, .3, .3, .08, .28, -1.2], [.05, .78, .4, .08, .24, -.2], [0, -.85, .85, .1, .22, 0]];
       const high = (x, y) => Math.max(0, ...blobs.map(([cx, cy, rx, ry, k, a]) => { const c = Math.cos(a), s = Math.sin(a), q = (((x - cx) * c + (y - cy) * s) / rx) ** 2 + ((-(x - cx) * s + (y - cy) * c) / ry) ** 2; return q < 1 ? k * Math.sqrt(1 - q) : 0; }));
       const grid = []; for (let j = 0; j <= 20; j++) grid.push(Array.from({ length: 21 }, (_, i) => { const x = i / 10 - 1, y = j / 10 - 1; return m.place(m.on(f, cu + x * 1.05, 5.6 + y * 1.2, .02 + high(x, y))); }));
-      m.parts.skin(grid, '#b8ad9a', { rough: .85 }); }
+      m.parts.skin(grid, '#b4afa6', { rough: .85 }); }
     const corner = k => [...X(28.3, 30.75 - r(k)), z0 - 2.4, z0 + .85 - r(k)], inner = k => [...X(22.7, 24.1), z0 - .5, z0 + .85 - r(k)];
     stack(corner, wingLevels, 'f' + o + i_ + 'b'); stack(inner, wingLevels, 'flr');
-    const pin = (x, zz, half, y1, tip) => { m.box(x - half, x + half, 28.9, y1, zz - half, zz + half, ashlar, 'fblr'); m.box(x - half - .1, x + half + .1, y1 - .3, y1, zz - half - .1, zz + half + .1, trim, 'fblru'); m.spire([x, y1, zz], half * .9, tip - y1, carved, { crockets: 2 }); };
-    for (const x of [22.95, 23.9, 28.75, 30.0]) pin(s * x, z0 + .1, .44, 34.4, 36.5);
-    pin(s * 30.0, z0 - 1.8, .44, 34.4, 36.5);
-    if (m.fine) { const [p, q] = X(24.3, 28.3); m.plate(f, [[p, 28.9], [q, 28.9], [q, 31.2], [p, 31.2]], Array.from({ length: 5 }, (_, k) => quatrefoil(p + .4 + k * .8, 30.4, .33, 3)), .35, trim, { depth: .3, rim: .3, back: true }); for (let k = 0; k < 5; k++) m.sheet(f, [[p + k * .8, 31.2, .35], [p + k * .8 + .8, 31.2, .35], [p + k * .8 + .4, 31.55, .35]], trim); }
+    const pin = (x, zz, half, y1, tip) => { m.box(x - half, x + half, 28.9, y1, zz - half, zz + half, ashlar, 'fblr'); m.box(x - half - .1, x + half + .1, y1 - .3, y1, zz - half - .1, zz + half + .1, trim, 'fblru'); m.spire([x, y1, zz], half * .9, tip - y1, carved, { crockets: 1 }); };
+    for (const x of [22.95, 23.9, 28.75, 30.0]) pin(s * x, z0 + .1, .38, 33.6, 35.9);
+    pin(s * 30.0, z0 - 1.8, .38, 33.6, 35.9);
+    if (m.fine) { const [p, q] = X(24.3, 28.3); m.plate(f, [[p, 28.9], [q, 28.9], [q, 31.2], [p, 31.2]], Array.from({ length: 5 }, (_, k) => quatrefoil(p + .4 + k * .8, 30.4, .33, 3)), .35, trim, { depth: .3, rim: .3, back: true }); m.slab(f, p, q, 31.1, 31.35, 0, .45, trim, 'ftu'); m.slab(f, p, q, 29.75, 29.95, 0, .43, trim, 'ft'); }
     if (m.fine) for (let k = 0; k < 4; k++) { const y1 = wingLevels[k + 1] - .55; for (const [a, b] of [[28.4, 30.65 - r(k)], [22.75, 24.05]]) panelled(m, face(0, z0 + .85 - r(k), 0, 1), ...X(a, b), y1, 0, trim); }
     // 옆벽: 깊은 부벽 사이에 좁은 창 두 층, 칸마다 뚫린 박공.
     const wallX = 29.55, side = face(s * wallX, 0, s, 0), U = zz => s > 0 ? -zz : zz, start = z0 - 2.4, pitch = (63.3 + start) / 10, far = start - pitch * 10;
     for (let k = 0; k < 10; k++) {
       const a = start - pitch * k, c = a - pitch / 2, [p, q] = [U(a), U(a - pitch)].sort((x, y) => x - y), u = U(c);
-      bay(side, p, q, foot, 19.5, 0, [hole(u, .92, 9.4, 15.4, 1.8)]); bay(side, p, q, 19.5, 28.9, 0, [hole(u, .92, 20.8, 25.2, 1.8)]);
-      for (const [j, [y0, sp]] of [[9.4, 15.4], [20.8, 25.2]].entries()) lancet(side, u, .92, y0, sp, 1.8, 0, { rows: 4, plain: true, tones: 'shade', seed: 200 + k * 3 + j + s, n: m.fine ? 4 : 2 });
+      bay(side, p, q, foot, 19.5, 0, [hole(u, .92, 9.4, 15.4, 1.8, .34, 3)]); bay(side, p, q, 19.5, 28.9, 0, [hole(u, .92, 20.8, 25.2, 1.8, .34, 3)]);
+      for (const [j, [y0, sp]] of [[9.4, 15.4], [20.8, 25.2]].entries()) lancet(side, u, .92, y0, sp, 1.8, 0, { rows: 4, plain: true, tones: 'shade', seed: 200 + k * 3 + j + s, n: m.fine ? 3 : 2 });
       string(side, p, q, 20.4, 0, .5, .5); string(side, p, q, 8.3, 0, .4, .4);
       // 칸 위의 뚫린 박공.
       const g = face(s * 30.15, 0, s, 0), holes = m.fine ? [quatrefoil(u, 30.3, .5, 2, 3, Math.PI / 2), quatrefoil(u - .95, 29.75, .34, 2, 3, Math.PI / 2), quatrefoil(u + .95, 29.75, .34, 2, 3, Math.PI / 2), quatrefoil(u, 31.6, .28, 2, 3, Math.PI / 2)] : [];
@@ -439,16 +442,21 @@ export function peaceHall(lib, place = {}) {
     const L = 7.6, half = 18, step = 15.6, rise = podium / 12;
     m.box(-half, half, foot, 0, -2, L, paving, 'lrft', { eaves: 0 });
     for (let i = 1; i < 12; i++) {
-      m.box(-step, step, -podium - .3, -rise * i, L + (i - 1) * .34, L + i * .34, treads, 'ft');
-      for (const s of [-1, 1]) m.box(...(s > 0 ? [half + (i - 1) * .34, half + i * .34] : [-half - i * .34, -half - (i - 1) * .34]), -podium - .3, -rise * i, .3, L - .3, treads, 'tf' + (s > 0 ? 'r' : 'l'));
+      const z0 = L + (i - 1) * .34 + (i > 6 ? 1.2 : 0), z1 = L + i * .34 + (i >= 6 ? 1.2 : 0), y = -rise * i; // 여섯째 단이 중간 참
+      m.slab(face(0, z1, 0, 1), -step, step, y - rise, y, 0, 0, treads, 'f', { shade: .55 }); m.poly([[-step, y, z0], [step, y, z0], [step, y, z1], [-step, y, z1]], treads, [0, 1, 0]);
+      if (m.fine) m.slab(face(0, z1, 0, 1), -step, step, y - .05, y, 0, .02, carved, 'f', { eaves: null });
+      for (const s of [-1, 1]) m.box(...(s > 0 ? [half + (i - 1) * .34, half + i * .34] : [-half - i * .34, -half - (i - 1) * .34]), -podium - .3, -rise * i, .3, L - .3, treads, 'tf' + (s > 0 ? 'r' : 'l'), { shade: i % 2 ? .9 : 1 });
     }
+    m.slab(face(0, L, 0, 1), -step, step, -rise, 0, 0, .01, treads, 'f', { shade: .55 });
+    // 가운데 경사 장식석.
+    { const w = .95, line = [[.14, L], [-rise * 6 + .24, L + 6 * .34], [-rise * 6 + .24, L + 6 * .34 + 1.2], [-podium + .16, L + 11 * .34 + 1.3]]; for (let i = 1; i < line.length; i++) { const [y0, z0] = line[i - 1], [y1, z1] = line[i]; m.poly([[-w, y0, z0], [w, y0, z0], [w, y1, z1], [-w, y1, z1]], carved, [0, 1, .4]); for (const k of [-1, 1]) m.poly([[k * w, -podium - .2, z1], [k * w, y1, z1], [k * w, y0, z0], [k * w, -podium - .2, z0]], carved, [k, 0, 0]); } }
     for (const s of [-1, 1]) {
       const X = (a, b) => s > 0 ? [a, b] : [-b, -a], px = s * 17.1, pz = L + 1.4;
       m.box(...X(15.7, 18.6), foot, 0, L, L + 2.6, ashlar, 'flrt');
       if (!m.fine) continue;
       // 청동 군상 받침과 세 사람.
-      m.box(px - 1.15, px + 1.15, 0, 1.5, pz - .95, pz + .95, ashlar, 'fblr'); m.box(px - 1.3, px + 1.3, 1.5, 1.75, pz - 1.1, pz + 1.1, trim, 'fblrtu'); m.box(px - 1.3, px + 1.3, 0, .25, pz - 1.1, pz + 1.1, trim, 'fblrt');
-      const bronze = { rough: .42, metal: .75 }, tone = '#5d4530', at = (x, y, z) => m.place([px + x, 1.75 + y, pz + z]);
+      m.box(px - .95, px + .95, 0, 1.3, pz - .8, pz + .8, ashlar, 'fblr'); m.box(px - 1.08, px + 1.08, 1.3, 1.5, pz - .93, pz + .93, trim, 'fblrtu'); m.box(px - 1.08, px + 1.08, 0, .2, pz - .93, pz + .93, trim, 'fblrt');
+      const bronze = { rough: .42, metal: .75 }, tone = '#5d4530', at = (x, y, z) => m.place([px + x, 1.5 + y, pz + z]);
       for (const [x, z, k, arm] of [[0, 0, 1.12, 1], [-.62, .3, .92, 0], [.62, .25, .9, -1]]) {
         const q = (a, b, c) => at(x + a * k, b * k, z + c * k);
         for (const t of [-1, 1]) m.parts.bar(q(t * .13, 0, t * .08), q(t * .1, .95, 0), .1 * k, tone, { end: .13 * k, sides: 7, ...bronze });
@@ -457,7 +465,7 @@ export function peaceHall(lib, place = {}) {
         m.parts.bar(q(0, .95, -.12), q(.05, .25, -.3), .24 * k, tone, { end: .1 * k, sides: 7, ...bronze });
       }
       const post = (x, z, y) => { m.box(x - .32, x + .32, y - 2.4, y + 1.15, z - .32, z + .32, ashlar, 'fblr'); m.box(x - .42, x + .42, y + 1.15, y + 1.35, z - .42, z + .42, trim, 'fblrtu'); };
-      const A = [s * 17.8, L - .1], B = [s * 22.4, L - .1], C = [s * 15.4, L + .2], D = [s * 15.4, L + 4.4];
+      const A = [s * 17.8, L - .1], B = [s * 22.4, L - .1], C = [s * 15.4, L + .2], D = [s * 15.4, L + 5.4];
       if (s > 0) rail(A, B, 0, -podium); else rail(B, A, -podium, 0);
       rail(C, D, 0, -podium); rail(s > 0 ? C : A, s > 0 ? A : C, 0, 0);
       for (const [p, y] of [[A, 0], [B, -podium], [C, 0], [D, -podium]]) post(...p, y);

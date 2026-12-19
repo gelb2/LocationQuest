@@ -19,7 +19,7 @@
     "entrance": { "calls": "factory/parts-mesh.js entrance", "args": { "wall": "index", "at": "0..1", "steps": "0..12", "canopy": "bool" } },
     "rooftop": { "calls": "factory/parts-mesh.js rooftop", "args": { "props": "stair,lift,tank,units,mast,chimney" } },
     "plate": { "calls": "factory/signs.js", "args": { "text": "1..24자", "face": "front|left|right|rear", "along": "0..1", "y": "m", "size": "[w,h]" } },
-    "module": { "calls": "factory/models/index.js", "args": { "id": "models 목록의 이름", "at": "[x,y,z] 모형 원점의 조각 좌표", "turn": "rad, 위에서 볼 때 시계 반대 방향" } },
+    "module": { "calls": "factory/models/index.js", "args": { "id": "models 목록의 이름", "at": "[x,y,z] 모형 원점의 조각 좌표", "turn": "rad, 위에서 볼 때 시계 반대 방향", "args": "모형마다 다른 선택(평면, 높이)" } },
     "repeat": { "calls": "다른 부품을 벽을 따라 반복", "args": { "op": "op", "face": "index", "from": "m", "to": "m", "step": "0.2..60", "max": 400 } }
   },
   "parts": ["기단", "1층", "벽 몸통", "창틀", "문과 차양", "처마와 파라펫", "지붕", "옥상 설비", "간판", "배관과 실외기", "특징 부위"]

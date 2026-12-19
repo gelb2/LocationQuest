@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { buildLibrary } from '/game-map/src/world-real/factory/material-library.js';
 import { models } from '/game-map/src/world-real/factory/models/index.js';
 import { partsModel } from '/game-map/src/world-real/factory/index.js';
-import { partsMaterial } from '/game-map/src/world-real/parts.js';
+import { Parts, partsMaterial } from '/game-map/src/world-real/parts.js';
+import { plazaTree } from '/game-map/src/world-real/samseong-plazas.js';
 import { detailTexture } from '/game-map/src/world-real/surface-texture.js';
 
 const query = new URLSearchParams(location.search), name = query.get('model'), fine = query.get('far') !== '1';
@@ -22,11 +23,14 @@ const envScene = new THREE.Scene(), disc = new THREE.Mesh(new THREE.CircleGeomet
 disc.position.y = -1; envScene.add(dome.clone(), disc);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(envScene, .02).texture;
 const lib = buildLibrary({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
-// json이면 부품 모형(ops)을 대조표 윤곽 위에 짓는다. 윤곽과 준공, 용도는 shoot.mjs가 함께 준다: { model, outlines, year, use }.
+// json이면 부품 모형(ops)을 대조표 윤곽 위에 짓는다. 윤곽과 준공, 용도는 shoot.mjs가 함께 준다: { model, outlines, year, use } 하나 또는 여럿의 목록.
 const given = query.get('json') ? await (await fetch('/given.json')).json() : undefined;
-const made = given ? partsModel(given.model, { outlines: given.outlines, year: given.year, use: given.use, lib, fine }) : models[name](lib, { fine }), props = partsMaterial('Model parts', detailTexture(renderer), [0, -1000, 0]);
+const several = [given].flat().filter(Boolean).map(one => partsModel(one.model, { outlines: one.outlines ?? [], year: one.year, use: one.use, lib, fine }));
+const made = given ? { triangles: several.reduce((sum, one) => sum + one.triangles, 0), trees: several.flatMap(one => one.trees ?? []) } : models[name](lib, { fine }), props = partsMaterial('Model parts', detailTexture(renderer), [0, -1000, 0]);
+// 나무는 지도가 제 나무 모형으로 그린다. 여기서는 자리와 크기만 보이게 광장 나무를 대신 세운다.
+if (made.trees?.length) { const group = new Parts(); for (const t of made.trees) plazaTree(group, [t.x, t.y - .5, t.z], t.height, t.turn); scene.add(new THREE.Mesh(group.build(), props)); }
 const box = new THREE.Box3();
-for (const [geometry, material] of [[made.wall, lib.material], [made.parts, props]]) if (geometry) { const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); geometry.computeBoundingBox(); box.union(geometry.boundingBox); }
+for (const [geometry, material] of (given ? several : [made]).flatMap(one => [[one.wall, lib.material], [one.parts, props]])) if (geometry) { const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); geometry.computeBoundingBox(); box.union(geometry.boundingBox); }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8f8d86', roughness: .95 }));
 ground.receiveShadow = true; scene.add(ground);
 const sun = new THREE.DirectionalLight('#fff1dc', 3.4), reach = box.getSize(new THREE.Vector3()).length() / 2 + 5, mid = box.getCenter(new THREE.Vector3());

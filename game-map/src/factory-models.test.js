@@ -20,8 +20,11 @@ for (const file of readdirSync(folder)) test(`전용 모형 ${file}은 한도 �
     }
     assert.equal(flat, 0, '넓이가 0인 삼각형');
   }
-  // 놓는 자리와 방향: 모형 좌표를 옮긴 범위가 회전·이동과 맞는다.
-  const { at, turn, id } = json.ops[0], still = models[id](lib, { fine: false });
+  // 놓는 자리와 방향: 꼭짓점의 평균을 옮긴 값이 회전·이동과 맞는다.
+  const { at, turn, id, args } = json.ops[0], mean = geometry => { const p = geometry.attributes.position.array, sum = [0, 0]; for (let i = 0; i < p.length; i += 3) { sum[0] += p[i]; sum[1] += p[i + 2]; } return sum.map(v => v / p.length * 3); };
+  const [x, z] = mean(models[id](lib, { fine: false, args }).parts), [mx, mz] = mean(far.parts), c = Math.cos(turn), s = Math.sin(turn);
+  assert.ok(Math.hypot(mx - at[0] - x * c - z * s, mz - at[2] + x * s - z * c) < .01);
+});
   near.wall.computeBoundingSphere(); still.wall.computeBoundingSphere();
   const { x, z } = still.wall.boundingSphere.center, c = Math.cos(turn), s = Math.sin(turn), moved = far.wall; moved.computeBoundingSphere();
   assert.ok(Math.hypot(moved.boundingSphere.center.x - at[0] - x * c - z * s, moved.boundingSphere.center.z - at[2] + x * s - z * c) < 4);

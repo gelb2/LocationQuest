@@ -1,0 +1,47 @@
+// 정본: [3D 에셋 생성·적층·조립](../../../../../design/ASSET-BUILD-CANON.md#모델-적층-순서)
+// 중랑구립정보도서관(1999, 지상 4층). 윤곽은 브이월드 11260000019540과 항공 사진, 높이 19.2m. 북동쪽 정면은 사진 49996751·d08371a3·3bdfe0fc에서 쟀다.
+// 옆과 뒤는 사진이 없어 항공 사진의 덩어리와 정면의 마감으로 만들었다. 원점은 정면의 왼쪽(동쪽) 아래, x는 정면을 볼 때 오른쪽, z는 바깥쪽이다.
+import { Mason, face, front } from './mason.js';
+import { crate, curtain, deck, parapet, pierced, railing } from './curtain.js';
+import { circle } from './gothic.js';
+import { letters } from './letters.js';
+
+const steel = { rough: .4, metal: .5 }, matt = { rough: .85 }, glass = ['#5d7f84', '#527379', '#688b8f', '#4b6a70'];
+
+export function jungnangLibrary(lib, place = {}) {
+  const m = new Mason(lib, place), stone = m.finish('stone-large', '#c8c3ba', .3, .7), rough = m.finish('stone-rough', '#bdb8ae', .4, .5), core = m.finish('concrete', '#6b6c6b', .2, .3), green = m.finish('concrete', '#5f9a7b', .2, .3), soil = m.finish('stucco', '#5f6a3f', .1, .2), roofing = m.finish('metal-roof', '#46545a', .3, .4), floor = m.finish('stone-large', '#b7b1a6', .3, .4);
+  const W = 24.4, at = z => face(0, z, 0, 1), rear = z => face(0, z, 0, -1), left = x => face(x, 0, -1, 0), right = x => face(x, 0, 1, 0), foot = -3, one = 5.2, two = 10.4, top = 19.2, mid = [8.2, 14.4], small = x => [x, x + .95, 6.9, 8];
+  // 앞 덩어리(두 층): 가운데 유리 칸을 사이에 둔 두 벽, 비스듬한 볼, 위의 처마.
+  const lower = m.fine ? 1.2 : 0;
+  for (const [a, b, win] of [[0, mid[0], [1.2, 3.4, 5.8]], [mid[1], W, [15.6, 18.2, 20.6, 22.6]]]) pierced(m, at(-lower), a, b, one, two, 0, win.map(small), stone, { tones: glass, seed: a + 3 });
+  for (const [x, s] of [[mid[0], 1], [mid[1], -1]]) { m.slab(face(x, 0, s, 0), s > 0 ? 1.2 : -4.6, s > 0 ? 4.6 : -1.2, one, two, 0, .01, stone, 'f'); m.sheet(front, [[x, 7, -1.2], [x + s * 1.5, 8.4, -1.2], [x + s * 1.5, two, -1.2], [x, two, -1.2]], stone); m.sheet(front, [[x, 7, -1.2], [x + s * 1.5, 8.4, -1.2], [x + s * 1.5, 8.4, -3], [x, 7, -3]], stone, [0, -1, 0]); m.slab(face(x + s * 1.5, 0, s, 0), s > 0 ? 1.2 : -3, s > 0 ? 3 : -1.2, 8.4, two, 0, .01, stone, 'f'); }
+  curtain(m, at(-3.2), mid[0], mid[1], one, two + 1.6, 0, { bay: 1.03, row: 1.36, tones: ['#6f9aa6', '#638d9a', '#7ba6b0', '#5b838f'], frame: '#4e8a85', line: .12, seed: 4, lit: .1 });
+  { const c = [(mid[0] + mid[1]) / 2, 8.6], n = m.fine ? 32 : 12, ring = r => [...circle(...c, r, n), [c[0] + r, c[1]]]; const a = ring(1.75), b = ring(1.55); for (let i = 1; i < a.length; i++) m.leaf(at(-3.08), [[...a[i - 1], 0], [...a[i], 0], [...b[i], 0], [...b[i - 1], 0]], '#4e8a85', steel); for (const [p, q, r, s] of [[c[0] - .07, c[0] + .07, c[1] - 1.6, c[1] + 1.6], [c[0] - 1.6, c[0] + 1.6, c[1] - .07, c[1] + .07]]) m.leaf(at(-3.07), [[p, r, 0], [q, r, 0], [q, s, 0], [p, s, 0]], '#4e8a85', steel); }
+  m.sheet(front, [[7.2, 12, -.2], [15.4, 12, -.2], [15.4, 12.5, -.2], [7.2, 12.5, -.2]], stone); m.poly([[7.2, 12.5, -.2], [15.4, 12.5, -.2], [14.4, 11.9, -14.3], [8.2, 11.9, -14.3]], roofing, [0, 1, 0]); m.poly([[7.2, 12, -.2], [15.4, 12, -.2], [14.4, 11.8, -3.2], [8.2, 11.8, -3.2]], stone, [0, -1, 0], { shade: .7 }); for (const [x, s] of [[8.3, -1], [14.3, 1]]) m.slab(face(x, 0, s, 0), s > 0 ? 3.2 : -14.3, s > 0 ? 14.3 : -3.2, two, 12, 0, .05, stone, 'f'); curtain(m, at(-3.1), mid[0], mid[1], two + 1.6, 12, 0, { bay: 1.03, row: 1.36, tones: glass, frame: '#4e8a85', seed: 6 });
+  // 층 사이의 처마 띠: 왼쪽은 곧고 검은 네모 무늬가 줄지어 있다.
+  m.slab(front, 0, 15.2, 3.9, one + .2, -1.2, 0, stone, 'flru'); deck(m, front, 0, 15.2, one + .2, -1.2, 0, '#aeb5b8', steel); if (m.fine) for (const x of [1.4, 4.4, 7.4, 13.2]) { m.leaf(front, [[x, 4.1, .02], [x + .8, 4.1, .02], [x + .8, 4.9, .02], [x, 4.9, .02]], '#23282a', matt); m.leaf(front, circle(x + .4, 4.5, .24, 12).map(([a, b]) => [a, b, .04]), '#8d9492', steel); }
+  // 1층: 물러난 벽과 유리벽돌, 둥근 기둥 앞의 거친 돌 기단.
+  m.slab(at(-4.2), 0, 15.2, foot, 3.9, 0, 0, stone, 'f'); for (const [a, b] of [[.8, 3.6], [4.4, 7]]) curtain(m, at(-4.1), a, b, .5, 3, 0, { bay: .28, row: .28, tones: ['#9fb0ae', '#93a5a3', '#abbab8'], frame: '#c5cac8', line: .03, seed: a + 5 }); for (const x of [0, 3.6, 7.2]) { m.slab(front, x, x + .9, 1.6, 3.9, -1.1, -.1, stone, 'flr'); m.slab(front, x - .1, x + 1, foot, 1.6, -1.2, 0, rough, 'flrt'); }
+  curtain(m, at(-4), 9, 13.6, 0, 3, 0, { bay: 1.15, row: 3, tones: ['#62777a', '#55696c'], frame: '#b9bfc0', line: .1, seed: 8, lit: .6 }); m.box(-.5, 16, foot, 0, -4.2, 6, floor, 'flrt');
+  // 현관 차양.
+  { const a = 7.6, b = 15.4; crate(m, a, b, 3.5, 4.5, -1, 6.6, '#a9b0b2', { rough: .35, metal: .45 }, '#8f9698'); deck(m, front, a, b, 3.5, -1, 6.6, '#d8cfc2', matt, -1); m.leaf(at(6.62), [[a, 3.75, 0], [b, 3.75, 0], [b, 3.82, 0], [a, 3.82, 0]], '#6d7577', steel); for (const x of [8.5, 14.5]) m.parts.bar(m.place([x, 0, 5.4]), m.place([x, 3.5, 5.4]), .28, '#c9ced0', { sides: 14, rough: .25, metal: .7 }); if (m.fine) letters(m, at(6.6), '중랑구립정보도서관', 9, 3.92, .04, .48, '#d9b873', { gap: .2 }); }
+  // 오른쪽의 둥글게 나온 방과 그 위 난간.
+  { const c = [20.4, -3.4], R = 5.6, n = m.fine ? 18 : 6, p = Array.from({ length: n + 1 }, (_, i) => { const t = Math.PI * (1.02 - 1.04 * i / n); return [c[0] + R * Math.cos(t), c[1] + R * Math.sin(t)]; });
+    for (let i = 1; i <= n; i++) { const [a, b] = [p[i - 1], p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, f = face(a[0], a[1], nx, nz); m.slab(f, 0, L, foot, .9, 0, .06, rough, 'ft'); m.slab(f, 0, L, 2.9, 5.6, 0, 0, stone, 'f'); m.slab(f, 0, L, .9, 2.9, 0, 0, stone, 'f'); if (i > n * .18 && i < n * .86) curtain(m, f, 0, L, .95, 2.85, .03, { bay: 1, row: 1.9, tones: glass, frame: '#557f7a', seed: i }); m.slab(f, 0, L, 5.45, 5.75, 0, .12, stone, 'fu'); railing(m, [a[0], 5.7, a[1]], [b[0], 5.7, b[1]], 1, '#c9cdcc', 1); }
+    m.floor([...p, [c[0], c[1]]], 5.7, floor); }
+  // 앞 덩어리 지붕의 화단과 난간.
+  m.box(0, mid[0], two - .1, two, -14.3, -1.2, soil, 't'); m.box(mid[1], W, two - .1, two, -14.3, -1.2, soil, 't'); for (const [a, b] of [[0, 7.2], [15.4, W]]) { m.slab(at(-1.2), a, b, two, two + .5, -.3, 0, stone, 'ft'); railing(m, [a, two + .5, -1.35], [b, two + .5, -1.35], .9, '#c9cdcc', 1.4); }
+  for (const [x, s] of [[0, -1], [W, 1]]) { pierced(m, face(x, 0, s, 0), s > 0 ? 1.2 : -14.3, s > 0 ? 14.3 : -1.2, foot, two + .5, 0, [[s > 0 ? 4 : -7, s > 0 ? 7 : -4, 6.6, 8.2]], stone, { tones: glass, seed: 12 + s }); }
+  for (const [x, z, h] of [[6.6, -2, 1.6], [15.8, -2, 1.6], [3, -5, 2.4], [20, -6, 2.4]]) m.tree([x, two, z], h + 1, 1);
+  // 뒤 본채: 왼쪽은 지붕이 낮게 꺾인 큰 방, 오른쪽은 초록 옥상과 틀.
+  const E = [-6.6, 9.4], back = -45, uz = -14.3; pierced(m, at(uz), E[0], E[1], foot, top, 0, [[-5, -3.9, 12.6, 14], [-2, -.9, 12.6, 14], [1, 2.1, 12.6, 14], [4, 5.1, 12.6, 14]], stone, { tones: glass, seed: 15 });
+  pierced(m, left(E[0]), back, uz, foot, top, 0, [0, 1, 2, 3].flatMap(k => [-41, -35, -29, -23].map(z => [z, z + 3, 1.4 + k * 4.8, 3.2 + k * 4.8])), stone, { tones: glass, seed: 16 }); pierced(m, rear(back), -E[1], -E[0], foot, top, 0, [0, 1, 2, 3].flatMap(k => [[-6, 5.4, 1.4 + k * 4.8, 3.2 + k * 4.8]]), stone, { tones: glass, seed: 17 }); pierced(m, right(E[1]), 30.7, -back, foot, top, 0, [0, 1, 2, 3].map(k => [32, 43, 1.4 + k * 4.8, 3.2 + k * 4.8]), stone, { tones: glass, seed: 18 }); m.slab(right(E[1]), -uz, 30.7, 15, top, 0, 0, stone, 'f');
+  { const c = (E[0] + E[1]) / 2; m.poly([[E[0], top - .6, uz - .3], [c, top + .2, uz - .3], [c, top + .2, back + .3], [E[0], top - .6, back + .3]], roofing, [-.1, 1, 0]); m.poly([[E[1], top - .6, uz - .3], [c, top + .2, uz - .3], [c, top + .2, back + .3], [E[1], top - .6, back + .3]], roofing, [.1, 1, 0]); parapet(m, E[0], E[1], back, uz, top - .7, top + .1, .35, '#c9c5bc', matt); }
+  const w2 = 15, R2 = W + .4; pierced(m, at(uz), E[1], R2, foot, w2, 0, [[9.8, 14.2, 12.2, 14.2], [15.8, 16.9, 12.6, 14], [18.8, 19.9, 12.6, 14], [21.8, 22.9, 12.6, 14]], stone, { tones: ['#4f9a8a', '#57a596', '#478b7d'], seed: 19 });
+  pierced(m, right(R2), -uz, 43.7, foot, w2, 0, [0, 1, 2].flatMap(k => [17, 22, 27, 32, 37].map(z => [z, z + 2.6, 1.4 + k * 4.8, 3.2 + k * 4.8])), stone, { tones: glass, seed: 20 }); pierced(m, rear(-43.7), -R2, -15.5, foot, w2, 0, [0, 1, 2].map(k => [-23.6, -17, 1.4 + k * 4.8, 3.2 + k * 4.8]), stone, { tones: glass, seed: 21 }); pierced(m, left(15.5), -43.7, -30.7, foot, w2, 0, [], stone); pierced(m, rear(-30.7), -15.5, -E[1], foot, w2, 0, [[-14.6, -10.4, 1, 13.6]], stone, { tones: glass, seed: 22 });
+  m.floor([[E[1], uz], [R2, uz], [R2, -43.7], [15.5, -43.7], [15.5, -30.7], [E[1], -30.7]], w2, green); m.box(13.8, 19.6, w2, top - .6, -28, -17, stone, 'fblrt'); for (const [a, b] of [[[E[1], w2, uz - .2], [R2 - .2, w2, uz - .2]], [[R2 - .2, w2, uz - .2], [R2 - .2, w2, -43.5]]]) railing(m, a, b, 1.1, '#c9cdcc', 1.6);
+  for (const x of [9, 13.6, 18.2, 22.8]) crate(m, x, x + .35, w2, top - .2, uz - .8, uz - .4, '#5aa391', { rough: .45, metal: .2 }); crate(m, 8.4, 23.6, top - .5, top - .1, uz - .85, uz - .35, '#5aa391', { rough: .45, metal: .2 }); crate(m, 19.6, 24, w2, top - 1.2, -24, -18, '#c8c3ba', matt);
+  // 속심.
+  m.box(E[0] + .5, E[1] - .5, 0, top - 1, back + .5, uz - .6, core, 'fblrtu'); m.box(E[1], R2 - .5, 0, w2 - .4, -30.2, uz - .6, core, 'fblrtu'); m.box(16, R2 - .5, 0, w2 - .4, -43.2, -30.2, core, 'fblrtu'); m.box(.4, mid[0] - .4, one, two - .3, uz, -1.8, core, 'fblrtu'); m.box(mid[1] + .4, W - .4, one, two - .3, uz, -1.8, core, 'fblrtu'); m.box(.4, W - .4, 0, 3.8, uz, -4.6, core, 'fblrtu');
+  return m.build('Jungnang Library');
+}

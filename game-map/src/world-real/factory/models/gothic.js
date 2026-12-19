@@ -63,6 +63,7 @@ export function tracery(m, f, u, h, spring, rise, { lights = 2, y, finish, w, de
   const under = [];
   for (let i = lights - 1; i >= 0; i--) { const c = u - h + cell * (i + .5); under.push(...arc(c, lh, foot, lh * 1.25, m.fine ? 4 : 2).toReversed()); }
   const outline = [...(top ?? arc(u, h, spring, rise, n)), ...(foot < (top ? top[0][1] : spring) - .01 ? [[u + h, foot]] : []), ...under, ...(foot < (top ? top[0][1] : spring) - .01 ? [[u - h, foot]] : [])];
+  // 빛 칸마다 머리 위에 작은 세잎 구멍을 뚫는다.
   const holes = m.fine ? [...(foil ? [quatrefoil(u, foilY ?? spring + rise * .42, foil, 2)] : []), ...extra] : [];
   m.plate(f, outline, holes, w, finish, { depth: m.fine ? depth : 0 });
 }
