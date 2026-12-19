@@ -149,8 +149,30 @@ def tiles(only=None, zone=None, jobs=8, force=False, stage=True):
             root.rmdir()
         except OSError:
             pass
+        write_eye_notes(zone, found)
         print("version", write_version(zone), flush=True)
     return len(found)
+
+
+def write_eye_notes(zone, found):
+    """F/facts/eye-notes-<zone>.json: every building whose aerial look (없음·공사장·다른 건물·모름) did not take it out of the tile, with the reason."""
+    from .store import Facts
+    store = Facts()
+    notes = []
+    eyes = {}
+    for file in OUT.glob("aerial-eyes-*.ndjson"):
+        with open(file, encoding="utf-8") as stream:
+            for d in map(json.loads, stream):
+                eyes[d["key"]] = d["verdict"]
+    for t in found:
+        for x in store.tile(f"{grid.tile_id(*t)}").get("demolishedLog") or []:
+            if x["decision"] == "protected" and eyes.get(x["key"]) in ("없음", "공사장", "다른 건물"):
+                notes.append({"key": x["key"], "tile": f"{grid.tile_id(*t)}", "decision": "protected", "eye": eyes[x["key"]], "why": "눈 판정은 헐렸다는 쪽이지만 보호 대상이라 빼지 않음: " + "; ".join(x["protectedBy"]),
+                              "signals": x["signals"]})
+            elif x["decision"] in ("eye_not_applied", "held_unknown"):
+                notes.append({"key": x["key"], "tile": f"{grid.tile_id(*t)}", "decision": x["decision"], "eye": x.get("eye") or "모름", "why": x.get("why") or "눈 판정이 모름이라 자동 근거만으로는 빼지 않음",
+                              "signals": x["signals"]})
+    (OUT / f"eye-notes-{zone or 'all'}.json").write_text(json.dumps({"v": 1, "zone": zone, "count": len(notes), "notes": notes}, ensure_ascii=False, indent=1))
 
 
 def write_version(zone=None):

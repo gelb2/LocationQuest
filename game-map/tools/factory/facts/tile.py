@@ -756,6 +756,12 @@ def detect_demolished(blds, shapes, res, tile):
             continue
         reg_rows = res.register.parcel(p["pnu"])
         if any(r["role"] != "부속건축물" for r in reg_rows):
+            verdict = res.eyes.get(f"gis_buildings/{b['key']}")
+            if verdict in ("없음", "공사장", "다른 건물"):
+                mains = [r["serial"] for r in reg_rows if r["role"] != "부속건축물"]
+                log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": "eye_not_applied", "signals": [], "eye": verdict,
+                            "why": f"대장 주건축물 행이 남아 있음({', '.join(mains[:3])}): 헐렸다는 21.7·21.8 근거가 없음", "name": p.get("name") or None,
+                            "areaM2": round(shapes[i].area), "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
             continue
         overlaps = []
         for j in (tree.query(shapes[i], predicate="intersects") if tree is not None else []):
@@ -765,6 +771,15 @@ def detect_demolished(blds, shapes, res, tile):
                 if inter > 0:
                     overlaps.append((inter / shapes[i].area, g.area, n_rows[int(j)]["a"]["NMLY"]))
         ev = demolish.evaluate(shapes[i].area, p["floors"], reg_rows, res.closed.parcel(p["pnu"]), overlaps, res.presence.get(f"gis_buildings/{b['key']}"), extras_here.redevelopment(shapes[i], p))
+        verdict = res.eyes.get(f"gis_buildings/{b['key']}")
+        if verdict == "모름" and ev["decision"] == "confirmed":
+            # the aerial look could not tell: not taken out on the automatic sources alone
+            ev = {**ev, "decision": "held_unknown"}
+        elif verdict in ("없음", "공사장", "다른 건물") and ev["decision"] not in ("confirmed", "protected"):
+            mains = [r["serial"] for r in reg_rows if r["role"] != "부속건축물"]
+            why = (f"대장 주건축물 행이 남아 있음({', '.join(mains[:3])})" if mains else "수치지도가 같은 자리에 같은 크기의 건물을 보임" if "ngii_absent" not in ev["signals"] and "ngii_larger" not in ev["signals"]
+                   else "다른 후보 조건에 걸리지 않음")
+            ev = {**ev, "decision": "eye_not_applied", "eye": verdict, "why": why}
         if ev["decision"] == "confirmed":
             keep = protected_reasons(shapes[i], p, areas, pois, places)
             if keep:
@@ -774,7 +789,7 @@ def detect_demolished(blds, shapes, res, tile):
                 ev = {**ev, "decision": "queued_for_aerial"}
         if ev["decision"] != "none":
             log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": ev["decision"], "signals": ev["signals"],
-                        **({"protectedBy": ev["protectedBy"]} if "protectedBy" in ev else {}), "name": p.get("name") or None, "areaM2": round(shapes[i].area),
+                        **({"protectedBy": ev["protectedBy"]} if "protectedBy" in ev else {}), **({"eye": ev["eye"], "why": ev["why"]} if "eye" in ev else {}), "name": p.get("name") or None, "areaM2": round(shapes[i].area),
                         "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
         if ev["decision"] == "confirmed":
             found[i] = ev
