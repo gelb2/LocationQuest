@@ -24,6 +24,18 @@ export function zoneOfTile(tile) {
 const cache = new Map();
 
 export function loadRoofColors(tile, inputs) {
+  // 조각마다 항공 사진에서 잰 색(sources/rooftone.py)이 먼저다. 못 잰 건물은 같은 조각에서 잰 색 가운데 하나를 나눠 받는다.
+  const measured = join(F, 'sources', 'roofs', 'tiles', `${tile}.json.gz`);
+  if (existsSync(measured)) {
+    const { roofs } = JSON.parse(gunzipSync(readFileSync(measured)).toString('utf8'));
+    // 아주 어두운 값은 그늘에 든 지붕이다.
+    const bright = Object.entries(roofs).filter(([, hex]) => Math.max(...[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))) >= 64);
+    if (bright.length) {
+      const all = bright.map(([, hex]) => hex).sort();
+      inputs[`roofs/${tile}`] = fileHash(measured);
+      return { zone: tile, hash: inputs[`roofs/${tile}`], byKey: new Map(bright), grid: new Map(), kinds: all.map((rgb) => ({ name: '둘레', n: 1, rgb })), total: all.length, rows: all.length };
+    }
+  }
   const zone = zoneOfTile(tile);
   if (!zone) return null;
   if (cache.has(zone)) { const hit = cache.get(zone); if (hit) inputs[`roofs/${zone}`] = hit.hash; return hit; }

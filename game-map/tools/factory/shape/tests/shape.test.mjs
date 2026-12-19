@@ -39,7 +39,11 @@ test('외벽 규칙: 줄마다 후보', () => {
   assert.deepEqual(facadeCandidates(e, base({ cls: 'house', hanokLike: true, floors: 1 })).list, [48]);
   assert.deepEqual(facadeCandidates(e, base({ cls: 'office', floors: 12, year: 2005 })).list, [39, 40, 41, 42]);
   assert.deepEqual(facadeCandidates(e, base({ cls: 'office', floors: 12, year: 0 })).list, [39, 40, 41, 42]);
-  assert.deepEqual(facadeCandidates(e, base({ cls: 'commerce', year: 2015 })).list, [5, 25, 33, 36, 37, 12, 7]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'commerce', year: 2015 })).list, [12, 13, 14, 22, 25, 33, 36, 37, 19, 7, 5]);
+  assert.deepEqual(facadeCandidates(e, base({ cls: 'commerce', floors: 9, year: 2015 })).list, [5, 25, 33, 36, 37, 12, 7]);
+  const brick = entry({ structure: { use: '벽돌구조', text: null, seen: [] } });
+  assert.equal(facadeCandidates(brick, base({ cls: 'commerce', floors: 3, year: 1985 })).rule, '2b');
+  assert.ok(facadeCandidates(brick, base({ cls: 'commerce', floors: 3, year: 1985 })).list.filter(i => [0, 2, 12, 13, 14, 15, 16].includes(i)).length >= 6);
   assert.deepEqual(facadeCandidates(e, base({ cls: 'transport', sub: 'station' })).list, [40, 40, 25, 32, 39]);
   assert.deepEqual(facadeCandidates(e, base({ cls: 'transport', sub: 'small' })).list, [26, 1, 32, 20]);
   assert.deepEqual(facadeCandidates(e, base({ cls: 'industrial', sub: 'parking' })).list, [19, 20, 37]);
@@ -143,11 +147,11 @@ test('차양은 시장과 오래된 근생 일부에만, 유리 건물에는 없
 });
 
 test('낡음과 때: 7.3의 식', () => {
-  // 1976년 벽돌 단독주택: 나이 1(50년), 벽돌 1.0 → wear 1, 주택 0.9 → dirt 0.9 (1/15 단위로 반올림)
+  // 1976년 벽돌 단독주택: 나이 1(50년)이지만 낡음과 때는 0.7에서 멈춘다(1/15 단위로 반올림해 0.7333)
   const e = entry({ use: { use: '단독주택', seen: [] }, structure: { use: '벽돌구조', text: null, seen: [] }, approved: { use: '1976-01-01' }, floors: { use: 2 } });
   const s = decide(e).settings.facade;
-  assert.equal(s.wear, 1);
-  assert.ok(Math.abs(s.dirt - 0.9333) < 1e-3);
+  assert.equal(s.wear, 0.7333);
+  assert.equal(s.dirt, 0.7333);
 });
 
 test('조각 네모에 닿는 윤곽', () => {

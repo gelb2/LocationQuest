@@ -1,0 +1,201 @@
+{
+ "v": 1,
+ "note": "운영판(v1.0.5, 2026-12-20)을 screen.mjs로 잰 값. views는 같은 자리끼리 견주고, 여기 없는 자리(새 구역)는 all과 견준다. 낮추지 않는다.",
+ "all": {
+  "sharp": 0.1415,
+  "grain": 0.0904,
+  "pale": 0.067
+ },
+ "views": {
+  "gis_buildings/11260000105870": {
+   "sharp": 0.0529,
+   "grain": 0.0192,
+   "pale": 0.096
+  },
+  "gis_buildings/11260000105770": {
+   "sharp": 0.1744,
+   "grain": 0.0828,
+   "pale": 0.017
+  },
+  "gis_buildings/11230000023990": {
+   "sharp": 0.1576,
+   "grain": 0.0944,
+   "pale": 0.005
+  },
+  "gis_buildings/11260000094210": {
+   "sharp": 0.1425,
+   "grain": 0.1068,
+   "pale": 0.14
+  },
+  "gis_buildings/11230000144750": {
+   "sharp": 0.1123,
+   "grain": 0.0561,
+   "pale": 0.122
+  },
+  "gis_buildings/11110000009570": {
+   "sharp": 0.1124,
+   "grain": 0.0878,
+   "pale": 0.04
+  },
+  "gis_buildings/11140000000480": {
+   "sharp": 0.0454,
+   "grain": 0.0302,
+   "pale": 0
+  },
+  "gis_buildings/11140000001750": {
+   "sharp": 0.1506,
+   "grain": 0.0778,
+   "pale": 0.001
+  },
+  "gis_buildings/11110000001320": {
+   "sharp": 0.1879,
+   "grain": 0.0869,
+   "pale": 0.024
+  },
+  "gis_buildings/11230000023250": {
+   "sharp": 0.063,
+   "grain": 0.0348,
+   "pale": 0
+  },
+  "gis_buildings/11650000002150": {
+   "sharp": 0.2773,
+   "grain": 0.261,
+   "pale": 0.005
+  },
+  "gis_buildings/11680000001890": {
+   "sharp": 0.1338,
+   "grain": 0.1416,
+   "pale": 0.007
+  },
+  "gis_buildings/11650000029420": {
+   "sharp": 0.0704,
+   "grain": 0.0242,
+   "pale": 0.151
+  },
+  "gis_buildings/11680000000860": {
+   "sharp": 0.0942,
+   "grain": 0.0379,
+   "pale": 0
+  },
+  "gis_buildings/11410000413050": {
+   "sharp": 0.1166,
+   "grain": 0.0578,
+   "pale": 0
+  },
+  "gis_buildings/11440000010970": {
+   "sharp": 0.1048,
+   "grain": 0.0412,
+   "pale": 0.026
+  },
+  "gis_buildings/11410000328610": {
+   "sharp": 0.2749,
+   "grain": 0.1777,
+   "pale": 0
+  },
+  "gis_buildings/11410000427430": {
+   "sharp": 0.0429,
+   "grain": 0.0077,
+   "pale": 0.609
+  },
+  "gis_buildings/11440000018200": {
+   "sharp": 0.1169,
+   "grain": 0.0548,
+   "pale": 0.03
+  },
+  "gis_buildings/11710000002890": {
+   "sharp": 0.2525,
+   "grain": 0.2125,
+   "pale": 0
+  },
+  "gis_buildings/11710000001720": {
+   "sharp": 0.0424,
+   "grain": 0.0086,
+   "pale": 0.64
+  },
+  "gis_buildings/11710000189400": {
+   "sharp": 0.1639,
+   "grain": 0.0944,
+   "pale": 0.089
+  },
+  "gis_buildings/11710000102160": {
+   "sharp": 0.1167,
+   "grain": 0.0667,
+   "pale": 0.055
+  },
+  "gis_buildings/11215000004740": {
+   "sharp": 0.1749,
+   "grain": 0.0971,
+   "pale": 0
+  },
+  "gis_buildings/11140000027280": {
+   "sharp": 0.2355,
+   "grain": 0.1234,
+   "pale": 0
+  },
+  "gis_buildings/11110000119230": {
+   "sharp": 0.1174,
+   "grain": 0.0751,
+   "pale": 0
+  },
+  "gis_buildings/11110000178590": {
+   "sharp": 0.1359,
+   "grain": 0.1025,
+   "pale": 0.038
+  },
+  "gis_buildings/11410000341720": {
+   "sharp": 0.1434,
+   "grain": 0.0653,
+   "pale": 0.041
+  },
+  "gis_buildings/11410000341310": {
+   "sharp": 0.1788,
+   "grain": 0.1608,
+   "pale": 0.004
+  },
+  "gis_buildings/11170000198120": {
+   "sharp": 0.1142,
+   "grain": 0.043,
+   "pale": 0.067
+  },
+  "gis_buildings/11140000051430": {
+   "sharp": 0.1581,
+   "grain": 0.131,
+   "pale": 0.004
+  },
+  "gis_buildings/11170000090340": {
+   "sharp": 0.3058,
+   "grain": 0.2665,
+   "pale": 0
+  },
+  "gis_buildings/11170000056290": {
+   "sharp": 0.1935,
+   "grain": 0.1879,
+   "pale": 0.039
+  },
+  "gis_buildings/11680000006670": {
+   "sharp": 0.095,
+   "grain": 0.0476,
+   "pale": 0.079
+  },
+  "gis_buildings/11680000000250": {
+   "sharp": 0.1425,
+   "grain": 0.0891,
+   "pale": 0.208
+  },
+  "gis_buildings/11680000005110": {
+   "sharp": 0.2204,
+   "grain": 0.0946,
+   "pale": 0.001
+  },
+  "gis_buildings/11680000005070": {
+   "sharp": 0.0926,
+   "grain": 0.0374,
+   "pale": 0.009
+  },
+  "gis_buildings/11680000005800": {
+   "sharp": 0.0615,
+   "grain": 0.05,
+   "pale": 0
+  }
+ }
+}

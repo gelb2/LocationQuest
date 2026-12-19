@@ -54,6 +54,7 @@ def check_service_screens(query, guarded_node, app_env):
         assert "city=gwangju&view=3d" in text and "city=seoul" in text and seoul_line in text, seoul_line
         # The game mode opens from the first screen, with its own bundle of three.js and no outside address.
         assert 'href="/game-mode"' in text and "게임 모드" in text
+        assert 'href="/game-mode?field=gwangju"' in text and "광주 자동 전투" in text
         status, draft, _ = call("GET", "/game-mode")
         bundle = re.search(r'src="(/game-mode/assets/[^"]+\.js)"', draft)
         assert status == 200 and bundle and "https://" not in draft, status

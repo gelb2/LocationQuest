@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { FACTORY_DIR, OUT, F } from './paths.mjs';
 import { canonical, fileHash, hash12, readIfExists, writeJson } from './io.mjs';
 import { thresholds, verifyBuilding } from './engine.mjs';
-import { loadJudged, loadLandmarks, loadScene, loadTileInputs, mergeSettings } from './source.mjs';
+import { loadJudged, loadLandmarks, loadScene, loadTileInputs, mergeSettings, facadePreset } from './source.mjs';
 import { useKit } from './mesh.mjs';
 import { expectedOf } from './expected.mjs';
 import { HERE } from './paths.mjs';
@@ -13,9 +13,15 @@ const thresholdsHash = fileHash(join(HERE, 'thresholds.json'));
 /** 이 프로그램과 materials의 부품 조립 코드의 해시. 코드가 바뀌면 끝난 조각도 다시 한다. */
 const codeHash = (() => {
   const parts = [];
-  for (const dir of [HERE, FACTORY_DIR]) for (const name of readdirSync(dir).filter(n => /\.(m?js|json)$/.test(n)).sort()) if (!/^(selftest|namsan)\./.test(name)) parts.push(name + readFileSync(join(dir, name)).length + hash12(readFileSync(join(dir, name))));
+  for (const dir of [HERE, FACTORY_DIR]) for (const name of readdirSync(dir).filter(n => /\.(m?js|json)$/.test(n)).sort()) if (!/^(selftest|namsan)\.|^(facade-skin|finish-library|baked)\.js$|^wall-look\.json$/.test(name)) parts.push(name + readFileSync(join(dir, name)).length + hash12(readFileSync(join(dir, name))));
   return hash12(Buffer.from(parts.join('|')));
 })();
+
+/** 외벽 재료와 색만 담은 값과 그것을 뺀 값. 모양이 그대로면 높이·윤곽 검증을 다시 하지 않고 앞 결과를 쓴다. */
+const MATERIAL = ['preset', 'color', 'finish', 'tone', 'wear', 'dirt'];
+const materialOf = s => ({ ...Object.fromEntries(MATERIAL.map(name => [name, s?.facade?.[name]]).filter(([, value]) => value !== undefined)), ...(s?.roof?.color ? { roofColor: s.roof.color } : {}) });
+const formOf = s => { if (!s) return s; const { facade = {}, roof, ...rest } = s, { color, ...shape } = roof ?? {}; return { ...rest, facade: Object.fromEntries(Object.entries(facade).filter(([name]) => !MATERIAL.includes(name))), ...(roof ? { roof: shape } : {}), window: facadePreset(facade.preset)?.window ?? null }; };
+const repaint = (fixed, s) => ({ ...fixed, facade: { ...Object.fromEntries(Object.entries(fixed.facade ?? {}).filter(([name]) => !MATERIAL.includes(name))), ...Object.fromEntries(MATERIAL.map(name => [name, s.facade?.[name]]).filter(([, value]) => value !== undefined)) }, ...(fixed.roof ? { roof: { ...fixed.roof, ...(s.roof?.color ? { color: s.roof.color } : {}) } } : {}) });
 
 /** 조각의 건물 목록(sourceId로 묶음). 이 조각 소속(대조표에 있는 건물)만 검증한다. */
 export async function verifyTile(tile, { out = OUT, overrides, only, limit, force, factsHash, log = () => {} } = {}) {
@@ -52,6 +58,8 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
     const sig = hash12(Buffer.from(JSON.stringify([codeHash, thresholdsHash, entry, settings, job.override, job.landmark, job.judged, job.use ?? null, job.registered, job.items])));
     const same = before?.buildings?.[key];
     if (same?.sig === sig) { buildings[key] = same; if (beforeFixed[key]) fixedSettings[key] = beforeFixed[key]; reused++; continue; }
+    const form = hash12(Buffer.from(JSON.stringify([codeHash, thresholdsHash, entry, formOf(settings), job.override, job.landmark, job.judged, job.use ?? null, job.registered, job.items])));
+    if (same?.form === form && !same.material) { buildings[key] = { ...same, sig }; if (beforeFixed[key]) fixedSettings[key] = repaint(beforeFixed[key], settings); reused++; continue; }
     let result;
     try { result = await verifyBuilding(job); } catch (error) { result = { by: 'auto', checks: { V6: { ok: false, value: null, want: 0, why: '검증 중 오류: ' + String(error?.message ?? error).slice(0, 160) } }, parts: [], triangles: 0, attempts: [], state: '뒤로 보냄' }; counts.noMesh++; }
     counts.total++; counts[result.state]++; counts.by[result.by]++;
@@ -67,6 +75,9 @@ export async function verifyTile(tile, { out = OUT, overrides, only, limit, forc
     if (job.landmark && ['building', 'gate'].includes(job.landmark.kind)) { counts.landmarks.total++; if (result.by === 'auto') counts.landmarks.auto++; }
     const { fixed, best, ...rest } = result;
     rest.sig = sig;
+    rest.form = form;
+    // 재료까지 고친 건물은 재료가 바뀌면 다시 검증한다.
+    if (fixedSettings[key] && canonical(materialOf(fixedSettings[key])) !== canonical(materialOf(settings))) rest.material = true;
     if (result.fingerprint) rest.fingerprint = result.fingerprint;
     buildings[key] = rest;
   }
