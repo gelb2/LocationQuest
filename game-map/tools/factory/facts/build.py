@@ -173,6 +173,10 @@ def summary():
             row["rank"] = rank
             stream.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
     result = {"tiles": len(done), **stats.plain(total)}
+    from . import replaced as replaced_module
+    if (OUT / "replaced.json").exists():
+        result["replacedApplied"] = replaced_module.merge_log(store)
+        assert result["replacedApplied"]["certainRows"] == result["replacedApplied"]["accounted"], "certain parcels not all accounted for"
     write_uses(result, examples)
     from . import report
     result["storeyAccuracy"] = report.storey_accuracy()

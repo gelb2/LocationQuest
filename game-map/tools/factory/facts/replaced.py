@@ -80,6 +80,7 @@ def build(zone_tiles=None):
     for item in flagged:
         by_tile[item[4]].append(item)
     parcels, counts = [], Counter()
+    taken = set()  # digital map / OSM outlines already given to a new building of another parcel
     for tile, items in sorted(by_tile.items()):
         n_rows = ngii.load(tile)
         n_geoms = [Polygon(n["p"][0][0], n["p"][0][1]) if n["p"] else None for n in n_rows]
@@ -100,7 +101,7 @@ def build(zone_tiles=None):
                     geoms.append(geom)
             if not geoms:
                 continue
-            used = set()
+            used = set(taken)
             for new in news:
                 region = max(geoms, key=lambda g: g.area).buffer(40)
                 target = new["footprint"] * FOOT_TO_OUTLINE if new["footprint"] else None
@@ -137,6 +138,7 @@ def build(zone_tiles=None):
                 outline = candidates[0] if candidates else {"stage": None}
                 if candidates:
                     used.add(candidates[0]["ref"])
+                    taken.add(candidates[0]["ref"])
                 confidence, reasons = classify(new, olds, [{**m, "_new": m["serial"] in {n["serial"] for n in news}} for m in rows], outline)
                 name_on_old = [o["key"] for o in olds if o["name"] and new["name"] and o["name"].replace(" ", "") == new["name"].replace(" ", "")]
                 overlap = []
@@ -242,3 +244,32 @@ def newer_names(path=PATH):
                         found[o["key"]].add(p["new"]["name"].replace(" ", "").lower())
         _names[path] = found
     return _names[path]
+
+
+def merge_log(store, path=PATH):
+    """After `tiles`: writes into replaced.json what happened to every certain parcel row (EDITOR-PLAN 21.7): `applied` with the key of the new
+    building, or `skipped` with the reason and what was in the way. Returns the counts; certain = applied + skipped must hold."""
+    data = json.loads(path.read_text())
+    log = {}
+    for tile in store.tiles():
+        for x in store.tile(tile).get("replacedLog") or []:
+            log[(x["pnu"], x["serial"])] = x
+    counts = Counter()
+    for p in data["parcels"]:
+        if p["confidence"] != "certain" or not p["outline"].get("ring"):
+            continue
+        x = log.get((p["pnu"], p["new"]["serial"]))
+        if x is None:
+            p["disposition"] = {"result": "not_processed", "reason": "tile_not_built"}
+            counts["not_processed"] += 1
+            continue
+        p["disposition"] = x
+        counts[x["result"] if x["result"] != "skipped" else "skipped:" + x["reason"]] += 1
+        if x["result"] == "skipped" and x["reason"] == "every_candidate_overlaps":
+            for c in x["candidates"]:
+                counts["blocked_by:" + ("new_building" if "new building" in (c.get("with") or "") else "standing_building")] += 1
+    certain = sum(1 for p in data["parcels"] if p["confidence"] == "certain" and p["outline"].get("ring"))
+    data["summary"]["applied"] = {"certainRows": certain, **dict(sorted(counts.items()))}
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    done = counts["picked"] + sum(v for k, v in counts.items() if k.startswith("skipped:")) + counts["failed"] + counts["not_processed"]
+    return {"certainRows": certain, "accounted": done, **dict(sorted(counts.items()))}

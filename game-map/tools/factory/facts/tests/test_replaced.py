@@ -58,3 +58,32 @@ class Violations(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MergeLog(unittest.TestCase):
+    def test_every_certain_row_is_applied_or_skipped_with_a_reason(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        class Store:
+            def tiles(self):
+                return ["0_0"]
+
+            def tile(self, t):
+                return {"replacedLog": [{"pnu": "1", "serial": "a", "result": "picked", "newKey": "ngii/X"},
+                                        {"pnu": "2", "serial": "b", "result": "skipped", "reason": "every_candidate_overlaps",
+                                         "candidates": [{"ref": "Y", "reason": "overlaps_standing_building", "with": "gis_buildings/9 parcel 3"}]}]}
+
+        parcel = lambda pnu, serial, ring=True: {"pnu": pnu, "confidence": "certain", "outline": {"ring": [[0, 0]]} if ring else {}, "new": {"serial": serial}}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "replaced.json"
+            path.write_text(json.dumps({"summary": {}, "parcels": [parcel("1", "a"), parcel("2", "b"), parcel("3", "c")]}))
+            counts = replaced.merge_log(Store(), path)
+            self.assertEqual(counts["certainRows"], 3)
+            self.assertEqual(counts["accounted"], 3)          # picked + skipped + not processed
+            self.assertEqual(counts["picked"], 1)
+            self.assertEqual(counts["skipped:every_candidate_overlaps"], 1)
+            self.assertEqual(counts["not_processed"], 1)
+            saved = json.loads(path.read_text())
+            self.assertEqual(saved["parcels"][1]["disposition"]["reason"], "every_candidate_overlaps")

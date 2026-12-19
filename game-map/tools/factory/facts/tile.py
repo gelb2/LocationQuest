@@ -139,33 +139,54 @@ def build_tile(col, row, res, tile_rows=None):
     # EDITOR-PLAN 21.7: the old shapes of replaced parcels are taken out of the tile; the new building stands in their place
     parcels_here = replaced.applied(grid.tile_id(col, row))
     shape_tree = STRtree(shapes)
-    chosen_polys, removed_idx, picked = [], {}, []
+    chosen_polys, removed_idx, picked, dispositions = [], {}, [], []
     all_old = {o["key"] for q in parcels_here for o in q["old"]}
     planned = {i for i, b in enumerate(blds) if f"gis_buildings/{b['key']}" in all_old}  # old shapes of every parcel being replaced here: not in the way
     for q in parcels_here:
         old_idx = {i for i, b in enumerate(blds) if b["owned"] and f"gis_buildings/{b['key']}" in {o["key"] for o in q["old"]}}
         if not old_idx:
+            dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "skipped", "reason": "old_shape_owned_by_another_tile",
+                                 "oldTiles": sorted({o["tile"] for o in q["old"]})})
             continue
+        why = []
         for cand_outline in q.get("candidates") or [q["outline"]]:
             poly = Polygon(cand_outline["ring"])
             poly = poly if poly.is_valid else make_valid(poly)
             if poly.is_empty:
+                why.append({"ref": cand_outline["ref"], "reason": "empty_polygon"})
                 continue
             new_date = rules.parse_date(q["new"]["approved"])
-            absorbed, clash = set(), False
+            absorbed, blockers = set(), []
             for j in shape_tree.query(poly, predicate="intersects"):
                 j = int(j)
                 if j in planned or shapes[j].is_empty or poly.intersection(shapes[j]).area <= .3 * min(poly.area, shapes[j].area):
                     continue
                 other = blds[j]["props"]
                 dated = rules.parse_date(other["approved"])
+                new_date = rules.parse_date(q["new"]["approved"])
                 # EDITOR-PLAN 21.7 item 1: a small, lower, older V-World shape under the new building's outline is a pulled-down one too
                 if blds[j]["owned"] and shapes[j].area <= .5 * poly.area and other["floors"] < SHARE_FLOORS * q["new"]["floors"] and (dated is None or (new_date and dated < new_date)):
                     absorbed.add(j)
                 else:
+                    blockers.append(j)
+            clash, blocker, clipped = False, None, False
+            around = [o for o in chosen_polys if poly.intersection(o).area > .3 * min(poly.area, o.area)]
+            if blockers or around:
+                # the digital map's outline runs over buildings that stand: keep the part of it that no standing building covers
+                rest = poly.difference(shapely.union_all([shapes[j] for j in blockers] + around).buffer(.1))
+                pieces = [g for g in shapely.get_parts(rest) if g.geom_type == "Polygon"]
+                best = max(pieces, key=lambda g: g.area) if pieces else None
+                target = q["new"]["footprint"] * replaced.FOOT_TO_OUTLINE if q["new"]["footprint"] else poly.area
+                if best is not None and best.area >= max(15.0, .3 * min(target, poly.area)):
+                    poly, clipped = best, True
+                    cand_outline = {**cand_outline, "clipped": True, "areaM2": round(best.area, 1), "ring": [[round(x, 2), round(y, 2)] for x, y in best.exterior.coords]}
+                else:
                     clash = True
-                    break
-            clash = clash or any(poly.intersection(o).area > .3 * min(poly.area, o.area) for o in chosen_polys)
+                    first = blockers[0] if blockers else None
+                    blocker = (f"gis_buildings/{blds[first]['key']} parcel {blds[first]['props']['pnu']} {blds[first]['props']['floors']}층 {shapes[first].area:.0f}㎡ 준공 "
+                               f"{blds[first]['props']['approved'] or '-'}" if first is not None else "another new building of this tile")
+            if clash:
+                why.append({"ref": cand_outline["ref"], "reason": "overlaps_standing_building", "with": blocker})
             if not clash:
                 chosen_polys.append(poly)
                 picked.append({**q, "outline": cand_outline})
@@ -173,7 +194,10 @@ def build_tile(col, row, res, tile_rows=None):
                     removed_idx[i] = picked[-1]
                     planned.add(i)
                 picked[-1] = {**picked[-1], "absorbed": [f"gis_buildings/{blds[i]['key']}" for i in sorted(absorbed)]}
+                dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "picked", "newKey": new_key_of(picked[-1]), "absorbed": len(absorbed)})
                 break
+        else:
+            dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "skipped", "reason": "every_candidate_overlaps", "candidates": why})
     parcels_here = picked
     cover_shapes = [Polygon() if i in removed_idx else g for i, g in enumerate(shapes)]  # what the new outlines are measured against
     tree = STRtree(shapes)
@@ -425,7 +449,9 @@ def build_tile(col, row, res, tile_rows=None):
         entries[f"gis_buildings/{b['key']}"] = finish_entry(g, res)
     for q in parcels_here:
         g = new_building(q, moved.pop(q["pnu"], []), tile, res, n_rows, o_b)
-        if g is not None:
+        if g is None:
+            dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "failed", "reason": "register_row_or_outline_missing", "newKey": new_key_of(q)})
+        else:
             entries[g["key"]] = finish_entry(g, res)
             entries[g["key"]]["x"]["replaced"] = {"parcel": q["pnu"], "removed": [o["key"] for o in q["old"]] + q.get("absorbed", []), "stage": q["outline"]["stage"], "dates": q_dates(q)}
     skip_new = {new_key_of(q) for q in parcels_here}
@@ -437,6 +463,7 @@ def build_tile(col, row, res, tile_rows=None):
         entries[g["key"]] = finish_entry(g, res)
     result = Entries({k: entries[k] for k in sorted(entries)})
     result.removed = removed
+    result.dispositions = dispositions
     return result
 
 
@@ -446,6 +473,7 @@ SHARE_FLOORS = replaced.SHARE
 class Entries(dict):
     """The entries of a tile; `removed` lists the old shapes taken out for a new building."""
     removed = {}
+    dispositions = []
 
 
 def new_key_of(q):
@@ -673,7 +701,7 @@ def write_tile(root, col, row, entries, inputs):
     path = root / f"{grid.tile_id(col, row)}.json.gz"
     root.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
-    payload = {"v": 1, "tile": grid.tile_id(col, row), "inputs": inputs, "sources": SOURCE_NAMES, "removed": removed, "buildings": entries}
+    payload = {"v": 1, "tile": grid.tile_id(col, row), "inputs": inputs, "sources": SOURCE_NAMES, "removed": removed, "replacedLog": getattr(entries, "dispositions", []), "buildings": entries}
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     with temp.open("wb") as handle:
         with gzip.GzipFile(filename="", mode="wb", fileobj=handle, mtime=0, compresslevel=6) as stream:
