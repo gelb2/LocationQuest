@@ -313,11 +313,13 @@ def same(a, b):
         return False
     d = meters(a.lonlat, b.lonlat) if a.lonlat and b.lonlat else None
     if va & vb:
-        return d is None or d <= 250
+        station = any(n.endswith("역") for n in a.names + b.names)
+        return d is None or d <= (600 if station else 250)
     if d is not None and d <= 120:
         for x in va:
             for y in vb:
-                if len(min(x, y, key=len)) >= 3 and (x in y or y in x):
+                short, long_ = sorted((x, y), key=len)
+                if len(short) >= 3 and short in long_ and len(short) >= 0.5 * len(long_):
                     return True
     return False
 
