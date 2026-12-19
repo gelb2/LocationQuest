@@ -1,0 +1,119 @@
+{
+ "city": "seoul",
+ "order": {
+  "height": [
+   "vworld",
+   "register",
+   "register-basic",
+   "ngii",
+   "osm",
+   "open-data",
+   "neighbour",
+   "new-public",
+   "photo",
+   "street",
+   "scaled",
+   "floors",
+   "estimate"
+  ],
+  "floors": [
+   "vworld",
+   "register",
+   "register-basic",
+   "ngii",
+   "osm",
+   "open-data",
+   "neighbour",
+   "new-public",
+   "photo",
+   "street",
+   "height",
+   "estimate"
+  ]
+ },
+ "stages": [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7"
+ ],
+ "views": [
+  "3d",
+  "2d",
+  "dusk",
+  "night"
+ ],
+ "faces": [
+  "front",
+  "left",
+  "right",
+  "rear",
+  "roof",
+  "entrance",
+  "feature"
+ ],
+ "search": [
+  "given",
+  "register",
+  "official",
+  "drawings",
+  "commons",
+  "street",
+  "video"
+ ],
+ "names": [
+  "korean",
+  "english",
+  "former",
+  "address",
+  "designer"
+ ],
+ "models": [
+  "settings",
+  "model"
+ ],
+ "notData": [
+  "*.md5",
+  "SHA256SUMS",
+  "README*",
+  "*.DS_Store",
+  "*.shx",
+  "*.prj",
+  "*.cpg",
+  "*.sbn",
+  "*.sbx",
+  "*.dbf"
+ ],
+ "controls": 2,
+ "storey": [
+  [
+   "주택|숙박",
+   2.3,
+   4.5
+  ],
+  [
+   "근린생활|업무|의료|교육",
+   2.6,
+   6.0
+  ],
+  [
+   "",
+   2.6,
+   18
+  ]
+ ],
+ "oneStorey": [
+  2.2,
+  30
+ ],
+ "computed": [
+  "scaled",
+  "floors",
+  "height",
+  "estimate"
+ ],
+ "noData": "참고할 데이터 없음"
+}

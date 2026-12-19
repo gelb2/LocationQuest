@@ -1,0 +1,17 @@
+{
+ "heightM": {"value": 0.05, "loose": "up", "text": "자료 값과 채택 높이의 차이(m)"},
+ "outlineOverlap": {"value": 0.98, "loose": "down", "text": "자료 윤곽과 채택 윤곽의 겹침 비율"},
+ "meshHeightM": {"value": 0.5, "loose": "up", "text": "채택 높이와 그려진 최고점의 차이(m)"},
+ "meshOverlap": {"value": 0.95, "loose": "down", "text": "자료 윤곽을 그려진 면이 덮은 비율(처마 0.7m 밖으로 나간 만큼은 뺀다)"},
+ "materials": {"value": 3, "loose": "down", "text": "건물 몸체의 재질 종류 수"},
+ "wallDetail": {"value": 0.03, "loose": "down", "text": "정면 벽에서 밝기 경계가 있는 화소의 비율"},
+ "rejectShare": {"value": 0.05, "loose": "up", "text": "있는 값을 버린 건물의 비율"},
+ "blockedAttempts": {"value": 3, "loose": "down", "text": "막혔다고 적기 전에 시도한 횟수"},
+ "angle": {"value": 15, "loose": "up", "text": "실물 사진과 우리 화면의 방향 차이(도)"},
+ "meshSample": {"value": 200, "loose": "down", "text": "메시를 다시 재는 일반 건물 수"},
+ "reviewSample": {"value": 12, "loose": "down", "text": "사진·광주 기준판과 대조하는 일반 건물 수"},
+ "openMs": {"value": 3500, "loose": "up", "text": "휴대폰 조건에서 열리는 시간(ms)"},
+ "gzipBytes": {"value": 2900000, "loose": "up", "text": "처음 내려받는 양(B)"},
+ "frameP95": {"value": 16.7, "loose": "up", "text": "프레임 간격 p95(ms)"},
+ "layerBytes": {"value": 1900000, "loose": "up", "text": "구역 자료 층 하나의 크기(B)"}
+}
