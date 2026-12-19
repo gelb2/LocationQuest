@@ -8,7 +8,8 @@
 import { allFactsTiles, hasFacts, zoneTiles, OUT } from './paths.mjs';
 import { loadLandmarkKeys } from './landmarks.mjs';
 import { shapeTile, writeTile } from './tile.mjs';
-import { writeJson } from './io.mjs';
+import { fileHash, writeJson } from './io.mjs';
+import { factsFile } from './paths.mjs';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -27,11 +28,14 @@ const missing = list.filter((t) => !hasFacts(t));
 if (missing.length) { console.error(`대조표가 없는 조각 ${missing.length}개: ${missing.join(' ')}`); process.exit(2); }
 
 const landmarks = loadLandmarkKeys();
+// 실행기가 넘긴 대조표 해시(LQ_FACTS_HASH)를 결과의 inputs에 적고, 끝났을 때 대조표가 그 사이에 바뀌었으면 실패로 끝낸다.
+const factsHash = process.env.LQ_FACTS_HASH || null;
+const factsBefore = Object.fromEntries(list.map((t) => [t, fileHash(factsFile(t))]));
 const summary = { v: 1, tiles: {}, rules: {}, searching: { buildings: 0, byItem: {} }, failures: [] };
 const started = Date.now();
 for (const tile of list) {
   const t0 = Date.now();
-  const result = shapeTile(tile, { landmarkKeys: landmarks.keys, landmarkHash: landmarks.hash });
+  const result = shapeTile(tile, { landmarkKeys: landmarks.keys, landmarkHash: landmarks.hash, factsHash });
   const hashes = writeTile(result, outDir);
   const bad = result.stats.filter((s) => !s.ok);
   for (const s of bad) summary.failures.push({ tile, key: s.key, errors: s.errors });
@@ -44,9 +48,16 @@ for (const tile of list) {
   summary.tiles[tile] = { buildings: result.ownKeys.length, settings: Object.keys(result.buildings).length, copies: invalidCopies, invalid: bad.length, missing: missingKeys.length, hash: hashes.settingsHash, whyHash: hashes.whyHash, seconds: Number(((Date.now() - t0) / 1000).toFixed(1)) };
   console.log(`${tile}  건물 ${result.ownKeys.length}  설정 ${Object.keys(result.buildings).length}(이웃에서 걸친 복사 ${invalidCopies})  검사 실패 ${bad.length}  ${hashes.settingsHash}  ${summary.tiles[tile].seconds}초`);
 }
+const changed = list.filter((t) => fileHash(factsFile(t)) !== factsBefore[t]);
+summary.factsHash = factsHash;
+summary.factsChanged = changed;
 summary.seconds = Number(((Date.now() - started) / 1000).toFixed(1));
 const zones = take('--zone');
 writeJson(join(outDir, zones.length === 1 && !args.includes('--all') && !take('--tile').length && !listed.length ? `summary-${zones[0]}.json` : list.length === 1 ? `summary-${list[0]}.json` : 'summary.json'), summary);
 const bad = summary.failures.length;
+if (changed.length) {
+  console.error(`실패: 만드는 동안 대조표가 바뀌었다(${changed.length}조각: ${changed.slice(0, 5).join(' ')}). 결과는 쓰지 않은 것으로 본다`);
+  process.exit(3);
+}
 console.log(`조각 ${list.length}개  규칙별 건수 ${JSON.stringify(summary.rules)}  찾는 중 ${summary.searching.buildings}채 ${JSON.stringify(summary.searching.byItem)}  검사 실패 ${bad}  ${summary.seconds}초`);
 process.exit(bad ? 1 : 0);

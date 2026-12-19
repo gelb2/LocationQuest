@@ -26,8 +26,9 @@ node --test tests/shape.test.mjs
 - 실행기가 조각마다 `node …/index.mjs --tiles=<조각> --run <실행번호> --out <F/shape>`를 부른다. `--tiles`는 쉼표로 여러 조각도 받고, `--run`은 읽기만 하고 쓰지 않는다. 시험은 저장소 루트에서 `--tiles=-13_-3 --run r1 --out /tmp/x`로 했다.
 - `LQ_FACTORY_CACHE`(없으면 `FACTORY_CACHE`)가 `.terrain-cache` 폴더다. 대조표는 `<캐시>/seoul/factory/facts/<조각>.json.gz`에서 읽고 명소 명단은 `…/landmarks/list.json`에서 읽는다.
 - 출력은 `<out>/<조각>.json.gz`(실행기가 `outputs`로 보는 파일), `<조각>.why.json.gz`, `summary-<조각>.json`이다. 조각 파일에는 이웃에서 걸친 건물도 든다.
-- 종료 코드: 0 정상, 1 설정 검사에 실패한 건물이 있음(조각 파일은 쓴다), 2 인자가 없거나 대조표가 없는 조각. 대조표가 없는 조각이 있으면 아무것도 쓰지 않는다.
+- 종료 코드: 0 정상, 1 설정 검사에 실패한 건물이 있음(조각 파일은 쓴다), 2 인자가 없거나 대조표가 없는 조각, 3 만드는 동안 대조표가 바뀜. 대조표가 없는 조각이 있으면 아무것도 쓰지 않는다.
 - 입력 해시에는 `facts/<조각>.json.gz`와 이웃 조각의 대조표, 명소 명단이 든다. 설정 파일의 `inputs`에 이 해시들이 있어 이웃 대조표가 바뀌어도 다시 돌릴 때를 알 수 있다.
+- 환경 변수 `LQ_FACTS_HASH`(실행기가 넘기는 대조표 해시)가 있으면 모든 결과 파일의 `inputs.LQ_FACTS_HASH`에 그대로 적는다. 끝났을 때 이번에 만든 조각들의 대조표를 다시 해시해 시작 때와 다르면 `summary-*.json`의 `factsChanged`에 조각을 적고 종료 코드 3으로 끝낸다(실행기는 실패로 본다).
 - 구역 한 번에 돌릴 때는 `--zone <이름>`(조각 목록은 `places/<구역>-manifest.json`)이고 25조각에 약 10초다.
 - 사후 검사는 `verify.mjs --zone <이름>`, 쏠림 검사는 `survey.mjs --zone <이름>`이다.
 

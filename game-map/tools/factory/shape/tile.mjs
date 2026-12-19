@@ -158,6 +158,7 @@ export function decideTile(tile, env) {
     if (pts.some(([x, y]) => x < home.west || x > home.east || y < home.south || y > home.north)) edge.push({ key: item.key, parts });
   }
   if (env.landmarkHash) inputs['landmarks/list'] = env.landmarkHash;
+  if (env.factsHash) inputs['LQ_FACTS_HASH'] = env.factsHash;
   const result = { tile, inputs, entries, stats, edge };
   cache.set(tile, result);
   return result;
