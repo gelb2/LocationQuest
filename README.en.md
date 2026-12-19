@@ -1,5 +1,7 @@
 <p><a href="README.md">한국어</a> | <b>English</b></p>
 
+<p><b>Contact</b> <a href="https://sass.studio">sass.studio</a> · <a href="mailto:contact@sass.studio">contact@sass.studio</a> · <a href="tel:+82-10-6211-3163">+82-10-6211-3163</a></p>
+
 # Development Ended (Archive)
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
@@ -29,7 +31,7 @@ The suggestions were checked against the code. [Technical review](en/records/RED
 
 ## PR received from Reddit
 
-The day after the Reddit post, fifteenmania (Magpie Labs) built the [LQM viewer](https://lqm.magpielabs.co.kr/) from this repository's Seoul map and published it on [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer). [Record and analysis plan](en/records/LQM-VIEWER-20261218.en.md)
+The day after the Reddit post, fifteenmania (Magpie Labs) built the [LQM viewer](https://lqm.magpielabs.co.kr/) from this repository's Seoul map and published it on [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer). A copy with its full commit history is at [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer). [Record and analysis plan](en/records/LQM-VIEWER-20261218.en.md)
 
 Thank you to the owner of that GitLab project. If I am still alive next year, I will definitely take this further.
 
@@ -240,5 +242,6 @@ The project's original code and documentation are licensed under the [MIT Licens
 | Public data and map files derived from it | Varies by dataset. [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Place source data](db/places/sources.csv) |
 | Data from OpenStreetMap | ODbL 1.0 |
 | Fonts | [SIL Open Font License](src/app/fonts/OFL.txt) |
+| three.js r128 in the game mode draft | [MIT](public/game-mode/three-r128.min.js) |
 | three.js skill documentation | [Original author's MIT License](.agents/skills/LICENSE.threejs-skills) |
 | Copies of other repositories in `references/` | [Terms for each repository](en/SOURCE-INDEX.en.md) |

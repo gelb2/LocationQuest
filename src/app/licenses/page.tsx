@@ -61,7 +61,7 @@ export default function Licenses() {
     <h2>오픈소스</h2>
     <ul className="credits">{software.filter(item => versions[item.pkg]).map(item => <li key={item.pkg}>
       <strong>{item.name}</strong> {versions[item.pkg]}<br />{item.use} · {item.license}
-    </li>)}</ul>
+    </li>)}<li><strong>Three.js</strong> r128<br />게임 모드 시안 · MIT</li></ul>
     <p>숫자 글꼴 Barlow Condensed · SIL Open Font License 1.1</p>
   </article>
 }

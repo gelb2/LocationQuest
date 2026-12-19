@@ -56,6 +56,10 @@
 4. **지도 주소.** 원래 코드는 지도 파일을 그쪽 R2 주소에서 받는다. 우리 R2로 바꾸는 일은 3의 커밋에 넣지 않고, 다음 분석 단계에서 따로 커밋한다.
 5. **연결.** LocationQuest README의 "레딧에서 받은 PR" 단락에 새 저장소 링크를 더한다.
 
+### 옮긴 결과 (2026-12-19)
+
+[gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer)를 공개 저장소로 만들고 `master`의 커밋 87개를 그대로 옮겼다. 옮긴 직후 마지막 커밋은 GitLab과 GitHub 모두 `4a44bf3f`였다. 그 위에 README 맨 위의 출처 문단 커밋 `d51198b5` 하나를 얹었다. 문단 첫 줄은 "원본은 깃랩에 있으며, 이 유저가 내 프로젝트를 최적화했다."이다. 지도 파일 주소는 원본 그대로라 배포하지 않았다.
+
 ## 분석 계획
 
 1. **코드 읽기.** 지도 팩 형식([make_lqm.py](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/make_lqm.py), [pack.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/pack.js)), 조각 상주 규칙([state.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/state.js)), 그리기([viewer.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/viewer.js), [backend.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/backend.js))를 읽고, 우리 지도 코드에서 무엇을 가져가 어떻게 바꿨는지 표로 정리한다.
