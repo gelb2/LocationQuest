@@ -283,3 +283,10 @@ test('연면적이 큰 판매·운수시설은 벽돌 외벽 후보에서 뺀다
   assert.equal(small.large, false);
   assert.equal(readFacts('k', entry({ use: { use: '단독주택', seen: [] }, id: { pnu: '1', areaM2: 5000, center: [1, 1] } })).large, false);
 });
+
+test('지붕 색 찾기: 건물키로 보정한 대표색을 먼저 쓴다', () => {
+  const roofs = { byKey: new Map([['gis_buildings/1', '#112233']]), grid: new Map(), total: 0, kinds: [] };
+  const hit = roofColorOf(roofs, { id: { center: [0, 0] } }, 'gis_buildings/1');
+  assert.deepEqual([hit.rgb, hit.measured], ['#112233', true]);
+  assert.equal(roofColorOf(roofs, { id: { center: [0, 0] } }, 'gis_buildings/2'), null);
+});

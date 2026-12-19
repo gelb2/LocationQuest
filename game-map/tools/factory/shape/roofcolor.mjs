@@ -30,11 +30,24 @@ export function loadRoofColors(tile, inputs) {
   const path = join(F, 'sources', 'roofs', `${zone}.ndjson.gz`);
   if (!existsSync(path)) { cache.set(zone, null); return null; }
   const rows = gunzipSync(readFileSync(path)).toString('utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  // 건물마다 자세한 값(키, 보정한 대표색, 믿을 만한가): 있으면 키로 바로 찾는다.
+  const byKey = new Map();
+  const detail = join(F, 'sources', 'roofs', `${zone}-colors.ndjson.gz`);
+  let detailHash = null;
+  if (existsSync(detail)) {
+    detailHash = fileHash(detail);
+    for (const line of gunzipSync(readFileSync(detail)).toString('utf8').split('\n')) {
+      if (!line) continue;
+      const d = JSON.parse(line);
+      if (d.key && d.usable && /^#[0-9a-f]{6}$/.test(d.dominant?.hex ?? '')) byKey.set(d.key, d.dominant.hex);
+    }
+  }
+  const trusted = (row) => row.rgbConfidence === undefined || row.rgbConfidence >= 0.35;
   const grid = new Map();
   const cell = (x, y) => `${Math.floor(x / 10)},${Math.floor(y / 10)}`;
   const bySub = new Map();
   for (const r of rows) {
-    if (!r.center || !/^#[0-9a-f]{6}$/.test(r.rgb ?? '')) continue;
+    if (!r.center || !/^#[0-9a-f]{6}$/.test(r.rgb ?? '') || !trusted(r)) continue;
     const k = cell(r.center[0], r.center[1]);
     if (!grid.has(k)) grid.set(k, []);
     grid.get(k).push(r);
@@ -48,7 +61,7 @@ export function loadRoofColors(tile, inputs) {
   const median = (list, i) => { const v = list.map((c) => Number.parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16)).sort((a, b) => a - b); return v[v.length >> 1]; };
   const kinds = [...bySub.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([name, list]) => ({ name, n: list.length, rgb: `#${[0, 1, 2].map((i) => median(list, i).toString(16).padStart(2, '0')).join('')}` }));
   const total = kinds.reduce((s, k) => s + k.n, 0);
-  const out = { zone, hash: fileHash(path), grid, kinds, total, rows: rows.length };
+  const out = { zone, hash: fileHash(path) + (detailHash ? `+${detailHash}` : ''), byKey, grid, kinds, total, rows: rows.length };
   cache.set(zone, out);
   inputs[`roofs/${zone}`] = out.hash;
   return out;
@@ -57,6 +70,8 @@ export function loadRoofColors(tile, inputs) {
 /** 건물 한 채의 지붕 색. 사진에서 잰 색이 있으면 { rgb, measured: true }, 없으면 구역의 평지붕 색 비율대로 { rgb, measured: false, subtype }. */
 export function roofColorOf(roofs, entry, key) {
   if (!roofs) return null;
+  const direct = roofs.byKey?.get(key);
+  if (direct) return { rgb: direct, measured: true, subtype: null, kind: null };
   const c = entry.id?.center;
   if (Array.isArray(c)) {
     let best = null;
