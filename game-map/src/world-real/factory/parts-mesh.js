@@ -350,13 +350,14 @@ function body(ctx, S, layout) {
     // 커튼월의 가로 스팬드럴(슬래브 앞 금속 띠)과 세로 핀. 텍스처의 유리 모듈 위에 얹는다.
     for (const e of edges) {
       if (e.length < 2) continue;
-      for (let f = 1; f <= storeys; f++) {
-        const y = f === storeys ? H : floorY(ctx, f);
-        slab(S.facade, ctx, e, 0, e.length, y - .62, y + (f === storeys ? 0 : .38), 0, .06, 'spandrel', { part: 'bands' });
+      // 층마다 슬래브 앞 금속 띠: 층 경계(위층 바닥)마다 하나라서 띠 줄 수 + 1이 층수다. 지붕 선에는 띠를 두지 않는다(난간벽이 그 자리다).
+      for (let f = 1; f < storeys; f++) {
+        const y = floorY(ctx, f);
+        slab(S.facade, ctx, e, 0, e.length, y - .62, y + .38, 0, .06, 'spandrel', { part: 'bands' });
         log.edges[e.i].bands++;
       }
       const n = Math.max(1, Math.round(e.length / 3));
-      for (let k = 1; k < n; k++) slab(S.facade, ctx, e, e.length * k / n - .045, e.length * k / n + .045, gh, H, 0, .14, 'curtainFin', { part: 'bands' });
+      for (let k = 1; k < n; k++) slab(S.facade, ctx, e, e.length * k / n - .045, e.length * k / n + .045, gh, H, 0, .14, 'curtainFin', { part: 'fins' });   // 세로 핀은 층띠가 아니다(검증이 띠 줄 수로 층수를 센다)
       log.edges[e.i].relief += n - 1;
     }
   }
