@@ -30,6 +30,8 @@ export async function runModelRound({ config, dir, made, photos, timeoutMinutes 
   writeFileSync(join(dir, 'model.json'), JSON.stringify({ model: made.model, outlines: made.outlines, year: made.year ?? null, use: made.use ?? null }, null, 1));
   writeFileSync(join(dir, 'points.json'), JSON.stringify(shots, null, 1));
   const out = join(dir, 'out');
+  // 같은 회차를 이어 할 때: 그림이 이미 나와 있으면 도구를 다시 돌리지 않는다.
+  if (existsSync(join(out, `${shots[0].name}-pair.jpg`))) return { out, shots: shots.map(s => s.name), solved: ['(이어 하기: 지난 그림을 그대로 씀)'], log: '', code: 0 };
   const child = spawn('bash', [tools.round, join(dir, 'model.json'), join(dir, 'points.json'), '-', out], { cwd: tools.root, env: { ...process.env, PYTHON: config.python, RUN: `bash ${HEAVY} browser` }, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
