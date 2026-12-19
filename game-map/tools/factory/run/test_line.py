@@ -75,7 +75,7 @@ class Memory(unittest.TestCase):
             for share, total in ((.9, 25), (.6, 25), (.45, 25), (.31, 25), (.8, 64)):
                 line.free_share, line.total_gb = lambda share=share: share, lambda total=total: total
                 width, jobs = line.alongside(8)
-                self.assertTrue(width == 1 or (share - .3) * total >= width * (line.ZONE_GB + jobs * line.JOB_GB))
+                self.assertTrue(width == 1 or (share - .3) * total >= width * line.zone_gb(jobs))
                 self.assertGreaterEqual(jobs, 2)
         finally:
             line.free_share, line.total_gb = kept
