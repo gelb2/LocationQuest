@@ -163,7 +163,7 @@ test('입구의 벽 번호는 지도가 그리는 윤곽의 변 번호다(시작
   const out = decide(e, { mapRings: [shifted] });
   assert.equal(out.settings.entrance.wall, 3);
   assert.equal(out.settings.entrance.at, 0.5);
-  assert.equal(out.settings.entrance.type, 'glass');
+  assert.equal(out.settings.entrance.type, 'shops'); // 근린생활시설의 길 쪽 1층은 문짝 자료가 있어도 점포 앞면이다
   assert.equal(out.settings.entrance.steps, 4);
   const plain = decide(e, { mapRings: [RING] });
   assert.equal(plain.settings.entrance.wall, 1);
@@ -193,7 +193,10 @@ test('한옥: 목구조 2층 이하는 기와이거나 지붕 재료가 없으�
   assert.equal(c(wood({ roof: { use: 'gabled', material: 'slate', from: 'r' } })).hanokLike, false);
   assert.equal(c(wood({ floors: { use: 3 } })).hanokLike, false);
   assert.equal(c(wood({ use: { use: '공동주택', seen: [] } })).hanokLike, false);
-  const out = decide(wood({ use: { use: '제2종근린생활시설', seen: [] } }));
+  const shop = decide(wood({ use: { use: '제2종근린생활시설', seen: [] } })); // 1층 목조 점포는 한옥이 아니다
+  assert.notEqual(shop.settings.facade.preset, 'hanok-plaster');
+  assert.equal(shop.settings.entrance.type, 'shops');
+  const out = decide(wood());
   assert.equal(out.settings.facade.preset, 'hanok-plaster');
   assert.equal(out.settings.roof.shape, 'hanok');
   assert.ok(out.why.flags.includes('hanok-roof-assumed'));
