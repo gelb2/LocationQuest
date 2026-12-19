@@ -7,7 +7,7 @@ import { ask } from './ask.mjs';
 import { ITEMS, ITEM_LABEL, cleanItem, itemsSchema } from './schema.mjs';
 
 const ROLES = ['front', 'side', 'rear', 'far', 'background', 'rendering', 'other'];
-const photoSchema = { type: 'object', properties: { index: { type: 'integer' }, same: { type: 'string', enum: ['yes', 'no', 'unsure'] }, role: { type: 'string', enum: ROLES }, angleDeg: { type: 'number', description: '사진을 찍은 쪽이 건물 정면에서 얼마나 돌아 있는가: 정면 앞 0, 정면을 볼 때 오른쪽으로 갈수록 +, 왼쪽은 −, 뒤 180' }, floorsSeen: { type: ['integer', 'null'] }, evidence: { type: 'string' } }, required: ['index', 'same', 'role', 'evidence'] };
+const photoSchema = { type: 'object', properties: { index: { type: 'integer' }, same: { type: 'string', enum: ['yes', 'no', 'unsure'] }, exterior: { type: 'boolean', description: '이 사진에서 그 건물의 바깥 모습(벽·창·층수)이 보이는가. 실내, 행사 장면, 도면, 나무·사람이 가린 사진, 교문·안내판만 찍힌 사진은 false' }, role: { type: 'string', enum: ROLES }, angleDeg: { type: 'number', description: '사진을 찍은 쪽이 건물 정면에서 얼마나 돌아 있는가: 정면 앞 0, 정면을 볼 때 오른쪽으로 갈수록 +, 왼쪽은 −, 뒤 180' }, floorsSeen: { type: ['integer', 'null'] }, evidence: { type: 'string' } }, required: ['index', 'same', 'exterior', 'role', 'evidence'] };
 export const readSchema = { type: 'object', properties: { units: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, photos: { type: 'array', items: photoSchema }, items: itemsSchema(), wrong: { type: ['object', 'null'], properties: { why: { type: 'string' }, floorsSeen: { type: ['integer', 'null'] } }, required: ['why'] } }, required: ['key', 'photos', 'items'] } } }, required: ['units'] };
 
 const FORM = `항목(items)마다 {value, photo, evidence}를 적는다. 사진에 보이지 않는 항목은 null이다. 짐작하지 않는다.
@@ -30,6 +30,7 @@ ${photos.map((p, i) => `  ${i}. ${p.rel} (${p.source}, ${p.page ?? ''}${p.headin
 
 export function readPrompt(batch) {
   return `각 건물마다 아래 사진 파일을 Read로 모두 열어 본다(현재 폴더 기준 경로). 본 것만 적는다.
+0) 사진마다 exterior를 먼저 정한다: 그 건물의 바깥 모습이 보이면 true, 실내·행사·도면·나무만 보이는 사진·교문이나 표지석만 찍힌 사진·다른 건물이 주인공인 사진은 false이고 이때 same은 no다. 같은 교문·같은 나무 사진이 여러 건물에 붙어 올 수 있으므로, 사진에 실제로 찍힌 건물이 위 건물인 근거(간판 글자, 층수, 옆 건물)가 없으면 yes로 하지 않는다.
 1) 사진마다 same: 이 사진에 찍힌 주된 건물이 위 건물과 같은지. 간판 글자, 층수, 옆 건물, 위치 근거로 판단하고 evidence에 근거를 적는다. 확신이 없으면 unsure, 다른 건물이면 no.
    role: front(정면에서 본), side, rear, far(멀리서 본 전경), background(행사·뉴스 사진 배경), rendering(조감도·CG), other. angleDeg와 floorsSeen도 적는다.
 2) same이 yes인 사진에서만 항목 값을 읽는다.
@@ -41,6 +42,7 @@ ${batch.map(({ unit, photos, near }) => unitText(unit, photos, near)).join('\n\n
 
 /** 읽은 결과를 항목 값과 단계로 바꾼다. 건물이 아니라고 한 사진, 불확실한 사진에서 읽은 값은 버린다. */
 export function interpret(raw, photos) {
+  raw.photos = raw.photos.map(p => p.exterior === false && p.same === 'yes' ? { ...p, same: 'no', evidence: '외관이 보이지 않는다: ' + p.evidence } : p);
   const ok = new Map(raw.photos.filter(p => p.same === 'yes').map(p => [p.index, p])), items = {}, dropped = [];
   for (const name of ITEMS) {
     const entry = raw.items?.[name]; if (!entry || entry.value == null) continue; const p = ok.get(entry.photo ?? 0);

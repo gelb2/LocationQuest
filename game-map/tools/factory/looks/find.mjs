@@ -9,7 +9,7 @@ import * as S from './sources.mjs';
 import { buildUnits } from './units.mjs';
 
 const isPhotoTitle = t => /\.(jpe?g|png)$/iu.test(t) && !/(logo|map|locator|flag|icon|symbol|emblem|svg|diagram|plan)/iu.test(t);
-const MAX = 5, WEIGHT = { existing: 100, wikidata: 90, commons: 70, 'commons-name': 60, wikipedia: 80, panoramax: 55, kartaview: 50, official: 65, web: 40 };
+const MAX = 9, WEIGHT = { existing: 100, wikidata: 90, commons: 70, 'commons-name': 60, wikipedia: 80, panoramax: 55, kartaview: 50, official: 65, web: 40 };
 export const folder = unit => join(LOOKS, safe(unit.id));
 export const metaOf = unit => readJson(join(folder(unit), 'meta.json'), { id: unit.id, photos: [], tried: [] });
 

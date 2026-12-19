@@ -7,9 +7,10 @@
 // 중간에 멈춰도 이어서 한다(F/looks/<구역>.state.json). 다시 돌리면 5~7단계로 채운 명소는 이름을 바꿔 1단계를 새로 시도한다.
 // 산출: F/looks/<구역>.looks.json · <구역>.record.json(항목마다 단계와 자료, 서버 기록용) · <구역>.json(결과 표) · <구역>.suspect.json(연결 의심) · <구역>-sheet.jpg(대조 그림 한 장).
 // 종료 코드: 모형이 없거나 빈 항목이 남은 명소가 하나라도 있으면 0이 아니다. 사진이 없다는 이유로는 막지 않고 이름을 출력한다.
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LOOKS, F, args, meters, readJson, safe, writeJson } from './lib.mjs';
+import { LOOKS, F, args, core, meters, readJson, safe, writeJson } from './lib.mjs';
 import { ITEMS, ITEM_LABEL, STEPS, lookFromItems } from './schema.mjs';
 import { buildUnits } from './units.mjs';
 import { candidatesFor, download, existingPhotos, metaOf, zoneCommons, zoneWikidata } from './find.mjs';
@@ -47,6 +48,9 @@ const isGroupFollower = u => u.group?.startsWith('apt:') && rep.get(u.group)?.id
 // 이전 상태(항목이 한 곳에 섞여 있던 기록)를 사진 항목과 항공 항목으로 나눈다.
 for (const u of pick) { const r = recordOf(u); r.photoItems ??= Object.fromEntries(Object.entries(r.items).filter(([, i]) => i.step <= 2)); r.aerialItems ??= Object.fromEntries(Object.entries(r.items).filter(([, i]) => i.step === 4 && i.from?.kind === '항공 사진')); }
 
+// 사진 판정 규칙이 바뀐 판(readV 2: 외관이 보이는 사진만)이면 사진에서 읽은 값을 지우고 다시 읽는다. 받은 사진은 그대로 쓴다.
+for (const u of pick) { const r = recordOf(u); if (r.readV !== 2) { r.photoItems = {}; r.photos = []; r.readFiles = []; r.badFiles = []; r.read = false; r.compared = false; r.readV = 2; } r.readFiles ??= []; r.badFiles ??= []; }
+
 // 명소와 건물을 잇는 번호가 바뀐 명소: 건물에 붙은 결과(항공, 대조)만 버리고 사진과 사진에서 읽은 값은 명소 id로 둔다.
 for (const u of pick) { const r = recordOf(u); if (r.key && r.key !== u.key) { r.aerialItems = {}; for (const item of Object.values(r.photoItems)) delete item.compare; r.compare = null; r.aerialDone = r.hasAerial = false; r.done = false; r.keyChanged = { from: r.key, to: u.key }; log(`[건물 번호 바뀜] ${u.name}: ${r.key} → ${u.key}, 건물에 붙은 결과를 다시 한다`); } r.key = u.key; }
 // 다시 돌리기: 5~7단계로 채운 명소는(끝난 지 12시간이 지났거나 --retry면) 이름을 바꿔 1단계부터 새로 찾는다.
@@ -63,7 +67,7 @@ save();
 
 // ── 2. 흐름 ──
 const webQ = queue(), readQ = queue(), cmpQ = queue();
-const needsRead = u => { const r = recordOf(u), m = metaOf(u); return !isGroupFollower(u) && m.photos.length && (!r.read || m.photos.length > (r.readCount ?? 0)); };
+const needsRead = u => { const r = recordOf(u); return !isGroupFollower(u) && metaOf(u).photos.some(p => !r.readFiles.includes(p.file)); };
 const route = u => { if (metaOf(u).photos.length < 2 && !recordOf(u).webDone && !isGroupFollower(u)) webQ.push(u); else readQ.push(u); };
 
 const aerialTask = async () => {
@@ -78,19 +82,24 @@ const findTask = () => pool(pick, 8, async u => {
   stage['1차사진']++; route(u);
 });
 const webTask = () => workers(webQ, 5, 4, async batch => { const got = await webFind(batch, { round: recordOf(batch[0]).tries, log }); for (const u of batch) { const r = recordOf(u); r.webTry = (r.webTry ?? 0) + 1; if (got.failed.has(u.id) && r.webTry < 3) { webQ.push(u); continue; } r.webDone = r.webOk = true; stage.웹++; readQ.push(u); } save(); });
-const readTask = () => workers(readQ, 3, 4, async batch => {
-  const todo = batch.filter(needsRead), result = new Map();
-  if (todo.length) {
-    const entries = todo.map(unit => ({ unit, near: near(unit), photos: metaOf(unit).photos.slice(0, 4).map(p => ({ ...p, rel: `${safe(unit.id)}/${p.file}` })) }));
-    let got; try { got = await readBatch(entries, { label: 'read' }); } catch (error) { log('읽기 실패: ' + (error.message || error.kind || '').slice(0, 100)); got = new Map(); }
-    for (const { unit, photos } of entries) {
-      const r = recordOf(unit), one = got.get(unit.key); if (!one) continue;
-      r.compared = false; r.photos = one.photos; r.readCount = metaOf(unit).photos.length; r.read = true; r.wrong = one.wrong; r.dropped = one.dropped;
-      for (const [name, item] of Object.entries(one.items)) if (!r.photoItems[name] || item.step < r.photoItems[name].step) r.photoItems[name] = item;
-      log(`[읽음] ${unit.name}: 사진 ${photos.length}장, 항목 ${Object.keys(one.items).length}개`);
-    }
+/** 사진을 읽어 기록한다. 이미 읽은 사진은 다시 읽지 않고, 외관이 아니라고 본 사진은 badFiles에 넣는다. */
+async function readUnits(list) {
+  const todo = list.filter(needsRead); if (!todo.length) return;
+  const entries = todo.map(unit => ({ unit, near: near(unit), photos: metaOf(unit).photos.filter(p => !recordOf(unit).readFiles.includes(p.file)).slice(0, 4).map(p => ({ ...p, rel: `${safe(unit.id)}/${p.file}` })) }));
+  let got; try { got = await readBatch(entries, { label: 'read' }); } catch (error) { log('읽기 실패: ' + (error.message || error.kind || '').slice(0, 100)); got = new Map(); }
+  for (const { unit, photos } of entries) {
+    const r = recordOf(unit), one = got.get(unit.key); if (!one) continue;
+    r.compared = false; r.read = true; r.wrong = one.wrong ?? r.wrong; r.dropped = one.dropped;
+    r.photos = [...(r.photos ?? []).filter(p => !one.photos.some(q => q.file === p.file)), ...one.photos];
+    for (const p of photos) { if (!r.readFiles.includes(p.file)) r.readFiles.push(p.file); }
+    for (const p of one.photos) if (p.same !== 'yes' && !r.badFiles.includes(p.file)) r.badFiles.push(p.file);
+    for (const [name, item] of Object.entries(one.items)) if (!r.photoItems[name] || item.step < r.photoItems[name].step) r.photoItems[name] = item;
+    log(`[읽음] ${unit.name}: 사진 ${photos.length}장 중 외관 ${one.photos.filter(p => p.same === 'yes').length}장, 항목 ${Object.keys(one.items).length}개`);
   }
-  for (const u of batch) { const r = recordOf(u); if (needsRead(u) && (r.readTry = (r.readTry ?? 0) + 1) < 3) { readQ.push(u); continue; } if (r.read || isGroupFollower(u)) { stage.읽기++; suspectOf(u); if (!r.suspect && !r.compared) cmpQ.push(u); } else stage.읽기++; }
+}
+const readTask = () => workers(readQ, 3, 4, async batch => {
+  await readUnits(batch);
+  for (const u of batch) { const r = recordOf(u); if (needsRead(u) && (r.readTry = (r.readTry ?? 0) + 1) < 3) { readQ.push(u); continue; } stage.읽기++; if (r.read || isGroupFollower(u)) { suspectOf(u); if (!r.suspect && !r.compared) cmpQ.push(u); } }
   save();
 });
 /** 연결 의심: 사진에서 센 층수가 지도 건물의 층수와 3층 넘게 다르면 생김새를 채우지 않고 이름만 모은다. */
@@ -108,8 +117,8 @@ async function compareUnits(list, late) {
   let targets = list.map(u => { const work = workRecord(u), ref = referenceFor(u, work, peersNow()); return ref && ITEMS.some(n => n !== 'roof' && isObserved(work.items[n])) && (late || (work.photos ?? []).some(p => p.same === 'yes')) ? { unit: u, record: work, ref } : null; }).filter(Boolean);
   const all = [...targets];
   for (let round = 1; round <= rounds && targets.length; round++) { const { changed } = await compareRound({ targets, build: buildMade, outDir, round, log }); targets = targets.filter(t => wrongItems(t.record).length && round < rounds); for (const t of all) recordOf(t.unit).compare = t.record.compare ?? null; save(); if (!changed) break; }
-  for (const t of all) recordOf(t.unit).compare = t.record.compare ?? null;
-  for (const u of list) { recordOf(u).compared = true; stage.모형++; }
+  for (const t of all) { recordOf(t.unit).compare = t.record.compare ?? null; recordOf(t.unit).compareWhy = t.record.compare?.verdicts?.length ? null : t.record.compareWhy ?? '판정이 없다'; }
+  for (const u of list) { const r = recordOf(u); if (!all.some(t => t.unit.id === u.id)) { const work = workRecord(u), ref = referenceFor(u, work, peersNow()); r.compareWhy = !ref ? '기준 사진·항공 그림이 없다' : !ITEMS.some(n => n !== 'roof' && isObserved(work.items[n])) ? '사진에서 본 항목이 없다' : '사진 기준이 아니다'; } if (all.some(t => t.unit.id === u.id) && recordOf(u).compareWhy && late) { /* 다시 시도 대상 */ } else r.compared = true; if (r.compared) stage.모형++; }
 }
 const cmpTask = () => workers(cmpQ, 6, 2, async batch => { await compareUnits(batch, false); save(); });
 
@@ -119,14 +128,42 @@ const aerialP = aerialTask(), findP = findTask(), webP = webTask(), readP = read
 findP.then(() => webQ.close()); Promise.all([findP, webP]).then(() => readQ.close()); readP.then(() => cmpQ.close());
 await Promise.all([aerialP, findP, webP, readP, cmpP]); save();
 
+// ── 사진 거르기: 같은 사진이 둘 이상의 건물에 붙으면 그 사진에 찍힌 건물 하나에만 쓰고, 외관 사진이 없는 명소는 이름을 바꿔 다시 웹에서 찾아 읽는다 ──
+const sums = new Map(), sumOf = (u, p) => { const k = u.id + '/' + p.file; if (!sums.has(k)) { const f = join(LOOKS, safe(u.id), p.file); sums.set(k, existsSync(f) ? createHash('sha1').update(readFileSync(f)).digest('hex') : k); } return sums.get(k); };
+function dedupePhotos() {
+  const byHash = new Map(); let moved = 0;
+  for (const u of pick) for (const p of recordOf(u).photos ?? []) if (p.same === 'yes') { const h = sumOf(u, p); (byHash.get(h) ?? byHash.set(h, []).get(h)).push({ u, p }); }
+  for (const group of byHash.values()) {
+    if (group.length < 2) continue;
+    const named = g => core(g.p.evidence ?? '').includes(core(g.u.by?.name ?? '').slice(0, 5)) && core(g.u.by?.name ?? '').length > 2 || core(g.p.evidence ?? '').includes(core(g.u.name).slice(0, 5)) && core(g.u.name).length > 2;
+    const owner = group.find(named) ?? [...group].sort((a, b) => b.u.areaM2 - a.u.areaM2)[0];
+    for (const g of group) if (g !== owner) { const r = recordOf(g.u); g.p.same = 'no'; g.p.evidence = `같은 사진이 ${owner.u.name}에 쓰였다: ` + (g.p.evidence ?? ''); if (!r.badFiles.includes(g.p.file)) r.badFiles.push(g.p.file); for (const [name, item] of Object.entries(r.photoItems)) if (item.from?.file === g.p.file) delete r.photoItems[name]; r.compared = false; moved++; }
+  }
+  return moved;
+}
+async function cleanPhotos() {
+  for (let pass = 1; pass <= 2; pass++) {
+    const moved = dedupePhotos(), need = pick.filter(u => !isGroupFollower(u) && !recordOf(u).suspect && !(recordOf(u).photos ?? []).some(p => p.same === 'yes') && (recordOf(u).cleanTry ?? 0) < pass);
+    log(`[사진 거르기 ${pass}] 같은 사진이 여러 건물에 붙은 것 ${moved}장 정리, 외관 사진이 없는 명소 ${need.length}곳을 다시 찾는다`);
+    if (!need.length) break;
+    for (const u of need) recordOf(u).cleanTry = pass;
+    await webFind(need, { round: recordOf(need[0]).tries + pass, log });
+    const batches = []; for (let i = 0; i < need.length; i += 3) batches.push(need.slice(i, i + 3));
+    await pool(batches, 4, async b => { await readUnits(b); });
+    save();
+  }
+  dedupePhotos(); for (const u of pick) { const r = recordOf(u); if (!r.suspect && !r.compared && r.read) suspectOf(u); } save();
+}
+await cleanPhotos();
+
 // ── 3. 다른 명소의 결과가 필요한 것만 마지막에: 3 같은 단지·기관 → 4 항공 → 5 정본 기록 → 6 비슷한 명소 → 7 클래스 ──
 for (const u of pick) { const r = recordOf(u), rec = { items: { ...r.photoItems } }; fromGroup(u, rec, peersNow()); for (const [n, i] of Object.entries(r.aerialItems ?? {})) rec.items[n] ??= i; for (const [n, i] of Object.entries(r.ledgerItems)) rec.items[n] ??= i; r.items = rec.items; }
 const peers = () => units.filter(u => state.records[u.id]).map(u => ({ unit: u, record: state.records[u.id] }));
 for (const u of pick) fromNeighbors(u, recordOf(u), peers());
 for (const u of pick) { fromClass(u, recordOf(u)); const r = recordOf(u); r.assembled = true; r.done = true; r.doneAt = Date.now(); }
 save();
-// 사진이 없는 명소의 대조: 같은 단지·기관 건물의 사진 또는 항공 사진과 맞춘다.
-{ const late = pick.filter(u => !recordOf(u).compared && !recordOf(u).suspect), batches = []; for (let i = 0; i < late.length; i += 6) batches.push(late.slice(i, i + 6)); await pool(batches, 2, async b => { await compareUnits(b, true); save(); }); }
+// 대조하지 않은 명소: 사진이 있는 것(앞의 대조가 실패했거나 사진을 다시 읽은 것)과 같은 단지·항공 사진이 기준인 것을 모두 대조한다.
+for (let again = 0; again < 2; again++) { const late = pick.filter(u => !recordOf(u).compared && !recordOf(u).suspect), batches = []; for (let i = 0; i < late.length; i += 6) batches.push(late.slice(i, i + 6)); if (!batches.length) break; await pool(batches, 2, async b => { await compareUnits(b, true); save(); }); }
 clearInterval(timer);
 
 // ── 상태와 결과 ──
@@ -134,7 +171,7 @@ const final = new Map(), rows = [], missing = [];
 for (const u of pick) {
   const r = recordOf(u), wrong = wrongItems(r), bad = ledgerCheck(u, r), observed = ITEMS.filter(n => n !== 'roof' && isObserved(r.items[n]));
   const judged = ITEMS.some(n => r.items[n]?.compare), empty = ITEMS.filter(n => !r.items[n]);
-  r.status = r.suspect ? '연결 의심' : wrong.length || bad.length ? `다름(${[...wrong, ...bad.map(b => b.item)].map(n => ITEM_LABEL[n.item ?? n] ?? n).filter((x, i, a) => a.indexOf(x) === i).join('·')})` : judged ? '맞음' : observed.length ? '미대조(본 값 있음)' : '기록으로 채움';
+  r.status = r.suspect ? '연결 의심' : wrong.length || bad.length ? `다름(${[...wrong, ...bad.map(b => b.item)].map(n => ITEM_LABEL[n.item ?? n] ?? n).filter((x, i, a) => a.indexOf(x) === i).join('·')})` : judged ? '맞음' : observed.length ? `미대조(${r.compareWhy ?? '사유 없음'})` : '사진·항공 없음(정본 기록·짐작으로 채움)';
   r.kindOfEvidence = observed.length ? '본 것(1~4단계)' : '기록(5~7단계)'; if (empty.length) missing.push({ id: u.id, name: u.name, why: '빈 항목 ' + empty.join(',') });
   const look = lookFromItems(r.items, { mapFloors: u.floors }); if (!r.suspect && Object.keys(look).length) final.set(u.key, look);
 }
@@ -154,7 +191,11 @@ const bySource = {}; for (const u of pick) for (const p of metaOf(u).photos) byS
 const noPhoto = pick.filter(u => !metaOf(u).photos.length && !isGroupFollower(u)).map(u => u.name);
 const suspects = pick.filter(u => recordOf(u).suspect).map(u => ({ id: u.id, ids: u.ids, name: u.name, key: u.key, ...recordOf(u).suspect }));
 writeJson(join(LOOKS, `${zone}.suspect.json`), suspects);
-const table = { zone, at: new Date().toISOString(), 명소: total, 건물: units.length, 손모형: guided.length, 이번건물: pick.length, 빠진수: missing.length, 빠진: missing, 못이음수: lost.length, 못이음: lost, 연결의심: suspects, 상태: statusCount, 단계표: stepTable(recs), 출처별사진: bySource, 사진없는건물: noPhoto, 호출: { 이번: callsMade(), 기록합계: callsLogged() }, 건물별: recs.map(r => ({ id: r.id, ids: r.ids, name: r.name, status: r.status, 근거: r.kindOfEvidence, 항목: Object.fromEntries(ITEMS.map(n => [n, { 단계: r.items[n].step, 자료: r.items[n].from?.page ?? r.items[n].from?.source ?? r.items[n].from?.peer ?? r.items[n].from?.kind }])) })) };
+const itemCount = { '본 것(1~4단계)': 0, '정본 기록(5단계)': 0, '비슷한 명소(6단계)': 0, '종류 클래스(7단계)': 0 }; for (const r of recs) for (const n of ITEMS) { const st = r.items[n].step; itemCount[st <= 4 ? '본 것(1~4단계)' : st === 5 ? '정본 기록(5단계)' : st === 6 ? '비슷한 명소(6단계)' : '종류 클래스(7단계)']++; }
+const uncompared = {}; for (const r of recs) if (r.status.startsWith('미대조')) uncompared[r.status] = (uncompared[r.status] ?? 0) + 1;
+const wrongItemCount = {}; for (const r of recs) if (r.status.startsWith('다름')) for (const n of ITEMS) if (r.items[n]?.compare && !r.items[n].compare.ok) wrongItemCount[ITEM_LABEL[n]] = (wrongItemCount[ITEM_LABEL[n]] ?? 0) + 1;
+const noExterior = pick.filter(u => !(recordOf(u).photos ?? []).some(p => p.same === 'yes') && metaOf(u).photos.length).length;
+const table = { zone, 항목수: itemCount, 미대조사유: uncompared, 다름항목수: wrongItemCount, 사진은있으나외관아님: noExterior, at: new Date().toISOString(), 명소: total, 건물: units.length, 손모형: guided.length, 이번건물: pick.length, 빠진수: missing.length, 빠진: missing, 못이음수: lost.length, 못이음: lost, 연결의심: suspects, 상태: statusCount, 단계표: stepTable(recs), 출처별사진: bySource, 사진없는건물: noPhoto, 호출: { 이번: callsMade(), 기록합계: callsLogged() }, 건물별: recs.map(r => ({ id: r.id, ids: r.ids, name: r.name, status: r.status, 근거: r.kindOfEvidence, 항목: Object.fromEntries(ITEMS.map(n => [n, { 단계: r.items[n].step, 자료: r.items[n].from?.page ?? r.items[n].from?.source ?? r.items[n].from?.peer ?? r.items[n].from?.kind }])) })) };
 writeJson(join(LOOKS, `${zone}.json`), table);
 {
   const sheetRows = pick.map(u => { const r = recordOf(u), ref = referenceFor(u, r, peers()), model = join(outDir, 'r1', safe(u.id) + '.jpg'); return { name: u.name, photo: ref && ref.kind !== '항공 사진' ? ref.file : null, model: existsSync(model) ? model : null, status: r.status, color: r.status.startsWith('맞음') ? '#7fd17f' : r.status.startsWith('다름') ? '#ff9f6b' : '#aaa' }; });

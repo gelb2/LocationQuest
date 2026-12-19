@@ -15,6 +15,7 @@ const DONG = /^([A-Z가-하]|\d{2,4})동|동\s*\(|아파트|단지/u;
 /** 이름 후보: 명단 이름, 건물 대장의 이름, 괄호를 뺀 이름, 영문·옛 이름. 이름을 바꿔 다시 찾을 때 차례로 쓴다. */
 export function nameVariants(item, by) {
   const out = [], push = n => { n = n?.replace(/\s+/gu, ' ').trim(); if (n && n.length > 1 && !isGeneric(n) && !out.includes(n)) out.push(n); };
+  const inst = institutionOf(by?.name) ?? institutionOf(item.name); if (inst && item.name && !item.name.includes(inst) && !isGeneric(item.name)) push(`${inst} ${item.name.replace(/\s*\(.*?\)/gu, '')}`);
   push(item.name); push(item.name?.replace(/\s*\(.*?\)/gu, '')); push(by?.name); push(item.names?.en); for (const old of item.names?.old ?? []) push(old);
   push(institutionOf(item.name)); push(institutionOf(by?.name)); return out;
 }

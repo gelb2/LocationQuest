@@ -50,8 +50,9 @@ export async function compareRound({ targets, build, outDir, round, log = () => 
   for (const { unit, record, ref } of targets) { const m = made.get(unit.key); if (!m) continue; shots.push({ id: unit.id, model: m.model, building: m.building, angleDeg: ref.angleDeg ?? 0, far: ref.far, top: ref.top, unit, record, ref, m }); }
   const { files, bad } = await shootModels(shots, join(outDir, 'r' + round));
   for (const b of bad) log('촬영 실패 ' + b);
+  for (const t of targets) if (!files.get(t.unit.id)) t.record.compareWhy = '촬영 실패';
   const pairs = [];
-  for (const s of shots) { const model = files.get(s.id); if (!model) continue; const pair = join(outDir, 'r' + round, safe(s.id) + '-pair.jpg'); await pairImage(s.ref.file, model, pair, s.ref.kind); const only = ITEMS.filter(n => JUDGED.includes(n) && s.record.items[n] && isObserved(s.record.items[n]) && (!s.ref.only || s.ref.only.includes(n))); if (!only.length) continue; pairs.push({ ...s, pair: pair.slice(LOOKS.length + 1), model, only, look: looks[s.unit.key] }); }
+  for (const s of shots) { const model = files.get(s.id); if (!model) continue; const pair = join(outDir, 'r' + round, safe(s.id) + '-pair.jpg'); await pairImage(s.ref.file, model, pair, s.ref.kind); const only = ITEMS.filter(n => JUDGED.includes(n) && s.record.items[n] && isObserved(s.record.items[n]) && (!s.ref.only || s.ref.only.includes(n))); if (!only.length) { s.record.compareWhy = '판정할 항목이 사진 기준에 없다'; continue; } pairs.push({ ...s, pair: pair.slice(LOOKS.length + 1), model, only, look: looks[s.unit.key] }); }
   let changed = 0;
   for (let i = 0; i < pairs.length; i += 3) {
     const batch = pairs.slice(i, i + 3), out = await ask({ role: 'compare', tools: ['Read'], schema: judgeSchema, prompt: promptFor(batch), label: `compare-r${round}` });
