@@ -1,8 +1,8 @@
 {
- "observedAt": "2026-12-12T17:49:05.224Z",
+ "observedAt": "2026-12-12T21:10:41.368Z",
  "cases": {
   "gwangju": {
-   "ready": 2244,
+   "ready": 2750,
    "adRequests": [],
    "errors": [],
    "groundAds": false,
@@ -73,17 +73,17 @@
      },
      "12_17": {
       "away": null,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "12_16": {
       "away": null,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "14_17": {
       "away": null,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "14_16": {
@@ -97,7 +97,7 @@
    "target": null
   },
   "seoul-off": {
-   "ready": 5286,
+   "ready": 6120,
    "adRequests": [],
    "errors": [],
    "groundAds": false,
@@ -120,14 +120,14 @@
     "built": 1,
     "slots": 16,
     "props": {
-     "frame": 495,
+     "frame": 506,
      "fin": 0,
-     "guard": 27,
+     "guard": 33,
      "rail": 12,
-     "hood": 338,
+     "hood": 331,
      "band": 24,
-     "unit": 425,
-     "pipe": 125
+     "unit": 426,
+     "pipe": 124
     },
     "propBytes": {
      "lists": 3279584,
@@ -142,19 +142,19 @@
       "Street boxes": 4992,
       "Street signs": 15768,
       "Mesh": 389544,
-      "Close grass": 802788,
       "Distant trees": 78720,
+      "Close grass": 802788,
       "Building trims": 7192872,
       "Shop trims": 3545256,
       "Shop glass": 128652,
       "Shop signs": 12264,
-      "Street posts": 5184,
+      "Street posts": 6272,
       "Signal light": 6784,
-      "Lamp pools": 15616,
+      "Lamp pools": 16704,
       "Street walls": 879228,
       "Blade signs": 4320,
-      "Street lamps": 1792,
-      "Lamp halos": 228,
+      "Street lamps": 2880,
+      "Lamp halos": 264,
       "Car paint": 11856,
       "Guard fences": 68640
      },
@@ -176,7 +176,6 @@
       "near 1": 218184,
       "near 2": 77560,
       "near 3": 181596,
-      "near 4": 730256,
       "far 2 roof": 782352,
       "far 2 tile": 111240,
       "far 2 facade": 2394576,
@@ -184,25 +183,26 @@
       "far 2 laneWhite": 262440,
       "far 2 laneYellow": 215424,
       "far 6": 235232,
+      "near 4": 730256,
       "piece 0": 24723840,
       "piece 1": 16218288,
-      "piece 3": 1862928,
+      "piece 3": 1873036,
       "piece 4": 1041360,
       "ground": 655360
      },
      "-14_-2": {
       "away": 525,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "-15_-3": {
       "away": 516,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "-13_-3": {
       "away": 444,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "-14_-4": {
@@ -236,227 +236,22 @@
    "target": null
   },
   "seoul-wall-screen-day": {
-   "site": "jongno/wall-screen/65",
-   "ready": 5752,
+   "site": "jongno/wall-screen/11",
+   "ready": 7432,
    "adRequests": [
-    "/game-map/assets/ads-QlXdw5P8.js",
+    "/game-map/assets/ads-DhBfUy14.js",
     "/game-map/ads/sky-models.bin",
     "/game-map/ads/test-metamoa-2.6x1.svg",
     "/game-map/ads/test-banner-3x1.svg",
     "/game-map/ads/seoul-ground-sites.json",
     "/game-map/ads/test-shelter-0.6x1.svg",
-    "/game-map/ads/test-screen-16x9.svg"
+    "/game-map/ads/test-screen-16x9.svg",
+    "/game-map/ads/test-pole-9x16.svg",
+    "/game-map/ads/test-board-2x1.svg"
    ],
    "errors": [],
    "groundAds": true,
-   "sites": 374,
-   "watched": [],
-   "shown": [
-    "-14_-3",
-    "-14_-2",
-    "-13_-3",
-    "-13_-2"
-   ],
-   "view": {
-    "position": [
-     -894.5000000000001,
-     41.7,
-     -663.6
-    ],
-    "target": [
-     -875.0000000000001,
-     47.6,
-     -690.7
-    ],
-    "zoom": 1,
-    "tiles": 8,
-    "built": 3,
-    "slots": 16,
-    "props": {
-     "frame": 423,
-     "fin": 0,
-     "guard": 0,
-     "rail": 0,
-     "hood": 247,
-     "band": 18,
-     "unit": 380,
-     "pipe": 68
-    },
-    "propBytes": {
-     "lists": 3279584,
-     "instances": 214016
-    },
-    "held": {
-     "-14_-3": {
-      "Pooled ground": 0,
-      "Bus stops": 1181784,
-      "Shelter glass": 14112,
-      "Bus stop names": 10036,
-      "Street boxes": 4992,
-      "Street signs": 14832,
-      "Distant trees": 78720,
-      "Mesh": 367988,
-      "Close grass": 676032,
-      "Building trims": 14609196,
-      "Shop trims": 6697020,
-      "Shop glass": 190320,
-      "Shop signs": 24252,
-      "Street posts": 5184,
-      "Signal light": 6784,
-      "Lamp pools": 17296,
-      "Lamp halos": 336,
-      "Street walls": 1388160,
-      "Blade signs": 7104,
-      "Street lamps": 1792,
-      "Car paint": 11856,
-      "Guard fences": 68640
-     },
-     "-13_-3": {
-      "Pooled ground": 0,
-      "Greenhouses": 128,
-      "Mesh": 168620,
-      "Distant trees": 81280
-     },
-     "-14_-2": {
-      "Pooled ground": 655360,
-      "Mesh": 1328728,
-      "Brook walls": 12960,
-      "Distant trees": 93600
-     },
-     "-13_-2": {},
-     "-14_-4": {
-      "Pooled ground": 0
-     },
-     "-13_-4": {},
-     "-15_-3": {},
-     "-15_-2": {}
-    },
-    "made": {
-     "-14_-3": {
-      "away": 0,
-      "state": "built",
-      "far 3": 50334192,
-      "near 0": 32016,
-      "near 1": 218184,
-      "far 2 roof": 782352,
-      "far 2 tile": 111240,
-      "far 2 facade": 2394576,
-      "far 2 foundation": 225792,
-      "far 2 laneWhite": 262440,
-      "far 2 laneYellow": 215424,
-      "far 6": 235232,
-      "near 2": 77560,
-      "near 3": 181596,
-      "near 4": 730256,
-      "piece 0": 24723840,
-      "piece 1": 16218288,
-      "piece 3": 1862928,
-      "piece 4": 1041360,
-      "ground": 655360
-     },
-     "-13_-3": {
-      "away": 289,
-      "state": "built",
-      "far 2 roof": 386856,
-      "far 2 tile": 54432,
-      "far 2 facade": 1177200,
-      "far 2 foundation": 94608,
-      "far 2 laneWhite": 175968,
-      "far 2 laneYellow": 222336,
-      "far 2": 2848,
-      "far 3": 40633776,
-      "far 4": 8144,
-      "far 5": 423408,
-      "far 6": 237792,
-      "ground": 655360
-     },
-     "-14_-2": {
-      "away": 365,
-      "state": "built",
-      "far 2 roof": 714204,
-      "far 2 tile": 55836,
-      "far 2 facade": 1991088,
-      "far 2 foundation": 301104,
-      "far 2 laneWhite": 594720,
-      "far 2 laneYellow": 347760,
-      "far 2 laneBlue": 33696,
-      "far 3": 24611472,
-      "far 5": 37420,
-      "far 6": 250112,
-      "ground": 655360
-     },
-     "-13_-2": {
-      "away": 466,
-      "state": "building",
-      "ground": 0
-     },
-     "-14_-4": {
-      "away": 595,
-      "state": "building",
-      "ground": 1134592
-     },
-     "-13_-4": {
-      "away": 661,
-      "state": "building",
-      "ground": 0
-     },
-     "-15_-3": {
-      "away": 671,
-      "state": "building",
-      "ground": 0
-     },
-     "-15_-2": {
-      "away": 764,
-      "state": "building",
-      "ground": 0
-     }
-    }
-   },
-   "log": [
-    {
-     "token": "test-screen-70",
-     "provider": "metamoa",
-     "slot": "screen",
-     "at": 9324,
-     "continuousMs": 2058,
-     "screen": 0.0242,
-     "inside": 0.636,
-     "angle": 45,
-     "kind": "wall-screen",
-     "site": "jongno/wall-screen/65",
-     "source": "rule/crossing"
-    }
-   ],
-   "target": {
-    "token": "test-screen-70",
-    "provider": "metamoa",
-    "slot": "screen",
-    "at": 9324,
-    "continuousMs": 2058,
-    "screen": 0.0242,
-    "inside": 0.636,
-    "angle": 45,
-    "kind": "wall-screen",
-    "site": "jongno/wall-screen/65",
-    "source": "rule/crossing"
-   },
-   "file": "ground-wall-screen-day.jpg"
-  },
-  "seoul-wall-screen-night": {
-   "site": "jongno/wall-screen/65",
-   "ready": 6075,
-   "adRequests": [
-    "/game-map/assets/ads-QlXdw5P8.js",
-    "/game-map/ads/sky-models.bin",
-    "/game-map/ads/test-metamoa-2.6x1.svg",
-    "/game-map/ads/test-banner-3x1.svg",
-    "/game-map/ads/seoul-ground-sites.json",
-    "/game-map/ads/test-shelter-0.6x1.svg",
-    "/game-map/ads/test-screen-16x9.svg"
-   ],
-   "errors": [],
-   "groundAds": true,
-   "sites": 374,
+   "sites": 768,
    "watched": [],
    "shown": [
     "-14_-3",
@@ -480,14 +275,14 @@
     "built": 1,
     "slots": 16,
     "props": {
-     "frame": 459,
+     "frame": 423,
      "fin": 0,
      "guard": 0,
      "rail": 0,
-     "hood": 263,
+     "hood": 247,
      "band": 18,
-     "unit": 401,
-     "pipe": 71
+     "unit": 380,
+     "pipe": 68
     },
     "propBytes": {
      "lists": 3279584,
@@ -501,28 +296,24 @@
       "Bus stop names": 10036,
       "Street boxes": 4992,
       "Street signs": 14832,
-      "Mesh": 364488,
+      "Mesh": 367988,
       "Distant trees": 78720,
       "Close grass": 676032,
       "Building trims": 14609196,
-      "Shop trims": 6697020,
+      "Shop trims": 6693996,
       "Shop glass": 190320,
       "Shop signs": 24252,
-      "Street posts": 5184,
+      "Street posts": 6272,
       "Signal light": 6784,
-      "Lamp pools": 15616,
+      "Lamp pools": 18384,
+      "Lamp halos": 540,
       "Street walls": 1388160,
       "Blade signs": 7104,
-      "Street lamps": 1792,
+      "Street lamps": 2880,
       "Car paint": 11856,
-      "Lamp halos": 84,
       "Guard fences": 68640
      },
-     "-13_-3": {
-      "Pooled ground": 0,
-      "Greenhouses": 128,
-      "Mesh": 3584
-     },
+     "-13_-3": {},
      "-14_-2": {},
      "-13_-2": {},
      "-14_-4": {},
@@ -549,23 +340,14 @@
       "near 4": 730256,
       "piece 0": 24723840,
       "piece 1": 16218288,
-      "piece 3": 1862928,
+      "piece 3": 1873036,
       "piece 4": 1041360,
       "ground": 655360
      },
      "-13_-3": {
       "away": 289,
       "state": "building",
-      "far 2 roof": 386856,
-      "far 2 tile": 54432,
-      "far 2 facade": 1177200,
-      "far 2 foundation": 94608,
-      "far 2 laneWhite": 175968,
-      "far 2 laneYellow": 222336,
-      "far 2": 2848,
-      "far 3": 40633776,
-      "far 4": 8144,
-      "ground": 655360
+      "ground": 0
      },
      "-14_-2": {
       "away": 365,
@@ -584,7 +366,7 @@
      },
      "-13_-4": {
       "away": 661,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "-15_-3": {
@@ -594,7 +376,7 @@
      },
      "-15_-2": {
       "away": 764,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      }
     }
@@ -604,13 +386,13 @@
      "token": "test-screen-70",
      "provider": "metamoa",
      "slot": "screen",
-     "at": 9572,
-     "continuousMs": 2008,
+     "at": 11011,
+     "continuousMs": 2189,
      "screen": 0.0242,
      "inside": 0.636,
      "angle": 45,
      "kind": "wall-screen",
-     "site": "jongno/wall-screen/65",
+     "site": "jongno/wall-screen/11",
      "source": "rule/crossing"
     }
    ],
@@ -618,40 +400,215 @@
     "token": "test-screen-70",
     "provider": "metamoa",
     "slot": "screen",
-    "at": 9572,
-    "continuousMs": 2008,
+    "at": 11011,
+    "continuousMs": 2189,
     "screen": 0.0242,
     "inside": 0.636,
     "angle": 45,
     "kind": "wall-screen",
-    "site": "jongno/wall-screen/65",
+    "site": "jongno/wall-screen/11",
     "source": "rule/crossing"
    },
-   "file": "ground-wall-screen-night.jpg"
+   "file": "ground-wall-screen-day.jpg"
   },
-  "seoul-osm-screen-day": {
-   "site": "jongno/wall-screen/128",
-   "ready": 5107,
+  "seoul-wall-screen-night": {
+   "site": "jongno/wall-screen/11",
+   "ready": 7661,
    "adRequests": [
-    "/game-map/assets/ads-QlXdw5P8.js",
+    "/game-map/assets/ads-DhBfUy14.js",
     "/game-map/ads/sky-models.bin",
     "/game-map/ads/test-metamoa-2.6x1.svg",
     "/game-map/ads/test-banner-3x1.svg",
     "/game-map/ads/seoul-ground-sites.json",
     "/game-map/ads/test-shelter-0.6x1.svg",
-    "/game-map/ads/test-screen-16x9.svg"
+    "/game-map/ads/test-screen-16x9.svg",
+    "/game-map/ads/test-pole-9x16.svg",
+    "/game-map/ads/test-board-2x1.svg"
    ],
    "errors": [],
    "groundAds": true,
-   "sites": 374,
+   "sites": 768,
    "watched": [],
    "shown": [
     "-14_-3",
     "-14_-2",
     "-13_-3",
+    "-13_-2"
+   ],
+   "view": {
+    "position": [
+     -894.5000000000001,
+     41.7,
+     -663.6
+    ],
+    "target": [
+     -875.0000000000001,
+     47.6,
+     -690.7
+    ],
+    "zoom": 1,
+    "tiles": 8,
+    "built": 1,
+    "slots": 16,
+    "props": {
+     "frame": 426,
+     "fin": 0,
+     "guard": 0,
+     "rail": 0,
+     "hood": 249,
+     "band": 18,
+     "unit": 386,
+     "pipe": 68
+    },
+    "propBytes": {
+     "lists": 3279584,
+     "instances": 214016
+    },
+    "held": {
+     "-14_-3": {
+      "Pooled ground": 0,
+      "Bus stops": 1181784,
+      "Shelter glass": 14112,
+      "Bus stop names": 10036,
+      "Street boxes": 4992,
+      "Street signs": 14832,
+      "Mesh": 364488,
+      "Distant trees": 78720,
+      "Close grass": 676032,
+      "Building trims": 14609196,
+      "Shop trims": 6697020,
+      "Shop glass": 190320,
+      "Shop signs": 24252,
+      "Street posts": 6272,
+      "Signal light": 6784,
+      "Lamp pools": 16704,
+      "Street walls": 1388160,
+      "Blade signs": 7104,
+      "Street lamps": 2880,
+      "Car paint": 11856,
+      "Lamp halos": 204,
+      "Guard fences": 68640
+     },
+     "-13_-3": {},
+     "-14_-2": {},
+     "-13_-2": {},
+     "-14_-4": {},
+     "-13_-4": {},
+     "-15_-3": {},
+     "-15_-2": {}
+    },
+    "made": {
+     "-14_-3": {
+      "away": 0,
+      "state": "built",
+      "far 3": 50334192,
+      "near 0": 32016,
+      "near 1": 218184,
+      "near 2": 77560,
+      "near 3": 181596,
+      "far 2 roof": 782352,
+      "far 2 tile": 111240,
+      "far 2 facade": 2394576,
+      "far 2 foundation": 225792,
+      "far 2 laneWhite": 262440,
+      "far 2 laneYellow": 215424,
+      "far 6": 235232,
+      "near 4": 730256,
+      "piece 0": 24723840,
+      "piece 1": 16218288,
+      "piece 3": 1873036,
+      "piece 4": 1041360,
+      "ground": 655360
+     },
+     "-13_-3": {
+      "away": 289,
+      "state": "building",
+      "ground": 0
+     },
+     "-14_-2": {
+      "away": 365,
+      "state": "building",
+      "ground": 0
+     },
+     "-13_-2": {
+      "away": 466,
+      "state": "reading",
+      "ground": 0
+     },
+     "-14_-4": {
+      "away": 595,
+      "state": "building",
+      "ground": 0
+     },
+     "-13_-4": {
+      "away": 661,
+      "state": "reading",
+      "ground": 0
+     },
+     "-15_-3": {
+      "away": 671,
+      "state": "reading",
+      "ground": 0
+     },
+     "-15_-2": {
+      "away": 764,
+      "state": "reading",
+      "ground": 0
+     }
+    }
+   },
+   "log": [
+    {
+     "token": "test-screen-70",
+     "provider": "metamoa",
+     "slot": "screen",
+     "at": 11095,
+     "continuousMs": 2057,
+     "screen": 0.0242,
+     "inside": 0.635,
+     "angle": 45,
+     "kind": "wall-screen",
+     "site": "jongno/wall-screen/11",
+     "source": "rule/crossing"
+    }
+   ],
+   "target": {
+    "token": "test-screen-70",
+    "provider": "metamoa",
+    "slot": "screen",
+    "at": 11095,
+    "continuousMs": 2057,
+    "screen": 0.0242,
+    "inside": 0.635,
+    "angle": 45,
+    "kind": "wall-screen",
+    "site": "jongno/wall-screen/11",
+    "source": "rule/crossing"
+   },
+   "file": "ground-wall-screen-night.jpg"
+  },
+  "seoul-osm-screen-day": {
+   "site": "jongno/wall-screen/70",
+   "ready": 7852,
+   "adRequests": [
+    "/game-map/assets/ads-DhBfUy14.js",
+    "/game-map/ads/sky-models.bin",
+    "/game-map/ads/test-metamoa-2.6x1.svg",
+    "/game-map/ads/test-banner-3x1.svg",
+    "/game-map/ads/seoul-ground-sites.json",
+    "/game-map/ads/test-shelter-0.6x1.svg",
+    "/game-map/ads/test-screen-16x9.svg",
+    "/game-map/ads/test-pole-9x16.svg",
+    "/game-map/ads/test-board-2x1.svg"
+   ],
+   "errors": [],
+   "groundAds": true,
+   "sites": 768,
+   "watched": [],
+   "shown": [
+    "-14_-2",
     "-13_-2",
-    "-13_-1",
-    "-12_-2"
+    "-13_-1"
    ],
    "view": {
     "position": [
@@ -675,7 +632,7 @@
      "rail": 0,
      "hood": 62,
      "band": 0,
-     "unit": 110,
+     "unit": 109,
      "pipe": 11
     },
     "propBytes": {
@@ -686,7 +643,7 @@
      "-13_-2": {
       "Pooled ground": 0,
       "Mesh": 458976,
-      "Bus stops": 4130236,
+      "Bus stops": 4130300,
       "Shelter glass": 16352,
       "Bus stop names": 17580,
       "Distant trees": 117200,
@@ -702,14 +659,11 @@
       "Shop signs": 2916,
       "Building trims": 36012,
       "Blade signs": 576,
-      "Shop trims": 191880,
-      "Shop glass": 3444,
+      "Shop trims": 190608,
+      "Shop glass": 3396,
       "Street walls": 35280
      },
-     "-14_-2": {
-      "Pooled ground": 0,
-      "Mesh": 40176
-     },
+     "-14_-2": {},
      "-13_-1": {},
      "-14_-1": {},
      "-13_-3": {},
@@ -722,7 +676,7 @@
       "state": "built",
       "far 3": 15636384,
       "far 4": 156248,
-      "near 0": 87912,
+      "near 0": 1185736,
       "far 2 roof": 455112,
       "far 2 tile": 15768,
       "far 2 facade": 1322784,
@@ -745,14 +699,7 @@
      "-14_-2": {
       "away": 141,
       "state": "building",
-      "far 2 roof": 714204,
-      "far 2 tile": 55836,
-      "far 2 facade": 1991088,
-      "far 2 foundation": 301104,
-      "far 2 laneWhite": 594720,
-      "far 2 laneYellow": 347760,
-      "far 2 laneBlue": 33696,
-      "ground": 655360
+      "ground": 0
      },
      "-13_-1": {
       "away": 332,
@@ -766,266 +713,236 @@
      },
      "-13_-3": {
       "away": 628,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "-14_-3": {
       "away": 644,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "-12_-2": {
       "away": 819,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      }
     }
    },
    "log": [
     {
-     "token": "test-screen-133",
+     "token": "test-screen-129",
      "provider": "metamoa",
      "slot": "screen",
-     "at": 9270,
-     "continuousMs": 2061,
+     "at": 11945,
+     "continuousMs": 2090,
      "screen": 0.261,
      "inside": 0.954,
      "angle": 4,
      "kind": "wall-screen",
-     "site": "jongno/wall-screen/128",
+     "site": "jongno/wall-screen/70",
      "source": "osm/way/1215689843"
     }
    ],
    "target": {
-    "token": "test-screen-133",
+    "token": "test-screen-129",
     "provider": "metamoa",
     "slot": "screen",
-    "at": 9270,
-    "continuousMs": 2061,
+    "at": 11945,
+    "continuousMs": 2090,
     "screen": 0.261,
     "inside": 0.954,
     "angle": 4,
     "kind": "wall-screen",
-    "site": "jongno/wall-screen/128",
+    "site": "jongno/wall-screen/70",
     "source": "osm/way/1215689843"
    },
    "file": "ground-osm-screen-day.jpg"
   },
   "seoul-roof-screen-day": {
-   "site": "jongno/roof-screen/69",
-   "ready": 4775,
+   "site": "jongno/roof-screen/292",
+   "ready": 9493,
    "adRequests": [
-    "/game-map/assets/ads-QlXdw5P8.js",
+    "/game-map/assets/ads-DhBfUy14.js",
     "/game-map/ads/sky-models.bin",
     "/game-map/ads/test-metamoa-2.6x1.svg",
     "/game-map/ads/test-banner-3x1.svg",
     "/game-map/ads/seoul-ground-sites.json",
     "/game-map/ads/test-shelter-0.6x1.svg",
-    "/game-map/ads/test-screen-16x9.svg"
+    "/game-map/ads/test-screen-16x9.svg",
+    "/game-map/ads/test-pole-9x16.svg",
+    "/game-map/ads/test-board-2x1.svg"
    ],
    "errors": [],
    "groundAds": true,
-   "sites": 374,
+   "sites": 768,
    "watched": [],
    "shown": [
-    "-14_-3",
-    "-14_-2",
-    "-13_-3",
-    "-13_-2"
+    "-13_-2",
+    "-12_-2",
+    "-12_-1"
    ],
    "view": {
     "position": [
-     -605.7,
-     55.0229116666666,
-     -422
+     694.6000000000001,
+     42.05978333333422,
+     637.6
     ],
     "target": [
-     -675.2,
-     65.37158333333326,
-     -413.8
+     689.2000000000002,
+     50.33778333333274,
+     567.9
     ],
     "zoom": 1,
-    "tiles": 4,
-    "built": 4,
+    "tiles": 6,
+    "built": 1,
     "slots": 16,
     "props": {
-     "frame": 118,
+     "frame": 196,
      "fin": 0,
-     "guard": 0,
+     "guard": 2,
      "rail": 0,
-     "hood": 280,
+     "hood": 252,
      "band": 0,
-     "unit": 449,
-     "pipe": 62
+     "unit": 326,
+     "pipe": 54
     },
     "propBytes": {
-     "lists": 3496556,
-     "instances": 194560
+     "lists": 3063508,
+     "instances": 233472
     },
     "held": {
-     "-14_-3": {
+     "-12_-2": {
       "Pooled ground": 0,
-      "Bus stops": 22080,
-      "Shelter glass": 14112,
-      "Bus stop names": 6576,
+      "Mesh": 563132,
+      "Bus stops": 25664,
+      "Shelter glass": 14560,
+      "Bus stop names": 7736,
+      "Distant trees": 128000,
       "LineSegments": 0,
-      "Street boxes": 4992,
-      "Street signs": 18000,
-      "Mesh": 442868,
+      "Street boxes": 8000,
+      "Street signs": 15120,
       "Close grass": 802788,
-      "Distant trees": 78720,
-      "Building trims": 17822928,
-      "Shop trims": 9096672,
-      "Shop glass": 244020,
-      "Shop signs": 36912,
-      "Street posts": 5184,
-      "Signal light": 6784,
-      "Lamp pools": 17296,
-      "Lamp halos": 336,
-      "Street walls": 1478400,
-      "Blade signs": 11232,
-      "Street lamps": 1792,
-      "Car paint": 11856,
-      "Guard fences": 68640
+      "Building trims": 6163272,
+      "Blade signs": 21504,
+      "Shop trims": 7780968,
+      "Shop glass": 168888,
+      "Shop signs": 49548,
+      "Street posts": 11520,
+      "Signal light": 15104,
+      "Lamp pools": 24848,
+      "Lamp halos": 744,
+      "Car paint": 6536,
+      "Street walls": 745680,
+      "Street lamps": 3968,
+      "Guard fences": 8064
      },
-     "-13_-3": {
-      "Pooled ground": 0,
-      "Mesh": 1004380,
-      "Greenhouses": 2848,
-      "Distant trees": 81280
-     },
-     "-14_-2": {
-      "Pooled ground": 0,
-      "Mesh": 219712,
-      "Brook walls": 12960,
-      "Distant trees": 93600
-     },
-     "-13_-2": {
-      "Pooled ground": 1400832,
-      "Mesh": 2633620,
-      "Fortress wall": 79200,
-      "Bridge abutments": 7488,
-      "Brook walls": 211680,
-      "Distant trees": 117200
-     }
+     "-12_-1": {},
+     "-13_-2": {},
+     "-13_-1": {},
+     "-11_-2": {},
+     "-11_-1": {}
     },
     "made": {
-     "-14_-3": {
+     "-12_-2": {
       "away": 0,
       "state": "built",
-      "far 3": 50334192,
-      "near 0": 32016,
-      "near 1": 218184,
-      "near 2": 77560,
-      "near 3": 181596,
+      "far 3": 64225728,
+      "far 4": 249864,
+      "near 0": 608144,
+      "far 2 roof": 608580,
+      "far 2 tile": 85968,
+      "far 2 facade": 1907496,
+      "far 2 foundation": 2592,
+      "far 2 laneWhite": 661248,
+      "far 2 laneYellow": 447984,
+      "far 2 laneBlue": 40752,
+      "far 2": 6066,
+      "far 5": 985844,
+      "far 6": 284512,
+      "near 1": 375416,
+      "near 2": 194740,
+      "near 3": 173704,
       "near 4": 730256,
-      "far 2 roof": 782352,
-      "far 2 tile": 111240,
-      "far 2 facade": 2394576,
-      "far 2 foundation": 225792,
-      "far 2 laneWhite": 262440,
-      "far 2 laneYellow": 215424,
-      "far 6": 235232,
-      "piece 0": 26481600,
-      "piece 1": 18775608,
-      "piece 3": 1862928,
-      "piece 4": 1041360,
-      "ground": 655360
+      "piece 0": 19815744,
+      "piece 1": 29645352,
+      "piece 3": 1613400,
+      "piece 4": 1161992,
+      "ground": 1748992
      },
-     "-13_-3": {
-      "away": 0,
-      "state": "built",
-      "far 2 roof": 386856,
-      "far 2 tile": 54432,
-      "far 2 facade": 1177200,
-      "far 2 foundation": 94608,
-      "far 2 laneWhite": 175968,
-      "far 2 laneYellow": 222336,
-      "far 2": 2848,
-      "far 3": 40633776,
-      "far 4": 8144,
-      "far 5": 423408,
-      "far 6": 237792,
-      "ground": 655360
-     },
-     "-14_-2": {
-      "away": 124,
-      "state": "built",
-      "far 2 roof": 714204,
-      "far 2 tile": 55836,
-      "far 2 facade": 1991088,
-      "far 2 foundation": 301104,
-      "far 2 laneWhite": 594720,
-      "far 2 laneYellow": 347760,
-      "far 2 laneBlue": 33696,
-      "far 3": 24611472,
-      "far 5": 37420,
-      "far 6": 250112,
-      "ground": 655360
+     "-12_-1": {
+      "away": 24,
+      "state": "building",
+      "ground": 0
      },
      "-13_-2": {
-      "away": 124,
-      "state": "built",
-      "far 2 roof": 455112,
-      "far 2 tile": 15768,
-      "far 2 facade": 1322784,
-      "far 2 foundation": 16848,
-      "far 2 laneWhite": 1052712,
-      "far 2 laneYellow": 522432,
-      "far 2 laneBlue": 41472,
-      "far 3": 15636384,
-      "far 4": 156248,
-      "far 5": 904976,
-      "far 6": 273712,
-      "ground": 1400832
+      "away": 340,
+      "state": "building",
+      "ground": 0
+     },
+     "-13_-1": {
+      "away": 341,
+      "state": "reading",
+      "ground": 0
+     },
+     "-11_-2": {
+      "away": 620,
+      "state": "reading",
+      "ground": 0
+     },
+     "-11_-1": {
+      "away": 620,
+      "state": "reading",
+      "ground": 0
      }
     }
    },
    "log": [
     {
-     "token": "test-screen-74",
+     "token": "test-screen-351",
      "provider": "metamoa",
      "slot": "screen",
-     "at": 9075,
-     "continuousMs": 2061,
+     "at": 13764,
+     "continuousMs": 2050,
      "screen": 0.0201,
-     "inside": 1,
-     "angle": 8,
+     "inside": 0.994,
+     "angle": 7,
      "kind": "roof-screen",
-     "site": "jongno/roof-screen/69",
+     "site": "jongno/roof-screen/292",
      "source": "rule/roof"
     }
    ],
    "target": {
-    "token": "test-screen-74",
+    "token": "test-screen-351",
     "provider": "metamoa",
     "slot": "screen",
-    "at": 9075,
-    "continuousMs": 2061,
+    "at": 13764,
+    "continuousMs": 2050,
     "screen": 0.0201,
-    "inside": 1,
-    "angle": 8,
+    "inside": 0.994,
+    "angle": 7,
     "kind": "roof-screen",
-    "site": "jongno/roof-screen/69",
+    "site": "jongno/roof-screen/292",
     "source": "rule/roof"
    },
    "file": "ground-roof-screen-day.jpg"
   },
   "seoul-shelter-day": {
-   "site": "jongno/shelter/53",
-   "ready": 5102,
+   "site": "jongno/shelter/0",
+   "ready": 8174,
    "adRequests": [
-    "/game-map/assets/ads-QlXdw5P8.js",
+    "/game-map/assets/ads-DhBfUy14.js",
     "/game-map/ads/sky-models.bin",
     "/game-map/ads/test-metamoa-2.6x1.svg",
     "/game-map/ads/test-banner-3x1.svg",
     "/game-map/ads/seoul-ground-sites.json",
     "/game-map/ads/test-shelter-0.6x1.svg",
-    "/game-map/ads/test-screen-16x9.svg"
+    "/game-map/ads/test-screen-16x9.svg",
+    "/game-map/ads/test-pole-9x16.svg",
+    "/game-map/ads/test-board-2x1.svg"
    ],
    "errors": [],
    "groundAds": true,
-   "sites": 374,
+   "sites": 768,
    "watched": [],
    "shown": [
     "-14_-3",
@@ -1046,17 +963,17 @@
     ],
     "zoom": 1,
     "tiles": 8,
-    "built": 7,
+    "built": 1,
     "slots": 16,
     "props": {
-     "frame": 567,
+     "frame": 550,
      "fin": 0,
      "guard": 0,
      "rail": 5,
-     "hood": 396,
+     "hood": 389,
      "band": 0,
-     "unit": 452,
-     "pipe": 123
+     "unit": 458,
+     "pipe": 125
     },
     "propBytes": {
      "lists": 3279584,
@@ -1078,70 +995,23 @@
       "Shop trims": 4603116,
       "Shop glass": 138456,
       "Shop signs": 15732,
-      "Street posts": 5184,
+      "Street posts": 6272,
       "Signal light": 6784,
-      "Lamp pools": 17296,
-      "Lamp halos": 336,
+      "Lamp pools": 18384,
+      "Lamp halos": 540,
       "Street walls": 1323840,
       "Blade signs": 3936,
-      "Street lamps": 1792,
+      "Street lamps": 2880,
       "Car paint": 11856,
       "Guard fences": 4680
      },
-     "-13_-3": {
-      "Pooled ground": 655360,
-      "Mesh": 1583252,
-      "Building foundations": 94608,
-      "Greenhouses": 2848,
-      "Tiled roofs": 641520,
-      "Timber halls": 31232736,
-      "Fortress wall": 348480,
-      "Distant trees": 81280
-     },
-     "-14_-2": {
-      "Pooled ground": 655360,
-      "Mesh": 1170400,
-      "Brook walls": 12960,
-      "Distant trees": 93600
-     },
-     "-13_-2": {
-      "Pooled ground": 1400832,
-      "Mesh": 4408708,
-      "Building foundations": 16848,
-      "Tiled roofs": 3473280,
-      "Timber halls": 12083904,
-      "Fortress wall": 79200,
-      "Bridge abutments": 7488,
-      "Brook walls": 211680,
-      "Distant trees": 117200
-     },
-     "-14_-4": {
-      "Pooled ground": 1134592,
-      "Mesh": 752376,
-      "Tiled roofs": 712800,
-      "Timber halls": 2548800,
-      "Fortress wall": 240480,
-      "Bridge abutments": 1152,
-      "Brook walls": 10800,
-      "Distant trees": 236240
-     },
-     "-15_-3": {
-      "Pooled ground": 0,
-      "Distant trees": 356080,
-      "Mesh": 156372
-     },
-     "-13_-4": {
-      "Pooled ground": 655360,
-      "Mesh": 807748,
-      "Tiled roofs": 574560,
-      "Timber halls": 1876608,
-      "Brook walls": 18000,
-      "Distant trees": 353200
-     },
-     "-15_-2": {
-      "Pooled ground": 0,
-      "Mesh": 42120
-     }
+     "-13_-3": {},
+     "-14_-2": {},
+     "-13_-2": {},
+     "-14_-4": {},
+     "-15_-3": {},
+     "-13_-4": {},
+     "-15_-2": {}
     },
     "made": {
      "-14_-3": {
@@ -1162,166 +1032,99 @@
       "near 4": 730256,
       "piece 0": 24723840,
       "piece 1": 16218288,
-      "piece 3": 1862928,
+      "piece 3": 1873036,
       "piece 4": 1041360,
       "ground": 655360
      },
      "-13_-3": {
       "away": 299,
-      "state": "built",
-      "far 2 roof": 386856,
-      "far 2 tile": 54432,
-      "far 2 facade": 1177200,
-      "far 2 foundation": 94608,
-      "far 2 laneWhite": 175968,
-      "far 2 laneYellow": 222336,
-      "far 2": 2848,
-      "far 3": 40633776,
-      "far 4": 8144,
-      "far 5": 423408,
-      "far 6": 237792,
-      "ground": 655360
+      "state": "building",
+      "ground": 0
      },
      "-14_-2": {
       "away": 359,
-      "state": "built",
-      "far 2 roof": 714204,
-      "far 2 tile": 55836,
-      "far 2 facade": 1991088,
-      "far 2 foundation": 301104,
-      "far 2 laneWhite": 594720,
-      "far 2 laneYellow": 347760,
-      "far 2 laneBlue": 33696,
-      "far 3": 24611472,
-      "far 5": 37420,
-      "far 6": 250112,
-      "ground": 655360
+      "state": "building",
+      "ground": 0
      },
      "-13_-2": {
       "away": 467,
-      "state": "built",
-      "far 2 roof": 455112,
-      "far 2 tile": 15768,
-      "far 2 facade": 1322784,
-      "far 2 foundation": 16848,
-      "far 2 laneWhite": 1052712,
-      "far 2 laneYellow": 522432,
-      "far 2 laneBlue": 41472,
-      "far 3": 15636384,
-      "far 4": 156248,
-      "far 5": 904976,
-      "far 6": 273712,
-      "ground": 1400832
+      "state": "reading",
+      "ground": 0
      },
      "-14_-4": {
       "away": 601,
-      "state": "built",
-      "far 2 roof": 247320,
-      "far 2 tile": 40284,
-      "far 2 facade": 755784,
-      "far 2 foundation": 212400,
-      "far 2 laneWhite": 192672,
-      "far 2 laneYellow": 307728,
-      "far 3": 3661920,
-      "far 4": 6432,
-      "far 5": 30924,
-      "far 6": 392752,
-      "ground": 1134592
+      "state": "building",
+      "ground": 0
      },
      "-15_-3": {
       "away": 661,
-      "state": "built",
-      "far 2 roof": 150336,
-      "far 2 tile": 16524,
-      "far 2 facade": 450576,
-      "far 2 foundation": 162000,
-      "far 2 laneWhite": 147816,
-      "far 2 laneYellow": 169632,
-      "far 2 laneBlue": 23616,
-      "far 3": 1413360,
-      "far 6": 512592,
-      "ground": 655360
+      "state": "building",
+      "ground": 0
      },
      "-13_-4": {
       "away": 671,
-      "state": "built",
-      "far 2 roof": 135000,
-      "far 2 tile": 20520,
-      "far 2 facade": 426384,
-      "far 2 foundation": 115920,
-      "far 2 laneWhite": 13752,
-      "far 2 laneYellow": 148752,
-      "far 3": 2451168,
-      "far 4": 10144,
-      "far 5": 49824,
-      "far 6": 509712,
-      "ground": 655360
+      "state": "reading",
+      "ground": 0
      },
      "-15_-2": {
       "away": 753,
-      "state": "building",
-      "far 2 roof": 767988,
-      "far 2 tile": 40500,
-      "far 2 facade": 2161512,
-      "far 2 foundation": 368208,
-      "far 2 laneWhite": 604080,
-      "far 2 laneYellow": 333648,
-      "far 2 laneBlue": 44352,
-      "ground": 655360
+      "state": "reading",
+      "ground": 0
      }
     }
    },
    "log": [
     {
-     "token": "test-shelter-58",
+     "token": "test-shelter-59",
      "provider": "metamoa",
      "slot": "shelter",
-     "at": 9219,
-     "continuousMs": 2068,
-     "screen": 0.0436,
-     "inside": 0.817,
+     "at": 12115,
+     "continuousMs": 2055,
+     "screen": 0.0433,
+     "inside": 0.812,
      "angle": 5,
      "kind": "shelter",
-     "site": "jongno/shelter/53",
+     "site": "jongno/shelter/0",
      "source": "map/street_objects/stop/210469"
     }
    ],
    "target": {
-    "token": "test-shelter-58",
+    "token": "test-shelter-59",
     "provider": "metamoa",
     "slot": "shelter",
-    "at": 9219,
-    "continuousMs": 2068,
-    "screen": 0.0436,
-    "inside": 0.817,
+    "at": 12115,
+    "continuousMs": 2055,
+    "screen": 0.0433,
+    "inside": 0.812,
     "angle": 5,
     "kind": "shelter",
-    "site": "jongno/shelter/53",
+    "site": "jongno/shelter/0",
     "source": "map/street_objects/stop/210469"
    },
    "file": "ground-shelter-day.jpg"
   },
   "seoul-shelter-night": {
-   "site": "jongno/shelter/53",
-   "ready": 5192,
+   "site": "jongno/shelter/0",
+   "ready": 8502,
    "adRequests": [
-    "/game-map/assets/ads-QlXdw5P8.js",
+    "/game-map/assets/ads-DhBfUy14.js",
     "/game-map/ads/sky-models.bin",
     "/game-map/ads/test-metamoa-2.6x1.svg",
     "/game-map/ads/test-banner-3x1.svg",
     "/game-map/ads/seoul-ground-sites.json",
     "/game-map/ads/test-shelter-0.6x1.svg",
-    "/game-map/ads/test-screen-16x9.svg"
+    "/game-map/ads/test-screen-16x9.svg",
+    "/game-map/ads/test-pole-9x16.svg",
+    "/game-map/ads/test-board-2x1.svg"
    ],
    "errors": [],
    "groundAds": true,
-   "sites": 374,
+   "sites": 768,
    "watched": [],
    "shown": [
     "-14_-3",
     "-14_-2",
-    "-13_-3",
-    "-13_-2"
+    "-13_-3"
    ],
    "view": {
     "position": [
@@ -1336,17 +1139,17 @@
     ],
     "zoom": 1,
     "tiles": 8,
-    "built": 5,
+    "built": 1,
     "slots": 16,
     "props": {
-     "frame": 567,
+     "frame": 570,
      "fin": 0,
      "guard": 0,
      "rail": 5,
-     "hood": 396,
+     "hood": 400,
      "band": 0,
-     "unit": 452,
-     "pipe": 123
+     "unit": 453,
+     "pipe": 121
     },
     "propBytes": {
      "lists": 3279584,
@@ -1362,57 +1165,27 @@
       "Street boxes": 4992,
       "Street signs": 14112,
       "Mesh": 394584,
-      "Close grass": 676032,
       "Distant trees": 78720,
+      "Close grass": 676032,
       "Building trims": 10301136,
       "Shop trims": 4603116,
       "Shop glass": 138456,
       "Shop signs": 15732,
-      "Street posts": 5184,
+      "Street posts": 6272,
       "Signal light": 6784,
-      "Lamp pools": 15616,
+      "Lamp pools": 16704,
       "Lamp halos": 228,
       "Street walls": 1323840,
       "Blade signs": 3936,
-      "Street lamps": 1792,
+      "Street lamps": 2880,
       "Car paint": 11856,
       "Guard fences": 4680
      },
-     "-13_-3": {
-      "Pooled ground": 655360,
-      "Mesh": 1307852,
-      "Greenhouses": 2848,
-      "Fortress wall": 348480,
-      "Distant trees": 81280
-     },
-     "-14_-2": {
-      "Pooled ground": 655360,
-      "Mesh": 1170400,
-      "Brook walls": 12960,
-      "Distant trees": 93600
-     },
-     "-13_-2": {
-      "Pooled ground": 1400832,
-      "Mesh": 3559040,
-      "Building foundations": 16848,
-      "Tiled roofs": 3473280,
-      "Timber halls": 12083904,
-      "Fortress wall": 79200,
-      "Bridge abutments": 7488
-     },
-     "-14_-4": {
-      "Pooled ground": 1134592,
-      "Mesh": 688872,
-      "Fortress wall": 240480,
-      "Bridge abutments": 1152,
-      "Brook walls": 10800,
-      "Distant trees": 236240
-     },
-     "-15_-3": {
-      "Pooled ground": 0,
-      "Distant trees": 356080,
-      "Mesh": 156372
-     },
+     "-13_-3": {},
+     "-14_-2": {},
+     "-13_-2": {},
+     "-14_-4": {},
+     "-15_-3": {},
      "-13_-4": {},
      "-15_-2": {}
     },
@@ -1425,7 +1198,6 @@
       "near 1": 218184,
       "near 2": 77560,
       "near 3": 181596,
-      "near 4": 730256,
       "far 2 roof": 782352,
       "far 2 tile": 111240,
       "far 2 facade": 2394576,
@@ -1433,151 +1205,103 @@
       "far 2 laneWhite": 262440,
       "far 2 laneYellow": 215424,
       "far 6": 235232,
+      "near 4": 730256,
       "piece 0": 24723840,
       "piece 1": 16218288,
-      "piece 3": 1862928,
+      "piece 3": 1873036,
       "piece 4": 1041360,
       "ground": 655360
      },
      "-13_-3": {
       "away": 299,
-      "state": "built",
-      "far 2 roof": 386856,
-      "far 2 tile": 54432,
-      "far 2 facade": 1177200,
-      "far 2 foundation": 94608,
-      "far 2 laneWhite": 175968,
-      "far 2 laneYellow": 222336,
-      "far 2": 2848,
-      "far 3": 40633776,
-      "far 4": 8144,
-      "far 5": 423408,
-      "far 6": 237792,
-      "ground": 655360
+      "state": "building",
+      "ground": 0
      },
      "-14_-2": {
       "away": 359,
-      "state": "built",
-      "far 2 roof": 714204,
-      "far 2 tile": 55836,
-      "far 2 facade": 1991088,
-      "far 2 foundation": 301104,
-      "far 2 laneWhite": 594720,
-      "far 2 laneYellow": 347760,
-      "far 2 laneBlue": 33696,
-      "far 3": 24611472,
-      "far 5": 37420,
-      "far 6": 250112,
-      "ground": 655360
+      "state": "building",
+      "ground": 0
      },
      "-13_-2": {
       "away": 467,
-      "state": "building",
-      "far 2 roof": 455112,
-      "far 2 tile": 15768,
-      "far 2 facade": 1322784,
-      "far 2 foundation": 16848,
-      "far 2 laneWhite": 1052712,
-      "far 2 laneYellow": 522432,
-      "far 2 laneBlue": 41472,
-      "far 3": 15636384,
-      "far 4": 156248,
-      "ground": 1400832
+      "state": "reading",
+      "ground": 0
      },
      "-14_-4": {
       "away": 601,
-      "state": "built",
-      "far 2 roof": 247320,
-      "far 2 tile": 40284,
-      "far 2 facade": 755784,
-      "far 2 foundation": 212400,
-      "far 2 laneWhite": 192672,
-      "far 2 laneYellow": 307728,
-      "far 3": 3661920,
-      "far 4": 6432,
-      "far 5": 30924,
-      "far 6": 392752,
-      "ground": 1134592
+      "state": "reading",
+      "ground": 0
      },
      "-15_-3": {
       "away": 661,
-      "state": "built",
-      "far 2 roof": 150336,
-      "far 2 tile": 16524,
-      "far 2 facade": 450576,
-      "far 2 foundation": 162000,
-      "far 2 laneWhite": 147816,
-      "far 2 laneYellow": 169632,
-      "far 2 laneBlue": 23616,
-      "far 3": 1413360,
-      "far 6": 512592,
-      "ground": 655360
+      "state": "reading",
+      "ground": 0
      },
      "-13_-4": {
       "away": 671,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "-15_-2": {
       "away": 753,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      }
     }
    },
    "log": [
     {
-     "token": "test-shelter-58",
+     "token": "test-shelter-59",
      "provider": "metamoa",
      "slot": "shelter",
-     "at": 9248,
-     "continuousMs": 2021,
-     "screen": 0.0436,
-     "inside": 0.817,
+     "at": 12289,
+     "continuousMs": 2034,
+     "screen": 0.0433,
+     "inside": 0.812,
      "angle": 5,
      "kind": "shelter",
-     "site": "jongno/shelter/53",
+     "site": "jongno/shelter/0",
      "source": "map/street_objects/stop/210469"
     }
    ],
    "target": {
-    "token": "test-shelter-58",
+    "token": "test-shelter-59",
     "provider": "metamoa",
     "slot": "shelter",
-    "at": 9248,
-    "continuousMs": 2021,
-    "screen": 0.0436,
-    "inside": 0.817,
+    "at": 12289,
+    "continuousMs": 2034,
+    "screen": 0.0433,
+    "inside": 0.812,
     "angle": 5,
     "kind": "shelter",
-    "site": "jongno/shelter/53",
+    "site": "jongno/shelter/0",
     "source": "map/street_objects/stop/210469"
    },
    "file": "ground-shelter-night.jpg"
   },
   "seoul-namsan-screen-day": {
-   "site": "namsan/wall-screen/14",
-   "ready": 4394,
+   "site": "namsan/wall-screen/13",
+   "ready": 7285,
    "adRequests": [
-    "/game-map/assets/ads-QlXdw5P8.js",
+    "/game-map/assets/ads-DhBfUy14.js",
     "/game-map/ads/sky-models.bin",
     "/game-map/ads/test-metamoa-2.6x1.svg",
     "/game-map/ads/test-banner-3x1.svg",
     "/game-map/ads/seoul-ground-sites.json",
     "/game-map/ads/test-shelter-0.6x1.svg",
-    "/game-map/ads/test-screen-16x9.svg"
+    "/game-map/ads/test-screen-16x9.svg",
+    "/game-map/ads/test-pole-9x16.svg",
+    "/game-map/ads/test-board-2x1.svg"
    ],
    "errors": [],
    "groundAds": true,
-   "sites": 374,
+   "sites": 768,
    "watched": [],
    "shown": [
     "-13_0",
     "-13_1",
     "-12_0",
-    "-12_1",
-    "-13_-1",
-    "-12_-1"
+    "-13_-1"
    ],
    "view": {
     "position": [
@@ -1592,16 +1316,16 @@
     ],
     "zoom": 1,
     "tiles": 9,
-    "built": 4,
+    "built": 1,
     "slots": 16,
     "props": {
-     "frame": 727,
+     "frame": 737,
      "fin": 0,
      "guard": 0,
      "rail": 0,
-     "hood": 161,
+     "hood": 165,
      "band": 0,
-     "unit": 277,
+     "unit": 266,
      "pipe": 43
     },
     "propBytes": {
@@ -1614,12 +1338,12 @@
       "Bus stops": 67928,
       "Shelter glass": 14112,
       "Bus stop names": 5776,
-      "Street boxes": 8448,
-      "Street signs": 20088,
       "Mesh": 515788,
       "Distant trees": 148880,
+      "Street boxes": 8448,
+      "Street signs": 20088,
       "Close grass": 802788,
-      "Building trims": 7315104,
+      "Building trims": 7256760,
       "Blade signs": 7488,
       "Shop trims": 3294180,
       "Shop glass": 109824,
@@ -1633,33 +1357,11 @@
       "Guard fences": 56448,
       "Street walls": 62160
      },
-     "-13_-1": {
-      "Pooled ground": 0,
-      "Fortress wall": 83520,
-      "Mesh": 215172,
-      "Brook walls": 31680,
-      "Distant trees": 121760
-     },
-     "-12_0": {
-      "Pooled ground": 0,
-      "Fortress wall": 151200,
-      "N Seoul Tower": 216552,
-      "Mesh": 157436,
-      "Distant trees": 366240
-     },
+     "-13_-1": {},
+     "-12_0": {},
      "-12_-1": {},
-     "-14_0": {
-      "Pooled ground": 655360,
-      "Mesh": 5805168,
-      "Building foundations": 465552,
-      "Tiled roofs": 4541760,
-      "Timber halls": 13043808,
-      "Distant trees": 64800
-     },
-     "-13_1": {
-      "Pooled ground": 655360,
-      "Mesh": 394272
-     },
+     "-14_0": {},
+     "-13_1": {},
      "-14_-1": {},
      "-12_1": {},
      "-14_1": {}
@@ -1669,10 +1371,7 @@
       "away": 0,
       "state": "built",
       "far 3": 20215728,
-      "near 0": 31824,
-      "near 1": 355200,
-      "near 2": 125020,
-      "near 3": 177612,
+      "near 0": 1323384,
       "far 2 roof": 885708,
       "far 2 tile": 72360,
       "far 2 facade": 2474280,
@@ -1682,6 +1381,9 @@
       "far 2 laneBlue": 8784,
       "far 5": 69552,
       "far 6": 305392,
+      "near 1": 355200,
+      "near 2": 125020,
+      "near 3": 177612,
       "near 4": 730256,
       "piece 0": 19711872,
       "piece 1": 12302136,
@@ -1691,107 +1393,72 @@
      },
      "-13_-1": {
       "away": 394,
-      "state": "built",
-      "far 2 roof": 538488,
-      "far 2 tile": 37800,
-      "far 2 facade": 1563840,
-      "far 2 foundation": 68688,
-      "far 2 laneWhite": 996120,
-      "far 2 laneYellow": 441072,
-      "far 2 laneBlue": 119664,
-      "far 3": 8828352,
-      "far 5": 90480,
-      "far 6": 278272,
-      "ground": 655360
+      "state": "building",
+      "ground": 0
      },
      "-12_0": {
       "away": 429,
-      "state": "built",
-      "far 2 roof": 278100,
-      "far 2 tile": 15876,
-      "far 2 facade": 754704,
-      "far 2 foundation": 231264,
-      "far 2 laneWhite": 230040,
-      "far 2 laneYellow": 94752,
-      "far 2 laneBlue": 12096,
-      "far 3": 3284184,
-      "far 5": 56264,
-      "far 6": 522752,
-      "ground": 655360
+      "state": "building",
+      "ground": 0
      },
      "-12_-1": {
       "away": 583,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "-14_0": {
       "away": 531,
-      "state": "built",
-      "far 2 roof": 1075140,
-      "far 2 tile": 113832,
-      "far 2 facade": 3117960,
-      "far 2 foundation": 465552,
-      "far 2 laneWhite": 956232,
-      "far 2 laneYellow": 351360,
-      "far 2 laneBlue": 34272,
-      "far 3": 17585568,
-      "far 6": 221312,
-      "ground": 655360
+      "state": "building",
+      "ground": 0
      },
      "-13_1": {
       "away": 566,
       "state": "building",
-      "far 2 roof": 1171152,
-      "far 2 tile": 117504,
-      "far 2 facade": 3440880,
-      "far 2 foundation": 638064,
-      "far 2 laneWhite": 95040,
-      "far 2 laneYellow": 295776,
-      "ground": 655360
+      "ground": 0
      },
      "-14_-1": {
       "away": 661,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "-12_1": {
       "away": 710,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      },
      "-14_1": {
       "away": 776,
-      "state": "building",
+      "state": "reading",
       "ground": 0
      }
     }
    },
    "log": [
     {
-     "token": "test-screen-19",
+     "token": "test-screen-20",
      "provider": "metamoa",
      "slot": "screen",
-     "at": 7928,
-     "continuousMs": 2095,
-     "screen": 0.0785,
-     "inside": 0.992,
+     "at": 10463,
+     "continuousMs": 2082,
+     "screen": 0.0788,
+     "inside": 0.995,
      "angle": 16,
      "kind": "wall-screen",
-     "site": "namsan/wall-screen/14",
+     "site": "namsan/wall-screen/13",
      "source": "rule/crossing"
     }
    ],
    "target": {
-    "token": "test-screen-19",
+    "token": "test-screen-20",
     "provider": "metamoa",
     "slot": "screen",
-    "at": 7928,
-    "continuousMs": 2095,
-    "screen": 0.0785,
-    "inside": 0.992,
+    "at": 10463,
+    "continuousMs": 2082,
+    "screen": 0.0788,
+    "inside": 0.995,
     "angle": 16,
     "kind": "wall-screen",
-    "site": "namsan/wall-screen/14",
+    "site": "namsan/wall-screen/13",
     "source": "rule/crossing"
    },
    "file": "ground-namsan-screen-day.jpg"

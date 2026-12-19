@@ -41,7 +41,7 @@
 | 서울시 등고선·표고점 1:5,000 | 서울특별시 · 열린데이터광장 OA-22241 | 이용허락범위 제한 없음 | 2025-03-20 | `4fbe3c7e061b` | `seoul/seoul-open/OA-22241/서울시 등고선.zip` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py)(EPSG:5174를 바꿔 읽음) |
 | OpenStreetMap 서울 | Geofabrik 한국 추출본에서 자름 | ODbL 1.0 | 2026-12-11T21:21:20Z | 한국 `01e61622be8f` · 서울 `a3585c9dd8f5` | `seoul/osm/` | 없음 | [국가 추출본에서 자르기](../game-map/tools/geography/osm_tiles.py) |
 | 행정동 경계 서울 | vuski/admdongkor ver20261001 | CC BY 4.0 · 공공누리 제1유형 | ver20261001 | `843ece3a0b34` | `seoul/admin/` | 없음 | [동네 이름](../game-map/tools/geography/tile_areas.py) |
-| 서울 도보 네트워크 | 서울특별시 · OA-21208 | 이용허락범위 제한 없음 | 2026-12-12 내보내기 | `6d1a12508fd5` | `seoul/seoul-open/OA-21208/` | 없음 | 아직 읽지 않음 |
+| 서울 도보 네트워크 | 서울특별시 · OA-21208 | 이용허락범위 제한 없음 | 2026-12-12 내보내기 | `6d1a12508fd5` | `seoul/seoul-open/OA-21208/` | 없음 | [거리층 원천 읽기](../game-map/tools/factory/layers/ingest.py)(보행길) · [명소 자료](../game-map/tools/factory/landmarks/extra_sources.py)(출입구 쪽 길 후보) |
 | 서울 도시계획 도로·공간시설 면 | 서울특별시 · OA-21134 · OA-21129 | 이용허락범위 제한 없음 | 2026-09 | `f308443e39a2` · `d85d814efcfc` | `seoul/seoul-open/` | 없음 | 도로 면(OA-21134)만: 그린 차도 9m 안의 차도 밖 부분을 보도로 깐다([거리층](../game-map/tools/geography/street_layer.py)). 짓지 않은 도로·터널 위 땅은 그린 차도에서 멀어 남지 않는다 |
 | 서울 가로등·신호등 부착대·도로표지 | 서울특별시 · OA-22205 · OA-15546 · OA-15017 | 이용허락범위 제한 없음 | 2026-11-18 · — · 2025-04-17 | cms 기록 | `seoul/seoul-open/` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py). 신호등 부착대는 `X좌표`·`Y좌표`를 EPSG:5186으로 읽는다 |
 | 전국 버스정류장 서울 줄 | 국토교통부 · [15067528](https://www.data.go.kr/data/15067528/fileData.do) | 이용허락범위 제한 없음 | 2026-11-09 | cms 기록 | `seoul/public-data/15067528.bin` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py) |
@@ -64,6 +64,7 @@
 | OpenStreetMap 점·길 | 지하철 출입구·벤치·가로등·나무(natural=tree), 공원 운동기구·정자·놀이터·분수, 남산 케이블카 길, 담장·울타리·가드레일·옹벽(`barrier`), 지상 주차장(`amenity=parking` 면, 지하·건물 주차장 제외) | ODbL 1.0 | 2026-12-11 | 위 OpenStreetMap 서울 | `seoul/osm/seoul-261211.osm.pbf` | 없음 | [도시 원천 자르기](../game-map/tools/geography/collect_city.py) · [서울 랜드마크](../game-map/tools/geography/seoul_landmarks.py) |
 | 비오톱유형도(2025) | 서울특별시 · [OA-21145](https://data.seoul.go.kr/dataList/OA-21145/S/1/datasetView.do) · 같은 자료 공공데이터포털 [15134539](https://www.data.go.kr/data/15134539/fileData.do) | 이용허락범위 제한 없음 | 파일 수정 2025-08-27, 2026-12-13 받음 | `7ff3802116ec` | `seoul/seoul-open/OA-21145/비오톱유형_평가도(2025년기준).zip` | 없음 | [숲의 수종](#숲의-수종). EPSG:5174 면의 `비오톱유형` 코드 가운데 산림지(H1~H12)와 조경녹지(E1~E9)만 읽는다 |
 | OpenStreetMap 숲의 잎 형태 | `natural=wood`·`landuse=forest` 면의 `leaf_type`(needleleaved·broadleaved·mixed) | ODbL 1.0 | 2026-12-11 | 위 OpenStreetMap 서울 | `seoul/osm/seoul-261211.osm.pbf` | 없음 | [숲의 수종](#숲의-수종) |
+| 국토지리정보원 연속수치지형도 서울 1:5,000, 64개 층 | 국토지리정보원 · 국토정보플랫폼 | 공공누리 제1유형 | 2024년판, 2026-12-12 받음 | `SHA256SUMS` `aecd5a51a998` | `seoul/ngii/continuous-5000-2024/` | 필요. 조정자가 받았다 | [건물 대조표](../game-map/tools/factory/facts/README.md)(층수·윤곽·이름) · [거리층 원천 읽기](../game-map/tools/factory/layers/collect_raw.py)(담장·옹벽·제방·분리대·도로면·보도·물·보호수) |
 
 ### 광주시 공간정보 파일
 
@@ -159,6 +160,7 @@ flowchart LR
 | 수면 | 외곽은 OpenStreetMap 수면과 광주시 하천. 광주시 하천 기록이 닿지 않는 시 경계 밖의 호수·강은 ESA WorldCover 2021 물 칸(10m). 흐르는 방향은 OpenStreetMap 물길. 수면 기준 높이는 Copernicus 수면 부근 표본의 중간값 | 수면 높이. 하천구역 안의 개울은 지면보다 0.7m, 길 사이 개울은 2.1m, 촬영하는 다리 둘레는 상판보다 3m 낮다. 광주시 하천 기록의 넓은 물(너비 18m 넘음)은 제 물가의 낮은 땅보다 0.2m 낮다. 위성 물 칸의 외곽은 6m 격자에서 칸 사이를 섞어 그은 선이다. 물색, 물결, 포말, 갈대와 자갈 |
 | 건물 외곽 | GIS건물통합정보. 대장에 없는 최근 건물은 OpenStreetMap. 신현행정문화체육센터와 태전국민체육센터는 OpenStreetMap | 송정동 소규모체육관의 외곽 |
 | 건물 높이 | 대장 높이(`register_height`) 또는 대장 층수 × 3.2m + 0.6m(`register_floors`) | 대장에 둘 다 없으면 바닥 면적 120㎡ 미만 3.8m, 그 이상 5.2m(`display_estimate`). [따로 적은 건물](../game-map/src/mapped/halls.json) 세 곳의 높이 |
+| 제작기로 만든 서울 건물의 층수와 높이 | 브이월드 값이 있으면 그대로 쓴다. 비었으면 건축물대장, 수치지도(층수만, 윤곽 겹침 0.7 이상), OpenStreetMap 순서로 내려간다. [순서와 버리는 조건](../game-map/tools/factory/facts/README.md) | 모든 자료에 없으면 층수와 용도·준공 10년·층수 구간별 층높이 중간값으로 서로 채운다 |
 | 벽과 창 | 창 줄 수는 대장 층수. 철골 구조는 금속판 벽 | 벽 색과 무늬, 창 모양, 커튼·블라인드·얇은 커튼·시트지의 종류, 저녁 불빛, 물때와 얼룩의 위치 |
 | 벽에 붙은 것 | 대장 용도·사용승인 연도·층수 | 칠한 창마다 돌 창턱과 문틀. 2000년 전에 지었거나 연도가 없는 5층 이하 건물의 창 35%에 차양, 그런 주택의 1·2층 창 3분의 2에 방범창(벽돌 벽이 그림에 칠한 칸은 빼고). 2000년부터 지은 3~6층 주택의 2층부터 창 4분의 1에 화분대 난간. 10층 이하 건물의 2층부터 창에 실외기(주택 22%, 그 밖 33%). 5층 이하 건물의 6m 넘는 벽 3분의 2에 선홈통. 띠창 건물은 층마다 띠의 창턱과 윗틀을 벽 길이만큼 달고, 칠한 창틀마다 알루미늄 문설주 셋을 단다(창턱 13cm·윗틀 7cm·문설주 6cm 돌출, 표현값). 벽 끝에 걸려 잘린 창은 보이는 폭만큼 줄인 창틀·방범창·난간·차양을 달고, 실외기는 한 대가 다 들어갈 때만 단다. 아파트 단지에는 창틀만 단다. 이웃 건물에 닿는 창은 그 지붕보다 1m 위부터 달고, 위층 상가 간판 자리에는 실외기와 차양을 달지 않는다 |
 | 서울 저층 주택 | 건물통합정보의 외곽·용도·층수, 한옥·경사 지붕 분류 | [지붕 모양과 색](GRAPHICS-RENDERING-CANON.md), 옥상 설비와 창 안쪽은 표현값이다. 건물 수와 외곽은 유지한다. |

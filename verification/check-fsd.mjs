@@ -35,7 +35,10 @@ for (const file of files) {
     }
     // A data file beside the module (a .json in the same folder) is not a module of any layer.
     const data = argument && ts.isStringLiteral(argument) && /^\.\/[^/]+\.json$/u.test(argument.text) && existsSync(resolve(dirname(file), argument.text));
-    if (argument && ts.isStringLiteral(argument) && !argument.text.endsWith('.css') && !data) {
+    // The map's own lists under game-map/geodata (a city's regions) are data the site reads at build, not a module of any layer.
+    const mapData = argument && ts.isStringLiteral(argument) && /\.json$/u.test(argument.text) && argument.text.startsWith('.') &&
+      resolve(dirname(file), argument.text).startsWith(resolve('game-map/geodata') + sep) && existsSync(resolve(dirname(file), argument.text));
+    if (argument && ts.isStringLiteral(argument) && !argument.text.endsWith('.css') && !data && !mapData) {
       const dependency = reference(file, argument.text);
       if (dependency === undefined) errors.push(relative(root, file) + ' cannot resolve ' + argument.text);
       outgoing.push({ dependency, specifier: argument.text });
