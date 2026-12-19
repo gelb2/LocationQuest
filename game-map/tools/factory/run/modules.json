@@ -276,12 +276,51 @@
     "run/spots/{zone}.json"
    ]
   },
-  "agents": {
+  "looks": {
    "stage": 4,
    "level": "zone",
    "after": [
     "landmarks",
     "verify"
+   ],
+   "inputs": [
+    "landmarks/list.json",
+    "verify/{tiles}.json.gz",
+    "shape/{tiles}.json.gz"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "looks/{zone}.json"
+   ],
+   "note": "명소 사진 단계(looks/run.mjs): 명소마다 사진 찾기 → 읽기 → 폴백 사다리 7단계 → 사진과 대조. 사진이 없는 명소는 막지 않고 이름을 출력하며, 빈 항목이나 모형 없는 명소가 있을 때만 실패한다.",
+   "real": {
+    "dirEnv": "LQ_FACTORY_LOOKS_DIR",
+    "dir": "game-map/tools/factory/looks",
+    "present": "run.mjs",
+    "level": "zone",
+    "cwd": "dir",
+    "heavy": null,
+    "outputs": [
+     "looks/{zone}.json"
+    ],
+    "ops": {
+     "run": [
+      "{node}",
+      "run.mjs",
+      "--zone",
+      "{zone}"
+     ]
+    }
+   }
+  },
+  "agents": {
+   "stage": 4,
+   "level": "zone",
+   "after": [
+    "landmarks",
+    "verify",
+    "looks"
    ],
    "inputs": [
     "landmarks/list.json",
