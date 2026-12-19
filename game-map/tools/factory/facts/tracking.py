@@ -129,7 +129,7 @@ def more_lines(t, line, rows, total, inventory):
         with t.read(tiles_key, "건물") as r:
             r.row(count)
             r.in_zone(total.get("aerialLabels", 0))
-            r.adopt("지붕 유무: 헐림 근거", signal("aerial_gone"))
+            r.adopt("지붕 유무: 헐림 근거", signal("aerial_gone") + signal("aerial_eyes_gone"))
             r.adopt("지붕 유무: 남김", total.get("keptRoof", 0))
     # the Mapo parcel map holds nothing of the zone: read through, rows counted, nothing in the zone
     put("public-data/15162460.bin", 0, {})

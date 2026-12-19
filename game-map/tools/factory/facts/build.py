@@ -166,12 +166,19 @@ def write_eye_notes(zone, found):
                 eyes[d["key"]] = d["verdict"]
     for t in found:
         for x in store.tile(f"{grid.tile_id(*t)}").get("demolishedLog") or []:
-            if x["decision"] == "protected" and eyes.get(x["key"]) in ("없음", "공사장", "다른 건물"):
+            if x["decision"] == "protected" and eyes.get(x["key"]) in ("없음", "빈 땅", "공사장", "다른 건물"):
                 notes.append({"key": x["key"], "tile": f"{grid.tile_id(*t)}", "decision": "protected", "eye": eyes[x["key"]], "why": "눈 판정은 헐렸다는 쪽이지만 보호 대상이라 빼지 않음: " + "; ".join(x["protectedBy"]),
                               "signals": x["signals"]})
             elif x["decision"] in ("eye_not_applied", "held_unknown"):
                 notes.append({"key": x["key"], "tile": f"{grid.tile_id(*t)}", "decision": x["decision"], "eye": x.get("eye") or "모름", "why": x.get("why") or "눈 판정이 모름이라 자동 근거만으로는 빼지 않음",
                               "signals": x["signals"]})
+    queue = []
+    for t in found:
+        for x in store.tile(f"{grid.tile_id(*t)}").get("demolishedLog") or []:
+            if x.get("streetQueue") or x["decision"] == "held_large":
+                queue.append({"key": x["key"], "tile": f"{grid.tile_id(*t)}", "queue": "street" if x.get("streetQueue") else "look_again_wide", "signals": x["signals"], "center": x.get("center"),
+                              "areaM2": x.get("areaM2"), "name": x.get("name")})
+    (OUT / f"street-queue-{zone or 'all'}.json").write_text(json.dumps({"v": 1, "zone": zone, "count": len(queue), "items": queue}, ensure_ascii=False, indent=1))
     (OUT / f"eye-notes-{zone or 'all'}.json").write_text(json.dumps({"v": 1, "zone": zone, "count": len(notes), "notes": notes}, ensure_ascii=False, indent=1))
 
 
