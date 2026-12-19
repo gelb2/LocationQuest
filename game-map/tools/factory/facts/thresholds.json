@@ -1,0 +1,11 @@
+{
+  "ngii_adopt": 0.7,
+  "ngii_crosscheck": 0.5,
+  "outline_differs": 0.7,
+  "evidence": {
+    "ngii_adopt": "EDITOR-PLAN 4.3 says 0.9. Measured on matched V-World/digital-map pairs the overlap median is 0.82 and the 90th percentile 0.906 (the digital map's outline is 1.09 times larger), so 0.9 refuses nine pairs in ten. The coordinator's count over the 25 tiles of Cheongnyangni: floors differ by at most one floor in 94.7% of pairs at 0.7-0.8 and 96.9% at 0.9 and above. Accepted 2026-12-19.",
+    "outline_differs": "Same measurement: an overlap under 0.7 is the matched pair's 15th percentile."
+  },
+  "height_ratio_check": 0.5,
+  "tall_building_m": 90
+}
