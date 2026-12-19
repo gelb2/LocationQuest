@@ -261,6 +261,40 @@
     "read"
    ]
   },
+  "viaducts": {
+   "stage": 4,
+   "level": "zone",
+   "after": [
+    "landmarks"
+   ],
+   "inputs": [],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "run/viaducts/{zone}.json"
+   ],
+   "note": "고가도로와 다리. 상판은 game-map/src/world-real/viaducts/<조각>.json에 쓰고 장부는 outputs에 남긴다. 자료에는 있는데 지도에 안 선 것이 있으면 끝나는 코드가 1이다",
+   "real": {
+    "dirEnv": "LQ_FACTORY_VIADUCTS_DIR",
+    "dir": "game-map/tools/geography",
+    "present": "viaducts.py",
+    "level": "zone",
+    "cwd": "dir",
+    "heavy": "compute",
+    "outputs": [
+     "run/viaducts/{zone}.json"
+    ],
+    "ops": {
+     "run": [
+      "{py}",
+      "viaducts.py",
+      "--zone",
+      "{zone}"
+     ]
+    },
+    "pyEnv": "LQ_FACTORY_VIADUCTS_PY"
+   }
+  },
   "spots": {
    "stage": 4,
    "level": "zone",
@@ -434,7 +468,8 @@
    "stage": 7,
    "level": "zone",
    "after": [
-    "baseline"
+    "baseline",
+    "viaducts"
    ],
    "inputs": [
     "baseline/{zone}.json",
