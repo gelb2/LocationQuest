@@ -63,9 +63,9 @@ def run(command, log, env=None):
         raise RuntimeError(f"{[Path(str(c)).name for c in command if str(c).endswith(('.py', '.mjs'))][:1]} 종료 코드 {done.returncode}: " + " | ".join(tail))
 
 
-def shadow():
-    """A copy of the geography tools and geodata that the map's build tools write their records into. Returns its game-map folder."""
-    top = RUN / "shadow" / "game-map"
+def shadow(zone):
+    """A copy of the geography tools and geodata that the map's build tools write their records into, one for each zone: zones are made side by side. Returns its game-map folder."""
+    top = RUN / "shadow" / zone / "game-map"
     for name, source in (("tools/geography", GEOGRAPHY), ("geodata", GAME_MAP / "geodata")):
         target = top / name
         if target.exists():
@@ -225,7 +225,7 @@ def build(zone, tiles, raw, workers, log, facts_now=None):
     """Builds into a staging folder, packs and registers there, and only then puts it in place of `public` in one move, so a reader of F/run/tiles/<zone>/public/tiles never finds it empty."""
     work, text = work_dir(zone), work_dir(zone) / "log.txt"
     pbf = CACHE / "seoul" / "osm" / "seoul-261211.osm.pbf"
-    top = shadow()
+    top = shadow(zone)
     staging = work / "staging"
     if staging.exists() and not (staging / "public" / "tiles-inputs").exists() and not (staging / "public" / "tiles").exists():
         shutil.rmtree(staging)
@@ -326,7 +326,7 @@ def register(zone, tiles, log=print, public=None):
     out_folder = (public or work / "public") / "tiles"
     if not (out_folder / "index.json").is_file():
         return None
-    top = shadow()
+    top = shadow(zone)
     lonlat = work / "register-landmarks.json"
     lonlat.write_text(json.dumps([p["lonlat"] for p in landmarks_of(zone) if p.get("lonlat")]))
     done = subprocess.run([python(), str(Path(__file__).parent / "register_zone.py"), str(top), zone, str(lonlat), str(out_folder), str(work / "register"), str(work / "raw")],

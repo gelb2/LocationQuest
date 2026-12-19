@@ -4,7 +4,7 @@ Run with the geography interpreter against the copy of the tools in F/run/shadow
 Writes <out>/regions.json (the city's list with this zone added), <out>/<zone>.json (the zone's frame: id, box, origin), and, in the tiles folder, index.json with the
 `regions` origins of every listed region and areas.json with the region title over the cells inside its box and the 행정동 name elsewhere.
 The zone's box is as large as the median of the listed regions' boxes, centred on the zone's landmarks (the middle of its tiles when it has none).
-The title is the 행정동 that holds the centre. The repository's own files are not touched."""
+The title is the one in geodata/cities/seoul/zone-names.json, else the 행정동 that holds the centre. The repository's own files are not touched."""
 import json
 import os
 import statistics
@@ -35,7 +35,9 @@ widths = [region["bbox"][2] - region["bbox"][0] for region in regions] or [0.012
 heights = [region["bbox"][3] - region["bbox"][1] for region in regions] or [0.009]
 half_w, half_h = statistics.median(widths) / 2, statistics.median(heights) / 2
 dong = next((name for name, outline in tile_areas.city_dongs(raw) if outline.contains(Point(*grid.forward(*center)))), zone)
-entry = {"id": zone, "title": dong, "bbox": [round(center[0] - half_w, 6), round(center[1] - half_h, 6), round(center[0] + half_w, 6), round(center[1] + half_h, 6)]}
+named = REGIONS.parent / "zone-names.json"
+title = (json.loads(named.read_text()) if named.is_file() else {}).get(zone, dong)
+entry = {"id": zone, "title": title, "bbox": [round(center[0] - half_w, 6), round(center[1] - half_h, 6), round(center[0] + half_w, 6), round(center[1] + half_h, 6)]}
 if not any(region["id"] == zone for region in regions):
     regions = regions + [entry]
 else:
