@@ -1,0 +1,187 @@
+// 외벽 재질 하나(창 종류마다 하나): 벽 마감은 꼭짓점의 skin이 고른 마감 배열에서, 창은 칸 안의 사각형 한 장(윈도우 종류)에서 온다.
+// 창 안쪽 방·커튼·반사·빗물 자국의 셰이더는 facade-material.js(광주가 쓰는 것)의 창 셰이더를 같은 식으로 옮겼고,
+// 달라진 점: 벽 색을 마감 배열 x 꼭짓점 색으로 칠하고, 창틀 색과 창 간격(bay)을 꼭짓점이 주며, 세로 때는 창턱 아래와 처마 아래에서만 흐른다.
+// 꼭짓점 속성: skin = (마감 번호, 창 번호, 간격 x20, 0), tint = (벽 R, G, B, 마모 x255), trim = (창틀 R, G, B, 때 x255), 모두 부호 없는 8비트이고 정규화하지 않는다.
+import * as THREE from 'three';
+import { facadeGrid } from '../../mapped/facade-grid.js';
+import { hashId } from '../../mapped/spatial.js';
+import windows from './windows.json' with { type: 'json' };
+
+const columns = facadeGrid.columns, rows = facadeGrid.rows, size = facadeGrid.size;
+
+function openingOf(kind) {
+  const { rect, trim } = kind, [tx, ty] = trim;
+  return { corner: [rect.x + tx, rect.y + ty], span: [rect.width - 2 * tx, rect.height - 2 * ty] };
+}
+
+/** 창만 그린 칸 그림: 벽은 투명(0), 틀은 흰색 반투명(.5), 유리는 불투명(1). 색조는 꼭짓점이 준다. */
+function windowTile(kind, scale = 4) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  const { rect, trim, mullions, transoms } = kind, { corner, span } = openingOf(kind), glass = ['#31474b', '#2b3c40', '#3a4c4c'];
+  for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
+    const x = column * 25, y = row * 42;
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.fillRect(x + rect.x, y + rect.y, rect.width, rect.height);
+    ctx.fillStyle = glass[(row + column * 2) % 3];
+    ctx.fillRect(x + corner[0], y + corner[1], span[0], span[1]);
+    ctx.fillStyle = '#68848588';
+    ctx.fillRect(x + corner[0], y + corner[1], span[0], Math.min(5, span[1] * .26));
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    for (let m = 1; m <= mullions; m++) ctx.fillRect(x + corner[0] + span[0] * m / (mullions + 1) - .6, y + corner[1], 1.2, span[1]);
+    for (let t = 1; t <= transoms; t++) ctx.fillRect(x + corner[0], y + corner[1] + span[1] * t / (transoms + 1) - .5, span[0], 1);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+const windowDepth = kind => {
+  const { corner, span } = openingOf(kind), flush = kind.id === 'curtain' || kind.trim[0] === 0;
+  return `
+  float paneNoise(vec2 cell) { return fract(sin(dot(cell, vec2(41.3, 289.1))) * 24634.63); }
+  vec2 recess(vec2 uv, vec3 eye, vec3 face, float bay, out vec2 within, out vec2 edge, out vec3 side, out vec2 roomShift) {
+    const float size = ${size}.;
+    vec3 view = normalize(eye), across = dFdx(-eye), down = dFdy(-eye);
+    vec2 uvx = dFdx(uv), uvy = dFdy(uv);
+    vec3 alongU = cross(down, face) * uvx.x + cross(face, across) * uvy.x, alongV = cross(down, face) * uvx.y + cross(face, across) * uvy.y;
+    vec3 tangent = normalize(alongU), rise = normalize(alongV);
+    float facing = max(.16, abs(dot(view, face)));
+    vec2 pixel = vec2(fract(uv.x), 1. - fract(uv.y)) * size, cell = floor(pixel / vec2(25., 42.));
+    vec2 corner = cell * vec2(25., 42.) + vec2(${corner[0].toFixed(2)}, ${corner[1].toFixed(2)}), span = vec2(${span[0].toFixed(2)}, ${span[1].toFixed(2)});
+    vec2 slide = vec2(-dot(view, tangent) / (${facadeGrid.width.toFixed(1)} * bay), dot(view, rise) / ${facadeGrid.height.toFixed(1)}) / facing * ${flush ? '.04' : '.16'} * size;
+    roomShift = slide / span * (.285 / .16);
+    vec2 flat_ = (pixel - corner) / span, deep = (pixel + slide - corner) / span;
+    bool inWindow = all(greaterThan(flat_, vec2(0.))) && all(lessThan(flat_, vec2(1.))) && cell.x < ${columns}. && cell.y < ${rows}.;
+    within = clamp(deep, 0., 1.);
+    if (!inWindow) { edge = vec2(0.); side = vec3(0.); return uv; }
+    bool onGlass = all(greaterThan(deep, vec2(0.))) && all(lessThan(deep, vec2(1.)));
+    edge = vec2(onGlass ? 1. : 0., onGlass ? 0. : 1.);
+    side = vec3(.40, .38, .35) * (deep.y >= 1. ? 1.15 : deep.y <= 0. ? .45 : .75);
+    vec2 shifted = corner + within * span;
+    return floor(uv) + vec2(shifted.x, size - shifted.y) / size;
+  }
+`;
+};
+
+/**
+ * 창 종류(windows.json의 한 줄) 하나의 외벽 재질. library = loadFinishLibrary()의 결과. 모든 건물이 같은 마감 배열을 공유한다.
+ * 창 종류 `none`은 창을 그리지 않는다.
+ */
+export function facadeSkinMaterial(kind, library, detail) {
+  const open = Boolean(kind.rect), geometry = open ? kind : { ...windows[1], id: 'none' };
+  const material = new THREE.MeshStandardMaterial({ name: 'Facade ' + kind.id, map: windowTile(geometry), roughness: 1, metalness: 1, emissive: '#fff1bf', emissiveIntensity: 0, side: THREE.DoubleSide });
+  material.userData.extraTextures = [detail];
+  material.userData.skinned = true;
+  material.customProgramCacheKey = () => 'facade-skin-' + kind.id;
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { wallDetail: { value: detail }, finishColor: { value: library.colorArray }, finishData: { value: library.dataArray }, finishMean: { value: library.mean }, openWindows: { value: open ? 1 : 0 } });
+    shader.vertexShader = 'attribute vec3 rim; attribute vec4 skin, tint, trim; varying vec3 vRim; varying vec4 vSkin, vTint, vTrim;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRim = rim; vSkin = skin; vTint = tint; vTrim = trim;');
+    shader.fragmentShader = `precision highp sampler2DArray;
+      varying vec3 vRim; varying vec4 vSkin, vTint, vTrim; uniform sampler2D wallDetail; uniform sampler2DArray finishColor, finishData; uniform vec3 finishMean[${library.ids.length}]; uniform float openWindows;\n` + windowDepth(geometry) + shader.fragmentShader
+      .replace('#include <map_fragment>', `
+      float bay = max(.5, vSkin.z / 20.);
+      vec2 uvBay = vec2(vMapUv.x / bay, max(vMapUv.y, .003));
+      vec2 paneAt, paneEdge, roomShift, wallAt = vMapUv * vec2(${facadeGrid.width.toFixed(1)}, ${facadeGrid.height.toFixed(1)});
+      vec3 paneSide = vec3(0.);
+      vec2 recessed = openWindows > .5 ? recess(uvBay, vViewPosition, normalize(vNormal), bay, paneAt, paneEdge, paneSide, roomShift) : uvBay;
+      if (openWindows < .5) { paneAt = vec2(.5); paneEdge = vec2(0.); roomShift = vec2(0.); }
+      vec4 paint = openWindows > .5 ? textureGrad(map, recessed, dFdx(uvBay), dFdy(uvBay)) : vec4(0.);
+      float aGlass = smoothstep(.75, .9, paint.a), aFrame = smoothstep(.2, .35, paint.a) * (1. - aGlass);
+      // 벽 마감: 낱장은 4 m 한 장에 놓이고, 가로는 벽을 따라 잰 미터, 세로는 처마에서 내려온 미터다.
+      float layer = vSkin.x;
+      vec2 finAt = vec2(vMapUv.x * ${facadeGrid.width.toFixed(1)} + vRim.z * 7., -vRim.y) / 4.;
+      vec4 fc = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt), dFdy(finAt)), fd = textureGrad(finishData, vec3(finAt, layer), dFdx(finAt), dFdy(finAt));
+      vec3 target = pow(vTint.rgb / 255., vec3(2.2));
+      vec3 wallCol = fc.rgb * clamp(target / max(finishMean[int(layer + .5)], vec3(.02)), vec3(.25), vec3(6.));
+      vec3 frameCol = pow(vTrim.rgb / 255., vec3(2.2));
+      vec4 wallTexel = vec4(mix(mix(wallCol, frameCol, aFrame), paint.rgb, aGlass), 1.);
+      float pane = paneEdge.x;
+      float wearK = vTint.a / 255., dirtK = vTrim.a / 255.;
+      float tenant = paneNoise(floor(vMapUv * vec2(${columns}., ${rows}.)) + floor(vMapUv) * 3.);
+      float kind = fract(tenant * 5.7), fold = fract(tenant * 17.), shade = fract(tenant * 41.);
+      vec3 cloth = shade < .3 ? vec3(.80, .74, .60) : shade < .55 ? vec3(.84, .83, .78) : shade < .75 ? vec3(.66, .57, .45) : shade < .9 ? vec3(.50, .56, .62) : vec3(.74, .58, .55);
+      float fine = 1. - smoothstep(.15, .5, max(length(dFdx(paneAt)), length(dFdy(paneAt))) * 18.);
+      float metres = max(length(dFdx(vViewPosition)), length(dFdy(vViewPosition)));
+      float interior = pane * (1. - smoothstep(.275, .423, metres));
+      if (interior > 0.) {
+        vec2 room = paneAt + roomShift;
+        vec2 bounds = abs(room - .5);
+        float back = 1. - smoothstep(.46, .5, max(bounds.x, bounds.y));
+        float floorBand = smoothstep(.76, .82, room.y);
+        vec3 lining = mix(vec3(.42, .44, .46), vec3(.95, .86, .71), back);
+        lining = mix(lining, vec3(.52, .38, .26), floorBand);
+        float shelf = step(.54, room.x) * step(.35, room.y) * step(room.y, .79) * back;
+        lining *= 1. - shelf * (.32 + .34 * step(.72, fract(room.y * 7.)));
+        float lamp = 1. - smoothstep(.035, .085, length(room - vec2(.28 + .38 * fold, .19)));
+        vec3 roomLight = lining * (.08 + .17 * shade) + lamp * vec3(.48, .34, .16);
+        wallTexel.rgb = mix(wallTexel.rgb, roomLight, .56 * interior);
+      }
+      float cover = 0.;
+      if (kind < .3) wallTexel.rgb *= (.78 + .44 * fract(tenant * 29.)) * mix(.8, 1.25, smoothstep(.35, 1., paneAt.y));
+      else if (kind < .5) { cover = step(paneAt.y, .2 + .7 * fold) * .82; cloth = mix(vec3(.78, .77, .72), cloth, .35) * mix(1., .86 + .14 * step(.5, fract(paneAt.y * 26.)), fine); }
+      else if (kind < .72) { float side = .16 + .26 * fold; cover = max(step(paneAt.x, side), step(1. - side * (.55 + .9 * shade), paneAt.x)) * .9; cloth *= mix(1., .88 + .12 * sin(paneAt.x * 60.), fine); }
+      else if (kind < .88) { cover = .45; cloth = mix(cloth, vec3(.92, .91, .87), .6); }
+      else { cover = .7; cloth = vec3(.72, .76, .76); }
+      cover *= pane;
+      wallTexel.rgb = mix(wallTexel.rgb, cloth * .55, cover);
+      wallTexel.rgb *= 1. - pane * .42 * (1. - smoothstep(.0, .20, paneAt.y));
+      wallTexel.rgb = mix(wallTexel.rgb, paneSide, paneEdge.y);
+      // 때: 빗물은 처마(파라펫) 바로 아래와 창턱 아래 두 곳에서만 흐른다. 가운데 벽은 얼룩만 옅게 진다.
+      float perWall = max(length(dFdx(wallAt)), length(dFdy(wallAt))), nearWall = 1. - smoothstep(.05, .4, perWall);
+      vec4 blot = texture2D(wallDetail, wallAt / vec2(13., 9.) + vRim.z * 7.), run = texture2D(wallDetail, vec2(wallAt.x / 3.3 + vRim.z, wallAt.y / 41.));
+      vec2 sill = vec2(mod(fract(vMapUv.x / bay) * ${size}., 25.), mod((1. - fract(vMapUv.y)) * ${size}., 42.));
+      float under = step(28., sill.y) * (1. - (sill.y - 28.) / 17.) * exp(-pow(min(abs(sill.x - 4.6), abs(sill.x - 21.4)) / 1.5, 2.));
+      float drip = smoothstep(.40, .74, run.r), wall = 1. - clamp(pane + paneEdge.y + aGlass, 0., 1.);
+      float grime = wall * clamp(exp(-vRim.y / 2.2) * (.10 + .45 * drip) + under * nearWall * .5 * drip + .16 * smoothstep(.5, .78, blot.r), 0., 1.);
+      wallTexel.rgb *= (.86 + .20 * vRim.z) * mix(vec3(1.), vec3(.60, .58, .55), clamp(grime * (.35 + dirtK * 1.1), 0., .75));
+      wallTexel.rgb = mix(wallTexel.rgb, vec3(dot(wallTexel.rgb, vec3(.3, .59, .11))), wearK * .18 * wall);
+      float worn = wall * smoothstep(.20, .02, min(min(wallAt.x, vRim.x), vRim.y * 1.4)) * smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r) * nearWall;
+      wallTexel.rgb = mix(wallTexel.rgb, vec3(.56, .53, .48), worn * .3 * wearK);
+      float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - .7 * run.g;
+      wallTexel.rgb *= mix(vec3(.50, .48, .45), vec3(1.), smoothstep(-.2, 1.5, foot));
+      float ledge = smoothstep(37.4, 38.2, sill.y) * (1. - smoothstep(38.2, 42., sill.y)) + (1. - smoothstep(0., 1.6, sill.y)) * .5;
+      wallTexel.rgb *= 1. - wall * (.24 * ledge - .10 * smoothstep(35.6, 36., sill.y) * (1. - smoothstep(36.4, 36.8, sill.y)));
+      vec4 stain = texture2D(wallDetail, wallAt / vec2(31., 23.) + vRim.z * 5.);
+      float grain = texture2D(wallDetail, wallAt / .55).r;
+      wallTexel.rgb *= mix(vec3(1.), mix(vec3(.88, .86, .84), vec3(1.05, 1.03, 1.0), smoothstep(.3, .7, stain.b)) * mix(1., .94 + .12 * grain, nearWall), wall);
+      diffuseColor *= wallTexel;
+    `)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(fd.b, .5, aFrame) + dirtK * grime * .12, .04, 1.);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fc.a * (1. - aGlass) * (1. - aFrame * .3);')
+      .replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      totalEmissiveRadiance = emissive * vec3(1., .72, .42) * pane * step(.52, fract(tenant * 7.3)) * (.35 + .75 * fract(tenant * 29.)) * (.72 + .28 * paneAt.y);
+    `)
+      .replace('#include <aomap_fragment>', `
+      float wallHeight = vMapUv.y * ${facadeGrid.height.toFixed(2)};
+      float openSky = (.52 + .48 * smoothstep(-.5, 9., wallHeight)) * (1. - .35 * paneEdge.y) * mix(1., fd.a, .9 * (1. - aGlass));
+      reflectedLight.indirectDiffuse *= openSky;
+      reflectedLight.indirectSpecular *= mix(openSky, 1.9, pane);
+    `)
+      .replace('#include <normal_fragment_maps>', `
+      {
+        vec3 mapN = vec3((fd.rg * 2. - 1.) * (1. - max(aFrame, aGlass)), 0.);
+        mapN.z = sqrt(max(1. - dot(mapN.xy, mapN.xy), 0.));
+        vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(finAt), st1 = dFdy(finAt);
+        vec3 N = normalize(normal), q1perp = cross(q1, N), q0perp = cross(N, q0);
+        vec3 T = q1perp * st0.x + q0perp * st1.x, B = q1perp * st0.y + q0perp * st1.y;
+        float det = max(dot(T, T), dot(B, B)), scale = det == 0. ? 0. : inversesqrt(det);
+        normal = normalize(mix(N, normalize(mat3(T * scale, B * scale, N) * mapN), smoothstep(.22, .58, roughnessFactor + .2)));
+      }
+      normal = normalize(normal + pane * .045 * (vec3(fract(tenant * 13.), fract(tenant * 31.), .5) - .5));
+      roughnessFactor = mix(roughnessFactor, .05 + .06 * fract(tenant * 53.), pane);`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      material.specularColor = material.specularColorBlended = mix(material.specularColorBlended, mix(vec3(.10, .115, .11), vec3(.09, .105, .125), fract(tenant * 61.)) * (1.25 - .7 * cover), pane);`);
+  };
+  material.shadowSide = THREE.FrontSide;
+  return material;
+}
+
+/** 창 종류마다 하나씩. 번호는 windows.json의 순서와 같다. */
+export const facadeSkinMaterials = (library, detail) => windows.map(kind => facadeSkinMaterial(kind, library, detail));
+export { hashId };

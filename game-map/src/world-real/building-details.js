@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { drain } from './steps.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
-import { buildingStyle, districtPalette, hashId, isTower } from '../mapped/spatial.js';
+import { hashId, isTower } from '../mapped/spatial.js';
+import { paletteOf } from './factory/exterior.js';
 import { gable, lowHome } from './residential-roofs.js';
 import { homeFixtures, placeRoof } from './roof-props.js';
 import { tiledRoof } from './buildings.js';
@@ -42,7 +43,7 @@ export const assembleBuildingDetails = (...args) => drain(buildingDetailSteps(..
 /** Roof furniture and wall services, one building a step. */
 export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
   const trims = new PaintedBatch({ textured: false });
-  const copings = districtPalette.map(({ facade }) => trims.in('#' + new THREE.Color(facade).lerp(new THREE.Color('#b9b5aa'), .45).getHexString()));
+  const copings = new Map(), copingFor = ({ facade }) => copings.get(facade) ?? (copings.set(facade, trims.in('#' + new THREE.Color(facade).lerp(new THREE.Color('#b9b5aa'), .45).getHexString())), copings.get(facade));
   const batches = { ledge: trims.in('#aaa69b'), door: trims.in('#6b6860'), hut: trims.in('#b9aa95'), tank: trims.in('#c9a53c'), unit: trims.in('#c4c7c4'), pot: trims.in('#8a5a41'), leaf: trims.in('#5d7c3d'), tarp: trims.in('#2c5f9e'), solar: trims.in('#1c2740'), pipe: trims.in('#c8a02c'), fan: trims.in('#4b5052') };
   for (const item of data.structures.buildings) {
     yield;
@@ -55,7 +56,7 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
       if (wall.length < .6) continue;
       if (!longest || wall.length > longest.length) longest = wall;
       if (instanced) continue;
-      if (!tiled) relief(copings[buildingStyle(item)], wall, 0, wall.length, roofY - .18, roofY + .84, -.16, .06);
+      if (!tiled) relief(copingFor(paletteOf(item)), wall, 0, wall.length, roofY - .18, roofY + .84, -.16, .06);
       if (!tiled && wall.length > 1.2) relief(batches.ledge, wall, 0, wall.length, roofY + .84, roofY + .90, -.20, .10);
       else relief(batches.ledge, wall, 0, wall.length, roofY - .12, roofY + .06, -.1, .38);
     }
