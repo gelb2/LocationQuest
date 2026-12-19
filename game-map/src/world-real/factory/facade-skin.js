@@ -113,7 +113,8 @@ export function facadeSkinMaterial(kind, library, detail) {
       vec4 fc = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt), dFdy(finAt)), fd = textureGrad(finishData, vec3(finAt, layer), dFdx(finAt), dFdy(finAt));
       vec3 target = pow(vTint.rgb / 255., vec3(2.2));
       // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: 밝기가 limit을 넘는 만큼 눌러 무늬를 남긴다.
-      target *= min(1., ${wallLook.limit.toFixed(3)} / max(dot(target, vec3(.2126, .7152, .0722)), .001));
+      // 아파트는 흰 도장 벽에 어두운 창이 줄지어 보인다: 한계를 더 높게 둔다.
+      target *= min(1., ${wallLook.limit.toFixed(3)} * mix(1., 1.8, aptWall) / max(dot(target, vec3(.2126, .7152, .0722)), .001));
       // 무늬는 두 겹으로 나눠 쓴다: 장마다 다른 넓은 색 차이는 줄이고(멀리서 얼룩처럼 읽힌다) 줄눈과 결은 키운다(가까운 벽이 뿌옇게 보이지 않는다).
       vec3 broad = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt) + vec2(.04, 0.), dFdy(finAt) + vec2(0., .04)).rgb, mean = max(finishMean[int(layer + .5)], vec3(.02));
       vec3 wallCol = clamp(target, vec3(0.), vec3(1.)) * pow(max(broad / mean, vec3(.05)), vec3(.35)) * pow(max(fc.rgb / max(broad, vec3(.02)), vec3(.05)), vec3(${wallLook.detail.toFixed(2)}));
@@ -146,7 +147,8 @@ export function facadeSkinMaterial(kind, library, detail) {
       else if (kind < .72) { float side = .16 + .26 * fold; cover = max(step(paneAt.x, side), step(1. - side * (.55 + .9 * shade), paneAt.x)) * .9; cloth *= mix(1., .88 + .12 * sin(paneAt.x * 60.), fine); }
       else if (kind < .88) { cover = .45; cloth = mix(cloth, vec3(.92, .91, .87), .6); }
       else { cover = .7; cloth = vec3(.72, .76, .76); }
-      cover *= pane;
+      // 멀리서는 커튼이 창을 벽 색으로 지운다.
+      cover *= pane * (1. - .7 * far);
       wallTexel.rgb = mix(wallTexel.rgb, cloth * .55, cover);
       wallTexel.rgb *= 1. - pane * .28 * (1. - smoothstep(.0, .20, paneAt.y));
       wallTexel.rgb = mix(wallTexel.rgb, paneSide, paneEdge.y);
