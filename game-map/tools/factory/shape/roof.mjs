@@ -1,5 +1,6 @@
 // 지붕 규칙(설계서 5.3 지붕 모양·지붕 색·옥상 물건·처마와 파라펫).
 import { hullArea, ringArea, extents } from './geometry.mjs';
+import { hashId } from '../../../src/mapped/spatial.js';
 import { parseColor } from './classify.mjs';
 
 const OSM_SHAPE = { flat: 'flat', gabled: 'gable', hipped: 'hip', skillion: 'shed', pyramidal: 'pyramid', dome: 'dome', mansard: 'mansard', gambrel: 'mansard' };
@@ -14,8 +15,12 @@ export function coverableByHip(parts) {
   return hull > 0 && area / hull >= 0.9;
 }
 
+const FUN_COLORS = ['#e8554a', '#f0b429', '#3aa6c9', '#7cc67a', '#d96ba0', '#f28c38'];
+const FUN_SHAPE = { platform: 'hip', hall: 'hip', shop: 'gable', kiosk: 'pyramid' };
+
 /** 지붕 모양과 재료와 색. 규칙 번호는 r1~r9. */
 export function decideRoof(entry, c) {
+  if (c.sub === 'amusement') return { shape: FUN_SHAPE[c.tier] ?? 'hip', material: 'metal', color: FUN_COLORS[hashId(`${c.key}:roof`) % FUN_COLORS.length], rule: `r9${c.tier?.[0] ?? ''}`, colorRule: 'fun' };
   const roof = entry.roof ?? {};
   const material = MATERIAL[roof.material] ?? null;
   const from = roof.from;
@@ -48,7 +53,7 @@ export function decideRoof(entry, c) {
 
 /** 옥상 물건. 평지붕이고 100㎡ 이상일 때만 붙이고 나머지는 빈 목록이다(자동이 채우지 않게). */
 export function decideProps(entry, c, shape, hash) {
-  if (shape !== 'flat' || c.areaM2 < 100) return { props: [], rule: 'p0' };
+  if (shape !== 'flat' || c.areaM2 < 100 || c.sub === 'amusement') return { props: [], rule: 'p0' };
   const props = [];
   if ((entry.lift ?? 0) > 0 || c.floors >= 6) props.push('stair', 'lift');
   if (c.cls === 'house' && c.floors <= 4 && hash('tank') % 3 === 0) props.push('tank');

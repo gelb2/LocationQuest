@@ -211,3 +211,28 @@ test('지붕 모양은 대조표가 채택한 값을 따른다(검증 V4가 이 
   assert.equal(roofOf({ use: 'flat', material: 'concrete', from: 'r' }), 'flat');
   assert.equal(roofOf({ use: null, material: 'slate', from: null }), 'gable'); // 모양 자료가 없을 때만 재료 규칙
 });
+
+test('놀이시설 구역의 건물: 밝은 지붕, 실외기 없음, 종류는 면적·높이로', () => {
+  const park = (area, height, name = '매직아일랜드') => entry({
+    use: { use: null, seen: [] }, structure: { use: null, text: null, seen: [] }, approved: { use: null },
+    id: { pnu: null, areaM2: area, center: [1, 1] }, height: { use: height }, floors: { use: 1 },
+    x: { ring: [RING], groundShops: [], venue: [{ kind: 'tourism=theme_park', name }] },
+  });
+  const kiosk = decide(park(40, 3));
+  const shop = decide(park(130, 5.6));
+  const platform = decide(park(520, 8));
+  assert.equal(kiosk.settings.roof.shape, 'pyramid');
+  assert.equal(shop.settings.roof.shape, 'gable');
+  assert.equal(platform.settings.roof.shape, 'hip');
+  assert.ok(platform.settings.trims.columns >= 2);
+  for (const out of [kiosk, shop, platform]) {
+    assert.equal(out.settings.trims.unit, 0);
+    assert.equal(out.settings.trims.hood, 0);
+    assert.deepEqual(out.settings.roof.props, []);
+    assert.ok(['render-white', 'stucco-ivory', 'brick-long-white', 'tile-beige'].includes(out.settings.facade.preset));
+    assert.match(out.settings.roof.color, /^#[0-9a-f]{6}$/);
+  }
+  assert.equal(shop.settings.signs[0].text, '매직아일랜드');
+  assert.equal(kiosk.settings.signs, undefined);
+  assert.equal(readFacts('k', entry({ use: { use: '단독주택', seen: [] }, x: { ring: [RING], venue: [{ kind: 'theme_park' }] } })).sub, null); // 주택은 구역에 들어도 주택이다
+});

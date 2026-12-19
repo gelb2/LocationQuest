@@ -103,3 +103,24 @@ export function jitterColor(hex, n) {
   const a = (n % 11) / 10, b = ((n >>> 4) % 11) / 10, c = ((n >>> 8) % 11) / 10;
   return fromHsl([(h + (a - 0.5) * 10 + 360) % 360, Math.min(1, s * (0.9 + b * 0.2)), Math.min(0.97, Math.max(0.03, l * (0.94 + c * 0.12)))]);
 }
+
+const VENUE = /theme_park|amusement|attraction|zoo|유원지|놀이|테마파크|어드벤처|동물원/;
+
+/** 놀이시설 구역(대조표 `x.venue` = 건물이 든 OSM 구역의 태그, `x.planning` 이름, `x.pois`의 종류)에 든 건물이면 그 이름·종류. 없으면 null. */
+export function venueOf(entry) {
+  const sources = [
+    ...(entry.x?.venue ?? []).map((v) => ({ text: `${v.kind ?? ''} ${v.name ?? ''}`, name: v.name ?? null })),
+    ...(entry.x?.planning ?? []).map((p) => ({ text: p.name ?? '', name: null })),
+    ...(entry.x?.pois ?? []).map((p) => ({ text: `${p.kind ?? ''} ${p.name ?? ''}`, name: null })),
+  ];
+  const hit = sources.find((s) => VENUE.test(s.text));
+  return hit ? { name: hit.name } : null;
+}
+
+/** 놀이시설 건물의 종류: 면적 400㎡ 이상 승강장, 60㎡ 이상이고 높이 9m 미만 상점 지붕 건물, 60㎡ 미만 키오스크, 나머지 전시·공연. */
+export function amusementTier(areaM2, heightM) {
+  if (areaM2 >= 400) return 'platform';
+  if (areaM2 >= 60 && (heightM ?? 0) < 9) return 'shop';
+  if (areaM2 < 60) return 'kiosk';
+  return 'hall';
+}

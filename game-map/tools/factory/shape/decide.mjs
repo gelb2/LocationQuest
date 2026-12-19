@@ -1,7 +1,7 @@
 // decide(대조표 한 건, 문맥) → { settings, why }. 같은 입력이면 같은 설정이 나온다(설계서 5절).
 import { hashId } from '../../../src/mapped/spatial.js';
 import { DIRT_FACTOR, FAMILY_VARIANTS, NO_DATA_FALLBACK, WEAR_FACTOR, facadeCandidates, presetIndex } from './facade.mjs';
-import { OSM_FINISH, isLightSteel, isWood, jitterColor, parseColor, structureText, subKind, useClass, yearOf } from './classify.mjs';
+import { OSM_FINISH, amusementTier, isLightSteel, isWood, jitterColor, parseColor, structureText, subKind, useClass, venueOf, yearOf } from './classify.mjs';
 import { nearWideRoad, groundDrop } from './ground.mjs';
 import { decideProps, decideRoof } from './roof.mjs';
 import { entranceSteps, entranceType, placeEntrance } from './entrance.mjs';
@@ -24,12 +24,15 @@ export function readFacts(key, entry) {
   const areaM2 = entry.id?.areaM2 ?? 0;
   // 이름이나 용도 글에 역·차고·주차장·숙박이 있으면 그것도 자료다(용도 칸이 비어 있어도 빈 건물로 세지 않는다).
   let sub = subKind(entry, cls, floors ?? 1, areaM2);
+  const venue = cls === 'house' || cls === 'apartment' ? null : venueOf(entry);
+  if (venue && !sub) sub = 'amusement';
   const blank = !cls && !structure.trim() && year === 0 && !sub;
   let inferred = false;
   if (!cls && !blank) {
     if (sub === 'parking' || sub === 'garage') cls = 'industrial';
     else if (sub === 'station' || sub === 'small') cls = 'transport';
     else if (sub === 'lodging') cls = 'commerce';
+    else if (sub === 'amusement') cls = 'culture';
     else { cls = shops ? 'commerce' : (floors ?? 1) >= 10 ? 'office' : 'house'; inferred = true; if (cls === 'house') sub = null; }
   }
   const wood = isWood(entry);
@@ -45,7 +48,7 @@ export function readFacts(key, entry) {
   return {
     key, cls, sub, blank, inferred, floors: floors ?? 1, floorsKnown: floors !== null, year, parts, shops,
     wood, hanokLike, hanokAssumed, koreanStyle, light: isLightSteel(entry), block: /블[럭록]/.test(structure), tileRoof: entry.roof?.material === 'tile',
-    areaM2, hanok: false,
+    areaM2, hanok: false, venue, tier: sub === 'amusement' ? amusementTier(areaM2, entry.height?.use) : null,
   };
 }
 
@@ -234,11 +237,19 @@ export function decideBuilding(entry, env) {
   const stoneBody = STONE.has(facade.osmFinish ?? body.finish);
   settings.trims.cornice = c.cls === 'religion' || (c.year > 0 && c.year < 1980 && stoneBody);
   settings.trims.balcony = c.cls === 'apartment' && c.floors >= 5 && c.year >= 1990;
-  settings.trims.columns = settings.entrance?.type === 'pilotis' ? clamp(Math.round(front / 4.5), 2, 24) : 0;
+  settings.trims.columns = settings.entrance?.type === 'pilotis' || c.tier === 'platform' ? clamp(Math.round(front / 4.5), 2, 24) : 0;
+  if (c.sub === 'amusement') { settings.trims.unit = 0; settings.trims.pipe = 0; settings.trims.hood = 0; settings.trims.guard = 0; why.amusement = c.tier; }
 
   // 간판: 건물 이름은 주택이 아니고 이름이 있을 때 정면 위쪽에 한 개
   const { sign, skip } = nameSign(entry, c, f, settings.facts.heightM ?? c.floors * 3.2, front);
   if (sign) { settings.signs = [sign]; why.sign = 's1'; } else if (skip) why.sign = `s0:${skip}`;
+  // 놀이시설 구역의 간판 띠: 구역 이름을 정면 위쪽에 한 줄(키오스크는 제외)
+  const venueName = c.venue?.name;
+  if (c.sub === 'amusement' && venueName && c.tier !== 'kiosk' && !settings.signs && [...venueName].length <= 24) {
+    const h = 0.9, w = clamp([...venueName].length * 0.7, 2, Math.max(2, Math.min(40, front * 0.8)));
+    settings.signs = [{ text: venueName, face: 'front', along: 0.5, y: Number(clamp((settings.facts.heightM ?? 5) - h - 0.3, 0, 560).toFixed(2)), size: [Number(w.toFixed(2)), h], ink: '#ffffff', board: settings.roof.color, vertical: false }];
+    why.sign = 's2';
+  }
 
   // 차양: 문 위 차양은 시장과 오래된 근생 일부에만. 그 밖에는 켜지 않고, 유리·고층 건물은 창 차양도 끈다.
   const awning = awningRule(entry, c, body.window === 'curtain' ? 'glass' : (facade.osmFinish ?? body.finish), hash);

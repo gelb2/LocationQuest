@@ -41,6 +41,7 @@ export function facadeCandidates(entry, c) {
     if (Y <= 2012) return hit('5', [4, 14, 29, 29, 22, 22, 14, 26, 30, 28]);
     return hit('5', [12, 13, 19, 38, 29, 22, 31, 24]);
   }
+  if (c.sub === 'amusement') return hit('10a', [29, 4, 29, 12, 1]);
   if (c.light && F <= 2) return hit('6', [34, 35, 8]);
   if (cls === 'transport') {
     if (c.sub === 'station') return hit('10s', [40, 40, 25, 32, 39]);
