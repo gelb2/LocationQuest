@@ -22,7 +22,7 @@ OK_REASON = "참고할 데이터 없음"
 
 
 def normalise(item):
-    return {"source": item["source"], "reader": item["reader"], "layer": item["layer"], "status": item.get("status"), "rows": item.get("rows", 0), "inZone": item.get("inZone", 0),
+    return {"source": item["source"], "reader": item["reader"], "layer": item["layer"], "stage": item.get("stage"), "status": item.get("status"), "rows": item.get("rows", 0), "inZone": item.get("inZone", 0),
             "adopted": item.get("adopted", 0) if not isinstance(item.get("adopted"), dict) else sum(item["adopted"].values()), "reason": item.get("reason"), "verified": item.get("verified", True)}
 
 
@@ -146,8 +146,10 @@ def phase(z):
     last, via, missing = [], [], []
     for round_number in range(1, limit("ledgerRounds") + 1):
         last, via, missing = collect(z)
-        blanks = [e for e in last if verdict(e) == "blank"]
-        rejected = [e for e in last if verdict(e) == "rejected"]
+        # Only the reads of stage 1 and 2 hold up making: the entries of later stages (the reference pictures of stage 3, the landmark evidence of stage 4) are checked when those stages end.
+        gate = [e for e in last if (e.get("stage") or 2) <= 2]
+        blanks = [e for e in gate if verdict(e) == "blank"]
+        rejected = [e for e in gate if verdict(e) == "rejected"]
         ledger_file = F / "run" / "evidence" / z.run_id / f"ledger-{round_number}.json"
         jsonio.write(ledger_file, {"zone": z.zone, "round": round_number, "via": via, "entries": last})
         if not blanks and not rejected:
@@ -179,12 +181,16 @@ def phase(z):
             acted |= z.assign(write_orders(z, round_number, again))
         if not acted:
             break
-    blanks = [e for e in last if verdict(e) == "blank"]
-    rejected = [e for e in last if verdict(e) == "rejected"]
+    gate = [e for e in last if (e.get("stage") or 2) <= 2]
+    blanks = [e for e in gate if verdict(e) == "blank"]
+    rejected = [e for e in gate if verdict(e) == "rejected"]
+    later = [e for e in last if (e.get("stage") or 2) > 2 and verdict(e) != "ok"]
     clean = not blanks and not rejected
     names = [f"{e['source']}({e['reader']} {e['layer']})" for e in blanks + rejected]
     text = f"장부 {len(last)}칸 모두 쓴다 또는 참고할 데이터 없음" if clean else f"빈칸 {len(blanks)} · 반려 {len(rejected)}: " + ", ".join(names[:5])
     if missing:
         text += f" · 읽는 모듈이 연결되지 않아 장부에 못 넣은 곳: {', '.join(missing)}"
+    if later:
+        text += f" · 3단계 이후 읽기 {len(later)}곳은 그 단계가 끝날 때 검사한다(만들기를 막지 않음)"
     z.record(2, "R1", "통과" if clean else "실패", text, [ledger_file], origin_note=False)
     return clean, last

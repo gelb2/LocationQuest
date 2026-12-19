@@ -2,7 +2,7 @@
 """npm run factory -- <command>: the factory's one command (design chapter 3).
 
   run --zone <id> | --all | --key <building key>   start check to the seventh stage, going on from what ended. Exit 0 pass, 1 not a pass, 2 refused to start
-  watch --zone <id> [--every 600] [--hours 12]   runs the zone again every 10 minutes until the reading ledger is closed, then it goes on to stage 3
+  watch --zone <id> [--every 60] [--hours 12]   runs the zone again every minute until the reading ledger is closed, then it goes on to stage 3
   report --zone <id>   gathers the numbers, failure list, times and comparison pictures into F/run/report/<zone>/
   next [--zone] · status [--zone] [--json] · show <key> [--json] · retry [--zone] [--reason R] · sources · baseline · setup
   reference · find · compare · set · publish · rollback · rekey   handed to the module that owns them
@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jsonio  # noqa: E402
 import zones  # noqa: E402
-from paths import CACHE, CHECKS, HERE, MODULES, REPO, common_checkout, python  # noqa: E402
+from paths import CACHE, CHECKS, HERE, MODULES, REPO, RUN, common_checkout, python  # noqa: E402
 from store import Store  # noqa: E402
 
 
@@ -151,7 +151,11 @@ def cmd_watch(args):
         code = zone.run()
         table = {c["id"]: c for c in store.table(args.zone)}
         closed = table["R1"]["result"] == "통과"
-        out(f"감시: {time.strftime('%H:%M')} 읽기 장부 {'닫힘' if closed else '열림'}, 종료 코드 {code}")
+        out(f"감시: {time.strftime('%H:%M:%S')} 읽기 장부 {'닫힘' if closed else '열림'}, 종료 코드 {code}")
+        if closed:
+            started = RUN / "stage3-started.txt"
+            started.parent.mkdir(parents=True, exist_ok=True)
+            started.write_text(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {zone.run_id}\n")
         if closed or time.time() - began > args.hours * 3600:
             return code
         time.sleep(args.every)
@@ -203,7 +207,7 @@ def main(argv=None):
     sub.add_parser("setup").set_defaults(func=cmd_setup)
     item = sub.add_parser("watch")
     item.add_argument("--zone", required=True)
-    item.add_argument("--every", type=int, default=600)
+    item.add_argument("--every", type=int, default=60)
     item.add_argument("--hours", type=float, default=12)
     item.set_defaults(func=cmd_watch)
     item = sub.add_parser("report")
