@@ -264,8 +264,10 @@ def build(zone, write=True, track_lines=True, run=None):
             e["recount"] = {"rows": r["rows"], "inZone": 0, "nearestM": r.get("nearestM"), "scope": {"zone": zone, "box5186": zonecut_box(rts["cache"], zone)}}
         entries.append(e)
     ref = [e for e in refused if e.get("kind") == R.REFERENCE_KIND]
+    for e in refused:
+        e["blocksStage3"] = blocks_stage3(groups[e["source"]], e)
     out = {"v": 1, "zone": zone, "entries": entries, "blanks": blanks, "refused": refused,
-           "blocking": [{"source": e["source"], "file": e["file"], "refused": e["refused"]} for e in refused if e.get("kind") != R.REFERENCE_KIND],
+           "blocking": [{"source": e["source"], "file": e["file"], "refused": e["refused"]} for e in refused if e["blocksStage3"]],
            "referencePending": [{"source": e["source"], "file": e["file"], "refused": e["refused"]} for e in ref]}
     if write:
         d = fdir / "sources" / "ledger"
@@ -292,6 +294,14 @@ def derived_verdict(dv, results, reg, groups):
     return True, {"verdict": DERIVED_USE, "inZone": dres["inZone"], "adopted": dres["adopted"], "adoptedTotal": sum(dres["adopted"].values()), "extract": extract,
                   "derivedTo": {"file": drel, "root": droot, "sha256": sha}, "method": [f"{dv['parent'].split(':', 1)[1].rsplit('/', 1)[-1]}는 {drel.rsplit('/', 1)[-1]}의 어미 파일이라 추출본의 구역 안 행과 채택 값을 잇는다"],
                   "derivedCheck": {k: chk[k] for k in ("passed", "headers", "dates", "compared", "same", "objectsInZoneOfExtract") if k in chk}}
+
+
+def blocks_stage3(g, e):
+    """A refusal holds the start of stage 3 unless the file is reference material or every module that reads it works in stage 3 or later (stage 3 and 4 lines do not hold it)."""
+    if e.get("kind") == R.REFERENCE_KIND:
+        return False
+    stages = [u["stage"] for u in g.get("uses", []) if u["reader"] != "sources"]
+    return not stages or min(stages) < 3
 
 
 def src_name(e):
@@ -398,7 +408,7 @@ def make_orders(zone, refused, groups, fdir):
         use = next((u for u in g["uses"] if u["reader"] != "sources"), g["uses"][0])
         orders.append({"id": oid, "source": e["source"], "root": e["root"], "file": e["file"], "reader": next_owner(g, n - 1), "stage": use["stage"], "layer": use["layer"],
                        "fields": sorted(e["adopted"], key=lambda k: -e["adopted"][k])[:12] or use.get("fields", []), "inZone": e["inZone"], "refused": e["refused"],
-                       "attempt": n, "reassigned": n > RETRY_LIMIT, "blocksStage3": e.get("kind") != R.REFERENCE_KIND, "task": task_text(g, e)})
+                       "attempt": n, "reassigned": n > RETRY_LIMIT, "blocksStage3": e.get("blocksStage3", True), "task": task_text(g, e)})
     att_path.write_text(json.dumps(now, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (d / f"{zone}.json").write_text(json.dumps({"v": 1, "zone": zone, "orders": orders}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return orders

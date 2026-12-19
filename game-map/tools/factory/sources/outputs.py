@@ -7,6 +7,7 @@ F/sources/outputs.json: {file: {by, how}} for every accepted file, plus {"reject
             record with no external address and no download call (a log with an external address may record a download and stays a source file)
   image/data  an image or data file whose path or name is written by a tool script (or named in a command log) of its folder: the script contains a write call
             (screenshot, writeFile, .save(, savefig, --out, > file) and no download (fetch of a non-local address, curl, wget, urlretrieve, requests.get, urlopen)
+  decision  a file named in outputs-decided.json (the coordinator's decision of 2026-12-19: the team's own earlier results)
 Everything else stays a source file (the ledger reads it as before). The ledger takes the accepted files out of its blanks and refusals,
 and revive's inventory (EDITOR-PLAN.md 22) reads outputs.json as the earlier look of the existing models.
 """
@@ -101,6 +102,14 @@ def evaluate():
                     ok[rel] = {"by": "tool", "how": f"{by}가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다", "evidence": by}
                 else:
                     bad.append({"file": rel, "why": "이 파일을 쓰는 도구나 명령을 찾지 못했다"})
+    decided = json.loads((HERE / "outputs-decided.json").read_text(encoding="utf-8")) if (HERE / "outputs-decided.json").exists() else {"files": []}
+    for rel in decided["files"]:
+        if rel in ok:
+            continue
+        ok[rel] = {"by": "decision", "how": decided["reason"]}
+        bad[:] = [b for b in bad if b["file"] != rel]
+    for v in ok.values():
+        v["queue"] = "revive"  # EDITOR-PLAN.md 22: the revive inventory re-verifies what was made before
     return ok, bad
 
 

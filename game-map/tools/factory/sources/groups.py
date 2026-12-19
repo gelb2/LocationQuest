@@ -66,11 +66,11 @@ g("entrances", S + r"seoul-open/(OA-21698|OA-21699|OA-21700)/", [u("facts", 2, "
 # ---- street and ground
 g("stops", S + r"(public-data/15067528\.bin$|seoul-open/OA-15067/)", [u("run", 2, "시설", "정류장명", "모바일단축번호"), u("landmarks", 4, "명소", "정류소명")], PORTAL + " · " + OPEN, "2026-11")
 g("lamps", S + r"(seoul-open/(OA-22205|OA-22354|OA-13483|OA-21696)/|national/(15012186|15166254|15128090|15109206|15062578|15070592|15097746|15107876|15078439|15128093|15163308|15155293|15128039)\.bin$|national/eunpyeong-security-lamps)",
-  [u("run", 2, "시설", "경도", "위도"), u("layers", 2, "시설", "경도", "위도", "소재지도로명주소")], OPEN + " · " + PORTAL + " · 은평구", "2026")
+  [u("layers", 2, "시설", "경도", "위도", "소재지도로명주소")], OPEN + " · " + PORTAL + " · 은평구", "2026")
 g("street-things", S + r"(seoul-open/(OA-21306|OA-21291|OA-15765)/|national/(15127620|15164090)\.bin$)", [u("run", 2, "시설"), u("layers", 2, "시설")], OPEN + " · " + PORTAL, "2026")
 g("trees", S + r"(seoul-open/(OA-22904|OA-1324|OA-1321|OA-21145)/|national/15109415\.bin$|standard/std-15021145\.json$)", [u("run", 2, "나무", "수종", "좌표(경도)", "좌표(위도)"), u("layers", 2, "나무", "수고", "수관너비", "수목명")],
   OPEN + " · " + PORTAL, "2026")
-g("humps", S + r"(seoul-open/OA-15541/|national/(15086272|15043012|15111353)\.bin$)", [u("run", 2, "도로"), u("layers", 2, "도로", "과속방지턱높이", "과속방지턱폭")], OPEN + " · " + PORTAL, "2025-04-17")
+g("humps", S + r"(seoul-open/OA-15541/|national/(15086272|15043012|15111353)\.bin$)", [u("layers", 2, "도로", "과속방지턱높이", "과속방지턱폭")], OPEN + " · " + PORTAL, "2025-04-17")
 g("slopes", S + r"national/(15036595|15083292|15084652)\.bin$", [u("run", 2, "시설"), u("layers", 2, "시설", "높이", "연장", "최고높이")], PORTAL, "2025")
 g("road-marks", S + r"seoul-open/(OA-15533|OA-15534|OA-15535|OA-15536|OA-15537|OA-15540|OA-15542|OA-22396)/", [u("run", 2, "도로"), u("layers", 2, "도로", "A058_KND_C", "A055", "A054")], OPEN + " · 서울 교통안전시설물 관리시스템", "2025-2026")
 g("signals", S + r"seoul-open/(OA-15546|OA-15538|OA-15539|OA-15017)/", [u("run", 2, "시설", "신호등수량", "신호등종류"), u("layers", 2, "시설", "부착대방향", "A062_KND_C")], OPEN, "2026-12-01")

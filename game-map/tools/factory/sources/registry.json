@@ -651,15 +651,6 @@
     {
      "stage": 2,
      "layer": "시설",
-     "reader": "run",
-     "fields": [
-      "경도",
-      "위도"
-     ]
-    },
-    {
-     "stage": 2,
-     "layer": "시설",
      "reader": "layers",
      "fields": [
       "경도",
@@ -778,11 +769,6 @@
    "match": "^seoul/(seoul-open/OA-15541/|national/(15086272|15043012|15111353)\\.bin$)",
    "use": true,
    "uses": [
-    {
-     "stage": 2,
-     "layer": "도로",
-     "reader": "run"
-    },
     {
      "stage": 2,
      "layer": "도로",
