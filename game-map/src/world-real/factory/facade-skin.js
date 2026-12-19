@@ -26,7 +26,7 @@ function windowTile(kind, scale = 4) {
     ctx.fillRect(x + corner[0], y + corner[1], span[0], span[1]);
     if (paper) {
       // 살창: 창호지 바탕에 어두운 나무 살이 가로 세로로 지나간다.
-      ctx.fillStyle = '#4a3322';
+      ctx.fillStyle = '#6a4a30';
       for (let m = 1; m <= mullions; m++) ctx.fillRect(x + corner[0] + span[0] * m / (mullions + 1) - .5, y + corner[1], 1, span[1]);
       for (let t = 1; t <= transoms; t++) ctx.fillRect(x + corner[0], y + corner[1] + span[1] * t / (transoms + 1) - .4, span[0], .8);
       continue;
@@ -173,6 +173,8 @@ export function facadeSkinMaterial(kind, library, detail) {
       .replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
       totalEmissiveRadiance = emissive * vec3(1., .72, .42) * pane * step(.52, fract(tenant * 7.3)) * (.35 + .75 * fract(tenant * 29.)) * (.72 + .28 * paneAt.y);
+      // 창호지는 빛을 받아 안쪽에서 환하다: 그늘에서도 따뜻한 상아색이 남는다.
+      totalEmissiveRadiance += paperWindow * aGlass * vec3(.30, .25, .15);
     `)
       .replace('#include <aomap_fragment>', `
       float wallHeight = vMapUv.y * ${facadeGrid.height.toFixed(2)};
