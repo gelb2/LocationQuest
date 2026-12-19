@@ -6,6 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { dedupeRing } from '../../../src/mapped/building-settings.js';
 import { faces } from '../../../src/world-real/jongno/facade-kit.js';
 import { judge, namesOf } from './linking.mjs';
+import { inZone } from './zone-items.mjs';
 
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(' '); return [key, rest.join(' ') || true]; })), here = new URL('.', import.meta.url).pathname;
 const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join(here, '../../../.terrain-cache'), 'seoul/factory'), read = file => JSON.parse(file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file));
@@ -57,7 +58,7 @@ const presetOf = shape => { const p = presets.get(shape?.facade?.preset); return
 const shown = name => name.replace(/\s*\(.*\)\s*/u, '').replace(/^무명.*|^(기타 )?(청사|도서관|시설|공공청사|체육시설|연구시설|학교시설|주민센터|파출소|학교|문화시설|사회복지시설|공공청사시설|청소년수련시설)( 기타)?$/u, '').replace(/(운동장|어린이놀이터|재활용품집하장)$/u, '').replace(/^지방자치단체.*/u, '').slice(0, 16);
 
 export function instances(zone) {
-  const raw = read(join(F, 'landmarks/list.json')), list = (Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw)).filter(i => i.zone === zone && ['building', 'gate'].includes(i.kind)), index = read(join(F, 'run/tiles', zone, 'public/tiles/index.json')), book = new Map();
+  const mine = inZone(zone), raw = read(join(F, 'landmarks/list.json')), list = (Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw)).filter(i => mine(i) && ['building', 'gate'].includes(i.kind)), index = read(join(F, 'run/tiles', zone, 'public/tiles/index.json')), book = new Map();
   for (const tile of Object.keys(index.tiles)) { const shape = read(join(F, 'shape', tile + '.json.gz')).buildings; for (const [key, facts] of Object.entries(read(join(F, 'facts', tile + '.json.gz')).buildings)) book.set(key, { key, tile, facts, shape: shape[key] }); }
   const guided = readdirSync(join(here, '../models/json')).filter(n => n.endsWith('.json')).map(n => read(join(here, '../models/json', n))), taken = new Set(guided.map(g => g.building)), named = new Set(guided.map(g => g.landmark)), made = new Map(), lost = [], shared = [], links = [], schools = existsSync(join(F, 'landmarks/school-walls.json')) ? read(join(F, 'landmarks/school-walls.json')) : {}, eye = existsSync(join(F, 'landmarks/eye.json')) ? read(join(F, 'landmarks/eye.json')) : {}, roofs = existsSync(join(F, 'landmarks/roofs.json')) ? read(join(F, 'landmarks/roofs.json')) : {};
   const all = [], owner = new Set(taken);
