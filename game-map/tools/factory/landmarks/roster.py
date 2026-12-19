@@ -39,8 +39,9 @@ def variants(name):
     """이름 비교용 변형: 전체, 괄호 뺀 것, 괄호 안, '서울 ' 머리말 뺀 것."""
     name = re.sub(r"^서울\s+", "", name or "")
     out = {norm(name), norm(re.sub(r"\([^)]*\)", "", name))}
-    for inner in re.findall(r"\(([^)]*)\)", name):
-        out.add(norm(inner))
+    if name.endswith(")"):  # 'DDP(동대문디자인플라자)'처럼 괄호가 끝에 올 때만 안쪽 이름도 같은 이름이다('몽촌토성(평화의문)역'은 평화의 문이 아니다)
+        for inner in re.findall(r"\(([^)]*)\)", name):
+            out.add(norm(inner))
     return {v for v in out if len(v) >= 2}
 
 
@@ -218,6 +219,15 @@ def load_closeups():
             out.append(Cand(c["name"], [c["lon"], c["lat"]], "closeups", f"근접 대조 목록 {f.name}({c['id']})", 1, kind=kind_of(c["name"]),
                             ref=f"game-map/geodata/closeups/{f.name}", closeupId=c["id"], closeupFront=c.get("front"),
                             closeupPhotos=[{k: ph.get(k) for k in ("file", "credit", "source", "bearing", "away", "eye", "aim", "fov", "middleAway")} for ph in c.get("photos", [])]))
+    return out
+
+
+def load_official_links():
+    """official-links.json: 위치·번호가 없는 근거표 항목을 공식 자료(안내문의 이름·치수)로 OSM·GIS 대상에 잇는다. 공식 안내 주소·가져온 날·문장을 남긴다."""
+    out = []
+    for o in json.loads((Path(__file__).parent / "official-links.json").read_text()):
+        out.append(Cand(o["name"], None, "official", o["why"], 1, osm=o.get("osm", []), gis=o.get("gis", []), aliases=o.get("aliases", []), kind=o.get("kind"),
+                        facts=o.get("facts", {}), ref=o["source"]["url"], officialSource=o["source"]))
     return out
 
 
@@ -403,7 +413,7 @@ def main():
     extra = Extra(Cand, kind_of, zone_of)
     legacy_c, closeups_c, geo_c, culture_c = load_legacy(), load_closeups(), load_places_geojson(), load_culture()
     extra_c = extra.run()
-    core = load_canon() + load_places() + legacy_c + closeups_c + geo_c + load_db() + heritage + culture_c + load_tall(gis_rows) + extra_c
+    core = load_official_links() + load_canon() + load_places() + legacy_c + closeups_c + geo_c + load_db() + heritage + culture_c + load_tall(gis_rows) + extra_c
     stats = {"sourceCands": Counter(c.reasons[0]["source"] for c in core)}
     # 위치가 없는 후보(정본 표·OSM 없는 랜드마크)는 번호나 이름으로 위치를 얻는다.
     osm_by_name = defaultdict(list)
@@ -502,7 +512,7 @@ def main():
              "lonlat": c.lonlat, "kind": c.kind or kind_of(c.names[0]), "tier": c.tier,
              "ids": {"osm": sorted(c.osm), "gis": sorted(c.gis), **c.ids}, "facts": f,
              "gisBuildings": [{k: v for k, v in x.items()} for x in c.gisFacts[:4]], "reasons": c.reasons, "canonRefs": c.refs}
-        for k in ("official", "heritageType", "district", "register", "registerShape", "osmTags", "legacyKind", "dbKind", "cultureKind", "unnamed", "areaM2", "closeupId", "closeupFront", "closeupPhotos", "heritageDetail"):
+        for k in ("official", "heritageType", "district", "register", "registerShape", "osmTags", "legacyKind", "dbKind", "cultureKind", "unnamed", "areaM2", "closeupId", "closeupFront", "closeupPhotos", "heritageDetail", "officialSource"):
             if k in c.extra:
                 e[k] = c.extra[k]
         e["gisLinked"] = "위치로 이음" if getattr(c, "gisLinked", False) else ("원천에서 받음" if c.gis else "없음")

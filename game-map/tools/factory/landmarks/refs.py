@@ -371,6 +371,7 @@ def main():
     a = ap.parse_args()
     ctx = Ctx()
     pool = core(ctx) if a.scope == "core" else [i for i in ctx.items if a.klass == "둘 다" or i["class"] == a.klass]
+    pool = sorted(pool, key=lambda i: i.get("rank", 3))  # 시설(순위 4)은 맨 뒤
     if a.rank:
         pool = [i for i in pool if i.get("rank", 3) <= a.rank]
     if a.ids:

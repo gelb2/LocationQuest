@@ -58,6 +58,21 @@ def rank_of(e, it):
     return 3, ["이름 있는 그 밖의 건물·시설"]
 
 
+FACILITY_ONLY = {"parks", "single-source", "facility-plan", "metro-gate", "standard", "stops"}
+GENERIC_FAC = re.compile(r"^([A-Za-z]|\d{1,4}|[A-Za-z]\d?)동?$|^\d+동\b|^(본관|신관|별관|구관|공공청사|도서관|동사무소|주민센터|파출소|보건소|문화원|복지관|학교|주차장|학생회관|대강당|대학원|기숙사)(\s*\(.*\))?$")
+
+
+def group_of(e, it):
+    """명소·주요 건물과 섞이면 안 되는 이름 없는 시설을 가른다: 공원 시설, 번호뿐인 동, 공공 자료에서만 나온 이름 없는 시설. 명단에서 빼지 않고 group을 '시설'로 적고 순위를 4로 둔다."""
+    srcs = {r["source"] for r in e["reasons"]}
+    strong = srcs & {"canon", "places", "legacy", "closeups", "db", "heritage", "official", "night-sights", "culture", "places-landmark"} or e["ids"].get("wikidata")
+    if strong:
+        return None
+    if it["kind"] == "park" or srcs <= FACILITY_ONLY or GENERIC_FAC.match(e["name"]):
+        return "시설"
+    return None
+
+
 def main():
     d = json.loads((OUT / "roster.json").read_text())
     items, used = [], set()
@@ -79,10 +94,14 @@ def main():
                       "class": "명소" if e["tier"] == 1 else "주요", "listedFrom": listed or sources,
                       "today": {"by": "code" if by_code else "none", "model": None}, "needs": list(NEEDS), "rosterKey": e["key"]})
         items[-1]["rank"], items[-1]["rankWhy"] = rank_of(e, items[-1])
+        g = group_of(e, items[-1]) if items[-1]["class"] != "명소" else None
+        items[-1]["group"] = g or items[-1]["class"]
+        if g and items[-1]["class"] != "명소" and items[-1]["rank"] > 1:
+            items[-1]["rank"], items[-1]["rankWhy"] = 4, ["시설(공원 시설·번호뿐인 동·이름 없는 공공 자료 시설): 명소·순위에서 뒤로"]
     ins = input_hashes([OUT / "roster.json", OUT / "canon.json", OUT / "khs-seoul-list.json", OUT / "osm-named.jsonl", OUT / "gis-candidates.jsonl"])
     write_bundle(OUT / "list.json", items, ins)
     rk = {z: dict(Counter(i["rank"] for i in items if i["zone"] == z)) for z in ("cheongnyangni",)}
-    print(json.dumps({"rank": dict(Counter(i["rank"] for i in items)), "rankCheongnyangni": rk, "items": len(items), "class": dict(Counter(i["class"] for i in items)), "kind": dict(Counter(i["kind"] for i in items)),
+    print(json.dumps({"group": dict(Counter(i["group"] for i in items)), "rank": dict(Counter(i["rank"] for i in items)), "rankCheongnyangni": rk, "items": len(items), "class": dict(Counter(i["class"] for i in items)), "kind": dict(Counter(i["kind"] for i in items)),
                       "zones": len({i["zone"] for i in items}), "noPosition": sum(1 for i in items if i["lat"] is None)}, ensure_ascii=False))
 
 
