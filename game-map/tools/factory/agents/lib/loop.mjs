@@ -16,6 +16,7 @@ import { judgePrompt, makeModelPrompt, makeSettingsPrompt } from './prompts.mjs'
 import { decide, judgementRow, landmarkDir, readState, writeJudgement, writeState } from './records.mjs';
 import { JUDGE, MAKE_MODEL, MAKE_SETTINGS } from './schemas.mjs';
 import { MIN_CUES, findLandmark, locateBuilding, rankOf, usablePhotos, wallsOf } from './subject.mjs';
+import { readFloorReferences, floorText } from './floor.mjs';
 import { findExisting, loadInventory, verdictFrom, writeVerdict } from './existing.mjs';
 
 export const zoneTiles = zone => {
@@ -269,10 +270,13 @@ export async function judgeImages({ config, budget, entry, facts, photos, compar
   mkdirSync(work, { recursive: true });
   for (const [name, item] of [['compare.jpg', compare.compare], ['photo.jpg', compare.photo], ['ours-day-near.jpg', compare.ours], ['ours-day-mid.jpg', compare.oursMid]]) copyFileSync(item.file, join(work, name));
   writeFileSync(join(work, 'facts.json'), JSON.stringify(facts, null, 1));
+  const floorRefs = await readFloorReferences({ zone: context.zone });
+  floorRefs.images.forEach((image, n) => copyFileSync(image.path, join(work, `floor-${n + 1}${image.rel.slice(image.rel.lastIndexOf('.'))}`)));
+  if (floorRefs.user) copyFileSync(floorRefs.user.path, join(work, 'user-dislike.png'));
   const images = [{ file: 'compare.jpg', what: '위 줄 근접, 아래 줄 중거리. 왼쪽 실물 사진, 가운데 우리 화면 한낮, 오른쪽 우리 화면 노을' }, { file: 'photo.jpg', what: '실물 사진(근접 칸)' }, { file: 'ours-day-near.jpg', what: '우리 화면 한낮 근접' }, { file: 'ours-day-mid.jpg', what: '우리 화면 한낮 중거리' }];
-  const prompt = judgePrompt(config, { landmark: entry, facts, images, photos: photos.map(p => ({ id: p.id, title: p.title, credit: p.credit, takenOn: p.takenOn, faces: p.faces, camera: p.camera })), against });
+  const prompt = judgePrompt(config, { floor: floorText(floorRefs), landmark: entry, facts, images, photos: photos.map(p => ({ id: p.id, title: p.title, credit: p.credit, takenOn: p.takenOn, faces: p.faces, camera: p.camera })), against });
   try {
-    const out = await callClaude({ role: 'judge', model: config.models.judge, schema: JUDGE, tools: config.tools.judge, prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: fileRefs(work, ['compare.jpg', 'photo.jpg', 'ours-day-near.jpg', 'ours-day-mid.jpg', 'facts.json']), context });
+    const out = await callClaude({ role: 'judge', model: config.models.judge, schema: JUDGE, tools: config.tools.judge, prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: fileRefs(work, ['compare.jpg', 'photo.jpg', 'ours-day-near.jpg', 'ours-day-mid.jpg', 'facts.json', ...floorRefs.images.map((image, n) => `floor-${n + 1}${image.rel.slice(image.rel.lastIndexOf('.'))}`), ...(floorRefs.user ? ['user-dislike.png'] : [])]), context });
     return out;
   } catch (error) {
     if (error instanceof CallError) return { stop: true, error };

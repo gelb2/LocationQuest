@@ -65,7 +65,7 @@ export function makeModelPrompt(config, input) {
   return { text, docs: docRefs(docs) };
 }
 
-export function judgePrompt(config, { landmark, facts, images, photos, against = 'photo' }) {
+export function judgePrompt(config, { landmark, facts, images, photos, against = 'photo', floor = '' }) {
   const docs = loadDocs(config.docs.judge);
   const text = [
     head('너는 건물 모습을 판정하는 심사자다. 만든 쪽의 설명은 받지 않았고, 사진과 우리 지도 화면만 비교한다. 같은 건물인지부터 본다.', [
@@ -77,6 +77,7 @@ export function judgePrompt(config, { landmark, facts, images, photos, against =
     ]),
     renderDocs(docs),
     `## 대상\n${j({ id: landmark.id, name: landmark.name, kind: landmark.kind, lat: landmark.lat, lon: landmark.lon, against })}`,
+    floor,
     `## 대조표 항목(설계 1.3)\n${j(facts)}`,
     `## 사진 정보\n${j(photos)}`,
     `## 비교 그림\n작업 폴더의 파일을 Read로 열어 본다.\n${j(images)}`,
@@ -126,6 +127,43 @@ export function photoCheckPrompt(config, { landmark, facts, photo, photos, neigh
     `## 대조표 항목\n${j({ name: facts.name, address: facts.address, floors: facts.floors?.use, approved: facts.approved?.use, use: facts.use?.use })}`,
     `## 지도 근거: 둘레 400m 안의 이름 있는 큰 건물(바닥 250㎡ 이상)\n${j(neighbors)}`,
     `## 사진 정보\n${j(photos ?? photo)}`,
+  ].join('\n\n');
+  return { text, docs: docRefs(docs) };
+}
+
+/** 세 번 반려된 자료를 열어 보고 어느 항목에 어떻게 쓸지 정한다(설계 21.1: 안 쓰는 이유는 `참고할 데이터 없음` 하나뿐이라 쓸 자리를 정해 담당 모듈에 돌려준다). */
+export function assignPrompt(config, { orders, registry, samples }) {
+  const docs = loadDocs(config.docs.assign);
+  const text = [
+    head('너는 서울 자료 읽기 담당이다. 이 자료는 안 쓰겠다는 근거가 세 번 반려됐다. 자료를 열어 보고 건물의 어느 항목에 어떻게 쓸지 정해 담당 모듈에 돌려줄 작업 지시를 만든다.', [
+      '작업 폴더의 `sample-<번호>.txt`는 그 자료의 앞부분(글자 자료만)이다. Read로 열어 열 이름과 값을 본다. 등록부의 자료 설명과 사용 자리(uses)도 함께 본다.',
+      '항목은 윤곽, 층수, 높이, 지붕, 용도, 구조, 준공, 이름, 출입구, 1층, 외벽이다. 자료의 어느 열(field)이 어느 항목(item)에 어떻게(how) 들어가고 담당 모듈의 어느 자리(where: 대조표 `seen`, 층 파일, 설정 등)에 쓰는지 uses에 적는다.',
+      '`instruction`에는 담당 모듈이 그대로 따를 수 있는 한 문단의 작업 지시를 쓴다. `seen`에는 자료를 열어 읽은 값 두세 개를 적는다.',
+      '자료를 열어도 읽을 값이 없으면 uses를 빈 배열로 두고 seen에 연 파일과 센 방법을 적는다.',
+      '다른 답이나 설명 글을 붙이지 않는다.',
+    ]),
+    renderDocs(docs),
+    `## 반려된 자료(작업 지시)\n${j(orders)}`,
+    `## 등록부의 자료 설명\n${j(registry)}`,
+    `## 열어 둔 앞부분\n${j(samples)}`,
+  ].join('\n\n');
+  return { text, docs: docRefs(docs) };
+}
+
+/** 값이 빈 항목을 공개 사진·항공 사진(9단계)이나 거리 사진(10단계)에서 읽는다. 건물 여러 채를 한 호출에 묶는다. */
+export function emptyPrompt(config, { step, zone, buildings }) {
+  const docs = loadDocs(config.docs.empty);
+  const where = step === 9 ? '공개 사진과 항공 사진(지도 서비스의 위성 사진, 공개 사진, 시설·학교·병원 누리집의 항공·전경 사진과 그 설명)' : '거리 사진(지도 서비스의 거리 사진, 로드뷰, 공개 거리 사진과 보도·블로그의 외관 사진)';
+  const text = [
+    head(`너는 서울 건물의 빈 값을 ${where}에서 찾는 조사자다. 쓸 수 있는 도구는 웹 검색과 웹 읽기뿐이다.`, [
+      `구역은 ${zone}, 단계는 ${step}다. 건물마다 빈 항목(items)의 값을 사진에서 읽거나 그 사진이 실린 쪽의 설명에서 읽어 found에 적는다. value는 숫자나 글자 하나이고, evidence에는 본 사진의 주소와 읽은 근거를 한 문장으로 적는다.`,
+      '층수는 층 수를 센 값(정수), 높이는 미터, 지붕은 flat·gable·hip·shed·vault·dome·mansard·pyramid·hanok 가운데 하나, 구조는 벽돌구조·철근콘크리트구조 같은 글자, 준공은 `YYYY` 또는 `YYYY-MM-DD`, 이름은 간판이나 안내판의 글자다.',
+      '계산으로 어림한 값은 적지 않는다. 사진에서 읽지 못한 항목은 notFound에 어디를 봤는지(tried) 적는다.',
+      '위치는 중심 좌표(EPSG:5186, [동, 북] 미터), 바닥 면적, 이름, 대조표의 층수와 `look`(건물 바깥 어느 벽 앞에 서서 볼지)이다. 큰 건물부터 적혀 있다.',
+      '다른 답이나 설명 글을 붙이지 않는다.',
+    ]),
+    renderDocs(docs),
+    `## 건물 ${buildings.length}채\n${j(buildings)}`,
   ].join('\n\n');
   return { text, docs: docRefs(docs) };
 }

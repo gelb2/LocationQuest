@@ -6,7 +6,9 @@
     "make-settings": "sonnet",
     "make-model": "sonnet",
     "judge": "opus",
-    "photo-check": "opus"
+    "photo-check": "opus",
+    "assign": "sonnet",
+    "empty": "sonnet"
   },
   "tools": {
     "find": [
@@ -24,6 +26,13 @@
     ],
     "photo-check": [
       "Read"
+    ],
+    "assign": [
+      "Read"
+    ],
+    "empty": [
+      "WebSearch",
+      "WebFetch"
     ]
   },
   "limits": {
@@ -245,6 +254,30 @@
         "name": "설계 20절 6번 같은 건물 확인",
         "file": "@plan",
         "section": "### 먼저 고칠 것"
+      }
+    ],
+    "assign": [
+      {
+        "name": "설계 21.1 안 쓰는 이유는 하나뿐이다",
+        "file": "@plan",
+        "section": "### 21.1 "
+      },
+      {
+        "name": "설계 21.2 값이 나올 때까지 내려간다",
+        "file": "@plan",
+        "section": "### 21.2 "
+      }
+    ],
+    "empty": [
+      {
+        "name": "설계 21.2 값이 나올 때까지 내려간다",
+        "file": "@plan",
+        "section": "### 21.2 "
+      },
+      {
+        "name": "설계 21.4 이 맥에 없는 자료도 찾아 내려간다",
+        "file": "@plan",
+        "section": "### 21.4 "
       }
     ]
   },

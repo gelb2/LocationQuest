@@ -21,6 +21,10 @@ import { findLandmark, loadList, locateBuilding, rankOf, usablePhotos } from './
 import { runTraps } from './lib/traps.mjs';
 import { findPhotos, recheckPhotos, runPython } from './lib/find.mjs';
 import { recheck } from './lib/recheck.mjs';
+import { apply, assign, empty, fix } from './lib/work.mjs';
+import { readFloorReferences } from './lib/floor.mjs';
+import { loadInventory } from './lib/existing.mjs';
+import { writeState } from './lib/records.mjs';
 import { namesOtherBuilding, suspectOther } from './lib/photoguard.mjs';
 import { existsSync } from 'node:fs';
 import { F } from './lib/paths.mjs';
@@ -31,7 +35,7 @@ let [command, ...rest] = process.argv.slice(2);
 // run이 부르는 모양: `--recheck=<일감 파일>` 등. 명령 이름으로 바꿔 받는다.
 const flagged = process.argv.slice(2).find(arg => /^--(recheck|fix|apply|assign|empty-tasks)=/.test(arg));
 if (flagged) { const [name, value] = [flagged.slice(2, flagged.indexOf('=')), flagged.slice(flagged.indexOf('=') + 1)]; command = { 'empty-tasks': 'empty' }[name] ?? name; rest = ['--job', value, ...process.argv.slice(2).filter(arg => arg !== flagged)]; }
-const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, job: { type: 'string' }, skip: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
+const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, batch: { type: 'string' }, calls: { type: 'string' }, parallel: { type: 'string' }, tiles: { type: 'string' }, 'from-work': { type: 'boolean' }, job: { type: 'string' }, skip: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
 // 모든 호출의 `--skip <파일>`({"keys":[…]}): 다시 검증 일감이 남은 건물은 새로 만들지 않는다.
 const skipKeys = new Set(o.skip && existsSync(o.skip) ? JSON.parse(readFileSync(o.skip, 'utf8')).keys ?? [] : []);
 const skipped = item => (item.keys ?? []).some(key => skipKeys.has(key) || skipKeys.has(`osm/${key}`));
@@ -113,9 +117,35 @@ try {
     mkdirSync(join(OUT, 'finds'), { recursive: true });
     writeFileSync(join(OUT, 'finds', `${o.zone}-${shard.join('of')}.json`), JSON.stringify({ v: 1, zone: o.zone, at: new Date().toISOString(), landmarks: out }, null, 1));
     print({ zone: o.zone, landmarks: out.length, filled: out.filter(r => r.missingAfter === 0).length, skipped: out.filter(r => r.skipped).length, stopped: out.filter(r => r.stopped).length, detail: out.slice(0, 40) });
-  } else if (['fix', 'apply', 'assign', 'empty'].includes(command)) {
-    console.error(JSON.stringify({ command, implemented: false, reason: '이 입구는 아직 실행기에 없다(recheck만 있다)' }));
-    process.exitCode = 2;
+  } else if (command === 'floor') {
+    // 서울 하한(floor-reference)과 사용자 화면(user)을 열어 읽은 수·구역 안 수·채택 수를 Tracker로 적는다(호출 없음).
+    const read = await readFloorReferences({ zone: o.zone });
+    print({ run: read.run, zone: o.zone, counts: read.counts, images: read.images.map(i => ({ file: i.rel, size: i.size })), user: read.user && { size: read.user.size }, lines: { 명소: read.picked.명소.length, 건물: read.picked.건물.length, 지면: read.picked.지면.length } });
+  } else if (command === 'assign') {
+    print(await assign({ config, ordersFile: o.job, budget }));
+  } else if (command === 'empty') {
+    // run: `--empty-tasks=<파일> --step=9|10`(구역은 파일의 zone 또는 --zone). 시험·수동: `--from-work --tiles a,b`로 facts의 work.ndjson.gz에서 큰 건물부터.
+    const tasksFile = o.job && existsSync(o.job) ? o.job : null, zone = o.zone ?? (tasksFile ? JSON.parse(readFileSync(tasksFile, 'utf8')).zone : null);
+    if (!zone) throw new Error('구역을 알 수 없다(--zone)');
+    print(await empty({ config, tasksFile, step: Number(o.step ?? 9), zone, budget, batch: Number(o.batch ?? 6), calls: Number(o.calls ?? 10), parallel: Number(o.parallel ?? 2), fromWork: Boolean(o['from-work']), tiles: o.tiles ? o.tiles.split(',') : null }));
+  } else if (command === 'fix') {
+    const job = JSON.parse(readFileSync(o.job, 'utf8')), list = loadList();
+    const landmarkOf = () => list.find(item => (job.key && item.keys?.includes(job.key)) || item.name === job.name);
+    const result = await fix({ job, inventory: loadInventory(), runLap: async (_job, wrong) => {
+      const landmark = landmarkOf();
+      if (!landmark) return { ok: false, why: '명단에 이 건물이 없어 다시 만들 수 없다' };
+      const state = readState(landmark.id);
+      state.carry = { previous: state.carry?.previous ?? null, feedback: wrong.map(p => ({ item: p.part, photo: '', ours: '', change: p.why })), comparePrev: null };
+      writeState(landmark.id, state);
+      const done = await lap(landmark.id, { config, zone: job.zone ?? landmark.zone, budget });
+      return { ok: done.status === 'passed', why: done.status === 'passed' ? '틀린 부위를 반영해 다시 만들고 판정을 통과했다' : `${done.status}: ${done.reason ?? ''}` };
+    } });
+    print({ file: result.file, ok: result.ok, order: result.order ?? null });
+  } else if (command === 'apply') {
+    const job = JSON.parse(readFileSync(o.job, 'utf8')), landmark = loadList().find(item => (job.key && item.keys?.includes(job.key)) || item.name === job.name) ?? null;
+    const result = await apply({ job, landmark, zoneTiles, locateBuilding });
+    print({ file: result.file, ok: result.ok, published: result.published ?? null });
+    if (!result.ok) process.exitCode = 1;
   } else if (command === 'recheck') {
     // 설계 22절 다시 검증 일감 하나. 결과는 F/agents/recheck/<일감 번호>.json.
     const job = JSON.parse(readFileSync(o.job, 'utf8'));
@@ -181,5 +211,5 @@ try {
       const state = await writeRunState(o.zone, all.map(r => ({ ...r, status: r.status === 'deferred' && r.rank === 1 ? 'queued' : r.status })));
       print({ zone: o.zone, landmarks: wanted.length, byRank: [1, 2, 3].map(r => ({ rank: r, total: byRank(r).length, passed: byRank(r).filter(i => ['passed', 'auto'].includes(results.get(i.id)?.status)).length })), status: Object.fromEntries([...new Set(all.map(r => r.status))].map(s => [s, all.filter(r => r.status === s).length])), remaining: state.remaining, stopped: stopped?.reason ?? null });
     }
-  } else { console.error('명령: lap | traps | find | find-zone | recheck | audit-photos | confirm-photo | recheck-photos | ledger | prompt | run | calls'); process.exitCode = 2; }
+  } else { console.error('명령: lap | traps | find | find-zone | floor | recheck | audit-photos | confirm-photo | recheck-photos | ledger | prompt | run | calls'); process.exitCode = 2; }
 } catch (error) { console.error(`오류: ${error.message}`); process.exitCode = 1; }

@@ -80,3 +80,22 @@ export const PHOTO_CHECKS = {
   properties: { checks: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { file: str, ...PHOTO_CHECK.properties }, required: ['file', ...PHOTO_CHECK.required] } } },
   required: ['checks'],
 };
+
+export const ASSIGN = {
+  type: 'object', additionalProperties: false,
+  properties: { assignments: { type: 'array', items: { type: 'object', additionalProperties: false, properties: {
+    source: str, reader: str,
+    uses: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { field: str, item: str, how: str, where: str }, required: ['field', 'item', 'how', 'where'] } },
+    instruction: str, seen: str,
+  }, required: ['source', 'reader', 'uses', 'instruction', 'seen'] } } },
+  required: ['assignments'],
+};
+
+export const EMPTY = {
+  type: 'object', additionalProperties: false,
+  properties: {
+    found: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { key: str, item: str, value: { type: ['string', 'number', 'boolean', 'null'] }, step: { type: 'integer', enum: [9, 10] }, evidence: str }, required: ['key', 'item', 'value', 'step', 'evidence'] } },
+    notFound: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { key: str, item: str, tried: str }, required: ['key', 'item', 'tried'] } },
+  },
+  required: ['found', 'notFound'],
+};

@@ -11,19 +11,23 @@ import { findLandmark, locateBuilding, usablePhotos } from '../lib/subject.mjs';
 import { zoneTiles } from '../lib/loop.mjs';
 
 const { values: o } = parseArgs({ options: { zone: { type: 'string' }, id: { type: 'string' } } });
-const real = loadDossier(o.zone).items.find(item => item.id === o.id);
-const where = locateBuilding(findLandmark(o.id), zoneTiles(o.zone));
-const photos = usablePhotos(o.id);
-const filled = real.sources.map(rec => {
-  if (rec.source === 'vworld' && !('used' in rec) && !('notUsed' in rec)) {
-    const v = where.facts.outline?.seen?.find(row => row[0] === 'v');
-    return { ...rec, read: { outline: v?.[1], floors: where.facts.floors?.use, height: where.facts.height?.seen?.find(r => r[0] === 'v')?.[1] }, compared: { 대장층수: where.facts.floors?.seen?.find(r => r[0] === 'r')?.[1] }, used: `브이월드 행 ${v?.[2]}의 윤곽 ${v?.[1]}㎡와 층수 ${where.facts.floors?.use}를 대조표 채택값으로 쓴다(시험 장부)` };
-  }
-  if (rec.source === 'photos') return { ...rec, photos: photos.map(p => ({ id: p.id, step: p.step, faces: p.faces, status: 'used', seen: p.sameBuilding.seen, cues: p.sameBuilding.cues, reason: null })), used: `시험 장부: 사진 ${photos.length}장`, pending: undefined };
-  return rec;
-});
+const dossier = loadDossier(o.zone), items = [];
+for (const id of o.id.split(',')) {
+  const real = dossier.items.find(item => item.id === id);
+  const where = locateBuilding(findLandmark(id), zoneTiles(o.zone));
+  const photos = usablePhotos(id);
+  const filled = real.sources.map(rec => {
+    if (rec.source === 'vworld' && !('used' in rec) && !('notUsed' in rec)) {
+      const v = where.facts.outline?.seen?.find(row => row[0] === 'v');
+      return { ...rec, read: { outline: v?.[1], floors: where.facts.floors?.use, height: where.facts.height?.seen?.find(r => r[0] === 'v')?.[1] }, compared: { 대장층수: where.facts.floors?.seen?.find(r => r[0] === 'r')?.[1] }, used: `브이월드 행 ${v?.[2]}의 윤곽 ${v?.[1]}㎡와 층수 ${where.facts.floors?.use}를 대조표 채택값으로 쓴다(시험 장부)` };
+    }
+    if (rec.source === 'photos') return { ...rec, photos: photos.map(p => ({ id: p.id, step: p.step, faces: p.faces, status: 'used', seen: p.sameBuilding.seen, cues: p.sameBuilding.cues, reason: null })), used: `시험 장부: 사진 ${photos.length}장`, pending: undefined };
+    return rec;
+  });
+  items.push({ ...real, sources: filled });
+}
 const dir = join(OUT, 'fixtures');
 mkdirSync(dir, { recursive: true });
-writeFileSync(join(dir, `dossier-${o.zone}.json`), JSON.stringify({ v: 1, fixture: true, inputs: {}, items: [{ ...real, sources: filled }] }));
+writeFileSync(join(dir, `dossier-${o.zone}.json`), JSON.stringify({ v: 1, fixture: true, inputs: {}, items }));
 writeFileSync(join(dir, 'inventory.json'), JSON.stringify({ v: 1, fixture: true, items: [] }));
-console.log(JSON.stringify({ dossier: join(dir, `dossier-${o.zone}.json`), inventory: join(dir, 'inventory.json'), photos: photos.length }));
+console.log(JSON.stringify({ dossier: join(dir, `dossier-${o.zone}.json`), inventory: join(dir, 'inventory.json'), landmarks: items.length }));
