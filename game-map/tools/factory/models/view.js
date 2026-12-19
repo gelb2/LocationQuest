@@ -1,0 +1,46 @@
+// 명소 전용 모형 하나를 낮 장면에 세우고 window.shoot(구도)를 열어 둔다. shoot.mjs가 부른다. 하늘·바닥·햇빛은 materials/demo.js와 같은 값이다.
+import * as THREE from 'three';
+import { buildLibrary } from '/game-map/src/world-real/factory/material-library.js';
+import { models } from '/game-map/src/world-real/factory/models/index.js';
+import { partsModel } from '/game-map/src/world-real/factory/index.js';
+import { partsMaterial } from '/game-map/src/world-real/parts.js';
+import { detailTexture } from '/game-map/src/world-real/surface-texture.js';
+
+const query = new URLSearchParams(location.search), name = query.get('model'), fine = query.get('far') !== '1';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene(), sky = ['#4f86c6', '#cfdde8', '#e8e2d2'];
+const dome = new THREE.Mesh(new THREE.SphereGeometry(2400, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new THREE.Color(sky[0]) }, mid: { value: new THREE.Color(sky[1]) }, low: { value: new THREE.Color(sky[2]) } },
+  vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'varying vec3 p; uniform vec3 top, mid, low; void main(){ float h = normalize(p).y; vec3 c = h > 0. ? mix(mid, top, pow(h, .55)) : mix(mid, low, clamp(-h * 4., 0., 1.)); gl_FragColor = vec4(c, 1.); }',
+}));
+scene.add(dome);
+const envScene = new THREE.Scene(), disc = new THREE.Mesh(new THREE.CircleGeometry(300, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#8b8a84' }));
+disc.position.y = -1; envScene.add(dome.clone(), disc);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(envScene, .02).texture;
+const lib = buildLibrary({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+// json이면 부품 모형(ops)을 대조표 윤곽 위에 짓는다. 윤곽과 준공, 용도는 shoot.mjs가 함께 준다: { model, outlines, year, use }.
+const given = query.get('json') ? await (await fetch('/given.json')).json() : undefined;
+const made = given ? partsModel(given.model, { outlines: given.outlines, year: given.year, use: given.use, lib, fine }) : models[name](lib, { fine }), props = partsMaterial('Model parts', detailTexture(renderer), [0, -1000, 0]);
+const box = new THREE.Box3();
+for (const [geometry, material] of [[made.wall, lib.material], [made.parts, props]]) if (geometry) { const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); geometry.computeBoundingBox(); box.union(geometry.boundingBox); }
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8f8d86', roughness: .95 }));
+ground.receiveShadow = true; scene.add(ground);
+const sun = new THREE.DirectionalLight('#fff1dc', 3.4), reach = box.getSize(new THREE.Vector3()).length() / 2 + 5, mid = box.getCenter(new THREE.Vector3());
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: reach * 4 });
+sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; scene.add(sun, sun.target, new THREE.HemisphereLight(sky[0], '#8b8578', .65));
+
+/** shot = { eye, look, fov(세로), w, h, sun: [x, y, z], roll, shift } */
+window.shoot = ({ eye, look, fov, w, h, sun: at = [.5, .9, .7], roll = 0, flat = false }) => {
+  renderer.setSize(w, h);
+  const camera = new THREE.PerspectiveCamera(fov, w / h, .5, 5000);
+  camera.position.set(...eye); camera.lookAt(...look); camera.rotateZ(roll);
+  sun.target.position.copy(mid); sun.position.copy(mid).addScaledVector(new THREE.Vector3(...at).normalize(), reach * 2);
+  renderer.setClearColor('#fff'); dome.visible = !flat;
+  renderer.render(scene, camera); renderer.render(scene, camera);
+  return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, model: made.triangles };
+};
+window.__ready = { model: made.triangles, size: box.getSize(new THREE.Vector3()).toArray() };

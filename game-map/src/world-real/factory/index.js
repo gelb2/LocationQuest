@@ -8,6 +8,7 @@ import { Soup, mergeParts } from './soup.js';
 import { KINDS, layerOf } from './texture-synth.js';
 import { buildLibrary } from './material-library.js';
 import { exteriorOf, presetIndex, roofShape, windows, wearOf } from './exterior.js';
+import { models } from './models/index.js';
 import ops from './ops.json' with { type: 'json' };
 
 export { ops, buildLibrary, exteriorOf, presetIndex, roofShape, wearOf, windows };
@@ -22,7 +23,7 @@ const ringOf = (context, ref) => { const outline = context.outlines[ref?.outline
 const edgeOf = (context, op) => { const list = faces(context.outlines[op.ring?.outline ?? 0]); return op.face === 'front' || op.face == null ? list.reduce((b, e) => e.length > b.length ? e : b, list[0]) : list[op.face]; };
 
 /**
- * 부품 모형 JSON(설계 1.7)을 지오메트리로. context = { outlines: [[[x,z]...]], lib?: 마감 라이브러리 }.
+ * 부품 모형 JSON(설계 1.7)을 지오메트리로. context = { outlines: [[[x,z]...]], lib?: 마감 라이브러리, fine?: false면 멀리서 보는 모형 }.
  * 돌려주는 값: { parts: Parts 지오메트리(재질 하나), wall: 마감 배열의 벽 지오메트리, triangles }. ops 4000개, 삼각형 60000개를 넘으면 던진다.
  */
 export function partsModel(json, context) {
@@ -53,6 +54,10 @@ export function partsModel(json, context) {
         for (let k = 0; k < count; k++) { const u = op.from + k * op.step; run(inner, [e.a[0] + e.tx * u, 0, e.a[1] + e.tz * u]); }
         break;
       }
+      case 'module':
+        if (!Object.hasOwn(models, op.id)) throw new Error('모르는 전용 모형: ' + op.id);
+        models[op.id](lib, { at: op.at.map((v, i) => v + shift[i]), turn: op.turn ?? 0, fine: context.fine !== false, wall, parts });
+        break;
       case 'roof': case 'entrance': case 'rooftop': case 'plate': break; // 건물 조립(parts-mesh.js)이 그린다.
       default: throw new Error('모르는 op: ' + op.op);
     }
