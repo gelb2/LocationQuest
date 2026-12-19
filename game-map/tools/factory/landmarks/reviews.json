@@ -1,6 +1,6 @@
 [
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "b84cab3c50eb0103",
   "faces": [
    "front",
@@ -13,7 +13,7 @@
   "seen": "홍살문에서 박석 참도가 정자각 정면으로 이어지고 오른쪽에 비각이 선다"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "90a35cffc8c9bfe4",
   "faces": [
    "front",
@@ -26,7 +26,7 @@
   "seen": "홍살문에서 박석 참도가 정자각 정면으로 이어지고 오른쪽에 비각이 선다"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "f807d6bf70233461",
   "faces": [
    "front",
@@ -39,7 +39,7 @@
   "seen": "홍살문에서 박석 참도가 정자각 정면으로 이어지고 오른쪽에 비각이 선다"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "3efaa34406faf342",
   "faces": [
    "front",
@@ -52,102 +52,102 @@
   "seen": "홍살문에서 박석 참도가 정자각 정면으로 이어지고 오른쪽에 비각이 선다"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "d3804419bee168ac",
   "reject": "정자각이 아니다. 사진에는 능침 석물이 한 줄로 선 봉분 정면이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "29900548cac923c7",
   "reject": "정자각이 아니다. 사진에는 장명등과 혼유석(석물)이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "d984c0cce5fe9bd8",
   "reject": "정자각이 아니다. 사진에는 곡장 담 앞 양 석상이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "bd5ae1f9dee3d440",
   "reject": "정자각이 아니다. 사진에는 문인석 한 점이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "c1e39da6b2e25af3",
   "reject": "정자각이 아니다. 사진에는 한옥 재실 한 채(정자각이 아닌 다른 건물)이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "c54dd6a74fd58876",
   "reject": "정자각이 아니다. 사진에는 봉분 앞 장명등과 석물이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "e5b30bcc95e209c2",
   "reject": "정자각이 아니다. 사진에는 봉분 앞 장명등과 혼유석이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "0740296325d4bcb5",
   "reject": "정자각이 아니다. 사진에는 곡장 담 앞 호랑이 석상이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "7d045f0850a261de",
   "reject": "정자각이 아니다. 사진에는 문인석 한 점이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "e15e9702ae9cc059",
   "reject": "정자각이 아니다. 사진에는 봉분과 석물 원경이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "c852429e50dc295c",
   "reject": "정자각이 아니다. 사진에는 장명등과 혼유석이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "3a7cf15347793a97",
   "reject": "정자각이 아니다. 사진에는 곡장 담 앞 양 석상이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "c2ba7973366c9c16",
   "reject": "정자각이 아니다. 사진에는 곡장 담 앞 호랑이 석상이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "95ad18d16ed81b04",
   "reject": "정자각이 아니다. 사진에는 문인석 한 점이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "84a3dc9133d1e13b",
   "reject": "정자각이 아니다. 사진에는 봉분 앞 석물 줄이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "0745f9665fb4088f",
   "reject": "정자각이 아니다. 사진에는 석물 사이로 본 봉분이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "d94910d20a364a52",
   "reject": "정자각이 아니다. 사진에는 곡장 담 앞 호랑이 석상이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "6e05bd2b51620e24",
   "reject": "정자각이 아니다. 사진에는 문인석 한 점이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "660cab3b2481ff58",
   "reject": "정자각이 아니다. 사진에는 어정(우물) 두 곳과 붉은 난간이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "208fac3c1d7b7378",
   "reject": "정자각이 아니다. 사진에는 봉분과 울타리이 보인다(정면·좌우·지붕·입구 면이 없다)"
  },
@@ -651,7 +651,7 @@
   "reject": "'서울삼육초등학교' 정문 간판이 보이는 학교 정문이다. 도서관이 아니다"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "21589591cea25dc8",
   "faces": [
    "front",
@@ -664,7 +664,7 @@
   "seen": "계단 위 건물 정면에 '청량리역 Cheongnyangni Station' 파란 간판, 계단·에스컬레이터 앞 광장"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "ac604ef2db664ca7",
   "faces": [
    "front",
@@ -677,7 +677,7 @@
   "seen": "'청량리역 Cheongnyangni Station' 간판 아래 계단 입구, 양옆 유리 별관과 왼쪽 고층"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "1af14bec232d1058",
   "faces": [
    "front",
@@ -690,47 +690,47 @@
   "seen": "'청량리역 Cheongnyangni Station' 간판 아래 계단 입구, 왼쪽에 하이마트 간판 건물"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "fce70a5c2ef093ed",
   "reject": "역사 외관이 아니다: 대합실 안이 보인다. 외관 면이 없다"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "f4c31dfd175261dd",
   "reject": "역사 외관이 아니다: 승강장의 ITX 열차이 보인다. 외관 면이 없다"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "9cd56675cf1990a3",
   "reject": "역사 외관이 아니다: 승강장의 KTX 열차이 보인다. 외관 면이 없다"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "c03273d2a7fdb351",
   "reject": "역사 외관이 아니다: 대합실 안이 보인다. 외관 면이 없다"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "b92f7cc60b9c4eff",
   "reject": "역사 외관이 아니다: 승강장의 열차이 보인다. 외관 면이 없다"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "32b8c724b68b270e",
   "reject": "역사 외관이 아니다: 승강장 7번(선로)이 보인다. 외관 면이 없다"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "5806087be5a11465",
   "reject": "역사 외관이 아니다: 승강장 안 '청량리' 표지판이 보인다. 외관 면이 없다"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "e8da35a7461808fd",
   "reject": "역사 외관이 아니다: 승강장 안이 보인다. 외관 면이 없다"
  },
  {
-  "landmark": "cheongnyangni-node3436803670",
+  "landmark": "cheongnyangni-cheongnyangni",
   "match": "d780e511727a8948",
   "reject": "역사 외관이 아니다: 승강장 환승 표지이 보인다. 외관 면이 없다"
  },
@@ -905,7 +905,7 @@
   "reject": "공식 누리집 첫 화면의 로고 그림이다. 건물 사진이 아니다"
  },
  {
-  "landmark": "cheongnyangni-sunginwon-t-shaped-shrine",
+  "landmark": "cheongnyangni-yeonghwiwon-and-sunginwon-royal-tombs-seoul",
   "match": "986f6c552739c23d",
   "reject": "파일 제목이 홍릉(다른 능)이라 영휘원 사진인지 간판·주소·길 모양·옆 건물로 확인하지 못했다"
  },
