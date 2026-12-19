@@ -35,7 +35,7 @@ def scan_csv(path, bbox, dongs):
                 continue
             inside += bbox[0] <= x <= bbox[2] and bbox[1] <= y <= bbox[3]
         return rows, inside, "위도·경도 열이 구역 상자 안인 행"
-    named = [i for i, h in enumerate(header) if h in ("읍면동", "법정동", "행정동", "동", "읍면동명", "도로", "노선", "상세주소", "주소")]
+    named = [i for i, h in enumerate(header) if any(word in h for word in ("읍면동", "법정동", "행정동", "도로", "노선", "주소", "위치", "소재지")) or h == "동"]
     if named and dongs:
         for row in reader:
             rows += 1
@@ -50,6 +50,9 @@ def scan_shape(path, bbox, epsg):
     from shapely.geometry import box
     from shapely.ops import transform
     reader = shapefile.Reader(str(path), encoding="cp949", encodingErrors="replace")
+    if not epsg:
+        # A shapefile without a .prj: lon/lat if its box says so, else the national grid the city's other files use (EPSG:5174).
+        epsg = 4326 if abs(reader.bbox[0]) <= 180 and abs(reader.bbox[1]) <= 90 else 5174
     if epsg and epsg != 4326:
         into = Transformer.from_crs("EPSG:4326", f"EPSG:{epsg}", always_xy=True).transform
         area = transform(into, box(*bbox)).bounds

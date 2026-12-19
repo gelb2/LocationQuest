@@ -46,23 +46,44 @@ def emit(zone, run_id, raw, tiles_folder, built, cache, sources_dir, factory_dir
     inventory = json.loads((Path(sources_dir) / "inventory.json").read_text())["files"]
     city = json.loads((Path(geodata) / "cities.json").read_text())["cities"]["seoul"]
     raw = Path(raw)
-    street = ndjson(raw / "street.ndjson.gz")
+    sys.path.insert(0, str(Path(geodata).parent / "tools" / "geography"))
+    os.environ.setdefault("LQ_CITY", "seoul")
+    import tiles as grid
+    index_tiles = json.loads((Path(tiles_folder) / "index.json").read_text())["tiles"]
+    boxes = {t: grid.wgs_bounds(*grid.parse(t)) for t in index_tiles}
+    zone_box = [min(b[0] for b in boxes.values()), min(b[1] for b in boxes.values()), max(b[2] for b in boxes.values()), max(b[3] for b in boxes.values())]
+
+    def first_point(geometry):
+        value = geometry["coordinates"]
+        while isinstance(value[0], list):
+            value = value[0]
+        return value
+
+    def inside(item):
+        """Whether a feature of the raw files lies in the zone's own range (the raw files were cut with a margin around it)."""
+        lon, lat = first_point(item["geometry"])
+        return zone_box[0] <= lon <= zone_box[2] and zone_box[1] <= lat <= zone_box[3]
+
+    street = [item for item in ndjson(raw / "street.ndjson.gz") if inside(item)]
     prefix = {}
     for item in street:
         head = str(item["id"]).split("/")[0]
         prefix[head] = prefix.get(head, 0) + 1
-    totals = {"bridges": len(ndjson(raw / "bridges.ndjson.gz")), "streams": len(ndjson(raw / "streams.ndjson.gz")), "contours": len(ndjson(raw / "contours.ndjson.gz"))}
-    totals["trees"] = sum(1 for item in ndjson(raw / "trees.ndjson.gz") if str(item["id"]).startswith("tree/"))
-    osm_rows = 0
-    for tile in built:
+    totals = {name: sum(1 for item in ndjson(raw / f"{name}.ndjson.gz") if inside(item)) for name in ("bridges", "streams", "contours")}
+    totals["trees"] = sum(1 for item in ndjson(raw / "trees.ndjson.gz") if str(item["id"]).startswith("tree/") and inside(item))
+    import re
+    nodes = set()
+    for tile in index_tiles:
         path = raw / "osm" / f"{tile}.osm.gz"
         if path.is_file():
-            text = gzip.open(path, "rt", errors="replace").read()
-            osm_rows += text.count("<node ") + text.count("<way ") + text.count("<relation ")
+            for identity, lat, lon in re.findall(r'<node id="(\d+)" lat="([\d.]+)" lon="([\d.]+)"', gzip.open(path, "rt", errors="replace").read()):
+                if zone_box[0] <= float(lon) <= zone_box[2] and zone_box[1] <= float(lat) <= zone_box[3]:
+                    nodes.add(identity)
+    osm_rows = len(nodes)
     written = 0
     seen = set()
 
-    def write(ref, layer, in_zone, rows=None):
+    def write(ref, layer, in_zone, rows=None, adopted=None, what="지물"):
         nonlocal written
         if (ref, layer) in seen:
             return
@@ -71,8 +92,9 @@ def emit(zone, run_id, raw, tiles_folder, built, cache, sources_dir, factory_dir
         with tracker.read(ref, layer) as read:
             read.row(max(rows if rows is not None else (table or in_zone), in_zone))
             read.in_zone(in_zone)
-            if in_zone:
-                read.adopt("지물", in_zone)
+            used = in_zone if adopted is None else adopted
+            if used:
+                read.adopt(what, used)
         written += 1
 
     def layer_of(ref):
@@ -101,28 +123,44 @@ def emit(zone, run_id, raw, tiles_folder, built, cache, sources_dir, factory_dir
         write(ref, layer, count)
     pbf = city["collect"]["osm"]
     write(pbf, layer_of(pbf), osm_rows + sum(n for head, n in prefix.items() if head.startswith("osm-")), rows=None)
+    import rasterio
+    from rasterio.windows import from_bounds
     for dsm in city.get("dsm", []):
         if layer_of(dsm):
-            write(dsm, layer_of(dsm), len(built))
+            with rasterio.open(Path(cache) / dsm) as dataset:
+                left, bottom, right, top = dataset.bounds
+                meets = zone_box[0] < right and zone_box[2] > left and zone_box[1] < top and zone_box[3] > bottom
+                cells = 0
+                if meets:
+                    window = from_bounds(max(zone_box[0], left), max(zone_box[1], bottom), min(zone_box[2], right), min(zone_box[3], top), dataset.transform)
+                    cells = int(round(window.width * window.height))
+                write(dsm, layer_of(dsm), cells, rows=dataset.width * dataset.height, what="표고 칸")
     admin = city["collect"].get("admin")
     if admin and layer_of(admin):
+        from shapely.geometry import box as shapely_box, shape as shapely_shape
+        rows = json.loads((Path(cache) / admin).read_text(encoding="utf-8"))["features"]
+        area = shapely_box(*zone_box)
+        near = [row["properties"]["adm_nm"].split()[-1] for row in rows if shapely_shape(row["geometry"]).intersects(area)]
         areas = Path(tiles_folder) / "areas.json"
-        names = len(json.loads(areas.read_text())["names"]) - 1 if areas.is_file() else 0
-        write(admin, layer_of(admin), names)
+        named = set(json.loads(areas.read_text())["names"]) if areas.is_file() else set()
+        write(admin, layer_of(admin), len(near), rows=len(rows), adopted=sum(1 for name in near if name in named), what="행정동 이름")
     biotope = city["collect"]["forest"]["biotope"]["file"]
     if layer_of(biotope) and built:
-        forest = 0
-        for tile in built:
-            index = json.loads((Path(tiles_folder) / "index.json").read_text())["tiles"].get(tile)
-            if index:
-                path = Path(tiles_folder) / tile / ("vegetation-" + index["layers"]["vegetation"][0][:12] + ".json")
-                for candidate in (path.with_name(path.name + ".gz"), path):
-                    if candidate.is_file():
-                        data = candidate.read_bytes()
-                        data = gzip.decompress(data) if candidate.suffix == ".gz" else data
-                        forest += 1 if "forest" in json.loads(data)["data"] else 0
-                        break
-        write(biotope, layer_of(biotope), forest)
+        from shapely.geometry import box as shapely_box
+        from shapely.ops import transform as shapely_transform
+        from pyproj import Transformer
+        import shapefile
+        from zipped import zipped_reader
+        member = city["collect"]["forest"]["biotope"]["member"].split("/")[-1]
+        into = Transformer.from_crs("EPSG:4326", f"EPSG:{city['collect']['forest']['biotope']['crs'].split(':')[1]}", always_xy=True).transform
+        area = shapely_transform(into, shapely_box(*zone_box)).bounds
+        reader = zipped_reader(Path(cache) / biotope, member, encoding="cp949")
+        field = city["collect"]["forest"]["biotope"]["field"]
+        meet = used = 0
+        for row in reader.iterShapeRecords(bbox=area):
+            meet += 1
+            used += str(row.record.as_dict().get(field, "")).startswith(("H", "E"))
+        write(biotope, layer_of(biotope), meet, rows=len(reader), adopted=used, what="산림지·조경녹지 유형")
     written += scan_unopened(zone, run_id, tracker, R, inventory, seen, cache, tiles_folder, raw, built)
     return written
 

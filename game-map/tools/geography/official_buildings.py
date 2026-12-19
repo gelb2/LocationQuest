@@ -28,7 +28,7 @@ def features(path):
 
 def height(entry, area):
     floors, measured = entry.get("floors", 0), entry.get("heightM", 0)
-    tall_storey = re.search("주차|자동차|창고|공장|종교|운동|문화", entry.get("use", "") + entry.get("name", ""))
+    tall_storey = re.search("주차|자동차|창고|공장|종교|운동|문화", (entry.get("use") or "") + (entry.get("name") or ""))
     if floors and 2.6 * floors <= measured <= (70 if tall_storey else 5.5 * floors + 2):
         return floors, measured, "register_height"
     if floors:

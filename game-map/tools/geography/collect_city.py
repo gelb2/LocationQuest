@@ -57,7 +57,7 @@ def buildings_and_ngii(cache, spec, bbox):
     cover by under 30%. They carry `source: ngii`, the digital map's id (UFID) and its storeys (NMLY); the tile build gives them the key `ngii/<UFID>` (EDITOR-PLAN.md 21.7)."""
     official = []
     for feature in buildings(cache / spec["buildings"], bbox):
-        official.append(transform(to_grid, shape(feature["geometry"])))
+        official.append(make_valid(transform(to_grid, shape(feature["geometry"]))))
         yield feature
     archive = spec.get("ngiiBuildings")
     if not archive:
@@ -76,6 +76,7 @@ def buildings_and_ngii(cache, spec, bbox):
         for number, part in enumerate(parts(transform(to_grid, transform(back, outline)), "Polygon")):
             if part.area < 50:
                 continue
+            part = make_valid(part)
             covered = sum(part.intersection(official[i]).area for i in tree.query(part))
             if covered >= .3 * part.area:
                 continue

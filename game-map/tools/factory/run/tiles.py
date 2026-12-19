@@ -152,7 +152,8 @@ def ensure(zone, tiles, log=print, workers=2):
     before = coverage(zone, tiles)
     thin = [tile for tile, item in before.items() if item["missing"]]
     built = steps(zone).get("built", {})
-    if steps(zone).get("toolsHash") not in (None, tools) and built:
+    rebuild = steps(zone).get("toolsHash") not in (None, tools) and bool(built)
+    if rebuild:
         # The map tools changed after these tiles were made: make them again, into a staging folder that replaces the live one at the end.
         log("  조각 도구가 바뀌어 구역의 조각을 다시 만든다")
         built = {}
@@ -162,7 +163,7 @@ def ensure(zone, tiles, log=print, workers=2):
     todo = sorted((set(missing) | set(thin)) - {tile for tile, how in built.items() if how == "whole"}, key=parse)
     out = work / "public" / "tiles"
     done = json.loads((out / "index.json").read_text())["tiles"] if (out / "index.json").is_file() else {}
-    if todo and all(tile in done for tile in todo):
+    if todo and not rebuild and all(tile in done for tile in todo):
         # A stopped run had built them: only the packing is left.
         log(f"  끊긴 실행이 만든 조각 {len(todo)}개를 이어 받아 묶는다")
         pack(zone, out)
