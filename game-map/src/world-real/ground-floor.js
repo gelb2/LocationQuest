@@ -126,12 +126,15 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
   const slats = shutterColours.map(pair => pair.map(hex => trims.in(hex)));
   // A rolling shutter: its slats, the bar at its foot and the rails it runs in.
   const shutter = (wall, from, to, low, high, key) => {
+    counts.shutters++;
     const [light, dark] = slats[key % slats.length];
     for (let y = high, strip = 0; y > low + .01; y -= .16, strip++) face(strip % 2 ? dark : light, wall, from, to, Math.max(low, y - .16), y, .1);
     relief(batches.frame, wall, from, to, low, low + .07, .09, .14);
     for (const side of [from - .05, to]) relief(batches.housing, wall, side, side + .05, low, high, .06, .13);
   };
-  const rooms = [], blades = [];
+  const rooms = [], blades = [], shown_name = new Set();
+  // 세어 본 값(비교표용): 건물 수, 출입구가 있는 건물 수, 닫힌 셔터 칸, 열린 가게 칸, 차양, 간판.
+  const counts = { buildings: 0, withDoor: new Set(), shutters: 0, openBays: 0, awnings: 0, boards: 0, fences: 0 };
   const buildings = data.structures.buildings, built = areaIndex(buildings);
   const street = areaIndex([...data.street.roadSurfaces, ...data.street.parkingLots, ...data.mobility.roads.filter(road => !road.recorded)]);
 
@@ -139,7 +142,9 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
     face(batches.glass, wall, from, to, low, high, .085, [[from - left, low - floor], [to - left, low - floor], [to - left, high - floor], [from - left, high - floor]]);
     for (let corner = 0; corner < 6; corner++) rooms.push(seed % 997, width, kind);
   };
+  let current;
   const entrance = (wall, middle, floor, seed, glazed) => {
+    counts.withDoor.add(current);
     const half = glazed ? .95 : .62;
     relief(batches.pier, wall, middle - half - .28, middle + half + .28, floor - .3, floor + 2.75, 0, .07);
     if (glazed) pane(wall, middle - half, middle + half, floor + .06, floor + 2.3, floor, middle - half, half * 2, seed, roomKinds.hall);
@@ -152,25 +157,85 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
     relief(batches.step, wall, middle - half, middle + half, floor - .3, floor + .07, .42, .74);
   };
 
+  // 출입구 열 종류(설계 1.6의 entrance.type) 가운데 지도가 이미 가진 둘(glass, steel)과 필로티 밖의 일곱: shutter canopy arch gate open shops(= glass).
+  const doorOfType = (type, wall, middle, floor, seed, item) => {
+    const half = type === 'canopy' || type === 'shutter' ? 1.5 : .95;
+    if (type === 'shutter') {
+      const from = Math.max(.3, middle - half), to = Math.min(wall.length - .3, middle + half);
+      relief(batches.housing, wall, from - .05, to + .05, floor + 2.6, floor + 2.85, 0, .21);
+      shutter(wall, from, to, floor - .02, floor + 2.6, seed >>> 2);
+      relief(batches.pier, wall, from - .3, from - .02, floor - .3, floor + 2.9, 0, .15);
+      relief(batches.pier, wall, to + .02, to + .3, floor - .3, floor + 2.9, 0, .15);
+    } else if (type === 'canopy') {
+      entrance(wall, middle, floor, seed, true);
+      // 두 기둥이 받친 큰 처마: 정문 위로 1.9 m 나온다.
+      relief(batches.step, wall, middle - half - .6, middle + half + .6, floor + 2.9, floor + 3.12, 0, 1.9);
+      for (const side of [-1, 1]) relief(batches.pier, wall, middle + side * (half + .45) - .12, middle + side * (half + .45) + .12, floor - .3, floor + 2.9, 1.6, 1.84);
+    } else if (type === 'arch') {
+      entrance(wall, middle, floor, seed, true);
+      // 문 위를 반원으로 둥글게 만든 인방과 유리: 반원은 삼각 부채로 그린다.
+      const rim = half + .28, centre = floor + 2.3, steps = 10;
+      for (let k = 0; k < steps; k++) {
+        const a0 = Math.PI * k / steps, a1 = Math.PI * (k + 1) / steps, at = (angle, scale, depth) => wall.at(middle + Math.cos(angle) * rim * scale, centre + Math.sin(angle) * rim * scale, depth);
+        batches.glass.triangle(wall.at(middle, centre, .085), at(a0, .82, .085), at(a1, .82, .085), [[.5, 0], [.5, 0], [.5, 0]]);
+        for (let corner = 0; corner < 3; corner++) rooms.push(seed % 997, half * 2, roomKinds.hall);
+        for (const [x0, x1] of [[a0, a1]]) { batches.step.triangle(at(x0, .82, .08), at(x0, 1.06, .08), at(x1, 1.06, .08)); batches.step.triangle(at(x0, .82, .08), at(x1, 1.06, .08), at(x1, .82, .08)); }
+      }
+    } else if (type === 'gate') {
+      // 대문: 담 사이의 철제 두 쪽 문과 그 위의 작은 기와 지붕. 담은 집 앞 2.2 m에 선다.
+      const width = 1.7;
+      relief(batches.pier, wall, middle - width - .3, middle - width, floor - .2, floor + 2.5, 2.1, 2.5);
+      relief(batches.pier, wall, middle + width, middle + width + .3, floor - .2, floor + 2.5, 2.1, 2.5);
+      face(batches.door, wall, middle - width, middle + width, floor, floor + 2.1, 2.3);
+      relief(batches.frame, wall, middle - .02, middle + .02, floor, floor + 2.1, 2.3, 2.34);
+      relief(batches.step, wall, middle - width - .5, middle + width + .5, floor + 2.5, floor + 2.7, 1.9, 2.9);
+      entrance(wall, middle, floor, seed, false);
+    } else if (type === 'open') {
+      // 문이 없는 통로: 어두운 안쪽 면과 양쪽 틀.
+      relief(batches.pier, wall, middle - half - .28, middle - half, floor - .3, floor + 2.75, 0, .2);
+      relief(batches.pier, wall, middle + half, middle + half + .28, floor - .3, floor + 2.75, 0, .2);
+      relief(batches.pier, wall, middle - half - .28, middle + half + .28, floor + 2.5, floor + 2.75, 0, .2);
+      face(batches.frame, wall, middle - half, middle + half, floor, floor + 2.5, -.5);
+    } else entrance(wall, middle, floor, seed, true);
+    // 단독·다가구 주택은 길과 집 사이에 담이 선다(대문이 있는 경우는 위에서 이미 그렸다).
+    if (/단독|다가구/.test(item.use ?? '') && type !== 'gate' && wall.length > 5 && item.settings?.entrance?.fence !== false) {
+      for (const [a, b] of [[0, Math.max(0, middle - 1.2)], [Math.min(wall.length, middle + 1.2), wall.length]]) if (b - a > .6) relief(batches.pier, wall, a, b, floor - .2, floor + 1.5, 2.1, 2.4);
+    }
+  };
   for (const item of buildings) {
     yield;
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM, shops = item.shops ?? [];
+    current = item.id;
     const fronts = streetWalls(item, street, built).filter(({ wall }) => !faced(wall));
     if (!fronts.length || item.heightM < 2.6) continue;
-    const trading = isTrading(item);
+    counts.buildings++;
+    // 한옥은 가게 앞이 아니라 대문과 담이 있는 집이다. 병원·사무실·학교·숙박 같은 건물의 1층은 셔터 내린 가게가 아니라 유리 로비다.
+    const hanok = item.roof === 'hanok' || item.settings?.roof?.shape === 'hanok';
+    const trading = isTrading(item) && !hanok;
+    const lobby = trading && !shops.length && /의료|업무|숙박|문화|운동|교육|노유자|종교|공공/.test(item.use ?? '');
     const levelOf = wall => Math.max(...[.1, .5, .9].map(part => wall.at(wall.length * part, 0, .3)).map(([x, , z]) => ground(x, z)), item.baseY - 1.2);
     if (!trading) {
-      const { wall } = fronts[0], floor = levelOf(wall);
-      const raised = (item.floors ?? 1) >= 4 && (item.year ?? 0) >= 2002 && wall.length > 6;
-      if (raised) {
+      // 설정의 입구 자리(entrance.wall: 윤곽의 변 번호 k는 지도 코드의 벽 k+1, at: 그 변 위의 0~1)가 있으면 그 자리에 낸다.
+      const set = item.settings?.entrance, anchored = Number.isInteger(set?.wall) && set.wall + 1 < item.ring.length ? wallFrame(item.ring[set.wall], item.ring[set.wall + 1]) : undefined;
+      const { wall } = anchored && anchored.length > 1.2 ? { wall: anchored } : fronts[0], floor = levelOf(wall);
+      const type = item.settings?.entrance?.type ?? 'auto', pilotis = type === 'pilotis' || type === 'auto';
+      const raised = pilotis && (type === 'pilotis' || ((item.floors ?? 1) >= 4 && (item.year ?? 0) >= 2002)) && wall.length > 6;
+      const middle = Math.min(wall.length - 1.1, Math.max(1.1, wall.length * (anchored && Number.isFinite(set?.at) ? set.at : .25 + seed % 50 / 100)));
+      if (type === 'none') {
+        // 출입구를 두지 않기로 한 건물.
+      } else if (!raised && type !== 'auto' && type !== 'steel' && type !== 'glass') {
+        doorOfType(type, wall, middle, floor, seed, item);
+      } else if (type === 'pilotis' && item.settings?.entrance) {
+        // 필로티의 1층은 factory/pilotis.js가 짓는다(벽이 없다).
+      } else if (raised) {
         // Newer villas stand on pillars with parking behind them.
         const from = 2.6, count = Math.max(1, Math.round((wall.length - from - .3) / 2.7)), width = (wall.length - from - .3) / count;
         face(batches.pier, wall, .05, wall.length - .05, floor - .4, floor + 2.85, .04);
         pane(wall, from, wall.length - .3, floor, floor + 2.5, floor, from, wall.length - .3 - from, seed, roomKinds.parking);
         for (let post = 0; post <= count; post++) relief(batches.pier, wall, from + post * width - .2, from + post * width + .2, floor - .3, floor + 2.6, 0, .22);
         entrance(wall, 1.25, floor, seed, true);
-      } else if (floor + 2.7 < roofY + 1) entrance(wall, Math.min(wall.length - 1.1, Math.max(1.1, wall.length * (.25 + seed % 50 / 100))), floor, seed, (item.floors ?? 1) > 2);
+      } else if (floor + 2.7 < roofY + 1) entrance(wall, middle, floor, seed, type === 'steel' ? false : type === 'glass' ? true : (item.floors ?? 1) > 2);
       continue;
     }
     // Each shop upstairs, up to three a building, hangs a sign out of the corners of the main front, one above another.
@@ -199,13 +264,14 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
         const left = first + bay * width, key = seed + shown * 37, shop = street1[shown++];
         const from = left + .24, to = left + width - .24, door = key % 3, pitch = (to - from) / 3;
         // A shop in the register opens its bay under its own sign. A bay with no registered shop is shut two times in five.
-        const shut = !shop && key % 5 < 2;
+        const shut = !shop && !lobby && key % 5 < 2;
         relief(batches.pier, wall, left - .02, left + .24, floor - .4, floor + 2.95, 0, .17);
         relief(batches.pier, wall, left + width - .24, left + width + .02, floor - .4, floor + 2.95, 0, .17);
         // The housing of the rolled-up shutter over every bay.
         relief(batches.housing, wall, from - .05, to + .05, floor + 2.6, floor + 2.8, 0, .21);
         if (shut) shutter(wall, from, to, floor - .02, floor + 2.6, key >>> 2);
         else {
+          counts.openBays++;
           pane(wall, from, to, floor + .12, floor + 2.62, floor, from, to - from, key, roomKinds.shop);
           for (let mullion = 0; mullion <= 3; mullion++) relief(batches.frame, wall, from + mullion * pitch - .035, from + mullion * pitch + .035, floor, floor + 2.66, .06, .15);
           relief(batches.frame, wall, from, to, floor + 2.12, floor + 2.18, .06, .14);
@@ -219,14 +285,18 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
         const board = (name, low) => {
           const sign = signOf(name);
           if (sign === undefined) return;
+          counts.boards++;
           // Light boxes stand deeper off the wall in a pale case; painted boards sit close in a dark frame.
           const boxed = hashId(name) % 3 === 0, deep = boxed ? .36 : .24;
           relief(boxed ? batches.lightbox : batches.frame, wall, left + .10, left + width - .10, low, low + .8, 0, deep);
           face(batches.sign, wall, left + .14, left + width - .14, low + .04, low + .76, deep + .022, signUv(sign));
         };
+        // 등록된 가게가 없는 정면의 첫 칸에는 건물 이름(주택이 아닌 건물, 쉼표 앞 첫 이름) 간판 하나를 단다.
+        const named = item.name?.split(',')[0].trim();
         if (shop) board(shop[1], floor + 2.78);
+        else if (named && named.length <= 14 && bay === 0 && side === 0 && !shown_name.has(item.id) && shown_name.add(item.id)) board(named, floor + 2.78);
         else relief(batches.frame, wall, left + .10, left + width - .10, floor + 2.78, floor + 3.34, 0, .2);
-        if (!shut && (key >>> 5) % 5 < 2 && reach < 6) awning(trims, wall, left + .2, left + width - .2, floor + 2.76, key >>> 3);
+        if (!shut && !lobby && (key >>> 5) % 5 < 2 && reach < 6) { counts.awnings++; awning(trims, wall, left + .2, left + width - .2, floor + 2.76, key >>> 3); }
         for (let storey = 2; storey <= 5; storey++) {
           const upstairs = side ? undefined : shops.filter(([level]) => level === storey)[bay];
           const low = item.baseY + (storey - .12) * storeys(item).height;
@@ -235,12 +305,19 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
       }
     }
   }
-  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: signMaterial(names), blade: bladeMaterial(blades) };
+  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: buildings.some(b => b.settings?.facade) ? .9 : .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: signMaterial(names), blade: bladeMaterial(blades) };
+  // 기둥·틀·턱이 매끈한 한 색으로 보이지 않게 거친 얼룩과 아래쪽 때를 얹는다.
+  if (buildings.some(b => b.settings?.facade)) materials.trim.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 trimAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntrimAt = position;');
+    shader.fragmentShader = 'varying vec3 trimAt;\nfloat trimNoise(vec3 p) { return fract(sin(dot(floor(p), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .86 + .22 * mix(trimNoise(trimAt * 9.), trimNoise(trimAt * 31.), .5);');
+  };
   for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
     const mesh = addBatch(group, batch, materials[name], { cast: name === 'trim' });
     if (!mesh) { materials[name].dispose(); continue; }
     mesh.name = materials[name].name;
     if (name === 'glass') mesh.geometry.setAttribute('room', new THREE.Float32BufferAttribute(rooms, 3));
   }
-  return shopLights(materials);
+  const lights = shopLights(materials);
+  lights.counts = { ...counts, withDoor: counts.withDoor.size };
+  return lights;
 }
