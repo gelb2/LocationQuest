@@ -329,6 +329,8 @@ export const wreckMatLight = generateScorchedWreckMat('#3b372e', 'rgba(136, 64, 
 const wreckMatAir   = generateScorchedWreckMat('#2a2d2f', 'rgba(120, 52, 20, 0.70)', 9941);
 const wreckMatDark  = generateScorchedWreckMat('#1d1c1b', 'rgba(98, 42, 18, 0.55)', 5519);
 export const wreckScrapGeo = new THREE.BoxGeometry(1, 1, 1);
+/** 잔해의 재질 넷과 쇳조각의 모양. 지도는 로딩 때 셰이더를 엮어 둔다. */
+export const charredMaterials = Object.assign([wreckMatHeavy, wreckMatLight, wreckMatAir, wreckMatDark], { scrap: wreckScrapGeo });
 
 const charredSets = new Map();
 const charred = hull => { if (!charredSets.has(hull)) charredSets.set(hull, [wreckMatDark, hull]); return charredSets.get(hull); };

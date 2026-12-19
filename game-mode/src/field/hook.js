@@ -4,7 +4,7 @@ const query = new URLSearchParams(location.search);
 
 export const field = {
   id: query.get('field') === 'gwangju' || query.has('battle') ? 'gwangju' : null,
-  sim: query.get('sim') === '1',
+  sim: query.get('sim') === '1' || query.get('battle') === 'auto',
   seed: Math.max(1, Math.floor(Number(query.get('seed')) || 1)),
   ready: false,      // 지도 자료를 다 세운 뒤 참이 된다
   clock: 0,          // 시험장의 게임 시각(초). 늦춘 발사도 이 시각으로 예약한다

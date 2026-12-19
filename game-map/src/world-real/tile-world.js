@@ -78,6 +78,7 @@ import { dropRelief, lampsAt, reliefLamps, reliefFromArrays, reliefOf, reliefSun
 import { markMoving } from './static-cache.js';
 import { mappedWaterSteps, sharedMirror } from './water.js';
 import { waterCells } from './water-cells.js';
+import { ownership } from './geometry.js';
 import { isWide, wideLevels } from '../mapped/water-level.js';
 import { terminalMaterials } from './street-buildings/terminal-materials.js';
 import { terminalMeshes } from './street-buildings/terminal-mesh.js';
@@ -113,6 +114,7 @@ function localCameras([x, z]) {
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
 export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard, battle: roams }, { reflection, lifetime, signal, time }) {
+  const battle = roams ? (await import('../battle/hooks.js')).hooks : undefined;
   const frame = tileFrame(index, region), half = frame.half;
   const seoulCity = city?.id === 'seoul';
   // Where the summit tower stands against the frame of this view: a view that opens on the tower gets its opening and landing care.
@@ -277,9 +279,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   /** A building mesh from the worker's arrays, with the material its key names. */
-  function shellMesh({ key, name, cast, receive, arrays, box }) {
+  function shellMesh({ key, name, cast, receive, owners, arrays, box }) {
     const [kind, number] = key.split(' '), material = kind === 'facade' ? mats.facades[number] : { roof: mats.roof, tile: mats.roofTile, foundation: mats.bridge }[kind] ?? mats[kind];
     const geometry = shellGeometry(arrays, box);
+    if (owners) geometry.userData.owners = owners;
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = name;
     mesh.userData.part = kind;
@@ -340,6 +343,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   function close(tile) {
+    battle?.closed(tile);
     tile.state = 'gone';
     props.remove(tile);
     roofs?.remove(tile);
@@ -445,6 +449,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (tile.state === 'gone') return;
     }
     for (const { id, roof, role } of data.structures.buildings) if (roof === 'hanok' || role === 'greenhouse') replaced.add(id);
+    // 전투에서 무너진 건물은 조각을 다시 지을 때 짓지 않는다.
+    for (const id of battle?.fallen.get(tile.id) ?? []) replaced.add(id);
     // Platforms and covered roads that a register also holds as one-storey buildings.
     for (const id of recordedWorks(data)) replaced.add(id);
     Object.assign(tile, { ground: plain, roadAt, terrainAt, travelAt: roadHeight(data, roadAt) });
@@ -483,7 +489,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       useRelief(slot.near, relief);
       tile.lifetime.push(() => dropRelief(slot.near, relief));
     };
-    const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced, opensOnTower, tile.entries)
+    const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced, opensOnTower, tile.entries, Boolean(battle))
       .then(found => {
         woods = found.woods;
         shapes = found.shapes;
@@ -597,6 +603,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           terminalMeshes(group, terminal, exterior, apronZ && [Math.min(...apronZ), Math.max(...apronZ)]);
           tile.light.push(() => { exterior.shop.emissiveIntensity = lampsOn ? .4 : 0; });
         }
+        if (battle) group.traverse(object => { if (object.geometry && !object.geometry.userData.owners) object.geometry.userData.kept = true; });
         tile.tops = new Map([terminal && [terminal.item.id, terminal.floor + terminal.eave + 2], hospital && [hospital.item.id, hospital.upperRoof], gaTower && [gaTower.item.id, gaTower.roof]].filter(Boolean));
         for (const { shells } of civicLandmarks) {
           for (const { id, baseY, heightM } of shells) tile.tops.set(id, baseY + heightM);
@@ -655,6 +662,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const planting = makeTrees(group, renderer, rows, kit);
         tile.lifetime.push(planting.dispose);
         tile.leafAt = crownIndex(rows);
+        tile.planting = planting;
+        battle?.planted(tile);
         tile.tick.push((seconds, camera) => planting.update(camera, seconds));
         watchSight(tile, (eye, target) => planting.keepClear(eye && eye.distanceTo(target), seoulCity));
       },
@@ -677,6 +686,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (seoul) seoul.assembleSeoul(group, landmarksHere, terrainAt, near);
         assembleCrossings(group, data, near);
         assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail);
+        // 다리 칸이 끊기면 사진으로 만든 난간도 그 칸만큼 지운다.
+        if (battle) group.traverse(object => { if (object.geometry) object.geometry.userData.kept = true; });
         tile.light.push(() => {
           const lit = lampsOn ? 1 : profile.lit < .5 ? .55 : 0;
           near.prints.emissiveIntensity = lit * .75;
@@ -694,7 +705,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
       group => roadTexts(group, data, roadAt),
       function* (group) {
-        const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt);
+        const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt, battle && ((at, heading, kind, paint) => battle.road?.(tile, at, heading, kind, paint)));
         traffic.light(lampsOn);
         tile.light.push(() => traffic.light(lampsOn));
         // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.
@@ -711,7 +722,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.light.push(() => shines.light(profile));
         tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
         yield;
-        const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt);
+        const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt, battle && ((x, z) => battle.avoid?.(tile, x, z)));
         tile.tick.push((seconds, camera) => walkers(seconds, camera));
         yield;
         const cover = makeGroundCover(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])]);
@@ -779,8 +790,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
     }
     yield;
-    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0 });
+    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)) });
     watchSight(tile, tile.details.keepClear);
+    tile.replaced = replaced;
+    tile.water = level;
+    battle?.opened(tile);
     tile.state = 'building';
     world.add(tile.group);
     plan.then(() => { tile.planned = true; renderer.shadowMap.needsUpdate = true; });
@@ -976,6 +990,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     reach.add(group);
     keepOnGpuOnly(group);
     tile.group.updateMatrixWorld(true);
+    battle?.joined(tile, group);
     tile.light.forEach(light => light());
     renderer.shadowMap.needsUpdate = true;
   }
@@ -992,6 +1007,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       let done, value;
       try {
         const began = performance.now();
+        ownership.id = undefined;
         ({ done, value } = current.steps.next());
         // How long each kind of step takes, for measuring.
         const spent = performance.now() - began;
@@ -1089,6 +1105,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     board, scene, film, sun: lighting.sun, roadAt, travelAt, ground,
     tiled: true,
     frame,
+    mats, props, roofs, lighting,
+    /** 조각을 다시 짓는다(전투의 복구: 빼고 지은 건물을 되돌린다). */
+    again(id) { const tile = tiles.get(id); if (!tile) return; close(tile); open(id); },
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },
     get posts() { const found = []; each(tile => { for (const [x, z] of tile.posts) found.push([x + tile.offset[0], z + tile.offset[1]]); }); return found; },
     get walls() { const found = []; each(tile => { for (const path of tile.walls) found.push(path.map(([x, z]) => [x + tile.offset[0], z + tile.offset[1]])); }); return found; },
@@ -1096,6 +1115,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     topAt(x, z) {
       const tile = tileAt(x, z), building = tile?.buildingAt(x - tile.offset[0], z - tile.offset[1]);
       const roof = tile?.pavilion;
+      if (battle?.fallen.get(tile?.id)?.has(building?.id)) return -Infinity;
       if (roof && building?.id === roof.id) {
         return Math.hypot(x - tile.offset[0] - roof.x, z - tile.offset[1] - roof.z) <= 7.1 ? roof.top : -Infinity;
       }

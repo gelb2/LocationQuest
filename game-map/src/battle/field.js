@@ -1,54 +1,102 @@
 // 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
-// 원본 전투 코드가 땅·건물에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 한다.
-import * as THREE from './three.js';
+// 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
+import * as THREE from 'three';
+import { hooks } from './hooks.js';
+import { wireDecks } from './decks.js';
+import { wireGround } from './ground.js';
+import { wireRoads } from './roads.js';
+import { wireRuins } from './ruins.js';
+import { wireStreets } from './streets.js';
+import { wireTally } from './tally.js';
+import { layer } from './scene.js';
+import { getEnemyAimPos } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
-// 상판보다 이만큼 넘게 낮은 물체는 다리 밑에 있는 것으로 본다.
-const underDeck = 2;
+const feet = [[2.75, 4.45], [-2.75, 4.45], [5.05, -2.05], [-5.05, -2.05]];
 
-export function wireField(world, start) {
-  field.land = world.roadAt;
-  field.height = (x, z, y) => {
-    const road = world.travelAt(x, z);
-    return y !== undefined && y < road - underDeck ? world.roadAt(x, z) : road;
-  };
-  const solid = (x, y, z) => y < world.roadAt(x, z) || y < world.topAt(x, z);
-  /** 선이 땅이나 서 있는 건물에 처음 막히는 거리. */
-  field.march = (o, d, reach, stride = 2, from = 0) => {
-    for (let t = from; t <= reach; t += stride) {
-      if (!solid(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)) continue;
-      let low = Math.max(from, t - stride), high = t;
-      for (let k = 0; k < 6; k++) { const mid = (low + high) / 2; if (solid(o.x + d.x * mid, o.y + d.y * mid, o.z + d.z * mid)) high = mid; else low = mid; }
-      return high;
+export function wireField(renderer, world, start) {
+  field.tiles = new Map();
+  field.layer = layer;
+  field.tick = 0;
+  wireTally(world);
+  wireGround(world);
+  wireRuins(renderer, world);
+  wireDecks(renderer, world);
+  const streets = wireStreets(renderer, world);
+  wireRoads(world, new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' }));
+
+  hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.closeRoads(); };
+  hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.tiles.delete(tile.id); field.closeRoads(); };
+  hooks.joined = (tile, group) => { field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
+  // 전투 코드가 준비되기 전에 선 조각을 잇는다.
+  for (const tile of hooks.tiles.values()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); }
+
+  const eye = new THREE.Vector3(), aim = new THREE.Vector3();
+  field.sees = e => {
+    if (e.isJet) return true; // 전투기는 높이 날아 가리지 않는다
+    if (e.seenAt === undefined || field.tick - e.seenAt >= 8) {
+      e.seenAt = field.tick + e.id % 3;
+      eye.copy(tankRoot.position); eye.y += 5.2;
+      getEnemyAimPos(e, aim); aim.y += 1.1;
+      const d = aim.sub(eye), reach = d.length();
+      e.seen = field.march(eye, d.divideScalar(reach || 1), reach - 1.5, 2, 1) === Infinity;
     }
-    return Infinity;
+    return e.seen;
   };
-  field.hits = ray => {
-    const t = field.march(ray.origin, ray.direction, 320, 2);
-    return t < Infinity ? [{ point: ray.origin.clone().addScaledVector(ray.direction, t), distance: t }] : [];
-  };
-  field.near = () => [];
-  field.skyline = () => 0;
-  for (const name of ['onShot', 'onHit', 'onFall', 'onCollapse', 'spawnWave', 'limitTank', 'restore']) field[name] = () => {};
-  field.moveEnemy = () => 0;
-  field.sees = () => true;
-  field.separate = [];
-  field.tankFalls = () => false;
 
+  field.restore = () => { const again = field.restoreDecks(); for (const id of field.restoreStreets()) again.add(id); field.restoreBuildings(); for (const id of again) world.again(id); field.closeRoads(); };
+
+  // 탱크: 조각이 선 땅만 밟고, 강에는 들어가지 못한다. 다리가 끊겨 강에 떨어진 탱크는 걸어 나올 수 있다.
+  const before = new THREE.Vector3();
+  const wade = (x, z, y) => { const sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y); for (const [lx, lz] of feet) { const px = x + lx * cos + lz * sin, pz = z - lx * sin + lz * cos; if (field.water(px, pz) === 1 && !(field.deckAt(px, pz)?.deckY < y + 2)) return true; } return false; };
   field.placeTank = () => {
     tankRoot.position.set(start.at[0], field.height(...start.at), start.at[1]);
     tankRoot.rotation.y = start.yaw;
     Object.assign(tankRoot.userData, { surfY: tankRoot.position.y, surfPitch: 0, surfRoll: 0, fall: 0 });
+    before.copy(tankRoot.position);
   };
-  // 카메라와 탱크 사이에 건물이나 땅이 들면 앞으로 당긴다.
-  const back = new THREE.Vector3();
-  let reach;
+  field.limitTank = policy => {
+    const p = tankRoot.position;
+    if (!field.ready2(p.x, p.z) || wade(p.x, p.z, p.y) && !wade(before.x, before.z, p.y)) { p.x = before.x; p.z = before.z; policy.vL *= .2; policy.vR *= .2; field.shore = field.clock; }
+    before.copy(p);
+  };
+  // 받치던 상판이 없어지면 중력으로 떨어진다.
+  field.tankFalls = (floor, dt) => {
+    const u = tankRoot.userData;
+    if (!u.fall && floor > u.surfY - 1.2) return false;
+    if (!u.fall && field.clock - (u.fellAt ?? -9) > 2) field.onFall('탱크');
+    u.fellAt = field.clock;
+    u.fall = (u.fall || 0) + 9.8 * dt;
+    u.surfY = Math.max(floor, u.surfY - u.fall * dt);
+    if (u.surfY <= floor) { late.camShake = Math.min(.6, late.camShake + .05 * u.fall); late.steeringPolicy.pitchVel -= .05 * u.fall; u.fall = 0; }
+    return true;
+  };
+
+  // 카메라와 탱크 사이에 건물이나 땅이 들면 앞으로 당긴다. 너무 가까워지면 벽 위로 올라가 내려다본다.
+  const back = new THREE.Vector3(), from = new THREE.Vector3(), side = new THREE.Vector3(), least = 15;
+  const clear = (pitch, far) => {
+    back.set(Math.sin(late.camYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(late.camYaw) * Math.cos(pitch));
+    let open = far;
+    // 가운데와, 카메라 쪽으로 갈수록 양옆 4.5m 까지 벌어지는 두 선을 함께 본다. 가까운 벽이 화면 옆을 덮지 않는다.
+    for (const aside of [0, 4.5, -4.5]) open = Math.min(open, field.march(late.camTarget, from.copy(back).multiplyScalar(far).addScaledVector(side, aside).normalize(), far + 1.5, 1.5, 6.5) - 1.5);
+    return open;
+  };
+  let reach, lift = 0;
+  field.camLift = 0;
   field.camReach = dt => {
-    back.set(Math.sin(late.camYaw) * Math.cos(late.camPitch), Math.sin(late.camPitch), Math.cos(late.camYaw) * Math.cos(late.camPitch));
-    const open = Math.max(11, Math.min(late.camDist, field.march(late.camTarget, back, late.camDist + 1, 1.5, 7) - 1));
-    reach = reach === undefined || open < reach ? open : Math.min(late.camDist, reach + (open - reach) * Math.min(1, dt * 2.5));
+    side.set(Math.cos(late.camYaw), 0, -Math.sin(late.camYaw));
+    const far = late.camDist;
+    let open = clear(late.camPitch, far), want = 0;
+    if (open < Math.min(least, far)) for (want = .12; want < 1.05 && late.camPitch + want < 1.45; want += .12) { const next = clear(late.camPitch + want, far); if (next > open) open = next; if (open >= Math.min(least, far)) break; }
+    open = Math.max(9, open);
+    lift += (want - lift) * Math.min(1, dt * (want > lift ? 7 : 1.6));
+    field.camLift = lift;
+    // 올라가거나 내려오는 동안에도 벽 앞에 머문다.
+    const now = Math.max(9, clear(late.camPitch + lift, far));
+    reach = reach === undefined || now < reach ? now : Math.min(far, reach + (now - reach) * Math.min(1, dt * 2.5));
     return reach;
   };
+  return streets;
 }

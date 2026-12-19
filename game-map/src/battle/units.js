@@ -6,7 +6,7 @@ import { armorMat, pbr, trackBandMatL, trackBandMatR } from '../../../game-mode/
 import { barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, podTubeCells, radarRig, rightMissilePod, shtoraHalo, tankRoot, trackShoeMesh, turretYaw, wheelMeshes } from '../../../game-mode/src/tank/hull.js';
 import { hardpoints, weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { steeringPolicy } from '../../../game-mode/src/tank/steering.js';
-import { charsDark, crushedWrecks, enemies, enemyApcMat, enemyGroup, enemyHeliMat, enemyMbtMat, enemyTireMat } from '../../../game-mode/src/enemies/assets.js';
+import { applyScorchedWreckMaterials, charsDark, crushedWrecks, enemies, enemyApcMat, enemyGroup, enemyHeliMat, enemyMbtMat, enemyTireMat } from '../../../game-mode/src/enemies/assets.js';
 import { concreteDebris } from '../../../game-mode/src/world/buildings.js';
 import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
 import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
@@ -122,7 +122,16 @@ export function stockUnits() {
     roll() { for (const copy of owner.values()) copy.roll(); },
     collect,
     /** 로딩 때 셰이더를 엮도록 종류마다 한 기씩 세운다. */
-    samples: () => Object.keys(kept).map(kind => kinds[kind].free[0].made.root),
+    samples() {
+      // 성한 것과 그을린 것을 한 기씩.
+      const found = [];
+      for (const kind in kept) {
+        const [sound, burnt] = kinds[kind].free;
+        applyScorchedWreckMaterials({ root: burnt.made.root, kind: kind === 'jet' ? 'air' : kind, hpGroup: burnt.made.hpGroup });
+        found.push(sound.made.root, burnt.made.root);
+      }
+      return found;
+    },
     owner,
   };
 }

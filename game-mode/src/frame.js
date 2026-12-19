@@ -132,9 +132,10 @@ export function update(ts, dt) {
   const sx = (Math.random() - 0.5) * late.camShake;
   const sy = (Math.random() - 0.5) * late.camShake;
   const camReach = field.ready ? field.camReach(dt) : late.camDist; // 시험장: 건물이 탱크를 가리면 당긴다
-  const cx = late.camTarget.x + Math.sin(late.camYaw) * Math.cos(late.camPitch) * camReach + sx;
-  const cy = late.camTarget.y + Math.sin(late.camPitch) * camReach + sy;
-  const cz = late.camTarget.z + Math.cos(late.camYaw) * Math.cos(late.camPitch) * camReach;
+  const camPitch = late.camPitch + (field.ready ? field.camLift : 0); // 지도: 벽에 막히면 올라가 내려다본다
+  const cx = late.camTarget.x + Math.sin(late.camYaw) * Math.cos(camPitch) * camReach + sx;
+  const cy = late.camTarget.y + Math.sin(camPitch) * camReach + sy;
+  const cz = late.camTarget.z + Math.cos(late.camYaw) * Math.cos(camPitch) * camReach;
   camera.position.set(cx, cy, cz);
   camera.lookAt(late.camTarget);
   camera.updateMatrixWorld();

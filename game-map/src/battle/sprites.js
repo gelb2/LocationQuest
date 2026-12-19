@@ -25,8 +25,10 @@ export function makeSprites() {
     fragmentShader: `uniform sampler2D soft, cloud; varying vec2 at; varying vec4 color; varying vec2 mode;
       void main() {
         vec4 texel = mode.y > .5 ? texture2D(cloud, at) : texture2D(soft, at);
-        float a = texel.a * color.a;
-        gl_FragColor = vec4(texel.rgb * color.rgb * a, mode.x > .5 ? 0. : a);
+        // 원본은 톤을 입힌 화면 위에 섞고, 지도는 톤을 입히기 전의 빛 위에 섞는다. 같은 농도로 보이도록 밝은 연기는 옅게, 어두운 연기는 짙게 한다.
+        float a = texel.a * color.a, tone = dot(color.rgb, vec3(.3, .59, .11));
+        if (mode.x < .5) a = pow(a, .62 + 1.25 * tone);
+        gl_FragColor = vec4(texel.rgb * color.rgb * a * (mode.x > .5 ? 1. : .72), mode.x > .5 ? 0. : a);
       }`,
   });
   const mesh = new T.Mesh(quad, material);

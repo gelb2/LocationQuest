@@ -4,7 +4,7 @@
 import { Color, InstancedMesh, Object3D, Vector3 } from 'three';
 import { carMaterial, carModel } from '../car-model.js';
 import { paints, parkedKinds } from '../parked-cars.js';
-import { PaintedBatch, addBatch, triangulate } from '../geometry.js';
+import { PaintedBatch, addBatch, ownership, triangulate } from '../geometry.js';
 import { relief, wallFrame, face } from '../street-buildings/exterior-geometry.js';
 import { offset as insetRing } from '../jongno/facade-kit.js';
 import { hashId } from '../../mapped/spatial.js';
@@ -29,6 +29,7 @@ export function* pilotisSteps(group, buildings, material, { ground = () => 0 } =
   for (const item of buildings) {
     if (!item.pilotis) continue;
     yield;
+    ownership.id = item.pilotis.from.id;
     const source = item.pilotis.from, floor = item.pilotis.floor, top = floor + PILOTIS_HEIGHT, seed = hashId(source.id);
     const ring = source.ring, edges = [];
     for (let i = 1; i < ring.length; i++) { const wall = wallFrame(ring[i - 1], ring[i]); if (wall.length > .6) edges.push(wall); }

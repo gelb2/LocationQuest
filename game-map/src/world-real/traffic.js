@@ -11,7 +11,8 @@ const gap = 95;
 /** Cars on the wider streets. They are dressing and do not show real traffic. */
 export const makeTraffic = (...args) => drain(trafficSteps(...args));
 
-export function* trafficSteps(group, data, height) {
+/** `road` 는 전투를 켠 지도가 준다: 탱크와 적의 자리를 묻고, 깔린 차를 알린다(battle/streets.js). */
+export function* trafficSteps(group, data, height, road) {
   const routes = driveRoutes(data).map(points => {
     const marks = [0];
     for (let index = 1; index < points.length; index++) marks.push(marks[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]));
@@ -82,7 +83,8 @@ export function* trafficSteps(group, data, height) {
     update(seconds) {
       for (const spot of placed) spot.set(1e6, 0, 0);
       cars.forEach((car, index) => {
-        const at = (car.start + seconds * car.speed) % car.route.length;
+        if (car.gone) { model.scale.setScalar(0); model.updateMatrix(); slots.get(index)[0].setMatrixAt(slots.get(index)[1], model.matrix); if (shade.visible) shade.setMatrixAt(index, model.matrix); return; }
+        const at = (car.start + (seconds - (car.held ?? 0)) * car.speed) % car.route.length;
         place(car, Math.min(car.route.length, at + 1.6), ahead);
         place(car, at, model.position);
         ahead.sub(model.position);
@@ -93,6 +95,14 @@ export function* trafficSteps(group, data, height) {
         const taken = placed.some(other => Math.abs(other.x - model.position.x) < 6 && other.distanceToSquared(model.position) < 25);
         placed[index].copy(model.position);
         model.scale.setScalar(taken || car.route.still ? 0 : 1);
+        if (road && !taken) {
+          const met = road(model.position, model.rotation.y, kinds[(car.color + index) % kinds.length], paints[car.color]);
+          // 앞에 탱크가 있으면 그 자리에 선다: 흐른 시각만큼 늦춘다.
+          if (met === 'stop') car.held = (car.held ?? 0) + Math.min(.1, Math.max(0, seconds - (car.seen ?? seconds)));
+          else if (met === 'hidden') model.scale.setScalar(0);
+          else if (met === 'crushed') { car.gone = true; model.scale.setScalar(0); }
+          car.seen = seconds;
+        }
         model.updateMatrix();
         for (const mesh of [shade, lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, model.matrix);
         const [body, slot] = slots.get(index);

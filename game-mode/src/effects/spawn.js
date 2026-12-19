@@ -1,6 +1,7 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
 import { audio } from '../audio/index.js';
+import { field } from '../field/hook.js';
 import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 
@@ -49,7 +50,7 @@ export const softTex = makeSoftParticleTex();
 export const cloudTex = makeCloudPuffTex();
 export const brassCasingMat = new THREE.MeshStandardMaterial({ color: 0xd8a844, roughness: 0.26, metalness: 0.92 });
 export const steelCasingMat = new THREE.MeshStandardMaterial({ color: 0x6c7278, roughness: 0.36, metalness: 0.88 });
-const casingGeo = new THREE.CylinderGeometry(1, 1, 1, 8);
+export const casingGeo = new THREE.CylinderGeometry(1, 1, 1, 8);
 const shockRingGeo = new THREE.RingGeometry(0.68, 1.0, 28);
 const blastDomeGeo = new THREE.SphereGeometry(1, 20, 14);
 
@@ -92,10 +93,18 @@ export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, 
   });
 }
 
+/** 지도의 땅은 평평하지 않다. 퍼지는 고리가 땅에 묻히지 않도록 둘레 땅 높이 위로 올린다(1.6m 까지). */
+function overGround(pos, r1) {
+  let top = pos.y;
+  for (let i = 0; i < 8; i++) top = Math.max(top, field.land(pos.x + Math.cos(i * Math.PI / 4) * r1 * 0.5, pos.z + Math.sin(i * Math.PI / 4) * r1 * 0.5) + 0.15);
+  return Math.min(top, pos.y + 1.6);
+}
+
 export function spawnShockwave({ pos, normal, color = 0xd8d2c6, r0 = 0.6, r1 = 8.5, life = 0.42, opacity = 0.55, vel = null }) {
   const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
   const m = new THREE.Mesh(shockRingGeo, mat);
   m.position.copy(pos);
+  if (field.ready && normal.y > 0.9) m.position.y = overGround(pos, r1);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal.clone().normalize());
   m.scale.setScalar(r0);
   scene.add(m);

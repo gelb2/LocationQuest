@@ -26,7 +26,8 @@ function figure() {
 }
 
 /** People on the footways. They are dressing and do not show how busy a street is. */
-export function makeWalkers(group, data, ground, pavilion, terrain = ground) {
+/** `avoid` 는 전투를 켠 지도가 준다: 탱크가 다가오면 물러설 자리를 답한다(battle/streets.js). */
+export function makeWalkers(group, data, ground, pavilion, terrain = ground, avoid) {
   const footway = areaIndex(data.street.roadSurfaces.filter(shape => shape.role === 'sidewalk')), walks = [];
   for (const road of data.mobility.roads) for (const { path, widthM } of road.middles ?? []) for (const side of [-1, 1]) {
     const line = aside(path, side * (widthM / 2 + 1)), marks = [0];
@@ -77,9 +78,11 @@ export function makeWalkers(group, data, ground, pavilion, terrain = ground) {
       // Back and forth along one stretch.
       const round = (start + seconds * speed) % (loop ? length : length * 2), at = round < length ? round : length * 2 - round, way = round < length ? 1 : -1;
       const part = Math.max(1, marks.findIndex(mark => mark >= at)), [[ax, az], [bx, bz]] = [line[part - 1], line[part]], span = marks[part] - marks[part - 1] || 1;
-      const t = (at - marks[part - 1]) / span, dx = (bx - ax) / span, dz = (bz - az) / span, x = ax + (bx - ax) * t - dz * wide * way, z = az + (bz - az) * t + dx * wide * way;
+      const t = (at - marks[part - 1]) / span, dx = (bx - ax) / span, dz = (bz - az) / span; let x = ax + (bx - ax) * t - dz * wide * way, z = az + (bz - az) * t + dx * wide * way;
+      const aside = avoid?.(x, z);
+      if (aside) [x, z] = aside;
       model.position.set(x, plaza ? terrain(x, z) + .15 : ground(x, z), z);
-      model.rotation.y = -Math.atan2(dz * way, dx * way);
+      model.rotation.y = aside ? aside[2] : -Math.atan2(dz * way, dx * way);
       model.scale.setScalar(.92 + index % 7 * .022);
       model.updateMatrix();
       mesh.setMatrixAt(index, model.matrix);

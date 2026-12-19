@@ -34,7 +34,7 @@ export const hardpoints = hardpointSpecs.map(spec => {
 });
 
 // Staging Equipment Pad beside the tank (right side, x = 10.6)
-const stagingPad = new THREE.Group();
+export const stagingPad = new THREE.Group();
 const padBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 17.2), darkSteelMat);
 padBase.position.set(10.6, 0.08, -1.9); padBase.receiveShadow = true; stagingPad.add(padBase);
 scene.add(stagingPad);

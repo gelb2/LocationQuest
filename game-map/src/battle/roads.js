@@ -1,0 +1,270 @@
+// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 적의 길과 등장. 길은 roads-worker.js 가 잇고, 탱크 자리에서 모든 길목까지의 가장 짧은 길을 한 번에 찾아 적이 나눠 쓴다.
+import * as THREE from 'three';
+import { roadIsFootpath } from '../mapped/road-roles.js';
+import { field } from '../../../game-mode/src/field/hook.js';
+import { late } from '../../../game-mode/src/late.js';
+import { crushedWrecks, enemies, enemyGroup } from '../../../game-mode/src/enemies/assets.js';
+import { addEnemyInstance } from '../../../game-mode/src/enemies/meshes.js';
+import { spawnFighterJetSortie } from '../../../game-mode/src/enemies/jets.js';
+import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';
+import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+
+export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+// 중전차는 폭 9m, 장갑차는 6m 이상 도로로 다닌다.
+const widths = { heavy: 9, light: 6 };
+const cover = 720;   // 탱크 둘레 이만큼의 조각을 잇는다
+const cell = 40;
+
+/** 이웃 목록과 칸 색인을 갖춘 길. */
+function graph({ nodes, links }) {
+  const edges = nodes.map(() => []), grid = new Map(), near = (x, z) => Math.floor(x / cell) * 65536 + Math.floor(z / cell);
+  for (let i = 0; i < links.length; i += 3) {
+    const [a, b, length] = [links[i], links[i + 1], links[i + 2]];
+    edges[a].push([b, length]); edges[b].push([a, length]);
+    const [ax, az] = nodes[a], [bx, bz] = nodes[b], n = Math.max(1, Math.ceil(length / cell * 2)), seen = new Set();
+    for (let k = 0; k <= n; k++) seen.add(near(ax + (bx - ax) * k / n, az + (bz - az) * k / n));
+    for (const key of seen) { if (!grid.has(key)) grid.set(key, []); grid.get(key).push([a, b, length]); }
+  }
+  /** 점에서 가장 가까운 길 위의 자리. */
+  function entry(x, z) {
+    let best;
+    for (let ring = 0; ring < 4 && (!best || best.gap > (ring - 1) * cell); ring++) for (let u = -ring; u <= ring; u++) for (let v = -ring; v <= ring; v++) {
+      if (Math.max(Math.abs(u), Math.abs(v)) !== ring) continue;
+      for (const [a, b, length] of grid.get(near(x + u * cell, z + v * cell)) ?? []) {
+        const [ax, az] = nodes[a], dx = nodes[b][0] - ax, dz = nodes[b][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (length * length || 1))), gap = Math.hypot(x - ax - dx * t, z - az - dz * t);
+        if (!best || gap < best.gap) best = { a, b, gap, on: [ax + dx * t, az + dz * t] };
+      }
+    }
+    return best;
+  }
+  return { nodes, edges, entry };
+}
+/** 한 점에서 모든 길목까지의 거리와 돌아갈 길목(이진 힙 다익스트라). */
+function reachFrom(net, x, z) {
+  const start = net.entry(x, z), cost = new Float64Array(net.nodes.length).fill(Infinity), back = new Int32Array(net.nodes.length).fill(-1), heap = [];
+  if (!start) return undefined;
+  const push = (node, value) => { let i = heap.push([value, node]) - 1; while (i) { const up = i - 1 >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up; } };
+  const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; for (let i = 0; ;) { let low = i; for (const k of [i * 2 + 1, i * 2 + 2]) if (k < heap.length && heap[k][0] < heap[low][0]) low = k; if (low === i) break; [heap[low], heap[i]] = [heap[i], heap[low]]; i = low; } } return top; };
+  for (const node of [start.a, start.b]) { const d = Math.hypot(net.nodes[node][0] - start.on[0], net.nodes[node][1] - start.on[1]); if (d < cost[node]) { cost[node] = d; push(node, d); } }
+  while (heap.length) {
+    const [value, node] = pop();
+    if (value > cost[node]) continue;
+    for (const [next, length] of net.edges[node]) if (value + length < cost[next]) { cost[next] = value + length; back[next] = node; push(next, value + length); }
+  }
+  return { start, cost, back };
+}
+
+export function wireRoads(world, worker) {
+  const nets = {}, trees = {};
+  let asked = 0, done = 0, waiting = false, centre, signature = '', stale = true;
+  worker.onmessage = ({ data: { id, out } }) => {
+    waiting = false;
+    if (id !== asked) return;
+    for (const name in out) { nets[name] = graph(out[name]); trees[name] = undefined; }
+    field.networks = nets;
+    field.roadsTurn = (field.roadsTurn ?? 0) + 1;
+    done = id;
+    for (const e of enemies) if (e.nav) e.nav.at = -99;
+  };
+  /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. */
+  function refresh() {
+    const { x, z } = tankRoot.position, half = world.frame.half, around = [...field.tiles.values()].filter(tile => tile.houses && Math.hypot(Math.max(0, Math.abs(tile.offset[0] - x) - half), Math.max(0, Math.abs(tile.offset[1] - z) - half)) < cover);
+    const now = around.map(tile => tile.id).sort().join();
+    if (waiting || !around.length || !stale && now === signature && centre && Math.hypot(centre[0] - x, centre[1] - z) < 260) return;
+    signature = now; centre = [x, z]; stale = false; waiting = true;
+    const near = ([px, pz]) => Math.hypot(px - x, pz - z) < cover + 150, roads = [], bridges = [], buildings = [], water = [], broken = [];
+    for (const { data, offset: [ox, oz], houses, decks } of around) {
+      const move = ring => ring.map(([a, b]) => [a + ox, b + oz]);
+      for (const road of data.mobility.roads) if (!roadIsFootpath(road) && road.widthM >= widths.light && road.centerlines?.length) {
+        const lines = road.centerlines.map(move).flatMap(line => { const out = [[]]; for (const p of line) if (near(p)) out.at(-1).push(p); else if (out.at(-1).length) out.push([]); return out.filter(part => part.length > 1); });
+        if (lines.length) roads.push({ role: road.role, widthM: road.widthM, centerlines: lines, ...road.role === 'carriageway' && { ring: move(road.ring), holes: [] } });
+      }
+      for (const deck of data.mobility.bridges) if (!deck.stones && near(move([deck.point ?? deck.ring[0]])[0])) bridges.push({ ring: move(deck.ring), holes: [], widthM: deck.widthM, ...deck.endpoints && { endpoints: move(deck.endpoints) } });
+      for (const bridge of decks ?? []) for (const b of bridge.spans) if (b.state !== 'intact') broken.push(b.ring);
+      for (const b of houses) if (b.state === 'intact' && near([b.x, b.z])) buildings.push(b.ring);
+      for (const item of data.surface.water) if (item.role === 'surface' || item.wide) water.push(move(item.ring));
+    }
+    worker.postMessage({ id: ++asked, roads, bridges, broken, buildings, water, widths });
+  }
+  function treeOf(kind) {
+    const net = nets[kind], { x, z } = tankRoot.position, tree = trees[kind];
+    if (!net) return undefined;
+    if (tree && Math.hypot(tree.x - x, tree.z - z) < 20) return tree;
+    return trees[kind] = { x, z, found: reachFrom(net, x, z) };
+  }
+  /** 적의 자리에서 탱크까지의 길. */
+  function route(kind, x, z) {
+    const net = nets[kind], tree = treeOf(kind)?.found, from = net?.entry(x, z);
+    if (!tree || !from || from.gap > 40) return undefined;
+    const ends = [from.a, from.b].map(node => ({ node, all: tree.cost[node] + Math.hypot(net.nodes[node][0] - from.on[0], net.nodes[node][1] - from.on[1]) })).sort((p, q) => p.all - q.all);
+    if (!Number.isFinite(ends[0].all)) return undefined;
+    const points = [[x, z], from.on];
+    for (let node = ends[0].node; node >= 0; node = tree.back[node]) points.push(net.nodes[node]);
+    points.push(tree.start.on);
+    return { points, metres: ends[0].all };
+  }
+  /** 아무 두 곳 사이의 길(자동 조종). */
+  field.routeTo = (kind, to) => {
+    const net = nets[kind], tree = treeOf(kind)?.found;
+    if (!net || !tree || !Number.isFinite(tree.cost[to])) return undefined;
+    const points = [];
+    for (let node = to; node >= 0; node = tree.back[node]) points.unshift(net.nodes[node]);
+    points.unshift(tree.start.on);
+    return { points, metres: tree.cost[to] };
+  };
+  field.reached = kind => { const tree = treeOf(kind)?.found; return tree && { nodes: nets[kind].nodes, cost: tree.cost }; };
+  field.closeRoads = () => { stale = true; };
+  field.refreshRoads = refresh;
+  field.roadsReady = () => done > 0;
+
+  // 원본 시안의 웨이브 구성·속도·교전 거리. 원본은 이 거리에서 탱크 둘레를 돌고, 지도에서는 이 거리까지 도로를 따라 다가온다.
+  const wave = [
+    { kind: 'heavy', ang: -.55, dist: 76, spd: 1.6 }, { kind: 'heavy', ang: .82, dist: 88, spd: 1.3 }, { kind: 'heavy', ang: 2.45, dist: 82, spd: 1.5 },
+    { kind: 'light', ang: .18, dist: 44, spd: 5.2 }, { kind: 'light', ang: -1.65, dist: 48, spd: 5.6 }, { kind: 'light', ang: 1.78, dist: 52, spd: 4.9 },
+    { kind: 'air', ang: -.95, dist: 54, alt: 17, spd: 9.5, dir: 1 }, { kind: 'air', ang: 1.25, dist: 62, alt: 22, spd: 10.5, dir: -1 },
+  ];
+  const entry = { near: 122, far: 190, route: 520 }; // 원본 적 사거리(122m) 밖의 도로에서 나온다
+  const turnRate = { heavy: .9, light: 1.5 }, lane = { heavy: 2.2, light: 1.4 }, spacing = 9;
+
+  field.spawnWave = () => {
+    for (let i = enemies.length - 1; i >= 0; i--) if (!enemies[i].alive) { if (!crushedWrecks.some(w => w.root === enemies[i].root)) enemyGroup.remove(enemies[i].root); enemies.splice(i, 1); }
+    const { x, z } = tankRoot.position, taken = [];
+    field.stats.waves++;
+    for (const spec of wave) {
+      const { ang } = spec;
+      if (spec.kind === 'air') {
+        const px = x + Math.sin(ang) * entry.near, pz = z + Math.cos(ang) * entry.near;
+        const y = Math.max(field.height(px, pz) + spec.alt, ...field.near(px, pz, 14).filter(b => b.state === 'intact').map(b => b.baseY + b.h + 8));
+        addEnemyInstance({ kind: 'air', x: px, y, z: pz, orbitAng: ang, orbitDist: entry.near, orbitSpd: spec.spd / spec.dist * spec.dir, anchorX: x, anchorZ: z });
+        Object.assign(enemies.at(-1), { alt: spec.alt, orbitGoal: spec.dist });
+        field.stats.spawned.air++;
+        continue;
+      }
+      const net = nets[spec.kind], tree = treeOf(spec.kind)?.found, spots = [];
+      if (net && tree) for (let a = 0; a < net.nodes.length; a++) {
+        if (tree.cost[a] > entry.route) continue;
+        for (const [b, length] of net.edges[a]) {
+          if (b < a) continue;
+          const [ax, az] = net.nodes[a], dx = net.nodes[b][0] - ax, dz = net.nodes[b][1] - az, n = Math.max(1, Math.round(length / 14));
+          for (let i = 0; i < n; i++) {
+            const px = ax + dx * (i + .5) / n, pz = az + dz * (i + .5) / n, away = Math.hypot(px - x, pz - z);
+            if (away < entry.near || away > entry.far || field.water(px, pz) && !field.deckAt(px, pz) || !field.ready2(px, pz) || taken.some(([tx, tz]) => Math.hypot(tx - px, tz - pz) < 16) || enemies.some(e => e.alive && Math.hypot(e.root.position.x - px, e.root.position.z - pz) < 14)) continue;
+            spots.push({ p: [px, pz], yaw: Math.atan2(dx, dz), off: Math.abs(wrap(Math.atan2(px - x, pz - z) - ang)) + (away - entry.near) * .004 });
+          }
+        }
+      }
+      const spot = spots.sort((p, q) => p.off - q.off)[0];
+      if (!spot) { field.stats.noSpawn++; continue; }
+      taken.push(spot.p);
+      addEnemyInstance({ kind: spec.kind, x: spot.p[0], y: 0, z: spot.p[1], rotY: spot.yaw });
+      Object.assign(enemies.at(-1), { speed: spec.spd, standoff: spec.dist });
+      field.stats.spawned[spec.kind]++;
+    }
+    spawnFighterJetSortie(2.4);
+    field.stats.spawned.jet++;
+  };
+
+  /** 길을 오른쪽 차로로 옮기고 2m 간격으로 나눈다. */
+  function lanePath(points, side) {
+    const out = [];
+    for (let i = 1; i < points.length; i++) {
+      const [ax, az] = points[i - 1], dx = points[i][0] - ax, dz = points[i][1] - az, length = Math.hypot(dx, dz);
+      if (length < .2) continue;
+      const n = Math.max(1, Math.round(length / 2)), rx = -dz / length * side, rz = dx / length * side;
+      for (let k = i === 1 ? 0 : 1; k <= n; k++) {
+        let px = ax + dx * k / n + rx, pz = az + dz * k / n + rz;
+        if (field.near(px, pz, 2).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
+        out.push([px, pz]);
+      }
+    }
+    return out;
+  }
+
+  const velocities = new WeakMap();
+  field.velocity = (e, out) => { const v = velocities.get(e); return v ? out.set(v[0], 0, v[1]) : out.set(0, 0, 0); };
+  const go = (e, x, z) => { const v = velocities.get(e); if (v) { v[0] = x; v[1] = z; } else velocities.set(e, [x, z]); };
+
+  function seat(e, dt) {
+    const p = e.root.position, yaw = e.root.rotation.y, sin = Math.sin(yaw), cos = Math.cos(yaw), half = e.kind === 'heavy' ? 2.6 : 2.2;
+    const h = (f, r) => field.height(p.x + sin * f + cos * r, p.z + cos * f - sin * r, p.y + .5);
+    const front = h(half, 0), back = h(-half, 0), left = h(0, 1.4), right = h(0, -1.4), floor = Math.max(h(0, 0), (front + back) / 2);
+    if (floor < p.y - .8) {
+      if (!e.fall && field.clock - (e.fellAt ?? -9) > 2) field.onFall(e.kind === 'heavy' ? '적 중전차' : '적 장갑차');
+      e.fellAt = field.clock; e.fall ||= 0;
+      e.fall += 9.8 * dt; p.y = Math.max(floor, p.y - e.fall * dt);
+      if (p.y <= floor) land(e);
+      return;
+    }
+    if (e.fall) land(e);
+    p.y += (floor - p.y) * (1 - Math.exp(-dt * 9.5));
+    e.root.rotation.order = 'YXZ';
+    const ease = 1 - Math.exp(-dt * 6);
+    e.root.rotation.x += (THREE.MathUtils.clamp(Math.atan2(back - front, half * 2), -.5, .5) - e.root.rotation.x) * ease;
+    e.root.rotation.z += (THREE.MathUtils.clamp(Math.atan2(left - right, 2.8), -.4, .4) - e.root.rotation.z) * ease;
+  }
+  function land(e) {
+    e.fall = 0; e.hullRock = Math.min(.14, e.hullRock + .12); late.camShake = Math.min(.4, late.camShake + .08);
+    for (let i = 0; i < 8; i++) spawnSprite({ pos: e.root.position.clone(), vel: new THREE.Vector3((Math.random() - .5) * 9, 1.5 + Math.random() * 2, (Math.random() - .5) * 9), color: 0x8a857e, size0: 1.6, size1: 6, life: 1.5, drag: .92, grav: .5, opacity: .5, useCloud: true });
+  }
+
+  field.moveEnemy = (e, dt, ts) => {
+    const p = e.root.position, tank = tankRoot.position;
+    if (e.kind === 'air') {
+      if (e.stationary) return 0;
+      // 원본처럼 원을 돌되, 원을 원본 거리까지 좁히고 중심이 탱크를 따라간다. 지붕보다 8m 위를 지킨다.
+      const dx = tank.x - e.anchorX, dz = tank.z - e.anchorZ, away = Math.hypot(dx, dz), shift = Math.min(away, 4 * dt);
+      if (away > 12) { e.anchorX += dx / away * shift; e.anchorZ += dz / away * shift; }
+      if (e.orbitGoal) e.orbitDist += Math.max(-6 * dt, Math.min(0, e.orbitGoal - e.orbitDist));
+      e.orbitAng += e.orbitSpd * dt;
+      const nx = e.anchorX + Math.sin(e.orbitAng) * e.orbitDist, nz = e.anchorZ + Math.cos(e.orbitAng) * e.orbitDist, mx = nx - p.x, mz = nz - p.z, moved = Math.hypot(mx, mz);
+      if (e.roofAt === undefined || field.tick - e.roofAt >= 6) {
+        e.roofAt = field.tick + e.id % 3; e.roof = 0;
+        const ahead = moved > 1e-5 ? 32 / moved : 0;
+        for (let t = 0; t <= 1; t += .25) for (const b of field.near(nx + mx * ahead * t, nz + mz * ahead * t, 7)) if (b.state === 'intact' && !b.isDeck) e.roof = Math.max(e.roof, b.baseY + b.h + 8);
+      }
+      const want = Math.max(field.height(nx, nz) + (e.alt ?? 17), e.roof);
+      e.orbitAlt += THREE.MathUtils.clamp(want - e.orbitAlt, -5 * dt, 14 * dt);
+      p.set(nx, e.orbitAlt + Math.sin(ts * .002 + e.id) * 1.4, nz);
+      e.root.rotation.x = .14; e.root.rotation.z = e.orbitSpd >= 0 ? -.26 : .26;
+      if (moved > 1e-4) e.root.rotation.y = Math.atan2(mx, mz);
+      return moved;
+    }
+    seat(e, dt);
+    if (e.stationary || e.fall) { go(e, 0, 0); return 0; }
+    const nav = e.nav ??= { path: null, i: 0, at: -99, goal: [0, 0], wait: 0, pass: 0, from: [p.x, p.z], mark: field.clock };
+    const away = Math.hypot(tank.x - p.x, tank.z - p.z), hold = away <= (e.standoff ?? 60) && field.sees(e);
+    const stop = () => { go(e, 0, 0); nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z; return 0; };
+    if (hold) return stop();
+    // 탱크가 20m 넘게 움직였거나 길이 바뀌면 4초 간격으로 다시 찾는다.
+    if (field.clock - nav.at > 4 && (!nav.path || nav.at < 0 || Math.hypot(nav.goal[0] - tank.x, nav.goal[1] - tank.z) > 20)) {
+      nav.at = field.clock + (e.id % 5) * .12; nav.goal = [tank.x, tank.z];
+      const way = route(e.kind, p.x, p.z);
+      nav.path = way ? lanePath(way.points, lane[e.kind]) : null; nav.i = 0;
+      if (!way && !e.lost) { e.lost = true; field.stats.lost++; field.note(`${e.kind} #${e.id} 길 없음`, p); }
+    }
+    if (!nav.path) return stop();
+    while (nav.i < nav.path.length && Math.hypot(nav.path[nav.i][0] - p.x, nav.path[nav.i][1] - p.z) < 3) nav.i++;
+    if (nav.i >= nav.path.length) return stop(); // 탱크가 선 도로 끝까지 왔다
+    const [gx, gz] = nav.path[nav.i], want = Math.atan2(gx - p.x, gz - p.z), err = wrap(want - e.root.rotation.y), rate = turnRate[e.kind] * dt;
+    // 앞이 막히면 기다리고, 6초가 지나면 비켜 지나간다.
+    let front = false;
+    if (field.clock > nav.pass) for (const o of enemies) {
+      if (o === e || !o.alive || o.kind === 'air') continue;
+      const dx = o.root.position.x - p.x, dz = o.root.position.z - p.z, d = Math.hypot(dx, dz);
+      if (d < spacing && (dx * Math.sin(want) + dz * Math.cos(want)) / (d || 1) > .6) { front = true; break; }
+    }
+    if (front) { nav.wait += dt; if (nav.wait > 6) { nav.wait = 0; nav.pass = field.clock + 5; } return stop(); }
+    nav.wait = 0;
+    e.root.rotation.y += THREE.MathUtils.clamp(err, -rate, rate);
+    const speed = (e.speed ?? 2) * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
+    for (const b of field.cellOf(nx, nz)) if (!b.isDeck && b.state === 'intact' && field.gap(b, nx, nz) === 0) { nav.path = null; nav.at = field.clock - 2; return 0; }
+    p.x = nx; p.z = nz;
+    go(e, Math.sin(e.root.rotation.y) * speed, Math.cos(e.root.rotation.y) * speed);
+    if (field.clock - nav.mark > 8) {
+      if (Math.hypot(p.x - nav.from[0], p.z - nav.from[1]) < .8 && !e.stuck) { e.stuck = true; field.stats.stuck++; field.note(`${e.kind} #${e.id} 8초 동안 0.8m 못 감`, p); }
+      nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z;
+    }
+    return step;
+  };
+}

@@ -14,14 +14,17 @@ function toned(like) {
   return material;
 }
 
+/** `userData.still` 인 물체(잔해, 다 쓰러진 전신주)는 한 번만 적고, 더하거나 뺄 때만 다시 적는다. `userData.color` 는 인스턴스 색이다. */
 export function makeBatches(parent) {
   const sets = new Map(), roots = new Map(), shared = new Set();
-  function build(geometry, material, cast, size, tones) {
+  function build({ geometry, material, cast, tones, tint }, size) {
     const shape = tones ? Object.assign(new T.BufferGeometry(), { index: geometry.index, attributes: { ...geometry.attributes }, boundingSphere: geometry.boundingSphere }) : geometry;
     const mesh = new T.InstancedMesh(shape, tones ? toned(material) : material, size);
     if (tones) shape.setAttribute('tone', new T.InstancedBufferAttribute(new Float32Array(size * 4), 4).setUsage(T.DynamicDrawUsage));
+    if (tint) mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(size * 3), 3);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.count = 0;
+    mesh.visible = false;
     mesh.name = 'Battle batch';
     mesh.frustumCulled = false;
     mesh.receiveShadow = !material.transparent;
@@ -29,53 +32,76 @@ export function makeBatches(parent) {
     mesh.layers.set(unitLayer);
     if (cast) mesh.layers.enable(castLayer);
     parent.draw(mesh);
+    made.drawn?.(mesh);
     return mesh;
   }
-  const keyOf = (geometry, material, cast, tones) => geometry.uuid + (tones ? '|t' + material.side + material.blending : '|' + material.uuid) + (cast ? '|c' : '');
-  function setFor({ geometry, material, castShadow }, size = 64) {
-    const tones = material.isMeshBasicMaterial && material.transparent && !shared.has(material), key = keyOf(geometry, material, castShadow, tones);
-    if (!sets.has(key)) sets.set(key, { mesh: build(geometry, material, castShadow, size, tones), geometry, material, cast: castShadow, tones, n: 0 });
+  function setFor(geometry, material, cast, still, tint, size = 64) {
+    const tones = Boolean(material.isMeshBasicMaterial && material.transparent && !shared.has(material));
+    const key = geometry.uuid + (tones ? '|t' + material.side + material.blending : '|' + material.uuid) + (cast ? '|c' : '') + (still ? '|s' : '') + (tint ? '|i' : '');
+    if (!sets.has(key)) { const set = { geometry, material, cast, tones, still, tint, n: 0, dirty: true }; set.mesh = build(set, size); sets.set(key, set); }
     return sets.get(key);
   }
   function room(set) {
     if (set.n < set.mesh.instanceMatrix.count) return;
-    const old = set.mesh, grown = build(set.geometry, set.material, set.cast, old.instanceMatrix.count * 2, set.tones);
+    const old = set.mesh, grown = build(set, old.instanceMatrix.count * 2);
     grown.instanceMatrix.array.set(old.instanceMatrix.array);
     if (set.tones) grown.geometry.attributes.tone.array.set(old.geometry.attributes.tone.array);
+    if (set.tint) grown.instanceColor.array.set(old.instanceColor.array);
     old.removeFromParent();
     old.dispose();
     set.mesh = grown;
   }
-  const meshesOf = root => { const found = []; root.traverse(object => { if (object.isMesh) found.push(object); }); return found; };
-  return {
+  function enroll(root) {
+    const still = Boolean(root.userData.still), parts = [];
+    root.updateMatrixWorld();
+    root.traverse(mesh => { if (mesh.isMesh) parts.push({ mesh, set: setFor(mesh.geometry, mesh.material, mesh.castShadow, still, Boolean(mesh.userData.color)) }); });
+    if (still) for (const { set } of parts) set.dirty = true;
+    roots.set(root, { parts, still });
+  }
+  function leave(root) {
+    const entry = roots.get(root);
+    if (!entry) return false;
+    if (entry.still) for (const { set } of entry.parts) set.dirty = true;
+    return roots.delete(root);
+  }
+  function write(set, mesh) {
+    room(set);
+    const { mesh: to, tones, tint } = set;
+    mesh.matrixWorld.toArray(to.instanceMatrix.array, set.n * 16);
+    if (tones) { const { color, opacity } = mesh.material, { array } = to.geometry.attributes.tone, at = set.n * 4; array[at] = color.r; array[at + 1] = color.g; array[at + 2] = color.b; array[at + 3] = opacity; }
+    if (tint) to.instanceColor.array.set(mesh.userData.color, set.n * 3);
+    set.n++;
+  }
+  function send({ mesh, n, tones, tint }) {
+    mesh.count = n;
+    mesh.visible = n > 0;
+    if (!n) return;
+    for (const attribute of [mesh.instanceMatrix, tones && mesh.geometry.attributes.tone, tint && mesh.instanceColor]) if (attribute) { attribute.clearUpdateRanges(); attribute.addUpdateRange(0, n * attribute.itemSize); attribute.needsUpdate = true; }
+  }
+  const made = {
+    /** 새 묶음이 생길 때 부른다. 처음 그리기 전에 셰이더를 엮는다. */
+    drawn: undefined,
     /** 투명하지만 불투명도가 모두 같은 재질. 여러 개가 재질 하나를 나눠 쓴다. */
     share(material) { shared.add(material); },
     /** 로딩 때 자리를 잡아 둔다. */
-    reserve(geometry, material, size, castShadow = false) { setFor({ geometry, material, castShadow }, size); },
-    add(root) { roots.set(root, meshesOf(root).map(mesh => ({ mesh, set: setFor(mesh) }))); },
-    remove(root) { return roots.delete(root); },
+    reserve(geometry, material, size, cast = false, tint = false) { for (const still of material.transparent ? [false] : [false, true]) setFor(geometry, material, cast, still, tint, size); },
+    add: enroll, remove: leave,
     has: root => roots.has(root),
+    /** 움직임이 끝나 `still` 이 된 것을 옮겨 적는다. */
+    settle() { for (const [root, { still }] of [...roots]) if (!still && root.userData.still) { roots.delete(root); enroll(root); } },
+    removeStill(test) { for (const root of [...roots.keys()]) if (test(root)) leave(root); },
     sync() {
-      for (const set of sets.values()) set.n = 0;
-      for (const [root, parts] of roots) {
+      for (const set of sets.values()) if (!set.still || set.dirty) set.n = 0;
+      for (const [root, { parts, still }] of roots) {
+        if (still) { for (const { mesh, set } of parts) if (set.dirty) write(set, mesh); continue; }
         if (!root.visible) continue;
         root.updateMatrixWorld();
-        for (const { mesh, set } of parts) {
-          room(set);
-          mesh.matrixWorld.toArray(set.mesh.instanceMatrix.array, set.n * 16);
-          if (set.tones) { const { color, opacity } = mesh.material, { array } = set.mesh.geometry.attributes.tone, at = set.n * 4; array[at] = color.r; array[at + 1] = color.g; array[at + 2] = color.b; array[at + 3] = opacity; }
-          set.n++;
-        }
+        for (const { mesh, set } of parts) write(set, mesh);
       }
-      for (const { mesh, n, tones } of sets.values()) {
-        mesh.count = n;
-        mesh.visible = n > 0;
-        if (!n) continue;
-        for (const [attribute, size] of [[mesh.instanceMatrix, 16], ...(tones ? [[mesh.geometry.attributes.tone, 4]] : [])]) { attribute.clearUpdateRanges(); attribute.addUpdateRange(0, n * size); attribute.needsUpdate = true; }
-      }
+      for (const set of sets.values()) if (!set.still) send(set); else if (set.dirty) { send(set); set.dirty = false; }
     },
-    /** 셰이더를 미리 엮도록 모두 한 번 보이게 한다. */
-    show(on) { for (const { mesh } of sets.values()) { mesh.visible = on; mesh.count = on ? 1 : 0; } },
+    meshes: () => [...sets.values()].map(set => set.mesh),
     count: () => [...sets.values()].filter(set => set.n).length,
   };
+  return made;
 }

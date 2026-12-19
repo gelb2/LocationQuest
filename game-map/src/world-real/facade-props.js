@@ -308,6 +308,21 @@ export function makePropBatch(ranges, models, casters, name) {
       changed = true;
     },
     remove(owner) { if (owners.delete(owner)) changed = true; },
+    /** 무너진 건물의 벽에 달린 것을 뺀다(전투). `test` 는 지도 좌표의 한 점이 그 건물 것인지 답한다. */
+    drop(owner, [x0, z0, x1, z1], test) {
+      for (const part of owners.get(owner) ?? []) {
+        const { lists, box } = part;
+        if (box[0] > x1 || box[2] < x0 || box[1] > z1 || box[3] < z0) continue;
+        for (const kind in lists) {
+          const list = lists[kind], keep = [];
+          for (let at = 0; at < list.length; at += stride) if (!test(list[at], list[at + 2])) keep.push(at);
+          if (keep.length * stride === list.length) continue;
+          const left = lists[kind] = new Float32Array(keep.length * stride);
+          keep.forEach((at, i) => left.set(list.subarray(at, at + stride), i * stride));
+          changed = true;
+        }
+      }
+    },
     update(camera, centre = camera.isPerspectiveCamera ? camera.position : null) {
       if (!centre || !Number.isFinite(centre.x)) { group.visible = false; anchor.set(Infinity, 0, 0); return; }
       camera.getWorldDirection(facing);

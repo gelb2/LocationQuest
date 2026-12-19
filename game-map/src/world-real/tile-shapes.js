@@ -5,6 +5,7 @@ import { pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { assembleRoadPaint } from './roads.js';
 import { terrainSteps } from './terrain-mesh.js';
+import { ownership } from './geometry.js';
 import { reliefArrays } from './relief.js';
 import { drain } from './steps.js';
 import { tileGrounds } from './tile-grounds.js';
@@ -22,7 +23,13 @@ function arrays(mesh) {
 
 /** The ground and the walls and roofs of a tile's buildings, worked out in the worker. `replaced` are the buildings the page models itself.
  * Materials are named by key: roof, tile, facade with its number, foundation, and the names of the street materials. */
-export function tileShapes(data, replaced) {
+export function tileShapes(data, replaced, owned = false) {
+  const before = ownership.on;
+  ownership.on = owned;
+  try { return shapesOf(data, replaced); } finally { ownership.on = before; ownership.id = undefined; }
+}
+
+function shapesOf(data, replaced) {
   const { approach, terrainAt, roadAt } = tileGrounds(data), [west, north, east, south] = data.manifest.bounds;
   const inside = (x, z) => x >= west && x < east && z >= north && z < south;
   const ground = drain(terrainSteps(data.elevation, { key: 'ground' }, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt }));
@@ -32,13 +39,15 @@ export function tileShapes(data, replaced) {
   // 필로티 건물은 벽을 둘째 층부터 올리고(pilotisItems), 비워진 1층의 기둥·안쪽 벽·차는 따로 짓는다.
   const raised = pilotisItems(data.structures.buildings);
   drain(buildingSteps(group, raised, { roof: { key: 'roof' }, facades: key('facade', districtPalette.length + windows.length), roofTile: { key: 'tile' } }, skip));
+  ownership.id = undefined;
   drain(pilotisSteps(group, raised, { key: 'tile' }));
   drain(foundationSteps(group, data.structures.buildings, terrainAt, { key: 'foundation' }, skip));
+  ownership.id = undefined;
   // Road paint. Kerbs and the railings between lanes come with the near parts of the page, square by square.
   assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name }])));
   // 필로티의 기둥과 차처럼 상자를 스스로 적지 않은 메쉬가 하나라도 있으면 조각 전체의 벽이 빠진다.
   for (const { geometry } of meshes) if (!geometry.boundingBox) geometry.computeBoundingBox();
-  const shells = meshes.map(mesh => ({ key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow, arrays: arrays(mesh),
+  const shells = meshes.map(mesh => ({ key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow, owners: mesh.geometry.userData.owners, arrays: arrays(mesh),
     box: [...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()] }));
   const relief = drain(reliefArrays(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps }));
   return { ground: arrays(ground), shells, relief, cars };

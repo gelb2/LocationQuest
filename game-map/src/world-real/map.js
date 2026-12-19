@@ -168,6 +168,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     if (battle) relight();
     await firstFrame(renderer, world, battle?.camera ?? cameras.camera);
+    battle?.opened();
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
 
