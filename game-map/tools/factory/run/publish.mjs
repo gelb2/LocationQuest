@@ -8,6 +8,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, r
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
+import { correctSettings } from './corrections.mjs';
 import { handMade, keepStanding } from './standing.mjs';
 import { landmarkModels } from './landmark-models.mjs';
 
@@ -56,6 +57,7 @@ for (const id of ids) {
     placed.push({ name, building, tile: id });
   }
   if (hand) for (const key of Object.keys(shaped.buildings)) shaped.buildings[key] = keepStanding(key, shaped.buildings[key], hand);
+  correctSettings(id, shaped.buildings);
   // 조각이 그리는 건물(이웃에서 걸친 것까지)의 설정만 싣는다.
   const drawn = new Set([...inside, ...(scene.edge?.buildings ?? []).map(item => item.sourceId)]);
   if (hand) for (const key of Object.keys(shaped.buildings)) if (!drawn.has(key)) delete shaped.buildings[key];

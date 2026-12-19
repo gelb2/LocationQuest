@@ -10,6 +10,8 @@ import { Parts, partsMaterial } from './parts.js';
 import { areaOf, boxAround } from './street-records.js';
 
 // The photographed earth under these colours keeps about a quarter of the light: the colour named here is that of the finished surface.
+/** 잔해가 덮인 터의 색: 부순 콘크리트와 벽돌이 섞여 흙보다 밝고 잿빛이다. */
+const rubble = hex => new THREE.Color(hex).multiplyScalar(5.2).multiply(new THREE.Color(.94, 1, 1.75));
 const yellowed = new THREE.Color(.96, .94, 1.3);
 export const onEarth = (hex, strength = 1) => new THREE.Color(hex).multiplyScalar(2.4 * strength).multiply(yellowed);
 const steel = { rough: .5, metal: .5 }, hoarding = ['#e9ebe8', '#dfe5e6', '#8fa9b5', '#6f8f84'], craneYellow = '#d99a1e';
@@ -27,6 +29,8 @@ function fenceIn(parts, ring, ground, street, seed) {
     if (length < .4) continue;
     const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], across = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
     const atStreet = [2, 5, 8].some(far => [-1, 1].some(way => street(middle[0] + across[0] * far * way, middle[1] + across[1] * far * way)));
+    // 조각의 가장자리에서 잘린 변에는 담이 없다.
+    if ([0, 1].some(k => Math.abs(a[k]) > 479.9 && Math.abs(a[k] - b[k]) < .1)) continue;
     sides.push({ a, b, length, atStreet });
   }
   const gateSide = sides.filter(side => side.length > 7).sort((p, q) => q.atStreet - p.atStreet || q.length - p.length)[0];
@@ -128,14 +132,14 @@ const piles = {
 };
 
 /** A heap of dug earth: an uneven cone. */
-function heap(batch, ground, [x, z], radius, seed) {
+function heap(batch, ground, [x, z], radius, seed, tones = ['#8c8074', '#978a7d', '#80746a'].map(hex => onEarth(hex))) {
   const sides = 18, rows = 5, ring = row => Array.from({ length: sides }, (_, side) => {
     const turn = side / sides * Math.PI * 2, rough = 1 + Math.sin(turn * 3 + seed) * .12 + Math.sin(turn * 5 + seed * 2) * .07, part = row / rows, away = radius * part * rough;
     const px = x + Math.cos(turn) * away, pz = z + Math.sin(turn) * away * .8;
     return [px, ground(px, pz) - .05 + radius * .52 * (1 - part) ** 1.25 * (1 + Math.sin(turn * 4 + row) * .05), pz];
   });
   for (let row = 1; row <= rows; row++) {
-    const [inner, outer] = [ring(row - 1), ring(row)], tone = batch.in(onEarth(['#8c8074', '#978a7d', '#80746a'][row % 3]));
+    const [inner, outer] = [ring(row - 1), ring(row)], tone = batch.in(tones[row % 3]);
     for (let side = 0; side < sides; side++) { const next = (side + 1) % sides; tone.triangle(inner[side], outer[next], outer[side]); if (row > 1) tone.triangle(inner[side], inner[next], outer[next]); }
   }
 }
@@ -165,8 +169,9 @@ export function* siteSteps(group, data, { ground, land, detail }) {
     const seed = hashId(row.id), area = areaOf(row.ring), box = boxAround(row.ring), work = underWork(row), item = { ring: row.ring, holes: row.holes ?? [] };
     if (!box) continue;
     const over = (x, z) => ground(x, z) + .07;
+    const cleared = row.attrs?.phase === 'cleared';
     // The bare ground in patches of three browns, as dug and driven earth is.
-    const tones = (work ? ['#9c9288', '#8d8379', '#a89e93'] : ['#98928a', '#8c897f', '#a29c92']).map(hex => soil.in(onEarth(hex))), patchy = Object.create(soil);
+    const tones = cleared ? ['#b5aea3', '#a69e92', '#c4bdb2'].map(rubble) : (work ? ['#9c9288', '#8d8379', '#a89e93'] : ['#98928a', '#8c897f', '#a29c92']).map(hex => soil.in(onEarth(hex))), patchy = Object.create(soil);
     patchy.triangle = (a, b, c) => tones[Math.abs(Math.round(Math.sin((a[0] + b[0] + c[0]) * .11 + seed) * 1.6 + Math.sin((a[2] + b[2] + c[2]) * .13) * 1.6)) % 3].triangle(a, b, c);
     patchy.floor(item, over, 3);
     yield;
@@ -185,7 +190,8 @@ export function* siteSteps(group, data, { ground, land, detail }) {
         }
       };
       const turn = Math.atan2(u[1], u[0]);
-      if (area >= craneSite) {
+      // 막 헐린 정비구역: 크레인은 아직 없고 덮어 둔 잔해 더미가 줄지어 있다.
+      if (area >= craneSite && !cleared) {
         const place = spot('crane', 3.2);
         if (place) { towerCrane(parts, place, ground(...place), { high: 36 + seed % 4 * 4.8, jib: Math.min(46, Math.max(26, long * .8)), turn: seed % 628 / 100 }); tally.cranes++; }
       }
@@ -196,9 +202,9 @@ export function* siteSteps(group, data, { ground, land, detail }) {
         const floor = over(...place), dir = [Math.cos(turn), Math.sin(turn)];
         piles[kind](parts, (far, y, across = 0) => [place[0] + dir[0] * far - dir[1] * across, floor + y, place[1] + dir[1] * far + dir[0] * across], turn);
       });
-      for (let index = 0; index < Math.min(4, Math.floor(area / 260) + 1); index++) {
-        const radius = 1.6 + (seed >>> index) % 10 / 6, place = spot('heap' + index, radius);
-        if (place) heap(soil, over, place, radius, seed + index);
+      for (let index = 0; index < (cleared ? Math.min(36, Math.floor(area / 420)) : Math.min(4, Math.floor(area / 260) + 1)); index++) {
+        const radius = 1.6 + (seed >>> index % 20) % 10 / (cleared ? 3 : 6), place = spot('heap' + index, radius);
+        if (place) heap(soil, over, place, radius, seed + index, cleared ? (index % 3 ? ['#4a4e50', '#3f4345', '#565a5b'] : ['#b9a994', '#a5947f', '#c9bcaa']).map(rubble) : undefined);
       }
     }
     tally.drawn++;

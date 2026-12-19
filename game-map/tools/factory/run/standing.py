@@ -60,6 +60,9 @@ def join(job):
     tile, folder, out, roots = job
     source, target = Path(folder) / f"{tile}.json.gz", Path(out) / f"{tile}.json.gz"
     facts, data = json.loads(gzip.open(source).read()), layer(roots, tile, "structures")
+    dropped = False
+    for key in json.loads(os.environ.get("LQ_FACTS_DROP") or "[]"):  # 헐렸거나 다시 지은 건물은 옛 대조표 줄을 버린다(corrections.mjs)
+        dropped = facts["buildings"].pop(key, None) is not None or dropped
     filled = kept = 0
     parts = {}
     for item in (data or {"buildings": []})["buildings"]:
@@ -81,7 +84,7 @@ def join(job):
                 changed = True
         kept += changed
     target.unlink(missing_ok=True)
-    if filled or kept:
+    if filled or kept or dropped:
         part = target.with_name(target.name + ".part")
         part.write_bytes(gzip.compress(json.dumps(facts, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode(), 6, mtime=0))
         os.replace(part, target)

@@ -1,6 +1,6 @@
 """구역 하나를 자료 읽기부터 지도에 넣기까지 명령 하나로 만든다: npm run factory -- run --zone <구역>.
 
-차례는 modules.json의 `line`이다. 앞의 네 단계(read, tiles, facts, join)와 마지막 검사(check)는 이 파일의 함수이고 나머지는 `line`에 적힌 명령이다.
+차례는 modules.json의 `line`이다. 앞의 다섯 단계(read, tiles, facts, correct, join)와 마지막 검사(check)는 이 파일의 함수이고 나머지는 `line`에 적힌 명령이다.
 - 이미 지도에 서 있는 조각은 조각 파일을 바꾸지 않고 설정·명소만 더한다. 지도에 없는 조각은 원자료에서 만든다(tiles.py). --fresh는 구역의 조각을 원자료에서 다시 만든다.
 - 조각마다 돌리는 단계는 한꺼번에 부르고, 실패하면 조각 하나씩 다시 부른다. 그래도 안 되는 조각만 빼고 나머지는 끝까지 간다.
 - --failed는 앞 실행에서 안 된 조각만 다시 만든다.
@@ -189,6 +189,19 @@ class Line:
         self.near = sorted(t for t in near if (F / "facts" / f"{t}.json.gz").is_file())
         return f"대조표 {len(self.good)}조각과 이웃 {len(self.near)}조각, 이번에 만든 것 {made}"
 
+    def correct(self):
+        """확인해 고친 건물과 해체를 마친 정비구역(corrections.json)을 조각에 건다. 빠진 건물과 다시 지은 건물은 옛 대조표 줄을 버린다."""
+        out, done = self.work / "public" / "tiles", {"대조표에서뺄것": [], "바꾼층": [], "해체구역": {}, "남긴새건물": []}
+        if self.good:
+            ok, said = self.call(["node", HERE / "corrections.mjs", out, ",".join(self.good)], heavy=False)
+            if not ok:
+                raise RuntimeError(said)
+            done = json.loads(said.splitlines()[-1])
+        os.environ["LQ_FACTS_DROP"] = json.dumps(done["대조표에서뺄것"])
+        self.notes["해체를 마친 구역에서 뺀 건물"] = done["해체구역"]
+        self.notes["해체 구역에 남긴 새 건물"] = done["남긴새건물"]
+        return f"바꾼 층 {len(done['바꾼층'])}개, 해체 구역에서 뺀 건물 {sum(done['해체구역'].values())}채, 남긴 새 건물 {len(done['남긴새건물'])}채"
+
     def join(self):
         """대조표를 서 있는 조각에 맞춘다(standing.py). shape와 verify는 이 대조표를 읽는다."""
         FACTS.mkdir(parents=True, exist_ok=True)
@@ -243,7 +256,8 @@ class Line:
         ok, said = self.call(["node", HERE / "tile_check.mjs", PUBLIC_TILES, ",".join(self.good)], heavy=False) if self.good else (True, "")
         if not ok:
             raise RuntimeError(said)
-        self.notes["명소"] = {"모형": len(published["models"]), "모형이 이 구역 건물이 아닌 것": len(published["modelsWithoutBuilding"])}
+        links = json.loads((F / "landmarks" / "models" / f"links-{self.zone}.json").read_text())
+        self.notes["명소"] = {"이은 건물": len(links["made"]), "잇지 않은 명소": len(links["lost"]), "안 맞는 연결": len(links["wrong"]), "모형": len(published["models"]), "모형이 이 구역 건물이 아닌 것": len(published["modelsWithoutBuilding"])}
         total = Counter()
         for row in rows.values():
             total.update(row["외벽을 정한 단계"])
