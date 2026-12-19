@@ -10,8 +10,8 @@ const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join
 
 /** 이름으로 먼저 정하고, 이름이 말하지 않으면 용도와 크기로 정한다. [종류, 이름 규칙, 그 종류가 들어설 수 있는 용도] */
 const byName = [
-  ['station', /역$/u, /운수|공장|철도/u], ['parking', /주차/u], ['fire', /소방|119/u], ['police', /경찰|파출소|지구대|치안센터/u], ['hospital', /병원|의료원|의원|보건소|요양|조리원|한의/u], ['hanok', /가옥|한옥|사당|재실|영휘원|홍릉|의릉|향교|서원|사찰|[^병]원각/u],
-  ['church', /교회|성당|예배/u], ['apartment', /^\d{2,4}동|^[A-Z가-하]동|아파트|캐슬|자이|래미안|힐스|푸르지오|주상복합/u], ['culture', /도서관|박물관|미술관|문화|극장|아트|예술|전시|갤러리|콘서트|기념관|시네마|공연/u], ['kids', /유치원|어린이|복지|경로|노인|청소년|유아|아동/u],
+  ['station', /역$/u, /운수|공장|철도/u], ['parking', /주차/u], ['fire', /소방|119/u], ['police', /경찰|파출소|지구대|치안센터/u], ['hospital', /병원|의료원|의원|보건소|요양|조리원|한의/u], ['hanok', /가옥|한옥|사당|재실|영휘원|향교|서원|사찰|[^병]원각/u],
+  ['church', /교회|성당|예배/u], ['apartment', /^\d{2,4}동|^[A-Z가-하]동|아파트|캐슬|자이|래미안|힐스|푸르지오|주상복합/u], ['hall', /테니스|온실|집하장|체육관|강당|실습장|공방|놀이터$/u], ['culture', /도서관|박물관|미술관|문화|극장|아트|예술|전시|갤러리|콘서트|기념관|시네마|공연/u], ['kids', /유치원|어린이|복지|경로|노인|청소년|유아|아동/u],
   ['university', /대학|캠퍼스|학관|강의|연구|본관|법학|공학|과학관|학부|대학원/u], ['school', /학교|초교|[가-힣]{2}(초|중|고)$/u], ['civic', /주민센터|동사무소|구청|청사|세무서|우체국|법원|등기소|공단|센터$|공공/u], ['retail', /마트|백화점|아울렛|시장|쇼핑|코스트코|몰$/u], ['hall', /체육|실내|수영|스포츠|창고|차고/u],
 ];
 const byUse = [['school', /교육연구/u], ['hospital', /의료/u], ['kids', /노유자|수련/u], ['apartment', /공동주택/u], ['house', /단독주택/u], ['culture', /문화/u], ['retail', /판매/u], ['parking', /자동차/u], ['hall', /공장|창고|운동|위험물/u], ['station', /운수/u], ['church', /종교/u], ['office', /업무|방송|숙박/u], ['civic', /공공/u], ['shops', /근린|위락/u]];
@@ -26,12 +26,12 @@ export function typeOf(name, facts) {
 const fits = { station: /운수|철도/u, school: /교육/u, university: /교육/u, hospital: /의료|교육|근린/u, culture: /문화|교육|관광|근린/u, retail: /판매/u, parking: /자동차/u, apartment: /공동/u, church: /종교/u, civic: /업무|공공|근린/u, fire: /업무|공공|근린/u, police: /업무|공공|근린/u, kids: /노유자|수련|교육/u, hall: /운동|교육|창고/u };
 const nameType = name => byName.find(([, rule]) => rule.test(name))?.[0], core = name => (name ?? '').replace(/\(.*?\)/gu, '').replace(/[\s·,]/gu, '').replace('태능', '태릉');
 const alike = (a, b) => a.length > 1 && b.length > 1 && (a === b ? 70 : b.includes(a) ? 55 : a.length > 3 && b.length > 2 && a.includes(b) ? 40 : 0);
-export function candidates(item, all, taken) {
+export function candidates(item, all, taken, seen = {}) {
   const type = nameType(item.name), want = fits[type], me = core(item.name), out = [], placed = Number.isFinite(item.lat);
   for (const x of all) {
     const at = item.keys.indexOf(x.key), d = placed ? Math.hypot((x.lon - item.lon) * 88400, (x.lat - item.lat) * 111000) : 100, like = alike(me, core(x.building.name)); if (d > 160 && at < 0 && !(like >= 55 && !placed)) continue;
     const use = x.building.use ?? '', size = x.area * Math.max(1, Math.min(8, x.building.floors ?? 1)), exit = type === 'station' && /출입구/u.test(x.building.name ?? '');
-    let score = like + (at < 0 ? 0 : 34 - at * 4) - Math.min(45, d / 3) + Math.min(16, Math.log2(size + 1)) + (want ? want.test(use) ? 20 : -12 : 0) - (size < 25 && !exit ? 35 : 0) - (taken.has(x.key) ? 48 : 0);
+    let score = like + (at < 0 ? 0 : 34 - at * 4) - Math.min(45, d / 3) + Math.min(16, Math.log2(size + 1)) + (want ? want.test(use) ? 20 : -12 : 0) + (like >= 55 && type !== 'station' ? Math.min(24, Math.max(0, Math.log2(size + 1) - 8) * 5) : 0) - (size < 25 && !exit ? 35 : 0) - ((x.building.heightM ?? 0) > 12 + (x.building.floors ?? 1) * 8 ? 40 : 0) - (taken.has(x.key) ? 48 : 0) - (seen[x.key] === '없음' ? 60 : 0);
     if (type === 'station') score += exit ? 25 : want.test(use) && size > 200 ? 45 : like >= 55 && x.building.floors === 1 ? 20 : -40;
     out.push({ ...x, d: Math.round(d), score: Math.round(score), like, at });
   }
@@ -39,25 +39,28 @@ export function candidates(item, all, taken) {
 }
 const presets = new Map(read(join(here, '../../../src/world-real/factory/presets.json')).presets?.map(p => [p.id, p]) ?? read(join(here, '../../../src/world-real/factory/presets.json')).map(p => [p.id, p]));
 const skinOf = shape => { const p = presets.get(shape?.facade?.preset); return p && { finish: p.finish, wall: p.wall, trim: p.trim, frame: p.frame }; };
-const shown = name => name.replace(/\s*\(.*\)\s*/u, '').replace(/^무명.*|^(기타 )?(청사|도서관|시설|공공청사|체육시설|연구시설|학교시설|주민센터|파출소|학교|문화시설|사회복지시설|공공청사시설|청소년수련시설)( 기타)?$/u, '').replace(/운동장$/u, '').slice(0, 16);
+const shown = name => name.replace(/\s*\(.*\)\s*/u, '').replace(/^무명.*|^(기타 )?(청사|도서관|시설|공공청사|체육시설|연구시설|학교시설|주민센터|파출소|학교|문화시설|사회복지시설|공공청사시설|청소년수련시설)( 기타)?$/u, '').replace(/(운동장|어린이놀이터|재활용품집하장)$/u, '').replace(/^지방자치단체.*/u, '').slice(0, 16);
 
 export function instances(zone) {
   const raw = read(join(F, 'landmarks/list.json')), list = (Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw)).filter(i => i.zone === zone && ['building', 'gate'].includes(i.kind)), index = read(join(F, 'run/tiles', zone, 'public/tiles/index.json')), book = new Map();
   for (const tile of Object.keys(index.tiles)) { const shape = read(join(F, 'shape', tile + '.json.gz')).buildings; for (const [key, facts] of Object.entries(read(join(F, 'facts', tile + '.json.gz')).buildings)) book.set(key, { key, tile, facts, shape: shape[key] }); }
-  const guided = readdirSync(join(here, '../models/json')).filter(n => n.endsWith('.json')).map(n => read(join(here, '../models/json', n))), taken = new Set(guided.map(g => g.building)), named = new Set(guided.map(g => g.landmark)), made = new Map(), lost = [], shared = [];
+  const guided = readdirSync(join(here, '../models/json')).filter(n => n.endsWith('.json')).map(n => read(join(here, '../models/json', n))), taken = new Set(guided.map(g => g.building)), named = new Set(guided.map(g => g.landmark)), made = new Map(), lost = [], shared = [], eye = existsSync(join(F, 'landmarks/eye.json')) ? read(join(F, 'landmarks/eye.json')) : {}, roofs = existsSync(join(F, 'landmarks/roofs.json')) ? read(join(F, 'landmarks/roofs.json')) : {};
   const all = [], owner = new Set(taken);
   for (const tile of Object.keys(index.tiles)) { const [lon, lat] = index.tiles[tile].center, seen = new Set(); for (const b of read(join(F, 'run/tiles', zone, 'public/tiles', tile, `structures-${index.tiles[tile].layers.structures[0].slice(0, 12)}.json.gz`)).data.buildings) { const key = b.sourceId ?? b.id, known = book.get(key); if (!known || seen.has(key)) continue; seen.add(key); all.push({ ...known, building: b, lon: lon + b.point[0] / 88400, lat: lat - b.point[1] / 111000, area: Math.abs(b.ring.reduce((s, [x, z], i) => { const [p, q] = b.ring[(i + 1) % b.ring.length]; return s + x * q - p * z; }, 0)) / 2 }); } }
   // 이름까지 같은 건물이 있는 명소가 먼저 고른다.
   const sure = item => { const best = candidates(item, all, new Set())[0]; return best ? best.score + best.like : -99; }, order = list.filter(item => !named.has(item.id)).map(item => [sure(item), item]).sort((a, b) => b[0] - a[0]).map(([, item]) => item);
   for (const item of order) {
-    const found = candidates(item, all, owner)[0];
+    const found = candidates(item, all, owner, eye)[0];
     if (!found) { lost.push({ id: item.id, name: item.name, why: '좌표와 이름으로 건물을 찾지 못했다' }); continue; }
     if (taken.has(found.key)) { shared.push([item.name, found.key, item.id]); continue; }
     if (made.has(found.key)) { made.get(found.key).landmarks.push(item.id); shared.push([item.name, made.get(found.key).name]); continue; }
     owner.add(found.key); const { building } = found;
     const exit = nameType(item.name) === 'station' && (/출입구/u.test(building.name ?? '') || (building.floors ?? 1) === 1 && found.area < 130), type = exit ? 'exit' : nameType(item.name) === 'station' && found.score > 30 ? 'station' : typeOf(item.name, found.facts), edges = faces(building.ring), door = edges[found.shape?.entrance?.wall], front = door && door.length >= 4 ? door : edges.reduce((best, e) => e.length > best.length ? e : best);
     const facing = Math.round((Math.atan2(front.nx, -front.nz) * 180 / Math.PI + 360) % 360), under = nameType(item.name) === 'station' && !['station', 'exit'].includes(type);
-    made.set(found.key, { landmarks: [item.id], tile: found.tile, by: { d: found.d, score: found.score, name: building.name, use: building.use }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type, name: under ? '' : shown(item.name), facing, skin: skinOf(found.shape), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
+    // 거의 같은 변이 여덟 개 넘게 둘러선 낮은 큰 방은 둥근 강당이다.
+    const long = edges.filter(e => e.length > 3), around = long.reduce((n, e) => n + e.length, 0), round = (building.floors ?? 1) <= 3 && long.length >= 8 && 4 * Math.PI * found.area / around ** 2 > .9 && long.every(e => e.length < around * .2) && !building.holes?.length;
+    const kind = round ? 'round' : type === 'apartment' && found.area > 2350 && (building.floors ?? 1) >= 24 || type === 'retail' && (building.floors ?? 1) >= 24 ? 'complex' : type;
+    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: roofs[found.key], name: under ? '' : shown(item.name), facing, skin: skinOf(found.shape), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
   }
   return { made, lost, shared, total: list.length };
 }
@@ -70,7 +73,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   for (const [key, { model, landmarks, type, building, name }] of made) {
     count[type] = (count[type] ?? 0) + 1;
     if (partsModel) try {
-      const context = { outlines: [building.ring], heightM: building.heightM, floors: building.floors, year: building.year, use: building.use }, near = partsModel(model, context); partsModel(model, { ...context, fine: false });
+      const context = { outlines: [building.ring], holes: building.holes, heightM: building.heightM, floors: building.floors, year: building.year, use: building.use }, near = partsModel(model, context); partsModel(model, { ...context, fine: false });
       for (const g of [near.wall, near.parts]) if (g && !g.attributes.position.array.every(Number.isFinite)) throw new Error('좌표가 숫자가 아니다');
       heavy.push([near.triangles, name, type]);
     } catch (error) { bad.push(`${name}(${type}): ${error.message}`); continue; }

@@ -9,7 +9,7 @@ import { faces, frontOf, middle } from '../../../src/world-real/jongno/facade-ki
 import { landmarkModels } from '../run/landmark-models.mjs';
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(' '); return [key, rest.join(' ')]; })), here = new URL('.', import.meta.url).pathname, root = join(here, '../../../..');
 const F = join(process.env.LQ_FACTORY_CACHE, 'seoul/factory'), read = file => JSON.parse(file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file)), tiles = join(F, 'run/tiles', o.zone, 'public/tiles'), index = read(join(tiles, 'index.json')), book = new Map();
-for (const [id, tile] of Object.entries(index.tiles)) for (const b of read(join(tiles, id, `structures-${tile.layers.structures[0].slice(0, 12)}.json.gz`)).data.buildings) if (!book.has(b.sourceId ?? b.id)) book.set(b.sourceId ?? b.id, b);
+for (const [id, tile] of Object.entries(index.tiles)) for (const b of read(join(tiles, id, `structures-${tile.layers.structures[0].slice(0, 12)}.json.gz`)).data.buildings) if (!book.has(b.sourceId ?? b.id)) book.set(b.sourceId ?? b.id, { ...b, tileId: id });
 const only = o.only?.split(','), jobs = [], none = [];
 for (const { text, building, name, by } of landmarkModels(o.zone).models) { const b = book.get(building); if (!b) { none.push(name); continue; } if (!only || only.some(part => building.includes(part))) jobs.push({ json: JSON.parse(text), building, by, b }); }
 mkdirSync(o.out, { recursive: true });
@@ -22,9 +22,10 @@ try {
   for (const { json, building, b, by } of jobs) {
     const raw = faces(b.ring), facing = json.ops[0]?.args?.facing ?? json.facing, f = facing === undefined ? raw.reduce((p, e) => e.length > p.length ? e : p) : frontOf(raw, facing), [x, z] = middle(b.ring), H = b.heightM, R = Math.max(...b.ring.map(([p, q]) => Math.hypot(p - x, q - z)));
     const reach = Math.max(R * 1.75, H * 1.75) + 7, dx = f.nx * .86 + f.tx * .5, dz = f.nz * .86 + f.tz * .5, shot = { eye: [x + dx * reach, H * .55 + reach * .28 + 1, z + dz * reach], look: [x, H * .46, z], fov: 44, w: 640, h: 480, sun: [dx * .7 + f.tx * .5, .9, dz * .7 + f.tz * .5] };
-    try { await page.evaluate(given => window.load(given), { model: json, outlines: [b.ring], year: b.year, use: b.use, heightM: H, floors: b.floors }); await page.evaluate(s => window.shoot(s), shot); await page.locator('canvas').screenshot({ path: join(o.out, building.replaceAll('/', '_') + '.jpg'), type: 'jpeg', quality: 84 }); }
+    if (o.top) { const half = R + 10, up = H + half / Math.tan(2 * Math.PI / 180); Object.assign(shot, { eye: [x, up, z + up * 1e-4], look: [x, 0, z], fov: 4, w: 360, h: 360, sun: [.35, .9, .5] }); }
+    try { await page.evaluate(given => window.load(given), { model: json, outlines: [b.ring], holes: b.holes, year: b.year, use: b.use, heightM: H, floors: b.floors }); await page.evaluate(s => window.shoot(s), shot); await page.locator('canvas').screenshot({ path: join(o.out, building.replaceAll('/', '_') + '.jpg'), type: 'jpeg', quality: 84 }); }
     catch (error) { bad.push(json.name + ': ' + error.message.slice(0, 160)); }
   }
 } finally { await Promise.race([browser.close(), new Promise(done => setTimeout(done, 5000))]); server.close(); server.closeAllConnections(); }
-writeFileSync(join(o.out, 'index.json'), JSON.stringify(jobs.map(({ json, building, by, b }) => ({ name: json.name, building, by, type: json.ops[0]?.args?.type, use: b.use, floors: b.floors, heightM: b.heightM, own: b.name }))));
+writeFileSync(join(o.out, 'index.json'), JSON.stringify(jobs.map(({ json, building, by, b }) => ({ name: json.name, building, by, type: json.ops[0]?.args?.type, use: b.use, floors: b.floors, heightM: b.heightM, own: b.name, ring: b.ring, at: middle(b.ring), half: Math.max(...b.ring.map(([p, q]) => Math.hypot(p - middle(b.ring)[0], q - middle(b.ring)[1]))) + 10, tile: b.tileId }))));
 console.log(JSON.stringify({ 찍음: jobs.length, 자리없음: none, 오류: [...new Set(bad)].slice(0, 10) })); process.exit(bad.length || none.length ? 1 : 0);

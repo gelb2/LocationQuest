@@ -2,6 +2,7 @@
 // 명소 건물의 클래스. 학교, 병원, 역 같은 종류마다 하나이고, 명소마다 자기 윤곽·높이·층수·이름·정면을 넣어 인스턴스를 만든다.
 // building = { ring, height, floors, year }는 지도 자료에서 오고, args = { type, name, facing 정면 방위(북 0, 동 90), skin { finish, wall, trim, frame } 외벽 자료, seed }는 인스턴스에 적는다. y 0은 건물 바닥이다.
 import { seeded } from '../../mesh-utils.js';
+import * as THREE from 'three';
 import { faces, frontOf, middle } from '../../jongno/facade-kit.js';
 import { Mason, face } from './mason.js';
 import { blades, chillers, cladding, curtain, pierced } from './curtain.js';
@@ -19,11 +20,11 @@ class Landmark {
   constructor(m, a) {
     this.m = m; this.a = a; this.rand = seeded(a.seed ?? 1); this.H = Math.max(2.8, a.height); this.N = Math.max(1, Math.round(a.floors));
     this.G = this.N === 1 ? this.H - .5 : Math.min(this.H * .4, Math.max(3.2, this.H / this.N * 1.15)); this.F = this.N > 1 ? (this.H - this.G - .7) / (this.N - 1) : 0;
-    const raw = faces(a.ring); this.edges = raw.map(e => { const f = face(0, 0, e.nx, e.nz), same = f.tx * e.tx + f.tz * e.tz > 0, o = same ? e.a : e.b; return { ...face(o[0], o[1], e.nx, e.nz), L: e.length }; });
+    const raw = faces(a.ring), yard = (a.holes ?? []).flatMap(hole => faces(hole).map(e => ({ ...e, nx: -e.nx, nz: -e.nz }))); this.edges = [...raw, ...yard].map(e => { const f = face(0, 0, e.nx, e.nz), same = f.tx * e.tx + f.tz * e.tz > 0, o = same ? e.a : e.b; return { ...face(o[0], o[1], e.nx, e.nz), L: e.length }; });
     this.front = a.facing === undefined ? this.edges.reduce((best, e) => e.L > best.L ? e : best) : this.edges[raw.indexOf(frontOf(raw, a.facing))]; this.mid = middle(a.ring);
   }
   floorY(k) { return this.G + k * this.F; }
-  finishes() { const { m, a } = this, old = a.year ? Math.min(.6, Math.max(.1, (2026 - a.year) / 80)) : .3; const skin = this.plain ? undefined : a.skin; if (skin) { this.frame = skin.frame ?? this.frame; if (!this.own) this.trim = skin.trim ?? this.trim; } this.wall = m.finish(skin?.finish ?? this.body.kind, skin?.wall ?? this.body.color, old * .6, old); this.foot = m.finish(this.base.kind, this.base.color, old * .6, old); this.top = m.finish('concrete', '#8f9390', .3, .4); }
+  finishes() { const { m, a } = this, old = a.year ? Math.min(.6, Math.max(.1, (2026 - a.year) / 80)) : .3; const skin = this.plain ? undefined : a.skin; if (skin) { this.frame = skin.frame ?? this.frame; if (!this.own) this.trim = skin.trim ?? this.trim; } this.wall = m.finish(skin?.finish ?? this.body.kind, skin?.wall ?? this.body.color, old * .6, old); this.foot = m.finish(this.base.kind, this.base.color, old * .6, old); this.top = m.finish('concrete', a.roof ?? '#8f9390', .2, .35); }
 
   /** 벽면 한 층의 창. [왼쪽, 오른쪽, 아래, 위] 목록. */
   windows(e, y0, y1) {
@@ -64,25 +65,28 @@ class Landmark {
   }
   /** 처마 위 난간벽. */
   crown(e) { const { m, H } = this; m.slab(e, 0, e.L, H - .7, H + .5, 0, 0, this.wall, 'f'); m.slab(e, 0, e.L, H + .38, H + .5, -.3, .08, this.foot, 'ftu'); m.slab(e, 0, e.L, H, H + .4, -.28, -.28, this.wall, 'f'); }
-  roof() { const r = this.a.ring, shut = r[0][0] === r.at(-1)[0] && r[0][1] === r.at(-1)[1]; this.m.floor(shut ? r.slice(0, -1) : r, this.H, this.top); }
+  roof() { this.lid(this.a.ring, this.a.holes ?? [], this.H); }
+  lid(ring, holes, y) { const open = r => (r[0][0] === r.at(-1)[0] && r[0][1] === r.at(-1)[1] ? r.slice(0, -1) : r).map(([x, z]) => new THREE.Vector2(x, z)), outer = open(ring), inner = holes.map(open), all = [outer, ...inner].flat(); for (const t of THREE.ShapeUtils.triangulateShape(outer, inner)) this.m.poly(t.map(i => [all[i].x, y, all[i].y]), this.top, [0, 1, 0]); }
   /** 옥상: 계단실, 실외기. 윤곽 안쪽의 가운데에 건물 크기에 맞춰 놓는다. */
   rooftop() {
     const { m, H } = this, [x, z] = this.mid, s = Math.min(3.2, Math.max(1.4, Math.sqrt(this.a.area ?? 150) * .12)); if (!this.inside(x, z)) return;
     m.box(x - s, x + s, H, H + 2.7, z - s * .8, z + s * .8, this.wall); if (m.fine) m.leaf(face(x - s, z + s * .8, 0, 1), rect(s - .45, s + .45, H, H + 2, .03), '#7d8688', metal);
     for (const [dx, dz] of [[s * 2.4, 0], [-s * 2.4, s], [0, s * 2.4]]) if ([[-1, -1], [1, 1], [-1, 1], [1, -1]].every(([p, q]) => this.inside(x + dx + p * s * .7, z + dz + q * s * .5))) chillers(m, x + dx - s * .6, x + dx + s * .6, z + dz - s * .4, z + dz + s * .4, H, 1.3);
   }
-  inside(x, z) { let hit = false; const r = this.a.ring; for (let i = 1; i < r.length; i++) { const [a, b] = r[i - 1], [c, d] = r[i]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) hit = !hit; } return hit; }
+  inside(x, z) { return this.within(this.a.ring, x, z) && !(this.a.holes ?? []).some(hole => this.within(hole, x, z)); }
+  within(r, x, z) { let hit = false; for (let i = 1; i < r.length; i++) { const [a, b] = r[i - 1], [c, d] = r[i]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) hit = !hit; } return hit; }
   /** 정면 위쪽의 이름. 벽 길이에 맞춰 글자 크기를 정한다. */
   sign(e = this.front, y = this.H + .56, max = 1.3, color = this.ink, back = this.board, out = 0) {
     const text = this.a.name, room = e.L * .8; if (!text) return;
     const size = Math.min(max, room / (text.length * 1.12)); if (size < .22) return;
     const wide = text.length * size * 1.12, u = (e.L - wide) / 2, y0 = y;
-    if (back) this.m.slab(e, u - size * .5, u + wide + size * .4, y0 - size * .35, y0 + size * 1.35, 0, .16, this.m.finish('metal-cassette', back, .1, .1), 'flrtu');
+    if (back) this.m.slab(e, u - size * .5, u + wide + size * .4, y0 - size * .35, y0 + size * 1.35, out, out + .16, this.m.finish('metal-cassette', back, .1, .1), 'flrtu');
     if (this.m.fine) letters(this.m, e, text, u, y0, (back ? .2 : .1) + out, size, color, { finish: glow });
   }
   feature() {}
   flags(n = 3) { const { m } = this, e = this.front; if (e.L < 8) return; for (let i = 0; i < n; i++) { const u = e.L * .16 + i * 1.2; m.parts.bar(m.place(m.on(e, u, FOOT, 4.2)), m.place(m.on(e, u, 8.5, 4.2)), .06, '#dfe2e2', { sides: 6, end: .035, ...metal }); m.leaf({ ...e }, rect(u + .05, u + 1.05, 7.6, 8.3, 4.2), ['#f2f2ee', '#3d7a4d', '#3b5f9c'][i % 3], matt); } }
-  make() { this.finishes(); this.walls(); this.roof(); this.rooftop(); this.feature(); this.sign(); return this.m.build(this.a.name || this.a.type); }
+  put() { this.finishes(); this.walls(); this.roof(); this.rooftop(); this.feature(); this.sign(); }
+  make() { this.put(); return this.m.build(this.a.name || this.a.type); }
 }
 
 class School extends Landmark {
@@ -100,7 +104,7 @@ class University extends Landmark {
   body = { kind: 'stone', color: '#c9c3b6' }; base = { kind: 'stone-rough', color: '#9a948a' }; win = { bay: 3.4, width: 2.1, sill: .6, head: .45 }; canopy = [9, 3.4]; steps = 5; board = null; ink = '#4a4138';
   /** 정면의 세로 기둥과 낮은 박공. */
   feature() { if (this.N < 2) return; const { m, H, G } = this, e = this.front, n = Math.floor(e.L / 3.4), lead = (e.L - n * 3.4) / 2; for (let i = 0; i <= n; i++) m.slab(e, lead + i * 3.4 - .28, lead + i * 3.4 + .28, G + .4, H, 0, .42, this.foot, 'flrtu'); if (e.L > 14) { const c = e.L / 2; m.plate(e, [[c - 5.4, H + .5], [c + 5.4, H + .5], [c, H + 2.7]], [], .45, this.wall, { rim: 1.2 }); } }
-  sign() { super.sign(this.front, this.G + .5, .9, this.ink, null); }
+  sign() { super.sign(this.front, Math.min(this.G - .5, 3.2) + .42, .8, this.ink, null, this.canopy[1] - .3); }
 }
 class Kids extends Landmark {
   body = { kind: 'stucco', color: '#f0e6cf' }; win = { bay: 2.6, width: 1.7, sill: .8, head: .6 }; board = '#4d8a63';
@@ -116,6 +120,22 @@ class Apartment extends Landmark {
   }
   sign() { if (!/^\d{2,4}/u.test(this.a.name ?? '')) super.sign(this.front, this.H + .7, 1.15, '#f1f3f2', null, .08); }
 }
+/** 넓은 윤곽의 초고층: 윤곽 전체는 아래 상가이고, 탑은 긴 축의 양 끝에 선다. */
+class Complex extends Apartment {
+  make() {
+    const { m, a } = this, r = a.ring, [cx, cz] = this.mid, low = Math.min(5, Math.max(3, Math.round(this.N * .12))), y = low * 4.4; let xx = 0, zz = 0, xz = 0;
+    for (const [x, z] of r) { xx += (x - cx) ** 2; zz += (z - cz) ** 2; xz += (x - cx) * (z - cz); }
+    const turn = Math.atan2(2 * xz, xx - zz) / 2, ux = Math.cos(turn), uz = Math.sin(turn), along = r.map(([x, z]) => (x - cx) * ux + (z - cz) * uz), cross = r.map(([x, z]) => (z - cz) * ux - (x - cx) * uz), far = Math.max(...along), near = Math.min(...along), wide = Math.max(...cross) - Math.min(...cross), side = Math.min(15, Math.max(9, wide * .36)), spots = [];
+    for (const [from, to] of [[near, 0], [far, 0]]) for (let k = 0, at = from; k < 60; k++, at += (to - from) / 60) { const mid = cross.reduce((s, v) => s + v, 0) / cross.length, found = [0, .2, -.2, .4, -.4].map(q => mid + q * wide).find(v => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([p, q]) => { const s = at + p * side * .92, w = v + q * side * .92; return this.inside(cx + s * ux - w * uz, cz + s * uz + w * ux); })); if (found !== undefined) { spots.push([at, found]); break; } }
+    const apart = spots.length > 1 && Math.hypot(spots[0][0] - spots[1][0], spots[0][1] - spots[1][1]) > side * 2.2 ? spots : spots.slice(0, 1); if (!apart.length) return super.make();
+    new Retail(m, { ...a, height: y, floors: low }).put();
+    for (const [s, w] of apart) { const c = [cx + s * ux - w * uz, cz + s * uz + w * ux], k = side * .34, plan = [[-side, -side + k], [-side + k, -side], [side - k, -side], [side, -side + k], [side, side - k], [side - k, side], [-side + k, side], [-side, side - k]].map(([p, q]) => [c[0] + p * ux - q * uz, c[1] + p * uz + q * ux]); const tower = new Apartment(new Lift(m, y), { ...a, name: '', ring: [...plan, plan[0]], holes: [], area: side * side * 3.6, height: this.H - y, floors: this.N - low }); tower.put(); }
+    return m.build(a.name || a.type);
+  }
+}
+/** 같은 벽·부품 더미에 y만 올려 짓는 석공. */
+class Lift extends Mason { constructor(m, y) { super(m.lib, { at: [m.at[0], m.at[1] + y, m.at[2]], turn: Math.atan2(m.sin, m.cos), fine: m.fine, wall: m.wall, parts: m.parts, trees: m.trees }); } }
+
 class Office extends Landmark {
   body = { kind: 'metal-cassette', color: '#b9c0c2' }; canopy = [7, 2.6]; board = null; ink = '#f7f7f2';
   storey(e, y0, y1, seed) { const { m } = this; if (e.L < 2) return m.slab(e, 0, e.L, y0, y1, 0, 0, this.wall, 'f'); m.slab(e, 0, e.L, y0, y0 + .8, 0, 0, this.wall, 'f'); curtain(m, e, 0, e.L, y0 + .8, y1, -.05, { bay: this.N > 9 ? 2.4 : 1.6, row: 3, tones: BLUE, frame: '#8c989d', line: .08, seed, lit: .06 }); }
@@ -178,6 +198,12 @@ class Hall extends Landmark {
   body = { kind: 'metal-cassette', color: '#c3c9c8' }; board = '#35505f'; canopy = [7, 2.6];
   storey(e, y0, y1, seed) { const { m } = this; cladding(m, e, 0, e.L, y0, y1, 0, { color: this.a.skin?.wall ?? '#c3c9c8', bay: 1.2, row: 6, seed: seed + 2 }); if (e.L > 4 && y1 - y0 > 2.4) curtain(m, e, .8, e.L - .8, y1 - 1.5, y1 - .5, .03, { bay: 1.6, row: 1, tones: GLASS, frame: '#8c979a', seed }); }
 }
+/** 둥글거나 팔각에 가까운 강당: 꼭대기로 모이는 지붕. */
+class Round extends Hall {
+  roof() { const { m, H } = this, r = this.a.ring, [x, z] = this.mid, rise = Math.min(9, Math.sqrt(this.a.area) * .22); for (let i = 1; i < r.length; i++) { const [a, b] = [r[i - 1], r[i]]; m.poly([[a[0], H + .5, a[1]], [b[0], H + .5, b[1]], [x, H + rise, z]], this.top, [(a[0] + b[0]) / 2 - x, rise, (a[1] + b[1]) / 2 - z]); } }
+  rooftop() {} crown(e) { this.m.slab(e, -.1, e.L + .1, this.H - .7, this.H + .5, 0, .35, this.wall, 'flrtu'); }
+}
+
 class Hanok extends Landmark {
   plain = true;
   body = { kind: 'stucco', color: '#eee7d8' }; base = { kind: 'stone-rough', color: '#aaa499' };
@@ -199,11 +225,11 @@ class Exit extends Landmark {
   base = { kind: 'stone', color: '#b6b2a8' }; board = '#1f4f93';
   /** 지하철 출입구: 낮은 화강석 벽, 유리 옆면, 앞이 트인 계단, 얇은 금속 지붕. */
   walls() { const { m } = this, h = this.H = Math.min(3.6, Math.max(2.9, this.H)); this.edges.forEach((e, i) => { const open = e === this.front && e.L < 9; m.slab(e, 0, e.L, FOOT, open ? 0 : 1, 0, .05, this.foot, 'ft'); if (open) { m.leaf(e, rect(.3, e.L - .3, 0, h - .5, -1.2), '#24292b', matt); return; } curtain(m, e, 0, e.L, 1, h - .4, 0, { bay: 1.4, row: 2.2, tones: ['#9cc0c8', '#8fb3bd', '#a8cad1'], frame: '#5b6266', seed: i }); }); for (const e of this.edges) m.slab(e, -.3, e.L + .3, h - .4, h, -.2, .35, m.finish('metal-cassette', '#5b6266', .1, .2), 'ftu'); }
-  rooftop() {} sign() { const e = this.front; super.sign(e.L > 2.5 ? e : this.edges.reduce((b, x) => x.L > b.L ? x : b), this.H - .42, .5, '#ffffff'); }
+  rooftop() {} sign() { const e = this.front; super.sign(e.L > 2.5 ? e : this.edges.reduce((b, x) => x.L > b.L ? x : b), this.H - .4, .34, '#ffffff', this.board, .36); }
   feature() { const { m } = this, e = this.front, p = [e.L + .5, 1.1]; m.parts.bar(m.place(m.on(e, p[0], 0, p[1])), m.place(m.on(e, p[0], 3.6, p[1])), .06, '#4a4f52', { sides: 6, ...metal }); m.bar(e, p[0], 3.3, p[1], [.8, .8, .14], '#1f4f93', glow); }
 }
 
-export const classes = { exit: Exit, school: School, university: University, kids: Kids, apartment: Apartment, office: Office, civic: Civic, police: Police, fire: FireHouse, hospital: Hospital, church: Church, culture: Culture, station: Station, parking: Parking, retail: Retail, shops: Shops, house: House, hall: Hall, hanok: Hanok };
+export const classes = { exit: Exit, round: Round, complex: Complex, school: School, university: University, kids: Kids, apartment: Apartment, office: Office, civic: Civic, police: Police, fire: FireHouse, hospital: Hospital, church: Church, culture: Culture, station: Station, parking: Parking, retail: Retail, shops: Shops, house: House, hall: Hall, hanok: Hanok };
 export function landmark(lib, { args, building, ...place }) {
   if (!Object.hasOwn(classes, args?.type)) throw new Error('모르는 명소 종류: ' + args?.type);
   const ring = building.ring, area = Math.abs(ring.reduce((sum, [x, z], i) => { const [p, q] = ring[(i + 1) % ring.length]; return sum + x * q - p * z; }, 0)) / 2;
