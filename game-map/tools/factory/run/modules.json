@@ -197,7 +197,30 @@
    "present": null,
    "outputs": [
     "run/sheets/{zone}.json"
-   ]
+   ],
+   "real": {
+    "dirEnv": "LQ_FACTORY_MATERIALS_DIR",
+    "dir": "game-map/tools/factory/materials",
+    "present": "sheets.mjs",
+    "level": "zone",
+    "cwd": "parent",
+    "heavy": "browser",
+    "outputs": [
+     "run/sheets/{zone}.json"
+    ],
+    "ops": {
+     "run": [
+      "{node}",
+      "materials/sheets.mjs",
+      "--zone",
+      "{zone}",
+      "--run",
+      "{run}",
+      "--out",
+      "{out}"
+     ]
+    }
+   }
   },
   "landmarks": {
    "stage": 4,

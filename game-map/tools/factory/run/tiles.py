@@ -8,6 +8,7 @@ F/run/tiles/<zone>/steps.json      which steps ended, so a stopped build goes on
 build_tiles.py writes its build record and area names inside a copy of the tools (F/run/shadow), so the repository's geodata stays as it is."""
 import hashlib
 import json
+import re
 import time
 import os
 import shutil
@@ -260,7 +261,7 @@ def build(zone, tiles, raw, workers, log, facts_now=None):
 
 def compose(zone, tiles, folder):
     """The facts step's building list goes into the structures layer of the tiles, whole (compose_structures.py)."""
-    done = subprocess.run([python(), str(Path(__file__).parent / "compose_structures.py"), str(folder), ",".join(tiles), str(F_REAL / "facts")], capture_output=True, text=True, env={**os.environ, "PYTHONWARNINGS": "ignore"})
+    done = subprocess.run([python(), str(Path(__file__).parent / "compose_structures.py"), str(folder), ",".join(tiles), str(F_REAL / "facts"), str(work_dir(zone) / "raw" / "removed-buildings.json")], capture_output=True, text=True, env={**os.environ, "PYTHONWARNINGS": "ignore"})
     if done.returncode:
         raise RuntimeError("compose_structures.py 종료 코드 %d: %s" % (done.returncode, " | ".join(done.stderr.strip().splitlines()[-3:])))
     result = json.loads(done.stdout.strip().splitlines()[-1])
@@ -319,6 +320,48 @@ def register(zone, tiles, log=print, public=None):
     result = json.loads(done.stdout.strip().splitlines()[-1])
     mark(zone, "registered", result)
     return result
+
+
+KEY = re.compile(r"(?:gis_buildings|ngii|osm)/(?:way/|relation/)?[A-Za-z0-9_-]+")
+
+
+def dangling_refs(zone, tiles):
+    """Other layers (shops, entrances, fences, open spaces, …) that name a building key: each key must be a building that a tile of the zone or of its neighbours holds.
+    Returns {"checked": n, "dangling": {layer: [key, …]}, "files": n}. Keys inside the structures layer itself are the buildings; everything else is a reference."""
+    import gzip
+    held, files, found = set(), 0, {}
+    names = set(tiles)
+    for tile in tiles:
+        east, south = parse(tile)
+        for de in (-1, 0, 1):
+            for ds in (-1, 0, 1):
+                names.add(f"{east + de}_{south + ds}")
+    for tile in sorted(names):
+        root = root_of(tile)
+        if not root:
+            continue
+        entry = json.loads((Path(root) / "index.json").read_text())["tiles"][tile]
+        for layer, info in entry["layers"].items():
+            base = Path(root) / tile / f"{layer}-{info[0][:12]}.json"
+            path = base.with_name(base.name + ".gz") if base.with_name(base.name + ".gz").is_file() else base
+            if not path.is_file():
+                continue
+            raw = path.read_bytes()
+            text = (gzip.decompress(raw) if path.suffix == ".gz" else raw).decode("utf-8", "replace")
+            if layer == "structures":
+                for item in json.loads(text)["data"]["buildings"]:
+                    held.add(item["sourceId"])
+            elif tile in tiles:
+                files += 1
+                for key in set(KEY.findall(text)):
+                    # Roads, water and their ways are OpenStreetMap ids too: an osm id counts as a building reference only in the layer that paints buildings.
+                    if key.startswith("osm/") and layer != "edge":
+                        continue
+                    found.setdefault(layer, set()).add(key)
+    # The edge layer paints the buildings of the next tiles, which need not be built: there a reference is wrong only when it names a building the facts step removed.
+    gone = set(removed_keys(tiles))
+    dangling = {layer: sorted(k for k in keys if (k in gone if layer == "edge" else k not in held)) for layer, keys in found.items()}
+    return {"checked": sum(len(v) for v in found.values()), "files": files, "dangling": {k: v for k, v in dangling.items() if v}}
 
 
 def merge_layers(zone, tiles):

@@ -76,6 +76,7 @@ def feature(key, part, shell, holes, entry, old, grid):
 
 def main():
     folder, tiles, facts_folder = Path(sys.argv[1]), sys.argv[2].split(","), Path(sys.argv[3])
+    removed = set(json.loads(Path(sys.argv[4]).read_text())["keys"]) if len(sys.argv) > 4 and Path(sys.argv[4]).is_file() else set()
     index_path = folder / "index.json"
     index = json.loads(index_path.read_text())
     total = dropped = added = 0
@@ -106,6 +107,18 @@ def main():
             path.unlink()
         (folder / tile / f"structures-{digest[:12]}.json").write_bytes(content)
         entry["layers"]["structures"] = [digest, len(content)]
+        # The edge layer paints the neighbours' buildings along the edge: one the facts step removed is not painted.
+        edge = read_layer(folder, tile, entry, "edge")
+        painted = edge["data"].get("buildings", [])
+        kept = [item for item in painted if item.get("sourceId") not in removed]
+        if len(kept) != len(painted):
+            edge["data"] = {**edge["data"], "buildings": kept}
+            content = encoded(edge)
+            digest = hashlib.sha256(content).hexdigest()
+            for path in (folder / tile).glob("edge-*"):
+                path.unlink()
+            (folder / tile / f"edge-{digest[:12]}.json").write_bytes(content)
+            entry["layers"]["edge"] = [digest, len(content)]
     index["revision"] = hashlib.sha256(encoded(index["tiles"])).hexdigest()
     temp = index_path.with_name("index.json.part")
     temp.write_bytes(encoded(index))

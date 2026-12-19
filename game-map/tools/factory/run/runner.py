@@ -183,7 +183,7 @@ class Zone:
 
     OPS = {"--read": "read", "--assign": "assign", "--empty-tasks": "empty", "--recheck": "recheck", "--fix": "fix", "--apply": "apply"}
 
-    def argv_of(self, block, op, extra, tiles_arg):
+    def argv_of(self, block, op, extra, tiles_arg, name=None):
         """The adapter's command for an operation: the words of modules.json with the zone, tiles, folders and files put in."""
         template = block["ops"].get(op)
         if not template:
@@ -191,7 +191,7 @@ class Zone:
         work = tilemod.work_dir(self.zone)
         ts = sorted(self.tiles, key=lambda t: tuple(map(int, t.split("_"))))
         east, south = [int(t.split("_")[0]) for t in ts], [int(t.split("_")[1]) for t in ts]
-        values = {"py": os.environ.get(block.get("pyEnv", "")) or python(), "node": "node", "zone": self.zone, "tiles": tiles_arg, "run": self.run_id, "out": str(F / "layers"),
+        values = {"py": os.environ.get(block.get("pyEnv", "")) or python(), "node": "node", "zone": self.zone, "tiles": tiles_arg, "run": self.run_id, "out": str(F / (name or "layers")),
                   "bbox": f"{min(east)}:{min(south)}:{max(east)}:{max(south)}", "tilesFolder": str(work / "public" / "tiles"), "raw": str(work / "raw"),
                   "orders": next((e.split("=", 1)[1] for e in extra if e.startswith("--orders=")), ""),
                   "job": next((e.split("=", 1)[1] for e in extra if e.split("=")[0] in ("--recheck", "--fix", "--apply")), "")}
@@ -208,7 +208,7 @@ class Zone:
         if isinstance(cmd, dict):
             block = cmd["adapter"]
             op = next((self.OPS[e.split("=")[0]] for e in extra if e.split("=")[0] in self.OPS), "read" if "--read" in extra else "run")
-            command = self.argv_of(block, op, extra, tiles_arg)
+            command = self.argv_of(block, op, extra, tiles_arg, name)
             if not command:
                 return False, f"{name} 모듈에 {op} 명령이 없다"
             if name == "agents" and op == "run" and getattr(self, "skip_file", None):
@@ -725,6 +725,7 @@ class Zone:
         self.update_buildings()
         self.check_layers()
         self.merge_layers_into_tiles()
+        self.check_dangling()
         self.check_facts()
 
     def record_coverage(self, cov):
@@ -807,6 +808,20 @@ class Zone:
 
     def store_keys(self, tile):
         return [r["key"] for r in self.store.all("SELECT key FROM buildings WHERE tile=?", tile)]
+
+    def check_dangling(self):
+        """C5: a shop, an entrance, a fence or an open space that names a building must name one the tiles hold."""
+        if not all(tilemod.root_of(t) for t in self.tiles):
+            return
+        result = tilemod.dangling_refs(self.zone, self.tiles)
+        work = tilemod.work_dir(self.zone)
+        path = work / "dangling-references.json"
+        jsonio.write(path, {"v": 1, "zone": self.zone, **result})
+        total = sum(len(v) for v in result["dangling"].values())
+        index = work / "public" / "tiles" / "index.json"
+        self.record(2, "C5", "통과" if total == 0 else "실패",
+                    f"층 파일 {result['files']}개에서 건물키 {result['checked']}개를 가리킴, 없는 건물을 가리키는 것 {total}개" + (": " + ", ".join(f"{k} {len(v)}" for k, v in result["dangling"].items()) if total else ""),
+                    [path, index if index.is_file() else path], origin_note=False)
 
     def merge_layers_into_tiles(self):
         """L3: the layers module's new layers go into the zone's tile folder (tiles.merge_layers), then the tile check runs over the merged folder."""
