@@ -105,7 +105,7 @@ class Line:
         index, built = map_index(), tilemod.steps(self.zone).get("built", {})
         out = self.work / "public" / "tiles"
         held = json.loads((out / "index.json").read_text()) if (out / "index.json").is_file() else None
-        made = [t for t in self.wanted if built.get(t) == "whole" and held and t in held["tiles"]]
+        made = [t for t in self.wanted if t not in index["tiles"] and built.get(t) == "whole" and held and t in held["tiles"]]
         todo = [t for t in self.wanted if self.fresh or (t not in index["tiles"] and t not in made)]
         seed = [t for t in self.wanted if t in index["tiles"] and t not in made and t not in todo]
         if seed:
