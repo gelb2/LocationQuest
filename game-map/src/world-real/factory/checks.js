@@ -56,6 +56,7 @@ export function seams(geometry, spec, edgesInfo) {
  */
 export function inspectBuilding(built, spec) {
   const problems = [], parts = built.report.parts, edges = built.report.edges;
+  if (typeof process !== 'undefined' && process.env?.DOOR_DEBUG) console.error('DOOR', spec.id, 'fronts', JSON.stringify(spec.fronts), 'point', JSON.stringify(spec.entrance?.point), 'entrance', JSON.stringify(built.report.entrance), 'origin', JSON.stringify(spec.origin), 'lens', built.report.edges.map(e => e.length.toFixed(1)).join(','));
   if (typeof process !== 'undefined' && process.env?.ROOF_DEBUG) console.error('ROOF', spec.id, spec.roof, spec.roofShape, built.report.roofDrawn, 'ring', spec.ring.length - 1, 'holes', spec.holes?.length ?? 0, 'floors', spec.floors, 'h', spec.height);
   const curtain = spec.windows.style === 'curtain', flat = spec.roof === 'flat', noWindows = spec.windows.style === 'none';
   const has = (...names) => names.some(n => (parts[n]?.tris ?? 0) > 0);

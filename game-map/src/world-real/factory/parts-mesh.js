@@ -182,7 +182,7 @@ function groundFloor(ctx, S) {
     }
     // 모든 건물에 출입구가 하나 이상: 길에 닿는 가장 긴 벽(없으면 가장 긴 벽)에 설정의 종류로 낸다. 창과 겹치면 창을 뺀다.
     if (e === ctx.entryEdge && !openings.some(o => o.kind === 'door')) {
-      const type = ctx.entranceType, d = DOORS[type] ?? DOORS.steel, width = Math.min(d.width, Math.max(.8, e.length - .8)), at0 = spec.entrance?.at ?? .25 + (hashId(spec.id + 'at') % 50) / 100;
+      const type = ctx.entranceType, d = DOORS[type] ?? DOORS.steel, width = Math.min(d.width, Math.max(.8, e.length - .8)), at0 = spec.entrance?.at ?? .5;   // 입구 자료가 없으면 길쪽 가장 긴 벽의 가운데(설계 5.3)
       // 입구 자료의 점이 있으면 그 점을 이 벽에 내린 자리, 없으면 설정의 at.
       const pt = spec.entrance?.point, along = pt ? (pt[0] - e.a[0]) * e.tx + (pt[1] - e.a[1]) * e.tz : e.length * at0;
       const c = Math.min(e.length - width / 2 - .3, Math.max(width / 2 + .3, along));
