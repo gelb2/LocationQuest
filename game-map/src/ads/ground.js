@@ -10,7 +10,7 @@ import { boardPieces, pieceColor } from './ground-parts.js';
 import { loadTexture } from './texture.js';
 
 // 빛: 낮에도 전광판은 스스로 빛나고, 밤에는 더 밝다. 인쇄 광고판·광고탑은 밤에 조명을 받고, 쉘터 광고 상자는 뒤에서 비춘다.
-export const glow = { screen: [.55, 1.5], board: [0, .55], column: [0, .6], shelter: [.12, .9] };
+export const glow = { screen: [.55, 1.5], pole: [.55, 1.5], board: [0, .55], column: [0, .6], shelter: [.12, .9] };
 // 타일 중심이 카메라에서 이 거리 안이고 지도 조각이 들어섰으면 그 타일의 광고판을 그린다.
 const drawReach = 1400, visibilityMs = 400;
 

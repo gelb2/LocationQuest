@@ -11,14 +11,16 @@ const testCreatives = {
   metamoa: 'test-metamoa-2.6x1.svg',
   targetpick: 'test-targetpick-6.4x1.svg',
   banner: 'test-banner-3x1.svg',
-  // 지상 광고판(SKY-ADS-CANON.md 지상 광고판 자리): 전광판 16:9, 기둥 광고판 2:1, 쉘터 광고 상자 0.61:1, 광고탑 1:2.
+  // 지상 광고판(SKY-ADS-CANON.md 지상 광고판 자리): 전광판 16:9, 기둥 광고판 2:1, 쉘터 광고 상자 0.61:1, 광고탑 1:2, 미디어폴 9:16.
   screen: 'test-screen-16x9.svg',
   board: 'test-board-2x1.svg',
   shelter: 'test-shelter-0.6x1.svg',
   column: 'test-column-1x2.svg',
+  // 미디어폴 인도 쪽 면: 세로 9:16(디지털 옥외광고 세로 화면 1080×1920).
+  pole: 'test-pole-9x16.svg',
 };
 /** 지상 자리 종류마다 받는 소재 칸. */
-export const groundSlot = { 'wall-screen': 'screen', 'roof-screen': 'screen', 'pole-screen': 'screen', 'pole-board': 'board', shelter: 'shelter', column: 'column' };
+export const groundSlot = { 'wall-screen': 'screen', 'roof-screen': 'screen', 'pole-screen': 'screen', 'pole-board': 'board', shelter: 'shelter', column: 'column', 'media-pole': 'pole', 'media-pole-face': 'pole' };
 
 let issued = 0;
 

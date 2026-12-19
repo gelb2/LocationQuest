@@ -36,6 +36,9 @@ export function idPass(renderer) {
   }
   /** 판 목록(world 행렬과 크기)의 보인 몫을 잰다. 결과는 판마다 { screenShare, creativeShare, angleDegrees }. */
   async function run(panels, camera, depthTexture) {
+    // 판정은 앞 판정의 읽기가 끝난 뒤 아무 때나 돈다. 화면 크기가 바뀌면 지도의 깊이 그림이 지워지고 다음 프레임이 다시 만든다. 그 사이에 읽으면
+    // 여기서 만든 빈 그림이 지도의 깊이 자리에 남아 장면이 사라지므로, 지도가 다시 그리기 전에는 보이지 않은 것으로 답한다.
+    if (!renderer.properties.get(depthTexture).__webglTexture) return panels.map(() => ({ screenShare: 0, creativeShare: 0, angleDegrees: 90 }));
     const canvas = renderer.domElement, width = Math.max(1, Math.round(canvas.clientWidth / 2)), height = Math.max(1, Math.round(canvas.clientHeight / 2));
     if (target.width !== width || target.height !== height) target.setSize(width, height);
     const positions = [], ids = [], index = [];

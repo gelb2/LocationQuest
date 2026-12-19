@@ -76,6 +76,8 @@ ln -s /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/node_modules node_module
    bash .agents/team/tools/gpu-lock.sh take LocationQuest-ads $$ && LQ_MAP_PORT=43951 node research/billboard-ad-poc/ground-check.mjs /tmp/lq-ground; bash .agents/team/tools/gpu-lock.sh release $$
    ```
 
+   둘째 인자로 구역(`gangnam`, `dongdaemun`)을 주면 그 구역의 자리 종류마다 하나씩과 구역을 내려다본 한 장을 찍는다. 셋째 인자(쉼표로 나눈 자리 종류, 예 `roof-screen`)로 그 종류만 다시 볼 수 있다.
+
 [주입 코드](map-probe.js)는 지도 번들의 객체 생성자로 광고판을 만들고, 시야는 지도가 이미 그린 깊이 버퍼와 광고판을 견줘 보이는 픽셀을 센다. 지도는 GPU에 올린 버텍스 배열을 CPU에서 지우므로 레이캐스트로는 가림을 잴 수 없다.
 
 ## 소재와 추적
