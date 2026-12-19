@@ -258,6 +258,11 @@ try {
   const rows = await page.evaluate(() => window.__buildings());
   const mine = rows.filter(row => /^-[3-7]_-[3-7]$/.test(row.tile)), by = {};
   for (const row of mine) { const k = `${row.kind}${row.settings ? '+설정' : '-설정없음'}${row.fallback ? '+fallback:' + row.fallback : ''}`; by[k] = (by[k] ?? 0) + 1; }
+  // 실행기의 사용 기록(F/run/use/<조각>.json): 건물마다 무엇으로 그렸는지 한 줄.
+  if (process.env.USE === '1') {
+    mkdirSync(F + 'run/use', { recursive: true });
+    for (const id of Object.keys(more.tiles)) writeFileSync(F + `run/use/${id}.json`, JSON.stringify(mine.filter(row => row.tile === id)));
+  }
   report.use = { tilesSeen: [...new Set(mine.map(row => row.tile))].length, buildings: mine.length, by };
   report.failures = failures;
   writeFileSync(join(out, 'result.json'), JSON.stringify(report, null, 1));

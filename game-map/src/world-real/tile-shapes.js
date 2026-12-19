@@ -26,7 +26,7 @@ export function tileShapes(data, replaced) {
   const { approach, terrainAt, roadAt } = tileGrounds(data), [west, north, east, south] = data.manifest.bounds;
   const inside = (x, z) => x >= west && x < east && z >= north && z < south;
   const ground = drain(terrainSteps(data.elevation, { key: 'ground' }, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt }));
-  const meshes = [], group = { add: mesh => meshes.push(mesh) };
+  const meshes = [], cars = [], group = { add: mesh => meshes.push(mesh), cars };
   const key = (kind, count) => Array.from({ length: count }, (_, index) => ({ key: kind + ' ' + index }));
   const skip = new Set(replaced);
   // 필로티 건물은 벽을 둘째 층부터 올리고(pilotisItems), 비워진 1층의 기둥·안쪽 벽·차는 따로 짓는다.
@@ -36,10 +36,12 @@ export function tileShapes(data, replaced) {
   drain(foundationSteps(group, data.structures.buildings, terrainAt, { key: 'foundation' }, skip));
   // Road paint. Kerbs and the railings between lanes come with the near parts of the page, square by square.
   assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name }])));
+  // 필로티의 기둥과 차처럼 상자를 스스로 적지 않은 메쉬가 하나라도 있으면 조각 전체의 벽이 빠진다.
+  for (const { geometry } of meshes) if (!geometry.boundingBox) geometry.computeBoundingBox();
   const shells = meshes.map(mesh => ({ key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow, arrays: arrays(mesh),
     box: [...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()] }));
   const relief = drain(reliefArrays(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps }));
-  return { ground: arrays(ground), shells, relief };
+  return { ground: arrays(ground), shells, relief, cars };
 }
 
 /** Every array of the shapes, to hand over without copying. */

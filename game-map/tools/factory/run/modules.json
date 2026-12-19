@@ -177,7 +177,7 @@
       "--zone",
       "{zone}",
       "--jobs",
-      "2",
+      "8",
       "--run",
       "{run}"
      ]
@@ -442,8 +442,11 @@
     "baseline/{zone}.json",
     "shape/{tiles}.json.gz"
    ],
-   "cmd": null,
-   "present": null,
+   "cmd": [
+    "node",
+    "game-map/tools/factory/run/publish.mjs"
+   ],
+   "present": "game-map/tools/factory/run/publish.mjs",
    "outputs": [
     "run/published/{zone}.json"
    ]
@@ -461,7 +464,25 @@
    "present": null,
    "outputs": [
     "run/use/{tile}.json"
-   ]
+   ],
+   "real": {
+    "dirEnv": "LQ_FACTORY_USE_DIR",
+    "dir": "game-map/tools/factory/mapuse",
+    "present": "use.sh",
+    "level": "zone",
+    "cwd": "dir",
+    "heavy": "browser",
+    "outputs": [
+     "run/use/{tile}.json"
+    ],
+    "ops": {
+     "run": [
+      "bash",
+      "use.sh",
+      "{zone}"
+     ]
+    }
+   }
   }
  },
  "commands": {

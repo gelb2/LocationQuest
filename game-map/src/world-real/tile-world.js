@@ -7,6 +7,7 @@ import { shoreDetails } from '../mapped/shore-details.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
 import { stopSiteSteps, inStop } from '../mapped/stop-sites.js';
 import { tileFrame } from '../mapped/tile-index.js';
+import { recordedWorks } from '../mapped/record-cover.js';
 import { shotsIn } from '../mapped/shots.js';
 import { loadTile, tileLayers, tileScene } from '../mapped/load-tiles.js';
 import { readJson } from '../mapped/load-scene.js';
@@ -20,7 +21,7 @@ import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { shellGeometry } from './shell-geometry.js';
-import { pilotisItems, pilotisSteps } from './factory/pilotis.js';
+import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { prepareNamsanBuildings } from './buildings.js';
 import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges, partsHash } from '../mapped/building-settings.js';
 import { facadeLibrary, partsModel } from './factory/index.js';
@@ -55,6 +56,10 @@ import { PrintSheet, calm } from './print-sheet.js';
 import { stopPrints, tactilePrints } from './stop-prints.js';
 import { fixtureSteps } from './street-fixtures.js';
 import { streetObjectSteps } from './street-objects.js';
+import { railBedSteps, railSteps } from './street-rails.js';
+import { recordSteps } from './street-records.js';
+import { earthMaterial, siteSteps } from './street-sites.js';
+import { wallSteps } from './street-walls.js';
 import { woodland } from '../mapped/woodland.js';
 import { assembleGreenhouses } from './greenhouses.js';
 import { roadHeight } from './road-height.js';
@@ -118,6 +123,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // The finishes of the building factory load only where building settings exist; a city without them is drawn as before.
   const mats = await tileMaterials(renderer, { finishes: settings.has });
   resources.useMaterials(Object.values(mats).filter(value => value?.isMaterial || Array.isArray(value)));
+  // Bare earth of building sites, empty lots and the ground over a tunnel, shared by every tile.
+  const earth = earthMaterial(mats.groundOptions);
+  resources.useMaterials([earth]);
   signal?.throwIfAborted();
   const kit = treeKit(renderer);
   lifetime.defer(() => kit.target.dispose());
@@ -158,6 +166,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     for (const value of [...Object.values(material), ...(material.userData.extraTextures ?? []), ...Object.values(material.uniforms ?? {}).map(uniform => uniform?.value)]) if (value?.isTexture) sharedTextures.add(value);
   };
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
+  own(earth);
   for (const { ground: { terrain, wetBank }, textures } of slots) {
     own(terrain); own(wetBank);
     for (const texture of [textures.texture, textures.paved, textures.plan]) sharedTextures.add(texture);
@@ -184,7 +193,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const tile = owner(x, z);
     return tile ? tile[key](x - tile.offset[0], z - tile.offset[1]) : 0;
   };
-  const ground = sample('ground'), roadAt = sample('roadAt'), travelAt = sample('travelAt');
+  const ground = sample('ground'), roadAt = sample('roadAt'), travelAt = sample('travelAt'), roadAcross = roadAt;
   const lighting = mappedLighting(scene, renderer, { around: () => cameraTarget }, ground);
   lifetime.defer(() => lighting.dispose());
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
@@ -413,6 +422,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (tile.state === 'gone') return;
     }
     for (const { id, roof, role } of data.structures.buildings) if (roof === 'hanok' || role === 'greenhouse') replaced.add(id);
+    // Platforms and covered roads that a register also holds as one-storey buildings.
+    for (const id of recordedWorks(data)) replaced.add(id);
     Object.assign(tile, { ground: plain, roadAt, terrainAt, travelAt: roadHeight(data, roadAt) });
     yield;
     const level = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
@@ -491,6 +502,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (!woods) yield plan;
         if (shapes) {
           for (const shell of shapes.shells) { group.add(shellMesh(shell)); yield; }
+          if (shapes.cars?.length) { pilotisCars(group, shapes.cars); yield; }
           // The meshes drop their arrays once the GPU has them; the worker's list would keep them all.
           shapes.shells = undefined;
         } else {
@@ -521,6 +533,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           tile.light.push(() => { material.userData.dusk.value = lampsOn ? 1 : profile.lit < .5 ? .55 : 0; });
         }
       },
+      // These wait for nothing, so the near parts that read `tile.rails` always come after them.
+      function* (group) { tile.rails = yield* railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half }); },
+      function* (group) { tile.sites = yield* siteSteps(group, data, { ground: terrainAt, land: earth, detail: mats.detail }); },
       function* (group) {
         if (oldTown) {
           const own = new Set(halls.map(item => item.id));
@@ -592,7 +607,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (!woods) yield plan;
         const atRock = gonjiam ? gonjiam.aroundRock(rocks) : () => false;
         // The tower plaza replaces its recorded building; no tree of the woods grows through it.
-        const plazas = [namsanTower?.item, village?.yard].filter(Boolean);
+        const plazas = [namsanTower?.item, village?.yard, ...(data.street.records ?? []).filter(row => row.role === 'site' && row.ring)].filter(Boolean);
         const inPlaza = plazas.length ? (within => row => within(row.x, row.z))(areaIndex(plazas)) : () => false;
         const trees = pavilion ? woods.filter(({ x, z }) => !seoul.onSummitPlaza(x - pavilion.point[0], z - pavilion.point[1])) : woods;
         const rows = treeRows(data.vegetation.trees, trees, terrainAt, nearSummit(tile) ? plain : undefined).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
@@ -639,6 +654,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.walls = data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path);
       },
       group => fixtureSteps(group, data, roadAt, taken),
+      // Every wall of the tile in one mesh, and the stairs, slopes and tunnels of its records in another.
+      // A long line belongs to the tile that holds its middle and may run on over the next one, whose ground it then stands on.
+      group => wallSteps(group, data.street.fences, (x, z) => inside(x, z) ? roadAt(x, z) : roadAcross(x + tile.offset[0], z + tile.offset[1]), data.street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge, sloped: city?.id === 'seoul' }, taken),
+      group => railSteps(group, tile.rails),
+      function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
       group => roadTexts(group, data, roadAt),
       function* (group) {
         const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt);
@@ -691,7 +711,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const inside = ({ point: [x, z] }) => x >= x0 && x < x1 && z >= z0 && z < z1, pick = list => list.filter(inside);
       const fronts = { ...data, structures: { ...data.structures, buildings: pick(data.structures.buildings) } };
       const raisedFronts = { ...fronts, structures: { ...fronts.structures, buildings: pilotisItems(fronts.structures.buildings) } };
-      const street = { ...data, street: { ...data.street, lamps: pick(data.street.lamps), signals: pick(data.street.signals), fences: pick(data.street.fences), crosswalks: pick(data.street.crosswalks), humps: pick(data.street.humps), parkingLots: pick(data.street.parkingLots) } };
+      const street = { ...data, street: { ...data.street, lamps: pick(data.street.lamps), signals: pick(data.street.signals), fences: pick(data.street.fences), wallsApart: true, crosswalks: pick(data.street.crosswalks), humps: pick(data.street.humps), parkingLots: pick(data.street.parkingLots) } };
       return [
         function* (group) {
           const lists = roofs && roofLists();

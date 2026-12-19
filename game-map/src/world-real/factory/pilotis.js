@@ -75,8 +75,14 @@ export function* pilotisSteps(group, buildings, material, { ground = () => 0 } =
   }
   const mesh = addBatch(group, batch, material, { cast: true });
   if (mesh) mesh.name = 'Pilotis';
-  if (cars.length) {
-    yield;
+  // 작업자에서는 인스턴스 메쉬를 화면으로 넘길 수 없다: 차의 자리만 넘기고(group.cars) 화면이 pilotisCars로 세운다.
+  if (group.cars) { group.cars.push(...cars); return; }
+  if (cars.length) { yield; pilotisCars(group, cars); }
+}
+
+/** 필로티 주차칸의 차: [x, y, z, 방향, 색 번호, 종류]마다 한 대. */
+export function pilotisCars(group, cars) {
+  if (cars?.length) {
     const carPaint = carMaterial('Car paint'), place = new Object3D();
     for (const kind of ['sedan', 'suv']) {
       const own = cars.filter(car => car[5] === kind);

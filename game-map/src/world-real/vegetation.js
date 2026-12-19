@@ -204,6 +204,8 @@ onSeason(season => {
 /** The six tree kinds, their leaf and shoot pictures and their far pictures. Every planting of a scene shares one. */
 export function treeKit(renderer) {
   const models = treeModels(), pictures = leafPictures(), twigs = twigPictures();
+  // Every tile plants from these same models: a closing tile must not free them, nor the page drop their arrays.
+  for (const { wood, leaves } of models) wood.userData.pooled = leaves.userData.pooled = true;
   let bare = seasonUniform.value === 3;
   const target = farPictures(renderer, models, pictures, twigs, bare);
   const kit = {
