@@ -169,13 +169,15 @@ test('a railway is drawn from its rails: ballast over the whole bed, sleepers be
   const group = new THREE.Group(), tally = drain(railBedSteps(group, data, { ground, detail: null }));
   assert.deepEqual(group.children.map(mesh => mesh.name), ['Rail bed', 'Rail works']);
   drain(railSteps(group, tally));
-  assert.equal(group.children.length, 5, 'a tile pays five draws for its railway');
+  assert.equal(group.children.length, 6, 'a tile pays six draws for its railway');
   assert.ok(tally.stands >= 7 && tally.stands <= 10, String(tally.stands));
   const bed = group.children[0], box = new THREE.Box3().setFromObject(bed);
   assert.ok(box.min.x < -3 && box.max.x > 13 && box.max.x < 16, JSON.stringify(box));
   // No piece of the ballast lies under the ground it covers, apart from the foot of its shoulder.
   const at = bed.geometry.attributes.position;
   for (let i = 0; i < at.count; i++) if (bare(at.getX(i), at.getZ(i))) assert.ok(at.getY(i) > ground(at.getX(i), at.getZ(i)) + .2);
+  const laid = group.children.filter(mesh => mesh.name === 'Sleepers').reduce((sum, mesh) => sum + mesh.count * mesh.geometry.attributes.position.count / 18, 0);
+  assert.equal(laid, ties.length, 'every sleeper is laid once');
   const bars = group.children.find(mesh => mesh.name === 'Rails');
   assert.ok(bars.count < 4 * 400 / 9, String(bars.count));
 });

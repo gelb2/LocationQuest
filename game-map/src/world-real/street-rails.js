@@ -7,6 +7,7 @@ import { recordsOf } from '../mapped/street-records-of.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { Parts, partsMaterial } from './parts.js';
 import { GeometryBatch } from './geometry.js';
+import { bytes, colorBytes, halves } from './small-attributes.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { boxAround } from './street-records.js';
 
@@ -66,7 +67,7 @@ function bedMaterial(detail) {
 export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
   const records = recordsOf(data), rails = railPieces(records), tally = { records: records.filter(row => row.role === 'rail_line').length, rails, bed: undefined };
   if (!rails.pieces.length) return tally;
-  const level = bedLevel(data, rails, ground), pitch = 2, side = Math.ceil((half * 2) / pitch) + 1, away = new Map();
+  const level = bedLevel(data, rails, ground), pitch = 3, side = Math.ceil((half * 2) / pitch) + 1, away = new Map();
   yield;
   // Every face turns up to the sky, whichever way its corners came.
   const face = (a, b, c) => {
@@ -74,13 +75,13 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
     index.push(a, up ? b : c, up ? c : b);
   };
   const touched = new Set();
-  for (const { x, z } of rails.pieces) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
+  for (const { x, z } of rails.pieces) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
   const position = [], track = [], index = [], points = new Map();
   const measured = (col, row) => { const key = col * side + row; if (!away.has(key)) away.set(key, railAt(rails, col * pitch - half, row * pitch - half).away); return away.get(key); };
-  // A spot a little past the edge with ballast two cells off on either side is a hole between tracks, and is filled.
+  // A spot a little past the edge with ballast a cell off on either side is a hole between tracks, and is filled.
   const value = (col, row) => {
     const here = measured(col, row), on = (dx, dz) => measured(col + dx, row + dz) < shoulder;
-    return here >= shoulder && (on(-2, 0) && on(2, 0) || on(0, -2) && on(0, 2) || on(-2, -2) && on(2, 2) || on(-2, 2) && on(2, -2)) ? shoulder - .4 : here;
+    return here >= shoulder && (on(-1, 0) && on(1, 0) || on(0, -1) && on(0, 1) || on(-1, -1) && on(1, 1) || on(-1, 1) && on(1, -1)) ? shoulder - .4 : here;
   };
   const corner = (key, x, z, y = level(x, z)) => {
     if (!points.has(key)) { points.set(key, position.length / 3); position.push(x, y, z); track.push(-1, 0); }
@@ -137,9 +138,10 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
   });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  geometry.setAttribute('track', new THREE.Float32BufferAttribute(track, 2));
+  geometry.setAttribute('track', halves(track, 2));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
+  geometry.setAttribute('normal', bytes(geometry.attributes.normal.array));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   const mesh = new THREE.Mesh(geometry, bedMaterial(detail));
@@ -256,7 +258,12 @@ function* railWorks(group, data, tally, { ground, level, detail }) {
     }
   }
   if (parts.index.length) {
-    const mesh = new THREE.Mesh(parts.build(), partsMaterial(trackNames.works, detail, [0, -1000, 0]));
+    const geometry = parts.build(), { normal, color, finish } = geometry.attributes;
+    // Directions and colours in four bytes a corner and the finish in halves: 32 bytes for 48, and no difference to be seen.
+    geometry.setAttribute('normal', bytes(normal.array));
+    geometry.setAttribute('color', colorBytes(color.array));
+    geometry.setAttribute('finish', halves(finish.array, 3));
+    const mesh = new THREE.Mesh(geometry, partsMaterial(trackNames.works, detail, [0, -1000, 0]));
     mesh.name = trackNames.works;
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
@@ -265,10 +272,12 @@ function* railWorks(group, data, tally, { ground, level, detail }) {
 }
 
 /** One bar for every copy: a metre long along x, a metre high, a metre wide. Its two ends and its underside are left out: the next rail, the ballast and the 11 cm of a sleeper's height hide them. Six triangles. */
-function boxModel() {
+function boxModel(places = [0]) {
   const batch = new GeometryBatch({ textured: false });
-  let faces = 0;
-  relief({ triangle: (...corners) => { if (![2, 3, 6, 7].includes(faces++)) batch.triangle(...corners); } }, wallFrame([0, 0], [1, 0]), -.5, .5, 0, 1, -.5, .5);
+  for (const z of places) {
+    let faces = 0;
+    relief({ triangle: (...corners) => { if (![2, 3, 6, 7].includes(faces++)) batch.triangle(...corners); } }, wallFrame([0, z], [1, z]), -.5, .5, 0, 1, -.5, .5);
+  }
   return batch.mesh().geometry;
 }
 
@@ -308,16 +317,33 @@ export function* railSteps(group, tally) {
   group.add(rail);
   yield;
   if (ties.length) {
-    const sleeper = new THREE.InstancedMesh(boxModel(), new THREE.MeshStandardMaterial({ name: 'Concrete sleepers', color: '#5f5b54', roughness: .92 }), ties.length);
-    for (const [at, { x, z, dir }] of ties.entries()) {
-      if (at % 1500 === 1499) yield;
-      put(sleeper, at, [-dir[1], dir[0]], [x, level(x, z) - .04, z], 2.4, sleeperHigh + .05, .25);
+    // Eight sleepers 60 cm apart in a row are one copy of a model of eight, which takes an eighth of the memory. The few beside a switch stand alone.
+    const material = new THREE.MeshStandardMaterial({ name: 'Concrete sleepers', color: '#5f5b54', roughness: .92 }), rows = [], single = [], together = 8, wide = .25;
+    const follows = (a, b) => b && b.id === a.id && Math.abs((b.x - a.x) * a.dir[0] + (b.z - a.z) * a.dir[1] - .6) < .03 && Math.abs((b.x - a.x) * a.dir[1] - (b.z - a.z) * a.dir[0]) < .03;
+    for (let at = 0; at < ties.length;) {
+      if (at % 1500 < 8) yield;
+      let end = at;
+      const a = ties[at];
+      while (end - at < together - 1 && follows(ties[end], ties[end + 1])) end++;
+      const b = ties[end], long = Math.hypot(b.x - a.x, b.z - a.z), low = level(a.x, a.z), next = level(b.x, b.z);
+      // A bend or a hump of more than 2 cm keeps them apart.
+      const even = end - at === together - 1 && ties.slice(at + 1, end).every((tie, index) => {
+        const part = (index + 1) / (together - 1);
+        return Math.hypot(a.x + (b.x - a.x) * part - tie.x, a.z + (b.z - a.z) * part - tie.z) < .03 && Math.abs(low + (next - low) * part - level(tie.x, tie.z)) < .02;
+      });
+      if (even) { rows.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, y: (low + next) / 2, dir: [(b.x - a.x) / long, (b.z - a.z) / long], climb: (next - low) / long }); at = end + 1; }
+      else { single.push({ x: a.x, z: a.z, y: low, dir: a.dir, climb: 0 }); at++; }
     }
-    sleeper.name = trackNames.sleepers;
-    sleeper.receiveShadow = true;
-    // Past this the ribbon under them shows the same stripes.
-    sleeper.userData.range = [0, 110];
-    group.add(sleeper);
+    for (const [list, places] of [[rows, Array.from({ length: together }, (_, index) => (index - (together - 1) / 2) * .6 / wide)], [single, [0]]]) {
+      if (!list.length) continue;
+      const sleeper = new THREE.InstancedMesh(boxModel(places), material, list.length);
+      for (const [at, { x, y, z, dir: [dx, dz], climb }] of list.entries()) sleeper.setMatrixAt(at, place.set(-dz * 2.4, 0, -dx * wide, x, 0, sleeperHigh + .05, -climb * wide, y - .04, dx * 2.4, 0, -dz * wide, z, 0, 0, 0, 1));
+      sleeper.name = trackNames.sleepers;
+      sleeper.receiveShadow = true;
+      // Past this the ribbon under them shows the same stripes.
+      sleeper.userData.range = [0, 110];
+      group.add(sleeper);
+    }
   }
   if (wires?.length) {
     const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));

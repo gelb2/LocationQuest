@@ -43,7 +43,7 @@ const plain = color => new THREE.MeshStandardMaterial({ color });
 export function drawTile(data) {
   const { roadAt, terrainAt } = tileGrounds(data), one = steps => { const group = new THREE.Group(), tally = drain(steps(group)); return { ...costOf(group), tally, group }; };
   const concrete = plain('#a9aba6'), garden = plain('#9c948a'), land = new THREE.MeshStandardMaterial({ vertexColors: true });
-  const walls = one(group => wallSteps(group, data.street.fences.filter(row => row.role !== 'revetment'), roadAt, data.street.roadSurfaces, { garden, concrete }, () => false));
+  const walls = one(group => wallSteps(group, data.street.fences.filter(row => row.role !== 'revetment'), roadAt, data.street.roadSurfaces, { garden, concrete, sloped: Boolean(data.street.records) }, () => false));
   const records = one(group => recordSteps(group, data, { ground: terrainAt, travel: roadHeight(data, roadAt), concrete, land, detail: null }));
   const rails = one(function* (group) { const tally = yield* railBedSteps(group, data, { ground: terrainAt, detail: null }); yield* railSteps(group, tally); return tally; });
   const sites = one(group => siteSteps(group, data, { ground: terrainAt, land, detail: null }));

@@ -71,22 +71,30 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
       const barrier = carriageway((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), count = Math.ceil(length / step);
       if (!barrier && role !== 'garden_wall' && role !== 'retaining_wall') continue;
       const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
+      if (sloped) {
+        // Foot and top at every joint of the line, each from the ground under it, so a length goes on where the last one stopped.
+        // Lengths over ground that runs on within 3 cm are one, so no joint stands where nobody could see it.
+        const line = wallFrame(a, b), joints = Array.from({ length: count + 1 }, (_, joint) => {
+          const under = [-1.6, 0, 1.6].map(reach => { const [px, , pz] = line.at(length * joint / count, 0, reach); return ground(px, pz); }), least = Math.min(...under);
+          return [least - .4, barrier ? least + .82 : role === 'garden_wall' ? least + 1.75 : Math.max(...under) + Math.min(1.1, heightM ?? .8)];
+        }), open = piece => !taken(at((piece + .5) / count));
+        for (let first = 0; first < count;) {
+          if (!open(first)) { first++; continue; }
+          let last = first + 1;
+          const straight = to => { for (let joint = first + 1; joint < to; joint++) for (const side of [0, 1]) if (Math.abs(joints[first][side] + (joints[to][side] - joints[first][side]) * (joint - first) / (to - first) - joints[joint][side]) > .03) return false; return true; };
+          while (last < count && (last + 1 - first) * length / count < 30 && open(last) && straight(last + 1)) last++;
+          const high = Math.max(...joints.slice(first, last + 1).map(([foot, head]) => head - foot)), [from, to] = [joints[first][1], joints[last][1]];
+          lengths.push([at(first / count), b, length * (last - first) / count, from - high, from, !barrier && role === 'garden_wall', to - from]);
+          first = last;
+        }
+        continue;
+      }
       for (let piece = 0; piece < count; piece++) {
         const from = at(piece / count), wall = wallFrame(from, at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0);
         if (taken([x, z])) continue;
         // A retaining wall stands against the higher side of the ground it holds.
         const across = [-1.6, 1.6].map(reach => wall.at(wall.length / 2, 0, reach)).map(([px, , pz]) => ground(px, pz));
         const low = Math.min(...across, ground(x, z)), top = barrier ? low + .82 : role === 'garden_wall' ? low + 1.75 : Math.max(...across) + Math.min(1.1, heightM ?? .8);
-        if (sloped) {
-          // The two ends of the length, each with its own ground, so the next one goes on where this one stops.
-          const ends = [0, wall.length].map(along => {
-            const under = [-1.6, 0, 1.6].map(reach => { const [px, , pz] = wall.at(along, 0, reach); return ground(px, pz); }), least = Math.min(...under);
-            return [least - .4, barrier ? least + .82 : role === 'garden_wall' ? least + 1.75 : Math.max(...under) + Math.min(1.1, heightM ?? .8)];
-          });
-          const high = Math.max(...ends.map(([foot, head]) => head - foot)), head = ends.map(end => end[1]);
-          lengths.push([from, b, wall.length, head[0] - high, head[0], !barrier && role === 'garden_wall', head[1] - head[0]]);
-          continue;
-        }
         lengths.push([from, b, wall.length, low - .4, top, !barrier && role === 'garden_wall', 0]);
       }
     }
