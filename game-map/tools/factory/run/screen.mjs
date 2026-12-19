@@ -20,7 +20,7 @@ export function viewsOf(zone) {
   const tiles = read(join(game, 'geodata/cities/seoul/zone-tiles.json'))[zone].filter(id => index[id]).map(id => ({ id, all: read(join(site, 'tiles', id, `structures-${index[id].layers.structures[0].slice(0, 12)}.json`)).data.buildings })).sort((a, b) => b.all.length - a.all.length || (a.id < b.id ? -1 : 1));
   const views = [];
   for (const { id, all } of tiles) {
-    const clear = (x, z, own) => !all.some(item => item !== own && Math.abs(item.point[0] - x) < 60 && Math.abs(item.point[1] - z) < 60 && inside(item.ring, x, z));
+    const clear = (x, z, own) => !all.some(item => item !== own && Math.abs(item.point[0] - x) < 300 && Math.abs(item.point[1] - z) < 300 && inside(item.ring, x, z));
     const found = all.filter(item => item.roof !== 'hanok' && item.heightM >= 9 && item.heightM <= 21 && !item.name).sort((a, b) => a.sourceId < b.sourceId ? -1 : 1).find(item => {
       const edge = item.ring.slice(1).map((to, i) => ({ from: item.ring[i], to, L: Math.hypot(to[0] - item.ring[i][0], to[1] - item.ring[i][1]) })).sort((a, b) => b.L - a.L)[0];
       if (edge.L < 10) return false;

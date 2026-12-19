@@ -249,6 +249,9 @@ class Line:
             views = [view for view in found["views"] if view["벽화소"] >= 20000]
             if not views:
                 raise RuntimeError("벽이 보이는 자리가 없다")
+            # 운영판에서 잰 같은 자리끼리 견준다. 같은 자리가 세 곳이 안 되는 구역은 운영판 전체 평균과 견준다.
+            same = [view for view in views if view["name"] in baseline["views"]]
+            views = same if len(same) >= 3 else views
             found |= {name: round(sum(view[name] for view in views) / len(views), 4) for name in ("sharp", "grain", "pale")}
             known = [baseline["views"].get(view["name"], baseline["all"]) for view in views]
             want = {name: round(sum(row[name] for row in known) / len(known), 4) for name in ("sharp", "grain", "pale")}
