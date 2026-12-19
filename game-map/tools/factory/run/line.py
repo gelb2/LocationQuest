@@ -106,10 +106,11 @@ class Line:
 
     def tiles(self):
         """서 있는 조각은 지도에서 가져오고, 없는 조각은 원자료에서 만든다."""
-        index, built = map_index(), tilemod.steps(self.zone).get("built", {})
+        # 층까지 합친 조각만 다 만든 조각이다: 층을 넣다가 끊긴 조각은 다시 만든다.
+        index, built, layered = map_index(), tilemod.steps(self.zone).get("built", {}), set(tilemod.steps(self.zone).get("layered", []))
         out = self.work / "public" / "tiles"
         held = json.loads((out / "index.json").read_text()) if (out / "index.json").is_file() else None
-        made = [t for t in self.wanted if t not in index["tiles"] and built.get(t) == "whole" and held and t in held["tiles"]]
+        made = [t for t in self.wanted if t not in index["tiles"] and built.get(t) == "whole" and t in layered and held and t in held["tiles"]]
         todo = [t for t in self.wanted if self.fresh or (t not in index["tiles"] and t not in made)]
         seed = [t for t in self.wanted if t in index["tiles"] and t not in made and t not in todo]
         if seed:
@@ -164,6 +165,7 @@ class Line:
                 self.fail(tile, "층 합치기", why if not ok else "층 폴더가 지금 조각으로 만든 것이 아니다")
             return
         tilemod.pack(self.zone, base)
+        tilemod.mark(self.zone, "layered", sorted(set(tilemod.steps(self.zone).get("layered", [])) | set(todo)))
         dangling = tilemod.dangling_refs(self.zone, todo)["dangling"]
         self.notes["없는 건물을 가리키는 층"] = {name: keys[:50] for name, keys in dangling.items()}
         fine, said = self.call(["node", HERE / "tile_check.mjs", base, ",".join(todo)], heavy=False)
