@@ -1,7 +1,8 @@
 import { boxOf } from '../mapped/area-index.js';
 import { bridgeRails } from '../mapped/bridge-details.js';
 import { kerbsideCars, parkingBays } from '../mapped/parking.js';
-import { buildingStyle, groundSampler, hashId, isTower } from '../mapped/spatial.js';
+import { groundSampler, hashId, isTower } from '../mapped/spatial.js';
+import { styleOf } from '../world-real/factory/exterior.js';
 import { coverAt } from '../mapped/land-cover.js';
 import { shotsIn } from '../mapped/shots.js';
 import { waterLevel } from '../mapped/water-level.js';
@@ -84,7 +85,7 @@ export function pixelWorld(data) {
   };
   const ground = sample(heights), near = coverAt(data.elevation.cover);
 
-  const own = data.structures.buildings.map(item => ({ ...item, seed: hashId(item.id), style: buildingStyle(item), floors: item.floors || Math.max(1, Math.round(item.heightM / 3.1)) }));
+  const own = data.structures.buildings.map(item => ({ ...item, seed: hashId(item.id), style: styleOf(item), floors: item.floors || Math.max(1, Math.round(item.heightM / 3.1)) }));
   const unrecorded = roads.filter(road => !road.recorded && road.source === 'osm');
   const paint = (kind, items) => items.map(({ ring, holes = [], center, axis }) => ({ kind, ring, holes, center, axis }));
   const level = waterLevel(data), town = own, small = new Map();
