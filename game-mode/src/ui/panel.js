@@ -1,5 +1,6 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
 import { camera, hemi, renderer, scene, sun } from '../scene.js';
 import { normalDebugMat, wireDebugMat } from '../tank/materials.js';
@@ -32,6 +33,7 @@ Object.defineProperty(late, 'demoPhase', { get: () => demoPhase, set: v => { dem
 export function resetTankPosition() {
   tankRoot.position.set(0, 0, 0);
   tankRoot.rotation.set(0, 0, 0);
+  if (field.ready) field.placeTank();
   steeringPolicy.reset();
   late.demoCruise = false;
   document.getElementById('btn-drive').classList.remove('active');
