@@ -97,6 +97,21 @@ def cover_file():
     return target
 
 
+def facts_hashes(tiles):
+    """{tile: hash of its facts file}: what the tiles were made from. A file that changes while they are made fails the build."""
+    return {tile: str(jsonio.file_hash(F_REAL / "facts" / f"{tile}.json.gz")) for tile in tiles}
+
+
+def removed_keys(tiles):
+    """The buildings facts found pulled down, in the tiles' facts files."""
+    keys = set()
+    for tile in tiles:
+        path = F_REAL / "facts" / f"{tile}.json.gz"
+        if path.is_file():
+            keys |= set(jsonio.read(path).get("removed", {}))
+    return sorted(keys)
+
+
 def tool_hash():
     """Hash of the map tools that decide which buildings a tile holds. When it changes, the zone's tiles are made again."""
     digest = hashlib.sha256()
@@ -160,6 +175,14 @@ def ensure(zone, tiles, log=print, workers=2):
         mark(zone, "built", {})
         mark(zone, "registered", None)
         thin = list(tiles)
+    facts_now = facts_hashes(tiles)
+    if steps(zone).get("factsHash") not in (None, facts_now) and built and not rebuild:
+        log("  대조표가 바뀌어 구역의 조각을 다시 만든다")
+        built = {}
+        mark(zone, "built", {})
+        mark(zone, "registered", None)
+        thin = list(tiles)
+        rebuild = True
     todo = sorted((set(missing) | set(thin)) - {tile for tile, how in built.items() if how == "whole"}, key=parse)
     out = work / "public" / "tiles"
     done = json.loads((out / "index.json").read_text())["tiles"] if (out / "index.json").is_file() else {}
@@ -172,7 +195,9 @@ def ensure(zone, tiles, log=print, workers=2):
     elif todo:
         log(f"  조각 {len(todo)}개를 만든다(없음 {len(missing)}, 원본보다 모자람 {len(thin)})")
         began = time.time()
-        build(zone, todo, raw, workers, log)
+        jsonio.write(raw / "removed-buildings.json", {"v": 1, "keys": removed_keys(tiles), "factsHash": facts_now})
+        build(zone, todo, raw, workers, log, facts_now)
+        mark(zone, "factsHash", facts_now)
         mark(zone, "seconds", steps(zone).get("seconds", {}) | {"조각 만들기": round(time.time() - began)})
     registered = steps(zone).get("registered")
     if (steps(zone).get("built") or todo) and not registered and (work / "public" / "tiles" / "index.json").is_file():
@@ -181,7 +206,7 @@ def ensure(zone, tiles, log=print, workers=2):
     return {"registered": registered, "built": todo, "had": [tile for tile in tiles if tile not in todo], "missing": missing, "thin": thin, "coverage": coverage(zone, tiles)}
 
 
-def build(zone, tiles, raw, workers, log):
+def build(zone, tiles, raw, workers, log, facts_now=None):
     """Builds into a staging folder, packs and registers there, and only then puts it in place of `public` in one move, so a reader of F/run/tiles/<zone>/public/tiles never finds it empty."""
     work, text = work_dir(zone), work_dir(zone) / "log.txt"
     pbf = CACHE / "seoul" / "osm" / "seoul-261211.osm.pbf"
@@ -220,6 +245,8 @@ def build(zone, tiles, raw, workers, log):
         merge(out, target)
     pack(zone, out, staging / "public")
     register(zone, tiles, log, staging / "public")
+    if facts_now is not None and facts_hashes(tiles) != facts_now:
+        raise RuntimeError("대조표가 조각을 만드는 동안 바뀌었다. 만든 조각은 쓰지 않는다(지금 쓰는 조각 폴더는 그대로)")
     # One move: the old folder is set aside, the finished one takes its place.
     old = work / "public-previous"
     shutil.rmtree(old, ignore_errors=True)

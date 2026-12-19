@@ -202,7 +202,8 @@ class Zone:
         tiles_arg = tile if level == "tile" and not whole else ",".join(self.tiles)
         out = F / name
         env = {**os.environ, "LQ_ORIGINS": json.dumps(self.where | self.origin), "LQ_CITY": "seoul", "LQ_ZONE": self.zone, "LQ_FACTORY_CACHE": str(CACHE), "LQ_THRESHOLDS": str(self.thresholds_path), "LQ_FACTORY_CONFIG": str(HERE / "config.json"), "FACTORY_RUN": self.run_id,
-               "FACTORY_DIR": str(CACHE / "seoul" / "factory"), "LQ_TILES_DIRS": ":".join(tilemod.cache_roots()), "LQ_AGENT_CALLS_PER_RUN": str(limit("agentCallsPerRun")), "PYTHONWARNINGS": "ignore"}
+               "FACTORY_DIR": str(CACHE / "seoul" / "factory"), "LQ_TILES_DIRS": ":".join(tilemod.cache_roots()), "LQ_AGENT_CALLS_PER_RUN": str(limit("agentCallsPerRun")), "PYTHONWARNINGS": "ignore",
+               "LQ_FACTS_HASH": hashlib.sha256(json.dumps(tilemod.facts_hashes(self.tiles), sort_keys=True).encode()).hexdigest()[:16]}
         if isinstance(cmd, dict):
             block = cmd["adapter"]
             op = next((self.OPS[e.split("=")[0]] for e in extra if e.split("=")[0] in self.OPS), "read" if "--read" in extra else "run")
@@ -822,6 +823,10 @@ class Zone:
                         absent_in_tile.setdefault(key.split("/")[0], []).append(key)
             if done:
                 self.record(2, "F1", "통과" if lost == 0 and len(done) == len(facts) else "실패", f"조각 {len(done)}/{len(facts)}, 대조표에 없는 건물 {lost}채", [self.manifest("F1", done)])
+                removed = set(tilemod.removed_keys(self.tiles))
+                standing = sorted(removed & {k for t in self.tiles for k in self.keys_of(t)})
+                if standing:
+                    absent_in_tile["빼야 하는데 서 있는 건물"] = standing
                 total = sum(len(v) for v in absent_in_tile.values())
                 self.record(2, "C4", "통과" if total == 0 else "실패", f"대조표의 건물 가운데 조각에 없는 {total}채" + (" (" + ", ".join(f"{k} {len(v)}" for k, v in sorted(absent_in_tile.items())) + ")" if total else ""), [self.manifest("C4", done)])
             summaries = [F / "facts" / "summary" / f"{t}.json" for t in self.tiles] if (F / "facts" / "summary").is_dir() else ([F / "facts" / "summary.json"] if (F / "facts" / "summary.json").is_file() else [])
