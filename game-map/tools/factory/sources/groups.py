@@ -24,10 +24,12 @@ def u(reader, stage, layer, *fields):
     return d
 
 
-def g(id, match, uses, credit, edition="", root="cache", note=""):
+def g(id, match, uses, credit, edition="", root="cache", note="", kind=None):
     d = {"id": id, "root": root, "match": match, "use": True, "uses": uses, "edition": edition, "credit": credit}
     if note:
         d["note"] = note
+    if kind:
+        d["kind"] = kind
     GROUPS.append(d)
 
 
@@ -113,8 +115,8 @@ g("team-photos", r"^(jongno-photo/|graphics-sources/(?!forest-type/))", [u("land
 g("team-captures", r"^(namsan-region|namsan-gaps|parks|jongno-region|namsan-detail)/", [u("landmarks", 4, "명소")], "남산·종로·공원 작업의 캡처와 받은 기록", root="team",
   note="SOURCES-ALL.tsv에 없던 팀 폴더")
 g("forest", r"^graphics-sources/forest-type/", [u("run", 2, "나무", "비오톱유형")], OPEN + " 비오톱 유형도 사본", root="team")
-g("floor-reference", r"^reference/astra-namsan/", [u("agents", 3, "명소"), u("agents", 4, "건물"), u("agents", 7, "지면")], "남산 디오라마 기준 사이트", root="team")
-g("user", r"^docs/reference/", [u("agents", 3, "지면")], "사용자 화면 캡처", root="local")
+g("floor-reference", r"^reference/astra-namsan/", [u("agents", 3, "명소"), u("agents", 4, "건물"), u("agents", 7, "지면")], "남산 디오라마 기준 사이트", root="team", kind="기준 자료(구역 없음)")
+g("user", r"^docs/reference/", [u("agents", 3, "지면")], "사용자 화면 캡처", root="local", kind="기준 자료(구역 없음)")
 g("stopped-work", r"^worktrees-20261218/", [u("landmarks", 0, "명소"), u("landmarks", 4, "명소")], "멈춘 작업 보관본", root="local")
 g("landmark-canon", r"^design/", [u("landmarks", 4, "명소")], "서울 명소 모형 규칙 문서", root="repo")
 g("map-lists", r"^game-map/geodata/cities/seoul/landmarks", [u("landmarks", 4, "명소", "kind", "name")], "저장소에 커밋한 서울 명소 목록", root="repo")

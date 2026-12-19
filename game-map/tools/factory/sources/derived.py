@@ -30,7 +30,18 @@ def load():
 def of(key, with_key=None):
     """The derived.json entry whose parent (or checksum file) is this file, or None."""
     for e in load():
+        if e.get("check") == "children-used":
+            continue
         if key == e["parent"] or key in e.get("companions", []) or (with_key and with_key == e["parent"]):
+            return e
+    return None
+
+
+def reference_parent(key):
+    """The `children-used` entry of derived.json that names this file as a parent (a source or tool file of a standard page), or None."""
+    root, rel = key.split(":", 1)
+    for e in load():
+        if e.get("check") == "children-used" and e["root"] == root and rel in e["parents"]:
             return e
     return None
 
@@ -133,6 +144,8 @@ def main():
     reg = R.load()
     out = load_checks()
     for e in load():
+        if e["check"] == "children-used":
+            continue
         if e["check"] == "osm-pbf":
             r = check_osm(e, args.zone, reg)
         else:

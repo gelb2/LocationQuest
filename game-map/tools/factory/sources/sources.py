@@ -168,6 +168,7 @@ def main(argv=None):
     p.add_argument("--at", help="E,N in EPSG:5186 instead of a map tile key (needs --zone): the zone's GIS building that holds the point")
     p.add_argument("--json", action="store_true")
     p.add_argument("--dry", action="store_true", help="print the ledger without writing files, orders or read lines")
+    p.add_argument("--final", action="store_true", help="also fail on reference material (judging standards) no agent call carried; run at the end of the judging stage")
     p.set_defaults(fn=cmd_ledger)
     p = sub.add_parser("groups")
     p.set_defaults(fn=cmd_groups)

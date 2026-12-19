@@ -67,6 +67,10 @@ def main():
     for gid, want in groups.EXPECTED.items():
         if want is not None and len(members[gid]) != want:
             problems.append(f"group {gid}: {len(members[gid])} files, the plan's table says {want}")
+    for g in groups.GROUPS:
+        why = R.reference_problem(g, [p for _, p, _ in members[g["id"]]])
+        if why:
+            problems.append(why)
     if problems:
         print("\n".join(problems), file=sys.stderr)
         sys.exit(2)

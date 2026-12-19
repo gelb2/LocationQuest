@@ -113,7 +113,8 @@ def next_owner(g, attempts):
 
 
 def other_lines(fdir, zone):
-    out = []
+    """The other modules' read lines of the zone. A module that read a file more than once (an old run, then a new one) counts by its latest line only."""
+    latest = {}
     for p in Path(fdir).glob("*/reads.jsonl"):
         if p.parent.name == "sources":
             continue
@@ -121,8 +122,27 @@ def other_lines(fdir, zone):
             if line.strip():
                 d = json.loads(line)
                 if zone in d.get("run", ""):
-                    out.append(d)
-    return out
+                    latest[(d["reader"], d["source"], d["file"], d.get("layer"))] = d
+    return list(latest.values())
+
+
+def agent_calls(fdir):
+    """sha256 -> number of agent calls (F/agents/calls.jsonl) whose docs or files carry it."""
+    p = Path(fdir) / "agents" / "calls.jsonl"
+    n = {}
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            d = json.loads(line)
+            if d.get("event") != "start":
+                continue
+            seen = {x.get("sha256") for x in (d.get("docs") or []) + (d.get("files") or []) if x.get("sha256")}
+            if d.get("promptSha256"):
+                seen.add(d["promptSha256"])
+            for h in seen:
+                n[h] = n.get(h, 0) + 1
+    return n
 
 
 def build(zone, write=True, track_lines=True, run=None):
@@ -141,6 +161,7 @@ def build(zone, write=True, track_lines=True, run=None):
     outputs_path = fdir / "sources" / "outputs.json"
     products = json.loads(outputs_path.read_text(encoding="utf-8")).get("files", {}) if outputs_path.exists() else {}
     seen = other_lines(fdir, zone)
+    calls = agent_calls(fdir)
     cmp_only = {}
     for d in seen:
         k = (d["source"], d["file"])
@@ -157,6 +178,33 @@ def build(zone, write=True, track_lines=True, run=None):
         if root == "team" and rel in products:  # made by this repository's own tools (outputs.py): not source data, outside the blanks and refusals
             entries.append({**base, "verdict": PRODUCT, "kind": PRODUCT, "rows": 0, "inZone": 0, "adopted": {}, "adoptedTotal": 0, "nearestM": None, "method": [], "extract": None,
                             "product": products[rel]})
+            continue
+        if g.get("kind") == R.REFERENCE_KIND and not R.reference_problem(g, [rel]):
+            # a judging standard or the user's own material has no zone: it counts as used when an agent call carried its hash
+            sha = (g.get("sha256") or {}).get(rel)
+            n = calls.get(sha, 0) if sha else 0
+            via = None
+            if n == 0:
+                # a source or tool file of a page whose screens are the judging standard: it counts as used once any of its screens (the children) was carried by a call
+                pv = derived.reference_parent(key)
+                if pv:
+                    kids = [(k2, calls.get((groups[inv[k2]["group"]].get("sha256") or {}).get(k2.split(":", 1)[1], ""), 0)) for k2 in inv if re.search(pv["children"], k2.split(":", 1)[1]) and k2.split(":", 1)[0] == pv["root"]]
+                    used = [(k2, c) for k2, c in kids if c > 0]
+                    if used:
+                        via = {"children": pv["children"], "usedChildren": len(used), "ofChildren": len(kids), "calls": sum(c for _, c in used)}
+                        n = via["calls"]
+            e = {**base, "kind": R.REFERENCE_KIND, "rows": n, "inZone": 0, "adopted": {}, "adoptedTotal": 0, "nearestM": None, "extract": None,
+                 "method": [f"구역 안 행 대신 판정 호출 기록(F/agents/calls.jsonl)에 이 파일의 해시가 든 호출 수를 센다: {n}" + (f"(딸린 화면 {via['usedChildren']}개가 쓰여 이어 받음)" if via else "")], "calls": n}
+            if via:
+                e["derivedFrom"] = via
+            if n > 0:
+                e["verdict"] = "쓴다"
+                entries.append(e)
+            else:
+                e["verdict"] = ""
+                e["refused"] = "기준 자료(구역 없음)는 판정 호출 기록에 이 파일의 해시가 한 번 이상 있어야 쓴 것으로 센다: 기록이 0이다"
+                refused.append(e)
+                entries.append(e)
             continue
         parent = primary_of(key, inv, groups)
         if g["id"] in ("ngii-sums", "notes"):
@@ -215,7 +263,10 @@ def build(zone, write=True, track_lines=True, run=None):
             e["basis"] = ONLY_REASON
             e["recount"] = {"rows": r["rows"], "inZone": 0, "nearestM": r.get("nearestM"), "scope": {"zone": zone, "box5186": zonecut_box(rts["cache"], zone)}}
         entries.append(e)
-    out = {"v": 1, "zone": zone, "entries": entries, "blanks": blanks, "refused": refused}
+    ref = [e for e in refused if e.get("kind") == R.REFERENCE_KIND]
+    out = {"v": 1, "zone": zone, "entries": entries, "blanks": blanks, "refused": refused,
+           "blocking": [{"source": e["source"], "file": e["file"], "refused": e["refused"]} for e in refused if e.get("kind") != R.REFERENCE_KIND],
+           "referencePending": [{"source": e["source"], "file": e["file"], "refused": e["refused"]} for e in ref]}
     if write:
         d = fdir / "sources" / "ledger"
         d.mkdir(parents=True, exist_ok=True)
@@ -337,12 +388,17 @@ def make_orders(zone, refused, groups, fdir):
     for e in refused:
         g = groups[e["source"]]
         oid = f"{zone}:{e['source']}:{e['file']}"
-        n = attempts.get(oid, 0) + 1
-        now[oid] = n
+        prev = attempts.get(oid)
+        sig = [e["refused"], e["inZone"], e["adoptedTotal"], e["rows"]]
+        if isinstance(prev, int):  # the earlier plain count
+            prev = {"n": 0, "sig": None}  # the old count grew with every rerun of the same result
+        # counting the same result again is not another attempt: the count grows only when a module's new work changed the result
+        n = (prev["n"] if prev and prev["sig"] == sig else (prev["n"] + 1 if prev else 1))
+        now[oid] = {"n": n, "sig": sig}
         use = next((u for u in g["uses"] if u["reader"] != "sources"), g["uses"][0])
         orders.append({"id": oid, "source": e["source"], "root": e["root"], "file": e["file"], "reader": next_owner(g, n - 1), "stage": use["stage"], "layer": use["layer"],
                        "fields": sorted(e["adopted"], key=lambda k: -e["adopted"][k])[:12] or use.get("fields", []), "inZone": e["inZone"], "refused": e["refused"],
-                       "attempt": n, "reassigned": n > RETRY_LIMIT, "task": task_text(g, e)})
+                       "attempt": n, "reassigned": n > RETRY_LIMIT, "blocksStage3": e.get("kind") != R.REFERENCE_KIND, "task": task_text(g, e)})
     att_path.write_text(json.dumps(now, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (d / f"{zone}.json").write_text(json.dumps({"v": 1, "zone": zone, "orders": orders}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return orders
@@ -378,13 +434,14 @@ def cmd_zone(args):
         for b in out["blanks"]:
             lines.append(f"빈칸 {b['source']} · {b['root']}:{b['file']} — {b['why']}")
         for e in out["refused"]:
-            lines.append(f"반려 {e['source']} · {e['file']} — {e['refused']}")
+            lines.append(f"반려{' (기준 자료: 판정 단계 끝에 검사)' if e.get('kind') == R.REFERENCE_KIND else ''} {e['source']} · {e['file']} — {e['refused']}")
         n = len(out["entries"]) + len(out["blanks"])
-        lines.append(f"구역 {args.zone}: 파일 {n}개, 쓴다 {sum(1 for e in out['entries'] if e['verdict'] == '쓴다')}, 안 쓴다 {sum(1 for e in out['entries'] if e['verdict'] == '안 쓴다')}, 빈칸 {len(out['blanks'])}, 반려 {len(out['refused'])}")
+        lines.append(f"구역 {args.zone}: 파일 {n}개, 쓴다 {sum(1 for e in out['entries'] if e['verdict'] == '쓴다')}, 안 쓴다 {sum(1 for e in out['entries'] if e['verdict'] == '안 쓴다')}, 빈칸 {len(out['blanks'])}, 반려 {len(out['refused'])}(3단계를 막는 것 {len(out['blocking'])}, 기준 자료 {len(out['referencePending'])})")
         print("\n".join(lines))
         if not args.dry:
             (R.factory_dir() / "sources" / "ledger" / f"{args.zone}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return 1 if out["blanks"] or out["refused"] else 0
+    # reference material (judging standards) is used by the judging stage itself: it does not hold the start of stage 3, and `--final` (run at the end of the judging stage) checks it
+    return 1 if out["blanks"] or out["blocking"] or (getattr(args, "final", False) and out["referencePending"]) else 0
 
 
 # ------------------------------------------------------------------ one building

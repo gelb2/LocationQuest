@@ -90,17 +90,21 @@ def zone_context(cache, zone):
     ctx = {"zone": zone, "box": box, "dongs": set(), "names": set(), "tiles": z}
     admin = json.loads((cache / "seoul/admin/HangJeongDong_ver20261001.geojson").read_text(encoding="utf-8"))
     b4326 = box_in(box, 4326)
+    from shapely.geometry import box as sbox, shape as sshape
+    zbox4326 = sbox(*b4326)
+
+    def mostly_in(geom, zbox):
+        """A dong belongs to the zone when a quarter of it, or a tenth of the zone, lies in the zone box (a dong that only touches the box does not)."""
+        if not geom.is_valid:
+            geom = geom.buffer(0)
+        inter = geom.intersection(zbox).area
+        return inter > 0 and (inter / max(geom.area, 1e-12) >= 0.25 or inter / zbox.area >= 0.10)
+
     for f in admin["features"]:
         p = f["properties"]
         if p.get("sido") != "11":
             continue
-        pts = [c for ring in (f["geometry"]["coordinates"] if f["geometry"]["type"] == "Polygon" else [r for poly in f["geometry"]["coordinates"] for r in poly]) for c in ring]
-        xs, ys = [c[0] for c in pts], [c[1] for c in pts]
-        if max(xs) < b4326[0] or min(xs) > b4326[2] or max(ys) < b4326[1] or min(ys) > b4326[3]:
-            continue
-        # the polygon's box meets the zone; keep it when a vertex or the zone's centre lies in it (coarse, the names only widen the text match)
-        cx, cy = (b4326[0] + b4326[2]) / 2, (b4326[1] + b4326[3]) / 2
-        if any(b4326[0] <= x <= b4326[2] and b4326[1] <= y <= b4326[3] for x, y in pts) or (min(xs) <= cx <= max(xs) and min(ys) <= cy <= max(ys)):
+        if mostly_in(sshape(f["geometry"]), zbox4326):
             parts = p["adm_nm"].split()
             ctx["dongs"].add((parts[1], parts[2]))
     # 법정동 (the register names these, not the 행정동): the NGII 읍면동 shapes that meet the zone, named with their 구 from the 시군구 shapes
@@ -121,7 +125,7 @@ def zone_context(cache, zone):
         gus[str(d["BJCD"])[:5]] = d["NAME"]
     for rec in shapes_of("N3A_G0110000").iterShapeRecords():
         x0, y0, x1, y1 = rec.shape.bbox
-        if x1 >= b5179[0] and x0 <= b5179[2] and y1 >= b5179[1] and y0 <= b5179[3]:
+        if x1 >= b5179[0] and x0 <= b5179[2] and y1 >= b5179[1] and y0 <= b5179[3] and mostly_in(sshape(rec.shape.__geo_interface__), sbox(*b5179)):
             d = rec.record.as_dict()
             ctx["dongs"].add((gus.get(str(d["BJCD"])[:5], ""), d["NAME"]))
     lm = cache / "seoul/places" / f"{zone}-landmarks.json"
@@ -129,6 +133,10 @@ def zone_context(cache, zone):
         ctx["names"] |= {x["name"] for x in json.loads(lm.read_text(encoding="utf-8")).get("landmarks", []) if len(x.get("name", "")) >= 3}
     ctx["names"] |= {d[1] for d in ctx["dongs"] if len(d[1]) >= 3}
     ctx["names"].add(zone)
+    import place_index
+    ctx["core"] = set(ctx["names"])  # landmark, dong and zone names: what a document or a photo's path is scanned for
+    ctx["places"] = place_index.names_in_box(place_index.load(), box)  # place names whose coordinates lie in the zone box (OSM)
+    ctx["names"] |= ctx["places"]
     return ctx
 
 
@@ -145,7 +153,19 @@ def text_in_zone(text, ctx):
 
 
 def keyword_in_zone(text, ctx):
-    return any(n in text for n in ctx["names"])
+    """A name of the zone's names occurs in the text. The names are indexed by their first three characters so a row costs one lookup a position."""
+    pre = ctx.get("_pre")
+    if pre is None:
+        pre = {}
+        for n in ctx["names"]:
+            if len(n) >= 3:
+                pre.setdefault(n[:3], []).append(n)
+        ctx["_pre"] = pre
+    for i in range(len(text) - 2):
+        c = pre.get(text[i:i + 3])
+        if c and any(text.startswith(n, i) for n in c):
+            return True
+    return False
 
 
 # ------------------------------------------------------------------ sinks and totals
@@ -601,7 +621,7 @@ def cut_tif(cut, ctx, path, inv, label):
 
 def cut_doc(cut, ctx, path, rel, inv, label, text_ok=True):
     """A file that is not a table: read it through and look for the zone's name, a dong or a landmark in its path and its text."""
-    keys = ctx["names"]
+    keys = ctx["core"]
     hit_path = any(k in rel for k in keys)
     hits = 0
     lines = 0
@@ -733,6 +753,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--only")
     ap.add_argument("--redo", action="store_true")
+    ap.add_argument("--redo-text", action="store_true", help="redo only the files read by place names and dong names (no coordinates), after the zone's name set changed")
     args = ap.parse_args()
     reg = R.load()
     rts = R.root_paths(reg)
@@ -751,11 +772,12 @@ def main():
         n = f"{abs(hash_name(key)):012d}"
         res = out_dir / "results" / f"{n}.json"
         if res.exists() and not args.redo and not json.loads(res.read_text(encoding="utf-8")).get("error"):
-            continue
+            if not (args.redo_text and any("법정동" in m or "구역 이름" in m for m in json.loads(res.read_text(encoding="utf-8")).get("methods", []))):
+                continue
         jobs.append((v["bytes"], (root, rel, {k: str(p) for k, p in rts.items()}, args.zone, str(out_dir), n)))
     jobs.sort(key=lambda j: -j[0])
     ctx = zone_context(rts["cache"], args.zone)
-    (out_dir / "context.json").write_text(json.dumps({"zone": args.zone, "box5186": ctx["box"], "tiles": ctx["tiles"], "dongs": sorted(ctx["dongs"]), "names": sorted(ctx["names"])}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "context.json").write_text(json.dumps({"zone": args.zone, "box5186": ctx["box"], "tiles": ctx["tiles"], "dongs": sorted(ctx["dongs"]), "names": sorted(ctx["names"])[:3000], "placeNames": len(ctx["places"])}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(jobs)} files; zone box {ctx['box']}; dongs {sorted(ctx['dongs'])}", file=sys.stderr)
     with Pool(args.jobs, initializer=init, initargs=(inv, ctx), maxtasksperchild=1) as pool:
         for i, r in enumerate(pool.imap_unordered(run_file, [j[1] for j in jobs]), 1):

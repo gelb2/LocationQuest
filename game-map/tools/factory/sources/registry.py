@@ -51,6 +51,25 @@ def factory_dir(reg=None, repo=None):
     return repo / "game-map" / ".terrain-cache" / "seoul" / "factory"
 
 
+REFERENCE_KIND = "기준 자료(구역 없음)"
+REFERENCE_ALLOWED = {"floor-reference", "user"}
+
+
+def reference_problem(g, paths=()):
+    """Why a group may not be a `기준 자료(구역 없음)` group, or None. The kind is for judging standards and the user's own material only, never for Seoul source data:
+    the group id must be on the allowed list, its root must not be the data cache, and no file may sit under seoul/."""
+    if g.get("kind") != REFERENCE_KIND:
+        return None
+    if g["id"] not in REFERENCE_ALLOWED:
+        return f"{g['id']}: '{REFERENCE_KIND}' is only for judging standards and the user's material ({', '.join(sorted(REFERENCE_ALLOWED))})"
+    if g["root"] in ("cache", "download", "repo"):
+        return f"{g['id']}: '{REFERENCE_KIND}' cannot hold files of the root {g['root']}"
+    bad = [p for p in paths if p.startswith("seoul/") or "/seoul/" in p]
+    if bad:
+        return f"{g['id']}: '{REFERENCE_KIND}' cannot hold Seoul source files ({bad[0]})"
+    return None
+
+
 class Matcher:
     """Finds the group of a file."""
 

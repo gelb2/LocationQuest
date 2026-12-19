@@ -173,13 +173,76 @@ class Ledger(unittest.TestCase):
         out = self.build()
         self.assertIn("채택된 값이 0", out["refused"][0]["refused"])
 
-    def test_third_refusal_moves_the_order_to_another_module(self):
+    def test_same_result_counted_again_is_not_another_attempt(self):
         a, b, c = self.keys
         self.put(result(a, 10, 3, {}), result(b, 10, 0), result(c, 7, 7, {"x": 7}))
+        orders = [self.build()["orders"][0] for _ in range(5)]
+        self.assertEqual([(o["reader"], o["attempt"]) for o in orders], [("facts", 1)] * 5)
+
+    def test_third_refusal_moves_the_order_to_another_module(self):
+        a, b, c = self.keys
         readers = []
-        for _ in range(4):
+        for n in range(4):  # each round the module's work changed the result, and the file is still refused
+            self.put(result(a, 10, 3 + n, {}), result(b, 10, 0), result(c, 7, 7, {"x": 7}))
             readers.append(self.build()["orders"][0]["reader"])
         self.assertEqual(readers, ["facts", "facts", "facts", "agents"])
+
+    def test_reference_material_closes_when_an_agent_call_carried_its_hash(self):
+        reg = json.loads((self.root / "registry.json").read_text())
+        reg["roots"].append({"id": "team", "path": ".git/team"})
+        reg["groups"].append({"id": "floor-reference", "root": "team", "kind": R.REFERENCE_KIND, "match": "^reference/", "use": True,
+                              "uses": [{"stage": 3, "layer": "명소", "reader": "agents"}, {"stage": 1, "layer": "명소", "reader": "sources"}], "sha256": {"reference/a.md": "h1", "reference/b.md": "h2"}})
+        (self.root / "registry.json").write_text(json.dumps(reg, ensure_ascii=False))
+        for n in ("a.md", "b.md"):
+            self.inv[f"team:reference/{n}"] = {"group": "floor-reference", "bytes": 4, "kind": "text", "rows": 1}
+        (self.root / "F/agents").mkdir(parents=True, exist_ok=True)
+        (self.root / "F/agents/calls.jsonl").write_text(json.dumps({"event": "start", "docs": [{"sha256": "h1"}], "files": []}) + "\n")
+        a, b, c = self.keys
+        self.put(result(a, 10, 3, {"x": 3}), result(b, 10, 0), result(c, 7, 7, {"x": 7}))
+        out = self.build()
+        by = {x["file"]: x for x in out["entries"] if x["source"] == "floor-reference"}
+        self.assertEqual((by["reference/a.md"]["verdict"], by["reference/a.md"]["calls"]), ("쓴다", 1))
+        self.assertEqual([x["file"] for x in out["refused"]], ["reference/b.md"])
+        self.assertIn("기록이 0", out["refused"][0]["refused"])
+        self.assertEqual(out["blocking"], [])  # reference material does not hold stage 3
+        self.assertEqual([x["file"] for x in out["referencePending"]], ["reference/b.md"])
+
+    def test_reference_parent_closes_when_a_child_screen_was_carried(self):
+        import derived
+        saved = (derived.load, derived.load_checks)
+        self.addCleanup(lambda: (setattr(derived, "load", saved[0]), setattr(derived, "load_checks", saved[1])))
+        derived.load = lambda: [{"check": "children-used", "root": "team", "parents": ["reference/p.js"], "children": r"^reference/view-.*\.webp$"}]
+        reg = json.loads((self.root / "registry.json").read_text())
+        reg["roots"].append({"id": "team", "path": ".git/team"})
+        reg["groups"].append({"id": "floor-reference", "root": "team", "kind": R.REFERENCE_KIND, "match": "^reference/", "use": True,
+                              "uses": [{"stage": 3, "layer": "명소", "reader": "agents"}, {"stage": 1, "layer": "명소", "reader": "sources"}], "sha256": {"reference/p.js": "hp", "reference/view-1.webp": "hv"}})
+        (self.root / "registry.json").write_text(json.dumps(reg, ensure_ascii=False))
+        for n in ("p.js", "view-1.webp"):
+            self.inv[f"team:reference/{n}"] = {"group": "floor-reference", "bytes": 4, "kind": "text", "rows": 1}
+        (self.root / "F/agents").mkdir(parents=True, exist_ok=True)
+        (self.root / "F/agents/calls.jsonl").write_text(json.dumps({"event": "start", "docs": [], "files": [{"sha256": "hv"}]}) + "\n")
+        a, b, c = self.keys
+        self.put(result(a, 10, 3, {"x": 3}), result(b, 10, 0), result(c, 7, 7, {"x": 7}))
+        out = self.build()
+        p = next(x for x in out["entries"] if x["file"] == "reference/p.js")
+        self.assertEqual((p["verdict"], p["derivedFrom"]["usedChildren"]), ("쓴다", 1))
+
+    def test_reference_kind_is_refused_for_seoul_source_data(self):
+        g = {"id": "vworld", "root": "cache", "kind": R.REFERENCE_KIND}
+        self.assertIn("only for judging standards", R.reference_problem(g, ["seoul/vworld/x.shp"]))
+        ok = {"id": "floor-reference", "root": "team", "kind": R.REFERENCE_KIND}
+        self.assertIsNone(R.reference_problem(ok, ["reference/a.md"]))
+        self.assertIn("Seoul source", R.reference_problem(ok, ["seoul/vworld/x.shp"]))
+        self.assertIn("cannot hold", R.reference_problem({"id": "user", "root": "cache", "kind": R.REFERENCE_KIND}, ["a.png"]))
+
+    def test_old_read_line_of_a_module_is_replaced_by_its_latest(self):
+        d = self.root / "F/layers"
+        d.mkdir(parents=True, exist_ok=True)
+        old = {"run": "r1-z", "source": "alpha", "file": "seoul/x/a.csv", "reader": "layers", "layer": "건물", "rows": 5, "inZone": 99, "adopted": {}}
+        new = {**old, "run": "r2-z", "inZone": 0}
+        (d / "reads.jsonl").write_text(json.dumps(old) + "\n" + json.dumps(new) + "\n")
+        lines = ledger.other_lines(self.root / "F", "z")
+        self.assertEqual([x["inZone"] for x in lines], [0])
 
     def test_exit_code_of_the_command(self):
         import sources
