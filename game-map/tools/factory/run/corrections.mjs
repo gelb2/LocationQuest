@@ -19,6 +19,7 @@ export function correctSettings(tile, entries, { buildings } = corrections()) { 
 export const within = (ring, [x, z]) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [c, d] = ring[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) hit = !hit; } return hit; };
 /** 도형의 점 가운데 구역 안에 든 몫. 닫힌 윤곽은 가운데 점도 센다. */
 const share = (ring, shape) => { const points = [...shape]; if (shape.length > 3) points.push([0, 1].map(k => shape.slice(1).reduce((sum, p) => sum + p[k], 0) / (shape.length - 1))); return points.filter(p => within(ring, p)).length / points.length; };
+const areaOf = ring => Math.abs(ring.reduce((sum, [x, z], i) => { const [p, q] = ring[(i + 1) % ring.length]; return sum + x * q - p * z; }, 0)) / 2;
 /** 윤곽의 넓이 가운데 구역 안에 든 몫: 윤곽을 촘촘한 점으로 채워 센다. */
 const covered = (ring, shape) => { const [xs, zs] = [0, 1].map(k => shape.map(p => p[k])), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; let all = 0, hit = 0; for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) { const p = [x0 + (x1 - x0) * (i + .5) / 24, z0 + (z1 - z0) * (j + .5) / 24]; if (within(shape, p)) { all++; if (within(ring, p)) hit++; } } return all ? hit / all : share(ring, shape); };
 /** 네모 [-half, half]로 자른 닫힌 윤곽. */
@@ -40,7 +41,6 @@ export function correctTiles(folder, ids, { buildings, demolished } = correction
     const [east, south] = id.split('_').map(Number), ox = west + (east + .5) * size, oy = north - (south + .5) * size, tile = index.tiles[id];
     const zones = (demolished ?? []).flatMap(zone => zone.blocks.map((block, number) => ({ zone, number, ring: block.map(([x, y]) => [x - ox, oy - y]) }))).filter(({ ring }) => ring.some(([x, z]) => Math.abs(x) < half + 60 && Math.abs(z) < half + 60) || within(ring, [0, 0]));
     const ours = buildings.filter(one => { const [x, z] = one.tile.split('_').map(Number); return Math.abs(x - east) < 2 && Math.abs(z - south) < 2; });
-    if (!zones.length && !ours.length) continue;
     const file = (layer, key) => join(folder, id, `${layer}-${key}`), change = (layer, edit) => {
       if (!tile.layers[layer]) return;
       const [digest, , packed] = tile.layers[layer], plain = file(layer, digest.slice(0, 12)) + '.json', zipped = existsSync(plain + '.gz'), body = JSON.parse(zipped ? gunzipSync(readFileSync(plain + '.gz')) : readFileSync(plain)), before = JSON.stringify(body);
@@ -52,6 +52,9 @@ export function correctTiles(folder, ids, { buildings, demolished } = correction
       if (packed) { const tight = encodeCoordinates(raw), key = sha(tight).slice(0, 12); writeFileSync(file(layer, key) + '.bin.gz', gzipSync(tight, { level: 9 })); tile.layers[layer].push(key); }
       done.push(`${id}/${layer}`);
     };
+    // 한 블록을 통째로 덮는 횡단보도 면(자료의 외곽선이 길 밖으로 이어진 것)은 횡단보도가 아니다.
+    change('street', data => { if (data.crosswalks) data.crosswalks = data.crosswalks.filter(item => !(item.ring?.length > 3 && areaOf(item.ring) > 1000)); });
+    if (!zones.length && !ours.length) continue;
     const standing = (item, zone) => zone.keep.includes(item.sourceId) || item.year > Number(zone.started.slice(0, 4));
     const razed = item => { for (const { zone, ring } of zones) if (covered(ring, item.ring) >= .5) { if (standing(item, zone)) { kept.push({ zone: zone.name, key: item.sourceId, year: item.year }); return false; } cleared[zone.name] = (cleared[zone.name] ?? new Set()).add(item.sourceId); drop.add(item.sourceId); return true; } return false; };
     for (const layer of ['structures', 'edge']) change(layer, data => {

@@ -10,8 +10,6 @@ import { Parts, partsMaterial } from './parts.js';
 import { areaOf, boxAround } from './street-records.js';
 
 // The photographed earth under these colours keeps about a quarter of the light: the colour named here is that of the finished surface.
-/** 잔해가 덮인 터의 색: 부순 콘크리트와 벽돌이 섞여 흙보다 밝고 잿빛이다. */
-const rubble = hex => new THREE.Color(hex).multiplyScalar(5.2).multiply(new THREE.Color(.94, 1, 1.75));
 const yellowed = new THREE.Color(.96, .94, 1.3);
 export const onEarth = (hex, strength = 1) => new THREE.Color(hex).multiplyScalar(2.4 * strength).multiply(yellowed);
 const steel = { rough: .5, metal: .5 }, hoarding = ['#e9ebe8', '#dfe5e6', '#8fa9b5', '#6f8f84'], craneYellow = '#d99a1e';
@@ -159,19 +157,39 @@ function weeds(batch, ground, ring, area, seed) {
   }
 }
 
+let debrisPaint;
+/** 부순 콘크리트와 벽돌 조각: 8m 얼룩, 1.5m 무더기, 0.3m 조각을 땅의 자리로 겹친다. 먼 화면에서는 조각을 화소 크기에 맞춰 옅게 한다. */
+function debrisMaterial() {
+  if (debrisPaint) return debrisPaint;
+  debrisPaint = new THREE.MeshStandardMaterial({ name: 'Site debris', vertexColors: true, roughness: .96, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  debrisPaint.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 rubbleAt;\n' + shader.vertexShader.replace('#include <project_vertex>', 'rubbleAt = (modelMatrix * vec4(transformed, 1.)).xyz;\n#include <project_vertex>');
+    shader.fragmentShader = `varying vec3 rubbleAt;
+      float rubbleHash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+      float rubbleNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rubbleHash(i), rubbleHash(i + vec2(1., 0.)), f.x), mix(rubbleHash(i + vec2(0., 1.)), rubbleHash(i + 1.), f.x), f.y); }
+      ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 rubbleP = mod(rubbleAt.xz, 4096.); float rubbleFar = fwidth(rubbleP.x) + fwidth(rubbleP.y);
+      float stain = rubbleNoise(rubbleP * .13) * .6 + rubbleNoise(rubbleP * .31 + 7.) * .4, lump = rubbleNoise(rubbleP * .75 + 3.), grain = floor(rubbleNoise(rubbleP * 3.1) * 5.) / 5.;
+      diffuseColor.rgb *= .62 + .55 * stain + .3 * (lump - .5) * smoothstep(3., .6, rubbleFar) + .7 * (grain - .4) * smoothstep(.5, .06, rubbleFar);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, .86, .7), smoothstep(.62, .8, rubbleNoise(rubbleP * .5 + 19.)) * .55);`);
+  };
+  return debrisPaint;
+}
+
 /** Draws every site of the tile: one mesh of earth and weeds, one of what is built on them. It belongs to what a far camera sees, for a crane stands above the roofs.
  * Returns how many there are and how many were drawn. */
 export function* siteSteps(group, data, { ground, land, detail }) {
   const rows = (recordsOf(data)).filter(row => row.role === 'site' && row.ring?.length > 3), tally = { records: (recordsOf(data)).filter(row => row.role === 'site').length, drawn: 0, cranes: 0 };
   if (!rows.length) return tally;
-  const street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]), soil = new PaintedBatch(), parts = new Parts();
+  const street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]), soil = new PaintedBatch(), debris = new PaintedBatch(), parts = new Parts();
   for (const row of rows) {
     const seed = hashId(row.id), area = areaOf(row.ring), box = boxAround(row.ring), work = underWork(row), item = { ring: row.ring, holes: row.holes ?? [] };
     if (!box) continue;
     const over = (x, z) => ground(x, z) + .07;
     const cleared = row.attrs?.phase === 'cleared';
     // The bare ground in patches of three browns, as dug and driven earth is.
-    const tones = cleared ? ['#b5aea3', '#a69e92', '#c4bdb2'].map(rubble) : (work ? ['#9c9288', '#8d8379', '#a89e93'] : ['#98928a', '#8c897f', '#a29c92']).map(hex => soil.in(onEarth(hex))), patchy = Object.create(soil);
+    // 잔해가 덮인 터는 부순 콘크리트와 벽돌이 섞여 흙보다 밝고 잿빛이다. 흙과 풀 사진을 쓰지 않고 색만 칠한다.
+    const bed = cleared ? debris : soil, tones = cleared ? ['#857d72', '#878075', '#837a6f'].map(hex => bed.in(new THREE.Color(hex))) : (work ? ['#9c9288', '#8d8379', '#a89e93'] : ['#98928a', '#8c897f', '#a29c92']).map(hex => soil.in(onEarth(hex))), patchy = Object.create(bed);
     patchy.triangle = (a, b, c) => tones[Math.abs(Math.round(Math.sin((a[0] + b[0] + c[0]) * .11 + seed) * 1.6 + Math.sin((a[2] + b[2] + c[2]) * .13) * 1.6)) % 3].triangle(a, b, c);
     patchy.floor(item, over, 3);
     yield;
@@ -204,7 +222,7 @@ export function* siteSteps(group, data, { ground, land, detail }) {
       });
       for (let index = 0; index < (cleared ? Math.min(36, Math.floor(area / 420)) : Math.min(4, Math.floor(area / 260) + 1)); index++) {
         const radius = 1.6 + (seed >>> index % 20) % 10 / (cleared ? 3 : 6), place = spot('heap' + index, radius);
-        if (place) heap(soil, over, place, radius, seed + index, cleared ? (index % 3 ? ['#4a4e50', '#3f4345', '#565a5b'] : ['#b9a994', '#a5947f', '#c9bcaa']).map(rubble) : undefined);
+        if (place) heap(bed, over, place, radius, seed + index, cleared ? (index % 3 ? ['#4a4e50', '#3f4345', '#565a5b'] : ['#b9a994', '#a5947f', '#c9bcaa']).map(hex => new THREE.Color(hex)) : undefined);
       }
     }
     tally.drawn++;
@@ -212,6 +230,8 @@ export function* siteSteps(group, data, { ground, land, detail }) {
   }
   const earth = addBatch(group, soil, land, { cast: true });
   if (earth) earth.name = 'Site earth';
+  const cover = addBatch(group, debris, debrisMaterial(), { cast: true });
+  if (cover) cover.name = 'Site debris';
   if (parts.index.length) {
     const mesh = new THREE.Mesh(parts.build(), partsMaterial('Site works', detail, [0, -1000, 0]));
     mesh.name = 'Site works';
