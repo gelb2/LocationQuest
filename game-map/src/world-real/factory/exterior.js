@@ -30,6 +30,7 @@ const names = list => list.map(n => presetByName[n] ?? presets[n]);
 export function presetIndex(item) {
   const F = item.floors ?? Math.max(1, Math.round((item.heightM ?? 3.2) / 3.2)), Y = item.year ?? 0, use = item.use ?? '', structure = item.structure ?? '', key = item.id;
   const sets = [];
+  if (item.roof === 'hanok') return 48;   // 한옥은 용도와 상관없이 회벽 + 나무 기둥·인방 + 살창
   if (/공동주택/.test(use) && F >= 10) sets.push(Y >= 1 && Y < 1990 ? [46] : Y >= 2005 ? [47] : [9, 10, 11]);
   else if (/공동주택/.test(use)) sets.push(Y && Y < 1990 ? [0, 2, 27, 20] : Y < 2002 && Y ? [0, 2, 14, 15, 26] : Y < 2013 && Y ? [14, 24, 29, 4] : Y ? [12, 13, 31, 24] : [0, 2, 14, 15, 26]);
   else if (/단독주택/.test(use)) {
@@ -117,6 +118,7 @@ export function entranceType(item) {
   if ((item.shops?.length ?? 0) > 0) return 'shops';
   if (/공장|창고|자동차|위험물/.test(use)) return 'shutter';
   if (/공동주택|다가구/.test(use) && F >= 4 && Y >= 2002) return 'pilotis';
+  if (/공동주택|다가구/.test(use) && F >= 3) return 'glass';   // 공동 현관
   if (item.roof === 'hanok') return 'gate';
   if (/업무|공공|교육|문화/.test(use) && F >= 6) return 'canopy';
   if (/주택/.test(use)) return 'steel';

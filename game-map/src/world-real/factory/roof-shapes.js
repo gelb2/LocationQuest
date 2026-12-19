@@ -22,6 +22,7 @@ function heightOf(shape, f, rise) {
   switch (shape) {
     case 'shed': return p => rise * (v(p) + 1) / 2;
     case 'vault': return p => rise * Math.sqrt(Math.max(0, 1 - v(p) ** 2));
+    case 'gable': return p => rise * (1 - Math.abs(v(p)));
     case 'dome': return p => rise * Math.sqrt(Math.max(0, 1 - u(p) ** 2 - v(p) ** 2));
     case 'pyramid': return p => rise * Math.max(0, 1 - Math.max(Math.abs(u(p)), Math.abs(v(p))));
     case 'mansard': return p => {
@@ -57,7 +58,7 @@ export function drawRoof(shape, item, y, rise, { tiles, ends, flatBatch }) {
     }
     shape = 'pyramid';
   }
-  const f = frameOf(ring), h = heightOf(shape === 'gable' ? 'vault' : shape, f, rise), step = shape === 'sawtooth' ? .45 : Math.max(.6, Math.min(2.5, Math.max(f.hl, f.hw) / 8));
+  const f = frameOf(ring), h = heightOf(shape, f, rise), step = shape === 'sawtooth' ? .45 : Math.max(.6, Math.min(2.5, Math.max(f.hl, f.hw) / 8));
   tiles.floor(item, (x, z) => y + h([x, z]), step);
   // 벽 끝의 틈: 둘레를 step 간격으로 나눠 바닥 높이에서 지붕 높이까지 벽 삼각형을 친다.
   for (let i = 1; i < item.ring.length; i++) {

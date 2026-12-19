@@ -4,6 +4,7 @@ import { hashId } from '../../mapped/spatial.js';
 import { isTrading } from '../ground-floor.js';
 import { cleanRing } from './parts-mesh.js';
 import { exteriorOf, windowKind } from './index.js';
+import { entranceType } from './exterior.js';
 
 const pick = (list, key) => list[hashId(key) % list.length];
 /** 마감 id → 부품 조립이 쓰는 벽 종류 분류. */
@@ -18,7 +19,7 @@ export function specFromRecord(item, lib, options = {}) {
   const year = item.year ?? 0, use = item.use ?? '', structure = item.structure ?? '', key = item.id;
   const ex = exteriorOf({ ...item, floors }), win = windowKind(ex.window).geometry;
   const hanok = ex.roof.shape === 'hanok', home = /주택/.test(use), trading = isTrading(item);
-  const roof = hanok ? 'hanok' : ['gable', 'hip'].includes(ex.roof.shape) ? 'pitched' : 'flat';
+  const roofShape = ex.roof.shape, roof = roofShape === 'flat' ? 'flat' : roofShape === 'hanok' ? 'hanok' : 'pitched';
   const wallKind = ex.finish, role = roles[wallKind] ?? 'masonry';
   const curtain = win.style === 'curtain' || wallKind === 'glass';
   const windows = { ...win, style: curtain ? 'curtain' : win.style, reveal: win.reveal ?? .16 };
@@ -45,11 +46,12 @@ export function specFromRecord(item, lib, options = {}) {
   return {
     id: item.id, origin: [cx, cz], baseY: options.baseY ?? 0, point: [0, 0],
     ring: move(closed), holes: (item.holes ?? []).map(h => move(h)),
-    floors, height, year, use, structure, roof,
+    floors, height, year, use, structure, roof, roofShape, roofRise: ex.roof.riseM,
+    entrance: { type: item.settings?.entrance?.type ?? entranceType(item), at: item.settings?.entrance?.at },
     plinthHeight: ex.base?.heightM ?? .55, parapet: roof === 'flat' ? (ex.roof.parapetM ?? (floors >= 5 ? 1.1 : .9)) : 0, parapetWidth: .2,
     groundHeight: trading ? 3.9 : home ? 3.0 : 3.5,
     materials, windows, bands, corners: false, balconies, fireStair, unitShare: home ? .3 : .22,
-    ground: { kind: trading ? 'shop' : 'house', names: [...new Set([...names, ...allNames])].filter(n => n.length <= 8).slice(0, 6), bay: 3.4 },
+    ground: { kind: trading && roofShape !== 'hanok' ? 'shop' : 'house', names: [...new Set([...names, ...allNames])].filter(n => n.length <= 8).slice(0, 6), bay: 3.4 },
     exterior: ex,
     summary: { wallKind, preset: ex.preset, window: ex.window, wear: +ex.wear.toFixed(2), dirt: +ex.dirt.toFixed(2) },
   };

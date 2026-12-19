@@ -139,7 +139,9 @@ export function facadeSkinMaterial(kind, library, detail) {
       float drip = smoothstep(.40, .74, run.r), wall = 1. - clamp(pane + paneEdge.y + aGlass, 0., 1.);
       float grime = wall * clamp(exp(-vRim.y / 2.2) * (.10 + .45 * drip) + under * nearWall * .5 * drip + .16 * smoothstep(.5, .78, blot.r), 0., 1.);
       wallTexel.rgb *= (.86 + .20 * vRim.z) * mix(vec3(1.), vec3(.60, .58, .55), clamp(grime * (.35 + dirtK * 1.1), 0., .75));
-      wallTexel.rgb = mix(wallTexel.rgb, vec3(dot(wallTexel.rgb, vec3(.3, .59, .11))), wearK * .18 * wall);
+      wallTexel.rgb = mix(wallTexel.rgb, vec3(dot(wallTexel.rgb, vec3(.3, .59, .11))), wearK * .32 * wall);
+      // 오래된 건물은 전체가 바래고 얼룩진다: 준공 연도에서 온 마모와 때가 클수록 어둡고 얼룩이 짙다.
+      wallTexel.rgb *= 1. - wall * (.10 * dirtK + .12 * wearK * smoothstep(.3, .8, blot.r));
       float worn = wall * smoothstep(.20, .02, min(min(wallAt.x, vRim.x), vRim.y * 1.4)) * smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r) * nearWall;
       wallTexel.rgb = mix(wallTexel.rgb, vec3(.56, .53, .48), worn * .3 * wearK);
       float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - .7 * run.g;

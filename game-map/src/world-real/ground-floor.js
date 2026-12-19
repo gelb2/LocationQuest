@@ -132,7 +132,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
     relief(batches.frame, wall, from, to, low, low + .07, .09, .14);
     for (const side of [from - .05, to]) relief(batches.housing, wall, side, side + .05, low, high, .06, .13);
   };
-  const rooms = [], blades = [];
+  const rooms = [], blades = [], shown_name = new Set();
   // 세어 본 값(비교표용): 건물 수, 출입구가 있는 건물 수, 닫힌 셔터 칸, 열린 가게 칸, 차양, 간판.
   const counts = { buildings: 0, withDoor: new Set(), shutters: 0, openBays: 0, awnings: 0, boards: 0, fences: 0 };
   const buildings = data.structures.buildings, built = areaIndex(buildings);
@@ -210,13 +210,18 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
     const fronts = streetWalls(item, street, built).filter(({ wall }) => !faced(wall));
     if (!fronts.length || item.heightM < 2.6) continue;
     counts.buildings++;
-    const trading = isTrading(item);
+    // 한옥은 가게 앞이 아니라 대문과 담이 있는 집이다. 병원·사무실·학교·숙박 같은 건물의 1층은 셔터 내린 가게가 아니라 유리 로비다.
+    const hanok = item.roof === 'hanok' || item.settings?.roof?.shape === 'hanok';
+    const trading = isTrading(item) && !hanok;
+    const lobby = trading && !shops.length && /의료|업무|숙박|문화|운동|교육|노유자|종교|공공/.test(item.use ?? '');
     const levelOf = wall => Math.max(...[.1, .5, .9].map(part => wall.at(wall.length * part, 0, .3)).map(([x, , z]) => ground(x, z)), item.baseY - 1.2);
     if (!trading) {
-      const { wall } = fronts[0], floor = levelOf(wall);
+      // 설정의 입구 자리(entrance.wall: 윤곽의 변 번호 k는 지도 코드의 벽 k+1, at: 그 변 위의 0~1)가 있으면 그 자리에 낸다.
+      const set = item.settings?.entrance, anchored = Number.isInteger(set?.wall) && set.wall + 1 < item.ring.length ? wallFrame(item.ring[set.wall], item.ring[set.wall + 1]) : undefined;
+      const { wall } = anchored && anchored.length > 1.2 ? { wall: anchored } : fronts[0], floor = levelOf(wall);
       const type = item.settings?.entrance?.type ?? 'auto', pilotis = type === 'pilotis' || type === 'auto';
       const raised = pilotis && (type === 'pilotis' || ((item.floors ?? 1) >= 4 && (item.year ?? 0) >= 2002)) && wall.length > 6;
-      const middle = Math.min(wall.length - 1.1, Math.max(1.1, wall.length * (.25 + seed % 50 / 100)));
+      const middle = Math.min(wall.length - 1.1, Math.max(1.1, wall.length * (anchored && Number.isFinite(set?.at) ? set.at : .25 + seed % 50 / 100)));
       if (type === 'none') {
         // 출입구를 두지 않기로 한 건물.
       } else if (!raised && type !== 'auto' && type !== 'steel' && type !== 'glass') {
@@ -257,7 +262,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
         const left = first + bay * width, key = seed + shown * 37, shop = street1[shown++];
         const from = left + .24, to = left + width - .24, door = key % 3, pitch = (to - from) / 3;
         // A shop in the register opens its bay under its own sign. A bay with no registered shop is shut two times in five.
-        const shut = !shop && key % 5 < 2;
+        const shut = !shop && !lobby && key % 5 < 2;
         relief(batches.pier, wall, left - .02, left + .24, floor - .4, floor + 2.95, 0, .17);
         relief(batches.pier, wall, left + width - .24, left + width + .02, floor - .4, floor + 2.95, 0, .17);
         // The housing of the rolled-up shutter over every bay.
@@ -284,9 +289,12 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
           relief(boxed ? batches.lightbox : batches.frame, wall, left + .10, left + width - .10, low, low + .8, 0, deep);
           face(batches.sign, wall, left + .14, left + width - .14, low + .04, low + .76, deep + .022, signUv(sign));
         };
+        // 등록된 가게가 없는 정면의 첫 칸에는 건물 이름(주택이 아닌 건물, 쉼표 앞 첫 이름) 간판 하나를 단다.
+        const named = item.name?.split(',')[0].trim();
         if (shop) board(shop[1], floor + 2.78);
+        else if (named && named.length <= 14 && bay === 0 && side === 0 && !shown_name.has(item.id) && shown_name.add(item.id)) board(named, floor + 2.78);
         else relief(batches.frame, wall, left + .10, left + width - .10, floor + 2.78, floor + 3.34, 0, .2);
-        if (!shut && (key >>> 5) % 5 < 2 && reach < 6) { counts.awnings++; awning(trims, wall, left + .2, left + width - .2, floor + 2.76, key >>> 3); }
+        if (!shut && !lobby && (key >>> 5) % 5 < 2 && reach < 6) { counts.awnings++; awning(trims, wall, left + .2, left + width - .2, floor + 2.76, key >>> 3); }
         for (let storey = 2; storey <= 5; storey++) {
           const upstairs = side ? undefined : shops.filter(([level]) => level === storey)[bay];
           const low = item.baseY + (storey - .12) * storeys(item).height;
@@ -295,7 +303,12 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
       }
     }
   }
-  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: signMaterial(names), blade: bladeMaterial(blades) };
+  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: buildings.some(b => b.settings?.facade) ? .9 : .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: signMaterial(names), blade: bladeMaterial(blades) };
+  // 기둥·틀·턱이 매끈한 한 색으로 보이지 않게 거친 얼룩과 아래쪽 때를 얹는다.
+  if (buildings.some(b => b.settings?.facade)) materials.trim.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 trimAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntrimAt = position;');
+    shader.fragmentShader = 'varying vec3 trimAt;\nfloat trimNoise(vec3 p) { return fract(sin(dot(floor(p), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .86 + .22 * mix(trimNoise(trimAt * 9.), trimNoise(trimAt * 31.), .5);');
+  };
   for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
     const mesh = addBatch(group, batch, materials[name], { cast: name === 'trim' });
     if (!mesh) { materials[name].dispose(); continue; }

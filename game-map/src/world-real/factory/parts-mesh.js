@@ -3,9 +3,9 @@
 // containsPoint(polygon-coverage), Parts(parts), mergeGeoParts(mesh-utils, soup.js를 거쳐). 없는 것(창 깊이 열림, 쇼윈도, 난간 등)만 여기서 더한다.
 import * as THREE from 'three';
 import { faces, offset as inset } from '../jongno/facade-kit.js';
-import { triangulate } from '../geometry.js';
+import { GeometryBatch, triangulate } from '../geometry.js';
 import { tiledRoof } from '../buildings.js';
-import { drawGable, gable } from '../residential-roofs.js';
+import { drawRoof, riseOf } from './roof-shapes.js';
 import { containsPoint } from '../../mapped/polygon-coverage.js';
 import { hashId } from '../../mapped/spatial.js';
 import { seeded } from '../mesh-utils.js';
@@ -15,6 +15,8 @@ import { wearOf } from './material-library.js';
 import { Soup, mergeParts } from './soup.js';
 
 const EPS = 1e-6;
+/** 출입구 열 종류의 문 열림 크기(m). none은 문을 두지 않는 것이 아니라 steel로 둔다: 건물마다 출입구는 하나 이상이다. */
+const DOORS = { glass: { width: 1.8, height: 2.3 }, steel: { width: 1.0, height: 2.1 }, shops: { width: 1.8, height: 2.3 }, shutter: { width: 3.0, height: 2.6 }, pilotis: { width: 5.0, height: 3.0, depth: .7 }, canopy: { width: 2.2, height: 2.4 }, arch: { width: 1.4, height: 2.3 }, gate: { width: 1.6, height: 2.1 }, open: { width: 1.6, height: 2.4, depth: .5 } };
 const up = [0, 1, 0];
 
 /** 짧은 변과 거의 곧은 꼭짓점을 없앤다. 측량 때문에 쪼개진 곧은 벽은 한 변이 되어 창과 무늬가 이어진다. */
@@ -56,7 +58,9 @@ export function makeContext(spec, lib) {
   const log = { edges: edges.map(e => ({ phase: e.phase, length: e.length, openings: 0, bands: 0, pipes: 0, units: 0, rails: 0, signs: 0, doors: 0, relief: 0 })), counts: {} };
   const longest = edges.reduce((best, e) => e.length > best.length ? e : best, edges[0]);
   const fronts = [...edges].sort((a, b) => b.length - a.length).filter(e => e.length > 4).slice(0, 2);
-  return { spec, lib, edges, rand, H: spec.height, gh, sh, storeys, role, log, longest, fronts: spec.fronts ? spec.fronts.map(i => edges[i]).filter(Boolean) : fronts, parts: [], propsRoot: new Parts(), signSpots: [] };
+  const entryEdge = (spec.fronts ? spec.fronts.map(i => edges[i]).filter(Boolean) : fronts)[0] ?? [...edges].sort((a, b) => b.length - a.length).find(e => e.length >= 1.4) ?? longest;
+  const entranceType = spec.entrance?.type && spec.entrance.type !== 'none' ? (spec.entrance.type === 'shops' ? 'glass' : spec.entrance.type) : spec.ground.kind === 'shop' ? 'glass' : 'steel';
+  return { spec, lib, edges, rand, entryEdge, entranceType, H: spec.height, gh, sh, storeys, role, log, longest, fronts: spec.fronts ? spec.fronts.map(i => edges[i]).filter(Boolean) : fronts, parts: [], propsRoot: new Parts(), signSpots: [] };
 }
 
 const floorY = (ctx, f) => f === 0 ? 0 : ctx.gh + (f - 1) * ctx.sh;
@@ -152,7 +156,7 @@ function groundFloor(ctx, S) {
     const items = [];
     if (shop && front) {
       const piers = .38, bay = spec.ground.bay ?? 3.4, count = Math.max(1, Math.round((e.length - .8) / bay)), pitch = (e.length - .8) / count, kick = .5, top = Math.min(gh - 1.0, 2.75);
-      const doorBay = Math.min(count - 1, Math.floor(count * (.3 + rand() * .4)));
+      const doorBay = hashId(spec.id + 'door') % count;
       for (let k = 0; k < count; k++) {
         const u0 = .4 + k * pitch + piers / 2, u1 = .4 + (k + 1) * pitch - piers / 2, door = k === doorBay;
         const o = { u0, u1, y0: door ? .05 : kick, y1: top, kind: door ? 'door' : 'shop', bay: k };
@@ -162,27 +166,30 @@ function groundFloor(ctx, S) {
     } else if (e.length > 1.5 && gh > 2.6 && w.style !== 'none') {
       // 주택·뒷면의 1층: 창은 위층보다 조금 높이 달고, 길쪽 가장 긴 벽에는 현관을 낸다.
       const n = Math.max(0, Math.floor((e.length - 1.4) / (w.bay * 1.05)) + (e.length >= w.width + 1.2 ? 1 : 0));
-      const doorHere = !ctx.entrance && ctx.fronts[0] === e;
-      const slots = Math.max(n, doorHere ? 2 : 0, spec.forced?.[e.i] ? 1 : 0), m = Math.min(e.length / 2, Math.min(w.width, 1.4) / 2 + .45);
+      const slots = Math.max(n, spec.forced?.[e.i] ? 1 : 0), m = Math.min(e.length / 2, Math.min(w.width, 1.4) / 2 + .45);
       for (let k = 0; k < slots; k++) {
-        const c = slots === 1 ? e.length / 2 : m + (e.length - 2 * m) * k / (slots - 1);
-        if (doorHere && k === Math.min(slots - 1, Math.round(slots * (.25 + rand() * .3)))) {
-          const o = { u0: c - .55, u1: c + .55, y0: .15, y1: 2.15, kind: 'door', bay: k }; openings.push(o); items.push(o); ctx.entrance = { e, o };
-        } else {
-          const ww = Math.min(w.width, 1.4);
-          if (c - ww / 2 < .35 || c + ww / 2 > e.length - .35) continue;
-          const o = { u0: c - ww / 2, u1: c + ww / 2, y0: .95, y1: Math.min(gh - .5, .95 + w.height), kind: 'window', f: 0 }; openings.push(o); items.push(o);
-        }
+        const c = slots === 1 ? e.length / 2 : m + (e.length - 2 * m) * k / (slots - 1), ww = Math.min(w.width, 1.4);
+        if (c - ww / 2 < .35 || c + ww / 2 > e.length - .35) continue;
+        const o = { u0: c - ww / 2, u1: c + ww / 2, y0: .95, y1: Math.min(gh - .5, .95 + w.height), kind: 'window', f: 0 }; openings.push(o); items.push(o);
       }
     }
+    // 모든 건물에 출입구가 하나 이상: 길에 닿는 가장 긴 벽(없으면 가장 긴 벽)에 설정의 종류로 낸다. 창과 겹치면 창을 뺀다.
+    if (e === ctx.entryEdge && !openings.some(o => o.kind === 'door')) {
+      const type = ctx.entranceType, d = DOORS[type] ?? DOORS.steel, width = Math.min(d.width, Math.max(.8, e.length - .8)), at0 = spec.entrance?.at ?? .25 + (hashId(spec.id + 'at') % 50) / 100;
+      const c = Math.min(e.length - width / 2 - .3, Math.max(width / 2 + .3, e.length * at0));
+      for (let i = openings.length - 1; i >= 0; i--) if (openings[i].u1 > c - width / 2 - .3 && openings[i].u0 < c + width / 2 + .3) { items.splice(items.indexOf(openings[i]), 1); openings.splice(i, 1); }
+      const o = { u0: c - width / 2, u1: c + width / 2, y0: .15, y1: Math.min(gh - .3, d.height), kind: 'door', bay: 0, type, depth: d.depth ?? .14 }; openings.push(o); items.push(o);
+    }
+    const door = openings.find(o => o.kind === 'door');
+    if (door && !ctx.entrance) ctx.entrance = { e, o: door, type: door.type ?? (shop && front ? 'shops' : ctx.entranceType) };
     e.ground = { openings, front };
     cutBand(S.facade, ctx, e, 0, gh, openings, 'groundWall', 'groundFloor');
     log.edges[e.i].openings += openings.length;
   });
 
-  const frame = 'frame', depth = .14;
+  const frame = 'frame';
   for (const e of edges) for (const o of e.ground.openings) {
-    const { u0, u1, y0, y1 } = o, isShop = o.kind === 'shop', isDoor = o.kind === 'door';
+    const depth = o.depth ?? .14, { u0, u1, y0, y1 } = o, isShop = o.kind === 'shop', isDoor = o.kind === 'door';
     // 깊이: 벽 안쪽으로 물러선 문틀·창틀.
     quad(S.facade, ctx, e, u0, u1, y0, y1, -depth, 'frame', { part: 'groundFloor', tint: [.2, .2, .2] });
     const side = (ua, ub, ya, yb, hint, pts) => S.facade.poly(pts, { ...ctx.role('groundWall'), off: e.off, hint, part: 'groundFloor', drop: ctx.H - yb });
@@ -194,6 +201,20 @@ function groundFloor(ctx, S) {
     const g = S.glass, tone = isShop ? [.22, .27, .29] : isDoor ? [.12, .15, .16] : [.14, .17, .19];
     const grad = [tone, tone, tone.map(v => v * 1.5), tone.map(v => v * 1.5)];
     g.poly([at(e, u0, y0, -depth + .05), at(e, u1, y0, -depth + .05), at(e, u1, y1, -depth + .05), at(e, u0, y1, -depth + .05)], { tint: grad, hint: [e.nx, 0, e.nz], part: 'glass' });
+    if (o.type === 'shutter') {
+      // 말아 올리는 셔터: 골판 면과 위의 상자.
+      S.facade.poly([at(e, u0, y0, -depth + .06), at(e, u1, y0, -depth + .06), at(e, u1, y1, -depth + .06), at(e, u0, y1, -depth + .06)], { layer: layerOf['metal-rib'], tint: ctx.lib.tintFor('metal-rib', '#9aa3a6', .3, 7), hint: [e.nx, 0, e.nz], part: 'groundFloor', wear: .3, dirt: .3 });
+      slab(S.facade, ctx, e, u0 - .1, u1 + .1, y1, y1 + .25, -depth, .22, 'trim', { part: 'groundFloor' });
+      log.edges[e.i].doors++;
+      continue;
+    }
+    if (o.type === 'open') { slab(S.facade, ctx, e, u0 - .25, u0, 0, y1 + .25, -depth, .15, 'trim', { part: 'groundFloor' }); slab(S.facade, ctx, e, u1, u1 + .25, 0, y1 + .25, -depth, .15, 'trim', { part: 'groundFloor' }); slab(S.facade, ctx, e, u0 - .25, u1 + .25, y1, y1 + .25, -depth, .15, 'trim', { part: 'groundFloor' }); log.edges[e.i].doors++; continue; }
+    if (o.type === 'pilotis') {
+      // 필로티: 기둥 사이가 트인 주차 칸. 기둥 둘과 위 보.
+      for (const u of [u0 - .15, u1 - .15]) slab(S.facade, ctx, e, u, u + .3, 0, y1 + .3, -depth, .12, 'trim', { part: 'groundFloor' });
+      slab(S.facade, ctx, e, u0 - .15, u1 + .15, y1, y1 + .3, -depth, .12, 'trim', { part: 'groundFloor' });
+      log.edges[e.i].doors++; continue;
+    }
     // 프레임: 사방 테두리 + 가운데 문설주.
     const fw = isShop || isDoor ? .06 : .05, fd = -depth + .02, fo = -depth + .09;
     slab(S.facade, ctx, e, u0, u1, y0, y0 + fw, fd, fo, frame, { part: 'groundFloor', tint: [.16, .17, .18] });
@@ -215,48 +236,74 @@ function groundFloor(ctx, S) {
 }
 
 function shopfronts(ctx, S) {
-  const { shopFronts = [], spec, rand, log, gh } = ctx;
-  const names = spec.ground.names ?? [];
+  const { shopFronts = [], spec, log, gh } = ctx;
+  // 같은 상호는 한 번만 쓴다: 상호 하나가 칸 여러 개를 묶어 큰 간판 하나가 되고, 상호가 모자란 칸은 간판 없는 빈 유리로 둔다.
+  const names = [...new Set(spec.ground.names ?? [])];
+  // 천 차양은 오래된 소규모 상가(2000년 전, 4층 이하 근린·판매)에서 칸의 절반쯤에만 단다. 업무·숙박·교육·커튼월에는 없다.
+  const awnings = /근린|판매/.test(spec.use) && spec.year && spec.year < 2000 && spec.floors <= 4 && spec.windows.style !== 'curtain' ? .5 : 0;
   for (const { e, items, top } of shopFronts) {
-    // 기둥 사이 간판 띠.
-    const bandLow = top + .08, bandHigh = Math.min(gh - .05, top + .95);
+    const bandLow = top + .08, bandHigh = Math.min(gh - .05, top + .95), bays = items.filter(o => o.kind !== 'door');
     slab(S.facade, ctx, e, .05, e.length - .05, bandLow, bandHigh, 0, .16, 'fascia', { part: 'signs' });
     slab(S.facade, ctx, e, .05, e.length - .05, bandHigh, bandHigh + .08, 0, .22, 'trim', { part: 'signs' });
     slab(S.facade, ctx, e, .05, e.length - .05, -.02, .5, 0, .06, 'base', { part: 'groundFloor' });
-    for (const [k, o] of items.entries()) {
-      if (o.kind === 'door') continue;
-      const name = names[(k + e.i) % Math.max(1, names.length)];
-      const u0 = (k ? items[k - 1].u1 + .2 : .1) + 0, u1 = o.u1 + .2;
-      ctx.signSpots.push({ e, u0: o.u0 - .1, u1: o.u1 + .1, y0: bandLow + .08, y1: bandHigh - .08, d: .165, name, k });
-      log.edges[e.i].signs++;
-      if (rand() < .55) {
-        // 차양: 앞으로 .9 m 나오고 아래로 기운 천, 끝에 처진 단.
-        const stripes = 6, colors = [[.85, .2, .15], [.95, .93, .86]], col = rand() < .5 ? colors : [[.12, .35, .6], [.95, .93, .86]];
-        for (let s = 0; s < stripes; s++) {
-          const a = o.u0 - .1 + (o.u1 - o.u0 + .2) * s / stripes, b = o.u0 - .1 + (o.u1 - o.u0 + .2) * (s + 1) / stripes, tint = col[s % 2];
-          S.facade.poly([at(e, a, top + .02, .16), at(e, b, top + .02, .16), at(e, b, top - .42, 1.0), at(e, a, top - .42, 1.0)], { layer: layerOf.stucco, tint, hint: [e.nx, .7, e.nz], part: 'awning', wear: .1 });
-          S.facade.poly([at(e, a, top - .42, 1.0), at(e, b, top - .42, 1.0), at(e, b, top - .66, 1.0), at(e, a, top - .66, 1.0)], { layer: layerOf.stucco, tint, hint: [e.nx, 0, e.nz], part: 'awning', wear: .1 });
-        }
-        log.edges[e.i].relief++;
+    if (names.length) {
+      const per = Math.max(1, Math.floor(bays.length / names.length)), boards = Math.min(names.length, bays.length);
+      for (let j = 0; j < boards; j++) {
+        const group = bays.slice(j * per, j === boards - 1 && boards * per < bays.length ? bays.length : (j + 1) * per).filter(Boolean);
+        if (!group.length) continue;
+        ctx.signSpots.push({ e, u0: group[0].u0 - .1, u1: group.at(-1).u1 + .1, y0: bandLow + .08, y1: bandHigh - .08, d: .165, name: names[j], k: j });
+        log.edges[e.i].signs++;
       }
     }
+    bays.forEach((o, k) => {
+      if (!awnings || hashId(spec.id + 'awn' + k + ':' + e.i) % 100 >= awnings * 100) return;
+      const stripes = 6, colors = [[.85, .2, .15], [.95, .93, .86]], col = hashId(spec.id + 'awc' + k) % 2 ? colors : [[.12, .35, .6], [.95, .93, .86]];
+      for (let s = 0; s < stripes; s++) {
+        const a = o.u0 - .1 + (o.u1 - o.u0 + .2) * s / stripes, b = o.u0 - .1 + (o.u1 - o.u0 + .2) * (s + 1) / stripes, tint = col[s % 2];
+        S.facade.poly([at(e, a, top + .02, .16), at(e, b, top + .02, .16), at(e, b, top - .42, 1.0), at(e, a, top - .42, 1.0)], { layer: layerOf.stucco, tint, hint: [e.nx, .7, e.nz], part: 'awning', wear: .1 });
+        S.facade.poly([at(e, a, top - .42, 1.0), at(e, b, top - .42, 1.0), at(e, b, top - .66, 1.0), at(e, a, top - .66, 1.0)], { layer: layerOf.stucco, tint, hint: [e.nx, 0, e.nz], part: 'awning', wear: .1 });
+      }
+      log.edges[e.i].relief++;
+    });
   }
 }
 
 function entrance(ctx, S) {
   const { entrance: ent, spec } = ctx;
   if (!ent) return;
-  const { e, o } = ent, c = (o.u0 + o.u1) / 2, ww = o.u1 - o.u0;
-  // 현관 지붕(캐노피)과 계단, 손잡이 난간.
-  slab(S.facade, ctx, e, c - 1.1, c + 1.1, o.y1 + .25, o.y1 + .42, 0, .95, 'trim', { part: 'entrance' });
+  const { e, o } = ent, c = (o.u0 + o.u1) / 2, ww = o.u1 - o.u0, type = ent.type, hw = ww / 2;
+  const P = ctx.propsRoot, turn = Math.atan2(-e.tz, e.tx);
+  if (type === 'canopy') {
+    // 두 기둥이 받친 큰 처마: 2.4 m 나온다.
+    slab(S.facade, ctx, e, c - hw - .6, c + hw + .6, o.y1 + .3, o.y1 + .52, 0, 2.4, 'trim', { part: 'entrance' });
+    for (const side of [-1, 1]) slab(S.facade, ctx, e, c + side * (hw + .4) - .12, c + side * (hw + .4) + .12, -.3, o.y1 + .3, 2.0, 2.24, 'trim', { part: 'entrance' });
+  } else if (type === 'arch') {
+    // 문 위의 반원 인방: 열 개의 부채꼴 조각.
+    const rim = hw + .25, steps = 10;
+    for (let k = 0; k < steps; k++) {
+      const a0 = Math.PI * k / steps, a1 = Math.PI * (k + 1) / steps, pt = (a, r) => at(e, c + Math.cos(a) * r, o.y1 + Math.sin(a) * r, .04);
+      S.facade.poly([pt(a0, hw), pt(a0, rim), pt(a1, rim), pt(a1, hw)], { layer: ctx.role('trim').layer, tint: ctx.role('trim').tint, wear: ctx.role('trim').wear, dirt: ctx.role('trim').dirt, off: e.off, hint: [e.nx, 0, e.nz], part: 'entrance' });
+      S.glass.poly([at(e, c, o.y1, -.1), pt(a0, hw), pt(a1, hw)], { tint: [.1, .13, .14], hint: [e.nx, 0, e.nz], part: 'glass' });
+    }
+  } else if (type === 'gate') {
+    // 대문: 집 앞 1.8 m에 선 담과 철제 두 쪽 문, 위의 작은 지붕.
+    const gap = hw + .1;
+    for (const [a, b] of [[Math.max(0, c - 5), c - gap], [c + gap, Math.min(e.length, c + 5)]]) if (b - a > .4) slab(S.facade, ctx, e, a, b, 0, 1.7, 1.7, 1.95, 'base', { part: 'entrance' });
+    for (const side of [-1, 1]) slab(S.facade, ctx, e, c + side * gap - .15, c + side * gap + .15, 0, 2.3, 1.65, 2.0, 'base', { part: 'entrance' });
+    slab(S.facade, ctx, e, c - gap - .3, c + gap + .3, 2.3, 2.5, 1.5, 2.3, 'trim', { part: 'entrance' });
+    S.facade.poly([at(e, c - hw, .1, 1.78), at(e, c + hw, .1, 1.78), at(e, c + hw, 2.1, 1.78), at(e, c - hw, 2.1, 1.78)], { layer: layerOf['metal-cassette'], tint: ctx.lib.tintFor('metal-cassette', '#3f4a52', .3, 7), hint: [e.nx, 0, e.nz], part: 'entrance', wear: .3, dirt: .3 });
+  } else if (type !== 'shutter' && type !== 'open' && type !== 'pilotis') {
+    // 현관 지붕(캐노피).
+    slab(S.facade, ctx, e, c - 1.1, c + 1.1, o.y1 + .25, o.y1 + .42, 0, .95, 'trim', { part: 'entrance' });
+  }
+  if (type === 'shutter' || type === 'pilotis' || type === 'open') { ctx.log.edges[e.i].relief += 1; return; }
   const steps = spec.year >= 1990 ? 2 : 3;
-  for (let k = 0; k < steps; k++) slab(S.facade, ctx, e, c - ww / 2 - .3 - k * .02, c + ww / 2 + .3 + k * .02, -.3, .17 * (steps - k) - .02, 0, .35 + .3 * (k + 1), 'trim', { part: 'entrance' });
-  const rail = [at(e, c + ww / 2 + .35, .95, .5), at(e, c + ww / 2 + .35, .95, 1.1 + .3 * (steps - 1))];
-  ctx.propsRoot.bar(rail[0], rail[1], .02, '#8e9396', { metal: .85, rough: .35 });
-  ctx.propsRoot.bar(at(e, c + ww / 2 + .35, 0, .5), rail[0], .02, '#8e9396', { metal: .85, rough: .35 });
-  ctx.propsRoot.bar(at(e, c + ww / 2 + .35, 0, 1.1 + .3 * (steps - 1)), rail[1], .02, '#8e9396', { metal: .85, rough: .35 });
-  // 우편함·계량기 상자.
-  ctx.propsRoot.box([.45, .55, .16], at(e, c - ww / 2 - .55, 1.35, .08), '#6f7a7e', { rough: .5, metal: .5, turn: [0, Math.atan2(-e.tz, e.tx), 0] });
+  for (let k = 0; k < steps; k++) slab(S.facade, ctx, e, c - hw - .3 - k * .02, c + hw + .3 + k * .02, -.3, .17 * (steps - k) - .02, 0, .35 + .3 * (k + 1), 'trim', { part: 'entrance' });
+  const rail = [at(e, c + hw + .35, .95, .5), at(e, c + hw + .35, .95, 1.1 + .3 * (steps - 1))];
+  P.bar(rail[0], rail[1], .02, '#8e9396', { metal: .85, rough: .35 });
+  P.bar(at(e, c + hw + .35, 0, .5), rail[0], .02, '#8e9396', { metal: .85, rough: .35 });
+  P.bar(at(e, c + hw + .35, 0, 1.1 + .3 * (steps - 1)), rail[1], .02, '#8e9396', { metal: .85, rough: .35 });
+  P.box([.45, .55, .16], at(e, c - hw - .55, 1.35, .08), '#6f7a7e', { rough: .5, metal: .5, turn: [0, turn, 0] });
   ctx.log.edges[e.i].relief += 2;
 }
 
@@ -338,22 +385,21 @@ const ROOMS = [[.30, .27, .22], [.62, .58, .50], [.12, .13, .14], [.46, .38, .28
 
 function roofAndEave(ctx, S) {
   const { spec, edges, H, log } = ctx, rr = ctx.role('roof');
-  const pitched = spec.roof === 'pitched' || spec.roof === 'hanok';
-  const hip = pitched && !spec.holes?.length ? tiledRoof({ ring: spec.ring, holes: [], roof: 'pitched' }) : undefined;
+  // 지붕은 설정의 모양 그대로 그린다(spec.roofShape: flat gable hip shed vault dome mansard sawtooth pyramid hanok).
+  const shape = spec.roofShape ?? (spec.roof === 'flat' ? 'flat' : spec.roof === 'hanok' ? 'hanok' : 'hip');
+  const pitched = shape !== 'flat';
+  const hip = (shape === 'hip' || shape === 'hanok') && !spec.holes?.length ? tiledRoof({ ring: spec.ring, holes: [], roof: 'pitched' }) : undefined;
   ctx.roofTop = H;
   if (hip) {
-    const over = spec.roof === 'hanok' ? .85 : .5, outer = inset(spec.ring, -over), pts = spec.ring.slice(0, -1);
-    const eaveY = H - .18 - (spec.roof === 'hanok' ? .1 : 0);
+    const over = shape === 'hanok' ? .85 : .5, outer = inset(spec.ring, -over), pts = spec.ring.slice(0, -1);
+    const eaveY = H - .18 - (shape === 'hanok' ? .1 : 0);
     const tile = ctx.role('roof');
     hip.forEach(({ a, b, top, end, rise }, i) => {
       const lift = rise, A = [a[0], H, a[1]], B = [b[0], H, b[1]], T = [top[0], H + lift, top[1]], E = [end[0], H + lift, end[1]];
       const j = (i + 1) % pts.length, oa = outer[i], ob = outer[j];
       const A2 = [oa[0], eaveY, oa[1]], B2 = [ob[0], eaveY, ob[1]];
-      const drop = 1.2;
-      // 지붕 면: 처마 끝에서 마루까지. 모서리 이음선(추녀마루)은 이웃 삼각형과 같은 꼭짓점을 쓴다.
       S.facade.poly([A2, B2, T], { layer: tile.layer, tint: tile.tint, wear: tile.wear, dirt: tile.dirt, drop: 0, hint: [0, 1, 0], part: 'roof' });
       if (top !== end) S.facade.poly([B2, E, T], { layer: tile.layer, tint: tile.tint, wear: tile.wear, dirt: tile.dirt, hint: [0, 1, 0], part: 'roof' });
-      // 처마 아래: 서까래 밑면과 부연 띠.
       const e = edges[i];
       if (e) {
         S.facade.poly([A, B, B2, A2], { layer: layerOf.wood, tint: [.5, .42, .34], wear: tile.wear, dirt: tile.dirt, hint: [0, -1, 0], part: 'eave', drop: 0 });
@@ -361,24 +407,26 @@ function roofAndEave(ctx, S) {
         log.edges[e.i].relief++;
       }
     });
-    // 마루 위 용마루 띠.
     ctx.pitched = true;
+    ctx.roofDrawn = shape;
     return;
   }
-  // 맞배: 용마루를 긴 변을 따라 낸다(residential-roofs의 gable·drawGable). 지붕 판은 벽 위에 얹고 처마 돌림띠를 두른다.
-  const ridge = pitched ? gable({ ring: spec.ring, holes: spec.holes ?? [], roof: 'pitched', followRidge: true, id: spec.id, use: spec.use, floors: spec.floors }) : undefined;
-  if (ridge) {
+  if (pitched) {
+    // gable·shed·vault·dome·mansard·sawtooth·pyramid(그리고 오목해 덮지 못한 hip·hanok): 지도의 바닥 쪼개기(GeometryBatch.floor)에 높이 함수를 얹는다.
     const tile = ctx.role('roof'), wall = ctx.role('wall');
-    const tiles = { triangle: (a, b, c) => S.facade.poly([a, b, c], { layer: tile.layer, tint: tile.tint, wear: tile.wear, dirt: tile.dirt, hint: up, part: 'roof' }) };
-    const ends = { triangle: (a, b, c) => {
-      // 박공 벽은 같은 평면에 놓인 처마 쪽 벽의 UV와 이어지게 그 변의 값을 쓴다.
+    const owner = (a, b, c) => {
       const m = [(a[0] + b[0] + c[0]) / 3, 0, (a[2] + b[2] + c[2]) / 3];
-      const owner = edges.reduce((best, e) => { const d = Math.abs((m[0] - e.a[0]) * e.nx + (m[2] - e.a[1]) * e.nz), along = (m[0] - e.a[0]) * e.tx + (m[2] - e.a[1]) * e.tz; return along > -.05 && along < e.length + .05 && d < best.d ? { e, d } : best; }, { d: Infinity }).e ?? edges[0];
-      S.facade.poly([a, b, c], { layer: wall.layer, tint: wall.tint, wear: wall.wear, dirt: wall.dirt, hint: [owner.nx, 0, owner.nz], part: 'roof', off: owner.off });
-    } };
-    drawGable({ ring: spec.ring, holes: spec.holes ?? [], baseY: 0, heightM: H }, ridge, tiles, ends);
+      return edges.reduce((best, e) => { const d = Math.abs((m[0] - e.a[0]) * e.nx + (m[2] - e.a[1]) * e.nz), along = (m[0] - e.a[0]) * e.tx + (m[2] - e.a[1]) * e.tz; return along > -.05 && along < e.length + .05 && d < best.d ? { e, d } : best; }, { d: Infinity }).e ?? edges[0];
+    };
+    const batch = push => Object.assign(Object.create(GeometryBatch.prototype), { triangle: push });
+    const tiles = batch((a, b, c) => S.facade.poly([a, b, c], { layer: tile.layer, tint: tile.tint, wear: tile.wear, dirt: tile.dirt, hint: up, part: 'roof' }));
+    const ends = batch((a, b, c) => { const o = owner(a, b, c); S.facade.poly([a, b, c], { layer: wall.layer, tint: wall.tint, wear: wall.wear, dirt: wall.dirt, hint: [o.nx, 0, o.nz], part: 'roof', off: o.off }); });
+    const item = { ring: spec.ring, holes: spec.holes ?? [], baseY: 0, heightM: H, id: spec.id, use: spec.use, floors: spec.floors };
+    const done = drawRoof(shape, item, H, spec.roofRise ?? riseOf(shape, item), { tiles, ends, flatBatch: tiles });
     for (const e of edges) { slab(S.facade, ctx, e, -.05, e.length + .05, H - .16, H + .05, 0, .3, 'trim', { part: 'eave' }); log.edges[e.i].relief++; }
     ctx.pitched = true;
+    ctx.roofDrawn = done.shape;
+    if (done.shape !== shape) log.counts.roofFallback = (log.counts.roofFallback ?? 0) + 1;
     return;
   }
   // 평지붕 + 옥상 난간벽(파라펫).
@@ -609,5 +657,5 @@ export function buildParts(spec, lib, { atlas } = {}) {
     (partStats[part] ??= { tris: 0, area: 0 }).tris += s.tris; partStats[part].area += s.area;
   }
   if (props) partStats.props = { tris: props.index.count / 3, area: 0 };
-  return { facade, glass, signs, props, report: { parts: partStats, edges: ctx.log.edges, counts: ctx.log.counts, ctx: { gh: ctx.gh, sh: ctx.sh, storeys: ctx.storeys, layout: layout.map(a => a.length) } } };
+  return { facade, glass, signs, props, report: { parts: partStats, edges: ctx.log.edges, counts: ctx.log.counts, roofDrawn: ctx.roofDrawn ?? 'flat', entrance: ctx.entrance ? { type: ctx.entrance.type, edge: ctx.entrance.e.i } : null, ctx: { gh: ctx.gh, sh: ctx.sh, storeys: ctx.storeys, layout: layout.map(a => a.length) } } };
 }
