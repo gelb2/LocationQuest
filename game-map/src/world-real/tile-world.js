@@ -21,6 +21,7 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { shellGeometry } from './shell-geometry.js';
 import { pilotisItems, pilotisSteps } from './factory/pilotis.js';
+import { prepareNamsanBuildings } from './buildings.js';
 import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges, partsHash } from '../mapped/building-settings.js';
 import { facadeLibrary, partsModel } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
@@ -292,7 +293,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     renderer.shadowMap.needsUpdate = true;
   };
   let drawnTo;
-  const nearSummit = tile => seoulCity && Math.hypot(towerSite[0] - index.grid.west - (tile.data.manifest.anchor[0]), index.grid.north - towerSite[1] - tile.data.manifest.anchor[1]) < 3000;
+  const nearSummit = tile => opensOnTower && Math.hypot(towerSite[0] - index.grid.west - (tile.data.manifest.anchor[0]), index.grid.north - towerSite[1] - tile.data.manifest.anchor[1]) < 3000;
 
   /** Starts a tile in a free slot: its layers are fetched, then read and built a step at a time. */
   function open(id) {
@@ -367,14 +368,18 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const { data, slot } = tile;
     tile.use = makeBuildingUse(tile.id);
     if (seoulCity) {
-      const [east, south] = data.manifest.anchor;
-      data.manifest.namsanTower = [towerSite[0] - index.grid.west - east, index.grid.north - towerSite[1] - south];
+      // A view that opens on the summit tower keeps the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
+      if (opensOnTower) {
+        const [east, south] = data.manifest.anchor;
+        data.manifest.namsanTower = [towerSite[0] - index.grid.west - east, index.grid.north - towerSite[1] - south];
+        prepareNamsanBuildings(data);
+      }
       // The settings of the tile come with its layers; without them the map is drawn as it is.
       let entries;
       yield settings.tileSettings(tile.id).then(found => { entries = found; });
       tile.entries = { ...entries, ...drafts.get(tile.id) };
       applyBuildingSettings(data, tile.entries);
-      markRidges(data);
+      if (Object.keys(tile.entries).length) markRidges(data);
     }
     const { plain, terminal, frontage, roadAt, terrainAt, approach } = tileGrounds(data);
     // The ground inside the water mask gives way above this. A lake or river of the stream records lies at its own shore, which may lie below the tile's river level.
@@ -418,7 +423,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
     const station = shotsIn(data.manifest).some(({ kind }) => kind === '역' || kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
-    const seoulHere = (seoulCity && (shotsIn(data.manifest).some(namsanExhibit) ||
+    const seoulHere = (opensOnTower && (shotsIn(data.manifest).some(namsanExhibit) ||
       data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490' || b.sourceId === 'gis_buildings/11140000212740'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설'].includes(kind)) || jongnoInTile(data.manifest);
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
@@ -441,7 +446,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       useRelief(slot.near, relief);
       tile.lifetime.push(() => dropRelief(slot.near, relief));
     };
-    const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced, seoulCity, tile.entries)
+    const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced, opensOnTower, tile.entries)
       .then(found => {
         woods = found.woods;
         shapes = found.shapes;
@@ -596,7 +601,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield;
         // The worker's list of woods is planted now; only the rows stay.
         woods = [];
-        if (seoulCity) plantBeds(group, data, terrainAt, tile.lifetime);
+        if (opensOnTower) plantBeds(group, data, terrainAt, tile.lifetime);
         const planting = makeTrees(group, renderer, rows, kit);
         tile.lifetime.push(planting.dispose);
         tile.leafAt = crownIndex(rows);
@@ -770,7 +775,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const landmarksHere = landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live }));
     // Re-inflate the original layers and check their digests again for the fine plan.
     refining = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers })
-      .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere, undefined, seoulCity))
+      .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere, undefined, opensOnTower))
       .then(drawn => {
         if (!drawn) return;
         if (fine.tile !== tile || tile.state === 'gone') return planPictures(fine.textures).forEach(letGo);
@@ -947,7 +952,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         building = undefined;
         attach(current.tile, current.group, current.label);
         // What shows only near comes in many parts; after one is made the rest of the frame is left to the garbage collector.
-        if (current.klass === 2 && seoulCity) keepNamsanPlanWorker();
+        if (current.klass === 2 && opensOnTower) keepNamsanPlanWorker();
         if (current.klass === 2 && !opening) until = 0;
         if (!current.tile.tasks.some(task => task.klass < 2) && !current.tile.resumed.length && !current.tile.parked) current.tile.state = 'built';
       } else if (value?.then) {

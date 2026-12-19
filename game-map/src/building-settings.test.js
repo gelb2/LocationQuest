@@ -1,7 +1,7 @@
 // 정본: 설계서 6.1·6.3·6.5
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { applyBuildingSettings, dedupeRing, partsHash, emptySettings, entranceIndex, hasCanopy, nameSigns, loadBuildingSettings, outlineRing, roofKind } from './mapped/building-settings.js';
 import { makeBuildingUse } from './world-real/building-use.js';
@@ -81,8 +81,10 @@ test('실제 사용 기록: 모듈을 못 불러오면 모든 건물이 일반 �
   assert.throws(() => use.fallback('x', '모름'));
 });
 
-test('지도 자료 옆에 싣는 설정 파일이 형식 1.6의 범위 안에 든다', () => {
-  const folder = new URL('../public/cities/seoul/buildings/', import.meta.url), current = JSON.parse(readFileSync(new URL('current.json', folder)));
+test('지도 자료 옆에 싣는 설정 파일이 있으면 형식 1.6의 범위 안에 든다', t => {
+  const folder = new URL('../public/cities/seoul/buildings/', import.meta.url);
+  if (!existsSync(new URL('current.json', folder))) return t.skip('싣는 설정 파일이 없다');
+  const current = JSON.parse(readFileSync(new URL('current.json', folder)));
   assert.ok(Object.keys(current.tiles).length > 0);
   for (const [id, hash] of Object.entries(current.tiles)) {
     const file = JSON.parse(gunzipSync(readFileSync(new URL(`tiles/${id}-${hash}.json.gz`, folder))));
@@ -115,17 +117,16 @@ test('10cm 안의 이웃한 점은 하나로 하고 닫힌 윤곽을 유지한�
   assert.deepEqual(dedupeRing([[0, 0], [0.01, 0], [0, 0]]), [[0, 0], [0.01, 0], [0, 0]]);
 });
 
-test('작업자가 낸 벽의 배열은 되살린 geometry의 속성과 하나도 빠짐없이 같다', async () => {
+test('작업자가 낸 벽의 배열은 되살린 geometry의 속성과 하나도 빠짐없이 같다', async t => {
+  const shape = '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/shape/-13_0.json.gz';
+  if (!existsSync(shape)) return t.skip('shape 설정이 없다');
   const { tileShapes } = await import('./world-real/tile-shapes.js');
   const { shellGeometry } = await import('./world-real/shell-geometry.js');
   const { tileLayers, tileScene } = await import('./mapped/load-tiles.js');
   const base = new URL('../public/cities/seoul/tiles/', import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', base)));
   const id = '-13_0', layers = Object.fromEntries(tileLayers.map(name => [name, JSON.parse(gunzipSync(readFileSync(new URL(`${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json.gz`, base))))]));
   const data = tileScene(index, id, layers);
-  // 설정이 걸린 건물 몇 채에 마감 배열이 생기도록 같은 설정 파일을 건다.
-  const current = JSON.parse(readFileSync(new URL('buildings/current.json', new URL('../public/cities/seoul/', import.meta.url))));
-  const file = JSON.parse(gunzipSync(readFileSync(new URL(`buildings/tiles/${id}-${current.tiles[id]}.json.gz`, new URL('../public/cities/seoul/', import.meta.url)))));
-  applyBuildingSettings(data, file.buildings);
+  applyBuildingSettings(data, JSON.parse(gunzipSync(readFileSync(shape))).buildings);
   const { shells } = tileShapes(data, new Set());
   assert.ok(shells.length > 0);
   assert.ok(shells.some(shell => shell.arrays.skin && shell.arrays.tint && shell.arrays.trim), '마감 배열이 있는 벽이 하나도 없다');

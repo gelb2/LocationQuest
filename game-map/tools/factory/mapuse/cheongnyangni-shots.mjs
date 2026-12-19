@@ -19,7 +19,7 @@ const tilesUrl = '/game-map/cities/seoul/tiles/', settingsUrl = '/game-map/citie
 const own = JSON.parse(readFileSync(join(served, 'game-map/cities/seoul/tiles/index.json'))), more = JSON.parse(readFileSync(join(area, 'index.json')));
 const merged = Buffer.from(JSON.stringify({ ...own, tiles: { ...own.tiles, ...more.tiles } }));
 // 설정: 지도 자료와 함께 실린 남산 설정에 shape의 청량리 설정(조각 25개)을 더한다. 파일 이름의 해시는 풀린 내용의 SHA-256 앞 12자.
-const current = JSON.parse(readFileSync(join(served, 'game-map/cities/seoul/buildings/current.json'))), shaped = {};
+const currentFile = join(served, 'game-map/cities/seoul/buildings/current.json'), current = existsSync(currentFile) ? JSON.parse(readFileSync(currentFile)) : { v: 1, city: 'seoul', revision: 0, tiles: {} }, shaped = {};
 for (const id of Object.keys(more.tiles)) {
   const file = shapeDir + id + '.json.gz';
   if (existsSync(file)) { const hash = createHash('sha256').update(gunzipSync(readFileSync(file))).digest('hex').slice(0, 12); shaped[`${id}-${hash}`] = file; current.tiles[id] = hash; }

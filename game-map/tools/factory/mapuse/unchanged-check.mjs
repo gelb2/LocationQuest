@@ -10,7 +10,7 @@ const [before, after, out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const views = [
   ['광주 경안천', 'view=3d&region=gyeongan&light=day'], ['광주 곤지암', 'view=3d&region=gonjiam&light=day'], ['광주 오포', 'view=3d&region=opo&light=day'],
-  ['종로 광화문', 'view=3d&city=seoul&region=jongno&light=day'], ['종로 가까이', 'view=3d&city=seoul&region=jongno&light=day', [160, 60], 2], ['종로 종로타워', 'view=3d&city=seoul&spot=37.5700,126.9830&name=x&still=1&light=day'],
+  ['종로 광화문', 'view=3d&city=seoul&region=jongno&light=day'], ['종로 가까이', 'view=3d&city=seoul&region=jongno&light=day', [160, 60], 2], ['종로 종로타워', 'view=3d&city=seoul&spot=37.5700,126.9830&name=x&still=1&light=day'], ['남산 전체', 'view=3d&city=seoul&region=namsan&light=day'], ['남산 가까이', 'view=3d&city=seoul&region=namsan&light=day', [160, 60], 2],
 ].map(([name, query, drag, zoom]) => ({ name, query, drag, zoom }));
 const run = (root, file) => execFileSync('node', [join(root, 'game-map/tools/capture.mjs'), 'look', file, JSON.stringify(views.map(({ query, drag = [0, 0], zoom = 0 }) => [query, drag, zoom]))], { cwd: root, encoding: 'utf8', maxBuffer: 1e7 });
 const log = { before: run(before, join(out, 'before.jpg')), after: run(after, join(out, 'after.jpg')) };
@@ -27,5 +27,7 @@ for (const [i, view] of views.entries()) {
   }
   rows.push({ view: view.name, meanDiff: +(sum / count).toFixed(2), overPct: +(over / count * 100).toFixed(2) });
 }
-writeFileSync(join(out, 'result.json'), JSON.stringify({ rows, log }, null, 1));
+const errors = { before: (log.before.match(/^ERR.*$/gm) ?? []).length, after: (log.after.match(/^ERR.*$/gm) ?? []).length };
+writeFileSync(join(out, 'result.json'), JSON.stringify({ rows, errors, log }, null, 1));
+console.log('페이지 오류 줄', JSON.stringify(errors));
 console.log(JSON.stringify(rows));
