@@ -28,6 +28,15 @@ def inventory(git):
     return json.loads(git('show', BASE + ':verification/namsan/sources.json'))
 
 
+def record(git, tree, changes):
+    log = Path(git('rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()) / 'building-audits'
+    log.mkdir(exist_ok=True)
+    line = json.dumps(dict(tree=tree, at=time.time(), changes=sorted(changes)), ensure_ascii=False)
+    with open(log / 'unrecorded.jsonl', 'a') as file:
+        file.write(line + '\n')
+    print('건물 원천 대조 기록 없는 변경', len(changes), '개를 적었습니다.', log / 'unrecorded.jsonl')
+
+
 def scope(git, tree):
     # Include deletions and both sides of moves. Never use the index's path list alone.
     proofs = records()
@@ -51,7 +60,12 @@ def scope(git, tree):
                 require(('gis_buildings/' + key).encode() in data, '모델 원본 ID 누락 ' + name)
             covered.add(name)
     changes -= covered
-    require(not changes, '건물 원천 대조 기록 없는 변경 ' + ', '.join(sorted(changes)[:6]))
+    locked = sorted(name for name in changes if name.startswith('evidence/'))
+    require(not locked, '건물 원천 대조 기록 없는 증거 변경 ' + ', '.join(locked[:6]))
+    if changes:
+        # User decision (2026-12-19): a change without a Namsan record is written down, not refused. The records above and the files
+        # they cover stay locked. The checks of the Seoul building factory take this place when they are done.
+        record(git, tree, changes)
 
 
 def outline(ring):
