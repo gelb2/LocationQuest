@@ -19,7 +19,7 @@ export function recordedWorks(data) {
     if (item.heightQuality !== 'display_estimate' || (item.floors ?? 1) > 1) continue;
     const xs = item.ring.map(([x]) => x), zs = item.ring.map(([, z]) => z), [west, east, north, south] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], pitch = Math.max(.8, Math.min(3, Math.max(east - west, south - north) / 12));
     let inside = 0, on = 0;
-    for (let x = west + pitch / 2; x < east; x += pitch) for (let z = north + pitch / 2; z < south; z += pitch) if (containsPoint(item, [x, z])) { inside++; if (at(x, z)) on++; }
+    for (let x = west + pitch / 2; x < east; x += pitch) for (let z = north + pitch / 2; z < south; z += pitch) if (Math.abs(x) < 480 && Math.abs(z) < 480 && containsPoint(item, [x, z])) { inside++; if (at(x, z)) on++; }
     if (inside && on / inside >= .6) ids.add(item.id);
   }
   return ids;

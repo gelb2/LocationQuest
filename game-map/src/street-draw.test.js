@@ -65,6 +65,15 @@ test('every wall of a tile is one mesh of shared lengths that stand where the me
   assert.ok(volume > 0, String(volume));
 });
 
+test('on a slope the sloped walls run on without a step', () => {
+  const group = new THREE.Group(), ground = x => x * .3;
+  assembleWalls(group, [{ id: 'a', role: 'garden_wall', path: [[0, 0], [40, 0]] }], ground, [], { ...mats, sloped: true }, none);
+  const [mesh] = group.children, at = new THREE.Matrix4(), ends = [];
+  for (let index = 0; index < mesh.count; index++) { mesh.getMatrixAt(index, at); ends.push([0, 1].map(x => new THREE.Vector3(x, 1, 0).applyMatrix4(at))); }
+  for (let index = 1; index < ends.length; index++) assert.ok(ends[index][0].distanceTo(ends[index - 1][1]) < .01);
+  for (const [a, b] of ends) for (const p of [a, b]) assert.ok(Math.abs(p.y - ground(p.x) - 1.75) < .01, String(p.y));
+});
+
 test('walls keep their place in the parts that show only around a close camera', () => {
   const group = new THREE.Group();
   assembleWalls(group, [{ id: 'a', role: 'garden_wall', path: [[0, 0], [800, 0]] }], () => 0, [], mats, none);
@@ -107,7 +116,8 @@ test('a stair keeps its outline, climbs the way the ground does and never lies u
   let tread = 0, levels = new Set();
   for (let i = 0; i < at.length; i += 3) {
     const [a, b, c] = [at[i], at[i + 1], at[i + 2]], normal = b.clone().sub(a).cross(c.clone().sub(a));
-    if (normal.y < normal.length() * .99) continue;
+    // The dark strip against a riser lies over its tread and counts once with it.
+    if (normal.y < normal.length() * .99 || group.children[0].geometry.attributes.color.getX(i) < .5) continue;
     tread += normal.length() / 2;
     levels.add(a.y.toFixed(3));
     const middle = a.clone().add(b).add(c).divideScalar(3);

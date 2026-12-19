@@ -9,6 +9,8 @@ import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
 import { areaOf, boxAround } from './street-records.js';
 
+// The photographed earth under these colours keeps about a quarter of the light: the colour named here is that of the finished surface.
+export const onEarth = (hex, strength = 1) => new THREE.Color(hex).multiplyScalar(2.6 * strength);
 const steel = { rough: .5, metal: .5 }, hoarding = ['#e9ebe8', '#dfe5e6', '#8fa9b5', '#6f8f84'], craneYellow = '#d99a1e';
 // A tower crane stands on a site this large or more. Smaller ones are built with a truck crane that comes and goes.
 export const craneSite = 900;
@@ -132,14 +134,14 @@ function heap(batch, ground, [x, z], radius, seed) {
     return [px, ground(px, pz) - .05 + radius * .52 * (1 - part) ** 1.25 * (1 + Math.sin(turn * 4 + row) * .05), pz];
   });
   for (let row = 1; row <= rows; row++) {
-    const [inner, outer] = [ring(row - 1), ring(row)], tone = batch.in(['#8f7350', '#9b7f5a', '#84694a'][row % 3]);
+    const [inner, outer] = [ring(row - 1), ring(row)], tone = batch.in(onEarth(['#8f7350', '#9b7f5a', '#84694a'][row % 3]));
     for (let side = 0; side < sides; side++) { const next = (side + 1) % sides; tone.triangle(inner[side], outer[next], outer[side]); if (row > 1) tone.triangle(inner[side], inner[next], outer[next]); }
   }
 }
 
 /** Weeds on an empty lot: tufts of five blades. */
 function weeds(batch, ground, ring, area, seed) {
-  const box = boxAround(ring), count = Math.min(900, Math.round(area * .8)), tones = ['#6d7f3c', '#82904a', '#97955a', '#5c7034'].map(hex => batch.in(hex));
+  const box = boxAround(ring), count = Math.min(900, Math.round(area * .8)), tones = ['#6d7f3c', '#82904a', '#97955a', '#5c7034'].map(hex => batch.in(onEarth(hex, 1.5)));
   for (let index = 0; index < count; index++) {
     const spot = hashId(seed + ':' + index), [u, v] = [(spot % 997) / 997 - .5, ((spot >>> 11) % 991) / 991 - .5];
     const x = box.middle[0] + box.axes[0][0] * box.size[0] * u + box.axes[1][0] * box.size[1] * v, z = box.middle[1] + box.axes[0][1] * box.size[0] * u + box.axes[1][1] * box.size[1] * v;
@@ -163,7 +165,7 @@ export function* siteSteps(group, data, { ground, land, detail }) {
     if (!box) continue;
     const over = (x, z) => ground(x, z) + .07;
     // The bare ground in patches of three browns, as dug and driven earth is.
-    const tones = (work ? ['#a88a63', '#9a7d58', '#b39873'] : ['#a3906c', '#948a63', '#ab9a78']).map(hex => soil.in(hex)), patchy = Object.create(soil);
+    const tones = (work ? ['#a88a63', '#9a7d58', '#b39873'] : ['#a3906c', '#948a63', '#ab9a78']).map(hex => soil.in(onEarth(hex))), patchy = Object.create(soil);
     patchy.triangle = (a, b, c) => tones[Math.abs(Math.round(Math.sin((a[0] + b[0] + c[0]) * .11 + seed) * 1.6 + Math.sin((a[2] + b[2] + c[2]) * .13) * 1.6)) % 3].triangle(a, b, c);
     patchy.floor(item, over, 3);
     yield;

@@ -92,6 +92,7 @@ try {
       const file = join(out, `${shot.name}-${title}.png`);
       await page.screenshot({ path: file });
       (made[shot.name] ??= []).push([title, file]);
+      if (process.env.DUMP) writeFileSync(join(out, `${shot.name}-${title}-walls.json`), JSON.stringify(await page.evaluate(() => { const out = []; window.__scene.traverse(mesh => { if (mesh.name === 'Street walls' && mesh.isInstancedMesh) out.push({ at: mesh.matrixWorld.elements.slice(12, 15), count: mesh.count, visible: mesh.visible, matrix: Array.from(mesh.instanceMatrix.array.slice(0, mesh.count * 16), v => +v.toFixed(3)), color: Array.from(mesh.instanceColor.array.slice(0, 9)) }); }); return out; })));
       costs[`${shot.name}-${title}`] = { errors, meshes: await page.evaluate(() => { const out = {}; window.__scene.traverseVisible(mesh => { if (!mesh.isMesh || !/Street walls|Street records|Site |Tunnel/.test(mesh.name)) return; const { geometry } = mesh, row = out[mesh.name] ??= { drawCalls: 0, triangles: 0, bytes: 0 }; row.drawCalls++; row.triangles += (geometry.index ?? geometry.attributes.position).count / 3 * (mesh.isInstancedMesh ? mesh.count : 1); }); return out; }), camera: cameras[shot.name] };
       console.log(shot.name, title, JSON.stringify(costs[`${shot.name}-${title}`]));
       await page.close();

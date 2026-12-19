@@ -43,15 +43,15 @@ function bedMaterial(detail) {
     shader.fragmentShader = 'uniform sampler2D bedDetail; varying vec2 trackAt; varying vec2 bedAt;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
       vec4 wide = texture2D(bedDetail, bedAt / 23.), stone = texture2D(bedDetail, bedAt / 1.9), grain = texture2D(bedDetail, mat2(.8, .6, -.6, .8) * bedAt / .62);
-      vec3 gravel = mix(vec3(.205, .185, .165), vec3(.36, .345, .32), stone.r * .55 + grain.g * .45) * (.82 + .36 * wide.g);
+      vec3 gravel = mix(vec3(.085, .074, .064), vec3(.205, .19, .17), stone.r * .55 + grain.g * .45) * (.82 + .36 * wide.g);
       float px = max(length(dFdx(bedAt)), length(dFdy(bedAt)));
       if (trackAt.x > -.5) {
         // Oil and brake dust between the rails, then the sleepers and the rails. Each gives way to its mean as it grows thinner than a pixel.
         gravel *= mix(1., .70, smoothstep(1.35, .5, abs(trackAt.x - 2.)));
         float sleeper = mix(smoothstep(.14, .10, abs(fract(trackAt.y / .6) - .5) * .6), .40, smoothstep(.10, .34, px)) * step(abs(trackAt.x - 2.), 1.25);
-        gravel = mix(gravel, vec3(.27, .255, .235) * (.8 + .4 * grain.r), sleeper * .85);
+        gravel = mix(gravel, vec3(.115, .108, .098) * (.8 + .4 * grain.r), sleeper * .85);
         float off = abs(abs(trackAt.x - 2.) - .75), rail = clamp((.035 + px * .5 - off) / max(px, .004), 0., 1.) * min(1., .07 / max(px, .004) + .18);
-        gravel = mix(gravel, vec3(.15, .085, .055), rail);
+        gravel = mix(gravel, vec3(.085, .048, .032), rail);
       }
       diffuseColor.rgb = gravel;`);
   };
@@ -68,6 +68,11 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
   if (!rails.pieces.length) return tally;
   const level = bedLevel(data, rails, ground), pitch = 2, side = Math.ceil((half * 2) / pitch) + 1, away = new Map();
   yield;
+  // Every face turns up to the sky, whichever way its corners came.
+  const face = (a, b, c) => {
+    const [ax, az, bx, bz, cx, cz] = [a, b, c].flatMap(at => [position[at * 3], position[at * 3 + 2]]), up = (bz - az) * (cx - ax) - (bx - ax) * (cz - az) > 0;
+    index.push(a, up ? b : c, up ? c : b);
+  };
   const touched = new Set();
   for (const { x, z } of rails.pieces) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
   const position = [], track = [], index = [], points = new Map();
@@ -91,7 +96,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
         edge.push([name, x, z, here < 0]);
       }
     });
-    for (let at = 2; at < ring.length; at++) index.push(ring[0], ring[at], ring[at - 1]);
+    for (let at = 2; at < ring.length; at++) face(ring[0], ring[at], ring[at - 1]);
     // The shoulder of the ballast slopes down to the ground, a metre out.
     for (let at = 0; at + 1 < edge.length; at += 2) {
       const foot = ([name, x, z]) => {
@@ -100,7 +105,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
         return corner(name + 'foot', x + dx / size, z + dz / size, ground(x + dx / size, z + dz / size) - .15);
       };
       const [p, q] = [edge[at], edge[at + 1]], [a, b] = [corner(p[0]), corner(q[0])], [c, d] = [foot(q), foot(p)];
-      index.push(a, b, c, a, c, d);
+      face(a, b, c); face(a, c, d);
     }
   }
   yield;
@@ -121,7 +126,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
         position.push(x, level(x, z) + .02, z);
         track.push(2 + out * 1.5 / end.gauge, far);
       }
-      index.push(base, base + 1, base + 3, base, base + 3, base + 2);
+      face(base, base + 1, base + 3); face(base, base + 3, base + 2);
     }
     start = joined ? { tie: next } : undefined;
   });
@@ -130,8 +135,6 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
   geometry.setAttribute('track', new THREE.Float32BufferAttribute(track, 2));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
-  const normal = geometry.attributes.normal;
-  for (let at = 0; at < normal.count; at++) if (normal.getY(at) < 0) normal.setXYZ(at, -normal.getX(at), -normal.getY(at), -normal.getZ(at));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   const mesh = new THREE.Mesh(geometry, bedMaterial(detail));
@@ -264,6 +267,14 @@ function boxModel() {
   return batch.mesh().geometry;
 }
 
+/** The same bar as a rail: rust on its sides, and a top the wheels keep bright. */
+function railModel() {
+  const geometry = boxModel(), { normal } = geometry.attributes, tones = new Float32Array(normal.count * 3), rust = new THREE.Color('#5a3a28'), bright = new THREE.Color('#c3c4c4');
+  for (let at = 0; at < normal.count; at++) (normal.getY(at) > .5 ? bright : rust).toArray(tones, at * 3);
+  geometry.setAttribute('color', new THREE.BufferAttribute(tones, 3));
+  return geometry;
+}
+
 /** The rails and the sleepers around a close camera, and the wires: one mesh each. `tally` is what `railBedSteps` returned. */
 export function* railSteps(group, tally) {
   const { rails, sleepers: ties, bed: level, wires } = tally;
@@ -281,7 +292,7 @@ export function* railSteps(group, tally) {
     }
     bars.push({ id, a, b, dir, low: level(...a), next, joints: [] });
   }
-  const rail = new THREE.InstancedMesh(boxModel(), new THREE.MeshStandardMaterial({ name: 'Rail steel', color: '#75604f', roughness: .42, metalness: .55 }), bars.length);
+  const rail = new THREE.InstancedMesh(railModel(), new THREE.MeshStandardMaterial({ name: 'Rail steel', color: '#ffffff', roughness: .5, metalness: .35, vertexColors: true }), bars.length);
   for (const [at, { a, b, low, next }] of bars.entries()) {
     if (at % 1500 === 1499) yield;
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -292,7 +303,7 @@ export function* railSteps(group, tally) {
   group.add(rail);
   yield;
   if (ties.length) {
-    const sleeper = new THREE.InstancedMesh(boxModel(), new THREE.MeshStandardMaterial({ name: 'Concrete sleepers', color: '#a09a8e', roughness: .92 }), ties.length);
+    const sleeper = new THREE.InstancedMesh(boxModel(), new THREE.MeshStandardMaterial({ name: 'Concrete sleepers', color: '#5f5b54', roughness: .92 }), ties.length);
     for (const [at, { x, z, dir }] of ties.entries()) {
       if (at % 1500 === 1499) yield;
       put(sleeper, at, [-dir[1], dir[0]], [x, level(x, z) - .04, z], 2.4, sleeperHigh + .05, .25);

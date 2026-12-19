@@ -115,7 +115,8 @@ export function* streetObjectSteps(group, data, ground, mats, stops, taken) {
   yield;
   fences(group, street.fences.filter(row => row.role === 'fence'), ground, metal, taken);
   yield;
-  yield* wallSteps(group, street.fences, ground, street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge }, taken);
+  // A tile draws all its walls in one mesh of its own (tile-world.js); its squares then leave them out.
+  if (!street.wallsApart) yield* wallSteps(group, street.fences, ground, street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge, sloped: street.slopedWalls }, taken);
   yield;
   const glow = makeLampGlow(group, lamps, ground, stops.filter(stop => stop.roofed));
   return {

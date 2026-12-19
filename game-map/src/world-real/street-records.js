@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { recordsOf } from '../mapped/street-records-of.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { recordedWorks } from '../mapped/record-cover.js';
-import { GeometryBatch, PaintedBatch, addBatch } from './geometry.js';
+import { containsPoint } from '../mapped/polygon-coverage.js';
+import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
 import { clearGlass, panes } from './scenery.js';
 
@@ -83,6 +84,7 @@ export function stairPlan(record, ground, built) {
   return { ring, axis, start, length, foot, high, count, starts: starts.map(at => Math.min(at, length)) };
 }
 
+const grey = value => new THREE.Color(value, value * .975, value * .93), treads = [.92, 1, .84, .96, .88].map(grey), risers = grey(.58), flanks = grey(.7), corner = grey(.42);
 function drawStair(batch, plan, ground) {
   const { axis, start, length, foot, high, count, starts } = plan, open = plan.ring.slice(0, -1);
   const reach = ([x, z]) => x * axis[0] + z * axis[1] - start;
@@ -93,9 +95,15 @@ function drawStair(batch, plan, ground) {
     if (ring.length < 3 || areaOf(closed(ring)) < .004) continue;
     drawn++;
     const points = ring.map(([x, z]) => new THREE.Vector2(x, z)), upright = THREE.ShapeUtils.area(points) > 0;
-    for (const face of THREE.ShapeUtils.triangulateShape(points, [])) {
-      const [a, b, c] = (upright ? face.toReversed() : face).map(at => [ring[at][0], top, ring[at][1]]);
-      batch.triangle(a, b, c);
+    const lay = (outline, y, into) => {
+      const flat = outline.map(([x, z]) => new THREE.Vector2(x, z)), turned = THREE.ShapeUtils.area(flat) > 0;
+      for (const face of THREE.ShapeUtils.triangulateShape(flat, [])) into.triangle(...(turned ? face.toReversed() : face).map(at => [outline[at][0], y, outline[at][1]]));
+    };
+    // Every tread its own shade of worn stone, and the grime and the shade that lie against the next riser.
+    lay(ring, top, batch.in(treads[(index * 7 + (index >> 2)) % treads.length]));
+    if (index + 1 < count) {
+      const shade = band(open, axis, start + to - Math.min(.09, (to - Math.max(from, 0)) * .3), start + to);
+      if (shade.length > 2 && areaOf(closed(shade)) > .002) lay(shade, top + .004, batch.in(corner));
     }
     ring.forEach((a, at) => {
       const b = ring[(at + 1) % ring.length], [p, q] = [reach(a), reach(b)];
@@ -104,8 +112,9 @@ function drawStair(batch, plan, ground) {
       const low = index && Math.abs(p - from) < .002 && Math.abs(q - from) < .002 ? top - high : Math.min(ground(...a), ground(...b), top) - .2;
       const span = Math.hypot(b[0] - a[0], b[1] - a[1]) / 5, tall = (top - low) / 5;
       const [near, far] = upright ? [b, a] : [a, b];
-      batch.triangle([near[0], low, near[1]], [near[0], top, near[1]], [far[0], top, far[1]], [[0, 0], [0, tall], [span, tall]]);
-      batch.triangle([near[0], low, near[1]], [far[0], top, far[1]], [far[0], low, far[1]], [[0, 0], [span, tall], [span, 0]]);
+      const face = batch.in(low > top - high - .001 ? risers : flanks);
+      face.triangle([near[0], low, near[1]], [near[0], top, near[1]], [far[0], top, far[1]], [[0, 0], [0, tall], [span, tall]]);
+      face.triangle([near[0], low, near[1]], [far[0], top, far[1]], [far[0], low, far[1]], [[0, 0], [span, tall], [span, 0]]);
     });
   }
   return drawn;
@@ -269,7 +278,7 @@ function coveredRoad(parts, glass, solid, { left, right }, height, travel) {
 const mouthHeight = 6.4, mouthTop = 1.3, mouthDeep = 14, mouthBack = 34;
 
 /** The mouth of a tunnel through a hill: its face, the arch into the dark, and the earth laid over the first metres until the hill takes it in. */
-function tunnelMouth(solid, earth, parts, { left, right }, travel, ground) {
+function tunnelMouth(solid, earth, parts, { left, right }, travel, ground, beside) {
   const floor = Math.min(travel(...left[0]), travel(...right[0])), reach = Math.min(mouthDeep + mouthBack, along(left) * .95);
   const upTo = (path, far) => evenly(path, Math.max(2, Math.ceil(along(path) / 2))).filter((_, index, all) => index * along(path) / (all.length - 1) <= far);
   const [a, b] = [left[0], right[0]], wide = Math.hypot(b[0] - a[0], b[1] - a[1]), arch = archAt(a, b, floor, mouthHeight), top = floor + mouthHeight + mouthTop;
@@ -295,15 +304,18 @@ function tunnelMouth(solid, earth, parts, { left, right }, travel, ground) {
   const last = lining.at(-1);
   for (let at = 2; at < last.length; at++) parts.flat([...last[0], ...last[at - 1], ...last[at]], '#0b0b0a', { rough: 1 });
   // Earth over the tunnel: level behind the face, then down to the hill.
+  // Where a second tube lies beside this one the earth runs on over it, with no slope between.
+  const joined = [[left, right], [right, left]].map(([near, far]) => { const p = evenly(near, 8)[1], q = evenly(far, 8)[1], w = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return beside([p[0] + (p[0] - q[0]) / w * 2.5, p[1] + (p[1] - q[1]) / w * 2.5]); });
+  const up = { triangle: (a, b, c) => ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0 ? earth.triangle(a, b, c) : earth.triangle(a, c, b)) };
   const [overLeft, overRight] = [upTo(left, reach), upTo(right, reach)], rows = overLeft.slice(0, Math.min(overLeft.length, overRight.length)).map((p, index) => {
     const q = overRight[index], far = index * 2, t = THREE.MathUtils.smoothstep(far, mouthDeep, reach);
     const deep = ([x, z]) => ground(x, z) - .4, level = THREE.MathUtils.lerp(top - .25, Math.min(deep(p), deep(q)), t), w = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, across = [(q[0] - p[0]) / w, (q[1] - p[1]) / w];
-    const skirt = (point, side) => { const run = Math.max(.1, (level - ground(...point)) * 1.4 + .7), at = [point[0] + across[0] * run * side, point[1] + across[1] * run * side]; return [at[0], ground(...at) - .3, at[1]]; };
+    const skirt = (point, side) => { if (joined[side < 0 ? 0 : 1]) return [point[0] + across[0] * 1.2 * side, level, point[1] + across[1] * 1.2 * side]; const run = Math.max(.1, (level - ground(...point)) * 1.4 + .7), at = [point[0] + across[0] * run * side, point[1] + across[1] * run * side]; return [at[0], ground(...at) - .3, at[1]]; };
     const edge = (point, side) => [point[0] + across[0] * .7 * side, level, point[1] + across[1] * .7 * side];
     return [skirt(p, -1), edge(p, -1), [(p[0] + q[0]) / 2, level + .25 * (1 - t), (p[1] + q[1]) / 2], edge(q, 1), skirt(q, 1)];
   });
-  for (let row = 1; row < rows.length; row++) for (let at = 1; at < 5; at++) quad(earth, rows[row - 1][at - 1], rows[row - 1][at], rows[row][at], rows[row][at - 1]);
-  for (const at of [0, 3]) earth.triangle(rows[0][at], rows[0][at + 1], at ? [rows[0][3][0], floor, rows[0][3][2]] : [rows[0][1][0], floor, rows[0][1][2]]);
+  for (let row = 1; row < rows.length; row++) for (let at = 1; at < 5; at++) quad(up, rows[row - 1][at - 1], rows[row - 1][at], rows[row][at], rows[row][at - 1]);
+  for (const at of [0, 3]) if (!joined[at ? 1 : 0]) earth.triangle(rows[0][at], rows[0][at + 1], at ? [rows[0][3][0], floor, rows[0][3][2]] : [rows[0][1][0], floor, rows[0][1][2]]);
 }
 
 const wanted = new Set(['stairs', 'slope', 'steep_slope', 'tunnel_area', 'tunnel_line']);
@@ -318,13 +330,13 @@ export function* recordSteps(group, data, { ground, travel = ground, taken = () 
   const tally = Object.fromEntries([...wanted].map(role => [role, { records: by(role).length, drawn: 0, yielded: [], carried: 0 }]));
   if (!rows.length) return tally;
   const works = recordedWorks(data), built = areaIndex(data.structures.buildings.filter(item => !works.has(item.id))), street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]);
-  const solid = new GeometryBatch(), parts = new Parts(), glass = [], earth = new PaintedBatch(), grass = earth.in('#7d8a55');
+  const painted = new PaintedBatch(), solid = painted.in(grey(1)), parts = new Parts(), glass = [], earth = new PaintedBatch(), grass = earth.in(new THREE.Color('#7d8a55').multiplyScalar(2.4));
   let done = 0;
   for (const row of by('stairs')) {
     if (++done % 12 === 0) yield;
     if (taken(row.point)) { tally.stairs.yielded.push(row.id); continue; }
     const plan = stairPlan(row, ground, built);
-    if (plan && drawStair(solid, plan, ground)) tally.stairs.drawn++;
+    if (plan && drawStair(painted, plan, ground)) tally.stairs.drawn++;
     else tally.stairs.yielded.push(row.id);
   }
   yield;
@@ -359,7 +371,7 @@ export function* recordSteps(group, data, { ground, travel = ground, taken = () 
         .filter(([left, right]) => !cut(left[0]) || !cut(right[0])).sort((p, q) => ground(...p[0][0]) - ground(...q[0][0]));
       // Both lines of the tunnel are already on the next tile: nothing of it shows here.
       if (!ends.length) { tally.tunnel_area.carried++; continue; }
-      tunnelMouth(solid, grass, parts, { left: ends[0][0], right: ends[0][1] }, travel, ground);
+      tunnelMouth(solid, grass, parts, { left: ends[0][0], right: ends[0][1] }, travel, ground, point => by('tunnel_area').some(other => other !== row && containsPoint({ ring: other.ring, holes: other.holes ?? [] }, point)));
       mouths.push([ends[0][0][0], ends[0][1][0]]);
     }
     tally.tunnel_area.drawn++;
@@ -377,7 +389,11 @@ export function* recordSteps(group, data, { ground, travel = ground, taken = () 
     tally.tunnel_line.drawn++;
   }
   yield;
-  const stone = addBatch(group, solid, concrete, { cast: true });
+  // Treads and beams lie open to the sky, so they are weathered darker than the upright concrete of the bridges.
+  const weathered = concrete.clone();
+  weathered.color.multiplyScalar(.5);
+  weathered.vertexColors = true;
+  const stone = addBatch(group, painted, weathered, { cast: true });
   if (stone) stone.name = 'Street records';
   const soil = addBatch(group, earth, land, { cast: true });
   if (soil) soil.name = 'Tunnel earth';

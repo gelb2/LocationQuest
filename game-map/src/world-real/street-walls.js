@@ -46,8 +46,9 @@ function wallMaterial(garden, concrete) {
 export const assembleWalls = (...args) => drain(wallSteps(...args));
 
 /** Garden and retaining walls, and the stones along the low bank, where the city records their lines. `roadSurfaces` are the tile's streets.
+ * With `sloped` the foot and the top of each length run with the ground, as the walls of Seoul's hillside lanes do; without it each length stands level and the wall steps.
  * Every wall of the call is one mesh, so a tile that calls it once pays one draw call (two with its shadow) however many walls it has. */
-export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete }, taken) {
+export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete, sloped = false }, taken) {
   const carriageway = areaIndex(roadSurfaces.filter(shape => shape.role !== 'sidewalk'));
   const lengths = [], rocks = [];
   let made = 0;
@@ -66,9 +67,9 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
         }
         continue;
       }
-      if (role !== 'garden_wall' && role !== 'retaining_wall') continue;
-      // A wall recorded in the middle of a street is the barrier between its lanes.
+      // Any line recorded in the middle of a street, a median or a fence too, is the barrier between its lanes.
       const barrier = carriageway((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), count = Math.ceil(length / step);
+      if (!barrier && role !== 'garden_wall' && role !== 'retaining_wall') continue;
       const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
       for (let piece = 0; piece < count; piece++) {
         const from = at(piece / count), wall = wallFrame(from, at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0);
@@ -76,16 +77,26 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
         // A retaining wall stands against the higher side of the ground it holds.
         const across = [-1.6, 1.6].map(reach => wall.at(wall.length / 2, 0, reach)).map(([px, , pz]) => ground(px, pz));
         const low = Math.min(...across, ground(x, z)), top = barrier ? low + .82 : role === 'garden_wall' ? low + 1.75 : Math.max(...across) + Math.min(1.1, heightM ?? .8);
-        lengths.push([from, b, wall.length, low - .4, top, !barrier && role === 'garden_wall']);
+        if (sloped) {
+          // The two ends of the length, each with its own ground, so the next one goes on where this one stops.
+          const ends = [0, wall.length].map(along => {
+            const under = [-1.6, 0, 1.6].map(reach => { const [px, , pz] = wall.at(along, 0, reach); return ground(px, pz); }), least = Math.min(...under);
+            return [least - .4, barrier ? least + .82 : role === 'garden_wall' ? least + 1.75 : Math.max(...under) + Math.min(1.1, heightM ?? .8)];
+          });
+          const high = Math.max(...ends.map(([foot, head]) => head - foot)), head = ends.map(end => end[1]);
+          lengths.push([from, b, wall.length, head[0] - high, head[0], !barrier && role === 'garden_wall', head[1] - head[0]]);
+          continue;
+        }
+        lengths.push([from, b, wall.length, low - .4, top, !barrier && role === 'garden_wall', 0]);
       }
     }
   }
   if (lengths.length) {
     yield;
     const mesh = new THREE.InstancedMesh(wallModel(), wallMaterial(garden, concrete), lengths.length), place = new THREE.Matrix4();
-    lengths.forEach(([[x, z], [toX, toZ], length, foot, top, plain], index) => {
+    lengths.forEach(([[x, z], [toX, toZ], length, foot, top, plain, rise], index) => {
       const away = Math.hypot(toX - x, toZ - z), dx = (toX - x) / away, dz = (toZ - z) / away, high = top - foot;
-      mesh.setMatrixAt(index, place.set(dx * length, 0, -dz, x, 0, high, 0, foot, dz * length, 0, dx, z, 0, 0, 0, 1));
+      mesh.setMatrixAt(index, place.set(dx * length, 0, -dz, x, rise, high, 0, foot, dz * length, 0, dx, z, 0, 0, 0, 1));
       mesh.setColorAt(index, plain ? garden.color : concrete.color);
     });
     mesh.name = 'Street walls';
