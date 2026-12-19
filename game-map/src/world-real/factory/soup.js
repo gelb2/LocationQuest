@@ -11,7 +11,8 @@ const unit = a => { const s = Math.hypot(...a) || 1; return [a[0] / s, a[1] / s,
 
 /** 면 법선과 그 평면의 미터 축. 수직·경사면은 (수평 접선, 경사 위쪽), 수평면은 (x, z). */
 export function planeAxes(n) {
-  if (Math.abs(n[1]) > .92) return [[1, 0, 0], [0, 0, n[1] > 0 ? -1 : 1]];
+  // 거의 수평(경사 1% 안)일 때만 x·z로 투영한다. 그보다 기운 면은 면 위의 미터로 잰다(그렇지 않으면 완만한 지붕의 무늬가 1/cos만큼 늘어난다).
+  if (Math.abs(n[1]) > .99995) return [[1, 0, 0], [0, 0, n[1] > 0 ? -1 : 1]];
   const u = unit(cross(up, n));
   return [u, cross(n, u)];
 }
@@ -39,7 +40,7 @@ export class Soup {
     n = [n[0] / size, n[1] / size, n[2] / size];
     if (hint && dot(n, hint) < 0) { points = points.toReversed(); n = [-n[0], -n[1], -n[2]]; if (Array.isArray(tint[0])) tint = tint.toReversed(); if (uv) uv = uv.toReversed(); }
     // 수평면은 변마다 다른 UV 이동을 받지 않는다(이웃 변의 면과 모서리에서 어긋나지 않게).
-    if (Math.abs(n[1]) > .92) off = [0, 0];
+    if (Math.abs(n[1]) > .99995) off = [0, 0];
     const start = this.position.length / 3, [ua, va] = planeAxes(n), [tw, th] = this.tiles?.[layer] ?? [1, 1];
     points.forEach((p, i) => {
       this.position.push(...p); this.normal.push(...n);

@@ -3,6 +3,7 @@
 // 높이 함수를 얹어 만든다. 벽 끝의 틈은 높이만큼 벽 삼각형으로 막는다. worker에서도 돈다(DOM 없음).
 import { drawGable, gable } from '../residential-roofs.js';
 import { tiledRoof } from '../buildings.js';
+import { triangulate } from '../geometry.js';
 
 export const ROOF_SHAPES = ['flat', 'gable', 'hip', 'shed', 'vault', 'dome', 'mansard', 'sawtooth', 'pyramid', 'hanok'];
 
@@ -56,9 +57,39 @@ export function drawRoof(shape, item, y, rise, { tiles, ends, flatBatch }) {
       }
       return { shape };
     }
-    shape = 'pyramid';
+    shape = 'gable';   // 오목해 hip으로 덮지 못하면 긴 변을 따라 용마루를 낸 맞배(같은 경사 지붕 묶음)로 내린다.
   }
-  const f = frameOf(ring), h = heightOf(shape, f, rise), step = shape === 'sawtooth' ? .45 : Math.max(.6, Math.min(2.5, Math.max(f.hl, f.hw) / 8));
+  const f = frameOf(ring), h = heightOf(shape, f, rise);
+  if (shape === 'gable' || shape === 'shed') {
+    // 두 경사면(shed는 한 면)은 평면이라 쪼갤 필요가 없다. 삼각형을 용마루 선(가로 0)에서 잘라 면마다 삼각형이 한 평면에만 놓이게 하면
+    // 용마루를 가로지르는 모서리 삼각형이 생기지 않는다(검증이 기운 면의 방향 수로 맞배를 가린다).
+    const v = ([x, z]) => (x * f.b[0] + z * f.b[1] - f.cw) / f.hw, lift = p => [p[0], y + h(p), p[1]];
+    const { points, faces } = triangulate(item);
+    const clip = poly => {
+      if (shape === 'shed') return [poly];
+      const sides = [[], []];
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length], va = v(a), vb = v(b);
+        sides[va >= 0 ? 0 : 1].push(a);
+        if ((va > 0 && vb < 0) || (va < 0 && vb > 0)) { const t = va / (va - vb), cut = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; sides[0].push(cut); sides[1].push(cut); }
+      }
+      return sides.filter(s => s.length >= 3);
+    };
+    for (const face of faces) for (const poly of clip(face.map(i => [points[i].x, points[i].y]))) for (let k = 2; k < poly.length; k++) tiles.triangle(lift(poly[0]), lift(poly[k - 1]), lift(poly[k]));
+    for (let i = 1; i < item.ring.length; i++) {
+      const p = item.ring[i - 1], q = item.ring[i], vp = shape === 'gable' ? v(p) : 1, vq = shape === 'gable' ? v(q) : 1, stops = [p];
+      if ((vp > 0 && vq < 0) || (vp < 0 && vq > 0)) { const t = vp / (vp - vq); stops.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+      stops.push(q);
+      for (let k = 1; k < stops.length; k++) {
+        const a = stops[k - 1], b = stops[k], ha = h(a), hb = h(b);
+        if (ha < .02 && hb < .02) continue;
+        ends.triangle([a[0], y, a[1]], [b[0], y, b[1]], [b[0], y + hb, b[1]]);
+        if (ha > .02) ends.triangle([a[0], y, a[1]], [b[0], y + hb, b[1]], [a[0], y + ha, a[1]]);
+      }
+    }
+    return { shape };
+  }
+  const step = shape === 'sawtooth' ? .45 : Math.max(.6, Math.min(2.5, Math.max(f.hl, f.hw) / 8));
   tiles.floor(item, (x, z) => y + h([x, z]), step);
   // 벽 끝의 틈: 둘레를 step 간격으로 나눠 바닥 높이에서 지붕 높이까지 벽 삼각형을 친다.
   for (let i = 1; i < item.ring.length; i++) {
@@ -77,5 +108,5 @@ export function drawRoof(shape, item, y, rise, { tiles, ends, flatBatch }) {
 /** 한 지붕 모양의 오르는 높이: 짧은 변의 절반의 경사. */
 export function riseOf(shape, item) {
   const f = frameOf(item.ring.slice(0, -1)), half = Math.min(f.hl, f.hw);
-  return { shed: Math.min(3.2, half * .35), vault: Math.min(3.5, half * .55), dome: Math.min(4.5, half * .8), pyramid: Math.min(3.4, half * .5), mansard: Math.min(3.2, half * .55), sawtooth: 1.8, gable: Math.min(2.8, half * .45), hip: Math.min(2.8, half * .4), hanok: Math.min(3, half * .5) }[shape] ?? 0;
+  return { shed: Math.min(4.5, half * .6), vault: Math.min(3.5, half * .55), dome: Math.min(4.5, half * .8), pyramid: Math.min(3.4, half * .5), mansard: Math.min(3.2, half * .55), sawtooth: 1.8, gable: Math.min(2.8, half * .45), hip: Math.min(2.8, half * .4), hanok: Math.min(3, half * .5) }[shape] ?? 0;
 }

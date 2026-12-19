@@ -40,6 +40,19 @@ export function specFromRecord(item, lib, options = {}) {
     spandrel: { kind: 'metal-cassette', color: '#6f777c' },
     curtainFin: { kind: 'metal-cassette', color: '#4a5155' },
   };
+  // 설정의 입구 자리: 지도 윤곽의 변 k(ring[k]→ring[k+1])와 그 위의 at. 윤곽을 정리하면(곧은 꼭짓점·짧은 변 제거) 변 번호가 달라지므로
+  // 그 점을 정리한 윤곽에서 가장 가까운 변 위에 옮기고, 문이 들어갈 수 있는 길이(1.6 m)가 안 되면 가장 가까운 충분히 긴 변으로 옮긴다.
+  let fronts, entranceAt = item.settings?.entrance?.at, entrancePoint;
+  // 입구 자료의 점(검증이 넘기는 item.__entrance.point, 조각 좌표)이 있으면 그 점이 문 자리다.
+  if (item.__entrance?.point) entrancePoint = [item.__entrance.point[0] - cx, item.__entrance.point[1] - cz];
+  const k = item.settings?.entrance?.wall;
+  if (Number.isInteger(k) && k + 1 < item.ring.length) {
+    const [ax, az] = item.ring[k], [bx, bz] = item.ring[k + 1], t = Number.isFinite(entranceAt) ? entranceAt : .5, px = ax + (bx - ax) * t - cx, pz = az + (bz - az) * t - cz;
+    const local = move(closed), best = list => list.reduce((b, e) => !b || e.d < b.d ? e : b, undefined);
+    const edges = local.slice(1).map((q, i) => { const [x0, z0] = local[i], [x1, z1] = q, L = Math.hypot(x1 - x0, z1 - z0) || 1, u = Math.max(0, Math.min(L, ((px - x0) * (x1 - x0) + (pz - z0) * (z1 - z0)) / L)); return { i, L, u, d: Math.hypot(x0 + (x1 - x0) * u / L - px, z0 + (z1 - z0) * u / L - pz) }; });
+    const near = best(edges.filter(e => e.L >= 1.6)) ?? best(edges);
+    if (near) { fronts = [near.i]; entranceAt = near.u / near.L; entrancePoint ??= [px, pz]; }
+  }
   const names = (item.shops ?? []).filter(([storey]) => storey === 1).map(([, name]) => name);
   if (!names.length && item.name && trading) names.push(item.name);
   const allNames = (item.shops ?? []).map(([, name]) => name);
@@ -47,7 +60,7 @@ export function specFromRecord(item, lib, options = {}) {
     id: item.id, origin: [cx, cz], baseY: options.baseY ?? 0, point: [0, 0],
     ring: move(closed), holes: (item.holes ?? []).map(h => move(h)),
     floors, height, year, use, structure, roof, roofShape, roofRise: ex.roof.riseM,
-    entrance: { type: item.settings?.entrance?.type ?? entranceType(item), at: item.settings?.entrance?.at },
+    fronts, entrance: { type: item.settings?.entrance?.type ?? entranceType(item), at: entranceAt, point: entrancePoint },
     plinthHeight: ex.base?.heightM ?? .55, parapet: roof === 'flat' ? (ex.roof.parapetM ?? (floors >= 5 ? 1.1 : .9)) : 0, parapetWidth: .2,
     groundHeight: trading ? 3.9 : home ? 3.0 : 3.5,
     materials, windows, bands, corners: false, balconies, fireStair, unitShare: home ? .3 : .22,
