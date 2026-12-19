@@ -20,14 +20,18 @@ import { readState } from './lib/records.mjs';
 import { findLandmark, loadList, locateBuilding, rankOf, usablePhotos } from './lib/subject.mjs';
 import { runTraps } from './lib/traps.mjs';
 import { findPhotos, recheckPhotos, runPython } from './lib/find.mjs';
+import { recheck } from './lib/recheck.mjs';
 import { namesOtherBuilding, suspectOther } from './lib/photoguard.mjs';
 import { existsSync } from 'node:fs';
 import { F } from './lib/paths.mjs';
 
 const config = JSON.parse(readFileSync(process.env.LQ_AGENTS_CONFIG ?? join(AGENTS, 'config.json'), 'utf8'));
 if (process.env.LQ_WINDOW_CALLS) config.limits.agentCallsPerWindow = Number(process.env.LQ_WINDOW_CALLS); // 청량리 시험 실행: 조정자가 호출 상한을 300번으로 올렸다
-const [command, ...rest] = process.argv.slice(2);
-const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
+let [command, ...rest] = process.argv.slice(2);
+// run이 부르는 모양: `--recheck=<일감 파일>` 등. 명령 이름으로 바꿔 받는다.
+const flagged = process.argv.slice(2).find(arg => /^--(recheck|fix|apply|assign|empty-tasks)=/.test(arg));
+if (flagged) { const [name, value] = [flagged.slice(2, flagged.indexOf('=')), flagged.slice(flagged.indexOf('=') + 1)]; command = { 'empty-tasks': 'empty' }[name] ?? name; rest = ['--job', value, ...process.argv.slice(2).filter(arg => arg !== flagged)]; }
+const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, job: { type: 'string' }, skip: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
 const budget = o['max-calls'] ? { tag: o.tag ?? 'test', max: Number(o['max-calls']) } : undefined;
 const print = value => console.log(JSON.stringify(value, null, 1));
 
@@ -104,6 +108,16 @@ try {
     mkdirSync(join(OUT, 'finds'), { recursive: true });
     writeFileSync(join(OUT, 'finds', `${o.zone}-${shard.join('of')}.json`), JSON.stringify({ v: 1, zone: o.zone, at: new Date().toISOString(), landmarks: out }, null, 1));
     print({ zone: o.zone, landmarks: out.length, filled: out.filter(r => r.missingAfter === 0).length, skipped: out.filter(r => r.skipped).length, stopped: out.filter(r => r.stopped).length, detail: out.slice(0, 40) });
+  } else if (['fix', 'apply', 'assign', 'empty'].includes(command)) {
+    console.error(JSON.stringify({ command, implemented: false, reason: '이 입구는 아직 실행기에 없다(recheck만 있다)' }));
+    process.exitCode = 2;
+  } else if (command === 'recheck') {
+    // 설계 22절 다시 검증 일감 하나. 결과는 F/agents/recheck/<일감 번호>.json.
+    const job = JSON.parse(readFileSync(o.job, 'utf8'));
+    const skip = o.skip && existsSync(o.skip) ? new Set(JSON.parse(readFileSync(o.skip, 'utf8')).keys ?? []) : new Set();
+    const done = await recheck({ config, job, budget });
+    print({ job: job.id, name: job.name, waiting: done.waiting ?? false, verdictFromParts: done.verdict ?? null, file: done.file, skipKeys: skip.size });
+    if (done.error && ['usage-limit', 'window', 'budget'].includes(done.error.kind)) process.exitCode = 3;
   } else if (command === 'audit-photos') {
     // 사진 확인이 통과시킨 자료를 파일 이름·제목으로 전부 다시 본다(호출 없음). 다른 건물 이름이 적힌 자료는 --apply로 안 쓴다로 돌린다.
     const refsFile = join(F, 'landmarks/references.json'), items = JSON.parse(readFileSync(refsFile, 'utf8')).items, list = loadList();
@@ -161,5 +175,5 @@ try {
       const state = await writeRunState(o.zone, all.map(r => ({ ...r, status: r.status === 'deferred' && r.rank === 1 ? 'queued' : r.status })));
       print({ zone: o.zone, landmarks: wanted.length, byRank: [1, 2, 3].map(r => ({ rank: r, total: byRank(r).length, passed: byRank(r).filter(i => ['passed', 'auto'].includes(results.get(i.id)?.status)).length })), status: Object.fromEntries([...new Set(all.map(r => r.status))].map(s => [s, all.filter(r => r.status === s).length])), remaining: state.remaining, stopped: stopped?.reason ?? null });
     }
-  } else { console.error('명령: lap | traps | find | find-zone | audit-photos | confirm-photo | recheck-photos | ledger | prompt | run | calls'); process.exitCode = 2; }
+  } else { console.error('명령: lap | traps | find | find-zone | recheck | audit-photos | confirm-photo | recheck-photos | ledger | prompt | run | calls'); process.exitCode = 2; }
 } catch (error) { console.error(`오류: ${error.message}`); process.exitCode = 1; }

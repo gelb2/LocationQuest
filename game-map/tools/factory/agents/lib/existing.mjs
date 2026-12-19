@@ -18,7 +18,7 @@ export function loadInventory() {
   const path = inventoryPath();
   if (!path) return null;
   const body = JSON.parse(readFileSync(path, 'utf8'));
-  const list = Array.isArray(body) ? body : body.items ?? body.models ?? body.inventory ?? [];
+  const list = Array.isArray(body) ? body : body.entries ?? body.items ?? body.models ?? body.inventory ?? [];
   return { path, items: list.map(item => ({ ...item, names: [item.name, item.model, item.id].filter(Boolean), keys: [].concat(item.keys ?? item.key ?? item.buildingKey ?? item.buildingKeys ?? []), verdict: item.verdict ?? item['판정'] ?? null, photo: item.photo ?? null })) };
 }
 
