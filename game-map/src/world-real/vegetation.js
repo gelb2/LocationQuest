@@ -363,7 +363,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       if (air.parent && kit.weatherAt !== seconds) {
         kit.weatherAt = seconds;
         air.parent.worldToLocal(group.localToWorld(eyeAt.copy(camera.position)));
-        kit.weather.update(eyeAt, seconds, close);
+        kit.weather.update(eyeAt, seconds);
       }
       const still = close === nearTrees.z > 0 && (!close || Math.hypot(x - around.x, z - around.y) < 7);
       // The hand-over follows the eye every frame; the modelled trees are chosen again after it moves 7 m.

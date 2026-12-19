@@ -6,7 +6,7 @@ import { envelope, faces, flat, grid, offset, panel, tower } from '../jongno/fac
 
 import { Soup, mergeParts } from './soup.js';
 import { KINDS, layerOf } from './texture-synth.js';
-import { buildLibrary } from './material-library.js';
+import { buildLibrary, sharpen } from './material-library.js';
 import { exteriorOf, presetIndex, roofShape, windows, wearOf } from './exterior.js';
 import { models } from './models/index.js';
 import ops from './ops.json' with { type: 'json' };
@@ -16,7 +16,14 @@ export { paletteOf, skinOf, styleOf, presets, finishes } from './exterior.js';
 
 let shared;
 /** 모든 건물이 함께 쓰는 마감 배열 재질 하나. 처음 부를 때 한 번 만든다. */
-export function facadeLibrary(options) { return shared ??= buildLibrary(options); }
+export function facadeLibrary(options) {
+  if (shared) return shared;
+  // 브라우저에서는 32px 무늬로 바로 열고 본래 크기는 작업자가 그려 넣는다. Node(시험, 제작기)는 한 번에 그린다.
+  const later = typeof Worker === 'function' && typeof document !== 'undefined';
+  shared = buildLibrary(later ? { ...options, size: 32 } : options);
+  if (later) sharpen(shared, options?.size);
+  return shared;
+}
 export function facadeMaterial(options) { return facadeLibrary(options).material; }
 
 const ringOf = (context, ref) => { const outline = context.outlines[ref?.outline ?? 0]; return ref?.inset ? offset(outline, ref.inset) : outline; };
