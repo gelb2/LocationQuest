@@ -39,7 +39,7 @@ keys.forEach((key, n) => {
   const { item } = structuredClone(set[key]), ring = item.ring.slice(0, -1);
   const list = faces([...ring, ring[0]]), longest = list.reduce((b, e) => e.length > b.length ? e : b, list[0]);
   // 가장 긴 변의 바깥 법선이 +z가 되게 돌린다.
-  const angle = Math.atan2(longest.nx, longest.nz) * -1, c = Math.cos(angle), s = Math.sin(angle);
+  const angle = Math.atan2(longest.nx, longest.nz), c = Math.cos(angle), s = Math.sin(angle);
   const cx = ring.reduce((a, p) => a + p[0], 0) / ring.length, cz = ring.reduce((a, p) => a + p[1], 0) / ring.length;
   const turned = ring.map(([x, z]) => [(x - cx) * c - (z - cz) * s, (x - cx) * s + (z - cz) * c]);
   const minX = Math.min(...turned.map(p => p[0])), maxX = Math.max(...turned.map(p => p[0])), minZ = Math.min(...turned.map(p => p[1])), maxZ = Math.max(...turned.map(p => p[1]));

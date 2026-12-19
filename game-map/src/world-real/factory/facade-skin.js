@@ -106,6 +106,8 @@ export function facadeSkinMaterial(kind, library, detail) {
       vec2 finAt = vec2(vMapUv.x * ${facadeGrid.width.toFixed(1)} + (abs(layer - 17.) < .5 ? 0. : vRim.z * 7.), -vRim.y) / 4.;
       vec4 fc = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt), dFdy(finAt)), fd = textureGrad(finishData, vec3(finAt, layer), dFdx(finAt), dFdy(finAt));
       vec3 target = pow(vTint.rgb / 255., vec3(2.2));
+      // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: 밝기가 선형 .58(sRGB 약 .79)을 넘는 만큼 눌러 무늬를 남긴다.
+      target *= min(1., .58 / max(dot(target, vec3(.2126, .7152, .0722)), .001));
       vec3 wallCol = fc.rgb * clamp(target / max(finishMean[int(layer + .5)], vec3(.02)), vec3(.25), vec3(6.));
       vec3 frameCol = mix(wallCol, pow(vTrim.rgb / 255., vec3(2.2)), .45);
       vec4 wallTexel = vec4(mix(mix(wallCol, frameCol, aFrame), paint.rgb, aGlass), 1.);
