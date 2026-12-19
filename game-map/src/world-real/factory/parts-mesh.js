@@ -58,7 +58,10 @@ export function makeContext(spec, lib) {
   const log = { edges: edges.map(e => ({ phase: e.phase, length: e.length, openings: 0, bands: 0, pipes: 0, units: 0, rails: 0, signs: 0, doors: 0, relief: 0 })), counts: {} };
   const longest = edges.reduce((best, e) => e.length > best.length ? e : best, edges[0]);
   const fronts = [...edges].sort((a, b) => b.length - a.length).filter(e => e.length > 4).slice(0, 2);
-  const entryEdge = (spec.fronts ? spec.fronts.map(i => edges[i]).filter(Boolean) : fronts)[0] ?? [...edges].sort((a, b) => b.length - a.length).find(e => e.length >= 1.4) ?? longest;
+  // 문이 놓일 벽: 지정한 벽(길이 1.6 m 이상), 짧으면 입구 점에서 가장 가까운 충분히 긴 벽, 지정이 없으면 길에 닿는 가장 긴 벽.
+  const wanted = (spec.fronts ? spec.fronts.map(i => edges[i]).filter(Boolean) : fronts)[0], pt = spec.entrance?.point;
+  const distTo = e => { if (!pt) return 0; const u = Math.max(0, Math.min(e.length, (pt[0] - e.a[0]) * e.tx + (pt[1] - e.a[1]) * e.tz)); return Math.hypot(e.a[0] + e.tx * u - pt[0], e.a[1] + e.tz * u - pt[1]); };
+  const entryEdge = wanted && wanted.length >= 1.6 ? wanted : [...edges].filter(e => e.length >= 1.6).sort((a, b) => distTo(a) - distTo(b) || b.length - a.length)[0] ?? wanted ?? [...edges].sort((a, b) => b.length - a.length)[0] ?? longest;
   const entranceType = spec.entrance?.type && spec.entrance.type !== 'none' ? (spec.entrance.type === 'shops' ? 'glass' : spec.entrance.type) : spec.ground.kind === 'shop' ? 'glass' : 'steel';
   return { spec, lib, edges, rand, entryEdge, entranceType, H: spec.height, gh, sh, storeys, role, log, longest, fronts: spec.fronts ? spec.fronts.map(i => edges[i]).filter(Boolean) : fronts, parts: [], propsRoot: new Parts(), signSpots: [] };
 }
@@ -159,7 +162,7 @@ function groundFloor(ctx, S) {
       const doorBay = hashId(spec.id + 'door') % count;
       for (let k = 0; k < count; k++) {
         const u0 = .4 + k * pitch + piers / 2, u1 = .4 + (k + 1) * pitch - piers / 2, door = k === doorBay;
-        const o = { u0, u1, y0: door ? .05 : kick, y1: top, kind: door ? 'door' : 'shop', bay: k };
+        const o = { u0, u1, y0: door ? .15 : kick, y1: top, kind: door ? 'door' : 'shop', bay: k, ...door && { type: 'glass' } };
         openings.push(o); items.push(o);
       }
       ctx.shopFronts.push({ e, items, top });
@@ -176,7 +179,9 @@ function groundFloor(ctx, S) {
     // 모든 건물에 출입구가 하나 이상: 길에 닿는 가장 긴 벽(없으면 가장 긴 벽)에 설정의 종류로 낸다. 창과 겹치면 창을 뺀다.
     if (e === ctx.entryEdge && !openings.some(o => o.kind === 'door')) {
       const type = ctx.entranceType, d = DOORS[type] ?? DOORS.steel, width = Math.min(d.width, Math.max(.8, e.length - .8)), at0 = spec.entrance?.at ?? .25 + (hashId(spec.id + 'at') % 50) / 100;
-      const c = Math.min(e.length - width / 2 - .3, Math.max(width / 2 + .3, e.length * at0));
+      // 입구 자료의 점이 있으면 그 점을 이 벽에 내린 자리, 없으면 설정의 at.
+      const pt = spec.entrance?.point, along = pt ? (pt[0] - e.a[0]) * e.tx + (pt[1] - e.a[1]) * e.tz : e.length * at0;
+      const c = Math.min(e.length - width / 2 - .3, Math.max(width / 2 + .3, along));
       for (let i = openings.length - 1; i >= 0; i--) if (openings[i].u1 > c - width / 2 - .3 && openings[i].u0 < c + width / 2 + .3) { items.splice(items.indexOf(openings[i]), 1); openings.splice(i, 1); }
       const o = { u0: c - width / 2, u1: c + width / 2, y0: .15, y1: Math.min(gh - .3, d.height), kind: 'door', bay: 0, type, depth: d.depth ?? .14 }; openings.push(o); items.push(o);
     }
@@ -200,7 +205,10 @@ function groundFloor(ctx, S) {
     side(0, 0, 0, 0, up, [at(e, u0, y0, 0), at(e, u1, y0, 0), at(e, u1, y0, -depth), at(e, u0, y0, -depth)]);
     const g = S.glass, tone = isShop ? [.22, .27, .29] : isDoor ? [.12, .15, .16] : [.14, .17, .19];
     const grad = [tone, tone, tone.map(v => v * 1.5), tone.map(v => v * 1.5)];
-    g.poly([at(e, u0, y0, -depth + .05), at(e, u1, y0, -depth + .05), at(e, u1, y1, -depth + .05), at(e, u0, y1, -depth + .05)], { tint: grad, hint: [e.nx, 0, e.nz], part: 'glass' });
+    // 문 유리는 어떤 열림에서도 바닥 0.15 m에서 높이 2.0 m다(검증이 문 자리를 이 면에서 잰다). 그 위는 문틀 위창(인방)이다.
+    const gy1 = isDoor ? y0 + 2.0 : y1;
+    g.poly([at(e, u0, y0, -depth + .05), at(e, u1, y0, -depth + .05), at(e, u1, gy1, -depth + .05), at(e, u0, gy1, -depth + .05)], { tint: grad, hint: [e.nx, 0, e.nz], part: 'glass' });
+    if (isDoor && y1 > gy1 + .05) slab(S.facade, ctx, e, u0, u1, gy1, y1, -depth, -depth + .06, 'frame', { part: 'groundFloor', tint: [.16, .17, .18] });
     if (o.type === 'shutter') {
       // 말아 올리는 셔터: 골판 면과 위의 상자.
       S.facade.poly([at(e, u0, y0, -depth + .06), at(e, u1, y0, -depth + .06), at(e, u1, y1, -depth + .06), at(e, u0, y1, -depth + .06)], { layer: layerOf['metal-rib'], tint: ctx.lib.tintFor('metal-rib', '#9aa3a6', .3, 7), hint: [e.nx, 0, e.nz], part: 'groundFloor', wear: .3, dirt: .3 });
@@ -402,7 +410,7 @@ function roofAndEave(ctx, S) {
       if (top !== end) S.facade.poly([B2, E, T], { layer: tile.layer, tint: tile.tint, wear: tile.wear, dirt: tile.dirt, hint: [0, 1, 0], part: 'roof' });
       const e = edges[i];
       if (e) {
-        S.facade.poly([A, B, B2, A2], { layer: layerOf.wood, tint: [.5, .42, .34], wear: tile.wear, dirt: tile.dirt, hint: [0, -1, 0], part: 'eave', drop: 0 });
+        for (const tri of [[A, B, B2], [A, B2, A2]]) S.facade.poly(tri, { layer: layerOf.wood, tint: [.5, .42, .34], wear: tile.wear, dirt: tile.dirt, hint: [0, -1, 0], part: 'eave', drop: 0 });
         S.facade.poly([A2, B2, [ob[0], eaveY - .2, ob[1]], [oa[0], eaveY - .2, oa[1]]], { layer: layerOf.wood, tint: [.45, .38, .3], wear: tile.wear, dirt: tile.dirt, hint: [e.nx, 0, e.nz], part: 'eave', drop: 0 });
         log.edges[e.i].relief++;
       }
@@ -629,6 +637,7 @@ function signBoards(ctx, S, atlas) {
   }
 }
 
+let await_import_fs;
 export const PARTS = ['plinth', 'groundFloor', 'wall', 'windows', 'bands', 'eave', 'roof', 'parapet', 'rooftop', 'signs', 'services', 'rails'];
 
 /** 건물 한 동의 부품 지오메트리: { facade, glass, signs, props(Parts 지오메트리), report }. spec은 건물 윤곽·층수·재질을 담은 입력이다. */
@@ -650,6 +659,7 @@ export function buildParts(spec, lib, { atlas } = {}) {
   services(ctx, layout);
   run('rails', S => rails(ctx, layout, S));
   run('signs', S => signBoards(ctx, S, atlas));
+  if (typeof process !== 'undefined' && process.env?.FACTORY_DEBUG) (await_import_fs ??= import('node:fs')).then(fs => fs.appendFileSync(process.env.FACTORY_DEBUG, JSON.stringify({ id: spec.id, roof: spec.roof, roofShape: spec.roofShape, drawn: ctx.roofDrawn, floors: spec.floors, ring: spec.ring.length - 1, height: spec.height, fronts: spec.fronts, entrance: ctx.entrance ? { type: ctx.entrance.type, edge: ctx.entrance.e.i, o: ctx.entrance.o } : null, point: spec.entrance?.point, origin: spec.origin, edgeLens: ctx.edges.map(e => +e.length.toFixed(1)), entryEdge: ctx.entryEdge.i, spot: ctx.entrance && (([x, , z]) => [+x.toFixed(2), +z.toFixed(2)])(at(ctx.entrance.e, (ctx.entrance.o.u0 + ctx.entrance.o.u1) / 2, 0)), edgeA: ctx.entryEdge.a.map(v => +v.toFixed(2)), edgeT: [+ctx.entryEdge.tx.toFixed(2), +ctx.entryEdge.tz.toFixed(2)] }) + '\n'));
   const props = ctx.propsRoot.index.length ? ctx.propsRoot.build() : undefined;
   const facade = mergeParts(lists.facade), glass = mergeParts(lists.glass), signs = mergeParts(lists.signs);
   const partStats = {};
@@ -657,5 +667,5 @@ export function buildParts(spec, lib, { atlas } = {}) {
     (partStats[part] ??= { tris: 0, area: 0 }).tris += s.tris; partStats[part].area += s.area;
   }
   if (props) partStats.props = { tris: props.index.count / 3, area: 0 };
-  return { facade, glass, signs, props, report: { parts: partStats, edges: ctx.log.edges, counts: ctx.log.counts, roofDrawn: ctx.roofDrawn ?? 'flat', entrance: ctx.entrance ? { type: ctx.entrance.type, edge: ctx.entrance.e.i } : null, ctx: { gh: ctx.gh, sh: ctx.sh, storeys: ctx.storeys, layout: layout.map(a => a.length) } } };
+  return { facade, glass, signs, props, report: { parts: partStats, edges: ctx.log.edges, counts: ctx.log.counts, roofDrawn: ctx.roofDrawn ?? 'flat', entrance: ctx.entrance ? { type: ctx.entrance.type, edge: ctx.entrance.e.i, spot: (([x, , z]) => [x, z])(at(ctx.entrance.e, (ctx.entrance.o.u0 + ctx.entrance.o.u1) / 2, 0)) } : null, ctx: { gh: ctx.gh, sh: ctx.sh, storeys: ctx.storeys, layout: layout.map(a => a.length) } } };
 }

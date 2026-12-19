@@ -74,13 +74,10 @@ export function roofShape(item) {
   const raw = item.roof ?? 'flat';
   if (raw === 'hanok') return { shape: 'hanok', material: 'tile', color: '#3b3b3e', parapetM: 0 };
   if (raw !== 'pitched') return { shape: 'flat', material: 'concrete', color: (item.year && item.year < 2000) ? '#6d8f78' : '#8b8e88', parapetM: .9 };
-  const closed = { ring: item.ring, holes: item.holes ?? [], roof: 'pitched' };
-  const ring = item.ring.slice(0, -1), xs = ring.map(p => p[0]), zs = ring.map(p => p[1]);
-  const long = Math.max(...xs) - Math.min(...xs), short = Math.min(...[Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)]);
-  void long; void short;
-  if (tiledRoof(closed)) return { shape: 'hip', material: 'tile', color: '#4a545c', parapetM: 0 };
-  if (gable({ ring: item.ring, holes: item.holes ?? [], roof: 'pitched', followRidge: true, id: item.id, use: item.use, floors: item.floors })) return { shape: 'gable', material: 'tile', color: '#7b4b3a', parapetM: 0 };
-  return { shape: 'flat', material: 'concrete', color: '#8b8e88', parapetM: .7, reason: '오목한 윤곽이라 경사 지붕으로 덮지 못함' };
+  // 경사 지붕: 지도 자료는 맞배·모임을 가르지 않으므로(서울 대장은 맞배가 대부분) 기본은 맞배다. 모임(roofKind === 'hipped')만 hip을 쓰고,
+  // 오목한 윤곽이라 hip으로 덮지 못하면 긴 변을 따라 용마루를 낸 맞배로 내린다. 평지붕으로 내리지 않는다.
+  if (item.roofKind === 'hipped' && tiledRoof({ ring: item.ring, holes: item.holes ?? [], roof: 'pitched' })) return { shape: 'hip', material: 'tile', color: '#4a545c', parapetM: 0 };
+  return { shape: 'gable', material: 'tile', color: '#7b4b3a', parapetM: 0, ...(item.roofKind === 'hipped' ? { reason: '오목한 윤곽이라 hip으로 덮지 못해 맞배로 그림' } : {}) };
 }
 
 
