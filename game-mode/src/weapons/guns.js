@@ -1,5 +1,6 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { after, field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
 import { scene } from '../scene.js';
 import { barrels, muzzleFlashes, podTubeCells, rightMissilePod, turretYaw } from '../tank/hull.js';
@@ -85,6 +86,7 @@ export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, ho
     : ((kind === 'main' || kind === 'enemyShell') ? 2.85
     : (kind === 'grenade' ? 2.4
     : ((kind === 'missile' || kind === 'enemyRocket') ? 2.1 : 1.1)));
+  if (field.ready) field.onShot(kind, fromEnemy);
   projectiles.push({ grp, vel: vel.clone(), kind, fromEnemy, age: 0, grav, maxLife, homingTarget, targetMode, prevTargetDist: null, speed: vel.length() });
 }
 
@@ -186,7 +188,7 @@ export function fireMainBarrel(i) {
 
   // 5. Ground blast-pressure depression fan + 18-puff radial asphalt dust blowout
   const groundPos = new THREE.Vector3(muzzlePos.x, 0.12, muzzlePos.z).addScaledVector(muzzleDir, 3.2);
-  groundPos.y = 0.12;
+  groundPos.y = field.ready ? field.height(groundPos.x, groundPos.z, muzzlePos.y) + 0.12 : 0.12;
   spawnShockwave({ pos: groundPos, normal: new THREE.Vector3(0, 1, 0), color: 0xb8aa98, r0: 1.4, r1: 16.5, life: 0.65, opacity: 0.52 });
   for (let d = 0; d < 18; d++) {
     const ang = (d / 18) * Math.PI * 2 + Math.random() * 0.25;
@@ -219,7 +221,7 @@ export function fireMainBarrel(i) {
   // 8. Open rear turret ejection hatch & eject huge hot brass artillery shell casing BACKWARD & UPWARD
   if (late.hatchOpenTimer <= 0.02) audio.playHatchSound(true);
   late.hatchOpenTimer = Math.max(late.hatchOpenTimer, 0.92);
-  setTimeout(() => {
+  after(210, () => {
     const chuteWorld = new THREE.Vector3((i - 1) * 0.56, 2.08, -6.18).applyMatrix4(turretYaw.matrixWorld);
     const backDir = new THREE.Vector3(0, 0, -1).transformDirection(turretYaw.matrixWorld).normalize();
     const sideDir = new THREE.Vector3(1, 0, 0).transformDirection(turretYaw.matrixWorld).normalize();
@@ -235,12 +237,12 @@ export function fireMainBarrel(i) {
         useCloud: true, rotVel: (Math.random() - 0.5) * 1.4
       });
     }
-  }, 210);
+  });
 }
 
 export function fireSalvo() {
   [0, 1, 2].forEach((i) => {
-    setTimeout(() => fireMainBarrel(i), i * 220);
+    after(i * 220, () => fireMainBarrel(i));
   });
 }
 
@@ -292,6 +294,7 @@ function pickPodMissileTarget(turretPos, turretFwd) {
     const en = late.enemies[i];
     if (!en.alive || !en.root.visible) continue;
     if (!matchesTargetMode(weaponTargetModes.pod, en)) continue;
+    if (field.ready && !field.sees(en)) continue;
     const dx = en.root.position.x - turretPos.x;
     const dz = en.root.position.z - turretPos.z;
     const dist = Math.hypot(dx, dz);
